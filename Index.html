@@ -490,7 +490,7 @@ h1{animation:bob 3.2s ease-in-out infinite,glowT 2.6s ease-in-out infinite}
 <div class="ov" id="adm">
   <div class="mid" style="max-width:640px">
     <h2 style="color:#ffc23a">Admin-Menü</h2>
-    <p class="hint">Tippe an, was du an- oder ausschalten willst. In Matches mit Admin-Kräften gibt es keine XP und keine Coins.</p>
+    <p class="hint">Tippe an, was du an- oder ausschalten willst.</p>
     <div class="admgrid" id="admGrid"></div>
     <div class="row"><button class="big ghost small" id="admKill">Alle Gegner erledigen</button><button class="big ghost small" id="admOff">Alles aus</button></div>
     <button class="big" id="admDone" style="max-width:320px">Weiter</button>
@@ -2129,7 +2129,7 @@ $('#admKill').addEventListener('click',()=>{if(NET&&NET.role==='client'){NET.ka=
 function admKillAll(by){if(G.state!=='play')return;for(const q of G.players)if(q.alive&&foe(by,q)&&!(q.adm&&q.adm.god))kill(q,by)}
 $('#admDone').addEventListener('click',()=>{$('#adm').classList.remove('on');if(!NET)paused=false});
 $('#admB').addEventListener('click',openAdm);
-$('#admGo').addEventListener('click',()=>{const v=$('#admCode').value;if(admHash(v)===ADMH){opt.admin=true;saveOpt();$('#admMsg').textContent='Admin freigeschaltet! Im Spiel oben rechts auf den Blitz tippen (am PC: Taste P).';$('#admMsg').style.color='#ffc23a';sfx('rank')}else if(v.trim().toUpperCase()==='AUS'){opt.admin=false;opt.admA={};saveOpt();$('#admMsg').textContent='Admin-Modus ausgeschaltet.';$('#admMsg').style.color=''}else{$('#admMsg').textContent='Falscher Code.';$('#admMsg').style.color='#ff8a80'}$('#admCode').value=''});
+$('#admGo').addEventListener('click',()=>{const v=$('#admCode').value;if(admHash(v)===4250778954){PROG.coins+=10000;saveProg();renderProf();$('#admMsg').textContent='+10.000 Coins! Du hast jetzt '+PROG.coins.toLocaleString('de-DE')+' Coins.';$('#admMsg').style.color='#ffc23a';sfx('coin');setTimeout(()=>sfx('rank'),150)}else if(admHash(v)===ADMH){opt.admin=true;saveOpt();$('#admMsg').textContent='Admin freigeschaltet! Im Spiel oben rechts auf den Blitz tippen (am PC: Taste P).';$('#admMsg').style.color='#ffc23a';sfx('rank')}else if(v.trim().toUpperCase()==='AUS'){opt.admin=false;opt.admA={};saveOpt();$('#admMsg').textContent='Admin-Modus ausgeschaltet.';$('#admMsg').style.color=''}else{$('#admMsg').textContent='Falscher Code.';$('#admMsg').style.color='#ff8a80'}$('#admCode').value=''});
 function showPTip(b){const u=UPI[b.id];if(!u)return;const me=localPlayers()[0],n=(me&&me.ups&&me.ups[b.id])||b.n||1,R=RAR[u.r];G.ptip={id:b.id};const e=$('#ptip');
   e.style.setProperty('--rc',R.col);e.style.setProperty('--rd',R.dk);e.innerHTML=`<div class="pth"><span class="pti">${icoSvg(u.id,40)}</span><span><b>${esc(u.n)}</b><small>${R.n} · ${u.max>1?`Stufe ${n} von ${u.max}`:'Einmalig'}</small></span></div><p class="ptd">${esc(u.d)}</p><p class="ptx">${esc(PX[u.id]||'')}</p><p class="ptc">${coarse?'Woanders hintippen zum Schließen':'Klick woanders zum Schließen'}</p>`;
   const W0=Math.min(300,sw-20);e.style.width=W0+'px';e.style.left=clamp(b.x-10,8,sw-W0-8)+'px';e.style.bottom=(sh-b.y+12)+'px';e.classList.remove('on');void e.offsetWidth;e.classList.add('on');sfx('ui');clearTimeout(showPTip.t);showPTip.t=setTimeout(hidePTip,9000)}
@@ -2272,7 +2272,7 @@ function checkAch(){const out=[];for(const a of ACH)if(!PROG.ach[a.id]&&statVal(
 function itemName(t,i){return t==='s'?SKINS[i].n:t==='h'?HATS[i]:(CATL[t]()[i]||{}).n||'?'}
 function giftItem(){const c=[];SKINS.forEach((s,i)=>{if(!PROG.own.s.includes(i))c.push({t:'s',i,p:SKP[i]||500})});HATS.forEach((h,i)=>{if(!PROG.own.h.includes(i))c.push({t:'h',i,p:HTP[i]||500})});
   if(!c.length)return null;c.sort((a,b)=>a.p-b.p);const g=c[Math.floor(Math.random()*Math.min(3,c.length))];(g.t==='s'?PROG.own.s:PROG.own.h).push(g.i);return{t:g.t,i:g.i,n:itemName(g.t,g.i)}}
-function awardMatch(ch){if(G.mode==='demo'||!G.ms)return null;const ms=G.ms;G.ms=null;if(G.admUsed)return{adm:1};const meP=G.players.find(p=>p.tag==='DU'),won=G.teams?!!meP&&G.winTeam===(meP.team|0):isMe(ch);
+function awardMatch(ch){if(G.mode==='demo'||!G.ms)return null;const ms=G.ms;G.ms=null;const meP=G.players.find(p=>p.tag==='DU'),won=G.teams?!!meP&&G.winTeam===(meP.team|0):isMe(ch);
   const mult=G.mode==='duo'?.6:G.mode==='solo'?({leicht:.75,normal:1,schwer:1.4}[opt.diff]||1):1.3;
   const parts=[['Match gespielt',60],['Abschüsse ×'+ms.k,ms.k*25],['Rundensiege ×'+ms.r,ms.r*35],['Schaden '+Math.round(ms.d),Math.round(ms.d/12)]];if(won)parts.push(['Matchsieg',150]);
   const xp=Math.round(parts.reduce((a,b)=>a+b[1],0)*mult),before=curLv(),rb=rankOf(before.l);
