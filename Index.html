@@ -2361,8 +2361,8 @@ function showSB(on){const e=$('#sb');if(!e)return;if(on){renderSB();clearInterva
 $('#lobB').addEventListener('click',()=>{unlock();lobbyPanel(true)});$('#perkB').addEventListener('click',()=>{unlock();openPerks(false)});
 $('#sbB').addEventListener('click',()=>showSB(!$('#sb').classList.contains('on')));$('#sb').addEventListener('click',()=>showSB(false));
 /* ======================= Fortschritt: Level, Ränge, Coins, Shop ======================= */
-const RANKS=[{n:'Blechbüchse',l:1,c:'#9aa6bf'},{n:'Schraubenschläger',l:5,c:'#e0904a'},{n:'Zahnradkrieger',l:10,c:'#dfe6f2'},{n:'Turbo-Toaster',l:15,c:'#ffd23a'},{n:'Laserlegende',l:22,c:'#3dfcff'},{n:'Plasma-Pirat',l:30,c:'#c77dff'},{n:'Titanenbrecher',l:40,c:'#ff5a4e'},{n:'Kosmischer Koloss',l:50,c:'#ff7ad9'},{n:'Blechgott',l:70,c:'#ffe066'}];
-const COINF=.2,RKREW=[0,30,50,80,120,160,200,300,600];
+const RANKS=[{n:'Blechbüchse',l:1,c:'#9aa6bf'},{n:'Schraubenschläger',l:5,c:'#e0904a'},{n:'Zahnradkrieger',l:10,c:'#dfe6f2'},{n:'Turbo-Toaster',l:15,c:'#ffd23a'},{n:'Laserlegende',l:22,c:'#3dfcff'},{n:'Plasma-Pirat',l:30,c:'#c77dff'},{n:'Titanenbrecher',l:40,c:'#ff5a4e'},{n:'Kosmischer Koloss',l:50,c:'#ff7ad9'},{n:'Blechgott',l:100,c:'#ffe066'}];
+const COINF=.2,RKREW=[0,30,50,80,120,160,200,300,2500];
 const RKFX=['Kein Effekt','Leuchtender Bodenring','Doppelter Bodenring','Leuchtaura','Kreisende Klingenringe','Heiligenschein','Orbit-Funken & Spur','Regenbogen-Aura','Göttliche Krone'];
 const SKP=[0,150,200,450,500,180,450,3500,1200,9000,1300,3800,10000,3200,500,550,200,4000,3600,12000,1500,11000,1300,220],HTP=[0,120,150,400,450,180,3500,10000,160,8500,1100,1200,500,550,1400,1300,3800,200,500,600,12000,180,450,1400];
 const SKR=['','c','c','u','u','c','u','e','r','l','r','e','l','e','u','u','c','e','e','l','r','l','r','c'],HTR=['','c','c','u','u','c','e','l','c','l','r','r','u','u','r','r','e','c','u','u','l','c','u','r'];
@@ -2393,7 +2393,7 @@ const ACH=[
  {id:'sk',n:'Sammler',d:'Besitze 10 Skins oder Hüte',k:'owned',v:10,c:80},
  {id:'dy',n:'Treue Seele',d:'Hol dir 7 Tage am Stück den Tagesbonus',k:'streak',v:7,c:60},
  {id:'lv',n:'Lichtgeschwindigkeit',d:'Erreiche Level 22',k:'lvl',v:22,c:100}];
-const xpNeed=l=>120+(l-1)*40;
+const xpNeed=l=>120+(l-1)*40+(l>=50?(l-49)*(l-49)*45:0);
 function lvlOf(xp){let l=1;xp=Math.max(0,xp|0);while(xp>=xpNeed(l)&&l<999){xp-=xpNeed(l);l++}return{l,cur:xp,need:xpNeed(l)}}
 function rankOf(l){let r=0;for(let k=0;k<RANKS.length;k++)if(l>=RANKS[k].l)r=k;return r}
 const PKEY='blechduell-prog';
