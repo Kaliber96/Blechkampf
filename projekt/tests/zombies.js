@@ -1,0 +1,55 @@
+// Tests für den Zombie-Modus:  node tests/zombies.js
+const L=require('./lib.js');const{check}=L;
+(async()=>{
+  console.log('8) Zombie-Modus');
+  const t=await L.open({vp:{width:480,height:270}});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
+  const def=await p.evaluate(()=>{const d=__T.zm.Def(),Z=__T.G().zm;return{rooms:d.rooms.length,names:d.names.length,doors:d.doors.length,doorWalls:d.doors.filter(x=>x.w&&x.w[4]==='D').length,win:d.win.length,st:d.st.length,wb:d.st.filter(s=>s.t==='w').length,perk:d.st.filter(s=>s.t==='perk').length,W:__T.G().map.sz,wbN:Z.wb.length,dO:Z.dO.length}});
+  check(def.rooms===14&&def.names===14&&def.doors===19&&def.doorWalls===19&&def.win===24&&def.wb===14&&def.perk===6&&def.wbN===24&&def.dO===19,'Karte: 14 Bereiche, 19 Türen, 24 Fenster, 14 Wandkäufe, 6 Getränke',def);
+  // Erreichbarkeit über das Wegfindungs-Gitter: vor dem Öffnen nur die Zentrale, danach alle Bereiche
+  const reach=()=>p.evaluate(()=>{const g=__T.grid(),d=__T.zm.Def(),{GW,GH,CS,block}=g;const seen=new Uint8Array(GW*GH);const sx=Math.floor(d.spawn[0]/CS),sy=Math.floor(d.spawn[1]/CS);const q=[[sx,sy]];seen[sy*GW+sx]=1;while(q.length){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH||seen[ny*GW+nx]||block[ny*GW+nx])continue;seen[ny*GW+nx]=1;q.push([nx,ny])}}
+    const pt=(x,y)=>!!seen[Math.floor(y/CS)*GW+Math.floor(x/CS)];return{rooms:d.rooms.map((r0,ri)=>{for(const r of d.rects.filter(q=>q[4]===ri))for(let k=0;k<40;k++){const x=r[0]+r[2]*(.15+.7*((k*7)%10)/10),y=r[1]+r[3]*(.15+.7*((k*3)%10)/10);if(pt(x,y))return 1}return 0}),nRect:d.rects.length,win:d.win.map(w=>pt(w.bx,w.by)?1:0),st:d.st.map(s=>{for(const[dx,dy]of[[0,0],[60,0],[-60,0],[0,60],[0,-60],[60,60],[-60,-60],[60,-60],[-60,60]])if(pt(s.x+dx,s.y+dy))return 1;return 0})}});
+  let r=await reach();check(r.rooms.join('')==='1'+'0'.repeat(13)&&r.nRect>14,'Türen zu: nur die Zentrale ist erreichbar (Bereiche bestehen aus mehreren Rechtecken – kein Raster mehr)',{rooms:r.rooms.join(''),rechtecke:r.nRect});
+  // alle Türen kaufen
+  const doors=await p.evaluate(()=>{const m=__T.me(),d=__T.zm.Def(),Z=__T.G().zm;m.pts=99999;m.adm={god:true};const res=[];for(const dr of d.doors){m.x=dr.x;m.y=dr.y;const c=__T.zm.Near(m);const before=m.pts;__T.zm.Use(m);res.push(c&&c.k==='d'&&Z.dO[dr.i]===1&&before-m.pts===dr.p?1:0)}return res.join('')});
+  check(doors==='1'.repeat(19),'Alle 19 Türen lassen sich kaufen und öffnen',doors);
+  r=await reach();check(r.rooms.every(Boolean)&&r.win.every(Boolean)&&r.st.every(Boolean),'Türen offen: alle Bereiche, Fenster und Stationen erreichbar',{rooms:r.rooms.join(''),win:r.win.join(''),st:r.st.join('')});
+  // Waffen: jede Zombie-Waffe ergibt gültige Werte
+  const wp=await p.evaluate(()=>{const m=__T.me(),bad=[];__T.ZWL.forEach((e,zi)=>{m.zw=[zi];m.zs=0;m.zpap=[];__T.zm.Give(m,zi);const s=m.st;for(const k of['dmg','rate','mag','reload','count','speed'])if(!(s[k]>0)||!isFinite(s[k]))bad.push(e.n+':'+k);if(m.wp[0]!==e.w)bad.push(e.n+':wp')});m.zw=[1];m.zs=0;__T.zm.Give(m,1);return{n:__T.ZWL.length,bad}});
+  check(wp.n===19&&wp.bad.length===0,'19 Waffen mit gültigen Werten',wp);
+  // Wandkäufe und Getränke kaufen (Strom zuerst)
+  const buy=await p.evaluate(()=>{const m=__T.me(),d=__T.zm.Def(),Z=__T.G().zm,out={w:0,perkNoPow:0,pow:0,perk:0,pap:0};m.pts=999999;
+    const go=s=>{m.x=s.x;m.y=s.y;const c=__T.zm.Near(m);if(!c||c.k!=='s'||c.s!==s)return false;__T.zm.Use(m);return true};
+    for(const s of d.st.filter(s=>s.t==='w')){const had=m.zw.includes(s.wi);if(go(s)&&(had||m.zw.includes(s.wi)))out.w++}
+    const pk=d.st.filter(s=>s.t==='perk');go(pk[0]);out.perkNoPow=Object.keys(m.zp).length;go(d.st.find(s=>s.t==='pow'));out.pow=Z.pow?1:0;
+    for(const s of pk)go(s);out.perk=Object.keys(m.zp).length;const z0=m.st.dmg;go(d.st.find(s=>s.t==='pap'));out.pap=m.st.dmg>z0*1.9?1:0;return out});
+  check(buy.w===14&&buy.perkNoPow===0&&buy.pow===1&&buy.perk===4&&buy.pap===1,'Wandkäufe, Strom, Getränke (max. 4) und Aufrüster funktionieren',buy);
+  // Kiste
+  await p.evaluate(()=>{const m=__T.me(),d=__T.zm.Def();const s=d.st.find(s=>s.t==='box');m.x=s.x;m.y=s.y+50;__T.zm.Use(m)});await p.waitForTimeout(6000);
+  const bx=await p.evaluate(()=>({zw:__T.me().zw,t:__T.G().zm.box.t}));check(bx.zw.every(z=>z>=0&&z<19)&&bx.t<=0,'Wunderkiste gibt eine gültige Waffe',bx);
+  // Zombie-Arten: Runde 8 erzwingen und viele spawnen lassen
+  const ty=await p.evaluate(()=>{const Z=__T.G().zm;Z.r=7;Z.brk=0;__T.zm.Next();const n=Z.toSpawn;for(let i=0;i<n;i++)__T.zm.Spawn();const c=[0,0,0,0];for(const z of __T.G().zombies)c[z.ty]++;return{c,n:__T.G().zombies.length,bad:__T.G().zombies.filter(z=>!(z.hp>0)||!(z.spd>0)||!isFinite(z.x)).length}});
+  check(ty.c[0]>0&&ty.c[1]>0&&ty.c[2]>0&&ty.c[3]>0&&ty.bad===0,'Runde 8: Schlurfer, Krabbler, Kolosse und Zünder erscheinen',ty);
+  // Netz-Schnappschuss übersteht JSON und erhält die Arten
+  const sn=await p.evaluate(()=>{const a=JSON.parse(JSON.stringify(__T.zm.Snap()));const ids=a.Z.length/6;const tys=[];for(let i=0;i<a.Z.length;i+=6)tys.push((a.Z[i+5]>>8)&7);return{ids,max:Math.max(...tys),D:a.D,W:a.W.length}});
+  check(sn.ids===ty.n&&sn.max===3&&sn.W===24&&sn.D===(1<<19)-1,'Netz-Daten enthalten Arten, Türen und Fenster',sn);
+  // Simulation laufen lassen: Zombies müssen den Spieler erreichen (Spieler unverwundbar)
+  await p.evaluate(()=>{const m=__T.me(),d=__T.zm.Def();m.x=d.spawn[0];m.y=d.spawn[1]});await p.waitForTimeout(15000);
+  const near=await p.evaluate(()=>{const m=__T.me();const zs=__T.G().zombies.filter(z=>z.hp>0);return{alive:zs.length,near:zs.filter(z=>Math.hypot(z.x-m.x,z.y-m.y)<200).length,inside:zs.filter(z=>z.win<0).length}});
+  check(near.near>0&&near.inside>3,'Zombies klettern herein und erreichen den Spieler',near);
+  // Zünder explodiert, Power-ups
+  const ex=await p.evaluate(()=>{const G=__T.G(),Z=G.zm,m=__T.me();const z=G.zombies.find(z=>z.ty===3&&z.hp>0);if(!z)return{no:1};z.win=-1;z.rise=0;const o=G.zombies.find(q=>q!==z&&q.hp>0&&q.ty===0);if(o){o.win=-1;o.rise=0;o.x=z.x+40;o.y=z.y}const h0=o?o.hp:0;__T.zm.Hurt(z,1e9,m,{});return{dead:z.hp<=0,hit:o?o.hp<h0:null}});
+  check(ex.dead&&ex.hit!==false,'Zünder explodiert und trifft Nachbarn',ex);
+  // Abwürfe sind 3D-Modelle (keine Bildtafeln) und werden animiert
+  const d3=await p.evaluate(async()=>{const G=__T.G(),Z=G.zm,m=__T.me(),w=ms=>new Promise(r=>setTimeout(r,ms)),ZM=__T.ZM(),n0=Z.drops.length;for(let k=0;k<5;k++)__T.zm.Drop(m.x+600+k*90,m.y+600,k);await w(900);
+    const mine=Z.drops.slice(n0),os=mine.map(d=>ZM.dr.get(d.id)),info=os.map(o=>{if(!o)return null;let me=0,sp=0;o.userData.mdl.traverse(c=>{if(c.isMesh)me++;if(c.isSprite)sp++});return{me,sp,y:+o.userData.mdl.position.y.toFixed(2),sc:+o.userData.mdl.scale.x.toFixed(2),r:o.userData.mdl.rotation.y,inScene:!!o.parent}});
+    await w(250);const turn=os.every((o,i)=>o&&o.userData.mdl.rotation.y!==info[i].r);
+    const gone=mine[1];Z.drops.splice(Z.drops.indexOf(gone),1);await w(120);const fading=ZM.dout.length,pick=ZM.dout[0]&&ZM.dout[0].userData.pick;await w(900);
+    const res={info,turn,fading,pick,after:ZM.dout.length,left:ZM.dr.size,drops:Z.drops.length};for(const d of mine)if(d!==gone)Z.drops.splice(Z.drops.indexOf(d),1);await w(700);res.clean=ZM.dr.size===Z.drops.length&&ZM.dout.length===0;return res});
+  check(d3.info.every(i=>i&&i.me>=2&&i.sp===0&&i.inScene&&i.y>.25&&i.y<.6&&i.sc>.4),'Abwürfe sind echte 3D-Modelle aus mehreren Teilen und schweben über dem Boden',d3.info.map(i=>i&&[i.me,i.y]));
+  check(d3.turn&&d3.fading===1&&d3.pick&&d3.after===0&&d3.clean,'Abwürfe drehen sich, die Einsammel-Animation läuft ab und räumt danach auf',{dreht:d3.turn,blendetAus:d3.fading,danach:d3.after,sauber:d3.clean});
+  const dr=await p.evaluate(async()=>{const G=__T.G(),Z=G.zm,m=__T.me();const w=ms=>new Promise(r=>setTimeout(r,ms));const out={};
+    for(const k of[0,1,3,4,2]){const p0=m.pts;if(k===3)Z.wb=Z.wb.map(()=>2);const a0=G.zombies.filter(z=>z.hp>0).length;__T.zm.Drop(m.x,m.y,k);await w(700);out[k]={gone:!Z.drops.some(d=>Math.hypot(d.x-m.x,d.y-m.y)<80),dbl:Z.dbl>0,ins:Z.ins>0,pts:m.pts-p0,wb:Math.min(...Z.wb),alive:G.zombies.filter(z=>z.hp>0).length,a0}}return out});
+  check(dr[0].gone&&dr[0].dbl&&dr[1].ins&&dr[3].wb>=5&&dr[3].pts>=200&&dr[4].pts>=500&&dr[2].alive===0&&dr[2].a0>0,'Power-ups: Doppelte Punkte, Sofort-Kill, Zimmermann, Bonus, Schrottbombe',dr);
+  await p.waitForTimeout(12000);const rd=await p.evaluate(()=>({r:__T.G().zm.r,st:__T.G().state}));check(rd.r>=9&&rd.st==='play','Nächste Runde beginnt nach der Schrottbombe',rd);
+  if(process.env.BD_BILD)await p.screenshot({path:require('path').join(process.env.BD_BILD,'zombies.png')});
+  check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,6));await t.close();L.done()})().catch(e=>{console.error(e);process.exit(1)});

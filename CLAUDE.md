@@ -1,0 +1,48 @@
+# Blechkampf – KalGames Launcher und Blechduell
+
+Repository von Kaliber96. Antworte auf Deutsch, in einfacher Sprache (kein Entwickler-Jargon).
+
+## Aufbau
+
+- **Hauptordner = fertige Website** für GitHub Pages: https://kaliber96.github.io/Blechkampf/
+  Diese Dateien nie von Hand ändern – sie entstehen durch `npm run build:pages` (siehe unten).
+- **`projekt/` = Quelltext:** das Spiel (`Blechduell.html`, eine einzige Datei), die Launcher-Seite (`website/`),
+  der Windows-Launcher (`launcher/`), Build-Skripte (`tools/`), Tests (`tests/`).
+  Einzelheiten stehen in `projekt/README.md` und `projekt/CHANGELOG.md`.
+
+## Ein Update veröffentlichen
+
+Wunsch von Kaliber96: Wenn er eine Änderung am Spiel bestellt („mach mehr Animation“), soll sie nach bestandenen
+Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss.
+
+1. Spiel ändern (`projekt/Blechduell.html`).
+2. Version erhöhen – an zwei Stellen gleich: `projekt/package.json` und `const VERSION` im Spiel.
+   Online-Spiel verlangt auf allen Geräten dieselbe Version; das Spiel prüft das beim Beitreten.
+3. `projekt/CHANGELOG.md` ergänzen.
+4. Testen (siehe unten).
+5. `cd projekt && npm run build:pages` – baut die Website neu und legt sie in den Hauptordner.
+6. Committen und auf `main` pushen. GitHub Pages braucht danach ein bis zwei Minuten.
+   Browser, Handy-App und Windows-Launcher holen sich die neue Fassung von selbst.
+
+## Arbeitsweise (Vorgaben von Kaliber96)
+
+- Erst analysieren, dann ändern. Kleine, nachvollziehbare Schritte. Fehler gehen vor Kosmetik.
+- Identität des Spiels bewahren, keine unnötigen Features. Technische Entscheidungen selbst treffen, nur bei echten Richtungsfragen nachfragen.
+- Testergebnisse niemals erfinden. Ausdrücklich sagen, was nicht getestet werden konnte. Nie behaupten, das Spiel sei fehlerfrei.
+- Das Spiel ist eine Beta. Die Codes im Spiel bleiben drin.
+- Das Repository ist öffentlich: keine privaten Angaben (z. B. E-Mail-Adressen) in Dateien oder Commits.
+
+## Technik
+
+- `Blechduell.html` enthält riesige Zeilen (three.js, PeerJS, Schriften). Nicht mit `grep`/`cat` ausgeben. Stattdessen:
+  `python3 tools/dev/suche.py '<Regex>'` zum Suchen, Änderungen als kleines Python-Skript mit `tools/dev/patch.py`
+  (jede Ersetzung muss genau einmal treffen), danach `python3 tools/dev/pruefe.py` (Syntaxprüfung).
+- Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
+  Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).
+- Tests: `npm test` (alle Spiel-Tests, 40–60 Minuten – nichts Rechenintensives nebenher laufen lassen),
+  `npm run test:launcher` (Website und Launcher), `xvfb-run -a node tests/desktop.js`. Einzeln: `node tests/<name>.js`.
+- Windows-Launcher nur neu bauen, wenn sich `launcher/` oder die Launcher-Seite ändert: Version in
+  `launcher/package.json` erhöhen, `npm run build:launcher`, dann `npm run build:pages`.
+  Ohne neuen Build übernimmt `build:pages` den bereits veröffentlichten Installer aus `downloads/`.
+- `kennung` und `url` in `projekt/website.json` nie ändern – installierte Launcher hängen daran.
+- In der Cloud nicht prüfbar: echte Handys (Installation auf dem Home-Bildschirm) und die Ausführung der Windows-exe.

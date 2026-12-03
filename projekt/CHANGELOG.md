@@ -1,0 +1,169 @@
+# Änderungsprotokoll
+
+## 0.12.1-beta – Eigene Website und KalGames Launcher
+
+**Neu: Launcher-Website**
+- `npm run build:site` erzeugt eine fertige Website (`dist/website`): Startseite mit den Spielen als Kacheln, „Spielen“ direkt im Browser, Anleitung zum Installieren als App je Gerät (iPhone/iPad, Android, Windows), Deutsch und Englisch.
+- Als App auf dem Handy installierbar. Nach dem ersten Öffnen läuft alles auch ohne Netz; neue Fassungen kommen beim nächsten Öffnen von selbst. Hängt das Netz, erscheint nach wenigen Sekunden die gespeicherte Fassung.
+- Mehrere Spiele möglich: Jedes Spiel ist ein Eintrag in `website.json`.
+- `npm run build:pages` baut die Website und legt sie in den Hauptordner des Repositorys – von dort veröffentlicht GitHub Pages sie. Ein Update ist damit: Spiel ändern, `build:pages`, hochladen.
+- Alte oder falsche Adressen (z. B. frühere Uploads) führen über eine Fehlerseite zur Launcher-Seite.
+- Die Seite lädt nichts von fremden Servern (Schriften und Bilder liegen auf der eigenen Website).
+
+**Neu: KalGames Launcher für Windows**
+- Eigenes Programm „KalGames Launcher“ (`npm run build:launcher`), das dieselbe Seite zeigt. Beim Start holt es die Spiele-Liste von der Website, lädt geänderte Spiele herunter, prüft Größe und Prüfsumme jeder Datei und startet danach die neue Fassung. Ohne Netz oder bei einem fehlerhaften Download läuft die zuletzt geladene Fassung weiter.
+- Ein Spiel ist mitgeliefert – der Launcher funktioniert auch beim allerersten Start ohne Netz.
+- Neue Spiele erscheinen von selbst, sobald sie auf der Website stehen. Gibt es eine neuere Launcher-Version, weist ein Hinweis darauf hin.
+- Der Blechduell-Spielstand der bisherigen Einzel-Version wird übernommen (gleicher Speicherort).
+- Spiele laufen abgeschottet in einem eigenen Fenster; „Spiel beenden“ führt zurück zum Launcher.
+
+**Spiel**
+- **Online nur mit gleicher Version:** Gast und Gastgeber vergleichen beim Beitreten ihre Spielversion. Weicht sie ab, kommt der Gast nicht in die Lobby, und beide Seiten sehen eine klare Meldung mit beiden Versionsnummern („Andere Spielversion beim Gastgeber … Online geht nur mit derselben Version – bitte aktualisiert beide das Spiel.“). Bisher konnte ein Beitritt zwischen verschiedenen Fassungen ohne jede Meldung hängen bleiben. Fassungen vor 0.12.1 senden noch keine Versionsnummer und werden als „älter als 0.12.1“ gemeldet.
+- Liegt das Spiel auf der Website unter dem Launcher, zeigen die Einstellungen „Zur Spieleübersicht“. Auf Geräten ohne Vollbild-Funktion (iPhone) erscheint dort nur dieser Knopf.
+- Credits nennen den Autor: „Spielidee, Design und Umsetzung: Kaliber96.“
+
+**Noch offen**
+- Die Website ist für GitHub Pages eingerichtet (`https://kaliber96.github.io/Blechkampf/`, fest im Windows-Launcher eingetragen). GitHub Pages ist für das Repository bereits aktiv; die Adresse unterscheidet Groß- und Kleinschreibung (`/Blechkampf/`, nicht `/blechkampf/`).
+- Der Launcher aktualisiert die Spiele selbst, sich selbst aber nicht – eine neue Launcher-Version wird als Hinweis mit Link zur Website gemeldet.
+
+**Tests**
+- Neu: `tests/website.js` (43 Prüfungen: Seite, Sprachen, Geräte-Erkennung, Spielstart und Rücksprung, Offline, Update, Spielstand, Fehlerseite, Umstieg von der alten Fassung 0.9.0-beta mit deren Spielstand) und `tests/launcher.js` (37 Prüfungen: Start, Update, Spielstand über Updates und aus der Einzel-Version, Start ohne Netz, beschädigte und manipulierte Downloads, zweites Spiel, Abschottung, Rückfall der Website auf eine ältere Fassung) – beide gegen einen lokalen Webserver.
+- `tests/online.js`: neuer Abschnitt „Unterschiedliche Spielversionen“ (Gast neuer, Gast älter, Gastgeber älter – jeweils Meldung auf beiden Seiten, kein Beitritt).
+- `tests/tutorial.js`: Der Schritt „Laufen“ schlug gelegentlich fehl, weil die Testfigur je nach Startpunkt geradeaus gegen ein Hindernis lief. Der Test dreht die Figur jetzt, wenn sie stecken bleibt – am Spiel selbst war nichts falsch.
+- Nicht prüfbar in der Testumgebung: echte Handys (Installation auf dem Home-Bildschirm), ein echter Webspace, die Ausführung der Windows-exe.
+
+## 0.12.0-beta – Wochenliga, 3D-Kisten, neue Skins
+
+**Coins: Online lohnt sich mehr**
+- Im Einzelspieler (auch als Gastgeber allein mit Bots) gibt es nur noch die halben Coins – für das Match und für Level-Aufstiege – und Kisten fallen deutlich seltener (Sieg 40 % statt 100 %, Niederlage 10 % statt 35 %). XP bleiben gleich.
+- Online mit echten Mitspielern: volle Coins, mehr XP, Kisten wie bisher. Der Ergebnis-Bildschirm und der Mehrspieler-Knopf weisen darauf hin.
+- Zombies: Die Belohnung stand in keinem Verhältnis (Runde 12 brachte rund 17.000 XP und 1.200 Coins – ein Deathmatch etwa 700 XP und 50 Coins). Abschüsse, Runden und Schaden zählen dort jetzt deutlich weniger; dieselbe Partie bringt rund 4.200 XP und 150 Coins.
+
+**Rangliste: Wochenliga**
+- Die Ranglisten-Punkte (RP) starten jeden Montag wieder bei 0. Die Ränge von Bronze bis Blech-Legende sind auf eine Woche zugeschnitten (Blech-Legende ab 1.900 RP).
+- Wer die Woche auf Platz 1, 2 oder 3 beendet, bekommt beim nächsten Start: Platz 1 – 4.000 Coins, 30 Juwelen, Mega-Kiste · Platz 2 – 2.000 Coins, 15 Juwelen, Große Kiste · Platz 3 – 1.000 Coins, 5 Juwelen, Blechkiste. (Zum Vergleich: seltene Skins kosten 1.200–1.500, epische 3.200–4.100 Coins.)
+- Neuer Reiter „Liga“ unter „Ränge & Erfolge“: Tabelle der Woche, Preise, verbleibende Zeit. Nach dem Wochenwechsel zeigt ein Fenster Platz und beste drei.
+- Gewertete Online-Matches bringen 50 % mehr RP (vorher 25 %).
+- **Einschränkung:** Es gibt keinen Server. Die Tabelle besteht aus dir, deinen Freunden und Spielern, denen du in Lobbys begegnet bist (mit deren zuletzt gesehenem Stand), plus 17 als „Bot“ markierten Rivalen, deren Punkte über die Woche wachsen. Jedes Gerät rechnet seine eigene Tabelle – eine weltweite, fälschungssichere Liste braucht einen eigenen Server.
+
+**Kisten öffnen in 3D**
+- Die Kiste ist ein echtes 3D-Modell (Blech, Groß, Mega – jeweils eigene Form, Beschläge und Zeichen) und steht im Ausstellungsraum: Sie fällt auf den Drehteller, wackelt bei jedem Tippen stärker, der Deckel springt auf, ein Lichtstrahl schießt heraus.
+- Jedes Beutestück steigt als 3D-Modell aus der Kiste: Skins als ganzer Roboter, Tänze als tanzender Roboter, Hüte, Waffen mit ihrem Waffenskin, Münzstapel, geschliffene Juwelen, Plaketten für Spuren, Kill-Effekte und Pass-Punkte. Seltene Stücke bekommen Strahlenkranz und Ringe.
+- Ohne 3D-Grafik (sehr alte Geräte) bleibt die bisherige Darstellung.
+
+**Zombies: neue Karte**
+- Der „Blechbunker“ ist kein 4×3-Raster aus gleich großen Räumen mehr. Die Karte hat jetzt einen unregelmäßigen Umriss mit Felsblöcken, verwinkelte Räume (L-Formen, Erker, Nischen), einen schmalen Tunnel vom Lager zum Schlafsaal, einen Schacht zwischen Werkstatt und Labor und Felskerne in Halle, Innenhof und Friedhof, um die man im Kreis laufen kann.
+- 14 Bereiche, 19 Türen, 24 Fenster (auch in Felswänden mitten in der Karte), 14 Wandkäufe, 6 Getränke, Wunderkiste, Aufrüster und Stromschalter – alles neu verteilt.
+- Die Minimap richtet ihre Höhe nach der Karte (der Rahmen war bei der Zombie-Karte unten zu kurz).
+
+**Zombies: Abwürfe in 3D**
+- Doppelte Punkte (Goldmünzen), Sofort-Kill (Schädel), Schrottbombe (Stachelbombe), Zimmermann (Hammer und Brett) und Bonus-Punkte (leuchtendes Plus) sind jetzt echte 3D-Objekte statt flacher Bildtafeln. Sie springen aus dem Boden, drehen sich über einem Leuchtring, blinken kurz vor dem Verschwinden und lösen sich beim Einsammeln in Licht auf.
+
+**Skins**
+- Skin-Auswahl im Ausstellungsraum: Roboter bzw. Waffe stehen groß auf dem Drehteller, mit Spiegelung, Lichtstimmung in der Farbe der Seltenheit und gerenderten Vorschaubildern.
+- Alle Skins außer „Standard“ haben eigene Anbauteile am Roboter statt nur einer anderen Farbe.
+- Waffenskins sind echte Muster auf Gehäuse, Handschutz und Schaft und passen auf alle 9 Waffen. Neu sind zehn Stück: die Tarnmuster Wüstentarn, Schneetarn, Stadttarn, Dschungeltiger und Nachttarn sowie Kriegsbemalung, Stacheldraht (mit Draht um den Lauf), Blutrausch, Haifischmaul (Maul mit Zähnen und Augen) und Schädelbrecher (Stacheln, glühende Schädel). Insgesamt 32 Waffenskins.
+
+**Fehler behoben**
+- Unter „Ränge & Erfolge“ verlor der gewählte Reiter nach dem Antippen seine Markierung.
+- Englische Namen für die Zombie-Abwürfe fehlten.
+
+**Tests**
+- Neue Testreihen `tests/skins.js` (alle Skins und Waffenskins auf allen Waffen, Ausstellungsraum) und `tests/belohnung.js` (Coins, Wochenliga, Kisten in 3D). `tests/zombies.js` prüft die neue Karte (Erreichbarkeit mit geschlossenen und offenen Türen) und die 3D-Abwürfe.
+- Nicht prüfbar in der Testumgebung: Animationen in Bewegung (beurteilt nach Standbildern), Tempo auf echter Grafikkarte, echte Touch-Geräte, Verbindungen über das echte Internet.
+
+## 0.11.0-beta – Fehlerbehebungen, Pump, Wunderkiste, Admin-Konten
+
+**Online, Freunde, Party**
+- Der Freunde-Dienst startet jetzt von selbst kurz nach dem Spielstart. Vorher lief er erst, wenn man das Freunde-Fenster geöffnet hatte – Anfragen und Party-Einladungen kamen deshalb beim anderen oft gar nicht an.
+- Freundesanfragen, Annahmen, Einladungen und der Online-Status gehen als Kurznachricht über den Vermittlungsserver und brauchen keine Direktverbindung zwischen den Geräten mehr (die scheitert im Mobilfunk häufig). Die Direktverbindung bleibt als Reserve.
+- Code-Felder reagieren auf die Enter-/OK-Taste der Tastatur. Nach dem Abschicken gibt es sofort eine sichtbare Rückmeldung („Verbinde …“, „Suche Lobby …“, „Lobby gefunden …“) statt bis zu 14 Sekunden Stille.
+- Genauere Fehlermeldungen: Dienst nicht erreichbar · keine Lobby mit diesem Code · Lobby gefunden, aber Verbindung scheitert · Zeitüberschreitung.
+- Handy im Querformat: Das Online-Menü ist zweispaltig; Status und Fehlermeldung liegen nicht mehr unterhalb des Bildschirms.
+- Neuer Knopf „Verbindung testen“ zeigt, ob Online-Dienst, Direktverbindung und Umweg-Server von diesem Gerät aus erreichbar sind.
+- Zusätzliche Verbindungs-Server eingetragen. Wer einen Lobby- oder Freundescode ins Feld „Code einlösen“ tippt, bekommt einen Hinweis, wo er hingehört.
+
+**Blitz**
+- Nach einem Abschuss ist das Magazin nicht mehr automatisch voll – nachgeladen wird ganz normal.
+- Fehler behoben: Jeder Treffer zählte als 99.999 Schaden. Dadurch gab es absurde Schadenswerte und viel zu viele XP und Coins. Gezählt wird jetzt nur der Schaden, der wirklich Leben abzieht (gilt für alle Spielarten).
+
+**Pump**
+- Schießt 8 Schrotkugeln als enge, runde Garbe (mit Höhenstreuung) statt eines flachen Fächers.
+- Schaden hängt von der Entfernung ab: ganz nah +30 %, auf mittlere Distanz normal, am Ende der Reichweite nur noch 40 %. Gilt in allen Spielarten, auch für Bots und gegen Zombies.
+
+**Zombies – Wunderkiste**
+- Die gezogene Waffe wird nicht mehr automatisch genommen. Sie liegt 10 Sekunden auf der Kiste (Countdown); mit der Benutzen-Taste (E bzw. Knopf „Nehmen“) nimmt man sie, sonst verschwindet sie. Nur der Käufer kann sie nehmen.
+
+**Steuerung am Handy**
+- Neu gezeichnete Touch-Knöpfe (Feuer, Springen, Nachladen, Ducken, Zielen, Joystick, Benutzen) mit eigenen Symbolen und Farben; gedrückte Knöpfe leuchten, Nachladen zeigt den Fortschritt als Ring.
+- Der Zielknopf lässt sich unter „GUI anpassen“ wie alle anderen Knöpfe verschieben und in der Größe ändern.
+
+**Admin-Menü**
+- Neuer Reiter „Konten“: Coins, Juwelen und Level ansehen und ändern – beim eigenen Konto, bei Mitspielern in derselben Lobby und bei Freunden, die online sind. Der Betroffene bekommt einen Hinweis. Das Admin-Menü lässt sich jetzt auch im Hauptmenü öffnen (Einstellungen → „Admin-Menü öffnen“).
+
+**Sprache**
+- Fehler behoben: Nach Englisch → Deutsch blieben Texte englisch.
+
+**Tests**
+- Neue Testreihen `tests/modi.js` (Blitz, Pump, Wunderkiste, Sprache, Zielknopf, Admin-Konto) und `tests/online.js` (zwei Spielfenster mit eigenem Vermittlungsserver: Freundesanfrage, Einladung, Lobby, Match, Admin-Konten). Der Tutorial-Test ist nicht mehr vom zufälligen Startplatz abhängig.
+- Nicht prüfbar in der Testumgebung: Verbindungen über das echte Internet (öffentlicher Vermittlungsserver, Mobilfunk, Router).
+
+## 0.10.0-beta – Schärfer, runder, lebendiger
+
+**Höhere Auflösung**
+- Alle gemalten Texturen (Böden, Wände, Kisten, Häuser, Roboter-Lack, Waffen, Zombies, Schilder) werden jetzt 2-fach (Grafik „Schön“) bzw. 4-fach (Grafik „Ultra“) feiner gezeichnet. „Schnell“ bleibt wie bisher.
+- „Schön“ rendert jetzt bis 2560×1440 in voller Bildschirmauflösung (vorher nur bis Full HD). „Ultra“ rechnet zusätzlich mit 1,5-facher Kantenglättung über der Bildschirmauflösung (bis 4K).
+- Schärfere Texturen bei flachem Blickwinkel (16-fache statt 8-fache anisotrope Filterung), schärfere Schrift/HUD auf hochauflösenden Bildschirmen, feinere Schatten auf großen Karten.
+- Die automatische Auflösungsanpassung bleibt aktiv: Wird das Spiel zu langsam, senkt es die Auflösung selbst wieder.
+
+**Natürlichere Karten**
+- Wände, Säulen, Kisten, Häuser und der Arenarand haben weiche, abgerundete Kanten statt harter Ecken.
+- In Naturwelten sind Felswände, Eis, Sandstein und Hecken unregelmäßig geformt – jede Wand sieht etwas anders aus. Die Trefferflächen sind unverändert.
+- Büsche und Blumen an den Mauern (Tempel, Kirschgarten, Dachgarten).
+- Die Waffe in der Hand hat abgerundete Kanten.
+
+**Mehr Animation**
+- Gras, Büschel, Büsche und Blumen wiegen sich im Wind.
+- Über jeder Welt fliegt etwas: Vögel, Möwen, Geier, Fledermäuse oder Drohnen mit Blinklicht.
+- Rauch steigt aus den Schornsteinen, Fenster und eine Laterne flackern nachts, Neon- und Lavaböden pulsieren, Sternschnuppen am Nachthimmel.
+- Roboter erscheinen mit einem „Plopp“ und zerfallen beim Abschuss mit einer kurzen Drehung, statt einfach zu verschwinden.
+- Die Waffe schwingt beim Springen und Landen nach und bewegt sich im Stand ruhig mit.
+- Zombie-Karte: Mond, ziehender Bodennebel, Wetterleuchten.
+
+**Stabilität**
+- Das Spiel holt jetzt bis zu 4 Teilschritte pro Bild nach und läuft damit bis etwa 8 FPS in Echtzeit (vorher bis etwa 10 FPS).
+- PC-Version: Der Spielstand wird beim Beenden (und alle 15 Sekunden) sofort auf die Festplatte geschrieben.
+- Tests: neue Testreihe `tests/grafik.js` (alle 22 Karten, Texturschärfe, runde Geometrie, Roboter-Animationen); PC-Test prüft jetzt, dass Daten ein sofortiges Beenden und einen Neustart überstehen. Die Browser-Tests laden das Spiel wie im Netz über eine Web-Adresse.
+
+## 0.9.2-beta – Zombie-Modus erweitert
+
+- Karte „Blechbunker“ deutlich größer: 12 Bereiche (u. a. Friedhof, Dorf, Labor, Kraftwerk), 17 Türen, 16 Fenster, Häuser, Zäune, Grabsteine.
+- 4 Zombie-Arten: Schlurfer, Krabbler, Koloss, Zünder (explodiert). Jede 5. Runde ein Krabbler-Schwarm.
+- 19 Waffen (Wandkäufe, Kiste, Aufsatz-Varianten, zwei Wunderwaffen), 6 Getränke (neu: Sprinter-Sirup, Volltreffer-Fizz).
+- Power-ups: Doppelte Punkte, Sofort-Kill, Atomschlag, Zimmermann, Bonuspunkte.
+- Anzeige des aktuellen Bereichs und laufender Power-ups.
+
+## 0.9.1-beta – Tutorial und Einstellungen
+
+- Interaktives Tutorial beim ersten Start (Umsehen, Laufen, Springen, Sprinten, Ducken, Schießen, Nachladen, Zielen), jederzeit über die Einstellungen wiederholbar; 100 Coins Belohnung.
+- Einstellungen in Reiter aufgeteilt: Allgemein, Steuerung, Grafik, Ton.
+- Frei belegbare Tasten, Y-Achse umkehren, Sichtfeld-Regler (80–120), FPS-Anzeige, neue Grafikstufe „Ultra“.
+- Angebots- und Tagesbonus-Fenster erscheinen erst, nachdem man einmal gespielt hat.
+
+## 0.9.0-beta – Phase 2 (eigenständige Version)
+
+- **PC-Version:** Windows-Installer und portable exe mit eigenem Icon; Vollbild (Knopf in den Einstellungen, F11, Alt+Enter), „Spiel beenden“, Fenstermodus wird gemerkt.
+- **Handy-Version:** installierbare Web-App (`dist/web`), läuft nach dem ersten Laden offline.
+- **Schriften eingebettet** – keine Verbindung zu Google mehr, Spiel läuft komplett offline.
+- **Online-Modus als Beta gekennzeichnet**, mit Hinweis im Online-Menü.
+- **Credits & Lizenzen** in den Einstellungen, `LIZENZEN.txt` liegt bei.
+- Vollbild-Knopf auch im Browser. Hinweistext zum Spielstand ohne Claude-Bezug in der eigenständigen Version.
+- Codes: 50.000 Coins = `kalle50`, Admin = `420z`; die Codes für 1.000 Coins und Juwelen sind wieder die ursprünglichen.
+
+## Phase 1 (Stabilität)
+
+- **Spielstand abgesichert:** Bei jedem erfolgreichen Start wird eine Sicherungskopie angelegt. Ist der Spielstand beschädigt, wird die Sicherung geladen und der Spieler bekommt einen Hinweis, statt stillschweigend bei null anzufangen. Der defekte Stand bleibt zur Rettung erhalten.
+- **Keine Zeitlupe mehr unter 30 FPS:** Die Simulation holt bis zu 3 Teilschritte pro Bild nach. Das Spiel läuft damit bis etwa 10 FPS in Echtzeit (gemessen: 14 FPS → 97 % Tempo). Ab 30 FPS unverändert.
+- **Fehlerhinweis:** Tritt im Spiel oder in der Grafik ein Dauerfehler auf, erscheint eine Meldung, statt dass das Bild kommentarlos einfriert.
+- **Behoben:** Restzeit beim Tages-Code zeigte „23 Std. 60 Min.“.
+- **Neu:** automatische Tests (`node tests/run.js`) für Start, alle 7 Spielarten, Pause, Matchende, Revanche, Spielstand, Codes und Spieltempo.

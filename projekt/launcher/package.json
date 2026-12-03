@@ -1,0 +1,10 @@
+{
+  "name": "kalgames-launcher",
+  "productName": "KalGames Launcher",
+  "version": "1.0.0",
+  "description": "KalGames Launcher – Blechduell und weitere Spiele",
+  "author": "Kaliber96",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js"
+}

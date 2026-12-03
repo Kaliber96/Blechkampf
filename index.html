@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#11151f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KalGames">
+<meta name="description" content="Alle Spiele an einem Ort – im Browser, als App auf dem Handy oder als Programm für Windows. Updates kommen von selbst.">
+<title>KalGames Launcher</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="seite.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="kopf">
+    <div class="marke">
+      <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#0d1019"/><rect x="248" y="52" width="16" height="84" rx="8" fill="#9aa6bf"/><circle cx="256" cy="48" r="26" fill="#ffc23a"/><path d="M256 112c110 0 178 62 178 160 0 96-70 156-178 156S78 368 78 272c0-98 68-160 178-160z" fill="#f9503f"/><rect x="118" y="196" width="276" height="132" rx="62" fill="#221626"/><circle cx="200" cy="262" r="36" fill="#fff"/><circle cx="312" cy="262" r="36" fill="#fff"/><circle cx="206" cy="264" r="17" fill="#120c16"/><circle cx="318" cy="264" r="17" fill="#120c16"/></svg>
+      <span id="marke">KalGames Launcher</span>
+    </div>
+    <div class="seg" id="sprache" role="group" aria-label="Sprache / Language"><button type="button" data-l="de">DE</button><button type="button" data-l="en">EN</button></div>
+  </header>
+
+  <p class="lead" id="lead"></p>
+  <div class="hinweis" id="hinweis" hidden></div>
+
+  <main>
+    <section id="held" aria-live="polite"></section>
+    <section id="mehr" hidden>
+      <h2 id="mehrH"></h2>
+      <div class="regal" id="regal"></div>
+    </section>
+    <section class="inst" id="inst" hidden>
+      <h2 id="instH"></h2>
+      <p class="sub" id="instP"></p>
+      <div class="geraete" id="geraete"></div>
+    </section>
+  </main>
+
+  <footer class="fuss" id="fuss"></footer>
+</div>
+<noscript><p class="nojs">Diese Seite braucht JavaScript. / This page needs JavaScript.</p></noscript>
+<script type="application/json" id="liste">{"format":1,"name":"KalGames Launcher","seite":{"text":{"de":"Alle Spiele an einem Ort – im Browser, als App auf dem Handy oder als Programm für Windows. Updates kommen von selbst.","en":"All games in one place – in the browser, as an app on your phone or as a program for Windows. Updates arrive on their own."},"links":{"impressum":"","datenschutz":""},"stand":"03.12.2026","autor":"Kaliber96"},"spiele":[{"id":"blechduell","name":"Blechduell","version":"0.12.1-beta","text":{"de":"Roboter-Arena-Shooter: Runde für Runde aufrüsten oder im Deathmatch alles geben – gegen Bots, im Team, online mit Freunden oder gemeinsam gegen Zombies.","en":"Robot arena shooter: upgrade round by round or go all in at deathmatch – against bots, in teams, online with friends or together against zombies."},"tags":{"de":["Arena-Shooter","Online & Bots","Zombies","20 Welten"],"en":["Arena shooter","Online & bots","Zombies","20 worlds"]},"pfad":"spiele/blechduell/","start":"index.html","dateien":[{"pfad":"index.html","sha256":"824f850e94bf5ba93ea5d2115ced7b195596c3393bcc59ceebdcf2feee9347c9","groesse":1704348},{"pfad":"kachel.jpg","sha256":"65b89bbbb4fa5b656ef9ade393c2190f1648a8b693c8d00dbb23c6518ebbbabd","groesse":113654}],"bild":"kachel.jpg"}],"launcher":{"version":"1.0.0","windows":{"datei":"downloads/KalGames-Launcher-Setup-1.0.0.exe","sha256":"bb599eb6c0cccb6fb316fe38c46702021ea14d4b5cdf0e5ebebc4a1351393e4f","groesse":84611707}}}</script>
+<script src="seite.js"></script>
+</body>
+</html>

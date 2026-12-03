@@ -1,0 +1,140 @@
+// Online-Ablauf mit zwei Spielfenstern: Freundesanfrage, Party-Einladung, Lobby per Code, Match.
+// Der Vermittlungsserver (PeerJS-Server) läuft dabei im Testprozess selbst – der öffentliche Server wird NICHT benutzt.
+// Geprüft wird also die Spiellogik, nicht die Erreichbarkeit im echten Internet (Router, Mobilfunk, öffentliche Server).
+const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
+const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
+(async()=>{
+  const PORT=9200+Math.floor(Math.random()*400),srv=PeerServer({port:PORT,host:'127.0.0.1',path:'/'});
+  const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
+  const mk=(nick,pid)=>L.open({peer,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
+  const A=await mk('Anna','aaaaaa1111'),B=await mk('Ben','bbbbbb2222');await L.toMenu(A);await L.toMenu(B);
+
+  console.log('\n10 · Freunde');
+  const fa=await A.p.evaluate(()=>__T.frCode()),fb=await B.p.evaluate(()=>__T.frCode());
+  check(fa==='AAAAAA'&&fb==='BBBBBB','Freundescodes',[fa,fb]);
+  // Niemand hat das Freunde-Fenster geöffnet: der Dienst muss trotzdem von selbst laufen
+  const auto=await wait(A.p,()=>__T.FR.ok,9000)&&await wait(B.p,()=>__T.FR.ok,9000);
+  check(!!auto,'Freunde-Dienst verbindet sich von selbst (ohne das Fenster zu öffnen)');
+  // Ben tippt Annas Code ein und drückt auf der Tastatur Enter/OK
+  await B.p.evaluate(()=>document.querySelector('#toFr').click());await B.p.fill('#frIn',fa);const t1=Date.now();await B.p.press('#frIn','Enter');
+  const req=await wait(A.p,()=>__T.FR.req.length&&__T.FR.req[0].c,10000);const dt1=Date.now()-t1;
+  check(req===fb,'Freundescode + Enter: Anfrage kommt beim anderen an (er hat das Fenster nie geöffnet)',req);
+  check(dt1<2500,'… und zwar sofort über den Vermittlungsserver, ohne Direktverbindung',dt1+' ms');
+  const sent=await wait(B.p,()=>/gesendet/.test(document.querySelector('#toast').textContent)&&document.querySelector('#toast').textContent,6000);
+  check(!!sent&&/Anna/.test(sent),'Absender bekommt die Bestätigung „gesendet“ mit dem Namen des Freundes',sent);
+  await A.p.evaluate(c=>__T.frAccept(c),fb);
+  const fr=await wait(B.p,()=>__T.FR.list.some(f=>f.c==='AAAAAA'&&!f.p),10000);
+  check(!!fr,'Annahme kommt zurück: beide sind Freunde');
+  // Unbekannter Code: Anfrage wird gespeichert, klare Meldung statt Schweigen
+  await B.p.fill('#frIn','ZZZZZZ');await B.p.press('#frIn','Enter');
+  const off=await wait(B.p,()=>/nicht online/.test(document.querySelector('#toast').textContent)&&document.querySelector('#toast').textContent,12000);
+  check(!!off,'Freund nicht online: Meldung „gespeichert, geht von selbst raus“',off&&off.slice(0,50));
+  await B.p.evaluate(()=>{__T.FR.list=__T.FR.list.filter(f=>f.c!=='ZZZZZZ');document.querySelector('#frDone').click()});
+
+  console.log('\n11 · Online: Lobby');
+  await A.p.evaluate(()=>document.querySelector('#mpOnline').click());await A.p.waitForTimeout(300);
+  check((await A.ov()).includes('net'),'Online-Menü öffnet sich');
+  // Verbindungstest (hier ohne STUN/TURN-Server – nur der Online-Dienst ist erreichbar)
+  await A.p.click('#netTest');const dg=await wait(A.p,()=>__T.netLast(),14000);
+  check(dg&&dg.srv===true&&dg.stun===false&&dg.turn===false,'Verbindungstest liefert ein Ergebnis',dg);
+  await A.p.click('#mkLobby');
+  const code=await wait(A.p,()=>__T.NET&&__T.NET.code);
+  check(!!code&&/^[A-Z0-9]{4}$/.test(code),'Host: Lobby erstellt, Code vorhanden',code||await A.p.evaluate(()=>document.querySelector('#netErr').textContent));
+  await B.p.evaluate(()=>document.querySelector('#mpOnline').click());await B.p.waitForTimeout(300);
+  // Falscher Code: nach ein paar Sekunden eine klare Meldung
+  const wrong=code==='ZZZZ'?'YYYY':'ZZZZ';await B.p.fill('#code',wrong);await B.p.press('#code','Enter');
+  const fb0=await B.p.evaluate(()=>({st:document.querySelector('#netSt').textContent,on:document.querySelector('#netSt').classList.contains('on'),dis:document.querySelector('#joinBtn').disabled}));
+  check(fb0.on&&fb0.dis&&/verbind|such/i.test(fb0.st),'Gast: sofort sichtbare Rückmeldung nach dem Abschicken',fb0);
+  const e1=await wait(B.p,()=>document.querySelector('#netErr').textContent,12000);
+  check(/Keine Lobby/.test(e1||''),'Falscher Code: Meldung „Keine Lobby mit diesem Code“',e1&&e1.slice(0,60));
+  check(await B.p.evaluate(()=>!document.querySelector('#joinBtn').disabled&&!document.querySelector('#netSt').classList.contains('on')),'… danach ist der Knopf wieder frei');
+  // Party-Einladung: Anna lädt Ben aus der Freundesliste ein, Ben nimmt an
+  await A.p.evaluate(()=>{document.querySelector('#lobby').classList.remove('on');document.querySelector('#toFr').click()});
+  const inv=await wait(A.p,()=>{const b=document.querySelector('#frList [data-a=inv]');if(b&&!b.disabled){b.click();return 1}return 0},20000);
+  check(!!inv,'Host: Freund ist online, „Einladen“ wird angeboten');
+  const pop=await wait(B.p,()=>document.querySelector('#invPop').classList.contains('on')&&document.querySelector('#invPop').textContent,10000);
+  check(!!pop&&pop.includes(code)&&/Anna/.test(pop),'Einladung kommt beim Freund an',pop&&pop.slice(0,60));
+  const t0=Date.now();await B.p.evaluate(()=>document.querySelector('#invYes').click());
+  const joined=await wait(B.p,()=>__T.NET&&__T.NET.role==='client'&&__T.NET.code,25000);
+  check(joined===code,'Gast: Beitritt klappt',joined?((Date.now()-t0)/1000).toFixed(1)+' s':await B.p.evaluate(()=>document.querySelector('#netErr').textContent));
+  await A.p.evaluate(()=>document.querySelector('#frDone').click());
+  const seenH=await wait(A.p,()=>__T.G().players.filter(p=>p.remote).length,8000);
+  check(seenH===1,'Host sieht den Gast in der Lobby-Halle',seenH);
+  const lst=await wait(B.p,()=>{const n=__T.G().players.map(p=>p.name).join();return /Anna/.test(n)&&/Ben/.test(n)?n:''},10000);
+  check(!!lst,'Gast sieht Host und sich selbst',lst);
+
+  console.log('\n12 · Online: Match');
+  await A.p.evaluate(()=>{__T.opt.gm='dm';__T.opt.dmb=1;document.querySelector('#lobby').classList.add('on');document.querySelector('#lstart').click()});
+  const hp=await wait(A.p,()=>__T.G().gm==='dm'&&__T.G().state==='play'&&__T.G().players.length,20000);
+  check(hp>=2,'Host: Match läuft',hp);
+  const cp=await wait(B.p,()=>__T.G().gm==='dm'&&__T.G().players.length>=2&&__T.G().state==='play'&&__T.G().players.length,20000);
+  check(cp===hp,'Gast: bekommt denselben Spielstand (Spielerzahl)',[hp,cp]);
+  // Der Gast läuft – auf dem Host muss sich sein Roboter bewegen
+  const p0=await A.p.evaluate(()=>{const p=__T.G().players.find(p=>p.remote);return[p.x,p.y]});
+  await B.p.keyboard.down('KeyW');await B.p.waitForTimeout(2500);await B.p.keyboard.up('KeyW');
+  const p1=await A.p.evaluate(()=>{const p=__T.G().players.find(p=>p.remote);return[p.x,p.y]});
+  check(Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>20,'Eingaben des Gastes kommen beim Host an',[p0.map(Math.round),p1.map(Math.round)]);
+
+  console.log('\n12b · Admin: Konten anderer Spieler (Freund in derselben Lobby)');
+  // Anna hat den Admin-Code eingegeben; Ben ist ihr Freund und sitzt in ihrer Lobby
+  const realB=await B.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv]);
+  await A.p.evaluate(()=>{__T.opt.admin=true;__T.opt.admK=__T.admKey('420z');__T.openAdm('acc')});
+  const rowSel=()=>{const r=document.querySelector('#admAccL .admrow[data-k=BBBBBB]');if(!r)return null;const I=[...r.querySelectorAll('input')];return I.length===3&&!I[0].disabled?I.map(i=>+i.value):null};
+  const rowB=await wait(A.p,rowSel,12000);
+  check(!!rowB&&rowB.join()===realB.join(),'Admin sieht Coins, Juwelen und Level des Mitspielers',[rowB,realB]);
+  const nRows=await A.p.evaluate(()=>document.querySelectorAll('#admAccL .admrow[data-k=BBBBBB]').length);
+  check(nRows===1,'Mitspieler, der zugleich Freund ist, steht nur einmal in der Liste',nRows);
+  await A.p.evaluate(()=>{const r=document.querySelector('#admAccL .admrow[data-k=BBBBBB]'),I=r.querySelectorAll('input');I[0].value='7777';I[1].value='55';I[2].value='12';r.querySelector('button').click()});
+  const newB=await wait(B.p,()=>__T.PROG.coins===7777&&[__T.PROG.coins,__T.gems(),__T.admAcc().lv,JSON.parse(localStorage.getItem('blechduell-prog')).coins],8000);
+  check(!!newB&&newB.join()==='7777,55,12,7777','Admin ändert das Konto des Mitspielers – dort gespeichert',newB);
+  const note=await wait(B.p,()=>/Admin/.test(document.querySelector('#toast').textContent)&&document.querySelector('#toast').textContent,3000);
+  check(!!note,'Der Mitspieler bekommt einen Hinweis, dass sein Konto geändert wurde',note&&note.slice(0,70));
+  const rowB2=await wait(A.p,rowSel,8000);
+  check(!!rowB2&&rowB2.join()==='7777,55,12','… und der Admin sieht danach die neuen Werte',rowB2);
+  // Ohne gültigen Schlüssel wird nichts verändert
+  const bad=await A.p.evaluate(async()=>{const d=await __T.frAsk('BBBBBB',{...__T.frMe(),t:'adm',op:'set',ak:'falsch',v:{co:1,ge:1,lv:1}},6000);return d&&d.t});
+  const stillB=await B.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv]);
+  check(bad==='no'&&stillB.join()==='7777,55,12','Ohne gültigen Admin-Schlüssel wird die Änderung abgelehnt',[bad,stillB]);
+  // Ein gewöhnlicher Spieler (Ben, ohne Admin) kann Annas Konto nicht anfassen – auch nicht mit geratenem Schlüssel
+  const realA=await A.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv]);
+  const bad2=await B.p.evaluate(async()=>{const d=await __T.frAsk('AAAAAA',{...__T.frMe(),t:'adm',op:'set',ak:'420z',v:{co:5,ge:5,lv:5}},6000);return d&&d.t});
+  const stillA=await A.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv]);
+  check(bad2==='no'&&stillA.join()===realA.join(),'Der Klartext-Code allein reicht nicht als Schlüssel',[bad2,stillA]);
+  await A.p.evaluate(()=>{document.querySelector('#admDone').click();__T.opt.admin=false;delete __T.opt.admK});
+
+  console.log('\n13 · Reserve: Gegenseite versteht keine Kurznachrichten (ältere Spielversion)');
+  // Ben verwirft alle Kurznachrichten – Annas Ping muss dann über die Direktverbindung beantwortet werden
+  await B.p.evaluate(()=>{const s=__T.FR.peer.socket,o=s.send.bind(s);s.send=m=>{if(m&&m.type==='CANDIDATE'&&m.payload&&m.payload.bd)return;o(m)}});
+  const t2=Date.now();const pg=await A.p.evaluate(async()=>{const f=__T.FR.list.find(x=>x.c==='BBBBBB');__T.FR.stat.BBBBBB='';await __T.frPing(f);return __T.FR.stat.BBBBBB});
+  check(pg==='on','Status kommt über die Direktverbindung an',pg+' nach '+(Date.now()-t2)+' ms');
+
+  console.log('\n14 · Unterschiedliche Spielversionen');
+  // Drei abgewandelte Fassungen: andere Versionsnummer · „alt“ als Gast (schickt keine Version, prüft nichts) · „alt“ als Gastgeber (schickt keine Version)
+  const V=require('../package.json').version,andere=s=>s.replace(/const VERSION='[^']+';/,"const VERSION='0.0.1-anders';");
+  const altGast=s=>s.replace("{r:'c',v:VERSION,","{r:'c',").replace("if(!netVerBad())openLobby()","openLobby()").replace("if(netVerBad())return;","");
+  const altHost=s=>s.replace("{r:'h',v:VERSION,","{r:'h',");
+  const mk2=(nick,pid,patch)=>L.open({peer,patch,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
+  const lobby=async t=>{await t.p.evaluate(()=>document.querySelector('#mpOnline').click());await t.p.waitForTimeout(300);await t.p.click('#mkLobby');return wait(t.p,()=>__T.NET&&__T.NET.code)};
+  const tritt=async(t,c)=>{await t.p.evaluate(()=>document.querySelector('#mpOnline').click());await t.p.waitForTimeout(300);await t.p.fill('#code',c);await t.p.press('#code','Enter')};
+  const meldung=(t,re,ms=20000)=>wait(t.p,r=>{const x=document.querySelector('#toast').textContent;return new RegExp(r).test(x)&&x},ms,re);
+  await A.close();await B.close();
+  const H=await mk('Hanna','hhhhhh3333'),C=await mk2('Carl','cccccc4444',andere);await L.toMenu(H);await L.toMenu(C);
+  const c2=await lobby(H);check(!!c2,'Lobby steht',c2);await tritt(C,c2);
+  const m1=await meldung(C,'Andere Spielversion beim Gastgeber');
+  check(!!m1&&m1.includes(V)&&m1.includes('0.0.1-anders'),'Gast mit anderer Version: klare Meldung mit beiden Versionsnummern',m1);
+  check(await C.p.evaluate(()=>!__T.NET&&document.querySelector('#menu').classList.contains('on')),'… und er ist zurück im Menü statt in einer kaputten Lobby');
+  const D=await mk2('Dora','dddddd5555',altGast);await L.toMenu(D);await tritt(D,c2);
+  const m2=await meldung(H,'Dora kann nicht mitspielen');
+  check(!!m2&&/andere Spielversion/.test(m2)&&/älter als/.test(m2),'Gastgeber: Meldung, wenn ein Gast mit älterer Fassung beitritt',m2);
+  await H.p.waitForTimeout(1500);
+  check(await H.p.evaluate(()=>__T.G().players.filter(p=>p.remote).length)===0,'… und dieser Gast spielt nicht mit');
+  const errs2=[...H.errs,...C.errs,...D.errs];await H.close();await C.close();await D.close();
+  const G2=await mk2('Gerd','gggggg6666',altHost),E=await mk('Emil','eeeeee7777');await L.toMenu(G2);await L.toMenu(E);const c3=await lobby(G2);await tritt(E,c3);
+  const m3=await meldung(E,'Andere Spielversion beim Gastgeber');
+  check(!!m3&&/älter als 0\.12\.1/.test(m3)&&await E.p.evaluate(()=>!__T.NET),'Gastgeber mit älterer Fassung: Gast bekommt eine klare Meldung und verlässt die Lobby',m3);
+  errs2.push(...G2.errs,...E.errs);await G2.close();await E.close();A.errs.push(...errs2);
+  console.log('\n'+[...A.errs,...B.errs].slice(0,8).join('\n'));
+  check(A.errs.length+B.errs.length===0,'keine Fehlermeldungen im Verlauf',[...A.errs,...B.errs].slice(0,3));
+  try{srv.close&&srv.close()}catch(e){}
+  setTimeout(()=>done(),300)
+})().catch(e=>{console.error(e);process.exit(1)});
