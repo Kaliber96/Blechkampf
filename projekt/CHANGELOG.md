@@ -1,5 +1,21 @@
 # Änderungsprotokoll
 
+## 0.12.2-beta – Freundesanfragen und Online-Spiel repariert
+
+**Fehler behoben**
+- **Freundesanfragen kamen nicht an, der Beitritt zu einer Lobby scheiterte** („Beitritt hat nicht geklappt“). Ursache: Seit 0.12.0 schickte das Spiel dem öffentlichen Vermittlungsdienst eigene „Kurznachrichten“. Der Dienst prüft jede Nachricht und trennt bei unbekanntem Aufbau sofort die Verbindung – der Absender flog also genau in dem Moment hinaus, in dem er eine Anfrage schickte oder eine Lobby suchte. Der Test-Nachbau des Dienstes war gutmütiger und ließ diese Nachrichten durch; deshalb fiel der Fehler in den Tests nicht auf.
+- Die Kurznachrichten (Freundesanfrage, Annahme, Einladung, Online-Status) reisen jetzt als Begleittext eines normalen Verbindungswunsches – der offizielle Weg der verwendeten Bibliothek. Sie kommen weiterhin an, auch wenn die Direktverbindung zwischen zwei Geräten blockiert ist.
+- Ist ein Freund nicht online, erfährt das Spiel das jetzt sofort vom Dienst statt erst nach Ablauf einer Wartezeit.
+- Beim Beitreten entfällt die eigene Nachfrage „gibt es die Lobby?“. Fehlt die Lobby, meldet das der Dienst von selbst („Keine Lobby mit diesem Code gefunden“).
+
+**Tests**
+- Neu: `npm run test:dienst` (`tests/dienst.js`, 15 Prüfungen) prüft mit zwei getrennten Browsern gegen den **echten** Online-Dienst: Anmeldung, Freundesanfrage, Annahme, unbekannter Code, Lobby erstellen, falscher Code, Beitritt, Match, Eingaben des Gastes – und dass danach niemand vom Dienst getrennt wurde.
+- `tests/online.js` (37 Prüfungen): Der eigene Testserver ist jetzt so streng wie der öffentliche Dienst und wirft bei Nachrichten mit unbekanntem Aufbau hinaus. Gegenprobe: Die Fassung 0.12.1-beta fällt damit in 8 Prüfungen durch, genau wie im echten Betrieb.
+
+**Nicht geprüft**
+- Zwei Geräte in verschiedenen Netzen (z. B. Mobilfunk gegen WLAN, strenge Router): Beide Test-Browser laufen auf demselben Rechner. Ob dort eine Direktverbindung zustande kommt, hängt weiter vom Netz ab; der Verbindungstest im Online-Menü zeigt, woran es liegt.
+- Mit Fassungen bis 0.12.1-beta sind Freunde und Online weiterhin nicht nutzbar – alle Geräte brauchen 0.12.2-beta (Browser, Handy-App und Launcher holen sie von selbst).
+
 ## 0.12.1-beta – Eigene Website und KalGames Launcher
 
 **Neu: Launcher-Website** – veröffentlicht unter https://kaliber96.github.io/Blechkampf/

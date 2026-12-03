@@ -33,6 +33,7 @@ npm run build:pages      Website bauen und in den Hauptordner des Repositorys le
 npm run start:launcher   Launcher direkt starten
 npm run test:launcher    Tests für Website und Launcher gegen einen lokalen Webserver (unter Linux, braucht xvfb)
 npm run test:live        Prüfung der veröffentlichten Website nach dem Hochladen (Dateien, Seite, Spiel, Betrieb ohne Netz)
+npm run test:dienst      Freunde, Lobby und Match gegen den echten Online-Dienst (zwei Browser; braucht Internet)
 ```
 
 ## Grafikstufen
