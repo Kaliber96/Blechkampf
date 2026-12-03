@@ -32,6 +32,7 @@ npm run build:site       eigene Website nach dist/website (nimmt den Launcher-In
 npm run build:pages      Website bauen und in den Hauptordner des Repositorys legen (GitHub Pages) – danach committen und pushen
 npm run start:launcher   Launcher direkt starten
 npm run test:launcher    Tests für Website und Launcher gegen einen lokalen Webserver (unter Linux, braucht xvfb)
+npm run test:live        Prüfung der veröffentlichten Website nach dem Hochladen (Dateien, Seite, Spiel, Betrieb ohne Netz)
 ```
 
 ## Grafikstufen
@@ -55,7 +56,7 @@ Eine Quelle, drei Wege zum Spielen – alle zeigen dieselbe Launcher-Seite mit d
 | Handy-App (iPhone, iPad, Android) | Website öffnen, „Zum Home-Bildschirm“ bzw. „App installieren“ | sofort beim nächsten Öffnen; ohne Netz läuft die zuletzt geladene Fassung |
 | Windows | Launcher von der Website laden und installieren | beim Start des Launchers; ohne Netz läuft die zuletzt geladene Fassung |
 
-**Ablauf eines Updates:** Spiel ändern → Version erhöhen → testen → `npm run build:pages` → committen und pushen. Mehr ist nicht nötig; Browser, Handy-App und Windows-Launcher holen sich die neue Fassung selbst. Der Launcher muss dafür nicht neu installiert werden. (Auf einem anderen Webspace: `npm run build:site` und den Inhalt von `dist/website` hochladen.)
+**Ablauf eines Updates:** Spiel ändern → Version erhöhen → testen → `npm run build:pages` → committen und pushen → `npm run test:live`. Mehr ist nicht nötig; Browser, Handy-App und Windows-Launcher holen sich die neue Fassung selbst. Der Launcher muss dafür nicht neu installiert werden. (Auf einem anderen Webspace: `npm run build:site` und den Inhalt von `dist/website` hochladen.)
 
 **Einstellungen in `website.json`:**
 - `name` – Name des Launchers (Titel der Seite, Name des Windows-Programms).

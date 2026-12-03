@@ -18,7 +18,8 @@
     "build:pages": "node tools/build-pages.js",
     "build:launcher": "node tools/build-launcher.js",
     "start:launcher": "node tools/prepare-launcher.js && electron app-launcher",
-    "test:launcher": "node tests/website.js && xvfb-run -a node tests/launcher.js"
+    "test:launcher": "node tests/website.js && xvfb-run -a node tests/launcher.js",
+    "test:live": "node tests/live.js"
   },
   "devDependencies": {
     "electron": "^33.4.11",

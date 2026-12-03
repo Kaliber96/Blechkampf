@@ -21,8 +21,10 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 3. `projekt/CHANGELOG.md` ergänzen.
 4. Testen (siehe unten).
 5. `cd projekt && npm run build:pages` – baut die Website neu und legt sie in den Hauptordner.
-6. Committen und auf `main` pushen. GitHub Pages braucht danach ein bis zwei Minuten.
+6. Committen und auf `main` pushen (GitHub Pages veröffentlicht den Hauptordner von `main`).
    Browser, Handy-App und Windows-Launcher holen sich die neue Fassung von selbst.
+7. `npm run test:live` – wartet, bis GitHub Pages die neue Fassung ausliefert, und prüft die echte Seite
+   (Dateien Byte für Byte, Seite und Spiel im Browser, Betrieb ohne Netz). Erst danach „ist online“ melden.
 
 ## Arbeitsweise (Vorgaben von Kaliber96)
 
@@ -39,6 +41,7 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   (jede Ersetzung muss genau einmal treffen), danach `python3 tools/dev/pruefe.py` (Syntaxprüfung).
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).
+  Die Cloud-Umgebung „blechkampf“ erlaubt den Zugriff auf `kaliber96.github.io` (nötig für `test:live`).
 - Tests: `npm test` (alle Spiel-Tests, 40–60 Minuten – nichts Rechenintensives nebenher laufen lassen),
   `npm run test:launcher` (Website und Launcher), `xvfb-run -a node tests/desktop.js`. Einzeln: `node tests/<name>.js`.
 - Windows-Launcher nur neu bauen, wenn sich `launcher/` oder die Launcher-Seite ändert: Version in
