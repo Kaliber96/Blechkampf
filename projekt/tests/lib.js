@@ -12,7 +12,8 @@ exports.open=async function(opts={}){
   if(opts.peer){const q=s.replace(/const PEERCFG=\{[^;]*\};/,'const PEERCFG='+JSON.stringify(opts.peer)+';');if(q===s)throw new Error('PEERCFG nicht gefunden');s=q}
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bdtest-'));const tmp=path.join(dir,'t.html');fs.writeFileSync(tmp,s);
   // opts.ctx: zusätzliche Browser-Einstellungen, z. B. {hasTouch:true,isMobile:true} für die Handy-Ansicht
-  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests']});
+  // opts.proxy: Adresse eines Proxys (nur für Prüfungen gegen den echten Online-Dienst aus einer abgeschotteten Umgebung)
+  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'],...(opts.proxy?{proxy:{server:opts.proxy}}:{})});
   const ctx=await b.newContext({viewport:opts.vp||{width:640,height:360},locale:opts.locale||'de-DE',...(opts.ctx||{})});const p=await ctx.newPage();const errs=[];
   p.on('pageerror',e=>errs.push('PAGEERR '+e.message));
   p.on('console',m=>{if(m.type()==='error'&&!/peerjs|WebSocket|ERR_|Failed to load resource/.test(m.text()))errs.push('CONSOLE '+m.text())});

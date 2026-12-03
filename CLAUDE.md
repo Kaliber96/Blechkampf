@@ -41,11 +41,14 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   (jede Ersetzung muss genau einmal treffen), danach `python3 tools/dev/pruefe.py` (Syntaxprüfung).
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).
-  Die Cloud-Umgebung „blechkampf“ erlaubt den Zugriff auf `kaliber96.github.io` (nötig für `test:live`).
+  Die Cloud-Umgebung „blechkampf“ erlaubt den Zugriff auf `kaliber96.github.io` (nötig für `test:live`) und `0.peerjs.com` (für `test:dienst`).
 - Tests: `npm test` (alle Spiel-Tests, 40–60 Minuten – nichts Rechenintensives nebenher laufen lassen),
   `npm run test:launcher` (Website und Launcher), `xvfb-run -a node tests/desktop.js`. Einzeln: `node tests/<name>.js`.
 - Windows-Launcher nur neu bauen, wenn sich `launcher/` oder die Launcher-Seite ändert: Version in
   `launcher/package.json` erhöhen, `npm run build:launcher`, dann `npm run build:pages`.
   Ohne neuen Build übernimmt `build:pages` den bereits veröffentlichten Installer aus `downloads/`.
+- Online-Teil (Freunde, Lobby): Bei jeder Änderung daran zusätzlich `npm run test:dienst` – der prüft gegen den echten Vermittlungsdienst
+  (`0.peerjs.com`, in der Cloud-Umgebung „blechkampf“ freigegeben). Dem Dienst nie selbst gebaute Nachrichten schicken (`peer.socket.send`):
+  Er trennt dann sofort die Verbindung. Kurznachrichten laufen über `sigSend` (Begleittext eines Verbindungswunsches).
 - `kennung` und `url` in `projekt/website.json` nie ändern – installierte Launcher hängen daran.
 - In der Cloud nicht prüfbar: echte Handys (Installation auf dem Home-Bildschirm) und die Ausführung der Windows-exe.

@@ -3995,10 +3995,15 @@ let ROOM=null,NET=null;
 const CODEABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const genCode=()=>Array.from({length:4},()=>CODEABC[(Math.random()*CODEABC.length)|0]).join('');
 const enc=window.TextEncoder?new TextEncoder():null;const bytes=s=>enc?enc.encode(s).length:s.length*2;
-// Kurznachrichten über den Vermittlungsserver – ohne Direktverbindung zwischen den Geräten.
-// Damit kommen Freundesanfragen, Einladungen und „Lobby gefunden“ auch dann an, wenn ein Router oder das Mobilfunknetz Direktverbindungen blockiert.
-function sigSend(peer,dst,m){try{const s=peer&&peer.socket;if(!s||peer.destroyed||peer.disconnected||!peer.open)return false;s.send({type:'CANDIDATE',dst,payload:{bd:m}});return true}catch(e){return false}}
-function sigOn(peer,fn){try{peer.socket.on('message',d=>{try{if(!d||typeof d.src!=='string')return;if(d.type==='CANDIDATE'&&d.payload&&d.payload.bd&&typeof d.payload.bd==='object')fn(d.src,d.payload.bd);else if(d.type==='EXPIRE')fn(d.src,null)}catch(e){}})}catch(e){}}
+// Kurznachrichten über den Vermittlungsdienst – ohne Direktverbindung zwischen den Geräten.
+// Die Nachricht reist als Begleittext („metadata“) eines normalen Verbindungswunsches. Das ist der offizielle Weg von PeerJS: Der Text
+// kommt beim anderen an, sobald der Dienst den Wunsch zustellt – auch wenn Router oder Mobilfunknetz die Direktverbindung selbst blockieren.
+// WICHTIG: Dem öffentlichen Dienst nie selbst gebaute Nachrichten schicken (peer.socket.send). Er prüft jede Nachricht und trennt bei
+// unbekanntem Aufbau sofort die Verbindung – daran scheiterten bis 0.12.1 Freundesanfragen und der Lobby-Beitritt.
+function sigSend(peer,dst,m){try{if(!peer||peer.destroyed||peer.disconnected||!peer.open)return null;const c=peer.connect(dst,{reliable:true,serialization:'json',metadata:{bd:m}});c.on('error',()=>{});return c}catch(e){return null}}
+function sigDrop(c,ms){if(c)setTimeout(()=>{try{c.close()}catch(e){}},ms||300)}
+// Meldet der Dienst „diesen Teilnehmer gibt es gerade nicht“, steht dessen Kennung in der Fehlermeldung
+function sigUnav(e){const m=e&&e.type==='peer-unavailable'&&/peer (\S+)\s*$/.exec(String(e.message||''));return m?m[1]:''}
 // Ersatz für den Claude-Raum: direkte Verbindung per WebRTC (PeerJS), Host als Sternmittelpunkt.
 function mkPeerRoom(){
   const PFX='blechduell-v1-';
@@ -4023,7 +4028,6 @@ function mkPeerRoom(){
       if(R.dead)return;if(e&&(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed')&&asHost){setTimeout(()=>{try{if(!R.dead&&peer.disconnected)peer.reconnect()}catch(x){}},2000)}});
     peer.on('disconnected',()=>{if(R.dead)return;setTimeout(()=>{try{if(!R.dead&&peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(x){}},1500)});
     if(asHost){
-      sigOn(peer,(src,m)=>{if(m&&m.h==='hello'&&!R.dead)sigSend(peer,src,{h:'here'})});
       peer.on('open',id=>{srv=true;R.me=id;finish(true,api)});
       peer.on('connection',c=>{
         c.on('open',()=>{if(R.dead){c.close();return}R.conns.set(c.peer,c);R.others.set(c.peer,{});
@@ -4033,8 +4037,8 @@ function mkPeerRoom(){
         const gone=()=>{if(!R.conns.has(c.peer))return;R.conns.delete(c.peer);R.others.delete(c.peer);bcast({t:'x',id:c.peer});emit()};
         c.on('close',gone);c.on('error',gone)});
     }else{
-      sigOn(peer,(src,m)=>{if(src===PFX+name&&m&&m.h==='here'&&!seen){seen=true;say('found')}});
-      peer.on('open',id=>{srv=true;R.me=id;say('srv');sigSend(peer,PFX+name,{h:'hello'});const c=peer.connect(PFX+name,{reliable:true,serialization:'json'});R.hc=c;
+      // Gibt es die Lobby nicht, meldet der Dienst das innerhalb weniger Sekunden („peer-unavailable“). Bleibt die Meldung aus, gibt es sie.
+      peer.on('open',id=>{srv=true;R.me=id;say('srv');setTimeout(()=>{if(!done){seen=true;say('found')}},5500);const c=peer.connect(PFX+name,{reliable:true,serialization:'json'});R.hc=c;
         c.on('data',d=>{if(!d||typeof d!=='object')return;
           if(d.t==='all'&&Array.isArray(d.peers)){R.others=new Map(d.peers.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&x[0]!==R.me).map(x=>[x[0],Object.assign({},x[1])]));finish(true,api);emit()}
           else if(d.t==='p'&&typeof d.id==='string'&&d.p&&typeof d.p==='object'){const o=R.others.get(d.id)||{};Object.assign(o,d.p);R.others.set(d.id,o);emit()}
@@ -5188,13 +5192,16 @@ function frSend(c,m){try{if(c&&c.open)c.send(m)}catch(e){}}
 const PEERCFG={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}],sdpSemantics:'unified-plan'}};
 function frStart(){if(typeof Peer!=='function'){frRoomStart();return}if(FR.peer)return;let pr;try{pr=new Peer(FPFX+frCode(),PEERCFG)}catch(e){return}FR.peer=pr;
   pr.on('open',()=>{FR.ok=true;FR.dup=false;FR.tries=0;if($('#friends').classList.contains('on'))renderFriends();if(FR.list.length)setTimeout(frPingAll,900)});
-  pr.on('error',e=>{const ty=e&&e.type;if(ty==='peer-unavailable')return;if(ty==='unavailable-id'||ty==='network'||ty==='server-error'||ty==='socket-error'||ty==='socket-closed'){FR.ok=false;FR.dup=ty==='unavailable-id'&&(FR.tries|0)>4;try{pr.destroy()}catch(x){}if(FR.peer===pr)FR.peer=null;FR.tries=(FR.tries|0)+1;setTimeout(frStart,Math.min(30000,4000*FR.tries))}});
+  pr.on('error',e=>{const ty=e&&e.type;if(ty==='peer-unavailable'){const id=sigUnav(e);if(id)for(const k in FR.wait)if(FR.wait[k].id===id)FR.wait[k].fin(null);return}if(ty==='unavailable-id'||ty==='network'||ty==='server-error'||ty==='socket-error'||ty==='socket-closed'){FR.ok=false;FR.dup=ty==='unavailable-id'&&(FR.tries|0)>4;try{pr.destroy()}catch(x){}if(FR.peer===pr)FR.peer=null;FR.tries=(FR.tries|0)+1;setTimeout(frStart,Math.min(30000,4000*FR.tries))}});
   pr.on('disconnected',()=>{setTimeout(()=>{try{if(!pr.destroyed&&pr.disconnected)pr.reconnect()}catch(x){}},3000)});
-  pr.on('connection',c=>{c.on('data',d=>frRecv(c,d))});
-  sigOn(pr,(src,m)=>{if(FR.peer!==pr)return;
-    if(m===null){for(const k in FR.wait)if(FR.wait[k].id===src)FR.wait[k].fin(null);return}
-    if(typeof m.a==='string'){const w=FR.wait[m.a];if(w&&w.id===src)w.fin(m.m&&typeof m.m==='object'?m.m:null);return}
-    if(typeof m.q==='string'&&m.m&&typeof m.m==='object'){if(typeof m.m.c==='string'&&FPFX+m.m.c!==src)return;frRecv({open:true,peer:src,send:x=>sigSend(pr,src,{a:m.q,m:x})},m.m)}})}
+  pr.on('connection',c=>{if(FR.peer!==pr)return;const b=c.metadata&&typeof c.metadata==='object'?c.metadata.bd:null;
+    if(b&&typeof b==='object'){
+      // Antwort auf eine eigene Frage
+      if(typeof b.a==='string'){const w=FR.wait[b.a];if(w&&w.id===c.peer)w.fin(b.m&&typeof b.m==='object'?b.m:null);sigDrop(c);return}
+      // Frage eines anderen: Die Antwort geht auf demselben Weg zurück – und zusätzlich über die Direktverbindung, falls sie zustande kommt
+      if(typeof b.q==='string'&&b.m&&typeof b.m==='object'){if(typeof b.m.c==='string'&&FPFX+b.m.c!==c.peer){sigDrop(c);return}
+        frRecv({open:true,peer:c.peer,send:x=>{sigDrop(sigSend(pr,c.peer,{a:b.q,m:x}),6000);c.on('open',()=>frSend(c,x))}},b.m);sigDrop(c,9000);return}}
+    c.on('data',d=>frRecv(c,d))})}
 FR.wait={};
 // Der Freunde-Dienst läuft von Anfang an mit – sonst erreichen dich Anfragen und Einladungen erst, wenn du das Freunde-Fenster öffnest.
 setTimeout(()=>{if(navigator.onLine!==false)frStart()},2500);addEventListener('online',()=>setTimeout(frStart,800));
@@ -5227,11 +5234,10 @@ function frRecv(c,d){if(!d||typeof d!=='object')return;
     PROG.gid.push(d.id);PROG.gid=PROG.gid.slice(-100);PROG.coins+=amt;saveProg();renderProf();frSend(c,{t:'gack',id:d.id});const f=frUpsert(d);
     toast(`🎁 ${f?f.n:'Ein Freund'} schenkt dir ${amt} Coins!`,3200);sfx('coin');setTimeout(()=>sfx('coin'),180)}}
 function frAsk(code,msg,ms){return new Promise(res=>{if(!FR.ok||!FR.peer){res(null);return}const pr=FR.peer,id=FPFX+code,k=Math.random().toString(36).slice(2,10);let done=false,c=null;
-  const fin=v=>{if(done)return;done=true;clearTimeout(to);clearTimeout(t2);delete FR.wait[k];if(c)setTimeout(()=>{try{c.close()}catch(e){}},300);res(v)};const to=setTimeout(()=>fin(null),ms||8000);FR.wait[k]={id,fin};
-  // 1. Weg: Kurznachricht über den Vermittlungsserver. Ist der andere nicht angemeldet, meldet der Server das nach ein paar Sekunden zurück.
-  sigSend(pr,id,{q:k,m:msg});
-  // 2. Weg, falls keine Antwort kommt (z. B. ältere Spielversion auf der anderen Seite): Direktverbindung wie bisher
-  const t2=setTimeout(()=>{if(done||FR.peer!==pr)return;try{c=pr.connect(id,{reliable:true,serialization:'json'})}catch(e){return}c.on('open',()=>frSend(c,msg));c.on('data',d=>fin(d&&typeof d==='object'?d:null));c.on('error',()=>{});c.on('close',()=>{})},2600)})}
+  const fin=v=>{if(done)return;done=true;clearTimeout(to);delete FR.wait[k];sigDrop(c);res(v)};const to=setTimeout(()=>fin(null),ms||8000);FR.wait[k]={id,fin};
+  // Die Frage reist als Begleittext des Verbindungswunsches über den Vermittlungsdienst. Die Antwort kommt genauso zurück (siehe frStart)
+  // oder über die Direktverbindung. Ist der andere nicht angemeldet, meldet der Dienst das („peer-unavailable“) – dann endet die Frage sofort.
+  c=sigSend(pr,id,{q:k,m:msg});if(!c){fin(null);return}c.on('data',d=>fin(d&&typeof d==='object'?d:null))})}
 async function frPing(f){FR.stat[f.c]='chk';renderFriends(true);const d=await frAsk(f.c,f.p?{...frMe(),t:'ping',p:1}:{t:'ping',c:frCode(),n:myName()},4500);FR.stat[f.c]=d&&d.t==='me'?'on':'off';if(d&&d.t==='me'){if(f.p&&d.fr){delete f.p;toast(`🎉 ${cleanName(d.n)||'Dein Freund'} hat deine Freundschaftsanfrage angenommen!`,3000);sfx('rank')}frUpsert(d);FR.info[f.c]={lob:typeof d.lob==='string'?d.lob:''}}else FR.info[f.c]={};renderFriends(true)}
 function frPingAll(){if(!FR.peer){frRoomPeers();return}for(const f of FR.list)frPing(f)}
 async function frAddCode(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');$('#frErr').textContent='';if(code.length!==6){$('#frErr').textContent='Ein Freundescode hat 6 Zeichen.';return}if(code===frCode()){$('#frErr').textContent='Das ist dein eigener Code.';return}
@@ -5527,7 +5533,7 @@ $('#acGo').addEventListener('click',async()=>{try{const r=await progFromCode($('
 setTimeout(()=>{if(SWGPU&&!localStorage.getItem('bd-swwarn')){$('#swWarn').classList.add('on');if(opt.gfx!=='schnell'){opt.gfx='schnell';try{saveOpt();applyGfx()}catch(e){}}}},2500);$('#swWarnX').addEventListener('click',()=>{$('#swWarn').classList.remove('on');try{localStorage.setItem('bd-swwarn','1')}catch(e){}});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.12.1-beta';
+const VERSION='0.12.2-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});

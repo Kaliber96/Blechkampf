@@ -1,10 +1,16 @@
 // Online-Ablauf mit zwei Spielfenstern: Freundesanfrage, Party-Einladung, Lobby per Code, Match.
 // Der Vermittlungsserver (PeerJS-Server) läuft dabei im Testprozess selbst – der öffentliche Server wird NICHT benutzt.
 // Geprüft wird also die Spiellogik, nicht die Erreichbarkeit im echten Internet (Router, Mobilfunk, öffentliche Server).
+// Der Testserver ist bewusst so streng wie der öffentliche Dienst: Wer ihm eine Nachricht mit unbekanntem Aufbau schickt, fliegt raus.
+// (Genau daran scheiterten bis 0.12.1 Freundesanfragen und Lobby-Beitritt – der gutmütige Testserver hatte es durchgehen lassen.)
+// Die Prüfung gegen den echten Dienst macht tests/dienst.js.
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
 (async()=>{
   const PORT=9200+Math.floor(Math.random()*400),srv=PeerServer({port:PORT,host:'127.0.0.1',path:'/'});
+  let kaputt=0;const okMsg=m=>{if(!['OFFER','ANSWER','CANDIDATE'].includes(m.type))return true;const q=m.payload;
+    return!!q&&typeof q==='object'&&typeof q.connectionId==='string'&&(q.type==='data'||q.type==='media')&&(m.type==='CANDIDATE'?!!q.candidate&&typeof q.candidate==='object':!!q.sdp&&typeof q.sdp==='object')};
+  srv.on('message',(client,m)=>{if(okMsg(m))return;kaputt++;m.type='UNGUELTIG';try{client.getSocket().close()}catch(e){}});
   const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
   const mk=(nick,pid)=>L.open({peer,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
   const A=await mk('Anna','aaaaaa1111'),B=await mk('Ben','bbbbbb2222');await L.toMenu(A);await L.toMenu(B);
@@ -19,7 +25,7 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await B.p.evaluate(()=>document.querySelector('#toFr').click());await B.p.fill('#frIn',fa);const t1=Date.now();await B.p.press('#frIn','Enter');
   const req=await wait(A.p,()=>__T.FR.req.length&&__T.FR.req[0].c,10000);const dt1=Date.now()-t1;
   check(req===fb,'Freundescode + Enter: Anfrage kommt beim anderen an (er hat das Fenster nie geöffnet)',req);
-  check(dt1<2500,'… und zwar sofort über den Vermittlungsserver, ohne Direktverbindung',dt1+' ms');
+  check(dt1<2500,'… und zwar sofort über den Vermittlungsserver',dt1+' ms');
   const sent=await wait(B.p,()=>/gesendet/.test(document.querySelector('#toast').textContent)&&document.querySelector('#toast').textContent,6000);
   check(!!sent&&/Anna/.test(sent),'Absender bekommt die Bestätigung „gesendet“ mit dem Namen des Freundes',sent);
   await A.p.evaluate(c=>__T.frAccept(c),fb);
@@ -102,9 +108,9 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   check(bad2==='no'&&stillA.join()===realA.join(),'Der Klartext-Code allein reicht nicht als Schlüssel',[bad2,stillA]);
   await A.p.evaluate(()=>{document.querySelector('#admDone').click();__T.opt.admin=false;delete __T.opt.admK});
 
-  console.log('\n13 · Reserve: Gegenseite versteht keine Kurznachrichten (ältere Spielversion)');
-  // Ben verwirft alle Kurznachrichten – Annas Ping muss dann über die Direktverbindung beantwortet werden
-  await B.p.evaluate(()=>{const s=__T.FR.peer.socket,o=s.send.bind(s);s.send=m=>{if(m&&m.type==='CANDIDATE'&&m.payload&&m.payload.bd)return;o(m)}});
+  console.log('\n13 · Reserve: Antwort über den Vermittlungsdienst geht verloren');
+  // Bens Antwort über den Dienst wird unterdrückt – Annas Frage muss dann über die Direktverbindung beantwortet werden
+  await B.p.evaluate(()=>{const pr=__T.FR.peer,o=pr.connect.bind(pr);pr.connect=(id,op)=>op&&op.metadata&&op.metadata.bd&&op.metadata.bd.a?{on(){},close(){}}:o(id,op)});
   const t2=Date.now();const pg=await A.p.evaluate(async()=>{const f=__T.FR.list.find(x=>x.c==='BBBBBB');__T.FR.stat.BBBBBB='';await __T.frPing(f);return __T.FR.stat.BBBBBB});
   check(pg==='on','Status kommt über die Direktverbindung an',pg+' nach '+(Date.now()-t2)+' ms');
 
@@ -135,6 +141,7 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   errs2.push(...G2.errs,...E.errs);await G2.close();await E.close();A.errs.push(...errs2);
   console.log('\n'+[...A.errs,...B.errs].slice(0,8).join('\n'));
   check(A.errs.length+B.errs.length===0,'keine Fehlermeldungen im Verlauf',[...A.errs,...B.errs].slice(0,3));
+  check(kaputt===0,'Das Spiel schickt dem Vermittlungsdienst nur Nachrichten im üblichen Aufbau (der echte Dienst trennt sonst die Verbindung)',kaputt);
   try{srv.close&&srv.close()}catch(e){}
   setTimeout(()=>done(),300)
 })().catch(e=>{console.error(e);process.exit(1)});
