@@ -2,7 +2,7 @@
 
 ## 0.12.1-beta – Eigene Website und KalGames Launcher
 
-**Neu: Launcher-Website**
+**Neu: Launcher-Website** – veröffentlicht unter https://kaliber96.github.io/Blechkampf/
 - `npm run build:site` erzeugt eine fertige Website (`dist/website`): Startseite mit den Spielen als Kacheln, „Spielen“ direkt im Browser, Anleitung zum Installieren als App je Gerät (iPhone/iPad, Android, Windows), Deutsch und Englisch.
 - Als App auf dem Handy installierbar. Nach dem ersten Öffnen läuft alles auch ohne Netz; neue Fassungen kommen beim nächsten Öffnen von selbst. Hängt das Netz, erscheint nach wenigen Sekunden die gespeicherte Fassung.
 - Mehrere Spiele möglich: Jedes Spiel ist ein Eintrag in `website.json`.
@@ -23,13 +23,14 @@
 - Credits nennen den Autor: „Spielidee, Design und Umsetzung: Kaliber96.“
 
 **Noch offen**
-- Die Website ist für GitHub Pages eingerichtet (`https://kaliber96.github.io/Blechkampf/`, fest im Windows-Launcher eingetragen). GitHub Pages ist für das Repository bereits aktiv; die Adresse unterscheidet Groß- und Kleinschreibung (`/Blechkampf/`, nicht `/blechkampf/`).
+- Die Adresse der Website unterscheidet Groß- und Kleinschreibung (`/Blechkampf/`, nicht `/blechkampf/`). Sie ist fest im Windows-Launcher eingetragen und darf sich nicht mehr ändern.
 - Der Launcher aktualisiert die Spiele selbst, sich selbst aber nicht – eine neue Launcher-Version wird als Hinweis mit Link zur Website gemeldet.
 
 **Tests**
 - Neu: `tests/website.js` (43 Prüfungen: Seite, Sprachen, Geräte-Erkennung, Spielstart und Rücksprung, Offline, Update, Spielstand, Fehlerseite, Umstieg von der alten Fassung 0.9.0-beta mit deren Spielstand) und `tests/launcher.js` (37 Prüfungen: Start, Update, Spielstand über Updates und aus der Einzel-Version, Start ohne Netz, beschädigte und manipulierte Downloads, zweites Spiel, Abschottung, Rückfall der Website auf eine ältere Fassung) – beide gegen einen lokalen Webserver.
 - `tests/online.js`: neuer Abschnitt „Unterschiedliche Spielversionen“ (Gast neuer, Gast älter, Gastgeber älter – jeweils Meldung auf beiden Seiten, kein Beitritt).
 - `tests/tutorial.js`: Der Schritt „Laufen“ schlug gelegentlich fehl, weil die Testfigur je nach Startpunkt geradeaus gegen ein Hindernis lief. Der Test dreht die Figur jetzt, wenn sie stecken bleibt – am Spiel selbst war nichts falsch.
+- Nach dem Hochladen gegen die echte Adresse geprüft: alle Dateien Byte für Byte (auch der Launcher-Download), Seite und Spiel im Browser, Betrieb ohne Netz, Weiterleitung der alten Adresse `Index.html`, Update-Suche des Launchers und ein echter Download einer neuen Spielfassung von GitHub.
 - Nicht prüfbar in der Testumgebung: echte Handys (Installation auf dem Home-Bildschirm), ein echter Webspace, die Ausführung der Windows-exe.
 
 ## 0.12.0-beta – Wochenliga, 3D-Kisten, neue Skins
