@@ -146,5 +146,55 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    await t.p.evaluate(()=>__T.hurt(__T.me(),9999,null));const g2=await wait(t.p,()=>{const m=__T.me();return m.alive&&m.st.wi+':'+m.wp.slice(0,5).join('')},8000);
    check(g2==='8:80000','… auch nach dem ersten Tod wieder mit dem LMG',g2);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
+  console.log('\n19 · Tagesaufgaben: 20 Aufgaben im Wechsel');
+  {const today=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date());
+   // Spielstand mit Aufgaben aus der alten Liste (vor 0.13.5): heute schon 5 Abschüsse gemacht
+   const PRQ={...PR,xp:900,st:{kills:12,matches:4},bpq:{d:today,ids:[0,1,2],b:{kills:7,matches:4},done:[]}};
+   const t=await L.open({ls:{'blechduell-prog':JSON.stringify(PRQ),'blechduell-opt':JSON.stringify({...OP,dmb:1})},
+     patch:s=>s.replace('window.__T={','window.__T={QPOOL,qPick,qDayNo,bpQ,bpCheckQ,stAdd,showEnd,PRG:()=>PROG,')});await L.toMenu(t);
+   const a=await t.p.evaluate(()=>{const P=__T.QPOOL,per=[0,1,2].map(k=>P.filter(q=>q.t===k).length);
+     const val=q=>(q.c||0)+(q.g||0)*30+(q.b==='b'?90:0); // grobe Umrechnung: 1 Juwel ≈ 30 Coins, Blechkiste ≈ 90 Coins
+     const seen=new Map(),bad=[],gaps=[];let twice=0;
+     for(let D=20000;D<20000+420;D++){const ids=__T.qPick(D);if(ids.length!==3||ids.some((i,k)=>!P[i]||P[i].t!==k))bad.push([D,ids]);if(new Set(ids.map(i=>P[i].k)).size!==3)bad.push(['art',D,ids]);
+       if(D>20000){const prev=__T.qPick(D-1);if(ids.some((i,k)=>prev[k]===i))twice++}
+       for(const i of ids){if(seen.has(i))gaps.push(D-seen.get(i));seen.set(i,D)}}
+     const today=__T.qPick(__T.qDayNo(new Date())),morgen=__T.qPick(__T.qDayNo(new Date())+1);
+     return{n:P.length,per,all:seen.size,bad:bad.slice(0,3),maxGap:Math.max(...gaps),twice,lohn:P.every(q=>q.tk>0&&(q.c||q.g||q.b)),
+       wert:[0,1,2].map(k=>{const v=P.filter(q=>q.t===k).map(val);return[Math.min(...v),Math.max(...v)]}),pp:[0,1,2].map(k=>[...new Set(P.filter(q=>q.t===k).map(q=>q.tk))]),
+       arten:new Set(P.map(q=>q.c&&q.g?'cg':q.c&&q.b?'cb':q.c?'c':q.g?'g':'b')).size,anders:today.join()!==morgen.join()}});
+   check(a.n===20&&a.per.join()==='7,7,6','20 Aufgaben: 7 leichte, 7 mittlere, 6 schwere',a.per);
+   check(a.bad.length===0,'Jeden Tag genau eine leichte, eine mittlere und eine schwere – nie zweimal dasselbe Ziel',a.bad);
+   check(a.all===20&&a.maxGap<=13,'Über 60 Wochen kommt jede Aufgabe dran und spätestens nach 13 Tagen wieder',{alle:a.all,maxAbstand:a.maxGap});
+   check(a.twice===0&&a.anders,'Keine Aufgabe an zwei Tagen hintereinander; morgen gibt es andere Aufgaben',{zweimal:a.twice});
+   check(a.lohn&&a.arten>=4,'Jede Aufgabe hat Pass-Punkte und eine Belohnung; die Belohnungen sind verschieden (Coins, Juwelen, Kisten)',a.arten);
+   check(a.wert[0][1]<a.wert[1][0]&&a.wert[1][1]<a.wert[2][0]&&a.wert[2][1]<=200&&a.pp.map(x=>x.join()).join('|')==='250|350|500',
+     'Belohnung steigt mit der Stufe (leicht < mittel < schwer) und bleibt im Rahmen (höchstens etwa 4 Online-Matches)',{wert:a.wert,punkte:a.pp});
+   const m=await t.p.evaluate(()=>{const Q=__T.bpQ();return{v:Q.v,b:Q.b.kills,ids:Q.ids}});
+   check(m.v===2&&m.b===7,'Aufgaben aus der alten Liste werden ersetzt, der Tagesstand bleibt (heute gemachte Abschüsse zählen weiter)',m);
+   // Belohnung über ein echtes Matchende: heutige Aufgaben auf „Deathmatch spielen“ (1 Juwel), „Deathmatch gewinnen“ (65 Coins), „3 Matches gewinnen“ setzen
+   check(await L.start(t,'dm'),'Deathmatch startet');
+   const e=await t.p.evaluate(()=>{const P=__T.QPOOL,f=k=>P.findIndex(q=>q.k===k),PR=__T.PRG(),Q=__T.bpQ();Q.ids=[f('m_dm'),f('w_dm'),f('wins')];Q.done=[];
+     for(const q of P)Q.b[q.k]=+PR.st[q.k]||0;const c0=PR.coins,g0=PR.gems|0,tok0=PR.bp?PR.bp.tok:0;const G=__T.G(),me=__T.me();Object.assign(G.ms,{k:9,r:0,d:2500,de:1});
+     __T.showEnd(me);return{c0,g0,tok0,ids:Q.ids}});
+   const r=await wait(t.p,()=>{const R=document.querySelector('#endR');return R&&/Deathmatch/.test(R.textContent)?R.innerText:null},8000);
+   const z=await t.p.evaluate(()=>{const PR=__T.PRG(),Q=__T.bpQ();return{done:Q.done,coins:PR.coins,gems:PR.gems,st:{m_dm:PR.st.m_dm,w_dm:PR.st.w_dm,wins:PR.st.wins}}});
+   check(z.st.m_dm===1&&z.st.w_dm===1&&z.st.wins===1,'Am Matchende zählt das Spiel Spielart und Sieg mit',z.st);
+   check(z.done.length===2&&z.done.includes(e.ids[0])&&z.done.includes(e.ids[1]),'Zwei der drei Aufgaben sind geschafft, „3 Matches gewinnen“ noch nicht',z.done);
+   check(z.gems>=e.g0+1&&(z.gems-e.g0)%25===1,'Das Juwel aus der Aufgabe ist da',{vorher:e.g0,nachher:z.gems});
+   check(!!r&&/Spiele ein Deathmatch/.test(r)&&/Gewinne ein Deathmatch/.test(r)&&/\+65/.test(r),'Der Ergebnis-Bildschirm zeigt die geschafften Aufgaben mit Belohnung',r&&r.replace(/\s+/g,' ').slice(0,300));
+   // Kisten als Belohnung (direkt geprüft)
+   const k=await t.p.evaluate(()=>{const P=__T.QPOOL,PR=__T.PRG(),Q=__T.bpQ(),i=P.findIndex(q=>q.k==='w_bz');Q.ids=[i];Q.done=[];Q.b.w_bz=+PR.st.w_bz||0;const b0=(PR.boxes&&PR.boxes.b)|0;__T.stAdd('w_bz',1);const out=__T.bpCheckQ();return{n:out.length,box:((PR.boxes&&PR.boxes.b)|0)-b0}});
+   check(k.n===1&&k.box===1,'Aufgabe mit Kiste: die Blechkiste liegt danach bereit',k);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
+  // Anzeige im Blech-Pass und im Menü (Deutsch und Englisch)
+  for(const lang of ['de','en']){const t=await L.open({ls:{'blechduell-prog':JSON.stringify({...PR,st:{matches:3,kills:20}}),'blechduell-opt':JSON.stringify({...OP,lang})}});await L.toMenu(t);
+   const mh=await t.p.evaluate(()=>document.querySelector('#mhBp').textContent);
+   check(lang==='de'?/Aufgaben 0\/3/.test(mh):/Quests 0\/3/.test(mh),`Menü zeigt, wie viele Tagesaufgaben geschafft sind (${lang})`,mh);
+   await t.p.click('#toBp');await t.p.waitForTimeout(600);
+   const q=await t.p.evaluate(()=>[...document.querySelectorAll('#bpQ .bpqi')].map(e=>e.innerText.replace(/\s+/g,' ').trim()).concat(document.querySelector('#bp .bpqn')?document.querySelector('#bp .bpqn').innerText:''));
+   const ok=lang==='de'?q.length===4&&/LEICHT|Leicht/i.test(q[0])&&/MITTEL/i.test(q[1])&&/SCHWER/i.test(q[2])&&/0 Uhr/.test(q[3])
+     :q.length===4&&/EASY/i.test(q[0])&&/MEDIUM/i.test(q[1])&&/HARD/i.test(q[2])&&/midnight/.test(q[3])&&!/Spiele|Gewinne|Erledige|Mache|Überstehe|Uhr/.test(q.join(' '));
+   check(ok,`Blech-Pass zeigt drei Aufgaben mit Stufe, Belohnung und dem Hinweis auf den Wechsel (${lang})`,q);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});

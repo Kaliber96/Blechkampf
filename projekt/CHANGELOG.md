@@ -1,5 +1,25 @@
 # Änderungsprotokoll
 
+## 0.13.5-beta – 20 Tagesaufgaben
+
+**Tagesaufgaben: 20 Aufgaben, jeden Tag andere** (Wunsch von Kaliber96)
+- Bisher gab es im Blech-Pass 3 Tagesaufgaben aus nur 7 möglichen, und sie brachten nur Pass-Punkte.
+- Jetzt gibt es **20 Aufgaben in drei Stufen**: 7 leichte, 7 mittlere und 6 schwere. Jeden Tag um 0 Uhr gibt es eine neue leichte, eine neue mittlere und eine neue schwere Aufgabe.
+- **Sie kommen wieder:** Jede Aufgabe ist einmal pro Durchgang dran (leicht und mittel: alle 7 Tage, schwer: alle 6 Tage), die Reihenfolge wird jedes Mal neu gemischt. Spätestens nach 13 Tagen ist eine Aufgabe wieder da, nie an zwei Tagen hintereinander.
+- **Verschiedene Belohnungen, passend zur Stufe:** zusätzlich zu den Pass-Punkten (250 / 350 / 500) gibt es Coins, Juwelen oder eine Blechkiste.
+  - Leicht (z. B. „Spiele ein Match Gun Game“): 30–35 Coins oder 1 Juwel
+  - Mittel (z. B. „Erledige 25 Gegner“, „Gewinne ein Team-Deathmatch“): 60–70 Coins, 2 Juwelen oder eine Blechkiste
+  - Schwer (z. B. „Gewinne 3 Matches“, „Spiele ein Match online mit echten Mitspielern“): 120–130 Coins, 5 Juwelen, 60 Coins mit Blechkiste oder 100 Coins mit 3 Juwelen
+- **Im Verhältnis:** Ein Online-Match bringt etwa 50 Coins, allein etwa 25. Alle drei Aufgaben eines Tages zusammen bringen etwa so viel wie vier Online-Matches – dafür braucht man meist fünf bis acht Matches.
+- Die Aufgaben stehen im Blech-Pass mit Stufe, Fortschritt und Belohnung. Im Hauptmenü steht am Blech-Pass-Knopf, wie viele der drei heute geschafft sind. Am Matchende zeigt der Ergebnis-Bildschirm geschaffte Aufgaben mit ihrer Belohnung.
+- Wer heute schon Aufgaben aus der alten Liste angefangen hatte: Sie werden beim ersten Start durch die neuen ersetzt; was heute schon gespielt wurde (z. B. Abschüsse), zählt weiter.
+- Neu gezählt werden dafür: Matches und Siege je Spielart, gewonnene Runden in Klassik, Zombie-Abschüsse, Zombie-Partien mit mindestens 8 überstandenen Runden und Matches online mit echten Mitspielern.
+
+**Tests**
+- Neu in `tests/modi.js` (Abschnitt 19): Über 60 Wochen gerechnet gibt es jeden Tag genau eine Aufgabe pro Stufe, nie zweimal dasselbe Ziel, jede Aufgabe kommt dran und nach höchstens 13 Tagen wieder, keine an zwei Tagen hintereinander. Die Belohnung steigt mit der Stufe. Alte Aufgaben werden ersetzt, ohne den Tagesstand zu verlieren. Ein echtes Matchende (Deathmatch gewonnen) erfüllt genau die passenden Aufgaben, Juwel und Coins kommen an und stehen auf dem Ergebnis-Bildschirm. Eine Aufgabe mit Kiste legt die Kiste bereit. Anzeige im Blech-Pass und im Menü auf Deutsch und Englisch.
+- Gegenprobe: Mit 0.13.4-beta läuft der neue Test nicht (die Aufgabenliste gibt es dort so nicht).
+- ERGEBNISSE
+
 ## 0.13.4-beta – Klassik ohne Arsenal-Waffen
 
 **Spielregel: Im Modus Klassik (Runden mit Perks) zählen die Waffen aus dem Arsenal nicht mehr** (Wunsch von Kaliber96)
