@@ -2002,7 +2002,7 @@ const SND={
   // Weitere Zombie-Geräusche: Fauchen beim Zuschlagen, Schrei der Renner, Schmerzlaut mit Blechscheppern, Poltern am Fenster, Koloss (Brüllen, Stampfen), Krabbler (Klackern), Zünder (Ticken, Zischen), stotternde Elektronik
   zatk:(d,o)=>{const t=NOW;SND.zvoc(d,{ty:o.ty,d:o.d,kind:4});nz(d,'bandpass',2200,600,1.6,t,.22,.3,.01)},
   zscream:(d,o)=>{SND.zvoc(d,{ty:o.ty,d:o.d,kind:5})},
-  zhurt:(d,o)=>{const t=NOW;if(Math.random()<.6)SND.zvoc(d,{ty:o.ty,d:o.d,kind:6});osc(d,'square',rnd(380,620),160,t,.07,.16);nz(d,'highpass',2800,0,1,t,.05,.22)},
+  zhurt:(d,o)=>{const t=NOW;if(Math.random()<.35)SND.zvoc(d,{ty:o.ty,d:o.d,kind:6});osc(d,'square',rnd(380,620),160,t,.07,.16);nz(d,'highpass',2800,0,1,t,.05,.22)},
   zrise:(d,o)=>{const t=NOW;nz(d,'lowpass',700,180,.9,t,.55,.5,.05);for(let i=0;i<3;i++)osc(d,'triangle',rnd(90,140),60,t+.08+i*rnd(.1,.16),.09,.3);if(Math.random()<.5)SND.zvoc(d,{ty:o.ty,d:o.d,kind:1})},
   zroar:(d,o)=>{const t=NOW;SND.zvoc(d,{ty:2,d:o.d,kind:0});osc(d,'sawtooth',62,38,t,1.6,.35,.2);nz(d,'lowpass',260,90,.7,t,1.5,.4,.3)},
   zstomp:d=>{const t=NOW;osc(d,'sine',78,36,t,.24,.8,.005);nz(d,'lowpass',240,70,.8,t,.16,.5,.005);osc(d,'square',300,120,t,.04,.06)},
@@ -2068,7 +2068,12 @@ const SND={
 const SVOL={slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
 const SREV={zscream:.4,zroar:.5,zatk:.2,athunder:.7,acreak:.4,adrip:.5,acrow:.4,awind:.2,zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
 const lastS={};
-function sfx(n,x,y,o){if(!AU.ctx||muted||AU.ctx.state!=='running'||!SND[n])return;o=o||{};if(G.mode==='demo'&&!o.ui&&n!=='ui'&&n!=='pick'&&n!=='coin'&&n!=='lvl'&&n!=='rank')return;
+/* Ton-Haushalt (ab 0.14.2-beta): Die Zombie- und Umgebungslaute aus 0.14.0 liefen im Getümmel doppelt so oft gleichzeitig wie vorher
+   (gemessen: bis 39 statt 18 Tonquellen) – auf Handys knackt und stockt der Ton dann. Jeder dieser Laute hat deshalb ein Gewicht (grob: wie viele
+   Tonquellen er braucht) und eine Dauer; ist das Budget voll, fallen Nebenlaute weg. Wichtige Laute (Umfallen, Koloss, Zünder, Donner, Stöhnen) kommen immer. */
+const ZB={max:8,q:[],c:{zatk:3,zscream:3,zgroan:3,zdie:3,zroar:4,zhurt:2,zrise:2,zglitch:2,zskit:2,zfuse:2,zstomp:1,ztick:1,awind:1,athunder:2,acreak:1,adrip:1,acrow:1,afire:1,agen:1,alamp:1,azap:2},
+  d:{zatk:.5,zscream:.9,zgroan:1.3,zdie:.9,zroar:1.6,zhurt:.3,zrise:.6,zglitch:.4,zskit:.4,zfuse:.8,zstomp:.25,ztick:.08,awind:5,athunder:3,acreak:1.5,adrip:.4,acrow:1,afire:.4,agen:2.3,alamp:.3,azap:.5},must:{zdie:1,zroar:1,zfuse:1,zgroan:1,athunder:1}};
+function sfx(n,x,y,o){if(!AU.ctx||muted||AU.ctx.state!=='running'||!SND[n])return;o=o||{};{const zc=ZB.c[n];if(zc){const q=ZB.q,now=performance.now();let s=0,w=0;for(let i=0;i<q.length;i++)if(q[i][0]>now){q[w++]=q[i];s+=q[i][1]}q.length=w;if(s+zc>ZB.max&&!ZB.must[n])return;q.push([now+ZB.d[n]*1000,zc])}}if(G.mode==='demo'&&!o.ui&&n!=='ui'&&n!=='pick'&&n!=='coin'&&n!=='lvl'&&n!=='rank')return;
   const pn=performance.now(),key=n+(o.k||'');if(n==='shot'||n==='hit'||n==='step'||n==='impact'){if(pn-(lastS[key]||0)<(n==='hit'?40:n==='step'?90:n==='impact'?30:38))return;lastS[key]=pn}
   try{NOW=AU.ctx.currentTime+.005;SND[n](voice(x,y,SVOL[n]*(o.own?1.15:1),SREV[n]||.08),o)}catch(e){}}
 function roundSound(){if(G.mode==='demo')return;{const m=MS();if(isMe(G.rw)){m.r++;if(!m.took)m.fl++;if(G.event)m.ev++}m.took=false}if(G.mode==='duo'||(G.rw&&G.rw.local))sfx('win');else sfx('lose')}
@@ -3429,7 +3434,7 @@ function zmDress(map,th,r){const zd=ZMD[map.n];if(!zd)return;const inGame=()=>G.
     for(const s of search)s.g.rotation.y=s.b+Math.sin(tt*.14+s.ph)*1.15;MB.color.setRGB(Math.sin(tt*2.2)>.55?1:.1,.03,.02);
     // Geräusche der Umgebung: Feuer knistert in der Nähe, Generatoren brummen bei Strom, dazu ab und zu Wind, knarrendes Blech, Tropfen, Krähen
     if(!zm)return;const me=listener();if(!me)return;
-    stA.fs-=dt;if(stA.fs<=0){stA.fs=.3+Math.random()*.3;for(const q of fires)if(Math.hypot(q[2]-me.x,q[3]-me.y)<520){sfx('afire',q[2],q[3]);break}}
+    stA.fs-=dt;if(stA.fs<=0){stA.fs=.8+Math.random()*.6;for(const q of fires)if(Math.hypot(q[2]-me.x,q[3]-me.y)<520){sfx('afire',q[2],q[3]);break}}
     stA.hum-=dt;if(pw&&stA.hum<=0){stA.hum=2;for(const q of hums)if(Math.hypot(q[0]-me.x,q[1]-me.y)<800){sfx('agen',q[0],q[1]);break}}
     stA.amb-=dt;if(stA.amb<=0){stA.amb=6+Math.random()*8;const u=Math.random(),ox=me.x+(Math.random()-.5)*1400,oy=me.y+(Math.random()-.5)*1400,ri=roomAt(me.x,me.y);
       if(u<.36)sfx('awind');else if(u<.6)sfx('acreak',ox,oy);else if(u<.75)sfx('adrip',ox,oy);else if(u<.9&&ri>=8&&ri<=10)sfx('acrow',ox,oy);else if(pw&&u>=.9)sfx('alamp',ox,oy);else sfx('awind')}})}
@@ -4720,7 +4725,7 @@ const VERHINT='Online geht nur mit derselben Version – bitte aktualisiert beid
    oder es kam bei langsamem Netz aus dem Offline-Speicher. Dann klappt Online nicht (siehe oben). Deshalb fragt das Spiel die Versionsnummer
    der Website ab (nur im Aufbau der Launcher-Seite …/spiele/<name>/) und bietet „Jetzt aktualisieren“ an – ebenso, wenn ein Mitspieler schon die neuere Version hat. */
 const verNum=v=>{const m=/^(\d+)\.(\d+)\.(\d+)/.exec(typeof v==='string'?v:'');return m?[+m[1],+m[2],+m[3]]:null},verCmp=(a,b)=>{const x=verNum(a),y=verNum(b);if(!x||!y)return x?1:y?-1:0;for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]<y[i]?-1:1;return 0};
-var VERUP={url:/^https?:$/.test(location.protocol)&&/\/spiele\/[^/]+\/[^/]*$/.test(location.pathname)?'../../spiele.json':'',t:0,neu:'',nein:'',tries:10};
+var VERUP={url:/^https?:$/.test(location.protocol)&&/\/spiele\/[^/]+\/[^/]*$/.test(location.pathname)?'../../spiele.json':'',t:0,neu:'',nein:'',tries:10,max:60000};
 async function verLive(){if(!VERUP.url)return'';try{const c=new AbortController(),h=setTimeout(()=>c.abort(),4000),r=await fetch(VERUP.url,{cache:'no-store',signal:c.signal});clearTimeout(h);if(!r.ok)return'';const j=await r.json(),g=(j.spiele||[]).find(s=>s&&s.id==='blechduell');return g&&verNum(g.version)?String(g.version).slice(0,24):''}catch(e){return''}}
 function verPoll(){const now=Date.now();if(!VERUP||!VERUP.url||now-VERUP.t<60000)return;VERUP.t=now;verLive().then(v=>{if(v&&verCmp(VERSION,v)<0){VERUP.neu=v;if(!NET&&($('#menu').classList.contains('on')||$('#net').classList.contains('on')))verGate()}})}
 // Vor dem Erstellen oder Betreten einer Lobby: Ist eine neuere Version bekannt, erst das Update anbieten („Später“ lässt weiterspielen)
@@ -4730,7 +4735,7 @@ function verOffer(v,why){const e=$('#invPop');clearTimeout(showInvite.t);e.inner
 async function verUpdate(){const e=$('#invPop');e.innerHTML=`<p>⏳ ${esc(tr('Lade die neue Version …'))}</p>`;if(NET)leaveNet();
   if(!/^https?:$/.test(location.protocol)){e.innerHTML=`<p>${esc(tr('Bitte schließe das Spiel und starte es neu – der Launcher lädt die neue Version.'))}</p>`;return}
   // Die neue Spieldatei erst vollständig holen (das füllt auch den Offline-Speicher), dann neu laden – sonst käme bei langsamem Netz wieder die alte Fassung.
-  const url=location.href.split('#')[0];let ok=false;for(let i=0;i<VERUP.tries&&!ok;i++){try{const r=await fetch(url,{cache:'reload'});if(r.ok){const m=/const VERSION='(\d[^']*)'/.exec(await r.text());ok=!!m&&m[1]!==VERSION}}catch(x){}if(!ok&&i<VERUP.tries-1)await new Promise(z=>setTimeout(z,2500))}
+  const url=location.href.split('#')[0],t0=Date.now();let ok=false;for(let i=0;i<VERUP.tries&&!ok&&Date.now()-t0<VERUP.max;i++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),VERUP.max);try{const r=await fetch(url,{cache:'reload',signal:ac.signal});if(r.ok){const m=/const VERSION='(\d[^']*)'/.exec(await r.text());ok=!!m&&m[1]!==VERSION}}catch(x){}clearTimeout(tm);if(!ok&&i<VERUP.tries-1)await new Promise(z=>setTimeout(z,2500))}
   if(!ok){e.innerHTML=`<p>${esc(tr('Das Update konnte nicht geladen werden. Bist du online? Schließe das Spiel ganz und öffne es neu.'))}</p><div class="row"><button class="big ghost" id="updNo">OK</button></div>`;$('#updNo').onclick=()=>e.classList.remove('on');return}
   location.reload()}
 setTimeout(verPoll,2500);
@@ -5753,14 +5758,14 @@ function mkZombie(ty,v){const M2=zMats(),ZG=ZM.G,R=Math.random,lq=LQ(),bm=M2.bod
 function zVoice(z,m,me,t){const T=ZM.sT,dist=me?Math.hypot(z.x-me.x,z.y-me.y):0,ty=z.ty|0,o={ty,d:dist},gap=(k,s)=>{const l=T[k];if(l!=null&&l<=t&&t-l<s)return false;T[k]=t;return true},hf=z.max>0?z.hp/z.max:1;
   if(m.born){m.born=0;m.hpL=hf;m.sAtk=z.atk>0;m.sRun=0;m.sFuse=0;m.stp=-1;m.tk=-1;if(z.rise>0&&dist<1300&&gap('rise',.35))sfx('zrise',z.x,z.y,o);if(ty===2&&z.rise>0&&gap('roar',3))sfx('zroar',z.x,z.y,o);return}
   if(z.hp<=0||z.dieT>0)return;
-  const at=z.atk>0;if(at&&!m.sAtk&&dist<900&&gap('atk',.18))sfx('zatk',z.x,z.y,o);m.sAtk=at;
-  if(hf<m.hpL-.01&&dist<1000&&gap('hurt',.14)&&Math.random()<.7)sfx('zhurt',z.x,z.y,o);m.hpL=hf;
+  const at=z.atk>0;if(at&&!m.sAtk&&dist<750&&gap('atk',.45))sfx('zatk',z.x,z.y,o);m.sAtk=at;
+  if(hf<m.hpL-.01&&dist<900&&gap('hurt',.3)&&Math.random()<.7)sfx('zhurt',z.x,z.y,o);m.hpL=hf;
   if(z.run&&!m.sRun&&ty!==1&&dist<650&&!(z.rise>0)){m.sRun=1;if(gap('scr',2.2))sfx('zscream',z.x,z.y,o)}
   if(z.fuse>0&&!m.sFuse){m.sFuse=1;sfx('zfuse',z.x,z.y,o)}
   const mv=z.mv||G.mode!=='netc'&&Math.hypot(z.vx||0,z.vy||0)>20;
-  if(ty===2&&mv&&dist<1100){const k=Math.floor(m.ph/Math.PI);if(k!==m.stp){m.stp=k;sfx('zstomp',z.x,z.y,o)}}
+  if(ty===2&&mv&&dist<900){const k=Math.floor(m.ph/Math.PI);if(k!==m.stp){m.stp=k;if(gap('stomp',.2))sfx('zstomp',z.x,z.y,o)}}
   if(ty===1&&mv&&dist<600&&gap('skit',.9)&&Math.random()<.5)sfx('zskit',z.x,z.y,o);
-  if(ty===3&&dist<700){const k=Math.floor(t*1.6+z.id*.37);if(k!==m.tk){m.tk=k;if(gap('tick',.25))sfx('ztick',z.x,z.y,o)}}}
+  if(ty===3&&dist<700){const k=Math.floor(t*1.6+z.id*.37);if(k!==m.tk){m.tk=k;if(gap('tick',.45))sfx('ztick',z.x,z.y,o)}}}
 function zLabel(t1,t2,col){return tex(cvs(256,80,k=>{k.textAlign='center';k.font='30px Bungee, Impact, sans-serif';k.lineWidth=6;k.strokeStyle='rgba(0,0,0,.7)';k.strokeText(t1,128,34);k.fillStyle=col;k.fillText(t1,128,34);k.font='bold 24px Rubik, sans-serif';k.strokeText(t2,128,68);k.fillStyle='#fff';k.fillText(t2,128,68)}))}
 function chalkTex(s){return tex(cvs(512,300,k=>{k.clearRect(0,0,512,300);k.lineCap='round';k.lineJoin='round';
   const R=(()=>{let h=(s.wi*9301+49297)>>>0;return()=>{h=(h*1664525+1013904223)>>>0;return h/4294967296}})();
@@ -6385,7 +6390,7 @@ $('#acGo').addEventListener('click',async()=>{try{const r=await progFromCode($('
 setTimeout(()=>{if(SWGPU&&!localStorage.getItem('bd-swwarn')){$('#swWarn').classList.add('on');if(opt.gfx!=='schnell'){opt.gfx='schnell';try{saveOpt();applyGfx()}catch(e){}}}},2500);$('#swWarnX').addEventListener('click',()=>{$('#swWarn').classList.remove('on');try{localStorage.setItem('bd-swwarn','1')}catch(e){}});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.14.1-beta';
+const VERSION='0.14.2-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});

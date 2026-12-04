@@ -38,6 +38,8 @@ en:{spielen:'Play',version:'Version',mehr:'More games',inst:'Install as an app',
   suchen:'Check for updates',geprueft:'Last checked: {t}',keineQuelle:'Updates are off: no website has been set yet.',
   netz:'The list of games could not be loaded. Please check your connection and reload the page.',lNeu:'A new version of the launcher ({v}) is available.',zurSeite:'Open website',launcher:'Launcher {v}',leer:'No games yet.'}};
 let D=null,lang='de',instEvt=null,ohneListe=false;const TEILE=new Map();
+// Update-Zustand auf der Website und in der Handy-App: z = '' | 'pruefen' | 'laden', m = Meldung danach ('aktuell', 'neu', 'offline', 'fehler'), p = Fortschritt 0..1
+const WEB={z:'',m:'',p:0,zeit:0,reg:null,wach:0,lauf:false,hatte:false,fertig:''};
 try{const l=localStorage.getItem('launcher-sprache');lang=l==='de'||l==='en'?l:(/^de/i.test(navigator.language||'de')?'de':'en')}catch(e){lang=/^de/i.test(navigator.language||'de')?'de':'en'}
 const $=s=>document.querySelector(s);
 const t=(k,o)=>{let s=TX[lang][k];if(s===undefined)s=TX.de[k];if(o&&typeof s==='string')for(const n in o)s=s.replace('{'+n+'}',o[n]);return s};
@@ -57,12 +59,15 @@ function karte(g,gross){const k=el('article','karte');k.dataset.id=g.id;
   const tx=lt(g.text);if(tx)f.appendChild(el('p','text',tx));
   const st=el('p','stand'),ba=el('div','balken');ba.appendChild(el('i'));ba.hidden=true;f.appendChild(st);f.appendChild(ba);
   let kn;if(APP){kn=el('button','big');kn.type='button';kn.addEventListener('click',()=>{const z=kn.dataset.z;if(z==='fehlt')APP.pruefen();else if(z==='bereit')APP.spielen(g.id)})}
-  else{kn=el('a','big');if(okUrl(g.start))kn.href=g.start}
+  else{kn=el('a','big');if(okUrl(g.start))kn.href=g.start;kn.addEventListener('click',e=>{if(WEB.z==='laden')e.preventDefault()})}
   kn.appendChild(svg(PLAY));kn.appendChild(el('span','',t('spielen')));f.appendChild(kn);k.appendChild(f);
   TEILE.set(g.id,{st,ba,kn});zeigeStand(g);return k}
 
 function zeigeStand(g){const p=TEILE.get(g.id);if(!p)return;const{st,ba,kn}=p;st.textContent='';const v=el('span','',t('version')+' ');v.appendChild(el('b','',g.version||'–'));
-  if(!APP){st.appendChild(v);return}
+  if(!APP){const z=WEB.z,m=WEB.m,pr=Math.max(0,Math.min(100,Math.round(WEB.p*100))),punkt=c=>st.appendChild(el('i','punkt'+(c?' '+c:'')));ba.hidden=z!=='laden';kn.classList.toggle('aus',z==='laden');
+    if(z==='laden'){punkt('dreh');st.appendChild(el('span','',t('lade',{v:g.version||'',p:pr})));ba.firstChild.style.width=pr+'%'}
+    else{if(z==='pruefen')punkt('dreh');else if(m)punkt(m==='offline'?'aus':m==='fehler'?'warn':'');st.appendChild(v);if(z==='pruefen')st.appendChild(el('span','','· '+t('pruefe')));else if(m)st.appendChild(el('span','','· '+t(m)))}
+    kn.lastChild.textContent=z==='laden'?pr+' %':t('spielen');kn.firstChild.style.display=z==='laden'?'none':'';if(z==='laden')kn.setAttribute('aria-disabled','true');else kn.removeAttribute('aria-disabled');return}
   const z=g.zustand||'bereit',m=g.meldung||'';kn.dataset.z=z;const punkt=c=>st.appendChild(el('i','punkt '+c));let txt=t('spielen');
   ba.hidden=z!=='laden';
   if(z==='pruefen'){punkt('dreh');st.appendChild(el('span','',t('pruefe')))}
@@ -94,6 +99,8 @@ function zeigeFuss(){const f=$('#fuss');f.textContent='';const link=(txt,href)=>
     f.appendChild(el('span','',!a.quelle?t('keineQuelle'):a.geprueft?t('geprueft',{t:new Date(a.geprueft).toLocaleTimeString(lang==='de'?'de-DE':'en-GB',{hour:'2-digit',minute:'2-digit'})}):''));
     const r=el('span','rechts',t('launcher',{v:a.version||''}));f.appendChild(r);
     if(a.quelle){const w=el('button','still',t('zurSeite'));w.type='button';w.addEventListener('click',()=>APP.website());f.appendChild(w)}return}
+  if(SWOK){const b=el('button','still',t('suchen'));b.type='button';b.id='suchen';b.disabled=!!WEB.z;b.addEventListener('click',()=>webPruefen());f.appendChild(b);
+    if(WEB.zeit)f.appendChild(el('span','',t('geprueft',{t:new Date(WEB.zeit).toLocaleTimeString(lang==='de'?'de-DE':'en-GB',{hour:'2-digit',minute:'2-digit'})})))}
   if(D&&typeof D.autor==='string'&&D.autor)f.appendChild(el('span','','© '+D.autor.slice(0,40)));link(t('liz'),'LIZENZEN.txt');const L=D&&D.links||{};if(okUrl(L.impressum))link(t('imp'),L.impressum);if(okUrl(L.datenschutz))link(t('dat'),L.datenschutz);
   if(D&&D.stand)f.appendChild(el('span','rechts',D.stand))}
 
@@ -111,16 +118,54 @@ function zeige(){document.documentElement.lang=lang;for(const b of document.quer
 const sig=d=>d&&Array.isArray(d.spiele)?d.spiele.map(g=>[g.id,g.name,g.bild].join('|')).join(';'):'';
 function setze(d){const neuBau=sig(d)!==sig(D)||!TEILE.size;D=d;if(neuBau)zeige();else{for(const g of D.spiele)zeigeStand(g);zeigeFuss();zeigeHinweis()}}
 
+/* ---- Updates auf der Website und in der Handy-App ----
+   Der Offline-Speicher (sw.js) holt jede neue Fassung komplett (Launcher-Seite und Spiele). Hier wird das sichtbar gemacht
+   und lässt sich von Hand anstoßen: „Nach Updates suchen“ → „Aktualisiere auf Version … 40 %“ → „gerade aktualisiert“. */
+const SWOK=!APP&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1');
+let webListe=async()=>false;
+function webSetze(o){Object.assign(WEB,o);clearTimeout(WEB.wach);
+  // Kommt 40 Sekunden lang kein Fortschritt, den Spielen-Knopf wieder freigeben (das Laden läuft im Hintergrund weiter)
+  if(WEB.z==='laden')WEB.wach=setTimeout(()=>webSetze({z:'',m:'fehler',zeit:Date.now()}),40000);
+  if(D&&Array.isArray(D.spiele)){for(const g of D.spiele)zeigeStand(g);zeigeFuss()}}
+function webFertig(marke){if(marke)WEB.fertig=marke;webSetze({z:'',m:'neu',zeit:Date.now()});webListe()}
+function webPost(e){const d=e.data;if(!d||d.launcher!==1||!WEB.hatte)return; // ohne bisherigen Offline-Speicher ist es die erste Einrichtung – die läuft still
+  if(d.z==='laden'){if(d.marke!==WEB.fertig&&(!WEB.reg||WEB.reg.installing)&&(WEB.z!=='laden'||(d.p||0)>=WEB.p))webSetze({z:'laden',p:Math.max(d.p||0,WEB.z==='laden'?WEB.p:0)})}
+  else if(d.z==='fertig')webFertig(d.marke);
+  else if(d.z==='fehler'&&WEB.z==='laden')webSetze({z:'',m:'fehler',zeit:Date.now()})}
+function webHorch(reg){if(reg.bdHorcht)return;reg.bdHorcht=true;
+  const an=w=>{if(!w||w.bdHorcht)return;w.bdHorcht=true;w.addEventListener('statechange',()=>{if(!WEB.hatte)return;if(w.state==='activated'&&WEB.m!=='neu')webFertig();else if(w.state==='redundant'&&WEB.z==='laden')webSetze({z:'',m:'fehler',zeit:Date.now()})})};
+  reg.addEventListener('updatefound',()=>{an(reg.installing);if(WEB.hatte&&WEB.z!=='laden')webSetze({z:'laden',p:0,m:''})});an(reg.installing)}
+async function webPruefen(schon){if(WEB.lauf||WEB.z==='laden')return;WEB.lauf=true;let m='aktuell';
+  try{if(WEB.z!=='laden')webSetze({z:'pruefen',m:''});
+    // Ist das Netz wirklich da? Ein Teilabruf geht am Offline-Speicher vorbei (der würde sonst mit der gespeicherten Fassung antworten)
+    if(SWOK){let on=navigator.onLine!==false;if(on){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),6000);try{on=(await fetch('spiele.json',{cache:'no-store',headers:{range:'bytes=0-0'},signal:ac.signal})).ok}catch(e){on=false}clearTimeout(tm)}
+      if(!on){if(WEB.z!=='laden')webSetze({z:'',m:'offline',zeit:Date.now()});return}}
+    if(!schon)await webListe();
+    const reg=SWOK?WEB.reg||await navigator.serviceWorker.getRegistration():null;
+    if(reg){WEB.reg=reg;webHorch(reg);
+      // Die Datei sw.js ändert sich mit jedem Inhalt der Website: Findet der Browser eine neue, lädt er alles frisch in den Offline-Speicher
+      if(!reg.installing){try{await Promise.race([reg.update(),new Promise((z,n)=>setTimeout(n,15000))])}catch(e){m='offline'}}
+      if(WEB.z==='laden')return;if(WEB.m==='neu'&&WEB.z===''){return}
+      if(reg.installing&&WEB.hatte){webHorch(reg);webSetze({z:'laden',p:0,m:''});return}}
+    else if(navigator.onLine===false)m='offline';
+    webSetze({z:'',m,zeit:Date.now()})}
+  catch(e){webSetze({z:'',m:'fehler',zeit:Date.now()})}finally{WEB.lauf=false}}
+
 $('#sprache').addEventListener('click',e=>{const b=e.target.closest('button[data-l]');if(!b)return;lang=b.dataset.l==='en'?'en':'de';try{localStorage.setItem('launcher-sprache',lang)}catch(x){}zeige()});
 if(APP){document.body.classList.add('app');APP.on(d=>setze(d));APP.stand().then(d=>setze(d)).catch(()=>{})}
 else{
   // Sofort mit der eingebetteten Liste anzeigen, dann die Liste frisch holen (am Zwischenspeicher des Browsers vorbei) und bei Abweichung neu anzeigen
   const ausListe=m=>({name:m.name,text:m.seite&&m.seite.text,links:m.seite&&m.seite.links,stand:m.seite&&m.seite.stand,autor:m.seite&&m.seite.autor,launcher:m.launcher,
     spiele:(Array.isArray(m.spiele)?m.spiele:[]).map(g=>({id:g.id,name:g.name,version:g.version,text:g.text,tags:g.tags,bild:g.bild?g.pfad+g.bild:'',start:g.pfad+g.start}))});
-  let roh='';try{roh=document.getElementById('liste').textContent;const m=JSON.parse(roh);if(m&&m.spiele)D=ausListe(m)}catch(e){}
-  (async()=>{for(const cache of['no-store','default']){try{const r=await fetch('spiele.json',{cache});if(!r.ok)throw 0;const txt=await r.text(),m=JSON.parse(txt);if(D&&JSON.stringify(m)===JSON.stringify(JSON.parse(roh)))return;D=ausListe(m);zeige();return}catch(e){}}if(!D){ohneListe=true;zeige()}})();
+  let roh='';try{roh=document.getElementById('liste').textContent;const m=JSON.parse(roh);if(m&&m.spiele){D=ausListe(m);roh=JSON.stringify(m)}}catch(e){}
+  webListe=async()=>{for(const cache of['no-store','default']){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+    try{const r=await fetch('spiele.json',{cache,signal:ac.signal});if(!r.ok)throw 0;const m=JSON.parse(await r.text()),n=JSON.stringify(m);if(!D||n!==roh){roh=n;D=ausListe(m);zeige()}return true}catch(e){}finally{clearTimeout(tm)}}return false};
+  webListe().then(ok=>{if(!ok&&!D){ohneListe=true;zeige()}});
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;zeigeInst()});addEventListener('appinstalled',()=>{instEvt=null;$('#inst').hidden=true});
   // Offline-fähig machen und Updates holen (nur über https oder beim lokalen Testen)
-  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}
+  if(SWOK){const S=navigator.serviceWorker;WEB.hatte=!!S.controller;S.addEventListener('message',webPost);
+    addEventListener('load',()=>S.register('sw.js',{updateViaCache:'none'}).then(r=>{WEB.reg=r;webHorch(r);if(WEB.z==='laden'&&!r.installing)webSetze({z:''});webPruefen(true)}).catch(()=>{}));
+    // Die Handy-App bleibt oft tagelang offen im Hintergrund: beim Zurückkommen von selbst nachsehen
+    const wieder=()=>{if(document.visibilityState==='visible'&&Date.now()-WEB.zeit>60000)webPruefen()};document.addEventListener('visibilitychange',wieder);addEventListener('pageshow',e=>{if(e.persisted)webPruefen()})}}
 zeige();
 })();
