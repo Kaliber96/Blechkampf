@@ -746,9 +746,11 @@ body.bx3 .ov.on:not(#box):not(#rot){visibility:hidden}
 .ov:not(#offPop){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}.ov.on>.mid,.ov.on>.box,.ov.on>.gpanel,.ov.on>.bpw,.bxcard,.bxscene,.bxcube,.ofr,.bpc{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 
 /* ---- Kisten 3.0: kein Konfetti; Namensschild und Beute-Übersicht neu; legendäre Kisten kündigen sich an ---- */
-.bxdark{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s ease;background:radial-gradient(64% 80% at 50% calc(var(--py,.6)*100%),rgba(3,4,10,.22) 0%,rgba(3,4,10,.86) 62%,rgba(3,4,10,.97) 100%)}
+.bxdark{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .9s ease;background:radial-gradient(circle at 50% calc(var(--py,.6)*100%),rgba(3,4,10,0) 0,rgba(3,4,10,0) 25vmin,rgba(3,4,10,.8) 64vmin,rgba(3,4,10,.97) 125vmin)}
+.bxdark::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity .6s;background:radial-gradient(circle at 50% calc(var(--py,.6)*100%),rgba(255,190,70,0) 0,rgba(255,190,70,0) 15vmin,rgba(255,176,46,.42) 29vmin,rgba(255,140,20,0) 60vmin)}
+#box.lg2 .bxdark::after{opacity:.45;animation:bxhalo 1.2s ease-in-out infinite}#box.chg .bxdark::after{opacity:1;animation:bxhalo .34s ease-in-out infinite}@keyframes bxhalo{50%{opacity:.55}}
 #box.lg1 .bxdark{opacity:.55}#box.lg2 .bxdark{opacity:.82}#box.chg .bxdark{opacity:1;transition-duration:.5s}#box.lgo .bxdark{opacity:.42;transition-duration:.35s}#box.sum .bxdark{opacity:0}
-#box.d3.lg .bxrays{display:block;top:calc(var(--py,.6)*100%)}
+#box.d3.lg .bxrays{display:block;top:calc(var(--py,.6)*100%);-webkit-mask-image:radial-gradient(circle,transparent 0,transparent 21vmin,#000 36vmin,transparent 115vmin);mask-image:radial-gradient(circle,transparent 0,transparent 21vmin,#000 36vmin,transparent 115vmin)}
 #box.lg .bxrays{opacity:0;transform:scale(.6)}#box.lg.lg2 .bxrays{opacity:.2;transform:scale(.8);animation-duration:10s}#box.lg.chg .bxrays{opacity:.6;transform:scale(1);animation-duration:3s}#box.lg.lgo .bxrays{opacity:.42;transform:scale(1);animation-duration:8s}#box.lg.lgo.leg .bxrays{opacity:.7;animation-duration:4.5s}#box.lg.sum .bxrays{opacity:0}
 #box.lg1 .bxhint,#box.lg2 .bxhint{color:#ffd76a}
 #box.chg .bxhint{color:#ffd76a;font-family:Bungee,Impact,sans-serif;font-size:clamp(18px,4.5vh,30px);letter-spacing:.05em;text-shadow:0 0 22px #ffb02e,0 3px 0 rgba(0,0,0,.45);animation:bxh .32s ease-in-out infinite}
@@ -4534,7 +4536,7 @@ function openBox(k,stored){PROG.boxes=PROG.boxes||{};if(stored){if(!(PROG.boxes[
   setTimeout(()=>{if(BX.ph!=='drop')return;sc.classList.remove('drop');bxCls($('#bxRing'),'go');bxCls(W2,'shk',400);bxDust();bxS('land');BX.ph='idle';$('#bxH').textContent='Tippen!'},640);
   if(!BX.raf)BX.raf=requestAnimationFrame(bxLoop)}
 function bxDpr(){return Math.min(1.5,devicePixelRatio||1)}
-function bxBurst(col,n,spd,y){const cv=$('#bxfx'),w=cv.width,h=cv.height,dpr=bxDpr();for(let i=0;i<n;i++){const a=Math.random()*TAU,v=(spd||1)*(220+Math.random()*560)*dpr;BX.parts.push({x:w/2,y:h*(B3.on?(y?B3.iy:B3.py):y||.58),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8-320*dpr,l:1+Math.random()*.7,m:1.7,s:(2.5+Math.random()*4.5)*dpr,c:Math.random()<.3?'#ffffff':col,r:Math.random()<.55,g:1})}}
+function bxBurst(col,n,spd,y){const cv=$('#bxfx'),w=cv.width,h=cv.height,dpr=bxDpr();for(let i=0;i<n;i++){const a=Math.random()*TAU,v=(spd||1)*(220+Math.random()*560)*dpr;BX.parts.push({x:w/2,y:h*(B3.on?(y?B3.iy:B3.py):y||.58),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8-320*dpr,l:.8+Math.random()*.7,m:1.5,s:(1.4+Math.random()*2.6)*dpr,c:Math.random()<.3?'#ffffff':col,r:Math.random()<.7,g:1})}}
 function bxDust(){const cv=$('#bxfx'),w=cv.width,h=cv.height,dpr=bxDpr();for(let i=0;i<46;i++){const side=Math.random()<.5?-1:1,v=(120+Math.random()*420)*dpr;BX.parts.push({x:w/2+side*40*dpr,y:h*(B3.on?B3.py+.07:.7),vx:side*v,vy:-Math.random()*120*dpr,l:.7+Math.random()*.5,m:1.2,s:(4+Math.random()*7)*dpr,c:'rgba(220,220,235,.8)',d:1})}}
 // Töne der Kiste: auch im Menü hörbar (dort läuft im Hintergrund ein Demo-Match, dessen Geräusche stumm bleiben)
 function bxS(n,o){sfx(n,null,null,Object.assign({ui:1},o||{}))}
@@ -4567,7 +4569,7 @@ function bxLoop(){const e=$('#box');if(!e.classList.contains('on')&&!$('#bp').cl
     if(p.rg){p.r+=p.vr*dt;p.vr*=1-Math.min(1,dt*1.5);const a=Math.max(0,p.l/p.m);k.globalAlpha=a;k.globalCompositeOperation='lighter';k.strokeStyle=p.c;k.lineWidth=p.lw*(.25+.75*a);k.beginPath();k.ellipse(p.x,p.y,p.r,p.r*p.fl,0,0,TAU);k.stroke();continue}
     if(p.g){p.vy+=950*dpr*dt;p.vx*=.985}else if(p.d){p.vx*=.92;p.vy*=.92}else if(p.u){p.vx+=Math.sin(now/240+p.w)*90*dpr*dt;p.vx*=.97}p.x+=p.vx*dt;p.y+=p.vy*dt;
     const a=Math.max(0,Math.min(1,p.l/(p.f?3:.55)));k.globalAlpha=a*(p.f?.5:p.d?.5:1);k.globalCompositeOperation=p.d?'source-over':'lighter';k.fillStyle=p.c;
-    if(p.r){k.save();k.translate(p.x,p.y);k.rotate(p.l*9+(p.w||0));k.fillRect(-p.s,-p.s*.45,p.s*2,p.s*.9);k.restore()}else{k.beginPath();k.arc(p.x,p.y,p.s*(p.d?1+(1-a):1),0,TAU);k.fill()}}
+    if(p.r){const sp=Math.hypot(p.vx,p.vy)||1,tl=Math.min(30*dpr,sp*.04)+p.s;k.strokeStyle=p.c;k.lineWidth=Math.max(1,p.s*.5);k.lineCap='round';k.beginPath();k.moveTo(p.x,p.y);k.lineTo(p.x-p.vx/sp*tl,p.y-p.vy/sp*tl);k.stroke()}else{k.beginPath();k.arc(p.x,p.y,p.s*(p.d?1+(1-a):1),0,TAU);k.fill()}}
   k.globalAlpha=1;k.globalCompositeOperation='source-over';BX.parts=BX.parts.filter(p=>p.l>0&&p.y<H2+60)}
 function bxTap(){const e=$('#box'),cube=$('#bxCube'),W2=$('#bxW');
   if(BX.ph==='idle'){BX.taps++;const n=BX.taps,L=BX.leg;bx3Tap(n);e.style.setProperty('--ch',String(n/3));cube.style.setProperty('--amp',String(4+n*4));bxCls(cube,'shake');bxCls(W2,'shk',300);bxS('bxtap',{n});
