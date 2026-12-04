@@ -1897,21 +1897,21 @@ const SND={
   // die langsam von Vokal zu Vokal wandern. o.kind: 0 langes Stöhnen · 1 heiseres Knurren · 2 röchelndes Ausatmen · 3 zwei kurze Grunzer.
   // o.ty: Art (Krabbler heller, Koloss tiefer) · o.d: Entfernung zum Hörer (weit weg klingt dumpfer)
   zgroan:(d,o)=>{const a=AU.ctx,t=NOW,ty=o.ty|0,kind=o.kind!=null?o.kind:[0,0,0,1,1,2,2,3][(Math.random()*8)|0],sz=[1,1.32,.7,1.08][ty]||1,fs=Math.pow(sz,.4),far=clamp((o.d||0)/900,0,1);
-    const out=a.createBiquadFilter();out.type='lowpass';out.frequency.value=5000-far*3500;out.Q.value=.5;out.connect(d);
+    const out=a.createBiquadFilter(),hp=a.createBiquadFilter();out.type='lowpass';out.frequency.value=4600-far*3300;out.Q.value=.5;hp.type='highpass';hp.frequency.value=85;hp.Q.value=.6;out.connect(hp);hp.connect(d);
     const V={u:[320,800,2300],o:[450,850,2500],a:[700,1150,2600],e:[520,1700,2500]};
     const one=(t0,dur,f0,lvl,seq)=>{const o1=a.createOscillator(),o2=a.createOscillator(),jl=a.createOscillator(),rl=a.createOscillator(),jg=a.createGain(),rg=a.createGain(),g1=a.createGain(),g2=a.createGain(),am=a.createGain(),ng=a.createGain(),env=a.createGain(),ns=a.createBufferSource(),body=a.createBiquadFilter(),bg=a.createGain();
       o1.type='sawtooth';o2.type='square';const P=o1.frequency,Q=o2.frequency;
       P.setValueAtTime(f0*(kind===1?1.22:.92),t0);P.linearRampToValueAtTime(f0*(kind===0?1.14:1),t0+dur*.32);P.linearRampToValueAtTime(f0*(kind===2?.58:.7),t0+dur);
-      Q.setValueAtTime(f0*.46,t0);Q.linearRampToValueAtTime(f0*.35,t0+dur);
+      Q.setValueAtTime(f0*.5,t0);Q.linearRampToValueAtTime(f0*.38,t0+dur);
       jl.type='triangle';jl.frequency.value=rnd(4,8);jg.gain.value=rnd(30,70);jl.connect(jg);jg.connect(o1.detune);jg.connect(o2.detune);
       rl.type='sawtooth';rl.frequency.setValueAtTime(rnd(24,34),t0);rl.frequency.linearRampToValueAtTime(rnd(13,20),t0+dur);rg.gain.value=kind===1?.5:.36;am.gain.value=.55;rl.connect(rg);rg.connect(am.gain);
-      g1.gain.value=.5;g2.gain.value=kind===1?.55:.32;o1.connect(g1);o2.connect(g2);g1.connect(am);g2.connect(am);
+      g1.gain.value=.55;g2.gain.value=kind===1?.34:.2;o1.connect(g1);o2.connect(g2);g1.connect(am);g2.connect(am);
       ns.buffer=AU.noise;ns.loop=true;ng.gain.value=kind===2?.85:kind===1?.42:.2;ns.connect(ng);
       env.gain.setValueAtTime(.0001,t0);env.gain.exponentialRampToValueAtTime(lvl,t0+(kind===3?.05:dur*.24));env.gain.setValueAtTime(lvl,t0+dur*.5);env.gain.exponentialRampToValueAtTime(.0001,t0+dur);am.connect(env);ng.connect(env);
-      for(let n=0;n<3;n++){const bp=a.createBiquadFilter(),fg=a.createGain(),F=bp.frequency;bp.type='bandpass';bp.Q.value=n?8:5;F.setValueAtTime(V[seq[0]][n]*fs,t0);F.linearRampToValueAtTime(V[seq[1]][n]*fs,t0+dur*.45);F.linearRampToValueAtTime(V[seq[2]][n]*fs,t0+dur);fg.gain.value=[1.6,.8,.3][n];env.connect(bp);bp.connect(fg);fg.connect(out)}
-      body.type='lowpass';body.frequency.value=170;bg.gain.value=.45;env.connect(body);body.connect(bg);bg.connect(out);
+      for(let n=0;n<3;n++){const bp=a.createBiquadFilter(),fg=a.createGain(),F=bp.frequency;bp.type='bandpass';bp.Q.value=n?6.5:3.2;F.setValueAtTime(V[seq[0]][n]*fs,t0);F.linearRampToValueAtTime(V[seq[1]][n]*fs,t0+dur*.45);F.linearRampToValueAtTime(V[seq[2]][n]*fs,t0+dur);fg.gain.value=[2.6,1.25,.4][n];env.connect(bp);bp.connect(fg);fg.connect(out)}
+      body.type='bandpass';body.frequency.value=215*fs;body.Q.value=1.1;bg.gain.value=.55;env.connect(body);body.connect(bg);bg.connect(out);
       for(const x of[o1,o2,jl,rl]){x.start(t0);x.stop(t0+dur+.06)}ns.start(t0,Math.random()*1.5);ns.stop(t0+dur+.06)};
-    const f0=rnd(58,84)*sz;
+    const f0=rnd(72,98)*sz;
     if(kind===0)one(t,rnd(1.5,2.3),f0,.5,['u','a','o']);else if(kind===1)one(t,rnd(.85,1.3),f0*1.1,.5,['a','e','a']);else if(kind===2)one(t,rnd(1.3,1.9),f0*.9,.42,['o','a','u']);else{one(t,.42,f0*1.05,.5,['u','o','u']);one(t+rnd(.5,.65),.5,f0*.92,.45,['o','u','u'])}},
   zswipe:d=>{const t=NOW;nz(d,'bandpass',2600,700,1.5,t,.18,.5,.01);osc(d,'square',180,60,t+.05,.15,.25)},
   zdie:d=>{const t=NOW;osc(d,'sawtooth',140,40,t,.7,.4);nz(d,'lowpass',1600,120,.8,t,.5,.6);osc(d,'square',900,120,t,.25,.08);for(let i=0;i<4;i++)nz(d,'highpass',3500,0,1,t+.1+i*.09,.04,.18)},
@@ -1959,7 +1959,7 @@ const SND={
   pick:d=>{const t=NOW;[880,1175,1568,2093].forEach((f,k)=>osc(d,'sine',f,f,t+k*.055,.28,.09))},
   ui:d=>{osc(d,'triangle',950,720,NOW,.05,.06)}
 };
-const SVOL={slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.55,zswipe:.7,zdie:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.8,bxlegopen:1,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
+const SVOL={slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.27,zswipe:.7,zdie:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
 const SREV={zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
 const lastS={};
 function sfx(n,x,y,o){if(!AU.ctx||muted||AU.ctx.state!=='running'||!SND[n])return;o=o||{};if(G.mode==='demo'&&!o.ui&&n!=='ui'&&n!=='pick'&&n!=='coin'&&n!=='lvl'&&n!=='rank')return;
@@ -4913,7 +4913,7 @@ function zmRender(dt){const on=G.gm==='zm'&&G.zm&&inGame();
   ZM.dr=ZM.dr||new Map();ZM.dout=ZM.dout||[];{const ds=new Set();for(const d of ZS.drops||[]){ds.add(d.id);let o=ZM.dr.get(d.id);if(!o){o=zDropMake(d);ZM.dr.set(d.id,o)}zDropAnim(o,d,dt,t)}
     for(const[id,o]of ZM.dr)if(!ds.has(id)){o.userData.pick=o.userData.lt>1.5;ZM.dout.push(o);ZM.dr.delete(id)}ZM.dout=ZM.dout.filter(o=>zDropOut(o,dt))}
   // Zombie-Stimmen: nicht pausenlos (mit vielen Zombies öfter, aber nie Dauerlärm). Nahe Zombies hört man eher, ferne klingen dumpfer.
-  ZM.groanT-=dt;if(ZM.groanT<=0){const L=G.zombies.filter(z=>z.hp>0);ZM.groanT=rnd(1.5,3.4)/Math.min(1.7,1+L.length/16);if(L.length){const me=listener();let z=L[(Math.random()*L.length)|0],dz=me?Math.hypot(z.x-me.x,z.y-me.y):0;
+  ZM.groanT-=dt;if(ZM.groanT<=0){const L=G.zombies.filter(z=>z.hp>0);ZM.groanT=rnd(2.2,4.6)/Math.min(1.6,1+L.length/18);if(L.length){const me=listener();let z=L[(Math.random()*L.length)|0],dz=me?Math.hypot(z.x-me.x,z.y-me.y):0;
     if(me)for(let i=0;i<2;i++){const q=L[(Math.random()*L.length)|0],dq=Math.hypot(q.x-me.x,q.y-me.y);if(dq<dz){z=q;dz=dq}}sfx('zgroan',z.x,z.y,{ty:z.ty,d:dz})}}}
 function drawAds(){const b=adsBtn();if(!b)return;drawBtn(b,'ads',hudCfg().alpha,adsT[0])}
 function drawBz(){if(G.gm!=='bz'||!inGame())return;const me=localPlayers()[0];ctx.save();

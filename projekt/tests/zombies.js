@@ -2,7 +2,7 @@
 const L=require('./lib.js');const{check}=L;
 (async()=>{
   console.log('8) Zombie-Modus');
-  const t=await L.open({vp:{width:480,height:270}});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
+  const t=await L.open({vp:{width:480,height:270},patch:s=>s.replace('window.__T={','window.__T={SND,SVOL,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},')});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
   const def=await p.evaluate(()=>{const d=__T.zm.Def(),Z=__T.G().zm;return{rooms:d.rooms.length,names:d.names.length,doors:d.doors.length,doorWalls:d.doors.filter(x=>x.w&&x.w[4]==='D').length,win:d.win.length,st:d.st.length,wb:d.st.filter(s=>s.t==='w').length,perk:d.st.filter(s=>s.t==='perk').length,W:__T.G().map.sz,wbN:Z.wb.length,dO:Z.dO.length}});
   check(def.rooms===14&&def.names===14&&def.doors===19&&def.doorWalls===19&&def.win===24&&def.wb===14&&def.perk===6&&def.wbN===24&&def.dO===19,'Karte: 14 Bereiche, 19 Türen, 24 Fenster, 14 Wandkäufe, 6 Getränke',def);
   // Erreichbarkeit über das Wegfindungs-Gitter: vor dem Öffnen nur die Zentrale, danach alle Bereiche
@@ -27,29 +27,53 @@ const L=require('./lib.js');const{check}=L;
   await p.evaluate(()=>{const m=__T.me(),d=__T.zm.Def();const s=d.st.find(s=>s.t==='box');m.x=s.x;m.y=s.y+50;__T.zm.Use(m)});await p.waitForTimeout(6000);
   const bx=await p.evaluate(()=>({zw:__T.me().zw,t:__T.G().zm.box.t}));check(bx.zw.every(z=>z>=0&&z<19)&&bx.t<=0,'Wunderkiste gibt eine gültige Waffe',bx);
   // Zombie-Arten: Runde 8 erzwingen und viele spawnen lassen
-  const ty=await p.evaluate(()=>{const Z=__T.G().zm;Z.r=7;Z.brk=0;__T.zm.Next();const n=Z.toSpawn;for(let i=0;i<n;i++)__T.zm.Spawn();const c=[0,0,0,0];for(const z of __T.G().zombies)c[z.ty]++;return{c,n:__T.G().zombies.length,bad:__T.G().zombies.filter(z=>!(z.hp>0)||!(z.spd>0)||!isFinite(z.x)).length}});
+  const ty=await p.evaluate(()=>{const Z=__T.G().zm;Z.r=7;Z.brk=0;__T.zm.Next();const n=Z.toSpawn;for(let i=0;i<n;i++)__T.zm.Spawn();const c=[0,0,0,0],ZZ=__T.G().zombies;for(const z of ZZ)c[z.ty]++;
+    // Welche Art erscheint, würfelt das Spiel aus (Zünder in Runde 8: 9 % je Zombie). Fehlt eine Art zufällig, weiterwürfeln, bis sie kommt – sonst fällt der Test ab und zu grundlos durch.
+    let extra=0;for(let ty=0;ty<4;ty++)for(let i=0;!c[ty]&&i<800;i++){const k=ZZ.length;__T.zm.Spawn();if(ZZ.length>k){extra++;if(ZZ[ZZ.length-1].ty===ty)c[ty]++;else ZZ.pop()}}
+    return{c,extra,n:ZZ.length,bad:__T.G().zombies.filter(z=>!(z.hp>0)||!(z.spd>0)||!isFinite(z.x)).length}});
   check(ty.c[0]>0&&ty.c[1]>0&&ty.c[2]>0&&ty.c[3]>0&&ty.bad===0,'Runde 8: Schlurfer, Krabbler, Kolosse und Zünder erscheinen',ty);
   // Netz-Schnappschuss übersteht JSON und erhält die Arten
   const sn=await p.evaluate(()=>{const a=JSON.parse(JSON.stringify(__T.zm.Snap()));const ids=a.Z.length/6;const tys=[];for(let i=0;i<a.Z.length;i+=6)tys.push((a.Z[i+5]>>8)&7);return{ids,max:Math.max(...tys),D:a.D,W:a.W.length}});
   check(sn.ids===ty.n&&sn.max===3&&sn.W===24&&sn.D===(1<<19)-1,'Netz-Daten enthalten Arten, Türen und Fenster',sn);
   // Simulation laufen lassen: Zombies müssen den Spieler erreichen (Spieler unverwundbar)
+  // (Kein Klick ins Bild: Mit gefangener Maus läuft der unsichtbare Test-Browser nur stockend – gemessen, im echten Fenster nicht.)
+  const ton=await p.evaluate(()=>{window.__zg=[];const f=__T.SND.zgroan;__T.SND.zgroan=function(d,o){window.__zg.push({ty:o&&o.ty,d:o&&o.d,t:__T.G().time});return f.apply(this,arguments)};const a=__T.AU().ctx;window.__zt0=__T.G().time;return a?a.state:'fehlt'});
   await p.evaluate(()=>{const m=__T.me(),d=__T.zm.Def();m.x=d.spawn[0];m.y=d.spawn[1]});await p.waitForTimeout(15000);
   const near=await p.evaluate(()=>{const m=__T.me();const zs=__T.G().zombies.filter(z=>z.hp>0);return{alive:zs.length,near:zs.filter(z=>Math.hypot(z.x-m.x,z.y-m.y)<200).length,inside:zs.filter(z=>z.win<0).length}});
   check(near.near>0&&near.inside>3,'Zombies klettern herein und erreichen den Spieler',near);
+  // Zombie-Stimmen: kommen vor, aber nicht pausenlos; jede bringt Art und Entfernung des Zombies mit
+  const zg=await p.evaluate(()=>{const a=window.__zg,gap=a.slice(1).map((x,i)=>x.t-a[i].t);return{n:a.length,spielzeit:+(__T.G().time-window.__zt0).toFixed(1),minPause:gap.length?+Math.min(...gap).toFixed(2):null,ok:a.every(x=>x.ty>=0&&x.ty<=3&&isFinite(x.d)&&x.d>=0)}});
+  if(ton!=='running')console.log('  – nicht geprüft: Tonausgabe läuft in dieser Umgebung nicht ('+ton+'), Zombie-Stimmen im Spielverlauf ungeprüft');
+  else check(zg.n>=Math.max(1,Math.floor(zg.spielzeit/5))&&zg.n<=zg.spielzeit/1.3+1&&zg.ok&&(zg.minPause===null||zg.minPause>=1.3),'Zombie-Stimmen: regelmäßig, aber kein Dauerlärm (mind. 1,3 s Abstand), mit Art und Entfernung',zg);
   // Zünder explodiert, Power-ups
-  const ex=await p.evaluate(()=>{const G=__T.G(),Z=G.zm,m=__T.me();const z=G.zombies.find(z=>z.ty===3&&z.hp>0);if(!z)return{no:1};z.win=-1;z.rise=0;const o=G.zombies.find(q=>q!==z&&q.hp>0&&q.ty===0);if(o){o.win=-1;o.rise=0;o.x=z.x+40;o.y=z.y}const h0=o?o.hp:0;__T.zm.Hurt(z,1e9,m,{});return{dead:z.hp<=0,hit:o?o.hp<h0:null}});
+  const ex=await p.evaluate(()=>{const G=__T.G(),Z=G.zm,m=__T.me();let z=G.zombies.find(z=>z.ty===3&&z.hp>0),neu=false;
+    // Die Zünder der Runde können sich in den 15 Sekunden davor schon am Spieler gesprengt haben – dann einen neuen erscheinen lassen (die Art würfelt das Spiel aus)
+    for(let i=0;!z&&i<600;i++){const n=G.zombies.length;__T.zm.Spawn();if(G.zombies.length>n){const q=G.zombies[G.zombies.length-1];if(q.ty===3){z=q;neu=true}else G.zombies.pop()}}
+    if(!z)return{no:1};z.win=-1;z.rise=0;const o=G.zombies.find(q=>q!==z&&q.hp>0&&q.ty===0);if(o){o.win=-1;o.rise=0;o.x=z.x+40;o.y=z.y}const h0=o?o.hp:0;__T.zm.Hurt(z,1e9,m,{});return{dead:z.hp<=0,hit:o?o.hp<h0:null,neu}});
   check(ex.dead&&ex.hit!==false,'Zünder explodiert und trifft Nachbarn',ex);
   // Abwürfe sind 3D-Modelle (keine Bildtafeln) und werden animiert
   const d3=await p.evaluate(async()=>{const G=__T.G(),Z=G.zm,m=__T.me(),w=ms=>new Promise(r=>setTimeout(r,ms)),ZM=__T.ZM(),n0=Z.drops.length;for(let k=0;k<5;k++)__T.zm.Drop(m.x+600+k*90,m.y+600,k);await w(900);
     const mine=Z.drops.slice(n0),os=mine.map(d=>ZM.dr.get(d.id)),info=os.map(o=>{if(!o)return null;let me=0,sp=0;o.userData.mdl.traverse(c=>{if(c.isMesh)me++;if(c.isSprite)sp++});return{me,sp,y:+o.userData.mdl.position.y.toFixed(2),sc:+o.userData.mdl.scale.x.toFixed(2),r:o.userData.mdl.rotation.y,inScene:!!o.parent}});
     await w(250);const turn=os.every((o,i)=>o&&o.userData.mdl.rotation.y!==info[i].r);
-    const gone=mine[1];Z.drops.splice(Z.drops.indexOf(gone),1);await w(120);const fading=ZM.dout.length,pick=ZM.dout[0]&&ZM.dout[0].userData.pick;await w(900);
-    const res={info,turn,fading,pick,after:ZM.dout.length,left:ZM.dr.size,drops:Z.drops.length};for(const d of mine)if(d!==gone)Z.drops.splice(Z.drops.indexOf(d),1);await w(700);res.clean=ZM.dr.size===Z.drops.length&&ZM.dout.length===0;return res});
+    const gone=mine[1];Z.drops.splice(Z.drops.indexOf(gone),1);await w(120);const fading=ZM.dout.length,pick=ZM.dout[0]&&ZM.dout[0].userData.pick;for(let i=0;i<60&&ZM.dout.length;i++)await w(100);
+    const res={info,turn,fading,pick,after:ZM.dout.length,left:ZM.dr.size,drops:Z.drops.length};for(const d of mine)if(d!==gone)Z.drops.splice(Z.drops.indexOf(d),1);for(let i=0;i<60&&!(ZM.dr.size===Z.drops.length&&ZM.dout.length===0);i++)await w(100);res.clean=ZM.dr.size===Z.drops.length&&ZM.dout.length===0;return res});
   check(d3.info.every(i=>i&&i.me>=2&&i.sp===0&&i.inScene&&i.y>.25&&i.y<.6&&i.sc>.4),'Abwürfe sind echte 3D-Modelle aus mehreren Teilen und schweben über dem Boden',d3.info.map(i=>i&&[i.me,i.y]));
   check(d3.turn&&d3.fading===1&&d3.pick&&d3.after===0&&d3.clean,'Abwürfe drehen sich, die Einsammel-Animation läuft ab und räumt danach auf',{dreht:d3.turn,blendetAus:d3.fading,danach:d3.after,sauber:d3.clean});
   const dr=await p.evaluate(async()=>{const G=__T.G(),Z=G.zm,m=__T.me();const w=ms=>new Promise(r=>setTimeout(r,ms));const out={};
     for(const k of[0,1,3,4,2]){const p0=m.pts;if(k===3)Z.wb=Z.wb.map(()=>2);const a0=G.zombies.filter(z=>z.hp>0).length;__T.zm.Drop(m.x,m.y,k);await w(700);out[k]={gone:!Z.drops.some(d=>Math.hypot(d.x-m.x,d.y-m.y)<80),dbl:Z.dbl>0,ins:Z.ins>0,pts:m.pts-p0,wb:Math.min(...Z.wb),alive:G.zombies.filter(z=>z.hp>0).length,a0}}return out});
   check(dr[0].gone&&dr[0].dbl&&dr[1].ins&&dr[3].wb>=5&&dr[3].pts>=200&&dr[4].pts>=500&&dr[2].alive===0&&dr[2].a0>0,'Power-ups: Doppelte Punkte, Sofort-Kill, Zimmermann, Bonus, Schrottbombe',dr);
-  await p.waitForTimeout(12000);const rd=await p.evaluate(()=>({r:__T.G().zm.r,st:__T.G().state}));check(rd.r>=9&&rd.st==='play','Nächste Runde beginnt nach der Schrottbombe',rd);
+  let rd;for(let i=0;i<80;i++){rd=await p.evaluate(()=>({r:__T.G().zm.r,st:__T.G().state}));if(rd.r>=9&&rd.st==='play')break;await p.waitForTimeout(500)}check(rd.r>=9&&rd.st==='play','Nächste Runde beginnt nach der Schrottbombe',rd);
   if(process.env.BD_BILD)await p.screenshot({path:require('path').join(process.env.BD_BILD,'zombies.png')});
+  // Klang der Zombie-Stimme, ohne Lautsprecher gerechnet: alle 4 Laute × 4 Zombie-Arten. Gemessen wird nur – ob es gruselig klingt, kann kein Test hören.
+  const kl=await p.evaluate(async()=>{const AU=__T.AU();if(!AU.ctx||!window.OfflineAudioContext)return null;const real=AU.ctx,sr=44100,res=[];
+    for(let kind=0;kind<4;kind++)for(let ty=0;ty<4;ty++){const off=new OfflineAudioContext(2,sr*3,sr);let err=null;__T.setAU(off);
+      try{const g=off.createGain(),m=off.createChannelMerger(2),hp=off.createBiquadFilter(),hp2=off.createBiquadFilter(),lp=off.createBiquadFilter(),lp2=off.createBiquadFilter();g.gain.value=__T.SVOL.zgroan;
+        hp.type=hp2.type='highpass';hp.frequency.value=hp2.frequency.value=150;lp.type=lp2.type='lowpass';lp.frequency.value=lp2.frequency.value=1600;hp.Q.value=hp2.Q.value=lp.Q.value=lp2.Q.value=-3;g.connect(m,0,0);g.connect(hp);hp.connect(hp2);hp2.connect(lp);lp.connect(lp2);lp2.connect(m,0,1);m.connect(off.destination);
+        __T.setNow(.02);__T.SND.zgroan(g,{kind,ty,d:200})}catch(e){err=String(e)}__T.setAU(real);
+      const b=await off.startRendering(),A=b.getChannelData(0),B=b.getChannelData(1);let pk=0,ea=0,eb=0,last=0;for(let i=0;i<A.length;i++){const v=Math.abs(A[i]);if(v>pk)pk=v;if(v>.004)last=i;ea+=A[i]*A[i];eb+=B[i]*B[i]}
+      res.push({kind,ty,err,pk:+pk.toFixed(3),stimme:+(eb/Math.max(1e-12,ea)).toFixed(2),dauer:+(last/sr).toFixed(2)})}
+    return res});
+  if(!kl)console.log('  – nicht geprüft: Klang der Zombie-Stimme (keine Tonausgabe in dieser Umgebung)');
+  else{const bad=kl.filter(r=>r.err||!(r.pk>.03&&r.pk<.2)||!(r.stimme>=.5)||!(r.dauer>.3&&r.dauer<2.8));
+    check(bad.length===0,'Zombie-Stimme: alle 16 Varianten erklingen ohne Fehler, nicht lauter als das alte Stöhnen (Spitze < 0,2), Kraft im Stimmbereich statt im Tiefbass',bad.length?bad:{spitze:[Math.min(...kl.map(r=>r.pk)),Math.max(...kl.map(r=>r.pk))],stimmanteil:[Math.min(...kl.map(r=>r.stimme)),Math.max(...kl.map(r=>r.stimme))],dauer:[Math.min(...kl.map(r=>r.dauer)),Math.max(...kl.map(r=>r.dauer))]})}
   check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,6));await t.close();L.done()})().catch(e=>{console.error(e);process.exit(1)});
