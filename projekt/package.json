@@ -8,7 +8,7 @@
   "private": true,
   "main": "app/main.js",
   "scripts": {
-    "test": "node tests/run.js && node tests/tutorial.js && node tests/zombies.js && node tests/grafik.js && node tests/modi.js && node tests/skins.js && node tests/belohnung.js && node tests/klettern.js && node tests/website.js && node tests/online.js",
+    "test": "node tests/run.js && node tests/tutorial.js && node tests/zombies.js && node tests/grafik.js && node tests/modi.js && node tests/skins.js && node tests/belohnung.js && node tests/klettern.js && node tests/website.js && node tests/online.js && node tests/zombies-online.js",
     "icons": "node tools/mkicon.js build",
     "prepare-app": "node tools/prepare-app.js",
     "build:web": "node tools/build-web.js",

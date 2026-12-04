@@ -1,6 +1,10 @@
 # Änderungsprotokoll
 
-## 0.13.1-beta – Start-Waffe mit Details
+## 0.13.1-beta – Zombies zu zweit repariert, Start-Waffe mit Details
+
+**Fehler behoben**
+- **Zombies zu zweit: Nur der Gastgeber sah die Zombies.** Beim Gast kamen die Zombies zwar an, rutschten aber alle an den oberen Kartenrand und waren deshalb nicht zu sehen. Ursache: Im Programm teilten sich zwei verschiedene Angaben denselben Namen – die Zombie-Art (normal, Krabbler, Koloss, Zünder) und beim Gast die Stelle, zu der ein Zombie laufen soll. Die Art überschrieb die Stelle. Jetzt haben beide ihren eigenen Namen; die Zombies stehen beim Gast dort, wo der Gastgeber sie hat.
+- Der Fehler steckte seit der Einführung der Zombie-Arten im Spiel, nicht erst seit 0.13.0. Die bisherigen Tests prüften Zombies nur im Einzelspiel und Online nur das Deathmatch – deshalb fiel er nicht auf.
 
 **Grafik**
 - **Die Start-Waffe (Blaster) war ein glatter Klotz.** In der Ich-Ansicht, in der Garage und in Truhen hat sie jetzt Kühlrippen über dem Gehäuse, Spulenringe um den Lauf, einen Leuchtring an der Mündung, Abzug mit Bügel, Griffboden, Kimme, ein Gehäuse unter dem Lauf und Lüftungsschlitze. Waffenskins färben die neuen Teile mit.
@@ -10,6 +14,8 @@
 - **Neue Oberflächen für Wände, Böden und Kisten:** gemalte Texturen mit Relief (Nieten, Fugen, Risse, Holzmaserung) statt glatter Farbflächen. Auf Handys werden sie in halber Größe erzeugt, damit der Speicher reicht.
 - **Neue Häuschen:** Putz, Dachziegel, Giebel, Fenster mit Rahmen und Licht, Tür.
 
+**Tests**
+- Neu: `tests/zombies-online.js` (12 Prüfungen, Teil von `npm test`): Gastgeber und Gast starten zu zweit den Zombie-Modus; der Gast hat dieselben Zombies, jeder steht am selben Ort wie beim Gastgeber (auch Krabbler und Koloss), keiner klebt am Kartenrand, für jeden steht eine Figur im Bild, sie bewegen sich mit.
 {{TESTS131}}
 
 **Nicht geprüft**
