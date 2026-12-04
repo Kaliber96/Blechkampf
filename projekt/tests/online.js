@@ -80,6 +80,11 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await B.p.keyboard.down('KeyW');await B.p.waitForTimeout(2500);await B.p.keyboard.up('KeyW');
   const p1=await A.p.evaluate(()=>{const p=__T.G().players.find(p=>p.remote);return[p.x,p.y]});
   check(Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>20,'Eingaben des Gastes kommen beim Host an',[p0.map(Math.round),p1.map(Math.round)]);
+  // Klettern: Steht ein Roboter beim Host auf einer Kiste, muss der Gast ihn in derselben Höhe sehen – auch seinen eigenen
+  const kist=await A.p.evaluate(()=>{const G=__T.G(),ks=G.map.w.filter(w=>w[4]==='k');if(ks.length<2)return 0;const me=__T.me(),rm=G.players.find(p=>p.remote),auf=(p,w)=>Object.assign(p,{x:w[0]+w[2]/2,y:w[1]+w[3]/2,z:0,vz:0,fz:75,vx:0,vy:0,kx:0,ky:0});auf(me,ks[0]);auf(rm,ks[1]);me.hp=rm.hp=9999;return ks.length});
+  if(!kist)console.log('  – nicht geprüft: Höhen-Abgleich (auf dieser Karte stehen keine zwei Kisten)');
+  else{const hoch=await wait(B.p,()=>{const G=__T.G(),me=G.players.find(p=>p.tag==='DU'),host=G.players.find(p=>p.tag!=='DU'&&!p.bot&&p.name!==me.name)||G.players[0],h=p=>Math.round((p.z||0)+(p.fz||0));return h(me)===75&&h(host)===75?[h(me),h(host)]:null},6000);
+    check(!!hoch,'Höhe wird abgeglichen: Der Gast sieht den Gastgeber und sich selbst oben auf der Kiste',hoch||await B.p.evaluate(()=>__T.G().players.map(p=>[p.tag,Math.round((p.z||0)+(p.fz||0))])))}
 
   console.log('\n12b · Admin: Konten anderer Spieler (Freund in derselben Lobby)');
   // Anna hat den Admin-Code eingegeben; Ben ist ihr Freund und sitzt in ihrer Lobby

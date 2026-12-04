@@ -2266,12 +2266,15 @@ function botInput(p,dt){const b=p.bot,D=DIFF[b.diff];b.t-=dt;if(frozen(p))return
   else{const dx=t.x-p.x,dy=t.y-p.y,d=Math.hypot(dx,dy)||1;
     let pref=clamp(p.st.bspd*p.st.range*.5,200,480)*(1-b.pers);if(p.st.explode)pref=Math.max(pref,280);if(p.st.sg)pref*=.7;
     const low=p.hp<p.st.maxHp*.3&&b.diff!=='leicht';
+    // Steht der Gegner erhöht (Kiste, Turm), bleibt der Bot auf Abstand: direkt darunter verdeckt die Kante jede Sicht
+    const hi=(t.fz||0)>0;if(hi)pref=Math.max(pref,150+t.fz*2.4);
     if(b.los){const rad=low?-1:clamp((d-pref)/160,-1,1);mx=dx/d*rad-dy/d*b.strafe*.85;my=dy/d*rad+dx/d*b.strafe*.85;if(p.rl>0){mx-=dx/d*.6;my-=dy/d*.6}
       const tt=d/p.st.bspd*D.lead;want=Math.atan2(t.y+t.vy*tt-p.y,t.x+t.vx*tt-p.x)+b.err;crouch=b.crH&&!low&&D.dodge>0;
       if(b.strafe&&Math.random()<D.jump*dt*.8)jump=true}
+    else if(hi&&d<pref+60){mx=-dx/d*.9-dy/d*(b.strafe||1)*.6;my=-dy/d*.9+dx/d*(b.strafe||1)*.6;want=Math.atan2(dy,dx)}
     else if(b.lsT>0&&b.lsx!=null&&Math.hypot(b.lsx-p.x,b.lsy-p.y)>60){const f=flowDir(p,{x:b.lsx,y:b.lsy,i:'l'+p.i});mx=f.x;my=f.y;want=Math.atan2(b.lsy-p.y,b.lsx-p.x)}
     else{const f=flowDir(p,t);mx=f.x;my=f.y;want=Math.atan2(my,mx)+Math.sin(G.time*1.1+b.wob)*.35}
-    dpt=clamp(Math.atan2(PZ(t)+(t.cr?20:35)*t.st.radius/22-gunH(p),d)+b.err*.3,-PMAX,PMAX);
+    dpt=clamp(Math.atan2(PZ(t)+(t.cr?20:hi?54:35)*t.st.radius/22-gunH(p),d)+b.err*(hi?.15:.3),-PMAX,PMAX);
     if(D.dodge){for(const q of G.bullets){if(q.o===p||!foe(q.o,p))continue;const rx=p.x-q.x,ry=p.y-q.y,sp=Math.hypot(q.vx,q.vy)||1,along=(rx*q.vx+ry*q.vy)/sp;if(along<0||along>260)continue;const perp=(rx*q.vy-ry*q.vx)/sp;if(Math.abs(perp)<p.st.radius+26){const sg=perp>=0?1:-1;mx+=q.vy/sp*sg*D.dodge*1.7;my+=-q.vx/sp*sg*D.dodge*1.7;if(along<150&&Math.random()<D.jump*dt*8)jump=true;break}}}}
   let l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}
   const k=Math.min(1,dt*6);b.mx+=(mx-b.mx)*k;b.my+=(my-b.my)*k;
@@ -3161,9 +3164,9 @@ function roofGeo(dep,len,rh,ov,t,v0){const hw=dep/2+ov,L=len+2*ov,sl=Math.hypot(
 function holeGeo(w,h,d){const g=new THREE.BoxGeometry(w,h,d),uv=g.attributes.uv,f0=w<d?0:4;for(let f=0;f<6;f++)if(f!==f0&&f!==f0+1)for(let v=0;v<4;v++)uv.setXY(f*4+v,.02,.98);return g}
 function buildObstacle(w,th,key,wm){const t=w[4]||'w',cx=X(w[0]+w[2]/2),cz=Z(w[1]+w[3]/2),W2=w[2]/100,D2=w[3]/100;RB=LQ()?null:t==='k'?[.035,0]:t==='h'?[.045,0]:t==='g'?[.05,.012]:RST[th.wall]||null;
   if(t==='w'){boxAt(world,W2,WH,D2,cx,WH/2,cz,wm);return}
-  if(t==='t'){const hh=w[5]/100;boxAt(world,W2,hh,D2,cx,hh/2,cz,wm);boxAt(world,W2+.02,.025,D2+.02,cx,hh-.0125,cz,mwMat('crate'+key,()=>MW.crate(key,th),[1,1]),false,1);return}
+  if(t==='t'){const hh=w[5]/100;boxAt(world,W2,hh,D2,cx,hh/2,cz,wm);boxAt(world,W2+.02,.025,D2+.02,cx,hh-.0125,cz,obMat('twd',()=>new THREE.MeshStandardMaterial({color:C('#9a7446'),roughness:.86,metalness:0})),false,1);return}
   if(t==='T'){// Turm: Sockel, Holzdeck, vier Pfosten, Geländer (nicht an der Treppenseite), Dach
-    const hT=HGT.T/100,dm=mwMat('crate'+key,()=>MW.crate(key,th),[1,1]),pm=obMat('twp',()=>new THREE.MeshStandardMaterial({color:C('#2a2e38'),roughness:.5,metalness:.6})),sd=w[5]|0,ph=1.55,px=W2/2-.05,pz=D2/2-.05;
+    const hT=HGT.T/100,dm=obMat('twd',()=>new THREE.MeshStandardMaterial({color:C('#9a7446'),roughness:.86,metalness:0})),pm=obMat('twp',()=>new THREE.MeshStandardMaterial({color:C('#2a2e38'),roughness:.5,metalness:.6})),sd=w[5]|0,ph=1.55,px=W2/2-.05,pz=D2/2-.05;
     boxAt(world,W2,hT-.05,D2,cx,(hT-.05)/2,cz,wm);boxAt(world,W2+.06,.05,D2+.06,cx,hT-.025,cz,dm,true,1);
     for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]])boxAt(world,.07,ph,.07,cx+a*px,hT+ph/2,cz+b*pz,pm,false);
     for(const y of[hT+.25,hT+.47]){if(sd!==0)boxAt(world,.035,.035,D2-.1,cx-px,y,cz,pm,false);if(sd!==1)boxAt(world,.035,.035,D2-.1,cx+px,y,cz,pm,false);boxAt(world,W2-.1,.035,.035,cx,y,cz-pz,pm,false);boxAt(world,W2-.1,.035,.035,cx,y,cz+pz,pm,false)}
@@ -4492,6 +4495,9 @@ function clientTick(dt){NET.pmap=peersMap();const h=hostPeer(),me=myPeer();
   if(mine&&mine.alive&&(G.state==='play'||G.state==='count')){applyLook(mine,0,dt);const i=localInput(mine);if(i.jump){NET.jc++;tryJump(mine)}
     if(i.reload)NET.rc=(NET.rc||0)+1;if(i.abil)abClient(mine);if(i.use)NET.uc=(NET.uc||0)+1;mine.cr=!!i.crouch&&mine.z<=0;mine.ads=!!i.ads;if(G.state==='play'&&!mine.down){moveStep(mine,i,dt);mine.x+=mine.vx*dt;mine.y+=mine.vy*dt;collide(mine)}
     physZ(mine,dt);
+    // Höhe: Steht der eigene Roboter beim Host auf einer Kiste, Stufe oder Plattform (oder am Boden) und hier nicht, folgt er nach kurzer Zeit dem Host.
+    // Die Frist beginnt neu, sobald sich eine der beiden Höhen ändert – so stört es nicht beim Treppensteigen mit Verzögerung.
+    {const hz=mine.hz||0,hf=floorAt(mine.tx,mine.ty,hz),key=hf+'|'+(mine.fz||0);if(Math.abs(hz-hf)<3&&mine.z<=0&&hf!==(mine.fz||0)){if(mine.fzK!==key){mine.fzK=key;mine.fzE=0}mine.fzE+=dt;if(mine.fzE>.45){mine.x=mine.tx;mine.y=mine.ty;mine.fz=hf;mine.z=0;mine.vz=0;mine.fzK=null}}else mine.fzK=null}
     const ex=mine.tx-mine.x,ey=mine.ty-mine.y;if(Math.hypot(ex,ey)>140){mine.x=mine.tx;mine.y=mine.ty}else{const k=Math.min(1,dt*4);mine.x+=ex*k;mine.y+=ey*k}
     const pk=[Math.round(i.mx*100),Math.round(i.my*100),Math.round(mine.aim*1000),i.fire&&G.state==='play'?1:0,1,NET.jc,Math.round((mine.pt||0)*1000),NET.rc||0,i.sprint?1:0,i.crouch?1:0,NET.ac||0,NET.uc||0,i.ads?1:0,NET.wsc||0,NET.wst==null?-1:NET.wst];const key=pk.join(',');const now=performance.now();
     if((key!==NET.lastI&&now-NET.lastSend>40)||now-NET.lastSend>300){NET.lastI=key;NET.lastSend=now;NET.r.presence({i:pk}).catch(()=>{})}}
@@ -4514,7 +4520,7 @@ function applySnap(s,me){if(!s||!Array.isArray(s.P))return;const st=SCI[s.t]||'c
     const mine=p.tag==='DU';if(!was||(!mine&&Math.hypot(p.tx-p.x,p.ty-p.y)>220))p.fresh=true;
     if(!mine||!was){p.aim=(+d[2]||0)/100;p.pt=clamp((+d[18]||0)/100,-PMAX,PMAX)}p.hp=+d[3]||0;p.st.maxHp=Math.max(1,+d[4]||100);const fl=+d[5]||0;if(mine&&was&&!(fl&1))p.diedAt=G.time;if(!was&&(fl&1)&&G.gm!=='rounds'&&G.state==='play')p.beamT=.9;p.alive=!!(fl&1);if(!mine)p.cr=!!(fl&32);p.shUp=!!(fl&2);p.slowT=fl&4?1:0;p.poT=fl&8?1:0;if(fl&16)p.flash=.12;
     p.st.radius=clamp(+d[6]||22,10,40);p.score=+d[7]||0;p.kills=+d[8]||0;p.st.orbit=clamp(+d[9]||0,0,3);p.st.bsize=+d[10]||6;p.st.count=+d[11]||1;
-    if(!mine){p.vx=+d[12]||0;p.vy=+d[13]||0;const az=+d[14]||0,f=floorAt(p.tx,p.ty,az);if(f!==(p.fz||0)){p.z=Math.max(0,PZ(p)-f);p.fz=f}p.tz=az-f}else if(!was){p.z=0;p.vz=0;p.fz=0}
+    if(!mine){p.vx=+d[12]||0;p.vy=+d[13]||0;const az=+d[14]||0,f=floorAt(p.tx,p.ty,az);if(f!==(p.fz||0)){p.z=Math.max(0,PZ(p)-f);p.fz=f}p.tz=az-f}else{p.hz=+d[14]||0;if(!was){p.z=0;p.vz=0;p.fz=0}}
     p.ammo=+d[19]||0;p.st.mag=clamp(+d[20]||10,1,99);p.rl=(+d[21]||0)/100;p.st.reload=clamp((+d[22]||150)/100,.1,5);p.st.speed=clamp(+d[15]||270,50,900);p.st.jumps=clamp(+d[16]||1,1,6);p.deaths=+d[23]||0;p.pts=+d[25]||0;p.down=!!+d[26];p.zpm=+d[27]||0;p.zw=zwDecode(+d[28]||0);p.zs=+d[29]||0;p.st.jumpV=clamp(+d[17]||430,100,800);if(p.fresh&&mine){p.x=p.tx;p.y=p.ty;p.fresh=false}});
   {const m=G.players.find(q=>q.tag==='DU');if(m)m.adm=opt.admin?{...myAdm()}:null}if(G.gm!=='rounds'){const sig=G.tscore.join()+G.players.map(p=>p.score+(p.alive?'a':'d')).join();if(sig!==G.hudSig){G.hudSig=sig;renderHud()}}G.bullets=[];const B=Array.isArray(s.B)?s.B:[];for(let k=0;k+7<B.length;k+=8){const c=+B[k+5]||0;G.bullets.push({x:+B[k],y:+B[k+1],vx:(+B[k+2]||0)*10,vy:(+B[k+3]||0)*10,r:+B[k+4]||6,ci:c&15,gh:c>=16,h:+B[k+6]||40,vh:(+B[k+7]||0)*10})}
   G.grens=[];const N=Array.isArray(s.N)?s.N:[];for(let k=0;k+2<N.length;k+=3)G.grens.push({x:+N[k],y:+N[k+1],t:(+N[k+2]||0)/10});

@@ -4,7 +4,9 @@
 // Nicht geprüft: wie es aussieht und wie es sich mit echter Maus/echtem Handy anfühlt.
 const L=require('./lib'),{check,done}=L;
 (async()=>{
-  const t=await L.open({patch:s=>s.replace('window.__T={','window.__T={MAPS,los,losRaw,wallAt,flowTo,cellOf,PZ,climbs,'),
+  // Jeder Wechsel des Bodens wird im Spiel selbst mitgeschrieben (Spieler, neue Bodenhöhe, Höhe darüber). Von außen abzufragen reicht nicht:
+  // Der unsichtbare Test-Browser zeichnet zeitweise nur wenige Bilder pro Sekunde, kurze Zustände gingen zwischen zwei Abfragen verloren.
+  const t=await L.open({patch:s=>{const a='if(f!==(p.fz||0)){p.fz=f;p.z=Math.max(0,az-f);';if(!s.includes(a))throw new Error('floorStep nicht gefunden');return s.replace(a,a+'if(window.__fl)window.__fl.push([p.i,f,Math.round(p.z)]);').replace('window.__T={','window.__T={MAPS,los,losRaw,wallAt,flowTo,cellOf,PZ,climbs,tgtPitch,shoot,')},
     ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',gm:'dm',nick:'Tester',gfx:'schnell',map:14,dmb:1})}});const p=t.p;
   await L.toMenu(t);check(await L.start(t,'dm'),'Match startet');
   // Der erste Tastendruck fängt im Test-Browser die Maus; die erste „Mausbewegung“ danach verdreht einmalig die Blickrichtung. Das vorab abwarten.
@@ -14,6 +16,8 @@ const L=require('./lib'),{check,done}=L;
   // Hilfen: Spieler unverwundbar halten, an einen Ort setzen, Zustand lesen
   const setze=(x,y,aim)=>p.evaluate(([x,y,aim])=>{const m=__T.me();Object.assign(m,{x,y,z:0,vz:0,fz:0,vx:0,vy:0,kx:0,ky:0,aim,pt:0});m.hp=m.st.maxHp=1e6},[x,y,aim]);
   const lage=()=>p.evaluate(()=>{const m=__T.me();m.hp=1e6;return{x:Math.round(m.x),y:Math.round(m.y),z:Math.round(m.z||0),fz:m.fz||0}});
+  await p.evaluate(()=>{window.__fl=[];window.__rec={t0:__T.G().time,w0:performance.now()}});
+  const neu=()=>p.evaluate(()=>{window.__fl=[]}),weg=()=>p.evaluate(()=>{const i=__T.me().i;return __fl.filter(q=>q[0]===i).map(q=>[q[1],q[2]])});
   const bis=async(fn,ms=4000)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(60)}};
 
   console.log('\n1 · Auf eine Kiste springen');
@@ -22,12 +26,12 @@ const L=require('./lib'),{check,done}=L;
   if(k){await setze(k[0]-70,k[1]+k[3]/2,0);await p.waitForTimeout(200);await p.evaluate(()=>{__T.me().aim=0});
     await p.keyboard.down('KeyW');await p.waitForTimeout(500);let s=await lage();
     check(s.fz===0&&s.x<k[0]&&Math.abs(s.y-(k[1]+k[3]/2))<12,'Ohne Sprung hält die Kiste den Spieler auf',s);
-    let oben=null;for(let v=0;v<4&&!oben;v++){await p.keyboard.press('Space');oben=await bis(()=>{const m=__T.me();return m.fz===75&&m.z<=0},1500)}
+    let oben=null;for(let v=0;v<5&&!oben;v++){await p.keyboard.press('Space');oben=await bis(()=>{const m=__T.me();return m.fz===75&&m.z<=0},2500)}
     await p.keyboard.up('KeyW');s=await lage();check(!!oben&&s.fz===75,'Mit Sprung landet der Spieler oben auf der Kiste (Höhe 75)',s);
     const h=await p.evaluate(()=>{const m=__T.me();return{pz:__T.PZ(m)}});check(h.pz>=75,'Die Höhe über dem Boden stimmt (fürs Zielen und Getroffenwerden)',h);
     // herunterlaufen
-    await p.evaluate(()=>{__T.me().aim=Math.PI});await p.keyboard.down('KeyW');const unten=await bis(()=>{const m=__T.me();return(m.fz||0)===0&&(m.z||0)<=0},3000);await p.keyboard.up('KeyW');
-    check(!!unten,'Von der Kiste herunterlaufen: der Spieler fällt auf den Boden zurück',await lage())}
+    await p.evaluate(()=>{__T.me().aim=Math.PI});await neu();await p.keyboard.down('KeyW');const unten=await bis(()=>{const m=__T.me();return(m.fz||0)===0&&(m.z||0)<=0},9000);await p.keyboard.up('KeyW');const w1=await weg();
+    check(!!unten&&w1.length===1&&w1[0][0]===0&&w1[0][1]===75,'Von der Kiste herunterlaufen: der Spieler fällt aus 75 Höhe auf den Boden zurück',{weg:w1,...(await lage())})}
 
   console.log('\n2 · Turm: Treppe hoch, oben stehen, herunterfallen');
   const tw=await p.evaluate(()=>{const G=__T.G(),T=G.map.w.find(w=>w[4]==='T'),st=G.map.w.filter(w=>w[4]==='t'&&Math.abs(w[0]+w[2]/2-(T[0]+T[2]/2))<T[2]*1.6&&w[1]>=T[1]-2&&w[1]+w[3]<=T[1]+T[3]+2).sort((a,b)=>a[5]-b[5]);
@@ -35,24 +39,33 @@ const L=require('./lib'),{check,done}=L;
   check(tw.st.length===4&&tw.st.map(q=>q[2]).join()==='22,44,66,88','Vier Stufen (22 bis 88) führen auf den Turm (Plattform 110)',tw.st.map(q=>q[2]));
   if(tw.st.length===4){const[a,b]=[tw.st[0],tw.st[3]],dir=Math.atan2(b[1]-a[1],b[0]-a[0]),ex=a[0]-Math.cos(dir)*90,ey=a[1]-Math.sin(dir)*90;
     await setze(ex,ey,dir);await p.waitForTimeout(150);let s=await lage();check(s.fz===0,'Start vor der untersten Stufe auf dem Boden',s);
-    await p.evaluate(()=>{window.__h=new Set()});await p.keyboard.down('KeyW');
-    const ob=await bis(()=>{const m=__T.me(),G=__T.G(),T=G.map.w.find(w=>w[4]==='T');window.__h.add(m.fz||0);return m.fz===110&&m.z<=0&&m.x>T[0]+25&&m.x<T[0]+T[2]-25},6000);await p.keyboard.up('KeyW');const stufen=await p.evaluate(()=>[...window.__h].sort((a,b)=>a-b));
-    check(!!ob&&stufen.join()==='0,22,44,66,88,110','Geradeaus die Treppe hoch, ohne zu springen: jede Stufe hebt den Spieler an, oben steht er auf der Plattform',stufen);
+    await neu();await p.keyboard.down('KeyW');
+    const ob=await bis(()=>{const m=__T.me(),G=__T.G(),T=G.map.w.find(w=>w[4]==='T');return m.fz===110&&m.z<=0&&m.x>T[0]+25&&m.x<T[0]+T[2]-25},12000);await p.keyboard.up('KeyW');const stufen=(await weg()).map(q=>q[0]);
+    check(!!ob&&stufen.join()==='22,44,66,88,110','Geradeaus die Treppe hoch, ohne zu springen: jede Stufe hebt den Spieler an, oben steht er auf der Plattform',ob?stufen:{stufen,...(await p.evaluate(()=>{const m=__T.me(),G=__T.G();return{x:Math.round(m.x),y:Math.round(m.y),z:Math.round(m.z),fz:m.fz,aim:+m.aim.toFixed(2),vx:Math.round(m.vx),vy:Math.round(m.vy),alive:m.alive,st:G.state,T:G.map.w.find(w=>w[4]==='T').slice(0,4)}}))});
     // oben stehen: Mitte der Plattform
     await p.evaluate(([cx,cy])=>{const m=__T.me();Object.assign(m,{x:cx,y:cy,z:0,vz:0,fz:110,vx:0,vy:0})},[tw.T[0]+tw.T[2]/2,tw.T[1]+tw.T[3]/2]);await p.waitForTimeout(400);s=await lage();
     check(s.fz===110&&s.z===0,'Oben auf dem Turm bleibt der Spieler stehen',s);
     // Sichtlinie der Bots
-    const sicht=await p.evaluate(()=>{const G=__T.G(),m=__T.me(),bot=G.players.find(q=>q!==m);if(!bot)return null;const alt={x:bot.x,y:bot.y};let fern=0,n=0,ohne=0;
+    const sicht=await p.evaluate(()=>{const G=__T.G(),m=__T.me(),bot=G.players.find(q=>q!==m);if(!bot)return null;const alt={x:bot.x,y:bot.y};let fern=0,n=0,ohne=0,ort=null;
       for(let i=0;i<24;i++){const a=i*Math.PI/12,x=m.x+Math.cos(a)*520,y=m.y+Math.sin(a)*520;if(x<60||y<60||x>G.map.w.W||__T.wallAt(x,y,30,30))continue;
         // nur Richtungen zählen, in denen am Boden nichts dazwischensteht (bis kurz vor den Turm)
-        const rand={x:m.x+Math.cos(a)*170,y:m.y+Math.sin(a)*170};bot.x=x;bot.y=y;bot.z=0;bot.fz=0;if(!__T.losRaw(bot,rand))continue;n++;if(__T.los(bot,m))fern++;const f=m.fz;m.fz=0;if(__T.losRaw(bot,m))ohne++;m.fz=f}
+        const rand={x:m.x+Math.cos(a)*170,y:m.y+Math.sin(a)*170};bot.x=x;bot.y=y;bot.z=0;bot.fz=0;if(!__T.losRaw(bot,rand))continue;n++;if(__T.los(bot,m)){fern++;if(!ort)ort=[x,y]}const f=m.fz;m.fz=0;if(__T.losRaw(bot,m))ohne++;m.fz=f}
       // direkt unter der Plattformkante: der Turm selbst verdeckt den Spieler
-      bot.x=m.x+150;bot.y=m.y;const nah=__T.los(bot,m);bot.x=alt.x;bot.y=alt.y;return{n,fern,ohne,nah}});
+      bot.x=m.x+150;bot.y=m.y;const nah=__T.los(bot,m);bot.x=alt.x;bot.y=alt.y;return{n,fern,ohne,nah,ort}});
     check(sicht&&sicht.n>0&&sicht.fern===sicht.n,'Bots sehen einen Spieler auf dem Turm aus der Entfernung (freie Richtungen: alle)',sicht);
     check(sicht&&sicht.ohne===0,'Gegenprobe: ohne Höhen-Rechnung wäre der Spieler für Bots unsichtbar (er steht „in“ einem Hindernis)',sicht);
+    // Schüsse: vom Turm hinunter und vom Boden hinauf
+    if(sicht&&sicht.ort){let tr=false;for(let v=0;v<14&&!tr;v++){tr=await p.evaluate(([x,y])=>{const G=__T.G(),m=__T.me(),bot=G.players.find(q=>q!==m);if(window.__bh==null){window.__bh=1;bot.st.maxHp=bot.hp=5000}
+        if(bot.hp<5000||!bot.alive)return true;Object.assign(bot,{x,y,vx:0,vy:0,z:0});m.aim=Math.atan2(bot.y-m.y,bot.x-m.x);m.pt=__T.tgtPitch(m,bot);m.ammo=m.st.mag;__T.shoot(m);return false},sicht.ort);await p.waitForTimeout(160)}
+      check(tr,'Ein Schuss vom Turm hinunter trifft einen Bot am Boden');
+      // Der Spieler stellt sich an die Kante zum Bot hin (in der Mitte der Plattform deckt ihn die Kante teilweise – das ist gewollt)
+      await p.evaluate(([x,y])=>{const G=__T.G(),m=__T.me(),T=G.map.w.find(w=>w[4]==='T'),cx=T[0]+T[2]/2,cy=T[1]+T[3]/2,a=Math.atan2(y-cy,x-cx);Object.assign(m,{x:clamp2(cx+Math.cos(a)*400,T[0]+34,T[0]+T[2]-34),y:clamp2(cy+Math.sin(a)*400,T[1]+34,T[1]+T[3]-34),z:0,vz:0,fz:110,vx:0,vy:0});m.hp=m.st.maxHp=1e6;function clamp2(v,a,b){return Math.max(a,Math.min(b,v))}},sicht.ort);
+      let hit=false;for(let v=0;v<10&&!hit;v++){await p.evaluate(([x,y])=>{const G=__T.G(),m=__T.me(),bot=G.players.find(q=>q!==m);bot.hp=bot.st.maxHp=5000;bot.alive=true;if(!__T.los(bot,m)||Math.hypot(bot.x-m.x,bot.y-m.y)>640)Object.assign(bot,{x,y,vx:0,vy:0,z:0})},sicht.ort);hit=!!(await bis(()=>__T.me().hp<1e6-1,2500))}
+      check(hit,'Ein Bot am Boden trifft den Spieler oben am Turmrand (er zielt hinauf und hält Abstand)',await p.evaluate(()=>{const G=__T.G(),m=__T.me(),bot=G.players.find(q=>q!==m);return Math.round(1e6-m.hp)+' Schaden, Abstand '+Math.round(Math.hypot(bot.x-m.x,bot.y-m.y))}))}
+    await p.evaluate(([cx,cy])=>{const m=__T.me();Object.assign(m,{x:cx,y:cy,z:0,vz:0,fz:110,vx:0,vy:0})},[tw.T[0]+tw.T[2]/2,tw.T[1]+tw.T[3]/2]);await p.waitForTimeout(200);
     // herunterlaufen: fällt
-    await p.evaluate(()=>{__T.me().aim=Math.PI/2});await p.keyboard.down('KeyW');const luft=await bis(()=>{const m=__T.me();return(m.fz||0)===0&&m.z>20},3000);const boden=await bis(()=>{const m=__T.me();return(m.fz||0)===0&&m.z<=0},3000);await p.keyboard.up('KeyW');
-    check(!!luft&&!!boden,'Über die Kante laufen: der Spieler fällt vom Turm und landet am Boden',await lage())}
+    await p.evaluate(()=>{__T.me().aim=Math.PI/2});await neu();await p.keyboard.down('KeyW');const boden=await bis(()=>{const m=__T.me();return(m.fz||0)===0&&m.z<=0},9000);await p.keyboard.up('KeyW');const w2=await weg();
+    check(!!boden&&w2.length===1&&w2[0][0]===0&&w2[0][1]===110,'Über die Kante laufen: der Spieler fällt aus 110 Höhe vom Turm und landet am Boden',{weg:w2,...(await lage())})}
 
   console.log('\n3 · Bots bleiben unten');
   const botk=await p.evaluate(([k,st])=>{const G=__T.G(),m=__T.me(),bot=G.players.find(q=>q!==m);if(!bot||!k)return null;const r={kl:__T.climbs(bot),ich:__T.climbs(m)};
@@ -76,6 +89,7 @@ const L=require('./lib'),{check,done}=L;
   const sym=await p.evaluate(()=>__T.MAPS.filter(m=>(m.huts||[]).length||m.w.some(w=>w[4]==='T')).map(m=>{const T=m.w.filter(w=>w[4]==='T'),bw=m.big?4350:2000,bh=m.big?2447:1125;
     const mitte=q=>[q[0]+q[2]/2,q[1]+q[3]/2],paar=L=>L.length%2===0&&L.every(a=>L.some(b=>b!==a&&Math.abs(mitte(a)[0]+mitte(b)[0]-bw)<8&&Math.abs(mitte(a)[1]+mitte(b)[1]-bh)<8));return[m.n,paar(T),paar(m.huts||[])]}));
   check(sym.length>=5&&sym.every(q=>q[1]&&q[2]),'Türme und Hütten stehen auf jeder Karte paarweise gespiegelt (keine Seite im Vorteil)',sym.map(q=>q[0]).join(', '));
+  const tempo=await p.evaluate(()=>({spiel:+(__T.G().time-__rec.t0).toFixed(1),echt:+((performance.now()-__rec.w0)/1000).toFixed(1)}));console.log('\n  (Spielzeit '+tempo.spiel+' s in '+tempo.echt+' s echter Zeit)');
   if(t.errs.length)console.log('\n'+t.errs.slice(0,6).join('\n'));check(t.errs.length===0,'keine Fehlermeldungen im Verlauf',t.errs.slice(0,3));
   await t.close();done();
 })().catch(e=>{console.error(e);process.exit(1)});
