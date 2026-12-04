@@ -16,9 +16,10 @@
 
 **Tests**
 - Neu: `tests/zombies-online.js` (12 Prüfungen, Teil von `npm test`): Gastgeber und Gast starten zu zweit den Zombie-Modus; der Gast hat dieselben Zombies, jeder steht am selben Ort wie beim Gastgeber (auch Krabbler und Koloss), keiner klebt am Kartenrand, für jeden steht eine Figur im Bild, sie bewegen sich mit.
-{{TESTS131}}
+- Alle Spiel-Tests (`npm test`, 11 Testdateien, 328 Prüfungen), der Launcher-Test (37 Prüfungen), `test:dienst` (15 Prüfungen gegen den echten Online-Dienst) und `test:maus` (17 Prüfungen) liefen mit dieser Fassung durch.
 
 **Nicht geprüft**
+- **Zombies zu zweit wurden mit zwei Spielfenstern auf demselben Rechner geprüft**, nicht über das Internet zwischen zwei echten Geräten. Geprüft ist, dass der Gast die Zombies am richtigen Ort sieht – nicht jede weitere Einzelheit des Zombie-Modus aus Sicht des Gastes (Türen kaufen, Wunderkiste, Abwürfe, spätere Runden mit sehr vielen Zombies).
 - Die Start-Waffe wurde auf Bildern aus dem Test-Browser angesehen (Ich-Ansicht), nicht mit jedem Waffenskin einzeln und nicht auf echten Geräten.
 - Für die neuen Oberflächen gilt weiter: Tempo und Speicher auf echten Handys ließen sich hier nicht messen.
 
