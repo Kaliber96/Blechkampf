@@ -2676,9 +2676,12 @@ const MW={
     else if(t==='neon'){const st=[[497,c[1]],[378,c[2]],[262,c[1]],[134,c[2]],[8,c[1]]],L2=[];for(let i=0;i<16;i++)L2.push([r(),r(),r()]);
       H=MW.gray(MW.draw(n,L,'#383838',k=>{let q=0;for(let y=0;y<L;y+=128)for(let x=0;x<L;x+=128){const v=L2[q++];k.fillStyle=g(.58+v[2]*.05);MW.rr(k,x+1.5,y+1.5,125,125,4);k.fill();k.strokeStyle=g(.5);k.lineWidth=1;k.beginPath();const a=x+20+v[0]*40,b=y+20+v[1]*40;k.moveTo(x+8,b);k.lineTo(a,b);k.lineTo(a+18,b+18);k.lineTo(x+120,b+18);k.stroke();k.fillStyle=g(.72);k.fillRect(x+96,y+10,20,8)}
         k.fillStyle=g(.3);for(const s of st)k.fillRect(0,s[0]-4,L,8)}));MW.blur(H,n,.6*u,1);
-      o.col=MW.draw(n,L,c[0],k=>{let q=0;for(let y=0;y<L;y+=128)for(let x=0;x<L;x+=128){k.fillStyle=shade(c[0],L2[q++][2]*.08);k.fillRect(x,y,128,128)}k.fillStyle='#07060c';for(const s of st)k.fillRect(0,s[0]-4,L,8)});
-      o.E=MW.draw(n,L,'#000',k=>{for(const s of st){k.fillStyle=s[1];k.shadowColor=s[1];k.shadowBlur=7*u;k.fillRect(-10,s[0]-2,L+20,4)}});
-      o.R=MW.f(n,i=>.16+.26*n1[i]);o.M=.6;o.bump=1.1;o.ao=1.4;o.r0=.3;o.m0=.6}
+      o.col=MW.draw(n,L,c[0],k=>{let q=0;for(let y=0;y<L;y+=128)for(let x=0;x<L;x+=128){k.fillStyle=shade(c[0],.14+L2[q++][2]*.1);k.fillRect(x,y,128,128)}k.fillStyle='#07060c';for(const s of st)k.fillRect(0,s[0]-4,L,8)});
+      o.E=MW.draw(n,L,'#000',k=>{for(const s of st){k.fillStyle=s[1];k.shadowColor=s[1];k.shadowBlur=7*u;k.fillRect(-10,s[0]-2,L+20,4)}
+        // schwach leuchtende Plattenfugen und je Platte ein Statuslämpchen: Die Platten bleiben auch im Dunkeln erkennbar
+        k.shadowBlur=3*u;let q=0;for(let y=0;y<L;y+=128)for(let x=0;x<L;x+=128){const v=L2[q++],cc=v[0]>.5?c[1]:c[2];k.shadowColor=cc;k.globalAlpha=.2;k.strokeStyle=cc;k.lineWidth=1.2;MW.rr(k,x+3,y+3,122,122,4);k.stroke();
+          k.globalAlpha=.85;k.fillStyle=cc;k.fillRect(x+98,y+12,16,4)}k.globalAlpha=1});
+      o.R=MW.f(n,i=>.3+.26*n1[i]);o.M=.35;o.bump=1.3;o.ao=1.4;o.r0=.4;o.m0=.35}
     else if(t==='lab'){const rows=[[472,40],[256,216],[0,256]],L2=[];for(let i=0;i<12;i++)L2.push([r(),r()]);const pan=(k,fn)=>{let q=0;for(const[y,h]of rows)for(let x=0,j=0;x<L;x+=128,j++)fn(x,y,h,j,L2[q++])};
       H=MW.gray(MW.draw(n,L,'#333',k=>pan(k,(x,y,h,j,v)=>{k.fillStyle=g(.6+v[0]*.04);MW.rr(k,x+1.8,y+1.8,124.4,h-3.6,h<50?2:9);k.fill();if(h<50)return;
           k.fillStyle=g(.95);for(const[a,b]of[[10,10],[118,10],[10,h-10],[118,h-10]]){k.beginPath();k.arc(x+a,y+b,1.9,0,TAU);k.fill()}
@@ -2775,9 +2778,9 @@ const MW={
     o.H=H;return MW.bake(n,o)},
 
   /* ---- Hausfassade (Putz bzw. Blech) und Dachdeckung ---- */
-  fac(th,key){const n=MW.sz(512),L=256,ss=MW.ss,N=n*n,met=key==='moon'||key==='neon',n1=MW.nz(n,4,6,.55,61),n2=MW.nz(n,56,3,.6,62),n3=MW.nz(n,9,4,.5,63),n4=MW.nz(n,110,2,.6,64),o={bump:met?.8:1.15,ao:1.2,tint:[]};
-    const H=met?MW.gray(MW.draw(n,L,MW.g(.6),k=>{k.fillStyle=MW.g(.3);for(let y=0;y<L;y+=64)k.fillRect(0,y-1,L,2);for(let x=0;x<L;x+=128)k.fillRect(x-1,0,2,L)})):MW.f(n,i=>.5+.1*(n3[i]-.5)+.26*(n2[i]-.5)+.3*(n4[i]-.5)+.06*n1[i]);
-    o.col=MW.draw(n,L,th.house[0],()=>{});o.mul=MW.f(n,(i,x,y)=>(.86+.28*n1[i])*(.95+.1*n2[i]));
+  fac(th,key){const n=MW.sz(1024),L=256,ss=MW.ss,N=n*n,met=key==='moon'||key==='neon',n1=MW.nz(n,4,6,.55,61),n2=MW.nz(n,56,3,.6,62),n3=MW.nz(n,9,4,.5,63),n4=MW.nz(n,110,2,.6,64),gr=MW.nz(n,Math.round(n/5),1,.5,65),o={bump:met?.8:.85,ao:1.2,tint:[]};
+    const H=met?MW.gray(MW.draw(n,L,MW.g(.6),k=>{k.fillStyle=MW.g(.3);for(let y=0;y<L;y+=64)k.fillRect(0,y-1,L,2);for(let x=0;x<L;x+=128)k.fillRect(x-1,0,2,L)})):MW.f(n,i=>.5+.08*(n3[i]-.5)+.06*(n2[i]-.5)+.05*(n4[i]-.5)+.07*(gr[i]-.5)+.06*n1[i]);   // Putz: feine Körnung, nur leichte Wellen (vorher grobe „Orangenhaut“)
+    o.col=MW.draw(n,L,th.house[0],()=>{});o.mul=met?MW.f(n,(i,x,y)=>(.86+.28*n1[i])*(.95+.1*n2[i])):MW.f(n,i=>(.88+.24*n1[i])*(.975+.035*n2[i]+.015*gr[i]));
     if(!met)o.tint.push([MW.f(n,i=>ss(.6,.78,n1[i])*ss(.45,.6,n3[i])),MW.rgb(th.house[0]).map(v=>v*.7),.5,.95]);   // abgeplatzter Putz, Wasserflecken
     o.R=met?MW.f(n,i=>.3+.3*n1[i]):MW.f(n,i=>.82+.14*n2[i]);o.M=met?.5:0;o.r0=met?.45:.88;o.m0=met?.4:0;o.H=H;return MW.bake(n,o)},
   roof(th,key){const n=MW.sz(512),L=256,r=mulberry(67),g=MW.g,N=n*n,u=n/L,met=key==='moon'||key==='neon',n1=MW.nz(n,4,5,.55,68),n2=MW.nz(n,48,3,.6,69),o={bump:2,ao:2.4,tint:[]},T=[];for(let i=0;i<64;i++)T.push(r());let H;
@@ -6063,7 +6066,7 @@ $('#acGo').addEventListener('click',async()=>{try{const r=await progFromCode($('
 setTimeout(()=>{if(SWGPU&&!localStorage.getItem('bd-swwarn')){$('#swWarn').classList.add('on');if(opt.gfx!=='schnell'){opt.gfx='schnell';try{saveOpt();applyGfx()}catch(e){}}}},2500);$('#swWarnX').addEventListener('click',()=>{$('#swWarn').classList.remove('on');try{localStorage.setItem('bd-swwarn','1')}catch(e){}});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.13.5-beta';
+const VERSION='0.13.6-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});

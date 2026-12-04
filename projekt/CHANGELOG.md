@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## 0.13.6-beta – Glatterer Putz, erkennbare Neon-Wände
+
+**Grafik: Durchsicht der Karten 11 bis 21** (Turmarena, Polarstation, Schrottplatz, Großstadt, Neon-Distrikt, Tempelruinen, Frostfestung, Vulkankrater, Atomsiedlung, Trainingshalle, Blechbunker). Von jeder Karte wurden sechs Bilder aus Spielersicht an verschiedenen Stellen angesehen.
+- **Hauswände (Putz) auf allen Karten mit Häuschen und Türmen:** Aus der Nähe sahen sie grob und fleckig aus, wie eine verschwommene „Orangenhaut“. Ursache: eine kräftige, mittelgroße Körnung in der Farbe und in der Oberfläche, die aus der Nähe stark vergrößert wird. Jetzt ist der Putz glatt mit feiner Körnung und leichten, großen Farbunterschieden, wie echter Putz. Die Textur ist dafür doppelt so fein aufgelöst (Grafik „Hoch“: 1024 statt 512 Pixel; auf Handys 512 statt 256).
+- **Neon-Karten (Neonkreuzung, Turmarena, Neon-Distrikt):** Die großen Wände waren fast reinschwarz und wirkten wie flache Klötze. Die Metallplatten sind jetzt etwas heller und spiegeln weniger; jede Platte hat schwach leuchtende Fugen und ein kleines Statuslämpchen. So erkennt man die Platten auch im Dunkeln, die Karte bleibt aber nachtdunkel.
+- Angesehen und unverändert gelassen: Polarstation und Frostfestung (Eis), Tempelruinen (Stein), Vulkankrater (Fels mit Glut), Trainingshalle, Schrottplatz und Großstadt (Metallwände), Blechbunker (Zombie-Karte, absichtlich dunkel). Auch die früher notierte „wellige“ Säule auf dem Gletscher war auf den neuen Bildern nicht mehr auffällig.
+- Wege, Deckung und Trefferflächen ändern sich nicht – nur das Aussehen.
+- Ladezeit: Die feinere Putz-Textur braucht beim ersten Laden einer Karte mit Häuschen etwa 0,4 Sekunden mehr Rechenzeit (gemessen am Test-PC; auf schwachen Handys mehr). In der Grafikstufe „Schnell“ bleibt alles wie bisher.
+
+**Tests**
+- ERGEBNISSE
+
 ## 0.13.5-beta – 20 Tagesaufgaben
 
 **Tagesaufgaben: 20 Aufgaben, jeden Tag andere** (Wunsch von Kaliber96)
