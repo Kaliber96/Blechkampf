@@ -1,5 +1,45 @@
 # Änderungsprotokoll
 
+## 0.15.0-beta – Titan-Kiste, fünf neue Skins und fünf neue Waffenskins
+
+**Neu: Titan-Kiste** (Wunsch von Kaliber96: „eine teure Kiste mit krassem Loot“)
+- Zu kaufen im Shop in einem eigenen Abschnitt: **250 Juwelen** oder **60.000 Münzen**. Zum Vergleich: Die Mega-Kiste kostet 80 Juwelen.
+- **Ein legendäres Teil ist sicher.** Zuerst eines der Teile, die es nur in dieser Kiste gibt. Hat man die schon, ein anderes legendäres. Hat man alle legendären, entfällt es.
+- Sonst nur seltene, epische und legendäre Teile (keine gewöhnlichen und ungewöhnlichen), dazu immer 20 bis 45 Juwelen, mehr Münzen und mehr Pass-Punkte als in der Mega-Kiste.
+- Gemessen an 300 Würfen mit frischem Konto: im Schnitt 5,7 Teile pro Kiste. Je mehr man schon besitzt, desto mehr wird zu Münzen und Pass-Punkten.
+- Eigenes 3D-Modell: dunkler Stahl mit Goldbeschlägen, leuchtenden Eckstäben und einem Edelstein auf dem Deckel. Sie öffnet sich mit der Ankündigung für legendäre Kisten.
+- Eine gelagerte Titan-Kiste wird über den Knopf „Kisten“ zuerst geöffnet.
+
+**Neu: 5 Skins, die es nur in der Titan-Kiste gibt** (alle bewegt)
+- **Plasmakern** (legendär): zwei Energieringe drehen sich um den Körper, Plasmakugeln kreisen, die Oberfläche fließt und pulsiert.
+- **Drachenglut** (legendär): glühende Schuppen, Hörner, Flügel und Schwanz, die Glut pulsiert.
+- **Schwarzes Loch** (legendär): leuchtende Scheibe um den Körper, kreisende Gesteinsbrocken, die Oberfläche strömt.
+- **Titan** (legendär): schwere Panzerplatten mit Gold, Krone mit Edelstein, das Leuchten pulsiert langsam.
+- **Hochspannung** (episch): zwei Spulen, zwischen denen ein Lichtbogen springt, die Blitze auf dem Körper flackern.
+
+**Neu: 5 Waffenskins, die es nur in der Titan-Kiste gibt** (alle bewegt)
+- **Plasmastrom**, **Drachenschuppe**, **Singularität**, **Titanguss** (legendär) und **Starkstrom** (episch). Muster fließt, pulsiert, strömt oder flackert; drei haben Anbauteile (Krallen, Edelstein, Diamant).
+
+**Regeln**
+- Die zehn Titan-Teile gibt es nicht im Tagesshop, nicht in anderen Kisten und nicht als Geschenk. Im Shop kann man sie antippen und anprobieren; dort steht „Nur aus der Titan-Kiste“.
+- Der Abschnitt zeigt „Du hast x von 10“.
+- Englisch: Abschnitt und alle neuen Namen sind übersetzt.
+- Bots können die neuen Skins tragen (wie alle anderen Skins auch).
+
+**Tests**
+- `tests/belohnung.js`, neuer Abschnitt 22 (22 Prüfungen): Preise; zehn eigene Teile; in 300 Titan-Kisten steckt jedes Mal ein legendäres Teil, das es nur dort gibt, und Juwelen; nichts Gewöhnliches, nichts doppelt; 1.200 Würfe anderer Kisten geben nie ein Titan-Teil; Verhalten, wenn man schon alles hat; nicht im Tagesshop (Stand des Testtages), nicht als Geschenk; Shop-Abschnitt; Anprobieren ohne Kaufmöglichkeit; Kauf mit Münzen und mit Juwelen zieht den richtigen Betrag ab; zu wenig Geld sperrt die Knöpfe; Kiste lässt sich bis zur Übersicht durchtippen; gelagerte Titan-Kiste; Englisch.
+- `tests/skins.js`: alle 44 Skins und 37 Waffenskins werden gebaut (auch auf Grafikstufe „Schnell“); 4 neue Prüfungen, dass sich Oberfläche und Anbauteile der fünf neuen Skins und die fünf neuen Waffenskins wirklich verändern.
+- Angesehen (Bildschirmfotos aus dem Test-Browser): alle zehn Teile im Ausstellungsraum, Shop-Abschnitt im Handy-Querformat, Kauf, Kiste, Übersicht „Deine Beute“, drei Waffenskins im laufenden Match.
+- **Tempo-Prüfung in `tests/run.js` angepasst.** Sie fiel im ersten Gesamtlauf durch (Tempo 0,88 statt 1). Nachgemessen: Beim ersten Abschuss im Match bereitet die Grafik einen Effekt zum ersten Mal vor. Im Test (Grafik ohne Grafikkarte, CPU künstlich 4- bis 8-fach gebremst) dauert dieses eine Bild rund eine halbe Sekunde, und das Spiel rechnet je Bild höchstens 132 ms nach. Die Version 0.14.2 zeigt im selben Versuch dieselben Hänger (6 Sitzungen: 2 Hänger alt, 3 neu, jeweils um den ersten Abschuss). Die Prüfung misst das Tempo jetzt ohne den Überhang solcher Einzelbilder und zählt sie getrennt (höchstens 2 je Messfenster).
+- **Ergebnisse:** Gesamtlauf (`npm test`, alle 11 Testdateien): 479 Prüfungen bestanden, keine fehlgeschlagen. In diesem Lauf trat an der Tempo-Prüfung ein Hänger auf (8-fache Bremse: Tempo roh 0,92, ohne den Hänger 1,00). Launcher-Test (`tests/launcher.js`): 37 bestanden. Der erste Gesamtlauf vor der Anpassung der Tempo-Prüfung brach an genau dieser Prüfung ab.
+
+**Nicht geprüft**
+- Echte Handys: Aussehen und Flüssigkeit der neuen Skins wurden nur im Test-Browser am PC angesehen. Ob sie auf einem älteren Handy ruckeln, ist offen.
+- Ob Preis und Beute „richtig“ sind, ist Geschmackssache und nicht messbar – die Zahlen stehen oben und lassen sich leicht ändern.
+- Der Tagesshop wechselt täglich nach Datum; geprüft wurde der Stand des Testtages. Die Regel selbst (Titan-Teile werden gar nicht erst in die Auswahl genommen) gilt für jeden Tag.
+- Der kurze Hänger beim ersten Abschuss wurde nur gemessen, nicht behoben. Auf echten Geräten mit Grafikkarte ist er vermutlich viel kürzer – gemessen ist das nicht.
+- Windows-Launcher: nicht neu gebaut.
+
 ## 0.14.2-beta – Updates im Launcher sichtbar und zuverlässiger, Ton im Zombie-Modus entlastet
 
 **Launcher (Website und Handy-App): „Im Launcher kann man nicht updaten“** (Meldung von Kaliber96)

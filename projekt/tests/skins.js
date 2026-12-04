@@ -49,4 +49,17 @@ const save=(gfx,more)=>({'blechduell-prog':JSON.stringify({tut:2,xp:500000,day:'
   {const t=await L.open({txs:2,ls:save('hoch',{wpn:'ak47',wsk:8})});await L.toMenu(t);const ok=await L.start(t,'dm');const p=t.p;
    const r=await p.evaluate(()=>{const G=__T.G(),m=__T.me();let i=0;for(const q of G.players){if(q===m)continue;q.ws=1+(i*5)%22;q.wp=[1+i%8,0,0,0,0,0,0];i++}return{ws:m.ws,wm:m.st&&m.st.wm,n:i}});await p.waitForTimeout(2500);
    check(ok&&r.ws===8&&r.wm==='ak'&&t.errs.length===0,'Match mit Waffenskin (eigene Waffe und Bots) läuft ohne Fehler',Object.assign(r,{errs:t.errs.slice(0,3)}));await t.close()}
+  // Titan-Skins: Sie sollen sich wirklich bewegen (Muster wandert oder Leuchten ändert sich), Anbauteile ebenso
+  {const t=await L.open({txs:2,patch:s=>s.replace('window.__T={','window.__T={SKINANIM,WSKANIM,'),ls:save('hoch')});await L.toMenu(t);const p=t.p;
+   const a=await p.evaluate(()=>{const K=__T.sk,out={skins:[],waffen:[],kit:[]};const wert=m=>[m.map?+m.map.offset.x.toFixed(4):0,m.map?+m.map.offset.y.toFixed(4):0,+(+m.emissiveIntensity).toFixed(3)].join('/');
+     for(let id=39;id<=43;id++){const n0=__T.SKINANIM.length;let r=K.mkRobot(K.COLS[0],id,0,0);const neu=__T.SKINANIM.slice(n0).filter(x=>x.id===id);const w=new Set();for(const tt of[.3,.9,1.7,2.6,3.1]){K.animateSkins(tt);for(const x of neu)w.add(wert(x.m))}
+       const pos=()=>{const o=[];r.kit.traverse(x=>{o.push(x.visible?1:0,x.position.x.toFixed(3),x.position.y.toFixed(3),x.rotation.x.toFixed(3),x.rotation.y.toFixed(3),x.rotation.z.toFixed(3),x.scale.x.toFixed(3),(x.material&&x.material.opacity!=null?x.material.opacity:1).toFixed(3))});return o.join()};
+       let bew=false;if(r.kit.userData.anim){const st=new Set();for(const tt of[1,1.1,1.25,1.8,2.3,2.9]){r.kit.userData.anim(tt,.016);st.add(pos())}bew=st.size>=2}
+       out.skins.push({id,n:K.SKINS[id].n,anim:neu.length,werte:w.size});out.kit.push(bew);K.robotFree(r)}
+     for(let id=33;id<=37;id++){const m=K.wpnModel(K.WPN[4].m,[0,0,0,0],K.COLS[0],1);K.wskApply(m,id);const P=m.shell.material,w=new Set();for(const tt of[.3,.9,1.7,2.6,3.1]){K.animateWsk(tt);w.add(wert(P))}out.waffen.push({id,n:K.WSK[id].n,an:(__T.WSKANIM.find(x=>x.P===P)||{d:{}}).d.an||'',werte:w.size})}
+     return out});
+   check(a.skins.every(x=>x.anim>=1&&x.werte>=2),'Titan-Skins: bei allen fünf bewegt sich die Oberfläche (Muster wandert oder Leuchten pulsiert)',a.skins);
+   check(a.kit.every(x=>x),'Titan-Skins: bei allen fünf bewegen sich auch die Anbauteile',a.kit);
+   check(a.waffen.every(x=>x.an&&x.werte>=2),'Titan-Waffenskins: alle fünf sind bewegt',a.waffen);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close()}
   L.done()})();

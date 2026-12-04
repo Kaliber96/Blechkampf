@@ -133,5 +133,75 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    const b0=await z();for(let i=0;i<3;i++){await tap();await t.p.waitForTimeout(250)}const b1=await z();const snd2=await t.p.evaluate(()=>window.__snd);
    check(!b0.gold&&b0.funken===0&&(b1.ph==='open'||b1.ph==='rev')&&!b1.lg1&&!b1.chg&&b1.dunkel<.05&&!snd2.includes('bxrat')&&!snd2.includes('bxrise'),'Gewöhnliche Kiste: kein Zucken, kein Gold, springt beim dritten Tippen sofort auf',{ph:b1.ph,dunkel:b1.dunkel,toene:[...new Set(snd2)]});
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close()}
+  console.log('\n22 · Titan-Kiste: teuer, ein legendäres Teil sicher, eigene Skins');
+  {const PT=s=>s.replace('window.__T={','window.__T={CATS,CATL,rarOf,ownsIt,BOXT,TBP,boxTop,tbList,boxCount,giftItem,dailyOffers,roll:k=>boxRoll(k),');
+   const t=await L.open({patch:PT,ls:save({coins:130000,gems:600})});await L.toMenu(t);await t.p.waitForTimeout(400);const p=t.p;
+   const grund=await p.evaluate(()=>{const T=__T.BOXT.t,L=__T.tbList();return{n:T&&T.n,gem:__T.TBP.gem,coin:__T.TBP.coin,teile:L.length,skins:L.filter(o=>o.t==='s').length,waffen:L.filter(o=>o.t==='w').length,leg:L.filter(o=>__T.rarOf(o.t,o.i)==='l').length,
+     mega:80}});
+   check(grund.n==='Titan-Kiste'&&grund.gem>grund.mega*2&&grund.coin>=50000,'Die Titan-Kiste ist deutlich teurer als die Mega-Kiste',grund);
+   check(grund.teile===10&&grund.skins===5&&grund.waffen===5&&grund.leg===8,'Zehn eigene Teile: 5 Skins und 5 Waffenskins, davon 8 legendär',grund);
+   // 300 Würfe mit frischem Konto (nichts wird gutgeschrieben – es wird nur gewürfelt)
+   const w=await p.evaluate(()=>{const N=300,tb=(o)=>!!(__T.CATL[o.t]()[o.i]||{}).tb;let ohneLeg=0,ohneTb=0,ohneGem=0,niedrig=0,gMin=1e9,gMax=0,teile=0,doppelt=0,bp=0;
+     for(let n=0;n<N;n++){const R=__T.roll('t'),it=R.filter(r=>r.k==='i'),g=R.find(r=>r.k==='gem');if(!it.some(o=>__T.rarOf(o.t,o.i)==='l'))ohneLeg++;if(!it.some(o=>tb(o)&&__T.rarOf(o.t,o.i)==='l'))ohneTb++;
+       if(!g)ohneGem++;else{gMin=Math.min(gMin,g.v);gMax=Math.max(gMax,g.v)}for(const o of it){const r=__T.rarOf(o.t,o.i);if(r==='c'||r==='u')niedrig++;if((__T.CATL[o.t]()[o.i]||{}).bp)bp++}teile+=it.length;
+       if(new Set(it.map(o=>o.t+o.i)).size!==it.length)doppelt++}
+     let fremd=0,wuerfe=0;for(const k of['b','g','m'])for(let n=0;n<400;n++){wuerfe++;for(const o of __T.roll(k))if(o.k==='i'&&tb(o))fremd++}
+     return{N,ohneLeg,ohneTb,ohneGem,niedrig,gMin,gMax,schnitt:+(teile/N).toFixed(2),doppelt,bp,fremd,wuerfe}});
+   check(w.ohneLeg===0&&w.ohneTb===0,'In jeder von 300 Titan-Kisten steckt ein legendäres Teil, das es nur dort gibt',w);
+   check(w.ohneGem===0&&w.gMin>=20&&w.gMax<=45,'Juwelen sind immer dabei (20 bis 45)',{min:w.gMin,max:w.gMax});
+   check(w.niedrig===0&&w.bp===0&&w.doppelt===0&&w.schnitt>=3,'Nur seltene, epische und legendäre Teile, nichts doppelt, keine Pass-Teile',w);
+   check(w.fremd===0,'Kleine, Große und Mega-Kisten geben die Titan-Teile nie her (1.200 Würfe)',{fremd:w.fremd,wuerfe:w.wuerfe});
+   // Wer schon alles Legendäre der Kiste hat, bekommt ein anderes legendäres Teil; wer alle hat, bekommt trotzdem eine volle Kiste
+   const sat=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own);for(const o of __T.tbList())if(!P.own[o.t].includes(o.i))P.own[o.t].push(o.i);
+     const a=__T.boxTop(),aTb=a?!!(__T.CATL[a.t]()[a.i]||{}).tb:null,aR=a&&__T.rarOf(a.t,a.i);
+     for(const c of __T.CATS){const L=__T.CATL[c.k]();P.own[c.k]=L.map((x,i)=>i)}const b=__T.boxTop(),R=__T.roll('t');
+     const gift=__T.giftItem();P.own=JSON.parse(alt);return{aTb,aR,b,voll:R.length,arten:R.map(r=>r.k).join('')}});
+   check(sat.aTb===false&&sat.aR==='l','Sind die legendären Teile der Kiste schon da, ist ein anderes legendäres sicher',sat);
+   check(sat.b===null&&sat.voll>=3&&!/i/.test(sat.arten),'Besitzt man alles, gibt die Kiste Münzen, Pass-Punkte und Juwelen – ohne Fehler',sat);
+   const aus=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own),tb=o=>!!(__T.CATL[o.t]()[o.i]||{}).tb;const tag=__T.dailyOffers().filter(tb).length;
+     for(const k of['s','h']){const L=__T.CATL[k]();P.own[k]=L.map((x,i)=>i).filter(i=>!(L[i]||{}).tb)}const g=__T.giftItem();const r={tag,gift:g,s:P.own.s.length};P.own=JSON.parse(alt);return r});
+   check(aus.tag===0&&aus.gift===null,'Titan-Teile stehen nicht im Tagesshop und kommen nicht als Geschenk',aus);
+   // Shop
+   await p.evaluate(()=>document.querySelector('#toGarage').click());await p.waitForTimeout(900);
+   const sh=await p.evaluate(()=>{const e=document.querySelector('.gemshop.titan'),b=[...e.querySelectorAll('.gso')];return{da:!!e,kacheln:e.querySelectorAll('.dopt').length,preise:b.map(x=>x.querySelector('.gsp').innerText.trim()),aus:b.map(x=>x.disabled),txt:e.querySelector('.hint').innerText,
+     liste:[...document.querySelectorAll('#gopts .opt')].length,inListe:[...document.querySelectorAll('#gopts .opt')].filter(x=>/Plasmakern|Drachenglut|Schwarzes Loch|Hochspannung/.test(x.innerText)).length}});
+   check(sh.da&&sh.kacheln===10&&/250/.test(sh.preise[0])&&/60\.000/.test(sh.preise[1])&&sh.aus.every(x=>!x)&&/0 von 10/.test(sh.txt),'Im Shop: eigener Abschnitt mit zwei Kaufknöpfen (250 Juwelen oder 60.000 Münzen) und den zehn Teilen',sh);
+   check(sh.inListe===0,'Die Titan-Skins stehen nicht in der normalen Kaufliste',{liste:sh.liste});
+   const c0=await p.evaluate(()=>__T.PROG.coins);await p.evaluate(()=>document.querySelectorAll('.gemshop.titan .dopt')[1].click());await p.waitForTimeout(700);
+   const an=await p.evaluate(()=>({try:__T.G().try,txt:document.querySelector('#gBuy').innerText.replace(/\s+/g,' ').trim(),knopf:!!document.querySelector('#gBuyB'),own:__T.ownsIt('s',40),coins:__T.PROG.coins}));
+   check(an.try&&an.try.t==='s'&&an.try.i===40&&/Drachenglut/.test(an.txt)&&/Nur aus der Titan-Kiste/.test(an.txt)&&!an.knopf&&!an.own&&an.coins===c0,'Antippen probiert ein Teil an – kaufen lässt es sich nicht',an);
+   // Kauf mit Münzen
+   await p.evaluate(()=>document.querySelector('.gemshop.titan .gso[data-gk]').click());await wait(p,()=>__T.BX().ph==='idle',8000);
+   const k1=await p.evaluate(c0=>{const X=__T.BX(),c=X.items.find(r=>r.k==='c'),g=X.items.find(r=>r.k==='gem'),B=__T.B3();let me=0;B.a.g.traverse(o=>{if(o.isMesh)me++});
+     return{k:X.k,coins:__T.PROG.coins,soll:c0-60000+(c?c.v:0),gems:__T.gems(),gSoll:600+(g?g.v:0),leg:X.leg,titel:document.querySelector('#bxT').textContent,modell:me,neu:X.items.filter(r=>r.k==='i').every(r=>__T.ownsIt(r.t,r.i)),tb:X.items.filter(r=>r.k==='i'&&(__T.CATL[r.t]()[r.i]||{}).tb).length}},c0);
+   const nah=(ist,soll,mehr)=>ist>=soll&&ist<=soll+mehr; // Erfolge (checkAch) können beim Öffnen Münzen dazugeben
+   check(k1.k==='t'&&nah(k1.coins,k1.soll,1500)&&k1.gems===k1.gSoll,'Kauf mit Münzen: 60.000 werden abgezogen, Juwelen bleiben',k1);
+   check(k1.leg&&k1.titel==='Titan-Kiste'&&k1.modell>10&&k1.neu&&k1.tb>=1,'Die Titan-Kiste steht als eigenes 3D-Modell da, kündigt sich als legendär an, und die Beute ist gutgeschrieben',k1);
+   for(let i=0;i<3;i++){await p.evaluate(()=>__T.bxTap());await p.waitForTimeout(500)}await wait(p,()=>__T.BX().ph==='rev',9000);
+   for(let i=0;i<16;i++){if(await p.evaluate(()=>__T.BX().ph==='sum'))break;await p.waitForTimeout(520);await p.evaluate(()=>__T.bxTap())}
+   const su=await p.evaluate(()=>({ph:__T.BX().ph,n:document.querySelectorAll('#bxSum .bxs').length,soll:__T.BX().items.length,leg:document.querySelectorAll('#bxSum .bxs.r-l').length}));
+   check(su.ph==='sum'&&su.n===su.soll&&su.leg>=1,'Die Kiste lässt sich bis zur Übersicht durchtippen',su);
+   await p.click('#bxDone');await p.waitForTimeout(700);
+   // Kauf mit Juwelen, danach reicht das Geld nicht mehr
+   const g0=await p.evaluate(()=>({g:__T.gems(),c:__T.PROG.coins}));
+   await p.evaluate(()=>document.querySelector('.gemshop.titan .gso:not([data-gk])').click());await wait(p,()=>__T.BX().ph==='idle',8000);
+   const k2=await p.evaluate(()=>{const X=__T.BX(),g=X.items.find(r=>r.k==='gem'),c=X.items.find(r=>r.k==='c');return{k:X.k,gems:__T.gems(),g:g?g.v:0,coins:__T.PROG.coins,c:c?c.v:0}});
+   check(k2.k==='t'&&k2.gems===g0.g-250+k2.g&&nah(k2.coins,g0.c+k2.c,1500),'Kauf mit Juwelen: 250 werden abgezogen, Münzen bleiben',{vorher:g0,k2});
+   await p.evaluate(()=>{document.querySelector('#box').classList.remove('on')});await p.waitForTimeout(500);
+   const arm=await p.evaluate(()=>{const P=__T.PROG;P.coins=59999;P.gems=249;document.querySelector('#gTabs button.on').click();const b=[...document.querySelectorAll('.gemshop.titan .gso')],aus=b.map(x=>x.disabled);const v={c:P.coins,g:__T.gems()};b.forEach(x=>{x.disabled=false;x.click()});
+     return{aus,vor:v,nach:{c:P.coins,g:__T.gems()},box:document.querySelector('#box').classList.contains('on'),habe:document.querySelector('.gemshop.titan .hint').innerText.match(/(\d+) von 10/)[1]|0}});
+   check(arm.aus.every(x=>x)&&arm.vor.c===arm.nach.c&&arm.vor.g===arm.nach.g&&!arm.box&&arm.habe>=2,'Zu wenig Geld: Knöpfe sind gesperrt, es wird nichts abgezogen; der Zähler „Du hast x von 10“ zählt mit',arm);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close()}
+  {const t=await L.open({patch:s=>s.replace('window.__T={','window.__T={boxCount,'),ls:save({boxes:{b:1,t:1}})});await L.toMenu(t);await t.p.waitForTimeout(400);const p=t.p;
+   const v=await p.evaluate(()=>__T.boxCount());
+   await p.evaluate(()=>document.querySelector('#toBox').click());await wait(p,()=>__T.BX().ph==='idle',8000);
+   const a=await p.evaluate(()=>({k:__T.BX().k,rest:__T.PROG.boxes,n:__T.boxCount()}));
+   check(v===2&&a.k==='t'&&a.rest.t===0&&a.rest.b===1&&a.n===1,'Eine gelagerte Titan-Kiste zählt mit und wird über „Kisten“ zuerst geöffnet',{vorher:v,a});
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close()}
+  {const ls=save({coins:100,gems:5});ls['blechduell-opt']=JSON.stringify(Object.assign({},OP,{lang:'en'}));const t=await L.open({ls});await L.toMenu(t);const p=t.p;
+   await p.evaluate(()=>document.querySelector('#toGarage').click());await p.waitForTimeout(900);
+   const e=await p.evaluate(()=>{const x=document.querySelector('.gemshop.titan');return{txt:x.innerText.replace(/\s+/g,' ').trim(),aus:[...x.querySelectorAll('.gso')].map(b=>b.disabled)}});
+   check(/Titan Box/.test(e.txt)&&/1 legendary item guaranteed/.test(e.txt)&&/You have 0 of 10/.test(e.txt)&&/Dragon Ember/.test(e.txt)&&/Black Hole/.test(e.txt)&&/Cast Titan/.test(e.txt)&&/Titan Box only/.test(e.txt)&&!/Kiste|legendäres|Teile|Nur |Du hast|Waffen/.test(e.txt)&&e.aus.every(x=>x),'Englisch: Abschnitt und Namen sind übersetzt',e);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close()}
   L.done()
 })().catch(e=>{console.error(e);process.exit(1)});
