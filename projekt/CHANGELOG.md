@@ -25,7 +25,7 @@
 **Tests**
 - Neu: `tests/klettern.js` (26 Prüfungen, Teil von `npm test`): Kiste nur mit Sprung, Treppe Stufe für Stufe hinauf, oben stehen, herunterfallen, Bots sehen und treffen Spieler auf dem Turm, Schuss vom Turm trifft, Bots bleiben unten, Hütte hat Tür, Innenraum und Dach, Mauern und Hüttenwände halten auf, Zombie-Karte und Trainingshalle unverändert, alles gespiegelt.
 - `tests/online.js`: neue Prüfung – der Gast sieht den Gastgeber und sich selbst oben auf einer Kiste.
-{{TESTS}}
+- Alle Spiel-Tests (`npm test`, 10 Testdateien, 316 Prüfungen), der Launcher-Test (37 Prüfungen), `test:dienst` (15 Prüfungen gegen den echten Online-Dienst) und `test:maus` (17 Prüfungen) liefen mit dieser Fassung durch.
 
 **Nicht geprüft**
 - **Ob sich Türme, Hütten und das Klettern im echten Spiel gut anfühlen** (zu stark? zu selten genutzt?), kann nur das Spielen zeigen. Geprüft ist, dass es funktioniert – nicht, ob es Spaß macht und ausgewogen ist.
