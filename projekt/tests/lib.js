@@ -42,7 +42,7 @@ exports.open=async function(opts={}){
 exports.toMenu=async function(t){const{p,ov}=t;await p.keyboard.press('Enter');await p.waitForTimeout(1500);
   for(let k=0;k<6;k++){const o=await ov();
     if(o.includes('tutAsk')){await p.evaluate(()=>document.querySelector('#tutNo').click());await p.waitForTimeout(1300);continue}
-    if(o.includes('offPop')){await p.click('#offPop button:has-text("Später")');await p.waitForTimeout(600);continue}
+    if(o.includes('offPop')){await p.click('#offPop button:text-matches("^(Später|Later)$")');await p.waitForTimeout(600);continue}
     if(o.includes('daily')){await p.click('#daily button.big');await p.waitForTimeout(900);continue}break}};
 // Einzelspieler-Match in der Spielart gm starten und warten, bis gespielt wird
 exports.start=async function(t,gm){const{p}=t;

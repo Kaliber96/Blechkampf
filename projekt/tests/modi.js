@@ -67,6 +67,39 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    await t.p.touchscreen.tap(Math.round(.3*844),Math.round(.5*390));await t.p.waitForTimeout(400);
    check(await t.p.evaluate(()=>__T.me().ads===true),'Tippen auf den verschobenen Knopf schaltet das Zielen ein');
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
+  console.log('\n17b · Englisch-Modus: keine halb deutschen Texte');
+  {const t=await L.open({vp:{width:900,height:500},ls:{'blechduell-prog':JSON.stringify(PR),'blechduell-opt':JSON.stringify({...OP,lang:'en'})},patch:s=>s.replace('window.__T={','window.__T={tr,detailAtlas,')});await L.toMenu(t);
+   // Ganze Seite samt verborgener Fenster: Texte, Vorlesetexte (aria-label), Hinweise (title) und Platzhalter
+   const DEW=String.raw`[äöüßÄÖÜ]|\b(und|der|das|mit|nicht|ist|eine?|oder|noch|wird|deine?|zum|zur|bei|Spieler|Freunde|Konto|Runde|Waffe|Kiste)\b`;
+   const rest=await t.p.evaluate(src=>{const DE=new RegExp(src);const out=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+     while((n=w.nextNode())){const p=n.parentElement;if(!p||p.closest('script,style,[translate=no]'))continue;const v=n.nodeValue.trim();if(v&&DE.test(v))out.push(v.slice(0,70))}
+     for(const e of document.querySelectorAll('[aria-label],[title],[placeholder]'))for(const a of['aria-label','title','placeholder']){const v=e.getAttribute(a);if(v&&DE.test(v))out.push(a+': '+v.slice(0,70))}return out},DEW);
+   check(rest.length===0,'Ganze Seite (auch verborgene Fenster): kein deutscher Rest in Texten, Vorlesetexten und Hinweisen',rest.slice(0,6));
+   // Meldungen, die das Spiel aus Teilen zusammensetzt (Zahlen, Namen, Tasten)
+   const M={'Killserie 5: Überladung – 6 s schneller laufen und feuern!':'Kill streak 5: Overload – run and fire faster for 6 s!',
+     'Schon abgeholt – wieder möglich in 3 h 12 min':'Already claimed – available again in 3 h 12 min',
+     'Wunderkiste: Donnerbüchse – an der Kiste mit E aufnehmen':'Mystery Crate: Thunder Blaster – pick it up at the crate with E',
+     'Reserviert für Mitspieler · 4 s':'Reserved for teammate · 4 s',
+     'Tutorial · Schritt 2 von 8':'Tutorial · Step 2 of 8',
+     'Duckknopf ausgewählt – ziehen zum Verschieben':'Crouch button selected – drag to move',
+     '+50.000 Coins! Du hast jetzt 60.000 Coins.':'+50,000 Coins! You now have 60,000 Coins.',
+     'Kalle · abgelehnt':'Kalle · declined'};
+   const K=Object.keys(M),got=await t.p.evaluate(ks=>ks.map(k=>__T.tr(k)),K);
+   check(K.every((k,i)=>got[i]===M[k]),'Zusammengesetzte Meldungen (mit Zahlen und Namen) sind ganz englisch',got.filter((g,i)=>g!==M[K[i]]));
+   // Vorlesetexte/Hinweise: übersetzt, auch wenn das Spiel sie nachträglich ändert, und beim Wechsel zurück wieder deutsch
+   const at=await t.p.evaluate(async()=>{const z=()=>new Promise(r=>setTimeout(r,60));const b=document.createElement('button');b.setAttribute('aria-label','Zurücksetzen');b.title='Kräfte';document.body.appendChild(b);await z();const en=[b.getAttribute('aria-label'),b.title];
+     b.setAttribute('aria-label','Überspringen');await z();const en2=b.getAttribute('aria-label');__T.lang('de');await z();const de=[b.getAttribute('aria-label'),b.title];__T.lang('en');await z();const en3=b.getAttribute('aria-label');b.remove();return{en,en2,de,en3}});
+   check(at.en[0]==='Reset'&&at.en[1]==='Powers'&&at.en2==='Skip'&&at.de[0]==='Überspringen'&&at.de[1]==='Kräfte'&&at.en3==='Skip','Vorlesetexte und Hinweise wechseln mit der Sprache – auch wenn das Spiel sie später ändert',at);
+   // Wandschrift auf der Zombie-Karte: wird Buchstabe für Buchstabe gemalt – muss vorher übersetzt sein
+   const wand=await t.p.evaluate(()=>{const P=CanvasRenderingContext2D.prototype,o=P.fillText;let s='';P.fillText=function(x,...a){if(String(x).length===1)s+=x;return o.call(this,x,...a)};try{__T.detailAtlas('zmb')}finally{P.fillText=o}return s});
+   check(/THEY/.test(wand)&&/HELP/.test(wand)&&!/HILFE|SIEKOMMEN|SIE KOMMEN/.test(wand),'Wandschrift auf der Zombie-Karte ist englisch („HELP“, „THEY’RE COMING“)',wand.slice(0,60));
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
+  {const t=await L.open({vp:{width:640,height:360},ls:{'blechduell-opt':JSON.stringify({mode:'solo',lang:'en'})}});const p=t.p;await p.keyboard.press('Enter');await p.waitForTimeout(1600);
+   await p.evaluate(()=>document.querySelector('#tutYes').click());await p.waitForTimeout(1500);
+   await p.mouse.move(200,180);await p.mouse.down();await p.mouse.up();for(let k=0;k<80&&(await p.evaluate(()=>__T.TUT.i))<1;k++){await p.evaluate(()=>__T.look(22,0));await p.waitForTimeout(60)}
+   const tu=await p.evaluate(()=>({i:__T.TUT.i,n:document.querySelector('#tutN').textContent,d:document.querySelector('#tutD').textContent.replace(/\s+/g,' ').trim()}));
+   check(tu.i===1&&/^Tutorial · Step 2 of \d+$/.test(tu.n)&&/^Walk through the hall with W A S D\.$/.test(tu.d),'Tutorial auf Englisch: ganzer Satz mit Tasten („Walk through the hall with W A S D.“)',tu);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   {const t=await L.open({https:true,ls:{'blechduell-prog':JSON.stringify(PR),'blechduell-opt':JSON.stringify(OP)}});await L.toMenu(t);
    check(await t.p.evaluate(()=>getComputedStyle(document.querySelector('#admOpen')).display==='none'),'Ohne Admin kein Knopf „Admin-Menü öffnen“');
    const msg=await L.code(t,'ABCD');check(/Lobby-Code/.test(msg),'Lobby-Code im falschen Feld: Hinweis, wo er hingehört',msg);

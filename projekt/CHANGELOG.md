@@ -1,5 +1,27 @@
 # Änderungsprotokoll
 
+## 0.13.3-beta – Englisch-Modus ohne halb deutsche Texte
+
+**Fehler behoben: Im Englisch-Modus waren viele Texte halb deutsch, halb englisch** (z. B. „Shoot und Benutzen (zusätzlich)“, „Kill streak 5: Überladung – …“)
+- Ursache: Das Spiel übersetzt mit einem Wörterbuch. Fehlte ein ganzer Satz darin, wurden nur einzelne Wörter ersetzt, die zufällig drinstanden – der Rest blieb deutsch. Betroffen waren rund 300 Texte, die meisten schon seit älteren Versionen.
+- **342 Sätze und Namen neu im Wörterbuch:** Einstellungen und Tastenbelegung, Tutorial, Online- und Verbindungsmeldungen, Freunde und Geschenke, Admin-Menü und Codes, Zombie-Getränke, -Waffen und -Bereiche, Spuren, Abschuss-Effekte, Tänze, Musiktitel, Battle-Pass-Saisons und die Aufschriften an den Wänden.
+- **Tutorial:** Der Satz wird jetzt übersetzt, bevor die Tasten eingesetzt werden. Vorher zerfiel er an den Tasten in deutsche Bruchstücke („Laufe mit W A S D durch die Halle.“ – jetzt „Walk through the hall with W A S D.“).
+- **Vorlesetexte und Hinweise beim Drüberfahren** (für Bildschirmleser und Maus-Tooltips) wurden bisher gar nicht übersetzt. Jetzt schon – auch wenn das Spiel sie später ändert, und beim Wechsel zurück auf Deutsch wieder deutsch.
+- **Wandschrift** („SIE KOMMEN“, „HILFE“ …) wird Buchstabe für Buchstabe gemalt und blieb deshalb deutsch. Jetzt steht im Englisch-Modus „THEY'RE COMING“, „HELP“ usw. an der Wand. Nach einem Sprachwechsel werden die Wandbilder beim nächsten Kartenstart in der neuen Sprache gemalt.
+- **Wortstellung:** „Take Thunder Blaster“, „Buy AK-47“, „Drink Sprinter Syrup“ und „Sent 50 coins to …“ statt englischer Wörter in deutscher Reihenfolge.
+- **Zahlen:** Im Englisch-Modus stehen Tausender mit Komma (1,500 statt 1.500).
+- **Rundenzeit in den Einstellungen** zeigte auf Englisch „1:30 min ago“ (das Wörterbuch hatte „Min.“ nur als „vor … Min.“ gekannt). Jetzt steht dort „1:30 min“. Auch die Sperrzeit des Coins-Codes zeigt jetzt „3 h 12 min“.
+- Auf Deutsch ändert sich nichts – bis auf diese beiden Zeitangaben („3 h 12 min“ statt „3 Std. 12 Min.“, „1:30 min“ statt „1:30 Min.“).
+
+**Tests**
+- Neu in `tests/modi.js` (Abschnitt 17b): Im Englisch-Modus darf auf der ganzen Seite (auch in verborgenen Fenstern) kein deutscher Rest stehen – in Texten, Vorlesetexten, Hinweisen und Platzhaltern. Dazu zusammengesetzte Meldungen mit Zahlen und Namen, der Sprachwechsel bei Vorlesetexten, die Wandschrift der Zombie-Karte und das Tutorial mit Tasten. Gegenprobe: Mit 0.13.2-beta schlägt dieser Test an fünf Stellen an.
+- `tests/lib.js`: Der Test-Helfer, der Werbe-Fenster wegklickt, findet den Knopf jetzt auch auf Englisch („Later“).
+- ERGEBNISSE
+
+**Nicht geprüft**
+- Gesucht wurde mit Programmen: alle Texte im Spiel einzeln durch die Übersetzung geschickt, die ganze Seite im Englisch-Modus durchsucht und ein paar Bildschirme angesehen (Menü, Zombie-Anzeige). Texte, die das Spiel erst in seltenen Lagen zusammensetzt, können trotzdem noch Reste haben. Wer auf einen stößt: bitte melden.
+- Eigennamen bleiben bewusst, wie sie sind (z. B. „Blechduell“, „BLECH“, „MOIN“ an der Wand, Waffen wie „Glock“).
+
 ## 0.13.2-beta – Admin-Code geschützt, leichtere Zombies, neue Wandbilder
 
 **Admin-Code besser geschützt**
