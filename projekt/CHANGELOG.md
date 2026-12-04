@@ -10,8 +10,12 @@
 - Online entscheidet der Gastgeber: Spielt er Klassik, haben alle den Blaster.
 - Hinweise: unter der Spielart im Menü („Klassik: Alle kämpfen mit dem Blaster …“) und im Arsenal über der Waffenliste.
 
+**Gun Game nachgeprüft** (Wunsch: alle starten mit derselben Waffe, nicht mit der gekauften)
+- Das ist schon so: Alle starten mit dem LMG, der ersten der 20 Waffen – auch nach einem Tod. Die Waffe aus dem Arsenal zählt im Gun Game nicht. Geprüft mit ausgerüsteter AK-47 samt Aufsätzen im Einzelspiel und online (Gastgeber und Gast), mit Bildschirmfotos. Am Spiel wurde dafür nichts geändert; der Test hält es jetzt fest.
+
 **Tests**
 - Neu in `tests/modi.js` (Abschnitt 18): Mit ausgerüsteter AK-47 samt Aufsätzen haben in Klassik alle den Blaster ohne Aufsätze; im Deathmatch bleibt die AK-47. Für den Gastgeber online geprüft: Mitspieler bekommen in Klassik den Blaster, im Deathmatch und im Online-Training nicht.
+- Ebenfalls in Abschnitt 18: Gun Game startet für alle mit dem LMG, auch mit gekaufter AK-47 und nach dem ersten Tod.
 - Neu in `tests/online.js` (Abschnitt 15): echte Klassik-Partie mit Gastgeber, Gast und Bot – beide Seiten sehen bei allen den Blaster.
 - Gegenprobe: Mit 0.13.3-beta schlägt der neue Test in `tests/modi.js` an drei Stellen an.
 - ERGEBNISSE

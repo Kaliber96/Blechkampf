@@ -138,5 +138,13 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    const w=await t.p.evaluate(()=>{const m=__T.me();return{wi:m.st.wi,w:m.wp.slice(0,5).join('')}});
    check(w.wi===4&&w.w==='41111','Im Deathmatch zählt die Arsenal-Waffe weiter (AK-47 mit Aufsätzen)',w);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
+  // Gun Game: Alle starten mit derselben Waffe (LMG, die erste der 20) – die gekaufte Waffe zählt nicht, auch nicht nach dem ersten Tod
+  {const t=await L.open({ls:{'blechduell-prog':JSON.stringify({...PR,wo:{ak47:1}}),'blechduell-opt':JSON.stringify({...OP,wpn:'ak47',wat:{ak47:[1,1,1,1]},dmb:3})}});await L.toMenu(t);
+   check(await L.start(t,'gg'),'Gun Game startet');
+   const ww=()=>t.p.evaluate(()=>__T.G().players.map(p=>p.name+':'+p.st.wi+':'+p.wp.slice(0,5).join('')));
+   const g1=await ww();check(g1.length>=2&&g1.every(x=>/:8:80000$/.test(x)),'Gun Game: alle (du und die Bots) starten mit dem LMG, nicht mit der gekauften AK-47',g1);
+   await t.p.evaluate(()=>__T.hurt(__T.me(),9999,null));const g2=await wait(t.p,()=>{const m=__T.me();return m.alive&&m.st.wi+':'+m.wp.slice(0,5).join('')},8000);
+   check(g2==='8:80000','… auch nach dem ersten Tod wieder mit dem LMG',g2);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});
