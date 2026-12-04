@@ -18,7 +18,11 @@
 - Ebenfalls in Abschnitt 18: Gun Game startet für alle mit dem LMG, auch mit gekaufter AK-47 und nach dem ersten Tod.
 - Neu in `tests/online.js` (Abschnitt 15): echte Klassik-Partie mit Gastgeber, Gast und Bot – beide Seiten sehen bei allen den Blaster.
 - Gegenprobe: Mit 0.13.3-beta schlägt der neue Test in `tests/modi.js` an drei Stellen an.
-- ERGEBNISSE
+- **Ergebnisse:** Im Gesamtlauf von `npm test` bestanden die ersten sieben Testdateien (263 Prüfungen, darunter die neuen in `tests/modi.js`). `tests/klettern.js` fiel dort an einer Stelle durch (vom Kistenrand herunterlaufen: der Spieler landete zwischendurch noch einmal auf der Kiste), damit brach die Kette ab. Klettern spielt im Deathmatch und ist von der Änderung nicht berührt. Einzeln wiederholt: einmal 4 von 26 Prüfungen durchgefallen (Sprung auf die Kiste kam nicht rechtzeitig an), einmal alles bestanden (26). Gegenprobe mit 0.13.3-beta: dort fiel dieselbe Prüfung ebenfalls durch (25 von 26) – das Wackeln gab es also schon vorher. Die übrigen Dateien liefen einzeln: `tests/website.js` (43) und `tests/zombies-online.js` (12) bestanden. `tests/online.js` lief zweimal: einmal 49 von 50, einmal 48 von 50 bestanden. Der neue Abschnitt 15 (Klassik online) bestand beide Male. Durchgefallen sind zeitabhängige Prüfungen: eine Statusmeldung kam erst nach 4,6 Sekunden an, die Höhe auf der Kiste kam beim Gast erst kurz nach Ablauf der 30 Sekunden an (gleich danach stimmte sie), und einmal antwortete der Online-Dienst bei der Unterschriften-Prüfung nicht. Das Gast-Fenster läuft in dieser Umgebung zeitweise sehr langsam (siehe 0.13.2-beta). Launcher-Test (37) und `test:dienst` (15 Prüfungen gegen den echten Online-Dienst) bestanden. `test:maus` lief nicht – Maus, Zielen und Esc sind nicht geändert.
+
+**Nicht geprüft**
+- Klassik auf echten Geräten (Handy, Tablet, zweiter Rechner) – nur in den Test-Browserfenstern.
+- Ein Gast mit einer älteren Spielversion kommt ohnehin nicht in die Partie (Versionsprüfung seit 0.12.1-beta), deshalb gibt es keinen Mischbetrieb alter und neuer Regeln.
 
 ## 0.13.3-beta – Englisch-Modus ohne halb deutsche Texte
 
