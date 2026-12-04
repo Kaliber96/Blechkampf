@@ -2,7 +2,7 @@
 // Aufruf: node tests/skins.js
 const L=require('./lib.js');const{check}=L;
 const all=n=>[...Array(n).keys()];
-const save=(gfx,more)=>({'blechduell-prog':JSON.stringify({tut:2,xp:500000,day:'x',coins:5000,gems:50,wo:{ak47:{sight:[0],barrel:[0],mag:[0],grip:[0]}},own:{s:all(39),h:all(28),w:all(33),t:all(18),k:all(9),d:all(10)}}),'blechduell-opt':JSON.stringify(Object.assign({mode:'solo',nick:'Ben',gfx},more||{}))});
+const save=(gfx,more)=>({'blechduell-prog':JSON.stringify({tut:2,xp:500000,day:'x',coins:5000,gems:50,wo:{ak47:{sight:[0],barrel:[0],mag:[0],grip:[0]}},own:{s:all(44),h:all(28),w:all(38),t:all(18),k:all(9),d:all(10)}}),'blechduell-opt':JSON.stringify(Object.assign({mode:'solo',nick:'Ben',gfx},more||{}))});
 (async()=>{
   console.log('12) Skins, Waffenskins, Ausstellungsraum');
   for(const[name,o]of[['volle Grafik',{txs:2,ls:save('hoch')}],['Grafikstufe „Schnell“',{ls:save('schnell')}]]){
