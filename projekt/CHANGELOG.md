@@ -28,7 +28,7 @@
 - Gegenprobe mit der alten Fassung (0.14.1) im selben Ablauf: Bei 6 Sekunden Ladezeit startete dort die alte Spielversion, mit der neuen Fassung die neue.
 - Beim Testen gefunden und behoben: (1) Nach einem Funkloch blieb ein Update „bei 100 %“ hängen, weil ein hängender Abruf die alte Fassung am Leben hielt. (2) Eine verspätete Fortschrittsmeldung sperrte „Spielen“ für 40 Sekunden. (3) Die Suche ohne Netz meldete „aktuell“.
 - `tests/zombies.js`: 3 neue Prüfungen zur Ton-Begrenzung (von 10 gleichzeitigen Angriffslauten spielen 2; wichtige Laute kommen durch; danach ist wieder Platz).
-- **Ergebnisse:** ERGEBNISSE
+- **Ergebnisse:** Gesamtlauf (`npm test`, alle 11 Testdateien): 450 Prüfungen bestanden, keine fehlgeschlagen – auch der Online-Test (60), der beim letzten Mal wackelig war, lief in diesem Lauf sauber durch. Launcher-Test (Windows-Launcher, 37 Prüfungen) bestanden. Ton-Messung in Zombie-Runde 10 über 30 Sekunden: 40,3 neue Töne pro Sekunde, höchstens 28 gleichzeitig.
 
 **Nicht geprüft**
 - **Echtes iPhone und echtes Android.** Alles wurde im Test-Browser am PC geprüft. Ob die iPhone-App (Safari) das Update im Hintergrund genauso lädt und die Anzeige genauso zeigt, muss sich auf dem Gerät zeigen.
