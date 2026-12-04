@@ -1,5 +1,25 @@
 # Änderungsprotokoll
 
+## 0.12.3-beta – Zielen, Esc und Pause repariert
+
+**Fehler behoben**
+- **Zielen (rechte Maustaste gedrückt halten) brach ab**, sobald dabei die Sprint-Taste gehalten wurde – das Spiel ließ dann das Sprinten gewinnen und hob die Waffe wieder aus dem Anschlag. Jetzt hat das Zielen Vorrang: Wer zielt, sprintet nicht, und das Zielen bleibt an, solange die Taste gehalten wird (auch beim Laufen und Schießen).
+- **Esc öffnete das Pausenmenü nicht, der Mauszeiger lag nur im Bild.** Ursache: Hat das Spiel die Maus gefangen, behält der Browser die Esc-Taste für sich – er gibt die Maus frei und reicht die Taste nicht ans Spiel weiter. Das Spiel merkte davon nichts und lief mit sichtbarem Mauszeiger weiter. Jetzt gilt: Gibt der Browser die Maus frei, öffnet sich das Pausenmenü und das Spiel steht.
+- **Nochmal Esc führt zurück ins Spiel.** Die Maus wird beim nächsten Tastendruck, beim Klick ins Bild oder über den Knopf „Weiter“ von selbst wieder gefangen. (Direkt mit dem Esc selbst erlaubt der Browser das nicht – außer im Vollbild, siehe unten.) Solange die Maus nicht gefangen ist, steht unten der Hinweis „Klick ins Bild: Maus fängt den Blick“.
+- **Vollbild im Browser:** Esc beendet dort nicht mehr das Vollbild, sondern öffnet die Pause; nochmal Esc führt zurück, die Maus ist sofort wieder gefangen. (Geht in Browsern, die dem Spiel die Esc-Taste im Vollbild überlassen – Chrome, Edge. Andere verhalten sich wie im Fenster.)
+- Fenster über dem Spiel (Chat, Admin-Menü, Rundenende, Perk-Auswahl) geben die Maus frei, ohne zusätzlich das Pausenmenü zu öffnen. Esc schließt das Admin-Menü und die Perk-Auswahl.
+- **Admin-Menü lag hinter den Einstellungen**, wenn es von dort aus geöffnet wurde. Es liegt jetzt davor; Hinweise („Toast“) liegen über allen Fenstern. Schließt man das Admin-Menü über den Einstellungen im Spiel, bleibt die Pause bestehen.
+
+**Tests**
+- Neu: `npm run test:maus` (`tests/maus.js`, 17 Prüfungen) – steuert ein echtes Browserfenster mit echten Tasten- und Mausereignissen (xdotool): Maus fangen, Zielen halten (auch mit Sprint-Taste und beim Schießen), Esc → Pause, Esc → weiter, Maus wird wieder gefangen, „Weiter“-Knopf, Admin-Menü, Mausverlust ohne eigenes Zutun, Vollbild. Die übrigen Tests schicken Tasten am Browser vorbei direkt ans Spiel; dort kommt Esc immer an, deshalb blieb dieser Fehler bisher unsichtbar.
+- `tests/modi.js`: zusätzliche Prüfungen, dass das Admin-Menü über den Einstellungen liegt und bedienbar ist.
+- Alle Spiel-Tests (`npm test`, 9 Testdateien, 274 Prüfungen) sowie `test:maus` und `test:live` liefen mit dieser Fassung durch.
+
+**Nicht geprüft**
+- Geprüft ist Chromium unter Linux. Firefox, Safari, Edge und Chrome unter Windows/macOS konnten hier nicht ausprobiert werden; das Verhalten bei Esc legt jeder Browser selbst fest.
+- Der Windows-Launcher wurde nicht neu gebaut und nicht ausgeführt (das Launcher-Programm ist unverändert; es lädt die neue Spielfassung von selbst). Er nutzt denselben Browser-Kern wie Chrome, ein Beweis ist das aber nicht.
+- Handys und Tablets: dort gibt es weder Esc noch eine gefangene Maus; an der Touch-Steuerung wurde nichts geändert.
+
 ## 0.12.2-beta – Freundesanfragen und Online-Spiel repariert
 
 **Fehler behoben**
