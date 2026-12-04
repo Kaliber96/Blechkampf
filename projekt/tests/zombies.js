@@ -2,7 +2,7 @@
 const L=require('./lib.js');const{check}=L;
 (async()=>{
   console.log('8) Zombie-Modus');
-  const t=await L.open({vp:{width:480,height:270},patch:s=>s.replace('window.__T={','window.__T={SND,SVOL,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},')});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
+  const t=await L.open({vp:{width:480,height:270},patch:s=>s.replace('window.__T={','window.__T={SND,SVOL,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},zmDress,mkZombie,')});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
   const def=await p.evaluate(()=>{const d=__T.zm.Def(),Z=__T.G().zm;return{rooms:d.rooms.length,names:d.names.length,doors:d.doors.length,doorWalls:d.doors.filter(x=>x.w&&x.w[4]==='D').length,win:d.win.length,st:d.st.length,wb:d.st.filter(s=>s.t==='w').length,perk:d.st.filter(s=>s.t==='perk').length,W:__T.G().map.sz,wbN:Z.wb.length,dO:Z.dO.length}});
   check(def.rooms===14&&def.names===14&&def.doors===19&&def.doorWalls===19&&def.win===24&&def.wb===14&&def.perk===6&&def.wbN===24&&def.dO===19,'Karte: 14 Bereiche, 19 Türen, 24 Fenster, 14 Wandkäufe, 6 Getränke',def);
   // Erreichbarkeit über das Wegfindungs-Gitter: vor dem Öffnen nur die Zentrale, danach alle Bereiche
@@ -37,7 +37,7 @@ const L=require('./lib.js');const{check}=L;
   check(sn.ids===ty.n&&sn.max===3&&sn.W===24&&sn.D===(1<<19)-1,'Netz-Daten enthalten Arten, Türen und Fenster',sn);
   // Simulation laufen lassen: Zombies müssen den Spieler erreichen (Spieler unverwundbar)
   // (Kein Klick ins Bild: Mit gefangener Maus läuft der unsichtbare Test-Browser nur stockend – gemessen, im echten Fenster nicht.)
-  const ton=await p.evaluate(()=>{window.__zg=[];const f=__T.SND.zgroan;__T.SND.zgroan=function(d,o){window.__zg.push({ty:o&&o.ty,d:o&&o.d,t:__T.G().time});return f.apply(this,arguments)};const a=__T.AU().ctx;window.__zt0=__T.G().time;return a?a.state:'fehlt'});
+  const ton=await p.evaluate(()=>{window.__zg=[];const f=__T.SND.zgroan;__T.SND.zgroan=function(d,o){window.__zg.push({ty:o&&o.ty,d:o&&o.d,t:__T.G().time});return f.apply(this,arguments)};window.__zs={};for(const n of['zatk','zhurt','zrise','zscream','zstomp','zskit','ztick','zglitch','zdie','awind','acreak','adrip','afire']){const h=__T.SND[n];__T.SND[n]=function(){window.__zs[n]=(window.__zs[n]||0)+1;return h.apply(this,arguments)}}const a=__T.AU().ctx;window.__zt0=__T.G().time;return a?a.state:'fehlt'});
   await p.evaluate(()=>{const m=__T.me(),d=__T.zm.Def();m.x=d.spawn[0];m.y=d.spawn[1]});await p.waitForTimeout(15000);
   const near=await p.evaluate(()=>{const m=__T.me();const zs=__T.G().zombies.filter(z=>z.hp>0);return{alive:zs.length,near:zs.filter(z=>Math.hypot(z.x-m.x,z.y-m.y)<200).length,inside:zs.filter(z=>z.win<0).length}});
   check(near.near>0&&near.inside>3,'Zombies klettern herein und erreichen den Spieler',near);
@@ -45,6 +45,14 @@ const L=require('./lib.js');const{check}=L;
   const zg=await p.evaluate(()=>{const a=window.__zg,gap=a.slice(1).map((x,i)=>x.t-a[i].t);return{n:a.length,spielzeit:+(__T.G().time-window.__zt0).toFixed(1),minPause:gap.length?+Math.min(...gap).toFixed(2):null,ok:a.every(x=>x.ty>=0&&x.ty<=3&&isFinite(x.d)&&x.d>=0)}});
   if(ton!=='running')console.log('  – nicht geprüft: Tonausgabe läuft in dieser Umgebung nicht ('+ton+'), Zombie-Stimmen im Spielverlauf ungeprüft');
   else check(zg.n>=Math.max(1,Math.floor(zg.spielzeit/5))&&zg.n<=zg.spielzeit/1.3+1&&zg.ok&&(zg.minPause===null||zg.minPause>=1.3),'Zombie-Stimmen: regelmäßig, aber kein Dauerlärm (mind. 1,3 s Abstand), mit Art und Entfernung',zg);
+  // Neue Laute (ab 0.14.0-beta): Angriff, Aufstehen, Art-Geräusche – ausgelöst aus dem, was man sieht
+  {const zs=await p.evaluate(()=>window.__zs);const n=(zs.zatk||0)+(zs.zrise||0)+(zs.zhurt||0)+(zs.zstomp||0)+(zs.zskit||0)+(zs.ztick||0)+(zs.zscream||0);
+   if(ton!=='running')console.log('  – nicht geprüft: neue Zombie-Laute im Spielverlauf (keine Tonausgabe in dieser Umgebung)');else check(n>0,'Neue Zombie-Laute erklingen im Spielverlauf (Angriff, Aufstehen, Schritte je Art)',zs)}
+  // Einrichtung der Karte (hier in der einfachen Grafikstufe des Test-Browsers): Möbel ersetzen Kisten, ohne die Hindernisse zu ändern
+  {const ed=await p.evaluate(()=>{const G=__T.G(),n=__T.zmDress.n||{},fx=G.map.w.filter(w=>w.zm);return{n,fx:fx.length,fest:fx.every(w=>G.map.solid.includes(w)),lk:+(__T.ZM().lk||0).toFixed(2),strom:!!G.zm.pow}});
+   check(ed.fx===34&&ed.fest&&ed.n.moebel===34,'Einrichtung: 34 Kisten und Säulen sind Möbel geworden und bleiben feste Hindernisse (Wege unverändert, siehe Erreichbarkeit oben)',{moebel:ed.fx,fest:ed.fest});
+   check(ed.n.teile>300&&ed.n.netze<=45&&ed.n.boeden===10&&ed.n.lampen>20&&ed.n.notlicht===38,'Einrichtung: viele Einzelteile in wenigen Netzen, 10 eigene Böden, Lampen und 38 Notlichter an den Türen',ed.n);
+   check(ed.strom&&ed.lk>.8,'Strom an: die Lampen der Karte sind hochgefahren',{strom:ed.strom,helligkeit:ed.lk})}
   // Zünder explodiert, Power-ups
   const ex=await p.evaluate(()=>{const G=__T.G(),Z=G.zm,m=__T.me();let z=G.zombies.find(z=>z.ty===3&&z.hp>0),neu=false;
     // Die Zünder der Runde können sich in den 15 Sekunden davor schon am Spieler gesprengt haben – dann einen neuen erscheinen lassen (die Art würfelt das Spiel aus)
@@ -76,6 +84,25 @@ const L=require('./lib.js');const{check}=L;
   if(!kl)console.log('  – nicht geprüft: Klang der Zombie-Stimme (keine Tonausgabe in dieser Umgebung)');
   else{const bad=kl.filter(r=>r.err||!(r.pk>.03&&r.pk<.2)||!(r.stimme>=.5)||!(r.dauer>.3&&r.dauer<2.8));
     check(bad.length===0,'Zombie-Stimme: alle 16 Varianten erklingen ohne Fehler, nicht lauter als das alte Stöhnen (Spitze < 0,2), Kraft im Stimmbereich statt im Tiefbass',bad.length?bad:{spitze:[Math.min(...kl.map(r=>r.pk)),Math.max(...kl.map(r=>r.pk))],stimmanteil:[Math.min(...kl.map(r=>r.stimme)),Math.max(...kl.map(r=>r.stimme))],dauer:[Math.min(...kl.map(r=>r.dauer)),Math.max(...kl.map(r=>r.dauer))]})}
+  // Alle neuen Laute einzeln gerechnet (ohne Lautsprecher): Sie müssen ohne Fehler erklingen, hörbar sein und dürfen nicht übersteuern.
+  const nl=await p.evaluate(async()=>{const AU=__T.AU();if(!AU.ctx||!window.OfflineAudioContext)return null;const real=AU.ctx,sr=44100,res=[];
+    const names=['zatk','zscream','zhurt','zrise','zroar','zstomp','zskit','zfuse','ztick','zglitch','zdie','awind','athunder','acreak','adrip','acrow','afire','agen','alamp','azap'];
+    for(const n of names)for(let ty=0;ty<(n[0]==='z'?4:1);ty++){const off=new OfflineAudioContext(1,sr*4,sr);let err=null;__T.setAU(off);
+      try{if(typeof __T.SND[n]!=='function')throw new Error('fehlt');const g=off.createGain();g.gain.value=__T.SVOL[n]==null?1:__T.SVOL[n];g.connect(off.destination);__T.setNow(.02);__T.SND[n](g,{ty,d:200})}catch(e){err=String(e)}__T.setAU(real);
+      const b=await off.startRendering(),A=b.getChannelData(0);let pk=0,bad=0;for(let i=0;i<A.length;i++){const v=Math.abs(A[i]);if(v>pk)pk=v;if(!isFinite(A[i]))bad++}res.push({n,ty,err,pk:+pk.toFixed(3),bad})}
+    return res});
+  if(!nl)console.log('  – nicht geprüft: Klang der neuen Laute (keine Tonausgabe in dieser Umgebung)');
+  else{const bad=nl.filter(r=>r.err||r.bad||!(r.pk>.004&&r.pk<.9));check(bad.length===0,'Neue Laute: alle '+nl.length+' Varianten (Zombies je Art, Umgebung) erklingen ohne Fehler, hörbar und ohne Übersteuern',bad.length?bad:{leiseste:nl.reduce((a,b)=>a.pk<b.pk?a:b),lauteste:nl.reduce((a,b)=>a.pk>b.pk?a:b)})}
+  // Zombie-Modelle und Einrichtung in voller Grafik (eigener Durchlauf): jede Art in jeder Variante lässt sich bauen
+  {const t3=await L.open({txs:2,vp:{width:480,height:270},ls:{'blechduell-opt':JSON.stringify({mode:'solo',gm:'zm',nick:'Test',gfx:'ultra'})},patch:s=>s.replace('window.__T={','window.__T={zmDress,mkZombie,mapDetail,')});await L.toMenu(t3);check(await L.start(t3,'zm'),'Volle Grafik: Zombie-Modus startet');await t3.p.waitForTimeout(600);
+   const mo=await t3.p.evaluate(()=>{const out=[];for(let ty=0;ty<4;ty++)for(let v=0;v<4;v++){let e=null,n=0,m=null;try{m=__T.mkZombie(ty,v);m.g.traverse(o=>{if(o.isMesh)n++})}catch(x){e=String(x)}out.push({ty,v,e,n,kopf:!!(m&&m.head&&m.jaw),arme:m&&m.arms?m.arms.length:0,beine:m&&m.legs?m.legs.length:0,pk:m&&m.pk})}return out});
+   const mb=mo.filter(o=>o.e||o.n<6||!o.kopf||o.arme!==2||(o.ty===1&&o.beine!==6));check(mb.length===0&&new Set(mo.map(o=>o.pk)).size===16,'Zombie-Modelle: 4 Arten × 4 Varianten bauen ohne Fehler (Kopf mit Kiefer, zwei Arme, Krabbler mit sechs Beinen)',mb.length?mb:mo.map(o=>o.n).join(','));
+   const e0=await t3.p.evaluate(()=>({n:__T.zmDress.n,d:__T.mapDetail.n,lk:+(__T.ZM().lk||0).toFixed(2)}));
+   check(e0.n&&e0.n.moebel===34&&e0.n.teile>600&&e0.n.netze<=45&&e0.n.boeden===10&&e0.n.feuer>=1&&e0.d.dinge>25&&e0.d.wand>10,'Volle Grafik: Einrichtung mit Möbeln, Kleinteilen an den Wänden, Böden und Feuertonnen ist gebaut',e0);
+   check(e0.lk<.1,'Ohne Strom sind die Lampen aus (nur Notlicht)',e0.lk);
+   await t3.p.evaluate(()=>{const m=__T.me(),G=__T.G(),d=__T.zm.Def();m.adm={god:true};m.pts=99999;for(const dr of d.doors){m.x=dr.x;m.y=dr.y;__T.zm.Use(m)}const s=d.st.find(s=>s.t==='pow');m.x=s.x;m.y=s.y;__T.zm.Use(m)});await t3.p.waitForTimeout(5000);
+   const e1=await t3.p.evaluate(()=>({pow:!!__T.G().zm.pow,lk:+(__T.ZM().lk||0).toFixed(2)}));check(e1.pow&&e1.lk>.8,'Strom eingeschaltet: die Lampen fahren hoch',e1);
+   check(t3.errs.length===0,'Volle Grafik: keine JavaScript-Fehler',t3.errs.slice(0,4));await t3.close()}
   // Schwierigkeit der ersten Runden (ab 0.13.2-beta leichter: Rückmeldung „zu schwer, nur bis Runde 3 gekommen“).
   // Hält fest: wenige und schwache Zombies am Anfang, Sprinter erst ab Runde 4, Krabbler erst ab Runde 5, ein Treffer kostet anfangs unter 30 Leben.
   {const t2=await L.open({vp:{width:480,height:270}});await L.toMenu(t2);await L.start(t2,'zm');

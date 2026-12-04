@@ -1,5 +1,42 @@
 # Änderungsprotokoll
 
+## 0.14.0-beta – Zombie-Modus: neue Zombies, neue Geräusche, eingerichtete Karte
+
+**Zombies: viel mehr Details** (Wunsch von Kaliber96)
+- Alle vier Arten haben ein neues Modell: zusammengeschweißte Rostplatten mit Nieten, ein aufgerissenes Loch im Bauch mit glühendem Kern und heraushängenden Kabeln, Kiefer mit Zähnen, Krallen, verbogene Antenne.
+- **Schlurfer:** schiefer Schwebesockel mit losen Kabeln. **Krabbler:** läuft jetzt auf sechs Spinnenbeinen und hat viele kleine Augen. **Koloss:** Hörner, Hauer, glühender Schlund, Schulterplatten und zwei rauchende Schlote. **Zünder:** drei grün leuchtende Giftkanister mit Schläuchen und ein Warnzeichen im Gesicht.
+- Jede Art gibt es in vier Varianten (anderes Gesicht: Schlitzaugen, tote Augen, Ringauge, Balkenauge).
+- Angeschlagene Zombies (unter 45 % Leben) verlieren einen Unterarm, sprühen Funken, rauchen und hinken.
+
+**Zombies: neue Geräusche**
+- Fauchen beim Angriff, Schrei beim Losrennen, kurzer Schmerzlaut bei Treffern, Röcheln beim Umfallen, Scharren beim Aufstehen aus dem Boden.
+- Eigene Laute je Art: Der Koloss brüllt beim Erscheinen und stampft hörbar, Krabbler klackern, Zünder ticken und zischen vor der Explosion. Ab und zu knistert und stottert eine kaputte Stimme.
+- Umgebung: Wind, knarrendes Blech, Tropfen, Krähen (draußen), knisternde Feuertonnen, brummende Generatoren und Donner nach dem Wetterleuchten.
+- Die Laute hängen an dem, was man sieht (Angriff, Treffer, Schritte). Gastgeber und Gäste hören deshalb dasselbe, ohne dass mehr Daten übers Netz gehen.
+
+**Karte Blechbunker: jeder Bereich sieht jetzt nach etwas aus**
+- Bisher sahen alle 14 Bereiche gleich aus (Mauern, Kisten, Säulen). Jetzt hat jeder Bereich eigene Möbel, einen eigenen Boden und passende Kleinteile an den Wänden:
+  - Zentrale: Kartentisch mit Lampe, Funkpult, Bildschirme. Lager: Regale, Fässer. Kantine: Esstische mit Bänken, Herd, Kühlschränke, Fliesenboden. Halle: Pressen, Schrotthaufen. Schlafsaal: Stockbetten, Spinde, Dielenboden.
+  - Werkstatt: Werkbänke mit Schraubstock, Werkzeugwände, Gasflaschen. Garage: Autowracks, Reifenstapel, Stellplatz-Linien. Kraftwerk: Generator und zwei Spulen-Trafos, die bei Strom Funken sprühen.
+  - Friedhof: Kreuze, Särge, Kerzen. Innenhof: Brunnen, toter Baum, Heuballen, Karren, Pflaster. Dorf: Karren, Bänke. Labor: Labortisch mit leuchtenden Kolben und eine grün leuchtende Röhre mit einem Roboter darin. Tunnel: Schienen, Lore, Stützbalken mit Hängelampen.
+- **Die Möbel stehen genau dort, wo vorher Kisten und Säulen standen**, mit derselben Grundfläche. Wege, Deckung und die Laufwege der Zombies sind unverändert.
+- **Strom verändert die Karte:** Ohne Strom glimmen die Lampen nur schwach, an jeder Tür blinkt ein rotes Notlicht. Mit Strom fahren Wandlampen, Lichterketten, Bildschirme und Kontrollleuchten flackernd hoch, und die ganze Karte wird heller.
+- Über jeder Tür hängt ein Schild mit dem Namen des Bereichs dahinter (auf Englisch mit englischen Namen; auch die Anzeige „Bereich“ ist jetzt übersetzt).
+- Draußen: zwei Wachtürme mit kreisendem Suchscheinwerfer, ein Funkmast mit Blinklicht, tote Bäume. In einigen Bereichen brennt eine Feuertonne.
+- Leistung: Die vielen neuen Teile werden zu wenigen großen Stücken zusammengefasst. Gemessen am Test-PC braucht die Karte in der einfachen Grafikstufe etwa 8 % mehr Zeichenaufrufe als vorher, in der vollen Stufe etwa gleich viele (dort ersetzen die neuen Möbel den bisherigen Zufalls-Kleinkram). Es sind aber mehr Dreiecke (einfach: etwa 100.000 statt 55.000; voll: etwa 150.000 statt 124.000).
+- Eigene Gestaltung: Die Karte orientiert sich an dem, was zu solchen Zombie-Karten gehört (Strom, Bereiche mit Namen, Stimmung), kopiert aber keine Karte aus einem anderen Spiel.
+
+**Tests**
+- Neu in `tests/zombies.js`: 34 Möbel ersetzen Kisten und bleiben feste Hindernisse; alle Bereiche, Fenster und Stationen bleiben erreichbar; die Einrichtung wird in einfacher und in voller Grafik gebaut (viele Teile in höchstens 45 Stücken, 10 Böden, 38 Notlichter); ohne Strom sind die Lampen aus, mit Strom fahren sie hoch; alle 16 Zombie-Modelle (4 Arten × 4 Varianten) lassen sich bauen; alle 53 neuen Laut-Varianten erklingen ohne Fehler, hörbar und ohne Übersteuern; im Spielverlauf werden die neuen Laute wirklich ausgelöst.
+- **Ergebnisse:** ERGEBNIS_PLATZHALTER
+- Die neuen Zombies und alle 14 Bereiche wurden auf Bildern aus Spielersicht angesehen (Strom aus und an).
+
+**Nicht geprüft**
+- Wie die neuen Geräusche wirklich klingen: Ein Test kann nur messen, dass sie erklingen und nicht zu laut sind – ob sie gruselig und nicht nervig sind, musst du hören.
+- Echte Handys und schwache Rechner: Die Karte hat mehr Dreiecke als vorher. Ob sie dort flüssig bleibt, ist nicht gemessen.
+- Online mit echten Mitspielern: Die Laute und Lampen der Gäste folgen dem, was sie sehen; mit zwei echten Geräten wurde das nicht ausprobiert.
+- Noch nicht gebaut: Fallen oder andere neue Spielregeln auf der Karte. Dieses Update ändert nur Aussehen und Klang.
+
 ## 0.13.6-beta – Glatterer Putz, erkennbare Neon-Wände
 
 **Grafik: Durchsicht der Karten 11 bis 21** (Turmarena, Polarstation, Schrottplatz, Großstadt, Neon-Distrikt, Tempelruinen, Frostfestung, Vulkankrater, Atomsiedlung, Trainingshalle, Blechbunker). Von jeder Karte wurden sechs Bilder aus Spielersicht an verschiedenen Stellen angesehen.
