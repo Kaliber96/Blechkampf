@@ -36,7 +36,8 @@
 - Neu in `tests/zombies.js`: Die leichteren ersten Runden sind festgehalten (Anzahl, Leben, keine Sprinter und Krabbler in Runde 1–3, Schaden eines Treffers).
 - Neu in `tests/grafik.js`: Die Wandbilder aller 12 Welten lassen sich malen, kein Feld bleibt leer, die entfernten Motive kommen nirgends mehr vor.
 - Der echte Admin-Code und die echten Code-Wörter stehen nicht im Projekt. Die Tests arbeiten mit einer Kopie des Spiels, in der ein Test-Schlüsselsatz und Test-Wörter eingesetzt sind; dass das echte Spiel mit den echten Wörtern und dem echten Admin-Code funktioniert, wurde einmal von Hand im Test-Browser nachgeprüft.
-- Alle Spiel-Tests (`npm test`, 11 Testdateien, @@NPM@@ Prüfungen), der Launcher-Test (@@LAU@@ Prüfungen), `test:dienst` (@@DIE@@ Prüfungen gegen den echten Online-Dienst) und `test:maus` (@@MAU@@ Prüfungen) liefen mit dieser Fassung durch.
+- Alle elf Testdateien von `npm test` (371 Prüfungen), der Launcher-Test (37 Prüfungen), `test:dienst` (15 Prüfungen gegen den echten Online-Dienst) und `test:maus` (17 Prüfungen) sind mit dieser Fassung bestanden.
+- Dabei aufgefallen: In `tests/belohnung.js` drückte der Test nach einem Neuladen schon nach 0,6 Sekunden eine Taste – unter Last war der Startbildschirm da noch nicht bereit, der Lauf brach ab. Jetzt wartet er 2,5 Sekunden wie alle anderen Tests. Eine zeitabhängige Prüfung der Truhen-Animation fiel einmal durch, als nebenher gearbeitet wurde; allein wiederholt bestand sie. `npm test` lief deshalb in zwei Teilen.
 
 **Nicht geprüft**
 - **Ob sich Zombies jetzt richtig anfühlen,** lässt sich nur beim Spielen beurteilen – hier sind nur die Zahlen geprüft. Bitte ausprobieren und sagen, ob es passt.
