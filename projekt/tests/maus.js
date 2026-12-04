@@ -17,7 +17,7 @@ const esc=async p=>{X('keydown Escape');await p.waitForTimeout(110);X('keyup Esc
 const wait=async(p,fn,ms=4000)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
 (async()=>{
   const t=await L.open({headed:true,https:true,patch:s=>s.replace('window.__T={','window.__T={get paused(){return paused},'),vp:{width:1000,height:600},
-    ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',nick:'Tester',gfx:'schnell',admin:1})}});const p=t.p;
+    ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',nick:'Tester',gfx:'schnell',admin:true,admK:await L.admK()})}});const p=t.p;
   await L.toMenu(t);check(await L.start(t,'dm'),'Match startet');await p.waitForTimeout(800);
   await p.evaluate(()=>{window.__o=null;window.__k=[];addEventListener('mousemove',e=>{window.__o=[e.screenX-e.clientX,e.screenY-e.clientY]},true);addEventListener('keydown',e=>{if(!e.repeat)window.__k.push(e.code)},true)});
   // Wo liegt die Seite auf dem Bildschirm? (Fensterrahmen und Adressleiste herausrechnen)

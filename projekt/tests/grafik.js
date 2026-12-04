@@ -21,4 +21,19 @@ const L=require('./lib.js');const{check}=L;
   {const t=await L.open({});await L.toMenu(t);const ok=await L.start(t,'rounds');
    const n=await t.p.evaluate(()=>__T.nMaps());let bad=0;for(let i=0;i<n;i+=3){await t.p.evaluate(i=>__T.loadMap(i),i);await t.p.waitForTimeout(400)}
    check(ok&&await t.p.evaluate(()=>__T.txs())===1&&t.errs.length===0,'Ohne Grafikkarte (Software-Rendering): einfache Texturen, keine Fehler',t.errs.slice(0,5));await t.close()}
+  // Wandbilder der Karten: Jedes Motiv lässt sich malen. Stern, Blitz, Schneeflocke und die Zacken-Zeichen der Höhle sind ab 0.13.2-beta entfernt.
+  // Ein fehlendes Motiv fiele sonst nicht auf: Das Spiel fängt den Fehler ab und zeigt die Karte dann einfach ohne Bilder.
+  console.log('\n9b) Wandbilder der Karten');
+  {const t=await L.open({patch:s=>{const x='window.__T={';if(!s.includes(x))throw new Error('Test-Haken nicht gefunden');return s.replace(x,'window.__T={DETAIL,detailAtlas,')}});await L.toMenu(t);
+   const wb=await t.p.evaluate(()=>{const out={};for(const key in __T.DETAIL){const D=__T.DETAIL[key];try{const c=document.createElement('canvas');c.width=c.height=1024;const k=c.getContext('2d');k.drawImage(__T.detailAtlas(key).image,0,0,1024,1024);const leer=[];
+       const voll=(x,y,w,h)=>{const d=k.getImageData(x,y,w,h).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>40)n++;return n/(d.length/4)};
+       for(let i=0;i<4;i++){if(voll((i%2)*512,((i/2)|0)*256,512,256)<.02)leer.push('breit'+i);if(voll(i*256,512,256,256)<.02)leer.push('bild'+i);if(voll(i*256,768,256,256)<.004)leer.push('boden'+i)}
+       out[key]={leer,ic:D.ic,st:D.st,wd:D.wd}}catch(e){out[key]={fehler:String(e),ic:D.ic,st:D.st,wd:D.wd}}}return out});
+   const K=Object.keys(wb);
+   check(K.length>=12&&K.every(k=>!wb[k].fehler),`Wandbilder aller ${K.length} Welten lassen sich malen`,K.filter(k=>wb[k].fehler).map(k=>k+': '+wb[k].fehler));
+   check(K.every(k=>wb[k].leer&&!wb[k].leer.length),'Jedes der 12 Bilder je Welt ist wirklich gemalt (kein leeres Feld)',K.filter(k=>wb[k].leer&&wb[k].leer.length).map(k=>k+': '+wb[k].leer));
+   const WEG=['star','bolt','flocke'],WORT=['ZAPP','VOLT','BZZT'];
+   check(K.every(k=>wb[k].st!=='rune'&&!wb[k].ic.some(i=>WEG.includes(i))&&!wb[k].wd.some(w=>WORT.includes(w))),'Stern, Blitz, Schneeflocke und Zacken-Zeichen kommen in keiner Welt mehr vor',K.map(k=>k+':'+wb[k].st+':'+wb[k].ic.join('/')).join(' '));
+   check(['zrobot','biohaz','kralle','auge','maul','schrauber'].every(m=>K.some(k=>wb[k].ic.includes(m)))&&['kralle','biohaz','schaedel','hand'].every(m=>wb.zmb.ic.includes(m)),'Die neuen Motive (Zombie-Roboter, Gefahrenzeichen, Krallen, Auge, Maul, Roboter-Schädel) hängen an den Wänden – auch auf der Zombie-Karte');
+   check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,5));await t.close()}
   L.done()})();

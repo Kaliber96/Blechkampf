@@ -76,4 +76,20 @@ const L=require('./lib.js');const{check}=L;
   if(!kl)console.log('  – nicht geprüft: Klang der Zombie-Stimme (keine Tonausgabe in dieser Umgebung)');
   else{const bad=kl.filter(r=>r.err||!(r.pk>.03&&r.pk<.2)||!(r.stimme>=.5)||!(r.dauer>.3&&r.dauer<2.8));
     check(bad.length===0,'Zombie-Stimme: alle 16 Varianten erklingen ohne Fehler, nicht lauter als das alte Stöhnen (Spitze < 0,2), Kraft im Stimmbereich statt im Tiefbass',bad.length?bad:{spitze:[Math.min(...kl.map(r=>r.pk)),Math.max(...kl.map(r=>r.pk))],stimmanteil:[Math.min(...kl.map(r=>r.stimme)),Math.max(...kl.map(r=>r.stimme))],dauer:[Math.min(...kl.map(r=>r.dauer)),Math.max(...kl.map(r=>r.dauer))]})}
+  // Schwierigkeit der ersten Runden (ab 0.13.2-beta leichter: Rückmeldung „zu schwer, nur bis Runde 3 gekommen“).
+  // Hält fest: wenige und schwache Zombies am Anfang, Sprinter erst ab Runde 4, Krabbler erst ab Runde 5, ein Treffer kostet anfangs unter 30 Leben.
+  {const t2=await L.open({vp:{width:480,height:270}});await L.toMenu(t2);await L.start(t2,'zm');
+   const sw=await t2.p.evaluate(()=>{const G=__T.G(),Z=G.zm,out=[];for(let r=1;r<=6;r++){G.zombies.length=0;Z.r=r-1;Z.brk=0;__T.zm.Next();const o={r:Z.r,n:Z.toSpawn,hp:Math.round(Z.zhp/(Z.dm||1)),lauf:0,krabbler:0,m:0};
+       for(let i=0;i<400&&o.m<60;i++){const k=G.zombies.length;__T.zm.Spawn();if(G.zombies.length>k){const z=G.zombies[G.zombies.length-1];o.m++;if(z.ty===1)o.krabbler++;else if(z.run)o.lauf++}}out.push(o)}G.zombies.length=0;return out});
+   const R=r=>sw[r-1];
+   check(R(1).n<=7&&R(2).n<=10&&R(3).n<=12,'Erste Runden: wenige Zombies (höchstens 7, 10 und 12)',sw.slice(0,3).map(o=>o.n));
+   check(R(1).hp<=90&&R(2).hp<=130&&R(3).hp<=175,'Erste Runden: Zombies halten wenig aus (höchstens 90, 130 und 175 Leben)',sw.slice(0,3).map(o=>o.hp));
+   check(sw.slice(0,3).every(o=>o.m>=30&&o.lauf===0&&o.krabbler===0)&&R(4).krabbler===0,'Runde 1 bis 3: keine Sprinter und keine Krabbler; Krabbler frühestens ab Runde 5',sw.map(o=>({r:o.r,sprinter:o.lauf,krabbler:o.krabbler,von:o.m})));
+   check(R(6).n>R(3).n&&R(6).hp>R(3).hp,'Danach wird es schwerer (Runde 6 hat mehr und zähere Zombies als Runde 3)',[R(3),R(6)].map(o=>[o.n,o.hp]));
+   // Ein Treffer in Runde 1: Zombie steht direkt am Spieler und schlägt zu
+   const hit=await t2.p.evaluate(async()=>{const G=__T.G(),Z=G.zm,m=__T.me();G.zombies.length=0;Z.r=0;Z.brk=0;__T.zm.Next();Z.toSpawn=Z.left=1;let z=null;for(let i=0;i<400&&!z;i++){__T.zm.Spawn();z=G.zombies[0]}if(!z)return null;
+     m.adm=null;m.inv=0;m.hp=m.st.maxHp;const h0=m.hp;z.ty=0;z.rise=0;z.climb=0;z.win=-1;z.x=m.x+30;z.y=m.y;z.cd=0;z.atk=.05;const w=ms=>new Promise(r=>setTimeout(r,ms));
+     for(let i=0;i<40&&m.hp>=h0;i++)await w(50);return{vorher:h0,nachher:Math.round(m.hp*10)/10,dm:Z.dm}});
+   check(hit&&hit.nachher<hit.vorher&&hit.vorher-hit.nachher<=30*(hit.dm||1)+.01,'Ein Zombie-Treffer in Runde 1 kostet höchstens 30 Leben (vier Treffer bis zum Umfallen statt drei)',hit);
+   check(t2.errs.length===0,'Schwierigkeit: keine JavaScript-Fehler',t2.errs.slice(0,4));await t2.close()}
   check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,6));await t.close();L.done()})().catch(e=>{console.error(e);process.exit(1)});

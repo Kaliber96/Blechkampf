@@ -67,10 +67,10 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    await t.p.touchscreen.tap(Math.round(.3*844),Math.round(.5*390));await t.p.waitForTimeout(400);
    check(await t.p.evaluate(()=>__T.me().ads===true),'Tippen auf den verschobenen Knopf schaltet das Zielen ein');
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
-  {const t=await L.open({ls:{'blechduell-prog':JSON.stringify(PR),'blechduell-opt':JSON.stringify(OP)}});await L.toMenu(t);
+  {const t=await L.open({https:true,ls:{'blechduell-prog':JSON.stringify(PR),'blechduell-opt':JSON.stringify(OP)}});await L.toMenu(t);
    check(await t.p.evaluate(()=>getComputedStyle(document.querySelector('#admOpen')).display==='none'),'Ohne Admin kein Knopf „Admin-Menü öffnen“');
    const msg=await L.code(t,'ABCD');check(/Lobby-Code/.test(msg),'Lobby-Code im falschen Feld: Hinweis, wo er hingehört',msg);
-   await L.code(t,'420z');
+   await L.code(t,L.ADM);
    check(await t.p.evaluate(()=>getComputedStyle(document.querySelector('#admOpen')).display!=='none'&&!!__T.opt.admK),'Mit Admin-Code erscheint der Knopf');
    // Der echte Weg: Einstellungen öffnen, dort „Admin-Menü öffnen“ – das Menü muss VOR den Einstellungen liegen
    await t.p.evaluate(()=>document.querySelector('#toSet').click());await t.p.waitForTimeout(400);

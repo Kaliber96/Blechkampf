@@ -1,5 +1,49 @@
 # Änderungsprotokoll
 
+## 0.13.2-beta – Admin-Code geschützt, leichtere Zombies, neue Wandbilder
+
+**Admin-Code besser geschützt**
+- **Der Admin-Code steht nicht mehr im Spiel – auch nicht versteckt.** Bisher lag im Spiel eine kurze Prüfzahl des Codes. Wer in die Spieldatei schaute, konnte den vierstelligen Code in Sekunden durchprobieren, und ein einzelner Eintrag im Browser-Speicher reichte, um Admin zu sein.
+- **Jetzt gehört zum Admin ein Schlüsselpaar.** Im Spiel liegt der öffentliche Teil – und der geheime Teil nur verschlüsselt. Entschlüsseln kann ihn allein der Admin-Code (12 zufällige Zeichen; jeder Versuch kostet absichtlich viel Rechenzeit). Aus der Spieldatei lässt sich der Code nicht errechnen.
+- **Was andere Spiele ausführen sollen, unterschreibt das Admin-Gerät:** Konten ansehen und ändern (Coins, Juwelen, Level) sowie Admin-Kräfte als Gast in einer fremden Lobby. Das andere Spiel prüft die Unterschrift. Jede Unterschrift gilt nur für genau einen Empfänger und Inhalt – abfangen und woanders verwenden geht nicht. Bisher glaubte der Gastgeber einem Gast einfach, dass er Admin ist.
+- **Der bisherige Code gilt nicht mehr.** Jedes Admin-Gerät gibt den neuen Code einmal unter Einstellungen → „Code einlösen“ ein. Groß-/Kleinschreibung, Leerzeichen und Bindestriche sind egal. „AUS“ schaltet Admin wie bisher ab.
+- Das zweite Eingabefeld für den „Konten-Schlüssel“ im Admin-Menü entfällt – der Admin-Code genügt.
+- Verwendet werden nur die eingebauten Verschlüsselungs-Funktionen des Browsers, kein zusätzliches Programm. Sie stehen nur auf sicheren Seiten bereit (die offizielle Website mit `https`, der Launcher, die PC-Version). Wird das Spiel von einer unsicheren Adresse geladen, lässt sich der Admin-Code dort nicht prüfen; das Spiel sagt das dann.
+- **Grenze:** Wer seine eigene Kopie des Spiels umschreibt, kann sich auf dem eigenen Gerät weiterhin Dinge freischalten – das lässt sich ohne eigenen Server nicht verhindern. Geschützt sind die Konten und Lobbys der anderen Spieler.
+- Den Code wechseln: `node tools/dev/admin-code.js --neu` (siehe README).
+
+**Codes**
+- Der Coins-Code (1.000 Coins, einmal in 24 Stunden) und der Juwelen-Code (500 Juwelen) haben neue Wörter. Die alten Wörter gelten nicht mehr.
+- Der Code „nächster Rang“ ist gelöscht.
+
+**Zombies: leichterer Einstieg** (Rückmeldung: „zu schwer, nur bis Runde 3 gekommen“)
+- **Weniger und schwächere Zombies in den ersten Runden:** Runde 1 hat 7 statt 8 Zombies, Runde 3 hat 12 statt 13. Ein Zombie hält in Runde 1 nur noch 83 statt 125 Leben aus (5 statt 7 Treffer mit der Start-Waffe), in Runde 3 sind es 167 statt 225.
+- **Sprinter erst ab Runde 4** (bisher ab Runde 2), **Krabbler erst ab Runde 5** (bisher ab Runde 3).
+- **Ein Treffer kostet anfangs weniger Leben:** rund 28 in Runde 1, danach langsam mehr, ab Runde 9 wie bisher 40. In den ersten vier Runden fällt man damit erst beim vierten Treffer um statt beim dritten.
+- Zombies kommen am Anfang etwas langsamer nach, und die eigene Heilung setzt nach 3 statt 3,5 Sekunden ein.
+- **Je weiter man kommt, desto kleiner wird der Unterschied:** Zombie-Leben sind ab Runde 10 wie bisher, der Trefferschaden ab Runde 9, der Anteil der Sprinter ab Runde 11, das Tempo des Nachschubs ab Runde 14. Dauerhaft bleiben nur zwei Kleinigkeiten: ein Zombie weniger pro Runde und die etwas frühere Heilung.
+
+**Karten: neue Wandbilder**
+- **Entfernt:** der Stern und der Blitz (Dachgarten, Neon-Karten), die Schneeflocke (Eis-Karten), die Zacken-Zeichen in der Kristallhöhle (zufällig erzeugte Striche, die man als etwas anderes lesen konnte), die eckigen Spiralen im Tempel und die Wörter ZAPP, VOLT und BZZT.
+- **Neu, mehrfarbig und mit Farbnasen:** Zombie-Roboter (ein leuchtendes Auge, ein totes Auge, schiefe Zähne), grinsendes Maul mit spitzen Zähnen, tropfendes Auge mit Schlitzpupille, Krallenspuren, Gefahrenzeichen, Roboter-Schädel mit gekreuzten Schraubenschlüsseln. Neue Wörter: SCHROTT, K.O., BISSIG, RENN!, GAME OVER, UNTOT.
+- **Zombie-Karte:** echter Handabdruck (vorher eher eine Blume), Krallenspuren, Gefahrenzeichen in Blutrot, Totenkopf mit gekreuzten Knochen und glühenden Augen.
+- **Kristallhöhle:** leuchtende Felsmalerei (tanzende Strich-Roboter, Handabdrücke, Spiralen, eine Jagdszene) statt der Zacken-Zeichen. **Eis-Karten:** Frost-Schild mit Thermometer statt Schneeflocke. **Tempel:** Augen-Fries statt eckiger Spiralen. **Mondbasis:** Gefahrenzeichen statt eines zweiten Pfeils.
+- Alles bleibt reiner Schmuck; Wege, Deckung und Tempo ändern sich nicht. In der Grafikstufe „Schnell“ sind die Wandbilder wie bisher abgeschaltet.
+
+**Tests**
+- Neu in `tests/run.js`: Admin-Schutz (Spiel enthält einen vollständigen Schlüsselsatz und keine alten Prüfwerte; das echte Spiel lehnt den früheren Code ab; Einträge im Browser-Speicher machen niemanden zum Admin) und die Belohnungs-Codes (1.000 Coins mit 24-Stunden-Sperre, 500 Juwelen, Rang-Code gelöscht).
+- Neu in `tests/online.js`: Konten-Anfragen ohne, mit falscher oder mit einer für etwas anderes ausgestellten Unterschrift werden abgelehnt; ein Gast ohne Admin bekommt beim Gastgeber keine Kräfte, ein Gast mit Admin-Code schon; abgefangene Unterschriften für eine andere Lobby oder einen anderen Spieler gelten nicht.
+- Neu in `tests/zombies.js`: Die leichteren ersten Runden sind festgehalten (Anzahl, Leben, keine Sprinter und Krabbler in Runde 1–3, Schaden eines Treffers).
+- Neu in `tests/grafik.js`: Die Wandbilder aller 12 Welten lassen sich malen, kein Feld bleibt leer, die entfernten Motive kommen nirgends mehr vor.
+- Der echte Admin-Code und die echten Code-Wörter stehen nicht im Projekt. Die Tests arbeiten mit einer Kopie des Spiels, in der ein Test-Schlüsselsatz und Test-Wörter eingesetzt sind; dass das echte Spiel mit den echten Wörtern und dem echten Admin-Code funktioniert, wurde einmal von Hand im Test-Browser nachgeprüft.
+- Alle Spiel-Tests (`npm test`, 11 Testdateien, @@NPM@@ Prüfungen), der Launcher-Test (@@LAU@@ Prüfungen), `test:dienst` (@@DIE@@ Prüfungen gegen den echten Online-Dienst) und `test:maus` (@@MAU@@ Prüfungen) liefen mit dieser Fassung durch.
+
+**Nicht geprüft**
+- **Ob sich Zombies jetzt richtig anfühlen,** lässt sich nur beim Spielen beurteilen – hier sind nur die Zahlen geprüft. Bitte ausprobieren und sagen, ob es passt.
+- Der Admin-Schutz wurde im Test-Browser und zwischen zwei Spielfenstern auf demselben Rechner geprüft, nicht auf echten Handys und nicht in der Windows-exe des Launchers.
+- **Beobachtung aus der Testumgebung:** Bei zwei Spielfenstern läuft das Fenster des Gastes dort zeitweise nur mit 0,3–10 Bildern pro Sekunde, das des Gastgebers mit 25–30. Das ist auch mit 0.13.1-beta so und liegt in dieser Umgebung an der Bilddarstellung ohne Grafikkarte, nicht am Spielcode (gemessen). Ob Gäste auf echten Geräten stärker ruckeln als Gastgeber, ließ sich hier nicht klären. Einige Wartezeiten im Online-Test sind deshalb großzügiger.
+- Die neuen Wandbilder wurden als Vorlage und auf Bildern aus dem Test-Browser angesehen (Neonkreuzung, Kristallhöhle, Zombie-Karte), nicht auf jeder Karte einzeln und nicht auf echten Geräten.
+
 ## 0.13.1-beta – Zombies zu zweit repariert, Start-Waffe mit Details
 
 **Fehler behoben**

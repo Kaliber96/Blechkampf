@@ -37,6 +37,19 @@ npm run test:dienst      Freunde, Lobby und Match gegen den echten Online-Dienst
 npm run test:maus        Maus fangen, Zielen und Esc/Pause mit echten Tasten im Browserfenster (braucht xvfb und xdotool)
 ```
 
+## Admin-Code
+
+Der Admin-Code steht nirgends im Projekt – das Repository ist öffentlich. Im Spiel liegt nur ein Schlüsselsatz (`const ADMP=…`): der öffentliche Teil eines Schlüsselpaars und der geheime Teil, verschlüsselt mit dem Admin-Code. Das Admin-Gerät unterschreibt damit, was andere Spiele ausführen sollen (Konten ändern, Kräfte in einer fremden Lobby); die anderen prüfen die Unterschrift.
+
+```
+node tools/dev/admin-code.js --neu                    neuen Code würfeln, Schlüsselsatz ins Spiel eintragen, Code EINMAL anzeigen
+BD_ADMIN='EIGENER-CODE' node tools/dev/admin-code.js   dasselbe mit einem selbst gewählten Code (mindestens 10 Zeichen)
+```
+
+Danach Version erhöhen, testen, veröffentlichen. Der alte Code gilt dann nicht mehr; jedes Admin-Gerät gibt den neuen einmal unter Einstellungen → „Code einlösen“ ein. Den Code nie in Dateien, Tests oder Commit-Texte schreiben.
+
+Für Tests: `tests/lib.js` setzt in die Test-Kopie des Spiels einen eigenen Schlüsselsatz mit Test-Code ein (`L.ADM`). Die Verschlüsselungs-Funktionen des Browsers gibt es nur auf sicheren Seiten – Tests, die Admin brauchen, öffnen das Spiel deshalb mit `https:true`. Die Wörter der Belohnungs-Codes stehen ebenfalls nicht im Projekt (im Spiel nur als Prüfzahl); `tests/run.js` tauscht sie in der Test-Kopie gegen Test-Wörter.
+
 ## Grafikstufen
 
 | Stufe | Auflösung | Texturen | Schatten |

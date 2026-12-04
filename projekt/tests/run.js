@@ -36,13 +36,54 @@ const GOOD=JSON.stringify({pid:'testspieler',v:1,xp:5000,coins:777,own:{s:[0],h:
    const c2=await t.p.evaluate(()=>__T.PROG.coins);check(c2>150,'Tagesbonus bleibt nach Neuladen gespeichert',{coins:c2});await t.close()}
 
   console.log('3) Codes');
-  {const t=await L.open();await L.toMenu(t);const st=()=>t.p.evaluate(()=>({c:__T.PROG.coins,g:__T.gems(),a:!!__T.opt.admin}));const s0=await st();
+  {const t=await L.open({https:true});await L.toMenu(t);const st=()=>t.p.evaluate(()=>({c:__T.PROG.coins,g:__T.gems(),a:__T.admOn()}));const s0=await st();
    await L.code(t,'kalle50');let s=await st();check(s.c===s0.c+50000,'Code kalle50 gibt 50.000 Coins');
    await L.code(t,' KALLE50 ');s=await st();check(s.c===s0.c+100000,'Groß-/Kleinschreibung und Leerzeichen egal');
-   await L.code(t,'420z');s=await st();check(s.a,'Code 420z schaltet Admin frei');
+   // Der echte Admin-Code steht nirgends im Projekt: Die Test-Kopie des Spiels hat einen eigenen Schlüsselsatz mit Test-Code (siehe tests/lib.js)
+   await L.code(t,L.ADM);s=await st();check(s.a,'Admin-Code schaltet Admin frei (Test-Code der Test-Kopie)');
    await L.code(t,'AUS');s=await st();check(!s.a,'AUS schaltet Admin ab');
-   for(const c of['SB6J-6HTC-FHUP','UBXW-KA7Y-3T42','4VGJ-XUVX-SL9C','Y6NG-7VC5-EUPS','FALSCH123']){const f=await L.code(t,c);const s2=await st();check(/Falscher Code/.test(f)&&s2.c===s.c&&s2.g===s.g&&!s2.a,'Abgelöster/falscher Code wird abgelehnt: '+c)}
+   await L.code(t,' '+L.ADM.toLowerCase().replace(/-/g,' ')+' ');s=await st();check(s.a,'Admin-Code: Groß-/Kleinschreibung, Leerzeichen und Bindestriche egal');await L.code(t,'AUS');s=await st();
+   for(const c of['SB6J-6HTC-FHUP','UBXW-KA7Y-3T42','4VGJ-XUVX-SL9C','Y6NG-7VC5-EUPS','FALSCH123','420z',L.ADM+'X']){const f=await L.code(t,c);const s2=await st();check(/Falscher Code/.test(f)&&s2.c===s.c&&s2.g===s.g&&!s2.a,'Abgelöster/falscher Code wird abgelehnt: '+c)}
    await t.close()}
+  // Coins- und Juwelen-Code: Die echten Wörter stehen nicht im (öffentlichen) Projekt, im Spiel liegen nur ihre Prüfzahlen.
+  // Der Test tauscht in seiner Kopie des Spiels die beiden Prüfzahlen gegen die von Test-Wörtern und prüft damit den Ablauf.
+  {const fnv=w=>{let h=2166136261;for(const c of String(w).trim().toUpperCase()){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h},src=require('fs').readFileSync(L.FILE,'utf8');
+   const zahlen=[...src.matchAll(/admHash\(v\)===(\d+)/g)].map(m=>m[1]);
+   check(zahlen.length===3,'Im Spiel gibt es genau drei Belohnungs-Codes (Coins alle 24 Stunden, Juwelen, kalle50)',zahlen.length);
+   check(!['3162531535','562162600','2979010075'].some(z=>src.includes('==='+z))&&!/admHash\(v\)===\d+\)\{const rk=myRank\(\)/.test(src),'Der Code „nächster Rang“ ist gelöscht, die früheren Coins- und Juwelen-Wörter gelten nicht mehr');
+   const patch=s=>{const a=/admHash\(v\)===\d+(?=\)\{const left=)/g,b=/admHash\(v\)===\d+(?=\)\{PROG\.gems=gems\(\)\+500)/g;if((s.match(a)||[]).length!==1||(s.match(b)||[]).length!==1)throw new Error('Code-Stellen im Spiel nicht gefunden');
+     return s.replace(a,'admHash(v)==='+fnv('TESTMUENZEN')).replace(b,'admHash(v)==='+fnv('TESTJUWELEN'))};
+   const t=await L.open({patch});await L.toMenu(t);const st=()=>t.p.evaluate(()=>({c:__T.PROG.coins,g:__T.gems(),rk:__T.PROG.xp}));const s0=await st();
+   let m=await L.code(t,'testmuenzen');let s=await st();check(s.c===s0.c+1000&&/1\.000 Coins/.test(m),'Coins-Code gibt 1.000 Coins',{vorher:s0.c,nachher:s.c,m});
+   m=await L.code(t,' TestMuenzen ');let s2=await st();check(s2.c===s.c&&/Schon abgeholt/.test(m),'Coins-Code: innerhalb von 24 Stunden kein zweites Mal',m);
+   await t.p.evaluate(()=>{__T.PROG.c24=Date.now()-25*36e5});m=await L.code(t,'TESTMUENZEN');s2=await st();check(s2.c===s.c+1000,'Coins-Code: nach 24 Stunden wieder möglich',{m});
+   m=await L.code(t,'testjuwelen');let s3=await st();check(s3.g===s2.g+500&&/500 Juwelen/.test(m),'Juwelen-Code gibt 500 Juwelen',{vorher:s2.g,nachher:s3.g,m});
+   m=await L.code(t,'TestJuwelen');const s4=await st();check(s4.g===s3.g+500&&s4.c===s3.c&&s4.rk===s0.rk,'Juwelen-Code geht mehrfach; Coins und Rang bleiben dabei unverändert',{g:s4.g,c:s4.c});
+   check(t.errs.length===0,'Codes: keine JavaScript-Fehler',t.errs.slice(0,4));await t.close()}
+
+
+  console.log('3b) Admin-Schutz');
+  {// Das Spiel, wie es veröffentlicht wird (mit seinem echten Schlüsselsatz): weder der frühere Code noch der Test-Code schalten etwas frei
+   const src=require('fs').readFileSync(L.FILE,'utf8');
+   const m=/const ADMP=\{x:'[\w-]{43}',y:'[\w-]{43}',s:'[\w-]{22}',n:(\d+),iv:'[\w-]{16}',c:'[\w-]{79}'\};/.exec(src);
+   check(!!m&&+m[1]>=100000,'Im Spiel steht ein vollständiger Schlüsselsatz (öffentlicher Teil + verschlüsselter geheimer Teil)',m?m[1]+' Runden':'fehlt');
+   check(!/const ADMH=|const ADMKH=|function admKey\(/.test(src),'Die alten, schwachen Prüfwerte für den Admin-Code sind entfernt');
+   const t=await L.open({https:true,echtAdm:true});await L.toMenu(t);
+   for(const c of['420z','420Z',L.ADM]){const f=await L.code(t,c);check(/Falscher Code/.test(f)&&!await t.p.evaluate(()=>__T.admOn()||!!__T.opt.admin||!!__T.opt.admK),'Echtes Spiel lehnt ab: '+(c===L.ADM?'Test-Code':'früherer Code '+c),f)}
+   await t.close()}
+  {// Ein von Hand gesetzter Schalter im Browser-Speicher genügt nicht – mit und ohne erfundenem Schlüssel
+   const PRG=JSON.stringify({tut:2,xp:500,day:'x'});
+   for(const[was,o]of[['nur der Schalter',{admin:true,admA:{god:true}}],['Schalter mit erfundenem Schlüssel',{admin:true,admK:'A'.repeat(43)}],['Schalter mit dem früheren Schlüssel-Format',{admin:1,admK:'1x2y3z4abcd'}]]){
+     const t=await L.open({https:true,ls:{'blechduell-prog':PRG,'blechduell-opt':JSON.stringify({mode:'solo',nick:'T',gfx:'schnell',...o})}});await L.toMenu(t);
+     const r=await t.p.evaluate(()=>{__T.openAdm();const g=JSON.parse(localStorage.getItem('blechduell-opt'));return{an:__T.admOn(),knopf:getComputedStyle(document.querySelector('#admOpen')).display!=='none',menue:document.querySelector('#adm').classList.contains('on'),gespeichert:!!g.admin||!!g.admK}});
+     check(!r.an&&!r.knopf&&!r.menue&&!r.gespeichert,'Kein Admin durch Eintrag im Browser-Speicher: '+was,r);
+     if(was==='nur der Schalter'){await L.start(t,'dm');const sp=await t.p.evaluate(()=>{const me=__T.me();return{kraft:!!me.adm,knopf:document.querySelector('#admB').classList.contains('on')}});check(!sp.kraft&&!sp.knopf,'… auch im Spiel: keine Admin-Kräfte, kein Blitz-Knopf',sp)}
+     await t.close()}
+   // Gegenprobe: Mit dem passenden geheimen Schlüssel bleibt Admin nach dem Laden an
+   const t=await L.open({https:true,ls:{'blechduell-prog':PRG,'blechduell-opt':JSON.stringify({mode:'solo',nick:'T',gfx:'schnell',admin:true,admK:await L.admK()})}});await L.toMenu(t);
+   const r=await t.p.evaluate(()=>({an:__T.admOn(),knopf:getComputedStyle(document.querySelector('#admOpen')).display!=='none'}));
+   check(r.an&&r.knopf,'Mit passendem Schlüssel bleibt Admin nach dem Laden an',r);
+   check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,3));await t.close()}
 
   console.log('4) Spieltempo bei niedriger Framerate (ab ~10 FPS muss das Spiel in Echtzeit laufen)');
   {const t=await L.open({vp:{width:320,height:180}});await L.toMenu(t);await L.start(t,'dm');const cdp=await t.p.context().newCDPSession(t.p);
@@ -51,7 +92,7 @@ const GOOD=JSON.stringify({pid:'testspieler',v:1,xp:5000,coins:777,own:{s:[0],h:
      console.log(`  CPU-Drossel ${rate}x: ${r.fps} FPS · Spielzeit/Echtzeit ${r.tempo}`);if(r.fps>=12)check(r.tempo>0.93&&r.tempo<1.07,'Echtzeit bei '+r.fps+' FPS')}
    check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,5));await t.close()}
   console.log('5) Komplettes Match bis zum Ende, Revanche, zurück ins Menü');
-  {const t=await L.open({vp:{width:320,height:180}});await L.toMenu(t);await L.code(t,'420z');
+  {const t=await L.open({vp:{width:320,height:180},https:true});await L.toMenu(t);await L.code(t,L.ADM);
    const win=async()=>{for(let i=0;i<8;i++){await t.p.evaluate(()=>document.querySelector('#admKill').click());await t.p.waitForTimeout(4500);if(await t.p.evaluate(()=>__T.G().state==='end'))return true}return false};
    await t.p.evaluate(()=>{document.querySelector('#mpSolo').click();document.querySelector('[data-k="dmb"] [data-v="7"]').click();document.querySelector('[data-k="kl"] [data-v="10"]').click()});
    await L.start(t,'dm');check(await win()&&(await t.ov()).includes('end'),'Match endet, Ergebnis-Bildschirm erscheint',await t.ov());

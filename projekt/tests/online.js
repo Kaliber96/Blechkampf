@@ -12,7 +12,8 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
     return!!q&&typeof q==='object'&&typeof q.connectionId==='string'&&(q.type==='data'||q.type==='media')&&(m.type==='CANDIDATE'?!!q.candidate&&typeof q.candidate==='object':!!q.sdp&&typeof q.sdp==='object')};
   srv.on('message',(client,m)=>{if(okMsg(m))return;kaputt++;m.type='UNGUELTIG';try{client.getSocket().close()}catch(e){}});
   const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
-  const mk=(nick,pid)=>L.open({peer,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
+  // https: Der Admin-Schutz braucht die eingebaute Verschlüsselung des Browsers – die gibt es nur auf gesicherten Seiten (wie auf der echten Website)
+  const mk=(nick,pid)=>L.open({peer,https:true,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
   const A=await mk('Anna','aaaaaa1111'),B=await mk('Ben','bbbbbb2222');await L.toMenu(A);await L.toMenu(B);
 
   console.log('\n10 · Freunde');
@@ -80,16 +81,20 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await B.p.keyboard.down('KeyW');await B.p.waitForTimeout(2500);await B.p.keyboard.up('KeyW');
   const p1=await A.p.evaluate(()=>{const p=__T.G().players.find(p=>p.remote);return[p.x,p.y]});
   check(Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>20,'Eingaben des Gastes kommen beim Host an',[p0.map(Math.round),p1.map(Math.round)]);
-  // Klettern: Steht ein Roboter beim Host auf einer Kiste, muss der Gast ihn in derselben Höhe sehen – auch seinen eigenen
+  // Klettern: Steht ein Roboter beim Host auf einer Kiste, muss der Gast ihn in derselben Höhe sehen – auch seinen eigenen.
+  // Großzügige Wartezeit (30 s): In der Cloud-Testumgebung läuft das zweite Spielfenster (der Gast) zeitweise nur mit 0,3–10 Bildern pro Sekunde,
+  // während der Gastgeber 25–30 schafft – gemessen auch mit 0.13.1-beta, unabhängig von der Startreihenfolge. Die Zeit geht in der Bilddarstellung des
+  // Browsers ohne Grafikkarte verloren, nicht im Spielcode. Auf echten Geräten nicht nachgeprüft.
   const kist=await A.p.evaluate(()=>{const G=__T.G(),ks=G.map.w.filter(w=>w[4]==='k');if(ks.length<2)return 0;const me=__T.me(),rm=G.players.find(p=>p.remote),auf=(p,w)=>Object.assign(p,{x:w[0]+w[2]/2,y:w[1]+w[3]/2,z:0,vz:0,fz:75,vx:0,vy:0,kx:0,ky:0});auf(me,ks[0]);auf(rm,ks[1]);me.hp=rm.hp=9999;return ks.length});
   if(!kist)console.log('  – nicht geprüft: Höhen-Abgleich (auf dieser Karte stehen keine zwei Kisten)');
-  else{const hoch=await wait(B.p,()=>{const G=__T.G(),me=G.players.find(p=>p.tag==='DU'),host=G.players.find(p=>p.tag!=='DU'&&!p.bot&&p.name!==me.name)||G.players[0],h=p=>Math.round((p.z||0)+(p.fz||0));return h(me)===75&&h(host)===75?[h(me),h(host)]:null},6000);
+  else{const hoch=await wait(B.p,()=>{const G=__T.G(),me=G.players.find(p=>p.tag==='DU'),host=G.players.find(p=>p.tag!=='DU'&&!p.bot&&p.name!==me.name)||G.players[0],h=p=>Math.round((p.z||0)+(p.fz||0));return h(me)===75&&h(host)===75?[h(me),h(host)]:null},30000);
     check(!!hoch,'Höhe wird abgeglichen: Der Gast sieht den Gastgeber und sich selbst oben auf der Kiste',hoch||await B.p.evaluate(()=>__T.G().players.map(p=>[p.tag,Math.round((p.z||0)+(p.fz||0))])))}
 
   console.log('\n12b · Admin: Konten anderer Spieler (Freund in derselben Lobby)');
   // Anna hat den Admin-Code eingegeben; Ben ist ihr Freund und sitzt in ihrer Lobby
   const realB=await B.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv]);
-  await A.p.evaluate(()=>{__T.opt.admin=true;__T.opt.admK=__T.admKey('420z');__T.openAdm('acc')});
+  const frei=await L.code(A,L.ADM);check(/freigeschaltet/.test(frei),'Anna schaltet Admin mit dem Code frei (Test-Code der Test-Kopie)',frei);
+  await A.p.evaluate(()=>__T.openAdm('acc'));
   const rowSel=()=>{const r=document.querySelector('#admAccL .admrow[data-k=BBBBBB]');if(!r)return null;const I=[...r.querySelectorAll('input')];return I.length===3&&!I[0].disabled?I.map(i=>+i.value):null};
   const rowB=await wait(A.p,rowSel,12000);
   check(!!rowB&&rowB.join()===realB.join(),'Admin sieht Coins, Juwelen und Level des Mitspielers',[rowB,realB]);
@@ -102,16 +107,55 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   check(!!note,'Der Mitspieler bekommt einen Hinweis, dass sein Konto geändert wurde',note&&note.slice(0,70));
   const rowB2=await wait(A.p,rowSel,8000);
   check(!!rowB2&&rowB2.join()==='7777,55,12','… und der Admin sieht danach die neuen Werte',rowB2);
-  // Ohne gültigen Schlüssel wird nichts verändert
-  const bad=await A.p.evaluate(async()=>{const d=await __T.frAsk('BBBBBB',{...__T.frMe(),t:'adm',op:'set',ak:'falsch',v:{co:1,ge:1,lv:1}},6000);return d&&d.t});
-  const stillB=await B.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv]);
-  check(bad==='no'&&stillB.join()==='7777,55,12','Ohne gültigen Admin-Schlüssel wird die Änderung abgelehnt',[bad,stillB]);
-  // Ein gewöhnlicher Spieler (Ben, ohne Admin) kann Annas Konto nicht anfassen – auch nicht mit geratenem Schlüssel
+  // Ohne gültige Unterschrift wird nichts verändert
+  const kontoB=()=>B.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv].join());
+  const bad=await A.p.evaluate(async()=>{const ms=[],q=async sg=>{const t0=performance.now(),d=await __T.frAsk('BBBBBB',{...__T.frMe(),t:'adm',op:'set',sg,v:{co:1,ge:1,lv:1}},15000);ms.push(Math.round(performance.now()-t0));return d&&d.t};return{antwort:[await q('falsch'),await q('A'.repeat(86)),await q(undefined)],ms,dienst:__T.FR.ok&&!__T.FR.peer.disconnected}});
+  check(bad.antwort.join()==='no,no,no'&&await kontoB()==='7777,55,12','Ohne gültige Unterschrift wird die Änderung abgelehnt',[bad,await kontoB()]);
+  // Eine echte Unterschrift gilt nur für genau die unterschriebene Anfrage. Wer sie abfängt, kann damit nichts anderes anstellen:
+  // nicht andere Werte setzen, nicht ein anderes Konto ändern, nicht aus „ansehen“ ein „ändern“ machen.
+  const fremd=await A.p.evaluate(async()=>{const q=async(sg,v)=>{const d=await __T.frAsk('BBBBBB',{...__T.frMe(),t:'adm',op:'set',sg,v},15000);return d&&d.t},S=m=>__T.admSign(m),K=__T.admMsgK;
+    const s1=await S(K('AAAAAA','BBBBBB','set',{co:7777,ge:55,lv:12})),s2=await S(K('AAAAAA','CCCCCC','set',{co:1,ge:1,lv:1})),s3=await S(K('AAAAAA','BBBBBB','get'));
+    return{laenge:s1.length,andereWerte:await q(s1,{co:1,ge:1,lv:1}),anderesKonto:await q(s2,{co:1,ge:1,lv:1}),ansehenStattAendern:await q(s3,{co:1,ge:1,lv:1}),fuerBen:s1}});
+  check(fremd.laenge===86&&fremd.andereWerte==='no'&&fremd.anderesKonto==='no'&&fremd.ansehenStattAendern==='no'&&await kontoB()==='7777,55,12','Eine Unterschrift gilt nur für genau ihre Anfrage (andere Werte, anderes Konto, andere Art: abgelehnt)',{...fremd,fuerBen:undefined,konto:await kontoB()});
+  // Ein gewöhnlicher Spieler (Ben, ohne Admin) kann Annas Konto nicht anfassen – weder mit dem früheren Code noch mit einer abgefangenen Unterschrift von Anna
   const realA=await A.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv]);
-  const bad2=await B.p.evaluate(async()=>{const d=await __T.frAsk('AAAAAA',{...__T.frMe(),t:'adm',op:'set',ak:'420z',v:{co:5,ge:5,lv:5}},6000);return d&&d.t});
+  const bad2=await B.p.evaluate(async sgA=>{const q=async x=>{const d=await __T.frAsk('AAAAAA',{...__T.frMe(),t:'adm',op:'set',v:{co:5,ge:5,lv:5},...x},15000);return d&&d.t};return[await q({ak:'420z',sg:'420z'}),await q({sg:sgA}),await q({sg:await __T.admSign('x')})]},fremd.fuerBen);
   const stillA=await A.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv]);
-  check(bad2==='no'&&stillA.join()===realA.join(),'Der Klartext-Code allein reicht nicht als Schlüssel',[bad2,stillA]);
-  await A.p.evaluate(()=>{document.querySelector('#admDone').click();__T.opt.admin=false;delete __T.opt.admK});
+  check(bad2.join()==='no,no,no'&&stillA.join()===realA.join(),'Ohne Admin-Schlüssel: früherer Code und abgefangene Unterschrift werden abgelehnt',[bad2,stillA]);
+  await A.p.evaluate(()=>document.querySelector('#admDone').click());
+
+  console.log('\n12c · Admin-Kräfte als Gast in einer fremden Lobby');
+  // Ben ist Gast. Der Gastgeber (Anna) rechnet das Spiel – er darf Bens Admin-Kräfte nur mit gültiger Unterschrift für genau diese Lobby annehmen.
+  const gastAdm=()=>A.p.evaluate(()=>{const p=__T.G().players.find(p=>p.remote);return p&&p.adm?Object.keys(p.adm).join():''});
+  const annaLebt=()=>A.p.evaluate(()=>{const m=__T.me();m.hp=9999;return!!m.alive});
+  await wait(A.p,()=>__T.G().state==='play'&&__T.me().alive,12000);
+  await B.p.evaluate(()=>{__T.NET.r.presence({adm:1,ka:7})});await B.p.waitForTimeout(1500);
+  check(await gastAdm()===''&&await annaLebt(),'Gast ohne Admin: behauptete Kräfte und „Alle Gegner erledigen“ werden ignoriert',[await gastAdm(),await annaLebt()]);
+  await B.p.evaluate(()=>{__T.NET.r.presence({adm:1,ka:8,adk:'B'.repeat(86)})});await B.p.waitForTimeout(1500);
+  check(await gastAdm()===''&&await annaLebt(),'… auch mit erfundener Unterschrift',[await gastAdm(),await annaLebt()]);
+  await B.p.evaluate(()=>{__T.NET.r.presence({adm:0})});
+  // Jetzt gibt Ben den Admin-Code ein und schaltet den Gott-Modus an
+  const freiB=await L.code(B,L.ADM);await B.p.evaluate(()=>{__T.opt.admA={god:true};__T.applyAdm()});
+  const g1=await wait(A.p,()=>{const p=__T.G().players.find(p=>p.remote);return p&&p.adm&&p.adm.god},20000);
+  check(/freigeschaltet/.test(freiB)&&!!g1,'Gast mit Admin-Code: Kräfte gelten beim Gastgeber',[freiB.slice(0,22),await gastAdm()]);
+  // Abgefangene Unterschrift: für eine andere Lobby oder einen anderen Spieler ausgestellt → gilt hier nicht
+  const echt=await B.p.evaluate(()=>__T.NET.r.peers().find(q=>q.sameTab).presence.adk);
+  await B.p.evaluate(async()=>{__T.NET.r.presence({adk:await __T.admSign(__T.admMsgL('ZZZZ',__T.myPeer()))})});
+  const g2=await wait(A.p,()=>{const p=__T.G().players.find(p=>p.remote);return p&&!p.adm},20000);
+  await B.p.evaluate(async()=>{__T.NET.r.presence({adk:await __T.admSign(__T.admMsgL(__T.NET.code,'jemand-anders'))})});await B.p.waitForTimeout(1200);
+  check(!!g2&&await gastAdm()==='','Unterschrift für eine andere Lobby oder einen anderen Spieler gilt nicht',[!!g2,await gastAdm()]);
+  await B.p.evaluate(sg=>{__T.NET.r.presence({adk:sg})},echt);
+  const g3=await wait(A.p,()=>{const p=__T.G().players.find(p=>p.remote);return p&&p.adm&&p.adm.god},20000);
+  check(typeof echt==='string'&&echt.length===86&&!!g3,'Mit der richtigen Unterschrift gelten die Kräfte wieder',[echt&&echt.length,await gastAdm()]);
+  // „Alle Gegner erledigen“ vom Admin-Gast kommt beim Gastgeber an
+  await wait(A.p,()=>__T.G().state==='play'&&__T.me().alive,12000);
+  await B.p.evaluate(()=>document.querySelector('#admKill').click());
+  const tot=await wait(A.p,()=>__T.G().state==='play'&&!__T.me().alive,20000);
+  check(!!tot,'„Alle Gegner erledigen“ des Admin-Gastes wirkt beim Gastgeber');
+  // Admin aus: Die Kräfte enden auch beim Gastgeber
+  await L.code(B,'AUS');const g4=await wait(A.p,()=>{const p=__T.G().players.find(p=>p.remote);return p&&!p.adm},20000);
+  check(!!g4&&!await B.p.evaluate(()=>__T.admOn()),'Admin aus: Kräfte enden beim Gastgeber',await gastAdm());
+  await L.code(A,'AUS');
 
   console.log('\n13 · Reserve: Antwort über den Vermittlungsdienst geht verloren');
   // Bens Antwort über den Dienst wird unterdrückt – Annas Frage muss dann über die Direktverbindung beantwortet werden

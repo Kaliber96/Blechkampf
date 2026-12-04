@@ -27,7 +27,7 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    check(r&&r.rr===0,'Neue Woche beginnt bei 0 RP',r&&r.rr);
    check(r&&r.e.top.length===3&&r.e.top[0][2]===1&&r.e.top.some(x=>x[0]==='Kalle'&&x[1]===1210),'Abschluss-Fenster zeigt die besten drei – auch den Freund mit seinem Vorwochen-Stand',r&&r.e.top);
    await t.p.evaluate(()=>document.querySelector('#wkOk').click());await t.p.waitForTimeout(300);
-   await t.p.reload();await t.p.waitForTimeout(600);await L.toMenu(t);await t.p.waitForTimeout(2600);
+   await t.p.reload();await t.p.waitForTimeout(2500);await L.toMenu(t);await t.p.waitForTimeout(2600); // 2,5 s wie überall: Bei 0,6 s war der Startbildschirm unter Last noch nicht bereit, der Tastendruck ging ins Leere
    const again=await t.p.evaluate(()=>({pop:document.querySelector('#wkEnd').classList.contains('on'),coins:__T.PROG.coins}));
    check(!again.pop&&again.coins===r.coins,'Belohnung gibt es nur einmal (nach Neuladen kein zweites Fenster)',again);
    // Liga-Reiter

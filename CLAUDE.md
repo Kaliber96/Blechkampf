@@ -53,5 +53,7 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Maus, Zielen, Esc/Pause, Vollbild: Bei jeder Änderung daran zusätzlich `npm run test:maus` (braucht `apt-get install -y xvfb xdotool`). Der Test drückt echte Tasten im
   Browserfenster. Grund: Bei gefangener Maus behält der Browser Esc für sich (gibt die Maus frei, die Taste kommt nie im Spiel an) – die übrigen Tests
   schicken Tasten am Browser vorbei und merken so etwas nicht. Die Maus nie fangen, solange Esc noch gedrückt ist (der Browser nimmt sie beim Loslassen wieder weg).
+- Admin-Code und die Wörter der Belohnungs-Codes stehen nirgends im Projekt (im Spiel nur als Schlüsselsatz bzw. Prüfzahl) – nie in Dateien, Tests oder Commit-Texte schreiben.
+  Code wechseln: `node tools/dev/admin-code.js --neu` (siehe `projekt/README.md`). Tests, die Admin brauchen, öffnen das Spiel mit `https:true` (die Verschlüsselung des Browsers gibt es nur auf sicheren Seiten).
 - `kennung` und `url` in `projekt/website.json` nie ändern – installierte Launcher hängen daran.
 - In der Cloud nicht prüfbar: echte Handys (Installation auf dem Home-Bildschirm) und die Ausführung der Windows-exe.
