@@ -36,7 +36,7 @@ exports.open=async function(opts={}){
   const adr=(opts.https?'https':'http')+'://blechduell.test/';
   await p.route(adr+'**',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:tmp,contentType:'text/html; charset=utf-8'}):r.fulfill({status:404,body:''}));
   await p.goto(adr);await p.waitForTimeout(2500);
-  return{b,p,errs,ov:()=>p.evaluate(()=>[...document.querySelectorAll('.ov.on')].map(e=>e.id).join()),close:async()=>{await b.close();fs.rmSync(dir,{recursive:true,force:true})}};
+  return{b,p,errs,file:tmp,ov:()=>p.evaluate(()=>[...document.querySelectorAll('.ov.on')].map(e=>e.id).join()),close:async()=>{await b.close();fs.rmSync(dir,{recursive:true,force:true})}};
 };
 // Startbildschirm wegtippen und Start-Popups schließen
 exports.toMenu=async function(t){const{p,ov}=t;await p.keyboard.press('Enter');await p.waitForTimeout(1500);

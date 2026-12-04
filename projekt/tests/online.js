@@ -182,6 +182,10 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const m1=await meldung(C,'Andere Spielversion beim Gastgeber');
   check(!!m1&&m1.includes(V)&&m1.includes('0.0.1-anders'),'Gast mit anderer Version: klare Meldung mit beiden Versionsnummern',m1);
   check(await C.p.evaluate(()=>!__T.NET&&document.querySelector('#menu').classList.contains('on')),'… und er ist zurück im Menü statt in einer kaputten Lobby');
+  // Ab 0.14.1-beta: Wer die ältere Version hat, bekommt zusätzlich den Knopf „Jetzt aktualisieren“ – der mit der neueren nicht
+  const up1=await C.p.evaluate(()=>{const e=document.querySelector('#invPop');return{an:e.classList.contains('on'),knopf:!!e.querySelector('#updYes'),text:e.textContent}});
+  check(up1.an&&up1.knopf&&up1.text.includes(V)&&up1.text.includes('0.0.1-anders'),'Gast mit älterer Version: Knopf „Jetzt aktualisieren“ mit beiden Versionsnummern',up1.text);
+  check(await H.p.evaluate(()=>!document.querySelector('#invPop #updYes')),'Gastgeber mit der neueren Version: kein Update-Knopf');
   const D=await mk2('Dora','dddddd5555',altGast);await L.toMenu(D);await tritt(D,c2);
   const m2=await meldung(H,'Dora kann nicht mitspielen');
   check(!!m2&&/andere Spielversion/.test(m2)&&/älter als/.test(m2),'Gastgeber: Meldung, wenn ein Gast mit älterer Fassung beitritt',m2);
@@ -192,6 +196,35 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const m3=await meldung(E,'Andere Spielversion beim Gastgeber');
   check(!!m3&&/älter als 0\.12\.1/.test(m3)&&await E.p.evaluate(()=>!__T.NET),'Gastgeber mit älterer Fassung: Gast bekommt eine klare Meldung und verlässt die Lobby',m3);
   errs2.push(...G2.errs,...E.errs);await G2.close();await E.close();A.errs.push(...errs2);
+
+  console.log('\n14b · Update-Hinweis: Das Spiel merkt selbst, dass es eine neuere Version gibt');
+  { // Die Versionsliste der Website wird im Test durch eine eingebaute Antwort ersetzt (kein Netz nötig)
+   const liste=v=>"'data:application/json,'+encodeURIComponent(JSON.stringify({spiele:[{id:'blechduell',version:'"+v+"'}]}))";
+   const mitListe=v=>s=>s.replace("?'../../spiele.json':''","?'':"+liste(v)).replace('window.__T={','window.__T={VERUP,verCmp,VER:VERSION,');
+   const pop=t=>t.p.evaluate(()=>{const e=document.querySelector('#invPop');return{an:e.classList.contains('on'),knopf:!!e.querySelector('#updYes'),text:e.textContent}});
+   const U=await mk2('Uwe','uuuuuu8888',mitListe('99.0.0'));await L.toMenu(U);await U.p.waitForTimeout(1500);
+   const vc=await U.p.evaluate(()=>[__T.verCmp('0.14.0-beta','0.14.1-beta'),__T.verCmp('0.9.9','0.10.0'),__T.verCmp('1.0.0','0.99.99'),__T.verCmp('0.14.1-beta','0.14.1-beta'),__T.verCmp(undefined,'0.1.0'),__T.verCmp('0.1.0','quatsch')]);
+   check(vc.join()==='-1,-1,1,0,-1,1','Versionsvergleich rechnet richtig (auch 0.9.9 < 0.10.0 und „keine Version“ = älter)',vc);
+   let u=await pop(U);check(u.an&&u.knopf&&u.text.includes('99.0.0')&&u.text.includes(V),'Neuere Version auf der Website: Hinweis mit Knopf erscheint im Menü von selbst',u.text);
+   // Ohne „Später“ gibt es keine Lobby mit der alten Version
+   await U.p.evaluate(()=>{document.querySelector('#invPop').classList.remove('on');document.querySelector('#mpOnline').click()});await U.p.waitForTimeout(300);await U.p.click('#mkLobby');await U.p.waitForTimeout(1500);
+   u=await pop(U);check(u.an&&u.knopf&&await U.p.evaluate(()=>!__T.NET),'„Lobby erstellen“ mit alter Version: erst kommt der Update-Hinweis, es entsteht keine Lobby',u.text);
+   // „Später“: Hinweis weg, Lobby lässt sich erstellen
+   await U.p.click('#updNo');await U.p.click('#mkLobby');const cu=await wait(U.p,()=>__T.NET&&__T.NET.code);
+   check(!!cu&&!(await pop(U)).an,'„Später“: Der Hinweis verschwindet und die Lobby wird erstellt',cu);
+   await U.p.evaluate(()=>document.querySelector('#lLeave')&&document.querySelector('#lLeave').click());
+   // „Jetzt aktualisieren“: Die neue Spieldatei liegt bereit (hier: dieselbe Datei mit Versionsnummer 99.0.0) – das Spiel lädt sie und startet neu
+   const W=await mk2('Wim','wwwwww9999',mitListe('99.0.0'));await L.toMenu(W);await W.p.waitForTimeout(1500);
+   const vor=await W.p.evaluate(()=>__T.VER);require('fs').writeFileSync(W.file,require('fs').readFileSync(W.file,'utf8').replace(/const VERSION='[^']+';/,"const VERSION='99.0.0';"));
+   await W.p.click('#updYes');const nach=await wait(W.p,()=>window.__T&&__T.VER==='99.0.0'&&__T.VER,20000);
+   check(vor===V&&nach==='99.0.0','„Jetzt aktualisieren“ lädt die neue Fassung und startet das Spiel damit neu',{vorher:vor,nachher:nach});
+   await W.p.waitForTimeout(3500);check(!(await pop(W)).knopf,'Nach dem Update erscheint kein Hinweis mehr');
+   // Gleiche Version auf der Website: kein Hinweis. Update nicht ladbar: klare Meldung statt Endlosschleife.
+   const X=await mk2('Xaver','xxxxxx1010',mitListe(V));await L.toMenu(X);await X.p.waitForTimeout(1500);check(!(await pop(X)).an,'Website hat dieselbe Version: kein Hinweis');
+   await X.p.evaluate(()=>{__T.VERUP.tries=1;__T.VERUP.neu='99.0.0';__T.VERUP.nein='';document.querySelector('#mpOnline').click()});await X.p.waitForTimeout(300);await X.p.click('#mkLobby');await X.p.waitForTimeout(300);await X.p.click('#updYes');
+   const fm=await wait(X.p,()=>{const t=document.querySelector('#invPop').textContent;return /konnte nicht geladen werden/.test(t)&&t},15000);
+   check(!!fm&&await X.p.evaluate(()=>__T.VER)===V,'Update nicht ladbar (Datei unverändert): klare Meldung, das Spiel läuft weiter',fm);
+   A.errs.push(...U.errs,...W.errs,...X.errs);await U.close();await W.close();await X.close()}
 
   console.log('\n15 · Klassik online: alle mit dem Blaster');
   // Beide haben im Arsenal die AK-47 mit Aufsätzen ausgerüstet. In Klassik zählt das nicht – beim Gastgeber nicht und beim Gast nicht.
