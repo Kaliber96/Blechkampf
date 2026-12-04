@@ -117,5 +117,26 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    const acc=await t.p.evaluate(()=>({c:__T.PROG.coins,g:__T.gems(),l:__T.admAcc().lv,saved:JSON.parse(localStorage.getItem('blechduell-prog')).coins}));
    check(acc.c===4321&&acc.g===99&&acc.l===17&&acc.saved===4321,'Ändern und Speichern wirkt und wird gesichert',acc);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
+  console.log('\n18 · Klassik: keine Waffen aus dem Arsenal');
+  {const PRW={...PR,wo:{ak47:1}},OPW={...OP,wpn:'ak47',wat:{ak47:[1,1,1,1]},bots:3,diff:'schwer'};
+   const t=await L.open({ls:{'blechduell-prog':JSON.stringify(PRW),'blechduell-opt':JSON.stringify(OPW)},patch:s=>s.replace('window.__T={','window.__T={mkP,myWp,')});await L.toMenu(t);
+   const ak=await t.p.evaluate(()=>__T.myWp().slice(0,5));
+   check(ak[0]===4&&ak.slice(1).every(x=>x===1),'Im Arsenal ist die AK-47 mit vier Aufsätzen ausgerüstet',ak);
+   await t.p.evaluate(()=>{document.querySelector('#mpSolo').click();document.querySelector('[data-k="gm"] [data-v="rounds"]').click()});
+   const hint=await t.p.evaluate(()=>document.querySelector('#ctlHint').textContent);
+   check(/Klassik: Alle kämpfen mit dem Blaster/.test(hint),'Hinweis im Menü: In Klassik kämpfen alle mit dem Blaster',hint);
+   check(await L.start(t,'rounds'),'Klassik startet');
+   const r=await t.p.evaluate(()=>__T.G().players.map(p=>({n:p.name,wi:p.st.wi,w:p.wp.slice(0,5).join('')})));
+   check(r.length>=2&&r.every(p=>p.wi===0&&p.w==='00000'),'Alle (du und die Bots) haben den Blaster ohne Aufsätze',r);
+   // Gastgeber online: auch Mitspieler bekommen den Blaster. Deathmatch, Online-Training, die Ansicht beim Gast und der Menü-Hintergrund bleiben, wie sie sind.
+   const on=await t.p.evaluate(()=>{const G=__T.G(),o=__T.opt,keep=[G.mode,G.gm,o.gm],AK=[4,1,1,1,1,1,0,0];const mk=(m,g,og)=>{G.mode=m;G.gm=g;o.gm=og;return __T.mkP(5,{name:'X',wp:AK}).wp.slice(0,5).join('')};
+     const r={host:mk('host','rounds','rounds'),hostDm:mk('host','dm','dm'),hostTrain:mk('host','rounds','train'),gast:mk('netc','rounds','rounds'),demo:mk('demo','rounds','rounds')};[G.mode,G.gm,o.gm]=keep;return r});
+   check(on.host==='00000'&&on.hostDm==='41111'&&on.hostTrain==='41111'&&on.gast==='41111'&&on.demo==='41111','Online als Gastgeber: Mitspieler in Klassik mit Blaster; Deathmatch, Online-Training, Gast-Ansicht und Menü-Hintergrund unverändert',on);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
+  {const t=await L.open({ls:{'blechduell-prog':JSON.stringify({...PR,wo:{ak47:1}}),'blechduell-opt':JSON.stringify({...OP,wpn:'ak47',wat:{ak47:[1,1,1,1]}})}});await L.toMenu(t);
+   check(await L.start(t,'dm'),'Deathmatch startet');
+   const w=await t.p.evaluate(()=>{const m=__T.me();return{wi:m.st.wi,w:m.wp.slice(0,5).join('')}});
+   check(w.wi===4&&w.w==='41111','Im Deathmatch zählt die Arsenal-Waffe weiter (AK-47 mit Aufsätzen)',w);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});

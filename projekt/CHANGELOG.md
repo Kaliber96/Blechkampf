@@ -1,5 +1,21 @@
 # Änderungsprotokoll
 
+## 0.13.4-beta – Klassik ohne Arsenal-Waffen
+
+**Spielregel: Im Modus Klassik (Runden mit Perks) zählen die Waffen aus dem Arsenal nicht mehr** (Wunsch von Kaliber96)
+- **Alle kämpfen mit dem Blaster, ohne Aufsätze:** du, die Bots und online auch deine Mitspieler. Stärker wird man in Klassik nur über die Perks nach jeder Runde.
+- Bisher nahm jeder seine Arsenal-Waffe mit, und die Bots bekamen je nach Schwierigkeit zufällige Waffen bis hin zum Sturmgewehr.
+- **Weste und Helm bleiben** – sie sind keine Waffen. Spezialfähigkeiten galten in Klassik schon vorher nicht.
+- **Unverändert:** In Deathmatch, Team-Deathmatch und im Training kämpfst du weiter mit deiner Arsenal-Waffe. Gun Game, Blitz und Zombies haben wie bisher ihre eigenen Waffen. Waffenskins sieht man auch in Klassik (auf dem Blaster).
+- Online entscheidet der Gastgeber: Spielt er Klassik, haben alle den Blaster.
+- Hinweise: unter der Spielart im Menü („Klassik: Alle kämpfen mit dem Blaster …“) und im Arsenal über der Waffenliste.
+
+**Tests**
+- Neu in `tests/modi.js` (Abschnitt 18): Mit ausgerüsteter AK-47 samt Aufsätzen haben in Klassik alle den Blaster ohne Aufsätze; im Deathmatch bleibt die AK-47. Für den Gastgeber online geprüft: Mitspieler bekommen in Klassik den Blaster, im Deathmatch und im Online-Training nicht.
+- Neu in `tests/online.js` (Abschnitt 15): echte Klassik-Partie mit Gastgeber, Gast und Bot – beide Seiten sehen bei allen den Blaster.
+- Gegenprobe: Mit 0.13.3-beta schlägt der neue Test in `tests/modi.js` an drei Stellen an.
+- ERGEBNISSE
+
 ## 0.13.3-beta – Englisch-Modus ohne halb deutsche Texte
 
 **Fehler behoben: Im Englisch-Modus waren viele Texte halb deutsch, halb englisch** (z. B. „Shoot und Benutzen (zusätzlich)“, „Kill streak 5: Überladung – …“)

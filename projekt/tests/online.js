@@ -192,6 +192,19 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const m3=await meldung(E,'Andere Spielversion beim Gastgeber');
   check(!!m3&&/älter als 0\.12\.1/.test(m3)&&await E.p.evaluate(()=>!__T.NET),'Gastgeber mit älterer Fassung: Gast bekommt eine klare Meldung und verlässt die Lobby',m3);
   errs2.push(...G2.errs,...E.errs);await G2.close();await E.close();A.errs.push(...errs2);
+
+  console.log('\n15 · Klassik online: alle mit dem Blaster');
+  // Beide haben im Arsenal die AK-47 mit Aufsätzen ausgerüstet. In Klassik zählt das nicht – beim Gastgeber nicht und beim Gast nicht.
+  {const mk3=(nick,pid)=>L.open({peer,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid,wo:{ak47:1}}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell',wpn:'ak47',wat:{ak47:[1,1,1,1]}})}});
+   const K=await mk3('Kim','kkkkkk8888'),M=await mk3('Mia','mmmmmm9999');await L.toMenu(K);await L.toMenu(M);
+   const c4=await lobby(K);await tritt(M,c4);
+   check(!!await wait(K.p,()=>__T.G().players.some(p=>p.remote),30000),'Gast ist in der Lobby');
+   await K.p.evaluate(()=>{__T.opt.gm='rounds';__T.opt.bots=1;document.querySelector('#lobby').classList.add('on');document.querySelector('#lstart').click()});
+   const waffen=()=>{const G=__T.G();return G.gm==='rounds'&&G.players.length>=3&&(G.state==='play'||G.state==='count')&&G.players.map(p=>p.name+':'+p.st.wi+':'+p.wp.slice(0,5).join(''))};
+   const wk=await wait(K.p,waffen,30000),wm=await wait(M.p,waffen,30000);
+   check(!!wk&&wk.every(x=>/:0:00000$/.test(x)),'Gastgeber: alle (er selbst, der Gast und der Bot) mit dem Blaster ohne Aufsätze',wk);
+   check(!!wm&&wm.every(x=>/:0:00000$/.test(x)),'Gast: sieht bei allen den Blaster, auch bei sich selbst',wm);
+   A.errs.push(...K.errs,...M.errs);await K.close();await M.close()}
   console.log('\n'+[...A.errs,...B.errs].slice(0,8).join('\n'));
   check(A.errs.length+B.errs.length===0,'keine Fehlermeldungen im Verlauf',[...A.errs,...B.errs].slice(0,3));
   check(kaputt===0,'Das Spiel schickt dem Vermittlungsdienst nur Nachrichten im üblichen Aufbau (der echte Dienst trennt sonst die Verbindung)',kaputt);
