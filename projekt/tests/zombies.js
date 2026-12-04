@@ -2,7 +2,7 @@
 const L=require('./lib.js');const{check}=L;
 (async()=>{
   console.log('8) Zombie-Modus');
-  const t=await L.open({vp:{width:480,height:270},patch:s=>s.replace('window.__T={','window.__T={SND,SVOL,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},zmDress,mkZombie,')});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
+  const t=await L.open({vp:{width:480,height:270},patch:s=>s.replace('window.__T={','window.__T={ZB,sfxT:sfx,SND,SVOL,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},zmDress,mkZombie,')});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
   const def=await p.evaluate(()=>{const d=__T.zm.Def(),Z=__T.G().zm;return{rooms:d.rooms.length,names:d.names.length,doors:d.doors.length,doorWalls:d.doors.filter(x=>x.w&&x.w[4]==='D').length,win:d.win.length,st:d.st.length,wb:d.st.filter(s=>s.t==='w').length,perk:d.st.filter(s=>s.t==='perk').length,W:__T.G().map.sz,wbN:Z.wb.length,dO:Z.dO.length}});
   check(def.rooms===14&&def.names===14&&def.doors===19&&def.doorWalls===19&&def.win===24&&def.wb===14&&def.perk===6&&def.wbN===24&&def.dO===19,'Karte: 14 Bereiche, 19 Türen, 24 Fenster, 14 Wandkäufe, 6 Getränke',def);
   // Erreichbarkeit über das Wegfindungs-Gitter: vor dem Öffnen nur die Zentrale, danach alle Bereiche
@@ -73,6 +73,15 @@ const L=require('./lib.js');const{check}=L;
   let rd;for(let i=0;i<80;i++){rd=await p.evaluate(()=>({r:__T.G().zm.r,st:__T.G().state}));if(rd.r>=9&&rd.st==='play')break;await p.waitForTimeout(500)}check(rd.r>=9&&rd.st==='play','Nächste Runde beginnt nach der Schrottbombe',rd);
   if(process.env.BD_BILD)await p.screenshot({path:require('path').join(process.env.BD_BILD,'zombies.png')});
   // Klang der Zombie-Stimme, ohne Lautsprecher gerechnet: alle 4 Laute × 4 Zombie-Arten. Gemessen wird nur – ob es gruselig klingt, kann kein Test hören.
+  // Ton-Begrenzung: Viele Zombie-Geräusche auf einmal dürfen die Tonausgabe nicht überlasten (sonst knackt und stockt der Ton)
+  {const tb=await p.evaluate(()=>{const ZB=__T.ZB,AU=__T.AU(),S=__T.SND;if(!AU.ctx||AU.ctx.state!=='running')return{aus:AU.ctx?AU.ctx.state:'kein Ton'};const me=__T.G().players[0],n={zatk:0,zdie:0},alt={};
+      for(const k in n){alt[k]=S[k];S[k]=function(){n[k]++}}const r={};
+      try{ZB.q.length=0;for(let i=0;i<10;i++)__T.sfxT('zatk',me.x,me.y);r.gleichzeitig=n.zatk;r.last=ZB.q.reduce((a,e)=>a+e[1],0);
+        __T.sfxT('zdie',me.x,me.y);r.wichtig=n.zdie;for(const e of ZB.q)e[0]=0;__T.sfxT('zatk',me.x,me.y);r.danach=n.zatk;__T.sfxT('shoot',me.x,me.y);r.max=ZB.max}
+      finally{for(const k in n)S[k]=alt[k];ZB.q.length=0}return r});
+    check(tb&&tb.gleichzeitig===2&&tb.last<=tb.max,'Ton-Begrenzung: von 10 gleichzeitigen Zombie-Angriffslauten spielen nur 2',tb);
+    check(tb&&tb.wichtig===1,'Wichtige Geräusche (Zombie stirbt) kommen trotz voller Begrenzung durch',tb&&tb.wichtig);
+    check(tb&&tb.danach===3,'Sind die Laute verklungen, ist wieder Platz für neue',tb&&tb.danach)}
   const kl=await p.evaluate(async()=>{const AU=__T.AU();if(!AU.ctx||!window.OfflineAudioContext)return null;const real=AU.ctx,sr=44100,res=[];
     for(let kind=0;kind<4;kind++)for(let ty=0;ty<4;ty++){const off=new OfflineAudioContext(2,sr*3,sr);let err=null;__T.setAU(off);
       try{const g=off.createGain(),m=off.createChannelMerger(2),hp=off.createBiquadFilter(),hp2=off.createBiquadFilter(),lp=off.createBiquadFilter(),lp2=off.createBiquadFilter();g.gain.value=__T.SVOL.zgroan;

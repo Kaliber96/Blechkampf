@@ -1,5 +1,41 @@
 # Änderungsprotokoll
 
+## 0.14.2-beta – Updates im Launcher sichtbar und zuverlässiger, Ton im Zombie-Modus entlastet
+
+**Launcher (Website und Handy-App): „Im Launcher kann man nicht updaten“** (Meldung von Kaliber96)
+- **Gefundene Schwachstellen:**
+  - Auf der Website und in der Handy-App gab es keinen Knopf und keine Anzeige für Updates (nur der Windows-Launcher hatte „Nach Updates suchen“). Man konnte also weder nachsehen noch ein Update anstoßen.
+  - Die Handy-App bleibt oft tagelang im Hintergrund offen. Dann wurde gar nicht nachgesehen, ob es etwas Neues gibt.
+  - Bei langsamem Netz bekam das Netz nur 4 Sekunden. War die neue Spieldatei (rund 0,6 MB Übertragung) bis dahin nicht komplett da, startete die alte Fassung. Nachgestellt im Test: Spieldatei braucht 6 Sekunden → alte Fassung.
+- **Neu: Knopf „Nach Updates suchen“** unten auf der Launcher-Seite, daneben „Zuletzt geprüft: Uhrzeit“.
+- **Neu: Anzeige bei jedem Spiel:** „Suche nach Updates …“, „Aktualisiere auf Version … 40 %“ mit Balken, danach „gerade aktualisiert“ oder „aktuell“. Ohne Netz: „keine Verbindung“.
+- Während ein Update geladen wird, ist „Spielen“ kurz gesperrt, damit nicht versehentlich die alte Fassung startet. Kommt 40 Sekunden lang kein Fortschritt, wird der Knopf wieder freigegeben.
+- **Von selbst:** Die Seite sieht beim Öffnen nach und immer dann, wenn die App aus dem Hintergrund zurückkommt (höchstens einmal pro Minute).
+- **Langsames Netz:** Erkennt der Offline-Speicher, dass auf der Website eine andere Fassung liegt als die gespeicherte, wartet er jetzt bis zu 20 Sekunden auf das vollständige Laden statt nach 4 Sekunden die alte Fassung zu nehmen. Ist nichts neu oder antwortet der Server gar nicht, bleibt es bei 4 Sekunden.
+- Der Knopf „Jetzt aktualisieren“ im Spiel (seit 0.14.1) wartet jetzt wirklich auf die neue Datei (höchstens 60 Sekunden), statt mehrere Abrufe gleichzeitig zu starten.
+- Das Auffrischen im Hintergrund wird zu Ende gebracht, auch wenn die Seite ihre Antwort schon hat. Hängende Abrufe werden nach 20 Sekunden ohne Antwort abgebrochen.
+- Grenze: Diese Verbesserungen kommen mit diesem Update selbst an. Wer jetzt festhängt, muss die App einmal ganz schließen und bei gutem Netz neu öffnen.
+- Der Windows-Launcher ist unverändert (er hat seinen Knopf „Nach Updates suchen“ schon).
+
+**Ton: „Der Sound bugt manchmal“** (Meldung von Kaliber96)
+- **Gemessene Ursache im Zombie-Modus:** Seit 0.14.0 liefen im Gedränge (Runde 10, 17 Zombies) doppelt so viele Geräusche gleichzeitig wie vorher: bis zu 39 statt 18, im Schnitt 56 statt 29 neue Töne pro Sekunde. Das kann die Tonausgabe überlasten (Knacken, Aussetzer), vor allem auf Handys.
+- **Neu: Begrenzung für Zombie- und Umgebungsgeräusche.** Es spielen nur noch so viele gleichzeitig, wie gut zu hören sind. Wichtige Laute (Zombie stirbt, Koloss brüllt, Zünder zischt, Donner) kommen immer durch. Schüsse, Treffer und alle Spielgeräusche sind nicht begrenzt.
+- Angriffs- und Schmerzlaute nur noch von Zombies in der Nähe, Stampfen des Kolosses seltener, Feuertonnen knistern halb so oft.
+- **Gemessen danach:** bis zu 28 Töne gleichzeitig (vorher 39), 40 neue Töne pro Sekunde (vorher 56), ein Drittel weniger Arbeit für die Tonausgabe.
+
+**Tests**
+- `tests/website.js`, neuer Abschnitt 5b (12 Prüfungen): Knopf und „aktuell“ sind da; Suche ohne neue Fassung; Knopfdruck bei neuer Fassung zeigt „Aktualisiere …“ mit Balken und sperrt „Spielen“; Fortschritt steigt; danach „gerade aktualisiert“ und das Spiel startet neu; langsames Netz (6 Sekunden) liefert die neue Fassung; der Update-Knopf im Spiel wartet auf die neue Datei; hängender Server → gespeicherte Fassung nach wenigen Sekunden; Rückkehr aus dem Hintergrund lädt das Update von selbst; Suche ohne Netz meldet „keine Verbindung“.
+- Gegenprobe mit der alten Fassung (0.14.1) im selben Ablauf: Bei 6 Sekunden Ladezeit startete dort die alte Spielversion, mit der neuen Fassung die neue.
+- Beim Testen gefunden und behoben: (1) Nach einem Funkloch blieb ein Update „bei 100 %“ hängen, weil ein hängender Abruf die alte Fassung am Leben hielt. (2) Eine verspätete Fortschrittsmeldung sperrte „Spielen“ für 40 Sekunden. (3) Die Suche ohne Netz meldete „aktuell“.
+- `tests/zombies.js`: 3 neue Prüfungen zur Ton-Begrenzung (von 10 gleichzeitigen Angriffslauten spielen 2; wichtige Laute kommen durch; danach ist wieder Platz).
+- **Ergebnisse:** ERGEBNISSE
+
+**Nicht geprüft**
+- **Echtes iPhone und echtes Android.** Alles wurde im Test-Browser am PC geprüft. Ob die iPhone-App (Safari) das Update im Hintergrund genauso lädt und die Anzeige genauso zeigt, muss sich auf dem Gerät zeigen.
+- Ob die gefundenen Schwachstellen genau das sind, was Kaliber96 gesehen hat – es ist nicht bekannt, was auf dem Gerät angezeigt wurde.
+- Ob die Ton-Begrenzung den gemeldeten Tonfehler behebt: Es ist nicht bekannt, in welchem Modus und wie er auftritt. Gemessen wurde die Last, nicht das Knacken selbst.
+- Windows-Launcher: nicht neu gebaut und nicht verändert.
+
 ## 0.14.1-beta – Online: Das Spiel merkt selbst, wenn ein Update fehlt
 
 **Anlass:** Kaliber96 (iPhone) konnte nach den beiden Updates vom selben Tag nicht online mit einem Freund (Android) spielen, obwohl es vorher zusammen ging.

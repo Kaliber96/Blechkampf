@@ -1,5 +1,5 @@
 // Test der eigenen Website (Launcher-Seite + Spiel) gegen einen lokalen Webserver:  node tests/website.js
-// Prüft Seite, Sprachen, Installations-Hinweise je Gerät, Spielstart und Rücksprung, Offline-Betrieb, Update und Spielstand.
+// Prüft Seite, Sprachen, Installations-Hinweise je Gerät, Spielstart und Rücksprung, Offline-Betrieb, Update (auch von Hand und bei langsamem Netz) und Spielstand.
 // Echte Handys, das echte „Zum Home-Bildschirm“ und ein echter Webspace können hier nicht geprüft werden.
 const {chromium,devices}=require('playwright');const fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto');
 const {check,done}=require('./lib.js');const S=require('./server.js');const {baueWebsite,config}=require('../tools/site.js');const NAME=config().name;const {gueltig}=require('../launcher/manifest.js');
@@ -11,7 +11,7 @@ const UA_WIN='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
   fs.writeFileSync(path.join(T,'Probe-Setup.exe'),Buffer.alloc(3*1048576,7));
   // Der Testserver liefert die Seite im Hauptverzeichnis aus – die Fehlerseite 404.html muss deshalb dorthin zeigen, nicht auf den Pfad der echten Website
   const lokal=c=>{c.url='https://beispiel.invalid/'};
-  const A=baueWebsite({out:path.join(T,'A'),setup:null,config:lokal}),B=baueWebsite({out:path.join(T,'B'),setup:null,version:'9.9.9-test',patch:marke('B'),config:lokal}),W=baueWebsite({out:path.join(T,'W'),setup:path.join(T,'Probe-Setup.exe'),config:lokal}),E=baueWebsite({out:path.join(T,'E'),setup:null});
+  const A=baueWebsite({out:path.join(T,'A'),setup:null,config:lokal}),B=baueWebsite({out:path.join(T,'B'),setup:null,version:'9.9.9-test',patch:marke('B'),config:lokal}),C=baueWebsite({out:path.join(T,'C'),setup:null,version:'9.9.10-test',patch:marke('C'),config:lokal}),D=baueWebsite({out:path.join(T,'D'),setup:null,version:'9.9.11-test',patch:marke('D'),config:lokal}),W=baueWebsite({out:path.join(T,'W'),setup:path.join(T,'Probe-Setup.exe'),config:lokal}),E=baueWebsite({out:path.join(T,'E'),setup:null});
   const srv=await S.start(A.ziel);const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const neu=async(o={})=>{const c=await b.newContext({locale:'de-DE',viewport:{width:1280,height:800},...o});const p=await c.newPage();const errs=[];p.on('pageerror',e=>errs.push('PAGEERR '+e.message));
     p.on('console',m=>{if(m.type()==='error'&&!/peerjs|WebSocket|ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to load resource/.test(m.text()))errs.push(m.text())});return{c,p,errs}};
@@ -90,6 +90,40 @@ const UA_WIN='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
   srv.st.haengt=true;const t0=Date.now();await t.p.goto(srv.url+'index.html');await t.p.waitForTimeout(300);k=await karte(t.p);srv.st.haengt=false;
   check(k&&k.st.includes('9.9.9-test')&&Date.now()-t0<9000,'Hängt der Server, erscheint die Seite nach wenigen Sekunden aus dem Speicher',Date.now()-t0+' ms');
   await t.c.close();
+
+  console.log('\n5b · Update im Launcher: Anzeige, Knopf, langsames Netz');
+  const SPIEL=/blechduell\/index\.html$/,fass=p=>p.evaluate(()=>{const m=document.querySelector('meta[name=bd-test]');return m?m.content:''});
+  srv.st.ordner=A.ziel;t=await neu();await t.p.goto(srv.url);await warte(()=>t.p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return!!r.active&&!!navigator.serviceWorker.controller}));await t.p.goto(srv.url+'index.html');
+  const stand=()=>t.p.evaluate(()=>{const k=document.querySelector('#held .karte'),b=document.querySelector('#suchen'),kn=k.querySelector('.big');return{st:k.querySelector('.stand').textContent,knopf:kn.textContent,aus:kn.classList.contains('aus'),balken:!k.querySelector('.balken').hidden,breite:parseInt(k.querySelector('.balken i').style.width)||0,suchen:b?b.textContent:'',gesperrt:b?b.disabled:null,fuss:document.querySelector('#fuss').textContent}});
+  const bis=(re,ms)=>warte(async()=>{const x=await stand();return re.test(x.st)&&x},ms);
+  let s=await bis(/aktuell/,8000);
+  check(s&&s.suchen==='Nach Updates suchen'&&s.gesperrt===false&&/Zuletzt geprüft/.test(s.fuss)&&!s.aus&&!s.balken&&s.st.includes(V),'Launcher-Seite zeigt „aktuell“ und den Knopf „Nach Updates suchen“',s);
+  await t.p.click('#suchen');s=await bis(/aktuell/,8000);check(s&&!s.aus&&/Spielen/.test(s.knopf),'Suche ohne neue Fassung: bleibt „aktuell“, Spielen bleibt frei',s&&s.st);
+  // Neue Fassung auf der Website, die Spieldatei kommt langsam (zweite Hälfte erst nach 7 Sekunden)
+  srv.st.ordner=C.ziel;srv.st.langsam={re:SPIEL,ms:7000};await t.p.click('#suchen');s=await bis(/Aktualisiere auf Version 9\.9\.10-test/,8000);
+  check(s&&s.aus&&s.balken&&/%/.test(s.knopf)&&s.gesperrt===true,'Knopfdruck bei neuer Fassung: „Aktualisiere auf Version …“ mit Balken, „Spielen“ ist solange gesperrt',s);
+  await t.p.waitForTimeout(2500);{const x=await stand();check(x.aus&&x.breite>5&&x.breite<100,'Der Fortschritt wird während des Ladens angezeigt',x.breite+' %')}
+  s=await bis(/gerade aktualisiert/,25000);
+  check(s&&!s.aus&&!s.balken&&/Spielen/.test(s.knopf)&&s.st.includes('9.9.10-test')&&s.gesperrt===false,'Danach: „gerade aktualisiert“, „Spielen“ ist wieder frei',s);
+  srv.st.langsam=null;await Promise.all([t.p.waitForURL('**/spiele/blechduell/index.html'),t.p.click('#held .big')]);await t.p.waitForTimeout(2500);
+  check(await fass(t.p)==='C','„Spielen“ startet danach die neue Fassung');
+  // Ohne Umweg über die Launcher-Seite: neue Fassung da, Netz langsam – früher kam hier nach 4 Sekunden die alte Fassung
+  srv.st.ordner=D.ziel;srv.st.langsam={re:SPIEL,ms:6000};let t1=Date.now();await t.p.goto(srv.url+'spiele/blechduell/index.html');let dauer=Date.now()-t1;await t.p.waitForTimeout(1500);
+  check(await fass(t.p)==='D'&&dauer<19000,'Langsames Netz (Spieldatei braucht 6 Sekunden): das Spiel startet trotzdem in der neuen Fassung',dauer+' ms');
+  // „Jetzt aktualisieren“ im Spiel fordert die Datei ausdrücklich frisch an: darauf wird gewartet, auch wenn es dauert
+  await warte(()=>t.p.evaluate(async M=>{const k=await caches.keys();return k.length===1&&k[0]==='launcher-'+M},D.marke),30000);
+  srv.st.ordner=B.ziel;{const r=await t.p.evaluate(async()=>{const t=Date.now(),r=await fetch(location.href,{cache:'reload'}),x=await r.text();return{neu:x.includes('name="bd-test" content="B"'),ms:Date.now()-t}});
+    check(r.neu&&r.ms>=5000,'Der Update-Knopf im Spiel bekommt bei langsamem Netz die neue Fassung (wartet, statt die alte zu nehmen)',r)}
+  srv.st.langsam=null;
+  // Hängt der Server ganz, gilt weiterhin nach wenigen Sekunden die gespeicherte Fassung
+  srv.st.haengt=true;t1=Date.now();await t.p.goto(srv.url+'spiele/blechduell/index.html');dauer=Date.now()-t1;srv.st.haengt=false;await t.p.waitForTimeout(1500);
+  check(!!(await fass(t.p))&&dauer<9000,'Hängt der Server, startet das Spiel nach wenigen Sekunden aus dem Speicher',dauer+' ms');
+  // Die App kommt aus dem Hintergrund zurück (auf dem Handy bleibt sie oft tagelang offen): Sie sieht von selbst nach
+  await t.p.waitForTimeout(31000);await t.p.goto(srv.url+'index.html');s=await bis(/aktuell/,30000);const vor=s&&s.st;
+  srv.st.ordner=A.ziel;await t.p.evaluate(()=>{const d0=Date.now(),p0=performance.now();Date.now=()=>d0+120000+(performance.now()-p0);document.dispatchEvent(new Event('visibilitychange'))});
+  s=await bis(/gerade aktualisiert/,25000);check(s&&s.st.includes(V)&&!s.aus,'Kommt die App aus dem Hintergrund zurück, sucht und lädt sie das Update von selbst',{vor,nach:s&&s.st});
+  await t.c.setOffline(true);await t.p.click('#suchen');s=await bis(/keine Verbindung/,20000);check(s&&!s.aus&&/Spielen/.test(s.knopf),'Suche ohne Netz: klare Meldung, „Spielen“ bleibt frei',s&&s.st);await t.c.setOffline(false);
+  check(t.errs.length===0,'Keine Fehler bei alledem',t.errs);await t.c.close();
 
   console.log('\n6 · Umstieg von der alten Fassung unter der bisherigen Adresse');
   // Spielstand, wie ihn Blechduell 0.9.0-beta (früherer Upload „Index.html“) tatsächlich gespeichert hat

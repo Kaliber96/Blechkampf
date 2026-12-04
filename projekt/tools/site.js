@@ -66,7 +66,8 @@ function baueWebsite(opts={}){const c=config();if(opts.config)opts.config(c);con
   schreibe(path.join(Z,'manifest.webmanifest'),JSON.stringify({name:c.name,short_name:c.kurz,description:c.text&&c.text.de||'',lang:'de',start_url:'./index.html',scope:'./',display:'fullscreen',orientation:'any',background_color:'#11151f',theme_color:'#11151f',icons},null,1));
   cache.push('index.html','seite.css','seite.js','spiele.json','manifest.webmanifest','icon-192.png','icon-512.png','schrift/bungee.woff2','schrift/rubik.woff2');
   const marke=sha(cache.sort().map(f=>f+':'+sha(fs.readFileSync(path.join(Z,f)))).join('\n')).slice(0,16);
-  schreibe(path.join(Z,'sw.js'),fs.readFileSync(path.join(R,'website','sw.js'),'utf8').replace('%%MARKE%%',marke).replace("'%%DATEIEN%%'",JSON.stringify(cache)));
+  const ver={};for(const x of sp)ver[x.eintrag.id]=x.eintrag.version;
+  schreibe(path.join(Z,'sw.js'),fs.readFileSync(path.join(R,'website','sw.js'),'utf8').replace("'%%MARKE%%'",()=>JSON.stringify(marke)).replace("'%%DATEIEN%%'",()=>JSON.stringify(cache)).replace("'%%GROESSEN%%'",()=>JSON.stringify(cache.map(f=>fs.statSync(path.join(Z,f)).size))).replace("'%%SPIELE%%'",()=>JSON.stringify(ver)));
   return{ziel:Z,liste,marke}}
 
 // ---- Inhalt des Windows-Launchers nach ziel (app-launcher/) ----
