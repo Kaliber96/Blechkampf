@@ -72,7 +72,12 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    const msg=await L.code(t,'ABCD');check(/Lobby-Code/.test(msg),'Lobby-Code im falschen Feld: Hinweis, wo er hingehört',msg);
    await L.code(t,'420z');
    check(await t.p.evaluate(()=>getComputedStyle(document.querySelector('#admOpen')).display!=='none'&&!!__T.opt.admK),'Mit Admin-Code erscheint der Knopf');
-   await t.p.evaluate(()=>document.querySelector('#admOpen').click());await t.p.waitForTimeout(300);
+   // Der echte Weg: Einstellungen öffnen, dort „Admin-Menü öffnen“ – das Menü muss VOR den Einstellungen liegen
+   await t.p.evaluate(()=>document.querySelector('#toSet').click());await t.p.waitForTimeout(400);
+   await t.p.evaluate(()=>document.querySelector('#admOpen').click());await t.p.waitForTimeout(500);
+   const vorn=await t.p.evaluate(()=>{const e=document.elementFromPoint(innerWidth/2,innerHeight/2),z=q=>+getComputedStyle(document.querySelector(q)).zIndex;return{set:document.querySelector('#settings').classList.contains('on'),adm:!!(e&&e.closest('#adm')),toast:z('#toast')>z('#adm')&&z('#adm')>z('#settings'),inv:z('#invPop')>z('#settings')}});
+   check(vorn.set&&vorn.adm,'Aus den Einstellungen geöffnet liegt das Admin-Menü vorn',vorn);
+   check(vorn.toast&&vorn.inv,'Hinweise und Party-Einladungen liegen über den Einstellungen');
    const row=await t.p.evaluate(()=>{const r=document.querySelector('#admAccL .admrow');return r&&{on:document.querySelector('#adm').classList.contains('on'),v:[...r.querySelectorAll('input')].map(i=>+i.value),ist:[__T.PROG.coins,__T.gems(),__T.admAcc().lv]}});
    check(row&&row.on&&row.v.join()===row.ist.join()&&row.ist[0]>=1000,'Reiter „Konten“ zeigt Coins, Juwelen und Level',row);
    await t.p.evaluate(()=>{const r=document.querySelector('#admAccL .admrow'),I=r.querySelectorAll('input');I[0].value='4321';I[1].value='99';I[2].value='17';r.querySelector('button').click()});await t.p.waitForTimeout(300);

@@ -1,6 +1,6 @@
 // Service Worker der Launcher-Website: erst das Netz (damit Updates sofort ankommen), sonst der Zwischenspeicher (offline spielbar).
 // Marke und Dateiliste setzt tools/build-site.js ein; die Marke ändert sich mit jedem geänderten Inhalt.
-const C='launcher-11556e4cdb1ab6c5',F=["icon-192.png","icon-512.png","index.html","manifest.webmanifest","schrift/bungee.woff2","schrift/rubik.woff2","seite.css","seite.js","spiele.json","spiele/blechduell/icon-192.png","spiele/blechduell/icon-512.png","spiele/blechduell/index.html","spiele/blechduell/kachel.jpg","spiele/blechduell/manifest.webmanifest"],BASIS=self.registration.scope;let lahm=0;
+const C='launcher-470506754cc27125',F=["icon-192.png","icon-512.png","index.html","manifest.webmanifest","schrift/bungee.woff2","schrift/rubik.woff2","seite.css","seite.js","spiele.json","spiele/blechduell/icon-192.png","spiele/blechduell/icon-512.png","spiele/blechduell/index.html","spiele/blechduell/kachel.jpg","spiele/blechduell/manifest.webmanifest"],BASIS=self.registration.scope;let lahm=0;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(f=>fetch(new Request(f,{cache:'no-cache'})).then(r=>{if(!r.ok)throw new Error(f);return c.put(new URL(f,BASIS).href,r)})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('launcher-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const q=e.request,u=new URL(q.url);
