@@ -6,7 +6,7 @@ const L=require('./lib'),{check,done}=L;
 (async()=>{
   // Jeder Wechsel des Bodens wird im Spiel selbst mitgeschrieben (Spieler, neue Bodenhöhe, Höhe darüber). Von außen abzufragen reicht nicht:
   // Der unsichtbare Test-Browser zeichnet zeitweise nur wenige Bilder pro Sekunde, kurze Zustände gingen zwischen zwei Abfragen verloren.
-  const t=await L.open({patch:s=>{const a='if(f!==(p.fz||0)){p.fz=f;p.z=Math.max(0,az-f);';if(!s.includes(a))throw new Error('floorStep nicht gefunden');return s.replace(a,a+'if(window.__fl)window.__fl.push([p.i,f,Math.round(p.z)]);').replace('window.__T={','window.__T={MAPS,los,losRaw,wallAt,flowTo,cellOf,PZ,climbs,tgtPitch,shoot,')},
+  const t=await L.open({patch:s=>{const a='if(f!==(p.fz||0)){p.fz=f;p.z=Math.max(0,az-f);';if(!s.includes(a))throw new Error('floorStep nicht gefunden');return s.replace(a,a+'if(window.__fl)window.__fl.push([p.i,f,Math.round(p.z)]);').replace('window.__T={','window.__T={MAPS,los,losRaw,wallAt,flowTo,cellOf,PZ,climbs,tgtPitch,shoot,collide,')},
     ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',gm:'dm',nick:'Tester',gfx:'schnell',map:14,dmb:1})}});const p=t.p;
   await L.toMenu(t);check(await L.start(t,'dm'),'Match startet');
   // Der erste Tastendruck fängt im Test-Browser die Maus; die erste „Mausbewegung“ danach verdreht einmalig die Blickrichtung. Das vorab abwarten.
@@ -81,6 +81,17 @@ const L=require('./lib'),{check,done}=L;
   check(hut.innenFrei&&hut.weg>0,'Die Hütte hat eine Tür: Bots finden einen Weg von draußen in den Innenraum',hut);
   check(hut.dach&&hut.raum,'Innen ist frei, darüber liegt das Dach (hält Schüsse von oben ab)',{dach:hut.dach,raum:hut.raum});
   await setze(hut.cx,hut.cy,0);await p.waitForTimeout(400);let s2=await lage();check(Math.abs(s2.x-hut.cx)<6&&Math.abs(s2.y-hut.cy)<6,'Der Spieler kann in der Hütte stehen (wird nicht hinausgeschoben)',s2);
+
+  // Mauern bleiben Mauern: Nur wer wirklich höher ist als die Mauer (130), kommt darüber – ein Doppelsprung vom Boden (höchstens rund 112) reicht nicht.
+  // Hüttenwände zählen bis unters Dach (190), damit niemand durchs Dach in die Hütte fällt.
+  const mau=await p.evaluate(()=>{const G=__T.G(),m=__T.me(),r=m.st.radius,h=G.map.huts[0],inH=w=>w[0]>=h[0]-3&&w[1]>=h[1]-3&&w[0]+w[2]<=h[0]+h[2]+3&&w[1]+w[3]<=h[1]+h[3]+3;
+    const allein=w=>{const cx=w[0]+w[2]/2,cy=w[1]+w[3]/2;return!G.map.w.some(q=>q!==w&&cx>q[0]-40&&cx<q[0]+q[2]+40&&cy>q[1]-40&&cy<q[1]+q[3]+40)};
+    const probe=(w,az)=>{const cx=w[0]+w[2]/2,cy=w[1]+w[3]/2;Object.assign(m,{x:cx,y:cy,z:az,fz:0,vz:0});__T.collide(m);return Math.abs(m.x-cx)<1&&Math.abs(m.y-cy)<1};
+    const wand=G.map.w.find(w=>(w[4]||'w')==='w'&&!w.top&&allein(w)),hw=G.map.w.find(w=>(w[4]||'w')==='w'&&inH(w)&&allein(w));
+    const o={wand:wand?[110,128,131].map(z=>probe(wand,z)):null,huette:hw?[131,188,191].map(z=>probe(hw,z)):null,dachhoch:G.map.w.filter(w=>w.top===190).length,huts:G.map.huts.length};
+    Object.assign(m,{x:h[0]+h[2]/2,y:h[1]+h[3]/2,z:0,fz:0,vz:0});return o});
+  check(mau.wand&&mau.wand.join()==='false,false,true','Mauern bleiben Mauern: in Höhe 110 und 128 hält die Mauer (130) auf, erst darüber ist der Weg frei',mau.wand);
+  check(mau.huette&&mau.huette.join()==='false,false,true'&&mau.dachhoch===mau.huts*5,'Hüttenwände halten bis unters Dach (190) auf – niemand fällt durchs Dach hinein',mau);
 
   console.log('\n5 · Zombie-Karte und kleine Karten');
   const and=await p.evaluate(()=>({z:__T.MAPS.filter(m=>m.zmap).map(m=>[m.n,m.floors.length,(m.huts||[]).length,m.w.filter(w=>w[4]==='T'||w[4]==='t').length]),lobby:__T.MAPS.filter(m=>m.lobby).map(m=>[(m.huts||[]).length,m.w.filter(w=>w[4]==='T').length])}));

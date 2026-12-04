@@ -1,5 +1,39 @@
 # Änderungsprotokoll
 
+## 0.13.0-beta – Mehr Details auf den Karten, Hütten zum Reingehen, Türme, Klettern
+
+**Karten: viele Kleinigkeiten**
+- **Graffiti und Zeichen an den Wänden:** je nach Karte gesprühte Schriftzüge, Kronen, Warnschilder, Pfeile oder alte Tempelzeichen. Auf der Zombie-Karte Kritzeleien und Handabdrücke in Blutrot.
+- **Markierungen am Boden:** Pfeile, Gullydeckel, Flecken, Risse – verteilt, nicht übereinander.
+- **Kleinkram überall:** Fässer, Hütchen, Paletten, Reifen, Kisten, Säcke, Krüge, Tanks, Rohre, Wandlampen, Klimakästen, Antennen, Laternen, Fackeln, Fahnen, Leitern, Tonnen, Kartons – passend zur Karte, oft zu zweit in einer Ecke. Alles nur Schmuck: Man läuft und schießt hindurch wie bisher, Wege und Deckung ändern sich dadurch nicht.
+- Auf der Zombie-Karte bleiben Wandkäufe, Fenster, Türen und Automaten frei.
+- In der Grafikstufe „Schnell“ (und auf Geräten ohne Grafikkarte) ist dieser Schmuck abgeschaltet, damit das Spiel dort nicht langsamer wird.
+
+**Neu auf den großen Karten** (Großstadt, Neon-Distrikt, Tempelruinen, Frostfestung, Vulkankrater)
+- **Hütten zum Reingehen:** kleine Häuser mit Tür, Fenstern in den Seitenwänden und Dach. Drinnen ist man von oben geschützt; durch die Fenster kann man hinaus- und hineinschießen.
+- **Türme zum Schießen:** eine Plattform mit Geländer und Dach, eine Treppe mit vier Stufen führt gerade hinauf (einfach hochlaufen, kein Sprung nötig). Von oben hat man Überblick, ist aber am Rand gut zu sehen.
+- Türme und Hütten stehen immer paarweise gespiegelt, damit keine Seite im Vorteil ist. Je Karte zwei Türme und zwei bis vier Hütten.
+- **Nicht im Zombie-Modus** und nicht in der Trainingshalle – dort bleibt alles, wie es war. Auf den kleinen Karten ist für Türme und Hütten kein Platz.
+
+**Klettern**
+- **Auf Kisten springen:** Wer springt, landet oben auf der Kiste und kann von dort schießen (auf allen Karten außer der Zombie-Karte). Herunterlaufen oder -springen geht jederzeit.
+- **Mauern bleiben Mauern:** Besteigen lassen sich nur Kisten, Treppenstufen und Türme. Über eine Mauer kommt nur, wer wirklich höher ist als sie (zum Beispiel mit einem Sprung von einer Kiste direkt daneben). In Hütten kommt man nur durch die Tür.
+- Zielen, Treffer, Granaten und Schadenszahlen rechnen mit der echten Höhe: Wer oben steht, wird auch oben getroffen.
+- **Bots klettern nicht**, kommen aber mit Spielern auf Türmen zurecht: Sie halten Abstand (direkt am Turmfuß sähen sie nichts), zielen hinauf und treffen Spieler am Rand der Plattform. Wer in der Mitte der Plattform steht, ist von unten schwer zu treffen – das ist so gewollt, dafür sieht man von dort auch selbst wenig.
+- **Online** wird die Höhe mit übertragen: Mitspieler stehen bei allen auf derselben Kiste oder demselben Turm.
+
+**Tests**
+- Neu: `tests/klettern.js` (26 Prüfungen, Teil von `npm test`): Kiste nur mit Sprung, Treppe Stufe für Stufe hinauf, oben stehen, herunterfallen, Bots sehen und treffen Spieler auf dem Turm, Schuss vom Turm trifft, Bots bleiben unten, Hütte hat Tür, Innenraum und Dach, Mauern und Hüttenwände halten auf, Zombie-Karte und Trainingshalle unverändert, alles gespiegelt.
+- `tests/online.js`: neue Prüfung – der Gast sieht den Gastgeber und sich selbst oben auf einer Kiste.
+{{TESTS}}
+
+**Nicht geprüft**
+- **Ob sich Türme, Hütten und das Klettern im echten Spiel gut anfühlen** (zu stark? zu selten genutzt?), kann nur das Spielen zeigen. Geprüft ist, dass es funktioniert – nicht, ob es Spaß macht und ausgewogen ist.
+- Online wurde die Höhe mit zwei Browsern auf demselben Rechner geprüft, nicht über das Internet mit echter Verzögerung. Bei schlechter Verbindung kann ein Mitspieler kurz auf falscher Höhe erscheinen.
+- Die Siegerkamera am Rundenende wurde nicht mit einem Sieger in einer Hütte angesehen; das Dach könnte dort die Sicht verdecken.
+- Angesehen wurden die neuen Details auf Bildern von sechs Karten (Werkhalle, Großstadt, Neonkreuzung, Tempelhof, Wüstenfort, Blechbunker) sowie Türme und Hütten auf Großstadt und Tempelruinen – nicht jede Ecke jeder Karte, nicht auf echten Handys und nur im Test-Browser.
+- Wie stark der neue Schmuck auf schwachen Geräten bremst, ließ sich hier nicht messen (die Testumgebung hat keine Grafikkarte). Falls es ruckelt: Grafikstufe „Schnell“ schaltet ihn ab.
+
 ## 0.12.4-beta – Neue Truhe, legendäre Truhe mit Vorahnung, gruselige Zombie-Stimmen
 
 **Truhen**
