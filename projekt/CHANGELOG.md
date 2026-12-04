@@ -18,7 +18,13 @@
 **Tests**
 - Neu in `tests/modi.js` (Abschnitt 19): Über 60 Wochen gerechnet gibt es jeden Tag genau eine Aufgabe pro Stufe, nie zweimal dasselbe Ziel, jede Aufgabe kommt dran und nach höchstens 13 Tagen wieder, keine an zwei Tagen hintereinander. Die Belohnung steigt mit der Stufe. Alte Aufgaben werden ersetzt, ohne den Tagesstand zu verlieren. Ein echtes Matchende (Deathmatch gewonnen) erfüllt genau die passenden Aufgaben, Juwel und Coins kommen an und stehen auf dem Ergebnis-Bildschirm. Eine Aufgabe mit Kiste legt die Kiste bereit. Anzeige im Blech-Pass und im Menü auf Deutsch und Englisch.
 - Gegenprobe: Mit 0.13.4-beta läuft der neue Test nicht (die Aufgabenliste gibt es dort so nicht).
-- ERGEBNISSE
+- **Ergebnisse:** `npm test` lief komplett durch: alle 11 Testdateien bestanden (413 Prüfungen, darunter die 20 neuen zu den Tagesaufgaben). Launcher-Test (37) bestanden. `test:dienst` und `test:maus` liefen nicht – der Online-Dienst, Maus und Zielen sind nicht geändert.
+
+**Nicht geprüft**
+- Der echte Tageswechsel um Mitternacht: Getestet wurde die Auswahl für 420 Tage im Voraus und der Ersatz der alten Aufgaben, nicht ein Spiel, das über Mitternacht offen bleibt.
+- Ob sich die Belohnungen beim echten Spielen richtig anfühlen. Die Werte sind an den bisherigen Coins pro Match ausgerichtet – sag Bescheid, wenn es zu viel oder zu wenig ist.
+- Online als Gast zählt „Spiele ein Match Klassik“ auch ein Online-Training mit (der Gast erfährt die Spielart nur als „Runden“).
+- Echte Handys und Tablets.
 
 ## 0.13.4-beta – Klassik ohne Arsenal-Waffen
 
