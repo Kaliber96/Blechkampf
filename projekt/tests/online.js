@@ -97,7 +97,11 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await A.p.evaluate(()=>__T.openAdm('acc'));
   const rowSel=()=>{const r=document.querySelector('#admAccL .admrow[data-k=BBBBBB]');if(!r)return null;const I=[...r.querySelectorAll('input')];return I.length===3&&!I[0].disabled?I.map(i=>+i.value):null};
   const rowB=await wait(A.p,rowSel,12000);
-  check(!!rowB&&rowB.join()===realB.join(),'Admin sieht Coins, Juwelen und Level des Mitspielers',[rowB,realB]);
+  // Schlägt das fehl, verrät die Diagnose den Grund: Was steht in der Zeile, antwortet Ben auf eine frisch unterschriebene Anfrage, kennt Ben Anna als Freundin?
+  const diagB=rowB?null:{zeile:await A.p.evaluate(()=>{const r=document.querySelector('#admAccL .admrow[data-k=BBBBBB]');return r&&r.textContent.replace(/\s+/g,' ').slice(0,80)}),
+    direkt:await A.p.evaluate(async()=>{const sg=await __T.admSign(__T.admMsgK(__T.frCode(),'BBBBBB','get'));const d=await __T.frAsk('BBBBBB',{...__T.frMe(),t:'adm',op:'get',sg},15000);return{sg:sg.length,antwort:d&&d.t}}),
+    annaBeiBen:await B.p.evaluate(()=>__T.FR.list.filter(f=>f.c==='AAAAAA').map(f=>({p:f.p||0})))};
+  check(!!rowB&&rowB.join()===realB.join(),'Admin sieht Coins, Juwelen und Level des Mitspielers',[rowB,realB,diagB]);
   const nRows=await A.p.evaluate(()=>document.querySelectorAll('#admAccL .admrow[data-k=BBBBBB]').length);
   check(nRows===1,'Mitspieler, der zugleich Freund ist, steht nur einmal in der Liste',nRows);
   await A.p.evaluate(()=>{const r=document.querySelector('#admAccL .admrow[data-k=BBBBBB]'),I=r.querySelectorAll('input');I[0].value='7777';I[1].value='55';I[2].value='12';r.querySelector('button').click()});
