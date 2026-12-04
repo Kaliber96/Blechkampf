@@ -1959,7 +1959,7 @@ const SND={
   pick:d=>{const t=NOW;[880,1175,1568,2093].forEach((f,k)=>osc(d,'sine',f,f,t+k*.055,.28,.09))},
   ui:d=>{osc(d,'triangle',950,720,NOW,.05,.06)}
 };
-const SVOL={slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.27,zswipe:.7,zdie:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
+const SVOL={slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
 const SREV={zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
 const lastS={};
 function sfx(n,x,y,o){if(!AU.ctx||muted||AU.ctx.state!=='running'||!SND[n])return;o=o||{};if(G.mode==='demo'&&!o.ui&&n!=='ui'&&n!=='pick'&&n!=='coin'&&n!=='lvl'&&n!=='rank')return;
@@ -5418,7 +5418,7 @@ $('#acGo').addEventListener('click',async()=>{try{const r=await progFromCode($('
 setTimeout(()=>{if(SWGPU&&!localStorage.getItem('bd-swwarn')){$('#swWarn').classList.add('on');if(opt.gfx!=='schnell'){opt.gfx='schnell';try{saveOpt();applyGfx()}catch(e){}}}},2500);$('#swWarnX').addEventListener('click',()=>{$('#swWarn').classList.remove('on');try{localStorage.setItem('bd-swwarn','1')}catch(e){}});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.12.3-beta';
+const VERSION='0.12.4-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});

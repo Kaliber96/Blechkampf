@@ -1,5 +1,28 @@
 # Änderungsprotokoll
 
+## 0.12.4-beta – Neue Truhe, legendäre Truhe mit Vorahnung, gruselige Zombie-Stimmen
+
+**Truhen**
+- **Kein Konfetti mehr.** Beim Öffnen fliegen stattdessen Funken (kurze Leuchtstriche), die schnell verglühen.
+- **Legendäre Truhe kündigt sich an.** Steckt ein legendäres Stück drin, merkt man das schon vor dem Öffnen: Die Truhe zuckt von selbst und lässt Goldfunken heraus. 1. Tippen: Das Licht schlägt in Gold um, der Raum wird dunkler („Da rumpelt was …“). 2. Tippen: noch dunkler, goldene Strahlen hinter der Truhe, sie hebt ab („Das wird doch nicht etwa …?!“). 3. Tippen: Die Truhe springt nicht sofort auf, sondern lädt sich knapp zwei Sekunden auf – sie schwebt höher, dreht sich, der Deckel klappert, alles wackelt („LEGENDÄR …?!“) – dann der große Knall mit Druckwellen. Das legendäre Stück selbst steigt langsamer auf, erst oben kommen Blitz und Schriftzug „LEGENDÄR!“.
+- Gewöhnliche Truhen öffnen wie bisher sofort beim dritten Tippen, ohne Gold und ohne Wartezeit.
+- **Namensschild und Beute-Übersicht neu gestaltet:** Unter jedem Beutestück steht ein Schild mit Bildchen, Name und Seltenheit; Münzen, Pass-Punkte und Juwelen zählen sichtbar hoch. Die Übersicht „Deine Beute“ am Ende zeigt jedes Stück als Kachel mit farbigem Band für die Seltenheit; legendäre Kacheln leuchten golden.
+- **Truhen-Töne waren im Menü stumm** (dort werden Spielgeräusche unterdrückt, und die Truhe öffnet man fast immer im Menü). Sie sind jetzt zu hören. Neu: Rumpeln, ein dunkler Ton bei der Vorahnung, ein ansteigender Ton beim Aufladen und ein großer Knall für die legendäre Truhe.
+
+**Zombies**
+- **Neue Zombie-Stimmen** statt des bisherigen Summtons: Stöhnen, Knurren, Röcheln und ein doppeltes Grunzen, aufgebaut wie eine raue Stimme (Stimmton mit Knarren und Atemgeräusch, dazu wandernde Vokalfärbung). Kolosse klingen tiefer, Krabbler höher; weit entfernte Zombies klingen dumpfer.
+- **Dezenter als vorher:** Stimmen kommen seltener (alle 2 bis 4,5 Sekunden statt alle 0,8 bis 2; bei sehr vielen Zombies etwa alle 1,5 bis 3 Sekunden), nie pausenlos. Bevorzugt hört man einen nahen Zombie. Gemessen sind sie in der Spitze nicht lauter als der alte Ton.
+
+**Tests**
+- `tests/belohnung.js`: neuer Abschnitt mit 14 Prüfungen zur Truhe (Vorahnung in drei Stufen, Aufladen lässt sich nicht überspringen, großer Knall, Namensschild zählt hoch, legendäres Stück mit verzögertem Auftritt, Übersicht passt ins Bild, kein Konfetti, Töne im Menü, gewöhnliche Truhe ohne Gold).
+- `tests/zombies.js`: zwei neue Prüfungen zur Stimme – sie kommt im Spiel regelmäßig, aber mit mindestens 1,3 Sekunden Abstand; alle 16 Varianten (4 Laute × 4 Zombie-Arten) werden ohne Lautsprecher berechnet und gemessen: kein Fehler, Spitze unter 0,2, mindestens die Hälfte der Kraft im Stimmbereich (150–1600 Hz).
+- Alle Spiel-Tests (`npm test`, 9 Testdateien, 290 Prüfungen), der Launcher-Test und `test:live` liefen mit dieser Fassung durch.
+- `tests/zombies.js` fiel ab und zu grundlos durch (auch mit 0.12.3-beta): Welche Zombie-Arten erscheinen, würfelt das Spiel aus, und Zünder sprengten sich manchmal, bevor der Test einen brauchte; dazu feste Wartezeiten. Der Test würfelt jetzt weiter, bis jede Art da ist, und wartet auf Ereignisse statt auf die Uhr.
+
+**Nicht geprüft**
+- **Wie die Töne klingen, konnte niemand anhören** – in der Testumgebung gibt es keine Lautsprecher. Geprüft ist nur, was sich messen lässt (Lautstärke, Dauer, Tonhöhe, Verteilung der Klangfarbe, Klangbilder). Ob das Stöhnen wirklich gruselig und nicht störend wirkt, muss das Ohr entscheiden.
+- Die Truhen-Animation wurde auf Bildern in Handy-Querformat (900×420) und am Desktop (1280×720) angesehen, nicht auf echten Geräten und nicht im Hochformat.
+
 ## 0.12.3-beta – Zielen, Esc und Pause repariert
 
 **Fehler behoben**
