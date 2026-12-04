@@ -13,7 +13,8 @@ exports.open=async function(opts={}){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bdtest-'));const tmp=path.join(dir,'t.html');fs.writeFileSync(tmp,s);
   // opts.ctx: zusätzliche Browser-Einstellungen, z. B. {hasTouch:true,isMobile:true} für die Handy-Ansicht
   // opts.proxy: Adresse eines Proxys (nur für Prüfungen gegen den echten Online-Dienst aus einer abgeschotteten Umgebung)
-  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'],...(opts.proxy?{proxy:{server:opts.proxy}}:{})});
+  // opts.headed: echtes Browserfenster (unter xvfb) – nötig für alles, was der Browser selbst regelt (Maus fangen, Esc gibt die Maus frei)
+  const b=await chromium.launch({headless:!opts.headed,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'],...(opts.proxy?{proxy:{server:opts.proxy}}:{})});
   const ctx=await b.newContext({viewport:opts.vp||{width:640,height:360},locale:opts.locale||'de-DE',...(opts.ctx||{})});const p=await ctx.newPage();const errs=[];
   p.on('pageerror',e=>errs.push('PAGEERR '+e.message));
   p.on('console',m=>{if(m.type()==='error'&&!/peerjs|WebSocket|ERR_|Failed to load resource/.test(m.text()))errs.push('CONSOLE '+m.text())});
@@ -23,8 +24,10 @@ exports.open=async function(opts={}){
   if(opts.txs)await p.addInitScript(v=>{window.__TXS=v},opts.txs);
   // Das Spiel wird wie im Netz über eine Web-Adresse geladen (die Datei kommt direkt von der Platte, es läuft kein Server).
   // Grund: Als file://-Seite verliert der Test-Browser nach einem Neuladen gelegentlich den kompletten localStorage – auch mit der Originaldatei.
-  await p.route('http://blechduell.test/**',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:tmp,contentType:'text/html; charset=utf-8'}):r.fulfill({status:404,body:''}));
-  await p.goto('http://blechduell.test/');await p.waitForTimeout(2500);
+  // opts.https: als gesicherte Adresse laden – manche Browser-Funktionen (z. B. die Tastatur-Sperre im Vollbild) gibt es nur dort.
+  const adr=(opts.https?'https':'http')+'://blechduell.test/';
+  await p.route(adr+'**',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:tmp,contentType:'text/html; charset=utf-8'}):r.fulfill({status:404,body:''}));
+  await p.goto(adr);await p.waitForTimeout(2500);
   return{b,p,errs,ov:()=>p.evaluate(()=>[...document.querySelectorAll('.ov.on')].map(e=>e.id).join()),close:async()=>{await b.close();fs.rmSync(dir,{recursive:true,force:true})}};
 };
 // Startbildschirm wegtippen und Start-Popups schließen

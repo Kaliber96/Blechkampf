@@ -20,7 +20,8 @@
     "start:launcher": "node tools/prepare-launcher.js && electron app-launcher",
     "test:launcher": "node tests/website.js && xvfb-run -a node tests/launcher.js",
     "test:live": "node tests/live.js",
-    "test:dienst": "node tests/dienst.js"
+    "test:dienst": "node tests/dienst.js",
+    "test:maus": "xvfb-run -a node tests/maus.js"
   },
   "devDependencies": {
     "electron": "^33.4.11",
