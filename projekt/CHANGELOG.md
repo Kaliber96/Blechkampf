@@ -1,5 +1,21 @@
 # Änderungsprotokoll
 
+## 0.13.1-beta – Start-Waffe mit Details
+
+**Grafik**
+- **Die Start-Waffe (Blaster) war ein glatter Klotz.** In der Ich-Ansicht, in der Garage und in Truhen hat sie jetzt Kühlrippen über dem Gehäuse, Spulenringe um den Lauf, einen Leuchtring an der Mündung, Abzug mit Bügel, Griffboden, Kimme, ein Gehäuse unter dem Lauf und Lüftungsschlitze. Waffenskins färben die neuen Teile mit.
+- In der Grafikstufe „Schnell“ bleibt die einfache Form (spart Rechenarbeit).
+
+**Nachtrag zu 0.13.0-beta** (stand dort nicht in der Liste, war aber schon enthalten und in allen Tests und Bildern dabei)
+- **Neue Oberflächen für Wände, Böden und Kisten:** gemalte Texturen mit Relief (Nieten, Fugen, Risse, Holzmaserung) statt glatter Farbflächen. Auf Handys werden sie in halber Größe erzeugt, damit der Speicher reicht.
+- **Neue Häuschen:** Putz, Dachziegel, Giebel, Fenster mit Rahmen und Licht, Tür.
+
+{{TESTS131}}
+
+**Nicht geprüft**
+- Die Start-Waffe wurde auf Bildern aus dem Test-Browser angesehen (Ich-Ansicht), nicht mit jedem Waffenskin einzeln und nicht auf echten Geräten.
+- Für die neuen Oberflächen gilt weiter: Tempo und Speicher auf echten Handys ließen sich hier nicht messen.
+
 ## 0.13.0-beta – Mehr Details auf den Karten, Hütten zum Reingehen, Türme, Klettern
 
 **Karten: viele Kleinigkeiten**
