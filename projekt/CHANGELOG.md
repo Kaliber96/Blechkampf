@@ -1,5 +1,27 @@
 # Änderungsprotokoll
 
+## 0.14.1-beta – Online: Das Spiel merkt selbst, wenn ein Update fehlt
+
+**Anlass:** Kaliber96 (iPhone) konnte nach den beiden Updates vom selben Tag nicht online mit einem Freund (Android) spielen, obwohl es vorher zusammen ging.
+- **Wahrscheinliche Ursache (nicht auf den Geräten nachgeprüft):** Online geht nur, wenn beide genau dieselbe Version haben. Nach einem Update kann ein Gerät aber noch die alte Fassung zeigen – wenn das Spiel noch offen war, oder wenn es bei langsamem Netz aus dem Offline-Speicher kam (die Seite wartet höchstens 4 Sekunden aufs Netz). Bisher gab es dann nur eine kurze Meldung „Andere Spielversion“, und man musste selbst darauf kommen, das Spiel zu schließen und neu zu öffnen.
+- **Neu: Das Spiel prüft selbst, ob es eine neuere Version gibt** – kurz nach dem Start und wenn man „Online“ öffnet. Gibt es eine, erscheint oben ein Hinweis mit dem Knopf **„Jetzt aktualisieren“**. Das Spiel lädt dann die neue Fassung vollständig und startet damit neu. Spielstand, Coins und Einstellungen bleiben erhalten.
+- **Keine Lobby mit alter Version:** Wer „Lobby erstellen“ oder „Beitreten“ drückt, während ein Update bekannt ist, bekommt zuerst den Hinweis. Mit „Später“ kann man trotzdem weitermachen.
+- **In der Lobby:** Haben Gastgeber und Gast verschiedene Versionen, bekommt derjenige mit der **älteren** Version zusätzlich zur Meldung den Knopf „Jetzt aktualisieren“.
+- Lässt sich das Update nicht laden (kein Netz), sagt das Spiel das klar und läuft weiter.
+- Die Meldungen dazu gibt es jetzt auch auf Englisch.
+- Grenze: Der Hinweis kommt erst bei Geräten an, die diese Version schon haben. Wer noch 0.14.0 oder älter offen hat, sieht einmal noch die alte Meldung und muss das Spiel einmal ganz schließen und neu öffnen.
+- Im Windows-Launcher ändert sich nichts: Dort lädt weiterhin der Launcher die Updates.
+
+**Tests**
+- Neu in `tests/online.js` (Abschnitt 14 und 14b): Der Versionsvergleich rechnet richtig (auch 0.9.9 < 0.10.0); bei neuerer Version auf der Website erscheint der Hinweis von selbst; „Lobby erstellen“ zeigt erst den Hinweis und erstellt keine Lobby; „Später“ lässt weiterspielen; „Jetzt aktualisieren“ lädt die neue Fassung und startet das Spiel damit neu; danach kein Hinweis mehr; bei gleicher Version kein Hinweis; nicht ladbares Update gibt eine klare Meldung; in der Lobby bekommt nur die ältere Seite den Knopf.
+- Beim Testen gefunden und behoben: Die Prüfung „ist die geladene Datei wirklich neuer?“ erkannte zuerst ihre eigene Programmzeile als Versionsnummer und hätte immer sofort neu geladen.
+- **Ergebnisse:** ERGEBNIS_PLATZHALTER
+
+**Nicht geprüft**
+- Auf echten Handys (iPhone und Android): Getestet wurde im Test-Browser am PC. Ob der Knopf auf dem iPhone als Startbildschirm-App genauso zuverlässig neu lädt, muss sich auf den Geräten zeigen.
+- Ob der Versionsunterschied wirklich der Grund für das gemeldete Problem war. Der echte Online-Dienst wurde direkt danach mit zwei Browsern geprüft (Lobby, Beitritt, Match) und lief.
+- Zwei Geräte in verschiedenen Netzen (z. B. beide im Mobilfunk) lassen sich von hier aus nicht prüfen.
+
 ## 0.14.0-beta – Zombie-Modus: neue Zombies, neue Geräusche, eingerichtete Karte
 
 **Zombies: viel mehr Details** (Wunsch von Kaliber96)
