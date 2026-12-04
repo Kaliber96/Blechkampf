@@ -10,7 +10,9 @@
 - Ladezeit: Die feinere Putz-Textur braucht beim ersten Laden einer Karte mit Häuschen etwa 0,4 Sekunden mehr Rechenzeit (gemessen am Test-PC; auf schwachen Handys mehr). In der Grafikstufe „Schnell“ bleibt alles wie bisher.
 
 **Tests**
-- ERGEBNISSE
+- Alle automatischen Tests bestanden: 414 Prüfungen im Spiel, 37 im Launcher.
+- Die neuen Wände wurden auf Vorher-/Nachher-Bildern aus Spielersicht angesehen (Hauswände aus der Nähe, Neon-Wände auf Turmarena und Neon-Distrikt).
+- Nicht geprüft: echte Handys und schwache Rechner (Aussehen und die etwas längere Ladezeit), sowie wie die Neon-Lämpchen mit allen Grafikstufen wirken.
 
 ## 0.13.5-beta – 20 Tagesaufgaben
 
