@@ -1,0 +1,71 @@
+// Maus und Esc im ECHTEN Browserfenster, mit echten Tasten- und Mausereignissen (xdotool):  npm run test:maus
+//
+// Warum es diesen Test gibt: Ob die Maus „gefangen“ ist und was Esc dann tut, regelt der Browser selbst.
+// Bei gefangener Maus gibt er sie auf Esc frei und reicht die Taste NICHT ans Spiel weiter. Die üblichen Tests schicken
+// Tasten am Browser vorbei direkt an die Seite – dort kommt Esc immer an, und so ein Fehler bleibt unsichtbar.
+//
+// Braucht ein Bildschirm-Ersatz (xvfb) und xdotool:  apt-get install -y xvfb xdotool
+// Ohne beides bricht der Test mit Code 2 ab und sagt ausdrücklich, dass nichts geprüft wurde.
+// Grenzen: geprüft wird Chromium unter Linux. Andere Browser, Windows und der Windows-Launcher sind damit NICHT geprüft.
+const {execSync}=require('child_process');const L=require('./lib'),{check,done}=L;
+const X=c=>{try{return execSync('xdotool '+c,{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim()}catch(e){return''}};
+let da=!!process.env.DISPLAY;try{execSync('xdotool version',{stdio:'ignore'})}catch(e){da=false}
+if(!da){console.log('NICHT GEPRÜFT: Für diesen Test fehlen xvfb und/oder xdotool (Aufruf: xvfb-run -a node tests/maus.js).');process.exit(2)}
+const st=p=>p.evaluate(()=>{const me=__T.me(),on=q=>document.querySelector(q).classList.contains('on');return{maus:!!document.pointerLockElement,pause:on('#pause'),steht:__T.paused,zielt:!!(me&&me.ads),adm:on('#adm'),voll:!!document.fullscreenElement,tasten:window.__k.join(' ')}});
+// Esc wie ein Mensch: kurz halten, dann loslassen (der Browser reagiert auch auf das Loslassen)
+const esc=async p=>{X('keydown Escape');await p.waitForTimeout(110);X('keyup Escape')};
+const wait=async(p,fn,ms=4000)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
+(async()=>{
+  const t=await L.open({headed:true,https:true,patch:s=>s.replace('window.__T={','window.__T={get paused(){return paused},'),vp:{width:1000,height:600},
+    ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',nick:'Tester',gfx:'schnell',admin:1})}});const p=t.p;
+  await L.toMenu(t);check(await L.start(t,'dm'),'Match startet');await p.waitForTimeout(800);
+  await p.evaluate(()=>{window.__o=null;window.__k=[];addEventListener('mousemove',e=>{window.__o=[e.screenX-e.clientX,e.screenY-e.clientY]},true);addEventListener('keydown',e=>{if(!e.repeat)window.__k.push(e.code)},true)});
+  // Wo liegt die Seite auf dem Bildschirm? (Fensterrahmen und Adressleiste herausrechnen)
+  const ids=X('search --onlyvisible --class chrom').split('\n').filter(Boolean);X('windowfocus '+ids[ids.length-1]);
+  X('mousemove 400 400');await p.waitForTimeout(200);X('mousemove 420 410');await p.waitForTimeout(300);const o=await p.evaluate(()=>window.__o);
+  if(!o){console.log('NICHT GEPRÜFT: Echte Mausbewegungen kommen im Browserfenster nicht an.');await t.close();process.exit(2)}
+  const at=(x,y)=>X(`mousemove ${o[0]+x} ${o[1]+y}`);
+
+  console.log('\n1 · Maus fangen und zielen');
+  at(500,300);await p.waitForTimeout(200);X('click 1');await p.waitForTimeout(700);let s=await st(p);
+  check(s.maus&&!s.pause,'Klick ins Bild fängt die Maus',s);
+  X('mousedown 3');await p.waitForTimeout(400);s=await st(p);check(s.zielt,'Rechte Maustaste halten: zielt',s.zielt);
+  X('keydown w');await p.waitForTimeout(400);X('keydown shift');await p.waitForTimeout(700);s=await st(p);
+  check(s.zielt,'Zielen bleibt an, auch wenn dabei gelaufen und die Sprint-Taste gehalten wird',s.zielt);
+  X('mousedown 1');await p.waitForTimeout(300);s=await st(p);check(s.zielt,'Zielen bleibt an, während geschossen wird',s.zielt);X('mouseup 1');
+  X('keyup shift');X('keyup w');X('mouseup 3');await p.waitForTimeout(400);s=await st(p);check(!s.zielt,'Loslassen beendet das Zielen',s.zielt);
+
+  console.log('\n2 · Esc: Pause auf, Esc: zurück ins Spiel');
+  await p.evaluate(()=>{window.__k=[]});await esc(p);await p.waitForTimeout(700);s=await st(p);
+  check(!s.maus&&s.pause&&s.steht,'Esc bei gefangener Maus: Maus ist frei UND das Pausenmenü ist offen (Spiel steht)',s);
+  console.log('     (beim Spiel angekommene Tasten: '+(s.tasten||'keine')+' – der Browser behält dieses Esc für sich)');
+  await esc(p);await p.waitForTimeout(700);s=await st(p);check(!s.pause&&!s.steht,'Nochmal Esc: Pausenmenü zu, das Spiel läuft weiter',s);
+  await p.waitForTimeout(1400);X('key w');const g1=await wait(p,()=>!!document.pointerLockElement);check(!!g1,'Die nächste Taste fängt die Maus von selbst wieder ein (kein Mauszeiger im Bild)');
+  await esc(p);await p.waitForTimeout(700);s=await st(p);check(!s.maus&&s.pause,'Esc öffnet die Pause erneut',s);
+  const r=await p.evaluate(()=>{const b=document.querySelector('#resume').getBoundingClientRect();return[Math.round(b.x+b.width/2),Math.round(b.y+b.height/2)]});
+  await p.waitForTimeout(1400);at(r[0],r[1]);await p.waitForTimeout(200);X('click 1');const g2=await wait(p,()=>!!document.pointerLockElement&&!document.querySelector('#pause').classList.contains('on'));
+  check(!!g2,'Knopf „Weiter“: Spiel läuft und die Maus ist gleich wieder gefangen');
+
+  console.log('\n3 · Fenster über dem Spiel');
+  await p.evaluate(()=>__T.openAdm());await p.waitForTimeout(600);s=await st(p);
+  check(s.adm&&!s.pause&&!s.maus,'Admin-Menü öffnen gibt die Maus frei, ohne zusätzlich das Pausenmenü aufzumachen',s);
+  await esc(p);await p.waitForTimeout(600);s=await st(p);check(!s.adm&&!s.pause&&!s.steht,'Esc schließt das Admin-Menü, das Spiel läuft weiter',s);
+  await p.waitForTimeout(300);X('key w');await wait(p,()=>!!document.pointerLockElement);
+  // Der Browser nimmt dem Spiel die Maus weg, ohne dass eine Taste ankommt (z. B. Wechsel in ein anderes Fenster)
+  await p.evaluate(()=>document.exitPointerLock());await p.waitForTimeout(600);s=await st(p);
+  check(!s.maus&&s.pause,'Verliert das Spiel die Maus ohne eigenes Zutun, öffnet sich das Pausenmenü',s);
+  await esc(p);await p.waitForTimeout(500);
+
+  console.log('\n4 · Vollbild im Browser');
+  const fs=await p.evaluate(()=>document.documentElement.requestFullscreen().then(()=>true).catch(e=>String(e))).catch(e=>String(e));await p.waitForTimeout(1200);
+  const kl=await p.evaluate(()=>!!(navigator.keyboard&&navigator.keyboard.lock));s=await st(p);
+  if(fs!==true||!s.voll||!kl)console.log('  – nicht geprüft: Vollbild oder Tastatur-Sperre steht in dieser Umgebung nicht zur Verfügung',{fs,voll:s.voll,kl});
+  else{X('key w');await wait(p,()=>!!document.pointerLockElement);await p.evaluate(()=>{window.__k=[]});
+    await esc(p);await p.waitForTimeout(800);s=await st(p);
+    check(s.voll&&s.pause&&!s.maus,'Esc im Vollbild: Pausenmenü öffnet sich, das Vollbild bleibt an',s);
+    await esc(p);const g3=await wait(p,()=>!!document.pointerLockElement&&!document.querySelector('#pause').classList.contains('on'));s=await st(p);
+    check(!!g3&&s.voll,'Nochmal Esc im Vollbild: zurück ins Spiel, Maus sofort wieder gefangen',s);
+    await p.evaluate(()=>document.exitFullscreen().catch(()=>{}))}
+  if(t.errs.length)console.log('\n'+t.errs.slice(0,6).join('\n'));check(t.errs.length===0,'keine Fehlermeldungen im Verlauf',t.errs.slice(0,3));
+  await t.close();done();
+})().catch(e=>{console.error(e);process.exit(1)});
