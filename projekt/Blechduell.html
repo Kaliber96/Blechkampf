@@ -1967,27 +1967,51 @@ const SND={
   zfix:d=>{const t=NOW;nz(d,'bandpass',1200,0,5,t,.05,.6,.003);osc(d,'triangle',500,500,t,.06,.15);nz(d,'bandpass',900,0,5,t+.09,.05,.5,.003)},
   zpow:d=>{const t=NOW;osc(d,'sawtooth',40,120,t,1.6,.3,.3);osc(d,'square',60,240,t+.2,1.4,.12,.4);nz(d,'lowpass',300,2400,1,t,1.8,.35,.5);[392,523,659].forEach((f,k)=>osc(d,'triangle',f,f,t+1.2+k*.12,.6,.12))},
   // Zombie-Stimme, gebaut wie eine echte: unruhiger, tiefer Kehlton (mit Unterton und Rasseln) plus Atemgeräusch, geformt durch drei Mundraum-Resonanzen,
-  // die langsam von Vokal zu Vokal wandern. o.kind: 0 langes Stöhnen · 1 heiseres Knurren · 2 röchelndes Ausatmen · 3 zwei kurze Grunzer.
+  // die langsam von Vokal zu Vokal wandern. o.kind: 0 langes Stöhnen · 1 heiseres Knurren · 2 röchelndes Ausatmen · 3 zwei kurze Grunzer · 4 Fauchen beim Zuschlagen · 5 Schrei der Renner · 6 kurzer Schmerzlaut · 7 Todesröcheln.
   // o.ty: Art (Krabbler heller, Koloss tiefer) · o.d: Entfernung zum Hörer (weit weg klingt dumpfer)
-  zgroan:(d,o)=>{const a=AU.ctx,t=NOW,ty=o.ty|0,kind=o.kind!=null?o.kind:[0,0,0,1,1,2,2,3][(Math.random()*8)|0],sz=[1,1.32,.7,1.08][ty]||1,fs=Math.pow(sz,.4),far=clamp((o.d||0)/900,0,1);
+  zgroan:(d,o)=>SND.zvoc(d,o),
+  zvoc:(d,o)=>{const a=AU.ctx,t=NOW,ty=o.ty|0,kind=o.kind!=null?o.kind:[0,0,0,1,1,2,2,3][(Math.random()*8)|0],sz=[1,1.32,.7,1.08][ty]||1,fs=Math.pow(sz,.4),far=clamp((o.d||0)/900,0,1);
     const out=a.createBiquadFilter(),hp=a.createBiquadFilter();out.type='lowpass';out.frequency.value=4600-far*3300;out.Q.value=.5;hp.type='highpass';hp.frequency.value=85;hp.Q.value=.6;out.connect(hp);hp.connect(d);
     const V={u:[320,800,2300],o:[450,850,2500],a:[700,1150,2600],e:[520,1700,2500]};
     const one=(t0,dur,f0,lvl,seq)=>{const o1=a.createOscillator(),o2=a.createOscillator(),jl=a.createOscillator(),rl=a.createOscillator(),jg=a.createGain(),rg=a.createGain(),g1=a.createGain(),g2=a.createGain(),am=a.createGain(),ng=a.createGain(),env=a.createGain(),ns=a.createBufferSource(),body=a.createBiquadFilter(),bg=a.createGain();
       o1.type='sawtooth';o2.type='square';const P=o1.frequency,Q=o2.frequency;
-      P.setValueAtTime(f0*(kind===1?1.22:.92),t0);P.linearRampToValueAtTime(f0*(kind===0?1.14:1),t0+dur*.32);P.linearRampToValueAtTime(f0*(kind===2?.58:.7),t0+dur);
+      P.setValueAtTime(f0*(kind===1||kind===4||kind===6?1.22:kind===5?.8:.92),t0);P.linearRampToValueAtTime(f0*(kind===0?1.14:kind===5?1.32:1),t0+dur*.32);P.linearRampToValueAtTime(f0*(kind===2?.58:kind===7?.42:.7),t0+dur);
       Q.setValueAtTime(f0*.5,t0);Q.linearRampToValueAtTime(f0*.38,t0+dur);
       jl.type='triangle';jl.frequency.value=rnd(4,8);jg.gain.value=rnd(30,70);jl.connect(jg);jg.connect(o1.detune);jg.connect(o2.detune);
-      rl.type='sawtooth';rl.frequency.setValueAtTime(rnd(24,34),t0);rl.frequency.linearRampToValueAtTime(rnd(13,20),t0+dur);rg.gain.value=kind===1?.5:.36;am.gain.value=.55;rl.connect(rg);rg.connect(am.gain);
+      rl.type='sawtooth';rl.frequency.setValueAtTime(rnd(24,34),t0);rl.frequency.linearRampToValueAtTime(rnd(13,20),t0+dur);rg.gain.value=kind===1||kind===4||kind===7?.5:.36;am.gain.value=.55;rl.connect(rg);rg.connect(am.gain);
       g1.gain.value=.55;g2.gain.value=kind===1?.34:.2;o1.connect(g1);o2.connect(g2);g1.connect(am);g2.connect(am);
-      ns.buffer=AU.noise;ns.loop=true;ng.gain.value=kind===2?.85:kind===1?.42:.2;ns.connect(ng);
-      env.gain.setValueAtTime(.0001,t0);env.gain.exponentialRampToValueAtTime(lvl,t0+(kind===3?.05:dur*.24));env.gain.setValueAtTime(lvl,t0+dur*.5);env.gain.exponentialRampToValueAtTime(.0001,t0+dur);am.connect(env);ng.connect(env);
+      ns.buffer=AU.noise;ns.loop=true;ng.gain.value=kind===2?.85:kind===7?.7:kind===5?.55:kind===4?.5:kind===1?.42:.2;ns.connect(ng);
+      env.gain.setValueAtTime(.0001,t0);env.gain.exponentialRampToValueAtTime(lvl,t0+(kind===3?.05:kind===4||kind===6?.03:dur*.24));env.gain.setValueAtTime(lvl,t0+dur*.5);env.gain.exponentialRampToValueAtTime(.0001,t0+dur);am.connect(env);ng.connect(env);
       for(let n=0;n<3;n++){const bp=a.createBiquadFilter(),fg=a.createGain(),F=bp.frequency;bp.type='bandpass';bp.Q.value=n?6.5:3.2;F.setValueAtTime(V[seq[0]][n]*fs,t0);F.linearRampToValueAtTime(V[seq[1]][n]*fs,t0+dur*.45);F.linearRampToValueAtTime(V[seq[2]][n]*fs,t0+dur);fg.gain.value=[2.6,1.25,.4][n];env.connect(bp);bp.connect(fg);fg.connect(out)}
       body.type='bandpass';body.frequency.value=215*fs;body.Q.value=1.1;bg.gain.value=.55;env.connect(body);body.connect(bg);bg.connect(out);
       for(const x of[o1,o2,jl,rl]){x.start(t0);x.stop(t0+dur+.06)}ns.start(t0,Math.random()*1.5);ns.stop(t0+dur+.06)};
     const f0=rnd(72,98)*sz;
-    if(kind===0)one(t,rnd(1.5,2.3),f0,.5,['u','a','o']);else if(kind===1)one(t,rnd(.85,1.3),f0*1.1,.5,['a','e','a']);else if(kind===2)one(t,rnd(1.3,1.9),f0*.9,.42,['o','a','u']);else{one(t,.42,f0*1.05,.5,['u','o','u']);one(t+rnd(.5,.65),.5,f0*.92,.45,['o','u','u'])}},
+    if(kind===0)one(t,rnd(1.5,2.3),f0,.5,['u','a','o']);else if(kind===1)one(t,rnd(.85,1.3),f0*1.1,.5,['a','e','a']);else if(kind===2)one(t,rnd(1.3,1.9),f0*.9,.42,['o','a','u']);else if(kind===4)one(t,rnd(.32,.5),f0*1.35,.62,['a','e','a']);else if(kind===5)one(t,rnd(.9,1.3),f0*1.9,.5,['e','a','e']);else if(kind===6)one(t,rnd(.16,.24),f0*1.25,.5,['a','o','u']);else if(kind===7)one(t,rnd(1.1,1.5),f0*1.05,.5,['a','o','u']);else{one(t,.42,f0*1.05,.5,['u','o','u']);one(t+rnd(.5,.65),.5,f0*.92,.45,['o','u','u'])}},
   zswipe:d=>{const t=NOW;nz(d,'bandpass',2600,700,1.5,t,.18,.5,.01);osc(d,'square',180,60,t+.05,.15,.25)},
-  zdie:d=>{const t=NOW;osc(d,'sawtooth',140,40,t,.7,.4);nz(d,'lowpass',1600,120,.8,t,.5,.6);osc(d,'square',900,120,t,.25,.08);for(let i=0;i<4;i++)nz(d,'highpass',3500,0,1,t+.1+i*.09,.04,.18)},
+  zdie:(d,o)=>{const t=NOW,ty=(o&&o.ty)|0;osc(d,'sawtooth',140,40,t,.7,.4);nz(d,'lowpass',1600,120,.8,t,.5,.6);osc(d,'square',900,120,t,.25,.08);for(let i=0;i<4;i++)nz(d,'highpass',3500,0,1,t+.1+i*.09,.04,.18);
+    if(o&&o.ty!=null&&Math.random()<.75)SND.zvoc(d,{ty,d:o.d,kind:7});if(ty===2){osc(d,'sine',70,28,t+.5,.5,.9,.01);nz(d,'lowpass',200,60,.8,t+.5,.4,.6)}},
+  // Weitere Zombie-Geräusche: Fauchen beim Zuschlagen, Schrei der Renner, Schmerzlaut mit Blechscheppern, Poltern am Fenster, Koloss (Brüllen, Stampfen), Krabbler (Klackern), Zünder (Ticken, Zischen), stotternde Elektronik
+  zatk:(d,o)=>{const t=NOW;SND.zvoc(d,{ty:o.ty,d:o.d,kind:4});nz(d,'bandpass',2200,600,1.6,t,.22,.3,.01)},
+  zscream:(d,o)=>{SND.zvoc(d,{ty:o.ty,d:o.d,kind:5})},
+  zhurt:(d,o)=>{const t=NOW;if(Math.random()<.6)SND.zvoc(d,{ty:o.ty,d:o.d,kind:6});osc(d,'square',rnd(380,620),160,t,.07,.16);nz(d,'highpass',2800,0,1,t,.05,.22)},
+  zrise:(d,o)=>{const t=NOW;nz(d,'lowpass',700,180,.9,t,.55,.5,.05);for(let i=0;i<3;i++)osc(d,'triangle',rnd(90,140),60,t+.08+i*rnd(.1,.16),.09,.3);if(Math.random()<.5)SND.zvoc(d,{ty:o.ty,d:o.d,kind:1})},
+  zroar:(d,o)=>{const t=NOW;SND.zvoc(d,{ty:2,d:o.d,kind:0});osc(d,'sawtooth',62,38,t,1.6,.35,.2);nz(d,'lowpass',260,90,.7,t,1.5,.4,.3)},
+  zstomp:d=>{const t=NOW;osc(d,'sine',78,36,t,.24,.8,.005);nz(d,'lowpass',240,70,.8,t,.16,.5,.005);osc(d,'square',300,120,t,.04,.06)},
+  zskit:d=>{const t=NOW,n=5+((Math.random()*4)|0);for(let i=0;i<n;i++){const q=t+i*rnd(.03,.05);nz(d,'highpass',3200,0,1.5,q,.018,.4,.002);osc(d,'square',rnd(1200,1700),700,q,.02,.07)}},
+  zfuse:d=>{const t=NOW;nz(d,'highpass',3800,5200,1,t,.75,.4,.05);osc(d,'square',700,2600,t,.75,.16,.3);for(let i=0;i<6;i++)osc(d,'sine',2100,2100,t+i*.11,.04,.2)},
+  ztick:d=>{const t=NOW;osc(d,'sine',1900,1900,t,.045,.25);osc(d,'sine',2850,2850,t,.03,.08)},
+  zglitch:d=>{const t=NOW,n=3+((Math.random()*4)|0);let q=t;for(let i=0;i<n;i++){const du=rnd(.025,.07);osc(d,Math.random()<.5?'square':'sawtooth',rnd(180,1400),rnd(120,900),q,du,.2);q+=du+rnd(0,.05)}nz(d,'bandpass',rnd(1500,4200),0,3,t,q-t+.05,.18,.01)},
+  // Umgebung der Zombie-Karte: Windstoß, Donner, knarrendes Metall, Tropfen, Krähe, Feuer, Generator, flackernde Lampe, Stromfalle
+  awind:d=>{const a=AU.ctx,t=NOW,du=rnd(3,5.5),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=AU.noise;s.loop=true;f.type='bandpass';f.Q.value=2.2;f.frequency.setValueAtTime(rnd(260,380),t);f.frequency.linearRampToValueAtTime(rnd(520,820),t+du*.5);f.frequency.linearRampToValueAtTime(rnd(240,340),t+du);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+du*.45);g.gain.exponentialRampToValueAtTime(.0001,t+du);s.connect(f);f.connect(g);g.connect(d);s.start(t,Math.random());s.stop(t+du+.1)},
+  athunder:d=>{const t=NOW;nz(d,'lowpass',900,60,.6,t,.5,.8,.01);nz(d,'lowpass',180,50,.7,t+.15,3.2,.9,.3);osc(d,'sine',52,30,t+.1,2.6,.5,.4);for(let i=0;i<3;i++)nz(d,'lowpass',300,70,.8,t+.7+i*rnd(.4,.7),.6,.4,.05)},
+  acreak:d=>{const t=NOW,f=rnd(260,420);osc(d,'sawtooth',f,f*rnd(1.25,1.6),t,rnd(.5,.9),.1,.2);osc(d,'triangle',f*2.02,f*2.5,t+.05,.5,.05,.2);if(Math.random()<.5)osc(d,'sawtooth',f*1.5,f*.9,t+.8,.5,.08,.15)},
+  adrip:d=>{const t=NOW,n=1+((Math.random()*3)|0);for(let i=0;i<n;i++){const q=t+i*rnd(.35,.8),f=rnd(900,1500);osc(d,'sine',f,f*1.9,q,.06,.3,.002)}},
+  acrow:d=>{const t=NOW,n=2+((Math.random()*2)|0);for(let i=0;i<n;i++){const q=t+i*.42;osc(d,'sawtooth',rnd(520,600),380,q,.26,.22,.02);nz(d,'bandpass',1400,900,3,q,.26,.3,.02)}},
+  afire:d=>{const t=NOW,n=2+((Math.random()*3)|0);for(let i=0;i<n;i++)nz(d,'highpass',rnd(1500,3500),0,2,t+rnd(0,.3),rnd(.01,.035),rnd(.3,.7),.002);nz(d,'lowpass',420,300,.5,t,.4,.16,.1)},
+  agen:d=>{const t=NOW;osc(d,'sawtooth',50,50,t,2.3,.28,.5);osc(d,'square',100,100.6,t,2.3,.07,.5);osc(d,'sine',150,149,t,2.3,.08,.5)},
+  alamp:d=>{const t=NOW;for(let i=0;i<3;i++){const q=t+i*rnd(.05,.12);osc(d,'sawtooth',100,100,q,.04,.2);nz(d,'highpass',5000,0,2,q,.03,.2)}},
+  azap:d=>{const t=NOW;for(let i=0;i<5;i++){const q=t+i*rnd(.04,.09);nz(d,'bandpass',rnd(2200,5200),0,4,q,.05,.5,.002);osc(d,'sawtooth',rnd(90,130),60,q,.06,.3)}},
   zround:d=>{const t=NOW;for(const f of[55,58.3,82.4,110])osc(d,'sawtooth',f,f*.98,t,3.2,.12,.6);osc(d,'sine',220,218,t+.2,3,.18,.4);osc(d,'triangle',329.6,329.6,t+.5,2.5,.08,.3);nz(d,'lowpass',400,80,.5,t,3,.25,.8)},
   zrend:d=>{const t=NOW;[392,370,330,294].forEach((f,k)=>osc(d,'triangle',f,f,t+k*.25,.9,.12,.05));osc(d,'sine',98,96,t,2,.3,.3)},
   zbuy:d=>{const t=NOW;osc(d,'square',1800,1800,t,.06,.08);osc(d,'triangle',2400,2400,t+.06,.25,.12)},
@@ -2032,8 +2056,8 @@ const SND={
   pick:d=>{const t=NOW;[880,1175,1568,2093].forEach((f,k)=>osc(d,'sine',f,f,t+k*.055,.28,.09))},
   ui:d=>{osc(d,'triangle',950,720,NOW,.05,.06)}
 };
-const SVOL={slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
-const SREV={zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
+const SVOL={slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
+const SREV={zscream:.4,zroar:.5,zatk:.2,athunder:.7,acreak:.4,adrip:.5,acrow:.4,awind:.2,zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
 const lastS={};
 function sfx(n,x,y,o){if(!AU.ctx||muted||AU.ctx.state!=='running'||!SND[n])return;o=o||{};if(G.mode==='demo'&&!o.ui&&n!=='ui'&&n!=='pick'&&n!=='coin'&&n!=='lvl'&&n!=='rank')return;
   const pn=performance.now(),key=n+(o.k||'');if(n==='shot'||n==='hit'||n==='step'||n==='impact'){if(pn-(lastS[key]||0)<(n==='hit'?40:n==='step'?90:n==='impact'?30:38))return;lastS[key]=pn}
@@ -5394,7 +5418,7 @@ function zmPick(d,p){const Z=G.zm,D=ZDROP[d.k]||ZDROP[4],hs=zHumans();ring(d.x,d
   else if(D.k==='nuke'){for(const z of G.zombies)if(z.hp>0)zHurt(z,1e9,null,{quiet:1});for(const q of hs)q.pts=(q.pts|0)+400;boomFx(d.x,d.y,420)}renderHud()}
 function zHurt(z,dmg,src,o){if(z.hp<=0)return;o=o||{};const Z=G.zm,hu=src&&src.human;dmg*=o.head?(hu&&src.zp&&src.zp.head?2.4:1.6):1;if(hu&&Z&&Z.ins>0)dmg=z.hp+1;z.hp-=dmg;z.flash=.12;if(o.dir!=null&&z.win<0&&z.ty!==2){z.kx+=Math.cos(o.dir)*60;z.ky+=Math.sin(o.dir)*60}
   if(hu){const g=zPts(src,10);if(isMe(src)){MS().d+=Math.min(dmg,z.max);G.zpop=(G.zpop||0)+g}}
-  if(z.hp<=0){z.hp=0;z.dieT=1.3;z.atk=0;z.fuse=0;if(Z)Z.left=Math.max(0,Z.left-1);if(hu){const g=zPts(src,(o.head?90:50)+ZTY[z.ty|0].pts);src.kills=(src.kills|0)+1;if(isMe(src)){MS().k++;G.zpop=(G.zpop||0)+g}}burst(z.x,z.y,z.ty===3?'#8aff3a':'#c8401a',z.ty===2?26:14,300,.5,4,50);sfx('zdie',z.x,z.y);
+  if(z.hp<=0){z.hp=0;z.dieT=1.3;z.atk=0;z.fuse=0;if(Z)Z.left=Math.max(0,Z.left-1);if(hu){const g=zPts(src,(o.head?90:50)+ZTY[z.ty|0].pts);src.kills=(src.kills|0)+1;if(isMe(src)){MS().k++;G.zpop=(G.zpop||0)+g}}burst(z.x,z.y,z.ty===3?'#8aff3a':'#c8401a',z.ty===2?26:14,300,.5,4,50);sfx('zdie',z.x,z.y,{ty:z.ty});
     if(Z&&!o.quiet&&z.win<0&&G.mode!=='netc'){if(hu&&Z.dropN<3&&Math.random()<(z.ty===2?.3:.035))zmDrop(z.x,z.y);else if(Z.sp&&Z.left<=0)zmDrop(z.x,z.y)}
     if(z.ty===3&&!o.quiet){z.dieT=.35;const R=190;boomFx(z.x,z.y,R);ev(1,z.x,z.y,R);for(const p of zHumans()){if(!p.alive||p.down)continue;const d=Math.hypot(p.x-z.x,p.y-z.y);if(d<R+p.st.radius)hurt(p,45*(Z?Z.dm:1)*(1-Math.max(0,d-p.st.radius)/R*.6),null,{dir:Math.atan2(p.y-z.y,p.x-z.x),push:260})}
       for(const q of G.zombies){if(q===z||q.hp<=0||q.rise>.3)continue;const d=Math.hypot(q.x-z.x,q.y-z.y);if(d<R)zHurt(q,(Z?Z.zhp:150)*.7,src,{dir:Math.atan2(q.y-z.y,q.x-z.x)})}}}
@@ -5421,7 +5445,7 @@ function zmApplySnap(d){const Z=G.zm||(G.zm={r:0,st:[],box:{t:0,wi:0},dO:[],wb:[
     if(me&&nb.ot>0&&!(ob.ot>0)&&nb.oi===me.i)toast(`Wunderkiste: ${zwN(nb.wi)} – an der Kiste mit ${coarse?'NEHMEN':'E'} aufnehmen`,3200);
     if(me&&ob.ot>0&&ob.ot<=.4&&!(nb.ot>0)&&ob.oi===me.i)toast('Die Waffe ist wieder in der Wunderkiste verschwunden.',2200);Z.box=nb}{const U=Array.isArray(d.U)?d.U:[],o=[];for(let i=0;i+4<U.length;i+=5)o.push({id:+U[i],k:+U[i+1]|0,x:+U[i+2],y:+U[i+3],t:+U[i+4]});Z.drops=o;const T=Array.isArray(d.T)?d.T:[0,0];if(+T[0]>0&&!(Z.dbl>0))toast('★ '+ZDROP[0].n+'!',2200);if(+T[1]>0&&!(Z.ins>0))toast('★ '+ZDROP[1].n+'!',2200);Z.dbl=+T[0]||0;Z.ins=+T[1]||0;Z.sp=+d.s||0}
   const old=new Map((G.zombies||[]).map(z=>[z.id,z])),out=[],A=d.Z||[];for(let i=0;i+5<A.length;i+=6){const id=+A[i],fl=+A[i+5];let z=old.get(id);if(!z){z={id,x:+A[i+1],y:+A[i+2],st:{radius:18}}}
-    z.nx=+A[i+1];z.ny=+A[i+2];z.a=(+A[i+3])/100;const hp=+A[i+4];if(z.hpP!=null&&hp<z.hpP){z.flash=.12;burst(z.x,z.y,'#8a6a3a',4,200,.2,3,50)}if(!(z.dieT>0)&&(fl&1)){z.dieT=1.3;sfx('zdie',z.x,z.y);burst(z.x,z.y,'#c8401a',12,300,.5,4,50)}z.hpP=hp;z.hp=hp>0||!(fl&1)?Math.max(1,hp):0;z.max=100;z.atk=fl&2?.3:0;z.run=!!(fl&4);z.rise=fl&8?(z.rise>0?z.rise:.9):0;z.v=(fl>>4)&3;z.mv=!!(fl&64);z.climb=fl&128?1:0;z.ty=(fl>>8)&7;z.fuse=fl&2048?.4:0;out.push(z)}
+    z.nx=+A[i+1];z.ny=+A[i+2];z.a=(+A[i+3])/100;const hp=+A[i+4];if(z.hpP!=null&&hp<z.hpP){z.flash=.12;burst(z.x,z.y,'#8a6a3a',4,200,.2,3,50)}if(!(z.dieT>0)&&(fl&1)){z.dieT=1.3;sfx('zdie',z.x,z.y,{ty:z.ty});burst(z.x,z.y,'#c8401a',12,300,.5,4,50)}z.hpP=hp;z.hp=hp>0||!(fl&1)?Math.max(1,hp):0;z.max=100;z.atk=fl&2?.3:0;z.run=!!(fl&4);z.rise=fl&8?(z.rise>0?z.rise:.9):0;z.v=(fl>>4)&3;z.mv=!!(fl&64);z.climb=fl&128?1:0;z.ty=(fl>>8)&7;z.fuse=fl&2048?.4:0;out.push(z)}
   G.zombies=out;if(G.mode==='netc'&&G.ms){G.ms.r=Math.max(0,Z.r-1);const me=localPlayers()[0];if(me)G.ms.k=me.kills|0}}
 
 // ---- Darstellung ----
@@ -5530,6 +5554,19 @@ function mkZombie(ty,v){const M2=zMats(),ZG=ZM.G,R=Math.random,lq=LQ(),bm=M2.bod
   const smk=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:new THREE.Color('#2c2c30'),transparent:true,opacity:0,depthWrite:false}));smk.visible=false;torso.add(smk);
   zBatch(g);g.scale.setScalar(VS*1.08);scene.add(g);
   return{g,root,legs,torso,head,jaw,arms,gl,core,smk,stk,ty,v,pk:ty*4+(v&3),ph:R()*6,tw:R()*6,limp:R()<.4?.5+R()*.5:0,dropSd:ty===2?0:(R()<.5?-1:1)}}
+/* Zombie-Geräusche, ausgelöst von dem, was man sieht (dadurch gleich für Gastgeber und Gäste): Poltern beim Einsteigen, Fauchen beim Zuschlagen,
+   Schmerzlaut bei Treffern, Schrei der Renner, dazu Art-Geräusche (Koloss stampft und brüllt, Krabbler klackert, Zünder tickt und zischt). Überall mit Mindestabstand, damit es kein Dauerlärm wird. */
+function zVoice(z,m,me,t){const T=ZM.sT,dist=me?Math.hypot(z.x-me.x,z.y-me.y):0,ty=z.ty|0,o={ty,d:dist},gap=(k,s)=>{const l=T[k];if(l!=null&&l<=t&&t-l<s)return false;T[k]=t;return true},hf=z.max>0?z.hp/z.max:1;
+  if(m.born){m.born=0;m.hpL=hf;m.sAtk=z.atk>0;m.sRun=0;m.sFuse=0;m.stp=-1;m.tk=-1;if(z.rise>0&&dist<1300&&gap('rise',.35))sfx('zrise',z.x,z.y,o);if(ty===2&&z.rise>0&&gap('roar',3))sfx('zroar',z.x,z.y,o);return}
+  if(z.hp<=0||z.dieT>0)return;
+  const at=z.atk>0;if(at&&!m.sAtk&&dist<900&&gap('atk',.18))sfx('zatk',z.x,z.y,o);m.sAtk=at;
+  if(hf<m.hpL-.01&&dist<1000&&gap('hurt',.14)&&Math.random()<.7)sfx('zhurt',z.x,z.y,o);m.hpL=hf;
+  if(z.run&&!m.sRun&&ty!==1&&dist<650&&!(z.rise>0)){m.sRun=1;if(gap('scr',2.2))sfx('zscream',z.x,z.y,o)}
+  if(z.fuse>0&&!m.sFuse){m.sFuse=1;sfx('zfuse',z.x,z.y,o)}
+  const mv=z.mv||G.mode!=='netc'&&Math.hypot(z.vx||0,z.vy||0)>20;
+  if(ty===2&&mv&&dist<1100){const k=Math.floor(m.ph/Math.PI);if(k!==m.stp){m.stp=k;sfx('zstomp',z.x,z.y,o)}}
+  if(ty===1&&mv&&dist<600&&gap('skit',.9)&&Math.random()<.5)sfx('zskit',z.x,z.y,o);
+  if(ty===3&&dist<700){const k=Math.floor(t*1.6+z.id*.37);if(k!==m.tk){m.tk=k;if(gap('tick',.25))sfx('ztick',z.x,z.y,o)}}}
 function zLabel(t1,t2,col){return tex(cvs(256,80,k=>{k.textAlign='center';k.font='30px Bungee, Impact, sans-serif';k.lineWidth=6;k.strokeStyle='rgba(0,0,0,.7)';k.strokeText(t1,128,34);k.fillStyle=col;k.fillText(t1,128,34);k.font='bold 24px Rubik, sans-serif';k.strokeText(t2,128,68);k.fillStyle='#fff';k.fillText(t2,128,68)}))}
 function chalkTex(s){return tex(cvs(512,300,k=>{k.clearRect(0,0,512,300);k.lineCap='round';k.lineJoin='round';
   const R=(()=>{let h=(s.wi*9301+49297)>>>0;return()=>{h=(h*1664525+1013904223)>>>0;return h/4294967296}})();
@@ -5634,7 +5671,7 @@ function zmRender(dt){const on=G.gm==='zm'&&G.zm&&inGame();
     m.root.position.y=Math.abs(Math.sin(ph))*.045*(mv?1:.3)+.02;m.torso.rotation.z=-(z.run?.42:.22)+Math.sin(ph*2)*.05;m.torso.rotation.x=Math.sin(ph*.5)*.13;
     m.head.rotation.y=Math.sin(t*2.7+z.id)*.08+(Math.sin(t*13+z.id*3)>.93?.15:0);m.head.rotation.z=Math.sin(t*1.9+z.id)*.05;m.root.rotation.y=Math.sin(ph*.5)*.12;m.jaw.rotation.z=-Math.abs(Math.sin(t*(z.atk>0?18:6)+z.id))*.45;
     const at=z.atk>0||z.ripT>0;for(const A of m.arms){A.sh.rotation.y=A.sd*(at?.1:.25);A.up.rotation.z=at?.85+Math.sin(t*30)*.1:-.05+Math.sin(ph+A.sd)*.16;A.fo.rotation.z=at?-.9:-.18+Math.sin(ph*1.3+A.sd)*.12}
-    m.gl.material.opacity=.7+Math.sin(t*9+z.id)*.3;
+    m.gl.material.opacity=.7+Math.sin(t*9+z.id)*.3;zVoice(z,m,me,t);
     {const hpf=z.max>0?z.hp/z.max:1,dead=z.dieT>0||z.hp<=0,low=hpf<.45&&!dead;if(dead)m.gl.material.opacity*=clamp((z.dieT||0)/1.3,0,1);if(m.core)m.core.scale.setScalar(1+.3*Math.sin(t*7+z.id));
       for(const A of m.arms){const lost=A.lost0||(low||dead)&&A.sd===m.dropSd;if(A.fa.visible===lost){A.fa.visible=!lost;A.stp.visible=lost;if(lost&&!A.lost0)burst(z.x,z.y,'#ffd27a',6,220,.35,3,60)}if(lost)A.spk.scale.setScalar(Math.sin(t*31+z.id+A.sd)>.55?.05+Math.random()*.09:.001)}
       m.smk.visible=low;if(low){const k=(t*.9+m.tw)%1;m.smk.position.set(-.05-k*.1,.5+k*.45,Math.sin(t*2+m.tw)*.04);m.smk.scale.setScalar(.12+k*.3);m.smk.material.opacity=.55*(1-k)}
@@ -5648,7 +5685,7 @@ function zmRender(dt){const on=G.gm==='zm'&&G.zm&&inGame();
     for(const[id,o]of ZM.dr)if(!ds.has(id)){o.userData.pick=o.userData.lt>1.5;ZM.dout.push(o);ZM.dr.delete(id)}ZM.dout=ZM.dout.filter(o=>zDropOut(o,dt))}
   // Zombie-Stimmen: nicht pausenlos (mit vielen Zombies öfter, aber nie Dauerlärm). Nahe Zombies hört man eher, ferne klingen dumpfer.
   ZM.groanT-=dt;if(ZM.groanT<=0){const L=G.zombies.filter(z=>z.hp>0);ZM.groanT=rnd(2.2,4.6)/Math.min(1.6,1+L.length/18);if(L.length){const me=listener();let z=L[(Math.random()*L.length)|0],dz=me?Math.hypot(z.x-me.x,z.y-me.y):0;
-    if(me)for(let i=0;i<2;i++){const q=L[(Math.random()*L.length)|0],dq=Math.hypot(q.x-me.x,q.y-me.y);if(dq<dz){z=q;dz=dq}}sfx('zgroan',z.x,z.y,{ty:z.ty,d:dz})}}}
+    if(me)for(let i=0;i<2;i++){const q=L[(Math.random()*L.length)|0],dq=Math.hypot(q.x-me.x,q.y-me.y);if(dq<dz){z=q;dz=dq}}sfx(Math.random()<.22&&z.ty!==2?'zglitch':'zgroan',z.x,z.y,{ty:z.ty,d:dz})}}}
 function drawAds(){const b=adsBtn();if(!b)return;drawBtn(b,'ads',hudCfg().alpha,adsT[0])}
 function drawBz(){if(G.gm!=='bz'||!inGame())return;const me=localPlayers()[0];ctx.save();
   if(G.bzPop&&G.bzPop.t>0){G.bzPop.t-=1/60;const a=clamp(G.bzPop.t/.4,0,1);ctx.globalAlpha=a;ctx.textAlign='center';ctx.font='800 13px Rubik, sans-serif';ctx.fillStyle='#ffd23a';ctx.fillText('NEUE WAFFE',sw/2,sh*.64);ctx.font='26px Bungee, Impact, sans-serif';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.6)';const n=G.bzPop.n.toUpperCase();ctx.strokeText(n,sw/2,sh*.64+30);ctx.fillStyle='#fff';ctx.fillText(n,sw/2,sh*.64+30);ctx.globalAlpha=1}
