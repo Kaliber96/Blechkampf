@@ -93,5 +93,45 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    const b=await t.p.evaluate(()=>({on:__T.B3().on,st:__T.G().state,gm:__T.G().gm,pl:__T.G().players.length}));
    check(a.ph==='sum'&&a.on&&!b.on&&b.gm==='dm'&&b.pl>1,'Kiste lässt sich auch während eines Matches öffnen (z. B. vom Ergebnis-Bildschirm), danach läuft das Spiel weiter',{a,b});
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close()}
+  console.log('\n21 · Kisten 3.0: legendäre Kiste kündigt sich an, kein Konfetti, Töne auch im Menü');
+  {const t=await L.open({patch:s=>s.replace('window.__T={','window.__T={CATS,CATL,rarOf,SND,BXCHG,'),ls:save({})});await L.toMenu(t);await t.p.waitForTimeout(500);
+   const such=ra=>t.p.evaluate(ra=>{for(const c of __T.CATS){const l=__T.CATL[c.k]();for(let i=1;i<l.length;i++)if(__T.rarOf(c.k,i)===ra&&!(l[i]&&l[i].bp))return{k:'i',t:c.k,i}}return null},ra);
+   const leg=await such('l'),sel=await such('r');
+   const z=()=>t.p.evaluate(()=>{const b=document.querySelector('#box'),c=b.classList,X=__T.BX(),S=__T.B3().S||{};return{ph:X.ph,lg1:c.contains('lg1'),lg2:c.contains('lg2'),chg:c.contains('chg'),lgo:c.contains('lgo'),leg:c.contains('leg'),hv:+(S.hv||0).toFixed(3),sp:+(S.sp||0).toFixed(2),lid:+(S.lid||0).toFixed(2),
+     hint:document.querySelector('#bxH').textContent,gold:b.style.getPropertyValue('--rc')==='#ffb02e',dunkel:+(+getComputedStyle(document.querySelector('.bxdark')).opacity).toFixed(2),strahlen:+(+getComputedStyle(document.querySelector('.bxrays')).opacity).toFixed(2),
+     schild:document.querySelector('#bxFr').innerText.replace(/\s+/g,' ').trim(),slam:document.querySelector('#bxSlam').textContent,funken:X.parts.filter(p=>p.u).length,ringe:X.parts.filter(p=>p.rg).length,konfetti:X.parts.filter(p=>p.cf).length}});
+   // Töne mitzählen. Im Menü läuft im Hintergrund ein Demo-Match – die Kisten-Töne müssen trotzdem erzeugt werden.
+   await t.p.mouse.click(5,5);await t.p.waitForTimeout(300);
+   const ton=await t.p.evaluate(()=>{window.__snd=[];for(const k in __T.SND){const f=__T.SND[k];__T.SND[k]=function(){window.__snd.push(k);return f.apply(this,arguments)}}return __T.G().mode});
+   const tap=()=>t.p.evaluate(()=>__T.bxTap());const konf=[];
+   await t.p.evaluate(IT=>__T.openBox('m',IT),[{k:'c',v:120},leg]);await wait(t.p,()=>__T.BX().ph==='idle',6000);const a0=await z();konf.push(a0.konfetti);
+   check(!!leg&&!a0.lg1&&!a0.gold&&a0.dunkel<.05,'Legendäre Kiste sieht nach dem Landen noch normal aus',{gold:a0.gold,dunkel:a0.dunkel});
+   const zuck=await wait(t.p,()=>window.__snd.includes('bxrat')&&__T.BX().parts.some(p=>p.u),6000);check(!!zuck,'… zuckt aber von selbst und lässt Goldfunken heraus (erste Vorahnung, noch vor dem Antippen)');
+   await tap();await t.p.waitForTimeout(1200);const a1=await z();konf.push(a1.konfetti);
+   check(a1.lg1&&a1.gold&&a1.dunkel>.4&&/rumpelt/.test(a1.hint),'1. Tippen: Licht schlägt in Gold um, der Raum wird dunkler',{gold:a1.gold,dunkel:a1.dunkel,hint:a1.hint});
+   await tap();await t.p.waitForTimeout(1300);const a2=await z();konf.push(a2.konfetti);
+   check(a2.lg2&&a2.dunkel>.7&&a2.hv>.02&&a2.strahlen>.1,'2. Tippen: noch dunkler, goldene Strahlen, die Kiste hebt ab',{dunkel:a2.dunkel,schwebt:a2.hv,strahlen:a2.strahlen,hint:a2.hint});
+   const t3=Date.now();await tap();await t.p.waitForTimeout(1100);const a3=await z();konf.push(a3.konfetti);
+   check(a3.ph==='chg'&&a3.chg&&a3.sp>2&&a3.hv>.1&&a3.lid<1.2&&/LEGEND/.test(a3.hint),'3. Tippen: Die Kiste springt nicht sofort auf – sie lädt sich auf (schwebt höher, dreht sich, Deckel klappert)',{ph:a3.ph,dreht:a3.sp,schwebt:a3.hv,deckel:a3.lid,hint:a3.hint});
+   await tap();await tap();const a3b=await z();check(a3b.ph==='chg','Tippen während des Aufladens überspringt nichts',a3b.ph);
+   const auf=await wait(t.p,()=>__T.BX().ph==='open'&&__T.BX().parts.some(p=>p.rg),5000);const dauer=Date.now()-t3;const a4=await z();konf.push(a4.konfetti);
+   check(!!auf&&a4.lgo&&!a4.chg&&dauer>1700,'Dann der große Knall: Deckel fliegt auf, Druckwellen',{nachMs:dauer,ringe:a4.ringe});
+   await wait(t.p,()=>__T.BX().ph==='rev',5000);await t.p.waitForTimeout(1400);const a5=await z();konf.push(a5.konfetti);
+   check(/^\+120 Münzen$/.test(a5.schild),'Namensschild der Münzen: zählt hoch bis „+120 Münzen“',a5.schild);
+   await tap();await t.p.waitForTimeout(450);const a6=await z();await t.p.waitForTimeout(1200);const a7=await z();konf.push(a7.konfetti);
+   check(!a6.leg&&a7.leg&&a7.slam==='LEGENDÄR!'&&/Legendär/.test(a7.schild)&&a7.funken>3,'Das legendäre Stück steigt langsamer auf; Schriftzug und Goldfunken kommen erst, wenn es oben ist',{frueh:a6.leg,spaet:a7.leg,schild:a7.schild,funken:a7.funken});
+   await t.p.waitForTimeout(400);await tap();await t.p.waitForTimeout(900);
+   const su=await t.p.evaluate(()=>({ph:__T.BX().ph,kacheln:[...document.querySelectorAll('#bxSum .bxs')].map(e=>e.innerText.replace(/\s+/g,' ').trim()),band:[...document.querySelectorAll('#bxSum .bxsr')].map(e=>e.textContent),leg:document.querySelectorAll('#bxSum .bxs.r-l').length,
+     passt:(()=>{const d=document.querySelector('#bxDone').getBoundingClientRect();return[...document.querySelectorAll('#bxSum .bxs')].every(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=d.top+2&&r.left>=0&&r.right<=innerWidth})})()}));
+   check(su.ph==='sum'&&su.kacheln.length===2&&/\+120/.test(su.kacheln[0])&&su.band[0]==='Münzen'&&su.band[1]==='Legendär'&&su.leg===1&&su.passt,'Übersicht „Deine Beute“: Kacheln mit Farbband, alles im Bild und über dem Knopf',su);
+   check(konf.every(n=>n===0),'Kein Konfetti mehr – in keinem Abschnitt',konf);
+   const snd=await t.p.evaluate(()=>window.__snd);
+   check(ton==='demo'&&['bxtap','bxrat','bxomen','bxrise','bxlegopen','bxrev'].every(k=>snd.includes(k)),'Die Kisten-Töne werden auch im Menü erzeugt (vorher blieb das Öffnen dort stumm)',[...new Set(snd)]);
+   // Gegenprobe: eine gewöhnliche Kiste öffnet sofort und bleibt ohne die goldene Vorahnung
+   await t.p.click('#bxDone');await t.p.waitForTimeout(500);await t.p.evaluate(()=>{window.__snd=[]});
+   await t.p.evaluate(IT=>__T.openBox('b',IT),[{k:'c',v:60},sel]);await wait(t.p,()=>__T.BX().ph==='idle',6000);await t.p.waitForTimeout(2600);
+   const b0=await z();for(let i=0;i<3;i++){await tap();await t.p.waitForTimeout(250)}const b1=await z();const snd2=await t.p.evaluate(()=>window.__snd);
+   check(!b0.gold&&b0.funken===0&&(b1.ph==='open'||b1.ph==='rev')&&!b1.lg1&&!b1.chg&&b1.dunkel<.05&&!snd2.includes('bxrat')&&!snd2.includes('bxrise'),'Gewöhnliche Kiste: kein Zucken, kein Gold, springt beim dritten Tippen sofort auf',{ph:b1.ph,dunkel:b1.dunkel,toene:[...new Set(snd2)]});
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close()}
   L.done()
 })().catch(e=>{console.error(e);process.exit(1)});
