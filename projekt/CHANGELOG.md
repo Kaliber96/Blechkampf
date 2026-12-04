@@ -28,7 +28,7 @@
 
 **Tests**
 - Neu in `tests/zombies.js`: 34 Möbel ersetzen Kisten und bleiben feste Hindernisse; alle Bereiche, Fenster und Stationen bleiben erreichbar; die Einrichtung wird in einfacher und in voller Grafik gebaut (viele Teile in höchstens 45 Stücken, 10 Böden, 38 Notlichter); ohne Strom sind die Lampen aus, mit Strom fahren sie hoch; alle 16 Zombie-Modelle (4 Arten × 4 Varianten) lassen sich bauen; alle 53 neuen Laut-Varianten erklingen ohne Fehler, hörbar und ohne Übersteuern; im Spielverlauf werden die neuen Laute wirklich ausgelöst.
-- **Ergebnisse:** ERGEBNIS_PLATZHALTER
+- **Ergebnisse:** Im Gesamtlauf (`npm test`) bestanden die ersten 9 Testdateien komplett (363 Prüfungen, davon 36 im Zombie-Test). Im Online-Test schlug **eine** Prüfung fehl („Ohne gültige Unterschrift wird die Änderung abgelehnt“): Die erste Anfrage an den Online-Dienst bekam nach 15 Sekunden keine Antwort. Dadurch lief die letzte Datei (Zombies online) im Gesamtlauf nicht mehr. Beide Dateien wurden danach einzeln wiederholt und bestanden vollständig (Online: 50 Prüfungen, Zombies online: 12) – der Online-Dienst und die Admin-Prüfung sind in diesem Update nicht geändert. Zusammen 425 bestandene Prüfungen im Spiel. Launcher-Test (37) bestanden.
 - Die neuen Zombies und alle 14 Bereiche wurden auf Bildern aus Spielersicht angesehen (Strom aus und an).
 
 **Nicht geprüft**
