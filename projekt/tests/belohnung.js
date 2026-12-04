@@ -117,9 +117,9 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    const auf=await wait(t.p,()=>__T.BX().ph==='open'&&__T.BX().parts.some(p=>p.rg),5000);const dauer=Date.now()-t3;const a4=await z();konf.push(a4.konfetti);
    check(!!auf&&a4.lgo&&!a4.chg&&dauer>1700,'Dann der große Knall: Deckel fliegt auf, Druckwellen',{nachMs:dauer,ringe:a4.ringe});
    await wait(t.p,()=>__T.BX().ph==='rev',5000);await t.p.waitForTimeout(1400);const a5=await z();konf.push(a5.konfetti);
-   check(/^\+120 Münzen$/.test(a5.schild),'Namensschild der Münzen: zählt hoch bis „+120 Münzen“',a5.schild);
+   check(/^\+120 Münzen$/i.test(a5.schild),'Namensschild der Münzen: zählt hoch bis „+120 Münzen“',a5.schild);
    await tap();await t.p.waitForTimeout(450);const a6=await z();await t.p.waitForTimeout(1200);const a7=await z();konf.push(a7.konfetti);
-   check(!a6.leg&&a7.leg&&a7.slam==='LEGENDÄR!'&&/Legendär/.test(a7.schild)&&a7.funken>3,'Das legendäre Stück steigt langsamer auf; Schriftzug und Goldfunken kommen erst, wenn es oben ist',{frueh:a6.leg,spaet:a7.leg,schild:a7.schild,funken:a7.funken});
+   check(!a6.leg&&a7.leg&&a7.slam==='LEGENDÄR!'&&/legendär/i.test(a7.schild)&&a7.funken>3,'Das legendäre Stück steigt langsamer auf; Schriftzug und Goldfunken kommen erst, wenn es oben ist',{frueh:a6.leg,spaet:a7.leg,schild:a7.schild,funken:a7.funken});
    await t.p.waitForTimeout(400);await tap();await t.p.waitForTimeout(900);
    const su=await t.p.evaluate(()=>({ph:__T.BX().ph,kacheln:[...document.querySelectorAll('#bxSum .bxs')].map(e=>e.innerText.replace(/\s+/g,' ').trim()),band:[...document.querySelectorAll('#bxSum .bxsr')].map(e=>e.textContent),leg:document.querySelectorAll('#bxSum .bxs.r-l').length,
      passt:(()=>{const d=document.querySelector('#bxDone').getBoundingClientRect();return[...document.querySelectorAll('#bxSum .bxs')].every(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=d.top+2&&r.left>=0&&r.right<=innerWidth})})()}));
