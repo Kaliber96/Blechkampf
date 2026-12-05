@@ -115,9 +115,10 @@ const UA_WIN='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
   srv.st.ordner=B.ziel;{const r=await t.p.evaluate(async()=>{const t=Date.now(),r=await fetch(location.href,{cache:'reload'}),x=await r.text();return{neu:x.includes('name="bd-test" content="B"'),ms:Date.now()-t}});
     check(r.neu&&r.ms>=5000,'Der Update-Knopf im Spiel bekommt bei langsamem Netz die neue Fassung (wartet, statt die alte zu nehmen)',r)}
   srv.st.langsam=null;
-  // Hängt der Server ganz, gilt weiterhin nach wenigen Sekunden die gespeicherte Fassung
+  // Hängt der Server ganz, gilt weiterhin nach wenigen Sekunden die gespeicherte Fassung. Die Zeit besteht aus 4 s Warten (sw.js) plus dem Laden des
+  // Spiels im Test-Browser (ohne Grafikkarte gemessen 4–6 s, schwankt stark) – deshalb 12 s als Grenze; der nächste Ausweg im sw.js käme erst nach 20 s.
   srv.st.haengt=true;t1=Date.now();await t.p.goto(srv.url+'spiele/blechduell/index.html');dauer=Date.now()-t1;srv.st.haengt=false;await t.p.waitForTimeout(1500);
-  check(!!(await fass(t.p))&&dauer<9000,'Hängt der Server, startet das Spiel nach wenigen Sekunden aus dem Speicher',dauer+' ms');
+  check(!!(await fass(t.p))&&dauer<12000,'Hängt der Server, startet das Spiel nach wenigen Sekunden aus dem Speicher',dauer+' ms');
   // Die App kommt aus dem Hintergrund zurück (auf dem Handy bleibt sie oft tagelang offen): Sie sieht von selbst nach
   await t.p.waitForTimeout(31000);await t.p.goto(srv.url+'index.html');s=await bis(/aktuell/,30000);const vor=s&&s.st;
   srv.st.ordner=A.ziel;await t.p.evaluate(()=>{const d0=Date.now(),p0=performance.now();Date.now=()=>d0+120000+(performance.now()-p0);document.dispatchEvent(new Event('visibilitychange'))});
