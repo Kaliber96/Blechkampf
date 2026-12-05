@@ -42,6 +42,7 @@
   - Wechsel zu Deathmatch: nichts bleibt vom Raketenkrieg übrig. Menü auf Englisch, Taste X, Handy-Bildschirm mit Antippen.
 - Neu: `tests/raketen-online.js` (im Gesamtlauf enthalten): Gastgeber und Gast in zwei Spielfenstern, 2 gegen 2 (beide in einem Team gegen zwei Bots): Start bei beiden, Gast kauft einen Turm (genau einmal) und startet einen Hammer, Schaden kommt beim Gast an, über 20 Raketen gleichzeitig, Matchende bei beiden.
 - `tests/run.js`: Raketenkrieg ist bei „alle Spielarten starten, Eingaben wirken, Pause, zurück ins Menü“ dabei.
+- `tests/intro.js` robuster (am Spiel ändert sich dadurch nichts): Für die Prüfung „Tonausgabe läuft beim Antippen noch nicht“ hält der Test die Tonausgabe an. Das Spiel weckt sie aber von selbst wieder auf (für die Musik, höchstens einmal pro Sekunde). Je nach Tempo lief sie deshalb schon vor dem Antippen wieder, und die Prüfung schlug fehl – im ersten Gesamtlauf passiert und mit der veröffentlichten 0.16.0 genauso nachgestellt. Jetzt setzt der Test das Aufwecken für diese Prüfung kurz aus und tippt erst, wenn die Schriften geladen sind. Danach 3 von 3 Läufen bestanden.
 - Beim Testen gefunden und behoben (im neuen Modus, vor der Veröffentlichung): Beim Gastgeber blieb die Wand eines zerstörten Kerns stehen; Schaden über das restliche Leben hinaus zählte als Punkte und konnte „Alle gegen alle“ über das Punkte-Ziel vorzeitig beenden.
 - **Ergebnisse:** ERGEBNISSE_FOLGEN
 

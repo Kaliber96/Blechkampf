@@ -1,6 +1,6 @@
 // Tests für das Start-Intro (3D-Szene mit zwei Robotern, Schriftzug, Übergang ins Menü):  node tests/intro.js
 const L=require('./lib.js');const{check}=L;
-const PT=s=>s.replace('window.__T={','window.__T={INTRO,ITL,introProj,unlock,getNow:()=>NOW,gS:()=>gScene,gB:()=>gBot,SND,SVOL,SREV,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},');
+const PT=s=>s.replace('window.__T={','window.__T={INTRO,ITL,introProj,unlock,getNow:()=>NOW,gS:()=>gScene,gB:()=>gBot,SND,SVOL,SREV,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},aw:()=>audWake,');
 // Die Uhr des Intros von außen stellen (Sekunden seit Intro-Beginn), damit jeder Zeitpunkt unabhängig vom Tempo des Test-Browsers geprüft werden kann
 const uhr=p=>p.evaluate(()=>{const I=__T.INTRO;window.__CLK=I.now();I.now=()=>window.__CLK});
 const echt=p=>p.evaluate(()=>{__T.INTRO.now=()=>performance.now()/1000});
@@ -53,11 +53,17 @@ const abstand=r=>Math.hypot(r[0].px-r[1].px,r[0].pz-r[1].pz);
   // 2) Sofort antippen, solange es noch dunkel ist: springt in die fertige Einstellung und geht dann ins Menü
   {const t=await L.open({vp:{width:960,height:540},patch:PT});const p=t.p;await uhr(p);await stelle(p,.3);
     // Tonausgabe anhalten, wie beim allerersten Antippen in manchen Browsern: Der Einschlag-Ton muss trotzdem kommen
-    const st=await p.evaluate(async()=>{window.__snd=[];const f=__T.SND.introhit;__T.SND.introhit=function(){window.__snd.push({t:performance.now(),vor:__T.AU().ctx.currentTime+.005-__T.getNow()});return f.apply(this,arguments)};let c=__T.AU().ctx;if(!c){__T.unlock();c=__T.AU().ctx}if(!c)return'keine';await c.suspend();return c.state});
+    // Das Spiel weckt eine angehaltene Tonausgabe von selbst wieder (audWake, z. B. für die Musik, höchstens einmal pro Sekunde) – das hier für 10 s
+    // aussetzen, sonst läuft sie je nach Tempo schon vor dem Antippen wieder, und es gibt nichts vorzuspulen.
+    const st=await p.evaluate(async()=>{window.__snd=[];const f=__T.SND.introhit;__T.SND.introhit=function(){window.__snd.push({t:performance.now(),vor:__T.AU().ctx.currentTime+.005-__T.getNow()});return f.apply(this,arguments)};let c=__T.AU().ctx;if(!c){__T.unlock();c=__T.AU().ctx}if(!c)return'keine';await c.suspend();__T.aw().t=performance.now()+1e4;return c.state});
+    // Erst antippen, wenn die Schriften geladen sind: Davor wartet das Intro mit dem Ausgang bis zum nächsten Bild – bis dahin läuft die Tonausgabe
+    // meist schon (das Antippen selbst startet sie), und der Ton kommt ohne Vorspulen im Takt. Geprüft werden soll aber der Fall, dass sie beim Ausgang noch steht.
+    await p.evaluate(()=>document.fonts?document.fonts.ready.then(()=>0):0);
     const r0=await roboter(p);const tk=await p.evaluate(()=>performance.now());await p.keyboard.press('Enter');await bild(p);await p.waitForTimeout(300);
     const s0=await p.evaluate(()=>{const I=__T.INTRO;return{go:+(I.go-__T.ITL.cam1).toFixed(2),klasse:document.querySelector('#splash').className}});
     check(s0.go>=0&&s0.go<.1&&/going/.test(s0.klasse),'Frühes Antippen: springt direkt zur weiten Einstellung, der Ausgang startet',s0);
     const ton=await p.evaluate(tk=>({mal:__snd.length,nachMs:__snd.length?Math.round(__snd[0].t-tk):null,vorgespult:__snd.length?+__snd[0].vor.toFixed(3):null,jetzt:__T.AU().ctx.state}),tk);
+    await p.evaluate(()=>{__T.aw().t=0});
     check(st==='suspended'&&ton.mal===1&&ton.vorgespult>0&&ton.vorgespult<.3&&ton.jetzt==='running','Lief die Tonausgabe beim Antippen noch nicht, kommt der Einschlag-Ton trotzdem – einmal, um die Wartezeit vorgespult (Einschlag bleibt im Takt)',{vorher:st,...ton});
     await stelleG(p,.25);const r1=await roboter(p);
     check(abstand(r1)<abstand(r0)-.2,'Die Roboter stürmen aufeinander zu',{vorher:+abstand(r0).toFixed(2),nachher:+abstand(r1).toFixed(2)});
