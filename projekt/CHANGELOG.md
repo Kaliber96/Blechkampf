@@ -1,5 +1,38 @@
 # Änderungsprotokoll
 
+## 0.16.0-beta – Neues Start-Intro
+
+**„Kannst du das Intro sobald das Spiel startet grafisch und animationstechnisch stark verbessern“** (Wunsch von Kaliber96)
+- **Bisher:** ein gezeichneter Startbildschirm (Sternenhimmel, Gitter, kleiner Roboter, Schriftzug) mit Ladebalken.
+- **Neu: ein echtes 3D-Intro im Garagen-Showroom** (kein Video, wird live berechnet). Ablauf, rund 2 Sekunden bis zum Start-Knopf:
+  1. **Dunkel.** Nacheinander flackern die Augen von zwei Robotern auf. Nahaufnahme des eigenen Roboters.
+  2. **Licht an:** Die Lampen des Showrooms flackern an, von oben regnen Funken. Die Kamera fährt zurück in die weite Einstellung; schwarze Kinobalken oben und unten fahren weg.
+  3. **Schriftzug:** BLECHDUELL schlägt Buchstabe für Buchstabe ein – glühend heiß, mit Funken am Aufschlag, leichtem Wackeln und Nachfedern. Danach kühlt er zu Gold ab, regelmäßig läuft ein Glanz darüber. Darunter: „Deathmatch · Zombies · Gun Game · Online“.
+  4. **Start-Knopf** mit Glanz, darunter ein Tipp; aufsteigende Glut im Bild; die Kamera schwebt langsam.
+  5. **Antippen:** Die Roboter stürmen aufeinander zu – Zusammenprall mit Blitz, Druckwelle und Funkenregen, dann das Menü (rund 1 Sekunde).
+- **Die Roboter:** links der eigene, mit ausgerüstetem Skin, Hut und Waffenskin. Rechts ein Gegner in anderer Farbe mit zufälligem epischem oder legendärem Skin (Hut und Waffenskin ebenfalls zufällig). Beide spiegeln sich im Boden. Der eigene freut sich, der Gegner schaut grimmig.
+- **Wer früh tippt, überspringt:** Es geht sofort zum Zusammenprall.
+- **Neues Geräusch beim Antippen:** Anlauf und metallischer Einschlag. Lautstärke unter Explosion und Kistenöffnung.
+- **Fehler behoben:** Der Start-Ton beim Antippen hat bisher nie gespielt (das Spiel im Hintergrund hat ihn stummgeschaltet). Läuft die Tonausgabe beim ersten Antippen erst an (manche Browser brauchen dafür einen Augenblick), kommt der Einschlag trotzdem – im Takt mit dem Bild.
+- **Handy:** eigener Bildausschnitt für hochkant (Roboter näher zusammen, Nahaufnahme weiter weg) und für flaches Querformat (Roboter etwas höher, damit der Knopf sie nicht verdeckt).
+- **„Bewegung reduzieren“** (Einstellung im System): keine Kamerafahrt, kein Wackeln, keine Funken, Schrift blendet nur ein, beim Antippen nur sanftes Aufhellen.
+- **Ohne 3D** (Browser oder Grafikkarte kann kein 3D, oder das erste 3D-Bild kommt nicht innerhalb von 2,5 Sekunden): der gezeichnete Startbildschirm wie bisher, mit dem neuen Schriftzug.
+- Nach dem Intro ist der Showroom wieder genau wie vorher (Lampen, Effekte, Hintergrund); die Intro-Roboter werden wieder entfernt.
+
+**Tests**
+- Neu: `tests/intro.js` (im Gesamtlauf enthalten). Die Uhr des Intros wird im Test von außen gestellt, damit jeder Zeitpunkt unabhängig vom Tempo des Test-Rechners geprüft wird:
+  - Am Anfang ist alles dunkel, auch die Leucht-Teile der Roboter; dann gehen nacheinander die Augen an, dann das Licht – jede Lampe in ihrer Grundhelligkeit.
+  - Schriftzug, Start-Knopf und beide Roboter ganz im Bild (Querformat und Handy hochkant); hochkant ist das Gesicht in der Nahaufnahme mittig.
+  - Einschlag-Ton hörbar, ohne Übersteuern; kommt auch, wenn die Tonausgabe beim Antippen erst anläuft (einmal, vorgespult).
+  - Enter: Intro endet nach rund einer Sekunde, Showroom wie vorher, Menü da, Garage danach normal.
+  - Frühes Antippen, „Bewegung reduzieren“, Antippen mit dem Finger, Englisch, Ersatz ohne 3D.
+- **Ergebnisse:** ERGEBNISSE
+
+**Nicht geprüft**
+- **Echte Handys und Grafikkarten.** Getestet wurde in einem Test-Browser mit Software-3D. Wie flüssig das Intro auf einem schwachen Handy läuft, ist nicht gemessen. Bei wenig Leistung senkt das Spiel wie im Spiel selbst die Auflösung; bei „Grafik: schnell“ entfällt die Spiegelung.
+- **Ton nicht angehört** (keine Lautsprecher). Geprüft wurden nur Lautstärke, Übersteuern und der Zeitpunkt.
+- Die Vorschau-Bilder sind mit angehaltener Uhr aufgenommen; Ruckler im echten Ablauf zeigen sie nicht.
+
 ## 0.15.3-beta – Ton-Aussetzer im Zombie-Modus (Windows)
 
 **„Windows und bisher nur in Zombies“** (Rückmeldung von Kaliber96 zu den Ton-Aussetzern)
