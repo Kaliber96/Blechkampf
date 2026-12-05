@@ -8,7 +8,8 @@ const start=async(t,a)=>{const{p}=t;
   await p.evaluate(a=>{document.querySelector('#mpSolo').click();document.querySelector('[data-k="gm"] [data-v="rak"]').click();
     const b=document.querySelector(`#menu [data-k="rka"] [data-v="${a}"]`)||document.querySelector(`[data-k="rka"] [data-v="${a}"]`);b.click();document.querySelector('#go').click()},a);
   for(let i=0;i<60;i++){if(await p.evaluate(()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state==='play'&&!!__T.G().rk))return true;await p.waitForTimeout(300)}return false};  // erst nach der Blende (sonst gälte noch das alte Match)
-const endTitel=async p=>{for(let i=0;i<30;i++){const x=await p.evaluate(()=>document.querySelector('#end').classList.contains('on')?document.querySelector('#endT').textContent:'');if(x)return x;await p.waitForTimeout(200)}return''};
+// Endbildschirm abwarten: Fällt eine Basis, kommt er erst nach der Siegesszene (gut 5 Sekunden)
+const endTitel=async p=>{for(let i=0;i<70;i++){const x=await p.evaluate(()=>document.querySelector('#end').classList.contains('on')?document.querySelector('#endT').textContent:'');if(x)return x;await p.waitForTimeout(200)}return''};
 // Gegner stillstellen (stehen, kaufen nichts), alle Gebäude abräumen, Startgeld setzen
 const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of G.players)if(q!==me&&q.bot){q.dummy=1;q.bot.rkShop=1e9}
   for(const s of R.sides)for(const z of s.slots)if(z.b)__T.rk.HurtB(z.b,1e6,null);R.R=[];R.S=[];for(const q of G.players)q.cash=0;
@@ -138,7 +139,15 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
     st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=R.sides.find(s=>s.i!==me.rkS);const fp=G.players.find(q=>q.rkS===foe.i);fp.cash=1000;__T.rk.Buy(fp,0);
       const w=foe.w,b=foe.slots.find(z=>z.b).b;__T.rk.HurtCore(foe,1e6,me);
       return{out:foe.out,wand:G.map.solid.includes(w)||G.map.solid.includes(b.w),geb:foe.slots.filter(z=>z.b).length,state:G.state,winTeam:G.winTeam,rw:G.rw&&G.rw.name,me:me.name,team:me.team,score:me.score}});
-    const tx=await endTitel(p);
+    const t0=Date.now();
+    if(a===1){// Siegesszene: Zeitlupe, Kamera fliegt zur zerstörten Basis, Anzeigen weg, Endbildschirm noch nicht da
+      await p.waitForTimeout(500);const f1=await p.evaluate(()=>__T.rk.Fin());
+      await p.waitForTimeout(2000);const f2=await p.evaluate(()=>Object.assign(__T.rk.Fin(),{ende:document.querySelector('#end').classList.contains('on'),hud:getComputedStyle(document.querySelector('#hud')).opacity,knopf:getComputedStyle(document.querySelector('#rkB')).opacity}));
+      const ab=Math.hypot(f2.cam[0]-f2.ziel[0],f2.cam[2]-f2.ziel[1]);
+      check(f1.on&&f1.body&&f1.ts<.3,'Siegesszene startet: Zeitlupe und Kinobalken',f1);
+      check(f2.on&&!f2.ende&&ab<11&&f2.cam[1]>2&&f2.hud==='0'&&f2.knopf==='0','Siegesszene: Kamera vor der zerstörten Basis, Anzeigen ausgeblendet, Endbildschirm noch nicht da',{...f2,abstand:+ab.toFixed(1)})}
+    const tx=await endTitel(p),dauer=Date.now()-t0;
+    if(a===1){const f3=await p.evaluate(()=>__T.rk.Fin());check(dauer>=4500&&dauer<9000&&!f3.body&&f3.ts===1,'Endbildschirm kommt nach der Siegesszene (gut 5 Sekunden), danach normale Geschwindigkeit',{ms:dauer,...f3})}
     check(st.out&&!st.wand&&st.geb===0,`${name}: zerstörter Kern – Basis raus, Gebäude und Hindernisse weg`,st);
     check(st.state==='over'&&(a===2?st.winTeam===st.team:st.rw===st.me)&&/Basis zerstört/.test(tx),`${name}: wer die letzte gegnerische Basis zerstört, gewinnt`,{winTeam:st.winTeam,sieger:st.rw,ende:tx.slice(0,100)});
   }
@@ -192,11 +201,12 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   check(st.emp>0&&st.blitze>=2,'EMP-Einschlag: Blitze springen auf Kern und Bauwerke über',st);
   await g.p.waitForTimeout(1500);k3=await g.p.evaluate(()=>__T.rk.K3());
   check(k3.arc===0,'EMP-Blitze verschwinden wieder',{blitze:k3.arc});
-  // Matchende mitten in einer großen Welle: Die Raketen bleiben stehen, Rauch und Feuer laufen aus, alle Teilchen bleiben gültig
+  // Matchende mitten in einer großen Welle: Die Raketen bleiben stehen, Rauch und Feuer laufen aus, alle Teilchen bleiben gültig.
+  // Seit 0.19 läuft dabei die Siegesszene (Zeitlupe, Rauchsäule, gut 5 s) – deshalb rund 10 s beobachten statt 5
   await g.p.evaluate(()=>{const G=__T.G(),me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);me.cash=foe.cash=99999;for(const k of[7,7,9,6,5])__T.rk.Buy(me,k);for(const k of[7,9,6])__T.rk.Buy(foe,k,me.rkS)});
   await g.p.waitForTimeout(3000);
   await g.p.evaluate(()=>{const R=__T.G().rk,me=__T.me();__T.rk.HurtCore(R.sides.find(s=>s.i!==me.rkS),1e6,me)});
-  let ps0=null,psE=null,ungueltig=0,vorbei=true;for(let i=0;i<20;i++){await g.p.waitForTimeout(250);const q=await g.p.evaluate(()=>({ps:__T.rk.K3().ps,over:!!__T.G().rk.over}));
+  let ps0=null,psE=null,ungueltig=0,vorbei=true;for(let i=0;i<40;i++){await g.p.waitForTimeout(250);const q=await g.p.evaluate(()=>({ps:__T.rk.K3().ps,over:!!__T.G().rk.over}));
     if(!ps0)ps0=q.ps.map(P=>P.n);psE=q.ps.map(P=>P.n);if(q.ps.some(P=>!P.ok||P.n>P.N))ungueltig++;if(!q.over)vorbei=false}
   check(vorbei&&ungueltig===0&&psE[0]<=Math.max(40,ps0[0]*.4)&&psE[1]<=Math.max(5,ps0[1]),'Nach dem Matchende: Rauch und Feuer laufen aus, keine neuen Düsenstrahlen, alle Teilchen gültig',{anfang:ps0,ende:psE,ungueltig,vorbei});
   const gErrs=g.errs.slice();await g.close();

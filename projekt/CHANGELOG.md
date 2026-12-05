@@ -1,5 +1,63 @@
 # Änderungsprotokoll
 
+## 0.19.0-beta – Raketenkrieg: Siegesszene und neues Basis-Menü, Blitz auf großen Karten, flüssigeres Intro
+
+**Wünsche von Kaliber96:**
+- „die Maps bei Blitz müssen extrem viel größer … Da musst du auch noch das Design verschönern, wo man da die Raketen kaufen kann“
+- „Das Intro vom spiel laggt und ist nicht smooth auch der Übergang ins Spiel muss smooth kommen, Man muss im Raketen Modus auch immer mehrmals draufdrücken zum kaufen … den Hintergrund der Waffen und der skins muss heller und auch schöner, die Maps für oneshot müssen auch größer“
+- „Kannst du die Animation auch verbessern, wenn man Raketenmodus gewinnt und die Rakete einschlägt, dass man sie noch richtig cool einschlagen sieht mit Animationen und dann erst Musik quasi lässt?“
+
+**Raketenkrieg: Siegesszene**
+- Fällt die letzte Basis, fliegt die Kamera in einem Bogen zur zerstörten Basis. Das Spiel läuft dabei in Zeitlupe.
+- Schwarze Kinobalken fahren ins Bild. Unten steht, welche Basis gefallen ist.
+- Der Turm wackelt, die Energiekugel bläht sich auf, es folgen mehrere Explosionen. Dann sackt alles mit einem großen Schlussknall in sich zusammen: Feuersäule, Trümmerregen, Lichtblitz. Eine dichte Rauchsäule steigt auf.
+- Danach erscheint groß „Sieg!“ (oder wer gewonnen hat).
+- Der Endbildschirm kommt erst nach gut 5 Sekunden. Während der Szene ist die Musik still. Siegesmelodie und Musik kommen mit dem Endbildschirm.
+- Anzeigen, Knöpfe, Namen, Karte und das Basis-Menü sind in der Szene ausgeblendet. Pause geht in diesen 5 Sekunden nicht.
+- Online sehen Gastgeber und Gäste die Szene.
+- Läuft die Zeit ab, ohne dass eine Basis fällt, kommt der Endbildschirm wie bisher nach 1,6 Sekunden, die Siegesmelodie jetzt mit ihm.
+
+**Raketenkrieg: Basis-Menü neu**
+- Neues Aussehen im Comic-Stil: zwei Regale (Verteidigung 1–5, Raketen 6–0) mit je fünf Karten. Jede Karte hat Bild, Name, Beschreibung, Preis und Taste.
+- Ein Balken auf dem Preis zeigt, wie viel Schrott schon zusammen ist. Neben dem Schrott stehen die Einnahmen pro Sekunde. Im Endspurt (doppelter Schrott) leuchtet die Anzeige orange.
+- Stempel zeigen, warum etwas gerade nicht geht: „MAX“, „Kein Platz“, die Wartezeit der Reparatur, „Kein Ziel“. Punkte oben rechts zeigen, wie viele Bauwerke einer Sorte stehen, bei der Reparatur das Leben der Basis in Prozent.
+- Beim Kauf springt die Karte und der Preis fliegt weg. Geht ein Kauf nicht, wackelt die Karte.
+- Das Menü passt ohne Scrollen auf PC und Handy-Querformat. Lange Namen werden kleiner geschrieben statt abgeschnitten.
+
+**Fehler behoben**
+- **Kaufen braucht mehrere Klicks:** Lag ein zweiter Finger auf dem Bildschirm (zum Beispiel der Daumen auf dem Steuerkreuz), reagierten Knöpfe im Spiel nicht. Das betraf das Basis-Menü, die Symbolknöpfe und das Admin-Menü. Jetzt reicht ein Tippen.
+- Nach einem Mausklick auf eine Karte bleibt sie nicht mehr ausgewählt. Vorher hätte die Leertaste sie noch einmal gekauft.
+
+**Intro und Spielstart**
+- Das Intro ruckelt nicht mehr beim Lichtanschalten: Die Grafik-Bausteine werden vorher vorbereitet.
+- Das einfache Ersatz-Intro springt erst ein, wenn 2,5 Sekunden lang kein Bild kommt.
+- Der Spielstart läuft über eine kurze dunkle Blende statt eines harten Schnitts. Beim ersten Antippen hat das Spiel weniger zu tun: Der große Nachhall für die Umgebungsgeräusche wird erst kurz danach berechnet.
+
+**Garage und Arsenal**
+- Heller Ausstellungsraum statt dunkler Halle, helle Vorschaubilder für Skins und Waffen.
+- Intro und Kisten-Öffnen bleiben dunkel.
+
+**Blitz**
+- Blitz spielt jetzt auf den großen Karten (vorher nur auf kleinen).
+- Wer wieder einsteigt, kommt in mittlerem Abstand zum Gegner zurück.
+
+**Tests**
+- `tests/raketen.js`, neue Prüfungen zur Siegesszene:
+  - Sie startet mit Zeitlupe und Kinobalken.
+  - Nach gut 2 Sekunden steht die Kamera vor der zerstörten Basis, Anzeigen und Knöpfe sind ausgeblendet, der Endbildschirm ist noch nicht da.
+  - Der Endbildschirm kommt nach gut 5 Sekunden, danach läuft alles wieder normal schnell.
+- `tests/raketen.js` und `tests/lib.js`: Die Tests warten beim Spielstart, bis die neue Blende vorbei ist. Vorher sahen sie noch das alte Match und schlugen fehl.
+- `tests/intro.js`: Die Prüfung übergeht Leucht-Teile, die ein Skin absichtlich blinken lässt. Sie sind je nach Augenblick an oder aus.
+- `tests/modi.js`: Blitz spielt auf einer großen Karte.
+- **Bilder angesehen:** Ich habe die Siegesszene Bild für Bild fotografiert und dabei nachgebessert:
+  - Eine zusätzliche Druckwellen-Kugel war so groß, dass die Kamera darin stand. Das ganze Bild wurde milchig.
+  - Die Kamera stand zu nah im Staub. Sie steht jetzt etwas weiter weg, sodass die ganze Basis zu sehen ist.
+  - Schwebende Texte wie „+300 Schrott“ sind in der Szene ausgeblendet.
+- Das Basis-Menü habe ich auf PC und Handy, auf Deutsch und Englisch und in „Alle gegen alle“ fotografiert und nachgebessert:
+  - Namen wurden abgeschnitten.
+  - Die Prozent-Anzeige der Reparatur verdeckte das Bild.
+  - Stempel verdeckten den Namen.
+
 ## 0.18.0-beta – Raketenkrieg: neue Grafik und Animationen
 
 **„Kannst du Raketenkrieg im Gesamten mit richtigen Raketen und so ein bisschen grafisch und animationstechnisch überarbeiten?“** (Wunsch von Kaliber96)
