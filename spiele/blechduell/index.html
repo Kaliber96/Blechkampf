@@ -1754,7 +1754,7 @@ const EVIMG={};function evImg(id){const e=EVI[id];if(!e)return null;if(EVIMG[id]
 function meteorStep(dt){if(G.state!=='play'||!G.meteors)return;if(G.event==='meteor'){G.metT-=dt;if(G.metT<=0){G.metT=rnd(.7,1.3);for(let k=0;k<20;k++){const x=rnd(80,W-80),y=rnd(80,H-80);if(!wallAt(x,y,40,10)){G.meteors.push({x,y,t:1.4});break}}}}
   for(const m of G.meteors){m.t-=dt;if(m.t<=0){m.dead=true;explode(m.x,m.y,m.str?150:125,m.str?65:38,m.o||null);shake(6)}}G.meteors=G.meteors.filter(m=>!m.dead)}
 function teamUp(list){const n=[0,0];for(const p of list){const t=p.team|0;p.col=TEAMC[t][n[t]%4];n[t]++}}
-function startMatch(mode){shuffleBots();G.abReady=0;G.radUntil=0;
+function startMatch(mode){musHold(5);shuffleBots();G.abReady=0;G.radUntil=0;
   G.perksOn=mode==='demo'||opt.gm==='rounds'||opt.gm==='train'||(!!+opt.pkon&&opt.gm!=='gg'&&opt.gm!=='zm'&&opt.gm!=='bz');G.pkT=PKEVERY;G.gm=mode==='demo'?'rounds':opt.gm==='train'?'lobby':opt.gm;G.teams=G.gm==='tdm';G.tscore=[0,0];G.winTeam=-1;
   G.mode=mode;G.admUsed=false;G.admFreeze=false;applyRules(mode==='demo');if(G.gm==='zm'){G.rlim=0;G.rtime=0;G.evt=0}if(G.gm==='bz'){G.rlim=180;G.rtime=180;G.evt=0}G.ranked=mode!=='demo'&&mode!=='duo'&&!!+opt.rk&&RKM.includes(G.gm);G.ms=mode==='demo'?null:newMS();G.players=[];G.round=0;G.lastMap=-1;G.sinceEv=0;G.lastEv=null;G.parts=[];G.feed=[];
   if(mode==='demo'){for(let k=0;k<3;k++)G.players.push(mkP(k+1,{name:BOTN[k],diff:'normal',...rndLook()}))}
@@ -1902,6 +1902,10 @@ const MVOL=()=>clamp((opt.mvol??70)/70,0,1.43);
 function volApply(){if(OWN&&OWN.el)OWN.el.volume=clamp(.5*MVOL(),0,1);if(!AU.ctx)return;AU.sfx.gain.setTargetAtTime(.9*clamp((opt.svol??90)/90,0,1.15),AU.ctx.currentTime,.05);AMB.lastT=-1}
 ['pointerdown','touchend','keydown','click'].forEach(t=>addEventListener(t,()=>{if(!AU.ctx||AU.ctx.state!=='running')try{unlock()}catch(e){}},{capture:true,passive:true}));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().catch(()=>{})});
+// Hält das Gerät die Tonausgabe an (Anruf, Sprachassistent, App-Wechsel, anderes Ausgabegerät), blieb das Spiel bis zur nächsten Eingabe stumm.
+// Jetzt versucht es von selbst, den Ton wieder zu starten: sobald ein Geräusch ansteht oder die Musik weiterlaufen soll (höchstens einmal pro Sekunde).
+function audWake(){const a=AU.ctx;if(!a||a.state==='running'||document.hidden)return;const n=performance.now();if(n-(audWake.t||0)<1000)return;audWake.t=n;try{const r=a.resume();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+['pageshow','focus'].forEach(t=>addEventListener(t,()=>audWake()));
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function unlock(){if(!AU.ctx){try{const A=window.AudioContext||window.webkitAudioContext,a=new A();AU.ctx=a;
     const comp=a.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=12;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.2;comp.connect(a.destination);
@@ -2078,7 +2082,7 @@ const lastS={};
    Tonquellen er braucht) und eine Dauer; ist das Budget voll, fallen Nebenlaute weg. Wichtige Laute (Umfallen, Koloss, Zünder, Donner, Stöhnen) kommen immer. */
 const ZB={max:8,q:[],c:{zatk:3,zscream:3,zgroan:3,zdie:3,zroar:4,zhurt:2,zrise:2,zglitch:2,zskit:2,zfuse:2,zstomp:1,ztick:1,awind:1,athunder:2,acreak:1,adrip:1,acrow:1,afire:1,agen:1,alamp:1,azap:2},
   d:{zatk:.5,zscream:.9,zgroan:1.3,zdie:.9,zroar:1.6,zhurt:.3,zrise:.6,zglitch:.4,zskit:.4,zfuse:.8,zstomp:.25,ztick:.08,awind:5,athunder:3,acreak:1.5,adrip:.4,acrow:1,afire:.4,agen:2.3,alamp:.3,azap:.5},must:{zdie:1,zroar:1,zfuse:1,zgroan:1,athunder:1}};
-function sfx(n,x,y,o){if(!AU.ctx||muted||AU.ctx.state!=='running'||!SND[n])return;o=o||{};{const zc=ZB.c[n];if(zc){const q=ZB.q,now=performance.now();let s=0,w=0;for(let i=0;i<q.length;i++)if(q[i][0]>now){q[w++]=q[i];s+=q[i][1]}q.length=w;if(s+zc>ZB.max&&!ZB.must[n])return;q.push([now+ZB.d[n]*1000,zc])}}if(G.mode==='demo'&&!o.ui&&n!=='ui'&&n!=='pick'&&n!=='coin'&&n!=='lvl'&&n!=='rank')return;
+function sfx(n,x,y,o){if(!AU.ctx||muted||!SND[n])return;if(AU.ctx.state!=='running'){audWake();return}o=o||{};{const zc=ZB.c[n];if(zc){const q=ZB.q,now=performance.now();let s=0,w=0;for(let i=0;i<q.length;i++)if(q[i][0]>now){q[w++]=q[i];s+=q[i][1]}q.length=w;if(s+zc>ZB.max&&!ZB.must[n])return;q.push([now+ZB.d[n]*1000,zc])}}if(G.mode==='demo'&&!o.ui&&n!=='ui'&&n!=='pick'&&n!=='coin'&&n!=='lvl'&&n!=='rank')return;
   const pn=performance.now(),key=n+(o.k||'');if(n==='shot'||n==='hit'||n==='step'||n==='impact'){if(pn-(lastS[key]||0)<(n==='hit'?40:n==='step'?90:n==='impact'?30:38))return;lastS[key]=pn}
   try{NOW=AU.ctx.currentTime+.005;SND[n](voice(x,y,SVOL[n]*(o.own?1.15:1),SREV[n]||.08),o)}catch(e){}}
 function roundSound(){if(G.mode==='demo')return;{const m=MS();if(isMe(G.rw)){m.r++;if(!m.took)m.fl++;if(G.event)m.ev++}m.took=false}if(G.mode==='duo'||(G.rw&&G.rw.local))sfx('win');else sfx('lose')}
@@ -2109,13 +2113,17 @@ MUSV={
 };
 let MV=MUSV.menu;
 $('#ambNext').addEventListener('click',()=>{unlock();ambStart();if(AU.ctx)AMB.next=AU.ctx.currentTime+.15;AMB.gap=0});
+/* Musik-Aussetzer (0.15.2): Die Musik wurde nur 0,14 s im Voraus eingeplant. Hängt das Spiel länger (Match-Aufbau 1–4 s, Shop öffnen bis 3 s,
+   Kiste, Reiterwechsel 0,4–0,7 s), fehlten Takte oder sie kamen geballt. Jetzt: 0,6 s Vorlauf (MUSLA), und vor bekannten Hängern plant musHold()
+   mehrere Sekunden vor – die Tonausgabe läuft auf einem eigenen Faden weiter, auch wenn das Spiel gerade rechnet. */
+const MUSLA=.6;function musHold(sec){if(!AU.ctx||!MUS.timer)return;MUS.ext=sec;try{schedMusic()}catch(e){}MUS.ext=0}
 function startMusic(){if(!AU.ctx||MUS.timer)return;MUS.next=AU.ctx.currentTime+.15;MUS.timer=setInterval(schedMusic,30)}
 function musKey(){if(!inGame()||!G.map)return'menu';return MUSV[G.map.th]?G.map.th:'hall'}
-function schedMusic(){const a=AU.ctx;if(!a||a.state!=='running'){if(a)MUS.next=a.currentTime+.1;return}
+function schedMusic(){const a=AU.ctx;if(!a||a.state!=='running'){if(a){MUS.next=a.currentTime+.1;audWake()}return}
   if(MUS.next<a.currentTime-.2)MUS.next=a.currentTime+.05;
   try{schedAmb()}catch(e){}const arc=arcWanted();
   const k=musKey();if(k!==MUS.key&&MUS.step%16===0){MUS.key=k;MV=MUSV[k]}
-  while(MUS.next<a.currentTime+.14){if(arc)try{musStep(MUS.step,MUS.next)}catch(e){}MUS.next+=60/MV.bpm/4;MUS.step=(MUS.step+1)%64;if(MUS.step%16===0&&musKey()!==MUS.key){MUS.key=musKey();MV=MUSV[MUS.key]}}}
+  while(MUS.next<a.currentTime+Math.max(MUSLA,MUS.ext||0)){if(arc)try{musStep(MUS.step,MUS.next)}catch(e){}MUS.next+=60/MV.bpm/4;MUS.step=(MUS.step+1)%64;if(MUS.step%16===0&&musKey()!==MUS.key){MUS.key=musKey();MV=MUSV[MUS.key]}}}
 function musStep(s,t){const d=AU.music,V=MV,S16=60/V.bpm/4,fight=inGame()&&(G.state==='play'||G.state==='count'||G.state==='over'),bar=(s/16|0)%4,st=s%16,ch=V.ch[bar],calm=V.calm||!fight;
   if(V.kick[st]&&(!calm||st===0||st===8))osc(d,'sine',V.heavy?140:155,44,t,.24,calm?.4:V.heavy?.7:.6);
   if(!calm&&V.sn[st]){nz(d,'bandpass',V.tom?900:1900,V.tom?400:850,.8,t,V.tom?.22:.15,.28);osc(d,'triangle',V.tom?160:230,V.tom?90:160,t,.08,.1)}
@@ -2179,7 +2187,7 @@ function schedAmb(){const a=AU.ctx;if(!a||!AU.amb)return;const on=ambWanted(),ar
   if(AMB.tr<0)ambStart(Math.floor(Math.random()*AMBT.length));
   if(AMB.gap>0){AMB.next=Math.max(AMB.next,a.currentTime)+AMB.gap;AMB.gap=0}
   if(AMB.next<a.currentTime-.3)AMB.next=a.currentTime+.05;
-  while(AMB.next<a.currentTime+.25)AMB.next+=ambStep(AMB.next)}
+  while(AMB.next<a.currentTime+Math.max(.8,MUS.ext||0))AMB.next+=ambStep(AMB.next)}
 /* ---------- Kampf ---------- */
 const shTime=s=>Math.max(2.5,6.5-1.5*(s.shield-1));
 const PZ=p=>(p.z||0)+(p.fz||0),PZV=p=>{const f=p.fz||0;if(p.fzT!==G.time){const dt=p.fzT==null?0:clamp(G.time-p.fzT,0,.1);p.fzT=G.time;p.fzv=(p.fzv||0)+(f-(p.fzv||0))*Math.min(1,dt*16)}return(p.z||0)+(p.fzv||0)};
@@ -3443,7 +3451,7 @@ function zmDress(map,th,r){const zd=ZMD[map.n];if(!zd)return;const inGame=()=>G.
     stA.hum-=dt;if(pw&&stA.hum<=0){stA.hum=2;for(const q of hums)if(Math.hypot(q[0]-me.x,q[1]-me.y)<800){sfx('agen',q[0],q[1]);break}}
     stA.amb-=dt;if(stA.amb<=0){stA.amb=6+Math.random()*8;const u=Math.random(),ox=me.x+(Math.random()-.5)*1400,oy=me.y+(Math.random()-.5)*1400,ri=roomAt(me.x,me.y);
       if(u<.36)sfx('awind');else if(u<.6)sfx('acreak',ox,oy);else if(u<.75)sfx('adrip',ox,oy);else if(u<.9&&ri>=8&&ri<=10)sfx('acrow',ox,oy);else if(pw&&u>=.9)sfx('alamp',ox,oy);else sfx('awind')}})}
-function buildMap(mi){if(!has3D||buildMap.mi===mi)return;buildMap.mi=mi;ANIMS.length=0;CHIM.length=0;const map=MAPS[mi],th=THEMES[map.th];
+function buildMap(mi){if(!has3D||buildMap.mi===mi)return;buildMap.mi=mi;musHold(5);ANIMS.length=0;CHIM.length=0;const map=MAPS[mi],th=THEMES[map.th];
   while(world.children.length){const o=world.children.pop();o.traverse(n=>{if(n.geometry&&!n.isSprite&&!n.userData.keepGeo&&!SHARED.has(n.geometry))n.geometry.dispose()})}
   // Himmel, Licht, Nebel, Spiegelungen
   skyMesh=new THREE.Mesh(new THREE.SphereGeometry(180,32,16),skyMat(th));world.add(skyMesh);
@@ -5503,7 +5511,7 @@ function bx3Render(dt){if(!B3.on)return false;if(!$('#box').classList.contains('
   {const e=$('#box'),py=B3.py.toFixed(2),ly=(.5-V3.set(0,B3.fy-.47,0).project(cam).y*.5).toFixed(2);if(B3.pyS!==py){B3.pyS=py;e.style.setProperty('--py',py)}if(B3.lyS!==ly){B3.lyS=ly;e.style.setProperty('--ly',ly)}}
   gFx(dt,{col:B3.css});
   renderer.setScissorTest(false);renderer.setViewport(0,0,sw,sh);renderer.clear();renderer.shadowMap.needsUpdate=true;{const ex=renderer.toneMappingExposure;renderer.toneMappingExposure=1;renderer.render(gScene,cam);renderer.toneMappingExposure=ex}return true}
-function openBox(k,stored){PROG.boxes=PROG.boxes||{};if(stored){if(!(PROG.boxes[k]>0))return;PROG.boxes[k]--}const items=boxRoll(k);for(const r of items){if(r.k==='tok')bpAdd(r.v);else grantR(r)}checkAch();saveProg();renderProf();
+function openBox(k,stored){PROG.boxes=PROG.boxes||{};if(stored){if(!(PROG.boxes[k]>0))return;PROG.boxes[k]--}musHold(2);const items=boxRoll(k);for(const r of items){if(r.k==='tok')bpAdd(r.v);else grantR(r)}checkAch();saveProg();renderProf();
   Object.assign(BX,{k,items,idx:-1,ph:'drop',taps:0,best:bxBest(items),id:(BX.id|0)+1,tw:1.1,ga:0,cg:0,lgIt:false});BX.leg=BX.best==='l';const T=BOXT[k],e=$('#box'),W2=$('#bxW');
   for(const [a,b] of [['--c1',T.c1],['--c2',T.c2],['--rc',T.c1],['--ch','0']])e.style.setProperty(a,b);
   $('#bxT').textContent=T.n;$('#bxCube').className='bxcube';$('#bxCard').className='bxcard';$('#bxFr').innerHTML='';$('#bxSum').innerHTML='';$('#bxSum').classList.remove('on');e.classList.remove('opened','sum','leg','lg','lg1','lg2','chg','lgo');W2.className='bxw';W2.style.transform='';$('#bxFlash').className='bxflash';
@@ -6360,7 +6368,7 @@ function renderGarage2(){const inv=opt.gmode==='inv';const tab=opt.gtab2||'skin'
   if(t==='d')G.gDance=gPrev('d');renderBuy()}
 $('#gopts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;G.gHop=1;const i=+b.dataset.i,tab=opt.gtab2||'skin',t=CATS.find(c=>c.o===tab).k;if(ownsIt(t,i)){G.try=null;opt[tab]=i;syncMenu();sfx('ui')}else{G.try={t,i};sfx('ui')}if(t==='d')G.gHop=3;renderGarage2()});
 $('#gDaily').addEventListener('click',e=>{const of=e.target.closest('.ofr');if(of&&!of.disabled){if(offBuy(of.dataset.of))renderGarage2();else{sfx('ui');toast('Dafür fehlen dir noch Münzen oder Juwelen.',1800)}return}const g=e.target.closest('.gso');if(g&&!g.disabled){if(g.dataset.gc){if(gems()<20)return;PROG.gems=gems()-20;PROG.coins+=2500;saveProg();renderProf();renderGarage2();sfx('coin');toast('+2.500 Münzen',1600);return}if(g.dataset.gk){const c=+g.dataset.gk;if(PROG.coins<c)return;PROG.coins-=c;saveProg();renderProf();renderGarage2();openBox(g.dataset.gb,false);return}const k=g.dataset.gb,p=+g.dataset.gp;if(gems()<p)return;PROG.gems=gems()-p;saveProg();renderProf();renderGarage2();openBox(k,false);return}const b=e.target.closest('.dopt');if(!b)return;const t=b.dataset.t,i=+b.dataset.i;opt.gtab2=CATS.find(c=>c.k===t).o;G.gHop=t==='d'?3:1;if(ownsIt(t,i)){opt[catOpt(t)]=i;G.try=null;syncMenu()}else G.try={t,i};sfx('ui');renderGarage2()});
-$('#gTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;opt.gtab2=b.dataset.v;G.try=null;saveOpt();renderGarage2();sfx('ui')});
+$('#gTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;musHold(1.5);opt.gtab2=b.dataset.v;G.try=null;saveOpt();renderGarage2();sfx('ui')});
 setInterval(()=>{const e=document.getElementById('dCount');if(e&&$('#garage').classList.contains('on')){if(dailyOffers.d!==dayStr(new Date()))renderGarage2();else e.textContent='Neu in '+untilMidnight()}},1000);
 
 // ---- Arsenal: Waffen, Aufsätze, Panzerung ----
@@ -6401,7 +6409,7 @@ $('#aBuy').addEventListener('click',e=>{const b=e.target.closest('#aAct');if(b)a
 $('#gX').addEventListener('click',()=>$('#gDone').click());$('#aX').addEventListener('click',()=>$('#aDone').click());
 $('#aDone').addEventListener('click',()=>{$('#arsenal').classList.remove('on');$('#menu').classList.add('on');G.view='';G.arsenal=false;G.aSel=null;G.aAtt=null;G.aArm=null;renderProf()});
 function openArsenal(){$('#arsenal').classList.remove('gcol');openArsenal0()}
-function openArsenal0(){$('#menu').classList.remove('on');$('#arsenal').classList.add('on');G.view='garage';G.arsenal=true;G.aTab=G.aTab||'w';G.aSel=null;renderArsenal()}
+function openArsenal0(){musHold(3);$('#menu').classList.remove('on');$('#arsenal').classList.add('on');G.view='garage';G.arsenal=true;G.aTab=G.aTab||'w';G.aSel=null;renderArsenal()}
 let aModel=null,aKey='',gWpn=null;
 // Schwebende Waffe im Ausstellungsraum (Arsenal und Reiter „Waffenskins“) samt Spiegelbild im Boden
 function gWpnMake(sel,at,ws){const W=WPN[sel],mk=()=>{const m=wpnModel(W.m,at,COLS[0],1);wskApply(m,ws);const g=new THREE.Group();g.add(m.g);m.g.position.z=-(m.muz/2);return g};
@@ -6472,7 +6480,7 @@ function thRender(){if(!TH.q.length||!renderer)return;thInit();const pr=renderer
     document.querySelectorAll(`[data-th="${k}"]`).forEach(e=>{e.className='sw th'+(wide?' wide':'');e.style.backgroundImage=`url(${TH.c[k]})`;e.textContent=''})}}
 function thSw(t,i,fb){if(!has3D)return fb;const k=thKey(t,i),wide=t==='w'||t==='g';if(TH.c[k])return`<span class="sw th${wide?' wide':''}" data-th="${k}" style="background-image:url(${TH.c[k]})"></span>`;
   if(TH.c[k]!==''&&!TH.busy[k]){TH.busy[k]=1;TH.q.push([t,i,k])}return fb.replace('<span class=','<span data-th="'+k+'" class=')}
-function openGarage(mode){$('#garage').classList.remove('gcol');opt.gmode=mode;if(mode==='shop'){PROG.shopSeen=dayStr(new Date());saveProg();setTimeout(renderProf,0)}G.try=null;$('#menu').classList.remove('on');$('#garage').classList.add('on');G.view='garage';renderGarage2()}
+function openGarage(mode){musHold(5);$('#garage').classList.remove('gcol');opt.gmode=mode;if(mode==='shop'){PROG.shopSeen=dayStr(new Date());saveProg();setTimeout(renderProf,0)}G.try=null;$('#menu').classList.remove('on');$('#garage').classList.add('on');G.view='garage';renderGarage2()}
 function play(){unlock();if(!has3D)return;if(opt.mode==='online'){$('#menu').classList.remove('on');$('#nick').value=opt.nick||'';$('#netErr').textContent='';syncNetAvail();$('#net').classList.add('on');return}
   $('#menu').classList.remove('on');$('#end').classList.remove('on');setUi(true);for(const k in touches)delete touches[k];startMatch(opt.mode)}
 function toMenu(){freeMouse();
@@ -6504,7 +6512,7 @@ $('#acGo').addEventListener('click',async()=>{try{const r=await progFromCode($('
 setTimeout(()=>{if(SWGPU&&!localStorage.getItem('bd-swwarn')){$('#swWarn').classList.add('on');if(opt.gfx!=='schnell'){opt.gfx='schnell';try{saveOpt();applyGfx()}catch(e){}}}},2500);$('#swWarnX').addEventListener('click',()=>{$('#swWarn').classList.remove('on');try{localStorage.setItem('bd-swwarn','1')}catch(e){}});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.15.1-beta';
+const VERSION='0.15.2-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});
