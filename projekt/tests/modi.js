@@ -6,6 +6,8 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
   console.log('\n14 · Blitz');
   {const t=await L.open({ls:{'blechduell-prog':JSON.stringify(PR),'blechduell-opt':JSON.stringify(OP)}});await L.toMenu(t);
    check(await L.start(t,'bz'),'Blitz startet');
+   const bm=await t.p.evaluate(()=>({karte:__T.G().map.n,gross:!!__T.G().map.big}));
+   check(bm.gross,'Blitz spielt auf einer großen Karte (seit 0.19, vorher nur kleine)',bm);
    const r=await t.p.evaluate(()=>{const G=__T.G(),me=__T.me(),bot=G.players.find(p=>p!==me&&p.alive);me.spT=0;bot.spT=0;me.ammo=1;me.rl=0;const hp=bot.hp,d0=__T.MS().d,k0=me.score;__T.hurt(bot,10,me,{});
      return{dead:!bot.alive,ammo:me.ammo,mag:me.st.mag,dmg:__T.MS().d-d0,hp,score:me.score-k0,dmgR:me.dmgR}});
    check(r.dead&&r.score>=1,'Ein Treffer reicht (One-Shot bleibt)',r);

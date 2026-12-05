@@ -27,7 +27,8 @@ const abstand=r=>Math.hypot(r[0].px-r[1].px,r[0].pz-r[1].pz);
     await stelle(p,.5);const d1=await zust();
     check(d1.licht===0&&d1.augen[0]===1&&d1.augen[1]<1,'Dann gehen nacheinander die Augen an, das Licht ist noch aus',d1);
     await stelle(p,2.5);
-    const d2=await p.evaluate(()=>{const I=__T.INTRO;return{lampen:__L.every(([l,v])=>Math.abs(l.intensity-v)<1e-6),leucht:__G.every(([o,v])=>o.visible===v),hintergrund:__bg==null||__T.gS().background.getHex()===__bg,augen:I.bots.map(r=>+r.fm.color.r.toFixed(2)),
+    // Leucht-Teile, die ein Skin absichtlich blinken lässt (z. B. „Hochspannung“, userData.an), zählen hier nicht: Sie sind je nach Augenblick an oder aus
+    const d2=await p.evaluate(()=>{const I=__T.INTRO;return{lampen:__L.every(([l,v])=>Math.abs(l.intensity-v)<1e-6),leucht:__G.every(([o,v])=>o.userData.an||o.visible===v),hintergrund:__bg==null||__T.gS().background.getHex()===__bg,augen:I.bots.map(r=>+r.fm.color.r.toFixed(2)),
       bereit:document.querySelector('#splash').classList.contains('ready'),knopf:(()=>{const r=document.querySelector('#spGo').getBoundingClientRect();return r.width>40&&r.top>=0&&r.bottom<=innerHeight})(),
       buchstaben:[...document.querySelectorAll('.sp-title span')].every(s=>+s.style.opacity===1),titel:(()=>{const r=document.querySelector('.sp-title').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0})()}});
     check(d2.lampen&&d2.leucht&&d2.hintergrund&&d2.augen.every(x=>x===1),'Danach Licht an: jede Lampe wieder in ihrer Grundhelligkeit, Leucht-Teile sichtbar, Augen an',d2);
