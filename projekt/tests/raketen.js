@@ -1,0 +1,168 @@
+// Raketenkrieg (Einzelspiel mit Bots): Aufstellungen, Schrott, Basis-Menü, Bauen, Raketen, Abwehr, Schild, EMP, Reparatur,
+// Kampf zu Fuß gegen Kern und Türme, Endspurt, Sieg und Niederlage, Aufräumen beim Verlassen, Handy-Ansicht und Englisch.
+// Prüft die Spiel-Logik (Software-Rendering, wenige FPS) – Spielgefühl und Balance kann dieser Test nicht beurteilen.
+const L=require('./lib.js');const{check,done}=L;
+// Schritte direkt in der Spiel-Logik vorspulen (schneller als in Echtzeit); f: Prüfung nach jedem Schritt, true = anhalten
+const run=(p,sek,f)=>p.evaluate(([n,fs])=>{__T.rk.run(n,1/60,fs?eval(fs):null);return __T.G().state},[Math.round(sek*60),f||null]);
+const start=async(t,a)=>{const{p}=t;
+  await p.evaluate(a=>{document.querySelector('#mpSolo').click();document.querySelector('[data-k="gm"] [data-v="rak"]').click();
+    const b=document.querySelector(`#menu [data-k="rka"] [data-v="${a}"]`)||document.querySelector(`[data-k="rka"] [data-v="${a}"]`);b.click();document.querySelector('#go').click()},a);
+  for(let i=0;i<60;i++){if(await p.evaluate(()=>__T.G().mode!=='demo'&&__T.G().state==='play'&&!!__T.G().rk))return true;await p.waitForTimeout(300)}return false};
+const endTitel=async p=>{for(let i=0;i<30;i++){const x=await p.evaluate(()=>document.querySelector('#end').classList.contains('on')?document.querySelector('#endT').textContent:'');if(x)return x;await p.waitForTimeout(200)}return''};
+// Gegner stillstellen (stehen, kaufen nichts), alle Gebäude abräumen, Startgeld setzen
+const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of G.players)if(q!==me&&q.bot){q.dummy=1;q.bot.rkShop=1e9}
+  for(const s of R.sides)for(const z of s.slots)if(z.b)__T.rk.HurtB(z.b,1e6,null);R.R=[];R.S=[];for(const q of G.players)q.cash=0;
+  for(const q of G.players){q.hp=q.st.maxHp}});
+
+(async()=>{
+  const t=await L.open({vp:{width:960,height:540}});const{p}=t;await L.toMenu(t);
+
+  console.log('\n1 · Start in allen Aufstellungen');
+  for(const[a,n,ns,hp,teams,name]of[[1,2,2,4000,false,'1 gegen 1'],[2,4,2,5000,true,'2 gegen 2'],[4,4,4,4000,false,'Alle gegen alle']]){
+    const ok=await start(t,a);
+    const st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();return{map:G.map.n,n:G.players.length,ns:R.sides.length,a:R.a,hp:R.sides.map(s=>s.hp),mhp:R.sides[0].mhp,teams:!!G.teams,
+      sides:G.players.map(q=>q.rkS),cash:G.players.map(q=>q.cash|0),zeit:Math.round(G.rtime),k3:__T.rk.K3(),btn:getComputedStyle(document.querySelector('#rkB')).display!=='none',
+      home:G.players.map(q=>{const s=R.sides[q.rkS];return Math.round(Math.hypot(q.x-s.x,q.y-s.y))}),pills:document.querySelectorAll('#hud .rkp').length}});
+    check(ok&&st.map==='Raketenfeld'&&st.n===n&&st.ns===ns&&st.a===a,`${name}: startet auf dem Raketenfeld mit ${n} Spielern und ${ns} Basen`,{karte:st.map,spieler:st.n,basen:st.ns});
+    check(st.hp.every(h=>h===hp)&&st.mhp===hp&&st.teams===teams,`${name}: jede Basis hat ${hp} Leben${teams?', zwei Teams':''}`,{leben:st.hp,teams:st.teams});
+    const proSeite=st.sides.reduce((m,s)=>(m[s]=(m[s]||0)+1,m),{});
+    check(Object.keys(proSeite).length===ns&&Object.values(proSeite).every(v=>v===n/ns),`${name}: Spieler gleichmäßig auf die Basen verteilt`,proSeite);
+    check(st.cash[0]>=300&&st.cash[0]<=320&&st.zeit>=715&&st.zeit<=720,`${name}: Startgeld (300 Schrott) und 12 Minuten Spielzeit`,{schrott:st.cash,zeit:st.zeit});
+    check(st.home.every(d=>d<400),`${name}: alle starten an der eigenen Basis`,st.home);
+    check(st.k3.on&&st.k3.cores===ns&&st.btn&&st.pills===ns,`${name}: Kerne in 3D, Basis-Knopf und Anzeige der Basen da`,{k3:st.k3,knopf:st.btn,anzeige:st.pills});
+  }
+
+  console.log('\n2 · Schrott, Basis-Menü und Bauen (1 gegen 1)');
+  await start(t,1);await ruhe(p);
+  let st=await p.evaluate(()=>{const me=__T.me();me.cash=100;return me.cash});
+  await run(p,10);
+  st=await p.evaluate(()=>__T.me().cash);
+  check(st>=148&&st<=152,'Schrott kommt von selbst: +5 pro Sekunde',{nach10s:st});
+  await p.keyboard.press('KeyB');await p.waitForTimeout(300);
+  st=await p.evaluate(()=>({on:__T.rk.MenuOn(),items:document.querySelectorAll('#rkMenu .rki').length}));
+  check(st.on&&st.items===10,'Taste B öffnet das Basis-Menü mit 5 Bauteilen und 5 Raketen',st);
+  await p.keyboard.press('Digit1');await p.waitForTimeout(250);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{cash:me.cash,b:s.slots.map(z=>z.b?z.b.ty:-1),wand:s.slots.filter(z=>z.b).every(z=>G.map.solid.includes(z.b.w)),msg:G.rkMsg&&G.rkMsg.txt}});
+  check(st.b.filter(x=>x===0).length===0&&/fehlen/.test(st.msg||''),'Zu wenig Schrott: nichts gebaut, Hinweis „… fehlen“',st);
+  await p.evaluate(()=>{__T.me().cash=2000});await p.keyboard.press('Digit1');await p.waitForTimeout(250);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{cash:me.cash,b:s.slots.map(z=>z.b?z.b.ty:-1),wand:s.slots.filter(z=>z.b).every(z=>G.map.solid.includes(z.b.w)),k3:__T.rk.K3().bld}});
+  check(st.cash>=1750&&st.cash<=1758&&st.b.filter(x=>x===0).length===1&&st.wand&&st.k3===1,'Taste 1 baut einen Geschützturm (250 Schrott, steht als Hindernis und in 3D)',st);
+  for(const k of['Digit1','Digit1','Digit1'])await p.keyboard.press(k);await p.waitForTimeout(200);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{n:s.slots.filter(z=>z.b&&z.b.ty===0).length,msg:G.rkMsg&&G.rkMsg.txt}});
+  check(st.n===3&&/genug/.test(st.msg||''),'Höchstens 3 Geschütztürme je Basis',st);
+  for(const k of['Digit2','Digit3','Digit4'])await p.keyboard.press(k);await p.waitForTimeout(200);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{b:s.slots.map(z=>z.b?z.b.ty:-1),why:__T.rk.Why(me,1),k3:__T.rk.K3().bld}});
+  check(st.b.every(x=>x>=0)&&st.why==='platz'&&st.k3===6,'Abwehr, Schild und Schrottpresse gebaut – alle 6 Bauplätze belegt',st);
+  await p.keyboard.press('Escape');await p.waitForTimeout(300);
+  st=await p.evaluate(()=>({on:__T.rk.MenuOn(),ov:[...document.querySelectorAll('.ov.on')].map(e=>e.id).join(),state:__T.G().state}));
+  check(!st.on&&st.state==='play','Esc schließt das Basis-Menü, das Spiel läuft weiter (keine Pause)',st);
+  const vorher=await p.evaluate(()=>__T.me().cash);await run(p,10);
+  st=await p.evaluate(()=>__T.me().cash);
+  check(st-vorher>=78&&st-vorher<=86,'Mit Schrottpresse: +8 pro Sekunde',{plus10s:st-vorher});
+
+  console.log('\n3 · Raketen, Abwehr, Schild, EMP, Reparatur');
+  await ruhe(p);
+  const R0=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();me.cash=150;const foe=R.sides.find(s=>s.i!==me.rkS);return{foe:foe.i,hp:foe.hp}});
+  await p.keyboard.press('KeyB');await p.waitForTimeout(200);await p.keyboard.press('Digit6');await p.waitForTimeout(200);await p.keyboard.press('KeyB');
+  st=await p.evaluate(()=>{const R=__T.G().rk;return{n:R.R.length,ty:R.R[0]&&R.R[0].ty,to:R.R[0]&&R.R[0].to,cash:__T.me().cash,k3:__T.rk.K3().rk}});
+  check(st.n===1&&st.ty===0&&st.to===R0.foe&&st.cash<=8,'Taste 6 startet einen Spatz auf die gegnerische Basis (150 Schrott)',st);
+  await run(p,8,"()=>!__T.G().rk.R.length");
+  st=await p.evaluate(f=>{const R=__T.G().rk;return{hp:R.sides[f].hp,R:R.R.length}},R0.foe);
+  check(st.R===0&&R0.hp-st.hp>=200&&R0.hp-st.hp<=260,'Einschlag: der gegnerische Kern verliert Leben',{vorher:R0.hp,nachher:st.hp});
+  // Abwehr: Mit sicherem Treffer (Zufall festgelegt) holen zwei Abwehrtürme jede Rakete herunter
+  st=await p.evaluate(f=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS===f);foe.cash=1000;__T.rk.Buy(foe,1);__T.rk.Buy(foe,1);const hp=R.sides[f].hp;
+    const o=Math.random;Math.random=()=>.1;try{me.cash=600;for(let k=0;k<4;k++){__T.rk.Buy(me,5);__T.rk.run(60,1/60)}__T.rk.run(9*60,1/60)}finally{Math.random=o}
+    return{hp0:hp,hp:R.sides[f].hp,R:R.R.length,flak:R.sides[f].slots.filter(z=>z.b&&z.b.ty===1).length}},R0.foe);
+  check(st.flak===2&&st.R===0&&st.hp===st.hp0,'Zwei Raketenabwehr-Türme schießen anfliegende Raketen ab (kein Schaden am Kern)',st);
+  // Spieler können Raketen im Tiefflug abschießen
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);foe.cash=150;__T.rk.Buy(foe,5,me.rkS);const r=R.R.find(q=>q.to===me.rkS);
+    // sobald die Rakete tief genug ist, fliegt ihr eine Kugel des Spielers in den Weg
+    __T.rk.run(700,1/60,()=>{const P=__T.rk.Pos(r,r.t);if(!r.dead&&r.t>r.T*.8&&P.h<900)G.bullets.push({x:P.x,y:P.y,sx:P.x,sy:P.y,h:P.h,vh:0,vx:1,vy:0,r:6,dmg:10,pc:0,o:me,ci:me.i,l:.5,bn:0,gh:0,ex:0,hm:0,sp:0,hit:new Set()});return r.dead});
+    return{weg:!!r.dead,abgeschossen:r.hp<=0,hp:R.sides[me.rkS].hp,mhp:R.sides[me.rkS].mhp}});
+  check(st.weg&&st.abgeschossen&&st.hp===st.mhp,'Eine Kugel holt eine tief fliegende Rakete herunter',st);
+  // Schild: schluckt Schaden, bis er leer ist; EMP schaltet Schild und Abwehr ab
+  st=await p.evaluate(f=>{const G=__T.G(),R=G.rk,s=R.sides[f],foe=G.players.find(q=>q.rkS===f);foe.cash=450;__T.rk.Buy(foe,2);__T.rk.run(30*60,1/60);
+    const sh=s.sh,hp=s.hp;__T.rk.HurtCore(s,300,__T.me());return{sh0:Math.round(sh),sh:Math.round(s.sh),hp0:Math.round(hp),hp:Math.round(s.hp)}},R0.foe);
+  check(st.sh0===600&&st.sh===300&&st.hp===st.hp0,'Schildgenerator: 600 Schild, der zuerst den Schaden schluckt',st);
+  st=await p.evaluate(f=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[f];me.cash=350;const o=Math.random;Math.random=()=>.9;try{__T.rk.Buy(me,8,f);__T.rk.run(7*60,1/60)}finally{Math.random=o}
+    const a={emp:Math.round(s.emp),sh:s.sh};me.cash=150;__T.rk.Buy(me,5,f);let f2=0;const hp=s.hp;__T.rk.run(7*60,1/60,()=>{f2+=R.fs.length});return{...a,flakWaehrendEmp:f2,hp0:Math.round(hp),hp:Math.round(s.hp)}},R0.foe);
+  check(st.emp>=9&&st.sh===0,'EMP trifft: Schild weg, Basis 12 s lahmgelegt',st);
+  check(st.flakWaehrendEmp===0&&st.hp<st.hp0,'Während des EMP schießt die Abwehr nicht – die nächste Rakete trifft',st);
+  st=await p.evaluate(()=>{const R=__T.G().rk,me=__T.me(),s=R.sides[me.rkS];s.hp=1000;me.cash=700;__T.rk.BuyLocal(4);const a=s.hp;__T.rk.BuyLocal(4);return{hp:a,hp2:s.hp,cash:me.cash,warte:Math.round(s.rep),msg:__T.G().rkMsg&&__T.G().rkMsg.txt}});
+  check(st.hp===1500&&st.hp2===1500&&st.cash===350&&st.warte===30&&/Reparatur wieder/.test(st.msg||''),'Reparatur: +500 Leben, danach 30 s warten',st);
+
+  console.log('\n4 · Zu Fuß: Kern und Türme beschießen, Türme schießen zurück');
+  await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=R.sides.find(s=>s.i!==me.rkS);const a=Math.atan2(G.map.sz[1]*.625-foe.y,G.map.sz[0]*.625-foe.x);
+    me.x=foe.x+Math.cos(a)*300;me.y=foe.y+Math.sin(a)*300;me.aim=Math.atan2(foe.y-me.y,foe.x-me.x);me.pt=0;me.hp=me.st.maxHp=1e5;const hp=foe.hp;
+    let n=0;__T.rk.run(240,1/60,()=>{if(++n%12===0){me.aim=Math.atan2(foe.y-me.y,foe.x-me.x);__T.shoot(me)}});return{hp0:hp,hp:Math.round(foe.hp)}});
+  check(st.hp<st.hp0,'Schüsse auf den gegnerischen Kern machen Schaden',st);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS),s=R.sides[foe.rkS];foe.cash=250;__T.rk.Buy(foe,0);const b=s.slots.find(z=>z.b).b;
+    me.x=b.x+Math.cos(s.f)*330;me.y=b.y+Math.sin(s.f)*330;me.st.maxHp=100;me.hp=100;me.spP=0;__T.rk.run(4*60,1/60);const hp=me.hp;
+    me.hp=me.st.maxHp=1e5;me.aim=Math.atan2(b.y-me.y,b.x-me.x);const bh=b.hp;let n=0;__T.rk.run(360,1/60,()=>{if(++n%10===0){me.aim=Math.atan2(b.y-me.y,b.x-me.x);__T.shoot(me)}});
+    return{spielerLeben:Math.round(hp),turmVorher:bh,turm:Math.round(b.hp)}});
+  check(st.spielerLeben<100,'Geschützturm schießt auf Gegner in der Nähe',st);
+  check(st.turm<st.turmVorher,'Schüsse auf einen Geschützturm machen ihm Schaden',st);
+
+  console.log('\n5 · Endspurt, Zeit um, Sieg und Niederlage');
+  await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),me=__T.me();G.rtime=245;const r0=__T.rk.Rush();me.cash=0;__T.rk.run(10*60,1/60);const c=me.cash|0;__T.rk.run(30,1/60);return{vorher:r0,jetzt:__T.rk.Rush(),cash:c,annc:G.annc&&G.annc.txt}});
+  await p.waitForTimeout(400);const annc=await p.evaluate(()=>__T.G().annc&&__T.G().annc.txt);
+  check(!st.vorher&&st.jetzt&&st.cash>=65&&st.cash<=80,'Endspurt in den letzten 4 Minuten: doppelter Schrott',st);
+  check(/ENDSPURT/.test(annc||st.annc||''),'Ansage „Endspurt“ erscheint',annc||st.annc);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();const mine=R.sides[me.rkS],foe=R.sides.find(s=>s.i!==me.rkS);mine.hp=3000;foe.hp=1000;__T.rk.TimeUp();return{state:G.state,rw:G.rw&&G.rw.name,me:me.name}});
+  const endTxt=await endTitel(p);
+  check(st.rw===st.me&&/Zeit um/.test(endTxt),'Zeit um: die Basis mit mehr Leben (in Prozent) gewinnt',{sieger:st.rw,ende:endTxt.slice(0,120)});
+  for(const[a,name]of[[1,'1 gegen 1'],[2,'2 gegen 2']]){await start(t,a);await ruhe(p);
+    st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=R.sides.find(s=>s.i!==me.rkS);const fp=G.players.find(q=>q.rkS===foe.i);fp.cash=1000;__T.rk.Buy(fp,0);
+      const w=foe.w,b=foe.slots.find(z=>z.b).b;__T.rk.HurtCore(foe,1e6,me);
+      return{out:foe.out,wand:G.map.solid.includes(w)||G.map.solid.includes(b.w),geb:foe.slots.filter(z=>z.b).length,state:G.state,winTeam:G.winTeam,rw:G.rw&&G.rw.name,me:me.name,team:me.team,score:me.score}});
+    const tx=await endTitel(p);
+    check(st.out&&!st.wand&&st.geb===0,`${name}: zerstörter Kern – Basis raus, Gebäude und Hindernisse weg`,st);
+    check(st.state==='over'&&(a===2?st.winTeam===st.team:st.rw===st.me)&&/Basis zerstört/.test(tx),`${name}: wer die letzte gegnerische Basis zerstört, gewinnt`,{winTeam:st.winTeam,sieger:st.rw,ende:tx.slice(0,100)});
+  }
+  await start(t,4);await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();const o=R.sides.filter(s=>s.i!==me.rkS);__T.rk.HurtCore(o[0],1e6,me);const a={state:G.state,out:R.sides.filter(s=>s.out).length};
+    const dead=G.players.find(q=>q.rkS===o[0].i);__T.rk.run(8*60,1/60);a.tot=!dead.alive;
+    __T.rk.HurtCore(R.sides[me.rkS],1e6,G.players.find(q=>q.rkS===o[1].i));a.state2=G.state;a.rw=G.rw&&G.rw.name;a.me=me.name;return a});
+  check(st.state==='play'&&st.out===1&&st.tot,'Alle gegen alle: Eine Basis fällt, das Match geht weiter; deren Spieler kommt nicht wieder',st);
+  check(st.state2==='over'&&st.rw&&st.rw!==st.me,'Alle gegen alle: Fällt die eigene Basis, ist das Match vorbei (Sieger: stärkste übrige Basis)',st);
+
+  console.log('\n6 · Bots spielen selbst');
+  await start(t,2);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk;let l=0;const seen=new Set();__T.rk.run(200*60,1/60,()=>{for(const r of R.R)if(!seen.has(r.id)){seen.add(r.id);l++}return G.state!=='play'});
+    return{state:G.state,t:Math.round(R.t),geb:R.sides.map(s=>s.slots.filter(z=>z.b).length),raketen:l,cash:G.players.map(q=>q.cash|0),hp:R.sides.map(s=>Math.round(s.hp)),kills:G.players.reduce((a,q)=>a+(q.kills|0),0)}});
+  check(st.geb[1]>=2&&st.geb[0]>=1&&st.raketen>=4,'2 gegen 2, 200 Sekunden: Bots bauen ihre Basen aus und starten Raketen',st);
+  check(st.hp.some(h=>h<5000),'… und richten Schaden an gegnerischen Basen an',st.hp);
+
+  console.log('\n7 · Verlassen und andere Spielarten');
+  await p.keyboard.press('KeyB');await p.waitForTimeout(200);
+  await L.start(t,'dm');for(let i=0;i<40&&!(await p.evaluate(()=>__T.G().gm==='dm'&&!!__T.G().map));i++)await p.waitForTimeout(250);
+  st=await p.evaluate(()=>{const G=__T.G();return{gm:G.gm,rk:!!G.rk,map:G.map.n,wand:(G.map.w||[]).filter(r=>r[4]==='R').length,menu:__T.rk.MenuOn(),btn:getComputedStyle(document.querySelector('#rkB')).display}});
+  check(st.gm==='dm'&&!st.rk&&st.map!=='Raketenfeld'&&st.wand===0&&!st.menu&&st.btn==='none','Danach Deathmatch: kein Raketenkrieg-Rest (Karte, Hindernisse, Menü, Knopf)',st);
+
+  console.log('\n8 · Englisch');
+  await p.evaluate(()=>__T.lang('en'));await start(t,4);await ruhe(p);await p.keyboard.press('KeyB');await p.waitForTimeout(400);
+  st=await p.evaluate(()=>{const m=document.querySelector('#rkMenu').innerText;return{m,de:(m.match(/Schrott|Geschützturm|Raketen|Verteidigung|Basis|Leben|Billig|Schwerer|lahm|gestartet/g)||[])}});
+  check(st.de.length===0&&/BASE MENU|Base menu/i.test(st.m)&&/Turret/.test(st.m),'Basis-Menü auf Englisch, ohne deutsche Reste',st.de);
+  await p.keyboard.press('KeyX');await p.waitForTimeout(150);
+  st=await p.evaluate(()=>({tg:__T.G().rkTg,chips:document.querySelectorAll('#rkTgt [data-tg]').length}));
+  check(st.tg!=null&&st.chips===3,'Alle gegen alle: X wechselt das Raketenziel (3 Gegner zur Auswahl)',st);
+  await p.evaluate(()=>__T.lang('de'));await t.close();
+
+  console.log('\n9 · Handy (Touch)');
+  const h=await L.open({vp:{width:844,height:390},ctx:{hasTouch:true,isMobile:true,deviceScaleFactor:1}});await L.toMenu(h);
+  await start(h,2);await ruhe(h.p);await h.p.evaluate(()=>{__T.me().cash=400});
+  const bb=await h.p.evaluate(()=>{const r=document.querySelector('#rkB').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height}});
+  await h.p.touchscreen.tap(bb.x,bb.y);await h.p.waitForTimeout(400);
+  st=await h.p.evaluate(()=>{const e=document.querySelector('#rkMenu'),r=e.getBoundingClientRect(),it=[...e.querySelectorAll('.rki')].map(b=>b.getBoundingClientRect());return{on:__T.rk.MenuOn(),r:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)],klein:Math.min(...it.map(q=>q.height)),kbd:getComputedStyle(e.querySelector('kbd')).display}});
+  check(bb.w>=36&&st.on&&st.r[2]<=844&&st.r[3]<=390&&st.r[1]>=0,'Knopf oben öffnet das Basis-Menü, es passt aufs Handy-Querformat',{knopf:bb,menu:st.r});
+  check(st.klein>=34&&st.kbd==='none','Einträge groß genug zum Tippen, keine Tasten-Hinweise auf dem Handy',st);
+  const it=await h.p.evaluate(()=>{const r=document.querySelector('#rkMenu .rki[data-k="0"]').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}});
+  await h.p.touchscreen.tap(it.x,it.y);await h.p.waitForTimeout(300);
+  st=await h.p.evaluate(()=>{const R=__T.G().rk,me=__T.me();return{cash:me.cash,tur:R.sides[me.rkS].slots.filter(z=>z.b&&z.b.ty===0).length}});
+  check(st.tur===1&&st.cash>=150&&st.cash<=170,'Antippen im Menü baut (Geschützturm)',st);
+
+  const errs=[...t.errs,...h.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
+  check(errs.length===0,'Keine JavaScript-Fehler',errs.slice(0,3));
+  await h.close();done()})();

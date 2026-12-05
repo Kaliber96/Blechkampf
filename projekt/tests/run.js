@@ -5,7 +5,7 @@ const GOOD=JSON.stringify({pid:'testspieler',v:1,xp:5000,coins:777,own:{s:[0],h:
 (async()=>{
   console.log('1) Start, Menü und alle Spielarten');
   {const t=await L.open();await L.toMenu(t);check(await t.ov()==='menu','Menü erreichbar, Popups schließbar',await t.ov());
-   for(const gm of['rounds','dm','tdm','gg','bz','zm','train']){const ok=await L.start(t,gm);
+   for(const gm of['rounds','dm','tdm','gg','bz','zm','rak','train']){const ok=await L.start(t,gm);
      const a=await t.p.evaluate(()=>{const q=__T.G().players.find(q=>q.local);return{x:q.x,y:q.y,ammo:q.ammo,gm:__T.G().gm}});
      await t.p.keyboard.down('KeyW');await t.p.keyboard.down('KeyF');await t.p.waitForTimeout(2500);await t.p.keyboard.up('KeyW');await t.p.keyboard.up('KeyF');
      const b=await t.p.evaluate(()=>{const q=__T.G().players.find(q=>q.local);return{x:q.x,y:q.y,ammo:q.ammo}});

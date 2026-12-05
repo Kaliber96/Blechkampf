@@ -1,5 +1,57 @@
 # Änderungsprotokoll
 
+## 0.17.0-beta – Neuer Spielmodus: Raketenkrieg
+
+**„… wo man dann irgendwie Geld farmen muss, um Raketen zu kaufen und dann mit Raketen über eine gewisse Zeit dann die Base von dem anderen zerstört“** (Wunsch von Kaliber96)
+- **Neue Spielart „Raketenkrieg“** – allein mit Bots und online (im Menü und in der Lobby bei den Spielarten). Eigene Karte „Raketenfeld“: Jede Seite hat in einer Ecke eine Basis mit einem Kern. Wessen Kern zuletzt steht, gewinnt.
+- **Aufstellung:** 1 gegen 1, 2 gegen 2 (Team Rot gegen Team Blau) oder Alle gegen alle (vier Basen). Freie Plätze füllen Bots auf.
+- **Schrott ist das Geld.** Start mit 300, dazu von selbst 5 pro Sekunde. Mehr gibt es für: Schrotthaufen auf dem Feld einsammeln, Gegner abschießen (+50), eine Rakete mit der eigenen Waffe abschießen (+40), gegnerische Bauwerke zerstören (+100 zu Fuß, +40 mit Raketen), einen gegnerischen Kern zerstören (+300).
+- **Basis-Menü** mit Taste B (am Handy: Raketen-Knopf), kaufen mit den Zahlen 1–0 oder per Klick/Antippen. Das Spiel läuft dabei weiter.
+- **Verteidigung** auf 6 festen Bauplätzen rund um den Kern:
+  - Geschützturm (250 Schrott, bis zu 3): schießt auf Gegner in der Nähe.
+  - Raketenabwehr (300, bis zu 2): schießt auf anfliegende Raketen – trifft nicht immer.
+  - Schildgenerator (450, einer): Schild um den Kern, lädt sich wieder auf.
+  - Schrottpresse (250, bis zu 2): +3 Schrott pro Sekunde.
+  - Reparatur (350): Kern +500 Leben, danach 30 Sekunden Pause.
+- **Raketen** fliegen in hohem Bogen auf eine gegnerische Basis. Dort gibt es Alarm mit Countdown bis zum Einschlag.
+  - Spatz (150): billig und schnell.
+  - Hammer (450): schwerer Sprengkopf.
+  - Schwarm (500): 6 kleine Raketen – überlastet die Abwehr.
+  - EMP (350): legt Türme, Raketenabwehr und Schild 12 Sekunden lahm.
+  - Titan (1.500): riesige Sprengkraft, großer Alarm.
+
+  Raketen treffen den Kern und Bauwerke in der Nähe (Bauwerke nehmen weniger Schaden). Tief fliegende Raketen kann man auch mit der eigenen Waffe abschießen.
+- **Zu Fuß angreifen:** Kern und Bauwerke lassen sich auch mit Waffen, Granaten und Fähigkeiten (Taste Q, wie im Deathmatch) zerstören. Die Geschütztürme wehren sich.
+- **Leben des Kerns:** 4.000 (1 gegen 1 und Alle gegen alle), 5.000 (2 gegen 2).
+- **Zeit: 12 Minuten.** In den letzten 4 Minuten gibt es doppelt so viel Schrott („Endspurt“), damit am Ende eher eine Basis fällt. Ist die Zeit um, gewinnt die Basis mit dem meisten Leben (in Prozent).
+- **Basis zerstört = raus:** Die Spieler dieser Seite kommen nicht mehr zurück und schauen zu. Bei „Alle gegen alle“ geht das Match weiter, bis nur noch eine Basis steht; allein gegen Bots endet es, sobald die eigene Basis fällt. Solange die eigene Basis steht, geht es nach 5 Sekunden weiter.
+- **Alle gegen alle:** Raketenziel mit Taste X oder im Basis-Menü wählen (sonst fliegen Raketen auf die nächste gegnerische Basis).
+- **Bots** kaufen selbst ein (Verteidigung und Raketen, passend zur Abwehr des Gegners; nach einem EMP schicken sie kurz darauf einen Hammer hinterher), teilen sich in Angreifer und Verteidiger auf und sammeln Schrott.
+- **Anzeige:** Leben der Basen oben, Schrott mit Einkommen pro Sekunde, Warnung bei Raketen auf die eigene Basis, Lebensbalken über Kernen und beschädigten Bauwerken, Minikarte mit Basen, Raketen und Schrott, Ergebnis mit Grund („Basis zerstört“, „Zeit um“). Kerne, Startrampen, Bauwerke und Raketen in 3D. Eigene Geräusche für Start, Einschlag, Abwehr, Alarm, Bauen, zerstörten Kern und EMP. Alles auch auf Englisch. Neue Tasten B und X in der Tastenbelegung.
+- **Online:** Der Gastgeber wählt in der Lobby Raketenkrieg und die Aufstellung. Er rechnet das ganze Match; die Gäste schicken ihm ihre Käufe.
+- **Abgestimmt mit Probe-Matches nur mit Bots** (Schwierigkeit „normal“, je 4 Matches pro Aufstellung): In 9 von 12 Matches fiel eine Basis nach rund 6 bis 10 Minuten, 3-mal entschied die Zeit. Die Bots greifen fast nur mit Raketen an; zu Fuß kommen sie selten bis zum Kern.
+
+**Tests**
+- Neu: `tests/raketen.js` (im Gesamtlauf enthalten):
+  - Start in allen drei Aufstellungen: Karte, Anzahl der Spieler und Basen, Teams, Leben der Kerne, Start-Schrott, Spielzeit, Startpunkt bei der eigenen Basis, Kerne in 3D, Anzeige und Knopf.
+  - Schrott und Bauen: Einkommen, Basis-Menü mit Taste B, zu wenig Schrott, Kaufen mit Taste 1, Höchstzahl, volle Bauplätze, Esc schließt nur das Menü, Schrottpresse.
+  - Raketen und Abwehr: Spatz schlägt ein, zwei Raketenabwehren holen alles herunter, Abschuss mit der eigenen Waffe, Schild fängt Schaden ab, EMP legt die Abwehr lahm, Reparatur mit Pause.
+  - Zu Fuß: Schüsse auf Kern und Turm wirken, der Turm schießt zurück.
+  - Endspurt, Zeit um, Basis zerstört (1 gegen 1, 2 gegen 2, Alle gegen alle – auch die eigene Basis zuerst).
+  - Bots 2 gegen 2 über 200 Sekunden: bauen, schießen Raketen, machen Schaden.
+  - Wechsel zu Deathmatch: nichts bleibt vom Raketenkrieg übrig. Menü auf Englisch, Taste X, Handy-Bildschirm mit Antippen.
+- Neu: `tests/raketen-online.js` (im Gesamtlauf enthalten): Gastgeber und Gast in zwei Spielfenstern, 2 gegen 2 (beide in einem Team gegen zwei Bots): Start bei beiden, Gast kauft einen Turm (genau einmal) und startet einen Hammer, Schaden kommt beim Gast an, über 20 Raketen gleichzeitig, Matchende bei beiden.
+- `tests/run.js`: Raketenkrieg ist bei „alle Spielarten starten, Eingaben wirken, Pause, zurück ins Menü“ dabei.
+- Beim Testen gefunden und behoben (im neuen Modus, vor der Veröffentlichung): Beim Gastgeber blieb die Wand eines zerstörten Kerns stehen; Schaden über das restliche Leben hinaus zählte als Punkte und konnte „Alle gegen alle“ über das Punkte-Ziel vorzeitig beenden.
+- **Ergebnisse:** ERGEBNISSE_FOLGEN
+
+**Nicht geprüft**
+- **Spielgefühl und Balance mit echten Menschen.** Abgestimmt wurde nur mit Bot-Matches. Ob Preise, Schaden und Spielzeit sich gut anfühlen, zeigt erst echtes Spielen.
+- **Online nur 2 gegen 2** mit zwei Test-Fenstern auf einem Rechner und eigenem Vermittlungsserver. 1 gegen 1 und Alle gegen alle online, vier echte Menschen und echte Internet-Verbindungen (Verzögerung, Aussetzer) sind nicht getestet.
+- **Echte Handys:** Antippen nur im Test-Browser mit nachgestelltem Finger (Querformat 844 × 390). Wie flüssig viele Raketen auf einem schwachen Handy laufen, ist nicht gemessen.
+- **Ton nicht angehört** (keine Lautsprecher).
+- Windows-exe nicht ausgeführt.
+
 ## 0.16.0-beta – Neues Start-Intro
 
 **„Kannst du das Intro sobald das Spiel startet grafisch und animationstechnisch stark verbessern“** (Wunsch von Kaliber96)
