@@ -26,7 +26,12 @@
   - Einschlag-Ton hörbar, ohne Übersteuern; kommt auch, wenn die Tonausgabe beim Antippen erst anläuft (einmal, vorgespult).
   - Enter: Intro endet nach rund einer Sekunde, Showroom wie vorher, Menü da, Garage danach normal.
   - Frühes Antippen, „Bewegung reduzieren“, Antippen mit dem Finger, Englisch, Ersatz ohne 3D.
-- **Ergebnisse:** ERGEBNISSE
+- `tests/klettern.js` robuster: Beim Sprung auf die Kiste lässt jetzt das Spiel selbst im Moment des Aufsetzens die Vorwärts-Taste los. Bisher fragte der Test von außen ab, ob der Spieler oben steht – er landet aber kurz vor dem Ende der Kiste und lief mit gedrückter Taste in Bruchteilen einer Sekunde wieder hinunter. War der Test-Browser langsam, kam die Abfrage zu spät (im Gesamtlauf passiert).
+- **Ergebnisse:**
+  - Gesamtlauf (`npm test`): Die ersten 8 Testdateien bestanden vollständig (367 Prüfungen, darunter die 28 neuen Intro-Prüfungen). In der 9. (`tests/klettern.js`) fielen 3 Prüfungen durch (die Sache oben). Weil die Testdateien nacheinander laufen und beim ersten Fehlschlag abbrechen, liefen die letzten drei nicht mehr mit.
+  - Einzeln nachgeholt: Klettern 3-mal mit dem alten und 1-mal mit dem robusteren Test bestanden (je 26 von 26), Website 55 von 55, Zombies zu zweit 12 von 12.
+  - Online (`tests/online.js`), drei Läufe: 59, 58 und 60 von 60. Die Ausfälle waren jedes Mal Antworten zwischen den beiden Test-Fenstern, die zu spät kamen (zweimal beim Admin-Konto, einmal bei der Direktverbindung nach 4,6 statt höchstens 4,5 Sekunden) – dieselbe Wackel-Stelle wie in früheren Versionen. Zum Vergleich lief 0.15.3 einmal unter denselben Bedingungen; dort kamen diese Antworten rechtzeitig. Eine einzelne Stichprobe beweist in keine Richtung etwas. Das Intro ist zu diesem Zeitpunkt seit Minuten beendet.
+  - ZUSATZ
 
 **Nicht geprüft**
 - **Echte Handys und Grafikkarten.** Getestet wurde in einem Test-Browser mit Software-3D. Wie flüssig das Intro auf einem schwachen Handy läuft, ist nicht gemessen. Bei wenig Leistung senkt das Spiel wie im Spiel selbst die Auflösung; bei „Grafik: schnell“ entfällt die Spiegelung.
