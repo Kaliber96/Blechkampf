@@ -31,7 +31,7 @@
   - Gesamtlauf (`npm test`): Die ersten 8 Testdateien bestanden vollständig (367 Prüfungen, darunter die 28 neuen Intro-Prüfungen). In der 9. (`tests/klettern.js`) fielen 3 Prüfungen durch (die Sache oben). Weil die Testdateien nacheinander laufen und beim ersten Fehlschlag abbrechen, liefen die letzten drei nicht mehr mit.
   - Einzeln nachgeholt: Klettern 3-mal mit dem alten und 1-mal mit dem robusteren Test bestanden (je 26 von 26), Website 55 von 55, Zombies zu zweit 12 von 12.
   - Online (`tests/online.js`), drei Läufe: 59, 58 und 60 von 60. Die Ausfälle waren jedes Mal Antworten zwischen den beiden Test-Fenstern, die zu spät kamen (zweimal beim Admin-Konto, einmal bei der Direktverbindung nach 4,6 statt höchstens 4,5 Sekunden) – dieselbe Wackel-Stelle wie in früheren Versionen. Zum Vergleich lief 0.15.3 einmal unter denselben Bedingungen; dort kamen diese Antworten rechtzeitig. Eine einzelne Stichprobe beweist in keine Richtung etwas. Das Intro ist zu diesem Zeitpunkt seit Minuten beendet.
-  - ZUSATZ
+  - Wegen des neuen Startbildschirms zusätzlich: PC-Version (`tests/desktop.js`) 8 von 8, Windows-Launcher (`tests/launcher.js`) 47 von 47, Maus/Esc mit echten Tasten (`tests/maus.js`) 17 von 17.
 
 **Nicht geprüft**
 - **Echte Handys und Grafikkarten.** Getestet wurde in einem Test-Browser mit Software-3D. Wie flüssig das Intro auf einem schwachen Handy läuft, ist nicht gemessen. Bei wenig Leistung senkt das Spiel wie im Spiel selbst die Auflösung; bei „Grafik: schnell“ entfällt die Spiegelung.
