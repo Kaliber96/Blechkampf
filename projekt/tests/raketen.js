@@ -151,15 +151,62 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
 
   console.log('\n6 · Bots spielen selbst');
   await start(t,2);
-  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk;let l=0;const seen=new Set();__T.rk.run(200*60,1/60,()=>{for(const r of R.R)if(!seen.has(r.id)){seen.add(r.id);l++}return G.state!=='play'});
-    return{state:G.state,t:Math.round(R.t),geb:R.sides.map(s=>s.slots.filter(z=>z.b).length),raketen:l,cash:G.players.map(q=>q.cash|0),hp:R.sides.map(s=>Math.round(s.hp)),kills:G.players.reduce((a,q)=>a+(q.kills|0),0)}});
+  // Bauwerke: höchste Zahl während des Matches (fällt eine Basis vor Ablauf der 200 Sekunden, sind ihre Bauwerke am Ende weg – das kam auch mit 0.17.0 vor)
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk;let l=0;const seen=new Set(),mg=R.sides.map(()=>0);__T.rk.run(200*60,1/60,()=>{for(const r of R.R)if(!seen.has(r.id)){seen.add(r.id);l++}R.sides.forEach((s,i)=>{mg[i]=Math.max(mg[i],s.slots.filter(z=>z.b).length)});return G.state!=='play'});
+    return{state:G.state,t:Math.round(R.t),geb:mg,gebEnde:R.sides.map(s=>s.slots.filter(z=>z.b).length),raketen:l,cash:G.players.map(q=>q.cash|0),hp:R.sides.map(s=>Math.round(s.hp)),kills:G.players.reduce((a,q)=>a+(q.kills|0),0)}});
   check(st.geb[1]>=2&&st.geb[0]>=1&&st.raketen>=4,'2 gegen 2, 200 Sekunden: Bots bauen ihre Basen aus und starten Raketen',st);
   check(st.hp.some(h=>h<5000),'… und richten Schaden an gegnerischen Basen an',st.hp);
+
+  console.log('\n6b · 3D-Darstellung (hohe Grafikstufe): Raketenmodelle, Silo, Zielmarke, Rauch, Trefferzone, Wracks, EMP-Blitze');
+  const g=await L.open({vp:{width:960,height:540},txs:2});await L.toMenu(g);await start(g,1);await ruhe(g.p);
+  await g.p.evaluate(()=>{const me=__T.me();me.cash=2000;__T.rk.Buy(me,6)});await g.p.waitForTimeout(700);
+  let k3=await g.p.evaluate(()=>Object.assign(__T.rk.K3(),{ms:__T.me().rkS}));
+  check(k3.silo[k3.ms]>.6&&k3.rk===1&&k3.teile[0]>=5,'Start: Silotore gehen auf, die Rakete ist ein Modell (Rumpf, Flossen, Flamme, Leuchten)',{tore:k3.silo,raketen:k3.rk,teile:k3.teile});
+  await g.p.waitForTimeout(1800);k3=await g.p.evaluate(()=>__T.rk.K3());
+  check(k3.dir.length===1&&k3.dir[0]>.97,'Im Flug zeigt die Rakete in Flugrichtung',k3.dir);
+  await g.p.evaluate(()=>{const G=__T.G(),me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);foe.cash=2000;__T.rk.Buy(foe,5,me.rkS)});await g.p.waitForTimeout(500);
+  k3=await g.p.evaluate(()=>__T.rk.K3());
+  check(k3.mk===1&&k3.rk===2,'Zielmarke am Boden nur für die Rakete, die auf die eigene Basis fliegt',{marken:k3.mk,raketen:k3.rk});
+  await g.p.evaluate(()=>{for(const r of __T.G().rk.R)r.t=Math.max(r.t,r.T-.05)});await g.p.waitForTimeout(600);k3=await g.p.evaluate(()=>__T.rk.K3());
+  check(k3.ps&&k3.ps[0].n>20&&k3.ps[1].n>0&&k3.ps.every(P=>P.n<=P.N&&P.ok&&P.sicht),'Einschläge: Rauch und Feuer erscheinen, alle Teilchen an gültigen Stellen',k3.ps);
+  await g.p.evaluate(()=>{const G=__T.G(),me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);me.cash=foe.cash=99999;for(const k of[7,7,9,6,5,7])__T.rk.Buy(me,k);for(const k of[7,9,6])__T.rk.Buy(foe,k,me.rkS)});
+  let mx=[0,0],bad=null;for(let i=0;i<16;i++){await g.p.waitForTimeout(500);const q=await g.p.evaluate(()=>__T.rk.K3().ps);q.forEach((P,j)=>{mx[j]=Math.max(mx[j],P.n);if(P.n>P.N||!P.ok)bad=P})}
+  check(!bad&&mx[0]>100,'Viele Raketen auf einmal: Rauch- und Feuerspeicher bleiben in ihren Grenzen, alle Werte gültig',{max:mx,fehler:bad});
+  // Trefferzone so lang wie das sichtbare Modell (Titan 3,2 m): Spitze, Mitte und Heck treffen, 1,4 m daneben nicht
+  st=await g.p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);R.R=[];foe.cash=2000;__T.rk.Buy(foe,9,me.rkS);const r=R.R[0];r.hp=99;
+    __T.rk.run(3000,1/60,()=>{const P=__T.rk.Pos(r,r.t);return r.t>r.T*.85&&P.h<800});
+    const shot=(fwd,side)=>{const P=__T.rk.Pos(r,r.t),sp=Math.hypot(P.vx,P.vy,P.vh),u=[P.vx/sp,P.vy/sp,P.vh/sp],nl=Math.hypot(u[0],u[1])||1,n=[-u[1]/nl,u[0]/nl];
+      const x=P.x+u[0]*fwd+n[0]*side,y=P.y+u[1]*fwd+n[1]*side,h=P.h+u[2]*fwd,hp=r.hp;G.bullets.push({x,y,sx:x,sy:y,h,vh:0,vx:0,vy:0,r:6,dmg:10,pc:0,o:me,ci:me.i,l:.5,bn:0,gh:0,ex:0,hm:0,sp:0,hit:new Set()});__T.rk.run(1,1/60);return r.hp<hp};
+    const a={spitze:shot(140,0),mitte:shot(0,0),heck:shot(-140,0),seite:shot(0,140),h:Math.round(__T.rk.Pos(r,r.t).h)};R.R=[];return a});
+  check(st.spitze&&st.mitte&&st.heck&&!st.seite,'Trefferzone: Kugeln an Spitze, Mitte und Heck treffen, 1,4 m seitlich daneben nicht',st);
+  // Die alte Trefferzone (0,61 m um die Mitte, 0,7 m nach oben und unten) gilt weiter: kleine Rakete, Kugel 0,5 m seitlich und 0,6 m über der Mitte
+  st=await g.p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);R.R=[];foe.cash=2000;__T.rk.Buy(foe,5,me.rkS);const r=R.R[0];r.hp=99;
+    __T.rk.run(3000,1/60,()=>{const P=__T.rk.Pos(r,r.t);return r.t>r.T*.85&&P.h<800});
+    const P=__T.rk.Pos(r,r.t+1/60),sp=Math.hypot(P.vx,P.vy)||1,x=P.x-P.vy/sp*50,y=P.y+P.vx/sp*50,h=P.h+60,hp=r.hp;
+    G.bullets.push({x,y,sx:x,sy:y,h,vh:0,vx:0,vy:0,r:6,dmg:10,pc:0,o:me,ci:me.i,l:.5,bn:0,gh:0,ex:0,hm:0,sp:0,hit:new Set()});__T.rk.run(1,1/60);const a={treffer:r.hp<hp,h:Math.round(P.h)};R.R=[];return a});
+  check(st.treffer,'Trefferzone: Die alte Zone um die Mitte trifft weiter (kleine Rakete, Kugel knapp über der Mitte)',st);
+  st=await g.p.evaluate(()=>{const R=__T.G().rk,me=__T.me(),s=R.sides[me.rkS];me.cash=500;__T.rk.Buy(me,0);const b=s.slots.find(z=>z.b&&z.b.ty===0).b;__T.rk.HurtB(b,1e6,null);return __T.rk.K3().wk});
+  check(st>=1,'Zerstörtes Bauwerk hinterlässt ein Wrack',{wracks:st});
+  st=await g.p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS],foe=G.players.find(q=>q.rkS!==me.rkS);me.cash=500;__T.rk.Buy(me,0);foe.cash=2000;__T.rk.Buy(foe,8,me.rkS);
+    const r=R.R.find(q=>q.ty===3);r.t=r.T-.02;const o=Math.random;Math.random=()=>.9;try{__T.rk.run(4,1/60)}finally{Math.random=o}return{emp:Math.round(s.emp),blitze:__T.rk.K3().arc}});
+  check(st.emp>0&&st.blitze>=2,'EMP-Einschlag: Blitze springen auf Kern und Bauwerke über',st);
+  await g.p.waitForTimeout(1500);k3=await g.p.evaluate(()=>__T.rk.K3());
+  check(k3.arc===0,'EMP-Blitze verschwinden wieder',{blitze:k3.arc});
+  // Matchende mitten in einer großen Welle: Die Raketen bleiben stehen, Rauch und Feuer laufen aus, alle Teilchen bleiben gültig
+  await g.p.evaluate(()=>{const G=__T.G(),me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);me.cash=foe.cash=99999;for(const k of[7,7,9,6,5])__T.rk.Buy(me,k);for(const k of[7,9,6])__T.rk.Buy(foe,k,me.rkS)});
+  await g.p.waitForTimeout(3000);
+  await g.p.evaluate(()=>{const R=__T.G().rk,me=__T.me();__T.rk.HurtCore(R.sides.find(s=>s.i!==me.rkS),1e6,me)});
+  let ps0=null,psE=null,ungueltig=0,vorbei=true;for(let i=0;i<20;i++){await g.p.waitForTimeout(250);const q=await g.p.evaluate(()=>({ps:__T.rk.K3().ps,over:!!__T.G().rk.over}));
+    if(!ps0)ps0=q.ps.map(P=>P.n);psE=q.ps.map(P=>P.n);if(q.ps.some(P=>!P.ok||P.n>P.N))ungueltig++;if(!q.over)vorbei=false}
+  check(vorbei&&ungueltig===0&&psE[0]<=Math.max(40,ps0[0]*.4)&&psE[1]<=Math.max(5,ps0[1]),'Nach dem Matchende: Rauch und Feuer laufen aus, keine neuen Düsenstrahlen, alle Teilchen gültig',{anfang:ps0,ende:psE,ungueltig,vorbei});
+  const gErrs=g.errs.slice();await g.close();
 
   console.log('\n7 · Verlassen und andere Spielarten');
   await p.keyboard.press('KeyB');await p.waitForTimeout(200);
   await L.start(t,'dm');for(let i=0;i<40&&!(await p.evaluate(()=>__T.G().gm==='dm'&&!!__T.G().map));i++)await p.waitForTimeout(250);
   st=await p.evaluate(()=>{const G=__T.G();return{gm:G.gm,rk:!!G.rk,map:G.map.n,wand:(G.map.w||[]).filter(r=>r[4]==='R').length,menu:__T.rk.MenuOn(),btn:getComputedStyle(document.querySelector('#rkB')).display}});
+  const k3d=await p.evaluate(()=>__T.rk.K3());
+  check(!k3d.on&&k3d.cores===0&&k3d.bld===0&&k3d.rk===0&&k3d.wk===0&&k3d.mk===0&&(!k3d.ps||k3d.ps.every(P=>P.n===0&&!P.sicht)),'Danach Deathmatch: keine Raketenkrieg-3D-Reste (Basen, Raketen, Wracks, Rauch)',k3d);
   check(st.gm==='dm'&&!st.rk&&st.map!=='Raketenfeld'&&st.wand===0&&!st.menu&&st.btn==='none','Danach Deathmatch: kein Raketenkrieg-Rest (Karte, Hindernisse, Menü, Knopf)',st);
 
   console.log('\n8 · Englisch');
@@ -184,6 +231,6 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   st=await h.p.evaluate(()=>{const R=__T.G().rk,me=__T.me();return{cash:me.cash,tur:R.sides[me.rkS].slots.filter(z=>z.b&&z.b.ty===0).length}});
   check(st.tur===1&&st.cash>=150&&st.cash<=170,'Antippen im Menü baut (Geschützturm)',st);
 
-  const errs=[...t.errs,...h.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
+  const errs=[...t.errs,...gErrs,...h.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
   check(errs.length===0,'Keine JavaScript-Fehler',errs.slice(0,3));
   await h.close();done()})();

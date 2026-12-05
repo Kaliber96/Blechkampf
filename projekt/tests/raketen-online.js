@@ -53,6 +53,8 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   check(rH&&rH.ty===1&&rH.von===rH.gast&&rH.to!==rH.gast,'Taste 7 beim Gast: Hammer startet beim Gastgeber auf die gegnerische Basis',rH);
   const rC=await wait(B.p,()=>{const R=__T.G().rk;return R.R.length&&{n:R.R.length,k3:__T.rk.K3().rk,menu:__T.rk.MenuOn()}},8000);
   check(rC&&rC.n>=1&&rC.k3>=1,'Gast sieht die Rakete fliegen (auch in 3D)',rC);
+  const silo=await B.p.evaluate(()=>{const k=__T.rk.K3(),me=__T.me();return{lt:k.lt[me.rkS],tore:k.silo[me.rkS],modell:k.teile[0]||0}});
+  check(silo.lt!=null&&silo.lt!==-99&&silo.modell>=5,'Gast: Startablauf am eigenen Silo läuft, die Rakete ist ein Modell',silo);
   const hp0=await A.p.evaluate(()=>{const G=__T.G(),g=G.players.find(p=>p.remote);return G.rk.sides.find(s=>s.i!==g.rkS).hp});
   const trf=await wait(A.p,h=>{const G=__T.G(),g=G.players.find(p=>p.remote),s=G.rk.sides.find(q=>q.i!==g.rkS);return s.hp<h&&!G.rk.R.length&&Math.round(s.hp)},20000,hp0);
   const trfC=await wait(B.p,h=>{const G=__T.G(),me=__T.me(),s=G.rk.sides.find(q=>q.i!==me.rkS);return s.hp<h&&Math.round(s.hp)},8000,hp0);
