@@ -73,7 +73,7 @@ function zeigeStand(g){const p=TEILE.get(g.id);if(!p)return;const{st,ba,kn}=p;st
   if(z==='pruefen'){punkt('dreh');st.appendChild(el('span','',t('pruefe')))}
   else if(z==='laden'){const pr=Math.max(0,Math.min(100,Math.round((g.fortschritt||0)*100)));punkt('dreh');st.appendChild(el('span','',t('lade',{v:g.neu||'',p:pr})));ba.firstChild.style.width=pr+'%';txt=pr+' %'}
   else if(z==='fehlt'){punkt('warn');st.appendChild(el('span','',t('fehlt')));txt=t('holen')}
-  else{punkt(m==='offline'||!m?'aus':m==='fehler'?'warn':'');st.appendChild(v);if(m)st.appendChild(el('span','','· '+t(m)))}
+  else{punkt(m==='offline'||!m?'aus':m==='fehler'?'warn':'');st.appendChild(v);if(m)st.appendChild(el('span','','· '+t(m)+(m==='fehler'&&typeof g.grund==='string'&&g.grund?' ('+g.grund.slice(0,70)+')':'')))}
   kn.lastChild.textContent=txt;kn.disabled=z==='pruefen'||z==='laden';kn.firstChild.style.display=z==='laden'||z==='fehlt'?'none':''}
 
 /* ---- Installieren (nur Website) ---- */

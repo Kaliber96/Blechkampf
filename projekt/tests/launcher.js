@@ -11,10 +11,11 @@ const marke=m=>(id,html)=>html.replace('<title>Blechduell</title>','<title>Blech
 const stand=w=>w.evaluate(()=>[...document.querySelectorAll('.karte')].map(k=>{const b=k.querySelector('.big');return{id:k.dataset.id,name:k.querySelector('.titel').textContent,st:k.querySelector('.stand').textContent,aus:b.disabled,z:b.dataset.z,knopf:b.textContent,bild:!!(k.querySelector('img')&&k.querySelector('img').naturalWidth>0)}}));
 const bis=(w,f,ms)=>warte(async()=>{const s=await stand(w);return f(s)?s:null},ms);
 const fenster=app=>app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows().map(x=>({t:x.getTitle(),v:x.isVisible()})));
-async function starte(ud,site,dir=APP){const app=await _electron.launch({args:[dir,...GL],executablePath:require('electron'),env:{...process.env,BD_USERDATA:ud,BD_SITE:site}});
+async function starte(ud,site,dir=APP,env={}){const app=await _electron.launch({args:[dir,...GL],executablePath:require('electron'),env:{...process.env,BD_USERDATA:ud,BD_SITE:site,...env}});
   const w=await app.firstWindow();const errs=[];w.on('pageerror',e=>errs.push(e.message));w.on('console',m=>{if(m.type()==='error')errs.push(m.text())});await w.waitForLoadState('domcontentloaded');return{app,w,errs}}
 async function spiele(L,sel='.karte .big'){const[g]=await Promise.all([L.app.waitForEvent('window'),L.w.click(sel)]);const errs=[];g.on('pageerror',e=>errs.push(e.message));await g.waitForLoadState('domcontentloaded');await g.waitForTimeout(2500);g.errs=errs;return g}
-const zu=async(L,g)=>{await g.evaluate(()=>document.querySelector('#quitB').click()).catch(()=>{});return warte(async()=>g.isClosed()&&(await fenster(L.app)).some(x=>x.v),8000)};
+// Nach dem Schließen eines Spiels sucht der Launcher von selbst nach Updates – erst weitermachen, wenn diese Suche fertig ist
+const zu=async(L,g)=>{await g.evaluate(()=>document.querySelector('#quitB').click()).catch(()=>{});const ok=await warte(async()=>g.isClosed()&&(await fenster(L.app)).some(x=>x.v),8000);await L.w.waitForTimeout(200);await bis(L.w,x=>x.length>0&&x.every(y=>!y.aus),20000);return ok};
 const dateien=d=>{const r=[];(function z(p){for(const f of fs.readdirSync(p,{withFileTypes:true})){const q=path.join(p,f.name);if(f.isDirectory())z(q);else r.push(path.relative(d,q))}})(d);return r};
 
 (async()=>{
@@ -61,9 +62,10 @@ const dateien=d=>{const r=[];(function z(p){for(const f of fs.readdirSync(p,{wit
   srv.st.aus=false;srv.st.ordner=C;srv.st.stoer=(p,b)=>p==='/spiele/blechduell/index.html'?Buffer.concat([b.subarray(0,b.length-1),Buffer.from('X')]):b;
   await L.w.click('#fuss button');s=await bis(L.w,x=>x[0]&&!x[0].aus&&/fehlgeschlagen/.test(x[0].st));
   check(!!s&&s[0].st.includes('9.9.9-test'),'Falsche Prüfsumme: Update wird verworfen, die alte Version bleibt',s||await stand(L.w));
+  check(!!s&&/\(Prüfsumme stimmt nicht/.test(s[0].st),'… und der Grund steht dabei',s&&s[0].st);
   srv.st.stoer=(p,b)=>p==='/spiele/blechduell/index.html'?Buffer.concat([b,Buffer.alloc(5000,65)]):b;
   await L.w.click('#fuss button');await L.w.waitForTimeout(400);s=await bis(L.w,x=>x[0]&&!x[0].aus&&/fehlgeschlagen/.test(x[0].st));
-  check(!!s&&s[0].st.includes('9.9.9-test'),'Zu große Datei: Update wird verworfen',s||await stand(L.w));
+  check(!!s&&s[0].st.includes('9.9.9-test')&&/\(zu groß\)/.test(s[0].st),'Zu große Datei: Update wird verworfen (mit Grund)',s||await stand(L.w));
   check(fs.readdirSync(path.join(lager,'blechduell')).length===1,'Keine Reste des abgebrochenen Downloads',fs.readdirSync(path.join(lager,'blechduell')));
   srv.st.stoer=null;await L.w.click('#fuss button');s=await bis(L.w,x=>x[0]&&x[0].st.includes('9.9.10-test')&&!x[0].aus);
   check(!!s,'Mit heilem Download klappt das Update danach',s||await stand(L.w));
@@ -104,6 +106,11 @@ const dateien=d=>{const r=[];(function z(p){for(const f of fs.readdirSync(p,{wit
   const altPfad=await alt.evaluate(({app})=>app.getPath('userData'));await aw.evaluate(()=>localStorage.setItem('bd-test-save','aus-einzelversion'));
   const altZu=new Promise(r=>alt.on('close',()=>r(true)));await aw.evaluate(()=>document.querySelector('#quitB').click()).catch(()=>{});await Promise.race([altZu,new Promise(r=>setTimeout(r,8000))]);
   check(altPfad===U2,'Einzel-Version hat in den Test-Ordner gespeichert',altPfad);
+  // Hinweis im Spiel, wenn das Programm drumherum kein Update anstoßen kann (Einzel-Version und Launcher 1.0.0)
+  {const alt2=await _electron.launch({args:[R,'--user-data-dir='+U2,...GL],executablePath:require('electron')});const w2=await alt2.firstWindow();await w2.waitForTimeout(3000);
+   const h=await w2.evaluate(()=>{if(typeof verOffer!=='function')return{da:false};const br=!!window.bdDesktop&&typeof window.bdDesktop.update;verOffer('99.0.0','Test');document.querySelector('#updYes').click();return{da:true,br,txt:document.querySelector('#invPop').innerText}});
+   check(h.da&&h.br==='undefined'&&/Nach Updates suchen/.test(h.txt)&&/Launcher/.test(h.txt),'Ohne Update-Befehl (Launcher 1.0.0): Das Spiel sagt, dass man im Launcher „Nach Updates suchen“ anklicken muss',h);
+   const z2=new Promise(r=>alt2.on('close',()=>r(true)));await w2.evaluate(()=>document.querySelector('#quitB').click()).catch(()=>{});await Promise.race([z2,new Promise(r=>setTimeout(r,8000))])}
   L=await starte(U2,'');s=await bis(L.w,x=>x[0]&&!x[0].aus);
   check(!!s&&s[0].st.includes(V)&&await L.w.evaluate(()=>document.querySelector('#fuss').textContent.includes('keine Website')),'Ohne eingetragene Website: Launcher startet mit dem mitgelieferten Spiel und sagt, dass Updates aus sind',s);
   g=await spiele(L);check(await g.evaluate(()=>localStorage.getItem('bd-test-save'))==='aus-einzelversion','Der Launcher übernimmt den Spielstand der Einzel-Version');
@@ -112,5 +119,30 @@ const dateien=d=>{const r=[];(function z(p){for(const f of fs.readdirSync(p,{wit
   await g.bringToFront();await g.mouse.click(5,5);let pl=0;for(let i=0;i<25&&!pl;i++){await g.waitForTimeout(200);pl=await g.evaluate(()=>window.__pl)}
   if(pl===1)check(true,'Maus einfangen funktioniert im Spielfenster');else console.log('  – Maus einfangen ließ sich in dieser Testumgebung nicht prüfen (Ergebnis '+pl+')');
   await zu(L,g);await L.app.close();
+
+  console.log('\n10 · Update nach dem Spielen und aus dem Spiel heraus (Meldung „Im Launcher kann man nicht updaten“)');
+  {const U3=path.join(T,'ud3');srv.st.aus=false;srv.st.stoer=null;srv.st.ordner=A;const mk=g=>g.evaluate(()=>{const m=document.querySelector('meta[name=bd-test]');return m?m.content:'A'});
+   L=await starte(U3,srv.url,APP,{BD_ALT:'1500'});s=await bis(L.w,x=>x.length===1&&/aktuell/.test(x[0].st)&&!x[0].aus);check(!!s&&s[0].st.includes(V),'Frischer Launcher: Spiel ist aktuell',s);
+   // a) Während gespielt wird, erscheint auf der Website eine neue Version. Nach „Spiel beenden“ muss sie von selbst kommen.
+   g=await spiele(L);srv.st.ordner=B;srv.st.abrufe.length=0;await g.evaluate(()=>document.querySelector('#quitB').click()).catch(()=>{});
+   s=await bis(L.w,x=>x[0]&&x[0].st.includes('9.9.9-test')&&!x[0].aus,15000);
+   check(!!s&&/gerade aktualisiert/.test(s[0].st),'Nach „Spiel beenden“ sucht der Launcher von selbst und lädt die neue Version – ohne Knopfdruck',s||await stand(L.w));
+   // b) „Jetzt aktualisieren“ im Spiel: Spiel schließt sich, Launcher lädt, Spiel startet von selbst mit der neuen Fassung
+   g=await spiele(L);const b0=await mk(g);await g.evaluate(()=>localStorage.setItem('bd-test-save','vor-update'));srv.st.ordner=C;
+   const kn=await g.evaluate(()=>{if(typeof verOffer!=='function')return{da:false};verOffer('9.9.10-test','Test');const b=document.querySelector('#updYes');return{da:true,knopf:!!b,bruecke:typeof window.bdDesktop.update}});
+   const[g2]=await Promise.all([L.app.waitForEvent('window',{timeout:30000}).catch(()=>null),g.evaluate(()=>document.querySelector('#updYes').click()).catch(()=>{})]);
+   check(kn.da&&kn.knopf&&kn.bruecke==='function'&&!!g2,'„Jetzt aktualisieren“ im Spiel: Das Spiel schließt sich und startet von selbst wieder',{kn,neuesFenster:!!g2});
+   if(g2){await g2.waitForLoadState('domcontentloaded');await g2.waitForTimeout(2500);const b1=await mk(g2);
+     check(b0==='B'&&b1==='C'&&await g2.evaluate(()=>localStorage.getItem('bd-test-save'))==='vor-update','… und zwar mit der neuen Fassung, der Spielstand ist noch da',{vorher:b0,nachher:b1});
+     check((await fenster(L.app)).filter(x=>x.v).length===1,'… der Launcher ist dabei wieder ausgeblendet',await fenster(L.app));
+     // c) Das Spiel bittet um ein Update, die Website hat aber nichts Neues: zurück im Launcher, kein endloses Neustarten
+     await g2.evaluate(()=>window.bdDesktop.update()).catch(()=>{});await warte(async()=>g2.isClosed(),8000);
+     s=await bis(L.w,x=>x[0]&&!x[0].aus&&/aktuell/.test(x[0].st),15000);await L.w.waitForTimeout(1500);const f=await fenster(L.app);
+     check(!!s&&s[0].st.includes('9.9.10-test')&&f.length===1&&f[0].v,'Gibt es nichts Neues, bleibt man im Launcher (Anzeige „aktuell“), das Spiel startet nicht endlos neu',{s,f})}
+   // d) Der Launcher bleibt lange offen: Kommt sein Fenster wieder nach vorn, sucht er von selbst (im Test nach 1,5 statt 600 Sekunden)
+   srv.st.ordner=E;await L.w.waitForTimeout(1800);await L.app.evaluate(({BrowserWindow})=>{BrowserWindow.getAllWindows()[0].emit('focus')});
+   s=await bis(L.w,x=>x.length===2&&x.every(y=>!y.aus&&y.z==='bereit'),15000);
+   check(!!s&&s[0].st.includes('9.9.9-test'),'Lange offen gelassen: Sobald das Launcher-Fenster wieder nach vorn kommt, sucht er von selbst',s||await stand(L.w));
+   check(L.errs.length===0,'Keine Fehler auf der Launcher-Seite',L.errs);await L.app.close()}
 
   await srv.stop();fs.rmSync(T,{recursive:true,force:true});done()})().catch(e=>{console.error(e);process.exit(1)});

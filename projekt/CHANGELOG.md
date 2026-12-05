@@ -1,5 +1,33 @@
 # Änderungsprotokoll
 
+## 0.15.1-beta und Windows-Launcher 1.0.1 – Update im Windows-Launcher
+
+**„Im Launcher kann man nicht updaten“ – gemeint war der Windows-Launcher** (Meldung von Kaliber96)
+- **Gefundener Fehler (im Test nachgestellt, mit dem veröffentlichten Launcher 1.0.0):**
+  - Der Launcher 1.0.0 sucht nur beim Start nach Updates – und nach einem Spiel nur dann, wenn die letzte Suche über 10 Minuten her ist.
+  - Das Spiel sagte bei einer neuen Version aber: „Bitte schließe das Spiel und starte es neu – der Launcher lädt die neue Version.“ Wer das tat, landete im Launcher, und der tat nichts: alte Version, Anzeige „aktuell“. Man musste den kleinen Knopf „Nach Updates suchen“ ganz unten finden oder den Launcher ganz schließen.
+  - Der Knopf „Jetzt aktualisieren“ im Spiel konnte im Launcher gar nichts auslösen.
+  - Blieb der Launcher tagelang offen, suchte er nie von selbst.
+- **Launcher 1.0.1:**
+  - Nach jedem Spiel sucht der Launcher von selbst nach Updates.
+  - „Jetzt aktualisieren“ im Spiel funktioniert: Das Spiel schließt sich, der Launcher lädt die neue Version, das Spiel startet von selbst wieder. Gibt es nichts Neues, bleibt man im Launcher (kein endloses Neustarten).
+  - Bleibt der Launcher lange offen, sucht er, sobald sein Fenster wieder nach vorn kommt (frühestens 10 Minuten nach der letzten Suche).
+  - Scheitert ein Update, steht jetzt der Grund dabei, z. B. „Update fehlgeschlagen … (Prüfsumme stimmt nicht: index.html)“ oder „(Zeitüberschreitung)“.
+  - Vorsorglich: Kann Windows eine frisch geladene Datei kurz nicht umbenennen (Virenscanner oder Suchindex halten sie fest), versucht es der Launcher bis zu 3 Sekunden lang erneut, statt das Update sofort zu verwerfen. Ob das auf einem echten Windows-PC je der Grund war, ist nicht bekannt.
+- **Spiel 0.15.1-beta:** Im Launcher 1.0.0 (ohne die neue Funktion) sagt das Spiel jetzt, was dort wirklich hilft: „Schließe das Spiel. Klicke dann im Launcher ganz unten auf ‚Nach Updates suchen‘ und starte das Spiel danach neu.“ (auch auf Englisch).
+- **So kommt der neue Launcher an:** Der Launcher 1.0.0 zeigt nach der nächsten Update-Suche „Eine neue Version des Launchers (1.0.1) ist da“ mit dem Knopf „Zur Website“. Dort die neue Datei laden und installieren (über die alte Installation, der Spielstand bleibt). Das Spiel selbst holt sich der alte Launcher weiterhin bei jedem Start.
+
+**Tests**
+- `tests/launcher.js`: 10 neue Prüfungen (jetzt 47). Neuer Abschnitt 10: neue Version erscheint während des Spielens → nach „Spiel beenden“ kommt sie ohne Knopfdruck; „Jetzt aktualisieren“ im Spiel schließt, lädt und startet neu mit der neuen Fassung, Spielstand bleibt; nichts Neues → man bleibt im Launcher; lange offen → Suche, sobald das Fenster nach vorn kommt. Dazu: Fehlergrund wird angezeigt; Hinweistext im Spiel ohne Update-Befehl.
+- **Gegenprobe:** Dieselben Prüfungen gegen den veröffentlichten Launcher 1.0.0 – die drei Kernprüfungen aus Abschnitt 10 fallen dort durch (Version bleibt alt, kein Neustart, keine Suche). Damit ist der Fehler nachgestellt.
+- Der fertig gepackte Launcher 1.0.1 (so, wie er im Installationsprogramm steckt) besteht alle 47 Prüfungen – unter Linux.
+- **Ergebnisse:** Launcher-Test (`tests/launcher.js`): 47 bestanden, keine fehlgeschlagen – einmal mit dem Quellstand, einmal mit dem fertig gepackten Launcher. Gesamtlauf des Spiels (`npm test`, alle 11 Testdateien): 479 bestanden, keine fehlgeschlagen (an der Tempo-Prüfung wieder ein einzelner Hänger, 501 ms, getrennt gezählt).
+
+**Nicht geprüft**
+- **Echtes Windows.** Der Launcher wurde unter Linux getestet (derselbe Programmcode, anderes Betriebssystem). Das Installationsprogramm und das Verhalten auf einem Windows-PC konnten nicht geprüft werden; ein Versuch mit einer Windows-Nachbildung (Wine) startete in dieser Umgebung nicht.
+- Ob genau dieser Fehler das war, was Kaliber96 gesehen hat. Er passt zur Meldung, aber es ist nicht bekannt, was im Launcher angezeigt wurde. Sollte dort „Update fehlgeschlagen“ gestanden haben, zeigt 1.0.1 jetzt den Grund.
+- Installation von 1.0.1 über 1.0.0 (gleicher Ordner, gleicher Spielstand-Ordner laut Installationsskript) – nicht ausgeführt.
+
 ## 0.15.0-beta – Titan-Kiste, fünf neue Skins und fünf neue Waffenskins
 
 **Neu: Titan-Kiste** (Wunsch von Kaliber96: „eine teure Kiste mit krassem Loot“)

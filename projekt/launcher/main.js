@@ -17,10 +17,17 @@ const SITE=quelle();
 if(!app.requestSingleInstanceLock()){app.quit()}else{
 const LDIR=()=>path.join(app.getPath('userData'),'launcher'),LAGER=()=>path.join(LDIR(),'spiele'),STANDF=()=>path.join(LDIR(),'stand.json');
 const SEITE=path.join(__dirname,'seite','index.html');
-let lwin=null,gwin=null,gid=null,laeuft=false,online=null,geprueft=0,lNeu=null,server=null;
+let lwin=null,gwin=null,gid=null,laeuft=false,online=null,geprueft=0,lNeu=null,server=null,nachUpdate=null; // nachUpdate: Spiel, das nach der Update-Suche von selbst wieder startet
+// Nach so langer Zeit sucht der Launcher von selbst neu, wenn sein Fenster wieder nach vorn kommt (er bleibt oft tagelang offen)
+const ALT=DEV&&process.env.BD_ALT?+process.env.BD_ALT:600000;
 const Z={}; // Anzeige-Zustand je Spiel: {zustand,fortschritt,meldung,neu}
 const lies=(f,d)=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){return d}};
-const schreibeSicher=(f,o)=>{fs.mkdirSync(path.dirname(f),{recursive:true});const t=f+'.neu';fs.writeFileSync(t,JSON.stringify(o));fs.renameSync(t,f)};
+// Unter Windows halten Virenscanner und Suchindex frisch geschriebene Dateien kurz fest – Umbenennen schlägt dann mit EPERM/EBUSY fehl. Deshalb mehrmals versuchen.
+const FEST=['EPERM','EBUSY','EACCES','ENOTEMPTY'],ZAEH={recursive:true,force:true,maxRetries:12,retryDelay:150};
+async function zaeh(fn){for(let i=0;;i++){try{return fn()}catch(e){if(i>=14||!FEST.includes(e&&e.code))throw e;await new Promise(r=>setTimeout(r,200))}}}
+const schreibeSicher=async(f,o)=>{fs.mkdirSync(path.dirname(f),{recursive:true});const t=f+'.neu';fs.writeFileSync(t,JSON.stringify(o));await zaeh(()=>fs.renameSync(t,f))};
+// Kurzer Grund für die Anzeige, wenn ein Update scheitert (damit man ihn weitersagen kann)
+const grund=e=>{const m=String(e&&(e.name==='AbortError'?'Zeitüberschreitung':e.code||e.message)||e||'');return m.replace(/[^\wäöüÄÖÜß .:,\/-]/g,'').slice(0,70)};
 const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 let BUNDLE={format:1,spiele:[]};try{BUNDLE=gueltig(lies(path.join(__dirname,'spiele.json'),null))}catch(e){}
 let STAND={spiele:{}};
@@ -43,7 +50,7 @@ function raeumeAuf(){try{for(const id of fs.readdirSync(LAGER())){const d=path.j
 function liste(){const ids=server?server.spiele.map(g=>g.id):[...new Set([...BUNDLE.spiele.map(g=>g.id),...Object.keys(STAND.spiele)])];
   return ids.map(id=>{const f=fassung(id),g=f?f.g:server&&server.spiele.find(x=>x.id===id);if(!g)return null;const z=Z[id]||{};
     return{id,name:g.name,version:g.version,text:g.text,tags:g.tags,bild:f&&g.bild?pathToFileURL(path.join(f.dir,g.bild)).href:'',
-      zustand:f?(z.zustand||'bereit'):(z.zustand==='laden'||z.zustand==='pruefen'?z.zustand:'fehlt'),fortschritt:z.fortschritt||0,meldung:z.meldung||'',neu:z.neu||''}}).filter(Boolean)}
+      zustand:f?(z.zustand||'bereit'):(z.zustand==='laden'||z.zustand==='pruefen'?z.zustand:'fehlt'),fortschritt:z.fortschritt||0,meldung:z.meldung||'',grund:z.grund||'',neu:z.neu||''}}).filter(Boolean)}
 const bild=()=>({name:CFG.name,text:CFG.text||{},spiele:liste(),app:{version:app.getVersion(),quelle:SITE,pruefen:laeuft,online,geprueft,neu:lNeu}});
 let sendeT=0;function sende(gleich){const jetzt=()=>{sendeT=0;if(lwin&&!lwin.isDestroyed())lwin.webContents.send('l-neu',bild())};
   if(gleich){clearTimeout(sendeT);jetzt()}else if(!sendeT)sendeT=setTimeout(jetzt,90)}
@@ -65,18 +72,18 @@ async function ladeSpiel(g){const id=g.id,ordner=bauId(g).slice(0,16),ziel=path.
       try{const n=await hole(url,20000,(r,takt)=>strom(r,f.groesse,takt,b=>{h.update(b);fs.writeSync(fd,b);da+=b.length;setze(id,{fortschritt:da/gesamt});sende()}));
         if(n!==f.groesse)throw new Error('Größe stimmt nicht: '+f.pfad)}finally{fs.closeSync(fd)}
       if(h.digest('hex')!==f.sha256)throw new Error('Prüfsumme stimmt nicht: '+f.pfad)}
-    fs.rmSync(ziel,{recursive:true,force:true});fs.renameSync(tmp,ziel);STAND.spiele[id]={eintrag:g,ordner,lv:app.getVersion()};schreibeSicher(STANDF(),STAND)}
-  catch(e){fs.rmSync(tmp,{recursive:true,force:true});throw e}}
-async function pruefen(){if(laeuft||!SITE)return;laeuft=true;const ids=liste().map(g=>g.id);for(const id of ids)setze(id,{zustand:'pruefen',meldung:''});sende(true);
+    fs.rmSync(ziel,ZAEH);await zaeh(()=>fs.renameSync(tmp,ziel));STAND.spiele[id]={eintrag:g,ordner,lv:app.getVersion()};await schreibeSicher(STANDF(),STAND)}
+  catch(e){try{fs.rmSync(tmp,ZAEH)}catch(x){}throw e}}
+async function pruefen(){if(laeuft||!SITE)return;laeuft=true;const ids=liste().map(g=>g.id);for(const id of ids)setze(id,{zustand:'pruefen',meldung:'',grund:''});sende(true);
   try{if(!net.isOnline())throw new Error('offline');const m=await holeListe();server=m;online=true;
     lNeu=m.launcher&&vergleiche(m.launcher.version,app.getVersion())>0?{version:m.launcher.version}:null;
     for(const id of Object.keys(Z))if(!m.spiele.some(g=>g.id===id))delete Z[id];
-    for(const g of m.spiele)setze(g.id,{zustand:'pruefen',meldung:''});
+    for(const g of m.spiele)setze(g.id,{zustand:'pruefen',meldung:'',grund:''});
     for(const g of m.spiele){const f=fassung(g.id);
       if(f&&bauId(f.g)===bauId(g)){setze(g.id,{zustand:'bereit',meldung:'aktuell'});sende();continue}
       setze(g.id,{zustand:'laden',fortschritt:0,neu:g.version});sende(true);
-      try{await ladeSpiel(g);setze(g.id,{zustand:'bereit',meldung:'neu'})}catch(e){console.error('Update',g.id,String(e&&e.message||e));setze(g.id,{zustand:'bereit',meldung:'fehler'})}sende(true)}}
-  catch(e){online=!!(e&&e.liste);console.error('Update-Suche:',String(e&&e.message||e));for(const id of ids)setze(id,{zustand:'bereit',meldung:online?'fehler':'offline'})}
+      try{await ladeSpiel(g);setze(g.id,{zustand:'bereit',meldung:'neu'})}catch(e){console.error('Update',g.id,String(e&&e.message||e));setze(g.id,{zustand:'bereit',meldung:'fehler',grund:grund(e)})}sende(true)}}
+  catch(e){online=!!(e&&e.liste);console.error('Update-Suche:',String(e&&e.message||e));for(const id of ids)setze(id,{zustand:'bereit',meldung:online?'fehler':'offline',grund:online?grund(e):''})}
   finally{laeuft=false;geprueft=Date.now();sende(true)}}
 
 /* ---- Fenster ---- */
@@ -89,6 +96,7 @@ function launcherFenster(){lwin=new BrowserWindow({width:1120,height:780,minWidt
     webPreferences:{preload:path.join(__dirname,'preload.js'),contextIsolation:true,nodeIntegration:false,sandbox:true,partition:'persist:launcher'}});
   schuetze(lwin.webContents.session);lwin.once('ready-to-show',()=>lwin.show());lwin.loadFile(SEITE);
   lwin.webContents.setWindowOpenHandler(()=>({action:'deny'}));lwin.webContents.on('will-navigate',e=>e.preventDefault());
+  lwin.on('focus',()=>{if(!gwin&&!laeuft&&geprueft&&Date.now()-geprueft>ALT)pruefen()});
   lwin.on('closed',()=>{lwin=null;if(gwin&&!gwin.isDestroyed())gwin.destroy();app.quit()})}
 function spielen(id){if(gwin||laeuft)return;const f=fassung(id);if(!f||(Z[id]&&Z[id].zustand&&Z[id].zustand!=='bereit'))return;const cfg=readCfg();gid=id;
   // Blechduell nutzt den bisherigen Speicher (Spielstand der Einzel-Version); jedes weitere Spiel bekommt einen eigenen, getrennten
@@ -99,7 +107,10 @@ function spielen(id){if(gwin||laeuft)return;const f=fassung(id);if(!f||(Z[id]&&Z
   w.webContents.on('before-input-event',(e,i)=>{if(i.type==='keyDown'&&(i.key==='F11'||(i.key==='Enter'&&i.alt))){e.preventDefault();toggleFs()}});
   w.on('enter-full-screen',()=>writeCfg({fullscreen:true}));w.on('leave-full-screen',()=>writeCfg({fullscreen:false}));
   w.webContents.setWindowOpenHandler(({url})=>{if(/^https:\/\//.test(url))shell.openExternal(url);return{action:'deny'}});w.webContents.on('will-navigate',e=>e.preventDefault());
-  w.on('close',flush);w.on('closed',()=>{gwin=null;gid=null;if(lwin&&!lwin.isDestroyed()){lwin.show();lwin.focus();if(Date.now()-geprueft>600000)pruefen()}})}
+  w.on('close',flush);// Nach jedem Spiel nachsehen, ob es etwas Neues gibt (früher nur, wenn die letzte Suche über 10 Minuten her war – wer das Spiel schloss, um ein Update
+  // zu bekommen, bekam deshalb keins). Kam der Wunsch aus dem Spiel („Jetzt aktualisieren“), startet es danach von selbst wieder, sobald die neue Fassung da ist.
+  w.on('closed',()=>{const auto=nachUpdate===id;nachUpdate=null;gwin=null;gid=null;if(!lwin||lwin.isDestroyed())return;
+    pruefen().then(()=>{if(auto&&!gwin&&Z[id]&&Z[id].meldung==='neu')spielen(id)});lwin.show();lwin.focus()})}
 
 Menu.setApplicationMenu(null);
 // Befehle der Launcher-Seite: nur von genau dieser Seite im Launcher-Fenster annehmen
@@ -111,6 +122,7 @@ ipcMain.on('l-pruefen',e=>{if(vonL(e))pruefen()});
 ipcMain.on('l-website',e=>{if(vonL(e)&&/^https:\/\//.test(SITE))shell.openExternal(SITE)});
 ipcMain.on('bd-fullscreen',e=>{if(vomSpiel(e))toggleFs()});
 ipcMain.on('bd-quit',e=>{if(vomSpiel(e)){flush();gwin.close()}}); // „Spiel beenden“ führt zurück zum Launcher
+ipcMain.on('bd-update',e=>{if(vomSpiel(e)){nachUpdate=gid;flush();gwin.close()}}); // „Jetzt aktualisieren“ im Spiel: schließen, suchen, laden, wieder starten
 app.on('before-quit',flush);setInterval(flush,15000);
 app.on('web-contents-created',(e,wc)=>{wc.on('will-attach-webview',ev=>ev.preventDefault())});
 app.on('second-instance',()=>{const w=gwin||lwin;if(w){if(w.isMinimized())w.restore();w.show();w.focus()}});
