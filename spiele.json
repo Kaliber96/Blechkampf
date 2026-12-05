@@ -10,14 +10,14 @@
    "impressum": "",
    "datenschutz": ""
   },
-  "stand": "04.12.2026",
+  "stand": "05.12.2026",
   "autor": "Kaliber96"
  },
  "spiele": [
   {
    "id": "blechduell",
    "name": "Blechduell",
-   "version": "0.15.0-beta",
+   "version": "0.15.1-beta",
    "text": {
     "de": "Roboter-Arena-Shooter: Runde für Runde aufrüsten oder im Deathmatch alles geben – gegen Bots, im Team, online mit Freunden oder gemeinsam gegen Zombies.",
     "en": "Robot arena shooter: upgrade round by round or go all in at deathmatch – against bots, in teams, online with friends or together against zombies."
@@ -41,8 +41,8 @@
    "dateien": [
     {
      "pfad": "index.html",
-     "sha256": "ade5a628c3bfe17544f01d378a69463a516820298a532b47be021099e6a496b9",
-     "groesse": 1934626
+     "sha256": "793c89ebbc30f6ed52541744e097f8742d6c5bc4293f52f4e94084d66d631987",
+     "groesse": 1935244
     },
     {
      "pfad": "kachel.jpg",
@@ -54,11 +54,11 @@
   }
  ],
  "launcher": {
-  "version": "1.0.0",
+  "version": "1.0.1",
   "windows": {
-   "datei": "downloads/KalGames-Launcher-Setup-1.0.0.exe",
-   "sha256": "bb599eb6c0cccb6fb316fe38c46702021ea14d4b5cdf0e5ebebc4a1351393e4f",
-   "groesse": 84611707
+   "datei": "downloads/KalGames-Launcher-Setup-1.0.1.exe",
+   "sha256": "a4266ad73e35c5b596ee68841e629ce619abe55dbe8e5b7eee504fd98669ed34",
+   "groesse": 84627241
   }
  }
 }
