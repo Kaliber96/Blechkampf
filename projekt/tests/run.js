@@ -123,13 +123,15 @@ const GOOD=JSON.stringify({pid:'testspieler',v:1,xp:5000,coins:777,own:{s:[0],h:
    const ok=await L.start(t,'dm');await p.waitForTimeout(1500);const a3=await lies();
    if(a3.haengerMs<4500)check(ok&&a3.verspaetet===0&&a3.groessteLueckeMs<300,'Match-Start (hier '+a3.haengerMs+' ms Hänger): Musik läuft durch',a3);else console.log('  – Match-Start über 4,5 s in dieser Umgebung, nicht gewertet',a3);
    // Tonausgabe wird von außen angehalten (wie bei Anruf oder App-Wechsel): ohne Tastendruck wieder da
+   // Den Zustand direkt nach dem Anhalten im Browser lesen: Das Spiel weckt die Tonausgabe von selbst (Musik-Takt, Geräusche des Hintergrund-Matches),
+   // ein eigener Abfrage-Schritt kam deshalb manchmal schon zu spät und sah „läuft“.
    const z=()=>p.evaluate(()=>__T.AU().ctx.state);
-   await p.evaluate(()=>__T.AU().ctx.suspend());const s0=await z();let s1=s0;for(let i=0;i<30&&s1!=='running';i++){await p.waitForTimeout(150);s1=await z()}
+   const s0=await p.evaluate(async()=>{const c=__T.AU().ctx;await c.suspend();return c.state});let s1=s0;for(let i=0;i<30&&s1!=='running';i++){await p.waitForTimeout(150);s1=await z()}
    check(s0==='suspended'&&s1==='running','Angehaltene Tonausgabe startet von selbst wieder (Musik-Takt weckt sie)',{vorher:s0,nachher:s1});
    check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,5));await t.close()}
   {const t=await L.open({ls:{'blechduell-prog':JSON.stringify({tut:2,xp:5000,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',nick:'Test',gfx:'schnell',music:0})},patch:s=>s.replace('window.__T={','window.__T={AU:()=>AU,sfxT:sfx,')});
    const p=t.p;await L.toMenu(t);await p.mouse.click(5,5);await p.waitForTimeout(600);const z=()=>p.evaluate(()=>__T.AU().ctx.state);
-   await p.evaluate(()=>{window.__mt=__T.AU().ctx});await p.evaluate(()=>window.__mt.suspend());const s0=await z();await p.waitForTimeout(1200);
+   await p.evaluate(()=>{window.__mt=__T.AU().ctx});const s0=await p.evaluate(async()=>{await window.__mt.suspend();return window.__mt.state});await p.waitForTimeout(1200);
    await p.evaluate(()=>__T.sfxT('ui',null,null,{ui:1}));let s1=await z();for(let i=0;i<20&&s1!=='running';i++){await p.waitForTimeout(150);s1=await z()}
    check(s0==='suspended'&&s1==='running','… auch ohne Musik: das nächste Geräusch weckt die Tonausgabe',{vorher:s0,nachher:s1});await t.close()}
   L.done()})().catch(e=>{console.error(e);process.exit(1)});

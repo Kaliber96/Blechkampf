@@ -1,5 +1,69 @@
 # Änderungsprotokoll
 
+## 0.18.0-beta – Raketenkrieg: neue Grafik und Animationen
+
+**„Kannst du Raketenkrieg im Gesamten mit richtigen Raketen und so ein bisschen grafisch und animationstechnisch überarbeiten?“** (Wunsch von Kaliber96)
+- **Richtige Raketen:** Jede der fünf Raketen hat jetzt ein eigenes Modell mit runder Spitze, Leitwerk, Düse und eigener Lackierung; die Teile in Teamfarbe zeigen, von welcher Seite sie kommt. Spatz: weiß, Spitze, Heckband und Leitwerk in Teamfarbe, schwarzer Ring. Hammer: olivgrün mit dickerem Sprengkopf, Band in Teamfarbe und gelb-schwarzem Warnstreifen. Schwarm: klein und schlank, hellgrau mit Spitze und Leitwerk in Teamfarbe. EMP: weiß mit dunkelblauem Band und drei hellblau leuchtenden Ringen. Titan: groß, unten schwarz-weiß kariert, oben weiß mit Band in Teamfarbe, rote Spitze und zwei blinkende rote Lichter. Die Raketen sind etwas länger als vorher, zeigen immer in Flugrichtung und drehen sich leicht um sich selbst. Die Flamme flackert und hat einen hellen Kern.
+- **Rauchspur:** Hinter jeder Rakete bleibt eine echte Rauchspur, die langsam breiter wird, mit dem Wind abzieht und sich auflöst (vorher leuchtende Punkte).
+- **Startablauf am Silo:** Das Silo hat jetzt einen Schacht mit zwei Klapptoren, Abgaskanälen, Tanks und einem Startturm mit Schwenkarm und Warnlicht. Beim Start gehen die Tore auf, der Arm schwenkt weg, das Licht blinkt rot, Dampf quillt aus dem Schacht und den Kanälen, und die Rakete steigt aus dem Schacht.
+- **Einschläge:** Feuerball, dunkle Rauchwolke, Staubring am Boden, glühende Trümmer mit Rauchfahne, Brandfleck. Große Raketen erzeugen eine Druckwelle, der Titan einen Rauchpilz.
+- **Abschüsse in der Luft:** Die Raketenabwehr feuert sichtbare Leuchtspur-Geschosse, die neben der Rakete platzen. Wird eine Rakete getroffen, gibt es eine Explosion mit schwarzer Wolke und herabfallenden brennenden Teilen.
+- **EMP:** blaue Druckwelle, Funken und Blitze, die auf Kern und Bauwerke im Wirkbereich überspringen.
+- **Bauwerke:** fallen beim Kauf in einer Lichtsäule vom Himmel und federn beim Aufsetzen nach (mit Staub). Geschütztürme und Raketenabwehr haben Rückstoß und Mündungsfeuer. Beschädigte Bauwerke qualmen und brennen, zerstörte hinterlassen ein Wrack, das nach einigen Sekunden im Boden versinkt.
+- **Kern:** Reaktorsäule mit Leuchtbändern, Energiekugel im drehenden Käfig, Fahne. Beschädigt qualmt und brennt er. Bei der Zerstörung wackelt die Säule, die Kugel bläht sich auf, es folgen mehrere Explosionen, dann sackt alles zu einem brennenden Trümmerhaufen zusammen.
+- **Zielmarke:** Fliegt eine Rakete auf die eigene Basis, zeigt ein roter Ring am Boden, wo sie einschlägt; er füllt sich bis zum Einschlag und blinkt am Ende schneller.
+- **Trefferzone der Raketen** (betrifft das Spiel, nicht nur das Aussehen): Mit der eigenen Waffe trifft man eine Rakete jetzt überall dort, wo man sie sieht – von der Spitze bis zum Heck. Vorher zählte nur ein Bereich um die Mitte, sodass Schüsse auf Spitze oder Heck der neuen, längeren Modelle durchgegangen wären. Die alte Zone um die Mitte gilt weiter, kleiner wird sie also nirgends. Lange Raketen (vor allem der Titan) sind dadurch etwas leichter zu treffen.
+- Auf der Grafikstufe „schnell“ und am Handy gibt es weniger Rauch-Teilchen. Wird es sehr voll, macht das Spiel die Rauchspuren von selbst dünner.
+
+**Tests**
+- `tests/raketen.js`, neuer Abschnitt „3D-Darstellung“ (mit hoher Grafikstufe):
+  - Beim Start gehen die Silotore auf, die Rakete ist ein Modell aus mehreren Teilen.
+  - Im Flug zeigt sie in Flugrichtung.
+  - Die Zielmarke erscheint nur für die Rakete, die auf die eigene Basis fliegt.
+  - Bei Einschlägen gibt es Rauch und Feuer, und alle Teilchen sind an gültigen Stellen.
+  - Bei vielen Raketen auf einmal bleiben Rauch- und Feuerspeicher in ihren Grenzen.
+  - Trefferzone: Spitze, Mitte und Heck treffen, 1,4 m daneben nicht. Die alte Zone um die Mitte trifft weiter.
+  - Zerstörte Bauwerke hinterlassen ein Wrack.
+  - EMP-Blitze springen über und verschwinden wieder.
+  - Endet das Match mitten in einer großen Welle, laufen Rauch und Feuer aus, es entstehen keine neuen Düsenstrahlen, und alle Teilchen bleiben gültig.
+- `tests/raketen.js`, Wechsel zu Deathmatch: Es bleiben auch keine Rauchteilchen, Wracks und Zielmarken übrig.
+- `tests/raketen-online.js`: Beim Gast läuft der Startablauf am eigenen Silo, und die Rakete ist ein Modell.
+- **Bilder angesehen:** Ich habe jeden Ablauf im Test-Browser angehalten und fotografiert: Modelle, Start, Flug, Einschläge, Abschuss, EMP, Bauen und Kern. Dabei habe ich Folgendes nachgebessert:
+  - Rauch war zu durchsichtig.
+  - Feuer war zu weiß.
+  - Das Leuchten der Düse war zu groß.
+  - Der EMP war nicht blau genug.
+  - Beim Titan überstrahlte die alte Explosionskuppel alles.
+  - Die Explosion beim Abschuss war zu weiß.
+- `tests/raketen.js` robuster: Die Prüfung „Bots bauen ihre Basen aus“ zählte die Bauwerke erst am Ende der 200 Sekunden. Fällt eine Basis vorher, sind ihre Bauwerke weg, und die Prüfung schlug fehl. So war es im ersten Lauf.
+  - Nachgestellt mit je 6 Probe-Matches: Mit der veröffentlichten 0.17.0 fiel die Basis 2-mal vor Ablauf der Zeit, mit 0.18.0 1-mal. An der neuen Grafik lag es also nicht.
+  - Jetzt zählt die höchste Zahl an Bauwerken während des Matches.
+- `tests/run.js` robuster (am Spiel ändert sich dadurch nichts): Zwei Ton-Prüfungen halten die Tonausgabe an und schauen danach, ob sie steht. Das Spiel weckt sie aber von selbst wieder auf (Musik-Takt und Geräusche des Matches im Hintergrund des Menüs, höchstens einmal pro Sekunde). Las der Test den Zustand in einem eigenen Schritt, kam er manchmal zu spät und sah „läuft“. So brach der erste Gesamtlauf ab.
+  - Nachgestellt mit je 8 Wiederholungen (0.17.0 und 0.18.0): In 15 von 16 weckte das Spiel die Tonausgabe genau in dieser Lücke, meist war sie beim Nachschauen nur noch nicht ganz an. Mit dem Raketenkrieg hat das nichts zu tun.
+  - Jetzt liest der Test den Zustand im selben Schritt wie das Anhalten.
+- **Leistung gemessen** im Test-Browser ohne Grafikkarte, mit 4 Basen und einer Welle von 60 Raketen gleichzeitig:
+  - Zeichenaufrufe pro Bild auf der hohen Grafikstufe: 587 statt 852 (rund ein Drittel weniger). Auf „schnell“: 427 statt 749.
+  - Die Bildzeit blieb gleich oder wurde etwas besser.
+  - Die Raketen-Darstellung braucht pro Bild rund 0,2 bis 0,4 Tausendstelsekunden mehr Rechenzeit (hoch 0,59 statt 0,21; „schnell“ 0,39 statt 0,20).
+  - Ohne Raketen ist alles etwa gleich.
+- **Zweite, unabhängige Durchsicht des neuen Codes** – gefunden und behoben:
+  - Nach dem Matchende bleiben die Raketen stehen, sprühten aber weiter Dampf und Düsenfeuer; selten entstanden dabei ungültige Rauchteilchen. Jetzt entstehen nach dem Ende keine neuen Teilchen mehr, die vorhandenen laufen aus. Nachgestellt mit und ohne Korrektur (große Welle, dann Matchende, 6 Sekunden zusehen): vorher in 2 von 30 Proben ungültige Teilchen, und der Feuerspeicher wuchs von 40 auf 271 Teilchen; jetzt 0 von 30, Rauch 851 → 22, Feuer 44 → 2. Dafür gibt es eine neue Prüfung in `tests/raketen.js`.
+  - Stieg eine eigene Rakete auf, zog ihr Schein den hellen Lichtblitz eines Einschlags an anderer Stelle zum eigenen Silo. Jetzt übernimmt der Schein nur, wenn gerade nichts Helleres leuchtet. Nachgestellt mit und ohne Korrektur: vorher sprang der Blitz zum Silo, jetzt bleibt er am Einschlag, bis er schwächer ist als der Schein.
+  - Kleinere Dinge, nicht einzeln nachgestellt: In der Pause lief der Einsturz eines zerstörten Kerns weiter. Bei Bildschirmen mit vielen Bildern pro Sekunde entstanden mehr Düsenfunken als vorgesehen. Der grüne Reparatur-Effekt konnte fehlen, wenn gerade sehr viel Feuer in der Luft war.
+- **Selbst gefunden beim Nachmessen:** Die neue Trefferzone war an einer Stelle kleiner als die alte (knapp über der Mitte einer kleinen Rakete). Jetzt gilt die alte Zone zusätzlich (siehe oben), mit eigener Prüfung.
+- **Ergebnisse:**
+  - Gesamtlauf (`npm test`) mit dem endgültigen Stand: Die ersten 11 von 14 Testdateien bestanden (522 Prüfungen, darin Raketenkrieg allein 72). In `tests/online.js` schlug dann eine Prüfung fehl, die mit dem Raketenkrieg nichts zu tun hat: Bei „Ohne gültige Unterschrift wird die Änderung abgelehnt“ (Admin will ein fremdes Konto ändern) kamen zwei von drei Antworten an, die dritte nicht innerhalb von 15 Sekunden. Das Konto blieb dabei richtig unverändert. Beim Gesamtlauf für 0.17.0 hatte diese Prüfung bestanden.
+  - Die drei Online-Testdateien habe ich danach noch einmal laufen lassen: alle bestanden, 96 Prüfungen (darin diese Prüfung mit Antworten nach 0,4 / 1,2 / 1,3 Sekunden und Raketenkrieg online mit 24 Prüfungen). Zusammen sind damit alle 14 Testdateien mit dem endgültigen Stand bestanden, 618 Prüfungen.
+  - Davor: Ein Lauf mit dem Stand vor der Code-Durchsicht kam ohne Fehler durch 8 von 14 Testdateien (385 Prüfungen); dann habe ich ihn angehalten, um zuerst die Funde zu beheben. Der nächste Gesamtlauf brach in der ersten Testdatei an der Ton-Prüfung ab (siehe oben).
+  - Zusätzlich: PC-Version (`tests/desktop.js`) 8 von 8, Website und Windows-Launcher (`npm run test:launcher`) 102 von 102.
+
+**Nicht geprüft**
+- **Echte Grafikkarten und Handys.** Alle Bilder und Messungen stammen aus dem Test-Browser, der ohne Grafikkarte rechnet. Wie flüssig es auf einem schwachen Handy läuft und ob Farben und Leuchten dort genauso aussehen, ist nicht geprüft.
+- **Spielgefühl:** Ob die neue Trefferzone (etwas leichter zu treffen, vor allem beim Titan) sich gut anfühlt, zeigt erst echtes Spielen.
+- **Online** wie bisher nur mit zwei Test-Fenstern auf einem Rechner. Bei den Gästen ist neu nur geprüft, dass der Startablauf am Silo läuft und die Raketen Modelle sind; die übrigen Effekte habe ich nur beim Gastgeber angesehen.
+- **Ton:** unverändert, nicht angehört.
+- Windows-exe nicht ausgeführt.
+
 ## 0.17.0-beta – Neuer Spielmodus: Raketenkrieg
 
 **„… wo man dann irgendwie Geld farmen muss, um Raketen zu kaufen und dann mit Raketen über eine gewisse Zeit dann die Base von dem anderen zerstört“** (Wunsch von Kaliber96)
