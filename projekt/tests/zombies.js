@@ -2,7 +2,7 @@
 const L=require('./lib.js');const{check}=L;
 (async()=>{
   console.log('8) Zombie-Modus');
-  const t=await L.open({vp:{width:480,height:270},patch:s=>s.replace('window.__T={','window.__T={ZB,sfxT:sfx,SND,SVOL,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},zmDress,mkZombie,')});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
+  const t=await L.open({vp:{width:480,height:270},patch:s=>s.replace('window.__T={','window.__T={ZB,ZVB,ZVA,audNew,sfxT:sfx,SND,SVOL,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},zmDress,mkZombie,')});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
   const def=await p.evaluate(()=>{const d=__T.zm.Def(),Z=__T.G().zm;return{rooms:d.rooms.length,names:d.names.length,doors:d.doors.length,doorWalls:d.doors.filter(x=>x.w&&x.w[4]==='D').length,win:d.win.length,st:d.st.length,wb:d.st.filter(s=>s.t==='w').length,perk:d.st.filter(s=>s.t==='perk').length,W:__T.G().map.sz,wbN:Z.wb.length,dO:Z.dO.length}});
   check(def.rooms===14&&def.names===14&&def.doors===19&&def.doorWalls===19&&def.win===24&&def.wb===14&&def.perk===6&&def.wbN===24&&def.dO===19,'Karte: 14 Bereiche, 19 Türen, 24 Fenster, 14 Wandkäufe, 6 Getränke',def);
   // Erreichbarkeit über das Wegfindungs-Gitter: vor dem Öffnen nur die Zentrale, danach alle Bereiche
@@ -103,6 +103,38 @@ const L=require('./lib.js');const{check}=L;
   if(!nl)console.log('  – nicht geprüft: Klang der neuen Laute (keine Tonausgabe in dieser Umgebung)');
   else{const bad=nl.filter(r=>r.err||r.bad||!(r.pk>.004&&r.pk<.9));check(bad.length===0,'Neue Laute: alle '+nl.length+' Varianten (Zombies je Art, Umgebung) erklingen ohne Fehler, hörbar und ohne Übersteuern',bad.length?bad:{leiseste:nl.reduce((a,b)=>a.pk<b.pk?a:b),lauteste:nl.reduce((a,b)=>a.pk>b.pk?a:b)})}
   // Zombie-Modelle und Einrichtung in voller Grafik (eigener Durchlauf): jede Art in jeder Variante lässt sich bauen
+  // Meldung „Ton-Aussetzer unter Windows, nur in Zombies“: Zombie-Stimmen werden vorberechnet und nur noch abgespielt (statt je Laut ~25 Tonbausteine neu zu bauen)
+  {const vb=await p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),B=__T.ZVB,need=[0,1,2,3,4,6,7].map(k=>'0_'+k);
+      for(let i=0;i<100&&!need.every(k=>B[k]&&B[k].length===3);i++)await w(200);
+      const r={fertig:need.filter(k=>B[k]&&B[k].length===3).length,von:need.length,schlecht:[]};
+      for(const k in B)for(const b of B[k]){const d=b.getChannelData(0);let pk=0,nan=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v;if(!isFinite(d[i]))nan++}if(nan||!(pk>.02&&pk<.95))r.schlecht.push([k,+pk.toFixed(3),nan])}
+      const AU=__T.AU();if(!AU.ctx)return r;const a=AU.ctx,M=['createOscillator','createBiquadFilter','createGain','createBufferSource','createStereoPanner'],alt={};let n=0;
+      for(const m of M){alt[m]=a[m];a[m]=function(){n++;return alt[m].apply(a,arguments)}}
+      try{const g=alt.createGain.call(a);g.gain.value=0;g.connect(a.destination);
+        n=0;__T.SND.zvoc(g,{ty:0,kind:4,d:0});r.bausteineNah=n;n=0;__T.SND.zvoc(g,{ty:0,kind:0,d:800});r.bausteineFern=n;
+        delete B['3_5'];delete __T.ZVA['3_5'];n=0;__T.SND.zvoc(g,{ty:3,kind:5,d:0});r.bausteineOhneVorrat=n}
+      finally{for(const m of M)a[m]=alt[m]}
+      for(let i=0;i<60&&!(B['3_5']&&B['3_5'].length===3);i++)await w(200);r.nachgeholt=B['3_5']?B['3_5'].length:0;return r});
+    check(vb.fertig===vb.von&&vb.schlecht.length===0,'Zombie-Stimmen: die häufigen Laute sind kurz nach dem Start vorberechnet (je 3 Varianten), hörbar und ohne Übersteuern',vb);
+    check(vb.bausteineNah<=2&&vb.bausteineFern<=3&&vb.bausteineOhneVorrat>=20,'Vorberechnete Zombie-Stimme braucht nur 1–2 Tonbausteine statt über 20',{nah:vb.bausteineNah,fern:vb.bausteineFern,ohneVorrat:vb.bausteineOhneVorrat});
+    check(vb.nachgeholt===3,'Fehlt eine Stimme im Vorrat, erklingt sie sofort direkt und wird im Hintergrund nachberechnet',vb.nachgeholt)}
+  // Gleicher Laut vorberechnet und direkt gerechnet: ähnlich laut und ähnlich lang (der Klang selbst kann kein Test hören)
+  {const cmp=await p.evaluate(async()=>{const AU=__T.AU();if(!AU.ctx||!window.OfflineAudioContext)return null;const real=AU.ctx,sr=44100,B=__T.ZVB,out={};
+      const one=async(kind)=>{const off=new OfflineAudioContext(1,sr*3,sr);__T.setAU(off);try{const g=off.createGain();g.gain.value=__T.SVOL.zgroan;g.connect(off.destination);__T.setNow(.02);__T.SND.zvoc(g,{ty:0,kind,d:200})}finally{__T.setAU(real)}
+        const d=(await off.startRendering()).getChannelData(0);let pk=0,last=0,e=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v;if(v>.004)last=i;e+=d[i]*d[i]}return{pk,dauer:last/sr,rms:Math.sqrt(e/d.length)}};
+      for(const kind of[0,4,7]){const k='0_'+kind,keep=B[k];const v=await one(kind);delete B[k];__T.ZVA[k]=1;const l=await one(kind);B[k]=keep;out[kind]={vorrat:v,direkt:l}}return out});
+    if(!cmp)console.log('  – nicht geprüft: Vergleich vorberechnet/direkt (keine Tonausgabe in dieser Umgebung)');
+    else{const bad=Object.entries(cmp).filter(([k,o])=>!(o.vorrat.rms/o.direkt.rms>.6&&o.vorrat.rms/o.direkt.rms<1.6)||Math.abs(o.vorrat.dauer-o.direkt.dauer)>.9);
+      check(bad.length===0,'Vorberechnete und direkt gerechnete Zombie-Stimme sind ähnlich laut und ähnlich lang (Stöhnen, Angriff, Sterbelaut)',bad.length?bad:Object.fromEntries(Object.entries(cmp).map(([k,o])=>[k,{lautVerh:+(o.vorrat.rms/o.direkt.rms).toFixed(2),dauer:[+o.vorrat.dauer.toFixed(2),+o.direkt.dauer.toFixed(2)]}])))}}
+  // Zuschlag-Geräusch höchstens alle 70 ms (bei vielen Zombies gleichzeitig sonst Dutzende Laute pro Sekunde)
+  {const sw=await p.evaluate(()=>{const AU=__T.AU();if(!AU.ctx||AU.ctx.state!=='running')return null;const S=__T.SND,alt=S.zswipe;let n=0;S.zswipe=function(){n++};
+      try{const me=__T.G().players[0];for(let i=0;i<5;i++)__T.sfxT('zswipe',me.x,me.y)}finally{S.zswipe=alt}return n});
+    if(sw===null)console.log('  – nicht geprüft: Zuschlag-Abstand (keine Tonausgabe in dieser Umgebung)');else check(sw===1,'Fünf Zuschläge im selben Augenblick: nur ein Zuschlag-Geräusch',sw)}
+  // Unter Windows größerer Tonpuffer (Puffer-Wunsch 40 ms), sonst unverändert
+  {const lh=await p.evaluate(()=>{const seen=[];function F(o){seen.push(o===undefined?'ohne':JSON.stringify(o))}const ua=Object.getOwnPropertyDescriptor(Navigator.prototype,'userAgent');
+      try{Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=>'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'});__T.audNew(F);Object.defineProperty(navigator,'userAgent',{configurable:true,get:()=>'Mozilla/5.0 (X11; Linux x86_64)'});__T.audNew(F)}
+      finally{delete navigator.userAgent}return{seen,ua:navigator.userAgent.slice(0,20)}});
+    check(lh.seen[0]==='{"latencyHint":0.04}'&&lh.seen[1]==='ohne','Tonpuffer: unter Windows 40 ms Wunsch-Puffer, auf anderen Systemen wie bisher',lh.seen)}
   {const t3=await L.open({txs:2,vp:{width:480,height:270},ls:{'blechduell-opt':JSON.stringify({mode:'solo',gm:'zm',nick:'Test',gfx:'ultra'})},patch:s=>s.replace('window.__T={','window.__T={zmDress,mkZombie,mapDetail,')});await L.toMenu(t3);check(await L.start(t3,'zm'),'Volle Grafik: Zombie-Modus startet');await t3.p.waitForTimeout(600);
    const mo=await t3.p.evaluate(()=>{const out=[];for(let ty=0;ty<4;ty++)for(let v=0;v<4;v++){let e=null,n=0,m=null;try{m=__T.mkZombie(ty,v);m.g.traverse(o=>{if(o.isMesh)n++})}catch(x){e=String(x)}out.push({ty,v,e,n,kopf:!!(m&&m.head&&m.jaw),arme:m&&m.arms?m.arms.length:0,beine:m&&m.legs?m.legs.length:0,pk:m&&m.pk})}return out});
    const mb=mo.filter(o=>o.e||o.n<6||!o.kopf||o.arme!==2||(o.ty===1&&o.beine!==6));check(mb.length===0&&new Set(mo.map(o=>o.pk)).size===16,'Zombie-Modelle: 4 Arten × 4 Varianten bauen ohne Fehler (Kopf mit Kiefer, zwei Arme, Krabbler mit sechs Beinen)',mb.length?mb:mo.map(o=>o.n).join(','));

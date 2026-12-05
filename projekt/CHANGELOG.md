@@ -1,5 +1,40 @@
 # Änderungsprotokoll
 
+## 0.15.3-beta – Ton-Aussetzer im Zombie-Modus (Windows)
+
+**„Windows und bisher nur in Zombies“** (Rückmeldung von Kaliber96 zu den Ton-Aussetzern)
+- **Gemessene Ursache: Im Zombie-Modus muss die Tonausgabe viel mehr rechnen als in anderen Modi.** Aufgenommen wurden 30 Sekunden Zombies (Runde mit vielen Zombies, Dauerfeuer) und 30 Sekunden Deathmatch. Danach wurden alle Geräusche ohne Lautsprecher nachgerechnet. Auf dem (langsamen) Testrechner brauchte die Tonausgabe:
+  - Zombies: rund 111–115 % der Spielzeit, also mehr als in Echtzeit möglich.
+  - Deathmatch: rund 55 %.
+  - Ohne Geräusche: rund 15 %.
+
+  Ist die Tonausgabe zu langsam, entstehen Lücken und Knacken.
+- **Der größte Einzelposten waren die Zombie-Stimmen.** Jeder Laut (Stöhnen, Angriff, Schrei, Sterbelaut …) wurde aus über 20 Tonbausteinen neu zusammengebaut (Oszillatoren, Rauschen, Filter).
+- **Behoben:**
+  - **Zombie-Stimmen** werden jetzt einmal im Hintergrund vorberechnet, je Art in 3 Varianten (wie schon die Schussgeräusche). Danach werden sie nur noch abgespielt, mit 1 bis 2 Bausteinen statt über 20. Die häufigen Laute werden beim Start des Zombie-Modus vorberechnet, seltene beim ersten Mal (bis dahin klingen sie wie bisher). Damit es nicht eintönig wird, spielt jede Wiedergabe leicht höher oder tiefer ab.
+  - **Zuschlag-Geräusch** (Zombie trifft): höchstens alle 0,07 Sekunden. Bisher gab es bei vielen Zombies Dutzende pro Sekunde.
+  - **Unter Windows** wünscht sich das Spiel einen größeren Tonpuffer: 40 ms statt der kleinsten Stufe (rund 10 ms). Kurze Rechenspitzen führen so nicht gleich zu einer hörbaren Lücke. Der Ton kommt dadurch etwa 0,03 Sekunden später. Auf anderen Systemen bleibt alles wie bisher.
+- **Nachgemessen** auf derselben Zombie-Aufnahme, dreimal abwechselnd mit 0.15.2:
+  - Durchschnitt: vorher 114–115 %, nachher 90–98 % (rund 20 % weniger). Ein dritter Lauf mit 0.15.2 ergab 139 %, lief aber gleichzeitig mit einem anderen Test und zählt deshalb nicht.
+  - Spitzen (die 5 % schwersten Zehntelsekunden): vorher 249–273 %, nachher 162–188 % (rund ein Drittel weniger).
+  - Der Mindestabstand beim Zuschlag-Geräusch steckt nicht in diesen Zahlen. In der Aufnahme fielen dadurch 35 von 132 Zuschlägen weg.
+
+**Tests**
+- `tests/zombies.js`, 5 neue Prüfungen:
+  - Die häufigen Zombie-Laute sind kurz nach dem Start vorberechnet, hörbar und übersteuern nicht.
+  - Eine vorberechnete Stimme braucht 1–2 Tonbausteine statt über 20.
+  - Fehlt eine Stimme im Vorrat, erklingt sie sofort direkt und wird nachberechnet.
+  - Vorberechnete und direkt gerechnete Stimme sind ähnlich laut und lang.
+  - Fünf Zuschläge auf einmal ergeben nur ein Geräusch; der Windows-Tonpuffer wird nur unter Windows gewünscht.
+- **Ergebnisse:** Gesamtlauf (`npm test`, alle 11 Testdateien): 477 Prüfungen bestanden, 1 fehlgeschlagen. Die fehlgeschlagene Prüfung gehört zum Online-Test (Admin-Unterschrift) und hat nichts mit Ton zu tun: Eine Antwort des Vermittlungsdienstes kam nicht innerhalb von 15 Sekunden. Einzeln wiederholt bestand `tests/online.js` vollständig (60 von 60). Launcher-Test (`tests/launcher.js`): 47 bestanden.
+- Keine Gegenprobe mit 0.15.2 für die neuen Prüfungen: Dort gibt es den Stimmen-Vorrat noch nicht, die Prüfungen können dort nicht laufen.
+
+**Nicht geprüft**
+- **Echtes Windows und echtes Hören.** Hier gibt es weder Windows noch Lautsprecher. Ob die Aussetzer bei Kaliber96 damit weg sind, ist nicht bewiesen. Gemessen wurde die Rechenlast der Tonausgabe auf einem langsamen Linux-Testrechner; ein normaler Windows-PC ist vermutlich deutlich schneller.
+- **Ob Windows den 40-ms-Puffer wirklich so umsetzt.** Das entscheidet der Browser beziehungsweise der Launcher. Hier ließ sich nur prüfen, dass das Spiel ihn anfordert.
+- **Ob die vorberechneten Stimmen genauso gruselig klingen.** Sie sind mit demselben Klangaufbau gerechnet, aber mit halber Abtastrate. Lautstärke und Länge wurden verglichen, nicht der Klang.
+- Die Messwerte schwanken auf dem Testrechner von Lauf zu Lauf um bis zu ±10 %.
+
 ## 0.15.2-beta – Aussetzer beim Ton
 
 **„Aussetzer beim Sound“** (Meldung von Kaliber96; Modus und Gerät nicht genannt)
