@@ -47,7 +47,8 @@ exports.toMenu=async function(t){const{p,ov}=t;await p.keyboard.press('Enter');a
 // Einzelspieler-Match in der Spielart gm starten und warten, bis gespielt wird
 exports.start=async function(t,gm){const{p}=t;
   await p.evaluate(gm=>{document.querySelector('#mpSolo').click();document.querySelector(`[data-k="gm"] [data-v="${gm}"]`).click();document.querySelector('#go').click()},gm);
-  for(let i=0;i<60;i++){if(await p.evaluate(()=>__T.G().mode!=='demo'&&__T.G().state==='play'))return true;await p.waitForTimeout(300)}return false};
+  // Seit 0.19 startet das Match hinter einer kurzen Blende (#blende.on): erst danach zählt „es wird gespielt“ – sonst gälte noch das alte Match
+  for(let i=0;i<60;i++){if(await p.evaluate(()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state==='play'))return true;await p.waitForTimeout(300)}return false};
 // Code im Feld „Code einlösen“ eingeben; liefert die Meldung. Lange Codes prüft das Spiel über den Admin-Schlüssel – das dauert einen Augenblick („Prüfe …“).
 exports.code=async function(t,c){await t.p.evaluate(v=>{document.querySelector('#admCode').value=v;document.querySelector('#admGo').click()},c);
   for(let i=0;i<100;i++){const m=await t.p.evaluate(()=>document.querySelector('#admMsg').textContent);if(!/^Prüfe/.test(m))return m;await t.p.waitForTimeout(100)}return'Prüfe … (keine Antwort)'};

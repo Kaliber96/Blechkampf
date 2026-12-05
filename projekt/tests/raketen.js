@@ -7,7 +7,7 @@ const run=(p,sek,f)=>p.evaluate(([n,fs])=>{__T.rk.run(n,1/60,fs?eval(fs):null);r
 const start=async(t,a)=>{const{p}=t;
   await p.evaluate(a=>{document.querySelector('#mpSolo').click();document.querySelector('[data-k="gm"] [data-v="rak"]').click();
     const b=document.querySelector(`#menu [data-k="rka"] [data-v="${a}"]`)||document.querySelector(`[data-k="rka"] [data-v="${a}"]`);b.click();document.querySelector('#go').click()},a);
-  for(let i=0;i<60;i++){if(await p.evaluate(()=>__T.G().mode!=='demo'&&__T.G().state==='play'&&!!__T.G().rk))return true;await p.waitForTimeout(300)}return false};
+  for(let i=0;i<60;i++){if(await p.evaluate(()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state==='play'&&!!__T.G().rk))return true;await p.waitForTimeout(300)}return false};  // erst nach der Blende (sonst gälte noch das alte Match)
 const endTitel=async p=>{for(let i=0;i<30;i++){const x=await p.evaluate(()=>document.querySelector('#end').classList.contains('on')?document.querySelector('#endT').textContent:'');if(x)return x;await p.waitForTimeout(200)}return''};
 // Gegner stillstellen (stehen, kaufen nichts), alle Gebäude abräumen, Startgeld setzen
 const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of G.players)if(q!==me&&q.bot){q.dummy=1;q.bot.rkShop=1e9}
