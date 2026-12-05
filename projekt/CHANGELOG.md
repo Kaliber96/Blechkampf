@@ -1,5 +1,30 @@
 # Änderungsprotokoll
 
+## 0.15.2-beta – Aussetzer beim Ton
+
+**„Aussetzer beim Sound“** (Meldung von Kaliber96; Modus und Gerät nicht genannt)
+- **Gemessene Ursache 1: Die Musik setzte aus, sobald das Spiel kurz hing.** Sie wurde nur 0,14 Sekunden im Voraus eingeplant. Rechnet das Spiel länger an einem Stück, fehlten Takte oder sie kamen verspätet und geballt. Gemessen im Test-Browser:
+  - Match-Start: 1 bis 4 Sekunden Hänger → Musik genauso lange stumm (bei jedem Match).
+  - Shop öffnen: rund 3 Sekunden. Reiter wechseln, Inventar, Kiste öffnen: 0,3 bis 0,7 Sekunden → Musik stolpert.
+  - Erster Abschuss im Match (siehe 0.15.0): rund 0,1 bis 0,4 Sekunden.
+  - Bei sehr niedriger Bildrate (8 Bilder pro Sekunde) kam vereinzelt ein Takt zu spät (1 in 20 Sekunden).
+- **Behoben:** Die Musik wird jetzt 0,6 Sekunden im Voraus eingeplant, vor den bekannten langen Hängern (Match-Aufbau, Shop, Arsenal, Kiste, Reiterwechsel) 1,5 bis 5 Sekunden. Die Tonausgabe läuft unabhängig vom Spiel weiter, deshalb spielt die Musik über den Hänger hinweg. Nachgemessen auf demselben Rundgang: vorher 4 Lücken (0,5 bis 1,1 s) und 3 verspätete Takte, danach keine Lücke und kein verspäteter Takt.
+- Nebenwirkung: Die Musik wechselt bis zu 0,6 Sekunden später zwischen ruhig und Kampf, nach einem Match-Start bis zu 5 Sekunden später zum Stück der Karte.
+- **Mögliche Ursache 2 (vorsorglich behoben, nicht gemessen): Der Ton blieb stumm, wenn das Gerät die Tonausgabe angehalten hatte** (Anruf, Sprachassistent, App-Wechsel, anderes Ausgabegerät) – bis zur nächsten Taste oder Berührung. Jetzt versucht das Spiel von selbst, den Ton wieder zu starten, sobald ein Geräusch ansteht oder die Musik weiterlaufen soll (höchstens einmal pro Sekunde, nur wenn das Spiel sichtbar ist). Ob ein iPhone das ohne Berührung zulässt, entscheidet das iPhone.
+- **Gemessen, aber nicht geändert: der Lautstärke-Begrenzer.** Bei eigenem Dauerfeuer (10 Schüsse pro Sekunde) drückt er alles andere um 7 bis 9 dB leiser (92 % der Zeit), bei Einzelschüssen kurz um 6 bis 8 dB. Das ist so gebaut, damit nichts übersteuert – es kann sich aber anfühlen, als würden Musik und andere Geräusche beim Schießen „wegbleiben“. Ohne es hören zu können, wurde am Klang nichts verstellt.
+- Die Hänger selbst (Bild steht kurz) sind nicht behoben – nur ihre Wirkung auf die Musik.
+
+**Tests**
+- `tests/run.js`, neuer Abschnitt 6 (7 Prüfungen): Musik gleichmäßig im Menü; künstlicher Hänger von 0,45 s; Shop öffnen; Match-Start – jeweils kein fehlender und kein verspäteter Takt; angehaltene Tonausgabe startet von selbst wieder (mit Musik und ohne).
+- **Gegenprobe mit 0.15.1:** 5 dieser 7 Prüfungen fallen dort durch (Lücken von 0,48 s, 2,55 s und 0,89 s; Tonausgabe bleibt angehalten).
+- **Ergebnisse:** Gesamtlauf (`npm test`, alle 11 Testdateien): 486 Prüfungen bestanden, keine fehlgeschlagen. Launcher-Test (`tests/launcher.js`): 47 bestanden.
+
+**Nicht geprüft**
+- **Ob das die Aussetzer sind, die Kaliber96 hört.** Es ist nicht bekannt, ob Musik oder Geräusche aussetzen, in welchem Modus und auf welchem Gerät. Gefunden und behoben wurde, was sich messen ließ.
+- **Echte Geräte und echtes Hören.** Der Test-Browser hat keine Lautsprecher; gemessen wurde, wann welcher Ton eingeplant wird, nicht, was aus dem Lautsprecher kommt. Aussetzer durch ein überlastetes Handy (Knacken, Lücken in allen Tönen) lassen sich hier nicht nachstellen – der Test-Browser meldete keine.
+- Das Aufwecken des Tons auf einem echten iPhone nach Anruf oder App-Wechsel.
+- Die Begrenzung für Zombie-Geräusche aus 0.14.2 lässt absichtlich Laute weg, wenn zu viele gleichzeitig kämen. Falls die Aussetzer nur im Zombie-Modus auftreten und erst seit 0.14.2, wäre das die Stelle.
+
 ## 0.15.1-beta und Windows-Launcher 1.0.1 – Update im Windows-Launcher
 
 **„Im Launcher kann man nicht updaten“ – gemeint war der Windows-Launcher** (Meldung von Kaliber96)
