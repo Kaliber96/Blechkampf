@@ -24,11 +24,11 @@
 - **Zu Fuß angreifen:** Kern und Bauwerke lassen sich auch mit Waffen, Granaten und Fähigkeiten (Taste Q, wie im Deathmatch) zerstören. Die Geschütztürme wehren sich.
 - **Leben des Kerns:** 4.000 (1 gegen 1 und Alle gegen alle), 5.000 (2 gegen 2).
 - **Zeit: 12 Minuten.** In den letzten 4 Minuten gibt es doppelt so viel Schrott („Endspurt“), damit am Ende eher eine Basis fällt. Ist die Zeit um, gewinnt die Basis mit dem meisten Leben (in Prozent).
-- **Basis zerstört = raus:** Die Spieler dieser Seite kommen nicht mehr zurück und schauen zu. Bei „Alle gegen alle“ geht das Match weiter, bis nur noch eine Basis steht; allein gegen Bots endet es, sobald die eigene Basis fällt. Solange die eigene Basis steht, geht es nach 5 Sekunden weiter.
+- **Basis zerstört = raus:** Die Spieler dieser Seite kommen nicht mehr zurück und schauen zu. Bei „Alle gegen alle“ geht das Match weiter, bis nur noch eine Basis steht – oder bis kein Mensch mehr eine Basis hat (allein gegen Bots also, sobald die eigene fällt). Solange die eigene Basis steht, geht es nach 5 Sekunden weiter.
 - **Alle gegen alle:** Raketenziel mit Taste X oder im Basis-Menü wählen (sonst fliegen Raketen auf die nächste gegnerische Basis).
 - **Bots** kaufen selbst ein (Verteidigung und Raketen, passend zur Abwehr des Gegners; nach einem EMP schicken sie kurz darauf einen Hammer hinterher), teilen sich in Angreifer und Verteidiger auf und sammeln Schrott.
 - **Anzeige:** Leben der Basen oben, Schrott mit Einkommen pro Sekunde, Warnung bei Raketen auf die eigene Basis, Lebensbalken über Kernen und beschädigten Bauwerken, Minikarte mit Basen, Raketen und Schrott, Ergebnis mit Grund („Basis zerstört“, „Zeit um“). Kerne, Startrampen, Bauwerke und Raketen in 3D. Eigene Geräusche für Start, Einschlag, Abwehr, Alarm, Bauen, zerstörten Kern und EMP. Alles auch auf Englisch. Neue Tasten B und X in der Tastenbelegung.
-- **Online:** Der Gastgeber wählt in der Lobby Raketenkrieg und die Aufstellung. Er rechnet das ganze Match; die Gäste schicken ihm ihre Käufe.
+- **Online:** Der Gastgeber wählt in der Lobby Raketenkrieg und die Aufstellung. Er rechnet das ganze Match; die Gäste schicken ihm ihre Käufe. Wer das Match verlässt und niemanden mehr auf seiner Seite hat, gibt seine Basis auf.
 - **Abgestimmt mit Probe-Matches nur mit Bots** (Schwierigkeit „normal“, je 4 Matches pro Aufstellung): In 9 von 12 Matches fiel eine Basis nach rund 6 bis 10 Minuten, 3-mal entschied die Zeit. Die Bots greifen fast nur mit Raketen an; zu Fuß kommen sie selten bis zum Kern.
 
 **Tests**
@@ -40,10 +40,24 @@
   - Endspurt, Zeit um, Basis zerstört (1 gegen 1, 2 gegen 2, Alle gegen alle – auch die eigene Basis zuerst).
   - Bots 2 gegen 2 über 200 Sekunden: bauen, schießen Raketen, machen Schaden.
   - Wechsel zu Deathmatch: nichts bleibt vom Raketenkrieg übrig. Menü auf Englisch, Taste X, Handy-Bildschirm mit Antippen.
-- Neu: `tests/raketen-online.js` (im Gesamtlauf enthalten): Gastgeber und Gast in zwei Spielfenstern, 2 gegen 2 (beide in einem Team gegen zwei Bots): Start bei beiden, Gast kauft einen Turm (genau einmal) und startet einen Hammer, Schaden kommt beim Gast an, über 20 Raketen gleichzeitig, Matchende bei beiden.
+- Neu: `tests/raketen-online.js` (im Gesamtlauf enthalten): Gastgeber und Gast in zwei Spielfenstern, 2 gegen 2 (beide in einem Team gegen zwei Bots): Start bei beiden, Gast kauft einen Turm (genau einmal) und startet einen Hammer, Schaden kommt beim Gast an, über 20 Raketen gleichzeitig, Matchende bei beiden (mit Explosion beim Gast). Dazu mit neuen Fenstern: Gast verlässt ein 1 gegen 1 (seine Basis gibt auf, der Gastgeber gewinnt) und „Alle gegen alle“ (sind beide Menschen raus, endet das Match, obwohl noch zwei Bot-Basen stehen).
 - `tests/run.js`: Raketenkrieg ist bei „alle Spielarten starten, Eingaben wirken, Pause, zurück ins Menü“ dabei.
 - `tests/intro.js` robuster (am Spiel ändert sich dadurch nichts): Für die Prüfung „Tonausgabe läuft beim Antippen noch nicht“ hält der Test die Tonausgabe an. Das Spiel weckt sie aber von selbst wieder auf (für die Musik, höchstens einmal pro Sekunde). Je nach Tempo lief sie deshalb schon vor dem Antippen wieder, und die Prüfung schlug fehl – im ersten Gesamtlauf passiert und mit der veröffentlichten 0.16.0 genauso nachgestellt. Jetzt setzt der Test das Aufwecken für diese Prüfung kurz aus und tippt erst, wenn die Schriften geladen sind. Danach 3 von 3 Läufen bestanden.
-- Beim Testen gefunden und behoben (im neuen Modus, vor der Veröffentlichung): Beim Gastgeber blieb die Wand eines zerstörten Kerns stehen; Schaden über das restliche Leben hinaus zählte als Punkte und konnte „Alle gegen alle“ über das Punkte-Ziel vorzeitig beenden.
+- **Vor der Veröffentlichung gefunden und behoben** (alles im neuen Modus): zuerst durch die Tests, dann bei einer zweiten, unabhängigen Durchsicht des Codes:
+  - Beim Gastgeber blieb die Wand eines zerstörten Kerns stehen.
+  - Schaden über das restliche Leben hinaus zählte als Punkte und konnte „Alle gegen alle“ vorzeitig über das Punkte-Ziel beenden.
+  - Die Leben-Einstellung aus anderen Spielarten (z. B. 200 %) galt im Raketenkrieg nur für den eigenen Spieler, nicht für die Bots. Jetzt haben alle normales Leben.
+  - Online sahen Gäste die Explosion der Basis nicht, mit der das Match endet.
+  - Online: Verlässt ein Spieler das Match und ist niemand mehr auf seiner Seite, gibt seine Basis auf. Vorher stand sie bis zum Schluss, ihre Türme schossen weiter, und bei „Zeit um“ hätte sie sogar gewinnen können.
+  - Online bei „Alle gegen alle“: Sind alle Menschen raus, endet das Match. Vorher schauten alle den Bots bis zum Zeitende zu.
+  - Ein zerstörter Schildgenerator ließ den Schild weiter sichtbar, und ein neu gebauter hatte sofort die alte Ladung.
+  - Geschütztürme trafen bei hoher Bildrate (z. B. 144 Hz) schräg nie: Die Schüsse blieben in der eigenen Turm-Wand stecken.
+  - B, X und die Zahlen wirkten auch in der Pause und in den Einstellungen – man konnte im angehaltenen Spiel einkaufen.
+  - Nach dem Matchende konnten noch fliegende Kugeln oder Granaten eine Basis beschädigen.
+  - Meldungen oben (Raketen-Alarm, „gebaut“, Schrott-Plus) liefen je nach Bildrate schneller oder langsamer ab. Jetzt nach echter Zeit.
+  - Treffer des eigenen Turms an gegnerischen Bauwerken lösten die Trefferanzeige mit Ton aus, als hätte man selbst getroffen.
+
+  Für die meisten davon gibt es neue Prüfungen in den beiden Raketen-Tests. Gegenprobe: Die neuen Einzelspieler-Prüfungen (Leben-Einstellung, Pause, Schild, Turm schräg bei 144 Bildern pro Sekunde, Schaden nach Matchende) schlagen mit dem Stand vor den Korrekturen fehl und bestehen danach.
 - **Ergebnisse:** ERGEBNISSE_FOLGEN
 
 **Nicht geprüft**
@@ -52,6 +66,7 @@
 - **Echte Handys:** Antippen nur im Test-Browser mit nachgestelltem Finger (Querformat 844 × 390). Wie flüssig viele Raketen auf einem schwachen Handy laufen, ist nicht gemessen.
 - **Ton nicht angehört** (keine Lautsprecher).
 - Windows-exe nicht ausgeführt.
+- **Bekannte Kleinigkeiten (online, nicht behoben):** Drückt ein Gast bei sehr schlechter Verbindung schnell viele Zahlen hintereinander, können Käufe verloren gehen, und er sieht kurz „gebaut“, obwohl der Gastgeber den Kauf ablehnt. Bei sehr großen Raketen-Salven können bereits abgeschossene Raketen beim Gast noch bis zum Ende ihrer Flugzeit weiterfliegen.
 
 ## 0.16.0-beta – Neues Start-Intro
 

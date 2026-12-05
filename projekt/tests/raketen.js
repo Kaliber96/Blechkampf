@@ -32,6 +32,11 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
     check(st.k3.on&&st.k3.cores===ns&&st.btn&&st.pills===ns,`${name}: Kerne in 3D, Basis-Knopf und Anzeige der Basen da`,{k3:st.k3,knopf:st.btn,anzeige:st.pills});
   }
 
+  // Die Leben-Einstellung anderer Spielarten (hier 200 %) gilt im Raketenkrieg nicht – für niemanden (früher bekam nur der eigene Spieler sie)
+  await p.evaluate(()=>{__T.opt.hp=200});await start(t,1);
+  const hpSt=await p.evaluate(()=>{const G=__T.G();return{mul:G.hpMul,leben:G.players.map(q=>q.st.maxHp)}});await p.evaluate(()=>{__T.opt.hp=100});
+  check(hpSt.mul===1&&hpSt.leben.every(v=>v===hpSt.leben[0]),'Leben-Einstellung aus anderen Spielarten gilt nicht: alle haben gleich viel Leben',hpSt);
+
   console.log('\n2 · Schrott, Basis-Menü und Bauen (1 gegen 1)');
   await start(t,1);await ruhe(p);
   let st=await p.evaluate(()=>{const me=__T.me();me.cash=100;return me.cash});
@@ -56,6 +61,11 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   await p.keyboard.press('Escape');await p.waitForTimeout(300);
   st=await p.evaluate(()=>({on:__T.rk.MenuOn(),ov:[...document.querySelectorAll('.ov.on')].map(e=>e.id).join(),state:__T.G().state}));
   check(!st.on&&st.state==='play','Esc schließt das Basis-Menü, das Spiel läuft weiter (keine Pause)',st);
+  await p.keyboard.press('Escape');await p.waitForTimeout(300);const c0=await p.evaluate(()=>__T.me().cash);
+  await p.keyboard.press('KeyB');await p.waitForTimeout(200);await p.keyboard.press('Digit6');await p.waitForTimeout(200);
+  st=await p.evaluate(c0=>({pause:document.querySelector('#pause').classList.contains('on'),menu:__T.rk.MenuOn(),c0,cash:__T.me().cash,raketen:__T.G().rk.R.length}),c0);
+  check(st.pause&&!st.menu&&st.raketen===0&&st.cash===st.c0,'In der Pause öffnet B nichts, die Zahlen kaufen nichts',st);
+  await p.keyboard.press('Escape');await p.waitForTimeout(300);
   const vorher=await p.evaluate(()=>__T.me().cash);await run(p,10);
   st=await p.evaluate(()=>__T.me().cash);
   check(st-vorher>=78&&st-vorher<=86,'Mit Schrottpresse: +8 pro Sekunde',{plus10s:st-vorher});
@@ -84,6 +94,9 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   st=await p.evaluate(f=>{const G=__T.G(),R=G.rk,s=R.sides[f],foe=G.players.find(q=>q.rkS===f);foe.cash=450;__T.rk.Buy(foe,2);__T.rk.run(30*60,1/60);
     const sh=s.sh,hp=s.hp;__T.rk.HurtCore(s,300,__T.me());return{sh0:Math.round(sh),sh:Math.round(s.sh),hp0:Math.round(hp),hp:Math.round(s.hp)}},R0.foe);
   check(st.sh0===600&&st.sh===300&&st.hp===st.hp0,'Schildgenerator: 600 Schild, der zuerst den Schaden schluckt',st);
+  st=await p.evaluate(f=>{const G=__T.G(),R=G.rk,s=R.sides[f],foe=G.players.find(q=>q.rkS===f),gen=s.slots.find(z=>z.b&&z.b.ty===2).b;__T.rk.HurtB(gen,1e6,null);__T.rk.run(2,1/60);const a=Math.round(s.sh);
+    foe.cash=450;__T.rk.Buy(foe,2);__T.rk.run(2,1/60);return{nachZerstoerung:a,nachNeubau:Math.round(s.sh)}},R0.foe);
+  check(st.nachZerstoerung===0&&st.nachNeubau<=5,'Schildgenerator zerstört: Schild ist weg, ein neuer lädt von vorn',st);
   st=await p.evaluate(f=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[f];me.cash=350;const o=Math.random;Math.random=()=>.9;try{__T.rk.Buy(me,8,f);__T.rk.run(7*60,1/60)}finally{Math.random=o}
     const a={emp:Math.round(s.emp),sh:s.sh};me.cash=150;__T.rk.Buy(me,5,f);let f2=0;const hp=s.hp;__T.rk.run(7*60,1/60,()=>{f2+=R.fs.length});return{...a,flakWaehrendEmp:f2,hp0:Math.round(hp),hp:Math.round(s.hp)}},R0.foe);
   check(st.emp>=9&&st.sh===0,'EMP trifft: Schild weg, Basis 12 s lahmgelegt',st);
@@ -103,6 +116,12 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
     return{spielerLeben:Math.round(hp),turmVorher:bh,turm:Math.round(b.hp)}});
   check(st.spielerLeben<100,'Geschützturm schießt auf Gegner in der Nähe',st);
   check(st.turm<st.turmVorher,'Schüsse auf einen Geschützturm machen ihm Schaden',st);
+  // Schräg (45°) und mit 144 Bildern pro Sekunde: Die Schüsse dürfen nicht in der eigenen Turm-Wand stecken bleiben
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides.find(q=>q.i!==me.rkS),foe=G.players.find(q=>q.rkS===s.i);foe.cash=250;__T.rk.Buy(foe,0);const b=s.slots.find(z=>z.b&&z.b.ty===0).b;let res=null;
+    for(const a of[1,3,5,7].map(k=>k*Math.PI/4)){me.x=b.x+Math.cos(a)*240;me.y=b.y+Math.sin(a)*240;me.vx=me.vy=0;me.st.maxHp=100;me.hp=100;me.spP=0;me.alive=true;b.a=a;b.cd=0;
+      __T.rk.run(3,1/144);if(b.tgt!==me.i)continue;__T.rk.run(2*144,1/144);res={winkel:Math.round(a*180/Math.PI),leben:Math.round(me.hp)};break}
+    me.hp=me.st.maxHp=1e5;return res||{winkel:null}});
+  check(st.winkel!=null&&st.leben<100,'Geschützturm trifft auch schräg (45°) bei 144 Bildern pro Sekunde',st);
 
   console.log('\n5 · Endspurt, Zeit um, Sieg und Niederlage');
   await ruhe(p);
@@ -113,6 +132,8 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();const mine=R.sides[me.rkS],foe=R.sides.find(s=>s.i!==me.rkS);mine.hp=3000;foe.hp=1000;__T.rk.TimeUp();return{state:G.state,rw:G.rw&&G.rw.name,me:me.name}});
   const endTxt=await endTitel(p);
   check(st.rw===st.me&&/Zeit um/.test(endTxt),'Zeit um: die Basis mit mehr Leben (in Prozent) gewinnt',{sieger:st.rw,ende:endTxt.slice(0,120)});
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),mine=R.sides[me.rkS],h=mine.hp;__T.rk.HurtCore(mine,500,G.players.find(q=>q.rkS!==me.rkS));return{over:R.over,vorher:h,nachher:mine.hp}});
+  check(st.over&&st.nachher===st.vorher,'Nach dem Matchende nimmt keine Basis mehr Schaden',st);
   for(const[a,name]of[[1,'1 gegen 1'],[2,'2 gegen 2']]){await start(t,a);await ruhe(p);
     st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=R.sides.find(s=>s.i!==me.rkS);const fp=G.players.find(q=>q.rkS===foe.i);fp.cash=1000;__T.rk.Buy(fp,0);
       const w=foe.w,b=foe.slots.find(z=>z.b).b;__T.rk.HurtCore(foe,1e6,me);

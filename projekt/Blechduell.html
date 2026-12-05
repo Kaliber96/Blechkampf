@@ -1818,8 +1818,8 @@ function startMatch(mode){musHold(5);shuffleBots();G.abReady=0;G.radUntil=0;
   else{
     G.target=+opt.win;
     if(G.gm==='lobby'){G.target=999;G.rlim=0;G.players.push(mkP(0,{name:'Du',tag:'DU',human:true,local:1,li:0,...myCos(),sk:opt.skin,ht:opt.hat}));addDummies();newRound();return}
-    if(G.gm!=='rounds'){G.target=G.gm==='bz'?25:+opt.kl||20;G.players.push(mkP(0,{name:'Du',tag:'DU',human:true,local:1,li:0,...myCos(),sk:opt.skin,ht:opt.hat,team:+opt.team}));
-      if(G.gm==='rak'){rkSetup();rkFill();newRound();return}
+    if(G.gm!=='rounds'){G.target=G.gm==='bz'?25:+opt.kl||20;if(G.gm==='rak')rkSetup();G.players.push(mkP(0,{name:'Du',tag:'DU',human:true,local:1,li:0,...myCos(),sk:opt.skin,ht:opt.hat,team:+opt.team}));
+      if(G.gm==='rak'){rkFill();newRound();return} // rkSetup() läuft schon vor dem eigenen Spieler: normales Leben für alle
       if(G.gm==='dm'||G.gm==='gg'||G.gm==='bz'){const n=clamp(+opt.dmb||3,1,7);for(let k=0;k<n;k++){const i=G.players.length;G.players.push(mkP(i,{name:BOTN[i-1],diff:G.ranked?'schwer':opt.diff,...rndLook()}))}}
       else if(G.gm==='tdm'){const ts=clamp(+opt.ts||3,1,4),cnt=[0,0];cnt[+opt.team]=1;let bn=0;for(const t of[0,1])while(cnt[t]<ts){const i=G.players.length;G.players.push(mkP(i,{name:BOTN[bn++%8],diff:G.ranked?'schwer':opt.diff,team:t,...rndLook()}));cnt[t]++}teamUp(G.players)}
       newRound();return}
@@ -5080,7 +5080,7 @@ function netInput(p){const q=NET&&NET.pmap.get(p.peer),i=q&&q.presence&&q.presen
   return{mx,my,fire:i[3]===1,aim:Number.isFinite(a)&&i[4]===1?a/1000:null,jump,reload,sprint:i[8]===1,crouch:i[9]===1,abil,use,ads:i[12]===1,wsw}}
 function hostTick(dt){NET.pmap=peersMap();lobbyTick();
   if(NET.ph==='game'){
-    for(const p of G.players)if(p.remote&&!p.gone&&!NET.pmap.has(p.peer)){p.gone=true;toast(`${p.name} hat das Spiel verlassen.`);if(p.alive&&(G.state==='play'||G.state==='count')){G.state==='count'?(p.alive=false):kill(p,null)}delete NET.pend[p.peer]}
+    for(const p of G.players)if(p.remote&&!p.gone&&!NET.pmap.has(p.peer)){p.gone=true;toast(`${p.name} hat das Spiel verlassen.`);if(p.alive&&(G.state==='play'||G.state==='count')){G.state==='count'?(p.alive=false):kill(p,null)}delete NET.pend[p.peer];if(G.gm==='rak')rkGone(p)}
     if(G.state==='play'&&G.gm==='rounds'){const al=G.players.filter(p=>p.alive);if(al.length<=1){G.state='over';G.timer=1.9;G.rw=al[0]||null;if(G.rw)G.rw.score+=G.event==='double'?2:1;renderHud()}}
     if(G.state==='pick'){
       for(const peer in NET.pend){const q=NET.pmap.get(peer),pk=q&&q.presence&&q.presence.pk;const p=G.players.find(x=>x.peer===peer);
@@ -6210,9 +6210,9 @@ function rkPlace(s,i,k,p){const q=s.slots[i],B=RKB[k];if(!q||q.b)return;const b=
   b.w=rkWallAdd(q.x,q.y,B.w,B.w,B.h,{k:'b',s:s.i,b});q.b=b;buildGrid();rkFx('build',q.x,q.y,k,s.i);ev(23,q.x,q.y,k,s.i)}
 
 /* Schaden an Kern und Bauwerken */
-function rkHurtCore(s,amt,src){if(!s||s.out||amt<=0)return;const R=G.rk;if(rkShield(s)&&s.sh>0){const a=Math.min(s.sh,amt);s.sh-=a;amt-=a;s.shT=6;if(amt<=0){s.hitT=G.time;return}}
+function rkHurtCore(s,amt,src){if(!s||s.out||amt<=0||!G.rk||G.rk.over)return;const R=G.rk;if(rkShield(s)&&s.sh>0){const a=Math.min(s.sh,amt);s.sh-=a;amt-=a;s.shT=6;if(amt<=0){s.hitT=G.time;return}}
   amt=Math.min(amt,s.hp);s.hp-=amt;s.hitT=G.time;s.shT=6;if(src&&rkFoeSide(src,s)){src.rkDmg=(src.rkDmg||0)+amt;const n=Math.floor(src.rkDmg/100)-(src.rkDP|0);if(n>0){src.rkDP=(src.rkDP|0)+n;src.score+=n}}if(s.hp<=0)rkCoreDown(s,src)}
-function rkHurtB(b,amt,src,rk){if(!b||b.hp<=0||amt<=0)return;b.hp-=amt;b.hitT=G.time;if(b.hp<=0)rkBDown(b,src,rk)}
+function rkHurtB(b,amt,src,rk){if(!b||b.hp<=0||amt<=0||!G.rk||G.rk.over)return;b.hp-=amt;b.hitT=G.time;if(b.hp<=0)rkBDown(b,src,rk)}
 function rkBDown(b,src,rk){const R=G.rk,s=R.sides[b.s];if(s&&s.slots[b.k]&&s.slots[b.k].b===b)s.slots[b.k].b=null;b.hp=0;rkWallDel(b.w);buildGrid();rkFx('bdown',b.x,b.y,b.ty);ev(24,b.x,b.y,b.ty);
   if(src&&src.i!=null&&rkFoeSide(src,s)){rkGive(src,rk?40:100,b.x,b.y);src.score+=2}}
 function rkShield(s){return!s.out&&!(s.emp>0)&&s.slots.some(q=>q.b&&q.b.ty===2)}
@@ -6220,13 +6220,15 @@ function rkCoreDown(s,src){const R=G.rk;if(s.out)return;s.out=true;s.hp=0;s.sh=0
   for(const q of s.slots)if(q.b){const b=q.b;q.b=null;b.hp=0;rkWallDel(b.w);rkFx('bdown',b.x,b.y,b.ty);ev(24,b.x,b.y,b.ty)}rkWallDel(s.w);s.w=null;buildGrid();
   rkFx('core',s.x,s.y,s.i);ev(25,s.x,s.y,s.i);if(src&&src.i!=null&&rkFoeSide(src,s)){rkGive(src,300,s.x,s.y);src.score+=5}
   for(const p of G.players)if(rkSideOf(p)===s.i&&p.alive){p.respT=0;kill(p,null)}
-  rkCheckWin();if(!R.over&&G.mode==='solo'&&localPlayers().some(p=>rkSideOf(p)===s.i)){R.over=true;const al=R.sides.filter(q=>!q.out).sort((a,b)=>b.hp/b.mhp-a.hp/a.mhp);endDM(-1,al[0]?rkOwner(al[0]):null)}}
+  rkCheckWin();if(!R.over&&!G.players.some(p=>(p.local||p.remote)&&!p.gone&&R.sides[rkSideOf(p)]&&!R.sides[rkSideOf(p)].out)){R.over=true;const al=R.sides.filter(q=>!q.out).sort((a,b)=>b.hp/b.mhp-a.hp/a.mhp);endDM(-1,al[0]?rkOwner(al[0]):null)}}
+// Online: Verlässt ein Spieler das Match und ist niemand mehr auf seiner Seite, gibt die Basis auf (sonst stünde sie bis zum Ende herum)
+function rkGone(p){const R=G.rk;if(!R||R.over||(G.state!=='play'&&G.state!=='count'))return;const s=R.sides[rkSideOf(p)];if(!s||s.out||G.players.some(q=>q!==p&&!q.gone&&rkSideOf(q)===s.i))return;rkCoreDown(s,null)}
 function rkCheckWin(){const R=G.rk;if(!R||R.over)return;const al=R.sides.filter(s=>!s.out);if(al.length>1)return;R.over=true;const w=al[0];
   if(!w){endDM(-1,null);return}if(R.a===2)endDM(w.i);else endDM(-1,rkOwner(w))}
 // Kugel trifft eine Wand vom Typ 'R' (aus sim heraus)
 function rkHitWall(b,w){const t=w.rk;if(!t||!b.o||G.mode==='netc')return;const R=G.rk;if(!R)return;const s=R.sides[t.s];if(!s||!rkFoeSide(b.o,s))return;
-  const amt=bDmg(b)*(b.tur?.6:1);if(t.k==='core')rkHurtCore(s,amt,b.o);else rkHurtB(t.b,amt,b.o);rkHitNote(b.o,amt,b.x,b.y,b.h)}
-function rkHitNote(src,amt,x,y,h){if(!src)return;if(src.local&&!src.tur){localHit(src,{x,y},amt,false);sfx('hm')}if(G.mode==='host'&&src.remote)ev(30,x,y,amt,src.i,h)}
+  const amt=bDmg(b)*(b.tur?.6:1);if(t.k==='core')rkHurtCore(s,amt,b.o);else rkHurtB(t.b,amt,b.o);rkHitNote(b.o,amt,b.x,b.y,b.h,b.tur)}
+function rkHitNote(src,amt,x,y,h,tur){if(!src||tur)return;if(src.local){localHit(src,{x,y},amt,false);sfx('hm')}if(G.mode==='host'&&src.remote)ev(30,x,y,amt,src.i,h)}
 // Explosion (Granate, Sprengkugel, Mine): auch Bauwerke und Kerne in der Nähe nehmen Schaden
 function rkBlast(x,y,rad,dmg,src){const R=G.rk;if(!R||R.noBlast)return;for(const s of R.sides){if(s.out||(src&&!rkFoeSide(src,s)))continue;
   const dc=Math.max(0,Math.hypot(s.x-x,s.y-y)-RKCW/2);if(dc<rad)rkHurtCore(s,dmg*(1-.5*dc/rad),src);
@@ -6252,7 +6254,7 @@ function rkKillRocket(r,src,h){r.dead=true;const P=rkPos(r,r.t);rkFx('icpt',P.x,
 function rkTick(dt){const R=G.rk;if(!R||G.state!=='play'||R.over)return;R.t+=dt;
   for(const p of G.players){if(p.gone)continue;const s=R.sides[rkSideOf(p)];if(!s||s.out)continue;p.cashF=(p.cashF||0)+dt*(RKINC+3*rkMines(p))*(rkRush()?2:1);if(p.cashF>=1){const n=Math.floor(p.cashF);p.cashF-=n;p.cash=Math.min(9999,(p.cash|0)+n)}}
   for(const s of R.sides){if(s.out)continue;if(s.emp>0)s.emp-=dt;if(s.rep>0)s.rep-=dt;if(s.shT>0)s.shT-=dt;
-    if(rkShield(s)){if(s.shT<=0)s.sh=Math.min(RKSHD,s.sh+30*dt)}else if(s.emp>0)s.sh=0;else s.sh=Math.min(s.sh,RKSHD);
+    if(rkShield(s)){if(s.shT<=0)s.sh=Math.min(RKSHD,s.sh+30*dt)}else s.sh=0;
     for(const q of s.slots){const b=q.b;if(!b)continue;if(b.cd>0)b.cd-=dt;if(s.emp>0)continue;if(b.ty===0)rkTurret(s,b,dt);else if(b.ty===1)rkFlak(s,b,dt)}}
   // Raketen
   const P={};for(const r of R.R){if(r.dead)continue;r.t+=dt;if(r.t>=r.T){r.dead=true;rkImpact(r)}}
@@ -6280,7 +6282,7 @@ function rkSeeXY(x1,y1,x2,y2,skip){for(const w of G.map.solid){if(skip&&skip.inc
 function rkTurret(s,b,dt){let best=null,bd=650;for(const p of G.players){if(!p.alive||p.gone||rkSideOf(p)===s.i||p.spP>0||(p.adm&&p.adm.invis))continue;const d=Math.hypot(p.x-b.x,p.y-b.y);if(d>=bd)continue;if(!rkSeeXY(b.x,b.y,p.x,p.y,[b.w]))continue;bd=d;best=p}
   b.tgt=best?best.i:-1;if(!best)return;const want=Math.atan2(best.y-b.y,best.x-b.x),da=angDiff(b.a,want);b.a+=clamp(da,-5*dt,5*dt);
   if(b.cd>0||Math.abs(da)>.16)return;b.cd=.5;const own=G.players.find(p=>p.i===b.own)||rkOwner(s);if(!own)return;
-  const a=b.a+rnd(-.04,.04),sp=1000,x=b.x+Math.cos(a)*52,y=b.y+Math.sin(a)*52,th=PZ(best)+38*best.st.radius/22,h0=112,vh=(th-h0)/Math.max(60,bd-52)*sp;
+  const a=b.a+rnd(-.04,.04),sp=1000,x=b.x+Math.cos(a)*64,y=b.y+Math.sin(a)*64,th=PZ(best)+38*best.st.radius/22,h0=112,vh=(th-h0)/Math.max(60,bd-64)*sp;
   G.bullets.push({x,y,sx:x,sy:y,h:h0,vh,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:5,dmg:6,pc:0,o:own,ci:own.i,l:.95,bn:0,gh:0,ex:0,hm:0,sp:0,hit:new Set(),shard:1,tur:1});
   b.fT=G.time;muzzle(null,x,y,h0);ev(5,x,y,-1,h0)}
 // Raketenabwehr: schießt auf Raketen, die auf die eigene Basis fallen (ab der Mitte der Flugbahn)
@@ -6360,7 +6362,7 @@ function rkPlayEv(t,e,x,y){const P=G.players;
   else if(t===22)rkFx('hit',x,y,+e[4]|0);
   else if(t===23)rkFx('build',x,y,+e[4]|0,+e[5]|0);
   else if(t===24)rkFx('bdown',x,y,+e[4]|0);
-  else if(t===25)rkFx('core',x,y,+e[4]|0);
+  else if(t===25){const s=G.rk&&G.rk.sides[+e[4]|0];if(s&&s.fxd)return;if(s)s.fxd=1;rkFx('core',x,y,+e[4]|0)}
   else if(t===26)rkFx('flak',x,y,+e[4]|0);
   else if(t===27){const p=P[+e[5]];if(p&&p.tag==='DU'){txt(x,y,'+'+(+e[4]|0)+' Schrott','#ffd23a',18,120);G.rkPop={v:+e[4]|0,t:.9};sfx('coin')}}
   else if(t===28)rkFx('emp',x,y,+e[4]||500);
@@ -6379,7 +6381,7 @@ function rkApplySnap(q){const m=G.map;if(!q||!m||!m.rkb)return;let R=G.rk;
     for(let s=0;s<n;s++){const b=m.rkb[s];sides.push({i:s,col:RKSC[s],x:b.x,y:b.y,f:b.f,hp:hp0,mhp:hp0,sh:0,shT:0,emp:0,out:false,rep:0,hitT:-9,slots:b.slots.map(z=>({x:z[0],y:z[1],b:null})),silo:b.silo,sp:b.sp})}
     R=G.rk={mid:q.id,mi:G.mi,a:q.a|0,n,sides,R:[],S:[],fs:[],vt:[],ps:{},over:false,cli:1};G.rkTg=null;G.rkAl=null;G.rkMsg=null;G.rkPop=null;{const b=$('#rkB');if(b)b.classList.toggle('on',document.body.classList.contains('ingame'))}for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});if(NET){NET.rkq=[];NET.rkSeq=0}}
   R.a=q.a|0;R.over=!!q.o;
-  const S=Array.isArray(q.S)?q.S:[];R.sides.forEach((s,i)=>{const hp=+S[i*5]||0,out=!!+S[i*5+4];if(hp<s.hp-.5)s.hitT=G.time;s.hp=hp;s.sh=+S[i*5+1]||0;s.emp=+S[i*5+2]||0;s.rep=+S[i*5+3]||0;if(out&&!s.out){s.out=true;rkWallDel(s.w);s.w=null}});
+  const S=Array.isArray(q.S)?q.S:[];R.sides.forEach((s,i)=>{const hp=+S[i*5]||0,out=!!+S[i*5+4];if(hp<s.hp-.5)s.hitT=G.time;s.hp=hp;s.sh=+S[i*5+1]||0;s.emp=+S[i*5+2]||0;s.rep=+S[i*5+3]||0;if(out&&!s.out){s.out=true;rkWallDel(s.w);s.w=null;if(!s.fxd){s.fxd=1;rkFx('core',s.x,s.y,s.i)}}});
   const seen=new Set(),B=Array.isArray(q.B)?q.B:[];
   for(let k=0;k+5<B.length;k+=6){const u=+B[k],sk=+B[k+1]|0,s=R.sides[(sk/10)|0],ki=sk%10,ty=clamp(+B[k+2]|0,0,3);if(!s||!s.slots[ki])continue;seen.add(u);const z=s.slots[ki];let b=z.b;
     if(!b||b.u!==u){if(b)rkWallDel(b.w);const D=RKB[ty];b={u,ty,s:s.i,k:ki,x:z.x,y:z.y,hp:D.hp,mhp:D.hp,a:s.f,born:G.time};b.w=rkWallAdd(z.x,z.y,D.w,D.w,D.h,{k:'b',s:s.i,b});z.b=b}
@@ -6419,7 +6421,7 @@ function rkHudPills(){const e=$('#hud');if(!e)return;const h=rkHudHtml();if(e._r
 const rkPct=s=>s?Math.max(0,Math.ceil(s.hp/s.mhp*100)):0;
 function rkOut(p){const R=G.rk,s=R&&R.sides[rkSideOf(p)];return!!s&&s.out}
 function rkCog(x,y,r){ctx.save();ctx.translate(x,y);ctx.fillStyle='#ffd23a';ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<16;i++){const a=i/16*TAU,q=i%2?r*.72:r;ctx.lineTo(Math.cos(a)*q,Math.sin(a)*q)}ctx.closePath();ctx.stroke();ctx.fill();ctx.fillStyle='#3a2a08';ctx.beginPath();ctx.arc(0,0,r*.32,0,TAU);ctx.fill();ctx.restore()}
-function drawRk(){if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo')return;const R=G.rk,me=localPlayers()[0],ms=rkMySide(),t=G.time,dt=1/60;
+function drawRk(){if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo')return;const R=G.rk,me=localPlayers()[0],ms=rkMySide(),t=G.time,tn=performance.now(),dt=clamp((tn-(G.rkDT||tn))/1000,0,.1);G.rkDT=tn;
   if(rkRush()&&!R.rush){R.rush=1;G.annc={t:2,txt:'ENDSPURT: DOPPELTER SCHROTT!',col:'#ffd23a',k:0};sfx('event')}ctx.save();ctx.textBaseline='alphabetic';
   if(me){const px=sw-18,py=Math.max(96,sh*.2);ctx.textAlign='right';ctx.font=`${Math.round(clamp(sh*.055,20,28))}px Bungee, Impact, sans-serif`;ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.6)';const v=(me.cash|0).toLocaleString('de-DE');ctx.strokeText(v,px,py);ctx.fillStyle='#ffd23a';ctx.fillText(v,px,py);
     rkCog(px-ctx.measureText(v).width-14,py-9,9);
@@ -6474,7 +6476,7 @@ function rkMenuSync(force){const e=$('#rkMenu');if(!e||!e._b||!G.rk)return;const
   e.querySelectorAll('.rki').forEach(b=>{const k=+b.dataset.k,why=rkWhy(me,k,tg),u=b.querySelector('u');b.classList.toggle('no',!!why);let n='';
     if(k<4){const c=s.slots.filter(q=>q.b&&q.b.ty===k).length;n=c+'/'+RKB[k].max}else if(k===4&&s.rep>0)n=Math.ceil(s.rep)+' s';else if(why==='geld')n='';u.textContent=n});
   const tw=$('#rkTgt');if(tw){if(R.a===4){const L=R.sides.filter(q=>!q.out&&q.i!==s.i);tw.innerHTML='Ziel: '+L.map(q=>`<button type="button" data-tg="${q.i}" class="${q.i===tg?'on':''}" style="--c:${q.col}">${esc(shortN(rkTeamName(q)))}</button>`).join('');tw.style.display=''}else{tw.innerHTML='';tw.style.display='none'}}}
-addEventListener('keydown',ev=>{if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo'||ev.repeat)return;if(ev.target&&ev.target.tagName==='INPUT')return;const c=kmap(ev.code);
+addEventListener('keydown',ev=>{if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo'||ev.repeat||paused||kbWait||['#pause','#settings','#adm','#end'].some(q=>{const e=$(q);return!!e&&e.classList.contains('on')}))return;/* nicht in Pause, Einstellungen (auch beim Belegen von Tasten), Admin-Menü und Ergebnis */if(ev.target&&ev.target.tagName==='INPUT')return;const c=kmap(ev.code);
   if(c==='KeyB'){rkMenu();return}if(c==='KeyX'){rkTgNext();return}
   if(rkMenuOn()){const d=/^(Digit|Numpad)(\d)$/.exec(ev.code);if(d){const n=+d[2];rkBuyLocal(n===0?9:n-1)}}});
 /* ---------- Raketenkrieg: 3D – Kerne, Startrampen, Bauplätze, Bauwerke, Raketen, Schrott ----------
