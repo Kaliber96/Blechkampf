@@ -1,11 +1,26 @@
 # Änderungsprotokoll
 
-## 0.19.0-beta – Raketenkrieg: Siegesszene und neues Basis-Menü, Blitz auf großen Karten, flüssigeres Intro
+## 0.19.0-beta – Raketenkrieg: viel größere Karte, Siegesszene und neues Basis-Menü, Blitz auf großen Karten, flüssigeres Intro
 
 **Wünsche von Kaliber96:**
 - „die Maps bei Blitz müssen extrem viel größer … Da musst du auch noch das Design verschönern, wo man da die Raketen kaufen kann“
 - „Das Intro vom spiel laggt und ist nicht smooth auch der Übergang ins Spiel muss smooth kommen, Man muss im Raketen Modus auch immer mehrmals draufdrücken zum kaufen … den Hintergrund der Waffen und der skins muss heller und auch schöner, die Maps für oneshot müssen auch größer“
 - „Kannst du die Animation auch verbessern, wenn man Raketenmodus gewinnt und die Rakete einschlägt, dass man sie noch richtig cool einschlagen sieht mit Animationen und dann erst Musik quasi lässt?“
+- „Mach im Raketenmodus die Maps auf viel Größe.“
+
+**Raketenkrieg: viel größere Karte**
+- Das Raketenfeld ist jetzt 1,75-mal so breit und so hoch wie vorher, also etwa dreimal so viel Fläche. Die Basen stehen wie bisher in den Ecken, ihr Gelände ist gleich geblieben.
+- Neu auf der Karte:
+  - ein Dorf mit Straße am oberen und am unteren Rand: zwei Häuserzeilen, Kisten auf der Straße, ein Denkmal auf dem Dorfplatz;
+  - Ruinen am linken und rechten Rand zwischen zwei Basen;
+  - vier Wachtürme mit Treppe und vier begehbare Hütten mit Dach;
+  - ein Platz in der Mitte mit Mauerecken und einem Denkmal;
+  - mehr Deckung auf den Wegen zur Mitte.
+- Raketen brauchen so lange wie bisher bis zum Ziel. Die Abwehr reicht auf der großen Karte entsprechend weiter, damit sie genauso oft zum Schuss kommt.
+- Es liegen bis zu 10 Schrotthaufen statt 6 auf der Karte, und neue tauchen schneller auf.
+- Bots, die angreifen, bleiben länger beim Angriff, weil der Weg zur gegnerischen Basis länger ist.
+- Der Dunst über dem Raketenfeld beginnt weiter weg. So sieht man die ferne Basis noch.
+
 
 **Raketenkrieg: Siegesszene**
 - Fällt die letzte Basis, fliegt die Kamera in einem Bogen zur zerstörten Basis. Das Spiel läuft dabei in Zeitlupe.
@@ -27,6 +42,8 @@
 **Fehler behoben**
 - **Kaufen braucht mehrere Klicks:** Lag ein zweiter Finger auf dem Bildschirm (zum Beispiel der Daumen auf dem Steuerkreuz), reagierten Knöpfe im Spiel nicht. Das betraf das Basis-Menü, die Symbolknöpfe und das Admin-Menü. Jetzt reicht ein Tippen.
 - Nach einem Mausklick auf eine Karte bleibt sie nicht mehr ausgewählt. Vorher hätte die Leertaste sie noch einmal gekauft.
+- **Schatten auf großen Karten:** Auf den großen Karten (Blitz, Zombie-Bunker, Raketenfeld) fehlten auf der Seite zur Sonne die Schatten, im Raketenkrieg zum Beispiel an der Basis oben links. Die Sonne stand für so große Karten zu nah. Jetzt reichen die Schatten über die ganze Karte. Auf den kleinen Karten bleibt alles wie bisher.
+- **Häuser schneller gezeichnet:** Die Teile aller Häuser einer Karte werden jetzt zusammengefasst gezeichnet statt jedes Teil einzeln. Das Aussehen bleibt gleich. Das hilft vor allem auf Karten mit vielen Häusern, zum Beispiel dem neuen Raketenfeld mit seinem Dorf.
 
 **Intro und Spielstart**
 - Das Intro ruckelt nicht mehr beim Lichtanschalten: Die Grafik-Bausteine werden vorher vorbereitet.
