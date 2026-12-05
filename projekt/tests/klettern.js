@@ -6,7 +6,11 @@ const L=require('./lib'),{check,done}=L;
 (async()=>{
   // Jeder Wechsel des Bodens wird im Spiel selbst mitgeschrieben (Spieler, neue Bodenhöhe, Höhe darüber). Von außen abzufragen reicht nicht:
   // Der unsichtbare Test-Browser zeichnet zeitweise nur wenige Bilder pro Sekunde, kurze Zustände gingen zwischen zwei Abfragen verloren.
-  const t=await L.open({patch:s=>{const a='if(f!==(p.fz||0)){p.fz=f;p.z=Math.max(0,az-f);';if(!s.includes(a))throw new Error('floorStep nicht gefunden');return s.replace(a,a+'if(window.__fl)window.__fl.push([p.i,f,Math.round(p.z)]);').replace('window.__T={','window.__T={MAPS,los,losRaw,wallAt,flowTo,cellOf,PZ,climbs,tgtPitch,shoot,collide,')},
+  const t=await L.open({patch:s=>{const a='if(f!==(p.fz||0)){p.fz=f;p.z=Math.max(0,az-f);';if(!s.includes(a))throw new Error('floorStep nicht gefunden');const b='if(cl)floorStep(p,az);else if(p.fz){';if(!s.includes(b))throw new Error('collide-Ende nicht gefunden');
+    // __halt: Sobald der Spieler auf dieser Bodenhöhe aufsetzt, lässt das Spiel selbst im selben Rechenschritt die Vorwärts-Taste los und hält ihn an.
+    // Grund: Auf der Kiste landet er kurz vor deren Ende; mit gedrückter Taste läuft er in Bruchteilen einer Sekunde wieder hinunter.
+    // Bei langsamem Test-Browser kam die Abfrage von außen dafür zu spät (im Gesamtlauf vorgekommen).
+    return s.replace(a,a+'if(window.__fl)window.__fl.push([p.i,f,Math.round(p.z)]);').replace(b,'if(cl){floorStep(p,az);if(window.__halt&&p.human&&p.fz===window.__halt&&(p.z||0)<=0){window.__halt=0;window.__halted=1;p.vx=p.vy=0;dispatchEvent(new KeyboardEvent(\'keyup\',{code:\'KeyW\',key:\'w\'}))}}else if(p.fz){').replace('window.__T={','window.__T={MAPS,los,losRaw,wallAt,flowTo,cellOf,PZ,climbs,tgtPitch,shoot,collide,')},
     ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',gm:'dm',nick:'Tester',gfx:'schnell',map:14,dmb:1})}});const p=t.p;
   await L.toMenu(t);check(await L.start(t,'dm'),'Match startet');
   // Der erste Tastendruck fängt im Test-Browser die Maus; die erste „Mausbewegung“ danach verdreht einmalig die Blickrichtung. Das vorab abwarten.
@@ -26,8 +30,8 @@ const L=require('./lib'),{check,done}=L;
   if(k){await setze(k[0]-70,k[1]+k[3]/2,0);await p.waitForTimeout(200);await p.evaluate(()=>{__T.me().aim=0});
     await p.keyboard.down('KeyW');await p.waitForTimeout(500);let s=await lage();
     check(s.fz===0&&s.x<k[0]&&Math.abs(s.y-(k[1]+k[3]/2))<12,'Ohne Sprung hält die Kiste den Spieler auf',s);
-    let oben=null;for(let v=0;v<5&&!oben;v++){await p.keyboard.press('Space');oben=await bis(()=>{const m=__T.me();return m.fz===75&&m.z<=0},2500)}
-    await p.keyboard.up('KeyW');s=await lage();check(!!oben&&s.fz===75,'Mit Sprung landet der Spieler oben auf der Kiste (Höhe 75)',s);
+    let oben=null;await p.evaluate(()=>{window.__halt=75;window.__halted=0});for(let v=0;v<5&&!oben;v++){await p.keyboard.press('Space');oben=await bis(()=>{const m=__T.me();return window.__halted&&m.fz===75&&m.z<=0},2500)}
+    await p.keyboard.up('KeyW');await p.evaluate(()=>{window.__halt=0});s=await lage();check(!!oben&&s.fz===75,'Mit Sprung landet der Spieler oben auf der Kiste (Höhe 75)',s);
     const h=await p.evaluate(()=>{const m=__T.me();return{pz:__T.PZ(m)}});check(h.pz>=75,'Die Höhe über dem Boden stimmt (fürs Zielen und Getroffenwerden)',h);
     // herunterlaufen
     await p.evaluate(()=>{__T.me().aim=Math.PI});await neu();await p.keyboard.down('KeyW');const unten=await bis(()=>{const m=__T.me();return(m.fz||0)===0&&(m.z||0)<=0},9000);await p.keyboard.up('KeyW');const w1=await weg();
