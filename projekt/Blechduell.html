@@ -100,6 +100,8 @@ h2{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:clamp(22px,4vw
 #rkB{right:208px;border-color:#ff8a3a}#rkB svg{fill:#ffb36a}#rkB.act{background:#ff8a3a}#rkB.act svg{fill:#1d1206}
 #hud .pill.rkp{position:relative;padding-bottom:8px}#hud .pill.rkp::after{content:'';position:absolute;left:10px;right:10px;bottom:3px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--c) var(--f),rgba(255,255,255,.13) var(--f))}
 #hud .pill.rkp.me{outline:2px solid rgba(255,255,255,.5);outline-offset:1px}
+/* Endbildschirm auf niedrigen Bildschirmen (Handy quer): Revanche und Menü bleiben unten sichtbar, Tabelle und Belohnungen scrollen darüber */
+@media (max-height:560px){#end .row{position:sticky;bottom:-16px;z-index:2;margin:0 -12px -16px;padding:0 12px 14px;background:linear-gradient(rgba(9,12,19,0),rgba(9,12,19,.92) 34%)}#end .row .big{margin-top:12px;min-height:50px}}
 /* Siegesszene im Raketenkrieg: Anzeigen und Knöpfe blenden aus */
 body.fin #hud,body.fin #rkB,body.fin #pz,body.fin #setB,body.fin #mu,body.fin #sbB,body.fin #admB,body.fin #chatB,body.fin #lobB,body.fin #perkB{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
 /* Basis-Menü im Comic-Stil: zwei Regale (Verteidigung 1–5, Raketen 6–0) mit je fünf Karten – passt ohne Scrollen auf PC und Handy-Querformat */

@@ -32,6 +32,16 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
     check(st.home.every(d=>d<400),`${name}: alle starten an der eigenen Basis`,st.home);
     check(st.k3.on&&st.k3.cores===ns&&st.btn&&st.pills===ns,`${name}: Kerne in 3D, Basis-Knopf und Anzeige der Basen da`,{k3:st.k3,knopf:st.btn,anzeige:st.pills});
   }
+  // Seit 0.19 ist das Raketenfeld viel größer: Maße, jede freie Stelle erreichbar (Raster, nach dem die Bots laufen), Schrott-Stellen frei, Schatten über der ganzen Karte
+  {const k=await p.evaluate(()=>{const G=__T.G(),m=G.map,s=G.rk.sides[0],{GW,GH,CS,block}=__T.grid(),cell=(x,y)=>Math.min(GH-1,Math.floor(y/CS))*GW+Math.min(GW-1,Math.floor(x/CS));
+     const c0=cell(s.sp[0][0],s.sp[0][1]),seen=new Uint8Array(GW*GH),q=[c0];seen[c0]=1;
+     for(let h=0;h<q.length;h++){const c=q[h],ci=c%GW,cj=(c/GW)|0;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=GW||nj>=GH)continue;const n=nj*GW+ni;if(!seen[n]&&!block[n]){seen[n]=1;q.push(n)}}}
+     let frei=0,weg=0;for(let i=0;i<GW*GH;i++)if(!block[i]){frei++;if(!seen[i])weg++}
+     return{W:Math.round(m.sz[0]*1.25),H:Math.round(m.sz[1]*1.25),waende:m.w.length,huetten:(m.huts||[]).length,tuerme:m.w.filter(w=>w[4]==='T').length,frei,weg,
+       schrott:m.rkScrap.length,schrottGesperrt:m.rkScrap.filter(([x,y])=>block[cell(x,y)]||!seen[cell(x,y)]).length,schatten:__T.sunOut()}});
+   check(k.W===7000&&k.H===4375&&k.waende>150&&k.huetten===4&&k.tuerme===4,'Raketenfeld: viel größer (7000 × 4375) mit Dorf, vier Türmen und vier Hütten',k);
+   check(k.weg===0&&k.schrott>=40&&k.schrottGesperrt===0,'Raketenfeld: jede freie Stelle ist von der Basis aus erreichbar, alle Schrott-Stellen liegen frei',k);
+   check(k.schatten===0,'Raketenfeld: die Schatten der Sonne reichen über die ganze Karte',k)}
 
   // Die Leben-Einstellung anderer Spielarten (hier 200 %) gilt im Raketenkrieg nicht – für niemanden (früher bekam nur der eigene Spieler sie)
   await p.evaluate(()=>{__T.opt.hp=200});await start(t,1);

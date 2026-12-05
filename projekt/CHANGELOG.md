@@ -21,7 +21,6 @@
 - Bots, die angreifen, bleiben länger beim Angriff, weil der Weg zur gegnerischen Basis länger ist.
 - Der Dunst über dem Raketenfeld beginnt weiter weg. So sieht man die ferne Basis noch.
 
-
 **Raketenkrieg: Siegesszene**
 - Fällt die letzte Basis, fliegt die Kamera in einem Bogen zur zerstörten Basis. Das Spiel läuft dabei in Zeitlupe.
 - Schwarze Kinobalken fahren ins Bild. Unten steht, welche Basis gefallen ist.
@@ -44,6 +43,7 @@
 - Nach einem Mausklick auf eine Karte bleibt sie nicht mehr ausgewählt. Vorher hätte die Leertaste sie noch einmal gekauft.
 - **Schatten auf großen Karten:** Auf den großen Karten (Blitz, Zombie-Bunker, Raketenfeld) fehlten auf der Seite zur Sonne die Schatten, im Raketenkrieg zum Beispiel an der Basis oben links. Die Sonne stand für so große Karten zu nah. Jetzt reichen die Schatten über die ganze Karte. Auf den kleinen Karten bleibt alles wie bisher.
 - **Häuser schneller gezeichnet:** Die Teile aller Häuser einer Karte werden jetzt zusammengefasst gezeichnet statt jedes Teil einzeln. Das Aussehen bleibt gleich. Das hilft vor allem auf Karten mit vielen Häusern, zum Beispiel dem neuen Raketenfeld mit seinem Dorf.
+- **Endbildschirm am Handy (quer):** „Revanche“ und „Menü“ lagen unter dem Bildschirmrand. Man musste erst nach unten scrollen. Jetzt bleiben die beiden Knöpfe unten am Bildschirm stehen. Tabelle und Belohnungen lassen sich darüber scrollen. Auf dem PC bleibt alles wie bisher.
 
 **Intro und Spielstart**
 - Das Intro ruckelt nicht mehr beim Lichtanschalten: Die Grafik-Bausteine werden vorher vorbereitet.
@@ -74,6 +74,16 @@
   - Namen wurden abgeschnitten.
   - Die Prozent-Anzeige der Reparatur verdeckte das Bild.
   - Stempel verdeckten den Namen.
+- `tests/raketen.js`, neue Prüfungen zum großen Raketenfeld:
+  - Die Karte ist 7000 × 4375 groß, mit Dorf, vier Wachtürmen und vier Hütten.
+  - Jede freie Stelle ist von der Basis aus erreichbar, so wie die Bots laufen. Alle Schrott-Stellen liegen frei.
+  - Die Schatten der Sonne reichen über die ganze Karte. Dafür hat `tests/lib.js` eine neue Hilfe (`sunOut`).
+- **Bilder angesehen:** Ich bin das neue Raketenfeld abgelaufen und habe Basis, Dorf, Ruinen, Wachturm, Hütte und den Platz in der Mitte fotografiert. Dabei habe ich nachgebessert:
+  - Zwei Mauerstücke überlappten sich.
+  - Ein Haus stand zu dicht an seinem gespiegelten Gegenstück.
+  - Einige Schrott-Stellen lagen in Wänden.
+- Die Häuser habe ich auf den anderen Karten vorher und nachher fotografiert: Sie sehen gleich aus.
+- Endbildschirm am Handy (quer) und am PC, in „Jeder gegen jeden“ und im Raketenkrieg: Die Knöpfe sind zu sehen, und ein echtes Tippen bzw. ein echter Klick auf „Revanche“ startet ein neues Match.
 
 ## 0.18.0-beta – Raketenkrieg: neue Grafik und Animationen
 
