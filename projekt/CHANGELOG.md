@@ -66,7 +66,7 @@
 
 **Nicht geprüft**
 - **Spielgefühl und Balance mit echten Menschen.** Abgestimmt wurde nur mit Bot-Matches. Ob Preise, Schaden und Spielzeit sich gut anfühlen, zeigt erst echtes Spielen.
-- **Online nur 2 gegen 2** mit zwei Test-Fenstern auf einem Rechner und eigenem Vermittlungsserver. 1 gegen 1 und Alle gegen alle online, vier echte Menschen und echte Internet-Verbindungen (Verzögerung, Aussetzer) sind nicht getestet.
+- **Online ausführlich nur 2 gegen 2**, mit zwei Test-Fenstern auf einem Rechner und eigenem Vermittlungsserver. 1 gegen 1 und Alle gegen alle online nur in je einem Ablauf (Gast verlässt das Match bzw. beide Menschen scheiden aus). Vier echte Menschen und echte Internet-Verbindungen (Verzögerung, Aussetzer) sind nicht getestet.
 - **Echte Handys:** Antippen nur im Test-Browser mit nachgestelltem Finger (Querformat 844 × 390). Wie flüssig viele Raketen auf einem schwachen Handy laufen, ist nicht gemessen.
 - **Ton nicht angehört** (keine Lautsprecher).
 - Windows-exe nicht ausgeführt.
