@@ -2644,7 +2644,7 @@ function tryJump(p){if(p.jl>0){if(p.z<=0)dust(p,.25);else{ring(p.x,p.y,p.st.radi
 // touches: role m1/m2 (Laufen), look (Umsehen), fire (Feuern + Umsehen)
 const touches={},keys={},mouse={x:0,y:0,down:false};
 const crT=[false,false],look=[0,0],lookY=[0,0],jumpQ=[0,0],reloadQ=[0,0],gnQ=[0,0],lsm=[{x:0,y:0},{x:0,y:0}];const PMAX=.78;
-let lockOK=false,ownUnl=0,pzAuto=0,grabT=0,escT=0,escGrab=false;
+let lockOK=false,ownUnl=0,ownUnlP=false,pzAuto=0,grabT=0,escT=0,escGrab=false;
 const HUDDEF={fire:{x:.885,y:.69,s:1},jump:{x:.735,y:.86,s:.78},reload:{x:.935,y:.4,s:.66},crouch:{x:.745,y:.58,s:.66},ads:{x:.745,y:.4,s:.6},gren:{x:.955,y:.88,s:.58},stick:{x:.15,y:.7,s:1},fixed:0,alpha:.5};const HUDBT=['fire','jump','reload','crouch','ads','gren','stick'];
 function hudCfg(){const h=opt.hud&&typeof opt.hud==='object'?opt.hud:{};if(h.ads==null&&h.crouch&&typeof h.crouch==='object')h.ads={x:h.crouch.x,y:h.crouch.y>.3?h.crouch.y-.18:h.crouch.y+.18,s:.6};for(const k in HUDDEF)if(h[k]==null)h[k]=typeof HUDDEF[k]==='object'?{...HUDDEF[k]}:HUDDEF[k];opt.hud=h;return h}
 function btns(){const h=hudCfg(),r0=clamp(Math.min(sw,sh)*.11,30,46),o={};for(const k of HUDBT){const e=h[k];o[k]={x:clamp(e.x,.03,.97)*sw,y:clamp(e.y,.05,.97)*sh,r:r0*clamp(e.s,.4,2)*(k==='stick'?1.25:1)}}return o}
@@ -2677,16 +2677,18 @@ ui.addEventListener('pointermove',e=>{
 const up=e=>{if(G.view==='hud'){hudUp(e);return}if(e.pointerType==='mouse'){if(e.button===2)return;mouse.down=false;return}const s=touches[e.pointerId];if(s&&(s.role==='m1'||s.role==='m2')&&G.mode==='duo'&&performance.now()-s.t0<220&&s.mv<14)jumpQ[s.role==='m1'?0:1]++;delete touches[e.pointerId]};
 ui.addEventListener('pointerup',up);ui.addEventListener('pointercancel',up);
 // Das Spiel gibt die Maus selbst frei (Rundenende, Menüs, Chat …): merken, damit das nicht als „Esc gedrückt“ gilt
-function freeMouse(){ownUnl=performance.now();if(document.pointerLockElement)try{document.exitPointerLock()}catch(e){}}
+function freeMouse(){ownUnl=performance.now();if(document.pointerLockElement){ownUnlP=true;try{document.exitPointerLock()}catch(e){}}}
 // Maus (wieder) fangen. Der Browser erlaubt das nur kurz nach einem Klick oder Tastendruck; klappt es nicht, bleibt der Hinweis „Klick ins Bild“ stehen.
 function grabMouse(force){if(!fps()||!playing()||document.pointerLockElement||G.view==='hud')return;if(!force&&(coarse||paused||CHAT.open||document.querySelector('.ov.on')||rkMenuOn()))return;const n=performance.now();
   // Solange Esc noch gedrückt ist, nimmt der Browser eine frisch gefangene Maus beim Loslassen der Taste sofort wieder weg – deshalb erst danach fangen
   if(n-escT<1500){escGrab=true;return}escGrab=false;if(!force&&n-grabT<350)return;grabT=n;
   try{let r=ui.requestPointerLock&&ui.requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(()=>{try{const r2=ui.requestPointerLock();if(r2&&r2.catch)r2.catch(()=>{})}catch(_){}})}catch(_){try{const r3=ui.requestPointerLock();if(r3&&r3.catch)r3.catch(()=>{})}catch(__){}}}
 /* Bei Esc (und beim Wechsel in ein anderes Fenster) gibt der Browser die Maus selbst frei und reicht die Taste NICHT ans Spiel weiter.
-   Ohne diese Stelle lief das Spiel dann ohne Pause weiter und der Mauszeiger lag im Bild. */
-document.addEventListener('pointerlockchange',()=>{const was=lockOK;lockOK=document.pointerLockElement===ui;if(lockOK&&rkMenuOn())rkMenu(false);
-  if(was&&!lockOK&&performance.now()-ownUnl>400&&inGame()&&(G.state==='play'||G.state==='count')&&!paused&&G.view!=='hud'&&!CHAT.open&&!document.querySelector('.ov.on')){pzAuto=performance.now();togglePause(true)}});
+   Ohne diese Stelle lief das Spiel dann ohne Pause weiter und der Mauszeiger lag im Bild.
+   Hat das Spiel die Maus selbst freigegeben (ownUnlP), ist das keine Pause – auch wenn der Browser die Freigabe erst spät meldet
+   (langsame Geräte: über 400 ms; vorher ging das Spiel dann z. B. beim Öffnen des Basis-Menüs von selbst in die Pause). */
+document.addEventListener('pointerlockchange',()=>{const was=lockOK,own=ownUnlP;ownUnlP=false;lockOK=document.pointerLockElement===ui;if(lockOK&&rkMenuOn())rkMenu(false);
+  if(was&&!lockOK&&!own&&performance.now()-ownUnl>400&&inGame()&&(G.state==='play'||G.state==='count')&&!paused&&G.view!=='hud'&&!CHAT.open&&!document.querySelector('.ov.on')){pzAuto=performance.now();togglePause(true)}});
 // Esc: Pause auf, nochmal Esc: zurück ins Spiel. Liegt ein Fenster über dem Spiel (Einstellungen, Admin-Menü, Karten), schließt Esc dieses Fenster.
 function escKey(){if(kbWait||performance.now()-pzAuto<350)return;const on=q=>$(q).classList.contains('on');if(rkMenuOn()){rkMenu(false);return}
   if(on('#settings')){if(G.setIG)$('#setDone').click();return}if(on('#adm')){$('#admDone').click();if(!paused)grabMouse();return}if(on('#perkov')){$('#perkDone').click();grabMouse();return}

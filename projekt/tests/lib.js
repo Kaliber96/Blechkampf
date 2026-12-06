@@ -42,7 +42,11 @@ exports.open=async function(opts={}){
 // Startbildschirm wegtippen und Start-Popups schließen
 exports.toMenu=async function(t){const{p,ov}=t;await p.keyboard.press('Enter');await p.waitForTimeout(1500);
   for(let k=0;k<6;k++){const o=await ov();
-    if(o.includes('tutAsk')){await p.evaluate(()=>document.querySelector('#tutNo').click());await p.waitForTimeout(1300);continue}
+    if(o.includes('tutAsk')){await p.evaluate(()=>document.querySelector('#tutNo').click());await p.waitForTimeout(1300);
+      // Danach kommt der Tagesbonus (nach 0,6 s, auf einem stark belasteten Rechner auch später): abwarten, sonst geht er erst mitten im Test auf
+      for(let i=0;i<30&&await p.evaluate(()=>{const d=new Date(),h=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        return __T.PROG.day!==h&&document.querySelector('#menu').classList.contains('on')&&!document.querySelector('#daily.on')});i++)await p.waitForTimeout(100);
+      continue}
     if(o.includes('offPop')){await p.click('#offPop button:text-matches("^(Später|Later)$")');await p.waitForTimeout(600);continue}
     if(o.includes('daily')){await p.click('#daily button.big');await p.waitForTimeout(900);continue}break}};
 // Einzelspieler-Match in der Spielart gm starten und warten, bis gespielt wird

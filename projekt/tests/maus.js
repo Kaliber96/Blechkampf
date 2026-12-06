@@ -72,6 +72,19 @@ const wait=async(p,fn,ms=4000)=>{const t0=Date.now();for(;;){const v=await p.eva
     await esc(p);const g3=await wait(p,()=>!!document.pointerLockElement&&!document.querySelector('#pause').classList.contains('on'));s=await st(p);
     check(!!g3&&s.voll,'Nochmal Esc im Vollbild: zurück ins Spiel, Maus sofort wieder gefangen',s);
     await p.evaluate(()=>document.exitFullscreen().catch(()=>{}))}
+
+  console.log('\n5 · Langsames Gerät: Das Spiel gibt die Maus selbst frei, der Browser meldet es erst spät');
+  // Taste B öffnet im Raketenkrieg das Basis-Menü und gibt dafür die Maus frei. Stockt die Seite gleich danach (langsames Gerät),
+  // kommt die Meldung des Browsers erst nach über 400 ms. Bis 0.23 hielt das Spiel das für ein Esc und ging von selbst in die Pause.
+  await p.waitForTimeout(600);check(await L.start(t,'rak'),'Raketenkrieg startet');await p.waitForTimeout(800);
+  X('key w');const g4=await wait(p,()=>!!document.pointerLockElement);
+  await p.evaluate(()=>{window.__busy=1;addEventListener('keydown',e=>{if(e.code==='KeyB'&&window.__busy){window.__busy=0;const t=performance.now();while(performance.now()-t<700){}}})});
+  X('key b');await p.waitForTimeout(1200);s=await st(p);const bm=await p.evaluate(()=>__T.rk.MenuOn());
+  check(!!g4&&bm&&!s.maus&&!s.pause&&!s.steht,'Basis-Menü öffnen (B) bei stockender Seite: Maus frei, Menü offen, keine Pause',{...s,menue:bm,vorherGefangen:!!g4});
+  await esc(p);await p.waitForTimeout(700);s=await st(p);const bm2=await p.evaluate(()=>__T.rk.MenuOn());
+  check(!bm2&&!s.pause&&!s.steht,'Esc schließt das Basis-Menü, das Spiel läuft weiter',{...s,menue:bm2});
+  X('key w');const g5=await wait(p,()=>!!document.pointerLockElement);await esc(p);await p.waitForTimeout(700);s=await st(p);
+  check(!!g5&&!s.maus&&s.pause&&s.steht,'Danach öffnet Esc bei gefangener Maus wie gewohnt die Pause',s);
   if(t.errs.length)console.log('\n'+t.errs.slice(0,6).join('\n'));check(t.errs.length===0,'keine Fehlermeldungen im Verlauf',t.errs.slice(0,3));
   await t.close();done();
 })().catch(e=>{console.error(e);process.exit(1)});
