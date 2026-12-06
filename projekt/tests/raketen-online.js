@@ -2,13 +2,14 @@
 // Prüft: Start bei beiden, Basen und Anzeige beim Gast, Kaufen und Raketen vom Gast aus (der Gastgeber rechnet), viele Raketen auf einmal
 // (Paketgröße), Schaden an Basen kommt beim Gast an, Matchende bei beiden (mit Explosion beim Gast).
 // Seit 0.22 beim Gast: Ausbau per Taste, Tarnkappe (unsichtbar, später Alarm), Kampfroboter (Alarm, 3D, Bewegung, Akku), Versorgungsabwurf (Ansage, Kiste, Einsammeln).
+// Seit 0.22.1 beim Gast: Raketen-Einschlag mit dem neuen Explosions-Ton, ohne Granaten-Knall dazu.
 // Dazu mit neuen Fenstern: Gast verlässt ein 1 gegen 1 (seine Basis gibt auf), alle gegen alle (sind alle Menschen raus, endet das Match).
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
 (async()=>{
   const PORT=9600+Math.floor(Math.random()*300),srv=PeerServer({port:PORT,host:'127.0.0.1',path:'/'});
   const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
-  const mk=(nick,pid)=>L.open({peer,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
+  const mk=(nick,pid)=>L.open({peer,vp:{width:900,height:420},patch:s=>s.replace('window.__T={pub:','window.__T={SND,AU:()=>AU,pub:'),ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
   // Zwei neue Fenster: Lobby, Beitritt, Raketenkrieg in der gewünschten Aufstellung starten
   const paar=async(na,pa,nb,pb,rka)=>{const H=await mk(na,pa),C=await mk(nb,pb);await L.toMenu(H);await L.toMenu(C);
     await H.p.evaluate(()=>document.querySelector('#mpOnline').click());await H.p.waitForTimeout(300);await H.p.click('#mkLobby');const c=await wait(H.p,()=>__T.NET&&__T.NET.code);
@@ -49,6 +50,9 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   check(sieht&&sieht.q===0,'Gast: Kaufwunsch wurde bestätigt und ist erledigt',sieht);
 
   console.log('\n3 · Raketen vom Gast');
+  // Ton beim Gast mitschreiben (seit 0.22.1): Der Einschlag spielt die große Raketen-Explosion, nicht zusätzlich den Granaten-Knall (Größe 300)
+  await B.p.evaluate(()=>{const S=__T.SND,f=S.rkboom,g=S.boom;window.__rkx={log:[],f,g};S.rkboom=function(d,o){__rkx.log.push(o.kind);return f.apply(this,arguments)};
+    S.boom=function(d,o){__rkx.log.push('boom'+Math.round(o&&o.size||0));return g.apply(this,arguments)}});
   await B.p.keyboard.press('Digit7');await B.p.waitForTimeout(150);await B.p.keyboard.press('KeyB');
   const rH=await wait(A.p,()=>{const G=__T.G(),R=G.rk,g=G.players.find(p=>p.remote);const r=R.R.find(q=>q.own===g.i);return r&&{ty:r.ty,to:r.to,von:r.s,gast:g.rkS}},10000);
   check(rH&&rH.ty===1&&rH.von===rH.gast&&rH.to!==rH.gast,'Taste 7 beim Gast: Hammer startet beim Gastgeber auf die gegnerische Basis',rH);
@@ -60,6 +64,9 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const trf=await wait(A.p,h=>{const G=__T.G(),g=G.players.find(p=>p.remote),s=G.rk.sides.find(q=>q.i!==g.rkS);return s.hp<h&&!G.rk.R.length&&Math.round(s.hp)},20000,hp0);
   const trfC=await wait(B.p,h=>{const G=__T.G(),me=__T.me(),s=G.rk.sides.find(q=>q.i!==me.rkS);return s.hp<h&&Math.round(s.hp)},8000,hp0);
   check(trf&&trfC&&Math.abs(trf-trfC)<5,'Einschlag: Schaden an der gegnerischen Basis – beim Gast derselbe Stand',{gastgeber:trf,gast:trfC,vorher:hp0});
+  await wait(B.p,()=>window.__rkx.log.includes('L'),4000);
+  const tonC=await B.p.evaluate(()=>{const S=__T.SND,AU=__T.AU();S.rkboom=__rkx.f;S.boom=__rkx.g;return{ton:AU.ctx?AU.ctx.state:'kein Ton',log:__rkx.log.join(' ')}});
+  check(tonC.log.split(' ').includes('L')&&!tonC.log.split(' ').includes('boom300'),'Gast hört beim Einschlag die große Raketen-Explosion, ohne Granaten-Knall',tonC);
 
   console.log('\n3b · Neu in 0.22 beim Gast: Ausbau, Tarnkappe, Kampfroboter, Versorgungsabwurf');
   // Gegner-Bots stehen still (sie sollen den Abwurf nicht wegschnappen)

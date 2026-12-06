@@ -1,6 +1,7 @@
 // Raketenkrieg (Einzelspiel mit Bots): Aufstellungen, Schrott, Basis-Menü, Bauen, Raketen, Abwehr, Schild, EMP, Reparatur,
 // Kampf zu Fuß gegen Kern und Türme, Endspurt, Sieg und Niederlage, Aufräumen beim Verlassen, Handy-Ansicht und Englisch.
 // Seit 0.22 dazu: Ausbaustufen, Tarnkappe, Robo-Kapsel mit Kampfrobotern, Versorgungsabwurf.
+// Seit 0.22.1: Explosions-Ton (Klänge je Art, Vorberechnung, Abklingen, ferne Explosionen dumpfer, passende Explosion je Rakete, kein Granaten-Knall dazu).
 // Prüft die Spiel-Logik (Software-Rendering, wenige FPS) – Spielgefühl und Balance kann dieser Test nicht beurteilen.
 const L=require('./lib.js');const{check,done}=L;
 // Schritte direkt in der Spiel-Logik vorspulen (schneller als in Echtzeit); f: Prüfung nach jedem Schritt, true = anhalten
@@ -17,7 +18,10 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   for(const q of G.players){q.hp=q.st.maxHp}});
 
 (async()=>{
-  const t=await L.open({vp:{width:960,height:540}});const{p}=t;await L.toMenu(t);
+  // rkx: Zugriff auf die Raketen-Explosionen (seit 0.22.1) – Klänge, Vorberechnung, Töne, Granaten-Explosion
+  const t=await L.open({vp:{width:960,height:540},patch:s=>s.replace('window.__T={pub:','window.__T={rkx:{get B(){return RKXB},P:RKXP,K:RKXK,Buf:(k,v)=>rkXBuf(k,v),'+
+    'Prep:()=>{for(const k in RKXB)delete RKXB[k];clearTimeout(rkXJ);rkXJ=null;rkXPrep()},SND,AU:()=>AU,setNow:v=>{NOW=v},explode:(x,y,r,d,q)=>explode(x,y,r,d,q)},pub:')});
+  const{p}=t;await L.toMenu(t);
 
   console.log('\n1 · Start in allen Aufstellungen');
   for(const[a,n,ns,hp,teams,name]of[[1,2,2,4000,false,'1 gegen 1'],[2,4,2,5000,true,'2 gegen 2'],[4,4,4,4000,false,'Alle gegen alle']]){
@@ -201,6 +205,54 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   check(st.v===600,'Im Endspurt bringt der Abwurf 600 Schrott',st);
   check(st.bot&&st.plus>=400,'Bots laufen zum Abwurf und schnappen ihn',st);
 
+  console.log('\n3c · Neu in 0.22.1: Explosions-Ton');
+  // Raketen-Explosionen sind fertig berechnete Klänge: 6 Arten (S klein, M mittel, L groß, X riesig, C Kern, A Abschuss in der Luft), zusammen 9 Varianten.
+  // Gemessen wird nur – ob es nach einer richtig fetten Explosion klingt, kann kein Test hören.
+  await ruhe(p);
+  st=await p.evaluate(()=>{const X=__T.rkx;if(!X.AU().ctx)return{ton:false};X.Prep();const B=X.B;return{ton:true,n:Object.keys(B).length,sofort:Object.keys(B).filter(k=>B[k].ok).length}});
+  {const t0=Date.now();let n=-1;while(st.ton&&Date.now()-t0<60000){n=await p.evaluate(()=>{const B=__T.rkx.B;return Object.keys(B).filter(k=>B[k].ok).length});if(n===9)break;await p.waitForTimeout(250)}
+    st.fertig=n;st.sekunden=+((Date.now()-t0)/1000).toFixed(1)}
+  check(st.ton&&st.n===9&&st.sofort===0&&st.fertig===9,'Beim Start werden 9 Explosions-Klänge nach und nach im Hintergrund berechnet',st);
+  // Jeder Klang: gültige Zahlen, Spitze höchstens 1, kräftiger Anfang, Abklingen, Anteil 150–1500 Hz (den spielen auch Handy- und Laptop-Lautsprecher)
+  st=await p.evaluate(()=>{const X=__T.rkx,o={};
+    for(const k in X.P)for(let v=0;v<X.P[k].nv;v++){const b=X.Buf(k,v),sr=b.sampleRate,n=b.length,ch=[b.getChannelData(0),b.getChannelData(1)];
+      const rms=(a,e)=>{let s=0,c=0;for(const d of ch)for(let i=Math.floor(a*sr);i<Math.min(n,Math.floor(e*sr));i++){s+=d[i]*d[i];c++}return Math.sqrt(s/Math.max(1,c))};
+      let ok=true,pk=0,eT=0,eB=0;const kh=1/(1+2*Math.PI*150/sr),al=1/(1+sr/(2*Math.PI*1500));
+      for(const d of ch){let h1=0,h2=0,x1=0,y1=0,l1=0,l2=0;for(let i=0;i<n;i++){const x=d[i];if(!Number.isFinite(x)){ok=false;continue}pk=Math.max(pk,Math.abs(x));eT+=x*x;
+        const a=kh*(h1+x-x1);x1=x;const c=kh*(h2+a-y1);y1=a;h1=a;h2=c;l1+=al*(c-l1);l2+=al*(l1-l2);eB+=l2*l2}}
+      const a=rms(0,.4);o[k+v]={s:+(n/sr).toFixed(2),ok,pk:+pk.toFixed(3),anfang:+a.toFixed(3),nach1s:+(rms(1,1.4)/a).toFixed(3),ende:+(rms(n/sr*.95,n/sr)/a).toFixed(4),mitte:+(eB/Math.max(1e-9,eT)).toFixed(3)}}
+    return o});
+  {const W=Object.entries(st),len=k=>st[k+'0']&&st[k+'0'].s,kurz=f=>W.map(([k,w])=>k+':'+f(w)).join(' ');
+    check(W.length===9&&W.every(([,w])=>w.ok&&w.pk<=1&&w.anfang>=.15),'Alle 9 Klänge: gültig, nichts übersteuert, kräftiger Anfang',kurz(w=>w.pk+'/'+w.anfang));
+    check(len('A')<len('S')&&len('S')<len('M')&&len('M')<len('L')&&len('L')<len('X')&&len('X')<len('C'),'Je größer die Explosion, desto länger der Klang (Abschuss in der Luft am kürzesten, Kern am längsten)',kurz(w=>w.s+'s'));
+    check(W.every(([,w])=>w.nach1s<.7&&w.ende<.02),'Die Klänge klingen ab: nach 1 s leiser als am Anfang, am Ende fast still',kurz(w=>w.nach1s+'/'+w.ende));
+    check(W.every(([,w])=>w.mitte>=.15),'Genug Klang zwischen 150 und 1500 Hz, nicht nur tiefes Grollen',kurz(w=>w.mitte))}
+  // Ferne Explosionen: ohne Lautsprecher gerechnet (dieselbe Explosion aus 200 und aus 3500 Einheiten Entfernung)
+  st=await p.evaluate(async()=>{const X=__T.rkx;if(!window.OfflineAudioContext)return null;const sr=44100,r={};
+    for(const[n,d]of[['nah',200],['fern',3500]]){const off=new OfflineAudioContext(1,sr*2,sr),g=off.createGain();g.connect(off.destination);X.setNow(.02);X.SND.rkboom(g,{kind:'M',d,v:0});
+      const x=(await off.startRendering()).getChannelData(0),k=1/(1+2*Math.PI*2000/sr);let e=0,h=0,h1=0,h2=0,x1=0,y1=0;
+      for(let i=0;i<x.length;i++){e+=x[i]*x[i];const a=k*(h1+x[i]-x1);x1=x[i];const c=k*(h2+a-y1);y1=a;h1=a;h2=c;h+=c*c}r[n]={hoehen:+(h/Math.max(1e-9,e)).toFixed(4),pegel:+Math.sqrt(e/x.length).toFixed(3)}}
+    return r});
+  check(st&&st.nah.pegel>.01&&st.fern.pegel>.01&&st.fern.hoehen<st.nah.hoehen*.3,'Ferne Explosionen klingen dumpfer (deutlich weniger Höhen) als nahe',st);
+  // Welche Explosion erklingt: je Rakete die passende, beim Abschuss in der Luft und bei zerstörten Bauwerken eigene – und kein Granaten-Knall mehr dazu
+  await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),X=__T.rkx,S=X.SND,AU=X.AU();if(!AU.ctx||AU.ctx.state!=='running')return{aus:AU.ctx?AU.ctx.state:'kein Ton'};
+    const foe=G.players.find(q=>q.rkS!==me.rkS),fs=R.sides[foe.rkS],ms=R.sides[me.rkS],log=[],alt={rkboom:S.rkboom,boom:S.boom},zuf=Math.random,r={};
+    // Protokoll: Art der Explosion, „?“ = ohne passende Entfernung (die Basis des Gegners ist weit weg)
+    S.rkboom=function(d,o){log.push(o.kind+(o.d>1500?'':'?'));return alt.rkboom.apply(this,arguments)};S.boom=function(){log.push('boom');return alt.boom.apply(this,arguments)};
+    const los=k=>{log.length=0;fs.hp=fs.mhp;me.cash=5000;__T.rk.Buy(me,k);__T.rk.run(20*60,1/60,()=>!R.R.length);return log.join(' ')};
+    try{me.x=ms.x;me.y=ms.y;r.spatz=los(5);r.hammer=los(6);r.schwarm=los(7);r.titan=los(9);r.tarnkappe=los(10);r.robo=los(11);R.D=[];
+      // Abschuss: Der Gegner baut zwei Raketenabwehren, jeder Schuss trifft (Zufall festgelegt)
+      foe.cash=600;__T.rk.Buy(foe,1);__T.rk.Buy(foe,1);Math.random=()=>.1;r.abschuss=los(5);Math.random=zuf;
+      log.length=0;const b=fs.slots.find(z=>z.b);if(b)__T.rk.HurtB(b.b,1e6,null);r.bauwerk=log.join(' ');
+      log.length=0;X.explode(me.x+300,me.y,100,0,null);r.granate=log.join(' ')}
+    finally{S.rkboom=alt.rkboom;S.boom=alt.boom;Math.random=zuf}
+    return r});
+  check(st.spatz==='M'&&st.hammer==='L'&&st.schwarm==='S S S S S S'&&st.titan==='X'&&st.tarnkappe==='M'&&st.robo==='S',
+    'Einschlag: je Rakete die passende Explosion (Schwarm 6× klein, Spatz und Tarnkappe mittel, Hammer groß, Titan riesig), ohne Granaten-Knall',st);
+  check(st.abschuss==='A'&&st.bauwerk==='M','Abschuss in der Luft und zerstörtes Bauwerk: eigene Explosionen',{abschuss:st.abschuss,bauwerk:st.bauwerk});
+  check(st.granate==='boom','Normale Granaten-Explosionen knallen wie bisher',st.granate);
+
   console.log('\n4 · Zu Fuß: Kern und Türme beschießen, Türme schießen zurück');
   await ruhe(p);
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=R.sides.find(s=>s.i!==me.rkS);const a=Math.atan2(G.map.sz[1]*.625-foe.y,G.map.sz[0]*.625-foe.x);
@@ -232,6 +284,9 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),mine=R.sides[me.rkS],h=mine.hp;__T.rk.HurtCore(mine,500,G.players.find(q=>q.rkS!==me.rkS));return{over:R.over,vorher:h,nachher:mine.hp}});
   check(st.over&&st.nachher===st.vorher,'Nach dem Matchende nimmt keine Basis mehr Schaden',st);
   for(const[a,name]of[[1,'1 gegen 1'],[2,'2 gegen 2']]){await start(t,a);await ruhe(p);
+    // Ton der Zerstörung mitschreiben (seit 0.22.1: große Kern-Explosion, danach Folgeexplosionen)
+    if(a===1)await p.evaluate(()=>{const S=__T.rkx.SND,f=S.rkboom,g=S.boom;window.__rkx={log:[],f,g};
+      S.rkboom=function(d,o){__rkx.log.push(o.kind);return f.apply(this,arguments)};S.boom=function(){__rkx.log.push('boom');return g.apply(this,arguments)}});
     st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=R.sides.find(s=>s.i!==me.rkS);const fp=G.players.find(q=>q.rkS===foe.i);fp.cash=1000;__T.rk.Buy(fp,0);
       const w=foe.w,b=foe.slots.find(z=>z.b).b;__T.rk.HurtCore(foe,1e6,me);
       return{out:foe.out,wand:G.map.solid.includes(w)||G.map.solid.includes(b.w),geb:foe.slots.filter(z=>z.b).length,state:G.state,winTeam:G.winTeam,rw:G.rw&&G.rw.name,me:me.name,team:me.team,score:me.score}});
@@ -243,6 +298,8 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
       check(f1.on&&f1.body&&f1.ts<.3,'Siegesszene startet: Zeitlupe und Kinobalken',f1);
       check(f2.on&&!f2.ende&&ab<11&&f2.cam[1]>2&&f2.hud==='0'&&f2.knopf==='0','Siegesszene: Kamera vor der zerstörten Basis, Anzeigen ausgeblendet, Endbildschirm noch nicht da',{...f2,abstand:+ab.toFixed(1)})}
     const tx=await endTitel(p),dauer=Date.now()-t0;
+    if(a===1){const kl=await p.evaluate(()=>{const S=__T.rkx.SND,AU=__T.rkx.AU();S.rkboom=__rkx.f;S.boom=__rkx.g;return{ton:AU.ctx?AU.ctx.state:'kein Ton',log:__rkx.log.join(' ')}}),w=kl.log.split(' '),i=w.indexOf('C');
+      check(i>=0&&w.length-i>=4&&!w.includes('boom'),'Basis zerstört: große Kern-Explosion, danach Folgeexplosionen (ohne Granaten-Knall)',kl)}
     if(a===1){const f3=await p.evaluate(()=>__T.rk.Fin());check(dauer>=4500&&dauer<9000&&!f3.body&&f3.ts===1,'Endbildschirm kommt nach der Siegesszene (gut 5 Sekunden), danach normale Geschwindigkeit',{ms:dauer,...f3})}
     check(st.out&&!st.wand&&st.geb===0,`${name}: zerstörter Kern – Basis raus, Gebäude und Hindernisse weg`,st);
     check(st.state==='over'&&(a===2?st.winTeam===st.team:st.rw===st.me)&&/Basis zerstört/.test(tx),`${name}: wer die letzte gegnerische Basis zerstört, gewinnt`,{winTeam:st.winTeam,sieger:st.rw,ende:tx.slice(0,100)});
