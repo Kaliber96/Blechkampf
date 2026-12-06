@@ -2,7 +2,7 @@
 const L=require('./lib.js');const{check}=L;
 (async()=>{
   console.log('8) Zombie-Modus');
-  const t=await L.open({vp:{width:480,height:270},patch:s=>s.replace('window.__T={','window.__T={ZB,ZVB,ZVA,audNew,sfxT:sfx,SND,SVOL,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},zmDress,mkZombie,')});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
+  const t=await L.open({vp:{width:480,height:270},patch:s=>s.replace('window.__T={','window.__T={ZB,ZVB,ZVA,zvIdle:()=>!zvBusy&&!ZVQ.length,audNew,sfxT:sfx,SND,SVOL,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},zmDress,mkZombie,')});const p=t.p;await L.toMenu(t);check(await L.start(t,'zm'),'Zombie-Modus startet');
   const def=await p.evaluate(()=>{const d=__T.zm.Def(),Z=__T.G().zm;return{rooms:d.rooms.length,names:d.names.length,doors:d.doors.length,doorWalls:d.doors.filter(x=>x.w&&x.w[4]==='D').length,win:d.win.length,st:d.st.length,wb:d.st.filter(s=>s.t==='w').length,perk:d.st.filter(s=>s.t==='perk').length,W:__T.G().map.sz,wbN:Z.wb.length,dO:Z.dO.length}});
   check(def.rooms===14&&def.names===14&&def.doors===19&&def.doorWalls===19&&def.win===24&&def.wb===14&&def.perk===6&&def.wbN===24&&def.dO===19,'Karte: 14 Bereiche, 19 Türen, 24 Fenster, 14 Wandkäufe, 6 Getränke',def);
   // Erreichbarkeit über das Wegfindungs-Gitter: vor dem Öffnen nur die Zentrale, danach alle Bereiche
@@ -108,6 +108,7 @@ const L=require('./lib.js');const{check}=L;
       for(let i=0;i<100&&!need.every(k=>B[k]&&B[k].length===3);i++)await w(200);
       const r={fertig:need.filter(k=>B[k]&&B[k].length===3).length,von:need.length,schlecht:[]};
       for(const k in B)for(const b of B[k]){const d=b.getChannelData(0);let pk=0,nan=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v;if(!isFinite(d[i]))nan++}if(nan||!(pk>.02&&pk<.95))r.schlecht.push([k,+pk.toFixed(3),nan])}
+      for(let i=0;i<100&&!__T.zvIdle();i++)await w(200);   // laufende Hintergrund-Berechnungen erst fertig werden lassen
       const AU=__T.AU();if(!AU.ctx)return r;const a=AU.ctx,M=['createOscillator','createBiquadFilter','createGain','createBufferSource','createStereoPanner'],alt={};let n=0;
       for(const m of M){alt[m]=a[m];a[m]=function(){n++;return alt[m].apply(a,arguments)}}
       try{const g=alt.createGain.call(a);g.gain.value=0;g.connect(a.destination);

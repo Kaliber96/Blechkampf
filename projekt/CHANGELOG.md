@@ -44,6 +44,7 @@
 - **Schatten auf großen Karten:** Auf den großen Karten (Blitz, Zombie-Bunker, Raketenfeld) fehlten auf der Seite zur Sonne die Schatten, im Raketenkrieg zum Beispiel an der Basis oben links. Die Sonne stand für so große Karten zu nah. Jetzt reichen die Schatten über die ganze Karte. Auf den kleinen Karten bleibt alles wie bisher.
 - **Häuser schneller gezeichnet:** Die Teile aller Häuser einer Karte werden jetzt zusammengefasst gezeichnet statt jedes Teil einzeln. Das Aussehen bleibt gleich. Das hilft vor allem auf Karten mit vielen Häusern, zum Beispiel dem neuen Raketenfeld mit seinem Dorf.
 - **Endbildschirm am Handy (quer):** „Revanche“ und „Menü“ lagen unter dem Bildschirmrand. Man musste erst nach unten scrollen. Jetzt bleiben die beiden Knöpfe unten am Bildschirm stehen. Tabelle und Belohnungen lassen sich darüber scrollen. Auf dem PC bleibt alles wie bisher.
+- **Tutorial startete nicht:** Seit der neuen Blende beim Spielstart beginnt das Spiel etwa 0,2 Sekunden später. Das Tutorial prüfte zu früh, ob die Trainingshalle schon läuft, und blieb deshalb aus: Man stand in der Halle ohne Anleitung. Jetzt beginnt es, sobald die Halle wirklich läuft. Den Fehler hat der Testlauf vor der Veröffentlichung gefunden, er war in keiner veröffentlichten Fassung.
 
 **Intro und Spielstart**
 - Das Intro ruckelt nicht mehr beim Lichtanschalten: Die Grafik-Bausteine werden vorher vorbereitet.
@@ -84,6 +85,8 @@
   - Einige Schrott-Stellen lagen in Wänden.
 - Die Häuser habe ich auf den anderen Karten vorher und nachher fotografiert: Sie sehen gleich aus.
 - Endbildschirm am Handy (quer) und am PC, in „Jeder gegen jeden“ und im Raketenkrieg: Die Knöpfe sind zu sehen, und ein echtes Tippen bzw. ein echter Klick auf „Revanche“ startet ein neues Match.
+- `tests/zombies.js`: Die Prüfung der Zombie-Stimmen wartet jetzt, bis das Spiel seine Hintergrund-Berechnung beendet hat. Vorher konnte eine gerade laufende Berechnung den Vorrat während der Prüfung wieder auffüllen. Das war ein Zeitproblem im Test, kein Fehler im Spiel.
+- `tests/klettern.js`: Die Prüfung „Türme und Hütten stehen gespiegelt“ nimmt jetzt die echte Kartengröße. Mit der fest eingetragenen Größe galt das große Raketenfeld fälschlich als ungespiegelt. Im Fehlerfall nennt der Test nur noch die betroffenen Karten.
 
 ## 0.18.0-beta – Raketenkrieg: neue Grafik und Animationen
 
