@@ -209,10 +209,13 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   // Raketen-Explosionen sind fertig berechnete Klänge: 6 Arten (S klein, M mittel, L groß, X riesig, C Kern, A Abschuss in der Luft), zusammen 9 Varianten.
   // Gemessen wird nur – ob es nach einer richtig fetten Explosion klingt, kann kein Test hören.
   await ruhe(p);
-  st=await p.evaluate(()=>{const X=__T.rkx;if(!X.AU().ctx)return{ton:false};X.Prep();const B=X.B;return{ton:true,n:Object.keys(B).length,sofort:Object.keys(B).filter(k=>B[k].ok).length}});
+  // Reihenfolge: zuerst die Klänge, die früh im Match vorkommen. Fehlt eine Variante noch, springt eine fertige derselben Art ein; gibt es keine, wird sofort gerechnet.
+  st=await p.evaluate(()=>{const X=__T.rkx;if(!X.AU().ctx)return{ton:false};X.Prep();const B=X.B,r={ton:true,n:Object.keys(B).length,sofort:Object.keys(B).filter(k=>B[k].ok).length,reihe:Object.keys(B).join(' ')};
+    const m0=X.Buf('M',0);r.ersatz=!!m0&&B.M0.ok&&X.Buf('M',1)===m0&&!B.M1.ok;return r});
   {const t0=Date.now();let n=-1;while(st.ton&&Date.now()-t0<60000){n=await p.evaluate(()=>{const B=__T.rkx.B;return Object.keys(B).filter(k=>B[k].ok).length});if(n===9)break;await p.waitForTimeout(250)}
     st.fertig=n;st.sekunden=+((Date.now()-t0)/1000).toFixed(1)}
   check(st.ton&&st.n===9&&st.sofort===0&&st.fertig===9,'Beim Start werden 9 Explosions-Klänge nach und nach im Hintergrund berechnet',st);
+  check(st.reihe==='M0 S0 A0 L0 M1 S1 A1 X0 C0'&&st.ersatz,'Die früh gebrauchten Klänge zuerst; fehlt eine Variante noch, spielt eine fertige derselben Art',{reihe:st.reihe,ersatz:st.ersatz});
   // Jeder Klang: gültige Zahlen, Spitze höchstens 1, kräftiger Anfang, Abklingen, Anteil 150–1500 Hz (den spielen auch Handy- und Laptop-Lautsprecher)
   st=await p.evaluate(()=>{const X=__T.rkx,o={};
     for(const k in X.P)for(let v=0;v<X.P[k].nv;v++){const b=X.Buf(k,v),sr=b.sampleRate,n=b.length,ch=[b.getChannelData(0),b.getChannelData(1)];

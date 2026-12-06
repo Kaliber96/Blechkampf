@@ -1,5 +1,66 @@
 # Änderungsprotokoll
 
+## 0.22.1-beta – Raketenkrieg: fette Explosionen
+
+**Wunsch von Kaliber96:**
+- „Kannst du die Einschlagsounds von den Raketen verbessern, dass das auch anhört wie eine richtig fette Explosion und nicht wie, als wenn einer eine Backpfeife kriegt?“
+
+**Neuer Explosions-Ton**
+- Raketen-Einschläge klingen jetzt nach einer großen Explosion: ein harter Knall, ein tiefes Grollen, ein Feuerball, der ausrollt, herabregnende Trümmer und Splitter und ein Echo aus der Umgebung.
+  - Vorher war nach gut einer halben Sekunde fast alles vorbei. Jetzt hallt ein normaler Einschlag etwa 2 Sekunden nach, ein Titan fast 4 Sekunden.
+- Jede Rakete hat ihre passende Explosion:
+  - Schwarm und Robo-Kapsel: klein. Schlagen viele kurz hintereinander ein, wird jede weitere etwas leiser, damit es kein Brei wird.
+  - Spatz und Tarnkappe: mittel.
+  - Hammer: groß.
+  - Titan: riesig, mit langem Nachgrollen.
+- Abschuss in der Luft (die Raketenabwehr trifft): eigener, kürzerer Knall mit wegfliegenden Splittern, bei Hammer und Titan größer.
+- Zerstörtes Bauwerk: mittlere Explosion.
+- Zerstörte Basis: eigene, besonders lange Kern-Explosion. In der Siegesszene folgen Nachexplosionen und ein Schlussknall.
+- Entfernung: Ferne Explosionen klingen dumpfer und etwas tiefer, wie in echt. Man hört sie über die ganze Karte etwas besser als bisher.
+- Bei Raketen-Einschlägen spielte bisher zusätzlich der kleine Granaten-Knall mit. Der fällt weg, auch bei Gästen im Online-Spiel. Granaten klingen wie bisher.
+
+**So funktioniert es**
+- Die Explosionen werden nicht mehr jedes Mal aus einfachen Tönen zusammengesetzt. Es sind fertig berechnete Klänge: 6 Arten, die häufigen in 2 Varianten, zusammen 9.
+- Das Spiel berechnet sie beim Start eines Raketenkriegs im Hintergrund, in kleinen Häppchen mit Pausen dazwischen (auf einem schnellen PC je etwa 4 Millisekunden), damit nichts ruckelt. Sie brauchen etwa 6 MB Speicher.
+  - Zuerst kommen die Explosionen, die früh im Match vorkommen (Spatz, Schwarm, Abschuss, Hammer), Titan und zerstörte Basis zuletzt.
+  - Ist eine Variante beim Einschlag noch nicht fertig, spielt eine fertige derselben Art. Nur wenn es noch gar keine gibt, rechnet das Spiel sie sofort aus. Das kann auf langsamen Geräten einmal kurz stocken.
+- Lautstärke: Am lautesten Punkt sind die neuen Explosionen etwa so laut wie die alten (der Ton des Spiels hat eine Begrenzung, damit nichts übersteuert). Sie dauern aber länger und haben mehr Wumms.
+- Auf Handy- und Laptop-Lautsprechern sind sie meist lauter als vorher, weil mehr Klang in dem Bereich liegt, den kleine Lautsprecher spielen können.
+
+**Messungen** (ohne Lautsprecher gerechnet, über die ganze Ton-Kette des Spiels; Lautheit in LUFS, je höher, desto lauter; „Handy“ = ohne die tiefen Töne, die kleine Lautsprecher nicht spielen)
+
+| Fall | vorher | jetzt | Handy vorher | Handy jetzt |
+|---|---|---|---|---|
+| Einschlag nah | −14,1 | −15,1 | −21,5 | −20,7 |
+| Einschlag mittlere Entfernung | −20,6 | −19,3 | −27,8 | −24,5 |
+| Einschlag weit weg | −26,1 | −22,4 | −33,5 | −28,4 |
+| Hammer | −14,6 | −14,6 | −22,0 | −19,7 |
+| Titan | −13,1 | −13,4 | −20,6 | −19,3 |
+| Schwarm (6 Einschläge) | −10,9 | −14,1 | −17,9 | −18,9 |
+| Abschuss in der Luft | −27,6 | −23,3 | −34,3 | −25,8 |
+| Bauwerk zerstört | −21,7 | −15,8 | −28,6 | −21,8 |
+| Basis zerstört (Siegesszene) | −14,5 | −13,9 | −21,7 | −19,2 |
+
+- Vorher-Nachher-Hörproben gingen an Kaliber96.
+
+**Tests**
+- `tests/raketen.js`: neuer Abschnitt „Neu in 0.22.1: Explosions-Ton“ mit 10 Prüfungen, dazu 1 neue Prüfung bei „Sieg und Niederlage“.
+  - Beim Start eines Raketenkriegs werden die 9 Klänge im Hintergrund berechnet, nicht alle auf einmal, die früh gebrauchten zuerst. Fehlt eine Variante noch, spielt eine fertige derselben Art.
+  - Alle 9 Klänge: gültige Werte, nichts übersteuert (Spitze höchstens 0,95), kräftiger Anfang. Je größer die Explosion, desto länger der Klang: Abschuss in der Luft 2,2 s, klein 2,4 s, mittel 3,2 s, groß 4,2 s, Titan 6 s, Kern 7,5 s (jeweils mit dem leisen Ausklingen).
+  - Sie klingen ab: 1 Sekunde nach dem Knall sind sie deutlich leiser als am Anfang, am Ende fast still.
+  - Gut ein Fünftel bis knapp ein Drittel der Klang-Energie liegt zwischen 150 und 1.500 Hz (den Bereich spielen auch kleine Lautsprecher), es ist also nicht nur tiefes Grollen.
+  - Dieselbe Explosion aus 3.500 statt aus 200 Einheiten Entfernung hat nur noch etwa ein Fünftel der Höhen, klingt also dumpfer.
+  - Je Rakete die passende Explosion: Schwarm 6× klein, Spatz und Tarnkappe mittel, Hammer groß, Titan riesig, Robo-Kapsel klein. Abschuss in der Luft und zerstörtes Bauwerk haben eigene. Bei Raketen kein Granaten-Knall mehr dazu, normale Granaten knallen wie bisher.
+  - Basis zerstört: Kern-Explosion, danach zwei kleine, eine mittlere Folgeexplosion und der Schlussknall.
+  - Im Test dauerte die Vorberechnung aller 9 Klänge 44 Sekunden, weil der Test-Browser ohne Grafikkarte nur sehr wenige Bilder pro Sekunde schafft. Die reine Rechenzeit liegt hier bei etwa 0,3 Sekunden.
+- `tests/raketen-online.js`: neue Prüfung: Der Gast hört beim Einschlag einer Rakete die neue Explosion, ohne Granaten-Knall. Einzeln gelaufen: 35 Prüfungen, bestanden.
+- **Alle Spiel-Tests** (`npm test`, 17 Testdateien): ERGEBNIS
+  - `npm run test:maus` und `npm run test:dienst` liefen nicht: Maus, Zielen, Pause, Lobby und Freunde sind in dieser Version unverändert.
+- **Nicht geprüft:**
+  - Wie die Explosionen klingen, ist nur gemessen, nicht angehört. Die Hörproben zum Vergleich hat Kaliber96 bekommen.
+  - Echte Handys: wie es aus deren Lautsprechern klingt und wie lange die Vorberechnung dort dauert.
+  - Das Spielgefühl in echten Matches, zum Beispiel ob viele Explosionen auf einmal zu laut werden.
+
 ## 0.22.0-beta – Raketenkrieg: Ausbaustufen, Tarnkappe, Kampfroboter und Versorgungsabwurf
 
 **Wunsch von Kaliber96:**
