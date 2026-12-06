@@ -14,19 +14,21 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
   check(await L.start(t,'dm'),'Deathmatch läuft');
   await p.evaluate(()=>{const G=__T.G();G.admFreeze=true});   // Bots stehen still, damit nichts dazwischenkommt
   check(await p.evaluate(()=>__T.me().gn===2&&__T.gnMax()===2),'Zu Beginn 2 Granaten',await p.evaluate(()=>__T.me().gn));
-  await p.evaluate(()=>{__T.me().pt=0});
+  // Flugbahn je Spielbild mitschreiben (requestAnimationFrame), schon vor dem Wurf eingeschaltet
+  await p.evaluate(()=>{const m=__T.me();m.pt=0;window.__bahn=[];const f=()=>{const g=__T.G().grens.find(g=>g.th&&g.o===m);if(g)window.__bahn.push({h:g.h,x:g.x,y:g.y,t:g.t});window.__raf=requestAnimationFrame(f)};f()});
   await p.keyboard.press('KeyG');
-  const g0=await wait(p,()=>{const g=__T.G().grens.find(g=>g.th&&g.o===__T.me());return g?{h:g.h,x:g.x,y:g.y,t:g.t}:null},3000);
+  const g0=await wait(p,()=>{const b=window.__bahn;return b.length?{h:Math.round(b[0].h),x:b[0].x,y:b[0].y,t:b[0].t}:null},3000);
   check(!!g0,'G wirft eine Granate',g0);
   check(await p.evaluate(()=>__T.me().gn)===1,'Danach noch 1 Granate');
-  // Flugbahn: steigt erst, fällt dann und bleibt am Boden liegen
-  const H=[];for(let i=0;i<14;i++){const v=await p.evaluate(()=>{const g=__T.G().grens.find(g=>g.th);return g?{h:Math.round(g.h),x:g.x,y:g.y}:null});if(!v)break;H.push(v);await p.waitForTimeout(80)}
+  // Flugbahn: steigt erst, fällt dann und bleibt am Boden liegen (nach 0,95 s ist sie gelandet, der Knall kommt erst nach 1,7 s)
+  await p.waitForTimeout(950);
+  const H=await p.evaluate(()=>window.__bahn.map(v=>({h:Math.round(v.h),x:v.x,y:v.y})));
   const hs=H.map(v=>v.h),mx=Math.max(...hs),last=H[H.length-1]||{};
-  check(H.length>5&&mx>(g0?g0.h:0)+25&&hs[hs.length-1]<=12,'Fliegt im Bogen (steigt, fällt) und landet',hs.join(' '));
+  check(H.length>5&&mx>=hs[0]+25&&hs[hs.length-1]<=12,'Fliegt im Bogen (steigt, fällt) und landet',{start:hs[0],hoechst:mx,ende:hs[hs.length-1],bilder:H.length});
   check(g0&&last.x!=null&&Math.hypot(last.x-g0.x,last.y-g0.y)>60,'Fliegt ein Stück weit',g0&&last.x!=null?Math.round(Math.hypot(last.x-g0.x,last.y-g0.y)):null);
   // Gegner neben die gelandete Granate stellen → Knall nach gut 1,7 s trifft ihn stark
   const bot=await p.evaluate(()=>{const G=__T.G(),g=G.grens.find(g=>g.th),b=G.players.find(q=>q.bot&&q.alive);if(!g||!b)return null;b.x=g.x+12;b.y=g.y;b.vx=b.vy=0;return{hp:b.hp,i:b.i,t:g.t}});
-  const knall=await wait(p,()=>!__T.G().grens.some(g=>g.th),4000);
+  const knall=await wait(p,()=>!__T.G().grens.some(g=>g.th),4000);await p.evaluate(()=>cancelAnimationFrame(window.__raf));
   const hpB=await p.evaluate(i=>{const b=__T.G().players.find(q=>q.i===i);return b?{hp:Math.round(b.hp),alive:b.alive}:null},bot&&bot.i);
   check(!!knall&&!!bot&&bot.t>.3,'Zündet erst nach einer Weile (nicht sofort beim Landen)',bot&&bot.t.toFixed(2)+' s Rest');
   check(!!hpB&&(!hpB.alive||bot.hp-hpB.hp>=50),'Knall trifft den Gegner daneben stark (Schaden in der Mitte 70)',{vorher:bot&&bot.hp,nachher:hpB});
@@ -35,11 +37,17 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
   await p.evaluate(()=>{const m=__T.me();m.pt=-__T.PMAX;m.hp=m.st.maxHp});await p.waitForTimeout(900);   // Wartezeit zwischen zwei Würfen ist vorbei
   await p.keyboard.press('KeyG');
   check(await wait(p,()=>__T.G().grens.some(g=>g.th),2000)&&await p.evaluate(()=>__T.me().gn)===0,'Zweite Granate geworfen (kurz, Blick nach unten), jetzt 0');
-  await p.waitForTimeout(650);
-  // Warnzeichen: rotes Zeichen über dem Fadenkreuz (die Granate liegt genau vor einem)
-  const warn=await p.evaluate(()=>{const c=document.querySelector('#ui'),x=c.getContext('2d'),k=c.width/innerWidth,R=Math.min(innerWidth,innerHeight)*.17,cx=innerWidth/2,cy=innerHeight/2-R;let red=0;
-    for(let dx=-12;dx<=12;dx+=3)for(let dy=-12;dy<=12;dy+=3){const d=x.getImageData(Math.round((cx+dx)*k),Math.round((cy+dy)*k),1,1).data;if(d[3]>40&&d[0]>200&&d[1]<120&&d[2]<110)red++}return red});
-  check(warn>=4,'Warnzeichen am Fadenkreuz zeigt zur scharfen Granate',warn+' rote Punkte');
+  // Zündzeit hier verlängern: Das Messen des Warnzeichens dauert auf der Testmaschine (die Zündzeit selbst prüft Teil 1)
+  await p.evaluate(()=>{const g=__T.G().grens.find(g=>g.th);if(g)g.t=3.5});
+  await p.waitForTimeout(300);
+  // Warnzeichen: rotes Zeichen am Kreis um das Fadenkreuz, in Richtung der Granate (geradeaus = oben; prallt sie von einer Wand ab, eben seitlich).
+  // Viermal gemessen (das Zeichen pulsiert), der beste Wert zählt. Ein Block je Messung – Einzelpunkte lesen ist auf der Testmaschine langsam.
+  const warn=Math.max(...await p.evaluate(async()=>{const c=document.querySelector('#ui'),x=c.getContext('2d'),k=c.width/innerWidth,R=Math.min(innerWidth,innerHeight)*.17,out=[];
+    for(let n=0;n<4;n++){const m=__T.me(),g=__T.G().grens.find(g=>g.th);if(!g){out.push(0);continue}
+      const rel=Math.atan2(g.y-m.y,g.x-m.x)-m.aim,wx=innerWidth/2+Math.sin(rel)*R,wy=innerHeight/2-Math.cos(rel)*R;
+      const x0=Math.round((wx-12)*k),y0=Math.round((wy-12)*k),w=Math.round(25*k),d=x.getImageData(x0,y0,w,w).data;let red=0;
+      for(let yy=0;yy<w;yy+=3)for(let xx=0;xx<w;xx+=3){const i=(yy*w+xx)*4;if(d[i+3]>60&&d[i]>200&&d[i+1]<120&&d[i+2]<110)red++}out.push(red);await new Promise(r=>setTimeout(r,120))}return out}));
+  check(warn>=4,'Warnzeichen am Fadenkreuz zeigt in Richtung der scharfen Granate',warn+' rote Punkte');
   const self=await p.evaluate(()=>{const m=__T.me(),g=__T.G().grens.find(g=>g.th);if(!g)return null;m.x=g.x;m.y=g.y;m.vx=m.vy=0;return m.hp});
   await wait(p,()=>!__T.G().grens.some(g=>g.th),4000);
   const selfN=await p.evaluate(()=>Math.round(__T.me().hp));
