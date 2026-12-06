@@ -88,20 +88,32 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&me.alive},15000);
   const gnInfo=async()=>({gast:await B.p.evaluate(()=>{const G=__T.G(),me=G.players.find(p=>p.tag==='DU');return{lebt:!!(me&&me.alive),gn:me&&me.gn,gnc:__T.NET.gnc||0,fokus:document.activeElement&&document.activeElement.tagName,st:G.state}}),
     host:await A.p.evaluate(()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);let i=null;try{const q=__T.NET.pmap.get(rm.peer);i=q&&q.presence&&q.presence.i}catch(e){}return{lebt:rm.alive,gn:rm.gn,lastG:rm.lastG,i16:i&&i[16],st:G.state}})});
+  // Wächter auf beiden Seiten (seit 0.23): Er merkt sich jede geworfene Granate, auch wenn sie zwischen zwei Abfragen des Tests schon explodiert ist.
+  // Grund: Auf einem voll ausgelasteten Rechner stockt das Gast-Fenster gemessen bis zu 2,5 Sekunden am Stück – die Granate fliegt nur 1,7 Sekunden.
+  // Der Wächter sitzt dort, wo das Spiel die Liste der Granaten neu setzt (beim Gastgeber in jedem Bild, beim Gast bei jedem Spielstand vom Gastgeber).
+  const waechter=(p,host)=>p.evaluate(host=>{const G=__T.G();let a=G.grens;window.__gnW=null;
+    const sieh=x=>{if(window.__gnW)return;const me=G.players.find(p=>host?p.remote:p.tag==='DU');if(me&&x.some(g=>g.th&&(!host||g.o===me)))window.__gnW={gn:me.gn,t:Date.now()}};
+    Object.defineProperty(G,'grens',{configurable:true,enumerable:true,get:()=>a,set:v=>{sieh(a);a=v}})},host);
+  await waechter(A.p,true);await waechter(B.p,false);
   const gnG0=await A.p.evaluate(()=>__T.G().players.find(p=>p.remote).gn);
-  await B.p.keyboard.press('KeyG');
-  const gnH=await wait(A.p,()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);return G.grens.some(g=>g.th&&g.o===rm)?{gn:rm.gn}:null},15000);
-  check(!!gnH&&gnH.gn===gnG0-1,'Granate des Gastes: Der Gastgeber wirft sie für ihn',gnH?{vorher:gnG0,nachher:gnH.gn}:{vorher:gnG0,...await gnInfo()});
-  const gnC=await wait(B.p,()=>{const G=__T.G(),me=G.players.find(p=>p.tag==='DU'),g=G.grens.find(g=>g.th);return g&&me?{gn:me.gn,t:+g.t.toFixed(1)}:null},15000);
-  check(!!gnC&&gnC.gn===gnG0-1,'… der Gast sieht sie fliegen und hat eine weniger',gnC);
-  // Drückt der Gast G, während er tot ist, verfällt der Druck: Nach dem Wiedereinstieg fliegt nichts von selbst
+  const gnT0=Date.now();await B.p.keyboard.press('KeyG');
+  const gnH=await wait(A.p,()=>window.__gnW,30000);
+  check(!!gnH&&gnH.gn===gnG0-1,'Granate des Gastes: Der Gastgeber wirft sie für ihn',gnH?{vorher:gnG0,nachher:gnH.gn,nach:((gnH.t-gnT0)/1000).toFixed(1)+' s'}:{vorher:gnG0,...await gnInfo()});
+  const gnC=await wait(B.p,()=>window.__gnW,30000);
+  check(!!gnC&&gnC.gn===gnG0-1,'… der Gast sieht sie fliegen und hat eine weniger',gnC?{gn:gnC.gn,nach:((gnC.t-gnT0)/1000).toFixed(1)+' s'}:{vorher:gnG0,...await gnInfo()});
+  // Drückt der Gast G, während er tot ist, verfällt der Druck: Nach dem Wiedereinstieg fliegt nichts von selbst.
+  // 12 Sekunden bis zum Wiedereinstieg (sonst 4): Ein stockendes Gast-Fenster war sonst beim Druck schon wieder im Spiel – dann ist der Wurf richtig.
   await wait(A.p,()=>!__T.G().grens.some(g=>g.th),8000);
-  await A.p.evaluate(()=>{const rm=__T.G().players.find(p=>p.remote);rm.alive=false;rm.hp=0;rm.respT=4});
+  await A.p.evaluate(()=>{const rm=__T.G().players.find(p=>p.remote);rm.alive=false;rm.hp=0;rm.respT=12});
   const gnTot0=await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&!me.alive},10000);
+  await A.p.evaluate(()=>{window.__gnW=null});
   await B.p.keyboard.press('KeyG');
-  const gnLeb=await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&me.alive},20000);await B.p.waitForTimeout(3000);
-  const gnTot=await A.p.evaluate(()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);return{flug:G.grens.some(g=>g.th&&g.o===rm),gn:rm.gn}});
-  check(!!gnTot0&&!!gnLeb&&!gnTot.flug&&gnTot.gn===2,'Gast drückt G im Tod: nach dem Wiedereinstieg fliegt keine Granate von selbst',{tot:!!gnTot0,wieder:!!gnLeb,...gnTot});
+  const gnImTod=await B.p.evaluate(()=>{const me=__T.G().players.find(p=>p.tag==='DU');return!!me&&!me.alive});
+  const gnLeb=await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&me.alive},30000);await B.p.waitForTimeout(3000);
+  const gnTot=await A.p.evaluate(()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);return{flug:!!window.__gnW||G.grens.some(g=>g.th&&g.o===rm),gn:rm.gn}});
+  check(!!gnTot0&&gnImTod&&!!gnLeb&&!gnTot.flug&&gnTot.gn===2,'Gast drückt G im Tod: nach dem Wiedereinstieg fliegt keine Granate von selbst',{tot:!!gnTot0,imTod:gnImTod,wieder:!!gnLeb,...gnTot});
+  // Wächter wieder abbauen
+  for(const p of[A.p,B.p])await p.evaluate(()=>{const G=__T.G(),a=G.grens;Object.defineProperty(G,'grens',{value:a,writable:true,configurable:true,enumerable:true});window.__gnW=null});
   await A.p.evaluate(()=>{__T.G().admFreeze=false});
   // Klettern: Steht ein Roboter beim Host auf einer Kiste, muss der Gast ihn in derselben Höhe sehen – auch seinen eigenen.
   // Großzügige Wartezeit (30 s): In der Cloud-Testumgebung läuft das zweite Spielfenster (der Gast) zeitweise nur mit 0,3–10 Bildern pro Sekunde,
