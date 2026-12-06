@@ -7558,8 +7558,8 @@ function thRender(){if(!TH.q.length||!renderer)return;thInit();const pr=renderer
 function thSw(t,i,fb){if(!has3D)return fb;const k=thKey(t,i),wide=t==='w'||t==='g';if(TH.c[k])return`<span class="sw th${wide?' wide':''}" data-th="${k}" style="background-image:url(${TH.c[k]})"></span>`;
   if(TH.c[k]!==''&&!TH.busy[k]){TH.busy[k]=1;TH.q.push([t,i,k])}return fb.replace('<span class=','<span data-th="'+k+'" class=')}
 function openGarage(mode){musHold(5);$('#garage').classList.remove('gcol');opt.gmode=mode;if(mode==='shop'){PROG.shopSeen=dayStr(new Date());saveProg();setTimeout(renderProf,0)}G.try=null;$('#menu').classList.remove('on');$('#garage').classList.add('on');G.view='garage';renderGarage2()}
-function play(){unlock();if(!has3D)return;if(opt.mode==='online'){$('#menu').classList.remove('on');$('#nick').value=opt.nick||'';$('#netErr').textContent='';syncNetAvail();$('#net').classList.add('on');return}
-  blende(()=>{$('#menu').classList.remove('on');$('#end').classList.remove('on');setUi(true);for(const k in touches)delete touches[k];startMatch(opt.mode)})}
+function play(then){unlock();if(!has3D)return;if(opt.mode==='online'){$('#menu').classList.remove('on');$('#nick').value=opt.nick||'';$('#netErr').textContent='';syncNetAvail();$('#net').classList.add('on');return}
+  blende(()=>{$('#menu').classList.remove('on');$('#end').classList.remove('on');setUi(true);for(const k in touches)delete touches[k];startMatch(opt.mode);if(typeof then==='function')then()})}
 // Übergang mit Blende: Es wird kurz dunkel, dann baut das Spiel Karte und Grafik auf (das dauert auf manchen Geräten einen Moment)
 // und blendet erst danach auf – statt dass das Menü so lange stehen bleibt. Ein zweiter Klick währenddessen startet nichts doppelt.
 var BLD=0,BLC=null;function blende(fn){const b=$('#blende');if(BLD)return;if(!b){fn();return}BLD=1;b.classList.add('on');
@@ -7630,8 +7630,9 @@ const tutSteps=()=>TSTEPS.filter(s=>!(s.pcOnly&&(coarse||opt.adsm==='off')));
 function tutFirst(){if(PROG.tut||PROG.xp>0||PROG.day||!has3D||!$('#menu').classList.contains('on'))return false;$('#tutAsk').classList.add('on');return true}
 function tutShow(){const S=tutSteps(),st=S[TUT.i];if(!st)return;$('#tutN').textContent=`Tutorial · Schritt ${TUT.i+1} von ${S.length}`;$('#tutT').textContent=st.t;
   $('#tutD').innerHTML=esc(tr(coarse&&st.to?st.to:st.pc)).replace(/\{(\w+)\}/g,(m,a)=>'<kbd>'+esc(keyName(kbOf(a)))+'</kbd>');$('#tutP').style.width='0%';$('#tut').classList.remove('ok');$('#tut').classList.add('on')}
-function tutStart(){if(!has3D)return;['#tutAsk','#tutEnd','#settings','#menu'].forEach(o=>$(o).classList.remove('on'));G.setIG=false;if(!PROG.tut){PROG.tut=1;saveProg()}opt.mode='solo';opt.gm='train';syncMenu();play();
-  if(!inGame()||G.gm!=='lobby')return;const p=localPlayers()[0];Object.assign(TUT,{on:true,i:0,v:0,ok:0,la:p?p.aim:0,lx:p?p.x:0,ly:p?p.y:0,air:false,hp:-1,end:false});tutShow()}
+function tutStart(){if(!has3D)return;['#tutAsk','#tutEnd','#settings','#menu'].forEach(o=>$(o).classList.remove('on'));G.setIG=false;if(!PROG.tut){PROG.tut=1;saveProg()}opt.mode='solo';opt.gm='train';syncMenu();play(tutBegin)}
+// Erst wenn die Trainingshalle läuft (nach der Blende beim Spielstart)
+function tutBegin(){if(!inGame()||G.gm!=='lobby')return;const p=localPlayers()[0];Object.assign(TUT,{on:true,i:0,v:0,ok:0,la:p?p.aim:0,lx:p?p.x:0,ly:p?p.y:0,air:false,hp:-1,end:false});tutShow()}
 function tutStop(){TUT.on=false;$('#tut').classList.remove('on')}
 function tutDummyHp(){let h=0;for(const q of G.players)if(q.dummy)h+=q.alive?Math.max(0,q.hp):0;return h}
 function tutTick(dt){if(!TUT.on)return;if(!inGame()||G.gm!=='lobby'){tutStop();return}$('#tut').style.visibility=paused||TUT.end||document.querySelector('.ov.on')?'hidden':'';if(paused||TUT.end)return;const p=localPlayers()[0],S=tutSteps(),st=S[TUT.i];if(!p||!st)return;
