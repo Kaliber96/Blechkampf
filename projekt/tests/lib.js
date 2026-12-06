@@ -35,7 +35,8 @@ exports.open=async function(opts={}){
   // opts.https: als gesicherte Adresse laden – manche Browser-Funktionen (z. B. die Tastatur-Sperre im Vollbild) gibt es nur dort.
   const adr=(opts.https?'https':'http')+'://blechduell.test/';
   await p.route(adr+'**',r=>new URL(r.request().url()).pathname==='/'?r.fulfill({path:tmp,contentType:'text/html; charset=utf-8'}):r.fulfill({status:404,body:''}));
-  await p.goto(adr);await p.waitForTimeout(2500);
+  // opts.ladeMs: länger aufs Laden warten (Standard 30 s) – z. B. wenn schon mehrere Spielfenster gleichzeitig laufen (tests/sechs.js)
+  await p.goto(adr,{timeout:opts.ladeMs||30000});await p.waitForTimeout(2500);
   return{b,p,errs,file:tmp,ov:()=>p.evaluate(()=>[...document.querySelectorAll('.ov.on')].map(e=>e.id).join()),close:async()=>{await b.close();fs.rmSync(dir,{recursive:true,force:true})}};
 };
 // Startbildschirm wegtippen und Start-Popups schließen

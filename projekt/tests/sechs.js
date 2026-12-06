@@ -16,7 +16,8 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
   const NAMES=['Anna','Ben','Cem','Dora','Emil','Fiona'];
   const ohneBild=s=>s.replace('renderer.render(scene,c);','/* Test: Gast ohne 3D-Bild */');
-  const mk=k=>L.open({peer,vp:k?{width:740,height:360}:{width:900,height:420},...(k?{patch:ohneBild}:{}),
+  // Bis zu 2 Minuten Ladezeit je Fenster: Die schon offenen Fenster laufen weiter, auf dem Testrechner reichten 30 s nicht immer.
+  const mk=k=>L.open({peer,ladeMs:120000,vp:k?{width:740,height:360}:{width:900,height:420},...(k?{patch:ohneBild}:{}),
     ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid:'abcdef'.charAt(k).repeat(6)+'770'+k}),'blechduell-opt':JSON.stringify({mode:'solo',nick:NAMES[k],gfx:'schnell'})}});
   const W=[];for(let k=0;k<6;k++)W.push(await mk(k));for(const t of W)await L.toMenu(t);
   const [A,B]=W,F=W[5];
