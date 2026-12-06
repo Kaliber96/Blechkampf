@@ -1,5 +1,87 @@
 # Änderungsprotokoll
 
+## 0.25.0-beta – Raketenkrieg: Inferno, Magnet, Funkturm, Match-Bilanz
+
+**Wunsch von Kaliber96:**
+- „Kannst du mehr feautures zum raketenmodus hinzufügen und ihn allgemein weiter ausbauen“
+
+**Neue Rakete „Inferno“ (600 Schrott)**
+- Der Einschlag selbst ist schwach (etwas schwächer als ein Spatz), dafür brennt die getroffene Stelle 10 Sekunden lang (Kreis mit 3,4 m Radius).
+- Das Feuer schadet allem, was nicht zur Seite des Starters gehört:
+  - Kern: 55 Leben pro Sekunde. Ein Schild fängt den Schaden wie sonst ab, lädt aber nicht nach, solange es brennt.
+  - Bauwerke: 16 pro Sekunde. Spieler am Boden: 12 pro Sekunde. Kampfroboter: 25 pro Sekunde.
+  - Die eigenen Leute verbrennen nicht am eigenen Feuer.
+- Brennende Basis: Feuerteppich mit Flammen, Glut und Rauch, Knistern. Alarm „INFERNO IM ANFLUG!“ und „DEINE BASIS BRENNT!“, dazu die Restzeit.
+- Auf der Minikarte als oranger Kreis.
+
+**Neue Rakete „Magnet“ (400 Schrott)**
+- Kleiner Sprengkopf. Beim Einschlag verliert jeder Spieler der getroffenen Seite 30 % seines Schrotts (höchstens 500 pro Spieler).
+- Alles geht an den, der den Magneten gestartet hat. Hat er das Match verlassen, bekommt es ein anderer Spieler seiner Seite.
+- Lila Blitze und goldene Funken. Meldungen: „Magnet: +300 Schrott geklaut!“ bzw. „Magnet! Dir wurden 300 Schrott geklaut“ mit Alarm.
+
+**Funkturm in der Kartenmitte**
+- Auf dem Denkmal in der Mitte steht ein Funkmast. Solange eine Seite ihn hält, bekommt jeder ihrer Spieler 3 Schrott pro Sekunde zusätzlich (im Endspurt doppelt).
+- Einnehmen: Nur Spieler einer Seite stehen im Kreis um den Turm (3,2 m Radius).
+  - 7 Sekunden, um einen fremden Turm zu neutralisieren, noch einmal 7 Sekunden zum Einnehmen. Jeder weitere Spieler der Seite macht es 50 % schneller.
+  - Wer beim Einnehmen im Kreis steht, bekommt 100 Schrott und 2 Punkte.
+  - Stehen mehrere Seiten im Kreis, ist er umkämpft und nichts ändert sich. Steht niemand drin, geht ein angefangener Fortschritt langsam wieder zurück.
+- Fahne und Lichter in der Farbe der Seite, die ihn hält, Leuchtring am Boden, drehende Radarschüssel.
+- Anzeige oben neben den Basen (wem er gehört, Fortschritt), Zeile in der Bildmitte, solange man im Kreis steht, Symbol auf der Minikarte, Ansagen und Funkton beim Einnehmen und Verlieren.
+
+**Match-Bilanz am Endbildschirm**
+- Für jeden Spieler: gestartete und abgefangene Raketen, Schaden an gegnerischen Kernen, zerstörte Bauwerke, verdienter Schrott.
+  - Abgefangene Raketen zählen auch, wenn die eigene Raketenabwehr trifft.
+  - Verdienter Schrott: Einkommen, Belohnungen und Magnet. Start-Schrott und Admin-Schrott zählen nicht. Der Admin-Schrott bleibt damit auch hier unsichtbar.
+- Auszeichnungen für die Besten: Raketen-Ass (ab 3 Raketen), Abfangjäger (ab 2), Basis-Knacker (ab 300 Schaden), Abrissbirne (ab 2 Bauwerken), Schrottkönig, Funkturm-Held (ab 15 Sekunden am Turm). Bei Gleichstand gewinnt, wer in der Punktetabelle weiter oben steht.
+- Die eigene Zeile ist hervorgehoben.
+- Online rechnet der Gastgeber, die Gäste bekommen die Zahlen zum Matchende.
+- „Revanche“ und „Menü“ bleiben unten im Bild, obwohl der Endbildschirm im Raketenkrieg dadurch länger ist.
+
+**Basis-Menü**
+- Neun Raketen. Inferno und Magnet liegen auf den Tasten Ü und + (englische Tastatur: [ und ], am Ziffernblock / und *).
+- Lange Namen wie „Robo-Kapsel“ stehen auf kleinen Handys zweizeilig statt abgeschnitten.
+
+**Bots**
+- Kaufen Inferno vor allem gegen Basen mit vielen Bauwerken und den Magneten gegen Gegner, die viel Schrott gespart haben.
+- Gehen zum Funkturm, wenn er nicht ihrer Seite gehört, und laufen aus Brandfeldern heraus.
+
+**Fehler behoben**
+- Basis-Menü: Wer B schnell zweimal drückte (Menü zu und gleich wieder auf), sah das Menü manchmal von selbst wieder zugehen. Grund: Beim Schließen fängt das Spiel die Maus wieder ein, und das kam erst an, als das Menü schon wieder offen war. Jetzt bleibt das Menü offen. Ein Klick ins Bild schließt es wie bisher.
+
+**Sonst**
+- Alles auch auf Englisch. Der Hilfetext im Menü nennt den Funkturm.
+- Speicher beim Online-Gast (aus 0.23/0.24 offen): Kein Fehler im Spiel. Der Testbrowser ohne Bildschirm erzeugt bei gefangener Maus etwa 750 künstliche Mausbewegungen pro Sekunde, die sich bei voll ausgelastetem Rechner im Speicher stauen. Ein normaler Browser mit Bildschirm blieb unter derselben Last 3,5 Minuten lang stabil bei 300–390 MB.
+
+**Tests**
+- `tests/raketen.js`: an den Funkturm in der Anzeige oben und an die neun Raketen im Basis-Menü angepasst. In Abschnitt 6 („Bots spielen selbst“) wird jetzt auch geprüft, dass die Bots den Funkturm einnehmen.
+  - Neuer Abschnitt 11 mit 29 Prüfungen:
+    - Inferno per Taste Ü: Brandfeld mit 3,4 m Radius für 10 Sekunden, der Kern verliert 500 bis 600 Leben, ein Gegner im Feuer verliert Leben, das Brandfeld geht an die Gäste. Inferno auf die eigene Basis: beide Alarme, wer es gestartet hat, verbrennt nicht.
+    - Magnet: 30 % gehen an den Starter, mit Meldung. Bei 5.000 Schrott sind es höchstens 500, mit Meldung und Alarm.
+    - Funkturm: am Anfang neutral, allein im Kreis nach 7 Sekunden eingenommen (+100 Schrott), danach 8 statt 5 Schrott pro Sekunde. Der Gegner braucht 7 Sekunden zum Neutralisieren und 14 bis zur Übernahme. Stehen beide Seiten im Kreis, ändert sich nichts. Der Turm geht an die Gäste.
+    - Match-Bilanz (2 gegen 2): Am Anfang steht alles auf 0. Gestartete und abgefangene Raketen, Basis-Schaden, verdienter Schrott und Zeit am Turm zählen richtig. Der Endbildschirm zeigt eine Zeile je Spieler und die Auszeichnungen, der Revanche-Knopf bleibt im Bild. Ein Gast übernimmt die Zahlen. Bilanz und neue Meldungen gibt es auch auf Englisch.
+  - Im ganzen Testlauf: 188 Prüfungen, bestanden.
+- `tests/raketen-online.js`: neuer Abschnitt 3d mit 3 Prüfungen. Der Gast sieht den Funkturm (Farbe, Anzeige, Ansage) und das Brandfeld des Gastgebers. Kauft der Gast einen Magneten, rechnet der Gastgeber, und der Gast bekommt den Schrott und die Meldung. Dazu kommt eine Prüfung der Match-Bilanz beim Gast am Matchende (alle 4 Spieler, seine Rakete und sein Schrott zählen mit).
+  - Einzeln gelaufen: 51 Prüfungen, bestanden.
+- `tests/controller.js`: neuer Abschnitt 4c mit 4 Prüfungen. Das Steuerkreuz führt im Basis-Menü zu Inferno und Magnet, A kauft und startet sie, B schließt das Menü.
+  - Einzeln gelaufen: 54 Prüfungen, bestanden.
+- `npm run test:maus` (echtes Browserfenster, echte Tasten): neuer Abschnitt 5b.
+  - B zweimal im Abstand von 1 ms: Das Menü bleibt offen. Gegenprobe mit der alten Fassung: Dort schlägt diese Prüfung an.
+  - Ein Klick ins Bild schließt das Menü weiterhin.
+  - 25 Prüfungen, bestanden.
+- Bildschirmfotos und Messungen:
+  - Basis-Menü mit neun Raketen am PC (1280 × 720) und am Handy (844 × 390 und 667 × 375, das kleine Handy auch auf Englisch).
+  - Inferno- und Magnet-Einschlag, Funkturm aus der Nähe und von oben.
+  - Match-Bilanz am PC und am Handy (das kleine Handy auch auf Englisch).
+  - Anzeige oben mit 6 Basen und Funkturm am kleinen Handy (667 × 375, deutsch und englisch): Nichts überlappt, nichts ragt aus dem Bild.
+  - Dabei aufgefallen und behoben: Das Funkturm-Symbol sah wie ein „Ä“ aus, „Robo-Kapsel“ war am kleinen Handy abgeschnitten, auf Englisch standen Zahlen mit deutschem Tausenderpunkt in der Bilanz, und die Knöpfe unter dem längeren Endbildschirm rutschten aus dem Bild.
+- **Alle Spiel-Tests** (`npm test`, 17 Testdateien): 919 Prüfungen, alle bestanden (Dauer 51 Minuten).
+- `npm run test:dienst` (echter Vermittlungsdienst; nötig, weil der Online-Stand neue Teile hat: Brandfelder, Funkturm, Bilanz): 20 Prüfungen, bestanden.
+- **Nicht geprüft:**
+  - Echte Handys und echte Controller. Der Controller wurde nur nachgebaut.
+  - Das Spielgefühl und die Balance: ob Inferno (600) und Magnet (400) richtig bepreist sind und ob der Funkturm (+3 Schrott pro Sekunde für jeden Spieler der Seite) zu stark ist.
+  - Online mit echten Spielern über das Internet. Getestet wurde mit zwei Browsern auf demselben Rechner.
+  - Andere Browser als Chromium, Windows und der Windows-Launcher.
+
 ## 0.24.0-beta – Admin-Schrott, Daily-Code, Einzelspieler-Einstellungen
 
 **Wunsch von Kaliber96:**
