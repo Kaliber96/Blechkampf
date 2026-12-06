@@ -42,7 +42,35 @@
 - Englisch: Im Admin-Menü hieß der zweite Reiter noch „Konten“, jetzt „Accounts“.
 
 **Tests**
-- ERGEBNISSE
+- `tests/run.js`: 19 neue Prüfungen.
+  - Daily-Code (13 Prüfungen): Unter Level 25 ist er nicht zu sehen und wird abgelehnt. Ab Level 25 steht er im Hauptmenü und in der Lobby. Der Code von gestern wird abgelehnt. Der Code von heute bringt die Coins, auch klein geschrieben und mit Leerzeichen. Danach steht dort „eingelöst“, ein zweites Mal am selben Tag geht nicht, am nächsten Tag wieder. Beträge Montag bis Freitag 1.500, Samstag und Sonntag 2.500. 31 Tage hintereinander kommen 31 verschiedene Wörter. Meldungen auf Englisch, keine Fehler.
+  - Admin „+100 Schrott“ (6 Prüfungen): Der Knopf erscheint nur im Raketenkrieg. Dreimal gedrückt gibt 300 Schrott, ohne Meldung im Verlauf und ohne Ansage.
+  - Einzeln gelaufen: 92 Prüfungen, bestanden.
+- `tests/raketen.js`: neuer Abschnitt 10 „Einzelspiel“ mit 20 Prüfungen.
+  - Übernahme der alten Wahl („3 gegen 3“) und welche Zeilen das Menü je nach Aufstellung zeigt.
+  - Sechs Matches mit verschiedenen Einstellungen: allein gegen 3 Bots (8 Minuten, 2.000 Schrott, 50 % Basis-Leben), mit 2 Mitspieler-Bots gegen 1 Bot, alle gegen alle mit 2 Gegnern ohne Zeitlimit, mit 4 und mit 5 Gegnern (Karte mit 6 Basen), 1 gegen 1.
+  - Endspurt bei 8 Minuten erst in den letzten 2:40; die Wahl bleibt nach dem Neuladen erhalten.
+  - Die übrigen Abschnitte starten ihre Matches jetzt über die neuen Knöpfe.
+  - Einzeln gelaufen: 160 Prüfungen, bestanden.
+- `tests/raketen-online.js`: neuer Abschnitt 8 „Admin-Gast“ mit 7 Prüfungen.
+  - Online gelten die Einzelspiel-Einstellungen des Gastgebers nicht.
+  - Ohne Admin-Code bringt ein selbst hochgezählter Zähler keinen Schrott.
+  - Ein Admin-Gast drückt zweimal „+100 Schrott“: Der Gastgeber bucht 200 Schrott (nach 0,3 Sekunden), der Gast sieht ihn, beim Gastgeber erscheint keine Meldung.
+  - Einzeln gelaufen: 47 Prüfungen, bestanden.
+- `tests/lib.js`: Testzugang zum Daily-Code.
+- `tests/modi.js` (Einzelspieler-Menü) einzeln: 77 Prüfungen, bestanden.
+- Bildschirmfotos (PC 1280 × 720 und Handy 844 × 390, deutsch und englisch): Hauptmenü mit Daily-Code, Raketenkrieg-Einstellungen, Lobby, Admin-Menü. Alles lesbar, nichts überlappt.
+  - Auf kleinen Bildschirmen muss man im Raketenkrieg-Menü nach unten scrollen, um „Los geht’s“ zu sehen. Bei Deathmatch und Team-Deathmatch ist das schon länger so.
+  - Dabei aufgefallen: der deutsche Reiter „Konten“ im englischen Admin-Menü (siehe „Sonst“).
+- Englischer Reiter „Accounts“ im Admin-Menü: per Bildschirmfoto geprüft, dafür gibt es keine eigene Prüfung.
+- **Alle Spiel-Tests** (`npm test`, 17 Testdateien): 885 Prüfungen, alle bestanden (Dauer 47 Minuten).
+- `npm run test:dienst` (echter Vermittlungsdienst; nötig, weil der Gast für den Admin-Schrott einen neuen Zähler mitschickt): 20 Prüfungen, bestanden.
+- **Nicht geprüft:**
+  - Echte Handys.
+  - Der Belastungstest aus 0.23 (Speicher des Gastes, wenn der Rechner voll ausgelastet ist) lief nicht noch einmal. Die Ursache wird weiter untersucht.
+  - Das Spielgefühl der neuen Einstellungen, zum Beispiel ob 2.000 Start-Schrott oder 200 % Basis-Leben die Matches zu lang machen.
+  - Der Wechsel des Daily-Codes um Mitternacht mit echter Uhr. Im Test wurde der nächste Tag nur nachgestellt.
+  - Der Daily-Code richtet sich nach dem Datum auf dem Gerät. Spieler in verschiedenen Zeitzonen können deshalb zur selben Zeit verschiedene Codes sehen.
 
 ## 0.23.0-beta – Raketenkrieg: Waffenständer
 
