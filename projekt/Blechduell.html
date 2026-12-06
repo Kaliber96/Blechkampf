@@ -152,7 +152,7 @@ body.fin #hud,body.fin #rkB,body.fin #pz,body.fin #setB,body.fin #mu,body.fin #s
 #rkDef,#rkRak{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#rkDef{margin-bottom:10px}
 .rki{--a:#5b95ff;--b:#2d62e8;--ic:#2457e0;--f:0%;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;margin:0;padding:10px 6px 0;border-radius:14px;border:3px solid var(--olk);box-shadow:0 4px 0 var(--olk);
   background:linear-gradient(180deg,var(--a),var(--b));color:#fff;text-align:center;cursor:pointer;overflow:hidden;transition:transform .12s,box-shadow .12s}
-.rki.rep{--a:#55d87e;--b:#1f9a4a;--ic:#178a3f}.rki.rkr{--a:#ffa24f;--b:#ec661b;--ic:#dd5414}.rki.emp{--ic:#0f8fd6}
+.rki.rep{--a:#55d87e;--b:#1f9a4a;--ic:#178a3f}.rki.up{--a:#b78bff;--b:#6c3fe0;--ic:#5b2fd2;background:repeating-linear-gradient(90deg,#ffe14a 0 10px,#ffb300 10px 20px) top/100% 5px no-repeat,linear-gradient(180deg,var(--a),var(--b))}.rki.rkr{--a:#ffa24f;--b:#ec661b;--ic:#dd5414}.rki.emp{--ic:#0f8fd6}
 .rki.ti{--ic:#b3141c;background:repeating-linear-gradient(-45deg,#ffd23a 0 7px,#1b1b22 7px 14px) top/100% 6px no-repeat,linear-gradient(180deg,#ff5d4d,#b3141c)}
 .rki::before{content:'';position:absolute;inset:0;background:rgba(18,24,60,0);transition:background .2s;pointer-events:none}
 .rki>*{position:relative;z-index:1}
@@ -171,6 +171,7 @@ body.fin #hud,body.fin #rkB,body.fin #pz,body.fin #setB,body.fin #mu,body.fin #s
 .rki u{position:absolute;right:5px;top:6px;z-index:2;display:flex;gap:2px;text-decoration:none;font:800 10px/1.4 Rubik,sans-serif;color:#fff}
 .rki u:empty{display:none}.rki u i{width:8px;height:8px;border-radius:50%;background:rgba(13,18,48,.5);border:2px solid var(--olk)}.rki u i.on{background:#ffe14a}
 .rki.rep u{padding:0 6px;border-radius:99px;background:rgba(13,18,48,.55)}
+.rki u var{margin-left:2px;padding:0 4px;border-radius:99px;background:#ffe14a;border:2px solid var(--olk);color:#3a1d00;font:900 9.5px/1.15 Rubik,sans-serif;font-style:normal}
 .rki s{position:absolute;left:50%;top:31px;z-index:3;transform:translate(-50%,-50%) rotate(-12deg);padding:4px 8px;border:3px solid var(--olk);border-radius:8px;background:#ffe14a;color:#0d1230;
   box-shadow:0 3px 0 var(--olk);font:900 12px/1 Rubik,sans-serif;text-transform:uppercase;text-decoration:none;white-space:nowrap;pointer-events:none}
 .rki s:empty{display:none}.rki.voll s{font:400 17px/1 Bungee,Impact,sans-serif;padding:4px 9px}.rki.warte s{transform:translate(-50%,-50%);background:#fff;font:400 17px/1 Bungee,Impact,sans-serif;border-radius:99px;padding:5px 12px}
@@ -1905,6 +1906,7 @@ Object.assign(I18N_EN,{"Klassik: Alle kämpfen mit dem Blaster – Waffen aus de
 Object.assign(I18N_EN,{"Spiele 3 Matches": "Play 3 matches", "Spiele eine Partie Zombies": "Play a game of Zombies", "Spiele ein Match Gun Game": "Play a Gun Game match", "Spiele ein Match Blitz": "Play a Blitz match", "Spiele ein Team-Deathmatch": "Play a Team Deathmatch", "Spiele ein Match Klassik": "Play a Classic match", "Spiele ein Deathmatch": "Play a Deathmatch", "Erledige 25 Gegner": "Defeat 25 enemies", "Mache 6.000 Schaden": "Deal 6,000 damage", "Gewinne 6 Runden in Klassik": "Win 6 rounds in Classic", "Erledige 40 Zombies": "Defeat 40 zombies", "Gewinne ein Team-Deathmatch": "Win a Team Deathmatch", "Gewinne ein Deathmatch": "Win a Deathmatch", "Gewinne ein Match Blitz": "Win a Blitz match", "Gewinne 3 Matches": "Win 3 matches", "Spiele ein Match online mit echten Mitspielern": "Play an online match with real players", "Gewinne ein Match Gun Game": "Win a Gun Game match", "Gewinne ein Match Klassik": "Win a Classic match", "Überstehe 8 Zombie-Runden in einer Partie": "Survive 8 zombie rounds in one game", "Gewinne ein Match gegen schwere Bots": "Win a match against hard bots", "Leicht": "Easy", "Mittel": "Medium", "Schwer": "Hard", "✓ Geschafft": "✓ Done", "Neue Aufgaben ab 0 Uhr": "New quests at midnight", "Aufgaben": "Quests"});
 const I18N={re:null,cache:new Map()};
 // Controller
+Object.assign(I18N_EN,{"Schießt schneller, mehr Leben":"Fires faster, more health","Doppelrohr: noch schneller, größere Reichweite":"Double barrel: even faster, longer range","Lädt schneller nach, trifft öfter":"Reloads faster, hits more often","Radar: noch schneller, sieht Tarnkappen früher":"Radar: even faster, spots stealth rockets sooner","Stärkerer Schild (900)":"Stronger shield (900)","Schild 1.200, lädt schneller":"Shield 1,200, recharges faster","+5 statt +3 Schrott pro Sekunde":"+5 instead of +3 scrap per second","+7 Schrott pro Sekunde":"+7 scrap per second","Höchste Stufe":"Top tier","Schon auf der höchsten Stufe":"Already at the top tier","Erst bauen, dann ausbauen":"Build it first, then upgrade it"});
 Object.assign(I18N_EN,{"Granate werfen":"Throw grenade","Granate":"Grenade","Granatknopf":"Grenade button","Controller: Umsehen":"Controller: look speed","Controller: Zielhilfe":"Controller: aim assist","Kein Controller verbunden. Schließ einen per USB oder Bluetooth an und drück eine Taste.":"No controller connected. Connect one via USB or Bluetooth and press a button.","Verbunden":"Connected","Controller verbunden":"Controller connected","Controller getrennt":"Controller disconnected","Controller erkannt, aber nicht unterstützt (keine Standard-Belegung)":"Controller detected but not supported (no standard layout)","Controller nicht unterstützt (keine Standard-Belegung)":"Controller not supported (no standard layout)","L-Stick laufen · R-Stick umsehen · RT schießen · LT zielen · A springen · LB Granate":"L-stick move · R-stick look · RT shoot · LT aim · A jump · LB grenade","Linker Stick: laufen (ganz nach vorn: sprinten, L3: Sprint an/aus) · Rechter Stick: umsehen · RT: schießen · LT: zielen · A: springen · B: ducken (im Sprint: rutschen) · X: nachladen, bei Zombies auch benutzen · Y: Waffe wechseln (Zombies) · LB: Granate · RB: Fähigkeit · Start: Pause · View halten: Punktestand · Raketenkrieg: Steuerkreuz ↓ Basis-Menü, → Raketenziel. In Fenstern: Steuerkreuz wählt, A drückt, B geht zurück.":"Left stick: move (all the way forward: sprint, L3: sprint on/off) · Right stick: look · RT: shoot · LT: aim · A: jump · B: crouch (while sprinting: slide) · X: reload, in Zombies also use · Y: switch weapon (Zombies) · LB: grenade · RB: ability · Start: pause · Hold View: scoreboard · Rocket War: D-pad ↓ base menu, → rocket target. In menus: D-pad selects, A presses, B goes back."});
 // Titan-Kiste und ihre Skins
 Object.assign(I18N_EN,{"Titan-Kiste":"Titan Box","1 legendäres Teil sicher":"1 legendary item guaranteed","Nur seltene, epische und legendäre Teile, dazu Juwelen. Diese bewegten Skins und Waffenskins gibt es nur hier.":"Only rare, epic and legendary items, plus gems. These animated skins and weapon skins are only found here.","Du hast":"You have","Nur Titan-Kiste":"Titan Box only","Nur aus der Titan-Kiste.":"Only from the Titan Box.",
@@ -2346,10 +2348,11 @@ const SND={
   rkflak:d=>{const t=NOW;for(let i=0;i<3;i++){nz(d,'bandpass',1500,320,1,t+i*.09,.12,.42);osc(d,'sine',170,52,t+i*.09,.12,.36)}},
   rkalarm:d=>{const t=NOW;for(let i=0;i<3;i++){osc(d,'square',880,880,t+i*.36,.17,.08);osc(d,'square',660,660,t+i*.36+.18,.17,.08);osc(d,'triangle',1760,1760,t+i*.36,.17,.035)}},
   rkbuild:d=>{const t=NOW;nz(d,'lowpass',900,200,1,t,.25,.5);osc(d,'square',110,70,t,.18,.15);for(let i=0;i<4;i++)nz(d,'bandpass',2200+i*300,0,6,t+.15+i*.07,.05,.25);osc(d,'triangle',600,900,t+.45,.2,.08)},
+  rkup:d=>{const t=NOW;nz(d,'lowpass',900,200,1,t,.22,.4);[523,659,784,1047].forEach((f,i)=>osc(d,'triangle',f,f*1.01,t+.06+i*.075,.18,.12));nz(d,'highpass',5200,0,1,t+.34,.3,.16)},
   rkcore:d=>{const t=NOW;nz(d,'lowpass',3000,40,.9,t,2.6,1);osc(d,'sine',60,18,t,2.2,1);osc(d,'sawtooth',120,30,t,1.4,.22);nz(d,'bandpass',500,100,1,t+.3,1.6,.5);for(let i=0;i<14;i++)nz(d,'highpass',2600,0,1,t+.1+Math.random()*1.8,.04,.12)},
   rkemp:d=>{const t=NOW;osc(d,'sawtooth',1800,60,t,.9,.22);osc(d,'square',900,40,t,.7,.1);nz(d,'bandpass',3000,400,3,t,.8,.4);for(let i=0;i<6;i++)osc(d,'square',2000+Math.random()*2000,300,t+Math.random()*.6,.05,.07)},
 };
-const SVOL={rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkcore:1,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
+const SVOL={rkup:.6,rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkcore:1,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
 const SREV={rkboom:.6,rkcore:.7,rklaunch:.4,rkalarm:.3,introhit:.45,zscream:.4,zroar:.5,zatk:.2,athunder:.7,acreak:.4,adrip:.5,acrow:.4,awind:.2,zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
 const lastS={};
 /* Ton-Haushalt (ab 0.14.2-beta): Die Zombie- und Umgebungslaute aus 0.14.0 liefen im Getümmel doppelt so oft gleichzeitig wie vorher
@@ -6435,6 +6438,16 @@ const RKB=[
  {id:'shd',n:'Schildgenerator',p:450,hp:350,max:1,w:70,h:160,d:'Schild um den Kern, lädt sich wieder auf'},
  {id:'mine',n:'Schrottpresse',p:250,hp:320,max:2,w:84,h:140,d:'+3 Schrott pro Sekunde'},
  {id:'rep',n:'Reparatur',p:350,d:'Kern +500 Leben (alle 30 s)'}];
+// Ausbaustufen (seit 0.22): je Basis und Bauwerk-Art. Eine Stufe gilt für alle Bauwerke dieser Art, auch für später gebaute.
+// p Preis für Stufe 2 und 3, hp Leben je Stufe, d was die nächste Stufe bringt
+const RKLV=[
+  {p:[400,700],hp:[300,400,500],d:['Schießt schneller, mehr Leben','Doppelrohr: noch schneller, größere Reichweite']},
+  {p:[450,750],hp:[380,480,580],d:['Lädt schneller nach, trifft öfter','Radar: noch schneller, sieht Tarnkappen früher']},
+  {p:[400,700],hp:[350,450,550],d:['Stärkerer Schild (900)','Schild 1.200, lädt schneller']},
+  {p:[350,550],hp:[320,420,520],d:['+5 statt +3 Schrott pro Sekunde','+7 Schrott pro Sekunde']}];
+const rkLv=(s,t)=>Math.max(1,Math.min(3,(s&&s.lv&&s.lv[t])|0));
+const rkTurCd=s=>[.5,.38,.3][rkLv(s,0)-1],rkTurR=s=>[650,650,820][rkLv(s,0)-1],rkFlakCd=s=>[2.2,1.8,1.5][rkLv(s,1)-1],rkFlakP=s=>[.5,.58,.66][rkLv(s,1)-1];
+const rkShMax=s=>[600,900,1200][rkLv(s,2)-1],rkShReg=s=>[30,40,52][rkLv(s,2)-1],rkPress=s=>[3,5,7][rkLv(s,3)-1];
 // Raketen: dmg Schaden am Kern, r Wirkradius, T Flugzeit, hp Treffer bis zum Abschuss, k Anzahl (Schwarm)
 const RKR=[
  {id:'spatz',n:'Spatz',p:150,dmg:260,r:230,T:6,hp:1,d:'Billig und schnell'},
@@ -6442,7 +6455,7 @@ const RKR=[
  {id:'schwarm',n:'Schwarm',p:500,dmg:150,r:170,T:7,hp:1,k:6,d:'6 kleine Raketen – überlastet die Abwehr'},
  {id:'emp',n:'EMP',p:350,dmg:0,r:520,T:6,hp:2,d:'Legt Türme, Abwehr und Schild 12 s lahm'},
  {id:'titan',n:'Titan',p:1500,dmg:2200,r:450,T:13,hp:6,d:'Riesige Sprengkraft – großer Alarm'}];
-const RKSHD=600,RKINC=5,RKSTART=300,RKRESP=5,RKLIM=720,RKRUSH=240,RKCW=220,RKEMP=12,RKREP=30;
+const RKINC=5,RKSTART=300,RKRESP=5,RKLIM=720,RKRUSH=240,RKCW=220,RKEMP=12,RKREP=30;
 const rkCoreHp=(a,ts)=>a===2?2500*(ts===3?3:2):4000;
 // Endspurt: In den letzten 4 Minuten gibt es doppelt so viel Schrott – damit am Ende eher eine Basis fällt, statt dass die Zeit entscheidet
 const rkRush=()=>G.gm==='rak'&&G.rlim>0&&G.rtime<=RKRUSH&&G.state==='play';
@@ -6495,7 +6508,7 @@ function rkWallsClear(m){if(!m||!m.rkW||!m.rkW.length)return;const S=new Set(m.r
 
 /* Spielbeginn (Einzelspiel und Host): Seiten anlegen, Kerne aufstellen, Startpunkte und Startgeld verteilen */
 function rkInit(){const m=G.map;if(!m||!m.rkb)return;rkWallsClear(m);const n=G.rkA===4?Math.min(m.rkb.length,G.rk6?6:4):2,hp0=rkCoreHp(G.rkA,G.rkTs);
-  const sides=[];for(let s=0;s<n;s++){const b=m.rkb[s];sides.push({i:s,col:RKSC[s],x:b.x,y:b.y,f:b.f,hp:hp0,mhp:hp0,sh:0,shT:0,emp:0,out:false,rep:0,hitT:-9,slots:b.slots.map(q=>({x:q[0],y:q[1],b:null})),silo:b.silo,sp:b.sp})}
+  const sides=[];for(let s=0;s<n;s++){const b=m.rkb[s];sides.push({i:s,col:RKSC[s],x:b.x,y:b.y,f:b.f,hp:hp0,mhp:hp0,sh:0,shT:0,emp:0,out:false,rep:0,hitT:-9,lv:[1,1,1,1],slots:b.slots.map(q=>({x:q[0],y:q[1],b:null})),silo:b.silo,sp:b.sp})}
   G.rk={a:G.rkA===4?4:G.rkA===1?1:2,ts:G.rkA===2&&G.rkTs===3?3:2,n,sides,R:[],S:[],nid:1,uid:1,t:0,scT:5,shopT:0,hudT:0,fs:[],vt:[],over:false,mid:1+((Math.random()*1e6)|0)};
   for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});
   const per={};for(const p of G.players){const s=sides[rkSideOf(p)];if(!s)continue;const k=per[s.i]=(per[s.i]||0)+1,sp=s.sp[(k-1)%s.sp.length];p.home=[sp[0],sp[1]];p.cash=RKSTART;p.cashF=0;p.rkSeq=0}
@@ -6516,23 +6529,28 @@ function rkAssign(list){const a=G.rkA;if(a===2){for(const p of list){p.rkS=p.tea
 /* Geld */
 function rkPay(p,n){if(!p||(p.cash|0)<n)return false;p.cash-=n;return true}
 function rkGive(p,n,x,y){if(!p||p.gone||n<=0)return;p.cash=Math.min(9999,(p.cash|0)+n);if(isMe(p)){G.rkPop={v:n,t:.9};if(x!=null)txt(x,y,'+'+n+' Schrott','#ffd23a',18,120)}if(x!=null)ev(27,x,y,n,p.i)}
-function rkMines(p){let n=0;for(const s of G.rk.sides)for(const q of s.slots)if(q.b&&q.b.ty===3&&q.b.own===p.i)n++;return n}
+// Zusätzliches Einkommen aus den eigenen Schrottpressen (je Presse +3, +5 oder +7 pro Sekunde, je nach Stufe)
+function rkMines(p){let n=0;for(const s of G.rk.sides)for(const q of s.slots)if(q.b&&q.b.ty===3&&q.b.own===p.i)n+=rkPress(s);return n}
 
-/* Kaufen. k: 0–4 Verteidigung und Reparatur, 5–9 Raketen. tg: Zielbasis (nur bei „alle gegen alle“ wählbar).
-   Ergebnis: '' = gekauft, sonst der Grund ('geld', 'voll', 'platz', 'ziel', 'warte', 'aus') */
+/* Kaufen. k: 0–4 Verteidigung und Reparatur, ab 5 Raketen (5 + Nummer in RKR), 20–23 Ausbau von Turm, Abwehr, Schild, Presse auf die nächste Stufe.
+   tg: Zielbasis (nur bei „alle gegen alle“ wählbar). Ergebnis: '' = gekauft, sonst der Grund ('geld', 'voll', 'platz', 'ziel', 'warte', 'keins', 'aus') */
 function rkWhy(p,k,tg){const R=G.rk;if(!R||R.over||G.state!=='play')return'aus';const s=R.sides[rkSideOf(p)];if(!s||s.out)return'aus';
+  if(k>=20){const t=k-20,L=RKLV[t];if(!L)return'aus';if(!s.slots.some(q=>q.b&&q.b.ty===t))return'keins';const lv=rkLv(s,t);return lv>=3?'voll':(p.cash|0)<L.p[lv-1]?'geld':''}
   if(k<5){const B=RKB[k];if(B.id==='rep'){if(s.rep>0)return'warte';if(s.hp>=s.mhp)return'voll'}else{if(s.slots.filter(q=>q.b&&q.b.ty===k).length>=B.max)return'voll';if(!s.slots.some(q=>!q.b))return'platz'}
     return(p.cash|0)<B.p?'geld':''}
   const Rk=RKR[k-5];if(!Rk)return'aus';if(rkTarget(p,tg)<0)return'ziel';return(p.cash|0)<Rk.p?'geld':''}
 function rkTarget(p,tg){const R=G.rk,me=rkSideOf(p);const ok=i=>R.sides[i]&&!R.sides[i].out&&i!==me;if(tg!=null&&tg>=0&&ok(tg))return tg;
   let best=-1,bd=1e9;for(const s of R.sides){if(!ok(s.i))continue;const m=R.sides[me],d=m?Math.hypot(s.x-m.x,s.y-m.y):0;if(d<bd){bd=d;best=s.i}}return best}
 function rkBuy(p,k,tg){const why=rkWhy(p,k,tg);if(why)return why;const R=G.rk,s=R.sides[rkSideOf(p)];
+  if(k>=20){const t=k-20,lv=rkLv(s,t);rkPay(p,RKLV[t].p[lv-1]);s.lv[t]=lv+1;rkLvApply(s,t);rkFx('up',s.x,s.y,t,s.i);ev(31,s.x,s.y,t,s.i);return''}
   if(k<5){const B=RKB[k];rkPay(p,B.p);if(B.id==='rep'){s.hp=Math.min(s.mhp,s.hp+500);s.rep=RKREP;rkFx('rep',s.x,s.y);ev(29,s.x,s.y);return''}
     const sl=rkFreeSlot(s,k);rkPlace(s,sl,k,p);return''}
   const Rk=RKR[k-5];rkPay(p,Rk.p);rkLaunch(p,s,R.sides[rkTarget(p,tg)],k-5);return''}
+// Neue Stufe: Bauwerke dieser Art bekommen mehr Leben (der Zuwachs kommt gleich obendrauf)
+function rkLvApply(s,t){const m=RKLV[t].hp[rkLv(s,t)-1];for(const q of s.slots){const b=q.b;if(!b||b.ty!==t)continue;b.hp=Math.min(m,b.hp+Math.max(0,m-b.mhp));b.mhp=m}}
 // Bauplatz: Türme nach vorne (Richtung Mitte), alles andere lieber nach hinten
 function rkFreeSlot(s,k){const ord=k===0?[0,1,2,3,4,5]:[4,5,2,3,0,1];for(const i of ord)if(!s.slots[i].b)return i;return-1}
-function rkPlace(s,i,k,p){const q=s.slots[i],B=RKB[k];if(!q||q.b)return;const b={u:G.rk.uid++,ty:k,s:s.i,k:i,x:q.x,y:q.y,hp:B.hp,mhp:B.hp,cd:.6,a:s.f,own:p?p.i:-1,born:G.time};
+function rkPlace(s,i,k,p){const q=s.slots[i],B=RKB[k],mh=RKLV[k]?RKLV[k].hp[rkLv(s,k)-1]:B.hp;if(!q||q.b)return;const b={u:G.rk.uid++,ty:k,s:s.i,k:i,x:q.x,y:q.y,hp:mh,mhp:mh,cd:.6,a:s.f,own:p?p.i:-1,born:G.time};
   b.w=rkWallAdd(q.x,q.y,B.w,B.w,B.h,{k:'b',s:s.i,b});q.b=b;buildGrid();rkFx('build',q.x,q.y,k,s.i);ev(23,q.x,q.y,k,s.i)}
 
 /* Schaden an Kern und Bauwerken */
@@ -6578,9 +6596,9 @@ function rkKillRocket(r,src,h){r.dead=true;const P=rkPos(r,r.t);rkFx('icpt',P.x,
 
 /* Ablauf je Bild (nur Einzelspiel und Host) */
 function rkTick(dt){const R=G.rk;if(!R||G.state!=='play'||R.over)return;R.t+=dt;
-  for(const p of G.players){if(p.gone)continue;const s=R.sides[rkSideOf(p)];if(!s||s.out)continue;p.cashF=(p.cashF||0)+dt*(RKINC+3*rkMines(p))*(rkRush()?2:1);if(p.cashF>=1){const n=Math.floor(p.cashF);p.cashF-=n;p.cash=Math.min(9999,(p.cash|0)+n)}}
+  for(const p of G.players){if(p.gone)continue;const s=R.sides[rkSideOf(p)];if(!s||s.out)continue;p.cashF=(p.cashF||0)+dt*(RKINC+rkMines(p))*(rkRush()?2:1);if(p.cashF>=1){const n=Math.floor(p.cashF);p.cashF-=n;p.cash=Math.min(9999,(p.cash|0)+n)}}
   for(const s of R.sides){if(s.out)continue;if(s.emp>0)s.emp-=dt;if(s.rep>0)s.rep-=dt;if(s.shT>0)s.shT-=dt;
-    if(rkShield(s)){if(s.shT<=0)s.sh=Math.min(RKSHD,s.sh+30*dt)}else s.sh=0;
+    if(rkShield(s)){if(s.shT<=0)s.sh=Math.min(rkShMax(s),s.sh+rkShReg(s)*dt)}else s.sh=0;
     for(const q of s.slots){const b=q.b;if(!b)continue;if(b.cd>0)b.cd-=dt;if(s.emp>0)continue;if(b.ty===0)rkTurret(s,b,dt);else if(b.ty===1)rkFlak(s,b,dt)}}
   // Raketen
   const P={};for(const r of R.R){if(r.dead)continue;r.t+=dt;if(r.t>=r.T){r.dead=true;rkImpact(r)}}
@@ -6588,7 +6606,7 @@ function rkTick(dt){const R=G.rk;if(!R||G.state!=='play'||R.over)return;R.t+=dt;
   for(const r of R.R){if(r.dead||r.t<=0)continue;rkPos(r,r.t,P);if(P.h>950)continue;const D=RKRD[r.ty]||RKRD[0],sp=Math.hypot(P.vx,P.vy,P.vh)||1,ux=P.vx/sp,uy=P.vy/sp,uh=P.vh/sp,hl=D.L*50,rr=Math.max(55,D.rb*100+40);
     for(const b of G.bullets){if(b.dead||b.tur||!b.o||rkSideOf(b.o)===r.s)continue;const dx=b.x-P.x,dy=b.y-P.y,dh=b.h-P.h,s=clamp(dx*ux+dy*uy+dh*uh,-hl,hl),ex=dx-ux*s,ey=dy-uy*s,eh=dh-uh*s,rb=rr+(b.r||6);if(ex*ex+ey*ey+eh*eh<rb*rb||(Math.abs(dh)<70&&dx*dx+dy*dy<(55+(b.r||6))*(55+(b.r||6)))){b.dead=true;r.hp--;burst(P.x+ux*s,P.y+uy*s,'#ffd27a',8,260,.3,3,P.h+uh*s);if(r.hp<=0){rkKillRocket(r,b.o,P.h);if(b.o)rkGive(b.o,40);break}}}}
   // Flak-Geschosse
-  for(const f of R.fs){f.t+=dt;if(f.t>=f.T){f.dead=true;const r=R.R.find(q=>q.id===f.rid&&!q.dead);if(r&&Math.random()<.5){r.hp--;const Q=rkPos(r,r.t);burst(Q.x,Q.y,'#ffe7a0',10,300,.35,4,Q.h);if(r.hp<=0)rkKillRocket(r,null,Q.h)}}}
+  for(const f of R.fs){f.t+=dt;if(f.t>=f.T){f.dead=true;const r=R.R.find(q=>q.id===f.rid&&!q.dead);if(r&&Math.random()<(f.p||.5)){r.hp--;const Q=rkPos(r,r.t);burst(Q.x,Q.y,'#ffe7a0',10,300,.35,4,Q.h);if(r.hp<=0)rkKillRocket(r,null,Q.h)}}}
   R.fs=R.fs.filter(f=>!f.dead);R.R=R.R.filter(r=>!r.dead);
   // Schrotthaufen: auftauchen und einsammeln
   R.scT-=dt;if(R.scT<=0){const k=rkK();R.scT=rnd(5,9)/Math.min(1.5,k);if(R.S.length<Math.round(6*Math.min(1.7,k)))rkScrapSpawn()}
@@ -6606,16 +6624,16 @@ function rkScrapSpawn(){const R=G.rk,m=G.map,L=(m.rkScrap||[]).slice();if(R.n===
     const far=R.n===2&&m.rkb.slice(2).some(b=>Math.hypot(b.x-x,b.y-y)<200);R.S.push({id:R.nid++,x:Math.round(x),y:Math.round(y),v:far?Math.round(rnd(100,140)):Math.round(rnd(45,85))});return}}
 // Geschützturm: dreht sich zum nächsten Gegner in Reichweite und feuert
 function rkSeeXY(x1,y1,x2,y2,skip){for(const w of G.map.solid){if(skip&&skip.includes(w))continue;if(segRect(x1,y1,x2,y2,w,4))return false}return true}
-function rkTurret(s,b,dt){let best=null,bd=650;for(const p of G.players){if(!p.alive||p.gone||rkSideOf(p)===s.i||p.spP>0||(p.adm&&p.adm.invis))continue;const d=Math.hypot(p.x-b.x,p.y-b.y);if(d>=bd)continue;if(!rkSeeXY(b.x,b.y,p.x,p.y,[b.w]))continue;bd=d;best=p}
+function rkTurret(s,b,dt){let best=null,bd=rkTurR(s);for(const p of G.players){if(!p.alive||p.gone||rkSideOf(p)===s.i||p.spP>0||(p.adm&&p.adm.invis))continue;const d=Math.hypot(p.x-b.x,p.y-b.y);if(d>=bd)continue;if(!rkSeeXY(b.x,b.y,p.x,p.y,[b.w]))continue;bd=d;best=p}
   b.tgt=best?best.i:-1;if(!best)return;const want=Math.atan2(best.y-b.y,best.x-b.x),da=angDiff(b.a,want);b.a+=clamp(da,-5*dt,5*dt);
-  if(b.cd>0||Math.abs(da)>.16)return;b.cd=.5;const own=G.players.find(p=>p.i===b.own)||rkOwner(s);if(!own)return;
+  if(b.cd>0||Math.abs(da)>.16)return;b.cd=rkTurCd(s);const own=G.players.find(p=>p.i===b.own)||rkOwner(s);if(!own)return;
   const a=b.a+rnd(-.04,.04),sp=1000,x=b.x+Math.cos(a)*64,y=b.y+Math.sin(a)*64,th=PZ(best)+38*best.st.radius/22,h0=112,vh=(th-h0)/Math.max(60,bd-64)*sp;
   G.bullets.push({x,y,sx:x,sy:y,h:h0,vh,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:5,dmg:6,pc:0,o:own,ci:own.i,l:.95,bn:0,gh:0,ex:0,hm:0,sp:0,hit:new Set(),shard:1,tur:1});
   b.fT=G.time;muzzle(null,x,y,h0);ev(5,x,y,-1,h0)}
 // Raketenabwehr: schießt auf Raketen, die auf die eigene Basis fallen (ab der Mitte der Flugbahn)
 function rkFlak(s,b,dt){const R=G.rk;let best=null,bd=1e9;const P={};for(const r of R.R){if(r.dead||r.to!==s.i||r.t<=0)continue;rkPos(r,r.t,P);if(P.q<.5)continue;const d=Math.hypot(P.x-b.x,P.y-b.y);if(d>1900*rkK())continue;const n=R.fs.filter(f=>f.rid===r.id).length;if(n>=r.hp)continue;if(d<bd){bd=d;best=r}}
-  if(!best){b.a+=dt*.6;return}rkPos(best,best.t,P);const want=Math.atan2(P.y-b.y,P.x-b.x),da=angDiff(b.a,want);b.a+=clamp(da,-4*dt,4*dt);if(b.cd>0||Math.abs(da)>.3)return;b.cd=2.2;
-  const d3=Math.hypot(bd,P.h-170);R.fs.push({rid:best.id,x:b.x,y:b.y,t:0,T:clamp(d3/2600,.2,.8),s:s.i});b.fT=G.time;rkFx('flak',b.x,b.y,best.id);ev(26,b.x,b.y,best.id)}
+  if(!best){b.a+=dt*.6;return}rkPos(best,best.t,P);const want=Math.atan2(P.y-b.y,P.x-b.x),da=angDiff(b.a,want);b.a+=clamp(da,-4*dt,4*dt);if(b.cd>0||Math.abs(da)>.3)return;b.cd=rkFlakCd(s);
+  const d3=Math.hypot(bd,P.h-170);R.fs.push({rid:best.id,x:b.x,y:b.y,t:0,T:clamp(d3/2600,.2,.8),s:s.i,p:rkFlakP(s)});b.fT=G.time;rkFx('flak',b.x,b.y,best.id);ev(26,b.x,b.y,best.id)}
 function rkKill(t,src){if(!G.rk||!src||src===t||!rkFoeSide(src,G.rk.sides[rkSideOf(t)]))return;rkGive(src,50,t.x,t.y)}
 function rkCanRespawn(p){const R=G.rk;const s=R&&R.sides[rkSideOf(p)];return!!s&&!s.out&&!R.over}
 // Zeit um: Die Basis mit dem meisten Leben (in Prozent) gewinnt
@@ -6651,6 +6669,8 @@ function rkBotShop(p){const R=G.rk;const s=R.sides[rkSideOf(p)];if(!s||s.out||R.
   if(s.hp<s.mhp*.5&&s.rep<=0&&c>=RKB[4].p&&buy(4))return;
   if(free){if(cnt(0)<1&&c>=RKB[0].p&&buy(0))return;if(cnt(3)<1&&T<240&&c>=RKB[3].p&&buy(3))return;if(cnt(1)<1&&(inc||T>60)&&c>=RKB[1].p&&buy(1))return;
     if(cnt(0)<2&&T>100&&c>=RKB[0].p&&Math.random()<.5&&buy(0))return;if(cnt(2)<1&&T>150&&c>=RKB[2].p&&Math.random()<.4&&buy(2))return;if(cnt(1)<2&&T>200&&c>=RKB[1].p&&Math.random()<.35&&buy(1))return}
+  // Ausbau (seit 0.22): ab und zu die nächste Stufe, wenn genug Schrott übrig ist – zuerst die Presse (mehr Einkommen), dann Abwehr und Türme, zuletzt der Schild
+  if(T>90&&Math.random()<({leicht:.06,normal:.16,schwer:.26}[b.diff]||.16)){const up=t=>rkCardK(p,t)>=20&&rkLv(s,t)<3&&c>=RKLV[t].p[rkLv(s,t)-1]+250&&buy(20+t);if(up(3)||(inc||T>150)&&up(1)||up(0)||T>200&&up(2))return}
   const es=R.sides[tg];if(!es||T<40)return;
   // Raketenwahl: ein Ziel aussuchen (je nach Abwehr des Gegners) und darauf sparen
   if(b.rkGoal==null){const ef=es.slots.filter(q=>q.b&&q.b.ty===1).length,esh=es.slots.some(q=>q.b&&q.b.ty===2);
@@ -6696,6 +6716,7 @@ function rkFx(k,x,y,a,b){const R=G.rk,P=G.parts,room=n=>P.length<800-n,d3=has3D&
     shake(16);sfx('rkcore',x,y);const ms=rkMySide(),s=R&&R.sides[a];G.annc={t:2,txt:ms&&ms.i===a?'DEINE BASIS IST ZERSTÖRT!':R&&R.a===4&&s&&rkOwner(s)?'BASIS VON '+String(rkOwner(s).name).toUpperCase()+' ZERSTÖRT!':'BASIS '+(RKSN[a]||'').toUpperCase()+' ZERSTÖRT!',col:RKSC[a]||'#ffffff',k:0};FIN.c.an=G.annc}
   else if(k==='emp'){const r=a||500;if(d3)rk3Emp(x,y,r);else{ring(x,y,r*.6,'#c8f4ff',.6);burst(x,y,'#7fe7ff',30,900,.6,3,80);P.push({k:'x',x,y,h:60,vx:0,vy:0,vh:0,l:.5,m:.5,s:r,c:'#7fe7ff'})}
     ring(x,y,r,'#7fe7ff',.8);G.flashL=Math.min(4,G.flashL+2);G.flashX=x;G.flashY=y;sfx('rkemp',x,y)}
+  else if(k==='up'){const s=R&&R.sides[b];if(!s)return;for(const q of s.slots){const o=q.b;if(!o||o.ty!==a)continue;if(d3)rk3Beam(o.x,o.y,'#ffd23a');burst(o.x,o.y,'#ffe14a',d3?12:18,260,.6,3,120);ring(o.x,o.y,110,'#ffd23a',.55)}sfx('rkup',s.x,s.y)}
   else if(k==='rep'){ring(x,y,160,'#6ee26e',.6);if(d3){const cx=X(x),cz=Z(y);for(let i=0;i<34;i++){const an=Math.random()*TAU,d=rnd(.4,1.3);rkEmit(1,RKPK.heal,cx+Math.cos(an)*d,rnd(.2,2.4),cz+Math.sin(an)*d,0,rnd(.5,1.5),0,1)}}else burst(x,y,'#9dff8a',20,260,.8,3,200);sfx('pick',x,y)}}
 // Raketenstart: Alarm für die Zielbasis, kurze Meldung für die eigene Seite
 function rkWarn(s,to,ri){const ms=rkMySide();if(!ms||!G.rk)return;const Rk=RKR[ri]||RKR[0];
@@ -6713,25 +6734,26 @@ function rkPlayEv(t,e,x,y){const P=G.players;
   else if(t===27){const p=P[+e[5]];if(p&&p.tag==='DU'){txt(x,y,'+'+(+e[4]|0)+' Schrott','#ffd23a',18,120);G.rkPop={v:+e[4]|0,t:.9};sfx('coin')}}
   else if(t===28)rkFx('emp',x,y,+e[4]||500);
   else if(t===29)rkFx('rep',x,y);
-  else if(t===30){const p=P[+e[5]];if(p&&p.tag==='DU'){localHit(p,{x,y},+e[4]||0,false);sfx('hm');txt(x,y,String(Math.round(+e[4]||0)),'#ffd27a',18,(+e[6]||60)+40)}}}
+  else if(t===30){const p=P[+e[5]];if(p&&p.tag==='DU'){localHit(p,{x,y},+e[4]||0,false);sfx('hm');txt(x,y,String(Math.round(+e[4]||0)),'#ffd27a',18,(+e[6]||60)+40)}}
+  else if(t===31)rkFx('up',x,y,+e[4]|0,+e[5]|0)}
 
 /* Online: Stand für die Gäste (kompakte Zahlenlisten, damit das Paket klein bleibt) */
-function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[];
-  for(const s of R.sides){S.push(Math.max(0,Math.round(s.hp)),Math.round(s.sh),Math.ceil(Math.max(0,s.emp)),Math.ceil(Math.max(0,s.rep)),s.out?1:0);for(const q of s.slots){const b=q.b;if(b)B.push(b.u,s.i*10+b.k,b.ty,Math.max(1,Math.round(b.hp)),Math.round(b.a*100),b.own==null?-1:b.own)}}
+function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[],V=[];
+  for(const s of R.sides){S.push(Math.max(0,Math.round(s.hp)),Math.round(s.sh),Math.ceil(Math.max(0,s.emp)),Math.ceil(Math.max(0,s.rep)),s.out?1:0);V.push(...s.lv);for(const q of s.slots){const b=q.b;if(b)B.push(b.u,s.i*10+b.k,b.ty,Math.max(1,Math.round(b.hp)),Math.round(b.a*100),b.own==null?-1:b.own)}}
   for(const r of R.R)if(!r.dead)K.push(r.id,r.ty,r.s,r.to,r.x1,r.y1,Math.round(r.T*100),Math.round(r.t*100),r.hp);
   for(const q of R.S)C.push(q.id,q.x,q.y,q.v);
   for(const p of G.players)P.push(rkSideOf(p),p.cash|0,p.rkSeq|0);
-  return{id:R.mid,a:R.a,ts:R.ts|0,n:R.n,o:R.over?1:0,S,B,K,C,P}}
+  return{id:R.mid,a:R.a,ts:R.ts|0,n:R.n,o:R.over?1:0,S,B,K,C,P,V}}
 function rkApplySnap(q){const m=G.map;if(!q||!m||!m.rkb)return;let R=G.rk;
   if(!R||R.mid!==q.id||R.n!==(q.n|0)||R.mi!==G.mi){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);const n=clamp(q.n|0,2,Math.min(6,m.rkb.length)),sides=[],hp0=rkCoreHp(q.a|0,q.ts|0);
-    for(let s=0;s<n;s++){const b=m.rkb[s];sides.push({i:s,col:RKSC[s],x:b.x,y:b.y,f:b.f,hp:hp0,mhp:hp0,sh:0,shT:0,emp:0,out:false,rep:0,hitT:-9,slots:b.slots.map(z=>({x:z[0],y:z[1],b:null})),silo:b.silo,sp:b.sp})}
+    for(let s=0;s<n;s++){const b=m.rkb[s];sides.push({i:s,col:RKSC[s],x:b.x,y:b.y,f:b.f,hp:hp0,mhp:hp0,sh:0,shT:0,emp:0,out:false,rep:0,hitT:-9,lv:[1,1,1,1],slots:b.slots.map(z=>({x:z[0],y:z[1],b:null})),silo:b.silo,sp:b.sp})}
     R=G.rk={mid:q.id,mi:G.mi,a:q.a|0,ts:q.ts|0,n,sides,R:[],S:[],fs:[],vt:[],ps:{},over:false,cli:1};G.rkTg=null;G.rkAl=null;G.rkMsg=null;G.rkPop=null;{const b=$('#rkB');if(b)b.classList.toggle('on',document.body.classList.contains('ingame'))}for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});if(NET){NET.rkq=[];NET.rkSeq=0}}
   R.a=q.a|0;R.over=!!q.o;
-  const S=Array.isArray(q.S)?q.S:[];R.sides.forEach((s,i)=>{const hp=+S[i*5]||0,out=!!+S[i*5+4];if(hp<s.hp-.5)s.hitT=G.time;s.hp=hp;s.sh=+S[i*5+1]||0;s.emp=+S[i*5+2]||0;s.rep=+S[i*5+3]||0;if(out&&!s.out){s.out=true;rkWallDel(s.w);s.w=null;if(!s.fxd){s.fxd=1;rkFx('core',s.x,s.y,s.i)}}});
+  const S=Array.isArray(q.S)?q.S:[];R.sides.forEach((s,i)=>{const hp=+S[i*5]||0,out=!!+S[i*5+4];if(hp<s.hp-.5)s.hitT=G.time;s.hp=hp;s.sh=+S[i*5+1]||0;s.emp=+S[i*5+2]||0;s.rep=+S[i*5+3]||0;if(Array.isArray(q.V))for(let t=0;t<4;t++)s.lv[t]=clamp(+q.V[i*4+t]|0,1,3);if(out&&!s.out){s.out=true;rkWallDel(s.w);s.w=null;if(!s.fxd){s.fxd=1;rkFx('core',s.x,s.y,s.i)}}});
   const seen=new Set(),B=Array.isArray(q.B)?q.B:[];
   for(let k=0;k+5<B.length;k+=6){const u=+B[k],sk=+B[k+1]|0,s=R.sides[(sk/10)|0],ki=sk%10,ty=clamp(+B[k+2]|0,0,3);if(!s||!s.slots[ki])continue;seen.add(u);const z=s.slots[ki];let b=z.b;
     if(!b||b.u!==u){if(b)rkWallDel(b.w);const D=RKB[ty];b={u,ty,s:s.i,k:ki,x:z.x,y:z.y,hp:D.hp,mhp:D.hp,a:s.f,born:G.time};b.w=rkWallAdd(z.x,z.y,D.w,D.w,D.h,{k:'b',s:s.i,b});z.b=b}
-    const hp=+B[k+3]||0;if(hp<b.hp-.5)b.hitT=G.time;b.hp=hp;b.a=(+B[k+4]||0)/100;b.own=+B[k+5]}
+    b.mhp=RKLV[ty].hp[rkLv(s,ty)-1];const hp=+B[k+3]||0;if(hp<b.hp-.5)b.hitT=G.time;b.hp=hp;b.a=(+B[k+4]||0)/100;b.own=+B[k+5]}
   for(const s of R.sides)for(const z of s.slots)if(z.b&&!seen.has(z.b.u)){rkWallDel(z.b.w);z.b=null}
   const K=Array.isArray(q.K)?q.K:[],have=new Map(R.R.map(r=>[r.id,r])),L=[];
   for(let k=0;k+8<K.length;k+=9){const id=+K[k],s=R.sides[+K[k+2]|0];if(!s)continue;let r=have.get(id);const t=(+K[k+7]||0)/100;
@@ -6778,17 +6800,21 @@ function finOverlay(){const t=finT(),u=clamp(t/.7,0,1),bh=Math.round(Math.max(26
   if(t>3){const v=clamp((t-3)/.3,0,1);ctx.save();ctx.globalAlpha=v;rkOverText((1-v)*.6,sh*.28);ctx.restore()}}
 function rkEndNote(){const R=G.rk;if(!R)return'';const al=R.sides.filter(s=>!s.out).length,ms=rkMySide();if(al===0)return'Alle Basen zerstört';if(al===1)return R.a===4?'Alle anderen Basen zerstört':'Basis zerstört';if(ms&&ms.out)return'Deine Basis ist zerstört';return'Zeit um – die stärkste Basis gewinnt'}
 // Käufe der Gäste (Host): nummerierte Liste [Nummer, Teil, Ziel, …]; jede Nummer zählt nur einmal
-function rkNetBuy(p,a){for(let k=0;k+2<a.length;k+=3){const sq=+a[k]|0;if(sq<=(p.rkSeq|0)||sq>(p.rkSeq|0)+50)continue;p.rkSeq=sq;const it=+a[k+1]|0,tg=+a[k+2];if(it>=0&&it<10)rkBuy(p,it,tg>=0?tg|0:null)}}
+function rkNetBuy(p,a){for(let k=0;k+2<a.length;k+=3){const sq=+a[k]|0;if(sq<=(p.rkSeq|0)||sq>(p.rkSeq|0)+50)continue;p.rkSeq=sq;const it=+a[k+1]|0,tg=+a[k+2];if(it>=0&&it<5+RKR.length||it>=20&&it<24)rkBuy(p,it,tg>=0?tg|0:null)}}
 
+// Karten 1–4: Kann man nichts mehr davon bauen (Höchstzahl erreicht oder alle Plätze belegt), steht aber schon eins,
+// wird die Karte zum Ausbau auf die nächste Stufe (Kauf-Nummer 20–23)
+function rkCardK(p,k){const s=k<4&&G.rk?G.rk.sides[rkSideOf(p)]:null;if(!s)return k;const n=s.slots.filter(q=>q.b&&q.b.ty===k).length;return n>0&&(n>=RKB[k].max||!s.slots.some(q=>!q.b))?20+k:k}
 /* Kaufen am eigenen Gerät (Taste oder Menü) */
-function rkBuyLocal(k){const me=rkMe();if(!me||!G.rk||!inGame())return;const tg=G.rk.a===4?rkTgSel():null,why=rkWhy(me,k,tg);
-  if(why){rkDeny(why,k);return}
-  if(G.mode==='netc'){NET.rkq=NET.rkq||[];NET.rkSeq=(NET.rkSeq||0)+1;NET.rkq.push([NET.rkSeq,k,tg==null?-1:tg]);if(NET.rkq.length>6)NET.rkq.shift()}
-  else rkBuy(me,k,tg);
-  sfx('zbuy');rkMenuSync(true);rkTileFx(k,'pop','−'+(k<5?RKB[k]:RKR[k-5]).p.toLocaleString('de-DE'));if(k<5)G.rkMsg={t:1.8,txt:k===4?'Kern repariert (+500)':RKB[k].n+' gebaut'}}
-function rkDeny(why,k){const it=k<5?RKB[k]:RKR[k-5],me=rkMe(),s=rkMySide();
-  const t=why==='geld'?'Zu wenig Schrott – noch '+Math.max(0,it.p-((me&&me.cash)|0))+' fehlen':why==='voll'?(k===4?'Der Kern ist schon heil':'Davon hast du schon genug ('+RKB[k].max+')'):why==='platz'?'Alle Bauplätze sind belegt':why==='warte'?'Reparatur wieder in '+Math.ceil(s?s.rep:0)+' s':why==='ziel'?'Kein Ziel – alle Gegner sind schon raus':'Gerade nicht möglich';
-  G.rkMsg={t:2,txt:t,bad:1};sfx('empty');rkTileFx(k,'deny')}
+function rkBuyLocal(k){const me=rkMe();if(!me||!G.rk||!inGame())return;const tg=G.rk.a===4?rkTgSel():null,kk=rkCardK(me,k),why=rkWhy(me,kk,tg);
+  if(why){rkDeny(why,kk);return}
+  const lv=kk>=20?rkLv(rkMySide(),k):0,pr=kk>=20?RKLV[k].p[lv-1]:(k<5?RKB[k]:RKR[k-5]).p;
+  if(G.mode==='netc'){NET.rkq=NET.rkq||[];NET.rkSeq=(NET.rkSeq||0)+1;NET.rkq.push([NET.rkSeq,kk,tg==null?-1:tg]);if(NET.rkq.length>6)NET.rkq.shift()}
+  else rkBuy(me,kk,tg);
+  sfx('zbuy');rkMenuSync(true);rkTileFx(k,'pop','−'+pr.toLocaleString('de-DE'));if(kk>=20)G.rkMsg={t:1.8,txt:RKB[k].n+': Stufe '+(lv+1)};else if(k<5)G.rkMsg={t:1.8,txt:k===4?'Kern repariert (+500)':RKB[k].n+' gebaut'}}
+function rkDeny(why,k){const up=k>=20,k0=up?k-20:k,me=rkMe(),s=rkMySide(),pr=up?RKLV[k0].p[Math.min(1,rkLv(s,k0)-1)]:(k<5?RKB[k]:RKR[k-5]).p;
+  const t=why==='geld'?'Zu wenig Schrott – noch '+Math.max(0,pr-((me&&me.cash)|0))+' fehlen':why==='voll'?(up?'Schon auf der höchsten Stufe':k===4?'Der Kern ist schon heil':'Davon hast du schon genug ('+RKB[k].max+')'):why==='platz'?'Alle Bauplätze sind belegt':why==='keins'?'Erst bauen, dann ausbauen':why==='warte'?'Reparatur wieder in '+Math.ceil(s?s.rep:0)+' s':why==='ziel'?'Kein Ziel – alle Gegner sind schon raus':'Gerade nicht möglich';
+  G.rkMsg={t:2,txt:t,bad:1};sfx('empty');rkTileFx(k0,'deny')}
 // Ziel bei „alle gegen alle“: gewählt (Taste X oder Menü) oder die nächste gegnerische Basis
 function rkTgSel(){const me=rkMe();if(!me||!G.rk)return null;const t=rkTarget(me,G.rkTg);return t>=0?t:null}
 function rkTgNext(){const me=rkMe(),R=G.rk;if(!me||!R||R.a!==4)return;const L=R.sides.filter(s=>!s.out&&s.i!==rkSideOf(me)).map(s=>s.i);if(!L.length)return;const cur=rkTgSel(),i=L.indexOf(cur);G.rkTg=L[(i+1)%L.length];G.rkMsg={t:1.6,txt:'Raketenziel: '+rkTeamName(R.sides[G.rkTg])};sfx('ui');rkMenuSync(true)}
@@ -6803,12 +6829,12 @@ function drawRk(){if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo')return;cons
   if(rkRush()&&!R.rush){R.rush=1;G.annc={t:2,txt:'ENDSPURT: DOPPELTER SCHROTT!',col:'#ffd23a',k:0};sfx('event')}ctx.save();ctx.textBaseline='alphabetic';
   if(me){const px=sw-18,py=Math.max(96,sh*.2);ctx.textAlign='right';ctx.font=`${Math.round(clamp(sh*.055,20,28))}px Bungee, Impact, sans-serif`;ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.6)';const v=(me.cash|0).toLocaleString('de-DE');ctx.strokeText(v,px,py);ctx.fillStyle='#ffd23a';ctx.fillText(v,px,py);
     rkCog(px-ctx.measureText(v).width-14,py-9,9);
-    const rush=rkRush(),inc=ms&&!ms.out?(RKINC+3*rkMines(me))*(rush?2:1):0;ctx.font='700 12px Rubik, sans-serif';ctx.fillStyle=rush?'#ffd23a':'rgba(255,255,255,.78)';ctx.fillText('Schrott · +'+inc+'/s'+(rush?' · Endspurt':''),px,py+17);
+    const rush=rkRush(),inc=ms&&!ms.out?(RKINC+rkMines(me))*(rush?2:1):0;ctx.font='700 12px Rubik, sans-serif';ctx.fillStyle=rush?'#ffd23a':'rgba(255,255,255,.78)';ctx.fillText('Schrott · +'+inc+'/s'+(rush?' · Endspurt':''),px,py+17);
     if(G.rkPop&&G.rkPop.t>0){G.rkPop.t-=dt;ctx.globalAlpha=clamp(G.rkPop.t/.3,0,1);ctx.font='800 16px Rubik, sans-serif';ctx.fillStyle='#ffe88a';ctx.fillText('+'+G.rkPop.v,px,py-26-(.9-G.rkPop.t)*18);ctx.globalAlpha=1}
     // Am Handy: Läge die Basis-Anzeige unter dem Nachladeknopf, steht sie links neben dem Schrott-Zähler
     let side=false,bpx=px;if(coarse&&fps()){const rb=btns().reload,top=rb.y-rb.r*1.1;if(rb.x+rb.r*1.1>px-150&&top<py+64&&rb.y+rb.r*1.1>py+24){side=true;ctx.font=`${Math.round(clamp(sh*.055,20,28))}px Bungee, Impact, sans-serif`;bpx=px-ctx.measureText(v).width-40;ctx.font='700 12px Rubik, sans-serif';bpx=Math.min(bpx,px-ctx.measureText('Schrott · +'+inc+'/s'+(rush?' · Endspurt':'')).width-18)}}
     if(ms){const bw=150,bx=bpx-bw;let by=side?py-14:py+30;const f=clamp(ms.hp/ms.mhp,0,1);ctx.fillStyle='rgba(8,10,16,.7)';rr(bx-3,by-3,bw+6,15,5);ctx.fill();ctx.fillStyle=ms.out?'#55607a':f>.5?ms.col:f>.25?'#ffc23a':'#ff5a4e';if(f>0){rr(bx,by,bw*f,9,4);ctx.fill()}
-      if(ms.sh>0){ctx.fillStyle='rgba(127,231,255,.9)';rr(bx,by+10,bw*clamp(ms.sh/RKSHD,0,1),3,1.5);ctx.fill()}
+      if(ms.sh>0){ctx.fillStyle='rgba(127,231,255,.9)';rr(bx,by+10,bw*clamp(ms.sh/rkShMax(ms),0,1),3,1.5);ctx.fill()}
       ctx.font='700 11px Rubik, sans-serif';ctx.fillStyle='rgba(255,255,255,.85)';ctx.textAlign='left';ctx.fillText(ms.out?'Basis zerstört':'Deine Basis',bx,by+27);ctx.textAlign='right';ctx.fillText(ms.out?'':Math.max(0,Math.ceil(ms.hp)).toLocaleString('de-DE')+' / '+ms.mhp.toLocaleString('de-DE'),bpx,by+27);by+=42;
       if(ms.emp>0&&!ms.out){ctx.font='800 12px Rubik, sans-serif';ctx.fillStyle=Math.sin(t*12)>0?'#7fe7ff':'#3a8aa8';ctx.fillText('EMP – Abwehr aus · '+Math.ceil(ms.emp)+' s',bpx,side?by-6:by);by+=17}
       if((!coarse||PAD.act)&&!rkMenuOn()&&!ms.out){ctx.font='700 12px Rubik, sans-serif';ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillText(PAD.act?'↓ · Basis-Menü'+(R.a===4?' · → · Raketenziel':''):'B · Basis-Menü'+(R.a===4?' · X · Raketenziel':''),px,by)}}}
@@ -6825,7 +6851,7 @@ function rkLabels(V){const R=G.rk;if(!R)return;const{c,vx,vw,p}=V;
     const[x,y,ok]=proj(c,vx,vw,s.x,s.y,s.out?160:370);if(ok){ctx.textAlign='center';
       if(s.out){ctx.font=`${Math.round(13*sc+3)}px Bungee, Impact, sans-serif`;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText('ZERSTÖRT',x+1,y+1);ctx.fillStyle='#ff5a4e';ctx.fillText('ZERSTÖRT',x,y)}
       else{const bw=120*sc,f=clamp(s.hp/s.mhp,0,1);ctx.fillStyle='rgba(8,10,16,.75)';rr(x-bw/2-2,y-2,bw+4,10*sc+4,4);ctx.fill();ctx.fillStyle=f>.5?s.col:f>.25?'#ffc23a':'#ff5a4e';if(f>0){rr(x-bw/2,y,bw*f,8*sc,3);ctx.fill()}
-        if(s.sh>0){ctx.fillStyle='rgba(127,231,255,.95)';rr(x-bw/2,y+8*sc+1,bw*clamp(s.sh/RKSHD,0,1),2.5*sc,1);ctx.fill()}
+        if(s.sh>0){ctx.fillStyle='rgba(127,231,255,.95)';rr(x-bw/2,y+8*sc+1,bw*clamp(s.sh/rkShMax(s),0,1),2.5*sc,1);ctx.fill()}
         ctx.font=`${Math.round(11*sc+3)}px Bungee, Impact, sans-serif`;const nm=(R.a===4?'':'Basis ')+rkTeamName(s);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(nm,x+1,y-5);ctx.fillStyle=s.col;ctx.fillText(nm,x,y-6);
         if(s.emp>0){ctx.font='800 12px Rubik, sans-serif';ctx.fillStyle='#7fe7ff';ctx.fillText('EMP',x,y+10*sc+16)}}}
     if(s.out)continue;
@@ -6845,7 +6871,7 @@ const RKIC={tur:'<path d="M3 21h18v-3H3zM6 17h12v-5H6zM10 11h4V8h7V6H10z"/>',fla
 const rkMenuOn=()=>{const e=$('#rkMenu');return!!e&&e.classList.contains('on')};
 function rkMenuBuild(){const e=$('#rkMenu');if(!e||e._b)return;e._b=1;
   // Karte: Bild, Name, Beschreibung, Preis-Leiste; oben links die Taste, oben rechts der Bestand, in der Mitte ein Stempel (MAX, kein Platz …)
-  const item=(k,o)=>`<button class="rki ${k<4?'def':k===4?'rep':'rkr'}${o.id==='emp'?' emp':''}${o.id==='titan'?' ti':''}" data-k="${k}" type="button"><i><svg viewBox="0 0 24 24">${RKIC[o.id]||''}</svg></i><span><b>${o.n}</b><small>${o.d}</small></span><em><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.8l8.8 5.1v10.2L12 22.2l-8.8-5.1V6.9zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"/></svg>${o.p.toLocaleString('de-DE')}</em><kbd>${RKKEYS[k]}</kbd><u></u><s></s></button>`;
+  const item=(k,o)=>`<button class="rki ${k<4?'def':k===4?'rep':'rkr'}${o.id==='emp'?' emp':''}${o.id==='titan'?' ti':''}" data-k="${k}" type="button"><i><svg viewBox="0 0 24 24">${RKIC[o.id]||''}</svg></i><span><b>${o.n}</b><small>${o.d}</small></span><em><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.8l8.8 5.1v10.2L12 22.2l-8.8-5.1V6.9zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"/></svg><span>${o.p.toLocaleString('de-DE')}</span></em><kbd>${RKKEYS[k]}</kbd><u></u><s></s></button>`;
   $('#rkDef').innerHTML=RKB.map((o,k)=>item(k,o)).join('');$('#rkRak').innerHTML=RKR.map((o,k)=>item(k+5,o)).join('');
   e.addEventListener('click',ev=>{const b=ev.target.closest('.rki');if(b){rkBuyLocal(+b.dataset.k);b.blur();return}const t=ev.target.closest('[data-tg]');if(t){G.rkTg=+t.dataset.tg;t.blur();rkMenuSync(true);return}if(ev.target.closest('#rkX'))rkMenu(false)})}
 // blur: Nach dem Anklicken behält die Karte sonst den Fokus – dann würde die Leertaste (Springen) sie gleich noch einmal kaufen
@@ -6863,13 +6889,17 @@ function rkFit(){const e=$('#rkMenu');if(!e||!e._b||!e.classList.contains('on'))
 function rkTileFx(k,c,txt){const b=document.querySelector('#rkMenu.on .rki[data-k="'+k+'"]');if(!b)return;b.classList.remove('pop','deny');void b.offsetWidth;b.classList.add(c);clearTimeout(b._fx);b._fx=setTimeout(()=>b.classList.remove(c),450);
   if(txt){const f=document.createElement('strong');f.className='rkf';f.textContent=txt;b.appendChild(f);setTimeout(()=>f.remove(),850)}}
 function rkMenuSync(force){const e=$('#rkMenu');if(!e||!e._b||!G.rk)return;const me=rkMe(),R=G.rk,s=rkMySide();if(!me||!s)return;const tg=R.a===4?rkTgSel():null;
-  const rush=rkRush(),inc=(RKINC+3*rkMines(me))*(rush?2:1),hp=Math.max(0,Math.ceil(s.hp/s.mhp*100)),cash=me.cash|0;
-  const sig=[cash,tg,s.rep>0?Math.ceil(s.rep):0,s.out?1:0,hp,inc,G.state,...s.slots.map(q=>q.b?q.b.ty:-1),R.sides.map(q=>q.out?1:0).join('')].join(',');if(!force&&sig===e._sig){rkFit();return}e._sig=sig;
+  const rush=rkRush(),inc=(RKINC+rkMines(me))*(rush?2:1),hp=Math.max(0,Math.ceil(s.hp/s.mhp*100)),cash=me.cash|0;
+  const sig=[cash,tg,s.rep>0?Math.ceil(s.rep):0,s.out?1:0,hp,inc,G.state,...s.slots.map(q=>q.b?q.b.ty:-1),R.sides.map(q=>q.out?1:0).join(''),(s.lv||[]).join('')].join(',');if(!force&&sig===e._sig){rkFit();return}e._sig=sig;
   $('#rkCash').textContent=cash.toLocaleString('de-DE');const ic=$('#rkInc');if(ic){ic.textContent=s.out?'':'+'+inc+'/s';ic.classList.toggle('x2',rush)}
   // Karten: Zustand als Klasse (geld, voll, platz, warte, ziel, aus); Preis-Leiste zeigt, wie viel vom Preis schon da ist
-  e.querySelectorAll('.rki').forEach(b=>{const k=+b.dataset.k,why=rkWhy(me,k,tg),it=k<5?RKB[k]:RKR[k-5];b.classList.toggle('no',!!why);for(const c of['geld','voll','platz','warte','ziel','aus'])b.classList.toggle(c,why===c);
-    b.style.setProperty('--f',Math.min(100,Math.floor(cash/it.p*100))+'%');let u='',st='';
-    if(k<4){const c=s.slots.filter(q=>q.b&&q.b.ty===k).length;for(let i=0;i<RKB[k].max;i++)u+=i<c?'<i class="on"></i>':'<i></i>';st=why==='voll'?'MAX':why==='platz'?'Kein Platz':''}
+  // Karten 1–4 als Ausbau (Klasse up): Preis und Text der nächsten Stufe; die Stufe steht oben rechts (▲2, ▲3)
+  e.querySelectorAll('.rki').forEach(b=>{const k=+b.dataset.k,kk=rkCardK(me,k),why=rkWhy(me,kk,tg),it=k<5?RKB[k]:RKR[k-5],up=kk>=20,lv=k<4?rkLv(s,k):1,pr=up?RKLV[k].p[Math.min(1,lv-1)]:it.p;
+    b.classList.toggle('no',!!why);for(const c of['geld','voll','platz','warte','ziel','aus','keins'])b.classList.toggle(c,why===c);b.classList.toggle('up',up);
+    b.style.setProperty('--f',Math.min(100,Math.floor(cash/pr*100))+'%');let u='',st='';
+    if(k<4){const c=s.slots.filter(q=>q.b&&q.b.ty===k).length;for(let i=0;i<RKB[k].max;i++)u+=i<c?'<i class="on"></i>':'<i></i>';if(lv>1)u+='<var>▲'+lv+'</var>';st=why==='voll'?'MAX':why==='platz'?'Kein Platz':'';
+      const pe=b.querySelector('em span'),de=b.querySelector('small'),pv=up&&lv>=3?'–':pr.toLocaleString('de-DE'),dv=up?(lv>=3?'Höchste Stufe':'Stufe '+(lv+1)+': '+RKLV[k].d[lv-1]):it.d;
+      if(pe&&pe._v!==pv){pe._v=pv;pe.textContent=pv}if(de&&de._v!==dv){de._v=dv;de.textContent=dv}}
     else if(k===4){u=s.out?'':hp+' %';st=why==='warte'?Math.ceil(s.rep)+' s':''}
     else st=why==='ziel'?'Kein Ziel':'';
     const ue=b.querySelector('u'),se=b.querySelector('s');if(ue&&ue._v!==u){ue._v=u;ue.innerHTML=u}if(se&&se._v!==st){se._v=st;se.textContent=st}});
@@ -6893,7 +6923,7 @@ function rk3Mats(){if(RK3.M)return RK3.M;const S=(c,o)=>new THREE.MeshStandardMa
   const fA=(r,g,b,o)=>new THREE.MeshBasicMaterial({map:ft,color:new THREE.Color(r,g,b),transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
   RK3.M={steel:S('#8a929c'),dark:S('#2a2e36',{roughness:.7}),plate:S('#4a505a',{roughness:.65}),olive:S('#5d6648',{roughness:.7,metalness:.35}),haz:new THREE.MeshStandardMaterial({map:hz,roughness:.6,metalness:.3}),rust:S('#8a5a3a',{roughness:.85,metalness:.4}),white:S('#e8e6e0',{roughness:.5,metalness:.2}),
     conc:new THREE.MeshStandardMaterial({map:ct,roughness:.92,metalness:0}),hole:new THREE.MeshBasicMaterial({color:C('#0b0a09')}),burnt:S('#1d1b1a',{roughness:.95,metalness:.15}),
-    side:RKSC.map(c=>S(c,{roughness:.45,metalness:.35})),glow:RKSC.map(c=>B(c,2.2)),fl1:fA(2.6,2.2,1.6,1),fl2:fA(2.4,1.05,.38,.8),blue:B('#7fe7ff',2.2),red:B('#ff3a2a',2.4),dim:B('#20242c',1)};
+    side:RKSC.map(c=>S(c,{roughness:.45,metalness:.35})),glow:RKSC.map(c=>B(c,2.2)),fl1:fA(2.6,2.2,1.6,1),fl2:fA(2.4,1.05,.38,.8),gold:S('#e0a91c',{roughness:.28,metalness:.9}),blue:B('#7fe7ff',2.2),red:B('#ff3a2a',2.4),dim:B('#20242c',1)};
   return RK3.M}
 function rk3Geo(){return RK3.Gm||(RK3.Gm={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,16),cyl8:new THREE.CylinderGeometry(1,1,1,8),cone:new THREE.ConeGeometry(1,1,16),sph:new THREE.SphereGeometry(1,20,14),dome:new THREE.SphereGeometry(1,32,16,0,TAU,0,Math.PI/2),tor:new THREE.TorusGeometry(1,.06,8,40),ring:new THREE.RingGeometry(.93,1,72),disc:new THREE.CircleGeometry(1,48),
   beam:new THREE.CylinderGeometry(1,1,1,16,1,true),
@@ -7058,23 +7088,32 @@ function rk3Silo(s){const M=rk3Mats(),c=s.i,g=new THREE.Group(),dm=[];g.position
   scene.add(g);return{g,dm,dl,dr,arm,a0,bc,bg,op:0,lt:-99,hold:2}}
 // freie Bauplätze: Platte mit Leuchtring
 function rk3Slots(s){const M=rk3Mats(),Gm=rk3Geo(),c=s.i;return s.slots.map(z=>{const g=new THREE.Group();g.position.set(X(z.x),0,Z(z.y));rkP(g,Gm.cyl8,M.plate,0,.025,0,.46,.05,.46,false);const t=add(g,Gm.tor,M.glow[c],0,.06,0);t.rotation.x=Math.PI/2;t.scale.setScalar(.44);scene.add(g);return g})}
-function rk3Bld(b){const M=rk3Mats(),Gm=rk3Geo(),c=b.s,g=new THREE.Group();g.position.set(X(b.x),0,Z(b.y));const u={g,brl:[],bx:0};
+function rk3Bld(b,lv){lv=lv||1;const M=rk3Mats(),Gm=rk3Geo(),c=b.s,g=new THREE.Group();g.position.set(X(b.x),0,Z(b.y));const u={g,brl:[],bx:0,lv};
   const mf=()=>{const m=new THREE.Sprite(glowMat('#ffd27a'));m.scale.set(.6,.6,1);m.visible=false;return m};
   if(b.ty===0){rkP(g,Gm.cyl8,M.dark,0,.2,0,.4,.4,.4);rkP(g,Gm.cyl8,M.haz,0,.42,0,.36,.05,.36,false);rkP(g,Gm.cyl,M.plate,0,.66,0,.24,.42,.24);
     const hd=new THREE.Group();hd.position.y=1.02;g.add(hd);rkP(hd,Gm.box,M.olive,0,0,0,.52,.32,.46);rkP(hd,Gm.box,M.side[c],0,.17,0,.36,.04,.34,false);rkP(hd,Gm.box,M.dark,-.2,0,0,.18,.26,.5);
-    for(const z of[-.09,.09]){const br=rkP(hd,Gm.cyl,M.steel,.44,.02,z,.045,.5,.045);br.rotation.z=Math.PI/2;u.brl.push(br)}u.bx=.44;u.mf=mf();u.mf.position.set(.74,.02,0);hd.add(u.mf);u.hd=hd}
+    const bl=lv>1?.62:.5,bx=lv>1?.5:.44;for(const z of[-.09,.09]){const br=rkP(hd,Gm.cyl,M.steel,bx,.02,z,.045,bl,.045);br.rotation.z=Math.PI/2;u.brl.push(br)}
+    if(lv>1)for(const z of[-.26,.26]){rkP(hd,Gm.box,M.plate,.02,0,z,.5,.3,.05);rkP(hd,Gm.box,M.gold,.02,.12,z*1.04,.5,.04,.03,false)}
+    if(lv>2){rkP(hd,Gm.box,M.olive,-.02,.21,0,.4,.12,.36);for(const z of[-.09,.09]){const br=rkP(hd,Gm.cyl,M.steel,bx,.21,z,.04,bl,.04);br.rotation.z=Math.PI/2;u.brl.push(br)}rkP(hd,Gm.sph,M.red,-.16,.31,0,.05,.05,.05,false)}
+    u.bx=bx;u.mf=mf();u.mf.position.set(bx+bl/2+.06,lv>2?.11:.02,0);hd.add(u.mf);u.hd=hd}
   else if(b.ty===1){rkP(g,Gm.box,M.dark,0,.18,0,.8,.36,.8);rkP(g,Gm.box,M.haz,0,.38,0,.7,.05,.7,false);rkP(g,Gm.cyl,M.plate,0,.56,0,.3,.3,.3);
     const hd=new THREE.Group();hd.position.y=.8;g.add(hd);rkP(hd,Gm.box,M.olive,0,.1,0,.44,.3,.56);rkP(hd,Gm.box,M.side[c],-.1,.27,0,.2,.06,.5,false);
     const yk=new THREE.Group();yk.position.y=.22;hd.add(yk);yk.rotation.z=.85;for(const z of[-.17,.17]){const bb=new THREE.Group();yk.add(bb);const br=rkP(bb,Gm.cyl,M.steel,.38,0,z,.06,.8,.06);br.rotation.z=-Math.PI/2;rkP(bb,Gm.cyl,M.dark,.8,0,z,.075,.08,.075).rotation.z=-Math.PI/2;u.brl.push(bb)}
     u.bx=0;u.mf=mf();u.mf.position.set(.95,0,0);u.mf.scale.set(.9,.9,1);yk.add(u.mf);
-    const dish=new THREE.Group();dish.position.set(-.18,.52,0);hd.add(dish);rkP(dish,Gm.cyl,M.white,0,.12,0,.2,.03,.2);rkP(dish,Gm.cyl,M.steel,0,0,0,.02,.24,.02);u.dish=dish;u.hd=hd}
+    const dish=new THREE.Group();dish.position.set(-.18,.52,0);hd.add(dish);rkP(dish,Gm.cyl,M.white,0,.12,0,.2,.03,.2);rkP(dish,Gm.cyl,M.steel,0,0,0,.02,.24,.02);u.dish=dish;u.hd=hd;
+    if(lv>1)for(const z of[-.33,.33]){const dr=rkP(hd,Gm.cyl,M.steel,.08,.1,z,.11,.16,.11);dr.rotation.x=Math.PI/2;rkP(hd,Gm.cyl,M.gold,.08,.1,z*1.16,.115,.02,.115,false).rotation.x=Math.PI/2}
+    if(lv>2){dish.scale.setScalar(1.9);dish.position.y=.62;const gl=new THREE.Sprite(glowMat('#ff3a2a'));gl.scale.set(.3,.3,1);gl.position.y=.36;dish.add(gl);u.blink=gl}}
   else if(b.ty===2){rkP(g,Gm.box,M.dark,0,.15,0,.7,.3,.7);rkP(g,Gm.box,M.haz,0,.31,0,.6,.03,.6,false);rkP(g,Gm.cyl8,M.plate,0,.8,0,.15,1,.15);
-    u.rings=[];for(let k=0;k<3;k++){const t=add(g,Gm.tor,M.glow[c],0,.55+k*.32,0);t.scale.setScalar(.32-k*.05);t.rotation.x=Math.PI/2;u.rings.push(t)}
+    u.rings=[];for(let k=0;k<(lv>1?4:3);k++){const t=add(g,Gm.tor,M.glow[c],0,.55+k*.32,0);t.scale.setScalar(k>2?.24:.32-k*.05);t.rotation.x=Math.PI/2;u.rings.push(t)}
+    if(lv>2)for(let k=0;k<3;k++){const a=k*TAU/3+.5,px=Math.cos(a)*.44,pz=Math.sin(a)*.44;rkP(g,Gm.cyl8,M.plate,px,.55,pz,.05,.8,.05);rkP(g,Gm.sph,M.glow[c],px,1,pz,.07,.07,.07,false)}
     u.orb=rkP(g,Gm.sph,M.blue,0,1.42,0,.16,.16,.16,false);u.gl=new THREE.Sprite(glowMat('#7fe7ff'));u.gl.scale.set(1,1,1);u.gl.position.y=1.42;g.add(u.gl)}
   else{rkP(g,Gm.box,M.dark,0,.12,0,.84,.24,.84);for(const x of[-.34,.34])rkP(g,Gm.box,M.plate,x,.76,0,.1,1.08,.6);rkP(g,Gm.box,M.olive,0,1.32,0,.84,.16,.66);rkP(g,Gm.box,M.haz,0,1.42,0,.8,.04,.6,false);
     u.pis=rkP(g,Gm.box,M.steel,0,.95,0,.56,.3,.5);rkP(g,Gm.box,M.rust,0,.33,0,.5,.18,.46);
     for(let k=0;k<5;k++){const m=rkP(g,Gm.box,[M.rust,M.steel,M.side[c]][k%3],(k-2)*.1,.47,((k*7)%3-1)*.1,.12,.08,.1);m.rotation.y=k}
-    rkP(g,Gm.cyl,M.dark,.3,1.62,.24,.06,.42,.06);u.ch=[30,24,190]}
+    rkP(g,Gm.cyl,M.dark,.3,1.62,.24,.06,.42,.06);u.ch=[30,24,190];
+    if(lv>1){rkP(g,Gm.box,M.gold,0,1.25,0,.86,.03,.68,false);rkP(g,Gm.cyl,M.dark,-.3,1.62,-.24,.06,.42,.06);u.ch2=[-30,-24,190]}
+    if(lv>2){rkP(g,Gm.box,M.glow[c],0,.36,.235,.36,.12,.02,false);rkP(g,Gm.box,M.glow[c],0,.36,-.235,.36,.12,.02,false)}}
+  for(let k=1;k<lv;k++){const r=add(g,Gm.tor,M.gold,0,.04+k*.06,0);r.rotation.x=Math.PI/2;r.scale.setScalar(.56+k*.07)}
   scene.add(g);return u}
 function rk3Scrap(q){const M=rk3Mats(),Gm=rk3Geo(),g=new THREE.Group();g.position.set(X(q.x),0,Z(q.y));const r=seeded((q.id|0)*131+7),n=q.v>=100?10:6;
   for(let k=0;k<n;k++){const m=rkP(g,Gm.box,[M.rust,M.steel,M.plate,M.haz][k%4],(r()-.5)*.5,.06+r()*.18,(r()-.5)*.5,.1+r()*.22,.05+r()*.12,.08+r()*.2);m.rotation.set(r()*3,r()*3,r()*3)}
@@ -7164,7 +7203,7 @@ function rkRender(dt){const R=G.rk,on=has3D&&G.gm==='rak'&&!!R&&!!G.map&&!!G.map
   R.sides.forEach((s,i)=>{const o=RK3.cores[i];if(!o)return;const c=o.c,cx=X(s.x),cz=Z(s.y);
     if(!s.out){c.L.visible=true;c.rub.visible=false;const emp=s.emp>0,hf=clamp(1-(t-(s.hitT||-9))/.25,0,1);c.orb.scale.setScalar(.4*(1+.08*Math.sin(t*3+i))+hf*.08);c.orb.material=emp&&Math.sin(t*20)>0?M.blue:M.glow[i];c.gl.scale.setScalar(emp?1.3+Math.random()*.5:2.4+.2*Math.sin(t*3+i));
       c.cage.rotation.y+=dt*(emp?.2:1.1);c.cage.rotation.x+=dt*.4;c.flag.rotation.y=Math.sin(t*2.3+i)*.35;
-      const shv=s.sh/RKSHD;c.sh.visible=shv>.01;if(c.sh.visible){const fl=clamp(1-(t-(s.hitT||-9))/.3,0,1);c.shM.opacity=(.06+.1*shv)+fl*.3*shv;c.sh.rotation.y+=dt*.2}
+      const shv=s.sh/rkShMax(s);c.sh.visible=shv>.01;if(c.sh.visible){const fl=clamp(1-(t-(s.hitT||-9))/.3,0,1);c.shM.opacity=(.06+.1*shv)+fl*.3*shv;c.sh.rotation.y+=dt*.2}
       // Schäden: Schwelrauch ab 60 %, darunter offenes Feuer und Funken
       const f=s.hp/s.mhp;if(f<.6&&Math.random()<fdt*(f<.3?9:4))rkEmit(0,RKPK.wisp,cx+rnd(-.5,.5),rnd(1.5,2.6),cz+rnd(-.5,.5),rnd(-.2,.2),rnd(.4,.9),rnd(-.2,.2),f<.3?1.6:1.1);
       if(f<.3&&Math.random()<fdt*14)rkEmit(1,RKPK.fire,cx+rnd(-.45,.45),rnd(1.9,2.5),cz+rnd(-.45,.45),0,rnd(.5,1.5),0,.42);
@@ -7184,16 +7223,16 @@ function rkRender(dt){const R=G.rk,on=has3D&&G.gm==='rak'&&!!R&&!!G.map&&!!G.map
     const p=o.p,ag=t-p.lt,want=ag<p.hold&&!s.out?1:0;p.op+=(want-p.op)*(1-Math.exp(-dt*(want>p.op?26:4)));p.dl.rotation.z=p.op*1.95;p.dr.rotation.z=-p.op*1.95;p.arm.rotation.y=p.a0+Math.min(1,p.op*1.5)*1.3;
     const act=ag<p.hold+.8&&!s.out,bl=act?(Math.sin(t*24)>0?1:.12):s.out?0:.35+.25*Math.sin(t*2.2+i);p.bg.material=glowMat(act?'#ff3a2a':RKSC[i]);p.bg.scale.setScalar(act?.25+1.5*bl:.2+.7*bl);p.bc.material=act&&bl>.5?M.red:M.dim});
   // Bauwerke: fallen bei Kauf vom Himmel und federn nach, Rückstoß beim Feuern, Rauch und Feuer bei Schaden
-  const seen=new Set();for(const s of R.sides)for(const z of s.slots){const b=z.b;if(!b)continue;seen.add(b.u);let u=RK3.bld.get(b.u);if(!u){u=rk3Bld(b);RK3.bld.set(b.u,u);rk3WreckOff(b.x,b.y)}
+  const seen=new Set();for(const s of R.sides)for(const z of s.slots){const b=z.b;if(!b)continue;seen.add(b.u);const lv=rkLv(s,b.ty);let u=RK3.bld.get(b.u);if(u&&u.lv!==lv){scene.remove(u.g);u=null}if(!u){u=rk3Bld(b,lv);RK3.bld.set(b.u,u);rk3WreckOff(b.x,b.y)}
     const age=t-(b.born==null?-9:b.born),emp=s.emp>0,bx=X(b.x),bz=Z(b.y),bh=RKB[b.ty].h/100;
     if(age>=0&&age<.6){const e1=clamp(age/.3,0,1);u.g.position.y=(1-e1*e1)*5.5;const e2=clamp((age-.3)/.3,0,1),sq=age<.3?1:1-.22*Math.sin(e2*Math.PI)*(1-e2);u.g.scale.set(1+(1-sq)*.6,sq,1+(1-sq)*.6);if(age>=.3&&!u.ld){u.ld=1;rk3Dust(b.x,b.y,1.2)}}
     else{u.g.position.y=0;u.g.scale.set(1,1,1);u.ld=1}
-    if(u.hd)u.hd.rotation.y=-b.a;if(u.dish)u.dish.rotation.y+=dt*(emp?0:3);
+    if(u.hd)u.hd.rotation.y=-b.a;if(u.dish)u.dish.rotation.y+=dt*(emp?0:3);if(u.blink)u.blink.visible=!emp&&Math.sin(t*6+b.u)>0;
     if(u.brl.length){const rc=b.fT!=null?clamp(1-(t-b.fT)/(b.ty===1?.35:.16),0,1):0;for(const br of u.brl)br.position.x=u.bx-rc*rc*(b.ty===1?.16:.1);u.mf.visible=rc>.55;if(u.mf.visible){const k=(b.ty===1?1.3:.7)*(.7+.6*Math.random());u.mf.scale.set(k,k,1)}
       if(b.ty===1&&rc>.9&&!u.sm){u.sm=1;const a=-b.a,el=.85,dx=Math.cos(a)*Math.cos(el),dz=-Math.sin(a)*Math.cos(el);for(let i=0;i<3;i++)rkEmit(0,RKPK.wisp,bx+dx*1.1,.8+.22+Math.sin(el)*1.1,bz+dz*1.1,dx*rnd(1,2),rnd(.5,1.2),dz*rnd(1,2),.9)}if(rc<.5)u.sm=0}
     if(u.rings)u.rings.forEach((r2,k)=>{r2.rotation.z+=dt*(emp?.3:1.6+k*.7)*(k%2?-1:1);r2.position.y=.55+k*.32+Math.sin(t*2+k)*.04});if(u.orb)u.orb.material=emp?M.dim:M.blue;if(u.gl)u.gl.visible=!emp;
     if(u.pis)u.pis.position.y=.95-.28*(.5+.5*Math.sin((emp?0:t)*4+b.u));
-    if(u.ch&&!emp&&Math.random()<fdt*2.2)rkEmit(0,RKPK.wisp,X(b.x+u.ch[0]),u.ch[2]/100+.2,Z(b.y+u.ch[1]),rnd(-.1,.1),rnd(.6,1),rnd(-.1,.1),.7);
+    for(const ch of[u.ch,u.ch2])if(ch&&!emp&&Math.random()<fdt*2.2)rkEmit(0,RKPK.wisp,X(b.x+ch[0]),ch[2]/100+.2,Z(b.y+ch[1]),rnd(-.1,.1),rnd(.6,1),rnd(-.1,.1),.7);
     if(emp&&Math.random()<fdt*6)rkEmit(1,RKPK.empf,bx+rnd(-.35,.35),bh*rnd(.6,1.1),bz+rnd(-.35,.35),0,rnd(.2,.8),0,.32);
     const hf=b.hp/b.mhp;if(hf<.45&&Math.random()<fdt*(hf<.2?7:3))rkEmit(0,RKPK.wisp,bx+rnd(-.25,.25),bh+rnd(0,.3),bz+rnd(-.25,.25),rnd(-.2,.2),rnd(.4,.9),rnd(-.2,.2),hf<.2?1.2:.9);
     if(hf<.2&&Math.random()<fdt*9)rkEmit(1,RKPK.fire,bx+rnd(-.25,.25),bh*rnd(.6,1),bz+rnd(-.25,.25),0,rnd(.4,1),0,.32)}
