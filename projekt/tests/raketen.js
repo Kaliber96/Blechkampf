@@ -1,5 +1,6 @@
 // Raketenkrieg (Einzelspiel mit Bots): Aufstellungen, Schrott, Basis-Menü, Bauen, Raketen, Abwehr, Schild, EMP, Reparatur,
 // Kampf zu Fuß gegen Kern und Türme, Endspurt, Sieg und Niederlage, Aufräumen beim Verlassen, Handy-Ansicht und Englisch.
+// Seit 0.22 dazu: Ausbaustufen, Tarnkappe, Robo-Kapsel mit Kampfrobotern, Versorgungsabwurf.
 // Prüft die Spiel-Logik (Software-Rendering, wenige FPS) – Spielgefühl und Balance kann dieser Test nicht beurteilen.
 const L=require('./lib.js');const{check,done}=L;
 // Schritte direkt in der Spiel-Logik vorspulen (schneller als in Echtzeit); f: Prüfung nach jedem Schritt, true = anhalten
@@ -10,9 +11,9 @@ const start=async(t,a)=>{const{p}=t;
   for(let i=0;i<60;i++){if(await p.evaluate(()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state==='play'&&!!__T.G().rk))return true;await p.waitForTimeout(300)}return false};  // erst nach der Blende (sonst gälte noch das alte Match)
 // Endbildschirm abwarten: Fällt eine Basis, kommt er erst nach der Siegesszene (gut 5 Sekunden)
 const endTitel=async p=>{for(let i=0;i<70;i++){const x=await p.evaluate(()=>document.querySelector('#end').classList.contains('on')?document.querySelector('#endT').textContent:'');if(x)return x;await p.waitForTimeout(200)}return''};
-// Gegner stillstellen (stehen, kaufen nichts), alle Gebäude abräumen, Startgeld setzen
+// Gegner stillstellen (stehen, kaufen nichts), alle Gebäude abräumen, Startgeld setzen; seit 0.22 auch: Kampfroboter weg, Ausbaustufen auf 1, kein Versorgungsabwurf
 const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of G.players)if(q!==me&&q.bot){q.dummy=1;q.bot.rkShop=1e9}
-  for(const s of R.sides)for(const z of s.slots)if(z.b)__T.rk.HurtB(z.b,1e6,null);R.R=[];R.S=[];for(const q of G.players)q.cash=0;
+  for(const s of R.sides)for(const z of s.slots)if(z.b)__T.rk.HurtB(z.b,1e6,null);R.R=[];R.S=[];R.D=[];R.fs=[];R.A=null;R.aN=1e9;for(const s of R.sides)s.lv=[1,1,1,1];for(const q of G.players)q.cash=0;
   for(const q of G.players){q.hp=q.st.maxHp}});
 
 (async()=>{
@@ -23,7 +24,7 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
     const ok=await start(t,a);
     const st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();return{map:G.map.n,n:G.players.length,ns:R.sides.length,a:R.a,hp:R.sides.map(s=>s.hp),mhp:R.sides[0].mhp,teams:!!G.teams,
       sides:G.players.map(q=>q.rkS),cash:G.players.map(q=>q.cash|0),zeit:Math.round(G.rtime),k3:__T.rk.K3(),btn:getComputedStyle(document.querySelector('#rkB')).display!=='none',
-      home:G.players.map(q=>{const s=R.sides[q.rkS];return Math.round(Math.hypot(q.x-s.x,q.y-s.y))}),pills:document.querySelectorAll('#hud .rkp').length}});
+      home:G.players.map(q=>{const s=R.sides[q.rkS];return Math.round(Math.hypot(q.x-s.x,q.y-s.y))}),pills:document.querySelectorAll('#hud .rkp').length,aN:R.aN,A:!!R.A}});
     check(ok&&st.map==='Raketenfeld'&&st.n===n&&st.ns===ns&&st.a===a,`${name}: startet auf dem Raketenfeld mit ${n} Spielern und ${ns} Basen`,{karte:st.map,spieler:st.n,basen:st.ns});
     check(st.hp.every(h=>h===hp)&&st.mhp===hp&&st.teams===teams,`${name}: jede Basis hat ${hp} Leben${teams?', zwei Teams':''}`,{leben:st.hp,teams:st.teams});
     const proSeite=st.sides.reduce((m,s)=>(m[s]=(m[s]||0)+1,m),{});
@@ -31,6 +32,7 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
     check(st.cash[0]>=300&&st.cash[0]<=320&&st.zeit>=715&&st.zeit<=720,`${name}: Startgeld (300 Schrott) und 12 Minuten Spielzeit`,{schrott:st.cash,zeit:st.zeit});
     check(st.home.every(d=>d<400),`${name}: alle starten an der eigenen Basis`,st.home);
     check(st.k3.on&&st.k3.cores===ns&&st.btn&&st.pills===ns,`${name}: Kerne in 3D, Basis-Knopf und Anzeige der Basen da`,{k3:st.k3,knopf:st.btn,anzeige:st.pills});
+    check(st.aN>=95&&st.aN<=115&&!st.A,`${name}: erster Versorgungsabwurf nach 95–115 s geplant`,{geplant:st.aN});
   }
   // Seit 0.19 ist das Raketenfeld viel größer: Maße, jede freie Stelle erreichbar (Raster, nach dem die Bots laufen), Schrott-Stellen frei, Schatten über der ganzen Karte
   {const k=await p.evaluate(()=>{const G=__T.G(),m=G.map,s=G.rk.sides[0],{GW,GH,CS,block}=__T.grid(),cell=(x,y)=>Math.min(GH-1,Math.floor(y/CS))*GW+Math.min(GW-1,Math.floor(x/CS));
@@ -56,16 +58,21 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   check(st>=148&&st<=152,'Schrott kommt von selbst: +5 pro Sekunde',{nach10s:st});
   await p.keyboard.press('KeyB');await p.waitForTimeout(300);
   st=await p.evaluate(()=>({on:__T.rk.MenuOn(),items:document.querySelectorAll('#rkMenu .rki').length}));
-  check(st.on&&st.items===10,'Taste B öffnet das Basis-Menü mit 5 Bauteilen und 5 Raketen',st);
+  check(st.on&&st.items===12,'Taste B öffnet das Basis-Menü mit 5 Bauteilen und 7 Raketen',st);
   await p.keyboard.press('Digit1');await p.waitForTimeout(250);
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{cash:me.cash,b:s.slots.map(z=>z.b?z.b.ty:-1),wand:s.slots.filter(z=>z.b).every(z=>G.map.solid.includes(z.b.w)),msg:G.rkMsg&&G.rkMsg.txt}});
   check(st.b.filter(x=>x===0).length===0&&/fehlen/.test(st.msg||''),'Zu wenig Schrott: nichts gebaut, Hinweis „… fehlen“',st);
   await p.evaluate(()=>{__T.me().cash=2000});await p.keyboard.press('Digit1');await p.waitForTimeout(250);
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{cash:me.cash,b:s.slots.map(z=>z.b?z.b.ty:-1),wand:s.slots.filter(z=>z.b).every(z=>G.map.solid.includes(z.b.w)),k3:__T.rk.K3().bld}});
   check(st.cash>=1750&&st.cash<=1758&&st.b.filter(x=>x===0).length===1&&st.wand&&st.k3===1,'Taste 1 baut einen Geschützturm (250 Schrott, steht als Hindernis und in 3D)',st);
-  for(const k of['Digit1','Digit1','Digit1'])await p.keyboard.press(k);await p.waitForTimeout(200);
-  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{n:s.slots.filter(z=>z.b&&z.b.ty===0).length,msg:G.rkMsg&&G.rkMsg.txt}});
-  check(st.n===3&&/genug/.test(st.msg||''),'Höchstens 3 Geschütztürme je Basis',st);
+  for(const k of['Digit1','Digit1'])await p.keyboard.press(k);await p.waitForTimeout(200);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{n:s.slots.filter(z=>z.b&&z.b.ty===0).length,cash:me.cash}});
+  check(st.n===3,'Taste 1 baut bis zu 3 Geschütztürme',st);
+  // Seit 0.22: Sind alle 3 Türme da, baut Taste 1 sie aus (Stufe 2 für 400 Schrott)
+  await p.keyboard.press('Digit1');await p.waitForTimeout(200);
+  st=await p.evaluate(c=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{n:s.slots.filter(z=>z.b&&z.b.ty===0).length,lv:__T.rk.Lv(s,0),kosten:c-me.cash,msg:G.rkMsg&&G.rkMsg.txt,karte:document.querySelector('#rkMenu .rki[data-k="0"]').classList.contains('up')}},st.cash);
+  check(st.n===3&&st.lv===2&&st.kosten>=392&&st.kosten<=400&&/Stufe 2/.test(st.msg||'')&&st.karte,'Höchstens 3 Geschütztürme – danach baut Taste 1 sie aus (Stufe 2, 400 Schrott)',st);
+  await p.evaluate(()=>{__T.me().cash=2000});
   for(const k of['Digit2','Digit3','Digit4'])await p.keyboard.press(k);await p.waitForTimeout(200);
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];return{b:s.slots.map(z=>z.b?z.b.ty:-1),why:__T.rk.Why(me,1),k3:__T.rk.K3().bld}});
   check(st.b.every(x=>x>=0)&&st.why==='platz'&&st.k3===6,'Abwehr, Schild und Schrottpresse gebaut – alle 6 Bauplätze belegt',st);
@@ -114,6 +121,85 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   check(st.flakWaehrendEmp===0&&st.hp<st.hp0,'Während des EMP schießt die Abwehr nicht – die nächste Rakete trifft',st);
   st=await p.evaluate(()=>{const R=__T.G().rk,me=__T.me(),s=R.sides[me.rkS];s.hp=1000;me.cash=700;__T.rk.BuyLocal(4);const a=s.hp;__T.rk.BuyLocal(4);return{hp:a,hp2:s.hp,cash:me.cash,warte:Math.round(s.rep),msg:__T.G().rkMsg&&__T.G().rkMsg.txt}});
   check(st.hp===1500&&st.hp2===1500&&st.cash===350&&st.warte===30&&/Reparatur wieder/.test(st.msg||''),'Reparatur: +500 Leben, danach 30 s warten',st);
+
+  console.log('\n3b · Neu in 0.22: Ausbaustufen, Tarnkappe, Kampfroboter, Versorgungsabwurf');
+  await ruhe(p);
+  // Ausbaustufen: gelten für alle Bauwerke einer Art (auch später gebaute), bringen mehr Leben, höchstens Stufe 3; ohne Bauwerk kein Ausbau
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS];me.cash=5000;const keins=__T.rk.Why(me,22);__T.rk.Buy(me,0);const b=s.slots.find(z=>z.b&&z.b.ty===0).b,hp=[b.mhp];
+    __T.rk.Buy(me,20);hp.push(b.mhp);const lv2=__T.rk.Lv(s,0);__T.rk.Buy(me,20);hp.push(b.mhp);const lv3=__T.rk.Lv(s,0),kosten=5000-me.cash,voll=__T.rk.Why(me,20);
+    __T.rk.Buy(me,0);return{keins,hp,lv:[lv2,lv3],kosten,voll,neu:s.slots.filter(z=>z.b&&z.b.ty===0).map(z=>z.b.mhp),V:__T.rk.Snap().V.slice(me.rkS*4,me.rkS*4+4)}});
+  check(st.keins==='keins'&&st.lv[0]===2&&st.lv[1]===3&&st.kosten===1350,'Geschützturm ausbauen: Stufe 2 und 3 (400 + 700 Schrott); ohne Schildgenerator kein Schild-Ausbau',st);
+  check(st.hp.join()==='300,400,500'&&st.neu.length===2&&st.neu.every(h=>h===500)&&st.voll==='voll','Jede Stufe bringt mehr Leben, auch später gebaute Türme haben sie; höchstens Stufe 3',st);
+  check(st.V.join()==='3,1,1,1','Die Stufen stehen im Stand für die Gäste',st.V);
+  await p.waitForTimeout(400);st=await p.evaluate(()=>__T.rk.K3().lv);
+  check(st.length===2&&st.every(v=>v===3),'Türme zeigen ihre Stufe auch im 3D-Modell',st);
+  // Stufe 3 („Doppelrohr“) schießt weiter: Gegner 740 Einheiten vor dem Turm (freie Sicht) wird beschossen, auf Stufe 1 nicht
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS],foe=G.players.find(q=>q.rkS!==me.rkS),b=s.slots.find(z=>z.b&&z.b.ty===0).b;
+    const frei=(x,y)=>!G.map.solid.some(w=>w!==b.w&&x>w[0]-30&&x<w[0]+w[2]+30&&y>w[1]-30&&y<w[1]+w[3]+30);let a=null;
+    for(let k=0;k<48&&a==null;k++){const q=k/48*Math.PI*2;let ok=true;for(let i=1;i<=30;i++){const f=40+i/30*740;if(!frei(b.x+Math.cos(q)*f,b.y+Math.sin(q)*f)){ok=false;break}}if(ok)a=q}
+    if(a==null)return{a:null};foe.x=b.x+Math.cos(a)*740;foe.y=b.y+Math.sin(a)*740;foe.alive=true;foe.spP=0;foe.hp=foe.st.maxHp=1e5;__T.rk.run(3,1/60);const t3=b.tgt===foe.i;
+    s.lv[0]=1;__T.rk.run(3,1/60);const t1=b.tgt===foe.i;s.lv[0]=3;foe.x=R.sides[foe.rkS].x;foe.y=R.sides[foe.rkS].y;return{a:+a.toFixed(2),t3,t1}});
+  check(st.t3&&!st.t1,'Stufe 3: Der Turm schießt weiter (740 Einheiten), auf Stufe 1 nicht',st);
+  // Tarnkappe: kein Alarm beim Start; die Abwehr sieht sie erst ab 80 % der Strecke (mit Radar, Abwehr Stufe 3, ab 62 %)
+  await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS],foe=G.players.find(q=>q.rkS!==me.rkS);me.cash=600;__T.rk.Buy(me,1);__T.rk.Buy(me,1);G.rkAl=null;
+    foe.cash=500;__T.rk.Buy(foe,10,me.rkS);const r=R.R.find(q=>q.ty===5);if(!r)return{r:false};const al=G.rkAl&&G.rkAl.txt,hid=[.5,.79,.81].map(q=>__T.rk.Hid(r,q));let q0=0;
+    __T.rk.run(10*60,1/60,()=>{if(R.fs.length&&!q0)q0=+__T.rk.Pos(r,r.t).q.toFixed(2);return r.dead});
+    me.cash=1200;__T.rk.Buy(me,21);__T.rk.Buy(me,21);foe.cash=500;__T.rk.Buy(foe,10,me.rkS);const r2=R.R.find(q=>q.ty===5&&!q.dead),radar=[.6,.7].map(q=>__T.rk.Hid(r2,q));
+    return{r:true,al,hid,q0,radar,lv:__T.rk.Lv(s,1)}});
+  check(st.r&&!st.al,'Tarnkappe gestartet: kein Alarm beim Gegner',st);
+  check(st.hid&&st.hid.join()==='true,true,false'&&st.q0>=.8,'Tarnkappe: Die Abwehr sieht sie erst ab 80 % der Strecke und schießt erst dann',st);
+  check(st.radar&&st.radar.join()==='true,false'&&st.lv===3,'Abwehr Stufe 3 (Radar): sieht Tarnkappen schon ab 62 %',st);
+  await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);G.rkAl=null;foe.cash=500;__T.rk.Buy(foe,10,me.rkS);const r=R.R.find(q=>q.ty===5);
+    __T.rk.run(10*60,1/60,()=>__T.rk.Pos(r,r.t).q>.84||r.dead);return{q:+__T.rk.Pos(r,r.t).q.toFixed(2),al:G.rkAl&&G.rkAl.txt}});
+  await p.waitForTimeout(500);const spaet=await p.evaluate(()=>__T.G().rkAl&&__T.G().rkAl.txt);
+  check(!st.al&&spaet==='TARNKAPPE ENTDECKT!','Alarm erst beim Entdecken: „Tarnkappe entdeckt!“',{vorher:st.al,danach:spaet,q:st.q});
+  // Robo-Kapsel: landet in der Basis, 3 Kampfroboter steigen aus (Alarm), beschießen Bauwerke, stehen im Stand für die Gäste; nach 30 s ist der Akku leer
+  await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS],foe=G.players.find(q=>q.rkS!==me.rkS);me.x=(R.sides[0].x+R.sides[1].x)/2;me.y=(R.sides[0].y+R.sides[1].y)/2;me.hp=me.st.maxHp=1e5;
+    me.cash=250;__T.rk.Buy(me,3);const pr=s.slots.find(z=>z.b&&z.b.ty===3).b,hp0=Math.round(pr.hp);G.rkAl=null;foe.cash=550;__T.rk.Buy(foe,11,me.rkS);const r=R.R.find(q=>q.ty===6);
+    __T.rk.run(10*60,1/60,()=>r.dead);const D=(R.D||[]).filter(d=>!d.dead),ab=D.map(d=>Math.round(Math.hypot(d.x-s.x,d.y-s.y))),al=G.rkAl&&G.rkAl.txt;
+    __T.rk.run(12*60,1/60);const hp1=Math.round(pr.hp),n12=(R.D||[]).filter(d=>!d.dead).length,snap=__T.rk.Snap().D.length;
+    __T.rk.run(20*60,1/60);return{n:D.length,ab,al,presse:[hp0,hp1],n12,snap,rest:(R.D||[]).filter(d=>!d.dead).length}});
+  check(st.n===3&&st.ab.every(d=>d>=150&&d<=500),'Robo-Kapsel landet in der Basis: 3 Kampfroboter steigen aus',st);
+  check(st.al==='KAMPFROBOTER IN DEINER BASIS!','Alarm „Kampfroboter in deiner Basis!“',st.al);
+  check(st.presse[1]<st.presse[0]&&st.n12>0&&st.snap===8*st.n12,'Kampfroboter beschießen Bauwerke; sie stehen im Stand für die Gäste',st);
+  check(st.rest===0,'Nach 30 s ist der Akku leer: alle Kampfroboter weg',st);
+  await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);me.cash=2000;__T.rk.Buy(me,0);__T.rk.Buy(me,20);__T.rk.Buy(me,20);
+    foe.cash=550;__T.rk.Buy(foe,11,me.rkS);const r=R.R.find(q=>q.ty===6);__T.rk.run(10*60,1/60,()=>r.dead);const n0=(R.D||[]).filter(d=>!d.dead).length;
+    __T.rk.run(15*60,1/60);return{n0,n:(R.D||[]).filter(d=>!d.dead).length}});
+  check(st.n0===3&&st.n<3,'Ein Geschützturm schießt Kampfroboter ab',st);
+  // Versorgungsabwurf: Landeplatz im Mittelfeld, frei nach oben, begehbar, gerecht für beide Basen, nicht immer derselbe
+  await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,m=G.map,{GW,GH,CS,block}=__T.grid(),W=m.sz[0]*1.25,H=m.sz[1]*1.25,o={n:0,frei:0,geh:0,lo:1e9,diff:0,mitte:0,orte:new Set()};
+    for(let i=0;i<200;i++){const c=__T.rk.DropSpot();if(!c)continue;o.n++;const[x,y]=c;if(!m.parts.some(q=>{const w=q.r;return q.h0<1500&&x>w[0]-70&&x<w[0]+w[2]+70&&y>w[1]-70&&y<w[1]+w[3]+70}))o.frei++;
+      if(!block[Math.min(GH-1,Math.floor(y/CS))*GW+Math.min(GW-1,Math.floor(x/CS))])o.geh++;const ds=R.sides.map(s=>Math.hypot(s.x-x,s.y-y));
+      o.lo=Math.min(o.lo,Math.round(Math.min(...ds)));o.diff=Math.max(o.diff,Math.round(Math.max(...ds)-Math.min(...ds)));o.mitte=Math.max(o.mitte,Math.round(Math.hypot(x-W/2,y-H/2)));o.orte.add(Math.round(x/200)+','+Math.round(y/200))}
+    o.orte=o.orte.size;return o});
+  check(st.n===200&&st.frei===200&&st.geh===200,'Versorgungsabwurf: Landeplätze frei nach oben (keine Dächer) und begehbar',st);
+  check(st.mitte<=1500&&st.lo>=1300&&st.diff<=650&&st.orte>=6,'Versorgungsabwurf: Landeplätze im Mittelfeld, für beide Basen etwa gleich weit, wechselnd',st);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();R.aN=R.t;G.annc=null;__T.rk.run(1,1/60);const A=R.A;if(!A)return{ok:false};me.x=A.x+600;me.y=A.y;
+    return{ok:true,id:A.id,v:A.v,T:A.T,annc:G.annc&&G.annc.txt,snap:__T.rk.Snap().A}});
+  check(st.ok&&st.v===400&&st.T===8&&st.annc==='VERSORGUNGSABWURF!','Versorgungsabwurf erscheint mit Ansage (400 Schrott, 8 s am Fallschirm)',st);
+  check(Array.isArray(st.snap)&&st.snap.length===5&&st.snap[0]===st.id,'Der Abwurf steht im Stand für die Gäste',st.snap);
+  await p.waitForTimeout(400);st=await p.evaluate(()=>__T.rk.K3().dr);
+  check(st&&st.y>0&&st.ln&&st.ch>.5,'3D: Kiste sinkt am offenen Fallschirm',st);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),A=R.A;__T.rk.run(9*60,1/60,()=>A.ld);const land=+A.t.toFixed(2),c0=me.cash;me.x=A.x+30;me.y=A.y;me.z=0;me.alive=true;__T.rk.run(1,1/60);
+    return{land,weg:!R.A,plus:me.cash-c0,msg:G.rkMsg&&G.rkMsg.txt,next:+(R.aN-R.t).toFixed(1)}});
+  check(st.land>=8&&st.land<8.1&&st.weg&&st.plus>=400&&st.plus<=402&&st.msg==='Versorgungsabwurf geschnappt!','Landet nach 8 s; wer zuerst dort ist, bekommt 400 Schrott',st);
+  check(st.next>=79&&st.next<=110,'Nächster Abwurf 80–110 s später',st.next);
+  await p.waitForTimeout(400);st=await p.evaluate(()=>__T.rk.K3().dr);check(st===null,'3D: Kiste nach dem Einsammeln weg',st);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS],{GW,GH,CS,block}=__T.grid();me.x=s.x;me.y=s.y;R.aN=R.t;__T.rk.run(1,1/60);let n=0;__T.rk.run(60*60,1/60,()=>{n++;return !R.A});const weg=+(n/60).toFixed(1);
+    const rt=G.rtime;G.rtime=100;R.aN=R.t;__T.rk.run(1,1/60);const v=R.A&&R.A.v;R.A=null;G.rtime=rt;
+    const bot=G.players.find(q=>q!==me&&q.bot);R.aN=R.t;__T.rk.run(1,1/60);const A=R.A;let px=null,py=null;
+    for(let k=0;k<64&&px==null;k++){const a=k/64*Math.PI*2,x=A.x+Math.cos(a)*1300,y=A.y+Math.sin(a)*1300;if(!block[Math.min(GH-1,Math.max(0,Math.floor(y/CS)))*GW+Math.min(GW-1,Math.max(0,Math.floor(x/CS)))]){px=x;py=y}}
+    bot.dummy=0;bot.bot.rkRole='atk';bot.bot.rkT=G.time+1e6;bot.x=px;bot.y=py;bot.alive=true;bot.hp=bot.st.maxHp;const c0=bot.cash;let m=0;
+    __T.rk.run(40*60,1/60,()=>{m++;bot.bot.rkT=G.time+1e6;return !R.A});const res={weg,v,bot:!R.A,plus:bot.cash-c0,s:+(m/60).toFixed(1)};bot.dummy=1;R.A=null;R.aN=1e9;return res});
+  check(st.weg>=47.9&&st.weg<=48.2,'Nicht abgeholt: nach 8 + 40 s verschwindet die Kiste',st);
+  check(st.v===600,'Im Endspurt bringt der Abwurf 600 Schrott',st);
+  check(st.bot&&st.plus>=400,'Bots laufen zum Abwurf und schnappen ihn',st);
 
   console.log('\n4 · Zu Fuß: Kern und Türme beschießen, Türme schießen zurück');
   await ruhe(p);
@@ -230,9 +316,11 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   check(st.gm==='dm'&&!st.rk&&st.map!=='Raketenfeld'&&st.wand===0&&!st.menu&&st.btn==='none','Danach Deathmatch: kein Raketenkrieg-Rest (Karte, Hindernisse, Menü, Knopf)',st);
 
   console.log('\n8 · Englisch');
-  await p.evaluate(()=>__T.lang('en'));await start(t,4);await ruhe(p);await p.keyboard.press('KeyB');await p.waitForTimeout(400);
-  st=await p.evaluate(()=>{const m=document.querySelector('#rkMenu').innerText;return{m,de:(m.match(/Schrott|Geschützturm|Raketen|Verteidigung|Basis|Leben|Billig|Schwerer|lahm|gestartet/g)||[])}});
-  check(st.de.length===0&&/BASE MENU|Base menu/i.test(st.m)&&/Turret/.test(st.m),'Basis-Menü auf Englisch, ohne deutsche Reste',st.de);
+  await p.evaluate(()=>__T.lang('en'));await start(t,4);await ruhe(p);
+  // drei Türme: Karte 1 zeigt dann den Ausbau (Stufe 2)
+  await p.evaluate(()=>{const me=__T.me();me.cash=750;for(let k=0;k<3;k++)__T.rk.Buy(me,0);me.cash=0});await p.keyboard.press('KeyB');await p.waitForTimeout(400);
+  st=await p.evaluate(()=>{const m=document.querySelector('#rkMenu').innerText;return{m,de:(m.match(/Schrott|Geschützturm|Raketen|Verteidigung|Basis|Leben|Billig|Schwerer|lahm|gestartet|Tarnkappe|Kapsel|Kampfroboter|Stufe|Schießt|Höchste/g)||[])}});
+  check(st.de.length===0&&/BASE MENU|Base menu/i.test(st.m)&&/Turret/.test(st.m)&&/Stealth/.test(st.m)&&/Robo Pod/.test(st.m)&&/Tier 2/.test(st.m),'Basis-Menü auf Englisch (auch neue Raketen und Ausbau), ohne deutsche Reste',st.de);
   await p.keyboard.press('KeyX');await p.waitForTimeout(150);
   st=await p.evaluate(()=>({tg:__T.G().rkTg,chips:document.querySelectorAll('#rkTgt [data-tg]').length}));
   check(st.tg!=null&&st.chips===3,'Alle gegen alle: X wechselt das Raketenziel (3 Gegner zur Auswahl)',st);

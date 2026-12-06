@@ -1,6 +1,7 @@
 // Raketenkrieg zu zweit (2 gegen 2: Gastgeber und Gast in einem Team gegen zwei Bots), zwei Spielfenster, eigener Vermittlungsserver.
 // Prüft: Start bei beiden, Basen und Anzeige beim Gast, Kaufen und Raketen vom Gast aus (der Gastgeber rechnet), viele Raketen auf einmal
 // (Paketgröße), Schaden an Basen kommt beim Gast an, Matchende bei beiden (mit Explosion beim Gast).
+// Seit 0.22 beim Gast: Ausbau per Taste, Tarnkappe (unsichtbar, später Alarm), Kampfroboter (Alarm, 3D, Bewegung, Akku), Versorgungsabwurf (Ansage, Kiste, Einsammeln).
 // Dazu mit neuen Fenstern: Gast verlässt ein 1 gegen 1 (seine Basis gibt auf), alle gegen alle (sind alle Menschen raus, endet das Match).
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
@@ -59,6 +60,64 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const trf=await wait(A.p,h=>{const G=__T.G(),g=G.players.find(p=>p.remote),s=G.rk.sides.find(q=>q.i!==g.rkS);return s.hp<h&&!G.rk.R.length&&Math.round(s.hp)},20000,hp0);
   const trfC=await wait(B.p,h=>{const G=__T.G(),me=__T.me(),s=G.rk.sides.find(q=>q.i!==me.rkS);return s.hp<h&&Math.round(s.hp)},8000,hp0);
   check(trf&&trfC&&Math.abs(trf-trfC)<5,'Einschlag: Schaden an der gegnerischen Basis – beim Gast derselbe Stand',{gastgeber:trf,gast:trfC,vorher:hp0});
+
+  console.log('\n3b · Neu in 0.22 beim Gast: Ausbau, Tarnkappe, Kampfroboter, Versorgungsabwurf');
+  // Gegner-Bots stehen still (sie sollen den Abwurf nicht wegschnappen)
+  await A.p.evaluate(()=>{const G=__T.G(),me=__T.me();for(const q of G.players)if(q.bot&&q.rkS!==me.rkS)q.dummy=1});
+  // Ausbau: Mit drei Türmen baut Taste 1 beim Gast aus – der Gastgeber rechnet, der Gast sieht die Stufe
+  await A.p.evaluate(()=>{const G=__T.G(),g=G.players.find(p=>p.remote);g.cash=3000;__T.rk.Buy(g,0);__T.rk.Buy(g,0)});
+  await wait(B.p,()=>{const R=__T.G().rk,me=__T.me();return R.sides[me.rkS].slots.filter(z=>z.b&&z.b.ty===0).length===3&&me.cash>=2400},8000);
+  await B.p.keyboard.press('KeyB');await B.p.waitForTimeout(300);await B.p.keyboard.press('Digit1');await B.p.waitForTimeout(150);await B.p.keyboard.press('KeyB');
+  const upH=await wait(A.p,()=>{const G=__T.G(),g=G.players.find(p=>p.remote),s=G.rk.sides[g.rkS];return __T.rk.Lv(s,0)===2&&{lv:2,cash:g.cash}},10000);
+  const upC=await wait(B.p,()=>{const R=__T.G().rk,s=R.sides[__T.me().rkS],k=__T.rk.K3().lv;return __T.rk.Lv(s,0)===2&&k.filter(v=>v===2).length>=3&&{lv:2,k3:k}},8000);
+  check(upH&&upC,'Taste 1 beim Gast mit 3 Türmen: Ausbau auf Stufe 2 beim Gastgeber, der Gast sieht die Stufe (auch am 3D-Modell)',{gastgeber:upH,gast:upC});
+  // Tarnkappe auf unsere Basis: beim Gast kein Alarm, im Flug nicht zu sehen (kein Modell, keine Zielmarke); Alarm erst beim Entdecken
+  await B.p.evaluate(()=>{__T.G().rkAl=null});
+  await A.p.evaluate(()=>{const G=__T.G(),me=__T.me(),bot=G.players.find(p=>p.bot&&p.rkS!==me.rkS);bot.cash=500;__T.rk.Buy(bot,10,me.rkS)});
+  const tC=await wait(B.p,()=>{const R=__T.G().rk,r=R.R.find(q=>q.ty===5);if(!r||r.t<.5)return null;const q=__T.rk.Pos(r,r.t).q,k=__T.rk.K3();return q<.7&&{q:+q.toFixed(2),al:__T.G().rkAl&&__T.G().rkAl.txt,sichtbar:k.dir.length,marken:k.mk}},10000);
+  check(tC&&!tC.al&&tC.sichtbar===0&&tC.marken===0,'Gast: Tarnkappe auf die eigene Basis – kein Alarm, im Flug nicht zu sehen (keine Zielmarke)',tC);
+  const tC2=await wait(B.p,()=>{const G=__T.G();return G.rkAl&&G.rkAl.txt==='TARNKAPPE ENTDECKT!'&&G.rkAl.txt},12000);
+  check(tC2==='TARNKAPPE ENTDECKT!','Gast: Alarm „Tarnkappe entdeckt!“ erst kurz vor dem Einschlag',tC2);
+  // Robo-Kapsel auf unsere Basis (Türme kurz aus): Gast sieht Alarm und 3 Kampfroboter, sie laufen; ist der Akku leer, sind sie auch beim Gast weg
+  await wait(B.p,()=>!__T.G().rk.R.length,12000);await B.p.evaluate(()=>{__T.G().rkAl=null});
+  await A.p.evaluate(()=>{const G=__T.G(),me=__T.me(),R=G.rk,bot=G.players.find(p=>p.bot&&p.rkS!==me.rkS);for(const z of R.sides[me.rkS].slots)if(z.b)z.b.cd=1e9;bot.cash=550;__T.rk.Buy(bot,11,me.rkS)});
+  const rbC=await wait(B.p,()=>{const G=__T.G(),R=G.rk,n=(R.D||[]).length;return n===3&&__T.rk.K3().rb===3&&{n,k3:__T.rk.K3().rb,al:G.rkAl&&G.rkAl.txt}},15000);
+  check(rbC&&rbC.al==='KAMPFROBOTER IN DEINER BASIS!','Gast: Robo-Kapsel landet – Alarm und 3 Kampfroboter (auch in 3D)',rbC);
+  // Die Kapsel landet meist in Schussweite eines Bauwerks – dann bleiben die Roboter stehen und schießen. Damit sie laufen müssen,
+  // setzt der Gastgeber sie ein Stück weiter vom Kern weg (auf freie Felder, außer Sichtweite unserer Spieler).
+  const weg=await A.p.evaluate(()=>{const G=__T.G(),me=__T.me(),R=G.rk,s=R.sides[me.rkS],D=R.D||[],g=__T.grid();if(D.length!==3)return null;
+    const frei=(x,y)=>{for(const[ox,oy]of[[0,0],[35,0],[-35,0],[0,35],[0,-35]]){const cx=Math.floor((x+ox)/g.CS),cy=Math.floor((y+oy)/g.CS);if(cx<0||cy<0||cx>=g.GW||cy>=g.GH||g.block[cy*g.GW+cx])return false}return true};
+    const bw=s.slots.filter(z=>z.b).map(z=>[z.b.x,z.b.y]);
+    // Mittelpunkt rund um den Kern suchen: alle drei Plätze frei, kein Bauwerk in Schussweite, unsere Spieler außer Sicht
+    for(const dist of[700,800,620,900])for(let k=0;k<32;k++){const a=k/32*Math.PI*2,cx=s.x+Math.cos(a)*dist,cy=s.y+Math.sin(a)*dist;
+      const P=[[cx,cy],[cx+60,cy],[cx,cy+60]];if(!P.every(q=>frei(q[0],q[1])))continue;
+      if(P.some(q=>bw.some(b=>Math.hypot(b[0]-q[0],b[1]-q[1])<300)))continue;
+      if(G.players.some(p=>p.rkS===me.rkS&&!p.gone&&P.some(q=>Math.hypot(p.x-q[0],p.y-q[1])<400)))continue;
+      D.forEach((d,i)=>{d.x=P[i][0];d.y=P[i][1]});return{dist,winkel:k}}return null});
+  await B.p.waitForTimeout(700);
+  const p1=await B.p.evaluate(()=>(__T.G().rk.D||[]).map(d=>[Math.round(d.x),Math.round(d.y)]));await B.p.waitForTimeout(2500);
+  const p2=await B.p.evaluate(()=>(__T.G().rk.D||[]).map(d=>[Math.round(d.x),Math.round(d.y)]));
+  const pH=await A.p.evaluate(()=>(__T.G().rk.D||[]).map(d=>[Math.round(d.x),Math.round(d.y)]));
+  check(!!weg&&p1.length===3&&p2.some((q,i)=>p1[i]&&Math.hypot(q[0]-p1[i][0],q[1]-p1[i][1])>20),'Gast: Kampfroboter laufen (vom Kern weg gesetzt, sie laufen zurück zu den Bauwerken)',{weg,vorher:p1,nachher:p2});
+  check(pH.length===3&&p2.length===3&&pH.every((q,i)=>Math.hypot(q[0]-p2[i][0],q[1]-p2[i][1])<80),'Gast: Kampfroboter stehen dort, wo der Gastgeber sie hat',{gastgeber:pH,gast:p2});
+  const wk0=await B.p.evaluate(()=>__T.rk.K3().wk);
+  await A.p.evaluate(()=>{const G=__T.G(),me=__T.me(),R=G.rk;for(const d of R.D||[])d.t=Math.max(d.t,29.6);for(const z of R.sides[me.rkS].slots)if(z.b)z.b.cd=0});
+  const rbE=await wait(B.p,()=>{const R=__T.G().rk;return!(R.D||[]).length&&__T.rk.K3().rb===0&&{wracks:__T.rk.K3().wk}},8000);
+  check(rbE&&rbE.wracks>wk0,'Akku leer: Kampfroboter verschwinden auch beim Gast (Wracks bleiben liegen)',{vorher:wk0,nachher:rbE});
+  // Versorgungsabwurf: beim Gast Ansage und Kiste am Fallschirm; der Gast schnappt ihn – der Gastgeber bucht den Schrott, beim Gast Meldung
+  await B.p.evaluate(()=>{__T.G().annc=null});
+  await A.p.evaluate(()=>{const R=__T.G().rk;R.aN=R.t});
+  const dC=await wait(B.p,()=>{const G=__T.G(),A=G.rk.A;return A&&__T.rk.K3().dr&&{id:A.id,v:A.v,x:A.x,y:A.y,annc:G.annc&&G.annc.txt}},10000);
+  check(dC&&dC.v===400&&dC.annc==='VERSORGUNGSABWURF!','Gast: Versorgungsabwurf erscheint mit Ansage und Kiste am Fallschirm',dC);
+  await A.p.evaluate(()=>{const A=__T.G().rk.A;if(A)A.t=Math.max(A.t,A.T-.2)});
+  const c0=await A.p.evaluate(()=>__T.G().players.find(p=>p.remote).cash);
+  // Online bestimmt der Gastgeber, wo jeder steht: Der Gast wird dort neben die Kiste gesetzt (nur am Gast-Gerät versetzt, käme es beim Gastgeber nie an)
+  await A.p.evaluate(d=>{const g=__T.G().players.find(p=>p.remote);g.x=d.x+20;g.y=d.y;g.z=0;g.vx=g.vy=0},dC||{x:0,y:0});
+  const dH=await wait(A.p,c=>{const G=__T.G(),g=G.players.find(p=>p.remote);return!G.rk.A&&g.cash-c>=400&&{plus:g.cash-c}},10000,c0);
+  const dC2=await wait(B.p,()=>{const G=__T.G();return!G.rk.A&&!__T.rk.K3().dr&&G.rkMsg&&G.rkMsg.txt==='Versorgungsabwurf geschnappt!'&&{msg:G.rkMsg.txt}},8000);
+  check(dH&&dH.plus>=400&&dH.plus<=440,'Gast schnappt den Abwurf: +400 Schrott, vom Gastgeber gebucht',dH);
+  check(!!dC2,'Gast: Meldung „Versorgungsabwurf geschnappt!“, Kiste verschwindet',dC2);
+  await A.p.evaluate(()=>{const R=__T.G().rk;R.aN=1e9});
 
   console.log('\n4 · Viele Raketen auf einmal (Paketgröße)');
   const viel=await A.p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),f=R.sides.find(s=>s.i!==me.rkS),bot=G.players.find(p=>p.bot&&p.rkS===f.i);
