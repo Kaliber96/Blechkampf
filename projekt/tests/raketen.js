@@ -183,13 +183,16 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   check(st.n0===3&&st.n<3,'Ein Geschützturm schießt Kampfroboter ab',st);
   // Versorgungsabwurf: Landeplatz im Mittelfeld, frei nach oben, begehbar, gerecht für beide Basen, nicht immer derselbe
   await ruhe(p);
-  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,m=G.map,{GW,GH,CS,block}=__T.grid(),W=m.sz[0]*1.25,H=m.sz[1]*1.25,o={n:0,frei:0,geh:0,lo:1e9,diff:0,mitte:0,orte:new Set()};
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,m=G.map,{GW,GH,CS,block}=__T.grid(),W=m.sz[0]*1.25,H=m.sz[1]*1.25,o={n:0,frei:0,geh:0,lo:1e9,diff:0,schnitt:0,mitte:0,orte:new Set()};
     for(let i=0;i<200;i++){const c=__T.rk.DropSpot();if(!c)continue;o.n++;const[x,y]=c;if(!m.parts.some(q=>{const w=q.r;return q.h0<1500&&x>w[0]-70&&x<w[0]+w[2]+70&&y>w[1]-70&&y<w[1]+w[3]+70}))o.frei++;
-      if(!block[Math.min(GH-1,Math.floor(y/CS))*GW+Math.min(GW-1,Math.floor(x/CS))])o.geh++;const ds=R.sides.map(s=>Math.hypot(s.x-x,s.y-y));
-      o.lo=Math.min(o.lo,Math.round(Math.min(...ds)));o.diff=Math.max(o.diff,Math.round(Math.max(...ds)-Math.min(...ds)));o.mitte=Math.max(o.mitte,Math.round(Math.hypot(x-W/2,y-H/2)));o.orte.add(Math.round(x/200)+','+Math.round(y/200))}
-    o.orte=o.orte.size;return o});
+      if(!block[Math.min(GH-1,Math.floor(y/CS))*GW+Math.min(GW-1,Math.floor(x/CS))])o.geh++;const ds=R.sides.map(s=>Math.hypot(s.x-x,s.y-y)),d=Math.max(...ds)-Math.min(...ds);
+      o.lo=Math.min(o.lo,Math.round(Math.min(...ds)));o.diff=Math.max(o.diff,Math.round(d));o.schnitt+=d/200;o.mitte=Math.max(o.mitte,Math.round(Math.hypot(x-W/2,y-H/2)));o.orte.add(Math.round(x/200)+','+Math.round(y/200))}
+    o.orte=o.orte.size;o.schnitt=Math.round(o.schnitt);return o});
   check(st.n===200&&st.frei===200&&st.geh===200,'Versorgungsabwurf: Landeplätze frei nach oben (keine Dächer) und begehbar',st);
-  check(st.mitte<=1500&&st.lo>=1300&&st.diff<=650&&st.orte>=6,'Versorgungsabwurf: Landeplätze im Mittelfeld, für beide Basen etwa gleich weit, wechselnd',st);
+  // Gerecht: im Schnitt höchstens 2,5 m Unterschied zu den beiden Basen, auch der ungünstigste von 200 Abwürfen höchstens 8 m.
+  // (Der Landeplatz hat absichtlich etwas Zufall. Gemessen in je 40 Durchgängen mit 0.22.1 und 0.23: im Schnitt knapp 1,9 m,
+  // der ungünstigste je Durchgang zwischen etwa 4,9 und 6,7 m. Die frühere Grenze von 6,5 m schlug deshalb etwa jedes 20. Mal fehl, ohne dass etwas kaputt war.)
+  check(st.mitte<=1500&&st.lo>=1300&&st.schnitt<=250&&st.diff<=800&&st.orte>=6,'Versorgungsabwurf: Landeplätze im Mittelfeld, für beide Basen etwa gleich weit, wechselnd',st);
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();R.aN=R.t;G.annc=null;__T.rk.run(1,1/60);const A=R.A;if(!A)return{ok:false};me.x=A.x+600;me.y=A.y;
     return{ok:true,id:A.id,v:A.v,T:A.T,annc:G.annc&&G.annc.txt,snap:__T.rk.Snap().A}});
   check(st.ok&&st.v===400&&st.T===8&&st.annc==='VERSORGUNGSABWURF!','Versorgungsabwurf erscheint mit Ansage (400 Schrott, 8 s am Fallschirm)',st);
