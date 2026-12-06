@@ -69,7 +69,20 @@
   - Jetzt geprüft: im Schnitt höchstens 2,5 m Unterschied und kein einzelner Platz über 8 m.
 - `tests/sechs.js`: Jedes der sechs Spielfenster darf jetzt bis zu 2 Minuten laden (vorher 30 Sekunden). Laufen schon mehrere Fenster, braucht ein neues auf diesem Rechner manchmal länger. Neu dafür in `tests/lib.js`: die Einstellung `ladeMs`.
 - `tests/lib.js`: Nach der Tutorial-Frage wartet der Test auf den Tagesbonus, bevor es losgeht. Auf einem stark belasteten Rechner ging der Bonus sonst erst mitten im Test auf und blockierte die Pause.
-- **Alle Spiel-Tests** (`npm test`, 17 Testdateien): ERGEBNIS
+- `tests/online.js`, Wurfgranate des Gastes: Die drei Prüfungen dazu waren für einen voll ausgelasteten Rechner zu ungeduldig. In beiden Gesamtläufen scheiterten welche davon, einzeln liefen sie durch.
+  - Gemessen: Das Spielfenster des Gastes stockt dann bis zu 2,5 Sekunden am Stück. Eine Granate fliegt aber nur 1,7 Sekunden, und nach einem Tod war der Gast im Test schon nach 4 Sekunden wieder im Spiel.
+  - Bei der Messung drückte der Test G „im Tod“, als der Gast schon wieder lebte. Dann ist der Wurf richtig – das Spiel hat sich korrekt verhalten.
+  - Jetzt merkt sich ein Wächter jede geworfene Granate, auch wenn sie zwischen zwei Abfragen schon explodiert ist. Die Wartezeiten sind länger, und im Test dauert der Tod 12 Sekunden. Zusätzlich wird geprüft, dass der Gast beim Drücken wirklich noch tot war.
+- **Alle Spiel-Tests** (`npm test`, 17 Testdateien) liefen zweimal:
+  - Erster Lauf: 786 Prüfungen bestanden, 4 gescheitert. Dazu brach `tests/sechs.js` ab, weil ein Spielfenster nicht in 30 Sekunden lud (siehe oben).
+    - Gescheitert: Versorgungsabwurf (siehe oben), zweimal Wurfgranate des Gastes (siehe oben) und „Musik läuft im Menü gleichmäßig“. Dabei stockte das Menü einmal 0,8 Sekunden. Diese Prüfung lief danach 8-mal hintereinander durch, mit 0.22.1 ebenfalls 8-mal.
+    - Bei der Wiederholung der gescheiterten Testdateien fiel der Pausen-Fehler auf (siehe „Fehler behoben“).
+  - Zweiter Lauf mit allen Korrekturen: 837 Prüfungen bestanden, 2 gescheitert. Beide betreffen die Wurfgranate des Gastes (siehe oben).
+  - Danach `tests/online.js` mit den neuen Granaten-Prüfungen einzeln: 63 Prüfungen, alle bestanden.
+- Zusätzlicher Belastungstest: `tests/online.js` mit zwei Rechenschleifen nebenher, die den Rechner voll auslasten.
+  - Dabei wächst beim Gast ab Matchbeginn der Speicher stark an. Nach etwa zwei Minuten ist er voll (über 7 GB), dann stürzt sein Spielfenster ab. Das passierte bei allen drei Versuchen.
+  - Mit 0.22.1 passiert unter derselben Last genau dasselbe. Es ist also kein neuer Fehler dieser Version.
+  - Ohne Zusatzlast lief der Test durch. Ob es am Spiel liegt oder am Test-Browser ohne Grafikkarte, ist noch nicht geklärt und wird als Nächstes untersucht.
 - `npm run test:dienst` lief nicht: Lobby und Freunde sind in dieser Version unverändert.
 - **Nicht geprüft:**
   - Echte Handys und echte Controller.
