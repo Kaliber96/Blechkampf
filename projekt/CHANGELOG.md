@@ -60,6 +60,34 @@ Die übrigen Wünsche aus der großen Wunschliste (Bosskampf bei den Zombies, ne
 - Der Gastgeber rechnet alles. Gäste sehen Ausbaustufen, Tarnkappen (auch beim Gast unsichtbar, bis sie entdeckt sind), Kampfroboter und den Versorgungsabwurf genauso. Gäste können ausbauen und den Abwurf einsammeln.
 - Alle neuen Texte gibt es auch auf Englisch (zum Beispiel „Stealth“, „Robo Pod“, „SUPPLY DROP!“).
 
+**Tests**
+- `tests/raketen.js`: neuer Abschnitt „Neu in 0.22“ mit 25 Prüfungen, dazu das Menü mit 12 Karten und die neuen Texte auf Englisch. Insgesamt 107 Prüfungen, bestanden.
+  - Ausbau: Geschützturm bauen und auf Stufe 2 und 3 ausbauen kostet genau 250 + 400 + 700 = 1.350 Schrott. Dazu mehr Leben auch für später gebaute Türme, höchstens Stufe 3, ohne Schildgenerator kein Schild-Ausbau. Stufe 3 trifft noch in 740 Einheiten Entfernung, Stufe 1 nicht. Die Stufe steht am 3D-Modell und im Stand für die Gäste.
+  - Tarnkappe: kein Alarm beim Start. Die Abwehr sieht sie erst nach 80 % der Strecke (mit Radar nach 62 %) und schießt erst dann. Erst dann kommt „Tarnkappe entdeckt!“.
+  - Robo-Kapsel: landet in der Basis, 3 Kampfroboter steigen aus, Alarm, sie beschädigen Bauwerke, ein Geschützturm schießt sie ab, nach 30 Sekunden sind sie weg.
+  - Versorgungsabwurf: 200 ausgewürfelte Landeplätze waren alle frei nach oben (kein Dach), begehbar und im Mittelfeld. Für beide Basen etwa gleich weit weg (höchstens 600 Einheiten Unterschied bei gut 3.100 Abstand), 29 verschiedene Orte. Ansage, 8 Sekunden am Fallschirm, +400 Schrott, Meldung, nächster Abwurf 80 bis 110 Sekunden später, ohne Abholer nach 48 Sekunden weg, im Endspurt 600, Bots holen ihn.
+- `tests/raketen-online.js`: neuer Abschnitt „Neu in 0.22 beim Gast“ mit 10 Prüfungen. Insgesamt 34 Prüfungen, bestanden.
+  - Der Gast baut per Taste aus, der Gastgeber rechnet, der Gast sieht die Stufe auch am 3D-Modell.
+  - Tarnkappe auf die Basis des Gastes: kein Alarm, nicht zu sehen, später „Tarnkappe entdeckt!“.
+  - Robo-Kapsel: Alarm und 3 Kampfroboter beim Gast. Sie laufen und stehen dort, wo der Gastgeber sie hat. Ist der Akku leer, sind sie auch beim Gast weg.
+  - Versorgungsabwurf: Ansage und Kiste beim Gast. Der Gast schnappt ihn, der Gastgeber bucht +400 Schrott, beim Gast erscheint die Meldung.
+  - Im ersten Lauf schlugen 3 der neuen Prüfungen fehl. Die Ursache lag im Test, nicht im Spiel: Er hatte den Gast nur auf dessen eigenem Gerät zur Kiste versetzt (online bestimmt aber der Gastgeber, wo jeder steht). Und die Kampfroboter landeten in Schussweite eines Turms und blieben deshalb, wie gewollt, stehen. Test angepasst, danach bestanden.
+- **Probe-Matches nur mit Bots** (Schwierigkeit „normal“, je 4 Matches in 1 gegen 1, 2 gegen 2 und Alle gegen alle, zum Vergleich dieselben 12 Matches mit 0.21):
+  - In 7 von 12 Matches fiel mindestens eine Basis, mit 0.21 ebenfalls in 7 von 12. 1 gegen 1 wurde öfter entschieden (3 statt 1 von 4), 2 gegen 2 und Alle gegen alle etwas seltener (je 2 statt 3 von 4).
+  - Die Bots bauten aus (am Ende oft alles auf Stufe 3) und schickten Tarnkappen und Robo-Kapseln. Pro Match gab es 4 bis 6 Versorgungsabwürfe.
+  - Keine JavaScript-Fehler. Das sind wenige Matches, also nur ein grober Anhaltspunkt.
+- **Bilder angesehen:** Basis-Menü am PC, am Handy und auf Englisch, Ausbau-Karte, alle vier Bauwerke auf Stufe 1, 2 und 3, Tarnkappe beim Start, Robo-Kapsel (Anflug, Landung, Aussteigen, Angriff), Versorgungsabwurf (sinkt, gelandet, auf Englisch). Dabei nachgebessert:
+  - Die Zeile mit dem Countdown des Abwurfs lag über der großen Ansage, jetzt steht sie darunter.
+  - Der Lichtstrahl war zu weiß und zu breit, jetzt ist er schmaler und hellblau.
+  - Der gelandete Fallschirm steckte schräg im Boden, jetzt liegt er flach.
+  - Die Kiste landete manchmal nah am Kartenrand, jetzt nur noch im Mittelfeld und für alle Basen etwa gleich weit weg.
+- **Alle Spiel-Tests** (`npm test`, 17 Testdateien): im Gesamtlauf alle bestanden, 795 Prüfungen, gut 41 Minuten.
+  - `npm run test:maus` und `npm run test:dienst` liefen nicht: Maus, Zielen, Pause, Lobby und Freunde sind in dieser Version unverändert.
+- **Nicht geprüft:**
+  - Ob Preise und Stärke (Ausbau, Tarnkappe, Kampfroboter, Wert des Abwurfs) im echten Spiel gut ausbalanciert sind. Das zeigt sich erst beim Spielen mit Menschen.
+  - Die neuen Geräusche (Ausbau, Landung der Kapsel, Schüsse und Ende der Kampfroboter, Landung der Kiste) sind nur gebaut, nicht angehört.
+  - Echte Handys. Die zwei neuen Karten im Basis-Menü mit dem Controller sind nicht eigens geprüft.
+
 ## 0.21.0-beta – Controller, Wurfgranate, schwächere Geisterkugeln und Zielsuchkopf
 
 **Wunsch von Kaliber96** (aus der großen Wunschliste; der Rest folgt in 0.22 bis 0.24):
