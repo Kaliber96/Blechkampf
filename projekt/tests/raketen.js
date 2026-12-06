@@ -2,6 +2,7 @@
 // Kampf zu Fuß gegen Kern und Türme, Endspurt, Sieg und Niederlage, Aufräumen beim Verlassen, Handy-Ansicht und Englisch.
 // Seit 0.22 dazu: Ausbaustufen, Tarnkappe, Robo-Kapsel mit Kampfrobotern, Versorgungsabwurf.
 // Seit 0.22.1: Explosions-Ton (Klänge je Art, Vorberechnung, Abklingen, ferne Explosionen dumpfer, passende Explosion je Rakete, kein Granaten-Knall dazu).
+// Seit 0.23: Waffenständer – alle starten mit dem Blaster, bessere Waffen kauft man an leuchtenden Ständern (Aufstellung, Kaufen, Taste E, Hinweis, Tod, Bots, 3D, Englisch, Handy).
 // Prüft die Spiel-Logik (Software-Rendering, wenige FPS) – Spielgefühl und Balance kann dieser Test nicht beurteilen.
 const L=require('./lib.js');const{check,done}=L;
 // Schritte direkt in der Spiel-Logik vorspulen (schneller als in Echtzeit); f: Prüfung nach jedem Schritt, true = anhalten
@@ -16,6 +17,11 @@ const endTitel=async p=>{for(let i=0;i<70;i++){const x=await p.evaluate(()=>docu
 const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of G.players)if(q!==me&&q.bot){q.dummy=1;q.bot.rkShop=1e9}
   for(const s of R.sides)for(const z of s.slots)if(z.b)__T.rk.HurtB(z.b,1e6,null);R.R=[];R.S=[];R.D=[];R.fs=[];R.A=null;R.aN=1e9;for(const s of R.sides)s.lv=[1,1,1,1];for(const q of G.players)q.cash=0;
   for(const q of G.players){q.hp=q.st.maxHp}});
+// Texte, die das Spiel in den nächsten 0,7 s auf den Bildschirm schreibt (der Kauf-Hinweis wird jedes Bild neu gezeichnet), auf Deutsch, vor der Übersetzung
+const texte=async pg=>{await pg.evaluate(()=>{const P=CanvasRenderingContext2D.prototype;window.__ft={o:P.fillText,l:new Set()};P.fillText=function(x,...a){__ft.l.add(String(x));return __ft.o.call(this,x,...a)}});
+  await pg.waitForTimeout(700);return pg.evaluate(()=>{CanvasRenderingContext2D.prototype.fillText=__ft.o;return[...__ft.l].filter(x=>/kaufen|Schrott –|Hast du|Buy /.test(x))})};
+// Spieler neben einen Waffenständer der Art k stellen (k: 0 Pump, 1 MP5, 2 AK-47, 3 M4A1, 4 Scharfschützengewehr, 5 LMG)
+const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),q=G.map.rkWs.find(z=>z.k===k);__T.rk.Menu(false);me.x=q.x-30;me.y=q.y;me.vx=me.vy=0;me.z=0;if(cash!=null)me.cash=cash;return q.i},[k,cash]);
 
 (async()=>{
   // rkx: Zugriff auf die Raketen-Explosionen (seit 0.22.1) – Klänge, Vorberechnung, Töne, Granaten-Explosion
@@ -256,6 +262,63 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   check(st.abschuss==='A'&&st.bauwerk==='M','Abschuss in der Luft und zerstörtes Bauwerk: eigene Explosionen',{abschuss:st.abschuss,bauwerk:st.bauwerk});
   check(st.granate==='boom','Normale Granaten-Explosionen knallen wie bisher',st.granate);
 
+  console.log('\n3d · Neu in 0.23: Waffenständer');
+  // Im Arsenal die LMG (mit Aufsätzen) kaufen und auswählen: Im Raketenkrieg starten trotzdem alle mit dem Blaster ohne Aufsätze (im Deathmatch gilt sie weiter, siehe 7)
+  const wpAlt=await p.evaluate(()=>{const P=__T.PROG,o=__T.opt,a={wpn:o.wpn,lmg:!!(P.wo&&P.wo.lmg),wat:o.wat&&o.wat.lmg};P.wo=P.wo||{};if(!a.lmg)P.wo.lmg={sight:[0,1],barrel:[0,1],mag:[0],grip:[0]};o.wpn='lmg';o.wat=o.wat||{};o.wat.lmg=[1,1,0,0];return a});
+  await start(t,1);
+  st=await p.evaluate(()=>{const G=__T.G();return{wp:G.players.map(q=>q.wp[0]),auf:G.players.map(q=>q.wp.slice(1,5).join('')),tipp:G.rkMsg&&G.rkMsg.txt}});
+  check(st.wp.length===2&&st.wp.every(w=>w===0)&&st.auf.every(a=>a==='0000'),'Beide starten mit dem Blaster ohne Aufsätze, obwohl im Arsenal die LMG mit Aufsätzen ausgewählt ist',st);
+  check(st.tipp==='Tipp: An den leuchtenden Waffenständern kaufst du mit E bessere Waffen','Zu Matchbeginn: Tipp zu den Waffenständern',st.tipp);
+  // Aufstellung: 16 Ständer (Karte mit 6 Basen: 18), alle auf freien, von der Basis aus erreichbaren Feldern; jede Basis hat gleich weit zu jeder Waffenart
+  st=await p.evaluate(()=>{const W=__T.rk.Ws,G=__T.G(),{GW,GH,CS,block}=__T.grid(),cell=(x,y)=>Math.min(GH-1,Math.floor(y/CS))*GW+Math.min(GW-1,Math.floor(x/CS));
+    const s0=G.rk.sides[0],c0=cell(s0.sp[0][0],s0.sp[0][1]),seen=new Uint8Array(GW*GH),q=[c0];seen[c0]=1;
+    for(let h=0;h<q.length;h++){const c=q[h],ci=c%GW,cj=(c/GW)|0;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=GW||nj>=GH)continue;const n=nj*GW+ni;if(!seen[n]&&!block[n]){seen[n]=1;q.push(n)}}}
+    const M=W.Maps(),m4=M.find(m=>!m.rk6),m6=M.find(m=>m.rk6),nah=(m,b)=>W.RKW.map((_,k)=>Math.round(Math.min(...m.ws.filter(z=>z.k===k).map(z=>Math.hypot(z.x-b[0],z.y-b[1])))));
+    return{n:G.map.rkWs.length,n6:m6.ws.length,je:W.RKW.map((_,k)=>m4.ws.filter(z=>z.k===k).length).join(','),preise:W.Names().map((n,k)=>n+' '+W.RKW[k].p).join(', '),
+      gesperrt:G.map.rkWs.filter(z=>block[cell(z.x,z.y)]||!seen[cell(z.x,z.y)]).length,nah4:m4.b.map(b=>nah(m4,b)),nah6:m6.b.map(b=>nah(m6,b)),
+      abst:Math.round(Math.min(...m4.ws.flatMap((a,i)=>m4.ws.filter((_,j)=>j>i).map(c=>Math.hypot(a.x-c.x,a.y-c.y)))))}});
+  check(st.n===16&&st.n6===18&&st.je==='4,2,4,2,2,2'&&st.gesperrt===0&&st.abst>400,'16 Waffenständer (Karte mit 6 Basen: 18), alle auf freien, erreichbaren Feldern, nicht zu dicht beieinander',{n:st.n,n6:st.n6,jeArt:st.je,gesperrt:st.gesperrt,abstand:st.abst});
+  check(st.preise==='Pump-Schrotflinte 150, MP5 200, AK-47 300, M4A1 300, Scharfschützengewehr 400, LMG 450','Waffen und Preise in Schrott: Pump 150, MP5 200, AK-47 300, M4A1 300, Scharfschützengewehr 400, LMG 450',st.preise);
+  {const gleich=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=2);
+   check(st.nah4.every(v=>gleich(v,st.nah4[0]))&&st.nah6.slice(0,4).every(v=>gleich(v,st.nah4[0]))&&gleich(st.nah6[4],st.nah6[5])&&st.nah4[0][0]<600&&st.nah6[4][0]<600,
+     'Fair verteilt: Jede Eck-Basis hat gleich weit zu jeder Waffenart (die beiden mittleren Basen bei 6 Basen untereinander auch), jede Basis hat eine Pump in der Nähe',{ecke:st.nah4[0],mitte:st.nah6[4]})}
+  // Kaufen am AK-47-Ständer: zu wenig Schrott → Meldung, was fehlt; genug → Waffe, Schrott weg, volles Magazin, Meldung; nochmal → „Hast du schon“
+  await ruhe(p);await anStand(p,2);
+  st=await p.evaluate(()=>{const G=__T.G(),W=__T.rk.Ws,me=__T.me(),q=W.Near(me),r={nah:!!q&&q.k===2};
+    me.cash=100;r.why1=W.Why(me,q);G.rkMsg=null;W.Use(me);r.msg1=G.rkMsg&&G.rkMsg.txt;r.wp1=me.wp[0];r.cash1=me.cash;
+    me.cash=500;me.ammo=1;r.why2=W.Why(me,q);W.Use(me);r.wp2=me.wp[0];r.cash2=me.cash;r.ammo=me.ammo;r.mag=me.st.mag;r.msg2=G.rkMsg&&G.rkMsg.txt;r.wm=me.st.wm;r.blitz=!!(G.rkWsT&&G.rkWsT[q.i]!=null);
+    r.why3=W.Why(me,q);W.Use(me);r.msg3=G.rkMsg&&G.rkMsg.txt;r.cash3=me.cash;r.wp3=me.wp[0];return r});
+  check(st.nah&&st.why1==='geld'&&st.wp1===0&&st.cash1===100&&st.msg1==='Zu wenig Schrott – noch 200 fehlen','Zu wenig Schrott: kein Kauf, Meldung „Zu wenig Schrott – noch 200 fehlen“',st);
+  check(st.why2===''&&st.wp2===4&&st.wm==='ak'&&st.cash2===200&&st.ammo===st.mag&&st.msg2==='AK-47 gekauft!'&&st.blitz,'Mit 500 Schrott: AK-47 gekauft, 300 Schrott weg, volles Magazin, Meldung „AK-47 gekauft!“',st);
+  check(st.why3==='hat'&&st.msg3==='Hast du schon: AK-47'&&st.cash3===200&&st.wp3===4,'Dieselbe Waffe nochmal: „Hast du schon: AK-47“, kein Schrott weg',st);
+  // Taste E im Browser und der Hinweis unten in der Mitte
+  await anStand(p,3,400);
+  let tx=await texte(p);
+  check(tx.includes('M4A1 kaufen · 300 Schrott  [E]'),'Am M4A1-Ständer steht unten „M4A1 kaufen · 300 Schrott [E]“',tx);
+  await p.keyboard.press('KeyE');await p.waitForTimeout(400);
+  st=await p.evaluate(()=>{const me=__T.me(),G=__T.G();return{wp:me.wp[0],cash:Math.round(me.cash),msg:G.rkMsg&&G.rkMsg.txt}});
+  check(st.wp===5&&st.cash>=100&&st.cash<=115&&st.msg==='M4A1 gekauft!','Taste E kauft die M4A1 (statt der AK-47 – man trägt immer eine Waffe), 300 Schrott weg',st);
+  tx=await texte(p);
+  check(tx.includes('Hast du schon: M4A1')&&!tx.some(x=>/kaufen/.test(x)),'Danach steht dort „Hast du schon: M4A1“',tx);
+  await anStand(p,5,100);tx=await texte(p);
+  check(tx.some(x=>/^LMG · 450 Schrott – noch 3[45]\d fehlen$/.test(x))&&!tx.some(x=>/kaufen/.test(x)),'Zu wenig Schrott: Der Hinweis sagt gleich, wie viel fehlt („LMG · 450 Schrott – noch … fehlen“)',tx);
+  // Die gekaufte Waffe hält bis zum nächsten Tod: danach wieder der Blaster, mit Hinweis
+  st=await p.evaluate(()=>{const W=__T.rk.Ws,me=__T.me(),G=__T.G();W.Kill(me,null);const tot=!me.alive;W.Resp(me);return{tot,lebt:me.alive,wp:me.wp[0],ammo:me.ammo,mag:me.st.mag,msg:G.rkMsg&&G.rkMsg.txt}});
+  check(st.tot&&st.lebt&&st.wp===0&&st.ammo===st.mag&&st.msg==='Wieder mit dem Blaster – neue Waffen gibt es an den Waffenständern','Nach dem Tod: wieder mit dem Blaster und Hinweis auf die Waffenständer',st);
+  // Bot mit 1000 Schrott (nach den ersten 20 Sekunden) an seiner Basis: läuft zum nächsten Ständer (Pump, gut 5 m entfernt) und kauft eine bessere Waffe
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),bot=G.players.find(q=>q.bot&&q!==me),s=R.sides[bot.rkS];
+    const q=G.map.rkWs.filter(z=>z.k===0).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];R.t=Math.max(R.t,25);
+    bot.dummy=0;bot.bot.diff='schwer';bot.bot.rkRole='def';bot.bot.rkShop=1e9;bot.bot.wsT=0;bot.alive=true;__T.setWp(bot,[0]);bot.hp=bot.st.maxHp;bot.x=s.sp[0][0];bot.y=s.sp[0][1];bot.vx=bot.vy=0;bot.z=0;bot.cash=1000;
+    let n=0;__T.rk.run(40*60,1/60,()=>{n++;bot.hp=bot.st.maxHp;return bot.wp[0]!==0});const r={wp:bot.wp[0],cash:Math.round(bot.cash),s:+(n/60).toFixed(1),ws:G.map.rkWs.filter(z=>Math.hypot(z.x-bot.x,z.y-bot.y)<95).map(z=>z.k)};bot.dummy=1;return r});
+  check(st.wp>0&&st.cash<=1000-150+200&&st.ws.length>0,'Bot mit 1000 Schrott läuft zu einem Waffenständer und kauft eine bessere Waffe',st);
+  // 3D: 16 Ständer; die Waffe schwebt auf Augenhöhe und dreht sich; nahe Ständer zeigen Waffe und Schild, weit entfernte (über 30 m) nur Sockel und Lichtsäule
+  await p.evaluate(()=>{const G=__T.G(),me=__T.me(),s=G.rk.sides[me.rkS];me.x=s.sp[0][0];me.y=s.sp[0][1];me.vx=me.vy=0;me.z=0;me.aim=0});await p.waitForTimeout(400);
+  const w1=await p.evaluate(()=>__T.rk.Ws.K3());await p.waitForTimeout(800);const w2=await p.evaluate(()=>__T.rk.Ws.K3());
+  check(w1&&w1.length===16&&w1.every(o=>o.teile>=2&&o.teile<=8),'3D: 16 Waffenständer, jede Waffe aus wenigen zusammengefassten Teilen',w1&&{n:w1.length,teile:w1.map(o=>o.teile)});
+  check(w2&&w2.filter(o=>o.wg).length>=1&&w2.filter(o=>o.wg).every(o=>Math.abs(o.y-.56)<.06)&&w2.some((o,i)=>o.wg&&o.rot!==w1[i].rot),'3D: Die Waffen schweben auf Augenhöhe und drehen sich',w2&&w2.filter(o=>o.wg).map(o=>({y:o.y,dreh:o.rot})));
+  check(w2&&w2.some(o=>!o.wg&&!o.lb)&&w2.some(o=>o.wg&&o.lb&&o.op>.9),'3D: Nahe Ständer mit Waffe und Schild, weit entfernte (über 30 m) nur mit Sockel und Lichtsäule',w2&&w2.map(o=>(o.wg?'W':'-')+(o.lb?'S':'-')).join(' '));
+  await start(t,1);
+
   console.log('\n4 · Zu Fuß: Kern und Türme beschießen, Türme schießen zurück');
   await ruhe(p);
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=R.sides.find(s=>s.i!==me.rkS);const a=Math.atan2(G.map.sz[1]*.625-foe.y,G.map.sz[0]*.625-foe.x);
@@ -374,6 +437,10 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   const k3d=await p.evaluate(()=>__T.rk.K3());
   check(!k3d.on&&k3d.cores===0&&k3d.bld===0&&k3d.rk===0&&k3d.wk===0&&k3d.mk===0&&(!k3d.ps||k3d.ps.every(P=>P.n===0&&!P.sicht)),'Danach Deathmatch: keine Raketenkrieg-3D-Reste (Basen, Raketen, Wracks, Rauch)',k3d);
   check(st.gm==='dm'&&!st.rk&&st.map!=='Raketenfeld'&&st.wand===0&&!st.menu&&st.btn==='none','Danach Deathmatch: kein Raketenkrieg-Rest (Karte, Hindernisse, Menü, Knopf)',st);
+  st=await p.evaluate(()=>({staender:__T.rk.Ws.K3(),knopf:__T.rk.Ws.Btn(),wp:__T.me().wp.slice(0,5)}));
+  check(st.staender===null&&st.knopf===null,'Danach Deathmatch: keine Waffenständer mehr',st);
+  check(st.wp[0]===8,'Im Deathmatch gilt die Arsenal-Waffe (LMG) wie bisher',st.wp);
+  await p.evaluate(a=>{const P=__T.PROG,o=__T.opt;o.wpn=a.wpn;if(!a.lmg)delete P.wo.lmg;if(a.wat===undefined)delete o.wat.lmg;else o.wat.lmg=a.wat},wpAlt);
 
   console.log('\n8 · Englisch');
   await p.evaluate(()=>__T.lang('en'));await start(t,4);await ruhe(p);
@@ -384,6 +451,13 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   await p.keyboard.press('KeyX');await p.waitForTimeout(150);
   st=await p.evaluate(()=>({tg:__T.G().rkTg,chips:document.querySelectorAll('#rkTgt [data-tg]').length}));
   check(st.tg!=null&&st.chips===3,'Alle gegen alle: X wechselt das Raketenziel (3 Gegner zur Auswahl)',st);
+  // Waffenständer auf Englisch: Hinweis, Tipp, Kauf, „Hast du schon“, Neustart nach dem Tod
+  await anStand(p,4,900);await p.evaluate(()=>{__T.setWp(__T.me(),[0])});tx=await texte(p);
+  st=await p.evaluate(a=>{const W=__T.rk.Ws,T=W.Tr,me=__T.me(),G=__T.G(),r={hinweis:a.map(T),tipp:T(W.Tip().txt)};W.Use(me);r.kauf=T(G.rkMsg.txt);W.Use(me);r.hat=T(G.rkMsg.txt);
+    me.cash=0;__T.setWp(me,[0]);const q=G.map.rkWs.find(z=>z.k===5);me.x=q.x-30;me.y=q.y;W.Use(me);r.geld=T(G.rkMsg.txt);me.wp[0]=4;W.Kill(me,null);W.Resp(me);r.tod=T(G.rkMsg.txt);return r},tx);
+  {const de=JSON.stringify(st).match(/kaufen|Schrott|Hast du|fehlen|Waffenständ|Wieder mit|gekauft|Tipp|noch/g)||[];
+   check(de.length===0&&st.hinweis.includes('Buy Sniper Rifle · 400 scrap [E]')&&st.kauf==='Sniper Rifle bought!'&&st.hat==='Already owned: Sniper Rifle'&&/^Tip: /.test(st.tipp)&&/^Back to the Blaster/.test(st.tod)&&/^Not enough scrap – 450 missing$/.test(st.geld),
+     'Waffenständer auf Englisch (Hinweis, Tipp, Kauf, zu wenig Schrott, nach dem Tod), ohne deutsche Reste',{...st,deutsch:de})}
   await p.evaluate(()=>__T.lang('de'));await t.close();
 
   console.log('\n9 · Handy (Touch)');
@@ -398,6 +472,15 @@ const ruhe=p=>p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();for(const q of 
   await h.p.touchscreen.tap(it.x,it.y);await h.p.waitForTimeout(300);
   st=await h.p.evaluate(()=>{const R=__T.G().rk,me=__T.me();return{cash:me.cash,tur:R.sides[me.rkS].slots.filter(z=>z.b&&z.b.ty===0).length}});
   check(st.tur===1&&st.cash>=150&&st.cash<=170,'Antippen im Menü baut (Geschützturm)',st);
+
+  // Waffenständer am Handy: KAUFEN-Knopf nur, wenn Kaufen geht (sonst verdeckt er ohne Nutzen den Nachladen-Knopf); Antippen kauft
+  await anStand(h.p,1,50);await h.p.waitForTimeout(300);
+  let ub=await h.p.evaluate(()=>({knopf:__T.rk.Ws.Btn(),tipp:__T.rk.Ws.Tip().txt}));
+  check(ub.knopf===null&&ub.tipp==='Tipp: An den leuchtenden Waffenständern kaufst du mit KAUFEN bessere Waffen','Handy: Der Tipp nennt den KAUFEN-Knopf; mit zu wenig Schrott erscheint der Knopf nicht',ub);
+  await h.p.evaluate(()=>{__T.me().cash=300});await h.p.waitForTimeout(300);ub=await h.p.evaluate(()=>__T.rk.Ws.Btn());
+  if(ub)await h.p.touchscreen.tap(ub.x,ub.y);await h.p.waitForTimeout(500);
+  st=await h.p.evaluate(()=>({wp:__T.me().wp[0],cash:Math.round(__T.me().cash),danach:__T.rk.Ws.Btn()}));
+  check(!!ub&&ub.ws&&st.wp===2&&st.cash>=100&&st.cash<=115&&st.danach===null,'Handy: Mit genug Schrott erscheint KAUFEN, Antippen kauft die MP5, danach ist der Knopf weg',{knopf:ub,...st});
 
   const errs=[...t.errs,...gErrs,...h.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
   check(errs.length===0,'Keine JavaScript-Fehler',errs.slice(0,3));

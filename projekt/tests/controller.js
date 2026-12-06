@@ -3,6 +3,7 @@
 // Geprüft: Menü (Rahmen, Steuerkreuz, A drückt), im Spiel alle Tasten (laufen, umsehen, schießen, zielen, springen, ducken,
 // nachladen, Granate, Punktestand, Pause), Trennen pausiert, Maus oder Tastatur übernehmen wieder, Zielhilfe bremst nur,
 // Einstellungen, am Handy verschwinden die Touch-Knöpfe, solange der Controller benutzt wird. Englische Texte.
+// Seit 0.23: Im Raketenkrieg kauft X am Waffenständer (wenn Kaufen geht), sonst lädt X nach.
 const L=require('./lib'),{check,done}=L;
 const K={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VIEW:8,START:9,L3:10,R3:11,UP:12,DOWN:13,LEFT:14,RIGHT:15};
 const hook=s=>s.replace('window.__T={','window.__T={PAD,GPS,gpRead:()=>gpRead(),gpLook:(p,dt)=>gpLook(p,dt),gpSet:e=>gpSet(e),gpStatus:()=>gpStatus(),btns:()=>btns(),los:(a,b)=>los(a,b),wallAt:(x,y,r,h)=>wallAt(x,y,r,h),get paused(){return paused},get adsHold(){return adsHold},');
@@ -136,6 +137,24 @@ const foc=p=>p.evaluate(()=>{const e=document.querySelector('.gpf');return e?(e.
   await p.evaluate(()=>__padOff());
   const ein=await p.evaluate(()=>({gsens:__T.opt.gsens,gassist:__T.opt.gassist,sl:!!document.querySelector('[data-k="gsens"] input'),seg:document.querySelectorAll('[data-k="gassist"] button').length,map:(document.querySelector('.gpmap')||{}).textContent||''}));
   check(ein.gsens===1&&ein.gassist===1&&ein.sl&&ein.seg===2&&/^Linker Stick: laufen/.test(ein.map),'Einstellungen: „Controller: Umsehen“ (100 %) und „Controller: Zielhilfe“ (An), Tastenbelegung steht da',{...ein,map:ein.map.slice(0,30)});
+
+  console.log('\n4b · Raketenkrieg: X kauft am Waffenständer, sonst lädt X nach');
+  check(await L.start(t,'rak'),'Raketenkrieg läuft');
+  await p.evaluate(()=>{__T.G().admFreeze=true;__padOn()});await frames(p,4);await ax(p,2,.4);await frames(p);await ax(p,2,0);await frames(p,4);
+  const an=(k,cash)=>p.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),q=G.map.rkWs.find(z=>z.k===k);me.x=q.x-30;me.y=q.y;me.vx=me.vy=0;me.z=0;me.cash=cash;me.ammo=1;me.rl=0;return __T.PAD.act},[k,cash]);
+  const wx=()=>p.evaluate(()=>{const me=__T.me();return{wp:me.wp[0],cash:Math.round(me.cash),laedt:me.rl>0}});
+  const aktiv=await an(2,500);
+  const hw=await p.evaluate(()=>new Promise(r=>{const P=CanvasRenderingContext2D.prototype,o=P.fillText,l=new Set();P.fillText=function(x,...a){l.add(String(x));return o.call(this,x,...a)};
+    setTimeout(()=>{P.fillText=o;r([...l].filter(x=>/kaufen|Hast du|fehlen/.test(x)))},700)}));
+  check(aktiv&&hw.includes('AK-47 kaufen · 300 Schrott  [X]'),'Am Waffenständer zeigt der Hinweis die Controller-Taste: „AK-47 kaufen · 300 Schrott [X]“',{aktiv,hw});
+  await tap(p,K.X);let w=await wx();
+  check(w.wp===4&&w.cash>=200&&w.cash<=215,'X am Ständer mit genug Schrott: kauft die AK-47',w);
+  await an(2,500);await tap(p,K.X);w=await wx();
+  check(w.wp===4&&w.cash>=500&&w.laedt,'X am Ständer der Waffe, die man schon hat: lädt nach, kauft nichts',w);
+  await an(5,100);await tap(p,K.X);w=await wx();
+  check(w.wp===4&&w.cash>=100&&w.cash<=115&&w.laedt,'X am Ständer mit zu wenig Schrott: lädt nach, kauft nichts',w);
+  await p.evaluate(()=>__padOff());await frames(p);
+
   if(t.errs.length)console.log(t.errs.slice(0,5).join('\n'));
   check(t.errs.length===0,'keine Fehlermeldungen',t.errs.slice(0,3));
   await t.close();

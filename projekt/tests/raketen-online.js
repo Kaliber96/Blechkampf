@@ -3,6 +3,7 @@
 // (Paketgröße), Schaden an Basen kommt beim Gast an, Matchende bei beiden (mit Explosion beim Gast).
 // Seit 0.22 beim Gast: Ausbau per Taste, Tarnkappe (unsichtbar, später Alarm), Kampfroboter (Alarm, 3D, Bewegung, Akku), Versorgungsabwurf (Ansage, Kiste, Einsammeln).
 // Seit 0.22.1 beim Gast: Raketen-Einschlag mit dem neuen Explosions-Ton, ohne Granaten-Knall dazu.
+// Seit 0.23: Alle starten mit dem Blaster (auch ein Gast mit anderer Arsenal-Waffe); der Gast kauft an Waffenständern mit E – der Gastgeber rechnet.
 // Dazu mit neuen Fenstern: Gast verlässt ein 1 gegen 1 (seine Basis gibt auf), alle gegen alle (sind alle Menschen raus, endet das Match).
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
@@ -19,6 +20,8 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
     const ok=!!await wait(H.p,()=>{const G=__T.G();return G.gm==='rak'&&G.state==='play'&&!!G.rk},25000)&&!!await wait(C.p,()=>{const G=__T.G();return G.gm==='rak'&&G.state==='play'&&!!G.rk&&!!G.rk.sides},25000);
     return{H,C,ok}};
   const A=await mk('Anna','aaaaaa3333'),B=await mk('Ben','bbbbbb4444');await L.toMenu(A);await L.toMenu(B);
+  // Der Gast hat im Arsenal die LMG gekauft und ausgewählt – im Raketenkrieg zählt sie nicht (seit 0.23)
+  await B.p.evaluate(()=>{const P=__T.PROG;P.wo=P.wo||{};P.wo.lmg={sight:[0],barrel:[0],mag:[0],grip:[0]};__T.opt.wpn='lmg'});
 
   console.log('\n1 · Lobby und Start (2 gegen 2)');
   await A.p.evaluate(()=>document.querySelector('#mpOnline').click());await A.p.waitForTimeout(300);await A.p.click('#mkLobby');
@@ -28,11 +31,12 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   check(!!code&&joined===code,'Gast tritt der Lobby bei',{code,joined});
   await wait(A.p,()=>__T.G().players.filter(p=>p.remote).length,8000);
   await A.p.evaluate(()=>{__T.opt.gm='rak';__T.opt.rka=2;__T.opt.team=0;document.querySelector('#lobby').classList.add('on');document.querySelector('#lstart').click()});
-  const hs=await wait(A.p,()=>{const G=__T.G();return G.gm==='rak'&&G.state==='play'&&G.rk&&{n:G.players.length,sides:G.rk.sides.length,teams:G.teams,me:__T.me().rkS,gast:G.players.find(p=>p.remote).rkS}},25000);
-  const cs=await wait(B.p,()=>{const G=__T.G();return G.gm==='rak'&&G.state==='play'&&G.rk&&G.rk.sides&&{n:G.players.length,sides:G.rk.sides.length,teams:G.teams,me:__T.me().rkS,cash:__T.me().cash,pills:document.querySelectorAll('#hud .rkp').length,knopf:getComputedStyle(document.querySelector('#rkB')).display!=='none',k3:__T.rk.K3()}},25000);
+  const hs=await wait(A.p,()=>{const G=__T.G();return G.gm==='rak'&&G.state==='play'&&G.rk&&{n:G.players.length,sides:G.rk.sides.length,teams:G.teams,me:__T.me().rkS,gast:G.players.find(p=>p.remote).rkS,wp:G.players.map(p=>p.wp[0])}},25000);
+  const cs=await wait(B.p,()=>{const G=__T.G();return G.gm==='rak'&&G.state==='play'&&G.rk&&G.rk.sides&&{n:G.players.length,sides:G.rk.sides.length,teams:G.teams,me:__T.me().rkS,cash:__T.me().cash,pills:document.querySelectorAll('#hud .rkp').length,knopf:getComputedStyle(document.querySelector('#rkB')).display!=='none',k3:__T.rk.K3(),wp:__T.me().wp[0],wm:__T.me().st.wm}},25000);
   check(hs&&hs.n===4&&hs.sides===2&&hs.teams&&hs.me===hs.gast,'Gastgeber: 2 gegen 2, Gast im eigenen Team',hs);
   check(cs&&cs.n===4&&cs.sides===2&&cs.teams&&cs.me===hs.me&&cs.cash>0,'Gast: gleiche Aufstellung, eigene Basis und Schrott vom Gastgeber',cs);
   check(cs&&cs.pills===2&&cs.knopf&&cs.k3.on&&cs.k3.cores===2,'Gast: Anzeige der Basen, Basis-Knopf, Kerne in 3D',cs);
+  check(hs&&hs.wp.length===4&&hs.wp.every(w=>w===0)&&cs&&cs.wp===0&&cs.wm==='blaster','Alle starten mit dem Blaster – auch der Gast, der im Arsenal die LMG ausgewählt hat',{gastgeber:hs&&hs.wp,gast:cs&&[cs.wp,cs.wm]});
 
   console.log('\n2 · Der Gast kauft – der Gastgeber baut');
   // Bots kaufen in diesem Test nichts (sonst sind die Bauplätze unvorhersehbar belegt), Spieler bleiben am Leben
@@ -125,6 +129,25 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   check(dH&&dH.plus>=400&&dH.plus<=440,'Gast schnappt den Abwurf: +400 Schrott, vom Gastgeber gebucht',dH);
   check(!!dC2,'Gast: Meldung „Versorgungsabwurf geschnappt!“, Kiste verschwindet',dC2);
   await A.p.evaluate(()=>{const R=__T.G().rk;R.aN=1e9});
+
+  console.log('\n3c · Neu in 0.23 beim Gast: Waffenständer');
+  // Der Gastgeber stellt den Gast neben den AK-47-Ständer (online bestimmt der Gastgeber, wo jeder steht) und gibt ihm 1000 Schrott; der Gast drückt E
+  const wsQ=await A.p.evaluate(()=>{const G=__T.G(),g=G.players.find(p=>p.remote),q=G.map.rkWs.find(z=>z.k===2);g.cash=1000;g.x=q.x-30;g.y=q.y;g.z=0;g.vx=g.vy=0;return{i:q.i,x:q.x,y:q.y}});
+  const da=await wait(B.p,q=>{const me=__T.me();return Math.hypot(me.x-q.x,me.y-q.y)<80&&me.cash>=950&&{d:Math.round(Math.hypot(me.x-q.x,me.y-q.y))}},8000,wsQ);
+  await B.p.keyboard.press('KeyE');
+  const wsH=await wait(A.p,()=>{const g=__T.G().players.find(p=>p.remote);return g.wp[0]===4&&{wp:g.wp[0],cash:Math.round(g.cash),mag:g.ammo===g.st.mag}},8000);
+  const wsC=await wait(B.p,()=>{const me=__T.me(),G=__T.G();return me.wp[0]===4&&G.rkMsg&&G.rkMsg.txt==='AK-47 gekauft!'&&{wp:me.wp[0],wm:me.st.wm,msg:G.rkMsg.txt,blitz:!!(G.rkWsT&&Object.keys(G.rkWsT).length)}},8000);
+  check(!!da&&wsH&&wsH.cash>=700&&wsH.cash<=740&&wsH.mag,'Taste E beim Gast: Der Gastgeber verkauft ihm die AK-47 (300 Schrott weg, volles Magazin)',{da,gastgeber:wsH});
+  check(wsC&&wsC.wm==='ak'&&wsC.blitz,'Gast hält die AK-47 (auch in der Hand) und bekommt die Meldung „AK-47 gekauft!“',wsC);
+  // Zu wenig Schrott am LMG-Ständer: Der Gast sagt es gleich selbst, der Gastgeber verkauft nichts
+  const wsQ2=await A.p.evaluate(()=>{const G=__T.G(),g=G.players.find(p=>p.remote),q=G.map.rkWs.find(z=>z.k===5);g.cash=50;g.x=q.x-30;g.y=q.y;g.z=0;g.vx=g.vy=0;return{x:q.x,y:q.y}});
+  await wait(B.p,q=>{const me=__T.me();return Math.hypot(me.x-q.x,me.y-q.y)<80&&me.cash<100},8000,wsQ2);
+  await B.p.evaluate(()=>{__T.G().rkMsg=null});await B.p.keyboard.press('KeyE');
+  const wsC2=await wait(B.p,()=>{const G=__T.G();return G.rkMsg&&/^Zu wenig Schrott – noch \d+ fehlen$/.test(G.rkMsg.txt)&&G.rkMsg.txt},4000);
+  await B.p.waitForTimeout(800);
+  const wsH2=await A.p.evaluate(()=>{const g=__T.G().players.find(p=>p.remote);return{wp:g.wp[0],cash:Math.round(g.cash)}});
+  check(!!wsC2&&wsH2.wp===4&&wsH2.cash<100,'Zu wenig Schrott: Der Gast sieht sofort „Zu wenig Schrott – noch … fehlen“, der Gastgeber verkauft nichts',{gast:wsC2,gastgeber:wsH2});
+  await ruhe();
 
   console.log('\n4 · Viele Raketen auf einmal (Paketgröße)');
   const viel=await A.p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),f=R.sides.find(s=>s.i!==me.rkS),bot=G.players.find(p=>p.bot&&p.rkS===f.i);
