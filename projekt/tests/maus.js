@@ -85,6 +85,17 @@ const wait=async(p,fn,ms=4000)=>{const t0=Date.now();for(;;){const v=await p.eva
   check(!bm2&&!s.pause&&!s.steht,'Esc schließt das Basis-Menü, das Spiel läuft weiter',{...s,menue:bm2});
   X('key w');const g5=await wait(p,()=>!!document.pointerLockElement);await esc(p);await p.waitForTimeout(700);s=await st(p);
   check(!!g5&&!s.maus&&s.pause&&s.steht,'Danach öffnet Esc bei gefangener Maus wie gewohnt die Pause',s);
+
+  console.log('\n5b · Basis-Menü: B schnell zweimal, Klick ins Bild (seit 0.25)');
+  // B schnell zweimal: Das Menü geht zu (die Maus wird gefangen) und gleich wieder auf. Kommt das Fangen erst danach an,
+  // muss das Menü offen bleiben und die Maus wieder frei sein. Bis 0.24 ging das Menü davon von selbst wieder zu.
+  await esc(p);await p.waitForTimeout(600);X('key w');const g6=await wait(p,()=>!!document.pointerLockElement&&!document.querySelector('#pause').classList.contains('on'));
+  X('key b');await p.waitForTimeout(700);X('key --delay 1 b b');await p.waitForTimeout(1200);s=await st(p);const bm3=await p.evaluate(()=>__T.rk.MenuOn());
+  check(!!g6&&bm3&&!s.maus&&!s.pause&&!s.steht,'B schnell zweimal (zu und gleich wieder auf): Menü bleibt offen, Maus frei, keine Pause',{...s,menue:bm3,vorherGefangen:!!g6});
+  // Klick ins Bild neben dem Menü: Maus wird gefangen, das Menü geht zu (wie bisher)
+  const pt=await p.evaluate(()=>{const r=document.querySelector('#rkMenu').getBoundingClientRect(),q=r.left>40?[Math.round(r.left/2),Math.round(innerHeight/2)]:[Math.round(innerWidth/2),Math.round((r.bottom+innerHeight)/2)],e=document.elementFromPoint(q[0],q[1]);return{q,ziel:e?(e.id||e.tagName):null}});
+  at(pt.q[0],pt.q[1]);await p.waitForTimeout(200);X('click 1');const g7=await wait(p,()=>!!document.pointerLockElement&&!__T.rk.MenuOn());s=await st(p);
+  check(!!g7&&!s.pause&&!s.steht,'Klick ins Bild bei offenem Menü: Maus gefangen, Menü zu, keine Pause',{...s,klick:pt});
   if(t.errs.length)console.log('\n'+t.errs.slice(0,6).join('\n'));check(t.errs.length===0,'keine Fehlermeldungen im Verlauf',t.errs.slice(0,3));
   await t.close();done();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -540,7 +540,8 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   // Basis-Menü: neun Raketen; die zwei neuen liegen auf den Tasten rechts neben ß und ´ (deutsch Ü und +, englisch [ und ])
   st=await q5.evaluate(()=>{__T.rk.Menu(true);const c=[...document.querySelectorAll('#rkRak .rki')].map(b=>[b.dataset.k,b.querySelector('b').textContent,b.querySelector('kbd').textContent]);__T.rk.Menu(false);return c});
   check(st.length===9&&st[7][0]==='12'&&st[7][1]==='Inferno'&&st[8][0]==='13'&&st[8][1]==='Magnet'&&['Ü','['].includes(st[7][2])&&['+',']'].includes(st[8][2]),'Basis-Menü: neun Raketen, Inferno und Magnet auf den Tasten Ü und + (englisch [ ])',st.slice(7));
-  // Inferno per Taste: Einschlag mitten auf den Kern, danach brennt die Basis 10 s
+  // Inferno per Taste: Einschlag mitten auf den Kern, danach brennt die Basis 10 s.
+  // Das Menü wurde eben erst geschlossen (die Maus wird dabei gefangen). Kommt das Fangen erst nach dem neuen Öffnen an, muss das Menü offen bleiben (bis 0.24 ging es wieder zu).
   await q5.evaluate(()=>{__T.me().cash=600});await q5.keyboard.press('KeyB');await q5.waitForTimeout(200);await q5.keyboard.press('BracketLeft');await q5.waitForTimeout(200);await q5.keyboard.press('KeyB');
   st=await q5.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),f=R.sides.find(s=>s.i!==me.rkS),foe=G.players.find(q=>q.rkS===f.i),r=R.R[R.R.length-1];if(!r)return{r:0};const ty=__T.rk.RKR[r.ty].id;
     r.x1=f.x;r.y1=f.y;foe.x=f.x+200;foe.y=f.y+60;foe.vx=foe.vy=0;foe.hp=foe.st.maxHp;let hp0=0,ph0=0,sn=null;
@@ -560,7 +561,8 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   const magnet=(von,cash)=>q5.evaluate(([von,cash])=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS),[a,b]=von==='ich'?[me,foe]:[foe,me];a.cash=400;__T.rk.Buy(a,13,b.rkS);a.cash=0;b.cash=cash;const r=R.R[R.R.length-1];
     let pa=a.cash,pb=b.cash,res=null;__T.rk.run(9*60,1/60,()=>{if(r.dead){res={vorher:pb,weg:pb-b.cash,dazu:a.cash-pa};return true}pa=a.cash;pb=b.cash;return false});return{...res,msg:G.rkMsg&&G.rkMsg.txt,al:G.rkAl&&G.rkAl.txt}},[von,cash]);
   st=await magnet('ich',1000);
-  check(st&&Math.abs(st.weg-Math.floor(st.vorher*.3))<=1&&Math.abs(st.dazu-st.weg)<=1&&/^Magnet: \+\d+ Schrott geklaut!$/.test(st.msg||''),'Magnet: 30 % vom Schrott des Gegners gehen an mich, mit Meldung',st);
+  // Das Einkommen im selben Bild kann beide Zahlen um 1 verschieben
+  check(st&&Math.abs(st.weg-Math.floor(st.vorher*.3))<=1&&Math.abs(st.dazu-Math.floor(st.vorher*.3))<=1&&/^Magnet: \+\d+ Schrott geklaut!$/.test(st.msg||''),'Magnet: 30 % vom Schrott des Gegners gehen an mich, mit Meldung',st);
   st=await magnet('gegner',5000);
   check(st&&st.weg>=499&&st.weg<=501&&/^Magnet! Dir wurden 500 Schrott geklaut$/.test(st.msg||'')&&st.al==='−500 SCHROTT!','Magnet auf mich mit 5.000 Schrott: höchstens 500 weg, Meldung und Alarm',st);
   // Funkturm: allein im Kreis 7 s → eingenommen (+100 Schrott, +3 Schrott pro Sekunde); Gegner allein: 7 s neutralisieren, 7 s einnehmen; beide drin: umkämpft
@@ -582,7 +584,7 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   const n6=await L.open({vp:{width:960,height:540}});await L.toMenu(n6);const q6=n6.p;
   check(await start(n6,2),'Start 2 gegen 2');await ruhe(q6);
   st=await q6.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),ms=me.rkS,mate=G.players.find(q=>q!==me&&q.rkS===ms),foe=G.players.find(q=>q.rkS!==ms),fs=R.sides[foe.rkS],W=7000,H=4375;
-    const z0=G.players.map(q=>q.rkSt);for(const q of G.players){q.x=600+q.i*60;q.y=600}
+    const z0=G.players.map(q=>q.rkSt?{...q.rkSt}:null);for(const q of G.players){q.x=600+q.i*60;q.y=600}
     me.cash=9999;for(let i=0;i<3;i++)__T.rk.Buy(me,5,fs.i);me.cash=0;__T.rk.run(12*60,1/60);
     // Abfangen über ein Flak-Geschoss mit sicherem Treffer (Besitzer: der Gegner)
     me.cash=9999;__T.rk.Buy(me,5,fs.i);me.cash=0;const rr=R.R[R.R.length-1];rr.hp=1;R.fs.push({rid:rr.id,x:fs.x,y:fs.y,t:0,T:.1,s:fs.i,p:1,o:foe.i});__T.rk.run(12,1/60);
@@ -594,7 +596,8 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   check(st.a.me.cd>0&&Math.abs(st.a.me.cd-st.a.verlust)<1&&st.a.me.sc>=150,'Basis-Schaden = verlorene Leben des Kerns; Schrott verdient zählt das Einkommen',{schaden:st.a.me.cd,verlust:st.a.verlust,schrott:st.a.me.sc});
   check(st.a.mate.tw>=19,'Zeit am Funkturm zählt (Mitspieler 20 s im Kreis)',st.a.mate);
   check(st.over&&Array.isArray(st.T)&&st.T.length===st.n*6,'Online: zum Matchende 6 Zahlen je Spieler für die Gäste',st.T);
-  await endTitel(q6);
+  // Einblenden des Endbildschirms abwarten (0,35 s), erst dann messen, wo der Knopf steht
+  await endTitel(q6);await q6.waitForTimeout(600);
   st=await q6.evaluate(()=>{const e=document.querySelector('#endRk'),b=document.querySelector('#again').getBoundingClientRect();return{rows:e.querySelectorAll('tbody tr').length,me:!!e.querySelector('tr.me'),aw:[...e.querySelectorAll('.rkaw b')].map(x=>x.textContent),knopf:b.bottom<=innerHeight&&b.top>=0}});
   check(st.rows===4&&st.me&&st.aw.includes('Raketen-Ass')&&st.aw.includes('Funkturm-Held')&&st.aw.includes('Abfangjäger')===false,'Endbildschirm: Match-Bilanz mit einer Zeile je Spieler und Auszeichnungen (Abfangjäger erst ab 2)',st);
   check(st.knopf,'Revanche-Knopf bleibt im Bild, obwohl der Endbildschirm länger ist',st);
