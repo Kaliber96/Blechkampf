@@ -50,13 +50,27 @@
 - In der Tastenliste heißt E jetzt „Benutzen (Zombies, Waffenständer im Raketenkrieg)“.
 - Alles auch auf Englisch.
 
+**Fehler behoben**
+- Auf langsamen Geräten konnte das Spiel beim Öffnen des Basis-Menüs (Taste B) von selbst in die Pause gehen.
+  - Grund: Für das Menü gibt das Spiel die Maus frei. Meldet der Browser das erst nach über 0,4 Sekunden (zum Beispiel, weil gerade ein Bild lange zum Zeichnen braucht), hielt das Spiel das für ein Esc.
+  - Jetzt merkt sich das Spiel, dass es die Maus selbst freigegeben hat. Esc und der Wechsel in ein anderes Fenster öffnen die Pause wie bisher.
+  - Aufgefallen ist das bei einer Wiederholung des Raketen-Tests: Das Spiel ging dort einmal von selbst in die Pause, danach scheiterten mehrere Prüfungen.
+
 **Tests**
 - `tests/raketen.js`: neuer Abschnitt „Neu in 0.23: Waffenständer“ mit 17 Prüfungen, dazu 5 neue Prüfungen in den Abschnitten „Verlassen und andere Spielarten“, „Englisch“ und „Handy“. Einzeln gelaufen: 140 Prüfungen, bestanden.
 - `tests/raketen-online.js`: 5 neue Prüfungen (Start mit dem Blaster, Kauf mit E, zu wenig Schrott, nach dem Tod wieder Blaster mit Hinweis). Einzeln gelaufen: 40 Prüfungen, bestanden.
 - `tests/controller.js`: neuer Abschnitt „Raketenkrieg: X kauft am Waffenständer, sonst lädt X nach“ mit 5 Prüfungen. Einzeln gelaufen: 50 Prüfungen, bestanden.
 - `tests/lib.js`: Testzugang zu den Waffenständern.
+- `tests/maus.js`: neuer Abschnitt „Langsames Gerät“ mit 4 Prüfungen. Im Raketenkrieg wird B gedrückt, und die Seite stockt gleich danach 0,7 Sekunden. Geprüft wird: Maus frei, Basis-Menü offen, keine Pause; Esc schließt das Menü; danach öffnet Esc wie gewohnt die Pause.
+  - Mit der Fassung vor der Korrektur schlägt der Test an (das Spiel geht in die Pause).
+  - `npm run test:maus` mit der Korrektur: 23 Prüfungen, bestanden.
+- `tests/raketen.js`, Versorgungsabwurf: Die Prüfung „für beide Basen etwa gleich weit“ war zu knapp eingestellt. Sie scheiterte im Gesamtlauf einmal (6,7 m Unterschied bei erlaubten 6,5 m). Bei der Fassung 0.22.1 kommt das genauso vor.
+  - Gemessen über 40 Durchgänge mit je 200 Abwürfen: Im Schnitt liegen die Landeplätze knapp 1,9 m näher an einer der Basen, der ungünstigste Platz je Durchgang 4,9 bis 6,7 m. Mit der alten Grenze scheiterte etwa jeder 20. Durchgang.
+  - Jetzt geprüft: im Schnitt höchstens 2,5 m Unterschied und kein einzelner Platz über 8 m.
+- `tests/sechs.js`: Jedes der sechs Spielfenster darf jetzt bis zu 2 Minuten laden (vorher 30 Sekunden). Laufen schon mehrere Fenster, braucht ein neues auf diesem Rechner manchmal länger. Neu dafür in `tests/lib.js`: die Einstellung `ladeMs`.
+- `tests/lib.js`: Nach der Tutorial-Frage wartet der Test auf den Tagesbonus, bevor es losgeht. Auf einem stark belasteten Rechner ging der Bonus sonst erst mitten im Test auf und blockierte die Pause.
 - **Alle Spiel-Tests** (`npm test`, 17 Testdateien): ERGEBNIS
-- `npm run test:maus` und `npm run test:dienst` liefen nicht: Maus, Zielen, Pause, Lobby und Freunde sind in dieser Version unverändert.
+- `npm run test:dienst` lief nicht: Lobby und Freunde sind in dieser Version unverändert.
 - **Nicht geprüft:**
   - Echte Handys und echte Controller.
   - Das Spielgefühl in echten Matches, zum Beispiel ob die Preise passen und wie stark die gekauften Waffen gegen Raketen-Verteidigung und Basen sind.
