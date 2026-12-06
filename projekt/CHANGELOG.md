@@ -52,7 +52,7 @@
 
 **Tests**
 - `tests/raketen.js`: neuer Abschnitt „Neu in 0.23: Waffenständer“ mit 17 Prüfungen, dazu 5 neue Prüfungen in den Abschnitten „Verlassen und andere Spielarten“, „Englisch“ und „Handy“. Einzeln gelaufen: 140 Prüfungen, bestanden.
-- `tests/raketen-online.js`: 4 neue Prüfungen. Einzeln gelaufen: 39 Prüfungen, bestanden.
+- `tests/raketen-online.js`: 5 neue Prüfungen (Start mit dem Blaster, Kauf mit E, zu wenig Schrott, nach dem Tod wieder Blaster mit Hinweis). Einzeln gelaufen: 40 Prüfungen, bestanden.
 - `tests/controller.js`: neuer Abschnitt „Raketenkrieg: X kauft am Waffenständer, sonst lädt X nach“ mit 5 Prüfungen. Einzeln gelaufen: 50 Prüfungen, bestanden.
 - `tests/lib.js`: Testzugang zu den Waffenständern.
 - **Alle Spiel-Tests** (`npm test`, 17 Testdateien): ERGEBNIS
