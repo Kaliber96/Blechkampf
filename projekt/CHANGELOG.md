@@ -38,6 +38,9 @@
 - Online bleibt alles wie bisher. In der Lobby gilt weiter die Aufstellung aus der Lobby, mit 12 Minuten, 300 Schrott und normalem Basis-Leben.
 - Alles auch auf Englisch.
 
+**Sonst**
+- Englisch: Im Admin-Menü hieß der zweite Reiter noch „Konten“, jetzt „Accounts“.
+
 **Tests**
 - ERGEBNISSE
 
