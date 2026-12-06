@@ -60,6 +60,44 @@ const GOOD=JSON.stringify({pid:'testspieler',v:1,xp:5000,coins:777,own:{s:[0],h:
    m=await L.code(t,'testjuwelen');let s3=await st();check(s3.g===s2.g+500&&/500 Juwelen/.test(m),'Juwelen-Code gibt 500 Juwelen',{vorher:s2.g,nachher:s3.g,m});
    m=await L.code(t,'TestJuwelen');const s4=await st();check(s4.g===s3.g+500&&s4.c===s3.c&&s4.rk===s0.rk,'Juwelen-Code geht mehrfach; Coins und Rang bleiben dabei unverändert',{g:s4.g,c:s4.c});
    check(t.errs.length===0,'Codes: keine JavaScript-Fehler',t.errs.slice(0,4));await t.close()}
+  // Daily-Code (seit 0.24): ab Level 25 im Hauptmenü und in der Lobby; einmal pro Kalendertag 1.500 Coins, am Samstag und Sonntag 2.500
+  {const t=await L.open({ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'})}});await L.toMenu(t);
+   const st=()=>t.p.evaluate(()=>{const e=document.querySelector('#dCode'),l=document.querySelector('#lDcode');return{c:__T.PROG.coins,zeigt:getComputedStyle(e).display!=='none',txt:e.textContent,lobby:l.style.display!=='none'?l.textContent:'',tag:__T.PROG.dly||''}});
+   const heute=await t.p.evaluate(()=>__T.dc.Of(new Date())),gestern=await t.p.evaluate(()=>{const d=new Date();d.setDate(d.getDate()-1);return __T.dc.Of(d)});
+   const betrag=await t.p.evaluate(()=>__T.dc.Amt(new Date())),plus='+'+(betrag===2500?'2.500':'1.500')+' Coins';
+   let s=await st();check(!s.zeigt&&!s.lobby,'Unter Level 25: kein Daily-Code im Hauptmenü und in der Lobby',s);
+   let m=await L.code(t,heute),s2=await st();check(/ab Level 25/.test(m)&&s2.c===s.c,'Unter Level 25: Der Code wird abgelehnt („ab Level 25“)',{m,vorher:s.c,nachher:s2.c});
+   await t.p.evaluate(()=>{__T.PROG.xp=__T.dc.Xp(25);__T.dc.Show()});s=await st();
+   check(s.zeigt&&s.txt.includes(heute)&&s.lobby.includes(heute),'Ab Level 25: der Daily-Code von heute steht im Hauptmenü und in der Lobby',{code:heute,menue:s.txt,lobby:s.lobby});
+   check(/^[A-Z]+(1500|2500)$/.test(heute)&&heute.endsWith(String(betrag)),'Der Code ist ein Wort mit dem Betrag dahinter (z. B. TURBO1500)',heute);
+   m=await L.code(t,gestern);s2=await st();check(/nicht der Daily-Code von heute/.test(m)&&s2.c===s.c,'Der Code von gestern wird abgelehnt',{m,gestern});
+   m=await L.code(t,' '+heute.toLowerCase()+' ');s2=await st();
+   check(s2.c===s.c+betrag&&m.includes(plus),`Code von heute (klein geschrieben, mit Leerzeichen): ${plus}`,{m,vorher:s.c,nachher:s2.c});
+   check(!s2.txt.includes(heute)&&/eingelöst/.test(s2.txt),'Danach steht im Hauptmenü „Daily-Code eingelöst“',s2.txt);
+   m=await L.code(t,heute);const s3=await st();check(/schon eingelöst/.test(m)&&s3.c===s2.c,'Ein zweites Mal am selben Tag: abgelehnt',{m,coins:s3.c});
+   // Liegt der gespeicherte Tag zurück (nächster Tag), klappt es wieder
+   await t.p.evaluate(()=>{__T.PROG.dly='2000-01-01';__T.dc.Show()});m=await L.code(t,heute);const s4=await st();
+   check(s4.c===s3.c+betrag,'Am nächsten Tag: wieder einlösbar',{m,coins:s4.c});
+   const r=await t.p.evaluate(()=>{const A=__T.dc.Amt,O=__T.dc.Of,W=__T.dc.W(),w=[];for(let k=0;k<31;k++)w.push(O(new Date(2026,0,1+k)).replace(/\d+$/,''));
+     return{fr:A(new Date(2026,11,4)),sa:A(new Date(2026,11,5)),so:A(new Date(2026,11,6)),mo:A(new Date(2026,11,7)),verschieden:new Set(w).size,ausListe:w.every(x=>W.includes(x))}});
+   check(r.mo===1500&&r.fr===1500&&r.sa===2500&&r.so===2500,'Betrag: Montag bis Freitag 1.500, Samstag und Sonntag 2.500',r);
+   check(r.verschieden===31&&r.ausListe,'31 Tage hintereinander: jeden Tag ein anderes Wort',r);
+   await t.p.evaluate(()=>__T.lang('en'));await t.p.waitForTimeout(300);
+   const en=await t.p.evaluate(()=>{const T=__T.rk.Ws.Tr;return[T('Daily-Codes gibt es ab Level 25 – du bist Level 7.'),T('+1.500 Coins! Morgen gibt es einen neuen Daily-Code.'),T('Das ist nicht der Daily-Code von heute. Den aktuellen Code siehst du ab Level 25 im Hauptmenü.'),document.querySelector('#dCode').textContent]});
+   await t.p.evaluate(()=>__T.lang('de'));
+   check(en[0]==='Daily codes unlock at level 25 – you are level 7.'&&en[1]==='+1,500 Coins! New daily code tomorrow.'&&/^That is not today/.test(en[2])&&/^Daily code redeemed ✓New one tomorrow\.$/.test(en[3]),'Daily-Code auf Englisch (Meldungen und Anzeige im Hauptmenü)',en);
+   check(t.errs.length===0,'Daily-Code: keine JavaScript-Fehler',t.errs.slice(0,4));await t.close()}
+  // Admin im Raketenkrieg (seit 0.24): „+100 Schrott“ je Druck, nur im Raketenkrieg, ohne Meldung im Verlauf
+  {const t=await L.open({https:true,ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'})}});await L.toMenu(t);await L.code(t,L.ADM);
+   check(await L.start(t,'dm'),'Admin: Deathmatch startet');
+   let r=await t.p.evaluate(()=>{__T.openAdm();const v=getComputedStyle(document.querySelector('#admRk')).display;document.querySelector('#admDone').click();return v});
+   check(r==='none','Deathmatch: kein Knopf „+100 Schrott“',r);
+   check(await L.start(t,'rak'),'Admin: Raketenkrieg startet');
+   r=await t.p.evaluate(()=>{__T.openAdm();const G=__T.G(),me=__T.me(),c0=me.cash,f0=(G.feed||[]).length,v=getComputedStyle(document.querySelector('#admRk')).display;
+     for(let k=0;k<3;k++)document.querySelector('#admScr').click();const o={v,plus:Math.round(me.cash-c0),feed:(G.feed||[]).length-f0,ansage:(G.rkMsg&&G.rkMsg.txt)||''};document.querySelector('#admDone').click();return o});
+   check(r.v!=='none'&&r.plus===300,'Raketenkrieg: dreimal „+100 Schrott“ gibt 300 Schrott',r);
+   check(r.feed===0&&!/Schrott/.test(r.ansage),'Keine Meldung im Verlauf und keine Ansage – die anderen merken nichts',r);
+   await L.code(t,'AUS');check(t.errs.length===0,'Admin-Schrott: keine JavaScript-Fehler',t.errs.slice(0,4));await t.close()}
 
 
   console.log('3b) Admin-Schutz');

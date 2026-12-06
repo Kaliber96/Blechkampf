@@ -1,5 +1,46 @@
 # Änderungsprotokoll
 
+## 0.24.0-beta – Admin-Schrott, Daily-Code, Einzelspieler-Einstellungen
+
+**Wunsch von Kaliber96:**
+- „kannst du im Admin-Modus eine Funktion hinzufügen, wo ich mir mit immer 100 Schrott pro draufdrücken geben kann. Und die anderen das natürlich dann halt nicht mitbekommen.“
+- „Füge hinzu, dass man ab Level 25 Daily Code eingeben kann, der dem ab Level 25 Typen angezeigt. Gezeigt wird in der Lobby irgendein einfacher, den man sich merken kann, Daily 1500 oder so, womit er dann täglich 1500 oder 2500 abholen kann, je nachdem.“
+- „Und in der, dass man im Einzelspieler auch die Bot-Anzahl und alles einstellen kann.“
+  - Auf die Rückfrage, welche Spielart gemeint ist, kam keine Antwort. Umgesetzt für den Raketenkrieg: Dort hing die Bot-Zahl bisher fest an der Aufstellung, und Spielzeit, Start-Schrott und Basis-Leben ließen sich gar nicht einstellen. In den anderen Spielarten ist die Bot-Zahl schon wählbar.
+
+**Admin: „+100 Schrott“**
+- Im Admin-Menü unter „Kräfte“ gibt es im Raketenkrieg den Knopf „+100 Schrott“. Jeder Druck bringt 100 Schrott.
+- Nur für einen selbst. Es gibt keine Meldung im Verlauf und keine Ansage, die anderen merken nichts.
+- Auch als Gast in einer fremden Lobby: Der Gastgeber bucht den Schrott, aber nur mit gültiger Admin-Unterschrift (wie bei „Alle Gegner erledigen“). Ohne Admin-Code bringt ein selbst hochgezählter Zähler nichts.
+- Wie überall im Raketenkrieg ist bei 9.999 Schrott Schluss.
+- In den anderen Spielarten ist der Knopf ausgeblendet.
+
+**Daily-Code ab Level 25**
+- Ab Level 25 steht im Hauptmenü unter dem Profil und in der Online-Lobby der Code des Tages, zum Beispiel „TURBO1500“: ein Wort und der Betrag.
+- Einlösen unter Optionen → „Code einlösen“. Antippen des Codes im Hauptmenü führt direkt dorthin.
+  - Groß- und Kleinschreibung und Leerzeichen sind egal.
+  - Montag bis Freitag gibt es 1.500 Coins, Samstag und Sonntag 2.500.
+  - Einmal pro Kalendertag. Danach steht dort „Daily-Code eingelöst ✓“, um Mitternacht kommt der neue Code.
+- 31 Wörter, die sich gut merken lassen (BLECH, TURBO, RAKETE …). Jeden Tag kommt ein anderes, erst nach 31 Tagen wiederholt sich eines.
+- Klare Meldungen: Code von gestern („nicht der Daily-Code von heute“), unter Level 25 („Daily-Codes gibt es ab Level 25 – du bist Level 12“), schon eingelöst.
+- Unter Level 25 sieht man den Code nicht.
+- Die geheimen Belohnungs-Codes und der Admin-Code funktionieren wie bisher.
+
+**Einzelspieler: Raketenkrieg selbst einstellen**
+- Aufstellung: „1 gegen 1“, „Team gegen Team“ oder „Alle gegen alle“.
+  - Team gegen Team: Mitspieler-Bots 0 bis 2 und Gegner-Bots 1 bis 3, frei kombinierbar. Zum Beispiel allein gegen 3 Bots oder mit 2 Bots gegen einen.
+  - Alle gegen alle: 2 bis 5 Gegner. Ab 5 Spielern geht es auf die Karte mit 6 Basen. Unbesetzte Basen werden wie bisher im 1 gegen 1 zu ergiebigen Schrott-Plätzen.
+- Spielzeit: 8, 12, 16 oder 20 Minuten oder ohne Zeitlimit.
+  - Der Endspurt mit doppeltem Schrott dauert höchstens ein Drittel der Spielzeit. Bei 12 Minuten und mehr bleibt es bei den letzten 4 Minuten, bei 8 Minuten sind es die letzten 2:40. Ohne Zeitlimit gibt es keinen Endspurt.
+- Start-Schrott: 300 (wie bisher), 600, 1.000 oder 2.000.
+- Basis-Leben: 50 %, 100 %, 150 % oder 200 %.
+- Wer vorher „3 gegen 3“ eingestellt hatte, startet mit 2 Mitspieler-Bots gegen 3. Alles andere steht beim ersten Mal auf den bisherigen Werten.
+- Online bleibt alles wie bisher. In der Lobby gilt weiter die Aufstellung aus der Lobby, mit 12 Minuten, 300 Schrott und normalem Basis-Leben.
+- Alles auch auf Englisch.
+
+**Tests**
+- ERGEBNISSE
+
 ## 0.23.0-beta – Raketenkrieg: Waffenständer
 
 **Wunsch von Kaliber96:**

@@ -3,13 +3,15 @@
 // Seit 0.22 dazu: Ausbaustufen, Tarnkappe, Robo-Kapsel mit Kampfrobotern, Versorgungsabwurf.
 // Seit 0.22.1: Explosions-Ton (Klänge je Art, Vorberechnung, Abklingen, ferne Explosionen dumpfer, passende Explosion je Rakete, kein Granaten-Knall dazu).
 // Seit 0.23: Waffenständer – alle starten mit dem Blaster, bessere Waffen kauft man an leuchtenden Ständern (Aufstellung, Kaufen, Taste E, Hinweis, Tod, Bots, 3D, Englisch, Handy).
+// Seit 0.24: Einzelspiel mit eigener Aufstellung – Bots je Seite, Spielzeit, Start-Schrott und Basis-Leben frei wählbar (Abschnitt 10).
 // Prüft die Spiel-Logik (Software-Rendering, wenige FPS) – Spielgefühl und Balance kann dieser Test nicht beurteilen.
 const L=require('./lib.js');const{check,done}=L;
 // Schritte direkt in der Spiel-Logik vorspulen (schneller als in Echtzeit); f: Prüfung nach jedem Schritt, true = anhalten
 const run=(p,sek,f)=>p.evaluate(([n,fs])=>{__T.rk.run(n,1/60,fs?eval(fs):null);return __T.G().state},[Math.round(sek*60),f||null]);
 const start=async(t,a)=>{const{p}=t;
   await p.evaluate(a=>{document.querySelector('#mpSolo').click();document.querySelector('[data-k="gm"] [data-v="rak"]').click();
-    const b=document.querySelector(`#menu [data-k="rka"] [data-v="${a}"]`)||document.querySelector(`[data-k="rka"] [data-v="${a}"]`);b.click();document.querySelector('#go').click()},a);
+    // Seit 0.24 hat das Einzelspiel eigene Knöpfe: a = 1 (1 gegen 1), 2 und 3 (Team gegen Team: du + 1 bzw. 2 Bots gegen 2 bzw. 3 Bots), 4 (alle gegen alle mit 3 Gegnern)
+    const k=(q,v)=>document.querySelector(`#menu [data-k="${q}"] [data-v="${v}"]`).click();k('rks',a===1?1:a===4?4:2);if(a===2||a===3){k('rkm',a-1);k('rke',a)}if(a===4)k('rkn',3);document.querySelector('#go').click()},a);
   for(let i=0;i<60;i++){if(await p.evaluate(()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state==='play'&&!!__T.G().rk))return true;await p.waitForTimeout(300)}return false};  // erst nach der Blende (sonst gälte noch das alte Match)
 // Endbildschirm abwarten: Fällt eine Basis, kommt er erst nach der Siegesszene (gut 5 Sekunden)
 const endTitel=async p=>{for(let i=0;i<70;i++){const x=await p.evaluate(()=>document.querySelector('#end').classList.contains('on')?document.querySelector('#endT').textContent:'');if(x)return x;await p.waitForTimeout(200)}return''};
@@ -485,6 +487,51 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   st=await h.p.evaluate(()=>({wp:__T.me().wp[0],cash:Math.round(__T.me().cash),danach:__T.rk.Ws.Btn()}));
   check(!!ub&&ub.ws&&st.wp===2&&st.cash>=100&&st.cash<=115&&st.danach===null,'Handy: Mit genug Schrott erscheint KAUFEN, Antippen kauft die MP5, danach ist der Knopf weg',{knopf:ub,...st});
 
-  const errs=[...t.errs,...gErrs,...h.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
+  await h.close();
+
+  console.log('\n10 · Einzelspiel (seit 0.24): Bots je Seite, Spielzeit, Start-Schrott und Basis-Leben selbst wählen');
+  // Wer bisher „3 gegen 3“ gewählt hatte, bekommt das als Startwahl: Team gegen Team, 2 Mitspieler-Bots, 3 Gegner-Bots
+  const es=await L.open({vp:{width:960,height:540},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',nick:'Test',gfx:'schnell',rka:3})}});await L.toMenu(es);
+  st=await es.p.evaluate(()=>{const o=__T.opt;return{rks:o.rks,rkm:o.rkm,rke:o.rke,rkn:o.rkn,rkt:o.rkt,rkc:o.rkc,rkh:o.rkh}});
+  check(st.rks===2&&st.rkm===2&&st.rke===3&&st.rkn===3&&st.rkt===12&&st.rkc===300&&st.rkh===100,'Bisher „3 gegen 3“: Team gegen Team mit 2 Mitspieler- und 3 Gegner-Bots, sonst Standard (12 Min, 300 Schrott, 100 %)',st);
+  // Menü: Welche Zeilen sind je nach Aufstellung zu sehen?
+  const zeilen=()=>es.p.evaluate(()=>{const v=s=>{const x=document.querySelector(s);return!!x&&x.offsetParent!==null};
+    return{rks:v('#menu [data-k="rks"]'),team:v('#menu .rkst'),aga:v('#menu .rksa'),zeit:v('#menu [data-k="rkt"]'),schrott:v('#menu [data-k="rkc"]'),leben:v('#menu [data-k="rkh"]'),regeln:v('#menu .rulesBtn'),rkaMenue:!!document.querySelector('#menu [data-k="rka"]'),rkaLobby:!!document.querySelector('#lobby [data-k="rka"]')}});
+  await es.p.evaluate(()=>{document.querySelector('#mpSolo').click();document.querySelector('#menu [data-k="gm"] [data-v="rak"]').click()});await es.p.waitForTimeout(300);
+  const z2=await zeilen();await es.p.evaluate(()=>document.querySelector('#menu [data-k="rks"] [data-v="4"]').click());const z4=await zeilen();
+  await es.p.evaluate(()=>document.querySelector('#menu [data-k="rks"] [data-v="1"]').click());const z1=await zeilen();
+  check(z2.rks&&z2.team&&!z2.aga&&z2.zeit&&z2.schrott&&z2.leben&&!z2.regeln&&!z2.rkaMenue&&z2.rkaLobby,'Menü bei Team gegen Team: Mitspieler- und Gegner-Bots, Spielzeit, Start-Schrott, Basis-Leben (die Lobby behält ihre Aufstellung)',z2);
+  check(z4.aga&&!z4.team&&z1.rks&&!z1.aga&&!z1.team&&z1.zeit,'Alle gegen alle: Zahl der Gegner wählbar; 1 gegen 1: keine Bot-Zeilen',{z4,z1});
+  // Match mit diesen Knöpfen starten (wie ein Spieler: Knöpfe im Menü drücken, dann „Los geht’s“)
+  const los=async o=>{await es.p.evaluate(o=>{const k=(q,v)=>document.querySelector(`#menu [data-k="${q}"] [data-v="${v}"]`).click();document.querySelector('#mpSolo').click();document.querySelector('#menu [data-k="gm"] [data-v="rak"]').click();for(const q in o)k(q,o[q]);document.querySelector('#go').click()},o);
+    for(let i=0;i<60;i++){if(await es.p.evaluate(()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state==='play'&&!!__T.G().rk))return true;await es.p.waitForTimeout(300)}return false};
+  const lage=()=>es.p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),tm=[0,0];for(const p of G.players)tm[p.team|0]++;
+    return{spieler:G.players.length,teams:tm,meinTeam:me.team|0,n:R.n,seiten:G.players.map(p=>p.rkS).sort().join(),rk6:!!G.map.rk6,mhp:R.sides.map(s=>s.mhp),rlim:G.rlim,cash:Math.round(me.cash)}});
+  check(await los({rks:2,team:0,rkm:0,rke:3,rkt:8,rkc:2000,rkh:50}),'Start: Team gegen Team, du allein gegen 3 Bots');st=await lage();
+  check(st.teams[st.meinTeam]===1&&st.teams[st.meinTeam^1]===3&&st.n===2,'Du allein gegen 3 Bots (zwei Basen)',st);
+  check(st.mhp.length===2&&st.mhp.every(v=>v===3750),'Basis-Leben 50 %: beide Kerne 3.750 statt 7.500 (größtes Team: 3)',st.mhp);
+  check(st.rlim===480&&st.cash>=2000&&st.cash<2100,'Spielzeit 8 Minuten, Start-Schrott 2.000',{rlim:st.rlim,cash:st.cash});
+  // Endspurt: höchstens das letzte Drittel der Spielzeit (bei 8 Minuten ab 2:40 Restzeit, bei 12 Minuten wie bisher die letzten 4)
+  st=await es.p.evaluate(()=>{const G=__T.G(),a=[];for(const t of[170,150]){G.rtime=t;a.push(__T.rk.Rush())}G.rtime=400;return a});
+  check(st[0]===false&&st[1]===true,'Endspurt bei 8 Minuten erst in den letzten 2:40',st);
+  check(await los({rks:2,team:1,rkm:2,rke:1,rkt:12,rkc:300,rkh:100}),'Start: Team gegen Team, du + 2 Bots gegen 1 Bot');st=await lage();
+  check(st.meinTeam===1&&st.teams[1]===3&&st.teams[0]===1&&st.mhp.every(v=>v===7500)&&st.rlim===720&&st.cash<400,'Blau mit 2 Mitspieler-Bots gegen 1 Bot: Kerne wie bei 3 gegen 3 (7.500), 12 Minuten, 300 Schrott',st);
+  check(await los({rks:4,rkn:2,rkt:0}),'Start: alle gegen alle mit 2 Gegnern, ohne Zeitlimit');st=await lage();
+  check(st.spieler===3&&st.n===3&&st.seiten==='0,1,2'&&!st.rk6&&st.mhp.every(v=>v===4000),'3 Spieler, jeder mit eigener Basis (Karte mit 4 Basen)',st);
+  await run(es.p,4);const oz=await es.p.evaluate(()=>{const G=__T.G();G.rtime=0;return{rlim:G.rlim,state:G.state,rush:__T.rk.Rush()}});
+  check(oz.rlim===0&&oz.state==='play'&&!oz.rush,'„Ohne“: kein Zeitlimit, kein Endspurt, das Match läuft weiter',oz);
+  check(await los({rks:4,rkn:4,rkt:12}),'Start: alle gegen alle mit 4 Gegnern');st=await lage();
+  check(st.spieler===5&&st.n===5&&st.rk6&&st.seiten==='0,1,2,3,4','5 Spieler: Karte mit 6 Basen, jeder eine eigene',st);
+  check(await los({rks:4,rkn:5}),'Start: alle gegen alle mit 5 Gegnern');st=await lage();
+  check(st.spieler===6&&st.n===6&&st.rk6,'6 Spieler: alle sechs Basen besetzt',st);
+  check(await los({rks:1}),'Start: 1 gegen 1');st=await lage();
+  check(st.spieler===2&&st.n===2&&st.mhp.every(v=>v===4000),'1 gegen 1: ein Bot, Kerne 4.000',st);
+  // Die Wahl bleibt gespeichert
+  await es.p.reload();await es.p.waitForTimeout(2500);
+  st=await es.p.evaluate(()=>{const o=__T.opt;return{rks:o.rks,rkn:o.rkn,rkt:o.rkt,rkm:o.rkm,rke:o.rke}});
+  check(st.rks===1&&st.rkn===5&&st.rkt===12&&st.rkm===2&&st.rke===1,'Die Einstellungen bleiben gespeichert (nach dem Neuladen)',st);
+  await es.close();
+
+  const errs=[...t.errs,...gErrs,...h.errs,...es.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
   check(errs.length===0,'Keine JavaScript-Fehler',errs.slice(0,3));
-  await h.close();done()})();
+  done()})();

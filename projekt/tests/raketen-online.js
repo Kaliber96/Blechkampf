@@ -6,14 +6,15 @@
 // Seit 0.23: Alle starten mit dem Blaster (auch ein Gast mit anderer Arsenal-Waffe); der Gast kauft an Waffenständern mit E – der Gastgeber rechnet;
 // nach dem Tod kommt der Gast mit dem Blaster zurück und bekommt den Hinweis dazu.
 // Dazu mit neuen Fenstern: Gast verlässt ein 1 gegen 1 (seine Basis gibt auf), alle gegen alle (sind alle Menschen raus, endet das Match).
+// Seit 0.24: Admin-Gast drückt „+100 Schrott“ – der Gastgeber bucht es, niemand bekommt eine Meldung; ohne Admin-Code bringt ein selbst gesetzter Zähler nichts.
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
 (async()=>{
   const PORT=9600+Math.floor(Math.random()*300),srv=PeerServer({port:PORT,host:'127.0.0.1',path:'/'});
   const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
-  const mk=(nick,pid)=>L.open({peer,vp:{width:900,height:420},patch:s=>s.replace('window.__T={pub:','window.__T={SND,AU:()=>AU,pub:'),ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
+  const mk=(nick,pid,https,xo)=>L.open({peer,https:!!https,vp:{width:900,height:420},patch:s=>s.replace('window.__T={pub:','window.__T={SND,AU:()=>AU,pub:'),ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell',...(xo||{})})}});
   // Zwei neue Fenster: Lobby, Beitritt, Raketenkrieg in der gewünschten Aufstellung starten
-  const paar=async(na,pa,nb,pb,rka)=>{const H=await mk(na,pa),C=await mk(nb,pb);await L.toMenu(H);await L.toMenu(C);
+  const paar=async(na,pa,nb,pb,rka,https,xo)=>{const H=await mk(na,pa,https,xo),C=await mk(nb,pb,https);await L.toMenu(H);await L.toMenu(C);
     await H.p.evaluate(()=>document.querySelector('#mpOnline').click());await H.p.waitForTimeout(300);await H.p.click('#mkLobby');const c=await wait(H.p,()=>__T.NET&&__T.NET.code);
     await C.p.evaluate(()=>document.querySelector('#mpOnline').click());await C.p.waitForTimeout(300);await C.p.fill('#code',c||'');await C.p.press('#code','Enter');
     await wait(C.p,()=>__T.NET&&__T.NET.role==='client'&&__T.NET.code,25000);await wait(H.p,()=>__T.G().players.filter(p=>p.remote).length,8000);
@@ -197,6 +198,30 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
    const endC=await wait(C.p,()=>document.querySelector('#end').classList.contains('on')&&document.querySelector('#endT').textContent,12000);
    check(!!endC,'Gast bekommt das Ergebnis',endC);
    errs.push(...H.errs,...C.errs);await H.close();await C.close()}
+
+  console.log('\n8 · Admin-Gast: +100 Schrott (seit 0.24) – nur für ihn, ohne Meldung');
+  // Der Gastgeber hat im Einzelspiel ganz andere Raketenkrieg-Einstellungen gewählt – online gelten sie nicht
+  {const{H,C,ok}=await paar('Kai','kkkkkk9999','Lea','llllll1010',1,true,{rks:4,rkn:5,rkt:8,rkc:2000,rkh:50});
+   check(ok,'1 gegen 1 online (gesicherte Seite, nötig für Admin) startet bei beiden');
+   const fest=await H.p.evaluate(()=>{const G=__T.G(),R=G.rk;return{rlim:G.rlim,n:R.n,spieler:G.players.length,mhp:R.sides.map(s=>s.mhp),gast:Math.round(G.players.find(p=>p.remote).cash)}});
+   check(fest.rlim===720&&fest.n===2&&fest.spieler===2&&fest.mhp.every(v=>v===4000)&&fest.gast<600,'Online gelten die Einzelspiel-Einstellungen nicht: 1 gegen 1 aus der Lobby, 12 Minuten, 300 Start-Schrott, normales Basis-Leben',fest);
+   await H.p.evaluate(()=>{for(const q of __T.G().players)if(q.bot){q.dummy=1;q.bot.rkShop=1e9}});
+   const geld=()=>H.p.evaluate(()=>__T.G().players.find(p=>p.remote).cash);
+   // Ohne Admin-Code: Der Gast setzt den Zähler selbst hoch – beim Gastgeber kommt nichts an
+   let c0=await geld(),t0=Date.now();await C.p.evaluate(()=>{__T.NET.sc=5;__T.NET.r.presence({sc:5})});await C.p.waitForTimeout(2000);let c1=await geld();
+   check(c1-c0<100,'Ohne Admin-Code: Ein selbst gesetzter Zähler bringt keinen Schrott',{vorher:Math.round(c0),nachher:Math.round(c1),sek:(Date.now()-t0)/1000});
+   const frei=await L.code(C,L.ADM);check(/freigeschaltet/.test(frei),'Gast schaltet Admin frei (Test-Code der Test-Kopie)',frei.slice(0,40));
+   const f0=await H.p.evaluate(()=>__T.G().feed.length),g0=await C.p.evaluate(()=>__T.G().feed.length);
+   c0=await geld();t0=Date.now();
+   const knopf=await C.p.evaluate(()=>{__T.openAdm();const v=getComputedStyle(document.querySelector('#admRk')).display;const b=document.querySelector('#admScr');b.click();b.click();document.querySelector('#admDone').click();return v});
+   const c2=await wait(H.p,c=>{const g=__T.G().players.find(p=>p.remote);return g.cash-c>=200&&g.cash},20000,c0),sek=(Date.now()-t0)/1000;
+   check(knopf!=='none'&&!!c2&&c2-c0<200+6*sek+40,'Admin-Gast drückt zweimal „+100 Schrott“: Der Gastgeber bucht 200 Schrott dazu',{knopf,vorher:Math.round(c0),nachher:Math.round(c2||0),sek});
+   const cg=await wait(C.p,c=>__T.me().cash>=c&&__T.me().cash,10000,c2-20);
+   check(!!cg,'Der Gast sieht seinen neuen Schrott',{gast:Math.round(cg||0)});
+   const still=await H.p.evaluate(f0=>{const G=__T.G(),t=document.querySelector('#toast');return{feed:G.feed.length-f0,toast:t.classList.contains('on')?t.textContent:'',ansage:(G.rkMsg&&G.rkMsg.txt)||''}},f0);
+   const stillG=await C.p.evaluate(g0=>__T.G().feed.length-g0,g0);
+   check(still.feed===0&&stillG===0&&!/Schrott/.test(still.toast+still.ansage),'Der Gastgeber bekommt keine Meldung, im Verlauf steht nichts',{...still,feedGast:stillG});
+   await L.code(C,'AUS');errs.push(...H.errs,...C.errs);await H.close();await C.close()}
 
   if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
   check(errs.length===0,'keine Fehlermeldungen bei Gastgeber und Gast (alle Fenster)',errs.slice(0,3));

@@ -1,6 +1,6 @@
 # Blechduell
 
-Roboter-Arena-Shooter für PC und Handy. Version 0.23.0-beta. Dazu: eigene Website mit Launcher (Browser, Handy-App, Windows-Programm).
+Roboter-Arena-Shooter für PC und Handy. Version 0.24.0-beta. Dazu: eigene Website mit Launcher (Browser, Handy-App, Windows-Programm).
 
 ## Aufbau
 
@@ -45,6 +45,8 @@ Der Admin-Code steht nirgends im Projekt – das Repository ist öffentlich. Im 
 node tools/dev/admin-code.js --neu                    neuen Code würfeln, Schlüsselsatz ins Spiel eintragen, Code EINMAL anzeigen
 BD_ADMIN='EIGENER-CODE' node tools/dev/admin-code.js   dasselbe mit einem selbst gewählten Code (mindestens 10 Zeichen)
 ```
+
+Ein selbst gewählter Code darf nicht wie ein Daily-Code aussehen (Wort und dahinter 1500 oder 2500, z. B. TURBO1500): Solche Eingaben behandelt das Spiel als Daily-Code, der Admin-Modus ginge damit nicht an.
 
 Danach Version erhöhen, testen, veröffentlichen. Der alte Code gilt dann nicht mehr; jedes Admin-Gerät gibt den neuen einmal unter Einstellungen → „Code einlösen“ ein. Den Code nie in Dateien, Tests oder Commit-Texte schreiben.
 
