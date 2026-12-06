@@ -8213,7 +8213,7 @@ $('#acGo').addEventListener('click',async()=>{try{const r=await progFromCode($('
 setTimeout(()=>{if(SWGPU&&!localStorage.getItem('bd-swwarn')){$('#swWarn').classList.add('on');if(opt.gfx!=='schnell'){opt.gfx='schnell';try{saveOpt();applyGfx()}catch(e){}}}},2500);$('#swWarnX').addEventListener('click',()=>{$('#swWarn').classList.remove('on');try{localStorage.setItem('bd-swwarn','1')}catch(e){}});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.22.1-beta';
+const VERSION='0.23.0-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});

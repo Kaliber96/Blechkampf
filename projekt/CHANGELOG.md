@@ -1,5 +1,67 @@
 # Änderungsprotokoll
 
+## 0.23.0-beta – Raketenkrieg: Waffenständer
+
+**Wunsch von Kaliber96:**
+- „Kannst du einen Raketenmodus hinzufügen, dass man immer mit der gleichen Waffe, jeder mit der gleichen Waffe startet und dass man sich da Waffen kaufen kann, die dann irgendwo leuchtend und oder in der Luft schweben und angezeigt werden, wo man dann hingehen kann und E drücken kann zum Kaufen. Verschiedene Waffen. Ja.“
+- Umgesetzt im bestehenden Raketenkrieg, nicht als neue Spielart.
+
+**Alle starten gleich**
+- Im Raketenkrieg starten alle mit dem Blaster ohne Aufsätze, auch wer im Arsenal eine andere Waffe ausgewählt hat. Das gilt auch für Bots und online für jeden Gast. Weste und Helm bleiben.
+- In Deathmatch, Team-Deathmatch und im Training gilt die Arsenal-Waffe wie bisher.
+- Eine gekaufte Waffe hält bis zum nächsten Tod. Danach geht es mit dem Blaster weiter, mit dem Hinweis „Wieder mit dem Blaster – neue Waffen gibt es an den Waffenständern“.
+
+**Waffenständer**
+- Auf dem Raketenfeld stehen 16 leuchtende Waffenständer, auf der Karte mit 6 Basen 18.
+  - Über einem flachen Sockel mit Leuchtring schwebt die Waffe auf Augenhöhe und dreht sich langsam. Sie leuchtet leicht in der Farbe des Ständers.
+  - Darüber steigt eine Lichtsäule auf. Man sieht sie auch über Mauern hinweg und findet die Ständer so von Weitem.
+  - Ein Schild zeigt Name und Preis. In der Ferne wird es größer, damit man es lesen kann. Ganz nah verschwindet es, dann steht alles im Kauf-Hinweis.
+- 6 Waffen, bezahlt wird mit Schrott (wie Verteidigung und Raketen):
+
+| Waffe | Preis | Farbe | Ständer |
+|---|---|---|---|
+| Pump-Schrotflinte | 150 | grün | 4, je einer gut 5 m vor jeder Eck-Basis |
+| MP5 | 200 | grün | 2, links und rechts am Rand |
+| AK-47 | 300 | blau | 4, auf halbem Weg zur Mitte |
+| M4A1 | 300 | blau | 2, Mitte oben und unten |
+| Scharfschützengewehr | 400 | lila | 2, in der Mitte |
+| LMG | 450 | orange | 2, in der Mitte |
+
+- Kaufen: hingehen und E drücken. Am Handy gibt es dafür den KAUFEN-Knopf, am Controller X (PlayStation: □).
+  - Man trägt immer eine Waffe: Die gekaufte ersetzt die bisherige, mit vollem Magazin.
+  - Nach dem Kauf blitzt der Ständer auf, es gibt einen Kauf-Ton und die Meldung „AK-47 gekauft!“.
+- Am Ständer steht unten in der Mitte, was es dort gibt:
+  - grün: „AK-47 kaufen · 300 Schrott [E]“
+  - rot, wenn der Schrott nicht reicht: „AK-47 · 300 Schrott – noch 170 fehlen“
+  - gelb, wenn man die Waffe schon hat: „Hast du schon: AK-47“
+- Am Handy erscheint der KAUFEN-Knopf nur, wenn das Geld reicht. So bleibt der Nachladen-Knopf daneben frei.
+- Am Controller kauft X nur, wenn Kaufen geht. Sonst lädt X wie gewohnt nach.
+- Auf der Minikarte sind die Ständer farbige Rauten.
+- Fair verteilt: Jede Eck-Basis hat gleich weit zu jeder Waffenart. Jede Basis hat eine Pump-Schrotflinte in der Nähe.
+  - Auf der Karte mit 6 Basen liegen die beiden mittleren Basen näher an der Mitte. Sie haben es deshalb näher zu M4A1, Scharfschützengewehr und LMG und weiter zur MP5.
+- Bots kaufen auch.
+  - Haben sie genug Schrott übrig, gehen sie zu einem Ständer in der Nähe und holen sich eine bessere Waffe. Die Rücklage hängt von der Schwierigkeit ab: leicht 300, normal 200, schwer 120 Schrott.
+  - Angreifer laufen dafür bis 15 m weit, Verteidiger bis 8 m.
+  - In den ersten 20 Sekunden kaufen sie keine Waffen. Während ein Bot zu einem Ständer läuft, hebt er das Geld dafür auf.
+- Online: Der Gastgeber rechnet den Kauf (Waffe und Schrott), der Gast sieht seine neue Waffe, den Blitz und die Meldung. Hat der Gast zu wenig Schrott oder die Waffe schon, sagt sein Gerät es sofort.
+- Zu Matchbeginn erscheint der Tipp „An den leuchtenden Waffenständern kaufst du mit E bessere Waffen“ (am Handy: „mit KAUFEN“).
+- Im Menü steht beim Raketenkrieg: „Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, E drücken).“
+- Im Arsenal steht jetzt: „In Klassik und im Raketenkrieg starten alle mit dem Blaster.“
+- In der Tastenliste heißt E jetzt „Benutzen (Zombies, Waffenständer im Raketenkrieg)“.
+- Alles auch auf Englisch.
+
+**Tests**
+- `tests/raketen.js`: neuer Abschnitt „Neu in 0.23: Waffenständer“ mit 17 Prüfungen, dazu 5 neue Prüfungen in den Abschnitten „Verlassen und andere Spielarten“, „Englisch“ und „Handy“. Einzeln gelaufen: 140 Prüfungen, bestanden.
+- `tests/raketen-online.js`: 4 neue Prüfungen. Einzeln gelaufen: 39 Prüfungen, bestanden.
+- `tests/controller.js`: neuer Abschnitt „Raketenkrieg: X kauft am Waffenständer, sonst lädt X nach“ mit 5 Prüfungen. Einzeln gelaufen: 50 Prüfungen, bestanden.
+- `tests/lib.js`: Testzugang zu den Waffenständern.
+- **Alle Spiel-Tests** (`npm test`, 17 Testdateien): ERGEBNIS
+- `npm run test:maus` und `npm run test:dienst` liefen nicht: Maus, Zielen, Pause, Lobby und Freunde sind in dieser Version unverändert.
+- **Nicht geprüft:**
+  - Echte Handys und echte Controller.
+  - Das Spielgefühl in echten Matches, zum Beispiel ob die Preise passen und wie stark die gekauften Waffen gegen Raketen-Verteidigung und Basen sind.
+  - Wie die Ständer auf langsamen Geräten laufen. Im Test-Browser ohne Grafikkarte gab es keine Fehler.
+
 ## 0.22.1-beta – Raketenkrieg: fette Explosionen
 
 **Wunsch von Kaliber96:**
