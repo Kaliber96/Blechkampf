@@ -2590,7 +2590,7 @@ function gnMax(){const g=G.gm;return G.mode==='demo'||g==='gg'||g==='lobby'?0:g=
 function throwGren(p,dist){if(G.state!=='play'||!p.alive||p.down||frozen(p)||(p.gn|0)<=0||p.gnCd>0)return false;
   p.gn--;p.gnCd=GN.cd;const D=clamp(dist||480+(p.pt||0)/PMAX*320,180,800),T=.55+.5*(D-180)/620,h0=Math.max(20,gunH(p)),a=p.aim;
   G.grens.push({x:p.x,y:p.y,vx:Math.cos(a)*D*3,vy:Math.sin(a)*D*3,r:8,t:GN.fuse,th:1,h:h0,vh:(490*T*T-h0)/T,o:p,ci:p.i});sfx('gren',p.x,p.y);return true}
-function respawn(p){if(G.gm==='bz'&&G.mode!=='netc')bzArm(p);if(G.gm==='rak'&&G.mode!=='netc'&&p.wp&&p.wp[0]){rkWpSet(p,0);if(isMe(p))G.rkMsg={t:2.6,txt:'Wieder mit dem Blaster – neue Waffen gibt es an den Waffenständern'}}const[x,y]=p.home||spawnPoint(p,false),st=p.st;Object.assign(p,{x,y,gn:gnMax(),gnCd:0,z:0,vz:0,fz:0,fzv:0,vx:0,vy:0,kx:0,ky:0,hp:st.maxHp,alive:true,ammo:st.mag,rl:0,jl:st.jumps,shUp:st.shield>0,shT:0,slowT:0,poT:0,stunT:0,adrT:0,flash:0,spP:1.6,phxUsed:false,nitT:0,healT:0,domeT:0,domeN:0,radT:0,beamT:.9,aim:Math.atan2(H/2-y,W/2-x),fresh:true});ring(x,y,st.radius+22,p.col,.45);burst(x,y,p.col,16,240,.4,3,30);if(p.local)sfx('go');renderHud()}
+function respawn(p){if(G.gm==='bz'&&G.mode!=='netc')bzArm(p);if(G.gm==='rak'&&G.mode!=='netc'&&p.wp&&p.wp[0]){rkWpSet(p,0);if(isMe(p))rkWsBack();else if(p.remote)ev(35,p.x,p.y,p.i)}const[x,y]=p.home||spawnPoint(p,false),st=p.st;Object.assign(p,{x,y,gn:gnMax(),gnCd:0,z:0,vz:0,fz:0,fzv:0,vx:0,vy:0,kx:0,ky:0,hp:st.maxHp,alive:true,ammo:st.mag,rl:0,jl:st.jumps,shUp:st.shield>0,shT:0,slowT:0,poT:0,stunT:0,adrT:0,flash:0,spP:1.6,phxUsed:false,nitT:0,healT:0,domeT:0,domeN:0,radT:0,beamT:.9,aim:Math.atan2(H/2-y,W/2-x),fresh:true});ring(x,y,st.radius+22,p.col,.45);burst(x,y,p.col,16,240,.4,3,30);if(p.local)sfx('go');renderHud()}
 function dummyInput(p,dt){if(p.dummy===2){const x0=p.home[0];const tx=x0+Math.sin(G.time*.9)*280;return{mx:clamp((tx-p.x)/120,-1,1),my:0,fire:false,aim:Math.PI/2}}return{mx:0,my:0,fire:false,aim:Math.PI/2}}
 function addDummies(){const P=[[500*1.25,170*1.25,1],[800*1.25,150*1.25,1],[1100*1.25,170*1.25,1],[800*1.25,245*1.25,2]];for(const[x,y,k]of P){const d=mkP(G.players.length,{name:k===2?'Wanderscheibe':'Zielscheibe',sk:0,ht:0,rk:0});d.dummy=k;d.home=[x,y];d.col='#d9dde6';d.tag='';G.players.push(d)}}
 const PKEVERY=60;
@@ -6829,6 +6829,8 @@ function rkWsTry(p){const q=rkWsNear(p);if(!q)return;const why=rkWsWhy(p,q);if(w
 function rkWsDeny(why,q,p){if(why==='aus')return;const W=RKW[q.k];G.rkMsg={t:2,txt:why==='hat'?'Hast du schon: '+WPN[W.wi].n:'Zu wenig Schrott – noch '+Math.max(0,W.p-((p&&p.cash)|0))+' fehlen',bad:1};sfx('empty')}
 // Hinweis zu Matchbeginn
 function rkWsTip(){return{t:6,txt:coarse?'Tipp: An den leuchtenden Waffenständern kaufst du mit KAUFEN bessere Waffen':'Tipp: An den leuchtenden Waffenständern kaufst du mit E bessere Waffen'}}
+// Nach dem Tod geht es mit dem Blaster weiter (Gäste bekommen den Hinweis mit Ereignis 35)
+function rkWsBack(){G.rkMsg={t:2.6,txt:'Wieder mit dem Blaster – neue Waffen gibt es an den Waffenständern'}}
 // Kauf am Ständer: Funken und Ton für alle, Abzug und Meldung nur beim Käufer
 function rkWsFx(q,p){const W=RKW[q.k];burst(q.x,q.y,W.c,18,260,.5,3,110);ring(q.x,q.y,70,W.c,.4);sfx('rldone',q.x,q.y);(G.rkWsT||(G.rkWsT={}))[q.i]=G.time;
   if(p&&isMe(p)){txt(q.x,q.y,'−'+W.p+' Schrott','#ffd23a',18,150);G.rkMsg={t:2.2,txt:opt.lang==='en'?WPN[W.wi].n+' bought!':WPN[W.wi].n+' gekauft!'};sfx('zbuy')}}
@@ -6959,7 +6961,8 @@ function rkPlayEv(t,e,x,y){const P=G.players;
   else if(t===31)rkFx('up',x,y,+e[4]|0,+e[5]|0);
   else if(t===32)rkFx('rbd',x,y,+e[4]|0,+e[5]|0);
   else if(t===33)rkFx('drop',x,y,+e[4]|0,+e[5]|0);
-  else if(t===34){const q=G.map&&G.map.rkWs&&G.map.rkWs[+e[4]|0];if(q)rkWsFx(q,P[+e[5]])}}
+  else if(t===34){const q=G.map&&G.map.rkWs&&G.map.rkWs[+e[4]|0];if(q)rkWsFx(q,P[+e[5]])}
+  else if(t===35){if(isMe(P[+e[4]]))rkWsBack()}}
 
 /* Online: Stand für die Gäste (kompakte Zahlenlisten, damit das Paket klein bleibt) */
 function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[],V=[];

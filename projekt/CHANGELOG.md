@@ -43,7 +43,7 @@
   - Haben sie genug Schrott übrig, gehen sie zu einem Ständer in der Nähe und holen sich eine bessere Waffe. Die Rücklage hängt von der Schwierigkeit ab: leicht 300, normal 200, schwer 120 Schrott.
   - Angreifer laufen dafür bis 15 m weit, Verteidiger bis 8 m.
   - In den ersten 20 Sekunden kaufen sie keine Waffen. Während ein Bot zu einem Ständer läuft, hebt er das Geld dafür auf.
-- Online: Der Gastgeber rechnet den Kauf (Waffe und Schrott), der Gast sieht seine neue Waffe, den Blitz und die Meldung. Hat der Gast zu wenig Schrott oder die Waffe schon, sagt sein Gerät es sofort.
+- Online: Der Gastgeber rechnet den Kauf (Waffe und Schrott), der Gast sieht seine neue Waffe, den Blitz und die Meldung. Hat der Gast zu wenig Schrott oder die Waffe schon, sagt sein Gerät es sofort. Stirbt der Gast, kommt er mit dem Blaster zurück und bekommt denselben Hinweis wie im Einzelspiel.
 - Zu Matchbeginn erscheint der Tipp „An den leuchtenden Waffenständern kaufst du mit E bessere Waffen“ (am Handy: „mit KAUFEN“).
 - Im Menü steht beim Raketenkrieg: „Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, E drücken).“
 - Im Arsenal steht jetzt: „In Klassik und im Raketenkrieg starten alle mit dem Blaster.“

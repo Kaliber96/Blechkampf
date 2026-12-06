@@ -3,7 +3,8 @@
 // (Paketgröße), Schaden an Basen kommt beim Gast an, Matchende bei beiden (mit Explosion beim Gast).
 // Seit 0.22 beim Gast: Ausbau per Taste, Tarnkappe (unsichtbar, später Alarm), Kampfroboter (Alarm, 3D, Bewegung, Akku), Versorgungsabwurf (Ansage, Kiste, Einsammeln).
 // Seit 0.22.1 beim Gast: Raketen-Einschlag mit dem neuen Explosions-Ton, ohne Granaten-Knall dazu.
-// Seit 0.23: Alle starten mit dem Blaster (auch ein Gast mit anderer Arsenal-Waffe); der Gast kauft an Waffenständern mit E – der Gastgeber rechnet.
+// Seit 0.23: Alle starten mit dem Blaster (auch ein Gast mit anderer Arsenal-Waffe); der Gast kauft an Waffenständern mit E – der Gastgeber rechnet;
+// nach dem Tod kommt der Gast mit dem Blaster zurück und bekommt den Hinweis dazu.
 // Dazu mit neuen Fenstern: Gast verlässt ein 1 gegen 1 (seine Basis gibt auf), alle gegen alle (sind alle Menschen raus, endet das Match).
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
@@ -147,6 +148,12 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await B.p.waitForTimeout(800);
   const wsH2=await A.p.evaluate(()=>{const g=__T.G().players.find(p=>p.remote);return{wp:g.wp[0],cash:Math.round(g.cash)}});
   check(!!wsC2&&wsH2.wp===4&&wsH2.cash<100,'Zu wenig Schrott: Der Gast sieht sofort „Zu wenig Schrott – noch … fehlen“, der Gastgeber verkauft nichts',{gast:wsC2,gastgeber:wsH2});
+  // Ein Bot erwischt den Gast: Die gekaufte AK-47 ist weg, er kommt mit dem Blaster zurück und bekommt den Hinweis dazu (Ereignis 35 vom Gastgeber)
+  await B.p.evaluate(()=>{__T.G().rkMsg=null});
+  await A.p.evaluate(()=>{const G=__T.G(),g=G.players.find(p=>p.remote),b=G.players.find(p=>p.bot);__T.rk.Ws.Kill(g,b)});
+  const tdH=await wait(A.p,()=>{const g=__T.G().players.find(p=>p.remote);return g.alive&&{wp:g.wp[0],mag:g.ammo===g.st.mag}},15000);
+  const tdC=await wait(B.p,()=>{const me=__T.me(),G=__T.G();return me.alive&&me.wp[0]===0&&G.rkMsg&&/^Wieder mit dem Blaster/.test(G.rkMsg.txt)&&{wp:me.wp[0],wm:me.st.wm,msg:G.rkMsg.txt}},15000);
+  check(tdH&&tdH.wp===0&&tdH.mag&&tdC&&tdC.wm==='blaster','Gast stirbt: Er kommt mit dem Blaster zurück und bekommt den Hinweis „Wieder mit dem Blaster …“',{gastgeber:tdH,gast:tdC});
   await ruhe();
 
   console.log('\n4 · Viele Raketen auf einmal (Paketgröße)');
