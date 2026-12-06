@@ -1,6 +1,6 @@
 # Blechduell
 
-Roboter-Arena-Shooter für PC und Handy. Version 0.24.0-beta. Dazu: eigene Website mit Launcher (Browser, Handy-App, Windows-Programm).
+Roboter-Arena-Shooter für PC und Handy. Version 0.25.0-beta. Dazu: eigene Website mit Launcher (Browser, Handy-App, Windows-Programm).
 
 ## Aufbau
 
