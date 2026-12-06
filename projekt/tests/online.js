@@ -82,12 +82,27 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const p1=await A.p.evaluate(()=>{const p=__T.G().players.find(p=>p.remote);return[p.x,p.y]});
   check(Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>20,'Eingaben des Gastes kommen beim Host an',[p0.map(Math.round),p1.map(Math.round)]);
   // Wurfgranate des Gastes (seit 0.21): Der Gast drückt G, der Gastgeber wirft für ihn. Beide sehen die Granate, der Gast hat eine weniger.
+  // Bot dafür anhalten und warten, bis der Gast lebt – sonst wirft er womöglich erst nach dem Wiedereinstieg
+  await A.p.evaluate(()=>{__T.G().admFreeze=true});
+  await wait(A.p,()=>{const rm=__T.G().players.find(p=>p.remote);return rm&&rm.alive&&rm.gn>0},15000);
+  await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&me.alive},15000);
+  const gnInfo=async()=>({gast:await B.p.evaluate(()=>{const G=__T.G(),me=G.players.find(p=>p.tag==='DU');return{lebt:!!(me&&me.alive),gn:me&&me.gn,gnc:__T.NET.gnc||0,fokus:document.activeElement&&document.activeElement.tagName,st:G.state}}),
+    host:await A.p.evaluate(()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);let i=null;try{const q=__T.NET.pmap.get(rm.peer);i=q&&q.presence&&q.presence.i}catch(e){}return{lebt:rm.alive,gn:rm.gn,lastG:rm.lastG,i16:i&&i[16],st:G.state}})});
   const gnG0=await A.p.evaluate(()=>__T.G().players.find(p=>p.remote).gn);
   await B.p.keyboard.press('KeyG');
   const gnH=await wait(A.p,()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);return G.grens.some(g=>g.th&&g.o===rm)?{gn:rm.gn}:null},15000);
-  check(!!gnH&&gnH.gn===gnG0-1,'Granate des Gastes: Der Gastgeber wirft sie für ihn',{vorher:gnG0,nachher:gnH&&gnH.gn});
+  check(!!gnH&&gnH.gn===gnG0-1,'Granate des Gastes: Der Gastgeber wirft sie für ihn',gnH?{vorher:gnG0,nachher:gnH.gn}:{vorher:gnG0,...await gnInfo()});
   const gnC=await wait(B.p,()=>{const G=__T.G(),me=G.players.find(p=>p.tag==='DU'),g=G.grens.find(g=>g.th);return g&&me?{gn:me.gn,t:+g.t.toFixed(1)}:null},15000);
   check(!!gnC&&gnC.gn===gnG0-1,'… der Gast sieht sie fliegen und hat eine weniger',gnC);
+  // Drückt der Gast G, während er tot ist, verfällt der Druck: Nach dem Wiedereinstieg fliegt nichts von selbst
+  await wait(A.p,()=>!__T.G().grens.some(g=>g.th),8000);
+  await A.p.evaluate(()=>{const rm=__T.G().players.find(p=>p.remote);rm.alive=false;rm.hp=0;rm.respT=4});
+  const tot0=await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&!me.alive},10000);
+  await B.p.keyboard.press('KeyG');
+  const leb=await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&me.alive},20000);await B.p.waitForTimeout(3000);
+  const tot=await A.p.evaluate(()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);return{flug:G.grens.some(g=>g.th&&g.o===rm),gn:rm.gn}});
+  check(!!tot0&&!!leb&&!tot.flug&&tot.gn===2,'Gast drückt G im Tod: nach dem Wiedereinstieg fliegt keine Granate von selbst',{tot:!!tot0,wieder:!!leb,...tot});
+  await A.p.evaluate(()=>{__T.G().admFreeze=false});
   // Klettern: Steht ein Roboter beim Host auf einer Kiste, muss der Gast ihn in derselben Höhe sehen – auch seinen eigenen.
   // Großzügige Wartezeit (30 s): In der Cloud-Testumgebung läuft das zweite Spielfenster (der Gast) zeitweise nur mit 0,3–10 Bildern pro Sekunde,
   // während der Gastgeber 25–30 schafft – gemessen auch mit 0.13.1-beta, unabhängig von der Startreihenfolge. Die Zeit geht in der Bilddarstellung des

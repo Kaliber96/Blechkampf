@@ -2,9 +2,9 @@
 // Geprüft: Taste G wirft, die Anzahl zählt herunter (bei 0 kein Wurf mehr), die Granate fliegt im Bogen und landet,
 // sie zündet nach gut 1,7 s und trifft einen Gegner daneben stark, einen selbst schwächer. Nach dem Wiedereinstieg wieder voll.
 // Anzahl je Spielart (Deathmatch 2, Klassik 1, Gun Game keine, Zombies jede Welle wieder 2). Warnzeichen am Fadenkreuz.
-// Am Handy: eigener Granaten-Knopf. Geisterkugeln: Jede Wand halbiert den Schaden (einmal je Wand).
+// G im Countdown, im Tod oder in der Pause verfällt (danach fliegt nichts von selbst). Am Handy: eigener Granaten-Knopf. Geisterkugeln: Jede Wand halbiert den Schaden (einmal je Wand).
 const L=require('./lib'),{check,done}=L;
-const hook=s=>s.replace('window.__T={','window.__T={GN,toMenu:()=>toMenu(),gnMax:()=>gnMax(),respawn:p=>respawn(p),btns:()=>btns(),PMAX,ghostShot:(a,x,y)=>{const p=localPlayers()[0],o=p.st.ghost;p.st.ghost=1;const b=mkBullet(p,a,x,y);p.st.ghost=o;b.h=40;b.vh=0;G.bullets.push(b);return b},wallAt:(x,y,r,h)=>wallAt(x,y,r,h),');
+const hook=s=>s.replace('window.__T={','window.__T={GN,toMenu:()=>toMenu(),pause:on=>togglePause(on),gnMax:()=>gnMax(),respawn:p=>respawn(p),btns:()=>btns(),PMAX,ghostShot:(a,x,y)=>{const p=localPlayers()[0],o=p.st.ghost;p.st.ghost=1;const b=mkBullet(p,a,x,y);p.st.ghost=o;b.h=40;b.vh=0;G.bullets.push(b);return b},wallAt:(x,y,r,h)=>wallAt(x,y,r,h),');
 const LS={'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',nick:'Test',gfx:'schnell',dmb:1,bots:1,diff:'leicht'})};
 const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
 (async()=>{
@@ -70,7 +70,27 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
   const zm1=await p.evaluate(()=>__T.me().gn);await p.evaluate(()=>__T.zm.Next());
   check(zm1===1&&await p.evaluate(()=>__T.me().gn)===2,'Zombies: nach einem Wurf 1, mit der nächsten Welle wieder 2',zm1);
 
-  console.log('\n4 · Geisterkugeln: jede Wand halbiert den Schaden');
+  console.log('\n4 · G gedrückt, während man nicht werfen kann: der Druck verfällt');
+  // Countdown: Match von Hand starten und G drücken, solange noch heruntergezählt wird
+  await p.evaluate(()=>__T.toMenu());await p.waitForTimeout(800);
+  await p.evaluate(()=>{document.querySelector('#mpSolo').click();document.querySelector('[data-k="gm"] [data-v="dm"]').click();document.querySelector('#go').click()});
+  const cd=await wait(p,()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state==='count'&&__T.G().timer>.8,15000);
+  if(cd)await p.keyboard.press('KeyG');
+  const go=await wait(p,()=>__T.G().mode!=='demo'&&__T.G().state==='play',15000);await p.waitForTimeout(400);
+  const own=()=>p.evaluate(()=>({flug:__T.G().grens.some(g=>g.th&&g.o===__T.me()),gn:__T.me().gn}));
+  let o=await own();check(!!cd&&!!go&&!o.flug&&o.gn===2,'Im Countdown gedrückt: beim Start fliegt keine Granate',{countdown:!!cd,...o});
+  await p.evaluate(()=>{__T.G().admFreeze=true});
+  // Tot (ohne Wiedereinstiegs-Uhr, damit nichts von selbst passiert): G drücken, dann wieder einsteigen
+  await p.evaluate(()=>{const m=__T.me();m.respT=0;m.alive=false;m.hp=0});await p.keyboard.press('KeyG');await p.waitForTimeout(300);
+  await p.evaluate(()=>__T.respawn(__T.me()));await p.waitForTimeout(500);
+  o=await own();check(!o.flug&&o.gn===2,'Im Tod gedrückt: nach dem Wiedereinstieg fliegt keine Granate',o);
+  // Pause: G drücken, dann weiterspielen
+  await p.evaluate(()=>__T.pause(true));await p.keyboard.press('KeyG');await p.waitForTimeout(300);await p.evaluate(()=>__T.pause(false));await p.waitForTimeout(500);
+  o=await own();check(!o.flug&&o.gn===2,'In der Pause gedrückt: danach fliegt keine Granate',o);
+  // Gegenprobe: im laufenden Spiel wirft G sofort
+  await p.keyboard.press('KeyG');await p.waitForTimeout(300);o=await own();check(o.flug&&o.gn===1,'Gegenprobe: im laufenden Spiel wirft G',o);
+
+  console.log('\n5 · Geisterkugeln: jede Wand halbiert den Schaden');
   check(await mode('dm'),'Deathmatch läuft');
   const gh=await p.evaluate(()=>{const G=__T.G();G.admFreeze=true;
     // dicke, ganz hohe Wand suchen, davor und dahinter frei
@@ -84,7 +104,7 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
   check(t.errs.length===0,'keine Fehlermeldungen',t.errs.slice(0,3));
   await t.close();
 
-  console.log('\n5 · Am Handy: Granaten-Knopf');
+  console.log('\n6 · Am Handy: Granaten-Knopf');
   const h=await L.open({vp:{width:844,height:390},patch:hook,ctx:{hasTouch:true,isMobile:true,deviceScaleFactor:1},ls:LS});await L.toMenu(h);
   check(await L.start(h,'dm'),'Deathmatch am Handy läuft');
   await h.p.evaluate(()=>{__T.G().admFreeze=true});
