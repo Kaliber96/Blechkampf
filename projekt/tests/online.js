@@ -97,11 +97,11 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   // Drückt der Gast G, während er tot ist, verfällt der Druck: Nach dem Wiedereinstieg fliegt nichts von selbst
   await wait(A.p,()=>!__T.G().grens.some(g=>g.th),8000);
   await A.p.evaluate(()=>{const rm=__T.G().players.find(p=>p.remote);rm.alive=false;rm.hp=0;rm.respT=4});
-  const tot0=await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&!me.alive},10000);
+  const gnTot0=await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&!me.alive},10000);
   await B.p.keyboard.press('KeyG');
-  const leb=await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&me.alive},20000);await B.p.waitForTimeout(3000);
-  const tot=await A.p.evaluate(()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);return{flug:G.grens.some(g=>g.th&&g.o===rm),gn:rm.gn}});
-  check(!!tot0&&!!leb&&!tot.flug&&tot.gn===2,'Gast drückt G im Tod: nach dem Wiedereinstieg fliegt keine Granate von selbst',{tot:!!tot0,wieder:!!leb,...tot});
+  const gnLeb=await wait(B.p,()=>{const me=__T.G().players.find(p=>p.tag==='DU');return me&&me.alive},20000);await B.p.waitForTimeout(3000);
+  const gnTot=await A.p.evaluate(()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);return{flug:G.grens.some(g=>g.th&&g.o===rm),gn:rm.gn}});
+  check(!!gnTot0&&!!gnLeb&&!gnTot.flug&&gnTot.gn===2,'Gast drückt G im Tod: nach dem Wiedereinstieg fliegt keine Granate von selbst',{tot:!!gnTot0,wieder:!!gnLeb,...gnTot});
   await A.p.evaluate(()=>{__T.G().admFreeze=false});
   // Klettern: Steht ein Roboter beim Host auf einer Kiste, muss der Gast ihn in derselben Höhe sehen – auch seinen eigenen.
   // Großzügige Wartezeit (30 s): In der Cloud-Testumgebung läuft das zweite Spielfenster (der Gast) zeitweise nur mit 0,3–10 Bildern pro Sekunde,
