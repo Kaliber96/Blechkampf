@@ -21,7 +21,7 @@ Roboter-Arena-Shooter für PC und Handy. Version 0.19.0-beta. Dazu: eigene Websi
 
 ```
 npm install          einmalig
-npm test             alle Spiel-Tests: Start, Start-Intro, Spielarten, Spielstand, Codes, Tempo, Matchende, Tutorial, Einstellungen, Zombie-Modus, Raketenkrieg (Basen, Raketen, Abwehr, Bots), Grafik/Animation, Spielregeln (Blitz, Pump, Wunderkiste), Skins und Waffenskins, Belohnungen (Coins, Wochenliga, Kisten in 3D), Klettern (Kisten, Türme, Hütten), Online-Ablauf, Zombies und Raketenkrieg zu zweit (zwei Spielfenster), Website (Launcher-Seite, Offline, Update), Online mit zwei Fenstern und eigenem Vermittlungsserver
+npm test             alle Spiel-Tests: Start, Start-Intro, Spielarten, Spielstand, Codes, Tempo, Matchende, Tutorial, Einstellungen, Zombie-Modus, Raketenkrieg (Basen, Raketen, Abwehr, Bots), Grafik/Animation, Spielregeln (Blitz, Pump, Wunderkiste), Skins und Waffenskins, Belohnungen (Coins, Wochenliga, Kisten in 3D), Klettern (Kisten, Türme, Hütten), Online-Ablauf, Zombies und Raketenkrieg zu zweit (zwei Spielfenster), Website (Launcher-Seite, Offline, Update), Online mit zwei Fenstern und eigenem Vermittlungsserver, sechs Spieler online in jeder Spielart und öffentliche Lobbys (sechs Spielfenster)
 xvfb-run -a node tests/desktop.js   Test der PC-Version (unter Linux)
 npm start            PC-Version direkt starten
 npm run build:win    Windows: dist/Blechduell-Setup-*.exe und dist/Blechduell-Portable-*.exe (braucht NSIS/makensis)
@@ -33,7 +33,7 @@ npm run build:pages      Website bauen und in den Hauptordner des Repositorys le
 npm run start:launcher   Launcher direkt starten
 npm run test:launcher    Tests für Website und Launcher gegen einen lokalen Webserver (unter Linux, braucht xvfb)
 npm run test:live        Prüfung der veröffentlichten Website nach dem Hochladen (Dateien, Seite, Spiel, Betrieb ohne Netz)
-npm run test:dienst      Freunde, Lobby und Match gegen den echten Online-Dienst (zwei Browser; braucht Internet)
+npm run test:dienst      Freunde, Lobby, Match und öffentliche Lobby gegen den echten Online-Dienst (zwei Browser; braucht Internet)
 npm run test:maus        Maus fangen, Zielen und Esc/Pause mit echten Tasten im Browserfenster (braucht xvfb und xdotool)
 ```
 

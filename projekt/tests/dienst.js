@@ -1,5 +1,5 @@
 // Prüfung gegen den ECHTEN Online-Dienst (öffentlicher PeerJS-Vermittlungsdienst, 0.peerjs.com) mit zwei getrennten Browsern:
-// Freundesanfrage, Annahme, Lobby per Code, Match. Aufruf: npm run test:dienst
+// Freundesanfrage, Annahme, Lobby per Code, Match, öffentliche Lobby (Aushang beim Dienst, Liste, Beitritt durch Antippen). Aufruf: npm run test:dienst
 //
 // Warum es diesen Test gibt: tests/online.js benutzt einen eigenen Vermittlungsserver. Der öffentliche Dienst verhält sich aber strenger
 // (er trennt z. B. die Verbindung bei Nachrichten mit unbekanntem Aufbau). Was nur dort scheitert, sieht man nur hier.
@@ -63,6 +63,26 @@ const rnd=()=>Array.from({length:10},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.
   const pos=()=>A.p.evaluate(()=>{const p=__T.G().players.find(p=>p.remote);return p?[p.x,p.y]:null});
   const p0=await pos();await B.p.keyboard.down('KeyW');await B.p.waitForTimeout(2500);await B.p.keyboard.up('KeyW');const p1=await pos();
   check(!!p0&&!!p1&&Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>20,'Eingaben des Gastes kommen beim Gastgeber an',[p0&&p0.map(Math.round),p1&&p1.map(Math.round)]);
+
+  console.log('\n5 · Öffentliche Lobby');
+  // Gastgeber holt alle zurück in die Lobby, der Gast verlässt sie. Dann „Öffentlich“: Der Gast findet sie in der Liste und tritt durch Antippen bei.
+  // Hinweis: Die Aushang-Plätze sind beim echten Dienst für alle Spieler gleich – die Prüfung sucht deshalb nur nach dem eigenen Code.
+  await A.p.evaluate(()=>document.querySelector('#quit').click());await wait(A.p,()=>__T.G().gm==='lobby',20000);
+  await B.p.evaluate(()=>document.querySelector('#quit').click());await wait(B.p,()=>!__T.NET,15000);await B.p.waitForTimeout(600);
+  await A.p.evaluate(()=>{document.querySelector('#lobby').classList.add('on');document.querySelector('[data-k="lpub"] [data-v="1"]').click()});
+  const pk=await wait(A.p,()=>__T.NET.pub&&__T.NET.pub.k>=0&&'Platz '+__T.NET.pub.k,25000);
+  check(!!pk,'„Öffentlich“: Lobby belegt einen Platz in der Liste beim Dienst',pk||await A.p.evaluate(()=>document.querySelector('#pubSt').textContent));
+  await B.p.evaluate(()=>document.querySelector('#mpOnline').click());
+  let ein=null;for(let i=0;i<4&&!ein;i++){ein=await wait(B.p,c=>{const b=document.querySelector(`#pubList button[data-pc="${c}"]`);return!__T.pub.L.busy&&b?b.textContent:null},20000,code);if(!ein)await B.p.click('#pubRef')}
+  check(!!ein&&/Anna/.test(ein),'Liste zeigt die öffentliche Lobby (Abfrage über den echten Dienst)',ein||await B.p.evaluate(()=>document.querySelector('#pubList').textContent.slice(0,80)));
+  if(ein){const t2=Date.now();await B.p.click(`#pubList button[data-pc="${code}"]`);
+    const j2=await wait(B.p,()=>__T.NET&&__T.NET.role==='client'&&__T.NET.code,30000);
+    check(j2===code,'Antippen in der Liste: Beitritt klappt',j2?((Date.now()-t2)/1000).toFixed(1)+' s':await B.p.evaluate(()=>document.querySelector('#netErr').textContent))}
+  check(await A.p.evaluate(()=>!!(__T.NET.pub&&__T.NET.pub.pr&&__T.NET.pub.pr.open&&!__T.NET.pub.pr.disconnected)),'Aushang bleibt beim Dienst angemeldet (wurde nicht hinausgeworfen)');
+  const slot=await A.p.evaluate(()=>__T.pub.PFX()+__T.NET.pub.k);
+  await A.p.evaluate(()=>document.querySelector('[data-k="lpub"] [data-v="0"]').click());
+  let frei=null;for(let i=0;i<5&&!frei;i++){await B.p.waitForTimeout(1500);frei=await B.p.evaluate(([id,c])=>__T.pub.Ask(id,6000).then(m=>m&&m.c===c?null:'frei'),[slot,code])}
+  check(frei==='frei','„Privat“: Die Lobby verschwindet sofort wieder aus der Liste',frei);
   check(await oben(A)&&await oben(B),'Am Ende sind beide weiter beim Dienst angemeldet');
   const errs=[...A.errs,...B.errs];if(errs.length)console.log('\n'+errs.slice(0,8).join('\n'));
   check(errs.length===0,'keine Fehlermeldungen im Verlauf',errs.slice(0,3));
