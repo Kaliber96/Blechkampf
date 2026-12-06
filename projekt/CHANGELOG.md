@@ -1,5 +1,94 @@
 # Änderungsprotokoll
 
+## 0.21.0-beta – Controller, Wurfgranate, schwächere Geisterkugeln und Zielsuchkopf
+
+**Wunsch von Kaliber96** (aus der großen Wunschliste; der Rest folgt in 0.22 bis 0.24):
+- „Wurfgranate als eigener Slot. Bisher gibt es Granaten anscheinend nur über den Perk „Granatwerfer“.“
+- „Nerve bitte auch durch die Wunder schießen strärker und bisschen aimbot nerven.“
+- „Controller-Support über die Gamepad-API. Im Code gibt es keinen. Für ein Spiel mit iPhone-Querformat und Desktop wäre das ein großer Gewinn“
+
+**Wurfgranate mit eigener Taste**
+- Jeder Roboter hat jetzt Wurfgranaten, auch ohne den Perk „Granatwerfer“ (den gibt es weiter).
+- Anzahl: 2 in Deathmatch, Team-Deathmatch, Raketenkrieg und Zombies, 1 in Klassik und Blitz. Gun Game und Training haben keine.
+  - Nach dem Wiedereinstieg sind es wieder so viele, in Klassik jede Runde, bei Zombies jede Welle.
+- Werfen: am PC mit der Taste G (lässt sich in den Einstellungen unter „Tastenbelegung (PC)“ ändern), am Handy mit einem eigenen Knopf, mit dem Controller mit LB.
+  - Der Knopf am Handy ist orange, liegt unten rechts und zeigt die Anzahl. Unter „GUI anpassen“ lässt er sich verschieben.
+- Die Weite hängt vom Blick ab: nach oben geschaut fliegt sie weiter (bis 8 m), nach unten kürzer (ab 1,8 m). Sie fliegt im Bogen und springt am Boden kurz auf. Wer nach oben schaut, wirft sie im hohen Bogen auch über Mauern.
+- Sie zündet 1,7 Sekunden nach dem Wurf. In der Mitte macht sie 70 Schaden, am Rand (1,4 m) die Hälfte.
+  - Die eigene Granate trifft einen selbst schwächer (35 %). Teamkameraden trifft sie nicht, wie alle Explosionen.
+- Zwischen zwei Würfen liegen 0,8 Sekunden.
+- Wer G im Countdown, in der Pause oder nach dem eigenen Abschuss (bis zum Wiedereinstieg) drückt, wirft nichts – die Granate fliegt auch danach nicht von selbst los.
+- Anzeige: Kleine Granaten über der Munitionsanzeige zeigen, wie viele man noch hat. Liegt eine scharfe Granate in der Nähe (auch die eigene), zeigt ein rotes Warnzeichen am Fadenkreuz, aus welcher Richtung sie kommt.
+- Im Raketenkrieg beschädigt sie wie jede Explosion auch Gebäude und Kern der Gegner, aber nur wenig.
+- Bots werfen auch: auf „normal“ etwa alle 10 bis 18 Sekunden, auf „schwer“ alle 7 bis 12 Sekunden, und nur wenn man frei in mittlerer Entfernung steht. Auf „leicht“ werfen sie nie.
+- Online werfen Gäste genauso. Der Gastgeber rechnet die Granate (wie Schüsse).
+
+**Geisterkugeln schwächer**
+- Bisher flogen sie ohne Verlust durch Wände. Jetzt halbiert jede Wand den Schaden. Mit dem Perk (−30 %) bleiben hinter einer Wand 35 % des normalen Schadens, hinter zwei Wänden 17,5 %.
+- Der Text der Perk-Karte nennt das jetzt.
+
+**Zielsuchkopf schwächer**
+- Die Kugel biegt später ab (nach 0,16 statt 0,12 Sekunden).
+- Sie sucht nur noch Gegner in einem engeren Bereich vor sich (±26° statt ±34°) und weniger weit: 3,2 m statt 3,8 m mit einer Stufe, 3,7 m statt 4,4 m mit zwei Stufen.
+- Sie lenkt etwa ein Viertel langsamer.
+- Die Admin-Fassungen von Geisterkugeln und Zielsuchkopf bleiben, wie sie sind.
+
+**Controller**
+- Xbox-, PlayStation- und andere Controller mit Standard-Belegung, per USB oder Bluetooth: am PC, Mac, iPhone, iPad und Android-Handy, im Browser und in der App.
+- Controller ohne Standard-Belegung (manche Billig-Controller) steuern nichts. Bei manchen meldet der Stick schon in Ruhe einen Ausschlag, dann würde sich der Blick dauernd drehen. Das Spiel sagt dann „Controller nicht unterstützt“.
+- Belegung im Spiel:
+  - Linker Stick: laufen. Ganz nach vorn gedrückt sprintet man, L3 schaltet den Sprint an und aus.
+  - Rechter Stick: umsehen.
+  - RT: schießen. LT: zielen.
+  - A: springen. B: ducken (im Sprint: rutschen).
+  - X: nachladen. Bei Zombies benutzt X auch Wunderkiste, Automaten, Wandwaffen und Türen.
+  - Y: Waffe wechseln (Zombies). LB: Granate. RB: Fähigkeit.
+  - Start: Pause. View halten: Punktestand.
+  - Raketenkrieg: Steuerkreuz ↓ öffnet das Basis-Menü, → wechselt das Raketenziel.
+- Menüs und Fenster:
+  - Steuerkreuz oder linker Stick wählt (gelber Rahmen mit dunklem Rand, auch auf gelben Knöpfen gut zu sehen), A drückt, B geht zurück.
+  - LB und RB wechseln Reiter, der rechte Stick blättert.
+  - Den Startbildschirm schließt A oder Start.
+- Solange man den Controller benutzt, verschwinden am Handy die Touch-Knöpfe und am PC der Mauszeiger. Bildschirm berühren, Maus bewegen oder eine Taste drücken schaltet zurück.
+- Wird der Controller mitten im Spiel getrennt, geht die Pause auf.
+- Hinweise im Bild zeigen dann die Controller-Tasten, zum Beispiel „[X]“ an der Wunderkiste (bei PlayStation „[□]“).
+- Neue Einstellungen:
+  - „Controller: Umsehen“ (50 bis 200 %).
+  - „Controller: Zielhilfe“ (An oder Aus, am Anfang An). Ist ein Gegner genau im Visier, dreht der Blick etwas langsamer, damit man nicht drüber hinausschießt. Sie zieht den Blick nie von selbst zum Gegner.
+  - Dazu steht da, welcher Controller verbunden ist, und die Tastenbelegung.
+- Mit Controller am Handy gilt die Touch-Zielhilfe nicht (die zieht beim Schießen zum Gegner), sondern die Controller-Zielhilfe.
+
+**Tests**
+- `tests/granate.js` (neu, läuft mit `npm test`): 34 Prüfungen, bestanden.
+  - Taste G wirft. Die Granate fliegt im Bogen (Start 60 cm hoch, höchster Punkt 94 cm, landet bei 5 cm) und zündet erst eine Weile nach dem Landen.
+  - Ein Gegner daneben fällt von 100 auf 30 Leben, die eigene Granate trifft einen selbst von 100 auf 76.
+  - Das Warnzeichen am Fadenkreuz zeigt in Richtung der Granate.
+  - Anzahl je Spielart: Deathmatch 2, Klassik 1, Gun Game keine, Zombies 2 und mit jeder Welle wieder 2. Nach dem Wiedereinstieg wieder voll, ohne Granaten passiert bei G nichts.
+  - G im Countdown, im Tod und in der Pause: Danach fliegt keine Granate von selbst los. Gegenprobe: Im laufenden Spiel wirft G sofort.
+  - Geisterkugeln: Nach einer Wand hat die Kugel noch die Hälfte des Schadens.
+  - Zielsuchkopf: Die Kugel lenkt zu einem Gegner 17° neben der Flugbahn, aber nicht zu einem 32° daneben. Mit dem alten Suchbereich lenkte sie dort noch, die Prüfung erkennt den Unterschied also.
+  - Am Handy: Der Granaten-Knopf liegt im Bild, berührt den Feuerknopf nicht, und Antippen wirft.
+- `tests/controller.js` (neu, läuft mit `npm test`): 45 Prüfungen mit einem nachgebildeten Xbox-Controller, bestanden.
+  - Menü: Der erste Druck auf A setzt nur den Rahmen auf „Los geht’s“. Das Steuerkreuz wandert durchs Menü, es gibt immer nur einen Rahmen, und A startet.
+  - Im Spiel: Laufen, Umsehen und Totzone. Die Zielhilfe bremst auf 60 % und dreht den Blick nie von selbst, „Umsehen 200 %“ ist doppelt so schnell. RT, X, A, B, LB (Granate), LT und View tun, was sie sollen.
+  - Pause mit Start, zurück mit B, Start oder A, Knöpfe wählen mit dem Steuerkreuz. Wird der Controller mitten im Spiel getrennt, geht die Pause auf; nach dem Wiederanschließen steht der Rahmen auf „Weiter“.
+  - Maus und Tastatur übernehmen wieder. Ein Controller ohne Standard-Belegung steuert nichts und bekommt den Hinweis „nicht unterstützt“.
+  - Handy auf Englisch: Die Touch-Knöpfe verschwinden, solange der Controller benutzt wird, und kommen bei Berührung zurück. Texte übersetzt.
+- `tests/online.js`: neu sind die Granate des Gastes (der Gastgeber wirft sie für ihn, beide sehen sie, der Gast hat eine weniger) und ein G-Druck des Gastes im Tod (verfällt). 63 Prüfungen, bestanden.
+  - Im allerersten Lauf kam die Granate des Gastes im Test nicht an. In einem eigenen, verkürzten Versuch und in den zwei Läufen danach kam sie an. Die Ursache dieses einen Fehlschlags ist nicht sicher geklärt.
+  - Der Test hält dafür jetzt den Bot an, wartet, bis der Gast lebt, und schreibt bei einem Fehler genaue Angaben mit.
+- `tests/dienst.js` (echter Online-Dienst): 20 Prüfungen, bestanden.
+- `tests/maus.js` (`npm run test:maus`, echtes Browserfenster mit echter Maus und Tastatur): neu geprüft, dass der Blick beim Einfangen der Maus nicht springt und die Maus danach den Blick dreht. 19 Prüfungen, bestanden.
+  - Im unsichtbaren Test-Browser springt der Blick dabei manchmal, im echten Fenster nicht. Das liegt am Test-Browser, nicht am Spiel.
+- **Bilder angesehen** am PC, am Handy und am kleinen Handy, auf Deutsch und Englisch: Menü mit Controller-Rahmen, Countdown mit Controller-Hinweis, Einstellungen, Anzeige mit Granaten und Granaten-Knopf, Warnzeichen, leere Granaten. Dabei nachgebessert:
+  - Das Warnzeichen ist größer und kräftiger.
+  - Der Auswahlrahmen hat einen dunklen Rand und ist so auch auf gelben Knöpfen gut zu sehen.
+- **Alle Spiel-Tests** (`npm test`, 17 Testdateien): im Gesamtlauf alle bestanden, 754 Prüfungen, gut 40 Minuten. Die Zielsuchkopf-Prüfung kam danach dazu, deshalb den Granaten-Test einzeln wiederholt: bestanden.
+- **Nicht geprüft:**
+  - Echte Controller. Getestet ist nur ein nachgebildeter Xbox-Controller. Die PlayStation-Zeichen (□, ✕ …) sind nur auf Bildern geprüft. Wie sich Umsehen und Zielhilfe mit einem echten Stick anfühlen, ließ sich hier nicht prüfen.
+  - Echte iPhones, iPads und Android-Handys mit Controller.
+  - Ob die Abschwächungen und die Granate im echten Spiel gut ausbalanciert sind. Das zeigt sich erst beim Spielen.
+
 ## 0.20.0-beta – Öffentliche Lobbys und bis zu 6 Spieler in jeder Spielart
 
 **Wunsch von Kaliber96:**
