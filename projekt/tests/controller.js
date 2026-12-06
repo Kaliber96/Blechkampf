@@ -4,6 +4,7 @@
 // nachladen, Granate, Punktestand, Pause), Trennen pausiert, Maus oder Tastatur übernehmen wieder, Zielhilfe bremst nur,
 // Einstellungen, am Handy verschwinden die Touch-Knöpfe, solange der Controller benutzt wird. Englische Texte.
 // Seit 0.23: Im Raketenkrieg kauft X am Waffenständer (wenn Kaufen geht), sonst lädt X nach.
+// Seit 0.25: Im Basis-Menü des Raketenkriegs führt das Steuerkreuz auch zu den neuen Raketen Inferno und Magnet, A kauft sie.
 const L=require('./lib'),{check,done}=L;
 const K={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VIEW:8,START:9,L3:10,R3:11,UP:12,DOWN:13,LEFT:14,RIGHT:15};
 const hook=s=>s.replace('window.__T={','window.__T={PAD,GPS,gpRead:()=>gpRead(),gpLook:(p,dt)=>gpLook(p,dt),gpSet:e=>gpSet(e),gpStatus:()=>gpStatus(),btns:()=>btns(),los:(a,b)=>los(a,b),wallAt:(x,y,r,h)=>wallAt(x,y,r,h),get paused(){return paused},get adsHold(){return adsHold},');
@@ -153,6 +154,18 @@ const foc=p=>p.evaluate(()=>{const e=document.querySelector('.gpf');return e?(e.
   check(w.wp===4&&w.cash>=500&&w.laedt,'X am Ständer der Waffe, die man schon hat: lädt nach, kauft nichts',w);
   await an(5,100);await tap(p,K.X);w=await wx();
   check(w.wp===4&&w.cash>=100&&w.cash<=115&&w.laedt,'X am Ständer mit zu wenig Schrott: lädt nach, kauft nichts',w);
+
+  console.log('\n4c · Raketenkrieg: Basis-Menü mit dem Controller (seit 0.25 mit Inferno und Magnet)');
+  // ↓ öffnet das Menü, das Steuerkreuz wandert über die Karten (erst nach unten ins Raketen-Regal, dann zur Seite), A kauft, B schließt
+  const rkF=()=>p.evaluate(()=>{const e=document.querySelector('#rkMenu .gpf');return e&&e.dataset.k!=null?+e.dataset.k:null});
+  await tap(p,K.DOWN);await frames(p,6);const rkM=await p.evaluate(()=>({on:__T.rk.MenuOn(),n:document.querySelectorAll('#rkMenu .rki').length})),rkK0=await rkF();
+  check(rkM.on&&rkM.n===14&&rkK0!=null,'↓ öffnet das Basis-Menü, der Auswahlrahmen sitzt auf einer Karte',{...rkM,k0:rkK0});
+  const rkHin=async k=>{const rkWeg=[];for(let i=0;i<30;i++){const c=await rkF();rkWeg.push(c);if(c===k)break;await tap(p,c!=null&&c<5?K.DOWN:(c!=null&&c<k?K.RIGHT:K.LEFT))}return rkWeg};
+  for(const[k,ty,preis,name]of[[12,7,600,'Inferno'],[13,8,400,'Magnet']]){
+    await p.evaluate(()=>{__T.me().cash=2000});const rkWeg=await rkHin(k),rkZ=ty=>p.evaluate(ty=>({cash:__T.me().cash,n:__T.G().rk.R.filter(r=>r.ty===ty&&!r.dead).length}),ty);
+    const rkV=await rkZ(ty);await tap(p,K.A);await frames(p,4);const rkN=await rkZ(ty);
+    check(rkWeg[rkWeg.length-1]===k&&rkN.n===rkV.n+1&&rkV.cash-rkN.cash>=preis-20&&rkV.cash-rkN.cash<=preis+5,`Rahmen bis zur Karte „${name}“, A kauft und startet sie (${preis} Schrott)`,{weg:rkWeg.join(' → '),vorher:rkV,nachher:rkN})}
+  await tap(p,K.B);await frames(p,6);check(await p.evaluate(()=>!__T.rk.MenuOn()),'B schließt das Basis-Menü wieder');
   await p.evaluate(()=>__padOff());await frames(p);
 
   if(t.errs.length)console.log(t.errs.slice(0,5).join('\n'));
