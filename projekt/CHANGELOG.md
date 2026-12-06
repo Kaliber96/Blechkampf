@@ -1,5 +1,65 @@
 # Änderungsprotokoll
 
+## 0.22.0-beta – Raketenkrieg: Ausbaustufen, Tarnkappe, Kampfroboter und Versorgungsabwurf
+
+**Wunsch von Kaliber96:**
+- „Noch ein fettes Update für Raketenmdus wär cool“
+
+Die übrigen Wünsche aus der großen Wunschliste (Bosskampf bei den Zombies, neue Waffenarten, Capture the Flag, Killcam, Clans, Wochenturniere) kommen danach, in 0.23 bis 0.25.
+
+**Bauwerke ausbauen (Stufe 2 und 3)**
+- Geschützturm, Raketenabwehr, Schildgenerator und Schrottpresse lassen sich zweimal ausbauen.
+- Eine Stufe gilt für alle Bauwerke dieser Art auf der eigenen Seite, auch für später gebaute. Wird ein Bauwerk zerstört, bleibt die Stufe erhalten.
+- So geht es: Hat man von einer Art schon so viele, wie erlaubt sind (oder ist kein Bauplatz mehr frei), wird die Karte im Basis-Menü zur Ausbau-Karte. Sie zeigt den Preis und was die nächste Stufe bringt, ein kleines „▲2“ oder „▲3“ zeigt die jetzige Stufe. Ganz ausgebaut steht dort „Höchste Stufe“.
+  - Ausbauen geht nur, wenn mindestens ein Bauwerk dieser Art steht.
+- Preise und Wirkung (Stufe 1 → 2 → 3):
+  - Geschützturm (Ausbau 400 und 700 Schrott): schießt schneller (alle 0,5 → 0,38 → 0,3 Sekunden), Leben 300 → 400 → 500. Stufe 3 hat ein Doppelrohr und schießt gut ein Viertel weiter.
+  - Raketenabwehr (450 und 750): lädt schneller nach (2,2 → 1,8 → 1,5 Sekunden), trifft öfter (50 → 58 → 66 %), Leben 380 → 480 → 580. Stufe 3 hat ein Radar und entdeckt Tarnkappen früher.
+  - Schildgenerator (400 und 700): Schild 600 → 900 → 1.200, lädt schneller (30 → 40 → 52 pro Sekunde), Leben 350 → 450 → 550.
+  - Schrottpresse (350 und 550): +3 → +5 → +7 Schrott pro Sekunde, Leben 320 → 420 → 520.
+- Die Stufe sieht man am 3D-Modell:
+  - Geschützturm: längere Rohre und goldene Seitenplatten, auf Stufe 3 ein zweites Rohrpaar und ein rotes Licht.
+  - Raketenabwehr: zwei Trommeln mit Goldrand, auf Stufe 3 eine große Radarschüssel mit rotem Blinklicht.
+  - Schildgenerator: ein Ring mehr, auf Stufe 3 drei leuchtende Säulen.
+  - Schrottpresse: Goldband und zweiter Schornstein, auf Stufe 3 leuchtende Platten.
+  - Am Fuß zeigt je Stufe ein goldener Ring mehr die Stufe.
+
+**Neue Rakete: Tarnkappe** (500 Schrott)
+- 600 Schaden (zum Vergleich: Hammer 800), 7 Sekunden Flugzeit, fliegt flacher als die anderen.
+- Die angegriffene Basis bekommt beim Start keinen Alarm. Sie sieht die Rakete erst im letzten Fünftel der Flugbahn, gut 1 Sekunde vor dem Einschlag. Vorher ist sie dort nicht zu sehen: nicht in 3D, nicht auf der Minikarte, keine Zielmarke. Dann kommt der Alarm „TARNKAPPE ENTDECKT!“.
+- Die Raketenabwehr schießt erst, wenn sie die Tarnkappe entdeckt hat. Mit Radar (Raketenabwehr auf Stufe 3) entdeckt sie sie schon nach 62 % der Strecke, gut 2 Sekunden vor dem Einschlag.
+- Die Abwehr braucht 2 Treffer, um sie abzuschießen.
+
+**Neue Rakete: Robo-Kapsel** (550 Schrott)
+- Landet in der gegnerischen Basis auf freiem Gelände (am liebsten vorne, Richtung Kartenmitte) und bleibt im Boden stecken.
+- Die Basis bekommt beim Start den Alarm „ROBO-KAPSEL IM ANFLUG!“ und bei der Landung „KAMPFROBOTER IN DEINER BASIS!“.
+- Heraus springen 3 Kampfroboter. Sie schießen zuerst auf Spieler der Basis in der Nähe, sonst auf das nächste Bauwerk, zuletzt auf den Kern.
+- Ein Kampfroboter hat 150 Leben und schießt etwa alle 0,7 Sekunden: 6 Schaden an Spielern, 7,2 an Bauwerken und am Kern. Nach 30 Sekunden ist sein Akku leer, dann bricht er zusammen und hinterlässt ein Wrack.
+- Abwehr: Geschütztürme machen an Kampfrobotern doppelten Schaden. Waffen, Granaten und Explosionen helfen auch. Wer einen Kampfroboter zerstört, bekommt 30 Schrott.
+- Die Kapsel selbst macht beim Einschlag nur 100 Schaden. Die Abwehr braucht 3 Treffer, um sie im Flug abzuschießen. Auf der ganzen Karte sind höchstens 18 Kampfroboter gleichzeitig unterwegs.
+- In 3D: kleine Roboter mit schwingenden Beinen, Rückstoß und Mündungsfeuer. Beschädigte qualmen.
+
+**Versorgungsabwurf**
+- Etwa 1½ bis 2 Minuten nach dem Start schwebt eine Kiste am Fallschirm ins Mittelfeld der Karte. Der Landeplatz ist für alle Basen ungefähr gleich weit weg und wechselt jedes Mal.
+- Sie sinkt 8 Sekunden lang. Wer sie danach als Erstes berührt, bekommt 400 Schrott (im Endspurt 600).
+- Holt sie niemand, verschwindet sie nach 40 Sekunden.
+- Der nächste Abwurf kommt 80 bis 110 Sekunden, nachdem die Kiste weg ist.
+- Anzeige: Ansage „VERSORGUNGSABWURF!“, ein Lichtstrahl über der Kiste, „+400 Schrott“ darüber, ein blinkendes Zeichen auf der Minikarte und eine Zeile mit „landet in … s“, danach „verschwindet in … s“.
+- Wer sie schnappt, bekommt die Meldung „Versorgungsabwurf geschnappt!“. Alle anderen sehen, wer es war.
+- In 3D: Kiste mit Warnstreifen und Blinklicht am gestreiften Fallschirm. Nach der Landung fällt der Fallschirm zusammen, und ein Rauchsignal steigt auf.
+
+**Basis-Menü**
+- Jetzt 12 Karten (5 Bauteile, 7 Raketen). Die zwei neuen Raketen liegen auf den Tasten rechts neben der 0 (deutsche Tastatur: ß und ´, englische: - und =). Am Handy antippen.
+
+**Bots**
+- Sie bauen aus, wenn genug Schrott übrig ist: zuerst die Schrottpresse, dann Raketenabwehr und Türme, zuletzt den Schild. Auf „leicht“ selten, auf „schwer“ öfter.
+- Sie schicken Tarnkappen vor allem gegen Basen mit Raketenabwehr und Robo-Kapseln vor allem gegen Basen mit wenigen Geschütztürmen.
+- Sie laufen zum Versorgungsabwurf, wenn er nicht zu weit weg landet.
+
+**Online und Englisch**
+- Der Gastgeber rechnet alles. Gäste sehen Ausbaustufen, Tarnkappen (auch beim Gast unsichtbar, bis sie entdeckt sind), Kampfroboter und den Versorgungsabwurf genauso. Gäste können ausbauen und den Abwurf einsammeln.
+- Alle neuen Texte gibt es auch auf Englisch (zum Beispiel „Stealth“, „Robo Pod“, „SUPPLY DROP!“).
+
 ## 0.21.0-beta – Controller, Wurfgranate, schwächere Geisterkugeln und Zielsuchkopf
 
 **Wunsch von Kaliber96** (aus der großen Wunschliste; der Rest folgt in 0.22 bis 0.24):
