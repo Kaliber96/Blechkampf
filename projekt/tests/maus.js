@@ -14,6 +14,7 @@ if(!da){console.log('NICHT GEPRÜFT: Für diesen Test fehlen xvfb und/oder xdoto
 const st=p=>p.evaluate(()=>{const me=__T.me(),on=q=>document.querySelector(q).classList.contains('on');return{maus:!!document.pointerLockElement,pause:on('#pause'),steht:__T.paused,zielt:!!(me&&me.ads),adm:on('#adm'),voll:!!document.fullscreenElement,tasten:window.__k.join(' ')}});
 // Esc wie ein Mensch: kurz halten, dann loslassen (der Browser reagiert auch auf das Loslassen)
 const esc=async p=>{X('keydown Escape');await p.waitForTimeout(110);X('keyup Escape')};
+const blick=p=>p.evaluate(()=>{const m=__T.me();return{a:+m.aim.toFixed(3),pt:+(m.pt||0).toFixed(3)}});
 const wait=async(p,fn,ms=4000)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
 (async()=>{
   const t=await L.open({headed:true,https:true,patch:s=>s.replace('window.__T={','window.__T={get paused(){return paused},'),vp:{width:1000,height:600},
@@ -40,7 +41,12 @@ const wait=async(p,fn,ms=4000)=>{const t0=Date.now();for(;;){const v=await p.eva
   check(!s.maus&&s.pause&&s.steht,'Esc bei gefangener Maus: Maus ist frei UND das Pausenmenü ist offen (Spiel steht)',s);
   console.log('     (beim Spiel angekommene Tasten: '+(s.tasten||'keine')+' – der Browser behält dieses Esc für sich)');
   await esc(p);await p.waitForTimeout(700);s=await st(p);check(!s.pause&&!s.steht,'Nochmal Esc: Pausenmenü zu, das Spiel läuft weiter',s);
-  await p.waitForTimeout(1400);X('key w');const g1=await wait(p,()=>!!document.pointerLockElement);check(!!g1,'Die nächste Taste fängt die Maus von selbst wieder ein (kein Mauszeiger im Bild)');
+  // Mauszeiger dafür an den Rand legen: Beim Einfangen holt der Browser ihn in die Mitte – dieser Sprung darf den Blick nicht drehen
+  await p.evaluate(()=>{__T.G().admFreeze=true;const m=__T.me();m.hp=m.st.maxHp*5});at(140,470);await p.waitForTimeout(1400);const b0=await blick(p);
+  X('key w');const g1=await wait(p,()=>!!document.pointerLockElement);check(!!g1,'Die nächste Taste fängt die Maus von selbst wieder ein (kein Mauszeiger im Bild)');
+  await p.waitForTimeout(400);const b1=await blick(p);check(Math.abs(b1.a-b0.a)<.03&&Math.abs(b1.pt-b0.pt)<.03,'Beim Einfangen springt der Blick nicht',{vorher:b0,nachher:b1});
+  X('mousemove_relative -- 60 0');await p.waitForTimeout(300);const b2=await blick(p);check(b2.a-b1.a>.05,'Danach dreht die Maus den Blick wie gewohnt',{vorher:b1,nachher:b2});
+  await p.evaluate(()=>{__T.G().admFreeze=false});
   await esc(p);await p.waitForTimeout(700);s=await st(p);check(!s.maus&&s.pause,'Esc öffnet die Pause erneut',s);
   const r=await p.evaluate(()=>{const b=document.querySelector('#resume').getBoundingClientRect();return[Math.round(b.x+b.width/2),Math.round(b.y+b.height/2)]});
   await p.waitForTimeout(1400);at(r[0],r[1]);await p.waitForTimeout(200);X('click 1');const g2=await wait(p,()=>!!document.pointerLockElement&&!document.querySelector('#pause').classList.contains('on'));
