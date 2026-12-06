@@ -130,8 +130,8 @@ h2{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:clamp(22px,4vw
 @media (max-height:560px){#end .row{position:sticky;bottom:-16px;z-index:2;margin:0 -12px -16px;padding:0 12px 14px;background:linear-gradient(rgba(9,12,19,0),rgba(9,12,19,.92) 34%)}#end .row .big{margin-top:12px;min-height:50px}}
 /* Siegesszene im Raketenkrieg: Anzeigen und Knöpfe blenden aus */
 body.fin #hud,body.fin #rkB,body.fin #pz,body.fin #setB,body.fin #mu,body.fin #sbB,body.fin #admB,body.fin #chatB,body.fin #lobB,body.fin #perkB{opacity:0!important;pointer-events:none!important;transition:opacity .35s}
-/* Basis-Menü im Comic-Stil: zwei Regale (Verteidigung 1–5 mit fünf Karten, Raketen 6–0, ß und ´ mit sieben Karten) – passt ohne Scrollen auf PC und Handy-Querformat */
-#rkMenu{position:fixed;right:10px;top:58px;z-index:4;width:min(700px,calc(100vw - 20px));max-height:calc(100vh - 68px);overflow:auto;overscroll-behavior:contain;display:none;padding:10px 12px 12px;border-radius:20px;color:#fff;
+/* Basis-Menü im Comic-Stil: zwei Regale (Verteidigung 1–5 mit fünf Karten, Raketen 6–0, ß, ´, Ü und + mit neun Karten) – passt ohne Scrollen auf PC und Handy-Querformat */
+#rkMenu{position:fixed;right:10px;top:58px;z-index:4;width:min(900px,calc(100vw - 20px));max-height:calc(100vh - 68px);overflow:auto;overscroll-behavior:contain;display:none;padding:10px 12px 12px;border-radius:20px;color:#fff;
   background:radial-gradient(rgba(255,255,255,.09) 1.2px,transparent 1.6px) 0 0/12px 12px,linear-gradient(180deg,#3b78ff 0%,#2a5ee6 45%,#1f47c2 100%);border:4px solid var(--olk);box-shadow:0 7px 0 var(--olk),0 18px 40px rgba(0,0,0,.45);-webkit-user-select:none;user-select:none;touch-action:pan-y}
 #rkMenu.on{display:block;animation:rkIn .3s cubic-bezier(.2,1.3,.4,1)}
 @keyframes rkIn{from{opacity:0;transform:translateY(-12px) scale(.95)}to{opacity:1;transform:none}}
@@ -149,10 +149,10 @@ body.fin #hud,body.fin #rkB,body.fin #pz,body.fin #setB,body.fin #mu,body.fin #s
 #rkMenu .t{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 6px;min-height:24px}
 #rkMenu .t>span{padding:3px 10px;border-radius:99px;border:2px solid var(--olk);box-shadow:0 2px 0 var(--olk);background:#173a9c;color:#fff;font:800 11px/1.2 Rubik,sans-serif;letter-spacing:.08em;text-transform:uppercase}
 #rkMenu .t.rk>span{background:#ff7a1f}
-#rkDef,#rkRak{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#rkDef{margin-bottom:10px}#rkRak{grid-template-columns:repeat(7,minmax(0,1fr))}
+#rkDef,#rkRak{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#rkDef{margin-bottom:10px}#rkRak{grid-template-columns:repeat(9,minmax(0,1fr))}
 .rki{--a:#5b95ff;--b:#2d62e8;--ic:#2457e0;--f:0%;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;margin:0;padding:10px 6px 0;border-radius:14px;border:3px solid var(--olk);box-shadow:0 4px 0 var(--olk);
   background:linear-gradient(180deg,var(--a),var(--b));color:#fff;text-align:center;cursor:pointer;overflow:hidden;transition:transform .12s,box-shadow .12s}
-.rki.rep{--a:#55d87e;--b:#1f9a4a;--ic:#178a3f}.rki.up{--a:#b78bff;--b:#6c3fe0;--ic:#5b2fd2;background:repeating-linear-gradient(90deg,#ffe14a 0 10px,#ffb300 10px 20px) top/100% 5px no-repeat,linear-gradient(180deg,var(--a),var(--b))}.rki.rkr{--a:#ffa24f;--b:#ec661b;--ic:#dd5414}.rki.emp{--ic:#0f8fd6}.rki.robo{--ic:#178a6a}.rki.tarn{--a:#7b82a6;--b:#3b4061;--ic:#2c3150}
+.rki.rep{--a:#55d87e;--b:#1f9a4a;--ic:#178a3f}.rki.up{--a:#b78bff;--b:#6c3fe0;--ic:#5b2fd2;background:repeating-linear-gradient(90deg,#ffe14a 0 10px,#ffb300 10px 20px) top/100% 5px no-repeat,linear-gradient(180deg,var(--a),var(--b))}.rki.rkr{--a:#ffa24f;--b:#ec661b;--ic:#dd5414}.rki.emp{--ic:#0f8fd6}.rki.robo{--ic:#178a6a}.rki.tarn{--a:#7b82a6;--b:#3b4061;--ic:#2c3150}.rki.inf{--a:#ff8a3d;--b:#d8361c;--ic:#d8361c}.rki.mag{--a:#ff7ac8;--b:#c02a8a;--ic:#b01f7c}
 .rki.ti{--ic:#b3141c;background:repeating-linear-gradient(-45deg,#ffd23a 0 7px,#1b1b22 7px 14px) top/100% 6px no-repeat,linear-gradient(180deg,#ff5d4d,#b3141c)}
 .rki::before{content:'';position:absolute;inset:0;background:rgba(18,24,60,0);transition:background .2s;pointer-events:none}
 .rki>*{position:relative;z-index:1}
@@ -187,7 +187,7 @@ body.fin #hud,body.fin #rkB,body.fin #pz,body.fin #setB,body.fin #mu,body.fin #s
 #rkTgt button::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--c);border:2px solid var(--olk)}#rkTgt button.on{background:var(--c);color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.45)}
 @media(pointer:coarse){.rki kbd{display:none}}
 @media(max-width:560px){#rkDef,#rkRak{grid-template-columns:repeat(3,minmax(0,1fr))}#rkRak{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-height:520px){#rkMenu{top:54px;max-height:calc(100vh - 60px);width:min(700px,calc(100vw - 20px));padding:7px 9px 9px;border-width:3px;border-radius:16px;box-shadow:0 5px 0 var(--olk),0 12px 30px rgba(0,0,0,.45)}
+@media(max-height:520px){#rkMenu{top:54px;max-height:calc(100vh - 60px);width:min(900px,calc(100vw - 20px));padding:7px 9px 9px;border-width:3px;border-radius:16px;box-shadow:0 5px 0 var(--olk),0 12px 30px rgba(0,0,0,.45)}
   #rkMenu .rkh{margin-bottom:5px;gap:8px}#rkMenu .rkh>i{width:30px;height:30px;border-width:2px}#rkMenu .rkh>i svg{width:17px;height:17px}#rkMenu .rkh b{font-size:17px}
   #rkX{width:34px;height:34px;font-size:16px}#rkMenu .t{margin-bottom:4px;min-height:22px}#rkDef,#rkRak{gap:6px}#rkDef{margin-bottom:6px}
   .rki{padding:6px 4px 0;gap:2px;border-radius:12px}.rki>i{width:32px;height:32px;border-width:2px}.rki>i svg{width:19px;height:19px}.rki small{display:none}.rki b{font-size:12px}
@@ -2330,7 +2330,7 @@ function*rkXGen(P,sr,out){const n=out[0].length,R=Math.random,co=f=>1-Math.exp(-
   const ne=Math.min(n,Math.floor(sr*.4));let e=0;for(const d of out)for(let i=0;i<ne;i++)e+=d[i]*d[i];const g=.36/Math.sqrt(e/(2*ne)||1),fo=Math.floor(n*.15);
   for(const d of out){for(let i=0;i<n;i++){d[i]=Math.tanh(d[i]*g);if(!(i&16383))yield}for(let i=0;i<fo;i++)d[n-1-i]*=.5-.5*Math.cos(Math.PI*i/fo)}}
 // Welche Explosion zu welcher Rakete gehört: Spatz, Hammer, Schwarm, EMP, Titan, Tarnkappe, Robo-Kapsel
-const RKXK=['M','L','S','S','X','M','S'],RKXB={};let rkXJ=null;
+const RKXK=['M','L','S','S','X','M','S','L','S'],RKXB={};let rkXJ=null;
 // Puffer für eine Explosion anlegen (berechnet wird er nach und nach)
 function rkXJob(k,v){const key=k+v;if(RKXB[key])return RKXB[key];const a=AU.ctx,P=RKXP[k];let b;try{b=a.createBuffer(2,Math.floor(P.len*24000),24000)}catch(e){b=a.createBuffer(2,Math.floor(P.len*a.sampleRate),a.sampleRate)}
   return RKXB[key]={b,it:rkXGen(P,b.sampleRate,[b.getChannelData(0),b.getChannelData(1)]),ok:false}}
@@ -2451,10 +2451,14 @@ const SND={
   rkbot:d=>{const t=NOW;osc(d,'square',1250,300,t,.07,.07);nz(d,'bandpass',2600,900,2,t,.06,.16)},
   rkpod:d=>{const t=NOW;nz(d,'lowpass',1600,90,1,t,.55,.75);osc(d,'sine',95,38,t,.4,.55);for(let i=0;i<3;i++)nz(d,'bandpass',3200+i*600,0,8,t+.4+i*.14,.06,.24);nz(d,'highpass',4200,0,1,t+.7,.5,.12)},
   rkfizz:d=>{const t=NOW;for(let i=0;i<6;i++)osc(d,'square',1400+Math.random()*1800,200,t+i*.05,.04,.05);nz(d,'bandpass',2800,600,3,t,.35,.28);osc(d,'sine',320,60,t+.28,.22,.22)},
+  // Inferno zündet (Fauchen mit Grollen und Knistern), Magnet (Brummen steigt an, Klingeln), Schrott weg (fallende Töne)
+  rkfire:d=>{const t=NOW;nz(d,'bandpass',300,1800,1.2,t,.9,.5,.08);nz(d,'lowpass',500,140,1,t,1.2,.45,.05);for(let i=0;i<8;i++)nz(d,'highpass',rnd(1800,4200),0,2,t+.15+Math.random()*.9,rnd(.01,.04),rnd(.25,.5),.002)},
+  rkmag:d=>{const t=NOW;osc(d,'sine',90,420,t,.7,.35,.05);osc(d,'triangle',180,840,t,.7,.12,.05);for(let i=0;i<5;i++)osc(d,'sine',1200+i*260,1200+i*260,t+.35+i*.06,.12,.06);nz(d,'bandpass',1200,4000,4,t,.6,.12,.1)},
+  rkloss:d=>{const t=NOW;[784,659,523,392].forEach((f,i)=>osc(d,'triangle',f,f*.98,t+i*.08,.16,.1))},
   rkemp:d=>{const t=NOW;osc(d,'sawtooth',1800,60,t,.9,.22);osc(d,'square',900,40,t,.7,.1);nz(d,'bandpass',3000,400,3,t,.8,.4);for(let i=0;i<6;i++)osc(d,'square',2000+Math.random()*2000,300,t+Math.random()*.6,.05,.07)},
 };
-const SVOL={rkup:.6,rkthud:.7,rkbot:.32,rkpod:.8,rkfizz:.5,rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
-const SREV={rkboom:.3,rklaunch:.4,rkalarm:.3,introhit:.45,zscream:.4,zroar:.5,zatk:.2,athunder:.7,acreak:.4,adrip:.5,acrow:.4,awind:.2,zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
+const SVOL={rkfire:.75,rkmag:.7,rkloss:.6,rkup:.6,rkthud:.7,rkbot:.32,rkpod:.8,rkfizz:.5,rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
+const SREV={rkfire:.3,rkboom:.3,rklaunch:.4,rkalarm:.3,introhit:.45,zscream:.4,zroar:.5,zatk:.2,athunder:.7,acreak:.4,adrip:.5,acrow:.4,awind:.2,zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
 const lastS={};
 /* Ton-Haushalt (ab 0.14.2-beta): Die Zombie- und Umgebungslaute aus 0.14.0 liefen im Getümmel doppelt so oft gleichzeitig wie vorher
    (gemessen: bis 39 statt 18 Tonquellen) – auf Handys knackt und stockt der Ton dann. Jeder dieser Laute hat deshalb ein Gewicht (grob: wie viele
@@ -6568,7 +6572,12 @@ const RKR=[
  {id:'emp',n:'EMP',p:350,dmg:0,r:520,T:6,hp:2,d:'Legt Türme, Abwehr und Schild 12 s lahm'},
  {id:'titan',n:'Titan',p:1500,dmg:2200,r:450,T:13,hp:6,d:'Riesige Sprengkraft – großer Alarm'},
  {id:'tarn',n:'Tarnkappe',p:500,dmg:600,r:250,T:7,hp:2,st:1,lo:.55,d:'Kein Alarm beim Gegner, Abwehr sieht sie spät'},
- {id:'robo',n:'Robo-Kapsel',p:550,dmg:100,r:140,T:8,hp:3,rb:3,d:'Landet in der Basis: 3 Kampfroboter greifen an'}];
+ {id:'robo',n:'Robo-Kapsel',p:550,dmg:100,r:140,T:8,hp:3,rb:3,d:'Landet in der Basis: 3 Kampfroboter greifen an'},
+ {id:'inferno',n:'Inferno',p:600,dmg:220,r:340,T:8,hp:2,fire:10,d:'Setzt die Basis 10 s in Brand'},
+ {id:'magnet',n:'Magnet',p:400,dmg:120,r:260,T:7,hp:2,mg:.3,d:'Klaut 30 % vom Schrott der getroffenen Seite'}];
+// Seit 0.25: fire = Brandfeld in Sekunden (Radius r): Kern, Bauwerke, Spieler und Kampfroboter der Gegner darin nehmen in Takten (RKF.tick) Schaden – je Sekunde RKF.core, .b, .p, .bot.
+// mg = Anteil vom Schrott, den der Magnet jedem Spieler der getroffenen Seite abnimmt (höchstens RKMG je Spieler); alles bekommt, wer ihn gestartet hat.
+const RKF={core:55,b:22,p:12,bot:25,tick:.5},RKMG=500;
 // Seit 0.22: st = Tarnkappe (kein Alarm, die Zielbasis sieht sie erst spät), lo = flachere Flugbahn, rb = Anzahl Kampfroboter in der Kapsel
 // Kampfroboter: Leben, Tempo, Akku (s), Aussteigen (s), Schussabstand (s), Reichweite auf Bauwerke und auf Spieler, Trefferhöhe, höchstens gleichzeitig
 const RKD={hp:150,spd:110,L:30,up:.9,cd:.7,rng:170,see:320,ht:95,max:18};
@@ -6584,7 +6593,9 @@ const rkCoreHp=(a,ts)=>a===2?2500*(ts===3?3:2):4000;
 const rkRush=()=>G.gm==='rak'&&G.rlim>0&&G.rtime<=Math.min(RKRUSH,G.rlim/3)&&G.state==='play';
 const RKKEYS='1234567890';
 // Tasten der Karten 11 und 12: die zwei Tasten rechts neben der 0 (deutsche Tastatur ß und ´, englische - und =); Beschriftung nach dem echten Tastaturlayout, wenn der Browser es verrät
-const rkKeyL=k=>{if(k<10)return RKKEYS[k];const c=k===10?'Minus':'Equal',l=KLAY&&KLAY.get&&KLAY.get(c);return l&&l.length===1&&l.trim()?l:opt.lang==='en'?(k===10?'-':'='):(k===10?'ß':'´')};
+// Karten 13 und 14 (seit 0.25): die zwei Tasten rechts neben P (deutsch Ü und +, englisch [ und ])
+const RKKX=['Minus','Equal','BracketLeft','BracketRight'],RKKF={de:['ß','´','Ü','+'],en:['-','=','[',']']};
+const rkKeyL=k=>{if(k<10)return RKKEYS[k];const c=RKKX[k-10];if(!c)return'';const l=KLAY&&KLAY.get&&KLAY.get(c);if(l&&l.length===1&&l.trim()){const u=l.toUpperCase();return u.length===1?u:l}return RKKF[opt.lang==='en'?'en':'de'][k-10]};
 // Karte: oben links festgelegt, die anderen drei Ecken gespiegelt (Planmaße vor dem Vergrößern). Seit 0.19 viel größer (5600×3500 statt 3200×2000):
 // Basis-Gelände in der Ecke wie bisher, dazu ein Dorf mit Straße am oberen und unteren Rand, Ruinen an den Seiten, Wachtürme, begehbare Hütten und ein Platz in der Mitte
 function rkPlan(six){const W0=5600,H0=3500,huts=[],q=[
@@ -6739,9 +6750,27 @@ function rkImpact(r){const R=G.rk,Rk=RKR[r.ty],src=G.players.find(p=>p.i===r.own
   for(const s of R.sides){if(s.out||s.i===r.s)continue;const dc=Math.max(0,Math.hypot(s.x-x,s.y-y)-RKCW/2);if(dc<Rk.r)rkHurtCore(s,Rk.dmg*(1-.5*dc/Rk.r),src);
     for(const q of s.slots){const b=q.b;if(!b)continue;const d=Math.max(0,Math.hypot(b.x-x,b.y-y)-RKB[b.ty].w/2);if(d<Rk.r)rkHurtB(b,Rk.dmg*.4*(1-.5*d/Rk.r),src,1)}}
   R.noBlast=true;try{explode(x,y,Math.min(Rk.r,300),Math.min(Rk.dmg*.25,95),src)}finally{R.noBlast=false}
-  if(Rk.rb)rkPod(r);
+  if(Rk.rb)rkPod(r);if(Rk.fire)rkFireAdd(r);if(Rk.mg)rkMagnet(r,src);
   rkFx('hit',x,y,r.ty,r.to,r.s);ev(22,x,y,r.ty,r.to,r.s)}
 function rkKillRocket(r,src,h){r.dead=true;const P=rkPos(r,r.t);rkFx('icpt',P.x,P.y,r.ty,P.h);ev(21,P.x,P.y,P.h,r.ty);if(src&&src.i!=null&&isMe(src))txt(P.x,P.y,'Abgeschossen!','#7fe7ff',20,P.h+40)}
+// Inferno (seit 0.25): Am Einschlag entsteht ein Brandfeld. Es schadet allem, was nicht zur Seite gehört, die die Rakete gestartet hat:
+// Kern (der Schild fängt den Schaden ab wie sonst auch, lädt aber nicht nach, solange es brennt), Bauwerke, Spieler am Boden und Kampfroboter.
+function rkFireAdd(r){const R=G.rk,Rk=RKR[r.ty];R.F=R.F||[];R.fid=(R.fid||0)+1;R.F.push({id:R.fid,x:r.x1,y:r.y1,r:Rk.r,t:0,T:Rk.fire,tk:RKF.tick,s:r.s,to:r.to,own:r.own})}
+function rkFireTick(dt){const R=G.rk;if(!R.F||!R.F.length)return;
+  for(const z of R.F){z.t+=dt;z.tk-=dt;if(z.tk>0||z.t>z.T+.01)continue;z.tk+=RKF.tick;const k=RKF.tick,src=G.players.find(p=>p.i===z.own&&!p.gone)||null;
+    for(const s of R.sides){if(s.out||s.i===z.s)continue;if(Math.max(0,Math.hypot(s.x-z.x,s.y-z.y)-RKCW/2)<z.r)rkHurtCore(s,RKF.core*k,src);
+      for(const q of s.slots){const b=q.b;if(b&&Math.max(0,Math.hypot(b.x-z.x,b.y-z.y)-RKB[b.ty].w/2)<z.r)rkHurtB(b,RKF.b*k,src,1)}}
+    for(const p of G.players){if(!p.alive||p.gone||rkSideOf(p)===z.s||PZ(p)>120)continue;if(Math.hypot(p.x-z.x,p.y-z.y)<z.r+p.st.radius)hurt(p,RKF.p*k,src,{dodge:false,block:false,tur:true})}
+    for(const o of R.D||[]){if(o.dead||o.s===z.s)continue;if(Math.hypot(o.x-z.x,o.y-z.y)<z.r+20)rkHurtBot(o,RKF.bot*k,src)}}
+  R.F=R.F.filter(z=>z.t<z.T)}
+// Brandfeld an dieser Stelle, das der Seite s schadet (für die Bots)
+function rkFireAt(x,y,s){const R=G.rk;for(const z of(R&&R.F)||[])if(z.s!==s&&z.t<z.T&&Math.hypot(x-z.x,y-z.y)<z.r+40)return z;return null}
+// Magnet (seit 0.25): nimmt jedem Spieler der getroffenen Seite RKR.mg seines Schrotts ab (höchstens RKMG). Alles geht an den, der ihn gestartet hat –
+// hat der das Match verlassen, an einen anderen Spieler seiner Seite.
+function rkMagnet(r,src){const R=G.rk,Rk=RKR[r.ty],ts=R.sides[r.to];if(!ts||ts.out)return;const th=src&&!src.gone?src:R.sides[r.s]?rkOwner(R.sides[r.s]):null;let sum=0;
+  for(const p of G.players){if(p.gone||rkSideOf(p)!==ts.i)continue;const n=Math.min(RKMG,Math.floor((p.cash|0)*Rk.mg));if(n<=0)continue;p.cash-=n;sum+=n;rkFx('magv',p.x,p.y,n,p.i);ev(37,p.x,p.y,n,p.i)}
+  if(th&&sum>0)th.cash=Math.min(9999,(th.cash|0)+sum);
+  rkFx('mag',r.x1,r.y1,sum,th?th.i:-1,ts.i);ev(36,r.x1,r.y1,sum,th?th.i:-1,ts.i)}
 
 /* Ablauf je Bild (nur Einzelspiel und Host) */
 function rkTick(dt){const R=G.rk;if(!R||G.state!=='play'||R.over)return;R.t+=dt;
@@ -6759,6 +6788,8 @@ function rkTick(dt){const R=G.rk;if(!R||G.state!=='play'||R.over)return;R.t+=dt;
   R.fs=R.fs.filter(f=>!f.dead);R.R=R.R.filter(r=>!r.dead);
   // Kampfroboter
   rkRobots(dt);
+  // Brandfelder (Inferno)
+  rkFireTick(dt);
   // Versorgungsabwurf
   rkDrop(dt);
   // Schrotthaufen: auftauchen und einsammeln
@@ -6885,6 +6916,8 @@ function rkBotPick(p,b,t0,s0){const keep=t=>{b.tgt=t;b.seeT=t&&t===t0?s0:0};cons
     b.rkRole=mates.some(q=>q.bot.rkRole==='atk')?(Math.random()<.3?'atk':'def'):mates.some(q=>q.bot.rkRole==='def')?'atk':Math.random()<ag?'atk':'def';b.rkT=G.time+(b.rkRole==='atk'?rnd(35,55)+(rkK()-1)*20:rnd(15,25));
     const en=R.sides.filter(s=>!s.out&&s.i!==my.i);en.sort((a,c)=>(a.hp/a.mhp*1.5+Math.hypot(a.x-my.x,a.y-my.y)/4000)-(c.hp/c.mhp*1.5+Math.hypot(c.x-my.x,c.y-my.y)/4000));b.rkTg=en.length?en[Math.random()<.75?0:(Math.random()*en.length)|0].i:-1}
   const dHome=Math.hypot(p.x-my.x,p.y-my.y);
+  // Brandfeld (Inferno): raus aus dem Feuer, an den Rand
+  const fz=rkFireAt(p.x,p.y,my.i);if(fz){const a=Math.atan2(p.y-fz.y,p.x-fz.x)+rnd(-.4,.4),dd=fz.r+110;let x=fz.x+Math.cos(a)*dd,y=fz.y+Math.sin(a)*dd;if(G.block[cellOf(x,y)]){x=fz.x-Math.cos(a)*dd;y=fz.y-Math.sin(a)*dd}b.tgt=null;b.wpX=x;b.wpY=y;b.wpT=3;b.los=false;return}
   // Eindringlinge an der eigenen Basis gehen vor
   let thr=null,td=1e9;for(const e of G.players){if(!e.alive||e.gone||!foe(p,e))continue;const d=Math.hypot(e.x-my.x,e.y-my.y);if(d<950&&d<td){td=d;thr=e}}
   for(const d of R.D||[]){if(d.dead||d.to!==my.i||d.t<RKD.up)continue;const q=Math.hypot(d.x-my.x,d.y-my.y);if(q<950&&q<td){td=q;thr=rkBotProxy(d)}}
@@ -6901,7 +6934,7 @@ function rkBotPick(p,b,t0,s0){const keep=t=>{b.tgt=t;b.seeT=t&&t===t0?s0:0};cons
     let st=null,bd=1e9;for(const q of es.slots){const o=q.b;if(!o||o.hp<=0)continue;const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd&&(o.ty===0?d<1100:d<500)){bd=d;st=o}}
     const t=st?rkPseudo(st,'b'):rkPseudo(es,'core');if(t!==t0)b.lsT=0;keep(t);b.los=rkSee(p,t);return}
   // Verteidiger: in der Nähe der eigenen Basis bleiben
-  b.tgt=null;b.los=false;if(!b.wpX||Math.hypot(b.wpX-my.x,b.wpY-my.y)>520||Math.hypot(b.wpX-p.x,b.wpY-p.y)<90||G.block[cellOf(b.wpX,b.wpY)]){for(let k=0;k<8;k++){const a=my.f+rnd(-1.4,1.4),r=rnd(200,460),x=my.x+Math.cos(a)*r,y=my.y+Math.sin(a)*r;b.wpX=x;b.wpY=y;b.wpT=rnd(3,6);if(!G.block[cellOf(x,y)])break}}}
+  b.tgt=null;b.los=false;if(!b.wpX||Math.hypot(b.wpX-my.x,b.wpY-my.y)>520||Math.hypot(b.wpX-p.x,b.wpY-p.y)<90||G.block[cellOf(b.wpX,b.wpY)]||rkFireAt(b.wpX,b.wpY,my.i)){for(let k=0;k<8;k++){const a=my.f+rnd(-1.4,1.4),r=rnd(200,460),x=my.x+Math.cos(a)*r,y=my.y+Math.sin(a)*r;b.wpX=x;b.wpY=y;b.wpT=rnd(3,6);if(!G.block[cellOf(x,y)]&&!rkFireAt(x,y,my.i))break}}}
 function rkBotShop(p){const R=G.rk;const s=R.sides[rkSideOf(p)];if(!s||s.out||R.over)return;const b=p.bot;if(!b)return;if(b.rkShop>G.time)return;b.rkShop=G.time+({leicht:3.2,normal:2,schwer:1.2}[b.diff]||2)*rnd(.7,1.3);if(b.ws&&(p.cash|0)<RKW[b.ws.k].p+400)return;
   const cnt=k=>s.slots.filter(q=>q.b&&q.b.ty===k).length,c=p.cash|0,T=R.t,free=s.slots.some(q=>!q.b),inc=R.R.some(r=>r.to===s.i);
   let tg=b.rkTg;if(!(tg>=0)||!R.sides[tg]||R.sides[tg].out||tg===s.i)tg=rkTarget(p);
@@ -6916,8 +6949,10 @@ function rkBotShop(p){const R=G.rk;const s=R.sides[rkSideOf(p)];if(!s||s.out||R.
   const es=R.sides[tg];if(!es||T<40)return;
   // Raketenwahl: ein Ziel aussuchen (je nach Abwehr des Gegners) und darauf sparen
   // Tarnkappe gegen starke Abwehr, Robo-Kapsel gegen Basen mit wenigen Türmen
-  if(b.rkGoal==null){const ef=es.slots.filter(q=>q.b&&q.b.ty===1).length,esh=es.slots.some(q=>q.b&&q.b.ty===2),et=es.slots.filter(q=>q.b&&q.b.ty===0).length;
-    const w=b.diff==='leicht'?[3,2,1,0,T>240?1:0,T>120?.6:0,T>150?.6:0]:[ef===0?3:ef===1?1:.3,ef>=2?1.5:3,ef>=1?3:1,(ef>=1||esh)&&T>90?2:0,T>180?1.5:0,ef>=1&&T>100?2:.4,T>90?(et<=1?2.2:et>=3?.4:1):0];
+  if(b.rkGoal==null){const ef=es.slots.filter(q=>q.b&&q.b.ty===1).length,esh=es.slots.some(q=>q.b&&q.b.ty===2),et=es.slots.filter(q=>q.b&&q.b.ty===0).length,eb=es.slots.filter(q=>q.b).length,ecash=G.players.reduce((a,q)=>a+(!q.gone&&rkSideOf(q)===es.i?(q.cash|0):0),0);
+    // Seit 0.25: Inferno gegen Basen mit vielen Bauwerken, Magnet gegen Gegner, die viel Schrott gespart haben
+    
+    const w=b.diff==='leicht'?[3,2,1,0,T>240?1:0,T>120?.6:0,T>150?.6:0,T>200?.5:0,T>150&&ecash>=600?.6:0]:[ef===0?3:ef===1?1:.3,ef>=2?1.5:3,ef>=1?3:1,(ef>=1||esh)&&T>90?2:0,T>180?1.5:0,ef>=1&&T>100?2:.4,T>90?(et<=1?2.2:et>=3?.4:1):0,T>120?(eb>=4?2.4:eb>=2?1:.2):0,ecash>=900?2.6:ecash>=500?1.1:0];
     let r=Math.random()*w.reduce((a,v)=>a+v,0),k=0;while(k<w.length-1&&r>=w[k]){r-=w[k];k++}b.rkGoal=k}
   const g=b.rkGoal;if(c<RKR[g].p+(g===3?RKR[1].p:0))return;b.rkGoal=null;
   if(g===3){if(buy(8))b.rkNx=G.time+2;return}
@@ -6935,13 +6970,13 @@ function rkFx(k,x,y,a,b,c){const R=G.rk,P=G.parts,room=n=>P.length<800-n,d3=has3
   else if(k==='hit'){const Rk=RKR[a]||RKR[0],big=a===4,rad=Math.min(Rk.r,300);
     // Robo-Kapsel: Kapsel bleibt im Boden stecken; Alarm in der getroffenen Basis
     if(Rk.rb){rk3Pod(x,y,c|0);sfx('rkpod',x,y);const ms=rkMySide();if(ms&&!ms.out&&b===ms.i&&R&&!R.over){G.rkAl={t:2.8,txt:'KAMPFROBOTER IN DEINER BASIS!',col:'#ff5a4e'};sfx('rkalarm')}}
-    if(d3){rk3Boom(x,y,40,[1,1.45,.6,1.2,2.4,1.25,.55][a]||1,big);for(let i=P.length-1;i>=0&&i>=P.length-80;i--){const q=P[i];if(q.k==='x'&&q.x===x&&q.y===y&&q.l===q.m){P.splice(i,1);break}}
+    if(d3){rk3Boom(x,y,40,[1,1.45,.6,1.2,2.4,1.25,.55,1.5,.8][a]||1,big);for(let i=P.length-1;i>=0&&i>=P.length-80;i--){const q=P[i];if(q.k==='x'&&q.x===x&&q.y===y&&q.l===q.m){P.splice(i,1);break}}
       const dc=G.decals.find(d=>d.scorch&&d.x===x&&d.y===y&&d.t===d.m);if(dc){dc.s=rad*(big?1.1:.85);dc.t=dc.m=24}else{G.decals.push({x,y,h:.3,nx:0,ny:0,nz:1,s:rad*(big?1.1:.85),t:24,m:24,scorch:1});if(G.decals.length>70)G.decals.shift()}
       burst(x,y,'#ffe7a0',big?22:12,rad*3,.45,3,60);burst(x,y,'#3a3330',big?16:9,rad*2.2,1.4,8,40,'d');ring(x,y,Rk.r,'#ffd27a',.5);if(big)ring(x,y,Rk.r*1.4,'#ffffff',.7)}
     else{for(let i=0;i<(big?22:12)&&room(1);i++){const an=Math.random()*TAU,v=rnd(40,big?320:200);P.push({k:'pf',x:x+Math.cos(an)*rnd(0,rad*.4),y:y+Math.sin(an)*rnd(0,rad*.4),h:rnd(20,big?260:150),vx:Math.cos(an)*v,vy:Math.sin(an)*v,vh:0,l:rnd(1.2,2.4),m:2.4,s:rnd(90,big?220:150),c:i%3?'#5a524c':'#ff8a3a'})}
       burst(x,y,'#ffb347',big?40:24,rad*4.5,.7,6,40);burst(x,y,'#ffe7a0',16,rad*3,.4,3,60);burst(x,y,'#3a3330',big?22:12,rad*2.4,1.4,8,40,'d');ring(x,y,Rk.r,'#ffd27a',.5);
       if(big){ring(x,y,Rk.r*1.4,'#ffffff',.7);P.push({k:'x',x,y,h:40,vx:0,vy:0,vh:0,l:.7,m:.7,s:Rk.r*1.1,c:'#ffe7a0'})}}
-    shake(big?14:7);G.flashL=Math.min(4,G.flashL+(big?3:1.6));G.flashX=x;G.flashY=y;sfx('rkboom',x,y,{kind:RKXK[a]||'M',d:rkXd(x,y)})}
+    shake(big?14:7);G.flashL=Math.min(4,G.flashL+(big?3:1.6));G.flashX=x;G.flashY=y;sfx('rkboom',x,y,{kind:RKXK[a]||'M',d:rkXd(x,y)});if(Rk.fire)rkFireFx(x,y,Rk.r,b)}
   // Kampfroboter: Schuss (Mündungsfeuer, Ton gedrosselt) und Zerstörung (a = 1: Akku leer)
   else if(k==='rbs'){if(G.time-(G.rkSbT==null?-9:G.rkSbT)>.07){G.rkSbT=G.time;sfx('rkbot',x,y)}burst(x,y,'#ffd27a',3,160,.12,2,a||52)}
   else if(k==='rbd'){if(d3)rk3Boom(x,y,45,a?.3:.5,false);burst(x,y,a?'#7fe7ff':'#ffd27a',a?10:14,240,.4,3,50);burst(x,y,'#3a3330',8,160,1,6,40,'d');if(!a)shake(2);sfx(a?'rkfizz':'boom',x,y,{size:a?40:60});rk3RobotWreck(x,y,b|0)}
@@ -6971,10 +7006,29 @@ function rkFx(k,x,y,a,b,c){const R=G.rk,P=G.parts,room=n=>P.length<800-n,d3=has3
   else if(k==='emp'){const r=a||500;if(d3)rk3Emp(x,y,r);else{ring(x,y,r*.6,'#c8f4ff',.6);burst(x,y,'#7fe7ff',30,900,.6,3,80);P.push({k:'x',x,y,h:60,vx:0,vy:0,vh:0,l:.5,m:.5,s:r,c:'#7fe7ff'})}
     ring(x,y,r,'#7fe7ff',.8);G.flashL=Math.min(4,G.flashL+2);G.flashX=x;G.flashY=y;sfx('rkemp',x,y)}
   else if(k==='up'){const s=R&&R.sides[b];if(!s)return;for(const q of s.slots){const o=q.b;if(!o||o.ty!==a)continue;if(d3)rk3Beam(o.x,o.y,'#ffd23a');burst(o.x,o.y,'#ffe14a',d3?12:18,260,.6,3,120);ring(o.x,o.y,110,'#ffd23a',.55)}sfx('rkup',s.x,s.y)}
-  else if(k==='rep'){ring(x,y,160,'#6ee26e',.6);if(d3){const cx=X(x),cz=Z(y);for(let i=0;i<34;i++){const an=Math.random()*TAU,d=rnd(.4,1.3);rkEmit(1,RKPK.heal,cx+Math.cos(an)*d,rnd(.2,2.4),cz+Math.sin(an)*d,0,rnd(.5,1.5),0,1)}}else burst(x,y,'#9dff8a',20,260,.8,3,200);sfx('pick',x,y)}}
+  else if(k==='rep'){ring(x,y,160,'#6ee26e',.6);if(d3){const cx=X(x),cz=Z(y);for(let i=0;i<34;i++){const an=Math.random()*TAU,d=rnd(.4,1.3);rkEmit(1,RKPK.heal,cx+Math.cos(an)*d,rnd(.2,2.4),cz+Math.sin(an)*d,0,rnd(.5,1.5),0,1)}}else burst(x,y,'#9dff8a',20,260,.8,3,200);sfx('pick',x,y)}
+  // Magnet: Einschlag (a = geklaut, b = Spieler, der klaut, c = getroffene Seite) und je bestohlener Spieler (a = Betrag, b = Spieler)
+  else if(k==='mag')rkMagFx(x,y,a|0,b|0,c|0);
+  else if(k==='magv')rkMagVFx(x,y,a|0,b|0)}
+// Inferno zündet: Feuerwelle über den Boden, Stichflammen, Alarm in der getroffenen Basis
+function rkFireFx(x,y,r,to){const d3=has3D&&RK3.on&&!!rkPS(),cx=X(x),cz=Z(y),R=r/100;
+  if(d3){rk3Shock(cx,.4,cz,R*1.1,.55,'#ff7a1f',.75);for(let i=0;i<36;i++){const a=i/36*TAU+rnd(-.1,.1),v=rnd(4,8);rkEmit(1,RKPK.fire,cx+Math.cos(a)*.4,.3,cz+Math.sin(a)*.4,Math.cos(a)*v,rnd(.5,1.5),Math.sin(a)*v,rnd(.8,1.2))}
+    for(let i=0;i<6;i++)rkEmit(1,RKPK.fireup,cx+rnd(-.8,.8),.6,cz+rnd(-.8,.8),rnd(-.4,.4),rnd(4,7),rnd(-.4,.4),1.1,1.2)}
+  else{burst(x,y,'#ff7a1f',26,r*2.2,.8,5,30);ring(x,y,r,'#ff7a1f',.6)}
+  G.flashL=Math.min(4,G.flashL+1.4);G.flashX=x;G.flashY=y;sfx('rkfire',x,y);
+  const ms=rkMySide();if(ms&&!ms.out&&ms.i===to&&G.rk&&!G.rk.over)G.rkAl={t:2.6,txt:'DEINE BASIS BRENNT!',col:'#ff7a1f'}}
+// Magnet: violette Welle, Blitze zum Kern, goldene Funken steigen auf; Meldung für den, der klaut
+function rkMagFx(x,y,n,th,to){const d3=has3D&&RK3.on&&!!rkPS(),R=G.rk,cx=X(x),cz=Z(y),s=R&&R.sides[to];
+  if(d3){rk3Shock(cx,.8,cz,3.2,.6,'#d49cff',.8);for(let i=0;i<30;i++){const a=Math.random()*TAU,rr=rnd(.3,2.6);rkEmit(1,RKPK.mag,cx+Math.cos(a)*rr,rnd(.2,1.2),cz+Math.sin(a)*rr,-Math.cos(a)*rnd(.5,1.5),rnd(3,7),-Math.sin(a)*rnd(.5,1.5),rnd(.8,1.2))}
+    if(s&&!s.out)for(let i=0;i<3;i++)RK3.arc.push({a:[cx+rnd(-.3,.3),1.4,cz+rnd(-.3,.3)],b:[X(s.x)+rnd(-.4,.4),2.4,Z(s.y)+rnd(-.4,.4)],t0:G.time,T:.5+i*.15})}
+  else{ring(x,y,260,'#d49cff',.6);burst(x,y,'#ffd23a',20,260,.8,3,80)}
+  sfx('rkmag',x,y);const p=G.players[th];if(p&&isMe(p)){G.rkMsg={t:2.8,txt:n>0?'Magnet: +'+n.toLocaleString('de-DE')+' Schrott geklaut!':'Magnet: Die Gegner hatten keinen Schrott'};if(n>0){G.rkPop={v:n,t:1.1};sfx('coin');setTimeout(()=>sfx('coin'),140)}}}
+function rkMagVFx(x,y,n,vi){const p=G.players[vi];if(has3D&&RK3.on&&rkPS()){const cx=X(x),cz=Z(y);for(let i=0;i<14;i++)rkEmit(1,RKPK.mag,cx+rnd(-.3,.3),rnd(.4,1.2),cz+rnd(-.3,.3),rnd(-.5,.5),rnd(3,6),rnd(-.5,.5),.8)}else burst(x,y,'#ffd23a',10,160,.7,3,90);
+  if(p&&isMe(p)){G.rkMsg={t:2.8,txt:'Magnet! Dir wurden '+n.toLocaleString('de-DE')+' Schrott geklaut',bad:1};G.rkAl={t:2,txt:'−'+n.toLocaleString('de-DE')+' SCHROTT!',col:'#e08bff'};sfx('rkloss')}}
 // Raketenstart: Alarm für die Zielbasis, kurze Meldung für die eigene Seite
+const RKAL={titan:['TITAN IM ANFLUG!','#ff3a2a'],emp:['EMP IM ANFLUG!','#7fe7ff'],robo:['ROBO-KAPSEL IM ANFLUG!','#ffd23a'],inferno:['INFERNO IM ANFLUG!','#ff7a1f'],magnet:['MAGNET IM ANFLUG!','#e08bff'],x:['RAKETE IM ANFLUG!','#ff8a3a']};
 function rkWarn(s,to,ri){const ms=rkMySide();if(!ms||!G.rk)return;const Rk=RKR[ri]||RKR[0];
-  if(to===ms.i){if(Rk.st)return;G.rkAl={t:2.8,txt:ri===4?'TITAN IM ANFLUG!':ri===3?'EMP IM ANFLUG!':Rk.rb?'ROBO-KAPSEL IM ANFLUG!':'RAKETE IM ANFLUG!',col:ri===4?'#ff3a2a':ri===3?'#7fe7ff':Rk.rb?'#ffd23a':'#ff8a3a'};sfx('rkalarm')}
+  if(to===ms.i){if(Rk.st)return;const al=RKAL[Rk.id]||RKAL.x;G.rkAl={t:2.8,txt:al[0],col:al[1]};sfx('rkalarm')}
   else if(s===ms.i){const t=G.rk.sides[to];G.rkMsg={t:2.4,txt:Rk.n+' gestartet → '+(t?rkTeamName(t):'')}}}
 // Ereignisse vom Host (nur Gäste)
 function rkPlayEv(t,e,x,y){const P=G.players;
@@ -6993,7 +7047,9 @@ function rkPlayEv(t,e,x,y){const P=G.players;
   else if(t===32)rkFx('rbd',x,y,+e[4]|0,+e[5]|0);
   else if(t===33)rkFx('drop',x,y,+e[4]|0,+e[5]|0);
   else if(t===34){const q=G.map&&G.map.rkWs&&G.map.rkWs[+e[4]|0];if(q)rkWsFx(q,P[+e[5]])}
-  else if(t===35){if(isMe(P[+e[4]]))rkWsBack()}}
+  else if(t===35){if(isMe(P[+e[4]]))rkWsBack()}
+  else if(t===36)rkFx('mag',x,y,+e[4]|0,+e[5]|0,+e[6]|0);
+  else if(t===37)rkFx('magv',x,y,+e[4]|0,+e[5]|0)}
 
 /* Online: Stand für die Gäste (kompakte Zahlenlisten, damit das Paket klein bleibt) */
 function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[],V=[];
@@ -7001,10 +7057,12 @@ function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[],V=[];
   for(const r of R.R)if(!r.dead)K.push(r.id,r.ty,r.s,r.to,r.x1,r.y1,Math.round(r.T*100),Math.round(r.t*100),r.hp);
   // Kampfroboter: Nummer, Seite, Ort, Blickrichtung, Leben, Zustand (1 läuft, 2 steigt aus, 4 Akku fast leer, 8 hat gerade geschossen), Zielbasis
   const D=[];for(const d of R.D||[])if(!d.dead)D.push(d.id,d.s,Math.round(d.x),Math.round(d.y),Math.round(d.a*100),Math.max(1,Math.round(d.hp)),(d.mv?1:0)|(d.t<RKD.up?2:0)|(RKD.L-d.t<5?4:0)|(G.time-d.fT<.12?8:0),d.to);
+  // Brandfelder: Nummer, Ort, Radius, Restzeit (Zehntelsekunden), startende Seite, Zielseite
+  const F=[];for(const z of R.F||[])F.push(z.id,Math.round(z.x),Math.round(z.y),Math.round(z.r),Math.max(0,Math.round((z.T-z.t)*10)),z.s,z.to);
   for(const q of R.S)C.push(q.id,q.x,q.y,q.v);
   for(const p of G.players)P.push(rkSideOf(p),p.cash|0,p.rkSeq|0);
   const A=R.A?[R.A.id,R.A.x,R.A.y,Math.round(R.A.t*10),R.A.v]:0;
-  return{id:R.mid,a:R.a,ts:R.ts|0,n:R.n,o:R.over?1:0,S,B,K,C,P,V,D,A}}
+  return{id:R.mid,a:R.a,ts:R.ts|0,n:R.n,o:R.over?1:0,S,B,K,C,P,V,D,A,F}}
 function rkApplySnap(q){const m=G.map;if(!q||!m||!m.rkb)return;let R=G.rk;
   if(!R||R.mid!==q.id||R.n!==(q.n|0)||R.mi!==G.mi){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);const n=clamp(q.n|0,2,Math.min(6,m.rkb.length)),sides=[],hp0=rkCoreHp(q.a|0,q.ts|0);
     for(let s=0;s<n;s++){const b=m.rkb[s];sides.push({i:s,col:RKSC[s],x:b.x,y:b.y,f:b.f,hp:hp0,mhp:hp0,sh:0,shT:0,emp:0,out:false,rep:0,hitT:-9,lv:[1,1,1,1],slots:b.slots.map(z=>({x:z[0],y:z[1],b:null})),silo:b.silo,sp:b.sp})}
@@ -7030,6 +7088,8 @@ function rkApplySnap(q){const m=G.map;if(!q||!m||!m.rkb)return;let R=G.rk;
   if(q.dk)for(const o of R.D||[])if(!LD.includes(o)&&!o.dead)LD.push(o);
   R.D=LD;
   const C=Array.isArray(q.C)?q.C:[];R.S=[];for(let k=0;k+3<C.length;k+=4)R.S.push({id:+C[k],x:+C[k+1]||0,y:+C[k+2]||0,v:+C[k+3]||0});
+  const FF=Array.isArray(q.F)?q.F:[],hf=new Map((R.F||[]).map(z=>[z.id,z])),LF=[],FT=(RKR.find(o=>o.fire)||{fire:10}).fire;
+  for(let k=0;k+6<FF.length;k+=7){const id=+FF[k]|0,t=FT-(+FF[k+4]||0)/10;let z=hf.get(id);if(!z)z={id,x:+FF[k+1]||0,y:+FF[k+2]||0,r:+FF[k+3]||300,T:FT,t,s:+FF[k+5]|0,to:+FF[k+6]|0};else if(Math.abs(t-z.t)>.3)z.t=t;LF.push(z)}R.F=LF;
   const qa=q.A;if(Array.isArray(qa)&&qa.length>=5){const id=+qa[0]|0,t=(+qa[3]||0)/10;if(!R.A||R.A.id!==id)R.A={id,x:+qa[1]||0,y:+qa[2]||0,t,T:RKA.T,v:+qa[4]|0};else if(Math.abs(t-R.A.t)>.3)R.A.t=t}else R.A=null;
   const P=Array.isArray(q.P)?q.P:[];G.players.forEach((p,i)=>{if(i*3+2>=P.length)return;p.rkS=+P[i*3];p.cash=+P[i*3+1]||0;if(p.tag==='DU'&&NET&&NET.rkq){const ack=+P[i*3+2]||0;NET.rkq=NET.rkq.filter(e=>e[0]>ack)}})}
 function rkLeave(){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);G.rk=null;G.rkTg=null;G.rkAl=null;G.rkMsg=null;G.rkPop=null;rkMenu(false);const b=$('#rkB');if(b)b.classList.remove('on')}
@@ -7115,6 +7175,7 @@ function drawRk(){if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo')return;cons
   if(ms&&!ms.out){let n=0,soon=1e9;for(const r of R.R){if(r.to!==ms.i||r.dead||rkHidMe(r,ms))continue;n++;soon=Math.min(soon,Math.max(0,r.T-r.t))}
     if(n){ctx.textAlign='center';ctx.font='800 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const s=(n===1?'1 Rakete':n+' Raketen')+' im Anflug – Einschlag in '+Math.ceil(soon)+' s';ctx.strokeText(s,sw/2,yy);ctx.fillStyle='#ff9a5a';ctx.fillText(s,sw/2,yy);yy+=20}}
   if(ms&&!ms.out&&R.D){let n=0;for(const d of R.D)if(!d.dead&&d.to===ms.i)n++;if(n){ctx.textAlign='center';ctx.font='800 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const s=n===1?'1 Kampfroboter in deiner Basis!':n+' Kampfroboter in deiner Basis!';ctx.strokeText(s,sw/2,yy);ctx.fillStyle='#ff7a6a';ctx.fillText(s,sw/2,yy);yy+=20}}
+  if(ms&&!ms.out&&R.F){let lf=0;for(const z of R.F)if(z.to===ms.i&&z.s!==ms.i)lf=Math.max(lf,z.T-z.t);if(lf>0){ctx.textAlign='center';ctx.font='800 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const s='Deine Basis brennt – noch '+Math.ceil(lf)+' s';ctx.strokeText(s,sw/2,yy);ctx.fillStyle='#ff9a4a';ctx.fillText(s,sw/2,yy);yy+=20}}
   // Versorgungsabwurf: Wert und Landezeit bzw. wie lange die Kiste noch liegt
   const AD=R.A;if(AD&&ms&&!ms.out&&!R.over){ctx.textAlign='center';ctx.font='800 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const s='Versorgungsabwurf: '+AD.v+' Schrott – '+(AD.t<AD.T?'landet in '+Math.ceil(AD.T-AD.t):'verschwindet in '+Math.max(1,Math.ceil(AD.T+RKA.life-AD.t)))+' s';ctx.strokeText(s,sw/2,yy);ctx.fillStyle='#7fe7ff';ctx.fillText(s,sw/2,yy);yy+=20}
   if(G.rkMsg&&G.rkMsg.t>0){G.rkMsg.t-=dt;ctx.globalAlpha=clamp(G.rkMsg.t/.3,0,1);ctx.textAlign='center';ctx.font='700 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const yb=Math.min(sh*.72,sh-150);ctx.strokeText(G.rkMsg.txt,sw/2,yb);ctx.fillStyle=G.rkMsg.bad?'#ff9a8a':'#fff3c4';ctx.fillText(G.rkMsg.txt,sw/2,yb);ctx.globalAlpha=1}
@@ -7145,6 +7206,7 @@ function rkMini(x0,y0,s){const R=G.rk;if(!R)return;for(const b of R.sides){const
   ctx.fillStyle='#ffd23a';for(const q of R.S){ctx.beginPath();ctx.arc(x0+q.x*s,y0+q.y*s,1.8,0,TAU);ctx.fill()}
   const ms=rkMySide();for(const r of R.R){if(r.t<0||rkHidMe(r,ms))continue;const P=rkPos(r,r.t);ctx.fillStyle=ms&&r.to===ms.i?(Math.sin(G.time*14)>0?'#ff3a2a':'#ffffff'):RKSC[r.s]||'#fff';ctx.beginPath();ctx.arc(x0+P.x*s,y0+P.y*s,2.2,0,TAU);ctx.fill()}
   for(const d of R.D||[]){if(d.dead)continue;ctx.fillStyle=ms&&d.to===ms.i?(Math.sin(G.time*14)>0?'#ff3a2a':'#ffffff'):RKSC[d.s]||'#fff';ctx.fillRect(x0+d.x*s-1.5,y0+d.y*s-1.5,3,3)}
+  for(const z of R.F||[]){if(z.t>=z.T)continue;ctx.fillStyle='rgba(255,122,31,'+(.3+.15*Math.sin(G.time*8+z.id))+')';ctx.beginPath();ctx.arc(x0+z.x*s,y0+z.y*s,Math.max(3,z.r*s),0,TAU);ctx.fill()}
   const AD=R.A;if(AD&&Math.sin(G.time*9)>-.4){const ax=x0+AD.x*s,ay=y0+AD.y*s;ctx.fillStyle='#7fe7ff';ctx.fillRect(ax-3,ay-3,6,6);ctx.strokeStyle='rgba(0,0,0,.8)';ctx.lineWidth=1;ctx.strokeRect(ax-3,ay-3,6,6)}}
 
 /* Basis-Menü: Taste B (PC) oder Knopf oben rechts; Zahlen 1–0 und die zwei Tasten daneben kaufen, X wechselt das Raketenziel */
@@ -7153,11 +7215,13 @@ const RKIC={tur:'<path d="M3 21h18v-3H3zM6 17h12v-5H6zM10 11h4V8h7V6H10z"/>',fla
   spatz:'<path d="M12 3c1.6 1.6 2.4 3.8 2.4 6.4V15l1.6 2.4h-2.4L12 20l-1.6-2.6H8L9.6 15V9.4C9.6 6.8 10.4 4.6 12 3z"/>',hammer:'<path d="M12 2c2.6 2 3.8 4.8 3.8 8v5.5L18 19h-3.4L12 22l-2.6-3H6l2.2-3.5V10c0-3.2 1.2-6 3.8-8z"/>',
   schwarm:'<path d="M6 6c1 1 1.5 2.3 1.5 4v3l1 1.5H7.2L6 16l-1.2-1.5H3.5l1-1.5v-3C4.5 8.3 5 7 6 6zm12 0c1 1 1.5 2.3 1.5 4v3l1 1.5h-1.3L18 16l-1.2-1.5h-1.3l1-1.5v-3c0-1.7.5-3 1.5-4zM12 3c1 1 1.5 2.3 1.5 4v3l1 1.5h-1.3L12 13l-1.2-1.5H9.5l1-1.5V7c0-1.7.5-3 1.5-4z"/>',
   emp:'<path d="M13 2 5 13h6l-1 9 8-12h-6z"/>',tarn:'<path fill-rule="evenodd" d="M12 5C6.6 5 2.8 9.2 1.5 12c1.3 2.8 5.1 7 10.5 7s9.2-4.2 10.5-7C21.2 9.2 17.4 5 12 5zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/><path d="M3.2 2 22 20.8" style="fill:none;stroke:#fff;stroke-width:5"/><path d="M3.2 2 22 20.8" style="fill:none;stroke:var(--ic);stroke-width:2.4"/>',
-  robo:'<path fill-rule="evenodd" d="M11 1h2v3h4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4zM8.5 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8.5 14v1.6h7V14zM1 9h2v5H1zm20 0h2v5h-2zM8 19h3v4H8zm5 0h3v4h-3z"/>',titan:'<path d="M12 1c3.4 2.6 5 6.2 5 10.4V16l3 4.5h-4.6L12 23l-3.4-2.5H4L7 16v-4.6C7 7.2 8.6 3.6 12 1zm0 6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>'};
+  robo:'<path fill-rule="evenodd" d="M11 1h2v3h4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4zM8.5 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM8.5 14v1.6h7V14zM1 9h2v5H1zm20 0h2v5h-2zM8 19h3v4H8zm5 0h3v4h-3z"/>',titan:'<path d="M12 1c3.4 2.6 5 6.2 5 10.4V16l3 4.5h-4.6L12 23l-3.4-2.5H4L7 16v-4.6C7 7.2 8.6 3.6 12 1zm0 6.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
+  inferno:'<path d="M12 1.5c.7 3.3-1.6 5.1-3.2 7.3C7.1 11 7 14.6 9.5 16.6c-.3-1.9.5-3.5 2-4.7-.1 2 .8 3.4 2.3 3.9 1.3.4 2.2-.6 2.4-2 1 1.3 1.2 2.9.8 4.5 2.4-1.5 3.4-4.4 2.8-7.3C18.2 7.4 14.9 5.3 12 1.5zM6.5 19.2h11V22h-11z"/>',
+  magnet:'<path d="M4.5 2.5h5v3.2h-5zM14.5 2.5h5v3.2h-5zM4.5 7h5v5.5a2.5 2.5 0 0 0 5 0V7h5v5.5a7.5 7.5 0 0 1-15 0z"/>'};
 const rkMenuOn=()=>{const e=$('#rkMenu');return!!e&&e.classList.contains('on')};
 function rkMenuBuild(){const e=$('#rkMenu');if(!e||e._b)return;e._b=1;
   // Karte: Bild, Name, Beschreibung, Preis-Leiste; oben links die Taste, oben rechts der Bestand, in der Mitte ein Stempel (MAX, kein Platz …)
-  const item=(k,o)=>`<button class="rki ${k<4?'def':k===4?'rep':'rkr'}${o.id==='emp'?' emp':''}${o.id==='titan'?' ti':''}${o.id==='tarn'?' tarn':''}${o.id==='robo'?' robo':''}" data-k="${k}" type="button"><i><svg viewBox="0 0 24 24">${RKIC[o.id]||''}</svg></i><span><b>${o.n}</b><small>${o.d}</small></span><em><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.8l8.8 5.1v10.2L12 22.2l-8.8-5.1V6.9zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"/></svg><span>${o.p.toLocaleString('de-DE')}</span></em><kbd>${rkKeyL(k)}</kbd><u></u><s></s></button>`;
+  const item=(k,o)=>`<button class="rki ${k<4?'def':k===4?'rep':'rkr'}${o.id==='emp'?' emp':''}${o.id==='titan'?' ti':''}${o.id==='tarn'?' tarn':''}${o.id==='robo'?' robo':''}${o.id==='inferno'?' inf':''}${o.id==='magnet'?' mag':''}" data-k="${k}" type="button"><i><svg viewBox="0 0 24 24">${RKIC[o.id]||''}</svg></i><span><b>${o.n}</b><small>${o.d}</small></span><em><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.8l8.8 5.1v10.2L12 22.2l-8.8-5.1V6.9zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"/></svg><span>${o.p.toLocaleString('de-DE')}</span></em><kbd>${rkKeyL(k)}</kbd><u></u><s></s></button>`;
   $('#rkDef').innerHTML=RKB.map((o,k)=>item(k,o)).join('');$('#rkRak').innerHTML=RKR.map((o,k)=>item(k+5,o)).join('');
   e.addEventListener('click',ev=>{const b=ev.target.closest('.rki');if(b){rkBuyLocal(+b.dataset.k);b.blur();return}const t=ev.target.closest('[data-tg]');if(t){G.rkTg=+t.dataset.tg;t.blur();rkMenuSync(true);return}if(ev.target.closest('#rkX'))rkMenu(false)})}
 // blur: Nach dem Anklicken behält die Karte sonst den Fokus – dann würde die Leertaste (Springen) sie gleich noch einmal kaufen
@@ -7193,10 +7257,10 @@ function rkMenuSync(force){const e=$('#rkMenu');if(!e||!e._b||!G.rk)return;const
   rkFit()}
 addEventListener('keydown',ev=>{if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo'||ev.repeat||paused||kbWait||['#pause','#settings','#adm','#end'].some(q=>{const e=$(q);return!!e&&e.classList.contains('on')}))return;/* nicht in Pause, Einstellungen (auch beim Belegen von Tasten), Admin-Menü und Ergebnis */if(ev.target&&ev.target.tagName==='INPUT')return;const c=kmap(ev.code);
   if(c==='KeyB'){rkMenu();return}if(c==='KeyX'){rkTgNext();return}
-  if(rkMenuOn()){const d=/^(Digit|Numpad)(\d)$/.exec(ev.code);if(d){const n=+d[2];rkBuyLocal(n===0?9:n-1)}else if(ev.code==='Minus'||ev.code==='NumpadSubtract')rkBuyLocal(10);else if(ev.code==='Equal'||ev.code==='NumpadAdd')rkBuyLocal(11)}});
+  if(rkMenuOn()){const d=/^(Digit|Numpad)(\d)$/.exec(ev.code);if(d){const n=+d[2];rkBuyLocal(n===0?9:n-1)}else if(ev.code==='Minus'||ev.code==='NumpadSubtract')rkBuyLocal(10);else if(ev.code==='Equal'||ev.code==='NumpadAdd')rkBuyLocal(11);else if(ev.code==='BracketLeft'||ev.code==='NumpadDivide')rkBuyLocal(12);else if(ev.code==='BracketRight'||ev.code==='NumpadMultiply')rkBuyLocal(13)}});
 /* ---------- Raketenkrieg: 3D – Kerne, Startrampen, Bauplätze, Bauwerke, Raketen, Schrott ----------
    Maße: 100 Welteinheiten = 1 m. Alles wird aus wenigen Grundformen zusammengesetzt (geteilte Geometrien und Materialien). */
-const RK3={key:'',on:false,cores:[],bld:new Map(),rk:new Map(),sc:new Map(),rb:new Map(),rings:[],trc:[],wk:[],em:[],sw:[],arc:[],arcL:[],bm:[],dr:null,M:null,Gm:null,RD:[],liv:{},ps:null,stx:null,ftx:null,mtx:null};
+const RK3={key:'',on:false,fg:[],cores:[],bld:new Map(),rk:new Map(),sc:new Map(),rb:new Map(),rings:[],trc:[],wk:[],em:[],sw:[],arc:[],arcL:[],bm:[],dr:null,M:null,Gm:null,RD:[],liv:{},ps:null,stx:null,ftx:null,mtx:null};
 const RKUP=has3D?new THREE.Vector3(0,1,0):null,RKQ=has3D?{q:new THREE.Quaternion(),r:new THREE.Quaternion(),z:new THREE.Vector3(0,0,1),v:new THREE.Vector3(),f:new THREE.Vector3()}:null;
 const RKWIND=[.35,.12]; // leichter Wind (m/s): Rauch zieht langsam zur Seite ab
 function rk3Mats(){if(RK3.M)return RK3.M;const S=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:C(c),roughness:.55,metalness:.55},o||{})),B=(c,k)=>new THREE.MeshBasicMaterial({color:C(c).multiplyScalar(k||1),toneMapped:false});
@@ -7279,6 +7343,7 @@ const RKPK={
   empf:{l0:.25,l1:.5,s0:.5,s1:1.6,a:.9,dr:2,bu:.2,w:2,c0:[1.2,2.4,3],c1:[.3,.8,1.4],imp:1},
   ball:{l0:1.5,l1:2.3,s0:.85,s1:2.5,a:.95,dr:2.6,bu:1.15,w:1.2,c0:[2.3,1.15,.38],c1:[.2,.18,.16],ck:3.2,imp:1},
   heal:{l0:.8,l1:1.3,s0:.25,s1:.5,a:.9,dr:1,bu:2,w:2,c0:[.6,2.4,.7],c1:[.2,1,.3],imp:1},
+  mag:{l0:.7,l1:1.2,s0:.3,s1:.12,a:.95,dr:1.2,bu:1.4,w:2,c0:[2.6,2,.6],c1:[1.4,.6,.1],imp:1},
   flash:{l0:.08,l1:.12,s0:.5,s1:.9,a:1,dr:0,bu:0,w:0,c0:[2.2,1.8,1.1],c1:[1.4,.7,.25],imp:1},
   flare:{l0:2.2,l1:3.4,s0:.3,s1:1.5,a:.5,dr:1.2,bu:.8,w:1,c0:[.42,.95,.92],c1:[.62,.8,.82]}};
 // Teilchen ausgeben: add = Feuer, K = Vorlage, Position in Weltmetern, Geschwindigkeit in m/s, k = Größenfaktor, lk = Lebensdauerfaktor
@@ -7309,7 +7374,9 @@ const RKRD=[
  {L:1.7,rb:.13,p:[[0,.07,'noz'],[.065,.07,'noz'],[.09,0,'noz'],[.08,.08,'noz'],[.085,.12,'dark'],[.13,.2,'white'],[.13,.86,'dblue'],[.13,.94,'dark'],[.136,.98,'glow'],[.136,1.02,'dark'],[.136,1.08,'glow'],[.136,1.12,'dark'],[.136,1.18,'glow'],[.136,1.22,'dark'],[.13,1.27,'white']],nose:1.7,fins:[[3,.2,.56,.16,.13,.016,0]],fc:'white',fl:[.95,.11],sm:[.33,1.15,3],ex:3},
  {L:3.2,rb:.28,p:[[0,.14,'noz'],[.15,.14,'noz'],[.21,0,'noz'],[.18,.16,'noz'],[.19,.24,'dark'],[.28,.38,'chkA'],[.28,.95,'chkB'],[.28,1.5,'dark'],[.22,1.62,'white'],[.22,2.18,'side'],[.22,2.32,'white'],[.22,2.42,'red']],nose:3.2,fins:[[4,.38,1.18,.42,.34,.035,0]],fc:'dark',fl:[2,.25],sm:[.5,2.4,4.5],ex:4},
  {L:1.6,rb:.1,p:[[0,.05,'noz'],[.05,.05,'noz'],[.07,0,'noz'],[.06,.06,'noz'],[.065,.1,'dark'],[.1,.16,'black'],[.1,.7,'dark'],[.1,.74,'side'],[.1,.78,'dark'],[.1,1.02,'black'],[.085,1.12,'black']],nose:1.6,fins:[[4,.14,.56,.12,.2,.01,Math.PI/4]],fc:'black',fl:[.55,.07],sm:[.95,.5,1.3],ex:0},
- {L:1.5,rb:.2,p:[[0,.08,'noz'],[.1,.08,'noz'],[.14,0,'noz'],[.12,.1,'noz'],[.13,.14,'dark'],[.2,.24,'haz'],[.2,.36,'dark'],[.2,.4,'side'],[.2,.9,'side'],[.2,.96,'white'],[.2,1.02,'dark'],[.18,1.08,'white']],nose:1.5,fins:[[4,.12,.5,.16,.1,.02,0]],fc:'dark',fl:[.9,.13],sm:[.38,1.2,3],ex:0}];
+ {L:1.5,rb:.2,p:[[0,.08,'noz'],[.1,.08,'noz'],[.14,0,'noz'],[.12,.1,'noz'],[.13,.14,'dark'],[.2,.24,'haz'],[.2,.36,'dark'],[.2,.4,'side'],[.2,.9,'side'],[.2,.96,'white'],[.2,1.02,'dark'],[.18,1.08,'white']],nose:1.5,fins:[[4,.12,.5,.16,.1,.02,0]],fc:'dark',fl:[.9,.13],sm:[.38,1.2,3],ex:0},
+ {L:1.9,rb:.16,p:[[0,.08,'noz'],[.08,.08,'noz'],[.11,0,'noz'],[.1,.09,'noz'],[.105,.14,'dark'],[.16,.24,'red'],[.16,.5,'red'],[.165,.54,'glow'],[.165,.6,'dark'],[.165,.66,'glow'],[.165,.7,'dark'],[.16,.74,'red'],[.16,1.12,'red'],[.16,1.18,'black'],[.16,1.26,'haz'],[.16,1.36,'black'],[.13,1.44,'red']],nose:1.9,fins:[[4,.24,.7,.2,.18,.02,0]],fc:'black',fl:[1.1,.13],sm:[.36,1.3,3.1],ex:0,gc:'#ff8a2a',emc:[1,.42,.06]},
+ {L:1.7,rb:.14,p:[[0,.07,'noz'],[.07,.07,'noz'],[.1,0,'noz'],[.085,.08,'noz'],[.09,.12,'dark'],[.14,.2,'dark'],[.14,.86,'side'],[.14,.94,'dark'],[.146,.98,'glow'],[.146,1.02,'dark'],[.146,1.08,'glow'],[.146,1.12,'dark'],[.146,1.18,'glow'],[.146,1.22,'dark'],[.14,1.3,'red'],[.14,1.38,'lgrey'],[.14,1.44,'red']],nose:1.7,fins:[[3,.2,.56,.16,.13,.016,0]],fc:'dark',fl:[.95,.11],sm:[.33,1.15,3],ex:3,gc:'#c77dff',emc:[.6,.22,1],exc:'#d49cff'}];
 const RKPAINT={noz:'#3a3631',dark:'#30343b',white:'#e9e6de',black:'#1c1e22',olive:'#5a6340',olivedk:'#3d4430',lgrey:'#b9bdc3',yellow:'#e0b020',red:'#b3271e',dblue:'#21406f',glow:'#4cc9ee'};
 function rk3Prof(D){const P=D.p.map(q=>q.slice()),[r0,y0,pn]=P[P.length-1];for(const f of[.18,.36,.52,.66,.78,.88,.95,1])P.push([f>=1?0:r0*Math.pow(1-Math.pow(f,2.1),.55),y0+(D.nose-y0)*f,pn]);return P}
 // Lackierung als Textur: ein waagrechter Streifen je Profil-Abschnitt (die Textur läuft entlang des Profils), dazu Leuchtstreifen für die EMP-Rakete
@@ -7317,12 +7384,12 @@ function rk3Liv(ty,c){const key=ty+':'+c;if(RK3.liv[key])return RK3.liv[key];con
   const cv=cvs(64,H,k=>{for(let j=0;j<n;j++){const p=P[j][2],y=H-(j+1)*8;
       if(p==='chkA'||p==='chkB'){for(let q=0;q<4;q++){k.fillStyle=((q%2===0)!==(p==='chkB'))?'#17191d':'#ecebe5';k.fillRect(q*16,y,16,8)}}
       else if(p==='haz'){k.fillStyle='#e0b020';k.fillRect(0,y,64,8);k.fillStyle='#16140f';for(let x=-16;x<72;x+=8){k.beginPath();k.moveTo(x,y+8);k.lineTo(x+4,y+8);k.lineTo(x+8,y);k.lineTo(x+4,y);k.closePath();k.fill()}}
-      else{k.fillStyle=p==='side'?RKSC[c]:RKPAINT[p]||'#888888';k.fillRect(0,y,64,8)}
+      else{k.fillStyle=p==='side'?RKSC[c]:p==='glow'&&D.gc?D.gc:RKPAINT[p]||'#888888';k.fillRect(0,y,64,8)}
       if(p==='glow')em=true;if(j>2&&p!==P[j-1][2]&&j<n-7){k.fillStyle='rgba(0,0,0,.3)';k.fillRect(0,y+7.3,64,.7)}}
     grain(k,64,H,9)});
   const t=tex(cv);t.wrapT=THREE.ClampToEdgeWrapping;let te=null;
   if(em){te=tex(cvs(64,H,k=>{k.fillStyle='#000';k.fillRect(0,0,64,H);k.fillStyle='#fff';for(let j=0;j<n;j++)if(P[j][2]==='glow')k.fillRect(0,H-(j+1)*8,64,8)}));te.wrapT=THREE.ClampToEdgeWrapping}
-  const b=new THREE.MeshStandardMaterial({map:t,roughness:.42,metalness:.28,emissive:em?new THREE.Color(.06,.6,1):new THREE.Color(0,0,0),emissiveMap:te,emissiveIntensity:em?1.8:1});
+  const b=new THREE.MeshStandardMaterial({map:t,roughness:.42,metalness:.28,emissive:em?new THREE.Color(...(D.emc||[.06,.6,1])):new THREE.Color(0,0,0),emissiveMap:te,emissiveIntensity:em?1.8:1});
   const f=D.fc==='side'?rk3Mats().side[c]:new THREE.MeshStandardMaterial({color:C(RKPAINT[D.fc]||'#30343b'),roughness:.5,metalness:.35});
   return RK3.liv[key]={b,f}}
 // Form je Raketentyp: Rumpf (Drehkörper) und alle Flossen in einem Körper; Längsachse +Z, Mitte im Ursprung
@@ -7336,7 +7403,7 @@ function rk3Rocket(r){const M=rk3Mats(),Gm=rk3Geo(),D=RKRD[r.ty]||RKRD[0],F=rk3R
   const b=new THREE.Mesh(F.body,L.b);b.castShadow=true;g.add(b);const f=new THREE.Mesh(F.fin,L.f);f.castShadow=true;g.add(f);
   const[fl,fw]=D.fl,z0=-D.L/2+.02,f1=add(g,Gm.flame,M.fl1,0,0,z0),f2=add(g,Gm.flame,M.fl2,0,0,z0);f1.scale.set(fw*.55,fw*.55,fl*.42);f2.scale.set(fw,fw,fl);
   const gl=new THREE.Sprite(glowMat('#ffb347'));gl.position.z=z0-fw*2.2;const gs=fw*8.5;gl.scale.set(gs,gs,1);g.add(gl);
-  const ex=[];if(D.ex===3){const e=new THREE.Sprite(glowMat('#7fe7ff'));e.position.z=1.1-D.L/2;e.scale.set(.9,.9,1);g.add(e);ex.push(e)}
+  const ex=[];if(D.ex===3){const e=new THREE.Sprite(glowMat(D.exc||'#7fe7ff'));e.position.z=1.1-D.L/2;e.scale.set(.9,.9,1);g.add(e);ex.push(e)}
   if(D.ex===4)for(const x of[-.235,.235]){const e=new THREE.Sprite(glowMat('#ff3a2a'));e.position.set(x,0,2.05-D.L/2);e.scale.set(.5,.5,1);g.add(e);ex.push(e)}
   scene.add(g);return{g,f1,f2,gl,gs,ex,D,fl,fw,roll:Math.random()*TAU,rs:(r.ty===2?3:1.1)*(Math.random()<.5?-1:1),q:null,lx:null,ly:0,lz:0,acc:0,jt:0}}
 // Kern: Sockel, Reaktorsäule mit Leuchtbändern, Energiekugel im Käfig, Fahne; Schildkuppel; Trümmer nach der Zerstörung; Bodenring
@@ -7458,6 +7525,27 @@ function rk3DropMake(A){const M=rk3Mats(),Gm=rk3Geo(),D=rk3DropM(),g=new THREE.G
   const bm=new THREE.Mesh(Gm.beam,D.beam);bm.position.set(X(A.x),11,Z(A.y));bm.scale.set(.2,22,.2);const rg=new THREE.Mesh(Gm.ring,D.ring);rg.rotation.x=-Math.PI/2;rg.position.set(X(A.x),.04,Z(A.y));rg.scale.setScalar(.85);
   scene.add(g);scene.add(bm);scene.add(rg);return{id:A.id,g,pv,cr,ch,ln,lg,bm,rg,gl,lamp,sw:Math.random()*TAU}}
 function rk3DropOff(){const o=RK3.dr;if(!o)return;scene.remove(o.g);scene.remove(o.bm);scene.remove(o.rg);try{o.lg.dispose()}catch(e){}RK3.dr=null}
+// Inferno (seit 0.25): Brandfeld – glühender Boden, Flammen, Glut und Rauch über der ganzen Fläche; am Anfang aufflammen, gegen Ende schwächer, dazu leises Knistern.
+// Wie viele Flammen, richtet sich danach, wie voll der Teilchenspeicher schon ist.
+function rk3FireDisc(){if(!RK3.fdt)RK3.fdt=tex(cvs(256,256,k=>{
+    // Auf schwarzem, deckendem Grund gemalt (Helligkeit = Leuchtkraft): Halbdurchsichtige Leuchtbilder zeigen manche Grafikkarten viel zu blass an
+    k.fillStyle='#000';k.fillRect(0,0,256,256);const g=k.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,'rgb(225,125,48)');g.addColorStop(.55,'rgb(130,45,11)');g.addColorStop(.85,'rgb(40,9,2)');g.addColorStop(1,'#000');k.fillStyle=g;k.fillRect(0,0,256,256);
+    // Glutflecken: viele kleine helle Stellen, zur Mitte hin dichter (aufaddiert)
+    k.globalCompositeOperation='lighter';
+    for(let i=0;i<190;i++){const a=Math.random()*TAU,rr=Math.pow(Math.random(),.7)*112,x=128+Math.cos(a)*rr,y=128+Math.sin(a)*rr,s=rnd(3,11)*(1-rr/170),h=Math.random(),q=k.createRadialGradient(x,y,0,x,y,s);
+      q.addColorStop(0,h<.3?'rgb(242,228,161)':h<.7?'rgb(217,161,68)':'rgb(204,88,24)');q.addColorStop(1,'#000');k.fillStyle=q;k.beginPath();k.arc(x,y,s,0,TAU);k.fill()}}),false);
+  const m=new THREE.Mesh(rk3Geo().disc,new THREE.MeshBasicMaterial({map:RK3.fdt,color:C('#ffffff').multiplyScalar(1.2),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));m.rotation.x=-Math.PI/2;m.renderOrder=3;return m}
+function rk3Fires(t,dt){const L=G.rk.F||[];let n=0;const ps=!!rkPS(),full=rkPFill(1);
+  for(const z of L){if(z.t>=z.T)continue;const k=clamp(z.t/.35,0,1)*clamp((z.T-z.t)/2,0,1),R=z.r/100,cx=X(z.x),cz=Z(z.y),m=pooled(RK3.fg,n++,rk3FireDisc);
+    m.position.set(cx,.05,cz);m.scale.setScalar(R*1.08);m.rotation.z=t*.05*(z.id%2?1:-1)+z.id;m.material.opacity=(.7+.12*Math.sin(t*11+z.id)+.1*Math.random())*k;
+    if(dt<=0)continue;
+    if(ps){const A=Math.PI*R*R,rate=A*(full>.8?.8:full>.55?1.6:2.6)*k;let c=rate*dt;while(c>0){if(Math.random()<c){const a=Math.random()*TAU,rr=Math.sqrt(Math.random())*R;rkEmit(1,RKPK.fire,cx+Math.cos(a)*rr,.12,cz+Math.sin(a)*rr,rnd(-.2,.2),rnd(.8,2),rnd(-.2,.2),rnd(.5,.9))}c-=1}
+      if(Math.random()<dt*A*.35*k){const a=Math.random()*TAU,rr=Math.sqrt(Math.random())*R;rkEmit(0,RKPK.dark,cx+Math.cos(a)*rr,.9,cz+Math.sin(a)*rr,rnd(-.2,.2),rnd(.9,1.8),rnd(-.2,.2),.75,1.1)}
+      if(full<.7&&Math.random()<dt*A*.25*k){const a=Math.random()*TAU,rr=Math.sqrt(Math.random())*R*.85;rkEmit(1,RKPK.fireup,cx+Math.cos(a)*rr,.2,cz+Math.sin(a)*rr,rnd(-.2,.2),rnd(1.5,3),rnd(-.2,.2),rnd(.5,.8),.8)}
+      if(Math.random()<dt*A*.6*k){const a=Math.random()*TAU,rr=Math.sqrt(Math.random())*R;rkEmit(1,RKPK.ember,cx+Math.cos(a)*rr,.3,cz+Math.sin(a)*rr,rnd(-.6,.6),rnd(1.5,3.2),rnd(-.6,.6),.7)}}
+    else if(Math.random()<dt*14*k){const a=Math.random()*TAU,rr=Math.sqrt(Math.random())*z.r;burst(z.x+Math.cos(a)*rr,z.y+Math.sin(a)*rr,Math.random()<.5?'#ff8a3a':'#ffd27a',2,90,.6,4,20)}
+    z.snd=(z.snd==null?rnd(0,.6):z.snd)-dt;if(z.snd<=0&&k>.3){z.snd=rnd(.7,1.2);sfx('afire',z.x,z.y)}}
+  hideFrom(RK3.fg,n)}
 function rk3Drop(A,t,dt){let o=RK3.dr;if(o&&(!A||o.id!==A.id)){rk3DropOff();o=null}if(!A)return;if(!o)o=RK3.dr=rk3DropMake(A);
   const air=A.t<A.T,e=clamp((A.t-A.T)/1.4,0,1),pu=.5+.5*Math.sin(t*5);o.g.position.y=air?(1-A.t/A.T)*13.5:0;
   if(air){o.pv.rotation.set(Math.sin(t*1.3+o.sw)*.09,0,Math.cos(t*1.05+o.sw)*.11);o.g.rotation.y+=dt*.25}else o.pv.rotation.set(0,0,0);
@@ -7525,7 +7613,7 @@ function rk3Clear(){const rm=g=>{if(g)scene.remove(g)};for(const o of RK3.cores)
   for(const u of RK3.bld.values())rm(u.g);RK3.bld.clear();for(const o of RK3.rk.values())rm(o.g);RK3.rk.clear();for(const o of RK3.sc.values())rm(o.g);RK3.sc.clear();for(const o of RK3.rb.values())rm(o.g);RK3.rb.clear();
   for(const m of RK3.rings){rm(m.g);for(const q of[m.o,m.fi])q.material.dispose()}RK3.rings=[];for(const m of RK3.trc){rm(m);m.material.dispose()}RK3.trc=[];
   for(const w of RK3.wk)rm(w.g);RK3.wk=[];RK3.em=[];RK3.arc=[];for(const q of RK3.sw){q.on=false;q.m.visible=false}for(const q of RK3.bm){q.on=false;q.m.visible=false}hideFrom(RK3.arcL,0);
-  if(RK3.ps)for(const P of RK3.ps){P.n=0;P.g.instanceCount=0;P.me.visible=false}rk3DropOff();if(RK3.ws){for(const o of RK3.ws){scene.remove(o.g);o.bm.material.dispose();o.lb.material.dispose()}RK3.ws=null}RK3.key='';RK3.on=false}
+  if(RK3.ps)for(const P of RK3.ps){P.n=0;P.g.instanceCount=0;P.me.visible=false}for(const m of RK3.fg){scene.remove(m);m.material.dispose()}RK3.fg=[];rk3DropOff();if(RK3.ws){for(const o of RK3.ws){scene.remove(o.g);o.bm.material.dispose();o.lb.material.dispose()}RK3.ws=null}RK3.key='';RK3.on=false}
 // Waffenständer (seit 0.23): Sockel mit Leuchtring, darüber schwebt die Waffe; Lichtsäule (von weitem zu sehen) und Schild mit Name und Preis
 function rk3Stand(q){const M=rk3Mats(),Gm=rk3Geo(),W=RKW[q.k],g=new THREE.Group();g.position.set(X(q.x),0,Z(q.y));
   const mc=RK3.wsM||(RK3.wsM={}),gl=mc[W.c]||(mc[W.c]=new THREE.MeshBasicMaterial({color:rk3WsCol(W.c),toneMapped:false}));
@@ -7555,7 +7643,7 @@ function rkRender(dt){const R=G.rk,on=has3D&&G.gm==='rak'&&!!R&&!!G.map&&!!G.map
   if(G.state==='end'&&rkMenuOn())rkMenu(false);
   const key=G.mi+':'+R.n+':'+(R.mid||0);if(key!==RK3.key){rk3Clear();RK3.key=key;RK3.on=true;RK3.cores=R.sides.map(s=>({c:rk3Core(s),p:rk3Silo(s),sl:rk3Slots(s)}));RK3.ws=(G.map.rkWs||[]).map(rk3Stand);rk3Tint()}
   const t=G.time,M=RK3.M,ms=rkMySide(),Q={},fdt=paused&&!NET?0:dt,vdt=fdt>0?Math.min(.1,Math.max(dt,t-(RK3.lt==null?t:RK3.lt))):0,live=G.state==='play'&&!R.over;RK3.lt=t;
-  if(G.mode==='netc'){for(const r of R.R)r.t+=dt;if(R.A)R.A.t+=dt}
+  if(G.mode==='netc'){for(const r of R.R)r.t+=dt;if(R.A)R.A.t+=dt;for(const z of R.F||[])z.t+=dt}
   R.sides.forEach((s,i)=>{const o=RK3.cores[i];if(!o)return;const c=o.c,cx=X(s.x),cz=Z(s.y);
     if(!s.out){c.L.visible=true;c.rub.visible=false;const emp=s.emp>0,hf=clamp(1-(t-(s.hitT||-9))/.25,0,1);c.orb.scale.setScalar(.4*(1+.08*Math.sin(t*3+i))+hf*.08);c.orb.material=emp&&Math.sin(t*20)>0?M.blue:M.glow[i];c.gl.scale.setScalar(emp?1.3+Math.random()*.5:2.4+.2*Math.sin(t*3+i));
       c.cage.rotation.y+=dt*(emp?.2:1.1);c.cage.rotation.x+=dt*.4;c.flag.rotation.y=Math.sin(t*2.3+i)*.35;
@@ -7643,6 +7731,8 @@ function rkRender(dt){const R=G.rk,on=has3D&&G.gm==='rak'&&!!R&&!!G.map&&!!G.map
     o.bm.material.opacity=.12+.05*Math.sin(t*2.6+i)+f*.4}}
   // Versorgungsabwurf
   rk3Drop(R.A,t,fdt);
+  // Brandfelder (Inferno)
+  rk3Fires(t,fdt);
   // brennende Trümmer im Flug
   RK3.em=RK3.em.filter(q=>{q.l-=vdt;q.t+=vdt;if(vdt>0){q.vy-=9.8*vdt;q.x+=q.vx*vdt;q.y+=q.vy*vdt;q.z+=q.vz*vdt;if(Math.random()<vdt*60)rkEmit(1,RKPK.ember,q.x,q.y,q.z,0,0,0,.8);if(q.t%.05<vdt)rkEmit(0,RKPK.wisp,q.x,q.y,q.z,rnd(-.2,.2),rnd(0,.4),rnd(-.2,.2),.75,.8)}
     if(q.y<=.1){rkEmit(0,RKPK.dust,q.x,.2,q.z,0,.4,0,.5,.6);return false}return q.l>0});
