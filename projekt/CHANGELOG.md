@@ -1,5 +1,60 @@
 # Änderungsprotokoll
 
+## 0.20.0-beta – Öffentliche Lobbys und bis zu 6 Spieler in jeder Spielart
+
+**Wunsch von Kaliber96:**
+- „kannst du auch hinzufügen, dass es öffentliche Lobbys gibt, die einen angezeigt werden. Also wenn jemand ein Lobby aufmacht und die nicht auf privat gestellt sind, sondern auf öffentlich ist, dass jeder die sehen kann und beitreten kann. Und die Lobbys kannst du die auch vergrößern, dass da bis zu 6 Personen spielen können. In jedem Modi. Und dann das dementsprechend auch verbessern und so ausbessern, dass das alles auch für 6 Spieler super läuft und passt.“
+
+**Öffentliche Lobbys**
+- In der Lobby gibt es den neuen Schalter „Sichtbarkeit: Privat | Öffentlich“. Neue Lobbys sind wie bisher privat: Nur wer den Code kennt, kann beitreten. Das Spiel merkt sich die Wahl.
+- Öffentliche Lobbys stehen im Online-Menü unter „Öffentliche Lobbys“. Jeder Eintrag zeigt den Namen des Gastgebers mit Rang-Abzeichen, die Spielart mit Aufstellung oder Karte und die Spielerzahl, zum Beispiel „3/6“. Antippen tritt bei, genau wie mit Code.
+- Volle Lobbys stehen mit „voll“ in der Liste, Lobbys mit einer anderen Spielversion mit „andere Version“. Beide lassen sich nicht antippen. Läuft dort gerade ein Match, steht „Match läuft“ dabei.
+- Die Liste fragt beim Öffnen nach und danach alle 12 Sekunden. „Aktualisieren“ fragt sofort.
+- Bis zu 10 öffentliche Lobbys passen gleichzeitig in die Liste. Sind alle Plätze belegt, zeigt das Spiel das dem Gastgeber an. Beitreten geht dann nur mit Code.
+- So funktioniert es: Eine öffentliche Lobby meldet sich beim Online-Dienst zusätzlich auf einem von 10 festen „Aushang-Plätzen“. Die Liste fragt diese Plätze ab. Einen eigenen Server braucht das nicht.
+- „Privat“ oder Verlassen der Lobby nimmt sie sofort aus der Liste.
+
+**Bis zu 6 Spieler in jeder Spielart**
+- Klassik: bis zu 6 Roboter (vorher 4), online und offline. Im Einzelspiel bis zu 5 Bots.
+- Zombies: bis zu 6 Spieler (vorher 4) mit sechs Startplätzen.
+- Raketenkrieg:
+  - neu „3 gegen 3“: zwei Basen mit je drei Startplätzen, die Basen halten mehr aus.
+  - „Alle gegen alle“ mit 5 oder 6 Menschen: eigene Fassung des Raketenfelds mit 6 Basen. Die Dorfmitte oben und unten weicht je einer Basis. Neue Seitenfarben Lila und Türkis.
+  - Mit bis zu 4 Menschen bleibt alles wie bisher (4 Basen).
+- Deathmatch, Team-Deathmatch, Gun Game und Blitz: wie bisher bis zu 8.
+- Wer über der Grenze ist, schaut zu (wie bisher). Der Gastgeber sieht in der Lobby, wie viele zuschauen und in welchen Spielarten es mehr Plätze gibt.
+
+**Anzeige oben bei vielen Spielern**
+- Die Anzeige mit Namen und Punkten (bzw. dem Leben der Basen) bleibt jetzt immer zwischen den Knöpfen links und rechts. Vorher rutschte sie am Handy schon mit 4 Basen unter die Knöpfe oben rechts.
+- Ab 5 Einträgen wird sie kompakter, am Handy mit kleinerer Schrift; lange Namen werden mit „…“ gekürzt. Reicht der Platz nicht, bricht sie in eine zweite Zeile um. Uhr, Event- und Perk-Hinweis, Mini-Karte und die Zeile mit Abschüssen und Schaden rutschen dann mit nach unten.
+
+**Fehler behoben**
+- **Raketenkrieg am Handy:** Die Anzeige mit dem Leben der eigenen Basis lag unter dem Nachladeknopf. Jetzt steht sie links neben dem Schrott-Zähler. Der Fehler kam mit 0.19.
+- **Lobby-Fenster:** Die Überschrift „Lobby-Code“ lag halb unter den Anzeigen ganz oben (Lobby-Code, Spielerzahl). Jetzt bleibt oben Platz. Das war schon vor 0.20 so.
+- **Englisch:** Der eigene Name stand an einigen Stellen als „Du“ statt „You“ da, zum Beispiel bei der eigenen Basis im Raketenkrieg „Alle gegen alle“.
+
+**Tests**
+- `tests/sechs.js` (neu, läuft mit `npm test`): sechs Spielfenster – Gastgeber und fünf Gäste – mit eigenem Vermittlungsserver.
+  - Öffentliche Lobby: Eine neue Lobby ist privat und steht nicht in der Liste. Nach „Öffentlich“ steht sie mit Name, Spielart und Spielerzahl in der Liste, und Antippen tritt bei.
+  - Die Spielerzahl zählt mit (2/6 bis 4/6). Der sechste Spieler kommt per Code dazu. Die volle Lobby steht mit „voll“ in der Liste und lässt sich nicht antippen.
+  - „Privat“ und Verlassen nehmen die Lobby sofort aus der Liste. Die Wahl „Öffentlich“ wird gemerkt.
+  - Mit allen sechs: Klassik, Zombies, Raketenkrieg 3 gegen 3, Raketenkrieg „Alle gegen alle“ mit 6 Basen und Deathmatch starten in allen sechs Fenstern, und alle sechs spielen mit. Die Startplätze liegen nicht aufeinander. Die Anzeige oben verdeckt keine Knöpfe, am PC und am Handy. Die Gäste bekommen dieselbe Karte mit 6 Basen bzw. dieselbe Aufstellung 3 gegen 3.
+  - Die fünf Gäste zeichnen im Test kein 3D-Bild, denn sechs Fenster mit Software-Grafik wären für die Testmaschine zu langsam. Spiellogik, Netz und alle Anzeigen laufen bei ihnen ganz normal.
+- `tests/dienst.js` prüft gegen den echten Online-Dienst. Neuer Teil „Öffentliche Lobby“: Die Lobby belegt einen Platz in der Liste, der Gast findet sie und tritt durch Antippen bei (1,7 Sekunden). „Privat“ gibt den Platz sofort wieder frei. Bestanden.
+- `tests/lib.js`: Die Tests können die Lobby-Liste abfragen.
+- **Bilder angesehen:** die Anzeige oben am PC, am Handy und am kleinen Handy, auf Deutsch und Englisch: Klassik mit 5 Bots, Zombies mit 6 Spielern, Raketenkrieg mit 6 Basen. Dabei nachgebessert:
+  - Mini-Karte und Abschuss-Zeile rutschen jetzt mit nach unten.
+  - Die Basis-Anzeige im Raketenkrieg am Handy steht nicht mehr unter dem Nachladeknopf.
+  - „Du“ heißt im Englischen jetzt „You“.
+- **Bilder angesehen:** die Lobby-Liste (leer, offen, voll, andere Version, Match läuft) und das Lobby-Fenster mit dem Schalter „Sichtbarkeit“, am PC, am Handy und am kleinen Handy, auf Deutsch und Englisch. Dabei nachgebessert: die Überschrift im Lobby-Fenster.
+- **Alle Spiel-Tests** (`npm test`, 16 Testdateien): 15 im Gesamtlauf bestanden. Der Zombie-Test schlug dort einmal fehl, wegen eines Fehlers im Test, nicht im Spiel:
+  - Er zählte nur das Stöhnen der Zombies, nicht das Störgeräusch. Beide kommen vom selben Zeitgeber, gut jede fünfte Zombie-Stimme ist ein Störgeräusch.
+  - Diesmal kamen zufällig 4 Störgeräusche und nur 1 Stöhnen.
+  - Jetzt zählt der Test beide. Einzeln wiederholt: bestanden.
+- **Nicht geprüft:**
+  - Sechs echte Geräte gleichzeitig. Wie sich ein Match mit sechs Spielern bei langsamer Verbindung anfühlt, ließ sich hier nicht prüfen.
+  - Viele öffentliche Lobbys gleichzeitig beim echten Dienst. Die 10 Plätze in der Liste teilen sich alle Spieler.
+
 ## 0.19.0-beta – Raketenkrieg: viel größere Karte, Siegesszene und neues Basis-Menü, Blitz auf großen Karten, flüssigeres Intro
 
 **Wünsche von Kaliber96:**

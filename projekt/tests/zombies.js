@@ -37,12 +37,13 @@ const L=require('./lib.js');const{check}=L;
   check(sn.ids===ty.n&&sn.max===3&&sn.W===24&&sn.D===(1<<19)-1,'Netz-Daten enthalten Arten, Türen und Fenster',sn);
   // Simulation laufen lassen: Zombies müssen den Spieler erreichen (Spieler unverwundbar)
   // (Kein Klick ins Bild: Mit gefangener Maus läuft der unsichtbare Test-Browser nur stockend – gemessen, im echten Fenster nicht.)
-  const ton=await p.evaluate(()=>{window.__zg=[];const f=__T.SND.zgroan;__T.SND.zgroan=function(d,o){window.__zg.push({ty:o&&o.ty,d:o&&o.d,t:__T.G().time});return f.apply(this,arguments)};window.__zs={};for(const n of['zatk','zhurt','zrise','zscream','zstomp','zskit','ztick','zglitch','zdie','awind','acreak','adrip','afire']){const h=__T.SND[n];__T.SND[n]=function(){window.__zs[n]=(window.__zs[n]||0)+1;return h.apply(this,arguments)}}const a=__T.AU().ctx;window.__zt0=__T.G().time;return a?a.state:'fehlt'});
+  const ton=await p.evaluate(()=>{window.__zg=[];for(const n of['zgroan','zglitch']){const f=__T.SND[n];__T.SND[n]=function(d,o){window.__zg.push({n,ty:o&&o.ty,d:o&&o.d,t:__T.G().time});return f.apply(this,arguments)}}window.__zs={};for(const n of['zatk','zhurt','zrise','zscream','zstomp','zskit','ztick','zglitch','zdie','awind','acreak','adrip','afire']){const h=__T.SND[n];__T.SND[n]=function(){window.__zs[n]=(window.__zs[n]||0)+1;return h.apply(this,arguments)}}const a=__T.AU().ctx;window.__zt0=__T.G().time;return a?a.state:'fehlt'});
   await p.evaluate(()=>{const m=__T.me(),d=__T.zm.Def();m.x=d.spawn[0];m.y=d.spawn[1]});await p.waitForTimeout(15000);
   const near=await p.evaluate(()=>{const m=__T.me();const zs=__T.G().zombies.filter(z=>z.hp>0);return{alive:zs.length,near:zs.filter(z=>Math.hypot(z.x-m.x,z.y-m.y)<200).length,inside:zs.filter(z=>z.win<0).length}});
   check(near.near>0&&near.inside>3,'Zombies klettern herein und erreichen den Spieler',near);
-  // Zombie-Stimmen: kommen vor, aber nicht pausenlos; jede bringt Art und Entfernung des Zombies mit
-  const zg=await p.evaluate(()=>{const a=window.__zg,gap=a.slice(1).map((x,i)=>x.t-a[i].t);return{n:a.length,spielzeit:+(__T.G().time-window.__zt0).toFixed(1),minPause:gap.length?+Math.min(...gap).toFixed(2):null,ok:a.every(x=>x.ty>=0&&x.ty<=3&&isFinite(x.d)&&x.d>=0)}});
+  // Zombie-Stimmen: kommen vor, aber nicht pausenlos; jede bringt Art und Entfernung des Zombies mit.
+  // Stöhnen und Störgeräusch (zglitch, gut jede fünfte Stimme) kommen vom selben Zeitgeber – beide zählen als Stimme.
+  const zg=await p.evaluate(()=>{const a=window.__zg,gap=a.slice(1).map((x,i)=>x.t-a[i].t);return{n:a.length,stoer:a.filter(x=>x.n==='zglitch').length,spielzeit:+(__T.G().time-window.__zt0).toFixed(1),minPause:gap.length?+Math.min(...gap).toFixed(2):null,ok:a.every(x=>x.ty>=0&&x.ty<=3&&isFinite(x.d)&&x.d>=0)}});
   if(ton!=='running')console.log('  – nicht geprüft: Tonausgabe läuft in dieser Umgebung nicht ('+ton+'), Zombie-Stimmen im Spielverlauf ungeprüft');
   else check(zg.n>=Math.max(1,Math.floor(zg.spielzeit/5))&&zg.n<=zg.spielzeit/1.3+1&&zg.ok&&(zg.minPause===null||zg.minPause>=1.3),'Zombie-Stimmen: regelmäßig, aber kein Dauerlärm (mind. 1,3 s Abstand), mit Art und Entfernung',zg);
   // Neue Laute (ab 0.14.0-beta): Angriff, Aufstehen, Art-Geräusche – ausgelöst aus dem, was man sieht
