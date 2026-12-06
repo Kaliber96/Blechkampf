@@ -1580,7 +1580,7 @@ function gpGame(k){const s=GPS[k];if(!s.id)return;const E=b=>gpE(s,b);
   if(k===1){if(E(GPK.A))jumpQ[1]++;if(E(GPK.X))reloadQ[1]++;return}
   if(E(GPK.START)){escKey();return}
   const rkm=G.gm==='rak'&&rkMenuOn();
-  if(!rkm){if(E(GPK.A))jumpQ[0]++;if(E(GPK.X)){const me=localPlayers()[0];if(G.gm==='zm'&&me&&me.alive&&!me.down&&zmNear(me))useQ[0]++;else reloadQ[0]++}
+  if(!rkm){if(E(GPK.A))jumpQ[0]++;if(E(GPK.X)){const me=localPlayers()[0];if(me&&me.alive&&!me.down&&(G.gm==='zm'&&zmNear(me)||G.gm==='rak'&&rkWsWhy(me,rkWsNear(me))===''))useQ[0]++;else reloadQ[0]++}
     if(G.gm==='rak'&&G.rk){if(E(GPK.DOWN))rkMenu(true);if(E(GPK.RIGHT))rkTgNext()}}
   if(E(GPK.RB))abQ[0]++;if(E(GPK.Y))wsel(3);if(E(GPK.LB))gnQ[0]++;
   const lt=s.lt>.4;if(lt!==s.ltOn){s.ltOn=lt;adsPress(lt)}
@@ -1836,7 +1836,7 @@ for(const m of MAPS){for(const w of m.w)for(let q=0;q<4;q++)w[q]=Math.round(w[q]
   if(t==='f'){const hz=w[2]>=w[3],L=hz?w[2]:w[3],e=Math.round(L*.22),a=hz?[w[0],w[1],e,w[3]]:[w[0],w[1],w[2],e],b=hz?[w[0]+w[2]-e,w[1],e,w[3]]:[w[0],w[1]+w[3]-e,w[2],e],mid=hz?[w[0]+e,w[1],w[2]-2*e,w[3]]:[w[0],w[1]+e,w[2],w[3]-2*e];
     w.mid=mid;w.ends=[a,b];m.solid.push(a,b);m.parts.push({r:a,h0:0,h1:130},{r:b,h0:0,h1:130},{r:mid,h0:0,h1:WIN0},{r:mid,h0:WIN1,h1:130})}
   else{const top=t==='t'?w[5]:HGT[t];m.solid.push(w);m.parts.push({r:w,h0:0,h1:top});if(!m.zmap&&(t==='k'||t==='T'||t==='t')){w.fl=1;m.floors.push({r:w,h:top})}}}}
-for(const m of MAPS)if(m.rmap){m.rkb=rkBases(m);m.rkScrap=rkScrapSpots(m)}
+for(const m of MAPS)if(m.rmap){m.rkb=rkBases(m);m.rkScrap=rkScrapSpots(m);m.rkWs=rkStands(m)}
 const LOBBYMAP=MAPS.findIndex(m=>m.lobby);
 const spawns4=()=>[[140,140],[W-140,H-140],[W-140,140],[140,H-140]];
 const COLS=['#ff5a4e','#3ab0ff','#ffc23a','#6ee26e','#c77dff','#ff9f3a','#2ee6c8','#ff6fb5'];
@@ -1930,7 +1930,7 @@ let paused=false;
 const fps=()=>G.mode==='solo'||G.mode==='host'||G.mode==='netc';
 const inGame=()=>G.mode!=='demo';
 
-function mkP(i,o){if(o.wp&&classicOn())o={...o,wp:classicWp(o.wp)};const col=COLS[i%COLS.length];return{i,name:o.name,tag:o.tag||'',col,human:!!o.human,local:o.local?1:0,li:o.li||0,score:0,kills:0,deaths:0,team:o.team|0,ups:{},st:applyLoadout(base(),o.wp),wp:wpArr(o.wp),ws:o.ws|0,tr:o.tr|0,kf:o.kf|0,dn:o.dn|0,sk:o.sk|0,ht:o.ht|0,rk:o.rk!=null?clamp(o.rk|0,0,RANKS.length-1):o.local?myRank():o.diff?({leicht:0,normal:2,schwer:4}[o.diff]||0)+(Math.random()<.5?1:0):0,
+function mkP(i,o){if(o.wp&&(classicOn()||rkWpOn()))o={...o,wp:classicWp(o.wp)};const col=COLS[i%COLS.length];return{i,name:o.name,tag:o.tag||'',col,human:!!o.human,local:o.local?1:0,li:o.li||0,score:0,kills:0,deaths:0,team:o.team|0,ups:{},st:applyLoadout(base(),o.wp),wp:wpArr(o.wp),ws:o.ws|0,tr:o.tr|0,kf:o.kf|0,dn:o.dn|0,sk:o.sk|0,ht:o.ht|0,rk:o.rk!=null?clamp(o.rk|0,0,RANKS.length-1):o.local?myRank():o.diff?({leicht:0,normal:2,schwer:4}[o.diff]||0)+(Math.random()<.5?1:0):0,
   bot:o.human?null:{diff:o.diff,t:0,tgt:null,los:false,strafe:Math.random()<.5?1:-1,err:0},x:0,y:0,z:0,vz:0,vx:0,vy:0,aim:0,hp:100,alive:false,flash:0,orbA:0,slowT:0,poT:0}}
 
 /* ---------- Waffen, Aufsätze, Panzerung ---------- */
@@ -1973,6 +1973,8 @@ const myCos=()=>({ws:opt.wsk|0,tr:opt.trl|0,kf:opt.kfx|0,dn:opt.dnc|0,wp:myWp()}
 // intern ebenfalls als Rundenmodus, zählt aber nicht als Klassik; der Gast bekommt die Waffen vom Gastgeber und ändert nichts selbst.)
 function classicOn(){return G.gm==='rounds'&&opt.gm==='rounds'&&(G.mode==='solo'||G.mode==='duo'||G.mode==='host')}
 function classicWp(w){const a=wpArr(w);a[0]=0;a[1]=a[2]=a[3]=a[4]=0;return a}
+// Raketenkrieg (seit 0.23): Auch hier starten alle mit dem Blaster ohne Aufsätze. Bessere Waffen gibt es im Match an den Waffenständern.
+function rkWpOn(){return G.gm==='rak'&&(G.mode==='solo'||G.mode==='host')}
 function myWp(){const w=myWp0(),a=opt.abil|0;w[7]=a&&abOwn(a)?a:0;return w}
 function myWp0(){const wi=WPN.findIndex(w=>w.id===opt.wpn);const i=wi>0&&PROG.wo&&PROG.wo[opt.wpn]?wi:0;const a=(opt.wat&&opt.wat[WPN[i].id])||[0,0,0,0];return wpArr([i,...a,PROG.arm&&PROG.arm.v&&PROG.arm.v.includes(opt.vest|0)?opt.vest|0:0,PROG.arm&&PROG.arm.h&&PROG.arm.h.includes(opt.helm|0)?opt.helm|0:0])}
 function botWp(){const D=opt.diff||'normal',mx=D==='leicht'?3:D==='normal'?6:WPN.length;const i=(Math.random()*mx)|0;return[i,(Math.random()*3)|0,(Math.random()*3)|0,(Math.random()*3)|0,(Math.random()*3)|0,D==='schwer'?(Math.random()*3)|0:0,0]}
@@ -2587,7 +2589,7 @@ function gnMax(){const g=G.gm;return G.mode==='demo'||g==='gg'||g==='lobby'?0:g=
 function throwGren(p,dist){if(G.state!=='play'||!p.alive||p.down||frozen(p)||(p.gn|0)<=0||p.gnCd>0)return false;
   p.gn--;p.gnCd=GN.cd;const D=clamp(dist||480+(p.pt||0)/PMAX*320,180,800),T=.55+.5*(D-180)/620,h0=Math.max(20,gunH(p)),a=p.aim;
   G.grens.push({x:p.x,y:p.y,vx:Math.cos(a)*D*3,vy:Math.sin(a)*D*3,r:8,t:GN.fuse,th:1,h:h0,vh:(490*T*T-h0)/T,o:p,ci:p.i});sfx('gren',p.x,p.y);return true}
-function respawn(p){if(G.gm==='bz'&&G.mode!=='netc')bzArm(p);const[x,y]=p.home||spawnPoint(p,false),st=p.st;Object.assign(p,{x,y,gn:gnMax(),gnCd:0,z:0,vz:0,fz:0,fzv:0,vx:0,vy:0,kx:0,ky:0,hp:st.maxHp,alive:true,ammo:st.mag,rl:0,jl:st.jumps,shUp:st.shield>0,shT:0,slowT:0,poT:0,stunT:0,adrT:0,flash:0,spP:1.6,phxUsed:false,nitT:0,healT:0,domeT:0,domeN:0,radT:0,beamT:.9,aim:Math.atan2(H/2-y,W/2-x),fresh:true});ring(x,y,st.radius+22,p.col,.45);burst(x,y,p.col,16,240,.4,3,30);if(p.local)sfx('go');renderHud()}
+function respawn(p){if(G.gm==='bz'&&G.mode!=='netc')bzArm(p);if(G.gm==='rak'&&G.mode!=='netc'&&p.wp&&p.wp[0]){rkWpSet(p,0);if(isMe(p))G.rkMsg={t:2.6,txt:'Wieder mit dem Blaster – neue Waffen gibt es an den Waffenständern'}}const[x,y]=p.home||spawnPoint(p,false),st=p.st;Object.assign(p,{x,y,gn:gnMax(),gnCd:0,z:0,vz:0,fz:0,fzv:0,vx:0,vy:0,kx:0,ky:0,hp:st.maxHp,alive:true,ammo:st.mag,rl:0,jl:st.jumps,shUp:st.shield>0,shT:0,slowT:0,poT:0,stunT:0,adrT:0,flash:0,spP:1.6,phxUsed:false,nitT:0,healT:0,domeT:0,domeN:0,radT:0,beamT:.9,aim:Math.atan2(H/2-y,W/2-x),fresh:true});ring(x,y,st.radius+22,p.col,.45);burst(x,y,p.col,16,240,.4,3,30);if(p.local)sfx('go');renderHud()}
 function dummyInput(p,dt){if(p.dummy===2){const x0=p.home[0];const tx=x0+Math.sin(G.time*.9)*280;return{mx:clamp((tx-p.x)/120,-1,1),my:0,fire:false,aim:Math.PI/2}}return{mx:0,my:0,fire:false,aim:Math.PI/2}}
 function addDummies(){const P=[[500*1.25,170*1.25,1],[800*1.25,150*1.25,1],[1100*1.25,170*1.25,1],[800*1.25,245*1.25,2]];for(const[x,y,k]of P){const d=mkP(G.players.length,{name:k===2?'Wanderscheibe':'Zielscheibe',sk:0,ht:0,rk:0});d.dummy=k;d.home=[x,y];d.col='#d9dde6';d.tag='';G.players.push(d)}}
 const PKEVERY=60;
@@ -2806,7 +2808,7 @@ function moveStep(p,inp,dt){
   acc=air?4.5:(Math.hypot(tx,ty)>Math.hypot(p.vx,p.vy)?10:15),f=1-Math.exp(-acc*dt);p.vx+=(tx-p.vx)*f;p.vy+=(ty-p.vy)*f}
 function sim(dt){const P=G.players;
   for(const p of P){if(!p.alive||p.down){if(p.local)gnQ[p.li||0]=0;else if(p.remote)p.lastG=null;if(p.alive)zmDownTick(p,dt);continue}const s=p.st;
-    const inp=p.human?humanInput(p):p.dummy?dummyInput(p,dt):botInput(p,dt);if(inp.use&&G.gm==='zm')zmUse(p);if(inp.wsw>=0)zmSwitch(p,inp.wsw);p.ads=!!inp.ads;
+    const inp=p.human?humanInput(p):p.dummy?dummyInput(p,dt):botInput(p,dt);if(inp.use){if(G.gm==='zm')zmUse(p);else if(G.gm==='rak')rkWsUse(p)}if(inp.wsw>=0)zmSwitch(p,inp.wsw);p.ads=!!inp.ads;
     if(inp.aim!=null)p.aim=inp.aim;if(inp.pt!=null)p.pt=inp.pt;
     if(inp.jump)p.jbuf=.16;if(p.jbuf>0){if(tryJump(p))p.jbuf=0;else p.jbuf-=dt}physZ(p,dt);p.cr=!!inp.crouch&&p.z<=0;
     moveStep(p,inp,dt);
@@ -5489,7 +5491,7 @@ function clientTick(dt){NET.pmap=peersMap();const h=hostPeer(),me=myPeer();
   // eigene Eingabe: sofort selbst bewegen, Host korrigiert sanft
   const mine=G.players.find(p=>p.tag==='DU');
   if(mine&&mine.alive&&(G.state==='play'||G.state==='count')){applyLook(mine,0,dt);const i=localInput(mine);if(i.jump){NET.jc++;tryJump(mine)}
-    if(i.reload)NET.rc=(NET.rc||0)+1;if(i.gren&&G.state==='play'&&!mine.down)NET.gnc=(NET.gnc||0)+1;if(i.abil)abClient(mine);if(i.use)NET.uc=(NET.uc||0)+1;mine.cr=!!i.crouch&&mine.z<=0;mine.ads=!!i.ads;if(G.state==='play'&&!mine.down){moveStep(mine,i,dt);mine.x+=mine.vx*dt;mine.y+=mine.vy*dt;collide(mine)}
+    if(i.reload)NET.rc=(NET.rc||0)+1;if(i.gren&&G.state==='play'&&!mine.down)NET.gnc=(NET.gnc||0)+1;if(i.abil)abClient(mine);if(i.use){NET.uc=(NET.uc||0)+1;if(G.gm==='rak')rkWsTry(mine)}mine.cr=!!i.crouch&&mine.z<=0;mine.ads=!!i.ads;if(G.state==='play'&&!mine.down){moveStep(mine,i,dt);mine.x+=mine.vx*dt;mine.y+=mine.vy*dt;collide(mine)}
     physZ(mine,dt);
     // Höhe: Steht der eigene Roboter beim Host auf einer Kiste, Stufe oder Plattform (oder am Boden) und hier nicht, folgt er nach kurzer Zeit dem Host.
     // Die Frist beginnt neu, sobald sich eine der beiden Höhen ändert – so stört es nicht beim Treppensteigen mit Verzögerung.
@@ -6547,6 +6549,8 @@ const RKR=[
 const RKD={hp:150,spd:110,L:30,up:.9,cd:.7,rng:170,see:320,ht:95,max:18};
 // Versorgungsabwurf (seit 0.22): T Sinkzeit am Fallschirm (s), v Schrott (vR im Endspurt), life so lange liegt die Kiste nach der Landung, erst/next Abstand der Abwürfe (s)
 const RKA={T:8,v:400,vR:600,life:40,erst:[95,115],next:[80,110]};
+// Waffenständer (seit 0.23): wi Waffe (Nummer in WPN), p Preis in Schrott, c Leuchtfarbe (Farben der Seltenheit wie im Arsenal); RKWR: so nah muss man ran
+const RKW=[{wi:3,p:150,c:'#5fd46a'},{wi:2,p:200,c:'#5fd46a'},{wi:4,p:300,c:'#3ab0ff'},{wi:5,p:300,c:'#3ab0ff'},{wi:7,p:400,c:'#b46bff'},{wi:8,p:450,c:'#ffb02e'}],RKWR=95;
 const RKINC=5,RKSTART=300,RKRESP=5,RKLIM=720,RKRUSH=240,RKCW=220,RKEMP=12,RKREP=30;
 const rkCoreHp=(a,ts)=>a===2?2500*(ts===3?3:2):4000;
 // Endspurt: In den letzten 4 Minuten gibt es doppelt so viel Schrott – damit am Ende eher eine Basis fällt, statt dass die Zeit entscheidet
@@ -6586,6 +6590,14 @@ function rkBases(m){const W1=Math.round(m.sz[0]*MSC),H1=Math.round(m.sz[1]*MSC),
 function rkScrapSpots(m){const W0=m.sz[0],H0=m.sz[1],W1=Math.round(W0*MSC),H1=Math.round(H0*MSC),q=[[1000,300],[1650,330],[2450,330],[1130,900],[1560,1250],[2420,1700],[700,1120],[330,1460],[1330,1620],[2560,880],[2090,600]],out=[];
   for(const[x,y]of q)if(!(m.rk6&&x>2300&&y<800))for(const[mx,my]of[[0,0],[1,0],[0,1],[1,1]]){const a=[Math.round((mx?W0-x:x)*MSC),Math.round((my?H0-y:y)*MSC)];if(!out.some(b=>Math.hypot(a[0]-b[0],a[1]-b[1])<60))out.push(a)}
   return out.filter(([x,y])=>x>0&&y>0&&x<W1&&y<H1)}
+
+// Waffenständer (seit 0.23), Planmaße wie in rkPlan: k Nummer in RKW. Billige Waffe in jeder Basis (Ecke zwischen den beiden Toren),
+// MP5 bei den Ruinen am Rand, AK-47 in den Hütten, M4A1 zwischen Dorf und Platz, Scharfschützengewehr und LMG auf dem Platz in der Mitte.
+// Gespiegelt wie die Karte, damit jede Basis dieselben Wege hat. Fassung mit 6 Basen: dazu je ein Ständer in den beiden mittleren Basen.
+function rkStands(m){const W0=m.sz[0],H0=m.sz[1],out=[],add=(k,x,y)=>{const a=[Math.round(x*MSC),Math.round(y*MSC)];if(!out.some(q=>Math.hypot(q.x-a[0],q.y-a[1])<40))out.push({i:out.length,k,x:a[0],y:a[1]})};
+  for(const[k,x,y]of[[0,704,672],[1,512,1750],[2,1820,992],[3,2800,1000],[5,2800,1432],[4,2520,1750]])for(const[mx,my]of[[0,0],[1,0],[0,1],[1,1]])add(k,mx?W0-x:x,my?H0-y:y);
+  if(m.rk6){add(0,2480,688);add(0,W0-2480,H0-688)}
+  return out}
 const rkOn=()=>G.gm==='rak'&&!!G.rk;
 const rkSideOf=p=>p&&p.rkS!=null?p.rkS|0:-1;
 function rkMe(){const me=localPlayers()[0];return me&&G.rk?me:null}
@@ -6797,6 +6809,32 @@ function rkFlak(s,b,dt){const R=G.rk;let best=null,bd=1e9;const P={};for(const r
   const d3=Math.hypot(bd,P.h-170);R.fs.push({rid:best.id,x:b.x,y:b.y,t:0,T:clamp(d3/2600,.2,.8),s:s.i,p:rkFlakP(s)});b.fT=G.time;rkFx('flak',b.x,b.y,best.id);ev(26,b.x,b.y,best.id)}
 function rkKill(t,src){if(!G.rk||!src||src===t||!rkFoeSide(src,G.rk.sides[rkSideOf(t)]))return;rkGive(src,50,t.x,t.y)}
 function rkCanRespawn(p){const R=G.rk;const s=R&&R.sides[rkSideOf(p)];return!!s&&!s.out&&!R.over}
+/* Waffenständer (seit 0.23): hingehen und E drücken (Handy: KAUFEN, Controller: X), bezahlt wird mit Schrott. Die Waffe hält bis zum nächsten Tod. */
+// Waffe setzen: gekaufte Waffe oder nach dem Tod wieder der Blaster (Weste und Helm bleiben); volles Magazin
+function rkWpSet(p,wi){const w=wpArr(p.wp),hp=p.hp;w[0]=wi;w[1]=w[2]=w[3]=w[4]=0;p.wp=w;p.st=applyLoadout(base(),p.wp);p.baseSt=null;if(p.alive)p.hp=Math.min(p.st.maxHp,hp==null?p.st.maxHp:hp);
+  p.ammo=p.st.mag;p.rl=0;p.cool=Math.max(p.cool||0,.25);if(G.mode==='host')netSendRoster()}
+// nächster Ständer in Reichweite (oder null)
+function rkWsNear(p){const L=G.map&&G.map.rkWs;if(!p||!L||!G.rk)return null;let b=null,bd=RKWR;for(const q of L){const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;b=q}}return b}
+// '' = kaufen geht, sonst der Grund: 'aus' (gerade nicht möglich), 'hat' (diese Waffe hat man schon), 'geld' (zu wenig Schrott)
+function rkWsWhy(p,q){const R=G.rk,W=q&&RKW[q.k];if(!W||!p||!p.alive||!R||R.over||G.state!=='play')return'aus';const s=R.sides[rkSideOf(p)];if(!s||s.out)return'aus';
+  if(((p.wp&&p.wp[0])|0)===W.wi)return'hat';if((p.cash|0)<W.p)return'geld';return''}
+function rkWsBuy(p,q){const why=rkWsWhy(p,q);if(why)return why;const W=RKW[q.k];rkPay(p,W.p);rkWpSet(p,W.wi);rkWsFx(q,p);ev(34,q.x,q.y,q.i,p.i);return''}
+// Einzelspiel und Host: Taste E am Ständer
+function rkWsUse(p){const q=rkWsNear(p);if(!q)return;const why=rkWsBuy(p,q);if(why&&isMe(p))rkWsDeny(why,q,p)}
+// Gast: Gründe gleich selbst anzeigen; gekauft wird beim Host, die Meldung dazu kommt mit Ereignis 34
+function rkWsTry(p){const q=rkWsNear(p);if(!q)return;const why=rkWsWhy(p,q);if(why)rkWsDeny(why,q,p)}
+function rkWsDeny(why,q,p){if(why==='aus')return;const W=RKW[q.k];G.rkMsg={t:2,txt:why==='hat'?'Hast du schon: '+WPN[W.wi].n:'Zu wenig Schrott – noch '+Math.max(0,W.p-((p&&p.cash)|0))+' fehlen',bad:1};sfx('empty')}
+// Kauf am Ständer: Funken und Ton für alle, Abzug und Meldung nur beim Käufer
+function rkWsFx(q,p){const W=RKW[q.k];burst(q.x,q.y,W.c,18,260,.5,3,110);ring(q.x,q.y,70,W.c,.4);sfx('rldone',q.x,q.y);(G.rkWsT||(G.rkWsT={}))[q.i]=G.time;
+  if(p&&isMe(p)){txt(q.x,q.y,'−'+W.p+' Schrott','#ffd23a',18,150);G.rkMsg={t:2.2,txt:opt.lang==='en'?WPN[W.wi].n+' bought!':WPN[W.wi].n+' gekauft!'};sfx('zbuy')}}
+// Bots: Liegt ein Ständer mit einer besseren Waffe nicht zu weit weg und bleibt danach noch Schrott übrig, gehen sie hin und kaufen.
+// Angreifer nehmen weitere Wege in Kauf als Verteidiger. true = Bot läuft gerade zu einem Ständer.
+function rkBotWs(p,b){const L=G.map&&G.map.rkWs,R=G.rk;if(!L||!R)return false;const cw=(p.wp&&p.wp[0])|0;
+  if(!(b.wsT>G.time)){b.wsT=G.time+rnd(2.5,4.5);b.ws=null;const cur=RKW.find(W=>W.wi===cw),cp=cur?cur.p:0,res={leicht:300,normal:200,schwer:120}[b.diff]||200;
+    if(R.t>20&&Math.random()<({leicht:.35,normal:.55,schwer:.75}[b.diff]||.55)){let bd=b.rkRole==='atk'?1500:800;for(const q of L){const W=RKW[q.k];if(W.p<=cp||(p.cash|0)<W.p+res)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;b.ws=q}}}}
+  const q=b.ws;if(!q)return false;const W=RKW[q.k];if((p.cash|0)<W.p||cw===W.wi){b.ws=null;return false}
+  if(Math.hypot(q.x-p.x,q.y-p.y)<RKWR*.7){rkWsBuy(p,q);b.ws=null;b.wsT=G.time+rnd(8,14);return false}
+  b.tgt=null;b.wpX=q.x;b.wpY=q.y;b.wpT=4;b.los=false;return true}
 // Zeit um: Die Basis mit dem meisten Leben (in Prozent) gewinnt
 function rkTimeUp(){const R=G.rk;if(!R||R.over)return;R.over=true;const al=R.sides.filter(s=>!s.out).sort((a,b)=>b.hp/b.mhp-a.hp/a.mhp);const w=al[0],tie=al[1]&&Math.abs(al[1].hp/al[1].mhp-w.hp/w.mhp)<.001;
   toast(tie?'Zeit um! Unentschieden.':'Zeit um! '+(R.a===2?'Team '+RKSN[w.i]:rkTeamName(w))+' hat die stärkste Basis.',2600);if(!w||tie){endDM(-1,null);return}if(R.a===2)endDM(w.i);else endDM(-1,rkOwner(w))}
@@ -6814,6 +6852,8 @@ function rkBotPick(p,b,t0,s0){const keep=t=>{b.tgt=t;b.seeT=t&&t===t0?s0:0};cons
   for(const d of R.D||[]){if(d.dead||d.to!==my.i||d.t<RKD.up)continue;const q=Math.hypot(d.x-my.x,d.y-my.y);if(q<950&&q<td){td=q;thr=rkBotProxy(d)}}
   if(thr&&(b.rkRole==='def'||dHome<1500)){keep(thr);b.los=los(p,thr);if(b.los){b.lsx=thr.x;b.lsy=thr.y;b.lsT=3}return}
   const n0=b.tgt;if(n0&&!n0.rkT&&n0.alive&&b.los&&Math.hypot(n0.x-p.x,n0.y-p.y)<650)return;
+  // Waffenständer: eine bessere Waffe holen, wenn einer in der Nähe ist und genug Schrott übrig bleibt
+  if(rkBotWs(p,b))return;
   // Versorgungsabwurf: kurz vor der Landung hinlaufen, wenn er nicht zu weit weg ist
   const AD=R.A;if(AD&&AD.t>AD.T-4&&Math.hypot(AD.x-p.x,AD.y-p.y)<(b.rkRole==='atk'?2600:1500)){b.tgt=null;b.wpX=AD.x;b.wpY=AD.y;b.wpT=4;b.los=false;return}
   // Schrott in der Nähe einsammeln
@@ -6824,7 +6864,7 @@ function rkBotPick(p,b,t0,s0){const keep=t=>{b.tgt=t;b.seeT=t&&t===t0?s0:0};cons
     const t=st?rkPseudo(st,'b'):rkPseudo(es,'core');if(t!==t0)b.lsT=0;keep(t);b.los=rkSee(p,t);return}
   // Verteidiger: in der Nähe der eigenen Basis bleiben
   b.tgt=null;b.los=false;if(!b.wpX||Math.hypot(b.wpX-my.x,b.wpY-my.y)>520||Math.hypot(b.wpX-p.x,b.wpY-p.y)<90||G.block[cellOf(b.wpX,b.wpY)]){for(let k=0;k<8;k++){const a=my.f+rnd(-1.4,1.4),r=rnd(200,460),x=my.x+Math.cos(a)*r,y=my.y+Math.sin(a)*r;b.wpX=x;b.wpY=y;b.wpT=rnd(3,6);if(!G.block[cellOf(x,y)])break}}}
-function rkBotShop(p){const R=G.rk;const s=R.sides[rkSideOf(p)];if(!s||s.out||R.over)return;const b=p.bot;if(!b)return;if(b.rkShop>G.time)return;b.rkShop=G.time+({leicht:3.2,normal:2,schwer:1.2}[b.diff]||2)*rnd(.7,1.3);
+function rkBotShop(p){const R=G.rk;const s=R.sides[rkSideOf(p)];if(!s||s.out||R.over)return;const b=p.bot;if(!b)return;if(b.rkShop>G.time)return;b.rkShop=G.time+({leicht:3.2,normal:2,schwer:1.2}[b.diff]||2)*rnd(.7,1.3);if(b.ws&&(p.cash|0)<RKW[b.ws.k].p+400)return;
   const cnt=k=>s.slots.filter(q=>q.b&&q.b.ty===k).length,c=p.cash|0,T=R.t,free=s.slots.some(q=>!q.b),inc=R.R.some(r=>r.to===s.i);
   let tg=b.rkTg;if(!(tg>=0)||!R.sides[tg]||R.sides[tg].out||tg===s.i)tg=rkTarget(p);
   const buy=k=>rkBuy(p,k,tg)==='';
@@ -6913,7 +6953,8 @@ function rkPlayEv(t,e,x,y){const P=G.players;
   else if(t===30){const p=P[+e[5]];if(p&&p.tag==='DU'){localHit(p,{x,y},+e[4]||0,false);sfx('hm');txt(x,y,String(Math.round(+e[4]||0)),'#ffd27a',18,(+e[6]||60)+40)}}
   else if(t===31)rkFx('up',x,y,+e[4]|0,+e[5]|0);
   else if(t===32)rkFx('rbd',x,y,+e[4]|0,+e[5]|0);
-  else if(t===33)rkFx('drop',x,y,+e[4]|0,+e[5]|0)}
+  else if(t===33)rkFx('drop',x,y,+e[4]|0,+e[5]|0);
+  else if(t===34){const q=G.map&&G.map.rkWs&&G.map.rkWs[+e[4]|0];if(q)rkWsFx(q,P[+e[5]])}}
 
 /* Online: Stand für die Gäste (kompakte Zahlenlisten, damit das Paket klein bleibt) */
 function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[],V=[];
