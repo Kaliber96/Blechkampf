@@ -50,9 +50,10 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
       for(let yy=0;yy<w;yy+=3)for(let xx=0;xx<w;xx+=3){const i=(yy*w+xx)*4;if(d[i+3]>60&&d[i]>200&&d[i+1]<120&&d[i+2]<110)red++}out.push(red);await new Promise(r=>setTimeout(r,120))}return out}));
   check(warn>=4,'Warnzeichen am Fadenkreuz zeigt in Richtung der scharfen Granate',warn+' rote Punkte');
   const self=await p.evaluate(()=>{const m=__T.me(),g=__T.G().grens.find(g=>g.th);if(!g)return null;m.x=g.x;m.y=g.y;m.vx=m.vy=0;return m.hp});
-  await wait(p,()=>!__T.G().grens.some(g=>g.th),4000);
+  // bis zu 8 s warten: Ist der Testrechner stark ausgelastet, läuft die Spielzeit langsamer als die echte Zeit (sonst wird zu früh nachgeschaut)
+  const knall2=await wait(p,()=>!__T.G().grens.some(g=>g.th),8000);
   const selfN=await p.evaluate(()=>Math.round(__T.me().hp));
-  check(self!=null&&self-selfN>=15&&self-selfN<=30,'Eigene Granate trifft einen selbst schwächer (35 %)',{vorher:self,nachher:selfN});
+  check(self!=null&&!!knall2&&self-selfN>=15&&self-selfN<=30,'Eigene Granate trifft einen selbst schwächer (35 %)',{vorher:self,nachher:selfN,knall:!!knall2});
   await p.waitForTimeout(900);await p.keyboard.press('KeyG');await p.waitForTimeout(300);
   check(await p.evaluate(()=>!__T.G().grens.some(g=>g.th)&&__T.me().gn===0),'Ohne Granaten passiert bei G nichts');
   check(await p.evaluate(()=>{const m=__T.me();__T.respawn(m);return m.gn})===2,'Nach dem Wiedereinstieg wieder 2 Granaten');

@@ -21,7 +21,7 @@
 
 **So funktioniert es**
 - Die Explosionen werden nicht mehr jedes Mal aus einfachen Tönen zusammengesetzt. Es sind fertig berechnete Klänge: 6 Arten, die häufigen in 2 Varianten, zusammen 9.
-- Das Spiel berechnet sie beim Start eines Raketenkriegs im Hintergrund, in kleinen Häppchen mit Pausen dazwischen (auf einem schnellen PC je etwa 4 Millisekunden), damit nichts ruckelt. Sie brauchen etwa 6 MB Speicher.
+- Das Spiel berechnet sie beim Start eines Raketenkriegs im Hintergrund, in kleinen Häppchen mit Pausen dazwischen (auf einem schnellen PC jeweils nur wenige Millisekunden), damit nichts ruckelt. Sie brauchen etwa 6 MB Speicher.
   - Zuerst kommen die Explosionen, die früh im Match vorkommen (Spatz, Schwarm, Abschuss, Hammer), Titan und zerstörte Basis zuletzt.
   - Ist eine Variante beim Einschlag noch nicht fertig, spielt eine fertige derselben Art. Nur wenn es noch gar keine gibt, rechnet das Spiel sie sofort aus. Das kann auf langsamen Geräten einmal kurz stocken.
 - Lautstärke: Am lautesten Punkt sind die neuen Explosionen etwa so laut wie die alten (der Ton des Spiels hat eine Begrenzung, damit nichts übersteuert). Sie dauern aber länger und haben mehr Wumms.
@@ -44,17 +44,20 @@
 - Vorher-Nachher-Hörproben gingen an Kaliber96.
 
 **Tests**
-- `tests/raketen.js`: neuer Abschnitt „Neu in 0.22.1: Explosions-Ton“ mit 10 Prüfungen, dazu 1 neue Prüfung bei „Sieg und Niederlage“.
+- `tests/raketen.js`: neuer Abschnitt „Neu in 0.22.1: Explosions-Ton“ mit 10 Prüfungen, dazu 1 neue Prüfung bei „Sieg und Niederlage“. Insgesamt 118 Prüfungen, bestanden.
   - Beim Start eines Raketenkriegs werden die 9 Klänge im Hintergrund berechnet, nicht alle auf einmal, die früh gebrauchten zuerst. Fehlt eine Variante noch, spielt eine fertige derselben Art.
-  - Alle 9 Klänge: gültige Werte, nichts übersteuert (Spitze höchstens 0,95), kräftiger Anfang. Je größer die Explosion, desto länger der Klang: Abschuss in der Luft 2,2 s, klein 2,4 s, mittel 3,2 s, groß 4,2 s, Titan 6 s, Kern 7,5 s (jeweils mit dem leisen Ausklingen).
+  - Alle 9 Klänge: gültige Werte, nichts übersteuert (Spitze höchstens etwa 0,95, erlaubt ist 1), kräftiger Anfang. Je größer die Explosion, desto länger der Klang: Abschuss in der Luft 2,2 s, klein 2,4 s, mittel 3,2 s, groß 4,2 s, Titan 6 s, Kern 7,5 s (jeweils mit dem leisen Ausklingen).
   - Sie klingen ab: 1 Sekunde nach dem Knall sind sie deutlich leiser als am Anfang, am Ende fast still.
   - Gut ein Fünftel bis knapp ein Drittel der Klang-Energie liegt zwischen 150 und 1.500 Hz (den Bereich spielen auch kleine Lautsprecher), es ist also nicht nur tiefes Grollen.
   - Dieselbe Explosion aus 3.500 statt aus 200 Einheiten Entfernung hat nur noch etwa ein Fünftel der Höhen, klingt also dumpfer.
   - Je Rakete die passende Explosion: Schwarm 6× klein, Spatz und Tarnkappe mittel, Hammer groß, Titan riesig, Robo-Kapsel klein. Abschuss in der Luft und zerstörtes Bauwerk haben eigene. Bei Raketen kein Granaten-Knall mehr dazu, normale Granaten knallen wie bisher.
   - Basis zerstört: Kern-Explosion, danach zwei kleine, eine mittlere Folgeexplosion und der Schlussknall.
-  - Im Test dauerte die Vorberechnung aller 9 Klänge 44 Sekunden, weil der Test-Browser ohne Grafikkarte nur sehr wenige Bilder pro Sekunde schafft. Die reine Rechenzeit liegt hier bei etwa 0,3 Sekunden.
-- `tests/raketen-online.js`: neue Prüfung: Der Gast hört beim Einschlag einer Rakete die neue Explosion, ohne Granaten-Knall. Einzeln gelaufen: 35 Prüfungen, bestanden.
-- **Alle Spiel-Tests** (`npm test`, 17 Testdateien): ERGEBNIS
+  - Im Test dauerte die Vorberechnung aller 9 Klänge 44 bis 56 Sekunden, weil der Test-Browser ohne Grafikkarte nur sehr wenige Bilder pro Sekunde schafft. Die reine Rechenzeit liegt hier bei etwa einer halben Sekunde, der längste einzelne Rechenschritt bei etwa 5 Millisekunden.
+- `tests/raketen-online.js`: neue Prüfung: Der Gast hört beim Einschlag einer Rakete die neue Explosion, ohne Granaten-Knall. Insgesamt 35 Prüfungen, bestanden.
+- **Alle Spiel-Tests** (`npm test`, 17 Testdateien, gut 45 Minuten): 15 Testdateien bestanden. Zwei liefen im Gesamtlauf nicht sauber durch, beide wegen der Auslastung des Testrechners, nicht wegen des neuen Tons:
+  - `tests/sechs.js` brach gleich am Anfang ab: Eines der sechs Spielfenster brauchte länger als 30 Sekunden zum Laden.
+  - `tests/granate.js`: Bei „Eigene Granate trifft einen selbst schwächer“ schaute der Test zu früh nach. Er wartete nur 4 Sekunden auf den Knall, unter Last läuft die Spielzeit aber langsamer als die echte Zeit. Der Test wartet jetzt bis zu 8 Sekunden und zeigt an, ob der Knall schon war.
+  - Beide einzeln wiederholt: bestanden (49 und 34 Prüfungen). Zusammen mit dem Gesamtlauf sind das 805 bestandene Prüfungen.
   - `npm run test:maus` und `npm run test:dienst` liefen nicht: Maus, Zielen, Pause, Lobby und Freunde sind in dieser Version unverändert.
 - **Nicht geprüft:**
   - Wie die Explosionen klingen, ist nur gemessen, nicht angehört. Die Hörproben zum Vergleich hat Kaliber96 bekommen.
