@@ -1,10 +1,11 @@
-// Wurfgranate (seit 0.21) und abgeschwächte Geisterkugeln. Aufruf: node tests/granate.js
+// Wurfgranate (seit 0.21), abgeschwächte Geisterkugeln und abgeschwächter Zielsuchkopf. Aufruf: node tests/granate.js
 // Geprüft: Taste G wirft, die Anzahl zählt herunter (bei 0 kein Wurf mehr), die Granate fliegt im Bogen und landet,
 // sie zündet nach gut 1,7 s und trifft einen Gegner daneben stark, einen selbst schwächer. Nach dem Wiedereinstieg wieder voll.
 // Anzahl je Spielart (Deathmatch 2, Klassik 1, Gun Game keine, Zombies jede Welle wieder 2). Warnzeichen am Fadenkreuz.
 // G im Countdown, im Tod oder in der Pause verfällt (danach fliegt nichts von selbst). Am Handy: eigener Granaten-Knopf. Geisterkugeln: Jede Wand halbiert den Schaden (einmal je Wand).
+// Zielsuchkopf: lenkt zu einem Gegner knapp neben der Flugbahn, aber nicht mehr zu einem weiter außen.
 const L=require('./lib'),{check,done}=L;
-const hook=s=>s.replace('window.__T={','window.__T={GN,toMenu:()=>toMenu(),pause:on=>togglePause(on),gnMax:()=>gnMax(),respawn:p=>respawn(p),btns:()=>btns(),PMAX,ghostShot:(a,x,y)=>{const p=localPlayers()[0],o=p.st.ghost;p.st.ghost=1;const b=mkBullet(p,a,x,y);p.st.ghost=o;b.h=40;b.vh=0;G.bullets.push(b);return b},wallAt:(x,y,r,h)=>wallAt(x,y,r,h),');
+const hook=s=>s.replace('window.__T={','window.__T={GN,toMenu:()=>toMenu(),pause:on=>togglePause(on),gnMax:()=>gnMax(),respawn:p=>respawn(p),btns:()=>btns(),PMAX,ghostShot:(a,x,y)=>{const p=localPlayers()[0],o=p.st.ghost;p.st.ghost=1;const b=mkBullet(p,a,x,y);p.st.ghost=o;b.h=40;b.vh=0;G.bullets.push(b);return b},homeShot:(a,x,y,hm)=>{const p=localPlayers()[0],o=p.st.homing;p.st.homing=hm;const b=mkBullet(p,a,x,y);p.st.homing=o;b.h=40;b.vh=0;G.bullets.push(b);return b},wallAt:(x,y,r,h)=>wallAt(x,y,r,h),floorAt:(x,y,z)=>floorAt(x,y,z),WH:()=>[W,H],');
 const LS={'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',nick:'Test',gfx:'schnell',dmb:1,bots:1,diff:'leicht'})};
 const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
 (async()=>{
@@ -100,6 +101,23 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
   check(!!gh,'Testwand gefunden, Geisterkugel abgefeuert',gh&&gh.w);
   const ghR=await wait(p,()=>{const q=window.__gb;if(!q)return null;const b=q.b;const past=Math.cos(q.a)*(b.x-q.x1)+Math.sin(q.a)*(b.y-q.y1)>0;return past||b.dead?{f:+(b.dmg/q.d0).toFixed(3),dead:!!b.dead,past}:null},3000);
   check(!!ghR&&ghR.past&&Math.abs(ghR.f-.5)<.01,'Nach einer Wand hat die Kugel noch die Hälfte des Schadens',ghR);
+  // Zielsuchkopf (1 Stufe): Gegner 2 m vor der Kugel, einmal 0,3 rad (17°) neben der Flugbahn, einmal 0,55 rad (32°).
+  // Seit 0.21 sucht die Kugel nur noch bis 0,45 rad (26°) zur Seite, vorher bis 0,6 rad (34°). Die Wartezeit vor dem Lenken ist hier übersprungen.
+  const hmR=await p.evaluate(async()=>{const G=__T.G();G.admFreeze=true;const bot=G.players.find(q=>q.bot&&q.alive);if(!bot)return null;
+    const raf=()=>new Promise(r=>requestAnimationFrame(()=>r())),[W,H]=__T.WH();
+    // freie, ebene Stelle (Boden auf Höhe 0, keine Wand in Kugelhöhe) mit freien Bahnen zu beiden Gegner-Plätzen
+    const frei=(x,y)=>x>60&&y>60&&x<W-60&&y<H-60&&!__T.wallAt(x,y,24,40)&&__T.floorAt(x,y,999)===0;let spot=null;
+    for(let k=0;k<1500&&!spot;k++){const x=Math.random()*W,y=Math.random()*H,a=Math.random()*6.283;if(!frei(x,y))continue;let ok=true;
+      for(let d=0;d<=260&&ok;d+=10)for(const off of[0,.15,.3,.45,.55])if(!frei(x+Math.cos(a+off)*d,y+Math.sin(a+off)*d)){ok=false;break}if(ok)spot={x,y,a}}
+    if(!spot)return{frei:false};const res={frei:true};
+    for(const[nm,off]of[['innen',.3],['aussen',.55]]){const bx=spot.x+Math.cos(spot.a+off)*200,by=spot.y+Math.sin(spot.a+off)*200;
+      Object.assign(bot,{x:bx,y:by,vx:0,vy:0,z:0,fz:0,vz:0});await raf();await raf();const steht=Math.hypot(bot.x-bx,bot.y-by)<4;
+      const b=__T.homeShot(spot.a,spot.x,spot.y,1);b.hmT=.2;const a0=Math.atan2(b.vy,b.vx);let n=0,mx=0;
+      for(let i=0;i<8;i++){await raf();if(b.dead)break;n++;const t=Math.atan2(b.vy,b.vx)-a0;if(Math.abs(t)>Math.abs(mx))mx=t}
+      res[nm]={steht,bilder:n,dreh:+mx.toFixed(4)};b.dead=true;await raf()}
+    return res});
+  check(!!hmR&&hmR.frei&&hmR.innen.steht&&hmR.innen.bilder>=3&&hmR.innen.dreh>.004,'Zielsuchkopf lenkt zu einem Gegner knapp neben der Flugbahn (17°)',hmR);
+  check(!!hmR&&hmR.frei&&hmR.aussen.steht&&hmR.aussen.bilder>=3&&Math.abs(hmR.aussen.dreh)<.001,'… aber nicht mehr zu einem weiter außen (32°, bis 0.20 noch gelenkt)',hmR);
   if(t.errs.length)console.log(t.errs.slice(0,5).join('\n'));
   check(t.errs.length===0,'keine Fehlermeldungen',t.errs.slice(0,3));
   await t.close();
