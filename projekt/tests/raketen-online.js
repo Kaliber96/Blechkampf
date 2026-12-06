@@ -7,6 +7,7 @@
 // nach dem Tod kommt der Gast mit dem Blaster zurück und bekommt den Hinweis dazu.
 // Dazu mit neuen Fenstern: Gast verlässt ein 1 gegen 1 (seine Basis gibt auf), alle gegen alle (sind alle Menschen raus, endet das Match).
 // Seit 0.24: Admin-Gast drückt „+100 Schrott“ – der Gastgeber bucht es, niemand bekommt eine Meldung; ohne Admin-Code bringt ein selbst gesetzter Zähler nichts.
+// Seit 0.25 beim Gast: Funkturm (Farbe, Anzeige, Ansage), Brandfeld des Inferno, Magnet per Taste (der Gastgeber rechnet), Match-Bilanz am Endbildschirm.
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
 (async()=>{
@@ -34,10 +35,10 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await wait(A.p,()=>__T.G().players.filter(p=>p.remote).length,8000);
   await A.p.evaluate(()=>{__T.opt.gm='rak';__T.opt.rka=2;__T.opt.team=0;document.querySelector('#lobby').classList.add('on');document.querySelector('#lstart').click()});
   const hs=await wait(A.p,()=>{const G=__T.G();return G.gm==='rak'&&G.state==='play'&&G.rk&&{n:G.players.length,sides:G.rk.sides.length,teams:G.teams,me:__T.me().rkS,gast:G.players.find(p=>p.remote).rkS,wp:G.players.map(p=>p.wp[0])}},25000);
-  const cs=await wait(B.p,()=>{const G=__T.G();return G.gm==='rak'&&G.state==='play'&&G.rk&&G.rk.sides&&{n:G.players.length,sides:G.rk.sides.length,teams:G.teams,me:__T.me().rkS,cash:__T.me().cash,pills:document.querySelectorAll('#hud .rkp').length,knopf:getComputedStyle(document.querySelector('#rkB')).display!=='none',k3:__T.rk.K3(),wp:__T.me().wp[0],wm:__T.me().st.wm}},25000);
+  const cs=await wait(B.p,()=>{const G=__T.G();return G.gm==='rak'&&G.state==='play'&&G.rk&&G.rk.sides&&{n:G.players.length,sides:G.rk.sides.length,teams:G.teams,me:__T.me().rkS,cash:__T.me().cash,pills:document.querySelectorAll('#hud .rkp:not(.rkt)').length,tw:!!document.querySelector('#hud .rkt'),knopf:getComputedStyle(document.querySelector('#rkB')).display!=='none',k3:__T.rk.K3(),wp:__T.me().wp[0],wm:__T.me().st.wm}},25000);
   check(hs&&hs.n===4&&hs.sides===2&&hs.teams&&hs.me===hs.gast,'Gastgeber: 2 gegen 2, Gast im eigenen Team',hs);
   check(cs&&cs.n===4&&cs.sides===2&&cs.teams&&cs.me===hs.me&&cs.cash>0,'Gast: gleiche Aufstellung, eigene Basis und Schrott vom Gastgeber',cs);
-  check(cs&&cs.pills===2&&cs.knopf&&cs.k3.on&&cs.k3.cores===2,'Gast: Anzeige der Basen, Basis-Knopf, Kerne in 3D',cs);
+  check(cs&&cs.pills===2&&cs.tw&&cs.knopf&&cs.k3.on&&cs.k3.cores===2,'Gast: Anzeige der Basen und des Funkturms, Basis-Knopf, Kerne in 3D',cs);
   check(hs&&hs.wp.length===4&&hs.wp.every(w=>w===0)&&cs&&cs.wp===0&&cs.wm==='blaster','Alle starten mit dem Blaster – auch der Gast, der im Arsenal die LMG ausgewählt hat',{gastgeber:hs&&hs.wp,gast:cs&&[cs.wp,cs.wm]});
 
   console.log('\n2 · Der Gast kauft – der Gastgeber baut');
@@ -157,6 +158,25 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   check(tdH&&tdH.wp===0&&tdH.mag&&tdC&&tdC.wm==='blaster','Gast stirbt: Er kommt mit dem Blaster zurück und bekommt den Hinweis „Wieder mit dem Blaster …“',{gastgeber:tdH,gast:tdC});
   await ruhe();
 
+  console.log('\n3d · Neu in 0.25 beim Gast: Funkturm, Inferno, Magnet');
+  // Bots stehen still und weit weg; der Gastgeber stellt sich allein in den Funkturm-Kreis
+  await A.p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me();R.R=[];R.D=[];for(const q of G.players)if(q.bot){q.dummy=1;q.x=700+q.i*60;q.y=700}me.x=3500+200;me.y=2187;me.vx=me.vy=0});
+  const twC=await wait(B.p,()=>{const G=__T.G(),R=G.rk,me=__T.me(),b=document.querySelector('#hud .rkt b');return R.tw&&R.tw.o===me.rkS&&{o:R.tw.o,pill:b&&b.textContent,annc:G.annc&&G.annc.txt}},15000);
+  check(twC&&twC.pill&&twC.pill!=='–'&&twC.annc==='FUNKTURM EINGENOMMEN!','Gastgeber nimmt den Funkturm ein: Der Gast sieht den Turm in seiner Farbe, die Anzeige und die Ansage',twC);
+  await A.p.evaluate(()=>{const me=__T.me();me.x=900;me.y=900});
+  // Inferno vom Gastgeber mitten auf die gegnerische Basis: Der Gast sieht das Brandfeld
+  await A.p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),f=R.sides.find(s=>s.i!==me.rkS);for(const z of f.slots)if(z.b)__T.rk.HurtB(z.b,1e6,null);me.cash=600;__T.rk.Buy(me,12,f.i);const r=R.R[R.R.length-1];r.x1=f.x;r.y1=f.y});
+  const fC=await wait(B.p,()=>{const R=__T.G().rk;return R.F&&R.F.length&&{n:R.F.length,r:R.F[0].r,rest:Math.round(R.F[0].T-R.F[0].t)}},15000);
+  check(fC&&fC.n===1&&fC.r===340&&fC.rest>=8,'Inferno des Gastgebers: Der Gast sieht das Brandfeld (Radius 340, gut 10 s)',fC);
+  // Magnet vom Gast (Taste rechts neben Ü): Der Gastgeber rechnet, der Gast bekommt den Schrott und die Meldung
+  await A.p.evaluate(()=>{const G=__T.G();for(const q of G.players){if(q.remote)q.cash=400;else if(q.bot&&q.rkS!==__T.me().rkS)q.cash=1000}});
+  await wait(B.p,()=>__T.me().cash>=400,8000);const mc0=await B.p.evaluate(()=>__T.me().cash);
+  await B.p.keyboard.press('KeyB');await B.p.waitForTimeout(300);await B.p.keyboard.press('BracketRight');await B.p.waitForTimeout(300);await B.p.keyboard.press('KeyB');
+  const mH=await wait(A.p,()=>{const R=__T.G().rk;return R.R.some(r=>__T.rk.RKR[r.ty].id==='magnet')&&{ok:1}},8000);
+  const mC=await wait(B.p,()=>{const G=__T.G();return G.rkMsg&&/^Magnet: \+/.test(G.rkMsg.txt)&&{msg:G.rkMsg.txt,cash:__T.me().cash}},15000);
+  check(mH&&mC&&mC.cash>=500,'Gast startet einen Magneten: Der Gastgeber rechnet, der Gast bekommt den geklauten Schrott und die Meldung',{start:!!mH,vorher:mc0,...(mC||{})});
+  await A.p.evaluate(()=>{const G=__T.G();for(const q of G.players)if(q.bot)q.dummy=0});
+
   console.log('\n4 · Viele Raketen auf einmal (Paketgröße)');
   const viel=await A.p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),f=R.sides.find(s=>s.i!==me.rkS),bot=G.players.find(p=>p.bot&&p.rkS===f.i);
     for(const[p,k,to]of[[me,7,f.i],[me,7,f.i],[me,7,f.i],[bot,7,me.rkS],[bot,9,me.rkS],[me,9,f.i]]){p.cash=2000;__T.rk.Buy(p,k,to)}return R.R.length});
@@ -176,6 +196,9 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   // Beim Matchende leert der Gastgeber seine Ereignisliste – die Explosion des letzten Kerns muss beim Gast trotzdem kommen
   const fx=await B.p.evaluate(()=>{const R=__T.G().rk,s=R&&R.sides.find(q=>q.out);return{fxd:s?s.fxd|0:-1}});
   check(fx.fxd===1,'Gast sieht die Explosion des zerstörten Kerns, auch wenn das Match damit endet',fx);
+  // Match-Bilanz (seit 0.25): Der Gast bekommt die Zahlen vom Gastgeber – auch seinen eigenen Magneten
+  const bil=await wait(B.p,()=>{const e=document.querySelector('#endRk'),me=__T.me();return e&&e.querySelectorAll('tbody tr').length&&me.rkSt&&{zeilen:e.querySelectorAll('tbody tr').length,titel:e.querySelector('h3').textContent,gestartet:me.rkSt.rl,schrott:me.rkSt.sc}},8000);
+  check(bil&&bil.zeilen===4&&bil.titel==='Match-Bilanz'&&bil.gestartet>=1&&bil.schrott>=500,'Gast: Match-Bilanz mit allen 4 Spielern, seine Rakete und sein Schrott zählen mit',bil);
   const errs=[...A.errs,...B.errs];await A.close();await B.close();
 
   console.log('\n6 · Gast verlässt ein 1 gegen 1: seine Basis gibt auf');
