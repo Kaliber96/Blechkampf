@@ -101,9 +101,9 @@ const L=require('./lib'),{check,done}=L;
   const and=await p.evaluate(()=>({z:__T.MAPS.filter(m=>m.zmap).map(m=>[m.n,m.floors.length,(m.huts||[]).length,m.w.filter(w=>w[4]==='T'||w[4]==='t').length]),lobby:__T.MAPS.filter(m=>m.lobby).map(m=>[(m.huts||[]).length,m.w.filter(w=>w[4]==='T').length])}));
   check(and.z.length>0&&and.z.every(q=>q[1]===0&&q[2]===0&&q[3]===0),'Zombie-Karte: keine Türme, keine Hütten, keine Kletterflächen',and.z);
   check(and.lobby.every(q=>q[0]===0&&q[1]===0),'Trainingshalle bleibt, wie sie war',and.lobby);
-  const sym=await p.evaluate(()=>__T.MAPS.filter(m=>(m.huts||[]).length||m.w.some(w=>w[4]==='T')).map(m=>{const T=m.w.filter(w=>w[4]==='T'),bw=m.big?4350:2000,bh=m.big?2447:1125;
+  const sym=await p.evaluate(()=>__T.MAPS.filter(m=>(m.huts||[]).length||m.w.some(w=>w[4]==='T')).map(m=>{const T=m.w.filter(w=>w[4]==='T'),bw=m.sz?Math.round(m.sz[0]*1.25):m.big?4350:2000,bh=m.sz?Math.round(m.sz[1]*1.25):m.big?2447:1125; // Kartengröße wie im Spiel (setArena, Maßstab 1,25)
     const mitte=q=>[q[0]+q[2]/2,q[1]+q[3]/2],paar=L=>L.length%2===0&&L.every(a=>L.some(b=>b!==a&&Math.abs(mitte(a)[0]+mitte(b)[0]-bw)<8&&Math.abs(mitte(a)[1]+mitte(b)[1]-bh)<8));return[m.n,paar(T),paar(m.huts||[])]}));
-  check(sym.length>=5&&sym.every(q=>q[1]&&q[2]),'Türme und Hütten stehen auf jeder Karte paarweise gespiegelt (keine Seite im Vorteil)',sym.map(q=>q[0]).join(', '));
+  check(sym.length>=5&&sym.every(q=>q[1]&&q[2]),'Türme und Hütten stehen auf jeder Karte paarweise gespiegelt (keine Seite im Vorteil)',sym.every(q=>q[1]&&q[2])?sym.map(q=>q[0]).join(', '):'nicht gespiegelt: '+sym.filter(q=>!q[1]||!q[2]).map(q=>q[0]+(q[1]?'':' (Türme)')+(q[2]?'':' (Hütten)')).join(', '));
   const tempo=await p.evaluate(()=>({spiel:+(__T.G().time-__rec.t0).toFixed(1),echt:+((performance.now()-__rec.w0)/1000).toFixed(1)}));console.log('\n  (Spielzeit '+tempo.spiel+' s in '+tempo.echt+' s echter Zeit)');
   if(t.errs.length)console.log('\n'+t.errs.slice(0,6).join('\n'));check(t.errs.length===0,'keine Fehlermeldungen im Verlauf',t.errs.slice(0,3));
   await t.close();done();
