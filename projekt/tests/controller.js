@@ -105,8 +105,9 @@ const foc=p=>p.evaluate(()=>{const e=document.querySelector('.gpf');return e?(e.
   check(await p.evaluate(()=>!document.querySelector('#pause').classList.contains('on')&&!__T.paused),'B: zurück ins Spiel');
   await p.waitForTimeout(400);await tap(p,K.START);await p.waitForTimeout(400);await tap(p,K.START);
   check(await p.evaluate(()=>!document.querySelector('#pause').classList.contains('on')&&!__T.paused),'Start, nochmal Start: zurück ins Spiel');
-  await p.waitForTimeout(400);await tap(p,K.START);await p.waitForTimeout(300);await tap(p,K.DOWN);
-  const f2=await foc(p);await tap(p,K.UP);const f3=await foc(p);
+  // Die Pause-Knöpfe stehen je nach Breite neben- oder untereinander: erst rechts/links versuchen, sonst runter/hoch
+  await p.waitForTimeout(400);await tap(p,K.START);await p.waitForTimeout(300);let f2=null,f3=null;
+  for(const[a,b]of[[K.RIGHT,K.LEFT],[K.DOWN,K.UP]]){await tap(p,a);f2=await foc(p);if(f2&&f2!=='resume'){await tap(p,b);f3=await foc(p);break}}
   check(f2&&f2!=='resume'&&f3==='resume','In der Pause wählt das Steuerkreuz die Knöpfe',[f2,f3]);
   await tap(p,K.A);
   check(await p.evaluate(()=>!document.querySelector('#pause').classList.contains('on')&&!__T.paused&&__T.G().mode!=='demo'),'A auf „Weiter“: zurück ins Spiel');
