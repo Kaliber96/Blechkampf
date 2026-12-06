@@ -81,6 +81,13 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await B.p.keyboard.down('KeyW');await B.p.waitForTimeout(2500);await B.p.keyboard.up('KeyW');
   const p1=await A.p.evaluate(()=>{const p=__T.G().players.find(p=>p.remote);return[p.x,p.y]});
   check(Math.hypot(p1[0]-p0[0],p1[1]-p0[1])>20,'Eingaben des Gastes kommen beim Host an',[p0.map(Math.round),p1.map(Math.round)]);
+  // Wurfgranate des Gastes (seit 0.21): Der Gast drückt G, der Gastgeber wirft für ihn. Beide sehen die Granate, der Gast hat eine weniger.
+  const gnG0=await A.p.evaluate(()=>__T.G().players.find(p=>p.remote).gn);
+  await B.p.keyboard.press('KeyG');
+  const gnH=await wait(A.p,()=>{const G=__T.G(),rm=G.players.find(p=>p.remote);return G.grens.some(g=>g.th&&g.o===rm)?{gn:rm.gn}:null},15000);
+  check(!!gnH&&gnH.gn===gnG0-1,'Granate des Gastes: Der Gastgeber wirft sie für ihn',{vorher:gnG0,nachher:gnH&&gnH.gn});
+  const gnC=await wait(B.p,()=>{const G=__T.G(),me=G.players.find(p=>p.tag==='DU'),g=G.grens.find(g=>g.th);return g&&me?{gn:me.gn,t:+g.t.toFixed(1)}:null},15000);
+  check(!!gnC&&gnC.gn===gnG0-1,'… der Gast sieht sie fliegen und hat eine weniger',gnC);
   // Klettern: Steht ein Roboter beim Host auf einer Kiste, muss der Gast ihn in derselben Höhe sehen – auch seinen eigenen.
   // Großzügige Wartezeit (30 s): In der Cloud-Testumgebung läuft das zweite Spielfenster (der Gast) zeitweise nur mit 0,3–10 Bildern pro Sekunde,
   // während der Gastgeber 25–30 schafft – gemessen auch mit 0.13.1-beta, unabhängig von der Startreihenfolge. Die Zeit geht in der Bilddarstellung des

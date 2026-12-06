@@ -126,6 +126,13 @@ const foc=p=>p.evaluate(()=>{const e=document.querySelector('.gpf');return e?(e.
   check(await p.evaluate(()=>__T.PAD.act&&document.body.classList.contains('gpOn')),'Stick bewegt: wieder Controller');
   await p.keyboard.press('KeyR');await frames(p);
   check(await p.evaluate(()=>!__T.PAD.act),'Taste gedrückt: wieder Tastatur');
+  // Controller ohne Standard-Belegung, dessen Stick in Ruhe schief meldet: steuert nichts (sonst drehte sich der Blick dauernd)
+  await p.evaluate(()=>{__padOff();window.__pad={id:'Generic USB Joystick (Vendor: 0079 Product: 0006)',index:0,connected:true,mapping:'',timestamp:0,
+    buttons:Array.from({length:12},()=>({pressed:false,touched:false,value:0})),axes:[0,0,-1,-1,0]};const e=new Event('gamepadconnected');e.gamepad=window.__pad;dispatchEvent(e)});
+  const ns0=await p.evaluate(()=>__T.me().aim);await p.waitForTimeout(600);
+  const ns=await p.evaluate(a0=>({dreh:+Math.abs(__T.me().aim-a0).toFixed(3),act:__T.PAD.act,st:document.querySelector('#gpSt').textContent,toast:document.querySelector('#toast').textContent}),ns0);
+  check(ns.dreh===0&&!ns.act&&/^Controller erkannt, aber nicht unterstützt/.test(ns.st)&&/Controller nicht unterstützt/.test(ns.toast),'Controller ohne Standard-Belegung: steuert nichts, Hinweis „nicht unterstützt“',ns);
+  await p.evaluate(()=>__padOff());
   const ein=await p.evaluate(()=>({gsens:__T.opt.gsens,gassist:__T.opt.gassist,sl:!!document.querySelector('[data-k="gsens"] input'),seg:document.querySelectorAll('[data-k="gassist"] button').length,map:(document.querySelector('.gpmap')||{}).textContent||''}));
   check(ein.gsens===1&&ein.gassist===1&&ein.sl&&ein.seg===2&&/^Linker Stick: laufen/.test(ein.map),'Einstellungen: „Controller: Umsehen“ (100 %) und „Controller: Zielhilfe“ (An), Tastenbelegung steht da',{...ein,map:ein.map.slice(0,30)});
   if(t.errs.length)console.log(t.errs.slice(0,5).join('\n'));
