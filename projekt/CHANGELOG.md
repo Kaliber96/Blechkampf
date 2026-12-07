@@ -1,5 +1,44 @@
 # Änderungsprotokoll
 
+## 0.29.0-beta – Bots spielen fair, Wände halten dicht
+
+**Wunsch von Kaliber96:**
+- Auftrag „Blechduell richtig gut machen“, zweite Version: Bots sind fair, sehen und treffen nicht durch Wände. 0.29 behebt Fehler aus der Bestandsaufnahme, die sich im Testbrowser mit 0.28 nachweisen ließen.
+
+**Bots sehen nicht mehr durch Wände (Perk „Geisterkugeln“)**
+- Bis 0.28 sah ein Bot mit dem Perk „Geisterkugeln“ durch jede Wand. Er zielte und schoss auf Gegner, die er nie gesehen hatte.
+- Gemessen im Testbrowser: Ein Bot (Stufe schwer) stand hinter einer Mauer, der Spieler auf der anderen Seite, 5 Durchgänge zu je 8 Sekunden. Bei jedem Schuss wurde geprüft, ob der Bot den Spieler in diesem Moment sieht. Mit 0.28 schoss der Bot 60-mal, und jeder Schuss war blind: Er hatte den Spieler auch in den 1,6 Sekunden davor nicht gesehen. Mit 0.29 schoss er 82-mal, kein Schuss davon blind.
+- Jetzt verdecken Wände auch mit dem Perk den Blick. Die Kugeln fliegen weiter durch Wände. Ein Bot schießt aber nur hindurch, wenn er den Gegner eben noch gesehen hat (bis 1,5 Sekunden danach). Er zielt dann auf die Stelle, an der er den Gegner zuletzt gesehen hat, nicht auf den verdeckten Gegner. In der Messung oben waren das 30 der 82 Schüsse.
+- Für Spieler mit Controller oder Touch gilt dasselbe: Die Zielhilfe erfasst mit dem Perk keine Gegner hinter Wänden mehr. Vorher verriet sie, wo jemand hinter einer Wand stand.
+
+**Bots reagieren fair**
+- **Sicht in jedem Schritt:** Ein Bot prüfte nur bei der Zielwahl (je nach Stufe alle 0,1 bis 0,9 Sekunden), ob er sein Ziel sieht. Ging man hinter eine Wand, schoss er bis dahin weiter, als sähe er einen. Im Test (Gegner verschwindet hinter einer Wand, die nächste Zielwahl steht noch aus) schoss ein Bot ohne den Perk mit 0.28 in der halben Sekunde danach noch 10-mal, mit 0.29 kein Mal. Jetzt prüft er die Sicht in jedem Schritt.
+- **Ausweichen:** Bots wichen auch Kugeln aus, die sie von hinten anflogen. Jetzt nur noch Kugeln, die von vorn kommen.
+- **Reichweite:** Bots schossen bis 115 % der Reichweite ihrer Waffe. Die Kugeln verschwanden vor dem Ziel. Jetzt schießen sie erst, wenn die Kugel ankommt.
+- **Nach dem Tod und in einer neuen Runde** fängt ein Bot von vorn an. Bis 0.28 behielt er Ziel und Sicht von vorher und konnte nach dem Wiedereinstieg ohne Reaktionszeit schießen.
+
+**Explosionen gehen nicht mehr durch Wände**
+- Bis 0.28 prüfte eine Explosion nur den Abstand. Granaten, Minen, Sprenggeschosse, Meteore und die Todesbombe trafen Roboter und Zombies auch durch Wände und vom Fuß eines Turms bis hinauf. Im Test: Explosion 30 cm vor einer 63 cm dicken Mauer, der Spieler 40 cm dahinter: mit 0.28 20 Schaden, jetzt keiner. Explosion am Fuß eines 75 cm hohen Turms, der Spieler oben: mit 0.28 26 Schaden, jetzt keiner. Explodiert etwas oben auf dem Turm, trifft es dort wie bisher (31 Schaden).
+- Jetzt halten Wände, Kisten und Türme die Druckwelle auf. Raketen im Raketenkrieg wirken wie bisher, ebenso der Schaden an Gebäuden und Kampfrobotern dort.
+- Geworfene Granaten explodieren jetzt in der Höhe, in der sie liegen, zum Beispiel oben auf einem Turm. Bis 0.28 explodierten sie immer in Bodenhöhe (im Test oben auf dem 75 cm hohen Turm: Explosion in 0 cm Höhe, jetzt in 75 cm).
+
+**Kugeln fliegen nicht mehr durch dünne Wände**
+- Bis 0.28 prüfte eine Kugel nur, wo sie nach einem Schritt landet. Bei niedriger Bildrate (schwache Geräte) dauert ein Schritt bis zu 33 Millisekunden. Eine schnelle Kugel kam darin weiter, als eine dünne Wand dick ist, und sprang darüber. Gemessen an der dünnsten Wand (20 cm, Blechbunker) mit je 40 Schüssen: Bei 1.600 px/s (Scharfschützengewehr) flogen 16 Kugeln und 22 Schrotkugeln durch, bei 2.400 px/s 25 und 27. An den 30 cm dicken Wänden der großen Karten (zum Beispiel Großstadt) waren es bei 1.600 px/s 8 und 14. Jetzt prüft die Kugel die ganze Strecke eines Schritts: In allen diesen Fällen fliegt keine mehr durch.
+- Stand ein Roboter direkt an einer dünnen Wand, erschien seine Kugel schon in oder hinter der Wand und flog weiter (mit 0.28 alle 40 Schüsse im Test, bei 60 wie bei 30 Bildern pro Sekunde). Jetzt startet sie vor der Wand und schlägt dort ein (0 von 40).
+- **Rechenzeit:** Die Prüfung der ganzen Strecke kostet nur bei niedriger Bildrate etwas. Gemessen auf dem Testrechner (Karte Blechbunker mit den meisten Wandteilen, 2.000 Kugeln, 40 Durchgänge im Wechsel mit 0.28): Bei normaler Bildrate braucht eine Kugel pro Schritt 0,61 statt 0,60 Millionstel Sekunden, bei Schritten von 33 Millisekunden 1,35 statt 0,58. Umgerechnet auf 100 Kugeln in der Luft sind das 0,14 statt 0,06 Millisekunden pro Schritt. Eine erste Fassung brauchte bei niedriger Bildrate 2,4 Millionstel Sekunden. Sie wurde vor dem Hochladen beschleunigt: Wandteile weit weg von der Flugstrecke werden gleich übersprungen. Die Ergebnisse sind genau gleich (421.526 Kugelschritte auf zwei Karten verglichen, keine Abweichung).
+
+**Tests**
+- Neue Testdatei `tests/bots.js` mit 24 Prüfungen in 6 Abschnitten: Sicht (auch die Zielhilfe), Ausweichen, Reichweite, Explosionen, Gedächtnis, Kugeln. Ob eine Wand zwischen Bot und Gegner steht, legt der Test selbst fest. Explosionen und Kugeln prüft er an echten Wänden der Karten.
+- Gegenprobe mit der alten Datei 0.28: Genau die 14 Prüfungen zu den behobenen Fehlern schlagen fehl. Die übrigen 10 (Start, Gegenproben, keine Fehlermeldungen) bestehen.
+- **Ergebnisse:**
+  - `npm test`: alle 19 Testdateien bestanden, in einem Durchgang (1.074 Prüfungen, mit der endgültigen Datei).
+  - Ein voller Spielstand aus 0.28 (Level 138, alle Skins, Hüte, Waffenskins, Spuren, Effekte und Tänze) lädt in 0.29 ohne einen Unterschied und ohne Fehlermeldung.
+
+**Nicht getestet**
+- Echte Handys, Tablets und Controller.
+- Wie sich die Bots für echte Spieler anfühlen. Gemessen ist, wann sie schießen, wohin sie zielen und wann sie ausweichen.
+- Online zwischen zwei Geräten in verschiedenen Netzen.
+
 ## 0.28.0-beta – Treffer, Fähigkeiten und Perks halten, was sie versprechen
 
 **Wunsch von Kaliber96:**
