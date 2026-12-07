@@ -1,5 +1,44 @@
 # Änderungsprotokoll
 
+## 0.27.1-beta – Orbitalschlag schlägt ein, wohin man zielt
+
+**Wunsch von Kaliber96:**
+- „Kannst du die orbitalkanone verbessern dass sie nicht 1 Meter vor einem einschlägt“
+
+**Orbitalschlag (Fähigkeit)**
+- Warum er oft vor einem einschlug: Bis 0.27.0 suchte der Orbitalschlag seinen Einschlagpunkt nur waagerecht in Fußhöhe und höchstens 5,5 m weit. Ob man nach oben oder unten blickte, spielte keine Rolle. An jeder Kiste und jeder Stufe hielt er an. Deshalb kam er oft direkt vor dem eigenen Roboter herunter.
+- Jetzt folgt er dem Fadenkreuz, samt Blick nach oben oder unten. Er schlägt dort ein, wo die Blicklinie auf einen Gegner, den Boden, ein Dach oder eine Wand trifft, bis 25 m weit. Zielt man in den Himmel, kommt er nach 25 m herunter oder am Kartenrand.
+- Gemessen in je 36 Versuchen auf zufälligen Karten. Gezielt wurde jedes Mal auf den nächsten Gegner, den man frei sehen kann:
+  - Vorher: Bei 22 von 36 Versuchen bekam der Gegner keinen Schaden, weil der Einschlag zu weit weg lag. Im Mittel lag der Einschlag 2,1 m neben dem Gegner, im schlimmsten Fall 13,9 m.
+  - Jetzt: Bei allen 36 Versuchen lag der Gegner im Wirkkreis. Meist schlug der Laser genau bei ihm ein, höchstens 1,3 m daneben.
+- Steht der Gegner auf einer Kiste oder einem Turm, liegen Warnkreis und Explosion jetzt oben darauf. Vorher steckten beide unsichtbar in der Kiste.
+- Online: Wie bisher rechnet der Gastgeber den Einschlag auch für Gäste aus, mit der Blickrichtung, die der Gast schickt. Die Explosion erscheint bei allen Spielern in derselben Höhe.
+- Neue Beschreibung im Arsenal: „Nach 1,5 s schlägt ein Laser dort ein, wohin du zielst (bis 25 m weit): bis zu 65 Schaden im großen Umkreis“. Vorher: „Nach 1,5 s schlägt vor dir ein Laser ein: …“. Die englische Fassung ist angepasst.
+- Unverändert: Schaden (bis 65), Größe des Wirkkreises, Wartezeit bis zum nächsten Einsatz, die Vorwarnzeit von 1,5 s und der Teleport-Sprung. Andere Explosionen, zum Beispiel einer Granate auf einer Kiste, erscheinen weiterhin am Boden.
+
+**Hinweis im Arsenal**
+- Im Reiter „Fähigkeiten“ stand, Spezialfähigkeiten wirken „nur in Deathmatch und Team-Deathmatch“. Sie wirken aber auch im Raketenkrieg. Jetzt steht dort „nur in Deathmatch, Team-Deathmatch und Raketenkrieg“ (englisch „in Deathmatch, Team Deathmatch and Rocket War“).
+
+**Tests**
+- `tests/modi.js`, neuer Abschnitt „Orbitalschlag“ (in zwei Deathmatch-Spielen):
+  - Zielt man auf einen Gegner (2 bis 20 m entfernt, freie Sicht), schlägt er bei ihm ein (höchstens 30 cm daneben).
+  - Zielt man auf den Boden (2,5 bis 12 m entfernt), schlägt er genau dort ein.
+  - Zielt man auf eine Wand (6 bis 20 m entfernt), schlägt er direkt davor ein.
+  - Zielt man in den Himmel, kommt er in voller Reichweite (25 m) oder am Kartenrand herunter.
+  - Steht der Gegner auf einer Kiste, liegen Warnkreis und Explosion (Brandfleck und Feuerball) oben auf der Kiste.
+  - Mit der alten Spieldatei 0.27.0 schlagen alle sechs neuen Prüfungen fehl, mit 0.27.1 bestehen sie.
+- Bildschirmfotos vorher und nachher:
+  - Einschlag beim Zielen auf einen Gegner in 15 m Entfernung, gleiche Karte und gleicher Standort. Vorher explodierte der Laser 5,5 m vor einem (0 Schaden), jetzt beim Gegner (65 Schaden).
+  - Arsenal, Reiter „Fähigkeiten“, am PC, am Handy quer und am Handy hochkant, auf Deutsch und Englisch: Die längere Beschreibung passt überall, nichts ist abgeschnitten.
+- **Ergebnisse:**
+@@ERGEBNISSE@@
+
+**Nicht getestet**
+- Echte Handys und Tablets. Geprüft wurde im Testbrowser mit Handy-Fenstergröße.
+- Der Orbitalschlag eines Gastes im Online-Spiel wurde nicht eigens geprüft. Der Gastgeber nutzt dafür dieselbe Rechnung mit der Blickrichtung des Gastes. Die übrigen Online-Tests liefen wie immer mit.
+- `npm run test:dienst` und `npm run test:maus`: Am Online-Dienst sowie an Maus, Esc und Vollbild ist nichts geändert.
+- Der Windows-Launcher: Daran ist nichts geändert.
+
 ## 0.27.0-beta – Blech-Pass mit großen Symbolen, neue Bühne für Waffen und Skins
 
 **Wunsch von Kaliber96:**

@@ -1,4 +1,4 @@
-// Spielregeln, die sich zuletzt geändert haben: Blitz (Munition, Schadenszählung), Pump, Wunderkiste, Sprache, Zielknopf, Admin-Konto.
+// Spielregeln, die sich zuletzt geändert haben: Blitz (Munition, Schadenszählung), Pump, Wunderkiste, Sprache, Zielknopf, Admin-Konto, Orbitalschlag.
 const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(150)}};
 const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',gfx:'schnell'};
@@ -254,5 +254,63 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
     await p.evaluate(()=>document.querySelector('#bpTierC').click());await p.waitForTimeout(1500);const b=await ganz();
     check(a.includes(6)&&a.includes(7)&&b.includes(7)&&b.includes(8),`Blech-Pass ${name}: erreichte und nächste Stufe ganz zu sehen, beim Öffnen und nach dem Kauf einer Stufe`,{offen:a,nachKauf:b});
     check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}}
+  console.log('\n20 · Orbitalschlag: Einschlag dort, wohin man zielt');
+  // Seit 0.27.1 folgt der Orbitalschlag dem Fadenkreuz (Blickrichtung samt Neigung) bis zur ersten Wand, zum Boden, auf ein Dach oder auf einen Gegner, höchstens 25 m weit.
+  // Bis 0.27.0 suchte er nur waagerecht in Fußhöhe, höchstens 5,5 m weit, und hielt an jeder Kiste und Stufe an: Er kam oft direkt vor einem selbst herunter.
+  {const ACC='ABIL,useAbil,wallAt,floorAt,PZ,dim:()=>({W,H,VS,PMAX}),parts:()=>G.map.parts,floors:()=>G.map.floors||[],ringY:()=>metPool.filter(g=>g.visible&&g.userData.wr&&g.userData.wr.visible).map(g=>+g.userData.wr.position.y.toFixed(3)),boomY:()=>boomPool.filter(g=>g.visible).map(g=>+g.position.y.toFixed(3)),';
+   const erg={gegner:[],boden:[],wand:[],himmel:[]};let kiste=null,fehler=[];
+   for(let n=0;n<2;n++){const t=await L.open({ls:{'blechduell-prog':JSON.stringify(PR),'blechduell-opt':JSON.stringify(OP)},patch:s=>s.replace('window.__T={','window.__T={'+ACC)});await L.toMenu(t);
+    check(await L.start(t,'dm'),`Deathmatch ${n+1} startet`);
+    const r=await t.p.evaluate(()=>{const G=__T.G(),me=__T.me(),D=__T.dim(),P=__T.parts(),R=me.st.radius,eye=43*D.VS*R/22,TP=Math.tan(D.PMAX),TOP=Math.max(...P.map(q=>q.h1));
+      me.wp[7]=__T.ABIL.findIndex(a=>a.id==='strike');for(const q of G.players)if(q!==me)q.st=Object.assign({},q.st,{dmg:0});
+      const inPart=(x,y,m)=>P.some(q=>{const w=q.r;return x>w[0]-m&&x<w[0]+w[2]+m&&y>w[1]-m&&y<w[1]+w[3]+m});
+      const clear=(x0,y0,x1,y1,m)=>{const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/8);for(let k=0;k<=n;k++){const f=k/n;if(inPart(x0+(x1-x0)*f,y0+(y1-y0)*f,m))return false}return true};
+      const segD=(px,py,x0,y0,x1,y1)=>{const dx=x1-x0,dy=y1-y0,l=dx*dx+dy*dy;const f=l?Math.max(0,Math.min(1,((px-x0)*dx+(py-y0)*dy)/l)):0;return Math.hypot(px-x0-dx*f,py-y0-dy*f)};
+      const foes=()=>G.players.filter(q=>q!==me&&q.alive);
+      const noFoe=(x0,y0,x1,y1,skip)=>foes().every(q=>q===skip||segD(q.x,q.y,x0,y0,x1,y1)>q.st.radius+40);
+      const spot=()=>{for(let i=0;i<400;i++){const x=80+Math.random()*(D.W-160),y=80+Math.random()*(D.H-160);if(!inPart(x,y,R+8)){me.x=x;me.y=y;me.z=0;me.fz=0;me.cr=false;me.alive=true;me.hp=me.st.maxHp;me.vx=0;me.vy=0;return true}}return false};
+      const fire=()=>{me.abCd=0;G.meteors=[];__T.useAbil(me);const m=G.meteors[0];G.meteors=[];return m?{x:m.x,y:m.y}:null};
+      const res={gegner:[],boden:[],wand:[],himmel:[]};
+      for(let i=0;i<4000&&res.gegner.length<8;i++){if(!spot())break;
+        const o=foes().map(q=>({q,d:Math.hypot(q.x-me.x,q.y-me.y)})).filter(o=>o.d>200&&o.d<2000&&clear(me.x,me.y,o.q.x,o.q.y,6)&&noFoe(me.x,me.y,o.q.x,o.q.y,o.q));if(!o.length)continue;const{q,d}=o[0];
+        me.aim=Math.atan2(q.y-me.y,q.x-me.x);me.pt=Math.atan2(__T.PZ(q)+38*q.st.radius/22-eye,d);const m=fire();
+        res.gegner.push({entf:Math.round(d),daneben:m?Math.round(Math.hypot(m.x-q.x,m.y-q.y)):null})}
+      for(let i=0;i<4000&&res.boden.length<8;i++){if(!spot())break;const a=Math.random()*Math.PI*2,d=250+Math.random()*950,gx=me.x+Math.cos(a)*d,gy=me.y+Math.sin(a)*d;
+        if(gx<80||gy<80||gx>D.W-80||gy>D.H-80||!clear(me.x,me.y,gx,gy,8)||!noFoe(me.x,me.y,gx,gy))continue;
+        me.aim=a;me.pt=Math.atan2(-eye,d);const m=fire();res.boden.push({entf:Math.round(d),daneben:m?Math.round(Math.hypot(m.x-gx,m.y-gy)):null})}
+      for(let i=0;i<4000&&res.wand.length<8;i++){if(!spot())break;const a=Math.random()*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);let wd=0;
+        for(let d=5;d<=2500;d+=5){const x=me.x+ca*d,y=me.y+sa*d;if(x<8||y<8||x>D.W-8||y>D.H-8)break;if(__T.wallAt(x,y,4,eye)){wd=d;break}}
+        if(wd<600||wd>2000||!noFoe(me.x,me.y,me.x+ca*wd,me.y+sa*wd))continue;
+        me.aim=a;me.pt=0;const m=fire();res.wand.push({wand:wd,einschlag:m?Math.round(Math.hypot(m.x-me.x,m.y-me.y)):null})}
+      for(let i=0;i<4000&&res.himmel.length<6;i++){if(!spot())break;const a=Math.random()*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);
+        const nd=Math.ceil((TOP+10-eye)/TP)+10;if(!clear(me.x,me.y,me.x+ca*nd,me.y+sa*nd,8)||!noFoe(me.x,me.y,me.x+ca*nd,me.y+sa*nd))continue;
+        let rand=2500;for(let d=10;d<=2500;d+=10){const x=me.x+ca*d,y=me.y+sa*d;if(x<8||y<8||x>D.W-8||y>D.H-8){rand=d-10;break}}
+        me.aim=a;me.pt=D.PMAX;const m=fire();res.himmel.push({erwartet:rand,einschlag:m?Math.round(Math.hypot(m.x-me.x,m.y-me.y)):null})}
+      // Gegner auf einer Kiste: Der Warnkreis muss oben auf der Kiste liegen, sonst steckt er unsichtbar in ihr
+      let kiste=null;const F=__T.floors().filter(f=>f.h>=60&&f.r[2]>=40&&f.r[3]>=40),q=foes()[0];
+      for(const f of F){if(kiste||!q)break;const cx=f.r[0]+f.r[2]/2,cy=f.r[1]+f.r[3]/2;
+        for(let k=0;k<24&&!kiste;k++){const a=k/24*Math.PI*2,d=420,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,hx=f.r[2]/2+12,hy=f.r[3]/2+12;
+          if(x<80||y<80||x>D.W-80||y>D.H-80||inPart(x,y,R+8))continue;
+          const ex=cx+Math.cos(a)*Math.max(hx,hy)*1.5,ey=cy+Math.sin(a)*Math.max(hx,hy)*1.5;if(!clear(x,y,ex,ey,6))continue;
+          me.x=x;me.y=y;me.z=0;me.fz=0;me.cr=false;me.alive=true;q.x=cx;q.y=cy;q.z=0;q.fz=f.h;q.vx=0;q.vy=0;
+          if(!noFoe(x,y,cx,cy,q))continue;
+          me.aim=Math.atan2(cy-y,cx-x);me.pt=Math.atan2(f.h+38*q.st.radius/22-eye,d);me.abCd=0;G.meteors=[];__T.useAbil(me);const m=G.meteors[0];
+          if(m){m.t=30;kiste={oben:f.h,x:Math.round(m.x-cx),y:Math.round(m.y-cy),mx:m.x,my:m.y}}}}
+      return{res,kiste}});
+    for(const k in erg)erg[k].push(...r.res[k]);
+    if(r.kiste&&!kiste){let y=null;for(let i=0;i<40&&!(y&&y.length);i++){await t.p.waitForTimeout(150);y=await t.p.evaluate(()=>__T.ringY())}kiste=Object.assign(r.kiste,{ring:y});
+     // Dann einschlagen lassen: Brandfleck und Feuerball gehören ebenfalls oben auf die Kiste (bis 0.27.0 am Boden, also in der Kiste versteckt)
+     await t.p.evaluate(()=>{for(const m of __T.G().meteors)m.t=.05});const soll=kiste.oben/100+.15;let x=null;
+     for(let i=0;i<50;i++){await t.p.waitForTimeout(60);x=await t.p.evaluate(([mx,my])=>{const d=__T.G().decals.find(d=>d.scorch&&Math.abs(d.x-mx)<1&&Math.abs(d.y-my)<1);return{brand:d?+d.h.toFixed(1):null,feuer:__T.boomY()}},[kiste.mx,kiste.my]);if(x.brand!=null&&x.feuer.some(v=>Math.abs(v-soll)<.02))break}
+     Object.assign(kiste,x||{})}
+    await t.p.evaluate(()=>{__T.G().meteors=[]});fehler.push(...t.errs.slice(0,2));await t.close()}
+   const ok=(a,f)=>a.length>=4&&a.every(f);
+   check(ok(erg.gegner,x=>x.daneben!=null&&x.daneben<=30)&&erg.gegner.some(x=>x.entf>600),'Orbitalschlag: Zielt man auf einen Gegner (2–20 m entfernt, freie Sicht), schlägt er bei ihm ein',{versuche:erg.gegner.length,entfernungen:erg.gegner.map(x=>x.entf),daneben:erg.gegner.map(x=>x.daneben)});
+   check(ok(erg.boden,x=>x.daneben!=null&&x.daneben<=20),'Zielt man auf den Boden (2,5–12 m entfernt), schlägt er genau dort ein',{versuche:erg.boden.length,daneben:erg.boden.map(x=>x.daneben)});
+   check(ok(erg.wand,x=>x.einschlag!=null&&x.einschlag>=x.wand-25&&x.einschlag<=x.wand),'Zielt man auf eine Wand (6–20 m entfernt), schlägt er direkt davor ein',erg.wand);
+   check(ok(erg.himmel,x=>x.einschlag!=null&&Math.abs(x.einschlag-x.erwartet)<=15),'Zielt man in den Himmel, kommt er in voller Reichweite (25 m) oder am Kartenrand herunter',erg.himmel);
+   check(!!kiste&&Math.abs(kiste.x)<=30&&Math.abs(kiste.y)<=30&&kiste.ring&&kiste.ring.length===1&&Math.abs(kiste.ring[0]-(kiste.oben/100+.05))<.02,'Steht der Gegner auf einer Kiste, liegt der Warnkreis oben auf der Kiste',kiste&&{oben:kiste.oben,x:kiste.x,y:kiste.y,ring:kiste.ring});
+   check(!!kiste&&kiste.brand!=null&&Math.abs(kiste.brand-(kiste.oben+.3))<.5&&!!kiste.feuer&&kiste.feuer.some(v=>Math.abs(v-(kiste.oben/100+.15))<.02),'Auch die Explosion erscheint oben auf der Kiste (Brandfleck und Feuerball)',kiste&&{oben:kiste.oben,brand:kiste.brand,feuer:kiste.feuer});
+   check(fehler.length===0,'keine Fehler',fehler.slice(0,2))}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});
