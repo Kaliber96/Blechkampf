@@ -704,6 +704,8 @@ button:active:not(:disabled){transform:scale(.96)}
 .bpc.paid small{color:#6a2a00}
 .bpc.free{background:radial-gradient(circle at 50% 25%,rgba(255,255,255,.55),transparent 55%),linear-gradient(165deg,#9af0ff,#3aa8ff 45%,#3456e0);border:3px solid #e0f8ff;box-shadow:0 5px 0 #1a2f8a;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 .bpc.free small{color:#e8f6ff}
+/* 0.26: Seltenheit („Selten · Waffen“) in ihrer Farbe auf dunklem Schildchen – auf den hellen Pass-Karten war sie kaum zu lesen. Lange Angaben brechen auf schmalen Karten in eine zweite Zeile um (wie vorher), statt abgeschnitten zu werden */
+.bpc small[style]{background:rgba(16,14,34,.8);padding:1px 4px 2px;border-radius:6px;opacity:1;max-width:100%;box-sizing:border-box}
 .bpc.lock{filter:saturate(.35) brightness(.78)}
 .bplk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(30,10,60,.25);text-shadow:0 2px 6px rgba(0,0,0,.5)}
 .bpc.done{filter:brightness(.8) saturate(.7)}.bpc.done::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 6px,transparent 6px 12px)}
@@ -1070,6 +1072,8 @@ body.ingame #vig{display:block}
 #settings{z-index:80}#adm{z-index:82;background:#0a0d15}
 
 .gmseg button[data-v=bz]::after{content:'One-Shot · 3 Min'}html[lang=en] .gmseg button[data-v=bz]::after{content:'One-shot · 3 min'}
+/* 0.26: Raketenkrieg hatte als einzige Spielart keine Unterzeile */
+.gmseg button[data-v=rak]::after{content:'Basen & Raketen'}html[lang=en] .gmseg button[data-v=rak]::after{content:'Bases & rockets'}
 .gmseg button[data-v=bz].on{background:linear-gradient(#ffe14a,#ff9a1e)!important;color:#2a1600!important;border-color:#7a3e04!important;box-shadow:0 3px 0 #7a3e04!important}
 .pf-rk{display:flex;align-items:center;gap:4px;font:700 11px Rubik,sans-serif;color:#ffe9a8;margin-top:1px}
 .rkres{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.28);border:3px solid #0d1230;border-radius:14px;padding:6px 12px;margin:0 0 10px}

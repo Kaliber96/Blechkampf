@@ -203,6 +203,13 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    check(du===(lang==='de'?'"DU"':'"YOU"'),`Pass: Markierung der nächsten Stufe heißt ${lang==='de'?'„DU“':'„YOU“'}`,du);
    const zahl=await t.p.evaluate(()=>[...document.querySelectorAll('#bpTrack .bpc b')].map(e=>e.textContent).filter(x=>/\d[.,]\d{3}/.test(x)).slice(0,4));
    check(zahl.length>0&&zahl.every(x=>lang==='de'?/\d\.\d{3}/.test(x):/\d,\d{3}/.test(x)&&!/\d\.\d{3}/.test(x)),`Pass: Zahlen mit ${lang==='de'?'Punkt':'Komma'} als Tausendertrennzeichen`,zahl);
+   // Seit 0.26: Seltenheit („Selten · Waffen“) auf dunklem Schildchen (vorher hellblau bzw. lila auf heller Karte, kaum lesbar), nicht abgeschnitten
+   const sel=await t.p.evaluate(()=>[...document.querySelectorAll('#bpTrack .bpc small[style]')].map(e=>{const bg=getComputedStyle(e).backgroundColor.match(/[\d.]+/g)||[],k=e.closest('.bpc').getBoundingClientRect(),r=e.getBoundingClientRect();
+     return{t:e.textContent,a:bg.length>3?+bg[3]:bg.length===3?1:0,hell:bg.slice(0,3).reduce((x,v)=>x+ +v,0)/3,ganz:e.scrollWidth<=e.clientWidth+1&&r.left>=k.left-.5&&r.right<=k.right+.5}}));
+   check(sel.length>0&&sel.every(x=>x.a>=.6&&x.hell<60&&x.ganz),`Pass: Seltenheit auf dunklem Schildchen, ganz zu lesen (${lang})`,sel.slice(0,3));
+   // Seit 0.26: Raketenkrieg hat im Spielarten-Wähler wie alle anderen eine Unterzeile
+   const unter=await t.p.evaluate(()=>{const g=document.querySelector('.gmseg');return[...g.querySelectorAll('button')].map(b=>[b.dataset.v,getComputedStyle(b,'::after').content])});
+   check(unter.length===8&&unter.every(([v,c])=>c&&c!=='none'&&c!=='normal'&&c.length>3)&&unter.some(([v,c])=>v==='rak'&&c===(lang==='de'?'"Basen & Raketen"':'"Bases & rockets"')),`Spielarten-Wähler: alle 8 Spielarten mit Unterzeile, Raketenkrieg ${lang==='de'?'„Basen & Raketen“':'„Bases & rockets“'}`,unter);
    await t.p.click('#bpX');await t.p.waitForTimeout(500);await t.p.click('#toArs');await t.p.waitForTimeout(700);
    const ah=await t.p.evaluate(()=>document.querySelector('#aHint').textContent);
    check(lang==='de'?/Waffen und Teile/.test(ah):/unlock weapons/.test(ah)&&!/Waffen|Teile|schaltest|kaufst/.test(ah),`Arsenal: Hinweis vollständig ${lang==='de'?'deutsch':'englisch'}`,ah);
@@ -224,6 +231,8 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    check(r.knopf.t>=0&&r.knopf.b<=r.vh&&r.leiste.t>=0&&r.leiste.b<=r.vh,`Blech-Pass ${name}: Leiste und „Alles abholen“ ganz im Bild${h>w?' (nach Wischen)':''}`,r);
    check(r.karte.h>=80,`Blech-Pass ${name}: Belohnungskarten nicht zusammengequetscht (mind. 80 px hoch)`,r.karte);
    check(!!r.du&&parseFloat(r.du.top)>0&&parseFloat(r.du.left)>=r.kreis,`Blech-Pass ${name}: Markierung „DU“ steht neben dem Kreis statt über der Karte`,r.du);
+   const sl=await p.evaluate(()=>[...document.querySelectorAll('#bpTrack .bpc small[style]')].map(e=>{const k=e.closest('.bpc').getBoundingClientRect(),r=e.getBoundingClientRect();return{t:e.textContent,ganz:e.scrollWidth<=e.clientWidth+1&&r.left>=k.left-.5&&r.right<=k.right+.5&&r.bottom<=k.bottom+.5}}));
+   check(sl.length>0&&sl.every(x=>x.ganz),`Blech-Pass ${name}: Seltenheit der Belohnungen ganz in der Karte (lange Angaben zweizeilig statt abgeschnitten)`,sl.filter(x=>!x.ganz).slice(0,3));
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});
