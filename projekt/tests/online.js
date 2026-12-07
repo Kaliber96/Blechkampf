@@ -69,6 +69,10 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   check(seenH===1,'Host sieht den Gast in der Lobby-Halle',seenH);
   const lst=await wait(B.p,()=>{const n=__T.G().players.map(p=>p.name).join();return /Anna/.test(n)&&/Ben/.test(n)?n:''},10000);
   check(!!lst,'Gast sieht Host und sich selbst',lst);
+  // Trainings-Zielscheiben in der Lobby-Halle: Der Gast zählt sie nicht als Spieler (bis 0.25 stand beim Gast „6 Spieler“ statt 2,
+  // dazu der gekürzte deutsche Name „Wanderscheib“, der auf Englisch nicht übersetzt wurde)
+  const zs=await wait(B.p,()=>{const G=__T.G(),d=G.players.filter(p=>p.dummy);return d.length&&{pill:document.querySelector('#hud').innerText.replace(/\s+/g,' '),namen:d.map(p=>p.name)}},8000);
+  check(!!zs&&/\b2 Spieler\b/.test(zs.pill)&&zs.namen.includes('Wanderscheibe')&&zs.namen.every(n=>/^(Ziel|Wander)scheibe$/.test(n)),'Gast: Zielscheiben in der Lobby-Halle zählen nicht als Spieler („2 Spieler“), Namen vollständig',zs);
 
   console.log('\n12 · Online: Match');
   await A.p.evaluate(()=>{__T.opt.gm='dm';__T.opt.dmb=1;document.querySelector('#lobby').classList.add('on');document.querySelector('#lstart').click()});

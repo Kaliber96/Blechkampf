@@ -5,6 +5,7 @@
 // Einstellungen, am Handy verschwinden die Touch-Knöpfe, solange der Controller benutzt wird. Englische Texte.
 // Seit 0.23: Im Raketenkrieg kauft X am Waffenständer (wenn Kaufen geht), sonst lädt X nach.
 // Seit 0.25: Im Basis-Menü des Raketenkriegs führt das Steuerkreuz auch zu den neuen Raketen Inferno und Magnet, A kauft sie.
+// Seit 0.26: Blech-Pass mit dem Controller (Rahmen auf der nächsten Stufe, Karte am Rand ganz sichtbar); nach B steht der Rahmen wieder auf dem Knopf, der das Fenster geöffnet hat.
 const L=require('./lib'),{check,done}=L;
 const K={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VIEW:8,START:9,L3:10,R3:11,UP:12,DOWN:13,LEFT:14,RIGHT:15};
 const hook=s=>s.replace('window.__T={','window.__T={PAD,GPS,gpRead:()=>gpRead(),gpLook:(p,dt)=>gpLook(p,dt),gpSet:e=>gpSet(e),gpStatus:()=>gpStatus(),btns:()=>btns(),los:(a,b)=>los(a,b),wallAt:(x,y,r,h)=>wallAt(x,y,r,h),get paused(){return paused},get adsHold(){return adsHold},');
@@ -190,5 +191,23 @@ const foc=p=>p.evaluate(()=>{const e=document.querySelector('.gpf');return e?(e.
   check(await q.evaluate(()=>document.querySelector('#gpSt').textContent)==='No controller connected. Connect one via USB or Bluetooth and press a button.','Englisch: „No controller connected“');
   if(h.errs.length)console.log(h.errs.slice(0,5).join('\n'));
   check(h.errs.length===0,'keine Fehlermeldungen (Handy)',h.errs.slice(0,3));
-  await h.close();done();
+  await h.close();
+  console.log('\n6 · Fenster im Menü (seit 0.26): Blech-Pass mit dem Controller, Rahmen kehrt zum Knopf zurück');
+  {const m=await L.open({vp:{width:1280,height:720},patch:hook,ls:LS('de')});await L.toMenu(m);const r=m.p;
+   await r.evaluate(PADJS);await r.evaluate(()=>__padOn());await frames(r);await tap(r,K.A);
+   await r.evaluate(()=>__T.gpSet(document.querySelector('#toBp')));await tap(r,K.A);
+   const bp=await wait(r,()=>{const e=document.querySelector('.gpf'),l=document.querySelector('#bp.on');return l&&e&&l.contains(e)&&{cls:e.className,next:!!e.closest('.bpcol.next')}},5000);
+   check(bp&&/\bbpc\b/.test(bp.cls)&&bp.next,'Pass mit A geöffnet: Rahmen auf der nächsten Stufe (bis 0.25 auf dem Schließen-Knopf)',bp);
+   // bis 0.25 zog das Einrasten der Leiste die gewählte Karte am rechten Rand wieder halb hinaus
+   const rand=[];for(let i=0;i<9;i++){await tap(r,K.RIGHT);await r.waitForTimeout(450);
+     rand.push(await r.evaluate(()=>{const e=document.querySelector('.gpf'),a=e.getBoundingClientRect(),b=document.querySelector('#bpTrack').getBoundingClientRect();return a.left>=b.left-1&&a.right<=b.right+1?'':e.textContent.trim().slice(0,14)+' '+Math.round(a.right)+'>'+Math.round(b.right)}))}
+   check(rand.every(x=>!x),'Steuerkreuz nach rechts durch die Leiste: die gewählte Karte ist immer ganz zu sehen',rand.filter(Boolean));
+   await tap(r,K.B);const zu=await wait(r,()=>!document.querySelector('#bp.on')&&document.querySelector('.gpf')&&document.querySelector('.gpf').id,4000);
+   check(zu==='toBp','B schließt den Pass, der Rahmen steht wieder auf „Blech-Pass“',zu);
+   await r.evaluate(()=>__T.gpSet(document.querySelector('#toArs')));await tap(r,K.A);await wait(r,()=>document.querySelector('#arsenal.on'),4000);await r.waitForTimeout(300);
+   await tap(r,K.B);const zu2=await wait(r,()=>!document.querySelector('#arsenal.on')&&document.querySelector('.gpf')&&document.querySelector('.gpf').id,4000);
+   check(zu2==='toArs','B schließt das Arsenal, der Rahmen steht wieder auf „Arsenal“ (bis 0.25 auf einem anderen Knopf)',zu2);
+   if(m.errs.length)console.log(m.errs.slice(0,5).join('\n'));
+   check(m.errs.length===0,'keine Fehlermeldungen (Fenster im Menü)',m.errs.slice(0,3));await m.close()}
+  done();
 })().catch(e=>{console.error(e);process.exit(1)});

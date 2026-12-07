@@ -35,6 +35,7 @@ input{-webkit-user-select:text;user-select:text;font:600 16px Rubik,system-ui,sa
 #lobby{padding-top:56px}
 /* Controller: Auswahlrahmen in Fenstern; Mauszeiger aus, solange mit dem Controller gespielt wird */
 .gpf{outline:3px solid #ffe066!important;outline-offset:3px;box-shadow:0 0 0 3px rgba(6,8,20,.92),0 0 0 9px rgba(6,8,20,.4),0 0 22px 7px rgba(255,210,58,.5)!important}
+body.gpOn .bptrack{scroll-snap-type:none;scroll-padding:0 16px}
 body.gpOn,body.gpOn *{cursor:none!important}
 .gpmap{font-size:12.5px;line-height:1.55;opacity:.85}
 .box{width:min(900px,100%);margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:18px 34px;align-items:center}
@@ -1636,7 +1637,7 @@ function gpGame(k){const s=GPS[k];if(!s.id)return;const E=b=>gpE(s,b);
 const GPSEL='button,a[href],input:not([type=hidden]),select,textarea,[role=button],[tabindex]:not([tabindex="-1"])';
 // B = zurück / schließen (pro Fenster); A beim Öffnen vorausgewählt
 const GPBACK={menu:'#msBack',arsenal:'#aX',garage:'#gX',bp:'#bpX',box:'#bxDone',offPop:'#opLater',settings:'#setDone',net:'#netBack',lobby:'#lclose',pause:'#resume',friends:'#frDone',perkov:'#perkDone',adm:'#admDone',credits:'#crdDone',rules:'#rulesDone',prog:'#progDone',rankUp:'#ruOk',wkEnd:'#wkOk',rkMenu:'#rkX'};
-const GPDEF={menu:'#go',pause:'#resume',end:'#again',net:'#mkLobby',tutAsk:'#tutYes',tutEnd:'#tutPlay',box:'#bxDone',rankUp:'#ruOk',daily:'#dyOk',wkEnd:'#wkOk',lobby:'#lstart',settings:'#setDone'};
+const GPDEF={menu:'#go',bp:'.bpc.can,.bpcol.next .bpc',pause:'#resume',end:'#again',net:'#mkLobby',tutAsk:'#tutYes',tutEnd:'#tutPlay',box:'#bxDone',rankUp:'#ruOk',daily:'#dyOk',wkEnd:'#wkOk',lobby:'#lstart',settings:'#setDone'};
 function gpLayer(){let best=null,bz=-1e9;for(const e of document.querySelectorAll('.ov.on')){if(!e.getClientRects().length)continue;const z=parseInt(getComputedStyle(e).zIndex)||0;if(z>=bz){bz=z;best=e}}return best}
 function gpVis(e){if(e.disabled||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect();if(r.width<6||r.height<6)return false;const cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.pointerEvents!=='none'&&+cs.opacity>.05}
 const gpAll=l=>[...l.querySelectorAll(GPSEL)].filter(gpVis);
@@ -1660,7 +1661,7 @@ function gpScroll(l,dy,dt){for(let e=PAD.el&&l.contains(PAD.el)?PAD.el:l;e&&e!==
 function gpMenu(s,dt,l,inPlay){const E=b=>gpE(s,b);
   const sp=$('#splash');if(sp&&!sp.hidden&&sp.getClientRects().length){if(E(GPK.A)||E(GPK.START))sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
   if(!l){PAD.lay=null;return}
-  if(l!==PAD.lay){PAD.lay=l;if(PAD.act){const all=gpAll(l);if(all.length&&!gpCur(l))gpSet(gpStart(l,all))}}
+  if(l!==PAD.lay){const o=PAD.lay;if(o&&o.id==='menu'&&PAD.el&&o.contains(PAD.el))PAD.mMem=PAD.el;PAD.lay=l;if(PAD.act){const all=gpAll(l);if(all.length&&!gpCur(l)){const m=l.id==='menu'&&PAD.mMem;gpSet(m&&all.includes(m)?m:gpStart(l,all))}}}
   if(!inPlay&&E(GPK.START)&&inGame()&&['pause','settings','adm','perkov'].includes(l.id)){escKey();return}
   let dir=s.b[GPK.UP]?'u':s.b[GPK.DOWN]?'d':s.b[GPK.LEFT]?'l':s.b[GPK.RIGHT]?'r':'';
   if(!dir&&!inPlay){const m=gpStick(s,0,.5);if(m)dir=Math.abs(m.x)>Math.abs(m.y)?(m.x>0?'r':'l'):(m.y>0?'d':'u')}
@@ -5510,7 +5511,7 @@ function startOnline(){shuffleBots();NET.pmap=peersMap();const me=myPeer();
   else if(G.gm==='tdm'){const cnt=[0,0];G.players.forEach(p=>cnt[p.team|0]++);const ts=Math.max(+opt.ts||3,cnt[0],cnt[1]);let bn=0;for(const t of[0,1])while(cnt[t]<ts&&G.players.length<8){const i=G.players.length;G.players.push(mkP(i,{name:BOTN[bn++%8],diff:G.ranked?'schwer':opt.diff,team:t,...rndLook()}));cnt[t]++}teamUp(G.players)}
   NET.ph='game';NET.evq=[];$('#lobby').classList.remove('on');['#end','#pick'].forEach(s=>$(s).classList.remove('on'));setUi(true);
   NET.r.presence({ph:'game'}).catch(()=>{});newRound();netSendSnap(true)}
-function netSendRoster(){if(!NET||NET.role!=='host')return;NET.pl=G.players.map(p=>({p:p.peer||'',n:p.name,b:p.human?0:1,u:p.ups,sk:p.sk|0,ht:p.ht|0,rk:p.rk|0,t:p.team|0,c:p.col,cz:[p.ws|0,p.tr|0,p.kf|0,p.dn|0],wp:p.wp}));NET.r.presence({pl:NET.pl}).catch(()=>{})}
+function netSendRoster(){if(!NET||NET.role!=='host')return;NET.pl=G.players.map(p=>({p:p.peer||'',n:p.name,b:p.human?0:1,u:p.ups,sk:p.sk|0,ht:p.ht|0,rk:p.rk|0,t:p.team|0,c:p.col,cz:[p.ws|0,p.tr|0,p.kf|0,p.dn|0],wp:p.wp,...(p.dummy?{d:p.dummy|0}:{})}));NET.r.presence({pl:NET.pl}).catch(()=>{})}
 const SC={count:'c',play:'p',over:'o',pick:'k',end:'e'},SCI={c:'count',p:'play',o:'over',k:'pick',e:'end'};
 function netSendSnap(force){const now=performance.now();if(!force&&now-NET.lastSend<55)return;NET.lastSend=now;
   const P=G.players.map(p=>[Math.round(p.x),Math.round(p.y),Math.round(p.aim*100),Math.max(0,Math.round(p.hp)),Math.round(p.st.maxHp),(p.alive?1:0)|(p.shUp||(p.domeT>0&&p.domeN>0)||p.spT>G.time?2:0)|(p.slowT>0?4:0)|(p.poT>0?8:0)|(p.flash>0?16:0)|(p.cr?32:0),Math.round(p.st.radius),p.score,p.kills,p.st.orbit,Math.round(p.st.bsize),p.st.count,Math.round(p.vx),Math.round(p.vy),Math.round(PZ(p)),Math.round(p.st.speed),p.st.jumps,Math.round(p.st.jumpV),Math.round((p.pt||0)*100),p.ammo|0,p.st.mag|0,Math.round((p.rl||0)*100),Math.round(p.st.reload*100),p.deaths|0,p.team|0,p.pts|0,p.down?1:0,zpMask(p),G.gm==='zm'?zwCode(p):0,p.zs|0,p.gn|0]);
@@ -5543,7 +5544,7 @@ function hostTick(dt){NET.pmap=peersMap();lobbyTick();
       if(G.localDone&&!Object.keys(NET.pend).length){G.localDone=false;$('#pick').classList.remove('on');if(G.gm==='dm'||G.gm==='tdm')resumeDm();else newRound()}}
     netSendSnap(false)}}
 // ---- Client-Seite ----
-function clientPlayer(q,i,me){const p=mkP(i,{name:cleanName(q.n)||(q.b?BOTN[i-1]||'Bot':'Gast'),human:!q.b,sk:clamp(q.sk|0,0,SKINS.length-1),ht:clamp(q.ht|0,0,HATS.length-1),rk:clamp(q.rk|0,0,RANKS.length-1),team:clamp(q.t|0,0,1),...cosFrom(q.cz),wp:wpArr(q.wp)});if(typeof q.c==='string'&&/^#[0-9a-f]{6}$/i.test(q.c))p.col=q.c;p.peer=typeof q.p==='string'?q.p:'';
+function clientPlayer(q,i,me){const p=mkP(i,{name:cleanName(q.n)||(q.b?BOTN[i-1]||'Bot':'Gast'),human:!q.b,sk:clamp(q.sk|0,0,SKINS.length-1),ht:clamp(q.ht|0,0,HATS.length-1),rk:clamp(q.rk|0,0,RANKS.length-1),team:clamp(q.t|0,0,1),...cosFrom(q.cz),wp:wpArr(q.wp)});if(typeof q.c==='string'&&/^#[0-9a-f]{6}$/i.test(q.c))p.col=q.c;p.peer=typeof q.p==='string'?q.p:'';if(q.b&&(q.d===1||q.d===2)){p.dummy=q.d;p.name=q.d===2?'Wanderscheibe':'Zielscheibe'}
   p.tag=p.peer&&p.peer===me?'DU':(q.b?'':p.name.slice(0,8).toUpperCase());if(p.tag==='DU'){p.local=1;p.li=0}p.ups=(q.u&&typeof q.u==='object')?q.u:{};p.alive=false;p.tx=0;p.ty=0;p.fresh=true;return p}
 function clientTick(dt){NET.pmap=peersMap();const h=hostPeer(),me=myPeer();
   if(!h){const now=performance.now();if(!NET.lostSince)NET.lostSince=now;if(now-NET.lostSince>(NET.ph==='lobby'&&!NET.everHost?8000:4000)){leaveNet(NET.ph==='lobby'&&!NET.everHost?'Keine Lobby mit diesem Code gefunden.':'Der Host hat die Lobby verlassen.');return}if(NET.ph==='lobby')renderLobby();return}
