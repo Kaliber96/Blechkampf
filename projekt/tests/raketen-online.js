@@ -8,6 +8,7 @@
 // Dazu mit neuen Fenstern: Gast verlässt ein 1 gegen 1 (seine Basis gibt auf), alle gegen alle (sind alle Menschen raus, endet das Match).
 // Seit 0.24: Admin-Gast drückt „+100 Schrott“ – der Gastgeber bucht es, niemand bekommt eine Meldung; ohne Admin-Code bringt ein selbst gesetzter Zähler nichts.
 // Seit 0.25 beim Gast: Funkturm (Farbe, Anzeige, Ansage), Brandfeld des Inferno, Magnet per Taste (der Gastgeber rechnet), Match-Bilanz am Endbildschirm.
+// Seit 0.26 beim Gast: Rückmeldung zur eigenen Rakete („Hammer trifft: … Schaden“, „Spatz abgefangen!“) – Besitzer und Schaden kommen im Ereignis vom Gastgeber.
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
 (async()=>{
@@ -74,6 +75,14 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await wait(B.p,()=>window.__rkx.log.includes('L'),4000);
   const tonC=await B.p.evaluate(()=>{const S=__T.SND,AU=__T.AU();S.rkboom=__rkx.f;S.boom=__rkx.g;return{ton:AU.ctx?AU.ctx.state:'kein Ton',log:__rkx.log.join(' ')}});
   check(tonC.log.split(' ').includes('L')&&!tonC.log.split(' ').includes('boom300'),'Gast hört beim Einschlag die große Raketen-Explosion, ohne Granaten-Knall',tonC);
+  // Seit 0.26: Rückmeldung an den Schützen auch beim Gast – der Gastgeber schickt im Einschlag-Ereignis mit, wem die Rakete gehört und wie viel Schaden sie gemacht hat
+  const fbC=await wait(B.p,()=>{const h=__T.G().rkHit;return h&&h.n>=1&&{txt:h.txt,n:h.n,x:h.x,dm:h.dm}},6000);
+  check(fbC&&/^(Hammer trifft: [\d.]+ Schaden|Hammer hits: [\d,]+ damage)$/.test(fbC.txt)&&fbC.dm>=hp0-trf-1,'Gast: Treffermeldung für seinen Hammer mit dem Schaden vom Gastgeber',{...fbC,kernVerlust:Math.round(hp0-trf)});
+  await B.p.evaluate(()=>{__T.G().rkHit=null});
+  await A.p.evaluate(()=>{const G=__T.G(),R=G.rk,g=G.players.find(p=>p.remote),fs=R.sides.find(s=>s.i!==g.rkS),fb=G.players.find(q=>q.rkS===fs.i);g.cash+=150;__T.rk.Buy(g,5,fs.i);
+    const r=R.R.filter(q=>q.own===g.i).pop();r.hp=1;R.fs.push({rid:r.id,x:fs.x,y:fs.y,t:0,T:.1,s:fs.i,p:1,o:fb?fb.i:-1})});
+  const fbX=await wait(B.p,()=>{const h=__T.G().rkHit;return h&&h.x>=1&&{txt:h.txt,n:h.n,x:h.x}},8000);
+  check(fbX&&fbX.n===0&&/^(Spatz abgefangen!|Sparrow intercepted!)$/.test(fbX.txt),'Gast: eigene Rakete abgefangen – Meldung „Spatz abgefangen!“',fbX);
 
   console.log('\n3b · Neu in 0.22 beim Gast: Ausbau, Tarnkappe, Kampfroboter, Versorgungsabwurf');
   // Gegner-Bots stehen still (sie sollen den Abwurf nicht wegschnappen)

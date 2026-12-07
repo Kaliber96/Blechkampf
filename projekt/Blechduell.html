@@ -2498,9 +2498,10 @@ const SND={
   rkfire:d=>{const t=NOW;nz(d,'bandpass',300,1800,1.2,t,.9,.5,.08);nz(d,'lowpass',500,140,1,t,1.2,.45,.05);for(let i=0;i<8;i++)nz(d,'highpass',rnd(1800,4200),0,2,t+.15+Math.random()*.9,rnd(.01,.04),rnd(.25,.5),.002)},
   rkmag:d=>{const t=NOW;osc(d,'sine',90,420,t,.7,.35,.05);osc(d,'triangle',180,840,t,.7,.12,.05);for(let i=0;i<5;i++)osc(d,'sine',1200+i*260,1200+i*260,t+.35+i*.06,.12,.06);nz(d,'bandpass',1200,4000,4,t,.6,.12,.1)},
   rkloss:d=>{const t=NOW;[784,659,523,392].forEach((f,i)=>osc(d,'triangle',f,f*.98,t+i*.08,.16,.1))},
+  rkmiss:d=>{const t=NOW;osc(d,'square',520,300,t,.1,.06);osc(d,'square',390,190,t+.1,.16,.06)},
   rkemp:d=>{const t=NOW;osc(d,'sawtooth',1800,60,t,.9,.22);osc(d,'square',900,40,t,.7,.1);nz(d,'bandpass',3000,400,3,t,.8,.4);for(let i=0;i<6;i++)osc(d,'square',2000+Math.random()*2000,300,t+Math.random()*.6,.05,.07)},
 };
-const SVOL={rktw:.6,rktw2:.55,rkfire:.75,rkmag:.7,rkloss:.6,rkup:.6,rkthud:.7,rkbot:.32,rkpod:.8,rkfizz:.5,rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
+const SVOL={rktw:.6,rktw2:.55,rkfire:.75,rkmag:.7,rkloss:.6,rkmiss:.5,rkup:.6,rkthud:.7,rkbot:.32,rkpod:.8,rkfizz:.5,rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
 const SREV={rkfire:.3,rkboom:.3,rklaunch:.4,rkalarm:.3,introhit:.45,zscream:.4,zroar:.5,zatk:.2,athunder:.7,acreak:.4,adrip:.5,acrow:.4,awind:.2,zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
 const lastS={};
 /* Ton-Haushalt (ab 0.14.2-beta): Die Zombie- und Umgebungslaute aus 0.14.0 liefen im Getümmel doppelt so oft gleichzeitig wie vorher
@@ -6718,7 +6719,7 @@ function rkInit(){const m=G.map;if(!m||!m.rkb)return;rkXPrep();rkWallsClear(m);c
   G.rk={a:G.rkA===4?4:G.rkA===1?1:2,ts:G.rkA===2&&G.rkTs===3?3:2,n,sides,R:[],S:[],nid:1,uid:1,t:0,scT:5,shopT:0,hudT:0,fs:[],vt:[],F:[],tw:{o:-1,c:-1,p:0,k:0},over:false,mid:1+((Math.random()*1e6)|0)};
   for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});
   const per={};for(const p of G.players){p.rkSt=rkSt0();const s=sides[rkSideOf(p)];if(!s)continue;const k=per[s.i]=(per[s.i]||0)+1,sp=s.sp[(k-1)%s.sp.length];p.home=[sp[0],sp[1]];p.cash=G.rkCash==null?RKSTART:G.rkCash;p.cashF=0;p.rkSeq=0}
-  G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;buildGrid()}
+  G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;G.rkHit=null;buildGrid()}
 // Einstellungen beim Matchstart (Einzelspiel und Host): feste Spielzeit, keine Events, keine Perk-Pausen, normales Leben
 // Im Einzelspiel (seit 0.24) frei wählbar: Aufstellung mit Bot-Zahl je Seite (rks, rkm, rke, rkn), Spielzeit in Minuten (rkt, 0 = ohne), Start-Schrott (rkc), Basis-Leben in Prozent (rkh).
 // Online bleibt alles fest (sonst müssten die Gäste die Regeln mitgeschickt bekommen).
@@ -6813,13 +6814,27 @@ function rkPodSpot(s){const L=[];for(let i=0;i<24;i++){const a=s.f+i/24*TAU,fr=M
     if(x<90||y<90||x>W-90||y>H-90||wallAt(x,y,60,40)||s.slots.some(z=>Math.hypot(z.x-x,z.y-y)<125)||(s.silo&&Math.hypot(s.silo[0]-x,s.silo[1]-y)<150)||!rkSeeXY(s.x,s.y,x,y,[s.w]))continue;L.push([x,y,fr+(dd>300?.7:0)])}}
   if(!L.length)return[Math.round(s.x+Math.cos(s.f)*300),Math.round(s.y+Math.sin(s.f)*300)];L.sort((a,b)=>a[2]-b[2]);const q=L[(Math.random()*Math.min(5,L.length))|0];return[Math.round(q[0]),Math.round(q[1])]}
 function rkImpact(r){const R=G.rk,Rk=RKR[r.ty],src=G.players.find(p=>p.i===r.own)||null,x=r.x1,y=r.y1;
-  if(Rk.id==='emp'){for(const s of R.sides){if(s.out||s.i===r.s)continue;if(Math.hypot(s.x-x,s.y-y)<Rk.r+RKCW/2){s.emp=RKEMP;s.sh=0}}rkFx('emp',x,y,Rk.r);ev(28,x,y,Rk.r);return}
-  for(const s of R.sides){if(s.out||s.i===r.s)continue;const dc=Math.max(0,Math.hypot(s.x-x,s.y-y)-RKCW/2);if(dc<Rk.r)rkHurtCore(s,Rk.dmg*(1-.5*dc/Rk.r),src);
+  if(Rk.id==='emp'){let n=0;for(const s of R.sides){if(s.out||s.i===r.s)continue;if(Math.hypot(s.x-x,s.y-y)<Rk.r+RKCW/2){s.emp=RKEMP;s.sh=0;n++}}rkFx('emp',x,y,Rk.r);ev(28,x,y,Rk.r,r.own,r.ty,n);rkShotFb(r.own,r.ty,1,n);return}
+  const h0=rkHpSum(r.s);for(const s of R.sides){if(s.out||s.i===r.s)continue;const dc=Math.max(0,Math.hypot(s.x-x,s.y-y)-RKCW/2);if(dc<Rk.r)rkHurtCore(s,Rk.dmg*(1-.5*dc/Rk.r),src);
     for(const q of s.slots){const b=q.b;if(!b)continue;const d=Math.max(0,Math.hypot(b.x-x,b.y-y)-RKB[b.ty].w/2);if(d<Rk.r)rkHurtB(b,Rk.dmg*.4*(1-.5*d/Rk.r),src,1)}}
   R.noBlast=true;try{explode(x,y,Math.min(Rk.r,300),Math.min(Rk.dmg*.25,95),src)}finally{R.noBlast=false}
   if(Rk.rb)rkPod(r);if(Rk.fire)rkFireAdd(r);if(Rk.mg)rkMagnet(r,src);
-  rkFx('hit',x,y,r.ty,r.to,r.s);ev(22,x,y,r.ty,r.to,r.s)}
-function rkKillRocket(r,src,h){r.dead=true;rkStat(src,'rs',1);const P=rkPos(r,r.t);rkFx('icpt',P.x,P.y,r.ty,P.h);ev(21,P.x,P.y,P.h,r.ty);if(src&&src.i!=null&&isMe(src))txt(P.x,P.y,'Abgeschossen!','#7fe7ff',20,P.h+40)}
+  const dm=Math.round(h0-rkHpSum(r.s));rkFx('hit',x,y,r.ty,r.to,r.s);ev(22,x,y,r.ty,r.to,r.s,r.own,dm);rkShotFb(r.own,r.ty,1,dm)}
+// Rückmeldung an den Schützen (seit 0.26): Trifft die eigene Rakete, steht unten bei den Meldungen „Hammer trifft: 640 Schaden“ mit Treffer-Ton,
+// wird sie abgefangen, „Hammer abgefangen!“ mit einem kurzen Fehlschlag-Ton. Raketen derselben Art kurz nacheinander (Schwarm) stehen in einer Zeile.
+// Schaden = verlorene Leben und Schild aller gegnerischen Basen samt Bauwerken durch den Einschlag selbst (Brandfeld und Roboter wirken danach weiter).
+function rkHpSum(si){let n=0;for(const s of G.rk.sides){if(s.i===si)continue;n+=Math.max(0,s.hp)+Math.max(0,s.sh||0);for(const q of s.slots)if(q.b)n+=Math.max(0,q.b.hp)}return n}
+function rkShotFb(own,ty,ok,dm){const p=own>=0?G.players.find(q=>q.i===own):null,Rk=RKR[ty];if(!p||!isMe(p)||!Rk||!G.rk)return;
+  let h=G.rkHit;if(!h||h.ty!==ty||!(h.t>0)||G.time-h.at>2.6)h=G.rkHit={ty,n:0,x:0,dm:0};
+  if(ok){h.n++;h.dm+=Math.max(0,dm|0)}else h.x++;h.t=2.6;h.at=G.time;h.txt=rkHitTxt(h);
+  const t=performance.now();if(t-(G.rkHitS||0)>110){G.rkHitS=t;sfx(ok?'hm':'rkmiss')}}
+function rkHitTxt(h){const en=opt.lang==='en',Rk=RKR[h.ty],n=en?tr(Rk.n):Rk.n,f=v=>Math.round(v).toLocaleString(en?'en-US':'de-DE');
+  if(Rk.id==='emp')return h.n?(h.dm>0?(en?'EMP hits: defense and shield down for '+RKEMP+' s':'EMP trifft: Abwehr und Schild '+RKEMP+' s lahm'):(en?'EMP fizzled – no base hit':'EMP verpufft – keine Basis getroffen')):(en?'EMP intercepted!':'EMP abgefangen!');
+  if(!h.n)return h.x===1?n+(en?' intercepted!':' abgefangen!'):n+': '+h.x+(en?' intercepted':' abgefangen');
+  const plus=Rk.fire?(en?' · fire zone':' · Brandfeld'):Rk.rb?(en?' · robots landed':' · Roboter gelandet'):'';
+  if(h.n===1&&!h.x)return h.dm>0?n+(en?' hits: ':' trifft: ')+f(h.dm)+(en?' damage':' Schaden')+plus:n+(en?' hits – no damage':' trifft – kein Schaden')+plus;
+  return n+': '+h.n+(en?(h.n===1?' hit':' hits'):' Treffer')+(h.x?' · '+h.x+(en?' intercepted':' abgefangen'):'')+' · '+f(h.dm)+(en?' damage':' Schaden')+plus}
+function rkKillRocket(r,src,h){r.dead=true;rkStat(src,'rs',1);const P=rkPos(r,r.t);rkFx('icpt',P.x,P.y,r.ty,P.h);ev(21,P.x,P.y,P.h,r.ty,r.own);rkShotFb(r.own,r.ty,0,0);if(src&&src.i!=null&&isMe(src))txt(P.x,P.y,'Abgeschossen!','#7fe7ff',20,P.h+40)}
 // Inferno (seit 0.25): Am Einschlag entsteht ein Brandfeld. Es schadet allem, was nicht zur Seite gehört, die die Rakete gestartet hat:
 // Kern (der Schild fängt den Schaden ab wie sonst auch, lädt aber nicht nach, solange es brennt), Bauwerke, Spieler am Boden und Kampfroboter.
 function rkFireAdd(r){const R=G.rk,Rk=RKR[r.ty];R.F=R.F||[];R.fid=(R.fid||0)+1;R.F.push({id:R.fid,x:r.x1,y:r.y1,r:Rk.r,t:0,T:Rk.fire,tk:RKF.tick,s:r.s,to:r.to,own:r.own})}
@@ -7132,14 +7147,14 @@ function rkWarn(s,to,ri){const ms=rkMySide();if(!ms||!G.rk)return;const Rk=RKR[r
 // Ereignisse vom Host (nur Gäste)
 function rkPlayEv(t,e,x,y){const P=G.players;
   if(t===20){rkFx('launch',x,y,+e[4]|0,+e[5]|0);rkWarn(+e[5]|0,+e[6]|0,+e[4]|0)}
-  else if(t===21)rkFx('icpt',x,y,+e[5]|0,+e[4]||400);
-  else if(t===22)rkFx('hit',x,y,+e[4]|0,+e[5]|0,+e[6]|0);
+  else if(t===21){rkFx('icpt',x,y,+e[5]|0,+e[4]||400);if(e.length>6)rkShotFb(+e[6],+e[5]|0,0,0)}
+  else if(t===22){rkFx('hit',x,y,+e[4]|0,+e[5]|0,+e[6]|0);if(e.length>8)rkShotFb(+e[7],+e[4]|0,1,+e[8]||0)}
   else if(t===23)rkFx('build',x,y,+e[4]|0,+e[5]|0);
   else if(t===24)rkFx('bdown',x,y,+e[4]|0);
   else if(t===25){const s=G.rk&&G.rk.sides[+e[4]|0];if(s&&s.fxd)return;if(s)s.fxd=1;rkFx('core',x,y,+e[4]|0)}
   else if(t===26)rkFx('flak',x,y,+e[4]|0);
   else if(t===27){const p=P[+e[5]];if(p&&p.tag==='DU'){txt(x,y,'+'+(+e[4]|0)+' Schrott','#ffd23a',18,120);G.rkPop={v:+e[4]|0,t:.9};sfx('coin')}}
-  else if(t===28)rkFx('emp',x,y,+e[4]||500);
+  else if(t===28){rkFx('emp',x,y,+e[4]||500);if(e.length>7)rkShotFb(+e[5],+e[6]|0,1,+e[7]||0)}
   else if(t===29)rkFx('rep',x,y);
   else if(t===30){const p=P[+e[5]];if(p&&p.tag==='DU'){localHit(p,{x,y},+e[4]||0,false);sfx('hm');txt(x,y,String(Math.round(+e[4]||0)),'#ffd27a',18,(+e[6]||60)+40)}}
   else if(t===31)rkFx('up',x,y,+e[4]|0,+e[5]|0);
@@ -7170,7 +7185,7 @@ function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[],V=[];
 function rkApplySnap(q){const m=G.map;if(!q||!m||!m.rkb)return;let R=G.rk;
   if(!R||R.mid!==q.id||R.n!==(q.n|0)||R.mi!==G.mi){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);const n=clamp(q.n|0,2,Math.min(6,m.rkb.length)),sides=[],hp0=rkCoreHp(q.a|0,q.ts|0);
     for(let s=0;s<n;s++){const b=m.rkb[s];sides.push({i:s,col:RKSC[s],x:b.x,y:b.y,f:b.f,hp:hp0,mhp:hp0,sh:0,shT:0,emp:0,out:false,rep:0,hitT:-9,lv:[1,1,1,1],slots:b.slots.map(z=>({x:z[0],y:z[1],b:null})),silo:b.silo,sp:b.sp})}
-    R=G.rk={mid:q.id,mi:G.mi,a:q.a|0,ts:q.ts|0,n,sides,R:[],S:[],fs:[],vt:[],ps:{},over:false,cli:1};for(const p of G.players)p.rkSt=null;G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;{const b=$('#rkB');if(b)b.classList.toggle('on',document.body.classList.contains('ingame'))}for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});if(NET){NET.rkq=[];NET.rkSeq=0}rkXPrep()}
+    R=G.rk={mid:q.id,mi:G.mi,a:q.a|0,ts:q.ts|0,n,sides,R:[],S:[],fs:[],vt:[],ps:{},over:false,cli:1};for(const p of G.players)p.rkSt=null;G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;G.rkHit=null;{const b=$('#rkB');if(b)b.classList.toggle('on',document.body.classList.contains('ingame'))}for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});if(NET){NET.rkq=[];NET.rkSeq=0}rkXPrep()}
   R.a=q.a|0;R.over=!!q.o;
   const S=Array.isArray(q.S)?q.S:[];R.sides.forEach((s,i)=>{const hp=+S[i*5]||0,out=!!+S[i*5+4];if(hp<s.hp-.5)s.hitT=G.time;s.hp=hp;s.sh=+S[i*5+1]||0;s.emp=+S[i*5+2]||0;s.rep=+S[i*5+3]||0;if(Array.isArray(q.V))for(let t=0;t<4;t++)s.lv[t]=clamp(+q.V[i*4+t]|0,1,3);if(out&&!s.out){s.out=true;rkWallDel(s.w);s.w=null;if(!s.fxd){s.fxd=1;rkFx('core',s.x,s.y,s.i)}}});
   const seen=new Set(),B=Array.isArray(q.B)?q.B:[];
@@ -7200,7 +7215,7 @@ function rkApplySnap(q){const m=G.map;if(!q||!m||!m.rkb)return;let R=G.rk;
   // Match-Bilanz vom Host (nur zum Matchende); steht der Endbildschirm schon, wird sie dort neu gezeichnet
   if(Array.isArray(q.T)){const T=q.T,k=RKST.length,js=T.join(',');if(js!==R.tS){R.tS=js;G.players.forEach((p,i)=>{if(i*k+k-1>=T.length)return;const o=p.rkSt||(p.rkSt=rkSt0());RKST.forEach((n,j)=>{o[n]=Math.max(0,+T[i*k+j]||0)})});
     if(G.gm==='rak'&&$('#end').classList.contains('on'))$('#endRk').innerHTML=rkBilanz()}}}
-function rkLeave(){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);G.rk=null;G.rkTg=null;G.rkAl=null;G.rkMsg=null;G.rkPop=null;rkMenu(false);const b=$('#rkB');if(b)b.classList.remove('on')}
+function rkLeave(){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);G.rk=null;G.rkTg=null;G.rkAl=null;G.rkMsg=null;G.rkPop=null;G.rkHit=null;rkMenu(false);const b=$('#rkB');if(b)b.classList.remove('on')}
 // Großer Text am Matchende und Zeile im Ergebnis
 function rkOverText(pop,y){if(G.teams){const w=G.winTeam;bigText(w>=0?TEAMN[w]+' gewinnt!':'Unentschieden',w>=0?TEAMC[w][0]:'#e8ebf2','',pop,y);return}bigText(G.rw?(G.rw.tag==='DU'?'Sieg!':G.rw.name+' gewinnt!'):'Unentschieden',G.rw?G.rw.col:'#e8ebf2','',pop,y)}
 // ---- Siegesszene: Fällt die letzte Basis, fliegt die Kamera in Zeitlupe hin. Ablauf (echte Sekunden ab dem Fall):
@@ -7307,6 +7322,8 @@ function drawRk(){if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo')return;cons
   // Versorgungsabwurf: Wert und Landezeit bzw. wie lange die Kiste noch liegt
   const AD=R.A;if(AD&&ms&&!ms.out&&!R.over){ctx.textAlign='center';ctx.font='800 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const s='Versorgungsabwurf: '+AD.v+' Schrott – '+(AD.t<AD.T?'landet in '+Math.ceil(AD.T-AD.t):'verschwindet in '+Math.max(1,Math.ceil(AD.T+RKA.life-AD.t)))+' s';ctx.strokeText(s,sw/2,yy);ctx.fillStyle='#7fe7ff';ctx.fillText(s,sw/2,yy);yy+=20}
   if(G.rkMsg&&G.rkMsg.t>0){G.rkMsg.t-=dt;ctx.globalAlpha=clamp(G.rkMsg.t/.3,0,1);ctx.textAlign='center';ctx.font='700 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const yb=Math.min(sh*.72,sh-150);ctx.strokeText(G.rkMsg.txt,sw/2,yb);ctx.fillStyle=G.rkMsg.bad?'#ff9a8a':'#fff3c4';ctx.fillText(G.rkMsg.txt,sw/2,yb);ctx.globalAlpha=1}
+  // Rückmeldung zur eigenen Rakete (seit 0.26): Treffer grün, abgefangen rot, gemischt gelb; beim Eintreffen kurz größer
+  const HT=G.rkHit;if(HT&&HT.t>0&&HT.txt){HT.t-=dt;const k=1+.3*clamp((HT.t-2.3)/.3,0,1),yh=Math.min(sh*.72,sh-150)-(G.rkMsg&&G.rkMsg.t>0?24:0);ctx.globalAlpha=clamp(HT.t/.4,0,1);ctx.textAlign='center';ctx.font='800 '+Math.round(16*k)+'px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.strokeText(HT.txt,sw/2,yh);ctx.fillStyle=HT.n?(HT.x?'#ffd27a':'#9dff7a'):'#ff9a8a';ctx.fillText(HT.txt,sw/2,yh);ctx.globalAlpha=1}
   rkWsHud(me);ctx.restore();if(rkMenuOn()){G.rkMs=(G.rkMs||0)-dt;if(G.rkMs<=0){G.rkMs=.2;rkMenuSync()}}}
 // Lebensbalken über Kernen und beschädigten Bauwerken (je Bildausschnitt)
 function rkLabels(V){const R=G.rk;if(!R)return;const{c,vx,vw,p}=V;

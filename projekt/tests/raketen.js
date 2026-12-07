@@ -5,6 +5,7 @@
 // Seit 0.23: Waffenständer – alle starten mit dem Blaster, bessere Waffen kauft man an leuchtenden Ständern (Aufstellung, Kaufen, Taste E, Hinweis, Tod, Bots, 3D, Englisch, Handy).
 // Seit 0.24: Einzelspiel mit eigener Aufstellung – Bots je Seite, Spielzeit, Start-Schrott und Basis-Leben frei wählbar (Abschnitt 10).
 // Seit 0.25: Rakete Inferno (Brandfeld), Rakete Magnet (klaut Schrott), Funkturm in der Kartenmitte, Match-Bilanz am Endbildschirm (Abschnitt 11).
+// Seit 0.26: Rückmeldung an den Schützen – „Hammer trifft: 640 Schaden“ bzw. „Hammer abgefangen!“ mit Ton, Schwarm in einer Zeile (Abschnitt 12).
 // Prüft die Spiel-Logik (Software-Rendering, wenige FPS) – Spielgefühl und Balance kann dieser Test nicht beurteilen.
 const L=require('./lib.js');const{check,done}=L;
 // Schritte direkt in der Spiel-Logik vorspulen (schneller als in Echtzeit); f: Prüfung nach jedem Schritt, true = anhalten
@@ -404,7 +405,9 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   check(k3.mk===1&&k3.rk===2,'Zielmarke am Boden nur für die Rakete, die auf die eigene Basis fliegt',{marken:k3.mk,raketen:k3.rk});
   await g.p.evaluate(()=>{for(const r of __T.G().rk.R)r.t=Math.max(r.t,r.T-.05)});await g.p.waitForTimeout(600);k3=await g.p.evaluate(()=>__T.rk.K3());
   check(k3.ps&&k3.ps[0].n>20&&k3.ps[1].n>0&&k3.ps.every(P=>P.n<=P.N&&P.ok&&P.sicht),'Einschläge: Rauch und Feuer erscheinen, alle Teilchen an gültigen Stellen',k3.ps);
-  await g.p.evaluate(()=>{const G=__T.G(),me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);me.cash=foe.cash=99999;for(const k of[7,7,9,6,5,7])__T.rk.Buy(me,k);for(const k of[7,9,6])__T.rk.Buy(foe,k,me.rkS)});
+  // Basen vorher stärker machen: Auf einem schnellen Rechner landete das Sperrfeuer sonst schon in den 8 Sekunden ganz – die Gegner-Basis fiel,
+  // und der Titan-Kauf für die Trefferzone weiter unten wurde abgelehnt (Abbruch mit „r is undefined“). Hier geht es nur um Rauch und Feuer.
+  await g.p.evaluate(()=>{const G=__T.G(),me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);me.cash=foe.cash=99999;for(const s of G.rk.sides){s.mhp=Math.max(s.mhp,15000);s.hp=s.mhp}for(const k of[7,7,9,6,5,7])__T.rk.Buy(me,k);for(const k of[7,9,6])__T.rk.Buy(foe,k,me.rkS)});
   let mx=[0,0],bad=null;for(let i=0;i<16;i++){await g.p.waitForTimeout(500);const q=await g.p.evaluate(()=>__T.rk.K3().ps);q.forEach((P,j)=>{mx[j]=Math.max(mx[j],P.n);if(P.n>P.N||!P.ok)bad=P})}
   check(!bad&&mx[0]>100,'Viele Raketen auf einmal: Rauch- und Feuerspeicher bleiben in ihren Grenzen, alle Werte gültig',{max:mx,fehler:bad});
   // Trefferzone so lang wie das sichtbare Modell (Titan 3,2 m): Spitze, Mitte und Heck treffen, 1,4 m daneben nicht
@@ -614,6 +617,40 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
    const rest=st.m.filter(x=>de.test(x));check(rest.length===0,'Neue Meldungen (Inferno, Magnet, Funkturm) auf Englisch, ohne deutsche Reste',rest.length?rest:st.m.slice(0,4))}
   await n6.close();
 
-  const errs=[...t.errs,...gErrs,...h.errs,...es.errs,...n5.errs,...n6.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
+
+  console.log('\n12 · Neu in 0.26: Rückmeldung an den Schützen (Treffer, abgefangen)');
+  // Bis 0.25 erfuhr man nur an der Lebensanzeige der Gegner-Basis, ob die eigene Rakete getroffen hat. Jetzt: Meldung unten (grün = Treffer, rot = abgefangen) und ein Ton.
+  // Töne mitschreiben: sfx() meldet jeden Namen (auch wenn der Testbrowser gerade keinen Ton ausgeben kann)
+  const n7=await L.open({vp:{width:960,height:540},patch:s=>s.replace('function sfx(n,x,y,o){','function sfx(n,x,y,o){(window.__sfx=window.__sfx||[]).push(n);')});await L.toMenu(n7);const q7=n7.p;
+  check(await start(n7,1),'Start 1 gegen 1');await ruhe(q7);
+  // Eine eigene Rakete auf die Gegner-Basis (ohne Abwehr, siehe ruhe): Meldung, Schaden laut Meldung und tatsächlich verlorene Leben samt Schild, Töne
+  const schuss=(k,cash,fang)=>q7.evaluate(([k,cash,fang])=>{const G=__T.G(),R=G.rk,me=__T.me(),fs=R.sides.find(s=>s.i!==me.rkS),foe=G.players.find(q=>q.rkS===fs.i),hp=s=>Math.max(0,s.hp)+Math.max(0,s.sh||0);
+    G.rkHit=null;window.__sfx=[];me.cash=cash;__T.rk.Buy(me,k,fs.i);me.cash=0;const n0=R.R.length,mine=R.R.filter(r=>r.own===me.i);
+    if(fang){const r=mine[mine.length-1];r.hp=1;R.fs.push({rid:r.id,x:fs.x,y:fs.y,t:0,T:.1,s:fs.i,p:1,o:foe.i})}
+    let hv=hp(fs),dm=0;__T.rk.run(14*60,1/60,()=>{const h=hp(fs);if(h<hv)dm+=hv-h;hv=h;return mine.every(r=>r.dead)});
+    const h=G.rkHit;return{n0,h:h&&{n:h.n,x:h.x,dm:h.dm,txt:h.txt,t:h.t},verlust:Math.round(dm),ton:window.__sfx.filter(x=>x==='hm'||x==='rkmiss')}},[k,cash,!!fang]);
+  st=await schuss(5,150);
+  check(st.h&&st.h.n===1&&st.h.x===0&&st.h.dm>0&&Math.abs(st.h.dm-st.verlust)<=1&&/^Spatz trifft: [\d.]+ Schaden$/.test(st.h.txt)&&st.ton.includes('hm'),'Spatz trifft: „Spatz trifft: … Schaden“ – genau der Schaden, den die Gegner-Basis verliert, mit Treffer-Ton',st);
+  st=await schuss(5,150,1);
+  check(st.h&&st.h.n===0&&st.h.x===1&&st.h.txt==='Spatz abgefangen!'&&st.ton.includes('rkmiss')&&!st.ton.includes('hm'),'Abgefangen: „Spatz abgefangen!“ mit eigenem Ton',st);
+  st=await schuss(7,500);
+  check(st.h&&st.h.n===6&&st.h.x===0&&Math.abs(st.h.dm-st.verlust)<=6&&/^Schwarm: 6 Treffer · [\d.]+ Schaden$/.test(st.h.txt),'Schwarm: alle sechs Einschläge in einer Zeile („Schwarm: 6 Treffer · … Schaden“)',st);
+  st=await schuss(8,350);
+  check(st.h&&st.h.n===1&&st.h.txt==='EMP trifft: Abwehr und Schild 12 s lahm','EMP: „EMP trifft: Abwehr und Schild 12 s lahm“',st);
+  // Die Meldung steht auch wirklich im Bild (unten, bei den Meldungen) – nächste Zeichnung mitschreiben
+  await q7.evaluate(()=>{const P=CanvasRenderingContext2D.prototype;window.__ft={o:P.fillText,l:[]};P.fillText=function(x,...a){__ft.l.push([String(x),Math.round(a[1])]);return __ft.o.call(this,x,...a)};const h=__T.G().rkHit;if(h)h.t=2.6});
+  await q7.waitForTimeout(600);
+  st=await q7.evaluate(()=>{CanvasRenderingContext2D.prototype.fillText=__ft.o;const z=__ft.l.find(e=>e[0]==='EMP trifft: Abwehr und Schild 12 s lahm');return{z,h:innerHeight}});
+  check(!!st.z&&st.z[1]>st.h*.5&&st.z[1]<st.h-100,'Die Meldung wird gezeichnet (untere Bildhälfte, über den Knöpfen)',st);
+  // Gegnerische Rakete auf die eigene Basis: keine Treffermeldung (dafür gibt es die Warnungen)
+  st=await q7.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);G.rkHit=null;foe.cash=150;__T.rk.Buy(foe,5,me.rkS);const r=R.R[R.R.length-1];__T.rk.run(10*60,1/60,()=>r.dead);return{tot:r.dead,hit:G.rkHit}});
+  check(st.tot&&!st.hit,'Rakete des Gegners: keine Treffermeldung bei mir',st);
+  // Englisch
+  await q7.evaluate(()=>__T.lang('en'));
+  const en=[await schuss(5,150),await schuss(5,150,1),await schuss(7,500)].map(x=>x.h&&x.h.txt);
+  await q7.evaluate(()=>__T.lang('de'));
+  check(/^Sparrow hits: [\d,]+ damage$/.test(en[0]||'')&&en[1]==='Sparrow intercepted!'&&/^Swarm: 6 hits · [\d,]+ damage$/.test(en[2]||''),'Auf Englisch: „Sparrow hits: … damage“, „Sparrow intercepted!“, „Swarm: 6 hits · … damage“',en);
+  await n7.close();
+  const errs=[...t.errs,...gErrs,...h.errs,...es.errs,...n5.errs,...n6.errs,...n7.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
   check(errs.length===0,'Keine JavaScript-Fehler',errs.slice(0,3));
   done()})();
