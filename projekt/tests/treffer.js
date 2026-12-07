@@ -2,7 +2,7 @@
 const L=require('./lib'),{check,done}=L;const fs=require('fs');
 const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',gfx:'schnell'};
 // Nur in der Test-Kopie: Lese-Zugänge, Merker für Treffer (Kopf ja/nein) und für die angezeigte Restzeit der Fähigkeit, eingefrorene Zombies
-const ACC='MAPS,cam0:()=>cams[0],wallAt:(x,y,r,h)=>wallAt(x,y,r,h),dim:()=>({W,H}),kill:(t,s)=>kill(t,s),abQ:()=>abQ,pause:v=>togglePause(v),UPS,WPN,'+
+const ACC='MAPS,sa:p=>strikeAt(p),VS:()=>VS,cam0:()=>cams[0],wallAt:(x,y,r,h)=>wallAt(x,y,r,h),dim:()=>({W,H}),kill:(t,s)=>kill(t,s),abQ:()=>abQ,pause:v=>togglePause(v),UPS,WPN,'+
   'ringR:()=>metPool.filter(g=>g.visible&&g.userData.wr&&g.userData.wr.visible).map(g=>Math.round(g.userData.wr.scale.x*100)),';
 const pat=s=>s.replace('window.__T={','window.__T={'+ACC)
   .replace('function hurt(t,amt,src,o){o=o||{};','function hurt(t,amt,src,o){o=o||{};if(window.__HL)window.__HL.push({i:t.i,kopf:!!o.head});')
@@ -55,7 +55,7 @@ const SCHUSS=async([hs,zombie])=>{const H=window.__TH,G=__T.G(),me=__T.me();__T.
    check(a.unten&&!a.endeNach07s&&!a.ende&&a.wiederAuf,'Allein mit Wiederbeleber: Das Spiel läuft weiter, nach 2,5 s steht man wieder',a);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
 
-  console.log('\n3 · Fähigkeiten: Restzeit nach Tod und Pause, Q im Tod, Warnkreis');
+  console.log('\n3 · Fähigkeiten: Restzeit nach Tod und Pause, Q im Tod, Warnkreis, Orbitalschlag an Wänden');
   {const t=await open(Object.assign({},PR,{ab:[1,2,3,4,5,6,7],xp:99999999}));await dm(t);await t.p.evaluate(HELP);
    // Nitro (30 s) einsetzen, sterben, wieder einsteigen: Die Anzeige muss die echte Sperre zeigen (bis 0.27 lief die Anzeige weiter, die Sperre stand still)
    const a=await t.p.evaluate(async()=>{const H=window.__TH,G=__T.G(),me=__T.me();G.admFreeze=true;me.wp[7]=1;me.abCd=0;G.abReady=0;__T.abQ()[0]++;await H.zz(300);
@@ -78,6 +78,17 @@ const SCHUSS=async([hs,zombie])=>{const H=window.__TH,G=__T.G(),me=__T.me();__T.
      await H.zz(300);return{ring:[Math.min(...rs),Math.max(...rs)],eingeschlagen:!G.meteors.includes(m0),schadenInnen:Math.round(qa.st.maxHp-qa.hp),schadenAussen:Math.round(qb.st.maxHp-qb.hp)}});
    check(d.ring&&d.ring[0]>=147&&d.ring[1]<=153,'Orbitalschlag: Der Warnkreis ist von Anfang an so groß wie der Schadensbereich (1,5 m)',d);
    check(d.eingeschlagen&&d.schadenInnen>0&&d.schadenAussen===0,'Gegenprobe: Schaden im Warnkreis, keiner ganz außerhalb',d);
+   // Orbitalschlag auf eine Wand (6–20 m entfernt): Er schlägt direkt davor ein, nie dahinter. Bis 0.27 suchte der Strahl in 10-cm-Schritten und übersprang
+   // manchmal eine Wandecke (0,7 % der Schüsse auf eine Wand). Geprüft auf 5 Karten mit je 300 Schüssen; die Wand sucht der Test in 5-cm-Schritten.
+   const w=await t.p.evaluate(()=>{const me=__T.me(),G=__T.G(),out={versuche:0,daneben:[]};__T.pause(true);
+     for(const k of['Neon-Distrikt','Frostfestung','Kristallhöhle','Großstadt','Schrottplatz']){const i=__T.MAPS.findIndex(m=>m.n===k);if(i<0)continue;__T.loadMap(i);
+       for(const q of G.players)if(q!==me)q.alive=false;me.alive=true;const D=__T.dim(),R=me.st.radius,eye=43*__T.VS()*R/22;let n=0;
+       for(let a0=0;a0<6000&&n<300;a0++){const x=80+Math.random()*(D.W-160),y=80+Math.random()*(D.H-160);if(__T.wallAt(x,y,R+8,20))continue;
+         me.x=x;me.y=y;me.z=0;me.fz=0;me.cr=false;const a=Math.random()*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);let wd=0;
+         for(let d=5;d<=2500;d+=5){const px=x+ca*d,py=y+sa*d;if(px<8||py<8||px>D.W-8||py>D.H-8)break;if(__T.wallAt(px,py,4,eye)){wd=d;break}}
+         if(wd<600||wd>2000)continue;me.aim=a;me.pt=0;const s=__T.sa(me),e=Math.round(Math.hypot(s.x-x,s.y-y));n++;out.versuche++;if(!(e>=wd-25&&e<=wd))out.daneben.push({karte:k,wand:wd,einschlag:e})}}
+     __T.pause(false);return out});
+   check(w.versuche>=1000&&w.daneben.length===0,'Orbitalschlag auf eine Wand: schlägt direkt davor ein, nie dahinter (auch an Wandecken)',{versuche:w.versuche,daneben:w.daneben.length,bsp:w.daneben.slice(0,3)});
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
 
   console.log('\n4 · Perks: Sprünge, Adrenalin, Raketenstiefel, Minen');

@@ -2157,10 +2157,11 @@ function ggDraw(k,cx,vw){const g=G.ggPop;if(!g||g.k!==k||!(g.t>0))return;g.t-=1/
 function abFx(p,A){if(!p.local)return;const now=performance.now();G.abReady=now+A.cd*1000;if(A.id==='radar')G.radUntil=now+6000;txt(p.x,p.y,A.n.toUpperCase(),RAR[A.r].col,18,PZ(p)+95);sfx('pick')}
 // 0.27.1: Der Orbitalschlag schlägt dort ein, wohin das Fadenkreuz zeigt. Ein Strahl geht von der Kamera (Augenhöhe wie in fpCam) in Blickrichtung samt Neigung,
 // bis er eine Wand, den Boden, ein Dach oder einen Gegner trifft – höchstens STRK weit (waagerecht gemessen). Trifft er nichts (Blick in den Himmel), kommt der Schlag in voller Reichweite herunter.
+// Seit 0.28 in Schritten von 5 statt 10: Mit 10 übersprang der Strahl manchmal eine Wandecke, und der Schlag landete weit hinter der Wand (0,7 % der Schüsse auf eine Wand).
 // Bis 0.27.0 wurde nur waagerecht in Fußhöhe gesucht, höchstens 5,5 m weit, und schon jede Kiste oder Stufe beendete die Suche: Der Schlag landete oft direkt vor einem selbst.
 const STRK=2500;
 function strikeAt(p){const s=p.st.radius/22*VS,ca=Math.cos(p.aim),sa=Math.sin(p.aim),tp=Math.tan(clamp(p.pt||0,-PMAX,PMAX)),eye=PZ(p)+43*s-(p.cr?17*s:0);let x=p.x,y=p.y;
-  for(let d=10;d<=STRK;d+=10){const nx=p.x+ca*d,ny=p.y+sa*d,h=eye+tp*d;
+  for(let d=5;d<=STRK;d+=5){const nx=p.x+ca*d,ny=p.y+sa*d,h=eye+tp*d;
     if(nx<8||ny<8||nx>W-8||ny>H-8||wallAt(nx,ny,4,h))break;
     if(h<=floorAt(nx,ny,Math.max(0,h)))return{x:nx,y:ny};
     for(const q of G.players){if(!q.alive||!foe(p,q))continue;const z=PZ(q);if(h>=z-4&&h<=z+(q.cr?42:76)*q.st.radius/22&&Math.hypot(q.x-nx,q.y-ny)<q.st.radius+8)return{x:q.x,y:q.y}}

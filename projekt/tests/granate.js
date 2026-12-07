@@ -5,7 +5,7 @@
 // G im Countdown, im Tod oder in der Pause verfällt (danach fliegt nichts von selbst). Am Handy: eigener Granaten-Knopf. Geisterkugeln: Jede Wand halbiert den Schaden (einmal je Wand).
 // Zielsuchkopf: lenkt zu einem Gegner knapp neben der Flugbahn, aber nicht mehr zu einem weiter außen.
 const L=require('./lib'),{check,done}=L;
-const hook=s=>s.replace('window.__T={','window.__T={GN,toMenu:()=>toMenu(),pause:on=>togglePause(on),gnMax:()=>gnMax(),respawn:p=>respawn(p),btns:()=>btns(),PMAX,ghostShot:(a,x,y)=>{const p=localPlayers()[0],o=p.st.ghost;p.st.ghost=1;const b=mkBullet(p,a,x,y);p.st.ghost=o;b.h=40;b.vh=0;G.bullets.push(b);return b},homeShot:(a,x,y,hm)=>{const p=localPlayers()[0],o=p.st.homing;p.st.homing=hm;const b=mkBullet(p,a,x,y);p.st.homing=o;b.h=40;b.vh=0;G.bullets.push(b);return b},wallAt:(x,y,r,h)=>wallAt(x,y,r,h),floorAt:(x,y,z)=>floorAt(x,y,z),WH:()=>[W,H],');
+const hook=s=>s.replace('window.__T={','window.__T={GN,wallAt:(x,y,r,h)=>wallAt(x,y,r,h),dim:()=>({W,H}),toMenu:()=>toMenu(),pause:on=>togglePause(on),gnMax:()=>gnMax(),respawn:p=>respawn(p),btns:()=>btns(),PMAX,ghostShot:(a,x,y)=>{const p=localPlayers()[0],o=p.st.ghost;p.st.ghost=1;const b=mkBullet(p,a,x,y);p.st.ghost=o;b.h=40;b.vh=0;G.bullets.push(b);return b},homeShot:(a,x,y,hm)=>{const p=localPlayers()[0],o=p.st.homing;p.st.homing=hm;const b=mkBullet(p,a,x,y);p.st.homing=o;b.h=40;b.vh=0;G.bullets.push(b);return b},wallAt:(x,y,r,h)=>wallAt(x,y,r,h),floorAt:(x,y,z)=>floorAt(x,y,z),WH:()=>[W,H],');
 const LS={'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',nick:'Test',gfx:'schnell',dmb:1,bots:1,diff:'leicht'})};
 const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
 (async()=>{
@@ -16,6 +16,11 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
   await p.evaluate(()=>{const G=__T.G();G.admFreeze=true});   // Bots stehen still, damit nichts dazwischenkommt
   check(await p.evaluate(()=>__T.me().gn===2&&__T.gnMax()===2),'Zu Beginn 2 Granaten',await p.evaluate(()=>__T.me().gn));
   // Flugbahn je Spielbild mitschreiben (requestAnimationFrame), schon vor dem Wurf eingeschaltet
+  // Freie Wurfbahn: Startet man zufällig direkt vor einer Wand, prallt die Granate ab (so scheiterte die Prüfung „Fliegt ein Stück weit“ einmal mit 43 cm).
+  // Daher vor dem Wurf auf eine Stelle, von der aus in Blickrichtung 6 m frei sind.
+  await p.evaluate(()=>{const m=__T.me(),D=__T.dim(),a=m.aim;for(let i=0;i<4000;i++){const x=100+Math.random()*(D.W-200),y=100+Math.random()*(D.H-200);if(__T.wallAt(x,y,m.st.radius+6,20))continue;
+    let frei=true;for(let d=0;d<=600&&frei;d+=10){const px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;if(px<20||py<20||px>D.W-20||py>D.H-20||__T.wallAt(px,py,12,10)||__T.wallAt(px,py,12,60))frei=false}
+    if(frei){m.x=x;m.y=y;m.z=0;m.fz=0;m.vx=m.vy=0;break}}});
   await p.evaluate(()=>{const m=__T.me();m.pt=0;window.__bahn=[];const f=()=>{const g=__T.G().grens.find(g=>g.th&&g.o===m);if(g)window.__bahn.push({h:g.h,x:g.x,y:g.y,t:g.t});window.__raf=requestAnimationFrame(f)};f()});
   await p.keyboard.press('KeyG');
   const g0=await wait(p,()=>{const b=window.__bahn;return b.length?{h:Math.round(b[0].h),x:b[0].x,y:b[0].y,t:b[0].t}:null},3000);

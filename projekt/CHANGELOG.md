@@ -1,5 +1,114 @@
 # Änderungsprotokoll
 
+## 0.28.0-beta – Treffer, Fähigkeiten und Perks halten, was sie versprechen
+
+**Wunsch von Kaliber96:**
+- Auftrag „Blechduell richtig gut machen“: besser statt mehr. Weniger Fehler, flüssiger, fairer, klarere Steuerung, schöner, mehr Spielgefühl. Der Stil bleibt, nichts Gewünschtes fällt weg.
+- Vorgehen: erst eine Bestandsaufnahme, dann ein Plan in der Reihenfolge Fehler, Ruckeln, Steuerung, Balance, Aussehen, dann mehrere getestete Versionen. 0.28 ist die erste davon. Sie behebt Fehler.
+
+**Bestandsaufnahme**
+- Durchgesehen wurden alle Fähigkeiten, Perks, Zombie-Getränke, Waffen und Aufsätze, der Raketenkrieg und die Bots. Jeden Verdacht habe ich danach im Testbrowser mit der alten Fassung 0.27.1 nachgeprüft. Behoben ist in dieser Version nur, was sich dort nachweisen ließ.
+- Zwei Verdachtsfälle haben sich nicht bestätigt: Bots, die vor einer Kiste oder einem Turm hängen bleiben, und Bots, die durch ein Fenster endlos in die Brüstung schießen.
+- Rundgang durch alle Menüs, Fenster und Spielarten in 11 Durchgängen: PC (1280 × 720), Laptop (1280 × 650), Tablet quer und hochkant, Handy quer (844 × 390) und hochkant (390 × 844), kleines Handy (360 × 640), auf Deutsch und Englisch.
+  - Keine Fehlermeldungen, kein Knopf außerhalb des Bildes oder verdeckt, kein deutsches Wort im englischen Spiel.
+  - Vier Texte sind ein paar Pixel breiter als ihr Kasten. Einer davon ist in 0.28 behoben: die EMP-Karte im Basis-Menü (auf Englisch abgeschnitten). Ebenfalls behoben: Auf Englisch stand in der Reparatur-Karte das „s“ von „30 s“ allein in der nächsten Zeile.
+  - Für eine spätere Version bleiben: der Knopf „Einstellungen“ im Pausenmenü (PC, 4 Pixel zu breit), die Tanz-Karten im Shop (Handy, 3 Pixel), „Verbindung testen“ (kleines Fenster, 13 Pixel). Am Handy hochkant sind die Farbknöpfe fürs Fadenkreuz nur 27 × 30 Pixel groß.
+  - Am Handy hochkant zeigt das Spiel beim Start den Hinweis, das Gerät zu drehen. Gespielt wird nur quer, das ist so gewollt.
+- Für die nächsten Versionen geplant (nachgewiesen, aber noch nicht behoben): Ein Bot mit dem Perk „Geisterkugeln“ zielt und schießt durch Wände, auch wenn er einen nicht sehen kann. In einem Versuch gab er 56 Schüsse ab, alle ohne Sicht, und machte 193 Schaden.
+
+**Zielen: Die Kugel fliegt ins Fadenkreuz**
+- Bis 0.27 startete die Kugel in Laufhöhe und flog 14 cm unter dem Fadenkreuz. Auf einen Roboter in 3 m Entfernung gab es einen Kopftreffer nur, wenn das Fadenkreuz 76 bis 98 cm hoch stand, also über der Kuppel (die endet bei 65 cm). Zielte man auf die Kuppel, traf man nur den Körper.
+- Jetzt startet die Kugel auf Augenhöhe und fliegt genau dorthin, wo das Fadenkreuz ist. Gemessen an einem Roboter in 3 m Entfernung:
+  - Fadenkreuz auf der Kuppel (62 cm hoch): Kopftreffer. Vorher: Körper.
+  - Fadenkreuz auf dem Gesicht (38 cm): Treffer, kein Kopftreffer. Wie vorher.
+  - Fadenkreuz 30 cm über der Kuppel (95 cm): daneben. Vorher: Kopftreffer.
+  - Über die ganze Höhe abgetastet (in Schritten von etwa 3,6 cm): Getroffen wird jetzt vom Boden bis 79 cm. Vorher erst ab 10 cm und bis 98 cm, also bis 11 cm über der Antennenspitze (87 cm). Kopftreffer gibt es jetzt von 58 bis 79 cm, also auf der Kuppel und dem Hut. Vorher von 76 bis 98 cm.
+- Die Leuchtspur kommt weiter sichtbar aus dem Lauf und läuft auf den ersten 2,4 m ins Fadenkreuz. Das ist nur die Zeichnung. Getroffen wird dort, wo die Kugel wirklich fliegt.
+- Bots und der geteilte Bildschirm schießen wie bisher.
+- **Zombies:** Ihre Trefferzonen lagen 20 bis 40 cm zu hoch. Der Schlurfer ist bis 70 cm hoch zu sehen. Trotzdem trafen Schüsse bis 124 cm, und einen Kopftreffer gab es erst ab 87 cm, also nur über ihm. Jetzt passen der höchste Treffer und die Kopfzone zur Figur, bei allen vier Arten (Schlurfer, Krabbler, Koloss, Zünder):
+  - Fadenkreuz auf der Kuppel über dem Gesicht (62 cm): Kopftreffer. Vorher: Körper.
+  - Fadenkreuz auf dem Gesicht (38 cm): Treffer, kein Kopftreffer.
+  - Fadenkreuz 25 cm über dem Zombie (95 cm): daneben. Vorher: Kopftreffer.
+- Bilder vorher und nachher: Roboter und Zombie in 3 m Entfernung, mit eingezeichneter Flughöhe der Kugel, Kopfzone und höchstem Treffer.
+
+**Fähigkeiten (Taste Q)**
+- **Wartezeit:** Anzeige und echte Sperre liefen auseinander. Nach Tod und Wiedereinstieg zeigte die Anzeige 25,9 s, gesperrt war die Fähigkeit aber noch 29,3 s. Nach 3 s im Pausenmenü genauso (26,3 s angezeigt, 29,4 s gesperrt). Jetzt zeigt die Anzeige genau die echte Restzeit (gemessen: 26,17 und 26,17 s, 29,35 und 29,35 s). Die Wartezeit läuft weiter, während man auf den Wiedereinstieg wartet, aber nicht im Pausenmenü. Online-Gäste zählen wie bisher ab ihrem Tastendruck.
+- **Q im Tod:** Wer Q drückte, während er tot war, löste die Fähigkeit beim Wiedereinstieg aus (im Versuch lief Nitro sofort los). Jetzt wird der Tastendruck im Tod verworfen, so wie es bei der Granate schon war. Am Handy ist der Knopf der Fähigkeit im Tod ausgeblendet.
+- **Orbitalschlag:** Der Warnkreis war kleiner als der Bereich, in dem der Laser Schaden macht, und schrumpfte bis zum Einschlag (gemessen von 1,24 m auf 0,84 m). Jetzt ist der Kreis von Anfang an so groß wie der Schadensbereich (1,5 m). Ein Gegner 1,2 m neben der Mitte bekam 44 Schaden, einer 1,82 m daneben keinen. Der Meteorregen (Event im Klassik-Modus) zeigt ebenso seinen echten Bereich (1,25 m). Online sehen Gäste denselben Kreis.
+- **Orbitalschlag an Wänden:** Zielte man auf eine Wand, landete der Schlag manchmal weit hinter ihr, im Versuch bis zu 15 m. Der Strahl, der den Einschlagpunkt sucht, ging in 10-cm-Schritten vor und übersprang dabei Wandecken. Jetzt geht er in 5-cm-Schritten. Gemessen mit Schüssen auf Wände in 6 bis 20 m Entfernung auf allen Karten: vorher 44 von 6.173 hinter der Wand (0,7 %), mit 0.27.1 genauso oft wie mit der ersten Fassung von 0.28. Jetzt 0 von 6.087. Aufgefallen ist der Fehler, weil der Gesamttest einmal daran scheiterte.
+
+**Perks**
+- **Sprungfedern nach dem Dreifachsprung:** Wer erst den Dreifachsprung und danach die Sprungfedern nahm, hatte nur noch 2 Sprünge. Jetzt sind es in jeder Reihenfolge 3.
+- **Adrenalin:** Ein Abschuss setzte den Kampfrausch auf 3 s, auch wenn noch 6 s übrig waren. Jetzt bleibt die längere Zeit.
+- **Raketenstiefel:** Die Karte verspricht „Sprinten ist 25 % schneller“, es waren aber nur 19 %. Jetzt sind es 25 % (gemessen beim echten Sprint mit W und Umschalt: 456 ohne, 570 mit Stiefeln).
+- **Minenleger:** Minen, auf die niemand trat, explodierten nach 25 s von selbst und trafen auch Gegner daneben (im Versuch 27 Schaden in 72 cm Abstand). Die Karte verspricht „geht bei Gegnern hoch“. Jetzt zerfällt eine abgelaufene Mine ohne Explosion. Tritt ein Gegner darauf, geht sie hoch wie bisher (36 Schaden).
+
+**Waffen**
+- **Schutzkuppel und Energieschild:** Sie zählten jede Schrotkugel einzeln. Ein Schuss mit der Pump (8 Kugeln) leerte die Kuppel (2 Treffer) und machte trotzdem 78 Schaden. Jetzt zählt ein Schuss als ein Treffer: Die Kuppel hat danach noch 1 Treffer übrig, dahinter kommt kein Schaden an.
+- **Feuerrate:** Bei jedem Schuss ging der Rest des laufenden Bildschritts verloren. Die Waffen schossen deshalb langsamer als angegeben, je nach Bildrate verschieden stark. Jetzt wird der Rest mitgenommen. Gemessen im Testbrowser (Taste F 4 s gehalten, Schüsse pro Sekunde Spielzeit, vom ersten bis zum letzten Schuss):
+
+  | Waffe | angegeben | 0.27.1 | 0.28 |
+  |---|---|---|---|
+  | LMG | 9,5 | 8,42 | 9,55 |
+  | MP5 | 9 | 8,35 | 9,03 |
+  | M4A1 | 7 | 6,44 | 7,06 |
+  | Glock | 4,5 | 4,31 | 4,49 |
+
+  Der Testbrowser lief dabei mit 11 bis 30 Bildern pro Sekunde.
+- **Zielmodus:** Mit der Einstellung „Zielen: Umschalten“ (und am Handy mit dem Zielknopf) blieb man nach dem eigenen Abschuss im Zielmodus, sogar bis ins nächste Match. Jetzt endet der Zielmodus mit dem Abschuss.
+
+**Raketenkrieg online (als Gast)**
+- Holt ein Gast eine Rakete herunter, sieht er jetzt selbst „Abgeschossen!“ und „+40 Schrott“. Bis 0.27 sah das nur der Gastgeber. Der Schrott kam auch vorher schon an.
+- **Kaufen:** Kaufte ein Gast zweimal kurz hintereinander und reichte der Schrott nur für den ersten Kauf, las er trotzdem zweimal „gebaut“ (zum Beispiel „Geschützturm gebaut“). Gebaut wurde aber nur das Erste. Jetzt rechnet der Gast seine noch offenen Käufe mit und liest „Zu wenig Schrott – noch 249 fehlen“ (im Versuch hatte er 301 Schrott, die Raketenabwehr kostet 300, der Geschützturm 250).
+- Lehnt der Gastgeber den Kauf eines Gasts ab, bekommt der Gast jetzt den Grund angezeigt, zum Beispiel „Alle Bauplätze sind belegt“. Vorher kam keine Antwort.
+- Steht beim Fehlbetrag nichts Sinnvolles zur Verfügung (der Schrott-Stand des Gasts ist noch nicht aktuell), heißt die Meldung nur „Zu wenig Schrott“ statt „noch 0 fehlen“. Das gilt auch an den Waffenständern.
+- **Magazin:** Gäste sahen bei Magazinen über 99 Schuss (LMG mit Trommelmagazin: 102) „102 / 99“. Jetzt stimmt die Anzeige.
+
+**Texte**
+- Perk „Schrotflinte“: nennt jetzt auch „−30 % Schaden je Kugel“ und das kleinere Magazin.
+- „Magnet“ (Raketenkrieg): „Klaut je Gegner 50 % Schrott (bis 500)“. Vorher fehlte die Grenze. Außerdem trennte der Zeilenumbruch in der alten Karte „50“ von „%“.
+- EMP-Karte im Basis-Menü auf Englisch: Der Text war abgeschnitten („… and shield for 12.“). Jetzt heißt er „Knocks out defenses and shield for 12 s“ und passt ganz in die Karte.
+- Basis-Menü auf Englisch: In drei Karten stand die Einheit allein in der nächsten Zeile (Reparatur „30“ / „s“, EMP „12“ / „s“, Inferno „10“ / „s“). Jetzt bleiben Zahl und Einheit zusammen. Geprüft am PC, Laptop, Tablet und großen Bildschirm.
+- Arsenal, Fähigkeiten: „nur Deathmatch, Team-Deathmatch und Raketenkrieg“. Vorher fehlte der Raketenkrieg.
+- Aufsatz „Kompensator“: „−30 % Streuung“. Vorher stand dort „beim Dauerfeuer“, er wirkt aber immer.
+- Aufsatz „Langer Lauf“: „+20 % Kugeltempo, fliegt 38 % weiter“. Vorher „+15 % Reichweite“. Weil die Kugel schneller und länger fliegt, kommt sie 1,2 × 1,15 = 1,38-mal so weit.
+- AK: „Sturmgewehr mit viel Wucht“ statt „mit viel Durchschlag“. „Durchschlag“ heißt im Spiel, dass Kugeln durch Gegner fliegen. Das kann die AK nicht.
+- Einstellung „Events“ heißt jetzt „Events (nur Klassik)“, denn sie wirkt nur dort.
+- Alle neuen Texte gibt es auch auf Englisch. Die längeren Texte passen: Perk-Karten am PC, am Handy quer und im kleinen Fenster, Arsenal im Rundgang mit 0.28 (PC und Handy, Deutsch und Englisch). Im Basis-Menü war der neue Magnet-Text zuerst zu lang. Der jetzige passt am PC, Laptop, Tablet und großen Bildschirm, auf Deutsch und Englisch (am Handy zeigen die Karten nur den Namen).
+
+**Tests**
+- Neue Testdatei `tests/treffer.js` (38 Prüfungen in 7 Abschnitten):
+  1. Zielen auf einen Roboter in 3 m Entfernung: Kuppel = Kopftreffer, Gesicht = Treffer, 30 cm darüber = daneben. Geschossen wird echt, gezählt wird, was der Gegner abbekommt.
+  2. Dasselbe beim Zombie, dazu: Allein mit Wiederbeleber geht das Spiel weiter, nach 2,5 s steht man wieder.
+  3. Fähigkeiten: Restzeit nach Tod und nach 3 s Pause, Q im Tod (mit echter Taste), Warnkreis des Orbitalschlags samt Gegenprobe (Schaden im Kreis, keiner außerhalb), Orbitalschlag auf Wände (über 1.000 Schüsse auf 5 Karten, keiner landet hinter der Wand).
+  4. Perks: Sprünge in beiden Reihenfolgen, Adrenalin, Raketenstiefel beim echten Sprint, abgelaufene Mine samt Gegenprobe.
+  5. Waffen: Pump gegen Schutzkuppel, Feuerrate der LMG beim Halten der Taste F (gemessen in Spielzeit, ±3 %), Zielmodus nach dem Abschuss.
+  6. Die geänderten Texte auf Deutsch und Englisch.
+  7. Raketenkrieg: Jede Karte im Basis-Menü zeigt Namen und ganzen Text, Zahl und Einheit stehen in derselben Zeile (PC-Fenster, Deutsch und Englisch).
+- Der Test spielt Deathmatch immer auf der Karte Vulkankrater. Auf der kleinen Atomsiedlung, die im Deathmatch per Zufall auch vorkommt, fand er keine freie Strecke für den Orbitalschlag.
+- `tests/raketen-online.js`, neuer Abschnitt 9: „Abgeschossen!“ und „+40“ beim Gast, zwei Käufe mit Schrott für nur einen (kein „gebaut“, richtiger Fehlbetrag, der Gastgeber baut nur den ersten), LMG-Magazin 102 beim Gast.
+- Drei Prüfungen, die manchmal grundlos scheiterten (im Spiel ändert sich dadurch nichts):
+  - `tests/raketen.js`, „Abgefangen … mit eigenem Ton“: Der Rückmelde-Ton kommt höchstens alle 0,11 s (echte Zeit). Der Test feuert seine Raketen schneller hintereinander und löst diese Sperre jetzt vor jedem Schuss.
+  - `tests/raketen.js`, „Magnet: 50 % vom Schrott“: Kam das Schrott-Einkommen im selben Bild vor dem Magnet, lag der Gewinn um 2 über der erwarteten Zahl. Der Test vergleicht jetzt mit der Zahl in der Meldung und erlaubt je 1 Schrott Einkommen.
+  - `tests/granate.js`, „Fliegt ein Stück weit“: Startete der Spieler zufällig direkt vor einer Wand, prallte die Granate ab und kam nur 43 cm weit. Der Test stellt den Spieler vor dem Wurf auf eine Stelle, von der aus 6 m frei sind.
+- Gegenprobe mit der alten Datei 0.27.1: In `tests/treffer.js` schlagen 21 Prüfungen fehl, genau die zu den behobenen Fehlern. Es bestehen nur die Startprüfungen, „keine Fehler“ und die Gegenproben. In `tests/raketen-online.js` schlagen genau die 4 Prüfungen des neuen Abschnitts 9 fehl. Mit 0.28 bestehen alle.
+- Bilder vorher und nachher: Zielen auf Roboter und Zombie, EMP- und Magnet-Karte im Basis-Menü (Englisch). Dazu Perk-Karten am PC und Handy.
+- **Ergebnisse:**
+  - `npm test`: Der erste Lauf scheiterte in `tests/modi.js` an einem echten Fehler (Orbitalschlag an Wandecken, oben beschrieben und behoben). Der zweite Lauf scheiterte in `tests/raketen.js` an der Ton-Sperre im Test, ein dritter Lauf dort an der Magnet-Prüfung, und `tests/granate.js` einmal am Startplatz (alles oben beschrieben). `tests/run.js` bis `tests/zombies.js` bestanden im zweiten Lauf. Nach den Test-Korrekturen bestanden `tests/raketen.js` bis `tests/treffer.js`, jede Datei einzeln gestartet. Damit haben alle 18 Testdateien mit der fertigen Datei 0.28 bestanden.
+  - `npm run test:maus` (echte Tasten im Browserfenster: Maus fangen, Esc, Pause, Zielen, Vollbild): 25 von 25 Prüfungen bestanden.
+  - Spielstand aus 0.27.1: Ein voller Spielstand (Level 138, alle 44 Skins, 28 Hüte, 38 Waffenskins, 18 Spuren, 9 Effekte und 10 Tänze, Waffen-Teile, 7 Fähigkeiten, Pass mit 340 Punkten und abgeholten Stufen, Statistiken) wurde mit 0.27.1 gespeichert und in 0.28 geladen und wieder gespeichert. Ergebnis: kein einziger Unterschied, keine Fehlermeldung.
+
+**Nicht getestet**
+- Echte Handys, Tablets und Controller. Geprüft wurde im Testbrowser mit Handy-Fenstergröße.
+- Dass der Knopf der Fähigkeit am Handy im Tod verschwindet, ist nicht eigens geprüft.
+- Die Ablehnung eines Kaufs durch den Gastgeber (zum Beispiel weil gerade ein anderer Spieler den letzten Bauplatz belegt hat) ist nicht eigens geprüft. Sie lässt sich im Test nicht zuverlässig herbeiführen.
+- Wie sich das neue Zielen für echte Spieler anfühlt. Gemessen ist nur, wo die Kugel trifft.
+- Online zwischen zwei Geräten in verschiedenen Netzen. Die Online-Tests laufen mit zwei Fenstern auf demselben Rechner.
+- `npm run test:dienst`: Am Online-Dienst (Freunde, Lobby) ist nichts geändert.
+- Bildrate, Ladezeit und Speicher: In dieser Version nicht neu gemessen. Diese Messungen folgen.
+- Die Feuerrate ist für LMG, MP5, M4A1 und Glock gemessen, nicht für jede Waffe einzeln.
+- Andere Browser als Chromium (Firefox, Safari) und der Windows-Launcher. Am Launcher ist nichts geändert.
+
 ## 0.27.1-beta – Orbitalschlag schlägt ein, wohin man zielt
 
 **Wunsch von Kaliber96:**

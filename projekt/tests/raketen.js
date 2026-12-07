@@ -576,8 +576,10 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
     let pa=a.cash,pb=b.cash,res=null;__T.rk.run(9*60,1/60,()=>{if(r.dead){res={vorher:pb,weg:pb-b.cash,dazu:a.cash-pa};return true}pa=a.cash;pb=b.cash;return false});return{...res,msg:G.rkMsg&&G.rkMsg.txt,al:G.rkAl&&G.rkAl.txt}},[von,cash]);
   // 800 statt 1.000: Mit 50 % läge die Beute sonst über der Obergrenze von 500
   st=await magnet('ich',800);
-  // Das Einkommen im selben Bild kann beide Zahlen um 1 verschieben
-  check(st&&Math.abs(st.weg-Math.floor(st.vorher*.5))<=1&&Math.abs(st.dazu-Math.floor(st.vorher*.5))<=1&&/^Magnet: \+\d+ Schrott geklaut!$/.test(st.msg||''),'Magnet: 50 % vom Schrott des Gegners gehen an mich, mit Meldung',st);
+  // Die Beute ist die abgerundete Hälfte und steht in der Meldung. Das Einkommen im selben Bild (vor oder nach dem Magnet) kann jede Zahl um 1 verschieben.
+  // Bis 0.28 verglich der Test mit der Hälfte des Schrotts vor diesem Bild; kam das Einkommen vor dem Magnet, lag der Gewinn um 2 darüber und der Test scheiterte.
+  {const m=+((/^Magnet: \+(\d+) Schrott geklaut!$/.exec(st&&st.msg||'')||[])[1]);
+   check(st&&m>0&&Math.abs(m-st.vorher*.5)<=.5&&Math.abs(st.weg-m)<=1&&Math.abs(st.dazu-m)<=1,'Magnet: 50 % vom Schrott des Gegners gehen an mich, mit Meldung',st)}
   st=await magnet('gegner',5000);
   check(st&&st.weg>=499&&st.weg<=501&&/^Magnet! Dir wurden 500 Schrott geklaut$/.test(st.msg||'')&&st.al==='−500 SCHROTT!','Magnet auf mich mit 5.000 Schrott: höchstens 500 weg, Meldung und Alarm',st);
   // Balance seit 0.26 (gemessen in Bot-Matches: Inferno wurde zu 45–57 % abgeschossen, der Magnet holte nur 50–80 Schrott pro Treffer):
@@ -645,7 +647,8 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   check(await start(n7,1),'Start 1 gegen 1');await ruhe(q7);
   // Eine eigene Rakete auf die Gegner-Basis (ohne Abwehr, siehe ruhe): Meldung, Schaden laut Meldung und tatsächlich verlorene Leben samt Schild, Töne
   const schuss=(k,cash,fang)=>q7.evaluate(([k,cash,fang])=>{const G=__T.G(),R=G.rk,me=__T.me(),fs=R.sides.find(s=>s.i!==me.rkS),foe=G.players.find(q=>q.rkS===fs.i),hp=s=>Math.max(0,s.hp)+Math.max(0,s.sh||0);
-    G.rkHit=null;window.__sfx=[];me.cash=cash;__T.rk.Buy(me,k,fs.i);me.cash=0;const n0=R.R.length,mine=R.R.filter(r=>r.own===me.i);
+    // Der Rückmelde-Ton kommt höchstens alle 0,11 s (echte Zeit); die Schüsse hier folgen schneller aufeinander, daher die Sperre vor jedem Schuss lösen
+    G.rkHit=null;G.rkHitS=0;window.__sfx=[];me.cash=cash;__T.rk.Buy(me,k,fs.i);me.cash=0;const n0=R.R.length,mine=R.R.filter(r=>r.own===me.i);
     if(fang){const r=mine[mine.length-1];r.hp=1;R.fs.push({rid:r.id,x:fs.x,y:fs.y,t:0,T:.1,s:fs.i,p:1,o:foe.i})}
     let hv=hp(fs),dm=0;__T.rk.run(14*60,1/60,()=>{const h=hp(fs);if(h<hv)dm+=hv-h;hv=h;return mine.every(r=>r.dead)});
     const h=G.rkHit;return{n0,h:h&&{n:h.n,x:h.x,dm:h.dm,txt:h.txt,t:h.t},verlust:Math.round(dm),ton:window.__sfx.filter(x=>x==='hm'||x==='rkmiss')}},[k,cash,!!fang]);
