@@ -712,6 +712,19 @@ button:active:not(:disabled){transform:scale(.96)}
 .bpc.can:active{transform:scale(.92)}.bpc.pop{transform:scale(1.15)!important}
 .bpall{flex:none;min-height:46px;border-radius:16px;border:3px solid #e0ffd8;background:linear-gradient(180deg,#8aff6a,#2fbf4a 60%,#1f9a3a);color:#fff;font-family:Bungee,Impact,sans-serif;font-size:16px;text-shadow:0 2px 0 rgba(0,0,0,.3);box-shadow:0 5px 0 #0f5a1e}
 .bpall:disabled{background:linear-gradient(180deg,#b8a8d8,#8a78b8);border-color:#e8e0ff;box-shadow:0 5px 0 #4a3a7a;opacity:.85}
+/* 0.26: Blech-Pass in jeder Fensterhöhe. Querformat bis 900 px Höhe (Laptop, kleines Fenster, Tablet quer): links Infos und Aufgaben, rechts die Belohnungsleiste – „Alles abholen“ bleibt im Bild. */
+@media (orientation:landscape) and (max-height:900px){
+  .bpw{flex-direction:row;gap:14px}
+  .bpside{width:min(360px,34vw);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+  .bpq{flex-direction:column;overflow:visible}
+  .bpqi{flex:none}
+}
+/* Hochkant (kleines Handy): Die Seite scrollt, die Leiste behält eine Mindesthöhe statt abgeschnitten zu werden */
+@media (orientation:portrait){
+  .bpw{overflow-y:auto;overscroll-behavior:contain}
+  .bpmain{flex:1 0 auto}
+  .bptrack{min-height:240px}
+}
 @media (orientation:landscape) and (max-height:560px){
   .bpw{flex-direction:row;gap:12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
   .bpside{width:min(300px,38vw);overflow-y:auto;padding-right:2px}
@@ -966,10 +979,9 @@ body.bx3 .ov.on:not(#box):not(#rot){visibility:hidden}
 .bpc.bx-m .bxi{transform:scale(1.35)}.bpc.bx-g .bxi{transform:scale(1.2)}
 .bpcol.ms .bpn{width:44px;height:44px;font-size:15px;background:linear-gradient(160deg,#fff3a0,#ffb21e);color:#5a1d00;border-color:#fff;box-shadow:0 0 0 4px rgba(255,220,90,.45),0 3px 0 rgba(0,0,0,.3)}
 .bpcol.ms .bpn::before{content:'♛';position:absolute;top:-17px;font-size:16px;color:#ffe14a;text-shadow:0 2px 0 #5a1d00}
-.bpcol.next .bpn::after{content:'DU';position:absolute;top:-22px;padding:1px 7px;border-radius:8px;background:#fff;color:#ff3d7a;font-family:Bungee,Impact,sans-serif;font-size:10px;box-shadow:0 2px 0 rgba(0,0,0,.25);animation:bpdu 1s ease-in-out infinite}
+.bpcol.next .bpn::after{content:'DU';position:absolute;top:50%;left:calc(100% + 5px);transform:translateY(-50%);white-space:nowrap;padding:1px 7px;border-radius:8px;background:#fff;color:#ff3d7a;font-family:Bungee,Impact,sans-serif;font-size:10px;box-shadow:0 2px 0 rgba(0,0,0,.25);animation:bpdu 1s ease-in-out infinite}
 html[lang=en] .bpcol.next .bpn::after{content:'YOU'}
-.bpcol.ms.next .bpn::before{display:none}
-@keyframes bpdu{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes bpdu{0%,100%{transform:translate(0,-50%)}50%{transform:translate(3px,-50%)}}
 .bpcol::before{transition:background .4s}
 .bpc .rwi{filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
 .bpc.paid::before{background:#ff2d4e}

@@ -209,5 +209,21 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    const ph=await t.p.evaluate(()=>['#admCode','#nick','#chatIn'].map(q=>document.querySelector(q).placeholder));
    check(lang==='de'?ph.join('|')==='Code eingeben|z. B. Lena|Nachricht …':ph.join('|')==='Enter code|e.g. Lena|Message …',`Platzhalter in Eingabefeldern (${lang})`,ph);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
+  // Blech-Pass in jeder Fensterhöhe (bis 0.25 lag „Alles abholen“ bei 1280×720 und 1280×650 unter dem Bildrand,
+  // am kleinen Handy hochkant war die ganze Leiste unerreichbar und die Markierung „DU“ verdeckte den Text der Karte darüber)
+  for(const[name,w,h,m]of[['PC 1280×720',1280,720],['PC 1280×650',1280,650],['Handy quer 844×390',844,390,1],['Handy hochkant 360×640',360,640,1]]){
+   const t=await L.open({vp:{width:w,height:h},ctx:m?{hasTouch:true,isMobile:true}:{},ls:{'blechduell-prog':JSON.stringify({...PR,st:{matches:3,kills:20}}),'blechduell-opt':JSON.stringify(OP)}});await L.toMenu(t);const p=t.p;
+   await p.evaluate(()=>document.querySelector('#toBp').click());await p.waitForTimeout(300);
+   await p.waitForFunction(()=>{const e=document.querySelector('.bpw');return e&&e.getAnimations().every(a=>a.playState==='finished')},null,{timeout:8000}).catch(()=>{});
+   if(h>w){// hochkant: mit dem Finger nach oben wischen
+    const cdp=await p.context().newCDPSession(p),tp=(type,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:w/2,y}]});
+    await tp('touchStart',Math.round(h*.66));for(let y=Math.round(h*.66)-10;y>=h*.12;y-=10){await tp('touchMove',y);await p.waitForTimeout(16)}await tp('touchEnd');await p.waitForTimeout(600)}
+   const r=await p.evaluate(()=>{const R=s=>{const b=document.querySelector(s).getBoundingClientRect();return{t:Math.round(b.top),b:Math.round(b.bottom),h:Math.round(b.height)}};
+    const n=document.querySelector('.bpcol.next .bpn'),a=n&&getComputedStyle(n,'::after');
+    return{vh:innerHeight,knopf:R('#bpAll'),leiste:R('#bpTrack'),karte:R('#bpTrack .bpc'),du:a?{top:a.top,left:a.left}:null,kreis:n?n.clientWidth:0}});
+   check(r.knopf.t>=0&&r.knopf.b<=r.vh&&r.leiste.t>=0&&r.leiste.b<=r.vh,`Blech-Pass ${name}: Leiste und „Alles abholen“ ganz im Bild${h>w?' (nach Wischen)':''}`,r);
+   check(r.karte.h>=80,`Blech-Pass ${name}: Belohnungskarten nicht zusammengequetscht (mind. 80 px hoch)`,r.karte);
+   check(!!r.du&&parseFloat(r.du.top)>0&&parseFloat(r.du.left)>=r.kreis,`Blech-Pass ${name}: Markierung „DU“ steht neben dem Kreis statt über der Karte`,r.du);
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});
