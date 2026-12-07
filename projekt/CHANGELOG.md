@@ -1,5 +1,68 @@
 # Änderungsprotokoll
 
+## 0.27.0-beta – Blech-Pass mit großen Symbolen, neue Bühne für Waffen und Skins
+
+**Wunsch von Kaliber96:**
+- „Kannst du im pass die Symbole größer machen und den pass allgemein ansprechender“
+- „Die Hintergründe in der Lobby von den Waffen und skins sind hässlich Design das bitte schöner“
+
+**Blech-Pass: große Symbole**
+- Gemessen wurde jeweils das kleinste Symbol der ganzen Leiste. Bis 0.26 waren die Symbole höchstens 44 Pixel groß. Jetzt sind es mindestens:
+  - 120 Pixel am PC (1280 × 720),
+  - 107 Pixel im kleineren Fenster (1280 × 650),
+  - 59 Pixel am Handy quer (844 × 390),
+  - 60 Pixel am Handy hochkant (360 × 640).
+- Die Karten nutzen die Höhe der Leiste aus. Vorher war über und unter den Karten viel leerer Platz.
+- Neue Symbole im Comic-Stil:
+  - Münzen: eine Münze, ab 1.000 ein Münzhaufen, ab 3.000 zusätzlich ein Münzturm.
+  - Juwelen: ein Juwel, ab 10 drei Juwelen.
+  - Kisten: eine gezeichnete Kiste in ihrer Farbe, mit Metallbändern und Schloss.
+  - Spuren: ein Komet in der Farbe der Spur, die Regenbogen-Spur bunt.
+  - Skins, Waffenskins und andere Gegenstände: ihr Vorschaubild in groß.
+- Hinter jedem Symbol liegt ein Strahlenkranz. Die Zahlen stehen in der dicken Comic-Schrift.
+
+**Blech-Pass: ansprechender**
+- Auch noch nicht erreichte Stufen behalten ihre Farbe: Pass-Reihe goldgelb, Gratis-Reihe blau, beide mit Rasterpunkten. Vorher waren sie graubraun bzw. graublau. Jetzt sind sie nur leicht abgedunkelt.
+- Was man abholen kann, hat einen weißen, pulsierenden Rahmen und drehende Strahlen. Abgeholte Karten werden dunkler.
+- Die Schilder „PASS“ und „GRATIS“ (englisch „FREE“) stehen links direkt neben ihrer Reihe und bleiben beim Wischen stehen. Vorher standen „★ PASS“ und „GRATIS ♦“ klein über der Leiste.
+- Die Leiste hat einen violetten Hintergrund mit Rasterpunkten.
+- Beim Öffnen sind die gerade erreichte und die nächste Stufe ganz zu sehen. Am PC, am Tablet und am Handy quer steht die nächste Stufe in der Mitte der Leiste. Am Handy hochkant passen nur gut zwei Karten nebeneinander: Dort steht die erreichte Stufe ganz links neben den Schildern und die nächste daneben. Nach dem Kauf einer Stufe rollt die Leiste weiter.
+- Wer am Gerät „Bewegung reduzieren“ eingestellt hat, bekommt keine pulsierenden Rahmen und drehenden Strahlen.
+
+**Waffen- und Skin-Ansicht (Arsenal, Inventar, Shop)**
+- Statt blassem Hellblau steht alles auf einer kräftigen Comic-Bühne in Königsblau:
+  - Rückwand mit bunten Lichtwolken (rosa, türkis, violett), Rasterpunkten und Blechfugen mit Nieten.
+  - Boden mit einem Strahlenkranz wie eine Comic-Sonne. Er dreht sich ganz langsam (eine Umdrehung in etwa 3,5 Minuten). Dazu ein heller Lichtschein und Ringe um den Drehteller.
+  - Drehteller aus gebürstetem Blech mit 16 Nieten, darum ein gelb-dunkelblauer Warnstreifen-Ring.
+- Die Bühne bleibt hell und bunt, wie früher gewünscht („heller und schöner“).
+- Warum es vorher blass aussah: Das Spiel rechnet alle Farben mit einer Film-Farbkurve um, damit Licht natürlich wirkt. Diese Kurve macht kräftiges Hellblau blass, fast weiß. Boden und Rückwand der Bühne werden jetzt ohne diese Kurve gezeichnet. Roboter und Waffen werden weiter wie bisher gezeichnet.
+- Beim Kisten-Öffnen und im Startbildschirm bleibt der dunkle Raum wie bisher.
+- **Die Waffe dreht sich um ihre Mitte** (im Arsenal und im Reiter „Waffenskins“). Bis 0.26 lag der Drehpunkt nahe am Lauf, der Kolben schwenkte weit aus. Bei 7 von 9 Waffen ragte die Waffe dadurch bei jeder Umdrehung eine Zeit lang aus dem freien Bildbereich (hinter die Liste oder über den Bildrand): am PC bis zu 48 Pixel, am Handy hochkant bis zu 44 Pixel. Jetzt bleibt jede Waffe bei der ganzen Umdrehung im Bild. Gemessen über eine ganze Umdrehung bei 1280 × 720, 1280 × 650, 844 × 390 und 390 × 844.
+
+**Tests**
+- `tests/modi.js`, Blech-Pass in allen vier Fenstergrößen (1280 × 720, 1280 × 650, 844 × 390, 360 × 640):
+  - Die Symbole sind mindestens 52 Pixel groß (bis 0.26 höchstens 44).
+  - Die Schilder „PASS“ und „GRATIS“ stehen genau neben ihrer Reihe.
+  - Die nächste Stufe ist beim Öffnen ganz zu sehen und nicht hinter den Schildern versteckt.
+- `tests/modi.js`, Blech-Pass am PC und am Handy hochkant: Beim Öffnen und nach dem Kauf einer Stufe sind die gerade erreichte und die nächste Stufe ganz zu sehen.
+- `tests/skins.js`:
+  - Das Arsenal zeigt die helle Bühne mit Drehteller-Platte und Warnstreifen. Boden und Wand werden ohne Film-Farbkurve gezeichnet.
+  - Beim Kisten-Öffnen bleibt der Raum dunkel wie bisher, ohne Platte und Warnstreifen.
+  - Die Waffe dreht sich um ihre Mitte. Mit 0.26 gemessen lag der Drehpunkt ein Fünftel bis ein Viertel der Waffenlänge neben der Mitte, jetzt genau in der Mitte.
+- Bildschirmfotos vorher und nachher: Blech-Pass ohne und mit Pass, Arsenal, Inventar und Shop, jeweils am PC, am Handy quer und am Handy hochkant. Dazu der Pass auf den Stufen 9, 24 und 49 und Pass und Inventar auf Englisch.
+- **Ergebnisse:**
+  - `npm test`: alle 17 Testdateien bestanden, zusammen 996 Prüfungen, keine fehlgeschlagen (Dauer gut 50 Minuten): `run.js` (94), `intro.js` (28), `tutorial.js` (29), `zombies.js` (45), `raketen.js` (198), `grafik.js` (16), `modi.js` (125), `skins.js` (37), `belohnung.js` (72), `klettern.js` (26), `website.js` (55), `online.js` (64), `zombies-online.js` (12), `raketen-online.js` (53), `sechs.js` (49), `granate.js` (34) und `controller.js` (59). Neu sind 16 Prüfungen in `modi.js` und 6 in `skins.js`.
+  - Ein erster Gesamtlauf wurde nach wenigen Minuten abgebrochen, um noch die Pass-Ansicht am Handy hochkant zu verbessern. Der vollständige Lauf prüfte die endgültige Fassung.
+  - Vorher einzeln: `modi.js` (125) und `skins.js` (37) bestanden.
+  - Bildschirmfotos von Arsenal, Inventar und Shop mit 0.26 und 0.27, je am PC, am Handy quer und am Handy hochkant: 18 Ansichten, keine Fehlermeldung.
+
+**Nicht getestet**
+- Echte Handys und Tablets. Geprüft wurde im Testbrowser mit Handy-Fenstergröße und nachgebildeter Touch-Bedienung.
+- Andere Browser als Chromium (Firefox, Safari). Strahlenkranz und Kometenschweif nutzen neuere Gestaltungsmittel, die Browser erst seit etwa 2023 kennen. Wie der Pass in älteren Browsern aussieht, ist nicht geprüft.
+- Wie flüssig die neuen Bewegungen (pulsierende Rahmen, drehende Strahlen, drehender Boden) auf schwachen Handys laufen.
+- Online-Spiel und Maus: Daran ist nichts geändert. `npm run test:dienst` und `npm run test:maus` liefen deshalb nicht.
+- Der Windows-Launcher. Daran ist nichts geändert.
+
 ## 0.26.0-beta – Feinschliff: Speicher, Englisch, Blech-Pass, Controller, Raketenkrieg
 
 **Wunsch von Kaliber96:**
