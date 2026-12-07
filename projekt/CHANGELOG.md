@@ -1,5 +1,85 @@
 # Änderungsprotokoll
 
+## 0.26.0-beta – Feinschliff: Speicher, Englisch, Blech-Pass, Controller, Raketenkrieg
+
+**Wunsch von Kaliber96:**
+- „Verbessere Blechduell noch einmal spürbar. Keine neuen großen Spielmodi, sondern das, was schon da ist, besser machen. Der Stil des Spiels bleibt (Roboter, Blech, Comic-Look).“
+- Erst eine Bestandsaufnahme: alle Spielarten, PC und Handy, Deutsch und Englisch, Controller, Bots gegeneinander. Dann 5 bis 8 Verbesserungen in der Reihenfolge Fehler, Tempo, Bedienung, Balance, Aussehen.
+
+**Bestandsaufnahme**
+- Rundgang im Testbrowser durch alle Menüs und Fenster und durch alle acht Spielarten, am PC und am Handy, mit Bildschirmfotos. Die Spielarten starten, pausieren und enden ohne Absturz und ohne Fehlermeldung. Der Rundgang lief auf Englisch, weil dort mehr Lücken zu erwarten waren; die deutsche Oberfläche prüfen die übrigen Tests.
+- Gefunden: Grafikspeicher läuft mit jedem Match voller, halb deutsche Texte im englischen Spiel, Blech-Pass auf Laptops abgeschnitten, zwei Schwächen beim Controller, falsche Spielerzahl in der Lobby beim Gast, festhängende Kampfroboter, schwache Rückmeldung bei eigenen Raketen, Inferno und Magnet zu schwach, zwei Stellen, die schlecht zu lesen sind.
+- Ladezeit im Testbrowser bis zum Startbild: etwa 7 Sekunden am PC, etwa 14 Sekunden mit künstlich gebremstem Prozessor (wie ein schwaches Handy). Den größten Teil braucht der Aufbau der Grafik beim Start. Daran ist in dieser Version nichts geändert.
+
+**Fehler behoben**
+- **Grafikspeicher:** Nach jedem Match blieben Formen und Bilder im Grafikspeicher liegen: Türen, Fenster und Stationen im Zombie-Modus, Hüte und Waffen aller Roboter, bei jedem Waffenwechsel die alte Waffe in der Hand, die Spiegelung des Himmels und das Polarlicht der Eiswelt. Nach vier Matches (Zombies, Zombies, Waffen-Wettlauf, Jeder gegen jeden) waren es 1.023 liegengebliebene Teile, jetzt 0. Aufgeräumt wird nur, was nirgends mehr gebraucht wird. Das dauert etwa 1 Millisekunde.
+- **Kampfroboter hingen fest:** Landete die Robo-Kapsel vor dem Kern und stand das Bauwerk dahinter, liefen die Roboter gegen den Kern und schossen bis zum Ende ihres Akkus kein einziges Mal. In Bot-Matches passierte das bei etwa jedem fünften Einsatz. Jetzt merken sie nach 2 Sekunden, dass sie nicht weiterkommen, und schießen auf ein Bauwerk in Reichweite, sonst auf den Kern (so war es schon in 0.22 gedacht: erst Spieler, dann Bauwerke, zuletzt der Kern). In 18 von 18 Versuchen haben sie geschossen.
+- **Lobby beim Gast:** Die Trainings-Zielscheiben in der Lobby-Halle zählten beim Gast als Spieler („6 Spieler“ statt 2). Ihr Name war abgeschnitten („Wanderscheib“) und auf Englisch nicht übersetzt.
+- **Blech-Pass:** Bei 1280 × 720 und 1280 × 650 (Laptop, kleines Fenster) lag „Alles abholen“ unter dem Bildrand, die Karten waren nur 61 Pixel hoch. Am kleinen Handy hochkant (360 × 640) war die Belohnungsleiste nicht zu erreichen. Die Markierung „DU“ verdeckte den Text der Karte.
+
+**Bedienung**
+- **Blech-Pass neu aufgeteilt:** Im Querformat bis 900 Pixel Höhe (Laptop, kleines Fenster, Tablet quer, Handy quer) stehen links Infos und Aufgaben und rechts die Belohnungsleiste. Hochkant lässt sich die Seite wischen, die Leiste behält eine Mindesthöhe. „DU“ steht jetzt neben dem Kreis auf der Linie, die Krone des nächsten Meilensteins bleibt sichtbar.
+- **Controller:** Im Blech-Pass startet der Rahmen auf der nächsten Stufe, Karten am Rand werden ganz ins Bild geschoben. Nach B steht der Rahmen wieder auf dem Knopf, der das Fenster geöffnet hat (Pass, Arsenal usw.).
+- **Englisch:** Arsenal-Hinweis („Your level: 7. Weapons und Teile schaltest du …“ war halb deutsch), Platzhalter in Eingabefeldern (Code eingeben, z. B. Lena, Nachricht …), „YOU“ statt „DU“ im Pass, Zahlen mit Komma als Tausendertrennzeichen (1,500 statt 1.500).
+
+**Raketenkrieg: Rückmeldung an den Schützen**
+- Trifft die eigene Rakete, steht unten bei den Meldungen zum Beispiel „Hammer trifft: 960 Schaden“, grün, mit Treffer-Ton. Wird sie abgefangen: „Hammer abgefangen!“, rot, mit eigenem kurzem Ton.
+- Raketen derselben Art kurz nacheinander stehen in einer Zeile, zum Beispiel „Schwarm: 6 Treffer · 830 Schaden“. Fängt die Abwehr einen Teil ab, wird die Zeile gelb: „Schwarm: 5 Treffer · 1 abgefangen · 751 Schaden“ (beides so im Testbrowser gegen eine Bot-Basis erschienen, die gelbe Zeile, nachdem der Bot eine Raketenabwehr gebaut hatte).
+- EMP: „EMP trifft: Abwehr und Schild 12 s lahm“ oder „EMP verpufft – keine Basis getroffen“. Inferno und Robo-Kapsel bekommen den Zusatz „· Brandfeld“ bzw. „· Roboter gelandet“.
+- Online bekommen Gäste dieselbe Meldung: Der Gastgeber schickt mit, wem die Rakete gehört und wie viel Schaden sie gemacht hat. Ältere Nachrichten ohne diese Angaben bleiben gültig.
+- Auch auf Englisch („Hammer hits: 960 damage“, „Sparrow intercepted!“).
+
+**Raketenkrieg: Balance**
+- Gemessen mit Bot-Matches im Zeitraffer: 30 Matches 1 gegen 1 und 20 Matches alle gegen alle, einmal mit den alten und einmal mit den neuen Werten.
+- **Inferno** hält jetzt 3 Treffer der Raketenabwehr aus (vorher 2).
+  - Vorher wurden 45–57 % abgeschossen, jetzt 26–29 %.
+  - Schaden an Kern und Schild je 100 Schrott: vorher 52–63, jetzt 84–90.
+- **Magnet** klaut jetzt 50 % statt 30 % (weiter höchstens 500 pro Spieler) und hält ebenfalls 3 Treffer aus.
+  - Vorher brachte ein Treffer im Schnitt nur 51–81 Schrott, bei 400 Schrott Preis. 67–80 % wurden abgeschossen.
+  - Jetzt sind es etwa 220 Schrott pro Treffer, 11–25 % werden abgeschossen.
+  - Die Bots kaufen den Magneten selten. Die Zahlen beruhen deshalb auf wenigen Einsätzen (4 bis 15 je Serie) und schwanken stark.
+- **Kampfroboter:** 200 statt 150 Leben, 9 statt 6 Schaden pro Schuss (an Bauwerken und am Kern 10,8 statt 7,2). Grund: Pro Schrott richteten sie mit Abstand am wenigsten aus (40–47 Schaden an Bauwerken je 100 Schrott, Hammer 97–105). Jetzt sind es 70–78.
+- **Unverändert:**
+  - Funkturm: Die Seite, die ihn am längsten hielt, lag am Ende in 57–67 % der Duelle vorn (Zufall wäre 50 %). Ein spürbarer, aber kein entscheidender Vorteil.
+  - Hammer: Er bleibt die stärkste Rakete pro Schrott (144–155 Schaden an Kern und Schild je 100 Schrott).
+
+**Aussehen**
+- Spielarten-Wähler: Raketenkrieg hat jetzt wie die anderen Spielarten eine Unterzeile („Basen & Raketen“, englisch „Bases & rockets“).
+- Blech-Pass: Die Seltenheit („Selten · Waffen“) steht auf einem dunklen Schildchen in ihrer Farbe. Auf den hellen Karten war sie kaum zu lesen.
+
+**Tests**
+- Für jeden behobenen Fehler gibt es eine neue Prüfung, damit er nicht wiederkommt:
+  - Grafikspeicher: `tests/grafik.js` Abschnitt 9c. Zombies, Zombies, Waffen-Wettlauf mit 5 Waffenwechseln und Jeder gegen jeden nacheinander. Danach hält die Grafikkarte keine verwaisten Formen und Bilder mehr (vor 0.26: über 1.000).
+  - Kampfroboter: `tests/raketen.js` Abschnitt 3b. Drei Roboter landen vor dem Kern, das einzige Bauwerk steht dahinter: Sie schießen nach kurzer Zeit.
+  - Lobby beim Gast: `tests/online.js` Abschnitt 11. Der Gast sieht „2 Spieler“, die Zielscheiben heißen vollständig „Zielscheibe“ und „Wanderscheibe“.
+  - Englisch: `tests/modi.js`. „YOU“ im Pass, Komma als Tausendertrennzeichen, vollständiger Arsenal-Hinweis, englische Platzhalter. Auf Deutsch bleibt alles wie vorher.
+  - Blech-Pass: `tests/modi.js`. Bei 1280 × 720, 1280 × 650, Handy quer (844 × 390) und Handy hochkant (360 × 640, nach Wischen) sind Leiste und „Alles abholen“ ganz im Bild. Die Karten sind mindestens 80 Pixel hoch, „DU“ steht neben dem Kreis, die Seltenheit ganz in der Karte.
+  - Controller: `tests/controller.js` Abschnitt 6. Pass mit A geöffnet: Rahmen auf der nächsten Stufe. Mit dem Steuerkreuz durch die Leiste: Die gewählte Karte ist ganz zu sehen. Nach B steht der Rahmen wieder auf „Blech-Pass“ bzw. „Arsenal“.
+- Außerdem neu geprüft:
+  - `tests/raketen.js` Abschnitt 12: Treffer („Spatz trifft: … Schaden“, genau der Schaden, den die Gegner-Basis verliert), abgefangen, Schwarm in einer Zeile, EMP. Dazu: Die Meldung wird wirklich gezeichnet, gegnerische Raketen lösen keine Meldung aus, die Töne stimmen, alles auch auf Englisch.
+  - `tests/raketen.js` Abschnitt 11: Inferno und Magnet überstehen zwei Abwehr-Treffer, der dritte holt sie herunter. Der Magnet klaut 50 %.
+  - `tests/raketen-online.js`: Der Gast bekommt die Treffermeldung samt Schaden vom Gastgeber und die Meldung „Spatz abgefangen!“.
+  - `tests/modi.js`: Alle acht Spielarten haben eine Unterzeile, die Seltenheit steht auf dunklem Schildchen.
+- **Online-Tests: Die Testfenster fangen die Maus nicht mehr** (neue Einstellung `ohneFangen` in `tests/lib.js`; genutzt in `online.js`, `zombies-online.js`, `raketen-online.js`, `sechs.js` und `dienst.js`).
+  - Grund: Im ersten Gesamtlauf stürzte `tests/online.js` mitten im Match ab, das Gast-Fenster belegte über 10 GB Speicher.
+  - Nachgemessen: Der Testbrowser ohne Bildschirm erzeugt bei gefangener Maus von selbst ständig künstliche Mausbewegungen (in 0.25 gezählt: etwa 750 pro Sekunde), die sich auf dem ausgelasteten Rechner stauen. Mit gefangener Maus wuchs das Gast-Fenster in gut einer Minute von 470 MB auf 1,7 GB und reagierte kaum noch. Ohne Fangen blieb es 45 Sekunden lang bei 340–350 MB.
+  - Mit 0.25 passiert im selben Test genau dasselbe (über 3 GB nach gut 1,5 Minuten Match). Es ist also kein neuer Fehler im Spiel. Dass ein normaler Browser mit Bildschirm davon nicht betroffen ist, wurde in 0.25 nachgeprüft.
+  - Mit der Anpassung lief der Match-Teil von `tests/online.js` in 26 Sekunden durch, der Speicher blieb unter 420 MB. Das Spiel selbst ist dafür nicht geändert. Das Fangen der Maus prüft weiter `tests/maus.js` in einem echten Browserfenster.
+- **Ergebnisse:**
+  - `npm test`: alle 17 Testdateien bestanden, zusammen 974 Prüfungen, keine fehlgeschlagen. Im Gesamtlauf bestanden zuerst `run.js` (94), `intro.js` (28), `tutorial.js` (29), `zombies.js` (45), `raketen.js` (198), `grafik.js` (16), `modi.js` (109), `skins.js` (31), `belohnung.js` (72), `klettern.js` (26) und `website.js` (55). Dann brach `online.js` wegen des Speicherstaus im Testbrowser ab (siehe oben). Nach der Anpassung liefen `online.js` (64) und die übrigen fünf Dateien einzeln: `zombies-online.js` (12), `raketen-online.js` (53), `sechs.js` (49), `granate.js` (34) und `controller.js` (59). Das Spiel war bei allen Läufen dasselbe.
+  - `npm run test:dienst` (echter Online-Dienst): 20 bestanden. Geprüft wurden Freundesanfrage, Lobby per Code, Match und öffentliche Lobby. Beide Browser liefen auf demselben Rechner.
+  - `npm run test:maus` (echtes Browserfenster): 25 bestanden. An Maus und Esc ist nichts geändert, der Test lief zur Sicherheit trotzdem.
+  - Spielstand aus 0.25: Ein voller Spielstand wurde mit 0.25 gespeichert und in 0.26 geladen und wieder gespeichert. Er enthielt alle 44 Skins, 28 Hüte, 38 Waffenskins, 18 Spuren, 9 Effekte und 10 Tänze, dazu Waffen-Teile, Level 138, Coins, Juwelen, Pass und Statistiken. Ergebnis: kein einziger Unterschied, keine Fehlermeldung.
+  - Bildschirmfotos am PC (1280 × 720) und am Handy quer (844 × 390), jeweils auf Deutsch und Englisch: Hauptmenü, Spielarten-Wähler, Blech-Pass, Basis-Menü im Raketenkrieg, Treffermeldung, Schwarm und Deathmatch. Dazu die gelbe Schwarm-Meldung gegen eine echte Raketenabwehr. Alle Spielarten starteten, keine Fehlermeldungen.
+
+**Nicht getestet**
+- Echte Handys, Tablets und Controller. Geprüft wurde im Testbrowser mit Handy-Fenstergröße und nachgebildeter Touch-Bedienung bzw. mit einem nachgebildeten Controller.
+- Spielen über das Internet zwischen zwei Geräten in verschiedenen Netzen. `test:dienst` läuft mit beiden Browsern auf demselben Rechner.
+- Die Balance mit echten Spielern. Die Zahlen stammen aus Bot-Matches im Zeitraffer.
+- Wie der neue Ton „abgefangen“ klingt. Geprüft ist nur, dass er abgespielt wird (der Testrechner hat keine Lautsprecher).
+- Ladezeit auf echten Handys. Im Testbrowser gemessen, aber in dieser Version nicht verbessert.
+- Andere Browser als Chromium (Firefox, Safari) und der Windows-Launcher. Am Launcher ist nichts geändert.
+
 ## 0.25.0-beta – Raketenkrieg: Inferno, Magnet, Funkturm, Match-Bilanz
 
 **Wunsch von Kaliber96:**
