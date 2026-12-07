@@ -13,7 +13,7 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   srv.on('message',(client,m)=>{if(okMsg(m))return;kaputt++;m.type='UNGUELTIG';try{client.getSocket().close()}catch(e){}});
   const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
   // https: Der Admin-Schutz braucht die eingebaute Verschlüsselung des Browsers – die gibt es nur auf gesicherten Seiten (wie auf der echten Website)
-  const mk=(nick,pid)=>L.open({peer,https:true,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
+  const mk=(nick,pid)=>L.open({peer,https:true,ohneFangen:true,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
   const A=await mk('Anna','aaaaaa1111'),B=await mk('Ben','bbbbbb2222');await L.toMenu(A);await L.toMenu(B);
 
   console.log('\n10 · Freunde');
@@ -210,7 +210,7 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const V=require('../package.json').version,andere=s=>s.replace(/const VERSION='[^']+';/,"const VERSION='0.0.1-anders';");
   const altGast=s=>s.replace("{r:'c',v:VERSION,","{r:'c',").replace("if(!netVerBad())openLobby()","openLobby()").replace("if(netVerBad())return;","");
   const altHost=s=>s.replace("{r:'h',v:VERSION,","{r:'h',");
-  const mk2=(nick,pid,patch)=>L.open({peer,patch,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
+  const mk2=(nick,pid,patch)=>L.open({peer,patch,ohneFangen:true,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
   const lobby=async t=>{await t.p.evaluate(()=>document.querySelector('#mpOnline').click());await t.p.waitForTimeout(300);await t.p.click('#mkLobby');return wait(t.p,()=>__T.NET&&__T.NET.code)};
   const tritt=async(t,c)=>{await t.p.evaluate(()=>document.querySelector('#mpOnline').click());await t.p.waitForTimeout(300);await t.p.fill('#code',c);await t.p.press('#code','Enter')};
   const meldung=(t,re,ms=20000)=>wait(t.p,r=>{const x=document.querySelector('#toast').textContent;return new RegExp(r).test(x)&&x},ms,re);
@@ -266,7 +266,7 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
 
   console.log('\n15 · Klassik online: alle mit dem Blaster');
   // Beide haben im Arsenal die AK-47 mit Aufsätzen ausgerüstet. In Klassik zählt das nicht – beim Gastgeber nicht und beim Gast nicht.
-  {const mk3=(nick,pid)=>L.open({peer,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid,wo:{ak47:1}}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell',wpn:'ak47',wat:{ak47:[1,1,1,1]}})}});
+  {const mk3=(nick,pid)=>L.open({peer,ohneFangen:true,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid,wo:{ak47:1}}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell',wpn:'ak47',wat:{ak47:[1,1,1,1]}})}});
    const K=await mk3('Kim','kkkkkk8888'),M=await mk3('Mia','mmmmmm9999');await L.toMenu(K);await L.toMenu(M);
    const c4=await lobby(K);await tritt(M,c4);
    check(!!await wait(K.p,()=>__T.G().players.some(p=>p.remote),30000),'Gast ist in der Lobby');

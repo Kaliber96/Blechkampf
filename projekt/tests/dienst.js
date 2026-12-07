@@ -14,7 +14,7 @@ const rnd=()=>Array.from({length:10},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.
 (async()=>{
   let da=false;try{const o=execFileSync('curl',['-s','-m','15','https://0.peerjs.com/peerjs/id'],{encoding:'utf8'});da=/^[0-9a-f-]{20,}$/i.test(o.trim())}catch(e){}
   if(!da){console.log('NICHT GEPRÜFT: Der öffentliche Online-Dienst (0.peerjs.com) ist von diesem Rechner aus nicht erreichbar.');process.exit(2)}
-  const mk=(nick,pid)=>L.open({proxy:PX||undefined,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
+  const mk=(nick,pid)=>L.open({proxy:PX||undefined,ohneFangen:true,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
   const A=await mk('Anna',rnd()),B=await mk('Ben',rnd());await L.toMenu(A);await L.toMenu(B);
   const oben=t=>t.p.evaluate(()=>!!(__T.FR.ok&&__T.FR.peer&&__T.FR.peer.open&&!__T.FR.peer.disconnected));
 

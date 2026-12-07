@@ -8,7 +8,7 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const PORT=9200+Math.floor(Math.random()*400),srv=PeerServer({port:PORT,host:'127.0.0.1',path:'/'});
   const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
   const patch=s=>{if(!s.includes('window.__T={'))throw new Error('Test-Haken nicht gefunden');return s.replace('window.__T={','window.__T={get ZMv(){return ZM},')};
-  const mk=(nick,pid)=>L.open({peer,patch,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
+  const mk=(nick,pid)=>L.open({peer,patch,ohneFangen:true,vp:{width:900,height:420},ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell'})}});
   const A=await mk('Anna','aaaaaa1111'),B=await mk('Ben','bbbbbb2222');await L.toMenu(A);await L.toMenu(B);
 
   console.log('\n1 · Lobby und Start');

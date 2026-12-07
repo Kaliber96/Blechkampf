@@ -14,7 +14,7 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
 (async()=>{
   const PORT=9600+Math.floor(Math.random()*300),srv=PeerServer({port:PORT,host:'127.0.0.1',path:'/'});
   const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
-  const mk=(nick,pid,https,xo)=>L.open({peer,https:!!https,vp:{width:900,height:420},patch:s=>s.replace('window.__T={pub:','window.__T={SND,AU:()=>AU,pub:'),ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell',...(xo||{})})}});
+  const mk=(nick,pid,https,xo)=>L.open({peer,https:!!https,ohneFangen:true,vp:{width:900,height:420},patch:s=>s.replace('window.__T={pub:','window.__T={SND,AU:()=>AU,pub:'),ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell',...(xo||{})})}});
   // Zwei neue Fenster: Lobby, Beitritt, Raketenkrieg in der gewünschten Aufstellung starten
   const paar=async(na,pa,nb,pb,rka,https,xo)=>{const H=await mk(na,pa,https,xo),C=await mk(nb,pb,https);await L.toMenu(H);await L.toMenu(C);
     await H.p.evaluate(()=>document.querySelector('#mpOnline').click());await H.p.waitForTimeout(300);await H.p.click('#mkLobby');const c=await wait(H.p,()=>__T.NET&&__T.NET.code);

@@ -30,6 +30,12 @@ exports.open=async function(opts={}){
   // Der Merker liegt bewusst in localStorage: sessionStorage überlebt das Neuladen einer file://-Seite nicht zuverlässig.
   await p.addInitScript(ls=>{if(!localStorage.getItem('_bdtest')){localStorage.setItem('_bdtest','1');localStorage.setItem('bd-swwarn','1');for(const k in ls)localStorage.setItem(k,ls[k])}},opts.ls||{});
   if(opts.txs)await p.addInitScript(v=>{window.__TXS=v},opts.txs);
+  // opts.ohneFangen: Die Maus wird nie gefangen (requestPointerLock schlägt fehl wie in einem Browser, der es nicht erlaubt). Für Tests mit
+  // mehreren Spielfenstern gleichzeitig: Der Testbrowser ohne Bildschirm erzeugt bei gefangener Maus Hunderte künstliche Mausbewegungen pro
+  // Sekunde, die sich auf dem voll ausgelasteten Rechner im Speicher stauen. Gemessen mit 0.26 und genauso mit 0.25: Das Gast-Fenster wuchs
+  // nach dem Fangen in gut einer Minute von 470 MB auf 1,7 GB und reagierte kaum noch, im Gesamtlauf bis zum Absturz (über 10 GB).
+  // Ohne Fangen blieb es 45 Sekunden lang bei 340–350 MB. Das Fangen selbst prüft tests/maus.js in einem echten Browserfenster.
+  if(opts.ohneFangen)await p.addInitScript(()=>{Element.prototype.requestPointerLock=function(){return Promise.reject(new DOMException('Test: Maus wird nicht gefangen','NotSupportedError'))}});
   // Das Spiel wird wie im Netz über eine Web-Adresse geladen (die Datei kommt direkt von der Platte, es läuft kein Server).
   // Grund: Als file://-Seite verliert der Test-Browser nach einem Neuladen gelegentlich den kompletten localStorage – auch mit der Originaldatei.
   // opts.https: als gesicherte Adresse laden – manche Browser-Funktionen (z. B. die Tastatur-Sperre im Vollbild) gibt es nur dort.
