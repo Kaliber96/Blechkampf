@@ -40,10 +40,17 @@ const save=(gfx,more)=>({'blechduell-prog':JSON.stringify({tut:2,xp:500000,day:'
     // Arsenal: Waffe schwebt, Reiter „Panzer“ zeigt den Roboter
     await p.evaluate(()=>document.querySelector('#toArs').click());await p.waitForTimeout(900);const a1=await p.evaluate(()=>({am:__T.sk.am(),env:__T.sk.env(),gw:__T.sk.gw()}));
     check(!!a1.am&&a1.am.base&&!a1.gw&&a1.env,`${name}: im Arsenal schwebt die gewählte Waffe (mit Umgebungslicht)`,a1);
+    // Seit 0.27: helle Comic-Bühne mit Blech-Drehteller und Warnstreifen-Ring; Boden und Wand ohne Filmlook-Tonung (die machte das Blau blass)
+    const b1=await p.evaluate(()=>__T.sk.buehne());
+    check(b1.hell===1&&b1.platte===true&&b1.streifen===true&&b1.boden===false&&b1.wand===false,`${name}: Arsenal zeigt die helle Bühne mit Drehteller-Platte und Warnstreifen`,b1);
     await p.evaluate(()=>{const b=document.querySelector('#arsenal [data-w="4"]');b&&b.click()});await p.waitForTimeout(600);
     await p.evaluate(()=>{const b=document.querySelector('#aTabs [data-v="v"]');b&&b.click()});await p.waitForTimeout(700);const a2=await p.evaluate(()=>__T.sk.am());
     check(!!a2&&!a2.base,`${name}: Reiter „Panzer“ zeigt den Roboter`,a2);
     await p.evaluate(()=>document.querySelector('#aDone').click());await p.waitForTimeout(400);
+    // Kiste öffnen nutzt denselben Raum dunkel: dort keine Platte, keine Warnstreifen, Boden und Wand wie bisher
+    await p.evaluate(()=>__T.openBox('b',[{k:'c',v:50}]));await p.waitForTimeout(1500);const b2=await p.evaluate(()=>__T.sk.buehne());
+    check(b2.hell===0&&b2.platte===false&&b2.streifen===false&&b2.boden===true&&b2.wand===true,`${name}: beim Kisten-Öffnen bleibt der Raum dunkel wie bisher (ohne Platte und Warnstreifen)`,b2);
+    await p.evaluate(()=>{document.querySelector('#box').classList.remove('on')});await p.waitForTimeout(500);
     check(t.errs.length===0,`${name}: keine JavaScript-Fehler`,t.errs.slice(0,5));await t.close()}
   // Im Match: eigene Waffe mit Skin in der Ich-Ansicht, Bots mit Waffenskins
   {const t=await L.open({txs:2,ls:save('hoch',{wpn:'ak47',wsk:8})});await L.toMenu(t);const ok=await L.start(t,'dm');const p=t.p;

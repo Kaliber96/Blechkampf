@@ -233,6 +233,15 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    check(!!r.du&&parseFloat(r.du.top)>0&&parseFloat(r.du.left)>=r.kreis,`Blech-Pass ${name}: Markierung „DU“ steht neben dem Kreis statt über der Karte`,r.du);
    const sl=await p.evaluate(()=>[...document.querySelectorAll('#bpTrack .bpc small[style]')].map(e=>{const k=e.closest('.bpc').getBoundingClientRect(),r=e.getBoundingClientRect();return{t:e.textContent,ganz:e.scrollWidth<=e.clientWidth+1&&r.left>=k.left-.5&&r.right<=k.right+.5&&r.bottom<=k.bottom+.5}}));
    check(sl.length>0&&sl.every(x=>x.ganz),`Blech-Pass ${name}: Seltenheit der Belohnungen ganz in der Karte (lange Angaben zweizeilig statt abgeschnitten)`,sl.filter(x=>!x.ganz).slice(0,3));
+   // Seit 0.27: große Symbole (bis 0.26 höchstens 44 px), Schilder „PASS“/„GRATIS“ genau neben den Reihen, nächste Stufe beim Öffnen ganz zu sehen
+   const sy=await p.evaluate(()=>{const B=e=>e.getBoundingClientRect(),tr=document.querySelector('#bpTrack'),nx=tr.querySelector('.bpcol.next'),c=nx.querySelectorAll('.bpc'),lp=tr.querySelector('.bprl .lp'),lf=tr.querySelector('.bprl .lf'),lb=tr.querySelector('.bprl');
+     const gr=[...tr.querySelectorAll('.bpc .rwi>*')].filter(e=>!e.classList.contains('wide')).map(e=>{const b=B(e);return Math.round(Math.min(b.width,b.height))});
+     const T=B(tr),N=B(nx),L=B(lb),P=B(c[0]),F=B(c[1]),lP=B(lp),lF=B(lf);
+     return{min:Math.min(...gr),n:gr.length,schild:[lp.textContent,lf.textContent],neben:Math.abs(lP.top-P.top)<3&&Math.abs(lP.bottom-P.bottom)<3&&Math.abs(lF.top-F.top)<3&&Math.abs(lF.bottom-F.bottom)<3,
+       sicht:N.left>=L.right-1&&N.right<=T.right+1}});
+   check(sy.n>20&&sy.min>=52,`Blech-Pass ${name}: Symbole groß (mind. 52 px, bis 0.26 höchstens 44 px)`,sy);
+   check(sy.schild.join('|')==='PASS|GRATIS'&&sy.neben,`Blech-Pass ${name}: Schilder „PASS“ und „GRATIS“ stehen genau neben ihrer Reihe`,sy);
+   check(sy.sicht,`Blech-Pass ${name}: nächste Stufe beim Öffnen ganz zu sehen (nicht hinter den Schildern)`,sy);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});

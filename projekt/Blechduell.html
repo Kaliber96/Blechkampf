@@ -1031,7 +1031,7 @@ html[lang=en] .bpcol.next .bpn::after{content:'YOU'}
 .bpck{width:26px;height:26px;font-size:15px;top:5px;right:5px}
 .bpc.can::before{width:24px;height:24px;font-size:15px;top:5px;left:5px}
 @media (prefers-reduced-motion:reduce){.bpc.can .rwi::before{animation:none}}
-@media (orientation:portrait){.bptrack{min-height:300px;--bpch:min(170px,22vh)}.bpcol{width:clamp(96px,29vw,128px)}}
+@media (orientation:portrait){.bptrack{min-height:340px;--bpch:min(180px,22vh)}.bpcol{width:clamp(96px,29vw,128px)}}
 @media (orientation:landscape) and (max-height:560px){
   .bptrack{gap:12px;padding:10px 12px 10px 0;scroll-padding:0 12px 0 40px}
   .bprl{width:36px;padding-left:5px}.bplk{width:22px;height:22px;font-size:11px;top:4px;right:4px}.bpck{width:22px;height:22px;font-size:13px;top:4px;right:4px}.bpc.can::before{width:20px;height:20px;font-size:13px;top:4px;left:4px}.bprl span{width:24px;font-size:10.5px;letter-spacing:.1em}.bprl i{height:30px}
@@ -8508,26 +8508,43 @@ function studioEnvH(){if(STENVH)return STENVH;const es=new THREE.Scene();
   const pm=new THREE.PMREMGenerator(renderer);STENVH=pm.fromScene(es,.03).texture;pm.dispose();return STENVH}
 function gLook(h){h=h?1:0;if(!gScene||!GLK.hemi)return;const env=h?studioEnvH():studioEnv();if(gScene.environment!==env)gScene.environment=env;if(GLK.on===h)return;GLK.on=h;
   if(!GLK.d)GLK.d={bg:gScene.background.clone(),hs:GLK.hemi.color.clone(),hg:GLK.hemi.groundColor.clone(),hi:GLK.hemi.intensity,gk:GLK.gk.intensity,r1:GLK.r1.intensity,r2:GLK.r2.intensity,fr:GLK.fr.intensity,
-    ped:GLK.ped.material,fl:GLK.fl0.material,wall:GLK.wall.material.map,fn:gScene.fog.near,ff:gScene.fog.far};
+    ped:GLK.ped.material,fl:GLK.fl0.material,wm:GLK.wall.material,w2m:GLK.w2&&GLK.w2.material,fn:gScene.fog.near,ff:gScene.fog.far};
   if(h&&!GLK.h){const lq=LQ();
-    // Rückwand: kräftiges Himmelblau oben, nach unten fast weiß; weiche Lichtflecken, helles Wabenmuster, Lichtleisten wie Studio-Leuchten
-    const bg=cvs(1024,512,k=>{const g=k.createLinearGradient(0,0,0,512);g.addColorStop(0,'#1c47c4');g.addColorStop(.38,'#3470ee');g.addColorStop(.72,'#5f95fb');g.addColorStop(1,'#8fb6ff');k.fillStyle=g;k.fillRect(0,0,1024,512);
-      for(const[x,y,r,c]of[[170,300,320,'rgba(255,255,255,.3)'],[520,250,300,'rgba(200,232,255,.3)'],[860,310,320,'rgba(255,236,250,.26)']]){const q=k.createRadialGradient(x,y,10,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(255,255,255,0)');k.fillStyle=q;k.fillRect(0,0,1024,512)}
-      k.strokeStyle='rgba(255,255,255,.13)';k.lineWidth=1.5;const R=22;for(let y=0;y<540;y+=R*1.5)for(let x=0;x<1060;x+=R*1.732){const ox=(Math.round(y/(R*1.5))%2)?R*.866:0;k.beginPath();for(let a=0;a<6;a++)k.lineTo(x+ox+Math.cos(a/6*TAU+.5236)*R,y+Math.sin(a/6*TAU+.5236)*R);k.closePath();k.stroke()}
-      k.fillStyle='rgba(16,44,140,.13)';for(let x=0;x<1024;x+=128)k.fillRect(x-1.5,0,3,512);
-      for(let i=0;i<8;i++){const x=64+i*128,lg=k.createLinearGradient(x-32,0,x+32,0);lg.addColorStop(0,'rgba(255,255,255,0)');lg.addColorStop(.5,'rgba(255,255,255,.38)');lg.addColorStop(1,'rgba(255,255,255,0)');k.fillStyle=lg;k.fillRect(x-32,110,64,390);k.fillStyle='rgba(255,255,255,.97)';k.fillRect(x-3,150,6,330)}
-      const v=k.createLinearGradient(0,0,0,512);v.addColorStop(0,'rgba(10,30,110,.55)');v.addColorStop(.28,'rgba(10,30,110,0)');v.addColorStop(.88,'rgba(150,190,255,0)');v.addColorStop(1,'rgba(150,190,255,.85)');k.fillStyle=v;k.fillRect(0,0,1024,512)});
+    // 0.27 Comic-Bühne statt Blassblau: kräftiges Königsblau, Rückwand mit bunten Lichtwolken, Rasterpunkten und Blechfugen samt Nieten,
+    // Boden mit Strahlenkranz (Comic-Sonne) und Lichtkegel um den Drehteller; Drehteller aus Blech mit Nieten, dazu ein Warnstreifen-Ring
+    const bg=cvs(1024,512,k=>{const g=k.createLinearGradient(0,0,0,512);g.addColorStop(0,'#1a2a9c');g.addColorStop(.45,'#2f4fe0');g.addColorStop(.8,'#4a74f6');g.addColorStop(1,'#5d84f8');k.fillStyle=g;k.fillRect(0,0,1024,512);
+      for(const[x,y,r,c]of[[160,300,280,'rgba(255,110,210,.26)'],[520,250,300,'rgba(120,235,255,.24)'],[880,300,280,'rgba(190,120,255,.28)']]){const q=k.createRadialGradient(x,y,10,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');k.fillStyle=q;k.fillRect(0,0,1024,512)}
+      k.fillStyle='rgba(255,255,255,.09)';for(let y=6;y<512;y+=14)for(let x=((y-6)/14%2)*7;x<1024;x+=14){k.beginPath();k.arc(x,y,.5+2.4*(1-y/512),0,TAU);k.fill()}
+      k.fillStyle='rgba(10,16,80,.3)';for(let x=0;x<1024;x+=256)k.fillRect(x-2,0,4,512);k.fillRect(0,168,1024,3);
+      k.fillStyle='rgba(200,220,255,.4)';for(let x=0;x<1024;x+=256)for(let y=24;y<512;y+=48)for(const dx of[-12,12]){k.beginPath();k.arc(x+dx,y,2.6,0,TAU);k.fill()}
+      const v=k.createLinearGradient(0,0,0,512);v.addColorStop(0,'rgba(12,16,90,.6)');v.addColorStop(.3,'rgba(12,16,90,0)');v.addColorStop(.84,'rgba(93,132,248,0)');v.addColorStop(1,'rgba(93,132,248,1)');k.fillStyle=v;k.fillRect(0,0,1024,512)});
     const bt=tex(bg);bt.wrapS=THREE.RepeatWrapping;bt.repeat.set(3,1);
-    // Boden: hell und glänzend, Lichtkegel unter dem Drehteller; halb durchsichtig wie bisher (Spiegelbild)
-    const ft=tex(cvs(512,512,k=>{k.fillStyle='#3a68dc';k.fillRect(0,0,512,512);k.translate(256,256);const g=k.createRadialGradient(0,0,8,0,0,256);g.addColorStop(0,'rgba(196,216,255,.6)');g.addColorStop(.22,'rgba(140,176,255,.32)');g.addColorStop(.66,'rgba(110,150,255,0)');k.fillStyle=g;k.fillRect(-256,-256,512,512);
-      k.strokeStyle='rgba(255,255,255,.2)';k.lineWidth=1.4;for(const r of[46,64,82,128,190,240]){k.beginPath();k.arc(0,0,r,0,7);k.stroke()}}));
-    GLK.h={bg:C('#6f98f2'),wall:bt,fl:new THREE.MeshStandardMaterial({map:ft,roughness:.3,metalness:.15,transparent:!lq,opacity:lq?1:.86,envMapIntensity:.45}),
-      ped:new THREE.MeshStandardMaterial({color:C('#eef3ff'),roughness:.22,metalness:.85,envMapIntensity:1.2,side:THREE.DoubleSide})}}
+    // Boden (Scheibe mit 11 m Radius): Strahlen bis etwa 7 m, Lichtkegel um den Drehteller, Ringe, außen Rasterpunkte; halb durchsichtig wie bisher (Spiegelbild)
+    const FS=lq?512:1024,u=FS/22,ft=tex(cvs(FS,FS,k=>{const h2=FS/2;k.fillStyle='#2c50d2';k.fillRect(0,0,FS,FS);k.translate(h2,h2);
+      const N=24;k.fillStyle='rgba(105,150,255,.5)';for(let i=0;i<N;i++){const a=i/N*TAU;k.beginPath();k.moveTo(0,0);k.arc(0,0,h2*1.5,a,a+TAU/N/2);k.closePath();k.fill()}
+      let g=k.createRadialGradient(0,0,u*1.2,0,0,u*8);g.addColorStop(0,'rgba(44,80,210,0)');g.addColorStop(.5,'rgba(44,80,210,.45)');g.addColorStop(1,'rgba(44,80,210,1)');k.fillStyle=g;k.fillRect(-h2,-h2,FS,FS);
+      g=k.createRadialGradient(0,0,u*.3,0,0,u*2.4);g.addColorStop(0,'rgba(170,205,255,.8)');g.addColorStop(.35,'rgba(120,165,255,.4)');g.addColorStop(1,'rgba(120,165,255,0)');k.fillStyle=g;k.fillRect(-h2,-h2,FS,FS);
+      k.fillStyle='rgba(255,255,255,.1)';const st=u*.42;for(let y=-h2;y<h2;y+=st)for(let x=-h2;x<h2;x+=st){const q=Math.hypot(x,y)/u;if(q<3.2||q>11)continue;k.beginPath();k.arc(x+(Math.round(y/st)%2?st/2:0),y,st*.24*Math.min(1,(q-3.2)/3),0,TAU);k.fill()}
+      k.strokeStyle='rgba(255,255,255,.3)';k.lineWidth=Math.max(1.5,u*.035);for(const r of[1.12,1.55,2.35]){k.beginPath();k.arc(0,0,u*r,0,TAU);k.stroke()}}));
+    GLK.h={bg:C('#5d84f8'),wm:new THREE.MeshBasicMaterial({map:bt,side:THREE.BackSide,fog:false,toneMapped:false}),w2m:new THREE.MeshBasicMaterial({map:bt,side:THREE.BackSide,fog:false,toneMapped:false,color:new THREE.Color(.5,.5,.5)}),
+      fl:new THREE.MeshStandardMaterial({map:ft,roughness:.5,metalness:.05,transparent:!lq,opacity:lq?1:.88,envMapIntensity:.25,toneMapped:false}),
+      ped:new THREE.MeshStandardMaterial({color:C('#e8eef8'),roughness:.22,metalness:.88,envMapIntensity:1.2,side:THREE.DoubleSide})};
+    // Drehteller-Platte aus gebürstetem Blech mit Fugenring und 16 Nieten
+    const pt=tex(cvs(512,512,k=>{k.translate(256,256);const g=k.createRadialGradient(0,0,0,0,0,256);g.addColorStop(0,'#f4f7fc');g.addColorStop(.7,'#cbd5e6');g.addColorStop(1,'#a9b6cc');k.fillStyle=g;k.fillRect(-256,-256,512,512);
+      k.lineWidth=1.5;for(let r=12;r<250;r+=3){k.strokeStyle=r%2?'rgba(255,255,255,.08)':'rgba(90,105,140,.08)';k.beginPath();k.arc(0,0,r,0,TAU);k.stroke()}
+      k.strokeStyle='rgba(40,50,90,.55)';k.lineWidth=5;k.beginPath();k.arc(0,0,212,0,TAU);k.stroke();
+      for(let i=0;i<16;i++){const a=i/16*TAU,x=Math.cos(a)*234,y=Math.sin(a)*234,rg=k.createRadialGradient(x-2,y-2,1,x,y,9);rg.addColorStop(0,'#ffffff');rg.addColorStop(.6,'#9aa8c4');rg.addColorStop(1,'#56627e');k.fillStyle=rg;k.beginPath();k.arc(x,y,8,0,TAU);k.fill()}}));
+    GLK.plate=new THREE.Mesh(new THREE.CircleGeometry(.6,64),new THREE.MeshStandardMaterial({map:pt,color:C('#c2cce2'),roughness:.36,metalness:.7,envMapIntensity:.55}));GLK.plate.rotation.x=-Math.PI/2;GLK.plate.position.y=.0025;GLK.plate.receiveShadow=true;gScene.add(GLK.plate);
+    // Warnstreifen-Ring (gelb/dunkelblau) zwischen Drehteller und äußerem Leuchtring; Texturkoordinaten entlang des Rings, damit die Streifen schräg umlaufen
+    const hzt=tex(cvs(64,32,k=>{k.fillStyle='#ffcf3a';k.fillRect(0,0,64,32);k.fillStyle='#1d2350';k.beginPath();k.moveTo(0,32);k.lineTo(32,0);k.lineTo(64,0);k.lineTo(32,32);k.closePath();k.fill();k.fillStyle='rgba(0,0,0,.35)';k.fillRect(0,0,64,3);k.fillRect(0,29,64,3)}));hzt.wrapS=THREE.RepeatWrapping;
+    const hg=new THREE.RingGeometry(.71,.8,144,1),huv=hg.attributes.uv;for(let j=0;j<=1;j++)for(let i=0;i<=144;i++)huv.setXY(j*145+i,i/144*28,j);
+    GLK.hz=new THREE.Mesh(hg,new THREE.MeshStandardMaterial({map:hzt,roughness:.5,metalness:.25,envMapIntensity:.6}));GLK.hz.rotation.x=-Math.PI/2;GLK.hz.position.y=.003;GLK.hz.receiveShadow=true;gScene.add(GLK.hz)}
   const D=GLK.d,H=GLK.h;
-  gScene.background.copy(h?H.bg:D.bg);gScene.fog.color.copy(gScene.background);gScene.fog.near=h?7.5:D.fn;gScene.fog.far=h?16:D.ff;
+  gScene.background.copy(h?H.bg:D.bg);gScene.fog.color.copy(gScene.background);gScene.fog.near=h?6.5:D.fn;gScene.fog.far=h?15:D.ff;
   GLK.hemi.color.copy(h?C('#eef4ff'):D.hs);GLK.hemi.groundColor.copy(h?C('#6d86c4'):D.hg);GLK.hemi.intensity=h?.7:D.hi;
   GLK.gk.intensity=h?1.45:D.gk;GLK.r1.intensity=h?.95:D.r1;GLK.r2.intensity=h?.7:D.r2;GLK.fr.intensity=h?.45:D.fr;
-  GLK.fl0.material=h?H.fl:D.fl;GLK.ped.material=h?H.ped:D.ped;GLK.wall.material.map=h?H.wall:D.wall;if(GLK.w2)GLK.w2.material.map=h?H.wall:D.wall;
+  GLK.fl0.material=h?H.fl:D.fl;GLK.ped.material=h?H.ped:D.ped;GLK.wall.material=h?H.wm:D.wm;if(GLK.w2)GLK.w2.material=h?H.w2m:D.w2m;
+  if(GLK.plate)GLK.plate.visible=GLK.hz.visible=!!h;
   // Goldring und Scan-Ring: auf hellem Boden normal statt leuchtend überlagert, sonst verschwinden sie
   if(GF){const bl=h?THREE.NormalBlending:THREE.AdditiveBlending;for(const m of[GF.ringM,GF.scanM])if(m)m.blending=bl;if(GF.beams)GF.beams.forEach(b=>b.visible=!h);if(GF.bok)GF.bok.visible=!h}}
 let STENV=null;function studioEnv(){if(STENV)return STENV;const es=new THREE.Scene();
@@ -8545,7 +8562,7 @@ function gCamFit(){gCam.aspect=sw/sh;const el=gPanel(),land=sw>sh*1.05;let ox=0,
 document.addEventListener('click',e=>{if(!e.target.closest('#gTog'))return;const tg=document.querySelector('#arsenal.on')||document.querySelector('#garage.on');if(tg){tg.classList.toggle('gcol');try{sfx('ui')}catch(x){}}});
 function gFx(dt,o){animateSkins(G.time);animateWsk(G.time);const F=GF;if(!F)return;const t=G.time,c=C(o.col||'#ffc23a'),k=Math.min(1,dt*4);F.ringM.color.lerp(c,k);F.scanM.color.lerp(c,k);F.prM.color.lerp(c,k);
   if(F.poolM){F.poolM.color.lerp(c,k);F.glowM.color.lerp(c,k);const hl=GLK.on?.35:1;F.poolM.opacity=(.36+Math.sin(t*1.7)*.05+F.flash*.35)*hl;F.glowM.opacity=(.24+Math.sin(t*.9)*.04+F.flash*.25)*(GLK.on?.3:1);F.pool.rotation.z=t*.05;F.beams.forEach((b,i)=>{b.rotation.z=b.userData.t0+Math.sin(t*.35+i*2.1)*.05;b.material.opacity=.12+Math.sin(t*.6+i*1.7)*.035+F.flash*.08});F.bok.rotation.y=Math.sin(t*.08)*.12;F.bok.position.y=Math.sin(t*.21)*.08}
-  F.flash=Math.max(0,F.flash-dt*1.8);
+  F.flash=Math.max(0,F.flash-dt*1.8);if(GLK.on&&GLK.fl0)GLK.fl0.rotation.z+=dt*.03;
   F.ring2.rotation.z+=dt*.25;F.ringM.opacity=.32+Math.sin(t*2.2)*.12+F.flash*.6;F.ring2.scale.setScalar(1+F.flash*.35);F.ticks.rotation.y-=dt*.18;
   const s=(t*.42)%1;F.scan.position.y=.02+s*1.1;F.scanM.opacity=Math.sin(s*Math.PI)*.55;F.scan.scale.setScalar(1.05-s*.25+F.flash*.3);
   F.dz+=((o.dance?1:0)-F.dz)*Math.min(1,dt*3);const p=F.dust.geometry.attributes.position;for(let i=0;i<p.count;i++){let y=p.getY(i)+dt*(.04+(i%5)*.012)*(1+F.dz*3);if(y>2.1)y=-.1;p.setY(i,y)}p.needsUpdate=true;F.dust.rotation.y+=dt*(.03+F.dz*.2);
