@@ -1,15 +1,19 @@
-// Treffer, Fähigkeiten, Perks und Waffen: Fehler aus der Bestandsaufnahme zu 0.28. Jede Prüfung (außer den Gegenproben) schlug mit 0.27.1 fehl.
+// Treffer, Fähigkeiten, Perks und Waffen, Texte im Basis-Menü: Fehler aus der Bestandsaufnahme zu 0.28. Jede Prüfung (außer den Gegenproben) schlug mit 0.27.1 fehl.
 const L=require('./lib'),{check,done}=L;const fs=require('fs');
 const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',gfx:'schnell'};
 // Nur in der Test-Kopie: Lese-Zugänge, Merker für Treffer (Kopf ja/nein) und für die angezeigte Restzeit der Fähigkeit, eingefrorene Zombies
-const ACC='cam0:()=>cams[0],wallAt:(x,y,r,h)=>wallAt(x,y,r,h),dim:()=>({W,H}),kill:(t,s)=>kill(t,s),abQ:()=>abQ,pause:v=>togglePause(v),UPS,WPN,'+
+const ACC='MAPS,cam0:()=>cams[0],wallAt:(x,y,r,h)=>wallAt(x,y,r,h),dim:()=>({W,H}),kill:(t,s)=>kill(t,s),abQ:()=>abQ,pause:v=>togglePause(v),UPS,WPN,'+
   'ringR:()=>metPool.filter(g=>g.visible&&g.userData.wr&&g.userData.wr.visible).map(g=>Math.round(g.userData.wr.scale.x*100)),';
 const pat=s=>s.replace('window.__T={','window.__T={'+ACC)
   .replace('function hurt(t,amt,src,o){o=o||{};','function hurt(t,amt,src,o){o=o||{};if(window.__HL)window.__HL.push({i:t.i,kopf:!!o.head});')
   .replace('function zHurt(z,dmg,src,o){if(z.hp<=0)return;o=o||{};','function zHurt(z,dmg,src,o){if(z.hp<=0)return;o=o||{};if(window.__HL)window.__HL.push({z:z.id,kopf:!!o.head});')
   .replace('if(z.dieT>0){z.dieT-=dt;continue}if(z.rise>0){z.rise-=dt;continue}','if(z.__frz){z.vx=z.vy=0;continue}if(z.dieT>0){z.dieT-=dt;continue}if(z.rise>0){z.rise-=dt;continue}')
-  .replace(',now=performance.now(),left=',',now=performance.now(),left=window.__abL=');
-const open=async(pr,op)=>{const t=await L.open({ls:{'blechduell-prog':JSON.stringify(pr||PR),'blechduell-opt':JSON.stringify(op||OP)},patch:pat});await L.toMenu(t);return t};
+  .replace(',now=performance.now(),left=',',now=performance.now(),left=window.__abL=')
+  .replace('p.shotN=(p.shotN||0)+1;','p.shotN=(p.shotN||0)+1;if(window.__st&&p===window.__stP)window.__st.push(G.time);');
+// Deathmatch immer auf der Karte Vulkankrater: Dort gibt es lange freie Strecken. Auf der kleinen Atomsiedlung (kommt im Deathmatch per Zufall auch vor) fand der Test keine.
+const open=async(pr,op)=>{const t=await L.open({ls:{'blechduell-prog':JSON.stringify(pr||PR),'blechduell-opt':JSON.stringify(op||OP)},patch:pat});await L.toMenu(t);
+  await t.p.evaluate(()=>{const o=__T.opt;o.gm='dm';o.map=__T.MAPS.findIndex(m=>m.n==='Vulkankrater')});return t};
+const dm=async t=>{const ok=await L.start(t,'dm'),k=await t.p.evaluate(()=>__T.G().map.n);check(ok&&k==='Vulkankrater','Deathmatch startet (Karte Vulkankrater)',{karte:k})};
 // Hilfen im Browser: warten und eine freie gerade Strecke suchen (keine Wand von 5 bis 120 cm Höhe)
 const HELP=()=>{window.__TH={zz:ms=>new Promise(r=>setTimeout(r,ms)),raf:()=>new Promise(r=>requestAnimationFrame(()=>r())),
   linie:(len,rad)=>{const D=__T.dim();for(let i=0;i<8000;i++){const ax=i%2,x=150+Math.random()*(D.W-300),y=150+Math.random()*(D.H-300);if(ax?y+len>D.H-60:x+len>D.W-60)continue;let ok=true;
@@ -31,10 +35,10 @@ const SCHUSS=async([hs,zombie])=>{const H=window.__TH,G=__T.G(),me=__T.me();__T.
   console.log('\n1 · Zielen: Die Kugel fliegt ins Fadenkreuz (Roboter, 3 m)');
   // Seit 0.28 startet die Kugel in der Ich-Sicht auf Augenhöhe. Bis 0.27 flog sie 14 cm unter dem Fadenkreuz: Kopftreffer gab es nur, wenn man über den Roboter zielte.
   // Der Roboter (ohne Hut): Kugel bis 65 cm, Gesicht 27–52 cm. Kopftreffer zählen ab 56 cm.
-  {const t=await open();check(await L.start(t,'dm'),'Deathmatch startet');await t.p.evaluate(HELP);
+  {const t=await open();await dm(t);await t.p.evaluate(HELP);
    const r=await t.p.evaluate(SCHUSS,[[62,38,95],false]);
    check(r[62]==='kopf','Fadenkreuz oben auf der Kuppel (62 cm): Kopftreffer',r);
-   check(r[38]==='koerper','Fadenkreuz auf dem Gesicht (38 cm): Treffer, kein Kopftreffer',r);
+   check(r[38]==='koerper','Gegenprobe: Fadenkreuz auf dem Gesicht (38 cm): Treffer, kein Kopftreffer',r);
    check(r[95]==='daneben','Fadenkreuz 30 cm über der Kuppel (95 cm): kein Treffer',r);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
 
@@ -43,7 +47,7 @@ const SCHUSS=async([hs,zombie])=>{const H=window.__TH,G=__T.G(),me=__T.me();__T.
   {const t=await open();check(await L.start(t,'zm'),'Zombies startet');await t.p.evaluate(HELP);
    const r=await t.p.evaluate(SCHUSS,[[62,38,95],true]);
    check(r[62]==='kopf','Fadenkreuz oben auf der Kuppel des Zombies (62 cm): Kopftreffer',r);
-   check(r[38]==='koerper','Fadenkreuz auf dem Gesicht des Zombies (38 cm): Treffer, kein Kopftreffer',r);
+   check(r[38]==='koerper','Gegenprobe: Fadenkreuz auf dem Gesicht des Zombies (38 cm): Treffer, kein Kopftreffer',r);
    check(r[95]==='daneben','Fadenkreuz 25 cm über dem Zombie (95 cm): kein Treffer (bis 0.27 ein Treffer)',r);
    // A1: Allein mit „Wiederbeleber“ steht man nach 2,5 s wieder auf. Bis 0.27 endete das Spiel sofort.
    const a=await t.p.evaluate(async()=>{const H=window.__TH,G=__T.G(),me=__T.me();me.zp=me.zp||{};me.zp.qr=1;__T.hurt(me,99999,null,{});const unten=!!me.down;
@@ -52,7 +56,7 @@ const SCHUSS=async([hs,zombie])=>{const H=window.__TH,G=__T.G(),me=__T.me();__T.
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
 
   console.log('\n3 · Fähigkeiten: Restzeit nach Tod und Pause, Q im Tod, Warnkreis');
-  {const t=await open(Object.assign({},PR,{ab:[1,2,3,4,5,6,7],xp:99999999}));check(await L.start(t,'dm'),'Deathmatch startet');await t.p.evaluate(HELP);
+  {const t=await open(Object.assign({},PR,{ab:[1,2,3,4,5,6,7],xp:99999999}));await dm(t);await t.p.evaluate(HELP);
    // Nitro (30 s) einsetzen, sterben, wieder einsteigen: Die Anzeige muss die echte Sperre zeigen (bis 0.27 lief die Anzeige weiter, die Sperre stand still)
    const a=await t.p.evaluate(async()=>{const H=window.__TH,G=__T.G(),me=__T.me();G.admFreeze=true;me.wp[7]=1;me.abCd=0;G.abReady=0;__T.abQ()[0]++;await H.zz(300);
      __T.kill(me,null);for(let i=0;i<80&&!me.alive;i++)await H.zz(100);await H.zz(400);return{sperre:+(me.abCd||0).toFixed(2),anzeige:+(window.__abL||0).toFixed(2)}});
@@ -77,7 +81,7 @@ const SCHUSS=async([hs,zombie])=>{const H=window.__TH,G=__T.G(),me=__T.me();__T.
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
 
   console.log('\n4 · Perks: Sprünge, Adrenalin, Raketenstiefel, Minen');
-  {const t=await open();check(await L.start(t,'dm'),'Deathmatch startet');await t.p.evaluate(HELP);
+  {const t=await open();await dm(t);await t.p.evaluate(HELP);
    const a=await t.p.evaluate(()=>{const f=id=>__T.UPS.find(u=>u.id===id).f;const s1={jumps:1,jumpV:430},s2={jumps:1,jumpV:430};f('triple')(s1);f('jump')(s1);f('jump')(s2);f('triple')(s2);return{dreifachDannFedern:s1.jumps,federnDannDreifach:s2.jumps}});
    check(a.dreifachDannFedern===3&&a.federnDannDreifach===3,'Dreifachsprung und Sprungfedern ergeben in jeder Reihenfolge 3 Sprünge',a);
    const b=await t.p.evaluate(()=>{const G=__T.G(),me=__T.me();G.admFreeze=true;const q=G.players.find(p=>p!==me&&p.alive);me.st.adren=1;me.adrT=6;__T.kill(q,me);return{kampfrausch:+me.adrT.toFixed(2)}});
@@ -99,17 +103,17 @@ const SCHUSS=async([hs,zombie])=>{const H=window.__TH,G=__T.G(),me=__T.me();__T.
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
 
   console.log('\n5 · Waffen: Schutzkuppel, Feuerrate, Zielmodus nach dem Tod');
-  {const t=await open(PR,Object.assign({},OP,{adsm:'toggle'}));check(await L.start(t,'dm'),'Deathmatch startet');await t.p.evaluate(HELP);
+  {const t=await open(PR,Object.assign({},OP,{adsm:'toggle'}));await dm(t);await t.p.evaluate(HELP);
    // Ein Schuss ist ein Treffer für die Schutzkuppel – auch mit der Pump (8 Kugeln). Bis 0.27 leerte ein Pump-Schuss die Kuppel (2 Treffer).
    const a=await t.p.evaluate(async()=>{const H=window.__TH,G=__T.G(),me=__T.me();G.admFreeze=true;const q=G.players.find(p=>p!==me&&p.alive),L0=H.linie(300,40);
      __T.setWp(me,[__T.WPN.findIndex(w=>w.id==='pump'),0,0,0,0,0,0,0]);[me.x,me.y]=L0.at(0);me.z=0;me.fz=0;me.aim=L0.ax?Math.PI/2:0;me.pt=0;[q.x,q.y]=L0.at(80);q.z=me.z;q.fz=0;q.vx=q.vy=0;
      q.hp=q.st.maxHp;q.domeN=2;q.domeT=5;q.spP=0;me.cool=0;me.ammo=me.st.mag;__T.shoot(me);await H.zz(500);return{kuppelNachher:q.domeN|0,schaden:Math.round(q.st.maxHp-q.hp),kugeln:me.st.count}});
    check(a.kuppelNachher===1&&a.schaden===0,'Ein Pump-Schuss kostet die Schutzkuppel einen Treffer, dahinter kein Schaden',a);
-   // Feuerrate: Taste F 3 s halten. Gemessen in Spielzeit vom ersten bis zum letzten Schuss (bis 0.27 ging bei jedem Schuss der Rest des Bildschritts verloren: LMG 8,5 statt 9,5)
+   // Feuerrate: Taste F 3 s halten. Gemessen in Spielzeit vom ersten bis zum letzten Schuss, den Zeitpunkt jedes Schusses hält die Test-Kopie fest (bis 0.27 ging bei jedem Schuss der Rest des Bildschritts verloren: LMG 8,5 statt 9,5)
    const ok=await t.p.evaluate(()=>{const G=__T.G(),me=__T.me();G.admFreeze=true;__T.setWp(me,[__T.WPN.findIndex(w=>w.id==='lmg'),0,0,0,0,0,0,0]);me.st.mag=500;me.ammo=500;me.rl=0;
-     window.__st=[];let n0=me.shotN||0;window.__iv=setInterval(()=>{const n=me.shotN||0;for(;n0<n;n0++)window.__st.push(G.time)},4);return true});
+     window.__stP=me;window.__st=[];return true});
    await t.p.waitForTimeout(300);await t.p.evaluate(()=>{window.__st.length=0});await t.p.keyboard.down('KeyF');await t.p.waitForTimeout(3000);await t.p.keyboard.up('KeyF');
-   const b=await t.p.evaluate(()=>{clearInterval(window.__iv);const s=window.__st,me=__T.me();return{soll:+me.st.rate.toFixed(2),schuesse:s.length,gemessen:s.length>10?+((s.length-1)/(s[s.length-1]-s[0])).toFixed(2):0}});
+   const b=await t.p.evaluate(()=>{const s=window.__st,me=__T.me();window.__st=null;return{soll:+me.st.rate.toFixed(2),schuesse:s.length,gemessen:s.length>10?+((s.length-1)/(s[s.length-1]-s[0])).toFixed(2):0}});
    check(ok&&b.gemessen>=b.soll*.97&&b.gemessen<=b.soll*1.03,'LMG schießt so schnell, wie angegeben (±3 %)',b);
    // Zielmodus „Umschalten“: Nach dem eigenen Abschuss ist man beim Wiedereinstieg nicht mehr im Zielmodus
    const c=await t.p.evaluate(async()=>{const H=window.__TH,me=__T.me();__T.setWp(me,[0,0,0,0,0,0,0,0]);__T.ads(true);await H.zz(300);const vor=!!me.ads;
@@ -120,11 +124,25 @@ const SCHUSS=async([hs,zombie])=>{const H=window.__TH,G=__T.G(),me=__T.me();__T.
   console.log('\n6 · Texte sagen, was das Spiel macht (Deutsch und Englisch)');
   {const s=fs.readFileSync(L.FILE,'utf8');
    const da=['+3 Kugeln mit Streuung, −30 % Schaden je Kugel, −40 % Reichweite und Magazin','+3 bullets with spread, −30 % damage per bullet, −40 % range and magazine',
-     'Klaut den Gegnern 50 % ihres Schrotts (höchstens 500)',"Steals 50 % of the enemies' scrap (max. 500)",
+     'Klaut je Gegner 50 % Schrott (bis 500)','Steals 50 % scrap (max. 500 per enemy)',
      '· nur Deathmatch, Team-Deathmatch und Raketenkrieg','· Deathmatch, Team Deathmatch and Rocket War only',
      '+20 % Kugeltempo, fliegt 38 % weiter','+20 % bullet speed, flies 38 % farther','Sturmgewehr mit viel Wucht.','Events (nur Klassik)','Events (Classic only)'];
    const weg=['−30 % Streuung beim Dauerfeuer','−30 % spread on sustained fire','+20 % Kugeltempo, +15 % Reichweite','Sturmgewehr mit viel Durchschlag'];
    const fehlt=da.filter(x=>!s.includes(x)),noch=weg.filter(x=>s.includes(x));
    check(!fehlt.length&&!noch.length,'Perk Schrotflinte, Magnet, Fähigkeiten-Leiste, Langer Lauf, Kompensator, AK und Events beschreiben, was sie tun',{fehlt,noch})}
+
+  console.log('\n7 · Raketenkrieg: Jede Karte im Basis-Menü zeigt ihren Text ganz (PC-Fenster, Deutsch und Englisch)');
+  // Bis 0.27 war auf Englisch der Text der EMP-Karte abgeschnitten („… and shield for 12.“), und in drei Karten stand die Einheit allein in der nächsten Zeile („12“ / „s“).
+  // Auf Deutsch trennte der Umbruch in der Magnet-Karte „50“ von „%“.
+  for(const sp of['de','en']){const t=await L.open({vp:{width:1280,height:720},ls:{'blechduell-prog':JSON.stringify(PR),'blechduell-opt':JSON.stringify(Object.assign({},OP,{lang:sp}))}});await L.toMenu(t);
+   const los=await L.start(t,'rak');await t.p.waitForTimeout(800);await t.p.keyboard.press('KeyB');await t.p.waitForTimeout(700);
+   const r=await t.p.evaluate(()=>{const k=[...document.querySelectorAll('#rkMenu .rki')].filter(e=>e.offsetParent),x=[...document.querySelectorAll('#rkMenu .rki b,#rkMenu .rki small')].filter(e=>e.offsetParent);
+     // Zahl und Einheit („12 s“, „50 %“): Steht die Einheit tiefer als die Zahl, hat der Zeilenumbruch sie getrennt
+     let paare=0;const getrennt=x.filter(e=>e.tagName==='SMALL').flatMap(e=>{const n=e.firstChild;if(!n||n.nodeType!==3)return[];const s=n.textContent,re=/\d[ \u00a0](?:s|%)(?=[\s).,]|$)/g,o=[],g=document.createRange(),y=i=>{g.setStart(n,i);g.setEnd(n,i+1);return g.getBoundingClientRect().top};let m;
+       while((m=re.exec(s))){paare++;if(Math.abs(y(m.index)-y(m.index+2))>2)o.push(s)}return o});
+     return{karten:k.length,texte:x.length,abgeschnitten:x.filter(e=>e.scrollHeight>e.clientHeight+3||e.scrollWidth>e.clientWidth+2).map(e=>e.textContent),paare,getrennt}});
+   check(los&&r.karten===14&&r.texte===28&&!r.abgeschnitten.length,sp==='de'?'Gegenprobe Deutsch: alle 14 Karten mit Namen und ganzem Text':'Englisch: alle 14 Karten mit Namen und ganzem Text',r);
+   check(r.paare>=4&&!r.getrennt.length,(sp==='de'?'Deutsch: Zahl und Einheit (zum Beispiel „50 %“)':'Englisch: Zahl und Einheit (zum Beispiel „12 s“)')+' stehen in derselben Zeile',{paare:r.paare,getrennt:r.getrennt});
+   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});
