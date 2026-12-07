@@ -31,7 +31,7 @@
   - Einschlag beim Zielen auf einen Gegner in 15 m Entfernung, gleiche Karte und gleicher Standort. Vorher explodierte der Laser 5,5 m vor einem (0 Schaden), jetzt beim Gegner (65 Schaden).
   - Arsenal, Reiter „Fähigkeiten“, am PC, am Handy quer und am Handy hochkant, auf Deutsch und Englisch: Die längere Beschreibung passt überall, nichts ist abgeschnitten.
 - **Ergebnisse:**
-@@ERGEBNISSE@@
+  - `npm test`: alle 17 Testdateien bestanden, zusammen 1.005 Prüfungen, keine fehlgeschlagen (Dauer knapp eine Stunde): `run.js` (94), `intro.js` (28), `tutorial.js` (29), `zombies.js` (45), `raketen.js` (198), `grafik.js` (16), `modi.js` (134), `skins.js` (37), `belohnung.js` (72), `klettern.js` (26), `website.js` (55), `online.js` (64), `zombies-online.js` (12), `raketen-online.js` (53), `sechs.js` (49), `granate.js` (34) und `controller.js` (59). Neu sind 9 Prüfungen in `modi.js`: die sechs oben genannten, dazu „Deathmatch 1 startet“, „Deathmatch 2 startet“ und „keine Fehler“.
 
 **Nicht getestet**
 - Echte Handys und Tablets. Geprüft wurde im Testbrowser mit Handy-Fenstergröße.
