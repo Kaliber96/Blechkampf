@@ -40,6 +40,8 @@ const save=(gfx,more)=>({'blechduell-prog':JSON.stringify({tut:2,xp:500000,day:'
     // Arsenal: Waffe schwebt, Reiter „Panzer“ zeigt den Roboter
     await p.evaluate(()=>document.querySelector('#toArs').click());await p.waitForTimeout(900);const a1=await p.evaluate(()=>({am:__T.sk.am(),env:__T.sk.env(),gw:__T.sk.gw()}));
     check(!!a1.am&&a1.am.base&&!a1.gw&&a1.env,`${name}: im Arsenal schwebt die gewählte Waffe (mit Umgebungslicht)`,a1);
+    // Seit 0.27 dreht sich die Waffe um ihre Mitte (bis 0.26 lag der Drehpunkt nahe am Lauf: Abstand zur Mitte etwa ein Fünftel der Länge, der Kolben ragte zeitweise aus dem Bild)
+    check(!!a1.am&&a1.am.mitte!=null&&a1.am.mitte<.02,`${name}: im Arsenal dreht sich die Waffe um ihre Mitte`,a1.am);
     // Seit 0.27: helle Comic-Bühne mit Blech-Drehteller und Warnstreifen-Ring; Boden und Wand ohne Filmlook-Tonung (die machte das Blau blass)
     const b1=await p.evaluate(()=>__T.sk.buehne());
     check(b1.hell===1&&b1.platte===true&&b1.streifen===true&&b1.boden===false&&b1.wand===false,`${name}: Arsenal zeigt die helle Bühne mit Drehteller-Platte und Warnstreifen`,b1);

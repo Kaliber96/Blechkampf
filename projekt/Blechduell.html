@@ -8474,7 +8474,9 @@ function openArsenal(){$('#arsenal').classList.remove('gcol');openArsenal0()}
 function openArsenal0(){musHold(3);$('#menu').classList.remove('on');$('#arsenal').classList.add('on');G.view='garage';G.arsenal=true;G.aTab=G.aTab||'w';G.aSel=null;renderArsenal()}
 let aModel=null,aKey='',gWpn=null;
 // Schwebende Waffe im Ausstellungsraum (Arsenal und Reiter „Waffenskins“) samt Spiegelbild im Boden
-function gWpnMake(sel,at,ws){const W=WPN[sel],mk=()=>{const m=wpnModel(W.m,at,COLS[0],1);wskApply(m,ws);const g=new THREE.Group();g.add(m.g);m.g.position.z=-(m.muz/2);return g};
+function gWpnMake(sel,at,ws){const W=WPN[sel],mk=()=>{const m=wpnModel(W.m,at,COLS[0],1);wskApply(m,ws);const g=new THREE.Group();g.add(m.g);
+    // 0.27: um die Mitte der Waffe drehen (vorher nahe am Lauf: der Kolben schwenkte weit aus und ragte zeitweise aus dem Bild)
+    g.updateMatrixWorld(true);const b=thBox(m.g);m.g.position.x-=(b.min.x+b.max.x)/2;m.g.position.z-=(b.min.z+b.max.z)/2;return g};
   const g=mk();g.traverse(o=>{if(o.isMesh)o.castShadow=true});g.updateMatrixWorld(true);const L=thBox(g).getSize(new THREE.Vector3()).z||.5;g.position.y=.45;gScene.add(g);let mg=null,g2=null;
   if(!LQ()){mg=new THREE.Group();mg.scale.y=-1;g2=mk();mg.add(g2);mg.traverse(o=>{o.renderOrder=-2});gScene.add(mg)}
   return{g,g2,mg,L,small:W.m==='pistol'||W.m==='deagle'}}
@@ -8632,7 +8634,7 @@ $('#acGo').addEventListener('click',async()=>{try{const r=await progFromCode($('
 setTimeout(()=>{if(SWGPU&&!localStorage.getItem('bd-swwarn')){$('#swWarn').classList.add('on');if(opt.gfx!=='schnell'){opt.gfx='schnell';try{saveOpt();applyGfx()}catch(e){}}}},2500);$('#swWarnX').addEventListener('click',()=>{$('#swWarn').classList.remove('on');try{localStorage.setItem('bd-swwarn','1')}catch(e){}});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.26.0-beta';
+const VERSION='0.27.0-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});
