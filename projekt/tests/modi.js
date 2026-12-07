@@ -197,6 +197,17 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    const ok=lang==='de'?q.length===4&&/LEICHT|Leicht/i.test(q[0])&&/MITTEL/i.test(q[1])&&/SCHWER/i.test(q[2])&&/0 Uhr/.test(q[3])
      :q.length===4&&/EASY/i.test(q[0])&&/MEDIUM/i.test(q[1])&&/HARD/i.test(q[2])&&/midnight/.test(q[3])&&!/Spiele|Gewinne|Erledige|Mache|Überstehe|Uhr/.test(q.join(' '));
    check(ok,`Blech-Pass zeigt drei Aufgaben mit Stufe, Belohnung und dem Hinweis auf den Wechsel (${lang})`,q);
+   // Englisch-Lücken (bis 0.25): Markierung „DU“ (steht im CSS, wurde nicht übersetzt), reine Zahlen mit deutschem Tausenderpunkt,
+   // halb deutscher Hinweis im Arsenal und deutsche Platzhalter in Eingabefeldern
+   const du=await t.p.evaluate(()=>{const n=document.querySelector('.bpcol.next .bpn');return n?getComputedStyle(n,'::after').content:''});
+   check(du===(lang==='de'?'"DU"':'"YOU"'),`Pass: Markierung der nächsten Stufe heißt ${lang==='de'?'„DU“':'„YOU“'}`,du);
+   const zahl=await t.p.evaluate(()=>[...document.querySelectorAll('#bpTrack .bpc b')].map(e=>e.textContent).filter(x=>/\d[.,]\d{3}/.test(x)).slice(0,4));
+   check(zahl.length>0&&zahl.every(x=>lang==='de'?/\d\.\d{3}/.test(x):/\d,\d{3}/.test(x)&&!/\d\.\d{3}/.test(x)),`Pass: Zahlen mit ${lang==='de'?'Punkt':'Komma'} als Tausendertrennzeichen`,zahl);
+   await t.p.click('#bpX');await t.p.waitForTimeout(500);await t.p.click('#toArs');await t.p.waitForTimeout(700);
+   const ah=await t.p.evaluate(()=>document.querySelector('#aHint').textContent);
+   check(lang==='de'?/Waffen und Teile/.test(ah):/unlock weapons/.test(ah)&&!/Waffen|Teile|schaltest|kaufst/.test(ah),`Arsenal: Hinweis vollständig ${lang==='de'?'deutsch':'englisch'}`,ah);
+   const ph=await t.p.evaluate(()=>['#admCode','#nick','#chatIn'].map(q=>document.querySelector(q).placeholder));
+   check(lang==='de'?ph.join('|')==='Code eingeben|z. B. Lena|Nachricht …':ph.join('|')==='Enter code|e.g. Lena|Message …',`Platzhalter in Eingabefeldern (${lang})`,ph);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});

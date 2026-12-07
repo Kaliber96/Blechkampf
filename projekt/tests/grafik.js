@@ -36,4 +36,28 @@ const L=require('./lib.js');const{check}=L;
    check(K.every(k=>wb[k].st!=='rune'&&!wb[k].ic.some(i=>WEG.includes(i))&&!wb[k].wd.some(w=>WORT.includes(w))),'Stern, Blitz, Schneeflocke und Zacken-Zeichen kommen in keiner Welt mehr vor',K.map(k=>k+':'+wb[k].st+':'+wb[k].ic.join('/')).join(' '));
    check(['zrobot','biohaz','kralle','auge','maul','schrauber'].every(m=>K.some(k=>wb[k].ic.includes(m)))&&['kralle','biohaz','schaedel','hand'].every(m=>wb.zmb.ic.includes(m)),'Die neuen Motive (Zombie-Roboter, Gefahrenzeichen, Krallen, Auge, Maul, Roboter-Schädel) hängen an den Wänden – auch auf der Zombie-Karte');
    check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,5));await t.close()}
+  // Grafikspeicher (seit 0.26): Nach jedem Match blieben Formen und Bilder im Grafikspeicher liegen, die niemand mehr brauchte –
+  // im Zombie-Modus Türen, Fenster und Stationen (rund 400 Teile pro Match), in allen Spielarten Hüte und Waffen der Roboter
+  // und bei jedem Waffenwechsel die alte Waffe in der Hand. Am Handy läuft der Speicher dann irgendwann voll.
+  // Geprüft wird: Alles, was die Grafikkarte nach mehreren Matches noch hält, hängt im Bild oder steht in einem Zwischenspeicher.
+  console.log('\n9c) Grafikspeicher nach mehreren Matches');
+  {const t=await L.open({vp:{width:640,height:360},patch:s=>{const x='window.__T={';if(!s.includes(x))throw new Error('Test-Haken nicht gefunden');
+     return s.replace(x,'window.__T={toMenu:()=>toMenu(),gpuRef:()=>[[matCache,WMAT,WTX,M,GEO,texCache,envCache,glowMatC,bulMatC,trMatC,wskC,KG,KTX,WSKT,WSKM,WSKG,RFXG,SKINANIM,WSKANIM,ZM,RK3,glowTex,ovCache],[scene,vmScene,gScene,world]],')}});
+   const{p}=t;await L.toMenu(t);
+   // ab jetzt merken: welche Formen und Bilder neu entstehen und welche die Grafikkarte gerade hält (three.js meldet sich dafür mit „dispose“ an und wieder ab)
+   await p.evaluate(()=>{const live=window.__live=new Set(),neu=window.__neu=new WeakSet();
+     const BG=THREE.BufferGeometry.prototype,sa=BG.setAttribute;BG.setAttribute=function(...a){neu.add(this);return sa.apply(this,a)};
+     const TX=THREE.Texture.prototype,d=Object.getOwnPropertyDescriptor(TX,'needsUpdate');Object.defineProperty(TX,'needsUpdate',{set(v){neu.add(this);d.set.call(this,v)},get:d.get,configurable:true});
+     for(const P of[BG,TX]){const ad=P.addEventListener,rm=P.removeEventListener;P.addEventListener=function(ty,f){if(ty==='dispose')live.add(this);return ad.call(this,ty,f)};P.removeEventListener=function(ty,f){if(ty==='dispose')live.delete(this);return rm.call(this,ty,f)}}});
+   const spiel=async(gm,mitte)=>{const ok=await L.start(t,gm);await p.waitForTimeout(1500);if(mitte)await mitte();await p.waitForTimeout(800);await p.evaluate(()=>__T.toMenu());await p.waitForTimeout(1200);
+     for(let k=0;k<4;k++){const o=await t.ov();if(/rankUp/.test(o)){await p.click('#ruOk');await p.waitForTimeout(300);continue}if(/wkEnd/.test(o)){await p.click('#wkOk');await p.waitForTimeout(300);continue}if(/offPop/.test(o)){await p.evaluate(()=>document.querySelector('#opLater').click());await p.waitForTimeout(300);continue}break}return ok};
+   const gestartet=[await spiel('zm'),await spiel('zm'),await spiel('gg',async()=>{for(const w of['pistol','smg','shotgun','ak','sniper']){await p.evaluate(w=>{__T.me().st.wm=w},w);await p.waitForTimeout(250)}}),await spiel('dm')];
+   const w=await p.evaluate(()=>{const TXK=['map','emissiveMap','alphaMap','normalMap','roughnessMap','metalnessMap','aoMap','bumpMap','lightMap','envMap'],ref=new Set();
+     const halten=o=>{if(o.geometry)ref.add(o.geometry);for(const m of(o.material?[].concat(o.material):[])){ref.add(m);for(const k of TXK)if(m[k])ref.add(m[k])}};
+     const tief=(o,t)=>{if(!o||typeof o!=='object')return;if(o.isMaterial){ref.add(o);for(const k of TXK)if(o[k])ref.add(o[k]);return}if(o.isTexture||o.isBufferGeometry){ref.add(o);return}if(o.isObject3D)return o.traverse(halten);if(t>0)for(const v of Object.values(o))tief(v,t-1)};
+     const[caches,scenes]=__T.gpuRef();tief(caches,3);for(const sc of scenes)if(sc){sc.traverse(halten);if(sc.environment)ref.add(sc.environment)}
+     let geo=0,tex=0;for(const o of window.__live){if(!window.__neu.has(o)||ref.has(o))continue;if(o.isTexture)tex++;else geo++}return{verwaist:geo+tex,formen:geo,bilder:tex,gehalten:window.__live.size}});
+   check(gestartet.every(Boolean),'Zombies, Zombies, Waffen-Wettlauf (mit 5 Waffenwechseln) und Jeder gegen jeden starten nacheinander',gestartet);
+   check(w.verwaist<=3,'Danach hält die Grafikkarte keine verwaisten Formen und Bilder mehr (vor 0.26: über 1000 nach diesen vier Matches)',w);
+   check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,5));await t.close()}
   L.done()})();
