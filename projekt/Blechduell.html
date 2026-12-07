@@ -1031,6 +1031,7 @@ html[lang=en] .bpcol.next .bpn::after{content:'YOU'}
 .bpck{width:26px;height:26px;font-size:15px;top:5px;right:5px}
 .bpc.can::before{width:24px;height:24px;font-size:15px;top:5px;left:5px}
 @media (prefers-reduced-motion:reduce){.bpc.can .rwi::before{animation:none}}
+.bptrack.bpst .bpcol{scroll-snap-align:start}
 @media (orientation:portrait){.bptrack{min-height:340px;--bpch:min(180px,22vh)}.bpcol{width:clamp(96px,29vw,128px)}}
 @media (orientation:landscape) and (max-height:560px){
   .bptrack{gap:12px;padding:10px 12px 10px 0;scroll-padding:0 12px 0 40px}
@@ -6275,8 +6276,13 @@ function renderBp(){const B=bpS(),t=bpTier(),Q=bpQ(),mo=new Date().getMonth();$(
   let h='<div class="bprl" aria-hidden="true"><span class="lp">PASS</span><i></i><span class="lf">GRATIS</span></div>';for(let n=1;n<=BPT;n++){const cell=tr=>{const r=bpR(tr,n),got=(tr==='f'?B.cf:B.cp).includes(n),can=bpCan(tr,n),lock=tr==='p'&&!B.own;const it=r.k==='i'?' it r-'+rarOf(r.t,r.i):r.k==='box'?' bx-'+r.b:'';return`<button class="bpc ${tr==='p'?'paid':'free'}${it}${got?' done':can?' can':lock?' lock':n>t?' soon':''}" data-tr="${tr}" data-n="${n}">${rwHtml(r)}${got?'<span class="bpck">✓</span>':''}${lock&&!got?'<span class="bplk">🔒</span>':''}</button>`};
     h+=`<div class="bpcol${n<=t?' got':''}${n===t+1?' next':''}${n%10===0?' ms':''}">${cell('p')}<span class="bpn">${n}</span>${cell('f')}</div>`}
   const tr=$('#bpTrack'),sl=tr.scrollLeft;tr.innerHTML=h;tr.scrollLeft=sl;const all=bpClaimable();$('#bpAll').textContent=all?`Alles abholen (${all})`:'Nichts abzuholen';$('#bpAll').disabled=!all}
-function bpScrollTo(n,sofort){const tr=$('#bpTrack'),cs=tr.querySelectorAll('.bpcol'),c=cs[clamp(n,1,cs.length)-1],l=tr.querySelector('.bprl'),lw=l?l.offsetWidth:0;if(!c)return;
-  if(sofort)tr.style.scrollBehavior='auto';tr.scrollLeft=Math.max(0,c.offsetLeft-lw-(tr.clientWidth-lw-c.offsetWidth)/2);if(sofort)requestAnimationFrame(()=>{tr.style.scrollBehavior=''})}
+function bpScrollTo(n,sofort){const tr=$('#bpTrack'),cs=tr.querySelectorAll('.bpcol'),i=clamp(n,1,cs.length)-1,c=cs[i],l=tr.querySelector('.bprl'),lw=l?l.offsetWidth:0;if(!c)return;
+  // Stufe n kommt in die Mitte. Passen keine drei Karten nebeneinander (Handy hochkant), steht stattdessen die Stufe davor ganz links:
+  // Dann sind die gerade erreichte und die nächste Stufe ganz zu sehen, statt dass die erreichte halb hinter den Schildern steckt. Einrasten dann ebenfalls links (Klasse bpst).
+  const p=i>0?cs[i-1]:null,st=p?c.offsetLeft-p.offsetLeft:0,gap=st-c.offsetWidth,vis=tr.clientWidth-lw,pl=parseFloat(getComputedStyle(tr).scrollPaddingLeft)||lw,
+    two=!!p&&pl+st+c.offsetWidth<=tr.clientWidth&&vis<3*st-gap;
+  tr.classList.toggle('bpst',two);
+  if(sofort)tr.style.scrollBehavior='auto';tr.scrollLeft=Math.max(0,two?p.offsetLeft-pl:c.offsetLeft-lw-(vis-c.offsetWidth)/2);if(sofort)requestAnimationFrame(()=>{tr.style.scrollBehavior=''})}
 function openBp(){bpS();bpQ();$('#menu').classList.remove('on');$('#bp').classList.add('on');renderBp();const t=bpTier();requestAnimationFrame(()=>bpScrollTo(t+1,true));if(!BX.raf)BX.raf=requestAnimationFrame(bxLoop)}
 function bpClaim(tr,n,quiet){if(!bpCan(tr,n))return null;const B=bpS();(tr==='f'?B.cf:B.cp).push(n);const r=grantR(bpR(tr,n));if(!quiet)sfx(r.k==='c'?'coin':'pick');return r}
 $('#bpTrack').addEventListener('click',e=>{const c=e.target.closest('.bpc.can');if(!c)return;const tr=c.dataset.tr,n=+c.dataset.n,r0=bpR(tr,n),r=bpClaim(tr,n);if(!r)return;saveProg();renderProf();

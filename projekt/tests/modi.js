@@ -243,5 +243,16 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    check(sy.schild.join('|')==='PASS|GRATIS'&&sy.neben,`Blech-Pass ${name}: Schilder „PASS“ und „GRATIS“ stehen genau neben ihrer Reihe`,sy);
    check(sy.sicht,`Blech-Pass ${name}: nächste Stufe beim Öffnen ganz zu sehen (nicht hinter den Schildern)`,sy);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
+  // Seit 0.27: Beim Öffnen und nach dem Kauf einer Stufe sind die gerade erreichte und die nächste Stufe ganz zu sehen –
+  // auch hochkant, wo keine drei Karten nebeneinander passen (dort steckte die erreichte Stufe sonst halb hinter den Schildern)
+  {const d=new Date(),sk=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+   for(const[name,w,h,m]of[['PC 1280×720',1280,720],['Handy hochkant 360×640',360,640,1]]){
+    const t=await L.open({vp:{width:w,height:h},ctx:m?{hasTouch:true,isMobile:true}:{},ls:{'blechduell-prog':JSON.stringify({...PR,coins:20000,st:{matches:3,kills:20},bp:{s:sk,own:false,tok:6400,cf:[1,2,3,4,5],cp:[]}}),'blechduell-opt':JSON.stringify(OP)}});await L.toMenu(t);const p=t.p;
+    const ganz=()=>p.evaluate(()=>{const tr=document.querySelector('#bpTrack'),T=tr.getBoundingClientRect(),L=tr.querySelector('.bprl').getBoundingClientRect();
+      return[...tr.querySelectorAll('.bpcol')].filter(c=>{const b=c.getBoundingClientRect();return b.left>=L.right-1&&b.right<=T.right+1}).map(c=>+c.querySelector('.bpn').textContent)});
+    await p.evaluate(()=>document.querySelector('#toBp').click());await p.waitForTimeout(1200);const a=await ganz();
+    await p.evaluate(()=>document.querySelector('#bpTierC').click());await p.waitForTimeout(1500);const b=await ganz();
+    check(a.includes(6)&&a.includes(7)&&b.includes(7)&&b.includes(8),`Blech-Pass ${name}: erreichte und nächste Stufe ganz zu sehen, beim Öffnen und nach dem Kauf einer Stufe`,{offen:a,nachKauf:b});
+    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}}
   done()
 })().catch(e=>{console.error(e);process.exit(1)});
