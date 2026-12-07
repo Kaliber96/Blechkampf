@@ -9,12 +9,13 @@
 // Seit 0.24: Admin-Gast drückt „+100 Schrott“ – der Gastgeber bucht es, niemand bekommt eine Meldung; ohne Admin-Code bringt ein selbst gesetzter Zähler nichts.
 // Seit 0.25 beim Gast: Funkturm (Farbe, Anzeige, Ansage), Brandfeld des Inferno, Magnet per Taste (der Gastgeber rechnet), Match-Bilanz am Endbildschirm.
 // Seit 0.26 beim Gast: Rückmeldung zur eigenen Rakete („Hammer trifft: … Schaden“, „Spatz abgefangen!“) – Besitzer und Schaden kommen im Ereignis vom Gastgeber.
+// Seit 0.28 beim Gast: „Abgeschossen!“ und +40 Schrott, wenn er eine Rakete herunterholt; ein Kauf, für den der Schrott nicht mehr reicht, heißt nicht „gebaut“; Magazine über 99 Schuss.
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
 (async()=>{
   const PORT=9600+Math.floor(Math.random()*300),srv=PeerServer({port:PORT,host:'127.0.0.1',path:'/'});
   const peer={debug:0,host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}};
-  const mk=(nick,pid,https,xo)=>L.open({peer,https:!!https,ohneFangen:true,vp:{width:900,height:420},patch:s=>s.replace('window.__T={pub:','window.__T={SND,AU:()=>AU,pub:'),ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell',...(xo||{})})}});
+  const mk=(nick,pid,https,xo)=>L.open({peer,https:!!https,ohneFangen:true,vp:{width:900,height:420},patch:s=>s.replace('window.__T={pub:','window.__T={SND,AU:()=>AU,mkB:(p,a,x,y)=>mkBullet(p,a,x,y),sideOf:p=>rkSideOf(p),pub:'),ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x',pid}),'blechduell-opt':JSON.stringify({mode:'solo',nick,gfx:'schnell',...(xo||{})})}});
   // Zwei neue Fenster: Lobby, Beitritt, Raketenkrieg in der gewünschten Aufstellung starten
   const paar=async(na,pa,nb,pb,rka,https,xo)=>{const H=await mk(na,pa,https,xo),C=await mk(nb,pb,https);await L.toMenu(H);await L.toMenu(C);
     await H.p.evaluate(()=>document.querySelector('#mpOnline').click());await H.p.waitForTimeout(300);await H.p.click('#mkLobby');const c=await wait(H.p,()=>__T.NET&&__T.NET.code);
@@ -254,6 +255,32 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
    const stillG=await C.p.evaluate(g0=>__T.G().feed.length-g0,g0);
    check(still.feed===0&&stillG===0&&!/Schrott/.test(still.toast+still.ansage),'Der Gastgeber bekommt keine Meldung, im Verlauf steht nichts',{...still,feedGast:stillG});
    await L.code(C,'AUS');errs.push(...H.errs,...C.errs);await H.close();await C.close()}
+
+  console.log('\n9 · Seit 0.28 beim Gast: eigene Abschüsse, ehrliche Kaufbestätigung, große Magazine');
+  {const{H,C,ok}=await paar('Mia','mmmmmm1212','Nils','nnnnnn1313',1);
+   check(ok,'1 gegen 1 online startet bei beiden');
+   await H.p.evaluate(()=>{for(const q of __T.G().players)if(q.bot)q.bot.rkShop=1e9});
+   // Zwei Käufe kurz hintereinander, der Schrott reicht nur für den ersten: Der Gast darf für den zweiten kein „gebaut“ lesen (bis 0.27 stand dort „Geschützturm gebaut“)
+   await H.p.evaluate(()=>{const g=__T.G().players.find(p=>p.remote);g.cash=300});
+   await wait(C.p,()=>{const c=__T.me().cash;return c>=300&&c<540},8000);
+   const kauf=await C.p.evaluate(()=>{const c0=__T.me().cash,B=__T.rk.RKB;__T.rk.BuyLocal(1);const m1=__T.G().rkMsg&&__T.G().rkMsg.txt;__T.rk.BuyLocal(0);const m2=__T.G().rkMsg&&__T.G().rkMsg.txt;return{m1,m2,fehlt:B[0].p-(c0-B[1].p)}});
+   await C.p.waitForTimeout(2500);
+   const gebaut=await H.p.evaluate(()=>{const G=__T.G(),g=G.players.find(p=>p.remote),s=G.rk.sides[__T.sideOf(g)];return s.slots.filter(q=>q.b).map(q=>__T.rk.RKB[q.b.ty].n)});
+   const spaeter=await C.p.evaluate(()=>__T.G().rkMsg&&__T.G().rkMsg.txt);
+   check(/gebaut/.test(kauf.m1||'')&&!/gebaut/.test(kauf.m2||'')&&!/gebaut/.test(spaeter||'')&&gebaut.length===1,'Zweiter Kauf ohne genug Schrott: Der Gast liest kein „gebaut“, der Gastgeber baut nur den ersten',{...kauf,spaeter,gebaut});
+   check(kauf.m2==='Zu wenig Schrott – noch '+kauf.fehlt+' fehlen','Die Meldung nennt den Betrag, der nach dem ersten Kauf fehlt',kauf);
+   // Der Gast holt eine Rakete des Gastgebers herunter: Er sieht „Abgeschossen!“ und „+40“ (bis 0.27 nur der Gastgeber)
+   const r=await H.p.evaluate(async()=>{const G=__T.G(),R=G.rk,me=__T.me(),g=G.players.find(p=>p.remote);me.cash=2000;const why=__T.rk.Buy(me,5,null);
+     let q=null;for(let i=0;i<60&&!q;i++){await new Promise(z=>setTimeout(z,100));q=R.R.find(o=>!o.dead&&o.s===__T.sideOf(me)&&o.t>.6)}
+     if(!q)return{fehlt:'keine Rakete',why};const P=__T.rk.Pos(q,q.t),b=__T.mkB(g,0,P.x,P.y);b.h=P.h;b.vx=b.vy=b.vh=0;G.bullets.push(b);
+     await new Promise(z=>setTimeout(z,600));return{raketeWeg:!!q.dead}});
+   const sieht=await wait(C.p,()=>{const G=__T.G(),tx=G.texts.map(x=>String(x.t));return(tx.some(s=>/Abgeschossen/.test(s))||(G.rkPop&&G.rkPop.v===40))&&{texte:tx.slice(-4),pop:G.rkPop&&G.rkPop.v}},4000);
+   check(r.raketeWeg&&!!sieht,'Gast holt eine Rakete herunter: Er sieht „Abgeschossen!“ bzw. „+40“',{...r,gast:sieht});
+   // LMG mit Trommelmagazin (über 99 Schuss): Der Gast sieht die echte Magazingröße (bis 0.27 „102 / 99“)
+   const lmg=await H.p.evaluate(()=>{const G=__T.G(),g=G.players.find(p=>p.remote),wi=__T.sk.WPN.findIndex(w=>w.id==='lmg');for(let m=1;m<=4;m++){__T.setWp(g,[wi,0,0,m,0,0,0,0]);if(g.st.mag>99)return{mag:g.st.mag,stufe:m}}return{mag:g.st.mag}});
+   const gm=await wait(C.p,m=>__T.me().st.mag===m&&{mag:__T.me().st.mag,schuss:__T.me().ammo},6000,lmg.mag);
+   check(lmg.mag>99&&!!gm,'Magazin über 99 Schuss: Der Gast sieht dieselbe Magazingröße wie der Gastgeber',{gastgeber:lmg,gast:gm});
+   errs.push(...H.errs,...C.errs);await H.close();await C.close()}
 
   if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
   check(errs.length===0,'keine Fehlermeldungen bei Gastgeber und Gast (alle Fenster)',errs.slice(0,3));

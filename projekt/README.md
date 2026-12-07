@@ -21,7 +21,7 @@ Roboter-Arena-Shooter für PC und Handy. Version 0.28.0-beta. Dazu: eigene Websi
 
 ```
 npm install          einmalig
-npm test             alle Spiel-Tests: Start, Start-Intro, Spielarten, Spielstand, Codes, Tempo, Matchende, Tutorial, Einstellungen, Zombie-Modus, Raketenkrieg (Basen, Raketen, Abwehr, Bots), Grafik/Animation, Spielregeln (Blitz, Pump, Wunderkiste), Skins und Waffenskins, Belohnungen (Coins, Wochenliga, Kisten in 3D), Klettern (Kisten, Türme, Hütten), Online-Ablauf, Zombies und Raketenkrieg zu zweit (zwei Spielfenster), Website (Launcher-Seite, Offline, Update), Online mit zwei Fenstern und eigenem Vermittlungsserver, sechs Spieler online in jeder Spielart und öffentliche Lobbys (sechs Spielfenster)
+npm test             alle Spiel-Tests: Start, Start-Intro, Spielarten, Spielstand, Codes, Tempo, Matchende, Tutorial, Einstellungen, Zombie-Modus, Raketenkrieg (Basen, Raketen, Abwehr, Bots), Grafik/Animation, Spielregeln (Blitz, Pump, Wunderkiste), Skins und Waffenskins, Belohnungen (Coins, Wochenliga, Kisten in 3D), Klettern (Kisten, Türme, Hütten), Online-Ablauf, Zombies und Raketenkrieg zu zweit (zwei Spielfenster), Website (Launcher-Seite, Offline, Update), Online mit zwei Fenstern und eigenem Vermittlungsserver, sechs Spieler online in jeder Spielart und öffentliche Lobbys (sechs Spielfenster), Treffer und Trefferzonen, Fähigkeiten, Perks und Waffenwerte
 xvfb-run -a node tests/desktop.js   Test der PC-Version (unter Linux)
 npm start            PC-Version direkt starten
 npm run build:win    Windows: dist/Blechduell-Setup-*.exe und dist/Blechduell-Portable-*.exe (braucht NSIS/makensis)
