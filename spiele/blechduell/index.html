@@ -38,6 +38,7 @@ input{-webkit-user-select:text;user-select:text;font:600 16px Rubik,system-ui,sa
 #lobby{padding-top:56px}
 /* Controller: Auswahlrahmen in Fenstern; Mauszeiger aus, solange mit dem Controller gespielt wird */
 .gpf{outline:3px solid #ffe066!important;outline-offset:3px;box-shadow:0 0 0 3px rgba(6,8,20,.92),0 0 0 9px rgba(6,8,20,.4),0 0 22px 7px rgba(255,210,58,.5)!important}
+body.gpOn .bptrack{scroll-snap-type:none;scroll-padding:0 16px}
 body.gpOn,body.gpOn *{cursor:none!important}
 .gpmap{font-size:12.5px;line-height:1.55;opacity:.85}
 .box{width:min(900px,100%);margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:18px 34px;align-items:center}
@@ -706,6 +707,8 @@ button:active:not(:disabled){transform:scale(.96)}
 .bpc.paid small{color:#6a2a00}
 .bpc.free{background:radial-gradient(circle at 50% 25%,rgba(255,255,255,.55),transparent 55%),linear-gradient(165deg,#9af0ff,#3aa8ff 45%,#3456e0);border:3px solid #e0f8ff;box-shadow:0 5px 0 #1a2f8a;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.3)}
 .bpc.free small{color:#e8f6ff}
+/* 0.26: Seltenheit („Selten · Waffen“) in ihrer Farbe auf dunklem Schildchen – auf den hellen Pass-Karten war sie kaum zu lesen. Lange Angaben brechen auf schmalen Karten in eine zweite Zeile um (wie vorher), statt abgeschnitten zu werden */
+.bpc small[style]{background:rgba(16,14,34,.8);padding:1px 4px 2px;border-radius:6px;opacity:1;max-width:100%;box-sizing:border-box}
 .bpc.lock{filter:saturate(.35) brightness(.78)}
 .bplk{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(30,10,60,.25);text-shadow:0 2px 6px rgba(0,0,0,.5)}
 .bpc.done{filter:brightness(.8) saturate(.7)}.bpc.done::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 6px,transparent 6px 12px)}
@@ -715,6 +718,19 @@ button:active:not(:disabled){transform:scale(.96)}
 .bpc.can:active{transform:scale(.92)}.bpc.pop{transform:scale(1.15)!important}
 .bpall{flex:none;min-height:46px;border-radius:16px;border:3px solid #e0ffd8;background:linear-gradient(180deg,#8aff6a,#2fbf4a 60%,#1f9a3a);color:#fff;font-family:Bungee,Impact,sans-serif;font-size:16px;text-shadow:0 2px 0 rgba(0,0,0,.3);box-shadow:0 5px 0 #0f5a1e}
 .bpall:disabled{background:linear-gradient(180deg,#b8a8d8,#8a78b8);border-color:#e8e0ff;box-shadow:0 5px 0 #4a3a7a;opacity:.85}
+/* 0.26: Blech-Pass in jeder Fensterhöhe. Querformat bis 900 px Höhe (Laptop, kleines Fenster, Tablet quer): links Infos und Aufgaben, rechts die Belohnungsleiste – „Alles abholen“ bleibt im Bild. */
+@media (orientation:landscape) and (max-height:900px){
+  .bpw{flex-direction:row;gap:14px}
+  .bpside{width:min(360px,34vw);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+  .bpq{flex-direction:column;overflow:visible}
+  .bpqi{flex:none}
+}
+/* Hochkant (kleines Handy): Die Seite scrollt, die Leiste behält eine Mindesthöhe statt abgeschnitten zu werden */
+@media (orientation:portrait){
+  .bpw{overflow-y:auto;overscroll-behavior:contain}
+  .bpmain{flex:1 0 auto}
+  .bptrack{min-height:240px}
+}
 @media (orientation:landscape) and (max-height:560px){
   .bpw{flex-direction:row;gap:12px;padding:8px 12px calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
   .bpside{width:min(300px,38vw);overflow-y:auto;padding-right:2px}
@@ -969,9 +985,9 @@ body.bx3 .ov.on:not(#box):not(#rot){visibility:hidden}
 .bpc.bx-m .bxi{transform:scale(1.35)}.bpc.bx-g .bxi{transform:scale(1.2)}
 .bpcol.ms .bpn{width:44px;height:44px;font-size:15px;background:linear-gradient(160deg,#fff3a0,#ffb21e);color:#5a1d00;border-color:#fff;box-shadow:0 0 0 4px rgba(255,220,90,.45),0 3px 0 rgba(0,0,0,.3)}
 .bpcol.ms .bpn::before{content:'♛';position:absolute;top:-17px;font-size:16px;color:#ffe14a;text-shadow:0 2px 0 #5a1d00}
-.bpcol.next .bpn::after{content:'DU';position:absolute;top:-22px;padding:1px 7px;border-radius:8px;background:#fff;color:#ff3d7a;font-family:Bungee,Impact,sans-serif;font-size:10px;box-shadow:0 2px 0 rgba(0,0,0,.25);animation:bpdu 1s ease-in-out infinite}
-.bpcol.ms.next .bpn::before{display:none}
-@keyframes bpdu{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.bpcol.next .bpn::after{content:'DU';position:absolute;top:50%;left:calc(100% + 5px);transform:translateY(-50%);white-space:nowrap;padding:1px 7px;border-radius:8px;background:#fff;color:#ff3d7a;font-family:Bungee,Impact,sans-serif;font-size:10px;box-shadow:0 2px 0 rgba(0,0,0,.25);animation:bpdu 1s ease-in-out infinite}
+html[lang=en] .bpcol.next .bpn::after{content:'YOU'}
+@keyframes bpdu{0%,100%{transform:translate(0,-50%)}50%{transform:translate(3px,-50%)}}
 .bpcol::before{transition:background .4s}
 .bpc .rwi{filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
 .bpc.paid::before{background:#ff2d4e}
@@ -1059,6 +1075,8 @@ body.ingame #vig{display:block}
 #settings{z-index:80}#adm{z-index:82;background:#0a0d15}
 
 .gmseg button[data-v=bz]::after{content:'One-Shot · 3 Min'}html[lang=en] .gmseg button[data-v=bz]::after{content:'One-shot · 3 min'}
+/* 0.26: Raketenkrieg hatte als einzige Spielart keine Unterzeile */
+.gmseg button[data-v=rak]::after{content:'Basen & Raketen'}html[lang=en] .gmseg button[data-v=rak]::after{content:'Bases & rockets'}
 .gmseg button[data-v=bz].on{background:linear-gradient(#ffe14a,#ff9a1e)!important;color:#2a1600!important;border-color:#7a3e04!important;box-shadow:0 3px 0 #7a3e04!important}
 .pf-rk{display:flex;align-items:center;gap:4px;font:700 11px Rubik,sans-serif;color:#ffe9a8;margin-top:1px}
 .rkres{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.28);border:3px solid #0d1230;border-radius:14px;padding:6px 12px;margin:0 0 10px}
@@ -1626,7 +1644,7 @@ function gpGame(k){const s=GPS[k];if(!s.id)return;const E=b=>gpE(s,b);
 const GPSEL='button,a[href],input:not([type=hidden]),select,textarea,[role=button],[tabindex]:not([tabindex="-1"])';
 // B = zurück / schließen (pro Fenster); A beim Öffnen vorausgewählt
 const GPBACK={menu:'#msBack',arsenal:'#aX',garage:'#gX',bp:'#bpX',box:'#bxDone',offPop:'#opLater',settings:'#setDone',net:'#netBack',lobby:'#lclose',pause:'#resume',friends:'#frDone',perkov:'#perkDone',adm:'#admDone',credits:'#crdDone',rules:'#rulesDone',prog:'#progDone',rankUp:'#ruOk',wkEnd:'#wkOk',rkMenu:'#rkX'};
-const GPDEF={menu:'#go',pause:'#resume',end:'#again',net:'#mkLobby',tutAsk:'#tutYes',tutEnd:'#tutPlay',box:'#bxDone',rankUp:'#ruOk',daily:'#dyOk',wkEnd:'#wkOk',lobby:'#lstart',settings:'#setDone'};
+const GPDEF={menu:'#go',bp:'.bpc.can,.bpcol.next .bpc',pause:'#resume',end:'#again',net:'#mkLobby',tutAsk:'#tutYes',tutEnd:'#tutPlay',box:'#bxDone',rankUp:'#ruOk',daily:'#dyOk',wkEnd:'#wkOk',lobby:'#lstart',settings:'#setDone'};
 function gpLayer(){let best=null,bz=-1e9;for(const e of document.querySelectorAll('.ov.on')){if(!e.getClientRects().length)continue;const z=parseInt(getComputedStyle(e).zIndex)||0;if(z>=bz){bz=z;best=e}}return best}
 function gpVis(e){if(e.disabled||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect();if(r.width<6||r.height<6)return false;const cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.pointerEvents!=='none'&&+cs.opacity>.05}
 const gpAll=l=>[...l.querySelectorAll(GPSEL)].filter(gpVis);
@@ -1650,7 +1668,7 @@ function gpScroll(l,dy,dt){for(let e=PAD.el&&l.contains(PAD.el)?PAD.el:l;e&&e!==
 function gpMenu(s,dt,l,inPlay){const E=b=>gpE(s,b);
   const sp=$('#splash');if(sp&&!sp.hidden&&sp.getClientRects().length){if(E(GPK.A)||E(GPK.START))sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
   if(!l){PAD.lay=null;return}
-  if(l!==PAD.lay){PAD.lay=l;if(PAD.act){const all=gpAll(l);if(all.length&&!gpCur(l))gpSet(gpStart(l,all))}}
+  if(l!==PAD.lay){const o=PAD.lay;if(o&&o.id==='menu'&&PAD.el&&o.contains(PAD.el))PAD.mMem=PAD.el;PAD.lay=l;if(PAD.act){const all=gpAll(l);if(all.length&&!gpCur(l)){const m=l.id==='menu'&&PAD.mMem;gpSet(m&&all.includes(m)?m:gpStart(l,all))}}}
   if(!inPlay&&E(GPK.START)&&inGame()&&['pause','settings','adm','perkov'].includes(l.id)){escKey();return}
   let dir=s.b[GPK.UP]?'u':s.b[GPK.DOWN]?'d':s.b[GPK.LEFT]?'l':s.b[GPK.RIGHT]?'r':'';
   if(!dir&&!inPlay){const m=gpStick(s,0,.5);if(m)dir=Math.abs(m.x)>Math.abs(m.y)?(m.x>0?'r':'l'):(m.y>0?'d':'u')}
@@ -1953,9 +1971,11 @@ Object.assign(I18N_EN,{"Raketenkrieg": "Rocket War", "Raketenfeld": "Rocket Fiel
 Object.assign(I18N_EN,{"Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, E drücken).": "Everyone starts with the Blaster – buy better weapons at the glowing weapon stands (walk up, press E).", "Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, KAUFEN tippen).": "Everyone starts with the Blaster – buy better weapons at the glowing weapon stands (walk up, tap BUY).", "Tipp: An den leuchtenden Waffenständern kaufst du mit E bessere Waffen": "Tip: buy better weapons at the glowing weapon stands with E", "Tipp: An den leuchtenden Waffenständern kaufst du mit KAUFEN bessere Waffen": "Tip: buy better weapons at the glowing weapon stands with BUY", "Wieder mit dem Blaster – neue Waffen gibt es an den Waffenständern": "Back to the Blaster – get new weapons at the weapon stands", "Benutzen (Zombies, Waffenständer im Raketenkrieg)": "Use (Zombies, weapon stands in Rocket War)"});
 Object.assign(I18N_EN,{"Team gegen Team":"Team vs team","Mitspieler-Bots":"Teammate bots","Gegner-Bots":"Enemy bots","Spielzeit":"Match time","Start-Schrott":"Starting scrap","Basis-Leben":"Base health","Daily-Code heute:":"Daily code today:","Einlösen unter Optionen → Code einlösen (einmal pro Tag)":"Redeem in Options → Redeem code (once a day)","Daily-Code eingelöst ✓":"Daily code redeemed ✓","Morgen gibt es einen neuen.":"New one tomorrow.","Das ist nicht der Daily-Code von heute. Den aktuellen Code siehst du ab Level 25 im Hauptmenü.":"That is not today's daily code. From level 25 you see the current code in the main menu.","Daily-Codes gibt es ab Level":"Daily codes unlock at level","du bist Level":"you are level","Den Daily-Code von heute hast du schon eingelöst. Morgen gibt es einen neuen.":"You already redeemed today's daily code. New one tomorrow.","Coins! Morgen gibt es einen neuen Daily-Code.":"Coins! New daily code tomorrow."});
 Object.assign(I18N_EN,{"Match-Bilanz":"Match summary","Raketen gestartet":"Rockets launched","Raketen abgefangen":"Rockets intercepted","Basis-Schaden":"Base damage","Bauwerke zerstört":"Buildings destroyed","Schrott verdient":"Scrap earned","Raketen-Ass":"Rocket Ace","Abfangjäger":"Interceptor","Basis-Knacker":"Base Breaker","Abrissbirne":"Wrecking Ball","Schrottkönig":"Scrap King","Funkturm-Held":"Tower Hero","abgefangen":"intercepted","Bauwerke":"buildings","am Turm":"at the tower"});
-Object.assign(I18N_EN,{"Setzt die Basis 10 s in Brand":"Sets the base on fire for 10 s","Klaut den Gegnern 30 % ihres Schrotts":"Steals 30 % of the enemies' scrap","INFERNO IM ANFLUG!":"INFERNO INCOMING!","MAGNET IM ANFLUG!":"MAGNET INCOMING!","DEINE BASIS BRENNT!":"YOUR BASE IS ON FIRE!","Deine Basis brennt – noch":"Your base is on fire –","Magnet: Die Gegner hatten keinen Schrott":"Magnet: the enemies had no scrap","Schrott geklaut!":"scrap stolen!","Magnet! Dir wurden":"Magnet!","Schrott geklaut":"scrap stolen from you","SCHROTT!":"SCRAP!","FUNKTURM EINGENOMMEN!":"RADIO TOWER CAPTURED!","FUNKTURM VERLOREN!":"RADIO TOWER LOST!","GEGNER HAT DEN FUNKTURM!":"THE ENEMY HAS THE RADIO TOWER!","HAT DEN FUNKTURM!":"HAS THE RADIO TOWER!","Funkturm umkämpft!":"Radio tower contested!","Funkturm gehalten":"Radio tower held","Funkturm neutralisieren …":"Neutralizing the radio tower …","Funkturm einnehmen:":"Capturing the radio tower:","Funkturm":"Radio tower","Der Funkturm in der Kartenmitte bringt Extra-Schrott, solange deine Seite ihn hält.":"The radio tower in the middle of the map gives extra scrap while your side holds it."});
+Object.assign(I18N_EN,{"Setzt die Basis 10 s in Brand":"Sets the base on fire for 10 s","Klaut den Gegnern 50 % ihres Schrotts":"Steals 50 % of the enemies' scrap","INFERNO IM ANFLUG!":"INFERNO INCOMING!","MAGNET IM ANFLUG!":"MAGNET INCOMING!","DEINE BASIS BRENNT!":"YOUR BASE IS ON FIRE!","Deine Basis brennt – noch":"Your base is on fire –","Magnet: Die Gegner hatten keinen Schrott":"Magnet: the enemies had no scrap","Schrott geklaut!":"scrap stolen!","Magnet! Dir wurden":"Magnet!","Schrott geklaut":"scrap stolen from you","SCHROTT!":"SCRAP!","FUNKTURM EINGENOMMEN!":"RADIO TOWER CAPTURED!","FUNKTURM VERLOREN!":"RADIO TOWER LOST!","GEGNER HAT DEN FUNKTURM!":"THE ENEMY HAS THE RADIO TOWER!","HAT DEN FUNKTURM!":"HAS THE RADIO TOWER!","Funkturm umkämpft!":"Radio tower contested!","Funkturm gehalten":"Radio tower held","Funkturm neutralisieren …":"Neutralizing the radio tower …","Funkturm einnehmen:":"Capturing the radio tower:","Funkturm":"Radio tower","Der Funkturm in der Kartenmitte bringt Extra-Schrott, solange deine Seite ihn hält.":"The radio tower in the middle of the map gives extra scrap while your side holds it."});
+// 0.26: letzte Lücken – Hinweis im Arsenal (steht hinter einer Zahl, deshalb ohne den Punkt davor) und Platzhalter in Eingabefeldern
+Object.assign(I18N_EN,{"Waffen und Teile schaltest du mit Level frei und kaufst sie mit Coins.":"You unlock weapons and parts by leveling up and buy them with coins.","Code eingeben":"Enter code","z. B. Lena":"e.g. Lena","Nachricht …":"Message …"});
 function trBuild(){const ks=Object.keys(I18N_EN).filter(k=>k&&I18N_EN[k]!==undefined).sort((a,b)=>b.length-a.length);I18N.re=new RegExp('(?<![\\p{L}\\d])('+ks.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}])','gu')}
-function tr(s){if(typeof opt==='undefined'||opt.lang!=='en'||typeof s!=='string'||!s||!/[A-Za-zÄÖÜäöüß]/.test(s))return s;let r=I18N.cache.get(s);if(r!==undefined)return r;if(!I18N.re)try{trBuild()}catch(e){I18N.re=/(?!)/g}r=s.replace(I18N.re,m=>I18N_EN[m]).replace(/  +/g,' ').replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1,');if(I18N.cache.size>6000)I18N.cache.clear();I18N.cache.set(s,r);return r}
+function tr(s){if(typeof opt==='undefined'||opt.lang!=='en'||typeof s!=='string'||!s)return s;if(!/[A-Za-zÄÖÜäöüß]/.test(s))return /\d\.\d{3}/.test(s)?s.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1,'):s;let r=I18N.cache.get(s);if(r!==undefined)return r;if(!I18N.re)try{trBuild()}catch(e){I18N.re=/(?!)/g}r=s.replace(I18N.re,m=>I18N_EN[m]).replace(/  +/g,' ').replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1,');if(I18N.cache.size>6000)I18N.cache.clear();I18N.cache.set(s,r);return r}
 function trNode(n){if(n.nodeType===3){if(n.parentElement&&n.parentElement.closest('[translate=no]'))return;if(opt.lang==='en'&&n.__en!==undefined&&n.nodeValue===n.__en)return;if(n.__en!==undefined&&n.nodeValue!==n.__en)n.__de=undefined;const de=n.__de!==undefined?n.__de:n.nodeValue;if(opt.lang==='en'){const t=tr(de);if(t!==de){n.__de=de;n.__en=t;n.nodeValue=t}}else if(n.__de!==undefined){const d=n.__de;n.__de=undefined;n.__en=undefined;n.nodeValue=d}}
   else if(n.nodeType===1){const tg=n.tagName;if(tg==='SCRIPT'||tg==='STYLE'||tg==='CANVAS'||n.getAttribute&&n.getAttribute('translate')==='no')return;if(n.placeholder){if(n.dataset.ph==null)n.dataset.ph=n.placeholder;n.placeholder=opt.lang==='en'?tr(n.dataset.ph):n.dataset.ph}trAttr(n,'aria-label');trAttr(n,'title');for(const c of n.childNodes)trNode(c)}}
 // Attribute (aria-label, title): deutsches Original merken; ändert das Spiel den Text selbst, gilt der neue als Original
@@ -2485,9 +2505,10 @@ const SND={
   rkfire:d=>{const t=NOW;nz(d,'bandpass',300,1800,1.2,t,.9,.5,.08);nz(d,'lowpass',500,140,1,t,1.2,.45,.05);for(let i=0;i<8;i++)nz(d,'highpass',rnd(1800,4200),0,2,t+.15+Math.random()*.9,rnd(.01,.04),rnd(.25,.5),.002)},
   rkmag:d=>{const t=NOW;osc(d,'sine',90,420,t,.7,.35,.05);osc(d,'triangle',180,840,t,.7,.12,.05);for(let i=0;i<5;i++)osc(d,'sine',1200+i*260,1200+i*260,t+.35+i*.06,.12,.06);nz(d,'bandpass',1200,4000,4,t,.6,.12,.1)},
   rkloss:d=>{const t=NOW;[784,659,523,392].forEach((f,i)=>osc(d,'triangle',f,f*.98,t+i*.08,.16,.1))},
+  rkmiss:d=>{const t=NOW;osc(d,'square',520,300,t,.1,.06);osc(d,'square',390,190,t+.1,.16,.06)},
   rkemp:d=>{const t=NOW;osc(d,'sawtooth',1800,60,t,.9,.22);osc(d,'square',900,40,t,.7,.1);nz(d,'bandpass',3000,400,3,t,.8,.4);for(let i=0;i<6;i++)osc(d,'square',2000+Math.random()*2000,300,t+Math.random()*.6,.05,.07)},
 };
-const SVOL={rktw:.6,rktw2:.55,rkfire:.75,rkmag:.7,rkloss:.6,rkup:.6,rkthud:.7,rkbot:.32,rkpod:.8,rkfizz:.5,rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
+const SVOL={rktw:.6,rktw2:.55,rkfire:.75,rkmag:.7,rkloss:.6,rkmiss:.5,rkup:.6,rkthud:.7,rkbot:.32,rkpod:.8,rkfizz:.5,rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
 const SREV={rkfire:.3,rkboom:.3,rklaunch:.4,rkalarm:.3,introhit:.45,zscream:.4,zroar:.5,zatk:.2,athunder:.7,acreak:.4,adrip:.5,acrow:.4,awind:.2,zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
 const lastS={};
 /* Ton-Haushalt (ab 0.14.2-beta): Die Zombie- und Umgebungslaute aus 0.14.0 liefen im Getümmel doppelt so oft gleichzeitig wie vorher
@@ -3368,7 +3389,7 @@ function envFor(th,key){if(envCache[key])return envCache[key];const es=new THREE
   for(let i=0;i<pos.count;i++){const y=pos.getY(i)/50;if(y>0)tc.copy(c1).lerp(c0,Math.pow(y,.55));else tc.copy(c1).lerp(c2,Math.pow(-y,.4));cols.push(tc.r,tc.g,tc.b)}
   sg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
   const pm=new THREE.MeshBasicMaterial({color:new THREE.Color(th.sun[0]).multiplyScalar(4)});for(const[x,y,z]of[[th.sun[2][0]*3,th.sun[2][1]*3,th.sun[2][2]*3],[-20,25,10]]){const q=new THREE.Mesh(new THREE.PlaneGeometry(14,8),pm);q.position.set(x,y,z);q.lookAt(0,0,0);es.add(q)}
-  const t=pmrem.fromScene(es,.03).texture;envCache[key]=t;return t}
+  const t=pmrem.fromScene(es,.03).texture;es.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});envCache[key]=t;return t}
 let skyMesh=null,lavaTex=null;const SHARED=new Set();
 /* ---- Map-Verschönerung: Kontaktschatten, Bodendetails, Wolken, Lichtschimmer ---- */
 const AOTEX=()=>cached('aoTex',()=>tex(cvs(128,128,k=>{k.clearRect(0,0,128,128);k.shadowColor='#000';k.shadowBlur=22;k.fillStyle='#000';k.fillRect(30,30,68,68)})));
@@ -4094,7 +4115,7 @@ function buildProps(th,key,r){const P=new THREE.Group();world.add(P);G.propsG=P;
   else if(t==='jungle'||t==='blossom'){const crowns=P.children.filter(o=>o.material&&(o.material===matCache['p'+key+'leaf']||o.material===matCache['p'+key+'leaf2'])).map(o=>({o,x:o.position.x,z:o.position.z,ph:r()*6}));A(tt=>crowns.forEach(c=>{c.o.position.x=c.x+Math.sin(tt*.9+c.ph)*.09;c.o.position.z=c.z+Math.cos(tt*.7+c.ph)*.06}))}
   else if(t==='moon'){const d=new THREE.Group();d.position.set(-(AW+4),0,-(AH+4));P.add(d);const stand=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2.4,10),M.steel);stand.position.y=1.2;d.add(stand);const head=new THREE.Group();head.position.y=2.4;d.add(head);
     const dish=new THREE.Mesh(new THREE.SphereGeometry(1.1,24,10,0,TAU,0,Math.PI/2.6),new THREE.MeshStandardMaterial({color:C('#e8ecf2'),roughness:.3,metalness:.5,side:THREE.DoubleSide}));dish.rotation.x=Math.PI*.75;head.add(dish);const tipG=glowSprite('#ff4040',1,1);tipG.position.set(0,.3,.5);head.add(tipG);A(tt=>{head.rotation.y=tt*.6;tipG.visible=(tt*2%1)<.5})}
-  else if(t==='ice'){const ag=new THREE.PlaneGeometry(150,18,90,1),base=ag.attributes.position.array.slice();const at=tex(cvs(4,64,(k)=>{const g=k.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(140,90,255,0)');g.addColorStop(.35,'rgba(120,120,255,.5)');g.addColorStop(.75,'rgba(80,255,170,.85)');g.addColorStop(1,'rgba(80,255,170,0)');k.fillStyle=g;k.fillRect(0,0,4,64)}));
+  else if(t==='ice'){const ag=new THREE.PlaneGeometry(150,18,90,1),base=ag.attributes.position.array.slice();const at=cached('aurora',()=>tex(cvs(4,64,(k)=>{const g=k.createLinearGradient(0,0,0,64);g.addColorStop(0,'rgba(140,90,255,0)');g.addColorStop(.35,'rgba(120,120,255,.5)');g.addColorStop(.75,'rgba(80,255,170,.85)');g.addColorStop(1,'rgba(80,255,170,0)');k.fillStyle=g;k.fillRect(0,0,4,64)})));
     const au=new THREE.Mesh(ag,new THREE.MeshBasicMaterial({map:at,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false,toneMapped:false}));au.position.set(0,32,-80);au.rotation.x=.3;P.add(au);
     A(tt=>{const pa=ag.attributes.position.array;for(let i=0;i<pa.length;i+=3){const x=base[i];pa[i+2]=Math.sin(x*.06+tt*.45)*9+Math.sin(x*.13-tt*.3)*3;pa[i+1]=base[i+1]+Math.sin(x*.09+tt*.6)*2}ag.attributes.position.needsUpdate=true})}
   else if(t==='desert'){const pm=mat('pole',{color:C('#5a3d24'),roughness:.9});[[-(AW+.75),-(AH+.6)],[AW+.75,-(AH+.6)],[-(AW+.75),AH+.6],[AW+.75,AH+.6]].forEach(([x,z],i)=>{const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,2.8,8),pm);pole.position.set(x,1.4,z);P.add(pole);
@@ -4576,7 +4597,7 @@ function mkRobot(col,sk,ht,ws,wp){const g=new THREE.Group(),upG=new THREE.Group(
   const bmM=new THREE.MeshBasicMaterial({color:C(col),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,toneMapped:false});const beam=add(g,GEO.beam,bmM,0,1.5,0);beam.castShadow=false;beam.visible=false;
   return{g,upG,gun,sh,fl,flM,ball,hat,kit,hr,blob,beam,bmM,face,fm,eyeCol,armL,armR,fL,fR,ant,expr:'idle',av:{x:0,z:0},aa:{x:0,z:0}}}
 // Gibt frei, was nur diesem einen Roboter gehört (zusammengefasste Netze, Partikel der Skin-Ausstattung)
-function robotFree(r){if(!r)return;if(r.mg)r.mg.forEach(g=>g.dispose());if(r.kit&&r.kit.userData.own)r.kit.userData.own.forEach(o=>o.dispose())}
+function robotFree(r){if(!r)return;if(r.mg)r.mg.forEach(g=>g.dispose());if(r.kit&&r.kit.userData.own)r.kit.userData.own.forEach(o=>o.dispose());if(r.g)frei3d([r.g])}
 // Lebendigkeit: atmen, Füße, Arme, federnde Antenne, Gesicht, Siegestanz
 function animRobot(p,r,dt,o){o=o||{};const t=G.time,dt60=Math.min(3,dt*60);
   const mv=Math.min(1,Math.hypot(p.vx||0,p.vy||0)/200),lat=-Math.sin(p.aim||0)*(p.vx||0)+Math.cos(p.aim||0)*(p.vy||0),fwd=Math.cos(p.aim||0)*(p.vx||0)+Math.sin(p.aim||0)*(p.vy||0);
@@ -4934,7 +4955,7 @@ function mkVM(){const g=new THREE.Group();
   const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:C('#ffd98a'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,toneMapped:false}));fl.position.set(0,.01,-.5);fl.scale.set(.2,.2,1);fl.visible=false;g.add(fl);
   const ml=new THREE.PointLight(0xffc070,0,1.2,2);ml.position.set(0,.03,-.45);g.add(ml);
   const v={g,fl,ml,kick:0,key:'',sx:0,sy:0,mg:null};vmBuild(v,'blaster',[0,0,0,0],'#ff5a4e');g.scale.setScalar(.72);g.position.set(.17,-.17,-.42);return v}
-function vmBuild(v,mk,att,col){if(v.mg)v.g.remove(v.mg.g);const m=wpnModel(mk,att,col,1);v.mg=m;v.g.add(m.g);Object.assign(v,{body:m.body,shell:m.shell,tip:m.tip,stripe:m.stripe,cell:m.cell,mag:m.mag,magY:m.magY});v.fl.position.set(0,.01,m.muz);v.ml.position.set(0,.03,m.muz+.05);v.fl.scale.setScalar(m.real?.26:.2);m.g.traverse(o=>{if(o.isMesh)o.castShadow=false})}
+function vmBuild(v,mk,att,col){if(v.mg)frei3d([v.mg.g]);const m=wpnModel(mk,att,col,1);v.mg=m;v.g.add(m.g);Object.assign(v,{body:m.body,shell:m.shell,tip:m.tip,stripe:m.stripe,cell:m.cell,mag:m.mag,magY:m.magY});v.fl.position.set(0,.01,m.muz);v.ml.position.set(0,.03,m.muz+.05);v.fl.scale.setScalar(m.real?.26:.2);m.g.traverse(o=>{if(o.isMesh)o.castShadow=false})}
 function syncRobots(){const live=new Set(G.players);for(const[p,r]of robots)if(!live.has(p)||r.key!==p.col+p.sk+'/'+p.ht+'/'+(p.ws|0)+'/'+String(p.wp)){scene.remove(r.g);robotFree(r);robots.delete(p)}
   for(const p of G.players)if(!robots.has(p)){const r=robotBatch(mkRobot(p.col,p.sk|0,p.ht|0,p.ws|0,p.wp));r.key=p.col+p.sk+'/'+p.ht+'/'+(p.ws|0)+'/'+String(p.wp);r.orbs=r.orbs||[];scene.add(r.g);robots.set(p,r)}}
 const orbPool=[];
@@ -5498,7 +5519,7 @@ function startOnline(){shuffleBots();NET.pmap=peersMap();const me=myPeer();
   else if(G.gm==='tdm'){const cnt=[0,0];G.players.forEach(p=>cnt[p.team|0]++);const ts=Math.max(+opt.ts||3,cnt[0],cnt[1]);let bn=0;for(const t of[0,1])while(cnt[t]<ts&&G.players.length<8){const i=G.players.length;G.players.push(mkP(i,{name:BOTN[bn++%8],diff:G.ranked?'schwer':opt.diff,team:t,...rndLook()}));cnt[t]++}teamUp(G.players)}
   NET.ph='game';NET.evq=[];$('#lobby').classList.remove('on');['#end','#pick'].forEach(s=>$(s).classList.remove('on'));setUi(true);
   NET.r.presence({ph:'game'}).catch(()=>{});newRound();netSendSnap(true)}
-function netSendRoster(){if(!NET||NET.role!=='host')return;NET.pl=G.players.map(p=>({p:p.peer||'',n:p.name,b:p.human?0:1,u:p.ups,sk:p.sk|0,ht:p.ht|0,rk:p.rk|0,t:p.team|0,c:p.col,cz:[p.ws|0,p.tr|0,p.kf|0,p.dn|0],wp:p.wp}));NET.r.presence({pl:NET.pl}).catch(()=>{})}
+function netSendRoster(){if(!NET||NET.role!=='host')return;NET.pl=G.players.map(p=>({p:p.peer||'',n:p.name,b:p.human?0:1,u:p.ups,sk:p.sk|0,ht:p.ht|0,rk:p.rk|0,t:p.team|0,c:p.col,cz:[p.ws|0,p.tr|0,p.kf|0,p.dn|0],wp:p.wp,...(p.dummy?{d:p.dummy|0}:{})}));NET.r.presence({pl:NET.pl}).catch(()=>{})}
 const SC={count:'c',play:'p',over:'o',pick:'k',end:'e'},SCI={c:'count',p:'play',o:'over',k:'pick',e:'end'};
 function netSendSnap(force){const now=performance.now();if(!force&&now-NET.lastSend<55)return;NET.lastSend=now;
   const P=G.players.map(p=>[Math.round(p.x),Math.round(p.y),Math.round(p.aim*100),Math.max(0,Math.round(p.hp)),Math.round(p.st.maxHp),(p.alive?1:0)|(p.shUp||(p.domeT>0&&p.domeN>0)||p.spT>G.time?2:0)|(p.slowT>0?4:0)|(p.poT>0?8:0)|(p.flash>0?16:0)|(p.cr?32:0),Math.round(p.st.radius),p.score,p.kills,p.st.orbit,Math.round(p.st.bsize),p.st.count,Math.round(p.vx),Math.round(p.vy),Math.round(PZ(p)),Math.round(p.st.speed),p.st.jumps,Math.round(p.st.jumpV),Math.round((p.pt||0)*100),p.ammo|0,p.st.mag|0,Math.round((p.rl||0)*100),Math.round(p.st.reload*100),p.deaths|0,p.team|0,p.pts|0,p.down?1:0,zpMask(p),G.gm==='zm'?zwCode(p):0,p.zs|0,p.gn|0]);
@@ -5531,7 +5552,7 @@ function hostTick(dt){NET.pmap=peersMap();lobbyTick();
       if(G.localDone&&!Object.keys(NET.pend).length){G.localDone=false;$('#pick').classList.remove('on');if(G.gm==='dm'||G.gm==='tdm')resumeDm();else newRound()}}
     netSendSnap(false)}}
 // ---- Client-Seite ----
-function clientPlayer(q,i,me){const p=mkP(i,{name:cleanName(q.n)||(q.b?BOTN[i-1]||'Bot':'Gast'),human:!q.b,sk:clamp(q.sk|0,0,SKINS.length-1),ht:clamp(q.ht|0,0,HATS.length-1),rk:clamp(q.rk|0,0,RANKS.length-1),team:clamp(q.t|0,0,1),...cosFrom(q.cz),wp:wpArr(q.wp)});if(typeof q.c==='string'&&/^#[0-9a-f]{6}$/i.test(q.c))p.col=q.c;p.peer=typeof q.p==='string'?q.p:'';
+function clientPlayer(q,i,me){const p=mkP(i,{name:cleanName(q.n)||(q.b?BOTN[i-1]||'Bot':'Gast'),human:!q.b,sk:clamp(q.sk|0,0,SKINS.length-1),ht:clamp(q.ht|0,0,HATS.length-1),rk:clamp(q.rk|0,0,RANKS.length-1),team:clamp(q.t|0,0,1),...cosFrom(q.cz),wp:wpArr(q.wp)});if(typeof q.c==='string'&&/^#[0-9a-f]{6}$/i.test(q.c))p.col=q.c;p.peer=typeof q.p==='string'?q.p:'';if(q.b&&(q.d===1||q.d===2)){p.dummy=q.d;p.name=q.d===2?'Wanderscheibe':'Zielscheibe'}
   p.tag=p.peer&&p.peer===me?'DU':(q.b?'':p.name.slice(0,8).toUpperCase());if(p.tag==='DU'){p.local=1;p.li=0}p.ups=(q.u&&typeof q.u==='object')?q.u:{};p.alive=false;p.tx=0;p.ty=0;p.fresh=true;return p}
 function clientTick(dt){NET.pmap=peersMap();const h=hostPeer(),me=myPeer();
   if(!h){const now=performance.now();if(!NET.lostSince)NET.lostSince=now;if(now-NET.lostSince>(NET.ph==='lobby'&&!NET.everHost?8000:4000)){leaveNet(NET.ph==='lobby'&&!NET.everHost?'Keine Lobby mit diesem Code gefunden.':'Der Host hat die Lobby verlassen.');return}if(NET.ph==='lobby')renderLobby();return}
@@ -6566,6 +6587,18 @@ function zDropAnim(o,d,dt,t){const u=o.userData,m=u.mdl;u.age+=dt;u.lt=d.t;const
   if(m.userData.orb)m.userData.orb.rotation.y-=dt*4;if(m.userData.spark)m.userData.spark.scale.setScalar(.02+.016*Math.abs(Math.sin(t*23)));
   u.ring.scale.setScalar((.88+.12*p)*a);u.ring.material.opacity=(.5+.35*p)*bl;u.ring2.scale.setScalar((1.12-.14*p)*a);u.ring2.material.opacity=(.25+.3*(1-p))*bl;u.disc.material.opacity=(.35+.2*p)*a*bl;u.halo.position.y=m.position.y;u.halo.material.opacity=(.34+.14*p)*a*bl;u.halo.scale.setScalar(.72+.1*p);
   if(u.beam){u.beam.material.opacity=(.1+.05*p)*a*bl;u.beam.scale.y=a}}
+// Weggeräumte 3D-Objekte richtig freigeben, sonst bleiben ihre Formen und Bilder nach jedem Match im Grafikspeicher liegen.
+// Freigegeben wird nur, was sonst niemand mehr nutzt: Zwischenspeicher und alles, was noch im Bild ist, bleiben.
+const TXK=['map','emissiveMap','alphaMap','normalMap','roughnessMap','metalnessMap','aoMap','bumpMap','lightMap','envMap'];
+function frei3d(roots){roots=(roots||[]).filter(Boolean);if(!roots.length)return 0;
+  const geo=new Set(),mat=new Set(),tx=new Set(),mats=n=>n.material?[].concat(n.material):[];
+  for(const r of roots){if(r.parent)r.parent.remove(r);r.traverse(n=>{if(n.geometry&&!n.isSprite)geo.add(n.geometry);for(const m of mats(n)){mat.add(m);for(const k of TXK)if(m[k]&&m[k].isTexture)tx.add(m[k])}})}
+  const bleib=o=>{if(o.isMaterial){mat.delete(o);for(const k of TXK)if(o[k])tx.delete(o[k])}else if(o.isTexture)tx.delete(o);else if(o.isBufferGeometry)geo.delete(o)};
+  const halten=n=>{if(n.geometry)geo.delete(n.geometry);for(const m of mats(n))bleib(m)};
+  const tief=(o,t)=>{if(!o||typeof o!=='object')return;if(o.isMaterial||o.isTexture||o.isBufferGeometry)return bleib(o);if(o.isObject3D)return o.traverse(halten);if(t>0)for(const v of Object.values(o))tief(v,t-1)};
+  try{tief([matCache,WMAT,WTX,M,GEO,texCache,envCache,glowMatC,bulMatC,trMatC,wskC,KG,KTX,WSKT,WSKM,WSKG,RFXG,SKINANIM,WSKANIM,ZM.m,ZM.wood,glowTex],3)}catch(e){return 0}
+  for(const sc of[scene,vmScene,gScene])if(sc)sc.traverse(halten);
+  let n=0;for(const g of geo)if(!SHARED.has(g)&&!g.userData.sh){g.dispose();n++}for(const m of mat){m.dispose();n++}for(const t of tx){t.dispose();n++}return n}
 function zDropFree(o){scene.remove(o);o.userData.own.forEach(x=>x.dispose())}
 // Der Abwurf ist weg: eingesammelt (schießt nach oben, Ring und Schein dehnen sich aus) oder abgelaufen (schrumpft)
 function zDropOut(o,dt){const u=o.userData,m=u.mdl;u.ot=(u.ot||0)+dt;const q=Math.min(1,u.ot/(u.pick?.5:.3)),e=1-(1-q)*(1-q);m.visible=true;
@@ -6605,8 +6638,8 @@ const RKR=[
  {id:'titan',n:'Titan',p:1500,dmg:2200,r:450,T:13,hp:6,d:'Riesige Sprengkraft – großer Alarm'},
  {id:'tarn',n:'Tarnkappe',p:500,dmg:600,r:250,T:7,hp:2,st:1,lo:.55,d:'Kein Alarm beim Gegner, Abwehr sieht sie spät'},
  {id:'robo',n:'Robo-Kapsel',p:550,dmg:100,r:140,T:8,hp:3,rb:3,d:'Landet in der Basis: 3 Kampfroboter greifen an'},
- {id:'inferno',n:'Inferno',p:600,dmg:220,r:340,T:8,hp:2,fire:10,d:'Setzt die Basis 10 s in Brand'},
- {id:'magnet',n:'Magnet',p:400,dmg:120,r:260,T:7,hp:2,mg:.3,d:'Klaut den Gegnern 30 % ihres Schrotts'}];
+ {id:'inferno',n:'Inferno',p:600,dmg:220,r:340,T:8,hp:3,fire:10,d:'Setzt die Basis 10 s in Brand'},
+ {id:'magnet',n:'Magnet',p:400,dmg:120,r:260,T:7,hp:3,mg:.5,d:'Klaut den Gegnern 50 % ihres Schrotts'}];
 // Seit 0.25: fire = Brandfeld in Sekunden (Radius r): Kern, Bauwerke, Spieler und Kampfroboter der Gegner darin nehmen in Takten (RKF.tick) Schaden – je Sekunde RKF.core, .b, .p, .bot.
 // mg = Anteil vom Schrott, den der Magnet jedem Spieler der getroffenen Seite abnimmt (höchstens RKMG je Spieler); alles bekommt, wer ihn gestartet hat.
 const RKF={core:55,b:16,p:12,bot:25,tick:.5},RKMG=500;
@@ -6617,7 +6650,7 @@ const RKF={core:55,b:16,p:12,bot:25,tick:.5},RKMG=500;
 const RKTW={r:320,T:7,inc:3,bonus:100,back:.08,h:240};
 // Seit 0.22: st = Tarnkappe (kein Alarm, die Zielbasis sieht sie erst spät), lo = flachere Flugbahn, rb = Anzahl Kampfroboter in der Kapsel
 // Kampfroboter: Leben, Tempo, Akku (s), Aussteigen (s), Schussabstand (s), Reichweite auf Bauwerke und auf Spieler, Trefferhöhe, höchstens gleichzeitig
-const RKD={hp:150,spd:110,L:30,up:.9,cd:.7,rng:170,see:320,ht:95,max:18};
+const RKD={hp:200,spd:110,L:30,up:.9,cd:.7,rng:170,see:320,ht:95,max:18};
 // Versorgungsabwurf (seit 0.22): T Sinkzeit am Fallschirm (s), v Schrott (vR im Endspurt), life so lange liegt die Kiste nach der Landung, erst/next Abstand der Abwürfe (s)
 const RKA={T:8,v:400,vR:600,life:40,erst:[95,115],next:[80,110]};
 // Waffenständer (seit 0.23): wi Waffe (Nummer in WPN), p Preis in Schrott, c Leuchtfarbe (Farben der Seltenheit wie im Arsenal); RKWR: so nah muss man ran
@@ -6693,7 +6726,7 @@ function rkInit(){const m=G.map;if(!m||!m.rkb)return;rkXPrep();rkWallsClear(m);c
   G.rk={a:G.rkA===4?4:G.rkA===1?1:2,ts:G.rkA===2&&G.rkTs===3?3:2,n,sides,R:[],S:[],nid:1,uid:1,t:0,scT:5,shopT:0,hudT:0,fs:[],vt:[],F:[],tw:{o:-1,c:-1,p:0,k:0},over:false,mid:1+((Math.random()*1e6)|0)};
   for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});
   const per={};for(const p of G.players){p.rkSt=rkSt0();const s=sides[rkSideOf(p)];if(!s)continue;const k=per[s.i]=(per[s.i]||0)+1,sp=s.sp[(k-1)%s.sp.length];p.home=[sp[0],sp[1]];p.cash=G.rkCash==null?RKSTART:G.rkCash;p.cashF=0;p.rkSeq=0}
-  G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;buildGrid()}
+  G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;G.rkHit=null;buildGrid()}
 // Einstellungen beim Matchstart (Einzelspiel und Host): feste Spielzeit, keine Events, keine Perk-Pausen, normales Leben
 // Im Einzelspiel (seit 0.24) frei wählbar: Aufstellung mit Bot-Zahl je Seite (rks, rkm, rke, rkn), Spielzeit in Minuten (rkt, 0 = ohne), Start-Schrott (rkc), Basis-Leben in Prozent (rkh).
 // Online bleibt alles fest (sonst müssten die Gäste die Regeln mitgeschickt bekommen).
@@ -6788,13 +6821,27 @@ function rkPodSpot(s){const L=[];for(let i=0;i<24;i++){const a=s.f+i/24*TAU,fr=M
     if(x<90||y<90||x>W-90||y>H-90||wallAt(x,y,60,40)||s.slots.some(z=>Math.hypot(z.x-x,z.y-y)<125)||(s.silo&&Math.hypot(s.silo[0]-x,s.silo[1]-y)<150)||!rkSeeXY(s.x,s.y,x,y,[s.w]))continue;L.push([x,y,fr+(dd>300?.7:0)])}}
   if(!L.length)return[Math.round(s.x+Math.cos(s.f)*300),Math.round(s.y+Math.sin(s.f)*300)];L.sort((a,b)=>a[2]-b[2]);const q=L[(Math.random()*Math.min(5,L.length))|0];return[Math.round(q[0]),Math.round(q[1])]}
 function rkImpact(r){const R=G.rk,Rk=RKR[r.ty],src=G.players.find(p=>p.i===r.own)||null,x=r.x1,y=r.y1;
-  if(Rk.id==='emp'){for(const s of R.sides){if(s.out||s.i===r.s)continue;if(Math.hypot(s.x-x,s.y-y)<Rk.r+RKCW/2){s.emp=RKEMP;s.sh=0}}rkFx('emp',x,y,Rk.r);ev(28,x,y,Rk.r);return}
-  for(const s of R.sides){if(s.out||s.i===r.s)continue;const dc=Math.max(0,Math.hypot(s.x-x,s.y-y)-RKCW/2);if(dc<Rk.r)rkHurtCore(s,Rk.dmg*(1-.5*dc/Rk.r),src);
+  if(Rk.id==='emp'){let n=0;for(const s of R.sides){if(s.out||s.i===r.s)continue;if(Math.hypot(s.x-x,s.y-y)<Rk.r+RKCW/2){s.emp=RKEMP;s.sh=0;n++}}rkFx('emp',x,y,Rk.r);ev(28,x,y,Rk.r,r.own,r.ty,n);rkShotFb(r.own,r.ty,1,n);return}
+  const h0=rkHpSum(r.s);for(const s of R.sides){if(s.out||s.i===r.s)continue;const dc=Math.max(0,Math.hypot(s.x-x,s.y-y)-RKCW/2);if(dc<Rk.r)rkHurtCore(s,Rk.dmg*(1-.5*dc/Rk.r),src);
     for(const q of s.slots){const b=q.b;if(!b)continue;const d=Math.max(0,Math.hypot(b.x-x,b.y-y)-RKB[b.ty].w/2);if(d<Rk.r)rkHurtB(b,Rk.dmg*.4*(1-.5*d/Rk.r),src,1)}}
   R.noBlast=true;try{explode(x,y,Math.min(Rk.r,300),Math.min(Rk.dmg*.25,95),src)}finally{R.noBlast=false}
   if(Rk.rb)rkPod(r);if(Rk.fire)rkFireAdd(r);if(Rk.mg)rkMagnet(r,src);
-  rkFx('hit',x,y,r.ty,r.to,r.s);ev(22,x,y,r.ty,r.to,r.s)}
-function rkKillRocket(r,src,h){r.dead=true;rkStat(src,'rs',1);const P=rkPos(r,r.t);rkFx('icpt',P.x,P.y,r.ty,P.h);ev(21,P.x,P.y,P.h,r.ty);if(src&&src.i!=null&&isMe(src))txt(P.x,P.y,'Abgeschossen!','#7fe7ff',20,P.h+40)}
+  const dm=Math.round(h0-rkHpSum(r.s));rkFx('hit',x,y,r.ty,r.to,r.s);ev(22,x,y,r.ty,r.to,r.s,r.own,dm);rkShotFb(r.own,r.ty,1,dm)}
+// Rückmeldung an den Schützen (seit 0.26): Trifft die eigene Rakete, steht unten bei den Meldungen „Hammer trifft: 640 Schaden“ mit Treffer-Ton,
+// wird sie abgefangen, „Hammer abgefangen!“ mit einem kurzen Fehlschlag-Ton. Raketen derselben Art kurz nacheinander (Schwarm) stehen in einer Zeile.
+// Schaden = verlorene Leben und Schild aller gegnerischen Basen samt Bauwerken durch den Einschlag selbst (Brandfeld und Roboter wirken danach weiter).
+function rkHpSum(si){let n=0;for(const s of G.rk.sides){if(s.i===si)continue;n+=Math.max(0,s.hp)+Math.max(0,s.sh||0);for(const q of s.slots)if(q.b)n+=Math.max(0,q.b.hp)}return n}
+function rkShotFb(own,ty,ok,dm){const p=own>=0?G.players.find(q=>q.i===own):null,Rk=RKR[ty];if(!p||!isMe(p)||!Rk||!G.rk)return;
+  let h=G.rkHit;if(!h||h.ty!==ty||!(h.t>0)||G.time-h.at>2.6)h=G.rkHit={ty,n:0,x:0,dm:0};
+  if(ok){h.n++;h.dm+=Math.max(0,dm|0)}else h.x++;h.t=2.6;h.at=G.time;h.txt=rkHitTxt(h);
+  const t=performance.now();if(t-(G.rkHitS||0)>110){G.rkHitS=t;sfx(ok?'hm':'rkmiss')}}
+function rkHitTxt(h){const en=opt.lang==='en',Rk=RKR[h.ty],n=en?tr(Rk.n):Rk.n,f=v=>Math.round(v).toLocaleString(en?'en-US':'de-DE');
+  if(Rk.id==='emp')return h.n?(h.dm>0?(en?'EMP hits: defense and shield down for '+RKEMP+' s':'EMP trifft: Abwehr und Schild '+RKEMP+' s lahm'):(en?'EMP fizzled – no base hit':'EMP verpufft – keine Basis getroffen')):(en?'EMP intercepted!':'EMP abgefangen!');
+  if(!h.n)return h.x===1?n+(en?' intercepted!':' abgefangen!'):n+': '+h.x+(en?' intercepted':' abgefangen');
+  const plus=Rk.fire?(en?' · fire zone':' · Brandfeld'):Rk.rb?(en?' · robots landed':' · Roboter gelandet'):'';
+  if(h.n===1&&!h.x)return h.dm>0?n+(en?' hits: ':' trifft: ')+f(h.dm)+(en?' damage':' Schaden')+plus:n+(en?' hits – no damage':' trifft – kein Schaden')+plus;
+  return n+': '+h.n+(en?(h.n===1?' hit':' hits'):' Treffer')+(h.x?' · '+h.x+(en?' intercepted':' abgefangen'):'')+' · '+f(h.dm)+(en?' damage':' Schaden')+plus}
+function rkKillRocket(r,src,h){r.dead=true;rkStat(src,'rs',1);const P=rkPos(r,r.t);rkFx('icpt',P.x,P.y,r.ty,P.h);ev(21,P.x,P.y,P.h,r.ty,r.own);rkShotFb(r.own,r.ty,0,0);if(src&&src.i!=null&&isMe(src))txt(P.x,P.y,'Abgeschossen!','#7fe7ff',20,P.h+40)}
 // Inferno (seit 0.25): Am Einschlag entsteht ein Brandfeld. Es schadet allem, was nicht zur Seite gehört, die die Rakete gestartet hat:
 // Kern (der Schild fängt den Schaden ab wie sonst auch, lädt aber nicht nach, solange es brennt), Bauwerke, Spieler am Boden und Kampfroboter.
 function rkFireAdd(r){const R=G.rk,Rk=RKR[r.ty];R.F=R.F||[];R.fid=(R.fid||0)+1;R.F.push({id:R.fid,x:r.x1,y:r.y1,r:Rk.r,t:0,T:Rk.fire,tk:RKF.tick,s:r.s,to:r.to,own:r.own})}
@@ -6879,8 +6926,13 @@ function rkRobots(dt){const R=G.rk;if(!R.D||!R.D.length)return;
     let tp=null,pd=RKD.see;for(const p of G.players){if(!p.alive||p.gone||rkSideOf(p)!==d.to||p.spP>0||(p.adm&&p.adm.invis))continue;const q=Math.hypot(p.x-d.x,p.y-d.y);if(q<pd&&rkSeeXY(d.x,d.y,p.x,p.y,null)){pd=q;tp=p}}
     let tx,ty,tr=0,tw=null,th=50;if(tp){tx=tp.x;ty=tp.y;th=PZ(tp)+30*tp.st.radius/22}
     else{let bb=null,bd=1e9;for(const z of es.slots){const b=z.b;if(!b||b.hp<=0)continue;const q=Math.hypot(b.x-d.x,b.y-d.y)-RKB[b.ty].w/2;if(q<bd){bd=q;bb=b}}
+      // Seit 0.26: Kommt ein Roboter seinem Ziel 2 s lang nicht näher (Bauwerk hinter dem Kern, Wand im Weg), schießt er auf das, was er in Reichweite sieht –
+      // ein Bauwerk, sonst den Kern. Bis 0.25 hing er dann bis zum Ende seines Akkus fest, ohne einen Schuss (gemessen in etwa jedem fünften Einsatz).
+      if(d.fb&&bb){let vb=null,vd=1e9;for(const z of es.slots){const b=z.b;if(!b||b.hp<=0)continue;const q=Math.hypot(b.x-d.x,b.y-d.y)-RKB[b.ty].w/2;if(q<=RKD.rng&&q<vd&&rkSeeXY(d.x,d.y,b.x,b.y,[b.w])){vd=q;vb=b}}
+        if(vb)bb=vb;else if(Math.hypot(es.x-d.x,es.y-d.y)-RKCW/2<=RKD.rng&&rkSeeXY(d.x,d.y,es.x,es.y,[es.w]))bb=null;else d.fb=0}
       if(bb){tx=bb.x;ty=bb.y;tr=RKB[bb.ty].w/2;tw=bb.w}else{tx=es.x;ty=es.y;tr=RKCW/2;tw=es.w}}
     const want=Math.atan2(ty-d.y,tx-d.x),dist=Math.hypot(tx-d.x,ty-d.y)-tr,fire=dist<=(tp?RKD.see:RKD.rng)&&(!!tp||rkSeeXY(d.x,d.y,tx,ty,[tw]));
+    {const tg=tp||tw;if(d.tg!==tg){d.tg=tg;d.bd=1e9;d.bt=0}if(fire||tp){d.bd=1e9;d.bt=0}else if(dist<d.bd-8){d.bd=dist;d.bt=0}else if((d.bt+=dt)>2){d.fb=1;d.bt=0}}
     if(fire){d.mv=0;d.a+=clamp(angDiff(d.a,want),-7*dt,7*dt);
       if(d.cd<=0&&Math.abs(angDiff(d.a,want))<.12){const own=G.players.find(p=>p.i===d.own&&!p.gone)||rkOwner(ms);if(own){d.cd=RKD.cd*rnd(.9,1.1);rkRobotShot(d,own,th,tx,ty)}}}
     else{let go=null;for(const o of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2]){const a=want+o*d.sg;if(!wallAt(d.x+Math.cos(a)*30,d.y+Math.sin(a)*30,20,30)){go=a;break}}
@@ -6892,7 +6944,7 @@ function rkRobots(dt){const R=G.rk;if(!R.D||!R.D.length)return;
     d.vx=(d.x-x0)/Math.max(dt,1e-3);d.vy=(d.y-y0)/Math.max(dt,1e-3);if(!fire){d.sk=Math.hypot(d.x-x0,d.y-y0)<RKD.spd*dt*.25?d.sk+dt:0;if(d.sk>.8){d.sk=0;d.sg=-d.sg}}}
   R.D=R.D.filter(d=>!d.dead)}
 function rkRobotShot(d,own,th,tx,ty){const a=Math.atan2(ty-d.y,tx-d.x)+rnd(-.04,.04),sp=900,x=d.x+Math.cos(a)*30,y=d.y+Math.sin(a)*30,h0=52,q=Math.max(40,Math.hypot(tx-x,ty-y));
-  G.bullets.push({x,y,sx:x,sy:y,h:h0,vh:(th-h0)/q*sp,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:5,dmg:6,pc:0,o:own,ci:own.i,l:.65,bn:0,gh:0,ex:0,hm:0,sp:0,hit:new Set(),shard:1,tur:1,rb:1,wm:1.2});d.fT=G.time;rkFx('rbs',x,y,h0)}
+  G.bullets.push({x,y,sx:x,sy:y,h:h0,vh:(th-h0)/q*sp,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:5,dmg:9,pc:0,o:own,ci:own.i,l:.65,bn:0,gh:0,ex:0,hm:0,sp:0,hit:new Set(),shard:1,tur:1,rb:1,wm:1.2});d.fT=G.time;rkFx('rbs',x,y,h0)}
 // Treffer auf Kampfroboter: Kugeln (Kugeln der Türme machen doppelten Schaden) und Explosionen
 function rkBulletBots(b,x0,y0){const R=G.rk;if(!b.o||G.mode==='netc'||b.h<0||b.h>RKD.ht)return;const bs=rkSideOf(b.o);
   for(const d of R.D){if(d.dead||d.s===bs||d.t<RKD.up*.5)continue;if(segDist(d.x,d.y,x0,y0,b.x,b.y)<22+(b.r||5)){const amt=bDmg(b)*(b.tur&&!b.rb?2:1);b.dead=true;burst(b.x,b.y,'#ffd27a',6,220,.25,3,b.h);rkHitNote(b.o,amt,b.x,b.y,b.h,b.tur);if(b.ex)explode(b.x,b.y,b.ex,b.dmg*.55,b.o);rkHurtBot(d,amt,b.o);return}}}
@@ -7107,14 +7159,14 @@ function rkWarn(s,to,ri){const ms=rkMySide();if(!ms||!G.rk)return;const Rk=RKR[r
 // Ereignisse vom Host (nur Gäste)
 function rkPlayEv(t,e,x,y){const P=G.players;
   if(t===20){rkFx('launch',x,y,+e[4]|0,+e[5]|0);rkWarn(+e[5]|0,+e[6]|0,+e[4]|0)}
-  else if(t===21)rkFx('icpt',x,y,+e[5]|0,+e[4]||400);
-  else if(t===22)rkFx('hit',x,y,+e[4]|0,+e[5]|0,+e[6]|0);
+  else if(t===21){rkFx('icpt',x,y,+e[5]|0,+e[4]||400);if(e.length>6)rkShotFb(+e[6],+e[5]|0,0,0)}
+  else if(t===22){rkFx('hit',x,y,+e[4]|0,+e[5]|0,+e[6]|0);if(e.length>8)rkShotFb(+e[7],+e[4]|0,1,+e[8]||0)}
   else if(t===23)rkFx('build',x,y,+e[4]|0,+e[5]|0);
   else if(t===24)rkFx('bdown',x,y,+e[4]|0);
   else if(t===25){const s=G.rk&&G.rk.sides[+e[4]|0];if(s&&s.fxd)return;if(s)s.fxd=1;rkFx('core',x,y,+e[4]|0)}
   else if(t===26)rkFx('flak',x,y,+e[4]|0);
   else if(t===27){const p=P[+e[5]];if(p&&p.tag==='DU'){txt(x,y,'+'+(+e[4]|0)+' Schrott','#ffd23a',18,120);G.rkPop={v:+e[4]|0,t:.9};sfx('coin')}}
-  else if(t===28)rkFx('emp',x,y,+e[4]||500);
+  else if(t===28){rkFx('emp',x,y,+e[4]||500);if(e.length>7)rkShotFb(+e[5],+e[6]|0,1,+e[7]||0)}
   else if(t===29)rkFx('rep',x,y);
   else if(t===30){const p=P[+e[5]];if(p&&p.tag==='DU'){localHit(p,{x,y},+e[4]||0,false);sfx('hm');txt(x,y,String(Math.round(+e[4]||0)),'#ffd27a',18,(+e[6]||60)+40)}}
   else if(t===31)rkFx('up',x,y,+e[4]|0,+e[5]|0);
@@ -7145,7 +7197,7 @@ function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[],V=[];
 function rkApplySnap(q){const m=G.map;if(!q||!m||!m.rkb)return;let R=G.rk;
   if(!R||R.mid!==q.id||R.n!==(q.n|0)||R.mi!==G.mi){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);const n=clamp(q.n|0,2,Math.min(6,m.rkb.length)),sides=[],hp0=rkCoreHp(q.a|0,q.ts|0);
     for(let s=0;s<n;s++){const b=m.rkb[s];sides.push({i:s,col:RKSC[s],x:b.x,y:b.y,f:b.f,hp:hp0,mhp:hp0,sh:0,shT:0,emp:0,out:false,rep:0,hitT:-9,lv:[1,1,1,1],slots:b.slots.map(z=>({x:z[0],y:z[1],b:null})),silo:b.silo,sp:b.sp})}
-    R=G.rk={mid:q.id,mi:G.mi,a:q.a|0,ts:q.ts|0,n,sides,R:[],S:[],fs:[],vt:[],ps:{},over:false,cli:1};for(const p of G.players)p.rkSt=null;G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;{const b=$('#rkB');if(b)b.classList.toggle('on',document.body.classList.contains('ingame'))}for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});if(NET){NET.rkq=[];NET.rkSeq=0}rkXPrep()}
+    R=G.rk={mid:q.id,mi:G.mi,a:q.a|0,ts:q.ts|0,n,sides,R:[],S:[],fs:[],vt:[],ps:{},over:false,cli:1};for(const p of G.players)p.rkSt=null;G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;G.rkHit=null;{const b=$('#rkB');if(b)b.classList.toggle('on',document.body.classList.contains('ingame'))}for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});if(NET){NET.rkq=[];NET.rkSeq=0}rkXPrep()}
   R.a=q.a|0;R.over=!!q.o;
   const S=Array.isArray(q.S)?q.S:[];R.sides.forEach((s,i)=>{const hp=+S[i*5]||0,out=!!+S[i*5+4];if(hp<s.hp-.5)s.hitT=G.time;s.hp=hp;s.sh=+S[i*5+1]||0;s.emp=+S[i*5+2]||0;s.rep=+S[i*5+3]||0;if(Array.isArray(q.V))for(let t=0;t<4;t++)s.lv[t]=clamp(+q.V[i*4+t]|0,1,3);if(out&&!s.out){s.out=true;rkWallDel(s.w);s.w=null;if(!s.fxd){s.fxd=1;rkFx('core',s.x,s.y,s.i)}}});
   const seen=new Set(),B=Array.isArray(q.B)?q.B:[];
@@ -7175,7 +7227,7 @@ function rkApplySnap(q){const m=G.map;if(!q||!m||!m.rkb)return;let R=G.rk;
   // Match-Bilanz vom Host (nur zum Matchende); steht der Endbildschirm schon, wird sie dort neu gezeichnet
   if(Array.isArray(q.T)){const T=q.T,k=RKST.length,js=T.join(',');if(js!==R.tS){R.tS=js;G.players.forEach((p,i)=>{if(i*k+k-1>=T.length)return;const o=p.rkSt||(p.rkSt=rkSt0());RKST.forEach((n,j)=>{o[n]=Math.max(0,+T[i*k+j]||0)})});
     if(G.gm==='rak'&&$('#end').classList.contains('on'))$('#endRk').innerHTML=rkBilanz()}}}
-function rkLeave(){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);G.rk=null;G.rkTg=null;G.rkAl=null;G.rkMsg=null;G.rkPop=null;rkMenu(false);const b=$('#rkB');if(b)b.classList.remove('on')}
+function rkLeave(){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);G.rk=null;G.rkTg=null;G.rkAl=null;G.rkMsg=null;G.rkPop=null;G.rkHit=null;rkMenu(false);const b=$('#rkB');if(b)b.classList.remove('on')}
 // Großer Text am Matchende und Zeile im Ergebnis
 function rkOverText(pop,y){if(G.teams){const w=G.winTeam;bigText(w>=0?TEAMN[w]+' gewinnt!':'Unentschieden',w>=0?TEAMC[w][0]:'#e8ebf2','',pop,y);return}bigText(G.rw?(G.rw.tag==='DU'?'Sieg!':G.rw.name+' gewinnt!'):'Unentschieden',G.rw?G.rw.col:'#e8ebf2','',pop,y)}
 // ---- Siegesszene: Fällt die letzte Basis, fliegt die Kamera in Zeitlupe hin. Ablauf (echte Sekunden ab dem Fall):
@@ -7282,6 +7334,8 @@ function drawRk(){if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo')return;cons
   // Versorgungsabwurf: Wert und Landezeit bzw. wie lange die Kiste noch liegt
   const AD=R.A;if(AD&&ms&&!ms.out&&!R.over){ctx.textAlign='center';ctx.font='800 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const s='Versorgungsabwurf: '+AD.v+' Schrott – '+(AD.t<AD.T?'landet in '+Math.ceil(AD.T-AD.t):'verschwindet in '+Math.max(1,Math.ceil(AD.T+RKA.life-AD.t)))+' s';ctx.strokeText(s,sw/2,yy);ctx.fillStyle='#7fe7ff';ctx.fillText(s,sw/2,yy);yy+=20}
   if(G.rkMsg&&G.rkMsg.t>0){G.rkMsg.t-=dt;ctx.globalAlpha=clamp(G.rkMsg.t/.3,0,1);ctx.textAlign='center';ctx.font='700 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const yb=Math.min(sh*.72,sh-150);ctx.strokeText(G.rkMsg.txt,sw/2,yb);ctx.fillStyle=G.rkMsg.bad?'#ff9a8a':'#fff3c4';ctx.fillText(G.rkMsg.txt,sw/2,yb);ctx.globalAlpha=1}
+  // Rückmeldung zur eigenen Rakete (seit 0.26): Treffer grün, abgefangen rot, gemischt gelb; beim Eintreffen kurz größer
+  const HT=G.rkHit;if(HT&&HT.t>0&&HT.txt){HT.t-=dt;const k=1+.3*clamp((HT.t-2.3)/.3,0,1),yh=Math.min(sh*.72,sh-150)-(G.rkMsg&&G.rkMsg.t>0?24:0);ctx.globalAlpha=clamp(HT.t/.4,0,1);ctx.textAlign='center';ctx.font='800 '+Math.round(16*k)+'px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.strokeText(HT.txt,sw/2,yh);ctx.fillStyle=HT.n?(HT.x?'#ffd27a':'#9dff7a'):'#ff9a8a';ctx.fillText(HT.txt,sw/2,yh);ctx.globalAlpha=1}
   rkWsHud(me);ctx.restore();if(rkMenuOn()){G.rkMs=(G.rkMs||0)-dt;if(G.rkMs<=0){G.rkMs=.2;rkMenuSync()}}}
 // Lebensbalken über Kernen und beschädigten Bauwerken (je Bildausschnitt)
 function rkLabels(V){const R=G.rk;if(!R)return;const{c,vx,vw,p}=V;
@@ -7882,8 +7936,8 @@ function rkRender(dt){const R=G.rk,on=has3D&&G.gm==='rak'&&!!R&&!!G.map&&!!G.map
   rk3Arcs(dt);rkPStep(vdt);rkPDraw()}
 {const b=$('#rkB');if(b)b.addEventListener('click',()=>{unlock();rkMenu()})}
 function zmRender(dt){const on=G.gm==='zm'&&G.zm&&inGame();
-  if(!on){if(ZM.live.size){for(const[id,m]of ZM.live){m.g.visible=false;ZM.pool[m.pk].push(m)}ZM.live.clear()}if(ZM.st){for(const o of ZM.st)scene.remove(o.g);ZM.st=null;ZM.stKey=''}for(const k of['doors','wins'])if(ZM[k]){for(const o of ZM[k])scene.remove(o.g);ZM[k]=null}if(ZM.boxM){ZM.boxM.visible=false;ZM.boxM=null}if(ZM.boxC){for(const k in ZM.boxC)scene.remove(ZM.boxC[k]);ZM.boxC=null}if(ZM.dr&&ZM.dr.size){for(const o of ZM.dr.values())zDropFree(o);ZM.dr.clear()}if(ZM.dout&&ZM.dout.length){ZM.dout.forEach(zDropFree);ZM.dout=[]}return}
-  const ZS=G.zm,def=zmDef(),key=G.mi+':'+(ZS.st||[]).length;if(key!==ZM.stKey){if(ZM.st)for(const o of ZM.st)scene.remove(o.g);for(const k of['doors','wins'])if(ZM[k]){for(const o of ZM[k])scene.remove(o.g);ZM[k]=null}ZM.st=(ZS.st||[]).map(mkStation);if(def){ZM.doors=def.doors.map(mkDoor);ZM.wins=def.win.map(mkWin)}ZM.stKey=key;const pre=[];for(let ty=0;ty<4;ty++){const L=ZM.pool[ty*4]||(ZM.pool[ty*4]=[]);while(L.length<(ty?1:3)){const m=mkZombie(ty,0);m.g.visible=false;L.push(m)}pre.push(L[0])}try{for(const m of pre)m.g.visible=true;renderer.compile(scene,cams[0]);for(const m of pre)m.g.visible=false}catch(e){}}
+  if(!on){if(ZM.live.size){for(const[id,m]of ZM.live){m.g.visible=false;ZM.pool[m.pk].push(m)}ZM.live.clear()}const weg=[];if(ZM.st){for(const o of ZM.st)weg.push(o.g);ZM.st=null;ZM.stKey=''}for(const k of['doors','wins'])if(ZM[k]){for(const o of ZM[k])weg.push(o.g);ZM[k]=null}if(ZM.boxM){ZM.boxM.visible=false;ZM.boxM=null}if(ZM.boxC){for(const k in ZM.boxC)weg.push(ZM.boxC[k]);ZM.boxC=null}frei3d(weg);if(ZM.dr&&ZM.dr.size){for(const o of ZM.dr.values())zDropFree(o);ZM.dr.clear()}if(ZM.dout&&ZM.dout.length){ZM.dout.forEach(zDropFree);ZM.dout=[]}return}
+  const ZS=G.zm,def=zmDef(),key=G.mi+':'+(ZS.st||[]).length;if(key!==ZM.stKey){{const weg=[];if(ZM.st)for(const o of ZM.st)weg.push(o.g);for(const k of['doors','wins'])if(ZM[k]){for(const o of ZM[k])weg.push(o.g);ZM[k]=null}frei3d(weg)}ZM.st=(ZS.st||[]).map(mkStation);if(def){ZM.doors=def.doors.map(mkDoor);ZM.wins=def.win.map(mkWin)}ZM.stKey=key;const pre=[];for(let ty=0;ty<4;ty++){const L=ZM.pool[ty*4]||(ZM.pool[ty*4]=[]);while(L.length<(ty?1:3)){const m=mkZombie(ty,0);m.g.visible=false;L.push(m)}pre.push(L[0])}try{for(const m of pre)m.g.visible=true;renderer.compile(scene,cams[0]);for(const m of pre)m.g.visible=false}catch(e){}}
   const me=localPlayers()[0],t=G.time,pw=!!ZS.pow;
   for(const o of ZM.st){const u=o.g.userData;for(const sp of o.spin)sp.rotation.y+=dt*1.2;if(u.pap)u.pap.rotation.z+=dt*(pw?3:.2);if(u.lb)u.lb.visible=!!me&&Math.hypot(me.x-o.s.x,me.y-o.s.y)<560;if(u.beam)u.beam.material.opacity=.14+Math.sin(t*2)*.05+(ZS.box.t>0||ZS.box.ot>0?.2:0);
     if(u.top){u.top.color.lerp(pw?u.col:C('#2a2a2a'),Math.min(1,dt*3));u.scr.emissiveIntensity+=((pw?.9+Math.sin(t*6+o.s.k)*.15:.04)-u.scr.emissiveIntensity)*Math.min(1,dt*3);u.lt.intensity+=((pw?.9:0)-u.lt.intensity)*Math.min(1,dt*3)}
@@ -8500,7 +8554,7 @@ $('#acGo').addEventListener('click',async()=>{try{const r=await progFromCode($('
 setTimeout(()=>{if(SWGPU&&!localStorage.getItem('bd-swwarn')){$('#swWarn').classList.add('on');if(opt.gfx!=='schnell'){opt.gfx='schnell';try{saveOpt();applyGfx()}catch(e){}}}},2500);$('#swWarnX').addEventListener('click',()=>{$('#swWarn').classList.remove('on');try{localStorage.setItem('bd-swwarn','1')}catch(e){}});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.25.0-beta';
+const VERSION='0.26.0-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});
