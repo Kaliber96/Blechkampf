@@ -6,6 +6,7 @@
 // Seit 0.24: Einzelspiel mit eigener Aufstellung – Bots je Seite, Spielzeit, Start-Schrott und Basis-Leben frei wählbar (Abschnitt 10).
 // Seit 0.25: Rakete Inferno (Brandfeld), Rakete Magnet (klaut Schrott), Funkturm in der Kartenmitte, Match-Bilanz am Endbildschirm (Abschnitt 11).
 // Seit 0.26: Rückmeldung an den Schützen – „Hammer trifft: 640 Schaden“ bzw. „Hammer abgefangen!“ mit Ton, Schwarm in einer Zeile (Abschnitt 12).
+// Seit 0.26 auch: Balance (Inferno und Magnet halten 3 Abwehr-Treffer aus, Magnet klaut 50 %) in Abschnitt 11; Kampfroboter hängen nicht mehr vor dem Kern fest (Abschnitt 3b).
 // Prüft die Spiel-Logik (Software-Rendering, wenige FPS) – Spielgefühl und Balance kann dieser Test nicht beurteilen.
 const L=require('./lib.js');const{check,done}=L;
 // Schritte direkt in der Spiel-Logik vorspulen (schneller als in Echtzeit); f: Prüfung nach jedem Schritt, true = anhalten
@@ -171,20 +172,30 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   check(!st.al&&spaet==='TARNKAPPE ENTDECKT!','Alarm erst beim Entdecken: „Tarnkappe entdeckt!“',{vorher:st.al,danach:spaet,q:st.q});
   // Robo-Kapsel: landet in der Basis, 3 Kampfroboter steigen aus (Alarm), beschießen Bauwerke, stehen im Stand für die Gäste; nach 30 s ist der Akku leer
   await ruhe(p);
-  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS],foe=G.players.find(q=>q.rkS!==me.rkS);me.x=(R.sides[0].x+R.sides[1].x)/2;me.y=(R.sides[0].y+R.sides[1].y)/2;me.hp=me.st.maxHp=1e5;
+  // Kern vorher heilen: Seit 0.26 schießen festhängende Roboter auf den Kern, und nach den Raketen-Prüfungen oben hat er oft nur noch wenige hundert Leben (fiele er, wäre das Match vorbei)
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS],foe=G.players.find(q=>q.rkS!==me.rkS);me.x=(R.sides[0].x+R.sides[1].x)/2;me.y=(R.sides[0].y+R.sides[1].y)/2;me.hp=me.st.maxHp=1e5;s.hp=s.mhp;
     me.cash=250;__T.rk.Buy(me,3);const pr=s.slots.find(z=>z.b&&z.b.ty===3).b,hp0=Math.round(pr.hp);G.rkAl=null;foe.cash=550;__T.rk.Buy(foe,11,me.rkS);const r=R.R.find(q=>q.ty===6);
-    __T.rk.run(10*60,1/60,()=>r.dead);const D=(R.D||[]).filter(d=>!d.dead),ab=D.map(d=>Math.round(Math.hypot(d.x-s.x,d.y-s.y))),al=G.rkAl&&G.rkAl.txt;
+    __T.rk.run(10*60,1/60,()=>r.dead);const D=(R.D||[]).filter(d=>!d.dead),ab=D.map(d=>Math.round(Math.hypot(d.x-s.x,d.y-s.y))),al=G.rkAl&&G.rkAl.txt,k0=Math.round(s.hp);
     __T.rk.run(12*60,1/60);const hp1=Math.round(pr.hp),n12=(R.D||[]).filter(d=>!d.dead).length,snap=__T.rk.Snap().D.length;
-    __T.rk.run(20*60,1/60);return{n:D.length,ab,al,presse:[hp0,hp1],n12,snap,rest:(R.D||[]).filter(d=>!d.dead).length}});
+    const k1=Math.round(s.hp);__T.rk.run(20*60,1/60);return{n:D.length,ab,al,presse:[hp0,hp1],kern:[k0,k1],n12,snap,rest:(R.D||[]).filter(d=>!d.dead).length}});
   check(st.n===3&&st.ab.every(d=>d>=150&&d<=500),'Robo-Kapsel landet in der Basis: 3 Kampfroboter steigen aus',st);
   check(st.al==='KAMPFROBOTER IN DEINER BASIS!','Alarm „Kampfroboter in deiner Basis!“',st.al);
-  check(st.presse[1]<st.presse[0]&&st.n12>0&&st.snap===8*st.n12,'Kampfroboter beschießen Bauwerke; sie stehen im Stand für die Gäste',st);
+  // Seit 0.26 dürfen es auch Treffer am Kern sein: Kommen die Roboter nicht ans Bauwerk heran (Landung vor dem Kern, Presse dahinter), schießen sie nach 2 s auf den Kern
+  check((st.presse[1]<st.presse[0]||st.kern[1]<st.kern[0])&&st.n12>0&&st.snap===8*st.n12,'Kampfroboter beschießen Bauwerke (kommen sie nicht hin, den Kern); sie stehen im Stand für die Gäste',st);
   check(st.rest===0,'Nach 30 s ist der Akku leer: alle Kampfroboter weg',st);
   await ruhe(p);
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS);me.cash=2000;__T.rk.Buy(me,0);__T.rk.Buy(me,20);__T.rk.Buy(me,20);
     foe.cash=550;__T.rk.Buy(foe,11,me.rkS);const r=R.R.find(q=>q.ty===6);__T.rk.run(10*60,1/60,()=>r.dead);const n0=(R.D||[]).filter(d=>!d.dead).length;
     __T.rk.run(15*60,1/60);return{n0,n:(R.D||[]).filter(d=>!d.dead).length}});
   check(st.n0===3&&st.n<3,'Ein Geschützturm schießt Kampfroboter ab',st);
+  // Seit 0.26: Kampfroboter hängen nicht mehr fest. Drei Roboter stehen vor dem Kern, das einzige Bauwerk (Presse) steht dahinter.
+  // Bis 0.25 liefen sie gegen den Kern und schossen bis zum Ende ihres Akkus kein einziges Mal (in Bot-Messungen etwa jeder fünfte Einsatz).
+  await ruhe(p);
+  st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),s=R.sides[me.rkS],foe=G.players.find(q=>q.rkS!==me.rkS);me.x=(R.sides[0].x+R.sides[1].x)/2;me.y=(R.sides[0].y+R.sides[1].y)/2;me.hp=me.st.maxHp=1e5;
+    s.hp=s.mhp;me.cash=250;__T.rk.Buy(me,3);const pr=s.slots.find(z=>z.b&&z.b.ty===3).b,dx=s.x-pr.x,dy=s.y-pr.y,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l;R.D=[];R.did=R.did||1;
+    for(const k of[-1,0,1])R.D.push({id:R.did++,s:foe.rkS,to:me.rkS,own:foe.i,x:s.x+ux*170-uy*k*45,y:s.y+uy*170+ux*k*45,a:Math.atan2(-uy,-ux),hp:200,mhp:200,cd:.2,t:1,vx:0,vy:0,fT:-9,mv:0,sg:1,sk:0});
+    const h0=pr.hp,k0=s.hp;let t1=null,t=0;__T.rk.run(8*60,1/60,()=>{t+=1/60;if(t1==null&&(pr.hp<h0||s.hp<k0))t1=+t.toFixed(1);return false});const out={erster:t1,presse:Math.round(h0-pr.hp),kern:Math.round(k0-s.hp)};R.D=[];return out});
+  check(st.erster!=null&&st.erster<6&&st.kern+st.presse>0,'Kampfroboter vor dem Kern, Bauwerk dahinter: Sie schießen nach kurzer Zeit (auf den Kern), statt festzuhängen',st);
   // Versorgungsabwurf: Landeplatz im Mittelfeld, frei nach oben, begehbar, gerecht für beide Basen, nicht immer derselbe
   await ruhe(p);
   st=await p.evaluate(()=>{const G=__T.G(),R=G.rk,m=G.map,{GW,GH,CS,block}=__T.grid(),W=m.sz[0]*1.25,H=m.sz[1]*1.25,o={n:0,frei:0,geh:0,lo:1e9,diff:0,schnitt:0,mitte:0,orte:new Set()};
@@ -560,14 +571,23 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
     __T.rk.run(9*60,1/60,()=>R.F.length>0);const a2=G.rkAl&&G.rkAl.txt;foe.x=ms.x+150;foe.y=ms.y;foe.hp=foe.st.maxHp;const h=foe.hp;__T.rk.run(2*60,1/60);const d=Math.round(h-foe.hp);foe.x=600;foe.y=600;__T.rk.run(9*60,1/60);return{a1,a2,d,zonen:R.F.length}});
   check(st.a1==='INFERNO IM ANFLUG!'&&st.a2==='DEINE BASIS BRENNT!','Inferno auf die eigene Basis: Alarm beim Start und „Deine Basis brennt“ beim Einschlag',st);
   check(st.d===0,'Wer das Inferno gestartet hat, verbrennt nicht am eigenen Feuer',st);
-  // Magnet: 30 % vom Schrott jedes Spielers der getroffenen Seite (höchstens 500) gehen an den, der ihn gestartet hat
+  // Magnet: 50 % (bis 0.25: 30 %) vom Schrott jedes Spielers der getroffenen Seite (höchstens 500) gehen an den, der ihn gestartet hat
   const magnet=(von,cash)=>q5.evaluate(([von,cash])=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS),[a,b]=von==='ich'?[me,foe]:[foe,me];a.cash=400;__T.rk.Buy(a,13,b.rkS);a.cash=0;b.cash=cash;const r=R.R[R.R.length-1];
     let pa=a.cash,pb=b.cash,res=null;__T.rk.run(9*60,1/60,()=>{if(r.dead){res={vorher:pb,weg:pb-b.cash,dazu:a.cash-pa};return true}pa=a.cash;pb=b.cash;return false});return{...res,msg:G.rkMsg&&G.rkMsg.txt,al:G.rkAl&&G.rkAl.txt}},[von,cash]);
-  st=await magnet('ich',1000);
+  // 800 statt 1.000: Mit 50 % läge die Beute sonst über der Obergrenze von 500
+  st=await magnet('ich',800);
   // Das Einkommen im selben Bild kann beide Zahlen um 1 verschieben
-  check(st&&Math.abs(st.weg-Math.floor(st.vorher*.3))<=1&&Math.abs(st.dazu-Math.floor(st.vorher*.3))<=1&&/^Magnet: \+\d+ Schrott geklaut!$/.test(st.msg||''),'Magnet: 30 % vom Schrott des Gegners gehen an mich, mit Meldung',st);
+  check(st&&Math.abs(st.weg-Math.floor(st.vorher*.5))<=1&&Math.abs(st.dazu-Math.floor(st.vorher*.5))<=1&&/^Magnet: \+\d+ Schrott geklaut!$/.test(st.msg||''),'Magnet: 50 % vom Schrott des Gegners gehen an mich, mit Meldung',st);
   st=await magnet('gegner',5000);
   check(st&&st.weg>=499&&st.weg<=501&&/^Magnet! Dir wurden 500 Schrott geklaut$/.test(st.msg||'')&&st.al==='−500 SCHROTT!','Magnet auf mich mit 5.000 Schrott: höchstens 500 weg, Meldung und Alarm',st);
+  // Balance seit 0.26 (gemessen in Bot-Matches: Inferno wurde zu 45–57 % abgeschossen, der Magnet holte nur 50–80 Schrott pro Treffer):
+  // Inferno und Magnet halten 3 Treffer der Raketenabwehr aus (vorher 2) – die ersten beiden Treffer holen sie nicht herunter
+  st=await q5.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),fs=R.sides.find(s=>s.i!==me.rkS),foe=G.players.find(q=>q.rkS===fs.i),out={};
+    for(const k of[12,13]){me.cash=9999;__T.rk.Buy(me,k,fs.i);me.cash=0;const r=R.R.filter(q=>q.own===me.i).pop(),id=__T.rk.RKR[r.ty].id;
+      for(let i=0;i<2;i++)R.fs.push({rid:r.id,x:fs.x,y:fs.y,t:0,T:.1,s:fs.i,p:1,o:foe.i});__T.rk.run(30,1/60);const nach2={tot:!!r.dead,hp:r.hp};
+      R.fs.push({rid:r.id,x:fs.x,y:fs.y,t:0,T:.1,s:fs.i,p:1,o:foe.i});__T.rk.run(30,1/60);out[id]={nach2,nach3:!!r.dead}}
+    R.R=[];return out});
+  check(st.inferno&&!st.inferno.nach2.tot&&st.inferno.nach3&&st.magnet&&!st.magnet.nach2.tot&&st.magnet.nach3,'Inferno und Magnet überstehen zwei Abwehr-Treffer, der dritte holt sie herunter',st);
   // Funkturm: allein im Kreis 7 s → eingenommen (+100 Schrott, +3 Schrott pro Sekunde); Gegner allein: 7 s neutralisieren, 7 s einnehmen; beide drin: umkämpft
   await ruhe(q5);
   st=await q5.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),foe=G.players.find(q=>q.rkS!==me.rkS),W=7000,H=4375,ms=me.rkS;foe.x=600;foe.y=600;
@@ -608,7 +628,7 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   check(st.st.rl===77&&st.st.rs===33&&/77/.test(st.txt),'Gast: übernimmt die Zahlen vom Gastgeber und zeichnet die Bilanz neu',st.st);
   // Englisch: Bilanz und alle neuen Meldungen
   await q6.evaluate(()=>{__T.lang('en');const q=__T.rk.Snap();q.T=q.T.slice();q.T[0]=78;__T.rk.ApplySnap(q)});await q6.waitForTimeout(200);
-  st=await q6.evaluate(()=>{const T=__T.rk.Ws.Tr,m=['Setzt die Basis 10 s in Brand','Klaut den Gegnern 30 % ihres Schrotts','INFERNO IM ANFLUG!','MAGNET IM ANFLUG!','DEINE BASIS BRENNT!','Deine Basis brennt – noch 7 s','Magnet: +300 Schrott geklaut!',
+  st=await q6.evaluate(()=>{const T=__T.rk.Ws.Tr,m=['Setzt die Basis 10 s in Brand','Klaut den Gegnern 50 % ihres Schrotts','INFERNO IM ANFLUG!','MAGNET IM ANFLUG!','DEINE BASIS BRENNT!','Deine Basis brennt – noch 7 s','Magnet: +300 Schrott geklaut!',
       'Magnet: Die Gegner hatten keinen Schrott','Magnet! Dir wurden 500 Schrott geklaut','−500 SCHROTT!','FUNKTURM EINGENOMMEN!','FUNKTURM VERLOREN!','GEGNER HAT DEN FUNKTURM!','Funkturm umkämpft!','Funkturm gehalten · +3 Schrott/s','Funkturm neutralisieren …','Funkturm einnehmen: 45 %'].map(T);
     return{bilanz:document.querySelector('#endRk').innerText,m}});
   await q6.evaluate(()=>__T.lang('de'));
