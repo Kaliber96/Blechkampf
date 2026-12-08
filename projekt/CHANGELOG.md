@@ -1,5 +1,54 @@
 # Änderungsprotokoll
 
+## 0.35.0-beta – Titan-Kiste großzügiger; neue Bühne für Waffen und Skins; Admin-Menü sagt, warum ein Konto fehlt; Raketenkrieg: Heilen am Kern, klügere Bots
+
+**Anlass:**
+- Auftrag „Blechduell richtig gut machen“, achte Version. Wünsche von Kaliber96: in der eigenen Basis heilen können; Bots, die erst Verteidigung kaufen und dann öfter Raketen schießen; der „Kaufen“-Knopf, der am Handy auf anderen Knöpfen lag; ein komplett neuer Hintergrund für Waffen und Skins (die Waffe war dort schlecht zu sehen); mehr epische und legendäre Teile in der Titan-Kiste; und im Admin-Menü fehlten Geld und Juwelen eines Freundes („nicht erreichbar“).
+
+**Titan-Kiste: mehr Legendäres, kaum noch Seltenes**
+- Jedes Teil ist jetzt zu 40 % legendär, zu 50 % episch und zu 10 % selten – dazu wie bisher das sichere legendäre Teil. Gewöhnliche und ungewöhnliche Teile gab es auch vorher nicht; neu ist: Ist von der gewürfelten Stufe nichts mehr übrig, kommt die andere hohe Stufe dran, nie eine niedrige.
+- Gemessen (500 Kisten, neues Konto): bis 0.34 waren 43 % der Teile legendär und 18 % selten, jetzt 50 % und 9 %.
+- Wer schon fast alles besitzt, bekam bis 0.34 für 60.000 Münzen im Schnitt nur rund 1.250 Münzen, 32 Juwelen und Pass-Punkte. Jetzt wird jeder leere Teile-Platz zu 15–30 Juwelen: im Schnitt rund 140 Juwelen je Kiste. Viele Juwelen kündigt die Kiste beim Öffnen als episch (ab 50) bzw. legendär (ab 100) an.
+
+**Neuer Hintergrund für Waffen und Skins**
+- Arsenal und Inventar zeigen Waffen und Roboter jetzt auf einer Arcade-Bühne im Sonnenuntergang: große Sonne hinter der Bühne, Berge, ein leuchtendes Gitter als Boden. Drehteller, Lichtring und Strahlenfächer bleiben.
+- Auch dunkle Waffenskins (Carbon, Obsidian) heben sich vor der Sonne deutlich ab. Dass die Waffe in der Vorschau gar nicht zu sehen war, ließ sich im Testbrowser mit 0.34 nicht nachstellen (in allen gemessenen Fenstergrößen sichtbar).
+
+**Hauptmenü: Knopfreihe nach einem Match im Bild**
+- Die linke Spalte (Profil, Pass, Kisten, Arsenal, Optionen …) beginnt oben und bleibt beim Rollen stehen. Bis 0.34 rutschte sie neben der hohen Match-Auswahl nach unten: bei 1280 × 720 lag die untere Knopfreihe 16 Bildpunkte unter dem Bildrand, bei 1000 × 600 136.
+- In niedrigen Fenstern (bis 660 Bildpunkte hoch, z. B. Handy quer) fällt dafür der kleine Steuerungs-Hinweis unter dem Titel weg – sonst passte die Spalte mit dem Tagescode (ab Level 25) bei 1000 × 600 nicht ganz ins Bild.
+
+**Admin-Menü: Konto eines Freundes**
+- Antwortet ein Freund nicht, fragt das Menü ein zweites Mal mit mehr Zeit und prüft dann, ob sein Spiel überhaupt antwortet. Antwortet es, aber nicht auf die Admin-Anfrage, hat er fast sicher eine ältere Spielversion: Die Zeile sagt dann „antwortet nicht aufs Admin-Menü“ und darunter, was zu tun ist (Spiel aktualisieren) – ab 0.35 mit seiner Versionsnummer. Bis 0.34 stand in jedem Fall nur „nicht erreichbar“.
+- Auch „nicht erreichbar“ und „abgelehnt“ haben jetzt einen Satz dazu (Spiel im Vordergrund offen? Gegenseitig als Freunde eingetragen?).
+
+**Raketenkrieg: Heilen am eigenen Kern**
+- Wer verletzt am Kern der eigenen Basis steht (bis etwa 3 Schritte vor der Kernwand), kann sich jetzt für Schrott heilen: Taste E, am Controller X, am Handy der Knopf HEILEN an der Stelle von „Kaufen“. Bisher kamen verlorene Lebenspunkte im Raketenkrieg erst mit dem nächsten Leben zurück.
+- Preis: 1 Schrott je fehlendem Lebenspunkt, mindestens 20 (bei 40 von 100 Lebenspunkten also 60). Danach 10 Sekunden Pause.
+- Unten steht, was es kostet („Heilen · 60 Schrott [E]“), was fehlt („Heilen · 50 Schrott – noch 40 fehlen“) oder wie lange es noch dauert („Heilen wieder in 7 s“). Mit vollen Lebenspunkten und am Kern des Gegners erscheint nichts.
+- Wer schwer getroffen ist und nicht am eigenen Kern steht, bekommt einmal je Match den Tipp „Am eigenen Kern heilst du dich mit E – für Schrott“.
+- Online: Der Gast drückt E, der Gastgeber heilt und bucht ab; Meldung und Pause kommen beim Gast an.
+- Bots heilen sich auch, wenn sie verletzt an ihrem Kern stehen und genug Schrott übrig haben.
+
+**Raketenkrieg: Bots spielen planvoller**
+- Bots kaufen zuerst die Grundausstattung: Raketenabwehr, Geschützturm und Schrottpresse (fliegt schon eine Rakete heran, die Abwehr zuerst). Fehlt davon etwas, auch weil es zerstört wurde, sparen sie darauf.
+- Danach legen sie Schrott für ihre nächste Rakete zurück und kaufen Waffen am Ständer nur noch von dem, was darüber hinaus übrig ist. Dauert das Sparen zu lange, starten sie die teuerste Rakete, die sie gerade bezahlen können. Im Endspurt geht der Schrott in Raketen statt in Ausbau.
+- Gemessen (je 2 Partien, nur Bots, 10 Minuten vorgespult), Raketen je Bot-Seite und Minute: 1 gegen 1 von 0,96 auf 1,57; 3 gegen 3 von 2,6 auf 4,4; alle gegen alle von 0,80 auf 1,01. Waffenkäufe am Ständer (3 gegen 3, Gegnerseite): von 35 auf 2. Die erste Raketenabwehr stand im Schnitt nach rund 38 statt 74 Sekunden (1 gegen 1 und alle gegen alle).
+
+**Handy: „Kaufen“ liegt nie mehr auf anderen Knöpfen**
+- Hat man die Knöpfe unter „GUI anpassen“ vergrößert, lag „Kaufen“ an kleinen Handys auf „Nachladen“ und dem Fähigkeiten-Knopf (bis 32 Bildpunkte), der Fähigkeiten-Knopf auf dem Zielknopf (bis 51). Ein Tipper knapp neben die Mitte von „Kaufen“ löste dann die Fähigkeit aus. Beide Knöpfe suchen sich jetzt einen freien Platz, notfalls weiter weg vom Feuerknopf.
+
+**Tests**
+- Neue Prüfungen, die mit 0.34 fehlschlagen und mit 0.35 bestehen: `tests/belohnung.js` 2 (Titan-Anteile über 300 Kisten; viele Juwelen, wenn man alles besitzt), `tests/skins.js` 2 (Sonne auf der Bühne, volle und schnelle Grafik), `tests/online.js` 1 (Freund antwortet nicht aufs Admin-Menü: Zeile mit Grund statt „nicht erreichbar“), `tests/anzeige.js` 2 (linke Spalte im Bild, auch gerollt), `tests/touch.js` 2, `tests/raketen.js` 10 (Heilen, Bot-Einkauf).
+- Alter Spielstand (Münzen, Juwelen, Besitz, Waffen-Aufsätze, Kisten) lädt ohne Fehler.
+- `npm test`: 698 Prüfungen bestanden. Zwei davon (linke Spalte bei 1000 × 600 mit Tagescode) schlugen im Gesamtlauf zuerst fehl; nach dem Nachtrag (Hinweis in niedrigen Fenstern ausgeblendet) bestehen `tests/anzeige.js` (26), `tests/modi.js` (134) und `tests/feinschliff.js` (28) einzeln. Eine Prüfung in `tests/belohnung.js` war zu streng (eine Titan-Kiste kann jetzt nur aus Juwelen bestehen) und wurde angepasst.
+
+**Nicht geprüft / offen**
+- Echte Handys und Grafikkarten: Bühne und Menü nur im Testbrowser (ohne Grafikkarte) angesehen.
+- Admin-Menü mit dem Kumpel selbst: nicht geprüft, ob er wirklich eine ältere Version hat – die neue Zeile sagt es ihm jetzt.
+- Bot-Messung nur je 2 Partien pro Aufstellung, vorgespult ohne echten Gegner.
+- Ein Lauf von `tests/belohnung.js` brach einmal bei „Kisten öffnen in 3D“ ohne Fehlermeldung ab; der nächste lief durch. Ursache nicht geklärt.
+
 ## 0.34.0-beta – Englisch auch auf älteren iPhones; Symbole und Perk-Tafel vollständig; Esc schließt Fenster im Menü
 
 **Anlass:**

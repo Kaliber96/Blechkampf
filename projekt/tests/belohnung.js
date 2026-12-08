@@ -1,4 +1,6 @@
 // Tests für Belohnungen: Coins im Einzelspieler, Zombies-Belohnung und die Wochenliga (Ranked).
+// Seit 0.35 (Abschnitt 22): Titan-Kiste mit mehr legendären und weniger seltenen Teilen; wer alles besitzt, bekommt als Ersatz viele Juwelen.
+//   Mit 0.34 schlagen diese 2 Prüfungen fehl.
 // Aufruf: node tests/belohnung.js
 const L=require('./lib.js');const{check}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(150)}};
@@ -161,25 +163,29 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    check(grund.n==='Titan-Kiste'&&grund.gem>grund.mega*2&&grund.coin>=50000,'Die Titan-Kiste ist deutlich teurer als die Mega-Kiste',grund);
    check(grund.teile===10&&grund.skins===5&&grund.waffen===5&&grund.leg===8,'Zehn eigene Teile: 5 Skins und 5 Waffenskins, davon 8 legendär',grund);
    // 300 Würfe mit frischem Konto (nichts wird gutgeschrieben – es wird nur gewürfelt)
-   const w=await p.evaluate(()=>{const N=300,tb=(o)=>!!(__T.CATL[o.t]()[o.i]||{}).tb;let ohneLeg=0,ohneTb=0,ohneGem=0,niedrig=0,gMin=1e9,gMax=0,teile=0,doppelt=0,bp=0;
-     for(let n=0;n<N;n++){const R=__T.roll('t'),it=R.filter(r=>r.k==='i'),g=R.find(r=>r.k==='gem');if(!it.some(o=>__T.rarOf(o.t,o.i)==='l'))ohneLeg++;if(!it.some(o=>tb(o)&&__T.rarOf(o.t,o.i)==='l'))ohneTb++;
+   const w=await p.evaluate(()=>{const N=300,tb=(o)=>!!(__T.CATL[o.t]()[o.i]||{}).tb;let ohneLeg=0,ohneTb=0,ohneGem=0,niedrig=0,gMin=1e9,gMax=0,teile=0,doppelt=0,bp=0;const stufen={};
+     for(let n=0;n<N;n++){const R=__T.roll('t'),it=R.filter(r=>r.k==='i'),g=R.find(r=>r.k==='gem');for(const o of it)stufen[__T.rarOf(o.t,o.i)]=(stufen[__T.rarOf(o.t,o.i)]||0)+1;if(!it.some(o=>__T.rarOf(o.t,o.i)==='l'))ohneLeg++;if(!it.some(o=>tb(o)&&__T.rarOf(o.t,o.i)==='l'))ohneTb++;
        if(!g)ohneGem++;else{gMin=Math.min(gMin,g.v);gMax=Math.max(gMax,g.v)}for(const o of it){const r=__T.rarOf(o.t,o.i);if(r==='c'||r==='u')niedrig++;if((__T.CATL[o.t]()[o.i]||{}).bp)bp++}teile+=it.length;
        if(new Set(it.map(o=>o.t+o.i)).size!==it.length)doppelt++}
      let fremd=0,wuerfe=0;for(const k of['b','g','m'])for(let n=0;n<400;n++){wuerfe++;for(const o of __T.roll(k))if(o.k==='i'&&tb(o))fremd++}
-     return{N,ohneLeg,ohneTb,ohneGem,niedrig,gMin,gMax,schnitt:+(teile/N).toFixed(2),doppelt,bp,fremd,wuerfe}});
+     return{N,ohneLeg,ohneTb,ohneGem,niedrig,gMin,gMax,schnitt:+(teile/N).toFixed(2),doppelt,bp,fremd,wuerfe,leg:Math.round((stufen.l||0)/teile*100),selten:Math.round((stufen.r||0)/teile*100)}});
    check(w.ohneLeg===0&&w.ohneTb===0,'In jeder von 300 Titan-Kisten steckt ein legendäres Teil, das es nur dort gibt',w);
    check(w.ohneGem===0&&w.gMin>=20&&w.gMax<=45,'Juwelen sind immer dabei (20 bis 45)',{min:w.gMin,max:w.gMax});
    check(w.niedrig===0&&w.bp===0&&w.doppelt===0&&w.schnitt>=3,'Nur seltene, epische und legendäre Teile, nichts doppelt, keine Pass-Teile',w);
    check(w.fremd===0,'Kleine, Große und Mega-Kisten geben die Titan-Teile nie her (1.200 Würfe)',{fremd:w.fremd,wuerfe:w.wuerfe});
+   // Seit 0.35 (Wunsch: „mehr epische und legendäre Sachen, ab und zu mal eine seltene“): je Teil 40 % legendär, 50 % episch, 10 % selten – dazu das sichere
+   // legendäre. Gemessen mit 0.34 (2.932 Teile aus 500 Kisten): 43 % legendär, 18 % selten; mit 0.35: 50 % und 9 %.
+   check(w.leg>=45&&w.selten<=12,'Titan-Kiste: mindestens 45 % der Teile legendär, höchstens 12 % selten (300 Kisten)',{legendaer:w.leg+' %',selten:w.selten+' %'});
    // Wer schon alles Legendäre der Kiste hat, bekommt ein anderes legendäres Teil; wer alle hat, bekommt trotzdem eine volle Kiste
    const sat=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own);for(const o of __T.tbList())if(!P.own[o.t].includes(o.i))P.own[o.t].push(o.i);
      const a=__T.boxTop(),aTb=a?!!(__T.CATL[a.t]()[a.i]||{}).tb:null,aR=a&&__T.rarOf(a.t,a.i);
      for(const c of __T.CATS){const L=__T.CATL[c.k]();P.own[c.k]=L.map((x,i)=>i)}const b=__T.boxTop();
      // 300 Kisten: Ob Münzen dabei sind, entscheidet der Zufall (ohne Münzen etwa jede 74. Kiste). Bis 0.34 sah der Test nur eine Kiste an und schlug dann ab und zu fehl.
-     let teile=0,muenzen=0,punkte=0,juwelen=0,minArten=9;for(let n=0;n<300;n++){const k=new Set(__T.roll('t').map(r=>r.k));if(k.has('i'))teile++;if(k.has('c'))muenzen++;if(k.has('tok'))punkte++;if(k.has('gem'))juwelen++;minArten=Math.min(minArten,k.size)}
-     const gift=__T.giftItem();P.own=JSON.parse(alt);return{aTb,aR,b,N:300,teile,muenzen,punkte,juwelen,minArten}});
+     let teile=0,muenzen=0,punkte=0,juwelen=0,minArten=9,jSumme=0;for(let n=0;n<300;n++){const R=__T.roll('t'),k=new Set(R.map(r=>r.k)),g=R.find(r=>r.k==='gem');if(g)jSumme+=g.v;if(k.has('i'))teile++;if(k.has('c'))muenzen++;if(k.has('tok'))punkte++;if(k.has('gem'))juwelen++;minArten=Math.min(minArten,k.size)}
+     const gift=__T.giftItem();P.own=JSON.parse(alt);return{aTb,aR,b,N:300,teile,muenzen,punkte,juwelen,minArten,jSchnitt:Math.round(jSumme/300)}});
    check(sat.aTb===false&&sat.aR==='l','Sind die legendären Teile der Kiste schon da, ist ein anderes legendäres sicher',{aTb:sat.aTb,aR:sat.aR});
-   check(sat.b===null&&sat.teile===0&&sat.minArten>=2&&sat.juwelen===300&&sat.punkte>=290&&sat.muenzen>=270,'Besitzt man alles, gibt die Kiste Münzen, Pass-Punkte und Juwelen – ohne Fehler (300 Kisten)',sat);
+   // Seit 0.35: Jeder leere Teile-Platz wird zu 15–30 Juwelen; selten besteht eine Kiste dann nur aus Juwelen (gemessen: 1 von 300), deshalb minArten>=1. Bis 0.34 gab es dafür Pass-Punkte oder Münzen – im Schnitt 32 Juwelen je Kiste.
+   check(sat.b===null&&sat.teile===0&&sat.minArten>=1&&sat.juwelen===300&&sat.muenzen>=270&&sat.jSchnitt>=100,'Besitzt man alles, gibt die Kiste viele Juwelen (im Schnitt über 100) und Münzen – ohne Fehler (300 Kisten)',sat);
    const aus=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own),tb=o=>!!(__T.CATL[o.t]()[o.i]||{}).tb;const tag=__T.dailyOffers().filter(tb).length;
      for(const k of['s','h']){const L=__T.CATL[k]();P.own[k]=L.map((x,i)=>i).filter(i=>!(L[i]||{}).tb)}const g=__T.giftItem();const r={tag,gift:g,s:P.own.s.length};P.own=JSON.parse(alt);return r});
    check(aus.tag===0&&aus.gift===null,'Titan-Teile stehen nicht im Tagesshop und kommen nicht als Geschenk',aus);

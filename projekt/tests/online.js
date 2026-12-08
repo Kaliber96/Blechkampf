@@ -4,6 +4,7 @@
 // Der Testserver ist bewusst so streng wie der öffentliche Dienst: Wer ihm eine Nachricht mit unbekanntem Aufbau schickt, fliegt raus.
 // (Genau daran scheiterten bis 0.12.1 Freundesanfragen und Lobby-Beitritt – der gutmütige Testserver hatte es durchgehen lassen.)
 // Die Prüfung gegen den echten Dienst macht tests/dienst.js.
+// Seit 0.35 dazu (Abschnitt 12b): Hinweis im Admin-Menü, wenn der Freund nicht auf die Admin-Anfrage antwortet. Mit 0.34 schlägt genau diese 1 Prüfung fehl.
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
 (async()=>{
@@ -168,6 +169,14 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const bad2=await B.p.evaluate(async sgA=>{const q=async x=>{const d=await __T.frAsk('AAAAAA',{...__T.frMe(),t:'adm',op:'set',v:{co:5,ge:5,lv:5},...x},15000);return d&&d.t};return[await q({ak:'420z',sg:'420z'}),await q({sg:sgA}),await q({sg:await __T.admSign('x')})]},fremd.fuerBen);
   const stillA=await A.p.evaluate(()=>[__T.PROG.coins,__T.gems(),__T.admAcc().lv]);
   check(bad2.join()==='no,no,no'&&stillA.join()===realA.join(),'Ohne Admin-Schlüssel: früherer Code und abgefangene Unterschrift werden abgelehnt',[bad2,stillA]);
+  // Seit 0.35: Antwortet der Freund zwar (Online-Punkt), aber nicht auf die Admin-Anfrage – so verhält sich eine ältere Spielversion –, sagt die Zeile das
+  // samt Rat, statt nur „nicht erreichbar“. Bens Spiel überhört dafür hier die Admin-Anfrage (Kurznachricht im Verbindungswunsch und Direktverbindung). Mit 0.34 schlägt genau diese Prüfung fehl.
+  await A.p.evaluate(()=>document.querySelector('#admDone').click());
+  await B.p.evaluate(()=>{const P=__T.FR.peer,e=P.emit;window.__frAlt=e;P.emit=function(ev,c){if(ev==='connection'&&c){const b=c.metadata&&c.metadata.bd,m=b&&b.m;if(m&&m.t==='adm')return true;const ce=c.emit;c.emit=function(n,d){if(n==='data'&&d&&d.t==='adm')return true;return ce.apply(this,arguments)}}return e.apply(this,arguments)}});
+  await A.p.evaluate(()=>__T.openAdm('acc'));
+  const altZ=await wait(A.p,()=>{const r=document.querySelector('#admAccL .admrow[data-k=BBBBBB]'),t=r&&r.textContent.replace(/\s+/g,' ');return t&&/antwortet nicht aufs Admin-Menü/.test(t)&&/aktualisieren/.test(t)&&t},45000);
+  check(!!altZ,'Freund mit älterer Version: Zeile sagt „antwortet nicht aufs Admin-Menü“ und rät zum Aktualisieren',altZ||await A.p.evaluate(()=>{const r=document.querySelector('#admAccL .admrow[data-k=BBBBBB]');return r&&r.textContent.replace(/\s+/g,' ').slice(0,160)}));
+  await B.p.evaluate(()=>{__T.FR.peer.emit=window.__frAlt;window.__frAlt=null});
   await A.p.evaluate(()=>document.querySelector('#admDone').click());
 
   console.log('\n12c · Admin-Kräfte als Gast in einer fremden Lobby');

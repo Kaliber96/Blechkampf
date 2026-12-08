@@ -47,14 +47,22 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   2,4 m zur Mündung der Waffe hin versetzt (`bulOff`, `gunTip`). Wer Kugeln anders aussehen lassen will, ändert die Zeichnung, nie die Flugbahn.
   Bei Änderungen an Kugeln, Aufsätzen, Weste oder Helm: `node tests/waffen.js`.
 - Touch-Steuerung (Handy, Tablet): Lage und Größe der Knöpfe hängen an der Fenstergröße und an der eigenen Anordnung („GUI anpassen“). Ein Tipper geht an das Ziel,
-  dem der Finger am nächsten ist (`pointerdown`). „Öffnen/Kaufen“ sucht sich einen freien Platz (`useSpot`), die Waffenplätze im Zombie-Modus ebenso (`zmRow`);
-  wer einen neuen Knopf einbaut, trägt ihn in beiden Listen ein. Meldungen (`toast`) stehen im Match über der Waffenanzeige.
+  dem der Finger am nächsten ist (`pointerdown`). „Öffnen/Kaufen“ sucht sich einen freien Platz (`useSpot`), der Fähigkeiten-Knopf ebenso (`abSpot`), die
+  Waffenplätze im Zombie-Modus auch (`zmRow`). Ist rund um den Feuerknopf nichts frei (z. B. mit vergrößerten Knöpfen), sucht `hudPlatz` weiter.
+  Wer einen neuen Knopf einbaut, trägt ihn in allen drei Listen ein. Meldungen (`toast`) stehen im Match über der Waffenanzeige.
   Bei Änderungen an Knöpfen, Anzeigen im Match, Basis-Menü oder Upgrade-Karten: `node tests/touch.js` (sieben Fenstergrößen, echte Berührungen).
 - Controller: Jedes Fenster hat einen vorgewählten Knopf (`GPDEF`) und einen Knopf für B (`GPBACK`). Erscheinen Knöpfe erst einen Augenblick später
   (Upgrade-Karten, „Weiter“ nach der Kiste), holt `gpMenu` die Vorauswahl nach (`PAD.pend`). Ein Fenster ohne Knopf (Kiste) bekommt A von Hand in `gpMenu`. Der Kasten für Einladung und Update-Angebot (`#invPop`) ist kein `.ov`-Fenster: `gpLayer` gibt ihn dem Controller, sobald ein Fenster offen ist (im laufenden Match nicht), A und B zählen dort erst nach 0,7 s (`gpPopZu`).
   Texte, die Tasten nennen, brauchen eine Fassung für Controller (`gpBtn`, im Tutorial das Feld `gp`). Bei Änderungen daran: `node tests/controller.js`.
 - Esc im Hauptmenü schließt das oberste Fenster über denselben Knopf wie B am Controller (`GPBACK`, `escMenu`). Die Lobby ist ausgenommen.
 - Kiste: Ein Tipper zählt erst, wenn der gezeigte Gewinn aufgedeckt ist (`BX.auf`), spätestens nach 2,5 s. Tests tippen deshalb erst nach dem Aufdecken weiter.
+- Titan-Kiste (seit 0.35): Seltenheit je Teil in `boxItem` (40/50/10 % legendär/episch/selten); ist nichts mehr übrig, gibt `boxRoll` je leerem Platz 15–30 Juwelen.
+  Geprüft in `tests/belohnung.js` (Abschnitt 22, Anteile über 300 Kisten – Grenzen mit Abstand zum Zufall wählen).
+- Admin-Menü, Konto eines Freundes (seit 0.35): `admLoad` fragt zweimal, dann per Ping; antwortet nur der Ping, steht „antwortet nicht aufs Admin-Menü“ (`admWhy`).
+  `frMe` schickt die eigene Version mit (`v`). Geprüft in `tests/online.js` (12b; dort überhört Bens Spiel die Anfrage über `FR.peer.emit`).
+- Bühne für Waffen und Skins (seit 0.35): Sonnenuntergang mit Sonne (`GLK.sunM`, in den Strahlen-Gruppen), Gitterboden und Bergen; `__T.sk.buehne()` meldet `sonne`.
+  Der Testbrowser rendert ohne Grafikkarte in niedriger Stufe – für Fotos wie auf echten Geräten `L.open({txs:2})`.
+- Hauptmenü: Die linke Spalte klebt oben (`position:sticky`), damit sie neben der hohen Match-Auswahl im Bild bleibt; geprüft in `tests/anzeige.js` (Abschnitt 6).
 - Englisch: Die Zeichenfläche übersetzt jeden gemalten Text als Ganzes. Wer einen Namen vor dem Malen verändert (Großbuchstaben, Kürzen, Umbrechen), übersetzt ihn
   vorher selbst mit `tr(...)`; für schon übersetzte, umbrochene Texte gibt es den Schalter `I18N.roh` (Perk-Tafel). Die Symbole der Fähigkeiten müssen auch als
   eigenes Bild gültig sein (keine doppelte Angabe im selben Teil, z. B. `${SW}` und dahinter noch einmal `stroke-width`). Die Reiter im Arsenal und im Shop rechnen ihre
@@ -63,6 +71,10 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   sonst das ganze Spiel nicht. Farben mit `color-mix()` brauchen direkt hinter ihrer Regel einen Rückfall in `@supports not (color:color-mix(in srgb,red,blue)){…}`,
   Angaben mit `cqw`/`cqh` davor eine Angabe, die jeder Browser versteht, `@container`-Regeln einen Rückfall in `@supports not (container-type:inline-size){…}`.
   Bei Änderungen an Übersetzung, Farben oder solchen Regeln: `node tests/altgeraete.js` (stellt ein älteres iPhone nach; ein echtes ersetzt das nicht).
+- Raketenkrieg: Heilen am eigenen Kern (`RKHEAL`, `rkHealWhy`, `rkHealBuy`) hängt an derselben Taste wie die Waffenständer – nah an einem Ständer kauft E die
+  Waffe, sonst heilt E. Der Gast schickt nur den Tastendruck (`NET.uc`), der Gastgeber heilt und meldet es mit Ereignis 40 (`rkPlayEv` nimmt 20–47).
+  Bots kaufen zuerst Turm, Abwehr und Presse (`rkBotNeed`) und legen Schrott für ihre nächste Rakete zurück (`rkBotSave`), bevor sie eine Waffe am Ständer kaufen.
+  Bei Änderungen daran: `node tests/raketen.js` (Abschnitte 13 und 14) und `node tests/raketen-online.js`.
 - Countdown: Die Lage von Karten-Schild, großer Zahl und Ereignis-Karte kommt aus `cdLay()` (unter Punkteanzeigen und Uhr, siehe `HUDDY`); geprüft in `tests/touch.js`.
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).

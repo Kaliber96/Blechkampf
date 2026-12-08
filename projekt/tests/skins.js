@@ -62,15 +62,17 @@ const fertig=async p=>{let th=null;for(let i=0;i<160;i++){th=await p.evaluate(()
     // Seit 0.27: eigene Bühne mit Drehteller; Boden und Wand ohne Filmlook-Tonung (die machte die Farben blass).
     // Seit 0.31 (Wunsch: neuer Hintergrund für Skins und Waffenskins): Showbühne in tiefem Violettblau, Lichtring um den Drehteller und
     // ein Strahlenfächer hinter Roboter oder Waffe (in der Farbe der Seltenheit).
+    // Seit 0.35 (Wunsch: Hintergrund komplett neu): Arcade-Bühne im Sonnenuntergang – vor dem Strahlenfächer steht eine große Retro-Sonne genau hinter
+    // Roboter oder Waffe. Mit 0.34 schlägt diese Prüfung fehl (keine Sonne).
     const b1=await p.evaluate(()=>__T.sk.buehne());
-    check(b1.hell===1&&b1.platte===true&&b1.ring===true&&b1.strahlen===true&&b1.boden===false&&b1.wand===false,`${name}: Arsenal zeigt die Showbühne mit Drehteller, Lichtring und Strahlenfächer`,b1);
+    check(b1.hell===1&&b1.platte===true&&b1.ring===true&&b1.strahlen===true&&b1.sonne===true&&b1.boden===false&&b1.wand===false,`${name}: Arsenal zeigt die Bühne mit Drehteller, Lichtring, Strahlenfächer und Sonne`,b1);
     await p.evaluate(()=>{const b=document.querySelector('#arsenal [data-w="4"]');b&&b.click()});await p.waitForTimeout(600);
     await p.evaluate(()=>{const b=document.querySelector('#aTabs [data-v="v"]');b&&b.click()});await p.waitForTimeout(700);const a2=await p.evaluate(()=>__T.sk.am());
     check(!!a2&&!a2.base,`${name}: Reiter „Panzer“ zeigt den Roboter`,a2);
     await p.evaluate(()=>document.querySelector('#aDone').click());await p.waitForTimeout(400);
-    // Kiste öffnen nutzt denselben Raum dunkel: dort keine Platte, kein Lichtring, kein Strahlenfächer, Boden und Wand wie bisher
+    // Kiste öffnen nutzt denselben Raum dunkel: dort keine Platte, kein Lichtring, kein Strahlenfächer, keine Sonne, Boden und Wand wie bisher
     await p.evaluate(()=>__T.openBox('b',[{k:'c',v:50}]));await p.waitForTimeout(1500);const b2=await p.evaluate(()=>__T.sk.buehne());
-    check(b2.hell===0&&b2.platte===false&&b2.ring===false&&b2.strahlen===false&&b2.boden===true&&b2.wand===true,`${name}: beim Kisten-Öffnen bleibt der Raum dunkel wie bisher (ohne Platte, Lichtring und Strahlenfächer)`,b2);
+    check(b2.hell===0&&b2.platte===false&&b2.ring===false&&b2.strahlen===false&&b2.sonne===false&&b2.boden===true&&b2.wand===true,`${name}: beim Kisten-Öffnen bleibt der Raum dunkel wie bisher (ohne Platte, Lichtring, Strahlenfächer und Sonne)`,b2);
     await p.evaluate(()=>{document.querySelector('#box').classList.remove('on')});await p.waitForTimeout(500);
     check(t.errs.length===0,`${name}: keine JavaScript-Fehler`,t.errs.slice(0,5));await t.close()}
   // Im Match: eigene Waffe mit Skin in der Ich-Ansicht, Bots mit Waffenskins
