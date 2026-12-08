@@ -1,5 +1,76 @@
 # Änderungsprotokoll
 
+## 0.31.0-beta – Shop mit großen, scharfen Bildern und neuer Bühne; Kugeln kommen aus der Waffe; Aufsätze wirken bei Pump und Scharfschützengewehr
+
+**Wunsch von Kaliber96:**
+- „Am meisten stört mich auch der Shop“: Icons, die man erkennt (größer, schärfer). Kein harter Übergang mehr zwischen der Liste links und der Vorschau rechts. Ein richtig guter neuer Hintergrund für Skins und Waffenskins.
+- Kugeln sollen wirklich aus der Waffe kommen, nicht aus dem Mund oder aus der Mitte des Körpers.
+- Griffe und Kompensatoren sollen wirken. Weste und Helm sollen auch in Gun Game und Zombies wirken.
+- Auftrag „Blechduell richtig gut machen“, vierte Version.
+
+**Shop, Inventar und Arsenal: Bilder, die man erkennt**
+- Bis 0.30 waren die Vorschaubilder 128 × 128 Bildpunkte groß (Waffenskins 256 × 128) und hatten einen hellen Kasten als Hintergrund, der bis an den Rand reichte. In der Liste waren sie 58 Bildpunkte breit zu sehen.
+- Jetzt werden sie mit 256 × 256 Bildpunkten gezeichnet (Waffenskins 512 × 256). Mit der Grafikstufe „Schnell“, auf Geräten, die weniger als 4 GB Arbeitsspeicher melden, und 14 Tage nach einem Grafik-Ausfall sind es 192 × 192 (Waffenskins 384 × 192).
+- Die Bilder sind freigestellt: Der Hintergrund ist durchsichtig, die Farbe dahinter kommt von der Kachel. Eine dunkle Kontur und ein weicher Schatten heben das Teil ab.
+- Jedes Teil wird vor dem Zeichnen ausgemessen und füllt dann sein Bild aus. Bis 0.30 galt ein fester Ausschnitt; er schnitt Antennen und die Enden langer Waffen ab.
+- Die Bilder entstehen auf einer eigenen Zeichenfläche mit Kantenglättung. Sie sind damit auch dann scharf, wenn das Spiel selbst gerade grob auflöst.
+- In der Liste sind die Bilder etwa doppelt so groß zu sehen. Gemessen im Fenster eines kleinen Handys im Querformat (640 × 360): 112 statt 58 Bildpunkte breit, dafür zwei statt drei Kacheln je Reihe. Im größeren Handy-Fenster (844 × 390): 99 statt 58 Bildpunkte, drei statt vier Kacheln je Reihe. Waffenskins: 122 × 61 statt 84 × 42 (im größeren Fenster 174 × 87).
+- Das große Angebot im Tagesshop hat ein eigenes Bild mit 384 × 384 Bildpunkten (sonst 288 × 288). Bis 0.30 wurde dort das kleine Bild vergrößert gezeigt und war unscharf. Zu sehen ist es mit 120 statt 66 Bildpunkten Breite (im größeren Fenster 172).
+- Spuren zeigen in der Liste einen Schweif, der dünner wird und ausläuft, statt eines 12 Bildpunkte hohen Strichs.
+- Die Bilder werden als WebP gespeichert statt als PNG. Alle 117 Bilder zusammen sind 1,9 MB groß. Die 116 Bilder von 0.30 waren 3,6 MB groß, obwohl sie nur ein Viertel der Bildpunkte hatten.
+
+**Kein harter Schnitt mehr zwischen Liste und Vorschau**
+- Bis 0.30 war die Liste eine Fläche von ganz oben bis ganz unten, mit einer geraden Kante zur Vorschau.
+- Jetzt liegt sie als Karte über der Bühne: runde Ecken, ein Rahmen, ein Schatten und 12 Bildpunkte Abstand zum Bildrand. Die Bühne ist ringsum zu sehen. Im Hochformat liegt die Karte unten.
+
+**Neue Bühne für Skins und Waffenskins**
+- Statt der hellblauen Bühne steht der Roboter jetzt auf einer Showbühne in tiefem Violettblau, mit Lichtern in Pink, Blau und Türkis. Der Boden glänzt.
+- Der Drehteller ist dunkles Blech mit hellen Nieten. Um ihn läuft ein Lichtring aus 28 leuchtenden Strichen.
+- Hinter dem Roboter oder der Waffe dreht sich langsam ein Strahlenfächer. Lichtring und Strahlenfächer leuchten in der Farbe der Seltenheit; ohne Seltenheit in kühlem Weißblau. Bei hoher Grafik spiegelt sich der Fächer blass im Boden.
+- Roboter und Waffen heben sich davon klar ab. Die helle Bühne hatte fast dieselbe Farbe wie die Liste daneben.
+- Der Raum beim Öffnen einer Kiste bleibt dunkel wie bisher.
+
+**Zwei Überdeckungen auf kleinen Handys behoben**
+- **Kopfzeile von Inventar und Arsenal:** Die Münzanzeige lag über dem Titel, wenn beides nicht nebeneinander passte. Auf einem kleinen Handy im Querformat (640 × 360) war das schon bei normalem Kontostand so: Das Wort „Inventar“ und die Anzeige überdeckten sich um rund 30 Bildpunkte. Mit 5 Millionen Münzen waren es 77 Bildpunkte, und es traf auch größere Fenster. Jetzt rutscht die Anzeige in eine eigene Zeile, wenn der Platz nicht reicht. Reicht er, bleibt alles in einer Zeile.
+- **Tagesshop:** In schmalen Kacheln überdeckten sich die Schilder „Nur hier“ und der Rabatt – auf einem Handy mit 360 Bildpunkten Breite im Hochformat um rund 10 Bildpunkte, im Querformat (640 × 360) um bis zu 20. Jetzt sind beide Schilder in schmalen Kachelreihen etwas kleiner und haben Abstand. Gemessen in fünf Fenstergrößen auf Deutsch und Englisch: überall mindestens 4 Bildpunkte Abstand. Browser von vor 2022 kennen die dafür nötige Abfrage nicht; dort bleibt es wie bisher.
+
+**Was die neuen Bilder kosten**
+- Ein Bild zu zeichnen dauert länger als bisher: Es ist viermal so groß, wird vorher ausgemessen und bekommt Kontur und Schatten. Das Spiel zeichnet deshalb höchstens zwei Bilder je Bild des Spiels, das zweite nur, wenn das erste schnell ging.
+- Gemessen im Testbrowser, je drei Durchläufe. Er hat keine Grafikkarte und rechnet die Grafik im Prozessor; auf einem Gerät mit Grafikkarte ist es nicht gemessen. Bis alle Bilder einer Ansicht da sind, vergehen im PC-Fenster (1280 × 720): im Shop 6,0 statt 4,5 Sekunden (16 Bilder), bei den Skins im Inventar 7,9 statt 5,0 Sekunden (44 Bilder), bei den Waffenskins 4,2 statt 2,0 Sekunden (38 Bilder). Im Handy-Fenster (844 × 390): 5,2 statt 4,5, 6,0 statt 3,5 und 3,3 statt 1,5 Sekunden.
+- Die Bilder erscheinen dabei eins nach dem anderen, die Liste lässt sich sofort bedienen. Einmal gezeichnete Bilder bleiben bis zum Schließen des Spiels erhalten.
+- Der längste Hänger beim Öffnen des Shops ist so lang wie bisher: im Testbrowser rund 1,6 Sekunden in beiden Fassungen.
+- Grafikspeicher: Alle Reiter des Shops einmal angesehen belegen in zwei Testläufen 48 und 28 MB mehr (0.30: 42 MB; die Prüfung erlaubt 80 MB). Der Wert schwankt von Lauf zu Lauf.
+- Angezeigt belegen die größeren Bilder mehr Arbeitsspeicher. Gerechnet, nicht gemessen: bis zu 20 MB je Reiter statt 5 MB.
+- Zeichenflächen und Zwischenspeicher der Vorschaubilder gibt das Spiel wieder frei, sobald alle Bilder fertig sind.
+
+**Kugeln kommen aus der Waffe**
+- Bis 0.30 wurden Kugeln auf der Ziellinie vor der Körpermitte gezeichnet. Bei anderen Robotern sah das aus wie „aus dem Mund“. In der eigenen Ich-Sicht kamen sie mittig von unten, obwohl die Waffe rechts unten im Bild ist. Dazu ragte der Leuchtschweif in den ersten Bildern nach hinten durch den Roboter.
+- Jetzt erscheint die gezeichnete Kugel sofort an der Mündung: bei anderen Robotern an der Waffe rechts am Körper, in der eigenen Ich-Sicht rechts unten an der Waffe, beim Zielen in der Bildmitte. Kugel und Leuchtschweif wachsen aus der Mündung heraus. Auf den ersten 2,4 m läuft die Kugel in gerader Linie auf ihre echte Bahn.
+- Das Mündungsfeuer anderer Roboter sitzt jetzt an der Mündung statt vor der Körpermitte.
+- Geändert ist nur die Zeichnung. Die Kugel fliegt weiter von der Mitte aus genau dorthin, wohin gezielt wird. Getroffen wird, wo sie wirklich ist. Der Test prüft das mit.
+- Eine Kugel, die von einer Wand abgeprallt ist, wird nicht mehr versetzt. Sonst sähe ein Abpraller, der dicht an seinem Schützen vorbeifliegt, kurz wie ein neuer Schuss aus der Waffe aus.
+- Online sieht der Gast dasselbe wie der Gastgeber. Splitter und die Kugeln von Geschützen und Kampfrobotern sind ausgenommen: Sie kommen nicht aus der Waffe eines Spielers.
+
+**Aufsätze wirken bei Pump und Scharfschützengewehr**
+- Bis 0.30 änderten Visier, Kompensator, Griff und Laser bei diesen beiden Waffen nichts an der Streuung, obwohl im Arsenal zum Beispiel „−30 % Streuung“ steht und die Aufsätze Münzen kosten. Die Garbe der Pump beachtete die Aufsätze nicht, und das Scharfschützengewehr hatte keine Streuung, die sich verringern ließe.
+- **Pump:** Die Aufsätze machen die Garbe jetzt enger. Gemessen: ohne Aufsätze unverändert (Garbe 0,07), nur mit Vordergriff 0,055 (−20 %), mit Holo-Visier (−40 %), Kompensator (−30 %) und Laser (−30 %) zusammen 0,02 (−71 %).
+- **Scharfschützengewehr:** Aus der Hüfte streut es jetzt leicht (bis 0,02, wie die Pistolen). Zielfernrohr (−60 %), Kompensator und Laser verringern das zusammen auf 0,004. Beim Zielen trifft es weiter punktgenau. Der Text im Arsenal sagt das jetzt dazu: „Punktgenau nur beim Zielen.“
+- Bei allen anderen Waffen wirken die Aufsätze wie bisher (geprüft an der AK-47).
+- **Das ändert die Balance ein wenig:** Wer mit dem Scharfschützengewehr aus der Hüfte schießt, trifft auf weite Entfernung nicht mehr sicher. Bots zielen nie durchs Visier, sie treffen damit also etwas ungenauer. Eine Pump mit drei Aufsätzen hält ihre Kugeln auch auf mittlere Entfernung zusammen; ihr Schaden nimmt mit der Entfernung weiter ab wie bisher.
+
+**Weste und Helm zählen auch in Gun Game und Zombies**
+- Bis 0.30 setzten beide Spielarten beim Austauschen der Waffe auch Weste und Helm auf „keine“. Die gekaufte Ausrüstung wirkte dort nicht.
+- Jetzt bleiben die eigene Weste und der eigene Helm erhalten. Gemessen im Gun Game mit der Weste „Kampfpanzer“ (26 % weniger Schaden) und einem Helm (Kopftreffer nur +10 % statt +35 %): Ein Treffer mit 50 Schaden macht 37, ein Kopftreffer mit 40 Schaden 32,6 statt 54.
+- In Zombies gilt dasselbe für die Weste. Der Helm ändert dort nichts, weil Zombies keine Kopftreffer landen.
+- Bots auf „Normal“ tragen weiter weder Weste noch Helm. Bots auf „Schwer“ behalten im Gun Game ihre Weste. Blitz bleibt bei einem Treffer gleich Abschuss.
+
+**Tests**
+- Neue Testdatei `tests/waffen.js` mit 33 Prüfungen in 4 Abschnitten: Aufsätze, Kugeln aus der Waffe, Weste und Helm im Gun Game, Weste und Helm in Zombies. Gegenprobe mit 0.30: 19 der 33 Prüfungen schlagen fehl. Es bestehen dort nur die Gegenproben, die Starts und „keine Fehler“.
+- `tests/skins.js` hat 15 neue oder geänderte Prüfungen (zusammen 48): Größe und Freistellung der Bilder, Größe in der Liste, Liste als Karte, Bilder der Waffenskins, Lichtring und Strahlenfächer der Bühne, eigenes Bild für das große Tagesangebot, Schilder im Tagesshop, Kopfzeile bei 5 Millionen Münzen. Gegenprobe mit 0.30: Genau diese 15 schlagen fehl.
+- Spielstand: Ein Spielstand, den 0.30 geschrieben hat (Münzen, Juwelen, Level, alle Skins, Hüte, Waffenskins, Spuren, Effekte, Tänze, Waffen-Teile, Pass), lädt in 0.31 ohne Abweichung.
+- `npm test` mit der endgültigen Datei: 1.178 Prüfungen in 22 Testdateien bestanden, keine fehlgeschlagen. Der Lauf dauert jetzt rund eine Stunde (62 Minuten).
+- **Nicht getestet:** echte Handys und Tablets; Safari auf iPhone und iPad (dort speichert der Browser die Vorschaubilder als PNG statt WebP, das Spiel stellt sich darauf ein – geprüft ist das nur im Code); wie die Kugeln bei vollen 60 Bildern je Sekunde auf einem echten Gerät wirken (geprüft sind Standbilder und Messwerte); die Kugeln zu zweit am geteilten Bildschirm (dort gilt für die Kugeln beider Spieler die Lage der Waffe in der eigenen Ich-Sicht); die Zeit für die Vorschaubilder auf einem Gerät mit Grafikkarte.
+
 ## 0.30.0-beta – Bilder brauchen viel weniger Speicher, neue Umweg-Server für Online, mehr Schrott im Raketenkrieg
 
 **Wunsch von Kaliber96:**

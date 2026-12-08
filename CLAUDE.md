@@ -43,10 +43,13 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   Grafikspeicher liegt (`texFrei`). Braucht später jemand das Bild (Kopie einer Textur, Grafik nach einem Ausfall neu laden), wird es über `c.__re`
   neu gemalt – ohne Malvorschrift fehlt es dann. Neue gemalte Bilder deshalb mit Malvorschrift anlegen. Kartenwelten bleiben nur im Speicher,
   solange der Rahmen reicht (`kartenRahmen`). Bei Änderungen daran: `node tests/speicher.js`.
+- Kugeln: Die Flugbahn beginnt vor der Körpermitte und zeigt genau in Zielrichtung – daran hängt jeder Treffer. Nur die Zeichnung ist auf den ersten
+  2,4 m zur Mündung der Waffe hin versetzt (`bulOff`, `gunTip`). Wer Kugeln anders aussehen lassen will, ändert die Zeichnung, nie die Flugbahn.
+  Bei Änderungen an Kugeln, Aufsätzen, Weste oder Helm: `node tests/waffen.js`.
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).
   Die Cloud-Umgebung „blechkampf“ erlaubt den Zugriff auf `kaliber96.github.io` (nötig für `test:live`) und `0.peerjs.com` (für `test:dienst`).
-- Tests: `npm test` (alle Spiel-Tests, 40–60 Minuten – nichts Rechenintensives nebenher laufen lassen),
+- Tests: `npm test` (alle Spiel-Tests, rund 60 Minuten – nichts Rechenintensives nebenher laufen lassen),
   `npm run test:launcher` (Website und Launcher), `xvfb-run -a node tests/desktop.js`. Einzeln: `node tests/<name>.js`.
 - Windows-Launcher nur neu bauen, wenn sich `launcher/` oder die Launcher-Seite ändert: Version in
   `launcher/package.json` erhöhen, `npm run build:launcher`, dann `npm run build:pages`.
