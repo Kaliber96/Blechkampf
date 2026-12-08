@@ -50,11 +50,18 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   dem der Finger am nächsten ist (`pointerdown`). „Öffnen/Kaufen“ sucht sich einen freien Platz (`useSpot`), die Waffenplätze im Zombie-Modus ebenso (`zmRow`);
   wer einen neuen Knopf einbaut, trägt ihn in beiden Listen ein. Meldungen (`toast`) stehen im Match über der Waffenanzeige.
   Bei Änderungen an Knöpfen, Anzeigen im Match, Basis-Menü oder Upgrade-Karten: `node tests/touch.js` (sieben Fenstergrößen, echte Berührungen).
+- Controller: Jedes Fenster hat einen vorgewählten Knopf (`GPDEF`) und einen Knopf für B (`GPBACK`). Erscheinen Knöpfe erst einen Augenblick später
+  (Upgrade-Karten, „Weiter“ nach der Kiste), holt `gpMenu` die Vorauswahl nach (`PAD.pend`). Ein Fenster ohne Knopf (Kiste) bekommt A von Hand in `gpMenu`. Der Kasten für Einladung und Update-Angebot (`#invPop`) ist kein `.ov`-Fenster: `gpLayer` gibt ihn dem Controller, sobald ein Fenster offen ist (im laufenden Match nicht), A und B zählen dort erst nach 0,7 s (`gpPopZu`).
+  Texte, die Tasten nennen, brauchen eine Fassung für Controller (`gpBtn`, im Tutorial das Feld `gp`). Bei Änderungen daran: `node tests/controller.js`.
+- Countdown: Die Lage von Karten-Schild, großer Zahl und Ereignis-Karte kommt aus `cdLay()` (unter Punkteanzeigen und Uhr, siehe `HUDDY`); geprüft in `tests/touch.js`.
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).
   Die Cloud-Umgebung „blechkampf“ erlaubt den Zugriff auf `kaliber96.github.io` (nötig für `test:live`) und `0.peerjs.com` (für `test:dienst`).
 - Tests: `npm test` (alle Spiel-Tests, rund 60 Minuten – nichts Rechenintensives nebenher laufen lassen),
   `npm run test:launcher` (Website und Launcher), `xvfb-run -a node tests/desktop.js`. Einzeln: `node tests/<name>.js`.
+  Prüfungen warten auf einen Zustand, nicht auf die Uhr: Der Testbrowser rechnet die Grafik ohne Grafikkarte. Einzelne Bilder dauern dort bis knapp 2 Sekunden,
+  Zeitgeber des Spiels kommen entsprechend verspätet, und unter rund 8 Bildern pro Sekunde läuft die Spielzeit langsamer als die echte Zeit.
+  Also warten, bis z. B. die Granate weg oder die Karte umgedreht ist (`wait(...)` mit großzügiger Obergrenze), statt nach einer festen Zeit nachzusehen.
 - Windows-Launcher nur neu bauen, wenn sich `launcher/` oder die Launcher-Seite ändert: Version in
   `launcher/package.json` erhöhen, `npm run build:launcher`, dann `npm run build:pages`.
   Ohne neuen Build übernimmt `build:pages` den bereits veröffentlichten Installer aus `downloads/`.

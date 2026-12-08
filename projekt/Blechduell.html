@@ -34,7 +34,7 @@ input{-webkit-user-select:text;user-select:text;font:600 16px Rubik,system-ui,sa
 /* Lobby-Fenster: oben Platz für die Anzeigen (Lobby-Code, Spielerzahl) und die Knöpfe lassen */
 #lobby{padding-top:56px}
 /* Controller: Auswahlrahmen in Fenstern; Mauszeiger aus, solange mit dem Controller gespielt wird */
-.gpf{outline:3px solid #ffe066!important;outline-offset:3px;box-shadow:0 0 0 3px rgba(6,8,20,.92),0 0 0 9px rgba(6,8,20,.4),0 0 22px 7px rgba(255,210,58,.5)!important}
+.gpf{scroll-margin:12px;outline:3px solid #ffe066!important;outline-offset:3px;box-shadow:0 0 0 3px rgba(6,8,20,.92),0 0 0 9px rgba(6,8,20,.4),0 0 22px 7px rgba(255,210,58,.5)!important}
 body.gpOn .bptrack{scroll-snap-type:none;scroll-padding:0 16px}
 body.gpOn,body.gpOn *{cursor:none!important}
 .gpmap{font-size:12.5px;line-height:1.55;opacity:.85}
@@ -1735,9 +1735,17 @@ function gpGame(k){const s=GPS[k];if(!s.id)return;const E=b=>gpE(s,b);
 /* ---- Fenster und Menüs mit dem Controller ---- */
 const GPSEL='button,a[href],input:not([type=hidden]),select,textarea,[role=button],[tabindex]:not([tabindex="-1"])';
 // B = zurück / schließen (pro Fenster); A beim Öffnen vorausgewählt
-const GPBACK={menu:'#msBack',arsenal:'#aX',garage:'#gX',bp:'#bpX',box:'#bxDone',offPop:'#opLater',settings:'#setDone',net:'#netBack',lobby:'#lclose',pause:'#resume',friends:'#frDone',perkov:'#perkDone',adm:'#admDone',credits:'#crdDone',rules:'#rulesDone',prog:'#progDone',rankUp:'#ruOk',wkEnd:'#wkOk',rkMenu:'#rkX'};
-const GPDEF={menu:'#go',bp:'.bpc.can,.bpcol.next .bpc',pause:'#resume',end:'#again',net:'#mkLobby',tutAsk:'#tutYes',tutEnd:'#tutPlay',box:'#bxDone',rankUp:'#ruOk',daily:'#dyOk',wkEnd:'#wkOk',lobby:'#lstart',settings:'#setDone'};
-function gpLayer(){let best=null,bz=-1e9;for(const e of document.querySelectorAll('.ov.on')){if(!e.getClientRects().length)continue;const z=parseInt(getComputedStyle(e).zIndex)||0;if(z>=bz){bz=z;best=e}}return best}
+const GPBACK={menu:'#msBack',arsenal:'#aX',garage:'#gX',bp:'#bpX',box:'#bxDone',offPop:'#opLater',settings:'#setDone',net:'#netBack',lobby:'#lclose',pause:'#resume',friends:'#frDone',perkov:'#perkDone',adm:'#admDone',credits:'#crdDone',rules:'#rulesDone',prog:'#progDone',rankUp:'#ruOk',wkEnd:'#wkOk',rkMenu:'#rkX',invPop:'#invNo,#updNo'};
+const GPDEF={menu:'#go',bp:'.bpc.can,.bpcol.next .bpc',pause:'#resume',end:'#again',net:'#mkLobby',tutAsk:'#tutYes',tutEnd:'#tutPlay',box:'#bxDone',rankUp:'#ruOk',daily:'#dyOk',wkEnd:'#wkOk',lobby:'#lstart',settings:'#setDone',invPop:'#invYes,#updYes'};
+// Seit 0.33: Die Einladung eines Freundes und das Update-Angebot (#invPop) liegen über den Fenstern, sind aber selbst kein Fenster –
+// mit dem Controller kam man an ihre Knöpfe nicht heran. Ist ein Fenster offen, gehört der Controller jetzt zuerst dem Angebot
+// (A drückt den gewählten Knopf, B heißt „Später“). Im laufenden Match bleibt er beim Spiel: erst Start (Pause), dann antworten –
+// so wie man mit der Maus erst Esc drückt. roh = das Fenster darunter (ohne das Angebot).
+function gpLayer(roh){let best=null,bz=-1e9;for(const e of document.querySelectorAll('.ov.on')){if(!e.getClientRects().length)continue;const z=parseInt(getComputedStyle(e).zIndex)||0;if(z>=bz){bz=z;best=e}}
+  if(best&&!roh){const ip=$('#invPop');if(ip.classList.contains('on')&&bz<=(parseInt(getComputedStyle(ip).zIndex)||0)&&ip.querySelector('button'))return ip}
+  return best}
+// Das Angebot erscheint von selbst, mitten im Bedienen: A und B zählen dort erst nach einem Augenblick – sonst nimmt ein Druck, der noch dem Menü galt, die Einladung an oder wischt sie weg
+const gpPopZu=l=>l.id==='invPop'&&performance.now()<(PAD.popT||0)+700;
 function gpVis(e){if(e.disabled||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect();if(r.width<6||r.height<6)return false;const cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.pointerEvents!=='none'&&+cs.opacity>.05}
 const gpAll=l=>[...l.querySelectorAll(GPSEL)].filter(gpVis);
 function gpSet(e){if(PAD.el&&PAD.el!==e)PAD.el.classList.remove('gpf');PAD.el=e||null;if(!e)return;e.classList.add('gpf');try{e.scrollIntoView({block:'nearest',inline:'nearest'})}catch(_){}}
@@ -1754,19 +1762,27 @@ function gpMove(l,dir){const all=gpAll(l);if(!all.length)return;const cur=gpCur(
     const sc=Math.max(0,gap)+(ov>0?0:40+(h?Math.abs(y-cy)*3:Math.abs(x-cx)*1.5));if(sc<bs){bs=sc;best=e}}
   if(best)gpSet(best)}
 function gpPress(e){if(!e)return;const t=e.tagName,ty=(e.type||'').toLowerCase();if(t==='TEXTAREA'||t==='SELECT'||t==='INPUT'&&!['range','checkbox','radio','button','submit'].includes(ty)){e.focus();return}if(ty==='range')return;e.click()}
-function gpBack(l){const q=GPBACK[l.id]&&l.querySelector(GPBACK[l.id]);if(q&&gpVis(q)){q.click();return}if(inGame()&&l.id!=='end'&&l.id!=='pick'&&l.id!=='rkMenu')escKey()}
+function gpBack(l){const q=GPBACK[l.id]&&l.querySelector(GPBACK[l.id]);if(q&&gpVis(q)){q.click();return}if(inGame()&&l.id!=='end'&&l.id!=='pick'&&l.id!=='rkMenu'&&l.id!=='invPop')escKey()}
 function gpTab(l,dir){const t=l.querySelector('.stabs,.seg[data-k="gtab"]');if(!t)return;const bs=[...t.querySelectorAll('button')].filter(gpVis);if(bs.length<2)return;let i=bs.findIndex(b=>b.classList.contains('on'));i=((i<0?0:i+dir)+bs.length)%bs.length;bs[i].click();gpSet(bs[i])}
 function gpScroll(l,dy,dt){for(let e=PAD.el&&l.contains(PAD.el)?PAD.el:l;e&&e!==document.body;e=e.parentElement){const o=getComputedStyle(e).overflowY;if((o==='auto'||o==='scroll')&&e.scrollHeight>e.clientHeight+4){e.scrollTop+=dy*1100*dt;return}}}
 function gpMenu(s,dt,l,inPlay){const E=b=>gpE(s,b);
   const sp=$('#splash');if(sp&&!sp.hidden&&sp.getClientRects().length){if(E(GPK.A)||E(GPK.START))sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
   if(!l){PAD.lay=null;return}
-  if(l!==PAD.lay){const o=PAD.lay;if(o&&o.id==='menu'&&PAD.el&&o.contains(PAD.el))PAD.mMem=PAD.el;PAD.lay=l;if(PAD.act){const all=gpAll(l);if(all.length&&!gpCur(l)){const m=l.id==='menu'&&PAD.mMem;gpSet(m&&all.includes(m)?m:gpStart(l,all))}}}
-  if(!inPlay&&E(GPK.START)&&inGame()&&['pause','settings','adm','perkov'].includes(l.id)){escKey();return}
+  if(l!==PAD.lay){const o=PAD.lay;if(o&&o.id==='menu'&&PAD.el&&o.contains(PAD.el))PAD.mMem=PAD.el;
+    if(l.id==='invPop'){PAD.popT=performance.now();PAD.popL=gpLayer(1);PAD.popE=PAD.el&&PAD.popL&&PAD.popL.contains(PAD.el)?PAD.el:null}
+    PAD.lay=l;PAD.pend=false;if(PAD.act){const all=gpAll(l);if(all.length&&!gpCur(l)){const m=o&&o.id==='invPop'&&PAD.popL===l?PAD.popE:l.id==='menu'&&PAD.mMem;gpSet(m&&all.includes(m)?m:gpStart(l,all))}else if(!all.length)PAD.pend=true}}
+  // Seit 0.33: Erscheinen die Knöpfe eines Fensters erst einen Augenblick später (Upgrade-Karten blenden ein, „Weiter“ kommt erst nach dem Öffnen der Kiste),
+  // wird die Vorauswahl nachgeholt, sobald etwas zu sehen ist. Vorher blieb das Fenster ohne Auswahlrahmen, bis man eine Taste drückte.
+  else if(PAD.pend){if(!PAD.act||gpCur(l))PAD.pend=false;else{const all=gpAll(l);if(all.length){const q=GPDEF[l.id]&&l.querySelector(GPDEF[l.id]);if(!q||gpVis(q)||!q.getClientRects().length){gpSet(gpStart(l,all));PAD.pend=false}}}}
+  if(!inPlay&&E(GPK.START)&&inGame()&&['pause','settings','adm','perkov'].includes((l.id==='invPop'&&gpLayer(1)||l).id)){escKey();return}
   let dir=s.b[GPK.UP]?'u':s.b[GPK.DOWN]?'d':s.b[GPK.LEFT]?'l':s.b[GPK.RIGHT]?'r':'';
   if(!dir&&!inPlay){const m=gpStick(s,0,.5);if(m)dir=Math.abs(m.x)>Math.abs(m.y)?(m.x>0?'r':'l'):(m.y>0?'d':'u')}
   const now=performance.now();if(dir){if(dir!==PAD.nav.d){PAD.nav.d=dir;PAD.nav.t=now+400;gpMove(l,dir)}else if(now>=PAD.nav.t){PAD.nav.t=now+110;gpMove(l,dir)}}else PAD.nav.d='';
-  if(E(GPK.A)){const c=gpCur(l);if(c)gpPress(c);else gpMove(l,'')}
-  if(E(GPK.B))gpBack(l);
+  if(E(GPK.A)){
+    // Seit 0.33 – Kiste: A wirkt wie ein Tipper (vorher fand der Controller hier keinen Knopf, die Kiste ging ohne Maus oder Finger nicht auf).
+    // Erscheint die Beute, zählt A einen Augenblick lang nicht – sonst klickt schnelles Drücken die Übersicht sofort weg.
+    if(l.id==='box'&&BX.ph!=='sum')bxTap();else if(l.id==='box'&&performance.now()<(BX.sumT||0)+700||gpPopZu(l));else{const c=gpCur(l);if(c)gpPress(c);else gpMove(l,'')}}
+  if(E(GPK.B)&&!gpPopZu(l))gpBack(l);
   if(!inPlay){if(E(GPK.LB))gpTab(l,-1);if(E(GPK.RB))gpTab(l,1);const r=gpStick(s,2,.25);if(r)gpScroll(l,r.y,dt)}}
 // Jedes Bild: Controller lesen und je nach Lage ans Spiel oder ans offene Fenster geben
 function gpTick(dt){if(!navigator.getGamepads)return;gpRead();const s=GPS[0];if(!s.id){if(PAD.el)gpSet(null);PAD.lay=null;return}
@@ -1781,6 +1797,8 @@ addEventListener('gamepadconnected',e=>{const g=e.gamepad;toast(g&&gpStd(g)?'�
 addEventListener('gamepaddisconnected',()=>{toast('🎮 Controller getrennt',2600);gpStatus();if(PAD.act&&inGame()&&G.mode!=='demo'&&!paused&&(G.state==='play'||G.state==='count')&&!document.querySelector('.ov.on'))togglePause(true)});
 // Tasten-Anzeige für Hinweise im Bild (z. B. „[X] Wunderkiste öffnen“)
 const gpUse=()=>PAD.ps?'□':'X';
+// Name einer Controller-Taste für Texte (seit 0.33): Xbox-Beschriftung, bei PlayStation-Controllern deren Zeichen
+const gpBtn=n=>PAD.ps?({A:'✕',B:'○',X:'□',Y:'△',LB:'L1',RB:'R1',LT:'L2',RT:'R2'}[n]||n):n;
 // Taste für „Benutzen“ (seit 0.30): Controller-Knopf, sonst die Taste, die unter Steuerung eingestellt ist (vorher stand immer E da)
 const kName=(c,d)=>{try{return keyName(kbOf(c))}catch(e){return d}},useKey=()=>PAD.act?gpUse():kName('KeyE','E');
 // Hinweis mit Tasten: erst übersetzen, dann {K} (Benutzen) und {B} (Basis-Menü) einsetzen
@@ -2073,6 +2091,8 @@ Object.assign(I18N_EN,{"Match-Bilanz":"Match summary","Raketen gestartet":"Rocke
 Object.assign(I18N_EN,{"Setzt die Basis 10 s in Brand":"Sets the base on fire for 10\u00a0s","Klaut je Gegner 50 % Schrott (bis 500)":"Steals 50 % scrap (max. 500 per enemy)","INFERNO IM ANFLUG!":"INFERNO INCOMING!","MAGNET IM ANFLUG!":"MAGNET INCOMING!","DEINE BASIS BRENNT!":"YOUR BASE IS ON FIRE!","Deine Basis brennt – noch":"Your base is on fire –","Magnet: Die Gegner hatten keinen Schrott":"Magnet: the enemies had no scrap","Schrott geklaut!":"scrap stolen!","Magnet! Dir wurden":"Magnet!","Schrott geklaut":"scrap stolen from you","SCHROTT!":"SCRAP!","FUNKTURM EINGENOMMEN!":"RADIO TOWER CAPTURED!","FUNKTURM VERLOREN!":"RADIO TOWER LOST!","GEGNER HAT DEN FUNKTURM!":"THE ENEMY HAS THE RADIO TOWER!","HAT DEN FUNKTURM!":"HAS THE RADIO TOWER!","Funkturm umkämpft!":"Radio tower contested!","Funkturm gehalten":"Radio tower held","Funkturm neutralisieren …":"Neutralizing the radio tower …","Funkturm einnehmen:":"Capturing the radio tower:","Funkturm":"Radio tower","Der Funkturm in der Kartenmitte bringt Extra-Schrott, solange deine Seite ihn hält.":"The radio tower in the middle of the map gives extra scrap while your side holds it."});
 // 0.26: letzte Lücken – Hinweis im Arsenal (steht hinter einer Zahl, deshalb ohne den Punkt davor) und Platzhalter in Eingabefeldern
 Object.assign(I18N_EN,{"Waffen und Teile schaltest du mit Level frei und kaufst sie mit Coins.":"You unlock weapons and parts by leveling up and buy them with coins.","Code eingeben":"Enter code","z. B. Lena":"e.g. Lena","Nachricht …":"Message …"});
+// 0.33: Controller – Kiste und Tutorial
+Object.assign(I18N_EN,{"Drück A!":"Press A!","Drück ✕!":"Press ✕!","A für mehr":"A for more","✕ für mehr":"✕ for more","Drück A":"Press A","Drück ✕":"Press ✕","Bewege den rechten Stick, um dich umzusehen.":"Move the right stick to look around.","Laufe mit dem linken Stick durch die Halle.":"Walk through the hall with the left stick.","Springe zweimal mit {gpA}.":"Jump twice with {gpA}.","Schiebe den linken Stick ganz nach vorn, um zu sprinten.":"Push the left stick all the way forward to sprint.","Halte {gpB} gedrückt, um dich zu ducken. Geduckt bist du schwerer zu treffen.":"Hold {gpB} to crouch. Crouching makes you harder to hit.","Ziele auf eine Zielscheibe und schieße mit {gpRT}. Triff dreimal.":"Aim at a target and shoot with {gpRT}. Hit it three times.","Lade deine Waffe mit {gpX} nach.":"Reload your weapon with {gpX}.","Halte {gpLT} gedrückt, um genauer zu zielen.":"Hold {gpLT} to aim more precisely."});
 function trBuild(){const ks=Object.keys(I18N_EN).filter(k=>k&&I18N_EN[k]!==undefined).sort((a,b)=>b.length-a.length);I18N.re=new RegExp('(?<![\\p{L}\\d])('+ks.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\p{L}])','gu')}
 function tr(s){if(typeof opt==='undefined'||opt.lang!=='en'||typeof s!=='string'||!s)return s;if(s.indexOf('\u00ad')>=0)s=s.replace(/\u00ad/g,'');if(!/[A-Za-zÄÖÜäöüß]/.test(s))return /\d\.\d{3}/.test(s)?s.replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1,'):s;let r=I18N.cache.get(s);if(r!==undefined)return r;if(!I18N.re)try{trBuild()}catch(e){I18N.re=/(?!)/g}r=s.replace(I18N.re,m=>I18N_EN[m]).replace(/  +/g,' ').replace(/(\d)\.(?=\d{3}(?!\d))/g,'$1,');if(I18N.cache.size>6000)I18N.cache.clear();I18N.cache.set(s,r);return r}
 function trNode(n){if(n.nodeType===3){if(n.parentElement&&n.parentElement.closest('[translate=no]'))return;if(opt.lang==='en'&&n.__en!==undefined&&n.nodeValue===n.__en)return;if(n.__en!==undefined&&n.nodeValue!==n.__en)n.__de=undefined;const de=n.__de!==undefined?n.__de:n.nodeValue;if(opt.lang==='en'){const t=tr(de);if(t!==de){n.__de=de;n.__en=t;n.nodeValue=t}}else if(n.__de!==undefined){const d=n.__de;n.__de=undefined;n.__en=undefined;n.nodeValue=d}}
@@ -5375,7 +5395,7 @@ function renderGarage(dt){thRender();gLook(1);if(G.arsenal){renderArsenal3d(dt);
 /* ---------- 2D-Overlay ---------- */
 function proj(c,vx,vw,x,y,h){V3.set(X(x),h/100,Z(y)).project(c);return[vx+(V3.x+1)/2*vw,(1-V3.y)/2*sh,V3.z<1&&V3.z>-1]}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-function eventCard(){const e=EVI[G.event];if(!e)return;const t=clamp((3-G.timer-.25)/.45,0,1),el=1-Math.pow(1-t,3),x=sw/2+(1-el)*sw*.6,y=Math.max(sh/2+46,Math.max(70,sh*.2)+70),cw=clamp(sw*.5,260,430),ch=62;ctx.globalAlpha=clamp(G.timer/.4,0,1)*t;
+function eventCard(){const e=EVI[G.event];if(!e)return;const t=clamp((3-G.timer-.25)/.45,0,1),el=1-Math.pow(1-t,3),x=sw/2+(1-el)*sw*.6,cl=cdLay(),y=Math.max(cl.ny+46,cl.y+70),cw=clamp(sw*.5,260,430),ch=62;ctx.globalAlpha=clamp(G.timer/.4,0,1)*t;
   ctx.fillStyle='rgba(10,13,20,.82)';rr(x-cw/2,y-6,cw,ch,14);ctx.fill();ctx.strokeStyle=e.col;ctx.lineWidth=3;ctx.stroke();const im=evImg(e.id);if(im&&im.complete&&im.naturalWidth){const pz=1+Math.sin(G.time*8)*.06;ctx.drawImage(im,x-cw/2+8-2*pz,y+1-2*pz,48*pz,48*pz)}
   ctx.textAlign='left';ctx.font='600 11px Rubik, sans-serif';ctx.fillStyle=e.col;ctx.fillText('EVENT!',x-cw/2+64,y+12);ctx.font=`${clamp(sw*.022,15,20)}px Bungee, Impact, sans-serif`;ctx.fillStyle='#fff';ctx.fillText(e.n,x-cw/2+64,y+32);ctx.font='600 11px Rubik, sans-serif';ctx.fillStyle='#cfd5e3';ctx.fillText(e.d,x-cw/2+64,y+48,cw-74);ctx.globalAlpha=1}
 function applyRules(demo){G.fixMap=demo?-1:+opt.map;G.rlim=demo?0:+opt.rt||0;G.hpMul=demo?1:clamp((+opt.hp||100)/100,.5,2);G.evt=demo?1:+opt.evt;G.rtime=G.rlim}
@@ -5385,7 +5405,11 @@ function perkClock(){if(!(G.gm==='dm'||G.gm==='tdm')||!G.perksOn||G.state!=='pla
 function roundClock(){if(!(G.rlim>0)||G.mode==='demo'||(G.state!=='play'&&G.state!=='count'))return;const t=Math.max(0,Math.ceil(G.state==='count'?G.rlim:G.rtime)),txt=Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),y=(G.mode==='duo'?42:46)+(EVI[G.event]&&G.state!=='count'?26:0)+(HUDDY|0),hot=t<=10&&G.state==='play';
   ctx.font=`${hot?18:15}px Bungee, Impact, sans-serif`;ctx.textAlign='center';const w=ctx.measureText(txt).width+22;ctx.fillStyle='rgba(10,13,20,.7)';rr(sw/2-w/2,y,w,24,12);ctx.fill();ctx.strokeStyle=hot?'#ff5a4e':'rgba(255,255,255,.25)';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=hot?(G.time%1<.5?'#ff5a4e':'#fff'):'#fff';ctx.fillText(txt,sw/2,y+18)}
 function eventTag(){const e=EVI[G.event];if(!e||G.state==='count')return;ctx.font='600 12px Rubik, sans-serif';ctx.textAlign='center';const t='EVENT · '+e.n,w=ctx.measureText(t).width+34,y=(G.mode==='duo'?42:46)+(HUDDY|0);ctx.fillStyle='rgba(10,13,20,.7)';rr(sw/2-w/2,y,w,22,11);ctx.fill();ctx.strokeStyle=e.col;ctx.lineWidth=2;ctx.stroke();const im=evImg(e.id);if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,sw/2-w/2+3,y+2,18,18);ctx.fillStyle='#fff';ctx.fillText(t,sw/2+9,y+15)}
-function mapCard(){const t=clamp((3-G.timer)/.45,0,1),e=1-Math.pow(1-t,3),th=THEMES[G.map.th],acc=th.wc[2],x=sw/2-(1-e)*sw*.6,y=Math.max(70,sh*.2);ctx.globalAlpha=clamp(G.timer/.4,0,1);
+// Countdown (seit 0.33): Das Schild mit dem Kartennamen steht unter den Anzeigen oben (Punkte, bei Spielen auf Zeit auch die Uhr), die große Zahl darunter.
+// Vorher lag das Schild auf kleinen Handys über den Punkteanzeigen (bis zu 38 Bildpunkte) und in flachen Fenstern über der Uhr.
+// y = Grundlinie des Schilds (Kasten von 34 darüber bis 24 darunter), ny = Zeichenhöhe der Zahl (zu Beginn jeder Sekunde ist sie anderthalbmal so groß und ragt dann 0,67·s darüber und 0,41·s darunter), s = Schriftgröße der Zahl
+function cdLay(){const s=clamp(Math.min(sw,sh)*.16,40,110),y=Math.max(70,sh*.2,(G.rlim>0?76:46)+(HUDDY|0)+34);return{y,ny:Math.max(sh/2,y+30+s*.67),s}}
+function mapCard(){const t=clamp((3-G.timer)/.45,0,1),e=1-Math.pow(1-t,3),th=THEMES[G.map.th],acc=th.wc[2],x=sw/2-(1-e)*sw*.6,y=cdLay().y;ctx.globalAlpha=clamp(G.timer/.4,0,1);
   ctx.textAlign='center';ctx.font=`${clamp(sw*.035,20,34)}px Bungee, Impact, sans-serif`;const nw=ctx.measureText(G.map.n).width;ctx.fillStyle='rgba(10,13,20,.65)';rr(x-nw/2-22,y-34,nw+44,58,12);ctx.fill();ctx.fillStyle=acc;ctx.fillRect(x-nw/2-22,y+20,nw+44,4);
   ctx.fillStyle='#fff';ctx.fillText(G.map.n,x,y+8);ctx.font='600 12px Rubik, sans-serif';ctx.fillStyle='#cfd5e3';ctx.fillText(G.gm==='lobby'?(NET?'LOBBY  ·  TRAINING, BIS DER HOST STARTET':'TRAINING  ·  SCHIESS AUF DIE ZIELSCHEIBEN'):G.gm==='rak'?'RAKETENKRIEG  ·  '+(G.rk&&G.rk.a===4?'ZERSTÖRE DIE GEGNERISCHEN BASEN':'ZERSTÖRE DIE GEGNERISCHE BASIS'):G.gm==='tdm'?`TEAM-DEATHMATCH  ·  ZIEL: ${G.target} KILLS`:G.gm==='bz'?'BLITZ  ·  EIN TREFFER REICHT  ·  25 KILLS':G.gm==='zm'?'ZOMBIES  ·  ÜBERLEBE SO LANGE DU KANNST':G.gm==='gg'?`GUN GAME  ·  ${G.target} WAFFEN BIS ZUM SIEG`:G.gm==='dm'?`DEATHMATCH  ·  ZIEL: ${G.target} KILLS`:`RUNDE ${G.round}  ·  ZIEL: ${G.target} SIEGE`,x,y-18);ctx.globalAlpha=1}
 function bigText(t,col,sub,pop,y){const s=clamp(Math.min(sw,sh)*.16,40,110)*(1+(pop||0));if(y==null)y=sh/2;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${s}px Bungee, Impact, sans-serif`;ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillText(t,sw/2+3,y+6);ctx.fillStyle=col;ctx.fillText(t,sw/2,y);if(sub){ctx.font=`600 ${clamp(s*.26,15,24)}px Rubik, sans-serif`;ctx.fillStyle='#e8ebf2';ctx.fillText(sub,sw/2,y+s*.75)}ctx.textBaseline='alphabetic'}
@@ -5406,8 +5430,8 @@ function drawOverlay(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,sw,sh
   if(!inGame())return;
   const fq=finQuiet();if(!fq){drawControls();drawFeed();if(G.mode!=='duo')drawMinimap();eventTag();roundClock();perkClock()}
   if(G.fade>0){ctx.fillStyle=`rgba(5,7,12,${clamp(G.fade,0,1)})`;ctx.fillRect(0,0,sw,sh)}
-  if(G.state==='count'){const fr=G.timer-Math.floor(G.timer);bigText(String(Math.max(1,Math.ceil(G.timer))),'#ffc23a','',Math.pow(fr,3)*.5);mapCard();eventCard()}
-  else if(G.goT>0)bigText('Los!','#ff5a4e','',Math.max(0,G.goT-.45)*1.2);
+  if(G.state==='count'){const fr=G.timer-Math.floor(G.timer);bigText(String(Math.max(1,Math.ceil(G.timer))),'#ffc23a','',Math.pow(fr,3)*.5,cdLay().ny);mapCard();eventCard()}
+  else if(G.goT>0)bigText('Los!','#ff5a4e','',Math.max(0,G.goT-.45)*1.2,cdLay().ny);
   else if(G.state==='over'&&G.gm==='zm')bigText('Überrannt!','#ff3a2a','Runde '+(G.zm?G.zm.r:0));
   else if(G.state==='over'&&G.gm==='rak'){if(fq)finOverlay();else rkOverText()}
   else if(G.state==='over'&&G.gm&&G.gm!=='rounds')bigText(G.teams?(G.winTeam>=0||G.tscore[0]!==G.tscore[1]?TEAMN[G.winTeam>=0?G.winTeam:(G.tscore[0]>G.tscore[1]?0:1)]+' gewinnt!':'Unentschieden'):(G.rw?G.rw.name+' gewinnt!':'Zeit um!'),G.teams?TEAMC[Math.max(0,G.winTeam>=0?G.winTeam:(G.tscore[0]>G.tscore[1]?0:1))][0]:G.rw?G.rw.col:'#e8ebf2');
@@ -5472,7 +5496,7 @@ function drawFpHud(V){const{vx,vw,p,k}=V,cx=vx+vw/2,cy=sh/2;
     for(let q=0;q<Math.min(ups.length,max);q++){const[id,n]=ups[q],im=badgeImg(id);if(k===0)G.badgeR.push({x,y,s:bs,id,n});if(G.ptip&&G.ptip.id===id){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(x-2,y-2,bs+4,bs+4)}if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,x,y,bs,bs);if(n>1){ctx.font='11px Bungee, Impact, sans-serif';ctx.textAlign='right';ctx.fillStyle='rgba(0,0,0,.7)';ctx.fillText('×'+n,x+bs+2,y+bs+1);ctx.fillStyle='#fff';ctx.fillText('×'+n,x+bs+1,y+bs)}x+=bs+4}
     if(ups.length>max){ctx.font='13px Bungee, Impact, sans-serif';ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText('+'+(ups.length-max),x,y+bs*.7);if(k===0)G.badgeR.push({x,y,s:bs+10,id:'__more'})}ctx.globalAlpha=1}
   // Runden-Bilanz neben dem Lebensbalken
-  {ctx.textAlign='left';ctx.font='600 13px Rubik, sans-serif';const st=`Abschüsse ${p.killsR||0} · Schaden ${Math.round(p.dmgR||0)}`;const sx=G.mode==='duo'?vx+10:8,sy=G.mode==='duo'?58:clamp(sw*.15,96,150)*H/W+84+(HUDDY|0);ctx.fillStyle='rgba(10,13,20,.6)';const sw2=ctx.measureText(st).width;rr(sx-3,sy-15,sw2+16,22,7);ctx.fill();ctx.fillStyle='#e8ebf2';ctx.fillText(st,sx+5,sy)}}
+  {ctx.textAlign='left';ctx.font='600 13px Rubik, sans-serif';const st=`Abschüsse ${p.killsR||0} · Schaden ${Math.round(p.dmgR||0)}`;const sx=G.mode==='duo'?vx+10:8,sy=statY();ctx.fillStyle='rgba(10,13,20,.6)';const sw2=ctx.measureText(st).width;rr(sx-3,sy-15,sw2+16,22,7);ctx.fill();ctx.fillStyle='#e8ebf2';ctx.fillText(st,sx+5,sy)}}
 const HE={sel:null,drag:null};
 function hudItems(){const h=hudCfg(),b=btns(),it=['fire','jump','reload','crouch','ads','gren'];if(h.fixed)it.push('stick');return it.map(k=>({k,...b[k]}))}
 function hudDown(e){const x=e.clientX,y=e.clientY;let best=null,bd=1e9;for(const it of hudItems()){const d=Math.hypot(x-it.x,y-it.y);if(d<it.r*1.3&&d<bd){bd=d;best=it}}
@@ -5538,8 +5562,12 @@ function drawControls(){const R=stickR(),h=hudCfg(),b=btns();
   if(PAD.act&&fps()&&G.state==='count'){ctx.font='600 14px Rubik, sans-serif';ctx.fillStyle='rgba(255,255,255,.75)';ctx.textAlign='center';ctx.fillText('L-Stick laufen · R-Stick umsehen · RT schießen · LT zielen · A springen · LB Granate',sw/2,sh*.8)}
   if(coarse&&!PAD.act&&G.state==='count'){ctx.font='600 14px Rubik, sans-serif';ctx.fillStyle='rgba(255,255,255,.7)';ctx.textAlign='center';
     const lb=G.mode==='duo'?['Daumen: laufen & drehen · Tippen: springen','Daumen: laufen & drehen · Tippen: springen']:[hudCfg().fixed?'':'Hier laufen','Wischen: umsehen'];ctx.fillText(lb[0],sw*.25,sh-60);ctx.fillText(lb[1],sw*.75,sh-(G.mode==='duo'?60:sh*.5))}
-  if(!coarse&&!PAD.act&&fps()&&!lockOK&&!rkMenuOn()&&(G.state==='count'||G.state==='play'&&!paused&&G.mode!=='demo')){const tx=G.state==='count'?'Klick ins Bild: Maus fängt den Blick · WASD laufen · Leertaste springen · C ducken · R nachladen':'Klick ins Bild: Maus fängt den Blick';ctx.font='600 15px Rubik, sans-serif';ctx.textAlign='center';
-    if(G.state==='play'){const w=ctx.measureText(tx).width+28;ctx.fillStyle='rgba(8,11,20,.62)';ctx.beginPath();ctx.roundRect?ctx.roundRect(sw/2-w/2,sh-50,w,30,15):ctx.rect(sw/2-w/2,sh-50,w,30);ctx.fill()}ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(tx,sw/2,sh-30)}}
+  if(!coarse&&!PAD.act&&fps()&&!lockOK&&!rkMenuOn()&&(G.state==='count'||G.state==='play'&&!paused&&G.mode!=='demo')){const tx=G.state==='count'?'Klick ins Bild: Maus fängt den Blick · WASD laufen · Leertaste springen · C ducken · R nachladen':'Klick ins Bild: Maus fängt den Blick';ctx.textAlign='center';
+    // Seit 0.33 steht der Hinweis über der Waffenanzeige (vorher lag er auf Leben und Munition) – und über einer Meldung, falls dort gerade eine steht.
+    // In schmalen Fenstern wird die Schrift kleiner, bis der Text ins Bild passt.
+    ctx.font='600 15px Rubik, sans-serif';let w=ctx.measureText(tx).width;if(w>sw-44){ctx.font=`600 ${Math.max(10,Math.floor(15*(sw-44)/w))}px Rubik, sans-serif`;w=ctx.measureText(tx).width}
+    let yb=sh-(G.mode==='duo'?80:76);if((toast.t||0)>performance.now()){const q=$('#toast').getBoundingClientRect();if(q.height>0&&q.top<yb+4&&q.bottom>yb-34)yb=Math.round(q.top)-8}
+    ctx.fillStyle='rgba(8,11,20,.62)';ctx.beginPath();ctx.roundRect?ctx.roundRect(sw/2-w/2-14,yb-30,w+28,30,15):ctx.rect(sw/2-w/2-14,yb-30,w+28,30);ctx.fill();ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillText(tx,sw/2,yb-10)}}
 function drawFeed(){let y=64;ctx.textAlign='right';ctx.font='600 13px Rubik, sans-serif';
   for(const f of G.feed){const a=G.players[f.a],v=G.players[f.v];if(!v)continue;ctx.globalAlpha=clamp(f.t,0,1);const vn=v.tag||v.name,an=a?(a.tag||a.name):'';
     const wv=ctx.measureText(vn).width,wm=ctx.measureText('  ›  ').width,wa=ctx.measureText(an).width,tot=(a?wa+wm:0)+wv+16,x=sw-10;
@@ -6408,7 +6436,7 @@ function openBox(k,stored){PROG.boxes=PROG.boxes||{};if(stored){if(!(PROG.boxes[
   $('#bxT').textContent=T.n;$('#bxCube').className='bxcube';$('#bxCard').className='bxcard';$('#bxFr').innerHTML='';$('#bxSum').innerHTML='';$('#bxSum').classList.remove('on');e.classList.remove('opened','sum','leg','lg','lg1','lg2','chg','lgo');W2.className='bxw';W2.style.transform='';$('#bxFlash').className='bxflash';
   $('#bxH').textContent='';$('#bxCnt').textContent='×'+items.length;$('#bxCnt').className='bxcnt';$('#bxDone').style.display='none';BX.parts=[];
   e.classList.add('on');e.classList.toggle('d3',!!has3D);e.classList.toggle('lg',BX.leg);if(has3D)bx3Start(k);const sc=$('#bxScene');sc.className='bxscene';bxCls(sc,'drop');bxS('jump');
-  setTimeout(()=>{if(BX.ph!=='drop')return;sc.classList.remove('drop');bxCls($('#bxRing'),'go');bxCls(W2,'shk',400);bxDust();bxS('land');BX.ph='idle';$('#bxH').textContent='Tippen!'},640);
+  setTimeout(()=>{if(BX.ph!=='drop')return;sc.classList.remove('drop');bxCls($('#bxRing'),'go');bxCls(W2,'shk',400);bxDust();bxS('land');BX.ph='idle';$('#bxH').textContent=bxTip(0)},640);
   if(!BX.raf)BX.raf=requestAnimationFrame(bxLoop)}
 function bxDpr(){return Math.min(1.5,devicePixelRatio||1)}
 function bxBurst(col,n,spd,y){const cv=$('#bxfx'),w=cv.width,h=cv.height,dpr=bxDpr();for(let i=0;i<n;i++){const a=Math.random()*TAU,v=(spd||1)*(220+Math.random()*560)*dpr;BX.parts.push({x:w/2,y:h*(B3.on?(y?B3.iy:B3.py):y||.58),vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8-320*dpr,l:.8+Math.random()*.7,m:1.5,s:(1.4+Math.random()*2.6)*dpr,c:Math.random()<.3?'#ffffff':col,r:Math.random()<.7,g:1})}}
@@ -6466,8 +6494,10 @@ function bxNext(){const e=$('#box');BX.idx++;BX.lgIt=false;const c=$('#bxCard');
   setTimeout(()=>{if(BX.idx!==idx||BX.id!==id||BX.ph!=='rev')return;c.classList.add('flip');e.style.setProperty('--rc',col);bxBurst(col,big?200:ra==='e'?100:ra==='r'?60:35,big?1.6:1,.36);
     const nb=$('#bxFr b[data-v]');if(nb)bxCount(nb,+nb.dataset.v);
     if(big||ra==='e'){bxFlash(big);bxCls($('#bxW'),'shk2',600);const sl=$('#bxSlam');sl.textContent=big?'LEGENDÄR!':'EPISCH!';sl.style.color=col;bxCls(sl,'go');if(big){e.classList.add('leg');BX.lgIt=true;bxRings(col)}}
-    bxS('bxrev',{r:RANK[ra||'c']});$('#bxH').textContent=left?'Tippen für mehr':'Tippen'},big?900:430)}
-function bxSum(){const e=$('#box');bx3Sum();BX.ph='sum';BX.lgIt=false;e.classList.add('sum');e.classList.remove('leg');$('#bxCard').className='bxcard';$('#bxH').textContent='';
+    bxS('bxrev',{r:RANK[ra||'c']});$('#bxH').textContent=bxTip(left?1:2)},big?900:430)}
+// Hinweis unter der Kiste (seit 0.33): Wer mit dem Controller spielt, liest die Taste statt „Tippen“
+const bxTip=k=>PAD.act?(k===0?'Drück '+gpBtn('A')+'!':k===1?gpBtn('A')+' für mehr':'Drück '+gpBtn('A')):k===0?'Tippen!':k===1?'Tippen für mehr':'Tippen';
+function bxSum(){const e=$('#box');bx3Sum();BX.ph='sum';BX.sumT=performance.now();BX.lgIt=false;e.classList.add('sum');e.classList.remove('leg');$('#bxCard').className='bxcard';$('#bxH').textContent='';
   const left=(PROG.boxes&&PROG.boxes[BX.k])|0,n=BX.items.length;
   $('#bxSum').innerHTML=`<h3><span>Deine Beute</span></h3><div class="bxsg${n>6?' many':''}">${BX.items.map((r,i)=>{const m=bxMeta(r);return`<div class="bxs${m.ra?' r-'+m.ra:''}" style="--rc:${m.col};animation-delay:${i*80}ms"><span class="bxsi ${m.cls}">${m.ic}</span><b>${m.n}</b>${r.k==='i'?`<small>${m.sub}</small>`:''}<i class="bxsr">${m.ra?RAR[m.ra].n:m.sub}</i></div>`}).join('')}</div>${left?`<button class="small" id="bxMore">Nächste ${BOXT[BX.k].n} öffnen (${left})</button>`:''}`;$('#bxSum').classList.add('on');$('#bxDone').style.display='';bxS('win')}
 $('#box').addEventListener('click',e=>{if(e.target.closest('#bxDone')){$('#box').classList.remove('on');bx3End();renderProf();if($('#bp').classList.contains('on'))renderBp();return}if(e.target.closest('#bxMore')){openBox(BX.k,true);return}if(BX.ph!=='sum')bxTap()});
@@ -7677,7 +7707,11 @@ function drawRk(){if(G.gm!=='rak'||!G.rk||!inGame()||G.mode==='demo')return;cons
     const bw=160,bx=sw/2-bw/2;ctx.fillStyle='rgba(8,10,16,.7)';rr(bx-2,yy+5,bw+4,9,4);ctx.fill();if(TW.p>0){ctx.fillStyle=sc?sc.col:'#a7b4c9';rr(bx,yy+7,bw*TW.p,5,2.5);ctx.fill()}yy+=30}
   // Versorgungsabwurf: Wert und Landezeit bzw. wie lange die Kiste noch liegt
   const AD=R.A;if(AD&&ms&&!ms.out&&!R.over){ctx.textAlign='center';ctx.font='800 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const s='Versorgungsabwurf: '+AD.v+' Schrott – '+(AD.t<AD.T?'landet in '+Math.ceil(AD.T-AD.t):'verschwindet in '+Math.max(1,Math.ceil(AD.T+RKA.life-AD.t)))+' s';ctx.strokeText(s,sw/2,yy);ctx.fillStyle='#7fe7ff';ctx.fillText(s,sw/2,yy);yy+=20}
-  if(G.rkMsg&&G.rkMsg.t>0){G.rkMsg.t-=dt;ctx.globalAlpha=clamp(G.rkMsg.t/.3,0,1);ctx.textAlign='center';ctx.font='700 14px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';const yb=Math.min(sh*.72,sh-150);ctx.strokeText(G.rkMsg.txt,sw/2,yb);ctx.fillStyle=G.rkMsg.bad?'#ff9a8a':'#fff3c4';ctx.fillText(G.rkMsg.txt,sw/2,yb);ctx.globalAlpha=1}
+  // Seit 0.33: Die Zeile wird so weit kleiner, bis sie ins Bild passt (der Tipp zum Matchbeginn reichte am kleinen Handy bis an beide Bildränder).
+  // Im Countdown steht sie unter der großen Zahl (vorher lief sie quer darüber); ist dort kein Platz, erscheint sie erst danach – ihre Zeit läuft erst, wenn sie zu sehen ist.
+  if(G.rkMsg&&G.rkMsg.t>0){let yb=Math.min(sh*.72,sh-150),zeig=true;if(G.state==='count'){const cl=cdLay();yb=Math.max(yb,cl.ny+cl.s*.54+16);zeig=yb<=sh-78}
+    if(zeig){G.rkMsg.t-=dt;ctx.globalAlpha=clamp(G.rkMsg.t/.3,0,1);ctx.textAlign='center';ctx.font='700 14px Rubik, sans-serif';const mw=ctx.measureText(G.rkMsg.txt).width;if(mw>sw-20)ctx.font=`700 ${Math.max(10,Math.floor(14*(sw-20)/mw))}px Rubik, sans-serif`;
+      ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(G.rkMsg.txt,sw/2,yb);ctx.fillStyle=G.rkMsg.bad?'#ff9a8a':'#fff3c4';ctx.fillText(G.rkMsg.txt,sw/2,yb);ctx.globalAlpha=1}}
   // Rückmeldung zur eigenen Rakete (seit 0.26): Treffer grün, abgefangen rot, gemischt gelb; beim Eintreffen kurz größer
   const HT=G.rkHit;if(HT&&HT.t>0&&HT.txt){HT.t-=dt;const k=1+.3*clamp((HT.t-2.3)/.3,0,1),yh=Math.min(sh*.72,sh-150)-(G.rkMsg&&G.rkMsg.t>0?24:0);ctx.globalAlpha=clamp(HT.t/.4,0,1);ctx.textAlign='center';ctx.font='800 '+Math.round(16*k)+'px Rubik, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.65)';ctx.strokeText(HT.txt,sw/2,yh);ctx.fillStyle=HT.n?(HT.x?'#ffd27a':'#9dff7a'):'#ff9a8a';ctx.fillText(HT.txt,sw/2,yh);ctx.globalAlpha=1}
   rkWsHud(me);ctx.restore();if(rkMenuOn()){G.rkMs=(G.rkMs||0)-dt;if(G.rkMs<=0){G.rkMs=.2;rkMenuSync()}}}
@@ -8342,9 +8376,11 @@ function rkWsHud(me){if(!me||!me.alive||me.down||rkMenuOn()||!fps())return;const
   ctx.textAlign='center';ctx.font='800 15px Rubik, sans-serif';const tw=ctx.measureText(lbl).width+28,y0=sh*.62,yb=Math.min(sh*.72,sh-150),y=yb>=y0+48?y0:Math.max(y0,yb+8);ctx.fillStyle='rgba(8,10,16,.75)';rr(sw/2-tw/2,y,tw,32,12);ctx.fill();
   ctx.fillStyle=can?'#7dff6a':why==='hat'?'#ffe88a':'#ff7a6a';ctx.fillText(lbl,sw/2,y+21);
   const ub=useBtn();if(ub&&coarse&&!PAD.act){drawBtn(ub,'use',.7,true);ctx.fillStyle='#fff';ctx.font=`900 ${Math.round(ub.r*.36)}px Rubik, sans-serif`;ctx.fillText('KAUFEN',ub.x,ub.y+ub.r*.13)}}
+// Grundlinie der Anzeige „Abschüsse · Schaden“ unter der Minikarte (ihr Kasten reicht von 15 darüber bis 7 darunter)
+const statY=()=>G.mode==='duo'?58:clamp(sw*.15,96,150)*H/W+84+(HUDDY|0);
 function drawZm(){if(G.gm!=='zm'||!G.zm||!inGame())return;const Z=G.zm,me=localPlayers()[0],t=G.time;ctx.save();
   // Runde (Kreide-Rot)
-  const fl=Z.rAnn>0?(Math.sin(t*14)>0?1:.55):1;ctx.textAlign='left';ctx.font=`${Math.round(clamp(sh*.13,38,64))}px Bungee, Impact, sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(30,0,0,.65)';const ry=Math.max(200,sh*.47);if(Z.r>0&&Z.r<=5){const hh=clamp(sh*.12,34,58);ctx.globalAlpha=fl;ctx.lineCap='round';for(let i=0;i<Math.min(Z.r,4);i++){const x=24+i*15;for(const[lw,c]of[[9,'rgba(30,0,0,.6)'],[6,'#c8141a']]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x+Math.sin(i*7)*2,ry-hh);ctx.lineTo(x+Math.sin(i*3)*3,ry);ctx.stroke()}}if(Z.r===5)for(const[lw,c]of[[9,'rgba(30,0,0,.6)'],[6,'#c8141a']]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(14,ry-hh*.2);ctx.lineTo(84,ry-hh*.85);ctx.stroke()}ctx.globalAlpha=1}else if(Z.r>5){ctx.strokeText(String(Z.r),18,ry);ctx.globalAlpha=fl;ctx.fillStyle='#c8141a';ctx.fillText(String(Z.r),18,ry);ctx.globalAlpha=1}
+  const fl=Z.rAnn>0?(Math.sin(t*14)>0?1:.55):1;ctx.textAlign='left';ctx.font=`${Math.round(clamp(sh*.13,38,64))}px Bungee, Impact, sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(30,0,0,.65)';/* Seit 0.33: nie höher als die Anzeige „Abschüsse · Schaden“ – in flachen Fenstern (Handy quer) lagen die Rundenstriche bis zu 34 Bildpunkte darüber */const hh=clamp(sh*.12,34,58),ry=Math.max(200,sh*.47,statY()+hh+22);if(Z.r>0&&Z.r<=5){ctx.globalAlpha=fl;ctx.lineCap='round';for(let i=0;i<Math.min(Z.r,4);i++){const x=24+i*15;for(const[lw,c]of[[9,'rgba(30,0,0,.6)'],[6,'#c8141a']]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x+Math.sin(i*7)*2,ry-hh);ctx.lineTo(x+Math.sin(i*3)*3,ry);ctx.stroke()}}if(Z.r===5)for(const[lw,c]of[[9,'rgba(30,0,0,.6)'],[6,'#c8141a']]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(14,ry-hh*.2);ctx.lineTo(84,ry-hh*.85);ctx.stroke()}ctx.globalAlpha=1}else if(Z.r>5){ctx.strokeText(String(Z.r),18,ry);ctx.globalAlpha=fl;ctx.fillStyle='#c8141a';ctx.fillText(String(Z.r),18,ry);ctx.globalAlpha=1}
   ctx.font='700 13px Rubik, sans-serif';ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillText(Z.r<1?'Gleich kommen sie …':Z.brk>0?`Nächste Runde in ${Math.ceil(Z.brk)}`:`Zombies: ${Z.left|0}`,20,ry+20);
   {const def=zmDef();if(def&&me&&def.names){const rc=def.rects.find(r=>me.x>=r[0]&&me.x<r[0]+r[2]&&me.y>=r[1]&&me.y<r[1]+r[3]),ri=rc?rc[4]:-1;if(ri>=0&&def.names[ri]){ctx.fillStyle='rgba(255,255,255,.6)';{const zq=ZMD[G.map.n],en=opt.lang==='en'&&zq&&zq.namesEn;ctx.fillText(en?'Area: '+zq.namesEn[ri]:'Bereich: '+def.names[ri],20,ry+38)}}}
    let ty=ry+60;for(const[v,D]of[[Z.dbl,ZDROP[0]],[Z.ins,ZDROP[1]]])if(v>0){ctx.font='800 14px Rubik, sans-serif';ctx.fillStyle=D.c;ctx.fillText(D.ic+' '+D.n+' · '+Math.ceil(v)+' s',20,ty);ty+=20}}
@@ -9020,7 +9056,7 @@ $('#gfxLostR').addEventListener('click',()=>location.reload());
 $('#gfxLostS').addEventListener('click',()=>{opt.gfx=opt.gfx==='ultra'?'hoch':'schnell';saveOpt();location.reload()});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.32.0-beta';
+const VERSION='0.33.0-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});
@@ -9043,24 +9079,26 @@ kbBuild();
 /* ---------- Tutorial: geführte Schritte in der Trainingshalle ---------- */
 const TUT={on:false,i:0,v:0,ok:0,la:0,lx:0,ly:0,air:false,hp:0,end:false};
 const TSTEPS=[
-  {k:'look',t:'Umsehen',pc:'Klicke einmal ins Spiel und bewege dann die Maus, um dich umzusehen.',to:'Wische über die rechte Bildschirmhälfte, um dich umzusehen.',need:3},
-  {k:'move',t:'Laufen',pc:'Laufe mit {KeyW} {KeyA} {KeyS} {KeyD} durch die Halle.',to:'Laufe mit dem Joystick auf der linken Seite durch die Halle.',need:700},
-  {k:'jump',t:'Springen',pc:'Springe zweimal mit {Space}.',to:'Springe zweimal mit dem Sprungknopf.',need:2},
-  {k:'sprint',t:'Sprinten',pc:'Halte {ShiftLeft} gedrückt und laufe vorwärts, um zu sprinten.',to:'Schiebe den Joystick ganz nach vorn, um zu sprinten.',need:1.2},
-  {k:'crouch',t:'Ducken',pc:'Halte {KeyC} gedrückt, um dich zu ducken. Geduckt bist du schwerer zu treffen.',to:'Tippe auf den Duckknopf. Geduckt bist du schwerer zu treffen.',need:.7},
-  {k:'shoot',t:'Schießen',pc:'Ziele auf eine Zielscheibe und schieße mit der linken Maustaste. Triff dreimal.',to:'Ziele auf eine Zielscheibe und halte den Feuerknopf. Triff dreimal.',need:3},
-  {k:'reload',t:'Nachladen',pc:'Lade deine Waffe mit {KeyR} nach.',to:'Tippe auf den Nachladeknopf.',need:1},
-  {k:'ads',t:'Genau zielen',pc:'Halte die rechte Maustaste gedrückt, um genauer zu zielen.',need:.8,pcOnly:true}];
+  {k:'look',t:'Umsehen',pc:'Klicke einmal ins Spiel und bewege dann die Maus, um dich umzusehen.',to:'Wische über die rechte Bildschirmhälfte, um dich umzusehen.',gp:'Bewege den rechten Stick, um dich umzusehen.',need:3},
+  {k:'move',t:'Laufen',pc:'Laufe mit {KeyW} {KeyA} {KeyS} {KeyD} durch die Halle.',to:'Laufe mit dem Joystick auf der linken Seite durch die Halle.',gp:'Laufe mit dem linken Stick durch die Halle.',need:700},
+  {k:'jump',t:'Springen',pc:'Springe zweimal mit {Space}.',to:'Springe zweimal mit dem Sprungknopf.',gp:'Springe zweimal mit {gpA}.',need:2},
+  {k:'sprint',t:'Sprinten',pc:'Halte {ShiftLeft} gedrückt und laufe vorwärts, um zu sprinten.',to:'Schiebe den Joystick ganz nach vorn, um zu sprinten.',gp:'Schiebe den linken Stick ganz nach vorn, um zu sprinten.',need:1.2},
+  {k:'crouch',t:'Ducken',pc:'Halte {KeyC} gedrückt, um dich zu ducken. Geduckt bist du schwerer zu treffen.',to:'Tippe auf den Duckknopf. Geduckt bist du schwerer zu treffen.',gp:'Halte {gpB} gedrückt, um dich zu ducken. Geduckt bist du schwerer zu treffen.',need:.7},
+  {k:'shoot',t:'Schießen',pc:'Ziele auf eine Zielscheibe und schieße mit der linken Maustaste. Triff dreimal.',to:'Ziele auf eine Zielscheibe und halte den Feuerknopf. Triff dreimal.',gp:'Ziele auf eine Zielscheibe und schieße mit {gpRT}. Triff dreimal.',need:3},
+  {k:'reload',t:'Nachladen',pc:'Lade deine Waffe mit {KeyR} nach.',to:'Tippe auf den Nachladeknopf.',gp:'Lade deine Waffe mit {gpX} nach.',need:1},
+  {k:'ads',t:'Genau zielen',pc:'Halte die rechte Maustaste gedrückt, um genauer zu zielen.',gp:'Halte {gpLT} gedrückt, um genauer zu zielen.',need:.8,pcOnly:true}];
+// gp = Text für Controller (seit 0.33; vorher lasen Controller-Spieler nur die Tasten- und Maus-Texte). {gpA} usw. = Controller-Taste
 const tutSteps=()=>TSTEPS.filter(s=>!(s.pcOnly&&(coarse||opt.adsm==='off')));
 function tutFirst(){if(PROG.tut||PROG.xp>0||PROG.day||!has3D||!$('#menu').classList.contains('on'))return false;$('#tutAsk').classList.add('on');return true}
-function tutShow(){const S=tutSteps(),st=S[TUT.i];if(!st)return;$('#tutN').textContent=`Tutorial · Schritt ${TUT.i+1} von ${S.length}`;$('#tutT').textContent=st.t;
-  $('#tutD').innerHTML=esc(tr(coarse&&st.to?st.to:st.pc)).replace(/\{(\w+)\}/g,(m,a)=>'<kbd>'+esc(keyName(kbOf(a)))+'</kbd>');$('#tutP').style.width='0%';$('#tut').classList.remove('ok');$('#tut').classList.add('on')}
+function tutText(){const st=tutSteps()[TUT.i];if(!st)return;TUT.pad=PAD.act;
+  $('#tutD').innerHTML=esc(tr(PAD.act&&st.gp?st.gp:coarse&&st.to?st.to:st.pc)).replace(/\{(\w+)\}/g,(m,a)=>'<kbd>'+esc(a.slice(0,2)==='gp'?gpBtn(a.slice(2)):keyName(kbOf(a)))+'</kbd>')}
+function tutShow(){const S=tutSteps(),st=S[TUT.i];if(!st)return;$('#tutN').textContent=`Tutorial · Schritt ${TUT.i+1} von ${S.length}`;$('#tutT').textContent=st.t;tutText();$('#tutP').style.width='0%';$('#tut').classList.remove('ok');$('#tut').classList.add('on')}
 function tutStart(){if(!has3D)return;['#tutAsk','#tutEnd','#settings','#menu'].forEach(o=>$(o).classList.remove('on'));G.setIG=false;if(!PROG.tut){PROG.tut=1;saveProg()}opt.mode='solo';opt.gm='train';syncMenu();play(tutBegin)}
 // Erst wenn die Trainingshalle läuft (nach der Blende beim Spielstart)
 function tutBegin(){if(!inGame()||G.gm!=='lobby')return;const p=localPlayers()[0];Object.assign(TUT,{on:true,i:0,v:0,ok:0,la:p?p.aim:0,lx:p?p.x:0,ly:p?p.y:0,air:false,hp:-1,end:false});tutShow()}
 function tutStop(){TUT.on=false;$('#tut').classList.remove('on')}
 function tutDummyHp(){let h=0;for(const q of G.players)if(q.dummy)h+=q.alive?Math.max(0,q.hp):0;return h}
-function tutTick(dt){if(!TUT.on)return;if(!inGame()||G.gm!=='lobby'){tutStop();return}$('#tut').style.visibility=paused||TUT.end||document.querySelector('.ov.on')?'hidden':'';if(paused||TUT.end)return;const p=localPlayers()[0],S=tutSteps(),st=S[TUT.i];if(!p||!st)return;
+function tutTick(dt){if(!TUT.on)return;if(!inGame()||G.gm!=='lobby'){tutStop();return}$('#tut').style.visibility=paused||TUT.end||document.querySelector('.ov.on')?'hidden':'';if(paused||TUT.end)return;const p=localPlayers()[0],S=tutSteps(),st=S[TUT.i];if(!p||!st)return;if(TUT.pad!==PAD.act)tutText();
   if(TUT.ok>0){TUT.ok-=dt;if(TUT.ok<=0){TUT.i++;TUT.v=0;TUT.hp=-1;if(TUT.i>=S.length){tutDone();return}const n=S[TUT.i];if(n.k==='reload'&&p.ammo>=p.st.mag)p.ammo=Math.max(1,Math.floor(p.st.mag/2));TUT.la=p.aim;TUT.lx=p.x;TUT.ly=p.y;tutShow()}return}
   const k=st.k;
   if(k==='look'){let d=p.aim-TUT.la;d=Math.atan2(Math.sin(d),Math.cos(d));TUT.v+=Math.abs(d);TUT.la=p.aim}

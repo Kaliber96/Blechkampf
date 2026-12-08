@@ -6,6 +6,10 @@
 // Seit 0.23: Im Raketenkrieg kauft X am Waffenständer (wenn Kaufen geht), sonst lädt X nach.
 // Seit 0.25: Im Basis-Menü des Raketenkriegs führt das Steuerkreuz auch zu den neuen Raketen Inferno und Magnet, A kauft sie.
 // Seit 0.26: Blech-Pass mit dem Controller (Rahmen auf der nächsten Stufe, Karte am Rand ganz sichtbar); nach B steht der Rahmen wieder auf dem Knopf, der das Fenster geöffnet hat.
+// Seit 0.33: Kisten gehen mit A auf, in der Upgrade-Wahl sitzt der Rahmen von selbst auf einer Karte, das Tutorial nennt die Controller-Tasten (auch PlayStation, auch Englisch).
+// Dazu am PC: Der Hinweis „Klick ins Bild …“ steht über der Anzeige für Leben und Munition und passt auch ins kleine Fenster.
+// Mit 0.32 schlagen 13 der 16 Prüfungen im Abschnitt 7 fehl; es bestehen dort nur „Steuerkreuz nach rechts, dann A“ und die zwei Zeilen „keine Fehlermeldungen“.
+// Seit 0.33 auch: Die Einladung eines Freundes und das Update-Angebot lassen sich mit dem Controller beantworten (Abschnitt 8; mit 0.32 schlagen dort 6 der 9 Prüfungen fehl).
 const L=require('./lib'),{check,done}=L;
 const K={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VIEW:8,START:9,L3:10,R3:11,UP:12,DOWN:13,LEFT:14,RIGHT:15};
 const hook=s=>s.replace('window.__T={','window.__T={PAD,GPS,gpRead:()=>gpRead(),gpLook:(p,dt)=>gpLook(p,dt),gpSet:e=>gpSet(e),gpStatus:()=>gpStatus(),btns:()=>btns(),los:(a,b)=>los(a,b),wallAt:(x,y,r,h)=>wallAt(x,y,r,h),get paused(){return paused},get adsHold(){return adsHold},');
@@ -25,6 +29,10 @@ const tap=async(p,i)=>{await btn(p,i,1);await frames(p,3);await btn(p,i,0);await
 const ax=(p,i,v)=>p.evaluate(([i,v])=>{window.__pad.axes[i]=v},[i,v]);
 const wait=async(p,fn,ms=8000)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
 const foc=p=>p.evaluate(()=>{const e=document.querySelector('.gpf');return e?(e.id||e.textContent.trim().slice(0,18)):null});
+// läuft im Spiel: drei Bilder lang mitlesen, wohin der Hinweis „Klick ins Bild …“ gezeichnet wird (Waffenanzeige: Kasten ab Fensterhöhe − 66)
+const KLICK=()=>new Promise(res=>{const P=CanvasRenderingContext2D.prototype,o=P.fillText;let h=null;
+  P.fillText=function(t,x,y){t=String(t);if(/^Klick ins Bild/.test(t)){const m=this.measureText(t);h={unten:Math.round(y+m.actualBoundingBoxDescent),links:Math.round(x-m.width/2),rechts:Math.round(x+m.width/2),lang:t.length>40}}return o.apply(this,arguments)};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{P.fillText=o;res(h&&Object.assign(h,{anzeigeOben:innerHeight-66,breite:innerWidth}))})))});
 (async()=>{
   const t=await L.open({vp:{width:1280,height:720},patch:hook,ls:LS('de')});await L.toMenu(t);const{p}=t;
   await p.evaluate(PADJS);
@@ -209,5 +217,126 @@ const foc=p=>p.evaluate(()=>{const e=document.querySelector('.gpf');return e?(e.
    check(zu2==='toArs','B schließt das Arsenal, der Rahmen steht wieder auf „Arsenal“ (bis 0.25 auf einem anderen Knopf)',zu2);
    if(m.errs.length)console.log(m.errs.slice(0,5).join('\n'));
    check(m.errs.length===0,'keine Fehlermeldungen (Fenster im Menü)',m.errs.slice(0,3));await m.close()}
+
+  console.log('\n7 · Kiste, Upgrade-Karten und Tutorial mit dem Controller (seit 0.33)');
+  {const hook7=s=>hook(s).replace('window.__T={','window.__T={tutShow:()=>tutShow(),');
+   const m=await L.open({vp:{width:1280,height:720},patch:hook7,ls:LS('de')});await L.toMenu(m);const r=m.p;
+   await r.evaluate(PADJS);await r.evaluate(()=>__padOn());await frames(r);await tap(r,K.A);
+   // Eine Kiste mit zwei Gewinnen öffnen und nur mit A bis zur Übersicht gehen; dabei die Hinweise unter der Kiste mitschreiben
+   // Alle Hinweise unter der Kiste werden mitgeschrieben, sobald sie gesetzt werden (nur ab und zu nachsehen reicht nicht: „A für mehr“ steht manchmal nur einen Augenblick da)
+   const kiste=async()=>{await r.evaluate(()=>{const e=document.querySelector('#bxH'),H=window.__hin=new Set();if(window.__hinB)window.__hinB.disconnect();
+       window.__hinB=new MutationObserver(()=>{if(e.textContent)H.add(e.textContent)});window.__hinB.observe(e,{childList:true,characterData:true,subtree:true});__T.openBox('b',[{k:'c',v:50},{k:'c',v:60}])});
+     const erst=await wait(r,()=>__T.BX().ph==='idle'&&document.querySelector('#bxH').textContent,5000);
+     for(let i=0;i<3;i++){await tap(r,K.A);await r.waitForTimeout(200)}
+     const auf=await r.evaluate(()=>({ph:__T.BX().ph,taps:__T.BX().taps}));let sum=false;
+     // Vor jedem A warten, bis der gezeigte Gewinn aufgedeckt ist (Karte umgedreht, Hinweis gesetzt) – wie ein Spieler, der sich jeden Gewinn ansieht.
+     // Mit festem Takt (alle 0,6 s) hing die Prüfung vom Zufall ab: A zählt 450 ms nach dem Erscheinen eines Gewinns wieder, aufgedeckt wird er nach 430 ms.
+     // Dauert ein Bild im Testbrowser lange, kam ein A manchmal genau dazwischen an; dann sprang das Spiel weiter, ohne dass der Hinweis „A für mehr“ je dastand.
+     if(auf.taps===3)for(let i=0;i<25&&!sum;i++){await wait(r,()=>__T.BX().ph==='sum'||document.querySelector('#bxCard').classList.contains('flip'),4000);await r.waitForTimeout(250);
+       await tap(r,K.A);sum=await r.evaluate(()=>__T.BX().ph==='sum')}
+     return{erst,auf,sum,hin:await r.evaluate(()=>{window.__hinB.disconnect();return[...window.__hin]})}};
+   // Übersicht mit A schließen (klappt das nicht, schließt der Test sie selbst, damit es weitergehen kann)
+   const zuKiste=async()=>{await r.waitForTimeout(800);await tap(r,K.A);const zu=!!await wait(r,()=>!document.querySelector('#box').classList.contains('on'),3000);
+     if(!zu)await r.evaluate(()=>document.querySelector('#bxDone').click());return zu};
+   let k=await kiste();
+   check(k.erst==='Drück A!','Kiste: Der Hinweis nennt die Controller-Taste („Drück A!“ statt „Tippen!“)',k.erst);
+   check(k.auf.taps===3&&k.auf.ph!=='idle','Dreimal A öffnet die Kiste (bis 0.32 ging sie mit dem Controller nicht auf)',k.auf);
+   const vor=k.sum&&await wait(r,()=>{const e=document.querySelector('.gpf');return e&&(e.id||'anderer Knopf')},4000);
+   check(k.sum&&vor==='bxDone'&&k.hin.includes('A für mehr')&&k.hin.includes('Drück A'),'Mit A durch die Gewinne bis zur Übersicht, der Rahmen steht dort auf „Weiter“',{uebersicht:k.sum,rahmen:vor,hinweise:k.hin});
+   // Wer schnell drückt, klickt die Übersicht nicht versehentlich weg: A zählt erst einen Augenblick nach ihrem Erscheinen
+   await r.evaluate(()=>{__T.BX().sumT=performance.now()});await tap(r,K.A);const bleibt=await r.evaluate(()=>document.querySelector('#box').classList.contains('on'));
+   const zu=await zuKiste();
+   check(k.sum&&bleibt&&zu,'A gleich nach dem Erscheinen der Übersicht schließt sie noch nicht, einen Augenblick später schon',{uebersicht:k.sum,bleibt,zu});
+   await r.evaluate(()=>__T.lang('en'));k=await kiste();await zuKiste();await r.evaluate(()=>__T.lang('de'));
+   check(k.erst==='Press A!'&&k.hin.includes('A for more')&&k.hin.includes('Press A'),'Englisch: „Press A!“, „A for more“, „Press A“',{erst:k.erst,hinweise:k.hin});
+
+   // Hinweis „Klick ins Bild …“ am PC – er steht nur da, solange die Maus noch nicht gefangen ist und nicht der Controller steuert.
+   // Kleines Fenster, Maus statt Controller: Im Countdown steht der lange Hinweis (bis 0.32 ragte er links und rechts aus dem Bild und lag auf der Waffenanzeige)
+   await r.setViewportSize({width:640,height:360});await r.mouse.move(200,200);await r.mouse.move(320,260,{steps:4});await frames(r);
+   await r.evaluate(()=>{document.querySelector('#mpSolo').click();document.querySelector('[data-k="gm"] [data-v="rounds"]').click();document.querySelector('#go').click()});
+   let cd=null;for(let i=0;i<150&&!cd;i++){const st=await r.evaluate(()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state);if(st==='count')cd=await r.evaluate(KLICK);else if(st==='play')break;else await r.waitForTimeout(100)}
+   const laeuft=!!await wait(r,()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state==='play',25000);
+   check(laeuft&&!!cd&&cd.lang&&cd.links>=0&&cd.rechts<=cd.breite&&cd.unten<=cd.anzeigeOben,'Kleines PC-Fenster (640×360), Countdown: Der lange Hinweis „Klick ins Bild …“ passt ins Bild und steht über der Waffenanzeige',cd);
+   // danach im Spiel (wieder 1280×720, die Maus ist noch nicht gefangen): der kurze Hinweis (bis 0.32 lag er 40 Bildpunkte tief in der Waffenanzeige)
+   await r.setViewportSize({width:1280,height:720});await r.waitForTimeout(400);const kh=await r.evaluate(KLICK);
+   check(!!kh&&!kh.lang&&kh.unten<=kh.anzeigeOben,'Im Spiel (1280×720): Der Hinweis „Klick ins Bild: Maus fängt den Blick“ steht über der Anzeige für Leben und Munition',kh);
+   await ax(r,2,.4);await frames(r);await ax(r,2,0);await frames(r,4);
+
+   // Upgrade-Wahl in einem echten Klassik-Match: Die Karten blenden erst ein – der Rahmen muss trotzdem von selbst erscheinen
+   const karte=()=>r.evaluate(()=>{const e=document.querySelector('#pick .gpf');return e&&e.textContent.trim().replace(/\s+/g,' ').slice(0,24)});
+   await r.evaluate(()=>{const G=__T.G(),me=__T.me();me.adm={god:true};for(const q of G.players)if(q!==me&&q.alive)__T.hurt(q,99999,me)});
+   const offen=!!await wait(r,()=>{const c=__T.G().curPick;return document.querySelector('#pick').classList.contains('on')&&!!c&&(c.p===__T.me()||c.p.tag==='DU')},20000);
+   const k1=await wait(r,()=>{const e=document.querySelector('#pick .gpf');return e&&e.textContent.trim().replace(/\s+/g,' ').slice(0,24)},3000);
+   check(offen&&!!k1&&await r.evaluate(()=>__T.PAD.act),'Upgrade-Wahl nach der Runde: Der Rahmen sitzt von selbst auf einer Karte (bis 0.32 erst nach einem Tastendruck)',{offen,karte:k1});
+   const u0=await r.evaluate(()=>Object.keys(__T.me().ups||{}).length);await tap(r,K.RIGHT);const k2=await karte();
+   await tap(r,K.A);const weg=!!await wait(r,()=>!document.querySelector('#pick').classList.contains('on'),5000),u1=await r.evaluate(()=>Object.keys(__T.me().ups||{}).length);
+   check(!!k2&&k2!==k1&&weg&&u1===u0+1,'Steuerkreuz nach rechts, dann A: Die zweite Karte wird gewählt',{erste:k1,zweite:k2,upgrades:[u0,u1]});
+   if(m.errs.length)console.log(m.errs.slice(0,5).join('\n'));
+   check(m.errs.length===0,'keine Fehlermeldungen (Kiste und Upgrade-Wahl)',m.errs.slice(0,3));await m.close();
+
+   // Tutorial beim allerersten Start (neuer Spielstand): Wer mit dem Controller spielt, liest Controller-Tasten statt Maus und Tastatur
+   const u=await L.open({vp:{width:1280,height:720},patch:hook7,ls:{'blechduell-opt':opt('de')}});const v=u.p;
+   await v.keyboard.press('Enter');await v.waitForTimeout(1600);await v.evaluate(PADJS);await v.evaluate(()=>__padOn());await frames(v);
+   await tap(v,K.A);const ja=await foc(v);await tap(v,K.A);
+   const t1=await wait(v,()=>__T.TUT.on&&document.querySelector('#tut').classList.contains('on')&&__T.PAD.act&&document.querySelector('#tutD').textContent,25000);
+   check(ja==='tutYes'&&t1==='Bewege den rechten Stick, um dich umzusehen.','Erster Start: A auf „Ja“ startet das Tutorial, der erste Schritt nennt den rechten Stick (bis 0.32 stand dort der Text für die Maus)',{rahmen:ja,text:t1});
+   const td=()=>v.evaluate(()=>document.querySelector('#tutD').textContent);
+   await v.mouse.move(300,300);await v.mouse.move(420,360,{steps:4});await frames(v,4);const tm=await td();
+   await ax(v,0,.6);await frames(v,3);await ax(v,0,0);await frames(v,4);const tp=await td();
+   check(/Maus/.test(tm)&&/rechten Stick/.test(tp),'Maus bewegt: Der Text nennt wieder die Maus; Stick bewegt: wieder der Controller-Text',{maus:tm,controller:tp});
+   // alle acht Schritte nacheinander anzeigen lassen und die Texte einsammeln (jeweils einen Augenblick später – erst dann ist auch die Übersetzung durch)
+   const texte=()=>v.evaluate(async()=>{const o=[],T=__T.TUT;for(let i=0;i<8;i++){T.i=i;T.v=0;T.ok=0;__T.tutShow();await new Promise(r=>setTimeout(r,40));o.push(document.querySelector('#tutD').textContent)}
+     T.i=0;T.v=0;T.ok=0;__T.tutShow();return o});
+   const DE=['Bewege den rechten Stick, um dich umzusehen.','Laufe mit dem linken Stick durch die Halle.','Springe zweimal mit A.','Schiebe den linken Stick ganz nach vorn, um zu sprinten.',
+     'Halte B gedrückt, um dich zu ducken. Geduckt bist du schwerer zu treffen.','Ziele auf eine Zielscheibe und schieße mit RT. Triff dreimal.','Lade deine Waffe mit X nach.','Halte LT gedrückt, um genauer zu zielen.'];
+   const EN=['Move the right stick to look around.','Walk through the hall with the left stick.','Jump twice with A.','Push the left stick all the way forward to sprint.',
+     'Hold B to crouch. Crouching makes you harder to hit.','Aim at a target and shoot with RT. Hit it three times.','Reload your weapon with X.','Hold LT to aim more precisely.'];
+   const de=await texte();
+   check(de.join('|')===DE.join('|'),'Alle acht Schritte haben einen eigenen Text für den Controller',de.filter((x,i)=>x!==DE[i]));
+   await v.evaluate(()=>{window.__pad.id='DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)'});await frames(v,4);const ps=await texte();
+   check(ps[2]==='Springe zweimal mit ✕.'&&/^Halte ○ /.test(ps[4])&&/ mit R2\. /.test(ps[5])&&ps[6]==='Lade deine Waffe mit □ nach.'&&/^Halte L2 /.test(ps[7]),'PlayStation-Controller: Die Texte zeigen dessen Zeichen (✕, ○, □, L2, R2)',ps.slice(2));
+   await v.evaluate(()=>{window.__pad.id='Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)';__T.lang('en')});await frames(v,4);const en=await texte();
+   check(en.join('|')===EN.join('|'),'Englisch: alle acht Controller-Texte übersetzt',en.filter((x,i)=>x!==EN[i]));
+   if(u.errs.length)console.log(u.errs.slice(0,5).join('\n'));
+   check(u.errs.length===0,'keine Fehlermeldungen (Tutorial)',u.errs.slice(0,3));await u.close()}
+
+  console.log('\n8 · Einladung eines Freundes und Update-Angebot mit dem Controller (seit 0.33)');
+  {const hook8=s=>hook(s).replace('window.__T={','window.__T={einladung:(n,c)=>showInvite(n,c),angebot:(v,w)=>verOffer(v,w),');
+   const m=await L.open({vp:{width:1280,height:720},patch:hook8,ls:LS('de')});await L.toMenu(m);const r=m.p;
+   await r.evaluate(PADJS);await r.evaluate(()=>__padOn());await frames(r);await tap(r,K.A);await tap(r,K.UP);
+   const vorher=await foc(r),offen=()=>r.evaluate(()=>document.querySelector('#invPop').classList.contains('on'));
+   const rahmenAuf=id=>wait(r,`(()=>{const e=document.querySelector('.gpf');return e&&e.id==='${id}'&&e.id})()`,3000);
+   // Einladung im Menü. „Beitreten“ zählt im Test nur mit – sonst ginge es in eine echte Lobby.
+   await r.evaluate(()=>{__T.einladung('Kumpel','ABCD');window.__ja=0;document.querySelector('#invYes').onclick=()=>{window.__ja++}});
+   const f1=await rahmenAuf('invYes')||await foc(r);
+   check(f1==='invYes','Einladung im Menü: Der Rahmen springt auf „Beitreten“ (bis 0.32 kam der Controller nicht an die Knöpfe)',{vorher,rahmen:f1});
+   // Die Einladung erscheint von selbst: Ein Druck, der noch dem Menü galt, darf sie weder annehmen noch wegwischen
+   await r.evaluate(()=>{__T.PAD.popT=performance.now()});await tap(r,K.A);await r.evaluate(()=>{__T.PAD.popT=performance.now()});await tap(r,K.B);
+   const frueh={ja:await r.evaluate(()=>window.__ja),offen:await offen()};
+   await r.waitForTimeout(800);await tap(r,K.RIGHT);const f2=await foc(r);await tap(r,K.LEFT);const f3=await foc(r);await tap(r,K.A);const ja=await r.evaluate(()=>window.__ja);
+   check(frueh.ja===0&&frueh.offen&&f2==='invNo'&&f3==='invYes'&&ja===1,'A und B gleich nach dem Erscheinen zählen noch nicht; danach wechselt das Steuerkreuz zwischen „Beitreten“ und „Später“, A drückt „Beitreten“',{frueh,rechts:f2,links:f3,ja});
+   await tap(r,K.B);const zu=!(await offen()),f4=await foc(r);
+   check(zu&&f4===vorher,'B heißt „Später“: Die Einladung verschwindet, der Rahmen steht wieder auf dem Knopf von vorher',{zu,vorher,rahmen:f4});
+   await r.evaluate(()=>__T.angebot('9.9.9-beta','Mit der alten Version kannst du nicht online mit anderen spielen.'));
+   const f5=await rahmenAuf('updYes')||await foc(r);await r.waitForTimeout(800);await tap(r,K.B);const zu2=!(await offen()),f6=await foc(r);
+   check(f5==='updYes'&&zu2&&f6===vorher,'Update-Angebot: Rahmen auf „Jetzt aktualisieren“, B heißt „Später“',{rahmen:f5,zu:zu2,danach:f6});
+   if(!zu2)await r.evaluate(()=>document.querySelector('#invPop').classList.remove('on'));
+   // Mitten im Match: Der Controller bleibt beim Spiel. Erst nach Start (Pause) gehört er der Einladung – so wie man mit der Maus erst Esc drückt.
+   await r.evaluate(()=>{for(const e of document.querySelectorAll('.ov.on'))if(e.id!=='menu')e.classList.remove('on');document.querySelector('#mpSolo').click();document.querySelector('[data-k="gm"] [data-v="dm"]').click();__T.gpSet(document.querySelector('#go'))});await tap(r,K.A);
+   const los=!!await wait(r,()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state==='play',25000);
+   await r.evaluate(()=>{__T.G().admFreeze=true;__T.me().adm={god:true};__T.einladung('Kumpel','ABCD')});await frames(r,4);
+   const mv=async(i,v)=>{const a=await r.evaluate(()=>[__T.me().x,__T.me().y]);await ax(r,i,v);await r.waitForTimeout(700);await ax(r,i,0);await frames(r);const b=await r.evaluate(()=>[__T.me().x,__T.me().y]);return Math.hypot(b[0]-a[0],b[1]-a[1])};
+   let weg=await mv(1,-1);if(weg<30)weg=Math.max(weg,await mv(1,1));if(weg<30)weg=Math.max(weg,await mv(0,1));
+   const im=await r.evaluate(()=>({rahmen:!!document.querySelector('.gpf'),einladung:document.querySelector('#invPop').classList.contains('on'),pause:__T.paused}));
+   check(los&&weg>=30&&!im.rahmen&&im.einladung&&!im.pause,'Einladung mitten im Match: Der Controller steuert weiter den Roboter (kein Rahmen, keine Pause)',{weg:Math.round(weg)+' cm',...im});
+   await tap(r,K.START);const f7=await rahmenAuf('invYes')||await foc(r);
+   check(f7==='invYes'&&await r.evaluate(()=>__T.paused),'Start (Pause): Jetzt steht der Rahmen auf „Beitreten“ (bis 0.32 auf „Weiter“, die Einladung blieb unerreichbar)',f7);
+   await r.waitForTimeout(500);await tap(r,K.START);const w=await r.evaluate(()=>({pause:__T.paused,einladung:document.querySelector('#invPop').classList.contains('on')}));
+   check(!w.pause&&w.einladung,'Noch einmal Start: zurück ins Spiel, auch wenn die Einladung noch dasteht',w);
+   await r.waitForTimeout(500);await tap(r,K.START);await rahmenAuf('invYes');await r.waitForTimeout(800);await tap(r,K.B);
+   const e=await r.evaluate(()=>({einladung:document.querySelector('#invPop').classList.contains('on'),pause:__T.paused,rahmen:(document.querySelector('.gpf')||{}).id||null}));
+   check(!e.einladung&&e.pause&&e.rahmen==='resume','B in der Pause: Die Einladung verschwindet, das Spiel bleibt in der Pause, der Rahmen steht auf „Weiter“',e);
+   if(m.errs.length)console.log(m.errs.slice(0,5).join('\n'));
+   check(m.errs.length===0,'keine Fehlermeldungen (Einladung und Update-Angebot)',m.errs.slice(0,3));await m.close()}
   done();
 })().catch(e=>{console.error(e);process.exit(1)});

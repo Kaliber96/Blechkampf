@@ -1,8 +1,10 @@
 // Bedienung am Handy und Tablet (seit 0.32): Tipper kommen beim gemeinten Knopf an, Knöpfe und Waffenplätze überdecken sich nicht, Meldungen
 // verdecken im Match weder Leben und Munition noch die Waffenplätze, Basis-Menü und Upgrade-Karten sind auch am kleinen Handy ganz zu lesen
 // (die Kartennamen waren auch am PC abgeschnitten), Einstellungen im Match, „Überrannt!“ ohne „AM BODEN!“. Geprüft mit echten Berührungen in der
-// Handy-Ansicht des Testbrowsers. Mit 0.31 schlagen 22 der 34 Prüfungen fehl; es bestehen dort nur die Zeilen „… startet“, „… sind da“,
+// Handy-Ansicht des Testbrowsers. Mit 0.31 schlugen 22 der damals 34 Prüfungen fehl; es bestanden dort nur die Zeilen „… startet“, „… sind da“,
 // „Drei Waffen“, der Tipper auf einen Waffenplatz, „Hinweis wieder da“, „Einstellungen schließen“ und „keine Fehler“.
+// Seit 0.33 dazu: die Rundenanzeige in Zombies über „Abschüsse · Schaden“ (Abschnitt 2) und der Countdown am kleinen Handy (Abschnitt 7).
+// Mit 0.32 schlagen genau diese 4 der 38 Prüfungen fehl.
 const L=require('./lib'),{check,done}=L;
 // Nur in der Test-Kopie: Lage von Benutzen- und Fähigkeiten-Knopf, zurück ins Menü, welche Finger gerade was steuern, Upgrade-Karten nach Wahl zeigen
 const HOOK='useB:()=>{const b=useBtn();return b?{x:b.x,y:b.y,r:b.r}:null},abB:()=>abBtn(),gnMax:()=>gnMax(),zuMenue:()=>toMenu(),rollen:()=>Object.values(touches).map(t=>t.role),zeig:ids=>showCards({tag:"DU",col:"#ffc23a",name:"Test",ups:{}},ids.map(i=>UPI[i]),"Test"),zeigAus:()=>$("#pick").classList.remove("on"),';
@@ -74,6 +76,17 @@ async function rundgang(p,braucht){const schlecht=[];let fehlt=0;
   await p.evaluate(()=>{const m=__T.me();m.ammo=Math.max(1,(m.st.mag|0)-5);m.rl=0});await tipp(await p.evaluate(()=>__T.btns().reload));
   r=await p.evaluate(()=>({rl:+__T.me().rl.toFixed(2),ammo:__T.me().ammo,mag:__T.me().st.mag,platz:__T.me().zs|0}));
   check((r.rl>0||r.ammo===r.mag)&&r.platz===0,'Tablet (1024×768): Tipper mitten auf „Nachladen“ lädt nach (und wechselt nicht die Waffe)',r);
+  // Seit 0.33: Rundenstriche (bis Runde 5) und Rundenzahl (ab Runde 6) stehen unter der Anzeige „Abschüsse · Schaden“.
+  // Bis 0.32 lagen sie in flachen Fenstern darüber (gemessen: 844×390 22 Bildpunkte, 932×430 33 Bildpunkte).
+  // Gemessen wird, was wirklich gezeichnet wird: die Oberkante der roten Striche bzw. der roten Zahl und die Unterkante der Anzeige.
+  const runde=n=>new Promise(res=>{const Z=__T.G().zm,alt=Z.r;Z.r=n;const P=CanvasRenderingContext2D.prototype,oF=P.fillText,oM=P.moveTo,oL=P.lineTo,oS=P.stroke;let pts=[],rot=1e9,anz=0;
+    P.moveTo=function(x,y){pts=[[x,y]];return oM.apply(this,arguments)};P.lineTo=function(x,y){pts.push([x,y]);return oL.apply(this,arguments)};
+    P.stroke=function(){if(this.strokeStyle==='#c8141a')for(const q of pts)rot=Math.min(rot,q[1]-this.lineWidth/2);return oS.apply(this,arguments)};
+    P.fillText=function(t,x,y){t=String(t);if(/^Abschüsse /.test(t))anz=y+7;else if(this.fillStyle==='#c8141a'&&/^\d+$/.test(t))rot=Math.min(rot,y-this.measureText(t).actualBoundingBoxAscent-3);return oF.apply(this,arguments)};
+    requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{P.fillText=oF;P.moveTo=oM;P.lineTo=oL;P.stroke=oS;Z.r=alt+(Z.r-n);res({rot:Math.round(rot),anz:Math.round(anz)})})))});
+  const rz=[];for(const[w,h]of GR){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(450);
+    for(const n of[3,7]){const m=await p.evaluate(runde,n);if(!(m.rot<1e8)||!(m.anz>0))rz.push(`${w}×${h} Runde ${n}: Anzeige nicht gefunden`);else if(m.rot<m.anz)rz.push(`${w}×${h} Runde ${n}: ${m.anz-m.rot} px`)}}
+  check(rz.length===0,`Rundenstriche und Rundenzahl überdecken die Anzeige „Abschüsse · Schaden“ in keiner der ${GR.length} Fenstergrößen`,rz);
   await p.setViewportSize({width:844,height:390});await p.waitForTimeout(400);
   // ab hier mitschreiben, welche Texte das Spiel ins Bild zeichnet
   await p.evaluate(()=>{const P=CanvasRenderingContext2D.prototype,o=P.fillText;window.__txt=new Set();P.fillText=function(t,...a){window.__txt.add(String(t));return o.call(this,t,...a)}});
@@ -158,6 +171,34 @@ async function rundgang(p,braucht){const schlecht=[];let fehlt=0;
   check(K.every(o=>o.n===4&&o.ab.length===0),'Kein Kartenname ist abgeschnitten',K.filter(o=>o.ab.length||o.n!==4).map(o=>o.g+': '+(o.ab.join(', ')||o.n+' Karten')));
   check(K.every(o=>o.reihen===1)&&K.slice(0,3).every(o=>o.unten<=0),'Alle vier Karten stehen in einer Reihe und sind ab 640×360 ganz im Bild',K.map(o=>`${o.g}: ${o.reihen} Reihe(n), ${o.unten} px unter dem Bildrand`));
   check(K.slice(1).every(o=>o.titel>=0),'Am Handy liegt die Überschrift nicht unter den Knöpfen am oberen Rand',K.slice(1).map(o=>`${o.g}: ${o.titel} px`));
+  console.log('\n7 · Countdown am kleinen Handy (seit 0.33): Karten-Schild, Punkteanzeigen, Uhr, große Zahl und Tipp überdecken sich nicht');
+  // läuft im Spiel, zwei Bilder lang: Wo werden das Karten-Schild (Kasten um den Kartennamen), die große Zahl, die Uhr und der Raketenkrieg-Tipp gezeichnet, wo stehen die Punkteanzeigen?
+  const cdMess=()=>new Promise(res=>{const P=CanvasRenderingContext2D.prototype,o=P.fillText,name=__T.G().map.n,m={};
+    P.fillText=function(t,x,y){t=String(t);const B=/Bungee/.test(this.font),w=this.measureText(t);
+      if(t===name&&B)m.schild={l:x-w.width/2-22,r:x+w.width/2+22,o:y-42,u:y+16};
+      else if(/^[123]$/.test(t)&&B)m.zahl={o:y-w.actualBoundingBoxAscent,u:y+w.actualBoundingBoxDescent};
+      else if(/^\d+:\d\d$/.test(t)&&B)m.uhr={o:y-18,u:y+6};
+      else if(/^Tipp: /.test(t))m.tipp={l:x-w.width/2,r:x+w.width/2,o:y-w.actualBoundingBoxAscent,u:y+w.actualBoundingBoxDescent};
+      return o.apply(this,arguments)};
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{P.fillText=o;const s=m.schild,z=m.zahl,R=Math.round,e={gefunden:!!(s&&z)};
+      if(s&&z){let pu=0;for(const el of document.querySelectorAll('#hud .pill')){const q=el.getBoundingClientRect();if(Math.min(q.right,s.r)>Math.max(q.left,s.l))pu=Math.max(pu,Math.min(q.bottom,s.u)-Math.max(q.top,s.o))}
+        Object.assign(e,{schild:[R(s.o),R(s.u)],zahl:[R(z.o),R(z.u)],schildAufPunkten:R(pu),schildAufUhr:m.uhr?R(Math.max(0,Math.min(m.uhr.u,s.u)-Math.max(m.uhr.o,s.o))):0,zahlAufSchild:R(Math.max(0,s.u-z.o)),zahlAufWaffenanzeige:R(Math.max(0,z.u-(innerHeight-66))),tipp:null});
+        if(m.tipp)Object.assign(e,{tipp:[R(m.tipp.l),R(m.tipp.r),R(m.tipp.o),R(m.tipp.u)],tippUeberRand:R(Math.max(0,-m.tipp.l,m.tipp.r-innerWidth)),tippAufZahl:R(Math.max(0,Math.min(z.u,m.tipp.u)-Math.max(z.o,m.tipp.o)))})}
+      res(e)}))});
+  // Match von Hand starten und den Countdown erwischen: gemessen wird kurz nach dem Wechsel auf die „2“, dann ist die Zahl am größten
+  const countdown=async(w,h,gm)=>{await p.evaluate(()=>__T.zuMenue());await p.setViewportSize({width:w,height:h});await p.waitForTimeout(1300);
+    await p.evaluate(gm=>{document.querySelector('#mpSolo').click();document.querySelector(`[data-k="gm"] [data-v="${gm}"]`).click();document.querySelector('#go').click()},gm);
+    for(let i=0;i<200;i++){const st=await p.evaluate(()=>!document.querySelector('#blende.on')&&__T.G().mode!=='demo'&&__T.G().state);
+      if(st==='count'){for(let k=0;k<90;k++){const tm=await p.evaluate(()=>__T.G().timer);if(tm<2.05&&tm-Math.floor(tm)>.8)break;await p.waitForTimeout(30)}return p.evaluate(cdMess)}
+      if(st==='play')break;await p.waitForTimeout(100)}
+    return{gefunden:false}};
+  const frei=c=>c.gefunden&&c.schildAufPunkten<=0&&c.schildAufUhr===0&&c.zahlAufSchild===0&&c.zahlAufWaffenanzeige===0;
+  r=await countdown(568,320,'dm');
+  check(frei(r),'568×320, Deathmatch (zwei Reihen Punkteanzeigen): Das Karten-Schild liegt unter den Punkteanzeigen, die Zahl unter dem Schild und über der Waffenanzeige (bis 0.32 lag das Schild 34 px auf den Punkteanzeigen)',r);
+  r=await countdown(568,320,'rak');
+  check(frei(r)&&!r.tippAufZahl,'568×320, Raketenkrieg: Schild unter Punkteanzeigen und Uhr, Zahl darunter und über der Waffenanzeige, kein Tipp quer über der Zahl (bis 0.32: Schild 38 px auf den Punkteanzeigen, Tipp 14 px auf der Zahl)',r);
+  r=await countdown(640,360,'rak');
+  check(frei(r)&&!!r.tipp&&r.tippUeberRand===0&&r.tippAufZahl===0,'640×360, Raketenkrieg: Schild unter Punkteanzeigen und Uhr (bis 0.32: 8 und 24 px darauf); der Tipp zum Waffenständer steht unter der Zahl und passt in die Bildbreite',r);
   check(t.errs.length===0,'Keine JavaScript-Fehler',t.errs.slice(0,3));await t.close();
   done();
 })();
