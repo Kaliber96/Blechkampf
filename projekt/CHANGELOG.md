@@ -1,5 +1,77 @@
 # Änderungsprotokoll
 
+## 0.30.0-beta – Bilder brauchen viel weniger Speicher, neue Umweg-Server für Online, mehr Schrott im Raketenkrieg
+
+**Wunsch von Kaliber96:**
+- „Mein Spiel ist beim Truhe öffnen abgestürzt“ – bei der Titankiste.
+- Online klappt nur, wenn alle im selben Netzwerk sind. Im Verbindungstest steht bei „Umweg-Server für schwierige Netze“ immer ein rotes X.
+- Im Raketenkrieg etwas mehr Schrott für abgeschossene Geschütze und andere Bauwerke, weil ein Match sonst zu lange dauert.
+- Auftrag „Blechduell richtig gut machen“, dritte Version.
+
+**Absturz bei der Titankiste: Bilder belegen viel weniger Speicher**
+- Der Absturz selbst ließ sich im Testbrowser nicht nachstellen, er hat genug Speicher. Die wahrscheinliche Ursache ist ein voller Speicher für Bilder. Bewiesen ist das nicht.
+- Bis 0.29 lag jedes gemalte Bild doppelt im Speicher: als Zeichenfläche im Arbeitsspeicher und noch einmal im Grafikspeicher. Wieder freigegeben wurde nichts: nicht die Karten früherer Matches, nicht die Vorschaubilder im Shop, nicht die Bilder einer geöffneten Kiste, nicht die Skins früherer Gegner. Der Speicher wuchs so mit jedem Match, und eine Titankiste lädt viele Bilder auf einmal.
+- Gemessen im Testbrowser bei normaler Qualität am PC, je 24 Matches (jede Spielart dreimal), danach alle Reiter des Shops und eine Titankiste: Mit 0.29 belegten Bilder am Ende 2.314 MB (1.286 MB im Grafikspeicher, 1.028 MB als Zeichenflächen), und der Wert stieg mit jedem Match. Mit 0.30 sind es 963 MB (938 MB und 25 MB). Der Grafikspeicher wächst nur noch, bis jede der 12 Kartenwelten einmal geladen ist. Mit dem engen Rahmen (siehe unten) sind es 443 MB.
+- Was sich ändert:
+  - **Zeichenflächen:** Sobald ein Bild im Grafikspeicher liegt, gibt das Spiel seine Zeichenfläche frei. Im Menü belegen Zeichenflächen jetzt 6 MB statt 159 MB.
+  - **Kartenwelten** (Halle, Tempel, Eis und so weiter, 12 Stück): Bis 0.29 blieb jede gespielte Welt für immer im Speicher. Jetzt gibt es einen Rahmen. Ist er voll, geht die Welt, die am längsten nicht gespielt wurde. Wie groß der Rahmen ist, hängt vom Gerät ab (siehe unten).
+  - **Shop:** Die Vorschaubilder räumen hinter sich auf. Alle Reiter einmal angesehen: 42 MB mehr im Grafikspeicher statt 145 MB.
+  - **Kisten:** Die Bilder einer Kiste werden beim Schließen wieder freigegeben.
+  - **Skins:** Bilder von Robotern, die nicht mehr im Spiel sind, werden bei jedem Kartenwechsel freigegeben.
+- **Der Rahmen für Kartenwelten richtet sich nach dem Gerät.** Eine Welt, die den Speicher verlassen hat, wird beim nächsten Mal neu gemalt. Das dauert im Testbrowser am PC 1 bis 3 Sekunden, mit „Ultra“ 5 bis 12 Sekunden (der Testbrowser hat keine Grafikkarte; auf einem echten PC ist es nicht gemessen). Wo Platz ist, bleibt deshalb jede Welt im Speicher:
+  - PC, normale Qualität: 1.000 MB. Das reicht für alle 12 Welten (gemessen: zusammen höchstens 885 MB). Es wird nichts verdrängt. Meldet der Browser weniger als 8 GB Arbeitsspeicher, sind es 330 MB (3 bis 4 Welten).
+  - Handy und Tablet (dort sind die Bilder der Karten ein Viertel so groß): 130 MB, das sind 4 bis 5 Welten. Meldet der Browser 8 GB Arbeitsspeicher oder mehr, sind es 280 MB (alle Welten). „Schnell“ am PC: 280 MB.
+  - „Ultra“ (Bilder viermal so groß wie normal): ab 8 GB Arbeitsspeicher 3.600 MB (alle Welten), ohne Angabe des Browsers 1.800 MB, unter 8 GB 600 MB. Eine Welt belegt mit „Ultra“ rund 280 MB. Gemessen mit 1.800 MB: 5 bis 6 Welten bleiben im Speicher, höchster Stand 1.887 MB. Ein Wechsel auf eine Welt im Speicher dauert dort 0,75 Sekunden.
+  - Nach einem Grafik-Ausfall (nächster Abschnitt) gilt 14 Tage lang der enge Rahmen: 330 MB, mit kleinen Bildern 80 MB, bei „Ultra“ 600 MB.
+- **Was das kostet:**
+  - Ein Kartenwechsel auf eine Welt im Speicher dauert am PC im Mittel 0,49 statt 0,44 Sekunden (je 12 Wechsel; Karte bauen und die ersten drei Bilder). Das Bauen selbst dauert rund 0,1 statt 0,02 Sekunden, weil das Spiel dabei aufräumt und die Bilder der Karte gleich lädt. Die ersten Bilder danach kommen dafür etwas schneller.
+  - In der Handy-Ansicht sind es im Mittel 0,89 statt 0,82 Sekunden. Dort passen nicht alle Welten in den Rahmen. Eine verdrängte Welt neu zu malen dauerte im Test 0,3 bis 1,0 Sekunden.
+  - Mit dem engen Rahmen am PC wird fast jede Welt neu gemalt: im Mittel 1,8 Sekunden je Kartenwechsel.
+  - Der Start eines Matches auf einer Welt im Speicher dauert so lange wie bisher (0,3 bis 0,5 Sekunden mit 0.30, 0,3 bis 0,6 mit 0.29).
+
+**Fällt die Grafik doch einmal aus, läuft das Spiel weiter**
+- Nimmt das Gerät dem Spiel die Grafik weg (meist, weil der Grafikspeicher voll ist), stand bis 0.29 das Bild. Gab der Browser die Grafik zurück, lief das Spiel weiter, aber ohne Spiegelungen und deshalb dunkler. Gab er sie nicht zurück, blieb das Bild stehen, ohne Hinweis.
+- Jetzt wartet das Spiel 2,5 Sekunden. Kommt die Grafik zurück, lädt es alle Bilder und Spiegelungen neu und läuft weiter. Im Test (Ausfall im Testbrowser ausgelöst) sah das Bild danach aus wie davor.
+- Kommt die Grafik nicht zurück oder fehlt ein Bild, sagt das Spiel es: „Die Grafik ist ausgefallen“, mit den Knöpfen „Neu laden“ und „Neu laden mit einfacherer Grafik“. Der Spielstand ist gespeichert. Kommt die Grafik später doch zurück, verschwindet die Meldung von selbst.
+- Lagen beim Ausfall mehr Kartenwelten im Speicher, als der enge Rahmen erlaubt, merkt sich das Gerät den Ausfall für 14 Tage und hält so lange weniger Welten im Speicher. Ausfälle, während das Spiel im Hintergrund liegt, zählen dabei nicht.
+
+**Online: neue Umweg-Server, und was das rote X bedeutet**
+- Zwei Geräte verbinden sich beim Online-Spielen direkt miteinander. Manche Netze lassen das nicht zu: Mobilfunk, manche Kabel- und Glasfaseranschlüsse, Schul- und Firmennetze. Dann braucht es einen Umweg-Server, über den die Daten laufen. Die letzte Zeile im Verbindungstest prüft, ob vom eigenen Gerät aus ein solcher Server antwortet. Ein rotes X heißt: Es antwortet keiner. Online klappt dann nur zwischen Netzen, die eine direkte Verbindung zulassen, zum Beispiel im selben WLAN.
+- Bis 0.29 standen zwei kostenlose Umweg-Dienste ohne Anmeldung im Spiel: der von PeerJS (zwei Adressen, Europa und USA) und Open Relay mit festem Namen und Kennwort. Open Relay verlangt für diesen Zugang inzwischen ein eigenes Konto und antwortet deshalb nicht mehr. Stand im Test trotzdem ein rotes X, hat auf dem Gerät auch der Dienst von PeerJS nicht geantwortet. Warum, lässt sich von hier aus nicht prüfen.
+- Seit 0.30 nutzt das Spiel bei Open Relay den Zugang, den der Anbieter für zeitlich begrenzte Anmeldungen veröffentlicht hat. Das Spiel berechnet die Anmeldung selbst und erneuert sie alle 6 Stunden. Es fragt den Dienst über drei Adressen statt einer, auch über die Ports 80 und 443, die fast jedes Netz durchlässt. Der Dienst von PeerJS bleibt mit der Adresse in Europa. Der abgeschaltete Zugang und die zweite Adresse von PeerJS (USA) stehen nicht mehr in der Liste: Je mehr Adressen, desto länger dauert der Verbindungsaufbau.
+- Im Spiel ist ein Platz für einen eigenen Umweg-Dienst vorbereitet. Er ist noch leer: Ein verlässlicher Dienst braucht ein kostenloses Konto beim Anbieter.
+- Antwortet kein Umweg-Server, zeigt der Verbindungstest jetzt eine kleine Zeile für die Fehlersuche: wie viele Adressen geprüft wurden und was sie geantwortet haben.
+- **Nicht prüfbar von hier:** Aus der Testumgebung ist kein Umweg-Server erreichbar, auch keiner, der sicher läuft. Ob das rote X mit 0.30 verschwindet, zeigt erst der Verbindungstest auf einem echten Gerät.
+
+**Raketenkrieg: mehr Schrott für zerstörte Bauwerke**
+- Wer ein gegnerisches Bauwerk mit Waffe oder Granate zerstört, bekommt 150 Schrott statt 100. Zerstört es eine eigene Rakete, gibt es 60 statt 40. Das gilt für Geschützturm, Raketenabwehr, Schildgenerator und Schrottpresse.
+- Für Abschüsse (50) und den Kern (300) gibt es so viel wie bisher. Für ein eigenes Bauwerk gibt es weiterhin nichts.
+
+**Ruckler und Kleinfehler**
+- **Raketenkrieg:** Bis 0.29 wurden die Grafik-Programme mancher Effekte erst beim ersten Einsatz übersetzt, mitten im Match. Das Bild stand dann kurz. In einem Test-Match mit allen Effekten waren es mit 0.29 vier Programme, mit 0.30 keins: Alle Effekte sind ab dem Start vorbereitet.
+- **Tasten in Hinweisen:** Der Tipp im Raketenkrieg, der Hinweis am Waffenständer und die Meldung der Wunderkiste nannten immer die Taste E. Jetzt nennen sie die eingestellte Taste, mit Controller den Knopf. Das gilt auch auf Englisch.
+- **Kreiselklingen** fingen auch die Kugeln von Mitspielern ab. Jetzt nur noch die von Gegnern.
+
+**Tests**
+- Neue Testdatei `tests/speicher.js` mit 34 Prüfungen in 6 Abschnitten: Zeichenflächen, Kartenwechsel, Rahmen nach Gerät, Shop, Titankiste, Grafik-Ausfall. Der Test misst den Speicher selbst mit und löst den Ausfall im Testbrowser aus. Gegenprobe mit 0.29: 21 der 34 Prüfungen schlagen fehl (in anderen Durchläufen 19 bis 22, weil drei Prüfungen mit 0.29 mal so, mal so ausfallen). Es bestehen dort Starts, Gegenproben und „keine Fehlermeldungen“.
+- Neue Testdatei `tests/feinschliff.js` mit 28 Prüfungen in 5 Abschnitten: Effekte im Raketenkrieg, Tasten in Hinweisen, Kreiselklingen, Schrott für Bauwerke, Umweg-Server. Gegenprobe mit 0.29: 19 der 28 Prüfungen schlagen fehl. Es bestehen dort nur Gegenproben, Starts und „keine Fehler“.
+- Vergleich alt gegen neu, weil das Spiel Bilder jetzt freigibt und bei Bedarf neu malt:
+  - 24 Fotos von 6 Karten mit fester Kamera und festem Zufall: Die Bilder von 0.30 weichen von denen von 0.29 im Mittel um höchstens 0,66 von 255 Helligkeitsstufen ab. Zwei Durchläufe von 0.29 weichen untereinander um bis zu 0,70 ab. Die neuen Bilder unterscheiden sich also nicht mehr von den alten als die alten untereinander.
+  - Alle 116 Vorschaubilder im Shop: mittlere Abweichung 0,19 von 255, kein Bild leer, keins fehlt. Bis alle fertig sind, vergehen 4,9 Sekunden (0.29: 5,0).
+  - Rundgang durch das ganze Spiel in der PC- und in der Handy-Ansicht, je 26 Stationen (Menü, Aussehen, Shop, zwei Titankisten, alle 8 Spielarten): kein Fehler, kein Bild fehlte, die Grafik fiel nie aus.
+- **Ergebnisse:**
+  - `npm test`: Alle 21 Testdateien bestanden mit der endgültigen Spieldatei, zusammen 1.134 Prüfungen. Der Gesamttest lief in zwei Teilen. Im ersten Lauf bestanden die ersten 6 Dateien (410 Prüfungen), in der siebten (`tests/modi.js`) scheiterte eine von 134 Prüfungen. Die Ursache lag im Test, nicht im Spiel: Er übersetzte als Stichprobe noch die alte Meldung der Wunderkiste mit fest eingebautem „E“. Seit 0.30 übersetzt das Spiel den Text mit Platzhalter und setzt die eingestellte Taste danach ein. Die Stichprobe ist angepasst; danach liefen die übrigen 15 Dateien durch (724 Prüfungen, kein Fehler).
+  - `npm run test:dienst` (echter Vermittlungsdienst): alle 20 Prüfungen bestanden.
+  - `npm run test:maus` (echtes Browserfenster): alle 25 Prüfungen bestanden.
+  - Ein voller Spielstand aus 0.29 (Level 138, alle Skins, Hüte, Waffenskins, Spuren, Effekte und Tänze) lädt in 0.30 ohne einen Unterschied und ohne Fehlermeldung.
+
+**Nicht getestet**
+- Der Absturz selbst. Er ließ sich nicht nachstellen. Gemessen ist nur, dass der Speicher für Bilder jetzt viel kleiner bleibt.
+- Echte Handys, Tablets und Controller. Ein echter Grafik-Ausfall auf einem echten Gerät: Im Test löst ihn der Testbrowser auf Befehl aus.
+- Umweg-Server und Online zwischen zwei Geräten in verschiedenen Netzen.
+- Ob ein Raketenkrieg-Match durch den zusätzlichen Schrott spürbar kürzer wird.
+- Firefox, Safari und der Windows-Launcher.
+
 ## 0.29.0-beta – Bots spielen fair, Wände halten dicht
 
 **Wunsch von Kaliber96:**

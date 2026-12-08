@@ -39,6 +39,10 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - `Blechduell.html` enthält riesige Zeilen (three.js, PeerJS, Schriften). Nicht mit `grep`/`cat` ausgeben. Stattdessen:
   `python3 tools/dev/suche.py '<Regex>'` zum Suchen, Änderungen als kleines Python-Skript mit `tools/dev/patch.py`
   (jede Ersetzung muss genau einmal treffen), danach `python3 tools/dev/pruefe.py` (Syntaxprüfung).
+- Gemalte Bilder: Hat eine Zeichenfläche eine Malvorschrift (`c.__re`) oder die Marke `c.__frei`, gibt das Spiel sie frei, sobald das Bild im
+  Grafikspeicher liegt (`texFrei`). Braucht später jemand das Bild (Kopie einer Textur, Grafik nach einem Ausfall neu laden), wird es über `c.__re`
+  neu gemalt – ohne Malvorschrift fehlt es dann. Neue gemalte Bilder deshalb mit Malvorschrift anlegen. Kartenwelten bleiben nur im Speicher,
+  solange der Rahmen reicht (`kartenRahmen`). Bei Änderungen daran: `node tests/speicher.js`.
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).
   Die Cloud-Umgebung „blechkampf“ erlaubt den Zugriff auf `kaliber96.github.io` (nötig für `test:live`) und `0.peerjs.com` (für `test:dienst`).

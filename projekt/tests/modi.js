@@ -80,7 +80,8 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    // Meldungen, die das Spiel aus Teilen zusammensetzt (Zahlen, Namen, Tasten)
    const M={'Killserie 5: Überladung – 6 s schneller laufen und feuern!':'Kill streak 5: Overload – run and fire faster for 6 s!',
      'Schon abgeholt – wieder möglich in 3 h 12 min':'Already claimed – available again in 3 h 12 min',
-     'Wunderkiste: Donnerbüchse – an der Kiste mit E aufnehmen':'Mystery Crate: Thunder Blaster – pick it up at the crate with E',
+     // Die Taste setzt das Spiel erst nach dem Übersetzen ein (seit 0.30 die eingestellte statt immer E): übersetzt wird der Text mit Platzhalter
+     'Wunderkiste: Donnerbüchse – an der Kiste mit {K} aufnehmen':'Mystery Crate: Thunder Blaster – pick it up at the crate with {K}',
      'Reserviert für Mitspieler · 4 s':'Reserved for teammate · 4 s',
      'Tutorial · Schritt 2 von 8':'Tutorial · Step 2 of 8',
      'Duckknopf ausgewählt – ziehen zum Verschieben':'Crouch button selected – drag to move',
