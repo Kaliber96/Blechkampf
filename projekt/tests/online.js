@@ -47,6 +47,10 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   await A.p.click('#mkLobby');
   const code=await wait(A.p,()=>__T.NET&&__T.NET.code);
   check(!!code&&/^[A-Z0-9]{4}$/.test(code),'Host: Lobby erstellt, Code vorhanden',code||await A.p.evaluate(()=>document.querySelector('#netErr').textContent));
+  // Seit 0.34 schließt Esc im Hauptmenü das oberste Fenster. Die Lobby ist ausgenommen: Ein versehentliches Esc darf sie nicht schließen.
+  {const vor=await wait(A.p,()=>document.querySelector('#lobby').classList.contains('on'),6000);await A.p.keyboard.press('Escape');await A.p.waitForTimeout(600);
+   const nach=await A.p.evaluate(()=>({fenster:document.querySelector('#lobby').classList.contains('on'),code:__T.NET&&__T.NET.code,pause:document.querySelector('#pause').classList.contains('on')}));
+   check(!!vor&&nach.fenster&&nach.code===code&&!nach.pause,'Host: Esc bei offenem Lobby-Fenster ändert nichts (Lobby bleibt bestehen)',{vorherOffen:!!vor,...nach})}
   await B.p.evaluate(()=>document.querySelector('#mpOnline').click());await B.p.waitForTimeout(300);
   // Falscher Code: nach ein paar Sekunden eine klare Meldung
   const wrong=code==='ZZZZ'?'YYYY':'ZZZZ';await B.p.fill('#code',wrong);await B.p.press('#code','Enter');

@@ -15,7 +15,7 @@ const st=p=>p.evaluate(()=>{const me=__T.me(),on=q=>document.querySelector(q).cl
 // Esc wie ein Mensch: kurz halten, dann loslassen (der Browser reagiert auch auf das Loslassen)
 const esc=async p=>{X('keydown Escape');await p.waitForTimeout(110);X('keyup Escape')};
 const blick=p=>p.evaluate(()=>{const m=__T.me();return{a:+m.aim.toFixed(3),pt:+(m.pt||0).toFixed(3)}});
-const wait=async(p,fn,ms=4000)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
+const wait=async(p,fn,ms=4000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
 (async()=>{
   const t=await L.open({headed:true,https:true,patch:s=>s.replace('window.__T={','window.__T={get paused(){return paused},'),vp:{width:1000,height:600},
     ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'}),'blechduell-opt':JSON.stringify({mode:'solo',nick:'Tester',gfx:'schnell',admin:true,admK:await L.admK()})}});const p=t.p;
@@ -96,6 +96,20 @@ const wait=async(p,fn,ms=4000)=>{const t0=Date.now();for(;;){const v=await p.eva
   const pt=await p.evaluate(()=>{const r=document.querySelector('#rkMenu').getBoundingClientRect(),q=r.left>40?[Math.round(r.left/2),Math.round(innerHeight/2)]:[Math.round(innerWidth/2),Math.round((r.bottom+innerHeight)/2)],e=document.elementFromPoint(q[0],q[1]);return{q,ziel:e?(e.id||e.tagName):null}});
   at(pt.q[0],pt.q[1]);await p.waitForTimeout(200);X('click 1');const g7=await wait(p,()=>!!document.pointerLockElement&&!__T.rk.MenuOn());s=await st(p);
   check(!!g7&&!s.pause&&!s.steht,'Klick ins Bild bei offenem Menü: Maus gefangen, Menü zu, keine Pause',{...s,klick:pt});
+
+  console.log('\n6 · Hauptmenü: Esc schließt das oberste Fenster (seit 0.34)');
+  // Bis 0.33 tat Esc im Hauptmenü nichts. Hier mit echter Maus und echter Taste: Fenster über seinen Knopf öffnen, Esc drücken.
+  if(!await p.evaluate(()=>document.querySelector('#pause').classList.contains('on'))){await esc(p);await wait(p,()=>document.querySelector('#pause').classList.contains('on'))}
+  await p.evaluate(()=>document.querySelector('#quit').click());
+  const im=await wait(p,()=>document.querySelector('#menu').classList.contains('on')&&__T.G().mode==='demo'&&!document.pointerLockElement,10000);check(!!im,'Zurück im Hauptmenü');
+  const offen=()=>p.evaluate(()=>[...document.querySelectorAll('.ov.on')].map(e=>e.id).join());
+  for(const[knopf,fenster,name]of[['#toArs','arsenal','das Arsenal'],['#toSet','settings','die Optionen']]){
+    const m=await p.evaluate(q=>{const b=document.querySelector(q).getBoundingClientRect();return[Math.round(b.x+b.width/2),Math.round(b.y+b.height/2)]},knopf);
+    at(m[0],m[1]);await p.waitForTimeout(300);X('click 1');const auf=await wait(p,f=>document.querySelector('#'+f).classList.contains('on'),5000,fenster);
+    await p.waitForTimeout(400);await p.evaluate(()=>{window.__k=[]});await esc(p);const zu=await wait(p,f=>!document.querySelector('#'+f).classList.contains('on'),3000,fenster);
+    check(!!auf&&!!zu&&/menu/.test(await offen()),'Esc schließt '+name+' und führt zurück ins Hauptmenü',{geoeffnet:!!auf,geschlossen:!!zu,offen:await offen(),tasten:(await st(p)).tasten})}
+  await esc(p);await p.waitForTimeout(700);s=await st(p);
+  check(await offen()==='menu'&&!s.pause&&!s.maus&&await p.evaluate(()=>__T.G().mode==='demo'),'Gegenprobe: Esc im Hauptmenü ohne offenes Fenster ändert nichts',{offen:await offen(),...s});
   if(t.errs.length)console.log('\n'+t.errs.slice(0,6).join('\n'));check(t.errs.length===0,'keine Fehlermeldungen im Verlauf',t.errs.slice(0,3));
   await t.close();done();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -1,12 +1,19 @@
 // Tests für Tutorial, Einstellungs-Reiter, Tastenbelegung und Grafikoptionen:  node tests/tutorial.js
 const L=require('./lib.js');const{check}=L;
+// Vor dem Spiel geladen: schreibt mit, welche Texte gemalt werden – nur solange window.__mal eine Liste ist (für den Countdown des Tutorials)
+const VOR=`<script>(()=>{const P=CanvasRenderingContext2D.prototype,o=P.fillText;P.fillText=function(t){const m=window.__mal;if(m)m.push(String(t));return o.apply(this,arguments)}})();</script>`;
 (async()=>{
   console.log('6) Tutorial');
-  {const t=await L.open({vp:{width:640,height:360}});const p=t.p;await p.keyboard.press('Enter');await p.waitForTimeout(1600);
+  {const t=await L.open({vp:{width:640,height:360},patch:s=>s.replace('<script>',()=>VOR+'<script>')});const p=t.p;await p.keyboard.press('Enter');await p.waitForTimeout(1600);
    check(await t.ov()==='menu,tutAsk','Erster Start: nur die Tutorial-Frage, keine Angebots-Popups',await t.ov());
-   await p.evaluate(()=>document.querySelector('#tutYes').click());await p.waitForTimeout(1500);
+   await p.evaluate(()=>{window.__mal=[];document.querySelector('#tutYes').click()});await p.waitForTimeout(1500);
    const st=()=>p.evaluate(()=>({i:__T.TUT.i,on:__T.TUT.on,t:document.querySelector('#tutT').textContent,vis:document.querySelector('#tut').classList.contains('on'),gm:__T.G().gm}));
    let s=await st();check(s.on&&s.vis&&s.gm==='lobby'&&s.i===0,'Tutorial startet in der Trainingshalle',s);
+   // Seit 0.34: Im Countdown des Tutorials gibt es kein Karten-Schild mehr. Es lag hinter dem Tutorial-Kasten und schien durch ihn hindurch.
+   {let los=false;for(let k=0;k<75&&!los;k++){los=await p.evaluate(()=>__T.G().state==='play');if(!los)await p.waitForTimeout(200)}
+    const m=await p.evaluate(()=>{const l=window.__mal||[];window.__mal=null;const n=__T.G().map.n;return{zahl:l.some(x=>/^[123]$/.test(x)),schild:[...new Set(l.filter(x=>x===n||/ZIELSCHEIBEN/.test(x)))],karte:n}});
+    check(los&&m.zahl,'Gegenprobe: Der Countdown des Tutorials wurde gemalt (Zahl gesehen)',m.zahl);
+    check(m.schild.length===0,'Im Countdown des Tutorials wird kein Karten-Schild gemalt (bis 0.33 schien es durch den Tutorial-Kasten)',m)}
    const wait=async(i,ms=9000)=>{for(let k=0;k<ms/200;k++){if((await p.evaluate(()=>__T.TUT.i))>=i||await p.evaluate(()=>__T.TUT.end))return true;await p.waitForTimeout(200)}return false};
    // 1 Umsehen: Der Klick fängt wie im echten Browser die Maus ein (Pointer-Lock); eingefangene Mausbewegungen lassen sich headless
    // nicht erzeugen, deshalb wird die Blickbewegung an derselben Stelle eingespeist, an der sie sonst von der Maus ankommt.

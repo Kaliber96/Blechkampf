@@ -53,6 +53,16 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Controller: Jedes Fenster hat einen vorgewählten Knopf (`GPDEF`) und einen Knopf für B (`GPBACK`). Erscheinen Knöpfe erst einen Augenblick später
   (Upgrade-Karten, „Weiter“ nach der Kiste), holt `gpMenu` die Vorauswahl nach (`PAD.pend`). Ein Fenster ohne Knopf (Kiste) bekommt A von Hand in `gpMenu`. Der Kasten für Einladung und Update-Angebot (`#invPop`) ist kein `.ov`-Fenster: `gpLayer` gibt ihn dem Controller, sobald ein Fenster offen ist (im laufenden Match nicht), A und B zählen dort erst nach 0,7 s (`gpPopZu`).
   Texte, die Tasten nennen, brauchen eine Fassung für Controller (`gpBtn`, im Tutorial das Feld `gp`). Bei Änderungen daran: `node tests/controller.js`.
+- Esc im Hauptmenü schließt das oberste Fenster über denselben Knopf wie B am Controller (`GPBACK`, `escMenu`). Die Lobby ist ausgenommen.
+- Kiste: Ein Tipper zählt erst, wenn der gezeigte Gewinn aufgedeckt ist (`BX.auf`), spätestens nach 2,5 s. Tests tippen deshalb erst nach dem Aufdecken weiter.
+- Englisch: Die Zeichenfläche übersetzt jeden gemalten Text als Ganzes. Wer einen Namen vor dem Malen verändert (Großbuchstaben, Kürzen, Umbrechen), übersetzt ihn
+  vorher selbst mit `tr(...)`; für schon übersetzte, umbrochene Texte gibt es den Schalter `I18N.roh` (Perk-Tafel). Die Symbole der Fähigkeiten müssen auch als
+  eigenes Bild gültig sein (keine doppelte Angabe im selben Teil, z. B. `${SW}` und dahinter noch einmal `stroke-width`). Die Reiter im Arsenal und im Shop rechnen ihre
+  Schriftgröße aus der Listenbreite (`--gw`) und der Länge ihrer Wörter (Arsenal: alle vier zusammen, Shop: das längste). Bei Änderungen an Symbolen, Perk-Tafel, gemalten Namen oder Reitern: `node tests/anzeige.js`.
+- Ältere iPhones (alles bis iOS 16.3, z. B. iPhone 6s, 7, erstes SE): Kein Suchmuster mit „Blick zurück“ (`(?<=…)`, `(?<!…)`) fest ins Spiel schreiben – dort startet
+  sonst das ganze Spiel nicht. Farben mit `color-mix()` brauchen direkt hinter ihrer Regel einen Rückfall in `@supports not (color:color-mix(in srgb,red,blue)){…}`,
+  Angaben mit `cqw`/`cqh` davor eine Angabe, die jeder Browser versteht, `@container`-Regeln einen Rückfall in `@supports not (container-type:inline-size){…}`.
+  Bei Änderungen an Übersetzung, Farben oder solchen Regeln: `node tests/altgeraete.js` (stellt ein älteres iPhone nach; ein echtes ersetzt das nicht).
 - Countdown: Die Lage von Karten-Schild, großer Zahl und Ereignis-Karte kommt aus `cdLay()` (unter Punkteanzeigen und Uhr, siehe `HUDDY`); geprüft in `tests/touch.js`.
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).

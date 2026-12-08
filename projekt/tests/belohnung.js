@@ -2,6 +2,11 @@
 // Aufruf: node tests/belohnung.js
 const L=require('./lib.js');const{check}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(150)}};
+// Kiste: wie ein Spieler erst weitertippen, wenn der gezeigte Gewinn aufgedeckt ist. Seit 0.34 zählt ein früherer Tipper nicht mehr (bis 0.33 übersprang er
+// den Gewinn). aufgedeckt() liefert 'sum', sobald die Übersicht steht; weiter() tippt einmal, wenn noch ein Gewinn gezeigt wird.
+const aufgedeckt=p=>wait(p,()=>{const X=__T.BX();return X.ph==='sum'?'sum':X.ph==='rev'&&document.querySelector('#bxCard').classList.contains('flip')&&performance.now()>(X.rt||0)+470},12000);
+const weiter=async p=>{const a=await aufgedeckt(p);if(a&&a!=='sum')await p.evaluate(()=>__T.bxTap());return a};
+const durchtippen=async(p,max)=>{for(let i=0;i<max;i++)if(await weiter(p)==='sum')return true;return await aufgedeckt(p)==='sum'};
 // Wochennummer wie im Spiel: Wochen beginnen montags (Ortszeit)
 const wkNow=()=>{const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-3456e5)/6048e5)};
 const OP={mode:'solo',nick:'Benni',gfx:'schnell',diff:'normal'};
@@ -68,27 +73,42 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    const rev=await wait(t.p,()=>__T.BX().ph==='rev'&&__T.B3().it&&__T.B3().S.lid>1.8,8000);const b=await st();
    check(!!rev&&b.lid>1.8&&b.idx===0&&b.item>0,'Dreimal tippen: Deckel springt auf, das erste Beutestück steigt als 3D-Modell heraus',{deckel:b.lid,teile:b.item,ph:b.ph});
    const seen=[b.item];const labs=[];
-   for(let i=1;i<IT.length;i++){await t.p.waitForTimeout(520);await t.p.evaluate(()=>__T.bxTap());await t.p.waitForTimeout(650);const s=await st();seen.push(s.item);labs.push(s.lab)}
+   for(let i=1;i<IT.length;i++){await weiter(t.p);await wait(t.p,i=>__T.BX().idx===i,6000,i);await aufgedeckt(t.p);const s=await st();seen.push(s.item);labs.push(s.lab)}
    check(seen.every(n=>n>0)&&labs.some(l=>/Haifischmaul/.test(l))&&labs.some(l=>/Bärenohren/.test(l)),'Münzen, Juwelen, Hut, Waffenskin und Skin erscheinen jeweils als eigenes Modell mit Namensschild',{teile:seen,schilder:labs});
-   await t.p.waitForTimeout(520);await t.p.evaluate(()=>__T.bxTap());await t.p.waitForTimeout(700);const s=await st();
+   await weiter(t.p);await wait(t.p,n=>__T.BX().ph==='sum'&&document.querySelectorAll('#bxSum .bxs').length===n&&!__T.B3().it,8000,IT.length);const s=await st();
    check(s.ph==='sum'&&s.sum===IT.length&&s.item===0,'Danach die Übersicht „Deine Beute“ mit allen fünf Stücken',{ph:s.ph,n:s.sum});
    const own=await t.p.evaluate(()=>({s:(__T.PROG.own.s||[]).includes(17),w:(__T.PROG.own.w||[]).includes(31),h:(__T.PROG.own.h||[]).includes(5),coins:__T.PROG.coins,gems:__T.gems()}));
    check(own.s&&own.w&&own.h&&own.coins>=1090&&own.coins<=1150&&own.gems===15,'Die Beute ist gutgeschrieben',own);
    // Nächste Kiste direkt hinterher, dann schließen
    await t.p.click('#bxMore');await t.p.waitForTimeout(400);const m=await st();check(m.on&&m.crate&&(m.ph==='drop'||m.ph==='idle'),'„Nächste Kiste öffnen“ stellt eine neue Kiste auf',{ph:m.ph});
    await wait(t.p,()=>__T.BX().ph==='idle',6000);for(let i=0;i<3;i++){await t.p.evaluate(()=>__T.bxTap());await t.p.waitForTimeout(300)}
-   await wait(t.p,()=>__T.BX().ph==='rev',8000);for(let i=0;i<8;i++){if(await t.p.evaluate(()=>__T.BX().ph==='sum'))break;await t.p.waitForTimeout(520);await t.p.evaluate(()=>__T.bxTap())}
+   await wait(t.p,()=>__T.BX().ph==='rev',8000);await durchtippen(t.p,8);
    await t.p.waitForTimeout(500);const k1=await t.p.evaluate(()=>window.__sc.children.length);await t.p.click('#bxDone');await t.p.waitForTimeout(500);const z=await st();
    const k0=await t.p.evaluate(()=>window.__sc.children.length);
    await t.p.evaluate(IT=>__T.openBox('m',IT),IT.slice(0,1));await t.p.waitForTimeout(900);await t.p.evaluate(()=>{document.querySelector('#box').classList.remove('on')});await t.p.waitForTimeout(500);
    const k2=await t.p.evaluate(()=>({n:window.__sc.children.length,on:__T.B3().on,body:document.body.classList.contains('bx3')}));
    check(!z.on&&!z.body&&!z.box&&z.menu==='visible'&&k0<k1,'„Weiter“ räumt die Kiste weg und zeigt das Menü wieder',{on:z.on,menu:z.menu,vorher:k1,nachher:k0});
    check(k2.n===k0&&!k2.on&&!k2.body,'Nach dem Schließen bleibt nichts im Ausstellungsraum zurück (auch wenn das Fenster ohne „Weiter“ verschwindet)',{k0,k2});
+   // Seit 0.34: Ein Tipper, bevor der gezeigte Gewinn aufgedeckt ist, überspringt ihn nicht mehr. Das Aufdecken hängt an einem Zeitgeber (0,43 s); auf langsamen
+   // Geräten kam er später als der nächste Tipper (zählt nach 0,45 s), und der Gewinn war weg, ohne dass man ihn gesehen hatte (im Testbrowser gemessen:
+   // Aufdecken nach 0,5 bis 1,75 s, in 2 von 5 Kisten übersprungen). Die Prüfung hält den Zeitgeber künstlich auf: erst 1,8 s, beim zweiten Gewinn ganz.
+   await t.p.evaluate(()=>{const st=window.setTimeout;window.setTimeout=function(f,ms,...a){if(ms===430&&window.__auf){if(window.__auf<0)return 0;ms=window.__auf}return st.call(window,f,ms,...a)}});
+   await t.p.evaluate(()=>{window.__auf=1800;__T.openBox('b',[{k:'c',v:50},{k:'c',v:60}])});await wait(t.p,()=>__T.BX().ph==='idle',6000);
+   for(let i=0;i<3;i++){await t.p.evaluate(()=>__T.bxTap());await t.p.waitForTimeout(300)}
+   await wait(t.p,()=>__T.BX().ph==='rev'&&performance.now()>(__T.BX().rt||0)+600,9000);
+   const v1=await t.p.evaluate(()=>{const c=document.querySelector('#bxCard').classList.contains('flip');__T.bxTap();return{aufgedeckt:c,idx:__T.BX().idx,ph:__T.BX().ph}});
+   check(!v1.aufgedeckt&&v1.idx===0&&v1.ph==='rev','Tippen, bevor der Gewinn aufgedeckt ist, überspringt ihn nicht (bis 0.33 ging es sofort zum nächsten Gewinn)',v1);
+   await aufgedeckt(t.p);await t.p.evaluate(()=>{window.__auf=-1;__T.bxTap()});const v2=await wait(t.p,()=>__T.BX().idx===1&&__T.BX().ph==='rev',5000);
+   check(!!v2,'Nach dem Aufdecken geht es mit dem nächsten Tipper weiter',await t.p.evaluate(()=>({idx:__T.BX().idx,ph:__T.BX().ph})));
+   await wait(t.p,()=>performance.now()>(__T.BX().rt||0)+600,5000);const v3=await t.p.evaluate(()=>{__T.bxTap();return{idx:__T.BX().idx,ph:__T.BX().ph}});
+   await wait(t.p,()=>performance.now()>(__T.BX().rt||0)+2600,6000);await t.p.evaluate(()=>__T.bxTap());const v4=await wait(t.p,()=>__T.BX().ph==='sum',5000);
+   check(v3.idx===1&&v3.ph==='rev'&&!!v4,'Bleibt das Aufdecken ganz aus, zählt der Tipper nach 2,5 s trotzdem – niemand bleibt in der Kiste hängen',{nach06s:v3,uebersicht:!!v4});
+   await t.p.evaluate(()=>{window.__auf=0});await t.p.click('#bxDone');await t.p.waitForTimeout(500);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close()}
   {const t=await L.open({ls:save({})});await L.toMenu(t);check(await L.start(t,'dm'),'Deathmatch startet');await t.p.waitForTimeout(600);
    await t.p.evaluate(()=>__T.openBox('g',[{k:'c',v:50},{k:'i',t:'t',i:3}]));await wait(t.p,()=>__T.BX().ph==='idle',6000);
    for(let i=0;i<3;i++){await t.p.evaluate(()=>__T.bxTap());await t.p.waitForTimeout(300)}await wait(t.p,()=>__T.BX().ph==='rev',8000);
-   for(let i=0;i<5;i++){if(await t.p.evaluate(()=>__T.BX().ph==='sum'))break;await t.p.waitForTimeout(520);await t.p.evaluate(()=>__T.bxTap())}
+   await durchtippen(t.p,5);
    const a=await t.p.evaluate(()=>({ph:__T.BX().ph,on:__T.B3().on}));await t.p.click('#bxDone');await t.p.waitForTimeout(600);
    const b=await t.p.evaluate(()=>({on:__T.B3().on,st:__T.G().state,gm:__T.G().gm,pl:__T.G().players.length}));
    check(a.ph==='sum'&&a.on&&!b.on&&b.gm==='dm'&&b.pl>1,'Kiste lässt sich auch während eines Matches öffnen (z. B. vom Ergebnis-Bildschirm), danach läuft das Spiel weiter',{a,b});
@@ -116,11 +136,11 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    await tap();await tap();const a3b=await z();check(a3b.ph==='chg','Tippen während des Aufladens überspringt nichts',a3b.ph);
    const auf=await wait(t.p,()=>__T.BX().ph==='open'&&__T.BX().parts.some(p=>p.rg),5000);const dauer=Date.now()-t3;const a4=await z();konf.push(a4.konfetti);
    check(!!auf&&a4.lgo&&!a4.chg&&dauer>1700,'Dann der große Knall: Deckel fliegt auf, Druckwellen',{nachMs:dauer,ringe:a4.ringe});
-   await wait(t.p,()=>__T.BX().ph==='rev',5000);await t.p.waitForTimeout(1400);const a5=await z();konf.push(a5.konfetti);
+   await wait(t.p,()=>__T.BX().ph==='rev',5000);await aufgedeckt(t.p);await wait(t.p,()=>/^\+120 /.test(document.querySelector('#bxFr').innerText.trim()),8000);const a5=await z();konf.push(a5.konfetti);
    check(/^\+120 Münzen$/i.test(a5.schild),'Namensschild der Münzen: zählt hoch bis „+120 Münzen“',a5.schild);
-   await tap();await t.p.waitForTimeout(450);const a6=await z();await t.p.waitForTimeout(1200);const a7=await z();konf.push(a7.konfetti);
+   await tap();await t.p.waitForTimeout(450);const a6=await z();await wait(t.p,()=>document.querySelector('#box').classList.contains('leg')&&__T.BX().parts.filter(p=>p.u).length>3,9000);const a7=await z();konf.push(a7.konfetti);
    check(!a6.leg&&a7.leg&&a7.slam==='LEGENDÄR!'&&/legendär/i.test(a7.schild)&&a7.funken>3,'Das legendäre Stück steigt langsamer auf; Schriftzug und Goldfunken kommen erst, wenn es oben ist',{frueh:a6.leg,spaet:a7.leg,schild:a7.schild,funken:a7.funken});
-   await t.p.waitForTimeout(400);await tap();await t.p.waitForTimeout(900);
+   await weiter(t.p);await wait(t.p,()=>__T.BX().ph==='sum'&&document.querySelectorAll('#bxSum .bxs').length===2,8000);await t.p.waitForTimeout(400);
    const su=await t.p.evaluate(()=>({ph:__T.BX().ph,kacheln:[...document.querySelectorAll('#bxSum .bxs')].map(e=>e.innerText.replace(/\s+/g,' ').trim()),band:[...document.querySelectorAll('#bxSum .bxsr')].map(e=>e.textContent),leg:document.querySelectorAll('#bxSum .bxs.r-l').length,
      passt:(()=>{const d=document.querySelector('#bxDone').getBoundingClientRect();return[...document.querySelectorAll('#bxSum .bxs')].every(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=d.top+2&&r.left>=0&&r.right<=innerWidth})})()}));
    check(su.ph==='sum'&&su.kacheln.length===2&&/\+120/.test(su.kacheln[0])&&su.band[0]==='Münzen'&&su.band[1]==='Legendär'&&su.leg===1&&su.passt,'Übersicht „Deine Beute“: Kacheln mit Farbband, alles im Bild und über dem Knopf',su);
@@ -154,10 +174,12 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    // Wer schon alles Legendäre der Kiste hat, bekommt ein anderes legendäres Teil; wer alle hat, bekommt trotzdem eine volle Kiste
    const sat=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own);for(const o of __T.tbList())if(!P.own[o.t].includes(o.i))P.own[o.t].push(o.i);
      const a=__T.boxTop(),aTb=a?!!(__T.CATL[a.t]()[a.i]||{}).tb:null,aR=a&&__T.rarOf(a.t,a.i);
-     for(const c of __T.CATS){const L=__T.CATL[c.k]();P.own[c.k]=L.map((x,i)=>i)}const b=__T.boxTop(),R=__T.roll('t');
-     const gift=__T.giftItem();P.own=JSON.parse(alt);return{aTb,aR,b,voll:R.length,arten:R.map(r=>r.k).join('')}});
-   check(sat.aTb===false&&sat.aR==='l','Sind die legendären Teile der Kiste schon da, ist ein anderes legendäres sicher',sat);
-   check(sat.b===null&&sat.voll>=3&&!/i/.test(sat.arten),'Besitzt man alles, gibt die Kiste Münzen, Pass-Punkte und Juwelen – ohne Fehler',sat);
+     for(const c of __T.CATS){const L=__T.CATL[c.k]();P.own[c.k]=L.map((x,i)=>i)}const b=__T.boxTop();
+     // 300 Kisten: Ob Münzen dabei sind, entscheidet der Zufall (ohne Münzen etwa jede 74. Kiste). Bis 0.34 sah der Test nur eine Kiste an und schlug dann ab und zu fehl.
+     let teile=0,muenzen=0,punkte=0,juwelen=0,minArten=9;for(let n=0;n<300;n++){const k=new Set(__T.roll('t').map(r=>r.k));if(k.has('i'))teile++;if(k.has('c'))muenzen++;if(k.has('tok'))punkte++;if(k.has('gem'))juwelen++;minArten=Math.min(minArten,k.size)}
+     const gift=__T.giftItem();P.own=JSON.parse(alt);return{aTb,aR,b,N:300,teile,muenzen,punkte,juwelen,minArten}});
+   check(sat.aTb===false&&sat.aR==='l','Sind die legendären Teile der Kiste schon da, ist ein anderes legendäres sicher',{aTb:sat.aTb,aR:sat.aR});
+   check(sat.b===null&&sat.teile===0&&sat.minArten>=2&&sat.juwelen===300&&sat.punkte>=290&&sat.muenzen>=270,'Besitzt man alles, gibt die Kiste Münzen, Pass-Punkte und Juwelen – ohne Fehler (300 Kisten)',sat);
    const aus=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own),tb=o=>!!(__T.CATL[o.t]()[o.i]||{}).tb;const tag=__T.dailyOffers().filter(tb).length;
      for(const k of['s','h']){const L=__T.CATL[k]();P.own[k]=L.map((x,i)=>i).filter(i=>!(L[i]||{}).tb)}const g=__T.giftItem();const r={tag,gift:g,s:P.own.s.length};P.own=JSON.parse(alt);return r});
    check(aus.tag===0&&aus.gift===null,'Titan-Teile stehen nicht im Tagesshop und kommen nicht als Geschenk',aus);
@@ -178,7 +200,7 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    check(k1.k==='t'&&nah(k1.coins,k1.soll,1500)&&k1.gems===k1.gSoll,'Kauf mit Münzen: 60.000 werden abgezogen, Juwelen bleiben',k1);
    check(k1.leg&&k1.titel==='Titan-Kiste'&&k1.modell>10&&k1.neu&&k1.tb>=1,'Die Titan-Kiste steht als eigenes 3D-Modell da, kündigt sich als legendär an, und die Beute ist gutgeschrieben',k1);
    for(let i=0;i<3;i++){await p.evaluate(()=>__T.bxTap());await p.waitForTimeout(500)}await wait(p,()=>__T.BX().ph==='rev',9000);
-   for(let i=0;i<16;i++){if(await p.evaluate(()=>__T.BX().ph==='sum'))break;await p.waitForTimeout(520);await p.evaluate(()=>__T.bxTap())}
+   await durchtippen(p,24);
    const su=await p.evaluate(()=>({ph:__T.BX().ph,n:document.querySelectorAll('#bxSum .bxs').length,soll:__T.BX().items.length,leg:document.querySelectorAll('#bxSum .bxs.r-l').length}));
    check(su.ph==='sum'&&su.n===su.soll&&su.leg>=1,'Die Kiste lässt sich bis zur Übersicht durchtippen',su);
    await p.click('#bxDone');await p.waitForTimeout(700);
