@@ -1,5 +1,63 @@
 # Änderungsprotokoll
 
+## 0.34.0-beta – Englisch auch auf älteren iPhones; Symbole und Perk-Tafel vollständig; Esc schließt Fenster im Menü
+
+**Anlass:**
+- Auftrag „Blechduell richtig gut machen“, siebte Version. Diesmal: ein vollständiger Rundgang auf Englisch und auf Deutsch (PC und Handy-Ansicht, je Durchgang über 1.100 geschriebene und gemalte Texte) und die Frage, was ältere iPhones vom Spiel zeigen.
+
+**Ältere iPhones (iPhone 6s, 7, erstes SE und alle iPhones bis iOS 16.3)**
+- **Englisch blieb komplett deutsch.** Die Übersetzung benutzt ein Suchmuster, das der Browser dieser Geräte nicht kennt (Safari erst ab 16.4). Dort schlug schon das Anlegen fehl; das Spiel lief weiter, aber ohne Übersetzung. Jetzt gibt es für solche Geräte einen zweiten Weg ohne dieses Muster. Beide Wege liefern dasselbe: verglichen für alle Wörterbuch-Einträge in neun Satzmustern (14.985 Texte, keine Abweichung).
+- **Farben und Kästen fehlten.** Viele Farben in Shop, Kiste und Blech-Pass mischt das Spiel mit einer Angabe, die Safari erst ab 16.2 kennt. Ältere Geräte ließen die ganze Angabe fallen: Shop-Kacheln ohne Hintergrund, der Gewinn aus der Kiste ohne Kasten und mit unsichtbarem Namen, die Karten in der Übersicht ohne Hintergrund, Rahmen und farbige Leiste. An jeder dieser 31 Stellen steht jetzt zusätzlich eine einfachere Fassung, die nur solche Browser benutzen. Auf heutigen Geräten ändert sich nichts (Gegenprobe im Test).
+- **Tagesshop:** In schmalen Kacheln überdeckten sich die Schilder „Nur hier“ und der Rabatt: nachgestellt am kleinsten iPhone (568 × 320) um bis zu 34 Bildpunkte, bei 667 × 375 um 17. Am kleinsten Handy berührten sie sich auch auf heutigen Geräten (bis 2 Bildpunkte). Jetzt bleiben überall mindestens 3 Bildpunkte Abstand.
+- **Blech-Pass:** Die Zeichen (✺ usw.) waren auf iOS 15 überall 22 Bildpunkte groß – am kleinsten iPhone fast so groß wie ihr Kästchen (28), am iPad verloren klein (Kästchen 143). Jetzt richten sie sich nach der Fenstergröße: 14 Bildpunkte am kleinsten iPhone (heutiges Gerät: 14), 52 am iPad (heutiges Gerät: 65).
+- Im Arsenal ist die Silbentrennung langer Namen jetzt auch in der Schreibweise angegeben, die Safari bis Version 17 braucht. Geprüft ist das nicht: Safari lief in keinem Test.
+- **Wichtig:** Das alles ist im Testbrowser nachgestellt. Er bekommt die drei Dinge weggenommen, von denen bekannt ist, dass sie diesen Geräten fehlen. Ein echtes älteres iPhone hat das Spiel in dieser Fassung nicht gesehen; fehlt dort noch etwas anderes, zeigt es diese Prüfung nicht.
+
+**Symbole der Fähigkeiten**
+- 15 von 44 Fähigkeiten hatten kein Symbol: im Match bei den eigenen Fähigkeiten unten links (dort blieb eine Lücke) und auf der Perk-Tafel in der Trainingshalle. Betroffen waren Schnelllader, Sprungfedern, Frostmunition, Koloss, Winzling, Zielsuchkopf, Splitter, Granatwerfer, Kreiselklingen, Stachelpanzer, Sanitäter, Raketenstiefel, Minenleger, Ruhepuls und Kanonenkugel. Ursache: In der Zeichnung stand eine Angabe doppelt; als eigenes Bild lädt der Browser sie dann nicht. Auf den Upgrade-Karten fiel das nicht auf.
+- Dasselbe bei zwei von zehn Ereignis-Bildern (Mondschwerkraft, Mini-Roboter).
+- Jetzt laden alle 44 Symbole und alle 10 Ereignis-Bilder.
+
+**Perk-Tafel in der Trainingshalle („ALLE PERKS“)**
+- Namen wurden Buchstabe für Buchstabe gekürzt („Geisterkug“, „Kreiselkli“, „Kettenblit“), Beschreibungen endeten nach zwei Zeilen mitten im Satz. Gemessen mit 0.33: Auf Deutsch waren 29 von 44 Karten gekürzt. Auf Englisch fehlte bei 35 von 44 Karten der Name oder ein Teil der Beschreibung, und es standen deutsche Wörter auf der Tafel.
+- Jetzt steht auf jeder Karte der ganze Name (bei Bedarf in zwei Zeilen oder etwas kleiner) und die ganze Beschreibung (bis zu drei Zeilen), auf Englisch vollständig englisch. Geprüft für alle 44 Karten in beiden Sprachen.
+
+**Englisch: Lücken aus dem Rundgang**
+- Zombies: Die Kreide-Schilder der Wandwaffen trugen deutsche Namen („PUMP-SCHROTFLINTE“, „SCHARFSCHÜTZENGEWEHR“ … – 7 Schilder). Gun Game: Der Waffenname beim Aufstieg war deutsch („M4 TAKTISCH“). Ursache in beiden Fällen: Der Name wurde erst in Großbuchstaben verwandelt und stand so nicht mehr im Wörterbuch. Auf dieselbe Art behoben sind der Waffenname im Blitz („Neue Waffe“) und der Name der Spezialfähigkeit über der Figur.
+- Einzelne Texte: „Da rumpelt was …“ (Kiste) und „Mausrad“ (Tastenliste in den Optionen).
+
+**Reiter im Arsenal und im Shop**
+- Im Arsenal passte „Attachments“ in keiner Fenstergröße in seinen Knopf (am Handy 667 × 375 ragte es 32 Bildpunkte hinaus; zu lesen war „Attachme“), „Aufsätze“ nicht auf Handys bis 667 Bildpunkte Breite (bis 15 Bildpunkte). Im Shop ragte „Waffenskins“ am kleinsten Handy 15 Bildpunkte hinaus.
+- Gemessen mit 0.33 in 12 Fenstergrößen, auf Deutsch und Englisch (240 Reiter): 34 hatten weniger als 4 Bildpunkte Platz bis zum Knopfrand oder ragten hinaus. Jetzt: keiner – der knappste hat 5 Bildpunkte Platz.
+- Im Arsenal richtet sich die Breite der vier Reiter jetzt nach der Länge des Wortes (auf Englisch immer, auf Deutsch nur in schmalen Fenstern – am PC sieht es aus wie bisher), und die Schrift wird in schmalen Listen etwas kleiner (am kleinsten Handy 10,5 Bildpunkte auf Englisch, 12,4 auf Deutsch). Im Shop bleiben die sechs Reiter gleich breit; in schmalen Listen wird die Schrift so viel kleiner, dass „Waffenskins“ und „Weapon skins“ in eine Zeile passen (am kleinsten Handy 11,2 Bildpunkte auf Deutsch und 10,2 auf Englisch; auf Deutsch ab 667 Bildpunkten Fensterbreite wie bisher 14). Bisher stand „Weapon skins“ auf Handys in zwei Zeilen, und die obere Reihe der Reiter war höher als die untere.
+
+**Bedienung**
+- **Esc im Hauptmenü:** Esc schließt jetzt das oberste Fenster (Shop, Arsenal, Inventar, Pass, Profil, Freunde, Optionen …) – so wie B am Controller. Bisher tat Esc dort nichts. Die Lobby bleibt ausgenommen, damit ein versehentliches Esc sie nicht schließt.
+- **Pause-Fenster am PC:** „EINSTELLUNGEN“ stieß an beide Ränder seines Knopfs (2 Bildpunkte Abstand). Das Fenster ist jetzt etwas breiter (450 statt 420 Bildpunkte), der Abstand beträgt 11 Bildpunkte.
+- **Kiste:** Ein Tipper zählt erst, wenn der gezeigte Gewinn aufgedeckt ist. Bisher konnte man auf langsamen Geräten einen Gewinn überspringen, ohne ihn gesehen zu haben: Das Aufdecken kam dort später als der nächste erlaubte Tipper (im Testbrowser gemessen: Aufdecken nach 0,5 bis 1,75 Sekunden statt nach 0,43; in 2 von 5 Kisten übersprungen). Bleibt das Aufdecken einmal ganz aus, geht es nach 2,5 Sekunden trotzdem weiter.
+- **Tutorial:** Im Countdown wird das Schild mit dem Kartennamen nicht mehr gemalt. Es lag hinter dem Tutorial-Kasten und schien durch ihn hindurch.
+
+**Tests**
+- Neu: `tests/anzeige.js` (24 Prüfungen: Symbole, Perk-Tafel, englische Namen, Esc im Menü, Pause-Fenster, Reiter, Tastenliste). Mit 0.33 schlagen 13 davon fehl, mit 0.34 keine.
+- Neu: `tests/altgeraete.js` (14 Prüfungen: Übersetzung auf beiden Wegen, Farben in Shop, Kiste und Pass, Tagesshop, Pass-Zeichen, Gegenprobe wie auf heutigen Geräten). Mit 0.33 schlagen 9 davon fehl, mit 0.34 keine.
+- `tests/belohnung.js`: Die Prüfung „Besitzt man alles, gibt die Kiste Münzen, Pass-Punkte und Juwelen“ hing vom Zufall ab. Sie sah eine einzige Titan-Kiste an; ob Münzen darin sind, entscheidet aber das Würfeln (in etwa 1 von 74 Kisten sind keine dabei). Genau das traf im großen Testlauf zu dieser Version ein. Jetzt werden 300 Kisten gewürfelt: Juwelen in allen, Pass-Punkte und Münzen in fast allen, nie ein Gegenstand, den man schon hat. Am Spiel ändert das nichts.
+- `tests/belohnung.js`: 3 neue Prüfungen zur Kiste (Tipper vor dem Aufdecken, danach, Aufdecken bleibt aus), zusammen 75. Mit 0.33 schlagen diese 3 fehl. Alle Kisten-Schritte der Datei warten jetzt, bis der Gewinn aufgedeckt ist, statt in festem Takt zu tippen.
+- `tests/tutorial.js`: 2 neue Prüfungen (Countdown gemalt, kein Karten-Schild). Mit 0.33 schlägt die zweite fehl.
+- `tests/maus.js`: 4 neue Prüfungen (zurück im Hauptmenü, Esc schließt Arsenal und Optionen mit echter Taste, Gegenprobe im leeren Menü), zusammen 29. `tests/online.js`: 1 neue Prüfung (Esc bei offenem Lobby-Fenster ändert nichts).
+- Alter Spielstand: Ein Spielstand aus 0.33 (Level 138, 55.191 Münzen, 321 Juwelen, alle 147 Gegenstände im Besitz) lädt in 0.34 vollständig – keine Abweichung, keine Fehlermeldung.
+- Testlauf mit der endgültigen Spieldatei: `npm test` (25 Testdateien) brach nach der 9. Datei ab: 668 Prüfungen bestanden, 1 fehlgeschlagen – die vom Zufall abhängige Kisten-Prüfung oben. Die übrigen 16 Dateien liefen danach einzeln: 616 von 616 bestanden. `tests/belohnung.js` einzeln: 75 von 75, mit der neuen Prüfung (300 Kisten) ebenfalls 75 von 75. Zusammen 1.285 Prüfungen in 25 Testdateien; einen Durchlauf in einem Stück gab es nicht.
+- `npm run test:maus`: Die zwei neuen Esc-Prüfungen schlugen zuerst fehl (27 von 29), auch in einer Wiederholung. Ursache war die Prüfung selbst: Sie klickte auf Arsenal und Optionen, die nach einem Match bei 1000 × 600 unter dem Bildrand liegen (siehe unten). Sie rollt jetzt wie ein Spieler erst zum Knopf: 29 von 29.
+
+**Nicht geprüft / offen**
+- Ältere iPhones: nur nachgestellt, siehe oben. Safari selbst (auch ein aktuelles) lief in keinem Test; geprüft wird in Chromium.
+- Englisch: Der Waffenname im Blitz und der Name der Spezialfähigkeit über der Figur sind auf dieselbe Art behoben wie die Schilder im Zombie-Modus, aber nicht eigens geprüft. Ebenso „Something is rumbling …“.
+- Kleinstes Handy (568 × 320), Raketenkrieg, unverändert: Die Uhr verdeckt die ersten Buchstaben von „Deine Basis“, Warnungen laufen quer über Uhr und Zielknopf, „Schrott · +5/s“ liegt unter dem Nachladen-Knopf. Neu gemessen: Bei 844 × 390 (häufige Handy-Größe) sind lange Durchsagen wie „GEGNER HAT DEN FUNKTURM!“ breiter als der freie Platz und laufen unter die Karte und über Basis-Balken und Schrott-Anzeige. Für die nächste Version vorgemerkt.
+- Shop: Bei Hüten stehen für einen Augenblick zwei Buchstaben in der Kachel, bevor das Bild da ist. Nicht geändert.
+- Esc im Menü ist mit echten Tasten nur in Chromium unter Linux geprüft, nicht im Windows-Launcher.
+- Hauptmenü nach einem Match (PC, kleinere Fenster): Rechts steht dann die Match-Auswahl (884 Bildpunkte hoch), die linke Spalte rutscht dadurch nach unten. Bei 1280 × 720 liegt die untere Knopfreihe (Arsenal, Optionen …) 16 Bildpunkte unter dem Bildrand, bei 1000 × 600 136 – man muss rollen. Gefunden im Testlauf, mit 0.33 genauso. Für die nächste Version vorgemerkt.
+- Online als Gastgeber und Gast ist im Rundgang weiterhin offen.
+- Echte Handys und Tablets: Alles ist im Testbrowser (Chromium) in der Handy-Ansicht gemessen.
+
 ## 0.33.0-beta – Controller: Kisten gehen auf, Tutorial nennt die Controller-Tasten; Countdown und Hinweise verdecken nichts mehr
 
 **Anlass:**

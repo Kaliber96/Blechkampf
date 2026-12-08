@@ -104,6 +104,8 @@ const wait=async(p,fn,ms=4000,arg)=>{const t0=Date.now();for(;;){const v=await p
   const im=await wait(p,()=>document.querySelector('#menu').classList.contains('on')&&__T.G().mode==='demo'&&!document.pointerLockElement,10000);check(!!im,'Zurück im Hauptmenü');
   const offen=()=>p.evaluate(()=>[...document.querySelectorAll('.ov.on')].map(e=>e.id).join());
   for(const[knopf,fenster,name]of[['#toArs','arsenal','das Arsenal'],['#toSet','settings','die Optionen']]){
+    // Nach einem Match ist das Hauptmenü länger (rechts die Match-Auswahl); bei 1000 × 600 liegt die Knopfreihe unter dem Bildrand. Wie ein Spieler erst hinrollen.
+    await p.evaluate(q=>document.querySelector(q).scrollIntoView({block:'center'}),knopf);await p.waitForTimeout(300);
     const m=await p.evaluate(q=>{const b=document.querySelector(q).getBoundingClientRect();return[Math.round(b.x+b.width/2),Math.round(b.y+b.height/2)]},knopf);
     at(m[0],m[1]);await p.waitForTimeout(300);X('click 1');const auf=await wait(p,f=>document.querySelector('#'+f).classList.contains('on'),5000,fenster);
     await p.waitForTimeout(400);await p.evaluate(()=>{window.__k=[]});await esc(p);const zu=await wait(p,f=>!document.querySelector('#'+f).classList.contains('on'),3000,fenster);

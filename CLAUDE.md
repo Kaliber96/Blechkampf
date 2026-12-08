@@ -67,7 +67,7 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).
   Die Cloud-Umgebung „blechkampf“ erlaubt den Zugriff auf `kaliber96.github.io` (nötig für `test:live`) und `0.peerjs.com` (für `test:dienst`).
-- Tests: `npm test` (alle Spiel-Tests, rund 60 Minuten – nichts Rechenintensives nebenher laufen lassen),
+- Tests: `npm test` (alle Spiel-Tests, rund 75 Minuten – nichts Rechenintensives nebenher laufen lassen),
   `npm run test:launcher` (Website und Launcher), `xvfb-run -a node tests/desktop.js`. Einzeln: `node tests/<name>.js`.
   Prüfungen warten auf einen Zustand, nicht auf die Uhr: Der Testbrowser rechnet die Grafik ohne Grafikkarte. Einzelne Bilder dauern dort bis knapp 2 Sekunden,
   Zeitgeber des Spiels kommen entsprechend verspätet, und unter rund 8 Bildern pro Sekunde läuft die Spielzeit langsamer als die echte Zeit.
