@@ -46,6 +46,10 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Kugeln: Die Flugbahn beginnt vor der Körpermitte und zeigt genau in Zielrichtung – daran hängt jeder Treffer. Nur die Zeichnung ist auf den ersten
   2,4 m zur Mündung der Waffe hin versetzt (`bulOff`, `gunTip`). Wer Kugeln anders aussehen lassen will, ändert die Zeichnung, nie die Flugbahn.
   Bei Änderungen an Kugeln, Aufsätzen, Weste oder Helm: `node tests/waffen.js`.
+- Touch-Steuerung (Handy, Tablet): Lage und Größe der Knöpfe hängen an der Fenstergröße und an der eigenen Anordnung („GUI anpassen“). Ein Tipper geht an das Ziel,
+  dem der Finger am nächsten ist (`pointerdown`). „Öffnen/Kaufen“ sucht sich einen freien Platz (`useSpot`), die Waffenplätze im Zombie-Modus ebenso (`zmRow`);
+  wer einen neuen Knopf einbaut, trägt ihn in beiden Listen ein. Meldungen (`toast`) stehen im Match über der Waffenanzeige.
+  Bei Änderungen an Knöpfen, Anzeigen im Match, Basis-Menü oder Upgrade-Karten: `node tests/touch.js` (sieben Fenstergrößen, echte Berührungen).
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).
   Die Cloud-Umgebung „blechkampf“ erlaubt den Zugriff auf `kaliber96.github.io` (nötig für `test:live`) und `0.peerjs.com` (für `test:dienst`).

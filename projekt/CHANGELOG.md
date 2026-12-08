@@ -1,5 +1,49 @@
 # Änderungsprotokoll
 
+## 0.32.0-beta – Handy und Tablet: Tipper kommen beim richtigen Knopf an; Upgrade-Karten und Basis-Menü ganz lesbar
+
+**Anlass:**
+- Auftrag „Blechduell richtig gut machen“, fünfte Version. Diesmal der zweite Teil des Rundgangs: die Steuerung mit dem Finger, in allen Spielarten und in sieben Fenstergrößen vom kleinen Handy (568 × 320) bis zum Tablet (1180 × 820).
+
+**Touch-Steuerung: Knöpfe lagen übereinander**
+- **Zombies:** Die drei Waffenplätze standen als Liste rechts im Bild – genau über „Öffnen/Kaufen“, „Nachladen“ und dem oberen Teil von „Schießen“. Ein Tipper dort wechselte die Waffe. Gemessen am Handy (844 × 390) mit drei Waffen: Ein Tipper mitten auf „Öffnen“ öffnete die Tür nicht, ein Tipper mitten auf „Nachladen“ lud nicht nach, ein Finger oben auf dem Feuerknopf schoss nicht. Am Tablet (1024 × 768) traf es „Nachladen“.
+- Jetzt stehen die Waffenplätze als Zeile nebeneinander: am Handy direkt über der Anzeige für Leben und Munition, am Tablet rechts unter den Punkten. Der Hinweis „Tür öffnen · 750“ steht am Handy über dieser Zeile.
+- **„Öffnen/Kaufen“ (Zombies, Raketenkrieg):** Der Knopf lag am Handy über „Nachladen“ und über dem Fähigkeiten-Knopf. Im Raketenkrieg löste ein Tipper mitten auf „Kaufen“ die Fähigkeit aus und kaufte nichts. Jetzt sucht sich der Knopf einen freien Platz: am Handy unten zwischen „Springen“ und „Granate“, am Tablet wie bisher über dem Feuerknopf. Das gilt auch für eine eigene Anordnung („GUI anpassen“): Liegt dort ein Knopf, weicht „Kaufen“ aus.
+- **Wer bekommt den Tipper?** Bisher prüfte das Spiel die Knöpfe in fester Reihenfolge; der erste, dessen Tippfläche traf, bekam den Tipper – auch wenn der Finger mitten auf einem anderen Knopf lag. Jetzt bekommt ihn der Knopf, dem der Finger am nächsten ist (gemessen an der Größe des Knopfs).
+- **Kleine Handys (bis 667 Bildpunkte Breite):** Der Fähigkeiten-Knopf berührte den Zielknopf; ein Tipper auf seinen linken Rand schaltete das Zielen um. Jetzt sitzt er mittig zwischen Zielknopf und „Nachladen“, mit 7 Bildpunkten Abstand (568 × 320).
+- Gemessen in allen 8 Spielarten und 7 Fenstergrößen (56 Fälle): Mit 0.31 überdeckten sich in 12 Fällen gezeichnete Knöpfe um mehr als einen Bildpunkt (Zombies in allen sieben Größen, Raketenkrieg in fünf), zusammen 42 Paare, um bis zu 47 Bildpunkte. Dazu kam auf kleinen Handys die Berührung von Fähigkeiten- und Zielknopf (1 Bildpunkt; Deathmatch, Team-Deathmatch, Raketenkrieg). Jetzt überdeckt oder berührt sich in keinem der 56 Fälle etwas, und kein Knopf ragt aus dem Bild.
+
+**Meldungen verdecken im Match nichts Wichtiges mehr**
+- Meldungen („M4A1!“, „Die Waffe ist wieder in der Wunderkiste verschwunden.“) erschienen am unteren Bildrand – im Match genau über Leben und Munition. Jetzt stehen sie im Match über dieser Anzeige, auch am PC.
+- Im Zombie-Modus am Handy liegt dort die Zeile mit den Waffenplätzen. Dort erscheint die Meldung an der Stelle des Hinweises „Tür öffnen · 750“; der Hinweis macht so lange Pause.
+- Im Match darf eine Meldung so breit werden wie ihr Text. Bisher war sie höchstens halb so breit wie das Bild und brach am Handy unnötig in zwei Zeilen um.
+
+**Raketenkrieg: Basis-Menü auf kleinen Handys**
+- Auf den neun Raketen-Karten war der Preis der Titan-Rakete („1.500“) abgeschnitten, sobald das Fenster höchstens 640 Bildpunkte breit war. Die Namen „Tarnkappe“ (bis 640 Bildpunkte Breite) und „Schwarm“ (bis 600) endeten mit „…“.
+- In Fenstern bis 340 Bildpunkte Höhe (kleine Handys, Handy-Browser mit Adressleiste) lag die Raketen-Reihe 15 bis 55 Bildpunkte unter dem sichtbaren Teil des Menüs; die Preise sah man erst nach dem Rollen.
+- Jetzt sind die Karten dort etwas enger und flacher. Gemessen in neun Fenstergrößen (568 × 320 bis 1024 × 768), auf Deutsch und Englisch: kein Name und kein Preis abgeschnitten, beide Reihen ohne Rollen im Bild. Die kleinste Schrift eines Namens ist 8 Bildpunkte („Tarnkappe“ bei 568 × 320); „Robo-Kapsel“ bricht wie bisher in zwei Zeilen um.
+
+**Upgrade-Auswahl (Runden, Deathmatch)**
+- **Abgeschnittene Namen – auf jedem Gerät, auch am PC:** Ein langes Wort ragte über den Kartenrand. Betroffen waren „Selbstreparatur“, „Sprenggeschosse“, „Dreifachsprung“, „Kreiselklingen“ und „Raketenstiefel“; acht weitere Namen stießen an den Rand. Jetzt wird die Schrift so weit kleiner, bis der Name passt (am PC nie unter 14 Bildpunkte, alle Namen einzeilig). Auf schmalen Karten bricht der Name an einer sinnvollen Stelle mit Trennstrich um: „Selbst-reparatur“. Auf Englisch war nichts abgeschnitten.
+- **Vierte Karte am Handy:** Wer eine Runde verliert, bekommt vier Karten zur Wahl. In Fenstern schmaler als rund 790 Bildpunkte rutschte die vierte Karte in eine zweite Reihe unter den Bildrand (640 × 360: bis zu 224 Bildpunkte darunter, 568 × 320: bis zu 261). Jetzt stehen immer alle Karten in einer Reihe; sie sind dann 128 bis 180 Bildpunkte breit.
+- Am Handy lag die Überschrift unter den Knöpfen am oberen Rand (844 × 390: um 9 Bildpunkte, 640 × 360 und 568 × 320: um 34). Jetzt beginnt sie darunter; die Karten sind in niedrigen Fenstern etwas flacher.
+- Gemessen mit allen 44 Upgrades in sieben Fenstergrößen, auf Deutsch und Englisch: kein Name ragt über seinen Platz. Offen bleibt: Im kleinsten Fenster (568 × 320) liegen bei vier Karten mit sehr langen Beschreibungen bis zu 27 Bildpunkte der Reihe unter dem Bildrand; dort kann man rollen.
+
+**Zwei Kleinigkeiten**
+- **Einstellungen im laufenden Match:** Die Überschrift lag über den Punkteanzeigen, und das Spielbild schien so stark durch, dass Text schlecht zu lesen war. Jetzt beginnt das Fenster unter den Anzeigen, und das Spielbild dahinter ist stärker abgedunkelt (Deckkraft 74 statt 55 Prozent). Man sieht es weiterhin, zum Beispiel beim Einstellen des Sichtfelds.
+- **Zombies:** „AM BODEN! Halte durch …“ stand auch dann noch da, wenn das Spiel schon verloren war – mitten über „Überrannt!“ und hinter dem Endbildschirm. Jetzt verschwindet es mit dem Spielende.
+
+**Tests**
+- Neu: `tests/touch.js` (34 Prüfungen, läuft bei `npm test` mit). Der Test tippt und hält mit echten Berührungen in der Handy-Ansicht des Testbrowsers. Mit 0.31 schlagen 22 der 34 Prüfungen fehl.
+- Spielstand: Ein Spielstand, den 0.31 geschrieben hat (Münzen, Juwelen, Level, alle Skins, Hüte, Waffenskins, Spuren, Effekte, Tänze, Waffen-Teile, Pass), lädt in 0.32 ohne Abweichung.
+- `npm test` mit der endgültigen Datei: 1.210 Prüfungen in 23 Testdateien bestanden, keine fehlgeschlagen (66 Minuten). `npm run test:maus`: 25 von 25.
+- Bildrate: Im großen Testlauf war der Testrechner langsamer als sonst (43 statt rund 50 Bilder je Sekunde; bei achtfacher CPU-Drossel 10, deshalb liefen dort zwei Tempo-Prüfungen nicht, die erst ab 12 Bildern je Sekunde gelten). Nachgemessen im direkten Wechsel alt gegen neu, feste Szene, zwei Reihen mit zusammen zehn Runden: 0.31 im Mittel 54,7 und 58,2 Bilder je Sekunde, 0.32 53,4 und 56,9 – innerhalb der Streuung (einzelne Läufe derselben Datei liegen zwischen 46 und 60). Rechenzeit des Spiels je Bild: 2,1 gegen 2,2 Millisekunden. Die Zeichnung der Anzeigen kostet im Zombie-Modus am Handy 0,011 Millisekunden je Bild mehr, sonst gleich viel. Ein zweiter Lauf von `tests/run.js` auf dem ruhigen Rechner: 94 von 94 Prüfungen, 55,8 Bilder je Sekunde.
+
+**Nicht geprüft**
+- Echte Handys und Tablets, echte Finger, Safari auf dem iPhone: Alles ist im Testbrowser (Chromium) in der Handy-Ansicht gemessen.
+- „GUI anpassen“ zeigt die Plätze von „Öffnen/Kaufen“ und vom Fähigkeiten-Knopf weiterhin nicht an. Sie richten sich nach den anderen Knöpfen und lassen sich nicht selbst verschieben.
+- Die Endbildschirme auf kleinen Handys sind unverändert: Bei 640 × 360 liegt im Zombie-Modus die Zeile „Pass-Punkte“ zum Teil unter den Knöpfen „Revanche“ und „Menü“ (man kann rollen).
+
 ## 0.31.0-beta – Shop mit großen, scharfen Bildern und neuer Bühne; Kugeln kommen aus der Waffe; Aufsätze wirken bei Pump und Scharfschützengewehr
 
 **Wunsch von Kaliber96:**
