@@ -5,6 +5,8 @@
 // „Drei Waffen“, der Tipper auf einen Waffenplatz, „Hinweis wieder da“, „Einstellungen schließen“ und „keine Fehler“.
 // Seit 0.33 dazu: die Rundenanzeige in Zombies über „Abschüsse · Schaden“ (Abschnitt 2) und der Countdown am kleinen Handy (Abschnitt 7).
 // Mit 0.32 schlagen genau diese 4 der 38 Prüfungen fehl.
+// Seit 0.35 dazu: vergrößerte Knöpfe im Raketenkrieg – „Kaufen“ und der Fähigkeiten-Knopf liegen auf keinem anderen Knopf, ein Tipper nah am Rand von
+//   „Kaufen“ kauft (Abschnitt 3). Mit 0.34 schlagen genau diese 2 der 40 Prüfungen fehl.
 const L=require('./lib'),{check,done}=L;
 // Nur in der Test-Kopie: Lage von Benutzen- und Fähigkeiten-Knopf, zurück ins Menü, welche Finger gerade was steuern, Upgrade-Karten nach Wahl zeigen
 const HOOK='useB:()=>{const b=useBtn();return b?{x:b.x,y:b.y,r:b.r}:null},abB:()=>abBtn(),gnMax:()=>gnMax(),zuMenue:()=>toMenu(),rollen:()=>Object.values(touches).map(t=>t.role),zeig:ids=>showCards({tag:"DU",col:"#ffc23a",name:"Test",ups:{}},ids.map(i=>UPI[i]),"Test"),zeigAus:()=>$("#pick").classList.remove("on"),';
@@ -124,6 +126,26 @@ async function rundgang(p,braucht){const schlecht=[];let fehlt=0;
   ub=await p.evaluate(()=>__T.useB());if(ub)await tipp(ub);await p.waitForTimeout(300);
   r=await p.evaluate(()=>{const me=__T.me();return{waffe:me.wp[0],schrott:Math.round(me.cash),faehigkeitBenutzt:(me.abCd||0)>0}});
   check(r.waffe!==w0&&r.schrott<5000&&!r.faehigkeitBenutzt,'Tipper mitten auf „Kaufen“ kauft die Waffe und löst die Fähigkeit nicht aus',r);
+  // Seit 0.35: Knöpfe unter „GUI anpassen“ dreimal vergrößert. Bis 0.34 lag „Kaufen“ am Handy dann auf „Nachladen“ und dem Fähigkeiten-Knopf,
+  // der Fähigkeiten-Knopf auf dem Zielknopf. Beide setzt das Spiel selbst; die übrigen Knöpfe stehen, wo man sie hingestellt hat (deren Überdeckungen zählen hier nicht).
+  r=await p.evaluate(()=>{const G=__T.G(),me=__T.me(),q=G.map.rkWs.find(z=>z.k!==1);me.x=q.x-30;me.y=q.y;me.vx=me.vy=0;me.z=0;me.cash=5000;
+    const h=__T.hud();for(const k of['fire','jump','reload','crouch','ads','gren','stick'])h[k].s=Math.min(1.9,h[k].s*1.12**3);return{waffe:me.wp[0]}});
+  await p.waitForTimeout(700);const w1=r.waffe,selbst=[];
+  for(const[w,h]of GR){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(450);const Z=await p.evaluate(ziele);
+    for(const n of['Benutzen','Fähigkeit']){const a=Z.find(z=>z.n===n);if(!a){selbst.push(`${w}×${h}: ${n} fehlt`);continue}
+      if(a.x-a.r<0||a.x+a.r>w||a.y-a.r<0||a.y+a.r>h)selbst.push(`${w}×${h}: ${n} ragt über den Rand`);
+      if(Math.hypot(a.x-w/2,a.y-h/2)<a.r)selbst.push(`${w}×${h}: ${n} liegt auf dem Fadenkreuz`);
+      for(const z of Z)if(z!==a&&!(n==='Fähigkeit'&&z.n==='Benutzen')){const u=ueber(a,z);if(u>.5)selbst.push(`${w}×${h}: ${n}/${z.n} ${Math.round(u)} px`)}}}
+  await p.setViewportSize({width:844,height:390});await p.waitForTimeout(450);
+  check(selbst.length===0,`Knöpfe dreimal vergrößert: „Kaufen“ und der Fähigkeiten-Knopf liegen in ${GR.length} Fenstergrößen auf keinem anderen Knopf, nicht über dem Rand und nicht auf dem Fadenkreuz`,selbst.slice(0,8));
+  // Tipper auf „Kaufen“ nah am Rand, zum nächsten Knopf hin (wie ein Daumen, der die Mitte nicht ganz trifft): Die Waffe ist gekauft, kein anderer Knopf hat reagiert
+  ub=await p.evaluate(()=>{const u=__T.useB(),b=__T.btns(),Z=[__T.adsBtn(),__T.abB(),b.jump,b.reload,b.crouch,b.gren,b.fire].filter(Boolean);let n=null,nd=1e9;
+    for(const z of Z){const d=Math.hypot(u.x-z.x,u.y-z.y)-z.r;if(d<nd){nd=d;n=z}}const l=Math.hypot(n.x-u.x,n.y-u.y);return{x:u.x+(n.x-u.x)/l*u.r*.8,y:u.y+(n.y-u.y)/l*u.r*.8}});
+  const vor=await p.evaluate(()=>{const m=__T.me();return{zielen:!!m.ads,ducken:!!m.cr,faehigkeit:(m.abCd||0)>0}});
+  await tipp(ub);await p.waitForTimeout(300);
+  r=await p.evaluate(()=>{const me=__T.me();return{waffe:me.wp[0],schrott:Math.round(me.cash),zielen:!!me.ads,ducken:!!me.cr,faehigkeit:(me.abCd||0)>0}});
+  check(r.waffe!==w1&&r.schrott<5000&&r.zielen===vor.zielen&&r.ducken===vor.ducken&&r.faehigkeit===vor.faehigkeit,'Knöpfe vergrößert: Tipper auf „Kaufen“ nah am Rand (zum nächsten Knopf hin) kauft die Waffe, kein anderer Knopf reagiert',{vorher:vor,nachher:r});
+  await p.evaluate(()=>{__T.opt.hud=null;__T.hud()});
 
   console.log('\n4 · Raketenkrieg: Basis-Menü auf kleinen Handys');
   // Menü in einer Fenstergröße öffnen und messen: abgeschnittene Namen und Preise, und wie weit die unterste Karte unter den sichtbaren Teil ragt

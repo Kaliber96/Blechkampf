@@ -7,6 +7,10 @@
 // Seit 0.25: Rakete Inferno (Brandfeld), Rakete Magnet (klaut Schrott), Funkturm in der Kartenmitte, Match-Bilanz am Endbildschirm (Abschnitt 11).
 // Seit 0.26: Rückmeldung an den Schützen – „Hammer trifft: 640 Schaden“ bzw. „Hammer abgefangen!“ mit Ton, Schwarm in einer Zeile (Abschnitt 12).
 // Seit 0.26 auch: Balance (Inferno und Magnet halten 3 Abwehr-Treffer aus, Magnet klaut 50 %) in Abschnitt 11; Kampfroboter hängen nicht mehr vor dem Kern fest (Abschnitt 3b).
+// Seit 0.35: Heilen am eigenen Kern gegen Schrott – Taste E, Hinweis, Pause, zu wenig Schrott, nicht beim Gegner, Tipp, Bots, Englisch, Handy-Knopf HEILEN (Abschnitt 13).
+//   Mit 0.34 schlagen in Abschnitt 13 zehn der zwölf Prüfungen fehl (alle außer dem Start und der Gegenprobe am Kern des Gegners) – dort gab es kein Heilen.
+// Seit 0.35 auch: Bots kaufen zuerst Turm, Abwehr und Presse, sparen nicht zu lange auf eine Rakete und kaufen Waffen am Ständer nur vom übrigen Schrott (Abschnitt 14).
+//   Mit 0.34 schlagen in Abschnitt 14 die Prüfungen zu Reihenfolge, anfliegender Rakete, zu langem Sparen und Waffenständer fehl.
 // Prüft die Spiel-Logik (Software-Rendering, wenige FPS) – Spielgefühl und Balance kann dieser Test nicht beurteilen.
 const L=require('./lib.js');const{check,done}=L;
 // Schritte direkt in der Spiel-Logik vorspulen (schneller als in Echtzeit); f: Prüfung nach jedem Schritt, true = anhalten
@@ -674,6 +678,115 @@ const anStand=(pg,k,cash)=>pg.evaluate(([k,cash])=>{const G=__T.G(),me=__T.me(),
   await q7.evaluate(()=>__T.lang('de'));
   check(/^Sparrow hits: [\d,]+ damage$/.test(en[0]||'')&&en[1]==='Sparrow intercepted!'&&/^Swarm: 6 hits · [\d,]+ damage$/.test(en[2]||''),'Auf Englisch: „Sparrow hits: … damage“, „Sparrow intercepted!“, „Swarm: 6 hits · … damage“',en);
   await n7.close();
-  const errs=[...t.errs,...gErrs,...h.errs,...es.errs,...n5.errs,...n6.errs,...n7.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
+
+  console.log('\n13 · Neu in 0.35: Heilen am eigenen Kern (gegen Schrott)');
+  const e13=[];{
+  // Wunsch: „dass man sich in der Base healen kann für Schrott“. Bis 0.34 gab es im Raketenkrieg kein Heilen – verlorene Lebenspunkte kamen erst mit dem nächsten Leben zurück.
+  // Preis: 1 Schrott je fehlendem Lebenspunkt (mindestens 20), danach 10 s Pause; nur am Kern der eigenen Basis (bis 95 vor der Kernwand)
+  const n8=await L.open({vp:{width:960,height:540}});await L.toMenu(n8);const q8=n8.p;
+  check(await start(n8,1),'Start 1 gegen 1');await ruhe(q8);
+  // auf einen Zustand warten (Tasten wirken erst im nächsten Bild, das im Testbrowser dauern kann)
+  const bis=async(pg,fn,ms=5000)=>{const t0=Date.now();for(;;){const v=await pg.evaluate(fn).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await pg.waitForTimeout(120)}};
+  // ich an meinen Kern (Startplatz direkt vor dem Kern) bzw. an den Kern des Gegners, mit Lebenspunkten und Schrott.
+  // Das Schrott-Einkommen (5 je Sekunde) ist dabei angehalten (cashF sehr klein), damit die Beträge genau stimmen.
+  const anKern=(pg,eigen,hp,cash)=>pg.evaluate(([eigen,hp,cash])=>{const G=__T.G(),R=G.rk,me=__T.me(),s=eigen?R.sides[me.rkS]:R.sides.find(z=>z.i!==me.rkS),sp=s.sp[2];__T.rk.Menu(false);
+    me.x=sp[0];me.y=sp[1];me.vx=me.vy=0;me.z=0;me.hp=hp;me.cash=cash;me.cashF=-1e9;G.rkMsg=null;return{abst:Math.round(Math.max(Math.abs(me.x-s.x),Math.abs(me.y-s.y)))}},[eigen,hp,cash]);
+  const lage=pg=>pg.evaluate(()=>{const me=__T.me(),G=__T.G();return{hp:Math.round(me.hp),max:me.st.maxHp,cash:Math.round(me.cash),msg:G.rkMsg&&G.rkMsg.txt}});
+  const taste=async(pg,neu)=>{await pg.keyboard.press('KeyE');await bis(pg,neu||(()=>{const G=__T.G();return!!(G.rkMsg&&G.rkMsg.txt)}),neu?5000:2500)};
+  // Texte im Bild (nächste 0,7 s), nur die zum Heilen
+  const heilTexte=async pg=>{await pg.evaluate(()=>{const P=CanvasRenderingContext2D.prototype;window.__ft={o:P.fillText,l:new Set()};P.fillText=function(x,...a){__ft.l.add(String(x));return __ft.o.call(this,x,...a)}});
+    await pg.waitForTimeout(700);return pg.evaluate(()=>{CanvasRenderingContext2D.prototype.fillText=__ft.o;return[...__ft.l].filter(x=>/eil|EIL|Heal|HEAL/.test(x))})};
+  let k8=await anKern(q8,true,40,500);
+  let tx=await heilTexte(q8);
+  check(tx.includes('Heilen · 60 Schrott  [E]'),'Verletzt am eigenen Kern (40 von 100 Lebenspunkten): Unten steht „Heilen · 60 Schrott [E]“',{texte:tx,abstand:k8.abst});
+  await taste(q8,()=>__T.me().hp>40);st=await lage(q8);
+  check(st.hp===st.max&&st.cash===440&&st.msg==='Geheilt! −60 Schrott','Taste E heilt: volle Lebenspunkte, 60 Schrott weg (1 Schrott je Lebenspunkt), Meldung „Geheilt! −60 Schrott“',st);
+  // Gleich wieder getroffen: 10 s Pause, der Hinweis nennt die Wartezeit, E tut nichts
+  await q8.evaluate(()=>{__T.me().hp=50;__T.G().rkMsg=null});
+  tx=await heilTexte(q8);await taste(q8);st=await lage(q8);
+  check(st.hp===50&&st.cash===440&&/^Heilen wieder in (9|10) s$/.test(st.msg||'')&&tx.some(x=>/^Heilen wieder in (9|10) s$/.test(x)),'Gleich danach: 10 s Pause – kein Heilen, kein Schrott weg, Hinweis „Heilen wieder in … s“',{...st,texte:tx});
+  // Nach der Pause, aber zu wenig Schrott: Meldung, was fehlt
+  await q8.evaluate(()=>{__T.rk.run(11*60,1/60);const me=__T.me();me.hp=50;me.cash=10;__T.G().rkMsg=null});
+  tx=await heilTexte(q8);await taste(q8);st=await lage(q8);
+  check(st.hp===50&&st.cash===10&&st.msg==='Zu wenig Schrott – noch 40 fehlen'&&tx.includes('Heilen · 50 Schrott – noch 40 fehlen'),'Zu wenig Schrott: kein Heilen, „Zu wenig Schrott – noch 40 fehlen“ (der Hinweis unten genauso)',{...st,texte:tx});
+  // Nur leicht getroffen (95 von 100): Mindestpreis 20
+  await anKern(q8,true,95,100);await taste(q8,()=>__T.me().hp>95);st=await lage(q8);
+  check(st.hp===st.max&&st.cash===80,'Nur leicht getroffen (95 von 100): Heilen kostet mindestens 20 Schrott',st);
+  // Volle Lebenspunkte: kein Hinweis; E kostet nichts und sagt, dass nichts zu heilen ist
+  await q8.evaluate(()=>{__T.me().rkHealT=0;__T.G().rkMsg=null});tx=await heilTexte(q8);await taste(q8);st=await lage(q8);
+  check(tx.length===0&&st.cash===80&&st.msg==='Deine Lebenspunkte sind schon voll','Volle Lebenspunkte: kein Hinweis, E kostet nichts („Deine Lebenspunkte sind schon voll“)',{...st,texte:tx});
+  // Am Kern des Gegners: kein Heilen, kein Hinweis. Weil man dort schwer getroffen ist (40 von 100) und nicht am eigenen Kern steht, kommt einmal je Match ein Tipp.
+  k8=await anKern(q8,false,40,500);await q8.evaluate(()=>{__T.me().rkHealT=0});
+  const tipp=await bis(q8,()=>{const G=__T.G();return G.rkMsg&&G.rkMsg.txt},3000);await q8.evaluate(()=>{__T.G().rkMsg=null});
+  tx=await heilTexte(q8);await q8.keyboard.press('KeyE');await q8.waitForTimeout(900);st=await lage(q8);
+  check(st.hp===40&&st.cash===500&&tx.length===0,'Am Kern des Gegners: kein Heilen, kein Hinweis',{...st,texte:tx,abstand:k8.abst});
+  check(tipp==='Tipp: Am eigenen Kern heilst du dich mit E – für Schrott'&&!st.msg,'Schwer getroffen und nicht am eigenen Kern: einmal je Match der Tipp „Am eigenen Kern heilst du dich mit E – für Schrott“',{tipp,danach:st.msg});
+  // Bot verletzt an seinem Kern (30 von 100), mit Schrott: heilt sich selbst (70 Schrott)
+  await anKern(q8,true,100,0);
+  st=await q8.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),bot=G.players.find(q=>q.bot&&q!==me),s=R.sides[bot.rkS];
+    bot.dummy=1;bot.bot.rkShop=0;bot.bot.diff='normal';bot.bot.ws=null;bot.alive=true;bot.x=s.sp[2][0];bot.y=s.sp[2][1];bot.vx=bot.vy=0;bot.z=0;bot.hp=30;bot.cash=1000;bot.cashF=-1e9;
+    let n=0;__T.rk.run(8*60,1/60,()=>{n++;return bot.hp>=bot.st.maxHp});const r={hp:Math.round(bot.hp),max:bot.st.maxHp,cash:Math.round(bot.cash),s:+(n/60).toFixed(1)};bot.bot.rkShop=1e9;return r});
+  check(st.hp===st.max&&st.cash===930,'Bot verletzt an seinem Kern (30 von 100) mit Schrott: heilt sich selbst (70 Schrott)',st);
+  // Englisch
+  await q8.evaluate(()=>{__T.lang('en');__T.me().rkHealT=0});await anKern(q8,true,40,500);tx=await heilTexte(q8);
+  await taste(q8,()=>__T.me().hp>40);st=await lage(q8);await q8.evaluate(()=>{__T.me().hp=50});const tx2=await heilTexte(q8);
+  await q8.evaluate(()=>__T.lang('de'));
+  check(tx.includes('Heal · 60 scrap  [E]')&&st.msg==='Healed! −60 scrap'&&tx2.some(x=>/^Heal again in (9|10) s$/.test(x)),'Auf Englisch: „Heal · 60 scrap [E]“, „Healed! −60 scrap“, „Heal again in … s“',{texte:tx,msg:st.msg,danach:tx2});
+  e13.push(...n8.errs);await n8.close();
+  // Handy: Knopf HEILEN an der Stelle von KAUFEN (nur wenn Heilen geht), Antippen heilt
+  const n9=await L.open({vp:{width:844,height:390},ctx:{hasTouch:true,isMobile:true,deviceScaleFactor:1}});await L.toMenu(n9);const q9=n9.p;
+  await start(n9,1);await ruhe(q9);
+  await anKern(q9,true,40,10);await q9.waitForTimeout(300);
+  const ohne=await q9.evaluate(()=>__T.rk.Ws.Btn());
+  await q9.evaluate(()=>{__T.me().cash=300});await q9.waitForTimeout(300);
+  const kn=await q9.evaluate(()=>__T.rk.Ws.Btn());const ht=await heilTexte(q9);
+  if(kn)await q9.touchscreen.tap(kn.x,kn.y);await bis(q9,()=>__T.me().hp>40,4000);
+  st=await q9.evaluate(()=>{const me=__T.me();return{hp:Math.round(me.hp),max:me.st.maxHp,cash:Math.round(me.cash),danach:__T.rk.Ws.Btn()}});
+  check(ohne===null&&!!kn&&!kn.ws&&ht.includes('HEILEN')&&ht.includes('Heilen · 60 Schrott')&&st.hp===st.max&&st.cash===240&&st.danach===null,
+    'Handy: Mit genug Schrott erscheint am Kern der Knopf HEILEN (mit zu wenig nicht), Antippen heilt, danach ist der Knopf weg',{ohneSchrott:ohne,knopf:kn,texte:ht,...st});
+  e13.push(...n9.errs);await n9.close()}
+
+  console.log('\n14 · Neu in 0.35: Bots kaufen zuerst die Verteidigung und schießen öfter Raketen');
+  const e14=[];{
+  // Wunsch: „Erstmal Verteidigung kaufen, wie es Sinn macht, und öfter Raketen schießen, damit sie versuchen zu gewinnen.“
+  // Der Bot steht still (er läuft nicht, sammelt nichts ein); er kauft nur. So hängt das Ergebnis nicht von Wegen und Kämpfen ab.
+  const n10=await L.open({vp:{width:960,height:540}});await L.toMenu(n10);const q10=n10.p;
+  check(await start(n10,1),'Start 1 gegen 1');await ruhe(q10);
+  // Bot vorbereiten: Spielzeit T, Schrott, Bauwerke der Basis (Arten), kauft ab jetzt selbst
+  const bot=(T,cash,bau)=>q10.evaluate(([T,cash,bau])=>{const G=__T.G(),R=G.rk,me=__T.me(),b=G.players.find(q=>q.bot&&q!==me),s=R.sides[b.rkS];
+    for(const z of s.slots)if(z.b)__T.rk.HurtB(z.b,1e6,null);R.R=[];R.S=[];R.t=T;me.adm={god:true};me.dummy=1;me.cash=0;
+    b.cash=1e5;for(const k of bau)__T.rk.Buy(b,k);b.cash=cash;Object.assign(b.bot,{diff:'normal',rkShop:0,rkGoal:null,rkGs:0,rkNx:0,ws:null,wsT:1e9});b.dummy=1;
+    return s.slots.filter(z=>z.b).map(z=>z.b.ty)},[T,cash,bau]);
+  // Was der Bot in n Sekunden kauft: Bauwerke in der Reihenfolge des Baus, gestartete Raketen (Art und Spielzeit)
+  const kauf=(sek,halt)=>q10.evaluate(([sek,halt])=>{const G=__T.G(),R=G.rk,me=__T.me(),b=G.players.find(q=>q.bot&&q!==me),s=R.sides[b.rkS],seen=new Set(),rak=[],t0=G.time;
+    __T.rk.run(sek*60,1/60,()=>{for(const r of R.R)if(r.s===s.i&&!seen.has(r.id)){seen.add(r.id);rak.push({ty:r.ty,t:Math.round(R.t)})}return halt==='rakete'?rak.length>0:halt?s.slots.filter(z=>z.b).length>=halt:false});
+    const bau=s.slots.filter(z=>z.b).sort((a,c)=>a.b.born-c.b.born).map(z=>({ty:z.b.ty,t:Math.round(z.b.born-t0)}));b.bot.rkShop=1e9;
+    return{bau,arten:bau.map(x=>x.ty).join(''),rak,cash:b.cash|0,T:Math.round(R.t)}},[sek,halt]);
+  // a) Spielbeginn mit 300 Schrott: Geschützturm, dann Raketenabwehr, dann Schrottpresse (bis 0.34: Turm, Presse, Abwehr – die Abwehr kam zuletzt)
+  await bot(0,300,[]);st=await kauf(150,3);
+  check(st.arten==='013','Spielbeginn: Der Bot baut zuerst den Geschützturm, dann die Raketenabwehr, dann die Schrottpresse',st);
+  check(!st.rak.length||st.rak[0].t>=st.bau[2].t,'Raketen erst, wenn diese drei stehen',st.rak);
+  // b) Turm steht, eine Rakete fliegt heran, 320 Schrott: zuerst die Abwehr (bis 0.34 kaufte er die Presse)
+  await bot(30,320,[0]);
+  await q10.evaluate(()=>{const G=__T.G(),R=G.rk,me=__T.me(),b=G.players.find(q=>q.bot&&q!==me);me.cash=150;__T.rk.Buy(me,5,b.rkS)});st=await kauf(5,2);
+  check(st.arten==='01','Rakete im Anflug, noch keine Abwehr: Der Bot kauft zuerst die Raketenabwehr',st);
+  // c) Basis voll ausgebaut, er spart seit 50 s auf ein Inferno (600) und hat 460: Er startet stattdessen einen Hammer (bis 0.34 sparte er weiter)
+  await bot(200,460,[0,0,1,1,3,3]);await q10.evaluate(()=>{const G=__T.G(),me=__T.me(),b=G.players.find(q=>q.bot&&q!==me);b.bot.rkGoal=7;b.bot.rkGs=G.time-50});
+  st=await kauf(6,'rakete');
+  check(st.rak.length===1&&st.rak[0].ty===1&&st.cash<=20,'Spart der Bot zu lange (50 s auf ein Inferno), startet er die teuerste Rakete, die er bezahlen kann (Hammer)',st);
+  // Gegenprobe: Er spart erst seit 10 s – dann wartet er noch
+  await bot(200,460,[0,0,1,1,3,3]);await q10.evaluate(()=>{const G=__T.G(),me=__T.me(),b=G.players.find(q=>q.bot&&q!==me);b.bot.rkGoal=7;b.bot.rkGs=G.time-10});
+  st=await kauf(6,'rakete');
+  check(st.rak.length===0&&st.cash>=460,'Gegenprobe: Spart er erst seit 10 s, wartet er noch',st);
+  // d) Waffenständer: Mit 500 Schrott und einer Rakete im Blick (Hammer, 450) geht der Bot nicht zum Ständer (bis 0.34 schon: 150 + 200 Rest reichten)
+  const wsWahl=cash=>q10.evaluate(cash=>{const G=__T.G(),R=G.rk,me=__T.me(),b=G.players.find(q=>q.bot&&q!==me),s=R.sides[b.rkS];
+    const q=G.map.rkWs.filter(z=>z.k===0).sort((a,c)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(c.x-s.x,c.y-s.y))[0];b.x=q.x+150;b.y=q.y;b.vx=b.vy=0;b.cash=cash;b.bot.rkRole='def';b.bot.rkGoal=1;
+    let n=0;for(let i=0;i<40;i++){b.bot.wsT=0;b.bot.ws=null;__T.rk.Ws.Bot(b,b.bot);if(b.bot.ws)n++}b.bot.ws=null;b.bot.wsT=1e9;return n},cash);
+  await bot(200,0,[0,1,3]);
+  const w500=await wsWahl(500),w1200=await wsWahl(1200);
+  check(w500===0,'Waffenständer: Mit 500 Schrott und einem Hammer (450) im Blick geht der Bot nicht zum Ständer (40 Versuche)',{versuche:40,zumStaender:w500});
+  check(w1200>=10,'Gegenprobe: Mit 1.200 Schrott geht er hin',{versuche:40,zumStaender:w1200});
+  e14.push(...n10.errs);await n10.close()}
+  const errs=[...t.errs,...gErrs,...h.errs,...es.errs,...n5.errs,...n6.errs,...n7.errs,...e13,...e14];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
   check(errs.length===0,'Keine JavaScript-Fehler',errs.slice(0,3));
   done()})();

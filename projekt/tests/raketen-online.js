@@ -10,6 +10,7 @@
 // Seit 0.25 beim Gast: Funkturm (Farbe, Anzeige, Ansage), Brandfeld des Inferno, Magnet per Taste (der Gastgeber rechnet), Match-Bilanz am Endbildschirm.
 // Seit 0.26 beim Gast: Rückmeldung zur eigenen Rakete („Hammer trifft: … Schaden“, „Spatz abgefangen!“) – Besitzer und Schaden kommen im Ereignis vom Gastgeber.
 // Seit 0.28 beim Gast: „Abgeschossen!“ und +40 Schrott, wenn er eine Rakete herunterholt; ein Kauf, für den der Schrott nicht mehr reicht, heißt nicht „gebaut“; Magazine über 99 Schuss.
+// Seit 0.35 beim Gast: Heilen am eigenen Kern mit E – der Gastgeber heilt und bucht ab, danach 10 s Pause (Abschnitt 3e). Mit 0.34 schlagen diese 3 Prüfungen fehl.
 const {PeerServer}=require('peer');const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(200)}};
 (async()=>{
@@ -166,6 +167,24 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   const tdH=await wait(A.p,()=>{const g=__T.G().players.find(p=>p.remote);return g.alive&&{wp:g.wp[0],mag:g.ammo===g.st.mag}},15000);
   const tdC=await wait(B.p,()=>{const me=__T.me(),G=__T.G();return me.alive&&me.wp[0]===0&&G.rkMsg&&/^Wieder mit dem Blaster/.test(G.rkMsg.txt)&&{wp:me.wp[0],wm:me.st.wm,msg:G.rkMsg.txt}},15000);
   check(tdH&&tdH.wp===0&&tdH.mag&&tdC&&tdC.wm==='blaster','Gast stirbt: Er kommt mit dem Blaster zurück und bekommt den Hinweis „Wieder mit dem Blaster …“',{gastgeber:tdH,gast:tdC});
+
+  console.log('\n3e · Neu in 0.35 beim Gast: Heilen am eigenen Kern');
+  // Das Schrott-Einkommen des Gasts ist dabei angehalten (cashF sehr klein), damit die Beträge genau stimmen
+  // Der Gastgeber stellt den Gast vor den Kern seiner Basis, verletzt (40 von 100), mit 500 Schrott; der Gast drückt E – der Gastgeber heilt und bucht 60 Schrott ab
+  const hlQ=await A.p.evaluate(()=>{const G=__T.G(),R=G.rk,g=G.players.find(p=>p.remote),sp=R.sides[g.rkS].sp[2];g.cash=500;g.cashF=-1e9;g.hp=40;g.rkHealT=0;g.x=sp[0];g.y=sp[1];g.z=0;g.vx=g.vy=0;return{x:sp[0],y:sp[1]}});
+  const hda=await wait(B.p,q=>{const me=__T.me();return Math.hypot(me.x-q.x,me.y-q.y)<80&&me.cash>=450&&me.hp<=45&&{d:Math.round(Math.hypot(me.x-q.x,me.y-q.y)),hp:Math.round(me.hp)}},8000,hlQ);
+  await B.p.evaluate(()=>{__T.G().rkMsg=null});await B.p.keyboard.press('KeyE');
+  const hlH=await wait(A.p,()=>{const g=__T.G().players.find(p=>p.remote);return g.hp>=g.st.maxHp&&{hp:Math.round(g.hp),cash:Math.round(g.cash)}},8000);
+  const hlC=await wait(B.p,()=>{const me=__T.me(),G=__T.G();return me.hp>=me.st.maxHp&&G.rkMsg&&G.rkMsg.txt==='Geheilt! −60 Schrott'&&{hp:Math.round(me.hp),msg:G.rkMsg.txt,cash:Math.round(me.cash)}},8000);
+  check(!!hda&&hlH&&hlH.cash===440,'Taste E beim Gast am eigenen Kern: Der Gastgeber heilt ihn (volle Lebenspunkte, 60 Schrott weg)',{da:hda,gastgeber:hlH});
+  check(hlC&&hlC.cash===440,'Der Gast hat volle Lebenspunkte und bekommt die Meldung „Geheilt! −60 Schrott“',hlC);
+  // Gleich wieder getroffen: Pause – der Gast sagt es selbst, der Gastgeber heilt nicht
+  await A.p.evaluate(()=>{const g=__T.G().players.find(p=>p.remote);g.hp=50});
+  await wait(B.p,()=>__T.me().hp<=55,8000);await B.p.evaluate(()=>{__T.G().rkMsg=null});await B.p.keyboard.press('KeyE');
+  const hlC2=await wait(B.p,()=>{const G=__T.G();return G.rkMsg&&/^Heilen wieder in \d+ s$/.test(G.rkMsg.txt)&&G.rkMsg.txt},4000);
+  await B.p.waitForTimeout(800);
+  const hlH2=await A.p.evaluate(()=>{const g=__T.G().players.find(p=>p.remote);return{hp:Math.round(g.hp),cash:Math.round(g.cash)}});
+  check(!!hlC2&&hlH2.hp===50&&hlH2.cash===440,'Gleich danach: Der Gast sieht „Heilen wieder in … s“, der Gastgeber heilt nicht',{gast:hlC2,gastgeber:hlH2});
   await ruhe();
 
   console.log('\n3d · Neu in 0.25 beim Gast: Funkturm, Inferno, Magnet');

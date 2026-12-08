@@ -1739,7 +1739,7 @@ function gpGame(k){const s=GPS[k];if(!s.id)return;const E=b=>gpE(s,b);
   if(k===1){if(E(GPK.A))jumpQ[1]++;if(E(GPK.X))reloadQ[1]++;return}
   if(E(GPK.START)){escKey();return}
   const rkm=G.gm==='rak'&&rkMenuOn();
-  if(!rkm){if(E(GPK.A))jumpQ[0]++;if(E(GPK.X)){const me=localPlayers()[0];if(me&&me.alive&&!me.down&&(G.gm==='zm'&&zmNear(me)||G.gm==='rak'&&rkWsWhy(me,rkWsNear(me))===''))useQ[0]++;else reloadQ[0]++}
+  if(!rkm){if(E(GPK.A))jumpQ[0]++;if(E(GPK.X)){const me=localPlayers()[0];if(me&&me.alive&&!me.down&&(G.gm==='zm'&&zmNear(me)||G.gm==='rak'&&rkUseOk(me)))useQ[0]++;else reloadQ[0]++}
     if(G.gm==='rak'&&G.rk){if(E(GPK.DOWN))rkMenu(true);if(E(GPK.RIGHT))rkTgNext()}}
   if(E(GPK.RB))abQ[0]++;if(E(GPK.Y))wsel(3);if(E(GPK.LB))gnQ[0]++;
   const lt=s.lt>.4;if(lt!==s.ltOn){s.ltOn=lt;adsPress(lt)}
@@ -2101,6 +2101,7 @@ Object.assign(I18N_EN,{"Titan-Kiste":"Titan Box","1 legendäres Teil sicher":"1 
  "Plasmakern":"Plasma Core","Drachenglut":"Dragon Ember","Schwarzes Loch":"Black Hole","Hochspannung":"High Voltage","Plasmastrom":"Plasma Stream","Drachenschuppe":"Dragon Scale","Singularität":"Singularity","Starkstrom":"Power Surge","Titanguss":"Cast Titan"});
 Object.assign(I18N_EN,{"Raketenkrieg": "Rocket War", "Raketenfeld": "Rocket Field", "Aufstellung": "Line-up", "1 gegen 1": "1 vs 1", "2 gegen 2": "2 vs 2", "3 gegen 3": "3 vs 3", "Alle gegen alle": "Free for all", "Geschützturm": "Turret", "Schießt auf Gegner in der Nähe": "Shoots at nearby enemies", "Raketenabwehr": "Rocket defense", "Schießt anfliegende Raketen ab": "Shoots down incoming rockets", "Schildgenerator": "Shield generator", "Schild um den Kern, lädt sich wieder auf": "Shield around the core, recharges", "+3 Schrott pro Sekunde": "+3 scrap per second", "Reparatur": "Repair", "Kern +500 Leben (alle 30 s)": "Core +500 health (every 30\u00a0s)", "Spatz": "Sparrow", "Billig und schnell": "Cheap and fast", "Schwerer Sprengkopf": "Heavy warhead", "Schwarm": "Swarm", "6 kleine Raketen – überlastet die Abwehr": "6 small rockets – overloads the defense", "Legt Türme, Abwehr und Schild 12 s lahm": "Knocks out defenses and shield for 12\u00a0s", "Riesige Sprengkraft – großer Alarm": "Huge blast – big alarm", "Schrott": "scrap", "Abgeschossen!": "Shot down!", "hat die stärkste Basis.": "has the strongest base.", "DEINE BASIS IST ZERSTÖRT!": "YOUR BASE IS DESTROYED!", "BASIS VON": "BASE OF", "ZERSTÖRT!": "DESTROYED!", "BASIS ROT ZERSTÖRT!": "RED BASE DESTROYED!", "BASIS BLAU ZERSTÖRT!": "BLUE BASE DESTROYED!", "BASIS GELB ZERSTÖRT!": "YELLOW BASE DESTROYED!", "BASIS GRÜN ZERSTÖRT!": "GREEN BASE DESTROYED!", "BASIS LILA ZERSTÖRT!": "PURPLE BASE DESTROYED!", "BASIS TÜRKIS ZERSTÖRT!": "TURQUOISE BASE DESTROYED!", "Basis Lila": "Purple base", "Basis Türkis": "Turquoise base", "Lila": "Purple", "Türkis": "Turquoise", "6 Basen": "6 bases", "TITAN IM ANFLUG!": "TITAN INCOMING!", "EMP IM ANFLUG!": "EMP INCOMING!", "RAKETE IM ANFLUG!": "ROCKET INCOMING!", "gestartet": "launched", "Kern repariert (+500)": "Core repaired (+500)", "ENDSPURT: DOPPELTER SCHROTT!": "FINAL RUSH: DOUBLE SCRAP!", "Endspurt": "final rush", "gebaut": "built", "Zu wenig Schrott – noch": "Not enough scrap –", "Zu wenig Schrott": "Not enough scrap", "fehlen": "missing", "Der Kern ist schon heil": "The core is already intact", "Davon hast du schon genug": "You already have enough of these", "Alle Bauplätze sind belegt": "All building slots are taken", "Reparatur wieder in": "Repair available again in", "Kein Ziel – alle Gegner sind schon raus": "No target – all enemies are already out", "Gerade nicht möglich": "Not possible right now", "Raketenziel:": "Rocket target:", "Raketenziel": "Rocket target", "Deine Basis": "Your base", "Basis zerstört": "Base destroyed", "EMP – Abwehr aus ·": "EMP – defense down ·", "Basis-Menü": "Base menu", "Rakete im Anflug – Einschlag in": "rocket incoming – impact in", "Raketen im Anflug – Einschlag in": "rockets incoming – impact in", "ZERSTÖRT": "DESTROYED", "Basis Rot": "Red base", "Basis Blau": "Blue base", "Basis Gelb": "Yellow base", "Basis Grün": "Green base", "Gelb": "Yellow", "Grün": "Green", "Verteidigung": "Defense", "Raketen": "Rockets", "Alle Basen zerstört": "All bases destroyed", "Alle anderen Basen zerstört": "All other bases destroyed", "Deine Basis ist zerstört": "Your base is destroyed", "Zeit um – die stärkste Basis gewinnt": "Time's up – the strongest base wins", "Sieg!": "Victory!", "gewinnt!": "wins!", "Deine Basis ist zerstört – du schaust zu, bis das Match endet": "Your base is destroyed – you're watching until the match ends", "RAKETENKRIEG": "ROCKET WAR", "ZERSTÖRE DIE GEGNERISCHE BASIS": "DESTROY THE ENEMY BASE", "ZERSTÖRE DIE GEGNERISCHEN BASEN": "DESTROY THE ENEMY BASES", "Zerstöre die gegnerische Basis · Punkte: Abschüsse und Schaden an Basen": "Destroy the enemy base · Points: kills and damage to bases", "Zerstöre die gegnerischen Basen · Punkte: Abschüsse und Schaden an Basen": "Destroy the enemy bases · Points: kills and damage to bases", "Raketenkrieg: Jede Seite hat eine Basis mit Kern. Sammle Schrott, kauf Verteidigung und Raketen (Taste {B} oder Raketen-Knopf) und zerstör die gegnerische Basis – mit Raketen oder zu Fuß. Wessen Kern zuletzt steht, gewinnt.": "Rocket War: Every side has a base with a core. Collect scrap, buy defenses and rockets ({B} key or rocket button) and destroy the enemy base – with rockets or on foot. The last core standing wins.", "Basis-Menü (Raketenkrieg)": "Base menu (Rocket War)", "Raketenziel wechseln (Raketenkrieg)": "Switch rocket target (Rocket War)", "Kein Platz": "No room", "Kein Ziel": "No target"});
 Object.assign(I18N_EN,{"Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, {K} drücken).": "Everyone starts with the Blaster – buy better weapons at the glowing weapon stands (walk up, press {K}).", "Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, KAUFEN tippen).": "Everyone starts with the Blaster – buy better weapons at the glowing weapon stands (walk up, tap BUY).", "Tipp: An den leuchtenden Waffenständern kaufst du mit {K} bessere Waffen": "Tip: buy better weapons at the glowing weapon stands with {K}", "Tipp: An den leuchtenden Waffenständern kaufst du mit KAUFEN bessere Waffen": "Tip: buy better weapons at the glowing weapon stands with BUY", "Wieder mit dem Blaster – neue Waffen gibt es an den Waffenständern": "Back to the Blaster – get new weapons at the weapon stands", "Benutzen (Zombies, Waffenständer im Raketenkrieg)": "Use (Zombies, weapon stands in Rocket War)"});
+Object.assign(I18N_EN,{"Benutzen (Zombies; Waffenständer und Heilen im Raketenkrieg)": "Use (Zombies; weapon stands and healing in Rocket War)", "Am eigenen Kern heilst du dich für Schrott (HEILEN tippen).": "Heal at your own core for scrap (tap HEAL).", "Am eigenen Kern heilst du dich für Schrott ({K} drücken).": "Heal at your own core for scrap (press {K}).", "Tipp: Am eigenen Kern heilst du dich mit HEILEN – für Schrott": "Tip: tap HEAL at your own core to heal – costs scrap", "Tipp: Am eigenen Kern heilst du dich mit {K} – für Schrott": "Tip: press {K} at your own core to heal – costs scrap", "HEILEN": "HEAL"});
 Object.assign(I18N_EN,{"Team gegen Team":"Team vs team","Mitspieler-Bots":"Teammate bots","Gegner-Bots":"Enemy bots","Spielzeit":"Match time","Start-Schrott":"Starting scrap","Basis-Leben":"Base health","Daily-Code heute:":"Daily code today:","Einlösen unter Optionen → Code einlösen (einmal pro Tag)":"Redeem in Options → Redeem code (once a day)","Daily-Code eingelöst ✓":"Daily code redeemed ✓","Morgen gibt es einen neuen.":"New one tomorrow.","Das ist nicht der Daily-Code von heute. Den aktuellen Code siehst du ab Level 25 im Hauptmenü.":"That is not today's daily code. From level 25 you see the current code in the main menu.","Daily-Codes gibt es ab Level":"Daily codes unlock at level","du bist Level":"you are level","Den Daily-Code von heute hast du schon eingelöst. Morgen gibt es einen neuen.":"You already redeemed today's daily code. New one tomorrow.","Coins! Morgen gibt es einen neuen Daily-Code.":"Coins! New daily code tomorrow."});
 Object.assign(I18N_EN,{"Match-Bilanz":"Match summary","Raketen gestartet":"Rockets launched","Raketen abgefangen":"Rockets intercepted","Basis-Schaden":"Base damage","Bauwerke zerstört":"Buildings destroyed","Schrott verdient":"Scrap earned","Raketen-Ass":"Rocket Ace","Abfangjäger":"Interceptor","Basis-Knacker":"Base Breaker","Abrissbirne":"Wrecking Ball","Schrottkönig":"Scrap King","Funkturm-Held":"Tower Hero","abgefangen":"intercepted","Bauwerke":"buildings","am Turm":"at the tower"});
 Object.assign(I18N_EN,{"Setzt die Basis 10 s in Brand":"Sets the base on fire for 10\u00a0s","Klaut je Gegner 50 % Schrott (bis 500)":"Steals 50 % scrap (max. 500 per enemy)","INFERNO IM ANFLUG!":"INFERNO INCOMING!","MAGNET IM ANFLUG!":"MAGNET INCOMING!","DEINE BASIS BRENNT!":"YOUR BASE IS ON FIRE!","Deine Basis brennt – noch":"Your base is on fire –","Magnet: Die Gegner hatten keinen Schrott":"Magnet: the enemies had no scrap","Schrott geklaut!":"scrap stolen!","Magnet! Dir wurden":"Magnet!","Schrott geklaut":"scrap stolen from you","SCHROTT!":"SCRAP!","FUNKTURM EINGENOMMEN!":"RADIO TOWER CAPTURED!","FUNKTURM VERLOREN!":"RADIO TOWER LOST!","GEGNER HAT DEN FUNKTURM!":"THE ENEMY HAS THE RADIO TOWER!","HAT DEN FUNKTURM!":"HAS THE RADIO TOWER!","Funkturm umkämpft!":"Radio tower contested!","Funkturm gehalten":"Radio tower held","Funkturm neutralisieren …":"Neutralizing the radio tower …","Funkturm einnehmen:":"Capturing the radio tower:","Funkturm":"Radio tower","Der Funkturm in der Kartenmitte bringt Extra-Schrott, solange deine Seite ihn hält.":"The radio tower in the middle of the map gives extra scrap while your side holds it."});
@@ -2919,25 +2920,55 @@ function hudCfg(){const h=opt.hud&&typeof opt.hud==='object'?opt.hud:{};if(h.ads
 function btns(){const h=hudCfg(),r0=clamp(Math.min(sw,sh)*.11,30,46),o={};for(const k of HUDBT){const e=h[k];o[k]={x:clamp(e.x,.03,.97)*sw,y:clamp(e.y,.05,.97)*sh,r:r0*clamp(e.s,.4,2)*(k==='stick'?1.25:1)}}return o}
 function hitC(c,x,y){return Math.hypot(x-c.x,y-c.y)<c.r*1.25}
 // Fähigkeiten-Knopf: links neben dem Nachladen-Knopf. Auf kleinen Handys stieß er dort an den Zielknopf – dann sitzt er mittig in der Lücke zwischen beiden.
-function abSpot(b){const R=b.reload,a=b.ads,r=R.r*1.05,y=R.y;let x=R.x-R.r*2.75;if(a.x<x&&Math.abs(a.y-y)<a.r&&x-a.x<r+a.r+4&&R.x-R.r-a.x-a.r>=2*r+8)x=(a.x+a.r+R.x-R.r)/2;return{x,y,r}}
+// Seit 0.35: Berührt er auch so noch einen Knopf (z. B. mit vergrößerten Knöpfen) oder ragt er über den Rand, wird er in der Lücke kleiner (bis 24 Bildpunkte
+// Halbmesser); reicht auch das nicht, sucht das Spiel eine freie Stelle nah an seinem Platz (hudPlatz). Bis 0.34 lag er dann auf dem Zielknopf.
+const ABS={k:'',v:null};
+function abSpot(b){const R=b.reload,a=b.ads,r=R.r*1.05,y=R.y;let x=R.x-R.r*2.75;if(a.x<x&&Math.abs(a.y-y)<a.r&&x-a.x<r+a.r+4&&R.x-R.r-a.x-a.r>=2*r+8)x=(a.x+a.r+R.x-R.r)/2;
+  const O=[b.fire,b.jump,R,b.crouch,a,b.gren];if(hudCfg().fixed)O.push(b.stick);
+  const zu=(x,y,r,m)=>Math.min(x-r,sw-x-r,sh-y-r,y-r-56,...O.map(o=>Math.hypot(x-o.x,y-o.y)-o.r-r-m));
+  if(zu(x,y,r,0)>=0)return{x,y,r};
+  const key=hudKey(b);if(ABS.k===key)return ABS.v;let v=null;
+  if(a.x<R.x&&Math.abs(a.y-y)<a.r){const r2=Math.min(r,(R.x-R.r-a.x-a.r-16)/2),x2=(a.x+a.r+R.x-R.r)/2;if(r2>=24&&zu(x2,y,r2,8)>=0)v={x:x2,y,r:r2}}
+  if(!v)v=hudPlatz(O,{x,y},[1,.9,.8,.7,.6,.5].map(k=>Math.max(r*k,24)));
+  ABS.k=key;ABS.v=v;return v}
+// Lage-Schlüssel für die Knöpfe, die das Spiel selbst setzt: Bildgröße und Anordnung
+function hudKey(b){let k=sw+'|'+sh+'|'+(hudCfg().fixed?1:0);for(const n of HUDBT){const e=b[n];k+='|'+Math.round(e.x*2)+','+Math.round(e.y*2)+','+Math.round(e.r*4)}return k}
+// Abstand eines runden Knopfs zu einem Rechteck [x0,y0,x1,y1] (unter 0: ragt hinein)
+const hudRect=(x,y,r,q)=>Math.hypot(Math.max(q[0]-x,0,x-q[2]),Math.max(q[1]-y,0,y-q[3]))-r-4;
+// Seit 0.35: freie Stelle für einen runden Knopf im Raster suchen, die Halbmesser aus R nacheinander (groß zuerst). Nie auf anderen Knöpfen (O, 8 Bildpunkte Luft),
+// dem Fadenkreuz, der Knopfleiste oben, der Waffenanzeige unten oder über dem Bildrand. Stufe 1: rechte Bildhälfte; frei bleiben auch die Bildmitte (Kauf-Hinweis,
+// Meldungen) und oben rechts Punkte bzw. Schrott. Stufe 2: auch über Punkten und Schrott. Stufe 3: auch links, über dem Laufbereich und neben der Minikarte.
+// Es gewinnt die Stelle nah an p mit etwas Luft zu den Nachbarn. Passt es nirgends (nur in extrem flachen Fenstern): die Stelle rechts, an der am wenigsten überdeckt ist.
+function hudPlatz(O,p,R){const pw=clamp(sw*.3,120,230)/2+14,mw=clamp(sw*.15,96,150),st=Math.max(4,Math.round(Math.min(sw,sh)/80)),W=[sw/2-pw,sh-106,sw/2+pw,1e9],
+    A=[[sw/2-90,0,sw/2+90,1e9],[sw/2-180,Math.min(sh*.58,sh-150),sw/2+180,1e9],[sw-210,0,1e9,Math.max(96,sh*.2)+78]],B=[[0,0,mw+20,58+mw*.75+30],[0,sh*.5,sw*.45,1e9],A[1]];
+  const frei=(x,y,r,m)=>{let c=Math.min(x-r-4,sw-4-x-r,sh-4-y-r,y-r-56,hudRect(x,y,r,W),Math.hypot(x-sw/2,y-sh/2)-r-m);for(const o of O){if(c<0&&m)break;c=Math.min(c,Math.hypot(x-o.x,y-o.y)-o.r-r-8)}return c};
+  for(const s of[1,2,3])for(const r of R){let bd=1e9,bt=null;
+    for(let y=60+r;y<=sh-4-r;y+=st)for(let x=s<3?sw*.5:r+4;x<=sw-4-r;x+=st){let c=frei(x,y,r,44);if(c<0)continue;for(const q of s===1?A:s===2?A.slice(1,2):B)c=Math.min(c,hudRect(x,y,r,q));
+      if(c<0)continue;const d=Math.hypot(x-p.x,y-p.y)-Math.min(c,24)*4;if(d<bd){bd=d;bt={x,y,r}}}
+    if(bt)return bt}
+  const r=R[R.length-1];let bc=-1e9,bt={x:p.x,y:p.y,r};for(let y=60+r;y<=sh-4-r;y+=st)for(let x=sw*.5;x<=sw-4-r;x+=st){const c=frei(x,y,r,0);if(c>bc){bc=c;bt={x,y,r}}}
+  return bt}
 // Benutzen-/Kaufen-Knopf am Handy und Tablet (Zombies, Raketenkrieg). Er bleibt über dem Feuerknopf, wenn dort Platz ist (Tablets). Sonst nimmt das Spiel
 // die nächste freie Stelle rund um den Feuerknopf: Sie berührt keinen anderen Knopf, nicht den Platz des Fähigkeiten-Knopfs, nicht die Waffenanzeige unten
 // und nicht den Bildrand. Bis 0.31 lag der Knopf am Handy über „Nachladen“ und dem Fähigkeiten-Knopf. Das gilt auch für selbst angeordnete Knöpfe
 // („GUI anpassen“). Die Stelle hängt nur von Bildgröße und Anordnung ab – sie ist in jeder Spielart dieselbe und springt im Match nicht.
 const USP={k:'',v:null};
-function useSpot(){const b=btns(),f=b.fire,fx=hudCfg().fixed?1:0;let key=sw+'|'+sh+'|'+fx;for(const k of HUDBT){const e=b[k];key+='|'+Math.round(e.x*2)+','+Math.round(e.y*2)+','+Math.round(e.r*4)}
+function useSpot(){const b=btns(),f=b.fire,fx=hudCfg().fixed?1:0,key=hudKey(b);
   if(USP.k===key)return USP.v;
   const O=[b.jump,b.reload,b.crouch,b.ads,b.gren,abSpot(b)];if(fx)O.push(b.stick);
   const pw=clamp(sw*.3,120,230)/2+14,px0=sw/2-pw,px1=sw/2+pw,py0=sh-106;
   // kleinster Abstand zu allem, was im Weg sein kann (unter 0: passt nicht): Bildrand, Knopfleiste oben, Waffenanzeige unten, andere Knöpfe
-  const frei=(x,y,r)=>{let c=Math.min(x-r-4,sw-4-x-r,sh-4-y-r,y-r-56,Math.hypot(Math.max(px0-x,0,x-px1),Math.max(py0-y,0))-r-4);for(const o of O){if(c<0)break;c=Math.min(c,Math.hypot(x-o.x,y-o.y)-o.r-r-8)}return c};
+  const frei=(x,y,r)=>{let c=Math.min(x-r-4,sw-4-x-r,sh-4-y-r,y-r-56,hudRect(x,y,r,[px0,py0,px1,1e9]));for(const o of O){if(c<0)break;c=Math.min(c,Math.hypot(x-o.x,y-o.y)-o.r-r-8)}return c};
   let v={x:f.x-f.r*.2,y:f.y-f.r*2.55,r:f.r*.95};
   if(frei(v.x,v.y,v.r)<0){let hit=null;
     // Ringe um den Feuerknopf, erst ganz nah, dann weiter weg; je Ring erst groß, dann kleiner. Auf dem Ring gewinnt die Stelle mit dem meisten Platz ringsum.
     for(let off=0;off<=30&&!hit;off+=10)for(const k of[.95,.85,.75,.65]){const r=f.r*k,D=f.r+r+8.01+off;let bc=-1;
       for(let i=0;i<60;i++){const t=-Math.PI/2+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/30,x=f.x+Math.cos(t)*D,y=f.y+Math.sin(t)*D,c=Math.min(frei(x,y,r),24);if(c>=0&&c>bc){bc=c;hit={x,y,r}}}
       if(hit)break}
-    if(hit)v=hit}
+    // Seit 0.35: Ist auch dort kein Platz (z. B. mit vergrößerten Knöpfen), sucht das Spiel weiter (hudPlatz), der Knopf wird dabei bis auf 24 Bildpunkte kleiner.
+    // Bis 0.34 blieb „Kaufen“ dann an seiner Grundstelle: am Handy auf oder direkt neben dem Zielknopf und über „Nachladen“.
+    if(!hit)hit=hudPlatz(O.concat([f]),f,[.95,.85,.75,.65,.55,.45].map(k=>Math.max(f.r*k,24)));
+    v=hit}
   USP.k=key;USP.v=v;return v}
 // Zombie-Modus am Handy und Tablet: die drei Waffenplätze als Zeile zum Antippen. Rechts unter den Punkten, wenn dort kein Knopf liegt (Tablets) –
 // sonst unten über der Waffenanzeige. Bis 0.31 lagen sie als Liste rechts über „Nachladen“, „Benutzen“ und „Schießen“ und fingen deren Tipper ab.
@@ -3008,7 +3039,7 @@ addEventListener('keydown',ev=>{if(ev.code!=='Escape'&&!lockOK&&!(ev.target&&ev.
 addEventListener('keyup',ev=>{if(ev.code==='Escape'){escT=0;if(escGrab){escGrab=false;setTimeout(grabMouse,0)}}});addEventListener('blur',()=>{escT=0;escGrab=false});
 /* Freie Tastenbelegung: Intern bleibt jede Aktion an ihrer Standardtaste hängen; kmap() übersetzt die gedrückte Taste dorthin.
    opt.kb = {Standardtaste: neue Taste}. Im 2-Spieler-Modus an einem Gerät gilt die feste Belegung. */
-const KACT=[['KeyW','Vorwärts'],['KeyS','Rückwärts'],['KeyA','Links'],['KeyD','Rechts'],['Space','Springen'],['ShiftLeft','Sprinten'],['KeyC','Ducken / Rutschen'],['KeyR','Nachladen'],['KeyG','Granate werfen'],['KeyQ','Fähigkeit'],['KeyE','Benutzen (Zombies, Waffenständer im Raketenkrieg)'],['Tab','Punktestand'],['KeyT','Chat'],['KeyB','Basis-Menü (Raketenkrieg)'],['KeyX','Raketenziel wechseln (Raketenkrieg)']];
+const KACT=[['KeyW','Vorwärts'],['KeyS','Rückwärts'],['KeyA','Links'],['KeyD','Rechts'],['Space','Springen'],['ShiftLeft','Sprinten'],['KeyC','Ducken / Rutschen'],['KeyR','Nachladen'],['KeyG','Granate werfen'],['KeyQ','Fähigkeit'],['KeyE','Benutzen (Zombies; Waffenständer und Heilen im Raketenkrieg)'],['Tab','Punktestand'],['KeyT','Chat'],['KeyB','Basis-Menü (Raketenkrieg)'],['KeyX','Raketenziel wechseln (Raketenkrieg)']];
 const KFIX=['Escape','Enter','NumpadEnter','F11','F5','F12','KeyP','KeyF','ControlLeft','Digit1','Digit2','Digit3','MetaLeft','MetaRight','ContextMenu'];
 let KINV={};function kbBuild(){KINV={};for(const[a]of KACT){const ph=opt.kb[a];if(ph&&ph!==a)KINV[ph]=a}for(const[a]of KACT){const ph=opt.kb[a];if(ph&&ph!==a&&!(a in KINV))KINV[a]=''}}
 function kmap(c){if(G.mode==='duo')return c;const m=KINV[c];return m===undefined?c:m||'Unbelegt'}
@@ -5939,7 +5970,7 @@ function playEv(e){const t=+e[1],x=+e[2]||0,y=+e[3]||0,P=G.players;
   else if(t===4){txt(x,y,'Ausgewichen','#e8ebf2',16);sfx('dodge',x,y)}
   else if(t===5){const p=P[+e[4]];muzzle(p||null,x,y,+e[5]||40)}
   else if(t===6){ring(x,y,clamp(+e[4]||30,5,80),'#7fe7ff',.3);sfx('shield',x,y)}
-  else if(t===8){const d=DIRC[clamp(+e[5]|0,0,4)],P2=G.players[+e[6]];impactFx(x,y,clamp(+e[4]||0,0,400),d[0],d[1],d[2],P2?P2.col:'#ffffff',6)}else if(t>=20&&t<40)rkPlayEv(t,e,x,y)}
+  else if(t===8){const d=DIRC[clamp(+e[5]|0,0,4)],P2=G.players[+e[6]];impactFx(x,y,clamp(+e[4]||0,0,400),d[0],d[1],d[2],P2?P2.col:'#ffffff',6)}else if(t>=20&&t<48)rkPlayEv(t,e,x,y)}
 
 /* ---------- HUD und Menü ---------- */
 const shortN=n=>String(n).length>11?String(n).slice(0,10)+'…':String(n);
@@ -7074,6 +7105,9 @@ const RKW=[{wi:3,p:150,c:'#5fd46a'},{wi:2,p:200,c:'#5fd46a'},{wi:4,p:300,c:'#3ab
 // Schrott für ein zerstörtes gegnerisches Bauwerk: mit Waffe oder Granate / mit einer Rakete (bis 0.29: 100 / 40 – seit 0.30 die Hälfte mehr, damit Matches schneller enden)
 const RKBK=[150,60];
 const RKINC=5,RKSTART=300,RKRESP=5,RKLIM=720,RKRUSH=240,RKCW=220,RKEMP=12,RKREP=30;
+// Seit 0.35: Heilen am eigenen Kern (E, am Handy HEILEN, Controller X). p Schrott je fehlendem Lebenspunkt (mindestens min), cd Pause danach (s),
+// r Reichweite vor der Kernwand (Weltmaß). Gilt nur, solange die eigene Basis steht.
+const RKHEAL={p:1,min:20,cd:10,r:95};
 const rkCoreHp=(a,ts)=>a===2?2500*(ts===3?3:2):4000;
 // Endspurt: In den letzten 4 Minuten gibt es doppelt so viel Schrott – damit am Ende eher eine Basis fällt, statt dass die Zeit entscheidet
 const rkRush=()=>G.gm==='rak'&&G.rlim>0&&G.rtime<=Math.min(RKRUSH,G.rlim/3)&&G.state==='play';
@@ -7142,7 +7176,7 @@ function rkInit(){const m=G.map;if(!m||!m.rkb)return;rkXPrep();rkWallsClear(m);c
   G.rk={a:G.rkA===4?4:G.rkA===1?1:2,ts:G.rkA===2&&G.rkTs===3?3:2,n,sides,R:[],S:[],nid:1,uid:1,t:0,scT:5,shopT:0,hudT:0,fs:[],vt:[],F:[],tw:{o:-1,c:-1,p:0,k:0},over:false,mid:1+((Math.random()*1e6)|0)};
   for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});
   const per={};for(const p of G.players){p.rkSt=rkSt0();const s=sides[rkSideOf(p)];if(!s)continue;const k=per[s.i]=(per[s.i]||0)+1,sp=s.sp[(k-1)%s.sp.length];p.home=[sp[0],sp[1]];p.cash=G.rkCash==null?RKSTART:G.rkCash;p.cashF=0;p.rkSeq=0}
-  G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;G.rkHit=null;buildGrid()}
+  G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkHT=0;G.rkPop=null;G.rkHit=null;buildGrid()}
 // Einstellungen beim Matchstart (Einzelspiel und Host): feste Spielzeit, keine Events, keine Perk-Pausen, normales Leben
 // Im Einzelspiel (seit 0.24) frei wählbar: Aufstellung mit Bot-Zahl je Seite (rks, rkm, rke, rkn), Spielzeit in Minuten (rkt, 0 = ohne), Start-Schrott (rkc), Basis-Leben in Prozent (rkh).
 // Online bleibt alles fest (sonst müssten die Gäste die Regeln mitgeschickt bekommen).
@@ -7409,14 +7443,31 @@ function rkWpSet(p,wi){const w=wpArr(p.wp),hp=p.hp;w[0]=wi;w[1]=w[2]=w[3]=w[4]=0
   p.ammo=p.st.mag;p.rl=0;p.cool=Math.max(p.cool||0,.25);if(G.mode==='host')netSendRoster()}
 // nächster Ständer in Reichweite (oder null)
 function rkWsNear(p){const L=G.map&&G.map.rkWs;if(!p||!L||!G.rk)return null;let b=null,bd=RKWR;for(const q of L){const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;b=q}}return b}
+// Seit 0.35: Heilen am eigenen Kern. rkHealSide: die eigene Basis, wenn man an ihrem Kern steht (sonst null)
+function rkHealSide(p){const R=G.rk;if(!p||!R)return null;const s=R.sides[rkSideOf(p)];if(!s||s.out)return null;return Math.max(Math.abs(p.x-s.x),Math.abs(p.y-s.y))<RKCW/2+RKHEAL.r?s:null}
+const rkHealP=p=>Math.max(RKHEAL.min,Math.ceil((p.st.maxHp-p.hp)*RKHEAL.p));
+// '' = heilen geht, sonst der Grund: 'aus' (nicht am eigenen Kern oder gerade nicht möglich), 'voll' (nichts zu heilen), 'warte' (Pause nach dem letzten Heilen), 'geld'
+function rkHealWhy(p){const R=G.rk;if(!p||!p.alive||p.down||!p.st||!R||R.over||G.state!=='play'||!rkHealSide(p))return'aus';if(p.hp>=p.st.maxHp-.5)return'voll';
+  if((p.rkHealT||0)>G.time)return'warte';return(p.cash|0)<rkHealP(p)?'geld':''}
+// Einzelspiel und Host: heilen (volle Lebenspunkte), Ereignis 40 zeigt es den Gästen
+function rkHealBuy(p){const why=rkHealWhy(p);if(why)return why;const c=rkHealP(p),n=Math.round(p.st.maxHp-p.hp);rkPay(p,c);p.hp=p.st.maxHp;p.rkHealT=G.time+RKHEAL.cd;
+  rkHealFx(p,c,n);ev(40,p.x,p.y,p.i,c,n);return''}
+// Grüner Ring und Funken für alle, Abzug und Meldung nur beim Geheilten
+function rkHealFx(p,c,n){if(!p)return;ring(p.x,p.y,(p.st?p.st.radius:22)+34,'#7dff6a',.5);burst(p.x,p.y,'#7dff6a',16,200,.55,3,PZ(p)+60);sfx('shield',p.x,p.y);
+  if(isMe(p)){txt(p.x,p.y,'+'+n,'#7dff6a',20,PZ(p)+100);G.rkMsg={t:2.2,txt:(opt.lang==='en'?'Healed! −':'Geheilt! −')+c+(opt.lang==='en'?' scrap':' Schrott')};sfx('zbuy')}}
+function rkHealDeny(why,p){if(why==='aus')return;const c=rkHealP(p),f=c-((p&&p.cash)|0),en=opt.lang==='en';
+  G.rkMsg={t:2,bad:1,txt:why==='voll'?(en?'Your health is already full':'Deine Lebenspunkte sind schon voll'):why==='warte'?(en?'Heal again in ':'Heilen wieder in ')+Math.max(1,Math.ceil((p.rkHealT||0)-G.time))+' s':
+    f>0?(en?'Not enough scrap – '+f+' missing':'Zu wenig Schrott – noch '+f+' fehlen'):(en?'Not enough scrap':'Zu wenig Schrott')};sfx('empty')}
+// Benutzen geht gerade (Waffenständer in Reichweite oder Heilen am Kern) – für den X-Knopf am Controller
+function rkUseOk(p){const q=rkWsNear(p);return q?rkWsWhy(p,q)==='':rkHealWhy(p)===''}
 // '' = kaufen geht, sonst der Grund: 'aus' (gerade nicht möglich), 'hat' (diese Waffe hat man schon), 'geld' (zu wenig Schrott)
 function rkWsWhy(p,q){const R=G.rk,W=q&&RKW[q.k];if(!W||!p||!p.alive||!R||R.over||G.state!=='play')return'aus';const s=R.sides[rkSideOf(p)];if(!s||s.out)return'aus';
   if(((p.wp&&p.wp[0])|0)===W.wi)return'hat';if((p.cash|0)<W.p)return'geld';return''}
 function rkWsBuy(p,q){const why=rkWsWhy(p,q);if(why)return why;const W=RKW[q.k];rkPay(p,W.p);rkWpSet(p,W.wi);rkWsFx(q,p);ev(34,q.x,q.y,q.i,p.i);return''}
 // Einzelspiel und Host: Taste E am Ständer
-function rkWsUse(p){const q=rkWsNear(p);if(!q)return;const why=rkWsBuy(p,q);if(why&&isMe(p))rkWsDeny(why,q,p)}
+function rkWsUse(p){const q=rkWsNear(p);if(!q){const why=rkHealBuy(p);if(why&&isMe(p))rkHealDeny(why,p);return}const why=rkWsBuy(p,q);if(why&&isMe(p))rkWsDeny(why,q,p)}
 // Gast: Gründe gleich selbst anzeigen; gekauft wird beim Host, die Meldung dazu kommt mit Ereignis 34
-function rkWsTry(p){const q=rkWsNear(p);if(!q)return;const why=rkWsWhy(p,q);if(why)rkWsDeny(why,q,p)}
+function rkWsTry(p){const q=rkWsNear(p);if(!q){const why=rkHealWhy(p);if(why)rkHealDeny(why,p);return}const why=rkWsWhy(p,q);if(why)rkWsDeny(why,q,p)}
 function rkWsDeny(why,q,p){if(why==='aus')return;const W=RKW[q.k];G.rkMsg={t:2,txt:why==='hat'?'Hast du schon: '+WPN[W.wi].n:W.p-((p&&p.cash)|0)>0?'Zu wenig Schrott – noch '+(W.p-((p&&p.cash)|0))+' fehlen':'Zu wenig Schrott',bad:1};sfx('empty')}
 // Hinweis zu Matchbeginn
 function rkWsTip(){return{t:6,txt:coarse&&!PAD.act?'Tipp: An den leuchtenden Waffenständern kaufst du mit KAUFEN bessere Waffen':keyHint('Tipp: An den leuchtenden Waffenständern kaufst du mit {K} bessere Waffen')}}
@@ -7428,7 +7479,7 @@ function rkWsFx(q,p){const W=RKW[q.k];burst(q.x,q.y,W.c,18,260,.5,3,110);ring(q.
 // Bots: Liegt ein Ständer mit einer besseren Waffe nicht zu weit weg und bleibt danach noch Schrott übrig, gehen sie hin und kaufen.
 // Angreifer nehmen weitere Wege in Kauf als Verteidiger. true = Bot läuft gerade zu einem Ständer.
 function rkBotWs(p,b){const L=G.map&&G.map.rkWs,R=G.rk;if(!L||!R)return false;const cw=(p.wp&&p.wp[0])|0;
-  if(!(b.wsT>G.time)){b.wsT=G.time+rnd(2.5,4.5);b.ws=null;const cur=RKW.find(W=>W.wi===cw),cp=cur?cur.p:0,res={leicht:300,normal:200,schwer:120}[b.diff]||200;
+  if(!(b.wsT>G.time)){b.wsT=G.time+rnd(2.5,4.5);b.ws=null;const cur=RKW.find(W=>W.wi===cw),cp=cur?cur.p:0,res=({leicht:300,normal:200,schwer:120}[b.diff]||200)+rkBotSave(p);
     if(R.t>20&&Math.random()<({leicht:.35,normal:.55,schwer:.75}[b.diff]||.55)){let bd=b.rkRole==='atk'?1500:800;for(const q of L){const W=RKW[q.k];if(W.p<=cp||(p.cash|0)<W.p+res)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;b.ws=q}}}}
   const q=b.ws;if(!q)return false;const W=RKW[q.k];if((p.cash|0)<W.p||cw===W.wi){b.ws=null;return false}
   if(Math.hypot(q.x-p.x,q.y-p.y)<RKWR*.7){rkWsBuy(p,q);b.ws=null;b.wsT=G.time+rnd(8,14);return false}
@@ -7469,25 +7520,39 @@ function rkBotPick(p,b,t0,s0){const keep=t=>{b.tgt=t;b.seeT=t&&t===t0?s0:0};cons
     const t=st?rkPseudo(st,'b'):rkPseudo(es,'core');if(t!==t0)b.lsT=0;keep(t);b.los=rkSee(p,t);return}
   // Verteidiger: in der Nähe der eigenen Basis bleiben
   b.tgt=null;b.los=false;if(!b.wpX||Math.hypot(b.wpX-my.x,b.wpY-my.y)>520||Math.hypot(b.wpX-p.x,b.wpY-p.y)<90||G.block[cellOf(b.wpX,b.wpY)]||rkFireAt(b.wpX,b.wpY,my.i)){for(let k=0;k<8;k++){const a=my.f+rnd(-1.4,1.4),r=rnd(200,460),x=my.x+Math.cos(a)*r,y=my.y+Math.sin(a)*r;b.wpX=x;b.wpY=y;b.wpT=rnd(3,6);if(!G.block[cellOf(x,y)]&&!rkFireAt(x,y,my.i))break}}}
-function rkBotShop(p){const R=G.rk;const s=R.sides[rkSideOf(p)];if(!s||s.out||R.over)return;const b=p.bot;if(!b)return;if(b.rkShop>G.time)return;b.rkShop=G.time+({leicht:3.2,normal:2,schwer:1.2}[b.diff]||2)*rnd(.7,1.3);if(b.ws&&(p.cash|0)<RKW[b.ws.k].p+400)return;
+// Seit 0.35: Grundausstattung einer Basis, auf die Bots zuerst sparen – Geschützturm, Raketenabwehr, Schrottpresse (fliegt schon eine Rakete heran, die Abwehr zuerst).
+// Ergebnis: das fehlende Bauwerk, -1 = alles da oder kein Bauplatz frei. Bis 0.34 kam die Abwehr erst nach der Presse und konnte hinter Ausbau und Raketen zurückstehen.
+function rkBotNeed(s,inc){if(!s||!s.slots.some(q=>!q.b))return-1;const has=k=>s.slots.some(q=>q.b&&q.b.ty===k);for(const k of inc?[1,0,3]:[0,1,3])if(!has(k))return k;return-1}
+// Seit 0.35: Schrott, den ein Bot gerade zurücklegt (Grundausstattung oder die Rakete, auf die er spart). Eine Waffe am Ständer kauft er nur, wenn das danach noch übrig ist –
+// bis 0.34 kaufte er sie nach fast jedem Tod neu, und für Raketen blieb wenig.
+function rkBotSave(p){const R=G.rk,s=R&&R.sides[rkSideOf(p)],b=p.bot;if(!s||!b)return 0;const k=rkBotNeed(s,false);if(k>=0)return RKB[k].p;return R.t<40?0:b.rkGoal!=null?RKR[b.rkGoal].p:RKR[1].p}
+function rkBotShop(p){const R=G.rk;const s=R.sides[rkSideOf(p)];if(!s||s.out||R.over)return;const b=p.bot;if(!b)return;if(b.rkShop>G.time)return;b.rkShop=G.time+({leicht:3.2,normal:2,schwer:1.2}[b.diff]||2)*rnd(.7,1.3);if(p.st&&p.hp<p.st.maxHp*.6&&rkHealWhy(p)===''&&(p.cash|0)>=rkHealP(p)+120&&rkHealBuy(p)==='')return;if(b.ws&&(p.cash|0)<RKW[b.ws.k].p+rkBotSave(p))return;
   const cnt=k=>s.slots.filter(q=>q.b&&q.b.ty===k).length,c=p.cash|0,T=R.t,free=s.slots.some(q=>!q.b),inc=R.R.some(r=>r.to===s.i);
   let tg=b.rkTg;if(!(tg>=0)||!R.sides[tg]||R.sides[tg].out||tg===s.i)tg=rkTarget(p);
   const buy=k=>rkBuy(p,k,tg)==='';
   // Nach einem EMP kommt kurz darauf der Hammer – er trifft, solange die Abwehr lahmliegt
   if(b.rkNx&&G.time>=b.rkNx){b.rkNx=0;if(buy(6))return}
   if(s.hp<s.mhp*.5&&s.rep<=0&&c>=RKB[4].p&&buy(4))return;
-  if(free){if(cnt(0)<1&&c>=RKB[0].p&&buy(0))return;if(cnt(3)<1&&T<240&&c>=RKB[3].p&&buy(3))return;if(cnt(1)<1&&(inc||T>60)&&c>=RKB[1].p&&buy(1))return;
-    if(cnt(0)<2&&T>100&&c>=RKB[0].p&&Math.random()<.5&&buy(0))return;if(cnt(2)<1&&T>150&&c>=RKB[2].p&&Math.random()<.4&&buy(2))return;if(cnt(1)<2&&T>200&&c>=RKB[1].p&&Math.random()<.35&&buy(1))return}
+  // Seit 0.35: Erst die Grundausstattung (Turm, Abwehr, Presse). Fehlt davon etwas – auch weil es zerstört wurde –, spart der Bot darauf und kauft nichts anderes.
+  const fehlt=rkBotNeed(s,inc);if(fehlt>=0){if(c>=RKB[fehlt].p)buy(fehlt);return}
+  // Danach je nach Lage: zweite Abwehr, wenn Raketen anfliegen; zweiter Turm, wenn Gegner oder Kampfroboter an der Basis sind;
+  // zweite Presse (mehr Schrott) bis 3 Minuten vor Schluss; Schild; ab und zu ein zweiter Turm.
+  // Im Endspurt (letzte Minuten mit doppeltem Schrott) nur noch die zweite Abwehr unter Beschuss – der Rest geht in Raketen.
+  const end=rkRush();if(free){let thr=G.players.some(e=>e.alive&&!e.gone&&rkSideOf(e)!==s.i&&Math.hypot(e.x-s.x,e.y-s.y)<950)||(R.D||[]).some(d=>!d.dead&&d.to===s.i);
+    if(inc&&cnt(1)<2&&T>120&&c>=RKB[1].p&&buy(1))return;if(end)thr=false;if(thr&&cnt(0)<2&&c>=RKB[0].p&&buy(0))return;if(!end){
+    if(cnt(3)<2&&T>90&&!(G.rlim>0&&G.rtime<180)&&c>=RKB[3].p&&buy(3))return;if(cnt(2)<1&&T>150&&c>=RKB[2].p&&Math.random()<.4&&buy(2))return;
+    if(cnt(0)<2&&T>200&&c>=RKB[0].p+150&&Math.random()<.3&&buy(0))return}}
   // Ausbau (seit 0.22): ab und zu die nächste Stufe, wenn genug Schrott übrig ist – zuerst die Presse (mehr Einkommen), dann Abwehr und Türme, zuletzt der Schild
-  if(T>90&&Math.random()<({leicht:.06,normal:.16,schwer:.26}[b.diff]||.16)){const up=t=>rkCardK(p,t)>=20&&rkLv(s,t)<3&&c>=RKLV[t].p[rkLv(s,t)-1]+250&&buy(20+t);if(up(3)||(inc||T>150)&&up(1)||up(0)||T>200&&up(2))return}
+  if(!end&&T>90&&Math.random()<({leicht:.06,normal:.16,schwer:.26}[b.diff]||.16)){const up=t=>rkCardK(p,t)>=20&&rkLv(s,t)<3&&c>=RKLV[t].p[rkLv(s,t)-1]+250&&buy(20+t);if(up(3)||(inc||T>150)&&up(1)||up(0)||T>200&&up(2))return}
   const es=R.sides[tg];if(!es||T<40)return;
   // Raketenwahl: ein Ziel aussuchen (je nach Abwehr des Gegners) und darauf sparen
   // Tarnkappe gegen starke Abwehr, Robo-Kapsel gegen Basen mit wenigen Türmen
   if(b.rkGoal==null){const ef=es.slots.filter(q=>q.b&&q.b.ty===1).length,esh=es.slots.some(q=>q.b&&q.b.ty===2),et=es.slots.filter(q=>q.b&&q.b.ty===0).length,eb=es.slots.filter(q=>q.b).length,ecash=G.players.reduce((a,q)=>a+(!q.gone&&rkSideOf(q)===es.i?(q.cash|0):0),0);
     // Seit 0.25: Inferno gegen Basen mit vielen Bauwerken, Magnet gegen Gegner, die viel Schrott gespart haben
     const w=b.diff==='leicht'?[3,2,1,0,T>240?1:0,T>120?.6:0,T>150?.6:0,T>200?.5:0,T>150&&ecash>=600?.6:0]:[ef===0?3:ef===1?1:.3,ef>=2?1.5:3,ef>=1?3:1,(ef>=1||esh)&&T>90?2:0,T>180?1.5:0,ef>=1&&T>100?2:.4,T>90?(et<=1?2.2:et>=3?.4:1):0,T>120?(eb>=4?2.4:eb>=2?1:.2):0,ecash>=900?2.6:ecash>=500?1.1:0];
-    let r=Math.random()*w.reduce((a,v)=>a+v,0),k=0;while(k<w.length-1&&r>=w[k]){r-=w[k];k++}b.rkGoal=k}
-  const g=b.rkGoal;if(c<RKR[g].p+(g===3?RKR[1].p:0))return;b.rkGoal=null;
+    let r=Math.random()*w.reduce((a,v)=>a+v,0),k=0;while(k<w.length-1&&r>=w[k]){r-=w[k];k++}b.rkGoal=k;b.rkGs=G.time}
+  // Seit 0.35: Dauert das Sparen zu lange (Titan 150 s, sonst 45 s, im Endspurt 20 s), startet der Bot die teuerste Rakete, die er gerade bezahlen kann – Hammer, Magnet oder Spatz.
+  const g=b.rkGoal;if(c<RKR[g].p+(g===3?RKR[1].p:0)){if(G.time-(b.rkGs||0)>(end?20:g===4?150:45)){const k=[1,8,0].find(k=>c>=RKR[k].p);if(k!=null&&buy(5+k))b.rkGoal=null}return}b.rkGoal=null;
   if(g===3){if(buy(8))b.rkNx=G.time+2;return}
   buy(5+g)}
 /* Effekte und Töne vor Ort – Einzelspiel und Host direkt, Gäste über rkPlayEv */
@@ -7593,7 +7658,8 @@ function rkPlayEv(t,e,x,y){const P=G.players;
   else if(t===36)rkFx('mag',x,y,+e[4]|0,+e[5]|0,+e[6]|0);
   else if(t===37)rkFx('magv',x,y,+e[4]|0,+e[5]|0);
   else if(t===38)rkFx('tw',x,y,+e[4]|0,+e[5]|0);
-  else if(t===39){const p=P[+e[4]];if(p&&p.tag==='DU'&&RKWHY[+e[6]])rkDeny(RKWHY[+e[6]],+e[5]|0)}}
+  else if(t===39){const p=P[+e[4]];if(p&&p.tag==='DU'&&RKWHY[+e[6]])rkDeny(RKWHY[+e[6]],+e[5]|0)}
+  else if(t===40){const p=P[+e[4]];if(p){if(isMe(p))p.rkHealT=G.time+RKHEAL.cd;rkHealFx(p,+e[5]|0,+e[6]|0)}}}
 
 /* Online: Stand für die Gäste (kompakte Zahlenlisten, damit das Paket klein bleibt) */
 function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[],V=[];
@@ -7614,7 +7680,7 @@ function rkSnap(){const R=G.rk,S=[],B=[],K=[],C=[],P=[],V=[];
 function rkApplySnap(q){const m=G.map;if(!q||!m||!m.rkb)return;let R=G.rk;
   if(!R||R.mid!==q.id||R.n!==(q.n|0)||R.mi!==G.mi){for(const mm of MAPS)if(mm.rmap)rkWallsClear(mm);const n=clamp(q.n|0,2,Math.min(6,m.rkb.length)),sides=[],hp0=rkCoreHp(q.a|0,q.ts|0);
     for(let s=0;s<n;s++){const b=m.rkb[s];sides.push({i:s,col:RKSC[s],x:b.x,y:b.y,f:b.f,hp:hp0,mhp:hp0,sh:0,shT:0,emp:0,out:false,rep:0,hitT:-9,lv:[1,1,1,1],slots:b.slots.map(z=>({x:z[0],y:z[1],b:null})),silo:b.silo,sp:b.sp})}
-    R=G.rk={mid:q.id,mi:G.mi,a:q.a|0,ts:q.ts|0,n,sides,R:[],S:[],fs:[],vt:[],ps:{},over:false,cli:1};for(const p of G.players)p.rkSt=null;G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkPop=null;G.rkHit=null;{const b=$('#rkB');if(b)b.classList.toggle('on',document.body.classList.contains('ingame'))}for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});if(NET){NET.rkq=[];NET.rkSeq=0}rkXPrep()}
+    R=G.rk={mid:q.id,mi:G.mi,a:q.a|0,ts:q.ts|0,n,sides,R:[],S:[],fs:[],vt:[],ps:{},over:false,cli:1};for(const p of G.players)p.rkSt=null;G.rkTg=null;G.rkAl=null;G.rkMsg=rkWsTip();G.rkWsT={};G.rkHT=0;G.rkPop=null;G.rkHit=null;{const b=$('#rkB');if(b)b.classList.toggle('on',document.body.classList.contains('ingame'))}for(const s of sides)s.w=rkWallAdd(s.x,s.y,RKCW,RKCW,300,{k:'core',s:s.i});if(NET){NET.rkq=[];NET.rkSeq=0}rkXPrep()}
   R.a=q.a|0;R.over=!!q.o;
   const S=Array.isArray(q.S)?q.S:[];R.sides.forEach((s,i)=>{const hp=+S[i*5]||0,out=!!+S[i*5+4];if(hp<s.hp-.5)s.hitT=G.time;s.hp=hp;s.sh=+S[i*5+1]||0;s.emp=+S[i*5+2]||0;s.rep=+S[i*5+3]||0;if(Array.isArray(q.V))for(let t=0;t<4;t++)s.lv[t]=clamp(+q.V[i*4+t]|0,1,3);if(out&&!s.out){s.out=true;rkWallDel(s.w);s.w=null;if(!s.fxd){s.fxd=1;rkFx('core',s.x,s.y,s.i)}}});
   const seen=new Set(),B=Array.isArray(q.B)?q.B:[];
@@ -8413,16 +8479,25 @@ function drawBz(){if(G.gm!=='bz'||!inGame())return;const me=localPlayers()[0];ct
   const ld=[...G.players].sort((a,b)=>b.score-a.score);if(ld[0]&&ld[0].score>=3&&(!ld[1]||ld[0].score>ld[1].score)){ctx.textAlign='center';ctx.font='800 12px Rubik, sans-serif';ctx.fillStyle='#ffd23a';ctx.fillText('💰 Kopfgeld auf '+(ld[0]===me?'DICH':ld[0].name),sw/2,(G.rlim>0?92:66))}
   ctx.restore()}
 function useBtn(){if(G.mode==='demo'||!fps())return null;const me=localPlayers()[0];if(!me||!me.alive||me.down)return null;
-  if(G.gm==='rak'){const q=rkWsNear(me),why=q?rkWsWhy(me,q):'aus';if(why!==''||rkMenuOn())return null;const u=useSpot();return{x:u.x,y:u.y,r:u.r,ws:q}}
+  if(G.gm==='rak'){const q=rkWsNear(me);if(rkMenuOn()||!(q?rkWsWhy(me,q)==='':rkHealWhy(me)===''))return null;const u=useSpot();return{x:u.x,y:u.y,r:u.r,ws:q,heal:!q}}
   if(G.gm!=='zm'||!G.zm)return null;const c=zmNear(me);if(!c)return null;const u=useSpot();return{x:u.x,y:u.y,r:u.r,c}}
 // Waffenständer: Hinweis unten in der Mitte (grün: kaufen geht, rot: zu wenig Schrott, gelb: hast du schon), am Handy dazu der KAUFEN-Knopf (nur wenn Kaufen geht).
 // Auf kleinen Bildschirmen steht er unter der Meldungszeile (z. B. „AK-47 gekauft!“), auf großen darüber.
-function rkWsHud(me){if(!me||!me.alive||me.down||rkMenuOn()||!fps())return;const q=rkWsNear(me),why=q?rkWsWhy(me,q):'aus';if(why==='aus')return;
+function rkWsHud(me){if(!me||!me.alive||me.down||rkMenuOn()||!fps())return;const q=rkWsNear(me);
+  if(!G.rkHT&&me.st&&me.hp<me.st.maxHp*.5&&!rkHealSide(me)&&!(G.rkMsg&&G.rkMsg.t>0)){G.rkHT=1;G.rkMsg={t:4.5,txt:coarse&&!PAD.act?'Tipp: Am eigenen Kern heilst du dich mit HEILEN – für Schrott':keyHint('Tipp: Am eigenen Kern heilst du dich mit {K} – für Schrott')}}
+  if(!q){rkHealHud(me);return}const why=rkWsWhy(me,q);if(why==='aus')return;
   const W=RKW[q.k],can=why==='',nm=WPN[W.wi].n,key=PAD.act?(can?'  ['+gpUse()+']':''):coarse?'':'  ['+useKey()+']';
   const lbl=why==='hat'?'Hast du schon: '+nm:why==='geld'?nm+' · '+W.p+(opt.lang==='en'?' scrap – '+Math.max(0,W.p-(me.cash|0))+' missing':' Schrott – noch '+Math.max(0,W.p-(me.cash|0))+' fehlen'):(opt.lang==='en'?'Buy '+nm:nm+' kaufen')+' · '+W.p+' Schrott'+key;
   ctx.textAlign='center';ctx.font='800 15px Rubik, sans-serif';const tw=ctx.measureText(lbl).width+28,y0=sh*.62,yb=Math.min(sh*.72,sh-150),y=yb>=y0+48?y0:Math.max(y0,yb+8);ctx.fillStyle='rgba(8,10,16,.75)';rr(sw/2-tw/2,y,tw,32,12);ctx.fill();
   ctx.fillStyle=can?'#7dff6a':why==='hat'?'#ffe88a':'#ff7a6a';ctx.fillText(lbl,sw/2,y+21);
   const ub=useBtn();if(ub&&coarse&&!PAD.act){drawBtn(ub,'use',.7,true);ctx.fillStyle='#fff';ctx.font=`900 ${Math.round(ub.r*.36)}px Rubik, sans-serif`;ctx.fillText('KAUFEN',ub.x,ub.y+ub.r*.13)}}
+// Seit 0.35: Heilen am eigenen Kern – Hinweis wie am Waffenständer (grün: geht, gelb: Pause, rot: zu wenig Schrott), am Handy der Knopf HEILEN.
+// Mit vollen Lebenspunkten bleibt der Hinweis weg.
+function rkHealHud(me){const why=rkHealWhy(me);if(why==='aus'||why==='voll')return;const en=opt.lang==='en',c=rkHealP(me),f=Math.max(0,c-(me.cash|0)),key=PAD.act?(why===''?'  ['+gpUse()+']':''):coarse?'':'  ['+useKey()+']';
+  const lbl=why==='warte'?(en?'Heal again in ':'Heilen wieder in ')+Math.max(1,Math.ceil((me.rkHealT||0)-G.time))+' s':why==='geld'?(en?'Heal · '+c+' scrap – '+f+' missing':'Heilen · '+c+' Schrott – noch '+f+' fehlen'):(en?'Heal · '+c+' scrap':'Heilen · '+c+' Schrott')+key;
+  ctx.textAlign='center';ctx.font='800 15px Rubik, sans-serif';const tw=ctx.measureText(lbl).width+28,y0=sh*.62,yb=Math.min(sh*.72,sh-150),y=yb>=y0+48?y0:Math.max(y0,yb+8);ctx.fillStyle='rgba(8,10,16,.75)';rr(sw/2-tw/2,y,tw,32,12);ctx.fill();
+  ctx.fillStyle=why===''?'#7dff6a':why==='warte'?'#ffe88a':'#ff7a6a';ctx.fillText(lbl,sw/2,y+21);
+  const ub=useBtn();if(ub&&ub.heal&&coarse&&!PAD.act){drawBtn(ub,'use',.7,true);ctx.fillStyle='#fff';ctx.font=`900 ${Math.round(ub.r*.36)}px Rubik, sans-serif`;ctx.fillText('HEILEN',ub.x,ub.y+ub.r*.13)}}
 // Grundlinie der Anzeige „Abschüsse · Schaden“ unter der Minikarte (ihr Kasten reicht von 15 darüber bis 7 darunter)
 const statY=()=>G.mode==='duo'?58:clamp(sw*.15,96,150)*H/W+84+(HUDDY|0);
 function drawZm(){if(G.gm!=='zm'||!G.zm||!inGame())return;const Z=G.zm,me=localPlayers()[0],t=G.time;ctx.save();
@@ -8774,7 +8849,7 @@ function syncMenu(){
   const on=opt.mode==='online',minB=opt.mode==='solo'?1:0,maxB=opt.mode==='duo'?4:5;opt.bots=clamp(+opt.bots,minB,maxB);
   document.querySelectorAll('.seg').forEach(s=>{const k=s.dataset.k;if(!k)return;s.querySelectorAll('button').forEach(b=>{b.classList.toggle('on',String(opt[k])===b.dataset.v);if(k==='bots'&&!s.closest('#lhost'))b.disabled=+b.dataset.v<minB||+b.dataset.v>maxB})});
   $('#offOpts').style.display=on?'none':'';$('#go').textContent=on?'Online spielen':'Los geht’s';
-  $('#ctlHint').textContent=keyHint(opt.gm==='train'&&!on?'Training: Lauf durch die Trainingshalle, schieß auf Zielscheiben und schau dir an der großen Tafel alle Perks an.':opt.gm==='bz'&&!on?'Blitz: Ein Treffer reicht – für alle. Nach dem Tod bist du in einer Sekunde zurück, jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). 3 Minuten, wer zuerst 25 hat, gewinnt.':opt.gm==='zm'&&!on?'Zombies: Überlebe Welle um Welle gegen Schrott-Zombies. Mit Punkten kaufst du Waffen an der Wand, Getränke-Automaten, die Wunderkiste und den Aufrüster. Allein oder online im Team.':opt.gm==='gg'&&!on?'Gun Game: Jeder Kill gibt dir die nächste Waffe – vom LMG bis zum Blaster. Wer mit allen 20 Waffen einen Kill schafft, gewinnt. Killserien geben Boni, wer sich selbst erledigt, rutscht eine Waffe zurück.':opt.gm==='dm'&&!on?'Deathmatch: Jeder gegen jeden, nach 3 Sekunden geht es weiter. Jede Minute gibt es eine Perk-Pause mit 10 Sekunden Bedenkzeit.':opt.gm==='tdm'&&!on?'Team-Deathmatch: Rot gegen Blau auf großen Maps. Das Team, das zuerst das Kill-Ziel erreicht, gewinnt.':opt.gm==='rak'&&!on?'Raketenkrieg: Jede Seite hat eine Basis mit Kern. Sammle Schrott, kauf Verteidigung und Raketen (Taste {B} oder Raketen-Knopf) und zerstör die gegnerische Basis – mit Raketen oder zu Fuß. Wessen Kern zuletzt steht, gewinnt. Der Funkturm in der Kartenmitte bringt Extra-Schrott, solange deine Seite ihn hält.'+(coarse&&!PAD.act?' Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, KAUFEN tippen).':' Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, {K} drücken).'):on?'Spiel mit Freunden auf ihren eigenen Geräten: Einer erstellt eine Lobby, die anderen treten mit dem 4-stelligen Code bei.'
+  $('#ctlHint').textContent=keyHint(opt.gm==='train'&&!on?'Training: Lauf durch die Trainingshalle, schieß auf Zielscheiben und schau dir an der großen Tafel alle Perks an.':opt.gm==='bz'&&!on?'Blitz: Ein Treffer reicht – für alle. Nach dem Tod bist du in einer Sekunde zurück, jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). 3 Minuten, wer zuerst 25 hat, gewinnt.':opt.gm==='zm'&&!on?'Zombies: Überlebe Welle um Welle gegen Schrott-Zombies. Mit Punkten kaufst du Waffen an der Wand, Getränke-Automaten, die Wunderkiste und den Aufrüster. Allein oder online im Team.':opt.gm==='gg'&&!on?'Gun Game: Jeder Kill gibt dir die nächste Waffe – vom LMG bis zum Blaster. Wer mit allen 20 Waffen einen Kill schafft, gewinnt. Killserien geben Boni, wer sich selbst erledigt, rutscht eine Waffe zurück.':opt.gm==='dm'&&!on?'Deathmatch: Jeder gegen jeden, nach 3 Sekunden geht es weiter. Jede Minute gibt es eine Perk-Pause mit 10 Sekunden Bedenkzeit.':opt.gm==='tdm'&&!on?'Team-Deathmatch: Rot gegen Blau auf großen Maps. Das Team, das zuerst das Kill-Ziel erreicht, gewinnt.':opt.gm==='rak'&&!on?'Raketenkrieg: Jede Seite hat eine Basis mit Kern. Sammle Schrott, kauf Verteidigung und Raketen (Taste {B} oder Raketen-Knopf) und zerstör die gegnerische Basis – mit Raketen oder zu Fuß. Wessen Kern zuletzt steht, gewinnt. Der Funkturm in der Kartenmitte bringt Extra-Schrott, solange deine Seite ihn hält.'+(coarse&&!PAD.act?' Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, KAUFEN tippen). Am eigenen Kern heilst du dich für Schrott (HEILEN tippen).':' Alle starten mit dem Blaster – bessere Waffen kaufst du an den leuchtenden Waffenständern (hingehen, {K} drücken). Am eigenen Kern heilst du dich für Schrott ({K} drücken).'):on?'Spiel mit Freunden auf ihren eigenen Geräten: Einer erstellt eine Lobby, die anderen treten mit dem 4-stelligen Code bei.'
     :opt.mode==='solo'?(coarse?'Linker Daumen läuft, rechts wischen zum Umsehen. Roter Knopf schießt, blauer springt.':'WASD laufen, Maus umsehen, Klick schießt, Leertaste springt.')
     :(coarse?'Geteilter Bildschirm: Jeder lenkt mit einem Daumen, geschossen wird automatisch, kurz tippen lässt springen.':'Spieler 1: WASD + Leertaste, Spieler 2: Pfeiltasten + Enter. Geschossen wird automatisch.'))+(opt.gm==='rounds'?' Klassik: Alle kämpfen mit dem Blaster – Waffen aus dem Arsenal zählen hier nicht.':'');
   document.querySelectorAll('[data-gm]').forEach(e=>e.style.display=e.dataset.gm.split(' ').includes(opt.gm)?'':'none');document.querySelectorAll('.rulesBtn').forEach(b=>b.style.display=opt.gm==='rak'?'none':'');document.querySelectorAll('.rkteam').forEach(e=>e.style.display=+opt.rka===2||+opt.rka===3?'':'none');document.querySelectorAll('.rkst,.rksa').forEach(e=>e.style.display=opt.gm==='rak'&&+opt.rks===(e.classList.contains('rkst')?2:4)?'':'none');if(typeof renderRules==='function'&&$('#mapGrid').childElementCount)renderRules();
@@ -9103,7 +9178,7 @@ $('#gfxLostR').addEventListener('click',()=>location.reload());
 $('#gfxLostS').addEventListener('click',()=>{opt.gfx=opt.gfx==='ultra'?'hoch':'schnell';saveOpt();location.reload()});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.34.0-beta';
+const VERSION='0.35.0-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});

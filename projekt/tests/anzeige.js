@@ -3,6 +3,7 @@
 // Mit 0.33 schlagen 13 der 24 Prüfungen fehl; es bestehen dort nur die fünf Prüfungen, ob das Match startet, die drei Gegenproben (Tafel gemalt,
 // Schilder gemalt, Esc im leeren Hauptmenü), „Pause-Fenster passt am kleinsten Handy ins Bild“, „Deutsch: Jeder Reiter steht in einer Zeile“
 // (auf Deutsch ragte das Wort dort aus dem Knopf, statt umzubrechen) und „keine Fehlermeldungen“.
+// Seit 0.35 Abschnitt 6: Hauptmenü mit Match-Auswahl (nach „Solo“ und nach jedem Match) – die linke Spalte steht ganz im Bild. Mit 0.34 schlagen beide Prüfungen fehl.
 const L=require('./lib'),{check,done}=L;
 // Vor dem Spiel geladen: schreibt mit, was wirklich gemalt wird – nach der Übersetzung des Spiels, mit Schrift und Größe der Zeichenfläche.
 // Nur solange window.__mal eine Liste ist.
@@ -107,6 +108,23 @@ const REITER=sel=>[...document.querySelectorAll(sel+' button')].filter(b=>b.getC
     if(lang==='en'){const kb=await p.evaluate(()=>[...document.querySelectorAll('#settings kbd')].map(k=>k.textContent));
       check(kb.some(x=>/Mouse wheel/.test(x))&&!kb.some(x=>/Mausrad/.test(x)),'Englisch: In der Tastenliste steht „Mouse wheel“ (bis 0.33 „Mausrad“)',kb.filter(x=>/Maus|Mouse/.test(x)))}
     fehler.push(...t.errs);await t.close()}
+  console.log('\n6 · Hauptmenü mit Match-Auswahl: Die linke Spalte steht ganz im Bild (seit 0.35)');
+  // Nach „Solo“ (und nach jedem Match – das Menü kehrt dorthin zurück) steht rechts die Match-Auswahl, rund 880 px hoch. Bis 0.34 stand die linke
+  // Spalte mittig daneben und rutschte nach unten: Bei 1280 × 720 lag die untere Knopfreihe (Arsenal, Optionen …) 16 px unter dem Bildrand, bei 1000 × 600 136 px.
+  t=await open('de');p=t.p;
+  {await p.evaluate(()=>document.querySelector('#mpSolo').click());await warte(p,()=>getComputedStyle(document.querySelector('#mSetup')).display!=='none');await p.waitForTimeout(800);
+   const lage=()=>p.evaluate(()=>{const r=q=>document.querySelector(q).getBoundingClientRect(),z=b=>[Math.round(b.top),Math.round(b.bottom)],m=document.querySelector('#menu');
+     return{links:z(r('#menu .box>div:first-child')),arsenal:z(r('#toArs')),optionen:z(r('#toSet')),start:z(r('#go')),hoehe:innerHeight,gerollt:Math.round(m.scrollTop),auswahl:Math.round(r('#mSetup').height)}});
+   const ganz=l=>l.links[0]>=0&&l.links[1]<=l.hoehe&&l.arsenal[1]<=l.hoehe&&l.optionen[1]<=l.hoehe;
+   const A=[];for(const[w,h]of[[1000,600],[1280,720],[1366,768],[1920,1080]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(500);
+     await p.evaluate(()=>{document.querySelector('#menu').scrollTop=0});await p.waitForTimeout(200);const l=await lage();l.g=w+'×'+h;A.push(l)}
+   check(A.every(ganz),'Mit Match-Auswahl liegt die linke Spalte samt Arsenal und Optionen ohne Rollen ganz im Bild (1000 × 600 bis 1920 × 1080)',A);
+   // Ganz nach unten gerollt, bis der Start-Knopf der Match-Auswahl im Bild ist: Die linke Spalte bleibt stehen
+   await p.setViewportSize({width:1000,height:600});await p.waitForTimeout(400);await p.evaluate(()=>{document.querySelector('#menu').scrollTop=1e6});await p.waitForTimeout(300);
+   const B=await lage();
+   check(B.gerollt>0&&B.start[1]<=B.hoehe&&ganz(B),'Bei 1000 × 600 ganz nach unten gerollt (Start-Knopf im Bild): Die linke Spalte bleibt ganz sichtbar',B);
+   await p.setViewportSize({width:1280,height:720})}
+  fehler.push(...t.errs);await t.close();
   check(fehler.length===0,'keine Fehlermeldungen',fehler.slice(0,3));
   done();
 })().catch(e=>{console.error(e);process.exit(1)});
