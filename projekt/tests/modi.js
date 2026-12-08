@@ -1,4 +1,5 @@
 // Spielregeln, die sich zuletzt geändert haben: Blitz (Munition, Schadenszählung), Pump, Wunderkiste, Sprache, Zielknopf, Admin-Konto, Orbitalschlag.
+// Seit 0.36: Gun Game würfelt die Reihenfolge der Waffen je Match neu, dazu Raketenwerfer und Jagdgewehr. Mit 0.35 schlagen genau diese 3 Prüfungen fehl.
 const L=require('./lib'),{check,done}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(150)}};
 const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',gfx:'schnell'};
@@ -141,13 +142,26 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    const w=await t.p.evaluate(()=>{const m=__T.me();return{wi:m.st.wi,w:m.wp.slice(0,5).join('')}});
    check(w.wi===4&&w.w==='41111','Im Deathmatch zählt die Arsenal-Waffe weiter (AK-47 mit Aufsätzen)',w);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
-  // Gun Game: Alle starten mit derselben Waffe (LMG, die erste der 20) – die gekaufte Waffe zählt nicht, auch nicht nach dem ersten Tod
-  {const t=await L.open({ls:{'blechduell-prog':JSON.stringify({...PR,wo:{ak47:1}}),'blechduell-opt':JSON.stringify({...OP,wpn:'ak47',wat:{ak47:[1,1,1,1]},dmb:3})}});await L.toMenu(t);
+  // Gun Game: Alle starten mit derselben Waffe (der ersten Stufe; bis 0.35 immer das LMG) – die gekaufte Waffe zählt nicht, auch nicht nach dem ersten Tod
+  {const t=await L.open({patch:s=>s.replace('window.__T={','window.__T={GGL:()=>GGL,ggE,ggSet,shoot,WPN,'),ls:{'blechduell-prog':JSON.stringify({...PR,wo:{ak47:1}}),'blechduell-opt':JSON.stringify({...OP,wpn:'ak47',wat:{ak47:[1,1,1,1]},dmb:3})}});await L.toMenu(t);
    check(await L.start(t,'gg'),'Gun Game startet');
    const ww=()=>t.p.evaluate(()=>__T.G().players.map(p=>p.name+':'+p.st.wi+':'+p.wp.slice(0,5).join('')));
-   const g1=await ww();check(g1.length>=2&&g1.every(x=>/:8:80000$/.test(x)),'Gun Game: alle (du und die Bots) starten mit dem LMG, nicht mit der gekauften AK-47',g1);
+   const erste=await t.p.evaluate(()=>{const e=__T.ggE(0);return e.w+':'+(e.w===0?'0000':e.a.join(''))});
+   const g1=await ww();check(g1.length>=2&&g1.every(x=>x.endsWith(':'+erste.split(':')[0]+':'+erste.replace(':',''))),'Gun Game: alle (du und die Bots) starten mit der Waffe der ersten Stufe, nicht mit der gekauften AK-47',{erste,g1});
    await t.p.evaluate(()=>__T.hurt(__T.me(),9999,null));const g2=await wait(t.p,()=>{const m=__T.me();return m.alive&&m.st.wi+':'+m.wp.slice(0,5).join('')},8000);
-   check(g2==='8:80000','… auch nach dem ersten Tod wieder mit dem LMG',g2);
+   check(g2===erste.split(':')[0]+':'+erste.replace(':',''),'… auch nach dem ersten Tod wieder mit derselben Waffe',{g2,erste});
+   // Seit 0.36: Reihenfolge je Match neu gewürfelt, der Blaster bleibt die letzte Stufe; neu dabei: Raketenwerfer und Jagdgewehr
+   const ord=()=>t.p.evaluate(()=>{const n=__T.GGL().length;return{namen:[...Array(n).keys()].map(i=>__T.ggE(i).n)}});
+   const o1=await ord();check(await L.start(t,'gg'),'Gun Game startet ein zweites Mal');const o2=await ord();
+   const alle=o1.namen.slice().sort().join()===o2.namen.slice().sort().join()&&new Set(o1.namen).size===o1.namen.length;
+   check(alle&&o1.namen.join()!==o2.namen.join()&&o1.namen.at(-1)==='Blaster'&&o2.namen.at(-1)==='Blaster','Gun Game: Die Reihenfolge der Waffen ist in jedem Match anders (jede Waffe genau einmal, der Blaster zuletzt)',{match1:o1.namen.slice(0,5),match2:o2.namen.slice(0,5),letzte:[o1.namen.at(-1),o2.namen.at(-1)]});
+   check(o1.namen.includes('Raketenwerfer')&&o1.namen.includes('Jagdgewehr'),'Gun Game: Raketenwerfer und Jagdgewehr gehören zur Leiter',o1.namen.length);
+   // Raketenwerfer: die Kugel ist eine Rakete, die beim Aufprall explodiert; Jagdgewehr: starker Einzelschuss. Beide nicht im Arsenal und nicht bei Bots.
+   const rw=await t.p.evaluate(()=>{const n=__T.GGL().length,me=__T.me(),G=__T.G(),stufe=nm=>[...Array(n).keys()].find(i=>__T.ggE(i).n===nm);
+     __T.ggSet(me,stufe('Raketenwerfer'),true);me.ammo=me.st.mag;me.rl=0;const b0=G.bullets.length;__T.shoot(me);const b=G.bullets.slice(b0).find(x=>x.o===me);const rpg={ex:b&&b.ex,r:b&&b.r,mag:me.st.mag};
+     __T.ggSet(me,stufe('Jagdgewehr'),true);const jagd={dmg:me.st.dmg,mag:me.st.mag};
+     return{rpg,jagd,arsenal:document.querySelectorAll('#arsenal [data-w="9"],#arsenal [data-w="10"]').length,nurGg:__T.WPN.filter(w=>w.gg).map(w=>w.id).join()}});
+   check(rw.rpg.ex>=120&&rw.rpg.r>=12&&rw.rpg.mag===1&&rw.jagd.dmg>=55&&rw.jagd.mag===5&&rw.nurGg==='rpg,jagd'&&rw.arsenal===0,'Raketenwerfer schießt eine große, explodierende Rakete; Jagdgewehr mit starkem Einzelschuss; beide gibt es nur im Gun Game',rw);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
   console.log('\n19 · Tagesaufgaben: 20 Aufgaben im Wechsel');
   {const today=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date());

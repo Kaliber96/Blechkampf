@@ -2,7 +2,7 @@
 // genauso streng wie der öffentliche Dienst. Die Prüfung gegen den echten Dienst macht tests/dienst.js.
 // Geprüft: Lobby ist standardmäßig privat und steht nicht in der Liste; „Öffentlich“ → steht in der Liste (Name, Spielerzahl), Antippen tritt bei,
 // die Zahl zählt mit, volle Lobby wird als „voll“ angezeigt, „Privat“ bzw. Verlassen nimmt sie wieder heraus.
-// Dann mit allen sechs: Klassik, Zombies, Raketenkrieg 3 gegen 3, Raketenkrieg alle gegen alle (6 Basen) und Deathmatch – alle sechs spielen mit
+// Dann mit allen sechs: Klassik, Zombies, Raketenkrieg 3 gegen 3, Raketenkrieg alle gegen alle (6 Basen), Deathmatch und (seit 0.36) Gun Game – alle sechs spielen mit
 // (niemand muss zuschauen), Startplätze liegen nicht aufeinander, die Anzeige oben überdeckt keine Knöpfe.
 // Die fünf Gäste zeichnen kein 3D-Bild: Sechs Spielfenster mit Software-Grafik wären für die Testmaschine (ohne Grafikkarte) viel zu langsam.
 // Spiellogik, Netz und alle HTML-Anzeigen laufen bei ihnen ganz normal. Auf echten Geräten (sechs Handys/PCs) nicht nachgeprüft.
@@ -98,6 +98,11 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
     await abstand('Alle gegen alle');await anzeige('Alle gegen alle',6)}
   check(await zurueck(),'Zurück in die Lobby (alle sechs)');
   if(await hinein({gm:'dm',dmb:0},'Deathmatch'))await abstand('Deathmatch');
+  check(await zurueck(),'Zurück in die Lobby (alle sechs)');
+  // Seit 0.36: Gun Game würfelt die Reihenfolge der Waffen; der Gastgeber schickt sie mit, alle sechs haben dieselbe. Mit 0.35 schlägt diese Prüfung fehl.
+  if(await hinein({gm:'gg'},'Gun Game')){const host=await A.p.evaluate(()=>(__T.G().ggO||[]).join());
+    const r=[];for(const T of W)r.push(await wait(T.p,h=>{const o=(__T.G().ggO||[]).join();return o===h?o:null},15000,host));
+    check(host.split(',').length===22&&r.every(x=>x===host),'Gun Game: Alle sechs haben dieselbe gewürfelte Reihenfolge der Waffen (22 Stufen)',{gastgeber:host.slice(0,30),gleich:r.filter(x=>x===host).length})}
   check(await zurueck(),'Zurück in die Lobby (alle sechs)');
 
   console.log('\n3 · Lobby wieder privat / verlassen');

@@ -75,6 +75,9 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   Waffe, sonst heilt E. Der Gast schickt nur den Tastendruck (`NET.uc`), der Gastgeber heilt und meldet es mit Ereignis 40 (`rkPlayEv` nimmt 20–47).
   Bots kaufen zuerst Turm, Abwehr und Presse (`rkBotNeed`) und legen Schrott für ihre nächste Rakete zurück (`rkBotSave`), bevor sie eine Waffe am Ständer kaufen.
   Bei Änderungen daran: `node tests/raketen.js` (Abschnitte 13 und 14) und `node tests/raketen-online.js`.
+- Gun Game (seit 0.36): Die Reihenfolge der Stufen wird je Match gewürfelt (`ggShuffle`, gespeichert in `G.ggO`, der Blaster bleibt letzte Stufe);
+  `ggE`/`ggIdx` lesen über `G.ggO`. Online schickt der Gastgeber die Reihenfolge im Schnappschuss mit (`s.go`). Waffen mit `gg:1` (Raketenwerfer, Jagdgewehr)
+  gibt es nur im Gun Game – Bot-Waffen (`botWp`), Zombie-Wunderkiste (`ZWL`) und Arsenal lassen sie aus. Geprüft in `tests/modi.js` und `tests/sechs.js`.
 - Countdown: Die Lage von Karten-Schild, großer Zahl und Ereignis-Karte kommt aus `cdLay()` (unter Punkteanzeigen und Uhr, siehe `HUDDY`); geprüft in `tests/touch.js`.
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).

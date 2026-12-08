@@ -1,5 +1,29 @@
 # Änderungsprotokoll
 
+## 0.36.0-beta – Gun Game: Waffen in zufälliger Reihenfolge, neu dabei Raketenwerfer und Jagdgewehr
+
+**Anlass:**
+- Wunsch von Kaliber96: „In Gun Game die Waffenauswahl zufällig machen“ und „komplett andere Waffen wie RPG oder Jagdgewehr“.
+
+**Gun Game: jedes Match eine andere Reihenfolge**
+- Die Reihenfolge der Waffen wird zu Beginn jedes Matches neu gewürfelt. Bis 0.35 war sie immer gleich (LMG zuerst, Blaster zuletzt). Der Blaster bleibt die letzte Stufe.
+- Alle starten weiter mit derselben Waffe, nämlich der ersten gewürfelten Stufe.
+- Online schickt der Gastgeber die Reihenfolge mit: Alle Mitspieler haben dieselbe.
+
+**Zwei neue Waffen, nur im Gun Game**
+- **Raketenwerfer:** eine Rakete je Ladung. Sie fliegt langsamer als eine Kugel und explodiert beim Aufprall, auch an Wänden und am Boden. Die Explosion erwischt auch, wer daneben steht, und den Schützen selbst etwas, wenn er zu nah dran ist. Abschuss-Geräusch wie der Raketenstart im Raketenkrieg.
+- **Jagdgewehr:** Repetierer mit Holzschaft und Zielfernrohr, 5 Schuss, fast so stark wie das Scharfschützengewehr, aber schneller durchgeladen.
+- Die Gun-Game-Leiter hat damit 22 statt 20 Stufen. Im Arsenal, bei den Bot-Waffen außerhalb des Gun Game und in der Zombie-Wunderkiste tauchen die beiden nicht auf.
+
+**Tests**
+- `tests/modi.js`: Reihenfolge unterscheidet sich zwischen Matches, Blaster bleibt letzte Stufe, Raketenwerfer und Jagdgewehr sind in der Leiter, Rakete explodiert, beide fehlen im Arsenal. Mit 0.35 schlagen 3 Prüfungen fehl, mit 0.36 alle 138 bestanden.
+- `tests/sechs.js`: Gun Game mit sechs Fenstern online – alle haben dieselbe Reihenfolge. Mit 0.35 schlägt 1 Prüfung fehl, mit 0.36 alle 52 bestanden.
+- Alle Spiel-Tests: 1321 bestanden, 0 fehlgeschlagen. Ein alter Spielstand lädt ohne Fehler.
+
+**Nicht geprüft / offen**
+- Spielgefühl und Ausgewogenheit der neuen Waffen nur im Testbrowser (gegen Bots) angesehen, nicht in echten Matches mit Menschen.
+- Online nur im Testnetz (eigener Vermittlungsserver), nicht über den echten Dienst mit zwei Geräten.
+
 ## 0.35.0-beta – Titan-Kiste großzügiger; neue Bühne für Waffen und Skins; Admin-Menü sagt, warum ein Konto fehlt; Raketenkrieg: Heilen am Kern, klügere Bots
 
 **Anlass:**
