@@ -566,6 +566,9 @@ html[lang=en] #gTabs button{font-size:clamp(10px,calc((var(--gw) - 42px)/20.7),1
 .bxi::before{content:'';position:absolute;left:-3px;right:-3px;top:-4px;height:9px;border-radius:4px;background:linear-gradient(color-mix(in srgb,var(--c1) 70%,#fff),var(--c1));box-shadow:0 2px 0 rgba(0,0,0,.25)}@supports not (color:color-mix(in srgb,red,blue)){.bxi::before{background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0)),var(--c1)}}
 .bxi::after{content:'';position:absolute;left:50%;top:6px;width:7px;height:8px;margin-left:-3.5px;border-radius:2px;background:#ffe08a}
 #box{background:#0b0f1a;z-index:30;padding:0}
+/* 0.38: Nach der Kiste klappt das Bild wie bei einem alten Fernseher zu einem Strich zusammen */
+#bxWipe{position:fixed;inset:0;z-index:31;pointer-events:none;background:#06070c;opacity:0}#bxWipe::before{content:'';position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:#fff;box-shadow:0 0 22px 6px rgba(255,214,140,.8)}
+#bxWipe.go{animation:bxwp .5s cubic-bezier(.6,0,.4,1) forwards}@keyframes bxwp{0%{opacity:1;-webkit-clip-path:inset(0 0 0 0);clip-path:inset(0 0 0 0)}50%{opacity:1;-webkit-clip-path:inset(49.5% 0 49.5% 0);clip-path:inset(49.5% 0 49.5% 0)}100%{opacity:0;-webkit-clip-path:inset(49.5% 50% 49.5% 50%);clip-path:inset(49.5% 50% 49.5% 50%)}}
 .rwi.tk{width:30px;height:30px;border-radius:9px;background:linear-gradient(#3dfcff,#1a7aa0);color:#fff;font-family:Bungee,Impact,sans-serif;font-size:17px;display:inline-flex;align-items:center;justify-content:center}
 /* ---- Belohnungsbildschirm ---- */
 .rwx{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}.rwp{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;background:rgba(61,252,255,.12);border:1px solid rgba(61,252,255,.35);font-weight:700;font-size:13px}.rwp .rwi.tk{width:22px;height:22px;font-size:13px;border-radius:6px}.rwp.q{background:rgba(125,255,106,.12);border-color:rgba(125,255,106,.4)}
@@ -2646,6 +2649,8 @@ const SND={
   zperk:d=>{const t=NOW;for(let i=0;i<4;i++)nz(d,'bandpass',600+i*80,0,6,t+i*.14,.1,.35);[523,659,784,1046].forEach((f,k)=>osc(d,'triangle',f,f,t+.6+k*.08,.4,.12))},
   zbox:d=>{const t=NOW;const N=[1046,1318,1568,1318,1760,1568,2093,1568,1318,1046];N.forEach((f,k)=>osc(d,'sine',f,f,t+k*.22,.35,.12));osc(d,'triangle',262,262,t,2.4,.06,.2)},
   bxtap:(d,o)=>{const t=NOW,n=o.n||1,f=260*Math.pow(1.4,n);osc(d,'triangle',f,f*1.6,t,.2,.28);osc(d,'sine',f*2,f*3,t,.12,.08);nz(d,'bandpass',900+f,0,3,t,.08,.22);osc(d,'sine',95,45,t,.18,.45)},
+  bxtick:(d,o)=>{const t=NOW,f=1250+((o.n|0)%4)*90;osc(d,'triangle',f,f*.7,t,.07,.09);nz(d,'highpass',5200,0,1,t,.03,.05)},
+  bxsweep:d=>{const t=NOW;nz(d,'bandpass',300,2600,2,t,1.3,.2);osc(d,'sine',170,80,t,1.1,.14)},
   bxopen:d=>{const t=NOW;nz(d,'lowpass',3200,160,.8,t,.9,.75);osc(d,'sine',130,28,t,.7,1);nz(d,'highpass',5000,0,1,t+.05,.6,.18);[523,659,784,1046,1318].forEach((f,k)=>{osc(d,'triangle',f,f,t+.12+k*.06,.7,.09);osc(d,'sine',f*2,f*2,t+.12+k*.06,.4,.03)})},
   bxrev:(d,o)=>{const t=NOW,r=o.r|0,N=[[659,784],[659,784,988],[784,988,1175,1319],[784,988,1175,1568,1976],[523,659,784,1046,1319,1568,2093]][r];N.forEach((f,k)=>{osc(d,'triangle',f,f,t+k*.07,.5+r*.1,.11);osc(d,'sine',f/2,f/2,t+k*.07,.4,.05)});if(r>=3){nz(d,'highpass',6000,0,1,t,1.2,.15);osc(d,'sine',110,55,t,1,.5)}},
   // Legendäre Kiste: Rappeln (zuckt von selbst), Vorahnung (dunkles Brummen, Herzschlag, feines Klingen), Aufladen, großer Knall mit Fanfare
@@ -2713,7 +2718,7 @@ const SND={
   rkmiss:d=>{const t=NOW;osc(d,'square',520,300,t,.1,.06);osc(d,'square',390,190,t+.1,.16,.06)},
   rkemp:d=>{const t=NOW;osc(d,'sawtooth',1800,60,t,.9,.22);osc(d,'square',900,40,t,.7,.1);nz(d,'bandpass',3000,400,3,t,.8,.4);for(let i=0;i<6;i++)osc(d,'square',2000+Math.random()*2000,300,t+Math.random()*.6,.05,.07)},
 };
-const SVOL={rktw:.6,rktw2:.55,rkfire:.75,rkmag:.7,rkloss:.6,rkmiss:.5,rkup:.6,rkthud:.7,rkbot:.32,rkpod:.8,rkfizz:.5,rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
+const SVOL={rktw:.6,rktw2:.55,rkfire:.75,rkmag:.7,rkloss:.6,rkmiss:.5,rkup:.6,rkthud:.7,rkbot:.32,rkpod:.8,rkfizz:.5,rklaunch:.7,rkboom:1,rkalarm:.55,rkflak:.5,rkbuild:.6,rkemp:.7,introhit:.78,slide:.6,zdoor:.8,zboard:.55,zfix:.5,zpow:.85,zgroan:.23,zswipe:.7,zdie:.6,zatk:.3,zscream:.3,zhurt:.32,zrise:.45,zroar:.4,zstomp:.5,zskit:.34,zfuse:.6,ztick:.3,zglitch:.26,awind:.3,athunder:.75,acreak:.3,adrip:.3,acrow:.26,afire:.3,agen:.3,alamp:.22,azap:.6,zround:.85,zrend:.7,zbuy:.6,zperk:.7,zbox:.6,bxtap:.75,bxtick:.5,bxsweep:.6,bxopen:.95,bxrev:.85,bxrat:.5,bxomen:.8,bxrise:.7,bxlegopen:.76,shot:.55,hit:.6,hm:.75,hurt:.8,boom:1,die:.85,shield:.6,jump:.5,land:.45,step:.3,dodge:.5,gren:.45,count:.7,go:.7,win:.75,lose:.65,pick:.6,ui:.45,kill:.8,reload:.7,rldone:.75,empty:.6,impact:.4,heart:.8,event:.75};
 const SREV={rkfire:.3,rkboom:.3,rklaunch:.4,rkalarm:.3,introhit:.45,zscream:.4,zroar:.5,zatk:.2,athunder:.7,acreak:.4,adrip:.5,acrow:.4,awind:.2,zgroan:.3,zround:.5,zdie:.25,zbox:.35,bxopen:.45,bxrev:.35,bxomen:.35,bxrise:.3,bxlegopen:.5,event:.35,shot:.12,boom:.55,die:.35,go:.3,win:.35,lose:.3,count:.2,shield:.2,pick:.25};
 const lastS={};
 /* Ton-Haushalt (ab 0.14.2-beta): Die Zombie- und Umgebungslaute aus 0.14.0 liefen im Getümmel doppelt so oft gleichzeitig wie vorher
@@ -6489,12 +6494,75 @@ function bx3Init(){if(B3.cam)return;B3.cam=new THREE.PerspectiveCamera(26,1,.05,
   B3.halo=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:glowTex},add0)));B3.halo.renderOrder=1;B3.bh.add(B3.halo);
   B3.rings=[.43,.5].map((R,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(R,.006,6,72),new THREE.MeshBasicMaterial(Object.assign({},add0)));m.renderOrder=2;B3.bh.add(m);return m});
   B3.img=new THREE.Group();B3.img.scale.y=-1}
+/* ---- Kisten-Arena (seit 0.38, Wunsch: „Kisten so ähnlich animieren wie in dem Video“): Solange eine Kiste offen ist, steht sie nicht mehr in der Garage,
+   sondern in einer dunklen Halle in ihrer Farbe – Kuppel mit Lampenband, Fackeln, großer Leuchtring, Sechseck-Sockel mit Leuchtrand.
+   Nach dem Aufspringen kommt die Rundfahrt (BX.ph 'show', KADUR): Rund um die Kiste steigen Sockel mit möglichen Gewinnen aus dem Boden, die Kamera fährt
+   einmal im Kreis, ein Licht springt mit leisem Ticken von Sockel zu Sockel. Danach steigt wie bisher der echte Gewinn aus der Kiste. Tippen überspringt
+   die Rundfahrt (erst nach 0,45 s, damit ein zu schneller dritter Tipper sie nicht gleich beendet). Gewinne dieser Kiste stehen nie auf den Sockeln.
+   Alles wird beim Öffnen gebaut und beim Schließen wieder freigegeben (tests/speicher.js). ---- */
+const KA={g:null,own:[],fk:[],port:null,peds:[],pg:[],go:0,fin:0,ts:0,orb:0,sw:0,hi:-1,vis:null},KADUR=2200;
+// Mögliche Gewinne für die Sockel: Seltenheiten passend zur Kiste, höchstens zwei Roboter (Skins, Tänze), keine Gewinne dieser Kiste, keine doppelten
+function kaPool(n){const k=BX.k,won=new Set(BX.items.filter(r=>r.k==='i').map(r=>r.t+':'+r.i)),by={c:[],u:[],r:[],e:[],l:[]};
+  for(const c of CATS){const L=CATL[c.k]();for(let i=1;i<L.length;i++){if(!L[i]||L[i].bp||(L[i].tb&&k!=='t')||won.has(c.k+':'+i))continue;const ra=rarOf(c.k,i);if(by[ra])by[ra].push({k:'i',t:c.k,i})}}
+  const want={t:'lelerele',m:'lerueruc',g:'eruclruc',b:'rucurcuc'}[k]||'rucurcuc',o=[],seen=new Set(),rob=LQ()?1:2;let nr=0;
+  for(let j=0;j<n;j++){const st=want[j%want.length],ord=[st,...['l','e','r','u','c'].filter(x=>x!==st)];
+    for(const ra of ord){const P=by[ra].filter(x=>!seen.has(x.t+':'+x.i)&&!((x.t==='s'||x.t==='d')&&nr>=rob));if(!P.length)continue;const x=P[Math.floor(Math.random()*P.length)];seen.add(x.t+':'+x.i);if(x.t==='s'||x.t==='d')nr++;o.push(x);break}}
+  for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
+// Die Halle: wird beim Aufstellen der Kiste gebaut (Farbe der Kiste) und beim Schließen freigegeben
+function kaAuf(){kaZu();const lq=LQ(),col=C(BOXT[B3.k].c1),g=KA.g=new THREE.Group(),own=x=>{KA.own.push(x);return x},ab={transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false};
+  const tx=own(tex(cvs(1024,512,c=>{const q=c.createLinearGradient(0,0,0,512);q.addColorStop(0,'#000000');q.addColorStop(.28,'#06050a');q.addColorStop(.44,'#231c22');q.addColorStop(.5,'#4a3c40');q.addColorStop(.53,'#17121a');q.addColorStop(1,'#020203');c.fillStyle=q;c.fillRect(0,0,1024,512);
+    c.strokeStyle='rgba(255,255,255,.05)';c.lineWidth=1.5;const R=20;for(let y=120;y<250;y+=R*1.5)for(let x=0;x<1044;x+=R*1.732){const ox=(Math.round(y/(R*1.5))%2)?R*.866:0;c.beginPath();for(let a=0;a<6;a++)c.lineTo(x+ox+Math.cos(a/6*TAU+.5236)*R,y+Math.sin(a/6*TAU+.5236)*R);c.closePath();c.stroke()}
+    for(let x=0;x<1024;x+=64){const w=c.createLinearGradient(x-12,0,x+12,0);w.addColorStop(0,'rgba(255,255,255,0)');w.addColorStop(.5,'rgba(255,255,255,.07)');w.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=w;c.fillRect(x-12,40,24,216)}
+    for(let x=32;x<1024;x+=128){const w=c.createRadialGradient(x,232,2,x,232,74);w.addColorStop(0,'rgba(255,255,255,.6)');w.addColorStop(.22,'rgba(255,240,225,.2)');w.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=w;c.fillRect(x-74,158,148,148);c.fillStyle='rgba(255,255,255,.85)';c.fillRect(x-14,229,28,5)}
+    c.fillStyle='rgba(255,255,255,.4)';c.fillRect(0,253,1024,2)})));
+  tx.repeat.set(2,1);
+  add(g,own(new THREE.SphereGeometry(6.2,lq?32:48,lq?16:24)),own(new THREE.MeshBasicMaterial({map:tx,side:THREE.BackSide,fog:false,color:col.clone().lerp(new THREE.Color(1,1,1),.3)})),0,0,0);
+  // Leuchtring hinter der Kiste (vom Startblick aus), dreht sich langsam
+  const pm=own(new THREE.MeshBasicMaterial(Object.assign({color:col.clone().multiplyScalar(1.6),opacity:.95},ab))),pw=own(new THREE.MeshBasicMaterial(Object.assign({color:col.clone().lerp(new THREE.Color(1,1,1),.6),opacity:.75},ab)));
+  const port=KA.port=new THREE.Group();port.position.set(-3.8,.85,-3.8);port.lookAt(0,.85,0);g.add(port);const ring=new THREE.Group();port.add(ring);KA.ring=ring;
+  add(ring,own(new THREE.TorusGeometry(2.1,.075,8,lq?64:120)),pm,0,0,0);add(ring,own(new THREE.TorusGeometry(1.86,.02,6,lq?64:120)),pw,0,0,0);
+  const sg=own(new THREE.BoxGeometry(.05,.34,.05));for(let i=0;i<12;i++){const a=i/12*TAU,m=add(ring,sg,pm,Math.cos(a)*2.25,Math.sin(a)*2.25,0);m.rotation.z=a+Math.PI/2}
+  // Fackeln im Kreis: dunkler Pfosten, flackernder Schein
+  const fg=own(new THREE.CylinderGeometry(.045,.07,1,8)),bw=own(new THREE.CylinderGeometry(.13,.06,.1,10)),fl=own(new THREE.MeshBasicMaterial({color:C('#ffd08a').lerp(col,.25),toneMapped:false})),fmat=own(new THREE.MeshStandardMaterial({color:C('#1b1d24'),roughness:.5,metalness:.7})),fc=C('#ff9a3a').lerp(col,.3);KA.fk=[];
+  for(let i=0,n=lq?6:10;i<n;i++){const a=(i+.5)/n*TAU,x=Math.sin(a)*4.3,z=Math.cos(a)*4.3;add(g,fg,fmat,x,.5,z);add(g,bw,fmat,x,1.03,z);add(g,own(new THREE.SphereGeometry(.07,10,8)),fl,x,1.1,z).scale.y=1.5;const sp=new THREE.Sprite(own(new THREE.SpriteMaterial(Object.assign({map:glowTex,color:fc,opacity:.8},ab))));sp.position.set(x,1.16,z);sp.scale.setScalar(.9);sp.userData.p=i*1.7;g.add(sp);KA.fk.push(sp)}
+  // Sechseck-Sockel unter der Kiste (Oberkante 1,6 cm – da steht die Kiste), Stufe darunter, Leuchtrand und zwei Sechsecke auf dem Boden
+  const met=own(new THREE.MeshStandardMaterial({color:C('#232838'),roughness:.32,metalness:.85,envMapIntensity:1.2})),rim=KA.rimM=own(new THREE.MeshBasicMaterial({color:col.clone().multiplyScalar(1.4),toneMapped:false}));
+  const p1=add(g,own(new THREE.CylinderGeometry(.68,.72,.05,6)),met,0,-.009,0),p2=add(g,own(new THREE.CylinderGeometry(.9,.95,.03,6)),met,0,-.009,0);p1.receiveShadow=p2.receiveShadow=true;
+  add(g,own(new THREE.CylinderGeometry(.685,.685,.012,6,1,true)),rim,0,.008,0);add(g,own(new THREE.CylinderGeometry(.905,.905,.008,6,1,true)),rim,0,.002,0);
+  const hm=own(new THREE.MeshBasicMaterial(Object.assign({color:col,opacity:.7,side:THREE.DoubleSide},ab)));for(const[r0,r1]of[[1.18,1.22],[2.08,2.11]]){const h=add(g,own(new THREE.RingGeometry(r0,r1,6)),hm,0,.004,0);h.rotation.x=-Math.PI/2}
+  gScene.add(g);
+  // Der runde Drehteller und die Ringe der Garage würden durch den Sockel stechen: solange unsichtbar
+  KA.vis=[GLK.ped,GF&&GF.prM,GF&&GF.ringM,GF&&GF.scanM].filter(Boolean).map(o=>[o,o.visible]);for(const[o]of KA.vis)o.visible=false}
+function kaZu(){kaWeg();if(KA.g){gScene.remove(KA.g);KA.g=null}for(const x of KA.own)x.dispose();KA.own=[];KA.fk=[];KA.port=KA.ring=null;if(KA.vis){for(const[o,v]of KA.vis)o.visible=v;KA.vis=null}KA.go=KA.fin=0;KA.orb=KA.sw=0;KA.hi=-1}
+// Sockel mit möglichen Gewinnen bauen (beim Aufspringen; sie warten unter dem Boden, bis die Rundfahrt beginnt)
+function kaBau(){kaWeg();if(!B3.on)return;const n=LQ()?6:8,P=kaPool(n),R=1.62,top=.17,own=x=>{KA.pg.push(x);return x};if(!P.length)return;
+  const bg=own(new THREE.CylinderGeometry(.24,.28,top,6)),rg=own(new THREE.CylinderGeometry(.245,.245,.02,6,1,true)),met=own(new THREE.MeshStandardMaterial({color:C('#262b3a'),roughness:.32,metalness:.85,envMapIntensity:1.2})),rm={};
+  P.forEach((r,i)=>{const a=Math.PI/4+(i+.5)/P.length*TAU,ra=rarOf(r.t,r.i),g=new THREE.Group();g.position.set(Math.sin(a)*R,-.5,Math.cos(a)*R);
+    add(g,bg,met,0,top/2,0).castShadow=true;const rmat=rm[ra]||(rm[ra]=own(new THREE.MeshBasicMaterial({color:C(RAR[ra].col),toneMapped:false})));add(g,rg,rmat,0,top-.01,0);
+    const gl=new THREE.Sprite(own(new THREE.SpriteMaterial({map:glowTex,color:C(RAR[ra].col),transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false})));gl.position.y=top+.25;gl.scale.setScalar(.85);g.add(gl);
+    const m=bx3Make(r),h=new THREE.Group(),w=new THREE.Group();w.add(m.g);h.add(w);w.updateMatrixWorld(true);{const z=thBox(w).getSize(V3);if(z.y<Math.max(z.x,z.z)*.3)w.rotation.x=-1.05} // flache Teile (Heiligenschein) aufrichten
+    bx3Fit(h,w,.46);h.updateMatrixWorld(true);h.position.y=top+.07+thBox(h).getSize(V3).y/2;h.rotation.y=Math.random()*TAU;g.add(h);
+    g.scale.setScalar(.001);gScene.add(g);KA.peds.push({g,h,m,gl,a,up:0,hl:0,ra,key:r.t+':'+r.i})});
+  KA.go=KA.fin=0;KA.ts=0;KA.hi=-1}
+function kaWeg(){for(const p of KA.peds){gScene.remove(p.g);bx3Drop({a:p.m})}KA.peds=[];for(const x of KA.pg)x.dispose();KA.pg=[]}
+// Jedes Bild: Fackeln flackern, Ring dreht sich, Rundfahrt (Kamerawinkel KA.orb, Abstand KA.sw), Sockel steigen und sinken, Licht springt zum Sockel vor der Kamera
+function kaTick(dt,t){if(!KA.g)return;for(const f of KA.fk){f.material.opacity=.7+.18*Math.sin(t*9+f.userData.p)+.12*Math.random();f.scale.setScalar(.85+.12*Math.sin(t*7+f.userData.p))}if(KA.ring)KA.ring.rotation.z+=dt*.25;
+  if(!KA.peds.length)return;
+  if(KA.go&&!KA.fin){KA.ts+=dt;const u=Math.min(1,KA.ts/(KADUR/1000));KA.orb=TAU*u*u*(3-2*u);KA.sw+=(1-KA.sw)*Math.min(1,dt*4)}
+  else if(KA.fin){KA.sw+=(0-KA.sw)*Math.min(1,dt*6);const to=Math.round(KA.orb/TAU)*TAU;KA.orb+=(to-KA.orb)*Math.min(1,dt*6)}
+  const an=Math.PI/4+KA.orb;let hi=-1,best=1e9;
+  KA.peds.forEach((p,i)=>{const tu=KA.go&&!KA.fin&&KA.ts>i*.05?1:0;p.up+=(tu-p.up)*Math.min(1,dt*(KA.fin?8:6));const e=p.up;p.g.position.y=-.45*(1-e);p.g.scale.setScalar(Math.max(.001,e));
+    if(KA.go&&!KA.fin){let d=Math.abs(((p.a-an)%TAU+TAU*1.5)%TAU-Math.PI);if(d<best){best=d;hi=i}}});
+  KA.peds.forEach((p,i)=>{p.hl+=((i===hi?1:0)-p.hl)*Math.min(1,dt*10);p.h.scale.setScalar(1+.28*p.hl);p.h.rotation.y+=dt*(.7+2.4*p.hl);p.gl.material.opacity=(.26+.6*p.hl)*p.up});
+  if(hi>=0&&hi!==KA.hi){KA.hi=hi;if(KA.ts>.2)bxS('bxtick',{n:hi})}
+  if(KA.fin&&KA.sw<.02&&KA.peds.every(p=>p.up<.02)){kaWeg();KA.orb=0;KA.sw=0;KA.fin=KA.go=0}}
+function kaEnde(){if(KA.peds.length)KA.fin=1}
 function bx3Vis(v){if(gBot)gBot.g.visible=v;if(gMir)gMir.g.visible=v;if(gWpn){gWpn.g.visible=v;if(gWpn.mg)gWpn.mg.visible=v}if(aModel){aModel.g.visible=v;if(aModel.mg)aModel.mg.visible=v}}
 // Kiste aufstellen: sie fällt von oben auf den Drehteller
 function bx3Start(k){bx3End();bx3Init();const D=BX3D[k];B3.on=true;B3.k=k;B3.css=BOXT[k].c1;B3.col.copy(C(B3.css));B3.tc.copy(B3.col);document.body.classList.add('bx3');
   B3.a=bx3Crate(k,B3.GL);B3.a.g.traverse(o=>{if(o.isMesh)o.castShadow=true});gScene.add(B3.a.g);
   if(!LQ()){B3.b=bx3Crate(k,B3.GL);B3.mg=new THREE.Group();B3.mg.scale.y=-1;B3.mg.add(B3.b.g);B3.mg.traverse(o=>{o.renderOrder=-2});gScene.add(B3.mg);gScene.add(B3.img)}
-  gScene.add(B3.fx);gScene.add(B3.bh);if(!gScene.environment)gScene.environment=studioEnv();
+  gScene.add(B3.fx);gScene.add(B3.bh);kaAuf();if(!gScene.environment)gScene.environment=studioEnv();
   B3.S={t:0,t0:performance.now(),y:2.6,vy:0,land:0,sq:0,sqV:0,rx:0,rxV:0,rz:0,rzV:0,lid:0,lidV:0,lidT:0,ch:0,chT:0,op:0,bm:0,bmT:0,cz:0,czT:0,sh:0,fl:0,tr:0,trT:0,hv:0,hvT:0,sp:0,spV:0,spT:null,cg:0,zm:0,zmT:0,jx:0,jz:0,lg:0};bx3Pose(0)}
 function bx3Tap(n){const S=B3.S;if(!B3.on||!S)return;S.rzV+=(n%2?1:-1)*(3+n*1.7);S.rxV+=(Math.random()-.5)*4;S.lidV+=1.7+n*1.1;S.chT=n/3;S.sqV-=1.3;S.sh=.22+n*.1}
 function bx3Open(L){const S=B3.S;if(!B3.on||!S)return;S.lidT=2.5;S.lidV+=L?14:9;S.bmT=1;S.czT=1;S.sqV+=L?7:4.5;S.sh=L?1.6:.9;S.chT=1;S.cg=0;S.trT=0;S.hvT=0;S.zmT=0;S.spT=Math.ceil(S.sp/TAU-.02)*TAU;S.lg=L?1:0}
@@ -6507,7 +6575,7 @@ function bx3Drop(o){if(!o)return;if(o.a){gScene.remove(o.a.g);o.a.free()}if(o.b)
 function bx3Show(r,css,ra){if(!B3.on)return;if(B3.it){B3.it.ot=0;B3.out.push(B3.it)}const rk=RANK[ra||(r.k==='gem'?'r':'c')]||0;B3.css=css;B3.tc.copy(C(css));
   const it=B3.it={a:bx3Make(r),b:LQ()?null:bx3Make(r),t:0,rk,dur:rk>=4?1:.62,ry:Math.random()*TAU};gScene.add(it.a.g);if(it.b){it.b.g.traverse(o=>{if(o.isMesh)o.castShadow=false;o.renderOrder=-2});B3.img.add(it.b.g)}it.a.g.scale.setScalar(.01);if(it.b)it.b.g.scale.setScalar(.01)}
 function bx3Sum(){const S=B3.S;if(!B3.on||!S)return;if(B3.it){B3.it.ot=0;B3.out.push(B3.it);B3.it=null}S.bmT=0;S.czT=.3}
-function bx3End(){if(!B3.on)return;B3.on=false;document.body.classList.remove('bx3');for(const c of[B3.a,B3.b])if(c)bx3Free(c.g);if(B3.a)gScene.remove(B3.a.g);if(B3.mg)gScene.remove(B3.mg);gScene.remove(B3.img);gScene.remove(B3.fx);gScene.remove(B3.bh);
+function bx3End(){if(!B3.on)return;B3.on=false;kaZu();document.body.classList.remove('bx3');for(const c of[B3.a,B3.b])if(c)bx3Free(c.g);if(B3.a)gScene.remove(B3.a.g);if(B3.mg)gScene.remove(B3.mg);gScene.remove(B3.img);gScene.remove(B3.fx);gScene.remove(B3.bh);
   bx3Drop(B3.it);B3.out.forEach(bx3Drop);B3.it=null;B3.out=[];B3.a=B3.b=B3.mg=null;B3.lt.intensity=0;bx3Vis(true);aufFrei(B3.neu);B3.neu=[]}
 // Stellung der Kiste aus den Federn: Fallhöhe, Stauchen, Wackeln, Deckelwinkel
 function bx3Pose(t){const S=B3.S,sc=BX3D[B3.k].s,hy=S.hv*(1+.1*Math.sin(t*3.3));for(const c of[B3.a,B3.b])if(c){c.g.position.set(S.jx*.014,.016+S.y+hy,S.jz*.014);c.g.rotation.set(S.rx*.12+S.jz*.06,Math.PI/4+Math.sin(t*.55)*.16*(1-S.op)*(1-Math.min(1,S.tr))+S.sp,S.rz*.12+S.jx*.06);c.g.scale.set(sc*(1-S.sq*.5),sc*(1+S.sq),sc*(1-S.sq*.5));c.lid.rotation.x=-S.lid;if(c.gem){c.gem.rotation.y=t*1.6;c.gem.position.y=.135+Math.sin(t*2.2)*.008}}}
@@ -6528,8 +6596,8 @@ function bx3Render(dt){if(!B3.on)return false;gLook(0);if(!$('#box').classList.c
   B3.beams.forEach((b,i)=>{b.visible=S.bm>.01;b.scale.set(sc*(1+S.lg*.45),Math.max(.001,S.bm),sc*(1+S.lg*.45));b.rotation.y=t*(i?.5:-.3);b.material.opacity=S.bm*(i?.42:.26)*(1+S.lg*.35)*(.86+.14*Math.sin(t*3+i*2));b.material.color.copy(col);if(i)b.material.color.lerp(V3.set(1,1,1),.6)});
   B3.mouth.visible=S.op>.01;B3.mouth.scale.setScalar(sc*(1+.08*pu));B3.mouth.material.opacity=S.op*.75;B3.mouth.material.color.copy(col);B3.mouth.position.y=.05;
   // Kamera: mittig vor dem Drehteller; nach dem Öffnen wandert der Blick nach oben zur Beute
-  const asp=sw/sh,dist=3.3,hh=Math.max(.7+.1*S.cz,(.82+.06*S.cz)/asp)*(1-.14*S.zm);cam.aspect=asp;cam.fov=2*Math.atan(hh/dist)*180/Math.PI;cam.updateProjectionMatrix();
-  const jx=(Math.random()-.5)*S.sh*.05,jy=(Math.random()-.5)*S.sh*.05;cam.position.set(dist*.7071+jx,1.3-S.cz*.2+jy,dist*.7071-jx);cam.lookAt(0,.36+S.cz*.27+S.hv*.6,0);cam.updateMatrixWorld();
+  kaTick(dt,t);const asp=sw/sh,dist=3.3,hh=Math.max(.7+.1*S.cz,(.82+.06*S.cz)/asp)*(1-.14*S.zm);cam.aspect=asp;cam.fov=2*Math.atan(hh/dist)*180/Math.PI;cam.updateProjectionMatrix();
+  const jx=(Math.random()-.5)*S.sh*.05,jy=(Math.random()-.5)*S.sh*.05;const kw=KA.sw,an=Math.PI/4+KA.orb,dd=dist+kw*2.4;cam.position.set(dd*Math.sin(an)+jx,1.3-S.cz*.2+kw*1.3+jy,dd*Math.cos(an)-jx);cam.lookAt(0,.36+S.cz*.27+S.hv*.6-kw*.3,0);cam.updateMatrixWorld();
   // Beutestück: steigt aus der Kiste, dreht sich und schwebt im Lichtstrahl
   const it=B3.it,y0=my;let iy=B3.fy,vis=0;
   if(it){it.t+=dt;const u=Math.min(1,it.t/(it.dur||.62)),e=1-Math.pow(1-u,3),eb=1+2.70158*Math.pow(u-1,3)+1.70158*Math.pow(u-1,2);iy=y0+(B3.fy-y0)*eb+Math.sin(t*1.9)*.022*u;vis=e;
@@ -6571,7 +6639,9 @@ function bxTint(col){const e=$('#box');e.style.setProperty('--rc',col);if(B3.on)
 // Deckel auf. L = legendäre Kiste: größerer Knall, Druckwellen, goldenes Licht bleibt
 function bxOpen(L){const e=$('#box'),W2=$('#bxW');BX.ph='open';W2.style.transform='';e.classList.remove('chg');if(L)e.classList.add('lgo');bx3Open(L);$('#bxH').textContent='';$('#bxCube').classList.add('open');e.classList.add('opened');bxFlash(L);bxCls($('#bxRing'),'go');bxCls(W2,'shk2',600);
   const col=getComputedStyle(e).getPropertyValue('--rc').trim();bxBurst(col,L?230:120,L?1.8:1.4);bxBurst('#ffffff',L?90:40,L?1.3:1);if(L){bxRings(col);bxS('bxlegopen')}else bxS('bxopen');
-  const id=BX.id;setTimeout(()=>{if(BX.ph!=='open'||BX.id!==id)return;BX.ph='rev';bxNext()},L?1500:800)}
+  if(B3.on)kaBau();const id=BX.id;setTimeout(()=>{if(BX.ph!=='open'||BX.id!==id)return;if(KA.peds.length){bxSchau();return}BX.ph='rev';bxNext()},KA.peds.length?(L?900:650):(L?1500:800))}
+function bxSchau(){BX.ph='show';KA.go=1;KA.ts=0;bxS('bxsweep');const id=BX.id;clearTimeout(BX.st);BX.st=setTimeout(()=>{if(BX.ph==='show'&&BX.id===id)bxSchauAus()},KADUR)}
+function bxSchauAus(){if(BX.ph!=='show')return;clearTimeout(BX.st);kaEnde();BX.ph='rev';bxNext()}
 function bxLoop(){const e=$('#box');if(!e.classList.contains('on')&&!$('#bp').classList.contains('on')){BX.raf=0;return}BX.raf=requestAnimationFrame(bxLoop);thRender();
   if(!e.classList.contains('on'))return;const cv=$('#bxfx'),dpr=bxDpr(),W2=Math.round(cv.clientWidth*dpr),H2=Math.round(cv.clientHeight*dpr);if(cv.width!==W2||cv.height!==H2){cv.width=W2;cv.height=H2}const k=cv.getContext('2d');k.clearRect(0,0,W2,H2);
   const now=performance.now(),dt=Math.min(.05,(now-(BX.lt||now))/1000)||1/60;BX.lt=now;const rc=getComputedStyle(e).getPropertyValue('--rc').trim()||'#fff';
@@ -6588,7 +6658,7 @@ function bxLoop(){const e=$('#box');if(!e.classList.contains('on')&&!$('#bp').cl
     const a=Math.max(0,Math.min(1,p.l/(p.f?3:.55)));k.globalAlpha=a*(p.f?.5:p.d?.5:1);k.globalCompositeOperation=p.d?'source-over':'lighter';k.fillStyle=p.c;
     if(p.r){const sp=Math.hypot(p.vx,p.vy)||1,tl=Math.min(30*dpr,sp*.04)+p.s;k.strokeStyle=p.c;k.lineWidth=Math.max(1,p.s*.5);k.lineCap='round';k.beginPath();k.moveTo(p.x,p.y);k.lineTo(p.x-p.vx/sp*tl,p.y-p.vy/sp*tl);k.stroke()}else{k.beginPath();k.arc(p.x,p.y,p.s*(p.d?1+(1-a):1),0,TAU);k.fill()}}
   k.globalAlpha=1;k.globalCompositeOperation='source-over';BX.parts=BX.parts.filter(p=>p.l>0&&p.y<H2+60)}
-function bxTap(){const e=$('#box'),cube=$('#bxCube'),W2=$('#bxW');
+function bxTap(){const e=$('#box'),cube=$('#bxCube'),W2=$('#bxW');if(BX.ph==='show'){if(KA.ts>.45)bxSchauAus();return}
   if(BX.ph==='idle'){BX.taps++;const n=BX.taps,L=BX.leg;bx3Tap(n);e.style.setProperty('--ch',String(n/3));cube.style.setProperty('--amp',String(4+n*4));bxCls(cube,'shake');bxCls(W2,'shk',300);bxS('bxtap',{n});
     if(L&&n===1)bxTint(RAR.l.col); // legendär: schon beim ersten Tippen schlägt das Licht in Gold um
     bxBurst(getComputedStyle(e).getPropertyValue('--rc').trim(),10+n*10,.5+n*.2);
@@ -6617,7 +6687,8 @@ const bxTip=k=>PAD.act?(k===0?'Drück '+gpBtn('A')+'!':k===1?gpBtn('A')+' für m
 function bxSum(){const e=$('#box');bx3Sum();BX.ph='sum';BX.sumT=performance.now();BX.lgIt=false;e.classList.add('sum');e.classList.remove('leg');$('#bxCard').className='bxcard';$('#bxH').textContent='';
   const left=(PROG.boxes&&PROG.boxes[BX.k])|0,n=BX.items.length;
   $('#bxSum').innerHTML=`<h3><span>Deine Beute</span></h3><div class="bxsg${n>6?' many':''}">${BX.items.map((r,i)=>{const m=bxMeta(r);return`<div class="bxs${m.ra?' r-'+m.ra:''}" style="--rc:${m.col};animation-delay:${i*80}ms"><span class="bxsi ${m.cls}">${m.ic}</span><b>${m.n}</b>${r.k==='i'?`<small>${m.sub}</small>`:''}<i class="bxsr">${m.ra?RAR[m.ra].n:m.sub}</i></div>`}).join('')}</div>${left?`<button class="small" id="bxMore">Nächste ${BOXT[BX.k].n} öffnen (${left})</button>`:''}`;$('#bxSum').classList.add('on');$('#bxDone').style.display='';bxS('win')}
-$('#box').addEventListener('click',e=>{if(e.target.closest('#bxDone')){$('#box').classList.remove('on');bx3End();renderProf();if($('#bp').classList.contains('on'))renderBp();return}if(e.target.closest('#bxMore')){openBox(BX.k,true);return}if(BX.ph!=='sum')bxTap()});
+function bxWipe(){let w=$('#bxWipe');if(!w){w=document.createElement('div');w.id='bxWipe';document.body.appendChild(w)}w.classList.remove('go');void w.offsetWidth;w.classList.add('go')}
+$('#box').addEventListener('click',e=>{if(e.target.closest('#bxDone')){if(B3.on)bxWipe();$('#box').classList.remove('on');bx3End();renderProf();if($('#bp').classList.contains('on'))renderBp();return}if(e.target.closest('#bxMore')){openBox(BX.k,true);return}if(BX.ph!=='sum')bxTap()});
 // ---- Pass-Fenster ----
 function seaNo(){const d=new Date();return Math.max(1,(d.getFullYear()-2026)*12+d.getMonth()-11+1)}
 function renderBp(){const B=bpS(),t=bpTier(),Q=bpQ(),mo=new Date().getMonth();$('#bpSea').innerHTML=`Saison ${seaNo()}: <b>${BPSEA[mo]}</b> · noch ${bpDaysLeft()} Tage`;$('#bpCoins').innerHTML=PROG.coins.toLocaleString('de-DE')+coinSvg(16)+'<span class="bpgm">'+gems()+gemSvg(15)+'</span>';
@@ -9224,7 +9295,7 @@ $('#gfxLostR').addEventListener('click',()=>location.reload());
 $('#gfxLostS').addEventListener('click',()=>{opt.gfx=opt.gfx==='ultra'?'hoch':'schnell';saveOpt();location.reload()});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.37.1-beta';
+const VERSION='0.38.0-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});
