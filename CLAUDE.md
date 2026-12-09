@@ -78,6 +78,10 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Gun Game (seit 0.36): Die Reihenfolge der Stufen wird je Match gewürfelt (`ggShuffle`, gespeichert in `G.ggO`, der Blaster bleibt letzte Stufe);
   `ggE`/`ggIdx` lesen über `G.ggO`. Online schickt der Gastgeber die Reihenfolge im Schnappschuss mit (`s.go`). Waffen mit `gg:1` (Raketenwerfer, Jagdgewehr)
   gibt es nur im Gun Game – Bot-Waffen (`botWp`), Zombie-Wunderkiste (`ZWL`) und Arsenal lassen sie aus. Geprüft in `tests/modi.js` und `tests/sechs.js`.
+- Matchlänge im Mehrspieler (seit 0.37): Regler in der Lobby – Raketenkrieg `opt.mlr` (Minuten, 0 = ohne, wirkt in `rkSetup` außer im Einzelspiel), Blitz `opt.mlb`
+  (Minuten, beim Gastgeber), Deathmatch/Team-Deathmatch/Gun Game über `opt.rt` (Sekunden, bis 1200). `netCfg` schickt `r`/`z` mit. Geprüft in `tests/regler.js`.
+- Admin-Kräfte (`ADMK`, als Bitmaske an den Gastgeber, höchstens 31): seit 0.37 auch heal, vamp, fling, slow, nade, abil, clock. Neue Kräfte hinten anhängen (sonst verschieben sich die Bits). Geprüft in `tests/regler.js`.
+- Umweg-Server: Prüfung im Dezember 2026 – die PeerJS- und Open-Relay-Einträge im Spiel funktionieren alle nicht mehr. Es braucht ein eigenes Konto beim Anbieter.
 - Countdown: Die Lage von Karten-Schild, großer Zahl und Ereignis-Karte kommt aus `cdLay()` (unter Punkteanzeigen und Uhr, siehe `HUDDY`); geprüft in `tests/touch.js`.
 - Einrichten: `cd projekt && npm ci`. Tests brauchen Playwright mit Chromium (in Cloud-Sitzungen vorinstalliert),
   Launcher- und Desktop-Tests zusätzlich `xvfb`, der Launcher-Build `nsis` (`apt-get install -y nsis xvfb`).

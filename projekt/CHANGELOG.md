@@ -1,5 +1,43 @@
 # Änderungsprotokoll
 
+## 0.37.0-beta – Mehrspieler: Matchlänge per Schieberegler bis 20 Minuten; Admin-Menü mit 7 neuen Kräften
+
+**Anlass:** Kaliber96: „Im Mehrspieler soll man bei Raketenkrieg und den anderen Schieberegler haben für die Matchlänge bis 20 min“ und „Im Admin-Menü sollen mehr Fähigkeiten rein“.
+
+**Matchlänge in der Lobby**
+- Der Gastgeber stellt in der Lobby mit einem Schieberegler „Matchlänge“ ein, wie lange das Match dauert.
+  - Raketenkrieg: 3 bis 20 Minuten oder ohne Limit. Bisher waren es online immer 12 Minuten.
+  - Blitz: 1 bis 20 Minuten. Bisher immer 3.
+  - Deathmatch, Team-Deathmatch und Gun Game: aus oder bis 20 Minuten. Bisher ging das nur bis 10 Minuten, unter „Map & Regeln“.
+- Das Zeitlimit unter „Map & Regeln“ reicht jetzt auch bis 20 Minuten. Es ist dieselbe Einstellung wie der neue Regler.
+- Klassik behält die Rundenzeit unter „Map & Regeln“. Zombies hat keine Zeitgrenze (endlose Wellen).
+- Die Uhr läuft beim Gastgeber. Gäste sehen dieselbe Zeit. Vor dem Start nennt die Wartezeile des Gastes die Länge, sobald sie neu angezeigt wird.
+- Unter „Blitz“ steht in der Lobby nicht mehr fest „3 Min“.
+- Kleinigkeit: In der Wartezeile des Gastes steht beim Gun Game die richtige Zahl der Waffen (22 statt 20).
+
+**Admin-Menü: 7 neue Kräfte** (jetzt 21)
+- Dauerheilung: Das Leben füllt sich ständig wieder auf.
+- Lebensraub: Jeder Treffer heilt so viel, wie er Schaden macht.
+- Wegschleudern: Treffer schleudern Gegner weit weg.
+- Zeitlupe: Bots laufen deutlich langsamer.
+- Endlos-Granaten: Granaten gehen nie aus.
+- Fähigkeit ohne Pause: keine Wartezeit für die Fähigkeit.
+- Uhr anhalten: Die Matchzeit bleibt stehen.
+- Wie die bisherigen Kräfte gelten sie auch als Gast in einer fremden Lobby. Dort prüft der Gastgeber die Admin-Unterschrift. Im Ranked bleiben sie gesperrt.
+
+**Tests:** neue Testdatei `tests/regler.js` mit 17 Prüfungen: Regler in allen fünf Spielarten bis 20 Minuten, Raketenkrieg ohne Limit, kein Regler bei Zombies, Raketenkrieg online mit 20 Minuten bei Gastgeber und Gast, 21 Kräfte im Admin-Menü und die Wirkung jeder neuen Kraft. Mit 0.36.1 schlägt schon die erste echte Prüfung fehl (kein Regler), danach bricht der Test ab. Mit 0.37 sind alle bestanden.
+- Alle Spiel-Tests: 1337 bestanden, 2 fehlgeschlagen: „Tagesbonus bleibt nach Neuladen gespeichert“ und „Zombies klettern herein und erreichen den Spieler“. Beide betreffen Teile, die 0.37 nicht ändert, und beide waren im Gesamttest von 0.36 bestanden. Einzeln wiederholt sind beide bestanden. Wahrscheinlich hatte der Testbrowser unter Last zu wenig Zeit. Test gegen den echten Vermittlungsdienst bestanden. Ein alter Spielstand lädt ohne Fehler.
+
+**Umweg-Server (Online über schwierige Netze): Prüfung vom offenen Internet aus**
+- Mit Erlaubnis von Kaliber96 lief auf GitHub einmal eine Prüfung (Zweig `netz-probe`).
+- Ergebnis: Keiner der im Spiel eingetragenen Umweg-Server funktioniert.
+  - Die Adressen von PeerJS gibt es nicht mehr.
+  - Die alte Adresse von Open Relay zeigt ins Leere.
+  - Die neuere Adresse antwortet, vermittelt aber auf keinem Weg.
+- Das erklärt das rote X im Verbindungstest. Abhilfe bringt erst ein eigenes Konto bei einem Anbieter.
+
+**Nicht geprüft:** echte Geräte; ein ganzes 20-Minuten-Match (geprüft ist, dass die Uhr mit 20 Minuten startet).
+
 ## 0.36.1-beta – Titan-Kiste: mehr epische und legendäre Skins
 
 **Anlass:** Kaliber96: „Aus der Titan-Kiste kommen kaum legendäre und epische Skins.“
