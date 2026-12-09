@@ -17,7 +17,7 @@ const SITE=quelle();
 if(!app.requestSingleInstanceLock()){app.quit()}else{
 const LDIR=()=>path.join(app.getPath('userData'),'launcher'),LAGER=()=>path.join(LDIR(),'spiele'),STANDF=()=>path.join(LDIR(),'stand.json');
 const SEITE=path.join(__dirname,'seite','index.html');
-let lwin=null,gwin=null,gid=null,laeuft=false,online=null,geprueft=0,lNeu=null,server=null,nachUpdate=null; // nachUpdate: Spiel, das nach der Update-Suche von selbst wieder startet
+let lwin=null,gwin=null,gid=null,laeuft=false,online=null,geprueft=0,lNeu=null,server=null,nachUpdate=null,wieder=0; // nachUpdate: Spiel, das nach der Update-Suche von selbst wieder startet
 // Nach so langer Zeit sucht der Launcher von selbst neu, wenn sein Fenster wieder nach vorn kommt (er bleibt oft tagelang offen)
 const ALT=DEV&&process.env.BD_ALT?+process.env.BD_ALT:600000;
 const Z={}; // Anzeige-Zustand je Spiel: {zustand,fortschritt,meldung,neu}
@@ -74,17 +74,19 @@ async function ladeSpiel(g){const id=g.id,ordner=bauId(g).slice(0,16),ziel=path.
       if(h.digest('hex')!==f.sha256)throw new Error('Prüfsumme stimmt nicht: '+f.pfad)}
     fs.rmSync(ziel,ZAEH);await zaeh(()=>fs.renameSync(tmp,ziel));STAND.spiele[id]={eintrag:g,ordner,lv:app.getVersion()};await schreibeSicher(STANDF(),STAND)}
   catch(e){try{fs.rmSync(tmp,ZAEH)}catch(x){}throw e}}
-async function pruefen(){if(laeuft||!SITE)return;laeuft=true;const ids=liste().map(g=>g.id);for(const id of ids)setze(id,{zustand:'pruefen',meldung:'',grund:''});sende(true);
-  try{if(!net.isOnline())throw new Error('offline');const m=await holeListe();server=m;online=true;
+async function pruefen(){if(laeuft||!SITE)return;laeuft=true;let gut=true;const ids=liste().map(g=>g.id);for(const id of ids)setze(id,{zustand:'pruefen',meldung:'',grund:''});sende(true);
+  try{const m=await holeListe();server=m;online=true;
     lNeu=m.launcher&&vergleiche(m.launcher.version,app.getVersion())>0?{version:m.launcher.version}:null;
     for(const id of Object.keys(Z))if(!m.spiele.some(g=>g.id===id))delete Z[id];
     for(const g of m.spiele)setze(g.id,{zustand:'pruefen',meldung:'',grund:''});
     for(const g of m.spiele){const f=fassung(g.id);
       if(f&&bauId(f.g)===bauId(g)){setze(g.id,{zustand:'bereit',meldung:'aktuell'});sende();continue}
       setze(g.id,{zustand:'laden',fortschritt:0,neu:g.version});sende(true);
-      try{await ladeSpiel(g);setze(g.id,{zustand:'bereit',meldung:'neu'})}catch(e){console.error('Update',g.id,String(e&&e.message||e));setze(g.id,{zustand:'bereit',meldung:'fehler',grund:grund(e)})}sende(true)}}
-  catch(e){online=!!(e&&e.liste);console.error('Update-Suche:',String(e&&e.message||e));for(const id of ids)setze(id,{zustand:'bereit',meldung:online?'fehler':'offline',grund:online?grund(e):''})}
-  finally{laeuft=false;geprueft=Date.now();sende(true)}}
+      try{await ladeSpiel(g);setze(g.id,{zustand:'bereit',meldung:'neu'})}catch(e){console.error('Update',g.id,String(e&&e.message||e));gut=false;setze(g.id,{zustand:'bereit',meldung:'fehler',grund:grund(e)})}sende(true)}}
+  catch(e){gut=false;online=!!(e&&e.liste);console.error('Update-Suche:',String(e&&e.message||e));for(const id of ids)setze(id,{zustand:'bereit',meldung:online?'fehler':'offline',grund:grund(e)})}
+  finally{laeuft=false;geprueft=Date.now();sende(true);
+    // Schlug die Suche fehl (das Netz ist gleich nach dem Start oft noch nicht bereit, ein Virenscanner hält eine Datei fest …), nach 30, 60 und 90 Sekunden noch einmal versuchen – nicht erst nach 10 Minuten
+    if(gut)wieder=0;else if(wieder<3){wieder++;setTimeout(()=>{if(!gwin&&!laeuft)pruefen()},(DEV&&process.env.BD_WIEDER?+process.env.BD_WIEDER:30000)*wieder)}}}
 
 /* ---- Fenster ---- */
 const cfgFile=()=>path.join(app.getPath('userData'),'fenster.json'),readCfg=()=>lies(cfgFile(),{})||{},writeCfg=c=>{try{fs.writeFileSync(cfgFile(),JSON.stringify(c))}catch(e){}};

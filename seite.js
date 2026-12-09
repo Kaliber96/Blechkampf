@@ -15,7 +15,7 @@ de:{spielen:'Spielen',version:'Version',mehr:'Weitere Spiele',inst:'Als App inst
   winB:'In Chrome oder Edge auf das Installieren-Symbol in der Adressleiste klicken – oder einfach hier im Browser spielen.',
   liz:'Lizenzen',imp:'Impressum',dat:'Datenschutz',
   pruefe:'Suche nach Updates …',lade:'Aktualisiere auf Version {v} … {p} %',aktuell:'aktuell',
-  neu:'gerade aktualisiert',offline:'keine Verbindung – Updates beim nächsten Start',
+  neu:'gerade aktualisiert',offline:'keine Verbindung – wird später erneut versucht',
   fehler:'Update fehlgeschlagen – wird später erneut versucht',
   fehlt:'Noch nicht geladen – bitte Internetverbindung prüfen',holen:'Herunterladen',
   suchen:'Nach Updates suchen',geprueft:'Zuletzt geprüft: {t}',keineQuelle:'Updates sind aus: Es ist noch keine Website eingetragen.',
@@ -32,7 +32,7 @@ en:{spielen:'Play',version:'Version',mehr:'More games',inst:'Install as an app',
   winB:'In Chrome or Edge, click the install icon in the address bar – or simply play here in the browser.',
   liz:'Licences',imp:'Legal notice',dat:'Privacy',
   pruefe:'Checking for updates …',lade:'Updating to version {v} … {p} %',aktuell:'up to date',
-  neu:'just updated',offline:'no connection – updates at the next start',
+  neu:'just updated',offline:'no connection – will try again later',
   fehler:'update failed – will try again later',
   fehlt:'Not downloaded yet – please check your internet connection',holen:'Download',
   suchen:'Check for updates',geprueft:'Last checked: {t}',keineQuelle:'Updates are off: no website has been set yet.',
@@ -73,7 +73,7 @@ function zeigeStand(g){const p=TEILE.get(g.id);if(!p)return;const{st,ba,kn}=p;st
   if(z==='pruefen'){punkt('dreh');st.appendChild(el('span','',t('pruefe')))}
   else if(z==='laden'){const pr=Math.max(0,Math.min(100,Math.round((g.fortschritt||0)*100)));punkt('dreh');st.appendChild(el('span','',t('lade',{v:g.neu||'',p:pr})));ba.firstChild.style.width=pr+'%';txt=pr+' %'}
   else if(z==='fehlt'){punkt('warn');st.appendChild(el('span','',t('fehlt')));txt=t('holen')}
-  else{punkt(m==='offline'||!m?'aus':m==='fehler'?'warn':'');st.appendChild(v);if(m)st.appendChild(el('span','','· '+t(m)+(m==='fehler'&&typeof g.grund==='string'&&g.grund?' ('+g.grund.slice(0,70)+')':'')))}
+  else{punkt(m==='offline'||!m?'aus':m==='fehler'?'warn':'');st.appendChild(v);if(m)st.appendChild(el('span','','· '+t(m)+((m==='fehler'||m==='offline')&&typeof g.grund==='string'&&g.grund?' ('+g.grund.slice(0,70)+')':'')))}
   kn.lastChild.textContent=txt;kn.disabled=z==='pruefen'||z==='laden';kn.firstChild.style.display=z==='laden'||z==='fehlt'?'none':''}
 
 /* ---- Installieren (nur Website) ---- */

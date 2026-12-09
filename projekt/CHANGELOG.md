@@ -1,5 +1,33 @@
 # Änderungsprotokoll
 
+## Windows-Launcher 1.0.2 – Die Update-Suche gibt nicht mehr nach dem ersten Fehlversuch auf
+
+**Anlass:** Kaliber96: „der launcher aktualisiert auf dem pc nicht, er steht bei 15.1 beta“ (das Spiel im Launcher blieb auf 0.15.1-beta, obwohl längst 0.40 online ist).
+
+**Was gefunden wurde**
+- Die Seite und der Update-Weg selbst sind in Ordnung: Ein Launcher-Lauf gegen die echte Seite (kaliber96.github.io) holt die aktuelle Fassung vollständig und mit richtiger Prüfsumme.
+- Im Launcher 1.0.1 gab es drei Stellen, an denen eine einzige gescheiterte Suche reichte, damit das Spiel bis zum nächsten Programmstart (oder 10 Minuten) alt blieb:
+  - Vor jeder Suche fragte der Launcher Windows „bist du online?“ (`net.isOnline()`). Auf manchen PCs (VPN, virtuelle Netzkarten, Firmennetz) antwortet das fälschlich „nein“ – dann wurde gar nicht erst versucht, die Seite zu laden.
+  - Direkt nach dem Windows-Start ist das Netz oft noch nicht bereit. Die eine Suche beim Programmstart scheiterte, danach versuchte der Launcher es nicht mehr von selbst.
+  - Bei „keine Verbindung“ stand kein Grund dabei; man sah nicht, woran es lag.
+
+**Was sich ändert (Launcher 1.0.2, Spiel bleibt 0.40.0-beta)**
+- Die Vorab-Frage `net.isOnline()` entfällt; der Launcher versucht es einfach.
+- Scheitert die Suche, versucht er es nach 30, 60 und 90 Sekunden noch einmal von selbst (nicht erst nach 10 Minuten). Klappt eine Suche, beginnt das Zählen von vorn.
+- Bei „keine Verbindung“ steht jetzt der Grund dabei (auf der Launcher-Seite wie bisher bei „Update fehlgeschlagen“); der Text sagt „wird später erneut versucht“ (de/en).
+
+**Geprüft**
+- `tests/launcher.js`, neuer Abschnitt 11 (3 Prüfungen): Der Dienst ist beim Start nicht erreichbar → „keine Verbindung (Grund)“ → Dienst kommt zurück → der Launcher holt die neue Fassung von selbst; dazu eine Prüfung am Quelltext, dass `net.isOnline()` nicht mehr vorkommt. Mit dem Launcher 1.0.1 fallen alle drei Prüfungen durch, mit 1.0.2 bestehen sie.
+- `npm run test:launcher` (Website-Test und Launcher-Test, jetzt 105 Prüfungen): alle bestanden.
+- Der Launcher (Quellstand) gegen die echte Seite: aktuelle Fassung wird vollständig geladen.
+- Der Installer 1.0.2 wurde gebaut (`downloads/KalGames-Launcher-Setup-1.0.2.exe`, Prüfsumme in `spiele.json`); `npm run test:live` prüft ihn Byte für Byte auf der echten Seite.
+
+**Nicht geprüft**
+- **Echtes Windows:** Der Launcher läuft hier unter Linux; die Installation und die exe selbst konnten nicht gestartet werden.
+- **Was auf Kaliber96s PC wirklich schiefging:** Die genaue Ursache ist nicht bekannt, die oben genannten sind die wahrscheinlichsten. Steht nach der Installation von 1.0.2 weiter „0.15.1-beta“ im Launcher, hilft die Zeile unter der Spielkarte weiter (dort steht jetzt der Grund).
+- Installation von 1.0.2 über 1.0.1 (gleicher Ordner, gleicher Spielstand-Ordner laut Installationsskript) – nicht ausgeführt.
+- Der Weg dorthin: Ein Launcher, der noch 1.0.0/1.0.1 ist, zeigt „Eine neue Version des Launchers (1.0.2) ist da“ mit „Zur Website“ – dort die neue Datei laden und über die alte installieren. Der Browser und die Handy-App brauchen nichts davon.
+
 ## 0.40.0-beta – Kiste: Die Kamera fährt wie beim Roulette los und hält vor dem wertvollsten Gewinn
 
 **Anlass:** Kaliber96: „Kannst du danach noch die Kisten-Animation machen wie in einem AAA-Spiel-Titel, mit smoothen Animationen und Effekten, und die Kamera soll stoppen bei dem, was man bekommt und am meisten Wert hat.“

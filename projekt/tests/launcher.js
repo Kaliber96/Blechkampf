@@ -145,4 +145,16 @@ const dateien=d=>{const r=[];(function z(p){for(const f of fs.readdirSync(p,{wit
    check(!!s&&s[0].st.includes('9.9.9-test'),'Lange offen gelassen: Sobald das Launcher-Fenster wieder nach vorn kommt, sucht er von selbst',s||await stand(L.w));
    check(L.errs.length===0,'Keine Fehler auf der Launcher-Seite',L.errs);await L.app.close()}
 
+  console.log('\n11 · Schlägt die Update-Suche beim Start fehl, versucht der Launcher es von selbst noch einmal (und zeigt den Grund)');
+  {const U4=path.join(T,'ud4');srv.st.aus=true;srv.st.ordner=B;
+   L=await starte(U4,srv.url,APP,{BD_WIEDER:'900'}); // erste Wiederholung nach 0,9 s statt 30 s
+   s=await bis(L.w,x=>x[0]&&/keine Verbindung/.test(x[0].st),15000);
+   check(!!s&&/\(.+\)/.test(s[0].st),'Ohne Verbindung steht „keine Verbindung“ und in Klammern der Grund',s?s[0].st:await stand(L.w));
+   srv.st.aus=false; // das Netz ist wieder da – ohne dass jemand etwas anklickt
+   s=await bis(L.w,x=>x[0]&&x[0].st.includes('9.9.9-test')&&!x[0].aus,25000);
+   check(!!s&&/gerade aktualisiert/.test(s[0].st),'Der Launcher versucht es von selbst noch einmal und holt die neue Version',s||await stand(L.w));
+   const qs=fs.readFileSync(path.join(R,'launcher','main.js'),'utf8');
+   check(!/net\.isOnline\(/.test(qs),'Keine Vorab-Prüfung mit net.isOnline() (die meldet auf manchen PCs mit VPN oder virtuellen Netzkarten fälschlich „offline“)');
+   await L.app.close()}
+
   await srv.stop();fs.rmSync(T,{recursive:true,force:true});done()})().catch(e=>{console.error(e);process.exit(1)});

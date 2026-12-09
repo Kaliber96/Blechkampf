@@ -54,11 +54,11 @@
   }
  ],
  "launcher": {
-  "version": "1.0.1",
+  "version": "1.0.2",
   "windows": {
-   "datei": "downloads/KalGames-Launcher-Setup-1.0.1.exe",
-   "sha256": "a4266ad73e35c5b596ee68841e629ce619abe55dbe8e5b7eee504fd98669ed34",
-   "groesse": 84627241
+   "datei": "downloads/KalGames-Launcher-Setup-1.0.2.exe",
+   "sha256": "01ceeed79d07d796d57580d895365be54c47f54375a3edf9879ed343cd7d1a20",
+   "groesse": 84753708
   }
  }
 }
