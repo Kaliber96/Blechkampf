@@ -1,0 +1,281 @@
+{
+ "zeit": "2026-12-09T05:45:36.034Z",
+ "dns": {
+  "stun.l.google.com": [
+   "74.125.250.129",
+   "2001:4860:4864:5:8000::1"
+  ],
+  "stun.cloudflare.com": [
+   "162.159.207.0",
+   "2606:4700:49::"
+  ],
+  "eu-0.turn.peerjs.com": "FEHLER ENOTFOUND",
+  "us-0.turn.peerjs.com": "FEHLER ENOTFOUND",
+  "openrelay.metered.ca": [
+   "192.0.2.1",
+   "100::1"
+  ],
+  "staticauth.openrelay.metered.ca": [
+   "216.39.253.123"
+  ]
+ },
+ "stun": {
+  "host": 1,
+  "srflx": 1,
+  "relay": 0,
+  "prflx": 0,
+  "wege": [],
+  "fehler": [],
+  "zeit": "abgelaufen"
+ },
+ "einzel": {
+  "peerjs-eu": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [
+    [
+     "stun:eu-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "stun:eu-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:eu-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ],
+    [
+     "turn:eu-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ]
+   ],
+   "fertigMs": 133
+  },
+  "peerjs-us": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [
+    [
+     "stun:us-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "stun:us-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:us-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ],
+    [
+     "turn:us-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ]
+   ],
+   "fertigMs": 118
+  },
+  "alt-80": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [],
+   "zeit": "abgelaufen"
+  },
+  "alt-443": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [],
+   "zeit": "abgelaufen"
+  },
+  "alt-443tcp": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [],
+   "zeit": "abgelaufen"
+  },
+  "neu-80": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [
+    [
+     "stun:staticauth.openrelay.metered.ca:80",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:staticauth.openrelay.metered.ca:80?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ]
+   ],
+   "zeit": "abgelaufen"
+  },
+  "neu-80tcp": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [],
+   "zeit": "abgelaufen"
+  },
+  "neu-443": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [
+    [
+     "stun:staticauth.openrelay.metered.ca:443",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:staticauth.openrelay.metered.ca:443?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ]
+   ],
+   "zeit": "abgelaufen"
+  },
+  "neu-443tcp": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [],
+   "zeit": "abgelaufen"
+  },
+  "neu-tls": {
+   "host": 0,
+   "srflx": 0,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [],
+   "zeit": "abgelaufen"
+  }
+ },
+ "schleife": {},
+ "spiel": {
+  "spiel-0.29": {
+   "host": 1,
+   "srflx": 1,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [
+    [
+     "stun:eu-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:eu-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ],
+    [
+     "stun:us-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:us-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ],
+    [
+     "stun:eu-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:eu-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ],
+    [
+     "stun:us-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:us-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ]
+   ],
+   "zeit": "abgelaufen"
+  },
+  "spiel-0.30": {
+   "host": 1,
+   "srflx": 1,
+   "relay": 0,
+   "prflx": 0,
+   "wege": [],
+   "fehler": [
+    [
+     "stun:staticauth.openrelay.metered.ca:80",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:staticauth.openrelay.metered.ca:80?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ],
+    [
+     "stun:eu-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:eu-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ],
+    [
+     "stun:eu-0.turn.peerjs.com:3478",
+     701,
+     "STUN host lookup received error."
+    ],
+    [
+     "turn:eu-0.turn.peerjs.com:3478?transport=udp",
+     701,
+     "TURN host lookup received error."
+    ]
+   ],
+   "zeit": "abgelaufen"
+  }
+ },
+ "chrome": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+}
