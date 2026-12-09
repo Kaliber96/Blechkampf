@@ -24,6 +24,7 @@
 - **Der echte eingebettete MP4-Film** läuft im Chromium des Testbrowsers (H.264): 1280×720, 6,54 s, Standbild bei 5,71 s, Bild nicht schwarz/weiß, Ausgang ins Menü (Abschnitt 13; wo der Browser kein H.264 kann, wird der Abschnitt übersprungen).
 - Die Test-Hilfe `tests/lib.js` lässt den Film bei allen anderen Tests weg (`opts.film` schaltet ihn ein): Deren Warte-Zeiten (z. B. `toMenu`) sind auf das 3D-Intro abgestimmt.
 - Fotos des Standbilds mit Schriftzug und des Ausgangs ins Menü wurden angesehen.
+- **`npm test` (alle Spiel-Tests, mit dem Film im Spiel): 1425 Prüfungen bestanden, 0 Fehler.**
 
 **Nicht geprüft**
 - Wiedergabe auf echten Handys (iPhone/iOS-Safari, Android) und in Firefox/Safari am PC – nur Chromium (der Film ist stumm, `playsinline` und `muted` gesetzt, wie es iOS verlangt). Ruckeln auf sehr alten Geräten ebenso nicht.
