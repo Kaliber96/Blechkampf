@@ -1,0 +1,13 @@
+{
+ "stun": [
+  "stun:stun.relay.metered.ca:80"
+ ],
+ "turn": [
+  "turn:global.relay.metered.ca:80",
+  "turn:global.relay.metered.ca:80?transport=tcp",
+  "turn:global.relay.metered.ca:443",
+  "turns:global.relay.metered.ca:443?transport=tcp"
+ ],
+ "username": "4802c6c7eee1da77f4932cf5",
+ "credential": "czLm0Tj7iHytRKIk"
+}
