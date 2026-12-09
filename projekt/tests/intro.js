@@ -147,10 +147,10 @@ const abstand=r=>Math.hypot(r[0].px-r[1].px,r[0].pz-r[1].pz);
     check(ok&&a.s3d&&a.body&&a.bots===2,'Defekter Film: Rückfall auf das 3D-Intro (zwei Roboter in der Szene)',a);
     await p.keyboard.press('Enter');const w=await weg(p);check(w&&(await t.ov()).includes('menu'),'… und Antippen führt ins Menü',await t.ov());
     check(!t.errs.filter(e=>!/media|video|decode|Failed to load/i.test(String(e))).length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}
-  // 10) Browser, der den Film nicht abspielen kann (kein H.264): gleich das 3D-Intro, ohne Wartezeit
-  {const t=await L.open({vp:{width:960,height:540},patch:s=>mitVideo('video/mp4',WEBM)(PT(s))});const p=t.p;
-    const a=await p.evaluate(()=>{const sp=document.querySelector('#splash'),v=document.createElement('video');return{kannMp4:!!v.canPlayType('video/mp4; codecs="avc1.64001F"'),vid:sp.classList.contains('vid'),film:!!document.querySelector('.sp-vid'),on:__T.INTRO.on}});
-    check(a.kannMp4?a.vid:!a.vid&&!a.film&&a.on,'Ohne H.264 im Browser läuft sofort das 3D-Intro (mit H.264 der Film)',a);
+  // 10) Browser, der den Film-Typ nicht abspielen kann (z. B. kein H.264): gleich das 3D-Intro, ohne Wartezeit
+  {const t=await L.open({vp:{width:960,height:540},patch:s=>mitVideo('video/x-nicht-abspielbar',WEBM)(PT(s))});const p=t.p;
+    const a=await p.evaluate(()=>{const sp=document.querySelector('#splash');return{vid:sp.classList.contains('vid'),film:!!document.querySelector('.sp-vid'),on:__T.INTRO.on,s3d:sp.classList.contains('s3d')}});
+    check(!a.vid&&!a.film&&a.on&&a.s3d,'Kann der Browser den Film nicht abspielen, läuft sofort das 3D-Intro',a);
     check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}
   // 11) Handy hochkant bleibt beim 3D-Intro (der Film ist für Querformat gerechnet)
   {const t=await L.open({vp:{width:390,height:844},patch:s=>mitVideo('video/webm',WEBM)(PT(s)),ctx:{hasTouch:true,isMobile:true}});const p=t.p;
@@ -164,5 +164,21 @@ const abstand=r=>Math.hypot(r[0].px-r[1].px,r[0].pz-r[1].pz);
       const moov=b.indexOf('moov'),mdat=b.indexOf('mdat');
       check(typ==='video/mp4'&&b.slice(4,8).toString()==='ftyp'&&kopf.includes('avc1')&&!b.includes('mp4a')&&moov>0&&moov<mdat,'Der Film ist eine stumme H.264-MP4 mit Anfang vorn (spielt schon beim Laden)',{typ,kb:Math.round(b.length/1024),moov,mdat});
       check(b.length>150e3&&b.length<1.5e6,'Der Film ist weder leer noch zu groß für die Spiel-Datei',{kb:Math.round(b.length/1024)})}}
+  // 13) Der echte eingebettete Film (MP4, 1280×720) im Browser – nur wo der Browser H.264 kann (der Testbrowser kann es meist, manche Linux-Builds nicht)
+  {const t=await L.open({vp:{width:960,height:540},film:true});const p=t.p;
+    const h264=await p.evaluate(()=>!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001F"'));
+    if(!h264){check(true,'Echter Film: übersprungen – dieser Browser spielt kein H.264 (3D-Intro als Ersatz)');await t.close()}
+    else{
+      const a=await p.evaluate(()=>{const sp=document.querySelector('#splash'),v=document.querySelector('.sp-vid');return{vid:sp.classList.contains('vid'),film:!!v}});
+      check(a.vid&&a.film,'Echter Film: der Startbildschirm nimmt den eingebetteten MP4-Film (kein 3D-Intro)',a);
+      check(await warte(p,()=>{const v=document.querySelector('.sp-vid');return v&&v.paused&&Math.abs(v.currentTime-137/24)<.12&&document.querySelector('#splash').classList.contains('ready')},null,30000),'Der Film läuft bis zum Standbild (5,7 s) und wartet aufs Tippen',await film(p));
+      const m=await p.evaluate(()=>{const v=document.querySelector('.sp-vid');return{w:v.videoWidth,h:v.videoHeight,dauer:+v.duration.toFixed(2),fehler:v.error?v.error.code:0}});
+      check(m.w===1280&&m.h===720&&Math.abs(m.dauer-6.54)<.1&&!m.fehler,'Der Film ist 1280×720 und 6,5 s lang, ohne Wiedergabefehler',m);
+      // Standbild ist nicht schwarz: ein Bild des Films in eine Zeichenfläche kopieren und die Helligkeit messen
+      const hell=await p.evaluate(()=>{const v=document.querySelector('.sp-vid'),c=document.createElement('canvas');c.width=64;c.height=36;const k=c.getContext('2d');k.drawImage(v,0,0,64,36);const d=k.getImageData(0,0,64,36).data;let s=0,mx=0;for(let i=0;i<d.length;i+=4){const l=(d[i]+d[i+1]+d[i+2])/3;s+=l;if(l>mx)mx=l}return{mittel:+(s/(d.length/4)).toFixed(1),hellste:mx}});
+      check(hell.mittel>8&&hell.mittel<120&&hell.hellste>150,'Das Standbild zeigt die Halle mit den Robotern (nicht schwarz, nicht weiß)',hell);
+      await p.keyboard.press('Enter');const fertig=await warte(p,()=>!document.querySelector('#splash'),null,10000);
+      check(fertig&&(await t.ov()).includes('menu'),'Tippen: der Film läuft aus, danach ist das Menü da',await t.ov());
+      check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}}
   L.done();
 })().catch(e=>{console.error(e);process.exit(1)});

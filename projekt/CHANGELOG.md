@@ -1,5 +1,35 @@
 # Änderungsprotokoll
 
+## 0.41.0-beta – Intro: ein in Blender gerechneter Film statt der Live-3D-Szene
+
+**Anlass:** Kaliber96: „Kannst du das Intro vom Spiel mit Blender geiler machen, mit Effekten, smoothen Animationen, wo man die 2 Spieler sieht (oder mehr), wie die kurz kämpfen, 3–5 Sekunden lang, und am Ende kommt der Schriftzug Blechduell und dann ein smoother Übergang ins Spiel.“ – und auf Nachfrage ausdrücklich: „nein, bau mit Blender“.
+
+**Was sich ändert**
+- **Der Startbildschirm spielt einen Film (6,5 s, 1280×720, 24 Bilder/s, stumm), den Blender gerechnet hat (Cycles, mit Entrauschen):** Die beiden Roboter (die echten aus dem Spiel, rot und blau) laden in einer dunklen Neon-Halle auf,
+  die Kamera kreist um den roten, schwenkt blitzschnell zum blauen, dann Schussduell in Zeitlupe, die Kugeln treffen sich in der Mitte – Einschlag mit Lichtblitz, Funken und Druckwelle – und am Ende stehen beide im Bild.
+- **Schriftzug und Bedienung kommen vom Spiel, nicht aus dem Film:** „BLECHDUELL“ schlägt buchstabenweise mit Funken über dem Film ein, darunter „Tippen zum Starten“. Der Film hält dort an (Standbild) und wartet aufs Tippen.
+  Tippen, Enter oder Leertaste: Der Film läuft in einer Weißblende aus, das Menü blendet weich darunter auf (statt der früheren Iris-Blende). Frühes Tippen springt direkt zum Standbild.
+- **Töne:** Wie bisher gilt: Ohne vorheriges Tippen ist es still (Browser sperren Ton). Ist der Ton freigeschaltet, kommen zum Film Töne zu den Schüssen und zum Einschlag; der Einschlag-Ton beim Tippen bleibt.
+- **Ersatz:** Wo der Film nicht laufen kann, läuft das 3D-Intro wie bisher – im Hochformat (Handy hochkant), bei „Bewegung reduzieren“, wenn der Browser kein H.264 spielt, und wenn der Film nicht startet (nach 4 s Wartezeit).
+- **Dateigröße:** Der Film steckt als Base64-Block in `Blechduell.html` (Film 895 KB, im Spiel 1,2 MB; die Datei wächst von 2,4 auf 3,6 MB). Das Spiel bleibt eine einzige Datei.
+- Der Film ist nach dem Rendern leicht entrauscht und mit H.264 (High, Level 3.1, CRF 32) kodiert, alle 12 Bilder ein Schlüsselbild (zum Springen ans Standbild), ein Schlüsselbild genau am Standbild.
+
+**Neu im Projekt (`projekt/tools/intro/`)**
+- Alle Blender-Quellen (Ablauf, Szenenbau, Roboter-Einlesen, Entrauschen, Nachbearbeitung), das Export-Skript für die Roboter, `einbetten.py` und der fertige Film `intro.mp4`; `README.md` erklärt Neu-Rechnen (rund 70 Minuten auf 4 Kernen) und Einbetten.
+- `tests/intro-test.webm`: derselbe Film klein (320×180) als Test-Ersatz.
+
+**Geprüft**
+- `tests/intro.js` (jetzt 56 Prüfungen, neue Abschnitte 7–13): Film-Weg mit Ersatzfilm (startet von selbst, Schriftzug erst nach dem Kampf, Standbild bleibt stehen, Tippen führt ins Menü, frühes Tippen, Datenblock wird nach dem Lesen geleert),
+  defekter Film und nicht abspielbarer Typ fallen auf das 3D-Intro zurück, Hochformat bleibt beim 3D-Intro, der eingebettete MP4-Film ist eine stumme H.264-Datei mit Anfang vorn (Größe geprüft).
+- **Der echte eingebettete MP4-Film** läuft im Chromium des Testbrowsers (H.264): 1280×720, 6,54 s, Standbild bei 5,71 s, Bild nicht schwarz/weiß, Ausgang ins Menü (Abschnitt 13; wo der Browser kein H.264 kann, wird der Abschnitt übersprungen).
+- Die Test-Hilfe `tests/lib.js` lässt den Film bei allen anderen Tests weg (`opts.film` schaltet ihn ein): Deren Warte-Zeiten (z. B. `toMenu`) sind auf das 3D-Intro abgestimmt.
+- Fotos des Standbilds mit Schriftzug und des Ausgangs ins Menü wurden angesehen.
+
+**Nicht geprüft**
+- Wiedergabe auf echten Handys (iPhone/iOS-Safari, Android) und in Firefox/Safari am PC – nur Chromium (der Film ist stumm, `playsinline` und `muted` gesetzt, wie es iOS verlangt). Ruckeln auf sehr alten Geräten ebenso nicht.
+- Die Töne zum Film (Schüsse, Einschlag) wurden nicht gehört; geprüft ist nur, dass das Intro ohne Ton und ohne Fehler läuft.
+- Windows-exe und Launcher mit dem neuen Spiel (der Launcher bleibt 1.0.2; er lädt das Spiel wie bisher von der Seite).
+
 ## Windows-Launcher 1.0.2 – Die Update-Suche gibt nicht mehr nach dem ersten Fehlversuch auf
 
 **Anlass:** Kaliber96: „der launcher aktualisiert auf dem pc nicht, er steht bei 15.1 beta“ (das Spiel im Launcher blieb auf 0.15.1-beta, obwohl längst 0.40 online ist).

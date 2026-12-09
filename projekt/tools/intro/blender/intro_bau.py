@@ -271,12 +271,13 @@ for f in range(1, TOTAL + 1):
         s = 0.45 * AB.out5(tb / 0.2) + 0.08; blast.scale = (s, s, s); key(strength_node(blast_m), f, 90 * (1 - tb / 0.3) ** 2); blast_l.energy = 22000 * (1 - tb / 0.3) ** 2
     else: blast.scale = (0, 0, 0); key(strength_node(blast_m), f, 0); blast_l.energy = 0
     blast.keyframe_insert('scale', frame=f); blast_l.keyframe_insert('energy', frame=f)
+    # Druckwelle: wird ausgeblendet (Helligkeit), nicht auf Größe 0 geschrumpft – sonst verschmiert die Bewegungsunschärfe den schrumpfenden Ring zu einem grauen Kreis
+    key(strength_node(wave_m), f, 9.0 * max(0.0, min(1.0, (0.8 - tb) / 0.4)) if tb >= 0 else 0.0)
     for wv, dl, sp in ((wave, 0.0, 6.5), (wave2, 0.12, 4.5)):
-        tw = tb - dl
-        if 0 <= tw < 0.8:
-            rr = 0.3 + sp * AB.out5(tw / 0.8) * 1.0; th = max(0.0, 1 - tw / 0.8) ** 2; wv.scale = (rr, rr, th * 1.0 + 0.02)
-        else: wv.scale = (0, 0, 0)
-        wv.keyframe_insert('scale', frame=f)
+        tw = min(max(tb - dl, 0.0), 0.8)
+        rr = 0.3 + sp * AB.out5(tw / 0.8) * 1.0; th = max(0.0, 1 - tw / 0.8) ** 2; wv.scale = (rr, rr, th * 1.0 + 0.02)
+        wv.location = (0, 0, 0.03 if 0 <= tb < 0.8 else -50)   # außerhalb der Zeit unter dem Boden verstecken (schwarze Leucht-Fläche würde sonst sichtbar bleiben)
+        wv.keyframe_insert('scale', frame=f); wv.keyframe_insert('location', frame=f)
     # Glut
     for (o, p0, vs_, ph, am) in glut:
         p = p0 + Vector((math.sin(t * 0.7 + ph) * am, math.cos(t * 0.5 + ph) * am * 0.7, t * vs_))

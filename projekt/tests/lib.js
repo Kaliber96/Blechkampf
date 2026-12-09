@@ -16,6 +16,9 @@ exports.open=async function(opts={}){
   // Online-Tests: eigener Vermittlungsserver statt des öffentlichen (opts.peer = PeerJS-Einstellungen)
   // opts.patch: Spieldatei für diesen Test abwandeln (z. B. eine andere Versionsnummer für den Versionsvergleich im Online-Modus)
   if(!opts.echtAdm&&AC.hat(s))s=AC.einsetzen(s,await testSatz()); // opts.echtAdm: Schlüsselsatz des echten Spiels behalten
+  // Intro-Film (seit 0.41, Datenblock #introVid): Die Tests der übrigen Spielteile laufen mit dem 3D-Intro (der Film dauert beim Ausgang länger als die Wartezeit von toMenu
+  // und macht die Test-Datei 1,2 MB größer). Wer den Film braucht, setzt opts.film; tests/intro.js setzt ihn über opts.patch selbst ein.
+  if(!opts.film)s=s.replace(/<script type="text\/plain" id="introVid"[^>]*>[^<]*<\/script>\n/,'');
   if(opts.patch){const q=opts.patch(s);if(q===s)throw new Error('opts.patch hat nichts geändert');s=q}
   if(opts.peer){const q=s.replace(/const PEERCFG=\{[^;]*\};/,'const PEERCFG='+JSON.stringify(opts.peer)+';');if(q===s)throw new Error('PEERCFG nicht gefunden');s=q}
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bdtest-'));const tmp=path.join(dir,'t.html');fs.writeFileSync(tmp,s);
