@@ -17,7 +17,7 @@
   {
    "id": "blechduell",
    "name": "Blechduell",
-   "version": "0.36.1-beta",
+   "version": "0.37.0-beta",
    "text": {
     "de": "Roboter-Arena-Shooter: Runde für Runde aufrüsten oder im Deathmatch alles geben – gegen Bots, im Team, online mit Freunden oder gemeinsam gegen Zombies.",
     "en": "Robot arena shooter: upgrade round by round or go all in at deathmatch – against bots, in teams, online with friends or together against zombies."
@@ -41,8 +41,8 @@
    "dateien": [
     {
      "pfad": "index.html",
-     "sha256": "e9af0a60a1d45924dc7a9962555445528a5949b2d4541265f60327d35140c4b5",
-     "groesse": 2353219
+     "sha256": "2d1ccbb5090d396f126a10428a8e6480aa9618a3439f90bdf10ea59ba0c95fbe",
+     "groesse": 2356030
     },
     {
      "pfad": "kachel.jpg",
