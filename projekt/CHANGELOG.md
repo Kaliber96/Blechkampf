@@ -1,5 +1,42 @@
 # Änderungsprotokoll
 
+## 0.38.0-beta – Kisten: eigene Arena, Rundfahrt über mögliche Gewinne, Fernseher-Blende
+
+**Anlass:** Kaliber96 schickte ein Video einer Kisten-Animation: „Kannst du Kisten so ähnlich animieren wie in dem Video hier“.
+Nachgebaut ist der Ablauf im Stil von Blechduell, mit unseren Kisten und Teilen. Es ist keine Kopie des Videos.
+
+**Arena**
+- Solange eine Kiste offen ist, steht sie in einer eigenen dunklen Halle statt in der Garage. Die Halle hat die Farbe der Kiste: Blechkiste blau, Große Kiste lila,
+  Mega-Kiste gold, Titan-Kiste rot.
+- In der Halle: eine Kuppel mit Lampenband, Fackeln im Kreis, ein großer, langsam drehender Leuchtring hinter der Kiste, ein Sechseck-Sockel mit Leuchtrand
+  und zwei leuchtende Sechsecke auf dem Boden.
+
+**Rundfahrt**
+- Wenn der Deckel aufspringt, steigen rund um die Kiste 8 Sockel aus dem Boden (auf schwachen Geräten 6). Auf jedem steht ein möglicher Gewinn als 3D-Modell,
+  mit einem Leuchtrand in der Farbe seiner Seltenheit.
+- Die Kamera fährt einmal im Kreis um die offene Kiste (2,2 Sekunden). Das Licht springt mit leisem Ticken zum Sockel vor der Kamera, das Teil dort dreht sich schneller und wird größer.
+- Danach versinken die Sockel, und wie bisher steigt der echte Gewinn aus der Kiste.
+- Die Sockel zeigen nie, was in dieser Kiste steckt. Die Seltenheiten passen zur Kiste, in der Titan-Kiste ist immer ein legendäres Teil dabei. Höchstens zwei Roboter stehen im Kreis (Leistung).
+- Ein Tipper (oder A am Controller) überspringt die Rundfahrt. Das geht erst nach knapp einer halben Sekunde, damit ein zu schneller dritter Tipper sie nicht gleich beendet.
+
+**Ende**
+- Beim Schließen klappt das Bild wie bei einem alten Fernseher zu einem hellen Strich zusammen. Der Strich fängt keine Klicks ab.
+
+**Geprüft**
+- `tests/kiste.js` (neu, 15 Prüfungen):
+  - Arena steht, der Drehteller der Garage ist solange ausgeblendet.
+  - Rundfahrt mit mindestens 6 Sockeln. Kein Gewinn der Kiste steht auf einem Sockel, und bei der Titan-Kiste ist ein legendäres Teil dabei.
+  - Kamera fährt im Kreis. Rauschen und Ticken sind zu hören.
+  - Ein Tipper überspringt die Rundfahrt, ohne Tippen geht es von selbst weiter.
+  - Nach dem Schließen sind Blende, Freigabe und die Teile der Szene wieder wie vorher.
+  - Mit 0.37.1 schlagen 3 Prüfungen fehl.
+- Fotos am PC (1280×720) und am Handy hochkant (390×844).
+- `tests/speicher.js`: Der Speicher ist nach dem Schließen wieder frei.
+
+**Nicht geprüft**
+- Wie flüssig die Rundfahrt auf echten Handys läuft. Der Testbrowser rechnet ohne Grafikkarte.
+- Der Ton nur als Aufruf, nicht mit Ohren.
+
 ## 0.37.1-beta – Online: eigener Umweg-Server für schwierige Netze
 
 **Anlass:** Im Verbindungstest stand bei „Umweg-Server für schwierige Netze“ ein rotes X. Zwischen manchen Netzen (Mobilfunk, manche Kabel- und Glasfaseranschlüsse,

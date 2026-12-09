@@ -58,6 +58,9 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Kiste: Ein Tipper zählt erst, wenn der gezeigte Gewinn aufgedeckt ist (`BX.auf`), spätestens nach 2,5 s. Tests tippen deshalb erst nach dem Aufdecken weiter.
 - Titan-Kiste (seit 0.35): Seltenheit je Teil in `boxItem` (40/50/10 % legendär/episch/selten), seit 0.36.1 zählen Skins und Waffenskins im Topf dreifach (auch in `boxTop`), 60 % der Plätze sind Teile; ist nichts mehr übrig, gibt `boxRoll` je leerem Platz 15–30 Juwelen.
   Geprüft in `tests/belohnung.js` (Abschnitt 22, Anteile über 300 Kisten – Grenzen mit Abstand zum Zufall wählen).
+- Kisten-Arena (seit 0.38): Solange eine Kiste offen ist, baut `kaAuf` eine Halle in der Kistenfarbe (Kuppel, Fackeln, Leuchtring, Sechseck-Sockel) und blendet den Drehteller der Garage aus;
+  `kaZu` gibt alles frei. Nach dem Aufspringen Rundfahrt (`BX.ph==='show'`, `KADUR`): `kaBau` stellt Sockel mit möglichen Gewinnen auf (`kaPool`, nie Gewinne der Kiste),
+  die Kamera kreist (`KA.orb`, `KA.sw` in `bx3Render`), ein Tipper überspringt (`bxSchauAus`). Beim Schließen Fernseher-Blende `#bxWipe`. Geprüft in `tests/kiste.js`.
 - Admin-Menü, Konto eines Freundes (seit 0.35): `admLoad` fragt zweimal, dann per Ping; antwortet nur der Ping, steht „antwortet nicht aufs Admin-Menü“ (`admWhy`).
   `frMe` schickt die eigene Version mit (`v`). Geprüft in `tests/online.js` (12b; dort überhört Bens Spiel die Anfrage über `FR.peer.emit`).
 - Bühne für Waffen und Skins (seit 0.35): Sonnenuntergang mit Sonne (`GLK.sunM`, in den Strahlen-Gruppen), Gitterboden und Bergen; `__T.sk.buehne()` meldet `sonne`.
