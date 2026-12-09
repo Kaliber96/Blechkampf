@@ -9371,7 +9371,7 @@ $('#gfxLostR').addEventListener('click',()=>location.reload());
 $('#gfxLostS').addEventListener('click',()=>{opt.gfx=opt.gfx==='ultra'?'hoch':'schnell';saveOpt();location.reload()});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.41.0-beta';
+const VERSION='0.41.1-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});
@@ -9505,7 +9505,7 @@ function introVideo(sp){try{const el=document.getElementById('introVid');if(!el|
   const fontsOk=(document.fonts&&document.fonts.ready)?document.fonts.ready.catch(()=>{}):Promise.resolve();let fOk=false;fontsOk.then(()=>{fOk=true;meas()});setTimeout(()=>fOk=true,3500);
   // Video-Zeiten (Sekunden im Film): Schriftzug, Glanz, Standbild (wartet aufs Tippen), Ende des Abgangs; hit/out0/done: Zeit seit dem Tippen
   const VT={on:99,title:4.75,glint:5.6,ready:5.55,hold:137/24,end:6.5,hit:.6,out0:.74,done:1.5};let TT=ITL;
-  let vid=(!rm&&innerWidth>=innerHeight*1.05)?introVideo(sp):null,vStart=false,vHold=0,vEnd=null,gNow=0,vEv=0;
+  let vid=(!rm&&innerWidth>=innerHeight*1.05)?introVideo(sp):null,vStart=false,vP0=0,vHold=0,vEnd=null,gNow=0,vEv=0;
   let d3=vid?false:introStart(rm);if(vid){sp.classList.add('s3d','vid');TT=VT;vid.addEventListener('error',()=>vidFail())}else if(d3){sp.classList.add('s3d');document.body.classList.add('intro3d')}
   const T0=I.now(),hit=Ls.map(()=>false),PS=[],SPK=['#fff7d6','#ffd23a','#ffab3a','#ff7a2a'];let last=T0,L0=null,ready=false,want=false,gone=null,done=false,lit=false,boom=false,flash=0,ring=null,emT=0,dpr=1;
   function meas(){if(!ttl.offsetWidth)return;ttl.style.setProperty('--tw',ttl.offsetWidth+'px');for(const s of Ls)s.style.setProperty('--ox',s.offsetLeft+'px')}
@@ -9534,8 +9534,9 @@ function introVideo(sp){try{const el=document.getElementById('introVid');if(!el|
   // Töne zum Film (nur wenn der Ton schon freigeschaltet ist; vor dem ersten Tippen ist es still)
   const VEV=[[.45,'zbox'],[2.34,'shot'],[2.93,'shot'],[3.14,'shot'],[3.4,'shot'],[4.06,'boom']];
   function vidTick(now){
-    if(!vStart){if(vid.readyState>=3&&(fOk||now-L0>1.2)){vStart=true;const p=vid.play();if(p&&p.catch)p.catch(vidFail)}else if(now-L0>4)vidFail();return}
-    if(I.t0==null){if(!vid.paused&&vid.currentTime>.03){I.t0=now;lit=true;sp.classList.add('run')}else if(now-L0>7)vidFail();return}
+    // Abspielen von selbst starten, ohne auf genug Daten zu warten: Safari auf dem iPhone lädt ein Video erst nach play() über die Metadaten hinaus (readyState bleibt 1)
+    if(!vStart){if(fOk||now-L0>1.2){vStart=true;vP0=now;const p=vid.play();if(p&&p.catch)p.catch(vidFail)}return}
+    if(I.t0==null){if(!vid.paused&&vid.currentTime>.03){I.t0=now;lit=true;sp.classList.add('run')}else if(now-vP0>7)vidFail();return}
     if(vEnd==null&&vid.ended)vEnd=now;
     // Standbild: der Film hält kurz vor dem Ende des Hauptteils an und wartet aufs Tippen
     if(!vHold&&gone==null&&vid.currentTime>=VT.hold-.04){vid.pause();try{vid.currentTime=VT.hold}catch(e){}vHold=now}

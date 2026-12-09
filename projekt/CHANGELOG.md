@@ -14,6 +14,7 @@ wenn jemand `play()` ruft – es kam also nie genug Daten, das Spiel rief nie `p
 **Geprüft**
 - Neu in `tests/intro.js` (Abschnitt 14): stellt das iPhone-Verhalten nach (`readyState` bleibt bei 1, bis `play()` gerufen wurde). Vor der Änderung schlug die Prüfung fehl (`play()` nie gerufen, Rückfall aufs 3D-Intro) – nach der Änderung läuft der Film bis zum Standbild. `tests/lib.js` hat dafür die Option `opts.init`.
 - Gleiches Verhalten an der echten Seite 0.41.0 mit Chrome nachgestellt: Rückfall aufs 3D-Intro (so wie am iPhone gemeldet).
+- **`npm test` (alle Spiel-Tests): 1428 Prüfungen bestanden, 0 Fehler.**
 
 **Nicht geprüft**
 - Echtes iPhone und Safari (in der Cloud gibt es keinen WebKit-Browser). Ob der Film dort nach dieser Änderung läuft, muss Kaliber96 am Handy bestätigen. Nötig: Die App vom Home-Bildschirm einmal ganz schließen und neu öffnen (die neue Fassung wird im Hintergrund geladen).
