@@ -1,6 +1,12 @@
-// Tests für das Start-Intro (3D-Szene mit zwei Robotern, Schriftzug, Übergang ins Menü):  node tests/intro.js
-const L=require('./lib.js');const{check}=L;
-const PT=s=>s.replace('window.__T={','window.__T={INTRO,ITL,introProj,unlock,getNow:()=>NOW,gS:()=>gScene,gB:()=>gBot,SND,SVOL,SREV,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},aw:()=>audWake,');
+// Tests für das Start-Intro: Film aus Blender (seit 0.41) und als Rückfall die 3D-Szene mit zwei Robotern, Schriftzug, Übergang ins Menü:  node tests/intro.js
+const L=require('./lib.js');const{check}=L;const fs=require('fs'),path=require('path');
+// Der Film steckt als Datenblock im Spiel. Der Testbrowser (Chromium ohne H.264) spielt ihn nicht ab, ein Chrome mit H.264 dagegen schon – deshalb nehmen die
+// 3D-Prüfungen den Block heraus (ohneVideo), und die Film-Prüfungen setzen einen kleinen WebM-Film mit gleichem Zeitplan ein (mitVideo).
+const BLOCK=/<script type="text\/plain" id="introVid"[^>]*>[^<]*<\/script>\n/;
+const ohneVideo=s=>s.replace(BLOCK,'');
+const WEBM=fs.readFileSync(path.join(__dirname,'intro-test.webm')).toString('base64');
+const mitVideo=(typ,daten)=>s=>{const b='<script type="text/plain" id="introVid" data-type="'+typ+'">'+daten+'</script>\n';return s.includes('id="introVid"')?s.replace(BLOCK,b):s.replace('<script>/* three.js',b+'<script>/* three.js')};
+const PT=s=>ohneVideo(s).replace('window.__T={','window.__T={INTRO,ITL,introProj,unlock,getNow:()=>NOW,gS:()=>gScene,gB:()=>gBot,SND,SVOL,SREV,AU:()=>AU,setAU:c=>{AU.ctx=c},setNow:v=>{NOW=v},aw:()=>audWake,');
 // Die Uhr des Intros von außen stellen (Sekunden seit Intro-Beginn), damit jeder Zeitpunkt unabhängig vom Tempo des Test-Browsers geprüft werden kann
 const uhr=p=>p.evaluate(()=>{const I=__T.INTRO;window.__CLK=I.now();I.now=()=>window.__CLK});
 const echt=p=>p.evaluate(()=>{__T.INTRO.now=()=>performance.now()/1000});
@@ -104,5 +110,59 @@ const abstand=r=>Math.hypot(r[0].px-r[1].px,r[0].pz-r[1].pz);
     await p.keyboard.press('Enter');const ok=await weg(p);
     check(!a.s3d&&!a.an&&a.bot&&a.z==='auto'&&ok&&(await t.ov()).includes('menu'),'Ohne 3D: gezeichneter Startbildschirm, Antippen führt ins Menü',a);
     check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}
+
+  // 7) Film-Weg (WebM-Ersatzfilm mit dem Zeitplan des echten Intros, Querformat): läuft bis zum Standbild, wartet aufs Tippen, dann Ausgang ins Menü
+  const film=p=>p.evaluate(()=>{const v=document.querySelector('.sp-vid'),sp=document.querySelector('#splash');return v?{t:+v.currentTime.toFixed(2),pause:v.paused,ende:v.ended,muted:v.muted,klasse:sp?sp.className:'',sp:!!sp}:{kein:true,klasse:sp?sp.className:'',sp:!!sp}});
+  const warte=(p,f,arg,ms)=>p.waitForFunction(f,arg,{timeout:ms||25000,polling:100}).then(()=>true,()=>false);
+  {const t=await L.open({vp:{width:960,height:540},patch:s=>mitVideo('video/webm',WEBM)(PT(s))});const p=t.p;
+    const a=await p.evaluate(()=>{const sp=document.querySelector('#splash'),v=document.querySelector('.sp-vid');return{vid:sp.classList.contains('vid'),film:!!v,erstes:sp.firstChild===v,on:__T.INTRO.on,body:document.body.classList.contains('intro3d'),still:v&&v.muted,block:(document.getElementById('introVid')||{}).textContent.length}});
+    check(a.vid&&a.film&&a.erstes&&!a.on&&!a.body&&a.still&&a.block===0,'Film-Weg: Film liegt im Startbildschirm (stumm), kein 3D-Intro, der Datenblock ist nach dem Lesen geleert',a);
+    check(await warte(p,()=>document.querySelector('#splash').classList.contains('run')),'Der Film startet von selbst (stumm, ohne Tippen)',await film(p));
+    // Titel: Buchstaben blenden erst nach dem Kampf ein, am Standbild sind alle da und der Start-Knopf steht
+    const vor=await p.evaluate(()=>{const v=document.querySelector('.sp-vid');return{t:v.currentTime,op:[...document.querySelectorAll('.sp-title span')].map(s=>+s.style.opacity||0).reduce((a,b)=>a+b,0),bereit:document.querySelector('#splash').classList.contains('ready')}});
+    check(vor.t<4.7?vor.op===0&&!vor.bereit:true,'Vor dem Schriftzug (Film unter 4,7 s) sind Buchstaben und Knopf noch weg',vor);
+    check(await warte(p,()=>{const v=document.querySelector('.sp-vid');return v&&v.paused&&Math.abs(v.currentTime-137/24)<.12&&document.querySelector('#splash').classList.contains('ready')}),'Der Film hält am Standbild (5,7 s) und wartet aufs Tippen; „Tippen zum Starten“ ist da',await film(p));
+    const st=await p.evaluate(()=>{const k=document.querySelector('#spGo').getBoundingClientRect(),tt=document.querySelector('.sp-title').getBoundingClientRect();return{buchstaben:[...document.querySelectorAll('.sp-title span')].every(s=>+s.style.opacity===1),knopf:k.width>40&&k.top>=0&&k.bottom<=innerHeight,titel:tt.left>=0&&tt.right<=innerWidth&&tt.top>=0,sichtbar:document.querySelector('.sp-vid').videoWidth>0}});
+    check(st.buchstaben&&st.knopf&&st.titel&&st.sichtbar,'Standbild: Schriftzug vollständig im Bild, Start-Knopf sichtbar, Film hat ein Bild',st);
+    await p.waitForTimeout(700);const still=await film(p);check(still.pause&&Math.abs(still.t-137/24)<.12,'Das Standbild bleibt stehen (der Film läuft nicht weiter)',still);
+    const t1=Date.now();await p.keyboard.press('Enter');
+    check(await warte(p,()=>/going/.test(document.querySelector('#splash')?.className||'')),'Tippen: der Ausgang beginnt',await film(p));
+    const fertig=await warte(p,()=>!document.querySelector('#splash'),null,8000),ms=Date.now()-t1;
+    const z=await p.evaluate(()=>({gl:getComputedStyle(document.querySelector('#gl')).zIndex,body:document.body.classList.contains('intro3d'),video:!!document.querySelector('.sp-vid')}));
+    check(fertig&&ms<4500&&(await t.ov()).includes('menu')&&z.gl==='auto'&&!z.video,'Danach ist der Startbildschirm weg und das Menü da',{ms,...z});
+    check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}
+  // 8) Film: sofort antippen, solange er noch läuft – springt ans Standbild, der Schriftzug steht, dann Ausgang
+  {const t=await L.open({vp:{width:960,height:540},patch:s=>mitVideo('video/webm',WEBM)(PT(s))});const p=t.p;
+    await warte(p,()=>{const v=document.querySelector('.sp-vid');return v&&!v.paused&&v.currentTime>.3});await p.evaluate(()=>document.fonts?document.fonts.ready.then(()=>0):0);
+    const f0=await film(p);await p.keyboard.press('Enter');await p.waitForTimeout(250);const f1=await film(p);
+    const l=await p.evaluate(()=>({buchstaben:[...document.querySelectorAll('.sp-title span')].every(s=>+s.style.opacity===1),bereit:document.querySelector('#splash')?.classList.contains('going')}));
+    check(f0.t<4&&f1.t>=5.6&&l.buchstaben&&l.bereit,'Frühes Antippen: springt zum Schluss des Hauptteils, Schriftzug steht sofort, Ausgang läuft',{vorher:f0.t,nachher:f1.t,...l});
+    const fertig=await warte(p,()=>!document.querySelector('#splash'),null,8000);
+    check(fertig&&(await t.ov()).includes('menu'),'Danach ist das Menü da',await t.ov());
+    check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}
+  // 9) Film kaputt (Daten sind kein Film): nach kurzer Zeit läuft das 3D-Intro wie bisher, Antippen führt ins Menü
+  {const t=await L.open({vp:{width:960,height:540},patch:s=>mitVideo('video/webm','AAAA'.repeat(60))(PT(s))});const p=t.p;
+    const ok=await warte(p,()=>{const sp=document.querySelector('#splash');return sp&&!sp.classList.contains('vid')&&!document.querySelector('.sp-vid')&&__T.INTRO.on},null,15000);
+    const a=await p.evaluate(()=>{const sp=document.querySelector('#splash');return{s3d:sp.classList.contains('s3d'),body:document.body.classList.contains('intro3d'),bots:__T.INTRO.bots.length}});
+    check(ok&&a.s3d&&a.body&&a.bots===2,'Defekter Film: Rückfall auf das 3D-Intro (zwei Roboter in der Szene)',a);
+    await p.keyboard.press('Enter');const w=await weg(p);check(w&&(await t.ov()).includes('menu'),'… und Antippen führt ins Menü',await t.ov());
+    check(!t.errs.filter(e=>!/media|video|decode|Failed to load/i.test(String(e))).length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}
+  // 10) Browser, der den Film nicht abspielen kann (kein H.264): gleich das 3D-Intro, ohne Wartezeit
+  {const t=await L.open({vp:{width:960,height:540},patch:s=>mitVideo('video/mp4',WEBM)(PT(s))});const p=t.p;
+    const a=await p.evaluate(()=>{const sp=document.querySelector('#splash'),v=document.createElement('video');return{kannMp4:!!v.canPlayType('video/mp4; codecs="avc1.64001F"'),vid:sp.classList.contains('vid'),film:!!document.querySelector('.sp-vid'),on:__T.INTRO.on}});
+    check(a.kannMp4?a.vid:!a.vid&&!a.film&&a.on,'Ohne H.264 im Browser läuft sofort das 3D-Intro (mit H.264 der Film)',a);
+    check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}
+  // 11) Handy hochkant bleibt beim 3D-Intro (der Film ist für Querformat gerechnet)
+  {const t=await L.open({vp:{width:390,height:844},patch:s=>mitVideo('video/webm',WEBM)(PT(s)),ctx:{hasTouch:true,isMobile:true}});const p=t.p;
+    const a=await p.evaluate(()=>({vid:document.querySelector('#splash').classList.contains('vid'),film:!!document.querySelector('.sp-vid'),on:__T.INTRO.on}));
+    check(!a.vid&&!a.film&&a.on,'Hochkant: kein Film, das 3D-Intro läuft',a);
+    check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}
+  // 12) Der eingebettete echte Film (MP4) in Blechduell.html: echte H.264-Datei, stumm, startet beim Laden, steht vor dem Spiel-Skript, passt in die Datei
+  {const h=fs.readFileSync(path.join(__dirname,'..','Blechduell.html'),'utf8'),m=h.match(BLOCK);
+    check(!!m&&h.indexOf(m[0])<h.indexOf('<script>/* three.js'),'Datenblock #introVid steht in der Spiel-Datei, vor allen Skripten',{da:!!m});
+    if(m){const typ=(m[0].match(/data-type="([^"]+)"/)||[])[1],b=Buffer.from(m[0].replace(/^[^>]*>|<\/script>\n$/g,''),'base64'),kopf=b.slice(0,4096).toString('latin1');
+      const moov=b.indexOf('moov'),mdat=b.indexOf('mdat');
+      check(typ==='video/mp4'&&b.slice(4,8).toString()==='ftyp'&&kopf.includes('avc1')&&!b.includes('mp4a')&&moov>0&&moov<mdat,'Der Film ist eine stumme H.264-MP4 mit Anfang vorn (spielt schon beim Laden)',{typ,kb:Math.round(b.length/1024),moov,mdat});
+      check(b.length>150e3&&b.length<1.5e6,'Der Film ist weder leer noch zu groß für die Spiel-Datei',{kb:Math.round(b.length/1024)})}}
   L.done();
 })().catch(e=>{console.error(e);process.exit(1)});
