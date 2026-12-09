@@ -10,14 +10,14 @@
    "impressum": "",
    "datenschutz": ""
   },
-  "stand": "08.12.2026",
+  "stand": "09.12.2026",
   "autor": "Kaliber96"
  },
  "spiele": [
   {
    "id": "blechduell",
    "name": "Blechduell",
-   "version": "0.36.0-beta",
+   "version": "0.36.1-beta",
    "text": {
     "de": "Roboter-Arena-Shooter: Runde für Runde aufrüsten oder im Deathmatch alles geben – gegen Bots, im Team, online mit Freunden oder gemeinsam gegen Zombies.",
     "en": "Robot arena shooter: upgrade round by round or go all in at deathmatch – against bots, in teams, online with friends or together against zombies."
@@ -41,8 +41,8 @@
    "dateien": [
     {
      "pfad": "index.html",
-     "sha256": "81a5f01596a396053652df5199c9ff92231b49f794957951e966b85906d885b0",
-     "groesse": 2352991
+     "sha256": "e9af0a60a1d45924dc7a9962555445528a5949b2d4541265f60327d35140c4b5",
+     "groesse": 2353219
     },
     {
      "pfad": "kachel.jpg",
