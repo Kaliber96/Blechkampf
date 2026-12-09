@@ -180,5 +180,18 @@ const abstand=r=>Math.hypot(r[0].px-r[1].px,r[0].pz-r[1].pz);
       await p.keyboard.press('Enter');const fertig=await warte(p,()=>!document.querySelector('#splash'),null,10000);
       check(fertig&&(await t.ov()).includes('menu'),'Tippen: der Film läuft aus, danach ist das Menü da',await t.ov());
       check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}}
+  // 14) Wie auf dem iPhone (Safari): Ein Video wird dort erst über die Metadaten hinaus geladen, wenn play() gerufen wurde – readyState bleibt bei 1, bis das Spiel selbst abspielt.
+  //     Früher wartete das Spiel auf readyState 3, rief nie play() und fiel nach 4 s aufs 3D-Intro zurück (gemeldet von Kaliber96 am iPhone, 0.41.0). Hier wird dieses Verhalten nachgestellt.
+  {const t=await L.open({vp:{width:960,height:540},film:true,init:()=>{
+      const d=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'readyState'),pl=HTMLMediaElement.prototype.play;window.__plays=0;
+      Object.defineProperty(HTMLMediaElement.prototype,'readyState',{get(){const r=d.get.call(this);return this.__pl?r:Math.min(r,1)}});
+      HTMLMediaElement.prototype.play=function(){this.__pl=1;window.__plays++;return pl.apply(this,arguments)}}});const p=t.p;
+    const h264=await p.evaluate(()=>!!document.createElement('video').canPlayType('video/mp4; codecs="avc1.64001F"'));
+    if(!h264){check(true,'Wie auf dem iPhone: übersprungen – dieser Browser spielt kein H.264');await t.close()}
+    else{
+      check(await warte(p,()=>{const v=document.querySelector('.sp-vid');return v&&v.paused&&Math.abs(v.currentTime-137/24)<.12&&document.querySelector('#splash').classList.contains('ready')},null,40000),'Wie auf dem iPhone (Video lädt erst nach play()): Der Film startet von selbst und läuft bis zum Standbild',await p.evaluate(()=>({plays:window.__plays,cls:document.querySelector('#splash')&&document.querySelector('#splash').className,ct:document.querySelector('.sp-vid')&&document.querySelector('.sp-vid').currentTime})));
+      const z=await p.evaluate(()=>({vid:document.querySelector('#splash').classList.contains('vid'),d3:document.body.classList.contains('intro3d'),plays:window.__plays}));
+      check(z.vid&&!z.d3&&z.plays>=1,'Es bleibt beim Film (kein Rückfall aufs 3D-Intro), das Spiel hat selbst abgespielt',z);
+      check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}}
   L.done();
 })().catch(e=>{console.error(e);process.exit(1)});

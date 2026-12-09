@@ -1,5 +1,23 @@
 # Änderungsprotokoll
 
+## 0.41.1-beta – Intro-Film startet jetzt auch auf dem iPhone
+
+**Anlass:** Kaliber96 sah am iPhone (App vom Home-Bildschirm, quer, ohne Stromsparmodus) nach 0.41.0 weiter nur das alte 3D-Intro mit den Robotern, nicht den Film.
+
+**Ursache (nachgestellt, am echten iPhone nicht bestätigt):** Das Spiel wartete mit dem Abspielen, bis der Browser genug Filmdaten geladen hatte (`readyState` 3). Safari auf dem iPhone lädt ein Video aber erst über die Metadaten hinaus,
+wenn jemand `play()` ruft – es kam also nie genug Daten, das Spiel rief nie `play()` und gab nach 4 s auf (Rückfall aufs 3D-Intro). Auf dem PC passierte das nicht, weil Chrome die Daten von selbst lädt.
+
+**Was sich ändert**
+- Das Spiel ruft `play()` jetzt selbst, sobald die Schrift bereit ist (spätestens 1,2 s nach dem ersten Bild), ohne auf Filmdaten zu warten. Der Zeitplan hängt weiter am echten Stand des Films (`currentTime`), das Aufgeben kommt erst, wenn der Film 7 s nach dem Start nicht läuft (oder das Abspielen abgelehnt wird).
+- Sonst unverändert (Film, Schriftzug, Töne, Ersatz durch das 3D-Intro im Hochformat, bei „Bewegung reduzieren“ und ohne H.264).
+
+**Geprüft**
+- Neu in `tests/intro.js` (Abschnitt 14): stellt das iPhone-Verhalten nach (`readyState` bleibt bei 1, bis `play()` gerufen wurde). Vor der Änderung schlug die Prüfung fehl (`play()` nie gerufen, Rückfall aufs 3D-Intro) – nach der Änderung läuft der Film bis zum Standbild. `tests/lib.js` hat dafür die Option `opts.init`.
+- Gleiches Verhalten an der echten Seite 0.41.0 mit Chrome nachgestellt: Rückfall aufs 3D-Intro (so wie am iPhone gemeldet).
+
+**Nicht geprüft**
+- Echtes iPhone und Safari (in der Cloud gibt es keinen WebKit-Browser). Ob der Film dort nach dieser Änderung läuft, muss Kaliber96 am Handy bestätigen. Nötig: Die App vom Home-Bildschirm einmal ganz schließen und neu öffnen (die neue Fassung wird im Hintergrund geladen).
+
 ## 0.41.0-beta – Intro: ein in Blender gerechneter Film statt der Live-3D-Szene
 
 **Anlass:** Kaliber96: „Kannst du das Intro vom Spiel mit Blender geiler machen, mit Effekten, smoothen Animationen, wo man die 2 Spieler sieht (oder mehr), wie die kurz kämpfen, 3–5 Sekunden lang, und am Ende kommt der Schriftzug Blechduell und dann ein smoother Übergang ins Spiel.“ – und auf Nachfrage ausdrücklich: „nein, bau mit Blender“.

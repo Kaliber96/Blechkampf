@@ -33,6 +33,8 @@ exports.open=async function(opts={}){
   // Der Merker liegt bewusst in localStorage: sessionStorage überlebt das Neuladen einer file://-Seite nicht zuverlässig.
   await p.addInitScript(ls=>{if(!localStorage.getItem('_bdtest')){localStorage.setItem('_bdtest','1');localStorage.setItem('bd-swwarn','1');for(const k in ls)localStorage.setItem(k,ls[k])}},opts.ls||{});
   if(opts.txs)await p.addInitScript(v=>{window.__TXS=v},opts.txs);
+  // opts.init: eigenes Skript, das vor dem Spiel in der Seite läuft (z. B. um das Verhalten eines anderen Browsers nachzustellen)
+  if(opts.init)await p.addInitScript(opts.init);
   // opts.ohneFangen: Die Maus wird nie gefangen (requestPointerLock schlägt fehl wie in einem Browser, der es nicht erlaubt). Für Tests mit
   // mehreren Spielfenstern gleichzeitig: Der Testbrowser ohne Bildschirm erzeugt bei gefangener Maus Hunderte künstliche Mausbewegungen pro
   // Sekunde, die sich auf dem voll ausgelasteten Rechner im Speicher stauen. Gemessen mit 0.26 und genauso mit 0.25: Das Gast-Fenster wuchs
