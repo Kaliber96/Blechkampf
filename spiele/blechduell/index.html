@@ -8716,21 +8716,12 @@ function frMe(){rrWeek();return{t:'me',c:frCode(),n:myName(),lv:curLv().l,rk:myR
 function frUpsert(d){if(!d||typeof d.c!=='string'||!/^[A-Z0-9]{6}$/.test(d.c)||d.c===frCode())return null;let f=FR.list.find(x=>x.c===d.c);if(!f){f={c:d.c,n:'?',lv:1,rk:0};FR.list.push(f)}
   if(typeof d.n==='string')f.n=cleanName(d.n)||f.n;f.lv=clamp(+d.lv||f.lv||1,1,999);f.rk=clamp(+d.rk||0,0,15);if(d.wk!=null)wrUp(f,d.wk,d.rr);f.t=Date.now();frSave();return f}
 function frSend(c,m){try{if(c&&c.open)c.send(m)}catch(e){}}
-const PEERCFG={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:'turn:eu-0.turn.peerjs.com:3478',username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'}};
+const PEERCFG={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'],username:'4802c6c7eee1da77f4932cf5',credential:'czLm0Tj7iHytRKIk'}],sdpSemantics:'unified-plan'}};
 /* Umweg-Server (TURN): Manche Netze lassen keine direkte Verbindung zwischen zwei Geräten zu (Mobilfunk, manche Kabel- und Glasfaseranschlüsse,
-   Schul- und Firmennetze). Dann läuft die Verbindung über einen Umweg-Server. Bis 0.29 standen hier zwei kostenlose Server ohne Anmeldung. Einer davon
-   (Open Relay mit festem Namen und Kennwort) verlangt inzwischen ein eigenes Konto – im Verbindungstest stand deshalb „nicht verfügbar“. Seit 0.30:
-   - RELAY_EIGEN: Platz für einen eigenen Umweg-Dienst des Spiels. Name und Kennwort eines solchen Dienstes stehen immer lesbar im Spiel, das ist so
-     vorgesehen (der Browser jedes Spielers braucht sie). Noch leer.
-   - Open Relay über den Schlüssel, den der Anbieter für zeitlich begrenzte Zugänge veröffentlicht hat. Der Zugang wird im Browser berechnet
-     (Name = Ablaufzeit, Kennwort = Prüfsumme daraus) und alle 6 Stunden erneuert. Reserve ohne Gewähr. */
-const RELAY_EIGEN=null,RELAY={n:0,e:null};
-async function relayAuf(){try{const L=PEERCFG.config&&PEERCFG.config.iceServers;if(!Array.isArray(L))return;if(RELAY_EIGEN&&!L.includes(RELAY_EIGEN))L.push(RELAY_EIGEN);
-    if(!(window.crypto&&crypto.subtle&&window.TextEncoder))return;const h='staticauth.openrelay.metered.ca',u=(Math.floor(Date.now()/1000)+172800)+':blechduell',te=new TextEncoder();
-    const k=await crypto.subtle.importKey('raw',te.encode('openrelayprojectsecret'),{name:'HMAC',hash:'SHA-1'},false,['sign']),sg=new Uint8Array(await crypto.subtle.sign('HMAC',k,te.encode(u)));
-    let b='';for(const x of sg)b+=String.fromCharCode(x);const e={urls:['turn:'+h+':80','turn:'+h+':443?transport=tcp','turns:'+h+':443?transport=tcp'],username:u,credential:btoa(b)},i=L.indexOf(RELAY.e);
-    if(i>=0)L[i]=e;else L.push(e);RELAY.e=e;RELAY.n++}catch(e){}}
-relayAuf();setInterval(relayAuf,6*3600e3);
+   Schul- und Firmennetze). Dann läuft die Verbindung über einen Umweg-Server. Seit 0.37.1 ist das ein eigenes Konto des Spiels beim Anbieter Metered
+   (letzter Eintrag in PEERCFG, vier Wege: UDP und TCP auf Port 80, UDP auf 443, verschlüsselt auf 443). Name und Kennwort stehen lesbar im Spiel – das ist so
+   vorgesehen, der Browser jedes Spielers braucht sie. Neues Kennwort beim Anbieter → hier eintragen. Die kostenlosen Server von PeerJS und Open Relay
+   (bis 0.37.0) antworteten im Dezember 2026 nicht mehr und sind entfernt. */
 function frStart(){if(typeof Peer!=='function'){frRoomStart();return}if(FR.peer)return;let pr;try{pr=new Peer(FPFX+frCode(),PEERCFG)}catch(e){return}FR.peer=pr;
   pr.on('open',()=>{FR.ok=true;FR.dup=false;FR.tries=0;if($('#friends').classList.contains('on'))renderFriends();if(FR.list.length)setTimeout(frPingAll,900)});
   pr.on('error',e=>{const ty=e&&e.type;if(ty==='peer-unavailable'){const id=sigUnav(e);if(id)for(const k in FR.wait)if(FR.wait[k].id===id)FR.wait[k].fin(null);return}if(ty==='unavailable-id'||ty==='network'||ty==='server-error'||ty==='socket-error'||ty==='socket-closed'){FR.ok=false;FR.dup=ty==='unavailable-id'&&(FR.tries|0)>4;try{pr.destroy()}catch(x){}if(FR.peer===pr)FR.peer=null;FR.tries=(FR.tries|0)+1;setTimeout(frStart,Math.min(30000,4000*FR.tries))}});
@@ -9233,7 +9224,7 @@ $('#gfxLostR').addEventListener('click',()=>location.reload());
 $('#gfxLostS').addEventListener('click',()=>{opt.gfx=opt.gfx==='ultra'?'hoch':'schnell';saveOpt();location.reload()});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.37.0-beta';
+const VERSION='0.37.1-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});
