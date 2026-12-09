@@ -58,9 +58,11 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Kiste: Ein Tipper zählt erst, wenn der gezeigte Gewinn aufgedeckt ist (`BX.auf`), spätestens nach 2,5 s. Tests tippen deshalb erst nach dem Aufdecken weiter.
 - Titan-Kiste (seit 0.35): Seltenheit je Teil in `boxItem` (40/50/10 % legendär/episch/selten), seit 0.36.1 zählen Skins und Waffenskins im Topf dreifach (auch in `boxTop`), 60 % der Plätze sind Teile; ist nichts mehr übrig, gibt `boxRoll` je leerem Platz 15–30 Juwelen.
   Geprüft in `tests/belohnung.js` (Abschnitt 22, Anteile über 300 Kisten – Grenzen mit Abstand zum Zufall wählen).
-- Kisten-Arena (seit 0.38): Solange eine Kiste offen ist, baut `kaAuf` eine Halle in der Kistenfarbe (Kuppel, Fackeln, Leuchtring, Sechseck-Sockel) und blendet den Drehteller der Garage aus;
-  `kaZu` gibt alles frei. Nach dem Aufspringen Rundfahrt (`BX.ph==='show'`, `KADUR`): `kaBau` stellt Sockel mit möglichen Gewinnen auf (`kaPool`, nie Gewinne der Kiste),
-  die Kamera kreist (`KA.orb`, `KA.sw` in `bx3Render`), ein Tipper überspringt (`bxSchauAus`). Beim Schließen Fernseher-Blende `#bxWipe`. Geprüft in `tests/kiste.js`.
+- Kisten-Arena (seit 0.38, Rundfahrt mit Halt seit 0.40): Solange eine Kiste offen ist, baut `kaAuf` eine Halle in der Kistenfarbe (Kuppel, Fackeln, Leuchtring, Sechseck-Sockel) und blendet den Drehteller der Garage aus;
+  `kaZu` gibt alles frei. Nach dem Aufspringen Rundfahrt (`BX.ph==='show'`, Zeiten `KAT1`–`KAT3` von der Uhr `KA.t0`, nicht von der Bildzahl): `kaBau` stellt Sockel auf – mögliche Gewinne (`kaPool`, nie Gewinne der Kiste)
+  plus der wertvollste echte Gewinn (`kaWin`, `bxVal`) an zufälliger Stelle (`KA.th`). Die Kamera läuft wie beim Roulette aus (`kaEase`) und hält genau vor ihm (`KA.orb`, `KA.pi` in `bx3Render`), dann Lichtsäule, Druckwelle
+  und Funken (`kaPost`), Flug in die Kiste; danach kommen die Gewinne wie bisher aus der Kiste. Kinoleisten `#bxLb`, ein Tipper überspringt (`bxSchauAus`). Beim Schließen Fernseher-Blende `#bxWipe`.
+  Geprüft in `tests/kiste.js` (die Uhr der Fahrt wird dort mit `window.__kaTs` angehalten). Tests, die eine Kiste öffnen, warten bis zu 4,6 s länger auf den ersten Gewinn.
 - Zombies, Vorrat und Getränke (seit 0.39): Jede Waffe außer der Startpistole (Nr. 1) hat einen Vorrat an Ersatz-Magazinen (`ZRMAG` 8, Wunderwaffen `ZRMAGW` 5; `zResMax`). `p.zr` ist der Vorrat der gehaltenen Waffe
   (−1 = unbegrenzt), `p.zrm` merkt ihn je Waffe (`zResSave` beim Wechseln); Nachladen läuft über `zRefill`, ohne Vorrat startet `startReload` nicht. Auffüllen: gleiche Wandwaffe nochmal kaufen (halber Preis, `zmPrice(c,p)`),
   Aufrüster, gleiche Waffe aus der Wunderkiste, Abwurf „Munitionskiste“ (`ZDROP` Nr. 5). Getränke: Reihenfolge des Kaufs = Reihenfolge der Schlüssel in `p.zp` (`zpOrd`), ein fünftes ersetzt das älteste, ein eigenes wirft man mit zwei

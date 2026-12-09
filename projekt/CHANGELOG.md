@@ -1,5 +1,34 @@
 # Änderungsprotokoll
 
+## 0.40.0-beta – Kiste: Die Kamera fährt wie beim Roulette los und hält vor dem wertvollsten Gewinn
+
+**Anlass:** Kaliber96: „Kannst du danach noch die Kisten-Animation machen wie in einem AAA-Spiel-Titel, mit smoothen Animationen und Effekten, und die Kamera soll stoppen bei dem, was man bekommt und am meisten Wert hat.“
+
+**Was sich ändert (nach dem Aufspringen des Deckels)**
+- **Der wertvollste echte Gewinn steht jetzt auf einem der Sockel** (an einer zufälligen Stelle zwischen den anderen). Bis 0.39 standen dort nur mögliche Gewinne, nie ein echter. Die übrigen Gewinne der Kiste bleiben eine Überraschung
+  und kommen wie bisher einzeln aus der Kiste. Als „wertvollster“ gilt: zuerst die Seltenheit (Juwelen: ab 50 episch, ab 100 legendär), bei Gleichstand Teile vor Juwelen vor Pass-Punkten vor Münzen, dann der spätere.
+- **Kamerafahrt:** Die Kamera startet sanft, kreist schnell und läuft dann wie beim Roulette aus (1 bis 2 Runden, rund 3 Sekunden); das Licht springt dabei mit Ticken von Sockel zu Sockel, am Ende immer langsamer.
+  Sie hält genau vor dem Sockel mit dem Hauptgewinn. Bis 0.39 fuhr sie einmal im Kreis und stand wieder am Anfang.
+- **Halt (rund 1,2 Sekunden):** Kamera fährt dichter heran, Aufprall-Ton, Lichtsäule, Druckwelle über den Boden, Funken, Bildwackeln und Blitz bei epischen und legendären Gewinnen. Der Gewinn wächst und schwebt, das Licht der
+  Kiste wandert auf ihn, die übrigen Sockel werden dunkel.
+- **Danach** (rund 0,5 Sekunden) fliegt der Gewinn in die Kiste (Sog-Ton, die Kiste federt), die Kamera fährt zurück, die Sockel versinken – und die Gewinne kommen wie gewohnt aus der Kiste, der beste zuletzt.
+- **Kinoleisten** oben und unten, solange die Kamera fährt.
+- Ein Tipper überspringt weiterhin alles (nach 0,45 s); die ganze Fahrt dauert sonst rund 4,6 Sekunden (vorher 2,2).
+- Kleiner Fehler aus 0.38 behoben: Fuhr die Kamera dicht an einer Fackel vorbei, füllte deren Schein das halbe Bild (rosa Fläche). Nah an der Kamera blendet er jetzt aus.
+- Die Zeiten der Fahrt kommen von der Uhr, nicht von der Bildzahl: Auf langsamen Geräten ruckelt es, aber die Fahrt endet pünktlich und der Halt liegt immer auf dem richtigen Sockel.
+
+**Geprüft**
+- `tests/kiste.js` (überarbeitet, 28 Prüfungen): Wertreihenfolge (fünf Fälle), Auslauf-Kurve (sanfter Start, immer vorwärts, endet bei 100 %), Hauptgewinn steht genau einmal auf den Sockeln und kein anderer Gewinn,
+  Kamerawinkel mitten in der Fahrt, Halt genau vor dem Hauptgewinn (Winkelfehler < 0,01), Lichtsäule, Druckwelle, Funken, Licht, Ton, Gewinn wächst und die anderen werden dunkel, Flug in die Kiste, Kinoleisten
+  an und aus, Überspringen, Aufräumen. Die Uhr der Fahrt wird dafür angehalten (der Testbrowser rechnet langsam). Mit 0.39 schlagen vier Prüfungen fehl, danach bricht der Test ab.
+- `tests/belohnung.js` (77), `speicher.js` (34), `controller.js` (84), `altgeraete.js` (14), `modi.js` (138): alle bestanden, ohne Änderung an diesen Tests.
+- Fotos am PC (1280×720) und am Handy (844×390) von acht Zeitpunkten der Fahrt.
+
+**Nicht geprüft**
+- Wie flüssig die Fahrt auf echten Handys läuft (zusätzlich eine Lichtsäule, Funken und ein Ring – aber kein neues Licht in der Szene) und wie sie sich anfühlt; die Zeiten (`KAT1`–`KAT3`) lassen sich leicht ändern.
+- Ton auf echten Geräten (zwei neue Töne `bxlock`, `bxsuck`).
+- Dass die „Roulette“-Fahrt bei Kisten mit nur Münzen (Blechkiste ohne Teil) als Spannung taugt – dort hält die Kamera auf den Münzen.
+
 ## 0.39.0-beta – Zombies: Munition mit Vorrat und zum Nachkaufen, Getränke beschrieben, ersetzbar und wegwerfbar
 
 **Anlass:** Kaliber96: „Wenn man Zombies spielt, hat man irgendwann gegen Runde 15 zu viel Geld und weiß nicht wohin damit. Mehr Sachen hinzu, z. B. Muni kaufen
