@@ -23,6 +23,7 @@
   an und aus, Überspringen, Aufräumen. Die Uhr der Fahrt wird dafür angehalten (der Testbrowser rechnet langsam). Mit 0.39 schlagen vier Prüfungen fehl, danach bricht der Test ab.
 - `tests/belohnung.js` (77), `speicher.js` (34), `controller.js` (84), `altgeraete.js` (14), `modi.js` (138): alle bestanden, ohne Änderung an diesen Tests.
 - Fotos am PC (1280×720) und am Handy (844×390) von acht Zeitpunkten der Fahrt.
+- Voller `npm test` (alle Prüfdateien nacheinander): 1395 Prüfungen bestanden, keine fehlgeschlagen.
 
 **Nicht geprüft**
 - Wie flüssig die Fahrt auf echten Handys läuft (zusätzlich eine Lichtsäule, Funken und ein Ring – aber kein neues Licht in der Szene) und wie sie sich anfühlt; die Zeiten (`KAT1`–`KAT3`) lassen sich leicht ändern.
