@@ -1,0 +1,27 @@
+var myPeerConnection = new RTCPeerConnection({
+  iceServers: [
+    {
+      urls: "stun:stun.relay.metered.ca:80",
+    },
+    {
+      urls: "turn:global.relay.metered.ca:80",
+      username: "4802c6c7eee1da77f4932cf5",
+      credential: "czLm0Tj7iHytRKIk",
+    },
+    {
+      urls: "turn:global.relay.metered.ca:80?transport=tcp",
+      username: "4802c6c7eee1da77f4932cf5",
+      credential: "czLm0Tj7iHytRKIk",
+    },
+    {
+      urls: "turn:global.relay.metered.ca:443",
+      username: "4802c6c7eee1da77f4932cf5",
+      credential: "czLm0Tj7iHytRKIk",
+    },
+    {
+      urls: "turns:global.relay.metered.ca:443?transport=tcp",
+      username: "4802c6c7eee1da77f4932cf5",
+      credential: "czLm0Tj7iHytRKIk",
+    },
+  ],
+});
