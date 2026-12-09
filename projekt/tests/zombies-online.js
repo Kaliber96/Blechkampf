@@ -55,6 +55,16 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
   check(bewegt>0,'Zombies bewegen sich beim Gast',{bewegt,von:gast2.length});
   check(ab2.length>0&&Math.max(...ab2)<220,'… und bleiben dabei beim Gastgeber-Stand',{groessterAbstand:Math.max(0,...ab2)});
 
+  console.log('\n4 · Vorrat und Getränke beim Gast (seit 0.39)');
+  // Der Gastgeber rechnet Vorrat und Getränke; der Gast bekommt sie im Schnappschuss (Felder 31 und 32) und zeigt sie an.
+  await leben();
+  await A.p.evaluate(()=>{const rp=__T.G().players.find(q=>q.remote);__T.zm.Give(rp,4);rp.zr=77;rp.zp={stam:1,jug:1};__T.zm.Apply(rp,true)});
+  const vg=await wait(B.p,()=>{const m=__T.me();return m.zr===77&&Array.isArray(m.zpo)&&m.zpo.join()==='4,0'?{zr:m.zr,zpo:m.zpo,ammo:m.ammo,mask:m.zpm}:null},12000);
+  check(!!vg,'Der Gast sieht den Vorrat (77) und die Reihenfolge seiner Getränke (Sprinter-Sirup, Panzer-Pils)',vg);
+  await A.p.evaluate(()=>{const rp=__T.G().players.find(q=>q.remote);rp.zr=-1+0;rp.zdel={k:0,t:__T.G().time+30}});
+  const vg2=await wait(B.p,()=>{const m=__T.me();return m.zr===-1&&(m.zpm&64)?{zr:m.zr,mask:m.zpm}:null},12000);
+  check(!!vg2,'Der Gast sieht „unbegrenzt“ (−1) und die Vormerkung zum Wegwerfen (Bit 64)',vg2);
+
   const errs=[...A.errs,...B.errs];if(errs.length)console.log('\n'+errs.slice(0,6).join('\n'));
   check(errs.length===0,'keine Fehlermeldungen bei Gastgeber und Gast',errs.slice(0,3));
   await A.close();await B.close();try{srv.close&&srv.close()}catch(e){}

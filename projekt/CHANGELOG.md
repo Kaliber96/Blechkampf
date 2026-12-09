@@ -1,5 +1,44 @@
 # Änderungsprotokoll
 
+## 0.39.0-beta – Zombies: Munition mit Vorrat und zum Nachkaufen, Getränke beschrieben, ersetzbar und wegwerfbar
+
+**Anlass:** Kaliber96: „Wenn man Zombies spielt, hat man irgendwann gegen Runde 15 zu viel Geld und weiß nicht wohin damit. Mehr Sachen hinzu, z. B. Muni kaufen
+zwischendurch, und dass die Fähigkeiten kurz beschrieben werden, also nach dem Strom anschalten, und dass man sie löschen oder austauschen kann.“
+
+**Munition**
+- Jede Waffe außer der Startpistole hat jetzt einen Vorrat: 8 Ersatz-Magazine (Wunderwaffen: 5). Nachladen füllt das Magazin aus dem Vorrat. Ist er leer, lädt die Waffe nicht mehr nach.
+  Die Startpistole hat immer genug, damit man nie ganz ohne Waffe dasteht.
+- Der Vorrat steht oben rechts in der Waffenanzeige („Vorrat 64“, gelb, bei 0 rot). Bei leerem Vorrat und leerem Magazin steht unter dem Fadenkreuz „Keine Munition – kaufen!“.
+  Die Magazin-Striche in der Waffenanzeige entfallen dann (kein Platz für beides). Für die Startpistole bleibt alles wie bisher.
+- Jede Waffe merkt sich beim Wechseln ihr Magazin und ihren Vorrat.
+- Wieder auffüllen (das ist die neue Möglichkeit, Punkte auszugeben):
+  - **An der Wand eine Waffe nochmal kaufen, die man schon hat:** halber Preis, Magazin und Vorrat wieder voll („Munition auffüllen: MP5 · 500“). Ist alles voll, kostet es nichts.
+    Am Handy heißt der Knopf dann MUNI statt KAUFEN.
+  - Aufrüster: füllt die aufgerüstete Waffe auch auf. Dieselbe Waffe nochmal aus der Wunderkiste: Vorrat wieder voll.
+  - Neuer Abwurf **Munitionskiste** (orange, mit Patronen): füllt für alle Mitspieler alle Waffen.
+
+**Getränke**
+- Am Automaten steht, sobald der Strom an ist, eine kurze Beschreibung („+22 % Lauftempo“) über dem Kaufhinweis.
+- Hat man vier Getränke, ersetzt das nächste das älteste. Der Hinweis sagt vorher, welches („Sprinter-Sirup trinken · 2.000 (ersetzt Panzer-Pils)“).
+  Bis 0.38 kam hier nur „Maximal 4 Getränke“. Verliert man Panzer-Pils, sinken auch die Lebenspunkte auf den neuen Höchstwert.
+- Wegwerfen: Am Automaten eines Getränks, das man hat, zeigt der Hinweis „… hast du · wegwerfen“. Ein erster Tipp merkt es nur vor („Nochmal drücken: … wegwerfen“, orange, 4 Sekunden),
+  der zweite wirft es weg. So geht aus Versehen nichts verloren. Am Handy heißt der Knopf dann WEG.
+
+**Online:** Der Gastgeber rechnet Vorrat und Getränke. Im Schnappschuss kommen zwei Felder dazu (Vorrat, Reihenfolge der Getränke), die Maske der Getränke hat ein Bit mehr (Vormerkung zum Wegwerfen).
+
+**Geprüft**
+- `tests/vorrat.js` (neu, 28 Prüfungen): Vorrat der Startpistole und anderer Waffen; Nachladen aus dem Vorrat (voll, teilweise, leer); Wechseln; Kaufen zum halben Preis, „voll“, zu wenig Punkte;
+  Wunderkiste, Aufrüster, Munitionskiste; Beschreibung am Automaten; fünftes Getränk ersetzt das älteste (Preis, Lebenspunkte, Hinweis); Wegwerfen mit zwei Tipps und Ablauf der Vormerkung; englischer Hinweis.
+  Mit 0.38 schlagen die ersten fünf Prüfungen fehl, danach bricht der Test ab.
+- `tests/zombies-online.js` (Abschnitt 4, neu): Der Gast sieht Vorrat, Reihenfolge der Getränke und die Vormerkung. Mit 0.38 schlagen beide Prüfungen fehl.
+- Fotos am PC (1280×720) und am kleinen Handy (568×320, mit Berührung).
+
+**Nicht geprüft**
+- Ob die Menge an Munition sich beim Spielen gut anfühlt (8 Ersatz-Magazine, halber Preis). Das ist eine Schätzung; sie lässt sich leicht ändern (`ZRMAG`, `ZRMAGW`, `zmPrice`).
+- Beim Gast zeigt der Kaufhinweis „Munition voll“ nur für die gehaltene Waffe richtig an (die Vorräte der anderen Waffen kennt nur der Gastgeber); bezahlt wird immer beim Gastgeber.
+- Die Meldungen („Munition ist voll“, „Nochmal drücken …“) erscheinen nur beim Spieler am Gastgeber-Gerät, nicht auf dem Gast-Gerät; der Hinweis am Automaten zeigt es dem Gast dafür auch.
+- Echte Handys und Ton.
+
 ## 0.38.0-beta – Kisten: eigene Arena, Rundfahrt über mögliche Gewinne, Fernseher-Blende
 
 **Anlass:** Kaliber96 schickte ein Video einer Kisten-Animation: „Kannst du Kisten so ähnlich animieren wie in dem Video hier“.
