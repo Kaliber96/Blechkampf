@@ -1,11 +1,11 @@
 // Feinschliff zu 0.30: Ruckeln im Raketenkrieg, Tasten in Hinweisen, Kreiselklingen, Schrott für zerstörte Bauwerke, Umweg-Server für Online.
 // Mit 0.29 schlagen 19 der 28 Prüfungen fehl. Es bestehen dort nur die Gegenproben, die Zeilen „… startet“ und „keine Fehler“.
-const L=require('./lib'),{check,done}=L;const crypto=require('crypto');
+const L=require('./lib'),{check,done}=L;
 const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',gfx:'schnell'};
 // Nur in der Test-Kopie: Zugriff auf Simulation, Kugeln, Menütext, Sprache, Tastenbelegung und die Effekte des Raketenkriegs
 const ACC='MAPS,sim:dt=>sim(dt),mkB:(p,a,x,y)=>mkBullet(p,a,x,y),pause:v=>togglePause(v),sync:()=>syncMenu(),lang:l=>setLang(l),kbBuild:()=>kbBuild(),PAD,'+
   'tip:()=>rkWsTip().txt,R3:()=>({RK3,rk3Shock,rk3Beam,rk3ArcMesh,rk3FireDisc,rk3Mark,rkPS,rk3DropM,rk3Liv,rk3Geo,pooled,scene,THREE}),warm:()=>vorwaermen(scene),progs:()=>renderer.info.programs.length,wallAt:(x,y,r,h)=>wallAt(x,y,r,h),dim:()=>({W,H}),'+
-  'hb:(b,a,p,r)=>rkHurtB(b,a,p,r),PEERCFG:()=>PEERCFG,nt:()=>netTest(),relayAuf:()=>(typeof relayAuf==="function"?relayAuf():null),';
+  'hb:(b,a,p,r)=>rkHurtB(b,a,p,r),PEERCFG:()=>PEERCFG,nt:()=>netTest(),';
 const pat=s=>s.replace('window.__T={','window.__T={'+ACC);
 const open=async(o)=>{const t=await L.open(Object.assign({ls:{'blechduell-prog':JSON.stringify(PR),'blechduell-opt':JSON.stringify(OP)},patch:pat},o||{}));await L.toMenu(t);return t};
 const zz=ms=>new Promise(r=>setTimeout(r,ms)),fehler=[];
@@ -92,22 +92,22 @@ const zz=ms=>new Promise(r=>setTimeout(r,ms)),fehler=[];
   fehler.push(...t.errs);await t.close();
 
   console.log('\n5 · Online: Umweg-Server für Netze ohne direkte Verbindung');
-  // Bis 0.29 stand in der Liste ein Umweg-Server, dessen fester Zugang (Name und Kennwort für alle) abgeschaltet wurde. Im Verbindungstest stand
-  // deshalb „nicht verfügbar“, ohne Hinweis auf die Ursache. Seit 0.30 berechnet das Spiel einen zeitlich begrenzten Zugang, und der Test nennt
-  // die Antworten der Server. Der Zugang lässt sich nur auf einer gesicherten Seite berechnen – wie die echte Website eine ist.
-  // Grenze: Ob die Umweg-Server im Internet wirklich antworten, prüft dieser Test NICHT. Dafür braucht es ein Gerät im offenen Netz.
+  // Bis 0.37.0 standen hier kostenlose Umweg-Server (PeerJS, Open Relay). Eine Prüfung von einem Rechner im offenen Internet (Dezember 2026) ergab:
+  // keiner antwortet mehr – im Verbindungstest stand „nicht verfügbar“. Seit 0.37.1 nutzt das Spiel ein eigenes Konto beim Anbieter Metered.
+  // Grenze: Ob der Server im Internet wirklich antwortet, prüft dieser Test NICHT (von hier aus nicht erreichbar). Das wurde einmalig von
+  // einem GitHub-Rechner aus geprüft (Zweig netz-probe): alle vier Wege lieferten eine Verbindung, 100 von 100 Nachrichten kamen an.
   t=await open({https:true});await zz(400);
-  {const ice=await t.p.evaluate(()=>JSON.parse(JSON.stringify(__T.PEERCFG().config.iceServers))),adr=s=>[].concat(s.urls).join(' '),st=ice.find(s=>/staticauth\.openrelay/.test(adr(s)));
-   check(!ice.some(s=>s.username==='openrelayproject'),'Der abgeschaltete feste Zugang steht nicht mehr in der Liste',ice.map(adr));
-   const soll=st&&crypto.createHmac('sha1','openrelayprojectsecret').update(st.username).digest('base64'),rest=st?(parseInt(st.username)-Date.now()/1000)/3600:0;
-   check(!!st&&st.credential===soll,'Der zeitlich begrenzte Zugang ist richtig berechnet (Vergleich mit Node)');
-   check(rest>40&&rest<50,'Er gilt rund 48 Stunden',rest.toFixed(1)+' h');
-   const n=await t.p.evaluate(async()=>{await __T.relayAuf();await __T.relayAuf();return __T.PEERCFG().config.iceServers.length});
-   check(!!st&&n===ice.length,'Erneuern ersetzt den Eintrag, statt ihn zu verdoppeln',[ice.length,n]);
+  {const ice=await t.p.evaluate(()=>JSON.parse(JSON.stringify(__T.PEERCFG().config.iceServers))),adr=s=>[].concat(s.urls).join(' '),
+     m=ice.find(s=>/global\.relay\.metered\.ca/.test(adr(s))),wege=m?[].concat(m.urls):[];
+   check(!!m&&['turn:global.relay.metered.ca:80','turn:global.relay.metered.ca:80?transport=tcp','turn:global.relay.metered.ca:443','turns:global.relay.metered.ca:443?transport=tcp'].every(u=>wege.includes(u)),
+     'Der eigene Umweg-Server steht mit allen vier Wegen in der Liste (UDP, TCP, Port 443, verschlüsselt)',wege);
+   check(!!m&&typeof m.username==='string'&&m.username.length>8&&typeof m.credential==='string'&&m.credential.length>8,'Name und Kennwort sind eingetragen');
+   check(!ice.some(s=>/peerjs\.com|openrelay/.test(adr(s))),'Die toten kostenlosen Server stehen nicht mehr in der Liste',ice.map(adr));
+   check(ice.some(s=>/^stun:/.test(adr(s))),'Die Server für Direktverbindungen (STUN) bleiben',ice.map(adr).filter(x=>/^stun/.test(x)));
    await t.p.evaluate(()=>document.querySelector('#mpOnline').click());await zz(400);
    const r=await t.p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),e=document.querySelector('#netDg');await __T.nt();const de=e.innerText;__T.lang('en');await w(300);await __T.nt();await w(300);const en=e.innerText;__T.lang('de');return{de,en,o:__T.netLast()}});
-   check(!!r.o&&r.o.tn>=2&&Array.isArray(r.o.terr),'Verbindungstest zählt die Umweg-Adressen und merkt sich ihre Antworten',r.o&&{adressen:r.o.tn,antworten:r.o.terr});
-   if(r.o&&r.o.turn)console.log('    (Ein Umweg-Server antwortet von diesem Rechner aus: Die Zeile für die Fehlersuche entfällt, 2 Prüfungen übersprungen)');
+   check(!!r.o&&r.o.tn===4&&Array.isArray(r.o.terr),'Verbindungstest prüft genau die vier Wege des eigenen Servers',r.o&&{adressen:r.o.tn,antworten:r.o.terr});
+   if(r.o&&r.o.turn)console.log('    (Der Umweg-Server antwortet von diesem Rechner aus: Die Zeile für die Fehlersuche entfällt, 2 Prüfungen übersprungen)');
    else{check(/Für die Fehlersuche: \d+ Umweg-Adressen geprüft/.test(r.de),'Antwortet kein Umweg-Server, zeigt der Test eine Zeile für die Fehlersuche',r.de.trim().split('\n').pop());
      check(/For troubleshooting: \d+ relay addresses checked/.test(r.en)&&!/Fehlersuche|geprüft/.test(r.en),'Auf Englisch ebenso, ohne deutsche Reste',r.en.trim().split('\n').pop())}
    if(r.o&&r.o.srv)check(/reachable in \d\.\d s/.test(r.en),'Englisch: Die Zeit steht mit Punkt statt Komma da',(/reachable in [^\n]*/.exec(r.en)||[''])[0])}

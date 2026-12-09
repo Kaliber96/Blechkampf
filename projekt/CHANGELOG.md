@@ -1,5 +1,29 @@
 # Änderungsprotokoll
 
+## 0.37.1-beta – Online: eigener Umweg-Server für schwierige Netze
+
+**Anlass:** Im Verbindungstest stand bei „Umweg-Server für schwierige Netze“ ein rotes X. Zwischen manchen Netzen (Mobilfunk, manche Kabel- und Glasfaseranschlüsse,
+Schul- und Firmennetze) kam deshalb keine Verbindung zustande.
+
+**Ursache:** Eine Prüfung von einem Rechner im offenen Internet (GitHub, Zweig `netz-probe`) ergab: Keiner der kostenlosen Umweg-Server im Spiel antwortet mehr.
+Die Server von PeerJS gibt es nicht mehr. Open Relay leitet ins Leere und liefert keinen einzigen Umweg.
+
+**Änderung**
+- Das Spiel nutzt jetzt ein eigenes Konto von Kaliber96 beim Anbieter Metered, mit vier Wegen: UDP und TCP auf Port 80, UDP auf Port 443 und verschlüsselt auf Port 443.
+  Der letzte Weg kommt auch durch strenge Firmen- und Schulnetze.
+- Die toten Einträge (PeerJS, Open Relay) sind entfernt. Damit fallen auch die Anmeldedaten weg, die das Spiel alle 6 Stunden neu berechnet hat.
+- Name und Kennwort des Kontos stehen lesbar im Spiel. Das ist so vorgesehen: Der Browser jedes Spielers braucht sie.
+
+**Geprüft**
+- Von einem GitHub-Rechner aus: Alle vier Wege liefern einen Umweg. Über jeden Weg kam eine Verbindung zustande, die *nur* über den Umweg-Server laufen durfte.
+  Dabei kamen 100 von 100 Nachrichten an (Antwortzeit etwa 4 ms). Mit der ganzen Liste des Spiels gilt dasselbe.
+- `tests/feinschliff.js` Abschnitt 5 (neu): Der eigene Server steht mit allen vier Wegen in der Liste, die toten Einträge fehlen, und der Verbindungstest prüft genau
+  diese vier Wege. Mit 0.37.0 schlagen 3 Prüfungen fehl.
+
+**Nicht geprüft**
+- Echte Spiele zwischen zwei Geräten in verschiedenen Netzen. Der Testrechner hier erreicht den Umweg-Server nicht, und auf ihm steht im Verbindungstest weiter „nicht verfügbar“.
+- Wie lange das Datenvolumen des kostenlosen Kontos reicht. Das zeigt die Übersicht bei Metered.
+
 ## 0.37.0-beta – Mehrspieler: Matchlänge per Schieberegler bis 20 Minuten; Admin-Menü mit 7 neuen Kräften
 
 **Anlass:** Kaliber96: „Im Mehrspieler soll man bei Raketenkrieg und den anderen Schieberegler haben für die Matchlänge bis 20 min“ und „Im Admin-Menü sollen mehr Fähigkeiten rein“.
