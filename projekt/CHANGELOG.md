@@ -1,5 +1,25 @@
 # Änderungsprotokoll
 
+## 0.36.1-beta – Titan-Kiste: mehr epische und legendäre Skins
+
+**Anlass:** Kaliber96: „Aus der Titan-Kiste kommen kaum legendäre und epische Skins.“
+
+**Ursache:** Die Kiste wählte bisher gleichmäßig aus allen Teilen, die man noch nicht hat: Skins, Hüte, Waffenskins, Spuren, Abschuss-Effekte und Tänze. Nur gut die Hälfte der 10 Plätze brachte überhaupt ein Teil, der Rest Münzen oder Pass-Punkte. Wer schon viele Skins besitzt, bekam deshalb vor allem Hüte, Spuren und Tänze.
+
+**Änderung:**
+- Skins und Waffenskins zählen in der Titan-Kiste dreifach. Auch beim sicheren legendären Teil kommen sie öfter, wenn es kein Teil mehr gibt, das nur in der Titan-Kiste steckt.
+- 6 statt 5 von 10 Plätzen bringen ein Teil, dafür gibt es etwas weniger Münzen und Pass-Punkte.
+- An der Seltenheit ändert sich nichts: 40 % legendär, 50 % episch, 10 % selten. Wer schon alles hat, bekommt weiter Juwelen.
+
+**Gemessen (je 400 Kisten, epische und legendäre Skins / Waffenskins pro Kiste):**
+- Neues Konto: 2,1 / 1,8 → 2,7 / 2,6
+- Fortgeschritten (alles bis selten und die Hälfte von episch/legendär): 2,3 / 1,8 → 3,1 / 2,5
+- Fast alles (85 % von episch/legendär): 1,0 / 1,8 → 1,6 / 2,1
+
+**Tests:** `tests/belohnung.js` zählt epische und legendäre Skins und Waffenskins zusammen. Mit 0.36.0 sind es 3,8 bzw. 3,9 pro Kiste, die Prüfung schlägt fehl. Mit 0.36.1 sind es 5,2 bzw. 5,2, sie ist bestanden. Im Lauf mit 0.36.0 schlug außerdem „Tippen während des Aufladens überspringt nichts“ einmal fehl. Dieselbe Prüfung war im Gesamttest von 0.36.0 bestanden, daran hat sich nichts geändert.
+
+**Nicht geprüft:** Dein echter Spielstand – wie viel du schon besitzt, weiß ich nicht. Die Kiste kann nur Skins geben, die du noch nicht hast.
+
 ## 0.36.0-beta – Gun Game: Waffen in zufälliger Reihenfolge, neu dabei Raketenwerfer und Jagdgewehr
 
 **Anlass:**

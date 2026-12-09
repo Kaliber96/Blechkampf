@@ -56,7 +56,7 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   Texte, die Tasten nennen, brauchen eine Fassung für Controller (`gpBtn`, im Tutorial das Feld `gp`). Bei Änderungen daran: `node tests/controller.js`.
 - Esc im Hauptmenü schließt das oberste Fenster über denselben Knopf wie B am Controller (`GPBACK`, `escMenu`). Die Lobby ist ausgenommen.
 - Kiste: Ein Tipper zählt erst, wenn der gezeigte Gewinn aufgedeckt ist (`BX.auf`), spätestens nach 2,5 s. Tests tippen deshalb erst nach dem Aufdecken weiter.
-- Titan-Kiste (seit 0.35): Seltenheit je Teil in `boxItem` (40/50/10 % legendär/episch/selten); ist nichts mehr übrig, gibt `boxRoll` je leerem Platz 15–30 Juwelen.
+- Titan-Kiste (seit 0.35): Seltenheit je Teil in `boxItem` (40/50/10 % legendär/episch/selten), seit 0.36.1 zählen Skins und Waffenskins im Topf dreifach (auch in `boxTop`), 60 % der Plätze sind Teile; ist nichts mehr übrig, gibt `boxRoll` je leerem Platz 15–30 Juwelen.
   Geprüft in `tests/belohnung.js` (Abschnitt 22, Anteile über 300 Kisten – Grenzen mit Abstand zum Zufall wählen).
 - Admin-Menü, Konto eines Freundes (seit 0.35): `admLoad` fragt zweimal, dann per Ping; antwortet nur der Ping, steht „antwortet nicht aufs Admin-Menü“ (`admWhy`).
   `frMe` schickt die eigene Version mit (`v`). Geprüft in `tests/online.js` (12b; dort überhört Bens Spiel die Anfrage über `FR.peer.emit`).

@@ -6266,7 +6266,7 @@ const gems=()=>PROG.gems|0;
 const BPSEA=['Eiszeit','Neonnacht','Frühlingsschrott','Robo-Ostern','Maschinenmai','Sommerhitze','Turbo-Juli','Wüstensturm','Herbstwerk','Gruselblech','Nebelfabrik','Frost-Fabrik'];
 const BOXT={b:{n:'Blechkiste',drops:2,item:.12,coin:[25,70],c1:'#4aa8ff',c2:'#163569'},g:{n:'Große Kiste',drops:4,item:.18,coin:[40,110],c1:'#c77dff',c2:'#3b1a6e'},m:{n:'Mega-Kiste',drops:7,item:.26,coin:[60,160],c1:'#ffc23a',c2:'#7a3e04'},
   // Titan-Kiste: teuer (TBP), dafür 10 Teile, nur selten/episch/legendär, ein legendäres sicher, Juwelen sicher – und Skins, die es nur hier gibt (tb)
-  t:{n:'Titan-Kiste',drops:10,item:.5,coin:[200,500],c1:'#ff5a3a',c2:'#2a0c10'}},TBP={gem:250,coin:60000};
+  t:{n:'Titan-Kiste',drops:10,item:.6,coin:[200,500],c1:'#ff5a3a',c2:'#2a0c10'}},TBP={gem:250,coin:60000};
 // Tagesaufgaben: 20 Aufgaben in drei Stufen (t: 0 leicht, 1 mittel, 2 schwer). Jeden Tag gibt es je eine pro Stufe. Innerhalb einer Stufe
 // kommt jede Aufgabe einmal pro Durchgang dran (Durchgang = so viele Tage, wie die Stufe Aufgaben hat), die Reihenfolge wird je Durchgang neu gemischt.
 // Gezählt wird über die Statistik (k), Fortschritt = Stand jetzt minus Stand zu Tagesbeginn. Die Stufen nutzen verschiedene Werte, damit an einem Tag
@@ -6342,9 +6342,9 @@ function rwHtml(r){if(r.k==='c')return`<span class="rwi">${bpCoinIc(r.v)}</span>
 // dann selten – nie gewöhnlich oder ungewöhnlich (ist gar nichts mehr übrig, gibt es Juwelen, siehe boxRoll). Bis 0.34 rutschte die Suche bis hinunter zu
 // „gewöhnlich“: Wer schon viel besaß, bekam aus der teuren Kiste vor allem gewöhnliche Teile.
 function boxItem(k){const W=k==='t'?{c:0,u:0,r:10,e:50,l:40}:k==='m'?{c:28,u:30,r:24,e:12,l:6}:k==='g'?{c:40,u:30,r:18,e:9,l:3}:{c:52,u:28,r:14,e:5,l:1};let x=Math.random()*100,ra='c';for(const r of['l','e','r','u','c']){if(x<W[r]){ra=r;break}x-=W[r]}
-  const order=k==='t'?[ra,...['l','e','r'].filter(x=>x!==ra)]:['l','e','r','u','c'],start=k==='t'?0:order.indexOf(ra);for(let o=0;o<order.length;o++){const rr=order[(start+o)%order.length],pool=[];for(const c of CATS){const L=CATL[c.k]();for(let i=1;i<L.length;i++){if(L[i]&&(L[i].bp||(L[i].tb&&k!=='t')))continue;if(rarOf(c.k,i)===rr&&!ownsIt(c.k,i))pool.push({k:'i',t:c.k,i})}}if(pool.length)return pool[Math.floor(Math.random()*pool.length)]}return null}
-// Titan-Kiste: Ein legendäres Teil ist sicher – zuerst eines, das es nur in dieser Kiste gibt. Besitzt man schon alle legendären, entfällt es.
-function boxTop(){const a=[],b=[];for(const c of CATS){const L=CATL[c.k]();for(let i=1;i<L.length;i++){if(!L[i]||L[i].bp||ownsIt(c.k,i)||rarOf(c.k,i)!=='l')continue;(L[i].tb?a:b).push({k:'i',t:c.k,i})}}const p=a.length?a:b;return p.length?p[Math.floor(Math.random()*p.length)]:null}
+  const order=k==='t'?[ra,...['l','e','r'].filter(x=>x!==ra)]:['l','e','r','u','c'],start=k==='t'?0:order.indexOf(ra);for(let o=0;o<order.length;o++){const rr=order[(start+o)%order.length],pool=[];for(const c of CATS){const L=CATL[c.k]();for(let i=1;i<L.length;i++){if(L[i]&&(L[i].bp||(L[i].tb&&k!=='t')))continue;if(rarOf(c.k,i)===rr&&!ownsIt(c.k,i)){const o={k:'i',t:c.k,i};pool.push(o);if(k==='t'&&(c.k==='s'||c.k==='w'))pool.push(o,o)}}}if(pool.length)return pool[Math.floor(Math.random()*pool.length)]}return null}
+// Titan-Kiste: Skins und Waffenskins zählen im Topf dreifach (seit 0.36.1 – Wunsch: mehr epische und legendäre Skins). Ein legendäres Teil ist sicher – zuerst eines, das es nur in dieser Kiste gibt. Besitzt man schon alle legendären, entfällt es.
+function boxTop(){const a=[],b=[];for(const c of CATS){const L=CATL[c.k]();for(let i=1;i<L.length;i++){if(!L[i]||L[i].bp||ownsIt(c.k,i)||rarOf(c.k,i)!=='l')continue;const o={k:'i',t:c.k,i};(L[i].tb?a:b).push(o);if(!L[i].tb&&(c.k==='s'||c.k==='w'))b.push(o,o)}}const p=a.length?a:b;return p.length?p[Math.floor(Math.random()*p.length)]:null}
 const tbList=()=>{const o=[];for(const c of CATS){const L=CATL[c.k]();for(let i=1;i<L.length;i++)if(L[i]&&L[i].tb)o.push({t:c.k,i})}return o};
 // Seit 0.35: Hat man schon alles, was die Titan-Kiste an einem Teile-Platz geben könnte, gibt es dort 15–30 Juwelen (bis 0.34: Pass-Punkte oder Münzen –
 // wer fast alles besaß, bekam für 60.000 Münzen im Schnitt nur 1.250 Münzen, 32 Juwelen und Pass-Punkte).
@@ -9220,7 +9220,7 @@ $('#gfxLostR').addEventListener('click',()=>location.reload());
 $('#gfxLostS').addEventListener('click',()=>{opt.gfx=opt.gfx==='ultra'?'hoch':'schnell';saveOpt();location.reload()});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.36.0-beta';
+const VERSION='0.36.1-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});

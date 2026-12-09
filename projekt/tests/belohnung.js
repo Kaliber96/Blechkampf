@@ -1,6 +1,7 @@
 // Tests für Belohnungen: Coins im Einzelspieler, Zombies-Belohnung und die Wochenliga (Ranked).
 // Seit 0.35 (Abschnitt 22): Titan-Kiste mit mehr legendären und weniger seltenen Teilen; wer alles besitzt, bekommt als Ersatz viele Juwelen.
 //   Mit 0.34 schlagen diese 2 Prüfungen fehl.
+// Seit 0.36.1 (Abschnitt 22): Skins und Waffenskins kommen öfter aus der Titan-Kiste. Mit 0.36.0 schlägt diese 1 Prüfung fehl.
 // Aufruf: node tests/belohnung.js
 const L=require('./lib.js');const{check}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(150)}};
@@ -176,6 +177,12 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    // Seit 0.35 (Wunsch: „mehr epische und legendäre Sachen, ab und zu mal eine seltene“): je Teil 40 % legendär, 50 % episch, 10 % selten – dazu das sichere
    // legendäre. Gemessen mit 0.34 (2.932 Teile aus 500 Kisten): 43 % legendär, 18 % selten; mit 0.35: 50 % und 9 %.
    check(w.leg>=45&&w.selten<=12,'Titan-Kiste: mindestens 45 % der Teile legendär, höchstens 12 % selten (300 Kisten)',{legendaer:w.leg+' %',selten:w.selten+' %'});
+   // Seit 0.36.1 (Wunsch: „Aus der Titan-Kiste kommen kaum legendäre und epische Skins“): Skins und Waffenskins zählen im Topf dreifach, 60 % der Plätze sind Teile.
+   // Gezählt: epische und legendäre Skins plus Waffenskins je Kiste – mit frischem Konto und mit einem Konto, das jedes zweite davon schon hat.
+   const sk=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own),N=300,z=()=>{let n=0;for(let k=0;k<N;k++)for(const o of __T.roll('t'))if(o.k==='i'&&(o.t==='s'||o.t==='w')&&'el'.includes(__T.rarOf(o.t,o.i)))n++;return +(n/N).toFixed(2)};
+     const frisch=z();for(const c of __T.CATS){const L=__T.CATL[c.k]();P.own[c.k]=[0];let j=0;for(let i=1;i<L.length;i++){if(!L[i]||L[i].bp)continue;const r=__T.rarOf(c.k,i);if('cur'.includes(r)||(j++%2))P.own[c.k].push(i)}}
+     const halb=z();P.own=JSON.parse(alt);return{frisch,halb}});
+   check(sk.frisch>=4.6&&sk.halb>=4.6,'Titan-Kiste: viele epische und legendäre Skins und Waffenskins (300 Kisten)',sk);
    // Wer schon alles Legendäre der Kiste hat, bekommt ein anderes legendäres Teil; wer alle hat, bekommt trotzdem eine volle Kiste
    const sat=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own);for(const o of __T.tbList())if(!P.own[o.t].includes(o.i))P.own[o.t].push(o.i);
      const a=__T.boxTop(),aTb=a?!!(__T.CATL[a.t]()[a.i]||{}).tb:null,aR=a&&__T.rarOf(a.t,a.i);
