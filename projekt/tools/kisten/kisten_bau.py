@@ -281,7 +281,7 @@ def ao_at(bvh, p, n, maxd=.14):
 
 # ---------- Ausgabe ----------
 Q = .5 / 32767
-def fertig(role, lid, bms, bvh):
+def fertig(role, lid, bms, bvh, off=None):
     bm = bmesh.new()
     for b in bms:
         me = bpy.data.meshes.new('t'); b.to_mesh(me); bm.from_mesh(me); bpy.data.meshes.remove(me)
@@ -298,7 +298,7 @@ def fertig(role, lid, bms, bvh):
     cosL = math.cos(math.radians(48))
     P, N, U, A, I = [], [], [], [], []
     seen = {}
-    off = HINGE if lid else Vector((0, 0, 0))
+    off = off if off is not None else (HINGE if lid else Vector((0, 0, 0)))
     for f in bm.faces:
         tri = []
         for l in f.loops:
@@ -405,4 +405,5 @@ def vorschau(out):
         l.rotation_euler = (math.radians(60), 0, math.radians(25)); sc.collection.objects.link(l)
     sc.render.filepath = PREV; bpy.ops.render.render(write_still=True)
 
-main()
+if __name__ == '__main__':
+    main()

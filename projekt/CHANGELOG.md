@@ -1,5 +1,30 @@
 # Änderungsprotokoll
 
+## 0.42.0-beta – Kisten und Sturmgewehr als Blender-Modelle
+
+**Anlass:** Kaliber96: „Kannst du danach mit Blender die Kisten als 3D-Modell erstellen und einfügen, sowie alles in der Animation beim Kisten öffnen, also die Waffen auch 3D modellieren – und wenn du damit fertig bist, dann die Maps?“
+Dieser Teil ist **die Kisten-Animation**: die vier Kisten und die Waffe, die bei Waffenskins erscheint. Raketen (Raketenkrieg) und Karten kommen in eigenen Versionen.
+
+**Was sich ändert**
+- **Die vier Kisten (Blech, Groß, Mega, Titan) sind in Blender modelliert:** abgeschrägte Kanten, Eckbeschläge, Nieten, Griffe, Bügel am Deckel, bei Mega die Krone, bei Titan Zierleisten und leuchtende Kanten. Rund 9 800–12 700 Dreiecke je Kiste
+  (vorher 22–33 Quader). Die Schattierung in Ritzen und Ecken ist in Blender vorberechnet (Umgebungsverdeckung) und steckt im Modell – das Spiel rechnet dafür nichts.
+  Aufschrift (BLECH, GROSS, MEGA, TITAN), Warnstreifen, Schloss, Edelstein und das Aufklappen des Deckels am Scharnier sind wie vorher; Maße und Kamerafahrt der Arena bleiben gleich.
+- **Das Sturmgewehr der Waffenskin-Vorschau (AK) ist in Blender modelliert** (rund 3 500 Dreiecke): Gehäuse mit Auswurffenster und Nieten, Handschutz mit Hitzeschild und Ringen, Lauf, Gasrohr, Korn, Mündungsbremse, Visier, Spanngriff,
+  Abzugsbügel, Pistolengriff, gebogenes Magazin, Holzschaft mit Kappe. Alle 37 Waffenskins liegen wie im Spiel auf Gehäuse, Handschutz und Schaft; Griff und Magazin tragen die Zweitfarbe, Lauf und Mündung die Metallfarbe;
+  bewegte und leuchtende Skins laufen weiter, Anbauteile (Kristallspitzen, Stacheldraht, Haifischmaul …) sitzen wie vorher.
+- **Alles bleibt eine einzige Datei:** Die Formen stecken als kleiner Datenblock (rund 390 KB) in `Blechduell.html` (`#mdl3d`, siehe `tools/kisten/README.md`). Fehlt der Block oder ist er defekt, baut das Spiel Kisten und Gewehr wie bisher (Rückfall).
+- Waffen im Match, Arsenal und Shop sind **nicht** betroffen (sie benutzen weiter den alten Baukasten); die Skin-Materialien der Waffe im Spiel bleiben unverändert.
+
+**Geprüft**
+- Neu: `tests/kistenmodelle.js` (aufgenommen in `npm test`): Datenblock lesbar und danach geleert; alle vier Kisten aus Blender (Dreiecke, Ecken-Schattierung, Maße im Vergleich zur Quader-Kiste, Deckel klappt am Scharnier, Edelstein nur bei Mega/Titan);
+  alle 37 Waffenskins auf dem Gewehr (Muster, Zweitfarbe, Metallfarbe, Leuchten bewegter Skins, gemeinsame Formen werden nicht gelöscht, eigene Materialien werden frei gegeben, Skin-Materialien im Spiel bleiben unverändert);
+  alle vier Kisten öffnen sich in der Animation bis zur Übersicht (mit zwei Waffenskins); ohne Datenblock Rückfall auf die alten Kisten und das alte Gewehr, Kiste lässt sich öffnen; jeweils keine Skriptfehler.
+- Fotos der vier Kisten (zu und offen) und der Waffenskins Lava, Kristall, Drachenschuppe in der Kisten-Animation im Testbrowser (`txs:2`, 1280×720).
+
+**Nicht geprüft**
+- Flüssigkeit auf echten Handys und alten Geräten (mehr Dreiecke als vorher: je Kiste rund 10 000–13 000, bei hoher Grafikstufe zeichnet die Spiegelung auf dem Boden die Kiste ein zweites Mal; das Gewehr rund 3 500). Wer ruckelt, meldet bitte Gerät und Kiste.
+- Titan-Kiste auf Geräten mit wenig Grafikspeicher.
+
 ## 0.41.1-beta – Intro-Film startet jetzt auch auf dem iPhone
 
 **Anlass:** Kaliber96 sah am iPhone (App vom Home-Bildschirm, quer, ohne Stromsparmodus) nach 0.41.0 weiter nur das alte 3D-Intro mit den Robotern, nicht den Film.
