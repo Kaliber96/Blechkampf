@@ -26,10 +26,20 @@ Waffen-Meisterschaft und Missionen folgen in den nächsten Versionen (0.45 und 0
 - **Abgleich zwischen Geräten und Spielstand-Code** nehmen Prestige und XP immer als Paar vom selben Stand (ein älteres Gerät setzt das Prestige nicht zurück).
 
 **Geprüft**
-- (folgt)
+- Neu: `tests/fortschritt.js` (aufgenommen in `npm test`): Umrechnung alter Spielstände (Level 130 → Prestige 1, Level 30, Rang gleich, keine Prestige-Juwelen/-Kisten, Waffenskin vorhanden, kein zweites Umrechnen; Level 999 → Prestige 9, Level 99);
+  Zählung im Deathmatch (Kopfschüsse, je Waffe, Granate zählt nicht für die Waffe, Serie beginnt nach dem eigenen Tod neu, beste Serie bleibt); die neuen XP-Posten und Zombie-Runden-XP;
+  Level-Deckel 100 mit Überschuss-Coins, Meilenstein Level 100 (Mega-Kiste, Juwelen genau einmal), Freischaltungen Level 1–10; Prestige (Belohnung genau einmal, schon belohnte Stufe gibt nichts, Prestige 10 ist das Ende),
+  Abgleich zweier Geräte, Spielstand-Code; Prestige-Knopf (erst nachfragen, dann Prestige-Fenster, Abzeichen auf der Spielerkarte);
+  Ergebnisbildschirm auf Deutsch und Englisch im kleinsten Handy-Format (568×320): Kacheln, Posten nacheinander, Überspringen, „Menü“ sichtbar, keine Zeitgeber nach dem Verlassen, keine deutschen Reste im Englischen.
+- Fotos im Testbrowser: Ergebnisbildschirm am PC (1280×720), am Handy quer (568×320, Deutsch und Englisch) und hochkant (390×844), Prestige-Knopf, Prestige-Fenster, Menü danach.
+  Dabei gefunden und behoben: Der Prestige-Kasten trug denselben Stil-Namen wie die Preisschilder im Shop (sie hätten Rahmen und Hintergrund des Kastens bekommen); missverständlicher Text „bei 1. Rang“.
+- Rechnung (nicht gespielt), wie lange Level 100 dauert: rund 300 gewonnene Online-Matches im Deathmatch, rund 600 verlorene, rund 385 gewonnene Einzelspieler-Matches.
+- NPMTEST
 
 **Nicht geprüft**
-- (folgt)
+- Ob sich das Tempo des Aufstiegs gut anfühlt – das zeigt erst echtes Spielen.
+- Töne des Ergebnisbildschirms (Tick, Prestige-Fanfare) nur im Code, nicht gehört.
+- Online-Zählung von Kopfschüssen und Waffen beim Gast nur über die bestehenden Online-Tests (spielen ein Match, prüfen die neuen Felder nicht einzeln); echte Geräte und Handys nicht.
 
 ## 0.43.0-beta – Alle elf Waffen als Blender-Modelle, Intro ohne schwarzen Streifen
 
