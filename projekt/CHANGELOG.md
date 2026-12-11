@@ -47,7 +47,7 @@ Außerdem meldet Kaliber96: „Der Shop ist zum Teil verbuggt, der wird zum Teil
 - Neu: `tests/shop.js` (aufgenommen in `npm test`, 22 Prüfungen): Shop in sieben Fenstergrößen (1280×720 bis 375×667, quer und hoch) auf Deutsch und Englisch – keine Kachel ragt aus ihrem Kasten,
   kein Text aus seiner Kachel, kein Name mitten im Wort umgebrochen oder kleiner als 10,5 px, kein Preisschild umgebrochen, Überschriften ganz und nicht überdeckt;
   Juwelen-Preise dunkel, Münz-Preise grün; Vorschaubild scheitert beim ersten Versuch → erscheint später doch (Skins, Hüte, Waffenskins); scheitert es immer → großer Platzhalter, Kacheln gleich hoch.
-  Mit 0.43 schlagen 9 der 22 Prüfungen fehl (u. a. 11 Icons je Reiter fehlen für immer), mit 0.44 keine.
+  Mit 0.43 schlagen 9 der 22 Prüfungen fehl (u. a. fehlen 8–11 Icons je Reiter für immer), mit 0.44 keine.
 - Zusätzlich vermessen (Hilfsskript, nicht im Test): 14 Fenstergrößen auf Deutsch und Englisch, alle 151 Teilenamen in der Schrift der kleinsten Kachel; Fotos am PC, am kleinsten Handy und hochkant.
 - NPMTEST
 
@@ -57,6 +57,8 @@ Außerdem meldet Kaliber96: „Der Shop ist zum Teil verbuggt, der wird zum Teil
 - Online-Zählung von Kopfschüssen und Waffen beim Gast nur über die bestehenden Online-Tests (spielen ein Match, prüfen die neuen Felder nicht einzeln); echte Geräte und Handys nicht.
 - Shop: Warum auf einem echten Gerät Icons fehlten, ließ sich im Testbrowser nicht nachstellen (dort entstehen alle Bilder). Die gefundene Ursache – ein einmal gescheitertes Bild kam nie wieder – ist behoben
   und im Test nachgestellt; ob es auf dem Gerät von Kaliber96 die einzige war, zeigt erst ein Blick dort. Ältere iPhones (ohne Container-Abfragen) bekommen den einfacheren Rückfall (Namen dürfen umbrechen), nur nachgestellt.
+- Shop-Namen: Die Schriftgröße lässt rund 2 % Luft für das längste Wort, gemessen nur mit der Schrift im Testbrowser (Chromium). Zeichnet ein anderer Browser (z. B. Safari) breiter,
+  bricht das Wort notfalls um, statt abgeschnitten zu werden – nicht auf einem echten iPhone angesehen.
 
 ## 0.43.0-beta – Alle elf Waffen als Blender-Modelle, Intro ohne schwarzen Streifen
 
