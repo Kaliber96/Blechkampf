@@ -95,6 +95,8 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   erst danach bleibt der große Platzhalter (`TH.c[k]=''`). Namen in Kacheln stecken in `.gnw` (eigener Container) und richten ihre Schrift nach der Kachelbreite (`cqw`, Teiler = längstes Wort aller
   Teilenamen in Schriftbreiten, derzeit „Weihnachtsmütze“) – wer einen deutlich längeren Namen einbaut, prüft das mit `tests/shop.js`. Juwelen-Preise tragen die Klasse `gm` (dunkles Schild),
   Münz-Preise bleiben grün. Kacheln im Tagesshop und bei der Titan-Kiste: möglichst 113 px, lieber zwei Spalten mit 100–113 px als eine. Bei Änderungen am Shop: `node tests/shop.js` (sieben Fenstergrößen, Deutsch und Englisch).
+- Fenstergröße (seit 0.44): `sw`/`sh` setzt nur `resize()`. Weil manche Android-Browser nach dem Drehen keine (oder eine zu frühe) Meldung schicken, vergleicht `sizeWatch` in jedem Bild
+  alle 0,5 s `innerWidth`/`innerHeight` mit `sw`/`sh` und löst bei Abweichung selbst ein `resize` aus (dazu `orientationchange` mit 350 ms Verzögerung). Geprüft in `tests/drehen.js`.
 - Englisch: Die Zeichenfläche übersetzt jeden gemalten Text als Ganzes. Wer einen Namen vor dem Malen verändert (Großbuchstaben, Kürzen, Umbrechen), übersetzt ihn
   vorher selbst mit `tr(...)`; für schon übersetzte, umbrochene Texte gibt es den Schalter `I18N.roh` (Perk-Tafel). Die Symbole der Fähigkeiten müssen auch als
   eigenes Bild gültig sein (keine doppelte Angabe im selben Teil, z. B. `${SW}` und dahinter noch einmal `stroke-width`). Die Reiter im Arsenal und im Shop rechnen ihre

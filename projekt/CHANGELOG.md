@@ -1,11 +1,12 @@
 # Änderungsprotokoll
 
-## 0.44.0-beta – Fortschritt: Kopfschüsse, Serien, Prestige und neuer Ergebnisbildschirm; Shop repariert
+## 0.44.0-beta – Fortschritt: Kopfschüsse, Serien, Prestige und neuer Ergebnisbildschirm; Shop repariert; Handy drehen
 
 **Anlass:** Kaliber96 wünscht sich ein Fortschrittssystem wie in großen Shootern: Level 1–100+, XP-Bonus für Abschüsse, Kopfschüsse, kritische Treffer, Überleben und schwerere Runden,
 sichtbarer Balken nach jeder Runde, Belohnungen beim Aufstieg, Meilensteine, Prestige nach dem Höchstlevel, ein hochwertiger Ergebnisbildschirm – „sauberes Speichern, keine doppelten Belohnungen“.
 Waffen-Meisterschaft und Missionen folgen in den nächsten Versionen (0.45 und 0.46).
 Außerdem meldet Kaliber96: „Der Shop ist zum Teil verbuggt, der wird zum Teil verschoben angezeigt oder manche Icons werden gar nicht angezeigt oder man sieht die Juwelen nicht auf dem Untergrund.“
+Und mit einem Foto vom Android-Handy (quer, Arsenal „Aufsätze für LMG“): „Ich sehe die Waffe mit Aufsatz gar nicht. […] ein bisschen an die Seite, damit ich die Aufsätze auch sehe.“
 
 **Was sich ändert**
 - **Das Spiel zählt mehr mit:** Kopfschüsse (Abschüsse mit Kopftreffer), kritische Treffer, die laufende und die beste Serie (Abschüsse, ohne selbst zu sterben) und je Waffe Abschüsse, Kopfschüsse und Schaden –
@@ -34,6 +35,9 @@ Außerdem meldet Kaliber96: „Der Shop ist zum Teil verbuggt, der wird zum Teil
   „Nur Titan-Kiste“ stand über drei Zeilen, Überschriften wie „Juwelen-Shop“ brachen mitten durch, und das Schild „Endet in …“ lag über „Angebote“. Jetzt: lieber zwei Kacheln je Reihe,
   die Schrift der Namen richtet sich nach der Kachelbreite (auch das längste Wort passt ganz hinein, nie mitten im Wort umgebrochen), Preisschilder und Überschriften bleiben in einer Zeile,
   Schilder rutschen bei Platzmangel unter die Überschrift. Im Hochformat sind „Weihnachtsmütze“, „Geburtstagstorte“ und „Drachenschuppe“ nicht mehr abgeschnitten.
+- **Handy drehen (Arsenal, Shop, alle Fenster mit 3D-Bühne):** Manche Android-Browser melden die neue Fenstergröße nach dem Drehen nicht oder zu früh. Das Spiel rechnete dann weiter mit
+  der Hochkant-Größe – im Querformat stand die Waffe oben hinter dem Kasten, das Bild war verzerrt. Jetzt prüft das Spiel zweimal pro Sekunde selbst, ob sich die Fenstergröße geändert hat
+  (und kurz nach jedem Drehen), und baut die Ansicht neu auf. Die Waffe steht im Querformat wieder rechts neben dem Kasten.
 
 **Geprüft**
 - Neu: `tests/fortschritt.js` (aufgenommen in `npm test`): Umrechnung alter Spielstände (Level 130 → Prestige 1, Level 30, Rang gleich, keine Prestige-Juwelen/-Kisten, Waffenskin vorhanden, kein zweites Umrechnen; Level 999 → Prestige 9, Level 99);
@@ -49,6 +53,9 @@ Außerdem meldet Kaliber96: „Der Shop ist zum Teil verbuggt, der wird zum Teil
   Juwelen-Preise dunkel, Münz-Preise grün; Vorschaubild scheitert beim ersten Versuch → erscheint später doch (Skins, Hüte, Waffenskins); scheitert es immer → großer Platzhalter, Kacheln gleich hoch.
   Mit 0.43 schlagen 9 der 22 Prüfungen fehl (u. a. fehlen 8–11 Icons je Reiter für immer), mit 0.44 keine.
 - Zusätzlich vermessen (Hilfsskript, nicht im Test): 14 Fenstergrößen auf Deutsch und Englisch, alle 151 Teilenamen in der Schrift der kleinsten Kachel; Fotos am PC, am kleinsten Handy und hochkant.
+- Neu: `tests/drehen.js` (aufgenommen in `npm test`, 10 Prüfungen): Arsenal mit LMG und Aufsatz und Shop, hochkant → quer → hochkant, dabei geht die Größenmeldung des Browsers verloren (wie auf dem Handy von Kaliber96);
+  Bildfläche dreht mit, Knopf zum Einklappen steht rechts neben dem Kasten im Bild; ohne Drehen keine selbst ausgelösten Meldungen; normale Drehung geht weiter. Mit 0.43 schlagen 4 der 10 Prüfungen fehl
+  (Knopf oben aus dem Bild, Bildfläche bleibt hochkant – genau wie auf dem Foto), mit 0.44 keine. Foto im Testbrowser: LMG mit Aufsatz rechts neben dem Kasten.
 - NPMTEST
 
 **Nicht geprüft**
@@ -59,6 +66,7 @@ Außerdem meldet Kaliber96: „Der Shop ist zum Teil verbuggt, der wird zum Teil
   und im Test nachgestellt; ob es auf dem Gerät von Kaliber96 die einzige war, zeigt erst ein Blick dort. Ältere iPhones (ohne Container-Abfragen) bekommen den einfacheren Rückfall (Namen dürfen umbrechen), nur nachgestellt.
 - Shop-Namen: Die Schriftgröße lässt rund 2 % Luft für das längste Wort, gemessen nur mit der Schrift im Testbrowser (Chromium). Zeichnet ein anderer Browser (z. B. Safari) breiter,
   bricht das Wort notfalls um, statt abgeschnitten zu werden – nicht auf einem echten iPhone angesehen.
+- Handy drehen: nur im Testbrowser nachgestellt (verlorene Größenmeldung), nicht auf einem echten Android-Handy. Ob der Browser von Kaliber96 die Größe gar nicht oder zu früh meldet, ist nicht bekannt – beides fängt die Prüfung ab.
 
 ## 0.43.0-beta – Alle elf Waffen als Blender-Modelle, Intro ohne schwarzen Streifen
 

@@ -9748,13 +9748,18 @@ function resize(){sw=innerWidth;sh=innerHeight;const px=Math.max(1,sw*sh),raw=wi
 function perfTick(ms){if(document.hidden||!has3D)return;DYN.ema+=(Math.min(ms,100)-DYN.ema)*.08;DYN.t+=ms;if(DYN.t<1200)return;DYN.t=0;
   if(DYN.ema>19.5&&DYN.k>DYN.min){DYN.k=Math.max(DYN.min,DYN.k*.86);DYN.good=0;resize()}else if(DYN.ema<13.5){DYN.good++;if(DYN.good>=4&&DYN.k<1){DYN.k=Math.min(1,DYN.k*1.07);DYN.good=0;resize()}}else DYN.good=0}
 addEventListener('resize',resize);
+// Seit 0.44 (Foto von Kaliber96: Waffe im Arsenal oben hinter dem Fenster): Manche Android-Geräte melden beim Drehen die neue Größe nicht oder zu früh –
+// das Spiel blieb dann im Hochformat-Zuschnitt (Kamera, Knöpfe, Leinwand). Deshalb zweimal pro Sekunde selbst nachsehen und bei Abweichung alle
+// Größen-Empfänger auslösen (resize, Anzeigen, Upgrade-Karten …).
+const FSZ={t:0};function sizeWatch(ms){if((FSZ.t+=ms)<500)return;FSZ.t=0;if(innerWidth!==sw||innerHeight!==sh)dispatchEvent(new Event('resize'))}
+addEventListener('orientationchange',()=>{setTimeout(()=>{if(innerWidth!==sw||innerHeight!==sh)dispatchEvent(new Event('resize'))},350)});
 
 /* ---------- Schleife ---------- */
 let last=performance.now();
 /* Unter 30 FPS wird die Simulation in bis zu 3 Teilschritten nachgeholt, damit das Spiel bis hinunter zu ~10 FPS
    in Echtzeit läuft statt in Zeitlupe. Ab 30 FPS ist das Verhalten unverändert (ein Schritt pro Bild). */
 let simErr=0,drawErr=0;const FPSC={n:0,t:0};
-function frame(now){const fms=now-last,dt=Math.min(.033,fms/1000),real=Math.min(.132,fms/1000),sn=Math.max(1,Math.ceil(real/.033-1e-6)),sdt=real/sn;last=now;perfTick(fms);const slo=finTs();/* Zeitlupe der Siegesszene */if(opt.fpsc){FPSC.n++;FPSC.t+=fms;if(FPSC.t>=500){$('#fpsC').textContent=Math.round(FPSC.n*1000/FPSC.t)+' FPS';FPSC.n=0;FPSC.t=0}}
+function frame(now){const fms=now-last,dt=Math.min(.033,fms/1000),real=Math.min(.132,fms/1000),sn=Math.max(1,Math.ceil(real/.033-1e-6)),sdt=real/sn;last=now;perfTick(fms);sizeWatch(fms);const slo=finTs();/* Zeitlupe der Siegesszene */if(opt.fpsc){FPSC.n++;FPSC.t+=fms;if(FPSC.t>=500){$('#fpsC').textContent=Math.round(FPSC.n*1000/FPSC.t)+' FPS';FPSC.n=0;FPSC.t=0}}
   try{gpTick(real)}catch(e){}const rb=rotBlocked();$('#rot').classList.toggle('on',rb);$('#rotH').textContent=NET?'Die Arena braucht die volle Breite. Online läuft das Spiel weiter.':'Die Arena braucht die volle Breite. Das Spiel ist pausiert.';
   try{
     if(NET&&NET.role==='client'){clientTick(dt*slo);if(G.mode==='demo')step(dt);else audioTick(dt)}
