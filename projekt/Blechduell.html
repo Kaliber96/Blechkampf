@@ -1203,6 +1203,31 @@ h2,#garage .ghead h2,#arsenal .ghead h2,.mpt{color:#fff!important;-webkit-text-s
 #garage .dopt .sw.trl{width:70%;height:24px;margin:10px 0}
 /* Tagesshop auf kleinen Handys: Die Schilder „Nur hier“ und der Rabatt passten in den schmalen Kacheln nicht nebeneinander und überdeckten sich
    (bis 0.30 um bis zu 20 Bildpunkte). Ist die Kachelreihe schmal, sind beide Schilder etwas kleiner. */
+/* 0.44 – Shop auf kleinen Handys (Meldung Kaliber96: verschoben, Icons fehlen, Juwelen nicht zu sehen):
+   Kacheln im Tagesshop und bei der Titan-Kiste: möglichst 113 Bildpunkte breit (Namen dann mindestens 11 px), lieber zwei Spalten mit 100–113 als eine.
+   Namen in Kacheln: Die Schrift richtet sich nach der Kachelbreite (cqw, gemessen am eigenen Kasten .gnw), sodass auch das längste Wort
+   aller Teilenamen („Weihnachtsmütze“, 9,3 bzw. 9,0 Schriftbreiten) ganz hineinpasst – nie mitten im Wort umgebrochen, nie abgeschnitten.
+   Preisschilder und Überschriften brechen nicht mehr mitten durch, Juwelen-Preise stehen auf einem dunklen Schild (grün auf grün war kaum zu sehen). */
+#garage .dgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(100px,min(113px,50% - 3.5px))),1fr))}
+@supports not (container-type:inline-size){#garage .gnm,#garage .dopt .dn{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}@media (max-width:600px){#garage .dopt:not(.feat) .dn{font-size:11px}}}
+#gopts{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(112px,30%),140px),1fr))}
+#garage .dopt,#garage .opt{min-width:0}
+#garage .gnw{display:block;width:100%;text-align:center;container-type:inline-size}
+#garage .gnm{display:block;font-size:13.5px;font-size:min(13.5px,calc(100cqw / 9.45))}
+#garage .dopt .gnw .dn{display:block;font-size:12.5px;font-size:min(12.5px,calc(100cqw / 9.2))}
+#garage .dopt.feat{grid-column:1/-1}
+#garage .prc,.gsp,.ofp{white-space:nowrap;overflow-wrap:normal}
+#garage .dh{flex-wrap:wrap;align-items:center;gap:4px 8px}
+#garage .dh b{white-space:nowrap}
+#garage .dh span{white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.gsp.gm,.ofp.gm{background:linear-gradient(#4b3cb0,#2a1f72);color:#fff;box-shadow:0 2px 0 #150e46;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+.ofp.gm{box-shadow:0 3px 0 #150e46}
+.gso .bxi{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),0 0 0 2px rgba(0,0,0,.4),0 0 14px rgba(255,255,255,.35)}
+.gso:disabled{filter:saturate(.65) brightness(.9)}
+#garage .sw.th{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.4))}
+#garage .opt .sw[data-th]:not(.th){width:56px;height:56px;margin:calc(45% - 28px) 0}
+#garage .opt .sw.h[data-th]:not(.th){font-size:18px;border-radius:14px}
+#garage .opt .sw.gun[data-th]:not(.th){width:80%;height:30px;margin:calc(24.5% - 15px) 0;border-radius:8px}
 #garage .dgrid{container-type:inline-size}
 @container (max-width:330px){#garage .dopt:not(.feat) .off,#garage .dopt:not(.feat) .exb{font-size:8.5px;padding:1px 3px;top:3px}#garage .dopt:not(.feat) .off{right:3px}#garage .dopt:not(.feat) .exb{left:3px}}
 @container (max-width:290px){#garage .dopt:not(.feat) .off,#garage .dopt:not(.feat) .exb{font-size:8px;padding:1px 2px}#garage .dopt:not(.feat) .off{right:2px}#garage .dopt:not(.feat) .exb{left:2px}}
@@ -7003,7 +7028,7 @@ function offBought(id){const d=dayStr(new Date());return!!(PROG.offB&&PROG.offB.
 function offCan(o){return o.cost[0]==='gem'?gems()>=o.cost[1]:PROG.coins>=o.cost[1]}
 function offIcon(o){if(o.ic==='c')return coinSvg(56);if(o.ic==='j')return gemSvg(58);if(o.ic==='p')return'<span class="rwi tk" style="width:54px;height:54px;font-size:30px;border-radius:14px">P</span>';const T=BOXT[o.ic];return`<span class="bxi big" style="--c1:${T.c1};--c2:${T.c2}"></span>`}
 function offCost(o){return o.cost[0]==='gem'?`${o.cost[1]} ${gemSvg(16)}`:`${o.cost[1].toLocaleString('de-DE')} ${coinSvg(16)}`}
-function offHtml(o,big){const b=offBought(o.id);return`<button class="ofr${big?' feat':''}${b?' sold':''}" data-of="${o.id}" style="--c1:${o.c1};--c2:${o.c2}" ${b?'disabled':''}><span class="oftag">${o.tag}</span><span class="ofic">${offIcon(o)}</span><b>${esc(o.n)}</b><small>${esc(o.d)}</small><span class="ofp">${b?'Gekauft ✓':(o.old?`<s>${o.cost[0]==='gem'?o.old:o.old.toLocaleString('de-DE')}</s> `:'')+offCost(o)}</span></button>`}
+function offHtml(o,big){const b=offBought(o.id);return`<button class="ofr${big?' feat':''}${b?' sold':''}" data-of="${o.id}" style="--c1:${o.c1};--c2:${o.c2}" ${b?'disabled':''}><span class="oftag">${o.tag}</span><span class="ofic">${offIcon(o)}</span><b>${esc(o.n)}</b><small>${esc(o.d)}</small><span class="ofp${!b&&o.cost[0]==='gem'?' gm':''}">${b?'Gekauft ✓':(o.old?`<s>${o.cost[0]==='gem'?o.old:o.old.toLocaleString('de-DE')}</s> `:'')+offCost(o)}</span></button>`}
 function offBuy(id){const o=OFFERS.find(x=>x.id===id);if(!o||offBought(id)||!offCan(o))return false;if(o.cost[0]==='gem')PROG.gems=gems()-o.cost[1];else PROG.coins-=o.cost[1];
   const d=dayStr(new Date());if(!PROG.offB||PROG.offB.d!==d)PROG.offB={d,l:[]};PROG.offB.l.push(id);let open=null;
   for(const g of o.give){if(g[0]==='box'){PROG.boxes=PROG.boxes||{};PROG.boxes[g[1]]=(PROG.boxes[g[1]]|0)+g[2];open=open||g[1]}else if(g[0]==='gem')PROG.gems=gems()+g[1];else if(g[0]==='coin')PROG.coins+=g[1];else if(g[0]==='tier'){const B=bpS();B.tok=Math.min(BPT*BPS,(bpTier()+g[1])*BPS)}}
@@ -9315,20 +9340,20 @@ $('#rulesDone').addEventListener('click',()=>{$('#rules').classList.remove('on')
 // Titan-Kiste im Shop: zwei Kaufknöpfe (Juwelen oder Münzen) und darunter die Teile, die es nur in dieser Kiste gibt (antippen = anprobieren)
 function titanHtml(){const T=BOXT.t,st=`style="--c1:${T.c1};--c2:${T.c2}"`,L=tbList(),have=L.filter(o=>ownsIt(o.t,o.i)).length;
   return`<div class="gemshop titan"><div class="dh"><b>${T.n}</b><span>1 legendäres Teil sicher</span></div><p class="hint">Nur seltene, epische und legendäre Teile, dazu Juwelen. Diese bewegten Skins und Waffenskins gibt es nur hier. Du hast ${have} von ${L.length}.</p>
-  <div class="gsg two"><button class="gso" data-gb="t" data-gp="${TBP.gem}" ${st} ${gems()<TBP.gem?'disabled':''}><span class="bxi" ${st}></span><b>${T.n}</b><span class="gsp">${TBP.gem} ${gemSvg(14)}</span></button>
+  <div class="gsg two"><button class="gso" data-gb="t" data-gp="${TBP.gem}" ${st} ${gems()<TBP.gem?'disabled':''}><span class="bxi" ${st}></span><b>${T.n}</b><span class="gsp gm">${TBP.gem} ${gemSvg(14)}</span></button>
   <button class="gso" data-gb="t" data-gk="${TBP.coin}" ${st} ${PROG.coins<TBP.coin?'disabled':''}><span class="bxi" ${st}></span><b>${T.n}</b><span class="gsp">${TBP.coin.toLocaleString('de-DE')} ${coinSvg(14)}</span></button></div>
-  <div class="dgrid">${L.map(o=>{const own=ownsIt(o.t,o.i),ra=rarOf(o.t,o.i);return`<button class="dopt r-${ra}${own?' own':''}" data-t="${o.t}" data-i="${o.i}" style="--rc:${RAR[ra]?RAR[ra].col:'#a7b4c9'}">${swatch(o.t,o.i)}<span class="dn">${esc(itemName(o.t,o.i))}</span><small>${CATS.find(c=>c.k===o.t).n}</small><span class="prc">${own?'Gehört dir':'Nur Titan-Kiste'}</span></button>`}).join('')}</div></div>`}
+  <div class="dgrid">${L.map(o=>{const own=ownsIt(o.t,o.i),ra=rarOf(o.t,o.i);return`<button class="dopt r-${ra}${own?' own':''}" data-t="${o.t}" data-i="${o.i}" style="--rc:${RAR[ra]?RAR[ra].col:'#a7b4c9'}">${swatch(o.t,o.i)}<span class="gnw"><span class="dn">${esc(itemName(o.t,o.i))}</span></span><small>${CATS.find(c=>c.k===o.t).n}</small><span class="prc">${own?'Gehört dir':'Nur Titan-Kiste'}</span></button>`}).join('')}</div></div>`}
 function renderGarage2(){const inv=opt.gmode==='inv';const tab=opt.gtab2||'skin',t=CATS.find(c=>c.o===tab).k,L=CATL[t]();
   $('#gTitle').textContent=inv?'Inventar':'Shop';$('#gHint').textContent=inv?'Deine Sachen. Tippe an, was du tragen willst.':'Seltene, epische und legendäre Teile gibt es nur im Tagesshop – oder mit Glück in Kisten. Er wechselt jeden Tag um 0 Uhr.';
   document.querySelectorAll('#gTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===tab));
   let html='';
-  if(!inv){const D=dailyOffers(),OF=dayOffers();html+=`<div class="offers"><div class="dh"><b>Angebote</b><span id="ofEnd">Endet in ${untilMidnight()}</span></div><div class="ofg">${OF.map((o,k)=>offHtml(o,k===0)).join('')}</div></div><div class="gemshop"><div class="dh"><b>Juwelen-Shop</b><span>${gems()} ${gemSvg(14)}</span></div><div class="gsg">${[['g',30],['m',80]].map(([k,p])=>{const T=BOXT[k];return`<button class="gso" data-gb="${k}" data-gp="${p}" style="--c1:${T.c1};--c2:${T.c2}" ${gems()<p?'disabled':''}><span class="bxi" style="--c1:${T.c1};--c2:${T.c2}"></span><b>${T.n}</b><span class="gsp">${p} ${gemSvg(14)}</span></button>`}).join('')}<button class="gso cx" data-gc="1" ${gems()<20?'disabled':''}>${coinSvg(26)}<b>2.500 Münzen</b><span class="gsp">20 ${gemSvg(14)}</span></button></div></div>${titanHtml()}<div class="daily"><div class="dh"><b>Tagesshop</b><span id="dCount">Neu in ${untilMidnight()}</span></div><div class="dgrid">${D.map(o=>{const own=ownsIt(o.t,o.i),ra=rarOf(o.t,o.i);return`<button class="dopt r-${ra}${o.feat?' feat':''}${own?' own':''}" data-t="${o.t}" data-i="${o.i}" style="--rc:${RAR[ra]?RAR[ra].col:'#a7b4c9'}">${o.off?`<span class="off">−${Math.round(o.off*100)} %</span>`:''}${o.ex?'<span class="exb">Nur hier</span>':''}${swatch(o.t,o.i,o.feat)}<span class="dn">${esc(itemName(o.t,o.i))}</span><small>${CATS.find(c=>c.k===o.t).n}</small>${own?'<span class="prc">Gehört dir</span>':`<span class="prc">${o.off?`<s>${basePrice(o.t,o.i)}</s> `:''}${o.price}${coinSvg(12)}</span>`}</button>`}).join('')}</div></div>`}
+  if(!inv){const D=dailyOffers(),OF=dayOffers();html+=`<div class="offers"><div class="dh"><b>Angebote</b><span id="ofEnd">Endet in ${untilMidnight()}</span></div><div class="ofg">${OF.map((o,k)=>offHtml(o,k===0)).join('')}</div></div><div class="gemshop"><div class="dh"><b>Juwelen-Shop</b><span>${gems()} ${gemSvg(14)}</span></div><div class="gsg">${[['g',30],['m',80]].map(([k,p])=>{const T=BOXT[k];return`<button class="gso" data-gb="${k}" data-gp="${p}" style="--c1:${T.c1};--c2:${T.c2}" ${gems()<p?'disabled':''}><span class="bxi" style="--c1:${T.c1};--c2:${T.c2}"></span><b>${T.n}</b><span class="gsp gm">${p} ${gemSvg(14)}</span></button>`}).join('')}<button class="gso cx" data-gc="1" ${gems()<20?'disabled':''}>${coinSvg(26)}<b>2.500 Münzen</b><span class="gsp gm">20 ${gemSvg(14)}</span></button></div></div>${titanHtml()}<div class="daily"><div class="dh"><b>Tagesshop</b><span id="dCount">Neu in ${untilMidnight()}</span></div><div class="dgrid">${D.map(o=>{const own=ownsIt(o.t,o.i),ra=rarOf(o.t,o.i);return`<button class="dopt r-${ra}${o.feat?' feat':''}${own?' own':''}" data-t="${o.t}" data-i="${o.i}" style="--rc:${RAR[ra]?RAR[ra].col:'#a7b4c9'}">${o.off?`<span class="off">−${Math.round(o.off*100)} %</span>`:''}${o.ex?'<span class="exb">Nur hier</span>':''}${swatch(o.t,o.i,o.feat)}<span class="gnw"><span class="dn">${esc(itemName(o.t,o.i))}</span></span><small>${CATS.find(c=>c.k===o.t).n}</small>${own?'<span class="prc">Gehört dir</span>':`<span class="prc">${o.off?`<s>${basePrice(o.t,o.i)}</s> `:''}${o.price}${coinSvg(12)}</span>`}</button>`}).join('')}</div></div>`}
   const items=L.map((o,k)=>k).filter(k=>inv?ownsIt(t,k):(!ownsIt(t,k)&&!isEx(t,k)&&!(L[k]&&L[k].bp)));
   html+=items.length?'':`<p class="hint" style="grid-column:1/-1">${inv?'Hier hast du noch nichts – schau im Shop vorbei.':'Hier ist nichts mehr zu kaufen – die besonderen Teile gibt es nur im Tagesshop oder in Kisten.'}</p>`;
   $('#gDaily').innerHTML=html;
   $('#gopts').classList.toggle('gw',t==='w');
   $('#gopts').innerHTML=items.map(k=>{const on=(opt[tab]|0)===k,tr=!!G.try&&G.try.t===t&&G.try.i===k,ra=rarOf(t,k);
-    return`<button class="opt${on&&inv?' on':''}${inv?'':' lock'}${tr?' try':''}${ra?' r-'+ra:''}" data-i="${k}"${ra?` style="--rc:${RAR[ra].col}"`:''}>${ra?`<span class="rt">${RAR[ra].n}</span>`:''}${swatch(t,k)}${esc(itemName(t,k))}${inv?'':`<span class="prc">${priceOf(t,k)}${coinSvg(12)}</span>`}</button>`}).join('');
+    return`<button class="opt${on&&inv?' on':''}${inv?'':' lock'}${tr?' try':''}${ra?' r-'+ra:''}" data-i="${k}"${ra?` style="--rc:${RAR[ra].col}"`:''}>${ra?`<span class="rt">${RAR[ra].n}</span>`:''}${swatch(t,k)}<span class="gnw"><span class="gnm">${esc(itemName(t,k))}</span></span>${inv?'':`<span class="prc">${priceOf(t,k)}${coinSvg(12)}</span>`}</button>`}).join('');
   if(t==='d')G.gDance=gPrev('d');renderBuy()}
 $('#gopts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;G.gHop=1;const i=+b.dataset.i,tab=opt.gtab2||'skin',t=CATS.find(c=>c.o===tab).k;if(ownsIt(t,i)){G.try=null;opt[tab]=i;syncMenu();sfx('ui')}else{G.try={t,i};sfx('ui')}if(t==='d')G.gHop=3;renderGarage2()});
 $('#gDaily').addEventListener('click',e=>{const of=e.target.closest('.ofr');if(of&&!of.disabled){if(offBuy(of.dataset.of))renderGarage2();else{sfx('ui');toast('Dafür fehlen dir noch Münzen oder Juwelen.',1800)}return}const g=e.target.closest('.gso');if(g&&!g.disabled){if(g.dataset.gc){if(gems()<20)return;PROG.gems=gems()-20;PROG.coins+=2500;saveProg();renderProf();renderGarage2();sfx('coin');toast('+2.500 Münzen',1600);return}if(g.dataset.gk){const c=+g.dataset.gk;if(PROG.coins<c)return;PROG.coins-=c;saveProg();renderProf();renderGarage2();openBox(g.dataset.gb,false);return}const k=g.dataset.gb,p=+g.dataset.gp;if(gems()<p)return;PROG.gems=gems()-p;saveProg();renderProf();renderGarage2();openBox(k,false);return}const b=e.target.closest('.dopt');if(!b)return;const t=b.dataset.t,i=+b.dataset.i;opt.gtab2=CATS.find(c=>c.k===t).o;G.gHop=t==='d'?3:1;if(ownsIt(t,i)){opt[catOpt(t)]=i;G.try=null;syncMenu()}else G.try={t,i};sfx('ui');renderGarage2()});
@@ -9496,7 +9521,7 @@ function gFx(dt,o){animateSkins(G.time);animateWsk(G.time);const F=GF;if(!F)retu
   F.nt-=dt;if(o.dance&&F.nt<=0){F.nt=.28;const n=F.notes.find(n=>n.l<=0);if(n){const a=Math.random()*TAU;n.s.position.set(Math.cos(a)*.42,.45+Math.random()*.3,Math.sin(a)*.42);n.vx=Math.cos(a)*.12;n.vz=Math.sin(a)*.12;n.vy=.42+Math.random()*.2;n.l=1.6;n.ph=Math.random()*6;n.s.material.color.copy(C(['#ff7ad9','#3dfcff','#ffd23a','#7dff6a'][Math.random()*4|0]));n.s.visible=true}}
   for(const n of F.notes){if(n.l<=0)continue;n.l-=dt;const q=n.s.position;q.x+=n.vx*dt+Math.sin(t*5+n.ph)*.003;q.z+=n.vz*dt;q.y+=n.vy*dt;n.s.material.opacity=Math.max(0,Math.min(1,n.l/.5)*Math.min(1,(1.6-n.l)*6));n.s.scale.setScalar(.1+Math.sin(t*6+n.ph)*.012);if(n.l<=0)n.s.visible=false}}
 // 3D-Vorschaubilder fuer Shop, Inventar und Arsenal
-const TH={q:[],c:{},busy:{},sc:null,cam:null,shared:null,rt:{},k:[],im:{},buf:null,mk:null,st:null,col:null,S:0,png:0};
+const TH={q:[],c:{},busy:{},arg:{},err:{},sc:null,cam:null,shared:null,rt:{},k:[],im:{},buf:null,mk:null,st:null,col:null,S:0,png:0};
 function thKey(t,i){return t+i+COLS[0]}
 function thInit(){if(TH.sc)return;const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(C('#dfe8ff'),C('#3a4258'),1.4));const d=new THREE.DirectionalLight(C('#fff3e0'),3);d.position.set(2,3,2.5);sc.add(d);const b=new THREE.DirectionalLight(C('#7fd8ff'),1.3);b.position.set(-2,1,-2);sc.add(b);
   // Die Vorschaubilder sind freigestellt (durchsichtiger Hintergrund): Die Farbe dahinter gibt die Kachel vor
@@ -9555,16 +9580,20 @@ function thBild(o,t,k,gr){const wide=t==='w'||t==='g',S=(TH.S||(TH.S=LQ()||TXS<2
   const kF=thCv(4,PW,PH);kF.clearRect(0,0,PW,PH);kF.drawImage(TH.k[3],0,0,PW,PH);kF.drawImage(TH.k[0],0,0);
   // Als WebP ablegen (viel kleiner als PNG) – das Verpacken läuft im Hintergrund, das Bild kommt einen Augenblick später. Kann der Browser kein
   // WebP verpacken (Safari), liefert er von selbst PNG; danach wird gleich PNG verlangt.
-  const cls='sw th'+(wide?' wide':'');TH.k[4].toBlob(b=>{if(!b){TH.c[k]='';return}if(b.type!=='image/webp')TH.png=1;const url=TH.c[k]=URL.createObjectURL(b);
+  const cls='sw th'+(wide?' wide':'');TH.k[4].toBlob(b=>{if(!b){thFail(k);return}if(b.type!=='image/webp')TH.png=1;const url=TH.c[k]=URL.createObjectURL(b);
     document.querySelectorAll(`[data-th="${k}"]`).forEach(e=>{e.className=cls;e.style.backgroundImage=`url(${url})`;e.textContent=''})},TH.png?'image/png':'image/webp',.9);return true}
 // Höchstens zwei Bilder je Bild des Spiels – das zweite nur, wenn das erste schnell ging (schwache Geräte: eines)
 function thRender(){if(!TH.q.length||!renderer)return;try{if(renderer.getContext().isContextLost())return}catch(e){return}thInit();
   const t0=performance.now(),c0=renderer.getClearColor(TH.col).getHex(),a0=renderer.getClearAlpha(),ex=renderer.toneMappingExposure,r0=renderer.getRenderTarget();renderer.setClearColor(0,0);let n=0;
   while(TH.q.length&&(!n||n<2&&performance.now()-t0<6)){const[t,i,k,gr]=TH.q.shift();n++;const mk0=aufMark();let o=null,ok=false;try{o=thObj(t,i)}catch(e){o=null}
-    if(o){TH.sc.add(o);try{ok=thBild(o,t,k,gr)}catch(e){ok=false}TH.sc.remove(o);thDispose(o)}aufFrei(aufNeu(mk0));if(!ok)TH.c[k]=''}
+    if(o){TH.sc.add(o);try{ok=thBild(o,t,k,gr)}catch(e){ok=false}TH.sc.remove(o);thDispose(o)}aufFrei(aufNeu(mk0));if(!ok)thFail(k)}
   renderer.setRenderTarget(r0);renderer.setClearColor(c0,a0);renderer.toneMappingExposure=ex;if(!TH.q.length)thFrei()}
+// Seit 0.44: Ein Vorschaubild ist nicht entstanden (Grafik kurz weg, zu wenig Speicher …). Bis 0.43 blieb dann für immer nur der kleine Platzhalter
+// (sah aus wie ein fehlendes Icon). Jetzt zweimal später neu versuchen, erst danach bleibt der – inzwischen größere – Platzhalter.
+function thFail(k){const n=TH.err[k]=(TH.err[k]|0)+1;if(n>2||!TH.arg[k]){TH.c[k]='';return}delete TH.c[k];
+  setTimeout(()=>{if(TH.c[k]==null&&document.querySelector(`[data-th="${k}"]`))TH.q.push(TH.arg[k]);else TH.busy[k]=0},1500*n)}
 function thSw(t,i,fb,gr){if(!has3D)return fb;const k=thKey(t,i)+(gr?'+':''),wide=t==='w'||t==='g';if(TH.c[k])return`<span class="sw th${wide?' wide':''}" data-th="${k}" style="background-image:url(${TH.c[k]})"></span>`;
-  if(TH.c[k]!==''&&!TH.busy[k]){TH.busy[k]=1;TH.q.push([t,i,k,gr])}return fb.replace('<span class=','<span data-th="'+k+'" class=')}
+  if(TH.c[k]!==''&&!TH.busy[k]){TH.busy[k]=1;TH.q.push(TH.arg[k]=[t,i,k,gr])}return fb.replace('<span class=','<span data-th="'+k+'" class=')}
 function openGarage(mode){musHold(5);$('#garage').classList.remove('gcol');opt.gmode=mode;if(mode==='shop'){PROG.shopSeen=dayStr(new Date());saveProg();setTimeout(renderProf,0)}G.try=null;$('#menu').classList.remove('on');$('#garage').classList.add('on');G.view='garage';renderGarage2()}
 function play(then){unlock();if(!has3D)return;if(opt.mode==='online'){$('#menu').classList.remove('on');$('#nick').value=opt.nick||'';$('#netErr').textContent='';syncNetAvail();$('#net').classList.add('on');pubRender();pubRefresh(true);return}
   blende(()=>{$('#menu').classList.remove('on');$('#end').classList.remove('on');setUi(true);for(const k in touches)delete touches[k];startMatch(opt.mode);if(typeof then==='function')then()})}

@@ -91,6 +91,10 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Bühne für Waffen und Skins (seit 0.35): Sonnenuntergang mit Sonne (`GLK.sunM`, in den Strahlen-Gruppen), Gitterboden und Bergen; `__T.sk.buehne()` meldet `sonne`.
   Der Testbrowser rendert ohne Grafikkarte in niedriger Stufe – für Fotos wie auf echten Geräten `L.open({txs:2})`.
 - Hauptmenü: Die linke Spalte klebt oben (`position:sticky`), damit sie neben der hohen Match-Auswahl im Bild bleibt; geprüft in `tests/anzeige.js` (Abschnitt 6).
+- Shop (seit 0.44): Vorschaubilder (`thSw`, Schlange `TH.q`, gezeichnet in `thRender`) – scheitert eines, versucht `thFail` es nach 1,5 und 3 s noch einmal (Aufruf gemerkt in `TH.arg`),
+  erst danach bleibt der große Platzhalter (`TH.c[k]=''`). Namen in Kacheln stecken in `.gnw` (eigener Container) und richten ihre Schrift nach der Kachelbreite (`cqw`, Teiler = längstes Wort aller
+  Teilenamen in Schriftbreiten, derzeit „Weihnachtsmütze“) – wer einen deutlich längeren Namen einbaut, prüft das mit `tests/shop.js`. Juwelen-Preise tragen die Klasse `gm` (dunkles Schild),
+  Münz-Preise bleiben grün. Kacheln im Tagesshop und bei der Titan-Kiste: möglichst 113 px, lieber zwei Spalten mit 100–113 px als eine. Bei Änderungen am Shop: `node tests/shop.js` (sieben Fenstergrößen, Deutsch und Englisch).
 - Englisch: Die Zeichenfläche übersetzt jeden gemalten Text als Ganzes. Wer einen Namen vor dem Malen verändert (Großbuchstaben, Kürzen, Umbrechen), übersetzt ihn
   vorher selbst mit `tr(...)`; für schon übersetzte, umbrochene Texte gibt es den Schalter `I18N.roh` (Perk-Tafel). Die Symbole der Fähigkeiten müssen auch als
   eigenes Bild gültig sein (keine doppelte Angabe im selben Teil, z. B. `${SW}` und dahinter noch einmal `stroke-width`). Die Reiter im Arsenal und im Shop rechnen ihre

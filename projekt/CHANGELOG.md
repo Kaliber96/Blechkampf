@@ -1,10 +1,11 @@
 # Änderungsprotokoll
 
-## 0.44.0-beta – Fortschritt: Kopfschüsse, Serien, Prestige und neuer Ergebnisbildschirm
+## 0.44.0-beta – Fortschritt: Kopfschüsse, Serien, Prestige und neuer Ergebnisbildschirm; Shop repariert
 
 **Anlass:** Kaliber96 wünscht sich ein Fortschrittssystem wie in großen Shootern: Level 1–100+, XP-Bonus für Abschüsse, Kopfschüsse, kritische Treffer, Überleben und schwerere Runden,
 sichtbarer Balken nach jeder Runde, Belohnungen beim Aufstieg, Meilensteine, Prestige nach dem Höchstlevel, ein hochwertiger Ergebnisbildschirm – „sauberes Speichern, keine doppelten Belohnungen“.
 Waffen-Meisterschaft und Missionen folgen in den nächsten Versionen (0.45 und 0.46).
+Außerdem meldet Kaliber96: „Der Shop ist zum Teil verbuggt, der wird zum Teil verschoben angezeigt oder manche Icons werden gar nicht angezeigt oder man sieht die Juwelen nicht auf dem Untergrund.“
 
 **Was sich ändert**
 - **Das Spiel zählt mehr mit:** Kopfschüsse (Abschüsse mit Kopftreffer), kritische Treffer, die laufende und die beste Serie (Abschüsse, ohne selbst zu sterben) und je Waffe Abschüsse, Kopfschüsse und Schaden –
@@ -24,6 +25,15 @@ Waffen-Meisterschaft und Missionen folgen in den nächsten Versionen (0.45 und 0
   benutzte Waffen, Meilensteine, neue Freischaltungen („Neu: Waffe …“), Erfolge und „Als Nächstes“ (nächstes Level, nächster Rang, nächste Freischaltung oder der nächste Erfolg).
   Ein Tipper auf den Kasten springt ans Ende. „Revanche“ und „Menü“ bleiben am kleinen Handy unten im Bild; wer mitten in der Animation geht, hört keine Töne mehr im nächsten Match.
 - **Abgleich zwischen Geräten und Spielstand-Code** nehmen Prestige und XP immer als Paar vom selben Stand (ein älteres Gerät setzt das Prestige nicht zurück).
+- **Shop – fehlende Icons:** Konnte ein Vorschaubild auf dem Gerät einmal nicht entstehen (Grafik kurz weg, zu wenig Speicher), versuchte das Spiel es bis 0.43 nie wieder – das Teil zeigte nur einen
+  winzigen Platzhalter, bis man das Spiel neu startete. Jetzt versucht es das Spiel nach 1,5 und nach 3 Sekunden noch einmal. Klappt es nie, steht ein großer, gut sichtbarer Platzhalter da.
+  Helle Teile (z. B. „Glaskuppel“) haben einen leichten Schatten und heben sich vom Untergrund ab.
+- **Shop – Juwelen sichtbar:** Preise in Juwelen stehen auf einem dunklen Schild statt grünes Juwel auf grünem Schild (Juwelen-Shop, Titan-Kiste, Angebote). Münz-Preise bleiben grün.
+  Die Kisten-Bilder im Juwelen-Shop haben einen hellen Rand und heben sich vom Knopf ab; Knöpfe, die man sich noch nicht leisten kann, sind weniger stark ausgegraut.
+- **Shop – nichts mehr verschoben oder abgeschnitten:** Am kleinsten Handy standen im Tagesshop und bei der Titan-Kiste drei Kacheln nebeneinander, Namen wurden abgeschnitten („Plasmakern“, „Hochspannung“),
+  „Nur Titan-Kiste“ stand über drei Zeilen, Überschriften wie „Juwelen-Shop“ brachen mitten durch, und das Schild „Endet in …“ lag über „Angebote“. Jetzt: lieber zwei Kacheln je Reihe,
+  die Schrift der Namen richtet sich nach der Kachelbreite (auch das längste Wort passt ganz hinein, nie mitten im Wort umgebrochen), Preisschilder und Überschriften bleiben in einer Zeile,
+  Schilder rutschen bei Platzmangel unter die Überschrift. Im Hochformat sind „Weihnachtsmütze“, „Geburtstagstorte“ und „Drachenschuppe“ nicht mehr abgeschnitten.
 
 **Geprüft**
 - Neu: `tests/fortschritt.js` (aufgenommen in `npm test`): Umrechnung alter Spielstände (Level 130 → Prestige 1, Level 30, Rang gleich, keine Prestige-Juwelen/-Kisten, Waffenskin vorhanden, kein zweites Umrechnen; Level 999 → Prestige 9, Level 99);
@@ -34,12 +44,19 @@ Waffen-Meisterschaft und Missionen folgen in den nächsten Versionen (0.45 und 0
 - Fotos im Testbrowser: Ergebnisbildschirm am PC (1280×720), am Handy quer (568×320, Deutsch und Englisch) und hochkant (390×844), Prestige-Knopf, Prestige-Fenster, Menü danach.
   Dabei gefunden und behoben: Der Prestige-Kasten trug denselben Stil-Namen wie die Preisschilder im Shop (sie hätten Rahmen und Hintergrund des Kastens bekommen); missverständlicher Text „bei 1. Rang“.
 - Rechnung (nicht gespielt), wie lange Level 100 dauert: rund 300 gewonnene Online-Matches im Deathmatch, rund 600 verlorene, rund 385 gewonnene Einzelspieler-Matches.
+- Neu: `tests/shop.js` (aufgenommen in `npm test`, 22 Prüfungen): Shop in sieben Fenstergrößen (1280×720 bis 375×667, quer und hoch) auf Deutsch und Englisch – keine Kachel ragt aus ihrem Kasten,
+  kein Text aus seiner Kachel, kein Name mitten im Wort umgebrochen oder kleiner als 10,5 px, kein Preisschild umgebrochen, Überschriften ganz und nicht überdeckt;
+  Juwelen-Preise dunkel, Münz-Preise grün; Vorschaubild scheitert beim ersten Versuch → erscheint später doch (Skins, Hüte, Waffenskins); scheitert es immer → großer Platzhalter, Kacheln gleich hoch.
+  Mit 0.43 schlagen 9 der 22 Prüfungen fehl (u. a. 11 Icons je Reiter fehlen für immer), mit 0.44 keine.
+- Zusätzlich vermessen (Hilfsskript, nicht im Test): 14 Fenstergrößen auf Deutsch und Englisch, alle 151 Teilenamen in der Schrift der kleinsten Kachel; Fotos am PC, am kleinsten Handy und hochkant.
 - NPMTEST
 
 **Nicht geprüft**
 - Ob sich das Tempo des Aufstiegs gut anfühlt – das zeigt erst echtes Spielen.
 - Töne des Ergebnisbildschirms (Tick, Prestige-Fanfare) nur im Code, nicht gehört.
 - Online-Zählung von Kopfschüssen und Waffen beim Gast nur über die bestehenden Online-Tests (spielen ein Match, prüfen die neuen Felder nicht einzeln); echte Geräte und Handys nicht.
+- Shop: Warum auf einem echten Gerät Icons fehlten, ließ sich im Testbrowser nicht nachstellen (dort entstehen alle Bilder). Die gefundene Ursache – ein einmal gescheitertes Bild kam nie wieder – ist behoben
+  und im Test nachgestellt; ob es auf dem Gerät von Kaliber96 die einzige war, zeigt erst ein Blick dort. Ältere iPhones (ohne Container-Abfragen) bekommen den einfacheren Rückfall (Namen dürfen umbrechen), nur nachgestellt.
 
 ## 0.43.0-beta – Alle elf Waffen als Blender-Modelle, Intro ohne schwarzen Streifen
 
