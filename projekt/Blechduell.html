@@ -335,13 +335,13 @@ button.dcode:active{transform:translateY(2px)}
 /* Prestige */
 .prb.lock{filter:grayscale(1) brightness(.55)}
 .pf-l .prb{vertical-align:-3px;margin-right:3px}
-.prc{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,#2a1f08,#141826 70%);border:2px solid #8a6a1a;flex-wrap:wrap}
-.prc.can{border-color:#ffc23a;box-shadow:0 0 18px rgba(255,194,58,.35)}
-.prc-m{flex:1;min-width:180px;display:flex;flex-direction:column;gap:3px;text-align:left}
-.prc-m b{font:400 16px Bungee,Impact,sans-serif;color:#ffd36a}
-.prc-m small{color:var(--mute);font-size:12px;line-height:1.35}
-.prc-m .xpbar{height:6px}
-.prc-rw{font-size:12px;color:#ffe9a8;display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.pcard{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,#2a1f08,#141826 70%);border:2px solid #8a6a1a;flex-wrap:wrap}
+.pcard.can{border-color:#ffc23a;box-shadow:0 0 18px rgba(255,194,58,.35)}
+.pcard-m{flex:1;min-width:180px;display:flex;flex-direction:column;gap:3px;text-align:left}
+.pcard-m b{font:400 16px Bungee,Impact,sans-serif;color:#ffd36a}
+.pcard-m small{color:var(--mute);font-size:12px;line-height:1.35}
+.pcard-m .xpbar{height:6px}
+.pcard-rw{font-size:12px;color:#ffe9a8;display:flex;align-items:center;gap:3px 5px;flex-wrap:wrap}.pcard-rw>span{white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
 #prGo{max-width:260px;flex:1 1 200px;margin:0;background:linear-gradient(#ffd36a,#e09a1a);color:#2a1a04}
 #prGo.ask{background:linear-gradient(#ff7a5a,#c8321a);color:#fff}.rw-list .lvup{border-color:#3ab0ff;background:#17304d}.rw-list .ach{border-color:var(--acc);background:#3a2e10}
 .pstats{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;margin-top:8px;font-size:13px;color:var(--mute)}.pstats b{color:var(--ink)}
@@ -2166,7 +2166,7 @@ Object.assign(I18N_EN,{"Kopfschüsse ×":"Headshots ×","Runden ohne Schaden ×"
   "Du hast alle 10 Prestige-Stufen geschafft – Respekt!":"You have completed all 10 Prestige levels – respect!",
   "Level 100 erreicht! Dein Level beginnt wieder bei 1 – Rang, Freischaltungen, Coins und Skins bleiben.":"Level 100 reached! Your level starts again at 1 – rank, unlocks, coins and skins stay.",
   "Ab Level 100 kannst du Prestige machen. Dein Level beginnt dann wieder bei 1 – Rang, Freischaltungen, Coins und Skins bleiben.":"From level 100 you can go Prestige. Your level then starts again at 1 – rank, unlocks, coins and skins stay.",
-  "Dein Level startet wieder bei 1. Rang und Freischaltungen bleiben.":"Your level starts again at 1. Rank and unlocks stay.","Starte Prestige":"Start Prestige","Sicher? Nochmal tippen":"Sure? Tap again",
+  "Dein Level beginnt wieder bei 1 – Rang und Freischaltungen bleiben.":"Your level starts again at 1 – rank and unlocks stay.","Starte Prestige":"Start Prestige","Sicher? Nochmal tippen":"Sure? Tap again",
   "Belohnung:":"Reward:","Waffenskin":"Weapon skin","Neuer Rang:":"New rank:","Rang":"Rank",
   "Veteranenstahl":"Veteran Steel","Rubinglanz":"Ruby Shine","Platinkrone":"Platinum Crown","Prestige-Legende":"Prestige Legend"});
 Object.assign(I18N_EN,{"Titan-Kiste":"Titan Box","1 legendäres Teil sicher":"1 legendary item guaranteed","Nur seltene, epische und legendäre Teile, dazu Juwelen. Diese bewegten Skins und Waffenskins gibt es nur hier.":"Only rare, epic and legendary items, plus gems. These animated skins and weapon skins are only found here.","Du hast":"You have","Nur Titan-Kiste":"Titan Box only","Nur aus der Titan-Kiste.":"Only from the Titan Box.",
@@ -6463,14 +6463,14 @@ function prBadge(p,sz,lock){p=clamp(p|0,0,PRMAX);if(!p&&!lock)return'';const q=M
   let st='';for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?2.9:6.6;st+=(k?'L':'M')+(16+Math.cos(a)*r).toFixed(2)+' '+(12.4+Math.sin(a)*r).toFixed(2)}
   return`<svg class="prb${lock?' lock':''}" width="${sz}" height="${sz}" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hi}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${dk}"/></linearGradient></defs><path d="M16 1 29.4 8.7v14.6L16 31 2.6 23.3V8.7z" fill="#121621"/><path d="M16 3.6 27.2 10v12L16 28.4 4.8 22V10z" fill="url(#${id})"/><path d="M16 3.6 27.2 10v3L16 6.6 4.8 13v-3z" fill="#fff" opacity=".22"/><path d="${st}Z" fill="#fff" stroke="#121621" stroke-width=".8" stroke-linejoin="round"/>${p?`<text x="16" y="26.4" font-size="8.4" font-family="Bungee,Impact,sans-serif" text-anchor="middle" fill="#121621">${p}</text>`:''}</svg>`}
 function prCard(){const L=curLv(),p=PROG.pr|0,can=prestigeCan(),top=p>=PRMAX,W=top?null:prRew(p+1);
-  const rw=W?`<span class="prc-rw">Belohnung: ${W.g}${gemSvg(14)} · ${esc(BOXT[W.b].n)}${W.sk!=null?` · Waffenskin „${esc(WSK[W.sk].n)}“`:''}</span>`:'';
+  const rw=W?`<span class="pcard-rw">Belohnung: <span>${W.g}${gemSvg(14)}</span><span>· ${esc(BOXT[W.b].n)}</span>${W.sk!=null?`<span>· Waffenskin „${esc(WSK[W.sk].n)}“</span>`:''}</span>`:'';
   const tx=top?'Du hast alle 10 Prestige-Stufen geschafft – Respekt!':can?'Level 100 erreicht! Dein Level beginnt wieder bei 1 – Rang, Freischaltungen, Coins und Skins bleiben.':'Ab Level 100 kannst du Prestige machen. Dein Level beginnt dann wieder bei 1 – Rang, Freischaltungen, Coins und Skins bleiben.';
-  return`<div class="prc${can?' can':''}">${p?prBadge(p,54):prBadge(0,54,1)}<span class="prc-m"><b>${top?'Höchstes Prestige erreicht':p?'Prestige '+p:'Prestige'}</b><small>${tx}</small>${!can&&!top?`<span class="xpbar"><i style="width:${(Math.min(L.l,MAXL)/MAXL*100).toFixed(1)}%"></i></span><small>Level ${L.l} / ${MAXL}</small>`:''}${rw}</span>${can?`<button class="big${G.prAsk?' ask':''}" id="prGo">${G.prAsk?'Sicher? Nochmal tippen':'Starte Prestige '+(p+1)}</button>`:''}</div>`}
+  return`<div class="pcard${can?' can':''}">${p?prBadge(p,54):prBadge(0,54,1)}<span class="pcard-m"><b>${top?'Höchstes Prestige erreicht':p?'Prestige '+p:'Prestige'}</b><small>${tx}</small>${!can&&!top?`<span class="xpbar"><i style="width:${(Math.min(L.l,MAXL)/MAXL*100).toFixed(1)}%"></i></span><small>Level ${L.l} / ${MAXL}</small>`:''}${rw}</span>${can?`<button class="big${G.prAsk?' ask':''}" id="prGo">${G.prAsk?'Sicher? Nochmal tippen':'Starte Prestige '+(p+1)}</button>`:''}</div>`}
 function ruConf(c){const cs=['#ff5a4e','#3ab0ff','#ffc23a','#6ee26e','#c77dff','#ffffff',c];
   $('#ruConf').innerHTML=Array.from({length:42},(_,k)=>`<i style="left:${(Math.random()*100).toFixed(1)}%;background:${cs[k%cs.length]};animation-delay:${(Math.random()*1.4).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.6).toFixed(2)}s;transform:rotate(${Math.random()*360|0}deg)"></i>`).join('')}
 function showPrestige(R){$('#rankUp .ru-k').textContent='Prestige erreicht';$('#ruEm').innerHTML=prBadge(R.k,170);$('#ruN').textContent='Prestige '+R.k;
   const p=[];if(R.g)p.push(R.g+' '+gemSvg(14));if(R.b)p.push(esc(BOXT[R.b].n));if(R.sk!=null)p.push(`Waffenskin „${esc(WSK[R.sk].n)}“`);if(R.rk!=null)p.push('Neuer Rang: '+rkName(R.rk));
-  $('#ruH').innerHTML=(p.length?'Belohnung: '+p.join(' · ')+'<br>':'')+'Dein Level startet wieder bei 1. Rang und Freischaltungen bleiben.';
+  $('#ruH').innerHTML=(p.length?'Belohnung: '+p.join(' · ')+'<br>':'')+'Dein Level beginnt wieder bei 1 – Rang und Freischaltungen bleiben.';
   const o=$('#rankUp');o.style.setProperty('--rc',prCol(R.k));ruConf(prCol(R.k));o.classList.add('on');sfx('prestige')}
 // Nächste Ziele für den Ergebnisbildschirm: Level oder Prestige, nächster Rang, nächste Freischaltung, sonst der Erfolg mit dem meisten Fortschritt
 function nextGoals(){const out=[],L=curLv(),t=totLv(),n=x=>Math.max(0,Math.round(x)).toLocaleString('de-DE');

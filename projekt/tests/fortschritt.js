@@ -9,7 +9,7 @@
 const L=require('./lib.js');const{check}=L;
 const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await p.evaluate(fn,arg).catch(()=>null);if(v)return v;if(Date.now()-t0>ms)return null;await p.waitForTimeout(100)}};
 const PT=s=>s.replace('window.__T={','window.__T={FP:{xpMax:()=>xpMax(),lvXp:l=>lvXp(l),cur:()=>curLv(),tot:()=>totLv(),rank:()=>myRank(),rankOf:t=>rankOf(t),can:()=>prestigeCan(),go:()=>doPrestige(),'+
-  'merge:o=>mergeProg(o),san:o=>sanProg(o),unl:(a,b)=>lvUnlocks(a,b),WSK:()=>WSK,code:()=>progCode(),fromCode:c=>progFromCode(c),fin:()=>!!rwFin,timers:()=>rwTimers.length,zmRxp:r=>zmRxp(r),showEnd:c=>showEnd(c),renderProgOv:()=>renderProgOv()},');
+  'merge:o=>mergeProg(o),san:o=>sanProg(o),unl:(a,b)=>lvUnlocks(a,b),WSK:()=>WSK,code:()=>progCode(),fromCode:c=>progFromCode(c),fin:()=>!!rwFin,timers:()=>rwTimers.length,zmRxp:r=>zmRxp(r),showEnd:c=>showEnd(c),renderProgOv:()=>renderProgOv(),bpQ:()=>bpQ()},');
 const save=o=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:500,coins:1000,gems:10},o)),'blechduell-opt':JSON.stringify({nick:'Test'})});
 (async()=>{
   console.log('1 · Alter Spielstand über Level 100 wird in Prestige umgerechnet');
@@ -58,7 +58,7 @@ const save=o=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:500,coi
   console.log('\n3 · Level-Deckel 100, Meilensteine, Überschuss wird zu Coins');
   {const t=await L.open({patch:PT,ls:save({})});await L.toMenu(t);const p=t.p;
    check(await L.start(t,'dm'),'Deathmatch startet');
-   const r=await p.evaluate(()=>{const P=__T.PROG,G=__T.G(),Q=__T.bpQ();Q.done=Q.ids.slice(); // Tagesaufgaben ruhigstellen (sonst kämen je nach Tag Juwelen dazu)
+   const r=await p.evaluate(()=>{const P=__T.PROG,G=__T.G(),Q=__T.FP.bpQ();Q.done=Q.ids.slice(); // Tagesaufgaben ruhigstellen (sonst kämen je nach Tag Juwelen dazu)
      P.xp=__T.FP.xpMax()-100;P.pr=0;const g0=P.gems|0,m0=(P.boxes&&P.boxes.m)|0;Object.assign(G.ms,{k:10,hs:0,r:0,d:2000,bs:0});const R=__T.award();
      const a={l:R.after.l,max:!!R.after.max,xp:P.xp,cap:__T.FP.xpMax(),ovc:R.ovc,mst:R.mst,dg:(P.gems|0)-g0,dm:((P.boxes&&P.boxes.m)|0)-m0,rank:R.rankUp};
      G.ms=Object.assign(__T.MS(),{k:10,hs:0,r:0,d:2000,bs:0});const c0=P.coins;const R2=__T.award();a.b={ups:R2.ups.length,xp:P.xp,ovc:R2.ovc,coins:R2.coins,dc:P.coins-c0,l:R2.after.l};return a});
@@ -99,7 +99,7 @@ const save=o=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:500,coi
   console.log('\n5 · Prestige-Knopf im Fortschritt-Fenster');
   {const t=await L.open({patch:PT,ls:save({gems:0})});await L.toMenu(t);const p=t.p;
    await p.evaluate(()=>{const P=__T.PROG;P.xp=__T.FP.xpMax();P.pr=0;P.prw=[];document.querySelector('#prof').click()});await p.waitForTimeout(400);
-   const a=await p.evaluate(()=>({btn:!!document.querySelector('#prGo'),txt:(document.querySelector('.prc')||{}).innerText||''}));
+   const a=await p.evaluate(()=>({btn:!!document.querySelector('#prGo'),txt:(document.querySelector('.pcard')||{}).innerText||''}));
    check(a.btn&&/Prestige 1/.test(a.txt),'Bei Level 100 zeigt das Fenster „Starte Prestige 1“',a.txt.replace(/\s+/g,' ').slice(0,160));
    await p.evaluate(()=>document.querySelector('#prGo').click());await p.waitForTimeout(200);
    const b=await p.evaluate(()=>({pr:__T.PROG.pr,txt:(document.querySelector('#prGo')||{}).textContent||''}));
