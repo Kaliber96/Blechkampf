@@ -78,6 +78,14 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   (−1 = unbegrenzt), `p.zrm` merkt ihn je Waffe (`zResSave` beim Wechseln); Nachladen läuft über `zRefill`, ohne Vorrat startet `startReload` nicht. Auffüllen: gleiche Wandwaffe nochmal kaufen (halber Preis, `zmPrice(c,p)`),
   Aufrüster, gleiche Waffe aus der Wunderkiste, Abwurf „Munitionskiste“ (`ZDROP` Nr. 5). Getränke: Reihenfolge des Kaufs = Reihenfolge der Schlüssel in `p.zp` (`zpOrd`), ein fünftes ersetzt das älteste, ein eigenes wirft man mit zwei
   Tipps weg (`p.zdel`, Bit 64 in `zpMask`). Im Schnappschuss: Feld 31 Vorrat, Feld 32 Reihenfolge (`zpOrdCode`). Neue Abwürfe hinten in `ZDROP` anhängen und in `zDropModel` ein Modell bauen. Geprüft in `tests/vorrat.js` und `tests/zombies-online.js` (Abschnitt 4).
+- Fortschritt (seit 0.44): Level bis 100 (`MAXL`), danach freiwillig Prestige (`PROG.pr` bis `PRMAX` = 10, `doPrestige`; Belohnung je Stufe genau einmal, gemerkt in `PROG.prw`).
+  Rang, Arsenal-Sperren, Daily-Code, Erfolge und Bestenliste hängen am Gesamtlevel `totLv()` (Prestige × 100 + Level), nie an `curLv().l` (das ist nur die Anzeige 1–100).
+  XP über Level 100 werden zu Coins (kein Ansparen). Alte Spielstände über Level 100 rechnet `prMig` einmal um (Gesamtlevel bleibt, Prestige-Belohnungen gelten als erhalten, die Prestige-Skins gibt `sanProg`).
+  `mergeProg` nimmt Prestige und XP immer als Paar vom selben Stand. Neue Felder in `PROG` brauchen: `sanProg`, eine Regel in `mergeProg`, und sie müssen den Spielstand-Code überstehen.
+  Prestige-Waffenskins (`ps`) hängen hinten an `WSK` (Besitz wird über die Stelle gespeichert), mit `bp:1` (nicht in Shop, Kisten, Angeboten) und einem Eintrag in `WSKD`.
+  Zählung im Match (`G.ms`): `hs` Kopfschüsse, `cr` kritische Treffer, `cs`/`bs` laufende und beste Serie, `w` je Waffe (`msKill`, `msHit`). Online meldet Ereignis 2 Kopfschuss und Waffe (Felder 6 und 7),
+  Ereignis 3 eine Bitmaske (1 krit, 2 Kopf, 4 Waffe) und die Waffe; im Zombie-Modus bekommt der Gast seine Kopfschüsse über Feld 33 des Schnappschusses.
+  Ergebnisbildschirm `renderRewards0`: Zeitplan in `rwTimers`, Tippen springt ans Ende (`rwFin`), „Revanche“/„Menü“ beenden ihn (`rwStop`). Geprüft in `tests/fortschritt.js`.
 - Admin-Menü, Konto eines Freundes (seit 0.35): `admLoad` fragt zweimal, dann per Ping; antwortet nur der Ping, steht „antwortet nicht aufs Admin-Menü“ (`admWhy`).
   `frMe` schickt die eigene Version mit (`v`). Geprüft in `tests/online.js` (12b; dort überhört Bens Spiel die Anfrage über `FR.peer.emit`).
 - Bühne für Waffen und Skins (seit 0.35): Sonnenuntergang mit Sonne (`GLK.sunM`, in den Strahlen-Gruppen), Gitterboden und Bergen; `__T.sk.buehne()` meldet `sonne`.
