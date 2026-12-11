@@ -9,10 +9,11 @@ Kann der Browser den Film nicht abspielen (kein H.264, Hochkant-Handy, „Bewegu
 ## Ordner
 
 - `blender/ablauf.py` – der Ablauf als reine Rechnung (Zeiten, Kamera, Roboter-Posen, Kugeln, Blitz). Die Zeiten stehen auch im Spiel (`VT` im Startbildschirm).
-- `blender/intro_bau.py` – baut die Szene in Blender (Halle, Säulen, Roboter, Kugeln, Explosion, Funken, Kamera) und rendert.
+- `blender/intro_bau.py` – baut die Szene in Blender (Arena-Sockel im See, Pylonen, Roboter, Kugeln, Explosion, Funken, Kamera) und rendert.
+- `blender/landschaft.py` – die Landschaft um die Arena (seit 0.43.1): Himmel mit Wolken (Nishita), Ringnetz-Gelände bis 7 km (Wiese, Hügel mit Wald, Berge mit Schnee, Randwall), See rund um die Arena mit Strand, ~1500 Bäume, Felsen am Ufer, Gras am Ufer (Haarpartikel). Reine Rechnung, feste Zufallswerte.
 - `blender/roboter.py` – liest die Roboter-JSON in Blender ein.
 - `blender/denoise.py` – entrauscht jedes Bild mit Intel Open Image Denoise (nur Farbe, ohne Albedo/Normal – das glättet auch unscharfe Leuchtflächen).
-- `blender/nachbearb.py` – Farbkorrektur, Glühen, Linsenfehler, Körnung → PNG-Bilder.
+- `blender/nachbearb.py` – Farbkorrektur, Glühen, Linsenfehler, Körnung → PNG-Bilder (`--dunst` = Tiefennebel der alten Halle, für die Landschaft 0).
 - `blender/lauf.sh` – alles hintereinander. `blatt.py`/`vorschau.py` – Kontaktbögen zum Anschauen.
 - `export-roboter.js` – holt die Roboter (Form, Farben, Gesicht) aus dem Spiel (`mkRobot`) als JSON für Blender (`node tools/intro/export-roboter.js <Ordner>`).
 - `einbetten.py` – steckt die MP4 in `Blechduell.html`. `intro.mp4` – der fertige Film.

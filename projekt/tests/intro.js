@@ -13,6 +13,9 @@ const echt=p=>p.evaluate(()=>{__T.INTRO.now=()=>performance.now()/1000});
 const bild=p=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
 const stelle=async(p,t)=>{await p.evaluate(t=>{window.__CLK=__T.INTRO.t0+t},t);await bild(p)};
 const stelleG=async(p,g)=>{await p.evaluate(g=>{const I=__T.INTRO;window.__CLK=I.t0+I.go+g},g);await bild(p)}; // g: Sekunden nach dem Antippen
+// seit 0.43: Die Kinobalken fahren nach dem Schriftzug ganz aus dem Bild (bis 0.42 blieben oben 12 px schwarz stehen: Die allgemeine Textregel .t gab dem oberen Balken einen Abstand)
+const balkenWeg=p=>p.waitForFunction(()=>{const sp=document.querySelector('#splash');if(!sp||!/lbx/.test(sp.className))return false;return[...document.querySelectorAll('.sp-lb')].every(e=>{const r=e.getBoundingClientRect();return r.bottom<=.5||r.top>=innerHeight-.5})},null,{timeout:8000,polling:100}).then(()=>true,()=>false);
+const balkenInfo=p=>p.evaluate(()=>[...document.querySelectorAll('.sp-lb')].map(e=>{const r=e.getBoundingClientRect();return{top:Math.round(r.top*10)/10,bottom:Math.round(r.bottom*10)/10,mt:getComputedStyle(e).marginTop}}));
 const weg=async p=>{for(let i=0;i<40;i++){if(await p.evaluate(()=>!document.querySelector('#splash')))return true;await p.waitForTimeout(100)}return false};
 const roboter=p=>p.evaluate(()=>{const I=__T.INTRO,sub=document.querySelector('.sp-sub').getBoundingClientRect();
   return I.bots.map(r=>{const v=r.g.position,q=__T.introProj(v.x,v.y+.3,v.z);return{x:Math.round(q[0]),y:Math.round(q[1]),px:+v.x.toFixed(3),pz:+v.z.toFixed(3),imBild:q[0]>0&&q[0]<innerWidth&&q[1]>sub.bottom&&q[1]<innerHeight}})});
@@ -96,6 +99,7 @@ const abstand=r=>Math.hypot(r[0].px-r[1].px,r[0].pz-r[1].pz);
     await stelle(p,2.5);const pos=await roboter(p);
     const lay=await p.evaluate(()=>{const tt=document.querySelector('.sp-title').getBoundingClientRect(),k=document.querySelector('#spGo').getBoundingClientRect();return{asp:+__T.INTRO.cam.aspect.toFixed(2),titel:tt.left>=0&&tt.right<=innerWidth,knopf:k.top>=0&&k.bottom<=innerHeight&&k.width>40}});
     check(pos.every(x=>x.imBild)&&lay.asp<1&&lay.titel&&lay.knopf,'Hochkant: Roboter, Schriftzug und Start-Knopf ganz im Bild',{pos,...lay});
+    check(await balkenWeg(p),'Hochkant: Die Kinobalken sind nach dem Schriftzug ganz aus dem Bild (kein schwarzer Streifen oben)',await balkenInfo(p));
     await echt(p);await p.touchscreen.tap(195,700);const ok=await weg(p);
     check(ok&&(await t.ov()).includes('menu'),'Antippen mit dem Finger führt ins Menü');
     check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}
@@ -125,6 +129,7 @@ const abstand=r=>Math.hypot(r[0].px-r[1].px,r[0].pz-r[1].pz);
     const st=await p.evaluate(()=>{const k=document.querySelector('#spGo').getBoundingClientRect(),tt=document.querySelector('.sp-title').getBoundingClientRect();return{buchstaben:[...document.querySelectorAll('.sp-title span')].every(s=>+s.style.opacity===1),knopf:k.width>40&&k.top>=0&&k.bottom<=innerHeight,titel:tt.left>=0&&tt.right<=innerWidth&&tt.top>=0,sichtbar:document.querySelector('.sp-vid').videoWidth>0}});
     check(st.buchstaben&&st.knopf&&st.titel&&st.sichtbar,'Standbild: Schriftzug vollständig im Bild, Start-Knopf sichtbar, Film hat ein Bild',st);
     await p.waitForTimeout(700);const still=await film(p);check(still.pause&&Math.abs(still.t-137/24)<.12,'Das Standbild bleibt stehen (der Film läuft nicht weiter)',still);
+    check(await balkenWeg(p),'Film: Am Standbild sind die Kinobalken ganz aus dem Bild (kein schwarzer Streifen oben)',await balkenInfo(p));
     const t1=Date.now();await p.keyboard.press('Enter');
     check(await warte(p,()=>/going/.test(document.querySelector('#splash')?.className||'')),'Tippen: der Ausgang beginnt',await film(p));
     const fertig=await warte(p,()=>!document.querySelector('#splash'),null,8000),ms=Date.now()-t1;

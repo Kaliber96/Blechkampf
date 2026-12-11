@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import kisten_bau as K
 from kisten_bau import bvh_of, fertig
 import w_teile as T
+K.Q = 1.0 / 32767          # Wertebereich der Ecken ±1 m (lange Waffen, Feinteile über die ganze Länge); Genauigkeit 0,03 mm
 
 ARGV = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = ARGV[0] if ARGV else os.path.join(HERE, 'waffen.json')
@@ -32,21 +33,26 @@ def bbox(bms):
     mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
     return mn, mx
 
+# br = Laufradius, by = Höhe der Laufachse, ez = wo bei „langer Lauf“ (Aufsatz 1) die 9 cm Verlängerung ansetzen (Standard: be)
+EXTRA = {'pistol': {'br': .0078, 'by': .0072}, 'deagle': {'br': .0165, 'by': .0094}, 'blaster': {'by': .01}, 'smg': {'br': .0105, 'by': .0079},
+         'ak': {'br': .0135, 'by': .0084}, 'm4': {'br': .0105, 'by': .0084}, 'lmg': {'br': .0182, 'by': .0106}, 'shotgun': {'br': .0165, 'by': .0084},
+         'sniper': {'br': .0155, 'by': .0084}, 'rpg': {'br': .0505, 'by': .0096, 'ez': -.49}, 'jagd': {'br': .0125, 'by': .0077}}
+
 def export(gid):
     w, meta = GUNS[gid]()
+    meta.update(EXTRA.get(gid, {}))
     parts = w.P
     bvh = bvh_of(parts, ground=False)
     groups = {}
     for role, art, b in parts: groups.setdefault((role, art), []).append(b)
     out = {'muz': meta['muz'], 'be': meta['be'], 'p': []}
-    for k in ('cell', 'stripe', 'hand0', 'info'):
+    for k in ('cell', 'stripe', 'info', 'br', 'by', 'ez'):
         if k in meta: out[k] = meta[k]
     tv = tt = 0
     for (role, art), bms in sorted(groups.items()):
         mn, mx = bbox(bms); mid = (mn + mx) / 2
-        if role == 'shell' and art == 0: c = Vector((0, 0, mid.z))
-        elif role in CENTER or art == 2: c = mid
-        else: c = Vector((0, 0, 0))
+        # jedes Teil um seine eigene Mitte (der Wertebereich der Ecken ist ±0,5 m); Gehäuse nur in z (wskExtra rechnet mit y = 0)
+        c = Vector((0, 0, mid.z)) if (role == 'shell' and art == 0) else mid
         d, (nv, nt) = fertig(role, 0, bms, bvh, c)
         d['c'] = [round(c.x, 5), round(c.y, 5), round(c.z, 5)]
         if art: d['f'] = art
@@ -72,7 +78,9 @@ def vorschau(gid, out, folder):
     w.node_tree.nodes['Background'].inputs[0].default_value = (.22, .24, .3, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.0
     R = {'shell': mat((.06, .065, .075, 1), .35, .85), 'hand': mat((.45, .24, .09, 1), .55, .05), 'stock': mat((.45, .24, .09, 1), .55, .05),
          'body': mat((.03, .03, .035, 1), .5, .3), 'grip': mat((.03, .03, .035, 1), .6, .1), 'mag': mat((.55, .24, .08, 1), .5, .1),
-         'metal': mat((.5, .52, .56, 1), .28, .9), 'tip': mat((.5, .52, .56, 1), .28, .9), 'dk': mat((.01, .01, .012, 1), .6, .2)}
+         'metal': mat((.5, .52, .56, 1), .28, .9), 'tip': mat((.5, .52, .56, 1), .28, .9), 'dk': mat((.01, .01, .012, 1), .6, .2), 'gl': mat((1, .05, .03, 1), .4, 0)}
+    for n in R['gl'].node_tree.nodes:
+        if n.type == 'BSDF_PRINCIPLED': n.inputs['Emission Color'].default_value = (1, .08, .05, 1); n.inputs['Emission Strength'].default_value = 4
     root = bpy.data.objects.new('r', None); sc.collection.objects.link(root); root.rotation_euler = (math.pi / 2, 0, 0)
     mn = Vector((9, 9, 9)); mx = Vector((-9, -9, -9))
     for d in out['p']:

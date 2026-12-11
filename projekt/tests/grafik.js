@@ -40,9 +40,10 @@ const L=require('./lib.js');const{check}=L;
   // im Zombie-Modus Türen, Fenster und Stationen (rund 400 Teile pro Match), in allen Spielarten Hüte und Waffen der Roboter
   // und bei jedem Waffenwechsel die alte Waffe in der Hand. Am Handy läuft der Speicher dann irgendwann voll.
   // Geprüft wird: Alles, was die Grafikkarte nach mehreren Matches noch hält, hängt im Bild oder steht in einem Zwischenspeicher.
+  // seit 0.43: Die Formen der Blender-Waffen (B3M.geo, je Waffe und Rolle einmal, gemeinsam benutzt) bleiben absichtlich im Zwischenspeicher – sie gelten als gehalten
   console.log('\n9c) Grafikspeicher nach mehreren Matches');
   {const t=await L.open({vp:{width:640,height:360},patch:s=>{const x='window.__T={';if(!s.includes(x))throw new Error('Test-Haken nicht gefunden');
-     return s.replace(x,'window.__T={toMenu:()=>toMenu(),gpuRef:()=>[[matCache,WMAT,WTX,M,GEO,texCache,envCache,glowMatC,bulMatC,trMatC,wskC,KG,KTX,WSKT,WSKM,WSKG,RFXG,SKINANIM,WSKANIM,ZM,RK3,glowTex,ovCache],[scene,vmScene,gScene,world]],')}});
+     return s.replace(x,'window.__T={toMenu:()=>toMenu(),gpuRef:()=>[[matCache,WMAT,WTX,M,GEO,texCache,envCache,glowMatC,bulMatC,trMatC,wskC,KG,KTX,WSKT,WSKM,WSKG,RFXG,SKINANIM,WSKANIM,ZM,RK3,glowTex,ovCache,B3M],[scene,vmScene,gScene,world]],')}});
    const{p}=t;await L.toMenu(t);
    // ab jetzt merken: welche Formen und Bilder neu entstehen und welche die Grafikkarte gerade hält (three.js meldet sich dafür mit „dispose“ an und wieder ab)
    await p.evaluate(()=>{const live=window.__live=new Set(),neu=window.__neu=new WeakSet();

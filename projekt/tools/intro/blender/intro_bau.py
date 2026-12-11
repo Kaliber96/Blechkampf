@@ -53,15 +53,9 @@ def prim(kind, name, mat, loc=(0, 0, 0), **kw):
     for p in o.data.polygons: p.use_smooth = kind in ('uv_sphere', 'cylinder', 'torus', 'ico_sphere')
     return o
 
-# ------------------------------------------------------------------ Welt, Nebel
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.004, 0.007, 0.016, 1)
-if FOG > 0:
-  nebel = prim('cube', 'nebel', None, loc=(0, 0, 5), size=1); nebel.scale = (44, 44, 10)
-  nm = bpy.data.materials.new('nebel'); nm.use_nodes = True; nt = nm.node_tree; nt.nodes.clear()
-  vs = nt.nodes.new('ShaderNodeVolumePrincipled'); vs.inputs['Density'].default_value = FOG; vs.inputs['Anisotropy'].default_value = 0.55
-  vo = nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(vs.outputs[0], vo.inputs['Volume']); nebel.data.materials.append(nm)
-  nm.cycles.homogeneous_volume = True; nm.cycles.volume_sampling = 'DISTANCE'
-  nebel.display_type = 'WIRE'; nebel.visible_shadow = False
+# ------------------------------------------------------------------ Welt: Himmel mit Wolken (Nishita), Landschaft siehe landschaft.py
+import landschaft as LS, types
+LS.himmel(sc, AB.NF, sonne_hoehe=float(opt('--sonne', '24')), sonne_dreh=float(opt('--dreh', '215')), staerke=float(opt('--himmel', '0.5')), staub=float(opt('--staub', '0.8')))
 
 # ------------------------------------------------------------------ Arena
 boden_m = bpy.data.materials.new('boden'); boden_m.use_nodes = True; nt = boden_m.node_tree; b = nt.nodes['Principled BSDF']
@@ -73,7 +67,7 @@ bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0
 nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6; nz.inputs['Detail'].default_value = 6; nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
 cr_ = nt.nodes.new('ShaderNodeValToRGB'); cr_.color_ramp.elements[0].position = 0.35; cr_.color_ramp.elements[1].position = 0.75; nt.links.new(nz.outputs['Fac'], cr_.inputs['Fac'])
 mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.10; mr.inputs['To Max'].default_value = 0.34; nt.links.new(cr_.outputs[0], mr.inputs['Value']); nt.links.new(mr.outputs[0], b.inputs['Roughness'])
-boden = prim('circle', 'boden', boden_m, vertices=128, radius=15, fill_type='NGON')
+boden = prim('circle', 'boden', boden_m, vertices=128, radius=LS.PLATTE, fill_type='NGON')
 
 NEON = (0.23, 0.69, 1.0)
 ringe = []
@@ -84,14 +78,23 @@ for sgn in (-1, 1):
     o = prim('cube', 'lane', lane, loc=(0, sgn * 0.0, 0.004), size=1); o.scale = (13, 0.012, 0.004); break
 pil = []
 sockel = metall('pil', (0.006, 0.008, 0.012), 0.9, 0.0)
-NP = 14
+rand_m = metall('rand', (0.02, 0.025, 0.035), 0.35, 0.8)
+prim('torus', 'rand', rand_m, loc=(0, 0, 0.02), major_radius=LS.PLATTE, minor_radius=0.12, major_segments=128, minor_segments=10)
+# Sockel im See: dunkler Stahlzylinder mit Deck-Ring (Pylonen stehen darauf) und Leuchtkante am Wasser
+prim('cylinder', 'sockel', rand_m, loc=(0, 0, -3.004), radius=LS.PLATTE + 1.7, depth=6.0, vertices=128)
+m = emit('kante', NEON, 0.0); o = prim('torus', 'kante', m, loc=(0, 0, -0.04), major_radius=LS.PLATTE + 1.7, minor_radius=0.04, major_segments=128, minor_segments=8); ringe.append(m)
+NP = 12
 for i in range(NP):
-    a = i / NP * 2 * math.pi + 0.18; rr = 11.5; x, y = rr * math.cos(a), rr * math.sin(a)
-    p = prim('cylinder', 'pillar%d' % i, sockel, loc=(x, y, 4.0), radius=0.42, depth=8.0, vertices=24)
+    a = i / NP * 2 * math.pi + 0.18; rr = LS.PLATTE + 0.7; x, y = rr * math.cos(a), rr * math.sin(a)
+    p = prim('cylinder', 'pylone%d' % i, sockel, loc=(x, y, 1.5), radius=0.34, depth=3.0, vertices=24)
     m = emit('pil%d' % i, NEON, 0.0); pil.append(m)
     for k in (-1, 1):                                  # zwei Leuchtstreifen, zur Mitte gedreht
-        ang = a + math.pi + k * 0.55; s = prim('cube', 'str', m, loc=(x + 0.43 * math.cos(ang), y + 0.43 * math.sin(ang), 4.0), size=1); s.scale = (0.05, 0.05, 7.4); s.rotation_euler.z = ang
-    c = prim('cylinder', 'kappe', m, loc=(x, y, 0.35), radius=0.46, depth=0.06, vertices=24)
+        ang = a + math.pi + k * 0.55; s_ = prim('cube', 'str', m, loc=(x + 0.35 * math.cos(ang), y + 0.35 * math.sin(ang), 1.5), size=1); s_.scale = (0.05, 0.05, 2.6); s_.rotation_euler.z = ang
+    c = prim('cylinder', 'kappe', m, loc=(x, y, 3.04), radius=0.38, depth=0.07, vertices=24)
+# Landschaft: Berge, See, Wiese, Bäume, Felsen, Gras
+H = types.SimpleNamespace(obj=obj, prim=prim)
+wasser_map = LS.gelaende(sc, H, n_baeume=int(opt('--baeume', '1500')))
+if opt('--gras', '90000') != '0': LS.gras(sc, int(opt('--gras', '90000')))
 # große, weiche Lichtflächen hinter den Roboterseiten (Farbe der Mannschaft) für Kantenlicht
 lichter = []
 def licht(name, typ, loc, energy, col, size=1.0, tgt=None, spot=None):
@@ -192,7 +195,7 @@ for i in range(70):
     glut.append((o, Vector((random.uniform(-8, 8), random.uniform(-0.8, 6), random.uniform(0.2, 5.5))), random.uniform(0.15, 0.5), random.uniform(0, 6.28), random.uniform(0.2, 0.7)))
 
 # ------------------------------------------------------------------ Kamera
-cd = bpy.data.cameras.new('kam'); cam = obj('kam', cd); sc.camera = cam; cd.sensor_width = 36; cd.dof.use_dof = True
+cd = bpy.data.cameras.new('kam'); cam = obj('kam', cd); sc.camera = cam; cd.sensor_width = 36; cd.dof.use_dof = True; cd.clip_start = 0.05; cd.clip_end = 4000
 fokus = bpy.data.objects.new('fokus', None); sc.collection.objects.link(fokus); cd.dof.focus_object = fokus; cam.rotation_mode = 'QUATERNION'
 
 def blickmatrix(pos, tgt, roll):
@@ -285,6 +288,7 @@ for f in range(1, TOTAL + 1):
         vis = AB.sm((t - 0.9) / 0.6)
         setkey(o, f, loc=p, scale=(vis,) * 3)
 
+wasser_map.inputs['Location'].default_value = (4.0, 2.0, 0.0); wasser_map.inputs['Location'].keyframe_insert('default_value', frame=AB.NF)
 # alle Kurven linear (die Bilder sind dicht genug, nichts schwingt über)
 for a in bpy.data.actions:
     for fc in a.fcurves:
@@ -302,8 +306,13 @@ print('AUFBAU fertig in %.1f s' % (time.time() - t_start), flush=True)
 if '--meta' in args:
     json.dump(dict(fps=AB.FPS, frames=AB.NF, hold=AB.T_HOLD, end=AB.T_END, boom=AB.T_BOOM, shots=[(AB.t_of_tau(a), w) for a, w in AB.SHOTS], slow=[AB.SLOW0, AB.SLOW1]), open(os.path.join(OUT, 'meta.json'), 'w'))
 LISTE = [int(x) for x in opt('--list').split(',')] if opt('--list') else list(range(fa, fb + 1))
+KAMS = [[float(x) for x in k.split(',')] for k in opt('--kam').split(';')] if opt('--kam') else []
+if KAMS:   # nur zum Entwickeln: feste Kameras x,y,z,zielx,ziely,zielz,brennweite (getrennt durch ;) statt der Filmkamera, ohne Unschärfe; Bild 131, 132, ... (Zeit 5,4 s: Licht an, kein Blitz)
+    cam.animation_data_clear(); cd.dof.use_dof = False; LISTE = [130 + i + 1 for i in range(len(KAMS))]
 for f in LISTE:
     t0 = time.time(); sc.frame_set(f)
+    if KAMS:
+        v = KAMS[f - 131]; M = blickmatrix(Vector(v[0:3]), Vector(v[3:6]), 0.0); loc, rq, _ = M.decompose(); cam.location = loc; cam.rotation_quaternion = rq; cd.lens = v[6]
     if os.path.exists(os.path.join(OUT, 'normal_%04d.exr' % f)): continue
     bpy.ops.render.render(write_still=False)
     print('BILD', f, '%.1f s' % (time.time() - t0), flush=True)

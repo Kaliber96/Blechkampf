@@ -24,7 +24,7 @@ mr = node('CompositorNodeMapRange'); mr.inputs['From Min'].default_value = 1.5; 
 link(nd, mr, 0, 0)
 pw = node('CompositorNodeMath', operation='POWER'); pw.inputs[1].default_value = 0.8; link(mr, pw, 0, 0)
 hz = node('CompositorNodeMixRGB', blend_type='MIX'); hz.inputs[2].default_value = (0.006, 0.020, 0.055, 1)
-hmul = node('CompositorNodeMath', operation='MULTIPLY'); hmul.inputs[1].default_value = 0.78; link(pw, hmul, 0, 0)
+hmul = node('CompositorNodeMath', operation='MULTIPLY'); hmul.inputs[1].default_value = float(opt('--dunst', '0.0')); link(pw, hmul, 0, 0)
 link(hmul, hz, 0, 0); link(nc, hz, 0, 1)
 # Leuchten: weiches Glühen (Nebelglühen) + kleine Strahlen bei sehr hellen Stellen
 gl = node('CompositorNodeGlare', glare_type='FOG_GLOW', quality='HIGH', threshold=0.9, size=8, mix=0.0); link(hz, gl, 0, 0)

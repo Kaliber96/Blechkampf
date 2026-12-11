@@ -1,5 +1,30 @@
 # Änderungsprotokoll
 
+## 0.43.0-beta – Alle elf Waffen als Blender-Modelle, Intro ohne schwarzen Streifen
+
+**Anlass:** Kaliber96 wünscht sich zuerst alle Waffen und Skins detailliert aus Blender (danach Roboter, Karten, Raketen). Dazu meldete Kaliber96: Im Intro auf dem Handy steht oben ein schwarzer Balken, der stört.
+
+**Was sich ändert**
+- **Alle elf Waffen kommen aus Blender:** Blaster, Pistole, Desert Eagle, SMG, Pump, AK, M4, Scharfschützengewehr, Raketenwerfer, Jagdgewehr und LMG. Jede hat Gehäuse, Lauf, Schaft oder Griff, Magazin, Abzug, Visier und viele Kleinteile
+  (zusammen rund 35 800 Dreiecke, 1 300–4 100 je Waffe in hoher Grafikstufe; die Schattierung in Ritzen steckt als Ecken-Farbe im Modell). Sie erscheinen überall, wo eine Waffe zu sehen ist: Ich-Sicht im Match, in der Hand der Roboter,
+  im Arsenal, im Shop, in der Kisten-Animation (Waffenskins) und an den Waffen-Stationen. Die Mündung liegt weiter genau dort, wo die Kugeln herauskommen.
+- **Alle 37 Waffenskins liegen auf allen elf Waffen** (Muster auf Gehäuse, Handschutz und Schaft, Zweitfarbe auf Griff und Magazin, Metallfarbe auf Lauf und Mündung); bewegte und leuchtende Skins laufen wie vorher. Aufsätze (Magazin, Mündung, Visier, Griff) bleiben die bekannten.
+- **Niedrige Grafikstufe lässt die feinen Teile weg** (Nieten, Schrauben, Zierleisten), damit schwache Handys nicht mehr Dreiecke zeichnen müssen als nötig.
+- **Alles bleibt eine einzige Datei:** Die Formen stecken im Datenblock `#mdl3d` (jetzt rund 1,3 MB statt 0,4 MB; das Spiel ist 5,0 MB statt 4,0 MB groß). Fehlt der Block oder ist er defekt, baut das Spiel jede Waffe wie vor 0.43 aus Quadern (Rückfall).
+- **Intro: der schwarze Streifen oben am Handy ist weg.** Ursache: Die allgemeine Textregel `.t` (12 px Abstand oben) traf auch den oberen Kinobalken. Nach dem Ausfahren blieben 8–12 px davon im Bild stehen (am Handy hochkant 11 px, quer 8 px, auch am PC).
+  Jetzt haben die Balken keinen Abstand mehr und sind nach dem Schriftzug ganz aus dem Bild.
+
+**Geprüft**
+- `tests/kistenmodelle.js` neu geschrieben: Datenblock mit allen elf Waffen (je mindestens vier Teile, AK mit allen neun Rollen), jede Waffe in niedriger und hoher Stufe (Dreiecke, Teile, keine NaN-Werte, Länge 0,25–1,3 m, Mündung vorn),
+  Aufsätze auf zehn Waffen (Blaster hat keine), alle 37 Skins auf allen elf Waffen (Muster, Zweit- und Metallfarbe, jeder Skin sein eigenes Material, Originalmaterialien unverändert, leuchtende Skins folgen dem Original),
+  gemeinsame Formen und Skin-Materialien werden beim Aufräumen nicht gelöscht, Rückfall ohne Datenblock für alle Waffen.
+- `tests/intro.js`: neue Prüfung „Kinobalken ganz aus dem Bild“ im Hochformat (3D-Intro) und beim Film; `tests/skins.js` findet die Animation der Titan-Waffenskins über die Verknüpfung zum Original-Material.
+- Fotos im Testbrowser (`txs:2`): alle neun Arsenal-Waffen, die Ich-Sicht aller elf Waffen im Trainingsmatch, der Roboter in der Garage und eine Kiste mit Waffenskin.
+
+**Nicht geprüft**
+- Flüssigkeit auf echten Handys und alten Geräten (mehr Dreiecke je Waffe als vorher; bei vielen Robotern im Bild, z. B. Zombies mit Mitspielern, kommen sie dazu). Wer ruckelt, meldet bitte Gerät und Modus.
+- Der schwarze Streifen am echten Handy: nachgemessen im Testbrowser in den Größen von Handy hochkant und quer, nicht am Gerät.
+
 ## 0.42.0-beta – Kisten und Sturmgewehr als Blender-Modelle
 
 **Anlass:** Kaliber96: „Kannst du danach mit Blender die Kisten als 3D-Modell erstellen und einfügen, sowie alles in der Animation beim Kisten öffnen, also die Waffen auch 3D modellieren – und wenn du damit fertig bist, dann die Maps?“

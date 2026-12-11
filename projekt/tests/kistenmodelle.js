@@ -1,4 +1,4 @@
-// Kisten und Sturmgewehr aus Blender (seit 0.42): Datenblock #mdl3d, Aufbau der vier Kisten, Waffenskins auf dem Gewehr, Rückfall ohne Datenblock, Speicher.
+// Kisten (seit 0.42) und alle elf Waffen (seit 0.43) aus Blender: Datenblock #mdl3d, Aufbau der vier Kisten, jede Waffe mit Aufsätzen und Waffenskins, Rückfall ohne Datenblock, Speicher.
 // Grenze: Wie es aussieht, prüft dieser Test nicht (dafür Fotos: tools/kisten/README.md); auch nicht, wie flüssig es auf echten Handys läuft.
 // Aufruf: node tests/kistenmodelle.js
 const L=require('./lib.js');const{check}=L;
@@ -16,10 +16,16 @@ const MAS={};
   await p.evaluate(()=>__T.bx3Init());
 
   console.log('\n1 · Datenblock #mdl3d');
-  const d=await p.evaluate(()=>{const M=__T.bx3Mdl(),el=document.getElementById('mdl3d');return M?{k:Object.keys(M.k).join(),g:Object.keys(M.g).length,w:!!(M.w&&M.w.p&&M.w.p.length),rollen:M.w?M.w.p.map(x=>x.r).sort().join():'',leer:!el||el.textContent.length===0}:null});
+  const IDS=['ak','blaster','deagle','jagd','lmg','m4','pistol','rpg','shotgun','smg','sniper'];
+  const d=await p.evaluate(()=>{const M=__T.bx3Mdl(),el=document.getElementById('mdl3d'),w=M&&M.w&&M.w.k;return M?{k:Object.keys(M.k).join(),g:Object.keys(M.g).length,v:M.w&&M.w.v,waffen:w?Object.keys(w).sort().join():'',
+    ohneTeile:w?Object.keys(w).filter(i=>!w[i].p||w[i].p.length<4||!w[i].p.some(x=>x.r==='shell')).join():'?',akRollen:w&&w.ak?[...new Set(w.ak.p.map(x=>x.r))].sort().join():'',leer:!el||el.textContent.length===0}:null});
   check(!!d&&d.k==='b,g,m,t'&&d.g>=5,'Die Daten der vier Kisten (Blech, Groß, Mega, Titan) sind da und lesbar',d);
-  check(!!d&&d.w&&d.rollen==='body,dk,grip,hand,mag,metal,shell,stock,tip','Das Sturmgewehr steckt mit allen neun Teilen darin (Gehäuse, Handschutz, Schaft, Griff, Magazin, Metall, Mündung, Unterteil, dunkle Teile)',d&&d.rollen);
+  check(!!d&&d.v===2&&d.waffen===IDS.join(),'Alle elf Waffen stecken im Block (Blaster, Glock, MP5, Pump, AK, M4, Deagle, Scharfschütze, LMG, Raketenwerfer, Jagdgewehr)',d);
+  check(!!d&&d.ohneTeile==='','Jede Waffe hat mehrere Teile und ein Gehäuse',d&&d.ohneTeile);
+  check(!!d&&['body','dk','grip','hand','mag','metal','shell','stock','tip'].every(r=>d.akRollen.split(',').includes(r)),'Das Sturmgewehr hat alle Rollen (Gehäuse, Handschutz, Schaft, Griff, Magazin, Metall, Mündung, Unterteil, dunkle Teile)',d&&d.akRollen);
   check(!!d&&d.leer,'Der Block wird nach dem Lesen geleert (spart Arbeitsspeicher)');
+  const gr=require('fs').statSync(L.FILE).size;
+  check(gr<5.6e6,'Die Spiel-Datei bleibt unter 5,6 MB (eine einzige Datei, ohne nachladen)',Math.round(gr/1e5)/10+' MB');
 
   console.log('\n2 · Die vier Kisten kommen aus Blender');
   for(const k of['b','g','m','t']){
@@ -32,30 +38,53 @@ const MAS={};
     check((k==='m'||k==='t')===c.gem,`Kiste ${k}: Edelstein auf dem Deckel ${k==='m'||k==='t'?'(Mega, Titan)':'nur bei Mega und Titan'}`,c);
   }
 
-  console.log('\n3 · Das Gewehr mit Waffenskins');
+  console.log('\n3 · Alle elf Waffen: Form, Aufsätze, Waffenskins, Speicher');
+  const ALLE=await p.evaluate(()=>__T.sk.WPN.map(w=>w.m));
+  check(ALLE.length===11&&IDS.every(i=>ALLE.includes(i)),'Das Spiel kennt dieselben elf Waffen',ALLE);
+  const stat=`(m=>{const T=__T.THREE;let netze=0,tri=0,ohneFarbe=0,kaputt=0;m.g.traverse(o=>{if(!o.isMesh)return;netze++;const g=o.geometry;tri+=(g.index?g.index.count:g.attributes.position.count)/3;
+      if(o.material.vertexColors&&!g.attributes.color)ohneFarbe++;const a=g.attributes.position.array;for(let i=0;i<a.length;i+=7)if(!isFinite(a[i]))kaputt++});
+    const b=new T.Box3().setFromObject(m.g),z=b.getSize(new T.Vector3());return{netze,dreiecke:Math.round(tri),ohneFarbe,kaputt,laenge:+z.z.toFixed(3),hoehe:+z.y.toFixed(3),vorn:+b.min.z.toFixed(3),blender:!!m.bl}})`;
+  const wf=await p.evaluate(({ALLE,stat})=>{const f=eval(stat),K=__T.sk,out=[];
+    for(const mk of ALLE){try{const lo=f(K.wpnModel(mk,[0,0,0,0],K.COLS[0],0)),hi=f(K.wpnModel(mk,[0,0,0,0],K.COLS[0],1));out.push({mk,lo,hi})}catch(e){out.push({mk,fehler:String(e).slice(0,80)})}}return out},{ALLE,stat});
+  check(wf.every(x=>!x.fehler),'Jede Waffe baut sich (nah und fern)',wf.filter(x=>x.fehler));
+  check(wf.every(x=>x.hi&&x.hi.blender&&x.hi.dreiecke>1000&&x.hi.dreiecke<6500&&x.hi.netze>=7&&x.hi.netze<=16),'Jede Waffe hat die Blender-Form (1000 bis 6500 Dreiecke, 7 bis 16 Netze – wenige Zeichenaufrufe)',wf.map(x=>[x.mk,x.hi&&x.hi.dreiecke,x.hi&&x.hi.netze]));
+  check(wf.every(x=>x.hi&&x.hi.ohneFarbe===0&&x.hi.kaputt===0&&x.lo.ohneFarbe===0&&x.lo.kaputt===0),'Keine Waffe hat Teile ohne Ecken-Schattierung (die wären schwarz) oder kaputte Zahlen',wf.filter(x=>x.hi&&(x.hi.ohneFarbe||x.hi.kaputt||x.lo.ohneFarbe||x.lo.kaputt)));
+  check(wf.every(x=>x.lo&&x.lo.dreiecke<=x.hi.dreiecke&&x.lo.netze<=x.hi.netze),'Aus der Ferne (Roboter in der Hand) haben die Waffen nicht mehr Dreiecke als nah (feine Teile nur nah)',wf.map(x=>[x.mk,x.lo&&x.lo.dreiecke,x.hi&&x.hi.dreiecke]));
+  check(wf.every(x=>x.hi&&x.hi.laenge>.25&&x.hi.laenge<1.3&&x.hi.vorn<-.12),'Maße passen: Länge 0,25 bis 1,3 m, Lauf zeigt nach vorn',wf.map(x=>[x.mk,x.hi&&x.hi.laenge,x.hi&&x.hi.vorn]));
+  // Aufsätze: Visier, Mündung, Magazin, Griff – jeder baut sich, nichts ohne Farbfeld, Teile kommen dazu
+  const au=await p.evaluate(({ALLE,stat})=>{const f=eval(stat),K=__T.sk,bad=[],mehr=[];
+    for(const mk of ALLE){if(mk==='blaster')continue;const base=f(K.wpnModel(mk,[0,0,0,0],K.COLS[0],1)); // der Blaster hat keine Aufsätze (wie bisher)
+      for(let slot=0;slot<4;slot++)for(let v=1;v<=3;v++){if(slot===0&&v>2)continue;const att=[0,0,0,0];att[slot]=v;try{const x=f(K.wpnModel(mk,att,K.COLS[0],1));if(x.ohneFarbe||x.kaputt)bad.push([mk,slot,v,'Farbe']);if(slot===1&&v===3&&x.netze<=base.netze)bad.push([mk,slot,v,'kein Teil dazu']);if(slot===1&&v===1&&x.laenge<=base.laenge)bad.push([mk,slot,v,'Lauf nicht länger']);mehr.push(x.netze-base.netze)}catch(e){bad.push([mk,slot,v,String(e).slice(0,50)])}}}
+    return{bad,n:mehr.length}},{ALLE,stat});
+  check(au.bad.length===0&&au.n>100,`Alle Aufsätze (${au.n} Fälle) bauen sich auf den zehn Waffen mit Aufsätzen (nicht beim Blaster); Schalldämpfer bringt ein Teil dazu, langer Lauf macht länger`,au.bad.slice(0,5));
+  // Waffenskins auf jeder Waffe: Muster auf Gehäuse, Handschutz, Schaft; Griff und Magazin Zweitfarbe; Lauf Metallfarbe
   const ids=await p.evaluate(()=>Object.keys(__T.WSKD()).map(Number));
-  const w=await p.evaluate(({ids,INFO})=>{const f=eval(INFO),out={n:ids.length,schlecht:[],ohneSkin:null};
-    for(const i of[0,...ids]){try{const m=__T.bx3Make({k:'i',t:'w',i}),x=f(m.g);
-      if(i===0)out.ohneSkin=x;else if(x.netze<9||x.mitEckenfarbe<8)out.schlecht.push([i,x.netze,x.mitEckenfarbe]);m.free()}catch(e){out.schlecht.push([i,String(e).slice(0,60)])}}return out},{ids,INFO});
-  check(w.n>=30&&w.schlecht.length===0,`Alle ${w.n} Waffenskins und das Gewehr ohne Skin lassen sich bauen (Netze, Ecken-Schattierung)`,w.schlecht.slice(0,4));
-  check(w.ohneSkin&&w.ohneSkin.netze>=9&&w.ohneSkin.dreiecke>3000,'Das Gewehr hat die Blender-Form (über 3000 Dreiecke) – nicht das alte aus Quadern',w.ohneSkin);
-  const s=await p.evaluate(()=>{const W=__T.wskMats(7),m=__T.bx3Make({k:'i',t:'w',i:7}),meshes=[];m.g.traverse(o=>{if(o.isMesh)meshes.push(o)});
-    const mp=meshes.filter(o=>o.material.map&&o.material.map===W.P.map),eigene=meshes.filter(o=>o.material!==W.P&&o.material!==W.S&&o.material!==W.T);
-    const r={muster:mp.length,original:W.P.vertexColors===true||W.S.vertexColors===true||W.T.vertexColors===true,zweit:meshes.some(o=>o.material.color.equals(W.S.color)),metall:meshes.some(o=>o.material.color.equals(W.T.color)),kopien:eigene.length===meshes.length};
-    m.free();return r});
-  check(s.muster>=3&&s.kopien,'Gehäuse, Handschutz und Schaft tragen das Muster des Skins (Kopie des Materials, gleiche Bilddatei)',s);
-  check(!s.original,'Die Skin-Materialien der Waffe im Spiel bleiben unverändert (keine Ecken-Schattierung, sonst wären Waffen im Match schwarz)',s);
+  const sk=await p.evaluate(({ALLE,ids})=>{const K=__T.sk,bad=[],mats=new Set();
+    for(const mk of ALLE)for(const id of ids){try{const m=K.wpnModel(mk,[0,0,0,0],K.COLS[0],1),W=__T.wskMats(id);K.wskApply(m,id);const P=m.shell.material;
+      if(!P.map||P.map!==W.P.map||!P.vertexColors||(P.userData&&P.userData.src)!==W.P)bad.push([mk,id,'Muster']);mats.add(P.uuid);
+      let mp=0;m.g.traverse(o=>{if(o.isMesh&&o.material.map&&o.material.map===W.P.map)mp++});if(mp<(mk==='ak'?3:1))bad.push([mk,id,'Muster auf nur '+mp+' Teil'])}catch(e){bad.push([mk,id,String(e).slice(0,50)])}}
+    return{bad,mats:mats.size,ids:ids.length}},{ALLE,ids});
+  check(ids.length>=30&&sk.bad.length===0,`Alle ${ids.length} Waffenskins passen auf alle elf Waffen (Muster, Ecken-Schattierung, Kopie des Skin-Materials)`,sk.bad.slice(0,5));
+  check(sk.mats===ids.length,'Jeder Waffenskin hat sein eigenes Muster-Material (je Skin eine Kopie, auf allen Waffen geteilt)',sk.mats);
+  const s=await p.evaluate(()=>{const K=__T.sk,W=__T.wskMats(7),m=K.wpnModel('ak',[0,0,0,0],K.COLS[0],1);K.wskApply(m,7);const meshes=[];m.g.traverse(o=>{if(o.isMesh)meshes.push(o)});
+    return{original:W.P.vertexColors===true||W.S.vertexColors===true||W.T.vertexColors===true,zweit:meshes.some(o=>o.material.color.equals(W.S.color)),metall:meshes.some(o=>o.material.color.equals(W.T.color))}});
+  check(!s.original,'Die Skin-Materialien im Spiel bleiben unverändert (ohne Ecken-Schattierung – sonst wären Teile, die keine haben, schwarz)',s);
   check(s.zweit&&s.metall,'Griff und Magazin haben die Zweitfarbe, Lauf und Mündung die Metallfarbe des Skins',s);
   // Bewegte Skins: Leuchten der Kopie folgt dem Original
-  const an=await p.evaluate(()=>{const id=Object.keys(__T.WSKD()).find(i=>{const a=__T.WSKD()[i].an;return a&&a!=='flow'&&a!=='holo'});if(!id)return null;const W=__T.wskMats(+id),m=__T.bx3Make({k:'i',t:'w',i:+id});
-    W.P.emissiveIntensity=3.3;m.anim(0,0);let ok=false;m.g.traverse(o=>{if(o.isMesh&&o.material!==W.P&&o.material.map===W.P.map&&Math.abs(o.material.emissiveIntensity-3.3)<1e-6)ok=true});m.free();return{id:+id,an:__T.WSKD()[id].an,ok}});
-  check(!!an&&an.ok,'Bewegte Waffenskins leuchten und flackern auch auf der Kopie',an);
-  // Speicher: gemeinsame Formen bleiben, eigene Materialien werden frei gegeben
-  const sp=await p.evaluate(()=>{const a=__T.bx3Make({k:'i',t:'w',i:7}),b=__T.bx3Make({k:'i',t:'w',i:7}),ga=[],gb=[],mats=[];a.g.traverse(o=>{if(o.isMesh)ga.push(o.geometry)});b.g.traverse(o=>{if(o.isMesh)gb.push(o.geometry)});
-    const gleich=ga.filter(x=>gb.includes(x)).length;let dg=0,dm=0;for(const x of ga)x.addEventListener('dispose',()=>dg++);a.g.traverse(o=>{if(o.isMesh&&o.material.vertexColors&&mats.indexOf(o.material)<0){mats.push(o.material);o.material.addEventListener('dispose',()=>dm++)}});
-    a.free();b.free();return{gleich,formen:ga.length,formenFrei:dg,materialien:mats.length,materialienFrei:dm}});
-  check(sp.gleich>=8&&sp.formenFrei===0,'Zwei Gewehre teilen sich ihre Formen, beim Aufräumen werden sie nicht gelöscht',sp);
-  check(sp.materialien>=3&&sp.materialienFrei===sp.materialien,'Die eigenen Materialien eines Gewehrs werden beim Aufräumen frei gegeben',sp);
+  const an=await p.evaluate(()=>{const K=__T.sk,id=Object.keys(__T.WSKD()).find(i=>{const a=__T.WSKD()[i].an;return a==='pulse'||a==='flick'||a==='blink'||a==='twinkle'});if(!id)return null;const W=__T.wskMats(+id),m=K.wpnModel('ak',[0,0,0,0],K.COLS[0],1);K.wskApply(m,+id);
+    const w=new Set();for(const t of[.3,.9,1.7,2.6]){K.animateWsk(t);w.add(+m.shell.material.emissiveIntensity.toFixed(3));if(Math.abs(m.shell.material.emissiveIntensity-W.P.emissiveIntensity)>1e-6)return{id:+id,ok:false}}return{id:+id,an:__T.WSKD()[id].an,ok:w.size>=2}});
+  check(!!an&&an.ok,'Bewegte Waffenskins leuchten und flackern auch auf der Kopie, die die Waffe trägt',an);
+  // Beutestück in der Kisten-Animation: alle Skins auf dem Gewehr
+  const w=await p.evaluate(({ids,stat})=>{const f=eval(stat),out={n:ids.length,schlecht:[],ohneSkin:null};
+    for(const i of[0,...ids]){try{const m=__T.bx3Make({k:'i',t:'w',i}),x=f(m);
+      if(i===0)out.ohneSkin=x;else if(x.netze<9||x.ohneFarbe)out.schlecht.push([i,x.netze,x.ohneFarbe]);m.free()}catch(e){out.schlecht.push([i,String(e).slice(0,60)])}}return out},{ids,stat});
+  check(w.n>=30&&w.schlecht.length===0,`Alle ${w.n} Waffenskins und das Gewehr ohne Skin lassen sich als Beutestück bauen`,w.schlecht.slice(0,4));
+  // Speicher: gemeinsame Formen und Materialien bleiben beim Aufräumen erhalten
+  const sp=await p.evaluate(()=>{const K=__T.sk,mk=()=>{const m=K.wpnModel('m4',[0,0,0,0],K.COLS[0],1);K.wskApply(m,7);return m},a=mk(),b=mk(),ga=[],gb=[],ms=new Set();a.g.traverse(o=>{if(o.isMesh){ga.push(o.geometry);ms.add(o.material)}});b.g.traverse(o=>{if(o.isMesh)gb.push(o.geometry)});
+    const gleich=ga.filter(x=>gb.includes(x)).length;let dg=0,dm=0;for(const x of ga)x.addEventListener('dispose',()=>dg++);for(const m of ms)m.addEventListener('dispose',()=>dm++);
+    const mk2=__T.bx3Make({k:'i',t:'w',i:7});mk2.free();return{gleich,formen:ga.length,formenFrei:dg,materialienFrei:dm}});
+  check(sp.gleich>=8&&sp.formenFrei===0,'Zwei gleiche Waffen teilen sich ihre Formen; sie werden beim Aufräumen eines Beutestücks nicht gelöscht',sp);
+  check(sp.materialienFrei===0,'Die Skin-Materialien bleiben beim Aufräumen eines Beutestücks erhalten (sie gehören dem Spiel, nicht der Kiste)',sp);
   check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close();
 
   console.log('\n4 · Alle vier Kisten öffnen sich in der Kisten-Animation, auch mit Waffenskin');
@@ -74,11 +103,13 @@ const MAS={};
   console.log('\n5 · Ohne Datenblock: Rückfall auf die Quader-Kisten und das alte Gewehr');
   {const t3=await L.open({patch:SIN,ls:save({})});await L.toMenu(t3);await t3.p.waitForTimeout(500);const q=t3.p;await q.evaluate(()=>__T.bx3Init());
    const r=await q.evaluate(({INFO})=>{const f=eval(INFO),o={mdl:__T.bx3Mdl()===false,kisten:{}};for(const k of['b','g','m','t']){const c=__T.bx3Crate(k),i=f(c.g);c.g.updateMatrixWorld(true);const z=new __T.THREE.Box3().setFromObject(c.g).getSize(new __T.THREE.Vector3());o.kisten[k]={netze:i.netze,ecken:i.mitEckenfarbe,lid:!!c.lid,b:z.x,h:z.y,t:z.z}}
-     const m=__T.bx3Make({k:'i',t:'w',i:7}),x=f(m.g);o.gewehr={netze:x.netze,ecken:x.mitEckenfarbe,dreiecke:x.dreiecke};m.free();return o},{INFO});
+     const m=__T.bx3Make({k:'i',t:'w',i:7}),x=f(m.g);o.gewehr={netze:x.netze,ecken:x.mitEckenfarbe,dreiecke:x.dreiecke};m.free();
+     o.waffen=__T.sk.WPN.map(w=>{try{const q=__T.sk.wpnModel(w.m,[0,0,0,0],__T.sk.COLS[0],1);__T.sk.wskApply(q,7);return!q.bl&&!!q.g&&!!q.shell}catch(e){return String(e).slice(0,50)}});return o},{INFO});
    check(r.mdl,'Ohne Block meldet das Spiel „keine Modelle“ (kein Fehler)',r);
    check(['b','g','m','t'].every(k=>{const a=MAS[k],o=r.kisten[k];return a&&Math.abs(a.breite/o.b-1)<.3&&Math.abs(a.tiefe/o.t-1)<.3&&Math.abs(a.hoehe/o.h-1)<.3}),'Die Blender-Kisten sind so groß wie die Quader-Kisten (Breite, Tiefe, Höhe höchstens 30 % Unterschied; Griffe und Beschläge zählen mit)',{blender:MAS,quader:r.kisten});
    check(['b','g','m','t'].every(k=>r.kisten[k].netze>10&&r.kisten[k].ecken===0&&r.kisten[k].lid),'Alle vier Kisten bauen sich dann wie früher aus Quadern, Deckel klappt weiter',r.kisten);
    check(r.gewehr.netze>5&&r.gewehr.ecken===0&&r.gewehr.dreiecke<1500,'Das Gewehr der Waffenskins kommt dann aus dem alten Baukasten',r.gewehr);
+   check(r.waffen.length===11&&r.waffen.every(x=>x===true),'Alle elf Waffen bauen sich ohne Block aus dem alten Baukasten (auch mit Waffenskin)',r.waffen);
    await q.evaluate(()=>__T.openBox('g',[{k:'i',t:'w',i:7},{k:'c',v:300}]));const idle=await wait(q,()=>__T.BX().ph==='idle',20000);
    for(let i=0;i<3;i++){await q.evaluate(()=>__T.bxTap());await q.waitForTimeout(300)}
    const sum=await durch(q);

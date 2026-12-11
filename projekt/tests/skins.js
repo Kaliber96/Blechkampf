@@ -86,7 +86,7 @@ const fertig=async p=>{let th=null;for(let i=0;i<160;i++){th=await p.evaluate(()
        const pos=()=>{const o=[];r.kit.traverse(x=>{o.push(x.visible?1:0,x.position.x.toFixed(3),x.position.y.toFixed(3),x.rotation.x.toFixed(3),x.rotation.y.toFixed(3),x.rotation.z.toFixed(3),x.scale.x.toFixed(3),(x.material&&x.material.opacity!=null?x.material.opacity:1).toFixed(3))});return o.join()};
        let bew=false;if(r.kit.userData.anim){const st=new Set();for(const tt of[1,1.1,1.25,1.8,2.3,2.9]){r.kit.userData.anim(tt,.016);st.add(pos())}bew=st.size>=2}
        out.skins.push({id,n:K.SKINS[id].n,anim:neu.length,werte:w.size});out.kit.push(bew);K.robotFree(r)}
-     for(let id=33;id<=37;id++){const m=K.wpnModel(K.WPN[4].m,[0,0,0,0],K.COLS[0],1);K.wskApply(m,id);const P=m.shell.material,w=new Set();for(const tt of[.3,.9,1.7,2.6,3.1]){K.animateWsk(tt);w.add(wert(P))}out.waffen.push({id,n:K.WSK[id].n,an:(__T.WSKANIM.find(x=>x.P===P)||{d:{}}).d.an||'',werte:w.size})}
+     for(let id=33;id<=37;id++){const m=K.wpnModel(K.WPN[4].m,[0,0,0,0],K.COLS[0],1);K.wskApply(m,id);const P=m.shell.material,Q=(P.userData&&P.userData.src)||P,w=new Set();for(const tt of[.3,.9,1.7,2.6,3.1]){K.animateWsk(tt);w.add(wert(P))}out.waffen.push({id,n:K.WSK[id].n,an:(__T.WSKANIM.find(x=>x.P===Q)||{d:{}}).d.an||'',werte:w.size})}
      return out});
    check(a.skins.every(x=>x.anim>=1&&x.werte>=2),'Titan-Skins: bei allen fünf bewegt sich die Oberfläche (Muster wandert oder Leuchten pulsiert)',a.skins);
    check(a.kit.every(x=>x),'Titan-Skins: bei allen fünf bewegen sich auch die Anbauteile',a.kit);
