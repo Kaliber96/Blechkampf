@@ -56,7 +56,8 @@ Und mit einem Foto vom Android-Handy (quer, Arsenal „Aufsätze für LMG“): �
 - Neu: `tests/drehen.js` (aufgenommen in `npm test`, 10 Prüfungen): Arsenal mit LMG und Aufsatz und Shop, hochkant → quer → hochkant, dabei geht die Größenmeldung des Browsers verloren (wie auf dem Handy von Kaliber96);
   Bildfläche dreht mit, Knopf zum Einklappen steht rechts neben dem Kasten im Bild; ohne Drehen keine selbst ausgelösten Meldungen; normale Drehung geht weiter. Mit 0.43 schlagen 4 der 10 Prüfungen fehl
   (Knopf oben aus dem Bild, Bildfläche bleibt hochkant – genau wie auf dem Foto), mit 0.44 keine. Foto im Testbrowser: LMG mit Aufsatz rechts neben dem Kasten.
-- NPMTEST
+- `npm test`: alle 32 Testdateien bestanden. Einmal lag `tests/speicher.js` bei der Kiste 1 MB über der Grenze (11 statt höchstens 10 MB); in drei weiteren Läufen bestanden.
+  0.43 liegt dort genauso knapp (+10 MB in zwei Läufen) – keine neue Verschlechterung, aber die Grenze ist knapp.
 
 **Nicht geprüft**
 - Ob sich das Tempo des Aufstiegs gut anfühlt – das zeigt erst echtes Spielen.
