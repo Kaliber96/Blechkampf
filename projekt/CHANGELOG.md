@@ -1,5 +1,36 @@
 # Änderungsprotokoll
 
+## 0.44.0-beta – Fortschritt: Kopfschüsse, Serien, Prestige und neuer Ergebnisbildschirm
+
+**Anlass:** Kaliber96 wünscht sich ein Fortschrittssystem wie in großen Shootern: Level 1–100+, XP-Bonus für Abschüsse, Kopfschüsse, kritische Treffer, Überleben und schwerere Runden,
+sichtbarer Balken nach jeder Runde, Belohnungen beim Aufstieg, Meilensteine, Prestige nach dem Höchstlevel, ein hochwertiger Ergebnisbildschirm – „sauberes Speichern, keine doppelten Belohnungen“.
+Waffen-Meisterschaft und Missionen folgen in den nächsten Versionen (0.45 und 0.46).
+
+**Was sich ändert**
+- **Das Spiel zählt mehr mit:** Kopfschüsse (Abschüsse mit Kopftreffer), kritische Treffer, die laufende und die beste Serie (Abschüsse, ohne selbst zu sterben) und je Waffe Abschüsse, Kopfschüsse und Schaden –
+  auch online als Gast und im Zombie-Modus. Granaten, Fähigkeiten, Geschütze und Explosionen zählen nicht für die Waffe.
+- **Neue XP-Posten:** Kopfschüsse (15 XP, Zombies 4), Runden ohne Schaden in Klassik (25 XP), beste Serie ab 3 Abschüssen (20 XP je weiterem Abschuss, höchstens 200).
+  Zombie-Runden bringen jetzt mehr, je weiter man kommt (Runde 10: 460 XP statt 450, Runde 20: 1.120 statt 900, Runde 30: 1.980 statt 1.350).
+  Ein typisches Match bringt so etwa 10–17 % mehr XP als vorher.
+- **Level 1–100, danach Prestige (bis Prestige 10):** Bei Level 100 erscheint im Fortschritt-Fenster (Tippen auf den eigenen Rang im Menü) der Knopf „Starte Prestige“ (zweimal tippen).
+  Das Level beginnt wieder bei 1. Rang, Freischaltungen, Coins und Skins bleiben – Rang, Arsenal, Daily-Code und Erfolge zählen nach dem Gesamtlevel (Prestige × 100 + Level).
+  Ränge über Level 100 (ab „Prestige 1 · Level 25“) erreicht man also nur noch über Prestige.
+  Belohnung je Prestige-Stufe (genau einmal): 50 Juwelen (Prestige 10: 200) und eine Mega-Kiste; bei Prestige 1, 3, 5 und 10 zusätzlich ein Waffenskin, den es nur so gibt
+  (Veteranenstahl, Rubinglanz, Platinkrone, Prestige-Legende). Prestige-Abzeichen auf der Spielerkarte im Menü, im Ergebnis und im eigenen Prestige-Fenster mit Fanfare.
+- **Level 100 ist die Obergrenze je Durchgang:** XP darüber werden zu Coins (kein Ansparen fürs nächste Prestige).
+- **Meilensteine:** alle 10 Level eine Große Kiste, Level 25, 50 und 75 eine Mega-Kiste, Level 100 Mega-Kiste und 50 Juwelen (je Prestige-Durchgang neu).
+- **Alte Spielstände über Level 100** werden einmal umgerechnet: Level 130 wird Prestige 1, Level 30 – das Gesamtlevel und damit der Rang bleiben gleich. Dafür gibt es keine Prestige-Juwelen oder -Kisten, aber die Prestige-Waffenskins.
+- **Neuer Ergebnisbildschirm:** Kacheln (Abschüsse, Kopfschüsse, Runden oder beste Serie, Schaden) zählen hoch, die XP-Posten erscheinen nacheinander mit Zähl-Tick, dann Level-Balken mit Aufstiegen, Coins,
+  benutzte Waffen, Meilensteine, neue Freischaltungen („Neu: Waffe …“), Erfolge und „Als Nächstes“ (nächstes Level, nächster Rang, nächste Freischaltung oder der nächste Erfolg).
+  Ein Tipper auf den Kasten springt ans Ende. „Revanche“ und „Menü“ bleiben am kleinen Handy unten im Bild; wer mitten in der Animation geht, hört keine Töne mehr im nächsten Match.
+- **Abgleich zwischen Geräten und Spielstand-Code** nehmen Prestige und XP immer als Paar vom selben Stand (ein älteres Gerät setzt das Prestige nicht zurück).
+
+**Geprüft**
+- (folgt)
+
+**Nicht geprüft**
+- (folgt)
+
 ## 0.43.0-beta – Alle elf Waffen als Blender-Modelle, Intro ohne schwarzen Streifen
 
 **Anlass:** Kaliber96 wünscht sich zuerst alle Waffen und Skins detailliert aus Blender (danach Roboter, Karten, Raketen). Dazu meldete Kaliber96: Im Intro auf dem Handy steht oben ein schwarzer Balken, der stört.
