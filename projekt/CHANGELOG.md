@@ -17,7 +17,7 @@
   Auf dem Handy hochkant läuft wie bisher das 3D-Intro, nicht der Film.
 
 **Geprüft**
-- `tests/wochen.js` (neu, 33 Prüfungen): Aufgabenliste (Anzahl je Stufe, Belohnung steigt, jede Wochenaufgabe ist mehr als dreimal so viel wert wie die beste Tagesaufgabe, jede Zählart gibt es auch bei den Tagesaufgaben),
+- `tests/wochen.js` (neu, 30 Prüfungen): Aufgabenliste (Anzahl je Stufe, Belohnung steigt, jede Wochenaufgabe ist mehr als dreimal so viel wert wie die beste Tagesaufgabe, jede Zählart gibt es auch bei den Tagesaufgaben),
   Wechsel über 600 Wochen (immer drei, nie zweimal dieselbe Zählart, nie zwei Wochen hintereinander, jede kommt dran, Wechsel Montag 0 Uhr), Zählung ab Wochenbeginn, Belohnung genau einmal, neue Woche setzt zurück,
   Spielstand-Code behält den Stand, Spielstand ohne Wochenaufgaben (vor 0.45.2) läuft, echtes Matchende zahlt aus und zeigt es, Anzeige im Pass (Deutsch und Englisch, ohne deutsche Reste in Englisch).
 - Film: Kontaktbogen und Einzelbilder angesehen; Helligkeit von Blitz (Bild 98–101) und Ausblendung am Ende stimmt mit dem alten Film überein; Standbild mit Schriftzug am PC als Foto angesehen.
