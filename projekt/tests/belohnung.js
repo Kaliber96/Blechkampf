@@ -164,9 +164,9 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    check(grund.n==='Titan-Kiste'&&grund.gem>grund.mega*2&&grund.coin>=50000,'Die Titan-Kiste ist deutlich teurer als die Mega-Kiste',grund);
    check(grund.teile===10&&grund.skins===5&&grund.waffen===5&&grund.leg===8,'Zehn eigene Teile: 5 Skins und 5 Waffenskins, davon 8 legendär',grund);
    // 300 Würfe mit frischem Konto (nichts wird gutgeschrieben – es wird nur gewürfelt)
-   const w=await p.evaluate(()=>{const N=300,tb=(o)=>!!(__T.CATL[o.t]()[o.i]||{}).tb;let ohneLeg=0,ohneTb=0,ohneGem=0,niedrig=0,gMin=1e9,gMax=0,teile=0,doppelt=0,bp=0;const stufen={};
+   const w=await p.evaluate(()=>{const N=300,tb=(o)=>!!(__T.CATL[o.t]()[o.t==='w'&&o.i>=1000?(o.i-1000)>>5:o.i]||{}).tb;let ohneLeg=0,ohneTb=0,ohneGem=0,niedrig=0,gMin=1e9,gMax=0,teile=0,doppelt=0,bp=0;const stufen={};
      for(let n=0;n<N;n++){const R=__T.roll('t'),it=R.filter(r=>r.k==='i'),g=R.find(r=>r.k==='gem');for(const o of it)stufen[__T.rarOf(o.t,o.i)]=(stufen[__T.rarOf(o.t,o.i)]||0)+1;if(!it.some(o=>__T.rarOf(o.t,o.i)==='l'))ohneLeg++;if(!it.some(o=>tb(o)&&__T.rarOf(o.t,o.i)==='l'))ohneTb++;
-       if(!g)ohneGem++;else{gMin=Math.min(gMin,g.v);gMax=Math.max(gMax,g.v)}for(const o of it){const r=__T.rarOf(o.t,o.i);if(r==='c'||r==='u')niedrig++;if((__T.CATL[o.t]()[o.i]||{}).bp)bp++}teile+=it.length;
+       if(!g)ohneGem++;else{gMin=Math.min(gMin,g.v);gMax=Math.max(gMax,g.v)}for(const o of it){const r=__T.rarOf(o.t,o.i);if(r==='c'||r==='u')niedrig++;if((__T.CATL[o.t]()[o.t==='w'&&o.i>=1000?(o.i-1000)>>5:o.i]||{}).bp)bp++}teile+=it.length;
        if(new Set(it.map(o=>o.t+o.i)).size!==it.length)doppelt++}
      let fremd=0,wuerfe=0;for(const k of['b','g','m'])for(let n=0;n<400;n++){wuerfe++;for(const o of __T.roll(k))if(o.k==='i'&&tb(o))fremd++}
      return{N,ohneLeg,ohneTb,ohneGem,niedrig,gMin,gMax,schnitt:+(teile/N).toFixed(2),doppelt,bp,fremd,wuerfe,leg:Math.round((stufen.l||0)/teile*100),selten:Math.round((stufen.r||0)/teile*100)}});
@@ -185,7 +185,7 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    check(sk.frisch>=4.6&&sk.halb>=4.6,'Titan-Kiste: viele epische und legendäre Skins und Waffenskins (300 Kisten)',sk);
    // Wer schon alles Legendäre der Kiste hat, bekommt ein anderes legendäres Teil; wer alle hat, bekommt trotzdem eine volle Kiste
    const sat=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own);for(const o of __T.tbList())if(!P.own[o.t].includes(o.i))P.own[o.t].push(o.i);
-     const a=__T.boxTop(),aTb=a?!!(__T.CATL[a.t]()[a.i]||{}).tb:null,aR=a&&__T.rarOf(a.t,a.i);
+     const a=__T.boxTop(),aTb=a?!!(__T.CATL[a.t]()[a.t==='w'&&a.i>=1000?(a.i-1000)>>5:a.i]||{}).tb:null,aR=a&&__T.rarOf(a.t,a.i);
      for(const c of __T.CATS){const L=__T.CATL[c.k]();P.own[c.k]=L.map((x,i)=>i)}const b=__T.boxTop();
      // 300 Kisten: Ob Münzen dabei sind, entscheidet der Zufall (ohne Münzen etwa jede 74. Kiste). Bis 0.34 sah der Test nur eine Kiste an und schlug dann ab und zu fehl.
      let teile=0,muenzen=0,punkte=0,juwelen=0,minArten=9,jSumme=0;for(let n=0;n<300;n++){const R=__T.roll('t'),k=new Set(R.map(r=>r.k)),g=R.find(r=>r.k==='gem');if(g)jSumme+=g.v;if(k.has('i'))teile++;if(k.has('c'))muenzen++;if(k.has('tok'))punkte++;if(k.has('gem'))juwelen++;minArten=Math.min(minArten,k.size)}
@@ -193,7 +193,7 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    check(sat.aTb===false&&sat.aR==='l','Sind die legendären Teile der Kiste schon da, ist ein anderes legendäres sicher',{aTb:sat.aTb,aR:sat.aR});
    // Seit 0.35: Jeder leere Teile-Platz wird zu 15–30 Juwelen; selten besteht eine Kiste dann nur aus Juwelen (gemessen: 1 von 300), deshalb minArten>=1. Bis 0.34 gab es dafür Pass-Punkte oder Münzen – im Schnitt 32 Juwelen je Kiste.
    check(sat.b===null&&sat.teile===0&&sat.minArten>=1&&sat.juwelen===300&&sat.muenzen>=270&&sat.jSchnitt>=100,'Besitzt man alles, gibt die Kiste viele Juwelen (im Schnitt über 100) und Münzen – ohne Fehler (300 Kisten)',sat);
-   const aus=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own),tb=o=>!!(__T.CATL[o.t]()[o.i]||{}).tb;const tag=__T.dailyOffers().filter(tb).length;
+   const aus=await p.evaluate(()=>{const P=__T.PROG,alt=JSON.stringify(P.own),tb=o=>!!(__T.CATL[o.t]()[o.t==='w'&&o.i>=1000?(o.i-1000)>>5:o.i]||{}).tb;const tag=__T.dailyOffers().filter(tb).length;
      for(const k of['s','h']){const L=__T.CATL[k]();P.own[k]=L.map((x,i)=>i).filter(i=>!(L[i]||{}).tb)}const g=__T.giftItem();const r={tag,gift:g,s:P.own.s.length};P.own=JSON.parse(alt);return r});
    check(aus.tag===0&&aus.gift===null,'Titan-Teile stehen nicht im Tagesshop und kommen nicht als Geschenk',aus);
    // Shop
@@ -208,7 +208,7 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    // Kauf mit Münzen
    await p.evaluate(()=>document.querySelector('.gemshop.titan .gso[data-gk]').click());await wait(p,()=>__T.BX().ph==='idle',8000);
    const k1=await p.evaluate(c0=>{const X=__T.BX(),c=X.items.find(r=>r.k==='c'),g=X.items.find(r=>r.k==='gem'),B=__T.B3();let me=0;B.a.g.traverse(o=>{if(o.isMesh)me++});
-     return{k:X.k,coins:__T.PROG.coins,soll:c0-60000+(c?c.v:0),gems:__T.gems(),gSoll:600+(g?g.v:0),leg:X.leg,titel:document.querySelector('#bxT').textContent,modell:me,neu:X.items.filter(r=>r.k==='i').every(r=>__T.ownsIt(r.t,r.i)),tb:X.items.filter(r=>r.k==='i'&&(__T.CATL[r.t]()[r.i]||{}).tb).length}},c0);
+     return{k:X.k,coins:__T.PROG.coins,soll:c0-60000+(c?c.v:0),gems:__T.gems(),gSoll:600+(g?g.v:0),leg:X.leg,titel:document.querySelector('#bxT').textContent,modell:me,neu:X.items.filter(r=>r.k==='i').every(r=>__T.ownsIt(r.t,r.i)),tb:X.items.filter(r=>r.k==='i'&&(__T.CATL[r.t]()[r.t==='w'&&r.i>=1000?(r.i-1000)>>5:r.i]||{}).tb).length}},c0);
    const nah=(ist,soll,mehr)=>ist>=soll&&ist<=soll+mehr; // Erfolge (checkAch) können beim Öffnen Münzen dazugeben
    check(k1.k==='t'&&nah(k1.coins,k1.soll,1500)&&k1.gems===k1.gSoll,'Kauf mit Münzen: 60.000 werden abgezogen, Juwelen bleiben',k1);
    check(k1.leg&&k1.titel==='Titan-Kiste'&&k1.modell>10&&k1.neu&&k1.tb>=1,'Die Titan-Kiste steht als eigenes 3D-Modell da, kündigt sich als legendär an, und die Beute ist gutgeschrieben',k1);

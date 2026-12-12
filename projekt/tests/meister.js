@@ -8,7 +8,7 @@
 //  4. Shop: Waffenskin für eine Waffe kostet etwa ein Drittel, gehört danach nur dieser Waffe; Kisten geben Waffenskins für eine Waffe.
 //  5. Level 60–100 bringen je einen Waffenskin, jede Prestige-Stufe einen eigenen.
 //  6. Englisch.
-// Mit 0.44 schlagen 30 der 41 Prüfungen fehl (es gibt keine Meisterschaft und keine Waffenskins je Waffe), mit 0.45 keine.
+// Mit 0.44 schlagen 31 der 42 Prüfungen fehl (es gibt keine Meisterschaft und keine Waffenskins je Waffe), mit 0.45 keine.
 // Grenze: Wie die neuen Skins aussehen, prüft dieser Test nicht (dafür Fotos); auch nicht, ob sich das Tempo gut anfühlt.
 // Aufruf: node tests/meister.js
 const L=require('./lib.js');const{check}=L;
@@ -113,6 +113,9 @@ const idx=(W,n)=>W.findIndex(s=>s.n===n);
    check(sh,'Für die MP5 steht derselbe Skin weiter im Shop',sh);
    const bx=await p.evaluate(()=>{const MP=__T.MP,W=MP.WSK();let n=0,w=0,glob=0,bad=0;for(let i=0;i<3000;i++){const x=MP.boxItem('m');if(!x||x.t!=='w')continue;n++;if(x.i>=1000){w++;const s=(x.i-1000)>>5;if(W[s].bp)bad++}else glob++}return{n,w,glob,bad}});
    check(bx.n>20&&bx.w===bx.n&&bx.bad===0,'Kisten geben Waffenskins immer für eine Waffe, nie Meister-, Level- oder Prestige-Skins',bx);
+   const ti=await p.evaluate(()=>{const P=__T.PROG,L=__T.MP.WSK(),s=L.findIndex(x=>x&&x.tb),z=()=>{document.querySelector('#gTabs button.on').click();const h=document.querySelector('.gemshop.titan .hint');return h?+(h.innerText.match(/(\d+) von 10/)||[])[1]:-1};
+     const vor=z();(P.own.v=P.own.v||[]).push(1000+s*32+1);const nach=z();return{s,vor,nach}});
+   check(ti.s>0&&ti.nach===ti.vor+1,'Titan-Kiste im Shop: „Du hast x von 10“ zählt einen Titan-Waffenskin, der nur einer Waffe gehört, mit',ti);
    check(t.errs.length===0,'keine Fehlermeldungen (4)',t.errs.slice(0,3));await t.close()}
 
   console.log('5 · Level 60–100 und Prestige');

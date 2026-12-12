@@ -9486,7 +9486,7 @@ document.querySelectorAll('.rulesBtn').forEach(b=>b.addEventListener('click',()=
 $('#mapGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;opt.map=+b.dataset.m;sfx('ui');syncMenu();renderRules()});
 $('#rulesDone').addEventListener('click',()=>{$('#rules').classList.remove('on');(G.rulesFrom==='lobby'?$('#lobby'):$('#menu')).classList.add('on');renderRules();syncMenu()});
 // Titan-Kiste im Shop: zwei Kaufknöpfe (Juwelen oder Münzen) und darunter die Teile, die es nur in dieser Kiste gibt (antippen = anprobieren)
-function titanHtml(){const T=BOXT.t,st=`style="--c1:${T.c1};--c2:${T.c2}"`,L=tbList(),have=L.filter(o=>ownsIt(o.t,o.i)).length;
+function titanHtml(){const T=BOXT.t,st=`style="--c1:${T.c1};--c2:${T.c2}"`,L=tbList(),have=L.filter(o=>ownsIt(o.t,o.i)||(o.t==='w'&&wvCnt(o.i)>0)).length;
   return`<div class="gemshop titan"><div class="dh"><b>${T.n}</b><span>1 legendäres Teil sicher</span></div><p class="hint">Nur seltene, epische und legendäre Teile, dazu Juwelen. Diese bewegten Skins und Waffenskins gibt es nur hier. Du hast ${have} von ${L.length}.</p>
   <div class="gsg two"><button class="gso" data-gb="t" data-gp="${TBP.gem}" ${st} ${gems()<TBP.gem?'disabled':''}><span class="bxi" ${st}></span><b>${T.n}</b><span class="gsp gm">${TBP.gem} ${gemSvg(14)}</span></button>
   <button class="gso" data-gb="t" data-gk="${TBP.coin}" ${st} ${PROG.coins<TBP.coin?'disabled':''}><span class="bxi" ${st}></span><b>${T.n}</b><span class="gsp">${TBP.coin.toLocaleString('de-DE')} ${coinSvg(14)}</span></button></div>
