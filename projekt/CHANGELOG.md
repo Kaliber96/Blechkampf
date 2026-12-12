@@ -24,6 +24,20 @@ Prestige-Skins nur bei Stufe 1, 3, 5 und 10, und die Abschüsse je Waffe (seit 0
 - Gerät A noch mit 0.44 und Gerät B schon mit 0.45: Werden beide abgeglichen, kann für die Meisterschaft ein Teil der Abschüsse von Gerät A fehlen (seltener Sonderfall, nichts geht verloren außer diesem Zählerstand).
 - Im Reiter „Waffenskins“ zeigen die Kacheln „Alle Waffen“ ihr Vorschaubild an einer Beispielwaffe, nicht an der gewählten.
 
+**Geprüft**
+- Neu: `tests/meister.js` (aufgenommen in `npm test`, 42 Prüfungen): Start mit einem Spielstand aus 0.44 (Stufen, Skins und Coins sofort, Meldung erst im Menü, nichts doppelt), Arsenal und „Als Nächstes“,
+  Stufen nach einem Match (Gold, Diamant erst mit 100 Kopfschüssen, Zombies ein Viertel, „Dunkle Materie“ genau einmal, Ergebnisbildschirm), Waffenskins je Waffe (Auswahl, Mitspieler, Daten übers Netz,
+  Spielstand-Code, Abgleich zweier Geräte), Shop (Preis ein Drittel, Kauf gilt nur für die gewählte Waffe, Kisten geben nur Skins für eine Waffe und nie Meister-, Level- oder Prestige-Skins),
+  Titan-Kiste im Shop („Du hast x von 10“ zählt Skins für eine Waffe mit), Level- und Prestige-Skins, Englisch. Mit 0.44 schlagen 31 der 42 Prüfungen fehl, mit 0.45 keine.
+- `tests/controller.js` Abschnitt 9 (neu, 3 Prüfungen): Mit dem Steuerkreuz erreicht man die Waffenauswahl im Shop, A wählt die Waffe, der Rahmen bleibt auf ihr. Vor der Korrektur sprang der Rahmen nach A
+  zurück nach oben (1 der 3 Prüfungen schlug fehl).
+- `tests/belohnung.js` angepasst: Waffenskins aus Kisten tragen jetzt die Waffe in ihrer Nummer; der Test rechnet sie zurück, bevor er nachsieht, ob ein Teil nur aus der Titan-Kiste kommt.
+  Dabei gefunden und behoben: Der Zähler „Du hast x von 10“ der Titan-Kiste zählte Titan-Waffenskins nicht mit, die nur einer Waffe gehören.
+- `npm test`: alle 33 Testdateien bestanden. Nach den beiden letzten kleinen Korrekturen (Titan-Zähler, Controller-Rahmen) liefen die betroffenen Tests noch einmal (`meister`, `shop`, `belohnung`, `controller`) – bestanden.
+- `npm run test:dienst` (echter Vermittlungsdienst: Freunde, Lobby, Beitritt, öffentliche Liste): bestanden.
+- Nicht geprüft: echte Handys und PCs; ein Online-Match zweier Browser, in dem man den Skin je Waffe des anderen wirklich sieht (geprüft sind die Daten, die dafür übers Netz gehen,
+  und wie das Spiel sie liest); der Umweg-Server (aus der Cloud nicht erreichbar).
+
 ## 0.44.0-beta – Fortschritt: Kopfschüsse, Serien, Prestige und neuer Ergebnisbildschirm; Shop repariert; Handy drehen
 
 **Anlass:** Kaliber96 wünscht sich ein Fortschrittssystem wie in großen Shootern: Level 1–100+, XP-Bonus für Abschüsse, Kopfschüsse, kritische Treffer, Überleben und schwerere Runden,
