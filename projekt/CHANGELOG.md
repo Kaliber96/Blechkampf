@@ -11,6 +11,17 @@
 - Wer eine Stufe schon erreicht hat, bekommt ihre Skins gleich beim nächsten Start.
 - Die Prestige-Karte (über der Liste der Ränge) und das Fenster „Prestige erreicht“ nennen den Skin als Belohnung.
 - Nicht im Shop, nicht in Kisten, im Tagesshop, bei Geschenken oder an Bots.
+- Jeder dieser Skins hat eigene Anbauteile am Roboter, wie die übrigen Skins auch: Schulterplatten und Gürtel mit Nieten (je Stufe eine mehr) und ein Kopfschmuck –
+  Hörner (1), Federflügel (2), Krone mit Edelstein (3), Blätterkranz (4), kreisende Kristalle (5), Kristallgruppe (6), Teufelshörner mit Glut (7), Heiligenschein (8), Eiskrone (9), zwei Ringe mit kreisenden Sternen (10).
+
+**Geprüft**
+- `tests/meister.js` Abschnitt 7 (neu, 10 Prüfungen): jede Stufe hat ihren Skin, nur als Belohnung und ohne Preis; Spielstand mit Prestige 3 hat die ersten drei gleich, Prestige 4 bringt den vierten;
+  Prestige-Karte und -Fenster nennen ihn (deutsch und englisch); nie im Shop, in 600 Kisten, im Tagesshop, bei Geschenken oder an 600 Bots. Mit 0.45.0 schlagen 5 dieser 10 fehl.
+- `npm test`: erster Lauf hielt in `run.js` an („Tagesbonus bleibt nach Neuladen gespeichert“ – beim zweiten Lauf bestanden; Ursache nicht geklärt, vermutlich Zeitverschiebung auf dem ausgelasteten Rechner).
+  Danach alle übrigen 32 Dateien: bis auf `skins.js` bestanden. Dort fehlten den neuen Skins die Anbauteile (Prüfung „jeder Skin hat eigene Anbauteile“) – eingebaut, nicht die Prüfung gelockert.
+- Nach dem Einbau der Anbauteile erneut gelaufen und bestanden: `skins`, `speicher`, `waffen`, `grafik`, `shop`, `anzeige`, `altgeraete`, `meister`. Die übrigen Dateien liefen vor diesem Einbau (die Änderung betrifft nur den Bau der Roboter-Skins).
+- Fotos der zehn Skins im Ausstellungsraum angesehen (Aussehen prüft kein Test).
+- Nicht geprüft: echte Handys und PCs; Aussehen im Spiel (Match) von Mitspielern online; `test:dienst` nicht nötig (Online-Teil unverändert).
 
 ## 0.45.0-beta – Waffen-Meisterschaft, Waffenskins je Waffe, Belohnungen nach Level 50 und für jede Prestige-Stufe
 
