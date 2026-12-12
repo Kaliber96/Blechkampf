@@ -8,7 +8,10 @@
 //  4. Shop: Waffenskin für eine Waffe kostet etwa ein Drittel, gehört danach nur dieser Waffe; Kisten geben Waffenskins für eine Waffe.
 //  5. Level 60–100 bringen je einen Waffenskin, jede Prestige-Stufe einen eigenen.
 //  6. Englisch.
-// 45 Prüfungen. Mit 0.44 kommen 42 davon zur Ausführung, 31 schlagen fehl (es gibt keine Meisterschaft und keine Waffenskins je Waffe), mit 0.45 keine.
+//  7. Seit 0.45.1: Roboter-Skin je Prestige-Stufe (Spielstand mit Prestige 3 hat gleich drei, Prestige 4 bringt den vierten, Anzeige deutsch und englisch,
+//     nie in Shop, Kisten, Tagesshop, Geschenken oder bei Bots).
+// 54 Prüfungen. Mit 0.44 kommen 42 der ersten 45 zur Ausführung, 31 schlagen fehl (es gibt keine Meisterschaft und keine Waffenskins je Waffe), mit 0.45.1 keine.
+// Abschnitt 7 (9 Prüfungen) schlägt mit 0.45.0 fehl (es gibt dort keine Roboter-Skins für Prestige).
 // Grenze: Wie die neuen Skins aussehen, prüft dieser Test nicht (dafür Fotos); auch nicht, ob sich das Tempo gut anfühlt.
 // Aufruf: node tests/meister.js
 const L=require('./lib.js');const{check}=L;
@@ -16,7 +19,8 @@ const wait=async(p,fn,ms=15000,arg)=>{const t0=Date.now();for(;;){const v=await 
 // Auf 0.44 fehlen die Funktionen: dann liefert MP überall „nichts“, die Prüfungen schlagen fehl statt abzustürzen
 const PT=s=>s.replace('window.__T={','window.__T={MP:(()=>{const f=n=>{try{return eval(n)}catch(e){return()=>null}};return{msCheck:f("msCheck"),msNext:f("msNext"),wskSet:f("wskSet"),wskFor:f("wskFor"),wsGlob:f("wsGlob"),'+
   'wsOf:f("wsOf"),cosFrom:f("cosFrom"),wsmMine:f("wsmMine"),basePrice:f("basePrice"),ownsIt:f("ownsIt"),enc:f("wvEnc"),san:f("sanProg"),merge:f("mergeProg"),code:f("progCode"),fromCode:f("progFromCode"),'+
-  'unl:f("lvUnlocks"),prRew:f("prRew"),WSK:()=>WSK,lvXp:f("lvXp"),rw:f("renderRewards0"),boxItem:f("boxItem"),goals:f("nextGoals"),bpQ:f("bpQ"),WPN:()=>WPN}})(),');
+  'unl:f("lvUnlocks"),prRew:f("prRew"),WSK:()=>WSK,lvXp:f("lvXp"),rw:f("renderRewards0"),boxItem:f("boxItem"),goals:f("nextGoals"),bpQ:f("bpQ"),WPN:()=>WPN,'+
+  'SK:()=>SKINS,SKP:()=>SKP,gift:f("giftItem"),daily:f("dailyOffers"),look:f("rndLook"),doPr:f("doPrestige"),showPr:f("showPrestige"),prCard:f("prCard"),lang:f("setLang")}})(),');
 const ENC=(s,w)=>1000+s*32+w;
 const WO={glock:{m:[0],z:[0],s:[0],g:[0]},mp5:{m:[0],z:[0],s:[0],g:[0]}};
 const save=(o,op)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:500,coins:1000,gems:10,wo:WO},o)),'blechduell-opt':JSON.stringify(Object.assign({nick:'Test'},op||{}))});
@@ -139,4 +143,33 @@ const idx=(W,n)=>W.findIndex(s=>s.n===n);
    const g=await p.evaluate(()=>document.querySelector('#garage').innerText.replace(/\s+/g,' '));
    check(/Weapon:/.test(g)&&/Master Bronze/.test(g)&&/one weapon only/.test(g)&&!/Waffe:|Meister-/.test(g),'Inventar auf Englisch: Waffenwahl, Hinweis und Skin-Namen übersetzt',g.slice(0,200));
    check(t.errs.length===0,'keine Fehlermeldungen (6)',t.errs.slice(0,3));await t.close()}
+  console.log('7 · Roboter-Skins für Prestige (seit 0.45.1)');
+  for(const lang of['de','en']){const t=await L.open({patch:PT,ls:save({pr:3,prw:[1,2,3],own:{s:[0],h:[0],w:[0]}})});await L.toMenu(t);const p=t.p;
+   const r=await p.evaluate(lang=>{const MP=__T.MP,S=MP.SK(),P=__T.PROG;const own0=P.own.s.slice();
+     const ps=[];for(let k=1;k<=10;k++){const R=MP.prRew(k);ps.push(R&&R.rs!=null?R.rs:null)}
+     const bpS=S.map((s,i)=>s.bp&&s.ps?i:-1).filter(i=>i>=0);
+     if(lang==='en')MP.lang('en');P.xp=MP.lvXp(100)+5;const z=document.createElement('div');z.id='zzPr';document.body.appendChild(z);z.innerHTML=MP.prCard()||'';
+     const R=MP.doPr();if(R)MP.showPr(R);
+     return{own0,ps,bpS,names:bpS.map(i=>S[i].n),free:bpS.every(i=>!(MP.SKP()[i]>0)),rs:R&&R.rs,own:P.own.s.slice()}},lang);
+   await p.waitForTimeout(600);
+   const tx=await p.evaluate(()=>({card:(document.querySelector('#zzPr')||{}).innerText||'',ru:(document.querySelector('#ruH')||{}).innerText||''}));
+   if(lang==='de'){const S4=r.ps[3];
+     check(r.bpS.length===10&&r.ps.every((v,k)=>v===r.bpS[k])&&new Set(r.ps).size===10,'Jede Prestige-Stufe hat einen eigenen Roboter-Skin, nur als Belohnung, kostenlos',[r.ps,r.bpS]);
+     check(r.free,'Prestige-Skins haben keinen Preis');
+     check(r.ps[0]!=null&&r.own0.includes(r.ps[0])&&r.own0.includes(r.ps[2])&&!r.own0.includes(r.ps[3]),'Spielstand mit Prestige 3: Skins der Stufen 1–3 gleich beim Start, der von Stufe 4 noch nicht',r.own0);
+     check(r.rs!=null&&r.rs===S4&&r.own.includes(S4),'Prestige 4 bringt den Skin der Stufe 4',[r.rs,r.own]);
+     check(/Skin „Smaragdgarde“/.test(tx.card)&&/Skin „Smaragdgarde“/.test(tx.ru),'Prestige-Karte und Prestige-Fenster nennen den Skin',[tx.card.slice(-160),tx.ru])}
+   else check(/Skin „Emerald Guard“/.test(tx.card)&&/Skin „Emerald Guard“/.test(tx.ru)&&/Reward/.test(tx.ru)&&!/Smaragdgarde|Belohnung/.test(tx.card+tx.ru),'Englisch: „Skin „Emerald Guard““ auf Karte und im Fenster',[tx.card.slice(-160),tx.ru]);
+   check(t.errs.length===0,'keine Fehlermeldungen (7, '+lang+')',t.errs.slice(0,3));await t.close()}
+  {const t=await L.open({patch:PT,ls:save({coins:50000})});await L.toMenu(t);const p=t.p;
+   const r=await p.evaluate(()=>{const MP=__T.MP,S=MP.SK(),P=__T.PROG,bad=i=>!!(S[i]&&S[i].bp),hit=[];
+     for(const k of['t','m','g','b'])for(let n=0;n<150;n++){const o=MP.boxItem(k);if(o&&o.t==='s'&&bad(o.i))hit.push('Kiste '+k+':'+o.i)}
+     for(const o of(MP.daily()||[]))if(o.t==='s'&&bad(o.i))hit.push('Tagesshop:'+o.i);
+     const own0=P.own.s.slice();for(let n=0;n<60;n++){P.own.s=own0.slice();const g=MP.gift();if(g&&g.t==='s'&&bad(g.i))hit.push('Geschenk:'+g.i)}P.own.s=own0;
+     for(let n=0;n<600;n++){const l=MP.look();if(l&&bad(l.sk))hit.push('Bot:'+l.sk)}
+     openGarage('shop');const b=document.querySelector('#gTabs [data-v="skin"]');if(b)b.click();
+     const shop=[...document.querySelectorAll('#gopts .opt')].map(o=>o.innerText).join(' | ');
+     return{hit:hit.slice(0,8),n:hit.length,shop,shopN:document.querySelectorAll('#gopts .opt').length}});
+   check(r.n===0&&r.shopN>5&&!/Bronzeveteran|Silberwache|Ewige Legende/.test(r.shop),'Prestige-Skins nie in Shop, Kisten, Tagesshop, Geschenken oder bei Bots (600 Kisten, 600 Bots)',[r.hit,r.shopN]);
+   check(t.errs.length===0,'keine Fehlermeldungen (7, Shop)',t.errs.slice(0,3));await t.close()}
   L.done()})();

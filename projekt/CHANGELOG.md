@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## 0.45.1-beta – Roboter-Skins für jede Prestige-Stufe
+
+**Anlass:** Kaliber96: „Mach aber auch Skins für Prestige usw.“ Waffenskins gab es schon für jede Prestige-Stufe (0.45), Roboter-Skins nicht.
+
+**Was sich ändert**
+- **Jede Prestige-Stufe bringt einen eigenen Roboter-Skin**, den es nur so gibt: Bronzeveteran (1), Silberwache (2), Goldritter (3), Smaragdgarde (4), Saphirkern (5), Amethystmantel (6),
+  Rubinfürst (7), Zwielicht (8), Frostkaiser (9), Ewige Legende (10). Jeder hat seine Stufenfarbe, ein eigenes Muster, ein Wappen mit Stern und so viele kleine Sterne wie die Stufe.
+  Ab Stufe 5 leuchten die Muster, ab Stufe 7 pulsieren sie.
+- Wer eine Stufe schon erreicht hat, bekommt ihre Skins gleich beim nächsten Start.
+- Die Prestige-Karte (über der Liste der Ränge) und das Fenster „Prestige erreicht“ nennen den Skin als Belohnung.
+- Nicht im Shop, nicht in Kisten, im Tagesshop, bei Geschenken oder an Bots.
+
 ## 0.45.0-beta – Waffen-Meisterschaft, Waffenskins je Waffe, Belohnungen nach Level 50 und für jede Prestige-Stufe
 
 **Anlass:** Kaliber96 wünscht sich „für jede Waffe alle Waffenskins […] immer nur für eine Waffe, z. B. den legendären Waffenskin Holo nur für die Glock […] mehr aus den Kisten“.

@@ -83,6 +83,8 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   XP über Level 100 werden zu Coins (kein Ansparen). Alte Spielstände über Level 100 rechnet `prMig` einmal um (Gesamtlevel bleibt, Prestige-Belohnungen gelten als erhalten, die Prestige-Skins gibt `sanProg`).
   `mergeProg` nimmt Prestige und XP immer als Paar vom selben Stand. Neue Felder in `PROG` brauchen: `sanProg`, eine Regel in `mergeProg`, und sie müssen den Spielstand-Code überstehen.
   Prestige-Waffenskins (`ps`) hängen hinten an `WSK` (Besitz wird über die Stelle gespeichert), mit `bp:1` (nicht in Shop, Kisten, Angeboten) und einem Eintrag in `WSKD`.
+  Prestige-Roboter-Skins (seit 0.45.1, eine je Stufe): `SKINS` 44–53 mit `bp:1` und `ps`, Preis 0 in `SKP`, Farben in `SKARM`, gemalt von `prSkinPaint` (ab Stufe 5 leuchtend, ab 7 pulsierend).
+  Neue Roboter-Skins nur hinten an `SKINS` (Besitz über die Stelle). `bp`-Skins lassen auch Geschenke (`giftItem`) und Bots (`skRnd`) aus. Geprüft in `tests/meister.js` Abschnitt 7.
   Zählung im Match (`G.ms`): `hs` Kopfschüsse, `cr` kritische Treffer, `cs`/`bs` laufende und beste Serie, `w` je Waffe (`msKill`, `msHit`). Online meldet Ereignis 2 Kopfschuss und Waffe (Felder 6 und 7),
   Ereignis 3 eine Bitmaske (1 krit, 2 Kopf, 4 Waffe) und die Waffe; im Zombie-Modus bekommt der Gast seine Kopfschüsse über Feld 33 des Schnappschusses.
   Ergebnisbildschirm `renderRewards0`: Zeitplan in `rwTimers`, Tippen springt ans Ende (`rwFin`), „Revanche“/„Menü“ beenden ihn (`rwStop`). Geprüft in `tests/fortschritt.js`.
