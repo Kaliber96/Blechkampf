@@ -808,6 +808,8 @@ button:active:not(:disabled){transform:scale(.96)}
 /* Hochkant (kleines Handy): Die Seite scrollt, die Leiste behält eine Mindesthöhe statt abgeschnitten zu werden */
 @media (orientation:portrait){
   .bpw{overflow-y:auto;overscroll-behavior:contain}
+  /* 0.45.2: Hochkant stehen die Wochenaufgaben unter der Belohnungsleiste und „Alles abholen“ (sonst rutscht die Leiste um drei Karten nach unten) */
+  .bpside{display:contents}.bpwh,#bpW,.bpwn{order:1}
   .bpmain{flex:1 0 auto}
   .bptrack{min-height:240px}
 }
@@ -1426,7 +1428,7 @@ body.ingame #settings{padding-top:70px;background:rgba(9,12,19,.74)}
     <small class="bpqn">Neue Aufgaben ab 0 Uhr</small>
     <b class="bpwh">📅 Wochenaufgaben</b>
     <div class="bpq bpwk" id="bpW"></div>
-    <small class="bpqn">Neue Wochenaufgaben jeden Montag ab 0 Uhr</small>
+    <small class="bpqn bpwn">Neue Wochenaufgaben jeden Montag ab 0 Uhr</small>
   </div>
   <div class="bpmain">
     <div class="bplab"><span class="lp">★ PASS</span><span class="lf">GRATIS ♦</span></div>
