@@ -86,6 +86,13 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   Zählung im Match (`G.ms`): `hs` Kopfschüsse, `cr` kritische Treffer, `cs`/`bs` laufende und beste Serie, `w` je Waffe (`msKill`, `msHit`). Online meldet Ereignis 2 Kopfschuss und Waffe (Felder 6 und 7),
   Ereignis 3 eine Bitmaske (1 krit, 2 Kopf, 4 Waffe) und die Waffe; im Zombie-Modus bekommt der Gast seine Kopfschüsse über Feld 33 des Schnappschusses.
   Ergebnisbildschirm `renderRewards0`: Zeitplan in `rwTimers`, Tippen springt ans Ende (`rwFin`), „Revanche“/„Menü“ beenden ihn (`rwStop`). Geprüft in `tests/fortschritt.js`.
+- Waffenskins je Waffe (seit 0.45): `PROG.own.w` = Skins für alle Waffen (alles vor 0.45, Pass, Prestige, Level, „Dunkle Materie“), `PROG.own.v` = Skins für eine Waffe, gespeichert als
+  `wvEnc(s,wi)` = `WVB` + s × `WVN` + Waffen-Nr. (`wvS`, `wvW`; Waffen-Nr. = Stelle in `WPN`, darum `WPN` nur hinten erweitern). Kisten, Tagesshop und Titan-Kiste binden einen Skin erst beim Ziehen an eine Waffe (`wvMat`).
+  Gewählt wird je Waffe in `opt.wskw` (Waffen-id → Skin), sonst gilt `opt.wsk` (`wskFor`). Für Mitspieler: `p.ws` allgemein, `p.wsm` Abweichungen je Waffe, `p.wsx` vom Spiel erzwungen (Zombies) – immer über `wsOf(p,wi)`.
+  Online stehen sie als Feld 5 und 6 in `cz` (Liste mit Waffen-Nr. und Skin, `wsmMine`/`wsmParse`). Neue Waffenskins hinten an `WSK` (Besitz über die Stelle); Skins, die es nur als Belohnung gibt, mit `bp:1`
+  und `ps` (Prestige), `ms` (Meisterschaft) oder `lvs` (Gesamtlevel). Geprüft in `tests/meister.js`, Shop in `tests/shop.js`.
+- Waffen-Meisterschaft (seit 0.45): Punkte je Waffe in `PROG.st` (`mk_<id>` Abschüsse, `mh_<id>` Kopfschüsse; Zombies ein Viertel; beim ersten Laden aus `wk_`/`wh_` übernommen), Stufen in `PROG.ms`
+  (`MST`, `msCheck` nach jedem Match, beim Start und nach dem Abgleich – jede Belohnung genau einmal; `mergeProg` nimmt je Waffe die höhere Stufe). Level-Skins gibt `lvSkins`/`sanProg`. Geprüft in `tests/meister.js`.
 - Admin-Menü, Konto eines Freundes (seit 0.35): `admLoad` fragt zweimal, dann per Ping; antwortet nur der Ping, steht „antwortet nicht aufs Admin-Menü“ (`admWhy`).
   `frMe` schickt die eigene Version mit (`v`). Geprüft in `tests/online.js` (12b; dort überhört Bens Spiel die Anfrage über `FR.peer.emit`).
 - Bühne für Waffen und Skins (seit 0.35): Sonnenuntergang mit Sonne (`GLK.sunM`, in den Strahlen-Gruppen), Gitterboden und Bergen; `__T.sk.buehne()` meldet `sonne`.

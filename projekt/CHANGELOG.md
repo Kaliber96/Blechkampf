@@ -1,5 +1,29 @@
 # Änderungsprotokoll
 
+## 0.45.0-beta – Waffen-Meisterschaft, Waffenskins je Waffe, Belohnungen nach Level 50 und für jede Prestige-Stufe
+
+**Anlass:** Kaliber96 wünscht sich „für jede Waffe alle Waffenskins […] immer nur für eine Waffe, z. B. den legendären Waffenskin Holo nur für die Glock […] mehr aus den Kisten“.
+Dazu die Prüfung „ob alles schön im Progression-Loop-Style gebaut ist“: Nach Level 50 gab es keine Freischaltungen mehr, nach Gesamtlevel 250 keine neuen Ränge,
+Prestige-Skins nur bei Stufe 1, 3, 5 und 10, und die Abschüsse je Waffe (seit 0.44 gezählt) brachten nichts. Kaliber96: „Ja mach weiter“.
+
+**Was sich ändert**
+- **Waffenskins je Waffe:** Waffenskins aus dem Shop, aus Kisten und aus dem Tagesshop gelten ab jetzt nur für eine Waffe („Holo · Glock“). Dafür kostet ein Waffenskin im Shop nur noch etwa ein Drittel,
+  und Kisten geben ihn bevorzugt für Waffen, die man schon besitzt. Im Shop und im Inventar wählt man im Reiter „Waffenskins“ über der Liste die Waffe; jede Waffe trägt ihren eigenen Skin.
+  **Alles, was man schon hat, bleibt für alle Waffen gültig** (Kachel „Alle Waffen“), ebenso Pass-, Prestige- und Level-Skins.
+  Mitspieler sehen online den Skin, den man für die gerade gehaltene Waffe gewählt hat.
+- **Waffen-Meisterschaft:** Jede Waffe (außer den Gun-Game-Waffen) steigt mit ihren Abschüssen auf – Stufe 1 bei 25 Abschüssen (250 Coins), Bronze bei 75, Silber bei 150, Gold bei 300, Diamant bei 500 Abschüssen
+  und 100 Kopfschüssen (50 Juwelen). Bronze bis Diamant bringen je einen Waffenskin nur für diese Waffe („Meister-Bronze“ … „Meister-Diamant“). Wer alle Waffen auf Diamant bringt, bekommt „Dunkle Materie“ für alle Waffen.
+  Im Zombie-Modus zählt ein Abschuss ein Viertel (dort gibt es viel mehr davon). Abschüsse aus 0.44 zählen mit: Wer schon viel gespielt hat, bekommt die Stufen gleich beim ersten Start (Meldung im Menü).
+  Zu sehen im Arsenal (Stufe und Abschüsse bis zur nächsten Stufe auf jeder Waffe, darunter ein Balken), im Ergebnisbildschirm und unter „Als Nächstes“.
+- **Nach Level 50 geht es weiter:** Level 60, 70, 80, 90 und 100 bringen je einen Waffenskin für alle Waffen (Kobaltschliff, Smaragdader, Glutkern, Sturmgold, Hundertschuss). Wer schon so weit ist, bekommt sie gleich.
+- **Jede Prestige-Stufe hat ihren eigenen Waffenskin:** neu Silberfalke (2), Smaragdschild (4), Amethystkrone (6), Karmesinglut (7), Nachtschatten (8), Gletscherglanz (9). Wer die Stufe schon hat, bekommt ihn gleich.
+- „Als Nächstes“ zeigt eine Freischaltung, die in höchstens 5 Level ansteht; sonst steht dort die Meisterschaft der ausgerüsteten Waffe.
+
+**Nicht geändert / Grenzen**
+- Die Kamera im Arsenal, die zum gewählten Aufsatz fährt (Wunsch von Kaliber96), kommt mit 0.46.
+- Gerät A noch mit 0.44 und Gerät B schon mit 0.45: Werden beide abgeglichen, kann für die Meisterschaft ein Teil der Abschüsse von Gerät A fehlen (seltener Sonderfall, nichts geht verloren außer diesem Zählerstand).
+- Im Reiter „Waffenskins“ zeigen die Kacheln „Alle Waffen“ ihr Vorschaubild an einer Beispielwaffe, nicht an der gewählten.
+
 ## 0.44.0-beta – Fortschritt: Kopfschüsse, Serien, Prestige und neuer Ergebnisbildschirm; Shop repariert; Handy drehen
 
 **Anlass:** Kaliber96 wünscht sich ein Fortschrittssystem wie in großen Shootern: Level 1–100+, XP-Bonus für Abschüsse, Kopfschüsse, kritische Treffer, Überleben und schwerere Runden,
