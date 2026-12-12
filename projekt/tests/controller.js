@@ -10,6 +10,7 @@
 // Dazu am PC: Der Hinweis „Klick ins Bild …“ steht über der Anzeige für Leben und Munition und passt auch ins kleine Fenster.
 // Mit 0.32 schlagen 13 der 16 Prüfungen im Abschnitt 7 fehl; es bestehen dort nur „Steuerkreuz nach rechts, dann A“ und die zwei Zeilen „keine Fehlermeldungen“.
 // Seit 0.33 auch: Die Einladung eines Freundes und das Update-Angebot lassen sich mit dem Controller beantworten (Abschnitt 8; mit 0.32 schlagen dort 6 der 9 Prüfungen fehl).
+// Seit 0.45: Im Shop erreicht der Controller die Waffenauswahl über den Waffenskins, A wählt, der Rahmen bleibt auf der Waffe (Abschnitt 9).
 const L=require('./lib'),{check,done}=L;
 const K={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VIEW:8,START:9,L3:10,R3:11,UP:12,DOWN:13,LEFT:14,RIGHT:15};
 const hook=s=>s.replace('window.__T={','window.__T={PAD,GPS,gpRead:()=>gpRead(),gpLook:(p,dt)=>gpLook(p,dt),gpSet:e=>gpSet(e),gpStatus:()=>gpStatus(),btns:()=>btns(),los:(a,b)=>los(a,b),wallAt:(x,y,r,h)=>wallAt(x,y,r,h),get paused(){return paused},get adsHold(){return adsHold},');
@@ -338,5 +339,17 @@ const KLICK=()=>new Promise(res=>{const P=CanvasRenderingContext2D.prototype,o=P
    check(!e.einladung&&e.pause&&e.rahmen==='resume','B in der Pause: Die Einladung verschwindet, das Spiel bleibt in der Pause, der Rahmen steht auf „Weiter“',e);
    if(m.errs.length)console.log(m.errs.slice(0,5).join('\n'));
    check(m.errs.length===0,'keine Fehlermeldungen (Einladung und Update-Angebot)',m.errs.slice(0,3));await m.close()}
+
+  console.log('\n9 · Shop, Waffenskins je Waffe (seit 0.45): Waffenauswahl mit dem Controller');
+  {const pr={tut:2,xp:500,day:'x',coins:5000,own:{s:[0],h:[0],w:[0,1,2,3],v:[1000+5*32+1]},wo:{glock:1,mp5:1}};
+   const m=await L.open({vp:{width:1280,height:720},patch:hook,ls:{'blechduell-prog':JSON.stringify(pr),'blechduell-opt':JSON.stringify(Object.assign(JSON.parse(opt('de')),{gtab2:'wsk'}))}});await L.toMenu(m);const r=m.p;
+   await r.evaluate(PADJS);await r.evaluate(()=>document.querySelector('#toGarage').click());await r.waitForTimeout(900);await r.evaluate(()=>window.__padOn());await frames(r,6);
+   const wvf=()=>r.evaluate(()=>{const e=document.querySelector('.gpf');return e&&e.dataset.wv!=null?+e.dataset.wv:null});
+   let n=0;for(;n<40&&(await wvf())==null;n++){await tap(r,K.DOWN);await frames(r,4)}
+   const a=await wvf();await tap(r,K.RIGHT);await frames(r,4);const b=await wvf();await tap(r,K.A);await r.waitForTimeout(500);
+   const c=await r.evaluate(()=>({on:(document.querySelector('[data-wv].on')||{}).textContent,f:(document.querySelector('.gpf')||{dataset:{}}).dataset.wv}));
+   check(a===0&&b===1,'Mit dem Steuerkreuz nach unten erreicht man die Waffenauswahl, nach rechts die nächste Waffe',{runter:n,a,b});
+   check(c.on==='Glock'&&c.f==='1','A wählt die Glock, der Rahmen bleibt auf ihr (springt nicht nach oben)',c);
+   check(m.errs.length===0,'keine Fehlermeldungen (Waffenauswahl)',m.errs.slice(0,3));await m.close()}
   done();
 })().catch(e=>{console.error(e);process.exit(1)});
