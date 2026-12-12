@@ -8,7 +8,7 @@
 //  4. Shop: Waffenskin für eine Waffe kostet etwa ein Drittel, gehört danach nur dieser Waffe; Kisten geben Waffenskins für eine Waffe.
 //  5. Level 60–100 bringen je einen Waffenskin, jede Prestige-Stufe einen eigenen.
 //  6. Englisch.
-// Mit 0.44 schlagen 31 der 42 Prüfungen fehl (es gibt keine Meisterschaft und keine Waffenskins je Waffe), mit 0.45 keine.
+// 45 Prüfungen. Mit 0.44 kommen 42 davon zur Ausführung, 31 schlagen fehl (es gibt keine Meisterschaft und keine Waffenskins je Waffe), mit 0.45 keine.
 // Grenze: Wie die neuen Skins aussehen, prüft dieser Test nicht (dafür Fotos); auch nicht, ob sich das Tempo gut anfühlt.
 // Aufruf: node tests/meister.js
 const L=require('./lib.js');const{check}=L;
