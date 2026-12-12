@@ -11,7 +11,7 @@
 //  7. Seit 0.45.1: Roboter-Skin je Prestige-Stufe (Spielstand mit Prestige 3 hat gleich drei, Prestige 4 bringt den vierten, Anzeige deutsch und englisch,
 //     nie in Shop, Kisten, Tagesshop, Geschenken oder bei Bots).
 // 55 Prüfungen. Mit 0.44 kommen 42 der ersten 45 zur Ausführung, 31 schlagen fehl (es gibt keine Meisterschaft und keine Waffenskins je Waffe), mit 0.45.1 keine.
-// Abschnitt 7 (10 Prüfungen) schlägt mit 0.45.0 fehl (es gibt dort keine Roboter-Skins für Prestige).
+// Abschnitt 7 (10 Prüfungen): mit 0.45.0 schlagen 5 fehl (es gibt dort keine Roboter-Skins für Prestige; die übrigen 5 prüfen, was dann ohnehin stimmt).
 // Grenze: Wie die neuen Skins aussehen, prüft dieser Test nicht (dafür Fotos); auch nicht, ob sich das Tempo gut anfühlt.
 // Aufruf: node tests/meister.js
 const L=require('./lib.js');const{check}=L;
