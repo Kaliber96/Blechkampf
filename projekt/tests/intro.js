@@ -181,7 +181,7 @@ const abstand=r=>Math.hypot(r[0].px-r[1].px,r[0].pz-r[1].pz);
       check(m.w===1280&&m.h===720&&Math.abs(m.dauer-6.54)<.1&&!m.fehler,'Der Film ist 1280×720 und 6,5 s lang, ohne Wiedergabefehler',m);
       // Standbild ist nicht schwarz: ein Bild des Films in eine Zeichenfläche kopieren und die Helligkeit messen
       const hell=await p.evaluate(()=>{const v=document.querySelector('.sp-vid'),c=document.createElement('canvas');c.width=64;c.height=36;const k=c.getContext('2d');k.drawImage(v,0,0,64,36);const d=k.getImageData(0,0,64,36).data;let s=0,mx=0;for(let i=0;i<d.length;i+=4){const l=(d[i]+d[i+1]+d[i+2])/3;s+=l;if(l>mx)mx=l}return{mittel:+(s/(d.length/4)).toFixed(1),hellste:mx}});
-      check(hell.mittel>8&&hell.mittel<120&&hell.hellste>150,'Das Standbild zeigt die Halle mit den Robotern (nicht schwarz, nicht weiß)',hell);
+      check(hell.mittel>8&&hell.mittel<225&&hell.hellste>150,'Das Standbild zeigt die Halle mit den Robotern (nicht schwarz, nicht weiß; seit 0.45.2 heller Tag statt dunkler Halle)',hell);
       await p.keyboard.press('Enter');const fertig=await warte(p,()=>!document.querySelector('#splash'),null,10000);
       check(fertig&&(await t.ov()).includes('menu'),'Tippen: der Film läuft aus, danach ist das Menü da',await t.ov());
       check(!t.errs.length,'Keine Skriptfehler',t.errs.slice(0,3));await t.close()}}

@@ -1,5 +1,30 @@
 # Änderungsprotokoll
 
+## 0.45.2-beta – Wochenaufgaben und neuer Intro-Film mit Wiese, Bergen und Wasser
+
+**Anlass:** Kaliber96: „Mach noch weekly quest die länger dauern für mehr Cash“ und „kannst weiter machen mit Blender“ (der Intro-Film mit Landschaft war seit 0.43.1 vorbereitet).
+
+**Was sich ändert**
+- **Wochenaufgaben im Blech-Pass**, unter den Tagesaufgaben (gelb umrandet, Überschrift „Wochenaufgaben“): jede Woche drei Stück – eine leichte, eine mittlere, eine schwere –, neu jeden **Montag um 0 Uhr**.
+  18 Aufgaben im Wechsel (5 leicht, 6 mittel, 7 schwer), keine zwei Wochen hintereinander, nie zweimal dieselbe Zählart in einer Woche.
+  Beispiele: „Spiele 15 Matches“, „Erledige 300 Gegner“, „Mache 80.000 Schaden“, „Gewinne 20 Matches“, „Gewinne 5 Matches gegen schwere Bots“.
+- **Belohnung deutlich höher als bei Tagesaufgaben** (die geben 30–130 Coins): leicht etwa 500–600 Coins (teils mit Juwelen oder Kiste) und 1.000 Pass-Punkte, mittel etwa 1.000–1.200 Coins (teils mit Juwelen) und 2.000 Pass-Punkte,
+  schwer etwa 2.000–2.500 Coins (teils mit Juwelen oder Kiste) und 3.500 Pass-Punkte. Alle drei zusammen etwa 4.000 Coins plus Juwelen/Kisten und eine Handvoll Pass-Stufen pro Woche.
+- Die Auszahlung kommt wie bei den Tagesaufgaben am Matchende; der Ergebnisbildschirm nennt die geschaffte Wochenaufgabe („Woche: …“) mit Belohnung. Alte Abschüsse und Siege zählen nicht – gezählt wird ab Wochenbeginn bzw. ab dem ersten Öffnen der Woche.
+- Deutsch und Englisch.
+- **Neuer Intro-Film (PC, Querformat):** Die Arena steht jetzt auf einer Wiese mit Bergen, Wasser und Bäumen im Hintergrund, bei Tageslicht – statt in einer dunklen Halle. Der Ablauf ist gleich (6,5 s, gleiche Schnitte, Blitz und Schriftzug zur selben Zeit).
+  Der Film ist etwa 0,4 MB größer (1,3 MB). Der Untertitel unter dem Schriftzug ist am hellen Himmel kräftiger umrandet.
+  Auf dem Handy hochkant läuft wie bisher das 3D-Intro, nicht der Film.
+
+**Geprüft**
+- `tests/wochen.js` (neu, 33 Prüfungen): Aufgabenliste (Anzahl je Stufe, Belohnung steigt, jede Wochenaufgabe ist mehr als dreimal so viel wert wie die beste Tagesaufgabe, jede Zählart gibt es auch bei den Tagesaufgaben),
+  Wechsel über 600 Wochen (immer drei, nie zweimal dieselbe Zählart, nie zwei Wochen hintereinander, jede kommt dran, Wechsel Montag 0 Uhr), Zählung ab Wochenbeginn, Belohnung genau einmal, neue Woche setzt zurück,
+  Spielstand-Code behält den Stand, Spielstand ohne Wochenaufgaben (vor 0.45.2) läuft, echtes Matchende zahlt aus und zeigt es, Anzeige im Pass (Deutsch und Englisch, ohne deutsche Reste in Englisch).
+- Film: Kontaktbogen und Einzelbilder angesehen; Helligkeit von Blitz (Bild 98–101) und Ausblendung am Ende stimmt mit dem alten Film überein; Standbild mit Schriftzug am PC als Foto angesehen.
+- `tests/intro.js`: die Prüfung „Standbild nicht schwarz, nicht weiß“ hatte eine Obergrenze für die Helligkeit, die zur dunklen Halle passte (unter 120). Mit dem Tagfilm liegt das Standbild bei etwa 200; Grenze auf 225 gesetzt – die Prüfung bleibt gegen Schwarz und gegen Weiß bestehen.
+- Nicht geprüft: echte Handys und PCs (Aussehen des Wochenaufgaben-Bereichs im Pass auf kleinen Fenstern, Film auf schwachen Geräten); ob die Belohnungen sich über Wochen gut anfühlen (Zahlen sind eine Schätzung im Verhältnis zu Tagesaufgaben und Matches).
+  Der kleine Testfilm `tests/intro-test.webm` ist unverändert (er prüft nur den Ablauf, nicht das Aussehen).
+
 ## 0.45.1-beta – Roboter-Skins für jede Prestige-Stufe
 
 **Anlass:** Kaliber96: „Mach aber auch Skins für Prestige usw.“ Waffenskins gab es schon für jede Prestige-Stufe (0.45), Roboter-Skins nicht.

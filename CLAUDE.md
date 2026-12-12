@@ -81,6 +81,8 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Fortschritt (seit 0.44): Level bis 100 (`MAXL`), danach freiwillig Prestige (`PROG.pr` bis `PRMAX` = 10, `doPrestige`; Belohnung je Stufe genau einmal, gemerkt in `PROG.prw`).
   Rang, Arsenal-Sperren, Daily-Code, Erfolge und Bestenliste hängen am Gesamtlevel `totLv()` (Prestige × 100 + Level), nie an `curLv().l` (das ist nur die Anzeige 1–100).
   XP über Level 100 werden zu Coins (kein Ansparen). Alte Spielstände über Level 100 rechnet `prMig` einmal um (Gesamtlevel bleibt, Prestige-Belohnungen gelten als erhalten, die Prestige-Skins gibt `sanProg`).
+- Wochenaufgaben (seit 0.45.2): `WPOOL` (18, nach Stufe 0–2), `PROG.bpw` {w,ids,b,done}, `bpW()`/`wProg`/`bpCheckW()`, Wechsel Montag 0 Uhr (`wNo`). Jede Zählart (`k`) darf nur in einer Stufe vorkommen
+  (sonst gäbe es sie in einer Woche zweimal) – `tests/wochen.js` prüft das. Auszahlung am Matchende zusammen mit den Tagesaufgaben (`qd`), Anzeige im Blech-Pass (`#bpW`).
   `mergeProg` nimmt Prestige und XP immer als Paar vom selben Stand. Neue Felder in `PROG` brauchen: `sanProg`, eine Regel in `mergeProg`, und sie müssen den Spielstand-Code überstehen.
   Prestige-Waffenskins (`ps`) hängen hinten an `WSK` (Besitz wird über die Stelle gespeichert), mit `bp:1` (nicht in Shop, Kisten, Angeboten) und einem Eintrag in `WSKD`.
   Prestige-Roboter-Skins (seit 0.45.1, eine je Stufe): `SKINS` 44–53 mit `bp:1` und `ps`, Preis 0 in `SKP`, Farben in `SKARM`, gemalt von `prSkinPaint` (ab Stufe 5 leuchtend, ab 7 pulsierend).
