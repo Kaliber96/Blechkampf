@@ -41,9 +41,10 @@
   Nachgesehen – alle übrigen Formen waren Teile der Blender-Hüte, die das Spiel absichtlich einmal aufbewahrt und wiederverwendet (wie die Formen der Blender-Waffen); wie viele es sind, hängt an den zufälligen Hüten der Bots (ein zweiter Lauf: 3). Kein Leck.
   Der Test zählt den Hut-Zwischenspeicher (`HB3`) jetzt wie den der Waffen (`B3M`) als gehalten; danach `grafik` erneut: alle bestanden, 0 verwaiste Formen.
 - Ein erster voller Testlauf für die Hüte wurde nach 8 von 39 Testdateien (alle ohne Fehler) abgebrochen, weil die Liga-Kisten das Spiel noch einmal geändert haben; gezählt wird nur der neue volle Lauf.
-@@VOLL@@
+- Voller Testlauf (`npm test`, jetzt 39 Testdateien, 102 Minuten, 1.779 Einzelprüfungen bestanden, keine fehlgeschlagen): alle 39 Dateien ohne Fehler.
 - **Nicht getestet:** echte Handys und PCs (nur der Testbrowser, ohne Grafikkarte). Nicht gemessen: Bildrate mit den neuen Hüten und wie viele Dreiecke die alten Formen hatten (gezählt wurden nur Netze, Materialien und Grafikspeicher).
   Bilder habe ich nur aus einer Blickrichtung je Hut angesehen (von schräg vorn rechts oben, im Spiel); Hut von hinten oder von der Seite, im Shop, in der Garage und in der Kiste sind nicht einzeln angesehen (dort läuft derselbe `mkHat`). `npm run test:dienst` und `npm run test:maus` sind nicht nötig (Online-Teil, Maus und Esc nicht verändert).
+  Liga-Kisten: nur im Testbrowser angesehen, nicht auf einem echten Handy; ein echter Wochenwechsel mit echten Mitspielern ist nicht nachgestellt (der Test spielt ihn mit einem vorbereiteten Spielstand der Vorwoche nach).
 
 ## 0.48.1-beta – Feste Dinge: Man läuft auf keiner Karte mehr durch Wände und Gegenstände
 
