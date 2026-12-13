@@ -1,4 +1,4 @@
-# Kisten, Waffen, Raketen und Roboterteile aus Blender (Kisten seit 0.42, alle elf Waffen seit 0.43, alle neun Raketen seit 0.47, Roboterteile seit 0.48)
+# Kisten, Waffen, Raketen, Roboterteile und Hüte aus Blender (Kisten seit 0.42, alle elf Waffen seit 0.43, alle neun Raketen seit 0.47, Roboterteile seit 0.48, Hüte seit 0.49)
 
 Die vier Kisten (Blech, Groß, Mega, Titan), alle elf Waffen (Blaster, Pistole, Desert Eagle, SMG, Pump, AK, M4, Scharfschützengewehr, Raketenwerfer, Jagdgewehr, LMG) und die neun Raketen des Raketenkriegs
 (Spatz, Hammer, Schwarm, EMP, Titan, Tarnkappe, Robo-Kapsel, Inferno, Magnet) sind in Blender modelliert.
@@ -15,8 +15,9 @@ Fehlt der Block oder ist er defekt, baut das Spiel die Kisten wie vor 0.42 aus Q
   `w_lang.py` (Pump, Scharfschützengewehr, Raketenwerfer, Jagdgewehr) – Maße nach `WSPEC` im Spiel, damit Aufsätze und Kugeln an der richtigen Stelle sitzen.
 - `raketen_bau.py` – baut die neun Raketen (Maße von `RKRD` im Spiel: Länge, Rumpfprofil, Flossen, Lage der Bänder) und schreibt `raketen.json`. Ohne Namen alle, sonst nur die genannten; mit `--vorschau <Ordner>` drei Bilder je Rakete (Seite, schräg, von hinten).
 - `roboter_bau.py` – baut die elf festen Anbauteile des Roboters (Sockel, Leuchtband, Stiefel, zwei Hände, zwei Schulterschalen, Gürtel, Kamm, Antenne, Antennenspitze) und schreibt `roboter.json`. Mit `--vorschau <Ordner>` Bilder des ganzen Roboters (Vorderseite, schräg, hinten, oben, nah).
-- `kisten.json`, `waffen.json`, `raketen.json`, `roboter.json` – die Ergebnisse (Eckpunkte, Normalen, Bildpunkte, Schattierung und Dreiecke als Base64 in Textform).
-- `einbetten.py` – steckt die Dateien als `#mdl3d` in `Blechduell.html` (Waffen unter dem Schlüssel `w`, Raketen unter `r`, Roboterteile unter `b`) oder ersetzt den vorhandenen Block.
+- `huete_bau.py` – baut die Formen der Hüte (Hüte 1–9: Schleife, Blume, Katzen-, Hasen- und Bärenohren, Einhorn, Krone, Partyhut, Heiligenschein) und schreibt `huete.json`. `--ids 1-9` baut nur einen Teil, `--vorschau Ordner` rendert Bilder (je Hut drei Ansichten auf dem Kugelkörper).
+- `kisten.json`, `waffen.json`, `raketen.json`, `roboter.json`, `huete.json` – die Ergebnisse (Eckpunkte, Normalen, Bildpunkte, Schattierung und Dreiecke als Base64 in Textform).
+- `einbetten.py` – steckt die Dateien als `#mdl3d` in `Blechduell.html` (Waffen unter dem Schlüssel `w`, Raketen unter `r`, Roboterteile unter `b`, Hüte unter `h`) oder ersetzt den vorhandenen Block.
 
 ## Neu bauen
 
@@ -26,8 +27,9 @@ blender -b -P tools/kisten/kisten_bau.py -- tools/kisten/kisten.json [vorschau.p
 blender -b -P tools/kisten/waffen_bau.py -- tools/kisten/waffen.json [Waffe ...] [--vorschau Ordner]
 blender -b -P tools/kisten/raketen_bau.py -- tools/kisten/raketen.json [Rakete ...] [--vorschau Ordner]
 blender -b -P tools/kisten/roboter_bau.py -- tools/kisten/roboter.json [--vorschau Ordner]
+blender -b -P tools/kisten/huete_bau.py -- tools/kisten/huete.json [--ids 1-9] [--vorschau Ordner]
 python3 tools/kisten/einbetten.py
-python3 tools/dev/pruefe.py && node tests/kistenmodelle.js && node tests/raketenmodelle.js && node tests/robotermodelle.js
+python3 tools/dev/pruefe.py && node tests/kistenmodelle.js && node tests/raketenmodelle.js && node tests/robotermodelle.js && node tests/huetemodelle.js
 ```
 
 Mit einem dritten Wort (Dateiname der Vorschau, bei den Waffen `--vorschau Ordner`) rendert Blender (Cycles, 4 Kerne, ohne Entrauschen) Bilder zum Ansehen. Blender 4.0 reicht, es braucht keine Zusatzpakete.
@@ -71,3 +73,14 @@ Neue Dreiecke kosten Arbeitsspeicher und Ladezeit auf alten Handys: Die Kisten h
 - Das Leuchtband (`hover`) liegt in einer Rille des Sockels und steht ein Stück heraus (sonst sähe man es nicht); `tests/robotermodelle.js` prüft das. Im Spiel pulsiert es (`hr.scale.setScalar`), die Antennenspitze (`ball`) ebenso – beide bleiben darum eigene Netze und werden von `robotBatch` nicht zusammengefasst.
 - Die Teile haben zusammen rund 3 900 Dreiecke (Test: 2 500–5 200) und sind als geteilt markiert (`userData.sh`), ein weiterer Roboter kostet keinen Grafikspeicher. Der Block wächst um rund 95 KB.
 - Rückfall ohne Datenblock (oder bei einem fehlerhaften Teil): `rb3Mdl()` meldet den Fehler in der Konsole und gibt `null` zurück, `mkRobot` baut dann die alten Formen (`GEO.base`, `GEO.hover`, `GEO.foot`, …). `GEO.base` und `GEO.hover` brauchen auch die Zombies – nie entfernen.
+
+## Hüte (seit 0.49)
+
+- Koordinaten wie in `mkHat`: y nach oben, die Vorderseite zeigt nach +x, links ist −z, rechts +z, Maße in Metern. Jedes Teil liegt im Koordinatensystem **seiner Gruppe** in `mkHat` (zum Beispiel die Schleife in der Gruppe `bw`, ein Ohr in der Gruppe `e`, die Blüte in `hd`);
+  das Spiel setzt es bei (0, 0, 0) ein. Lage und Neigung der Gruppe, Material, Farbe und Animation bleiben im Code – darum läuft jede Animation so wie vorher. Teile, die ein eigenes Objekt mit eigener Drehung brauchen (Horn, Heiligenschein, Partyhut), liegen im Koordinatensystem dieses Objekts.
+- Je Teil ein Netz mit **einem** Material des Spiels (keine Rollen, keine Eckenfarbe). Namen: `h<Hut>_<Teil>`, zum Beispiel `h2_petA` (die drei rosa Blütenblätter) und `h2_petB` (die drei weißen). Bildpunkte haben nur Teile mit gemaltem Bild: Einhornhorn (`h6_horn`) und Partyhut (`h8_cone`),
+  dort ist v die Höhe (oben 1), weil die Streifen quer liegen.
+- Das Spiel liest ein Teil mit `hb3('h1_bow')` (geteilte Form, `userData.sh`), mehrere Teile eines Huts mit `hb3s(…)`; fehlt eines, nimmt genau dieser Hut seine alte Form aus einfachen Körpern (Rückfall in `mkHat`) und die Konsole meldet „Hutteil fehlt“.
+  Ohne Datenblock gilt der Rückfall für alle Hüte. Die alten Formen bleiben im Code; nie entfernen.
+- Die Teile sind klein (zusammen rund 7 700 Dreiecke für die Hüte 1–9, Test: 5 000–9 500); der Block wächst um rund 160 KB.
+- Vorschau: `--vorschau Ordner` stellt jeden Hut so auf den Kugelkörper, wie das Spiel es tut (Lage der Gruppen in `PLACE`); wer Gruppen im Spiel verschiebt, muss `PLACE` mit ändern. Die Streifenbilder (Horn, Partyhut) zeigt die Vorschau nur einfarbig.
