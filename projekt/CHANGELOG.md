@@ -20,7 +20,7 @@
 - Vor dem Veröffentlichen gefunden und behoben: Schloss man das Arsenal, während die Kamera nah dran war, hätte das nächste Öffnen kurz nah am alten Teil begonnen (der Reiter bleibt gemerkt). Jetzt setzen Öffnen und Schließen die Kamera zurück.
 - GESAMTTEST
 - Nicht geprüft: echte Handys und PCs; Ziehen mit dem Finger auf einem echten Touchscreen (im Testbrowser nur mit der Maus). `test:dienst` und `test:maus` nicht nötig (Online-Teil, Maus-Fangen und Esc unverändert).
-- Aufgefallen, nicht geändert (die Nahansicht macht es jetzt sichtbar): Der Vordergriff an Glock und Desert Eagle hängt unter dem Lauf etwas in der Luft; die Pump-Schrotflinte bekommt mit „Trommelmagazin“ eine Trommel, obwohl sie kein Magazin hat.
+- Aufgefallen, nicht geändert (die Nahansicht macht es jetzt sichtbar): Der Vordergriff an der Glock hängt unter dem Lauf etwas in der Luft; die Pump-Schrotflinte bekommt mit „Trommelmagazin“ eine Trommel unter das Gehäuse, obwohl sie sonst kein sichtbares Magazin hat (andere Waffen nicht einzeln darauf angesehen).
 
 ## 0.45.2-beta – Wochenaufgaben und neuer Intro-Film mit Wiese, Bergen und Wasser
 
