@@ -1,5 +1,22 @@
 # Änderungsprotokoll
 
+## 0.47.0-beta – Raketenkrieg: alle neun Raketen aus Blender
+
+**Anlass:** Kaliber96: „weiter mit Blender“ (offen waren Karten, Raketen und Roboter-Körper; die Raketen sind dran).
+
+**Was sich ändert**
+- Alle neun Raketen im Raketenkrieg sind jetzt in Blender modelliert statt aus einem einfachen Drehkörper mit flachen Flossen: Spatz, Hammer, Schwarm, EMP, Titan, Tarnkappe, Robo-Kapsel, Inferno und Schrott-Magnet.
+  Maße, Länge und Lage sind wie vorher (Düse hinten, Spitze vorn, Mitte im Ursprung), Trefferzone, Flug und Flamme ändern sich nicht.
+- Neue Einzelheiten, die man vor allem von nahem sieht: abgeschrägte Spitzen mit Sonde, Kabelschächte, Haltebügel und Bänder, Warnstreifen und Schachbrett, vier kleine Steuerdüsen an Hammer und Titan, zwei Warnlampen am Titan,
+  Luken mit Fenster an der Robo-Kapsel, Brenner mit Gitterstäben am Inferno, Schienen am EMP und ein Hufeisen-Magnet vorn am Schrott-Magnet. Die Düsen haben einen Wulst am Rand.
+- Schattierung in Ritzen und Ecken ist in Blender vorberechnet (wie bei Kisten und Waffen). Die Teamfarbe sitzt an Bändern und Flossen; EMP, Inferno und Magnet leuchten an den bekannten Stellen.
+- Jede Rakete hat zwischen 396 und 1.644 Dreiecke (alle neun zusammen 9.100); die Formen werden geteilt, eine weitere Rakete im Match kostet keinen zusätzlichen Grafikspeicher.
+- Fehlt der Datenblock oder ist er defekt, zeichnet das Spiel die Raketen wie vor 0.47 (Drehkörper mit Flossen) – ohne Fehlermeldung.
+- Die Spieldatei wird trotz der neuen Formen kleiner (5,48 → 5,40 MB): Der Datenblock für Kisten, Waffen und Raketen lässt jetzt die Bildpunkt-Felder weg, die überall null sind (280 KB), das Spiel füllt sie beim Laden mit null.
+
+**Geprüft**
+- (wird nach dem Testlauf ergänzt)
+
 ## 0.46.0-beta – Arsenal: Kamera fährt zum gewählten Aufsatz; Angebotspreise passen aufs kleinste Handy
 
 **Anlass:** Versprochen für 0.46 („Arsenal: Kamera fährt zum gewählten Aufsatz – Visier, Lauf/Mündung, Magazin, Griff“).

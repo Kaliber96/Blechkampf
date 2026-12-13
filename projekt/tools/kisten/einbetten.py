@@ -1,12 +1,23 @@
-# Bettet tools/kisten/kisten.json (Kisten) und waffen.json (Sturmgewehr, unter dem Schlüssel „w“) als Datenblock #mdl3d in Blechduell.html ein
-# (oder ersetzt den vorhandenen).
+# Bettet tools/kisten/kisten.json (Kisten), waffen.json (Waffen, Schlüssel „w“) und raketen.json (Raketen, Schlüssel „r“) als Datenblock #mdl3d in Blechduell.html ein
+# (oder ersetzt den vorhandenen). Bildpunkte (u), die überall null sind, werden weggelassen – das Spiel füllt sie selbst mit null (spart rund 280 KB).
 #   python3 tools/kisten/einbetten.py            (aus dem Ordner projekt/)
-import json, os, re, sys
+import json, os, re, sys, base64
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = os.path.join(HERE, '..', '..', 'Blechduell.html')
 k = json.load(open(os.path.join(HERE, 'kisten.json'), encoding='utf-8'))
 wf = os.path.join(HERE, 'waffen.json')
 if os.path.exists(wf): k['w'] = json.load(open(wf, encoding='utf-8'))
+rf = os.path.join(HERE, 'raketen.json')
+if os.path.exists(rf): k['r'] = json.load(open(rf, encoding='utf-8'))
+def ohne_u(o):
+    n = 0
+    if isinstance(o, dict):
+        if 'u' in o and 'p' in o and 'i' in o and not any(base64.b64decode(o['u'])): del o['u']; n += 1
+        for v in o.values(): n += ohne_u(v)
+    elif isinstance(o, list):
+        for v in o: n += ohne_u(v)
+    return n
+print('Bildpunkte weggelassen (alles null):', ohne_u(k), 'Teile')
 j = json.dumps(k, separators=(',', ':'))
 assert '<' not in j and '</script' not in j
 s = open(P, encoding='utf-8').read()

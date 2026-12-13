@@ -1,7 +1,8 @@
-# Kisten und Waffen aus Blender (Kisten seit 0.42, alle elf Waffen seit 0.43)
+# Kisten, Waffen und Raketen aus Blender (Kisten seit 0.42, alle elf Waffen seit 0.43, alle neun Raketen seit 0.47)
 
-Die vier Kisten (Blech, Groß, Mega, Titan) und alle elf Waffen (Blaster, Pistole, Desert Eagle, SMG, Pump, AK, M4, Scharfschützengewehr, Raketenwerfer, Jagdgewehr, LMG) sind in Blender modelliert.
-Das Spiel bleibt eine einzige Datei: Die fertigen Formen stecken als kleiner Datenblock `<script type="text/plain" id="mdl3d">` (rund 1,3 MB JSON) in `Blechduell.html`,
+Die vier Kisten (Blech, Groß, Mega, Titan), alle elf Waffen (Blaster, Pistole, Desert Eagle, SMG, Pump, AK, M4, Scharfschützengewehr, Raketenwerfer, Jagdgewehr, LMG) und die neun Raketen des Raketenkriegs
+(Spatz, Hammer, Schwarm, EMP, Titan, Tarnkappe, Robo-Kapsel, Inferno, Magnet) sind in Blender modelliert.
+Das Spiel bleibt eine einzige Datei: Die fertigen Formen stecken als kleiner Datenblock `<script type="text/plain" id="mdl3d">` (rund 1,3 MB JSON; seit 0.47 ohne die Bildpunkte, die überall null sind – das spart 280 KB) in `Blechduell.html`,
 und zwar VOR dem Spielskript, direkt hinter dem Film-Block `#introVid`. `bx3Mdl()` liest ihn beim ersten Gebrauch und leert ihn (spart Arbeitsspeicher).
 Fehlt der Block oder ist er defekt, baut das Spiel die Kisten wie vor 0.42 aus Quadern und die Waffen aus Quadern (`wpnModel0`) – ohne Fehlermeldung (`tests/kistenmodelle.js`, Abschnitt 5).
 
@@ -12,8 +13,9 @@ Fehlt der Block oder ist er defekt, baut das Spiel die Kisten wie vor 0.42 aus Q
 - `waffen_bau.py` – baut die elf Waffen und schreibt `waffen.json` (ohne Namen alle, sonst nur die genannten; mit `--vorschau <Ordner>` zwei Bilder je Waffe).
 - `w_teile.py` – Bausteine der Waffen (Gehäuse, Läufe, Magazine, Griffe, Visiere, Nieten …) mit den Rollen und Arten; `w_pistolen.py` (Pistole, Desert Eagle, Blaster), `w_gewehre.py` (SMG, AK, M4, LMG),
   `w_lang.py` (Pump, Scharfschützengewehr, Raketenwerfer, Jagdgewehr) – Maße nach `WSPEC` im Spiel, damit Aufsätze und Kugeln an der richtigen Stelle sitzen.
-- `kisten.json`, `waffen.json` – die Ergebnisse (Eckpunkte, Normalen, Bildpunkte, Schattierung und Dreiecke als Base64 in Textform).
-- `einbetten.py` – steckt beide Dateien als `#mdl3d` in `Blechduell.html` (die Waffe unter dem Schlüssel `w`) oder ersetzt den vorhandenen Block.
+- `raketen_bau.py` – baut die neun Raketen (Maße von `RKRD` im Spiel: Länge, Rumpfprofil, Flossen, Lage der Bänder) und schreibt `raketen.json`. Ohne Namen alle, sonst nur die genannten; mit `--vorschau <Ordner>` drei Bilder je Rakete (Seite, schräg, von hinten).
+- `kisten.json`, `waffen.json`, `raketen.json` – die Ergebnisse (Eckpunkte, Normalen, Bildpunkte, Schattierung und Dreiecke als Base64 in Textform).
+- `einbetten.py` – steckt die Dateien als `#mdl3d` in `Blechduell.html` (Waffen unter dem Schlüssel `w`, Raketen unter `r`) oder ersetzt den vorhandenen Block.
 
 ## Neu bauen
 
@@ -21,8 +23,9 @@ Fehlt der Block oder ist er defekt, baut das Spiel die Kisten wie vor 0.42 aus Q
 cd projekt
 blender -b -P tools/kisten/kisten_bau.py -- tools/kisten/kisten.json [vorschau.png]
 blender -b -P tools/kisten/waffen_bau.py -- tools/kisten/waffen.json [Waffe ...] [--vorschau Ordner]
+blender -b -P tools/kisten/raketen_bau.py -- tools/kisten/raketen.json [Rakete ...] [--vorschau Ordner]
 python3 tools/kisten/einbetten.py
-python3 tools/dev/pruefe.py && node tests/kistenmodelle.js
+python3 tools/dev/pruefe.py && node tests/kistenmodelle.js && node tests/raketenmodelle.js
 ```
 
 Mit einem dritten Wort (Dateiname der Vorschau, bei den Waffen `--vorschau Ordner`) rendert Blender (Cycles, 4 Kerne, ohne Entrauschen) Bilder zum Ansehen. Blender 4.0 reicht, es braucht keine Zusatzpakete.
@@ -47,3 +50,12 @@ Fotos aus dem Spiel selbst: Kiste öffnen mit `__T.openBox('t', [...])` und Bild
 
 Form, Farben der Rollen und Größe der Teile frei – aber Rollennamen, Maße der Kiste (die Kamerafahrt und die Lichtstrahlen hängen daran), Scharnierlage und Mittelpunkte der Gewehrteile beibehalten.
 Neue Dreiecke kosten Arbeitsspeicher und Ladezeit auf alten Handys: Die Kisten haben zusammen rund 11 000 Dreiecke, jede Waffe 2 200–4 700 (zusammen rund 35 800) – der Block ist rund 1,3 MB groß; mehr sollte es nicht werden.
+
+## Raketen (seit 0.47)
+
+- Koordinaten: Längsachse z, Spitze bei +z, Mitte der Rakete im Ursprung (wie `rk3RD` im Spiel). Länge, Rumpfhalbmesser, Flossenlage und Farbbänder sind die von `RKRD` – darum bleiben Flamme (`z0`), Leuchtpunkte (`ex`) und Rauchspur an derselben Stelle.
+  Ändert sich `RKRD` (Maße einer Rakete), muss `RK` in `raketen_bau.py` mitgeändert und neu gebaut werden; `tests/raketenmodelle.js` prüft Länge, Lage und Breite gegen `RKRD`.
+- Jede Rakete hat drei Netze: `m` bemalt (die Farbe jeder Ecke steht im Feld `k` als Verweis auf `pal`, das sind die Namen aus `RKPAINT`; das Spiel rechnet Farbe mal Verdunklung in die Eckenfarbe), `s` Teamfarbe (Material mit der Farbe des Teams,
+  Eckenfarbe nur die Verdunklung) und `g` Leuchtteile (Material mit Eigenlicht wie früher, `gc`/`emc` aus `RKRD`). Ein Material für alle `m`-Netze, eines je Team, eines je Leuchtfarbe – wenige Zeichenaufrufe auch bei vielen Raketen in der Luft.
+- Warnstreifen und Schachbrett sind keine Bilder mehr, sondern echte Flächen (schräge Streifen bzw. aufgesetzte schwarze Felder, 3 mm erhaben).
+- Der Rückfall ohne Datenblock ist die alte Form (`rk3RD`/`rk3Liv`, Drehkörper mit gemalter Lackierung); `rk3Mdl(ty)` gibt dann `null` zurück. `rk3RMats` liefert die Materialien fürs Vorübersetzen (`rk3Warm`).
