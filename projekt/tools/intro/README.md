@@ -25,7 +25,8 @@ Kann der Browser den Film nicht abspielen (kein H.264, Hochkant-Handy, „Bewegu
    `ROB=/tmp/rob PYTHONPATH=<Ordner mit numpy, OpenEXR, oidn> tools/intro/blender/lauf.sh /tmp/out 1280x720 32`
    Einzelne Bilder zum Testen: `blender -b -P tools/intro/blender/intro_bau.py -- /tmp/t --rob /tmp/rob --list 18,60,110 --res 960x540 --spp 24`.
 3. Kodieren (stumm, Anfang vorn, alle 12 Bilder ein Schlüsselbild, damit das Spiel ans Standbild springen kann):
-   `ffmpeg -framerate 24 -i /tmp/out/png/f_%04d.png -c:v libx264 -profile:v high -level 3.1 -pix_fmt yuv420p -crf 27 -preset slow -g 12 -an -movflags +faststart tools/intro/intro.mp4`
+   `ffmpeg -framerate 24 -i /tmp/out/png/f_%04d.png -c:v libx264 -profile:v high -level 3.1 -pix_fmt yuv420p -crf 28 -preset slow -g 12 -an -movflags +faststart tools/intro/intro.mp4`
+   (seit 0.45.2 `-crf 28`: der Tagfilm mit Landschaft ist größer; mit 27 wäre die Spiel-Datei über 5,6 MB – Grenze in `tests/kistenmodelle.js`)
 4. Einbetten: `python3 tools/intro/einbetten.py tools/intro/intro.mp4` – danach `python3 tools/dev/pruefe.py` und `node tests/intro.js`.
 
 Ändert sich der Zeitplan (`ablauf.py`), müssen die Zeiten `VT` und `VEV` im Startbildschirm von `Blechduell.html` mit: Standbild = Bild 138 (137/24 s), Schriftzug ab 4,75 s,

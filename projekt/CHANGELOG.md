@@ -13,7 +13,7 @@
 - Die Auszahlung kommt wie bei den Tagesaufgaben am Matchende; der Ergebnisbildschirm nennt die geschaffte Wochenaufgabe („Woche: …“) mit Belohnung. Alte Abschüsse und Siege zählen nicht – gezählt wird ab Wochenbeginn bzw. ab dem ersten Öffnen der Woche.
 - Deutsch und Englisch.
 - **Neuer Intro-Film (PC, Querformat):** Die Arena steht jetzt auf einer Wiese mit Bergen, Wasser und Bäumen im Hintergrund, bei Tageslicht – statt in einer dunklen Halle. Der Ablauf ist gleich (6,5 s, gleiche Schnitte, Blitz und Schriftzug zur selben Zeit).
-  Der Film ist etwa 0,4 MB größer (1,3 MB). Der Untertitel unter dem Schriftzug ist am hellen Himmel kräftiger umrandet.
+  Der Film ist etwa 0,3 MB größer (1,2 MB; etwas stärker gepackt als bisher – Stufe 28 statt 27 –, damit die Spiel-Datei unter 5,6 MB bleibt; mit bloßem Auge kaum ein Unterschied, gemessen 42,6 statt 43,1 dB). Der Untertitel unter dem Schriftzug ist am hellen Himmel kräftiger umrandet.
   Auf dem Handy hochkant läuft wie bisher das 3D-Intro, nicht der Film.
 
 **Geprüft**
@@ -21,6 +21,7 @@
   Wechsel über 600 Wochen (immer drei, nie zweimal dieselbe Zählart, nie zwei Wochen hintereinander, jede kommt dran, Wechsel Montag 0 Uhr), Zählung ab Wochenbeginn, Belohnung genau einmal, neue Woche setzt zurück,
   Spielstand-Code behält den Stand, Spielstand ohne Wochenaufgaben (vor 0.45.2) läuft, echtes Matchende zahlt aus und zeigt es, Anzeige im Pass (Deutsch und Englisch, ohne deutsche Reste in Englisch).
 - Film: Kontaktbogen und Einzelbilder angesehen; Helligkeit von Blitz (Bild 98–101) und Ausblendung am Ende stimmt mit dem alten Film überein; Standbild mit Schriftzug am PC als Foto angesehen.
+- `tests/kistenmodelle.js` schlug im ersten Gesamttest fehl: Spiel-Datei 5,65 MB, Grenze 5,6 MB. Film darum etwas stärker gepackt (siehe oben), jetzt 5,47 MB – die Grenze blieb.
 - `tests/intro.js`: die Prüfung „Standbild nicht schwarz, nicht weiß“ hatte eine Obergrenze für die Helligkeit, die zur dunklen Halle passte (unter 120). Mit dem Tagfilm liegt das Standbild bei etwa 200; Grenze auf 225 gesetzt – die Prüfung bleibt gegen Schwarz und gegen Weiß bestehen.
 - Nicht geprüft: echte Handys und PCs (Aussehen des Wochenaufgaben-Bereichs im Pass auf kleinen Fenstern, Film auf schwachen Geräten); ob die Belohnungen sich über Wochen gut anfühlen (Zahlen sind eine Schätzung im Verhältnis zu Tagesaufgaben und Matches).
   Der kleine Testfilm `tests/intro-test.webm` ist unverändert (er prüft nur den Ablauf, nicht das Aussehen).
