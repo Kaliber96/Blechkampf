@@ -23,6 +23,10 @@
 - Film: Kontaktbogen und Einzelbilder angesehen; Helligkeit von Blitz (Bild 98–101) und Ausblendung am Ende stimmt mit dem alten Film überein; Standbild mit Schriftzug am PC als Foto angesehen.
 - `tests/kistenmodelle.js` schlug im ersten Gesamttest fehl: Spiel-Datei 5,65 MB, Grenze 5,6 MB. Film darum etwas stärker gepackt (siehe oben), jetzt 5,47 MB – die Grenze blieb.
 - `tests/intro.js`: die Prüfung „Standbild nicht schwarz, nicht weiß“ hatte eine Obergrenze für die Helligkeit, die zur dunklen Halle passte (unter 120). Mit dem Tagfilm liegt das Standbild bei etwa 200; Grenze auf 225 gesetzt – die Prüfung bleibt gegen Schwarz und gegen Weiß bestehen.
+- `tests/modi.js` schlug im ersten Gesamttest fehl: „Blech-Pass Handy hochkant 360×640: Leiste und ‚Alles abholen‘ ganz im Bild (nach Wischen)“ – die Wochenaufgaben schoben die Leiste nach unten.
+  Behoben, indem die Wochenaufgaben hochkant unter „Alles abholen“ stehen (Fotos hochkant, PC und Handy quer angesehen; quer und am PC stehen sie wie die Tagesaufgaben in der linken Spalte, die scrollt).
+- `npm test` (34 Dateien): 32 im ersten Lauf bestanden; `modi.js` und `kistenmodelle.js` nach den beiden Änderungen oben bestanden. Danach erneut gelaufen und bestanden: `modi` (138), `kistenmodelle` (46), `intro` (61), `wochen` (30), `fortschritt` (56), `meister` (55).
+  `test:dienst` und `test:maus` nicht nötig (Online-Teil, Maus und Esc unverändert).
 - Nicht geprüft: echte Handys und PCs (Aussehen des Wochenaufgaben-Bereichs im Pass auf kleinen Fenstern, Film auf schwachen Geräten); ob die Belohnungen sich über Wochen gut anfühlen (Zahlen sind eine Schätzung im Verhältnis zu Tagesaufgaben und Matches).
   Der kleine Testfilm `tests/intro-test.webm` ist unverändert (er prüft nur den Ablauf, nicht das Aussehen).
 
