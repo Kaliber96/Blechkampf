@@ -66,6 +66,7 @@ const SLOTS=['sight','barrel','mag','grip'];
     check(Math.abs(b.ry-a.ry)>.3&&Math.abs(c.ry-b.ry)<.15&&c.base>.5,`${vn}: Ziehen dreht die Waffe von Hand, sie dreht nicht von selbst zurück`,{a,b,c});
     // 5. Zurück zu „Waffen“, dann Zoom und „Panzer“
     await tab(p,'w');a=await grund(p);await p.waitForTimeout(500);b=await mess(p);
+    for(let i=0;i<10&&!(Math.abs(b.ry-a.ry)>.1);i++){await p.waitForTimeout(500);b=await mess(p)} // wartet auf den Zustand: bei langsamen Bildern dreht sich die Waffe in 0,5 s weniger als 0,1
     check(a.base<.01&&Math.abs(b.ry-a.ry)>.1,`${vn}: Reiter „Waffen“ – Kamera zurück in Grundstellung, Waffe dreht sich wieder`,{a,b});
     await tab(p,'a');await aufsatz(p,'mag',1);a=(await ruhig(p,'mag'))[1];await tab(p,'v');b=await grund(p);
     check(a.base>.5&&b.base<.01,`${vn}: Reiter „Panzer“ – Kamera zurück in Grundstellung`,{a,b});

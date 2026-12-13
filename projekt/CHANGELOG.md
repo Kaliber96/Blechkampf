@@ -18,7 +18,12 @@ hier kommen die festen Anbauteile aus Blender, die 28 Hüte folgen später (0.49
 - Die Details sieht man vor allem von nahem (Garage, Arsenal, Siegerehrung); im Match aus der Ferne wirkt der Roboter wie vorher.
 
 **Geprüft**
-- (wird nach dem Testlauf ergänzt)
+- Voller Testlauf (`npm test`, alle 37 Testdateien, 105 Minuten, 1.739 Einzelprüfungen bestanden): 36 Dateien ohne Fehler. Eine Prüfung in `tests/aufsatzkamera.js` fiel einmal knapp durch:
+  Die Waffe im Arsenal drehte sich in einer halben Sekunde um 0,099 statt um mehr als 0,1 (wie schnell sie sich dreht, hängt von der Bildrate des Testrechners ab).
+  Danach zweimal einzeln wiederholt, mit der alten und mit der angepassten Prüfung: jedes Mal alle 34 Prüfungen bestanden. Die Prüfung wartet jetzt bis zu fünf Sekunden auf die Drehung, statt fest eine halbe Sekunde.
+- Neu: `tests/robotermodelle.js` (29 Prüfungen): Teile gültig und geteilt, Maße und Lage gegen die alten Formen (höchstens 5 cm daneben), keine neuen Materialien und keine neuen Grafik-Programme,
+  kein Leck im Grafikspeicher (47 Roboter bauen und aufräumen, zweimal), Animationen und acht Tänze, Rückfall ohne Datenblock.
+- Nicht geprüft: wie es auf echten Handys und PCs aussieht und läuft (der Testbrowser rechnet ohne Grafikkarte). `test:dienst` und `test:maus` sind nicht gelaufen, weil sich am Online-Teil und an Maus/Esc nichts geändert hat.
 
 ## 0.47.0-beta – Raketenkrieg: alle neun Raketen aus Blender
 
