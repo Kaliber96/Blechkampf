@@ -41,9 +41,10 @@ const L=require('./lib.js');const{check}=L;
   // und bei jedem Waffenwechsel die alte Waffe in der Hand. Am Handy läuft der Speicher dann irgendwann voll.
   // Geprüft wird: Alles, was die Grafikkarte nach mehreren Matches noch hält, hängt im Bild oder steht in einem Zwischenspeicher.
   // seit 0.43: Die Formen der Blender-Waffen (B3M.geo, je Waffe und Rolle einmal, gemeinsam benutzt) bleiben absichtlich im Zwischenspeicher – sie gelten als gehalten
+  // seit 0.49: ebenso die Formen der Blender-Hüte (HB3.g, je Hutteil einmal) – welche davon nach den Matches übrig sind, hängt an den zufälligen Hüten der Bots
   console.log('\n9c) Grafikspeicher nach mehreren Matches');
   {const t=await L.open({vp:{width:640,height:360},patch:s=>{const x='window.__T={';if(!s.includes(x))throw new Error('Test-Haken nicht gefunden');
-     return s.replace(x,'window.__T={toMenu:()=>toMenu(),gpuRef:()=>[[matCache,WMAT,WTX,M,GEO,texCache,envCache,glowMatC,bulMatC,trMatC,wskC,KG,KTX,WSKT,WSKM,WSKG,RFXG,SKINANIM,WSKANIM,ZM,RK3,glowTex,ovCache,B3M],[scene,vmScene,gScene,world]],')}});
+     return s.replace(x,'window.__T={toMenu:()=>toMenu(),gpuRef:()=>[[matCache,WMAT,WTX,M,GEO,texCache,envCache,glowMatC,bulMatC,trMatC,wskC,KG,KTX,WSKT,WSKM,WSKG,RFXG,SKINANIM,WSKANIM,ZM,RK3,glowTex,ovCache,B3M,HB3],[scene,vmScene,gScene,world]],')}});
    const{p}=t;await L.toMenu(t);
    // ab jetzt merken: welche Formen und Bilder neu entstehen und welche die Grafikkarte gerade hält (three.js meldet sich dafür mit „dispose“ an und wieder ab)
    await p.evaluate(()=>{const live=window.__live=new Set(),neu=window.__neu=new WeakSet();
