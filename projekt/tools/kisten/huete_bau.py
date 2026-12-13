@@ -96,14 +96,14 @@ def lerp_prof(pts, y):
         if y0 <= y <= y1: return r0 + (r1 - r0) * (y - y0) / (y1 - y0) if y1 > y0 else r0
     return pts[-1][0]
 
-def decal(prof, ys, seg, half, sx, bump, y_edge=None):
+def decal(prof, ys, seg, half, sx, bump, y_edge=None, lift=.0016):
     """Aufleger auf der Vorderseite (+x) eines Drehkörpers: gleiche Form, Spalten ±half, in der Mitte um 'bump' (Anteil des Radius) erhöht,
     an den Rändern bündig. Höhen ys (aufsteigend). Zeigt nach außen."""
     pts = [(lerp_prof(prof, y), y) for y in ys]; y0, y1 = ys[0], ys[-1]
     def mod(r, y, th):
         w = math.sin(PI * (y - y0) / (y1 - y0)) if y1 > y0 else 1.0
         a = th if th <= PI else th - TAU
-        return r * (1 + bump * math.cos(a / (half * TAU / seg) * PI / 2) * w), y, th
+        return r * (1 + bump * math.cos(a / (half * TAU / seg) * PI / 2) * w) + lift, y, th    # lift: auch am Rand ein Stück über der Fläche, sonst flackert die Kante
     return rev(pts, seg, sx=sx, mod=mod, cols=(-half, half))
 
 # ---------- Teile ----------
@@ -151,7 +151,7 @@ def h3_in(): return ear_cat()[1]
 
 def h4_prof(): return [(0, 0), (.012, .004), (.024, .018), (.034, .045), (.04, .08), (.04, .12), (.036, .16), (.026, .2), (.012, .228), (0, .24)]
 def h4_ear(): return [rev(h4_prof(), 16, sx=.5, solid=True)]
-def h4_in(): return [decal(h4_prof(), [.035, .07, .105, .14, .175, .205], 16, 3, .5, .2)]
+def h4_in(): return [decal(h4_prof(), [.03, .045, .08, .12, .16, .2, .215], 16, 3, .5, .2)]
 
 def h5_ear():
     pr = [(0, -.03), (.02, -.0295), (.036, -.025), (.046, -.016), (.05, -.004), (.05, .006), (.045, .016), (.036, .02), (0, .02)]
@@ -200,18 +200,20 @@ def h8_cone():
     return [rev(pr, 24, uv=True, solid=True)]
 
 def h8_pom():
-    bm = ball((0, 0, 0), .033, 14, 8)
+    bm = ball((0, 0, 0), .033, 16, 10)
     for v in bm.verts:
         h = (math.sin(v.co.x * 400) + math.cos(v.co.y * 330 + 1) + math.sin(v.co.z * 370 + 2)) / 3
-        v.co *= 1 + .16 * h
+        v.co *= 1 + .1 * h
     return [bm]
 
 def h9_ring():
     n = 72; pts = []
     for k in range(n):
         a = TAU * k / n
-        pts.append(Vector(((.13 + .006 * math.cos(7 * a)) * math.cos(a), (.13 + .006 * math.cos(7 * a)) * math.sin(a), .008 * math.sin(7 * a))))
-    return [tube(pts, .0135, 10, closed=True)]
+        pts.append(Vector((.13 * math.cos(a), .13 * math.sin(a), 0.0)))
+    bm = tube(pts, .0145, 12, closed=True)
+    for v in bm.verts: v.co.z *= .78          # leicht abgeflachter Querschnitt: breiter Reif statt dünner Schlauch
+    return [bm]
 
 
 def taper(pts, rs, n=8, caps=(True, True)):
@@ -593,7 +595,7 @@ def mesh_out(items, crease=40, uv=False):
     del DIAG[:]
     P, N, U, I = [], [], [], []
     seen = {}
-    for bm0 in items:
+    for k_item, bm0 in enumerate(items):
         bm = bmesh.new()
         me = bpy.data.meshes.new('t'); bm0.to_mesh(me); bm.from_mesh(me); bpy.data.meshes.remove(me)
         uvl = (bm.loops.layers.uv.get('uv') or bm.loops.layers.uv.new('uv')) if uv else None
@@ -613,7 +615,7 @@ def mesh_out(items, crease=40, uv=False):
                     if fn[f.index].dot(fn[f2.index]) > cosL: nn += fn[f2.index] * fa[f2.index]
                 nn = nn.normalized() if nn.length > 1e-9 else fn[f.index]
                 uu = (l[uvl].uv.x, l[uvl].uv.y) if uvl else (0, 0)
-                key = (id(bm), v.index, round(nn.x * 60), round(nn.y * 60), round(nn.z * 60), round(uu[0] * 256), round(uu[1] * 256))
+                key = (k_item, v.index, round(nn.x * 60), round(nn.y * 60), round(nn.z * 60), round(uu[0] * 256), round(uu[1] * 256))
                 if key not in seen:
                     seen[key] = len(P) // 3
                     P += [round(v.co.x / Q), round(v.co.y / Q), round(v.co.z / Q)]

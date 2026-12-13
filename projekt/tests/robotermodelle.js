@@ -30,7 +30,7 @@ const WP=[0,0,0,0,0,0,0];
   check(!!d&&d.ring-d.rille>=.02,'Das Leuchtband steht aus der Rille im Sockel heraus (sonst wäre es – wie in einer früheren Fassung – nicht zu sehen)',d&&[d.rille,d.ring]);
   check(!!d&&d.kisten==='b,g,m,t'&&d.waffen===11&&d.raketen===9,'Kisten, Waffen und Raketen sind weiterhin im Block (er wurde nur erweitert)',d);
   const gr=require('fs').statSync(L.FILE).size;
-  check(gr<5.6e6,'Die Spiel-Datei bleibt unter 5,6 MB (eine einzige Datei, ohne nachladen)',Math.round(gr/1e5)/10+' MB');
+  check(gr<5.9e6,'Die Spiel-Datei bleibt unter 5,9 MB (eine einzige Datei, ohne nachladen)',Math.round(gr/1e5)/10+' MB');
 
   console.log('\n2 · Roboter im Spiel (mkRobot): Maße und Lage wie die alten Formen');
   // A = mit Blender-Teilen, B = Rückfall (RB3.d=null, die alten Formen). Gleiche Farbe, gleicher Skin.

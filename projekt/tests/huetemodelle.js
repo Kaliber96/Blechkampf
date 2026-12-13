@@ -21,7 +21,7 @@ const ZEIT=Date.now();
       if(!g.attributes.uv)out.kaputt++;
       if(MIT_UV.includes(k)){const u=g.attributes.uv.array;let a=9,b=-9,c=9,e=-9;for(let i=0;i<u.length;i+=2){a=Math.min(a,u[i]);b=Math.max(b,u[i]);c=Math.min(c,u[i+1]);e=Math.max(e,u[i+1])}out.uv[k]=[+a.toFixed(2),+b.toFixed(2),+c.toFixed(2),+e.toFixed(2)]}
       g.computeBoundingBox();out.hoch[k]=+(g.boundingBox.max.y-g.boundingBox.min.y).toFixed(3)}
-    return out});
+    return out},{TEILE,MIT_UV});
   check(!!d&&d.v===1&&d.q>0,'Der Block enthält die Hutteile (Schlüssel h) und lässt sich lesen',d);
   check(!!d&&d.teile===TEILE.slice().sort().join(' ')&&d.fehlt.length===0,'Alle '+TEILE.length+' Teile der Hüte 1–9 sind da',d&&[d.teile,d.fehlt]);
   check(!!d&&d.kaputt===0,'Alle Zahlen sind gültig (Lage innerhalb 0,7 m, Indizes im Bereich, Normalen etwa Länge 1, Bildpunkte vorhanden)',d&&d.kaputt);

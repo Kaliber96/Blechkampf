@@ -82,5 +82,5 @@ Neue Dreiecke kosten Arbeitsspeicher und Ladezeit auf alten Handys: Die Kisten h
   dort ist v die Höhe (oben 1), weil die Streifen quer liegen.
 - Das Spiel liest ein Teil mit `hb3('h1_bow')` (geteilte Form, `userData.sh`), mehrere Teile eines Huts mit `hb3s(…)`; fehlt eines, nimmt genau dieser Hut seine alte Form aus einfachen Körpern (Rückfall in `mkHat`) und die Konsole meldet „Hutteil fehlt“.
   Ohne Datenblock gilt der Rückfall für alle Hüte. Die alten Formen bleiben im Code; nie entfernen.
-- Die Teile sind klein (zusammen rund 7 700 Dreiecke für die Hüte 1–9, Test: 5 000–9 500); der Block wächst um rund 160 KB.
+- Die Teile sind klein (zusammen rund 8 100 Dreiecke für die Hüte 1–9, Test: 5 000–9 500); die Spiel-Datei wächst um rund 145 KB.
 - Vorschau: `--vorschau Ordner` stellt jeden Hut so auf den Kugelkörper, wie das Spiel es tut (Lage der Gruppen in `PLACE`); wer Gruppen im Spiel verschiebt, muss `PLACE` mit ändern. Die Streifenbilder (Horn, Partyhut) zeigt die Vorschau nur einfarbig.

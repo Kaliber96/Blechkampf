@@ -1,5 +1,35 @@
 # Änderungsprotokoll
 
+## 0.49.0-beta – Hüte aus Blender, Stufe 1: Hüte 1–9
+
+**Anlass:** Kaliber96: „mach weiter bis alles 3d gerendert ist“, „weiter mit rendern“. Nach Kisten, Waffen, Raketen und Roboterteilen kommen jetzt die Hüte dran – in drei Stufen
+(0.49: Hüte 1–9, 0.50: Hüte 10–18, 0.51: Hüte 19–27), jede einzeln getestet und veröffentlicht.
+
+**Was sich ändert**
+- Neun Hüte kommen aus Blender: Schleife (1), Blume (2), Katzenohren (3), Hasenohren (4), Bärenohren (5), Einhorn (6), Krone (7), Partyhut (8), Heiligenschein (9). Zusammen 17 Teile mit 8.132 Dreiecken (im Datenblock `#mdl3d`, Schlüssel `h`, gebaut von `tools/kisten/huete_bau.py`).
+  Sie sind runder und genauer als die alten Klötzchen-Formen: Schleife mit Knoten und gekerbten Bändern, Blume mit Stiel, Blättern und gewölbten Blütenblättern, Ohren mit rosa Innenseite, Krone mit sechs Zacken, Perlen und Edelsteinen, Horn mit Spirale, Heiligenschein als sauberer Ring.
+- Lage, Größe, Farben, Materialien und Bewegung bleiben im Spiel – die Hüte sitzen und wackeln wie vorher. Es gibt keine neuen Materialien und keine Eckenfarbe, also auch keine neuen Grafik-Programme.
+- Weniger Zeichenaufrufe: Schleife 1 Netz statt 3, Blume 4 statt 8, Krone 2 statt 10 (die übrigen Hüte wie vorher).
+- Rückfall: Fehlt der Datenblock, baut jeder Hut seine alte Form. Fehlt nur ein Teil, nimmt genau dieser Hut die alte Form, und die Konsole meldet einmal „Hutteil fehlt“. Die alten Formen bleiben im Code.
+- Die Spiel-Datei wächst um rund 145 KB auf 5,6 MB. Die Grenze in `kistenmodelle.js`, `raketenmodelle.js` und `robotermodelle.js` steht deshalb jetzt bei 5,9 statt 5,6 MB (bewusst angehoben, die Datei bleibt eine einzige Datei ohne Nachladen).
+- Die Hüte 10–27 sind unverändert (alte Formen) und kommen in 0.50 und 0.51.
+
+**Beim Anschauen der Bilder gefunden und behoben (vor der Veröffentlichung)**
+- Krone: Beim Zusammenfügen der Eckpunkte wurden die Zacken verwechselt (derselbe Zähler in verschiedenen Teilen); das gab eine schwarze Fläche im Inneren der Krone. Behoben – keine Kante ist jetzt länger als 9,8 cm.
+- Heiligenschein war wellig → sauberer, leicht abgeflachter Ring. Bommel des Partyhuts glatter.
+- Hasen- und Katzenohren: Die rosa Innenfläche hatte eine ausgefranste Kante (sie lag genau in der Fläche des Ohrs). Sie liegt jetzt 1,6 mm darüber und hat eine saubere Kante.
+- Im neuen Test `huetemodelle.js` fehlte beim ersten Aufruf ein Argument (stürzte beim ersten Lauf ab) – behoben.
+
+**Geprüft**
+- Neu: `tests/huetemodelle.js` (27 Prüfungen, rund 45 s, in `npm test` aufgenommen): alle 17 Teile da; Zahlen gültig; keine Eckenfarbe; alle Formen als geteilt markiert; Horn und Partyhut haben Bildpunkte von 0 bis 1; 5.000–9.500 Dreiecke (8.132);
+  jeder Hut sitzt höchstens 7 cm neben der alten Form (die Schleife 12 cm – wegen der Bänder; gemessen: 3,4 / 0,7 / 2,7 / 0,2 / 0,4 / 0,5 / 0,7 / 0,4 / 0,4 cm für Hut 1 bis 9); nie mehr Netze als vorher; keine neuen Materialien; die Animationen laufen (die Ohren sind weiter zwei eigene Gruppen);
+  160 Animationsschritte je Hut (stehend und laufend, 1.440 Messungen) ohne Fehler und ohne ungültige Zahlen; Horn und Partyhut tragen ihr gemaltes Streifenbild; 0 neue Grafik-Programme (47 vorher); mit 49 Robotern mit Hut liegen 211 Formen im Grafikspeicher, nach dem Aufräumen 16 (nur geteilte Formen),
+  und noch einmal 40 Roboter bauen und aufräumen verbraucht nichts mehr (kein Leck); ohne Datenblock bauen sich alle Hüte mit den alten Formen (Schleife 3, Blume 8, Krone 10 Netze, keine Meldung); ohne `h2_core` baut sich nur die Blume aus alten Formen, genau eine Meldung.
+- Bilder aus dem echten Spiel (Testbrowser, Roboter mit Hut, neu gegen alt nebeneinander): Alle neun Hüte sitzen an der richtigen Stelle und in der richtigen Richtung. Dabei fiel der Fehler der Hasenohren auf (oben).
+@@VOLL@@
+- **Nicht getestet:** echte Handys und PCs (nur der Testbrowser, ohne Grafikkarte). Nicht gemessen: Bildrate mit den neuen Hüten und wie viele Dreiecke die alten Formen hatten (gezählt wurden nur Netze, Materialien und Grafikspeicher).
+  Bilder habe ich nur aus einer Blickrichtung je Hut angesehen (von schräg vorn rechts oben, im Spiel); Hut von hinten oder von der Seite, im Shop, in der Garage und in der Kiste sind nicht einzeln angesehen (dort läuft derselbe `mkHat`). `npm run test:dienst` und `npm run test:maus` sind nicht nötig (Online-Teil, Maus und Esc nicht verändert).
+
 ## 0.48.1-beta – Feste Dinge: Man läuft auf keiner Karte mehr durch Wände und Gegenstände
 
 **Anlass:** Kaliber96: „kannst du anpassen, dass man auf jeder Map nicht durch irgendwelche Objekte oder so gehen kann“.
