@@ -1,5 +1,25 @@
 # Änderungsprotokoll
 
+## 0.48.0-beta – Roboter: Sockel, Schweber, Füße, Hände, Schulterschalen, Gürtel, Kamm und Antenne aus Blender
+
+**Anlass:** Kaliber96: „mach weiter bis alles 3D gerendert ist“ – nach den Raketen (0.47) sind die Roboter selbst dran. Der Roboter hat einen Kugelkörper mit Skin und Gesicht, dazu Hüte, Waffe und Skin-Ausstattung;
+hier kommen die festen Anbauteile aus Blender, die 28 Hüte folgen später (0.49).
+
+**Was sich ändert**
+- Sockel (Schwebeplatte mit Lüftungsschlitzen und Schrauben), Leuchtband, Stiefel, Hände (mit Daumen, Fingern und Manschette), Schulterschalen (mit Zierring am Rand, zwei erhabenen Ringen, drei Nieten und Stachel),
+  Gürtel (mit Nieten und Bauchplatte mit Rillen), Kamm und Antenne sind jetzt in Blender modelliert statt aus Kugeln, Zylindern und Quadern.
+  Größe und Lage sind wie vorher: der ganze Roboter weicht in Breite, Höhe und Tiefe höchstens 5 cm ab, Hitbox und Bewegung ändern sich nicht.
+- Das Leuchtband in Teamfarbe sitzt jetzt in einer Rille im Sockel und leuchtet als Reihe von zwölf Segmenten (vorher ein glatter Ring). Es pulsiert wie bisher; die Antennenspitze bleibt ein Pfeil und pulsiert wie bisher.
+- Die Teile benutzen die vorhandenen Materialien des Spiels (dunkel, Zierfarbe, Panzerung je Skin/Weste, Stahl, Skin-Material). Es gibt keine neuen Materialien und keine neuen Grafik-Programme.
+  Die Hände tragen weiter den Skin des Roboters (auch die animierten Skins), jetzt mit von oben aufgemalter Struktur.
+- Alle Teile zusammen haben rund 3.900 Dreiecke; sie werden geteilt, ein weiterer Roboter kostet keinen zusätzlichen Grafikspeicher. Ein ganzer Roboter hat ungefähr so viele Dreiecke und Zeichenaufrufe wie vorher.
+- Fehlt der Datenblock oder ein Teil, baut das Spiel den Roboter wie vor 0.48 (ohne Fehlermeldung).
+- Die Spieldatei wächst um rund 95 KB (5,40 → 5,49 MB); die Obergrenze in den Tests bleibt bei 5,6 MB.
+- Die Details sieht man vor allem von nahem (Garage, Arsenal, Siegerehrung); im Match aus der Ferne wirkt der Roboter wie vorher.
+
+**Geprüft**
+- (wird nach dem Testlauf ergänzt)
+
 ## 0.47.0-beta – Raketenkrieg: alle neun Raketen aus Blender
 
 **Anlass:** Kaliber96: „weiter mit Blender“ (offen waren Karten, Raketen und Roboter-Körper; die Raketen sind dran).

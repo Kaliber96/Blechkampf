@@ -1,4 +1,4 @@
-# Kisten, Waffen und Raketen aus Blender (Kisten seit 0.42, alle elf Waffen seit 0.43, alle neun Raketen seit 0.47)
+# Kisten, Waffen, Raketen und Roboterteile aus Blender (Kisten seit 0.42, alle elf Waffen seit 0.43, alle neun Raketen seit 0.47, Roboterteile seit 0.48)
 
 Die vier Kisten (Blech, Groß, Mega, Titan), alle elf Waffen (Blaster, Pistole, Desert Eagle, SMG, Pump, AK, M4, Scharfschützengewehr, Raketenwerfer, Jagdgewehr, LMG) und die neun Raketen des Raketenkriegs
 (Spatz, Hammer, Schwarm, EMP, Titan, Tarnkappe, Robo-Kapsel, Inferno, Magnet) sind in Blender modelliert.
@@ -14,8 +14,9 @@ Fehlt der Block oder ist er defekt, baut das Spiel die Kisten wie vor 0.42 aus Q
 - `w_teile.py` – Bausteine der Waffen (Gehäuse, Läufe, Magazine, Griffe, Visiere, Nieten …) mit den Rollen und Arten; `w_pistolen.py` (Pistole, Desert Eagle, Blaster), `w_gewehre.py` (SMG, AK, M4, LMG),
   `w_lang.py` (Pump, Scharfschützengewehr, Raketenwerfer, Jagdgewehr) – Maße nach `WSPEC` im Spiel, damit Aufsätze und Kugeln an der richtigen Stelle sitzen.
 - `raketen_bau.py` – baut die neun Raketen (Maße von `RKRD` im Spiel: Länge, Rumpfprofil, Flossen, Lage der Bänder) und schreibt `raketen.json`. Ohne Namen alle, sonst nur die genannten; mit `--vorschau <Ordner>` drei Bilder je Rakete (Seite, schräg, von hinten).
-- `kisten.json`, `waffen.json`, `raketen.json` – die Ergebnisse (Eckpunkte, Normalen, Bildpunkte, Schattierung und Dreiecke als Base64 in Textform).
-- `einbetten.py` – steckt die Dateien als `#mdl3d` in `Blechduell.html` (Waffen unter dem Schlüssel `w`, Raketen unter `r`) oder ersetzt den vorhandenen Block.
+- `roboter_bau.py` – baut die elf festen Anbauteile des Roboters (Sockel, Leuchtband, Stiefel, zwei Hände, zwei Schulterschalen, Gürtel, Kamm, Antenne, Antennenspitze) und schreibt `roboter.json`. Mit `--vorschau <Ordner>` Bilder des ganzen Roboters (Vorderseite, schräg, hinten, oben, nah).
+- `kisten.json`, `waffen.json`, `raketen.json`, `roboter.json` – die Ergebnisse (Eckpunkte, Normalen, Bildpunkte, Schattierung und Dreiecke als Base64 in Textform).
+- `einbetten.py` – steckt die Dateien als `#mdl3d` in `Blechduell.html` (Waffen unter dem Schlüssel `w`, Raketen unter `r`, Roboterteile unter `b`) oder ersetzt den vorhandenen Block.
 
 ## Neu bauen
 
@@ -24,8 +25,9 @@ cd projekt
 blender -b -P tools/kisten/kisten_bau.py -- tools/kisten/kisten.json [vorschau.png]
 blender -b -P tools/kisten/waffen_bau.py -- tools/kisten/waffen.json [Waffe ...] [--vorschau Ordner]
 blender -b -P tools/kisten/raketen_bau.py -- tools/kisten/raketen.json [Rakete ...] [--vorschau Ordner]
+blender -b -P tools/kisten/roboter_bau.py -- tools/kisten/roboter.json [--vorschau Ordner]
 python3 tools/kisten/einbetten.py
-python3 tools/dev/pruefe.py && node tests/kistenmodelle.js && node tests/raketenmodelle.js
+python3 tools/dev/pruefe.py && node tests/kistenmodelle.js && node tests/raketenmodelle.js && node tests/robotermodelle.js
 ```
 
 Mit einem dritten Wort (Dateiname der Vorschau, bei den Waffen `--vorschau Ordner`) rendert Blender (Cycles, 4 Kerne, ohne Entrauschen) Bilder zum Ansehen. Blender 4.0 reicht, es braucht keine Zusatzpakete.
@@ -59,3 +61,13 @@ Neue Dreiecke kosten Arbeitsspeicher und Ladezeit auf alten Handys: Die Kisten h
   Eckenfarbe nur die Verdunklung) und `g` Leuchtteile (Material mit Eigenlicht wie früher, `gc`/`emc` aus `RKRD`). Ein Material für alle `m`-Netze, eines je Team, eines je Leuchtfarbe – wenige Zeichenaufrufe auch bei vielen Raketen in der Luft.
 - Warnstreifen und Schachbrett sind keine Bilder mehr, sondern echte Flächen (schräge Streifen bzw. aufgesetzte schwarze Felder, 3 mm erhaben).
 - Der Rückfall ohne Datenblock ist die alte Form (`rk3RD`/`rk3Liv`, Drehkörper mit gemalter Lackierung); `rk3Mdl(ty)` gibt dann `null` zurück. `rk3RMats` liefert die Materialien fürs Vorübersetzen (`rk3Warm`).
+
+## Roboterteile (seit 0.48)
+
+- Koordinaten wie in `mkRobot`: y nach oben, die Vorderseite zeigt nach +x, links ist −z, rechts +z, Maße in Metern. Das Netz jedes Teils liegt schon an seinem Platz im Roboter (Ursprung = Ursprung des alten Teils); das Spiel setzt es bei (0, 0, 0) ein.
+  Nur der Kugelkörper mit Skin und Gesicht, die 28 Hüte, die Skin-Ausstattung (`skinKit`) und die Waffe bleiben im Spiel – die Hüte folgen später.
+- Jedes Teil ist eine Liste von Rollen (`dk` dunkles Material des Spiels, `ac` Zierfarbe des Teams, `ar` Panzerung, `st` Stahl, `sk` Material des Skins); je Rolle ein Netz. Das Spiel gibt jeder Rolle sein vorhandenes Material – es gibt **keine Eckenfarbe, keine vorberechnete Schattierung und keine neuen Materialien**
+  (die Skin-Materialien dürfen nie `vertexColors:true` haben, siehe CLAUDE.md). Nur die Hände (`armL`, `armR`) haben Bildpunkte: von oben gesehen auf 0–1 gelegt, damit der gemalte Skin darauf passt.
+- Das Leuchtband (`hover`) liegt in einer Rille des Sockels und steht ein Stück heraus (sonst sähe man es nicht); `tests/robotermodelle.js` prüft das. Im Spiel pulsiert es (`hr.scale.setScalar`), die Antennenspitze (`ball`) ebenso – beide bleiben darum eigene Netze und werden von `robotBatch` nicht zusammengefasst.
+- Die Teile haben zusammen rund 3 900 Dreiecke (Test: 2 500–5 200) und sind als geteilt markiert (`userData.sh`), ein weiterer Roboter kostet keinen Grafikspeicher. Der Block wächst um rund 95 KB.
+- Rückfall ohne Datenblock (oder bei einem fehlerhaften Teil): `rb3Mdl()` meldet den Fehler in der Konsole und gibt `null` zurück, `mkRobot` baut dann die alten Formen (`GEO.base`, `GEO.hover`, `GEO.foot`, …). `GEO.base` und `GEO.hover` brauchen auch die Zombies – nie entfernen.
