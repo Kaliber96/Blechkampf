@@ -15,7 +15,11 @@
 - Die Spieldatei wird trotz der neuen Formen kleiner (5,48 → 5,40 MB): Der Datenblock für Kisten, Waffen und Raketen lässt jetzt die Bildpunkt-Felder weg, die überall null sind (280 KB), das Spiel füllt sie beim Laden mit null.
 
 **Geprüft**
-- (wird nach dem Testlauf ergänzt)
+- `tests/raketenmodelle.js` (neu): alle neun Raketen aus dem Datenblock – Länge, Lage und Breite wie vorher, Teamfarbe nur an den vorgesehenen Teilen, Leuchtteile nur bei EMP, Inferno und Magnet, Leuchtpunkte und Flamme unverändert;
+  keine Rakete braucht mitten im Match ein neues Grafik-Programm, 40 weitere Raketen brauchen keinen zusätzlichen Grafikspeicher; ohne Datenblock bauen sich alle neun wie vor 0.47 (zwei Netze, ohne Fehlermeldung).
+- `npm test`: alle 36 Testdateien bestanden (kein einziger Fehlschlag), darunter `raketen.js`, `raketen-online.js`, `feinschliff.js` (Grafik-Programme), `speicher.js`, `kistenmodelle.js`, `grafik.js`, `skins.js` und `waffen.js`.
+- Vorher angesehen: Vorschaubilder aus Blender und Fotos der Raketen aus dem Spiel (Testbrowser ohne Grafikkarte).
+- Nicht geprüft: echte Handys und PCs, also auch nicht, wie flüssig es mit vielen Raketen auf schwachen Geräten läuft (der Testbrowser rechnet ohne Grafikkarte). `test:dienst` und `test:maus` nicht nötig (Online-Teil, Maus und Esc unverändert).
 
 ## 0.46.0-beta – Arsenal: Kamera fährt zum gewählten Aufsatz; Angebotspreise passen aufs kleinste Handy
 
