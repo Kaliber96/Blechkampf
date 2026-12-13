@@ -30,7 +30,8 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
   await p.waitForTimeout(950);
   const H=await p.evaluate(()=>window.__bahn.map(v=>({h:Math.round(v.h),x:v.x,y:v.y})));
   const hs=H.map(v=>v.h),mx=Math.max(...hs),last=H[H.length-1]||{};
-  check(H.length>5&&mx>=hs[0]+25&&hs[hs.length-1]<=12,'Fliegt im Bogen (steigt, fällt) und landet',{start:hs[0],hoechst:mx,ende:hs[hs.length-1],bilder:H.length});
+  // Der höchste Punkt liegt bei etwa 93 cm (Wurfhöhe um 55–70 cm); bei wenigen Bildern pro Sekunde liegt das erste Bild schon im Steigflug, dann zählt der absolute Wert
+  check(H.length>5&&(mx>=hs[0]+25||mx>=85)&&hs[hs.length-1]<=12,'Fliegt im Bogen (steigt, fällt) und landet',{start:hs[0],hoechst:mx,ende:hs[hs.length-1],bilder:H.length});
   check(g0&&last.x!=null&&Math.hypot(last.x-g0.x,last.y-g0.y)>60,'Fliegt ein Stück weit',g0&&last.x!=null?Math.round(Math.hypot(last.x-g0.x,last.y-g0.y)):null);
   // Gegner neben die gelandete Granate stellen → Knall nach gut 1,7 s trifft ihn stark
   const bot=await p.evaluate(()=>{const G=__T.G(),g=G.grens.find(g=>g.th),b=G.players.find(q=>q.bot&&q.alive);if(!g||!b)return null;b.x=g.x+12;b.y=g.y;b.vx=b.vy=0;return{hp:b.hp,i:b.i,t:g.t}});
@@ -42,11 +43,13 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
   check(!!hpB&&(!hpB.alive||bot.hp-hpB.hp>=50),'Knall trifft den Gegner daneben stark (Schaden in der Mitte 70)',{vorher:bot&&bot.hp,nachher:hpB});
 
   console.log('\n2 · Eigene Granate, leer, Wiedereinstieg, Warnzeichen');
-  await p.evaluate(()=>{const m=__T.me();m.pt=-__T.PMAX;m.hp=m.st.maxHp});await p.waitForTimeout(900);   // Wartezeit zwischen zwei Würfen ist vorbei
+  await p.evaluate(()=>{const m=__T.me();m.pt=-__T.PMAX;m.hp=m.st.maxHp});
+  // Wartezeit zwischen zwei Würfen (0,8 s Spielzeit) abwarten: auf dem Testrechner läuft die Spielzeit langsamer als die Uhr, mit festen 900 ms wurde der zweite Wurf einmal verschluckt
+  await wait(p,()=>__T.me().gnCd<=0,15000);await p.waitForTimeout(100);
   await p.keyboard.press('KeyG');
   check(await wait(p,()=>__T.G().grens.some(g=>g.th),2000)&&await p.evaluate(()=>__T.me().gn)===0,'Zweite Granate geworfen (kurz, Blick nach unten), jetzt 0');
-  // Zündzeit hier verlängern: Das Messen des Warnzeichens dauert auf der Testmaschine (die Zündzeit selbst prüft Teil 1)
-  await p.evaluate(()=>{const g=__T.G().grens.find(g=>g.th);if(g)g.t=3.5});
+  // Zündzeit hier verlängern: Das Messen des Warnzeichens dauert auf der Testmaschine, früher fiel die Prüfung durch, weil die Granate schon vor dem Sprung zu ihr geknallt hatte (die Zündzeit selbst prüft Teil 1)
+  await p.evaluate(()=>{const g=__T.G().grens.find(g=>g.th);if(g)g.t=30});   // bleibt während des Messens sicher scharf, gekürzt wird erst nach dem Sprung zur Granate
   await p.waitForTimeout(300);
   // Warnzeichen: rotes Zeichen am Kreis um das Fadenkreuz, in Richtung der Granate (geradeaus = oben; prallt sie von einer Wand ab, eben seitlich).
   // Viermal gemessen (das Zeichen pulsiert), der beste Wert zählt. Ein Block je Messung – Einzelpunkte lesen ist auf der Testmaschine langsam.
@@ -56,7 +59,7 @@ const wait=async(p,fn,ms=8000,arg)=>{const t0=Date.now();for(;;){const v=await p
       const x0=Math.round((wx-12)*k),y0=Math.round((wy-12)*k),w=Math.round(25*k),d=x.getImageData(x0,y0,w,w).data;let red=0;
       for(let yy=0;yy<w;yy+=3)for(let xx=0;xx<w;xx+=3){const i=(yy*w+xx)*4;if(d[i+3]>60&&d[i]>200&&d[i+1]<120&&d[i+2]<110)red++}out.push(red);await new Promise(r=>setTimeout(r,120))}return out}));
   check(warn>=4,'Warnzeichen am Fadenkreuz zeigt in Richtung der scharfen Granate',warn+' rote Punkte');
-  const self=await p.evaluate(()=>{const m=__T.me(),g=__T.G().grens.find(g=>g.th);if(!g)return null;m.x=g.x;m.y=g.y;m.vx=m.vy=0;return m.hp});
+  const self=await p.evaluate(()=>{const m=__T.me(),g=__T.G().grens.find(g=>g.th);if(!g)return null;g.t=Math.min(g.t,1);m.x=g.x;m.y=g.y;m.vx=m.vy=0;return m.hp});
   // bis zu 30 s warten: Ist der Testrechner stark ausgelastet, läuft die Spielzeit langsamer als die echte Zeit (sonst wird zu früh nachgeschaut;
   // mit 8 s scheiterte die Prüfung zu 0.33 einmal – die Explosion direkt vor der Kamera bremst den Testbrowser auf wenige Bilder pro Sekunde)
   const knall2=await wait(p,()=>!__T.G().grens.some(g=>g.th),30000);

@@ -82,6 +82,12 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   Schweber (`hr`) und Antennenspitze (`ball`) pulsieren über ihren Maßstab, `robotBatch` fasst sie nicht zusammen. Nur die Hände haben Bildpunkte (von oben, `u = x·5,2+.5`, `v = z·5,2+.5`).
   Wer Maße ändert: Teile liegen schon an ihrem Platz (Ursprung = alter Ursprung), Maße und Lage prüft `tests/robotermodelle.js` gegen die alten Formen (höchstens 5 cm daneben).
   Geprüft in `tests/robotermodelle.js`; bei Änderungen daran zusätzlich `tests/skins.js`, `tests/grafik.js`, `tests/feinschliff.js` (Grafik-Programme) und `tests/speicher.js`.
+- Feste Dinge (seit 0.48.1): Bewegung läuft in Teilschritten von höchstens 10 cm (`moveSolid(p,dx,dy)`, für Spieler, Bots, Vorhersage beim Online-Gast und Zombies), jeder Schritt mit `collide(p,ox,oy)`
+  (schiebt die Figur zur Seite zurück, von der sie kam, bis zu vier Durchgänge).
+  Engstellen unter 44 cm zwischen zwei Flächen füllt die Kartenaufbereitung (Block vor `const LOBBYMAP`, Rechtecke mit Marke `'R'`) – neue Flächen auf einer Karte können neue Engstellen erzeugen, `tests/feste-dinge.js` findet sie.
+  Blechbunker: 20 kleine Gegenstände stehen in `ZMX` (nicht in der Kartendatei, damit Zufallswerte beim Aufbau gleich bleiben); `zmDoorsReset` legt sie nur in `m.w` (blocken nur das Laufen, nicht Kugeln und Sicht – `m.parts` und `m.solid` bleiben ohne sie).
+  Neue Gegenstände auf Karten brauchen eine feste Fläche. Geprüft in `tests/feste-dinge.js` (Lauftest auf allen 24 Plänen mit Tempo bis 4800 cm/s, Engstellen, Blechbunker, harter Stoß; Gegenprobe mit der alten Kollision);
+  bei Änderungen an Bewegung oder Kollision zusätzlich `tests/run.js`, `tests/zombies.js`, `tests/bots.js` und `tests/raketen.js`.
 - Intro-Film (seit 0.41): Der Startbildschirm spielt einen in Blender gerechneten Film (stumme H.264-MP4, 6,5 s), der als Base64-Block `#introVid` VOR dem ersten Skript in `Blechduell.html` steckt
   (`introVideo` liest und leert ihn). Schriftzug, „Tippen zum Starten“ und Töne kommen vom Spiel (Zeitplan `VT`/`VEV` im Startbildschirm), der Film hält bei 137/24 s und wartet aufs Tippen.
   Ohne H.264, im Hochformat, bei „Bewegung reduzieren“ oder bei defektem Film läuft das 3D-Intro wie bisher (`vidFail`). Quellen, Neu-Rechnen und Einbetten: `projekt/tools/intro/README.md`.
