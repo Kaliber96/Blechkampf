@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## 0.46.0-beta – Arsenal: Kamera fährt zum gewählten Aufsatz
+## 0.46.0-beta – Arsenal: Kamera fährt zum gewählten Aufsatz; Angebotspreise passen aufs kleinste Handy
 
 **Anlass:** Versprochen für 0.46 („Arsenal: Kamera fährt zum gewählten Aufsatz – Visier, Lauf/Mündung, Magazin, Griff“).
 
@@ -12,13 +12,16 @@
 - Zurück zu „Waffen“, „Panzer“ oder „Spezial“, eine andere Waffe wählen oder das Arsenal schließen: Die Kamera fährt zurück bzw. steht beim nächsten Öffnen wieder in der Grundstellung.
 - Am PC steht der Aufsatz in der Mitte der Fläche neben dem Kasten, hochkant am Handy in der Mitte über dem Kasten.
 
+- **Shop, Angebote:** Der alte, durchgestrichene Preis steht jetzt klein über dem grünen Preisschild statt im Schild daneben. Vorher passte beides zusammen am kleinsten Handy nicht in die Karte, wenn die Preise lang sind (z. B. 45.000 → 36.000). Fotos klein, PC und hochkant angesehen.
+
 **Geprüft**
 - `tests/aufsatzkamera.js` (neu, 34 Prüfungen, PC 1280×720 und Handy hochkant 390×780): alle acht Arsenal-Waffen außer Blaster × Visier, Lauf, Magazin, Griff – der Aufsatz steht nah in der Mitte der freien Fläche, die Kamera ist näher dran, die Waffe steht still;
   keine Sprungdrehung bei anderem Aufsatz am selben Platz; Ziehen mit der Maus dreht von Hand und bleibt; Rückfahrt bei „Waffen“ und „Panzer“; Schließen und neu Öffnen beginnt in der Grundstellung, der Shop danach auch; Blaster ohne Fahrt; keine Fehlermeldungen.
   Der erste Lauf mit festen Wartezeiten schlug am PC elfmal fehl – nicht wegen falscher Lage, sondern weil der Testbrowser ohne Grafikkarte langsam rechnet und die Fahrt nach 1,6 s noch nicht fertig war. Der Test wartet seitdem, bis die Kamera angekommen ist.
 - Fotos angesehen (PC und hochkant): M4A1, Glock, Pump-Schrotflinte, Scharfschützengewehr mit allen vier Plätzen; erster Abstand war zu nah (nur das Teil im Bild), danach weiter weg gestellt.
 - Vor dem Veröffentlichen gefunden und behoben: Schloss man das Arsenal, während die Kamera nah dran war, hätte das nächste Öffnen kurz nah am alten Teil begonnen (der Reiter bleibt gemerkt). Jetzt setzen Öffnen und Schließen die Kamera zurück.
-- GESAMTTEST
+- `npm test` (35 Dateien): 34 bestanden. `shop.js` schlug fehl: „Kein Text ragt aus seiner Kachel“ – am kleinsten Handy (568×320) ragte bei einem der heutigen Angebote der durchgestrichene alte Preis aus der Karte („45.000“ neben „36.000“ im selben Schild).
+  Das liegt nicht an der Kamerafahrt: Die Angebote wechseln täglich, und 0.45.2 scheitert heute genauso (mit der alten Spieldatei nachgeprüft). Behoben (siehe unten); danach `shop.js` und `altgeraete.js` erneut gelaufen und bestanden.
 - Nicht geprüft: echte Handys und PCs; Ziehen mit dem Finger auf einem echten Touchscreen (im Testbrowser nur mit der Maus). `test:dienst` und `test:maus` nicht nötig (Online-Teil, Maus-Fangen und Esc unverändert).
 - Aufgefallen, nicht geändert (die Nahansicht macht es jetzt sichtbar): Der Vordergriff an der Glock hängt unter dem Lauf etwas in der Luft; die Pump-Schrotflinte bekommt mit „Trommelmagazin“ eine Trommel unter das Gehäuse, obwohl sie sonst kein sichtbares Magazin hat (andere Waffen nicht einzeln darauf angesehen).
 
