@@ -1,5 +1,43 @@
 # Änderungsprotokoll
 
+## 0.48.1-beta – Feste Dinge: Man läuft auf keiner Karte mehr durch Wände und Gegenstände
+
+**Anlass:** Kaliber96: „kannst du anpassen, dass man auf jeder Map nicht durch irgendwelche Objekte oder so gehen kann“.
+Welche Stelle gemeint war, stand nicht dabei – darum habe ich alle 24 Kartenpläne ausgemessen (Gegenstände und Bewegung) und alles behoben, was dabei auffiel.
+
+**Was gemessen wurde (vorher)**
+- *Sichtbare Gegenstände ohne feste Fläche:* Für jede Karte wurden alle sichtbaren Netze auf ein Raster von 20 cm gelegt und mit den festen Flächen verglichen (Abstand der Spielfigur eingerechnet, nur Dinge ab 40 cm Höhe).
+  Ergebnis: Auf 23 der 24 Pläne ist alles Sichtbare schon fest. Nur im Blechbunker (Zombies) standen 20 kleine Gegenstände (Bänke, Stühle, Pfosten, 10 bis 70 cm breit, 42 bis 101 cm hoch) ohne feste Fläche.
+- *Durchtunneln:* Ein Lauftest mit der echten Kollision (viele Startpunkte, 16 Richtungen, Tempo 360/700/1200/2400 cm/s, 30 Bildschritte je Lauf) fand auf 14 von 24 Plänen Fälle (insgesamt 8.742 von 4.390.317 Läufen), in denen die Mitte der Figur in einer Wand, einem Haus oder einer Kiste landete
+  (Raketenfeld 2.644 und 2.697, Blechbunker 2.320, Großstadt 170, Mondbasis 159, Wüstenfort 158, Atomsiedlung 140 … je Plan).
+  Das passiert bei hohem Tempo (Stoß, Admin-Tempo, niedrige Bildrate: ein Bildschritt war dann länger als die Wand dick) und an Flächen, die an den Rand der Arena stoßen. Bei normalem Lauftempo (bis 700 cm/s) steckte die Figur höchstens 4–7 cm in einer Wand,
+  an einer schmalen Lücke auf der Atomsiedlung bis 19 cm.
+
+**Was sich ändert**
+- Bewegung in Teilschritten: Jede Bewegung wird in Schritte von höchstens 10 cm zerlegt, jeder mit eigener Kollision (`moveSolid`) – für Spieler, Bots, die Vorhersage beim Online-Gast und Zombies. Bei normalem Tempo ist das ein Schritt wie vorher.
+- Die Kollision (`collide`) schiebt die Figur nach der Seite heraus, von der sie kam, und räumt in bis zu vier Durchgängen auf (Ecken, Rand der Arena, zwei Flächen nebeneinander).
+- Engstellen unter 44 cm (schmaler als die Figur) zwischen zwei Flächen sind dicht: Großstadt 2, Atomsiedlung 4, Blechbunker 3 – dort quetschte sich die Figur vorher halb in die Wand. Wer höher steht als beide Flächen (Kisten, Türme), kommt wie vorher darüber.
+- Blechbunker: die 20 kleinen Gegenstände haben feste Flächen (`ZMX`, kommen mit `zmDoorsReset` in die Karte). Sie blocken nur das Laufen – nicht Kugeln und nicht die Sicht (wie bisher), damit sich Dekoration und Zufallswerte beim Aufbau der Karte nicht ändern.
+- Danach: 0 Fälle auf allen 24 Plänen. Gemessen mit einem schärferen Lauftest (Tempo 270 bis 4800 cm/s, Raster 90/120/150 cm, 4.504.920 Läufe zu je 30 Bildschritten). Vorher und nachher waren nicht dieselbe Messung (anderes Raster, anderes Tempo);
+  vorher waren es mit Raster 60 cm und Tempo 360 bis 2400 cm/s 4.390.317 Läufe mit 8.742 Fällen. Den sauberen Vergleich liefert die Gegenprobe im neuen Test (`tests/feste-dinge.js`, Abschnitt 5): Mit der alten Kollision reißt derselbe harte Stoß die Figur durch die Wand, auf der Mondbasis findet der Lauftest 50 Fälle.
+
+**Nicht geändert / nicht gemessen**
+- Kugeln, Granaten und Sicht laufen wie vorher (sie hatten ihre eigene Wandprüfung, 0.29/0.30).
+- Teleport-Sprung (misst alle 25 cm), Zombies beim Klettern durch Fenster und Raketenkrieg-Gebäude, die erst im Match entstehen (`rkWallAdd`), sind nicht Teil der Messung; im Raketenkrieg gilt die Kollision der Basen wie vorher.
+- Eine einzelne Stelle, die Kaliber96 gesehen hat, kann ich so nicht nachstellen: Wer eine Karte und eine Stelle nennt, bekommt sie geprüft.
+
+**Geprüft**
+- Voller Testlauf (`npm test`, jetzt 38 Testdateien, 106 Minuten, 1.749 Einzelprüfungen bestanden): 37 Dateien ohne Fehler. Eine Prüfung in `tests/granate.js` fiel einmal durch („Eigene Granate trifft einen selbst schwächer“: die Granate war nach 30 s noch in der Liste, der Schaden war angekommen).
+- Dem bin ich nachgegangen: `granate.js` einzeln wiederholt – mit der neuen Fassung 1 von 2 Läufen durchgefallen (an derselben Stelle, anders: die Granate war schon vor dem Sprung zu ihr geknallt), danach 4 von 4 bestanden mit einer Kopie des Tests, die Zustand und Schaden mit ausgibt (Schaden jedes Mal 24,5 von 70 = 35 %, Figur wird vom Knall um 40 bis 50 cm geschoben);
+  mit der alten Fassung (0.48.0) 1 von 3 durchgefallen (der zweite Wurf wurde verschluckt). Die Prüfung wackelt also auch ohne meine Änderung: Sie wartet feste Zeiten auf der Uhr, die Spielzeit läuft auf dem Testrechner aber langsamer.
+  Ich habe sie an drei Stellen robuster gemacht: Sie wartet jetzt auf den Zustand „Wurf wieder möglich“ statt 900 ms, hält die Zündzeit beim Messen lang (30 s statt 3,5 s) und kürzt sie erst nach dem Sprung zur Granate, und die Flugbahn zählt auch, wenn bei wenigen Bildern das erste Bild schon im Steigflug liegt (höchster Punkt ab 85 cm).
+  Danach 5 von 5 Läufen bestanden (davor mit nur den ersten beiden Änderungen 3 von 4: ein Lauf fiel an der Flugbahn-Prüfung durch). Ganz ausschließen kann ich ein Wackeln dieser Datei nicht. Die übrigen 37 Dateien waren beim vollen Lauf ohne Fehler; die gehärtete `granate.js` lief nur einzeln, nicht noch einmal im vollen Lauf (das Spiel selbst blieb dabei unverändert).
+- Neu: `tests/feste-dinge.js` (15 Prüfungen, rund 80 s, in `npm test` aufgenommen): Lauftest auf allen 24 Plänen mit der echten Kollision (1.410.150 Schritte, Tempo 270 bis 4800 cm/s): nirgends landet die Mitte der Figur in einer festen Fläche, nirgends steckt sie mehr als 8 cm in einer Wand;
+  alle Engstellen unter 44 cm sind gefüllt; die 20 Gegenstände im Blechbunker sind fest und nur beim Laufen; ein harter Stoß (6000 cm/s) gegen die erste Wand der Werkhalle geht nicht hindurch; Gegenprobe mit der alten Kollision: dieselbe Lage reißt die Figur durch die Wand, auf der Mondbasis findet der Lauftest 50 Fälle.
+- Die bestehenden Tests für Bewegung, Bots, Zombies, Raketenkrieg und Online (auch mit mehreren Spielern) liefen im vollen Lauf ohne Fehler durch.
+- **Nicht getestet:** echte Handys und PCs (nur der Testbrowser, ohne Grafikkarte), wie sich die neue Bewegung im Spiel „anfühlt“ (Hängenbleiben an Ecken, weiches Entlangrutschen an Wänden) – das merkt man nur beim Spielen, und die Stelle, die Kaliber96 gemeint hat, ist nicht bekannt, ob sie damit behoben ist.
+  `npm run test:dienst` und `npm run test:maus` sind nicht gelaufen (der Vermittlungsdienst und die Maus-/Esc-Steuerung sind nicht verändert; die Bewegung des Online-Gasts läuft aber über die Vorhersage, die ich angefasst habe – sie ist in `online.js`, `zombies-online.js`, `raketen-online.js` und `sechs.js` geprüft).
+
 ## 0.48.0-beta – Roboter: Sockel, Schweber, Füße, Hände, Schulterschalen, Gürtel, Kamm und Antenne aus Blender
 
 **Anlass:** Kaliber96: „mach weiter bis alles 3D gerendert ist“ – nach den Raketen (0.47) sind die Roboter selbst dran. Der Roboter hat einen Kugelkörper mit Skin und Gesicht, dazu Hüte, Waffe und Skin-Ausstattung;
