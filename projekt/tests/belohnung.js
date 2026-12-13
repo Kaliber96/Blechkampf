@@ -33,6 +33,9 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    const r=await wait(t.p,()=>document.querySelector('#wkEnd').classList.contains('on')&&{coins:__T.PROG.coins,gems:__T.gems(),m:(__T.PROG.boxes||{}).m|0,rr:__T.PROG.rr,e:__T.PROG.wkEnd,txt:document.querySelector('#wkH').innerText},6000);
    check(r&&r.e.pl===1&&r.coins>=5000&&r.gems===40&&r.m===1,'Vorwoche auf Platz 1: 4.000 Coins, 30 Juwelen und eine Mega-Kiste',r&&{platz:r.e.pl,coins:r.coins,juwelen:r.gems,mega:r.m});
    check(r&&r.rr===0,'Neue Woche beginnt bei 0 RP',r&&r.rr);
+   // Seit 0.49: Die gewonnene Kiste steht als 3D-Bild im Fenster (Blender-Kiste als Vorschaubild), nicht mehr als Text
+   const pb=await wait(t.p,()=>{const s=document.querySelector('#wkH .wkrw[data-box="m"] .wkc>span');return s&&/\bth\b/.test(s.className)&&!!s.style.backgroundImage&&{txt:document.querySelector('#wkH').innerText}},20000);
+   check(pb&&!/Kiste/.test(pb.txt),'Fenster am Wochenende zeigt die gewonnene Mega-Kiste als 3D-Bild (kein Text „Mega-Kiste“)',pb);
    check(r&&r.e.top.length===3&&r.e.top[0][2]===1&&r.e.top.some(x=>x[0]==='Kalle'&&x[1]===1210),'Abschluss-Fenster zeigt die besten drei – auch den Freund mit seinem Vorwochen-Stand',r&&r.e.top);
    await t.p.evaluate(()=>document.querySelector('#wkOk').click());await t.p.waitForTimeout(300);
    await t.p.reload();await t.p.waitForTimeout(2500);await L.toMenu(t);await t.p.waitForTimeout(2600); // 2,5 s wie überall: Bei 0,6 s war der Startbildschirm unter Last noch nicht bereit, der Tastendruck ging ins Leere
@@ -44,6 +47,8 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    const rr=tab.rows.map(r=>r[1]);
    check(tab.on,'Der gewählte Reiter bleibt markiert');
    check(tab.prizes===3&&tab.rows.length>=19&&rr.every((v,i)=>!i||v<=rr[i-1]),'Liga-Tabelle: drei Preise, absteigend sortiert',{zeilen:tab.rows.length});
+   const kis=await wait(t.p,()=>{const a=[...document.querySelectorAll('.wkp')].map(e=>{const s=e.querySelector('.wkc>span');return{b:e.dataset.box,bild:!!(s&&/\bth\b/.test(s.className)&&s.style.backgroundImage),txt:e.innerText.replace(/\s+/g,' ')}});return a.length===3&&a.every(x=>x.bild)&&a},20000);
+   check(kis&&kis.map(x=>x.b).join('')==='mgb'&&kis.every(x=>!/Kiste/.test(x.txt)),'Liga-Preise zeigen die Kisten als 3D-Bild (Platz 1 Mega, 2 Groß, 3 Blech) statt als Text',kis||'kein Bild nach 20 s');
    check(tab.rows.some(r=>/^Benni/.test(r[0])&&r[1]===820)&&tab.rows.some(r=>r[0]==='Kalle'&&r[1]===640)&&!tab.rows.some(r=>/^Mia/.test(r[0])),'Ich und Freunde mit Punkten aus dieser Woche stehen drin, alte Stände nicht',tab.rows.slice(0,4));
    check(tab.rows.filter(r=>/ Bot$/i.test(r[0])).length===17,'Roboter-Rivalen sind als „Bot“ markiert',tab.rows.filter(r=>/ Bot$/i.test(r[0])).length);
    const bots=await t.p.evaluate(()=>{const w=__T.wk.no(),a=__T.wk.bots(w,.3),b=__T.wk.bots(w,.7),c=__T.wk.bots(w,1),c2=__T.wk.bots(w,1),n=__T.wk.bots(w+1,1);return{mono:a.every((x,i)=>x.rr<=b[i].rr&&b[i].rr<=c[i].rr),same:JSON.stringify(c)===JSON.stringify(c2),neu:JSON.stringify(c)!==JSON.stringify(n),top:c.map(x=>x.rr).sort((x,y)=>y-x).slice(0,3)}});

@@ -127,6 +127,8 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Arsenal, Kamerafahrt zum Aufsatz (seit 0.46): Im Reiter „Aufsätze“ fährt `gFocCam` die Kamera der Garage (`gCam`, Grundstellung 2.5/1.42/2.5, Blick auf 0/.33/0) zum Blickpunkt des gewählten Platzes
   (`G.aAtt.k`); Blickpunkte baut `wpnFoc` in `gWpnMake` (`aModel.fp`, Koordinaten der Waffengruppe), Winkel, Blickhöhe und Abstand je Platz in `GFOC`. Selbstdrehen ist dabei aus, Ziehen setzt `G.gFman` (kein Zurückdrehen).
   Öffnen/Schließen des Arsenals und die Garage setzen die Kamera zurück (`gFocReset`) – wer `gCam` sonst irgendwo bewegt, muss das ebenso tun. Geprüft in `tests/aufsatzkamera.js` (Test-Kopie mit Zugang `window.__AK`).
+- Liga-Preise (seit 0.49): Die Kisten der Preise (`WKREW`) stehen als 3D-Bild da – `wkChest(k)` holt über `thSw('x',k,…)` ein Vorschaubild der Blender-Kiste (`thObj` Art `x`: `bx3Crate` mit eigenen Leuchtmaterialien `TH.GL`, nie `B3.GL` – das gehört der Kistenöffnung).
+  Vorschaubilder entstehen auch im Menü (`render3D` ruft `thRender`, solange `TH.q` nicht leer ist und kein Match läuft). Geprüft in `tests/belohnung.js` (Abschnitt 19).
 - Hauptmenü: Die linke Spalte klebt oben (`position:sticky`), damit sie neben der hohen Match-Auswahl im Bild bleibt; geprüft in `tests/anzeige.js` (Abschnitt 6).
 - Shop (seit 0.44): Vorschaubilder (`thSw`, Schlange `TH.q`, gezeichnet in `thRender`) – scheitert eines, versucht `thFail` es nach 1,5 und 3 s noch einmal (Aufruf gemerkt in `TH.arg`),
   erst danach bleibt der große Platzhalter (`TH.c[k]=''`). Namen in Kacheln stecken in `.gnw` (eigener Container) und richten ihre Schrift nach der Kachelbreite (`cqw`, Teiler = längstes Wort aller

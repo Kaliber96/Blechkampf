@@ -1,6 +1,6 @@
 # Änderungsprotokoll
 
-## 0.49.0-beta – Hüte aus Blender, Stufe 1: Hüte 1–9
+## 0.49.0-beta – Hüte aus Blender (Stufe 1: Hüte 1–9) und echte 3D-Kisten bei den Liga-Preisen
 
 **Anlass:** Kaliber96: „mach weiter bis alles 3d gerendert ist“, „weiter mit rendern“. Nach Kisten, Waffen, Raketen und Roboterteilen kommen jetzt die Hüte dran – in drei Stufen
 (0.49: Hüte 1–9, 0.50: Hüte 10–18, 0.51: Hüte 19–27), jede einzeln getestet und veröffentlicht.
@@ -13,6 +13,13 @@
 - Rückfall: Fehlt der Datenblock, baut jeder Hut seine alte Form. Fehlt nur ein Teil, nimmt genau dieser Hut die alte Form, und die Konsole meldet einmal „Hutteil fehlt“. Die alten Formen bleiben im Code.
 - Die Spiel-Datei wächst um rund 145 KB auf 5,6 MB. Die Grenze in `kistenmodelle.js`, `raketenmodelle.js` und `robotermodelle.js` steht deshalb jetzt bei 5,9 statt 5,6 MB (bewusst angehoben, die Datei bleibt eine einzige Datei ohne Nachladen).
 - Die Hüte 10–27 sind unverändert (alte Formen) und kommen in 0.50 und 0.51.
+
+**Liga-Preise mit 3D-Kisten** (Wunsch Kaliber96: „beim Ranking bei Liga … bei den Preisgeldern Truhen hinmachen, statt mit Text eine Megakiste – und das cool 3D detailliert“)
+- In der Wochenliga (Reiter „Liga“) zeigt jedes Preisfeld die Kiste jetzt als 3D-Bild statt als Text: Platz 1 die Mega-Kiste, Platz 2 die Große Kiste, Platz 3 die Blechkiste.
+  Es sind die Blender-Kisten aus der Kistenöffnung (mit Beschlägen, Zeichen und Edelstein), schräg von oben, der Deckel einen Spalt offen, innen Licht in der Farbe der Kiste.
+  Dahinter leuchtet ein Schein in der Farbe des Platzes (Gold, Silber, Bronze), die Kiste schwebt leicht (ruht bei „Bewegung reduzieren“). Die Kiste von Platz 1 ist etwas größer. Münzen und Juwelen stehen darunter in einer Zeile.
+- Auch das Fenster nach dem Wochenwechsel („Wochenliga beendet“) zeigt die gewonnene Kiste als 3D-Bild in einer Karte mit Rand in der Platzfarbe, daneben Münzen und Juwelen.
+- Die Bilder macht das Vorschaubild-System des Shops (neue Art `x` = Kiste in `thObj`); damit sie auch im Hauptmenü entstehen, malt das Spiel außerhalb des Matches wartende Vorschaubilder in jedem Bild (`render3D`). Ohne 3D-Grafik bleibt die gezeichnete Kiste.
 
 **Beim Anschauen der Bilder gefunden und behoben (vor der Veröffentlichung)**
 - Krone: Beim Zusammenfügen der Eckpunkte wurden die Zacken verwechselt (derselbe Zähler in verschiedenen Teilen); das gab eine schwarze Fläche im Inneren der Krone. Behoben – keine Kante ist jetzt länger als 9,8 cm.
