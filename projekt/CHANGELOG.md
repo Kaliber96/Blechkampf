@@ -1,5 +1,27 @@
 # Änderungsprotokoll
 
+## 0.46.0-beta – Arsenal: Kamera fährt zum gewählten Aufsatz
+
+**Anlass:** Versprochen für 0.46 („Arsenal: Kamera fährt zum gewählten Aufsatz – Visier, Lauf/Mündung, Magazin, Griff“).
+
+**Was sich ändert**
+- Im Arsenal, Reiter **„Aufsätze“**: Tippt man einen Aufsatz an, fährt die Kamera weich nah an die Stelle, an der er sitzt – Visier oben, Lauf/Mündung vorne, Magazin unten, Griff unten vorn.
+  Die Waffe hört auf, sich selbst zu drehen, und wendet die passende Seite zur Kamera (Visier leicht von hinten oben, Mündung schräg von vorn, Magazin und Griff von der Seite und etwas von unten).
+- Ein anderer Aufsatz am selben Platz: Die Waffe bleibt in ihrer Drehung (vorher sprang sie bei jedem neuen Aufsatz in die Ausgangsdrehung zurück und drehte sich ein Stück).
+- Ziehen dreht die Waffe weiterhin von Hand; danach bleibt sie so stehen, bis man einen anderen Platz wählt.
+- Zurück zu „Waffen“, „Panzer“ oder „Spezial“, eine andere Waffe wählen oder das Arsenal schließen: Die Kamera fährt zurück bzw. steht beim nächsten Öffnen wieder in der Grundstellung.
+- Am PC steht der Aufsatz in der Mitte der Fläche neben dem Kasten, hochkant am Handy in der Mitte über dem Kasten.
+
+**Geprüft**
+- `tests/aufsatzkamera.js` (neu, 34 Prüfungen, PC 1280×720 und Handy hochkant 390×780): alle acht Arsenal-Waffen außer Blaster × Visier, Lauf, Magazin, Griff – der Aufsatz steht nah in der Mitte der freien Fläche, die Kamera ist näher dran, die Waffe steht still;
+  keine Sprungdrehung bei anderem Aufsatz am selben Platz; Ziehen mit der Maus dreht von Hand und bleibt; Rückfahrt bei „Waffen“ und „Panzer“; Schließen und neu Öffnen beginnt in der Grundstellung, der Shop danach auch; Blaster ohne Fahrt; keine Fehlermeldungen.
+  Der erste Lauf mit festen Wartezeiten schlug am PC elfmal fehl – nicht wegen falscher Lage, sondern weil der Testbrowser ohne Grafikkarte langsam rechnet und die Fahrt nach 1,6 s noch nicht fertig war. Der Test wartet seitdem, bis die Kamera angekommen ist.
+- Fotos angesehen (PC und hochkant): M4A1, Glock, Pump-Schrotflinte, Scharfschützengewehr mit allen vier Plätzen; erster Abstand war zu nah (nur das Teil im Bild), danach weiter weg gestellt.
+- Vor dem Veröffentlichen gefunden und behoben: Schloss man das Arsenal, während die Kamera nah dran war, hätte das nächste Öffnen kurz nah am alten Teil begonnen (der Reiter bleibt gemerkt). Jetzt setzen Öffnen und Schließen die Kamera zurück.
+- GESAMTTEST
+- Nicht geprüft: echte Handys und PCs; Ziehen mit dem Finger auf einem echten Touchscreen (im Testbrowser nur mit der Maus). `test:dienst` und `test:maus` nicht nötig (Online-Teil, Maus-Fangen und Esc unverändert).
+- Aufgefallen, nicht geändert (die Nahansicht macht es jetzt sichtbar): Der Vordergriff an Glock und Desert Eagle hängt unter dem Lauf etwas in der Luft; die Pump-Schrotflinte bekommt mit „Trommelmagazin“ eine Trommel, obwohl sie kein Magazin hat.
+
 ## 0.45.2-beta – Wochenaufgaben und neuer Intro-Film mit Wiese, Bergen und Wasser
 
 **Anlass:** Kaliber96: „Mach noch weekly quest die länger dauern für mehr Cash“ und „kannst weiter machen mit Blender“ (der Intro-Film mit Landschaft war seit 0.43.1 vorbereitet).

@@ -101,6 +101,9 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   `frMe` schickt die eigene Version mit (`v`). Geprüft in `tests/online.js` (12b; dort überhört Bens Spiel die Anfrage über `FR.peer.emit`).
 - Bühne für Waffen und Skins (seit 0.35): Sonnenuntergang mit Sonne (`GLK.sunM`, in den Strahlen-Gruppen), Gitterboden und Bergen; `__T.sk.buehne()` meldet `sonne`.
   Der Testbrowser rendert ohne Grafikkarte in niedriger Stufe – für Fotos wie auf echten Geräten `L.open({txs:2})`.
+- Arsenal, Kamerafahrt zum Aufsatz (seit 0.46): Im Reiter „Aufsätze“ fährt `gFocCam` die Kamera der Garage (`gCam`, Grundstellung 2.5/1.42/2.5, Blick auf 0/.33/0) zum Blickpunkt des gewählten Platzes
+  (`G.aAtt.k`); Blickpunkte baut `wpnFoc` in `gWpnMake` (`aModel.fp`, Koordinaten der Waffengruppe), Winkel, Blickhöhe und Abstand je Platz in `GFOC`. Selbstdrehen ist dabei aus, Ziehen setzt `G.gFman` (kein Zurückdrehen).
+  Öffnen/Schließen des Arsenals und die Garage setzen die Kamera zurück (`gFocReset`) – wer `gCam` sonst irgendwo bewegt, muss das ebenso tun. Geprüft in `tests/aufsatzkamera.js` (Test-Kopie mit Zugang `window.__AK`).
 - Hauptmenü: Die linke Spalte klebt oben (`position:sticky`), damit sie neben der hohen Match-Auswahl im Bild bleibt; geprüft in `tests/anzeige.js` (Abschnitt 6).
 - Shop (seit 0.44): Vorschaubilder (`thSw`, Schlange `TH.q`, gezeichnet in `thRender`) – scheitert eines, versucht `thFail` es nach 1,5 und 3 s noch einmal (Aufruf gemerkt in `TH.arg`),
   erst danach bleibt der große Platzhalter (`TH.c[k]=''`). Namen in Kacheln stecken in `.gnw` (eigener Container) und richten ihre Schrift nach der Kachelbreite (`cqw`, Teiler = längstes Wort aller
