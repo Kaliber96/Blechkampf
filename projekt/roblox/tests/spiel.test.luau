@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "Regeln", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "Regeln", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Karten", "Spielstand", "Kampf" } do modul("server/" .. n, sv) end
@@ -250,6 +250,221 @@ local function blitz(k: any)
 	for _, f in Kampf.liste do f.punkte = 0 end
 	k.hp = k.maxHp
 	fehlerZeigen("Blitz-Regeln")
+end
+
+-- Klassik (R-0.4): jede Wirkung einzeln, mit den echten Wegen (Fähigkeit setzen → aufstellen → Schaden)
+local granaten = 0
+local function klassik(k: any)
+	local P = R.PERKS
+	local Waffe = geladen["client/Waffe"]
+	local alt = Waffe.granate
+	Waffe.granate = function(...)
+		granaten += 1
+		return alt(...)
+	end
+	local gross = false
+	for _, kk in D.KARTEN do
+		if kk.n == standLetzt.karte and kk.big then gross = true end
+	end
+	local nurBlaster = true
+	for _, f in Kampf.liste do
+		if f.wi ~= 1 then nurBlaster = false end
+	end
+	pruefe("Klassik: Runde 1, normal große Karte, alle mit dem Blaster, Ziel 5 Rundensiege", standLetzt.runde == 1 and not gross and nurBlaster and standLetzt.ziel == 5, standLetzt.karte)
+	local bots = {}
+	for _, f in Kampf.liste do
+		if f.bot then table.insert(bots, f) end
+	end
+	local a, b, c = bots[1], bots[2], bots[3]
+	if not a or not b or not c then
+		pruefe("Klassik: drei Bots da", false)
+		return
+	end
+	-- Niemand soll dazwischenfunken: alle gelähmt (gelähmte Bots denken und schießen nicht)
+	local function ruhe()
+		for _, f in Kampf.liste do f.stunBis = M.jetzt() + 999 end
+	end
+	local function mit(f: any, ups: any, pos: any?)
+		f.ups = ups
+		Kampf.aufstellen(f, pos or (f.wurzel and f.wurzel.Position) or f.totPos or M.Vector3.new(0, 3, 0))
+		f.schutzBis = 0
+		f.stunBis = M.jetzt() + 999
+	end
+	ruhe()
+	-- Schild
+	mit(a, {})
+	mit(b, { shield = 1 })
+	local hp = b.hp
+	Kampf.schaden(b, 10, a, false, nil, { salve = 7 })
+	Kampf.schaden(b, 10, a, false, nil, { salve = 7 })
+	pruefe("Schild: hält den ganzen ersten Schuss ab", b.hp == hp and b.schildDa == false, b.hp)
+	Kampf.schaden(b, 10, a, false, nil, { salve = 8 })
+	pruefe("Schild: der nächste Schuss trifft, Schild lädt 6,5 s", b.hp == hp - 10 and math.abs(b.schildAb - M.jetzt() - 6.5) < 0.01, b.schildAb - M.jetzt())
+	b.schildAb = 0
+	M.lauf(0.3)
+	pruefe("Schild: ist nach der Ladezeit wieder da (Anzeige an der Figur)", b.schildDa == true and b.figur:GetAttribute("Schild") == true)
+	mit(b, { shield = 2 })
+	Kampf.schaden(b, 10, a, false, nil, { salve = 9 })
+	pruefe("Schild Stufe 2: lädt in 5 s", math.abs(b.schildAb - M.jetzt() - 5) < 0.01, b.schildAb - M.jetzt())
+	-- Ausweichen
+	mit(b, { dodge = 2 })
+	pruefe("Ausweichchip: 8 % je Stufe", math.abs(b.werte.p.dodge - 0.16) < 1e-9, b.werte.p.dodge)
+	b.werte.p.dodge = 1
+	hp = b.hp
+	Kampf.schaden(b, 10, a, false)
+	local ausgewichen = b.hp == hp
+	Kampf.schaden(b, 10, a, false, nil, { fest = true })
+	pruefe("Ausweichen: Treffer verpufft, Kettenblitz trifft trotzdem", ausgewichen and b.hp == hp - 10, b.hp)
+	-- Schwachstelle und Letztes Aufbäumen
+	mit(b, {})
+	mit(a, { crit = 2, lastst = 1 })
+	pruefe("Schwachstelle: 15 % je Stufe", math.abs(a.werte.p.crit - 0.3) < 1e-9)
+	a.werte.p.crit = 1
+	hp = b.hp
+	Kampf.schaden(b, 10, a, false)
+	local nachKrit = b.hp
+	a.werte.p.crit = 0
+	a.hp = a.maxHp * 0.2
+	Kampf.schaden(b, 10, a, false)
+	pruefe("Schwachstelle doppelt, Letztes Aufbäumen +35 % unter 30 % Leben", nachKrit == hp - 20 and math.abs(nachKrit - b.hp - 13.5) < 1e-6, (hp - nachKrit) .. " / " .. (nachKrit - b.hp))
+	-- Phönix
+	mit(a, {})
+	mit(b, { phoenix = 1 })
+	Kampf.schaden(b, 9999, a, false)
+	local steht = b.lebt and math.abs(b.hp - 40) < 1e-6
+	Kampf.schaden(b, 9999, a, false)
+	pruefe("Phönix: einmal mit 40 % wieder aufstehen, beim zweiten Mal nicht", steht and not b.lebt, tostring(steht))
+	-- Stacheln und Vampirkern
+	mit(b, { thorns = 1 })
+	mit(a, { leech = 1 })
+	a.hp = 50
+	Kampf.schaden(b, 10, a, false)
+	pruefe("Stachelpanzer wirft 20 % zurück, Vampirkern heilt 10 %", math.abs(a.hp - (50 - 2 + 1)) < 1e-6 and math.abs(b.hp - 90) < 1e-6, a.hp)
+	-- Gift, Frost, Lähmung, Rückstoß
+	mit(a, { poison = 1, slow = 1, knock = 1 })
+	mit(b, {})
+	b.stunBis = 0
+	Kampf.tempo(b)
+	local tempoVor = b.hum.WalkSpeed
+	local vVor = b.wurzel.AssemblyLinearVelocity
+	Kampf.schaden(b, 10, a, false, nil, { fx = true })
+	local stoss = (b.wurzel.AssemblyLinearVelocity - vVor).Magnitude
+	pruefe("Frostmunition: Gegner 1,5 s um 40 % langsamer", math.abs(b.hum.WalkSpeed - tempoVor * 0.6) < 1e-6 and b.figur:GetAttribute("Tempo") == 0.6 and math.abs(b.langsamBis - M.jetzt() - 1.5) < 0.01, b.hum.WalkSpeed)
+	pruefe("Rückstoß: Treffer schleudert den Gegner weg (17,5 Studs/s)", math.abs(stoss - 17.5) < 0.01, stoss)
+	b.stunBis = M.jetzt() + 999
+	hp = b.hp
+	M.lauf(1.2)
+	pruefe("Säurekugeln: ätzen nach (1,5 Schaden je halbe Sekunde)", b.gift ~= nil and math.abs((hp - b.hp) - 3) < 1e-6, hp - b.hp)
+	M.lauf(2.5)
+	pruefe("Säurekugeln: nach 3 s vorbei, insgesamt 7,5 Schaden", b.gift == nil and math.abs((hp - b.hp) - 7.5) < 1e-6, hp - b.hp)
+	mit(a, { stun = 1 })
+	a.werte.p.stun = 1
+	mit(b, {})
+	b.stunBis = 0
+	Kampf.schaden(b, 5, a, false, nil, { fx = true })
+	pruefe("Schockkugeln: Gegner 0,6 s gelähmt", math.abs(b.stunBis - M.jetzt() - 0.6) < 0.01 and b.hum.WalkSpeed == 0 and b.figur:GetAttribute("Tempo") == 0, b.hum.WalkSpeed)
+	-- Sanitäter und Adrenalin
+	mit(a, { medkit = 1, adren = 2 })
+	mit(b, {})
+	a.hp = 40
+	Kampf.schaden(b, 9999, a, false)
+	pruefe("Sanitäter +30 Leben, Adrenalin 6 s (Stufe 2) schneller", a.hp == 70 and math.abs(a.adrenBis - M.jetzt() - 6) < 0.01 and a.figur:GetAttribute("Feuer") == 1.3, a.hp)
+	-- Letzter Knall
+	mit(b, { dbomb = 1 })
+	mit(c, {}, b.wurzel.Position + M.Vector3.new(2, 0, 0))
+	hp = c.hp
+	Kampf.schaden(b, 9999, a, false)
+	pruefe("Letzter Knall: Explosion trifft, wer danebensteht", c.hp < hp - 20, hp - c.hp)
+	-- Kanonenkugel: jeder 6. Schuss dreifach
+	mit(a, { bigshot = 1 })
+	local faktoren = {}
+	for i = 1, 12 do
+		local _, mal = Kampf.salve(a)
+		faktoren[i] = mal
+	end
+	pruefe("Kanonenkugel: jeder 6. Schuss dreifach", faktoren[6] == 3 and faktoren[12] == 3 and faktoren[5] == 1 and faktoren[7] == 1)
+	-- Koloss und Winzling: Größe und Leben der Figur
+	mit(a, { giant = 1 })
+	mit(b, { tiny = 1 })
+	pruefe("Koloss ist größer (155 Leben), Winzling kleiner (80 Leben)", math.abs(a.wurzel.Size.X - 2.6 * 29 / 22) < 1e-6 and a.maxHp == 155 and math.abs(b.wurzel.Size.X - 2.6 * 17 / 22) < 1e-6 and b.maxHp == 80, a.wurzel.Size.X .. " / " .. b.wurzel.Size.X)
+	-- Minenleger (beim Spieler): erste Mine nach 3 s, scharf nach 0,8 s, geht bei Gegnern hoch
+	mit(a, {})
+	mit(b, {})
+	mit(c, {})
+	mit(k, { mines = 1, gren = 1 })
+	k.hp = 1e6
+	-- ein Gegner steht 8 Studs daneben in Sicht (Ziel für die Granaten, aber außerhalb der Minen), die anderen weit weg
+	local neben = k.wurzel.Position + M.Vector3.new(8, 0, 0)
+	for _, v in { M.Vector3.new(8, 0, 0), M.Vector3.new(-8, 0, 0), M.Vector3.new(0, 0, 8), M.Vector3.new(0, 0, -8) } do
+		if Kampf.sicht(k.wurzel.Position, k.wurzel.Position + v) then
+			neben = k.wurzel.Position + v
+			break
+		end
+	end
+	local function weg()
+		mit(a, {}, neben)
+		for i, f in { b, c } do mit(f, {}, k.wurzel.Position + M.Vector3.new(0, 60 + i * 6, 0)) end
+		for _, f in { a, b, c } do
+			f.wurzel.Anchored = true
+			f.hp = 1e6
+		end
+	end
+	weg()
+	M.lauf(2.4)
+	local frueh = #Kampf.minen
+	M.lauf(1.2)
+	pruefe("Minenleger: erste Mine nach 3 s", frueh == 0 and #Kampf.minen == 1 and Kampf.minen[1].teil.Parent ~= nil, frueh .. " → " .. #Kampf.minen)
+	pruefe("Granatwerfer: wirft von selbst (erste Granate nach 2,5 s)", granaten >= 1, granaten)
+	if #Kampf.minen >= 1 then
+		local m = Kampf.minen[1]
+		local teil = m.teil
+		M.lauf(1)
+		mit(b, {}, m.pos + M.Vector3.new(1, 2.2, 0))
+		b.hp = 100
+		M.lauf(0.3)
+		pruefe("Mine: geht hoch, wenn ein Gegner draufläuft (bis 38 Schaden), und ist dann weg", b.hp < 100 and b.hp >= 62 and table.find(Kampf.minen, m) == nil and teil.Parent == nil, 100 - b.hp)
+	end
+	weg()
+	M.lauf(30)
+	local eigene = 0
+	for _, m in Kampf.minen do
+		if m.von == k then eigene += 1 end
+	end
+	pruefe("Minen: höchstens 4 gleichzeitig, Granaten kommen weiter", eigene <= 4 and eigene >= 3 and granaten >= 4, eigene .. " Minen, " .. granaten .. " Granaten")
+	-- Spieler: Sprünge in der Luft und Raketenstiefel
+	mit(k, { jump = 1, boots = 2 })
+	k.stunBis = 0
+	Kampf.tempo(k)
+	M.lauf(0.2)
+	local hum, wurzel = k.hum, k.wurzel
+	pruefe("Sprungfedern: Spieler hat 2 Sprünge und springt höher", Waffe.w.spruenge == 2 and math.abs(hum.JumpHeight - 3.85 * 1.15 ^ 2) < 1e-6, hum.JumpHeight)
+	taste(true, nil, M.Enum.KeyCode.LeftShift)
+	M.lauf(0.2)
+	pruefe("Raketenstiefel: Sprint 1,95-fach statt 1,3-fach", math.abs(hum.WalkSpeed - 16.9 * (1.3 + 0.65)) < 1e-6, hum.WalkSpeed / 16.9)
+	taste(false, nil, M.Enum.KeyCode.LeftShift)
+	hum.Jump = true
+	M.lauf(0.06)
+	wurzel.AssemblyLinearVelocity = M.Vector3.new(0, -5, 0)
+	UIS.JumpRequest:Fire() -- die noch gehaltene Taste direkt nach dem Absprung zählt nicht
+	local zuFrueh = wurzel.AssemblyLinearVelocity.Y
+	M.lauf(0.3)
+	wurzel.AssemblyLinearVelocity = M.Vector3.new(0, -5, 0)
+	UIS.JumpRequest:Fire()
+	local hoch = wurzel.AssemblyLinearVelocity.Y
+	M.lauf(0.35)
+	wurzel.AssemblyLinearVelocity = M.Vector3.new(0, -5, 0)
+	UIS.JumpRequest:Fire()
+	pruefe("Doppelsprung: ein Sprung in der Luft, kein zweiter, gehaltene Taste zählt nicht doppelt", zuFrueh == -5 and hoch > 20 and wurzel.AssemblyLinearVelocity.Y == -5, zuFrueh .. " / " .. hoch)
+	M.lauf(0.4)
+	fehlerZeigen("Klassik-Fähigkeiten")
+	-- Aufräumen: alle wieder ohne Fähigkeiten und mit vollem Leben, Minen weg
+	Kampf.minenWeg()
+	for _, f in table.clone(Kampf.liste) do
+		f.ups = {}
+		Kampf.aufstellen(f, (f.wurzel and f.wurzel.Position) or f.totPos or M.Vector3.new(0, 3, 0))
+		f.k, f.d, f.t, f.serie, f.bs = 0, 0, 0, 0, 0
+	end
+	Waffe.granate = alt
 end
 
 -- Spielgefühl (R-0.2): Startschutz, Ducken, Rutschen, Rückstoß, Kopfschuss, Richtungsanzeige
@@ -533,9 +748,9 @@ local function festPruefen()
 		end
 	end
 end
-for _ = 1, 16 do
+for _ = 1, 20 do
 	local offen = 0
-	for _, m in { "dm", "tdm", "gg", "bz", "zm" } do
+	for _, m in { "dm", "tdm", "gg", "bz", "kl", "zm" } do
 		if not gespielt[m] then offen += 1 end
 	end
 	if offen == 0 then break end
@@ -580,11 +795,60 @@ for _ = 1, 16 do
 		blitz(k)
 		taste(true, M.Enum.UserInputType.MouseButton1)
 	end
+	-- Klassik: Runden beobachten
+	local kl = { runden = {} :: { any }, karten = {} :: { [string]: boolean }, mehr = 0, wahlen = 0, falschAnzahl = 0, gewaehlt = 0, letzteRunde = 0, lebend = 99, meinePunkte = 0, grossKarte = 0, gleicheKarte = 0, letzteKarte = "", erste = nil :: any, zeitAus = false }
+	if echt == "kl" then
+		taste(false, M.Enum.UserInputType.MouseButton1)
+		klassik(k)
+		taste(true, M.Enum.UserInputType.MouseButton1)
+		k = Kampf.von(ich)
+		t0 = M.jetzt()
+	end
+	local function klSehen()
+		local s = standLetzt
+		if s.modus ~= "kl" or s.phase ~= "spiel" then return end
+		if s.runde ~= kl.letzteRunde then
+			kl.letzteRunde = s.runde
+			kl.lebend = 99
+			if s.karte == kl.letzteKarte then kl.gleicheKarte += 1 end
+			kl.letzteKarte = s.karte
+			for _, kk in D.KARTEN do
+				if kk.n == s.karte and kk.big then kl.grossKarte += 1 end
+			end
+			kl.wahlOffen = true
+		end
+		if s.klPhase == "kampf" then
+			local n = 0
+			for _, f in Kampf.liste do
+				if f.lebt then n += 1 end
+			end
+			if n > kl.lebend then kl.mehr += 1 end
+			kl.lebend = n
+		end
+		if Gui.eigeneText.Text ~= "" then kl.anzeige = Gui.eigeneText.Text end
+		local f = Kampf.von(ich)
+		if s.klPhase == "wahl" and s.klWahl and kl.wahlOffen and f then
+			kl.wahlOffen = false
+			kl.wahlen += 1
+			-- Sieger der Runde: 3 Karten, sonst 4
+			local soll = if f.punkte > kl.meinePunkte then 3 else 4
+			kl.meinePunkte = f.punkte
+			if #s.klWahl ~= soll then kl.falschAnzahl += 1 end
+			if not kl.erste then
+				-- beim ersten Mal über die Karte auf dem Bildschirm wählen
+				kl.erste = { id = s.klWahl[2].id, sichtbar = Gui.wahlFenster.Visible, karten = #Gui.wahlKarten(), titel = Gui.wahlKarten()[2]:FindFirstChild("Titel").Text, name = s.klWahl[2].n }
+				Gui.wahlKarten()[2].Activated:Fire()
+			else
+				Aktion:FireServer("perk", 1)
+			end
+		end
+	end
 	local schritt = 0
-	while standLetzt.phase == "spiel" and M.jetzt() - t0 < (if echt == "zm" then 240 else 520) do
+	while standLetzt.phase == "spiel" and M.jetzt() - t0 < (if echt == "zm" then 240 elseif echt == "kl" then 3000 else 520) do
 		-- Zombies: Der Test-Spieler steht still; damit er mehrere Wellen sieht, hat er 150 s lang riesige Lebenspunkte
 		M.lauf(2, function()
 			zielen()
+			if echt == "kl" then klSehen() end
 			if echt == "zm" and M.jetzt() - t0 >= 150 then
 				local f = Kampf.von(ich)
 				if f and f.hp > 1000 then f.hp = 100 end
@@ -634,6 +898,28 @@ for _ = 1, 16 do
 		dauer = M.jetzt() - t0
 	else
 		print("    " .. zeile)
+		if echt == "kl" then
+			local beste, bester = 0, nil
+			for _, e in standLetzt.tafel do
+				if e.punkte > beste then beste, bester = e.punkte, e.name end
+			end
+			pruefe("Klassik: endet, sobald jemand 5 Runden gewonnen hat", beste == 5 and standLetzt.sieger == bester, tostring(bester) .. " mit " .. beste .. " nach " .. kl.letzteRunde .. " Runden, " .. math.floor(dauer) .. " s")
+			pruefe("Klassik: in einer Runde steht niemand wieder auf", kl.mehr == 0, kl.mehr)
+			pruefe("Klassik: jede Runde eine andere, normal große Karte", kl.gleicheKarte == 0 and kl.grossKarte == 0 and kl.letzteRunde >= 5, kl.letzteRunde .. " Runden")
+			pruefe("Klassik: nach jeder Runde Karten zur Wahl – 3 für den Sieger, 4 für die anderen", kl.wahlen >= kl.letzteRunde - 1 and kl.wahlen >= 4 and kl.falschAnzahl == 0, kl.wahlen .. " Wahlen, " .. kl.falschAnzahl .. " falsch")
+			local e1 = kl.erste
+			pruefe("Klassik: Karten erscheinen auf dem Bildschirm und lassen sich antippen", e1 ~= nil and e1.sichtbar and e1.karten >= 3 and e1.titel == e1.name and kk ~= nil and (kk.ups[e1.id] or 0) >= 1, e1 and (e1.name .. " sichtbar=" .. tostring(e1.sichtbar) .. " karten=" .. e1.karten .. " titel=" .. tostring(e1.titel) .. " stufe=" .. tostring(kk and kk.ups[e1.id])))
+			local summe, passt = 0, true
+			for _, f in Kampf.liste do
+				local n = 0
+				for _, st in f.ups do n += st end
+				if f == kk then summe = n end
+				-- jeder hat je gespielter Wahl genau eine Fähigkeit bekommen (auch Bots und der Gast, der nie tippt)
+				if n ~= kl.wahlen then passt = false end
+			end
+			pruefe("Klassik: jeder bekommt je Runde eine Fähigkeit (Bots wählen selbst, ohne Tippen gilt nach 30 s die erste Karte)", passt and summe == kl.wahlen, summe .. " Fähigkeiten nach " .. kl.wahlen .. " Wahlen")
+			pruefe("Klassik: eigene Fähigkeiten stehen in der Anzeige", e1 ~= nil and string.find(kl.anzeige or "", e1.name, 1, true) ~= nil, kl.anzeige)
+		end
 		if echt == "bz" then
 			local beste = 0
 			for _, e in standLetzt.tafel do beste = math.max(beste, e.punkte) end
@@ -654,7 +940,7 @@ end
 local anzahl = 0
 for _ in gespielt do anzahl += 1 end
 pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
-pruefe("Alle fünf Spielarten gespielt", anzahl == 5, anzahl .. " Spielarten in " .. matches .. " Matches")
+pruefe("Alle sechs Spielarten gespielt", anzahl == 6, anzahl .. " Spielarten in " .. matches .. " Matches")
 pruefe("Spieler trifft und erzielt Abschüsse (Schaden kommt beim Server an)", abschuesse > 0 and schadenSumme > 0, abschuesse .. " Abschüsse, " .. math.floor(schadenSumme) .. " Schaden")
 pruefe("Bots und Zombies hängen kaum fest (höchstens 1 Fall je 100 Lauf-Sekunden)", festFaelle <= math.max(2, laufSekunden / 100), festFaelle .. " Fälle in " .. laufSekunden .. " Lauf-Sekunden")
 

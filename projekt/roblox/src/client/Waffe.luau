@@ -93,6 +93,62 @@ function W.zahl(pos: Vector3, schaden: number, krit: boolean)
 	Debris:AddItem(anker, 0.8)
 end
 
+-- Schwebendes Wort am Treffpunkt (Ausgewichen, Schild, Phönix, Gelähmt)
+function W.wort(pos: Vector3, was: string, farbe: Color3?)
+	local anker = Instance.new("Part")
+	anker.Anchored = true
+	anker.CanCollide = false
+	anker.CanQuery = false
+	anker.Transparency = 1
+	anker.Size = Vector3.new(0.2, 0.2, 0.2)
+	anker.Position = pos + Vector3.new(0, 2.6, 0)
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromOffset(200, 36)
+	b.AlwaysOnTop = true
+	b.LightInfluence = 0
+	b.MaxDistance = 220
+	b.Parent = anker
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.GothamBold
+	t.Text = was
+	t.TextSize = 20
+	t.TextColor3 = farbe or Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.3
+	t.Parent = b
+	anker.Parent = effekte()
+	TweenService:Create(anker, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = anker.Position + Vector3.new(0, 2, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(anker, 1)
+end
+
+-- Granate des Granatwerfers: fliegt im Bogen zum Ziel (die Explosion meldet der Server danach)
+function W.granate(von: Vector3, nach: Vector3, sek: number)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Shape = Enum.PartType.Ball
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(180, 107, 255)
+	p.Size = Vector3.new(0.9, 0.9, 0.9)
+	p.Position = von
+	p.Parent = effekte()
+	local t0 = os.clock()
+	local lauf: RBXScriptConnection
+	lauf = game:GetService("RunService").Heartbeat:Connect(function()
+		local f = math.clamp((os.clock() - t0) / sek, 0, 1)
+		if f >= 1 or not p.Parent then
+			lauf:Disconnect()
+			p:Destroy()
+			return
+		end
+		p.Position = von:Lerp(nach, f) + Vector3.new(0, math.sin(f * math.pi) * 7, 0)
+	end)
+end
+
 -- Leuchtspur von a nach b
 function W.spur(a: Vector3, b: Vector3, farbe: Color3?)
 	local l = (b - a).Magnitude
@@ -244,7 +300,10 @@ local function schiessen()
 	local c = figur()
 	if not w or not cam or not c then return end
 	local jetzt = os.clock()
-	if W.laedt or jetzt - letzterSchuss < 1 / w.rate then return end
+	local c0: any = c
+	local feuer = tonumber(c0:GetAttribute("Feuer")) or 1 -- Adrenalin: 1,3-fach
+	if (tonumber(c0:GetAttribute("Tempo")) or 1) <= 0 then return end -- gelähmt
+	if W.laedt or jetzt - letzterSchuss < 1 / (w.rate * feuer) then return end
 	if W.ammo <= 0 then
 		if jetzt - letzterSchuss > 0.4 then
 			letzterSchuss = jetzt
@@ -275,6 +334,9 @@ local function schiessen()
 				local rad = streu * (0.55 + math.random() * 0.45)
 				wx, wy = math.cos(ang) * rad, math.sin(ang) * rad
 			end
+		elseif (w.faecher or 0) > 0 and w.count > 1 then
+			-- Klassik mit mehreren Kugeln: gleichmäßiger Fächer nebeneinander
+			wx = ((i - 1) / (w.count - 1) - 0.5) * w.faecher
 		else
 			local ang, rad = math.random() * math.pi * 2, streu * math.sqrt(math.random())
 			wx, wy = math.cos(ang) * rad, math.sin(ang) * rad

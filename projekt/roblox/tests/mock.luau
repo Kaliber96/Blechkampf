@@ -163,7 +163,7 @@ local function signal()
 	return s
 end
 local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
+	CharacterAdded = true, JumpRequest = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
 
 -- ---------- Instanzen ----------
@@ -300,6 +300,13 @@ function METH.PivotTo(s, c)
 		end
 	end
 	w._p.CFrame = c
+end
+function METH.SetAttribute(s: any, n: string, v: any)
+	s._a = s._a or {}
+	s._a[n] = v
+end
+function METH.GetAttribute(s: any, n: string): any
+	return s._a and s._a[n]
 end
 function METH.SetNetworkOwner() end
 function METH.Move(s, v) s._p._lauf = v end

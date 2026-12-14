@@ -4,6 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 T=$(mktemp -d); L=${LUAU:-luau}
 sed 's/^local D = {}/local D = {}/' src/shared/Daten.luau > "$T/Daten.luau"
-sed 's/require(script.Parent.Daten)/require(".\/Daten")/' src/shared/Regeln.luau > "$T/Regeln.luau"
+cp src/shared/PerkDaten.luau "$T/PerkDaten.luau"
+sed 's/require(script.Parent.Daten)/require(".\/Daten")/; s/require(script.Parent.PerkDaten)/require(".\/PerkDaten")/' src/shared/Regeln.luau > "$T/Regeln.luau"
 { echo 'local D=require("./Daten") local R=require("./Regeln") local f=(function(...)'; cat tests/regeln.test.luau; echo 'end)(D,R) if f~=0 then error("Fehler") end'; } > "$T/t.luau"
 cd "$T" && "$L" t.luau; rc=$?; rm -rf "$T"; exit $rc

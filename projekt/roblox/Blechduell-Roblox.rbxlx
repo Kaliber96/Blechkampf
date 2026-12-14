@@ -1186,12 +1186,75 @@ return N
       </Item>
       <Item class="ModuleScript" referent="7">
         <Properties>
+          <string name="Name">PerkDaten</string>
+          <string name="Source"><![CDATA[-- Erzeugt von tools/perks.py aus Blechduell.html – nicht von Hand ändern.
+local P = {}
+P.GRUND = function(): any
+	return {maxHp=100,speed=270,rate=3.2,dmg=18,bspd=720,bsize=6,count=1,spread=0.14,range=1.1,bounce=0,ghost=0,explode=0,homing=0,leech=0,regen=0,dodge=0,shield=0,knock=0,crit=0,split=0,grenade=0,deathBomb=0,poison=0,slow=0,orbit=0,adren=0,thorns=0,lastst=0,pierce=0,stun=0,medkit=0,boots=0,armor=1,chain=0,mines=0,camper=0,bigshot=0,phoenix=0,radius=22,jumps=1,jumpV=430,mag=10,reload=1.5}
+end
+P.SELTEN = {c={n="Gewöhnlich",farbe="#a7b4c9",w=10},u={n="Ungewöhnlich",farbe="#5fd46a",w=7},r={n="Selten",farbe="#3ab0ff",w=5},e={n="Episch",farbe="#b46bff",w=2.2},l={n="Legendär",farbe="#ffb02e",w=1}}
+P.LISTE = {
+	{id="hp",n="Panzerplatten",d="+25 maximale Lebenspunkte",r="c",max=4,f=function(s: any) s.maxHp+=25 end},
+	{id="rate",n="Schnellfeuer",d="+18 % Feuerrate",r="c",max=3,f=function(s: any) s.rate*=1.18 end},
+	{id="dmg",n="Großkaliber",d="+15 % Schaden und dickere Kugeln",r="u",max=3,f=function(s: any) s.dmg*=1.15; s.bsize+=1.2 end},
+	{id="spd",n="Turbobeine",d="+10 % Laufgeschwindigkeit",r="c",max=3,f=function(s: any) s.speed*=1.1 end},
+	{id="bspd",n="Hochdrucklauf",d="+35 % Kugeltempo, dadurch mehr Reichweite",r="u",max=3,f=function(s: any) s.bspd*=1.35 end},
+	{id="regen",n="Selbstreparatur",d="Repariert 1,2 Lebenspunkte pro Sekunde",r="c",max=3,f=function(s: any) s.regen+=1.2 end},
+	{id="knock",n="Rückstoß",d="Treffer schleudern Gegner zurück",r="u",max=2,f=function(s: any) s.knock+=280 end},
+	{id="mag",n="Großes Magazin",d="+5 Schuss pro Magazin",r="c",max=3,f=function(s: any) s.mag+=5 end},
+	{id="rel",n="Schnelllader",d="Nachladen 30 % schneller",r="c",max=3,f=function(s: any) s.reload*=0.7 end},
+	{id="jump",n="Sprungfedern",d="Doppelsprung und höhere Sprünge",r="u",max=1,f=function(s: any) s.jumps+=1; s.jumpV*=1.15 end},
+	{id="multi",n="Doppellauf",d="+1 Kugel pro Schuss, −25 % Schaden",r="r",max=2,f=function(s: any) s.count+=1; s.dmg*=0.75 end},
+	{id="bounce",n="Abpraller",d="Kugeln prallen 2× öfter von Wänden ab",r="r",max=3,aus=true,f=function(s: any) s.bounce+=2 end},
+	{id="leech",n="Vampirkern",d="Heilt dich um 10 % deines Schadens",r="r",max=2,f=function(s: any) s.leech+=0.1 end},
+	{id="dodge",n="Ausweichchip",d="8 % Chance, einem Treffer auszuweichen",r="r",max=2,f=function(s: any) s.dodge+=0.08 end},
+	{id="shield",n="Energieschild",d="Blockt einen Treffer und lädt sich wieder auf",r="r",max=2,f=function(s: any) s.shield+=1 end},
+	{id="crit",n="Schwachstelle",d="15 % Chance auf doppelten Schaden",r="r",max=2,f=function(s: any) s.crit+=0.15 end},
+	{id="slow",n="Frostmunition",d="Treffer bremsen Gegner 1,5 s um 40 %",r="r",max=1,f=function(s: any) s.slow=1 end},
+	{id="poison",n="Säurekugeln",d="Treffer ätzen 3 s lang nach",r="r",max=2,f=function(s: any) s.poison+=3 end},
+	{id="dbomb",n="Letzter Knall",d="Riesige Explosion, wenn du fällst",r="r",max=1,f=function(s: any) s.deathBomb+=1 end},
+	{id="glass",n="Glaskanone",d="+40 % Schaden, −35 maximale Lebenspunkte",r="r",max=1,f=function(s: any) s.dmg*=1.4; s.maxHp=math.max(30,s.maxHp-35) end},
+	{id="giant",n="Koloss",d="+55 Lebenspunkte, aber größer und langsamer",r="r",max=2,f=function(s: any) s.maxHp+=55; s.radius+=7; s.speed*=0.88 end},
+	{id="tiny",n="Winzling",d="Kleiner und 20 % schneller, −20 Lebenspunkte",r="r",max=2,f=function(s: any) s.radius=math.max(14,s.radius-5); s.speed*=1.2; s.maxHp=math.max(30,s.maxHp-20) end},
+	{id="boom",n="Sprenggeschosse",d="Kugeln explodieren beim Aufprall",r="e",max=2,f=function(s: any) s.explode+=45 end},
+	{id="home",n="Zielsuchkopf",d="Kugeln biegen leicht zu Gegnern vor dir ab",r="e",max=2,aus=true,f=function(s: any) s.homing+=1 end},
+	{id="ghost",n="Geisterkugeln",d="Kugeln fliegen durch Wände, −30 % Schaden, je Wand −50 %",r="l",max=1,aus=true,f=function(s: any) s.ghost=1; s.dmg*=0.7 end},
+	{id="split",n="Splitter",d="Kugeln zerplatzen beim Aufprall in Splitter",r="e",max=2,aus=true,f=function(s: any) s.split+=3 end},
+	{id="gren",n="Granatwerfer",d="Wirft automatisch Granaten auf Gegner",r="e",max=2,f=function(s: any) s.grenade+=1 end},
+	{id="orbit",n="Kreiselklingen",d="+1 kreisende Klinge, die Kugeln abfängt",r="l",max=2,aus=true,f=function(s: any) s.orbit+=1 end},
+	{id="shotgun",n="Schrotflinte",d="+3 Kugeln mit Streuung, −30 % Schaden je Kugel, −40 % Reichweite und Magazin",r="l",max=1,f=function(s: any) s.mag=math.max(4,math.floor(s.mag*0.6+0.5)); s.count+=3; s.spread+=0.25; s.range*=0.6; s.dmg*=0.7 end},
+	{id="sniper",n="Scharfschütze",d="+40 % Kugeltempo, +30 % Reichweite, −15 % Feuerrate",r="u",max=2,f=function(s: any) s.bspd*=1.4; s.range*=1.3; s.rate*=0.85 end},
+	{id="adren",n="Adrenalin",d="Nach einem Abschuss 3 s lang schneller laufen und feuern",r="u",max=2,f=function(s: any) s.adren+=1 end},
+	{id="thorns",n="Stachelpanzer",d="Wirft 20 % des erlittenen Schadens zurück",r="r",max=2,f=function(s: any) s.thorns+=0.2 end},
+	{id="lastst",n="Letztes Aufbäumen",d="Unter 30 % Leben machst du 35 % mehr Schaden",r="r",max=1,f=function(s: any) s.lastst=1 end},
+	{id="pierce",n="Durchschlag",d="Kugeln fliegen durch einen Gegner hindurch",r="e",max=2,aus=true,f=function(s: any) s.pierce+=1 end},
+	{id="stun",n="Schockkugeln",d="8 % Chance, Gegner kurz zu lähmen",r="e",max=2,f=function(s: any) s.stun+=0.08 end},
+	{id="medkit",n="Sanitäter",d="Jeder Abschuss repariert 30 Lebenspunkte",r="u",max=2,f=function(s: any) s.medkit+=30 end},
+	{id="boots",n="Raketenstiefel",d="Sprinten ist 25 % schneller",r="c",max=2,f=function(s: any) s.boots+=0.325 end},
+	{id="triple",n="Dreifachsprung",d="Ein zusätzlicher Sprung in der Luft",r="r",max=1,f=function(s: any) s.jumps+=1; s.jumpV*=1.05 end},
+	{id="tank",n="Stahlhaut",d="Du nimmst 10 % weniger Schaden",r="u",max=2,f=function(s: any) s.armor=(s.armor or 1)*0.9 end},
+	{id="chain",n="Kettenblitz",d="Treffer springen auf einen zweiten Gegner über",r="l",max=1,f=function(s: any) s.chain=1 end},
+	{id="mines",n="Minenleger",d="Legt alle 7 s eine Mine, die bei Gegnern hochgeht",r="e",max=2,f=function(s: any) s.mines+=1 end},
+	{id="camper",n="Ruhepuls",d="Im Stillstand reparierst du 3,5 Lebenspunkte pro Sekunde",r="c",max=2,f=function(s: any) s.camper+=3.5 end},
+	{id="bigshot",n="Kanonenkugel",d="Jeder 6. Schuss ist eine Riesenkugel mit dreifachem Schaden",r="e",max=1,f=function(s: any) s.bigshot=1 end},
+	{id="phoenix",n="Phönix",d="Einmal pro Leben stehst du mit 40 % Leben wieder auf",r="l",max=1,f=function(s: any) s.phoenix=1 end},
+} :: { any }
+P.VON = {} :: { [string]: any }
+for _, u in P.LISTE do P.VON[u.id] = u end
+return P
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
           <string name="Name">Regeln</string>
           <string name="Source"><![CDATA[-- Spielregeln ohne Roblox-Befehle: Level, Rang, Daily-Code, Waffenwerte, Belohnung.
 -- Läuft auch außerhalb von Roblox (tests/regeln.test.luau prüft diese Datei mit den Zahlen aus Blechduell).
 local D: any = require(script.Parent.Daten)
+local P: any = require(script.Parent.PerkDaten)
 
 local R = {}
+R.PERKS = P
 R.MAXLEVEL = 100
 R.DAILY_LEVEL = 25
 R.DAILY_COINS = 1500
@@ -1254,6 +1317,7 @@ export type Werte = {
 	wi: number, dmg: number, rate: number, mag: number, reload: number, bspd: number, range: number, count: number,
 	spread: number, inacc: number, acc: number, adsI: number, sg: boolean, ex: number, spd: number, sil: boolean,
 	rec: number, reichweite: number, ruestung: number, kopf: number,
+	maxHp: number, mass: number, sprung: number, spruenge: number, faecher: number, p: any?,
 }
 
 function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): Werte
@@ -1263,6 +1327,7 @@ function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): W
 		wi = wi, dmg = d.dmg, rate = d.rate, mag = d.mag, reload = d.reload, bspd = d.bspd, range = d.range, count = d.count,
 		spread = d.spread, inacc = d.inacc, acc = 1, adsI = if d.adsI ~= nil then d.adsI else 0.3, sg = d.sg == 1,
 		ex = (d.ex or 0) / D.MASS, spd = d.spd, sil = false, rec = W.rec, reichweite = 0, ruestung = 1, kopf = R.KOPF,
+		maxHp = 100, mass = 1, sprung = 1, spruenge = 1, faecher = 0, p = nil,
 	}
 	for n, k in D.AUFSATZ_PLATZ do
 		local a = D.AUFSATZ[k][((att and att[n]) or 0) + 1]
@@ -1294,6 +1359,53 @@ function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): W
 	return s
 end
 
+-- ---------- Klassik: Fähigkeiten ----------
+-- Angebot nach einer Runde: n verschiedene Fähigkeiten, gewichtet nach Seltenheit, nur solche unter ihrer Höchststufe (offer im Spiel)
+function R.perkAngebot(ups: { [string]: number }, n: number, zufall: (() -> number)?): { string }
+	local z = zufall or math.random
+	local topf: { any } = {}
+	for _, u in P.LISTE do
+		if not u.aus and (ups[u.id] or 0) < u.max then table.insert(topf, u) end
+	end
+	local aus = {}
+	while #aus < n and #topf > 0 do
+		local summe = 0
+		for _, u in topf do summe += P.SELTEN[u.r].w end
+		local x = z() * summe
+		local k = #topf
+		for i, u in topf do
+			x -= P.SELTEN[u.r].w
+			if x <= 0 then
+				k = i
+				break
+			end
+		end
+		table.insert(aus, table.remove(topf, k).id)
+	end
+	return aus
+end
+
+-- Werte eines Roboters in Klassik: Blaster plus alle gewählten Fähigkeiten (ups: Kennung → Stufe)
+function R.perkWerte(ups: { [string]: number }): Werte
+	local st = P.GRUND()
+	for _, u in P.LISTE do
+		for _ = 1, math.min(u.max, ups[u.id] or 0) do u.f(st) end
+	end
+	local s = R.waffe(1)
+	s.dmg, s.rate, s.mag, s.reload, s.bspd, s.range, s.count, s.spread = st.dmg, st.rate, st.mag, st.reload, st.bspd, st.range, st.count, st.spread
+	s.spd = st.speed / 270
+	s.ruestung = st.armor
+	s.maxHp = st.maxHp
+	s.mass = st.radius / 22
+	s.sprung = (st.jumpV / 430) ^ 2 -- Sprunghöhe wächst mit dem Quadrat des Absprungtempos
+	s.spruenge = st.jumps
+	-- Mehrere Kugeln fliegen als Fächer (im Spiel: Bogen = Streuung × (Kugeln − 1), höchstens 1,25)
+	s.faecher = if st.count > 1 then math.min(1.25, st.spread * (st.count - 1)) else 0
+	s.reichweite = s.bspd * s.range / D.MASS
+	s.p = st
+	return s
+end
+
 -- Preis eines Aufsatzes: teurere Waffen, teurere Aufsätze (attPrice im Spiel)
 function R.aufsatzPreis(wi: number, platz: string, stufe: number): number
 	local a = D.AUFSATZ[platz][stufe + 1]
@@ -1312,7 +1424,7 @@ function R.schaden(s: Werte, abstand: number, kopf: boolean, kopfFaktor: number,
 	return dm * ruestung
 end
 
--- Belohnung am Matchende. st = {k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, zm Zombie-Modus, r Runden}
+-- Belohnung am Matchende. st = {k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, zm Zombie-Modus, r Runden, rs Rundensiege in Klassik}
 function R.belohnung(st: any): { xp: number, coins: number, zaehlt: boolean, teile: { { any } } }
 	local teile = {}
 	local zm = st.zm == true
@@ -1324,6 +1436,7 @@ function R.belohnung(st: any): { xp: number, coins: number, zaehlt: boolean, tei
 		table.insert(teile, { "Schaden " .. math.floor(st.d + 0.5), math.floor((if zm then math.min(st.d / 80, (st.k or 0) * 6) else st.d / 12) + 0.5) })
 	end
 	if zm and (st.r or 0) > 0 then table.insert(teile, { "Runden überstanden ×" .. st.r, st.r * 40 }) end
+	if (st.rs or 0) > 0 then table.insert(teile, { "Rundensiege ×" .. st.rs, st.rs * 35 }) end
 	if not zm and (st.bs or 0) >= 3 then table.insert(teile, { "Beste Serie: " .. st.bs, math.min(200, (st.bs - 2) * 20) }) end
 	if st.sieg and zaehlt then table.insert(teile, { "Matchsieg", math.floor(150 * math.clamp(min / 3, 0.4, 1) + 0.5) }) end
 	local xp = 0
@@ -1343,15 +1456,15 @@ return R
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="8">
+  <Item class="ServerScriptService" referent="9">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="9">
+    <Item class="Folder" referent="10">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Kampf</string>
           <string name="Source"><![CDATA[--!strict
@@ -1367,12 +1480,14 @@ local Spielstand = require(script.Parent.Spielstand)
 
 local K = {}
 K.liste = {} :: { any }
-K.modus = "dm" -- dm, tdm, gg, zm
+K.modus = "dm" -- dm, tdm, gg, bz, kl, zm
 K.laeuft = false
 K.ggFolge = {} :: { number }
 K.beiTod = function(_opfer: any, _taeter: any) end :: any
 K.beiGGSieg = function(_k: any) end :: any
 local naechsteId = 0
+local naechsteSalve = 0
+K.minen = {} :: { any }
 local vonFigur: { [Model]: any } = {}
 local vonSpieler: { [Player]: any } = {}
 
@@ -1414,6 +1529,49 @@ function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, hel
 	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus }) end
 end
 
+-- Tempo und Feuerrate eines Kämpfers nach seinem Zustand: gebremst 0,6-fach, Adrenalin 1,3-fach, gelähmt 0.
+-- Bots stellt der Server selbst ein; Spieler lesen die Angaben "Tempo" und "Feuer" an ihrer Figur.
+function K.tempo(k: any)
+	if not k.hum or not k.figur or k.zombie then return end
+	local jetzt = os.clock()
+	local adren = jetzt < (k.adrenBis or 0)
+	local f = 1
+	if jetzt < (k.langsamBis or 0) then f *= 0.6 end
+	if adren then f *= 1.3 end
+	if jetzt < (k.stunBis or 0) then f = 0 end
+	if k.tempoF ~= f then
+		k.tempoF = f
+		k.figur:SetAttribute("Tempo", f)
+		k.figur:SetAttribute("Feuer", if adren then 1.3 else 1)
+		if not k.spieler then k.hum.WalkSpeed = 16.9 * k.werte.spd * f end
+	end
+end
+
+local function feuerF(k: any): number
+	return if os.clock() < (k.adrenBis or 0) then 1.3 else 1
+end
+
+-- Schwebender Text über einer Stelle (Ausgewichen, Schild, Phönix, Gelähmt)
+local function wort(pos: Vector3?, t: string, farbe: Color3)
+	if pos then Effekt:FireAllClients("wort", { pos = pos, t = t, farbe = farbe }) end
+end
+
+-- Klassik: alle tragen den Blaster, die Werte kommen aus den gewählten Fähigkeiten
+function K.klWaffe(k: any)
+	k.wi = 1
+	k.werte = R.perkWerte(k.ups or {})
+	k.ammo = k.werte.mag
+	k.ladenBis = 0
+	k.tempoF = nil
+	if k.hum then
+		k.hum.WalkSpeed = 16.9 * k.werte.spd
+		k.hum.JumpHeight = 3.85 * k.werte.sprung
+	end
+	K.tempo(k)
+	if k.figur then Bau.waffeTauschen(k.figur, 1, K.akzent(k)) end
+	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = 1, w = k.werte, ammo = k.ammo, stufe = 1, stufen = 0, modus = K.modus, ups = k.ups }) end
+end
+
 -- Blitz: jedes Leben eine zufällige Waffe (nie zweimal dieselbe hintereinander, kein Blaster), Aufsätze zufällig (je Platz 40 %)
 K.BZ_WAFFEN = { 2, 3, 4, 5, 6, 7, 8, 9 }
 function K.bzWaffe(k: any)
@@ -1429,6 +1587,8 @@ end
 function K.ausruestung(k: any)
 	if K.modus == "bz" then
 		K.bzWaffe(k)
+	elseif K.modus == "kl" then
+		K.klWaffe(k)
 	elseif K.modus == "gg" then
 		K.waffeSetzen(k, K.ggFolge[math.min(k.ggStufe, #K.ggFolge)] or 1)
 	elseif k.spieler then
@@ -1494,6 +1654,16 @@ end
 function K.aufstellen(k: any, pos: Vector3)
 	K.figurWeg(k)
 	local mass = if k.zombie then (D.ZOMBIE[k.art or 1].sc) else 1
+	if K.modus == "kl" and not k.zombie then
+		-- Klassik: Leben und Größe kommen aus den Fähigkeiten (Koloss, Winzling, Panzerplatten …)
+		local w = R.perkWerte(k.ups or {})
+		k.maxHp = w.maxHp
+		mass = w.mass
+		local jetzt = os.clock()
+		k.schildDa, k.schildAb, k.schildSalve = w.p.shield > 0, 0, nil
+		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
+		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
+	end
 	local figur = Bau.roboter({ name = k.name, farbe = if K.modus == "tdm" and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm })
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -1542,6 +1712,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 	opfer.serie = 0
 	opfer.totSeit = os.clock()
 	local pos = if opfer.wurzel then opfer.wurzel.Position else Vector3.zero
+	opfer.totPos = pos
 	local kopfgeld = false
 	if taeter and taeter ~= opfer and K.modus == "bz" then
 		-- Kopfgeld: Wer den alleinigen Anführer (mindestens 3 Punkte) erwischt, bekommt 2 statt 1
@@ -1556,29 +1727,119 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 		taeter.serie += 1
 		taeter.bs = math.max(taeter.bs, taeter.serie)
 		if kopf then taeter.hs += 1 end
+		local tp = taeter.werte.p
+		if tp and taeter.lebt then
+			-- Sanitäter: Abschuss repariert; Adrenalin: 3 s je Stufe schneller laufen und feuern
+			if tp.medkit > 0 then
+				taeter.hp = math.min(taeter.maxHp, taeter.hp + tp.medkit)
+				if taeter.hum then taeter.hum.Health = taeter.hp end
+			end
+			if tp.adren > 0 then
+				taeter.adrenBis = os.clock() + 3 * tp.adren
+				K.tempo(taeter)
+			end
+		end
 	end
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
 		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus,
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	K.figurWeg(opfer)
+	local op = opfer.werte.p
+	if op and op.deathBomb > 0 and not opfer.zombie then
+		-- Letzter Knall: Explosion an der Stelle, an der man fällt
+		K.explosion(pos, (150 + 40 * (op.deathBomb - 1)) / D.MASS, 55 * op.deathBomb, opfer)
+	end
 	K.beiTod(opfer, taeter)
 end
 
-function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vector3?)
+-- o (alles freiwillig): fx = Treffer einer Kugel (löst Gift, Frost, Rückstoß, Lähmung aus), salve = Nummer des Schusses (ein Schild
+-- hält alle Kugeln desselben Schusses ab), neben = Folgeschaden (Stacheln, Gift – kein Ausweichen, kein Schild, keine Stacheln zurück),
+-- fest = kein Ausweichen (Kettenblitz)
+function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vector3?, o: any?)
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
 	if os.clock() < ziel.schutzBis then return end
 	if von and not K.feind(von, ziel) then return end
+	local opt: any = o or {}
+	local jetzt = os.clock()
+	local zp: any = ziel.werte.p
+	local vp: any = von and von.werte.p
+	local ort = pos or (ziel.wurzel and ziel.wurzel.Position)
+	local krit = false
 	if K.modus == "bz" and von and von ~= ziel then betrag = ziel.hp end -- Blitz: ein Treffer reicht
+	if zp and not opt.neben then
+		if not opt.fest and zp.dodge > 0 and math.random() < zp.dodge then
+			wort(ort, "Ausgewichen", Color3.fromRGB(232, 235, 242))
+			return
+		end
+		if zp.shield > 0 then
+			if opt.salve and ziel.schildSalve == opt.salve then return end
+			if ziel.schildDa then
+				ziel.schildDa = false
+				ziel.schildSalve = opt.salve
+				ziel.schildAb = jetzt + math.max(2.5, 6.5 - 1.5 * (zp.shield - 1))
+				wort(ort, "Schild", Color3.fromRGB(127, 231, 255))
+				return
+			end
+		end
+	end
+	if vp and von ~= ziel and not opt.neben then
+		if vp.crit > 0 and math.random() < vp.crit then
+			betrag *= 2
+			krit = true
+		end
+		if vp.lastst > 0 and von.hp < von.maxHp * 0.3 then betrag *= 1.35 end
+	end
+	if zp and zp.phoenix > 0 and not ziel.phoenixWeg and betrag >= ziel.hp then
+		-- Phönix: einmal pro Leben mit 40 % wieder aufstehen
+		ziel.phoenixWeg = true
+		ziel.hp = ziel.maxHp * 0.4
+		if ziel.hum then ziel.hum.Health = ziel.hp end
+		wort(ort, "PHÖNIX!", Color3.fromRGB(255, 176, 64))
+		return
+	end
+	if vp and opt.fx and von ~= ziel and vp.stun > 0 and math.random() < vp.stun then
+		ziel.stunBis = jetzt + 0.6
+		K.tempo(ziel)
+		wort(ort, "Gelähmt", Color3.fromRGB(127, 231, 255))
+	end
+	if zp and zp.thorns > 0 and von and von ~= ziel and not opt.neben and von.lebt then
+		K.schaden(von, betrag * zp.thorns, ziel, false, nil, { neben = true })
+		if not ziel.lebt then return end
+	end
 	betrag = math.min(betrag, ziel.hp)
 	ziel.hp -= betrag
-	ziel.letzterSchaden = os.clock()
+	ziel.letzterSchaden = jetzt
 	if ziel.hum then ziel.hum.Health = math.max(0.01, ziel.hp) end
 	if von then
 		von.d += betrag
 		if K.modus == "zm" and von.spieler then von.punkte += 10 end
-		if von.spieler then Effekt:FireClient(von.spieler, "treffer", { dmg = betrag, kopf = kopf == true, tot = ziel.hp <= 0, pos = pos or (ziel.wurzel and ziel.wurzel.Position) }) end
+		if von.spieler then Effekt:FireClient(von.spieler, "treffer", { dmg = betrag, kopf = kopf == true, krit = krit, tot = ziel.hp <= 0, pos = ort }) end
+		if vp and von ~= ziel and von.lebt and not opt.neben and vp.leech > 0 then
+			-- Vampirkern: heilt um einen Teil des Schadens
+			von.hp = math.min(von.maxHp, von.hp + betrag * vp.leech)
+			if von.hum then von.hum.Health = von.hp end
+		end
 	end
 	if ziel.spieler then Effekt:FireClient(ziel.spieler, "schaden", { von = von and von.wurzel and von.wurzel.Position, dmg = betrag }) end
+	if vp and opt.fx and von ~= ziel and ziel.hp > 0 then
+		if vp.poison > 0 then ziel.gift = { bis = jetzt + 3, d = vp.poison, von = von, ab = jetzt + 0.5 } end
+		if vp.slow > 0 then
+			ziel.langsamBis = jetzt + 1.5
+			K.tempo(ziel)
+		end
+		if vp.knock > 0 and von.wurzel and ziel.wurzel then
+			local r = ziel.wurzel.Position - von.wurzel.Position
+			r = Vector3.new(r.X, 0, r.Z)
+			if r.Magnitude > 0.01 then
+				local stoss = r.Unit * (vp.knock / D.MASS)
+				if ziel.spieler then
+					Effekt:FireClient(ziel.spieler, "stoss", { v = stoss })
+				else
+					ziel.wurzel.AssemblyLinearVelocity += stoss
+				end
+			end
+		end
+	end
 	if ziel.hp <= 0 then
 		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (D.ZOMBIE[ziel.art or 1].pts or 0) end
 		K.tot(ziel, von, kopf)
@@ -1591,6 +1852,39 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 			end
 		end
 	end
+end
+
+-- Kettenblitz: 40 % des Schadens springen auf den nächsten anderen Gegner im Umkreis von 15 Studs (240 Einheiten) über
+local function kette(von: any, erster: any, betrag: number)
+	if not erster.wurzel and not erster.totPos then return end
+	local mitte = if erster.wurzel then erster.wurzel.Position else erster.totPos
+	local best, bd = nil, 240 / D.MASS
+	for _, z in K.liste do
+		if z ~= erster and z.lebt and z.wurzel and K.feind(von, z) then
+			local d = (z.wurzel.Position - mitte).Magnitude
+			if d < bd then best, bd = z, d end
+		end
+	end
+	if best then
+		Effekt:FireAllClients("blitz", { von = mitte, nach = best.wurzel.Position })
+		K.schaden(best, betrag, von, false, best.wurzel.Position, { fest = true })
+	end
+end
+
+-- Was ein Kugeltreffer in Klassik zusätzlich auslöst: Sprenggeschosse und Kettenblitz
+local function nachTreffer(k: any, ziel: any, pos: Vector3, mal: number)
+	local p: any = k.werte.p
+	if not p then return end
+	if p.explode > 0 then K.explosion(pos, p.explode / D.MASS, k.werte.dmg * mal * (if ziel then 0.55 else 0.7), k) end
+	if ziel and p.chain > 0 then kette(k, ziel, k.werte.dmg * mal * 0.4) end
+end
+
+-- Nummer für den nächsten Schuss und Faktor der Kanonenkugel (jeder 6. Schuss dreifacher Schaden)
+local function salve(k: any): (number, number)
+	naechsteSalve += 1
+	k.schussNr = (k.schussNr or 0) + 1
+	local p: any = k.werte.p
+	return naechsteSalve, if p and p.bigshot > 0 and k.schussNr % 6 == 0 then 3 else 1
 end
 
 -- Explosion: voller Schaden in der Mitte, am Rand 25 %; Wände schützen
@@ -1650,10 +1944,12 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	if not k or not k.lebt or not K.laeuft or not k.wurzel or type(treffer) ~= "table" then return end
 	local jetzt = os.clock()
 	if not magazin(k) then return end
-	if jetzt - k.letzterSchuss < 0.8 / k.werte.rate then return end
+	if jetzt < (k.stunBis or 0) then return end
+	if jetzt - k.letzterSchuss < 0.8 / (k.werte.rate * feuerF(k)) then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
 	schutzWeg(k)
+	local nr, mal = salve(k)
 	local von = auge(k)
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
@@ -1677,9 +1973,12 @@ local function schussVomSpieler(sp: Player, treffer: any)
 					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1) + 2 then
 						local kopf = t.teil.Name == "Head" or t.teil.Name == "Visier"
 						if k.werte.ex <= 0 then
-							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung), k, kopf, pos)
+							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
 						end
+					else
+						ziel = nil
 					end
+					nachTreffer(k, ziel, pos, mal)
 					if k.werte.ex > 0 then K.explosion(pos, k.werte.ex, k.werte.dmg, k) end
 				end
 			end
@@ -1689,6 +1988,8 @@ local function schussVomSpieler(sp: Player, treffer: any)
 		if anderer ~= sp then Effekt:FireClient(anderer, "spur", { von = start, nach = enden, wi = k.wi, sil = k.werte.sil }) end
 	end
 end
+
+K.salve = salve
 
 -- ---------- Bots ----------
 local function schwenk(v: Vector3, winkel: number): Vector3
@@ -1767,33 +2068,43 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 		if k.ladenBis == 0 then K.nachladen(k) end
 		return
 	end
-	if jetzt - k.letzterSchuss < (1 / k.werte.rate) * (1 + st.cool * 0.5) then return end
+	if jetzt - k.letzterSchuss < (1 / (k.werte.rate * feuerF(k))) * (1 + st.cool * 0.5) then return end
 	if abstand > k.werte.reichweite then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
 	schutzWeg(k)
+	local nr, mal = salve(k)
+	local faecher = k.werte.faecher
 	local von = auge(k)
 	local enden = {}
 	local p = RaycastParams.new()
 	p.FilterType = Enum.RaycastFilterType.Exclude
 	p.FilterDescendantsInstances = { k.figur, workspace:FindFirstChild("Effekte") :: Instance }
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0)
-	for _ = 1, k.werte.count do
+	for i = 1, k.werte.count do
 		-- Stirbt das Ziel (oder der Schütze durch die eigene Explosion) mitten in der Salve, ist Schluss
 		if not ziel.lebt or not ziel.wurzel or not k.lebt then break end
 		local zielpunkt = ziel.wurzel.Position + Vector3.new(0, 0.3, 0) + ziel.wurzel.AssemblyLinearVelocity * (abstand / 400) * st.lead
 		local fehler = st.err * 0.55 + (if k.werte.sg then k.werte.spread else k.werte.inacc)
 		local r = (zielpunkt - von).Unit
 		r = (r + Vector3.new((math.random() - 0.5) * 2 * fehler, (math.random() - 0.5) * fehler, (math.random() - 0.5) * 2 * fehler)).Unit
+		if faecher > 0 then
+			-- Klassik: mehrere Kugeln fliegen als Fächer nebeneinander
+			local w = ((i - 1) / (k.werte.count - 1) - 0.5) * faecher
+			local c, sn = math.cos(w), math.sin(w)
+			r = Vector3.new(r.X * c - r.Z * sn, r.Y, r.X * sn + r.Z * c)
+		end
 		local hit = workspace:Raycast(von, r * k.werte.reichweite, p)
 		local ende = if hit then hit.Position else von + r * k.werte.reichweite
 		table.insert(enden, ende)
 		if hit then
 			local z = K.vonTeil(hit.Instance)
-			if z and K.feind(k, z) and k.werte.ex <= 0 then
+			if z and not K.feind(k, z) then z = nil end
+			if z and k.werte.ex <= 0 then
 				local kopf = hit.Instance.Name == "Head" or hit.Instance.Name == "Visier"
-				K.schaden(z, R.schaden(k.werte, (ende - von).Magnitude, kopf, z.werte.kopf, z.werte.ruestung) * st.dm, k, kopf, ende)
+				K.schaden(z, R.schaden(k.werte, (ende - von).Magnitude, kopf, z.werte.kopf, z.werte.ruestung) * st.dm * mal, k, kopf, ende, { fx = true, salve = nr })
 			end
+			nachTreffer(k, z, ende, mal * st.dm)
 			if k.werte.ex > 0 then K.explosion(ende, k.werte.ex, k.werte.dmg * st.dm, k) end
 		end
 	end
@@ -1803,6 +2114,10 @@ end
 local function botDenken(k: any)
 	local st = D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal
 	local jetzt = os.clock()
+	if jetzt < (k.stunBis or 0) then
+		k.hum:Move(Vector3.zero)
+		return
+	end
 	local ki = k.ki
 	local ziel, abstand = naechsterFeind(k, true)
 	if ziel then
@@ -1894,6 +2209,124 @@ function K.zmKauf(sp: Player, wi: number)
 	Netz.holen("Meldung"):FireClient(sp, W.n .. " gekauft.", true)
 end
 
+-- ---------- Klassik: Minen und Granaten ----------
+function K.minenWeg()
+	for _, m in K.minen do
+		if m.teil then m.teil:Destroy() end
+	end
+	K.minen = {}
+end
+
+local function mineLegen(k: any)
+	local eigene = {}
+	for _, m in K.minen do
+		if m.von == k then table.insert(eigene, m) end
+	end
+	if #eigene >= 4 then
+		-- höchstens 4 je Roboter: die älteste verschwindet
+		local alt = eigene[1]
+		if alt.teil then alt.teil:Destroy() end
+		table.remove(K.minen, table.find(K.minen, alt) :: number)
+	end
+	local pos = k.wurzel.Position - Vector3.new(0, 2.2 * k.werte.mass, 0)
+	local teil = Instance.new("Part")
+	teil.Name = "Mine"
+	teil.Shape = Enum.PartType.Cylinder
+	teil.Size = Vector3.new(0.4, 1.6, 1.6)
+	teil.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)
+	teil.Anchored = true
+	teil.CanCollide = false
+	teil.CanQuery = false
+	teil.CanTouch = false
+	teil.Material = Enum.Material.Neon
+	teil.Color = K.akzent(k)
+	teil.Parent = workspace:FindFirstChild("Effekte") or workspace
+	table.insert(K.minen, { von = k, pos = pos, scharf = os.clock() + 0.8, bis = os.clock() + 25, teil = teil })
+end
+
+local function minenPruefen()
+	local jetzt = os.clock()
+	for i = #K.minen, 1, -1 do
+		local m = K.minen[i]
+		local los = false
+		if jetzt >= m.bis then
+			if m.teil then m.teil:Destroy() end
+			table.remove(K.minen, i)
+		elseif jetzt >= m.scharf then
+			for _, z in K.liste do
+				local v = if z.lebt and z.wurzel then z.wurzel.Position - m.pos else nil
+				-- löst aus, wenn ein Gegner näher kommt als sein Radius + 38 Einheiten (auf dem Boden gemessen)
+				if v and K.feind(m.von, z) and math.abs(v.Y) < 6 and Vector3.new(v.X, 0, v.Z).Magnitude < (22 * z.werte.mass + 38) / D.MASS then
+					los = true
+					break
+				end
+			end
+			if los then
+				if m.teil then m.teil:Destroy() end
+				table.remove(K.minen, i)
+				K.explosion(m.pos + Vector3.new(0, 1, 0), 90 / D.MASS, 38, m.von)
+			end
+		end
+	end
+end
+
+local function granate(k: any, n: number)
+	local jetzt = os.clock()
+	local best, bd = nil, 700 / D.MASS
+	for _, z in K.liste do
+		if z.lebt and z.wurzel and K.feind(k, z) then
+			local d = (z.wurzel.Position - k.wurzel.Position).Magnitude
+			if d < bd then best, bd = z, d end
+		end
+	end
+	if not best or (not sicht(auge(k), auge(best)) and math.random() < 0.6) then
+		k.granateAb = jetzt + 1.2
+		return
+	end
+	k.granateAb = jetzt + 5 / (1 + 0.5 * (n - 1))
+	local ziel = best.wurzel.Position + Vector3.new((math.random() - 0.5) * 140 / D.MASS, 0, (math.random() - 0.5) * 140 / D.MASS)
+	Effekt:FireAllClients("granate", { von = k.wurzel.Position, nach = ziel, sek = 1 })
+	task.delay(1, function()
+		if K.laeuft and K.modus == "kl" then K.explosion(ziel, 105 / D.MASS, 32, k) end
+	end)
+end
+
+-- Dauerwirkungen in Klassik: Selbstreparatur, Ruhepuls, Gift, Schild lädt nach, Granaten, Minen
+local function pflege(k: any)
+	local p: any = k.werte.p
+	local jetzt = os.clock()
+	local dt = math.clamp(jetzt - (k.pflege or jetzt), 0, 0.5)
+	k.pflege = jetzt
+	if not p then return end
+	local heil = p.regen
+	if p.camper > 0 and k.hum.FloorMaterial ~= Enum.Material.Air then
+		local v = k.wurzel.AssemblyLinearVelocity
+		if Vector3.new(v.X, 0, v.Z).Magnitude < 25 / D.MASS then heil += p.camper end
+	end
+	if heil > 0 and k.hp < k.maxHp then
+		k.hp = math.min(k.maxHp, k.hp + heil * dt)
+		k.hum.Health = k.hp
+	end
+	if p.shield > 0 and not k.schildDa and jetzt >= k.schildAb then k.schildDa = true end
+	if (k.figur:GetAttribute("Schild") == true) ~= (k.schildDa == true) then k.figur:SetAttribute("Schild", k.schildDa == true) end
+	K.tempo(k)
+	if p.grenade > 0 and jetzt >= k.granateAb then granate(k, p.grenade) end
+	if p.mines > 0 and jetzt >= k.mineAb and k.hum.FloorMaterial ~= Enum.Material.Air then
+		k.mineAb = jetzt + 7 / (1 + 0.4 * (p.mines - 1))
+		mineLegen(k)
+	end
+	local g = k.gift
+	if g then
+		if jetzt >= g.bis then
+			k.gift = nil
+		elseif jetzt >= g.ab then
+			-- Säure: alle 0,5 s die Hälfte der Giftstärke
+			g.ab += 0.5
+			K.schaden(k, g.d * 0.5, g.von, false, nil, { neben = true })
+		end
+	end
+end
+
 function K.start()
 	Netz.holen("Schuss").OnServerEvent:Connect(schussVomSpieler)
 	task.spawn(function()
@@ -1910,6 +2343,9 @@ function K.start()
 						elseif k.bot then
 							local ok, f = pcall(botDenken, k)
 							if not ok then warn("[Blechduell] Bot:", f) end
+							if K.modus == "kl" and k.lebt and k.hum then pflege(k) end
+						elseif K.modus == "kl" then
+							pflege(k)
 						elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
 							-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
 							k.hp = math.min(k.maxHp, k.hp + 1.2)
@@ -1919,6 +2355,7 @@ function K.start()
 						K.tot(k, nil, false)
 					end
 				end
+				if K.modus == "kl" then minenPruefen() end
 			end
 		end
 	end)
@@ -1928,7 +2365,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Karten</string>
           <string name="Source"><![CDATA[-- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
@@ -2310,7 +2747,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="12">
+      <Item class="Script" referent="13">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -2321,6 +2758,7 @@ local RS = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
+local P: any = require(RS.Shared.PerkDaten)
 local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
 Netz.anlegen()
@@ -2328,7 +2766,7 @@ local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Kampf = require(script.Parent.Kampf)
 
-local VERSION = "R-0.3 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.4 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -2337,9 +2775,13 @@ local MODI = {
 	tdm = { n = "Team-Deathmatch", d = "Rot gegen Blau. Das Team mit 30 Abschüssen gewinnt.", ziel = 30, sek = 420 },
 	gg = { n = "Gun Game", d = "Jeder Abschuss gibt die nächste Waffe. Wer alle Stufen schafft, gewinnt.", ziel = 0, sek = 480 },
 	bz = { n = "Blitz", d = "Ein Treffer reicht – für alle. Jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). Wer zuerst 25 hat, gewinnt.", ziel = 25, sek = 180 },
+	kl = { n = "Klassik", d = "Alle mit dem Blaster. Wer als Letzter steht, gewinnt die Runde. Nach jeder Runde wählt jeder eine Fähigkeit. 5 Rundensiege gewinnen.", ziel = 5, sek = 0 },
 	zm = { n = "Zombies", d = "Gemeinsam gegen Wellen von Schrott-Zombies. Punkte geben neue Waffen (Taste B).", ziel = 0, sek = 0 },
 }
-local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "zm" }
+local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "kl", "zm" }
+local KL_RUNDE_SEK = 150 -- Klassik: längste Dauer einer Runde
+local KL_WAHL_SEK = 30 -- so lange darf man eine Fähigkeit aussuchen
+local KL_NACH_SEK = 1.9 -- Pause nach dem Ende einer Runde
 
 Players.CharacterAutoLoads = false
 workspace.Gravity = 93.75 -- Schwerkraft des Browser-Spiels (1500 Einheiten/s² bei 16 Einheiten je Stud)
@@ -2355,6 +2797,7 @@ local Stand = Netz.holen("Stand")
 local Meldung = Netz.holen("Meldung")
 local Z = {
 	phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
+	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
 	sieger = nil :: string?, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
 }
 
@@ -2383,7 +2826,7 @@ local function tafel()
 	end
 	table.sort(l, function(a: any, b: any)
 		if Z.modus == "gg" and a.stufe ~= b.stufe then return a.stufe > b.stufe end
-		if (Z.modus == "zm" or Z.modus == "bz") and a.punkte ~= b.punkte then return a.punkte > b.punkte end
+		if (Z.modus == "zm" or Z.modus == "bz" or Z.modus == "kl") and a.punkte ~= b.punkte then return a.punkte > b.punkte end
 		if a.k ~= b.k then return a.k > b.k end
 		return a.t < b.t
 	end)
@@ -2400,22 +2843,36 @@ local function senden(nur: Player?)
 	for _, k in Kampf.liste do
 		if k.zombie and k.lebt then zomb += 1 end
 	end
-	local s = {
+	local s: any = {
 		version = VERSION, phase = Z.phase, modus = Z.modus, modusName = MODI[Z.modus].n, modusText = MODI[Z.modus].d, karte = D.KARTEN[Z.karte].n,
-		rest = math.max(0, math.ceil(Z.bis - os.clock())), ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0, ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
+		rest = math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0, ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
 		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam,
 		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
 	}
-	if nur then
-		s.ergebnis = Z.ergebnis[nur]
-		s.meineStimme = Z.stimmen[nur]
-		Stand:FireClient(nur, s)
-	else
-		for _, sp in Players:GetPlayers() do
-			s.ergebnis = Z.ergebnis[sp]
-			s.meineStimme = Z.stimmen[sp]
-			Stand:FireClient(sp, s)
+	-- Klassik: Jeder sieht nur sein eigenes Angebot an Fähigkeiten und seine eigenen Stufen
+	local function eigenes(sp: Player)
+		s.ergebnis = Z.ergebnis[sp]
+		s.meineStimme = Z.stimmen[sp]
+		s.klWahl, s.ups = nil, nil
+		local k = Kampf.von(sp)
+		if Z.modus == "kl" and k then
+			s.ups = k.ups
+			local a = Z.kl.phase == "wahl" and Z.kl.angebot[k]
+			if a then
+				local l = {}
+				for i, id in a do
+					local u = P.VON[id]
+					l[i] = { id = id, n = u.n, d = u.d, r = u.r, selten = P.SELTEN[u.r].n, farbe = P.SELTEN[u.r].farbe, stufe = (k.ups[id] or 0) + 1, max = u.max }
+				end
+				s.klWahl = l
+			end
 		end
+		Stand:FireClient(sp, table.clone(s))
+	end
+	if nur then
+		eigenes(nur)
+	else
+		for _, sp in Players:GetPlayers() do eigenes(sp) end
 	end
 end
 
@@ -2452,6 +2909,12 @@ local function spielerDazu(sp: Player)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
 	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, team = if Z.modus == "tdm" then kleineresTeam() else nil })
+	k.ups = {}
+	if Z.modus == "kl" and Z.runde > 0 then
+		-- Klassik: Wer mitten in einer Runde dazukommt, steigt mit der nächsten ein
+		Meldung:FireClient(sp, "Du steigst mit der nächsten Runde ein.", true)
+		return
+	end
 	if Z.modus == "zm" then
 		k.punkte = 500
 		if Z.runde > 1 then
@@ -2481,12 +2944,14 @@ local function botDazu(team: number?)
 	local skin = D.SKINS[math.random(2, 40)]
 	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = if skin and skin.c1 and not skin.bp then Bau.farbe(skin.c1) else Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]),
 		stufe = stufen[math.random(1, #stufen)], botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+	k.ups = {}
 	hinstellen(k)
 end
 
 -- Bots auffüllen oder wegnehmen, damit immer genug Gegner da sind
 local function botsAnpassen()
 	if Z.phase ~= "spiel" or Z.modus == "zm" then return end
+	if Z.modus == "kl" and Z.runde > 0 and not Z.kl.umbau then return end -- Klassik: nur zwischen den Runden
 	local m, bots = 0, {}
 	for _, k in Kampf.liste do
 		if k.spieler then m += 1 elseif k.bot then table.insert(bots, k) end
@@ -2550,6 +3015,116 @@ local function zmSchritt(): string?
 	return nil
 end
 
+-- ---------- Klassik: Runden mit Fähigkeiten ----------
+local function klMelden(t: string)
+	for _, k in menschen() do Meldung:FireClient(k.spieler, t, true) end
+end
+
+local function klNehmen(k: any, nr: number)
+	local a = Z.kl.angebot[k]
+	if not a then return end
+	local id = a[math.clamp(math.floor(nr), 1, #a)]
+	Z.kl.angebot[k] = nil
+	if not id then return end
+	k.ups[id] = math.min(P.VON[id].max, (k.ups[id] or 0) + 1)
+	if k.spieler then Meldung:FireClient(k.spieler, P.VON[id].n .. " (Stufe " .. k.ups[id] .. ")", true) end
+end
+
+local function klRundeStart()
+	Z.runde += 1
+	Z.kl.phase = "kampf"
+	Z.kl.bis = os.clock() + KL_RUNDE_SEK
+	Z.kl.sieger = nil
+	Z.kl.angebot = {}
+	Kampf.minenWeg()
+	Kampf.laeuft = true
+	for _, k in table.clone(Kampf.liste) do
+		if not k.lebt then hinstellen(k) end
+	end
+end
+
+local function klRundeAus(sieger: any)
+	Z.kl.phase = "vorbei"
+	Z.kl.bis = os.clock() + KL_NACH_SEK
+	Z.kl.sieger = sieger
+	Kampf.laeuft = false
+	for _, k in Kampf.liste do
+		if k.bot and k.hum then k.hum:Move(Vector3.zero) end -- Bots bleiben stehen, statt bis zur Wahl weiterzulaufen
+	end
+	if sieger then sieger.punkte += 1 end
+	klMelden(if sieger then "Runde " .. Z.runde .. ": " .. sieger.name .. " gewinnt (" .. sieger.punkte .. "/" .. MODI.kl.ziel .. ")" else "Runde " .. Z.runde .. ": unentschieden")
+end
+
+local function klSchritt(): string?
+	local jetzt = os.clock()
+	local kl = Z.kl
+	if #menschen() == 0 then return "ende" end
+	if kl.phase == "kampf" then
+		local lebend = {}
+		for _, k in Kampf.liste do
+			if k.lebt then table.insert(lebend, k) end
+		end
+		if #lebend <= 1 then
+			klRundeAus(lebend[1])
+		elseif jetzt >= kl.bis then
+			-- Zeit um: Wer anteilig am meisten Leben hat, gewinnt; bei Gleichstand niemand
+			local best, wert, gleich = nil, -1, false
+			for _, k in lebend do
+				local a = k.hp / k.maxHp
+				if a > wert + 1e-6 then best, wert, gleich = k, a, false elseif math.abs(a - wert) <= 1e-6 then gleich = true end
+			end
+			klRundeAus(if gleich then nil else best)
+		end
+	elseif kl.phase == "vorbei" then
+		if jetzt < kl.bis then return nil end
+		if kl.sieger and kl.sieger.punkte >= MODI.kl.ziel then
+			Z.sieger = kl.sieger.name
+			return "ende"
+		end
+		-- Fähigkeiten-Wahl: Der Sieger der Runde bekommt 3 zur Auswahl, alle anderen 4
+		kl.phase = "wahl"
+		kl.bis = jetzt + KL_WAHL_SEK
+		kl.angebot = {}
+		Kampf.minenWeg()
+		for _, k in table.clone(Kampf.liste) do
+			Kampf.figurWeg(k)
+			k.lebt = false
+			local a = R.perkAngebot(k.ups, if k == kl.sieger then 3 else 4)
+			if #a > 0 then
+				kl.angebot[k] = a
+				if k.bot then
+					-- Bots nehmen meist das Seltenste (Gewicht der Seltenheit plus Zufall −4 bis 4, das kleinste gewinnt)
+					local nr, bw = 1, 1e9
+					for i, id in a do
+						local w = P.SELTEN[P.VON[id].r].w + (math.random() * 8 - 4)
+						if w < bw then nr, bw = i, w end
+					end
+					klNehmen(k, nr)
+				end
+			end
+		end
+		senden()
+	elseif kl.phase == "wahl" then
+		local offen = false
+		for k in kl.angebot do
+			if table.find(Kampf.liste, k) then offen = true else kl.angebot[k] = nil end
+		end
+		if offen and jetzt < kl.bis then return nil end
+		for k in table.clone(kl.angebot) do klNehmen(k, 1) end -- Zeit um: die erste Karte
+		-- Jede Runde eine andere der normal großen Karten
+		local karte
+		repeat karte = math.random(1, #D.KARTEN) until not D.KARTEN[karte].big and karte ~= Z.karte
+		Z.karte = karte
+		Karten.bauen(karte)
+		kl.umbau = true
+		botsAnpassen()
+		kl.umbau = false
+		klRundeStart()
+		senden()
+	end
+	return nil
+end
+
 -- ---------- Match ----------
 local function mischen(l: any)
 	for i = #l, 2, -1 do
@@ -2569,8 +3144,8 @@ local function wahlBauen()
 		repeat
 			karte = math.random(1, #D.KARTEN)
 			-- Zombies nur auf normal großen Karten: Auf den riesigen wären die Wege zu lang
-			-- Blitz nur auf den großen Karten (wie im Browser-Spiel)
-		until not (m == "zm" and D.KARTEN[karte].big) and not (m == "bz" and not D.KARTEN[karte].big)
+			-- Blitz nur auf den großen Karten, Klassik nur auf den normal großen (wie im Browser-Spiel)
+		until not ((m == "zm" or m == "kl") and D.KARTEN[karte].big) and not (m == "bz" and not D.KARTEN[karte].big)
 		Z.wahl[i] = { modus = m, modusName = MODI[m].n, text = MODI[m].d, karte = karte, karteName = D.KARTEN[karte].n }
 	end
 end
@@ -2599,11 +3174,17 @@ local function matchStart(wahl: any)
 		if Spielstand.von(sp) then spielerDazu(sp) end
 	end
 	botsAnpassen()
+	if Z.modus == "kl" then
+		Kampf.minenWeg()
+		Z.runde = 1
+		Z.kl = { phase = "kampf", bis = os.clock() + KL_RUNDE_SEK, angebot = {}, sieger = nil, umbau = false }
+	end
 	senden()
 end
 
 local function matchEnde()
 	Kampf.laeuft = false
+	Kampf.minenWeg()
 	Z.phase = "ende"
 	Z.bis = os.clock() + ENDE_SEK
 	local t = tafel()
@@ -2622,7 +3203,7 @@ local function matchEnde()
 		if p then
 			local sieg = if Z.modus == "tdm" then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else Z.sieger == k.name
 			local runden = math.max(0, Z.runde - 1)
-			local b = R.belohnung({ k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, sieg = sieg, zm = Z.modus == "zm", r = runden })
+			local b = R.belohnung({ k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, sieg = sieg, zm = Z.modus == "zm", r = runden, rs = if Z.modus == "kl" then k.punkte else 0 })
 			local vor = R.level(p.xp)
 			local extra = Spielstand.xpGeben(sp, b.xp)
 			p.coins += b.coins
@@ -2662,7 +3243,7 @@ Kampf.beiTod = function(opfer: any, _taeter: any)
 		Kampf.entfernen(opfer)
 		return
 	end
-	if Z.modus == "zm" then return end -- Zombies: erst mit der nächsten Welle wieder dabei
+	if Z.modus == "zm" or Z.modus == "kl" then return end -- Zombies: erst mit der nächsten Welle wieder dabei; Klassik: erst in der nächsten Runde
 	task.delay(if Z.modus == "bz" then 1.1 else 3, function()
 		if Z.phase == "spiel" and table.find(Kampf.liste, opfer) and not opfer.lebt then hinstellen(opfer) end
 	end)
@@ -2682,6 +3263,12 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 		if Z.phase ~= "spiel" and type(a) == "number" and Z.wahl[a] then
 			Z.stimmen[sp] = a
 			senden()
+		end
+	elseif was == "perk" then
+		local k = Kampf.von(sp)
+		if k and Z.phase == "spiel" and Z.modus == "kl" and Z.kl.phase == "wahl" and type(a) == "number" and a == a and Z.kl.angebot[k] then
+			klNehmen(k, a)
+			senden(sp)
 		end
 	elseif was == "laden" then
 		local k = Kampf.von(sp)
@@ -2745,6 +3332,8 @@ task.spawn(function()
 				local aus = false
 				if Z.modus == "zm" then
 					aus = zmSchritt() == "ende"
+				elseif Z.modus == "kl" then
+					aus = klSchritt() == "ende"
 				else
 					if #menschen() == 0 then aus = true end
 					if Z.modus == "dm" then
@@ -2789,7 +3378,7 @@ print("[Blechduell] Server gestartet – " .. VERSION)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Spielstand</string>
           <string name="Source"><![CDATA[--!nolint ImplicitReturn
@@ -3071,22 +3660,22 @@ return S
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="14">
+  <Item class="StarterPlayer" referent="15">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
       <token name="CameraMode">1</token>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="15">
+    <Item class="StarterPlayerScripts" referent="16">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="16">
+      <Item class="Folder" referent="17">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="17">
+        <Item class="ModuleScript" referent="18">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -3098,6 +3687,7 @@ local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
+local P: any = require(RS.Shared.PerkDaten)
 
 local G = {}
 local Aktion = Netz.holen("Aktion")
@@ -3308,9 +3898,22 @@ end
 local zustand: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 15, Font = FETT, TextColor3 = Color3.fromRGB(127, 231, 255), TextStrokeTransparency = 0.5,
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 44), Size = UDim2.fromOffset(400, 20) }, hud)
 G.zustandText = zustand
-function G.zustand(schutz: boolean, geduckt: boolean)
-	zustand.Text = if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif geduckt then "geduckt" else ""
+function G.zustand(schutz: boolean, geduckt: boolean, schild: boolean?)
+	zustand.Text = if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif schild then "Schild bereit" .. (if geduckt then " · geduckt" else "") elseif geduckt then "geduckt" else ""
 end
+
+-- Klassik: eigene Fähigkeiten (unten links) und das Fenster mit den Karten zur Auswahl
+local eigene: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 13, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5, TextWrapped = true,
+	TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -86), Size = UDim2.new(0.34, 0, 0, 80) }, hud)
+G.eigeneText = eigene
+local wahl: Frame = neu("Frame", { Name = "Wahl", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.08, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(0.92, 0, 0, 250), ZIndex = 20 }, gui)
+neu("UISizeConstraint", { MaxSize = Vector2.new(820, 250) }, wahl)
+rund(wahl, 12)
+neu("TextButton", { Name = "MausFrei", Modal = true, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20, AutoButtonColor = false }, wahl)
+local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, Font = FETT, TextColor3 = GELB, ZIndex = 21 }, wahl)
+local wahlReihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 1, -54), ZIndex = 21 }, wahl)
+neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, wahlReihe)
 
 local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
 -- Richtungsanzeige: roter Strich am Kreis um die Bildmitte zeigt, woher der Treffer kam
@@ -3354,7 +3957,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 	local kopf = text(ziel, s.modusName .. " · " .. s.karte, 18, GELB)
 	kopf.LayoutOrder = 0
 	for i, e in s.tafel do
-		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
+		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "kl" then e.punkte .. " Runden  (" .. e.k .. " Abschüsse)" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
 		local z = text(ziel, string.format('%d.  <font color="%s">%s</font>%s', i, hex(e.farbe), e.name, if e.uid == spieler.UserId then "  (du)" else ""), 16, WEISS)
 		z.RichText = true
 		z.LayoutOrder = i
@@ -3706,11 +4309,24 @@ function G.standNeu(s: any)
 	local vorher = G.stand
 	G.stand = s
 	-- Anzeige oben
-	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde else zeit(s.rest)) else ""
+	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "" else zeit(s.rest)) else ""
+	G.klWahl(if s.phase == "spiel" then s.klWahl else nil, s.rest)
+	eigene.Text = ""
+	if s.modus == "kl" and s.phase == "spiel" and s.ups then
+		local l = {}
+		for _, u in P.LISTE do
+			local n = s.ups[u.id]
+			if n then table.insert(l, u.n .. (if n > 1 then " " .. n else "")) end
+		end
+		eigene.Text = table.concat(l, "  ·  ")
+	end
 	if s.modus == "tdm" then
 		obenZeile.Text = string.format('<font color="%s">Rot %d</font>   –   <font color="%s">Blau %d</font>   (bis %d)', D.TEAMFARBEN[1][1], s.teams[1], D.TEAMFARBEN[2][1], s.teams[2], s.ziel)
 	elseif s.modus == "zm" then
 		obenZeile.Text = "Zombies übrig: " .. s.zombies
+	elseif s.modus == "kl" and s.tafel[1] then
+		local e = s.tafel[1]
+		obenZeile.Text = "Runde " .. s.runde .. "  ·  " .. e.name .. " führt: " .. e.punkte .. " / " .. s.ziel .. (if s.klPhase == "wahl" then "  ·  Fähigkeit wählen" else "")
 	elseif s.tafel[1] then
 		local e = s.tafel[1]
 		obenZeile.Text = if s.modus == "gg" then e.name .. " führt: Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "bz" then e.name .. " führt: " .. e.punkte .. " / " .. s.ziel .. "  ·  ein Treffer reicht" else e.name .. " führt: " .. e.k .. " / " .. s.ziel
@@ -3728,6 +4344,44 @@ function G.standNeu(s: any)
 	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop") then
 		zeichnen()
 	end
+end
+
+-- Klassik: Karten mit den angebotenen Fähigkeiten (3 für den Sieger der Runde, 4 für alle anderen)
+local wahlKarten: { TextButton } = {}
+local wahlSchluessel = ""
+function G.klWahl(liste: any, rest: number?)
+	if not liste then
+		wahl.Visible = false
+		wahlSchluessel = ""
+		return
+	end
+	wahl.Visible = true
+	wahlTitel.Text = "WÄHLE EINE FÄHIGKEIT  ·  noch " .. tostring(rest or 0) .. " s"
+	local schluessel = ""
+	for _, u in liste do schluessel ..= u.id .. "," end
+	if schluessel == wahlSchluessel then return end
+	wahlSchluessel = schluessel
+	for _, b in wahlKarten do b:Destroy() end
+	wahlKarten = {}
+	for i, u in liste do
+		local farbe = Color3.fromHex(u.farbe)
+		local b: TextButton = neu("TextButton", { Name = "Karte" .. i, Text = "", BackgroundColor3 = BG2, BorderSizePixel = 0, Size = UDim2.new(1 / #liste, -10, 1, 0), LayoutOrder = i, AutoButtonColor = true, ZIndex = 21 }, wahlReihe)
+		rund(b, 10)
+		neu("UIStroke", { Color = farbe, Thickness = 2 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
+		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 30), Size = UDim2.new(1, -16, 0, 44), Text = u.n, TextSize = 19, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 78), Size = UDim2.new(1, -16, 1, -110), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = GELB, ZIndex = 22 }, b)
+		b.Activated:Connect(function()
+			Netz.holen("Aktion"):FireServer("perk", i)
+			wahl.Visible = false
+		end)
+		wahlKarten[i] = b
+	end
+end
+G.wahlFenster = wahl
+G.wahlKarten = function(): { TextButton }
+	return wahlKarten
 end
 
 function G.tafelNeu()
@@ -3779,7 +4433,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="18">
+        <Item class="LocalScript" referent="19">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -3802,6 +4456,8 @@ local rutschBis, rutschSperre = 0, 0
 local HUEFTE, HUEFTE_GEDUCKT = 1.0, 0.5 -- Höhe der Figur über dem Boden
 local kameraTief = 0
 local drehung = 0
+local luftSpruenge = 0 -- Klassik: schon verbrauchte Sprünge in der Luft (Sprungfedern, Dreifachsprung)
+local bodenZeit, luftZeit = 0, 0 -- zuletzt am Boden, letzter Sprung in der Luft
 
 -- Roblox-eigene Anzeigen ausblenden (eigene Lebens- und Punkteanzeige)
 task.spawn(function()
@@ -3866,7 +4522,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		end
 	elseif art == "treffer" then
 		Gui.treffer(e)
-		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true) end
+		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
 		Waffe.ton("treffer", if e.tot then 0.7 elseif e.kopf then 1.6 else 1.2, 0.45)
 	elseif art == "schaden" then
 		-- Richtung des Treffers: Winkel zwischen Blickrichtung und Richtung zum Schützen
@@ -3881,6 +4537,16 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.kick += 0.02
 	elseif art == "explosion" then
 		Waffe.explosion(e.pos, e.r)
+	elseif art == "wort" then
+		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, tostring(e.t), e.farbe) end
+	elseif art == "granate" then
+		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.granate(e.von, e.nach, tonumber(e.sek) or 1) end
+	elseif art == "blitz" then
+		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(159, 232, 255)) end
+	elseif art == "stoss" then
+		-- Rückstoß-Fähigkeit eines Gegners: Die eigene Figur bewegt nur der eigene Rechner
+		local _, _, wurzel = Waffe.figur()
+		if wurzel and typeof(e.v) == "Vector3" then wurzel.AssemblyLinearVelocity += e.v end
 	end
 end)
 
@@ -3955,6 +4621,22 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 	end
 end)
 
+-- Klassik: zusätzliche Sprünge in der Luft (Sprungfedern, Dreifachsprung)
+UIS.JumpRequest:Connect(function()
+	local _, hum, wurzel = Waffe.figur()
+	local w = Waffe.w
+	if not hum or not wurzel or not w or not imSpiel() then return end
+	if hum.FloorMaterial ~= Enum.Material.Air then return end
+	if luftSpruenge >= (w.spruenge or 1) - 1 then return end
+	-- Roblox meldet die gehaltene Sprungtaste immer wieder: erst kurz nach dem Absprung und mit Abstand zum letzten Luftsprung zählt sie neu
+	local jetzt = os.clock()
+	if jetzt - bodenZeit < 0.22 or jetzt - luftZeit < 0.3 then return end
+	luftZeit = jetzt
+	luftSpruenge += 1
+	local v = wurzel.AssemblyLinearVelocity
+	wurzel.AssemblyLinearVelocity = Vector3.new(v.X, math.sqrt(2 * workspace.Gravity * hum.JumpHeight), v.Z)
+end)
+
 if UIS.TouchEnabled and not UIS.MouseEnabled then
 	Gui.touchKnoepfe(function(an: boolean)
 		Waffe.feuert = an and imSpiel()
@@ -3992,15 +4674,22 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			local rutscht = jetzt < rutschBis
 			local geduckt = ducken and aktiv
 			Waffe.duckt = geduckt and not rutscht
-			local tempo = if rutscht then 1.6 elseif geduckt then 0.55 elseif Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 else 1
-			hum.WalkSpeed = 16.9 * w.spd * tempo
+			-- Klassik: Raketenstiefel machen den Sprint schneller; Frost, Adrenalin und Lähmung meldet der Server an der Figur ("Tempo")
+			local stiefel = if w.p then w.p.boots else 0
+			local tempo = if rutscht then 1.6 elseif geduckt then 0.55 elseif Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 + stiefel else 1
+			local c1: any = c
+			hum.WalkSpeed = 16.9 * w.spd * tempo * (tonumber(c1:GetAttribute("Tempo")) or 1)
+			if hum.FloorMaterial ~= Enum.Material.Air then
+				luftSpruenge = 0
+				bodenZeit = jetzt
+			end
 			-- Geduckt sinkt die Figur ab (kleineres Ziel) und die Kamera geht tiefer
 			local ziehHuefte = if geduckt then HUEFTE_GEDUCKT else HUEFTE
 			if math.abs(hum.HipHeight - ziehHuefte) > 0.005 then hum.HipHeight += (ziehHuefte - hum.HipHeight) * math.min(1, dt * 12) end
 			kameraTief += ((if geduckt then -0.9 else 0) - kameraTief) * math.min(1, dt * 12)
 			hum.CameraOffset = Vector3.new(0, kameraTief, 0)
 			local c2: any = c
-			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt)
+			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
 		end
@@ -4039,7 +4728,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="20">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -4135,6 +4824,62 @@ function W.zahl(pos: Vector3, schaden: number, krit: boolean)
 	TweenService:Create(anker, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = anker.Position + Vector3.new(0, 2.4, 0) }):Play()
 	TweenService:Create(t, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	Debris:AddItem(anker, 0.8)
+end
+
+-- Schwebendes Wort am Treffpunkt (Ausgewichen, Schild, Phönix, Gelähmt)
+function W.wort(pos: Vector3, was: string, farbe: Color3?)
+	local anker = Instance.new("Part")
+	anker.Anchored = true
+	anker.CanCollide = false
+	anker.CanQuery = false
+	anker.Transparency = 1
+	anker.Size = Vector3.new(0.2, 0.2, 0.2)
+	anker.Position = pos + Vector3.new(0, 2.6, 0)
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromOffset(200, 36)
+	b.AlwaysOnTop = true
+	b.LightInfluence = 0
+	b.MaxDistance = 220
+	b.Parent = anker
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.GothamBold
+	t.Text = was
+	t.TextSize = 20
+	t.TextColor3 = farbe or Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.3
+	t.Parent = b
+	anker.Parent = effekte()
+	TweenService:Create(anker, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = anker.Position + Vector3.new(0, 2, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(anker, 1)
+end
+
+-- Granate des Granatwerfers: fliegt im Bogen zum Ziel (die Explosion meldet der Server danach)
+function W.granate(von: Vector3, nach: Vector3, sek: number)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Shape = Enum.PartType.Ball
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(180, 107, 255)
+	p.Size = Vector3.new(0.9, 0.9, 0.9)
+	p.Position = von
+	p.Parent = effekte()
+	local t0 = os.clock()
+	local lauf: RBXScriptConnection
+	lauf = game:GetService("RunService").Heartbeat:Connect(function()
+		local f = math.clamp((os.clock() - t0) / sek, 0, 1)
+		if f >= 1 or not p.Parent then
+			lauf:Disconnect()
+			p:Destroy()
+			return
+		end
+		p.Position = von:Lerp(nach, f) + Vector3.new(0, math.sin(f * math.pi) * 7, 0)
+	end)
 end
 
 -- Leuchtspur von a nach b
@@ -4288,7 +5033,10 @@ local function schiessen()
 	local c = figur()
 	if not w or not cam or not c then return end
 	local jetzt = os.clock()
-	if W.laedt or jetzt - letzterSchuss < 1 / w.rate then return end
+	local c0: any = c
+	local feuer = tonumber(c0:GetAttribute("Feuer")) or 1 -- Adrenalin: 1,3-fach
+	if (tonumber(c0:GetAttribute("Tempo")) or 1) <= 0 then return end -- gelähmt
+	if W.laedt or jetzt - letzterSchuss < 1 / (w.rate * feuer) then return end
 	if W.ammo <= 0 then
 		if jetzt - letzterSchuss > 0.4 then
 			letzterSchuss = jetzt
@@ -4319,6 +5067,9 @@ local function schiessen()
 				local rad = streu * (0.55 + math.random() * 0.45)
 				wx, wy = math.cos(ang) * rad, math.sin(ang) * rad
 			end
+		elseif (w.faecher or 0) > 0 and w.count > 1 then
+			-- Klassik mit mehreren Kugeln: gleichmäßiger Fächer nebeneinander
+			wx = ((i - 1) / (w.count - 1) - 0.5) * w.faecher
 		else
 			local ang, rad = math.random() * math.pi * 2, streu * math.sqrt(math.random())
 			wx, wy = math.cos(ang) * rad, math.sin(ang) * rad

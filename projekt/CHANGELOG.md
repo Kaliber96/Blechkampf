@@ -1,5 +1,18 @@
 # Änderungsprotokoll
 
+## Roblox-Fassung R-0.4 – Klassik (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
+
+**Anlass:** Kaliber96, Schritt 3 seiner Liste: „Fehlende Spielarten: erst Blitz, dann Klassik (Runden mit Fähigkeiten), dann Raketenkrieg. Regeln und Zahlen aus Blechduell.html übernehmen, nicht neu erfinden.“
+
+- **Neue Spielart Klassik** mit den Regeln des Browser-Spiels: alle mit dem Blaster, letzter Roboter gewinnt die Runde, keine Rückkehr in der Runde, nach jeder Runde Fähigkeiten-Wahl (Sieger 3 Karten, alle anderen 4, 30 s, sonst die erste Karte), jede Runde eine andere normal große Karte, 5 Rundensiege gewinnen. 35 XP je Rundensieg.
+- **38 der 44 Fähigkeiten** mit denselben Zahlen, Seltenheiten und Höchststufen – `tools/perks.py` liest sie aus `Blechduell.html` und schreibt `src/shared/PerkDaten.luau`. Wirkung im Kampf nachgebaut: Schild (hält einen ganzen Schuss, lädt 6,5/5 s), Ausweichen, Schwachstelle, Letztes Aufbäumen, Phönix, Stachelpanzer, Vampirkern, Säure, Frost, Lähmung, Rückstoß, Sanitäter, Adrenalin, Letzter Knall, Sprenggeschosse, Kettenblitz, Kanonenkugel, Granatwerfer, Minenleger, Selbstreparatur, Ruhepuls, Koloss/Winzling (Größe der Figur), Doppel- und Dreifachsprung, Raketenstiefel, Schrotflinte und Doppellauf als Fächer.
+- **Nicht dabei:** Abpraller, Zielsuchkopf, Geisterkugeln, Splitter, Durchschlag, Kreiselklingen (brauchen fliegende Kugeln; in Roblox trifft ein Schuss sofort) und die Zufalls-Ereignisse zwischen den Runden. **Abweichung:** Eine Runde dauert höchstens 150 s.
+- Anzeige: Karten zur Wahl mit Seltenheit, Text und Stufe; eigene Fähigkeiten unten links; Runde und Rundensiege oben und in der Tafel; schwebende Wörter „Ausgewichen“, „Schild“, „PHÖNIX!“, „Gelähmt“.
+- Jeder Spieler bekommt jetzt eine eigene Kopie des Spielstands der Runde geschickt (vorher eine gemeinsame Tabelle, die nacheinander befüllt wurde).
+- **Geprüft (außerhalb von Roblox):** strenge Befehlsprüfung ohne Meldung, 29 Regel-Prüfungen, 13 davon neu zu den Fähigkeiten; Ablauf-Test mit 35 neuen Prüfungen zu Klassik (28 zu den Fähigkeiten einzeln, 7 zum Ablauf eines ganzen Matches), 6 von 6 Schlussläufen bestanden.
+- **Nicht geprüft:** In Roblox selbst nie gestartet. Ob Karten-Fenster, Doppelsprung, Rückstoß-Schub, Minen und Granaten dort richtig aussehen und sich richtig anfühlen, zeigt erst Roblox Studio.
+- Fehlt weiter: Raketenkrieg, Aufgaben, Kisten, Shop, Pass, Prestige, Blender-Modelle, Hüte, eigene Geräusche, Englisch.
+
 ## Roblox-Fassung R-0.3 – Blitz (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
 
 **Anlass:** Kaliber96, Schritt 3 seiner Liste: „Fehlende Spielarten: erst Blitz, dann Klassik (Runden mit Fähigkeiten), dann Raketenkrieg. Regeln und Zahlen aus Blechduell.html übernehmen, nicht neu erfinden.“

@@ -1,8 +1,10 @@
 -- Spielregeln ohne Roblox-Befehle: Level, Rang, Daily-Code, Waffenwerte, Belohnung.
 -- Läuft auch außerhalb von Roblox (tests/regeln.test.luau prüft diese Datei mit den Zahlen aus Blechduell).
 local D: any = require(script.Parent.Daten)
+local P: any = require(script.Parent.PerkDaten)
 
 local R = {}
+R.PERKS = P
 R.MAXLEVEL = 100
 R.DAILY_LEVEL = 25
 R.DAILY_COINS = 1500
@@ -65,6 +67,7 @@ export type Werte = {
 	wi: number, dmg: number, rate: number, mag: number, reload: number, bspd: number, range: number, count: number,
 	spread: number, inacc: number, acc: number, adsI: number, sg: boolean, ex: number, spd: number, sil: boolean,
 	rec: number, reichweite: number, ruestung: number, kopf: number,
+	maxHp: number, mass: number, sprung: number, spruenge: number, faecher: number, p: any?,
 }
 
 function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): Werte
@@ -74,6 +77,7 @@ function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): W
 		wi = wi, dmg = d.dmg, rate = d.rate, mag = d.mag, reload = d.reload, bspd = d.bspd, range = d.range, count = d.count,
 		spread = d.spread, inacc = d.inacc, acc = 1, adsI = if d.adsI ~= nil then d.adsI else 0.3, sg = d.sg == 1,
 		ex = (d.ex or 0) / D.MASS, spd = d.spd, sil = false, rec = W.rec, reichweite = 0, ruestung = 1, kopf = R.KOPF,
+		maxHp = 100, mass = 1, sprung = 1, spruenge = 1, faecher = 0, p = nil,
 	}
 	for n, k in D.AUFSATZ_PLATZ do
 		local a = D.AUFSATZ[k][((att and att[n]) or 0) + 1]
@@ -105,6 +109,53 @@ function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): W
 	return s
 end
 
+-- ---------- Klassik: Fähigkeiten ----------
+-- Angebot nach einer Runde: n verschiedene Fähigkeiten, gewichtet nach Seltenheit, nur solche unter ihrer Höchststufe (offer im Spiel)
+function R.perkAngebot(ups: { [string]: number }, n: number, zufall: (() -> number)?): { string }
+	local z = zufall or math.random
+	local topf: { any } = {}
+	for _, u in P.LISTE do
+		if not u.aus and (ups[u.id] or 0) < u.max then table.insert(topf, u) end
+	end
+	local aus = {}
+	while #aus < n and #topf > 0 do
+		local summe = 0
+		for _, u in topf do summe += P.SELTEN[u.r].w end
+		local x = z() * summe
+		local k = #topf
+		for i, u in topf do
+			x -= P.SELTEN[u.r].w
+			if x <= 0 then
+				k = i
+				break
+			end
+		end
+		table.insert(aus, table.remove(topf, k).id)
+	end
+	return aus
+end
+
+-- Werte eines Roboters in Klassik: Blaster plus alle gewählten Fähigkeiten (ups: Kennung → Stufe)
+function R.perkWerte(ups: { [string]: number }): Werte
+	local st = P.GRUND()
+	for _, u in P.LISTE do
+		for _ = 1, math.min(u.max, ups[u.id] or 0) do u.f(st) end
+	end
+	local s = R.waffe(1)
+	s.dmg, s.rate, s.mag, s.reload, s.bspd, s.range, s.count, s.spread = st.dmg, st.rate, st.mag, st.reload, st.bspd, st.range, st.count, st.spread
+	s.spd = st.speed / 270
+	s.ruestung = st.armor
+	s.maxHp = st.maxHp
+	s.mass = st.radius / 22
+	s.sprung = (st.jumpV / 430) ^ 2 -- Sprunghöhe wächst mit dem Quadrat des Absprungtempos
+	s.spruenge = st.jumps
+	-- Mehrere Kugeln fliegen als Fächer (im Spiel: Bogen = Streuung × (Kugeln − 1), höchstens 1,25)
+	s.faecher = if st.count > 1 then math.min(1.25, st.spread * (st.count - 1)) else 0
+	s.reichweite = s.bspd * s.range / D.MASS
+	s.p = st
+	return s
+end
+
 -- Preis eines Aufsatzes: teurere Waffen, teurere Aufsätze (attPrice im Spiel)
 function R.aufsatzPreis(wi: number, platz: string, stufe: number): number
 	local a = D.AUFSATZ[platz][stufe + 1]
@@ -123,7 +174,7 @@ function R.schaden(s: Werte, abstand: number, kopf: boolean, kopfFaktor: number,
 	return dm * ruestung
 end
 
--- Belohnung am Matchende. st = {k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, zm Zombie-Modus, r Runden}
+-- Belohnung am Matchende. st = {k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, zm Zombie-Modus, r Runden, rs Rundensiege in Klassik}
 function R.belohnung(st: any): { xp: number, coins: number, zaehlt: boolean, teile: { { any } } }
 	local teile = {}
 	local zm = st.zm == true
@@ -135,6 +186,7 @@ function R.belohnung(st: any): { xp: number, coins: number, zaehlt: boolean, tei
 		table.insert(teile, { "Schaden " .. math.floor(st.d + 0.5), math.floor((if zm then math.min(st.d / 80, (st.k or 0) * 6) else st.d / 12) + 0.5) })
 	end
 	if zm and (st.r or 0) > 0 then table.insert(teile, { "Runden überstanden ×" .. st.r, st.r * 40 }) end
+	if (st.rs or 0) > 0 then table.insert(teile, { "Rundensiege ×" .. st.rs, st.rs * 35 }) end
 	if not zm and (st.bs or 0) >= 3 then table.insert(teile, { "Beste Serie: " .. st.bs, math.min(200, (st.bs - 2) * 20) }) end
 	if st.sieg and zaehlt then table.insert(teile, { "Matchsieg", math.floor(150 * math.clamp(min / 3, 0.4, 1) + 0.5) }) end
 	local xp = 0

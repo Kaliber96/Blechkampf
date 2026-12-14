@@ -18,6 +18,8 @@ local rutschBis, rutschSperre = 0, 0
 local HUEFTE, HUEFTE_GEDUCKT = 1.0, 0.5 -- Höhe der Figur über dem Boden
 local kameraTief = 0
 local drehung = 0
+local luftSpruenge = 0 -- Klassik: schon verbrauchte Sprünge in der Luft (Sprungfedern, Dreifachsprung)
+local bodenZeit, luftZeit = 0, 0 -- zuletzt am Boden, letzter Sprung in der Luft
 
 -- Roblox-eigene Anzeigen ausblenden (eigene Lebens- und Punkteanzeige)
 task.spawn(function()
@@ -82,7 +84,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		end
 	elseif art == "treffer" then
 		Gui.treffer(e)
-		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true) end
+		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
 		Waffe.ton("treffer", if e.tot then 0.7 elseif e.kopf then 1.6 else 1.2, 0.45)
 	elseif art == "schaden" then
 		-- Richtung des Treffers: Winkel zwischen Blickrichtung und Richtung zum Schützen
@@ -97,6 +99,16 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.kick += 0.02
 	elseif art == "explosion" then
 		Waffe.explosion(e.pos, e.r)
+	elseif art == "wort" then
+		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, tostring(e.t), e.farbe) end
+	elseif art == "granate" then
+		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.granate(e.von, e.nach, tonumber(e.sek) or 1) end
+	elseif art == "blitz" then
+		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(159, 232, 255)) end
+	elseif art == "stoss" then
+		-- Rückstoß-Fähigkeit eines Gegners: Die eigene Figur bewegt nur der eigene Rechner
+		local _, _, wurzel = Waffe.figur()
+		if wurzel and typeof(e.v) == "Vector3" then wurzel.AssemblyLinearVelocity += e.v end
 	end
 end)
 
@@ -171,6 +183,22 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 	end
 end)
 
+-- Klassik: zusätzliche Sprünge in der Luft (Sprungfedern, Dreifachsprung)
+UIS.JumpRequest:Connect(function()
+	local _, hum, wurzel = Waffe.figur()
+	local w = Waffe.w
+	if not hum or not wurzel or not w or not imSpiel() then return end
+	if hum.FloorMaterial ~= Enum.Material.Air then return end
+	if luftSpruenge >= (w.spruenge or 1) - 1 then return end
+	-- Roblox meldet die gehaltene Sprungtaste immer wieder: erst kurz nach dem Absprung und mit Abstand zum letzten Luftsprung zählt sie neu
+	local jetzt = os.clock()
+	if jetzt - bodenZeit < 0.22 or jetzt - luftZeit < 0.3 then return end
+	luftZeit = jetzt
+	luftSpruenge += 1
+	local v = wurzel.AssemblyLinearVelocity
+	wurzel.AssemblyLinearVelocity = Vector3.new(v.X, math.sqrt(2 * workspace.Gravity * hum.JumpHeight), v.Z)
+end)
+
 if UIS.TouchEnabled and not UIS.MouseEnabled then
 	Gui.touchKnoepfe(function(an: boolean)
 		Waffe.feuert = an and imSpiel()
@@ -208,15 +236,22 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			local rutscht = jetzt < rutschBis
 			local geduckt = ducken and aktiv
 			Waffe.duckt = geduckt and not rutscht
-			local tempo = if rutscht then 1.6 elseif geduckt then 0.55 elseif Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 else 1
-			hum.WalkSpeed = 16.9 * w.spd * tempo
+			-- Klassik: Raketenstiefel machen den Sprint schneller; Frost, Adrenalin und Lähmung meldet der Server an der Figur ("Tempo")
+			local stiefel = if w.p then w.p.boots else 0
+			local tempo = if rutscht then 1.6 elseif geduckt then 0.55 elseif Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 + stiefel else 1
+			local c1: any = c
+			hum.WalkSpeed = 16.9 * w.spd * tempo * (tonumber(c1:GetAttribute("Tempo")) or 1)
+			if hum.FloorMaterial ~= Enum.Material.Air then
+				luftSpruenge = 0
+				bodenZeit = jetzt
+			end
 			-- Geduckt sinkt die Figur ab (kleineres Ziel) und die Kamera geht tiefer
 			local ziehHuefte = if geduckt then HUEFTE_GEDUCKT else HUEFTE
 			if math.abs(hum.HipHeight - ziehHuefte) > 0.005 then hum.HipHeight += (ziehHuefte - hum.HipHeight) * math.min(1, dt * 12) end
 			kameraTief += ((if geduckt then -0.9 else 0) - kameraTief) * math.min(1, dt * 12)
 			hum.CameraOffset = Vector3.new(0, kameraTief, 0)
 			local c2: any = c
-			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt)
+			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
 		end

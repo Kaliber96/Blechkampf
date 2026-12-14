@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-0.3)
+# Blechduell für Roblox (Fassung R-0.4)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -46,9 +46,17 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
 
 - **20 Karten** mit den echten Maßen und Hindernissen aus Blechduell (aus einfachen Blöcken gebaut)
 - **11 Waffen** mit den echten Werten (Schaden, Feuerrate, Magazin, Reichweite, Streuung), dazu Aufsätze, Weste und Helm
-- **5 Spielarten:** Deathmatch, Team-Deathmatch, Gun Game (zufällige Reihenfolge, Blaster zuletzt), Zombies (Wellen, Punkte-Laden)
-  und seit R-0.3 **Blitz** (ein Treffer reicht, jedes Leben eine Zufallswaffe mit Zufalls-Aufsätzen, Kopfgeld +2 auf den Anführer,
+- **6 Spielarten:** Deathmatch, Team-Deathmatch, Gun Game (zufällige Reihenfolge, Blaster zuletzt), Zombies (Wellen, Punkte-Laden),
+  seit R-0.4 **Klassik** (siehe unten) und seit R-0.3 **Blitz** (ein Treffer reicht, jedes Leben eine Zufallswaffe mit Zufalls-Aufsätzen, Kopfgeld +2 auf den Anführer,
   Rückkehr nach 1,1 s, 25 Punkte oder 3 Minuten, nur auf den 5 großen Karten)
+- **Klassik (seit R-0.4):** Alle tragen den Blaster. Wer als Letzter steht, gewinnt die Runde (niemand kommt in der Runde zurück).
+  Nach jeder Runde wählt jeder eine Fähigkeit: der Sieger aus 3 Karten, alle anderen aus 4, 30 Sekunden Zeit (sonst gilt die erste Karte).
+  Jede Runde eine andere der 15 normal großen Karten. Wer zuerst 5 Runden gewinnt, gewinnt das Match.
+  38 der 44 Fähigkeiten des Browser-Spiels sind dabei, mit denselben Zahlen, Seltenheiten und Höchststufen
+  (`src/shared/PerkDaten.luau`, erzeugt aus `Blechduell.html`). **Nicht dabei** sind sechs, die fliegende Kugeln brauchen –
+  in Roblox trifft ein Schuss sofort: Abpraller, Zielsuchkopf, Geisterkugeln, Splitter, Durchschlag, Kreiselklingen.
+  **Abweichungen vom Browser-Spiel:** Eine Runde dauert höchstens 150 Sekunden (dann gewinnt, wer anteilig am meisten Leben hat);
+  die Zufalls-Ereignisse zwischen den Runden gibt es nicht; ein Schild sieht nur der Träger selbst (Text „Schild bereit“).
 - **Bots** füllen das Feld auf 6 Kämpfer auf und suchen sich seit R-0.2 einen Weg um Hindernisse (Wegenetz je Karte)
 - **Spielgefühl wie im Browser-Spiel (seit R-0.2):** Ducken (langsamer, genauer, kleineres Ziel), Rutschen aus dem Sprint,
   Sprunghöhe und Schwerkraft nach den Zahlen aus Blechduell, Rückstoß mit Bildrütteln bei schweren Waffen,
@@ -61,7 +69,7 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
 
 ## Was (noch) fehlt
 
-- Raketenkrieg und Klassik (Runden mit Fähigkeiten)
+- Raketenkrieg; in Klassik die sechs Fähigkeiten mit fliegenden Kugeln und die Zufalls-Ereignisse
 - Kisten, Shop, Blech-Pass, Tages- und Wochenaufgaben, Prestige, Liga
 - Die Blender-Modelle: Roboter und Waffen sind hier aus einfachen Blöcken gebaut. Die echten Modelle müssen
   in Roblox Studio von Hand eingefügt werden.
@@ -76,15 +84,19 @@ Geprüft (außerhalb von Roblox, mit `tools/pruefen.sh`):
 1. **Schreibweise aller Roblox-Befehle:** Der ganze Code wird im strengen Modus gegen die Liste der echten
    Roblox-Befehle geprüft (Programm luau-lsp). Ergebnis: keine Meldung.
 2. **Regeln mit Zahlen aus Blechduell** (`tests/regeln.test.luau`): XP-Tabelle, Level, Ränge, Daily-Code,
-   Waffenwerte, Preise, Belohnung – 16 Prüfungen.
+   Waffenwerte, Preise, Belohnung, seit R-0.4 die Fähigkeiten (Werte, Höchststufen, Angebot nach Seltenheit) – 29 Prüfungen.
 3. **Ablauf** (`tests/spiel.test.luau`): Server und Spieler-Teil laufen in einer einfachen Nachbildung von Roblox
    (`tests/mock.luau`) mehrere Matches lang: Menü mit allen Knöpfen, Daily-Code, Unsinn-Nachrichten,
-   alle fünf Spielarten mit schießendem Spieler, Ergebnis, Speichern und Wiederkommen, Aufbau aller 20 Karten.
+   alle sechs Spielarten mit schießendem Spieler, Ergebnis, Speichern und Wiederkommen, Aufbau aller 20 Karten.
    Seit R-0.2 sind die Blöcke der Karten in der Nachbildung feste Wände. Dazu geprüft: Startschutz, Ducken, Rutschen,
    Sprint, Rückstoß, Kopfschuss, Schadenszahlen, Richtungsanzeige (25 Prüfungen), ein Zähler für festhängende Bots
    und Zombies, und 240 Probeläufe über alle 20 Karten (jeder Läufer muss um die Hindernisse ans Ziel kommen).
    Seit R-0.3 zwölf Prüfungen zu Blitz (Karte, Ziel, Zufallswaffe über 160 Leben, Aufsätze, Startschutz 1,3 s,
    ein Treffer reicht, Kopfgeld, Rückkehr nach 1,1 s, Ende).
+   Seit R-0.4 35 Prüfungen zu Klassik: 28 zu den Fähigkeiten einzeln (Schild, Ausweichen, Schwachstelle, Phönix, Stacheln, Vampirkern,
+   Frost, Gift, Lähmung, Rückstoß, Sanitäter, Adrenalin, Letzter Knall, Kanonenkugel, Koloss/Winzling, Minen, Granaten, Doppelsprung,
+   Raketenstiefel) und 7 zum Ablauf eines ganzen Matches (Runden, keine Rückkehr, neue Karte je Runde, 3 oder 4 Karten zur Wahl,
+   Karte antippen, 30-Sekunden-Regel, Bots wählen selbst, Ende bei 5 Rundensiegen).
 
 Die Nachbildung kennt **keine Grafik und keine echte Physik** (Wände sind dort einfache Rechtecke, Figuren Kreise).
 Nicht geprüft sind deshalb: Aussehen, Kamera und Ich-Sicht, Höhe der Figuren über dem Boden, wie sich Laufen, Springen,
@@ -96,6 +108,7 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 - Quelltext in `src/` (`shared` für beide Seiten, `server`, `client`), Aufbau in `default.project.json` (Rojo).
 - `src/shared/Daten.luau` wird aus dem Browser-Spiel erzeugt, nicht von Hand ändern:
   `node tools/daten-export.js data.json`, dann `python3 tools/daten.py data.json <Version>`.
+- `src/shared/PerkDaten.luau` (Fähigkeiten für Klassik) wird ebenfalls erzeugt: `python3 tools/perks.py`.
 - Datei für Roblox Studio neu bauen: `rojo build default.project.json -o Blechduell-Roblox.rbxlx`
 - Prüfen: `BIN=<Ordner mit rojo, luau-lsp, luau> DEFS=<globalTypes.d.luau> sh tools/pruefen.sh`
   (Programme: github.com/rojo-rbx/rojo, github.com/JohnnyMorganz/luau-lsp, github.com/luau-lang/luau)

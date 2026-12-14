@@ -11,12 +11,14 @@ local Spielstand = require(script.Parent.Spielstand)
 
 local K = {}
 K.liste = {} :: { any }
-K.modus = "dm" -- dm, tdm, gg, zm
+K.modus = "dm" -- dm, tdm, gg, bz, kl, zm
 K.laeuft = false
 K.ggFolge = {} :: { number }
 K.beiTod = function(_opfer: any, _taeter: any) end :: any
 K.beiGGSieg = function(_k: any) end :: any
 local naechsteId = 0
+local naechsteSalve = 0
+K.minen = {} :: { any }
 local vonFigur: { [Model]: any } = {}
 local vonSpieler: { [Player]: any } = {}
 
@@ -58,6 +60,49 @@ function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, hel
 	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus }) end
 end
 
+-- Tempo und Feuerrate eines Kämpfers nach seinem Zustand: gebremst 0,6-fach, Adrenalin 1,3-fach, gelähmt 0.
+-- Bots stellt der Server selbst ein; Spieler lesen die Angaben "Tempo" und "Feuer" an ihrer Figur.
+function K.tempo(k: any)
+	if not k.hum or not k.figur or k.zombie then return end
+	local jetzt = os.clock()
+	local adren = jetzt < (k.adrenBis or 0)
+	local f = 1
+	if jetzt < (k.langsamBis or 0) then f *= 0.6 end
+	if adren then f *= 1.3 end
+	if jetzt < (k.stunBis or 0) then f = 0 end
+	if k.tempoF ~= f then
+		k.tempoF = f
+		k.figur:SetAttribute("Tempo", f)
+		k.figur:SetAttribute("Feuer", if adren then 1.3 else 1)
+		if not k.spieler then k.hum.WalkSpeed = 16.9 * k.werte.spd * f end
+	end
+end
+
+local function feuerF(k: any): number
+	return if os.clock() < (k.adrenBis or 0) then 1.3 else 1
+end
+
+-- Schwebender Text über einer Stelle (Ausgewichen, Schild, Phönix, Gelähmt)
+local function wort(pos: Vector3?, t: string, farbe: Color3)
+	if pos then Effekt:FireAllClients("wort", { pos = pos, t = t, farbe = farbe }) end
+end
+
+-- Klassik: alle tragen den Blaster, die Werte kommen aus den gewählten Fähigkeiten
+function K.klWaffe(k: any)
+	k.wi = 1
+	k.werte = R.perkWerte(k.ups or {})
+	k.ammo = k.werte.mag
+	k.ladenBis = 0
+	k.tempoF = nil
+	if k.hum then
+		k.hum.WalkSpeed = 16.9 * k.werte.spd
+		k.hum.JumpHeight = 3.85 * k.werte.sprung
+	end
+	K.tempo(k)
+	if k.figur then Bau.waffeTauschen(k.figur, 1, K.akzent(k)) end
+	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = 1, w = k.werte, ammo = k.ammo, stufe = 1, stufen = 0, modus = K.modus, ups = k.ups }) end
+end
+
 -- Blitz: jedes Leben eine zufällige Waffe (nie zweimal dieselbe hintereinander, kein Blaster), Aufsätze zufällig (je Platz 40 %)
 K.BZ_WAFFEN = { 2, 3, 4, 5, 6, 7, 8, 9 }
 function K.bzWaffe(k: any)
@@ -73,6 +118,8 @@ end
 function K.ausruestung(k: any)
 	if K.modus == "bz" then
 		K.bzWaffe(k)
+	elseif K.modus == "kl" then
+		K.klWaffe(k)
 	elseif K.modus == "gg" then
 		K.waffeSetzen(k, K.ggFolge[math.min(k.ggStufe, #K.ggFolge)] or 1)
 	elseif k.spieler then
@@ -138,6 +185,16 @@ end
 function K.aufstellen(k: any, pos: Vector3)
 	K.figurWeg(k)
 	local mass = if k.zombie then (D.ZOMBIE[k.art or 1].sc) else 1
+	if K.modus == "kl" and not k.zombie then
+		-- Klassik: Leben und Größe kommen aus den Fähigkeiten (Koloss, Winzling, Panzerplatten …)
+		local w = R.perkWerte(k.ups or {})
+		k.maxHp = w.maxHp
+		mass = w.mass
+		local jetzt = os.clock()
+		k.schildDa, k.schildAb, k.schildSalve = w.p.shield > 0, 0, nil
+		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
+		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
+	end
 	local figur = Bau.roboter({ name = k.name, farbe = if K.modus == "tdm" and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm })
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -186,6 +243,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 	opfer.serie = 0
 	opfer.totSeit = os.clock()
 	local pos = if opfer.wurzel then opfer.wurzel.Position else Vector3.zero
+	opfer.totPos = pos
 	local kopfgeld = false
 	if taeter and taeter ~= opfer and K.modus == "bz" then
 		-- Kopfgeld: Wer den alleinigen Anführer (mindestens 3 Punkte) erwischt, bekommt 2 statt 1
@@ -200,29 +258,119 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 		taeter.serie += 1
 		taeter.bs = math.max(taeter.bs, taeter.serie)
 		if kopf then taeter.hs += 1 end
+		local tp = taeter.werte.p
+		if tp and taeter.lebt then
+			-- Sanitäter: Abschuss repariert; Adrenalin: 3 s je Stufe schneller laufen und feuern
+			if tp.medkit > 0 then
+				taeter.hp = math.min(taeter.maxHp, taeter.hp + tp.medkit)
+				if taeter.hum then taeter.hum.Health = taeter.hp end
+			end
+			if tp.adren > 0 then
+				taeter.adrenBis = os.clock() + 3 * tp.adren
+				K.tempo(taeter)
+			end
+		end
 	end
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
 		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus,
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	K.figurWeg(opfer)
+	local op = opfer.werte.p
+	if op and op.deathBomb > 0 and not opfer.zombie then
+		-- Letzter Knall: Explosion an der Stelle, an der man fällt
+		K.explosion(pos, (150 + 40 * (op.deathBomb - 1)) / D.MASS, 55 * op.deathBomb, opfer)
+	end
 	K.beiTod(opfer, taeter)
 end
 
-function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vector3?)
+-- o (alles freiwillig): fx = Treffer einer Kugel (löst Gift, Frost, Rückstoß, Lähmung aus), salve = Nummer des Schusses (ein Schild
+-- hält alle Kugeln desselben Schusses ab), neben = Folgeschaden (Stacheln, Gift – kein Ausweichen, kein Schild, keine Stacheln zurück),
+-- fest = kein Ausweichen (Kettenblitz)
+function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vector3?, o: any?)
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
 	if os.clock() < ziel.schutzBis then return end
 	if von and not K.feind(von, ziel) then return end
+	local opt: any = o or {}
+	local jetzt = os.clock()
+	local zp: any = ziel.werte.p
+	local vp: any = von and von.werte.p
+	local ort = pos or (ziel.wurzel and ziel.wurzel.Position)
+	local krit = false
 	if K.modus == "bz" and von and von ~= ziel then betrag = ziel.hp end -- Blitz: ein Treffer reicht
+	if zp and not opt.neben then
+		if not opt.fest and zp.dodge > 0 and math.random() < zp.dodge then
+			wort(ort, "Ausgewichen", Color3.fromRGB(232, 235, 242))
+			return
+		end
+		if zp.shield > 0 then
+			if opt.salve and ziel.schildSalve == opt.salve then return end
+			if ziel.schildDa then
+				ziel.schildDa = false
+				ziel.schildSalve = opt.salve
+				ziel.schildAb = jetzt + math.max(2.5, 6.5 - 1.5 * (zp.shield - 1))
+				wort(ort, "Schild", Color3.fromRGB(127, 231, 255))
+				return
+			end
+		end
+	end
+	if vp and von ~= ziel and not opt.neben then
+		if vp.crit > 0 and math.random() < vp.crit then
+			betrag *= 2
+			krit = true
+		end
+		if vp.lastst > 0 and von.hp < von.maxHp * 0.3 then betrag *= 1.35 end
+	end
+	if zp and zp.phoenix > 0 and not ziel.phoenixWeg and betrag >= ziel.hp then
+		-- Phönix: einmal pro Leben mit 40 % wieder aufstehen
+		ziel.phoenixWeg = true
+		ziel.hp = ziel.maxHp * 0.4
+		if ziel.hum then ziel.hum.Health = ziel.hp end
+		wort(ort, "PHÖNIX!", Color3.fromRGB(255, 176, 64))
+		return
+	end
+	if vp and opt.fx and von ~= ziel and vp.stun > 0 and math.random() < vp.stun then
+		ziel.stunBis = jetzt + 0.6
+		K.tempo(ziel)
+		wort(ort, "Gelähmt", Color3.fromRGB(127, 231, 255))
+	end
+	if zp and zp.thorns > 0 and von and von ~= ziel and not opt.neben and von.lebt then
+		K.schaden(von, betrag * zp.thorns, ziel, false, nil, { neben = true })
+		if not ziel.lebt then return end
+	end
 	betrag = math.min(betrag, ziel.hp)
 	ziel.hp -= betrag
-	ziel.letzterSchaden = os.clock()
+	ziel.letzterSchaden = jetzt
 	if ziel.hum then ziel.hum.Health = math.max(0.01, ziel.hp) end
 	if von then
 		von.d += betrag
 		if K.modus == "zm" and von.spieler then von.punkte += 10 end
-		if von.spieler then Effekt:FireClient(von.spieler, "treffer", { dmg = betrag, kopf = kopf == true, tot = ziel.hp <= 0, pos = pos or (ziel.wurzel and ziel.wurzel.Position) }) end
+		if von.spieler then Effekt:FireClient(von.spieler, "treffer", { dmg = betrag, kopf = kopf == true, krit = krit, tot = ziel.hp <= 0, pos = ort }) end
+		if vp and von ~= ziel and von.lebt and not opt.neben and vp.leech > 0 then
+			-- Vampirkern: heilt um einen Teil des Schadens
+			von.hp = math.min(von.maxHp, von.hp + betrag * vp.leech)
+			if von.hum then von.hum.Health = von.hp end
+		end
 	end
 	if ziel.spieler then Effekt:FireClient(ziel.spieler, "schaden", { von = von and von.wurzel and von.wurzel.Position, dmg = betrag }) end
+	if vp and opt.fx and von ~= ziel and ziel.hp > 0 then
+		if vp.poison > 0 then ziel.gift = { bis = jetzt + 3, d = vp.poison, von = von, ab = jetzt + 0.5 } end
+		if vp.slow > 0 then
+			ziel.langsamBis = jetzt + 1.5
+			K.tempo(ziel)
+		end
+		if vp.knock > 0 and von.wurzel and ziel.wurzel then
+			local r = ziel.wurzel.Position - von.wurzel.Position
+			r = Vector3.new(r.X, 0, r.Z)
+			if r.Magnitude > 0.01 then
+				local stoss = r.Unit * (vp.knock / D.MASS)
+				if ziel.spieler then
+					Effekt:FireClient(ziel.spieler, "stoss", { v = stoss })
+				else
+					ziel.wurzel.AssemblyLinearVelocity += stoss
+				end
+			end
+		end
+	end
 	if ziel.hp <= 0 then
 		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (D.ZOMBIE[ziel.art or 1].pts or 0) end
 		K.tot(ziel, von, kopf)
@@ -235,6 +383,39 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 			end
 		end
 	end
+end
+
+-- Kettenblitz: 40 % des Schadens springen auf den nächsten anderen Gegner im Umkreis von 15 Studs (240 Einheiten) über
+local function kette(von: any, erster: any, betrag: number)
+	if not erster.wurzel and not erster.totPos then return end
+	local mitte = if erster.wurzel then erster.wurzel.Position else erster.totPos
+	local best, bd = nil, 240 / D.MASS
+	for _, z in K.liste do
+		if z ~= erster and z.lebt and z.wurzel and K.feind(von, z) then
+			local d = (z.wurzel.Position - mitte).Magnitude
+			if d < bd then best, bd = z, d end
+		end
+	end
+	if best then
+		Effekt:FireAllClients("blitz", { von = mitte, nach = best.wurzel.Position })
+		K.schaden(best, betrag, von, false, best.wurzel.Position, { fest = true })
+	end
+end
+
+-- Was ein Kugeltreffer in Klassik zusätzlich auslöst: Sprenggeschosse und Kettenblitz
+local function nachTreffer(k: any, ziel: any, pos: Vector3, mal: number)
+	local p: any = k.werte.p
+	if not p then return end
+	if p.explode > 0 then K.explosion(pos, p.explode / D.MASS, k.werte.dmg * mal * (if ziel then 0.55 else 0.7), k) end
+	if ziel and p.chain > 0 then kette(k, ziel, k.werte.dmg * mal * 0.4) end
+end
+
+-- Nummer für den nächsten Schuss und Faktor der Kanonenkugel (jeder 6. Schuss dreifacher Schaden)
+local function salve(k: any): (number, number)
+	naechsteSalve += 1
+	k.schussNr = (k.schussNr or 0) + 1
+	local p: any = k.werte.p
+	return naechsteSalve, if p and p.bigshot > 0 and k.schussNr % 6 == 0 then 3 else 1
 end
 
 -- Explosion: voller Schaden in der Mitte, am Rand 25 %; Wände schützen
@@ -294,10 +475,12 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	if not k or not k.lebt or not K.laeuft or not k.wurzel or type(treffer) ~= "table" then return end
 	local jetzt = os.clock()
 	if not magazin(k) then return end
-	if jetzt - k.letzterSchuss < 0.8 / k.werte.rate then return end
+	if jetzt < (k.stunBis or 0) then return end
+	if jetzt - k.letzterSchuss < 0.8 / (k.werte.rate * feuerF(k)) then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
 	schutzWeg(k)
+	local nr, mal = salve(k)
 	local von = auge(k)
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
@@ -321,9 +504,12 @@ local function schussVomSpieler(sp: Player, treffer: any)
 					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1) + 2 then
 						local kopf = t.teil.Name == "Head" or t.teil.Name == "Visier"
 						if k.werte.ex <= 0 then
-							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung), k, kopf, pos)
+							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
 						end
+					else
+						ziel = nil
 					end
+					nachTreffer(k, ziel, pos, mal)
 					if k.werte.ex > 0 then K.explosion(pos, k.werte.ex, k.werte.dmg, k) end
 				end
 			end
@@ -333,6 +519,8 @@ local function schussVomSpieler(sp: Player, treffer: any)
 		if anderer ~= sp then Effekt:FireClient(anderer, "spur", { von = start, nach = enden, wi = k.wi, sil = k.werte.sil }) end
 	end
 end
+
+K.salve = salve
 
 -- ---------- Bots ----------
 local function schwenk(v: Vector3, winkel: number): Vector3
@@ -411,33 +599,43 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 		if k.ladenBis == 0 then K.nachladen(k) end
 		return
 	end
-	if jetzt - k.letzterSchuss < (1 / k.werte.rate) * (1 + st.cool * 0.5) then return end
+	if jetzt - k.letzterSchuss < (1 / (k.werte.rate * feuerF(k))) * (1 + st.cool * 0.5) then return end
 	if abstand > k.werte.reichweite then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
 	schutzWeg(k)
+	local nr, mal = salve(k)
+	local faecher = k.werte.faecher
 	local von = auge(k)
 	local enden = {}
 	local p = RaycastParams.new()
 	p.FilterType = Enum.RaycastFilterType.Exclude
 	p.FilterDescendantsInstances = { k.figur, workspace:FindFirstChild("Effekte") :: Instance }
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0)
-	for _ = 1, k.werte.count do
+	for i = 1, k.werte.count do
 		-- Stirbt das Ziel (oder der Schütze durch die eigene Explosion) mitten in der Salve, ist Schluss
 		if not ziel.lebt or not ziel.wurzel or not k.lebt then break end
 		local zielpunkt = ziel.wurzel.Position + Vector3.new(0, 0.3, 0) + ziel.wurzel.AssemblyLinearVelocity * (abstand / 400) * st.lead
 		local fehler = st.err * 0.55 + (if k.werte.sg then k.werte.spread else k.werte.inacc)
 		local r = (zielpunkt - von).Unit
 		r = (r + Vector3.new((math.random() - 0.5) * 2 * fehler, (math.random() - 0.5) * fehler, (math.random() - 0.5) * 2 * fehler)).Unit
+		if faecher > 0 then
+			-- Klassik: mehrere Kugeln fliegen als Fächer nebeneinander
+			local w = ((i - 1) / (k.werte.count - 1) - 0.5) * faecher
+			local c, sn = math.cos(w), math.sin(w)
+			r = Vector3.new(r.X * c - r.Z * sn, r.Y, r.X * sn + r.Z * c)
+		end
 		local hit = workspace:Raycast(von, r * k.werte.reichweite, p)
 		local ende = if hit then hit.Position else von + r * k.werte.reichweite
 		table.insert(enden, ende)
 		if hit then
 			local z = K.vonTeil(hit.Instance)
-			if z and K.feind(k, z) and k.werte.ex <= 0 then
+			if z and not K.feind(k, z) then z = nil end
+			if z and k.werte.ex <= 0 then
 				local kopf = hit.Instance.Name == "Head" or hit.Instance.Name == "Visier"
-				K.schaden(z, R.schaden(k.werte, (ende - von).Magnitude, kopf, z.werte.kopf, z.werte.ruestung) * st.dm, k, kopf, ende)
+				K.schaden(z, R.schaden(k.werte, (ende - von).Magnitude, kopf, z.werte.kopf, z.werte.ruestung) * st.dm * mal, k, kopf, ende, { fx = true, salve = nr })
 			end
+			nachTreffer(k, z, ende, mal * st.dm)
 			if k.werte.ex > 0 then K.explosion(ende, k.werte.ex, k.werte.dmg * st.dm, k) end
 		end
 	end
@@ -447,6 +645,10 @@ end
 local function botDenken(k: any)
 	local st = D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal
 	local jetzt = os.clock()
+	if jetzt < (k.stunBis or 0) then
+		k.hum:Move(Vector3.zero)
+		return
+	end
 	local ki = k.ki
 	local ziel, abstand = naechsterFeind(k, true)
 	if ziel then
@@ -538,6 +740,124 @@ function K.zmKauf(sp: Player, wi: number)
 	Netz.holen("Meldung"):FireClient(sp, W.n .. " gekauft.", true)
 end
 
+-- ---------- Klassik: Minen und Granaten ----------
+function K.minenWeg()
+	for _, m in K.minen do
+		if m.teil then m.teil:Destroy() end
+	end
+	K.minen = {}
+end
+
+local function mineLegen(k: any)
+	local eigene = {}
+	for _, m in K.minen do
+		if m.von == k then table.insert(eigene, m) end
+	end
+	if #eigene >= 4 then
+		-- höchstens 4 je Roboter: die älteste verschwindet
+		local alt = eigene[1]
+		if alt.teil then alt.teil:Destroy() end
+		table.remove(K.minen, table.find(K.minen, alt) :: number)
+	end
+	local pos = k.wurzel.Position - Vector3.new(0, 2.2 * k.werte.mass, 0)
+	local teil = Instance.new("Part")
+	teil.Name = "Mine"
+	teil.Shape = Enum.PartType.Cylinder
+	teil.Size = Vector3.new(0.4, 1.6, 1.6)
+	teil.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)
+	teil.Anchored = true
+	teil.CanCollide = false
+	teil.CanQuery = false
+	teil.CanTouch = false
+	teil.Material = Enum.Material.Neon
+	teil.Color = K.akzent(k)
+	teil.Parent = workspace:FindFirstChild("Effekte") or workspace
+	table.insert(K.minen, { von = k, pos = pos, scharf = os.clock() + 0.8, bis = os.clock() + 25, teil = teil })
+end
+
+local function minenPruefen()
+	local jetzt = os.clock()
+	for i = #K.minen, 1, -1 do
+		local m = K.minen[i]
+		local los = false
+		if jetzt >= m.bis then
+			if m.teil then m.teil:Destroy() end
+			table.remove(K.minen, i)
+		elseif jetzt >= m.scharf then
+			for _, z in K.liste do
+				local v = if z.lebt and z.wurzel then z.wurzel.Position - m.pos else nil
+				-- löst aus, wenn ein Gegner näher kommt als sein Radius + 38 Einheiten (auf dem Boden gemessen)
+				if v and K.feind(m.von, z) and math.abs(v.Y) < 6 and Vector3.new(v.X, 0, v.Z).Magnitude < (22 * z.werte.mass + 38) / D.MASS then
+					los = true
+					break
+				end
+			end
+			if los then
+				if m.teil then m.teil:Destroy() end
+				table.remove(K.minen, i)
+				K.explosion(m.pos + Vector3.new(0, 1, 0), 90 / D.MASS, 38, m.von)
+			end
+		end
+	end
+end
+
+local function granate(k: any, n: number)
+	local jetzt = os.clock()
+	local best, bd = nil, 700 / D.MASS
+	for _, z in K.liste do
+		if z.lebt and z.wurzel and K.feind(k, z) then
+			local d = (z.wurzel.Position - k.wurzel.Position).Magnitude
+			if d < bd then best, bd = z, d end
+		end
+	end
+	if not best or (not sicht(auge(k), auge(best)) and math.random() < 0.6) then
+		k.granateAb = jetzt + 1.2
+		return
+	end
+	k.granateAb = jetzt + 5 / (1 + 0.5 * (n - 1))
+	local ziel = best.wurzel.Position + Vector3.new((math.random() - 0.5) * 140 / D.MASS, 0, (math.random() - 0.5) * 140 / D.MASS)
+	Effekt:FireAllClients("granate", { von = k.wurzel.Position, nach = ziel, sek = 1 })
+	task.delay(1, function()
+		if K.laeuft and K.modus == "kl" then K.explosion(ziel, 105 / D.MASS, 32, k) end
+	end)
+end
+
+-- Dauerwirkungen in Klassik: Selbstreparatur, Ruhepuls, Gift, Schild lädt nach, Granaten, Minen
+local function pflege(k: any)
+	local p: any = k.werte.p
+	local jetzt = os.clock()
+	local dt = math.clamp(jetzt - (k.pflege or jetzt), 0, 0.5)
+	k.pflege = jetzt
+	if not p then return end
+	local heil = p.regen
+	if p.camper > 0 and k.hum.FloorMaterial ~= Enum.Material.Air then
+		local v = k.wurzel.AssemblyLinearVelocity
+		if Vector3.new(v.X, 0, v.Z).Magnitude < 25 / D.MASS then heil += p.camper end
+	end
+	if heil > 0 and k.hp < k.maxHp then
+		k.hp = math.min(k.maxHp, k.hp + heil * dt)
+		k.hum.Health = k.hp
+	end
+	if p.shield > 0 and not k.schildDa and jetzt >= k.schildAb then k.schildDa = true end
+	if (k.figur:GetAttribute("Schild") == true) ~= (k.schildDa == true) then k.figur:SetAttribute("Schild", k.schildDa == true) end
+	K.tempo(k)
+	if p.grenade > 0 and jetzt >= k.granateAb then granate(k, p.grenade) end
+	if p.mines > 0 and jetzt >= k.mineAb and k.hum.FloorMaterial ~= Enum.Material.Air then
+		k.mineAb = jetzt + 7 / (1 + 0.4 * (p.mines - 1))
+		mineLegen(k)
+	end
+	local g = k.gift
+	if g then
+		if jetzt >= g.bis then
+			k.gift = nil
+		elseif jetzt >= g.ab then
+			-- Säure: alle 0,5 s die Hälfte der Giftstärke
+			g.ab += 0.5
+			K.schaden(k, g.d * 0.5, g.von, false, nil, { neben = true })
+		end
+	end
+end
+
 function K.start()
 	Netz.holen("Schuss").OnServerEvent:Connect(schussVomSpieler)
 	task.spawn(function()
@@ -554,6 +874,9 @@ function K.start()
 						elseif k.bot then
 							local ok, f = pcall(botDenken, k)
 							if not ok then warn("[Blechduell] Bot:", f) end
+							if K.modus == "kl" and k.lebt and k.hum then pflege(k) end
+						elseif K.modus == "kl" then
+							pflege(k)
 						elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
 							-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
 							k.hp = math.min(k.maxHp, k.hp + 1.2)
@@ -563,6 +886,7 @@ function K.start()
 						K.tot(k, nil, false)
 					end
 				end
+				if K.modus == "kl" then minenPruefen() end
 			end
 		end
 	end)

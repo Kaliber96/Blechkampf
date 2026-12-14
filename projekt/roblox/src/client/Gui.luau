@@ -7,6 +7,7 @@ local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
+local P: any = require(RS.Shared.PerkDaten)
 
 local G = {}
 local Aktion = Netz.holen("Aktion")
@@ -217,9 +218,22 @@ end
 local zustand: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 15, Font = FETT, TextColor3 = Color3.fromRGB(127, 231, 255), TextStrokeTransparency = 0.5,
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 44), Size = UDim2.fromOffset(400, 20) }, hud)
 G.zustandText = zustand
-function G.zustand(schutz: boolean, geduckt: boolean)
-	zustand.Text = if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif geduckt then "geduckt" else ""
+function G.zustand(schutz: boolean, geduckt: boolean, schild: boolean?)
+	zustand.Text = if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif schild then "Schild bereit" .. (if geduckt then " · geduckt" else "") elseif geduckt then "geduckt" else ""
 end
+
+-- Klassik: eigene Fähigkeiten (unten links) und das Fenster mit den Karten zur Auswahl
+local eigene: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 13, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5, TextWrapped = true,
+	TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -86), Size = UDim2.new(0.34, 0, 0, 80) }, hud)
+G.eigeneText = eigene
+local wahl: Frame = neu("Frame", { Name = "Wahl", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.08, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.new(0.92, 0, 0, 250), ZIndex = 20 }, gui)
+neu("UISizeConstraint", { MaxSize = Vector2.new(820, 250) }, wahl)
+rund(wahl, 12)
+neu("TextButton", { Name = "MausFrei", Modal = true, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20, AutoButtonColor = false }, wahl)
+local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, Font = FETT, TextColor3 = GELB, ZIndex = 21 }, wahl)
+local wahlReihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 1, -54), ZIndex = 21 }, wahl)
+neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, wahlReihe)
 
 local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
 -- Richtungsanzeige: roter Strich am Kreis um die Bildmitte zeigt, woher der Treffer kam
@@ -263,7 +277,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 	local kopf = text(ziel, s.modusName .. " · " .. s.karte, 18, GELB)
 	kopf.LayoutOrder = 0
 	for i, e in s.tafel do
-		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
+		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "kl" then e.punkte .. " Runden  (" .. e.k .. " Abschüsse)" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
 		local z = text(ziel, string.format('%d.  <font color="%s">%s</font>%s', i, hex(e.farbe), e.name, if e.uid == spieler.UserId then "  (du)" else ""), 16, WEISS)
 		z.RichText = true
 		z.LayoutOrder = i
@@ -615,11 +629,24 @@ function G.standNeu(s: any)
 	local vorher = G.stand
 	G.stand = s
 	-- Anzeige oben
-	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde else zeit(s.rest)) else ""
+	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "" else zeit(s.rest)) else ""
+	G.klWahl(if s.phase == "spiel" then s.klWahl else nil, s.rest)
+	eigene.Text = ""
+	if s.modus == "kl" and s.phase == "spiel" and s.ups then
+		local l = {}
+		for _, u in P.LISTE do
+			local n = s.ups[u.id]
+			if n then table.insert(l, u.n .. (if n > 1 then " " .. n else "")) end
+		end
+		eigene.Text = table.concat(l, "  ·  ")
+	end
 	if s.modus == "tdm" then
 		obenZeile.Text = string.format('<font color="%s">Rot %d</font>   –   <font color="%s">Blau %d</font>   (bis %d)', D.TEAMFARBEN[1][1], s.teams[1], D.TEAMFARBEN[2][1], s.teams[2], s.ziel)
 	elseif s.modus == "zm" then
 		obenZeile.Text = "Zombies übrig: " .. s.zombies
+	elseif s.modus == "kl" and s.tafel[1] then
+		local e = s.tafel[1]
+		obenZeile.Text = "Runde " .. s.runde .. "  ·  " .. e.name .. " führt: " .. e.punkte .. " / " .. s.ziel .. (if s.klPhase == "wahl" then "  ·  Fähigkeit wählen" else "")
 	elseif s.tafel[1] then
 		local e = s.tafel[1]
 		obenZeile.Text = if s.modus == "gg" then e.name .. " führt: Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "bz" then e.name .. " führt: " .. e.punkte .. " / " .. s.ziel .. "  ·  ein Treffer reicht" else e.name .. " führt: " .. e.k .. " / " .. s.ziel
@@ -637,6 +664,44 @@ function G.standNeu(s: any)
 	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop") then
 		zeichnen()
 	end
+end
+
+-- Klassik: Karten mit den angebotenen Fähigkeiten (3 für den Sieger der Runde, 4 für alle anderen)
+local wahlKarten: { TextButton } = {}
+local wahlSchluessel = ""
+function G.klWahl(liste: any, rest: number?)
+	if not liste then
+		wahl.Visible = false
+		wahlSchluessel = ""
+		return
+	end
+	wahl.Visible = true
+	wahlTitel.Text = "WÄHLE EINE FÄHIGKEIT  ·  noch " .. tostring(rest or 0) .. " s"
+	local schluessel = ""
+	for _, u in liste do schluessel ..= u.id .. "," end
+	if schluessel == wahlSchluessel then return end
+	wahlSchluessel = schluessel
+	for _, b in wahlKarten do b:Destroy() end
+	wahlKarten = {}
+	for i, u in liste do
+		local farbe = Color3.fromHex(u.farbe)
+		local b: TextButton = neu("TextButton", { Name = "Karte" .. i, Text = "", BackgroundColor3 = BG2, BorderSizePixel = 0, Size = UDim2.new(1 / #liste, -10, 1, 0), LayoutOrder = i, AutoButtonColor = true, ZIndex = 21 }, wahlReihe)
+		rund(b, 10)
+		neu("UIStroke", { Color = farbe, Thickness = 2 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
+		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 30), Size = UDim2.new(1, -16, 0, 44), Text = u.n, TextSize = 19, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 78), Size = UDim2.new(1, -16, 1, -110), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = GELB, ZIndex = 22 }, b)
+		b.Activated:Connect(function()
+			Netz.holen("Aktion"):FireServer("perk", i)
+			wahl.Visible = false
+		end)
+		wahlKarten[i] = b
+	end
+end
+G.wahlFenster = wahl
+G.wahlKarten = function(): { TextButton }
+	return wahlKarten
 end
 
 function G.tafelNeu()
