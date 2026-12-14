@@ -1,5 +1,35 @@
 # Änderungsprotokoll
 
+## 0.50.0-beta – Hüte aus Blender (Stufe 2: Hüte 10–18)
+
+**Anlass:** Kaliber96: „mach weiter bis alles 3d gerendert ist“, „Weiter“. Zweite von drei Stufen der Hüte (0.49: Hüte 1–9, 0.50: Hüte 10–18, 0.51: Hüte 19–27).
+
+**Was sich ändert**
+- Neun weitere Hüte kommen aus Blender: Propellermütze (10), Zylinder (11), Kochmütze (12), Cowboyhut (13), Irokese (14), Wikingerhelm (15), Zauberhut (16), Pilz (17), Kopfhörer (18).
+  Dazu 20 neue Teile mit 14.344 Dreiecken (`h10_cap` … `h18_pad`); zusammen mit den Hüten 1–9 sind es jetzt 37 Teile mit 22.476 Dreiecken.
+  Propellermütze mit Nähten und Knopf, Stiel und vier geformten Propellerflügeln; Zylinder mit gerundetem Krempenrand und Band mit Schnalle; Kochmütze mit gefaltetem Rand und bauschigem Oberteil (ein Teil statt sieben Körper); Cowboyhut mit seitlich hochgebogener Krempe, Delle oben und Band;
+  Irokese mit runden, spitz zulaufenden Stacheln; Wikingerhelm mit Kamm und Nieten, Goldrand mit Nieten und gebogenen Hörnern; Zauberhut mit gewellter Krempe und leicht gebogener Spitze; Pilz mit runder Kappe; Kopfhörer mit gebogenem Bügel, Polster oben, Schiebern, Muscheln und Ohrpolstern.
+- Lage, Größe, Farben, Materialien und Bewegung bleiben im Spiel (der Propeller dreht sich, die Zauberhut-Spitze wippt, der Pilz federt, die Kopfhörer-Muscheln pumpen – alles wie vorher). Keine neuen Materialien, keine Eckenfarbe, keine neuen Grafik-Programme.
+  Zauberhut (Sterne) und Pilz (Punkte) behalten ihr gemaltes Bild – die neuen Teile haben dafür Bildpunkte.
+- Weniger Zeichenaufrufe: Propellermütze 3 Netze statt 4, Zylinder 2 statt 3, Kochmütze 1 statt 7, Cowboyhut 2 statt 3, Wikingerhelm 4 statt 6 (die übrigen wie vorher).
+- Rückfall wie in 0.49: Fehlt der Datenblock oder ein Teil, baut genau dieser Hut seine alte Form (die alten Formen bleiben im Code), die Konsole meldet einmal „Hutteil fehlt“.
+- Die Spiel-Datei wächst um rund 242 KB auf 5,89 MB – knapp unter der Grenze von 5,9 MB in den Modelltests. Für die Hüte 19–27 (0.51) muss die Grenze angehoben oder die Zahl der Dreiecke gesenkt werden.
+- Die Einträge der Hüte 1–9 in `tools/kisten/huete.json` sind unverändert aus 0.49 übernommen (beim Neubau hatte Blender bei vier Teilen die Reihenfolge der Eckpunkte geändert, die Dreiecke waren gleich).
+- Die Hüte 19–27 sind unverändert (alte Formen) und kommen in 0.51.
+
+**Beim Anschauen der Bilder gefunden und behoben (vor der Veröffentlichung)**
+- Kopfhörer: Die Polster waren Ringe mit Loch (sahen von der Seite wie ein „C“ aus), das Polster oben auf dem Bügel steckte schief im Bügel, und die Schieber saßen versetzt. Bügel, Polster oben und Schieber sind jetzt ein sauber gebogenes Band, die Polster volle Scheiben.
+- Cowboyhut: Die Krempe war eckig (zu wenige Ringe), und in der Delle oben stand eine Spitze heraus (der Mittelpunkt wurde nicht mit eingedrückt). Beides behoben.
+
+**Geprüft**
+- `tests/huetemodelle.js` erweitert (jetzt Hüte 1–18, 27 Prüfungen, rund 45 s): alle 37 Teile da; Zahlen gültig; keine Eckenfarbe; alle Formen als geteilt markiert; Horn, Partyhut, Zauberhut und Pilz haben Bildpunkte von 0 bis 1 (Horn, Partyhut, Zauberhut-Spitze und Pilz über die ganze Höhe); 18.000–26.000 Dreiecke (22.476);
+  Zylinder, Zauberhut und Kochmütze so hoch wie die alten Formen; jeder Hut sitzt höchstens 7 cm neben der alten Form (gemessen für Hut 10 bis 18: 2,0 / 0,3 / 0,2 / 0,8 / 0,4 / 1,5 / 0,7 / 1,1 / 0,1 cm); nie mehr Netze als vorher; keine neuen Materialien; Zauberhut und Pilz tragen weiter ihr gemaltes Bild;
+  160 Animationsschritte je Hut für alle 18 Hüte (2.880 Messungen) ohne Fehler und ohne ungültige Zahlen; 0 neue Grafik-Programme (48 vorher); mit 58 Robotern mit Hut liegen 269 Formen im Grafikspeicher, nach dem Aufräumen 37 (nur geteilte Formen), noch einmal 40 Roboter bauen und aufräumen verbraucht nichts mehr (kein Leck);
+  ohne Datenblock bauen sich alle 28 Hüte mit den alten Formen (Kochmütze 7, Propellermütze 4 Netze, keine Meldung); ohne `h2_core` baut sich nur die Blume aus alten Formen, genau eine Meldung. Ergebnis: alle 27 Prüfungen bestanden.
+- Bilder aus dem echten Spiel (Testbrowser, Roboter mit Hut, alt links gegen neu rechts, Hüte 10–18): Alle neun Hüte sitzen an der richtigen Stelle und in der richtigen Richtung. Vorher hatte ich jeden Hut in Blender aus drei Richtungen angesehen (dabei fielen Kopfhörer und Cowboyhut auf, oben); Kopfhörer und Cowboyhut danach noch einmal aus der Nähe.
+- Vor dem vollen Lauf einzeln gelaufen: `skins` 48, `grafik` 16 (0 verwaiste Formen), `feinschliff` 28, `speicher` 34, `shop` 22, `kistenmodelle` 46, `raketenmodelle` 20 und `robotermodelle` 29 Prüfungen – alle bestanden.
+- VOLLER-LAUF
+
 ## 0.49.0-beta – Hüte aus Blender (Stufe 1: Hüte 1–9) und echte 3D-Kisten bei den Liga-Preisen
 
 **Anlass:** Kaliber96: „mach weiter bis alles 3d gerendert ist“, „weiter mit rendern“. Nach Kisten, Waffen, Raketen und Roboterteilen kommen jetzt die Hüte dran – in drei Stufen

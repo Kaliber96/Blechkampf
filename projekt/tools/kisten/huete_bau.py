@@ -294,8 +294,13 @@ def h13_hat():
         if y > .149 and r < .075:                         # Delle oben, längs
             return r, y - .024 * math.exp(-((r * math.sin(th)) / .033) ** 2), th
         return r, y, th
-    pts = [(0, 0), (.1, 0), (.23, 0), (.241, .005), (.238, .013), (.2, .013), (.12, .013), (.115, .02), (.108, .06), (.098, .11), (.09, .14), (.08, .152), (.07, .153), (.05, .153), (.03, .153), (0, .153)]
-    return [rev(pts, 56, sz=.85, mod=mod, solid=True)]
+    # Krempe mit mehreren Ringen (sonst wird die Biegung eckig), Delle oben mit feinen Ringen zur Mitte
+    pts = [(0, 0), (.1, 0), (.13, 0), (.16, 0), (.19, 0), (.215, 0), (.232, .001), (.241, .006), (.238, .013), (.215, .013), (.19, .013), (.16, .013), (.13, .013), (.12, .013),
+           (.115, .02), (.108, .06), (.098, .11), (.09, .14), (.08, .152), (.07, .153), (.055, .153), (.04, .153), (.025, .153), (.012, .153), (0, .153)]
+    bm = rev(pts, 48, sz=.85, mod=mod, solid=True)
+    for v in bm.verts:                                    # rev verformt den Mittelpunkt oben nicht – die Delle reicht bis dorthin
+        if abs(v.co.x) < 1e-6 and abs(v.co.z) < 1e-6 and v.co.y > .15: v.co.y -= .024
+    return [bm]
 
 def h13_band():
     return [rev([(.108, .0225), (.1175, .0225), (.1175, .0475), (.108, .0475), (.108, .0225)], 40, solid=True)]
@@ -356,15 +361,28 @@ def h17_cap():
         phi = math.atan2(r, max(0.0, y - yc)); return (th / TAU, max(0.0, 1 - phi / (PI / 2)) if y >= yc else 0.0)
     return [rev(pts, 32, uv=uv, solid=True)]
 
+def band_yz(pts, rs, n=10, sx=1.0):
+    """Rohr entlang eines Bogens in der y-z-Ebene; der Querschnitt hat eine feste Lage (x bleibt x), darum verdreht sich nichts. sx: Breite in x"""
+    bm = bmesh.new(); rings = []; m = len(pts)
+    for i, p in enumerate(pts):
+        a = pts[i - 1] if i > 0 else p; b = pts[i + 1] if i < m - 1 else p
+        t = (b - a).normalized(); u = Vector((1, 0, 0)); w = t.cross(u).normalized()
+        rings.append([bm.verts.new(p + u * math.cos(k / n * TAU) * rs[i] * sx + w * math.sin(k / n * TAU) * rs[i]) for k in range(n)])
+    for i in range(m - 1):
+        A, B = rings[i], rings[i + 1]
+        for k in range(n): bm.faces.new((A[k], A[(k + 1) % n], B[(k + 1) % n], B[k]))
+    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+def h18_arc(a): return Vector((0, -.06 + .16 * math.sin(a), .16 * math.cos(a)))
+
 def h18_band():
-    P = []
-    arc = [Vector((0, -.06 + .16 * math.sin(PI * i / 24), .16 * math.cos(PI * i / 24))) for i in range(25)]
-    b = tube(arc, .0125, 8); T.scale(b, 2.2, 1, 1); P.append(b)
-    top = [Vector((0, -.06 + .165 * math.sin(PI * (.3 + .4 * i / 10)), .165 * math.cos(PI * (.3 + .4 * i / 10)))) for i in range(11)]
-    c = tube(top, .0145, 8); T.scale(c, 2.6, 1, 1); P.append(c)
-    for sd in (-1, 1):
-        a = PI * (.1 if sd > 0 else .9)
-        P.append(rbox((0, -.06 + .165 * math.sin(a), sd * .165 * abs(math.cos(a))), (.03, .05, .02), .004, 1))
+    # Bügel als ein glattes, flaches Rohr (oben etwas dicker: Polster), dazu je Seite ein Schieber als kurze, dickere Hülse über der Muschel
+    n = 40
+    P = [band_yz([h18_arc(PI * i / n) for i in range(n + 1)], [.0115 + .0045 * math.sin(PI * i / n) ** 6 for i in range(n + 1)], 10, 2.2)]
+    for a0 in (PI * .085, PI * (1 - .085 - .09)):
+        P.append(band_yz([h18_arc(a0 + PI * .09 * k / 4) for k in range(5)], [.0152] * 5, 10, 1.95))
     return P
 
 def h18_cup():
@@ -372,7 +390,8 @@ def h18_cup():
     return [rev(pts, 24, solid=True)]
 
 def h18_pad():
-    return [rev([(.03, -.01), (.054, -.01), (.062, -.004), (.062, .004), (.054, .01), (.03, .01), (.026, .004), (.026, -.004), (.03, -.01)], 24, solid=True)]
+    # äußerer Deckel der Muschel: volle Scheibe mit gerundetem Rand
+    return [rev([(0, -.0105), (.044, -.0105), (.055, -.0085), (.061, -.003), (.061, .003), (.055, .0085), (.044, .0105), (0, .0105)], 28, solid=True)]
 
 # ---------- Hüte 19–27 ----------
 def plate_z(poly, th):
