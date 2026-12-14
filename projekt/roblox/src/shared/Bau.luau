@@ -1,6 +1,7 @@
 -- Baut Roboter und Waffen aus einfachen Roblox-Teilen (Server und Spieler benutzen dieselben Formen).
 -- Blechduell-Roboter schweben auf einem Sockel – darum brauchen sie keine Lauf-Animation.
 local D: any = require(script.Parent.Daten)
+local MD = require(script.Parent.ModellDaten)
 
 local B = {}
 
@@ -38,6 +39,84 @@ local function schweissen(wurzel: BasePart, p: BasePart, cf: CFrame)
 	w.Parent = p
 end
 
+-- ---------- Modelle aus Blender (R-0.7) ----------
+-- Liegt in ReplicatedStorage → Modelle → Waffen / Huete / Roboter ein Modell mit dem richtigen Namen, benutzt das Spiel es
+-- statt der Klötze. Größe, Lage und Farben stellt das Spiel selbst ein. Fehlt es oder passt etwas nicht, bleiben die Klötze.
+local gemeldet: { [string]: boolean } = {}
+local function einmal(text: string)
+	if gemeldet[text] then return end
+	gemeldet[text] = true
+	warn("[Blechduell] " .. text)
+end
+local function vorlage(ordner: string, name: string): Instance?
+	-- Es darf mehrere Ordner „Modelle“ geben (der leere aus der Spieldatei und ein eingefügter): alle werden durchsucht
+	local v: Instance? = nil
+	for _, m in game:GetService("ReplicatedStorage"):GetChildren() do
+		if m.Name == "Modelle" then
+			for _, o in m:GetChildren() do
+				if o.Name == ordner then v = v or o:FindFirstChild(name) end
+			end
+		end
+	end
+	if not v then return nil end
+	if v:IsA("BasePart") then return v end
+	for _, t in v:GetDescendants() do
+		if t:IsA("BasePart") then return v end
+	end
+	einmal("Modell „" .. name .. "“ in Modelle/" .. ordner .. " enthält keine Teile – es wird nicht benutzt.")
+	return nil
+end
+B.vorlage = vorlage
+
+-- Kopie der Vorlage: auf die Größe g bringen (mal mass), Mitte an die Stelle ziel × m, an die Wurzel schweißen.
+-- faerben(Teil) setzt Farbe und Material nach dem Namen des Teils.
+local function einpassen(v: Instance, ziel: CFrame, g: { number }, mitte: Vector3, mass: number, wurzel: BasePart, faerben: (BasePart) -> ()): Model?
+	local ok, erg = pcall(function(): Model
+		local k = v:Clone()
+		local modell: Model
+		if k:IsA("Model") then
+			modell = k
+		else
+			modell = Instance.new("Model")
+			k.Parent = modell
+		end
+		local _, groesse = modell:GetBoundingBox()
+		local soll = math.max(g[1], g[2], g[3]) * mass
+		local ist = math.max(groesse.X, groesse.Y, groesse.Z)
+		assert(ist > 0.001, "Modell ohne Ausdehnung")
+		modell:ScaleTo(modell:GetScale() * soll / ist)
+		local kasten = modell:GetBoundingBox()
+		local dreh = modell:GetPivot()
+		modell:PivotTo(ziel * CFrame.new(mitte * mass + (dreh.Position - kasten.Position)))
+		for _, t in modell:GetDescendants() do
+			if t:IsA("BasePart") then
+				t.Anchored = false
+				t.CanCollide = false
+				t.CanQuery = false
+				t.CanTouch = false
+				t.Massless = true
+				faerben(t)
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = wurzel
+				w.Part1 = t
+				w.Parent = t
+			end
+		end
+		return modell
+	end)
+	if ok then return erg end
+	einmal("Modell „" .. v.Name .. "“ ließ sich nicht einsetzen (" .. tostring(erg) .. ") – das Spiel nimmt die Klötze.")
+	return nil
+end
+
+local function v3(t: { number }): Vector3 return Vector3.new(t[1], t[2], t[3]) end
+
+-- Farbe je Teil einer Blender-Waffe (Name des Teils = Rolle in der Modelldatei)
+local W_ROLLE: { [string]: Color3 } = {
+	shell = Color3.fromRGB(58, 66, 82), hand = Color3.fromRGB(58, 66, 82), stock = Color3.fromRGB(58, 66, 82), body = DUNKEL,
+	grip = Color3.fromRGB(31, 34, 43), mag = Color3.fromRGB(43, 48, 60), metal = STAHL, tip = Color3.fromRGB(138, 145, 163), dk = Color3.fromRGB(25, 27, 34),
+}
+
 -- Maße je Waffenart: L Gehäuse, H Höhe, Lf Lauf, K Kolben, M Magazin, Z Zielfernrohr, Rohr (Raketenwerfer), holz
 local FORM: { [string]: any } = {
 	blaster = { L = 1.2, H = 0.42, Lf = 0.5, neon = true },
@@ -64,7 +143,35 @@ function B.waffe(wi: number, akzent: Color3?): Model
 	griff.CFrame = CFrame.new()
 	m.PrimaryPart = griff
 	local spitze = -f.L / 2
-	if f.rohr then
+	local md = MD.WAFFEN[W.m]
+	local vor = md and vorlage("Waffen", W.m)
+	local fertig: Model? = nil
+	if md and vor then
+		local griffM = v3(md.griff)
+		fertig = einpassen(vor, CFrame.new(), md.g, v3(md.m) - griffM, 1, griff, function(t)
+			local n = string.lower(t.Name)
+			if n == "gl" then
+				t.Color = ak
+				t.Material = Enum.Material.Neon
+			elseif W_ROLLE[n] then
+				local holz = f.holz and (n == "stock" or n == "hand")
+				t.Color = if holz then HOLZ else W_ROLLE[n]
+				t.Material = if holz then Enum.Material.Wood else Enum.Material.Metal
+			end
+		end)
+		if fertig then
+			fertig.Name = "Blender"
+			fertig.Parent = m
+			griff.Transparency = 1
+			local a = Instance.new("Attachment")
+			a.Name = "Muendung"
+			a.Position = v3(md.muz) - griffM
+			a.Parent = griff
+		end
+	end
+	if fertig then
+		-- nichts weiter: das Blender-Modell ersetzt alle Klötze
+	elseif f.rohr then
 		local r = teil(m, "Rohr", Vector3.new(f.rohr, 0.62, 0.62), Color3.fromRGB(70, 84, 60), Enum.Material.Metal, Enum.PartType.Cylinder)
 		schweissen(griff, r, CFrame.new(0, 0.55, -0.3) * CFrame.Angles(0, math.pi / 2, 0))
 		local k = teil(m, "Kopf", Vector3.new(0.7, 0.5, 0.5), ak, Enum.Material.Metal, Enum.PartType.Cylinder)
@@ -98,12 +205,37 @@ function B.waffe(wi: number, akzent: Color3?): Model
 		if f.Z then
 			local z = teil(m, "Zielfernrohr", Vector3.new(0.9, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
 			schweissen(griff, z, CFrame.new(0, 0.3 + f.H + 0.2, -f.L * 0.4) * CFrame.Angles(0, math.pi / 2, 0))
+			local linse = teil(m, "Linse", Vector3.new(0.04, 0.18, 0.18), ak, Enum.Material.Neon, Enum.PartType.Cylinder)
+			schweissen(griff, linse, CFrame.new(0, 0.3 + f.H + 0.2, -f.L * 0.4 - 0.46) * CFrame.Angles(0, math.pi / 2, 0))
+			for _, z2 in { -0.25, 0.25 } do
+				local ring = teil(m, "Halter", Vector3.new(0.1, 0.2, 0.08), STAHL)
+				schweissen(griff, ring, CFrame.new(0, 0.3 + f.H + 0.05, -f.L * 0.4 + z2))
+			end
+		else
+			-- Kimme und Korn
+			local kimme = teil(m, "Kimme", Vector3.new(0.12, 0.08, 0.08), STAHL)
+			schweissen(griff, kimme, CFrame.new(0, 0.3 + f.H + 0.04, 0.12))
+			local korn = teil(m, "Korn", Vector3.new(0.05, 0.1, 0.06), STAHL)
+			schweissen(griff, korn, CFrame.new(0, 0.3 + f.H + 0.05, -f.L + 0.34))
+		end
+		-- Abzugsbügel und Zierstreifen in der Akzentfarbe
+		local buegel = teil(m, "Buegel", Vector3.new(0.08, 0.06, 0.34), STAHL)
+		schweissen(griff, buegel, CFrame.new(0, 0.02, -0.3))
+		if not f.neon then
+			local zier = teil(m, "Zierstreifen", Vector3.new(0.32, 0.05, f.L * 0.35), ak, Enum.Material.Neon)
+			schweissen(griff, zier, CFrame.new(0, 0.3 + f.H * 0.25, -f.L * 0.55 + 0.25))
+		end
+		if f.Lf > 0.6 then
+			local mb = teil(m, "Muendungsbremse", Vector3.new(0.22, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, mb, CFrame.new(0, 0.3 + f.H * 0.62, spitze + 0.11) * CFrame.Angles(0, math.pi / 2, 0))
 		end
 	end
-	local a = Instance.new("Attachment")
-	a.Name = "Muendung"
-	a.Position = Vector3.new(0, if f.rohr then 0.55 else 0.3 + f.H * 0.62, spitze)
-	a.Parent = griff
+	if not fertig then
+		local a = Instance.new("Attachment")
+		a.Name = "Muendung"
+		a.Position = Vector3.new(0, if f.rohr then 0.55 else 0.3 + f.H * 0.62, spitze)
+		a.Parent = griff
+	end
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanQuery = false
@@ -114,7 +246,50 @@ function B.waffe(wi: number, akzent: Color3?): Model
 	return m
 end
 
-export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3? }
+export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number? }
+
+-- Hut (1–27) auf eine Figur setzen; 0 oder nil nimmt ihn ab. Ursprung des Huts = Scheitel des Kopfes.
+function B.hut(figur: Model, nr: number?, akzent: Color3?, mass: number?)
+	local alt = figur:FindFirstChild("Hut")
+	if alt then alt:Destroy() end
+	local wurzel = figur:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local h = nr and MD.HUETE[nr]
+	if not wurzel or not h then return end
+	local s = mass or 1
+	local ak = akzent or Color3.fromRGB(61, 252, 255)
+	local ziel = wurzel.CFrame * CFrame.new(0, 2.0 * s, 0)
+	local function faerben(t: BasePart, e: any)
+		t.Color = if e.ak then ak else B.farbe(e.f)
+		t.Material = if e.n then Enum.Material.Neon elseif e.d then Enum.Material.Glass else Enum.Material.SmoothPlastic
+		t.Transparency = e.d or 0
+		t.CastShadow = false
+	end
+	local vor = vorlage("Huete", h.datei)
+	if vor then
+		local m = einpassen(vor, ziel, h.g, v3(h.m), s, wurzel, function(t)
+			local e = h.teile[string.lower(t.Name)]
+			if e then faerben(t, e) end
+		end)
+		if m then
+			m.Name = "Hut"
+			m:SetAttribute("Blender", true)
+			m.Parent = figur
+			return
+		end
+	end
+	local m = Instance.new("Model")
+	m.Name = "Hut"
+	for i, e in MD.HUT_FORMEN[nr :: number] or {} do
+		local c = e.c
+		local form = if e.a == "z" then Enum.PartType.Cylinder elseif e.a == "k" then Enum.PartType.Ball else Enum.PartType.Block
+		local p = teil(m, "Teil" .. i, v3(e.s) * s, Color3.new(), nil, form)
+		faerben(p, e)
+		p.CanQuery = false
+		p.CanTouch = false
+		schweissen(wurzel, p, CFrame.new(0, 2.0 * s, 0) * CFrame.new(c[1] * s, c[2] * s, c[3] * s, c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12]))
+	end
+	m.Parent = figur
+end
 
 -- Roboter als Figur mit Humanoid. Höhe rund 4,6 Studs, Augenhöhe 3,7. Trefferzonen: „Head“ (Kopf) und „Rumpf“.
 function B.roboter(o: RoboterWahl): Model
@@ -162,6 +337,51 @@ function B.roboter(o: RoboterWahl): Model
 		rumpf.Material = Enum.Material.CorrodedMetal
 		kopf.Material = Enum.Material.CorrodedMetal
 	end
+	if not o.zombie then
+		-- Kleinteile (nur Zierde, keine Trefferzonen): Hals, Brustlicht, Rückentornister mit Düsen, Ohren, Nieten
+		local function zier(name: string, size: Vector3, farbe: Color3, cf: CFrame, mat: Enum.Material?, form: Enum.PartType?)
+			local p = teil(m, name, size * s, farbe, mat, form)
+			p.CanQuery = false
+			p.CanTouch = false
+			schweissen(wurzel, p, cf)
+			return p
+		end
+		zier("Hals", Vector3.new(0.3, 1.1, 1.1), STAHL, CFrame.new(0, 1.05 * s, 0) * CFrame.Angles(0, 0, math.pi / 2), nil, Enum.PartType.Cylinder)
+		zier("Brustlicht", Vector3.new(0.5, 0.3, 0.12), ak, CFrame.new(0, 0.45 * s, -1.2 * s), Enum.Material.Neon)
+		zier("Tornister", Vector3.new(1.3, 1.1, 0.5), o.arm or DUNKEL, CFrame.new(0, 0.3 * s, 1.25 * s))
+		for _, x in { -1, 1 } do
+			zier("Duese", Vector3.new(0.3, 0.36, 0.36), ak, CFrame.new(0.38 * x * s, -0.35 * s, 1.3 * s) * CFrame.Angles(0, 0, math.pi / 2), Enum.Material.Neon, Enum.PartType.Cylinder)
+			zier("Ohr", Vector3.new(0.14, 0.5, 0.5), STAHL, CFrame.new(0.8 * x * s, 1.5 * s, 0), nil, Enum.PartType.Cylinder)
+			zier("Niete", Vector3.new(0.16, 0.16, 0.16), STAHL, CFrame.new(0.75 * x * s, 0.75 * s, -0.95 * s), nil, Enum.PartType.Ball)
+		end
+		local licht = Instance.new("PointLight")
+		licht.Color = ak
+		licht.Range = 7 * s
+		licht.Brightness = 0.9
+		licht.Shadows = false
+		licht.Parent = schweber
+	end
+	-- Roboterteile aus Blender ersetzen den gleichnamigen Klotz (der Klotz bleibt unsichtbar als Trefferzone)
+	local R_ROLLE: { [string]: Color3 } = { dk = DUNKEL, ac = if o.zombie then Color3.fromRGB(120, 255, 106) else ak, ar = o.arm or STAHL, st = STAHL, sk = o.farbe }
+	for name, md in MD.ROBOTER do
+		local klotz = m:FindFirstChild(name) :: BasePart?
+		local vor = klotz and vorlage("Roboter", name)
+		if klotz and vor then
+			local e = einpassen(vor, CFrame.new(klotz.Position), md.g, Vector3.zero, s, wurzel, function(t)
+				local n = string.lower(t.Name)
+				if R_ROLLE[n] then
+					t.Color = R_ROLLE[n]
+					t.Material = if n == "ac" then Enum.Material.Neon elseif o.zombie then Enum.Material.CorrodedMetal else Enum.Material.Metal
+				end
+			end)
+			if e then
+				e.Name = name .. "Blender"
+				e.Parent = m
+				klotz.Transparency = 1
+			end
+		end
+	end
+	if o.hut and o.hut > 0 and not o.zombie then B.hut(m, o.hut, ak, s) end
 	if o.waffe then
 		local w = B.waffe(o.waffe, ak)
 		w.Parent = m

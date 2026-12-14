@@ -51,9 +51,34 @@ function K.abbauen()
 	K.aktuell = nil
 end
 
-local function licht(th: any)
+-- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
+-- und was durch die Luft treibt (Farbe, Menge je Sekunde, Fallgeschwindigkeit, Größe).
+local STIMMUNG: { [string]: any } = {
+	hall = { zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 0.5, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
+	neon = { zeit = 0, ton = "#e6d8ff", satt = 0.25, kontrast = 0.15, bloom = 1.2, strahlen = 0, luft = { "#ff5cf0", 8, -0.8, 0.14 } },
+	temple = { zeit = 16.5, ton = "#ffe9c4", satt = 0.08, kontrast = 0.1, bloom = 0.5, strahlen = 0.12, luft = { "#ffe2a0", 12, 0.5, 0.12 } },
+	moon = { zeit = 0, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 0.6, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
+	ice = { zeit = 10.5, ton = "#dff2ff", satt = -0.1, kontrast = 0.05, bloom = 0.7, strahlen = 0.05, luft = { "#ffffff", 70, 6, 0.22 } },
+	desert = { zeit = 13, ton = "#ffe6b8", satt = 0.1, kontrast = 0.1, bloom = 0.5, strahlen = 0.16, luft = { "#e8c98a", 22, 1.2, 0.16 } },
+	lava = { zeit = 19.2, ton = "#ffc9a8", satt = 0.2, kontrast = 0.2, bloom = 1.0, strahlen = 0.04, luft = { "#ff7a2a", 30, -3, 0.18 } },
+	port = { zeit = 7.2, ton = "#dfe9f0", satt = -0.12, kontrast = 0.06, bloom = 0.4, strahlen = 0.1, luft = { "#cfd8e0", 8, 0.8, 0.12 } },
+	sakura = { zeit = 15.5, ton = "#ffe4ee", satt = 0.15, kontrast = 0.04, bloom = 0.6, strahlen = 0.1, luft = { "#ffb7d2", 40, 2.2, 0.26 } },
+	cave = { zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 0.8, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
+	roof = { zeit = 18.4, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 0.6, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
+	zmb = { zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 0.5, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
+}
+K.STIMMUNG = STIMMUNG
+
+local function effekt(klasse: string): any
+	local e = Lighting:FindFirstChildOfClass(klasse) or Instance.new(klasse)
+	e.Parent = Lighting
+	return e
+end
+
+local function licht(th: any, welt: string?)
 	local hemi = Bau.farbe(th.hemi[1])
-	Lighting.ClockTime = if th.night then 0 else 14
+	local sm = STIMMUNG[welt or "hall"] or STIMMUNG.hall
+	Lighting.ClockTime = if th.night then 0 else if sm.zeit == 0 then 14 else sm.zeit
 	Lighting.GeographicLatitude = 35
 	Lighting.Brightness = if th.night then 1.2 else 2.4
 	Lighting.Ambient = hemi:Lerp(Color3.new(0, 0, 0), if th.night then 0.35 else 0.5)
@@ -71,6 +96,38 @@ local function licht(th: any)
 	at.Decay = Bau.farbe(th.fog)
 	at.Glare = 0
 	at.Haze = if th.night then 1.2 else 0.6
+	local cc: ColorCorrectionEffect = effekt("ColorCorrectionEffect")
+	cc.TintColor = Bau.farbe(sm.ton)
+	cc.Saturation = sm.satt
+	cc.Contrast = sm.kontrast
+	cc.Brightness = 0
+	local bl: BloomEffect = effekt("BloomEffect")
+	bl.Intensity = sm.bloom
+	bl.Size = 24
+	bl.Threshold = 1.6
+	local sr: SunRaysEffect = effekt("SunRaysEffect")
+	sr.Intensity = if th.night then 0 else sm.strahlen
+	sr.Spread = 0.6
+	sr.Enabled = sr.Intensity > 0
+end
+
+-- Zierde: nur zum Ansehen – niemand stößt daran, keine Kugel und kein Bot bemerkt sie
+local function zier(eltern: Instance, name: string, size: Vector3, pos: Vector3, farbe: Color3, mat: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.Position = pos
+	p.Color = farbe
+	p.Material = mat
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = eltern
+	return p
 end
 
 -- ---------- Wegenetz für Bots und Zombies ----------
@@ -310,6 +367,14 @@ function K.bauen(nr: number, karte: any?)
 		s.CanCollide = false
 		s.CanQuery = false
 	end
+	-- Bodenfugen (höchstens 24 je Richtung)
+	local deko = Instance.new("Model")
+	deko.Name = "Zierde"
+	deko.Parent = ord
+	local fuge = Bau.farbe(fc[1]):Lerp(Color3.new(0, 0, 0), 0.35)
+	local abst = math.max(20, math.ceil(math.max(W, H) / 24))
+	for x = -W / 2 + abst, W / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(0.25, 0.06, H), Vector3.new(x, 0.02, 0), fuge, Enum.Material.SmoothPlastic) end
+	for z = -H / 2 + abst, H / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(W, 0.06, 0.25), Vector3.new(0, 0.02, z), fuge, Enum.Material.SmoothPlastic) end
 	-- Außenmauer und unsichtbare Sperre darüber (niemand springt hinaus)
 	local mauer = Bau.farbe(wc[1]):Lerp(Color3.new(0, 0, 0), 0.25)
 	for _, r in { { 0, -H / 2 - 1.5, W + 6, 3 }, { 0, H / 2 + 1.5, W + 6, 3 }, { -W / 2 - 1.5, 0, 3, H }, { W / 2 + 1.5, 0, 3, H } } do
@@ -317,6 +382,21 @@ function K.bauen(nr: number, karte: any?)
 		local sp = block(ord, "Sperre", Vector3.new(r[3], 60, r[4]), Vector3.new(r[1], 44, r[2]), mauer, Enum.Material.SmoothPlastic)
 		sp.Transparency = 1
 		sp.CanQuery = false
+		-- Mauerkrone, Leuchtband und Sockel (ragen nur nach außen und oben, nie ins Spielfeld)
+		zier(deko, "Mauerkrone", Vector3.new(r[3] + 0.6, 0.8, r[4] + 0.6), Vector3.new(r[1], 14.4, r[2]), mauer:Lerp(Color3.new(0, 0, 0), 0.3), st[2])
+		zier(deko, "Mauerlicht", Vector3.new(r[3] + 0.1, 0.3, r[4] + 0.1), Vector3.new(r[1], 11, r[2]), akz, Enum.Material.Neon)
+	end
+	-- Pfeiler in den vier Ecken mit Leuchtkopf
+	for _, e in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		local x, z = e[1] * (W / 2 + 2), e[2] * (H / 2 + 2)
+		zier(deko, "Pfeiler", Vector3.new(4, 18, 4), Vector3.new(x, 9, z), mauer:Lerp(Color3.new(0, 0, 0), 0.2), st[2])
+		local kopf = zier(deko, "Pfeilerlicht", Vector3.new(2.4, 1.2, 2.4), Vector3.new(x, 18.6, z), akz, Enum.Material.Neon)
+		local pl = Instance.new("PointLight")
+		pl.Color = akz
+		pl.Range = 40
+		pl.Brightness = if th.night then 1.4 else 0.4
+		pl.Shadows = false
+		pl.Parent = kopf
 	end
 	for i, p in m.parts do
 		local h0, h1 = p[5], p[6]
@@ -332,6 +412,21 @@ function K.bauen(nr: number, karte: any?)
 				local k = block(ord, "Kante", Vector3.new(p[3] + 0.1, 0.25, p[4] + 0.1), b.Position + Vector3.new(0, hoch / 2 + 0.12, 0), akz, Enum.Material.Neon)
 				k.CanCollide = false
 				k.CanQuery = false
+			end
+			if kiste then
+				-- Deckel und zwei Bänder (liegen auf der Kiste, ragen nicht über die Seiten)
+				local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.4)
+				zier(deko, "Kistendeckel", Vector3.new(p[3], 0.12, p[4]), b.Position + Vector3.new(0, hoch / 2 + 0.06, 0), dunkel, st[3])
+				zier(deko, "Kistenband", Vector3.new(p[3], 0.08, math.min(0.5, p[4] / 3)), b.Position + Vector3.new(0, hoch / 2 + 0.16, 0), Color3.fromRGB(70, 74, 84), Enum.Material.Metal)
+				zier(deko, "Kistenband", Vector3.new(math.min(0.5, p[3] / 3), 0.08, p[4]), b.Position + Vector3.new(0, hoch / 2 + 0.16, 0), Color3.fromRGB(70, 74, 84), Enum.Material.Metal)
+			elseif turm and h0 == 0 then
+				local l = zier(deko, "Turmlicht", Vector3.new(math.min(2, p[3]), 0.6, math.min(2, p[4])), b.Position + Vector3.new(0, hoch / 2 + 0.3, 0), akz, Enum.Material.Neon)
+				local pl = Instance.new("PointLight")
+				pl.Color = akz
+				pl.Range = 30
+				pl.Brightness = 0.8
+				pl.Shadows = false
+				pl.Parent = l
 			end
 		end
 	end
@@ -350,7 +445,25 @@ function K.bauen(nr: number, karte: any?)
 			l.Parent = a
 		end
 	end
-	licht(th)
+	-- Was durch die Luft treibt (Schnee, Funken, Blüten, Staub): ein unsichtbares Dach über der Karte streut es
+	local sm = STIMMUNG[m.th] or STIMMUNG.hall
+	local luft = zier(deko, "Luft", Vector3.new(math.min(W, 400), 1, math.min(H, 400)), Vector3.new(0, if sm.luft[3] < 0 then 1 else 34, 0), Color3.new(), Enum.Material.SmoothPlastic)
+	luft.Transparency = 1
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "Treiben"
+	pe.Color = ColorSequence.new(Bau.farbe(sm.luft[1]))
+	pe.LightEmission = if sm.luft[3] < 0 or th.night then 0.8 else 0.2
+	pe.Size = NumberSequence.new(sm.luft[4] :: number)
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.25), NumberSequenceKeypoint.new(0.85, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	pe.Rate = math.min(120, sm.luft[2] * math.clamp(W * H / 6000, 0.5, 3))
+	pe.Lifetime = NumberRange.new(6, 10)
+	pe.Speed = NumberRange.new(math.abs(sm.luft[3]) * 0.6, math.abs(sm.luft[3]) * 1.2 + 0.2)
+	pe.EmissionDirection = if sm.luft[3] < 0 then Enum.NormalId.Top else Enum.NormalId.Bottom
+	pe.SpreadAngle = Vector2.new(25, 25)
+	pe.Rotation = NumberRange.new(0, 360)
+	pe.RotSpeed = NumberRange.new(-40, 40)
+	pe.Parent = luft
+	licht(th, m.th)
 	ord.Parent = workspace
 	K.ordner = ord
 	K.aktuell = m

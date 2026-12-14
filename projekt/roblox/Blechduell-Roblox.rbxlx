@@ -18,14 +18,35 @@
     </Properties>
     <Item class="Folder" referent="3">
       <Properties>
+        <string name="Name">Modelle</string>
+      </Properties>
+      <Item class="Folder" referent="4">
+        <Properties>
+          <string name="Name">Huete</string>
+        </Properties>
+      </Item>
+      <Item class="Folder" referent="5">
+        <Properties>
+          <string name="Name">Roboter</string>
+        </Properties>
+      </Item>
+      <Item class="Folder" referent="6">
+        <Properties>
+          <string name="Name">Waffen</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="7">
+      <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="4">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Bau</string>
           <string name="Source"><![CDATA[-- Baut Roboter und Waffen aus einfachen Roblox-Teilen (Server und Spieler benutzen dieselben Formen).
 -- Blechduell-Roboter schweben auf einem Sockel – darum brauchen sie keine Lauf-Animation.
 local D: any = require(script.Parent.Daten)
+local MD = require(script.Parent.ModellDaten)
 
 local B = {}
 
@@ -63,6 +84,84 @@ local function schweissen(wurzel: BasePart, p: BasePart, cf: CFrame)
 	w.Parent = p
 end
 
+-- ---------- Modelle aus Blender (R-0.7) ----------
+-- Liegt in ReplicatedStorage → Modelle → Waffen / Huete / Roboter ein Modell mit dem richtigen Namen, benutzt das Spiel es
+-- statt der Klötze. Größe, Lage und Farben stellt das Spiel selbst ein. Fehlt es oder passt etwas nicht, bleiben die Klötze.
+local gemeldet: { [string]: boolean } = {}
+local function einmal(text: string)
+	if gemeldet[text] then return end
+	gemeldet[text] = true
+	warn("[Blechduell] " .. text)
+end
+local function vorlage(ordner: string, name: string): Instance?
+	-- Es darf mehrere Ordner „Modelle“ geben (der leere aus der Spieldatei und ein eingefügter): alle werden durchsucht
+	local v: Instance? = nil
+	for _, m in game:GetService("ReplicatedStorage"):GetChildren() do
+		if m.Name == "Modelle" then
+			for _, o in m:GetChildren() do
+				if o.Name == ordner then v = v or o:FindFirstChild(name) end
+			end
+		end
+	end
+	if not v then return nil end
+	if v:IsA("BasePart") then return v end
+	for _, t in v:GetDescendants() do
+		if t:IsA("BasePart") then return v end
+	end
+	einmal("Modell „" .. name .. "“ in Modelle/" .. ordner .. " enthält keine Teile – es wird nicht benutzt.")
+	return nil
+end
+B.vorlage = vorlage
+
+-- Kopie der Vorlage: auf die Größe g bringen (mal mass), Mitte an die Stelle ziel × m, an die Wurzel schweißen.
+-- faerben(Teil) setzt Farbe und Material nach dem Namen des Teils.
+local function einpassen(v: Instance, ziel: CFrame, g: { number }, mitte: Vector3, mass: number, wurzel: BasePart, faerben: (BasePart) -> ()): Model?
+	local ok, erg = pcall(function(): Model
+		local k = v:Clone()
+		local modell: Model
+		if k:IsA("Model") then
+			modell = k
+		else
+			modell = Instance.new("Model")
+			k.Parent = modell
+		end
+		local _, groesse = modell:GetBoundingBox()
+		local soll = math.max(g[1], g[2], g[3]) * mass
+		local ist = math.max(groesse.X, groesse.Y, groesse.Z)
+		assert(ist > 0.001, "Modell ohne Ausdehnung")
+		modell:ScaleTo(modell:GetScale() * soll / ist)
+		local kasten = modell:GetBoundingBox()
+		local dreh = modell:GetPivot()
+		modell:PivotTo(ziel * CFrame.new(mitte * mass + (dreh.Position - kasten.Position)))
+		for _, t in modell:GetDescendants() do
+			if t:IsA("BasePart") then
+				t.Anchored = false
+				t.CanCollide = false
+				t.CanQuery = false
+				t.CanTouch = false
+				t.Massless = true
+				faerben(t)
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = wurzel
+				w.Part1 = t
+				w.Parent = t
+			end
+		end
+		return modell
+	end)
+	if ok then return erg end
+	einmal("Modell „" .. v.Name .. "“ ließ sich nicht einsetzen (" .. tostring(erg) .. ") – das Spiel nimmt die Klötze.")
+	return nil
+end
+
+local function v3(t: { number }): Vector3 return Vector3.new(t[1], t[2], t[3]) end
+
+-- Farbe je Teil einer Blender-Waffe (Name des Teils = Rolle in der Modelldatei)
+local W_ROLLE: { [string]: Color3 } = {
+	shell = Color3.fromRGB(58, 66, 82), hand = Color3.fromRGB(58, 66, 82), stock = Color3.fromRGB(58, 66, 82), body = DUNKEL,
+	grip = Color3.fromRGB(31, 34, 43), mag = Color3.fromRGB(43, 48, 60), metal = STAHL, tip = Color3.fromRGB(138, 145, 163), dk = Color3.fromRGB(25, 27, 34),
+}
+
 -- Maße je Waffenart: L Gehäuse, H Höhe, Lf Lauf, K Kolben, M Magazin, Z Zielfernrohr, Rohr (Raketenwerfer), holz
 local FORM: { [string]: any } = {
 	blaster = { L = 1.2, H = 0.42, Lf = 0.5, neon = true },
@@ -89,7 +188,35 @@ function B.waffe(wi: number, akzent: Color3?): Model
 	griff.CFrame = CFrame.new()
 	m.PrimaryPart = griff
 	local spitze = -f.L / 2
-	if f.rohr then
+	local md = MD.WAFFEN[W.m]
+	local vor = md and vorlage("Waffen", W.m)
+	local fertig: Model? = nil
+	if md and vor then
+		local griffM = v3(md.griff)
+		fertig = einpassen(vor, CFrame.new(), md.g, v3(md.m) - griffM, 1, griff, function(t)
+			local n = string.lower(t.Name)
+			if n == "gl" then
+				t.Color = ak
+				t.Material = Enum.Material.Neon
+			elseif W_ROLLE[n] then
+				local holz = f.holz and (n == "stock" or n == "hand")
+				t.Color = if holz then HOLZ else W_ROLLE[n]
+				t.Material = if holz then Enum.Material.Wood else Enum.Material.Metal
+			end
+		end)
+		if fertig then
+			fertig.Name = "Blender"
+			fertig.Parent = m
+			griff.Transparency = 1
+			local a = Instance.new("Attachment")
+			a.Name = "Muendung"
+			a.Position = v3(md.muz) - griffM
+			a.Parent = griff
+		end
+	end
+	if fertig then
+		-- nichts weiter: das Blender-Modell ersetzt alle Klötze
+	elseif f.rohr then
 		local r = teil(m, "Rohr", Vector3.new(f.rohr, 0.62, 0.62), Color3.fromRGB(70, 84, 60), Enum.Material.Metal, Enum.PartType.Cylinder)
 		schweissen(griff, r, CFrame.new(0, 0.55, -0.3) * CFrame.Angles(0, math.pi / 2, 0))
 		local k = teil(m, "Kopf", Vector3.new(0.7, 0.5, 0.5), ak, Enum.Material.Metal, Enum.PartType.Cylinder)
@@ -123,12 +250,37 @@ function B.waffe(wi: number, akzent: Color3?): Model
 		if f.Z then
 			local z = teil(m, "Zielfernrohr", Vector3.new(0.9, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
 			schweissen(griff, z, CFrame.new(0, 0.3 + f.H + 0.2, -f.L * 0.4) * CFrame.Angles(0, math.pi / 2, 0))
+			local linse = teil(m, "Linse", Vector3.new(0.04, 0.18, 0.18), ak, Enum.Material.Neon, Enum.PartType.Cylinder)
+			schweissen(griff, linse, CFrame.new(0, 0.3 + f.H + 0.2, -f.L * 0.4 - 0.46) * CFrame.Angles(0, math.pi / 2, 0))
+			for _, z2 in { -0.25, 0.25 } do
+				local ring = teil(m, "Halter", Vector3.new(0.1, 0.2, 0.08), STAHL)
+				schweissen(griff, ring, CFrame.new(0, 0.3 + f.H + 0.05, -f.L * 0.4 + z2))
+			end
+		else
+			-- Kimme und Korn
+			local kimme = teil(m, "Kimme", Vector3.new(0.12, 0.08, 0.08), STAHL)
+			schweissen(griff, kimme, CFrame.new(0, 0.3 + f.H + 0.04, 0.12))
+			local korn = teil(m, "Korn", Vector3.new(0.05, 0.1, 0.06), STAHL)
+			schweissen(griff, korn, CFrame.new(0, 0.3 + f.H + 0.05, -f.L + 0.34))
+		end
+		-- Abzugsbügel und Zierstreifen in der Akzentfarbe
+		local buegel = teil(m, "Buegel", Vector3.new(0.08, 0.06, 0.34), STAHL)
+		schweissen(griff, buegel, CFrame.new(0, 0.02, -0.3))
+		if not f.neon then
+			local zier = teil(m, "Zierstreifen", Vector3.new(0.32, 0.05, f.L * 0.35), ak, Enum.Material.Neon)
+			schweissen(griff, zier, CFrame.new(0, 0.3 + f.H * 0.25, -f.L * 0.55 + 0.25))
+		end
+		if f.Lf > 0.6 then
+			local mb = teil(m, "Muendungsbremse", Vector3.new(0.22, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, mb, CFrame.new(0, 0.3 + f.H * 0.62, spitze + 0.11) * CFrame.Angles(0, math.pi / 2, 0))
 		end
 	end
-	local a = Instance.new("Attachment")
-	a.Name = "Muendung"
-	a.Position = Vector3.new(0, if f.rohr then 0.55 else 0.3 + f.H * 0.62, spitze)
-	a.Parent = griff
+	if not fertig then
+		local a = Instance.new("Attachment")
+		a.Name = "Muendung"
+		a.Position = Vector3.new(0, if f.rohr then 0.55 else 0.3 + f.H * 0.62, spitze)
+		a.Parent = griff
+	end
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanQuery = false
@@ -139,7 +291,50 @@ function B.waffe(wi: number, akzent: Color3?): Model
 	return m
 end
 
-export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3? }
+export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number? }
+
+-- Hut (1–27) auf eine Figur setzen; 0 oder nil nimmt ihn ab. Ursprung des Huts = Scheitel des Kopfes.
+function B.hut(figur: Model, nr: number?, akzent: Color3?, mass: number?)
+	local alt = figur:FindFirstChild("Hut")
+	if alt then alt:Destroy() end
+	local wurzel = figur:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local h = nr and MD.HUETE[nr]
+	if not wurzel or not h then return end
+	local s = mass or 1
+	local ak = akzent or Color3.fromRGB(61, 252, 255)
+	local ziel = wurzel.CFrame * CFrame.new(0, 2.0 * s, 0)
+	local function faerben(t: BasePart, e: any)
+		t.Color = if e.ak then ak else B.farbe(e.f)
+		t.Material = if e.n then Enum.Material.Neon elseif e.d then Enum.Material.Glass else Enum.Material.SmoothPlastic
+		t.Transparency = e.d or 0
+		t.CastShadow = false
+	end
+	local vor = vorlage("Huete", h.datei)
+	if vor then
+		local m = einpassen(vor, ziel, h.g, v3(h.m), s, wurzel, function(t)
+			local e = h.teile[string.lower(t.Name)]
+			if e then faerben(t, e) end
+		end)
+		if m then
+			m.Name = "Hut"
+			m:SetAttribute("Blender", true)
+			m.Parent = figur
+			return
+		end
+	end
+	local m = Instance.new("Model")
+	m.Name = "Hut"
+	for i, e in MD.HUT_FORMEN[nr :: number] or {} do
+		local c = e.c
+		local form = if e.a == "z" then Enum.PartType.Cylinder elseif e.a == "k" then Enum.PartType.Ball else Enum.PartType.Block
+		local p = teil(m, "Teil" .. i, v3(e.s) * s, Color3.new(), nil, form)
+		faerben(p, e)
+		p.CanQuery = false
+		p.CanTouch = false
+		schweissen(wurzel, p, CFrame.new(0, 2.0 * s, 0) * CFrame.new(c[1] * s, c[2] * s, c[3] * s, c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12]))
+	end
+	m.Parent = figur
+end
 
 -- Roboter als Figur mit Humanoid. Höhe rund 4,6 Studs, Augenhöhe 3,7. Trefferzonen: „Head“ (Kopf) und „Rumpf“.
 function B.roboter(o: RoboterWahl): Model
@@ -187,6 +382,51 @@ function B.roboter(o: RoboterWahl): Model
 		rumpf.Material = Enum.Material.CorrodedMetal
 		kopf.Material = Enum.Material.CorrodedMetal
 	end
+	if not o.zombie then
+		-- Kleinteile (nur Zierde, keine Trefferzonen): Hals, Brustlicht, Rückentornister mit Düsen, Ohren, Nieten
+		local function zier(name: string, size: Vector3, farbe: Color3, cf: CFrame, mat: Enum.Material?, form: Enum.PartType?)
+			local p = teil(m, name, size * s, farbe, mat, form)
+			p.CanQuery = false
+			p.CanTouch = false
+			schweissen(wurzel, p, cf)
+			return p
+		end
+		zier("Hals", Vector3.new(0.3, 1.1, 1.1), STAHL, CFrame.new(0, 1.05 * s, 0) * CFrame.Angles(0, 0, math.pi / 2), nil, Enum.PartType.Cylinder)
+		zier("Brustlicht", Vector3.new(0.5, 0.3, 0.12), ak, CFrame.new(0, 0.45 * s, -1.2 * s), Enum.Material.Neon)
+		zier("Tornister", Vector3.new(1.3, 1.1, 0.5), o.arm or DUNKEL, CFrame.new(0, 0.3 * s, 1.25 * s))
+		for _, x in { -1, 1 } do
+			zier("Duese", Vector3.new(0.3, 0.36, 0.36), ak, CFrame.new(0.38 * x * s, -0.35 * s, 1.3 * s) * CFrame.Angles(0, 0, math.pi / 2), Enum.Material.Neon, Enum.PartType.Cylinder)
+			zier("Ohr", Vector3.new(0.14, 0.5, 0.5), STAHL, CFrame.new(0.8 * x * s, 1.5 * s, 0), nil, Enum.PartType.Cylinder)
+			zier("Niete", Vector3.new(0.16, 0.16, 0.16), STAHL, CFrame.new(0.75 * x * s, 0.75 * s, -0.95 * s), nil, Enum.PartType.Ball)
+		end
+		local licht = Instance.new("PointLight")
+		licht.Color = ak
+		licht.Range = 7 * s
+		licht.Brightness = 0.9
+		licht.Shadows = false
+		licht.Parent = schweber
+	end
+	-- Roboterteile aus Blender ersetzen den gleichnamigen Klotz (der Klotz bleibt unsichtbar als Trefferzone)
+	local R_ROLLE: { [string]: Color3 } = { dk = DUNKEL, ac = if o.zombie then Color3.fromRGB(120, 255, 106) else ak, ar = o.arm or STAHL, st = STAHL, sk = o.farbe }
+	for name, md in MD.ROBOTER do
+		local klotz = m:FindFirstChild(name) :: BasePart?
+		local vor = klotz and vorlage("Roboter", name)
+		if klotz and vor then
+			local e = einpassen(vor, CFrame.new(klotz.Position), md.g, Vector3.zero, s, wurzel, function(t)
+				local n = string.lower(t.Name)
+				if R_ROLLE[n] then
+					t.Color = R_ROLLE[n]
+					t.Material = if n == "ac" then Enum.Material.Neon elseif o.zombie then Enum.Material.CorrodedMetal else Enum.Material.Metal
+				end
+			end)
+			if e then
+				e.Name = name .. "Blender"
+				e.Parent = m
+				klotz.Transparency = 1
+			end
+		end
+	end
+	if o.hut and o.hut > 0 and not o.zombie then B.hut(m, o.hut, ak, s) end
 	if o.waffe then
 		local w = B.waffe(o.waffe, ak)
 		w.Parent = m
@@ -234,7 +474,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">Daten</string>
           <string name="Source"><![CDATA[-- Automatisch erzeugt von tools/daten.py aus Blechduell 0.53.0-beta – nicht von Hand ändern.
@@ -1384,7 +1624,7 @@ return D
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="6">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">Fortschritt</string>
           <string name="Source"><![CDATA[--!strict
@@ -1703,7 +1943,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">FortschrittDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/fortschritt.py aus Blechduell.html – nicht von Hand ändern.
@@ -1887,7 +2127,108 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">ModellDaten</string>
+          <string name="Source"><![CDATA[--!strict
+-- Erzeugt von tools/modelle.py aus den Blender-Modellen des Browser-Spiels – nie von Hand ändern.
+-- Maße in Studs (1 m im Spiel = 5.2 Studs). g = Größe, m = Mitte des Modells von seinem Ursprung aus.
+local M = {}
+M.K = 5.2
+-- Waffen: Ursprung wie im Spiel, vorn ist −Z. griff = Mitte des Griffs, muz = Mündung.
+M.WAFFEN = {
+	blaster = { g = {0.738,1.536,3.164}, m = {0,-0.092,-0.698}, griff = {0,-0.065,-0.299}, muz = {0,0.052,-2.6} },
+	pistol = { g = {0.218,1.076,1.36}, m = {0.002,-0.339,-0.214}, griff = {0,-0.452,0.26}, muz = {0,0.037,-0.988} },
+	deagle = { g = {0.274,1.3,1.848}, m = {0.001,-0.391,-0.376}, griff = {0,-0.551,0.343}, muz = {0,0.049,-1.404} },
+	smg = { g = {0.323,1.115,3.175}, m = {-0.023,-0.316,-0.035}, griff = {0,-0.541,0.32}, muz = {0,0.041,-1.716} },
+	shotgun = { g = {0.308,0.913,4.506}, m = {0,-0.272,-0.588}, griff = {0,-0.442,0.399}, muz = {0,0.044,-2.938} },
+	ak = { g = {0.4,1.665,4.277}, m = {0.039,-0.531,-0.251}, griff = {0,-0.562,0.702}, muz = {0,0.044,-2.366} },
+	m4 = { g = {0.281,1.219,3.806}, m = {0.008,-0.295,-0.322}, griff = {0,-0.523,0.371}, muz = {0,0.044,-2.33} },
+	sniper = { g = {0.667,1.357,5.71}, m = {0.151,-0.075,-0.837}, griff = {0,-0.455,0.491}, muz = {0,0.044,-3.796} },
+	rpg = { g = {0.793,1.472,5.148}, m = {0,-0.122,-1.014}, griff = {0,-0.559,0.125}, muz = {0,0.05,-3.666} },
+	jagd = { g = {0.589,1.095,5.897}, m = {0.144,0.006,-0.853}, griff = {0,-0.515,0.65}, muz = {0,0.04,-3.9} },
+	lmg = { g = {0.556,1.513,4.457}, m = {0.049,-0.179,-0.346}, griff = {0,-0.619,0.439}, muz = {0,0.055,-2.704} },
+} :: { [string]: any }
+-- Roboterteile: Sie ersetzen den gleichnamigen Klotz des Roboters.
+M.ROBOTER = {
+	Sockel = { g = {2.247,0.444,2.247} },
+	Schweber = { g = {2.303,0.182,2.303} },
+	HandL = { g = {0.77,0.582,0.723} },
+	HandR = { g = {0.77,0.582,0.723} },
+	SchulterL = { g = {0.977,0.782,1.102} },
+	SchulterR = { g = {0.977,0.782,1.102} },
+	Guertel = { g = {2.621,0.685,2.636} },
+	Antenne = { g = {0.249,1.04,0.237} },
+	Antennenkugel = { g = {0.281,0.536,0.281} },
+} :: { [string]: any }
+-- Hüte: Ursprung = Scheitel des Kopfes. teile = Farbe je Teil (n leuchtet, d durchsichtig, ak = Akzentfarbe des Roboters).
+M.HUETE = {
+	[1] = { n = "Schleife", datei = "Hut01_Schleife", g = {1.188,0.963,0.301}, m = {0.52,0,0.104}, teile = { t1 = { f = "#ff3677" } } },
+	[2] = { n = "Blume", datei = "Hut02_Blume", g = {0.697,0.9,0.308}, m = {0,0.42,0.026}, teile = { t1 = { f = "#ffa40a" }, t2 = { f = "#ff3677" }, t3 = { f = "#f5f5eb" }, t4 = { f = "#138411" } } },
+	[3] = { n = "Katzenohren", datei = "Hut03_Katzenohren", g = {1.965,0.65,0.3}, m = {0,0.032,0.1}, teile = { t1 = { f = "#3dfcff", ak = true }, t2 = { f = "#ff3677" } } },
+	[4] = { n = "Hasenohren", datei = "Hut04_Hasenohren", g = {1.04,1.248,0.233}, m = {0,0.624,0.143}, teile = { t1 = { f = "#f5f5eb" }, t2 = { f = "#ff3677" } } },
+	[5] = { n = "Bärenohren", datei = "Hut05_Baerenohren", g = {1.949,0.519,0.289}, m = {0,-0.06,0.116}, teile = { t1 = { f = "#53240f" }, t2 = { f = "#cd7440" } } },
+	[6] = { n = "Einhorn", datei = "Hut06_Einhorn", g = {0.416,1.043,0.54}, m = {0,0.435,-0.169}, teile = { t1 = { f = "#ffffff" } } },
+	[7] = { n = "Krone", datei = "Hut07_Krone", g = {1.372,0.736,1.539}, m = {0,0.368,0}, teile = { t1 = { f = "#ff9f11" }, t2 = { f = "#ff0b24", n = true } } },
+	[8] = { n = "Partyhut", datei = "Hut08_Partyhut", g = {1.082,1.654,1.076}, m = {0,0.706,-0.095}, teile = { t1 = { f = "#ffffff" }, t2 = { f = "#3dfcff", n = true, ak = true } } },
+	[9] = { n = "Heiligenschein", datei = "Hut09_Heiligenschein", g = {1.503,0.118,1.503}, m = {0,0.884,0}, teile = { t1 = { f = "#ffa411", n = true } } },
+	[10] = { n = "Propeller", datei = "Hut10_Propeller", g = {1.581,1.061,1.581}, m = {0,0.426,0}, teile = { t1 = { f = "#3dfcff", n = true, ak = true }, t2 = { f = "#020307" }, t3 = { f = "#f5f5eb" } } },
+	[11] = { n = "Zylinder", datei = "Hut11_Zylinder", g = {1.789,0.965,1.789}, m = {0,0.443,0}, teile = { t1 = { f = "#010202" }, t2 = { f = "#3dfcff", n = true, ak = true } } },
+	[12] = { n = "Kochmütze", datei = "Hut12_Kochmuetze", g = {1.252,1.3,1.223}, m = {0,0.65,-0.03}, teile = { t1 = { f = "#f5f5eb" } } },
+	[13] = { n = "Cowboyhut", datei = "Hut13_Cowboyhut", g = {2.13,0.838,2.506}, m = {0,0.375,0}, teile = { t1 = { f = "#311104" }, t2 = { f = "#020307" } } },
+	[14] = { n = "Irokese", datei = "Hut14_Irokese", g = {0.326,0.846,1.522}, m = {0,0.25,0}, teile = { t1 = { f = "#3dfcff", n = true, ak = true } } },
+	[15] = { n = "Wikingerhelm", datei = "Hut15_Wikingerhelm", g = {2.299,1.013,1.616}, m = {0,0.301,0}, teile = { t1 = { f = "#525d6e" }, t2 = { f = "#ff9f11" }, t3 = { f = "#e0c999" } } },
+	[16] = { n = "Zauberhut", datei = "Hut16_Zauberhut", g = {2.309,1.737,2.309}, m = {0,0.795,0}, teile = { t1 = { f = "#ffffff" } } },
+	[17] = { n = "Pilz", datei = "Hut17_Pilz", g = {1.714,0.655,1.714}, m = {0,0.218,0}, teile = { t1 = { f = "#ffffff" } } },
+	[18] = { n = "Kopfhörer", datei = "Hut18_Kopfhoerer", g = {1.981,1.228,0.635}, m = {0,-0.015,0}, teile = { t1 = { f = "#040406" }, t2 = { f = "#3dfcff", n = true, ak = true } } },
+	[19] = { n = "Teufelshörner", datei = "Hut19_Teufelshoerner", g = {1.096,0.669,0.375}, m = {0,0.23,-0.027}, teile = { t1 = { f = "#ff0505", n = true } } },
+	[20] = { n = "Flammenkrone", datei = "Hut20_Flammenkrone", g = {1.498,0.78,1.47}, m = {0,0.39,-0.032}, teile = { t1 = { f = "#ff9f11" }, t2 = { f = "#ff1a00", n = true } } },
+	[21] = { n = "Stirnband", datei = "Hut21_Stirnband", g = {1.742,0.312,2.556}, m = {0,-0.26,0.396}, teile = { t1 = { f = "#af0306" } } },
+	[22] = { n = "Weihnachtsmütze", datei = "Hut22_Weihnachtsmuetze", g = {1.461,1.626,1.475}, m = {0.006,0.614,-0.003}, teile = { t1 = { f = "#f5f5eb" }, t2 = { f = "#a70505" } } },
+	[23] = { n = "Piratenhut", datei = "Hut23_Piratenhut", g = {2.309,0.801,1.368}, m = {0,0.4,-0.049}, teile = { t1 = { f = "#020204" }, t2 = { f = "#ff9f11" }, t3 = { f = "#f5f5eb" } } },
+	[24] = { n = "Glaskuppel", datei = "Hut24_Glaskuppel", g = {3.12,2.696,3.12}, m = {0,-0.266,0}, teile = { t1 = { f = "#84cdff", d = 0.68 }, t2 = { f = "#bcc9de" }, t3 = { f = "#667493" }, t4 = { f = "#ff0a0a", n = true } } },
+	[25] = { n = "Leuchtring", datei = "Hut25_Leuchtring", g = {1.981,0.218,1.97}, m = {0,0.728,0}, teile = { t1 = { f = "#0bf8ff", n = true } } },
+	[26] = { n = "Stachelkrone", datei = "Hut26_Stachelkrone", g = {1.768,1.181,1.768}, m = {0,0.512,0}, teile = { t1 = { f = "#050508" }, t2 = { f = "#ff0a05", n = true } } },
+	[27] = { n = "Mini-Rakete", datei = "Hut27_MiniRakete", g = {0.829,2.025,0.82}, m = {0,0.663,-0.136}, teile = { t1 = { f = "#e6e6e6" }, t2 = { f = "#be0805" }, t3 = { f = "#0a52ff", n = true }, t4 = { f = "#ff3102", n = true, d = 0.10 } } },
+} :: { [number]: any }
+-- Ersatz-Hüte aus Grundformen (a: b Klotz, z Zylinder entlang X, k Kugel; c = Lage als 12 Zahlen für CFrame.new, s = Größe).
+M.HUT_FORMEN = {
+	[1] = { { a = "b", c = {0.616,0.02,0.03,-0.509,0.289,0.811,0.484,0.875,-0.007,-0.712,0.389,-0.585}, s = {0.188,0.164,0.08}, f = "#ff3677" }, { a = "b", c = {0.603,0.006,0.175,-0.604,0.1,0.79,-0.166,-0.986,-0.003,0.779,-0.133,0.613}, s = {0.226,0.179,0.102}, f = "#ff3677" }, { a = "b", c = {0.85,-0.101,0.098,0.707,0.549,0.444,0.262,-0.788,0.557,0.656,-0.278,-0.701}, s = {0.217,0.184,0.214}, f = "#ff3677" }, { a = "b", c = {0.138,0.362,0.104,-0.639,0,-0.769,-0.769,0,0.639,0,1,0}, s = {0.265,0.227,0.132}, f = "#ff3677" }, { a = "b", c = {0.497,0.103,0.104,0,0.97,-0.245,0,0.245,0.97,1,0,0}, s = {0.279,0.189,0.131}, f = "#ff3677" }, { a = "b", c = {0.845,-0.361,0.097,0.345,-0.209,-0.915,-0.93,0.058,-0.364,0.129,0.976,-0.174}, s = {0.236,0.19,0.153}, f = "#ff3677" }, { a = "b", c = {1.007,-0.198,0.098,0.115,-0.972,0.206,0.07,-0.199,-0.978,0.991,0.127,0.045}, s = {0.229,0.188,0.137}, f = "#ff3677" }, { a = "b", c = {0.037,0.075,0.104,-0.989,0,-0.147,-0.147,0,0.989,0,1,0}, s = {0.226,0.161,0.15}, f = "#ff3677" }, { a = "b", c = {0.264,0.268,0.104,-0.049,0.999,0,0.999,0.049,0,0,0,-1}, s = {0.187,0.171,0.17}, f = "#ff3677" }, { a = "b", c = {0.593,-0.141,0.066,-0.864,-0.457,0.212,0.493,-0.681,0.542,-0.103,0.573,0.813}, s = {0.285,0.152,0.108}, f = "#ff3677" }, { a = "b", c = {0.606,-0.113,0.142,-0.916,0.133,-0.379,0.376,0.617,-0.691,0.142,-0.775,-0.615}, s = {0.284,0.113,0.131}, f = "#ff3677" }, { a = "b", c = {0.204,-0.205,0.12,-0.429,0.902,-0.05,0.903,0.426,-0.054,-0.027,-0.068,-0.997}, s = {0.372,0.202,0.05}, f = "#ff3677" }, { a = "b", c = {1.044,-0.044,0.098,0.335,0.821,-0.463,-0.133,-0.445,-0.885,-0.933,0.358,-0.04}, s = {0.164,0.176,0.115}, f = "#ff3677" }, { a = "b", c = {0.01,0.212,0.104,0,0.068,-0.998,0,0.998,0.068,1,0,0}, s = {0.21,0.139,0.114}, f = "#ff3677" }, { a = "b", c = {0.306,0.064,0.104,-0.997,0,0.082,0.082,0,0.997,0,1,0}, s = {0.163,0.151,0.127}, f = "#ff3677" }, { a = "b", c = {0.41,-0.051,0.119,-0.168,0.006,-0.986,0.926,-0.343,-0.16,-0.339,-0.939,0.052}, s = {0.165,0.227,0.083}, f = "#ff3677" }, { a = "b", c = {0.966,-0.317,0.114,0.153,0.669,0.727,-0.087,0.742,-0.664,-0.984,0.038,0.171}, s = {0.217,0.145,0.098}, f = "#ff3677" }, { a = "b", c = {0.452,-0.42,0.125,-0.984,-0.179,0,0.179,-0.984,0,0,0,1}, s = {0.219,0.068,0.05}, f = "#ff3677" } },
+	[2] = { { a = "z", c = {0,0.484,0.038,0,0,1,0.362,-0.932,0,0.932,0.362,0}, s = {0.088,0.783,0.783}, f = "#ff3677" }, { a = "z", c = {0,0.573,0.004,0,0,1,0.362,-0.932,0,0.932,0.362,0}, s = {0.088,0.783,0.783}, f = "#f5f5eb" }, { a = "k", c = {0,0.526,0.015,0,0,1,0.932,0.362,0,-0.362,0.932,0}, s = {0.27,0.156,0.264}, f = "#ffa40a" }, { a = "b", c = {0.156,0.131,-0.01,0.825,-0.001,0.565,-0.565,0,0.825,-0.001,-1,0}, s = {0.092,0.079,0.05}, f = "#138411" }, { a = "b", c = {-0.115,0.16,-0.01,0.214,-0.828,0.518,0.153,-0.496,-0.855,0.965,0.262,0.021}, s = {0.088,0.069,0.05}, f = "#138411" }, { a = "b", c = {0.042,0.187,-0.018,-0.08,-0.061,-0.995,-0.929,-0.358,0.096,-0.362,0.932,-0.028}, s = {0.075,0.05,0.05}, f = "#138411" }, { a = "b", c = {-0.058,0.198,-0.016,-0.274,0.781,0.562,-0.163,0.538,-0.827,-0.948,-0.318,-0.02}, s = {0.078,0.075,0.05}, f = "#138411" }, { a = "b", c = {0.087,0.18,-0.01,-0.026,0.712,0.701,0.001,-0.702,0.712,1,0.019,0.018}, s = {0.079,0.05,0.05}, f = "#138411" }, { a = "b", c = {-0.168,0.126,-0.01,-0.903,0.002,0.429,-0.429,0.001,-0.903,-0.002,-1,0}, s = {0.066,0.05,0.05}, f = "#138411" }, { a = "b", c = {0,0.478,0,0,1,0,-0.069,0,0.998,0.998,0,0.069}, s = {0.068,0.058,0.05}, f = "#138411" }, { a = "b", c = {0,0.322,-0.01,0,-1,0,-0.063,0,-0.998,0.998,0,-0.063}, s = {0.068,0.058,0.05}, f = "#138411" }, { a = "b", c = {0.015,-0.026,0,0,1,0,0.113,0,0.994,0.994,0,-0.113}, s = {0.068,0.05,0.05}, f = "#138411" }, { a = "b", c = {-0.015,0.156,-0.021,0.001,1,0,0.028,0,1,1,-0.001,-0.028}, s = {0.068,0.05,0.05}, f = "#138411" }, { a = "b", c = {0,0.227,-0.01,-1,0,0,0,1,0,0,0,-1}, s = {0.06,0.05,0.05}, f = "#138411" }, { a = "b", c = {-0.029,-0.026,0,0,0,-1,0.112,0.994,0,0.994,-0.112,0}, s = {0.05,0.05,0.05}, f = "#138411" } },
+	[3] = { { a = "z", c = {-0.779,0.088,-0.001,0,-0.389,0.921,0,0.921,0.389,-1,0,0}, s = {0.098,0.604,0.604}, f = "#ff3677" }, { a = "z", c = {0.779,0.088,-0.001,0,0.389,0.921,0,0.921,-0.389,-1,0,0}, s = {0.098,0.604,0.604}, f = "#ff3677" }, { a = "b", c = {0.598,0.003,0.13,-0.758,-0.424,-0.496,-0.445,-0.22,0.868,-0.477,0.879,-0.022}, s = {0.419,0.283,0.212}, f = "#3dfcff", ak = true }, { a = "b", c = {-0.598,0.003,0.13,-0.758,0.424,0.496,0.445,-0.22,0.868,0.477,0.879,-0.022}, s = {0.419,0.283,0.212}, f = "#3dfcff", ak = true }, { a = "b", c = {-0.742,-0.078,0.088,-0.28,0.464,0.84,0.067,-0.864,0.5,0.958,0.196,0.211}, s = {0.305,0.31,0.125}, f = "#3dfcff", ak = true }, { a = "b", c = {0.742,-0.078,0.088,0.28,-0.464,0.84,0.067,-0.864,-0.5,0.958,0.196,-0.211}, s = {0.305,0.31,0.125}, f = "#3dfcff", ak = true }, { a = "b", c = {-0.921,-0.216,0.131,-0.292,0.36,-0.886,-0.375,-0.895,-0.241,-0.88,0.262,0.396}, s = {0.193,0.166,0.05}, f = "#3dfcff", ak = true }, { a = "b", c = {-0.832,-0.18,-0.013,0.246,0.918,0.31,-0.969,0.233,0.081,0.002,-0.32,0.947}, s = {0.144,0.108,0.05}, f = "#3dfcff", ak = true }, { a = "b", c = {0.716,0.2,0.053,0.702,0.476,0.529,-0.267,0.865,-0.424,-0.66,0.157,0.735}, s = {0.251,0.168,0.118}, f = "#3dfcff", ak = true }, { a = "b", c = {-0.716,0.2,0.053,-0.702,-0.476,0.529,-0.267,0.865,0.424,-0.66,0.157,-0.735}, s = {0.251,0.168,0.118}, f = "#3dfcff", ak = true }, { a = "b", c = {0.88,0.244,0.054,0.226,0.422,0.878,-0.898,-0.259,0.356,0.378,-0.869,0.321}, s = {0.156,0.147,0.114}, f = "#3dfcff", ak = true }, { a = "b", c = {-0.88,0.244,0.054,0.226,-0.422,-0.878,0.898,-0.259,0.356,-0.378,-0.869,0.321}, s = {0.156,0.147,0.114}, f = "#3dfcff", ak = true }, { a = "b", c = {0.921,-0.216,0.131,0.292,-0.36,-0.886,-0.375,-0.895,0.241,-0.88,0.262,-0.396}, s = {0.193,0.166,0.05}, f = "#3dfcff", ak = true }, { a = "b", c = {0.826,0.304,0.047,0.828,-0.246,-0.504,0.52,-0.003,0.854,-0.212,-0.969,0.126}, s = {0.176,0.121,0.063}, f = "#3dfcff", ak = true }, { a = "b", c = {-0.826,0.304,0.047,0.828,0.246,0.504,-0.52,-0.003,0.854,0.212,-0.969,0.126}, s = {0.176,0.121,0.063}, f = "#3dfcff", ak = true }, { a = "b", c = {-0.922,0.034,0.055,0.432,-0.813,-0.389,0.183,-0.344,0.921,-0.883,-0.47,0}, s = {0.191,0.098,0.05}, f = "#3dfcff", ak = true }, { a = "b", c = {0.922,0.034,0.055,0.432,0.813,0.389,-0.183,-0.344,0.921,0.883,-0.47,0}, s = {0.191,0.098,0.05}, f = "#3dfcff", ak = true }, { a = "b", c = {0.832,-0.18,-0.013,-0.246,-0.918,0.31,-0.969,0.233,-0.081,0.002,-0.32,-0.947}, s = {0.144,0.108,0.05}, f = "#3dfcff", ak = true } },
+	[4] = { { a = "k", c = {-0.312,0.624,0.156,0,0,1,0,1,0,-1,0,0}, s = {0.208,1.248,0.416}, f = "#f5f5eb" }, { a = "k", c = {0.312,0.624,0.156,0,0,1,0,1,0,-1,0,0}, s = {0.208,1.248,0.416}, f = "#f5f5eb" }, { a = "b", c = {0.177,0.508,0.073,0.314,-0.854,-0.415,-0.944,-0.327,-0.04,-0.101,0.405,-0.909}, s = {0.267,0.204,0.05}, f = "#ff3677" }, { a = "b", c = {-0.177,0.508,0.073,0.314,0.854,0.415,0.944,-0.327,-0.04,0.101,0.405,-0.909}, s = {0.267,0.204,0.05}, f = "#ff3677" }, { a = "b", c = {0.446,0.531,0.072,-0.297,-0.857,-0.421,0.947,-0.321,-0.012,-0.125,-0.402,0.907}, s = {0.267,0.206,0.05}, f = "#ff3677" }, { a = "b", c = {-0.446,0.531,0.072,0.297,0.857,-0.421,0.947,-0.321,0.012,-0.125,-0.402,-0.907}, s = {0.267,0.206,0.05}, f = "#ff3677" }, { a = "b", c = {0.232,0.974,0.093,-0.099,-0.923,-0.373,-0.983,0.032,0.183,-0.157,0.385,-0.91}, s = {0.296,0.196,0.05}, f = "#ff3677" }, { a = "b", c = {-0.232,0.974,0.093,-0.099,0.923,0.373,0.983,0.032,0.183,0.157,0.385,-0.91}, s = {0.296,0.196,0.05}, f = "#ff3677" }, { a = "b", c = {-0.401,0.976,0.098,-0.319,-0.867,-0.383,-0.944,0.254,0.212,-0.086,0.429,-0.899}, s = {0.326,0.135,0.05}, f = "#ff3677" }, { a = "b", c = {0.401,0.976,0.098,-0.319,0.867,0.383,0.944,0.254,0.212,0.086,0.429,-0.899}, s = {0.326,0.135,0.05}, f = "#ff3677" }, { a = "b", c = {-0.222,0.188,0.093,0.894,0.279,0.351,0.384,-0.88,-0.28,0.231,0.386,-0.893}, s = {0.193,0.111,0.05}, f = "#ff3677" }, { a = "b", c = {0.224,0.195,0.092,-0.95,0.013,-0.311,0.088,0.969,-0.229,0.299,-0.245,-0.922}, s = {0.182,0.094,0.05}, f = "#ff3677" }, { a = "b", c = {-0.393,0.201,0.086,-0.913,-0.223,-0.343,-0.164,0.967,-0.194,0.375,-0.121,-0.919}, s = {0.179,0.096,0.05}, f = "#ff3677" }, { a = "b", c = {0.427,0.198,0.096,0.795,-0.411,-0.447,0.552,0.795,0.251,0.253,-0.446,0.859}, s = {0.141,0.117,0.05}, f = "#ff3677" } },
+	[5] = { { a = "k", c = {-0.717,-0.06,0.13,0,-0.389,0.921,0,0.921,0.389,-1,0,0}, s = {0.26,0.52,0.512}, f = "#53240f" }, { a = "k", c = {0.717,-0.06,0.13,0,0.389,0.921,0,0.921,-0.389,-1,0,0}, s = {0.26,0.52,0.512}, f = "#53240f" }, { a = "z", c = {-0.717,-0.06,-0.004,0,-0.389,0.921,0,0.921,0.389,-1,0,0}, s = {0.05,0.291,0.291}, f = "#cd7440" }, { a = "z", c = {0.717,-0.06,-0.004,0,0.389,0.921,0,0.921,-0.389,-1,0,0}, s = {0.05,0.291,0.291}, f = "#cd7440" } },
+	[6] = { { a = "z", c = {0.004,0.102,-0.126,0,0,1,0.939,0.343,0,-0.343,0.939,0}, s = {0.26,0.409,0.409}, f = "#ffffff" }, { a = "z", c = {0.004,0.346,-0.215,0,0,1,0.939,0.343,0,-0.343,0.939,0}, s = {0.26,0.272,0.272}, f = "#ffffff" }, { a = "z", c = {0.004,0.59,-0.305,0,0,1,0.939,0.343,0,-0.343,0.939,0}, s = {0.26,0.181,0.181}, f = "#ffffff" }, { a = "z", c = {0.004,0.834,-0.394,0,0,1,0.939,0.343,0,-0.343,0.939,0}, s = {0.26,0.091,0.091}, f = "#ffffff" } },
+	[7] = { { a = "b", c = {-0.003,0.368,-0.629,1,0,0,0,-1,0,0,0,-1}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {0.356,0.368,-0.513,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {0.578,0.368,-0.207,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {0.578,0.368,0.17,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {0.356,0.368,0.475,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {-0.003,0.368,0.592,-1,0,0,0,-1,0,0,0,1}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {-0.361,0.368,0.475,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {-0.583,0.368,0.17,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {-0.583,0.368,-0.207,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {-0.361,0.368,-0.513,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.428,0.736,0.262}, f = "#ff9f11" }, { a = "b", c = {-0.551,0.208,0.318,0.5,0,0.866,0,-1,0,0.866,0,-0.5}, s = {0.119,0.12,0.086}, f = "#ff0b24", n = true }, { a = "b", c = {0.551,0.208,0.318,-0.5,0,0.866,0,-1,0,0.866,0,0.5}, s = {0.119,0.12,0.086}, f = "#ff0b24", n = true }, { a = "b", c = {0.027,0.208,-0.63,-0.001,0.975,0.223,1,0.001,0,0,0.223,-0.975}, s = {0.12,0.074,0.084}, f = "#ff0b24", n = true }, { a = "b", c = {-0.051,0.208,-0.637,0,0.395,0.919,-1,0,0,0,-0.919,0.395}, s = {0.06,0.059,0.05}, f = "#ff0b24", n = true } },
+	[8] = { { a = "z", c = {0,0.123,-0.076,0,0,1,0.989,-0.149,0,0.149,0.989,0}, s = {0.338,1.082,1.082}, f = "#ffffff" }, { a = "z", c = {0,0.457,-0.025,0,0,1,0.989,-0.149,0,0.149,0.989,0}, s = {0.338,0.794,0.794}, f = "#ffffff" }, { a = "z", c = {0,0.791,0.025,0,0,1,0.989,-0.149,0,0.149,0.989,0}, s = {0.338,0.479,0.479}, f = "#ffffff" }, { a = "k", c = {0.001,1.357,0.101,0,0,1,0,1,0,-1,0,0}, s = {0.36,0.353,0.359}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,1.125,0.076,0,0,1,0.989,-0.149,0,0.149,0.989,0}, s = {0.338,0.185,0.185}, f = "#ffffff" } },
+	[9] = { { a = "b", c = {0,0.884,-0.676,1,0,0,0,-1,0,0,0,-1}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true }, { a = "b", c = {0.397,0.884,-0.547,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true }, { a = "b", c = {0.643,0.884,-0.209,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true }, { a = "b", c = {0.643,0.884,0.209,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true }, { a = "b", c = {0.397,0.884,0.547,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true }, { a = "b", c = {0,0.884,0.676,-1,0,0,0,-1,0,0,0,1}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true }, { a = "b", c = {-0.397,0.884,0.547,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true }, { a = "b", c = {-0.643,0.884,0.209,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true }, { a = "b", c = {-0.643,0.884,-0.209,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true }, { a = "b", c = {-0.397,0.884,-0.547,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.474,0.118,0.151}, f = "#ffa411", n = true } },
+	[10] = { { a = "z", c = {0,0.069,0,0,0,1,1,0,0,0,1,0}, s = {0.345,1.31,1.31}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.327,0,0,0,1,1,0,0,0,1,0}, s = {0.173,0.99,0.99}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.5,0,0,0,1,1,0,0,0,1,0}, s = {0.173,0.624,0.624}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.569,0,0,0,1,1,0,0,0,1,0}, s = {0.347,0.177,0.177}, f = "#020307" }, { a = "z", c = {0,0.8,0,0,0,1,1,0,0,0,1,0}, s = {0.116,0.125,0.125}, f = "#020307" }, { a = "b", c = {-0.686,0.864,0.058,-0.938,0.249,-0.243,-0.105,-0.869,-0.483,-0.332,-0.427,0.841}, s = {0.238,0.05,0.05}, f = "#f5f5eb" }, { a = "b", c = {-0.151,0.857,0.063,0.963,-0.037,-0.268,-0.042,-0.999,-0.014,-0.267,0.025,-0.963}, s = {0.23,0.169,0.052}, f = "#f5f5eb" }, { a = "b", c = {0.023,0.849,0.417,-0.008,-0.563,0.827,0.018,-0.827,-0.562,1,0.011,0.017}, s = {0.746,0.15,0.115}, f = "#f5f5eb" }, { a = "b", c = {0.03,0.86,-0.416,-0.011,-0.597,0.802,-0.005,0.802,0.597,-1,0.003,-0.012}, s = {0.749,0.16,0.091}, f = "#f5f5eb" }, { a = "b", c = {-0.03,0.86,0.416,0.011,0.597,-0.802,-0.005,0.802,0.597,1,-0.003,0.012}, s = {0.749,0.16,0.091}, f = "#f5f5eb" }, { a = "b", c = {-0.043,0.863,-0.122,-0.318,0.159,-0.935,0.246,-0.938,-0.244,-0.916,-0.307,0.26}, s = {0.297,0.178,0.064}, f = "#f5f5eb" }, { a = "b", c = {0.121,0.852,-0.053,0.949,0.136,0.285,-0.127,0.991,-0.051,-0.289,0.012,0.957}, s = {0.288,0.175,0.055}, f = "#f5f5eb" }, { a = "b", c = {-0.14,0.836,-0.059,-0.943,0.208,-0.261,-0.204,-0.978,-0.042,-0.264,0.014,0.964}, s = {0.251,0.155,0.054}, f = "#f5f5eb" }, { a = "b", c = {0.14,0.836,0.059,0.943,-0.208,0.261,-0.204,-0.978,-0.042,0.264,-0.014,-0.964}, s = {0.251,0.155,0.054}, f = "#f5f5eb" }, { a = "b", c = {-0.686,0.842,-0.059,-0.938,-0.248,0.244,0.106,-0.871,-0.48,0.331,-0.424,0.843}, s = {0.238,0.05,0.05}, f = "#f5f5eb" }, { a = "b", c = {0.686,0.842,0.059,0.938,0.248,-0.244,0.106,-0.871,-0.48,-0.331,0.424,-0.843}, s = {0.238,0.05,0.05}, f = "#f5f5eb" }, { a = "b", c = {-0.058,0.864,-0.686,0.332,-0.427,0.841,-0.105,0.869,0.483,-0.938,-0.249,0.243}, s = {0.238,0.05,0.05}, f = "#f5f5eb" }, { a = "b", c = {0.686,0.864,-0.058,0.938,-0.249,0.243,-0.105,-0.869,-0.483,0.332,0.427,-0.841}, s = {0.238,0.05,0.05}, f = "#f5f5eb" } },
+	[11] = { { a = "z", c = {0,0.564,0,0,0,1,1,0,0,0,1,0}, s = {0.724,1.123,1.123}, f = "#010202" }, { a = "z", c = {0,0.082,0,0,0,1,1,0,0,0,1,0}, s = {0.241,1.789,1.789}, f = "#010202" }, { a = "b", c = {0,0.13,-0.6,1,0,0,0,-1,0,0,0,-1}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true }, { a = "b", c = {0.343,0.13,-0.488,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true }, { a = "b", c = {0.556,0.13,-0.196,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true }, { a = "b", c = {0.556,0.13,0.165,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true }, { a = "b", c = {0.343,0.13,0.457,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true }, { a = "b", c = {0,0.13,0.569,-1,0,0,0,-1,0,0,0,1}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true }, { a = "b", c = {-0.343,0.13,0.457,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true }, { a = "b", c = {-0.556,0.13,0.165,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true }, { a = "b", c = {-0.556,0.13,-0.196,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true }, { a = "b", c = {-0.343,0.13,-0.488,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.41,0.166,0.087}, f = "#3dfcff", n = true, ak = true } },
+	[12] = { { a = "z", c = {0,0.632,-0.03,0,0,1,1,0,0,0,1,0}, s = {1.264,1.277,1.277}, f = "#f5f5eb" } },
+	[13] = { { a = "z", c = {0.005,0.169,0.005,0,0,1,1,0,0,0,1,0}, s = {0.417,2.458,2.458}, f = "#311104" }, { a = "z", c = {0.005,0.586,0.005,0,0,1,1,0,0,0,1,0}, s = {0.417,1.016,1.016}, f = "#311104" }, { a = "b", c = {0,0.182,-0.586,1,0,0,0,-1,0,0,0,-1}, s = {0.411,0.13,0.05}, f = "#020307" }, { a = "b", c = {0.345,0.182,-0.474,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.411,0.13,0.05}, f = "#020307" }, { a = "b", c = {0.558,0.182,-0.181,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.411,0.13,0.05}, f = "#020307" }, { a = "b", c = {0.558,0.182,0.181,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.411,0.13,0.05}, f = "#020307" }, { a = "b", c = {0.345,0.182,0.474,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.411,0.13,0.05}, f = "#020307" }, { a = "b", c = {0,0.182,0.586,-1,0,0,0,-1,0,0,0,1}, s = {0.411,0.13,0.05}, f = "#020307" }, { a = "b", c = {-0.345,0.182,0.474,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.411,0.13,0.05}, f = "#020307" }, { a = "b", c = {-0.558,0.182,0.181,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.411,0.13,0.05}, f = "#020307" }, { a = "b", c = {-0.558,0.182,-0.181,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.411,0.13,0.05}, f = "#020307" }, { a = "b", c = {-0.345,0.182,-0.474,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.411,0.13,0.05}, f = "#020307" } },
+	[14] = { { a = "z", c = {0,0.26,0.26,0,0,1,0.993,0.12,0,-0.12,0.993,0}, s = {0.416,0.26,0.26}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.26,-0.26,0,0,1,0.993,-0.12,0,0.12,0.993,0}, s = {0.416,0.26,0.26}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,-0.05,0.297,0,0,1,0.993,0.12,0,-0.12,0.993,0}, s = {0.208,0.343,0.343}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,-0.05,-0.297,0,0,1,0.993,-0.12,0,0.12,0.993,0}, s = {0.208,0.343,0.343}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.033,0.576,0,0,1,0.971,0.238,0,-0.238,0.971,0}, s = {0.156,0.343,0.343}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.033,-0.576,0,0,1,0.971,-0.238,0,0.238,0.971,0}, s = {0.156,0.343,0.343}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.026,0,0,0,1,1,0,0,0,1,0}, s = {0.156,0.343,0.343}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.184,0.539,0,0,1,0.971,0.238,0,-0.238,0.971,0}, s = {0.156,0.26,0.26}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.184,-0.539,0,0,1,0.971,-0.238,0,0.238,0.971,0}, s = {0.156,0.26,0.26}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.182,0,0,0,1,1,0,0,0,1,0}, s = {0.156,0.26,0.26}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.412,0.483,0,0,1,0.971,0.238,0,-0.238,0.971,0}, s = {0.312,0.146,0.146}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.412,-0.483,0,0,1,0.971,-0.238,0,0.238,0.971,0}, s = {0.312,0.146,0.146}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.416,0,0,0,1,1,0,0,0,1,0}, s = {0.312,0.146,0.146}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.57,0.223,0,0,1,0.993,0.12,0,-0.12,0.993,0}, s = {0.208,0.146,0.146}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0,0.57,-0.223,0,0,1,0.993,-0.12,0,0.12,0.993,0}, s = {0.208,0.146,0.146}, f = "#3dfcff", n = true, ak = true } },
+	[15] = { { a = "z", c = {0.007,0.042,0,0,0,1,1,0,0,0,1,0}, s = {0.404,1.606,1.606}, f = "#525d6e" }, { a = "z", c = {0.007,0.344,0,0,0,1,1,0,0,0,1,0}, s = {0.202,1.302,1.302}, f = "#525d6e" }, { a = "z", c = {0.007,0.546,0,0,0,1,1,0,0,0,1,0}, s = {0.202,0.866,0.866}, f = "#525d6e" }, { a = "b", c = {0,-0.13,-0.733,1,0,0,0,-1,0,0,0,-1}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {0.433,-0.13,-0.593,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {0.701,-0.13,-0.224,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {0.701,-0.13,0.231,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {0.433,-0.13,0.6,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {0,-0.13,0.74,-1,0,0,0,-1,0,0,0,1}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {-0.433,-0.13,0.6,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {-0.701,-0.13,0.231,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {-0.701,-0.13,-0.224,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {-0.433,-0.13,-0.593,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.517,0.151,0.176}, f = "#ff9f11" }, { a = "b", c = {0.756,0.283,-0.11,0.725,-0.685,0.071,-0.689,-0.721,0.069,0.004,-0.099,-0.995}, s = {0.356,0.277,0.13}, f = "#e0c999" }, { a = "b", c = {0.756,0.283,0.11,0.725,-0.685,-0.071,-0.689,-0.721,-0.069,-0.004,0.099,-0.995}, s = {0.356,0.277,0.13}, f = "#e0c999" }, { a = "b", c = {-0.755,0.282,0,0.724,0,0.69,0.69,0,-0.724,0,1,0}, s = {0.356,0.375,0.269}, f = "#e0c999" }, { a = "b", c = {1.027,0.619,0,-0.448,0,-0.894,-0.894,0,0.448,0,1,0}, s = {0.423,0.249,0.229}, f = "#e0c999" }, { a = "b", c = {-1.027,0.619,0,0.448,0,-0.894,-0.894,0,-0.448,0,1,0}, s = {0.423,0.249,0.229}, f = "#e0c999" } },
+	[16] = { { a = "z", c = {0,0.416,0.004,0,0,1,1,0,0,0,1,0}, s = {0.832,1.172,1.172}, f = "#ffffff" }, { a = "z", c = {0,0,0,0,0,1,1,0,0,0,1,0}, s = {0.147,2.309,2.309}, f = "#ffffff" }, { a = "z", c = {0,1.04,0.004,0,0,1,1,0,0,0,1,0}, s = {0.416,0.939,0.939}, f = "#ffffff" }, { a = "z", c = {0,1.456,0.004,0,0,1,1,0,0,0,1,0}, s = {0.416,0.475,0.475}, f = "#ffffff" } },
+	[17] = { { a = "z", c = {0,0.055,0,0,0,1,1,0,0,0,1,0}, s = {0.328,1.714,1.714}, f = "#ffffff" }, { a = "z", c = {0,0.3,0,0,0,1,1,0,0,0,1,0}, s = {0.164,1.451,1.451}, f = "#ffffff" }, { a = "z", c = {0,0.464,0,0,0,1,1,0,0,0,1,0}, s = {0.164,1.069,1.069}, f = "#ffffff" } },
+	[18] = { { a = "z", c = {-0.832,-0.312,0,1,0,0,0,0,-1,0,1,0}, s = {0.208,0.603,0.603}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {0.832,-0.312,0,1,0,0,0,0,-1,0,1,0}, s = {0.208,0.603,0.603}, f = "#3dfcff", n = true, ak = true }, { a = "z", c = {-0.936,-0.312,0,1,0,0,0,0,-1,0,1,0}, s = {0.109,0.635,0.635}, f = "#040406" }, { a = "z", c = {0.936,-0.312,0,1,0,0,0,0,-1,0,1,0}, s = {0.109,0.635,0.635}, f = "#040406" }, { a = "b", c = {-0.705,0.121,-0.095,0.53,-0.848,-0.026,0.848,0.53,-0.019,0.03,-0.012,0.999}, s = {0.278,0.159,0.118}, f = "#040406" }, { a = "b", c = {-0.705,0.121,0.095,0.53,-0.848,0.026,0.848,0.53,0.019,-0.03,0.012,0.999}, s = {0.278,0.159,0.118}, f = "#040406" }, { a = "b", c = {0.43,0.392,0,0,0.851,0.525,0,-0.525,0.851,1,0,0}, s = {0.327,0.281,0.146}, f = "#040406" }, { a = "b", c = {-0.484,0.356,0,0,0.807,-0.59,0,0.59,0.807,1,0,0}, s = {0.314,0.28,0.141}, f = "#040406" }, { a = "b", c = {-0.171,0.489,-0.085,-0.992,-0.115,0.046,-0.122,0.833,-0.54,0.024,-0.541,-0.84}, s = {0.339,0.172,0.154}, f = "#040406" }, { a = "b", c = {-0.171,0.489,0.085,-0.992,-0.115,-0.046,-0.122,0.833,0.54,-0.024,0.541,-0.84}, s = {0.339,0.172,0.154}, f = "#040406" }, { a = "b", c = {0.123,0.501,0.089,0.96,-0.07,-0.272,-0.264,-0.551,-0.791,-0.094,0.831,-0.548}, s = {0.283,0.153,0.168}, f = "#040406" }, { a = "b", c = {0.123,0.501,-0.089,0.96,-0.07,0.272,-0.264,-0.551,0.791,0.094,-0.831,-0.548}, s = {0.283,0.153,0.168}, f = "#040406" }, { a = "b", c = {0.791,-0.055,0,0,0.948,-0.317,0,0.317,0.948,1,0,0}, s = {0.308,0.151,0.139}, f = "#040406" }, { a = "b", c = {0.738,0.07,0,0,0.885,-0.465,0,0.465,0.885,1,0,0}, s = {0.308,0.152,0.127}, f = "#040406" }, { a = "b", c = {-0.812,-0.172,0.09,-0.147,-0.988,0.05,-0.987,0.149,0.052,-0.059,-0.042,-0.997}, s = {0.3,0.157,0.118}, f = "#040406" }, { a = "b", c = {-0.812,-0.172,-0.09,0.147,-0.988,0.05,0.987,0.149,0.052,-0.059,0.042,0.997}, s = {0.3,0.157,0.118}, f = "#040406" }, { a = "b", c = {0.631,0.227,0,0,0.649,0.761,0,-0.761,0.649,1,0,0}, s = {0.276,0.14,0.121}, f = "#040406" }, { a = "b", c = {0.828,-0.245,0,0,-0.072,-0.997,0,0.997,-0.072,1,0,0}, s = {0.263,0.137,0.117}, f = "#040406" } },
+	[19] = { { a = "z", c = {-0.29,0.053,-0.045,-0.421,-0.108,0.9,0.872,0.223,0.435,-0.247,0.969,0}, s = {0.158,0.385,0.385}, f = "#ff0505", n = true }, { a = "z", c = {0.29,0.053,-0.045,0.421,0.108,0.9,0.872,0.223,-0.435,-0.247,0.969,0}, s = {0.158,0.385,0.385}, f = "#ff0505", n = true }, { a = "z", c = {-0.457,0.398,-0.143,-0.421,-0.108,0.9,0.872,0.223,0.435,-0.247,0.969,0}, s = {0.317,0.257,0.257}, f = "#ff0505", n = true }, { a = "z", c = {0.457,0.398,-0.143,0.421,0.108,0.9,0.872,0.223,-0.435,-0.247,0.969,0}, s = {0.317,0.257,0.257}, f = "#ff0505", n = true }, { a = "z", c = {-0.357,0.191,-0.084,-0.421,-0.108,0.9,0.872,0.223,0.435,-0.247,0.969,0}, s = {0.158,0.303,0.303}, f = "#ff0505", n = true }, { a = "z", c = {0.357,0.191,-0.084,0.421,0.108,0.9,0.872,0.223,-0.435,-0.247,0.969,0}, s = {0.158,0.303,0.303}, f = "#ff0505", n = true } },
+	[20] = { { a = "z", c = {0,0.39,-0.625,0,0,1,1,0,0,0,1,0}, s = {0.26,0.283,0.283}, f = "#ff1a00", n = true }, { a = "z", c = {0.488,0.39,-0.39,0,0,1,1,0,0,0,1,0}, s = {0.26,0.283,0.283}, f = "#ff1a00", n = true }, { a = "z", c = {0.608,0.39,0.138,0,0,1,1,0,0,0,1,0}, s = {0.26,0.283,0.283}, f = "#ff1a00", n = true }, { a = "z", c = {0.271,0.39,0.561,0,0,1,1,0,0,0,1,0}, s = {0.26,0.283,0.283}, f = "#ff1a00", n = true }, { a = "z", c = {-0.271,0.39,0.561,0,0,1,1,0,0,0,1,0}, s = {0.26,0.283,0.283}, f = "#ff1a00", n = true }, { a = "z", c = {-0.608,0.39,0.138,0,0,1,1,0,0,0,1,0}, s = {0.26,0.283,0.283}, f = "#ff1a00", n = true }, { a = "z", c = {-0.488,0.39,-0.39,0,0,1,1,0,0,0,1,0}, s = {0.26,0.283,0.283}, f = "#ff1a00", n = true }, { a = "b", c = {-0.007,0.13,-0.673,1,0,0,0,-1,0,0,0,-1}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "b", c = {0.38,0.13,-0.548,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "b", c = {0.619,0.13,-0.219,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "b", c = {0.619,0.13,0.188,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "b", c = {0.38,0.13,0.517,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "b", c = {-0.006,0.13,0.643,-1,0,0,0,-1,0,0,0,1}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "b", c = {-0.393,0.13,0.517,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "b", c = {-0.632,0.13,0.188,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "b", c = {-0.632,0.13,-0.219,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "b", c = {-0.393,0.13,-0.548,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.462,0.26,0.101}, f = "#ff9f11" }, { a = "z", c = {0,0.585,-0.625,0,0,1,1,0,0,0,1,0}, s = {0.13,0.171,0.171}, f = "#ff1a00", n = true } },
+	[21] = { { a = "b", c = {0,-0.26,-0.745,1,0,0,0,-1,0,0,0,-1}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {0.473,-0.26,-0.592,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {0.765,-0.26,-0.19,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {0.765,-0.26,0.307,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {0.473,-0.26,0.709,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {0,-0.26,0.863,-1,0,0,0,-1,0,0,0,1}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {-0.473,-0.26,0.709,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {-0.765,-0.26,0.307,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {-0.765,-0.26,-0.19,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {-0.473,-0.26,-0.592,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.564,0.312,0.244}, f = "#af0306" }, { a = "b", c = {-0.104,-0.26,0.832,0,1,0,-1,0,0,0,0,1}, s = {0.182,0.05,0.05}, f = "#af0306" }, { a = "b", c = {-0.055,-0.26,1.092,0,1,0,1,0,0,0,0,-1}, s = {0.192,0.05,0.05}, f = "#af0306" }, { a = "b", c = {-0.124,-0.26,1.635,0,0.401,-0.916,-1,0,0,0,0.916,0.401}, s = {0.208,0.097,0.05}, f = "#af0306" }, { a = "b", c = {0.084,-0.26,1.635,0,0.401,-0.916,-1,0,0,0,0.916,0.401}, s = {0.208,0.097,0.05}, f = "#af0306" }, { a = "b", c = {0.153,-0.26,1.092,0,1,0,1,0,0,0,0,-1}, s = {0.192,0.05,0.05}, f = "#af0306" }, { a = "b", c = {0.104,-0.26,0.832,0,1,0,-1,0,0,0,0,1}, s = {0.182,0.05,0.05}, f = "#af0306" }, { a = "b", c = {0.072,-0.26,1.352,0,1,0,-1,0,0,0,0,1}, s = {0.172,0.05,0.05}, f = "#af0306" }, { a = "b", c = {-0.136,-0.26,1.352,0,1,0,-1,0,0,0,0,1}, s = {0.172,0.05,0.05}, f = "#af0306" } },
+	[22] = { { a = "z", c = {0.006,-0.026,0,0,0,1,1,0,0,0,1,0}, s = {0.345,1.469,1.469}, f = "#f5f5eb" }, { a = "z", c = {0,-0.01,0,0,0,1,1,0,0,0,1,0}, s = {0.344,1.154,1.154}, f = "#a70505" }, { a = "z", c = {0,0.335,0,0,0,1,1,0,0,0,1,0}, s = {0.344,0.906,0.906}, f = "#a70505" }, { a = "z", c = {0,0.679,0,0,0,1,1,0,0,0,1,0}, s = {0.344,0.587,0.587}, f = "#a70505" }, { a = "k", c = {0.001,1.237,0.173,0,0,1,0,1,0,-1,0,0}, s = {0.381,0.381,0.381}, f = "#f5f5eb" }, { a = "z", c = {0,1.024,0,0,0,1,1,0,0,0,1,0}, s = {0.344,0.381,0.381}, f = "#a70505" } },
+	[23] = { { a = "z", c = {0,0.312,-0.624,1,0,0,0,1,0,0,0,1}, s = {0.298,0.298,0.298}, f = "#f5f5eb" }, { a = "b", c = {0.219,0.12,0.357,-0.295,0.95,0.099,0.05,-0.089,0.995,0.954,0.298,-0.022}, s = {0.555,0.329,0.264}, f = "#020204" }, { a = "b", c = {0.435,0.209,0.429,-0.188,0.568,-0.801,0.8,-0.385,-0.461,-0.57,-0.728,-0.382}, s = {0.432,0.581,0.314}, f = "#020204" }, { a = "b", c = {-0.775,0.275,0.204,0.854,0.495,0.162,-0.279,0.172,0.945,0.44,-0.852,0.284}, s = {0.759,0.49,0.484}, f = "#020204" }, { a = "b", c = {0.767,0.259,-0.201,-0.872,-0.42,-0.251,-0.287,0.023,0.958,-0.397,0.907,-0.14}, s = {0.784,0.501,0.444}, f = "#020204" }, { a = "b", c = {-0.247,0.217,0.374,0.774,-0.627,-0.087,0.033,0.178,-0.984,0.633,0.758,0.158}, s = {0.702,0.521,0.462}, f = "#020204" }, { a = "b", c = {0.266,0.182,-0.374,-0.112,-0.667,-0.737,0.095,-0.745,0.66,-0.989,0.004,0.147}, s = {0.509,0.535,0.49}, f = "#020204" }, { a = "b", c = {0,0.493,0,1,0,0,0,-1,0,0,0,-1}, s = {1.788,0.617,0.109}, f = "#ff9f11" }, { a = "b", c = {-0.692,0.204,-0.188,-0.477,-0.418,0.773,-0.259,0.907,0.331,-0.84,-0.042,-0.541}, s = {0.576,0.497,0.361}, f = "#020204" }, { a = "b", c = {0.575,0.188,0.278,0.548,-0.713,0.437,0.128,-0.445,-0.886,0.826,0.542,-0.153}, s = {0.562,0.395,0.408}, f = "#020204" }, { a = "b", c = {0.822,0.239,0.073,0.951,0.299,0.082,-0.219,0.46,0.861,0.22,-0.836,0.503}, s = {0.586,0.394,0.391}, f = "#020204" }, { a = "b", c = {-0.909,0.252,-0.061,-0.869,-0.487,0.088,-0.016,0.205,0.979,-0.494,0.849,-0.186}, s = {0.458,0.37,0.403}, f = "#020204" }, { a = "b", c = {-0.288,0.248,-0.493,0.97,-0.183,-0.161,-0.122,-0.937,0.326,-0.211,-0.297,-0.931}, s = {0.675,0.483,0.121}, f = "#020204" }, { a = "b", c = {-0.265,0.595,-0.229,0.957,0.162,-0.24,0.284,-0.362,0.888,0.057,-0.918,-0.392}, s = {0.608,0.502,0.084}, f = "#020204" }, { a = "b", c = {-0.252,0.585,0.267,0.91,-0.341,-0.235,0.356,0.352,0.866,-0.212,-0.872,0.442}, s = {0.628,0.495,0.069}, f = "#020204" }, { a = "b", c = {0.289,0.605,0.209,-0.871,0.393,-0.295,0.408,0.245,-0.879,-0.274,-0.886,-0.374}, s = {0.609,0.532,0.066}, f = "#020204" }, { a = "b", c = {-0.237,0.068,-0.107,0.981,0.183,-0.058,-0.069,0.054,-0.996,-0.18,0.982,0.066}, s = {0.54,0.301,0.122}, f = "#020204" }, { a = "b", c = {0.276,0.598,-0.238,-0.862,0.42,0.284,0.415,0.262,0.871,0.292,0.869,-0.4}, s = {0.61,0.47,0.059}, f = "#020204" } },
+	[24] = { { a = "z", c = {0,-0.814,0,0,0,1,1,0,0,0,1,0}, s = {1.601,3.12,3.12}, f = "#84cdff", d = 0.68 }, { a = "z", c = {0,0.253,0,0,0,1,1,0,0,0,1,0}, s = {0.534,2.192,2.192}, f = "#84cdff", d = 0.68 }, { a = "b", c = {0,-0.676,-1.273,1,0,0,0,-1,0,0,0,-1}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "b", c = {0.753,-0.676,-1.029,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "b", c = {1.219,-0.676,-0.388,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "b", c = {1.219,-0.676,0.404,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "b", c = {0.753,-0.676,1.044,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "b", c = {0,-0.676,1.289,-1,0,0,0,-1,0,0,0,1}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "b", c = {-0.753,-0.676,1.044,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "b", c = {-1.219,-0.676,0.404,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "b", c = {-1.219,-0.676,-0.388,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "b", c = {-0.753,-0.676,-1.029,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.899,0.218,0.259}, f = "#bcc9de" }, { a = "z", c = {0,0.617,-0.468,0,0,1,1,0,0,0,1,0}, s = {0.402,0.167,0.167}, f = "#667493" }, { a = "k", c = {0,0.988,-0.468,0,0,1,0,1,0,-1,0,0}, s = {0.174,0.187,0.183}, f = "#ff0a0a", n = true }, { a = "z", c = {0,0.885,-0.468,0,0,1,1,0,0,0,1,0}, s = {0.134,0.13,0.13}, f = "#667493" } },
+	[25] = { { a = "b", c = {0,0.728,-0.877,1,0,0,0,-1,0,0,0,-1}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true }, { a = "b", c = {0.516,0.728,-0.71,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true }, { a = "b", c = {0.835,0.728,-0.271,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true }, { a = "b", c = {0.835,0.728,0.271,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true }, { a = "b", c = {0.516,0.728,0.71,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true }, { a = "b", c = {0,0.728,0.877,-1,0,0,0,-1,0,0,0,1}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true }, { a = "b", c = {-0.516,0.728,0.71,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true }, { a = "b", c = {-0.835,0.728,0.271,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true }, { a = "b", c = {-0.835,0.728,-0.271,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true }, { a = "b", c = {-0.516,0.728,-0.71,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.616,0.218,0.2}, f = "#0bf8ff", n = true } },
+	[26] = { { a = "b", c = {-0.005,0.481,-0.734,1,0,0,0,-1,0,0,0,-1}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {0.423,0.481,-0.594,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {0.688,0.481,-0.23,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {0.688,0.481,0.221,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {0.423,0.481,0.585,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {-0.005,0.481,0.724,-1,0,0,0,-1,0,0,0,1}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {-0.434,0.481,0.585,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {-0.699,0.481,0.221,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {-0.699,0.481,-0.23,0.309,0,-0.951,0,-1,0,-0.951,0,-0.309}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {-0.434,0.481,-0.594,0.809,0,-0.588,0,-1,0,-0.588,0,-0.809}, s = {0.512,1.118,0.292}, f = "#050508" }, { a = "b", c = {0,0.884,-0.728,1,0,0,0,-1,0,0,0,-1}, s = {0.511,0.437,0.119}, f = "#ff0a05", n = true }, { a = "b", c = {0.428,0.884,-0.589,0.809,0,0.588,0,-1,0,0.588,0,-0.809}, s = {0.511,0.437,0.119}, f = "#ff0a05", n = true }, { a = "b", c = {0.692,0.884,-0.225,0.309,0,0.951,0,-1,0,0.951,0,-0.309}, s = {0.511,0.437,0.119}, f = "#ff0a05", n = true }, { a = "b", c = {0.692,0.884,0.225,-0.309,0,0.951,0,-1,0,0.951,0,0.309}, s = {0.511,0.437,0.119}, f = "#ff0a05", n = true }, { a = "b", c = {0.428,0.884,0.589,-0.809,0,0.588,0,-1,0,0.588,0,0.809}, s = {0.511,0.437,0.119}, f = "#ff0a05", n = true }, { a = "b", c = {0,0.884,0.728,-1,0,0,0,-1,0,0,0,1}, s = {0.511,0.437,0.119}, f = "#ff0a05", n = true }, { a = "b", c = {-0.428,0.884,0.589,-0.809,0,-0.588,0,-1,0,-0.588,0,0.809}, s = {0.511,0.437,0.119}, f = "#ff0a05", n = true }, { a = "b", c = {-0.692,0.884,0.225,-0.309,0,-0.951,0,-1,0,-0.951,0,0.309}, s = {0.511,0.437,0.119}, f = "#ff0a05", n = true } },
+	[27] = { { a = "z", c = {0.001,0.709,-0.154,0,0,1,0.969,0.247,0,-0.247,0.969,0}, s = {1.04,0.58,0.58}, f = "#e6e6e6" }, { a = "z", c = {0,0.18,-0.019,0,0,-1,-0.969,0.247,0,0.247,0.969,0}, s = {0.156,0.364,0.364}, f = "#ff3102", n = true, d = 0.10 }, { a = "z", c = {0,0.028,0.019,0,0,-1,-0.969,0.247,0,0.247,0.969,0}, s = {0.156,0.218,0.218}, f = "#ff3102", n = true, d = 0.10 }, { a = "z", c = {0,-0.198,0.077,0,0,-1,-0.969,0.247,0,0.247,0.969,0}, s = {0.312,0.115,0.115}, f = "#ff3102", n = true, d = 0.10 }, { a = "z", c = {0.277,0.86,-0.193,1,0,0,0,0.969,0.247,0,-0.247,0.969}, s = {0.065,0.203,0.203}, f = "#0a52ff", n = true }, { a = "b", c = {0.067,0.272,-0.197,-0.177,-0.66,-0.73,0.827,-0.502,0.254,-0.534,-0.558,0.635}, s = {0.503,0.125,0.083}, f = "#be0805" }, { a = "b", c = {0.018,0.019,-0.39,0,0,-1,0.815,0.58,0,0.58,-0.815,0}, s = {0.292,0.149,0.05}, f = "#be0805" }, { a = "b", c = {-0.156,1.321,-0.311,0,-0.151,-0.989,-0.247,-0.958,0.146,-0.969,0.245,-0.037}, s = {0.504,0.254,0.181}, f = "#be0805" }, { a = "b", c = {-0.227,0.126,0.141,0.914,0.278,-0.296,0.042,-0.79,-0.612,-0.404,0.547,-0.734}, s = {0.434,0.188,0.205}, f = "#be0805" }, { a = "b", c = {-0.054,1.522,-0.379,0.293,-0.199,-0.935,0.781,-0.515,0.354,-0.552,-0.834,0.005}, s = {0.297,0.353,0.122}, f = "#be0805" }, { a = "b", c = {0.256,0.137,0.145,0.853,0.152,-0.5,-0.047,0.976,0.215,0.52,-0.159,0.839}, s = {0.382,0.188,0.177}, f = "#be0805" }, { a = "b", c = {0.117,1.378,-0.44,-0.117,0.806,0.581,0.979,-0.005,0.205,0.168,0.592,-0.788}, s = {0.466,0.312,0.081}, f = "#be0805" }, { a = "b", c = {0.15,0.378,0.036,-0.369,0.629,0.684,-0.916,-0.37,-0.153,0.157,-0.683,0.713}, s = {0.393,0.259,0.104}, f = "#be0805" }, { a = "b", c = {0.093,1.286,-0.206,-0.707,0.707,0.004,0.175,0.169,0.97,0.685,0.687,-0.243}, s = {0.375,0.262,0.105}, f = "#be0805" }, { a = "b", c = {-0.052,0.267,-0.2,0.189,0.917,-0.352,0.805,-0.35,-0.478,-0.562,-0.193,-0.804}, s = {0.503,0.174,0.1}, f = "#be0805" }, { a = "b", c = {-0.166,0.384,0.027,-0.269,-0.5,-0.823,0.959,-0.214,-0.184,-0.085,-0.839,0.537}, s = {0.368,0.187,0.092}, f = "#be0805" }, { a = "b", c = {-0.039,0.027,-0.298,0.03,0.002,-1,-0.44,-0.898,-0.015,-0.897,0.44,-0.026}, s = {0.368,0.186,0.089}, f = "#be0805" }, { a = "b", c = {0.086,1.541,-0.262,-0.44,-0.664,0.604,0.767,0.071,0.637,-0.466,0.744,0.478}, s = {0.189,0.169,0.05}, f = "#be0805" } },
+} :: { [number]: any }
+-- Preise in Coins und Seltenheit (c gewöhnlich, u ungewöhnlich, r selten, e episch, l legendär) wie im Browser-Spiel.
+M.HUT_PREIS = { 120, 150, 400, 450, 180, 3500, 10000, 160, 8500, 1100, 1200, 500, 550, 1400, 1300, 3800, 200, 500, 600, 12000, 180, 450, 1400, 1350, 520, 3700, 11500 }
+M.HUT_SELTEN = { "c", "c", "u", "u", "c", "e", "l", "c", "l", "r", "r", "u", "u", "r", "r", "e", "c", "u", "u", "l", "c", "u", "r", "r", "u", "e", "l" }
+return M
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Netz</string>
           <string name="Source"><![CDATA[-- Leitungen zwischen Server und Spielern. Der Server legt sie an, die Spieler warten darauf.
@@ -1924,7 +2265,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">PerkDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/perks.py aus Blechduell.html – nicht von Hand ändern.
@@ -1985,7 +2326,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">RaketenDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/raketen.py aus Blechduell.html – nicht von Hand ändern. Längen in Spiel-Einheiten (16 = 1 Stud).
@@ -2043,7 +2384,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Regeln</string>
           <string name="Source"><![CDATA[-- Spielregeln ohne Roblox-Befehle: Level, Rang, Daily-Code, Waffenwerte, Belohnung.
@@ -2260,15 +2601,15 @@ return R
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="12">
+  <Item class="ServerScriptService" referent="17">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="13">
+    <Item class="Folder" referent="18">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Kampf</string>
           <string name="Source"><![CDATA[--!strict
@@ -2422,7 +2763,7 @@ function K.neu(o: any)
 	naechsteId += 1
 	local k: any = {
 		id = naechsteId, name = o.name, spieler = o.spieler, bot = o.bot == true, zombie = o.zombie == true, team = o.team,
-		farbe = o.farbe or Color3.fromRGB(160, 170, 190), arm = o.arm, stufe = o.stufe or "normal", art = o.art,
+		farbe = o.farbe or Color3.fromRGB(160, 170, 190), arm = o.arm, hut = o.hut, stufe = o.stufe or "normal", art = o.art,
 		wi = 1, werte = R.waffe(1), ammo = 10, ladenBis = 0, letzterSchuss = 0, lebt = false, schutzBis = 0, hp = 100, maxHp = 100,
 		k = 0, t = 0, d = 0, hs = 0, serie = 0, bs = 0, ggStufe = 1, punkte = 0, start = os.clock(), totSeit = 0, botWaffe = o.botWaffe,
 		ki = { naechst = 0, wp = nil, wpBis = 0, gesehen = 0, seite = 1, seiteBis = 0, letztePos = nil, festSeit = 0, hieb = 0 },
@@ -2482,7 +2823,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
-	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm })
+	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut })
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
@@ -3207,7 +3548,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Karten</string>
           <string name="Source"><![CDATA[-- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
@@ -3263,9 +3604,34 @@ function K.abbauen()
 	K.aktuell = nil
 end
 
-local function licht(th: any)
+-- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
+-- und was durch die Luft treibt (Farbe, Menge je Sekunde, Fallgeschwindigkeit, Größe).
+local STIMMUNG: { [string]: any } = {
+	hall = { zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 0.5, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
+	neon = { zeit = 0, ton = "#e6d8ff", satt = 0.25, kontrast = 0.15, bloom = 1.2, strahlen = 0, luft = { "#ff5cf0", 8, -0.8, 0.14 } },
+	temple = { zeit = 16.5, ton = "#ffe9c4", satt = 0.08, kontrast = 0.1, bloom = 0.5, strahlen = 0.12, luft = { "#ffe2a0", 12, 0.5, 0.12 } },
+	moon = { zeit = 0, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 0.6, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
+	ice = { zeit = 10.5, ton = "#dff2ff", satt = -0.1, kontrast = 0.05, bloom = 0.7, strahlen = 0.05, luft = { "#ffffff", 70, 6, 0.22 } },
+	desert = { zeit = 13, ton = "#ffe6b8", satt = 0.1, kontrast = 0.1, bloom = 0.5, strahlen = 0.16, luft = { "#e8c98a", 22, 1.2, 0.16 } },
+	lava = { zeit = 19.2, ton = "#ffc9a8", satt = 0.2, kontrast = 0.2, bloom = 1.0, strahlen = 0.04, luft = { "#ff7a2a", 30, -3, 0.18 } },
+	port = { zeit = 7.2, ton = "#dfe9f0", satt = -0.12, kontrast = 0.06, bloom = 0.4, strahlen = 0.1, luft = { "#cfd8e0", 8, 0.8, 0.12 } },
+	sakura = { zeit = 15.5, ton = "#ffe4ee", satt = 0.15, kontrast = 0.04, bloom = 0.6, strahlen = 0.1, luft = { "#ffb7d2", 40, 2.2, 0.26 } },
+	cave = { zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 0.8, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
+	roof = { zeit = 18.4, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 0.6, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
+	zmb = { zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 0.5, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
+}
+K.STIMMUNG = STIMMUNG
+
+local function effekt(klasse: string): any
+	local e = Lighting:FindFirstChildOfClass(klasse) or Instance.new(klasse)
+	e.Parent = Lighting
+	return e
+end
+
+local function licht(th: any, welt: string?)
 	local hemi = Bau.farbe(th.hemi[1])
-	Lighting.ClockTime = if th.night then 0 else 14
+	local sm = STIMMUNG[welt or "hall"] or STIMMUNG.hall
+	Lighting.ClockTime = if th.night then 0 else if sm.zeit == 0 then 14 else sm.zeit
 	Lighting.GeographicLatitude = 35
 	Lighting.Brightness = if th.night then 1.2 else 2.4
 	Lighting.Ambient = hemi:Lerp(Color3.new(0, 0, 0), if th.night then 0.35 else 0.5)
@@ -3283,6 +3649,38 @@ local function licht(th: any)
 	at.Decay = Bau.farbe(th.fog)
 	at.Glare = 0
 	at.Haze = if th.night then 1.2 else 0.6
+	local cc: ColorCorrectionEffect = effekt("ColorCorrectionEffect")
+	cc.TintColor = Bau.farbe(sm.ton)
+	cc.Saturation = sm.satt
+	cc.Contrast = sm.kontrast
+	cc.Brightness = 0
+	local bl: BloomEffect = effekt("BloomEffect")
+	bl.Intensity = sm.bloom
+	bl.Size = 24
+	bl.Threshold = 1.6
+	local sr: SunRaysEffect = effekt("SunRaysEffect")
+	sr.Intensity = if th.night then 0 else sm.strahlen
+	sr.Spread = 0.6
+	sr.Enabled = sr.Intensity > 0
+end
+
+-- Zierde: nur zum Ansehen – niemand stößt daran, keine Kugel und kein Bot bemerkt sie
+local function zier(eltern: Instance, name: string, size: Vector3, pos: Vector3, farbe: Color3, mat: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.Position = pos
+	p.Color = farbe
+	p.Material = mat
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = eltern
+	return p
 end
 
 -- ---------- Wegenetz für Bots und Zombies ----------
@@ -3522,6 +3920,14 @@ function K.bauen(nr: number, karte: any?)
 		s.CanCollide = false
 		s.CanQuery = false
 	end
+	-- Bodenfugen (höchstens 24 je Richtung)
+	local deko = Instance.new("Model")
+	deko.Name = "Zierde"
+	deko.Parent = ord
+	local fuge = Bau.farbe(fc[1]):Lerp(Color3.new(0, 0, 0), 0.35)
+	local abst = math.max(20, math.ceil(math.max(W, H) / 24))
+	for x = -W / 2 + abst, W / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(0.25, 0.06, H), Vector3.new(x, 0.02, 0), fuge, Enum.Material.SmoothPlastic) end
+	for z = -H / 2 + abst, H / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(W, 0.06, 0.25), Vector3.new(0, 0.02, z), fuge, Enum.Material.SmoothPlastic) end
 	-- Außenmauer und unsichtbare Sperre darüber (niemand springt hinaus)
 	local mauer = Bau.farbe(wc[1]):Lerp(Color3.new(0, 0, 0), 0.25)
 	for _, r in { { 0, -H / 2 - 1.5, W + 6, 3 }, { 0, H / 2 + 1.5, W + 6, 3 }, { -W / 2 - 1.5, 0, 3, H }, { W / 2 + 1.5, 0, 3, H } } do
@@ -3529,6 +3935,21 @@ function K.bauen(nr: number, karte: any?)
 		local sp = block(ord, "Sperre", Vector3.new(r[3], 60, r[4]), Vector3.new(r[1], 44, r[2]), mauer, Enum.Material.SmoothPlastic)
 		sp.Transparency = 1
 		sp.CanQuery = false
+		-- Mauerkrone, Leuchtband und Sockel (ragen nur nach außen und oben, nie ins Spielfeld)
+		zier(deko, "Mauerkrone", Vector3.new(r[3] + 0.6, 0.8, r[4] + 0.6), Vector3.new(r[1], 14.4, r[2]), mauer:Lerp(Color3.new(0, 0, 0), 0.3), st[2])
+		zier(deko, "Mauerlicht", Vector3.new(r[3] + 0.1, 0.3, r[4] + 0.1), Vector3.new(r[1], 11, r[2]), akz, Enum.Material.Neon)
+	end
+	-- Pfeiler in den vier Ecken mit Leuchtkopf
+	for _, e in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+		local x, z = e[1] * (W / 2 + 2), e[2] * (H / 2 + 2)
+		zier(deko, "Pfeiler", Vector3.new(4, 18, 4), Vector3.new(x, 9, z), mauer:Lerp(Color3.new(0, 0, 0), 0.2), st[2])
+		local kopf = zier(deko, "Pfeilerlicht", Vector3.new(2.4, 1.2, 2.4), Vector3.new(x, 18.6, z), akz, Enum.Material.Neon)
+		local pl = Instance.new("PointLight")
+		pl.Color = akz
+		pl.Range = 40
+		pl.Brightness = if th.night then 1.4 else 0.4
+		pl.Shadows = false
+		pl.Parent = kopf
 	end
 	for i, p in m.parts do
 		local h0, h1 = p[5], p[6]
@@ -3544,6 +3965,21 @@ function K.bauen(nr: number, karte: any?)
 				local k = block(ord, "Kante", Vector3.new(p[3] + 0.1, 0.25, p[4] + 0.1), b.Position + Vector3.new(0, hoch / 2 + 0.12, 0), akz, Enum.Material.Neon)
 				k.CanCollide = false
 				k.CanQuery = false
+			end
+			if kiste then
+				-- Deckel und zwei Bänder (liegen auf der Kiste, ragen nicht über die Seiten)
+				local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.4)
+				zier(deko, "Kistendeckel", Vector3.new(p[3], 0.12, p[4]), b.Position + Vector3.new(0, hoch / 2 + 0.06, 0), dunkel, st[3])
+				zier(deko, "Kistenband", Vector3.new(p[3], 0.08, math.min(0.5, p[4] / 3)), b.Position + Vector3.new(0, hoch / 2 + 0.16, 0), Color3.fromRGB(70, 74, 84), Enum.Material.Metal)
+				zier(deko, "Kistenband", Vector3.new(math.min(0.5, p[3] / 3), 0.08, p[4]), b.Position + Vector3.new(0, hoch / 2 + 0.16, 0), Color3.fromRGB(70, 74, 84), Enum.Material.Metal)
+			elseif turm and h0 == 0 then
+				local l = zier(deko, "Turmlicht", Vector3.new(math.min(2, p[3]), 0.6, math.min(2, p[4])), b.Position + Vector3.new(0, hoch / 2 + 0.3, 0), akz, Enum.Material.Neon)
+				local pl = Instance.new("PointLight")
+				pl.Color = akz
+				pl.Range = 30
+				pl.Brightness = 0.8
+				pl.Shadows = false
+				pl.Parent = l
 			end
 		end
 	end
@@ -3562,7 +3998,25 @@ function K.bauen(nr: number, karte: any?)
 			l.Parent = a
 		end
 	end
-	licht(th)
+	-- Was durch die Luft treibt (Schnee, Funken, Blüten, Staub): ein unsichtbares Dach über der Karte streut es
+	local sm = STIMMUNG[m.th] or STIMMUNG.hall
+	local luft = zier(deko, "Luft", Vector3.new(math.min(W, 400), 1, math.min(H, 400)), Vector3.new(0, if sm.luft[3] < 0 then 1 else 34, 0), Color3.new(), Enum.Material.SmoothPlastic)
+	luft.Transparency = 1
+	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "Treiben"
+	pe.Color = ColorSequence.new(Bau.farbe(sm.luft[1]))
+	pe.LightEmission = if sm.luft[3] < 0 or th.night then 0.8 else 0.2
+	pe.Size = NumberSequence.new(sm.luft[4] :: number)
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.25), NumberSequenceKeypoint.new(0.85, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	pe.Rate = math.min(120, sm.luft[2] * math.clamp(W * H / 6000, 0.5, 3))
+	pe.Lifetime = NumberRange.new(6, 10)
+	pe.Speed = NumberRange.new(math.abs(sm.luft[3]) * 0.6, math.abs(sm.luft[3]) * 1.2 + 0.2)
+	pe.EmissionDirection = if sm.luft[3] < 0 then Enum.NormalId.Top else Enum.NormalId.Bottom
+	pe.SpreadAngle = Vector2.new(25, 25)
+	pe.Rotation = NumberRange.new(0, 360)
+	pe.RotSpeed = NumberRange.new(-40, 40)
+	pe.Parent = luft
+	licht(th, m.th)
 	ord.Parent = workspace
 	K.ordner = ord
 	K.aktuell = m
@@ -3622,7 +4076,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="16">
+      <Item class="Script" referent="21">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -3643,7 +4097,7 @@ local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-0.6 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.7 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -3795,7 +4249,7 @@ end
 local function spielerDazu(sp: Player)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, team = if teamModus() then kleineresTeam() else nil })
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then kleineresTeam() else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	if Z.modus == "kl" and Z.runde > 0 then
@@ -3831,7 +4285,7 @@ local function botDazu(team: number?)
 	local stufen = { "leicht", "normal", "normal", "schwer" }
 	local skin = D.SKINS[math.random(2, 40)]
 	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = if skin and skin.c1 and not skin.bp then Bau.farbe(skin.c1) else Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]),
-		stufe = stufen[math.random(1, #stufen)], botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = stufen[math.random(1, #stufen)], botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	hinstellen(k)
@@ -4289,7 +4743,7 @@ print("[Blechduell] Server gestartet – " .. VERSION)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Raketen</string>
           <string name="Source"><![CDATA[--!strict
@@ -5467,7 +5921,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Spielstand</string>
           <string name="Source"><![CDATA[--!nolint ImplicitReturn
@@ -5479,6 +5933,7 @@ local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local F = require(RS.Shared.Fortschritt)
+local MD = require(RS.Shared.ModellDaten)
 local FD: any = F.D
 local Netz = require(RS.Shared.Netz)
 
@@ -5501,7 +5956,7 @@ local function neu()
 		wf = { blaster = true }, -- gekaufte Waffen
 		auf = {}, -- gekaufte Aufsätze: auf[Waffen-id][Platz] = {Stufe=true}
 		wp = { 1, 0, 0, 0, 0, 0, 0 }, -- gewählt: Waffe, Visier, Lauf, Magazin, Griff, Weste, Helm
-		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0,
+		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0,
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0 },
 		ach = {}, dly = -1,
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
@@ -5534,6 +5989,7 @@ local function flicken(p: any)
 	p.gems = math.max(0, math.floor(p.gems))
 	p.wf.blaster = true
 	p.skins["0"] = true
+	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
 	p.coins = math.max(0, math.floor(p.coins))
 	p.xp = math.max(0, math.floor(p.xp))
 	if type(p.wp[1]) ~= "number" or not D.WAFFEN[p.wp[1]] or D.WAFFEN[p.wp[1]].gg then p.wp = n.wp end
@@ -5710,7 +6166,7 @@ function S.senden(sp: Player)
 	end
 	Netz.holen("Profil"):FireClient(sp, {
 		coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
-		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, st = p.st, ach = p.ach,
+		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		boxes = p.boxes, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
@@ -5893,6 +6349,24 @@ function AKTION.skin(sp: any, p: any, i: any)
 		sagen(sp, "Skin „" .. s.n .. "“ gekauft.")
 	end
 	p.skin = i
+end
+
+-- Hüte (R-0.7): Preise in Coins wie im Browser-Spiel. 0 = ohne Hut.
+function AKTION.hut(sp: any, p: any, i: any)
+	if i == 0 then
+		p.hut = 0
+		return
+	end
+	local h = type(i) == "number" and MD.HUETE[i]
+	if not h then return end
+	if not p.huete[tostring(i)] then
+		local preis = MD.HUT_PREIS[i]
+		if p.coins < preis then return sagen(sp, "Zu wenig Coins (" .. preis .. " nötig).", false) end
+		p.coins -= preis
+		p.huete[tostring(i)] = true
+		sagen(sp, "Hut „" .. h.n .. "“ gekauft.")
+	end
+	p.hut = i
 end
 
 -- ---------- Kisten ----------
@@ -6089,22 +6563,22 @@ return S
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="19">
+  <Item class="StarterPlayer" referent="24">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
       <token name="CameraMode">1</token>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="20">
+    <Item class="StarterPlayerScripts" referent="25">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="21">
+      <Item class="Folder" referent="26">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="27">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -6119,6 +6593,7 @@ local Netz = require(RS.Shared.Netz)
 local P: any = require(RS.Shared.PerkDaten)
 local RD: any = require(RS.Shared.RaketenDaten)
 local F = require(RS.Shared.Fortschritt)
+local MD = require(RS.Shared.ModellDaten)
 local FD: any = F.D
 
 local G = {}
@@ -6633,6 +7108,31 @@ function seiten.skins()
 			eintrag(nr, s.n, art .. " · auch in Kisten", zahl(F.skinPreis(i)) .. " Coins", GELB, function() Aktion:FireServer("skin", i) end, farbe)
 		end
 	end
+	-- Hüte (R-0.7)
+	nr += 1
+	ueberschrift(nr, "Hüte")
+	nr += 1
+	absatz(nr, "Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Preise wie im Browser-Spiel.")
+	nr += 1
+	local hut = p.hut or 0
+	if hut == 0 then
+		eintrag(nr, "Ohne Hut", "ausgewählt", "Ausgewählt", GRUEN)
+	else
+		eintrag(nr, "Ohne Hut", "Hut abnehmen", "Auswählen", BG, function() Aktion:FireServer("hut", 0) end)
+	end
+	for i, h in MD.HUETE do
+		nr += 1
+		local selten = P.SELTEN[MD.HUT_SELTEN[i]]
+		local art = if selten then selten.n else ""
+		local farbe = Bau.farbe(h.teile.t1.f)
+		if hut == i then
+			eintrag(nr, h.n, art .. " · ausgewählt", "Ausgewählt", GRUEN, nil, farbe)
+		elseif p.huete and p.huete[tostring(i)] then
+			eintrag(nr, h.n, art .. " · gehört dir", "Auswählen", BG, function() Aktion:FireServer("hut", i) end, farbe)
+		else
+			eintrag(nr, h.n, art, zahl(MD.HUT_PREIS[i]) .. " Coins", GELB, function() Aktion:FireServer("hut", i) end, farbe)
+		end
+	end
 end
 
 function seiten.fortschritt()
@@ -7080,7 +7580,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="23">
+        <Item class="LocalScript" referent="28">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -7157,6 +7657,8 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if cam and not e.sil then
 			local nah = math.clamp(1 - (cam.CFrame.Position - e.von).Magnitude / 140, 0, 1)
 			if nah > 0.05 then Waffe.ton("schuss", 1, 0.35 * nah) end
+			-- Mündungsfeuer der anderen (nur in der Nähe, damit es nicht zu viele Lichter werden)
+			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
 		end
 	elseif art == "kill" then
 		Gui.abschuss(e)
@@ -7434,7 +7936,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="24">
+        <Item class="ModuleScript" referent="29">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -7628,6 +8130,65 @@ function W.funken(pos: Vector3, farbe: Color3?, gross: number?)
 	Debris:AddItem(p, 0.2)
 end
 
+-- Kurzes Aufblitzen (Mündungsfeuer, Zerstörung): beleuchtet die Umgebung einen Augenblick
+function W.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number?)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	p.Position = pos
+	local l = Instance.new("PointLight")
+	l.Color = farbe or Color3.fromRGB(255, 214, 140)
+	l.Range = weit or 12
+	l.Brightness = 3
+	l.Shadows = false
+	l.Parent = p
+	p.Parent = effekte()
+	TweenService:Create(l, TweenInfo.new(dauer or 0.07), { Brightness = 0 }):Play()
+	Debris:AddItem(p, (dauer or 0.07) + 0.03)
+end
+
+-- Kleine glühende Splitter, die vom Einschlag wegspritzen
+function W.splitter(pos: Vector3, farbe: Color3?, anzahl: number?)
+	for _ = 1, anzahl or 3 do
+		local p = Instance.new("Part")
+		p.Size = Vector3.new(0.12, 0.12, 0.3)
+		p.Material = Enum.Material.Neon
+		p.Color = farbe or Color3.fromRGB(255, 190, 90)
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.CFrame = CFrame.new(pos)
+		p.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 26, 6 + math.random() * 14, (math.random() - 0.5) * 26)
+		p.Parent = effekte()
+		Debris:AddItem(p, 0.45)
+	end
+end
+
+-- Flacher Leuchtring, der sich am Boden ausbreitet (Zerstörung eines Roboters)
+function W.ring(pos: Vector3, farbe: Color3?, weite: number?)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Material = Enum.Material.Neon
+	p.Color = farbe or Color3.fromRGB(61, 252, 255)
+	p.Transparency = 0.35
+	p.Size = Vector3.new(0.15, 1.5, 1.5)
+	p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Parent = effekte()
+	local w = weite or 11
+	TweenService:Create(p, TweenInfo.new(0.4), { Transparency = 1, Size = Vector3.new(0.15, w, w) }):Play()
+	Debris:AddItem(p, 0.45)
+end
+
 function W.explosion(pos: Vector3, radius: number)
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -7657,6 +8218,9 @@ end
 -- Trümmer, wenn ein Roboter zerstört wird
 function W.truemmer(pos: Vector3, farbe: Color3?)
 	W.funken(pos, Color3.fromRGB(255, 190, 80), 2.2)
+	W.ring(pos - Vector3.new(0, 1.8, 0), farbe)
+	W.splitter(pos, farbe, 6)
+	W.blitzlicht(pos, Color3.fromRGB(255, 200, 120), 22, 0.25)
 	for _ = 1, 7 do
 		local p = Instance.new("Part")
 		p.Size = Vector3.new(0.5 + math.random() * 0.5, 0.3 + math.random() * 0.4, 0.5 + math.random() * 0.5)
@@ -7789,7 +8353,10 @@ local function schiessen()
 		local rak = if hit then hit.Instance:GetAttribute("Rakete") else nil
 		table.insert(treffer, { teil = if hit and not rak then hit.Instance else nil, pos = ende, rak = rak })
 		W.spur(muendung, ende)
-		if hit then W.funken(ende, nil, if w.ex > 0 then 1 else 0.4) end
+		if hit then
+			W.funken(ende, nil, if w.ex > 0 then 1 else 0.4)
+			W.splitter(ende, nil, 2)
+		end
 	end
 	Schuss:FireServer(treffer)
 	local hoehe = TONHOEHE[D.WAFFEN[W.wi].m] or 1
@@ -7798,7 +8365,10 @@ local function schiessen()
 	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)
 	-- Schwere Waffen (Rückstoß über 1,4) rütteln zusätzlich am Bild – wie im Browser-Spiel
 	if w.rec > 1.4 then W.ruetteln = math.min(18, W.ruetteln + w.rec * 1.6) end
-	if W.modell and W.modell.Parent then W.funken(muendung, Color3.fromRGB(255, 230, 150), 0.35) end
+	if W.modell and W.modell.Parent then
+		W.funken(muendung, Color3.fromRGB(255, 230, 150), 0.35)
+		W.blitzlicht(muendung)
+	end
 	if W.ammo <= 0 then task.delay(0.25, W.nachladen) end
 end
 

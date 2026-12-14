@@ -72,6 +72,8 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if cam and not e.sil then
 			local nah = math.clamp(1 - (cam.CFrame.Position - e.von).Magnitude / 140, 0, 1)
 			if nah > 0.05 then Waffe.ton("schuss", 1, 0.35 * nah) end
+			-- Mündungsfeuer der anderen (nur in der Nähe, damit es nicht zu viele Lichter werden)
+			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
 		end
 	elseif art == "kill" then
 		Gui.abschuss(e)

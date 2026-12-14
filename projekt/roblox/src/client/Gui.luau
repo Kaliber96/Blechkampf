@@ -10,6 +10,7 @@ local Netz = require(RS.Shared.Netz)
 local P: any = require(RS.Shared.PerkDaten)
 local RD: any = require(RS.Shared.RaketenDaten)
 local F = require(RS.Shared.Fortschritt)
+local MD = require(RS.Shared.ModellDaten)
 local FD: any = F.D
 
 local G = {}
@@ -522,6 +523,31 @@ function seiten.skins()
 			eintrag(nr, s.n, "Nur als Belohnung für Prestige " .. prNr, "Prestige " .. prNr, BG, nil, farbe)
 		else
 			eintrag(nr, s.n, art .. " · auch in Kisten", zahl(F.skinPreis(i)) .. " Coins", GELB, function() Aktion:FireServer("skin", i) end, farbe)
+		end
+	end
+	-- Hüte (R-0.7)
+	nr += 1
+	ueberschrift(nr, "Hüte")
+	nr += 1
+	absatz(nr, "Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Preise wie im Browser-Spiel.")
+	nr += 1
+	local hut = p.hut or 0
+	if hut == 0 then
+		eintrag(nr, "Ohne Hut", "ausgewählt", "Ausgewählt", GRUEN)
+	else
+		eintrag(nr, "Ohne Hut", "Hut abnehmen", "Auswählen", BG, function() Aktion:FireServer("hut", 0) end)
+	end
+	for i, h in MD.HUETE do
+		nr += 1
+		local selten = P.SELTEN[MD.HUT_SELTEN[i]]
+		local art = if selten then selten.n else ""
+		local farbe = Bau.farbe(h.teile.t1.f)
+		if hut == i then
+			eintrag(nr, h.n, art .. " · ausgewählt", "Ausgewählt", GRUEN, nil, farbe)
+		elseif p.huete and p.huete[tostring(i)] then
+			eintrag(nr, h.n, art .. " · gehört dir", "Auswählen", BG, function() Aktion:FireServer("hut", i) end, farbe)
+		else
+			eintrag(nr, h.n, art, zahl(MD.HUT_PREIS[i]) .. " Coins", GELB, function() Aktion:FireServer("hut", i) end, farbe)
 		end
 	end
 end

@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## Roblox-Fassung R-0.7 – Aussehen (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
+
+**Anlass:** Kaliber96, Schritt 5 seiner Liste: „Aussehen: Roboter, Waffen und Karten detailreicher bauen, Hüte, Effekte, Licht je Kartenwelt. Schreib mir eine Schritt-für-Schritt-Anleitung, wie ich die Blender-Modelle in Roblox Studio einfüge, und bereite den Code so vor, dass er sie benutzt, sobald sie da sind.“
+
+- **Blender-Modelle zum Einfügen:** `roblox/modelle/Blechduell-Modelle.zip` (1,24 MB) enthält die 11 Waffen, 9 Roboterteile und alle 27 Hüte des Browser-Spiels als `.obj`-Dateien, schon in Roblox-Maßen. Liegt ein Modell in `ReplicatedStorage → Modelle`, benutzt das Spiel es von selbst (Größe, Lage, Farben stellt es ein); fehlt es oder ist es kaputt, bleiben die Klötze und im Fenster „Ausgabe“ steht eine Zeile mit `[Blechduell]`. Anleitung in `roblox/README.md`.
+- **Hüte:** alle 27, im Reiter „Skins“ für Coins (Preise und Seltenheit aus dem Browser-Spiel). Ohne Blender-Modell baut das Spiel jeden Hut aus Grundformen (330 zusammen). Bots tragen manchmal einen.
+- **Roboter und Waffen** haben mehr Einzelteile; **Karten** haben Bodenfugen, Mauerkrone, Eckpfeiler mit Licht und Kistendeckel (nichts davon ist ein Hindernis).
+- **Licht je Kartenwelt:** jede der 12 Welten hat eigene Tageszeit, Farbstich, Leuchten, Sonnenstrahlen und etwas, das durch die Luft treibt (Schnee, Funken, Blüten, Staub).
+- **Effekte:** Mündungsblitz mit Licht, Splitter am Einschlag, Leuchtring und Lichtblitz bei einer Zerstörung.
+- **Prüfungen:** 27 neue zum Aussehen (Hüte, nachgestellte Blender-Modelle, Rückfall auf Klötze, Licht je Karte). `tools/pruefen.sh` zeigt jetzt jede rote Prüfung und endet mit Fehler (bisher meldete das Skript „in Ordnung“, auch wenn der Ablauf-Test rot war). Drei Raketenkrieg-Prüfungen, die in etwa jedem neunten Lauf zufällig rot wurden (auch schon in R-0.6), messen jetzt, was sie messen sollen: Startplatz statt Abstand zur Basis, neuer Versuch, wenn ein Bot in der Schusslinie steht, Uhr darf beim Aufrunden einen Augenblick 12:01 zeigen. Danach 12 von 12 Läufen grün.
+- **Nicht geprüft:** In Roblox selbst lief nichts davon. Ob Roblox Studio die `.obj`-Dateien so einliest, wie die Anleitung es beschreibt (Namen der Teile, Ausrichtung), und wie Licht, Effekte und Hüte wirklich aussehen, kann nur Kaliber96 in Roblox Studio sehen.
+
 ## Roblox-Fassung R-0.6 – Fortschritt (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
 
 **Anlass:** Kaliber96, Schritt 4 seiner Liste: „Fortschritt: Tages- und Wochenaufgaben, Kisten, Shop, Blech-Pass, Prestige. Keine Käufe mit echtem Geld (Robux) einbauen, ohne mich vorher zu fragen.“

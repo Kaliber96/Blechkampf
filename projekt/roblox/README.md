@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-0.6)
+# Blechduell für Roblox (Fassung R-0.7)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -26,6 +26,46 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
 
 - Höchstzahl Spieler je Server: **8**
 - Avatar-Typ ist egal: Alle spielen als Blechduell-Roboter, nicht mit dem eigenen Roblox-Avatar.
+
+## Blender-Modelle einfügen (seit R-0.7)
+
+Ohne diesen Schritt läuft das Spiel auch – dann sind Roboter, Waffen und Hüte aus einfachen Klötzen gebaut.
+Mit den Modellen sehen sie aus wie im Browser-Spiel. Du musst nichts programmieren: Das Spiel erkennt jedes Modell
+am **Namen**, stellt Größe, Lage und Farben selbst ein und nimmt für alles, was fehlt, weiter die Klötze.
+
+**Wichtig:** Dieser Weg ist in der Cloud nicht ausprobiert (dort gibt es kein Roblox Studio). Fang deshalb mit **einer**
+Waffe an und schick mir ein Bildschirmfoto, bevor du alle 47 Dateien einfügst.
+
+1. Entpacke `modelle/Blechduell-Modelle.zip` (liegt in diesem Ordner). Darin sind drei Ordner:
+   `Waffen` (11 Dateien), `Roboter` (9) und `Huete` (27) – je Modell eine `.obj`-Datei und eine `.mtl`-Datei daneben.
+2. Öffne dein Spiel in Roblox Studio. Rechts im **Explorer** findest du `ReplicatedStorage` → `Modelle` mit den drei
+   leeren Ordnern `Waffen`, `Huete` und `Roboter`.
+3. Oben im Menü: **Start (Home) → 3D importieren (Import 3D)**. Wähle eine Datei, zum Beispiel `Waffen/ak.obj`.
+4. Im Fenster, das aufgeht: nichts umbenennen, „In Arbeitsbereich einfügen“ (Insert in Workspace) eingeschaltet lassen,
+   dann **Importieren**. Studio lädt die Form in dein Roblox-Konto hoch (das kostet nichts) und stellt ein Modell namens
+   `ak` in den `Workspace`.
+5. Zieh dieses Modell im Explorer mit der Maus nach `ReplicatedStorage` → `Modelle` → `Waffen`.
+   (Hüte nach `Huete`, Roboterteile nach `Roboter`.)
+6. Prüfe den **Namen**: Er muss genau so heißen wie die Datei ohne Endung – `ak`, `Hut07_Krone`, `Schweber`.
+   Die Teile darin heißen wie in der Datei (`shell`, `grip`, `t1`, `ac` …); daran erkennt das Spiel die Farbe. Nicht umbenennen.
+7. Drück **Spielen**. Die Waffe sollte jetzt das Blender-Modell sein. Ist sie es nicht, schau ins Fenster **Ausgabe**:
+   Dort steht eine Zeile, die mit `[Blechduell]` beginnt und sagt, was nicht gepasst hat.
+8. Wenn die eine Waffe stimmt: die übrigen Dateien genauso. Du kannst im Datei-Fenster mehrere auf einmal auswählen.
+9. **Modelle sichern:** Rechtsklick auf den Ordner `Modelle` → **In Datei speichern…** (Save to File) → `Modelle.rbxm`.
+   Wenn du später eine neue `Blechduell-Roblox.rbxlx` von mir öffnest, sind die Modelle darin nicht enthalten:
+   Rechtsklick auf `ReplicatedStorage` → **Aus Datei einfügen…** (Insert from File) → `Modelle.rbxm`. Der leere Ordner
+   `Modelle` darf daneben stehen bleiben – das Spiel durchsucht beide.
+
+Was die Namen bedeuten:
+
+| Ordner | Namen | Wirkung |
+|---|---|---|
+| `Waffen` | `blaster`, `pistol`, `deagle`, `smg`, `shotgun`, `ak`, `m4`, `sniper`, `lmg`, `rpg`, `jagd` | ersetzt die Klotz-Waffe in der eigenen Hand und an jedem Roboter |
+| `Roboter` | `Sockel`, `Schweber`, `HandL`, `HandR`, `SchulterL`, `SchulterR`, `Guertel`, `Antenne`, `Antennenkugel` | ersetzt den gleichnamigen Klotz am Roboter (Farben des Skins bleiben) |
+| `Huete` | `Hut01_Schleife` … `Hut27_MiniRakete` | ersetzt den Hut aus Grundformen |
+
+Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
+an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
 
 ## Steuerung
 
@@ -92,16 +132,25 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
 - Abstimmung über Spielart und Karte zwischen den Matches, Punktetafel, Ergebnis mit XP und Coins
 - Speichern des Fortschritts bei Roblox
 
+- **Aussehen (seit R-0.7):** Hüte (alle 27, im Reiter „Skins“ mit Coins zu kaufen, Preise wie im Browser-Spiel; Bots tragen manchmal einen),
+  mehr Einzelteile an Roboter und Waffen (Hals, Brustlicht, Tornister mit Düsen, Kimme und Korn, Zielfernrohr-Linse …),
+  Licht und Stimmung je Kartenwelt (Tageszeit, Farbstich, Leuchten, Sonnenstrahlen, Schnee/Funken/Blüten/Staub in der Luft),
+  Zierde auf den Karten (Bodenfugen, Mauerkrone, Eckpfeiler mit Licht, Kistendeckel – nichts davon ist ein Hindernis),
+  Effekte (Mündungsblitz mit Licht, Splitter am Einschlag, Leuchtring und Lichtblitz bei einer Zerstörung).
+  Blender-Modelle werden benutzt, sobald sie im Ordner `Modelle` liegen (Anleitung oben).
+
 ## Was (noch) fehlt
 
 - Im Raketenkrieg: Robo-Kapsel, Versorgungsabwurf, weitere Team-Größen; in Klassik die sechs Fähigkeiten mit fliegenden Kugeln und die Zufalls-Ereignisse
-- Vom Fortschritt: Liga, Meisterschaft je Waffe und je Spielart, Erfolge in Stufen, Waffenskins, Hüte, Spuren und Tänze. Deshalb gibt es in Kisten nur Roboter-Skins,
+- Vom Fortschritt: Liga, Meisterschaft je Waffe und je Spielart, Erfolge in Stufen, Waffenskins, Spuren und Tänze. Deshalb gibt es in Kisten nur Roboter-Skins
+  (Hüte gibt es seit R-0.7, aber nur zu kaufen – noch nicht in Kisten und im Pass),
   und 8 der 100 Pass-Belohnungen, die im Browser-Spiel ein solches Teil sind, geben hier 2.000 Coins (so wie das Spiel es bei einem fehlenden Teil macht).
   Aufgaben mit „Bots auf Schwer“ gibt es nicht (die Bots haben hier keine wählbare Stärke); dafür rückt die nächste Aufgabe derselben Stufe nach.
   Kisten öffnen sich ohne Animation (Liste mit dem Inhalt). Der Tagesshop mit einzelnen Teilen fehlt.
-- Die Blender-Modelle: Roboter und Waffen sind hier aus einfachen Blöcken gebaut. Die echten Modelle müssen
-  in Roblox Studio von Hand eingefügt werden.
-- Hüte, Musik und eigene Geräusche (zurzeit Roblox-Standardtöne als Platzhalter), Englisch
+- Die Blender-Modelle sind nicht in der Spieldatei: Sie müssen in Roblox Studio von Hand eingefügt werden (Anleitung oben).
+  Karten, Kisten und Raketen gibt es nicht als Modell. Der Körper des Roboters (Kugel mit Gesicht) bleibt eine einfache Kugel,
+  die gemalten Muster der Skins und Hüte (Streifen, Sterne, Punkte) fehlen. Hüte bewegen sich nicht (kein drehender Propeller).
+- Musik und eigene Geräusche (zurzeit Roblox-Standardtöne als Platzhalter), Englisch
 - Admin-Menü (mit Absicht nicht übernommen)
 - Zusammenspiel mit der Browser-Fassung gibt es nicht: Roblox-Spiele können nur mit Roblox-Spielern spielen.
 
@@ -135,6 +184,11 @@ Geprüft (außerhalb von Roblox, mit `tools/pruefen.sh`):
    alle 100 Belohnungen, neue Saison), jede der vier Kisten öffnen, je 400 Kisten auf ihre Anteile, Titan-Kiste, Angebote, Skin-Preise, Level-Meilensteine,
    Prestige 1 und 10, XP über Level 100, jeder Knopf der neuen Reiter, ein Spielstand aus R-0.5 und ein kaputter Spielstand.
    Dabei gefunden: Der Test hatte die Menü-Reiter bisher nie wirklich umgeschaltet – jetzt öffnet er jeden der acht Reiter.
+   Seit R-0.7 27 Prüfungen zum Aussehen: alle 27 Hüte aus Grundformen, Hut wechseln und abnehmen, Hut wächst mit dem Roboter; nachgestellte
+   Blender-Modelle (Hut, Waffe, Roboterteil) werden benutzt, auf die richtige Größe gebracht und an die richtige Stelle gesetzt, bekommen ihre Farben,
+   die Vorlage bleibt unverändert, ein leeres Modell führt zu Klötzen und einer Meldung; Hut kaufen, tragen, abnehmen, Unsinn-Eingaben;
+   der Spieler trägt seinen Hut im Match; auf allen 20 Karten Licht und Stimmung der Welt genau einmal gesetzt, kein Zierteil ist ein Hindernis.
+   **Die Blender-Modelle sind dabei nur nachgestellt (Kästen mit den richtigen Namen) – echte Modelle aus Roblox Studio gab es im Test nicht.**
 
 Die Nachbildung kennt **keine Grafik und keine echte Physik** (Wände sind dort einfache Rechtecke, Figuren Kreise).
 Nicht geprüft sind deshalb: Aussehen, Kamera und Ich-Sicht, Höhe der Figuren über dem Boden, wie sich Laufen, Springen,
@@ -150,6 +204,9 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 - `src/shared/RaketenDaten.luau` (Raketenkrieg: Raketen, Bauwerke, Basen, Waffenständer) ebenso: `python3 tools/raketen.py`.
 - `src/shared/FortschrittDaten.luau` (Aufgaben, Kisten, Pass, Angebote, Medaillen, Skin-Preise) ebenso: `python3 tools/fortschritt.py` (braucht node).
   Die Regeln dazu stehen von Hand geschrieben in `src/shared/Fortschritt.luau`, der Spielstand in `src/server/Spielstand.luau`.
+- `src/shared/ModellDaten.luau` (Maße der Blender-Modelle, Ersatz-Hüte aus Grundformen, Hut-Preise) und `modelle/Blechduell-Modelle.zip` ebenso:
+  `cd projekt && node roblox/tools/modelle-export.js /tmp/huete.json && python3 roblox/tools/modelle.py /tmp/huete.json` (braucht numpy; `--vorschau bild.png` malt die Hüte).
+  Der Baukasten `src/shared/Bau.luau` setzt Modelle aus `ReplicatedStorage/Modelle` ein (`einpassen`), sonst baut er Klötze.
 - Datei für Roblox Studio neu bauen: `rojo build default.project.json -o Blechduell-Roblox.rbxlx`
 - Prüfen: `BIN=<Ordner mit rojo, luau-lsp, luau> DEFS=<globalTypes.d.luau> sh tools/pruefen.sh`
   (Programme: github.com/rojo-rbx/rojo, github.com/JohnnyMorganz/luau-lsp, github.com/luau-lang/luau)

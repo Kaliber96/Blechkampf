@@ -189,6 +189,65 @@ function W.funken(pos: Vector3, farbe: Color3?, gross: number?)
 	Debris:AddItem(p, 0.2)
 end
 
+-- Kurzes Aufblitzen (Mündungsfeuer, Zerstörung): beleuchtet die Umgebung einen Augenblick
+function W.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number?)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	p.Position = pos
+	local l = Instance.new("PointLight")
+	l.Color = farbe or Color3.fromRGB(255, 214, 140)
+	l.Range = weit or 12
+	l.Brightness = 3
+	l.Shadows = false
+	l.Parent = p
+	p.Parent = effekte()
+	TweenService:Create(l, TweenInfo.new(dauer or 0.07), { Brightness = 0 }):Play()
+	Debris:AddItem(p, (dauer or 0.07) + 0.03)
+end
+
+-- Kleine glühende Splitter, die vom Einschlag wegspritzen
+function W.splitter(pos: Vector3, farbe: Color3?, anzahl: number?)
+	for _ = 1, anzahl or 3 do
+		local p = Instance.new("Part")
+		p.Size = Vector3.new(0.12, 0.12, 0.3)
+		p.Material = Enum.Material.Neon
+		p.Color = farbe or Color3.fromRGB(255, 190, 90)
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.CFrame = CFrame.new(pos)
+		p.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 26, 6 + math.random() * 14, (math.random() - 0.5) * 26)
+		p.Parent = effekte()
+		Debris:AddItem(p, 0.45)
+	end
+end
+
+-- Flacher Leuchtring, der sich am Boden ausbreitet (Zerstörung eines Roboters)
+function W.ring(pos: Vector3, farbe: Color3?, weite: number?)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Material = Enum.Material.Neon
+	p.Color = farbe or Color3.fromRGB(61, 252, 255)
+	p.Transparency = 0.35
+	p.Size = Vector3.new(0.15, 1.5, 1.5)
+	p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Parent = effekte()
+	local w = weite or 11
+	TweenService:Create(p, TweenInfo.new(0.4), { Transparency = 1, Size = Vector3.new(0.15, w, w) }):Play()
+	Debris:AddItem(p, 0.45)
+end
+
 function W.explosion(pos: Vector3, radius: number)
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -218,6 +277,9 @@ end
 -- Trümmer, wenn ein Roboter zerstört wird
 function W.truemmer(pos: Vector3, farbe: Color3?)
 	W.funken(pos, Color3.fromRGB(255, 190, 80), 2.2)
+	W.ring(pos - Vector3.new(0, 1.8, 0), farbe)
+	W.splitter(pos, farbe, 6)
+	W.blitzlicht(pos, Color3.fromRGB(255, 200, 120), 22, 0.25)
 	for _ = 1, 7 do
 		local p = Instance.new("Part")
 		p.Size = Vector3.new(0.5 + math.random() * 0.5, 0.3 + math.random() * 0.4, 0.5 + math.random() * 0.5)
@@ -350,7 +412,10 @@ local function schiessen()
 		local rak = if hit then hit.Instance:GetAttribute("Rakete") else nil
 		table.insert(treffer, { teil = if hit and not rak then hit.Instance else nil, pos = ende, rak = rak })
 		W.spur(muendung, ende)
-		if hit then W.funken(ende, nil, if w.ex > 0 then 1 else 0.4) end
+		if hit then
+			W.funken(ende, nil, if w.ex > 0 then 1 else 0.4)
+			W.splitter(ende, nil, 2)
+		end
 	end
 	Schuss:FireServer(treffer)
 	local hoehe = TONHOEHE[D.WAFFEN[W.wi].m] or 1
@@ -359,7 +424,10 @@ local function schiessen()
 	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)
 	-- Schwere Waffen (Rückstoß über 1,4) rütteln zusätzlich am Bild – wie im Browser-Spiel
 	if w.rec > 1.4 then W.ruetteln = math.min(18, W.ruetteln + w.rec * 1.6) end
-	if W.modell and W.modell.Parent then W.funken(muendung, Color3.fromRGB(255, 230, 150), 0.35) end
+	if W.modell and W.modell.Parent then
+		W.funken(muendung, Color3.fromRGB(255, 230, 150), 0.35)
+		W.blitzlicht(muendung)
+	end
 	if W.ammo <= 0 then task.delay(0.25, W.nachladen) end
 end
 

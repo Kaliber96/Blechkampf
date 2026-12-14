@@ -7,6 +7,7 @@ local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local F = require(RS.Shared.Fortschritt)
+local MD = require(RS.Shared.ModellDaten)
 local FD: any = F.D
 local Netz = require(RS.Shared.Netz)
 
@@ -29,7 +30,7 @@ local function neu()
 		wf = { blaster = true }, -- gekaufte Waffen
 		auf = {}, -- gekaufte Aufsätze: auf[Waffen-id][Platz] = {Stufe=true}
 		wp = { 1, 0, 0, 0, 0, 0, 0 }, -- gewählt: Waffe, Visier, Lauf, Magazin, Griff, Weste, Helm
-		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0,
+		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0,
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0 },
 		ach = {}, dly = -1,
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
@@ -62,6 +63,7 @@ local function flicken(p: any)
 	p.gems = math.max(0, math.floor(p.gems))
 	p.wf.blaster = true
 	p.skins["0"] = true
+	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
 	p.coins = math.max(0, math.floor(p.coins))
 	p.xp = math.max(0, math.floor(p.xp))
 	if type(p.wp[1]) ~= "number" or not D.WAFFEN[p.wp[1]] or D.WAFFEN[p.wp[1]].gg then p.wp = n.wp end
@@ -238,7 +240,7 @@ function S.senden(sp: Player)
 	end
 	Netz.holen("Profil"):FireClient(sp, {
 		coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
-		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, st = p.st, ach = p.ach,
+		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		boxes = p.boxes, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
@@ -421,6 +423,24 @@ function AKTION.skin(sp: any, p: any, i: any)
 		sagen(sp, "Skin „" .. s.n .. "“ gekauft.")
 	end
 	p.skin = i
+end
+
+-- Hüte (R-0.7): Preise in Coins wie im Browser-Spiel. 0 = ohne Hut.
+function AKTION.hut(sp: any, p: any, i: any)
+	if i == 0 then
+		p.hut = 0
+		return
+	end
+	local h = type(i) == "number" and MD.HUETE[i]
+	if not h then return end
+	if not p.huete[tostring(i)] then
+		local preis = MD.HUT_PREIS[i]
+		if p.coins < preis then return sagen(sp, "Zu wenig Coins (" .. preis .. " nötig).", false) end
+		p.coins -= preis
+		p.huete[tostring(i)] = true
+		sagen(sp, "Hut „" .. h.n .. "“ gekauft.")
+	end
+	p.hut = i
 end
 
 -- ---------- Kisten ----------

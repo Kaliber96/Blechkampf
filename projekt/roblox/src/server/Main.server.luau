@@ -15,7 +15,7 @@ local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-0.6 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.7 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -167,7 +167,7 @@ end
 local function spielerDazu(sp: Player)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, team = if teamModus() then kleineresTeam() else nil })
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then kleineresTeam() else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	if Z.modus == "kl" and Z.runde > 0 then
@@ -203,7 +203,7 @@ local function botDazu(team: number?)
 	local stufen = { "leicht", "normal", "normal", "schwer" }
 	local skin = D.SKINS[math.random(2, 40)]
 	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = if skin and skin.c1 and not skin.bp then Bau.farbe(skin.c1) else Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]),
-		stufe = stufen[math.random(1, #stufen)], botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = stufen[math.random(1, #stufen)], botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	hinstellen(k)

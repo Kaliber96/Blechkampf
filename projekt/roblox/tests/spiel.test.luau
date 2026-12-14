@@ -23,7 +23,7 @@ end
 env = function(skript: any)
 	return setmetatable({
 		game = game, workspace = workspace, script = skript, require = req, Instance = M.Instance, Vector3 = M.Vector3, CFrame = M.CFrame,
-		Color3 = M.Color3, UDim2 = M.UDim2, UDim = M.UDim, Vector2 = M.Vector2, TweenInfo = M.TweenInfo, PhysicalProperties = M.PhysicalProperties,
+		Color3 = M.Color3, UDim2 = M.UDim2, UDim = M.UDim, Vector2 = M.Vector2, TweenInfo = M.TweenInfo, ColorSequence = M.ColorSequence, NumberSequence = M.NumberSequence, NumberSequenceKeypoint = M.NumberSequenceKeypoint, NumberRange = M.NumberRange, PhysicalProperties = M.PhysicalProperties,
 		RaycastParams = M.RaycastParams, Enum = M.Enum, task = M.task, warn = M.warn, typeof = M.typeof,
 		os = setmetatable({ clock = M.os.clock, time = M.os.time }, { __index = os }),
 	}, { __index = _G })
@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "Regeln", "Fortschritt", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "Regeln", "Fortschritt", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Karten", "Spielstand", "Kampf", "Raketen" } do modul("server/" .. n, sv) end
@@ -465,6 +465,186 @@ do
 	fehlerZeigen("Fortschritt-Prüfungen Ende")
 	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
 end
+-- 3c) Aussehen (R-0.7): Blender-Modelle, Hüte, Rückfall auf Klötze – verbraucht keine Spielzeit
+do
+	local Bau, MD = geladen["shared/Bau"], geladen["shared/ModellDaten"]
+	local zeit0 = M.jetzt()
+	local function teileVon(m: any): { any }
+		local l = {}
+		for _, t in m:GetDescendants() do
+			if t:IsA("BasePart") then table.insert(l, t) end
+		end
+		return l
+	end
+	local function roboter(o: any): any
+		o.name, o.farbe = o.name or "Probe", o.farbe or M.Color3.fromRGB(200, 60, 60)
+		return Bau.roboter(o)
+	end
+	-- Ohne Modelle: alle 27 Hüte aus Grundformen
+	local nHut, formen, hutOk, hutFehler = 0, 0, true, ""
+	for i in MD.HUETE do
+		nHut += 1
+		local f = roboter({ hut = i })
+		local hut = f:FindFirstChild("Hut")
+		local l = if hut then teileVon(hut) else {}
+		formen += #l
+		if not hut or #l ~= #MD.HUT_FORMEN[i] or #l == 0 or hut:GetAttribute("Blender") then hutOk, hutFehler = false, "Hut " .. i end
+		for _, t in l do
+			if t.CanCollide ~= false or t.CanQuery ~= false or t.Massless ~= true then hutOk, hutFehler = false, "Hut " .. i .. " stört" end
+		end
+		f:Destroy()
+	end
+	pruefe("Hüte: alle 27 lassen sich ohne Blender-Modell aus Grundformen bauen", nHut == 27 and hutOk and formen == 330, nHut .. " Hüte, " .. formen .. " Formen " .. hutFehler)
+	local ohne, zombie = roboter({ hut = 0 }), roboter({ hut = 7, zombie = true })
+	pruefe("Hüte: ohne Hut und bei Zombies sitzt keiner auf", ohne:FindFirstChild("Hut") == nil and zombie:FindFirstChild("Hut") == nil)
+	Bau.hut(ohne, 11)
+	local da = ohne:FindFirstChild("Hut") ~= nil
+	Bau.hut(ohne, 12)
+	local einer = #ohne:GetChildren()
+	Bau.hut(ohne, 12)
+	pruefe("Hüte: wechseln ersetzt den alten, abnehmen entfernt ihn", da and einer == #ohne:GetChildren() and (function() Bau.hut(ohne, 0) return ohne:FindFirstChild("Hut") == nil end)())
+	local klein, gross = roboter({ hut = 11 }), roboter({ hut = 11, mass = 2 })
+	local t1, t2 = teileVon(klein.Hut)[1], teileVon(gross.Hut)[1]
+	pruefe("Hüte: wachsen mit dem Roboter mit (doppelte Größe = doppelter Hut)", math.abs(t2.Size.X - 2 * t1.Size.X) < 1e-6 and math.abs((t2.Position.Y - gross.PrimaryPart.Position.Y) - 2 * (t1.Position.Y - klein.PrimaryPart.Position.Y)) < 1e-6)
+	local kern = roboter({})
+	pruefe("Roboter: Trefferzonen Kopf und Rumpf sind geblieben, Zierteile zählen nicht als Treffer", kern.Head.CanQuery ~= false and kern.Rumpf.CanQuery ~= false and kern.Tornister.CanQuery == false and kern.Brustlicht.CanQuery == false and kern.Hals.CanCollide == false)
+	-- Alle Waffen ohne Modell: Mündung vorn
+	local wOk = true
+	for i in D.WAFFEN do
+		local w = Bau.waffe(i)
+		local mu = w.PrimaryPart:FindFirstChild("Muendung")
+		if not mu or mu.Position.Z >= 0 or w:FindFirstChild("Blender") then wOk = false end
+		w:Destroy()
+	end
+	pruefe("Waffen: alle " .. #D.WAFFEN .. " bauen sich ohne Blender-Modell aus Klötzen, Mündung vorn", wOk)
+	-- Mit Modellen: Ordner wie in Roblox Studio (ReplicatedStorage → Modelle → Waffen / Huete / Roboter)
+	local ordner = M.inst("Folder", "Modelle")
+	ordner.Parent = RS
+	local unter: any = {}
+	for _, n in { "Waffen", "Huete", "Roboter" } do
+		unter[n] = M.inst("Folder", n)
+		unter[n].Parent = ordner
+	end
+	local function netz(eltern: any, name: string, size: any, pos: any)
+		local t = M.inst("MeshPart", name)
+		t.Size, t.CFrame, t.Anchored, t.CanCollide = size, M.CFrame.new(pos), true, true
+		t.Parent = eltern
+		return t
+	end
+	local function kasten(m: any)
+		local c, g = m:GetBoundingBox()
+		return c.Position, g
+	end
+	-- Hut „Krone“: absichtlich zehnmal zu groß und weit weg vom Ursprung, wie es beim Einfügen passieren kann
+	local krone = M.inst("Model", MD.HUETE[7].datei)
+	netz(krone, "t1", M.Vector3.new(13.72, 7.36, 15.39), M.Vector3.new(500, 80, -40))
+	netz(krone, "T2", M.Vector3.new(2, 2, 2), M.Vector3.new(500, 80, -40))
+	krone.Parent = unter.Huete
+	local f = roboter({ hut = 7, akzent = M.Color3.fromRGB(1, 2, 3) })
+	local hut = f:FindFirstChild("Hut")
+	local hm, hg = kasten(hut)
+	local soll = f.PrimaryPart.Position + M.Vector3.new(0, 2, 0) + M.Vector3.new(MD.HUETE[7].m[1], MD.HUETE[7].m[2], MD.HUETE[7].m[3])
+	pruefe("Blender-Hut: wird benutzt, auf die richtige Größe gebracht und auf den Kopf gesetzt", hut:GetAttribute("Blender") == true and math.abs(math.max(hg.X, hg.Y, hg.Z) - 1.539) < 0.01 and (hm - soll).Magnitude < 0.01,
+		string.format("größte Kante %.3f, daneben %.4f", math.max(hg.X, hg.Y, hg.Z), (hm - soll).Magnitude))
+	local h1, h2 = hut:FindFirstChild("t1"), hut:FindFirstChild("T2")
+	pruefe("Blender-Hut: Farben je Teil (Gold, Edelstein leuchtet), nichts stößt an", h1.Color:ToHex() == "ff9f11" and h2.Material == M.Enum.Material.Neon and h2.Color:ToHex() == "ff0b24"
+		and h1.CanCollide == false and h1.CanQuery == false and h1.Anchored == false and h1:FindFirstChildOfClass("WeldConstraint") ~= nil, h1.Color:ToHex())
+	pruefe("Blender-Hut: die Vorlage im Ordner bleibt unverändert", krone.t1.Size.X == 13.72 and krone.t1.Anchored == true and krone.Parent == unter.Huete)
+	local f2 = roboter({ hut = 7, mass = 2 })
+	local _, hg2 = kasten(f2.Hut)
+	pruefe("Blender-Hut: wächst mit dem Roboter mit", math.abs(math.max(hg2.X, hg2.Y, hg2.Z) - 2 * 1.539) < 0.02)
+	local f3 = roboter({ hut = 8 })
+	pruefe("Blender-Hut: fehlt das Modell eines Huts, kommt dieser eine aus Grundformen", f3.Hut:GetAttribute("Blender") == nil and #teileVon(f3.Hut) == #MD.HUT_FORMEN[8])
+	-- Waffe „ak“
+	local akNr = 0
+	for i, w in D.WAFFEN do
+		if w.m == "ak" then akNr = i end
+	end
+	local ak = M.inst("Model", "ak")
+	netz(ak, "shell", M.Vector3.new(2, 8, 21.385), M.Vector3.new(-90, 5, 7))
+	netz(ak, "stock", M.Vector3.new(1, 1, 1), M.Vector3.new(-90, 5, 7))
+	netz(ak, "gl", M.Vector3.new(1, 1, 1), M.Vector3.new(-90, 5, 7))
+	ak.Parent = unter.Waffen
+	local w = Bau.waffe(akNr, M.Color3.fromRGB(9, 8, 7))
+	local md = MD.WAFFEN.ak
+	local wm, wg = kasten(w.Blender)
+	local mu = w.PrimaryPart.Muendung.Position
+	pruefe("Blender-Waffe: ersetzt die Klötze, richtige Länge, Griff sitzt im Ursprung", w:FindFirstChild("Gehaeuse") == nil and w.PrimaryPart.Transparency == 1 and math.abs(wg.Z - 4.277) < 0.01
+		and (wm - M.Vector3.new(md.m[1] - md.griff[1], md.m[2] - md.griff[2], md.m[3] - md.griff[3])).Magnitude < 0.01, string.format("Länge %.3f", wg.Z))
+	pruefe("Blender-Waffe: Mündung liegt vorn an der Laufspitze", math.abs(mu.Z - (md.muz[3] - md.griff[3])) < 1e-6 and mu.Z < -2.5 and math.abs(mu.Y - (md.muz[2] - md.griff[2])) < 1e-6, mu.Z)
+	pruefe("Blender-Waffe: Holz am Kolben, Leuchtteil in der Akzentfarbe", w.Blender.stock.Material == M.Enum.Material.Wood and w.Blender.gl.Material == M.Enum.Material.Neon and w.Blender.gl.Color:ToHex() == "090807")
+	local traeger = roboter({ waffe = akNr })
+	traeger:PivotTo(M.CFrame.new(M.Vector3.new(30, 2.3, -20)))
+	pruefe("Blender-Waffe: hängt am Roboter und zieht mit um", traeger.Waffe:FindFirstChild("Blender") ~= nil and (traeger.Waffe.PrimaryPart.Position - M.Vector3.new(31.45, 1.95, -20.75)).Magnitude < 0.01)
+	-- Zweiter Ordner „Modelle“ (so kommt er an, wenn man seine gespeicherten Modelle in eine neue Spieldatei einfügt)
+	local zweiter = M.inst("Folder", "Modelle")
+	local zw = M.inst("Folder", "Waffen")
+	zw.Parent = zweiter
+	local pistole = M.inst("Model", "pistol")
+	netz(pistole, "body", M.Vector3.new(1, 5, 6.8), M.Vector3.new(0, 0, 0))
+	pistole.Parent = zw
+	zweiter.Parent = RS
+	local pNr = 0
+	for i, x in D.WAFFEN do
+		if x.m == "pistol" then pNr = i end
+	end
+	pruefe("Blender-Modelle: Auch ein zweiter Ordner „Modelle“ wird gefunden", Bau.waffe(pNr):FindFirstChild("Blender") ~= nil and Bau.waffe(akNr):FindFirstChild("Blender") ~= nil)
+	zweiter:Destroy()
+	-- Roboterteil „Schweber“
+	local schweb = M.inst("Model", "Schweber")
+	netz(schweb, "ac", M.Vector3.new(46.06, 3.64, 46.06), M.Vector3.new(7, 7, 7))
+	schweb.Parent = unter.Roboter
+	local r1 = roboter({ akzent = M.Color3.fromRGB(4, 5, 6) })
+	local sm, sg = kasten(r1.SchweberBlender)
+	pruefe("Blender-Roboterteil: ersetzt den Klotz an derselben Stelle (Klotz bleibt unsichtbar)", r1.Schweber.Transparency == 1 and math.abs(sg.X - 2.303) < 0.01 and (sm - r1.Schweber.Position).Magnitude < 0.01
+		and r1.SchweberBlender.ac.Material == M.Enum.Material.Neon and r1.SchweberBlender.ac.Color:ToHex() == "040506" and r1.Sockel.Transparency == 0)
+	-- Kaputtes Modell: leerer Behälter → Klötze und eine Meldung, kein Absturz
+	local wVor = #M.warnungen
+	local leer = M.inst("Model", "m4")
+	leer.Parent = unter.Waffen
+	local m4 = 0
+	for i, x in D.WAFFEN do
+		if x.m == "m4" then m4 = i end
+	end
+	local w2 = Bau.waffe(m4)
+	Bau.waffe(m4)
+	pruefe("Blender-Modell ohne Inhalt: Das Spiel nimmt die Klötze und meldet es genau einmal", w2:FindFirstChild("Gehaeuse") ~= nil and w2.PrimaryPart:FindFirstChild("Muendung") ~= nil and #M.warnungen == wVor + 1, M.warnungen[#M.warnungen])
+	for _ = wVor + 1, #M.warnungen do table.remove(M.warnungen) end
+	-- Die Matches unten laufen mit Blender-Hut und Blender-Waffe (ak) weiter; das leere Modell kommt weg
+	leer:Destroy()
+	schweb:Destroy()
+
+	-- Hüte kaufen und tragen
+	local function tu(...) Aktion:FireServer(...) end
+	p.coins, p.huete, p.hut = 9999, {}, 0
+	tu("hut", 7)
+	pruefe("Hut: zu teuer wird nicht gekauft (Krone 10.000 Coins)", p.coins == 9999 and p.huete["7"] == nil and p.hut == 0 and MD.HUT_PREIS[7] == 10000)
+	p.coins = 10500
+	tu("hut", 7)
+	pruefe("Hut: gekauft, bezahlt und aufgesetzt", p.coins == 500 and p.huete["7"] == true and p.hut == 7)
+	tu("hut", 0)
+	local ab = p.hut == 0
+	tu("hut", 7)
+	pruefe("Hut: abnehmen und wieder aufsetzen kostet nichts", ab and p.hut == 7 and p.coins == 500)
+	for _, x in { 99, -1, "7", {}, 28, 0 / 0 } do tu("hut", x) end
+	pruefe("Hut: Unsinn vom Spieler ändert nichts", p.hut == 7 and p.coins == 500, tostring(p.hut) .. " / " .. tostring(p.coins))
+	local alle = true
+	for i = 1, 27 do
+		if type(MD.HUT_PREIS[i]) ~= "number" or MD.HUT_PREIS[i] < 100 or not geladen["shared/PerkDaten"].SELTEN[MD.HUT_SELTEN[i]] then alle = false end
+	end
+	pruefe("Hut: alle 27 haben Preis und Seltenheit aus dem Browser-Spiel", alle and MD.HUT_PREIS[1] == 120 and MD.HUT_PREIS[20] == 12000 and MD.HUT_SELTEN[7] == "l")
+	Spielstand.senden(ich)
+	Gui.menu(true, "skins")
+	local zeilen, gewaehlt = 0, 0
+	for _, t in pg:GetDescendants() do
+		if t:IsA("TextLabel") and (t.Text == "Krone" or t.Text == "Mini-Rakete" or t.Text == "Ohne Hut") then zeilen += 1 end
+		if t:IsA("TextButton") and t.Text == "10.000 Coins" then gewaehlt += 1 end
+	end
+	pruefe("Hut: Der Reiter „Skins“ zeigt die Hüte, die gekaufte Krone hat keinen Preis mehr", zeilen == 3 and gewaehlt == 0, zeilen .. " Zeilen")
+	Gui.menu(true, "code")
+	fehlerZeigen("Aussehen-Prüfungen")
+	pruefe("Aussehen-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
 	Aktion:FireServer(x[1], x[2], x[3])
@@ -827,7 +1007,7 @@ local function raketen(k: any): boolean
 	end
 	if not feind or not freund then return false end
 	pruefe("Raketenkrieg: Karte Raketenfeld, 3 gegen 3, alle mit dem Blaster und 300 Schrott", standLetzt.karte == "Raketenfeld" and teamA == 3 and teamB == 3 and nurBlaster and start300 and bots == 4, teamA .. " gegen " .. teamB .. " auf " .. tostring(standLetzt.karte) .. ", Bots " .. bots .. ", Blaster " .. tostring(nurBlaster) .. ", Schrott " .. k.schrott .. "/" .. feind.schrott)
-	pruefe("Raketenkrieg: zwei Kerne mit je 7.500 Leben, Spielzeit 12 Minuten", my and es and my.hp == 7500 and es.hp == 7500 and standLetzt.rest > 700 and standLetzt.rest <= 720, standLetzt.rest)
+	pruefe("Raketenkrieg: zwei Kerne mit je 7.500 Leben, Spielzeit 12 Minuten", my and es and my.hp == 7500 and es.hp == 7500 and standLetzt.rest > 700 and standLetzt.rest <= 721, standLetzt.rest) -- die Uhr rundet auf: 720,0000001 s zeigt einen Augenblick lang 721
 	if not my or not es or not feind or not freund then return false end
 	local hier = k.wurzel.Position
 	pruefe("Raketenkrieg: Start in der eigenen Basis", V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude < 16 and M.blockiert(hier.X, hier.Z) == false, math.floor(V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude) .. " Studs vom Kern")
@@ -1013,6 +1193,13 @@ local function raketen(k: any): boolean
 		Gui.menu(nil)
 		M.lauf(0.2)
 		for _ = 1, 20 do
+			-- Der Spieler steht mitten in der Basis des Gegners: Wird er dabei zerstört, stellt der Test ihn wieder hin
+			if not k.lebt then
+				Kampf.aufstellen(k, vorKern(s, 15))
+				k.schutzBis = 0
+				M.lauf(0.2)
+			end
+			k.hp = k.maxHp
 			cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + V3.new(0, 1.5, 0), s.pos + V3.new(0, 4, 0))
 			taste(true, M.Enum.UserInputType.MouseButton1)
 			M.lauf(0.1)
@@ -1022,6 +1209,11 @@ local function raketen(k: any): boolean
 	landen()
 	es.hp, es.sh = 7500, 0
 	schiessenAuf(es)
+	-- Steht gerade ein Bot in der Schusslinie, kommt kein Schuss am Kern an: dann bis zu zweimal neu versuchen (die Bots laufen weiter)
+	for _ = 1, 2 do
+		if es.hp < 7500 then break end
+		schiessenAuf(es)
+	end
 	pruefe("Blaster auf den Kern des Gegners: voller Waffenschaden (18 je Schuss)", es.hp < 7500 and (7500 - es.hp) % 18 == 0, 7500 - es.hp)
 	my.hp, my.sh, my.shPause = 7500, 0, 99
 	schiessenAuf(my)
@@ -1087,7 +1279,13 @@ local function raketen(k: any): boolean
 	M.lauf(4.5)
 	local nochTot = not k.lebt
 	M.lauf(1)
-	pruefe("Nach 5 s wieder da: in der eigenen Basis, mit dem Blaster", nochTot and k.lebt and k.t == tode + 1 and k.wi == 1 and V3.new(k.wurzel.Position.X - my.pos.X, 0, k.wurzel.Position.Z - my.pos.Z).Magnitude < 16, "wi=" .. k.wi)
+	-- „in der eigenen Basis“ heißt: an einem der Startplätze der eigenen Seite (höchstens 1,5 Studs je Richtung daneben, dazu etwas Luft)
+	local zumPlatz = 1e9
+	for _, sp in my.sp do
+		zumPlatz = math.min(zumPlatz, V3.new(k.wurzel.Position.X - sp.X, 0, k.wurzel.Position.Z - sp.Z).Magnitude)
+	end
+	pruefe("Nach 5 s wieder da: in der eigenen Basis, mit dem Blaster", nochTot and k.lebt and k.t == tode + 1 and k.wi == 1 and zumPlatz < 3,
+		string.format("wi=%d, vorher tot %s, lebt %s, Tode %d (soll %d), Abstand zum Startplatz %.1f", k.wi, tostring(nochTot), tostring(k.lebt), k.t, tode + 1, zumPlatz))
 	-- Geschützturm schießt auf Gegner in der Nähe
 	local ziel = nil
 	for _, w in { 0, 0.8, -0.8, 1.6, -1.6, 2.4, 3.1 } do
@@ -1217,6 +1415,7 @@ local function gefuehl(k: any)
 	-- 1) Startschutz: sichtbares Schild, Schaden zählt nicht, Anzeige beim Spieler, weg nach 1,6 s
 	Kampf.aufstellen(k, k.wurzel.Position)
 	M.lauf(0.1)
+	pruefe("Aussehen im Match: Der Spieler trägt seinen gekauften Hut (Blender-Krone)", k.figur:FindFirstChild("Hut") ~= nil and k.figur.Hut:GetAttribute("Blender") == true)
 	pruefe("Startschutz: Schild an der Figur sichtbar", k.figur:FindFirstChild("Startschutz") ~= nil and k.figur:FindFirstChild("Startschutz").Visible == true)
 	local hp = k.hp
 	Kampf.schaden(k, 30, feind, false)
@@ -1761,7 +1960,7 @@ do
 end
 
 -- 6) Alle Karten bauen, Start- und Randpunkte liegen im Feld
-local kartenOk, teile = true, 0
+local kartenOk, teile, zierTeile, welten = true, 0, 0, {} :: { [string]: boolean }
 for i = 1, #D.KARTEN do
 	local gut, f = pcall(function()
 		Karten.bauen(i)
@@ -1772,6 +1971,27 @@ for i = 1, #D.KARTEN do
 			end
 		end
 		teile += #Karten.nurKarte()[1]:GetDescendants()
+		-- Licht je Welt (R-0.7): genau ein Satz Effekte, Zierde stört niemanden
+		local L = game:GetService("Lighting")
+		local sm = Karten.STIMMUNG[m.th]
+		assert(sm, "Welt ohne Stimmung: " .. tostring(m.th))
+		for _, k in { "ColorCorrectionEffect", "BloomEffect", "SunRaysEffect", "Atmosphere" } do
+			local nEff = 0
+			for _, e in L:GetChildren() do
+				if e.ClassName == k then nEff += 1 end
+			end
+			assert(nEff == 1, k .. " " .. nEff .. "-mal auf Karte " .. m.n)
+		end
+		assert(L:FindFirstChildOfClass("BloomEffect").Intensity == sm.bloom and L:FindFirstChildOfClass("ColorCorrectionEffect").Saturation == sm.satt, "Stimmung nicht gesetzt: " .. m.n)
+		local z = Karten.nurKarte()[1]:FindFirstChild("Zierde")
+		assert(z and z:FindFirstChild("Luft") and z.Luft:FindFirstChild("Treiben"), "Zierde fehlt: " .. m.n)
+		for _, t in z:GetDescendants() do
+			if t:IsA("BasePart") then
+				assert(t.CanCollide == false and t.CanQuery == false, "Zierteil stört: " .. t.Name .. " auf " .. m.n)
+				zierTeile += 1
+			end
+		end
+		welten[m.th] = true
 	end)
 	if not gut then
 		kartenOk = false
@@ -1780,6 +2000,9 @@ for i = 1, #D.KARTEN do
 end
 fehlerZeigen("Karten bauen")
 pruefe("Alle " .. #D.KARTEN .. " Karten lassen sich bauen", kartenOk, teile .. " Bauteile zusammen")
+local nWelten = 0
+for _ in welten do nWelten += 1 end
+pruefe("Jede Karte hat Licht und Stimmung ihrer Welt, Zierde stößt nirgends an", kartenOk and zierTeile > 0, nWelten .. " Welten, " .. zierTeile .. " Zierteile")
 
 -- 7) Wegenetz: Auf jeder Karte läuft ein Läufer von Punkt zu Punkt – gegen die echten Blöcke der Karte, nicht gegen das Netz
 local laeufe, angekommen, ohneWeg, schlecht = 0, 0, 0, {}

@@ -56,7 +56,11 @@ end
 C.__add = function(a, v) return cf(a.p + v, a.r, a.u, a.b) end
 function C.Lerp(a, b, t) return cf(a.p:Lerp(b.p, t), b.r, b.u, b.b) end
 M.CFrame = {
-	new = function(x, y, z)
+	new = function(x, y, z, ...)
+		if select("#", ...) == 9 then
+			local a, b, c, d, e, f, g, h, i = ...
+			return cf(vec(x, y, z), vec(a, d, g), vec(b, e, h), vec(c, f, i))
+		end
 		if type(x) == "table" then
 			if y then return M.CFrame.lookAt(x, y) end
 			return cf(x)
@@ -102,6 +106,10 @@ M.UDim2 = { new = wert("UDim2"), fromScale = wert("UDim2"), fromOffset = wert("U
 M.UDim = { new = wert("UDim") }
 M.Vector2 = { new = function(x, y) return { X = x or 0, Y = y or 0, _t = "Vector2" } end, zero = { X = 0, Y = 0, _t = "Vector2" } }
 M.TweenInfo = { new = wert("TweenInfo") }
+M.ColorSequence = { new = wert("ColorSequence") }
+M.NumberSequence = { new = wert("NumberSequence") }
+M.NumberSequenceKeypoint = { new = wert("NumberSequenceKeypoint") }
+M.NumberRange = { new = wert("NumberRange") }
 M.PhysicalProperties = { new = wert("PhysicalProperties") }
 M.RaycastParams = { new = function() return { _t = "RaycastParams", FilterDescendantsInstances = {} } end }
 
@@ -290,9 +298,51 @@ function METH.Clone(s)
 	for _, k in s._k do k:Clone().Parent = n end
 	return n
 end
+-- Kasten um alle Teile (Drehung der Teile bleibt außer Acht – für die Nachbildung genügt das)
+function METH.GetBoundingBox(s)
+	local lo, hi
+	for _, t in METH.GetDescendants(s) do
+		if t._p.CFrame and t._p.Size then
+			local m, h = t._p.CFrame.p, t._p.Size / 2
+			local a, b = m - h, m + h
+			lo = if lo then vec(math.min(lo.X, a.X), math.min(lo.Y, a.Y), math.min(lo.Z, a.Z)) else a
+			hi = if hi then vec(math.max(hi.X, b.X), math.max(hi.Y, b.Y), math.max(hi.Z, b.Z)) else b
+		end
+	end
+	if not lo then return cf(vec()), vec() end
+	return cf((lo + hi) / 2), hi - lo
+end
+function METH.GetScale(s) return s._p._mass or 1 end
+function METH.GetPivot(s)
+	local w = s._p.PrimaryPart
+	if w then return w._p.CFrame end
+	return (METH.GetBoundingBox(s))
+end
+function METH.ScaleTo(s, k)
+	local f = k / (s._p._mass or 1)
+	s._p._mass = k
+	local mitte = METH.GetPivot(s).p
+	for _, t in METH.GetDescendants(s) do
+		if t._p.CFrame and t._p.Size then
+			local c = t._p.CFrame
+			t._p.Size = t._p.Size * f
+			t._p.CFrame = cf(mitte + (c.p - mitte) * f, c.r, c.u, c.b)
+		end
+	end
+end
 function METH.PivotTo(s, c)
 	local w = s._p.PrimaryPart
-	assert(w, "PivotTo ohne PrimaryPart")
+	if not w then
+		-- ohne Hauptteil: alles gemeinsam verschieben, Mitte des Kastens landet auf c
+		local alt = METH.GetPivot(s).p
+		for _, t in METH.GetDescendants(s) do
+			if t._p.CFrame then
+				local x = t._p.CFrame
+				t._p.CFrame = cf(c.p + (x.p - alt), x.r, x.u, x.b)
+			end
+		end
+		return
+	end
 	local alt = w._p.CFrame
 	for _, t in METH.GetDescendants(s) do
 		if t._p.CFrame and t ~= w then

@@ -3,22 +3,49 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "Shared": { "$path": "src/shared" }
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Modelle": {
+        "$className": "Folder",
+        "Waffen": {
+          "$className": "Folder"
+        },
+        "Huete": {
+          "$className": "Folder"
+        },
+        "Roboter": {
+          "$className": "Folder"
+        }
+      }
     },
     "ServerScriptService": {
-      "Server": { "$path": "src/server" }
+      "Server": {
+        "$path": "src/server"
+      }
     },
     "StarterPlayer": {
-      "$properties": { "LoadCharacterAppearance": false, "CameraMode": "LockFirstPerson", "CameraMaxZoomDistance": 0.5 },
+      "$properties": {
+        "LoadCharacterAppearance": false,
+        "CameraMode": "LockFirstPerson",
+        "CameraMaxZoomDistance": 0.5
+      },
       "StarterPlayerScripts": {
-        "Client": { "$path": "src/client" }
+        "Client": {
+          "$path": "src/client"
+        }
       }
     },
     "Players": {
-      "$properties": { "CharacterAutoLoads": false }
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
     },
     "Lighting": {
-      "$properties": { "Technology": "ShadowMap", "GlobalShadows": true }
+      "$properties": {
+        "Technology": "ShadowMap",
+        "GlobalShadows": true
+      }
     }
   }
 }
