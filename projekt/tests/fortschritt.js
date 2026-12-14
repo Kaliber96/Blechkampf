@@ -19,7 +19,7 @@ const save=o=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:500,coi
    const r=await t2.p.evaluate(()=>{const P=__T.PROG,c=__T.FP.cur(),W=__T.FP.WSK(),sk=W.findIndex(s=>s.ps===1);return{pr:P.pr,l:c.l,cur:c.cur,tot:__T.FP.tot(),rk:__T.FP.rank(),rk130:__T.FP.rankOf(130),prw:P.prw,gems:P.gems,box:(P.boxes&&P.boxes.m)|0,sk,own:P.own.w.includes(sk),xp:P.xp,max:__T.FP.xpMax()}});
    check(r.pr===1&&r.l===30&&r.cur===50&&r.tot===130,'Level 130 wird zu Prestige 1, Level 30 (XP im Level bleiben)',r);
    check(r.rk===r.rk130,'Der Rang bleibt gleich (Gesamtlevel 130)',{rang:r.rk,vorher:r.rk130});
-   check(r.prw.includes(1)&&r.gems===10&&r.box===0,'Umrechnung gibt keine Prestige-Juwelen oder -Kisten (zählen als erhalten)',{prw:r.prw,juwelen:r.gems,mega:r.box});
+   check(r.prw.includes(1)&&r.gems===30&&r.box===0,'Umrechnung gibt keine Prestige-Juwelen oder -Kisten (zählen als erhalten); 20 Juwelen kommen seit 0.52 vom Erfolg „Level II“ (Gesamtlevel 100)',{prw:r.prw,juwelen:r.gems,mega:r.box});
    check(r.sk>0&&r.own,'Der Prestige-1-Waffenskin gehört dem Spieler trotzdem',{index:r.sk,besitz:r.own});
    check(r.max===X.max&&Number.isInteger(r.max),'Die XP-Grenze für Level 100 ist eine ganze Zahl (sonst fiele Level 100 nach dem Neuladen auf 99)',r.max);
    // Zweites Laden: nichts ändert sich mehr (keine zweite Umrechnung)
@@ -45,7 +45,7 @@ const save=o=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:500,coi
    check(!!r.a.w&&r.a.w.k===3&&r.a.w.hs===2,'Je Waffe gezählt (Abschüsse und Kopfschüsse der gehaltenen Waffe)',r.a.w);
    check(r.b.k===4&&r.b.wk===3,'Abschuss ohne Waffe (z. B. Granate) zählt nicht für die Waffe',r.b);
    check(r.c.cs===0&&r.c.bs===4,'Nach dem eigenen Tod beginnt die Serie neu, die beste Serie (4) bleibt',r.c);
-   const a=await p.evaluate(()=>{const G=__T.G();Object.assign(G.ms,{k:12,hs:3,r:0,d:2400,bs:5,fl:0});const R=__T.award();return{parts:R.parts,xp:R.xp,mult:R.mult,hs:R.hs,bs:R.bs,w:R.w,st:{hs:__T.PROG.st.hs,bestS:__T.PROG.st.bestS}}});
+   const a=await p.evaluate(()=>{const G=__T.G();Object.assign(G.ms,{k:12,hs:3,r:0,d:2400,bs:5,fl:0,t:300});const R=__T.award();return{parts:R.parts,xp:R.xp,mult:R.mult,hs:R.hs,bs:R.bs,w:R.w,st:{hs:__T.PROG.st.hs,bestS:__T.PROG.st.bestS}}});
    const P=Object.fromEntries(a.parts);
    check(P['Kopfschüsse ×3']===45,'Posten „Kopfschüsse ×3“: 45 XP (15 je Kopfschuss)',a.parts);
    check(P['Beste Serie: 5']===60,'Posten „Beste Serie: 5“: 60 XP (20 je Abschuss ab dem dritten)',P['Beste Serie: 5']);
@@ -59,13 +59,13 @@ const save=o=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:500,coi
   {const t=await L.open({patch:PT,ls:save({})});await L.toMenu(t);const p=t.p;
    check(await L.start(t,'dm'),'Deathmatch startet');
    const r=await p.evaluate(()=>{const P=__T.PROG,G=__T.G(),Q=__T.FP.bpQ();Q.done=Q.ids.slice(); // Tagesaufgaben ruhigstellen (sonst kämen je nach Tag Juwelen dazu)
-     P.xp=__T.FP.xpMax()-100;P.pr=0;const g0=P.gems|0,m0=(P.boxes&&P.boxes.m)|0;Object.assign(G.ms,{k:10,hs:0,r:0,d:2000,bs:0});const R=__T.award();
-     const a={l:R.after.l,max:!!R.after.max,xp:P.xp,cap:__T.FP.xpMax(),ovc:R.ovc,mst:R.mst,dg:(P.gems|0)-g0,dm:((P.boxes&&P.boxes.m)|0)-m0,rank:R.rankUp};
-     G.ms=Object.assign(__T.MS(),{k:10,hs:0,r:0,d:2000,bs:0});const c0=P.coins;const R2=__T.award();a.b={ups:R2.ups.length,xp:P.xp,ovc:R2.ovc,coins:R2.coins,dc:P.coins-c0,l:R2.after.l};return a});
+     P.xp=__T.FP.xpMax()-100;P.pr=0;const g0=P.gems|0,m0=(P.boxes&&P.boxes.m)|0;Object.assign(G.ms,{k:10,hs:0,r:0,d:2000,bs:0,t:300});const R=__T.award();
+     const a={l:R.after.l,max:!!R.after.max,xp:P.xp,cap:__T.FP.xpMax(),ovc:R.ovc,mst:R.mst,dg:(P.gems|0)-g0,dm:((P.boxes&&P.boxes.m)|0)-m0,rank:R.rankUp,ag:R.ach.reduce((s,x)=>s+(x.g|0),0),aid:R.ach.map(x=>x.id)};
+     G.ms=Object.assign(__T.MS(),{k:10,hs:0,r:0,d:2000,bs:0,t:300});const c0=P.coins;const R2=__T.award();a.b={ups:R2.ups.length,xp:P.xp,ovc:R2.ovc,coins:R2.coins,dc:P.coins-c0,l:R2.after.l};return a});
    check(r.l===100&&r.max&&r.xp===r.cap,'Level 100 ist das Höchstlevel, die XP bleiben an der Grenze stehen',r);
    check(r.ovc>0,'XP über der Grenze werden zu Coins',r.ovc);
    check(r.mst.some(m=>m.l===100&&m.b==='m'&&m.g===50)&&r.dm>=1,'Meilenstein Level 100: Mega-Kiste und 50 Juwelen',{mst:r.mst,mega:r.dm});
-   check(r.dg===50+(r.rank!=null?25:0),'Juwelen genau einmal: 50 (Meilenstein) plus 25 bei neuem Rang',{juwelen:r.dg,rang:r.rank});
+   check(r.dg===50+(r.rank!=null?25:0)+r.ag&&r.ag===20&&r.aid.includes('lvl_100'),'Juwelen genau einmal: 50 (Meilenstein) plus 25 bei neuem Rang plus 20 vom Erfolg „Level II“ (seit 0.52)',{juwelen:r.dg,rang:r.rank,erfolge:r.aid});
    check(r.b.ups===0&&r.b.l===100&&r.b.xp===r.cap&&r.b.ovc>0&&r.b.dc>=r.b.ovc,'Weiteres Match auf Level 100: kein Aufstieg, nur Coins',r.b);
    const u=await p.evaluate(()=>__T.FP.unl(1,10).map(x=>x.k+':'+x.n));
    check(u.length>=3&&u.some(x=>x.startsWith('Waffe:'))&&u.some(x=>x.startsWith('Fähigkeit:')),'Freischaltungen zwischen Level 1 und 10 werden gefunden (Waffen, Fähigkeit)',u);
@@ -114,7 +114,7 @@ const save=o=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:500,coi
   for(const lang of['de','en']){const t=await L.open({patch:PT,vp:{width:568,height:320},ls:save({})});await L.toMenu(t);const p=t.p;
    if(lang==='en')await p.evaluate(()=>__T.lang('en'));
    check(await L.start(t,'dm'),'Deathmatch startet ('+lang+')');
-   await p.evaluate(()=>{const G=__T.G(),me=__T.me();Object.assign(G.ms,{k:9,hs:3,r:0,d:2500,bs:5,de:1});__T.FP.showEnd(me)});
+   await p.evaluate(()=>{const G=__T.G(),me=__T.me();Object.assign(G.ms,{k:9,hs:3,r:0,d:2500,bs:5,de:1,t:300});__T.FP.showEnd(me)});
    await p.waitForTimeout(700);
    const a=await p.evaluate(()=>({tiles:document.querySelectorAll('#endR .rw-t').length,shown:[...document.querySelectorAll('#endR .rw-xl span.on')].length,rows:document.querySelectorAll('#endR .rw-xl span').length,fin:__T.FP.fin()}));
    check(a.tiles===4&&a.rows>=5&&a.shown<a.rows&&a.fin,'Kacheln da, XP-Posten erscheinen nacheinander ('+lang+')',a);
@@ -128,7 +128,7 @@ const save=o=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:500,coi
    const k=await p.evaluate(()=>{const r=document.querySelector('#toMenu').getBoundingClientRect();return{top:Math.round(r.top),bottom:Math.round(r.bottom),h:innerHeight}});
    check(k.top>=0&&k.bottom<=k.h+1,'„Menü“-Knopf ist bei 568×320 sichtbar ('+lang+')',k);
    // Verlassen mitten in der Animation: danach keine Zeitgeber mehr
-   await p.evaluate(()=>{const G=__T.G(),me=__T.me();G.ms=__T.MS();Object.assign(G.ms,{k:3,hs:1,r:0,d:900,bs:3});__T.FP.showEnd(me)});await p.waitForTimeout(300);
+   await p.evaluate(()=>{const G=__T.G(),me=__T.me();G.ms=__T.MS();Object.assign(G.ms,{k:3,hs:1,r:0,d:900,bs:3,t:300});__T.FP.showEnd(me)});await p.waitForTimeout(300);
    await p.evaluate(()=>document.querySelector('#toMenu').click());await p.waitForTimeout(2600);
    const z=await p.evaluate(()=>({timers:__T.FP.timers(),end:document.querySelector('#end').classList.contains('on')}));
    check(!z.end&&z.timers===0,'Nach „Menü“ mitten in der Animation laufen keine Zeitgeber weiter ('+lang+')',z);

@@ -15,7 +15,7 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    check(r.ammo===1&&r.mag>1,'Nach dem Abschuss ist das Magazin NICHT automatisch voll',{ammo:r.ammo,mag:r.mag});
    check(r.dmg===r.hp&&r.dmg<=200,'Gezählter Schaden = abgezogene Lebenspunkte (nicht 99999)',{gezählt:r.dmg,leben:r.hp});
    // Belohnung für 25 Abschüsse: nur noch in normaler Größenordnung
-   const aw=await t.p.evaluate(()=>{const G=__T.G(),me=__T.me();for(let i=0;i<24;i++){const bot=G.players.find(p=>p!==me&&p.alive);if(!bot)break;bot.spT=0;__T.hurt(bot,10,me,{});for(const p of G.players)if(p!==me&&!p.alive){p.alive=true;p.hp=p.st.maxHp;p.spT=0}}const ms=__T.MS(),c0=__T.PROG.coins,x0=__T.PROG.xp,a=__T.award();return{d:ms.d,k:ms.k,xp:a&&a.xp,coins:a&&a.coins,dc:__T.PROG.coins-c0}});
+   const aw=await t.p.evaluate(()=>{const G=__T.G(),me=__T.me();for(let i=0;i<24;i++){const bot=G.players.find(p=>p!==me&&p.alive);if(!bot)break;bot.spT=0;__T.hurt(bot,10,me,{});for(const p of G.players)if(p!==me&&!p.alive){p.alive=true;p.hp=p.st.maxHp;p.spT=0}}const ms=__T.MS();ms.t=300;const c0=__T.PROG.coins,x0=__T.PROG.xp,a=__T.award();return{d:ms.d,k:ms.k,xp:a&&a.xp,coins:a&&a.coins,dc:__T.PROG.coins-c0}});
    check(aw.xp>0&&aw.xp<3000&&aw.d<=5200,'Match-Belohnung im Blitz bleibt im Rahmen',aw);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
 
@@ -191,7 +191,7 @@ const PR={tut:2,xp:500,day:'x',coins:1000,gems:10},OP={mode:'solo',nick:'Test',g
    // Belohnung über ein echtes Matchende: heutige Aufgaben auf „Deathmatch spielen“ (1 Juwel), „Deathmatch gewinnen“ (65 Coins), „3 Matches gewinnen“ setzen
    check(await L.start(t,'dm'),'Deathmatch startet');
    const e=await t.p.evaluate(()=>{const P=__T.QPOOL,f=k=>P.findIndex(q=>q.k===k),PR=__T.PRG(),Q=__T.bpQ();Q.ids=[f('m_dm'),f('w_dm'),f('wins')];Q.done=[];
-     for(const q of P)Q.b[q.k]=+PR.st[q.k]||0;const c0=PR.coins,g0=PR.gems|0,tok0=PR.bp?PR.bp.tok:0;const G=__T.G(),me=__T.me();Object.assign(G.ms,{k:9,r:0,d:2500,de:1});
+     for(const q of P)Q.b[q.k]=+PR.st[q.k]||0;const c0=PR.coins,g0=PR.gems|0,tok0=PR.bp?PR.bp.tok:0;const G=__T.G(),me=__T.me();Object.assign(G.ms,{k:9,r:0,d:2500,de:1,t:300});
      __T.showEnd(me);return{c0,g0,tok0,ids:Q.ids}});
    const r=await wait(t.p,()=>{const R=document.querySelector('#endR');return R&&/Deathmatch/.test(R.textContent)?R.innerText:null},8000);
    const z=await t.p.evaluate(()=>{const PR=__T.PRG(),Q=__T.bpQ();return{done:Q.done,coins:PR.coins,gems:PR.gems,st:{m_dm:PR.st.m_dm,w_dm:PR.st.w_dm,wins:PR.st.wins}}});

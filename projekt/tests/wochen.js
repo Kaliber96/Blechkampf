@@ -84,7 +84,7 @@ const PT=s=>s.replace('window.__T={','window.__T={WPOOL,QPOOL,wPick,wNo,bpW,bpCh
    check(await L.start(t,'dm'),'Deathmatch startet');
    const e=await t.p.evaluate(()=>{const PRG=__T.PRG(),W=__T.bpW(),P=__T.WPOOL;W.ids=[P.findIndex(q=>q.k==='matches'),P.findIndex(q=>q.k==='dmg'),P.findIndex(q=>q.k==='w_tdm')];W.done=[];
      for(const q of P)W.b[q.k]=+PRG.st[q.k]||0;W.b.matches=(+PRG.st.matches||0)-14; // ein Match fehlt
-     const G=__T.G(),me=__T.me();Object.assign(G.ms,{k:9,r:0,d:2500,de:1});const c0=PRG.coins,tok0=__T.bpS().tok;__T.showEnd(me);return{c0,tok0}});
+     const G=__T.G(),me=__T.me();Object.assign(G.ms,{k:9,r:0,d:2500,de:1,t:300});const c0=PRG.coins,tok0=__T.bpS().tok;__T.showEnd(me);return{c0,tok0}});
    const r=await wait(t.p,()=>{const R=document.querySelector('#endR');return R&&/Woche/.test(R.textContent)?R.innerText:null},8000);
    const z=await t.p.evaluate(()=>{const PRG=__T.PRG(),W=__T.bpW();return{done:W.done.length,coins:PRG.coins,tok:__T.bpS().tok}});
    check(z.done===1&&z.coins>=e.c0+600,'Das 15. Match der Woche zahlt 600 Coins zusätzlich aus',{...z,vorher:e.c0});

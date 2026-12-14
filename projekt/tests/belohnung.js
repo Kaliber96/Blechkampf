@@ -17,13 +17,13 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
 (async()=>{
   console.log('18 · Coins: Einzelspieler bringt weniger');
   {const t=await L.open({ls:save({})});await L.toMenu(t);check(await L.start(t,'dm'),'Deathmatch startet');
-   const a=await t.p.evaluate(()=>{const ms=__T.MS();ms.k=15;ms.r=0;ms.d=3000;const onl=__T.onl(),R=__T.award();return{onl,xp:R.xp,base:R.base,off:R.off,mult:R.mult,soll:Math.round((R.xp*.35+(R.won?40:10))*.2*.5),hint:''}});
+   const a=await t.p.evaluate(()=>{const ms=__T.MS();ms.k=15;ms.r=0;ms.d=3000;ms.t=300;const onl=__T.onl(),R=__T.award();return{onl,xp:R.xp,base:R.base,off:R.off,mult:R.mult,med:R.med,cnt:R.cnt,soll:Math.round((R.xp*.35+(R.won?40:10))*.2*.5*(1+[0,0,.15,.3,.5][R.med])),hint:''}});
    check(a.onl===false&&a.off===true,'Match gegen Bots zählt als Einzelspieler',{online:a.onl});
    check(a.xp===685&&a.base===a.soll&&a.base<=30,'Halbe Match-Coins (XP bleiben gleich)',a);
    await t.close()}
   {const t=await L.open({ls:save({})});await L.toMenu(t);check(await L.start(t,'zm'),'Zombies startet');
    // Werte eines Spiels bis Runde 12 (263 Abschüsse, rund 124.000 Schaden): früher über 17.000 XP und 1.200 Coins
-   const z=await t.p.evaluate(()=>{const ms=__T.MS();ms.k=263;ms.r=11;ms.d=123710;const R=__T.award();return{xp:R.xp,base:R.base,off:R.off}});
+   const z=await t.p.evaluate(()=>{const ms=__T.MS();ms.k=263;ms.r=11;ms.d=123710;ms.t=1200;const R=__T.award();return{xp:R.xp,base:R.base,off:R.off}});
    check(z.xp>2500&&z.xp<6000&&z.base>60&&z.base<250,'Zombies-Belohnung steht im Verhältnis zu einem normalen Match',z);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,2));await t.close()}
 
@@ -31,7 +31,8 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
   const W=wkNow(),FR=[{c:'AAAAAA',n:'Kalle',lv:12,rk:2,wr:[W,640,W-1,1210]},{c:'BBBBBB',n:'Mia',lv:30,rk:5,wr:[W-1,300,0,0]}];
   {const t=await L.open({ls:save({rr:1500,rrWk:W-1},FR)});await L.toMenu(t);
    const r=await wait(t.p,()=>document.querySelector('#wkEnd').classList.contains('on')&&{coins:__T.PROG.coins,gems:__T.gems(),m:(__T.PROG.boxes||{}).m|0,rr:__T.PROG.rr,e:__T.PROG.wkEnd,txt:document.querySelector('#wkH').innerText},6000);
-   check(r&&r.e.pl===1&&r.coins>=5000&&r.gems===40&&r.m===1,'Vorwoche auf Platz 1: 4.000 Coins, 30 Juwelen und eine Mega-Kiste',r&&{platz:r.e.pl,coins:r.coins,juwelen:r.gems,mega:r.m});
+   // Seit 0.52 kommt der Erfolg „Wochenliga I“ dazu (einmal unter den besten drei): 500 Coins und 10 Juwelen
+   check(r&&r.e.pl===1&&r.coins>=5500&&r.gems===50&&r.m===1,'Vorwoche auf Platz 1: 4.000 Coins, 30 Juwelen und eine Mega-Kiste – dazu der Erfolg „Wochenliga I“ (500 Coins, 10 Juwelen)',r&&{platz:r.e.pl,coins:r.coins,juwelen:r.gems,mega:r.m});
    check(r&&r.rr===0,'Neue Woche beginnt bei 0 RP',r&&r.rr);
    // Seit 0.49: Die gewonnene Kiste steht als 3D-Bild im Fenster (Blender-Kiste als Vorschaubild), nicht mehr als Text
    const pb=await wait(t.p,()=>{const s=document.querySelector('#wkH .wkrw[data-box="m"] .wkc>span');return s&&/\bth\b/.test(s.className)&&!!s.style.backgroundImage&&{txt:document.querySelector('#wkH').innerText}},20000);
@@ -228,9 +229,10 @@ const save=(o,fr)=>({'blechduell-prog':JSON.stringify(Object.assign({tut:2,xp:50
    const k2=await p.evaluate(()=>{const X=__T.BX(),g=X.items.find(r=>r.k==='gem'),c=X.items.find(r=>r.k==='c');return{k:X.k,gems:__T.gems(),g:g?g.v:0,coins:__T.PROG.coins,c:c?c.v:0}});
    check(k2.k==='t'&&k2.gems===g0.g-250+k2.g&&nah(k2.coins,g0.c+k2.c,1500),'Kauf mit Juwelen: 250 werden abgezogen, Münzen bleiben',{vorher:g0,k2});
    await p.evaluate(()=>{document.querySelector('#box').classList.remove('on')});await p.waitForTimeout(500);
+   // „habe“ ist meist 2 (ein sicheres Titan-Teil je Kiste). 1 ist auch richtig: Die zweite Kiste kann denselben Titan-Waffenskin für eine andere Waffe geben (Skins je Waffe seit 0.45).
    const arm=await p.evaluate(()=>{const P=__T.PROG;P.coins=59999;P.gems=249;document.querySelector('#gTabs button.on').click();const b=[...document.querySelectorAll('.gemshop.titan .gso')],aus=b.map(x=>x.disabled);const v={c:P.coins,g:__T.gems()};b.forEach(x=>{x.disabled=false;x.click()});
      return{aus,vor:v,nach:{c:P.coins,g:__T.gems()},box:document.querySelector('#box').classList.contains('on'),habe:document.querySelector('.gemshop.titan .hint').innerText.match(/(\d+) von 10/)[1]|0}});
-   check(arm.aus.every(x=>x)&&arm.vor.c===arm.nach.c&&arm.vor.g===arm.nach.g&&!arm.box&&arm.habe>=2,'Zu wenig Geld: Knöpfe sind gesperrt, es wird nichts abgezogen; der Zähler „Du hast x von 10“ zählt mit',arm);
+   check(arm.aus.every(x=>x)&&arm.vor.c===arm.nach.c&&arm.vor.g===arm.nach.g&&!arm.box&&arm.habe>=1,'Zu wenig Geld: Knöpfe sind gesperrt, es wird nichts abgezogen; der Zähler „Du hast x von 10“ zählt mit',arm);
    check(t.errs.length===0,'keine Fehler',t.errs.slice(0,3));await t.close()}
   {const t=await L.open({patch:s=>s.replace('window.__T={','window.__T={boxCount,'),ls:save({boxes:{b:1,t:1}})});await L.toMenu(t);await t.p.waitForTimeout(400);const p=t.p;
    const v=await p.evaluate(()=>__T.boxCount());

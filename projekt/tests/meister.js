@@ -56,7 +56,7 @@ const idx=(W,n)=>W.findIndex(s=>s.n===n);
   {const t=await L.open({patch:PT,ls:save({st:{wk_glock:160,wh_glock:20}})});await L.toMenu(t);const p=t.p;
    check(await L.start(t,'dm'),'Deathmatch startet');
    const r=await p.evaluate(()=>{const G=__T.G(),P=__T.PROG,MP=__T.MP;const Q=MP.bpQ();if(Q&&Q.ids)Q.done=Q.ids.slice();
-     const run=(w,o)=>{G.ms=Object.assign(__T.MS(),{k:0,hs:0,r:0,d:500,bs:0},o||{},{w});const R=__T.award();return R};
+     const run=(w,o)=>{G.ms=Object.assign(__T.MS(),{k:0,hs:0,r:0,d:500,bs:0,t:300},o||{},{w});const R=__T.award();return R};
      const a={};let R=run({1:{k:150,hs:5,d:900}});a.gold=(R.msu||[]).map(m=>m.wi+':'+m.n);a.v=(P.own.v||[]).includes(1000+44*32+1);a.wk=P.st.wk_glock;
      MP.rw(R);a.chip=(document.querySelector('#endR .msu')||{}).textContent||'';
      R=run({});a.leer=(R.msu||[]).length;

@@ -113,6 +113,15 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
   Zählung im Match (`G.ms`): `hs` Kopfschüsse, `cr` kritische Treffer, `cs`/`bs` laufende und beste Serie, `w` je Waffe (`msKill`, `msHit`). Online meldet Ereignis 2 Kopfschuss und Waffe (Felder 6 und 7),
   Ereignis 3 eine Bitmaske (1 krit, 2 Kopf, 4 Waffe) und die Waffe; im Zombie-Modus bekommt der Gast seine Kopfschüsse über Feld 33 des Schnappschusses.
   Ergebnisbildschirm `renderRewards0`: Zeitplan in `rwTimers`, Tippen springt ans Ende (`rwFin`), „Revanche“/„Menü“ beenden ihn (`rwStop`). Geprüft in `tests/fortschritt.js`.
+- Fortschritt 3.0 (seit 0.52): Ein Match ist nur „gewertet“ (`cnt` in `awardMatch`), wenn es mindestens `MINT` = 60 s gedauert hat (Spielzeit `G.ms.t`, läuft in `step` mit) UND man mitgespielt hat
+  (Abschuss, 100 Schaden, Raketenkrieg-Ziel oder überstandene Zombie-Runde). Nur gewertete Matches geben Coins, Sieg-Bonus, Kisten, Match-/Sieg-Zähler, Spielart-Punkte und Medaillen.
+  **Tests, die `award()` oder `showEnd` aufrufen, setzen deshalb `ms.t` (z. B. 300)** – sonst gibt es 0 Coins. Medaille = Leistung je Minute (`medOf`, Schwellen `MEDT0`/`MEDT`, Coin-Bonus `MEDB`, Spielart-Punkte `MEDP`).
+  Meisterschaft je Spielart: Punkte in `PROG.st.gp_<Spielart>` (`GMK` = die sieben Spielarten), Stufen in `PROG.gm` (`GMT`, `gmCheck` nach jedem Match, beim Start und nach dem Abgleich – jede Belohnung genau einmal;
+  `mergeProg` nimmt je Spielart die höhere Stufe; alte Spielstände rechnet `sanProg` einmal um, Marke `PROG.gpm`). Erfolge: `ACH` hat 76 Stufen in 22 Reihen (gebaut mit `T(tr,k,ds,L)`; Felder `tr` Reihe, `ti` Stufe, `g` Juwelen, `b` Kiste);
+  die 18 alten Kennungen bleiben, neue Reihen und Stufen nur hinten anhängen (Besitz hängt an der Kennung `id`). Rekorde in `PROG.st` (`RECS`), Medaillen `md_1`–`md_4`, Siegesserie `ws`/`wsB`, Spielzeit `sec`.
+  Fenster „Fortschritt“ (`#prog`): erster Reiter „Übersicht“ (`renderCareer`), Erfolge je Reihe mit Strichen. Beim Start trägt das Spiel Erreichtes nach und zeigt dafür EINE Meldung. Die Zeile `.pf-n` in der Profilkarte
+  steht am PC bei niedrigem Fenster einzeilig oder fehlt (die linke Spalte muss ohne Rollen ins Bild passen, `tests/anzeige.js` Abschnitt 6). Neue Texte brauchen einen Eintrag in `I18N_EN` (Block „0.52: Fortschritt“).
+  Geprüft in `tests/karriere.js`; bei Änderungen an Belohnungen zusätzlich `tests/belohnung.js`, `tests/fortschritt.js`, `tests/meister.js`, `tests/modi.js`, `tests/wochen.js`, an der Anzeige `tests/anzeige.js`.
 - Waffenskins je Waffe (seit 0.45): `PROG.own.w` = Skins für alle Waffen (alles vor 0.45, Pass, Prestige, Level, „Dunkle Materie“), `PROG.own.v` = Skins für eine Waffe, gespeichert als
   `wvEnc(s,wi)` = `WVB` + s × `WVN` + Waffen-Nr. (`wvS`, `wvW`; Waffen-Nr. = Stelle in `WPN`, darum `WPN` nur hinten erweitern). Kisten, Tagesshop und Titan-Kiste binden einen Skin erst beim Ziehen an eine Waffe (`wvMat`).
   Gewählt wird je Waffe in `opt.wskw` (Waffen-id → Skin), sonst gilt `opt.wsk` (`wskFor`). Für Mitspieler: `p.ws` allgemein, `p.wsm` Abweichungen je Waffe, `p.wsx` vom Spiel erzwungen (Zombies) – immer über `wsOf(p,wi)`.
