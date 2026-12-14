@@ -7,6 +7,7 @@ local UIS = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 local Netz = require(RS.Shared.Netz)
 local D: any = require(RS.Shared.Daten)
+local RD: any = require(RS.Shared.RaketenDaten)
 local Gui = require(script.Parent.Gui)
 local Waffe = require(script.Parent.Waffe)
 
@@ -105,6 +106,22 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.granate(e.von, e.nach, tonumber(e.sek) or 1) end
 	elseif art == "blitz" then
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(159, 232, 255)) end
+	elseif art == "rkStart" then
+		Waffe.rakete(e)
+	elseif art == "rkWeg" then
+		Waffe.raketeWeg(e.id)
+		if typeof(e.pos) == "Vector3" then Waffe.explosion(e.pos, 6) end
+	elseif art == "rkEinschlag" then
+		Waffe.raketeWeg(e.id)
+		if typeof(e.pos) == "Vector3" then Waffe.explosion(e.pos, tonumber(e.r) or 15) end
+	elseif art == "rkFeuer" then
+		if typeof(e.pos) == "Vector3" then Waffe.brandfeld(e.pos, tonumber(e.r) or 20, tonumber(e.sek) or 10) end
+	elseif art == "rkFlak" then
+		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(255, 231, 160)) end
+	elseif art == "rkKern" then
+		Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
+	elseif art == "schrott" then
+		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, "+" .. tostring(e.n) .. " Schrott", Color3.fromRGB(255, 210, 58)) end
 	elseif art == "stoss" then
 		-- Rückstoß-Fähigkeit eines Gegners: Die eigene Figur bewegt nur der eigene Rechner
 		local _, _, wurzel = Waffe.figur()
@@ -147,11 +164,19 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		return
 	end
 	if verarbeitet or UIS:GetFocusedTextBox() then return end
-	if k == Enum.KeyCode.B then
+	if k == Enum.KeyCode.B or k == Enum.KeyCode.DPadDown then
 		if Gui.stand and Gui.stand.modus == "zm" and Gui.stand.phase == "spiel" then
 			Gui.menu(true, "zmshop")
 			Waffe.feuert = false
+		elseif Gui.stand and Gui.stand.modus == "rk" and Gui.stand.phase == "spiel" then
+			-- Raketenkrieg: Basis-Menü auf und zu
+			Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+			Waffe.feuert = false
 		end
+		return
+	end
+	if k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonY then
+		if imSpiel() and Gui.stand.modus == "rk" then Netz.holen("Aktion"):FireServer("rkBenutzen") end
 		return
 	end
 	if not imSpiel() then return end
@@ -208,16 +233,44 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 		Waffe.nachladen()
 	end, menueUmschalten, function()
 		duckenAn(not ducken)
+	end, function()
+		Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+		Waffe.feuert = false
+	end, function()
+		if imSpiel() then Netz.holen("Aktion"):FireServer("rkBenutzen") end
 	end)
 end
 
 -- ---------- Jedes Bild ----------
 local letzteFigur: Model? = nil
+local hinweisAb = 0
+-- Raketenkrieg: Was macht die Taste E hier? (Waffenständer in der Nähe, sonst Heilen am eigenen Kern)
+local function rkHinweis(wurzel: BasePart?): string
+	local s = Gui.stand
+	if not s or s.modus ~= "rk" or s.phase ~= "spiel" or not s.rk or not wurzel then return "" end
+	local m = D.RAKETENKARTE
+	local nah = RD.STAENDER_NAH / D.MASS
+	for _, q in RD.STAENDER do
+		local pos = Vector3.new(q.x / D.MASS - m.w / 2, 0, q.y / D.MASS - m.h / 2)
+		if Vector3.new(wurzel.Position.X - pos.X, 0, wurzel.Position.Z - pos.Z).Magnitude < nah then
+			local W = RD.STAENDER_WAFFEN[q.k + 1]
+			return "E: " .. D.WAFFEN[W.wi + 1].n .. " kaufen – " .. W.p .. " Schrott"
+		end
+	end
+	if s.rk.heilen == "" then return "E: Heilen – " .. s.rk.heilPreis .. " Schrott" end
+	return ""
+end
 RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
-	local c, hum, _ = Waffe.figur()
+	local c, hum, wurzel0 = Waffe.figur()
 	local aktiv = imSpiel()
+	Waffe.raketenBild(if Gui.stand and Gui.stand.rk then Gui.stand.rk.team else nil)
+	if os.clock() >= hinweisAb then
+		hinweisAb = os.clock() + 0.3
+		Gui.rkHinweis(if aktiv then rkHinweis(wurzel0) else "")
+		if not Gui.stand or Gui.stand.modus ~= "rk" or Gui.stand.phase == "pause" then Waffe.raketenWeg() end
+	end
 	if c and hum then
 		if c ~= letzteFigur then
 			letzteFigur = c

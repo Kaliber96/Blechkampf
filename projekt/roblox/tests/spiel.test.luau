@@ -31,10 +31,10 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "Regeln", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "Regeln", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Karten", "Spielstand", "Kampf" } do modul("server/" .. n, sv) end
+for _, n in { "Karten", "Spielstand", "Kampf", "Raketen" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
 for _, n in { "Gui", "Waffe" } do modul("client/" .. n, cl) end
@@ -467,6 +467,405 @@ local function klassik(k: any)
 	Waffe.granate = alt
 end
 
+-- Raketenkrieg (R-0.5): Preise, Schaden und Zeiten wie im Browser-Spiel
+local rkStarts = 0
+local function raketen(k: any): boolean
+	local RKs = geladen["server/Raketen"]
+	local RD = geladen["shared/RaketenDaten"]
+	local Waffe = geladen["client/Waffe"]
+	local E = 1 / D.MASS
+	local V3 = M.Vector3
+	local function ruhe()
+		for _, f in Kampf.liste do
+			if f ~= k then f.stunBis = M.jetzt() + 9999 end
+			if f.rk then f.rk.kaufAb = M.jetzt() + 9999 end
+		end
+	end
+	ruhe()
+	M.lauf(0.3)
+	local my, es = RKs.seiten[k.team + 1], RKs.seiten[2 - k.team]
+	local bots, freund, feind = 0, nil, nil
+	local nurBlaster, start300, teamA, teamB = true, true, 0, 0
+	for _, f in Kampf.liste do
+		if f.wi ~= 1 then nurBlaster = false end
+		if f.schrott < 300 or f.schrott > 320 then start300 = false end
+		if f.team == 0 then teamA += 1 else teamB += 1 end
+		if f.bot then
+			bots += 1
+			if f.team == k.team then freund = f else feind = f end
+		end
+	end
+	if not feind or not freund then return false end
+	pruefe("Raketenkrieg: Karte Raketenfeld, 3 gegen 3, alle mit dem Blaster und 300 Schrott", standLetzt.karte == "Raketenfeld" and teamA == 3 and teamB == 3 and nurBlaster and start300 and bots == 4, teamA .. " gegen " .. teamB .. " auf " .. tostring(standLetzt.karte) .. ", Bots " .. bots .. ", Blaster " .. tostring(nurBlaster) .. ", Schrott " .. k.schrott .. "/" .. feind.schrott)
+	pruefe("Raketenkrieg: zwei Kerne mit je 7.500 Leben, Spielzeit 12 Minuten", my and es and my.hp == 7500 and es.hp == 7500 and standLetzt.rest > 700 and standLetzt.rest <= 720, standLetzt.rest)
+	if not my or not es or not feind or not freund then return false end
+	local hier = k.wurzel.Position
+	pruefe("Raketenkrieg: Start in der eigenen Basis", V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude < 16 and M.blockiert(hier.X, hier.Z) == false, math.floor(V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude) .. " Studs vom Kern")
+	local function zahl(s: any, art: number): number
+		local n = 0
+		for _, q in s.slots do
+			if q.b and q.b.art == art then n += 1 end
+		end
+		return n
+	end
+	local function kauf(was: number)
+		Aktion:FireServer("rkKauf", was)
+	end
+	-- warten, bis keine Rakete mehr fliegt und kein Brandfeld mehr brennt (sonst fällt ein Nachzügler in die nächste Messung)
+	local function landen()
+		local n = 0
+		while (#RKs.raketen > 0 or #RKs.schuesse > 0 or #RKs.feuer > 0) and n < 300 do
+			M.lauf(0.1)
+			n += 1
+		end
+	end
+	-- Einkommen: 5 Schrott pro Sekunde
+	local s0, t0 = k.schrott, M.jetzt()
+	M.lauf(10)
+	pruefe("Einkommen: 5 Schrott pro Sekunde", math.abs((k.schrott - s0) - 5 * (M.jetzt() - t0)) <= 2, (k.schrott - s0) .. " in " .. (M.jetzt() - t0) .. " s")
+	pruefe("Anzeige: Schrott und beide Kerne stehen auf dem Bildschirm", string.find(Gui.schrottText.Text, "Schrott", 1, true) ~= nil and standLetzt.rk ~= nil and standLetzt.rk.seiten[1].hp == 7500 and standLetzt.rk.team == k.team, Gui.schrottText.Text)
+	-- Bauen
+	k.schrott = 100
+	kauf(0)
+	pruefe("Zu wenig Schrott: kein Bauwerk", zahl(my, 1) == 0 and k.schrott == 100)
+	k.schrott = 5000
+	kauf(0)
+	local turm = my.slots[1].b
+	pruefe("Geschützturm: 250 Schrott, 300 Leben, steht vorn und ist ein festes Hindernis", k.schrott == 4750 and turm ~= nil and turm.art == 1 and turm.hp == 300 and M.blockiert(turm.pos.X, turm.pos.Z) and Karten.geradeFrei(turm.pos + V3.new(-12, 0, 0), turm.pos + V3.new(12, 0, 0)) == false, k.schrott)
+	kauf(1)
+	kauf(2)
+	kauf(3)
+	kauf(3)
+	pruefe("Abwehr 300, Schild 450, zwei Pressen je 250: zusammen 1.250", k.schrott == 3500 and zahl(my, 2) == 1 and zahl(my, 3) == 1 and zahl(my, 4) == 2, k.schrott)
+	pruefe("Schrottpressen: +3 Schrott pro Sekunde je Presse – nur für den Besitzer", RKs.einkommen(k) == 11 and RKs.einkommen(freund) == 5, RKs.einkommen(k))
+	kauf(3)
+	pruefe("Höchstens 2 Pressen", zahl(my, 4) == 2 and k.schrott == 3500 and RKs.warum(k, 3) == "voll")
+	kauf(2)
+	pruefe("Höchstens 1 Schildgenerator", zahl(my, 3) == 1 and RKs.warum(k, 2) == "voll")
+	kauf(0)
+	pruefe("Sechs Bauplätze: danach ist kein Platz mehr", zahl(my, 1) == 2 and RKs.warum(k, 1) == "platz" and k.schrott == 3250, RKs.warum(k, 1))
+	-- Ausbau
+	pruefe("Ausbau geht nur, wenn das Bauwerk steht", RKs.warum(feind, 20) == "keins")
+	kauf(23)
+	local presse = nil
+	for _, q in my.slots do
+		if q.b and q.b.art == 4 then presse = q.b end
+	end
+	pruefe("Presse Stufe 2: 350 Schrott, +5 je Presse, 420 Leben", k.schrott == 2900 and RKs.einkommen(k) == 15 and presse.mhp == 420 and presse.hp == 420, RKs.einkommen(k))
+	kauf(23)
+	kauf(23)
+	pruefe("Presse Stufe 3: 550 Schrott, +7 je Presse, dann ist Schluss", k.schrott == 2350 and RKs.einkommen(k) == 19 and RKs.warum(k, 23) == "voll", k.schrott)
+	-- Schild
+	my.shPause = 0
+	my.sh = 0
+	M.lauf(10)
+	pruefe("Schild: lädt 30 pro Sekunde", my.sh >= 270 and my.sh <= 310, my.sh)
+	M.lauf(12)
+	pruefe("Schild: voll bei 600", my.sh == 600, my.sh)
+	RKs.kernSchaden(my, 500, feind)
+	pruefe("Schild fängt Schaden am Kern ab", my.sh == 100 and my.hp == 7500, my.sh)
+	RKs.kernSchaden(my, 300, feind)
+	pruefe("Was der Schild nicht schafft, trifft den Kern; je 100 Schaden 1 Punkt", my.sh == 0 and my.hp == 7300 and feind.punkte == 2, my.hp .. " / " .. feind.punkte)
+	M.lauf(4)
+	pruefe("Schild: nach einem Treffer 6 s Pause", my.sh == 0, my.sh)
+	M.lauf(3)
+	pruefe("Schild: lädt danach wieder", my.sh > 0, my.sh)
+	-- Reparatur
+	local vorRep = k.schrott
+	kauf(4)
+	pruefe("Reparatur: 350 Schrott, Kern +500 (höchstens voll)", my.hp == 7500 and vorRep - k.schrott >= 350 - 20 and vorRep - k.schrott <= 350, vorRep - k.schrott)
+	my.hp = 6000
+	kauf(4)
+	pruefe("Reparatur: erst nach 30 s wieder", my.hp == 6000 and RKs.warum(k, 4) == "warte")
+	my.hp = 7500
+	-- Raketen
+	local gezeichnet = 0
+	for _ in Waffe.raketen do gezeichnet += 1 end
+	k.schrott, k.punkte = 5000, 0
+	kauf(5)
+	local r1 = RKs.raketen[1]
+	M.lauf(0.2)
+	local jetztGez = 0
+	for _ in Waffe.raketen do jetztGez += 1 end
+	pruefe("Spatz: 150 Schrott, startet am eigenen Silo, fliegt zum Kern des Gegners, beim Spieler zu sehen", k.schrott >= 4850 and k.schrott <= 4860 and r1 ~= nil and r1.nach == es.i and (r1.p0 - my.silo).Magnitude < 0.01 and V3.new(r1.p1.X - es.pos.X, 0, r1.p1.Z - es.pos.Z).Magnitude <= 70 * E + 0.01 and jetztGez == gezeichnet + 1, k.schrott)
+	M.lauf(3)
+	local hoch = R.rkOrt(r1.p0, r1.p1, r1.T, r1.t)
+	pruefe("Flugbahn: erst senkrecht hoch, dann im Bogen", hoch.Y > 520 * E, math.floor(hoch.Y) .. " Studs hoch nach 3 s")
+	M.lauf(3.3)
+	gezeichnet = 0
+	for _ in Waffe.raketen do gezeichnet += 1 end
+	pruefe("Spatz: Einschlag nach 6 s, 260 Schaden am Kern, 2 Punkte", es.hp == 7240 and #RKs.raketen == 0 and k.punkte == 2 and gezeichnet == 0, es.hp)
+	-- Abwehr: mit sicherem Treffer fängt sie den Spatz ab, die Tarnkappe sieht sie zu spät, der Schwarm überlastet sie
+	feind.schrott = 9999
+	RKs.kaufen(feind, 1)
+	local trefferAlt = RD.ABWEHR_TREFFER
+	RD.ABWEHR_TREFFER = { 1, 1, 1 }
+	landen()
+	es.hp = 7500
+	kauf(5)
+	M.lauf(6.5)
+	pruefe("Raketenabwehr: fängt den Spatz ab (Treffer hier fest auf 100 % gestellt)", es.hp == 7500 and #RKs.raketen == 0 and zahl(es, 2) == 1, es.hp)
+	kauf(10)
+	M.lauf(7.5)
+	pruefe("Tarnkappe: Abwehr sieht sie erst im letzten Fünftel – 600 Schaden kommen an", es.hp == 6900, es.hp)
+	landen()
+	es.hp = 7500
+	kauf(7)
+	M.lauf(0.2)
+	local schwarm = #RKs.raketen
+	M.lauf(9)
+	pruefe("Schwarm: 6 Raketen, die Abwehr schafft nicht alle", schwarm == 6 and es.hp <= 7500 - 3 * 75 and es.hp >= 7500 - 6 * 150, schwarm .. " Raketen, Kern " .. es.hp)
+	-- EMP
+	landen()
+	es.hp = 7500
+	RD.ABWEHR_TREFFER = { 0, 0, 0 }
+	kauf(8)
+	M.lauf(6.3)
+	pruefe("EMP: kein Schaden, Abwehr des Gegners liegt 12 s lahm", es.hp == 7500 and es.emp > 11 and es.emp <= 12, es.emp)
+	RD.ABWEHR_TREFFER = { 1, 1, 1 }
+	kauf(5)
+	M.lauf(6.4)
+	pruefe("EMP: solange trifft auch ein Spatz", es.hp == 7240, es.hp)
+	RD.ABWEHR_TREFFER = { 0, 0, 0 }
+	-- Titan, Magnet, Inferno
+	landen()
+	es.hp, es.emp = 7500, 0
+	k.schrott = 9000
+	kauf(9)
+	M.lauf(13.3)
+	pruefe("Titan: 1.500 Schrott, 13 s Flug, 2.200 Schaden", es.hp == 5300 and k.schrott >= 7500 and k.schrott < 8000, es.hp .. " / " .. k.schrott)
+	landen()
+	es.hp = 7500
+	for _, f in Kampf.liste do
+		if f.team == es.i then f.schrott = 1200 end
+	end
+	k.schrott = 1000
+	kauf(13)
+	M.lauf(7.3)
+	local geklaut = 0
+	for _, f in Kampf.liste do
+		if f.team == es.i then geklaut += 1200 - f.schrott end
+	end
+	pruefe("Magnet: klaut jedem Gegner die Hälfte (höchstens 500) – 3 Gegner, 1.500 Schrott", es.hp == 7380 and geklaut >= 1500 - 3 * 45 and geklaut <= 1500 and k.schrott >= 1000 - 400 + 1500, geklaut .. " geklaut, ich " .. k.schrott)
+	landen()
+	es.hp = 7500
+	local flak = nil
+	feind.schrott = 2000
+	if zahl(es, 2) == 0 then RKs.kaufen(feind, 1) end
+	for _, q in es.slots do
+		if q.b and q.b.art == 2 then flak = q.b end
+	end
+	es.emp = 0
+	local flakVor = flak.hp
+	kauf(12)
+	M.lauf(8.3)
+	local nachEinschlag = es.hp
+	M.lauf(11)
+	pruefe("Inferno: 220 beim Einschlag, dann 10 s Brand mit 55 pro Sekunde am Kern", nachEinschlag <= 7280 and nachEinschlag >= 7280 - 30 and es.hp <= 7280 - 520 and es.hp >= 7280 - 550, nachEinschlag .. " → " .. es.hp)
+	pruefe("Inferno: Bauwerke im Brandfeld nehmen 16 pro Sekunde, Raketen 40 % ihres Schadens", flak.hp < flakVor - 150 and flak.hp > 0, flakVor .. " → " .. flak.hp)
+	RD.ABWEHR_TREFFER = trefferAlt
+	pruefe("Robo-Kapsel: in der Roblox-Fassung noch nicht zu kaufen", RKs.warum(k, 11) == "aus")
+	-- Belohnungen
+	local sVor, pVor = k.schrott, k.punkte
+	RKs.bauSchaden(flak, 9999, k)
+	pruefe("Bauwerk mit der Waffe zerstört: 150 Schrott, 2 Punkte, Bauplatz wieder frei", k.schrott - sVor >= 150 and k.schrott - sVor <= 160 and k.punkte == pVor + 2 and zahl(es, 2) == 0 and M.blockiert(flak.pos.X, flak.pos.Z) == false, k.schrott - sVor)
+	-- Mit der Waffe auf den Kern: Schaden nur beim Gegner
+	local function vorKern(s: any, weit: number): any
+		for _, w in { 0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1 } do
+			local p = s.pos + V3.new(math.cos(s.f + w), 0, math.sin(s.f + w)) * weit
+			if Karten.frei(p.X, p.Z, 2) and not M.blockiert(p.X, p.Z) then return V3.new(p.X, 3.2, p.Z) end
+		end
+		return s.pos + V3.new(math.cos(s.f), 0, math.sin(s.f)) * weit + V3.new(0, 3.2, 0)
+	end
+	local function schiessenAuf(s: any)
+		Kampf.aufstellen(k, vorKern(s, 15))
+		k.schutzBis = 0
+		Gui.menu(nil)
+		M.lauf(0.2)
+		for _ = 1, 20 do
+			cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + V3.new(0, 1.5, 0), s.pos + V3.new(0, 4, 0))
+			taste(true, M.Enum.UserInputType.MouseButton1)
+			M.lauf(0.1)
+		end
+		taste(false, M.Enum.UserInputType.MouseButton1)
+	end
+	landen()
+	es.hp, es.sh = 7500, 0
+	schiessenAuf(es)
+	pruefe("Blaster auf den Kern des Gegners: voller Waffenschaden (18 je Schuss)", es.hp < 7500 and (7500 - es.hp) % 18 == 0, 7500 - es.hp)
+	my.hp, my.sh, my.shPause = 7500, 0, 99
+	schiessenAuf(my)
+	pruefe("Der eigene Kern nimmt keinen Schaden", my.hp == 7500, my.hp)
+	my.shPause = 0
+	-- Rakete abschießen
+	feind.schrott = 2000
+	RD.ABWEHR_TREFFER = { 0, 0, 0 } -- die eigene Abwehr soll hier nicht dazwischenfunken
+	RKs.kaufen(feind, 5)
+	local rr = RKs.raketen[1]
+	local sVor2 = k.schrott
+	local getroffen, hoehe = false, 0
+	for _ = 1, 80 do
+		M.lauf(0.1)
+		if not rr or rr.tot then break end
+		local pos = R.rkOrt(rr.p0, rr.p1, rr.T, rr.t)
+		local auge = k.wurzel.Position + V3.new(0, 1.45, 0)
+		if rr.t > 0 and pos.Y <= 950 * E and (pos - auge).Magnitude < k.werte.reichweite and Kampf.sicht(auge, pos) and M.jetzt() - k.letzterSchuss > 0.5 and k.ammo > 0 then
+			hoehe = pos.Y
+			sVor2 = k.schrott
+			Netz.holen("Schuss"):FireServer({ { pos = pos, rak = rr.id } })
+			getroffen = true
+			break
+		end
+	end
+	M.lauf(0.2)
+	RD.ABWEHR_TREFFER = trefferAlt
+	pruefe("Tief fliegende Rakete abschießen: 40 Schrott, kein Schaden am Kern", getroffen and rr.tot and #RKs.raketen == 0 and k.schrott - sVor2 >= 40 and k.schrott - sVor2 <= 40 + 12 and my.hp == 7500, "getroffen=" .. tostring(getroffen) .. " in " .. math.floor(hoehe) .. " Studs Höhe, Schrott +" .. (k.schrott - sVor2))
+	M.lauf(3)
+	-- Heilen am eigenen Kern (Taste E)
+	Kampf.aufstellen(k, vorKern(my, 9))
+	Gui.menu(nil)
+	k.hp = 40
+	k.hum.Health = 40
+	k.schrott = 500
+	M.lauf(1.4)
+	pruefe("Hinweis am eigenen Kern: E heilt für 60 Schrott", Gui.hinweisText.Text == "E: Heilen – 60 Schrott", Gui.hinweisText.Text)
+	local vorHeil = k.schrott
+	taste(true, nil, M.Enum.KeyCode.E)
+	M.lauf(0.2)
+	pruefe("Heilen: 1 Schrott je fehlendem Lebenspunkt", k.hp == 100 and vorHeil - k.schrott >= 60 - 8 and vorHeil - k.schrott <= 60, vorHeil - k.schrott)
+	k.hp = 95
+	pruefe("Heilen: danach 10 s Pause, mindestens 20 Schrott", RKs.heilGrund(k) == "warte" and R.rkHeilPreis(5) == 20)
+	-- Waffenständer (Taste E)
+	local st, sd = nil, 1e9
+	for _, q in RKs.staender do
+		local d = (q.pos - my.pos).Magnitude
+		if d < sd then st, sd = q, d end
+	end
+	Kampf.aufstellen(k, st.pos + V3.new(2, 3.2, 0))
+	Gui.menu(nil)
+	k.schrott = 500
+	M.lauf(0.6)
+	local name = D.WAFFEN[st.wi].n
+	pruefe("Waffenständer in der Basis: Hinweis mit Waffe und Preis", st.p == 150 and Gui.hinweisText.Text == "E: " .. name .. " kaufen – 150 Schrott", Gui.hinweisText.Text)
+	local vorKauf = k.schrott
+	taste(true, nil, M.Enum.KeyCode.E)
+	M.lauf(0.3)
+	pruefe("Waffenständer: Waffe gekauft und in der Hand (auch beim Spieler)", k.wi == st.wi and vorKauf - k.schrott >= 150 - 12 and vorKauf - k.schrott <= 150 and Waffe.wi == st.wi, name .. ", Schrott -" .. (vorKauf - k.schrott) .. ", wi " .. k.wi .. "/" .. tostring(Waffe.wi))
+	local tode = k.t
+	Kampf.tot(k, feind, false)
+	pruefe("Abschuss: 50 Schrott für den Gegner", feind.schrott >= 2000 - 150 + 50 and feind.schrott <= 2000 - 150 + 50 + 110, feind.schrott)
+	M.lauf(4.5)
+	local nochTot = not k.lebt
+	M.lauf(1)
+	pruefe("Nach 5 s wieder da: in der eigenen Basis, mit dem Blaster", nochTot and k.lebt and k.t == tode + 1 and k.wi == 1 and V3.new(k.wurzel.Position.X - my.pos.X, 0, k.wurzel.Position.Z - my.pos.Z).Magnitude < 16, "wi=" .. k.wi)
+	-- Geschützturm schießt auf Gegner in der Nähe
+	local ziel = nil
+	for _, w in { 0, 0.8, -0.8, 1.6, -1.6, 2.4, 3.1 } do
+		local p = turm.pos + V3.new(math.cos(my.f + w), 0, math.sin(my.f + w)) * 12
+		if Karten.frei(p.X, p.Z, 2) and Kampf.sicht(turm.pos + V3.new(0, turm.hoch + 0.4, 0) + V3.new(p.X - turm.pos.X, 0, p.Z - turm.pos.Z).Unit * (RD.BAUWERKE[1].w * E * 0.75), V3.new(p.X, 4.4, p.Z)) then
+			ziel = V3.new(p.X, 3.2, p.Z)
+			break
+		end
+	end
+	Kampf.aufstellen(feind, ziel or (turm.pos + V3.new(12, 3.2, 0)))
+	feind.stunBis = M.jetzt() + 9999
+	M.lauf(1)
+	pruefe("Geschützturm: lässt den Startschutz in Ruhe", feind.hp == 100, feind.hp)
+	feind.schutzBis = 0
+	M.lauf(2.1)
+	pruefe("Geschützturm: 6 Schaden alle 0,5 s auf Gegner in Sicht", feind.hp <= 100 - 18 and feind.hp >= 100 - 60 and (100 - feind.hp) % 6 == 0, feind.hp)
+	my.emp = 5
+	local hpVor = feind.hp
+	M.lauf(2)
+	pruefe("Geschützturm: schweigt, solange die Basis unter EMP steht", feind.hp == hpVor, feind.hp)
+	my.emp = 0
+	-- Funkturm in der Kartenmitte
+	local mitte = nil
+	for r = 3, 18 do
+		for w = 0, 7 do
+			local p = V3.new(math.cos(w * 0.8) * r, 3.2, math.sin(w * 0.8) * r)
+			if not mitte and Karten.frei(p.X, p.Z, 2) and not M.blockiert(p.X, p.Z) then mitte = p end
+		end
+	end
+	Kampf.aufstellen(feind, es.sp[1] + V3.new(0, 3.2, 0))
+	feind.stunBis = M.jetzt() + 9999
+	Kampf.aufstellen(k, mitte or V3.new(8, 3.2, 8))
+	local sVor3 = k.schrott
+	M.lauf(6)
+	local frueh = RKs.funk.o
+	M.lauf(1.6)
+	pruefe("Funkturm: allein im Kreis nach 7 s eingenommen, 100 Schrott sofort, +3 pro Sekunde fürs ganze Team", frueh == -1 and RKs.funk.o == k.team and k.schrott - sVor3 >= 100 + 7 * 19 and RKs.einkommen(freund) == 8 and RKs.einkommen(feind) == 5, "Schrott +" .. (k.schrott - sVor3))
+	-- Endspurt
+	local bisAlt = RKs.bis
+	RKs.bis = M.jetzt() + 200
+	local s4 = freund.schrott
+	M.lauf(5)
+	pruefe("Endspurt (letzte 4 Minuten): doppelter Schrott", RKs.endspurt() and math.abs((freund.schrott - s4) - 80) <= 6, freund.schrott - s4)
+	RKs.bis = bisAlt
+	pruefe("Vor dem Endspurt: einfacher Schrott", RKs.endspurt() == false)
+	-- Schrotthaufen
+	local h = RKs.haufen[1]
+	if h then
+		local sVor5 = k.schrott
+		Kampf.aufstellen(k, h.pos + V3.new(0, 3.2, 0))
+		M.lauf(0.3)
+		pruefe("Schrotthaufen: einsammeln gibt seinen Wert (45–85, an den leeren Basen 100–140)", table.find(RKs.haufen, h) == nil and k.schrott - sVor5 >= h.v and h.v >= 45 and h.v <= 140, h.v)
+	else
+		pruefe("Schrotthaufen: tauchen auf", false, #RKs.haufen)
+	end
+	-- Basis-Menü (Taste B): Knopf drücken kauft
+	Kampf.aufstellen(k, vorKern(my, 9))
+	Gui.menu(nil)
+	k.schrott = 2000
+	M.lauf(1.2)
+	taste(true, nil, M.Enum.KeyCode.B)
+	M.lauf(0.3)
+	local offen = Gui.menuOffen and Gui.reiter == "rkshop"
+	local knopf, anz = nil, 0
+	for _, x in pg:GetDescendants() do
+		if x.ClassName == "TextButton" and not rawget(x, "_weg") and type(x.Text) == "string" and string.find(x.Text, " Schrott", 1, true) then
+			anz += 1
+			if x.Text == RD.RAKETEN[2].p .. " Schrott" then knopf = x end
+		end
+	end
+	local vorStart = #RKs.raketen
+	local vorKlick = k.schrott
+	if knopf then knopf.Activated:Fire() end
+	M.lauf(0.3)
+	pruefe("Basis-Menü (Taste B): Liste mit Preisen, ein Klick startet die Rakete", offen and anz >= 8 and knopf ~= nil and #RKs.raketen == vorStart + 1 and vorKlick - k.schrott >= 450 - 15 and vorKlick - k.schrott <= 450, anz .. " Knöpfe mit Preis")
+	taste(true, nil, M.Enum.KeyCode.B)
+	M.lauf(0.2)
+	pruefe("Basis-Menü: Taste B schließt es wieder", Gui.menuOffen == false)
+	M.lauf(9.5)
+	-- Zeit um: die Basis mit mehr Leben (in Prozent) gewinnt, bei Gleichstand unentschieden
+	local a, b = RKs.seiten[1], RKs.seiten[2]
+	local ha, hb = a.hp, b.hp
+	a.hp, b.hp = 5000, 4000
+	local s1 = RKs.zeitUm()
+	a.hp, b.hp = 3000, 3000
+	local s2 = RKs.zeitUm()
+	a.hp, b.hp = ha, hb
+	RKs.vorbei, RKs.siegerTeam = false, nil
+	pruefe("Zeit um: mehr Leben im Kern gewinnt, Gleichstand ist unentschieden", s1 == 0 and s2 == nil)
+	fehlerZeigen("Raketenkrieg-Regeln")
+	-- Aufräumen: Basen neu, alle zurück an den Start
+	RKs.aufbauen(3, bisAlt, RKs.zeit)
+	for _, f in table.clone(Kampf.liste) do
+		RKs.dazu(f)
+		f.stunBis = 0
+		Kampf.aufstellen(f, RKs.startpunkt(f))
+		f.k, f.d, f.t, f.serie, f.bs, f.punkte, f.rkSchaden, f.rkPunkte = 0, 0, 0, 0, 0, 0, 0, 0
+	end
+	local altR = Waffe.rakete
+	Waffe.rakete = function(...)
+		rkStarts += 1
+		return altR(...)
+	end
+	M.lauf(0.3)
+	fehlerZeigen("Raketenkrieg-Neustart")
+	return true
+end
+
 -- Spielgefühl (R-0.2): Startschutz, Ducken, Rutschen, Rückstoß, Kopfschuss, Richtungsanzeige
 local gefuehlFertig = false
 local function gefuehl(k: any)
@@ -750,7 +1149,7 @@ local function festPruefen()
 end
 for _ = 1, 20 do
 	local offen = 0
-	for _, m in { "dm", "tdm", "gg", "bz", "kl", "zm" } do
+	for _, m in { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" } do
 		if not gespielt[m] then offen += 1 end
 	end
 	if offen == 0 then break end
@@ -804,6 +1203,46 @@ for _ = 1, 20 do
 		k = Kampf.von(ich)
 		t0 = M.jetzt()
 	end
+	-- Raketenkrieg: erst die Regeln einzeln, dann ein ganzes Match mit Bots beobachten
+	local rk = { bauten = { 0, 0 }, grund = { false, false }, min = { 1e9, 1e9 }, fertig = false, erzwungen = false, vorher = nil :: any }
+	if echt == "rk" then
+		taste(false, M.Enum.UserInputType.MouseButton1)
+		rk.fertig = raketen(k)
+		taste(true, M.Enum.UserInputType.MouseButton1)
+		k = Kampf.von(ich)
+		t0 = M.jetzt()
+	end
+	local function rkSehen()
+		local RKs = geladen["server/Raketen"]
+		if standLetzt.modus ~= "rk" or standLetzt.phase ~= "spiel" or not RKs.an then return end
+		for i, s in RKs.seiten do
+			local n, art = 0, {}
+			for _, q in s.slots do
+				if q.b then
+					n += 1
+					art[q.b.art] = true
+				end
+			end
+			rk.bauten[i] = math.max(rk.bauten[i], n)
+			if art[1] and art[2] and art[4] then rk.grund[i] = true end
+			if not s.raus then rk.min[i] = math.min(rk.min[i], s.hp) end
+		end
+		-- Fällt bis kurz vor Schluss kein Kern, bringt der Test einen zu Fall (so sind beide Enden geprüft: hier der Kern, oben die Zeit)
+		local f = Kampf.von(ich)
+		if not rk.erzwungen and not RKs.vorbei and RKs.rest() < 25 and f then
+			rk.erzwungen = true
+			local es = RKs.seiten[2 - f.team]
+			rk.vorher = { schrott = f.schrott, punkte = f.punkte, bauten = 0, team = f.team }
+			for _, q in es.slots do
+				if q.b then rk.vorher.bauten += 1 end
+			end
+			RKs.kernSchaden(es, 1e6, f)
+			rk.nachher = { schrott = f.schrott, punkte = f.punkte, raus = es.raus, bauten = 0, kern = es.modell.Parent }
+			for _, q in es.slots do
+				if q.b then rk.nachher.bauten += 1 end
+			end
+		end
+	end
 	local function klSehen()
 		local s = standLetzt
 		if s.modus ~= "kl" or s.phase ~= "spiel" then return end
@@ -844,11 +1283,12 @@ for _ = 1, 20 do
 		end
 	end
 	local schritt = 0
-	while standLetzt.phase == "spiel" and M.jetzt() - t0 < (if echt == "zm" then 240 elseif echt == "kl" then 3000 else 520) do
+	while standLetzt.phase == "spiel" and M.jetzt() - t0 < (if echt == "zm" then 240 elseif echt == "kl" then 3000 elseif echt == "rk" then 760 else 520) do
 		-- Zombies: Der Test-Spieler steht still; damit er mehrere Wellen sieht, hat er 150 s lang riesige Lebenspunkte
 		M.lauf(2, function()
 			zielen()
 			if echt == "kl" then klSehen() end
+			if echt == "rk" then rkSehen() end
 			if echt == "zm" and M.jetzt() - t0 >= 150 then
 				local f = Kampf.von(ich)
 				if f and f.hp > 1000 then f.hp = 100 end
@@ -920,6 +1360,20 @@ for _ = 1, 20 do
 			pruefe("Klassik: jeder bekommt je Runde eine Fähigkeit (Bots wählen selbst, ohne Tippen gilt nach 30 s die erste Karte)", passt and summe == kl.wahlen, summe .. " Fähigkeiten nach " .. kl.wahlen .. " Wahlen")
 			pruefe("Klassik: eigene Fähigkeiten stehen in der Anzeige", e1 ~= nil and string.find(kl.anzeige or "", e1.name, 1, true) ~= nil, kl.anzeige)
 		end
+		if echt == "rk" then
+			local RKs = geladen["server/Raketen"]
+			local name = if RKs.siegerTeam == 0 then "Team Rot" elseif RKs.siegerTeam == 1 then "Team Blau" else "Unentschieden"
+			pruefe("Raketenkrieg: Einzelprüfungen sind durchgelaufen", rk.fertig)
+			pruefe("Raketenkrieg: Bots bauen auf beiden Seiten Turm, Abwehr und Presse", rk.grund[1] and rk.grund[2], rk.bauten[1] .. " und " .. rk.bauten[2] .. " Bauwerke")
+			pruefe("Raketenkrieg: Bots starten Raketen, Kerne nehmen Schaden", rkStarts >= 6 and (rk.min[1] < 7500 or rk.min[2] < 7500), rkStarts .. " Raketen, Kerne zuletzt " .. math.floor(rk.min[1]) .. " und " .. math.floor(rk.min[2]))
+			pruefe("Raketenkrieg: endet mit einem Sieger-Team", RKs.vorbei and standLetzt.sieger == name and dauer < 740, name .. " nach " .. math.floor(dauer) .. " s")
+			if rk.erzwungen then
+				local v, nn = rk.vorher, rk.nachher
+				pruefe("Kern zerstört: 300 Schrott und 5 Punkte, alle Bauwerke der Seite weg, das andere Team gewinnt", nn.raus and nn.bauten == 0 and nn.kern == nil and nn.schrott - v.schrott == 300 and nn.punkte - v.punkte >= 5 and RKs.siegerTeam == v.team, "+" .. (nn.schrott - v.schrott) .. " Schrott, +" .. (nn.punkte - v.punkte) .. " Punkte")
+			else
+				pruefe("Kern zerstört: das andere Team gewinnt", (RKs.seiten[1].raus and RKs.siegerTeam == 1) or (RKs.seiten[2].raus and RKs.siegerTeam == 0), name)
+			end
+		end
 		if echt == "bz" then
 			local beste = 0
 			for _, e in standLetzt.tafel do beste = math.max(beste, e.punkte) end
@@ -940,7 +1394,7 @@ end
 local anzahl = 0
 for _ in gespielt do anzahl += 1 end
 pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
-pruefe("Alle sechs Spielarten gespielt", anzahl == 6, anzahl .. " Spielarten in " .. matches .. " Matches")
+pruefe("Alle sieben Spielarten gespielt", anzahl == 7, anzahl .. " Spielarten in " .. matches .. " Matches")
 pruefe("Spieler trifft und erzielt Abschüsse (Schaden kommt beim Server an)", abschuesse > 0 and schadenSumme > 0, abschuesse .. " Abschüsse, " .. math.floor(schadenSumme) .. " Schaden")
 pruefe("Bots und Zombies hängen kaum fest (höchstens 1 Fall je 100 Lauf-Sekunden)", festFaelle <= math.max(2, laufSekunden / 100), festFaelle .. " Fälle in " .. laufSekunden .. " Lauf-Sekunden")
 

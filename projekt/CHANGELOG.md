@@ -1,5 +1,21 @@
 # Änderungsprotokoll
 
+## Roblox-Fassung R-0.5 – Raketenkrieg (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
+
+**Anlass:** Kaliber96, Schritt 3 seiner Liste: „Fehlende Spielarten: erst Blitz, dann Klassik (Runden mit Fähigkeiten), dann Raketenkrieg. Regeln und Zahlen aus Blechduell.html übernehmen, nicht neu erfinden.“
+
+- **Neue Spielart Raketenkrieg** mit den Regeln des Browser-Spiels: 3 gegen 3 auf der Karte „Raketenfeld“, 12 Minuten, zwei Basen mit Kern (7.500 Leben), Start mit Blaster und 300 Schrott, 5 Schrott pro Sekunde (letzte 4 Minuten doppelt), Rückkehr nach 5 s in der eigenen Basis.
+- **Basis-Menü (Taste B, Controller Steuerkreuz runter, Handy Knopf „BASIS“):** 4 Bauwerke (Geschützturm 250, Raketenabwehr 300, Schildgenerator 450, Schrottpresse 250) auf 6 Bauplätzen, je 2 Ausbaustufen, Reparatur des Kerns (350 Schrott, +500, alle 30 s), 8 Raketen (Spatz, Hammer, Schwarm, EMP, Titan, Tarnkappe, Inferno, Magnet). Ist etwas nicht möglich, steht der Grund am Knopf.
+- **Raketen** steigen am eigenen Silo senkrecht auf und fliegen im Bogen zum Kern des Gegners (Flugzeit, Schaden, Radius, Leben je Rakete wie im Browser-Spiel). Die Abwehr schießt ab der halben Strecke, die Tarnkappe sieht sie erst im letzten Fünftel, EMP legt Abwehr, Türme und Schild 12 s lahm, Inferno hinterlässt ein Brandfeld, der Magnet klaut jedem Gegner die Hälfte seines Schrotts (höchstens 500). Tief fliegende Raketen kann man abschießen (+40 Schrott).
+- **Auf der Karte:** 16 Waffenständer (Taste E: Waffe bis zum nächsten Tod), Heilen am eigenen Kern (Taste E: 1 Schrott je Lebenspunkt, mindestens 20, alle 10 s), Funkturm in der Mitte (7 s allein im Kreis: 100 Schrott, +3 pro Sekunde fürs Team), Schrotthaufen zum Einsammeln.
+- **Bots** bauen zuerst Turm, Abwehr und Presse, sparen auf ihre nächste Rakete und laufen als Angreifer, Verteidiger oder Funkturm-Besetzer.
+- Alle Zahlen liest `tools/raketen.py` aus `Blechduell.html` und schreibt `src/shared/RaketenDaten.luau` (9 Raketen, 5 Bauwerke, 4 Basen, 16 Waffenständer, 44 Schrott-Stellen); die Karte „Raketenfeld“ (237 Bauteile) kommt über `tools/daten.py` in `Daten.luau`.
+- **Nicht dabei:** Robo-Kapsel mit Kampfrobotern, Versorgungsabwurf, Bots an Waffenständern, die Varianten 1 gegen 1, jeder gegen jeden und 6 Basen. **Abweichungen:** Der Geschützturm dreht sich sofort zum Ziel; Raketen, Kerne und Bauwerke sind einfache Blöcke.
+- **Beim Testen gefunden und behoben:** Der Geschützturm konnte nahe Gegner nicht treffen, weil sein Blick durch das eigene Gehäuse ging.
+- **Geprüft (außerhalb von Roblox):** strenge Befehlsprüfung ohne Meldung, 34 Regel-Prüfungen (5 neu), Ablauf-Test mit 63 neuen Prüfungen zum Raketenkrieg (58 einzeln, 5 am ganzen Match), volle Prüfung und 6 von 6 Wiederholungsläufen bestanden (187–259 Prüfungen je Lauf). In den Test-Matches fiel ein Kern jeweils nach 238–362 s; das Ende über die Zeit ist deshalb nur als Einzelprüfung abgedeckt. Eine erste Reihe hatte 3 von 5 Läufen grün – Ursache war der Test selbst (eine verspätete Schwarm-Rakete fiel in die nächste Messung), er wartet jetzt, bis alle Raketen gelandet sind.
+- **Nicht geprüft:** In Roblox selbst nie gestartet. Ob Raketenflug, Einschläge, Basis-Menü, Schild-Kugel und die große Karte dort richtig aussehen und flüssig laufen, zeigt erst Roblox Studio.
+- Fehlt weiter: Aufgaben, Kisten, Shop, Pass, Prestige, Blender-Modelle, Hüte, eigene Geräusche, Englisch.
+
 ## Roblox-Fassung R-0.4 – Klassik (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
 
 **Anlass:** Kaliber96, Schritt 3 seiner Liste: „Fehlende Spielarten: erst Blitz, dann Klassik (Runden mit Fähigkeiten), dann Raketenkrieg. Regeln und Zahlen aus Blechduell.html übernehmen, nicht neu erfinden.“

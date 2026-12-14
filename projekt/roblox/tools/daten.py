@@ -31,6 +31,10 @@ for i,s in enumerate(d['SKINS']):
     hs=[h6(c) for c in hexes(s['g'])]
     arm=d['SKARM'].get(str(i))
     skins.append({'n':s['n'],'bp':bool(s['bp']),'c1':hs[-1] if hs else None,'c2':hs[0] if hs else None,'arm':arm[0] if arm else None})
+# Raketenkrieg: die Karte „Raketenfeld“ (Fassung mit 4 Basen; die Maße sind im Spiel schon vergrößert)
+rm=[m for m in d['MAPS'] if m['rmap']][0]
+rk={'n':rm['n'],'th':rm['th'],'big':True,'rk':True,'w':r2(max(p[0]+p[2] for p in rm['parts'])),'h':r2(max(p[1]+p[3] for p in rm['parts'])),
+  'parts':[[r2(p[0]),r2(p[1]),r2(p[2]),r2(p[3]),r2(p[4]),r2(p[5])] for p in rm['parts']]}
 th={k:{'sky':v['sky'],'fog':v['fog'],'fn':v['fn'],'hemi':v['hemi'],'sun':v['sun'],'fc':v['fc'],'wc':v['wc'],'ground':v['ground'],'night':bool(v.get('night'))} for k,v in d['THEMES'].items()}
 wpn=[{'id':w['id'],'n':w['n'],'lv':w['lv'],'p':w['p'],'m':w['m'],'gg':bool(w.get('gg')),'rec':w['rec'],'info':w['info'],'d':w['d']} for w in d['WPN']]
 ach=[a for a in d['ACH'] if a['k'] in('kills','wins','matches','hs','lvl','dmg','zmK','zmBest','bestS')]
@@ -48,6 +52,7 @@ D.HELM = %s
 D.RAENGE = %s
 D.XP = %s
 D.KARTEN = %s
+D.RAKETENKARTE = %s
 D.WELTEN = %s
 D.SKINS = %s
 D.FARBEN = %s
@@ -59,7 +64,7 @@ D.DAILY = %s
 D.ZOMBIE = %s
 return D
 '''%(sys.argv[2] if len(sys.argv)>2 else '',SC,lua(wpn),lua(d['ATT']),lua(d['VEST']),lua(d['HELM']),lua(d['RANKS']),lua(d['xp'][1:]),
-     lua(maps),lua(th),lua(skins),lua(d['COLS']),lua(d['TEAMC']),lua(d['BOTPOOL']),lua(d['DIFF']),lua(ach),lua(d['dc']),
+     lua(maps),lua(rk),lua(th),lua(skins),lua(d['COLS']),lua(d['TEAMC']),lua(d['BOTPOOL']),lua(d['DIFF']),lua(ach),lua(d['dc']),
      lua([{'hp':1,'dmg':1,'sc':1,'pts':0,'n':'Schlurfer'},{'hp':.45,'dmg':.6,'sc':.68,'pts':0,'n':'Krabbler'},{'hp':5,'dmg':1.8,'sc':1.5,'pts':150,'n':'Koloss'},{'hp':.8,'dmg':1,'sc':1,'pts':20,'n':'Zünder'}]))
 p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','shared','Daten.luau')
 open(p,'w',encoding='utf-8').write(out.replace('},{','},\n{'))

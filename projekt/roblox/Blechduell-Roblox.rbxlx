@@ -1038,6 +1038,243 @@ D.KARTEN = {{n="Werkhalle",th="hall",big=false,w=125,h=70.31,parts={{29.69,14.06
 {82.81,10.19,3.12,3.12,0,15},
 {4.69,32.81,6.25,6.25,0,8.12},
 {114.06,32.81,6.25,6.25,0,8.12}}}}
+D.RAKETENKARTE = {n="Raketenfeld",th="desert",big=true,rk=true,w=437.56,h=273.5,parts={{129.69,67.19,25,20.31,8.25,11.88},
+{282.81,67.19,25,20.31,8.25,11.88},
+{129.69,185.94,25,20.31,8.25,11.88},
+{282.81,185.94,25,20.31,8.25,11.88},
+{61.25,0,2.5,36.75,0,8.12},
+{373.75,0,2.5,36.75,0,8.12},
+{61.25,236.75,2.5,36.75,0,8.12},
+{373.75,236.75,2.5,36.75,0,8.12},
+{61.25,48.44,2.5,12.19,0,8.12},
+{373.75,48.44,2.5,12.19,0,8.12},
+{61.25,212.81,2.5,12.19,0,8.12},
+{373.75,212.81,2.5,12.19,0,8.12},
+{0,58.12,8.06,2.5,0,8.12},
+{28.69,58.12,8.06,2.5,0,8.12},
+{8.06,58.12,20.62,2.5,0,1.88},
+{8.06,58.12,20.62,2.5,5.75,8.12},
+{400.81,58.12,8.06,2.5,0,8.12},
+{429.5,58.12,8.06,2.5,0,8.12},
+{408.88,58.12,20.62,2.5,0,1.88},
+{408.88,58.12,20.62,2.5,5.75,8.12},
+{0,212.81,8.06,2.5,0,8.12},
+{28.69,212.81,8.06,2.5,0,8.12},
+{8.06,212.81,20.62,2.5,0,1.88},
+{8.06,212.81,20.62,2.5,5.75,8.12},
+{400.81,212.81,8.06,2.5,0,8.12},
+{429.5,212.81,8.06,2.5,0,8.12},
+{408.88,212.81,20.62,2.5,0,1.88},
+{408.88,212.81,20.62,2.5,5.75,8.12},
+{48.44,58.12,12.81,2.5,0,8.12},
+{376.25,58.12,12.81,2.5,0,8.12},
+{48.44,212.81,12.81,2.5,0,8.12},
+{376.25,212.81,12.81,2.5,0,8.12},
+{68.75,50.81,4.69,4.69,0,4.69},
+{364.06,50.81,4.69,4.69,0,4.69},
+{68.75,218,4.69,4.69,0,4.69},
+{364.06,218,4.69,4.69,0,4.69},
+{42.19,65.62,4.69,4.69,0,4.69},
+{390.62,65.62,4.69,4.69,0,4.69},
+{42.19,203.12,4.69,4.69,0,4.69},
+{390.62,203.12,4.69,4.69,0,4.69},
+{92.19,0,18.75,13.31,0,18.75},
+{326.56,0,18.75,13.31,0,18.75},
+{92.19,260.19,18.75,13.31,0,18.75},
+{326.56,260.19,18.75,13.31,0,18.75},
+{121.88,0,21.88,14.88,0,18.75},
+{293.75,0,21.88,14.88,0,18.75},
+{121.88,258.62,21.88,14.88,0,18.75},
+{293.75,258.62,21.88,14.88,0,18.75},
+{156.25,0,18.75,12.5,0,18.75},
+{262.5,0,18.75,12.5,0,18.75},
+{156.25,260.94,18.75,12.5,0,18.75},
+{262.5,260.94,18.75,12.5,0,18.75},
+{187.5,0,17.19,14.06,0,18.75},
+{232.81,0,17.19,14.06,0,18.75},
+{187.5,259.38,17.19,14.06,0,18.75},
+{232.81,259.38,17.19,14.06,0,18.75},
+{214.06,4.69,9.38,9.38,0,15},
+{214.06,259.38,9.38,9.38,0,15},
+{101.56,34.38,17.19,13.31,0,18.75},
+{318.75,34.38,17.19,13.31,0,18.75},
+{101.56,225.81,17.19,13.31,0,18.75},
+{318.75,225.81,17.19,13.31,0,18.75},
+{134.38,35.19,20.31,12.5,0,18.75},
+{282.81,35.19,20.31,12.5,0,18.75},
+{134.38,225.81,20.31,12.5,0,18.75},
+{282.81,225.81,20.31,12.5,0,18.75},
+{170.31,34.38,15.62,13.31,0,18.75},
+{251.56,34.38,15.62,13.31,0,18.75},
+{170.31,225.81,15.62,13.31,0,18.75},
+{251.56,225.81,15.62,13.31,0,18.75},
+{114.88,21.12,5.5,5.5,0,4.69},
+{317.19,21.12,5.5,5.5,0,4.69},
+{114.88,246.88,5.5,5.5,0,4.69},
+{317.19,246.88,5.5,5.5,0,4.69},
+{148.44,23.44,10.94,5.5,0,4.69},
+{278.12,23.44,10.94,5.5,0,4.69},
+{148.44,244.56,10.94,5.5,0,4.69},
+{278.12,244.56,10.94,5.5,0,4.69},
+{179.69,18.75,5.5,10.94,0,4.69},
+{252.38,18.75,5.5,10.94,0,4.69},
+{179.69,243.75,5.5,10.94,0,4.69},
+{252.38,243.75,5.5,10.94,0,4.69},
+{207.81,23.44,5.5,5.5,0,4.69},
+{224.25,23.44,5.5,5.5,0,4.69},
+{207.81,244.56,5.5,5.5,0,4.69},
+{224.25,244.56,5.5,5.5,0,4.69},
+{8.62,81.25,3.12,20.31,0,8.12},
+{425.81,81.25,3.12,20.31,0,8.12},
+{8.62,171.88,3.12,20.31,0,8.12},
+{425.81,171.88,3.12,20.31,0,8.12},
+{23.44,96.88,17.19,3.12,0,8.12},
+{396.88,96.88,17.19,3.12,0,8.12},
+{23.44,173.44,17.19,3.12,0,8.12},
+{396.88,173.44,17.19,3.12,0,8.12},
+{43.75,76.56,3.12,15.62,0,8.12},
+{390.62,76.56,3.12,15.62,0,8.12},
+{43.75,181.25,3.12,15.62,0,8.12},
+{390.62,181.25,3.12,15.62,0,8.12},
+{11.75,120.31,7.06,7.06,0,15},
+{418.75,120.31,7.06,7.06,0,15},
+{11.75,146.12,7.06,7.06,0,15},
+{418.75,146.12,7.06,7.06,0,15},
+{36.75,116.44,7.06,7.06,0,15},
+{393.75,116.44,7.06,7.06,0,15},
+{36.75,150,7.06,7.06,0,15},
+{393.75,150,7.06,7.06,0,15},
+{27.38,128.12,5.5,5.5,0,4.69},
+{404.69,128.12,5.5,5.5,0,4.69},
+{27.38,139.88,5.5,5.5,0,4.69},
+{404.69,139.88,5.5,5.5,0,4.69},
+{81.25,59.38,10.94,5.5,0,4.69},
+{345.31,59.38,10.94,5.5,0,4.69},
+{81.25,208.62,10.94,5.5,0,4.69},
+{345.31,208.62,10.94,5.5,0,4.69},
+{110.94,104.69,5.5,10.94,0,4.69},
+{321.12,104.69,5.5,10.94,0,4.69},
+{110.94,157.81,5.5,10.94,0,4.69},
+{321.12,157.81,5.5,10.94,0,4.69},
+{146.88,97.69,3.81,3.12,0,8.12},
+{160.25,97.69,3.81,3.12,0,8.12},
+{150.69,97.69,9.56,3.12,0,1.88},
+{150.69,97.69,9.56,3.12,5.75,8.12},
+{273.44,97.69,3.81,3.12,0,8.12},
+{286.81,97.69,3.81,3.12,0,8.12},
+{277.25,97.69,9.56,3.12,0,1.88},
+{277.25,97.69,9.56,3.12,5.75,8.12},
+{146.88,172.69,3.81,3.12,0,8.12},
+{160.25,172.69,3.81,3.12,0,8.12},
+{150.69,172.69,9.56,3.12,0,1.88},
+{150.69,172.69,9.56,3.12,5.75,8.12},
+{273.44,172.69,3.81,3.12,0,8.12},
+{286.81,172.69,3.81,3.12,0,8.12},
+{277.25,172.69,9.56,3.12,0,1.88},
+{277.25,172.69,9.56,3.12,5.75,8.12},
+{158.62,56.25,3.12,17.19,0,8.12},
+{275.81,56.25,3.12,17.19,0,8.12},
+{158.62,200,3.12,17.19,0,8.12},
+{275.81,200,3.12,17.19,0,8.12},
+{128.12,121.88,10.94,5.5,0,4.69},
+{298.44,121.88,10.94,5.5,0,4.69},
+{128.12,146.12,10.94,5.5,0,4.69},
+{298.44,146.12,10.94,5.5,0,4.69},
+{68.75,101.56,5.5,5.5,0,4.69},
+{363.31,101.56,5.5,5.5,0,4.69},
+{68.75,166.44,5.5,5.5,0,4.69},
+{363.31,166.44,5.5,5.5,0,4.69},
+{176.56,78.12,4.69,4.69,0,15},
+{256.25,78.12,4.69,4.69,0,15},
+{176.56,190.62,4.69,4.69,0,15},
+{256.25,190.62,4.69,4.69,0,15},
+{78.12,125,18.75,23.44,0,18.75},
+{340.62,125,18.75,23.44,0,18.75},
+{191.44,89.88,15.62,3.12,0,8.12},
+{230.5,89.88,15.62,3.12,0,8.12},
+{191.44,180.5,15.62,3.12,0,8.12},
+{230.5,180.5,15.62,3.12,0,8.12},
+{207.06,92.19,5.5,5.5,0,4.69},
+{225,92.19,5.5,5.5,0,4.69},
+{207.06,175.81,5.5,5.5,0,4.69},
+{225,175.81,5.5,5.5,0,4.69},
+{179.69,106.25,20.31,3.12,0,8.12},
+{237.5,106.25,20.31,3.12,0,8.12},
+{179.69,164.06,20.31,3.12,0,8.12},
+{237.5,164.06,20.31,3.12,0,8.12},
+{179.69,109.38,3.12,12.5,0,8.12},
+{254.69,109.38,3.12,12.5,0,8.12},
+{179.69,151.56,3.12,12.5,0,8.12},
+{254.69,151.56,3.12,12.5,0,8.12},
+{200,117.19,5.5,5.5,0,4.69},
+{232.06,117.19,5.5,5.5,0,4.69},
+{200,150.81,5.5,5.5,0,4.69},
+{232.06,150.81,5.5,5.5,0,4.69},
+{212.5,130.5,12.5,12.5,0,15},
+{95.31,78.12,14.88,14.88,0,6.88},
+{327.38,78.12,14.88,14.88,0,6.88},
+{95.31,180.5,14.88,14.88,0,6.88},
+{327.38,180.5,14.88,14.88,0,6.88},
+{82.81,82.25,3.12,6.56,0,1.38},
+{351.56,82.25,3.12,6.56,0,1.38},
+{82.81,184.62,3.12,6.56,0,1.38},
+{351.56,184.62,3.12,6.56,0,1.38},
+{85.94,82.25,3.12,6.56,0,2.75},
+{348.44,82.25,3.12,6.56,0,2.75},
+{85.94,184.62,3.12,6.56,0,2.75},
+{348.44,184.62,3.12,6.56,0,2.75},
+{89.06,82.25,3.12,6.56,0,4.12},
+{345.31,82.25,3.12,6.56,0,4.12},
+{89.06,184.62,3.12,6.56,0,4.12},
+{345.31,184.62,3.12,6.56,0,4.12},
+{92.19,82.25,3.12,6.56,0,5.5},
+{342.19,82.25,3.12,6.56,0,5.5},
+{92.19,184.62,3.12,6.56,0,5.5},
+{342.19,184.62,3.12,6.56,0,5.5},
+{152.81,67.19,1.88,5.5,0,8.12},
+{282.81,67.19,1.88,5.5,0,8.12},
+{152.81,200.81,1.88,5.5,0,8.12},
+{282.81,200.81,1.88,5.5,0,8.12},
+{152.81,82.06,1.88,5.5,0,8.12},
+{282.81,82.06,1.88,5.5,0,8.12},
+{152.81,185.94,1.88,5.5,0,8.12},
+{282.81,185.94,1.88,5.5,0,8.12},
+{129.69,67.19,1.88,20.31,0,8.12},
+{305.94,67.19,1.88,20.31,0,8.12},
+{129.69,185.94,1.88,20.31,0,8.12},
+{305.94,185.94,1.88,20.31,0,8.12},
+{131.56,67.19,4.69,1.88,0,8.12},
+{148.12,67.19,4.69,1.88,0,8.12},
+{136.25,67.19,11.88,1.88,0,1.88},
+{136.25,67.19,11.88,1.88,5.75,8.12},
+{284.69,67.19,4.69,1.88,0,8.12},
+{301.25,67.19,4.69,1.88,0,8.12},
+{289.38,67.19,11.88,1.88,0,1.88},
+{289.38,67.19,11.88,1.88,5.75,8.12},
+{131.56,204.38,4.69,1.88,0,8.12},
+{148.12,204.38,4.69,1.88,0,8.12},
+{136.25,204.38,11.88,1.88,0,1.88},
+{136.25,204.38,11.88,1.88,5.75,8.12},
+{284.69,204.38,4.69,1.88,0,8.12},
+{301.25,204.38,4.69,1.88,0,8.12},
+{289.38,204.38,11.88,1.88,0,1.88},
+{289.38,204.38,11.88,1.88,5.75,8.12},
+{131.56,85.62,4.69,1.88,0,8.12},
+{148.12,85.62,4.69,1.88,0,8.12},
+{136.25,85.62,11.88,1.88,0,1.88},
+{136.25,85.62,11.88,1.88,5.75,8.12},
+{284.69,85.62,4.69,1.88,0,8.12},
+{301.25,85.62,4.69,1.88,0,8.12},
+{289.38,85.62,11.88,1.88,0,1.88},
+{289.38,85.62,11.88,1.88,5.75,8.12},
+{131.56,185.94,4.69,1.88,0,8.12},
+{148.12,185.94,4.69,1.88,0,8.12},
+{136.25,185.94,11.88,1.88,0,1.88},
+{136.25,185.94,11.88,1.88,5.75,8.12},
+{284.69,185.94,4.69,1.88,0,8.12},
+{301.25,185.94,4.69,1.88,0,8.12},
+{289.38,185.94,11.88,1.88,0,1.88},
+{289.38,185.94,11.88,1.88,5.75,8.12}}}
 D.WELTEN = {hall={sky={"#0b1020","#24324f","#07090f"},fog="#1a2236",fn={14,60},hemi={"#a9bcff","#1a1f2e",0.6},sun={"#ffe9cc",1.6,{-6,12,5}},fc={"#2a3349","#323c55","#ffc23a"},wc={"#41507a","#5a6d9b","#ffc23a"},ground="#121722",night=true},neon={sky={"#05010c","#3a0f5e","#040108"},fog="#1d0b33",fn={12,50},hemi={"#b48cff","#12081f",0.5},sun={"#d2b8ff",0.9,{5,12,-4}},fc={"#0e0b1a","#ff3df2","#3dfcff"},wc={"#17122a","#ff3df2","#3dfcff"},ground="#0a0712",night=true},temple={sky={"#5fb3ff","#d8efff","#4b5a32"},fog="#c4dccb",fn={18,75},hemi={"#e6f4ff","#4c5a2e",0.85},sun={"#fff2d6",2.1,{-8,14,6}},fc={"#8f8669","#7b7459","#5f7a3a"},wc={"#b9a77d","#7d6f50","#6f8f3a"},ground="#3f5a2a",night=false},moon={sky={"#000000","#0b1022","#000000"},fog="#05070d",fn={25,95},hemi={"#c9d4ff","#20232c",0.45},sun={"#ffffff",2.4,{9,7,-6}},fc={"#616673","#50555f","#4fc3ff"},wc={"#e3e7ef","#9aa3b5","#4fc3ff"},ground="#4a4e59",night=true},ice={sky={"#2f6fc0","#a9cbea","#7f9bb8"},fog="#9db8d2",fn={12,58},hemi={"#cfe0f5","#3d5a78",0.46},sun={"#ffe2bf",1.45,{-9,7,6}},fc={"#b3cbe0","#9ab6d0","#3f95e0"},wc={"#5fa3dc","#b0d6f2","#2a7cc4"},ground="#b9c9d8",night=false},desert={sky={"#2e2160","#ff9d4f","#b5633a"},fog="#e5a06a",fn={16,70},hemi={"#ffd7a8","#7a4a2a",0.75},sun={"#ffb070",2.2,{-12,6,-2}},fc={"#dcaa6c","#c4905a","#a3703f"},wc={"#c98a52","#e3aa70","#6f4426"},ground="#d39a5e",night=false},lava={sky={"#100303","#4a1206","#080101"},fog="#2d0b05",fn={10,48},hemi={"#ff9a7a","#2a0a05",0.64},sun={"#ff9a60",1.4,{4,12,6}},fc={"#251c1a","#30231f","#ff5a1a"},wc={"#2c2421","#3d302b","#ff6a1a"},ground="#120604",night=true},port={sky={"#28385e","#ff9e6b","#3b2a3a"},fog="#c98a6a",fn={16,70},hemi={"#ffd2b0","#2a2f3a",0.7},sun={"#ffb680",2,{-10,7,-4}},fc={"#3a4048","#454c55","#ff8a2a"},wc={"#2f7f8f","#3c96a6","#ff8a2a"},ground="#1b2026",night=false},sakura={sky={"#ff9ec7","#ffe6f0","#7a9a6a"},fog="#f3d3e2",fn={18,80},hemi={"#fff0f6","#5a6a4a",0.85},sun={"#fff0e0",1.9,{-7,13,6}},fc={"#b9a58a","#a69276","#d46a8a"},wc={"#e8d6c0","#b08a6a","#d46a8a"},ground="#5f7a4a",night=false},cave={sky={"#05030c","#2a1450","#030208"},fog="#1a0f33",fn={10,46},hemi={"#c9a8ff","#120a22",0.5},sun={"#b48cff",1.1,{4,12,-5}},fc={"#2a2238","#342a46","#c77dff"},wc={"#7a4fd0","#b48cff","#3dfcff"},ground="#0d0816",night=true},roof={sky={"#2f86f0","#bfe0ff","#8fa3b8"},fog="#c4def5",fn={25,110},hemi={"#fff4e6","#4e5a68",0.62},sun={"#ffe4c0",1.85,{-9,8,-5}},fc={"#6e737d","#5f646e","#e6dfcc"},wc={"#3f8a3a","#2f6b2c","#8a5a3a"},ground="#30343c",night=false},zmb={sky={"#020203","#160b0d","#010101"},fog="#0b0608",fn={7,36},hemi={"#8c98b8","#1a1012",0.5},sun={"#a8b8ff",0.85,{6,12,-5}},fc={"#28292c","#202124","#7a1414"},wc={"#4a3832","#33262a","#7a1a14"},ground="#08080a",night=true}}
 D.SKINS = {{n="Standard",bp=false},
 {n="Bonbon",bp=false,c1="#ffffff",c2="#ff8fc7",arm="#f6cfe2"},
@@ -1247,11 +1484,70 @@ return P
       </Item>
       <Item class="ModuleScript" referent="8">
         <Properties>
+          <string name="Name">RaketenDaten</string>
+          <string name="Source"><![CDATA[-- Erzeugt von tools/raketen.py aus Blechduell.html – nicht von Hand ändern. Längen in Spiel-Einheiten (16 = 1 Stud).
+local RK = {}
+RK.RAKETEN = {  {id="spatz",n="Spatz",p=150,dmg=260,r=230,T=6,hp=1,d="Billig und schnell"},  {id="hammer",n="Hammer",p=450,dmg=800,r=300,T=9,hp=3,d="Schwerer Sprengkopf"},  {id="schwarm",n="Schwarm",p=500,dmg=150,r=170,T=7,hp=1,k=6,d="6 kleine Raketen – überlastet die Abwehr"},  {id="emp",n="EMP",p=350,dmg=0,r=520,T=6,hp=2,d="Legt Türme, Abwehr und Schild 12 s lahm"},  {id="titan",n="Titan",p=1500,dmg=2200,r=450,T=13,hp=6,d="Riesige Sprengkraft – großer Alarm"},  {id="tarn",n="Tarnkappe",p=500,dmg=600,r=250,T=7,hp=2,st=1,lo=0.55,d="Kein Alarm beim Gegner, Abwehr sieht sie spät"},  {id="robo",n="Robo-Kapsel",p=550,dmg=100,r=140,T=8,hp=3,rb=3,d="Landet in der Basis: 3 Kampfroboter greifen an"},  {id="inferno",n="Inferno",p=600,dmg=220,r=340,T=8,hp=3,fire=10,d="Setzt die Basis 10 s in Brand"},  {id="magnet",n="Magnet",p=400,dmg=120,r=260,T=7,hp=3,mg=0.5,d="Klaut je Gegner 50 % Schrott (bis 500)"}}
+RK.BAUWERKE = {  {id="tur",n="Geschützturm",p=250,hp=300,max=3,w=76,h=150,d="Schießt auf Gegner in der Nähe"},  {id="flak",n="Raketenabwehr",p=300,hp=380,max=2,w=84,h=170,d="Schießt anfliegende Raketen ab"},  {id="shd",n="Schildgenerator",p=450,hp=350,max=1,w=70,h=160,d="Schild um den Kern, lädt sich wieder auf"},  {id="mine",n="Schrottpresse",p=250,hp=320,max=2,w=84,h=140,d="+3 Schrott pro Sekunde"},  {id="rep",n="Reparatur",p=350,d="Kern +500 Leben (alle 30 s)"}}
+RK.STUFEN = {   {p={400,700},hp={300,400,500}},   {p={450,750},hp={380,480,580}},   {p={400,700},hp={350,450,550}},   {p={350,550},hp={320,420,520}}}
+RK.STAENDER_WAFFEN = {{wi=3,p=150,c="#5fd46a"},{wi=2,p=200,c="#5fd46a"},{wi=4,p=300,c="#3ab0ff"},{wi=5,p=300,c="#3ab0ff"},{wi=7,p=400,c="#b46bff"},{wi=8,p=450,c="#ffb02e"}}
+RK.STAENDER_NAH = 95
+RK.FEUER = {core=55,b=16,p=12,bot=25,tick=0.5}
+RK.MAGNET_MAX = 500
+RK.FUNKTURM = {r=320,T=7,inc=3,bonus=100,back=0.08,h=240}
+RK.HEILEN = {p=1,min=20,cd=10,r=95}
+RK.BAUWERK_SCHROTT = {150,60}
+RK.EINKOMMEN = 5
+RK.START = 300
+RK.WIEDER = 5
+RK.ZEIT = 720
+RK.ENDSPURT = 240
+RK.KERNBREITE = 220
+RK.EMP = 12
+RK.REPARATUR_PAUSE = 30
+RK.REPARATUR = 500
+RK.SCHROTT_MAX = 9999
+RK.KERN_TEAM = 2500 -- mal 2 (Zweier-Teams) oder mal 3 (Dreier-Teams)
+RK.KERN_ALLEIN = 4000
+RK.TURM_TAKT = {0.5,0.38,0.3}
+RK.TURM_WEIT = {650,650,820}
+RK.TURM_SCHADEN = 6
+RK.TURM_KUGELN_AUF_BAUTEN = 0.6
+RK.ABWEHR_TAKT = {2.2,1.8,1.5}
+RK.ABWEHR_TREFFER = {0.5,0.58,0.66}
+RK.ABWEHR_WEIT = 1900 -- mal Kartenmaß
+RK.ABWEHR_AB = 0.5 -- ab der Hälfte der Flugbahn
+RK.TARN_AB = {0.8, 0.62} -- Tarnkappe sichtbar ab (ohne Radar, mit Radar)
+RK.SCHILD = {600,900,1200}
+RK.SCHILD_LADEN = {30,40,52}
+RK.SCHILD_PAUSE = 6
+RK.PRESSE = {3,5,7}
+RK.ABSCHUSS = 50
+RK.ABFANGEN = 40
+RK.KERN_ZERSTOERT = {300, 5} -- Schrott, Punkte
+RK.HAUFEN = {100, 140, 45, 85} -- Wert in der Mitte (von, bis), sonst (von, bis)
+RK.HAUFEN_TAKT = {5, 9}
+RK.HAUFEN_ZAHL = 6
+RK.BAUTEN_ANTEIL = 0.4 -- Raketenschaden an Bauwerken
+RK.STREUUNG = {70, 0, 190} -- Spatz, sonst, Schwarm
+RK.ABSTAND = 0.22 -- Sekunden zwischen den Raketen eines Schwarms
+RK.FLUG = {steig = 0.16, hoch = 520, bogen = 0.32, bogenMin = 650, bogenMax = 1600}
+RK.KARTENMASS = 1.75
+RK.BASEN = {{x=500,y=475,f=0.5187,slots={{830,544},{727,725},{805,331},{531,811},{614,157},{284,735}},silo={250,332},sp={{729,442},{588,689},{663,568}}},{x=6500,y=3900,f=-2.6229,slots={{6170,3831},{6273,3650},{6195,4044},{6469,3564},{6386,4218},{6716,3640}},silo={6750,4043},sp={{6271,3933},{6412,3686},{6337,3807}}},{x=6500,y=475,f=2.6229,slots={{6273,725},{6170,544},{6469,811},{6195,331},{6716,735},{6386,157}},silo={6750,332},sp={{6412,689},{6271,442},{6337,568}}},{x=500,y=3900,f=-0.5187,slots={{727,3650},{830,3831},{531,3564},{805,4044},{284,3640},{614,4218}},silo={250,4043},sp={{588,3686},{729,3933},{663,3807}}}}
+RK.STAENDER = {{k=0,x=880,y=840},{k=0,x=6120,y=840},{k=0,x=880,y=3535},{k=0,x=6120,y=3535},{k=1,x=640,y=2188},{k=1,x=6360,y=2188},{k=2,x=2275,y=1240},{k=2,x=4725,y=1240},{k=2,x=2275,y=3135},{k=2,x=4725,y=3135},{k=3,x=3500,y=1250},{k=3,x=3500,y=3125},{k=5,x=3500,y=1790},{k=5,x=3500,y=2585},{k=4,x=3150,y=2188},{k=4,x=3850,y=2188}}
+RK.SCHROTT = {{1250,375},{5750,375},{1250,4000},{5750,4000},{2063,413},{4938,413},{2063,3963},{4938,3963},{3063,413},{3938,413},{3063,3963},{3938,3963},{1413,1125},{5588,1125},{1413,3250},{5588,3250},{1950,1563},{5050,1563},{1950,2813},{5050,2813},{3025,2125},{3975,2125},{3025,2250},{3975,2250},{875,1400},{6125,1400},{875,2975},{6125,2975},{413,1825},{6588,1825},{413,2550},{6588,2550},{1663,2025},{5338,2025},{1663,2350},{5338,2350},{3200,1100},{3800,1100},{3200,3275},{3800,3275},{2613,750},{4388,750},{2613,3625},{4388,3625}}
+return RK
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="9">
+        <Properties>
           <string name="Name">Regeln</string>
           <string name="Source"><![CDATA[-- Spielregeln ohne Roblox-Befehle: Level, Rang, Daily-Code, Waffenwerte, Belohnung.
 -- Läuft auch außerhalb von Roblox (tests/regeln.test.luau prüft diese Datei mit den Zahlen aus Blechduell).
 local D: any = require(script.Parent.Daten)
 local P: any = require(script.Parent.PerkDaten)
+local RK: any = require(script.Parent.RaketenDaten)
 
 local R = {}
 R.PERKS = P
@@ -1450,21 +1746,51 @@ function R.levelCoins(l: number): number
 	return 50 + l * 10
 end
 
+-- ---------- Raketenkrieg ----------
+R.RAK = RK
+-- Leben des Kerns: Teams zu zweit 5.000, zu dritt 7.500
+function R.rkKern(teamGroesse: number): number
+	return RK.KERN_TEAM * (if teamGroesse >= 3 then 3 else 2)
+end
+-- Ort einer Rakete t Sekunden nach dem Start (Flugzeit T, Maße in Studs): erst senkrecht hoch, dann im Bogen zum Ziel.
+-- Zweiter Wert: Anteil des Bogens (0 beim Steigen, 1 am Ziel). flach = Faktor für eine flachere Bahn (Tarnkappe).
+function R.rkOrt(p0: Vector3, p1: Vector3, T: number, t: number, flach: number?): (Vector3, number)
+	local F = RK.FLUG
+	local u = math.clamp(t / T, 0, 1)
+	local hoch = F.hoch / D.MASS
+	if u < F.steig then
+		local e = u / F.steig
+		return Vector3.new(p0.X, p0.Y + e * e * hoch, p0.Z), 0
+	end
+	local q = (u - F.steig) / (1 - F.steig)
+	local weit = Vector3.new(p1.X - p0.X, 0, p1.Z - p0.Z).Magnitude * D.MASS
+	local bogen = math.clamp(weit * F.bogen, F.bogenMin, F.bogenMax) * (flach or 1) / D.MASS
+	return Vector3.new(p0.X + (p1.X - p0.X) * q, p0.Y + (1 - q) * hoch + 4 * bogen * q * (1 - q), p0.Z + (p1.Z - p0.Z) * q), q
+end
+-- Endspurt: in den letzten 4 Minuten (höchstens ein Drittel der Spielzeit) gibt es doppelt so viel Schrott
+function R.rkEndspurt(rest: number, zeit: number): boolean
+	return zeit > 0 and rest <= math.min(RK.ENDSPURT, zeit / 3)
+end
+-- Preis fürs Heilen am eigenen Kern
+function R.rkHeilPreis(fehlt: number): number
+	return math.max(RK.HEILEN.min, math.ceil(fehlt * RK.HEILEN.p))
+end
+
 return R
 ]]></string>
         </Properties>
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="9">
+  <Item class="ServerScriptService" referent="10">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="10">
+    <Item class="Folder" referent="11">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="11">
+      <Item class="ModuleScript" referent="12">
         <Properties>
           <string name="Name">Kampf</string>
           <string name="Source"><![CDATA[--!strict
@@ -1485,6 +1811,15 @@ K.laeuft = false
 K.ggFolge = {} :: { number }
 K.beiTod = function(_opfer: any, _taeter: any) end :: any
 K.beiGGSieg = function(_k: any) end :: any
+-- Raketenkrieg: Treffer auf etwas anderes als einen Kämpfer (Kern, Bauwerk, Rakete), Explosionen, Plan der Bots
+K.beiTeil = function(_k: any, _teil: Instance?, _pos: Vector3, _betrag: number, _meldung: any) end :: any
+K.beiExplosion = function(_pos: Vector3, _radius: number, _schaden: number, _von: any) end :: any
+K.botPlan = function(_k: any): any return nil end :: any
+
+local function teams(): boolean
+	return K.modus == "tdm" or K.modus == "rk"
+end
+K.teams = teams
 local naechsteId = 0
 local naechsteSalve = 0
 K.minen = {} :: { any }
@@ -1510,12 +1845,12 @@ end
 function K.feind(a: any, b: any): boolean
 	if a == b then return false end
 	if K.modus == "zm" then return a.zombie ~= b.zombie end
-	if K.modus == "tdm" then return a.team ~= b.team end
+	if teams() then return a.team ~= b.team end
 	return true
 end
 
 function K.akzent(k: any): Color3
-	return if K.modus == "tdm" then Bau.farbe(D.TEAMFARBEN[(k.team or 0) + 1][1]) else k.farbe
+	return if teams() then Bau.farbe(D.TEAMFARBEN[(k.team or 0) + 1][1]) else k.farbe
 end
 
 -- Waffe eines Kämpfers setzen (Werte, volles Magazin) und dem Spieler mitteilen
@@ -1589,6 +1924,11 @@ function K.ausruestung(k: any)
 		K.bzWaffe(k)
 	elseif K.modus == "kl" then
 		K.klWaffe(k)
+	elseif K.modus == "rk" then
+		-- Raketenkrieg: alle mit dem Blaster (Weste und Helm bleiben); eine am Ständer gekaufte Waffe hält bis zum nächsten Tod
+		local p = k.spieler and Spielstand.von(k.spieler)
+		local wp = (p and p.wp) or { 1, 0, 0, 0, 0, 0, 0 }
+		K.waffeSetzen(k, k.rkWaffe or 1, nil, wp[6], wp[7])
 	elseif K.modus == "gg" then
 		K.waffeSetzen(k, K.ggFolge[math.min(k.ggStufe, #K.ggFolge)] or 1)
 	elseif k.spieler then
@@ -1664,7 +2004,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
-	local figur = Bau.roboter({ name = k.name, farbe = if K.modus == "tdm" and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm })
+	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm })
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
@@ -1890,6 +2230,7 @@ end
 -- Explosion: voller Schaden in der Mitte, am Rand 25 %; Wände schützen
 function K.explosion(pos: Vector3, radius: number, schaden: number, von: any)
 	Effekt:FireAllClients("explosion", { pos = pos, r = radius })
+	K.beiExplosion(pos, radius, schaden, von)
 	local nurKarte = RaycastParams.new()
 	nurKarte.FilterType = Enum.RaycastFilterType.Include
 	nurKarte.FilterDescendantsInstances = Karten.nurKarte()
@@ -1977,6 +2318,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 						end
 					else
 						ziel = nil
+						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, pos, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t) end
 					end
 					nachTreffer(k, ziel, pos, mal)
 					if k.werte.ex > 0 then K.explosion(pos, k.werte.ex, k.werte.dmg, k) end
@@ -2104,6 +2446,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 				local kopf = hit.Instance.Name == "Head" or hit.Instance.Name == "Visier"
 				K.schaden(z, R.schaden(k.werte, (ende - von).Magnitude, kopf, z.werte.kopf, z.werte.ruestung) * st.dm * mal, k, kopf, ende, { fx = true, salve = nr })
 			end
+			if not z and k.werte.ex <= 0 then K.beiTeil(k, hit.Instance, ende, R.schaden(k.werte, (ende - von).Magnitude, false, 1, 1) * st.dm * mal, nil) end
 			nachTreffer(k, z, ende, mal * st.dm)
 			if k.werte.ex > 0 then K.explosion(ende, k.werte.ex, k.werte.dmg * st.dm, k) end
 		end
@@ -2148,7 +2491,28 @@ local function botDenken(k: any)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
 	else
 		ki.ziel = nil
+		local plan: any = K.botPlan(k)
+		if plan and plan.ziel then
+			-- Raketenkrieg: Bauwerk oder Kern des Gegners in Schussweite – hinsehen und feuern, ein wenig seitwärts laufen
+			local zp: Vector3 = plan.ziel.wurzel.Position
+			local hin = zp - k.wurzel.Position
+			local flach = Vector3.new(hin.X, 0, hin.Z)
+			if flach.Magnitude > 0.1 then k.wurzel.CFrame = CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach) end
+			if jetzt > ki.seiteBis then
+				ki.seite = if math.random() < 0.5 then -1 else 1
+				ki.seiteBis = jetzt + 0.8 + math.random() * 1.6
+			end
+			local quer = if flach.Magnitude > 0.1 then Vector3.new(-flach.Z, 0, flach.X).Unit * ki.seite else Vector3.zero
+			if Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position + quer * 3.5) then steuern(k, quer, 3.5) else k.hum:Move(Vector3.zero) end
+			botSchuss(k, plan.ziel, plan.abstand)
+			return
+		end
 		if k.ammo < k.werte.mag * 0.4 and k.ladenBis == 0 then K.nachladen(k) end
+		if plan and plan.wp then
+			ki.wp = plan.wp
+			ki.wpBis = jetzt + 7
+			ki.zuletzt = nil
+		end
 		if ki.zuletzt and (ki.zuletzt - k.wurzel.Position).Magnitude > 5 and jetzt - ki.gesehen < 6 then
 			ki.wp = ki.zuletzt
 		elseif not ki.wp or jetzt > ki.wpBis or (ki.wp - k.wurzel.Position).Magnitude < 5 then
@@ -2365,7 +2729,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
         <Properties>
           <string name="Name">Karten</string>
           <string name="Source"><![CDATA[-- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
@@ -2541,6 +2905,39 @@ function K.geradeFrei(a: Vector3, b: Vector3): boolean
 	return true
 end
 
+-- Ein Rechteck (Kartenmitte = 0/0) nachträglich sperren, z. B. für ein Bauwerk. Gibt die Liste zurück, mit der K.freigeben es wieder öffnet.
+function K.sperren(x0: number, x1: number, z0: number, z1: number): any
+	local n = K.netz
+	if not n then return nil end
+	local zellen = {}
+	local a0 = math.max(0, math.floor((x0 - RAND + n.w / 2) / ZELLE - 0.5) + 1)
+	local a1 = math.min(n.nx - 1, math.ceil((x1 + RAND + n.w / 2) / ZELLE - 0.5) - 1)
+	local b0 = math.max(0, math.floor((z0 - RAND + n.h / 2) / ZELLE - 0.5) + 1)
+	local b1 = math.min(n.nz - 1, math.ceil((z1 + RAND + n.h / 2) / ZELLE - 0.5) - 1)
+	for iz = b0, b1 do
+		for ix = a0, a1 do
+			local c = iz * n.nx + ix + 1
+			if not n.zu[c] then
+				n.zu[c] = true
+				table.insert(zellen, c)
+			end
+		end
+	end
+	local h = { x0 - RAND, x1 + RAND, z0 - RAND, z1 + RAND }
+	table.insert(n.hind, h)
+	n.felder, n.zahl = {}, 0
+	return { zellen = zellen, h = h, netz = n }
+end
+
+function K.freigeben(s: any)
+	local n = K.netz
+	if not s or not n or s.netz ~= n then return end
+	for _, c in s.zellen do n.zu[c] = false end
+	local i = table.find(n.hind, s.h)
+	if i then table.remove(n.hind, i) end
+	n.felder, n.zahl = {}, 0
+end
+
 -- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben.
 function K.feld(ziel: Vector3): any
 	local n = K.netz
@@ -2629,9 +3026,9 @@ function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
 end
 
 -- Karte Nr. nr (1 … #D.KARTEN) aufbauen
-function K.bauen(nr: number)
+function K.bauen(nr: number, karte: any?)
 	K.abbauen()
-	local m = D.KARTEN[nr] or D.KARTEN[1]
+	local m = karte or D.KARTEN[nr] or D.KARTEN[1]
 	local th = D.WELTEN[m.th] or D.WELTEN.hall
 	local st = STOFF[m.th] or STOFF.hall
 	local ord = Instance.new("Model")
@@ -2747,7 +3144,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="13">
+      <Item class="Script" referent="14">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -2765,8 +3162,10 @@ Netz.anlegen()
 local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Kampf = require(script.Parent.Kampf)
+local Raketen = require(script.Parent.Raketen)
+local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-0.4 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.5 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -2776,9 +3175,10 @@ local MODI = {
 	gg = { n = "Gun Game", d = "Jeder Abschuss gibt die nächste Waffe. Wer alle Stufen schafft, gewinnt.", ziel = 0, sek = 480 },
 	bz = { n = "Blitz", d = "Ein Treffer reicht – für alle. Jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). Wer zuerst 25 hat, gewinnt.", ziel = 25, sek = 180 },
 	kl = { n = "Klassik", d = "Alle mit dem Blaster. Wer als Letzter steht, gewinnt die Runde. Nach jeder Runde wählt jeder eine Fähigkeit. 5 Rundensiege gewinnen.", ziel = 5, sek = 0 },
+	rk = { n = "Raketenkrieg", d = "Rot gegen Blau, jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss.", ziel = 0, sek = RD.ZEIT },
 	zm = { n = "Zombies", d = "Gemeinsam gegen Wellen von Schrott-Zombies. Punkte geben neue Waffen (Taste B).", ziel = 0, sek = 0 },
 }
-local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "kl", "zm" }
+local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
 local KL_RUNDE_SEK = 150 -- Klassik: längste Dauer einer Runde
 local KL_WAHL_SEK = 30 -- so lange darf man eine Fähigkeit aussuchen
 local KL_NACH_SEK = 1.9 -- Pause nach dem Ende einer Runde
@@ -2800,6 +3200,14 @@ local Z = {
 	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
 	sieger = nil :: string?, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
 }
+
+local function teamModus(): boolean
+	return Z.modus == "tdm" or Z.modus == "rk"
+end
+
+local function karte(): any
+	return if Z.modus == "rk" and Z.phase ~= "pause" then D.RAKETENKARTE else (D.KARTEN[Z.karte] or D.KARTEN[1])
+end
 
 local function menschen(): { any }
 	local l = {}
@@ -2826,7 +3234,7 @@ local function tafel()
 	end
 	table.sort(l, function(a: any, b: any)
 		if Z.modus == "gg" and a.stufe ~= b.stufe then return a.stufe > b.stufe end
-		if (Z.modus == "zm" or Z.modus == "bz" or Z.modus == "kl") and a.punkte ~= b.punkte then return a.punkte > b.punkte end
+		if (Z.modus == "zm" or Z.modus == "bz" or Z.modus == "kl" or Z.modus == "rk") and a.punkte ~= b.punkte then return a.punkte > b.punkte end
 		if a.k ~= b.k then return a.k > b.k end
 		return a.t < b.t
 	end)
@@ -2844,7 +3252,7 @@ local function senden(nur: Player?)
 		if k.zombie and k.lebt then zomb += 1 end
 	end
 	local s: any = {
-		version = VERSION, phase = Z.phase, modus = Z.modus, modusName = MODI[Z.modus].n, modusText = MODI[Z.modus].d, karte = D.KARTEN[Z.karte].n,
+		version = VERSION, phase = Z.phase, modus = Z.modus, modusName = MODI[Z.modus].n, modusText = MODI[Z.modus].d, karte = karte().n,
 		rest = math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0, ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
 		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam,
 		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
@@ -2853,8 +3261,9 @@ local function senden(nur: Player?)
 	local function eigenes(sp: Player)
 		s.ergebnis = Z.ergebnis[sp]
 		s.meineStimme = Z.stimmen[sp]
-		s.klWahl, s.ups = nil, nil
+		s.klWahl, s.ups, s.rk = nil, nil, nil
 		local k = Kampf.von(sp)
+		if Z.modus == "rk" and Z.phase ~= "pause" and Raketen.seiten[1] then s.rk = Raketen.stand(k) end
 		if Z.modus == "kl" and k then
 			s.ups = k.ups
 			local a = Z.kl.phase == "wahl" and Z.kl.angebot[k]
@@ -2902,14 +3311,15 @@ local function positionen(): { Vector3 }
 end
 
 local function hinstellen(k: any)
-	Kampf.aufstellen(k, Karten.startpunkt(if Z.modus == "tdm" then k.team else nil, positionen()))
+	Kampf.aufstellen(k, if Z.modus == "rk" then Raketen.startpunkt(k) else Karten.startpunkt(if Z.modus == "tdm" then k.team else nil, positionen()))
 end
 
 local function spielerDazu(sp: Player)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, team = if Z.modus == "tdm" then kleineresTeam() else nil })
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, team = if teamModus() then kleineresTeam() else nil })
 	k.ups = {}
+	if Z.modus == "rk" then Raketen.dazu(k) end
 	if Z.modus == "kl" and Z.runde > 0 then
 		-- Klassik: Wer mitten in einer Runde dazukommt, steigt mit der nächsten ein
 		Meldung:FireClient(sp, "Du steigst mit der nächsten Runde ein.", true)
@@ -2945,6 +3355,7 @@ local function botDazu(team: number?)
 	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = if skin and skin.c1 and not skin.bp then Bau.farbe(skin.c1) else Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]),
 		stufe = stufen[math.random(1, #stufen)], botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
 	k.ups = {}
+	if Z.modus == "rk" then Raketen.dazu(k) end
 	hinstellen(k)
 end
 
@@ -2957,12 +3368,23 @@ local function botsAnpassen()
 		if k.spieler then m += 1 elseif k.bot then table.insert(bots, k) end
 	end
 	local soll = math.max(0, FUELLEN - m)
-	if m > 0 and soll == 0 and Z.modus ~= "tdm" and m < 2 then soll = 1 end
+	if m > 0 and soll == 0 and not teamModus() and m < 2 then soll = 1 end
 	while #bots > soll do
-		Kampf.entfernen(table.remove(bots))
+		-- In Team-Spielarten geht der Bot aus dem größeren Team
+		local i = #bots
+		if teamModus() then
+			local gross = 1 - kleineresTeam()
+			for j = #bots, 1, -1 do
+				if bots[j].team == gross then
+					i = j
+					break
+				end
+			end
+		end
+		Kampf.entfernen(table.remove(bots, i))
 	end
 	while #bots < soll do
-		botDazu(if Z.modus == "tdm" then kleineresTeam() else nil)
+		botDazu(if teamModus() then kleineresTeam() else nil)
 		table.insert(bots, Kampf.liste[#Kampf.liste])
 	end
 end
@@ -3143,10 +3565,11 @@ local function wahlBauen()
 		local karte
 		repeat
 			karte = math.random(1, #D.KARTEN)
+			if m == "rk" then break end -- Raketenkrieg hat seine eigene Karte
 			-- Zombies nur auf normal großen Karten: Auf den riesigen wären die Wege zu lang
 			-- Blitz nur auf den großen Karten, Klassik nur auf den normal großen (wie im Browser-Spiel)
 		until not ((m == "zm" or m == "kl") and D.KARTEN[karte].big) and not (m == "bz" and not D.KARTEN[karte].big)
-		Z.wahl[i] = { modus = m, modusName = MODI[m].n, text = MODI[m].d, karte = karte, karteName = D.KARTEN[karte].n }
+		Z.wahl[i] = { modus = m, modusName = MODI[m].n, text = MODI[m].d, karte = karte, karteName = if m == "rk" then D.RAKETENKARTE.n else D.KARTEN[karte].n }
 	end
 end
 
@@ -3157,7 +3580,9 @@ local function matchStart(wahl: any)
 	Z.runde, Z.zmOffen, Z.zmPause = 0, 0, 0
 	Kampf.alleWeg()
 	Kampf.modus = Z.modus
-	Karten.bauen(Z.karte)
+	Raketen.abbauen()
+	Z.phase = "spiel"
+	Karten.bauen(Z.karte, if Z.modus == "rk" then D.RAKETENKARTE else nil)
 	Kampf.ggFolge = {}
 	if Z.modus == "gg" then
 		-- Reihenfolge je Match gewürfelt, der Blaster ist die letzte Stufe (wie im Browser-Spiel)
@@ -3169,6 +3594,7 @@ local function matchStart(wahl: any)
 	Z.phase = "spiel"
 	Z.start = os.clock()
 	Z.bis = if MODI[Z.modus].sek > 0 then os.clock() + MODI[Z.modus].sek else os.clock() + 1e6
+	if Z.modus == "rk" then Raketen.aufbauen(3, Z.bis, MODI.rk.sek) end
 	Kampf.laeuft = true
 	for _, sp in Players:GetPlayers() do
 		if Spielstand.von(sp) then spielerDazu(sp) end
@@ -3185,6 +3611,12 @@ end
 local function matchEnde()
 	Kampf.laeuft = false
 	Kampf.minenWeg()
+	if Z.modus == "rk" then
+		if not Raketen.vorbei then Raketen.zeitUm() end
+		Raketen.an = false
+		Z.siegerTeam = Raketen.siegerTeam
+		Z.sieger = if Z.siegerTeam then (if Z.siegerTeam == 0 then "Team Rot" else "Team Blau") else "Unentschieden"
+	end
 	Z.phase = "ende"
 	Z.bis = os.clock() + ENDE_SEK
 	local t = tafel()
@@ -3201,7 +3633,7 @@ local function matchEnde()
 		local sp = k.spieler
 		local p = Spielstand.von(sp)
 		if p then
-			local sieg = if Z.modus == "tdm" then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else Z.sieger == k.name
+			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else Z.sieger == k.name
 			local runden = math.max(0, Z.runde - 1)
 			local b = R.belohnung({ k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, sieg = sieg, zm = Z.modus == "zm", r = runden, rs = if Z.modus == "kl" then k.punkte else 0 })
 			local vor = R.level(p.xp)
@@ -3243,8 +3675,9 @@ Kampf.beiTod = function(opfer: any, _taeter: any)
 		Kampf.entfernen(opfer)
 		return
 	end
+	if Z.modus == "rk" then Raketen.tod(opfer, _taeter) end
 	if Z.modus == "zm" or Z.modus == "kl" then return end -- Zombies: erst mit der nächsten Welle wieder dabei; Klassik: erst in der nächsten Runde
-	task.delay(if Z.modus == "bz" then 1.1 else 3, function()
+	task.delay(if Z.modus == "bz" then 1.1 elseif Z.modus == "rk" then RD.WIEDER else 3, function()
 		if Z.phase == "spiel" and table.find(Kampf.liste, opfer) and not opfer.lebt then hinstellen(opfer) end
 	end)
 end
@@ -3257,6 +3690,7 @@ Kampf.beiGGSieg = function(k: any)
 end
 
 -- ---------- Spieler ----------
+local RK_GRUND: { [string]: string } = { geld = "Zu wenig Schrott", voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", hast = "Diese Waffe hast du schon" }
 Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any, b: any)
 	if type(was) ~= "string" then return end
 	if was == "stimme" then
@@ -3268,6 +3702,13 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 		local k = Kampf.von(sp)
 		if k and Z.phase == "spiel" and Z.modus == "kl" and Z.kl.phase == "wahl" and type(a) == "number" and a == a and Z.kl.angebot[k] then
 			klNehmen(k, a)
+			senden(sp)
+		end
+	elseif was == "rkKauf" or was == "rkBenutzen" then
+		local k = Kampf.von(sp)
+		if k and Z.phase == "spiel" and Z.modus == "rk" and (was == "rkBenutzen" or (type(a) == "number" and a == a)) then
+			local grund = if was == "rkKauf" then Raketen.kaufen(k, math.floor(a)) else Raketen.benutzen(k)
+			if grund ~= "" and RK_GRUND[grund] then Meldung:FireClient(sp, RK_GRUND[grund], false) end
 			senden(sp)
 		end
 	elseif was == "laden" then
@@ -3301,6 +3742,7 @@ end)
 
 Spielstand.start()
 Kampf.start()
+Raketen.start()
 for _, sp in Players:GetPlayers() do
 	task.spawn(Spielstand.laden, sp)
 end
@@ -3334,6 +3776,8 @@ task.spawn(function()
 					aus = zmSchritt() == "ende"
 				elseif Z.modus == "kl" then
 					aus = klSchritt() == "ende"
+				elseif Z.modus == "rk" then
+					aus = Raketen.vorbei or #menschen() == 0 or jetzt >= Z.bis
 				else
 					if #menschen() == 0 then aus = true end
 					if Z.modus == "dm" then
@@ -3378,7 +3822,1179 @@ print("[Blechduell] Server gestartet – " .. VERSION)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
+        <Properties>
+          <string name="Name">Raketen</string>
+          <string name="Source"><![CDATA[--!strict
+-- Raketenkrieg: zwei Teams, jedes mit einer Basis. Schrott verdienen, Verteidigung bauen, Raketen auf den Kern des Gegners schießen.
+-- Regeln und Zahlen stehen in Shared/RaketenDaten (erzeugt aus Blechduell.html). Längen dort in Spiel-Einheiten, hier in Studs.
+local RS = game:GetService("ReplicatedStorage")
+local D: any = require(RS.Shared.Daten)
+local R = require(RS.Shared.Regeln)
+local RD: any = require(RS.Shared.RaketenDaten)
+local Bau = require(RS.Shared.Bau)
+local Netz = require(RS.Shared.Netz)
+local Karten = require(script.Parent.Karten)
+local Kampf = require(script.Parent.Kampf)
+
+local Effekt = Netz.holen("Effekt")
+local Meldung = Netz.holen("Meldung")
+local E = 1 / D.MASS -- Spiel-Einheiten → Studs
+
+local RK = {}
+RK.an = false
+RK.vorbei = false
+RK.siegerTeam = nil :: number?
+RK.seiten = {} :: { any }
+RK.raketen = {} :: { any }
+RK.schuesse = {} :: { any } -- Geschosse der Raketenabwehr
+RK.feuer = {} :: { any }
+RK.haufen = {} :: { any }
+RK.staender = {} :: { any }
+RK.funk = nil :: any
+RK.t = 0
+RK.bis = 0 -- Ende der Spielzeit (Uhr des Servers)
+RK.zeit = RD.ZEIT
+RK.ohneKnall = false
+RK.NAMEN = { "Rot", "Blau" }
+local teile: { [Instance]: any } = {}
+local nr = 0
+local haufenAb, kaufAb = 0, 0
+
+local function ort(x: number, y: number, h: number?): Vector3
+	local m = D.RAKETENKARTE
+	return Vector3.new(x * E - m.w / 2, h or 0, y * E - m.h / 2)
+end
+
+local function flach(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+
+local function effekte(): Instance
+	return workspace:FindFirstChild("Effekte") or workspace
+end
+
+local function seiteVon(k: any): any
+	return if k and k.team ~= nil then RK.seiten[k.team + 1] else nil
+end
+RK.seiteVon = seiteVon
+
+local function gegner(k: any, s: any): boolean
+	return k ~= nil and s ~= nil and k.team ~= s.i
+end
+
+local function leute(s: any): { any }
+	local l = {}
+	for _, k in Kampf.liste do
+		if not k.zombie and k.team == s.i then table.insert(l, k) end
+	end
+	return l
+end
+
+local function stufe(s: any, art: number): number
+	return math.clamp(s.lv[art] or 1, 1, 3)
+end
+
+local function zahl(s: any, art: number): number
+	local n = 0
+	for _, q in s.slots do
+		if q.b and q.b.art == art then n += 1 end
+	end
+	return n
+end
+
+function RK.rest(): number
+	return math.max(0, RK.bis - os.clock())
+end
+
+function RK.endspurt(): boolean
+	return RK.an and R.rkEndspurt(RK.rest(), RK.zeit)
+end
+
+-- ---------- Schrott ----------
+function RK.geben(k: any, n: number, pos: Vector3?)
+	if not k or n <= 0 then return end
+	local vor = k.schrott or 0
+	k.schrott = math.min(RD.SCHROTT_MAX, vor + n)
+	k.rkVerdient = (k.rkVerdient or 0) + k.schrott - vor
+	if k.spieler then Effekt:FireClient(k.spieler, "schrott", { n = n, pos = pos }) end
+end
+
+local function zahlen(k: any, n: number): boolean
+	if (k.schrott or 0) < n then return false end
+	k.schrott -= n
+	return true
+end
+
+local function pressen(k: any): number
+	local n = 0
+	for _, s in RK.seiten do
+		for _, q in s.slots do
+			if q.b and q.b.art == 4 and q.b.eigner == k then n += RD.PRESSE[stufe(s, 4)] end
+		end
+	end
+	return n
+end
+
+local function funkEinkommen(k: any): number
+	local f = RK.funk
+	return if f and f.o >= 0 and f.o == k.team then RD.FUNKTURM.inc else 0
+end
+
+-- Schrott pro Sekunde für diesen Kämpfer (ohne Endspurt)
+function RK.einkommen(k: any): number
+	return RD.EINKOMMEN + pressen(k) + funkEinkommen(k)
+end
+
+-- ---------- Bauen ----------
+local BAUFARBE = { Color3.fromRGB(120, 128, 140), Color3.fromRGB(96, 122, 104), Color3.fromRGB(86, 120, 168), Color3.fromRGB(150, 118, 70) }
+local BAUNAME = { "Geschuetzturm", "Raketenabwehr", "Schildgenerator", "Schrottpresse" }
+
+local function teamFarbe(i: number): Color3
+	return Bau.farbe(D.TEAMFARBEN[i + 1][1])
+end
+
+local function block(eltern: Instance, name: string, size: Vector3, pos: Vector3, farbe: Color3, mat: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.Position = pos
+	p.Color = farbe
+	p.Material = mat
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = eltern
+	return p
+end
+
+local function bauWeg(b: any, von: any, rakete: boolean?, still: boolean?)
+	local s = RK.seiten[b.seite + 1]
+	if s.slots[b.platz].b == b then s.slots[b.platz].b = nil end
+	b.hp = 0
+	b.ziel.lebt = false
+	teile[b.modell] = nil
+	Karten.freigeben(b.sperre)
+	Effekt:FireAllClients("explosion", { pos = b.pos + Vector3.new(0, 3, 0), r = 7 })
+	b.modell:Destroy()
+	if not still and von and gegner(von, s) then
+		RK.geben(von, RD.BAUWERK_SCHROTT[if rakete then 2 else 1], b.pos)
+		von.punkte += 2
+		von.rkBauten = (von.rkBauten or 0) + 1
+	end
+end
+
+local function hinstellen(s: any, platz: number, art: number, k: any)
+	local q = s.slots[platz]
+	local B = RD.BAUWERKE[art]
+	if not q or q.b then return end
+	local mh = RD.STUFEN[art].hp[stufe(s, art)]
+	nr += 1
+	local w, h = B.w * E, B.h * E
+	local ordner = Karten.ordner or workspace
+	local m = block(ordner, BAUNAME[art], Vector3.new(w, h, w), q.pos + Vector3.new(0, h / 2, 0), BAUFARBE[art]:Lerp(teamFarbe(s.i), 0.25), Enum.Material.Metal)
+	m:SetAttribute("Team", s.i)
+	local band = block(m, "Band", Vector3.new(w + 0.1, 0.4, w + 0.1), q.pos + Vector3.new(0, h - 0.6, 0), teamFarbe(s.i), Enum.Material.Neon)
+	band.CanCollide = false
+	band.CanQuery = false
+	local b: any = { u = nr, art = art, seite = s.i, platz = platz, pos = q.pos, hp = mh, mhp = mh, warte = 0.6, eigner = k, modell = m, hoch = h }
+	b.ziel = { lebt = true, wurzel = m, pseudo = true, bau = b }
+	b.sperre = Karten.sperren(q.pos.X - w / 2, q.pos.X + w / 2, q.pos.Z - w / 2, q.pos.Z + w / 2)
+	teile[m] = { bau = b }
+	q.b = b
+end
+
+local function freierPlatz(s: any, art: number): number?
+	-- Türme nach vorne (Richtung Mitte), alles andere lieber nach hinten
+	for _, i in if art == 1 then { 1, 2, 3, 4, 5, 6 } else { 5, 6, 3, 4, 1, 2 } do
+		if not s.slots[i].b then return i end
+	end
+	return nil
+end
+
+-- ---------- Schaden an Kern und Bauwerken ----------
+local function schildAn(s: any): boolean
+	return not s.raus and s.emp <= 0 and zahl(s, 3) > 0
+end
+
+local function kernFaellt(s: any, von: any)
+	if s.raus then return end
+	s.raus = true
+	s.hp, s.sh = 0, 0
+	for _, q in s.slots do
+		if q.b then bauWeg(q.b, nil, false, true) end
+	end
+	Effekt:FireAllClients("explosion", { pos = s.pos + Vector3.new(0, 5, 0), r = 30 })
+	Effekt:FireAllClients("rkKern", { pos = s.pos, team = s.i })
+	teile[s.modell] = nil
+	s.ziel.lebt = false
+	Karten.freigeben(s.sperre)
+	s.modell:Destroy()
+	if von and gegner(von, s) then
+		RK.geben(von, RD.KERN_ZERSTOERT[1], s.pos)
+		von.punkte += RD.KERN_ZERSTOERT[2]
+	end
+	-- Es gibt genau zwei Seiten: Fällt ein Kern, hat die andere gewonnen
+	RK.vorbei = true
+	RK.siegerTeam = 1 - s.i
+end
+
+function RK.kernSchaden(s: any, betrag: number, von: any)
+	if not s or s.raus or betrag <= 0 or RK.vorbei or not RK.an then return end
+	if schildAn(s) and s.sh > 0 then
+		local a = math.min(s.sh, betrag)
+		s.sh -= a
+		betrag -= a
+		s.shPause = RD.SCHILD_PAUSE
+		if betrag <= 0 then return end
+	end
+	betrag = math.min(betrag, s.hp)
+	s.hp -= betrag
+	s.shPause = RD.SCHILD_PAUSE
+	if von and gegner(von, s) then
+		-- Je 100 Schaden am Kern ein Punkt
+		von.rkSchaden = (von.rkSchaden or 0) + betrag
+		local n = math.floor(von.rkSchaden / 100) - (von.rkPunkte or 0)
+		if n > 0 then
+			von.rkPunkte = (von.rkPunkte or 0) + n
+			von.punkte += n
+		end
+	end
+	if s.hp <= 0 then kernFaellt(s, von) end
+end
+
+function RK.bauSchaden(b: any, betrag: number, von: any, rakete: boolean?)
+	if not b or b.hp <= 0 or betrag <= 0 or RK.vorbei or not RK.an then return end
+	b.hp -= betrag
+	if b.hp <= 0 then bauWeg(b, von, rakete) end
+end
+
+-- Explosion (Granate, Sprengkugel): auch Bauwerke und Kerne der Gegner in der Nähe nehmen Schaden
+local function knall(pos: Vector3, radius: number, schaden: number, von: any)
+	if not RK.an or RK.ohneKnall or RK.vorbei then return end
+	for _, s in RK.seiten do
+		if not s.raus and (not von or gegner(von, s)) then
+			local dc = math.max(0, flach(s.pos, pos) - RD.KERNBREITE * E / 2)
+			if dc < radius then RK.kernSchaden(s, schaden * (1 - 0.5 * dc / radius), von) end
+			for _, q in s.slots do
+				local b = q.b
+				if b then
+					local d = math.max(0, flach(b.pos, pos) - RD.BAUWERKE[b.art].w * E / 2)
+					if d < radius then RK.bauSchaden(b, schaden * (1 - 0.5 * d / radius), von) end
+				end
+			end
+		end
+	end
+end
+
+-- ---------- Raketen ----------
+local function jemandVon(s: any, lieber: any): any
+	if lieber and table.find(Kampf.liste, lieber) then return lieber end
+	return leute(s)[1]
+end
+
+local function raketeOrt(r: any): (Vector3, number)
+	return R.rkOrt(r.p0, r.p1, r.T, r.t, RD.RAKETEN[r.art].lo)
+end
+
+-- Tarnkappe: Die Abwehr sieht sie erst im letzten Fünftel der Flugbahn – mit Radar (Abwehr auf Stufe 3) schon ab 62 %
+local function getarnt(r: any, q: number): boolean
+	if not RD.RAKETEN[r.art].st then return false end
+	local ts = RK.seiten[r.nach + 1]
+	return q < (if ts and stufe(ts, 2) >= 3 and zahl(ts, 2) > 0 then RD.TARN_AB[2] else RD.TARN_AB[1])
+end
+
+local function starten(k: any, s: any, ziel: any, art: number)
+	local Rk = RD.RAKETEN[art]
+	k.rkGestartet = (k.rkGestartet or 0) + 1
+	local streu = RD.STREUUNG[if art == 3 then 3 elseif art == 1 then 1 else 2] * E
+	for i = 0, (Rk.k or 1) - 1 do
+		local a, d = math.random() * math.pi * 2, math.sqrt(math.random()) * streu
+		nr += 1
+		local r = { id = nr, art = art, von = s.i, nach = ziel.i, eigner = k, p0 = s.silo, p1 = ziel.pos + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d),
+			T = Rk.T + i * RD.ABSTAND, t = -i * RD.ABSTAND, hp = Rk.hp, tot = false }
+		table.insert(RK.raketen, r)
+		Effekt:FireAllClients("rkStart", { id = r.id, art = art, p0 = r.p0, p1 = r.p1, T = r.T, t = r.t, von = s.i, nach = ziel.i, tarn = Rk.st ~= nil, flach = Rk.lo })
+	end
+	for _, q in Kampf.liste do
+		if q.spieler then
+			if q.team == ziel.i and not Rk.st then
+				Meldung:FireClient(q.spieler, "ALARM! " .. Rk.n .. " im Anflug!", true)
+			elseif q.team == s.i then
+				Meldung:FireClient(q.spieler, Rk.n .. " gestartet → Team " .. RK.NAMEN[ziel.i + 1], false)
+			end
+		end
+	end
+end
+
+local function abgefangen(r: any, von: any)
+	r.tot = true
+	local pos = raketeOrt(r)
+	Effekt:FireAllClients("rkWeg", { id = r.id, pos = pos })
+	if von then von.rkAbgefangen = (von.rkAbgefangen or 0) + 1 end
+	if r.eigner and r.eigner.spieler then Meldung:FireClient(r.eigner.spieler, RD.RAKETEN[r.art].n .. " abgefangen!", false) end
+end
+
+local function summe(ohne: number): number
+	local n = 0
+	for _, s in RK.seiten do
+		if s.i ~= ohne then
+			n += math.max(0, s.hp) + math.max(0, s.sh)
+			for _, q in s.slots do
+				if q.b then n += math.max(0, q.b.hp) end
+			end
+		end
+	end
+	return n
+end
+
+local function einschlag(r: any)
+	local Rk = RD.RAKETEN[r.art]
+	local quelle = jemandVon(RK.seiten[r.von + 1], r.eigner)
+	local pos = r.p1
+	local radius = Rk.r * E
+	Effekt:FireAllClients("rkEinschlag", { id = r.id, pos = pos, r = radius, art = r.art })
+	if Rk.id == "emp" then
+		local n = 0
+		for _, s in RK.seiten do
+			if not s.raus and s.i ~= r.von and flach(s.pos, pos) < radius + RD.KERNBREITE * E / 2 then
+				s.emp = RD.EMP
+				s.sh = 0
+				n += 1
+			end
+		end
+		if r.eigner and r.eigner.spieler then Meldung:FireClient(r.eigner.spieler, if n > 0 then "EMP trifft: Abwehr lahmgelegt" else "EMP verfehlt", false) end
+		return
+	end
+	local vorher = summe(r.von)
+	for _, s in RK.seiten do
+		if not s.raus and s.i ~= r.von then
+			local dc = math.max(0, flach(s.pos, pos) - RD.KERNBREITE * E / 2)
+			if dc < radius then RK.kernSchaden(s, Rk.dmg * (1 - 0.5 * dc / radius), quelle) end
+			for _, q in s.slots do
+				local b = q.b
+				if b then
+					local d = math.max(0, flach(b.pos, pos) - RD.BAUWERKE[b.art].w * E / 2)
+					if d < radius then RK.bauSchaden(b, Rk.dmg * RD.BAUTEN_ANTEIL * (1 - 0.5 * d / radius), quelle, true) end
+				end
+			end
+		end
+	end
+	local schaden = math.floor(vorher - summe(r.von) + 0.5)
+	if quelle and not RK.vorbei then
+		-- Spieler in der Nähe: kleinere Explosion (höchstens 300 weit, höchstens 95 Schaden)
+		RK.ohneKnall = true
+		pcall(Kampf.explosion, pos + Vector3.new(0, 1, 0), math.min(Rk.r, 300) * E, math.min(Rk.dmg * 0.25, 95), quelle)
+		RK.ohneKnall = false
+	end
+	if Rk.fire and not RK.vorbei then
+		table.insert(RK.feuer, { pos = pos, r = radius, t = 0, T = Rk.fire, takt = RD.FEUER.tick, von = r.von, eigner = r.eigner })
+		Effekt:FireAllClients("rkFeuer", { pos = pos, r = radius, sek = Rk.fire })
+	end
+	if Rk.mg and not RK.vorbei then
+		-- Magnet: nimmt jedem Spieler der getroffenen Seite die Hälfte seines Schrotts ab (höchstens 500); alles bekommt, wer ihn gestartet hat
+		local ts = RK.seiten[r.nach + 1]
+		local sum = 0
+		for _, q in leute(ts) do
+			local n = math.min(RD.MAGNET_MAX, math.floor((q.schrott or 0) * Rk.mg))
+			if n > 0 then
+				q.schrott -= n
+				sum += n
+				if q.spieler then Meldung:FireClient(q.spieler, "Magnet! −" .. n .. " Schrott", false) end
+			end
+		end
+		if quelle and sum > 0 then RK.geben(quelle, sum, pos) end
+	end
+	if r.eigner and r.eigner.spieler then Meldung:FireClient(r.eigner.spieler, Rk.n .. " trifft: " .. schaden .. " Schaden", false) end
+end
+
+-- ---------- Türme und Abwehr ----------
+local function geschuetz(s: any, b: any)
+	local weit = RD.TURM_WEIT[stufe(s, 1)] * E
+	local jetzt = os.clock()
+	local oben = b.pos + Vector3.new(0, b.hoch + 0.4, 0)
+	local best: any, bd = nil, weit
+	for _, z in Kampf.liste do
+		if z.lebt and z.wurzel and not z.zombie and z.team ~= s.i and z.schutzBis < jetzt then
+			local d = flach(z.wurzel.Position, b.pos)
+			-- Der Blick beginnt am Rand des Turms in Richtung Ziel – sonst stünde ihm bei nahen Gegnern das eigene Gehäuse im Weg
+			local zp = z.wurzel.Position
+			local hin = Vector3.new(zp.X - b.pos.X, 0, zp.Z - b.pos.Z)
+			local rand = RD.BAUWERKE[1].w * E * 0.75
+			if d < bd and (d <= rand or Kampf.sicht(oben + hin.Unit * rand, zp + Vector3.new(0, 1.2, 0))) then best, bd = z, d end
+		end
+	end
+	if not best or b.warte > 0 then return end
+	b.warte = RD.TURM_TAKT[stufe(s, 1)]
+	local eigner = jemandVon(s, b.eigner)
+	if not eigner then return end
+	local pos = best.wurzel.Position
+	Effekt:FireAllClients("spur", { von = oben, nach = { pos }, wi = 1 })
+	Kampf.schaden(best, RD.TURM_SCHADEN * best.werte.ruestung, eigner, false, pos)
+end
+
+local function abwehr(s: any, b: any)
+	local best: any, bd, bp = nil, 1e9, nil
+	local weit = RD.ABWEHR_WEIT * RD.KARTENMASS * E
+	for _, r in RK.raketen do
+		if not r.tot and r.nach == s.i and r.t > 0 then
+			local p, q = raketeOrt(r)
+			if q >= RD.ABWEHR_AB and not getarnt(r, q) then
+				local d = flach(p, b.pos)
+				if d <= weit and d < bd then
+					local n = 0
+					for _, f in RK.schuesse do
+						if f.rid == r.id then n += 1 end
+					end
+					if n < r.hp then best, bd, bp = r, d, p end
+				end
+			end
+		end
+	end
+	if not best or b.warte > 0 then return end
+	b.warte = RD.ABWEHR_TAKT[stufe(s, 2)]
+	local hoch = (bp :: Vector3).Y - 170 * E
+	local d3 = math.sqrt(bd * bd + hoch * hoch) / E
+	table.insert(RK.schuesse, { rid = best.id, t = 0, T = math.clamp(d3 / 2600, 0.2, 0.8), p = RD.ABWEHR_TREFFER[stufe(s, 2)], eigner = b.eigner })
+	Effekt:FireAllClients("rkFlak", { von = b.pos + Vector3.new(0, b.hoch, 0), nach = bp })
+end
+
+-- ---------- Kaufen ----------
+-- nr wie im Browser-Spiel: 0–3 Bauwerke (Turm, Abwehr, Schild, Presse), 4 Reparatur, 5–13 Raketen, 20–23 Ausbau.
+-- Antwort: "" = geht, sonst der Grund (aus, geld, voll, platz, warte, keins).
+function RK.warum(k: any, was: number): string
+	local s = seiteVon(k)
+	if not RK.an or RK.vorbei or not s or s.raus then return "aus" end
+	if was >= 20 then
+		local art = was - 19
+		local L = RD.STUFEN[art]
+		if not L then return "aus" end
+		if zahl(s, art) == 0 then return "keins" end
+		local lv = stufe(s, art)
+		return if lv >= 3 then "voll" elseif (k.schrott or 0) < L.p[lv] then "geld" else ""
+	end
+	if was >= 0 and was < 5 then
+		local B = RD.BAUWERKE[was + 1]
+		if B.id == "rep" then
+			if s.rep > 0 then return "warte" end
+			if s.hp >= s.mhp then return "voll" end
+		else
+			if zahl(s, was + 1) >= B.max then return "voll" end
+			if not freierPlatz(s, was + 1) then return "platz" end
+		end
+		return if (k.schrott or 0) < B.p then "geld" else ""
+	end
+	local Rk = RD.RAKETEN[was - 4]
+	if not Rk or Rk.rb then return "aus" end -- die Robo-Kapsel gibt es in der Roblox-Fassung noch nicht
+	return if (k.schrott or 0) < Rk.p then "geld" else ""
+end
+
+function RK.kaufen(k: any, was: number): string
+	local grund = RK.warum(k, was)
+	if grund ~= "" then return grund end
+	local s = seiteVon(k)
+	if was >= 20 then
+		local art = was - 19
+		local lv = stufe(s, art)
+		zahlen(k, RD.STUFEN[art].p[lv])
+		s.lv[art] = lv + 1
+		-- Neue Stufe: Bauwerke dieser Art bekommen mehr Leben (der Zuwachs kommt gleich obendrauf)
+		local m = RD.STUFEN[art].hp[lv + 1]
+		for _, q in s.slots do
+			local b = q.b
+			if b and b.art == art then
+				b.hp = math.min(m, b.hp + math.max(0, m - b.mhp))
+				b.mhp = m
+			end
+		end
+		return ""
+	end
+	if was < 5 then
+		local B = RD.BAUWERKE[was + 1]
+		zahlen(k, B.p)
+		if B.id == "rep" then
+			s.hp = math.min(s.mhp, s.hp + RD.REPARATUR)
+			s.rep = RD.REPARATUR_PAUSE
+		else
+			hinstellen(s, freierPlatz(s, was + 1) :: number, was + 1, k)
+		end
+		return ""
+	end
+	zahlen(k, RD.RAKETEN[was - 4].p)
+	starten(k, s, RK.seiten[2 - s.i], was - 4)
+	return ""
+end
+
+-- Taste E: nah an einem Waffenständer die Waffe kaufen, sonst am eigenen Kern heilen
+function RK.heilGrund(k: any): string
+	local s = seiteVon(k)
+	if not RK.an or RK.vorbei or not s or s.raus or not k.lebt or not k.wurzel then return "aus" end
+	local p = k.wurzel.Position
+	if math.max(math.abs(p.X - s.pos.X), math.abs(p.Z - s.pos.Z)) >= (RD.KERNBREITE / 2 + RD.HEILEN.r) * E then return "aus" end
+	if k.hp >= k.maxHp - 0.5 then return "voll" end
+	if (k.rkHeilAb or 0) > os.clock() then return "warte" end
+	return if (k.schrott or 0) < R.rkHeilPreis(k.maxHp - k.hp) then "geld" else ""
+end
+
+function RK.staenderNah(k: any): any
+	if not k.lebt or not k.wurzel then return nil end
+	local best, bd = nil, RD.STAENDER_NAH * E
+	for _, q in RK.staender do
+		local d = flach(q.pos, k.wurzel.Position)
+		if d < bd then best, bd = q, d end
+	end
+	return best
+end
+
+function RK.benutzen(k: any): string
+	if not RK.an or RK.vorbei then return "aus" end
+	local q = RK.staenderNah(k)
+	if q then
+		if k.wi == q.wi then return "hast" end
+		if not zahlen(k, q.p) then return "geld" end
+		k.rkWaffe = q.wi
+		Kampf.ausruestung(k)
+		return ""
+	end
+	local grund = RK.heilGrund(k)
+	if grund ~= "" then return grund end
+	zahlen(k, R.rkHeilPreis(k.maxHp - k.hp))
+	k.hp = k.maxHp
+	if k.hum then k.hum.Health = k.hp end
+	k.rkHeilAb = os.clock() + RD.HEILEN.cd
+	return ""
+end
+
+-- ---------- Treffer mit der Waffe ----------
+-- Kugel trifft etwas, das kein Kämpfer ist: Kern oder Bauwerk des Gegners, oder (vom Spieler gemeldet) eine tief fliegende Rakete
+function RK.treffer(k: any, teil: Instance?, pos: Vector3, betrag: number, meldung: any)
+	if not RK.an or RK.vorbei then return end
+	local e = teil and teile[teil]
+	if e then
+		if e.kern then
+			if gegner(k, e.kern) then
+				RK.kernSchaden(e.kern, betrag, k)
+				if k.spieler then Effekt:FireClient(k.spieler, "treffer", { dmg = betrag, kopf = false, krit = false, tot = false, pos = pos }) end
+			end
+		elseif e.bau and e.bau.seite ~= k.team then
+			RK.bauSchaden(e.bau, betrag, k)
+			if k.spieler then Effekt:FireClient(k.spieler, "treffer", { dmg = betrag, kopf = false, krit = false, tot = e.bau.hp <= 0, pos = pos }) end
+		end
+		return
+	end
+	local rid = type(meldung) == "table" and meldung.rak
+	if type(rid) == "number" then
+		for _, r in RK.raketen do
+			if r.id == rid and not r.tot and r.t > 0 and r.von ~= k.team then
+				local p = raketeOrt(r)
+				-- Die Rakete fliegt schnell: großzügig prüfen (Verzögerung der Leitung), aber nur tief fliegende zählen
+				if p.Y <= 950 * E and (p - pos).Magnitude < 16 then
+					r.hp -= 1
+					if r.hp <= 0 then
+						abgefangen(r, k)
+						RK.geben(k, RD.ABFANGEN, p)
+					end
+				end
+				return
+			end
+		end
+	end
+end
+
+-- ---------- Startpunkt ----------
+function RK.startpunkt(k: any): Vector3
+	local s = seiteVon(k)
+	if not s then return Vector3.new(0, 3.2, 0) end
+	local p = s.sp[math.random(1, #s.sp)]
+	return Vector3.new(p.X + (math.random() - 0.5) * 3, 3.2, p.Z + (math.random() - 0.5) * 3)
+end
+
+-- ---------- Bots ----------
+local BOT_TAKT: { [string]: number } = { leicht = 3.2, normal = 2, schwer = 1.2 }
+local BOT_ANGRIFF: { [string]: number } = { leicht = 0.45, normal = 0.55, schwer = 0.65 }
+local BOT_FUNK: { [string]: number } = { leicht = 0.2, normal = 0.35, schwer = 0.45 }
+local BOT_AUSBAU: { [string]: number } = { leicht = 0.06, normal = 0.16, schwer = 0.26 }
+
+-- Grundausstattung einer Basis, auf die Bots zuerst sparen: Geschützturm, Raketenabwehr, Schrottpresse (fliegt schon eine Rakete heran, die Abwehr zuerst)
+local function botFehlt(s: any, anflug: boolean): number?
+	local frei = false
+	for _, q in s.slots do
+		if not q.b then frei = true end
+	end
+	if not frei then return nil end
+	for _, art in if anflug then { 2, 1, 4 } else { 1, 2, 4 } do
+		if zahl(s, art) == 0 then return art end
+	end
+	return nil
+end
+
+local function botKauf(k: any)
+	local s = seiteVon(k)
+	if not s or s.raus or RK.vorbei then return end
+	local jetzt = os.clock()
+	local b = k.rk
+	if b.kaufAb > jetzt then return end
+	b.kaufAb = jetzt + (BOT_TAKT[k.stufe] or 2) * (0.7 + math.random() * 0.6)
+	if k.lebt and k.hp < k.maxHp * 0.6 and RK.heilGrund(k) == "" and (k.schrott or 0) >= R.rkHeilPreis(k.maxHp - k.hp) + 120 and RK.benutzen(k) == "" then return end
+	local c, T = k.schrott or 0, RK.t
+	local frei, anflug = false, false
+	for _, q in s.slots do
+		if not q.b then frei = true end
+	end
+	for _, r in RK.raketen do
+		if r.nach == s.i and not r.tot then anflug = true end
+	end
+	local function kauf(was: number): boolean
+		return RK.kaufen(k, was) == ""
+	end
+	-- Nach einem EMP kommt kurz darauf der Hammer – er trifft, solange die Abwehr lahmliegt
+	if b.danach and jetzt >= b.danach then
+		b.danach = nil
+		if kauf(6) then return end
+	end
+	if s.hp < s.mhp * 0.5 and s.rep <= 0 and c >= RD.BAUWERKE[5].p and kauf(4) then return end
+	local fehlt = botFehlt(s, anflug)
+	if fehlt then
+		if c >= RD.BAUWERKE[fehlt].p then kauf(fehlt - 1) end
+		return
+	end
+	local ende = RK.endspurt()
+	if frei then
+		local gefahr = false
+		for _, z in Kampf.liste do
+			if z.lebt and z.wurzel and not z.zombie and z.team ~= s.i and flach(z.wurzel.Position, s.pos) < 950 * E then gefahr = true end
+		end
+		if anflug and zahl(s, 2) < 2 and T > 120 and c >= RD.BAUWERKE[2].p and kauf(1) then return end
+		if ende then gefahr = false end
+		if gefahr and zahl(s, 1) < 2 and c >= RD.BAUWERKE[1].p and kauf(0) then return end
+		if not ende then
+			if zahl(s, 4) < 2 and T > 90 and not (RK.zeit > 0 and RK.rest() < 180) and c >= RD.BAUWERKE[4].p and kauf(3) then return end
+			if zahl(s, 3) < 1 and T > 150 and c >= RD.BAUWERKE[3].p and math.random() < 0.4 and kauf(2) then return end
+			if zahl(s, 1) < 2 and T > 200 and c >= RD.BAUWERKE[1].p + 150 and math.random() < 0.3 and kauf(0) then return end
+		end
+	end
+	-- Ausbau: ab und zu die nächste Stufe, wenn genug Schrott übrig ist – zuerst die Presse, dann Abwehr und Türme, zuletzt der Schild
+	if not ende and T > 90 and math.random() < (BOT_AUSBAU[k.stufe] or 0.16) then
+		local function aus(art: number): boolean
+			return zahl(s, art) > 0 and stufe(s, art) < 3 and c >= RD.STUFEN[art].p[stufe(s, art)] + 250 and kauf(19 + art)
+		end
+		if aus(4) or ((anflug or T > 150) and aus(2)) or aus(1) or (T > 200 and aus(3)) then return end
+	end
+	local es = RK.seiten[2 - s.i]
+	if not es or es.raus or T < 40 then return end
+	-- Raketenwahl: ein Ziel aussuchen (je nach Abwehr des Gegners) und darauf sparen
+	if not b.wunsch then
+		local ef, esh, eb, ecash = zahl(es, 2), zahl(es, 3) > 0, 0, 0
+		for _, q in es.slots do
+			if q.b then eb += 1 end
+		end
+		for _, q in leute(es) do ecash += q.schrott or 0 end
+		local w: { number }
+		if k.stufe == "leicht" then
+			w = { 3, 2, 1, 0, if T > 240 then 1 else 0, if T > 120 then 0.6 else 0, 0, if T > 200 then 0.5 else 0, if T > 150 and ecash >= 600 then 0.6 else 0 }
+		else
+			w = { if ef == 0 then 3 elseif ef == 1 then 1 else 0.3, if ef >= 2 then 1.5 else 3, if ef >= 1 then 3 else 1, if (ef >= 1 or esh) and T > 90 then 2 else 0, if T > 180 then 1.5 else 0,
+				if ef >= 1 and T > 100 then 2 else 0.4, 0, if T > 120 then (if eb >= 4 then 2.4 elseif eb >= 2 then 1 else 0.2) else 0, if ecash >= 900 then 2.6 elseif ecash >= 500 then 1.1 else 0 }
+		end
+		local sum = 0
+		for _, v in w do sum += v end
+		local r, i = math.random() * sum, 1
+		while i < #w and r >= w[i] do
+			r -= w[i]
+			i += 1
+		end
+		b.wunsch, b.wunschSeit = i, jetzt
+	end
+	local g: number = b.wunsch
+	if c < RD.RAKETEN[g].p + (if g == 4 then RD.RAKETEN[2].p else 0) then
+		-- Dauert das Sparen zu lange (Titan 150 s, sonst 45 s, im Endspurt 20 s), startet der Bot die teuerste Rakete, die er gerade bezahlen kann
+		if jetzt - b.wunschSeit > (if ende then 20 elseif g == 5 then 150 else 45) then
+			for _, i in { 2, 9, 1 } do
+				if c >= RD.RAKETEN[i].p then
+					if kauf(4 + i) then b.wunsch = nil end
+					break
+				end
+			end
+		end
+		return
+	end
+	b.wunsch = nil
+	if g == 4 then
+		if kauf(8) then b.danach = jetzt + 2 end
+		return
+	end
+	kauf(4 + g)
+end
+RK.botKauf = botKauf
+
+-- Wohin läuft ein Bot, wenn er gerade keinen Gegner sieht? Antwort: { ziel = Bauwerk/Kern zum Beschießen, abstand } oder { wp = Wegpunkt }
+local function botPlan(k: any): any
+	local my = seiteVon(k)
+	if not RK.an or RK.vorbei or not my or my.raus or not k.wurzel then return nil end
+	local jetzt = os.clock()
+	local b = k.rk
+	local hier: Vector3 = k.wurzel.Position
+	if b.rolleBis <= jetzt then
+		local hatAngriff, hatAbwehr, hatFunk = false, false, false
+		for _, q in leute(my) do
+			if q ~= k and q.bot and q.rk then
+				if q.rk.rolle == "atk" then hatAngriff = true elseif q.rk.rolle == "def" then hatAbwehr = true elseif q.rk.rolle == "cap" then hatFunk = true end
+			end
+		end
+		b.rolle = if hatAngriff then (if math.random() < 0.3 then "atk" else "def") elseif hatAbwehr then "atk" elseif math.random() < (BOT_ANGRIFF[k.stufe] or 0.55) then "atk" else "def"
+		b.rolleBis = jetzt + (if b.rolle == "atk" then 35 + math.random() * 20 + (RD.KARTENMASS - 1) * 20 else 15 + math.random() * 10)
+		local f = RK.funk
+		if f and f.o ~= my.i and not hatFunk and math.random() < (BOT_FUNK[k.stufe] or 0.35) then
+			b.rolle = "cap"
+			b.rolleBis = jetzt + 25 + math.random() * 15
+		end
+		b.wp = nil
+	end
+	-- Brandfeld: raus aus dem Feuer
+	for _, z in RK.feuer do
+		if z.von ~= my.i and flach(hier, z.pos) < z.r + 2.5 then
+			local weg = Vector3.new(hier.X - z.pos.X, 0, hier.Z - z.pos.Z)
+			if weg.Magnitude < 0.1 then weg = Vector3.new(1, 0, 0) end
+			return { wp = z.pos + weg.Unit * (z.r + 7) }
+		end
+	end
+	-- Eindringlinge an der eigenen Basis gehen vor
+	local dHeim = flach(hier, my.pos)
+	local gefahr: any, gd = nil, 950 * E
+	for _, z in Kampf.liste do
+		if z.lebt and z.wurzel and not z.zombie and z.team ~= my.i then
+			local d = flach(z.wurzel.Position, my.pos)
+			if d < gd then gefahr, gd = z, d end
+		end
+	end
+	if gefahr and (b.rolle == "def" or dHeim < 1500 * E) then return { wp = gefahr.wurzel.Position } end
+	-- Schrott in der Nähe einsammeln
+	local sc, sd = nil, (if b.rolle == "def" then 650 else 520) * E
+	for _, q in RK.haufen do
+		local d = flach(q.pos, hier)
+		if d < sd then sc, sd = q, d end
+	end
+	if sc then return { wp = sc.pos } end
+	if b.rolle == "cap" then
+		local f = RK.funk
+		if not f then
+			b.rolleBis = 0
+			return nil
+		end
+		if f.o == my.i and f.p >= 1 and not f.umkaempft and b.rolleBis > jetzt + 6 then b.rolleBis = jetzt + 3 + math.random() * 3 end
+		local rr = RD.FUNKTURM.r * E
+		if not b.wp or b.wp.Magnitude > rr * 0.8 or flach(b.wp, hier) < 4 then
+			for _ = 1, 10 do
+				local a, r = math.random() * math.pi * 2, (150 * E) + math.random() * (rr * 0.75 - 150 * E)
+				b.wp = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+				if Karten.frei(b.wp.X, b.wp.Z, 2) then break end
+			end
+		end
+		return { wp = b.wp }
+	end
+	if b.rolle == "atk" then
+		local es = RK.seiten[2 - my.i]
+		if not es or es.raus then return nil end
+		local st, bd = nil, 1e9
+		for _, q in es.slots do
+			local o = q.b
+			if o and o.hp > 0 then
+				local d = flach(o.pos, hier)
+				if d < bd and d < (if o.art == 1 then 1100 else 500) * E then st, bd = o, d end
+			end
+		end
+		local ziel = if st then st.ziel else es.ziel
+		local mitte: Vector3 = ziel.wurzel.Position
+		local d = flach(mitte, hier)
+		if d <= math.min(k.werte.reichweite * 0.9, 60) then
+			local p = RaycastParams.new()
+			p.FilterType = Enum.RaycastFilterType.Include
+			p.FilterDescendantsInstances = Karten.nurKarte()
+			local von = hier + Vector3.new(0, 1.45, 0)
+			local hit = workspace:Raycast(von, mitte - von, p)
+			if not hit or hit.Instance == ziel.wurzel then return { ziel = ziel, abstand = d } end
+		end
+		return { wp = mitte }
+	end
+	-- Verteidiger: in der Nähe der eigenen Basis bleiben
+	if not b.wp or flach(b.wp, my.pos) > 520 * E or flach(b.wp, hier) < 6 then
+		for _ = 1, 8 do
+			local a, r = my.f + (math.random() - 0.5) * 2.8, (200 + math.random() * 260) * E
+			b.wp = Vector3.new(my.pos.X + math.cos(a) * r, 0, my.pos.Z + math.sin(a) * r)
+			if Karten.frei(b.wp.X, b.wp.Z, 2) then break end
+		end
+	end
+	return { wp = b.wp }
+end
+RK.botPlan = botPlan
+
+-- ---------- Ablauf ----------
+-- Neuer Kämpfer (Spieler oder Bot): Start-Schrott und Zähler
+function RK.dazu(k: any)
+	k.schrott, k.schrottRest = RD.START, 0
+	k.rkWaffe, k.rkHeilAb = nil, 0
+	k.rk = { rolle = "def", rolleBis = 0, kaufAb = os.clock() + 2 + math.random() * 2, wp = nil, wunsch = nil, wunschSeit = 0, danach = nil }
+end
+
+function RK.abbauen()
+	RK.an = false
+	for _, q in RK.haufen do q.modell:Destroy() end
+	for _, q in RK.staender do
+		if q.modell then q.modell:Destroy() end
+	end
+	for _, s in RK.seiten do
+		if s.schild then s.schild:Destroy() end
+		for _, q in s.slots do
+			if q.b then
+				q.b.ziel.lebt = false
+				Karten.freigeben(q.b.sperre)
+				q.b.modell:Destroy()
+				q.b = nil
+			end
+		end
+		if not s.raus then
+			s.ziel.lebt = false
+			Karten.freigeben(s.sperre)
+			s.modell:Destroy()
+		end
+	end
+	if RK.funk and RK.funk.modell then RK.funk.modell:Destroy() end
+	RK.seiten, RK.raketen, RK.schuesse, RK.feuer, RK.haufen, RK.staender, RK.funk = {}, {}, {}, {}, {}, {}, nil
+	teile = {}
+end
+
+-- Nach Karten.bauen aufrufen: Kerne, Waffenständer und Funkturm hinstellen. teamGroesse: 2 oder 3 (Leben des Kerns)
+function RK.aufbauen(teamGroesse: number, bis: number, zeit: number)
+	RK.abbauen()
+	RK.vorbei, RK.siegerTeam, RK.t, RK.bis, RK.zeit = false, nil, 0, bis, zeit
+	haufenAb, kaufAb = 4, 0.5
+	local ordner = Karten.ordner or workspace
+	local mhp = R.rkKern(teamGroesse)
+	local kw = RD.KERNBREITE * E
+	for i = 0, 1 do
+		local B = RD.BASEN[i + 1]
+		local s: any = { i = i, pos = ort(B.x, B.y), f = B.f, hp = mhp, mhp = mhp, sh = 0, shPause = 0, emp = 0, rep = 0, lv = { 1, 1, 1, 1 }, slots = {}, sp = {}, raus = false }
+		for j, q in B.slots do s.slots[j] = { pos = ort(q[1], q[2]), b = nil } end
+		for j, q in B.sp do s.sp[j] = ort(q[1], q[2]) end
+		s.silo = ort(B.silo[1], B.silo[2], 1)
+		local m = block(ordner, "Kern", Vector3.new(kw, 11, kw), s.pos + Vector3.new(0, 5.5, 0), Color3.fromRGB(70, 76, 88):Lerp(teamFarbe(i), 0.2), Enum.Material.DiamondPlate)
+		m:SetAttribute("Team", i)
+		local l = block(m, "Licht", Vector3.new(kw * 0.5, 3, kw * 0.5), s.pos + Vector3.new(0, 12.5, 0), teamFarbe(i), Enum.Material.Neon)
+		l.CanCollide = false
+		l.CanQuery = false
+		local silo = block(m, "Silo", Vector3.new(5, 0.6, 5), s.silo + Vector3.new(0, -0.7, 0), teamFarbe(i), Enum.Material.Neon)
+		silo.CanCollide = false
+		silo.CanQuery = false
+		s.modell = m
+		s.ziel = { lebt = true, wurzel = m, pseudo = true, kern = s }
+		teile[m] = { kern = s }
+		s.sperre = Karten.sperren(s.pos.X - kw / 2, s.pos.X + kw / 2, s.pos.Z - kw / 2, s.pos.Z + kw / 2)
+		local sch = block(effekte(), "Schild", Vector3.new(kw * 1.9, kw * 1.9, kw * 1.9), s.pos + Vector3.new(0, 4, 0), Color3.fromRGB(110, 200, 255), Enum.Material.ForceField)
+		sch.Shape = Enum.PartType.Ball
+		sch.CanCollide = false
+		sch.CanQuery = false
+		sch.Transparency = 1
+		s.schild = sch
+		RK.seiten[i + 1] = s
+	end
+	for _, q in RD.STAENDER do
+		local W = RD.STAENDER_WAFFEN[q.k + 1]
+		local pos = ort(q.x, q.y)
+		local m = block(effekte(), "Waffenstaender", Vector3.new(1.6, 0.5, 1.6), pos + Vector3.new(0, 0.25, 0), Bau.farbe(W.c), Enum.Material.Neon)
+		m.CanCollide = false
+		m:SetAttribute("Waffe", W.wi + 1)
+		m:SetAttribute("Preis", W.p)
+		table.insert(RK.staender, { pos = pos, wi = W.wi + 1, p = W.p, modell = m })
+	end
+	local fr = RD.FUNKTURM.r * E
+	local ring = block(effekte(), "Funkturm", Vector3.new(fr * 2, 0.1, fr * 2), Vector3.new(0, 0.06, 0), Color3.fromRGB(230, 230, 230), Enum.Material.Neon)
+	ring.Shape = Enum.PartType.Cylinder
+	ring.Orientation = Vector3.new(0, 0, 90)
+	ring.CanCollide = false
+	ring.Transparency = 0.8
+	-- o = Seite, die ihn hält (-1 niemand), c = Seite, die gerade einnimmt, p = Stand 0…1
+	RK.funk = { o = -1, c = -1, p = 0, umkaempft = false, modell = ring }
+	RK.an = true
+end
+
+local function imFunkkreis(k: any): boolean
+	if not k.lebt or not k.wurzel or k.zombie then return false end
+	return k.wurzel.Position.Y < 3.2 + 150 * E and flach(k.wurzel.Position, Vector3.zero) < (RD.FUNKTURM.r + 11) * E
+end
+
+local function funkSchritt(dt: number)
+	local T = RK.funk
+	if not T then return end
+	local n = { 0, 0 }
+	for _, k in Kampf.liste do
+		if imFunkkreis(k) and k.team ~= nil then n[k.team + 1] += 1 end
+	end
+	local drin = (if n[1] > 0 then 1 else 0) + (if n[2] > 0 then 1 else 0)
+	T.umkaempft = drin > 1
+	if drin == 1 then
+		local si = if n[1] > 0 then 0 else 1
+		local v = (1 + 0.5 * (n[si + 1] - 1)) / RD.FUNKTURM.T * dt
+		if T.c == si or T.c < 0 then
+			T.c = si
+			if T.p < 1 then
+				T.p = math.min(1, T.p + v)
+				if T.p >= 1 and T.o ~= si then
+					T.o = si
+					-- Eingenommen: Belohnung für alle der Seite, die im Kreis stehen
+					for _, k in Kampf.liste do
+						if k.team == si and imFunkkreis(k) then
+							RK.geben(k, RD.FUNKTURM.bonus, k.wurzel.Position)
+							k.punkte += 2
+						end
+						if k.spieler then Meldung:FireClient(k.spieler, "Team " .. RK.NAMEN[si + 1] .. " hält den Funkturm", false) end
+					end
+					T.modell.Color = teamFarbe(si)
+				end
+			end
+		else
+			T.p = math.max(0, T.p - v)
+			if T.p <= 0 then
+				T.o = -1
+				T.c = si
+				T.modell.Color = Color3.fromRGB(230, 230, 230)
+			end
+		end
+	elseif drin == 0 then
+		if T.o >= 0 then
+			if T.p < 1 then T.p = math.min(1, T.p + RD.FUNKTURM.back * dt) end
+		elseif T.p > 0 then
+			T.p = math.max(0, T.p - RD.FUNKTURM.back * dt)
+			if T.p <= 0 then T.c = -1 end
+		end
+	end
+end
+
+local function haufenNeu()
+	local k = RD.KARTENMASS
+	if #RK.haufen >= math.floor(RD.HAUFEN_ZAHL * math.min(1.7, k) + 0.5) then return end
+	local stellen: { any } = {}
+	for _, q in RD.SCHROTT do table.insert(stellen, { q[1], q[2], false }) end
+	-- Die beiden unbenutzten Basen der Karte: dort liegt mehr
+	for i = 3, #RD.BASEN do table.insert(stellen, { RD.BASEN[i].x, RD.BASEN[i].y, true }) end
+	for _ = 1, 12 do
+		local c = stellen[math.random(1, #stellen)]
+		local pos = ort(c[1] + (math.random() - 0.5) * 140, c[2] + (math.random() - 0.5) * 140)
+		local ok = Karten.frei(pos.X, pos.Z, 40 * E)
+		for _, q in RK.haufen do
+			if flach(q.pos, pos) < 220 * E then ok = false end
+		end
+		for _, z in Kampf.liste do
+			if z.lebt and z.wurzel and flach(z.wurzel.Position, pos) < 150 * E then ok = false end
+		end
+		if ok then
+			local H = RD.HAUFEN
+			local v = if c[3] then math.random(H[1], H[2]) else math.random(H[3], H[4])
+			local m = block(effekte(), "Schrott", Vector3.new(1.6, 1, 1.6), pos + Vector3.new(0, 0.5, 0), Color3.fromRGB(255, 210, 58), Enum.Material.Neon)
+			m.CanCollide = false
+			m:SetAttribute("Wert", v)
+			table.insert(RK.haufen, { pos = pos, v = v, modell = m })
+			return
+		end
+	end
+end
+
+function RK.schritt(dt: number)
+	if not RK.an or RK.vorbei or not Kampf.laeuft then return end
+	RK.t += dt
+	local mal = if RK.endspurt() then 2 else 1
+	for _, k in Kampf.liste do
+		local s = seiteVon(k)
+		if s and not s.raus and not k.zombie and k.schrott then
+			k.schrottRest += dt * RK.einkommen(k) * mal
+			if k.schrottRest >= 1 then
+				local n = math.floor(k.schrottRest)
+				k.schrottRest -= n
+				local vor = k.schrott
+				k.schrott = math.min(RD.SCHROTT_MAX, vor + n)
+				k.rkVerdient = (k.rkVerdient or 0) + k.schrott - vor
+			end
+		end
+	end
+	for _, s in RK.seiten do
+		if not s.raus then
+			if s.emp > 0 then s.emp -= dt end
+			if s.rep > 0 then s.rep -= dt end
+			if s.shPause > 0 then s.shPause -= dt end
+			if schildAn(s) then
+				if s.shPause <= 0 then s.sh = math.min(RD.SCHILD[stufe(s, 3)], s.sh + RD.SCHILD_LADEN[stufe(s, 3)] * dt) end
+			else
+				s.sh = 0
+			end
+			s.schild.Transparency = if s.sh > 0 then 0.55 else 1
+			for _, q in s.slots do
+				local b = q.b
+				if b then
+					if b.warte > 0 then b.warte -= dt end
+					if s.emp <= 0 then
+						if b.art == 1 then geschuetz(s, b) elseif b.art == 2 then abwehr(s, b) end
+					end
+				end
+			end
+		end
+	end
+	-- Raketen
+	for _, r in table.clone(RK.raketen) do
+		if not r.tot then
+			r.t += dt
+			if r.t >= r.T then
+				r.tot = true
+				einschlag(r)
+				if RK.vorbei then return end
+			end
+		end
+	end
+	-- Geschosse der Abwehr
+	for _, f in RK.schuesse do
+		f.t += dt
+		if f.t >= f.T then
+			f.tot = true
+			for _, r in RK.raketen do
+				if r.id == f.rid and not r.tot then
+					if math.random() < f.p then
+						r.hp -= 1
+						if r.hp <= 0 then abgefangen(r, if f.eigner and table.find(Kampf.liste, f.eigner) then f.eigner else nil) end
+					end
+					break
+				end
+			end
+		end
+	end
+	for i = #RK.schuesse, 1, -1 do
+		if RK.schuesse[i].tot then table.remove(RK.schuesse, i) end
+	end
+	for i = #RK.raketen, 1, -1 do
+		if RK.raketen[i].tot then table.remove(RK.raketen, i) end
+	end
+	-- Brandfelder (Inferno): Kern, Bauwerke und Gegner darin nehmen im Takt Schaden
+	for _, z in RK.feuer do
+		z.t += dt
+		z.takt -= dt
+		if z.takt <= 0 and z.t <= z.T + 0.01 then
+			z.takt += RD.FEUER.tick
+			local k = RD.FEUER.tick
+			local quelle = jemandVon(RK.seiten[z.von + 1], z.eigner)
+			for _, s in RK.seiten do
+				if not s.raus and s.i ~= z.von then
+					if math.max(0, flach(s.pos, z.pos) - RD.KERNBREITE * E / 2) < z.r then RK.kernSchaden(s, RD.FEUER.core * k, quelle) end
+					if RK.vorbei then return end
+					for _, q in s.slots do
+						local b = q.b
+						if b and math.max(0, flach(b.pos, z.pos) - RD.BAUWERKE[b.art].w * E / 2) < z.r then RK.bauSchaden(b, RD.FEUER.b * k, quelle, true) end
+					end
+				end
+			end
+			if quelle then
+				for _, p in table.clone(Kampf.liste) do
+					if p.lebt and p.wurzel and not p.zombie and p.team ~= z.von and p.wurzel.Position.Y < 3.2 + 120 * E and flach(p.wurzel.Position, z.pos) < z.r + 22 * E then
+						Kampf.schaden(p, RD.FEUER.p * k, quelle, false, nil, { neben = true })
+					end
+				end
+			end
+		end
+	end
+	for i = #RK.feuer, 1, -1 do
+		if RK.feuer[i].t >= RK.feuer[i].T then table.remove(RK.feuer, i) end
+	end
+	funkSchritt(dt)
+	-- Schrotthaufen: auftauchen und einsammeln
+	haufenAb -= dt
+	if haufenAb <= 0 then
+		haufenAb = (RD.HAUFEN_TAKT[1] + math.random() * (RD.HAUFEN_TAKT[2] - RD.HAUFEN_TAKT[1])) / math.min(1.5, RD.KARTENMASS)
+		haufenNeu()
+	end
+	for i = #RK.haufen, 1, -1 do
+		local q = RK.haufen[i]
+		for _, k in Kampf.liste do
+			if k.lebt and k.wurzel and not k.zombie and k.schrott and flach(k.wurzel.Position, q.pos) < 70 * E and k.wurzel.Position.Y < 3.2 + 80 * E then
+				RK.geben(k, q.v, q.pos)
+				q.modell:Destroy()
+				table.remove(RK.haufen, i)
+				break
+			end
+		end
+	end
+	-- Bots kaufen ein
+	kaufAb -= dt
+	if kaufAb <= 0 then
+		kaufAb = 0.5
+		for _, k in table.clone(Kampf.liste) do
+			if k.bot and k.rk and not k.zombie then
+				local ok, f = pcall(botKauf, k)
+				if not ok then warn("[Blechduell] Raketenkrieg-Bot:", f) end
+				if RK.vorbei then return end
+			end
+		end
+	end
+end
+
+-- Zeit um: Die Basis mit dem meisten Leben (in Prozent) gewinnt; bei Gleichstand unentschieden
+function RK.zeitUm(): number?
+	local a, b = RK.seiten[1], RK.seiten[2]
+	if not a or not b then return nil end
+	RK.vorbei = true
+	local pa, pb = a.hp / a.mhp, b.hp / b.mhp
+	RK.siegerTeam = if math.abs(pa - pb) < 0.001 then nil elseif pa > pb then 0 else 1
+	return RK.siegerTeam
+end
+
+-- Abschuss: 50 Schrott; die am Ständer gekaufte Waffe ist weg
+function RK.tod(opfer: any, taeter: any)
+	opfer.rkWaffe = nil
+	if RK.an and taeter and taeter ~= opfer and seiteVon(opfer) and gegner(taeter, seiteVon(opfer)) then RK.geben(taeter, RD.ABSCHUSS, opfer.totPos) end
+end
+
+-- Anzeige für einen Spieler
+function RK.stand(k: any): any
+	local l = {}
+	for i, s in RK.seiten do
+		local bau = {}
+		for art = 1, 4 do bau[art] = { n = zahl(s, art), lv = stufe(s, art) } end
+		l[i] = { hp = math.max(0, math.ceil(s.hp)), mhp = s.mhp, sh = math.floor(s.sh), emp = math.max(0, math.ceil(s.emp)), rep = math.max(0, math.ceil(s.rep)), bau = bau, raus = s.raus }
+	end
+	local f = RK.funk
+	local gruende = {}
+	if k then
+		for _, was in { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 20, 21, 22, 23 } do gruende[tostring(was)] = RK.warum(k, was) end
+	end
+	return { seiten = l, team = k and k.team, schrott = k and k.schrott or 0, plus = if k and k.schrott then RK.einkommen(k) * (if RK.endspurt() then 2 else 1) else 0, endspurt = RK.endspurt(),
+		funk = if f then { o = f.o, c = f.c, p = f.p } else nil, raketen = #RK.raketen, warum = gruende, heilen = if k then RK.heilGrund(k) else "aus",
+		heilPreis = if k and k.lebt then R.rkHeilPreis(k.maxHp - k.hp) else 0 }
+end
+
+function RK.start()
+	Kampf.beiTeil = function(k: any, teil: Instance?, pos: Vector3, betrag: number, meldung: any)
+		if Kampf.modus == "rk" then RK.treffer(k, teil, pos, betrag, meldung) end
+	end
+	Kampf.beiExplosion = function(pos: Vector3, radius: number, schaden: number, von: any)
+		if Kampf.modus == "rk" then knall(pos, radius, schaden, von) end
+	end
+	Kampf.botPlan = function(k: any)
+		if Kampf.modus == "rk" and k.rk then return botPlan(k) end
+		return nil
+	end
+	task.spawn(function()
+		local zuletzt = os.clock()
+		while true do
+			task.wait(0.1)
+			local jetzt = os.clock()
+			local dt = math.min(0.5, jetzt - zuletzt)
+			zuletzt = jetzt
+			local ok, f = pcall(RK.schritt, dt)
+			if not ok then warn("[Blechduell] Raketenkrieg:", f) end
+		end
+	end)
+end
+
+return RK
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Spielstand</string>
           <string name="Source"><![CDATA[--!nolint ImplicitReturn
@@ -3660,22 +5276,22 @@ return S
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="15">
+  <Item class="StarterPlayer" referent="17">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
       <token name="CameraMode">1</token>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="16">
+    <Item class="StarterPlayerScripts" referent="18">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="17">
+      <Item class="Folder" referent="19">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="18">
+        <Item class="ModuleScript" referent="20">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -3688,6 +5304,7 @@ local R = require(RS.Shared.Regeln)
 local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
 local P: any = require(RS.Shared.PerkDaten)
+local RD: any = require(RS.Shared.RaketenDaten)
 
 local G = {}
 local Aktion = Netz.holen("Aktion")
@@ -3707,6 +5324,7 @@ G.profil = nil :: any
 G.stand = nil :: any
 G.waffe = nil :: any
 G.menuOffen = true
+G.rkKnoepfe = {} :: { TextButton }
 G.reiter = "spielen"
 
 local function neu(klasse: string, eigenschaften: { [string]: any }, eltern: Instance?): any
@@ -3906,6 +5524,16 @@ end
 local eigene: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 13, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5, TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -86), Size = UDim2.new(0.34, 0, 0, 80) }, hud)
 G.eigeneText = eigene
+-- Raketenkrieg: eigener Schrott (unten links über dem Leben) und der Hinweis zur Taste E (Mitte unten)
+local schrott: TextLabel = neu("TextLabel", { Name = "Schrott", BackgroundTransparency = 1, Text = "", TextSize = 20, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.4, RichText = true,
+	TextXAlignment = Enum.TextXAlignment.Left, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -62), Size = UDim2.fromOffset(420, 26) }, hud)
+G.schrottText = schrott
+local eHinweis: TextLabel = neu("TextLabel", { Name = "Hinweis", BackgroundTransparency = 1, Text = "", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.3,
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -120), Size = UDim2.fromOffset(520, 26) }, hud)
+G.hinweisText = eHinweis
+function G.rkHinweis(t: string)
+	if eHinweis.Text ~= t then eHinweis.Text = t end
+end
 local wahl: Frame = neu("Frame", { Name = "Wahl", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.08, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.new(0.92, 0, 0, 250), ZIndex = 20 }, gui)
 neu("UISizeConstraint", { MaxSize = Vector2.new(820, 250) }, wahl)
@@ -3957,7 +5585,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 	local kopf = text(ziel, s.modusName .. " · " .. s.karte, 18, GELB)
 	kopf.LayoutOrder = 0
 	for i, e in s.tafel do
-		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "kl" then e.punkte .. " Runden  (" .. e.k .. " Abschüsse)" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
+		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "kl" then e.punkte .. " Runden  (" .. e.k .. " Abschüsse)" elseif s.modus == "rk" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
 		local z = text(ziel, string.format('%d.  <font color="%s">%s</font>%s', i, hex(e.farbe), e.name, if e.uid == spieler.UserId then "  (du)" else ""), 16, WEISS)
 		z.RichText = true
 		z.LayoutOrder = i
@@ -4228,6 +5856,42 @@ function seiten.code()
 	b.ZIndex = 13
 end
 
+-- Raketenkrieg, Basis-Menü (Taste B): Verteidigung, Ausbau, Raketen. Bezahlt wird mit Schrott; der Server entscheidet.
+local RK_GRUND: { [string]: string } = { geld = "zu teuer", voll = "voll", platz = "kein Platz", warte = "wartet", keins = "erst bauen", aus = "–" }
+function seiten.rkshop()
+	local s = G.stand
+	local rk = s and s.rk
+	if not rk or not rk.seiten or rk.team == nil then
+		ueberschrift(1, "Basis-Menü")
+		absatz(2, "Nur im Raketenkrieg.")
+		return
+	end
+	local my = rk.seiten[rk.team + 1]
+	ueberschrift(1, "Deine Basis – " .. zahl(rk.schrott) .. " Schrott (+" .. rk.plus .. " pro Sekunde)" .. (if rk.endspurt then " · ENDSPURT: doppelter Schrott" else ""))
+	absatz(2, "Kern: " .. zahl(my.hp) .. " / " .. zahl(my.mhp) .. (if my.sh > 0 then " · Schild " .. zahl(my.sh) else "") .. (if my.emp > 0 then " · EMP! Abwehr liegt " .. my.emp .. " s lahm" else ""))
+	local nr = 2
+	local function zeileKauf(was: number, kopf: string, unter: string, preis: number)
+		nr += 1
+		local grund = rk.warum[tostring(was)] or "aus"
+		eintrag(nr, kopf, unter, if grund == "" or grund == "geld" then zahl(preis) .. " Schrott" else RK_GRUND[grund] or grund, if grund == "" then GELB else BG, function()
+			Aktion:FireServer("rkKauf", was)
+		end)
+	end
+	nr += 1
+	ueberschrift(nr, "Verteidigung")
+	for i = 1, 4 do
+		local B = RD.BAUWERKE[i]
+		zeileKauf(i - 1, B.n .. "  (" .. my.bau[i].n .. " von " .. B.max .. ", Stufe " .. my.bau[i].lv .. ")", B.d, B.p)
+		if my.bau[i].n > 0 and my.bau[i].lv < 3 then zeileKauf(19 + i, "   ↑ " .. B.n .. " auf Stufe " .. (my.bau[i].lv + 1), "Gilt für alle Bauwerke dieser Art, auch für später gebaute.", RD.STUFEN[i].p[my.bau[i].lv]) end
+	end
+	zeileKauf(4, RD.BAUWERKE[5].n .. (if my.rep > 0 then "  (wieder in " .. my.rep .. " s)" else ""), RD.BAUWERKE[5].d, RD.BAUWERKE[5].p)
+	nr += 1
+	ueberschrift(nr, "Raketen – Ziel: Basis von Team " .. (if rk.team == 0 then "Blau" else "Rot"))
+	for i, Rk in RD.RAKETEN do
+		if not Rk.rb then zeileKauf(4 + i, Rk.n, Rk.d .. "  ·  Schaden " .. Rk.dmg .. ", Flugzeit " .. Rk.T .. " s", Rk.p) end
+	end
+end
+
 -- Zombie-Shop (Taste B): eigenes kleines Menü über denselben Kasten
 function seiten.zmshop()
 	local s = G.stand
@@ -4271,7 +5935,7 @@ zeichnen = function()
 	local f = seiten[G.reiter]
 	if f then f() end
 	inhalt.CanvasPosition = y
-	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" else "BLECHDUELL"
+	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" elseif G.reiter == "rkshop" then "BASIS-MENÜ (B)" else "BLECHDUELL"
 end
 
 for i, r in REITER do
@@ -4293,7 +5957,7 @@ function G.menu(an: boolean, reiter: string?)
 	-- Ohne laufendes Match bleibt das Menü offen (dort wird abgestimmt)
 	if not an and G.stand and G.stand.phase ~= "spiel" then an = true end
 	G.menuOffen = an
-	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" then G.reiter = "spielen" end
+	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
 	menu.Visible = an
 	hud.Visible = not an
 	if an then zeichnen() end
@@ -4320,7 +5984,16 @@ function G.standNeu(s: any)
 		end
 		eigene.Text = table.concat(l, "  ·  ")
 	end
-	if s.modus == "tdm" then
+	schrott.Text = ""
+	if s.modus == "rk" and s.phase == "spiel" and s.rk and s.rk.seiten[1] then
+		local a, b = s.rk.seiten[1], s.rk.seiten[2]
+		local function basis(x: any): string
+			return zahl(x.hp) .. (if x.sh > 0 then " +" .. zahl(x.sh) else "") .. (if x.emp > 0 then " ⚡" else "")
+		end
+		obenZeile.Text = string.format('<font color="%s">Rot %s</font>   –   <font color="%s">Blau %s</font>%s', D.TEAMFARBEN[1][1], basis(a), D.TEAMFARBEN[2][1], basis(b),
+			(if s.rk.endspurt then "   ·   ENDSPURT" else "") .. (if s.rk.funk and s.rk.funk.o >= 0 then "   ·   Funkturm: " .. (if s.rk.funk.o == 0 then "Rot" else "Blau") else ""))
+		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  B = Basis</font>', zahl(s.rk.schrott), s.rk.plus)
+	elseif s.modus == "tdm" then
 		obenZeile.Text = string.format('<font color="%s">Rot %d</font>   –   <font color="%s">Blau %d</font>   (bis %d)', D.TEAMFARBEN[1][1], s.teams[1], D.TEAMFARBEN[2][1], s.teams[2], s.ziel)
 	elseif s.modus == "zm" then
 		obenZeile.Text = "Zombies übrig: " .. s.zombies
@@ -4333,6 +6006,7 @@ function G.standNeu(s: any)
 	else
 		obenZeile.Text = s.modusName
 	end
+	for _, b in G.rkKnoepfe do b.Visible = s.modus == "rk" and s.phase == "spiel" end
 	if tafel.Visible then tafelFuellen(tafel, s) end
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
@@ -4341,7 +6015,7 @@ function G.standNeu(s: any)
 		else
 			G.menu(true, "spielen")
 		end
-	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop") then
+	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop" or G.reiter == "rkshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop" or G.reiter == "rkshop") then
 		zeichnen()
 	end
 end
@@ -4389,7 +6063,7 @@ function G.tafelNeu()
 end
 
 -- Knöpfe für Handy und Tablet
-function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> (), ducken: (() -> ())?)
+function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> (), ducken: (() -> ())?, basis: (() -> ())?, nutzen: (() -> ())?)
 	local function rundKnopf(t: string, pos: UDim2, groesse: number): TextButton
 		local b: TextButton = neu("TextButton", { Text = t, TextSize = 15, Font = FETT, TextColor3 = WEISS, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1),
 			Position = pos, Size = UDim2.fromOffset(groesse, groesse) }, hud)
@@ -4416,6 +6090,16 @@ function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (
 			d()
 		end)
 	end
+	if basis and nutzen then
+		-- Raketenkrieg: Basis-Menü und „Benutzen“ (Waffe kaufen, heilen) – nur dort zu sehen
+		local b1, n1 = basis, nutzen
+		local kb = rundKnopf("BASIS", UDim2.new(1, -16, 0, 216), 56)
+		kb.Activated:Connect(function() b1() end)
+		local kn = rundKnopf("NUTZEN", UDim2.new(1, -150, 1, -190), 64)
+		kn.Activated:Connect(function() n1() end)
+		kb.Visible, kn.Visible = false, false
+		G.rkKnoepfe = { kb, kn }
+	end
 	local m = rundKnopf("MENÜ", UDim2.new(1, -16, 0, 150), 56)
 	m.Activated:Connect(function()
 		menue()
@@ -4433,7 +6117,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="19">
+        <Item class="LocalScript" referent="21">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -4445,6 +6129,7 @@ local UIS = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 local Netz = require(RS.Shared.Netz)
 local D: any = require(RS.Shared.Daten)
+local RD: any = require(RS.Shared.RaketenDaten)
 local Gui = require(script.Parent.Gui)
 local Waffe = require(script.Parent.Waffe)
 
@@ -4543,6 +6228,22 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.granate(e.von, e.nach, tonumber(e.sek) or 1) end
 	elseif art == "blitz" then
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(159, 232, 255)) end
+	elseif art == "rkStart" then
+		Waffe.rakete(e)
+	elseif art == "rkWeg" then
+		Waffe.raketeWeg(e.id)
+		if typeof(e.pos) == "Vector3" then Waffe.explosion(e.pos, 6) end
+	elseif art == "rkEinschlag" then
+		Waffe.raketeWeg(e.id)
+		if typeof(e.pos) == "Vector3" then Waffe.explosion(e.pos, tonumber(e.r) or 15) end
+	elseif art == "rkFeuer" then
+		if typeof(e.pos) == "Vector3" then Waffe.brandfeld(e.pos, tonumber(e.r) or 20, tonumber(e.sek) or 10) end
+	elseif art == "rkFlak" then
+		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(255, 231, 160)) end
+	elseif art == "rkKern" then
+		Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
+	elseif art == "schrott" then
+		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, "+" .. tostring(e.n) .. " Schrott", Color3.fromRGB(255, 210, 58)) end
 	elseif art == "stoss" then
 		-- Rückstoß-Fähigkeit eines Gegners: Die eigene Figur bewegt nur der eigene Rechner
 		local _, _, wurzel = Waffe.figur()
@@ -4585,11 +6286,19 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		return
 	end
 	if verarbeitet or UIS:GetFocusedTextBox() then return end
-	if k == Enum.KeyCode.B then
+	if k == Enum.KeyCode.B or k == Enum.KeyCode.DPadDown then
 		if Gui.stand and Gui.stand.modus == "zm" and Gui.stand.phase == "spiel" then
 			Gui.menu(true, "zmshop")
 			Waffe.feuert = false
+		elseif Gui.stand and Gui.stand.modus == "rk" and Gui.stand.phase == "spiel" then
+			-- Raketenkrieg: Basis-Menü auf und zu
+			Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+			Waffe.feuert = false
 		end
+		return
+	end
+	if k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonY then
+		if imSpiel() and Gui.stand.modus == "rk" then Netz.holen("Aktion"):FireServer("rkBenutzen") end
 		return
 	end
 	if not imSpiel() then return end
@@ -4646,16 +6355,44 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 		Waffe.nachladen()
 	end, menueUmschalten, function()
 		duckenAn(not ducken)
+	end, function()
+		Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+		Waffe.feuert = false
+	end, function()
+		if imSpiel() then Netz.holen("Aktion"):FireServer("rkBenutzen") end
 	end)
 end
 
 -- ---------- Jedes Bild ----------
 local letzteFigur: Model? = nil
+local hinweisAb = 0
+-- Raketenkrieg: Was macht die Taste E hier? (Waffenständer in der Nähe, sonst Heilen am eigenen Kern)
+local function rkHinweis(wurzel: BasePart?): string
+	local s = Gui.stand
+	if not s or s.modus ~= "rk" or s.phase ~= "spiel" or not s.rk or not wurzel then return "" end
+	local m = D.RAKETENKARTE
+	local nah = RD.STAENDER_NAH / D.MASS
+	for _, q in RD.STAENDER do
+		local pos = Vector3.new(q.x / D.MASS - m.w / 2, 0, q.y / D.MASS - m.h / 2)
+		if Vector3.new(wurzel.Position.X - pos.X, 0, wurzel.Position.Z - pos.Z).Magnitude < nah then
+			local W = RD.STAENDER_WAFFEN[q.k + 1]
+			return "E: " .. D.WAFFEN[W.wi + 1].n .. " kaufen – " .. W.p .. " Schrott"
+		end
+	end
+	if s.rk.heilen == "" then return "E: Heilen – " .. s.rk.heilPreis .. " Schrott" end
+	return ""
+end
 RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
-	local c, hum, _ = Waffe.figur()
+	local c, hum, wurzel0 = Waffe.figur()
 	local aktiv = imSpiel()
+	Waffe.raketenBild(if Gui.stand and Gui.stand.rk then Gui.stand.rk.team else nil)
+	if os.clock() >= hinweisAb then
+		hinweisAb = os.clock() + 0.3
+		Gui.rkHinweis(if aktiv then rkHinweis(wurzel0) else "")
+		if not Gui.stand or Gui.stand.modus ~= "rk" or Gui.stand.phase == "pause" then Waffe.raketenWeg() end
+	end
 	if c and hum then
 		if c ~= letzteFigur then
 			letzteFigur = c
@@ -4728,7 +6465,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="20">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -4740,6 +6477,8 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
+local R = require(RS.Shared.Regeln)
+local RD: any = require(RS.Shared.RaketenDaten)
 local Netz = require(RS.Shared.Netz)
 
 local W = {}
@@ -5077,7 +6816,9 @@ local function schiessen()
 		local richtung = (cam.CFrame * CFrame.Angles(wy, wx, 0)).LookVector
 		local hit = workspace:Raycast(von, richtung * w.reichweite, p)
 		local ende = if hit then hit.Position else von + richtung * w.reichweite
-		table.insert(treffer, { teil = if hit then hit.Instance else nil, pos = ende })
+		-- Raketenkrieg: Die Raketen malt jeder Rechner selbst – der Server bekommt ihre Nummer statt des Teils
+		local rak = if hit then hit.Instance:GetAttribute("Rakete") else nil
+		table.insert(treffer, { teil = if hit and not rak then hit.Instance else nil, pos = ende, rak = rak })
 		W.spur(muendung, ende)
 		if hit then W.funken(ende, nil, if w.ex > 0 then 1 else 0.4) end
 	end
@@ -5121,6 +6862,98 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 		local runter = if W.laedt then CFrame.Angles(-0.7, 0, 0.3) * CFrame.new(0, -0.5, 0) else CFrame.new()
 		m:PivotTo(cam.CFrame * ruhe * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, W.rueckstoss * 0.28) * CFrame.Angles(W.rueckstoss * 0.14, 0, 0) * runter)
 	end
+end
+
+-- ---------- Raketenkrieg: Raketen, Brandfeld ----------
+W.raketen = {} :: { [number]: any }
+local RAKFARBE = { "#d8dde6", "#6f7d4a", "#c9ced6", "#57d0ff", "#3a3f4a", "#2a2d33", "#b46bff", "#ff7a2e", "#ffd23a" }
+
+local function raketenOrdner(): Instance
+	local o = workspace:FindFirstChild("Raketen")
+	if not o then
+		o = Instance.new("Folder")
+		o.Name = "Raketen"
+		o.Parent = workspace
+	end
+	return o :: Instance
+end
+
+function W.rakete(e: any)
+	local Rk = RD.RAKETEN[e.art]
+	if not Rk or typeof(e.p0) ~= "Vector3" or typeof(e.p1) ~= "Vector3" then return end
+	local gross = if Rk.id == "titan" then 2.2 elseif Rk.id == "hammer" or Rk.id == "inferno" then 1.5 elseif Rk.id == "schwarm" then 0.7 else 1
+	local p = Instance.new("Part")
+	p.Name = "Rakete"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Metal
+	p.Color = Bau.farbe(RAKFARBE[e.art] or RAKFARBE[1])
+	p.Size = Vector3.new(1.2 * gross, 1.2 * gross, 5 * gross)
+	p.Position = e.p0
+	p:SetAttribute("Rakete", e.id)
+	local glut = Instance.new("PointLight")
+	glut.Color = Color3.fromRGB(255, 170, 80)
+	glut.Range = 18 * gross
+	glut.Brightness = 3
+	glut.Parent = p
+	local f = Instance.new("Fire")
+	f.Heat = 0
+	f.Size = 4 * gross
+	f.Parent = p
+	p.Parent = raketenOrdner()
+	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, feuer = f }
+	W.ton("schuss", 0.4, 0.5)
+end
+
+function W.raketeWeg(id: any)
+	local r = W.raketen[id]
+	if r then
+		r.teil:Destroy()
+		W.raketen[id] = nil
+	end
+end
+
+function W.raketenWeg()
+	for id in W.raketen do W.raketeWeg(id) end
+end
+
+-- Jedes Bild: Raketen entlang ihrer Bahn bewegen. meinTeam: Tarnkappen auf die eigene Basis sieht man erst im letzten Fünftel
+function W.raketenBild(meinTeam: number?)
+	local jetzt = os.clock()
+	for id, r in W.raketen do
+		local t = jetzt - r.start
+		if t > r.T + 1.5 then
+			W.raketeWeg(id)
+		elseif t >= 0 then
+			local pos, q = R.rkOrt(r.p0, r.p1, r.T, t, r.flach)
+			local vor = R.rkOrt(r.p0, r.p1, r.T, t + 0.05, r.flach)
+			r.teil.CFrame = if (vor - pos).Magnitude > 0.001 then CFrame.lookAt(pos, vor) else CFrame.new(pos)
+			local versteckt = r.tarn and r.nach == meinTeam and q < RD.TARN_AB[1]
+			r.teil.Transparency = if versteckt then 1 else 0
+			r.licht.Enabled = not versteckt
+			r.feuer.Enabled = not versteckt
+		end
+	end
+end
+
+function W.brandfeld(pos: Vector3, radius: number, sek: number)
+	local p = Instance.new("Part")
+	p.Name = "Brandfeld"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(255, 110, 40)
+	p.Transparency = 0.65
+	p.Size = Vector3.new(0.3, radius * 2, radius * 2)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Parent = effekte()
+	Debris:AddItem(p, sek)
 end
 
 function W.aus()

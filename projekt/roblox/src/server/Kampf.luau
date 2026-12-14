@@ -16,6 +16,15 @@ K.laeuft = false
 K.ggFolge = {} :: { number }
 K.beiTod = function(_opfer: any, _taeter: any) end :: any
 K.beiGGSieg = function(_k: any) end :: any
+-- Raketenkrieg: Treffer auf etwas anderes als einen Kämpfer (Kern, Bauwerk, Rakete), Explosionen, Plan der Bots
+K.beiTeil = function(_k: any, _teil: Instance?, _pos: Vector3, _betrag: number, _meldung: any) end :: any
+K.beiExplosion = function(_pos: Vector3, _radius: number, _schaden: number, _von: any) end :: any
+K.botPlan = function(_k: any): any return nil end :: any
+
+local function teams(): boolean
+	return K.modus == "tdm" or K.modus == "rk"
+end
+K.teams = teams
 local naechsteId = 0
 local naechsteSalve = 0
 K.minen = {} :: { any }
@@ -41,12 +50,12 @@ end
 function K.feind(a: any, b: any): boolean
 	if a == b then return false end
 	if K.modus == "zm" then return a.zombie ~= b.zombie end
-	if K.modus == "tdm" then return a.team ~= b.team end
+	if teams() then return a.team ~= b.team end
 	return true
 end
 
 function K.akzent(k: any): Color3
-	return if K.modus == "tdm" then Bau.farbe(D.TEAMFARBEN[(k.team or 0) + 1][1]) else k.farbe
+	return if teams() then Bau.farbe(D.TEAMFARBEN[(k.team or 0) + 1][1]) else k.farbe
 end
 
 -- Waffe eines Kämpfers setzen (Werte, volles Magazin) und dem Spieler mitteilen
@@ -120,6 +129,11 @@ function K.ausruestung(k: any)
 		K.bzWaffe(k)
 	elseif K.modus == "kl" then
 		K.klWaffe(k)
+	elseif K.modus == "rk" then
+		-- Raketenkrieg: alle mit dem Blaster (Weste und Helm bleiben); eine am Ständer gekaufte Waffe hält bis zum nächsten Tod
+		local p = k.spieler and Spielstand.von(k.spieler)
+		local wp = (p and p.wp) or { 1, 0, 0, 0, 0, 0, 0 }
+		K.waffeSetzen(k, k.rkWaffe or 1, nil, wp[6], wp[7])
 	elseif K.modus == "gg" then
 		K.waffeSetzen(k, K.ggFolge[math.min(k.ggStufe, #K.ggFolge)] or 1)
 	elseif k.spieler then
@@ -195,7 +209,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
-	local figur = Bau.roboter({ name = k.name, farbe = if K.modus == "tdm" and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm })
+	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm })
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
@@ -421,6 +435,7 @@ end
 -- Explosion: voller Schaden in der Mitte, am Rand 25 %; Wände schützen
 function K.explosion(pos: Vector3, radius: number, schaden: number, von: any)
 	Effekt:FireAllClients("explosion", { pos = pos, r = radius })
+	K.beiExplosion(pos, radius, schaden, von)
 	local nurKarte = RaycastParams.new()
 	nurKarte.FilterType = Enum.RaycastFilterType.Include
 	nurKarte.FilterDescendantsInstances = Karten.nurKarte()
@@ -508,6 +523,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 						end
 					else
 						ziel = nil
+						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, pos, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t) end
 					end
 					nachTreffer(k, ziel, pos, mal)
 					if k.werte.ex > 0 then K.explosion(pos, k.werte.ex, k.werte.dmg, k) end
@@ -635,6 +651,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 				local kopf = hit.Instance.Name == "Head" or hit.Instance.Name == "Visier"
 				K.schaden(z, R.schaden(k.werte, (ende - von).Magnitude, kopf, z.werte.kopf, z.werte.ruestung) * st.dm * mal, k, kopf, ende, { fx = true, salve = nr })
 			end
+			if not z and k.werte.ex <= 0 then K.beiTeil(k, hit.Instance, ende, R.schaden(k.werte, (ende - von).Magnitude, false, 1, 1) * st.dm * mal, nil) end
 			nachTreffer(k, z, ende, mal * st.dm)
 			if k.werte.ex > 0 then K.explosion(ende, k.werte.ex, k.werte.dmg * st.dm, k) end
 		end
@@ -679,7 +696,28 @@ local function botDenken(k: any)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
 	else
 		ki.ziel = nil
+		local plan: any = K.botPlan(k)
+		if plan and plan.ziel then
+			-- Raketenkrieg: Bauwerk oder Kern des Gegners in Schussweite – hinsehen und feuern, ein wenig seitwärts laufen
+			local zp: Vector3 = plan.ziel.wurzel.Position
+			local hin = zp - k.wurzel.Position
+			local flach = Vector3.new(hin.X, 0, hin.Z)
+			if flach.Magnitude > 0.1 then k.wurzel.CFrame = CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach) end
+			if jetzt > ki.seiteBis then
+				ki.seite = if math.random() < 0.5 then -1 else 1
+				ki.seiteBis = jetzt + 0.8 + math.random() * 1.6
+			end
+			local quer = if flach.Magnitude > 0.1 then Vector3.new(-flach.Z, 0, flach.X).Unit * ki.seite else Vector3.zero
+			if Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position + quer * 3.5) then steuern(k, quer, 3.5) else k.hum:Move(Vector3.zero) end
+			botSchuss(k, plan.ziel, plan.abstand)
+			return
+		end
 		if k.ammo < k.werte.mag * 0.4 and k.ladenBis == 0 then K.nachladen(k) end
+		if plan and plan.wp then
+			ki.wp = plan.wp
+			ki.wpBis = jetzt + 7
+			ki.zuletzt = nil
+		end
 		if ki.zuletzt and (ki.zuletzt - k.wurzel.Position).Magnitude > 5 and jetzt - ki.gesehen < 6 then
 			ki.wp = ki.zuletzt
 		elseif not ki.wp or jetzt > ki.wpBis or (ki.wp - k.wurzel.Position).Magnitude < 5 then

@@ -8,6 +8,7 @@ local R = require(RS.Shared.Regeln)
 local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
 local P: any = require(RS.Shared.PerkDaten)
+local RD: any = require(RS.Shared.RaketenDaten)
 
 local G = {}
 local Aktion = Netz.holen("Aktion")
@@ -27,6 +28,7 @@ G.profil = nil :: any
 G.stand = nil :: any
 G.waffe = nil :: any
 G.menuOffen = true
+G.rkKnoepfe = {} :: { TextButton }
 G.reiter = "spielen"
 
 local function neu(klasse: string, eigenschaften: { [string]: any }, eltern: Instance?): any
@@ -226,6 +228,16 @@ end
 local eigene: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 13, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5, TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -86), Size = UDim2.new(0.34, 0, 0, 80) }, hud)
 G.eigeneText = eigene
+-- Raketenkrieg: eigener Schrott (unten links über dem Leben) und der Hinweis zur Taste E (Mitte unten)
+local schrott: TextLabel = neu("TextLabel", { Name = "Schrott", BackgroundTransparency = 1, Text = "", TextSize = 20, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.4, RichText = true,
+	TextXAlignment = Enum.TextXAlignment.Left, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -62), Size = UDim2.fromOffset(420, 26) }, hud)
+G.schrottText = schrott
+local eHinweis: TextLabel = neu("TextLabel", { Name = "Hinweis", BackgroundTransparency = 1, Text = "", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.3,
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -120), Size = UDim2.fromOffset(520, 26) }, hud)
+G.hinweisText = eHinweis
+function G.rkHinweis(t: string)
+	if eHinweis.Text ~= t then eHinweis.Text = t end
+end
 local wahl: Frame = neu("Frame", { Name = "Wahl", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.08, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.new(0.92, 0, 0, 250), ZIndex = 20 }, gui)
 neu("UISizeConstraint", { MaxSize = Vector2.new(820, 250) }, wahl)
@@ -277,7 +289,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 	local kopf = text(ziel, s.modusName .. " · " .. s.karte, 18, GELB)
 	kopf.LayoutOrder = 0
 	for i, e in s.tafel do
-		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "kl" then e.punkte .. " Runden  (" .. e.k .. " Abschüsse)" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
+		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "kl" then e.punkte .. " Runden  (" .. e.k .. " Abschüsse)" elseif s.modus == "rk" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
 		local z = text(ziel, string.format('%d.  <font color="%s">%s</font>%s', i, hex(e.farbe), e.name, if e.uid == spieler.UserId then "  (du)" else ""), 16, WEISS)
 		z.RichText = true
 		z.LayoutOrder = i
@@ -548,6 +560,42 @@ function seiten.code()
 	b.ZIndex = 13
 end
 
+-- Raketenkrieg, Basis-Menü (Taste B): Verteidigung, Ausbau, Raketen. Bezahlt wird mit Schrott; der Server entscheidet.
+local RK_GRUND: { [string]: string } = { geld = "zu teuer", voll = "voll", platz = "kein Platz", warte = "wartet", keins = "erst bauen", aus = "–" }
+function seiten.rkshop()
+	local s = G.stand
+	local rk = s and s.rk
+	if not rk or not rk.seiten or rk.team == nil then
+		ueberschrift(1, "Basis-Menü")
+		absatz(2, "Nur im Raketenkrieg.")
+		return
+	end
+	local my = rk.seiten[rk.team + 1]
+	ueberschrift(1, "Deine Basis – " .. zahl(rk.schrott) .. " Schrott (+" .. rk.plus .. " pro Sekunde)" .. (if rk.endspurt then " · ENDSPURT: doppelter Schrott" else ""))
+	absatz(2, "Kern: " .. zahl(my.hp) .. " / " .. zahl(my.mhp) .. (if my.sh > 0 then " · Schild " .. zahl(my.sh) else "") .. (if my.emp > 0 then " · EMP! Abwehr liegt " .. my.emp .. " s lahm" else ""))
+	local nr = 2
+	local function zeileKauf(was: number, kopf: string, unter: string, preis: number)
+		nr += 1
+		local grund = rk.warum[tostring(was)] or "aus"
+		eintrag(nr, kopf, unter, if grund == "" or grund == "geld" then zahl(preis) .. " Schrott" else RK_GRUND[grund] or grund, if grund == "" then GELB else BG, function()
+			Aktion:FireServer("rkKauf", was)
+		end)
+	end
+	nr += 1
+	ueberschrift(nr, "Verteidigung")
+	for i = 1, 4 do
+		local B = RD.BAUWERKE[i]
+		zeileKauf(i - 1, B.n .. "  (" .. my.bau[i].n .. " von " .. B.max .. ", Stufe " .. my.bau[i].lv .. ")", B.d, B.p)
+		if my.bau[i].n > 0 and my.bau[i].lv < 3 then zeileKauf(19 + i, "   ↑ " .. B.n .. " auf Stufe " .. (my.bau[i].lv + 1), "Gilt für alle Bauwerke dieser Art, auch für später gebaute.", RD.STUFEN[i].p[my.bau[i].lv]) end
+	end
+	zeileKauf(4, RD.BAUWERKE[5].n .. (if my.rep > 0 then "  (wieder in " .. my.rep .. " s)" else ""), RD.BAUWERKE[5].d, RD.BAUWERKE[5].p)
+	nr += 1
+	ueberschrift(nr, "Raketen – Ziel: Basis von Team " .. (if rk.team == 0 then "Blau" else "Rot"))
+	for i, Rk in RD.RAKETEN do
+		if not Rk.rb then zeileKauf(4 + i, Rk.n, Rk.d .. "  ·  Schaden " .. Rk.dmg .. ", Flugzeit " .. Rk.T .. " s", Rk.p) end
+	end
+end
+
 -- Zombie-Shop (Taste B): eigenes kleines Menü über denselben Kasten
 function seiten.zmshop()
 	local s = G.stand
@@ -591,7 +639,7 @@ zeichnen = function()
 	local f = seiten[G.reiter]
 	if f then f() end
 	inhalt.CanvasPosition = y
-	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" else "BLECHDUELL"
+	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" elseif G.reiter == "rkshop" then "BASIS-MENÜ (B)" else "BLECHDUELL"
 end
 
 for i, r in REITER do
@@ -613,7 +661,7 @@ function G.menu(an: boolean, reiter: string?)
 	-- Ohne laufendes Match bleibt das Menü offen (dort wird abgestimmt)
 	if not an and G.stand and G.stand.phase ~= "spiel" then an = true end
 	G.menuOffen = an
-	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" then G.reiter = "spielen" end
+	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
 	menu.Visible = an
 	hud.Visible = not an
 	if an then zeichnen() end
@@ -640,7 +688,16 @@ function G.standNeu(s: any)
 		end
 		eigene.Text = table.concat(l, "  ·  ")
 	end
-	if s.modus == "tdm" then
+	schrott.Text = ""
+	if s.modus == "rk" and s.phase == "spiel" and s.rk and s.rk.seiten[1] then
+		local a, b = s.rk.seiten[1], s.rk.seiten[2]
+		local function basis(x: any): string
+			return zahl(x.hp) .. (if x.sh > 0 then " +" .. zahl(x.sh) else "") .. (if x.emp > 0 then " ⚡" else "")
+		end
+		obenZeile.Text = string.format('<font color="%s">Rot %s</font>   –   <font color="%s">Blau %s</font>%s', D.TEAMFARBEN[1][1], basis(a), D.TEAMFARBEN[2][1], basis(b),
+			(if s.rk.endspurt then "   ·   ENDSPURT" else "") .. (if s.rk.funk and s.rk.funk.o >= 0 then "   ·   Funkturm: " .. (if s.rk.funk.o == 0 then "Rot" else "Blau") else ""))
+		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  B = Basis</font>', zahl(s.rk.schrott), s.rk.plus)
+	elseif s.modus == "tdm" then
 		obenZeile.Text = string.format('<font color="%s">Rot %d</font>   –   <font color="%s">Blau %d</font>   (bis %d)', D.TEAMFARBEN[1][1], s.teams[1], D.TEAMFARBEN[2][1], s.teams[2], s.ziel)
 	elseif s.modus == "zm" then
 		obenZeile.Text = "Zombies übrig: " .. s.zombies
@@ -653,6 +710,7 @@ function G.standNeu(s: any)
 	else
 		obenZeile.Text = s.modusName
 	end
+	for _, b in G.rkKnoepfe do b.Visible = s.modus == "rk" and s.phase == "spiel" end
 	if tafel.Visible then tafelFuellen(tafel, s) end
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
@@ -661,7 +719,7 @@ function G.standNeu(s: any)
 		else
 			G.menu(true, "spielen")
 		end
-	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop") then
+	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop" or G.reiter == "rkshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop" or G.reiter == "rkshop") then
 		zeichnen()
 	end
 end
@@ -709,7 +767,7 @@ function G.tafelNeu()
 end
 
 -- Knöpfe für Handy und Tablet
-function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> (), ducken: (() -> ())?)
+function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> (), ducken: (() -> ())?, basis: (() -> ())?, nutzen: (() -> ())?)
 	local function rundKnopf(t: string, pos: UDim2, groesse: number): TextButton
 		local b: TextButton = neu("TextButton", { Text = t, TextSize = 15, Font = FETT, TextColor3 = WEISS, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1),
 			Position = pos, Size = UDim2.fromOffset(groesse, groesse) }, hud)
@@ -735,6 +793,16 @@ function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (
 		rundKnopf("DUCKEN", UDim2.new(1, -330, 1, -70), 64).Activated:Connect(function()
 			d()
 		end)
+	end
+	if basis and nutzen then
+		-- Raketenkrieg: Basis-Menü und „Benutzen“ (Waffe kaufen, heilen) – nur dort zu sehen
+		local b1, n1 = basis, nutzen
+		local kb = rundKnopf("BASIS", UDim2.new(1, -16, 0, 216), 56)
+		kb.Activated:Connect(function() b1() end)
+		local kn = rundKnopf("NUTZEN", UDim2.new(1, -150, 1, -190), 64)
+		kn.Activated:Connect(function() n1() end)
+		kb.Visible, kn.Visible = false, false
+		G.rkKnoepfe = { kb, kn }
 	end
 	local m = rundKnopf("MENÜ", UDim2.new(1, -16, 0, 150), 56)
 	m.Activated:Connect(function()

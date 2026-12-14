@@ -7,6 +7,8 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
+local R = require(RS.Shared.Regeln)
+local RD: any = require(RS.Shared.RaketenDaten)
 local Netz = require(RS.Shared.Netz)
 
 local W = {}
@@ -344,7 +346,9 @@ local function schiessen()
 		local richtung = (cam.CFrame * CFrame.Angles(wy, wx, 0)).LookVector
 		local hit = workspace:Raycast(von, richtung * w.reichweite, p)
 		local ende = if hit then hit.Position else von + richtung * w.reichweite
-		table.insert(treffer, { teil = if hit then hit.Instance else nil, pos = ende })
+		-- Raketenkrieg: Die Raketen malt jeder Rechner selbst – der Server bekommt ihre Nummer statt des Teils
+		local rak = if hit then hit.Instance:GetAttribute("Rakete") else nil
+		table.insert(treffer, { teil = if hit and not rak then hit.Instance else nil, pos = ende, rak = rak })
 		W.spur(muendung, ende)
 		if hit then W.funken(ende, nil, if w.ex > 0 then 1 else 0.4) end
 	end
@@ -388,6 +392,98 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 		local runter = if W.laedt then CFrame.Angles(-0.7, 0, 0.3) * CFrame.new(0, -0.5, 0) else CFrame.new()
 		m:PivotTo(cam.CFrame * ruhe * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, W.rueckstoss * 0.28) * CFrame.Angles(W.rueckstoss * 0.14, 0, 0) * runter)
 	end
+end
+
+-- ---------- Raketenkrieg: Raketen, Brandfeld ----------
+W.raketen = {} :: { [number]: any }
+local RAKFARBE = { "#d8dde6", "#6f7d4a", "#c9ced6", "#57d0ff", "#3a3f4a", "#2a2d33", "#b46bff", "#ff7a2e", "#ffd23a" }
+
+local function raketenOrdner(): Instance
+	local o = workspace:FindFirstChild("Raketen")
+	if not o then
+		o = Instance.new("Folder")
+		o.Name = "Raketen"
+		o.Parent = workspace
+	end
+	return o :: Instance
+end
+
+function W.rakete(e: any)
+	local Rk = RD.RAKETEN[e.art]
+	if not Rk or typeof(e.p0) ~= "Vector3" or typeof(e.p1) ~= "Vector3" then return end
+	local gross = if Rk.id == "titan" then 2.2 elseif Rk.id == "hammer" or Rk.id == "inferno" then 1.5 elseif Rk.id == "schwarm" then 0.7 else 1
+	local p = Instance.new("Part")
+	p.Name = "Rakete"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Metal
+	p.Color = Bau.farbe(RAKFARBE[e.art] or RAKFARBE[1])
+	p.Size = Vector3.new(1.2 * gross, 1.2 * gross, 5 * gross)
+	p.Position = e.p0
+	p:SetAttribute("Rakete", e.id)
+	local glut = Instance.new("PointLight")
+	glut.Color = Color3.fromRGB(255, 170, 80)
+	glut.Range = 18 * gross
+	glut.Brightness = 3
+	glut.Parent = p
+	local f = Instance.new("Fire")
+	f.Heat = 0
+	f.Size = 4 * gross
+	f.Parent = p
+	p.Parent = raketenOrdner()
+	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, feuer = f }
+	W.ton("schuss", 0.4, 0.5)
+end
+
+function W.raketeWeg(id: any)
+	local r = W.raketen[id]
+	if r then
+		r.teil:Destroy()
+		W.raketen[id] = nil
+	end
+end
+
+function W.raketenWeg()
+	for id in W.raketen do W.raketeWeg(id) end
+end
+
+-- Jedes Bild: Raketen entlang ihrer Bahn bewegen. meinTeam: Tarnkappen auf die eigene Basis sieht man erst im letzten Fünftel
+function W.raketenBild(meinTeam: number?)
+	local jetzt = os.clock()
+	for id, r in W.raketen do
+		local t = jetzt - r.start
+		if t > r.T + 1.5 then
+			W.raketeWeg(id)
+		elseif t >= 0 then
+			local pos, q = R.rkOrt(r.p0, r.p1, r.T, t, r.flach)
+			local vor = R.rkOrt(r.p0, r.p1, r.T, t + 0.05, r.flach)
+			r.teil.CFrame = if (vor - pos).Magnitude > 0.001 then CFrame.lookAt(pos, vor) else CFrame.new(pos)
+			local versteckt = r.tarn and r.nach == meinTeam and q < RD.TARN_AB[1]
+			r.teil.Transparency = if versteckt then 1 else 0
+			r.licht.Enabled = not versteckt
+			r.feuer.Enabled = not versteckt
+		end
+	end
+end
+
+function W.brandfeld(pos: Vector3, radius: number, sek: number)
+	local p = Instance.new("Part")
+	p.Name = "Brandfeld"
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Shape = Enum.PartType.Cylinder
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(255, 110, 40)
+	p.Transparency = 0.65
+	p.Size = Vector3.new(0.3, radius * 2, radius * 2)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Parent = effekte()
+	Debris:AddItem(p, sek)
 end
 
 function W.aus()

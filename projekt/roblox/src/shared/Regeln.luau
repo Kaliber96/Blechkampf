@@ -2,6 +2,7 @@
 -- Läuft auch außerhalb von Roblox (tests/regeln.test.luau prüft diese Datei mit den Zahlen aus Blechduell).
 local D: any = require(script.Parent.Daten)
 local P: any = require(script.Parent.PerkDaten)
+local RK: any = require(script.Parent.RaketenDaten)
 
 local R = {}
 R.PERKS = P
@@ -198,6 +199,36 @@ end
 
 function R.levelCoins(l: number): number
 	return 50 + l * 10
+end
+
+-- ---------- Raketenkrieg ----------
+R.RAK = RK
+-- Leben des Kerns: Teams zu zweit 5.000, zu dritt 7.500
+function R.rkKern(teamGroesse: number): number
+	return RK.KERN_TEAM * (if teamGroesse >= 3 then 3 else 2)
+end
+-- Ort einer Rakete t Sekunden nach dem Start (Flugzeit T, Maße in Studs): erst senkrecht hoch, dann im Bogen zum Ziel.
+-- Zweiter Wert: Anteil des Bogens (0 beim Steigen, 1 am Ziel). flach = Faktor für eine flachere Bahn (Tarnkappe).
+function R.rkOrt(p0: Vector3, p1: Vector3, T: number, t: number, flach: number?): (Vector3, number)
+	local F = RK.FLUG
+	local u = math.clamp(t / T, 0, 1)
+	local hoch = F.hoch / D.MASS
+	if u < F.steig then
+		local e = u / F.steig
+		return Vector3.new(p0.X, p0.Y + e * e * hoch, p0.Z), 0
+	end
+	local q = (u - F.steig) / (1 - F.steig)
+	local weit = Vector3.new(p1.X - p0.X, 0, p1.Z - p0.Z).Magnitude * D.MASS
+	local bogen = math.clamp(weit * F.bogen, F.bogenMin, F.bogenMax) * (flach or 1) / D.MASS
+	return Vector3.new(p0.X + (p1.X - p0.X) * q, p0.Y + (1 - q) * hoch + 4 * bogen * q * (1 - q), p0.Z + (p1.Z - p0.Z) * q), q
+end
+-- Endspurt: in den letzten 4 Minuten (höchstens ein Drittel der Spielzeit) gibt es doppelt so viel Schrott
+function R.rkEndspurt(rest: number, zeit: number): boolean
+	return zeit > 0 and rest <= math.min(RK.ENDSPURT, zeit / 3)
+end
+-- Preis fürs Heilen am eigenen Kern
+function R.rkHeilPreis(fehlt: number): number
+	return math.max(RK.HEILEN.min, math.ceil(fehlt * RK.HEILEN.p))
 end
 
 return R

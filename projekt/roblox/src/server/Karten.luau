@@ -171,6 +171,39 @@ function K.geradeFrei(a: Vector3, b: Vector3): boolean
 	return true
 end
 
+-- Ein Rechteck (Kartenmitte = 0/0) nachträglich sperren, z. B. für ein Bauwerk. Gibt die Liste zurück, mit der K.freigeben es wieder öffnet.
+function K.sperren(x0: number, x1: number, z0: number, z1: number): any
+	local n = K.netz
+	if not n then return nil end
+	local zellen = {}
+	local a0 = math.max(0, math.floor((x0 - RAND + n.w / 2) / ZELLE - 0.5) + 1)
+	local a1 = math.min(n.nx - 1, math.ceil((x1 + RAND + n.w / 2) / ZELLE - 0.5) - 1)
+	local b0 = math.max(0, math.floor((z0 - RAND + n.h / 2) / ZELLE - 0.5) + 1)
+	local b1 = math.min(n.nz - 1, math.ceil((z1 + RAND + n.h / 2) / ZELLE - 0.5) - 1)
+	for iz = b0, b1 do
+		for ix = a0, a1 do
+			local c = iz * n.nx + ix + 1
+			if not n.zu[c] then
+				n.zu[c] = true
+				table.insert(zellen, c)
+			end
+		end
+	end
+	local h = { x0 - RAND, x1 + RAND, z0 - RAND, z1 + RAND }
+	table.insert(n.hind, h)
+	n.felder, n.zahl = {}, 0
+	return { zellen = zellen, h = h, netz = n }
+end
+
+function K.freigeben(s: any)
+	local n = K.netz
+	if not s or not n or s.netz ~= n then return end
+	for _, c in s.zellen do n.zu[c] = false end
+	local i = table.find(n.hind, s.h)
+	if i then table.remove(n.hind, i) end
+	n.felder, n.zahl = {}, 0
+end
+
 -- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben.
 function K.feld(ziel: Vector3): any
 	local n = K.netz
@@ -259,9 +292,9 @@ function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
 end
 
 -- Karte Nr. nr (1 … #D.KARTEN) aufbauen
-function K.bauen(nr: number)
+function K.bauen(nr: number, karte: any?)
 	K.abbauen()
-	local m = D.KARTEN[nr] or D.KARTEN[1]
+	local m = karte or D.KARTEN[nr] or D.KARTEN[1]
 	local th = D.WELTEN[m.th] or D.WELTEN.hall
 	local st = STOFF[m.th] or STOFF.hall
 	local ord = Instance.new("Model")

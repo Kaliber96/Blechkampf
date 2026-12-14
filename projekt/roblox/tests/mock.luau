@@ -224,6 +224,7 @@ I.__newindex = function(s, k, v)
 		assert(not rawget(s, "_weg") or v == nil, "Parent einer zerstörten Instanz gesetzt: " .. s._p.Name)
 		rawset(s, "_par", v)
 		if v then table.insert(v._k, s) end
+		if s._c == "Part" then M.waendeAlt(alt, v) end
 	elseif k == "Position" and s._p.CFrame then
 		local c = s._p.CFrame
 		s._p.CFrame = cf(v, c.r, c.u, c.b)
@@ -352,12 +353,30 @@ function METH.SetAsync(_, key, v)
 	M.lagerSchreiben = (M.lagerSchreiben or 0) + 1
 	M.lager[key] = v
 end
+-- Kommt ein Block in die Karte oder verschwindet einer daraus (Bauwerke im Raketenkrieg), wird die Liste der Wände neu eingelesen
+local wandNeu = false
+function M.waendeAlt(alt: any, neu: any)
+	local o = M.karte()
+	if not o then return end
+	for _, e in { alt, neu } do
+		local n = e
+		for _ = 1, 4 do
+			if n == o then
+				wandNeu = true
+				return
+			end
+			n = n and rawget(n, "_par")
+			if not n then break end
+		end
+	end
+end
 -- ---------- Wände: die Blöcke der Karte (M.karte liefert den Ordner der Karte) ----------
 M.karte = function(): any return nil end
 local wandOrdner, wandListe = nil, {}
 function M.waende()
 	local o = M.karte()
-	if o ~= wandOrdner then
+	if o ~= wandOrdner or wandNeu then
+		wandNeu = false
 		wandOrdner, wandListe = o, {}
 		if o then
 			for _, t in METH.GetDescendants(o) do
