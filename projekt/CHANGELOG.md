@@ -31,7 +31,10 @@
 - Bilder aus dem echten Spiel (Testbrowser, Roboter mit Hut, alt gegen neu), diesmal aus zwei Richtungen (schräg vorn rechts und schräg hinten links): Alle neun Hüte sitzen an der richtigen Stelle und in der richtigen Richtung; die Glaskuppel ist aus beiden Richtungen durchsichtig wie vorher.
   Vorher jeden Hut in Blender aus drei Richtungen angesehen (dabei fielen Weihnachtsmütze und Piratenhut auf, oben), beide danach noch zweimal neu gerendert.
 - Vor dem vollen Lauf einzeln gelaufen: `skins` 48, `grafik` 16 (0 verwaiste Formen), `feinschliff` 28, `speicher` 34, `shop` 22, `kistenmodelle` 46, `raketenmodelle` 20 und `robotermodelle` 29 Prüfungen – alle bestanden.
-- VOLLER-LAUF
+- Voller Testlauf (`npm test`, 39 Testdateien, 99 Minuten, 1.779 Einzelprüfungen bestanden, keine fehlgeschlagen): alle 39 Dateien ohne Fehler. Spiel-Datei und `package.json` waren während des Laufs unverändert (Prüfsumme vorher und nachher gleich).
+- **Nicht getestet:** echte Handys und PCs (nur der Testbrowser, ohne Grafikkarte). Nicht gemessen: Bildrate mit den neuen Hüten und wie viele Dreiecke die alten Formen hatten (gezählt wurden nur Netze, Materialien und Grafikspeicher).
+  Im Spiel habe ich jeden Hut aus zwei Blickrichtungen angesehen (schräg vorn rechts und schräg hinten links); genau von der Seite, im Shop, in der Garage und in der Kiste sind die Hüte nicht einzeln angesehen (dort läuft derselbe `mkHat`). Die Bewegung der Hüte habe ich nur gemessen (keine Fehler, keine ungültigen Zahlen), nicht als Film angesehen.
+  `npm run test:dienst` und `npm run test:maus` sind nicht nötig (Online-Teil, Maus und Esc nicht verändert).
 
 ## 0.50.0-beta – Hüte aus Blender (Stufe 2: Hüte 10–18)
 
