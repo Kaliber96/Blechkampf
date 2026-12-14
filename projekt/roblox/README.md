@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-0.2)
+# Blechduell für Roblox (Fassung R-0.3)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -46,7 +46,9 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
 
 - **20 Karten** mit den echten Maßen und Hindernissen aus Blechduell (aus einfachen Blöcken gebaut)
 - **11 Waffen** mit den echten Werten (Schaden, Feuerrate, Magazin, Reichweite, Streuung), dazu Aufsätze, Weste und Helm
-- **4 Spielarten:** Deathmatch, Team-Deathmatch, Gun Game (zufällige Reihenfolge, Blaster zuletzt), Zombies (Wellen, Punkte-Laden)
+- **5 Spielarten:** Deathmatch, Team-Deathmatch, Gun Game (zufällige Reihenfolge, Blaster zuletzt), Zombies (Wellen, Punkte-Laden)
+  und seit R-0.3 **Blitz** (ein Treffer reicht, jedes Leben eine Zufallswaffe mit Zufalls-Aufsätzen, Kopfgeld +2 auf den Anführer,
+  Rückkehr nach 1,1 s, 25 Punkte oder 3 Minuten, nur auf den 5 großen Karten)
 - **Bots** füllen das Feld auf 6 Kämpfer auf und suchen sich seit R-0.2 einen Weg um Hindernisse (Wegenetz je Karte)
 - **Spielgefühl wie im Browser-Spiel (seit R-0.2):** Ducken (langsamer, genauer, kleineres Ziel), Rutschen aus dem Sprint,
   Sprunghöhe und Schwerkraft nach den Zahlen aus Blechduell, Rückstoß mit Bildrütteln bei schweren Waffen,
@@ -59,7 +61,7 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
 
 ## Was (noch) fehlt
 
-- Raketenkrieg, Blitz und Klassik (Runden mit Fähigkeiten)
+- Raketenkrieg und Klassik (Runden mit Fähigkeiten)
 - Kisten, Shop, Blech-Pass, Tages- und Wochenaufgaben, Prestige, Liga
 - Die Blender-Modelle: Roboter und Waffen sind hier aus einfachen Blöcken gebaut. Die echten Modelle müssen
   in Roblox Studio von Hand eingefügt werden.
@@ -77,10 +79,12 @@ Geprüft (außerhalb von Roblox, mit `tools/pruefen.sh`):
    Waffenwerte, Preise, Belohnung – 16 Prüfungen.
 3. **Ablauf** (`tests/spiel.test.luau`): Server und Spieler-Teil laufen in einer einfachen Nachbildung von Roblox
    (`tests/mock.luau`) mehrere Matches lang: Menü mit allen Knöpfen, Daily-Code, Unsinn-Nachrichten,
-   alle vier Spielarten mit schießendem Spieler, Ergebnis, Speichern und Wiederkommen, Aufbau aller 20 Karten.
+   alle fünf Spielarten mit schießendem Spieler, Ergebnis, Speichern und Wiederkommen, Aufbau aller 20 Karten.
    Seit R-0.2 sind die Blöcke der Karten in der Nachbildung feste Wände. Dazu geprüft: Startschutz, Ducken, Rutschen,
    Sprint, Rückstoß, Kopfschuss, Schadenszahlen, Richtungsanzeige (25 Prüfungen), ein Zähler für festhängende Bots
    und Zombies, und 240 Probeläufe über alle 20 Karten (jeder Läufer muss um die Hindernisse ans Ziel kommen).
+   Seit R-0.3 zwölf Prüfungen zu Blitz (Karte, Ziel, Zufallswaffe über 160 Leben, Aufsätze, Startschutz 1,3 s,
+   ein Treffer reicht, Kopfgeld, Rückkehr nach 1,1 s, Ende).
 
 Die Nachbildung kennt **keine Grafik und keine echte Physik** (Wände sind dort einfache Rechtecke, Figuren Kreise).
 Nicht geprüft sind deshalb: Aussehen, Kamera und Ich-Sicht, Höhe der Figuren über dem Boden, wie sich Laufen, Springen,

@@ -176,14 +176,96 @@ local function zielen()
 end
 local abschuesse, matches, schadenSumme = 0, 0, 0
 
+-- Blitz: ein Treffer reicht, Zufallswaffe je Leben, Kopfgeld, nur große Karten
+local function blitz(k: any)
+	local karteGross = false
+	for _, kk in D.KARTEN do
+		if kk.n == standLetzt.karte and kk.big then karteGross = true end
+	end
+	pruefe("Blitz: läuft auf einer großen Karte", karteGross, standLetzt.karte)
+	pruefe("Blitz: Ziel 25 Punkte, 3 Minuten", standLetzt.ziel == 25 and standLetzt.rest <= 181 and standLetzt.rest > 150, standLetzt.ziel .. " / " .. standLetzt.rest .. " s")
+	-- Waffe je Leben: 160 Leben hintereinander, nie der Blaster, nie zweimal dieselbe, alle 8 kommen vor
+	local gesehen, doppelt, falsch, letzte, mitAufsatz = {}, 0, 0, 0, 0
+	local basisMag = {}
+	for _ = 1, 160 do
+		Kampf.aufstellen(k, k.wurzel.Position)
+		if k.wi == letzte then doppelt += 1 end
+		if not table.find(Kampf.BZ_WAFFEN, k.wi) then falsch += 1 end
+		letzte = k.wi
+		gesehen[k.wi] = true
+		basisMag[k.wi] = R.waffe(k.wi)
+		local b = basisMag[k.wi]
+		if k.werte.inacc ~= b.inacc or k.werte.mag ~= b.mag or k.werte.rate ~= b.rate or k.werte.spd ~= b.spd or k.werte.reload ~= b.reload or k.werte.sil ~= b.sil or k.werte.range ~= b.range or k.werte.dmg ~= b.dmg then mitAufsatz += 1 end
+	end
+	local arten = 0
+	for _ in gesehen do arten += 1 end
+	pruefe("Blitz: jedes Leben eine Zufallswaffe (8 Waffen, kein Blaster, nie zweimal dieselbe)", falsch == 0 and doppelt == 0 and arten == 8, arten .. " Waffen in 160 Leben, " .. doppelt .. " doppelt")
+	pruefe("Blitz: Waffen kommen oft mit zufälligen Aufsätzen", mitAufsatz >= 60, mitAufsatz .. " von 160")
+	pruefe("Blitz: Startschutz 1,3 s", math.abs((k.schutzBis - M.jetzt()) - 1.3) < 0.05, k.schutzBis - M.jetzt())
+	M.lauf(0.1)
+	pruefe("Blitz: Spieler sieht den Namen der neuen Waffe", Gui.bannerText.Text == D.WAFFEN[k.wi].n, Gui.bannerText.Text)
+	-- ein Treffer reicht
+	local gegner = {}
+	for _, f in Kampf.liste do
+		if f ~= k and not f.zombie then table.insert(gegner, f) end
+	end
+	local a, b = gegner[1], gegner[2]
+	if not a or not b then
+		pruefe("Blitz: zwei Gegner da", false)
+		return
+	end
+	local function bereit(f: any)
+		if not f.lebt then Kampf.aufstellen(f, M.Vector3.new(0, 3, 0)) end
+		f.schutzBis = 0
+	end
+	for _, f in Kampf.liste do f.punkte = 0 end
+	bereit(a)
+	a.hp = 100
+	Kampf.schaden(a, 1, k, false)
+	pruefe("Blitz: ein Treffer reicht (1 Schaden zerstört den Gegner)", not a.lebt and k.punkte == 1, "Punkte " .. k.punkte)
+	-- Startschutz hält auch im Blitz
+	Kampf.aufstellen(a, M.Vector3.new(0, 3, 0))
+	Kampf.schaden(a, 50, k, false)
+	pruefe("Blitz: im Startschutz zählt kein Treffer", a.lebt and k.punkte == 1)
+	-- Kopfgeld: alleiniger Anführer mit mindestens 3 Punkten gibt 2 Punkte
+	a.schutzBis = 0
+	a.punkte, b.punkte, k.punkte = 5, 2, 1
+	Kampf.schaden(a, 1, k, false)
+	M.lauf(0.05)
+	pruefe("Blitz: Kopfgeld – Anführer erwischt gibt 2 Punkte und die Meldung „KOPFGELD +2“", k.punkte == 3 and Gui.bannerText.Text == "KOPFGELD +2", k.punkte .. " / " .. Gui.bannerText.Text)
+	-- kein Kopfgeld, wenn das Opfer nicht allein führt
+	bereit(b)
+	b.punkte, a.punkte, k.punkte = 5, 5, 0
+	Kampf.schaden(b, 1, k, false)
+	pruefe("Blitz: kein Kopfgeld, wenn zwei gleichauf führen", k.punkte == 1, k.punkte)
+	-- Rückkehr nach 1,1 s
+	local tTot, tDa: number? = M.jetzt(), nil
+	for _ = 1, 60 do
+		M.lauf(0.05, function()
+			if b.lebt and not tDa then tDa = M.jetzt() - tTot end
+		end)
+		if tDa then break end
+	end
+	pruefe("Blitz: nach 1,1 s wieder da (nicht früher)", tDa ~= nil and tDa >= 1.05 and tDa <= 1.45, tDa)
+	for _, f in Kampf.liste do f.punkte = 0 end
+	k.hp = k.maxHp
+	fehlerZeigen("Blitz-Regeln")
+end
+
 -- Spielgefühl (R-0.2): Startschutz, Ducken, Rutschen, Rückstoß, Kopfschuss, Richtungsanzeige
 local gefuehlFertig = false
 local function gefuehl(k: any)
 	local Waffe = geladen["client/Waffe"]
-	local feind: any = nil
-	for _, f in Kampf.liste do
-		if f ~= k and f.lebt and f.wurzel and Kampf.feind(k, f) then feind = f break end
+	local function lebender(): any
+		for _ = 1, 40 do
+			for _, f in Kampf.liste do
+				if f ~= k and f.lebt and f.wurzel and Kampf.feind(k, f) then return f end
+			end
+			M.lauf(0.25)
+		end
+		return nil
 	end
+	local feind: any = lebender()
 	if not feind then
 		pruefe("Spielgefühl: ein Gegner ist da", false)
 		return
@@ -248,7 +330,8 @@ local function gefuehl(k: any)
 	M.lauf(0.2)
 	pruefe("Sprint: Tempo 1,3-fach", math.abs(hum.WalkSpeed - normal * 1.3) < 0.01, hum.WalkSpeed)
 	local r = k.wurzel
-	local weg = Kampf.wegZu(k, feind.wurzel.Position)
+	feind = lebender() or feind -- der erste Gegner kann inzwischen ausgefallen sein
+	local weg = if feind.wurzel then Kampf.wegZu(k, feind.wurzel.Position) else M.Vector3.new(1, 0, 0)
 	local t1 = M.jetzt()
 	M.lauf(0.5, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
 	taste(true, nil, M.Enum.KeyCode.C)
@@ -313,6 +396,7 @@ local function gefuehl(k: any)
 
 	-- 5) Kopfschuss: 1,35-facher Schaden, Meldung, Zahl über dem Gegner
 	local function ziel(): any
+		if not k.wurzel then return nil end
 		for _, f in Kampf.liste do
 			-- in Sicht und sicher in Reichweite der Waffe (der Server zählt Treffer nur bis zur Reichweite)
 			if f ~= k and f.lebt and f.wurzel and Kampf.feind(k, f) and (f.wurzel.Position - k.wurzel.Position).Magnitude < math.min(40, k.werte.reichweite - 4)
@@ -348,22 +432,20 @@ local function gefuehl(k: any)
 			cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), z.wurzel.Position)
 			taste(true, M.Enum.UserInputType.MouseButton1)
 			local n = 0
-			while k.d == vor and n < 200 do
-				-- läuft der Gegner hinter eine Wand oder fällt er aus, den nächsten sichtbaren nehmen
-				if n % 20 == 19 or not z.lebt then
-					local z2 = ziel()
-					if z2 then
-						z = z2
-						z.schutzBis = 0
-						z.hp, z.maxHp = 1e6, 1e6
-						abstand = (z.wurzel.Position - k.wurzel.Position).Magnitude
+			while k.d == vor and n < 400 do
+				-- wie im Match: zum nächsten Gegner laufen, bis er nah ist und frei steht, und auf ihn zielen
+				for _, f in Kampf.liste do
+					if f ~= k and f.lebt and Kampf.feind(k, f) then
+						f.schutzBis = 0
+						f.hp, f.maxHp = 1e6, 1e6
 					end
 				end
-				M.lauf(0.05, function()
-					if z.wurzel then cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), z.wurzel.Position) end
-				end)
+				k.hp = 1e6
+				M.lauf(0.05, zielen)
 				n += 1
 			end
+			local z2 = ziel()
+			if z2 then z = z2 end
 			abstand = if z.wurzel then (z.wurzel.Position - k.wurzel.Position).Magnitude else abstand
 			taste(false, M.Enum.UserInputType.MouseButton1)
 			M.lauf(0.1)
@@ -384,8 +466,13 @@ local function gefuehl(k: any)
 		pruefe("Kopfschuss: Meldung „KOPFSCHUSS“ erscheint", bKopf, Gui.bannerText.Text)
 		pruefe("Treffer: Summe neben dem Fadenkreuz mit „!“ bei Kopfschuss", string.sub(Gui.summeText.Text, -1) == "!", Gui.summeText.Text)
 		pruefe("Treffer: Schadenszahlen schweben über dem Gegner", zahlen > 0, zahlen)
-		z.maxHp = 100
-		z.hp = 100
+		for _, f in Kampf.liste do
+			if f ~= k and not f.zombie and f.maxHp > 1000 then
+				f.maxHp = 100
+				f.hp = 100
+			end
+		end
+		hum:Move(M.Vector3.zero)
 		Kampf.waffeSetzen(k, wAlt)
 		k.ammo = k.werte.mag
 	else
@@ -395,6 +482,7 @@ local function gefuehl(k: any)
 
 	-- 6) Richtungsanzeige: Treffer von hinten zeigt nach unten (180°), von vorn nach oben (0°)
 	k = Kampf.von(ich)
+	feind = lebender() or feind
 	if k.lebt and feind.lebt then
 		k.schutzBis = 0
 		k.hp = 1e6
@@ -445,9 +533,9 @@ local function festPruefen()
 		end
 	end
 end
-for _ = 1, 12 do
+for _ = 1, 16 do
 	local offen = 0
-	for _, m in { "dm", "tdm", "gg", "zm" } do
+	for _, m in { "dm", "tdm", "gg", "bz", "zm" } do
 		if not gespielt[m] then offen += 1 end
 	end
 	if offen == 0 then break end
@@ -480,12 +568,17 @@ for _ = 1, 12 do
 	-- Dauerfeuer, zwischendurch Zielen, Sprinten, Nachladen, Tafel, Zombie-Laden
 	taste(true, M.Enum.UserInputType.MouseButton1)
 	local t0, xpVor, matchesVor = M.jetzt(), p.xp, p.st.matches
-	if echt ~= "zm" and not gefuehlFertig then
+	if (echt == "dm" or echt == "tdm") and not gefuehlFertig then -- nicht in Blitz (ein Treffer reicht) oder Gun Game (Waffe wechselt)
 		gefuehlFertig = true
 		taste(false, M.Enum.UserInputType.MouseButton1)
 		gefuehl(k)
 		taste(true, M.Enum.UserInputType.MouseButton1)
 		k = Kampf.von(ich)
+	end
+	if echt == "bz" then
+		taste(false, M.Enum.UserInputType.MouseButton1)
+		blitz(k)
+		taste(true, M.Enum.UserInputType.MouseButton1)
 	end
 	local schritt = 0
 	while standLetzt.phase == "spiel" and M.jetzt() - t0 < (if echt == "zm" then 240 else 520) do
@@ -541,6 +634,11 @@ for _ = 1, 12 do
 		dauer = M.jetzt() - t0
 	else
 		print("    " .. zeile)
+		if echt == "bz" then
+			local beste = 0
+			for _, e in standLetzt.tafel do beste = math.max(beste, e.punkte) end
+			pruefe("Blitz: endet bei 25 Punkten oder nach 3 Minuten", beste >= 25 or dauer >= 178, beste .. " Punkte, " .. math.floor(dauer) .. " s")
+		end
 	end
 	abschuesse += if kk then kk.k else 0
 	schadenSumme += if kk then kk.d else 0
@@ -555,7 +653,8 @@ for _ = 1, 12 do
 end
 local anzahl = 0
 for _ in gespielt do anzahl += 1 end
-pruefe("Alle vier Spielarten gespielt", anzahl == 4, anzahl .. " Spielarten in " .. matches .. " Matches")
+pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
+pruefe("Alle fünf Spielarten gespielt", anzahl == 5, anzahl .. " Spielarten in " .. matches .. " Matches")
 pruefe("Spieler trifft und erzielt Abschüsse (Schaden kommt beim Server an)", abschuesse > 0 and schadenSumme > 0, abschuesse .. " Abschüsse, " .. math.floor(schadenSumme) .. " Schaden")
 pruefe("Bots und Zombies hängen kaum fest (höchstens 1 Fall je 100 Lauf-Sekunden)", festFaelle <= math.max(2, laufSekunden / 100), festFaelle .. " Fälle in " .. laufSekunden .. " Lauf-Sekunden")
 

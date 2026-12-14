@@ -51,6 +51,8 @@ Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any)
 end)
 Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 	Waffe.setzen(d)
+	-- Blitz: jedes Leben eine neue Zufallswaffe – kurz anzeigen, welche
+	if d.modus == "bz" then Gui.banner(Waffe.name(), Color3.fromRGB(127, 231, 255)) end
 end)
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
@@ -67,7 +69,16 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.truemmer(e.pos, e.of)
 		if e.opfer == spieler.DisplayName and not e.zombie then Waffe.ton("tot", 0.8, 0.5) end
 		if e.taeter == spieler.DisplayName and e.opfer ~= spieler.DisplayName then
-			Gui.banner((if e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört", if e.kopf then nil else Color3.fromRGB(240, 244, 252))
+			local serie = tonumber(e.serie) or 0
+			if e.modus == "bz" and e.kopfgeld then
+				Gui.banner("KOPFGELD +2")
+				Waffe.ton("knopf", 1.5, 0.5)
+			elseif e.modus == "bz" and (serie == 3 or serie == 5 or serie == 8 or serie == 12) then
+				-- Serien-Meldungen des Browser-Spiels
+				Gui.banner(if serie >= 12 then "UNAUFHALTBAR!" elseif serie >= 8 then "BLITZ-GOTT!" elseif serie >= 5 then "BLITZSERIE!" else "DREIFACH!")
+			else
+				Gui.banner((if e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört", if e.kopf then nil else Color3.fromRGB(240, 244, 252))
+			end
 		end
 	elseif art == "treffer" then
 		Gui.treffer(e)

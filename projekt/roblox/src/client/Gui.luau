@@ -263,7 +263,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 	local kopf = text(ziel, s.modusName .. " · " .. s.karte, 18, GELB)
 	kopf.LayoutOrder = 0
 	for i, e in s.tafel do
-		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" else e.k .. " : " .. e.t
+		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
 		local z = text(ziel, string.format('%d.  <font color="%s">%s</font>%s', i, hex(e.farbe), e.name, if e.uid == spieler.UserId then "  (du)" else ""), 16, WEISS)
 		z.RichText = true
 		z.LayoutOrder = i
@@ -622,7 +622,7 @@ function G.standNeu(s: any)
 		obenZeile.Text = "Zombies übrig: " .. s.zombies
 	elseif s.tafel[1] then
 		local e = s.tafel[1]
-		obenZeile.Text = if s.modus == "gg" then e.name .. " führt: Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen else e.name .. " führt: " .. e.k .. " / " .. s.ziel
+		obenZeile.Text = if s.modus == "gg" then e.name .. " führt: Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "bz" then e.name .. " führt: " .. e.punkte .. " / " .. s.ziel .. "  ·  ein Treffer reicht" else e.name .. " führt: " .. e.k .. " / " .. s.ziel
 	else
 		obenZeile.Text = s.modusName
 	end

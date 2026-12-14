@@ -12,7 +12,7 @@ local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Kampf = require(script.Parent.Kampf)
 
-local VERSION = "R-0.2 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.3 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -20,9 +20,10 @@ local MODI = {
 	dm = { n = "Deathmatch", d = "Jeder gegen jeden. Wer zuerst 20 Abschüsse hat, gewinnt.", ziel = 20, sek = 360 },
 	tdm = { n = "Team-Deathmatch", d = "Rot gegen Blau. Das Team mit 30 Abschüssen gewinnt.", ziel = 30, sek = 420 },
 	gg = { n = "Gun Game", d = "Jeder Abschuss gibt die nächste Waffe. Wer alle Stufen schafft, gewinnt.", ziel = 0, sek = 480 },
+	bz = { n = "Blitz", d = "Ein Treffer reicht – für alle. Jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). Wer zuerst 25 hat, gewinnt.", ziel = 25, sek = 180 },
 	zm = { n = "Zombies", d = "Gemeinsam gegen Wellen von Schrott-Zombies. Punkte geben neue Waffen (Taste B).", ziel = 0, sek = 0 },
 }
-local MODUS_LISTE = { "dm", "tdm", "gg", "zm" }
+local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "zm" }
 
 Players.CharacterAutoLoads = false
 workspace.Gravity = 93.75 -- Schwerkraft des Browser-Spiels (1500 Einheiten/s² bei 16 Einheiten je Stud)
@@ -66,7 +67,7 @@ local function tafel()
 	end
 	table.sort(l, function(a: any, b: any)
 		if Z.modus == "gg" and a.stufe ~= b.stufe then return a.stufe > b.stufe end
-		if Z.modus == "zm" and a.punkte ~= b.punkte then return a.punkte > b.punkte end
+		if (Z.modus == "zm" or Z.modus == "bz") and a.punkte ~= b.punkte then return a.punkte > b.punkte end
 		if a.k ~= b.k then return a.k > b.k end
 		return a.t < b.t
 	end)
@@ -252,7 +253,8 @@ local function wahlBauen()
 		repeat
 			karte = math.random(1, #D.KARTEN)
 			-- Zombies nur auf normal großen Karten: Auf den riesigen wären die Wege zu lang
-		until not (m == "zm" and D.KARTEN[karte].big)
+			-- Blitz nur auf den großen Karten (wie im Browser-Spiel)
+		until not (m == "zm" and D.KARTEN[karte].big) and not (m == "bz" and not D.KARTEN[karte].big)
 		Z.wahl[i] = { modus = m, modusName = MODI[m].n, text = MODI[m].d, karte = karte, karteName = D.KARTEN[karte].n }
 	end
 end
@@ -345,7 +347,7 @@ Kampf.beiTod = function(opfer: any, _taeter: any)
 		return
 	end
 	if Z.modus == "zm" then return end -- Zombies: erst mit der nächsten Welle wieder dabei
-	task.delay(3, function()
+	task.delay(if Z.modus == "bz" then 1.1 else 3, function()
 		if Z.phase == "spiel" and table.find(Kampf.liste, opfer) and not opfer.lebt then hinstellen(opfer) end
 	end)
 end
@@ -432,6 +434,13 @@ task.spawn(function()
 					if Z.modus == "dm" then
 						for _, k in Kampf.liste do
 							if k.k >= MODI.dm.ziel then
+								Z.sieger = k.name
+								aus = true
+							end
+						end
+					elseif Z.modus == "bz" then
+						for _, k in Kampf.liste do
+							if k.punkte >= MODI.bz.ziel then
 								Z.sieger = k.name
 								aus = true
 							end

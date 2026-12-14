@@ -58,8 +58,22 @@ function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, hel
 	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus }) end
 end
 
+-- Blitz: jedes Leben eine zufällige Waffe (nie zweimal dieselbe hintereinander, kein Blaster), Aufsätze zufällig (je Platz 40 %)
+K.BZ_WAFFEN = { 2, 3, 4, 5, 6, 7, 8, 9 }
+function K.bzWaffe(k: any)
+	local l = K.BZ_WAFFEN
+	local i = math.random(1, #l)
+	if l[i] == k.bzLetzte then i = (i - 1 + math.random(1, #l - 1)) % #l + 1 end
+	k.bzLetzte = l[i]
+	local att = {}
+	for n = 1, 4 do att[n] = if math.random() < 0.4 then math.random(1, 3) else 0 end
+	K.waffeSetzen(k, l[i], att)
+end
+
 function K.ausruestung(k: any)
-	if K.modus == "gg" then
+	if K.modus == "bz" then
+		K.bzWaffe(k)
+	elseif K.modus == "gg" then
 		K.waffeSetzen(k, K.ggFolge[math.min(k.ggStufe, #K.ggFolge)] or 1)
 	elseif k.spieler then
 		local p = Spielstand.von(k.spieler)
@@ -85,6 +99,7 @@ function K.neu(o: any)
 end
 
 K.SCHUTZ_SEK = 1.6
+K.SCHUTZ_BLITZ = 1.3
 
 -- Wer schießt, verliert den Startschutz (und das sichtbare Schild)
 local function schutzWeg(k: any)
@@ -132,14 +147,15 @@ function K.aufstellen(k: any, pos: Vector3)
 	hum.MaxHealth = k.maxHp
 	hum.Health = k.maxHp
 	k.lebt = true
-	k.schutzBis = os.clock() + (if k.zombie then 0 else K.SCHUTZ_SEK)
+	local schutzSek = if K.modus == "bz" then K.SCHUTZ_BLITZ else K.SCHUTZ_SEK
+	k.schutzBis = os.clock() + (if k.zombie then 0 else schutzSek)
 	if not k.zombie then
 		-- Startschutz sichtbar machen: Schutzschild um die Figur, bis der Schutz endet oder die Figur schießt
 		local schild = Instance.new("ForceField")
 		schild.Name = "Startschutz"
 		schild.Visible = true
 		schild.Parent = figur
-		task.delay(K.SCHUTZ_SEK, function()
+		task.delay(schutzSek, function()
 			if schild.Parent then schild:Destroy() end
 		end)
 	end
@@ -170,6 +186,15 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 	opfer.serie = 0
 	opfer.totSeit = os.clock()
 	local pos = if opfer.wurzel then opfer.wurzel.Position else Vector3.zero
+	local kopfgeld = false
+	if taeter and taeter ~= opfer and K.modus == "bz" then
+		-- Kopfgeld: Wer den alleinigen Anführer (mindestens 3 Punkte) erwischt, bekommt 2 statt 1
+		kopfgeld = opfer.punkte >= 3
+		for _, q in K.liste do
+			if q ~= opfer and not q.zombie and q.punkte >= opfer.punkte then kopfgeld = false end
+		end
+		taeter.punkte += if kopfgeld then 2 else 1
+	end
 	if taeter and taeter ~= opfer then
 		taeter.k += 1
 		taeter.serie += 1
@@ -177,6 +202,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 		if kopf then taeter.hs += 1 end
 	end
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
+		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus,
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	K.figurWeg(opfer)
 	K.beiTod(opfer, taeter)
@@ -186,6 +212,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
 	if os.clock() < ziel.schutzBis then return end
 	if von and not K.feind(von, ziel) then return end
+	if K.modus == "bz" and von and von ~= ziel then betrag = ziel.hp end -- Blitz: ein Treffer reicht
 	betrag = math.min(betrag, ziel.hp)
 	ziel.hp -= betrag
 	ziel.letzterSchaden = os.clock()

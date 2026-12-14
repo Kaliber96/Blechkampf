@@ -1414,8 +1414,22 @@ function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, hel
 	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus }) end
 end
 
+-- Blitz: jedes Leben eine zufällige Waffe (nie zweimal dieselbe hintereinander, kein Blaster), Aufsätze zufällig (je Platz 40 %)
+K.BZ_WAFFEN = { 2, 3, 4, 5, 6, 7, 8, 9 }
+function K.bzWaffe(k: any)
+	local l = K.BZ_WAFFEN
+	local i = math.random(1, #l)
+	if l[i] == k.bzLetzte then i = (i - 1 + math.random(1, #l - 1)) % #l + 1 end
+	k.bzLetzte = l[i]
+	local att = {}
+	for n = 1, 4 do att[n] = if math.random() < 0.4 then math.random(1, 3) else 0 end
+	K.waffeSetzen(k, l[i], att)
+end
+
 function K.ausruestung(k: any)
-	if K.modus == "gg" then
+	if K.modus == "bz" then
+		K.bzWaffe(k)
+	elseif K.modus == "gg" then
 		K.waffeSetzen(k, K.ggFolge[math.min(k.ggStufe, #K.ggFolge)] or 1)
 	elseif k.spieler then
 		local p = Spielstand.von(k.spieler)
@@ -1441,6 +1455,7 @@ function K.neu(o: any)
 end
 
 K.SCHUTZ_SEK = 1.6
+K.SCHUTZ_BLITZ = 1.3
 
 -- Wer schießt, verliert den Startschutz (und das sichtbare Schild)
 local function schutzWeg(k: any)
@@ -1488,14 +1503,15 @@ function K.aufstellen(k: any, pos: Vector3)
 	hum.MaxHealth = k.maxHp
 	hum.Health = k.maxHp
 	k.lebt = true
-	k.schutzBis = os.clock() + (if k.zombie then 0 else K.SCHUTZ_SEK)
+	local schutzSek = if K.modus == "bz" then K.SCHUTZ_BLITZ else K.SCHUTZ_SEK
+	k.schutzBis = os.clock() + (if k.zombie then 0 else schutzSek)
 	if not k.zombie then
 		-- Startschutz sichtbar machen: Schutzschild um die Figur, bis der Schutz endet oder die Figur schießt
 		local schild = Instance.new("ForceField")
 		schild.Name = "Startschutz"
 		schild.Visible = true
 		schild.Parent = figur
-		task.delay(K.SCHUTZ_SEK, function()
+		task.delay(schutzSek, function()
 			if schild.Parent then schild:Destroy() end
 		end)
 	end
@@ -1526,6 +1542,15 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 	opfer.serie = 0
 	opfer.totSeit = os.clock()
 	local pos = if opfer.wurzel then opfer.wurzel.Position else Vector3.zero
+	local kopfgeld = false
+	if taeter and taeter ~= opfer and K.modus == "bz" then
+		-- Kopfgeld: Wer den alleinigen Anführer (mindestens 3 Punkte) erwischt, bekommt 2 statt 1
+		kopfgeld = opfer.punkte >= 3
+		for _, q in K.liste do
+			if q ~= opfer and not q.zombie and q.punkte >= opfer.punkte then kopfgeld = false end
+		end
+		taeter.punkte += if kopfgeld then 2 else 1
+	end
 	if taeter and taeter ~= opfer then
 		taeter.k += 1
 		taeter.serie += 1
@@ -1533,6 +1558,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 		if kopf then taeter.hs += 1 end
 	end
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
+		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus,
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	K.figurWeg(opfer)
 	K.beiTod(opfer, taeter)
@@ -1542,6 +1568,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
 	if os.clock() < ziel.schutzBis then return end
 	if von and not K.feind(von, ziel) then return end
+	if K.modus == "bz" and von and von ~= ziel then betrag = ziel.hp end -- Blitz: ein Treffer reicht
 	betrag = math.min(betrag, ziel.hp)
 	ziel.hp -= betrag
 	ziel.letzterSchaden = os.clock()
@@ -2301,7 +2328,7 @@ local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Kampf = require(script.Parent.Kampf)
 
-local VERSION = "R-0.2 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.3 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -2309,9 +2336,10 @@ local MODI = {
 	dm = { n = "Deathmatch", d = "Jeder gegen jeden. Wer zuerst 20 Abschüsse hat, gewinnt.", ziel = 20, sek = 360 },
 	tdm = { n = "Team-Deathmatch", d = "Rot gegen Blau. Das Team mit 30 Abschüssen gewinnt.", ziel = 30, sek = 420 },
 	gg = { n = "Gun Game", d = "Jeder Abschuss gibt die nächste Waffe. Wer alle Stufen schafft, gewinnt.", ziel = 0, sek = 480 },
+	bz = { n = "Blitz", d = "Ein Treffer reicht – für alle. Jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). Wer zuerst 25 hat, gewinnt.", ziel = 25, sek = 180 },
 	zm = { n = "Zombies", d = "Gemeinsam gegen Wellen von Schrott-Zombies. Punkte geben neue Waffen (Taste B).", ziel = 0, sek = 0 },
 }
-local MODUS_LISTE = { "dm", "tdm", "gg", "zm" }
+local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "zm" }
 
 Players.CharacterAutoLoads = false
 workspace.Gravity = 93.75 -- Schwerkraft des Browser-Spiels (1500 Einheiten/s² bei 16 Einheiten je Stud)
@@ -2355,7 +2383,7 @@ local function tafel()
 	end
 	table.sort(l, function(a: any, b: any)
 		if Z.modus == "gg" and a.stufe ~= b.stufe then return a.stufe > b.stufe end
-		if Z.modus == "zm" and a.punkte ~= b.punkte then return a.punkte > b.punkte end
+		if (Z.modus == "zm" or Z.modus == "bz") and a.punkte ~= b.punkte then return a.punkte > b.punkte end
 		if a.k ~= b.k then return a.k > b.k end
 		return a.t < b.t
 	end)
@@ -2541,7 +2569,8 @@ local function wahlBauen()
 		repeat
 			karte = math.random(1, #D.KARTEN)
 			-- Zombies nur auf normal großen Karten: Auf den riesigen wären die Wege zu lang
-		until not (m == "zm" and D.KARTEN[karte].big)
+			-- Blitz nur auf den großen Karten (wie im Browser-Spiel)
+		until not (m == "zm" and D.KARTEN[karte].big) and not (m == "bz" and not D.KARTEN[karte].big)
 		Z.wahl[i] = { modus = m, modusName = MODI[m].n, text = MODI[m].d, karte = karte, karteName = D.KARTEN[karte].n }
 	end
 end
@@ -2634,7 +2663,7 @@ Kampf.beiTod = function(opfer: any, _taeter: any)
 		return
 	end
 	if Z.modus == "zm" then return end -- Zombies: erst mit der nächsten Welle wieder dabei
-	task.delay(3, function()
+	task.delay(if Z.modus == "bz" then 1.1 else 3, function()
 		if Z.phase == "spiel" and table.find(Kampf.liste, opfer) and not opfer.lebt then hinstellen(opfer) end
 	end)
 end
@@ -2721,6 +2750,13 @@ task.spawn(function()
 					if Z.modus == "dm" then
 						for _, k in Kampf.liste do
 							if k.k >= MODI.dm.ziel then
+								Z.sieger = k.name
+								aus = true
+							end
+						end
+					elseif Z.modus == "bz" then
+						for _, k in Kampf.liste do
+							if k.punkte >= MODI.bz.ziel then
 								Z.sieger = k.name
 								aus = true
 							end
@@ -3318,7 +3354,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 	local kopf = text(ziel, s.modusName .. " · " .. s.karte, 18, GELB)
 	kopf.LayoutOrder = 0
 	for i, e in s.tafel do
-		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" else e.k .. " : " .. e.t
+		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
 		local z = text(ziel, string.format('%d.  <font color="%s">%s</font>%s', i, hex(e.farbe), e.name, if e.uid == spieler.UserId then "  (du)" else ""), 16, WEISS)
 		z.RichText = true
 		z.LayoutOrder = i
@@ -3677,7 +3713,7 @@ function G.standNeu(s: any)
 		obenZeile.Text = "Zombies übrig: " .. s.zombies
 	elseif s.tafel[1] then
 		local e = s.tafel[1]
-		obenZeile.Text = if s.modus == "gg" then e.name .. " führt: Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen else e.name .. " führt: " .. e.k .. " / " .. s.ziel
+		obenZeile.Text = if s.modus == "gg" then e.name .. " führt: Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "bz" then e.name .. " führt: " .. e.punkte .. " / " .. s.ziel .. "  ·  ein Treffer reicht" else e.name .. " führt: " .. e.k .. " / " .. s.ziel
 	else
 		obenZeile.Text = s.modusName
 	end
@@ -3799,6 +3835,8 @@ Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any)
 end)
 Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 	Waffe.setzen(d)
+	-- Blitz: jedes Leben eine neue Zufallswaffe – kurz anzeigen, welche
+	if d.modus == "bz" then Gui.banner(Waffe.name(), Color3.fromRGB(127, 231, 255)) end
 end)
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
@@ -3815,7 +3853,16 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.truemmer(e.pos, e.of)
 		if e.opfer == spieler.DisplayName and not e.zombie then Waffe.ton("tot", 0.8, 0.5) end
 		if e.taeter == spieler.DisplayName and e.opfer ~= spieler.DisplayName then
-			Gui.banner((if e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört", if e.kopf then nil else Color3.fromRGB(240, 244, 252))
+			local serie = tonumber(e.serie) or 0
+			if e.modus == "bz" and e.kopfgeld then
+				Gui.banner("KOPFGELD +2")
+				Waffe.ton("knopf", 1.5, 0.5)
+			elseif e.modus == "bz" and (serie == 3 or serie == 5 or serie == 8 or serie == 12) then
+				-- Serien-Meldungen des Browser-Spiels
+				Gui.banner(if serie >= 12 then "UNAUFHALTBAR!" elseif serie >= 8 then "BLITZ-GOTT!" elseif serie >= 5 then "BLITZSERIE!" else "DREIFACH!")
+			else
+				Gui.banner((if e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört", if e.kopf then nil else Color3.fromRGB(240, 244, 252))
+			end
 		end
 	elseif art == "treffer" then
 		Gui.treffer(e)

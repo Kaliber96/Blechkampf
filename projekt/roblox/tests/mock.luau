@@ -120,6 +120,7 @@ M.Enum = enumKnoten("Enum")
 
 -- ---------- Uhr und Aufgaben ----------
 local warteschlange = {}
+M.haupt = coroutine.running()
 local function weiter(co, ...)
 	local ok, f = coroutine.resume(co, ...)
 	if not ok then table.insert(M.fehler, tostring(f) .. "\n" .. debug.traceback(co)) end
@@ -133,6 +134,8 @@ M.task = {
 	delay = function(t, f, ...) table.insert(warteschlange, { zeit = jetzt + (t or 0), co = coroutine.create(f), args = { ... } }) end,
 	defer = function(f, ...) table.insert(warteschlange, { zeit = jetzt, co = coroutine.create(f), args = { ... } }) end,
 	wait = function(t)
+		-- Wer im Haupt-Ablauf des Tests wartet, beendet den Test sonst ohne jede Meldung
+		if coroutine.running() == M.haupt then error("task.wait im Haupt-Ablauf des Tests (Aufruf muss in task.spawn laufen)\n" .. debug.traceback(), 2) end
 		table.insert(warteschlange, { zeit = jetzt + math.max(t or 0, 0.01), co = coroutine.running(), args = {} })
 		return coroutine.yield()
 	end,

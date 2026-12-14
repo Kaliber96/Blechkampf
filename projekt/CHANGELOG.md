@@ -1,5 +1,16 @@
 # Änderungsprotokoll
 
+## Roblox-Fassung R-0.3 – Blitz (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
+
+**Anlass:** Kaliber96, Schritt 3 seiner Liste: „Fehlende Spielarten: erst Blitz, dann Klassik (Runden mit Fähigkeiten), dann Raketenkrieg. Regeln und Zahlen aus Blechduell.html übernehmen, nicht neu erfinden.“
+
+- **Neue Spielart Blitz** mit den Regeln des Browser-Spiels: ein Treffer reicht (für alle), jedes Leben eine Zufallswaffe aus 8 (kein Blaster, nie zweimal dieselbe hintereinander) mit Zufalls-Aufsätzen (je Platz 40 %), Startschutz 1,3 s, Rückkehr nach 1,1 s, Kopfgeld (+2 statt +1 für den alleinigen Anführer ab 3 Punkten), Serien-Meldungen bei 3, 5, 8 und 12 („DREIFACH!“ bis „UNAUFHALTBAR!“), Ziel 25 Punkte oder 3 Minuten, nur auf den 5 großen Karten.
+- Anzeige: Punkte statt Abschüsse in der Tafel und oben, der Name der neuen Waffe erscheint bei jeder Rückkehr.
+- Test: Die Nachbildung meldet jetzt klar, wenn ein Test im Hauptablauf wartet; die Spielgefühl-Prüfungen laufen nur in Deathmatch und Team-Deathmatch.
+- **Geprüft (außerhalb von Roblox):** strenge Befehlsprüfung ohne Meldung, 16 Regel-Prüfungen, Ablauf-Test 12 von 12 Läufen bestanden (81–98 Prüfungen je Lauf, davon 12 zu Blitz).
+- **Nicht geprüft:** In Roblox selbst nie gestartet. Ob sich Blitz mit echten Spielern fair anfühlt (Bots treffen dort mit einem Schuss), zeigt erst Roblox Studio.
+- Fehlt weiter: Klassik, Raketenkrieg, Aufgaben, Kisten, Shop, Pass, Prestige, Blender-Modelle, Hüte, eigene Geräusche, Englisch.
+
 ## Roblox-Fassung R-0.2 – Spielgefühl (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
 
 **Anlass:** Kaliber96: „Die Roblox-Fassung soll sich so nah wie möglich wie das echte Blechduell anfühlen“ – Schritt 2 seiner Liste: „Bots laufen sauber um Hindernisse, Rückstoß und Trefferanzeige wie im Browser-Spiel, Springen und Ducken, Startschutz sichtbar, Kopfschuss-Meldung“.
