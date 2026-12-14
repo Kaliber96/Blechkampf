@@ -2222,6 +2222,10 @@ const G={mode:'demo',players:[],map:MAPS[0],mi:0,bullets:[],grens:[],parts:[],te
    Grenze: Wer sein eigenes Spiel umschreibt, kann sich auf dem eigenen Gerät alles freischalten – fremde Konten und fremde Lobbys aber nicht.
    Code wechseln: tools/dev/admin-code.js */
 const ADMP={x:'t-yIEogJxwv_2axYVreVpBo_Z570ilV-sA88tP6jXC0',y:'FRhxnU7X8AIb7uhrHhoHNARM2lUnOSgrA4fiSGS4v-Q',s:'M7BJjP37N3R_6NfxkOXEPA',n:200000,iv:'iNB8dgAdCxhN2mCc',c:'7zqD1Nbzl8eqA6mz5cUVg4ig4WNRsI1x0P1WRvfkLfXFitGVm0HxOkX0e2aOk0zCa2WCL93bdrgQj9Q'};
+/* Steam-Fassung (seit 0.53): tools/prepare-steam.js setzt STEAM auf 1. Dann gibt es kein Admin – kein Freischalten, keine Admin-Kräfte
+   anderer Spieler in der eigenen Lobby, keine Konten-Änderung von außen. Der Daily-Code ist dort ein eigenes
+   Wort (jeden Tag ein anderes als im Web, dcOf). Web und Launcher bleiben bei 0. */
+const STEAM=0;
 const ADM={ok:false,key:null,pub:null,n:0};
 const ADMEC={name:'ECDSA',namedCurve:'P-256'},ADMSG={name:'ECDSA',hash:'SHA-256'};
 const admSub=()=>{try{return typeof crypto==='object'&&crypto&&crypto.subtle||null}catch(e){return null}};
@@ -2234,7 +2238,7 @@ async function admPub(){return ADM.pub||(ADM.pub=await admSub().importKey('jwk',
 async function admVerify(msg,sig){try{if(typeof sig!=='string'||!/^[\w-]{86}$/.test(sig))return false;return!!await admSub().verify(ADMSG,await admPub(),admBin(sig),admEnc(msg))}catch(e){return false}}
 async function admSign(msg){try{return ADM.key?admB64(new Uint8Array(await admSub().sign(ADMSG,ADM.key,admEnc(msg)))):''}catch(e){return''}}
 // Geheimen Schlüssel übernehmen – aber nur, wenn eine Probe-Unterschrift damit zum öffentlichen Teil passt
-async function admUse(d){try{const S=admSub();if(!S||typeof d!=='string'||!/^[\w-]{43}$/.test(d))return false;
+async function admUse(d){try{const S=admSub();if(STEAM||!S||typeof d!=='string'||!/^[\w-]{43}$/.test(d))return false;
   const k=await S.importKey('jwk',{kty:'EC',crv:'P-256',x:ADMP.x,y:ADMP.y,d},ADMEC,false,['sign']),m=admEnc('bd-probe');
   if(!await S.verify(ADMSG,await admPub(),await S.sign(ADMSG,k,m),m))return false;ADM.key=k;ADM.ok=true;return true}catch(e){return false}}
 // Admin-Code prüfen: Er entschlüsselt den geheimen Schlüssel. Mit einem falschen Code scheitert die Entschlüsselung.
@@ -6426,7 +6430,7 @@ function admAcc(){return{co:Math.round(+PROG.coins)||0,ge:gems(),lv:totLv(),n:my
 function admSetAcc(v){if(!v||typeof v!=='object')return;const num=x=>x!=null&&x!==''&&isFinite(+x);
   if(num(v.co))PROG.coins=clamp(Math.round(+v.co),0,999999999);if(num(v.ge))PROG.gems=clamp(Math.round(+v.ge),0,9999999);
   if(num(v.lv)){const L=clamp(Math.round(+v.lv),1,PRMAX*MAXL+MAXL);if(L!==totLv()){const pr=Math.min(PRMAX,Math.floor((L-1)/MAXL));PROG.pr=pr;PROG.xp=lvXp(Math.min(MAXL,L-pr*MAXL));for(let k=1;k<=pr;k++)if(!PROG.prw.includes(k))PROG.prw.push(k)}}saveProg();renderProf()}
-function admMay(code){if(typeof code!=='string'||!/^[A-Z0-9]{6}$/.test(code))return false;if(FR.list.some(f=>f.c===code&&!f.p))return true;
+function admMay(code){if(STEAM)return false;if(typeof code!=='string'||!/^[A-Z0-9]{6}$/.test(code))return false;if(FR.list.some(f=>f.c===code&&!f.p))return true;
   if(NET&&NET.r)for(const q of peersMap().values()){const pid=q&&!q.sameTab&&q.presence&&q.presence.pid;if(typeof pid==='string'&&pidCode(pid)===code)return true}return false}
 const ADA={rows:{},tab:'pow',sg:{}};
 function admTargets(){const T=[{k:'me',n:myName(),me:1}],seen=new Set([frCode()]);
@@ -6457,7 +6461,7 @@ function admFromMask(m){const o={};ADMK.forEach(([k],i)=>{if(m&(1<<i))o[k]=true}
 function admProofSend(){if(!NET||NET.role!=='client'||!admOn())return Promise.resolve();if(NET.adkP)return NET.adkP;const N=NET,me=myPeer();if(!me||!N.code)return Promise.resolve();
   return N.adkP=admSign(admMsgL(N.code,me)).then(s=>{if(s)N.r.presence({adk:s}).catch(()=>{});else N.adkP=null})}
 // Beim Gastgeber: Admin-Kräfte eines Gastes gelten nur mit gültiger Unterschrift für genau diese Lobby und diesen Gast
-function admProof(peer,sg){const C=NET.adkC||(NET.adkC=new Map());let c=C.get(peer);if(!c||c.s!==sg){c={s:sg,ok:false,pend:typeof sg==='string'};C.set(peer,c);if(c.pend)admVerify(admMsgL(NET.code,peer),sg).then(ok=>{c.ok=ok;c.pend=false})}return c}
+function admProof(peer,sg){if(STEAM)return{ok:false,pend:false};const C=NET.adkC||(NET.adkC=new Map());let c=C.get(peer);if(!c||c.s!==sg){c={s:sg,ok:false,pend:typeof sg==='string'};C.set(peer,c);if(c.pend)admVerify(admMsgL(NET.code,peer),sg).then(ok=>{c.ok=ok;c.pend=false})}return c}
 function applyAdmLocal(){const on=admOn(),a=myAdm(),any=Object.values(a).some(Boolean);for(const p of G.players)if(p.local&&p.human)p.adm=on?{...a}:null;
   if(on&&any&&G.mode!=='demo'&&inGame())G.admUsed=true;$('#admB').classList.toggle('act',on&&any);
   if(G.mode!=='netc')G.admFreeze=on&&!!a.freeze||G.players.some(p=>p.adm&&p.adm.freeze);
@@ -6480,7 +6484,7 @@ $('#admB').addEventListener('click',()=>openAdm());$('#admOpen').addEventListene
 $('#admTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');admTab(b.dataset.t)});
 $('#admAccL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const row=b.closest('.admrow'),k=row.dataset.k;if(b.dataset.a==='load'){admLoad(k);return}
   const v={};row.querySelectorAll('input').forEach(i=>{if(i.value!=='')v[i.dataset.f]=+i.value});b.disabled=true;admSave(k,v)});
-$('#admGo').addEventListener('click',()=>{const v=$('#admCode').value;ADM.n++;if(admHash(v)===3547817426){const left=(+PROG.c24||0)+864e5-Date.now();if(left>0){const tm=Math.ceil(left/6e4),hh=Math.floor(tm/60),mm=tm%60;$('#admMsg').textContent=`Schon abgeholt – wieder möglich in ${hh} h ${mm} min`;$('#admMsg').style.color='#ff8a80'}else{PROG.c24=Date.now();PROG.coins+=1000;saveProg();renderProf();$('#admMsg').textContent='+1.000 Coins! Morgen um diese Zeit gibt es wieder welche.';$('#admMsg').style.color='#ffc23a';sfx('coin')}}else if(admHash(v)===538378497){PROG.gems=gems()+500;saveProg();renderProf();$('#admMsg').innerHTML='+500 Juwelen! Du hast jetzt '+gems().toLocaleString('de-DE')+' Juwelen.';$('#admMsg').style.color='#3df0a0';sfx('coin');setTimeout(()=>sfx('coin'),180)}else if(admHash(v)===3715329505){PROG.coins+=50000;saveProg();renderProf();$('#admMsg').textContent='+50.000 Coins! Du hast jetzt '+PROG.coins.toLocaleString('de-DE')+' Coins.';$('#admMsg').style.color='#ffc23a';sfx('coin');setTimeout(()=>sfx('coin'),180)}else if(dcIs(v)){dcRedeem(v)}else if(v.trim().toUpperCase()==='AUS'){admOff();saveOpt();try{applyAdmLocal()}catch(e){}$('#admMsg').textContent='Admin-Modus ausgeschaltet.';$('#admMsg').style.color=''}else if(admNorm(v).length>=10){const M=$('#admMsg'),n=ADM.n;M.textContent='Prüfe …';M.style.color='';admUnlock(v).then(ok=>{if(n!==ADM.n)return;if(ok){M.textContent='Admin freigeschaltet! Im Spiel oben rechts auf den Blitz tippen (am PC: Taste P). Konten findest du über den Knopf „Admin-Menü öffnen“ hier drunter.';M.style.color='#ffc23a';sfx('rank')}else{M.textContent=admSub()?'Falscher Code.':'Dieser Code lässt sich hier nicht prüfen. Öffne das Spiel über die offizielle Seite oder den Launcher.';M.style.color='#ff8a80'}admSync()})}else{const u=v.trim().toUpperCase();$('#admMsg').textContent=/^[A-Z0-9]{4}$/.test(u)?'Falscher Code. Einen Lobby-Code gibst du im Hauptmenü unter „Online“ ein.':/^[A-Z0-9]{6}$/.test(u)?'Falscher Code. Einen Freundescode gibst du im Hauptmenü unter „Freunde“ ein.':'Falscher Code.';$('#admMsg').style.color='#ff8a80'}$('#admCode').value='';admSync()});
+$('#admGo').addEventListener('click',()=>{const v=$('#admCode').value;ADM.n++;if(dcIs(v)){dcRedeem(v)}else if(v.trim().toUpperCase()==='AUS'){admOff();saveOpt();try{applyAdmLocal()}catch(e){}$('#admMsg').textContent='Admin-Modus ausgeschaltet.';$('#admMsg').style.color=''}else if(admNorm(v).length>=10){const M=$('#admMsg'),n=ADM.n;M.textContent='Prüfe …';M.style.color='';admUnlock(v).then(ok=>{if(n!==ADM.n)return;if(ok){M.textContent='Admin freigeschaltet! Im Spiel oben rechts auf den Blitz tippen (am PC: Taste P). Konten findest du über den Knopf „Admin-Menü öffnen“ hier drunter.';M.style.color='#ffc23a';sfx('rank')}else{M.textContent=admSub()?'Falscher Code.':'Dieser Code lässt sich hier nicht prüfen. Öffne das Spiel über die offizielle Seite oder den Launcher.';M.style.color='#ff8a80'}admSync()})}else{const u=v.trim().toUpperCase();$('#admMsg').textContent=/^[A-Z0-9]{4}$/.test(u)?'Falscher Code. Einen Lobby-Code gibst du im Hauptmenü unter „Online“ ein.':/^[A-Z0-9]{6}$/.test(u)?'Falscher Code. Einen Freundescode gibst du im Hauptmenü unter „Freunde“ ein.':'Falscher Code.';$('#admMsg').style.color='#ff8a80'}$('#admCode').value='';admSync()});
 function showPTip(b){const u=UPI[b.id];if(!u)return;const me=localPlayers()[0],n=(me&&me.ups&&me.ups[b.id])||b.n||1,R=RAR[u.r];G.ptip={id:b.id};const e=$('#ptip');
   e.style.setProperty('--rc',R.col);e.style.setProperty('--rd',R.dk);e.innerHTML=`<div class="pth"><span class="pti">${icoSvg(u.id,40)}</span><span><b>${esc(u.n)}</b><small>${R.n} · ${u.max>1?`Stufe ${n} von ${u.max}`:'Einmalig'}</small></span></div><p class="ptd">${esc(u.d)}</p><p class="ptx">${esc(PX[u.id]||'')}</p><p class="ptc">${coarse?'Woanders hintippen zum Schließen':'Klick woanders zum Schließen'}</p>`;
   const W0=Math.min(300,sw-20);e.style.width=W0+'px';e.style.left=clamp(b.x-10,8,sw-W0-8)+'px';e.style.bottom=(sh-b.y+12)+'px';e.classList.remove('on');void e.offsetWidth;e.classList.add('on');sfx('ui');clearTimeout(showPTip.t);showPTip.t=setTimeout(hidePTip,9000)}
@@ -9533,14 +9537,14 @@ function renderProf(){menuBadges();const e=$('#prof');if(!e)return;const L=curLv
   let nx='';try{const Q=bpQ(),W=bpW(),g=nextGoals().find(x=>!/^Level \d/.test(x.t));nx=`<span class="pf-n">Aufgaben <b>${Q.done.length}/${Q.ids.length}</b> · Woche <b>${W.done.length}/${W.ids.length}</b>${g?` · Ziel: <b>${g.t}</b>`:''}</span>`}catch(_){}
   rrWeek();e.innerHTML=`${emblem(rk,54)}<span class="pf-m">${rkName(rk)}<span class="pf-rk">${rkBadge(PROG.rr|0,16)}${esc(rrInfo(PROG.rr|0).name)} · ${PROG.rr|0} RP</span><span class="pf-l">${prBadge(PROG.pr,16)}Level ${L.l} <small>${L.max?(prestigeCan()?'Prestige bereit!':'Max'):L.cur+' / '+L.need+' XP'}</small></span><span class="xpbar"><i style="width:${(L.cur/L.need*100).toFixed(1)}%"></i></span>${nx}</span><span class="pf-c">${PROG.coins}${coinSvg(18)}<small class="pf-g">${gems()}${gemSvg(15)}</small></span>`;dcShow()}
 /* Daily-Code (seit 0.24): Ab Level 25 steht im Hauptmenü und in der Lobby jeden Tag ein neuer, leicht zu merkender Code aus Wort und Betrag, z. B. TURBO1500.
-   Unter Optionen → „Code einlösen“ eingegeben, bringt er einmal pro Kalendertag Coins: unter der Woche 1.500, am Samstag und Sonntag 2.500.
-   Kein Geheimnis wie die Belohnungs-Codes – er wird ja offen angezeigt. Eingelöst wird nur ab Level 25 und nur der Code von heute (PROG.dly = Tag der Einlösung).
+   Unter Optionen → „Code einlösen“ eingegeben, bringt er einmal pro Kalendertag 1.500 Coins (seit 0.53 jeden Tag, mit neuen Wörtern; die Belohnungs-Codes gibt es seit 0.53 nicht mehr).
+   Kein Geheimnis – er wird ja offen angezeigt. Eingelöst wird nur ab Level 25 und nur der Code von heute (PROG.dly = Tag der Einlösung).
    Alles als Funktionen (nicht const): renderProf() läuft beim Start schon, bevor diese Stelle im Skript erreicht ist.
    31 Wörter (Primzahl): Mit dem Schritt 7 kommt jedes Wort einmal dran, bevor sich eines wiederholt. */
-function dcWords(){return['BLECH','TURBO','RAKETE','SCHROTT','ROBOTER','LASER','BLITZ','PANZER','MAGNET','NITRO','TITAN','DYNAMO','RADAR','KOLBEN','FUNKE','ZAHNRAD','BOLZEN','KANONE','SPATZ','HAMMER','ZOMBIE','KRAKE','ROST','DONNER','KOMET','SALVE','VOLLGAS','FUNKER','ATOM','MOTOR','PROPELLER']}
+function dcWords(){return['GETRIEBE','KUPPLUNG','AMBOSS','SCHRAUBE','NIETE','FEDER','KETTE','REAKTOR','KOMPASS','STURM','VULKAN','METEOR','ORBIT','PLASMA','PIXEL','ZYKLON','SCHILD','TRESOR','ANKER','HEBEL','KRAN','BAGGER','WALZE','TURBINE','KOBALT','CHROM','KUPFER','STAHL','MAGMA','SONAR','ZENIT']}
 function dcLv(){return 25}
-function dcAmt(d){return d.getDay()===0||d.getDay()===6?2500:1500}
-function dcOf(d){const W=dcWords(),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return W[(n*7+3)%W.length]+dcAmt(d)}
+function dcAmt(d){return 1500}
+function dcOf(d){const W=dcWords(),n=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return W[(n*7+3+(STEAM?W.length>>1:0))%W.length]+dcAmt(d)}
 function dcShow(){const ok=totLv()>=dcLv(),dn=PROG.dly===dayStr(new Date()),c=dcOf(new Date());
   const h=!ok?'':dn?'<b>Daily-Code eingelöst ✓</b><small>Morgen gibt es einen neuen.</small>':`<b>Daily-Code heute:<span translate="no">${c}</span></b><small>Einlösen unter Optionen → Code einlösen (einmal pro Tag)</small>`;
   for(const id of['#dCode','#lDcode']){const e=$(id);if(!e)continue;e.style.display=ok?'':'none';e.classList.toggle('done',dn);if(e.__h!==h){e.__h=h;e.innerHTML=h}}}
@@ -10174,7 +10178,7 @@ $('#gfxLostR').addEventListener('click',()=>location.reload());
 $('#gfxLostS').addEventListener('click',()=>{opt.gfx=opt.gfx==='ultra'?'hoch':'schnell';saveOpt();location.reload()});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.52.0-beta';
+const VERSION='0.53.0-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});

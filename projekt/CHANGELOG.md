@@ -7,6 +7,7 @@
 - **Belohnungs-Codes gelöscht** (in allen Fassungen): Die drei Codes (1.000 Coins alle 24 Stunden, 500 Juwelen, 50.000 Coins) gibt es nicht mehr – sie gelten jetzt als falscher Code.
 - **Daily-Code neu:** 31 neue Wörter (keines der alten gilt mehr), jeden Tag 1.500 Coins – auch am Wochenende (vorher 2.500). Sonst wie bisher: ab Level 25, steht im Hauptmenü und in der Lobby, einmal pro Tag.
 - Admin-Code (Web, Handy, Launcher) unverändert.
+- **Geprüft:** `npm test` – alle 40 Testdateien bestanden (Spiel-Datei während des Laufs unverändert), `tests/steam.js` 36 ✓, `tests/desktop.js` 8 ✓. `tests/run.js` prüft: gelöschter Code wird abgelehnt, Daily-Code jeden Tag 1.500, keines der alten Wörter gilt mehr.
 
 ### Steam-Fassung (noch nicht bei Steam – dafür braucht es Kaliber96s Steamworks-Konto)
 
