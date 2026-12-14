@@ -1,5 +1,55 @@
 # Änderungsprotokoll
 
+## 0.52.0-beta – Fortschritt 3.0: Wertung, Medaillen, Meisterschaft je Spielart, Erfolge in Stufen, Rekorde, Übersicht
+
+**Anlass:** Kaliber96: „Überarbeite das komplette Fortschrittssystem auf ein professionelles Niveau … nicht nur Vorschläge machen, sondern die Verbesserungen tatsächlich umsetzen“ – erst analysieren, dann gezielt an der Progression arbeiten, nichts blind umbauen.
+
+**Analyse: Was vorher schwach war**
+1. Erfolge: nur 18 Stück mit 10–200 Coins. Ein Spielstand mit 140 Matches hatte schon 11 davon – danach gab es dort nichts mehr zu holen (kein langfristiges Ziel).
+2. Zombies stachen alle anderen Spielarten aus: Die Zombies bekommen jede Runde deutlich mehr Leben, und der Schaden brachte ungedeckelt XP (Runde 20: rund 1.260 XP nur für Schaden, 450 für die Abschüsse).
+3. Raketenkrieg gab XP nur für Abschüsse und Schaden an Robotern – Raketen starten, abfangen, Basis treffen, Bauwerke zerstören, Funkturm halten zählten nicht.
+4. Schlupflöcher: 60 XP „Match gespielt“, Kisten-Chance, die sichere Große Kiste bei jedem 10. Match und die Aufgaben „Spiele/Gewinne X Matches“ zählten auch, wenn man nur herumstand oder das Match sofort wieder beendete. Der Sieg-Bonus (150 XP) hing nicht an der Matchlänge.
+5. Können zahlte sich bei den Coins kaum aus (ein Match mit 14 Abschüssen brachte im Einzelspiel 37 Coins – fast dasselbe wie ein schwaches).
+6. Es gab keine Meisterschaft je Spielart, keine persönlichen Rekorde, keine Übersicht über die Sammlung.
+7. Ergebnisbildschirm am Handy: Die Tabelle füllte das Bild, Level, XP und Coins lagen darunter. Fortschritt bei Aufgaben und Meisterschaft war gar nicht zu sehen.
+8. Die Karte im Hauptmenü zeigte nur Rang, Level, XP und Coins – keine Aufgaben, kein nächstes Ziel.
+9. Bosskämpfe gibt es im Spiel nicht (Aufgabe steht noch aus) – dafür konnte es also auch keine Belohnung geben.
+
+**Bewusst nicht geändert:** die Level-Kurve (120 + 40 je Level, ab 50 steiler; rund 313.000 XP je 100 Level) – das Level wird aus den XP berechnet, eine andere Kurve würde jedes Level im Spiel verschieben. Ebenso Daily-Code, Preise, „Einzelspieler halbe Coins“, Blech-Pass, Tages- und Wochenaufgaben, Waffen-Meisterschaft, Prestige. Keine neuen Skins (Datei-Größe).
+
+**Was sich ändert**
+- **Wertung:** Ein Match zählt nur, wenn es mindestens 60 Sekunden gedauert hat UND man mitgespielt hat (ein Abschuss, 100 Schaden, im Raketenkrieg ein Ziel, bei Zombies eine überstandene Runde). Nur gewertete Matches geben Coins, Sieg-Bonus, Kisten, Match- und Sieg-Zähler (damit auch die Aufgaben „Spiele/Gewinne X Matches“), Spielart-Punkte und Medaillen. XP für Abschüsse und Schaden gibt es immer. Der Ergebnisbildschirm sagt dann „Keine Wertung“.
+- **Einsatzzeit statt „Match gespielt“:** 12 XP je Minute (höchstens 20 Minuten = 240 XP) statt fester 60 XP. Ein 5-Minuten-Match bringt dasselbe wie vorher, ein längeres mehr, ein abgebrochenes fast nichts.
+- **Sieg-Bonus nach Länge:** 150 XP erst ab 3 Minuten, darunter anteilig (mindestens 60).
+- **Medaillen (Leistung je Minute):** Bronze, Silber, Gold, Platin – berechnet aus den XP ohne Einsatzzeit, geteilt durch die Minuten. Silber gibt 15 %, Gold 30 %, Platin 50 % mehr Match-Coins. Schwellen je Spielart: Standard 70/130/200, Zombies 110/180/260, Raketenkrieg 60/110/170.
+- **Zombies:** Schaden-XP höchstens 6 je Abschuss. Abschüsse, Kopfschüsse und Runden zählen wie bisher.
+- **Raketenkrieg:** neue Posten – Rakete gestartet 12 XP (höchstens 20), abgefangen 15 (höchstens 30), Basis-Schaden 1 XP je 8 (höchstens 750), Bauwerk zerstört 30 (höchstens 25), Funkturm 1,5 XP je Sekunde (höchstens 3 Minuten).
+- **Meisterschaft je Spielart (neu):** Jede der sieben Spielarten sammelt Punkte aus gewerteten Matches (10 fürs Mitspielen, 10 für den Sieg – Zombies 1 je Runde, höchstens 20 –, dazu 3/6/10 für Silber/Gold/Platin). Stufen bei 60, 200, 500, 1.000 und 2.000 Punkten (Stufe 1, Bronze, Silber, Gold, Diamant) mit 300 bis 5.000 Coins, bis 50 Juwelen und Kisten. Jede Belohnung genau einmal. Alte Spielstände bekommen ihre Punkte aus den bisherigen Matches und Siegen der Spielart.
+- **Erfolge in Stufen:** aus 18 Erfolgen werden 76 Stufen in 22 Reihen (Abschüsse bis 50.000, Siege bis 1.500, Matches bis 3.000, Kopfschüsse, Schaden, beste Serie, Siegesserie, Platin-Medaillen, Zombie-Runde bis 30, Online, Wochenliga, Sammler, Waffenmeister, Alleskönner, Gesamtlevel bis 1.100 …). Die ersten Stufen schafft man in wenigen Matches, die letzten brauchen Hunderte Stunden oder echtes Können. Belohnung wächst bis 15.000 Coins, 300 Juwelen und Titan-Kiste. Die 18 alten Erfolge behalten Namen und Belohnung; wer sie hat, bekommt sie nicht noch einmal.
+- **Rekorde (neu):** meiste Abschüsse, Kopfschüsse, Schaden und XP in einem Match, beste Serie, längste Siegesserie, höchste Zombie-Runde, meiste Zombies. Ein geschlagener Rekord steht auf dem Ergebnisbildschirm.
+- **Ergebnisbildschirm:** Medaille mit Coin-Bonus unter Level und XP; neuer Block „Fortschritt“ mit Balken, die von vorher zu nachher laufen (Spielart, benutzte Waffen, Tages- und Wochenaufgaben); neue Rekorde und Stufen als Schilder; bei vielen Erfolgen auf einmal höchstens fünf Namen. Am Handy stehen Belohnungen jetzt vor der Tabelle.
+- **Fenster „Fortschritt“ (bisher „Ränge & Erfolge“):** neuer erster Reiter „Übersicht“ – nächste Ziele, alle Tages- und Wochenaufgaben mit Balken und Belohnung, die sieben Spielarten, Waffen-Meisterschaft, Sammlung (wie viele Teile je Art) und Rekorde samt Medaillen, K/D und Spielzeit. Der Reiter „Erfolge“ zeigt je Reihe die nächste offene Stufe mit Belohnung und Strichen für die geschafften.
+- **Karte im Hauptmenü:** neue Zeile „Aufgaben 1/3 · Woche 0/3 · Ziel: …“.
+- **Erster Start mit 0.52:** Was man schon erreicht hat, wird nachgetragen (Spielart-Stufen, neue Erfolgs-Stufen) – als EINE Meldung („Nachgetragen: … Belohnungen sind gutgeschrieben!“), nicht als lange Liste.
+- Technik: neue Felder `PROG.gm` (Stufe je Spielart) und `PROG.gpm` (Umrechnung erledigt) laufen durch `sanProg`, `mergeProg` (je Spielart die höhere Stufe) und den Spielstand-Code; die Punkte stehen in `PROG.st` (`gp_<Spielart>`), dort auch Rekorde (`rK`, `rH`, `rD`, `rX`, `rZK`, `wsB`), Medaillen (`md_1`–`md_4`), Siegesserie (`ws`) und Spielzeit (`sec`). Die Spielzeit eines Matches läuft in `G.ms.t` mit.
+
+**Beim Prüfen gefunden und behoben (vor der Veröffentlichung)**
+- Hauptmenü am PC: Die neue Zeile in der Karte machte die linke Spalte bei 1000 × 600 um 10 Bildpunkte zu hoch (Arsenal und Optionen ragten unten heraus; gefunden von `tests/anzeige.js`, Abschnitt 6). Die Zeile steht jetzt bei niedrigem Fenster einzeilig oder fehlt; nachgemessen in 50 Fenstergrößen (Deutsch und Englisch): passt ab 585 Bildpunkten Höhe wie vor 0.52.
+- Fotos am Handy: Namen von Spielarten und Aufgaben waren abgeschnitten, die fünf Reiter im Hochformat zu breit, die Nachtrage-Meldung zu lang. Belohnung steht jetzt unter dem Text, Titel brechen um, Reiter sind schmaler, die Meldung kürzer.
+- Englisch: Reste wie „Runden II“, „1 matches“, „Finish 1 weeks“ und K/D mit Komma behoben; alle 76 Erfolgs-Texte einzeln angesehen.
+- Wochenliga: Der Erfolg für einen Platz unter den ersten drei wird direkt bei der Auszahlung geprüft (nicht erst beim nächsten Match).
+
+**Geprüft**
+- Neue Prüfdatei `tests/karriere.js` (143 Prüfungen, rund 4,5 Minuten, in `npm test` eingetragen): Wertung (zu kurz oder nur herumgestanden gibt 0 Coins, keinen Zähler, keine Kiste), Medaillen und Coin-Bonus, Zombies-Deckel, Raketenkrieg-Posten, Spielart-Meisterschaft (Umrechnung alter Spielstände, jede Belohnung genau einmal – auch nach Neuladen und Abgleich),
+  Erfolge (76 Stufen, 22 Reihen, jede Kennung einmal, Ziele und Coins steigen), Rekorde und Siegesserie, Abgleich zweier Geräte, Spielstand-Code, kaputte Werte, Anzeige in drei Fenstergrößen (PC 1280 × 720, Handy quer 568 × 320, Handy hoch 390 × 780) auf Deutsch und Englisch, alter Spielstand von 0.51 lädt ohne Verlust.
+- Angepasste alte Prüfungen (Matches brauchen dort jetzt eine Spielzeit; zwei Erwartungen enthalten die neuen Erfolgs-Belohnungen): `belohnung` 79, `fortschritt` 56, `meister` 55, `modi` 138, `wochen` 30 Prüfungen – alle bestanden.
+- Voller Testlauf (`npm test`, 40 Testdateien, 107 Minuten, 1.920 Einzelprüfungen bestanden, keine fehlgeschlagen): alle 40 Dateien ohne Fehler. Spiel-Datei und `package.json` waren während des Laufs unverändert (Prüfsumme vorher und nachher gleich).
+- Fotos aus dem Testbrowser (PC, Handy quer, Handy hoch): Hauptmenü, Übersicht, Erfolge, Ergebnisbildschirm – ohne Fehlermeldungen im Spiel.
+- **Nicht getestet:** echte Handys und PCs (nur der Testbrowser). Die Schwellen der Medaillen, die XP je Minute in den sieben Spielarten und die Punkte der Spielart-Meisterschaft sind aus den Regeln gerechnet und geschätzt – nicht an echten Spielern gemessen; sie können zu leicht oder zu schwer sein.
+  Der Ergebnisbildschirm im Hochformat ist nicht fotografiert (im Foto-Skript startete dort kein Match; `karriere.js` prüft die Anzeige im Hochformat nur für das Fortschritt-Fenster). Die Animation der Balken habe ich nur am Endzustand geprüft, nicht Bild für Bild.
+  `npm run test:dienst` und `npm run test:maus` sind nicht nötig (Online-Teil, Maus und Esc nicht verändert).
+- **Bekannte offene Punkte:** Match-Coins bleiben klein neben dem Daily-Code (bewusst nicht geändert). Bosskämpfe gibt es noch nicht, also auch keine Boss-Belohnungen. Keine neuen Skins als Belohnung (Datei-Größe) – die neuen Stufen geben Coins, Juwelen und Kisten.
+
 ## 0.51.0-beta – Hüte aus Blender (Stufe 3: Hüte 19–27) – jetzt kommen alle 27 Hüte aus Blender
 
 **Anlass:** Kaliber96: „mach weiter bis alles 3d gerendert ist“, „Weiter“. Letzte von drei Stufen der Hüte (0.49: Hüte 1–9, 0.50: Hüte 10–18, 0.51: Hüte 19–27).
