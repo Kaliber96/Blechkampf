@@ -19,16 +19,10 @@ const lage=t=>t.p.evaluate(()=>({an:__T.admOn(),opt:!!__T.opt.admin,key:!!__T.op
     else check(s.an&&s.knopf,'Vergleich Web: Derselbe Test-Code schaltet Admin frei',s);
     check(t.errs.length===0,(st?'Steam':'Web')+': keine Fehler',t.errs);await t.close()}
 
-  console.log('\n2b · Belohnungs-Codes und Daily-Code');
-  // Die echten Wörter stehen nirgends im Projekt: Die Test-Kopie ersetzt die drei Prüfzahlen durch Prüfzahlen von Test-Wörtern
-  const TW=['PRUEFCOINSA','PRUEFJUWEL','PRUEFCOINSB'];
-  const codesPatch=s=>{for(const [i,h] of[3547817426,538378497,3715329505].entries()){const a='admHash(v)==='+h;if(s.split(a).length!==2)throw new Error('Prüfzahl fehlt: '+h);s=s.replace(a,"admHash(v)===admHash('"+TW[i]+"')")}return s};
+  console.log('\n2b · Daily-Code (Belohnungs-Codes gibt es seit 0.53 in keiner Fassung)');
   const dc={};
-  for(const st of[0,1]){const t=await open(st,null,codesPatch);const N=st?'Steam':'Web';
+  for(const st of[0,1]){const t=await open(st);const N=st?'Steam':'Web';
     const geld=()=>t.p.evaluate(()=>({c:__T.PROG.coins,g:__T.PROG.gems|0}));
-    const vor=await geld();const mm=[];for(const w of TW)mm.push(await L.code(t,w));const nach=await geld();
-    if(st)check(nach.c===vor.c&&nach.g===vor.g&&mm.every(m=>!/^\+/.test(m)),'Steam: Belohnungs-Codes bringen nichts',{vor,nach,meldungen:mm});
-    else check(nach.c-vor.c===51000&&nach.g-vor.g===500,'Vergleich Web: dieselben (Test-)Codes bringen Coins und Juwelen',{vor,nach});
     await t.p.evaluate(()=>{__T.PROG.xp=__T.dc.Xp(25);__T.PROG.dly='';__T.dc.Show()});
     dc[st]=await t.p.evaluate(()=>{const d=new Date(),c=[];for(let i=0;i<14;i++){const x=new Date(d);x.setDate(d.getDate()+i);c.push(__T.dc.Of(x))}return{heute:c[0],tage:c,betrag:c.map(x=>+x.replace(/\D/g,'')),anzeige:document.querySelector('#dCode').textContent}});
     if(st){const v=await geld();const m=await L.code(t,dc[0].heute);const v2=await geld();

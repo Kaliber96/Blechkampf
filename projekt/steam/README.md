@@ -8,8 +8,7 @@ das zusätzlich mit Steam spricht.
 | | Web, Handy, Launcher | Steam |
 |---|---|---|
 | Admin-Menü und Admin-Code | ja | **nein** – der Code gilt als falscher Code, ein gespeicherter Admin-Schlüssel wird gelöscht, Admin-Kräfte von Gästen in der eigenen Lobby zählen nicht, Freunde können das Konto nicht ändern |
-| Belohnungs-Codes | ja | **nein** (gelten als falscher Code) |
-| Daily-Code (ab Level 25, steht im Hauptmenü) | 1.500, am Wochenende 2.500 Coins | **eigenes Wort** (jeden Tag ein anderes als im Web), immer 1.500 Coins |
+| Daily-Code (ab Level 25, steht im Hauptmenü) | 1.500 Coins am Tag | 1.500 Coins am Tag, aber ein **eigenes Wort** (jeden Tag ein anderes als im Web) |
 | Spielstand | im Browser | eigener Ordner `Blechduell-Steam`, Spielstand zusätzlich als Datei `spielstand.json`, damit Steam Cloud ihn auf jeden PC mitnimmt |
 | Erfolge | im Spiel | im Spiel **und** bei Steam (Name bei Steam: `BD_` + Kennung, z. B. `BD_K1`) |
 | Fenster | Browser | Vollbild (F11 oder Alt+Enter wechselt), Knopf „Spiel beenden“ |

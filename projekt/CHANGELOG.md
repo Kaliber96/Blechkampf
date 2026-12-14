@@ -1,19 +1,27 @@
 # Änderungsprotokoll
 
-## Noch nicht veröffentlicht – Steam-Fassung
+## 0.53.0-beta – Codes neu, Steam-Fassung
 
-**Anlass:** Kaliber96: „Mach erstmal für steam“ und „nimm die Admin Codes dann natürlich raus“.
+**Anlass:** Kaliber96: „Du kannst die alten Codes alle löschen und neue Dailycodes hinzufügen im Wert von 1,500 coins“.
+
+- **Belohnungs-Codes gelöscht** (in allen Fassungen): Die drei Codes (1.000 Coins alle 24 Stunden, 500 Juwelen, 50.000 Coins) gibt es nicht mehr – sie gelten jetzt als falscher Code.
+- **Daily-Code neu:** 31 neue Wörter (keines der alten gilt mehr), jeden Tag 1.500 Coins – auch am Wochenende (vorher 2.500). Sonst wie bisher: ab Level 25, steht im Hauptmenü und in der Lobby, einmal pro Tag.
+- Admin-Code (Web, Handy, Launcher) unverändert.
+
+### Steam-Fassung (noch nicht bei Steam – dafür braucht es Kaliber96s Steamworks-Konto)
+
+**Anlass Steam:** Kaliber96: „Mach erstmal für steam“ und „nimm die Admin Codes dann natürlich raus“.
 
 - **Neu: Steam-Fassung** (`steam/`, `npm run build:steam` → `dist-steam/win-unpacked` und `dist-steam/linux-unpacked`): Programmfenster wie die PC-Version, startet im Vollbild (F11/Alt+Enter), Knopf „Spiel beenden“.
   Eigener Ordner `Blechduell-Steam` (getrennt von der PC-Version), Spielstand zusätzlich als Datei `spielstand.json` (für Steam Cloud; beim Start gewinnt der neuere Stand); einen Erfolg, den Steam nicht annimmt, schickt es beim nächsten Speichern noch einmal, geschaffte Erfolge gehen an Steam (`BD_` + Kennung, über steamworks.js 0.4.0). Anleitung für Steamworks: `steam/README.md`.
 - **Kein Admin in der Steam-Fassung:** Schalter `const STEAM` im Spiel (Web, Handy, Launcher: 0, unverändert). In der Steam-Fassung (1) ist der Admin-Code ein falscher Code, ein gespeicherter Admin-Schlüssel wird gelöscht,
-  Konten-Anfragen eines Admins werden abgelehnt und Admin-Kräfte von Gästen zählen nicht, wenn man selbst Gastgeber ist. Die Belohnungs-Codes gelten dort nicht. Der Daily-Code ist in der Steam-Fassung ein eigenes Wort (jeden Tag ein anderes als im Web) und bringt immer 1.500 Coins (Wunsch von Kaliber96: „Eigener neuer Code Daily für 1,5k coins“).
+  Konten-Anfragen eines Admins werden abgelehnt und Admin-Kräfte von Gästen zählen nicht, wenn man selbst Gastgeber ist. Der Daily-Code ist in der Steam-Fassung ein eigenes Wort (jeden Tag ein anderes als im Web; Wunsch von Kaliber96: „Eigener neuer Code Daily für 1,5k coins“).
   Steam spielt mit Browser, Handy und Launcher zusammen (gleiche Version). Auf Steam kostenlos.
 - **Erfolge für Steamworks:** `tools/steam-erfolge.js` schreibt die Liste `steam/erfolge.csv` (76 Erfolge, Deutsch und Englisch) und je Erfolg zwei Bilder (64 × 64, geschafft/offen) nach `steam/erfolge-bilder/`.
 - **Test:** `npm run test:steam` (`tests/steam.js`, braucht xvfb): Admin aus mit STEAM=1, zum Vergleich an mit STEAM=0; Erfolgsliste passt zum Spiel; Steam-Ordner bauen; Programmfenster mit nachgebauter Steam-Schnittstelle
   (Spielstand-Datei laden und schreiben, neuere Datei gewinnt, ältere nicht, Erfolge je einmal an Steam).
 - **Nicht prüfbar hier:** echte Steam-Erfolge, Steam-Overlay, Steam Cloud, Start der Windows-exe.
-- Nebenbei: `package-lock.json` trug für das Projekt noch die Version 0.28 – jetzt 0.52.
+- Nebenbei: `package-lock.json` trug für das Projekt noch die Version 0.28 – jetzt stimmt sie mit dem Spiel überein.
 
 ## 0.52.0-beta – Fortschritt 3.0: Wertung, Medaillen, Meisterschaft je Spielart, Erfolge in Stufen, Rekorde, Übersicht
 

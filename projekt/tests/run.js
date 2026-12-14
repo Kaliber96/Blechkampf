@@ -45,22 +45,10 @@ const GOOD=JSON.stringify({pid:'testspieler',v:1,xp:5000,coins:777,own:{s:[0],h:
    await L.code(t,' '+L.ADM.toLowerCase().replace(/-/g,' ')+' ');s=await st();check(s.a,'Admin-Code: Groß-/Kleinschreibung, Leerzeichen und Bindestriche egal');await L.code(t,'AUS');s=await st();
    for(const c of['SB6J-6HTC-FHUP','UBXW-KA7Y-3T42','4VGJ-XUVX-SL9C','Y6NG-7VC5-EUPS','FALSCH123','420z',L.ADM+'X']){const f=await L.code(t,c);const s2=await st();check(/Falscher Code/.test(f)&&s2.c===s.c&&s2.g===s.g&&!s2.a,'Abgelöster/falscher Code wird abgelehnt: '+c)}
    await t.close()}
-  // Coins- und Juwelen-Code: Die echten Wörter stehen nicht im (öffentlichen) Projekt, im Spiel liegen nur ihre Prüfzahlen.
-  // Der Test tauscht in seiner Kopie des Spiels die beiden Prüfzahlen gegen die von Test-Wörtern und prüft damit den Ablauf.
-  {const fnv=w=>{let h=2166136261;for(const c of String(w).trim().toUpperCase()){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h},src=require('fs').readFileSync(L.FILE,'utf8');
-   const zahlen=[...src.matchAll(/admHash\(v\)===(\d+)/g)].map(m=>m[1]);
-   check(zahlen.length===3,'Im Spiel gibt es genau drei Belohnungs-Codes (Coins alle 24 Stunden, Juwelen, kalle50)',zahlen.length);
-   check(!['3162531535','562162600','2979010075'].some(z=>src.includes('==='+z))&&!/admHash\(v\)===\d+\)\{const rk=myRank\(\)/.test(src),'Der Code „nächster Rang“ ist gelöscht, die früheren Coins- und Juwelen-Wörter gelten nicht mehr');
-   const patch=s=>{const a=/admHash\(v\)===\d+(?=\)\{const left=)/g,b=/admHash\(v\)===\d+(?=\)\{PROG\.gems=gems\(\)\+500)/g;if((s.match(a)||[]).length!==1||(s.match(b)||[]).length!==1)throw new Error('Code-Stellen im Spiel nicht gefunden');
-     return s.replace(a,'admHash(v)==='+fnv('TESTMUENZEN')).replace(b,'admHash(v)==='+fnv('TESTJUWELEN'))};
-   const t=await L.open({patch});await L.toMenu(t);const st=()=>t.p.evaluate(()=>({c:__T.PROG.coins,g:__T.gems(),rk:__T.PROG.xp}));const s0=await st();
-   let m=await L.code(t,'testmuenzen');let s=await st();check(s.c===s0.c+1000&&/1\.000 Coins/.test(m),'Coins-Code gibt 1.000 Coins',{vorher:s0.c,nachher:s.c,m});
-   m=await L.code(t,' TestMuenzen ');let s2=await st();check(s2.c===s.c&&/Schon abgeholt/.test(m),'Coins-Code: innerhalb von 24 Stunden kein zweites Mal',m);
-   await t.p.evaluate(()=>{__T.PROG.c24=Date.now()-25*36e5});m=await L.code(t,'TESTMUENZEN');s2=await st();check(s2.c===s.c+1000,'Coins-Code: nach 24 Stunden wieder möglich',{m});
-   m=await L.code(t,'testjuwelen');let s3=await st();check(s3.g===s2.g+500&&/500 Juwelen/.test(m),'Juwelen-Code gibt 500 Juwelen',{vorher:s2.g,nachher:s3.g,m});
-   m=await L.code(t,'TestJuwelen');const s4=await st();check(s4.g===s3.g+500&&s4.c===s3.c&&s4.rk===s0.rk,'Juwelen-Code geht mehrfach; Coins und Rang bleiben dabei unverändert',{g:s4.g,c:s4.c});
-   check(t.errs.length===0,'Codes: keine JavaScript-Fehler',t.errs.slice(0,4));await t.close()}
-  // Daily-Code (seit 0.24): ab Level 25 im Hauptmenü und in der Lobby; einmal pro Kalendertag 1.500 Coins, am Samstag und Sonntag 2.500
+  // Belohnungs-Codes (Coins alle 24 Stunden, Juwelen, kalle50) sind seit 0.53 gelöscht – Wunsch von Kaliber96. Es bleibt nur der Daily-Code.
+  {const src=require('fs').readFileSync(L.FILE,'utf8');
+   check(!/admHash\(v\)===\d+/.test(src)&&!['3547817426','538378497','3715329505','3162531535','562162600','2979010075'].some(z=>src.includes(z)),'Im Spiel gibt es keine Belohnungs-Codes mehr (auch nicht die früheren)')}
+  // Daily-Code (seit 0.24): ab Level 25 im Hauptmenü und in der Lobby; einmal pro Kalendertag 1.500 Coins (seit 0.53 jeden Tag, neue Wörter)
   {const t=await L.open({ls:{'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'})}});await L.toMenu(t);
    const st=()=>t.p.evaluate(()=>{const e=document.querySelector('#dCode'),l=document.querySelector('#lDcode');return{c:__T.PROG.coins,zeigt:getComputedStyle(e).display!=='none',txt:e.textContent,lobby:l.style.display!=='none'?l.textContent:'',tag:__T.PROG.dly||''}});
    const heute=await t.p.evaluate(()=>__T.dc.Of(new Date())),gestern=await t.p.evaluate(()=>{const d=new Date();d.setDate(d.getDate()-1);return __T.dc.Of(d)});
@@ -79,8 +67,9 @@ const GOOD=JSON.stringify({pid:'testspieler',v:1,xp:5000,coins:777,own:{s:[0],h:
    await t.p.evaluate(()=>{__T.PROG.dly='2000-01-01';__T.dc.Show()});m=await L.code(t,heute);const s4=await st();
    check(s4.c===s3.c+betrag,'Am nächsten Tag: wieder einlösbar',{m,coins:s4.c});
    const r=await t.p.evaluate(()=>{const A=__T.dc.Amt,O=__T.dc.Of,W=__T.dc.W(),w=[];for(let k=0;k<31;k++)w.push(O(new Date(2026,0,1+k)).replace(/\d+$/,''));
-     return{fr:A(new Date(2026,11,4)),sa:A(new Date(2026,11,5)),so:A(new Date(2026,11,6)),mo:A(new Date(2026,11,7)),verschieden:new Set(w).size,ausListe:w.every(x=>W.includes(x))}});
-   check(r.mo===1500&&r.fr===1500&&r.sa===2500&&r.so===2500,'Betrag: Montag bis Freitag 1.500, Samstag und Sonntag 2.500',r);
+     return{fr:A(new Date(2026,11,4)),sa:A(new Date(2026,11,5)),so:A(new Date(2026,11,6)),mo:A(new Date(2026,11,7)),verschieden:new Set(w).size,ausListe:w.every(x=>W.includes(x)),neu:W.length===31&&!['BLECH','TURBO','RAKETE','SCHROTT','ROBOTER','LASER','BLITZ','PANZER','MAGNET','NITRO','TITAN','DYNAMO','RADAR','KOLBEN','FUNKE','ZAHNRAD','BOLZEN','KANONE','SPATZ','HAMMER','ZOMBIE','KRAKE','ROST','DONNER','KOMET','SALVE','VOLLGAS','FUNKER','ATOM','MOTOR','PROPELLER'].some(x=>W.includes(x))}});
+   check(r.mo===1500&&r.fr===1500&&r.sa===1500&&r.so===1500,'Betrag: jeden Tag 1.500 (auch Samstag und Sonntag)',r);
+   check(r.neu,'Neue Wörter (seit 0.53): keines der alten Wörter gilt mehr',r);
    check(r.verschieden===31&&r.ausListe,'31 Tage hintereinander: jeden Tag ein anderes Wort',r);
    await t.p.evaluate(()=>__T.lang('en'));await t.p.waitForTimeout(300);
    const en=await t.p.evaluate(()=>{const T=__T.rk.Ws.Tr;return[T('Daily-Codes gibt es ab Level 25 – du bist Level 7.'),T('+1.500 Coins! Morgen gibt es einen neuen Daily-Code.'),T('Das ist nicht der Daily-Code von heute. Den aktuellen Code siehst du ab Level 25 im Hauptmenü.'),document.querySelector('#dCode').textContent]});

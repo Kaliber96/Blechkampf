@@ -31,7 +31,7 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Erst analysieren, dann ändern. Kleine, nachvollziehbare Schritte. Fehler gehen vor Kosmetik.
 - Identität des Spiels bewahren, keine unnötigen Features. Technische Entscheidungen selbst treffen, nur bei echten Richtungsfragen nachfragen.
 - Testergebnisse niemals erfinden. Ausdrücklich sagen, was nicht getestet werden konnte. Nie behaupten, das Spiel sei fehlerfrei.
-- Das Spiel ist eine Beta. Die Codes im Spiel bleiben drin.
+- Das Spiel ist eine Beta. Belohnungs-Codes gibt es seit 0.53 nicht mehr (Wunsch von Kaliber96); im Spiel bleiben der Daily-Code (1.500 Coins am Tag) und der Admin-Code (nur Web, Handy, Launcher).
 - Das Repository ist öffentlich: keine privaten Angaben (z. B. E-Mail-Adressen) in Dateien oder Commits.
 
 ## Technik
@@ -183,11 +183,11 @@ Tests direkt veröffentlicht werden – ohne dass er selbst etwas hochladen muss
 - Maus, Zielen, Esc/Pause, Vollbild: Bei jeder Änderung daran zusätzlich `npm run test:maus` (braucht `apt-get install -y xvfb xdotool`). Der Test drückt echte Tasten im
   Browserfenster. Grund: Bei gefangener Maus behält der Browser Esc für sich (gibt die Maus frei, die Taste kommt nie im Spiel an) – die übrigen Tests
   schicken Tasten am Browser vorbei und merken so etwas nicht. Die Maus nie fangen, solange Esc noch gedrückt ist (der Browser nimmt sie beim Loslassen wieder weg).
-- Admin-Code und die Wörter der Belohnungs-Codes stehen nirgends im Projekt (im Spiel nur als Schlüsselsatz bzw. Prüfzahl) – nie in Dateien, Tests oder Commit-Texte schreiben.
+- Der Admin-Code steht nirgends im Projekt (im Spiel nur als Schlüsselsatz) – nie in Dateien, Tests oder Commit-Texte schreiben. Ebenso die Wörter der früheren Belohnungs-Codes (seit 0.53 gelöscht).
   Code wechseln: `node tools/dev/admin-code.js --neu` (siehe `projekt/README.md`). Tests, die Admin brauchen, öffnen das Spiel mit `https:true` (die Verschlüsselung des Browsers gibt es nur auf sicheren Seiten).
 - `kennung` und `url` in `projekt/website.json` nie ändern – installierte Launcher hängen daran.
 - Steam-Fassung (seit 0.53, Anleitung `projekt/steam/README.md`): Im Spiel steht genau einmal `const STEAM=0;` – nie ändern, nie entfernen. `tools/prepare-steam.js` baut den Ordner `steam-app/` mit einer Kopie, in der `STEAM=1` steht;
-  dann gibt es kein Admin (`admUse`, `admMay`, `admProof`) und keine Belohnungs-Codes (`!STEAM&&admHash…`); der Daily-Code ist dort ein eigenes Wort und immer 1.500 Coins (`dcOf`, `dcAmt`) – Wunsch von Kaliber96.
+  dann gibt es kein Admin (`admUse`, `admMay`, `admProof`); der Daily-Code ist dort ein eigenes Wort (`dcOf`) – Wunsch von Kaliber96. Daily-Code überall 1.500 Coins (`dcAmt`), Wörter in `dcWords` (seit 0.53 neu, 31 Stück – Primzahl lassen).
   Steam spielt mit allen anderen zusammen (gleiche `VERSION`): Nach jedem veröffentlichten Update Kaliber96 daran erinnern, den neuen Steam-Build hochzuladen. Das Spiel ist auf Steam kostenlos. Programmfenster `steam/main.js` (eigener Ordner `Blechduell-Steam` – nie umbenennen, Steam Cloud hängt daran; Spielstand als `spielstand.json` für Steam Cloud, Erfolge an Steam als `BD_`+Kennung über steamworks.js).
   Neue Erfolge → `node tools/steam-erfolge.js` (Liste `steam/erfolge.csv` und Bilder neu). `steam-app/` und `dist-steam/` nie committen. Bauen: `npm run build:steam`, prüfen: `npm run test:steam` (xvfb, auch bei Änderungen am Admin).
 - In der Cloud nicht prüfbar: echte Handys (Installation auf dem Home-Bildschirm), die Ausführung der Windows-exe und echtes Steam (Erfolge, Overlay, Steam Cloud).
