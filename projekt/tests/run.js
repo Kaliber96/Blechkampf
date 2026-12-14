@@ -37,8 +37,9 @@ const GOOD=JSON.stringify({pid:'testspieler',v:1,xp:5000,coins:777,own:{s:[0],h:
 
   console.log('3) Codes');
   {const t=await L.open({https:true});await L.toMenu(t);const st=()=>t.p.evaluate(()=>({c:__T.PROG.coins,g:__T.gems(),a:__T.admOn()}));const s0=await st();
-   await L.code(t,'kalle50');let s=await st();check(s.c===s0.c+50000,'Code kalle50 gibt 50.000 Coins');
-   await L.code(t,' KALLE50 ');s=await st();check(s.c===s0.c+100000,'Groß-/Kleinschreibung und Leerzeichen egal');
+   // Die früheren Belohnungs-Codes sind seit 0.53 gelöscht: Der eine, dessen Wort offen im Test stand, gilt jetzt als falscher Code
+   for(const c of['kalle50',' KALLE50 ']){const f=await L.code(t,c);const s1=await st();check(/Falscher Code/.test(f)&&s1.c===s0.c&&s1.g===s0.g,'Gelöschter Code wird abgelehnt (seit 0.53): '+c.trim(),{f,c:s1.c})}
+   let s=await st();
    // Der echte Admin-Code steht nirgends im Projekt: Die Test-Kopie des Spiels hat einen eigenen Schlüsselsatz mit Test-Code (siehe tests/lib.js)
    await L.code(t,L.ADM);s=await st();check(s.a,'Admin-Code schaltet Admin frei (Test-Code der Test-Kopie)');
    await L.code(t,'AUS');s=await st();check(!s.a,'AUS schaltet Admin ab');
