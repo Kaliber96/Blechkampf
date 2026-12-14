@@ -45,6 +45,7 @@
 - Angepasste alte Prüfungen (Matches brauchen dort jetzt eine Spielzeit; zwei Erwartungen enthalten die neuen Erfolgs-Belohnungen): `belohnung` 79, `fortschritt` 56, `meister` 55, `modi` 138, `wochen` 30 Prüfungen – alle bestanden.
 - Voller Testlauf (`npm test`, 40 Testdateien, 107 Minuten, 1.920 Einzelprüfungen bestanden, keine fehlgeschlagen): alle 40 Dateien ohne Fehler. Spiel-Datei und `package.json` waren während des Laufs unverändert (Prüfsumme vorher und nachher gleich).
 - Fotos aus dem Testbrowser (PC, Handy quer, Handy hoch): Hauptmenü, Übersicht, Erfolge, Ergebnisbildschirm – ohne Fehlermeldungen im Spiel.
+- Nach der Veröffentlichung: `test:live` (echte Seite, 9 Dateien Byte für Byte, Spiel im Browser, ohne Netz, Handy-Ansicht) bestanden – die Seite zeigt 0.52.0-beta.
 - **Nicht getestet:** echte Handys und PCs (nur der Testbrowser). Die Schwellen der Medaillen, die XP je Minute in den sieben Spielarten und die Punkte der Spielart-Meisterschaft sind aus den Regeln gerechnet und geschätzt – nicht an echten Spielern gemessen; sie können zu leicht oder zu schwer sein.
   Der Ergebnisbildschirm im Hochformat ist nicht fotografiert (im Foto-Skript startete dort kein Match; `karriere.js` prüft die Anzeige im Hochformat nur für das Fortschritt-Fenster). Die Animation der Balken habe ich nur am Endzustand geprüft, nicht Bild für Bild.
   `npm run test:dienst` und `npm run test:maus` sind nicht nötig (Online-Teil, Maus und Esc nicht verändert).
