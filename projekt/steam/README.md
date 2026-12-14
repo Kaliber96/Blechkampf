@@ -8,11 +8,12 @@ das zusätzlich mit Steam spricht.
 | | Web, Handy, Launcher | Steam |
 |---|---|---|
 | Admin-Menü und Admin-Code | ja | **nein** – der Code gilt als falscher Code, ein gespeicherter Admin-Schlüssel wird gelöscht, Admin-Kräfte von Gästen in der eigenen Lobby zählen nicht, Freunde können das Konto nicht ändern |
-| Belohnungs-Codes und Daily-Code | ja | ja (noch offen, ob sie bleiben sollen) |
+| Belohnungs-Codes | ja | **nein** (gelten als falscher Code) |
+| Daily-Code (ab Level 25, steht im Hauptmenü) | 1.500, am Wochenende 2.500 Coins | **eigenes Wort** (jeden Tag ein anderes als im Web), immer 1.500 Coins |
 | Spielstand | im Browser | eigener Ordner `Blechduell-Steam`, Spielstand zusätzlich als Datei `spielstand.json`, damit Steam Cloud ihn auf jeden PC mitnimmt |
 | Erfolge | im Spiel | im Spiel **und** bei Steam (Name bei Steam: `BD_` + Kennung, z. B. `BD_K1`) |
 | Fenster | Browser | Vollbild (F11 oder Alt+Enter wechselt), Knopf „Spiel beenden“ |
-| Online spielen | – | mit allen anderen Fassungen derselben Version (gleiches `VERSION`) |
+| Online spielen | mit allen | mit allen – Browser, Handy (auch iPhone), Launcher und Steam spielen zusammen, solange alle dieselbe Version haben |
 
 Technisch: Im Spiel steht `const STEAM=0;`. `tools/prepare-steam.js` setzt beim Bauen eine Kopie auf `1` – die Spiel-Datei selbst
 (Web, Handy, Launcher) bleibt immer bei `0`.
@@ -79,6 +80,12 @@ Das kann niemand sonst für dich machen – es braucht dein Konto, deine Bank- u
   Geprüft ist nur der Weg bis zur Steam-Schnittstelle (mit einer nachgebauten Schnittstelle).
 - Die Windows-exe läuft hier nicht (kein Windows). Gebaut und auf Inhalt geprüft ist sie; gestartet wurde die Linux-Fassung.
 - Die exe ist nicht digital signiert. Für Steam ist das nicht nötig, Windows-Virenscanner melden unsignierte Programme aber manchmal.
+
+## Wichtig bei jedem Update: auch zu Steam hochladen
+
+Alle Fassungen spielen zusammen, aber nur mit derselben Version. Ein Update auf der Website haben Browser und Handy sofort;
+Steam-Spieler bekommen es erst, wenn der neue Build bei Steam hochgeladen ist (`npm run build:steam`, dann Schritt 6).
+Bis dahin können Steam-Spieler nicht mit den anderen spielen (das Spiel meldet dann einen Versionsunterschied).
 
 ## Spielstand aus dem Browser mitnehmen
 

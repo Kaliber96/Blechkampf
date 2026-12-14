@@ -6,7 +6,7 @@
 const L=require('./lib'),{check,done}=L;const fs=require('fs'),path=require('path');
 const HOOK='K:{admMay:c=>admMay(c),admProof:(p,s)=>admProof(p,s),fr:()=>FR,steam:()=>STEAM,ach:()=>ACH.map(a=>a.id)},';
 const pat=st=>s=>s.replace('const STEAM=0;','const STEAM='+st+';').replace('window.__T={','window.__T={'+HOOK);
-const open=async(st,ls)=>{const t=await L.open({https:true,patch:pat(st),ls:Object.assign({'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'})},ls||{})});await L.toMenu(t);return t};
+const open=async(st,ls,extra)=>{const t=await L.open({https:true,patch:s=>{s=pat(st)(s);return extra?extra(s):s},ls:Object.assign({'blechduell-prog':JSON.stringify({tut:2,xp:500,day:'x'})},ls||{})});await L.toMenu(t);return t};
 const lage=t=>t.p.evaluate(()=>({an:__T.admOn(),opt:!!__T.opt.admin,key:!!__T.opt.admK,knopf:getComputedStyle(document.querySelector('#admOpen')).display!=='none',steam:__T.K.steam()}));
 (async()=>{
   const src=fs.readFileSync(L.FILE,'utf8');
@@ -18,6 +18,26 @@ const lage=t=>t.p.evaluate(()=>({an:__T.admOn(),opt:!!__T.opt.admin,key:!!__T.op
     if(st)check(/Falscher Code/.test(f)&&!s.an&&!s.opt&&!s.key&&!s.knopf,'Steam: Der Admin-Code ist ein falscher Code, kein Admin-Menü',{meldung:f,...s});
     else check(s.an&&s.knopf,'Vergleich Web: Derselbe Test-Code schaltet Admin frei',s);
     check(t.errs.length===0,(st?'Steam':'Web')+': keine Fehler',t.errs);await t.close()}
+
+  console.log('\n2b · Belohnungs-Codes und Daily-Code');
+  // Die echten Wörter stehen nirgends im Projekt: Die Test-Kopie ersetzt die drei Prüfzahlen durch Prüfzahlen von Test-Wörtern
+  const TW=['PRUEFCOINSA','PRUEFJUWEL','PRUEFCOINSB'];
+  const codesPatch=s=>{for(const [i,h] of[3547817426,538378497,3715329505].entries()){const a='admHash(v)==='+h;if(s.split(a).length!==2)throw new Error('Prüfzahl fehlt: '+h);s=s.replace(a,"admHash(v)===admHash('"+TW[i]+"')")}return s};
+  const dc={};
+  for(const st of[0,1]){const t=await open(st,null,codesPatch);const N=st?'Steam':'Web';
+    const geld=()=>t.p.evaluate(()=>({c:__T.PROG.coins,g:__T.PROG.gems|0}));
+    const vor=await geld();const mm=[];for(const w of TW)mm.push(await L.code(t,w));const nach=await geld();
+    if(st)check(nach.c===vor.c&&nach.g===vor.g&&mm.every(m=>!/^\+/.test(m)),'Steam: Belohnungs-Codes bringen nichts',{vor,nach,meldungen:mm});
+    else check(nach.c-vor.c===51000&&nach.g-vor.g===500,'Vergleich Web: dieselben (Test-)Codes bringen Coins und Juwelen',{vor,nach});
+    await t.p.evaluate(()=>{__T.PROG.xp=__T.dc.Xp(25);__T.PROG.dly='';__T.dc.Show()});
+    dc[st]=await t.p.evaluate(()=>{const d=new Date(),c=[];for(let i=0;i<14;i++){const x=new Date(d);x.setDate(d.getDate()+i);c.push(__T.dc.Of(x))}return{heute:c[0],tage:c,betrag:c.map(x=>+x.replace(/\D/g,'')),anzeige:document.querySelector('#dCode').textContent}});
+    if(st){const v=await geld();const m=await L.code(t,dc[0].heute);const v2=await geld();
+      check(/nicht der Daily-Code von heute/.test(m)&&v2.c===v.c,'Steam: Der Daily-Code der Web-Fassung gilt nicht',{m,web:dc[0].heute});
+      const m2=await L.code(t,dc[1].heute);const v3=await geld();
+      check(v3.c-v2.c===1500&&/1\.500 Coins/.test(m2),'Steam: Der eigene Daily-Code bringt 1.500 Coins',{code:dc[1].heute,m:m2,plus:v3.c-v2.c});
+      const m3=await L.code(t,dc[1].heute);check(/schon eingelöst/.test(m3)&&(await geld()).c===v3.c,'Steam: einmal pro Tag',m3)}
+    check(t.errs.length===0,N+': keine Fehler',t.errs);await t.close()}
+  check(dc[1].tage.every((c,i)=>c!==dc[0].tage[i])&&dc[1].betrag.every(b=>b===1500)&&dc[1].anzeige.includes(dc[1].heute),'Steam hat an jedem Tag (14 geprüft) ein anderes Wort als das Web, immer 1.500 Coins, und zeigt seinen Code im Hauptmenü',{steam:dc[1].tage.slice(0,4),web:dc[0].tage.slice(0,4)});
 
   console.log('\n3 · Gespeicherter Admin-Schlüssel (z. B. ein Spielstand aus der Web-Fassung)');
   const k=await L.admK();
@@ -73,14 +93,12 @@ const lage=t=>t.p.evaluate(()=>({an:__T.admOn(),opt:!!__T.opt.admin,key:!!__T.op
   check(await a.w.title()==='Blechduell'&&await a.w.evaluate(()=>!!window.bdDesktop&&window.bdDesktop.steam===true&&typeof require==='undefined'),'Fenster öffnet mit dem Spiel, Brücke meldet Steam, kein Node-Zugriff aus dem Spiel');
   check(await a.w.evaluate(()=>getComputedStyle(document.querySelector('#quitB')).display!=='none'&&getComputedStyle(document.querySelector('#admOpen')).display==='none'),'„Spiel beenden“ sichtbar, kein Admin-Knopf');
   let c=await coins(a.w);check(c.coins===4321&&c.geladen,'Spielstand aus der Datei (Steam Cloud) wird beim ersten Start geladen',c);
-  // Erstes Speichern nach 15 s: Die Attrappe lehnt BD_W1 einmal ab (wie Steam, wenn es noch nicht bereit ist) – beim nächsten Speichern muss er erneut kommen
-  const mockL=()=>fs.existsSync(mock)?fs.readFileSync(mock,'utf8').trim().split('\n'):[];
-  for(let i=0;i<60&&!mockL().includes('BD_K1');i++)await a.w.waitForTimeout(500);
-  const erst=mockL();check(erst.includes('BD_K1')&&!erst.includes('BD_W1'),'Erstes Speichern: BD_K1 an Steam, BD_W1 von Steam abgelehnt',erst);
   check(await ende(a),'„Spiel beenden“ schließt das Programm');
   let d=sf();const pd=d&&d.ls&&JSON.parse(d.ls['blechduell-prog']||'{}');
   check(!!(d&&d.t&&pd&&pd.coins===4321&&pd.ach&&pd.ach.k1),'Beim Beenden schreibt das Programm den Spielstand zurück in die Datei',d?{t:d.t,schluessel:Object.keys(d.ls),coins:pd&&pd.coins}:null);
-  const er=fs.existsSync(mock)?fs.readFileSync(mock,'utf8').trim().split('\n'):[];
+  const roh=fs.existsSync(mock)?fs.readFileSync(mock,'utf8').trim().split('\n'):[],er=roh.filter(n=>n[0]!=='-');
+  // Die Attrappe lehnt BD_W1 beim ersten Mal ab (wie Steam, wenn es noch nicht bereit ist): Er darf nicht als erledigt gelten, sondern muss beim nächsten Speichern kommen
+  check(roh.indexOf('-BD_W1')>=0&&roh.indexOf('-BD_W1')<roh.indexOf('BD_W1'),'Ein von Steam abgelehnter Erfolg wird beim nächsten Speichern noch einmal geschickt',roh);
   check(er.includes('BD_K1')&&er.includes('BD_W1'),'Geschaffte Erfolge gehen an Steam (Namen BD_K1, BD_W1) – auch wenn Steam einen erst beim zweiten Versuch annimmt',er);
   check(!fs.existsSync(path.join(home,'Blechduell')),'Eigener Ordner (Blechduell-Steam): Der Ordner der PC-Version bleibt unberührt',fs.readdirSync(home));
   check(a.errs.length===0,'Keine JavaScript-Fehler',a.errs);
@@ -90,6 +108,6 @@ const lage=t=>t.p.evaluate(()=>({an:__T.admOn(),opt:!!__T.opt.admin,key:!!__T.op
   // Ältere Datei (der Stand im Programm ist neuer): nichts überschreiben
   pd.coins=1;schreib(1,pd);
   a=await start();c=await coins(a.w);check(c.coins===98765,'Eine ältere Datei überschreibt den neueren Stand nicht',c);
-  check(fs.readFileSync(mock,'utf8').trim().split('\n').filter(n=>n==='BD_K1').length===1,'Jeder Erfolg geht nur einmal an Steam (auch nach Neustarts)');await ende(a);
+  check(fs.readFileSync(mock,'utf8').trim().split('\n').filter(n=>n==='BD_K1').length===1&&fs.readFileSync(mock,'utf8').trim().split('\n').filter(n=>n==='BD_W1').length===1,'Jeder Erfolg geht nur einmal an Steam (auch nach Neustarts)');await ende(a);
   fs.rmSync(home,{recursive:true,force:true});
   done()})().catch(e=>{console.error(e);process.exit(1)});

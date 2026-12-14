@@ -7,8 +7,8 @@ const readJson=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))||{}}catch(e)
 const CFG=readJson(path.join(__dirname,'steam.json'));// App-ID: beim Bau (steam.json) oder – wenn dort 0 steht – die Nummer, die Steam beim Start selbst mitgibt (Umgebungsvariable SteamAppId)
 const APPID=+process.env.BD_STEAM_APPID||+CFG.appId||+process.env.SteamAppId||0;
 let SW=null,ST=null;const log=(...a)=>{if(process.env.BD_STEAM_LOG)console.log('[steam]',...a)};
-// Test-Hilfe: BD_STEAM_MOCK=<Datei> ersetzt Steam durch eine Attrappe, die jeden freigeschalteten Erfolg in diese Datei schreibt und sich – wie Steam – über Neustarts merkt (tests/steam.js)
-if(process.env.BD_STEAM_MOCK){const fail=new Set((process.env.BD_STEAM_MOCK_FAIL||'').split(',').filter(Boolean)),f=process.env.BD_STEAM_MOCK,got=new Set(fs.existsSync(f)?fs.readFileSync(f,'utf8').split('\n').filter(Boolean):[]);ST={achievement:{isActivated:n=>got.has(n),activate:n=>{if(fail.delete(n))return false;got.add(n);fs.appendFileSync(f,n+'\n');return true}}}}
+// Test-Hilfe: BD_STEAM_MOCK=<Datei> ersetzt Steam durch eine Attrappe, die jeden freigeschalteten Erfolg (und mit „-“ jede Ablehnung, BD_STEAM_MOCK_FAIL) in diese Datei schreibt und sich – wie Steam – über Neustarts merkt (tests/steam.js)
+if(process.env.BD_STEAM_MOCK){const fail=new Set((process.env.BD_STEAM_MOCK_FAIL||'').split(',').filter(Boolean)),f=process.env.BD_STEAM_MOCK,got=new Set(fs.existsSync(f)?fs.readFileSync(f,'utf8').split('\n').filter(l=>l&&l[0]!=='-'):[]);ST={achievement:{isActivated:n=>got.has(n),activate:n=>{if(fail.delete(n)){fs.appendFileSync(f,'-'+n+'\n');return false}got.add(n);fs.appendFileSync(f,n+'\n');return true}}}}
 else if(APPID>0){try{SW=require('steamworks.js');if(CFG.overlay!==false)SW.electronEnableSteamOverlay()}catch(e){SW=null;log('steamworks.js fehlt:',e.message)}}
 app.setPath('userData',path.join(app.getPath('appData'),'Blechduell-Steam'));
 if(!app.requestSingleInstanceLock()){app.quit()}else{
