@@ -1,0 +1,303 @@
+--!strict
+-- Waffe in der Ich-Sicht: Modell vor der Kamera, Schießen, Zielen, Nachladen, Leuchtspuren, Mündungsfeuer, Töne.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Debris = game:GetService("Debris")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local D: any = require(RS.Shared.Daten)
+local Bau = require(RS.Shared.Bau)
+local Netz = require(RS.Shared.Netz)
+
+local W = {}
+local spieler = Players.LocalPlayer
+local Schuss = Netz.holen("Schuss")
+local Aktion = Netz.holen("Aktion")
+
+W.wi = 1
+W.w = nil :: any -- Werte der Waffe vom Server
+W.ammo = 0
+W.laedt = false
+W.zielt = false
+W.feuert = false
+W.modell = nil :: Model?
+W.rueckstoss = 0
+W.kick = 0
+W.zusatz = nil :: string?
+local ladenBis = 0
+local letzterSchuss = 0
+local wackeln = 0
+
+-- Töne: Roblox bringt ein paar einfache Geräusche mit. Sie sind Platzhalter – eigene Töne lädt man später in Roblox Studio hoch.
+local TON: { [string]: string } = {
+	schuss = "rbxasset://sounds/snap.mp3", schwer = "rbxasset://sounds/collide.wav", laden = "rbxasset://sounds/switch.wav", leer = "rbxasset://sounds/clickfast.wav",
+	treffer = "rbxasset://sounds/electronicpingshort.wav", knall = "rbxasset://sounds/Rocket shot.wav", tot = "rbxasset://sounds/uuhhh.mp3", knopf = "rbxasset://sounds/button.wav",
+}
+local toene: { [string]: Sound } = {}
+for name, id in TON do
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = id
+	s.Volume = 0.5
+	s.Parent = SoundService
+	toene[name] = s
+end
+
+function W.ton(name: string, tempo: number?, laut: number?)
+	local s = toene[name]
+	if not s then return end
+	local k = s:Clone()
+	k.PlaybackSpeed = tempo or 1
+	k.Volume = laut or 0.5
+	k.Parent = SoundService
+	k:Play()
+	Debris:AddItem(k, 3)
+end
+
+-- Tonhöhe je Waffe: schwere Waffen klingen tiefer
+local TONHOEHE: { [string]: number } = { blaster = 1.5, pistol = 1.25, smg = 1.6, shotgun = 0.6, ak = 0.95, m4 = 1.1, deagle = 0.75, sniper = 0.5, lmg = 0.9, rpg = 0.5, jagd = 0.6 }
+
+local function effekte(): Instance
+	return workspace:FindFirstChild("Effekte") or workspace
+end
+
+-- Leuchtspur von a nach b
+function W.spur(a: Vector3, b: Vector3, farbe: Color3?)
+	local l = (b - a).Magnitude
+	if l < 0.5 then return end
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Material = Enum.Material.Neon
+	p.Color = farbe or Color3.fromRGB(255, 226, 140)
+	p.Size = Vector3.new(0.07, 0.07, l)
+	p.CFrame = CFrame.lookAt(a, b) * CFrame.new(0, 0, -l / 2)
+	p.Parent = effekte()
+	TweenService:Create(p, TweenInfo.new(0.12), { Transparency = 1, Size = Vector3.new(0.02, 0.02, l) }):Play()
+	Debris:AddItem(p, 0.15)
+end
+
+-- Funken am Einschlag
+function W.funken(pos: Vector3, farbe: Color3?, gross: number?)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Shape = Enum.PartType.Ball
+	p.Material = Enum.Material.Neon
+	p.Color = farbe or Color3.fromRGB(255, 200, 90)
+	local g = gross or 0.5
+	p.Size = Vector3.new(g, g, g)
+	p.Position = pos
+	p.Parent = effekte()
+	TweenService:Create(p, TweenInfo.new(0.18), { Transparency = 1, Size = Vector3.new(g * 2.4, g * 2.4, g * 2.4) }):Play()
+	Debris:AddItem(p, 0.2)
+end
+
+function W.explosion(pos: Vector3, radius: number)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Shape = Enum.PartType.Ball
+	p.Material = Enum.Material.Neon
+	p.Color = Color3.fromRGB(255, 160, 60)
+	p.Size = Vector3.new(1, 1, 1)
+	p.Position = pos
+	p.Parent = effekte()
+	local licht = Instance.new("PointLight")
+	licht.Color = p.Color
+	licht.Range = radius * 2.5
+	licht.Brightness = 4
+	licht.Parent = p
+	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
+	Debris:AddItem(p, 0.4)
+	local cam = workspace.CurrentCamera
+	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0.1, 1) else 0.5
+	W.ton("knall", 0.8, 0.9 * nah)
+	W.kick += 0.05 * nah
+end
+
+-- Trümmer, wenn ein Roboter zerstört wird
+function W.truemmer(pos: Vector3, farbe: Color3?)
+	W.funken(pos, Color3.fromRGB(255, 190, 80), 2.2)
+	for _ = 1, 7 do
+		local p = Instance.new("Part")
+		p.Size = Vector3.new(0.5 + math.random() * 0.5, 0.3 + math.random() * 0.4, 0.5 + math.random() * 0.5)
+		p.Material = Enum.Material.Metal
+		p.Color = farbe or Color3.fromRGB(120, 128, 145)
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, math.random(), math.random() - 0.5)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		p.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 30, 18 + math.random() * 18, (math.random() - 0.5) * 30)
+		p.Parent = effekte()
+		Debris:AddItem(p, 2.5)
+	end
+end
+
+local function modellWeg()
+	if W.modell then
+		W.modell:Destroy()
+		W.modell = nil
+	end
+end
+
+-- Neue Waffe vom Server (neues Leben, Gun-Game-Stufe, Zombie-Shop)
+function W.setzen(daten: any)
+	W.wi = daten.wi
+	W.w = daten.w
+	W.ammo = daten.ammo
+	W.laedt = false
+	W.zielt = false
+	ladenBis = 0
+	W.zusatz = if daten.modus == "gg" then "Stufe " .. daten.stufe .. "/" .. daten.stufen else nil
+	modellWeg()
+	local m = Bau.waffe(W.wi, Color3.fromRGB(255, 194, 58))
+	local griff = m.PrimaryPart :: BasePart
+	griff.Anchored = true
+	griff.Transparency = 1
+	W.modell = m
+end
+
+function W.name(): string
+	local x = D.WAFFEN[W.wi]
+	return if x then x.n else ""
+end
+
+function W.nachladen()
+	if not W.w or W.laedt or W.ammo >= W.w.mag then return end
+	W.laedt = true
+	W.zielt = false
+	ladenBis = os.clock() + W.w.reload
+	Aktion:FireServer("laden")
+	W.ton("laden", 0.8, 0.6)
+end
+
+local function figur(): (Model?, Humanoid?, BasePart?)
+	local c = spieler.Character
+	if not c then return nil, nil, nil end
+	local h = c:FindFirstChildOfClass("Humanoid")
+	local r = c:FindFirstChild("HumanoidRootPart")
+	if not h or h.Health <= 0 or not r or not r:IsA("BasePart") then return nil, nil, nil end
+	return c, h, r
+end
+W.figur = figur
+
+-- Wie stark die Schüsse gerade streuen (im Bogenmaß)
+function W.streuung(): number
+	local w = W.w
+	if not w then return 0 end
+	local _, h, r = figur()
+	local s = if w.sg then w.spread * w.acc else w.inacc
+	if r and h then
+		local tempo = Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude
+		s *= 1 + math.clamp(tempo / 22, 0, 1) * 0.8
+		if h.FloorMaterial == Enum.Material.Air then s *= 1.4 end
+	end
+	if W.zielt then s *= (if w.sg then 0.7 else w.adsI) end
+	return s
+end
+
+local function schiessen()
+	local w = W.w
+	local cam = workspace.CurrentCamera
+	local c = figur()
+	if not w or not cam or not c then return end
+	local jetzt = os.clock()
+	if W.laedt or jetzt - letzterSchuss < 1 / w.rate then return end
+	if W.ammo <= 0 then
+		if jetzt - letzterSchuss > 0.4 then
+			letzterSchuss = jetzt
+			W.ton("leer", 1, 0.5)
+			W.nachladen()
+		end
+		return
+	end
+	letzterSchuss = jetzt
+	W.ammo -= 1
+	local p = RaycastParams.new()
+	p.FilterType = Enum.RaycastFilterType.Exclude
+	p.FilterDescendantsInstances = { c, effekte(), cam }
+	local von = cam.CFrame.Position
+	local streu = W.streuung()
+	local treffer = {}
+	local muendung = von + cam.CFrame.LookVector * 2
+	if W.modell and W.modell.Parent and W.modell.PrimaryPart then
+		local a = W.modell.PrimaryPart:FindFirstChild("Muendung")
+		if a and a:IsA("Attachment") then muendung = a.WorldPosition end
+	end
+	for i = 1, w.count do
+		local wx, wy = 0, 0
+		if w.sg then
+			-- Schrot: eine Kugel in die Mitte, der Rest als Ring
+			if i > 1 then
+				local ang = (i - 2) / math.max(1, w.count - 1) * math.pi * 2 + math.random() * 0.4
+				local rad = streu * (0.55 + math.random() * 0.45)
+				wx, wy = math.cos(ang) * rad, math.sin(ang) * rad
+			end
+		else
+			local ang, rad = math.random() * math.pi * 2, streu * math.sqrt(math.random())
+			wx, wy = math.cos(ang) * rad, math.sin(ang) * rad
+		end
+		local richtung = (cam.CFrame * CFrame.Angles(wy, wx, 0)).LookVector
+		local hit = workspace:Raycast(von, richtung * w.reichweite, p)
+		local ende = if hit then hit.Position else von + richtung * w.reichweite
+		table.insert(treffer, { teil = if hit then hit.Instance else nil, pos = ende })
+		W.spur(muendung, ende)
+		if hit then W.funken(ende, nil, if w.ex > 0 then 1 else 0.4) end
+	end
+	Schuss:FireServer(treffer)
+	local hoehe = TONHOEHE[D.WAFFEN[W.wi].m] or 1
+	W.ton(if hoehe < 0.8 then "schwer" else "schuss", hoehe * (0.95 + math.random() * 0.1), if w.sil then 0.2 else 0.55)
+	W.rueckstoss = math.min(1, W.rueckstoss + 0.35 * w.rec)
+	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1)
+	if W.modell and W.modell.Parent then W.funken(muendung, Color3.fromRGB(255, 230, 150), 0.35) end
+	if W.ammo <= 0 then task.delay(0.25, W.nachladen) end
+end
+
+-- Jedes Bild: Nachladen abschließen, Dauerfeuer, Waffe vor die Kamera setzen
+function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
+	local cam = workspace.CurrentCamera
+	local w = W.w
+	if not cam or not w then return end
+	local c, _, r = figur()
+	if W.laedt and os.clock() >= ladenBis then
+		W.laedt = false
+		W.ammo = w.mag
+	end
+	if not c or not aktiv then
+		if W.modell then W.modell.Parent = nil end
+		W.feuert = false
+		return
+	end
+	if W.feuert then schiessen() end
+	W.rueckstoss = math.max(0, W.rueckstoss - dt * 5)
+	local m = W.modell
+	if m and not zeigen then
+		m.Parent = nil
+	elseif m and m.PrimaryPart then
+		if m.Parent ~= cam then m.Parent = cam end
+		local tempo = if r then Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude else 0
+		wackeln += dt * (4 + tempo * 0.5)
+		local schwing = math.clamp(tempo / 17, 0, 1) * (if W.zielt then 0.15 else 1)
+		local ruhe = if W.zielt then CFrame.new(0, -0.62, -1.5) else CFrame.new(0.85, -0.95, -1.75)
+		local runter = if W.laedt then CFrame.Angles(-0.7, 0, 0.3) * CFrame.new(0, -0.5, 0) else CFrame.new()
+		m:PivotTo(cam.CFrame * ruhe * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, W.rueckstoss * 0.28) * CFrame.Angles(W.rueckstoss * 0.14, 0, 0) * runter)
+	end
+end
+
+function W.aus()
+	modellWeg()
+	W.w = nil
+	W.feuert = false
+	W.zielt = false
+end
+
+return W

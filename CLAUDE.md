@@ -9,6 +9,9 @@ Repository von Kaliber96. Antworte auf Deutsch, in einfacher Sprache (kein Entwi
 - **`projekt/` = Quelltext:** das Spiel (`Blechduell.html`, eine einzige Datei), die Launcher-Seite (`website/`),
   der Windows-Launcher (`launcher/`), Build-Skripte (`tools/`), Tests (`tests/`).
   Einzelheiten stehen in `projekt/README.md` und `projekt/CHANGELOG.md`.
+- **`projekt/roblox/` = Blechduell als eigenes Roblox-Spiel** (Luau, seit Dezember 2026, Fassung R-0.1): hat mit dem Browser-Spiel nur die Zahlen gemeinsam (`src/shared/Daten.luau`, erzeugt mit
+  `tools/daten-export.js` + `tools/daten.py` – nie von Hand ändern). Nach Änderungen: `sh tools/pruefen.sh` (strenge Prüfung gegen die Roblox-Befehle, Regeln, Ablauf-Test in der Nachbildung `tests/mock.luau`)
+  und `rojo build default.project.json -o Blechduell-Roblox.rbxlx`. In Roblox selbst lässt es sich in der Cloud nicht starten – das immer dazusagen. Anleitung: `projekt/roblox/README.md`.
 
 ## Ein Update veröffentlichen
 

@@ -1,5 +1,15 @@
 # Änderungsprotokoll
 
+## Roblox-Fassung R-0.1 (eigener Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
+
+**Anlass:** Kaliber96: „Könnte man die App in ein Roblox-Game umschreiben?“ – und danach: so vorbereiten, „dass es fast wie oder genauso wie Blechduell jetzt ist“.
+
+- Neues, eigenes Roblox-Spiel in Luau (`projekt/roblox/`, Datei für Roblox Studio: `Blechduell-Roblox.rbxlx`). Am Browser-Spiel, an der Website und an den Launchern ändert sich nichts.
+- Drin: 20 Karten (echte Maße), 11 Waffen (echte Werte) mit Aufsätzen, Weste und Helm, Deathmatch, Team-Deathmatch, Gun Game, Zombies, Bots, Level/Ränge/Coins, 40 Erfolge, Daily-Code, 54 Skins als Farben, Speichern bei Roblox.
+- Fehlt: Raketenkrieg, Blitz, Klassik, Kisten, Shop, Pass, Aufgaben, Prestige, Blender-Modelle, Hüte, Musik, Englisch, Admin.
+- **Geprüft (außerhalb von Roblox):** strenge Prüfung aller Befehle gegen die Roblox-Befehlsliste ohne Meldung; 16 Regel-Prüfungen gegen Zahlen aus Blechduell; Ablauf-Test in einer Roblox-Nachbildung (Menü, alle vier Spielarten, Speichern, alle 20 Karten) – 40 Durchgänge hintereinander bestanden. Der Ablauf-Test fand einen Absturz bei Bots mit Schrotflinte (Ziel fällt mitten in der Salve), behoben.
+- **Nicht geprüft:** In Roblox selbst wurde die Fassung noch nie gestartet (geht nur in Roblox Studio). Aussehen, Kamera, Physik, Bot-Wege um Hindernisse, Geräusche, Handy-Bedienung und echtes Speichern sind ungeprüft.
+
 ## 0.53.0-beta – Codes neu, Steam-Fassung
 
 **Anlass:** Kaliber96: „Du kannst die alten Codes alle löschen und neue Dailycodes hinzufügen im Wert von 1,500 coins“.

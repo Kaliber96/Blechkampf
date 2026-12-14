@@ -1,0 +1,24 @@
+{
+  "name": "Blechduell-Roblox",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": { "$path": "src/shared" }
+    },
+    "ServerScriptService": {
+      "Server": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "$properties": { "LoadCharacterAppearance": false, "CameraMode": "LockFirstPerson", "CameraMaxZoomDistance": 0.5 },
+      "StarterPlayerScripts": {
+        "Client": { "$path": "src/client" }
+      }
+    },
+    "Players": {
+      "$properties": { "CharacterAutoLoads": false }
+    },
+    "Lighting": {
+      "$properties": { "Technology": "ShadowMap", "GlobalShadows": true }
+    }
+  }
+}

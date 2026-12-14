@@ -1,0 +1,425 @@
+-- Nachbildung von Roblox für Tests außerhalb von Roblox Studio (läuft mit dem Programm „luau“).
+-- Sie kennt Instanzen, Ereignisse, eine Uhr, einfache Bewegung und Strahlen gegen Roboter – keine Grafik, keine echte Physik, keine Wände.
+-- Sie ersetzt keinen Test in Roblox Studio: Sie findet Laufzeitfehler im Ablauf, nicht Fehler im Aussehen oder im Spielgefühl.
+local M = {}
+M.fehler = {} :: { string }
+M.warnungen = {} :: { string }
+local jetzt = 0
+
+-- ---------- Vector3 ----------
+local V = {}
+V.__index = function(v, k)
+	if k == "Magnitude" then return math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z) end
+	if k == "Unit" then
+		local m = math.sqrt(v.X * v.X + v.Y * v.Y + v.Z * v.Z)
+		return if m > 0 then setmetatable({ X = v.X / m, Y = v.Y / m, Z = v.Z / m, _t = "Vector3" }, V) else v
+	end
+	return V[k]
+end
+local function vec(x, y, z)
+	return setmetatable({ X = x or 0, Y = y or 0, Z = z or 0, _t = "Vector3" }, V)
+end
+V.__add = function(a, b) return vec(a.X + b.X, a.Y + b.Y, a.Z + b.Z) end
+V.__sub = function(a, b) return vec(a.X - b.X, a.Y - b.Y, a.Z - b.Z) end
+V.__unm = function(a) return vec(-a.X, -a.Y, -a.Z) end
+V.__mul = function(a, b)
+	if type(a) == "number" then return vec(a * b.X, a * b.Y, a * b.Z) end
+	if type(b) == "number" then return vec(a.X * b, a.Y * b, a.Z * b) end
+	return vec(a.X * b.X, a.Y * b.Y, a.Z * b.Z)
+end
+V.__div = function(a, b) return vec(a.X / b, a.Y / b, a.Z / b) end
+V.__eq = function(a, b) return a.X == b.X and a.Y == b.Y and a.Z == b.Z end
+function V.Lerp(a, b, t) return a + (b - a) * t end
+function V.Dot(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
+function V.Cross(a, b) return vec(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X) end
+M.Vector3 = { new = vec, zero = vec(0, 0, 0), one = vec(1, 1, 1) }
+
+-- ---------- CFrame (Lage + Drehung als drei Achsen) ----------
+local C = {}
+local function cf(p, r, u, b)
+	return setmetatable({ p = p, r = r or vec(1, 0, 0), u = u or vec(0, 1, 0), b = b or vec(0, 0, 1), _t = "CFrame" }, C)
+end
+C.__index = function(c, k)
+	if k == "Position" then return c.p end
+	if k == "LookVector" then return -c.b end
+	if k == "RightVector" then return c.r end
+	if k == "UpVector" then return c.u end
+	if k == "X" then return c.p.X elseif k == "Y" then return c.p.Y elseif k == "Z" then return c.p.Z end
+	return C[k]
+end
+local function dreh(c, v) return c.r * v.X + c.u * v.Y + c.b * v.Z end
+C.__mul = function(a, b)
+	if b._t == "Vector3" then return a.p + dreh(a, b) end
+	return cf(a.p + dreh(a, b.p), dreh(a, b.r), dreh(a, b.u), dreh(a, b.b))
+end
+C.__add = function(a, v) return cf(a.p + v, a.r, a.u, a.b) end
+function C.Lerp(a, b, t) return cf(a.p:Lerp(b.p, t), b.r, b.u, b.b) end
+M.CFrame = {
+	new = function(x, y, z)
+		if type(x) == "table" then
+			if y then return M.CFrame.lookAt(x, y) end
+			return cf(x)
+		end
+		return cf(vec(x, y, z))
+	end,
+	lookAt = function(von, nach)
+		local f = nach - von
+		if f.Magnitude < 1e-6 then return cf(von) end
+		f = f.Unit
+		local r = f:Cross(vec(0, 1, 0))
+		if r.Magnitude < 1e-6 then r = vec(1, 0, 0) end
+		r = r.Unit
+		return cf(von, r, r:Cross(f), -f)
+	end,
+	Angles = function(rx, ry, rz)
+		local function achse(c, s, i)
+			if i == 1 then return cf(vec(), vec(1, 0, 0), vec(0, c, s), vec(0, -s, c)) end
+			if i == 2 then return cf(vec(), vec(c, 0, -s), vec(0, 1, 0), vec(s, 0, c)) end
+			return cf(vec(), vec(c, s, 0), vec(-s, c, 0), vec(0, 0, 1))
+		end
+		return achse(math.cos(rx), math.sin(rx), 1) * achse(math.cos(ry), math.sin(ry), 2) * achse(math.cos(rz), math.sin(rz), 3)
+	end,
+}
+
+-- ---------- Kleine Wertetypen ----------
+local F = {}
+F.__index = F
+local function farbe(r, g, b) return setmetatable({ R = r, G = g, B = b, _t = "Color3" }, F) end
+function F.Lerp(a, b, t) return farbe(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t) end
+function F.ToHex(a) return string.format("%02x%02x%02x", math.floor(a.R * 255 + 0.5), math.floor(a.G * 255 + 0.5), math.floor(a.B * 255 + 0.5)) end
+M.Color3 = {
+	new = function(r, g, b) return farbe(r or 0, g or 0, b or 0) end,
+	fromRGB = function(r, g, b) return farbe(r / 255, g / 255, b / 255) end,
+	fromHex = function(h)
+		h = string.gsub(h, "#", "")
+		assert(#h == 6 and not string.find(h, "[^0-9a-fA-F]"), "Farbe ungültig: " .. h)
+		return farbe(tonumber(string.sub(h, 1, 2), 16) / 255, tonumber(string.sub(h, 3, 4), 16) / 255, tonumber(string.sub(h, 5, 6), 16) / 255)
+	end,
+}
+local function wert(t) return function(...) return { _t = t, a = { ... } } end end
+M.UDim2 = { new = wert("UDim2"), fromScale = wert("UDim2"), fromOffset = wert("UDim2") }
+M.UDim = { new = wert("UDim") }
+M.Vector2 = { new = function(x, y) return { X = x or 0, Y = y or 0, _t = "Vector2" } end, zero = { X = 0, Y = 0, _t = "Vector2" } }
+M.TweenInfo = { new = wert("TweenInfo") }
+M.PhysicalProperties = { new = wert("PhysicalProperties") }
+M.RaycastParams = { new = function() return { _t = "RaycastParams", FilterDescendantsInstances = {} } end }
+
+-- Enum: jeder Pfad ergibt immer dasselbe Zeichen
+local enumCache = {}
+local function enumKnoten(pfad)
+	if enumCache[pfad] then return enumCache[pfad] end
+	local k = setmetatable({ _t = "EnumItem", Name = string.match(pfad, "[^.]+$") or pfad, Value = 0 }, {
+		__index = function(_, key) return enumKnoten(pfad .. "." .. key) end,
+		__tostring = function() return pfad end,
+	})
+	enumCache[pfad] = k
+	return k
+end
+M.Enum = enumKnoten("Enum")
+
+-- ---------- Uhr und Aufgaben ----------
+local warteschlange = {}
+local function weiter(co, ...)
+	local ok, f = coroutine.resume(co, ...)
+	if not ok then table.insert(M.fehler, tostring(f) .. "\n" .. debug.traceback(co)) end
+end
+M.task = {
+	spawn = function(f, ...)
+		local co = coroutine.create(f)
+		weiter(co, ...)
+		return co
+	end,
+	delay = function(t, f, ...) table.insert(warteschlange, { zeit = jetzt + (t or 0), co = coroutine.create(f), args = { ... } }) end,
+	defer = function(f, ...) table.insert(warteschlange, { zeit = jetzt, co = coroutine.create(f), args = { ... } }) end,
+	wait = function(t)
+		table.insert(warteschlange, { zeit = jetzt + math.max(t or 0, 0.01), co = coroutine.running(), args = {} })
+		return coroutine.yield()
+	end,
+}
+M.os = { clock = function() return jetzt end, time = function() return 1797206400 + math.floor(jetzt) end } -- 14.12.2026
+M.warn = function(...)
+	local t = {}
+	for _, x in { ... } do table.insert(t, tostring(x)) end
+	table.insert(M.warnungen, table.concat(t, " "))
+end
+
+-- ---------- Ereignisse ----------
+local function signal()
+	local s = { h = {} }
+	function s:Connect(f)
+		table.insert(self.h, f)
+		return { Disconnect = function() local i = table.find(self.h, f) if i then table.remove(self.h, i) end end }
+	end
+	function s:Fire(...)
+		for _, f in table.clone(self.h) do
+			local co = coroutine.create(f)
+			weiter(co, ...)
+		end
+	end
+	return s
+end
+local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
+	CharacterAdded = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
+local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
+
+-- ---------- Instanzen ----------
+local I = {}
+local METH = {}
+M.zaehler = {} :: { [string]: number }
+M.alleHumanoide = {}
+local function inst(klasse: string, name: string?)
+	local s = setmetatable({ _c = klasse, _k = {}, _p = { Name = name or klasse }, _s = {}, _t = "Instance" }, I)
+	M.zaehler[klasse] = (M.zaehler[klasse] or 0) + 1
+	local p = s._p
+	if OBER[klasse] == "BasePart" then
+		p.CFrame = cf(vec())
+		p.Size = vec(4, 1, 2)
+		p.AssemblyLinearVelocity = vec()
+		p.Transparency = 0
+	elseif klasse == "Humanoid" then
+		p.Health, p.MaxHealth, p.WalkSpeed, p.FloorMaterial, p._lauf = 100, 100, 16, M.Enum.Material.Plastic, vec()
+		table.insert(M.alleHumanoide, s)
+	elseif klasse == "Camera" then
+		p.CFrame, p.FieldOfView = cf(vec(0, 10, 0)), 70
+	elseif klasse == "Attachment" then
+		p.Position = vec()
+	elseif klasse == "ScrollingFrame" then
+		p.CanvasPosition = M.Vector2.zero
+	end
+	if OBER[klasse] == "GuiObject" then p.LayoutOrder, p.ZIndex, p.Visible = 0, 1, true end
+	return s
+end
+M.inst = inst
+I.__index = function(s, k)
+	if METH[k] then return METH[k] end
+	if k == "Parent" then return rawget(s, "_par") end
+	if k == "ClassName" then return s._c end
+	if SIGNALE[k] then
+		s._s[k] = s._s[k] or signal()
+		return s._s[k]
+	end
+	if k == "Position" and s._p.CFrame then return s._p.CFrame.p end
+	if k == "WorldPosition" then
+		local e = rawget(s, "_par")
+		return if e and e._p.CFrame then e._p.CFrame * s._p.Position else s._p.Position
+	end
+	local v = s._p[k]
+	if v ~= nil then return v end
+	for _, kind in s._k do
+		if kind._p.Name == k then return kind end
+	end
+	return nil
+end
+I.__newindex = function(s, k, v)
+	if k == "Parent" then
+		local alt = rawget(s, "_par")
+		if alt then
+			local i = table.find(alt._k, s)
+			if i then table.remove(alt._k, i) end
+		end
+		assert(not rawget(s, "_weg") or v == nil, "Parent einer zerstörten Instanz gesetzt: " .. s._p.Name)
+		rawset(s, "_par", v)
+		if v then table.insert(v._k, s) end
+	elseif k == "Position" and s._p.CFrame then
+		local c = s._p.CFrame
+		s._p.CFrame = cf(v, c.r, c.u, c.b)
+	elseif k == "Health" and s._c == "Humanoid" then
+		local vorher = s._p.Health
+		s._p.Health = math.clamp(v, 0, s._p.MaxHealth)
+		if vorher > 0 and s._p.Health <= 0 then s.Died:Fire() end
+	else
+		s._p[k] = v
+	end
+end
+I.__tostring = function(s) return s._p.Name end
+function METH.IsA(s, k) return s._c == k or OBER[s._c] == k or k == "Instance" or (k == "GuiObject" and OBER[s._c] == "GuiObject") end
+function METH.FindFirstChild(s, n)
+	for _, k in s._k do
+		if k._p.Name == n then return k end
+	end
+	return nil
+end
+METH.WaitForChild = function(s, n)
+	local k = METH.FindFirstChild(s, n)
+	if not k and s._c == "Player" and n == "PlayerGui" then
+		k = inst("PlayerGui", "PlayerGui")
+		k.Parent = s
+	end
+	assert(k, "WaitForChild würde ewig warten: " .. tostring(n) .. " in " .. s._p.Name)
+	return k
+end
+function METH.FindFirstChildOfClass(s, c)
+	for _, k in s._k do
+		if k._c == c then return k end
+	end
+	return nil
+end
+function METH.GetChildren(s) return table.clone(s._k) end
+function METH.GetDescendants(s)
+	local l = {}
+	local function rein(x)
+		for _, k in x._k do
+			table.insert(l, k)
+			rein(k)
+		end
+	end
+	rein(s)
+	return l
+end
+function METH.IsDescendantOf(s, o)
+	local n = rawget(s, "_par")
+	while n do
+		if n == o then return true end
+		n = rawget(n, "_par")
+	end
+	return false
+end
+function METH.Destroy(s)
+	for _, k in table.clone(s._k) do k:Destroy() end
+	s.Parent = nil
+	rawset(s, "_weg", true)
+end
+function METH.Clone(s)
+	local n = inst(s._c, s._p.Name)
+	for k, v in s._p do n._p[k] = v end
+	for _, k in s._k do k:Clone().Parent = n end
+	return n
+end
+function METH.PivotTo(s, c)
+	local w = s._p.PrimaryPart
+	assert(w, "PivotTo ohne PrimaryPart")
+	local alt = w._p.CFrame
+	for _, t in METH.GetDescendants(s) do
+		if t._p.CFrame and t ~= w then
+			local rel = t._p.CFrame.p - alt.p
+			t._p.CFrame = cf(c.p + rel, c.r, c.u, c.b)
+		end
+	end
+	w._p.CFrame = c
+end
+function METH.SetNetworkOwner() end
+function METH.Move(s, v) s._p._lauf = v end
+function METH.MoveTo() end
+function METH.Play() end
+function METH.Stop() end
+function METH.SetCoreGuiEnabled() end
+function METH.GetFocusedTextBox() return nil end
+function METH.IsServer() return true end
+function METH.PlayLocalSound() end
+function METH.AddItem(_, i, t) M.task.delay(t or 1, function() if not rawget(i, "_weg") then i:Destroy() end end) end
+function METH.Create(_, ziel, _info, props)
+	return { Play = function()
+		for k, v in props do ziel[k] = v end
+	end }
+end
+M.renderSchritte = {}
+function METH.BindToRenderStep(_, name, _prio, f) M.renderSchritte[name] = f end
+function METH.BindToClose(_, f) M.schliessen = f end
+function METH.GetPlayers(s)
+	local l = {}
+	for _, k in s._k do
+		if k._c == "Player" then table.insert(l, k) end
+	end
+	return l
+end
+-- RemoteEvent: Der „eigene“ Spieler ist Players.LocalPlayer – nur er hat einen Spieler-Teil
+function METH.FireServer(s, ...) s.OnServerEvent:Fire(M.dienste.Players.LocalPlayer, ...) end
+function METH.FireClient(s, sp, ...)
+	M.gesendet[s._p.Name] = (M.gesendet[s._p.Name] or 0) + 1
+	if sp == M.dienste.Players.LocalPlayer then s.OnClientEvent:Fire(...) end
+end
+function METH.FireAllClients(s, ...)
+	M.gesendet[s._p.Name] = (M.gesendet[s._p.Name] or 0) + 1
+	s.OnClientEvent:Fire(...)
+end
+M.gesendet = {}
+-- Speicher
+M.lager = {}
+function METH.GetDataStore() return inst("DataStore") end
+function METH.GetAsync(_, key) return M.lager[key] end
+function METH.SetAsync(_, key, v)
+	M.lagerSchreiben = (M.lagerSchreiben or 0) + 1
+	M.lager[key] = v
+end
+-- Strahl: „Include“ (nur Karte) trifft nie etwas – die Nachbildung hat keine Wände. „Exclude“ trifft Roboter (Kugel um die Wurzel).
+function METH.Raycast(s, von, weg, params)
+	if not params or params.FilterType == M.Enum.RaycastFilterType.Include then return nil end
+	local l = weg.Magnitude
+	if l < 1e-6 then return nil end
+	local r = weg / l
+	local best, bt = nil, l
+	for _, m in s._k do
+		local w = m._c == "Model" and METH.FindFirstChild(m, "HumanoidRootPart")
+		if w and not table.find(params.FilterDescendantsInstances, m) then
+			local oc = w.Position - von
+			local t = oc:Dot(r)
+			local d2 = oc:Dot(oc) - t * t
+			if t > 0 and d2 < 1.7 * 1.7 then
+				local tt = t - math.sqrt(1.7 * 1.7 - d2)
+				if tt < bt then best, bt = m, tt end
+			end
+		end
+	end
+	if not best then return nil end
+	return { Instance = METH.FindFirstChild(best, M.zielTeil or "Rumpf"), Position = von + r * bt, Normal = -r, Distance = bt }
+end
+
+M.Instance = { new = function(k) return inst(k) end }
+M.dienste = {}
+M.game = inst("DataModel", "game")
+M.workspace = inst("Workspace", "Workspace")
+M.workspace.Parent = M.game
+M.workspace.CurrentCamera = inst("Camera", "Camera")
+M.workspace.CurrentCamera.Parent = M.workspace
+function METH.GetService(_, n)
+	if not M.dienste[n] then
+		local d = inst(n, n)
+		d.Parent = M.game
+		M.dienste[n] = d
+		if n == "UserInputService" then d._p.TouchEnabled, d._p.MouseEnabled = false, true end
+	end
+	return M.dienste[n]
+end
+M.typeof = function(x)
+	if type(x) == "table" and rawget(x, "_t") then return x._t end
+	return type(x)
+end
+
+function M.spieler(name: string, id: number, lokal: boolean?)
+	local P = M.game:GetService("Players")
+	local sp = inst("Player", name)
+	sp.UserId, sp.DisplayName = id, name
+	sp.Parent = P
+	if lokal then P.LocalPlayer = sp end
+	return sp
+end
+
+-- Zeit vergehen lassen: Aufgaben wecken, Figuren bewegen, Bild-Schritte des Spielers aufrufen
+function M.lauf(sek: number, jeBild: (() -> ())?)
+	local ende = jetzt + sek
+	while jetzt < ende do
+		jetzt += 0.03
+		for _, h in M.alleHumanoide do
+			local m = rawget(h, "_par")
+			local w = m and not rawget(h, "_weg") and m._p.PrimaryPart
+			local l = h._p._lauf
+			if w and l and l.Magnitude > 0 and h._p.Health > 0 then
+				w._p.CFrame = w._p.CFrame + vec(l.X, 0, l.Z).Unit * (h._p.WalkSpeed * 0.03)
+			end
+		end
+		local faellig = {}
+		for i = #warteschlange, 1, -1 do
+			if warteschlange[i].zeit <= jetzt then table.insert(faellig, table.remove(warteschlange, i)) end
+		end
+		table.sort(faellig, function(a, b) return a.zeit < b.zeit end)
+		for _, a in faellig do weiter(a.co, table.unpack(a.args)) end
+		if jeBild then jeBild() end
+		for _, f in M.renderSchritte do
+			local ok, e = pcall(f, 0.03)
+			if not ok then table.insert(M.fehler, "Bild-Schritt: " .. tostring(e)) end
+		end
+	end
+end
+M.jetzt = function() return jetzt end
+
+return M

@@ -1,0 +1,151 @@
+-- Spielregeln ohne Roblox-Befehle: Level, Rang, Daily-Code, Waffenwerte, Belohnung.
+-- Läuft auch außerhalb von Roblox (tests/regeln.test.luau prüft diese Datei mit den Zahlen aus Blechduell).
+local D: any = require(script.Parent.Daten)
+
+local R = {}
+R.MAXLEVEL = 100
+R.DAILY_LEVEL = 25
+R.DAILY_COINS = 1500
+R.MIN_SEK = 60 -- ein Match zählt erst ab 60 Sekunden (wie in Blechduell seit 0.52)
+R.KOPF = 1.35 -- Kopftreffer: +35 % Schaden (mit Helm nur +10 %)
+
+-- XP, die man in Level l für das nächste Level braucht (l ab 1)
+function R.xpBedarf(l: number): number
+	return 120 + (l - 1) * 40 + (if l >= 50 then (l - 49) * (l - 49) * 2.5 else 0)
+end
+
+function R.xpMax(): number
+	local s = 0
+	for l = 1, R.MAXLEVEL - 1 do
+		s += R.xpBedarf(l)
+	end
+	return s
+end
+
+-- Level aus den gesammelten XP: Level, XP im Level, Bedarf fürs nächste
+function R.level(xp: number): (number, number, number)
+	xp = math.max(0, math.floor(xp))
+	local l = 1
+	while l < R.MAXLEVEL and xp >= R.xpBedarf(l) do
+		xp -= R.xpBedarf(l)
+		l += 1
+	end
+	if l >= R.MAXLEVEL then
+		return R.MAXLEVEL, 0, 0
+	end
+	return l, xp, R.xpBedarf(l)
+end
+
+function R.rang(level: number)
+	local r = D.RAENGE[1]
+	for _, x in D.RAENGE do
+		if level >= x.l then
+			r = x
+		end
+	end
+	return r
+end
+
+-- Daily-Code des Tages (Tag nach Weltzeit). Dieselbe Rechnung wie im Browser-Spiel: Wort Nr. (Tag·7+3) mod 31, dahinter 1500.
+function R.tagNr(unix: number): number
+	return math.floor(unix / 86400)
+end
+
+function R.dailyCode(unix: number): string
+	local W = D.DAILY
+	return W[(R.tagNr(unix) * 7 + 3) % #W + 1] .. tostring(R.DAILY_COINS)
+end
+
+function R.codeNorm(s: string): string
+	return (string.gsub(string.upper(s), "[^%w]", ""))
+end
+
+-- Werte einer Waffe mit Aufsätzen (wie applyLoadout im Spiel). att = {Visier, Lauf, Magazin, Griff}, jeweils 0–3.
+export type Werte = {
+	wi: number, dmg: number, rate: number, mag: number, reload: number, bspd: number, range: number, count: number,
+	spread: number, inacc: number, acc: number, adsI: number, sg: boolean, ex: number, spd: number, sil: boolean,
+	rec: number, reichweite: number, ruestung: number, kopf: number,
+}
+
+function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): Werte
+	local W = D.WAFFEN[wi] or D.WAFFEN[1]
+	local d = W.d
+	local s: Werte = {
+		wi = wi, dmg = d.dmg, rate = d.rate, mag = d.mag, reload = d.reload, bspd = d.bspd, range = d.range, count = d.count,
+		spread = d.spread, inacc = d.inacc, acc = 1, adsI = if d.adsI ~= nil then d.adsI else 0.3, sg = d.sg == 1,
+		ex = (d.ex or 0) / D.MASS, spd = d.spd, sil = false, rec = W.rec, reichweite = 0, ruestung = 1, kopf = R.KOPF,
+	}
+	for n, k in D.AUFSATZ_PLATZ do
+		local a = D.AUFSATZ[k][((att and att[n]) or 0) + 1]
+		local e = a and a.e
+		if e then
+			if e.inacc then
+				s.inacc *= e.inacc
+				s.acc *= e.inacc
+			end
+			if e.range then s.range *= e.range end
+			if e.rate then s.rate *= e.rate end
+			if e.bspd then s.bspd *= e.bspd end
+			if e.dmg then s.dmg *= e.dmg end
+			if e.mag then s.mag = math.floor(s.mag * e.mag + 0.5) end
+			if e.reload then s.reload *= e.reload end
+			if e.spd then s.spd *= e.spd end
+			if e.sil then s.sil = true end
+		end
+	end
+	local v = D.WESTE[(weste or 0) + 1]
+	if v then
+		if v.a then s.ruestung *= v.a end
+		if v.spd then s.spd *= v.spd end
+	end
+	local h = D.HELM[(helm or 0) + 1]
+	if h and h.h then s.kopf = h.h end
+	-- Reichweite in Studs: Kugeltempo × Flugzeit
+	s.reichweite = s.bspd * s.range / D.MASS
+	return s
+end
+
+-- Preis eines Aufsatzes: teurere Waffen, teurere Aufsätze (attPrice im Spiel)
+function R.aufsatzPreis(wi: number, platz: string, stufe: number): number
+	local a = D.AUFSATZ[platz][stufe + 1]
+	if not a or not a.p then return 0 end
+	return math.floor(a.p * (1 + (wi - 1) * 0.2) / 100 + 0.5) * 100
+end
+
+-- Schaden eines Treffers. Schrot wird mit der Entfernung schwächer (auf voller Reichweite noch 35 %).
+function R.schaden(s: Werte, abstand: number, kopf: boolean, kopfFaktor: number, ruestung: number): number
+	local dm = s.dmg
+	if s.sg then
+		local f = math.clamp(abstand / math.max(1, s.reichweite), 0, 1)
+		dm *= 1 - 0.65 * f
+	end
+	if kopf then dm *= kopfFaktor end
+	return dm * ruestung
+end
+
+-- Belohnung am Matchende. st = {k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, zm Zombie-Modus, r Runden}
+function R.belohnung(st: any): { xp: number, coins: number, zaehlt: boolean, teile: { { any } } }
+	local teile = {}
+	local zm = st.zm == true
+	local min = math.max(0, st.t or 0) / 60
+	local zaehlt = (st.t or 0) >= R.MIN_SEK and ((st.k or 0) > 0 or (st.d or 0) >= 100 or (zm and (st.r or 0) > 0))
+	if (st.k or 0) > 0 then table.insert(teile, { "Abschüsse ×" .. st.k, st.k * (if zm then 6 else 35) }) end
+	if (st.hs or 0) > 0 then table.insert(teile, { "Kopfschüsse ×" .. st.hs, st.hs * (if zm then 2 else 10) }) end
+	if (st.d or 0) > 0 then
+		table.insert(teile, { "Schaden " .. math.floor(st.d + 0.5), math.floor((if zm then math.min(st.d / 80, (st.k or 0) * 6) else st.d / 12) + 0.5) })
+	end
+	if zm and (st.r or 0) > 0 then table.insert(teile, { "Runden überstanden ×" .. st.r, st.r * 40 }) end
+	if not zm and (st.bs or 0) >= 3 then table.insert(teile, { "Beste Serie: " .. st.bs, math.min(200, (st.bs - 2) * 20) }) end
+	if st.sieg and zaehlt then table.insert(teile, { "Matchsieg", math.floor(150 * math.clamp(min / 3, 0.4, 1) + 0.5) }) end
+	local xp = 0
+	for _, t in teile do xp += t[2] end
+	xp = math.floor(xp * 1.3 + 0.5) -- online zählt 1,3-fach (Roblox ist immer online)
+	local coins = if zaehlt then math.floor(xp * 0.35 + (if st.sieg then 40 else 10) + 0.5) else 0
+	return { xp = xp, coins = coins, zaehlt = zaehlt, teile = teile }
+end
+
+function R.levelCoins(l: number): number
+	return 50 + l * 10
+end
+
+return R

@@ -9,6 +9,7 @@ Roboter-Arena-Shooter für PC und Handy. Version 0.28.0-beta. Dazu: eigene Websi
 | `Blechduell.html` | Das komplette Spiel (Quelle für alle Versionen) |
 | `desktop/` | Programmfenster der PC-Version (Electron), das Spiel einzeln |
 | `steam/` | Steam-Fassung (Programmfenster mit Steam-Erfolgen und Spielstand-Datei für Steam Cloud, ohne Admin) – Anleitung in `steam/README.md` |
+| `roblox/` | Blechduell als eigenes Roblox-Spiel (Luau, erste Fassung, in Roblox selbst noch nicht gestartet) – Anleitung in `roblox/README.md` |
 | `website.json` | Einstellungen für Website und Launcher: Name, Adresse der Website, Liste der Spiele |
 | `website/` | Launcher-Seite (läuft auf der Website und im Windows-Launcher), Offline-Speicher, Titelbilder |
 | `launcher/` | Windows-Launcher (Electron): Update-Logik, Fenster, Prüfung der Spiele-Liste |

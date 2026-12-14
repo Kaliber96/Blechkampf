@@ -1,0 +1,462 @@
+--!strict
+-- Blechduell für Roblox – Ablauf auf dem Server: Pause mit Abstimmung → Match → Ergebnis → von vorn.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
+local D: any = require(RS.Shared.Daten)
+local R = require(RS.Shared.Regeln)
+local Bau = require(RS.Shared.Bau)
+local Netz = require(RS.Shared.Netz)
+Netz.anlegen()
+local Karten = require(script.Parent.Karten)
+local Spielstand = require(script.Parent.Spielstand)
+local Kampf = require(script.Parent.Kampf)
+
+local VERSION = "R-0.1 (nach Blechduell 0.53.0-beta)"
+local PAUSE_SEK = 22
+local ENDE_SEK = 12
+local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
+local MODI = {
+	dm = { n = "Deathmatch", d = "Jeder gegen jeden. Wer zuerst 20 Abschüsse hat, gewinnt.", ziel = 20, sek = 360 },
+	tdm = { n = "Team-Deathmatch", d = "Rot gegen Blau. Das Team mit 30 Abschüssen gewinnt.", ziel = 30, sek = 420 },
+	gg = { n = "Gun Game", d = "Jeder Abschuss gibt die nächste Waffe. Wer alle Stufen schafft, gewinnt.", ziel = 0, sek = 480 },
+	zm = { n = "Zombies", d = "Gemeinsam gegen Wellen von Schrott-Zombies. Punkte geben neue Waffen (Taste B).", ziel = 0, sek = 0 },
+}
+local MODUS_LISTE = { "dm", "tdm", "gg", "zm" }
+
+Players.CharacterAutoLoads = false
+StarterPlayer.CameraMode = Enum.CameraMode.LockFirstPerson
+StarterPlayer.EnableMouseLockOption = false
+do
+	local e = Instance.new("Folder")
+	e.Name = "Effekte"
+	e.Parent = workspace
+end
+
+local Stand = Netz.holen("Stand")
+local Meldung = Netz.holen("Meldung")
+local Z = {
+	phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
+	sieger = nil :: string?, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
+}
+
+local function menschen(): { any }
+	local l = {}
+	for _, k in Kampf.liste do
+		if k.spieler then table.insert(l, k) end
+	end
+	return l
+end
+
+local function teamPunkte(t: number): number
+	local s = 0
+	for _, k in Kampf.liste do
+		if k.team == t and not k.zombie then s += k.k end
+	end
+	return s
+end
+
+local function tafel()
+	local l = {}
+	for _, k in Kampf.liste do
+		if not k.zombie then
+			table.insert(l, { id = k.id, name = k.name, k = k.k, t = k.t, team = k.team, farbe = Kampf.akzent(k), bot = k.bot, stufe = k.ggStufe, punkte = k.punkte, lebt = k.lebt, uid = k.spieler and k.spieler.UserId })
+		end
+	end
+	table.sort(l, function(a: any, b: any)
+		if Z.modus == "gg" and a.stufe ~= b.stufe then return a.stufe > b.stufe end
+		if Z.modus == "zm" and a.punkte ~= b.punkte then return a.punkte > b.punkte end
+		if a.k ~= b.k then return a.k > b.k end
+		return a.t < b.t
+	end)
+	return l
+end
+
+local function senden(nur: Player?)
+	local zaehl = {}
+	for i = 1, #Z.wahl do zaehl[i] = 0 end
+	for _, i in Z.stimmen do
+		if zaehl[i] then zaehl[i] += 1 end
+	end
+	local zomb = 0
+	for _, k in Kampf.liste do
+		if k.zombie and k.lebt then zomb += 1 end
+	end
+	local s = {
+		version = VERSION, phase = Z.phase, modus = Z.modus, modusName = MODI[Z.modus].n, modusText = MODI[Z.modus].d, karte = D.KARTEN[Z.karte].n,
+		rest = math.max(0, math.ceil(Z.bis - os.clock())), ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0, ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
+		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam,
+		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
+	}
+	if nur then
+		s.ergebnis = Z.ergebnis[nur]
+		s.meineStimme = Z.stimmen[nur]
+		Stand:FireClient(nur, s)
+	else
+		for _, sp in Players:GetPlayers() do
+			s.ergebnis = Z.ergebnis[sp]
+			s.meineStimme = Z.stimmen[sp]
+			Stand:FireClient(sp, s)
+		end
+	end
+end
+
+local function skinFarben(sp: Player, nr: number): (Color3, Color3?)
+	local p = Spielstand.von(sp)
+	local s = p and D.SKINS[(p.skin or 0) + 1]
+	if s and p.skin > 0 and s.c1 then return Bau.farbe(s.c1), Bau.farbe(s.arm or s.c2) end
+	return Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]), nil
+end
+
+local function kleineresTeam(): number
+	local a, b = 0, 0
+	for _, k in Kampf.liste do
+		if not k.zombie then
+			if k.team == 0 then a += 1 elseif k.team == 1 then b += 1 end
+		end
+	end
+	return if a <= b then 0 else 1
+end
+
+local function positionen(): { Vector3 }
+	local l = {}
+	for _, k in Kampf.liste do
+		if k.lebt and k.wurzel and not k.zombie then table.insert(l, k.wurzel.Position) end
+	end
+	return l
+end
+
+local function hinstellen(k: any)
+	Kampf.aufstellen(k, Karten.startpunkt(if Z.modus == "tdm" then k.team else nil, positionen()))
+end
+
+local function spielerDazu(sp: Player)
+	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
+	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, team = if Z.modus == "tdm" then kleineresTeam() else nil })
+	if Z.modus == "zm" then
+		k.punkte = 500
+		if Z.runde > 1 then
+			-- Wer mitten in einer Welle dazukommt, steigt mit der nächsten ein
+			Meldung:FireClient(sp, "Du steigst mit der nächsten Welle ein.", true)
+			return
+		end
+	end
+	hinstellen(k)
+end
+
+local function botDazu(team: number?)
+	local nr = #Kampf.liste + 1
+	local benutzt = {}
+	for _, k in Kampf.liste do benutzt[k.name] = true end
+	local name = "Bot"
+	for _ = 1, 30 do
+		name = D.BOTNAMEN[math.random(1, #D.BOTNAMEN)]
+		if not benutzt[name] then break end
+	end
+	-- Bots tragen eine der kaufbaren Waffen (keine Gun-Game-Waffen), meist aus der unteren Hälfte
+	local wahl = {}
+	for i, w in D.WAFFEN do
+		if not w.gg and w.id ~= "sniper" then table.insert(wahl, i) end
+	end
+	local stufen = { "leicht", "normal", "normal", "schwer" }
+	local skin = D.SKINS[math.random(2, 40)]
+	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = if skin and skin.c1 and not skin.bp then Bau.farbe(skin.c1) else Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]),
+		stufe = stufen[math.random(1, #stufen)], botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+	hinstellen(k)
+end
+
+-- Bots auffüllen oder wegnehmen, damit immer genug Gegner da sind
+local function botsAnpassen()
+	if Z.phase ~= "spiel" or Z.modus == "zm" then return end
+	local m, bots = 0, {}
+	for _, k in Kampf.liste do
+		if k.spieler then m += 1 elseif k.bot then table.insert(bots, k) end
+	end
+	local soll = math.max(0, FUELLEN - m)
+	if m > 0 and soll == 0 and Z.modus ~= "tdm" and m < 2 then soll = 1 end
+	while #bots > soll do
+		Kampf.entfernen(table.remove(bots))
+	end
+	while #bots < soll do
+		botDazu(if Z.modus == "tdm" then kleineresTeam() else nil)
+		table.insert(bots, Kampf.liste[#Kampf.liste])
+	end
+end
+
+-- ---------- Zombies ----------
+local function zmWelle()
+	Z.runde += 1
+	local r = Z.runde
+	local np = math.max(1, #menschen())
+	Z.zmOffen = math.min(120, math.floor((4 + r * 2.6) * (1 + 0.55 * (np - 1)) + 0.5))
+	Z.zmLeben = (75 + r * 50 + math.max(0, r - 9) ^ 2 * 6) * math.min(1, 0.62 + r * 0.04) * (1 + 0.3 * (np - 1))
+	Z.zmTempo = math.min(17, 10.5 + r * 0.45)
+	Z.zmHieb = math.min(34, 14 + r * 1.2)
+	for _, k in menschen() do
+		if not k.lebt then hinstellen(k) end
+		if k.spieler then Meldung:FireClient(k.spieler, "Welle " .. r, true) end
+	end
+end
+
+local function zmSchritt(): string?
+	local jetzt = os.clock()
+	local lebend, mitspieler = 0, 0
+	for _, k in Kampf.liste do
+		if k.zombie and k.lebt then lebend += 1 end
+		if k.spieler and k.lebt then mitspieler += 1 end
+	end
+	if #menschen() == 0 then return "ende" end
+	if mitspieler == 0 and Z.runde > 0 then return "ende" end
+	if Z.zmOffen == 0 and lebend == 0 then
+		if Z.zmPause == 0 then
+			Z.zmPause = jetzt + (if Z.runde == 0 then 3 else 7)
+		elseif jetzt >= Z.zmPause then
+			Z.zmPause = 0
+			zmWelle()
+		end
+		return nil
+	end
+	if Z.zmOffen > 0 and lebend < 22 then
+		Z.zmOffen -= 1
+		local r = Z.runde
+		local w = math.random()
+		local art = if r >= 6 and w < 0.06 then 3 elseif r >= 4 and w < 0.16 then 4 elseif r >= 2 and w < 0.4 then 2 else 1
+		local a = D.ZOMBIE[art]
+		local k = Kampf.neu({ name = a.n, zombie = true, art = art, farbe = Color3.fromRGB(96 + math.random(0, 30), 104 + math.random(0, 20), 70 + math.random(0, 20)) })
+		k.maxHp = math.max(20, Z.zmLeben * a.hp)
+		k.tempo = Z.zmTempo * (if art == 2 then 1.25 elseif art == 3 then 0.75 else 1)
+		k.hieb = Z.zmHieb
+		Kampf.aufstellen(k, Karten.randpunkt())
+	end
+	return nil
+end
+
+-- ---------- Match ----------
+local function mischen(l: any)
+	for i = #l, 2, -1 do
+		local j = math.random(1, i)
+		l[i], l[j] = l[j], l[i]
+	end
+	return l
+end
+
+local function wahlBauen()
+	Z.wahl = {}
+	Z.stimmen = {}
+	local modi = mischen(table.clone(MODUS_LISTE))
+	for i = 1, 3 do
+		local m = modi[i]
+		local karte
+		repeat
+			karte = math.random(1, #D.KARTEN)
+			-- Zombies nur auf normal großen Karten: Auf den riesigen wären die Wege zu lang
+		until not (m == "zm" and D.KARTEN[karte].big)
+		Z.wahl[i] = { modus = m, modusName = MODI[m].n, text = MODI[m].d, karte = karte, karteName = D.KARTEN[karte].n }
+	end
+end
+
+local function matchStart(wahl: any)
+	Z.modus = wahl.modus
+	Z.karte = wahl.karte
+	Z.sieger, Z.siegerTeam, Z.ergebnis = nil, nil, {}
+	Z.runde, Z.zmOffen, Z.zmPause = 0, 0, 0
+	Kampf.alleWeg()
+	Kampf.modus = Z.modus
+	Karten.bauen(Z.karte)
+	Kampf.ggFolge = {}
+	if Z.modus == "gg" then
+		-- Reihenfolge je Match gewürfelt, der Blaster ist die letzte Stufe (wie im Browser-Spiel)
+		local l = {}
+		for i = 2, #D.WAFFEN do table.insert(l, i) end
+		Kampf.ggFolge = mischen(l)
+		table.insert(Kampf.ggFolge, 1)
+	end
+	Z.phase = "spiel"
+	Z.start = os.clock()
+	Z.bis = if MODI[Z.modus].sek > 0 then os.clock() + MODI[Z.modus].sek else os.clock() + 1e6
+	Kampf.laeuft = true
+	for _, sp in Players:GetPlayers() do
+		if Spielstand.von(sp) then spielerDazu(sp) end
+	end
+	botsAnpassen()
+	senden()
+end
+
+local function matchEnde()
+	Kampf.laeuft = false
+	Z.phase = "ende"
+	Z.bis = os.clock() + ENDE_SEK
+	local t = tafel()
+	if Z.modus == "tdm" then
+		local a, b = teamPunkte(0), teamPunkte(1)
+		Z.siegerTeam = if a == b then nil elseif a > b then 0 else 1
+		Z.sieger = if Z.siegerTeam then (if Z.siegerTeam == 0 then "Team Rot" else "Team Blau") else "Unentschieden"
+	elseif Z.modus == "zm" then
+		Z.sieger = "Welle " .. Z.runde .. " erreicht"
+	elseif not Z.sieger then
+		Z.sieger = t[1] and t[1].name or "Niemand"
+	end
+	for _, k in menschen() do
+		local sp = k.spieler
+		local p = Spielstand.von(sp)
+		if p then
+			local sieg = if Z.modus == "tdm" then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else Z.sieger == k.name
+			local runden = math.max(0, Z.runde - 1)
+			local b = R.belohnung({ k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, sieg = sieg, zm = Z.modus == "zm", r = runden })
+			local vor = R.level(p.xp)
+			local extra = Spielstand.xpGeben(sp, b.xp)
+			p.coins += b.coins
+			if b.zaehlt then
+				p.st.matches += 1
+				if sieg then p.st.wins += 1 end
+			end
+			if Z.modus == "zm" then
+				p.st.zmK += k.k
+				p.st.zmBest = math.max(p.st.zmBest, runden)
+			else
+				p.st.kills += k.k
+				p.st.bestS = math.max(p.st.bestS, k.bs)
+			end
+			p.st.hs += k.hs
+			p.st.dmg += math.floor(k.d)
+			p.st.tode += k.t
+			Spielstand.erfolge(sp)
+			Z.ergebnis[sp] = { teile = b.teile, xp = b.xp, coins = b.coins + extra, zaehlt = b.zaehlt, sieg = sieg, k = k.k, t = k.t, levelVor = vor, levelNach = (R.level(p.xp)) }
+			Spielstand.senden(sp)
+			task.spawn(Spielstand.speichern, sp)
+		end
+	end
+	senden()
+	task.delay(1.5, function()
+		if Z.phase == "ende" then
+			for _, k in table.clone(Kampf.liste) do
+				Kampf.figurWeg(k)
+				k.lebt = false
+			end
+		end
+	end)
+end
+
+Kampf.beiTod = function(opfer: any, _taeter: any)
+	if opfer.zombie then
+		Kampf.entfernen(opfer)
+		return
+	end
+	if Z.modus == "zm" then return end -- Zombies: erst mit der nächsten Welle wieder dabei
+	task.delay(3, function()
+		if Z.phase == "spiel" and table.find(Kampf.liste, opfer) and not opfer.lebt then hinstellen(opfer) end
+	end)
+end
+
+Kampf.beiGGSieg = function(k: any)
+	if Z.phase == "spiel" then
+		Z.sieger = k.name
+		matchEnde()
+	end
+end
+
+-- ---------- Spieler ----------
+Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any, b: any)
+	if type(was) ~= "string" then return end
+	if was == "stimme" then
+		if Z.phase ~= "spiel" and type(a) == "number" and Z.wahl[a] then
+			Z.stimmen[sp] = a
+			senden()
+		end
+	elseif was == "laden" then
+		local k = Kampf.von(sp)
+		if k then Kampf.nachladen(k) end
+	elseif was == "zmKauf" then
+		if type(a) == "number" then Kampf.zmKauf(sp, math.floor(a)) end
+	elseif was == "stand" then
+		senden(sp)
+		Spielstand.senden(sp)
+	else
+		Spielstand.aktion(sp, was, a, b)
+	end
+end)
+
+Players.PlayerAdded:Connect(function(sp: any)
+	Spielstand.laden(sp)
+	if not sp.Parent then return end
+	senden(sp)
+	spielerDazu(sp)
+	botsAnpassen()
+end)
+
+Players.PlayerRemoving:Connect(function(sp: any)
+	local k = Kampf.von(sp)
+	if k then Kampf.entfernen(k) end
+	Z.stimmen[sp] = nil
+	Z.ergebnis[sp] = nil
+	task.defer(botsAnpassen)
+end)
+
+Spielstand.start()
+Kampf.start()
+for _, sp in Players:GetPlayers() do
+	task.spawn(Spielstand.laden, sp)
+end
+
+-- ---------- Ablauf ----------
+wahlBauen()
+Z.phase = "pause"
+Z.bis = os.clock() + 8
+Karten.bauen(math.random(1, #D.KARTEN))
+task.spawn(function()
+	local letzte = 0
+	while true do
+		task.wait(0.25)
+		local jetzt = os.clock()
+		local ok, f = pcall(function()
+			if Z.phase == "pause" then
+				if #Players:GetPlayers() == 0 then
+					Z.bis = jetzt + 8
+				elseif jetzt >= Z.bis then
+					local zaehl, best, liste = {}, 0, {}
+					for i = 1, #Z.wahl do zaehl[i] = 0 end
+					for _, i in Z.stimmen do zaehl[i] += 1 end
+					for i = 1, #Z.wahl do
+						if zaehl[i] > best then best, liste = zaehl[i], { i } elseif zaehl[i] == best then table.insert(liste, i) end
+					end
+					matchStart(Z.wahl[liste[math.random(1, #liste)]])
+				end
+			elseif Z.phase == "spiel" then
+				local aus = false
+				if Z.modus == "zm" then
+					aus = zmSchritt() == "ende"
+				else
+					if #menschen() == 0 then aus = true end
+					if Z.modus == "dm" then
+						for _, k in Kampf.liste do
+							if k.k >= MODI.dm.ziel then
+								Z.sieger = k.name
+								aus = true
+							end
+						end
+					elseif Z.modus == "tdm" then
+						if teamPunkte(0) >= MODI.tdm.ziel or teamPunkte(1) >= MODI.tdm.ziel then aus = true end
+					end
+					if jetzt >= Z.bis then aus = true end
+				end
+				if aus and Z.phase == "spiel" then matchEnde() end
+			elseif Z.phase == "ende" then
+				if jetzt >= Z.bis then
+					Kampf.alleWeg()
+					wahlBauen()
+					Z.phase = "pause"
+					Z.bis = jetzt + PAUSE_SEK
+					senden()
+				end
+			end
+		end)
+		if not ok then warn("[Blechduell] Ablauf:", f) end
+		if jetzt - letzte >= 1 then
+			letzte = jetzt
+			senden()
+		end
+	end
+end)
+
+print("[Blechduell] Server gestartet – " .. VERSION)

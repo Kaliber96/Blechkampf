@@ -1,0 +1,208 @@
+-- Baut Roboter und Waffen aus einfachen Roblox-Teilen (Server und Spieler benutzen dieselben Formen).
+-- Blechduell-Roboter schweben auf einem Sockel – darum brauchen sie keine Lauf-Animation.
+local D: any = require(script.Parent.Daten)
+
+local B = {}
+
+function B.farbe(hex: string?): Color3
+	if not hex then return Color3.fromRGB(160, 170, 190) end
+	local ok, c = pcall(Color3.fromHex, hex)
+	return if ok then c else Color3.fromRGB(160, 170, 190)
+end
+
+local DUNKEL = Color3.fromRGB(38, 42, 54)
+local STAHL = Color3.fromRGB(120, 128, 145)
+local HOLZ = Color3.fromRGB(122, 78, 44)
+
+local function teil(model: Instance, name: string, size: Vector3, farbe: Color3, mat: Enum.Material?, form: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = farbe
+	p.Material = mat or Enum.Material.Metal
+	p.Shape = form or Enum.PartType.Block
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = false
+	p.Massless = true
+	p.Anchored = false
+	p.Parent = model
+	return p
+end
+
+local function schweissen(wurzel: BasePart, p: BasePart, cf: CFrame)
+	p.CFrame = wurzel.CFrame * cf
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = wurzel
+	w.Part1 = p
+	w.Parent = p
+end
+
+-- Maße je Waffenart: L Gehäuse, H Höhe, Lf Lauf, K Kolben, M Magazin, Z Zielfernrohr, Rohr (Raketenwerfer), holz
+local FORM: { [string]: any } = {
+	blaster = { L = 1.2, H = 0.42, Lf = 0.5, neon = true },
+	pistol = { L = 0.85, H = 0.3, Lf = 0.3, M = 0.45 },
+	deagle = { L = 1.05, H = 0.4, Lf = 0.45, M = 0.5 },
+	smg = { L = 1.3, H = 0.36, Lf = 0.5, K = 0.55, M = 0.75 },
+	shotgun = { L = 1.5, H = 0.36, Lf = 1.5, K = 0.9, pumpe = true, holz = true },
+	ak = { L = 1.6, H = 0.38, Lf = 1.2, K = 0.95, M = 0.85, holz = true },
+	m4 = { L = 1.6, H = 0.38, Lf = 1.1, K = 0.85, M = 0.7 },
+	sniper = { L = 1.9, H = 0.4, Lf = 2.1, K = 1.0, M = 0.4, Z = true },
+	lmg = { L = 2.0, H = 0.46, Lf = 1.5, K = 0.9, M = 0.9, kasten = true },
+	rpg = { L = 0.8, H = 0.3, Lf = 0, K = 0, rohr = 3.2 },
+	jagd = { L = 1.7, H = 0.34, Lf = 1.9, K = 1.0, Z = true, holz = true },
+}
+
+-- Waffe als Modell. Vorn ist −Z, der Griff (PrimaryPart) liegt im Ursprung. Anhang „Muendung“ sitzt an der Laufspitze.
+function B.waffe(wi: number, akzent: Color3?): Model
+	local W = D.WAFFEN[wi] or D.WAFFEN[1]
+	local f = FORM[W.m] or FORM.blaster
+	local ak = akzent or Color3.fromRGB(255, 194, 58)
+	local m = Instance.new("Model")
+	m.Name = "Waffe"
+	local griff = teil(m, "Griff", Vector3.new(0.22, 0.6, 0.3), DUNKEL)
+	griff.CFrame = CFrame.new()
+	m.PrimaryPart = griff
+	local spitze = -f.L / 2
+	if f.rohr then
+		local r = teil(m, "Rohr", Vector3.new(f.rohr, 0.62, 0.62), Color3.fromRGB(70, 84, 60), Enum.Material.Metal, Enum.PartType.Cylinder)
+		schweissen(griff, r, CFrame.new(0, 0.55, -0.3) * CFrame.Angles(0, math.pi / 2, 0))
+		local k = teil(m, "Kopf", Vector3.new(0.7, 0.5, 0.5), ak, Enum.Material.Metal, Enum.PartType.Cylinder)
+		schweissen(griff, k, CFrame.new(0, 0.55, -0.3 - f.rohr / 2 - 0.3) * CFrame.Angles(0, math.pi / 2, 0))
+		spitze = -0.3 - f.rohr / 2 - 0.65
+	else
+		local g = teil(m, "Gehaeuse", Vector3.new(0.3, f.H, f.L), if f.neon then STAHL else DUNKEL)
+		schweissen(griff, g, CFrame.new(0, 0.3 + f.H / 2, -f.L / 2 + 0.25))
+		spitze = -f.L + 0.25
+		if f.Lf > 0 then
+			local l = teil(m, "Lauf", Vector3.new(f.Lf, 0.16, 0.16), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, l, CFrame.new(0, 0.3 + f.H * 0.62, spitze - f.Lf / 2) * CFrame.Angles(0, math.pi / 2, 0))
+			spitze -= f.Lf
+		end
+		if f.neon then
+			local n = teil(m, "Leuchte", Vector3.new(0.34, 0.12, f.L * 0.6), ak, Enum.Material.Neon)
+			schweissen(griff, n, CFrame.new(0, 0.3 + f.H / 2, -f.L / 2 + 0.25))
+		end
+		if f.K and f.K > 0 then
+			local k = teil(m, "Kolben", Vector3.new(0.26, f.H * 0.9, f.K), if f.holz then HOLZ else DUNKEL, if f.holz then Enum.Material.Wood else Enum.Material.Metal)
+			schweissen(griff, k, CFrame.new(0, 0.3 + f.H * 0.4, 0.25 + f.K / 2))
+		end
+		if f.M then
+			local mg = teil(m, "Magazin", if f.kasten then Vector3.new(0.5, f.M * 0.7, 0.6) else Vector3.new(0.2, f.M, 0.3), STAHL)
+			schweissen(griff, mg, CFrame.new(0, 0.3 - f.M * 0.35, -f.L * 0.45) * CFrame.Angles(if f.kasten then 0 else -0.15, 0, 0))
+		end
+		if f.pumpe then
+			local p = teil(m, "Pumpe", Vector3.new(0.3, 0.26, 0.6), HOLZ, Enum.Material.Wood)
+			schweissen(griff, p, CFrame.new(0, 0.3 + f.H * 0.35, -f.L - 0.3))
+		end
+		if f.Z then
+			local z = teil(m, "Zielfernrohr", Vector3.new(0.9, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, z, CFrame.new(0, 0.3 + f.H + 0.2, -f.L * 0.4) * CFrame.Angles(0, math.pi / 2, 0))
+		end
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "Muendung"
+	a.Position = Vector3.new(0, if f.rohr then 0.55 else 0.3 + f.H * 0.62, spitze)
+	a.Parent = griff
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+		end
+	end
+	return m
+end
+
+export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3? }
+
+-- Roboter als Figur mit Humanoid. Höhe rund 4,6 Studs, Augenhöhe 3,7. Trefferzonen: „Head“ (Kopf) und „Rumpf“.
+function B.roboter(o: RoboterWahl): Model
+	local s = o.mass or 1
+	local ak = o.akzent or Color3.fromRGB(61, 252, 255)
+	local m = Instance.new("Model")
+	m.Name = o.name
+	local wurzel = Instance.new("Part")
+	wurzel.Name = "HumanoidRootPart"
+	wurzel.Size = Vector3.new(2.6, 2.6, 2.6) * s
+	wurzel.Transparency = 1
+	wurzel.CanCollide = true
+	wurzel.CanQuery = false
+	wurzel.TopSurface = Enum.SurfaceType.Smooth
+	wurzel.BottomSurface = Enum.SurfaceType.Smooth
+	wurzel.CustomPhysicalProperties = PhysicalProperties.new(1, 0.3, 0, 1, 1)
+	wurzel.CFrame = CFrame.new(0, 2.3 * s, 0)
+	wurzel.Parent = m
+	m.PrimaryPart = wurzel
+
+	local rumpf = teil(m, "Rumpf", Vector3.new(2.6, 2.6, 2.6) * s, o.farbe, Enum.Material.Metal, Enum.PartType.Ball)
+	schweissen(wurzel, rumpf, CFrame.new())
+	local guertel = teil(m, "Guertel", Vector3.new(0.3, 2.7, 2.7) * s, o.arm or DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+	schweissen(wurzel, guertel, CFrame.new(0, -0.35 * s, 0) * CFrame.Angles(0, 0, math.pi / 2))
+	local kopf = teil(m, "Head", Vector3.new(1.5, 1.0, 1.4) * s, o.arm or DUNKEL)
+	schweissen(wurzel, kopf, CFrame.new(0, 1.5 * s, 0))
+	local visier = teil(m, "Visier", Vector3.new(1.15, 0.32, 0.2) * s, if o.zombie then Color3.fromRGB(255, 60, 40) else ak, Enum.Material.Neon)
+	schweissen(wurzel, visier, CFrame.new(0, 1.55 * s, -0.66 * s))
+	local sockel = teil(m, "Sockel", Vector3.new(0.5, 2.0, 2.0) * s, DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+	schweissen(wurzel, sockel, CFrame.new(0, -1.7 * s, 0) * CFrame.Angles(0, 0, math.pi / 2))
+	local schweber = teil(m, "Schweber", Vector3.new(0.14, 1.6, 1.6) * s, if o.zombie then Color3.fromRGB(120, 255, 106) else ak, Enum.Material.Neon, Enum.PartType.Cylinder)
+	schweissen(wurzel, schweber, CFrame.new(0, -2.0 * s, 0) * CFrame.Angles(0, 0, math.pi / 2))
+	for _, x in { -1, 1 } do
+		local hand = teil(m, if x < 0 then "HandL" else "HandR", Vector3.new(0.7, 0.7, 0.7) * s, o.arm or STAHL, Enum.Material.Metal, Enum.PartType.Ball)
+		schweissen(wurzel, hand, CFrame.new(1.45 * x * s, -0.1 * s, if o.zombie then -1.2 * s else -0.6 * s))
+		local schulter = teil(m, if x < 0 then "SchulterL" else "SchulterR", Vector3.new(0.5, 0.9, 1.0) * s, o.arm or STAHL)
+		schweissen(wurzel, schulter, CFrame.new(1.35 * x * s, 0.55 * s, 0))
+	end
+	if not o.zombie then
+		local ant = teil(m, "Antenne", Vector3.new(0.7, 0.08, 0.08) * s, STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
+		schweissen(wurzel, ant, CFrame.new(0.35 * s, 2.3 * s, 0) * CFrame.Angles(0, 0, math.pi / 2))
+		local kugel = teil(m, "Antennenkugel", Vector3.new(0.24, 0.24, 0.24) * s, ak, Enum.Material.Neon, Enum.PartType.Ball)
+		schweissen(wurzel, kugel, CFrame.new(0.35 * s, 2.7 * s, 0))
+	else
+		rumpf.Material = Enum.Material.CorrodedMetal
+		kopf.Material = Enum.Material.CorrodedMetal
+	end
+	if o.waffe then
+		local w = B.waffe(o.waffe, ak)
+		w.Parent = m
+		w:PivotTo(wurzel.CFrame * CFrame.new(1.45 * s, -0.35 * s, -0.75 * s))
+		local wc = Instance.new("WeldConstraint")
+		wc.Part0 = wurzel
+		wc.Part1 = w.PrimaryPart :: BasePart
+		wc.Parent = w.PrimaryPart
+	end
+
+	local h = Instance.new("Humanoid")
+	h.RigType = Enum.HumanoidRigType.R15
+	h.HipHeight = 1.0 * s
+	h.RequiresNeck = false
+	h.BreakJointsOnDeath = false
+	h.DisplayName = o.name
+	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+	h.NameDisplayDistance = if o.zombie then 0 else 70
+	h.NameOcclusion = Enum.NameOcclusion.OccludeAll
+	h.MaxHealth = 100
+	h.Health = 100
+	h.WalkSpeed = 16.9
+	h.UseJumpPower = false
+	h.JumpHeight = 6
+	h.Parent = m
+	return m
+end
+
+-- Waffe einer Figur austauschen (Gun Game, neues Leben)
+function B.waffeTauschen(figur: Model, wi: number, akzent: Color3?)
+	local alt = figur:FindFirstChild("Waffe")
+	if alt then alt:Destroy() end
+	local wurzel = figur:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not wurzel then return end
+	local w = B.waffe(wi, akzent)
+	w.Parent = figur
+	w:PivotTo(wurzel.CFrame * CFrame.new(1.45, -0.35, -0.75))
+	local wc = Instance.new("WeldConstraint")
+	wc.Part0 = wurzel
+	wc.Part1 = w.PrimaryPart :: BasePart
+	wc.Parent = w.PrimaryPart
+end
+
+return B
