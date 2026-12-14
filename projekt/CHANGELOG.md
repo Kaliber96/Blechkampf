@@ -1,5 +1,19 @@
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht – Steam-Fassung
+
+**Anlass:** Kaliber96: „Mach erstmal für steam“ und „nimm die Admin Codes dann natürlich raus“.
+
+- **Neu: Steam-Fassung** (`steam/`, `npm run build:steam` → `dist-steam/win-unpacked` und `dist-steam/linux-unpacked`): Programmfenster wie die PC-Version, startet im Vollbild (F11/Alt+Enter), Knopf „Spiel beenden“.
+  Eigener Ordner `Blechduell-Steam` (getrennt von der PC-Version), Spielstand zusätzlich als Datei `spielstand.json` (für Steam Cloud; beim Start gewinnt der neuere Stand); einen Erfolg, den Steam nicht annimmt, schickt es beim nächsten Speichern noch einmal, geschaffte Erfolge gehen an Steam (`BD_` + Kennung, über steamworks.js 0.4.0). Anleitung für Steamworks: `steam/README.md`.
+- **Kein Admin in der Steam-Fassung:** Schalter `const STEAM` im Spiel (Web, Handy, Launcher: 0, unverändert). In der Steam-Fassung (1) ist der Admin-Code ein falscher Code, ein gespeicherter Admin-Schlüssel wird gelöscht,
+  Konten-Anfragen eines Admins werden abgelehnt und Admin-Kräfte von Gästen zählen nicht, wenn man selbst Gastgeber ist. Belohnungs-Codes und Daily-Code bleiben vorerst.
+- **Erfolge für Steamworks:** `tools/steam-erfolge.js` schreibt die Liste `steam/erfolge.csv` (76 Erfolge, Deutsch und Englisch) und je Erfolg zwei Bilder (64 × 64, geschafft/offen) nach `steam/erfolge-bilder/`.
+- **Test:** `npm run test:steam` (`tests/steam.js`, braucht xvfb): Admin aus mit STEAM=1, zum Vergleich an mit STEAM=0; Erfolgsliste passt zum Spiel; Steam-Ordner bauen; Programmfenster mit nachgebauter Steam-Schnittstelle
+  (Spielstand-Datei laden und schreiben, neuere Datei gewinnt, ältere nicht, Erfolge je einmal an Steam).
+- **Nicht prüfbar hier:** echte Steam-Erfolge, Steam-Overlay, Steam Cloud, Start der Windows-exe.
+- Nebenbei: `package-lock.json` trug für das Projekt noch die Version 0.28 – jetzt 0.52.
+
 ## 0.52.0-beta – Fortschritt 3.0: Wertung, Medaillen, Meisterschaft je Spielart, Erfolge in Stufen, Rekorde, Übersicht
 
 **Anlass:** Kaliber96: „Überarbeite das komplette Fortschrittssystem auf ein professionelles Niveau … nicht nur Vorschläge machen, sondern die Verbesserungen tatsächlich umsetzen“ – erst analysieren, dann gezielt an der Progression arbeiten, nichts blind umbauen.

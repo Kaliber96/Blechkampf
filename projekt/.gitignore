@@ -3,3 +3,5 @@ dist/
 app/
 app-launcher/
 __pycache__/
+steam-app/
+dist-steam/

@@ -13,12 +13,15 @@
     "prepare-app": "node tools/prepare-app.js",
     "build:web": "node tools/build-web.js",
     "build:win": "npm run prepare-app && electron-builder --win --x64 && node tools/build-installer.js",
+    "prepare-steam": "node tools/prepare-steam.js",
+    "build:steam": "npm run prepare-steam && electron-builder --config steam/builder.json --win --linux --x64",
     "start": "npm run prepare-app && electron .",
     "build:site": "node tools/build-site.js",
     "build:pages": "node tools/build-pages.js",
     "build:launcher": "node tools/build-launcher.js",
     "start:launcher": "node tools/prepare-launcher.js && electron app-launcher",
     "test:launcher": "node tests/website.js && xvfb-run -a node tests/launcher.js",
+    "test:steam": "xvfb-run -a node tests/steam.js",
     "test:live": "node tests/live.js",
     "test:dienst": "node tests/dienst.js",
     "test:maus": "xvfb-run -a node tests/maus.js"
@@ -27,7 +30,8 @@
     "electron": "^33.4.11",
     "electron-builder": "^25.1.8",
     "peer": "^1.0.2",
-    "resedit": "^2.0.3"
+    "resedit": "^2.0.3",
+    "steamworks.js": "0.4.0"
   },
   "build": {
     "appId": "de.blechduell.spiel",

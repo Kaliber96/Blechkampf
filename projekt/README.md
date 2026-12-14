@@ -8,6 +8,7 @@ Roboter-Arena-Shooter für PC und Handy. Version 0.28.0-beta. Dazu: eigene Websi
 |---|---|
 | `Blechduell.html` | Das komplette Spiel (Quelle für alle Versionen) |
 | `desktop/` | Programmfenster der PC-Version (Electron), das Spiel einzeln |
+| `steam/` | Steam-Fassung (Programmfenster mit Steam-Erfolgen und Spielstand-Datei für Steam Cloud, ohne Admin) – Anleitung in `steam/README.md` |
 | `website.json` | Einstellungen für Website und Launcher: Name, Adresse der Website, Liste der Spiele |
 | `website/` | Launcher-Seite (läuft auf der Website und im Windows-Launcher), Offline-Speicher, Titelbilder |
 | `launcher/` | Windows-Launcher (Electron): Update-Logik, Fenster, Prüfung der Spiele-Liste |
@@ -23,6 +24,8 @@ Roboter-Arena-Shooter für PC und Handy. Version 0.28.0-beta. Dazu: eigene Websi
 npm install          einmalig
 npm test             alle Spiel-Tests: Start, Start-Intro, Spielarten, Spielstand, Codes, Tempo, Matchende, Tutorial, Einstellungen, Zombie-Modus, Raketenkrieg (Basen, Raketen, Abwehr, Bots), Grafik/Animation, Spielregeln (Blitz, Pump, Wunderkiste), Skins und Waffenskins, Belohnungen (Coins, Wochenliga, Kisten in 3D), Klettern (Kisten, Türme, Hütten), Online-Ablauf, Zombies und Raketenkrieg zu zweit (zwei Spielfenster), Website (Launcher-Seite, Offline, Update), Online mit zwei Fenstern und eigenem Vermittlungsserver, sechs Spieler online in jeder Spielart und öffentliche Lobbys (sechs Spielfenster), Treffer und Trefferzonen, Fähigkeiten, Perks und Waffenwerte, Bots (Sicht, Ausweichen, Reichweite, Gedächtnis), Explosionen und Kugeln an Wänden, Feinschliff (Raketenkrieg-Effekte ohne Ruckler, Tastenhinweise, Kreiselklingen, Schrott für zerstörte Bauwerke, Umweg-Server für Online) Speicher für Bilder (Kartenwechsel, Rahmen nach Gerät, Shop, Titankiste, Grafik-Ausfall) sowie Waffen und Ausrüstung (Aufsätze bei Pump und Scharfschützengewehr, Kugeln kommen aus der Waffe, Weste und Helm in Gun Game und Zombies)
 xvfb-run -a node tests/desktop.js   Test der PC-Version (unter Linux)
+npm run build:steam                 Steam-Fassung bauen (dist-steam/, Windows und Linux)
+npm run test:steam                  Test der Steam-Fassung (braucht xvfb)
 npm start            PC-Version direkt starten
 npm run build:win    Windows: dist/Blechduell-Setup-*.exe und dist/Blechduell-Portable-*.exe (braucht NSIS/makensis)
 npm run build:web    Web-/Handy-Version nach dist/web (das Spiel einzeln, z. B. für itch.io)

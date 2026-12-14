@@ -2219,6 +2219,9 @@ const G={mode:'demo',players:[],map:MAPS[0],mi:0,bullets:[],grens:[],parts:[],te
    Grenze: Wer sein eigenes Spiel umschreibt, kann sich auf dem eigenen Gerät alles freischalten – fremde Konten und fremde Lobbys aber nicht.
    Code wechseln: tools/dev/admin-code.js */
 const ADMP={x:'t-yIEogJxwv_2axYVreVpBo_Z570ilV-sA88tP6jXC0',y:'FRhxnU7X8AIb7uhrHhoHNARM2lUnOSgrA4fiSGS4v-Q',s:'M7BJjP37N3R_6NfxkOXEPA',n:200000,iv:'iNB8dgAdCxhN2mCc',c:'7zqD1Nbzl8eqA6mz5cUVg4ig4WNRsI1x0P1WRvfkLfXFitGVm0HxOkX0e2aOk0zCa2WCL93bdrgQj9Q'};
+/* Steam-Fassung (seit 0.53): tools/prepare-steam.js setzt STEAM auf 1. Dann gibt es kein Admin – kein Freischalten, keine Admin-Kräfte
+   anderer Spieler in der eigenen Lobby, keine Konten-Änderung von außen. Web und Launcher bleiben bei 0. */
+const STEAM=0;
 const ADM={ok:false,key:null,pub:null,n:0};
 const ADMEC={name:'ECDSA',namedCurve:'P-256'},ADMSG={name:'ECDSA',hash:'SHA-256'};
 const admSub=()=>{try{return typeof crypto==='object'&&crypto&&crypto.subtle||null}catch(e){return null}};
@@ -2231,7 +2234,7 @@ async function admPub(){return ADM.pub||(ADM.pub=await admSub().importKey('jwk',
 async function admVerify(msg,sig){try{if(typeof sig!=='string'||!/^[\w-]{86}$/.test(sig))return false;return!!await admSub().verify(ADMSG,await admPub(),admBin(sig),admEnc(msg))}catch(e){return false}}
 async function admSign(msg){try{return ADM.key?admB64(new Uint8Array(await admSub().sign(ADMSG,ADM.key,admEnc(msg)))):''}catch(e){return''}}
 // Geheimen Schlüssel übernehmen – aber nur, wenn eine Probe-Unterschrift damit zum öffentlichen Teil passt
-async function admUse(d){try{const S=admSub();if(!S||typeof d!=='string'||!/^[\w-]{43}$/.test(d))return false;
+async function admUse(d){try{const S=admSub();if(STEAM||!S||typeof d!=='string'||!/^[\w-]{43}$/.test(d))return false;
   const k=await S.importKey('jwk',{kty:'EC',crv:'P-256',x:ADMP.x,y:ADMP.y,d},ADMEC,false,['sign']),m=admEnc('bd-probe');
   if(!await S.verify(ADMSG,await admPub(),await S.sign(ADMSG,k,m),m))return false;ADM.key=k;ADM.ok=true;return true}catch(e){return false}}
 // Admin-Code prüfen: Er entschlüsselt den geheimen Schlüssel. Mit einem falschen Code scheitert die Entschlüsselung.
@@ -6423,7 +6426,7 @@ function admAcc(){return{co:Math.round(+PROG.coins)||0,ge:gems(),lv:totLv(),n:my
 function admSetAcc(v){if(!v||typeof v!=='object')return;const num=x=>x!=null&&x!==''&&isFinite(+x);
   if(num(v.co))PROG.coins=clamp(Math.round(+v.co),0,999999999);if(num(v.ge))PROG.gems=clamp(Math.round(+v.ge),0,9999999);
   if(num(v.lv)){const L=clamp(Math.round(+v.lv),1,PRMAX*MAXL+MAXL);if(L!==totLv()){const pr=Math.min(PRMAX,Math.floor((L-1)/MAXL));PROG.pr=pr;PROG.xp=lvXp(Math.min(MAXL,L-pr*MAXL));for(let k=1;k<=pr;k++)if(!PROG.prw.includes(k))PROG.prw.push(k)}}saveProg();renderProf()}
-function admMay(code){if(typeof code!=='string'||!/^[A-Z0-9]{6}$/.test(code))return false;if(FR.list.some(f=>f.c===code&&!f.p))return true;
+function admMay(code){if(STEAM)return false;if(typeof code!=='string'||!/^[A-Z0-9]{6}$/.test(code))return false;if(FR.list.some(f=>f.c===code&&!f.p))return true;
   if(NET&&NET.r)for(const q of peersMap().values()){const pid=q&&!q.sameTab&&q.presence&&q.presence.pid;if(typeof pid==='string'&&pidCode(pid)===code)return true}return false}
 const ADA={rows:{},tab:'pow',sg:{}};
 function admTargets(){const T=[{k:'me',n:myName(),me:1}],seen=new Set([frCode()]);
@@ -6454,7 +6457,7 @@ function admFromMask(m){const o={};ADMK.forEach(([k],i)=>{if(m&(1<<i))o[k]=true}
 function admProofSend(){if(!NET||NET.role!=='client'||!admOn())return Promise.resolve();if(NET.adkP)return NET.adkP;const N=NET,me=myPeer();if(!me||!N.code)return Promise.resolve();
   return N.adkP=admSign(admMsgL(N.code,me)).then(s=>{if(s)N.r.presence({adk:s}).catch(()=>{});else N.adkP=null})}
 // Beim Gastgeber: Admin-Kräfte eines Gastes gelten nur mit gültiger Unterschrift für genau diese Lobby und diesen Gast
-function admProof(peer,sg){const C=NET.adkC||(NET.adkC=new Map());let c=C.get(peer);if(!c||c.s!==sg){c={s:sg,ok:false,pend:typeof sg==='string'};C.set(peer,c);if(c.pend)admVerify(admMsgL(NET.code,peer),sg).then(ok=>{c.ok=ok;c.pend=false})}return c}
+function admProof(peer,sg){if(STEAM)return{ok:false,pend:false};const C=NET.adkC||(NET.adkC=new Map());let c=C.get(peer);if(!c||c.s!==sg){c={s:sg,ok:false,pend:typeof sg==='string'};C.set(peer,c);if(c.pend)admVerify(admMsgL(NET.code,peer),sg).then(ok=>{c.ok=ok;c.pend=false})}return c}
 function applyAdmLocal(){const on=admOn(),a=myAdm(),any=Object.values(a).some(Boolean);for(const p of G.players)if(p.local&&p.human)p.adm=on?{...a}:null;
   if(on&&any&&G.mode!=='demo'&&inGame())G.admUsed=true;$('#admB').classList.toggle('act',on&&any);
   if(G.mode!=='netc')G.admFreeze=on&&!!a.freeze||G.players.some(p=>p.adm&&p.adm.freeze);
