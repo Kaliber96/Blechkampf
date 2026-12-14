@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-0.5)
+# Blechduell für Roblox (Fassung R-0.6)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -78,14 +78,27 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
   Schadenszahlen über dem Gegner, Treffer-Summe am Fadenkreuz, Meldung „KOPFSCHUSS“, Anzeige, woher man getroffen wird,
   sichtbarer Startschutz (Schild, 1,6 s oder bis zum ersten eigenen Schuss)
 - **Fortschritt:** Level 1–100 mit derselben XP-Tabelle, Ränge, Coins, 40 Erfolge, Daily-Code (1.500 Coins ab Level 25)
-- **54 Skins** als Farben des Roboters
+- **Fortschritt wie im Browser-Spiel (seit R-0.6)** – Menü-Reiter „Aufgaben“, „Pass“, „Kisten“, „Profil“:
+  - **Belohnung am Matchende** nach denselben Regeln: Ein Match zählt ab 60 Sekunden mit Beteiligung; XP für Zeit, Abschüsse, Kopfschüsse, Schaden,
+    Rundensiege, Zombie-Runden, Raketenkrieg-Ziele, Serie und Sieg; mit mindestens zwei Menschen auf dem Server ×1,3 XP und volle Coins, allein halbe Coins;
+    Medaille Bronze bis Platin nach Leistung je Minute (mehr Coins).
+  - **Tagesaufgaben** (3 am Tag aus 20, Wechsel um 0 Uhr Weltzeit) und **Wochenaufgaben** (3 pro Woche aus 18, Wechsel am Montag) – dieselbe Auswahl wie im Browser-Spiel am selben Tag.
+  - **Blech-Pass:** 50 Stufen je Kalendermonat, 1.000 Pass-Punkte je Stufe, freie Reihe und Pass+ (129.000 Coins oder 169 Juwelen), Stufe kaufen (15.000 Coins oder 30 Juwelen).
+  - **Kisten:** Blechkiste, Große Kiste, Mega-Kiste, Titan-Kiste mit den Chancen aus dem Spiel; am Matchende, im Pass, für Aufgaben und bei Level 10, 20, 25 … 100. Titan-Kiste für 250 Juwelen oder 60.000 Coins.
+  - **Angebote des Tages:** 3 von 6, jedes einmal am Tag.
+  - **Prestige:** auf Level 100 freiwillig zurück auf Level 1, bis Stufe 10; je Stufe 50 Juwelen (Stufe 10: 200), eine Mega-Kiste und ein eigener Skin – jede Belohnung genau einmal. Rang, Waffen-Sperren und Daily-Code hängen am Gesamtlevel.
+  - **Bezahlt wird nur mit Coins und Juwelen aus dem Spiel. Es gibt keinen Kauf mit echtem Geld (Robux).**
+- **54 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige)
 - Abstimmung über Spielart und Karte zwischen den Matches, Punktetafel, Ergebnis mit XP und Coins
 - Speichern des Fortschritts bei Roblox
 
 ## Was (noch) fehlt
 
 - Im Raketenkrieg: Robo-Kapsel, Versorgungsabwurf, weitere Team-Größen; in Klassik die sechs Fähigkeiten mit fliegenden Kugeln und die Zufalls-Ereignisse
-- Kisten, Shop, Blech-Pass, Tages- und Wochenaufgaben, Prestige, Liga
+- Vom Fortschritt: Liga, Meisterschaft je Waffe und je Spielart, Erfolge in Stufen, Waffenskins, Hüte, Spuren und Tänze. Deshalb gibt es in Kisten nur Roboter-Skins,
+  und 8 der 100 Pass-Belohnungen, die im Browser-Spiel ein solches Teil sind, geben hier 2.000 Coins (so wie das Spiel es bei einem fehlenden Teil macht).
+  Aufgaben mit „Bots auf Schwer“ gibt es nicht (die Bots haben hier keine wählbare Stärke); dafür rückt die nächste Aufgabe derselben Stufe nach.
+  Kisten öffnen sich ohne Animation (Liste mit dem Inhalt). Der Tagesshop mit einzelnen Teilen fehlt.
 - Die Blender-Modelle: Roboter und Waffen sind hier aus einfachen Blöcken gebaut. Die echten Modelle müssen
   in Roblox Studio von Hand eingefügt werden.
 - Hüte, Musik und eigene Geräusche (zurzeit Roblox-Standardtöne als Platzhalter), Englisch
@@ -100,7 +113,8 @@ Geprüft (außerhalb von Roblox, mit `tools/pruefen.sh`):
    Roblox-Befehle geprüft (Programm luau-lsp). Ergebnis: keine Meldung.
 2. **Regeln mit Zahlen aus Blechduell** (`tests/regeln.test.luau`): XP-Tabelle, Level, Ränge, Daily-Code,
    Waffenwerte, Preise, Belohnung, seit R-0.4 die Fähigkeiten (Werte, Höchststufen, Angebot nach Seltenheit),
-   seit R-0.5 die Zahlen des Raketenkriegs – 34 Prüfungen.
+   seit R-0.5 die Zahlen des Raketenkriegs, seit R-0.6 der Fortschritt (Belohnung, Medaillen, Aufgaben-Auswahl im Vergleich mit dem Browser-Spiel
+   an 6 Probetagen und 5 Probewochen, Kisten, Pass, Angebote, Prestige, Skin-Preise) – 57 Prüfungen.
 3. **Ablauf** (`tests/spiel.test.luau`): Server und Spieler-Teil laufen in einer einfachen Nachbildung von Roblox
    (`tests/mock.luau`) mehrere Matches lang: Menü mit allen Knöpfen, Daily-Code, Unsinn-Nachrichten,
    alle sieben Spielarten mit schießendem Spieler, Ergebnis, Speichern und Wiederkommen, Aufbau aller 20 Karten.
@@ -117,6 +131,10 @@ Geprüft (außerhalb von Roblox, mit `tools/pruefen.sh`):
    jede der 8 Raketen mit Flugzeit und Schaden, Abwehr, EMP, Brandfeld, Magnet, Schuss auf den Kern, Rakete abschießen, Heilen, Waffenständer,
    Rückkehr nach 5 s, Geschützturm, Funkturm, Endspurt, Schrotthaufen, Basis-Menü, Zeit um) und 5 am ganzen Match
    (Bots bauen und starten Raketen, Ende mit Sieger-Team, Kern zerstört).
+   Seit R-0.6 61 Prüfungen zum Fortschritt: Aufgaben (Auszahlung genau einmal, neuer Tag, neue Woche), Blech-Pass (Kauf, Abholen, „Alles abholen“,
+   alle 100 Belohnungen, neue Saison), jede der vier Kisten öffnen, je 400 Kisten auf ihre Anteile, Titan-Kiste, Angebote, Skin-Preise, Level-Meilensteine,
+   Prestige 1 und 10, XP über Level 100, jeder Knopf der neuen Reiter, ein Spielstand aus R-0.5 und ein kaputter Spielstand.
+   Dabei gefunden: Der Test hatte die Menü-Reiter bisher nie wirklich umgeschaltet – jetzt öffnet er jeden der acht Reiter.
 
 Die Nachbildung kennt **keine Grafik und keine echte Physik** (Wände sind dort einfache Rechtecke, Figuren Kreise).
 Nicht geprüft sind deshalb: Aussehen, Kamera und Ich-Sicht, Höhe der Figuren über dem Boden, wie sich Laufen, Springen,
@@ -130,6 +148,8 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
   `node tools/daten-export.js data.json`, dann `python3 tools/daten.py data.json <Version>`.
 - `src/shared/PerkDaten.luau` (Fähigkeiten für Klassik) wird ebenfalls erzeugt: `python3 tools/perks.py`.
 - `src/shared/RaketenDaten.luau` (Raketenkrieg: Raketen, Bauwerke, Basen, Waffenständer) ebenso: `python3 tools/raketen.py`.
+- `src/shared/FortschrittDaten.luau` (Aufgaben, Kisten, Pass, Angebote, Medaillen, Skin-Preise) ebenso: `python3 tools/fortschritt.py` (braucht node).
+  Die Regeln dazu stehen von Hand geschrieben in `src/shared/Fortschritt.luau`, der Spielstand in `src/server/Spielstand.luau`.
 - Datei für Roblox Studio neu bauen: `rojo build default.project.json -o Blechduell-Roblox.rbxlx`
 - Prüfen: `BIN=<Ordner mit rojo, luau-lsp, luau> DEFS=<globalTypes.d.luau> sh tools/pruefen.sh`
   (Programme: github.com/rojo-rbx/rojo, github.com/JohnnyMorganz/luau-lsp, github.com/luau-lang/luau)

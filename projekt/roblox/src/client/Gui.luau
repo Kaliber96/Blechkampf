@@ -9,6 +9,8 @@ local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
 local P: any = require(RS.Shared.PerkDaten)
 local RD: any = require(RS.Shared.RaketenDaten)
+local F = require(RS.Shared.Fortschritt)
+local FD: any = F.D
 
 local G = {}
 local Aktion = Netz.holen("Aktion")
@@ -25,6 +27,8 @@ local FETT = Enum.Font.GothamBold
 local NORMAL = Enum.Font.GothamMedium
 
 G.profil = nil :: any
+G.kisteLetzte = nil :: any
+G.prestigeFrage = false :: boolean
 G.stand = nil :: any
 G.waffe = nil :: any
 G.menuOffen = true
@@ -322,7 +326,7 @@ local inhalt: ScrollingFrame = neu("ScrollingFrame", { BackgroundTransparency = 
 neu("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, inhalt)
 neu("UIPadding", { PaddingRight = UDim.new(0, 10) }, inhalt)
 
-local REITER = { { "spielen", "Spielen" }, { "arsenal", "Arsenal" }, { "skins", "Skins" }, { "fortschritt", "Fortschritt" }, { "code", "Code" } }
+local REITER = { { "spielen", "Spielen" }, { "arsenal", "Arsenal" }, { "skins", "Skins" }, { "aufgaben", "Aufgaben" }, { "pass", "Pass" }, { "kisten", "Kisten" }, { "fortschritt", "Profil" }, { "code", "Code" } }
 local reiterKnopf: { [string]: TextButton } = {}
 local zeichnen: () -> ()
 
@@ -400,8 +404,15 @@ function seiten.spielen()
 			local teile = {}
 			for _, t in e.teile do table.insert(teile, t[1] .. "  +" .. t[2]) end
 			absatz(2, table.concat(teile, "   ·   "), WEISS)
-			absatz(3, if e.zaehlt then string.format("Belohnung: +%s XP   ·   +%s Coins%s", zahl(e.xp), zahl(e.coins), if e.levelNach > e.levelVor then "   ·   Level " .. e.levelNach .. "!" else "")
+			absatz(3, if e.zaehlt then string.format("Belohnung: +%s XP   ·   +%s Coins   ·   +%s Pass-Punkte%s%s", zahl(e.xp), zahl(e.coins), zahl(e.punkte or 0),
+					if (e.medaille or 0) > 0 then "   ·   Medaille: " .. FD.MEDAILLE.name[e.medaille] else "", if e.levelNach > e.levelVor then "   ·   Level " .. e.levelNach .. "!" else "")
 				else "Dieses Match war zu kurz oder ohne Beteiligung – es gibt XP (+" .. zahl(e.xp) .. "), aber keine Coins.", GELB)
+			local mehr = {}
+			if e.kiste then table.insert(mehr, "Kiste gewonnen: " .. FD.KISTEN[e.kiste].n) end
+			if (e.passStufen or 0) > 0 then table.insert(mehr, "Blech-Pass: Stufe " .. e.passStufe .. " erreicht") end
+			for _, x in e.aufgaben or {} do table.insert(mehr, "Aufgabe erledigt: " .. x) end
+			for _, x in e.extras or {} do table.insert(mehr, x) end
+			if #mehr > 0 then absatz(4, table.concat(mehr, "\n"), GRUEN) end
 		end
 	end
 	if s.phase == "pause" then
@@ -495,19 +506,22 @@ function seiten.skins()
 	ueberschrift(1, "Roboter-Skins (Farbe deines Roboters)")
 	absatz(2, "Im Team-Deathmatch trägt jeder zusätzlich seine Teamfarbe.")
 	local nr = 2
+	local prNr = 0
 	for i0, s in D.SKINS do
 		local i = i0 - 1
-		if not s.bp then
-			nr += 1
-			local farbe = if s.c1 then Bau.farbe(s.c1) else Color3.fromRGB(160, 170, 190)
-			local preis = if i == 0 then 0 else math.min(5000, 200 + i * 120)
-			if p.skin == i then
-				eintrag(nr, s.n, "Ausgewählt", "Ausgewählt", GRUEN, nil, farbe)
-			elseif p.skins[tostring(i)] then
-				eintrag(nr, s.n, "Gehört dir", "Auswählen", BG, function() Aktion:FireServer("skin", i) end, farbe)
-			else
-				eintrag(nr, s.n, "Noch nicht gekauft", zahl(preis) .. " Coins", GELB, function() Aktion:FireServer("skin", i) end, farbe)
-			end
+		if s.bp then prNr += 1 end
+		local selten = P.SELTEN[F.skinSelten(i)]
+		local art = if s.bp then "Prestige " .. prNr elseif selten then selten.n else "Start"
+		nr += 1
+		local farbe = if s.c1 then Bau.farbe(s.c1) else Color3.fromRGB(160, 170, 190)
+		if p.skin == i then
+			eintrag(nr, s.n, art .. " · ausgewählt", "Ausgewählt", GRUEN, nil, farbe)
+		elseif p.skins[tostring(i)] then
+			eintrag(nr, s.n, art .. " · gehört dir", "Auswählen", BG, function() Aktion:FireServer("skin", i) end, farbe)
+		elseif s.bp then
+			eintrag(nr, s.n, "Nur als Belohnung für Prestige " .. prNr, "Prestige " .. prNr, BG, nil, farbe)
+		else
+			eintrag(nr, s.n, art .. " · auch in Kisten", zahl(F.skinPreis(i)) .. " Coins", GELB, function() Aktion:FireServer("skin", i) end, farbe)
 		end
 	end
 end
@@ -522,18 +536,150 @@ function seiten.fortschritt()
 	rund(balken, 6)
 	neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if p.need > 0 then zahl(p.cur) .. " / " .. zahl(p.need) .. " XP" else "Höchstes Level", TextSize = 14, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.4, ZIndex = 13 }, z)
 	local st = p.st
-	absatz(3, string.format("Abschüsse %s · Kopfschüsse %s · Siege %s · Matches %s · Beste Serie %s\nSchaden %s · Zombie-Abschüsse %s · Beste Zombie-Welle %s", zahl(st.kills), zahl(st.hs), zahl(st.wins), zahl(st.matches), zahl(st.bestS), zahl(st.dmg), zahl(st.zmK), zahl(st.zmBest)), WEISS)
+	if (p.pr or 0) > 0 or p.prestigeGeht then
+		local naechste = (p.pr or 0) + 1
+		if p.prestigeGeht then
+			local W = F.prestigeLohn(naechste)
+			eintrag(3, "Prestige " .. naechste .. " von " .. FD.PRESTIGE.max, "Zurück auf Level 1. Dafür: " .. W.g .. " Juwelen, " .. FD.KISTEN[W.b].n .. " und ein eigener Skin. Waffen, Coins und Rang bleiben.",
+				if G.prestigeFrage then "Wirklich? Nochmal" else "Prestige starten", GELB, function()
+					if G.prestigeFrage then
+						G.prestigeFrage = false
+						Aktion:FireServer("prestige")
+					else
+						G.prestigeFrage = true
+						zeichnen()
+					end
+				end)
+		else
+			eintrag(3, "Prestige " .. p.pr .. " von " .. FD.PRESTIGE.max, "Gesamtlevel " .. (p.gesamt or p.level) .. ". Das nächste Prestige gibt es auf Level " .. R.MAXLEVEL .. ".", nil)
+		end
+	end
+	absatz(4, string.format("Abschüsse %s · Kopfschüsse %s · Siege %s · Matches %s · Beste Serie %s\nSchaden %s · Zombie-Abschüsse %s · Beste Zombie-Welle %s", zahl(st.kills), zahl(st.hs), zahl(st.wins), zahl(st.matches), zahl(st.bestS), zahl(st.dmg), zahl(st.zmK), zahl(st.zmBest)), WEISS)
 	local fertig = 0
 	for _, a in D.ERFOLGE do
 		if p.ach[a.id] then fertig += 1 end
 	end
-	ueberschrift(4, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
-	local wert = { lvl = p.level }
+	ueberschrift(5, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
+	local wert = { lvl = p.gesamt or p.level }
 	for i, a in D.ERFOLGE do
 		local hat = p.ach[a.id] == true
 		local ist = wert[a.k] or st[a.k] or 0
-		eintrag(4 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
+		eintrag(5 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
 	end
+end
+
+-- Tages- und Wochenaufgaben: gezählt wird am Matchende
+function seiten.aufgaben()
+	local p = G.profil
+	if not p or not p.aufgaben then return end
+	local STUFE = { "Leicht", "Mittel", "Schwer" }
+	local nr = 1
+	for _, woche in { false, true } do
+		ueberschrift(nr, if woche then "Wochenaufgaben – neue am Montag" else "Tagesaufgaben – neue um 0 Uhr (Weltzeit)")
+		for _, a in p.aufgaben do
+			if a.woche == woche then
+				nr += 1
+				eintrag(nr, a.n, STUFE[(a.stufe or 0) + 1] .. "  ·  Belohnung: " .. a.lohn .. " + " .. zahl(a.punkte) .. " Pass-Punkte",
+					if a.fertig then "✓ erledigt" else zahl(a.ist) .. " / " .. zahl(a.v), if a.fertig then GRUEN else BG, nil)
+			end
+		end
+		nr += 1
+	end
+	absatz(nr + 1, "Gezählt wird am Ende eines Matches. Ein Match zählt ab " .. FD.MIN_SEK .. " Sekunden Spielzeit mit Beteiligung.")
+end
+
+-- Blech-Pass: 50 Stufen je Saison (Kalendermonat), 1.000 Pass-Punkte je Stufe. Pass-Punkte gibt es für XP, Aufgaben und aus Kisten.
+function seiten.pass()
+	local p = G.profil
+	if not p or not p.pass then return end
+	local B = p.pass
+	local P0 = FD.PASS
+	ueberschrift(1, "Blech-Pass · Saison " .. B.s .. " · Stufe " .. B.stufe .. " von " .. P0.stufen)
+	local z = zeile(2, 26)
+	local anteil = if B.stufe >= P0.stufen then 1 else (B.tok % P0.punkte) / P0.punkte
+	local balken: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(anteil, 1), ZIndex = 12 }, z)
+	rund(balken, 6)
+	neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if B.stufe >= P0.stufen then "Höchste Stufe erreicht" else zahl(B.tok % P0.punkte) .. " / " .. zahl(P0.punkte) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1),
+		TextSize = 14, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.4, ZIndex = 13 }, z)
+	-- was bereitliegt
+	local bereit = {}
+	for n = 1, B.stufe do
+		if not B.cf[tostring(n)] then table.insert(bereit, { "f", n }) end
+		if B.own and not B.cp[tostring(n)] then table.insert(bereit, { "p", n }) end
+	end
+	local nr = 3
+	if #bereit > 0 then
+		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
+		for i, x in bereit do
+			if i > 12 then break end
+			nr += 1
+			local r = F.passLohn(x[1], x[2])
+			eintrag(nr, "Stufe " .. x[2] .. (if x[1] == "p" then " · Pass+" else " · Frei"), F.lohnText(r), "Abholen", GRUEN, function() Aktion:FireServer("pass", x[1], x[2]) end)
+		end
+	else
+		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
+	end
+	nr += 1
+	ueberschrift(nr, "Die nächsten Stufen")
+	for n = B.stufe + 1, math.min(P0.stufen, B.stufe + 8) do
+		nr += 1
+		eintrag(nr, "Stufe " .. n, "Frei: " .. F.lohnText(F.passLohn("f", n)) .. "   ·   Pass+: " .. F.lohnText(F.passLohn("p", n)), nil)
+	end
+	nr += 1
+	ueberschrift(nr, "Schneller voran")
+	if not B.own then
+		eintrag(nr + 1, "Pass+ freischalten", "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", zahl(P0.preis) .. " Coins", GELB, function() Aktion:FireServer("passPlus", "coin") end)
+		eintrag(nr + 2, "Pass+ freischalten", "Dasselbe mit Juwelen bezahlen", zahl(P0.juwelen) .. " Juwelen", GELB, function() Aktion:FireServer("passPlus", "gem") end)
+	else
+		eintrag(nr + 1, "Pass+", "Für diese Saison freigeschaltet", "✓ aktiv", GRUEN, nil)
+	end
+	if B.stufe < P0.stufen then
+		eintrag(nr + 3, "Eine Stufe kaufen", "Springt sofort auf Stufe " .. (B.stufe + 1), zahl(P0.stufePreis) .. " Coins", BG, function() Aktion:FireServer("passStufe", "coin") end)
+		eintrag(nr + 4, "Eine Stufe kaufen", "Dasselbe mit Juwelen bezahlen", zahl(P0.stufeJuwelen) .. " Juwelen", BG, function() Aktion:FireServer("passStufe", "gem") end)
+	end
+	absatz(nr + 5, "Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld.")
+end
+
+-- Kisten öffnen, Titan-Kiste kaufen, Angebote des Tages
+function seiten.kisten()
+	local p = G.profil
+	if not p or not p.boxes then return end
+	ueberschrift(1, "Deine Kisten")
+	local nr = 1
+	for _, art in { "b", "g", "m", "t" } do
+		nr += 1
+		local T = FD.KISTEN[art]
+		local n = p.boxes[art] or 0
+		eintrag(nr, T.n, "Du hast " .. n .. "   ·   " .. T.drops .. " Plätze, " .. math.floor(T.item * 100 + 0.5) .. " % Chance auf ein Teil je Platz", if n > 0 then "Öffnen" else "Keine da", if n > 0 then GELB else BG,
+			if n > 0 then function() Aktion:FireServer("kiste", art) end else nil, Bau.farbe(T.c1))
+	end
+	local K = G.kisteLetzte
+	if K then
+		nr += 1
+		ueberschrift(nr, "Aus der " .. K.name .. ":")
+		for _, x in K.inhalt do
+			nr += 1
+			local selten = P.SELTEN[x.selten]
+			absatz(nr, "•  " .. x.text .. (if selten and x.selten ~= "c" then "   (" .. selten.n .. ")" else ""), if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else WEISS)
+		end
+	end
+	nr += 1
+	ueberschrift(nr, "Titan-Kiste kaufen")
+	eintrag(nr + 1, FD.KISTEN.t.n, "10 Plätze, ein legendäres Teil und Juwelen sicher", zahl(FD.TITAN.gem) .. " Juwelen", GELB, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1))
+	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", zahl(FD.TITAN.coin) .. " Coins", GELB, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1))
+	nr += 3
+	ueberschrift(nr, "Angebote heute – jedes einmal pro Tag")
+	for _, o in p.angebote or {} do
+		nr += 1
+		local preis = zahl(o.cost[2]) .. (if o.cost[1] == "gem" then " Juwelen" else " Coins")
+		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft ✓" else preis, if o.gekauft then GRUEN else GELB,
+			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
+	end
+	absatz(nr + 1, "Kisten gibt es am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
+end
+function G.kisteNeu(k: any)
+	G.kisteLetzte = k
+	if G.menuOffen then zeichnen() end
 end
 
 function seiten.code()
@@ -625,7 +771,7 @@ local letzteSeite = ""
 zeichnen = function()
 	local p = G.profil
 	if p then
-		geld.Text = string.format('Level %d   <font color="#ffc23a">● %s Coins</font>   <font color="#3dfcff">◆ %s</font>', p.level, zahl(p.coins), zahl(p.gems))
+		geld.Text = string.format('%sLevel %d   <font color="#ffc23a">● %s Coins</font>   <font color="#3dfcff">◆ %s</font>', if (p.pr or 0) > 0 then "Prestige " .. p.pr .. " · " else "", p.level, zahl(p.coins), zahl(p.gems))
 	end
 	for id, b in reiterKnopf do
 		b.BackgroundColor3 = if id == G.reiter then GELB else BG2
@@ -647,13 +793,17 @@ for i, r in REITER do
 		G.reiter = r[1]
 		zeichnen()
 	end)
-	b.Size = UDim2.fromOffset(128, 34)
+	-- Acht Reiter und „Schließen“ teilen sich die Breite; die Schrift wird kleiner, wenn der Platz knapp ist (Handy)
+	b.Size = UDim2.new(1 / (#REITER + 1), -6, 0, 34)
+	b.TextScaled = true
+	neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, b)
+	neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, b)
 	b.LayoutOrder = i
 	b.ZIndex = 12
 	reiterKnopf[r[1]] = b
 end
-local zu = knopf(leiste, "✕ Schließen (M)", BG2, function() G.menu(false) end)
-zu.Size = UDim2.fromOffset(150, 34)
+local zu = knopf(leiste, "✕ (M)", BG2, function() G.menu(false) end)
+zu.Size = UDim2.new(1 / (#REITER + 1), -6, 0, 34)
 zu.LayoutOrder = 99
 zu.ZIndex = 12
 

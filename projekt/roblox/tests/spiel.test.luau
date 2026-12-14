@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "Regeln", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "Regeln", "Fortschritt", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Karten", "Spielstand", "Kampf", "Raketen" } do modul("server/" .. n, sv) end
@@ -99,16 +99,19 @@ pruefe("Phase am Anfang: Pause mit 3 Vorschlägen", standLetzt and standLetzt.ph
 
 -- 3) Menü: jeden Reiter öffnen, kaufen, Code einlösen
 local Gui = geladen["client/Gui"]
-for _, r in { "spielen", "arsenal", "skins", "fortschritt", "code" } do
-	Gui.menu(r)
+local reiterGut = true
+for _, r in { "spielen", "arsenal", "skins", "aufgaben", "pass", "kisten", "fortschritt", "code" } do
+	Gui.menu(true, r)
 	M.lauf(0.2)
 	fehlerZeigen("Menü-Reiter " .. r)
+	if Gui.reiter ~= r then reiterGut = false end
 end
+pruefe("Menü: alle acht Reiter lassen sich öffnen", reiterGut)
 -- alle Knöpfe in jedem Reiter einmal drücken (kaufen, ausrüsten, auswählen)
 local pg = ich:WaitForChild("PlayerGui")
 local gedrueckt = 0
-for _, r in { "arsenal", "skins", "fortschritt", "code", "spielen" } do
-	Gui.menu(r)
+for _, r in { "arsenal", "skins", "aufgaben", "pass", "kisten", "fortschritt", "code", "spielen" } do
+	Gui.menu(true, r)
 	M.lauf(0.1)
 	for _, k in pg:GetDescendants() do
 		if k.ClassName == "TextButton" and not rawget(k, "_weg") then
@@ -135,8 +138,335 @@ pruefe("Daily-Code ab Level 25 gibt 1500 Coins", p.coins == coinsVor + 1500, p.c
 Aktion:FireServer("code", R.dailyCode(R.tagNr(M.os.time())))
 M.lauf(0.2)
 pruefe("Daily-Code nur einmal am Tag", p.coins == coinsVor + 1500)
+
+-- 3b) Fortschritt (R-0.6): Aufgaben, Blech-Pass, Kisten, Angebote, Level-Meilensteine, Prestige
+do
+	local F = geladen["shared/Fortschritt"]
+	local FD = F.D
+	local TAG = 86400
+	local zeit0 = M.jetzt()
+	local merk = { xp = p.xp, pr = p.pr, skin = p.skin }
+	local function tu(...)
+		Aktion:FireServer(...) -- kommt in der Nachbildung sofort an: Die Prüfungen verbrauchen keine Spielzeit (sonst liefe schon ein Match nebenher)
+	end
+	local function leer(tab: any): boolean
+		return next(tab) == nil
+	end
+	local kisteDa: any = nil
+	Netz.holen("Kiste").OnClientEvent:Connect(function(k) kisteDa = k end)
+	local tag = R.tagNr(M.os.time())
+	-- Aufgaben
+	Spielstand.senden(ich)
+	local nTag, nWoche = 0, 0
+	for _, a in profilLetzt.aufgaben do
+		if a.woche then nWoche += 1 else nTag += 1 end
+	end
+	pruefe("Aufgaben: 3 für den Tag und 3 für die Woche kommen beim Spieler an", nTag == 3 and nWoche == 3 and #p.bpq.ids == 3, nTag .. " + " .. nWoche)
+	local ohne = true
+	for _, t0 in { 0, 1, 2, 3, 4, 5, 6, 7, 30, 99, 200 } do
+		M.zeitPlus = t0 * TAG
+		Spielstand.senden(ich)
+		for _, i in p.bpq.ids do
+			if FD.TAGES[i + 1].k == "hardWins" then ohne = false end
+		end
+		for _, i in p.bpw.ids do
+			if FD.WOCHEN[i + 1].k == "hardWins" then ohne = false end
+		end
+		local doppelt = p.bpq.ids[1] == p.bpq.ids[2] or p.bpq.ids[2] == p.bpq.ids[3] or p.bpq.ids[1] == p.bpq.ids[3]
+		if doppelt then ohne = false end
+	end
+	pruefe("Aufgaben: an 11 Probetagen keine unlösbare und keine doppelte", ohne)
+	M.zeitPlus = 0
+	Spielstand.senden(ich)
+	local q = FD.TAGES[p.bpq.ids[1] + 1]
+	local qw = FD.WOCHEN[p.bpw.ids[1] + 1]
+	local vor = { c = p.coins, g = p.gems, tok = p.bp.tok, kb = p.boxes.b + p.boxes.g + p.boxes.m }
+	p.st[q.k] = (p.st[q.k] or 0) + q.v
+	local e1 = Spielstand.abrechnen(ich, { modus = "dm", k = 0, d = 0, t = 5, online = false })
+	local lohn = (q.c or 0)
+	pruefe("Tagesaufgabe erledigt: Belohnung und Pass-Punkte kommen einmal", p.bpq.done[tostring(p.bpq.ids[1])] == true and p.coins - vor.c >= lohn and p.coins - vor.c < lohn + 200 and p.bp.tok - vor.tok >= q.tk and #e1.aufgaben >= 1,
+		(p.coins - vor.c) .. " Coins (Aufgabe " .. lohn .. "), " .. (p.bp.tok - vor.tok) .. " Punkte (Aufgabe " .. q.tk .. ")")
+	local c2, tok2 = p.coins, p.bp.tok
+	local e2 = Spielstand.abrechnen(ich, { modus = "dm", k = 0, d = 0, t = 5, online = false })
+	pruefe("Dieselbe Aufgabe zahlt kein zweites Mal", #e2.aufgaben == 0 and p.coins - c2 < 50 and p.bp.tok - tok2 < q.tk, (p.coins - c2) .. " Coins")
+	pruefe("Ein Match von 5 Sekunden zählt nicht (keine Coins, kein Match-Zähler)", e2.zaehlt == false and e2.coins == 0)
+	Spielstand.senden(ich)
+	pruefe("Aufgabe steht beim Spieler als erledigt", profilLetzt.aufgaben[1].fertig == true and profilLetzt.aufgaben[1].ist == q.v)
+	p.st[qw.k] = (p.st[qw.k] or 0) + qw.v
+	local e3 = Spielstand.abrechnen(ich, { modus = "dm", k = 0, d = 0, t = 5, online = false })
+	pruefe("Wochenaufgabe erledigt und ausgezahlt", p.bpw.done[tostring(p.bpw.ids[1])] == true and #e3.aufgaben >= 1, e3.aufgaben[1])
+	-- neuer Tag: neue Tagesaufgaben bei 0, Wochenaufgaben bleiben; neue Woche: auch die neu
+	M.zeitPlus = TAG
+	Spielstand.senden(ich)
+	pruefe("Neuer Tag: Tagesaufgaben neu und bei 0, Wochenaufgabe bleibt erledigt", p.bpq.d == tag + 1 and leer(p.bpq.done) and profilLetzt.aufgaben[1].ist == 0 and p.bpw.done[tostring(p.bpw.ids[1])] == true)
+	M.zeitPlus = 7 * TAG
+	Spielstand.senden(ich)
+	pruefe("Neue Woche: Wochenaufgaben neu", leer(p.bpw.done) and p.bpw.w == F.wocheNr(tag + 7))
+	M.zeitPlus = 0
+	Spielstand.senden(ich)
+	-- Blech-Pass
+	local P0 = FD.PASS
+	p.bp.tok, p.bp.cf, p.bp.cp, p.bp.own = 0, {}, {}, false
+	p.coins, p.gems = 100, 0
+	tu("passStufe", "coin")
+	tu("passStufe", "gem")
+	tu("passPlus", "coin")
+	tu("passPlus", "gem")
+	pruefe("Pass: ohne Geld kein Kauf", p.bp.tok == 0 and p.bp.own == false and p.coins == 100)
+	p.coins = P0.stufePreis + P0.preis + 500
+	tu("passStufe", "coin")
+	pruefe("Pass: Stufe kaufen kostet 15.000 Coins", F.passStufe(p.bp.tok) == 1 and p.coins == P0.preis + 500, p.coins)
+	tu("pass", "f", 2)
+	tu("pass", "p", 1)
+	pruefe("Pass: Stufe 2 und die Pass+-Reihe sind noch zu", leer(p.bp.cf) and leer(p.bp.cp) and p.coins == P0.preis + 500)
+	tu("pass", "f", 1)
+	local r1 = F.passLohn("f", 1)
+	pruefe("Pass: Stufe 1 abholen gibt die Belohnung aus dem Spiel", p.bp.cf["1"] == true and r1.k == "c" and p.coins == P0.preis + 500 + r1.v, F.lohnText(r1))
+	tu("pass", "f", 1)
+	pruefe("Pass: dieselbe Stufe nicht zweimal", p.coins == P0.preis + 500 + r1.v)
+	local cVor = p.coins
+	tu("passPlus", "coin")
+	pruefe("Pass+: kostet 129.000 Coins", p.bp.own == true and p.coins == cVor - P0.preis, p.coins)
+	p.gems = P0.juwelen
+	tu("passPlus", "gem")
+	pruefe("Pass+: kein zweiter Kauf in derselben Saison", p.gems == P0.juwelen)
+	p.gems = P0.stufeJuwelen
+	tu("passStufe", "gem")
+	pruefe("Pass: Stufe kaufen kostet 30 Juwelen", F.passStufe(p.bp.tok) == 2 and p.gems == 0)
+	p.bp.tok = 5 * P0.punkte + 400
+	Spielstand.senden(ich)
+	pruefe("Pass: Stand beim Spieler (Stufe 5, Pass+)", profilLetzt.pass.stufe == 5 and profilLetzt.pass.own == true and profilLetzt.pass.tok == 5400)
+	tu("pass", "f", 0)
+	local alle = true
+	for n = 1, 5 do
+		if not p.bp.cf[tostring(n)] or not p.bp.cp[tostring(n)] then alle = false end
+	end
+	pruefe("Pass: „Alles abholen“ holt beide Reihen bis Stufe 5, nichts darüber", alle and p.bp.cf["6"] == nil and p.bp.cp["6"] == nil)
+	-- jede der 100 Belohnungen lässt sich gutschreiben und als Text zeigen
+	local gutA, gutB = true, 0
+	for n = 1, P0.stufen do
+		for _, spur in { "f", "p" } do
+			local r = F.passLohn(spur, n)
+			if not r or type(F.lohnText(r)) ~= "string" or #F.lohnText(r) < 3 or (r.k ~= "c" and r.k ~= "gem" and r.k ~= "box" and r.k ~= "tok") then gutA = false end
+			if r and r.statt then gutB += 1 end
+		end
+	end
+	pruefe("Pass: alle 100 Belohnungen sind Coins, Juwelen, Kisten oder Punkte", gutA, gutB .. " davon Ersatz (2.000 Coins) für Teile, die es hier nicht gibt")
+	p.bp.tok = P0.stufen * P0.punkte
+	p.coins = P0.stufePreis
+	tu("passStufe", "coin")
+	pruefe("Pass: über Stufe 50 geht nichts", p.coins == P0.stufePreis and F.passStufe(p.bp.tok + 5000) == 50)
+	M.zeitPlus = 31 * TAG
+	Spielstand.senden(ich)
+	pruefe("Neue Saison (neuer Monat): Pass beginnt bei 0, Pass+ ist weg", p.bp.tok == 0 and p.bp.own == false and leer(p.bp.cf) and profilLetzt.pass.s == "2027-01", profilLetzt.pass.s)
+	M.zeitPlus = 0
+	Spielstand.senden(ich)
+	-- Kisten
+	for _, art in { "b", "g", "m", "t" } do
+		p.boxes[art] = 1
+		kisteDa = nil
+		local cV, gV, tV, sV = p.coins, p.gems, p.bp.tok, 0
+		for _ in p.skins do sV += 1 end
+		tu("kiste", art)
+		local sN = 0
+		for _ in p.skins do sN += 1 end
+		local etwas = (p.coins - cV) + (p.gems - gV) + (p.bp.tok - tV) + (sN - sV)
+		pruefe("Kiste „" .. FD.KISTEN[art].n .. "“: geöffnet, Inhalt gutgeschrieben und beim Spieler gezeigt",
+			p.boxes[art] == 0 and kisteDa ~= nil and kisteDa.art == art and #kisteDa.inhalt >= 1 and etwas > 0 and Gui.kisteLetzte == kisteDa,
+			kisteDa and (#kisteDa.inhalt .. " Zeilen: " .. kisteDa.inhalt[1].text))
+		if art == "t" then
+			local leg, juw = false, false
+			for _, x in kisteDa.inhalt do
+				if x.selten == "l" then leg = true end
+			end
+			juw = p.gems > gV
+			pruefe("Titan-Kiste: ein legendärer Skin und Juwelen sind dabei", leg and juw and sN > sV, (p.gems - gV) .. " Juwelen")
+		end
+		kisteDa = nil
+		tu("kiste", art)
+		pruefe("Kiste „" .. FD.KISTEN[art].n .. "“: ohne Kiste lässt sich nichts öffnen", kisteDa == nil and p.boxes[art] == 0)
+	end
+	Gui.menu(true, "kisten")
+	fehlerZeigen("Reiter Kisten mit geöffneter Kiste")
+	-- 400 Kisten je Art: Anteile bleiben im Rahmen des Spiels (Plätze, Coins je Platz)
+	for _, art in { "b", "g", "m", "t" } do
+		local T = FD.KISTEN[art]
+		local gut, teile = true, 0
+		for _ = 1, 400 do
+			local coins = 0
+			local inhalt = F.kiste(art, function() return false end)
+			for _, r in inhalt do
+				if r.k == "c" then coins += r.v end
+				if r.k == "i" then
+					teile += 1
+					if D.SKINS[r.i + 1] == nil or D.SKINS[r.i + 1].bp then gut = false end
+				end
+			end
+			if coins > T.drops * T.coin[2] or #inhalt < 1 then gut = false end
+		end
+		local erwartet = T.drops * T.item + (if art == "t" then 1 else 0)
+		pruefe("400 × " .. T.n .. ": Coins im Rahmen, keine Prestige-Skins, Teile je Kiste passen", gut and teile / 400 > erwartet * 0.6 and teile / 400 < erwartet * 1.3,
+			string.format("%.2f Teile je Kiste (erwartet etwa %.2f)", teile / 400, erwartet))
+	end
+	p.coins, p.gems, p.boxes.t = FD.TITAN.coin + 7, FD.TITAN.gem + 3, 0
+	tu("titan", "coin")
+	tu("titan", "gem")
+	pruefe("Titan-Kiste kaufen: 60.000 Coins oder 250 Juwelen", p.boxes.t == 2 and p.coins == 7 and p.gems == 3)
+	tu("titan", "coin")
+	tu("titan", "gem")
+	pruefe("Titan-Kiste: ohne Geld kein Kauf", p.boxes.t == 2 and p.coins == 7 and p.gems == 3)
+	-- Angebote
+	Spielstand.senden(ich)
+	local an = profilLetzt.angebote
+	pruefe("Angebote: 3 verschiedene am Tag", #an == 3 and an[1].id ~= an[2].id and an[2].id ~= an[3].id and an[1].id ~= an[3].id, an[1].n .. ", " .. an[2].n .. ", " .. an[3].n)
+	local o = an[1]
+	local feld = if o.cost[1] == "gem" then "gems" else "coins"
+	p.coins, p.gems = 0, 0
+	tu("angebot", o.id)
+	pruefe("Angebot: ohne Geld kein Kauf", p.offB.l[o.id] == nil)
+	p[feld] = o.cost[2] * 2
+	local kV, tV = p.boxes.b + p.boxes.g + p.boxes.m, p.bp.tok
+	local andere = if feld == "gems" then "coins" else "gems"
+	tu("angebot", o.id)
+	local bekommen = (p.boxes.b + p.boxes.g + p.boxes.m - kV) + (p.bp.tok - tV) + p[andere]
+	pruefe("Angebot „" .. o.n .. "“: Preis abgezogen, Inhalt bekommen", p[feld] == o.cost[2] and bekommen > 0 and profilLetzt.angebote[1].gekauft == true, o.d)
+	tu("angebot", o.id)
+	pruefe("Angebot: nur einmal am Tag", p[feld] == o.cost[2])
+	tu("angebot", "gibtsnicht")
+	M.zeitPlus = TAG
+	Spielstand.senden(ich)
+	local frei = true
+	for _, x in profilLetzt.angebote do
+		if x.gekauft then frei = false end
+	end
+	pruefe("Angebote: am nächsten Tag wieder frei", frei)
+	M.zeitPlus = 0
+	-- Skin-Preise wie im Spiel
+	local si = 0
+	for i = 1, 43 do
+		if not p.skins[tostring(i)] and F.skinPreis(i) > 0 then si = i break end
+	end
+	p.coins = F.skinPreis(si) - 1
+	tu("skin", si)
+	local nicht = p.skins[tostring(si)] == nil
+	p.coins = F.skinPreis(si)
+	tu("skin", si)
+	pruefe("Skin kostet den Preis aus dem Spiel", nicht and p.skins[tostring(si)] == true and p.coins == 0 and p.skin == si, D.SKINS[si + 1].n .. ": " .. F.skinPreis(si) .. " Coins")
+	-- Level-Meilensteine: Level 10 gibt eine Große Kiste, jedes 5. Level einen Skin
+	p.pr = 0
+	p.xp = 0
+	for l = 1, 9 do p.xp += R.xpBedarf(l) end
+	p.xp -= 1
+	local gV, sV = p.boxes.g, 0
+	for _ in p.skins do sV += 1 end
+	local e4 = Spielstand.abrechnen(ich, { modus = "dm", k = 4, d = 400, hs = 1, bs = 2, t = 200, sieg = true, online = false })
+	local sN = 0
+	for _ in p.skins do sN += 1 end
+	pruefe("Level 10: Große Kiste und ein geschenkter Skin", e4.levelNach >= 10 and e4.levelVor == 9 and p.boxes.g >= gV + 1 and sN == sV + 1 and #e4.extras >= 2, table.concat(e4.extras, " | "))
+	pruefe("Gewertetes Match: Coins, Pass-Punkte und Medaille im Ergebnis", e4.zaehlt and e4.coins > 0 and e4.punkte == math.floor(e4.xp * P0.anteil + 0.5) and e4.medaille >= 1 and e4.medaille <= 4,
+		e4.xp .. " XP, " .. e4.coins .. " Coins, " .. e4.punkte .. " Pass-Punkte, Medaille " .. FD.MEDAILLE.name[e4.medaille])
+	-- Prestige
+	p.xp = R.xpMax() - 1
+	p.pr, p.prw = 0, {}
+	tu("prestige")
+	pruefe("Prestige: unter Level 100 nicht möglich", p.pr == 0 and p.xp == R.xpMax() - 1 and profilLetzt.prestigeGeht == false)
+	p.xp = R.xpMax()
+	Spielstand.senden(ich)
+	pruefe("Prestige: auf Level 100 angeboten", profilLetzt.prestigeGeht == true and profilLetzt.level == 100)
+	Gui.menu(true, "fortschritt")
+	fehlerZeigen("Reiter Profil mit Prestige-Angebot")
+	local jV, mV = p.gems, p.boxes.m
+	local rangPlus = if F.rangNr(101) > F.rangNr(100) then FD.RANG_JUWELEN else 0
+	tu("prestige")
+	local ps = F.prestigeSkin(1)
+	pruefe("Prestige 1: zurück auf Level 1, 50 Juwelen, Mega-Kiste und Prestige-Skin", p.pr == 1 and p.xp == 0 and p.gems == jV + 50 + rangPlus and p.boxes.m == mV + 1 and p.skins[tostring(ps)] == true and Spielstand.level(ich) == 101,
+		"Skin " .. D.SKINS[ps + 1].n .. ", Gesamtlevel " .. Spielstand.level(ich))
+	pruefe("Prestige: Rang und Anzeige hängen am Gesamtlevel", profilLetzt.gesamt == 101 and profilLetzt.level == 1 and profilLetzt.pr == 1 and profilLetzt.rang == R.rang(101).n, profilLetzt.rang)
+	tu("skin", ps)
+	tu("skin", F.prestigeSkin(2))
+	pruefe("Prestige-Skin: der eigene lässt sich wählen, ein fremder nicht kaufen", p.skin == ps and p.skins[tostring(F.prestigeSkin(2))] == nil)
+	-- dieselbe Stufe noch einmal (z. B. nach einem Fehler im Stand): keine zweite Belohnung
+	p.pr, p.xp = 0, R.xpMax()
+	jV, mV = p.gems, p.boxes.m
+	tu("prestige")
+	pruefe("Prestige: Belohnung einer Stufe nur einmal", p.pr == 1 and p.gems == jV + rangPlus and p.boxes.m == mV)
+	p.pr, p.xp = 9, R.xpMax()
+	jV = p.gems
+	local rang10 = if F.rangNr(1001) > F.rangNr(1000) then FD.RANG_JUWELEN else 0
+	tu("prestige")
+	pruefe("Prestige 10: 200 Juwelen", p.pr == 10 and p.gems == jV + 200 + rang10, p.gems - jV)
+	p.xp = R.xpMax()
+	tu("prestige")
+	pruefe("Prestige: nach Stufe 10 ist Schluss", p.pr == 10 and p.xp == R.xpMax() and profilLetzt.prestigeGeht == false)
+	-- XP über Level 100 werden zu Coins
+	local cV2 = p.coins
+	local b5 = F.belohnung({ modus = "dm", k = 4, d = 400, t = 200, sieg = true, online = false })
+	local e5 = Spielstand.abrechnen(ich, { modus = "dm", k = 4, d = 400, t = 200, sieg = true, online = false })
+	pruefe("Auf Level 100: XP werden zu Coins statt verloren zu gehen", p.xp == R.xpMax() and e5.coins == b5.coins + F.ueberlauf(b5.xp, b5.cf) and F.ueberlauf(b5.xp, b5.cf) > 0 and p.coins - cV2 >= e5.coins, e5.coins .. " Coins, davon " .. F.ueberlauf(b5.xp, b5.cf) .. " aus XP")
+	-- jeden Knopf der neuen Reiter einmal drücken, mit vollem Stand
+	p.coins, p.gems = 500000, 2000
+	p.boxes = { b = 2, g = 2, m = 2, t = 2 }
+	p.bp.tok = 12 * P0.punkte
+	Spielstand.senden(ich)
+	local dr = 0
+	local LEISTE = { ["Spielen"] = true, ["Arsenal"] = true, ["Skins"] = true, ["Aufgaben"] = true, ["Pass"] = true, ["Kisten"] = true, ["Profil"] = true, ["Code"] = true, ["✕ (M)"] = true }
+	local kistenVor = p.boxes.b + p.boxes.g + p.boxes.m
+	kisteDa = nil
+	for _, r in { "aufgaben", "pass", "kisten", "skins", "fortschritt" } do
+		Gui.menu(true, r)
+		-- nach jedem Druck baut sich die Seite neu: deshalb jedes Mal frisch suchen und den i-ten Knopf der Seite nehmen (ohne Reiter-Leiste)
+		for i = 1, 60 do
+			local nr, ziel = 0, nil
+			for _, k in pg:GetDescendants() do
+				if k.ClassName == "TextButton" and not rawget(k, "_weg") and not LEISTE[k.Text] then
+					nr += 1
+					if nr == i then ziel = k end
+				end
+			end
+			if not ziel then break end
+			ziel.Activated:Fire()
+			dr += 1
+		end
+		fehlerZeigen("Knöpfe im Reiter " .. r .. " (voller Stand)")
+	end
+	pruefe("Neue Reiter: Knöpfe gedrückt ohne Fehler, Käufe kommen an", dr > 40 and p.bp.own == true and p.coins < 500000 and kisteDa ~= nil and Gui.kisteLetzte == kisteDa and not leer(p.bp.cf),
+		dr .. " Knöpfe, Pass+ " .. tostring(p.bp.own) .. ", Coins " .. p.coins .. ", Kisten vorher " .. kistenVor .. ", Blechkisten jetzt " .. p.boxes.b)
+	-- alter Spielstand aus R-0.5 (ohne die neuen Felder) wird ergänzt, nichts geht verloren
+	M.lager["u1003"] = { v = 1, coins = 777, gems = 4, xp = 1234, wf = { blaster = true }, auf = {}, wp = { 1, 0, 0, 0, 0, 0, 0 }, weste = {}, helm = {}, skins = { ["0"] = true, ["3"] = true }, skin = 3,
+		st = { kills = 9, wins = 2, matches = 5, hs = 1, dmg = 900, zmK = 0, zmBest = 0, bestS = 3, tode = 4 }, ach = {}, dly = -1 }
+	local alt = M.spieler("Altstand", 1003)
+	game:GetService("Players").PlayerAdded:Fire(alt)
+	M.lauf(0.06)
+	fehlerZeigen("Alter Spielstand")
+	local pa = Spielstand.von(alt)
+	pruefe("Alter Spielstand: Coins, XP, Skins bleiben; Kisten, Pass, Aufgaben, Prestige kommen dazu",
+		pa ~= nil and pa.coins == 777 and pa.xp == 1234 and pa.skins["3"] == true and pa.st.kills == 9 and pa.boxes.b == 0 and pa.pr == 0 and pa.bp.tok == 0 and #pa.bpq.ids == 3 and #pa.bpw.ids == 3)
+	game:GetService("Players").PlayerRemoving:Fire(alt)
+	alt.Parent = nil
+	M.lauf(0.06)
+	fehlerZeigen("Alter Spielstand geht")
+	-- kaputte Felder im Stand werden repariert
+	M.lager["u1004"] = { coins = 50, xp = 0, boxes = { b = -3, g = "x" }, bp = "kaputt", bpq = { d = "x" }, pr = 99, offB = 5 }
+	local kap = M.spieler("Kaputt", 1004)
+	game:GetService("Players").PlayerAdded:Fire(kap)
+	M.lauf(0.06)
+	fehlerZeigen("Kaputter Spielstand")
+	local pk = Spielstand.von(kap)
+	pruefe("Kaputter Spielstand wird repariert", pk ~= nil and pk.boxes.b == 0 and pk.boxes.g == 0 and pk.pr == 10 and pk.bp.tok == 0 and type(pk.offB.l) == "table", pk and pk.pr)
+	game:GetService("Players").PlayerRemoving:Fire(kap)
+	kap.Parent = nil
+	M.lauf(0.06)
+	-- zurück auf einen normalen Stand für die Matches
+	p.xp, p.pr, p.skin = merk.xp, merk.pr, merk.skin
+	p.bp.tok, p.bp.cf, p.bp.cp = 0, {}, {}
+	p.st.matches = 0
+	Spielstand.senden(ich)
+	Gui.menu(true, "code")
+	fehlerZeigen("Fortschritt-Prüfungen Ende")
+	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+end
 -- Unsinn vom Spieler darf den Server nicht stören
-for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
+for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
 	Aktion:FireServer(x[1], x[2], x[3])
 end
 local Schuss = Netz.holen("Schuss")
@@ -1394,6 +1724,7 @@ end
 local anzahl = 0
 for _ in gespielt do anzahl += 1 end
 pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
+pruefe("Echte Matches bringen Fortschritt: Match-Zähler, Pass-Punkte, Ergebnis mit Medaille", p.st.matches > 0 and p.bp.tok > 0, p.st.matches .. " gewertete Matches, " .. p.bp.tok .. " Pass-Punkte")
 pruefe("Alle sieben Spielarten gespielt", anzahl == 7, anzahl .. " Spielarten in " .. matches .. " Matches")
 pruefe("Spieler trifft und erzielt Abschüsse (Schaden kommt beim Server an)", abschuesse > 0 and schadenSumme > 0, abschuesse .. " Abschüsse, " .. math.floor(schadenSumme) .. " Schaden")
 pruefe("Bots und Zombies hängen kaum fest (höchstens 1 Fall je 100 Lauf-Sekunden)", festFaelle <= math.max(2, laufSekunden / 100), festFaelle .. " Fälle in " .. laufSekunden .. " Lauf-Sekunden")
@@ -1423,6 +1754,11 @@ game:GetService("Players").PlayerAdded:Fire(wieder)
 M.lauf(1)
 fehlerZeigen("Wiederkommen")
 pruefe("Wiederkommen lädt den gespeicherten Stand", Spielstand.von(wieder) and Spielstand.von(wieder).xp == p.xp)
+do
+	local w = Spielstand.von(wieder)
+	pruefe("Wiederkommen: Kisten, Pass, Prestige und Aufgaben sind noch da", w and w.boxes.b == p.boxes.b and w.boxes.t == p.boxes.t and w.bp.tok == p.bp.tok and w.bp.own == p.bp.own and w.pr == p.pr and w.gems == p.gems and w.bpq.d == p.bpq.d,
+		w and (w.boxes.b .. " Blechkisten, " .. w.bp.tok .. " Pass-Punkte"))
+end
 
 -- 6) Alle Karten bauen, Start- und Randpunkte liegen im Feld
 local kartenOk, teile = true, 0

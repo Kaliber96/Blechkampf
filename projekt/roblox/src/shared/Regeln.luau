@@ -22,7 +22,8 @@ function R.xpMax(): number
 	for l = 1, R.MAXLEVEL - 1 do
 		s += R.xpBedarf(l)
 	end
-	return s
+	-- aufgerundet: Die Summe endet auf ,5 – gespeichert werden aber ganze XP, und Level 100 muss erreichbar sein
+	return math.ceil(s)
 end
 
 -- Level aus den gesammelten XP: Level, XP im Level, Bedarf fürs nächste
@@ -173,32 +174,6 @@ function R.schaden(s: Werte, abstand: number, kopf: boolean, kopfFaktor: number,
 	end
 	if kopf then dm *= kopfFaktor end
 	return dm * ruestung
-end
-
--- Belohnung am Matchende. st = {k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, zm Zombie-Modus, r Runden, rs Rundensiege in Klassik}
-function R.belohnung(st: any): { xp: number, coins: number, zaehlt: boolean, teile: { { any } } }
-	local teile = {}
-	local zm = st.zm == true
-	local min = math.max(0, st.t or 0) / 60
-	local zaehlt = (st.t or 0) >= R.MIN_SEK and ((st.k or 0) > 0 or (st.d or 0) >= 100 or (zm and (st.r or 0) > 0))
-	if (st.k or 0) > 0 then table.insert(teile, { "Abschüsse ×" .. st.k, st.k * (if zm then 6 else 35) }) end
-	if (st.hs or 0) > 0 then table.insert(teile, { "Kopfschüsse ×" .. st.hs, st.hs * (if zm then 2 else 10) }) end
-	if (st.d or 0) > 0 then
-		table.insert(teile, { "Schaden " .. math.floor(st.d + 0.5), math.floor((if zm then math.min(st.d / 80, (st.k or 0) * 6) else st.d / 12) + 0.5) })
-	end
-	if zm and (st.r or 0) > 0 then table.insert(teile, { "Runden überstanden ×" .. st.r, st.r * 40 }) end
-	if (st.rs or 0) > 0 then table.insert(teile, { "Rundensiege ×" .. st.rs, st.rs * 35 }) end
-	if not zm and (st.bs or 0) >= 3 then table.insert(teile, { "Beste Serie: " .. st.bs, math.min(200, (st.bs - 2) * 20) }) end
-	if st.sieg and zaehlt then table.insert(teile, { "Matchsieg", math.floor(150 * math.clamp(min / 3, 0.4, 1) + 0.5) }) end
-	local xp = 0
-	for _, t in teile do xp += t[2] end
-	xp = math.floor(xp * 1.3 + 0.5) -- online zählt 1,3-fach (Roblox ist immer online)
-	local coins = if zaehlt then math.floor(xp * 0.35 + (if st.sieg then 40 else 10) + 0.5) else 0
-	return { xp = xp, coins = coins, zaehlt = zaehlt, teile = teile }
-end
-
-function R.levelCoins(l: number): number
-	return 50 + l * 10
 end
 
 -- ---------- Raketenkrieg ----------

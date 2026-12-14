@@ -15,7 +15,7 @@ local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-0.5 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.6 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -485,26 +485,15 @@ local function matchEnde()
 		if p then
 			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else Z.sieger == k.name
 			local runden = math.max(0, Z.runde - 1)
-			local b = R.belohnung({ k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, sieg = sieg, zm = Z.modus == "zm", r = runden, rs = if Z.modus == "kl" then k.punkte else 0 })
-			local vor = R.level(p.xp)
-			local extra = Spielstand.xpGeben(sp, b.xp)
-			p.coins += b.coins
-			if b.zaehlt then
-				p.st.matches += 1
-				if sieg then p.st.wins += 1 end
+			local erg = Spielstand.abrechnen(sp, {
+				modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
+				r = if Z.modus == "zm" then runden elseif Z.modus == "kl" then k.punkte else 0,
+				rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
+			})
+			if erg then
+				erg.sieg, erg.k, erg.t = sieg, k.k, k.t
+				Z.ergebnis[sp] = erg
 			end
-			if Z.modus == "zm" then
-				p.st.zmK += k.k
-				p.st.zmBest = math.max(p.st.zmBest, runden)
-			else
-				p.st.kills += k.k
-				p.st.bestS = math.max(p.st.bestS, k.bs)
-			end
-			p.st.hs += k.hs
-			p.st.dmg += math.floor(k.d)
-			p.st.tode += k.t
-			Spielstand.erfolge(sp)
-			Z.ergebnis[sp] = { teile = b.teile, xp = b.xp, coins = b.coins + extra, zaehlt = b.zaehlt, sieg = sieg, k = k.k, t = k.t, levelVor = vor, levelNach = (R.level(p.xp)) }
 			Spielstand.senden(sp)
 			task.spawn(Spielstand.speichern, sp)
 		end

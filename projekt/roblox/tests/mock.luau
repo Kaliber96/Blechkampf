@@ -140,7 +140,7 @@ M.task = {
 		return coroutine.yield()
 	end,
 }
-M.os = { clock = function() return jetzt end, time = function() return 1797206400 + math.floor(jetzt) end } -- 14.12.2026
+M.os = { clock = function() return jetzt end, time = function() return 1797206400 + math.floor(jetzt) + (M.zeitPlus or 0) end } -- 14.12.2026
 M.warn = function(...)
 	local t = {}
 	for _, x in { ... } do table.insert(t, tostring(x)) end

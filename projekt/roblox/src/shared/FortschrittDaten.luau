@@ -1,0 +1,178 @@
+-- Erzeugt von tools/fortschritt.py aus Blechduell.html – nicht von Hand ändern.
+local F = {}
+F.TAGES = {
+	{t=0,k="matches",v=3,n="Spiele 3 Matches",tk=250,c=35},
+	{t=0,k="m_zm",v=1,n="Spiele eine Partie Zombies",tk=250,c=30},
+	{t=0,k="m_gg",v=1,n="Spiele ein Match Gun Game",tk=250,c=30},
+	{t=0,k="m_bz",v=1,n="Spiele ein Match Blitz",tk=250,c=30},
+	{t=0,k="m_tdm",v=1,n="Spiele ein Team-Deathmatch",tk=250,c=30},
+	{t=0,k="m_rounds",v=1,n="Spiele ein Match Klassik",tk=250,c=30},
+	{t=0,k="m_dm",v=1,n="Spiele ein Deathmatch",tk=250,g=1},
+	{t=1,k="kills",v=25,n="Erledige 25 Gegner",tk=350,c=60},
+	{t=1,k="dmg",v=6000,n="Mache 6.000 Schaden",tk=350,c=60},
+	{t=1,k="rw",v=6,n="Gewinne 6 Runden in Klassik",tk=350,g=2},
+	{t=1,k="zmK",v=40,n="Erledige 40 Zombies",tk=350,c=70},
+	{t=1,k="w_tdm",v=1,n="Gewinne ein Team-Deathmatch",tk=350,g=2},
+	{t=1,k="w_dm",v=1,n="Gewinne ein Deathmatch",tk=350,c=65},
+	{t=1,k="w_bz",v=1,n="Gewinne ein Match Blitz",tk=350,b="b"},
+	{t=2,k="wins",v=3,n="Gewinne 3 Matches",tk=500,c=120},
+	{t=2,k="onl",v=1,n="Spiele ein Match online mit echten Mitspielern",tk=500,c=100,g=3},
+	{t=2,k="w_gg",v=1,n="Gewinne ein Match Gun Game",tk=500,g=5},
+	{t=2,k="w_rounds",v=1,n="Gewinne ein Match Klassik",tk=500,c=120},
+	{t=2,k="zm8",v=1,n="Überstehe 8 Zombie-Runden in einer Partie",tk=500,c=60,b="b"},
+	{t=2,k="hardWins",v=1,n="Gewinne ein Match gegen schwere Bots",tk=500,c=130},
+} :: { any }
+F.WOCHEN = {
+	{t=0,k="matches",v=15,n="Spiele 15 Matches",tk=1000,c=600},
+	{t=0,k="m_zm",v=5,n="Spiele 5 Partien Zombies",tk=1000,c=500,g=3},
+	{t=0,k="m_bz",v=5,n="Spiele 5 Matches Blitz",tk=1000,c=600},
+	{t=0,k="m_gg",v=4,n="Spiele 4 Matches Gun Game",tk=1000,c=600},
+	{t=0,k="m_rounds",v=5,n="Spiele 5 Matches Klassik",tk=1000,c=600,b="b"},
+	{t=1,k="kills",v=300,n="Erledige 300 Gegner",tk=2000,c=1200},
+	{t=1,k="dmg",v=80000,n="Mache 80.000 Schaden",tk=2000,c=1200},
+	{t=1,k="zmK",v=300,n="Erledige 300 Zombies",tk=2000,c=1200},
+	{t=1,k="onl",v=5,n="Spiele 5 Matches online mit echten Mitspielern",tk=2000,c=1000,g=5},
+	{t=1,k="rw",v=40,n="Gewinne 40 Runden in Klassik",tk=2000,c=1000,g=6},
+	{t=1,k="m_tdm",v=5,n="Spiele 5 Team-Deathmatches",tk=2000,c=1200},
+	{t=2,k="wins",v=20,n="Gewinne 20 Matches",tk=3500,c=2500,b="g"},
+	{t=2,k="hardWins",v=5,n="Gewinne 5 Matches gegen schwere Bots",tk=3500,c=2200,g=6},
+	{t=2,k="w_rounds",v=5,n="Gewinne 5 Matches Klassik",tk=3500,c=2200,g=6},
+	{t=2,k="zm8",v=3,n="Überstehe in 3 Partien 8 Zombie-Runden",tk=3500,c=2000,b="g"},
+	{t=2,k="w_bz",v=5,n="Gewinne 5 Matches Blitz",tk=3500,c=2400},
+	{t=2,k="w_gg",v=4,n="Gewinne 4 Matches Gun Game",tk=3500,c=2200,g=6},
+	{t=2,k="w_tdm",v=4,n="Gewinne 4 Team-Deathmatches",tk=3500,c=2400},
+} :: { any }
+F.KISTEN = {b={n="Blechkiste",drops=2,item=0.12,coin={25,70},c1="#4aa8ff"},g={n="Große Kiste",drops=4,item=0.18,coin={40,110},c1="#c77dff"},m={n="Mega-Kiste",drops=7,item=0.26,coin={60,160},c1="#ffc23a"},t={n="Titan-Kiste",drops=10,item=0.6,coin={200,500},c1="#ff5a3a"}} :: { [string]: any }
+-- Seltenheit eines Teils aus der Kiste in Prozent: c gewöhnlich, u ungewöhnlich, r selten, e episch, l legendär
+F.KISTEN_TEIL = {t={c=0,u=0,r=10,e=50,l=40},m={c=28,u=30,r=24,e=12,l=6},g={c=40,u=30,r=18,e=9,l=3},b={c=52,u=28,r=14,e=5,l=1}} :: { [string]: any }
+F.KISTEN_PUNKTE = {t=2.4,m=1.6,g=1.25,b=1} :: { [string]: number } -- Pass-Punkte: 80–200 mal diesem Wert
+F.KISTEN_JUWEL = {b={0.03,2,5},g={0.06,4,10},m={0.12,8,20},t={1,20,45}} :: { [string]: any } -- Chance je Platz, von, bis
+F.TITAN = {gem=250,coin=60000}
+F.PASS = {preis=129000,juwelen=169,stufen=50,punkte=1000,stufePreis=15000,stufeJuwelen=30,ersatz=2000,anteil=0.6}
+F.PASS_FREI = {
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="box",b="b"},
+	{k="c",v=200},
+	{k="gem",v=5},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="box",b="g"},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="gem",v=5},
+	{k="box",b="b"},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="box",b="g"},
+	{k="gem",v=5},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="i",t="t",i={t="t",n="Glutspur"}},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="gem",v=5},
+	{k="c",v=120},
+	{k="box",b="g"},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="box",b="b"},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="box",b="g"},
+	{k="c",v=120},
+	{k="gem",v=5},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="box",b="b"},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="gem",v=5},
+	{k="box",b="m"},
+} :: { any }
+F.PASS_PLUS = {
+	{k="i",t="w",i={t="w",n="Pass-Chrom"}},
+	{k="c",v=1700},
+	{k="c",v=1800},
+	{k="c",v=1900},
+	{k="box",b="g"},
+	{k="gem",v=15},
+	{k="c",v=2100},
+	{k="c",v=2200},
+	{k="c",v=2300},
+	{k="i",t="t",i={t="t",n="Nordlicht"}},
+	{k="c",v=2500},
+	{k="box",b="g"},
+	{k="c",v=2700},
+	{k="c",v=2800},
+	{k="box",b="m"},
+	{k="c",v=2900},
+	{k="c",v=3000},
+	{k="gem",v=15},
+	{k="c",v=3200},
+	{k="i",t="w",i={t="w",n="Smaragd"}},
+	{k="c",v=3400},
+	{k="c",v=3500},
+	{k="c",v=3600},
+	{k="gem",v=15},
+	{k="i",t="d",i={t="d",n="Propeller"}},
+	{k="c",v=3800},
+	{k="c",v=3900},
+	{k="box",b="g"},
+	{k="c",v=4100},
+	{k="i",t="w",i={t="w",n="Obsidian"}},
+	{k="c",v=4300},
+	{k="c",v=4400},
+	{k="box",b="g"},
+	{k="c",v=4600},
+	{k="box",b="m"},
+	{k="gem",v=15},
+	{k="c",v=4800},
+	{k="c",v=4900},
+	{k="c",v=5000},
+	{k="i",t="t",i={t="t",n="Supernova"}},
+	{k="c",v=5200},
+	{k="box",b="g"},
+	{k="c",v=5400},
+	{k="c",v=5500},
+	{k="box",b="m"},
+	{k="c",v=5600},
+	{k="c",v=5700},
+	{k="box",b="g"},
+	{k="c",v=5900},
+	{k="i",t="w",i={t="w",n="Saison-Gold"}},
+} :: { any }
+F.ANGEBOTE = {
+	{id="kp",n="Kisten-Paket",d="3 Große Kisten",give={{"box","g",3}},cost={"gem",60},old=90,tag="−33 %"},
+	{id="md",n="Mega-Deal",d="2 Mega-Kisten + 25 Juwelen",give={{"box","m",2},{"gem",25}},cost={"coin",30000},tag="BESTER WERT"},
+	{id="ms",n="Münz-Sack",d="12.000 Münzen",give={{"coin",12000}},cost={"gem",80},tag="BELIEBT"},
+	{id="pb",n="Pass-Booster",d="3 Pass-Stufen sofort",give={{"tier",3}},cost={"coin",36000},old=45000,tag="−20 %"},
+	{id="jb",n="Juwelen-Truhe",d="60 Juwelen + 1 Mega-Kiste",give={{"gem",60},{"box","m",1}},cost={"coin",45000},tag="×2 WERT"},
+	{id="sb",n="Starter-Bündel",d="5 Blechkisten + 3.000 Münzen",give={{"box","b",5},{"coin",3000}},cost={"gem",25},tag="NUR HEUTE"},
+} :: { any }
+F.MIN_SEK = 60
+F.MEDAILLE = {name={"Bronze","Silber","Gold","Platin"},bonus={0,0.15,0.3,0.5},punkte={0,3,6,10},grenze={70,130,200},grenzeZm={110,180,260},grenzeRk={60,110,170}}
+F.COINF = 0.2
+F.ALLEIN = 0.5 -- Coins, wenn kein zweiter echter Spieler dabei ist
+F.RANG_COINS = {30,50,80,120,160,200,300,400,500,650,800,1000,1300,1700,5000} -- Coins beim Aufstieg in Rang 2 … 16
+F.RANG_JUWELEN = 25
+F.LEVEL_KISTE = {[10]={b="g"},[20]={b="g"},[25]={b="m"},[30]={b="g"},[40]={b="g"},[50]={b="m"},[60]={b="g"},[70]={b="g"},[75]={b="m"},[80]={b="g"},[90]={b="g"},[100]={b="m",g=50}} :: { [number]: any }
+F.PRESTIGE = {max=10,juwelen=50,juwelenMax=200,kiste="m"}
+F.SKIN_PREIS = {0,150,200,450,500,180,450,3500,1200,9000,1300,3800,10000,3200,500,550,200,4000,3600,12000,1500,11000,1300,220,450,3600,180,1300,200,500,220,1200,3800,160,1400,480,4000,10500,12500,15000,15000,16000,5200,14000,0,0,0,0,0,0,0,0,0,0}
+F.SKIN_SELTEN = {"","c","c","u","u","c","u","e","r","l","r","e","l","e","u","u","c","e","e","l","r","l","r","c","u","e","c","r","c","u","c","r","e","c","r","u","e","l","l","l","l","l","e","l","l","l","l","l","l","l","l","l","l","l"}
+-- Proben aus dem Original (Tag bzw. Woche → gezogene Aufgaben, Stellen ab 0): daran prüft der Test den Nachbau der Auswahl
+F.PROBE_TAGE = {{20801,{5,13,14}},{20802,{2,9,16}},{20836,{0,7,15}},{20850,{6,12,14}},{21000,{3,7,17}},{21007,{1,7,19}}}
+F.PROBE_WOCHEN = {{2970,{0,5,17}},{2971,{3,7,16}},{2975,{3,8,17}},{2990,{0,5,14}},{3000,{3,8,17}}}
+F.PROBE_ZM = {{1,37},{5,205},{8,352},{20,1120}}
+return F

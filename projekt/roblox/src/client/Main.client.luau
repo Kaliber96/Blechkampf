@@ -48,6 +48,12 @@ end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	Gui.profilNeu(p)
 end)
+Netz.holen("Kiste").OnClientEvent:Connect(function(k: any)
+	if type(k) == "table" and type(k.inhalt) == "table" then
+		Gui.kisteNeu(k)
+		Waffe.ton("knopf", 1.5, 0.6)
+	end
+end)
 Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any)
 	Gui.meldung(tostring(t), gut ~= false)
 	Waffe.ton("knopf", if gut ~= false then 1.2 else 0.7, 0.4)

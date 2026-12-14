@@ -1386,6 +1386,509 @@ return D
       </Item>
       <Item class="ModuleScript" referent="6">
         <Properties>
+          <string name="Name">Fortschritt</string>
+          <string name="Source"><![CDATA[--!strict
+-- Fortschritt wie im Browser-Spiel: Belohnung am Matchende, Medaillen, Tages- und Wochenaufgaben, Kisten, Blech-Pass, Prestige.
+-- Reine Rechenregeln ohne Roblox-Befehle – damit lassen sie sich außerhalb von Roblox prüfen (tests/regeln.test.luau).
+local D: any = require(script.Parent.Daten)
+local FD: any = require(script.Parent.FortschrittDaten)
+
+local F = {}
+F.D = FD
+
+local function runden(x: number): number
+	return math.floor(x + 0.5)
+end
+
+-- ---------- Auswahl der Aufgaben (dieselbe Rechnung wie qPick/wPick im Spiel) ----------
+-- Multiplikation zweier Zahlen auf 32 Bit (wie Math.imul … >>>0)
+local function mal32(a: number, b: number): number
+	local tief, hoch = a % 65536, math.floor(a / 65536)
+	return (tief * b + ((hoch * b) % 65536) * 65536) % 4294967296
+end
+local function streu(text: string): number
+	local h = 2166136261
+	for i = 1, #text do
+		h = mal32(bit32.bxor(h, string.byte(text, i)), 16777619)
+	end
+	return h
+end
+local function zufallAus(s: number): () -> number
+	return function(): number
+		s = (s * 1664525 + 1013904223) % 4294967296
+		return s / 4294967296
+	end
+end
+F.streu, F.zufallAus = streu, zufallAus
+
+local function mischung(stufe: number, durchgang: number, liste: { any }, marke: string): { number }
+	local L = {}
+	for i, q in liste do
+		if q.t == stufe then table.insert(L, i - 1) end
+	end
+	local r = zufallAus(streu(marke .. stufe .. "-" .. string.format("%d", durchgang)))
+	for a = #L - 1, 1, -1 do
+		local b = math.floor(r() * (a + 1))
+		L[a + 1], L[b + 1] = L[b + 1], L[a + 1]
+	end
+	return L
+end
+-- Reihenfolge eines Durchgangs; die erste Aufgabe darf nicht die letzte des vorigen sein (sonst käme sie zweimal hintereinander)
+local function durchgang(stufe: number, nr: number, liste: { any }, marke: string): { number }
+	local L, P = mischung(stufe, nr, liste, marke), mischung(stufe, nr - 1, liste, marke)
+	if #L > 1 and L[1] == P[#P] then L[1], L[2] = L[2], L[1] end
+	return L
+end
+-- Je Stufe (leicht, mittel, schwer) eine Aufgabe. Ergebnis: Stellen in der Liste, ab 0 gezählt wie im Spiel.
+function F.ziehen(nr: number, liste: { any }, marke: string): { number }
+	local ids = {}
+	for stufe = 0, 2 do
+		local n = 0
+		for _, q in liste do
+			if q.t == stufe then n += 1 end
+		end
+		if n > 0 then table.insert(ids, durchgang(stufe, math.floor(nr / n), liste, marke)[nr % n + 1]) end
+	end
+	return ids
+end
+function F.tagesAufgaben(tag: number): { number }
+	return F.ziehen(tag, FD.TAGES, "quest")
+end
+function F.wochenAufgaben(woche: number): { number }
+	return F.ziehen(woche, FD.WOCHEN, "woche")
+end
+-- Woche als fortlaufende Zahl, Wechsel am Montag (der 5.1.1970 war ein Montag)
+function F.wocheNr(tag: number): number
+	return math.floor((tag + 3) / 7)
+end
+
+-- ---------- Belohnung am Matchende (awardMatch) ----------
+function F.zmRunden(r: number): number
+	r = math.max(0, math.floor(r))
+	return 35 * r + r * (r + 1)
+end
+-- Medaille 1 Bronze … 4 Platin aus der Leistung je Minute
+function F.medaille(modus: string, leistung: number): number
+	local M = FD.MEDAILLE
+	local T = if modus == "zm" then M.grenzeZm elseif modus == "rk" then M.grenzeRk else M.grenze
+	return if leistung >= T[3] then 4 elseif leistung >= T[2] then 3 elseif leistung >= T[1] then 2 else 1
+end
+-- st = { modus, k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, r Zombie-Runden bzw. Rundensiege (Klassik),
+--        online (ein zweiter echter Spieler war dabei), rk = { rl gestartet, rs abgefangen, cd Basis-Schaden, bk Bauwerke, tw Sekunden am Funkturm } }
+function F.belohnung(st: any): any
+	local zm, rk = st.modus == "zm", st.rk
+	local k, d, hs, bs, r = st.k or 0, st.d or 0, st.hs or 0, st.bs or 0, st.r or 0
+	local sek = math.max(0, st.t or 0)
+	local min = sek / 60
+	local ziel = if rk then (rk.rl or 0) + (rk.rs or 0) + (rk.bk or 0) + (if (rk.cd or 0) >= 50 then 1 else 0) else 0
+	local zaehlt = sek >= FD.MIN_SEK and (k > 0 or d >= 100 or ziel > 0 or (zm and r > 0))
+	local mult, cf = if st.online then 1.3 else 1, if st.online then 1 else FD.ALLEIN
+	local teile: { { any } } = {}
+	local zeitXp = if zaehlt then runden(math.min(20, min) * 12) else 0
+	if zeitXp > 0 then table.insert(teile, { string.format("Einsatzzeit %d:%02d", math.floor(sek / 60), math.floor(sek % 60)), zeitXp }) end
+	table.insert(teile, { "Abschüsse ×" .. k, k * (if zm then 8 else 25) })
+	if hs > 0 then table.insert(teile, { "Kopfschüsse ×" .. hs, hs * (if zm then 4 else 15) }) end
+	if zm then
+		table.insert(teile, { "Überlebte Runden ×" .. r, F.zmRunden(r) })
+	else
+		table.insert(teile, { "Rundensiege ×" .. r, r * 35 })
+	end
+	table.insert(teile, { "Schaden " .. runden(d), runden(if zm then math.min(d / 80, k * 6) else d / 12) })
+	if rk then
+		if (rk.rl or 0) >= 1 then table.insert(teile, { "Raketen gestartet ×" .. rk.rl, math.min(rk.rl, 20) * 12 }) end
+		if (rk.rs or 0) >= 1 then table.insert(teile, { "Raketen abgefangen ×" .. rk.rs, math.min(rk.rs, 30) * 15 }) end
+		if (rk.cd or 0) >= 1 then table.insert(teile, { "Basis-Schaden " .. runden(rk.cd), runden(math.min(rk.cd, 6000) / 8) }) end
+		if (rk.bk or 0) >= 1 then table.insert(teile, { "Bauwerke zerstört ×" .. rk.bk, math.min(rk.bk, 25) * 30 }) end
+		if (rk.tw or 0) >= 1 then table.insert(teile, { "Funkturm gehalten " .. math.floor(rk.tw) .. " s", runden(math.min(rk.tw, 180) * 1.5) }) end
+	end
+	if not zm and bs >= 3 then table.insert(teile, { "Beste Serie: " .. bs, math.min(200, (bs - 2) * 20) }) end
+	if st.sieg and zaehlt then table.insert(teile, { "Matchsieg", runden(150 * math.clamp(min / 3, 0.4, 1)) }) end
+	local roh = 0
+	for i = #teile, 1, -1 do
+		if teile[i][2] == 0 and i > 1 then table.remove(teile, i) else roh += teile[i][2] end
+	end
+	local leistung = runden((roh - zeitXp) / math.max(2, min))
+	local med = if zaehlt then F.medaille(st.modus or "dm", leistung) else 0
+	local xp = runden(roh * mult)
+	local coins = if zaehlt then runden((xp * 0.35 + (if st.sieg then 40 else 10)) * FD.COINF * cf * (1 + (FD.MEDAILLE.bonus[med] or 0))) else 0
+	return { xp = xp, coins = coins, zaehlt = zaehlt, teile = teile, medaille = med, leistung = leistung, punkte = runden(xp * FD.PASS.anteil), cf = cf }
+end
+-- XP über dem Level-Deckel werden zu Coins
+function F.ueberlauf(xp: number, cf: number): number
+	return if xp > 0 then math.max(1, runden(xp * 0.1 * FD.COINF * cf)) else 0
+end
+function F.levelCoins(l: number, cf: number): number
+	return runden((50 + l * 10) * FD.COINF * cf)
+end
+-- Kiste am Matchende: Chance auf eine Blechkiste; jedes 10. gewertete Match eine Große Kiste
+function F.matchKiste(online: boolean, sieg: boolean, matches: number, zufall: number): string?
+	local kiste: string? = nil
+	if zufall < (if online then (if sieg then 1 else 0.35) else (if sieg then 0.4 else 0.1)) then kiste = "b" end
+	if matches % 10 == 0 then kiste = "g" end
+	return kiste
+end
+
+-- ---------- Skins als Teile für Kisten ----------
+function F.skinSelten(i: number): string
+	return FD.SKIN_SELTEN[i + 1] or ""
+end
+function F.skinPreis(i: number): number
+	return FD.SKIN_PREIS[i + 1] or 0
+end
+-- Prestige-Skin der Stufe k (die zehn letzten Skins der Liste, je Stufe einer)
+function F.prestigeSkin(k: number): number?
+	local n = 0
+	for i0, s in D.SKINS do
+		if s.bp then
+			n += 1
+			if n == k then return i0 - 1 end
+		end
+	end
+	return nil
+end
+
+-- ---------- Kisten (boxItem, boxTop, boxRoll) ----------
+local RANG = { c = 0, u = 1, r = 2, e = 3, l = 4 }
+local function teil(art: string, hat: (number) -> boolean, zufall: () -> number): any
+	local W = FD.KISTEN_TEIL[art]
+	local x, ra = zufall() * 100, "c"
+	for _, r in { "l", "e", "r", "u", "c" } do
+		if x < W[r] then
+			ra = r
+			break
+		end
+		x -= W[r]
+	end
+	local folge = { "l", "e", "r", "u", "c" }
+	local start = table.find(folge, ra) or 1
+	if art == "t" then
+		folge = { ra }
+		for _, r in { "l", "e", "r" } do
+			if r ~= ra then table.insert(folge, r) end
+		end
+		start = 1
+	end
+	for o = 0, #folge - 1 do
+		local rr = folge[(start - 1 + o) % #folge + 1]
+		local topf = {}
+		for i0, s in D.SKINS do
+			local i = i0 - 1
+			if i > 0 and not s.bp and F.skinSelten(i) == rr and not hat(i) then table.insert(topf, i) end
+		end
+		if #topf > 0 then return { k = "i", t = "s", i = topf[math.floor(zufall() * #topf) + 1] } end
+	end
+	return nil
+end
+-- Inhalt einer Kiste. hat(i) sagt, ob der Spieler Skin i schon besitzt. Ergebnis: Liste aus {k="c",v}, {k="tok",v}, {k="gem",v}, {k="i",t="s",i}
+function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?): { any }
+	local T = FD.KISTEN[art]
+	local z: () -> number = zufall or function(): number return math.random() end
+	local function von(a: number, b: number): number
+		return a + z() * (b - a)
+	end
+	local teile: { any } = {}
+	local coins, punkte, juwelen = 0, 0, 0
+	if art == "t" then
+		-- ein legendäres Teil ist sicher (solange es noch eines gibt)
+		local topf = {}
+		for i0, s in D.SKINS do
+			local i = i0 - 1
+			if i > 0 and not s.bp and F.skinSelten(i) == "l" and not hat(i) then table.insert(topf, i) end
+		end
+		if #topf > 0 then table.insert(teile, { k = "i", t = "s", i = topf[math.floor(z() * #topf) + 1] }) end
+	end
+	for _ = 1, T.drops do
+		local r = z()
+		local fertig = false
+		if r < T.item then
+			local x = teil(art, hat, z)
+			local doppelt = false
+			if x then
+				for _, o in teile do
+					if o.i == x.i then doppelt = true end
+				end
+			end
+			if x and not doppelt then
+				table.insert(teile, x)
+				fertig = true
+			elseif not x and art == "t" then
+				juwelen += runden(von(15, 30))
+				fertig = true
+			end
+		end
+		if not fertig then
+			if r < T.item + 0.15 then
+				punkte += runden(von(80, 200) * FD.KISTEN_PUNKTE[art] / 10) * 10
+			else
+				coins += runden(von(T.coin[1], T.coin[2]))
+			end
+		end
+	end
+	local J = FD.KISTEN_JUWEL[art]
+	local hatJuwel = z() < J[1] * T.drops
+	table.sort(teile, function(a: any, b: any) return (RANG[F.skinSelten(a.i)] :: number) < (RANG[F.skinSelten(b.i)] :: number) end)
+	local aus: { any } = {}
+	if coins > 0 then table.insert(aus, { k = "c", v = coins }) end
+	if punkte > 0 then table.insert(aus, { k = "tok", v = punkte }) end
+	if hatJuwel then table.insert(aus, { k = "gem", v = runden(von(J[2], J[3])) + juwelen }) end
+	for _, x in teile do table.insert(aus, x) end
+	return aus
+end
+
+-- ---------- Blech-Pass ----------
+function F.passStufe(punkte: number): number
+	return math.min(FD.PASS.stufen, math.floor(punkte / FD.PASS.punkte))
+end
+-- Belohnung einer Stufe. spur "f" = frei, "p" = Pass+. Teile, die es in der Roblox-Fassung nicht gibt (Waffenskins, Spuren, Tänze),
+-- werden wie im Spiel bei einem fehlenden Teil zu 2.000 Coins.
+function F.passLohn(spur: string, n: number): any
+	local r = (if spur == "f" then FD.PASS_FREI else FD.PASS_PLUS)[n]
+	if not r then return nil end
+	if r.k == "i" then return { k = "c", v = FD.PASS.ersatz, statt = r.i.n } end
+	return r
+end
+function F.lohnText(r: any): string
+	if r.k == "c" then return r.v .. " Coins" .. (if r.statt then " (statt „" .. r.statt .. "“)" else "") end
+	if r.k == "gem" then return r.v .. " Juwelen" end
+	if r.k == "tok" then return r.v .. " Pass-Punkte" end
+	if r.k == "box" then return FD.KISTEN[r.b].n end
+	if r.k == "i" then return "Skin „" .. D.SKINS[r.i + 1].n .. "“" end
+	return "?"
+end
+-- Saison = Kalendermonat
+function F.saison(unix: number): string
+	return os.date("!%Y-%m", unix) :: string
+end
+
+-- ---------- Angebote des Tages: 3 von 6, jeden Tag andere (im Spiel hängt die Auswahl am Datum als Text, hier an der Tagesnummer) ----------
+function F.angebote(tag: number): { any }
+	local r = zufallAus(streu("offer" .. string.format("%d", tag)))
+	local topf = table.clone(FD.ANGEBOTE)
+	local aus = {}
+	while #aus < 3 and #topf > 0 do
+		table.insert(aus, table.remove(topf, math.floor(r() * #topf) + 1))
+	end
+	return aus
+end
+-- Geschenk bei jedem 5. Level: einer der drei billigsten Skins, die man noch nicht hat
+function F.geschenk(hat: (number) -> boolean, zufall: number): number?
+	local c: { number } = {}
+	for i0, s in D.SKINS do
+		local i: number = i0 - 1
+		if i > 0 and not s.bp and not hat(i) then table.insert(c, i) end
+	end
+	if #c == 0 then return nil end
+	table.sort(c, function(x: number, y: number)
+		local px, py = F.skinPreis(x), F.skinPreis(y)
+		return if px == py then x < y else px < py
+	end)
+	return c[math.floor(zufall * math.min(3, #c)) + 1]
+end
+-- Rang als Nummer (1 = erster Rang) zum Gesamtlevel (Prestige × 100 + Level)
+function F.rangNr(gesamt: number): number
+	local nr = 1
+	for i, x in D.RAENGE do
+		if gesamt >= x.l then nr = i end
+	end
+	return nr
+end
+
+-- ---------- Prestige ----------
+function F.prestigeLohn(k: number): any
+	local P = FD.PRESTIGE
+	return { g = if k >= P.max then P.juwelenMax else P.juwelen, b = P.kiste, skin = F.prestigeSkin(k) }
+end
+
+return F
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">FortschrittDaten</string>
+          <string name="Source"><![CDATA[-- Erzeugt von tools/fortschritt.py aus Blechduell.html – nicht von Hand ändern.
+local F = {}
+F.TAGES = {
+	{t=0,k="matches",v=3,n="Spiele 3 Matches",tk=250,c=35},
+	{t=0,k="m_zm",v=1,n="Spiele eine Partie Zombies",tk=250,c=30},
+	{t=0,k="m_gg",v=1,n="Spiele ein Match Gun Game",tk=250,c=30},
+	{t=0,k="m_bz",v=1,n="Spiele ein Match Blitz",tk=250,c=30},
+	{t=0,k="m_tdm",v=1,n="Spiele ein Team-Deathmatch",tk=250,c=30},
+	{t=0,k="m_rounds",v=1,n="Spiele ein Match Klassik",tk=250,c=30},
+	{t=0,k="m_dm",v=1,n="Spiele ein Deathmatch",tk=250,g=1},
+	{t=1,k="kills",v=25,n="Erledige 25 Gegner",tk=350,c=60},
+	{t=1,k="dmg",v=6000,n="Mache 6.000 Schaden",tk=350,c=60},
+	{t=1,k="rw",v=6,n="Gewinne 6 Runden in Klassik",tk=350,g=2},
+	{t=1,k="zmK",v=40,n="Erledige 40 Zombies",tk=350,c=70},
+	{t=1,k="w_tdm",v=1,n="Gewinne ein Team-Deathmatch",tk=350,g=2},
+	{t=1,k="w_dm",v=1,n="Gewinne ein Deathmatch",tk=350,c=65},
+	{t=1,k="w_bz",v=1,n="Gewinne ein Match Blitz",tk=350,b="b"},
+	{t=2,k="wins",v=3,n="Gewinne 3 Matches",tk=500,c=120},
+	{t=2,k="onl",v=1,n="Spiele ein Match online mit echten Mitspielern",tk=500,c=100,g=3},
+	{t=2,k="w_gg",v=1,n="Gewinne ein Match Gun Game",tk=500,g=5},
+	{t=2,k="w_rounds",v=1,n="Gewinne ein Match Klassik",tk=500,c=120},
+	{t=2,k="zm8",v=1,n="Überstehe 8 Zombie-Runden in einer Partie",tk=500,c=60,b="b"},
+	{t=2,k="hardWins",v=1,n="Gewinne ein Match gegen schwere Bots",tk=500,c=130},
+} :: { any }
+F.WOCHEN = {
+	{t=0,k="matches",v=15,n="Spiele 15 Matches",tk=1000,c=600},
+	{t=0,k="m_zm",v=5,n="Spiele 5 Partien Zombies",tk=1000,c=500,g=3},
+	{t=0,k="m_bz",v=5,n="Spiele 5 Matches Blitz",tk=1000,c=600},
+	{t=0,k="m_gg",v=4,n="Spiele 4 Matches Gun Game",tk=1000,c=600},
+	{t=0,k="m_rounds",v=5,n="Spiele 5 Matches Klassik",tk=1000,c=600,b="b"},
+	{t=1,k="kills",v=300,n="Erledige 300 Gegner",tk=2000,c=1200},
+	{t=1,k="dmg",v=80000,n="Mache 80.000 Schaden",tk=2000,c=1200},
+	{t=1,k="zmK",v=300,n="Erledige 300 Zombies",tk=2000,c=1200},
+	{t=1,k="onl",v=5,n="Spiele 5 Matches online mit echten Mitspielern",tk=2000,c=1000,g=5},
+	{t=1,k="rw",v=40,n="Gewinne 40 Runden in Klassik",tk=2000,c=1000,g=6},
+	{t=1,k="m_tdm",v=5,n="Spiele 5 Team-Deathmatches",tk=2000,c=1200},
+	{t=2,k="wins",v=20,n="Gewinne 20 Matches",tk=3500,c=2500,b="g"},
+	{t=2,k="hardWins",v=5,n="Gewinne 5 Matches gegen schwere Bots",tk=3500,c=2200,g=6},
+	{t=2,k="w_rounds",v=5,n="Gewinne 5 Matches Klassik",tk=3500,c=2200,g=6},
+	{t=2,k="zm8",v=3,n="Überstehe in 3 Partien 8 Zombie-Runden",tk=3500,c=2000,b="g"},
+	{t=2,k="w_bz",v=5,n="Gewinne 5 Matches Blitz",tk=3500,c=2400},
+	{t=2,k="w_gg",v=4,n="Gewinne 4 Matches Gun Game",tk=3500,c=2200,g=6},
+	{t=2,k="w_tdm",v=4,n="Gewinne 4 Team-Deathmatches",tk=3500,c=2400},
+} :: { any }
+F.KISTEN = {b={n="Blechkiste",drops=2,item=0.12,coin={25,70},c1="#4aa8ff"},g={n="Große Kiste",drops=4,item=0.18,coin={40,110},c1="#c77dff"},m={n="Mega-Kiste",drops=7,item=0.26,coin={60,160},c1="#ffc23a"},t={n="Titan-Kiste",drops=10,item=0.6,coin={200,500},c1="#ff5a3a"}} :: { [string]: any }
+-- Seltenheit eines Teils aus der Kiste in Prozent: c gewöhnlich, u ungewöhnlich, r selten, e episch, l legendär
+F.KISTEN_TEIL = {t={c=0,u=0,r=10,e=50,l=40},m={c=28,u=30,r=24,e=12,l=6},g={c=40,u=30,r=18,e=9,l=3},b={c=52,u=28,r=14,e=5,l=1}} :: { [string]: any }
+F.KISTEN_PUNKTE = {t=2.4,m=1.6,g=1.25,b=1} :: { [string]: number } -- Pass-Punkte: 80–200 mal diesem Wert
+F.KISTEN_JUWEL = {b={0.03,2,5},g={0.06,4,10},m={0.12,8,20},t={1,20,45}} :: { [string]: any } -- Chance je Platz, von, bis
+F.TITAN = {gem=250,coin=60000}
+F.PASS = {preis=129000,juwelen=169,stufen=50,punkte=1000,stufePreis=15000,stufeJuwelen=30,ersatz=2000,anteil=0.6}
+F.PASS_FREI = {
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="box",b="b"},
+	{k="c",v=200},
+	{k="gem",v=5},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="box",b="g"},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="gem",v=5},
+	{k="box",b="b"},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="box",b="g"},
+	{k="gem",v=5},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="i",t="t",i={t="t",n="Glutspur"}},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="gem",v=5},
+	{k="c",v=120},
+	{k="box",b="g"},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="box",b="b"},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="box",b="g"},
+	{k="c",v=120},
+	{k="gem",v=5},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="box",b="b"},
+	{k="c",v=200},
+	{k="c",v=120},
+	{k="c",v=200},
+	{k="gem",v=5},
+	{k="box",b="m"},
+} :: { any }
+F.PASS_PLUS = {
+	{k="i",t="w",i={t="w",n="Pass-Chrom"}},
+	{k="c",v=1700},
+	{k="c",v=1800},
+	{k="c",v=1900},
+	{k="box",b="g"},
+	{k="gem",v=15},
+	{k="c",v=2100},
+	{k="c",v=2200},
+	{k="c",v=2300},
+	{k="i",t="t",i={t="t",n="Nordlicht"}},
+	{k="c",v=2500},
+	{k="box",b="g"},
+	{k="c",v=2700},
+	{k="c",v=2800},
+	{k="box",b="m"},
+	{k="c",v=2900},
+	{k="c",v=3000},
+	{k="gem",v=15},
+	{k="c",v=3200},
+	{k="i",t="w",i={t="w",n="Smaragd"}},
+	{k="c",v=3400},
+	{k="c",v=3500},
+	{k="c",v=3600},
+	{k="gem",v=15},
+	{k="i",t="d",i={t="d",n="Propeller"}},
+	{k="c",v=3800},
+	{k="c",v=3900},
+	{k="box",b="g"},
+	{k="c",v=4100},
+	{k="i",t="w",i={t="w",n="Obsidian"}},
+	{k="c",v=4300},
+	{k="c",v=4400},
+	{k="box",b="g"},
+	{k="c",v=4600},
+	{k="box",b="m"},
+	{k="gem",v=15},
+	{k="c",v=4800},
+	{k="c",v=4900},
+	{k="c",v=5000},
+	{k="i",t="t",i={t="t",n="Supernova"}},
+	{k="c",v=5200},
+	{k="box",b="g"},
+	{k="c",v=5400},
+	{k="c",v=5500},
+	{k="box",b="m"},
+	{k="c",v=5600},
+	{k="c",v=5700},
+	{k="box",b="g"},
+	{k="c",v=5900},
+	{k="i",t="w",i={t="w",n="Saison-Gold"}},
+} :: { any }
+F.ANGEBOTE = {
+	{id="kp",n="Kisten-Paket",d="3 Große Kisten",give={{"box","g",3}},cost={"gem",60},old=90,tag="−33 %"},
+	{id="md",n="Mega-Deal",d="2 Mega-Kisten + 25 Juwelen",give={{"box","m",2},{"gem",25}},cost={"coin",30000},tag="BESTER WERT"},
+	{id="ms",n="Münz-Sack",d="12.000 Münzen",give={{"coin",12000}},cost={"gem",80},tag="BELIEBT"},
+	{id="pb",n="Pass-Booster",d="3 Pass-Stufen sofort",give={{"tier",3}},cost={"coin",36000},old=45000,tag="−20 %"},
+	{id="jb",n="Juwelen-Truhe",d="60 Juwelen + 1 Mega-Kiste",give={{"gem",60},{"box","m",1}},cost={"coin",45000},tag="×2 WERT"},
+	{id="sb",n="Starter-Bündel",d="5 Blechkisten + 3.000 Münzen",give={{"box","b",5},{"coin",3000}},cost={"gem",25},tag="NUR HEUTE"},
+} :: { any }
+F.MIN_SEK = 60
+F.MEDAILLE = {name={"Bronze","Silber","Gold","Platin"},bonus={0,0.15,0.3,0.5},punkte={0,3,6,10},grenze={70,130,200},grenzeZm={110,180,260},grenzeRk={60,110,170}}
+F.COINF = 0.2
+F.ALLEIN = 0.5 -- Coins, wenn kein zweiter echter Spieler dabei ist
+F.RANG_COINS = {30,50,80,120,160,200,300,400,500,650,800,1000,1300,1700,5000} -- Coins beim Aufstieg in Rang 2 … 16
+F.RANG_JUWELEN = 25
+F.LEVEL_KISTE = {[10]={b="g"},[20]={b="g"},[25]={b="m"},[30]={b="g"},[40]={b="g"},[50]={b="m"},[60]={b="g"},[70]={b="g"},[75]={b="m"},[80]={b="g"},[90]={b="g"},[100]={b="m",g=50}} :: { [number]: any }
+F.PRESTIGE = {max=10,juwelen=50,juwelenMax=200,kiste="m"}
+F.SKIN_PREIS = {0,150,200,450,500,180,450,3500,1200,9000,1300,3800,10000,3200,500,550,200,4000,3600,12000,1500,11000,1300,220,450,3600,180,1300,200,500,220,1200,3800,160,1400,480,4000,10500,12500,15000,15000,16000,5200,14000,0,0,0,0,0,0,0,0,0,0}
+F.SKIN_SELTEN = {"","c","c","u","u","c","u","e","r","l","r","e","l","e","u","u","c","e","e","l","r","l","r","c","u","e","c","r","c","u","c","r","e","c","r","u","e","l","l","l","l","l","e","l","l","l","l","l","l","l","l","l","l","l"}
+-- Proben aus dem Original (Tag bzw. Woche → gezogene Aufgaben, Stellen ab 0): daran prüft der Test den Nachbau der Auswahl
+F.PROBE_TAGE = {{20801,{5,13,14}},{20802,{2,9,16}},{20836,{0,7,15}},{20850,{6,12,14}},{21000,{3,7,17}},{21007,{1,7,19}}}
+F.PROBE_WOCHEN = {{2970,{0,5,17}},{2971,{3,7,16}},{2975,{3,8,17}},{2990,{0,5,14}},{3000,{3,8,17}}}
+F.PROBE_ZM = {{1,37},{5,205},{8,352},{20,1120}}
+return F
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="8">
+        <Properties>
           <string name="Name">Netz</string>
           <string name="Source"><![CDATA[-- Leitungen zwischen Server und Spielern. Der Server legt sie an, die Spieler warten darauf.
 local RS = game:GetService("ReplicatedStorage")
@@ -1393,8 +1896,8 @@ local Run = game:GetService("RunService")
 
 local N = {}
 -- Schuss: Spieler → Server.  Aktion: Spieler → Server (kaufen, ausrüsten, Code, Abstimmung, nachladen).
--- Effekt, Stand, Profil, Waffe, Meldung: Server → Spieler.
-N.NAMEN = { "Schuss", "Aktion", "Effekt", "Stand", "Profil", "Waffe", "Meldung" }
+-- Effekt, Stand, Profil, Waffe, Meldung, Kiste (Inhalt einer geöffneten Kiste): Server → Spieler.
+N.NAMEN = { "Schuss", "Aktion", "Effekt", "Stand", "Profil", "Waffe", "Meldung", "Kiste" }
 
 function N.anlegen()
 	local f: Instance = RS:FindFirstChild("Netz") or Instance.new("Folder")
@@ -1421,7 +1924,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">PerkDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/perks.py aus Blechduell.html – nicht von Hand ändern.
@@ -1482,7 +1985,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">RaketenDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/raketen.py aus Blechduell.html – nicht von Hand ändern. Längen in Spiel-Einheiten (16 = 1 Stud).
@@ -1540,7 +2043,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Regeln</string>
           <string name="Source"><![CDATA[-- Spielregeln ohne Roblox-Befehle: Level, Rang, Daily-Code, Waffenwerte, Belohnung.
@@ -1567,7 +2070,8 @@ function R.xpMax(): number
 	for l = 1, R.MAXLEVEL - 1 do
 		s += R.xpBedarf(l)
 	end
-	return s
+	-- aufgerundet: Die Summe endet auf ,5 – gespeichert werden aber ganze XP, und Level 100 muss erreichbar sein
+	return math.ceil(s)
 end
 
 -- Level aus den gesammelten XP: Level, XP im Level, Bedarf fürs nächste
@@ -1720,32 +2224,6 @@ function R.schaden(s: Werte, abstand: number, kopf: boolean, kopfFaktor: number,
 	return dm * ruestung
 end
 
--- Belohnung am Matchende. st = {k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, zm Zombie-Modus, r Runden, rs Rundensiege in Klassik}
-function R.belohnung(st: any): { xp: number, coins: number, zaehlt: boolean, teile: { { any } } }
-	local teile = {}
-	local zm = st.zm == true
-	local min = math.max(0, st.t or 0) / 60
-	local zaehlt = (st.t or 0) >= R.MIN_SEK and ((st.k or 0) > 0 or (st.d or 0) >= 100 or (zm and (st.r or 0) > 0))
-	if (st.k or 0) > 0 then table.insert(teile, { "Abschüsse ×" .. st.k, st.k * (if zm then 6 else 35) }) end
-	if (st.hs or 0) > 0 then table.insert(teile, { "Kopfschüsse ×" .. st.hs, st.hs * (if zm then 2 else 10) }) end
-	if (st.d or 0) > 0 then
-		table.insert(teile, { "Schaden " .. math.floor(st.d + 0.5), math.floor((if zm then math.min(st.d / 80, (st.k or 0) * 6) else st.d / 12) + 0.5) })
-	end
-	if zm and (st.r or 0) > 0 then table.insert(teile, { "Runden überstanden ×" .. st.r, st.r * 40 }) end
-	if (st.rs or 0) > 0 then table.insert(teile, { "Rundensiege ×" .. st.rs, st.rs * 35 }) end
-	if not zm and (st.bs or 0) >= 3 then table.insert(teile, { "Beste Serie: " .. st.bs, math.min(200, (st.bs - 2) * 20) }) end
-	if st.sieg and zaehlt then table.insert(teile, { "Matchsieg", math.floor(150 * math.clamp(min / 3, 0.4, 1) + 0.5) }) end
-	local xp = 0
-	for _, t in teile do xp += t[2] end
-	xp = math.floor(xp * 1.3 + 0.5) -- online zählt 1,3-fach (Roblox ist immer online)
-	local coins = if zaehlt then math.floor(xp * 0.35 + (if st.sieg then 40 else 10) + 0.5) else 0
-	return { xp = xp, coins = coins, zaehlt = zaehlt, teile = teile }
-end
-
-function R.levelCoins(l: number): number
-	return 50 + l * 10
-end
-
 -- ---------- Raketenkrieg ----------
 R.RAK = RK
 -- Leben des Kerns: Teams zu zweit 5.000, zu dritt 7.500
@@ -1782,15 +2260,15 @@ return R
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="10">
+  <Item class="ServerScriptService" referent="12">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="11">
+    <Item class="Folder" referent="13">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Kampf</string>
           <string name="Source"><![CDATA[--!strict
@@ -2729,7 +3207,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">Karten</string>
           <string name="Source"><![CDATA[-- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
@@ -3144,7 +3622,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="14">
+      <Item class="Script" referent="16">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -3165,7 +3643,7 @@ local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-0.5 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.6 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -3635,26 +4113,15 @@ local function matchEnde()
 		if p then
 			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else Z.sieger == k.name
 			local runden = math.max(0, Z.runde - 1)
-			local b = R.belohnung({ k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, sieg = sieg, zm = Z.modus == "zm", r = runden, rs = if Z.modus == "kl" then k.punkte else 0 })
-			local vor = R.level(p.xp)
-			local extra = Spielstand.xpGeben(sp, b.xp)
-			p.coins += b.coins
-			if b.zaehlt then
-				p.st.matches += 1
-				if sieg then p.st.wins += 1 end
+			local erg = Spielstand.abrechnen(sp, {
+				modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
+				r = if Z.modus == "zm" then runden elseif Z.modus == "kl" then k.punkte else 0,
+				rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
+			})
+			if erg then
+				erg.sieg, erg.k, erg.t = sieg, k.k, k.t
+				Z.ergebnis[sp] = erg
 			end
-			if Z.modus == "zm" then
-				p.st.zmK += k.k
-				p.st.zmBest = math.max(p.st.zmBest, runden)
-			else
-				p.st.kills += k.k
-				p.st.bestS = math.max(p.st.bestS, k.bs)
-			end
-			p.st.hs += k.hs
-			p.st.dmg += math.floor(k.d)
-			p.st.tode += k.t
-			Spielstand.erfolge(sp)
-			Z.ergebnis[sp] = { teile = b.teile, xp = b.xp, coins = b.coins + extra, zaehlt = b.zaehlt, sieg = sieg, k = k.k, t = k.t, levelVor = vor, levelNach = (R.level(p.xp)) }
 			Spielstand.senden(sp)
 			task.spawn(Spielstand.speichern, sp)
 		end
@@ -3822,7 +4289,7 @@ print("[Blechduell] Server gestartet – " .. VERSION)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Raketen</string>
           <string name="Source"><![CDATA[--!strict
@@ -4393,6 +4860,7 @@ function RK.treffer(k: any, teil: Instance?, pos: Vector3, betrag: number, meldu
 					if r.hp <= 0 then
 						abgefangen(r, k)
 						RK.geben(k, RD.ABFANGEN, p)
+						k.rkAbgefangen = (k.rkAbgefangen or 0) + 1
 					end
 				end
 				return
@@ -4632,6 +5100,7 @@ RK.botPlan = botPlan
 -- Neuer Kämpfer (Spieler oder Bot): Start-Schrott und Zähler
 function RK.dazu(k: any)
 	k.schrott, k.schrottRest = RD.START, 0
+	k.rkGestartet, k.rkAbgefangen, k.rkSchaden, k.rkPunkte, k.rkBauten, k.rkTurm = 0, 0, 0, 0, 0, 0
 	k.rkWaffe, k.rkHeilAb = nil, 0
 	k.rk = { rolle = "def", rolleBis = 0, kaufAb = os.clock() + 2 + math.random() * 2, wp = nil, wunsch = nil, wunschSeit = 0, danach = nil }
 end
@@ -4727,7 +5196,11 @@ local function funkSchritt(dt: number)
 	if not T then return end
 	local n = { 0, 0 }
 	for _, k in Kampf.liste do
-		if imFunkkreis(k) and k.team ~= nil then n[k.team + 1] += 1 end
+		if imFunkkreis(k) and k.team ~= nil then
+			n[k.team + 1] += 1
+			-- Zeit am Funkturm, solange er dem eigenen Team gehört (zählt am Matchende)
+			if T.o == k.team then k.rkTurm = (k.rkTurm or 0) + dt end
+		end
 	end
 	local drin = (if n[1] > 0 then 1 else 0) + (if n[2] > 0 then 1 else 0)
 	T.umkaempft = drin > 1
@@ -4994,7 +5467,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">Spielstand</string>
           <string name="Source"><![CDATA[--!nolint ImplicitReturn
@@ -5005,6 +5478,8 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
+local F = require(RS.Shared.Fortschritt)
+local FD: any = F.D
 local Netz = require(RS.Shared.Netz)
 
 local S = {}
@@ -5029,6 +5504,12 @@ local function neu()
 		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0,
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0 },
 		ach = {}, dly = -1,
+		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
+		boxes = { b = 0, g = 0, m = 0, t = 0 },
+		bp = { s = "", own = false, tok = 0, cf = {}, cp = {} },
+		bpq = { d = -1, ids = {}, b = {}, done = {} },
+		bpw = { w = -1, ids = {}, b = {}, done = {} },
+		pr = 0, prw = {}, offB = { d = -1, l = {} },
 	}
 end
 
@@ -5041,6 +5522,16 @@ local function flicken(p: any)
 	for k, v in n.st do
 		if type(p.st[k]) ~= "number" then p.st[k] = v end
 	end
+	-- verschachtelte Felder: fehlt etwas oder hat es die falsche Art, gilt der Startwert
+	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB" } do
+		for k, v in n[feld] do
+			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
+		end
+	end
+	for _, k in { "b", "g", "m", "t" } do p.boxes[k] = math.max(0, math.floor(p.boxes[k])) end
+	p.bp.tok = math.max(0, math.floor(p.bp.tok))
+	p.pr = math.clamp(math.floor(p.pr), 0, FD.PRESTIGE.max)
+	p.gems = math.max(0, math.floor(p.gems))
 	p.wf.blaster = true
 	p.skins["0"] = true
 	p.coins = math.max(0, math.floor(p.coins))
@@ -5087,20 +5578,142 @@ function S.von(sp: Player)
 	return staende[sp]
 end
 
+-- Gesamtlevel = Prestige × 100 + Level: daran hängen Rang und Daily-Code (wie im Browser-Spiel)
+local function gesamtLevel(p: any): number
+	return (p.pr or 0) * 100 + (R.level(p.xp))
+end
+
+-- Level für Sperren (Waffen, Aufsätze, Daily-Code): das Gesamtlevel, damit nach einem Prestige nichts wieder zugeht
 function S.level(sp: Player): number
 	local p = staende[sp]
-	return if p then (R.level(p.xp)) else 1
+	return if p then gesamtLevel(p) else 1
+end
+
+S.gesamtLevel = gesamtLevel
+
+local function zaehl(p: any, k: string, v: number)
+	p.st[k] = (p.st[k] or 0) + v
+end
+
+-- Blech-Pass: jede Saison (Kalendermonat) beginnt bei 0
+local function pass(p: any): any
+	local s = F.saison(os.time())
+	if p.bp.s ~= s then p.bp = { s = s, own = false, tok = 0, cf = {}, cp = {} } end
+	return p.bp
+end
+local function passPunkte(p: any, v: number): number
+	local B = pass(p)
+	local vor = F.passStufe(B.tok)
+	B.tok += math.max(0, math.floor(v))
+	return F.passStufe(B.tok) - vor
+end
+
+-- Aufgaben, die es in der Roblox-Fassung nicht geben kann (Bots haben hier keine wählbare Stärke): Es rückt die nächste derselben Stufe nach.
+local GEHT_NICHT = { hardWins = true }
+local function spielbar(ids: { number }, liste: { any }): { number }
+	local aus = {}
+	for _, i in ids do
+		local n = 0
+		while GEHT_NICHT[liste[i + 1].k] and n < #liste do
+			local stufe = liste[i + 1].t
+			repeat i = (i + 1) % #liste until liste[i + 1].t == stufe
+			n += 1
+		end
+		table.insert(aus, i)
+	end
+	return aus
+end
+-- Tages- und Wochenaufgaben auf den heutigen Stand bringen (Wechsel um 0 Uhr Weltzeit bzw. Montag)
+local function aufgaben(p: any)
+	local tag = R.tagNr(os.time())
+	if p.bpq.d ~= tag then
+		local b = {}
+		for _, q in FD.TAGES do b[q.k] = p.st[q.k] or 0 end
+		p.bpq = { d = tag, ids = spielbar(F.tagesAufgaben(tag), FD.TAGES), b = b, done = {} }
+	end
+	local w = F.wocheNr(tag)
+	if p.bpw.w ~= w then
+		local b = {}
+		for _, q in FD.WOCHEN do b[q.k] = p.st[q.k] or 0 end
+		p.bpw = { w = w, ids = spielbar(F.wochenAufgaben(w), FD.WOCHEN), b = b, done = {} }
+	end
+end
+local function aufgabeStand(p: any, Q: any, q: any): number
+	return math.clamp((p.st[q.k] or 0) - (Q.b[q.k] or 0), 0, q.v)
+end
+local function hatSkin(p: any): (number) -> boolean
+	return function(i: number): boolean
+		return p.skins[tostring(i)] == true
+	end
+end
+-- Eine Belohnung gutschreiben (Coins, Juwelen, Pass-Punkte, Kiste, Skin)
+local function geben(p: any, r: any)
+	if r.k == "c" then
+		p.coins += r.v
+	elseif r.k == "gem" then
+		p.gems += r.v
+	elseif r.k == "tok" then
+		passPunkte(p, r.v)
+	elseif r.k == "box" then
+		p.boxes[r.b] += (r.n or 1)
+	elseif r.k == "i" then
+		p.skins[tostring(r.i)] = true
+	end
+end
+local function aufgabenLohn(q: any): string
+	local a = {}
+	if q.c then table.insert(a, q.c .. " Coins") end
+	if q.g then table.insert(a, q.g .. " Juwelen") end
+	if q.b then table.insert(a, FD.KISTEN[q.b].n) end
+	return table.concat(a, " + ")
+end
+-- Erledigte Aufgaben auszahlen – jede genau einmal. Ergebnis: Liste der Namen (für die Anzeige am Matchende)
+local function aufgabenPruefen(p: any): { string }
+	aufgaben(p)
+	local fertig = {}
+	for _, x in { { p.bpq, FD.TAGES, "" }, { p.bpw, FD.WOCHEN, "Woche: " } } do
+		local Q, liste = x[1], x[2]
+		for _, i in Q.ids do
+			local q = liste[i + 1]
+			if q and not Q.done[tostring(i)] and aufgabeStand(p, Q, q) >= q.v then
+				Q.done[tostring(i)] = true
+				passPunkte(p, q.tk)
+				if q.c then p.coins += q.c end
+				if q.g then p.gems += q.g end
+				if q.b then p.boxes[q.b] += 1 end
+				table.insert(fertig, x[3] .. q.n .. "  (+" .. aufgabenLohn(q) .. ")")
+			end
+		end
+	end
+	return fertig
 end
 
 -- Sicht des Spielers auf seinen Stand (alles, was das Menü braucht)
 function S.senden(sp: Player)
 	local p = staende[sp]
 	if not p then return end
+	aufgaben(p)
+	local B = pass(p)
 	local l, cur, need = R.level(p.xp)
+	local gl = gesamtLevel(p)
+	local liste = {}
+	for _, x in { { p.bpq, FD.TAGES, false }, { p.bpw, FD.WOCHEN, true } } do
+		for _, i in x[1].ids do
+			local q = x[2][i + 1]
+			if q then table.insert(liste, { n = q.n, v = q.v, ist = aufgabeStand(p, x[1], q), fertig = x[1].done[tostring(i)] == true, lohn = aufgabenLohn(q), punkte = q.tk, woche = x[3], stufe = q.t }) end
+		end
+	end
+	local tag = R.tagNr(os.time())
+	local angebote = {}
+	for _, o in F.angebote(tag) do
+		table.insert(angebote, { id = o.id, n = o.n, d = o.d, cost = o.cost, old = o.old, tag = o.tag, gekauft = p.offB.d == tag and p.offB.l[o.id] == true })
+	end
 	Netz.holen("Profil"):FireClient(sp, {
-		coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(l).n, rangFarbe = R.rang(l).c,
+		coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, st = p.st, ach = p.ach,
-		daily = if l >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
+		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
+		boxes = p.boxes, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
+		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
 	})
 end
 
@@ -5112,7 +5725,7 @@ end
 function S.erfolge(sp: Player)
 	local p = staende[sp]
 	if not p then return end
-	local l = R.level(p.xp)
+	local l = (p.pr or 0) * 100 + (R.level(p.xp))
 	for _, a in D.ERFOLGE do
 		if not p.ach[a.id] then
 			local wert = if a.k == "lvl" then l else (p.st[a.k] or 0)
@@ -5126,20 +5739,75 @@ function S.erfolge(sp: Player)
 	end
 end
 
--- XP gutschreiben; Level-Aufstiege geben Coins wie im Browser-Spiel
-function S.xpGeben(sp: Player, xp: number): number
+-- Matchende: XP, Coins, Medaille, Level-Aufstiege mit Meilensteinen, Rang, Pass-Punkte, Aufgaben, Kiste – alles wie awardMatch im Browser-Spiel.
+-- e = { modus (dm, tdm, gg, bz, kl, rk, zm), k, d, hs, bs, t Sekunden, tode, sieg, r Zombie-Runden bzw. Rundensiege, online, rk = {…} }
+local SPIELART = { dm = "dm", tdm = "tdm", gg = "gg", bz = "bz", kl = "rounds", rk = "rak", zm = "zm" }
+function S.abrechnen(sp: Player, e: any): any
 	local p = staende[sp]
-	if not p then return 0 end
-	local vor = R.level(p.xp)
-	p.xp = math.min(R.xpMax(), p.xp + math.max(0, math.floor(xp)))
-	local nach = R.level(p.xp)
-	local extra = 0
-	for l = vor + 1, nach do
-		extra += R.levelCoins(l)
+	if not p then return nil end
+	aufgaben(p)
+	local zm = e.modus == "zm"
+	local gk = SPIELART[e.modus] or "dm"
+	local b = F.belohnung(e)
+	local rangVor, levelVor = F.rangNr(gesamtLevel(p)), (R.level(p.xp))
+	local ueber = math.max(0, b.xp - math.max(0, R.xpMax() - p.xp))
+	p.xp = math.min(R.xpMax(), p.xp + b.xp)
+	local coins = b.coins + F.ueberlauf(ueber, b.cf)
+	local levelNach = (R.level(p.xp))
+	local extras: { string } = {}
+	for l = levelVor + 1, levelNach do
+		coins += F.levelCoins(l, b.cf)
+		local m = FD.LEVEL_KISTE[l]
+		if m then
+			p.boxes[m.b] += 1
+			if m.g then p.gems += m.g end
+			table.insert(extras, "Level " .. l .. ": " .. FD.KISTEN[m.b].n .. (if m.g then " + " .. m.g .. " Juwelen" else ""))
+		end
+		if l % 5 == 0 then
+			local g = F.geschenk(hatSkin(p), math.random())
+			if g then
+				p.skins[tostring(g)] = true
+				table.insert(extras, "Level " .. l .. ": Skin „" .. D.SKINS[g + 1].n .. "“ geschenkt")
+			end
+		end
 	end
-	p.coins += extra
-	if nach > vor then sagen(sp, "Level " .. nach .. " erreicht!  (+" .. extra .. " Coins)") end
-	return extra
+	local rangNach = F.rangNr(gesamtLevel(p))
+	if rangNach > rangVor then
+		coins += FD.RANG_COINS[rangNach - 1] or 0
+		p.gems += FD.RANG_JUWELEN
+		table.insert(extras, "Neuer Rang: " .. D.RAENGE[rangNach].n .. "  (+" .. (FD.RANG_COINS[rangNach - 1] or 0) .. " Coins, +" .. FD.RANG_JUWELEN .. " Juwelen)")
+	end
+	if b.zaehlt then zaehl(p, "matches", 1) end
+	zaehl(p, "tode", e.tode or 0)
+	zaehl(p, "kills", e.k or 0)
+	zaehl(p, "dmg", math.floor((e.d or 0) + 0.5))
+	zaehl(p, "hs", e.hs or 0)
+	p.st.bestS = math.max(p.st.bestS or 0, e.bs or 0)
+	if zm then
+		zaehl(p, "zmK", e.k or 0)
+		p.st.zmBest = math.max(p.st.zmBest or 0, e.r or 0)
+	end
+	if gk == "rounds" then zaehl(p, "rw", e.r or 0) end
+	if b.zaehlt then
+		if e.sieg then zaehl(p, "wins", 1) end
+		zaehl(p, "m_" .. tostring(gk), 1)
+		if e.sieg and not zm then zaehl(p, "w_" .. tostring(gk), 1) end
+		if zm and (e.r or 0) >= 8 then zaehl(p, "zm8", 1) end
+		if e.online then zaehl(p, "onl", 1) end
+		zaehl(p, "md_" .. b.medaille, 1)
+	end
+	p.coins += coins
+	local stufen = passPunkte(p, b.punkte)
+	local erledigt = aufgabenPruefen(p)
+	local kiste: string? = nil
+	if b.zaehlt then
+		kiste = F.matchKiste(e.online == true, e.sieg == true, p.st.matches, math.random())
+		if kiste then p.boxes[kiste] += 1 end
+	end
+	S.erfolge(sp)
+	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
+	return { teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
+		kiste = kiste, aufgaben = erledigt, extras = extras, levelVor = levelVor, levelNach = levelNach }
 end
 
 local AKTION = {}
@@ -5208,14 +5876,15 @@ function AKTION.helm(sp: any, p: any, stufe: any)
 	if type(stufe) == "number" then schutz(sp, p, D.HELM, "helm", 7, stufe, "Helm") end
 end
 
--- Skins: Preis steigt mit der Stelle in der Liste (200 bis 5.000 Coins). Prestige-Skins gibt es hier nicht.
+-- Skins: Preise wie im Browser-Spiel. Prestige-Skins gibt es nur über das Prestige.
 function S.skinPreis(i: number): number
-	return if i == 0 then 0 else math.min(5000, 200 + i * 120)
+	return F.skinPreis(i)
 end
 
 function AKTION.skin(sp: any, p: any, i: any)
 	local s = type(i) == "number" and D.SKINS[i + 1]
-	if not s or s.bp then return end
+	if not s then return end
+	if s.bp and not p.skins[tostring(i)] then return sagen(sp, "Diesen Skin gibt es nur über das Prestige.", false) end
 	if not p.skins[tostring(i)] then
 		local preis = S.skinPreis(i)
 		if p.coins < preis then return sagen(sp, "Zu wenig Coins (" .. preis .. " nötig).", false) end
@@ -5224,6 +5893,150 @@ function AKTION.skin(sp: any, p: any, i: any)
 		sagen(sp, "Skin „" .. s.n .. "“ gekauft.")
 	end
 	p.skin = i
+end
+
+-- ---------- Kisten ----------
+function AKTION.kiste(sp: any, p: any, art: any)
+	local T = type(art) == "string" and FD.KISTEN[art]
+	if not T then return end
+	if (p.boxes[art] or 0) < 1 then return sagen(sp, "Du hast keine " .. T.n .. ".", false) end
+	p.boxes[art] -= 1
+	local inhalt = F.kiste(art, hatSkin(p))
+	local zeilen = {}
+	for _, r in inhalt do
+		geben(p, r)
+		table.insert(zeilen, { text = F.lohnText(r), selten = if r.k == "i" then F.skinSelten(r.i) elseif r.k == "gem" then "r" else "c" })
+	end
+	Netz.holen("Kiste"):FireClient(sp, { art = art, name = T.n, inhalt = zeilen })
+end
+
+function AKTION.titan(sp: any, p: any, wie: any)
+	local T = FD.TITAN
+	if wie == "gem" then
+		if p.gems < T.gem then return sagen(sp, "Zu wenig Juwelen (" .. T.gem .. " nötig).", false) end
+		p.gems -= T.gem
+	elseif wie == "coin" then
+		if p.coins < T.coin then return sagen(sp, "Zu wenig Coins (" .. T.coin .. " nötig).", false) end
+		p.coins -= T.coin
+	else
+		return
+	end
+	p.boxes.t += 1
+	sagen(sp, "Titan-Kiste gekauft.")
+end
+
+-- ---------- Angebote des Tages (jedes einmal pro Tag) ----------
+function AKTION.angebot(sp: any, p: any, id: any)
+	local tag = R.tagNr(os.time())
+	local o: any = nil
+	for _, x in F.angebote(tag) do
+		if x.id == id then o = x end
+	end
+	if not o then return end
+	if p.offB.d ~= tag then p.offB = { d = tag, l = {} } end
+	if p.offB.l[o.id] then return sagen(sp, "Dieses Angebot hast du heute schon gekauft.", false) end
+	local feld = if o.cost[1] == "gem" then "gems" else "coins"
+	if p[feld] < o.cost[2] then return sagen(sp, "Zu wenig " .. (if feld == "gems" then "Juwelen" else "Coins") .. " (" .. o.cost[2] .. " nötig).", false) end
+	p[feld] -= o.cost[2]
+	p.offB.l[o.id] = true
+	for _, g in o.give do
+		if g[1] == "box" then
+			p.boxes[g[2]] += g[3]
+		elseif g[1] == "gem" then
+			p.gems += g[2]
+		elseif g[1] == "coin" then
+			p.coins += g[2]
+		elseif g[1] == "tier" then
+			passPunkte(p, g[2] * FD.PASS.punkte)
+		end
+	end
+	sagen(sp, o.n .. " gekauft: " .. o.d)
+end
+
+-- ---------- Blech-Pass ----------
+local function passNehmen(p: any, spur: string, n: number): any
+	local B = pass(p)
+	local weg = if spur == "f" then B.cf else B.cp
+	if n < 1 or n > F.passStufe(B.tok) or weg[tostring(n)] or (spur == "p" and not B.own) then return nil end
+	local r = F.passLohn(spur, n)
+	if not r then return nil end
+	weg[tostring(n)] = true
+	geben(p, r)
+	return r
+end
+-- Eine Stufe abholen (n ≥ 1) oder alles, was bereitliegt (n = 0)
+function AKTION.pass(sp: any, p: any, spur: any, n: any)
+	if type(n) ~= "number" then return end
+	if n == 0 then
+		local zahl = 0
+		for k = 1, F.passStufe(pass(p).tok) do
+			if passNehmen(p, "f", k) then zahl += 1 end
+			if passNehmen(p, "p", k) then zahl += 1 end
+		end
+		return sagen(sp, if zahl > 0 then zahl .. " Belohnungen aus dem Blech-Pass abgeholt." else "Im Blech-Pass liegt gerade nichts bereit.", zahl > 0)
+	end
+	if spur ~= "f" and spur ~= "p" then return end
+	if spur == "p" and not pass(p).own then return sagen(sp, "Diese Reihe gehört zum Pass+.", false) end
+	local r = passNehmen(p, spur, n)
+	if r then sagen(sp, "Blech-Pass Stufe " .. n .. ": " .. F.lohnText(r)) end
+end
+
+-- Pass+ kaufen – mit Coins oder Juwelen aus dem Spiel, nie mit echtem Geld
+function AKTION.passPlus(sp: any, p: any, wie: any)
+	local B = pass(p)
+	if B.own then return sagen(sp, "Den Pass+ hast du in dieser Saison schon.", false) end
+	if wie == "gem" then
+		if p.gems < FD.PASS.juwelen then return sagen(sp, "Zu wenig Juwelen (" .. FD.PASS.juwelen .. " nötig).", false) end
+		p.gems -= FD.PASS.juwelen
+	elseif wie == "coin" then
+		if p.coins < FD.PASS.preis then return sagen(sp, "Zu wenig Coins (" .. FD.PASS.preis .. " nötig).", false) end
+		p.coins -= FD.PASS.preis
+	else
+		return
+	end
+	B.own = true
+	sagen(sp, "Pass+ freigeschaltet – die zweite Reihe gehört jetzt dir.")
+end
+
+function AKTION.passStufe(sp: any, p: any, wie: any)
+	local B = pass(p)
+	if F.passStufe(B.tok) >= FD.PASS.stufen then return sagen(sp, "Du hast schon die höchste Stufe.", false) end
+	if wie == "gem" then
+		if p.gems < FD.PASS.stufeJuwelen then return sagen(sp, "Zu wenig Juwelen (" .. FD.PASS.stufeJuwelen .. " nötig).", false) end
+		p.gems -= FD.PASS.stufeJuwelen
+	elseif wie == "coin" then
+		if p.coins < FD.PASS.stufePreis then return sagen(sp, "Zu wenig Coins (" .. FD.PASS.stufePreis .. " nötig).", false) end
+		p.coins -= FD.PASS.stufePreis
+	else
+		return
+	end
+	B.tok = (F.passStufe(B.tok) + 1) * FD.PASS.punkte
+	sagen(sp, "Blech-Pass: Stufe " .. F.passStufe(B.tok) .. " erreicht.")
+end
+
+-- ---------- Prestige: auf Level 100 freiwillig zurück auf Level 1, dafür eine Stufe höher (bis 10). Jede Belohnung genau einmal. ----------
+function AKTION.prestige(sp: any, p: any)
+	if p.xp < R.xpMax() then return sagen(sp, "Prestige gibt es erst auf Level " .. R.MAXLEVEL .. ".", false) end
+	if p.pr >= FD.PRESTIGE.max then return sagen(sp, "Du hast die höchste Prestige-Stufe erreicht.", false) end
+	local rangVor = F.rangNr(gesamtLevel(p))
+	local k = p.pr + 1
+	p.pr = k
+	p.xp = 0
+	local text = "Prestige " .. k .. "!"
+	if not p.prw[tostring(k)] then
+		p.prw[tostring(k)] = true
+		local W = F.prestigeLohn(k)
+		p.gems += W.g
+		p.boxes[W.b] += 1
+		if W.skin then p.skins[tostring(W.skin)] = true end
+		text ..= "  +" .. W.g .. " Juwelen, " .. FD.KISTEN[W.b].n .. (if W.skin then ", Skin „" .. D.SKINS[W.skin + 1].n .. "“" else "")
+	end
+	local rangNach = F.rangNr(gesamtLevel(p))
+	if rangNach > rangVor then
+		p.coins += FD.RANG_COINS[rangNach - 1] or 0
+		p.gems += FD.RANG_JUWELEN
+	end
+	sagen(sp, text)
 end
 
 function AKTION.code(sp: any, p: any, text: any)
@@ -5276,22 +6089,22 @@ return S
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="17">
+  <Item class="StarterPlayer" referent="19">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
       <token name="CameraMode">1</token>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="18">
+    <Item class="StarterPlayerScripts" referent="20">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="19">
+      <Item class="Folder" referent="21">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="20">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -5305,6 +6118,8 @@ local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
 local P: any = require(RS.Shared.PerkDaten)
 local RD: any = require(RS.Shared.RaketenDaten)
+local F = require(RS.Shared.Fortschritt)
+local FD: any = F.D
 
 local G = {}
 local Aktion = Netz.holen("Aktion")
@@ -5321,6 +6136,8 @@ local FETT = Enum.Font.GothamBold
 local NORMAL = Enum.Font.GothamMedium
 
 G.profil = nil :: any
+G.kisteLetzte = nil :: any
+G.prestigeFrage = false :: boolean
 G.stand = nil :: any
 G.waffe = nil :: any
 G.menuOffen = true
@@ -5618,7 +6435,7 @@ local inhalt: ScrollingFrame = neu("ScrollingFrame", { BackgroundTransparency = 
 neu("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6) }, inhalt)
 neu("UIPadding", { PaddingRight = UDim.new(0, 10) }, inhalt)
 
-local REITER = { { "spielen", "Spielen" }, { "arsenal", "Arsenal" }, { "skins", "Skins" }, { "fortschritt", "Fortschritt" }, { "code", "Code" } }
+local REITER = { { "spielen", "Spielen" }, { "arsenal", "Arsenal" }, { "skins", "Skins" }, { "aufgaben", "Aufgaben" }, { "pass", "Pass" }, { "kisten", "Kisten" }, { "fortschritt", "Profil" }, { "code", "Code" } }
 local reiterKnopf: { [string]: TextButton } = {}
 local zeichnen: () -> ()
 
@@ -5696,8 +6513,15 @@ function seiten.spielen()
 			local teile = {}
 			for _, t in e.teile do table.insert(teile, t[1] .. "  +" .. t[2]) end
 			absatz(2, table.concat(teile, "   ·   "), WEISS)
-			absatz(3, if e.zaehlt then string.format("Belohnung: +%s XP   ·   +%s Coins%s", zahl(e.xp), zahl(e.coins), if e.levelNach > e.levelVor then "   ·   Level " .. e.levelNach .. "!" else "")
+			absatz(3, if e.zaehlt then string.format("Belohnung: +%s XP   ·   +%s Coins   ·   +%s Pass-Punkte%s%s", zahl(e.xp), zahl(e.coins), zahl(e.punkte or 0),
+					if (e.medaille or 0) > 0 then "   ·   Medaille: " .. FD.MEDAILLE.name[e.medaille] else "", if e.levelNach > e.levelVor then "   ·   Level " .. e.levelNach .. "!" else "")
 				else "Dieses Match war zu kurz oder ohne Beteiligung – es gibt XP (+" .. zahl(e.xp) .. "), aber keine Coins.", GELB)
+			local mehr = {}
+			if e.kiste then table.insert(mehr, "Kiste gewonnen: " .. FD.KISTEN[e.kiste].n) end
+			if (e.passStufen or 0) > 0 then table.insert(mehr, "Blech-Pass: Stufe " .. e.passStufe .. " erreicht") end
+			for _, x in e.aufgaben or {} do table.insert(mehr, "Aufgabe erledigt: " .. x) end
+			for _, x in e.extras or {} do table.insert(mehr, x) end
+			if #mehr > 0 then absatz(4, table.concat(mehr, "\n"), GRUEN) end
 		end
 	end
 	if s.phase == "pause" then
@@ -5791,19 +6615,22 @@ function seiten.skins()
 	ueberschrift(1, "Roboter-Skins (Farbe deines Roboters)")
 	absatz(2, "Im Team-Deathmatch trägt jeder zusätzlich seine Teamfarbe.")
 	local nr = 2
+	local prNr = 0
 	for i0, s in D.SKINS do
 		local i = i0 - 1
-		if not s.bp then
-			nr += 1
-			local farbe = if s.c1 then Bau.farbe(s.c1) else Color3.fromRGB(160, 170, 190)
-			local preis = if i == 0 then 0 else math.min(5000, 200 + i * 120)
-			if p.skin == i then
-				eintrag(nr, s.n, "Ausgewählt", "Ausgewählt", GRUEN, nil, farbe)
-			elseif p.skins[tostring(i)] then
-				eintrag(nr, s.n, "Gehört dir", "Auswählen", BG, function() Aktion:FireServer("skin", i) end, farbe)
-			else
-				eintrag(nr, s.n, "Noch nicht gekauft", zahl(preis) .. " Coins", GELB, function() Aktion:FireServer("skin", i) end, farbe)
-			end
+		if s.bp then prNr += 1 end
+		local selten = P.SELTEN[F.skinSelten(i)]
+		local art = if s.bp then "Prestige " .. prNr elseif selten then selten.n else "Start"
+		nr += 1
+		local farbe = if s.c1 then Bau.farbe(s.c1) else Color3.fromRGB(160, 170, 190)
+		if p.skin == i then
+			eintrag(nr, s.n, art .. " · ausgewählt", "Ausgewählt", GRUEN, nil, farbe)
+		elseif p.skins[tostring(i)] then
+			eintrag(nr, s.n, art .. " · gehört dir", "Auswählen", BG, function() Aktion:FireServer("skin", i) end, farbe)
+		elseif s.bp then
+			eintrag(nr, s.n, "Nur als Belohnung für Prestige " .. prNr, "Prestige " .. prNr, BG, nil, farbe)
+		else
+			eintrag(nr, s.n, art .. " · auch in Kisten", zahl(F.skinPreis(i)) .. " Coins", GELB, function() Aktion:FireServer("skin", i) end, farbe)
 		end
 	end
 end
@@ -5818,18 +6645,150 @@ function seiten.fortschritt()
 	rund(balken, 6)
 	neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if p.need > 0 then zahl(p.cur) .. " / " .. zahl(p.need) .. " XP" else "Höchstes Level", TextSize = 14, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.4, ZIndex = 13 }, z)
 	local st = p.st
-	absatz(3, string.format("Abschüsse %s · Kopfschüsse %s · Siege %s · Matches %s · Beste Serie %s\nSchaden %s · Zombie-Abschüsse %s · Beste Zombie-Welle %s", zahl(st.kills), zahl(st.hs), zahl(st.wins), zahl(st.matches), zahl(st.bestS), zahl(st.dmg), zahl(st.zmK), zahl(st.zmBest)), WEISS)
+	if (p.pr or 0) > 0 or p.prestigeGeht then
+		local naechste = (p.pr or 0) + 1
+		if p.prestigeGeht then
+			local W = F.prestigeLohn(naechste)
+			eintrag(3, "Prestige " .. naechste .. " von " .. FD.PRESTIGE.max, "Zurück auf Level 1. Dafür: " .. W.g .. " Juwelen, " .. FD.KISTEN[W.b].n .. " und ein eigener Skin. Waffen, Coins und Rang bleiben.",
+				if G.prestigeFrage then "Wirklich? Nochmal" else "Prestige starten", GELB, function()
+					if G.prestigeFrage then
+						G.prestigeFrage = false
+						Aktion:FireServer("prestige")
+					else
+						G.prestigeFrage = true
+						zeichnen()
+					end
+				end)
+		else
+			eintrag(3, "Prestige " .. p.pr .. " von " .. FD.PRESTIGE.max, "Gesamtlevel " .. (p.gesamt or p.level) .. ". Das nächste Prestige gibt es auf Level " .. R.MAXLEVEL .. ".", nil)
+		end
+	end
+	absatz(4, string.format("Abschüsse %s · Kopfschüsse %s · Siege %s · Matches %s · Beste Serie %s\nSchaden %s · Zombie-Abschüsse %s · Beste Zombie-Welle %s", zahl(st.kills), zahl(st.hs), zahl(st.wins), zahl(st.matches), zahl(st.bestS), zahl(st.dmg), zahl(st.zmK), zahl(st.zmBest)), WEISS)
 	local fertig = 0
 	for _, a in D.ERFOLGE do
 		if p.ach[a.id] then fertig += 1 end
 	end
-	ueberschrift(4, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
-	local wert = { lvl = p.level }
+	ueberschrift(5, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
+	local wert = { lvl = p.gesamt or p.level }
 	for i, a in D.ERFOLGE do
 		local hat = p.ach[a.id] == true
 		local ist = wert[a.k] or st[a.k] or 0
-		eintrag(4 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
+		eintrag(5 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
 	end
+end
+
+-- Tages- und Wochenaufgaben: gezählt wird am Matchende
+function seiten.aufgaben()
+	local p = G.profil
+	if not p or not p.aufgaben then return end
+	local STUFE = { "Leicht", "Mittel", "Schwer" }
+	local nr = 1
+	for _, woche in { false, true } do
+		ueberschrift(nr, if woche then "Wochenaufgaben – neue am Montag" else "Tagesaufgaben – neue um 0 Uhr (Weltzeit)")
+		for _, a in p.aufgaben do
+			if a.woche == woche then
+				nr += 1
+				eintrag(nr, a.n, STUFE[(a.stufe or 0) + 1] .. "  ·  Belohnung: " .. a.lohn .. " + " .. zahl(a.punkte) .. " Pass-Punkte",
+					if a.fertig then "✓ erledigt" else zahl(a.ist) .. " / " .. zahl(a.v), if a.fertig then GRUEN else BG, nil)
+			end
+		end
+		nr += 1
+	end
+	absatz(nr + 1, "Gezählt wird am Ende eines Matches. Ein Match zählt ab " .. FD.MIN_SEK .. " Sekunden Spielzeit mit Beteiligung.")
+end
+
+-- Blech-Pass: 50 Stufen je Saison (Kalendermonat), 1.000 Pass-Punkte je Stufe. Pass-Punkte gibt es für XP, Aufgaben und aus Kisten.
+function seiten.pass()
+	local p = G.profil
+	if not p or not p.pass then return end
+	local B = p.pass
+	local P0 = FD.PASS
+	ueberschrift(1, "Blech-Pass · Saison " .. B.s .. " · Stufe " .. B.stufe .. " von " .. P0.stufen)
+	local z = zeile(2, 26)
+	local anteil = if B.stufe >= P0.stufen then 1 else (B.tok % P0.punkte) / P0.punkte
+	local balken: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(anteil, 1), ZIndex = 12 }, z)
+	rund(balken, 6)
+	neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if B.stufe >= P0.stufen then "Höchste Stufe erreicht" else zahl(B.tok % P0.punkte) .. " / " .. zahl(P0.punkte) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1),
+		TextSize = 14, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.4, ZIndex = 13 }, z)
+	-- was bereitliegt
+	local bereit = {}
+	for n = 1, B.stufe do
+		if not B.cf[tostring(n)] then table.insert(bereit, { "f", n }) end
+		if B.own and not B.cp[tostring(n)] then table.insert(bereit, { "p", n }) end
+	end
+	local nr = 3
+	if #bereit > 0 then
+		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
+		for i, x in bereit do
+			if i > 12 then break end
+			nr += 1
+			local r = F.passLohn(x[1], x[2])
+			eintrag(nr, "Stufe " .. x[2] .. (if x[1] == "p" then " · Pass+" else " · Frei"), F.lohnText(r), "Abholen", GRUEN, function() Aktion:FireServer("pass", x[1], x[2]) end)
+		end
+	else
+		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
+	end
+	nr += 1
+	ueberschrift(nr, "Die nächsten Stufen")
+	for n = B.stufe + 1, math.min(P0.stufen, B.stufe + 8) do
+		nr += 1
+		eintrag(nr, "Stufe " .. n, "Frei: " .. F.lohnText(F.passLohn("f", n)) .. "   ·   Pass+: " .. F.lohnText(F.passLohn("p", n)), nil)
+	end
+	nr += 1
+	ueberschrift(nr, "Schneller voran")
+	if not B.own then
+		eintrag(nr + 1, "Pass+ freischalten", "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", zahl(P0.preis) .. " Coins", GELB, function() Aktion:FireServer("passPlus", "coin") end)
+		eintrag(nr + 2, "Pass+ freischalten", "Dasselbe mit Juwelen bezahlen", zahl(P0.juwelen) .. " Juwelen", GELB, function() Aktion:FireServer("passPlus", "gem") end)
+	else
+		eintrag(nr + 1, "Pass+", "Für diese Saison freigeschaltet", "✓ aktiv", GRUEN, nil)
+	end
+	if B.stufe < P0.stufen then
+		eintrag(nr + 3, "Eine Stufe kaufen", "Springt sofort auf Stufe " .. (B.stufe + 1), zahl(P0.stufePreis) .. " Coins", BG, function() Aktion:FireServer("passStufe", "coin") end)
+		eintrag(nr + 4, "Eine Stufe kaufen", "Dasselbe mit Juwelen bezahlen", zahl(P0.stufeJuwelen) .. " Juwelen", BG, function() Aktion:FireServer("passStufe", "gem") end)
+	end
+	absatz(nr + 5, "Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld.")
+end
+
+-- Kisten öffnen, Titan-Kiste kaufen, Angebote des Tages
+function seiten.kisten()
+	local p = G.profil
+	if not p or not p.boxes then return end
+	ueberschrift(1, "Deine Kisten")
+	local nr = 1
+	for _, art in { "b", "g", "m", "t" } do
+		nr += 1
+		local T = FD.KISTEN[art]
+		local n = p.boxes[art] or 0
+		eintrag(nr, T.n, "Du hast " .. n .. "   ·   " .. T.drops .. " Plätze, " .. math.floor(T.item * 100 + 0.5) .. " % Chance auf ein Teil je Platz", if n > 0 then "Öffnen" else "Keine da", if n > 0 then GELB else BG,
+			if n > 0 then function() Aktion:FireServer("kiste", art) end else nil, Bau.farbe(T.c1))
+	end
+	local K = G.kisteLetzte
+	if K then
+		nr += 1
+		ueberschrift(nr, "Aus der " .. K.name .. ":")
+		for _, x in K.inhalt do
+			nr += 1
+			local selten = P.SELTEN[x.selten]
+			absatz(nr, "•  " .. x.text .. (if selten and x.selten ~= "c" then "   (" .. selten.n .. ")" else ""), if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else WEISS)
+		end
+	end
+	nr += 1
+	ueberschrift(nr, "Titan-Kiste kaufen")
+	eintrag(nr + 1, FD.KISTEN.t.n, "10 Plätze, ein legendäres Teil und Juwelen sicher", zahl(FD.TITAN.gem) .. " Juwelen", GELB, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1))
+	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", zahl(FD.TITAN.coin) .. " Coins", GELB, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1))
+	nr += 3
+	ueberschrift(nr, "Angebote heute – jedes einmal pro Tag")
+	for _, o in p.angebote or {} do
+		nr += 1
+		local preis = zahl(o.cost[2]) .. (if o.cost[1] == "gem" then " Juwelen" else " Coins")
+		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft ✓" else preis, if o.gekauft then GRUEN else GELB,
+			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
+	end
+	absatz(nr + 1, "Kisten gibt es am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
+end
+function G.kisteNeu(k: any)
+	G.kisteLetzte = k
+	if G.menuOffen then zeichnen() end
 end
 
 function seiten.code()
@@ -5921,7 +6880,7 @@ local letzteSeite = ""
 zeichnen = function()
 	local p = G.profil
 	if p then
-		geld.Text = string.format('Level %d   <font color="#ffc23a">● %s Coins</font>   <font color="#3dfcff">◆ %s</font>', p.level, zahl(p.coins), zahl(p.gems))
+		geld.Text = string.format('%sLevel %d   <font color="#ffc23a">● %s Coins</font>   <font color="#3dfcff">◆ %s</font>', if (p.pr or 0) > 0 then "Prestige " .. p.pr .. " · " else "", p.level, zahl(p.coins), zahl(p.gems))
 	end
 	for id, b in reiterKnopf do
 		b.BackgroundColor3 = if id == G.reiter then GELB else BG2
@@ -5943,13 +6902,17 @@ for i, r in REITER do
 		G.reiter = r[1]
 		zeichnen()
 	end)
-	b.Size = UDim2.fromOffset(128, 34)
+	-- Acht Reiter und „Schließen“ teilen sich die Breite; die Schrift wird kleiner, wenn der Platz knapp ist (Handy)
+	b.Size = UDim2.new(1 / (#REITER + 1), -6, 0, 34)
+	b.TextScaled = true
+	neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, b)
+	neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, b)
 	b.LayoutOrder = i
 	b.ZIndex = 12
 	reiterKnopf[r[1]] = b
 end
-local zu = knopf(leiste, "✕ Schließen (M)", BG2, function() G.menu(false) end)
-zu.Size = UDim2.fromOffset(150, 34)
+local zu = knopf(leiste, "✕ (M)", BG2, function() G.menu(false) end)
+zu.Size = UDim2.new(1 / (#REITER + 1), -6, 0, 34)
 zu.LayoutOrder = 99
 zu.ZIndex = 12
 
@@ -6117,7 +7080,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="21">
+        <Item class="LocalScript" referent="23">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -6169,6 +7132,12 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	Gui.profilNeu(p)
+end)
+Netz.holen("Kiste").OnClientEvent:Connect(function(k: any)
+	if type(k) == "table" and type(k.inhalt) == "table" then
+		Gui.kisteNeu(k)
+		Waffe.ton("knopf", 1.5, 0.6)
+	end
 end)
 Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any)
 	Gui.meldung(tostring(t), gut ~= false)
@@ -6465,7 +7434,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="22">
+        <Item class="ModuleScript" referent="24">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict

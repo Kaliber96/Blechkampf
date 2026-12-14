@@ -1,5 +1,23 @@
 # Änderungsprotokoll
 
+## Roblox-Fassung R-0.6 – Fortschritt (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
+
+**Anlass:** Kaliber96, Schritt 4 seiner Liste: „Fortschritt: Tages- und Wochenaufgaben, Kisten, Shop, Blech-Pass, Prestige. Keine Käufe mit echtem Geld (Robux) einbauen, ohne mich vorher zu fragen.“
+
+- **Belohnung am Matchende wie im Browser-Spiel:** Ein Match zählt ab 60 Sekunden mit Beteiligung. XP für Zeit, Abschüsse, Kopfschüsse, Schaden, Rundensiege, Zombie-Runden, Raketenkrieg-Ziele, Serie und Sieg; mit mindestens zwei Menschen auf dem Server ×1,3 XP und volle Coins, allein halbe Coins; Medaille Bronze bis Platin nach Leistung je Minute. **Die Coins je Match sind damit deutlich niedriger als in R-0.5** (Faktor 0,2 wie im Spiel) – vorher war die Roblox-Fassung zu großzügig.
+- **Tages- und Wochenaufgaben** (3 aus 20 am Tag, 3 aus 18 pro Woche): dieselbe Auswahl wie im Browser-Spiel am selben Tag, Auszahlung am Matchende, jede genau einmal.
+- **Blech-Pass:** 50 Stufen je Kalendermonat, freie Reihe und Pass+ (129.000 Coins oder 169 Juwelen), Stufe kaufen, „Alles abholen“.
+- **Kisten** (Blech, Groß, Mega, Titan) mit den Chancen aus dem Spiel; es gibt sie am Matchende, im Pass, für Aufgaben und bei Level-Meilensteinen. Titan-Kiste für 250 Juwelen oder 60.000 Coins. **Angebote des Tages:** 3 von 6, jedes einmal am Tag.
+- **Prestige** auf Level 100 (bis Stufe 10) mit Juwelen, Mega-Kiste und eigenem Skin je Stufe; Rang, Waffen-Sperren und Daily-Code hängen jetzt am Gesamtlevel. Jedes 5. Level schenkt einen Skin, jeder neue Rang Coins und 25 Juwelen. Skins kosten jetzt die Preise aus dem Spiel (vorher eine eigene Formel).
+- **Kein Kauf mit echtem Geld:** Alles wird mit Coins und Juwelen aus dem Spiel bezahlt; Robux kommen im Code nicht vor.
+- Menü: drei neue Reiter „Aufgaben“, „Pass“, „Kisten“; „Fortschritt“ heißt jetzt „Profil“ und zeigt Prestige. Die Reiter-Leiste teilt sich die Breite (acht Reiter passen auch auf schmale Bildschirme). Ergebnis zeigt Medaille, Pass-Punkte, gewonnene Kiste, erledigte Aufgaben.
+- Alle Zahlen liest `tools/fortschritt.py` aus `Blechduell.html` und schreibt `src/shared/FortschrittDaten.luau` (20 Tagesaufgaben, 18 Wochenaufgaben, 4 Kisten, 50 Pass-Stufen, 6 Angebote, 54 Skin-Preise).
+- **Abweichungen:** In Kisten stecken nur Roboter-Skins (Waffenskins, Hüte, Spuren, Tänze gibt es hier noch nicht); 8 der 100 Pass-Belohnungen sind deshalb 2.000 Coins statt eines Teils. Aufgaben „Bots auf Schwer“ werden durch die nächste derselben Stufe ersetzt. Die Angebote wechseln nach Tagesnummer, der Tag wechselt um 0 Uhr Weltzeit (1 oder 2 Uhr deutscher Zeit). Kisten öffnen sich als Liste ohne Animation. **Nicht dabei:** Liga, Meisterschaften, Erfolge in Stufen, Tagesshop mit einzelnen Teilen.
+- **Beim Testen gefunden und behoben:** Level 100 war nicht erreichbar, weil die XP-Summe bis dahin auf ,5 endet, gespeichert aber ganze XP werden (die Grenze ist jetzt aufgerundet). Und der Ablauf-Test hatte die Menü-Reiter nie wirklich umgeschaltet (falscher Aufruf im Test) – er öffnet jetzt jeden der acht Reiter und drückt dort jeden Knopf.
+- **Geprüft (außerhalb von Roblox):** strenge Befehlsprüfung ohne Meldung, 57 Regel-Prüfungen (23 neu), Ablauf-Test mit 61 neuen Prüfungen zum Fortschritt; volle Prüfung und 5 von 5 Wiederholungsläufen bestanden (248–292 Prüfungen je Lauf, je nach Zahl der Matches).
+- **Nicht geprüft:** In Roblox selbst nie gestartet. Ob die neuen Menü-Seiten dort gut lesbar sind (vor allem am Handy), ob das Speichern der neuen Felder bei echtem Roblox klappt und ob sich die Belohnungen richtig anfühlen, zeigt erst Roblox Studio.
+- Fehlt weiter: Blender-Modelle, Hüte, Effekte, Licht je Kartenwelt, eigene Geräusche, Englisch.
+
 ## Roblox-Fassung R-0.5 – Raketenkrieg (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
 
 **Anlass:** Kaliber96, Schritt 3 seiner Liste: „Fehlende Spielarten: erst Blitz, dann Klassik (Runden mit Fähigkeiten), dann Raketenkrieg. Regeln und Zahlen aus Blechduell.html übernehmen, nicht neu erfinden.“

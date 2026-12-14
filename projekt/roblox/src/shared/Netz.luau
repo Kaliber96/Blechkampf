@@ -4,8 +4,8 @@ local Run = game:GetService("RunService")
 
 local N = {}
 -- Schuss: Spieler → Server.  Aktion: Spieler → Server (kaufen, ausrüsten, Code, Abstimmung, nachladen).
--- Effekt, Stand, Profil, Waffe, Meldung: Server → Spieler.
-N.NAMEN = { "Schuss", "Aktion", "Effekt", "Stand", "Profil", "Waffe", "Meldung" }
+-- Effekt, Stand, Profil, Waffe, Meldung, Kiste (Inhalt einer geöffneten Kiste): Server → Spieler.
+N.NAMEN = { "Schuss", "Aktion", "Effekt", "Stand", "Profil", "Waffe", "Meldung", "Kiste" }
 
 function N.anlegen()
 	local f: Instance = RS:FindFirstChild("Netz") or Instance.new("Folder")

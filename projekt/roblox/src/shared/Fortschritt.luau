@@ -1,0 +1,313 @@
+--!strict
+-- Fortschritt wie im Browser-Spiel: Belohnung am Matchende, Medaillen, Tages- und Wochenaufgaben, Kisten, Blech-Pass, Prestige.
+-- Reine Rechenregeln ohne Roblox-Befehle – damit lassen sie sich außerhalb von Roblox prüfen (tests/regeln.test.luau).
+local D: any = require(script.Parent.Daten)
+local FD: any = require(script.Parent.FortschrittDaten)
+
+local F = {}
+F.D = FD
+
+local function runden(x: number): number
+	return math.floor(x + 0.5)
+end
+
+-- ---------- Auswahl der Aufgaben (dieselbe Rechnung wie qPick/wPick im Spiel) ----------
+-- Multiplikation zweier Zahlen auf 32 Bit (wie Math.imul … >>>0)
+local function mal32(a: number, b: number): number
+	local tief, hoch = a % 65536, math.floor(a / 65536)
+	return (tief * b + ((hoch * b) % 65536) * 65536) % 4294967296
+end
+local function streu(text: string): number
+	local h = 2166136261
+	for i = 1, #text do
+		h = mal32(bit32.bxor(h, string.byte(text, i)), 16777619)
+	end
+	return h
+end
+local function zufallAus(s: number): () -> number
+	return function(): number
+		s = (s * 1664525 + 1013904223) % 4294967296
+		return s / 4294967296
+	end
+end
+F.streu, F.zufallAus = streu, zufallAus
+
+local function mischung(stufe: number, durchgang: number, liste: { any }, marke: string): { number }
+	local L = {}
+	for i, q in liste do
+		if q.t == stufe then table.insert(L, i - 1) end
+	end
+	local r = zufallAus(streu(marke .. stufe .. "-" .. string.format("%d", durchgang)))
+	for a = #L - 1, 1, -1 do
+		local b = math.floor(r() * (a + 1))
+		L[a + 1], L[b + 1] = L[b + 1], L[a + 1]
+	end
+	return L
+end
+-- Reihenfolge eines Durchgangs; die erste Aufgabe darf nicht die letzte des vorigen sein (sonst käme sie zweimal hintereinander)
+local function durchgang(stufe: number, nr: number, liste: { any }, marke: string): { number }
+	local L, P = mischung(stufe, nr, liste, marke), mischung(stufe, nr - 1, liste, marke)
+	if #L > 1 and L[1] == P[#P] then L[1], L[2] = L[2], L[1] end
+	return L
+end
+-- Je Stufe (leicht, mittel, schwer) eine Aufgabe. Ergebnis: Stellen in der Liste, ab 0 gezählt wie im Spiel.
+function F.ziehen(nr: number, liste: { any }, marke: string): { number }
+	local ids = {}
+	for stufe = 0, 2 do
+		local n = 0
+		for _, q in liste do
+			if q.t == stufe then n += 1 end
+		end
+		if n > 0 then table.insert(ids, durchgang(stufe, math.floor(nr / n), liste, marke)[nr % n + 1]) end
+	end
+	return ids
+end
+function F.tagesAufgaben(tag: number): { number }
+	return F.ziehen(tag, FD.TAGES, "quest")
+end
+function F.wochenAufgaben(woche: number): { number }
+	return F.ziehen(woche, FD.WOCHEN, "woche")
+end
+-- Woche als fortlaufende Zahl, Wechsel am Montag (der 5.1.1970 war ein Montag)
+function F.wocheNr(tag: number): number
+	return math.floor((tag + 3) / 7)
+end
+
+-- ---------- Belohnung am Matchende (awardMatch) ----------
+function F.zmRunden(r: number): number
+	r = math.max(0, math.floor(r))
+	return 35 * r + r * (r + 1)
+end
+-- Medaille 1 Bronze … 4 Platin aus der Leistung je Minute
+function F.medaille(modus: string, leistung: number): number
+	local M = FD.MEDAILLE
+	local T = if modus == "zm" then M.grenzeZm elseif modus == "rk" then M.grenzeRk else M.grenze
+	return if leistung >= T[3] then 4 elseif leistung >= T[2] then 3 elseif leistung >= T[1] then 2 else 1
+end
+-- st = { modus, k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, r Zombie-Runden bzw. Rundensiege (Klassik),
+--        online (ein zweiter echter Spieler war dabei), rk = { rl gestartet, rs abgefangen, cd Basis-Schaden, bk Bauwerke, tw Sekunden am Funkturm } }
+function F.belohnung(st: any): any
+	local zm, rk = st.modus == "zm", st.rk
+	local k, d, hs, bs, r = st.k or 0, st.d or 0, st.hs or 0, st.bs or 0, st.r or 0
+	local sek = math.max(0, st.t or 0)
+	local min = sek / 60
+	local ziel = if rk then (rk.rl or 0) + (rk.rs or 0) + (rk.bk or 0) + (if (rk.cd or 0) >= 50 then 1 else 0) else 0
+	local zaehlt = sek >= FD.MIN_SEK and (k > 0 or d >= 100 or ziel > 0 or (zm and r > 0))
+	local mult, cf = if st.online then 1.3 else 1, if st.online then 1 else FD.ALLEIN
+	local teile: { { any } } = {}
+	local zeitXp = if zaehlt then runden(math.min(20, min) * 12) else 0
+	if zeitXp > 0 then table.insert(teile, { string.format("Einsatzzeit %d:%02d", math.floor(sek / 60), math.floor(sek % 60)), zeitXp }) end
+	table.insert(teile, { "Abschüsse ×" .. k, k * (if zm then 8 else 25) })
+	if hs > 0 then table.insert(teile, { "Kopfschüsse ×" .. hs, hs * (if zm then 4 else 15) }) end
+	if zm then
+		table.insert(teile, { "Überlebte Runden ×" .. r, F.zmRunden(r) })
+	else
+		table.insert(teile, { "Rundensiege ×" .. r, r * 35 })
+	end
+	table.insert(teile, { "Schaden " .. runden(d), runden(if zm then math.min(d / 80, k * 6) else d / 12) })
+	if rk then
+		if (rk.rl or 0) >= 1 then table.insert(teile, { "Raketen gestartet ×" .. rk.rl, math.min(rk.rl, 20) * 12 }) end
+		if (rk.rs or 0) >= 1 then table.insert(teile, { "Raketen abgefangen ×" .. rk.rs, math.min(rk.rs, 30) * 15 }) end
+		if (rk.cd or 0) >= 1 then table.insert(teile, { "Basis-Schaden " .. runden(rk.cd), runden(math.min(rk.cd, 6000) / 8) }) end
+		if (rk.bk or 0) >= 1 then table.insert(teile, { "Bauwerke zerstört ×" .. rk.bk, math.min(rk.bk, 25) * 30 }) end
+		if (rk.tw or 0) >= 1 then table.insert(teile, { "Funkturm gehalten " .. math.floor(rk.tw) .. " s", runden(math.min(rk.tw, 180) * 1.5) }) end
+	end
+	if not zm and bs >= 3 then table.insert(teile, { "Beste Serie: " .. bs, math.min(200, (bs - 2) * 20) }) end
+	if st.sieg and zaehlt then table.insert(teile, { "Matchsieg", runden(150 * math.clamp(min / 3, 0.4, 1)) }) end
+	local roh = 0
+	for i = #teile, 1, -1 do
+		if teile[i][2] == 0 and i > 1 then table.remove(teile, i) else roh += teile[i][2] end
+	end
+	local leistung = runden((roh - zeitXp) / math.max(2, min))
+	local med = if zaehlt then F.medaille(st.modus or "dm", leistung) else 0
+	local xp = runden(roh * mult)
+	local coins = if zaehlt then runden((xp * 0.35 + (if st.sieg then 40 else 10)) * FD.COINF * cf * (1 + (FD.MEDAILLE.bonus[med] or 0))) else 0
+	return { xp = xp, coins = coins, zaehlt = zaehlt, teile = teile, medaille = med, leistung = leistung, punkte = runden(xp * FD.PASS.anteil), cf = cf }
+end
+-- XP über dem Level-Deckel werden zu Coins
+function F.ueberlauf(xp: number, cf: number): number
+	return if xp > 0 then math.max(1, runden(xp * 0.1 * FD.COINF * cf)) else 0
+end
+function F.levelCoins(l: number, cf: number): number
+	return runden((50 + l * 10) * FD.COINF * cf)
+end
+-- Kiste am Matchende: Chance auf eine Blechkiste; jedes 10. gewertete Match eine Große Kiste
+function F.matchKiste(online: boolean, sieg: boolean, matches: number, zufall: number): string?
+	local kiste: string? = nil
+	if zufall < (if online then (if sieg then 1 else 0.35) else (if sieg then 0.4 else 0.1)) then kiste = "b" end
+	if matches % 10 == 0 then kiste = "g" end
+	return kiste
+end
+
+-- ---------- Skins als Teile für Kisten ----------
+function F.skinSelten(i: number): string
+	return FD.SKIN_SELTEN[i + 1] or ""
+end
+function F.skinPreis(i: number): number
+	return FD.SKIN_PREIS[i + 1] or 0
+end
+-- Prestige-Skin der Stufe k (die zehn letzten Skins der Liste, je Stufe einer)
+function F.prestigeSkin(k: number): number?
+	local n = 0
+	for i0, s in D.SKINS do
+		if s.bp then
+			n += 1
+			if n == k then return i0 - 1 end
+		end
+	end
+	return nil
+end
+
+-- ---------- Kisten (boxItem, boxTop, boxRoll) ----------
+local RANG = { c = 0, u = 1, r = 2, e = 3, l = 4 }
+local function teil(art: string, hat: (number) -> boolean, zufall: () -> number): any
+	local W = FD.KISTEN_TEIL[art]
+	local x, ra = zufall() * 100, "c"
+	for _, r in { "l", "e", "r", "u", "c" } do
+		if x < W[r] then
+			ra = r
+			break
+		end
+		x -= W[r]
+	end
+	local folge = { "l", "e", "r", "u", "c" }
+	local start = table.find(folge, ra) or 1
+	if art == "t" then
+		folge = { ra }
+		for _, r in { "l", "e", "r" } do
+			if r ~= ra then table.insert(folge, r) end
+		end
+		start = 1
+	end
+	for o = 0, #folge - 1 do
+		local rr = folge[(start - 1 + o) % #folge + 1]
+		local topf = {}
+		for i0, s in D.SKINS do
+			local i = i0 - 1
+			if i > 0 and not s.bp and F.skinSelten(i) == rr and not hat(i) then table.insert(topf, i) end
+		end
+		if #topf > 0 then return { k = "i", t = "s", i = topf[math.floor(zufall() * #topf) + 1] } end
+	end
+	return nil
+end
+-- Inhalt einer Kiste. hat(i) sagt, ob der Spieler Skin i schon besitzt. Ergebnis: Liste aus {k="c",v}, {k="tok",v}, {k="gem",v}, {k="i",t="s",i}
+function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?): { any }
+	local T = FD.KISTEN[art]
+	local z: () -> number = zufall or function(): number return math.random() end
+	local function von(a: number, b: number): number
+		return a + z() * (b - a)
+	end
+	local teile: { any } = {}
+	local coins, punkte, juwelen = 0, 0, 0
+	if art == "t" then
+		-- ein legendäres Teil ist sicher (solange es noch eines gibt)
+		local topf = {}
+		for i0, s in D.SKINS do
+			local i = i0 - 1
+			if i > 0 and not s.bp and F.skinSelten(i) == "l" and not hat(i) then table.insert(topf, i) end
+		end
+		if #topf > 0 then table.insert(teile, { k = "i", t = "s", i = topf[math.floor(z() * #topf) + 1] }) end
+	end
+	for _ = 1, T.drops do
+		local r = z()
+		local fertig = false
+		if r < T.item then
+			local x = teil(art, hat, z)
+			local doppelt = false
+			if x then
+				for _, o in teile do
+					if o.i == x.i then doppelt = true end
+				end
+			end
+			if x and not doppelt then
+				table.insert(teile, x)
+				fertig = true
+			elseif not x and art == "t" then
+				juwelen += runden(von(15, 30))
+				fertig = true
+			end
+		end
+		if not fertig then
+			if r < T.item + 0.15 then
+				punkte += runden(von(80, 200) * FD.KISTEN_PUNKTE[art] / 10) * 10
+			else
+				coins += runden(von(T.coin[1], T.coin[2]))
+			end
+		end
+	end
+	local J = FD.KISTEN_JUWEL[art]
+	local hatJuwel = z() < J[1] * T.drops
+	table.sort(teile, function(a: any, b: any) return (RANG[F.skinSelten(a.i)] :: number) < (RANG[F.skinSelten(b.i)] :: number) end)
+	local aus: { any } = {}
+	if coins > 0 then table.insert(aus, { k = "c", v = coins }) end
+	if punkte > 0 then table.insert(aus, { k = "tok", v = punkte }) end
+	if hatJuwel then table.insert(aus, { k = "gem", v = runden(von(J[2], J[3])) + juwelen }) end
+	for _, x in teile do table.insert(aus, x) end
+	return aus
+end
+
+-- ---------- Blech-Pass ----------
+function F.passStufe(punkte: number): number
+	return math.min(FD.PASS.stufen, math.floor(punkte / FD.PASS.punkte))
+end
+-- Belohnung einer Stufe. spur "f" = frei, "p" = Pass+. Teile, die es in der Roblox-Fassung nicht gibt (Waffenskins, Spuren, Tänze),
+-- werden wie im Spiel bei einem fehlenden Teil zu 2.000 Coins.
+function F.passLohn(spur: string, n: number): any
+	local r = (if spur == "f" then FD.PASS_FREI else FD.PASS_PLUS)[n]
+	if not r then return nil end
+	if r.k == "i" then return { k = "c", v = FD.PASS.ersatz, statt = r.i.n } end
+	return r
+end
+function F.lohnText(r: any): string
+	if r.k == "c" then return r.v .. " Coins" .. (if r.statt then " (statt „" .. r.statt .. "“)" else "") end
+	if r.k == "gem" then return r.v .. " Juwelen" end
+	if r.k == "tok" then return r.v .. " Pass-Punkte" end
+	if r.k == "box" then return FD.KISTEN[r.b].n end
+	if r.k == "i" then return "Skin „" .. D.SKINS[r.i + 1].n .. "“" end
+	return "?"
+end
+-- Saison = Kalendermonat
+function F.saison(unix: number): string
+	return os.date("!%Y-%m", unix) :: string
+end
+
+-- ---------- Angebote des Tages: 3 von 6, jeden Tag andere (im Spiel hängt die Auswahl am Datum als Text, hier an der Tagesnummer) ----------
+function F.angebote(tag: number): { any }
+	local r = zufallAus(streu("offer" .. string.format("%d", tag)))
+	local topf = table.clone(FD.ANGEBOTE)
+	local aus = {}
+	while #aus < 3 and #topf > 0 do
+		table.insert(aus, table.remove(topf, math.floor(r() * #topf) + 1))
+	end
+	return aus
+end
+-- Geschenk bei jedem 5. Level: einer der drei billigsten Skins, die man noch nicht hat
+function F.geschenk(hat: (number) -> boolean, zufall: number): number?
+	local c: { number } = {}
+	for i0, s in D.SKINS do
+		local i: number = i0 - 1
+		if i > 0 and not s.bp and not hat(i) then table.insert(c, i) end
+	end
+	if #c == 0 then return nil end
+	table.sort(c, function(x: number, y: number)
+		local px, py = F.skinPreis(x), F.skinPreis(y)
+		return if px == py then x < y else px < py
+	end)
+	return c[math.floor(zufall * math.min(3, #c)) + 1]
+end
+-- Rang als Nummer (1 = erster Rang) zum Gesamtlevel (Prestige × 100 + Level)
+function F.rangNr(gesamt: number): number
+	local nr = 1
+	for i, x in D.RAENGE do
+		if gesamt >= x.l then nr = i end
+	end
+	return nr
+end
+
+-- ---------- Prestige ----------
+function F.prestigeLohn(k: number): any
+	local P = FD.PRESTIGE
+	return { g = if k >= P.max then P.juwelenMax else P.juwelen, b = P.kiste, skin = F.prestigeSkin(k) }
+end
+
+return F

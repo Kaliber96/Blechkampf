@@ -1,5 +1,5 @@
 -- Prüft die Regeln mit dem Luau-Programm (ohne Roblox):  luau tests/lauf.luau
-local D, R = ...
+local D, R, F = ...
 local n, f = 0, 0
 local function ok(b, name, info)
 	n += 1
@@ -32,9 +32,7 @@ local p = R.waffe(4)
 ok(R.schaden(p, 0, false, 1.35, 1) == 10 and R.schaden(p, 1000, false, 1.35, 1) == 3.5, "Schrot: nah 10, weit 3,5")
 ok(math.abs(R.schaden(b, 5, true, 1.35, 0.9) - 18 * 1.35 * 0.9) < 1e-9, "Kopftreffer und Weste")
 -- Belohnung
-local w = R.belohnung({ k = 10, d = 1200, hs = 2, bs = 4, t = 300, sieg = true })
-ok(w.zaehlt and w.xp == math.floor((350 + 20 + 100 + 40 + 150) * 1.3 + 0.5) and w.coins == math.floor(w.xp * 0.35 + 40 + 0.5), "Belohnung für ein gewonnenes Match", w.xp .. " XP, " .. w.coins .. " Coins")
-ok(R.belohnung({ k = 3, d = 300, t = 20, sieg = true }).coins == 0, "Unter 60 Sekunden: keine Coins")
+ok(F.belohnung({ modus = "dm", k = 3, d = 300, t = 20, sieg = true, online = true }).coins == 0, "Unter 60 Sekunden: keine Coins")
 ok(#D.KARTEN == 20 and #D.WAFFEN == 11 and #D.DAILY == 31, "20 Karten, 11 Waffen, 31 Daily-Wörter")
 -- Klassik: Fähigkeiten (Zahlen aus Blechduell.html)
 local P = R.PERKS
@@ -75,7 +73,13 @@ for _, u in P.LISTE do voll[u.id] = u.max end
 voll.crit = 1
 local rest = R.perkAngebot(voll, 4)
 ok(#rest == 1 and rest[1] == "crit", "Angebot: Ist fast alles ausgereizt, kommt nur noch der Rest", #rest)
-ok(R.belohnung({ k = 2, d = 200, t = 200, rs = 3 }).teile[3][2] == 105, "Klassik: 35 XP je Rundensieg")
+do
+	local gefunden = false
+	for _, x in F.belohnung({ modus = "kl", k = 2, d = 200, t = 200, r = 3, online = true }).teile do
+		if x[2] == 105 then gefunden = true end
+	end
+	ok(gefunden, "Klassik: 35 XP je Rundensieg")
+end
 -- Raketenkrieg
 local RK = R.RAK
 ok(#RK.RAKETEN == 9 and #RK.BAUWERKE == 5 and #RK.BASEN == 4 and #RK.STAENDER == 16 and #RK.SCHROTT == 44, "Raketenkrieg: 9 Raketen, 5 Bauwerke, 4 Basen, 16 Waffenständer, 44 Schrott-Stellen")
@@ -83,5 +87,103 @@ ok(RK.RAKETEN[1].p == 150 and RK.RAKETEN[1].dmg == 260 and RK.START == 300 and R
 ok(R.rkKern(3) == 7500 and R.rkKern(2) == 5000, "Raketenkrieg: Kern 2.500 Leben je Teammitglied", R.rkKern(3))
 ok(R.rkEndspurt(240, 720) and not R.rkEndspurt(241, 720) and R.rkEndspurt(100, 300) and not R.rkEndspurt(101, 300), "Endspurt: letzte 4 Minuten, höchstens ein Drittel der Spielzeit")
 ok(R.rkHeilPreis(60) == 60 and R.rkHeilPreis(5) == 20 and R.rkHeilPreis(0.4) == 20, "Heilen: 1 Schrott je Lebenspunkt, mindestens 20")
+-- Fortschritt (R-0.6): Aufgaben, Belohnung, Kisten, Pass, Prestige
+local FD = F.D
+local gleich = true
+for _, pr in FD.PROBE_TAGE do
+	local ids = F.tagesAufgaben(pr[1])
+	for i = 1, 3 do if ids[i] ~= pr[2][i] then gleich = false end end
+end
+ok(gleich, "Tagesaufgaben: dieselbe Auswahl wie im Browser-Spiel (6 Probe-Tage)", table.concat(F.tagesAufgaben(20801), ","))
+gleich = true
+for _, pr in FD.PROBE_WOCHEN do
+	local ids = F.wochenAufgaben(pr[1])
+	for i = 1, 3 do if ids[i] ~= pr[2][i] then gleich = false end end
+end
+ok(gleich, "Wochenaufgaben: dieselbe Auswahl wie im Browser-Spiel (5 Probe-Wochen)", table.concat(F.wochenAufgaben(2970), ","))
+local wdh = 0
+for tag = 20800, 21200 do
+	local a, b2 = F.tagesAufgaben(tag), F.tagesAufgaben(tag + 1)
+	for i = 1, 3 do
+		if a[i] == b2[i] then wdh += 1 end
+		if FD.TAGES[a[i] + 1].t ~= i - 1 then wdh += 100 end
+	end
+end
+ok(wdh == 0, "Tagesaufgaben: je eine leichte, mittlere, schwere – nie dieselbe an zwei Tagen hintereinander (400 Tage)", wdh)
+ok(F.wocheNr(4) == 1 and F.wocheNr(3) == 0 and F.wocheNr(10) == 1 and F.wocheNr(11) == 2, "Woche wechselt am Montag")
+gleich = true
+for _, pr in FD.PROBE_ZM do if F.zmRunden(pr[1]) ~= pr[2] then gleich = false end end
+ok(gleich, "Zombies: XP für überlebte Runden wie im Spiel", F.zmRunden(8))
+local function xpVon(b, name)
+	for _, x in b.teile do
+		if string.sub(x[1], 1, #name) == name then return x[2] end
+	end
+	return nil
+end
+local bl = F.belohnung({ modus = "dm", k = 10, d = 1200, hs = 2, bs = 4, t = 300, sieg = true, online = true })
+-- 60 Zeit + 250 Abschüsse + 30 Kopf + 0 Runden + 100 Schaden + 40 Serie + 150 Sieg = 630 → ×1,3 = 819 XP; Leistung (630-60)/5 = 114 → Silber (+15 % Coins)
+ok(bl.xp == 819 and bl.medaille == 2 and bl.leistung == 114 and bl.coins == 75 and bl.coins == math.floor((819 * 0.35 + 40) * 0.2 * 1.15 + 0.5) and bl.punkte == 491, "Belohnung online: 819 XP, 75 Coins, Silber, 491 Pass-Punkte", bl.xp .. " XP, " .. bl.coins .. " Coins")
+local ba = F.belohnung({ modus = "dm", k = 10, d = 1200, hs = 2, bs = 4, t = 300, sieg = true, online = false })
+ok(ba.xp == 630 and ba.coins == 30 and ba.coins == math.floor((630 * 0.35 + 40) * 0.2 * 0.5 * 1.15 + 0.5), "Belohnung allein mit Bots: 630 XP, halbe Coins", ba.xp .. " XP, " .. ba.coins .. " Coins")
+local bk = F.belohnung({ modus = "dm", k = 3, d = 400, t = 40, sieg = true, online = true })
+ok(bk.zaehlt == false and bk.coins == 0 and bk.medaille == 0 and bk.xp > 0, "Unter 60 s: XP ja, Coins, Medaille und Wertung nein")
+local bg = F.belohnung({ modus = "dm", k = 14, d = 1500, hs = 3, bs = 5, t = 300, sieg = true, online = true })
+local bb = F.belohnung({ modus = "dm", k = 4, d = 500, t = 300, online = true })
+ok(bb.medaille == 1 and F.medaille("dm", 200) == 4 and F.medaille("zm", 200) == 3 and F.medaille("rk", 60) == 2 and bg.medaille == 3 and bg.coins == math.floor((bg.xp * 0.35 + 40) * 0.2 * 1.3 + 0.5), "Medaillen: Bronze bis Platin nach Leistung je Minute; Gold gibt 30 % mehr Coins", bg.leistung)
+local bz = F.belohnung({ modus = "zm", k = 50, d = 30000, hs = 10, t = 600, r = 8, online = true })
+ok(xpVon(bz, "Abschüsse") == 400 and xpVon(bz, "Kopfschüsse") == 40 and xpVon(bz, "Überlebte") == 352 and xpVon(bz, "Schaden") == 300, "Zombies: 8 XP je Abschuss, 4 je Kopfschuss, Runden steigend, Schaden gedeckelt", bz.xp)
+local br = F.belohnung({ modus = "rk", k = 0, d = 0, t = 400, sieg = true, online = true, rk = { rl = 30, rs = 2, cd = 9000, bk = 1, tw = 20 } })
+ok(br.zaehlt and xpVon(br, "Raketen gestartet") == 240 and xpVon(br, "Raketen abgefangen") == 30 and xpVon(br, "Basis-Schaden") == 750 and xpVon(br, "Bauwerke") == 30 and xpVon(br, "Funkturm") == 30, "Raketenkrieg: Ziele bringen XP, alles gedeckelt (Raketen 20, Basis-Schaden 6.000)", br.xp)
+ok(F.matchKiste(true, true, 7, 0.99) == "b" and F.matchKiste(true, false, 7, 0.36) == nil and F.matchKiste(false, true, 7, 0.41) == nil and F.matchKiste(false, false, 7, 0.09) == "b" and F.matchKiste(false, false, 20, 0.9) == "g", "Kiste am Matchende: online nach Sieg sicher, sonst 35 %; allein 40 % / 10 %; jedes 10. Match eine Große")
+ok(F.levelCoins(10, 1) == 30 and F.levelCoins(10, 0.5) == 15 and F.ueberlauf(1000, 1) == 20 and F.ueberlauf(0, 1) == 0, "Level-Aufstieg und XP über Level 100 geben Coins wie im Spiel")
+-- Kisten
+local function reihe(werte)
+	local i = 0
+	return function() i += 1 return werte[(i - 1) % #werte + 1] end
+end
+local nichts = function(_i) return false end
+local alles = function(_i) return true end
+local sum = { c = 0, tok = 0, gem = 0, i = 0, n = 0, l = 0 }
+for _ = 1, 4000 do
+	for _, x in F.kiste("b", nichts) do
+		sum[x.k] += 1
+		if x.k == "i" and F.skinSelten(x.i) == "l" then sum.l += 1 end
+		if x.k == "c" and (x.v < 25 or x.v > 140) then sum.n += 1 end
+		if x.k == "i" and (D.SKINS[x.i + 1].bp or x.i == 0) then sum.n += 1 end
+	end
+end
+ok(sum.n == 0 and sum.i > 4000 * 2 * 0.12 * 0.75 and sum.i < 4000 * 2 * 0.12 * 1.25 and sum.gem > 100 and sum.gem < 400, "Blechkiste: 2 Plätze, 12 % Teile, 6 % Juwelen, nie ein Prestige-Skin (4.000 Kisten)", sum.i .. " Teile, " .. sum.gem .. "× Juwelen")
+local tsum = { i = 0, l = 0, gem = 0, schlecht = 0, min = 99 }
+for _ = 1, 600 do
+	local inhalt = F.kiste("t", nichts)
+	local hatL, teile = false, 0
+	for _, x in inhalt do
+		if x.k == "gem" then tsum.gem += 1 end
+		if x.k == "i" then
+			teile += 1
+			local ra = F.skinSelten(x.i)
+			if ra == "l" then hatL = true end
+			if ra == "c" or ra == "u" then tsum.schlecht += 1 end
+		end
+	end
+	if hatL then tsum.l += 1 end
+	tsum.min = math.min(tsum.min, teile)
+end
+ok(tsum.l == 600 and tsum.gem == 600 and tsum.schlecht == 0 and tsum.min >= 1, "Titan-Kiste: ein legendäres Teil und Juwelen sicher, nie gewöhnlich (600 Kisten)", tsum.l)
+local voll = F.kiste("t", alles)
+local nurGeld = true
+for _, x in voll do if x.k == "i" then nurGeld = false end end
+ok(nurGeld and voll[#voll].k == "gem" and voll[#voll].v >= 20, "Titan-Kiste, wenn man alles hat: Juwelen statt Teile", voll[#voll].v)
+local fest = F.kiste("g", nichts, reihe({ 0.99 }))
+ok(#fest == 1 and fest[1].k == "c" and fest[1].v == 4 * 109, "Große Kiste mit festem Würfel: 4 Plätze Münzen (je 109)", fest[1].v)
+-- Pass
+ok(F.passStufe(0) == 0 and F.passStufe(999) == 0 and F.passStufe(1000) == 1 and F.passStufe(1e9) == 50, "Blech-Pass: 1.000 Punkte je Stufe, 50 Stufen")
+ok(F.passLohn("f", 1).v == 120 and F.passLohn("f", 5).b == "b" and F.passLohn("f", 10).b == "g" and F.passLohn("f", 50).b == "m" and F.passLohn("f", 7).k == "gem" and F.passLohn("p", 6).v == 15 and F.passLohn("p", 15).b == "m" and F.passLohn("p", 2).v == 1700, "Blech-Pass: Belohnungen der Stufen wie im Spiel")
+ok(F.passLohn("p", 1).v == 2000 and F.passLohn("p", 1).statt == "Pass-Chrom" and F.passLohn("f", 25).statt == "Glutspur", "Blech-Pass: Teile, die es hier nicht gibt, werden zu 2.000 Coins")
+ok(F.saison(1796601600) == "2026-12", "Saison = Kalendermonat", F.saison(1796601600))
+-- Prestige und Skins
+ok(F.prestigeLohn(1).g == 50 and F.prestigeLohn(10).g == 200 and F.prestigeLohn(1).b == "m" and F.prestigeSkin(1) == 44 and F.prestigeSkin(10) == 53 and F.prestigeSkin(11) == nil, "Prestige: 50 Juwelen (Stufe 10: 200), Mega-Kiste, eigener Skin je Stufe", F.prestigeSkin(1))
+ok(F.skinPreis(1) == 150 and F.skinPreis(9) == 9000 and F.skinSelten(9) == "l" and F.skinSelten(1) == "c" and #FD.SKIN_PREIS == #D.SKINS, "Skins: Preise und Seltenheit wie im Spiel", F.skinPreis(9))
+ok(R.xpMax() == math.floor(R.xpMax()) and (R.level(R.xpMax())) == 100 and (R.level(R.xpMax() - 1)) == 99, "Level 100 ist mit ganzen XP erreichbar", R.xpMax())
 print(""); print(if f == 0 then "Alle " .. n .. " Prüfungen bestanden" else f .. " von " .. n .. " fehlgeschlagen")
 return f

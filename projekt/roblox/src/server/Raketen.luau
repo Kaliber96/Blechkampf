@@ -566,6 +566,7 @@ function RK.treffer(k: any, teil: Instance?, pos: Vector3, betrag: number, meldu
 					if r.hp <= 0 then
 						abgefangen(r, k)
 						RK.geben(k, RD.ABFANGEN, p)
+						k.rkAbgefangen = (k.rkAbgefangen or 0) + 1
 					end
 				end
 				return
@@ -805,6 +806,7 @@ RK.botPlan = botPlan
 -- Neuer Kämpfer (Spieler oder Bot): Start-Schrott und Zähler
 function RK.dazu(k: any)
 	k.schrott, k.schrottRest = RD.START, 0
+	k.rkGestartet, k.rkAbgefangen, k.rkSchaden, k.rkPunkte, k.rkBauten, k.rkTurm = 0, 0, 0, 0, 0, 0
 	k.rkWaffe, k.rkHeilAb = nil, 0
 	k.rk = { rolle = "def", rolleBis = 0, kaufAb = os.clock() + 2 + math.random() * 2, wp = nil, wunsch = nil, wunschSeit = 0, danach = nil }
 end
@@ -900,7 +902,11 @@ local function funkSchritt(dt: number)
 	if not T then return end
 	local n = { 0, 0 }
 	for _, k in Kampf.liste do
-		if imFunkkreis(k) and k.team ~= nil then n[k.team + 1] += 1 end
+		if imFunkkreis(k) and k.team ~= nil then
+			n[k.team + 1] += 1
+			-- Zeit am Funkturm, solange er dem eigenen Team gehört (zählt am Matchende)
+			if T.o == k.team then k.rkTurm = (k.rkTurm or 0) + dt end
+		end
 	end
 	local drin = (if n[1] > 0 then 1 else 0) + (if n[2] > 0 then 1 else 0)
 	T.umkaempft = drin > 1

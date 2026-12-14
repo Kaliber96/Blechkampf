@@ -9,8 +9,8 @@ Repository von Kaliber96. Antworte auf Deutsch, in einfacher Sprache (kein Entwi
 - **`projekt/` = Quelltext:** das Spiel (`Blechduell.html`, eine einzige Datei), die Launcher-Seite (`website/`),
   der Windows-Launcher (`launcher/`), Build-Skripte (`tools/`), Tests (`tests/`).
   Einzelheiten stehen in `projekt/README.md` und `projekt/CHANGELOG.md`.
-- **`projekt/roblox/` = Blechduell als eigenes Roblox-Spiel** (Luau, seit Dezember 2026, Fassung R-0.5): hat mit dem Browser-Spiel nur die Zahlen gemeinsam (`src/shared/Daten.luau`, erzeugt mit
-  `tools/daten-export.js` + `tools/daten.py`; die Fähigkeiten für Klassik in `src/shared/PerkDaten.luau` mit `tools/perks.py`, die Zahlen des Raketenkriegs in `src/shared/RaketenDaten.luau` mit `tools/raketen.py` – alle drei nie von Hand ändern). Nach Änderungen: `sh tools/pruefen.sh` (strenge Prüfung gegen die Roblox-Befehle, Regeln, Ablauf-Test in der Nachbildung `tests/mock.luau`)
+- **`projekt/roblox/` = Blechduell als eigenes Roblox-Spiel** (Luau, seit Dezember 2026, Fassung R-0.6): hat mit dem Browser-Spiel nur die Zahlen gemeinsam (`src/shared/Daten.luau`, erzeugt mit
+  `tools/daten-export.js` + `tools/daten.py`; die Fähigkeiten für Klassik in `src/shared/PerkDaten.luau` mit `tools/perks.py`, die Zahlen des Raketenkriegs in `src/shared/RaketenDaten.luau` mit `tools/raketen.py`, Aufgaben, Kisten, Pass und Preise in `src/shared/FortschrittDaten.luau` mit `tools/fortschritt.py` – alle vier nie von Hand ändern; die Regeln dazu in `src/shared/Fortschritt.luau`. Keine Käufe mit echtem Geld (Robux) ohne Rückfrage bei Kaliber96). Nach Änderungen: `sh tools/pruefen.sh` (strenge Prüfung gegen die Roblox-Befehle, Regeln, Ablauf-Test in der Nachbildung `tests/mock.luau`)
   und `rojo build default.project.json -o Blechduell-Roblox.rbxlx`. In Roblox selbst lässt es sich in der Cloud nicht starten – das immer dazusagen. Anleitung: `projekt/roblox/README.md`.
 
 ## Ein Update veröffentlichen
