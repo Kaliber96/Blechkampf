@@ -67,9 +67,10 @@ Das kann niemand sonst für dich machen – es braucht dein Konto, deine Bank- u
 6. **Hochladen (SteamPipe):** In Steamworks je ein Depot für Windows und Linux anlegen, dann mit dem Steamworks-SDK
    (`steamcmd` oder dem SteamPipe-Programm) den Inhalt von `dist-steam/win-unpacked` bzw. `dist-steam/linux-unpacked`
    hochladen und den Build auf einen Zweig setzen (erst `beta` zum Ausprobieren, dann `default`).
-7. **Shopseite:** Texte, Bilder (Kapselbilder in festen Größen), mindestens 5 Bildschirmfotos, Trailer, Altersfreigabe-Fragebogen.
+7. **Preis: kostenlos** (Wunsch von Kaliber96) – in Steamworks beim Preis „kostenlos“ wählen. Die 100 US-Dollar Gebühr bekommt man erst ab 1.000 US-Dollar Umsatz zurück, bei einem kostenlosen Spiel also nicht.
+8. **Shopseite:** Texte, Bilder (Kapselbilder in festen Größen), mindestens 5 Bildschirmfotos, Trailer, Altersfreigabe-Fragebogen.
    Die Seite muss von Valve geprüft werden; zwischen Bezahlen der Gebühr und Veröffentlichung liegen mindestens 30 Tage.
-8. **Vor dem Veröffentlichen selbst ausprobieren:** über Steam starten, einen Erfolg holen (z. B. „Erstes Blech“),
+9. **Vor dem Veröffentlichen selbst ausprobieren:** über Steam starten, einen Erfolg holen (z. B. „Erstes Blech“),
    Steam-Fenster im Spiel (Umschalt+Tab), auf einem zweiten PC prüfen, ob der Spielstand mitkommt.
 
 ## Was hier nicht geprüft werden konnte
