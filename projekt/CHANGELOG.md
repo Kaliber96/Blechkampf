@@ -28,7 +28,10 @@
   ohne Datenblock bauen sich alle 28 Hüte mit den alten Formen (Kochmütze 7, Propellermütze 4 Netze, keine Meldung); ohne `h2_core` baut sich nur die Blume aus alten Formen, genau eine Meldung. Ergebnis: alle 27 Prüfungen bestanden.
 - Bilder aus dem echten Spiel (Testbrowser, Roboter mit Hut, alt links gegen neu rechts, Hüte 10–18): Alle neun Hüte sitzen an der richtigen Stelle und in der richtigen Richtung. Vorher hatte ich jeden Hut in Blender aus drei Richtungen angesehen (dabei fielen Kopfhörer und Cowboyhut auf, oben); Kopfhörer und Cowboyhut danach noch einmal aus der Nähe.
 - Vor dem vollen Lauf einzeln gelaufen: `skins` 48, `grafik` 16 (0 verwaiste Formen), `feinschliff` 28, `speicher` 34, `shop` 22, `kistenmodelle` 46, `raketenmodelle` 20 und `robotermodelle` 29 Prüfungen – alle bestanden.
-- VOLLER-LAUF
+- Voller Testlauf (`npm test`, 39 Testdateien, 102 Minuten, 1.779 Einzelprüfungen bestanden, keine fehlgeschlagen): alle 39 Dateien ohne Fehler.
+- **Nicht getestet:** echte Handys und PCs (nur der Testbrowser, ohne Grafikkarte). Nicht gemessen: Bildrate mit den neuen Hüten und wie viele Dreiecke die alten Formen hatten (gezählt wurden nur Netze, Materialien und Grafikspeicher).
+  Im Spiel habe ich jeden Hut nur aus einer Blickrichtung angesehen (schräg vorn rechts oben); Hut von hinten oder von der Seite, im Shop, in der Garage und in der Kiste sind nicht einzeln angesehen (dort läuft derselbe `mkHat`). Die Bewegung der Hüte habe ich nur gemessen (keine Fehler, keine ungültigen Zahlen), nicht als Film angesehen.
+  `npm run test:dienst` und `npm run test:maus` sind nicht nötig (Online-Teil, Maus und Esc nicht verändert).
 
 ## 0.49.0-beta – Hüte aus Blender (Stufe 1: Hüte 1–9) und echte 3D-Kisten bei den Liga-Preisen
 
