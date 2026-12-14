@@ -1,5 +1,38 @@
 # Änderungsprotokoll
 
+## 0.51.0-beta – Hüte aus Blender (Stufe 3: Hüte 19–27) – jetzt kommen alle 27 Hüte aus Blender
+
+**Anlass:** Kaliber96: „mach weiter bis alles 3d gerendert ist“, „Weiter“. Letzte von drei Stufen der Hüte (0.49: Hüte 1–9, 0.50: Hüte 10–18, 0.51: Hüte 19–27).
+
+**Was sich ändert**
+- Die letzten neun Hüte kommen aus Blender: Teufelshörner (19), Flammenkrone (20), Stirnband (21), Weihnachtsmütze (22), Piratenhut (23), Glaskuppel (24), Leuchtring (25), Stachelkrone (26), Mini-Rakete (27).
+  Dazu 22 neue Teile mit 13.292 Dreiecken (`h19_horn` … `h27_flame`); zusammen sind es jetzt 59 Teile mit 35.768 Dreiecken für alle 27 Hüte.
+  Teufelshörner leicht gebogen; Flammenkrone mit Goldreif, Buckeln und geschwungenen Flammen; Stirnband mit Knoten hinten und gewellten, eingekerbten Bändern; Weihnachtsmütze mit flauschigem Fellrand, leicht gebogener Spitze und rundem Bommel;
+  Piratenhut mit seitlich hochgebogener Krempe, Goldborte über die Kuppel und Totenkopf mit gekreuzten Knochen; Glaskuppel mit Metallring und Nieten, Antenne mit Fuß und blinkender Kugel; Leuchtring mit Wülsten und vier Perlen; Stachelkrone mit Nieten und glühenden Spitzen; Mini-Rakete mit Ringen, Fenster im Rahmen, drei Flossen, Düse und Flamme.
+- Lage, Größe, Farben, Materialien und Bewegung bleiben im Spiel (Flammen flackern, Bänder wehen, Mützenspitze wippt, Ring schwebt und dreht sich, Kugel und Spitzen glühen, Rakete wippt mit flackernder Flamme) – alles wie vorher. Keine neuen Materialien, keine Eckenfarbe, keine neuen Grafik-Programme. Die Glaskuppel bleibt durchsichtig (dasselbe Material).
+- Weniger Zeichenaufrufe: Piratenhut 3 Netze statt 6, Leuchtring 1 statt 5, Stachelkrone 2 statt 17, Mini-Rakete 4 statt 7 (die übrigen wie vorher).
+- Rückfall wie in 0.49 und 0.50: Fehlt der Datenblock oder ein Teil, baut genau dieser Hut seine alte Form (die alten Formen bleiben im Code), die Konsole meldet einmal „Hutteil fehlt“.
+- Die Spiel-Datei wächst um rund 223 KB auf 6,11 MB. Die Grenze in `huetemodelle.js`, `kistenmodelle.js`, `raketenmodelle.js` und `robotermodelle.js` steht deshalb jetzt bei 6,2 statt 5,9 MB – bewusst angehoben, damit alle Hüte aus Blender kommen; die Datei bleibt eine einzige Datei ohne Nachladen. Weitere Modelle bräuchten eine neue Entscheidung.
+- Die 37 Teile der Hüte 1–18 in `tools/kisten/huete.json` sind Byte für Byte unverändert (die 22 neuen Teile wurden per Name dazugelegt, nicht alles neu gebaut).
+
+**Beim Anschauen der Bilder gefunden und behoben (vor der Veröffentlichung)**
+- Weihnachtsmütze: Fellrand und Bommel sahen zerknittert aus (zu feine, zu starke Beulen; beim Bommel vom Mittelpunkt des Huts statt des Bommels aus berechnet), und der Fellrand hatte hinten einen Riss. Der Fellrand ist jetzt ein geschlossener Ring mit glatten Beulen ohne Naht, der Bommel rund und flauschig.
+  Außerdem ging beim Kippen der Spitze vorn ein dunkler Spalt über dem Fellrand auf – die Spitze reicht jetzt unten 2,5 cm weiter in den Fellrand.
+- Piratenhut: Die Goldborte steckte oben 1 cm im Hut (sah zerbrochen aus), hatte Zacken (der Querschnitt kippte auf halbem Weg) und ragte an den Seiten unter der Krempe heraus. Jetzt liegt sie gleichmäßig auf der Kuppel und endet in der Krempe.
+- Glaskuppel: Beim Lesen des Codes gefunden – die Vorschau-Aufstellung im Blender-Skript stellte die Antenne in die Mitte statt 9 cm daneben (nur die Vorschau; im Spiel steht sie wie vorher). Vor dem ersten Rendern behoben.
+
+**Geprüft**
+- `tests/huetemodelle.js` erweitert (jetzt alle Hüte 1–27, 27 Prüfungen, rund 45 s): alle 59 Teile da; Zahlen gültig; keine Eckenfarbe; alle Formen als geteilt markiert; 30.000–40.000 Dreiecke (35.768); Weihnachtsmütze, Stachelkrone und Rakete so hoch wie die alten Formen;
+  jeder Hut sitzt höchstens 7 cm neben der alten Form (gemessen für Hut 19 bis 27: 0,6 / 0,1 / 0,8 / 0,5 / 0,2 / 0,0 / 0,1 / 0,3 / 4,0 cm – bei der Rakete stehen die Flossen jetzt richtig nach außen statt quer); nie mehr Netze als vorher; keine neuen Materialien;
+  160 Animationsschritte je Hut für alle 27 Hüte (4.320 Messungen) ohne Fehler und ohne ungültige Zahlen; 0 neue Grafik-Programme (49 vorher); mit 67 Robotern mit Hut liegen 318 Formen im Grafikspeicher, nach dem Aufräumen 50 (nur geteilte Formen), noch einmal 40 Roboter bauen und aufräumen verbraucht nichts mehr (kein Leck);
+  ohne Datenblock bauen sich alle 28 Hüte mit den alten Formen (Stachelkrone 17, Rakete 7 Netze, keine Meldung); ohne `h2_core` baut sich nur die Blume aus alten Formen, genau eine Meldung. Ergebnis: alle 27 Prüfungen bestanden.
+  Die Grenze „nach dem Aufräumen höchstens 60 Formen“ steht jetzt bei 90: Es gibt 59 Hutteile, und wie viele davon schon vorher im Grafikspeicher lagen, schwankt (gemessen 48 und 50); ein Leck wären Hunderte.
+- Alle 59 Teile: Jedes Dreieck zeigt in dieselbe Richtung wie seine Normale (nachgerechnet), die Glaskuppel ganz nach außen (1.404 von 1.404 Dreiecken) – sonst sähe man durch das Glas die falsche Seite.
+- Bilder aus dem echten Spiel (Testbrowser, Roboter mit Hut, alt gegen neu), diesmal aus zwei Richtungen (schräg vorn rechts und schräg hinten links): Alle neun Hüte sitzen an der richtigen Stelle und in der richtigen Richtung; die Glaskuppel ist aus beiden Richtungen durchsichtig wie vorher.
+  Vorher jeden Hut in Blender aus drei Richtungen angesehen (dabei fielen Weihnachtsmütze und Piratenhut auf, oben), beide danach noch zweimal neu gerendert.
+- Vor dem vollen Lauf einzeln gelaufen: `skins` 48, `grafik` 16 (0 verwaiste Formen), `feinschliff` 28, `speicher` 34, `shop` 22, `kistenmodelle` 46, `raketenmodelle` 20 und `robotermodelle` 29 Prüfungen – alle bestanden.
+- VOLLER-LAUF
+
 ## 0.50.0-beta – Hüte aus Blender (Stufe 2: Hüte 10–18)
 
 **Anlass:** Kaliber96: „mach weiter bis alles 3d gerendert ist“, „Weiter“. Zweite von drei Stufen der Hüte (0.49: Hüte 1–9, 0.50: Hüte 10–18, 0.51: Hüte 19–27).

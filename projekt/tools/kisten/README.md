@@ -1,4 +1,4 @@
-# Kisten, Waffen, Raketen, Roboterteile und Hüte aus Blender (Kisten seit 0.42, alle elf Waffen seit 0.43, alle neun Raketen seit 0.47, Roboterteile seit 0.48, Hüte seit 0.49, Hüte 10–18 seit 0.50)
+# Kisten, Waffen, Raketen, Roboterteile und Hüte aus Blender (Kisten seit 0.42, alle elf Waffen seit 0.43, alle neun Raketen seit 0.47, Roboterteile seit 0.48, Hüte seit 0.49, Hüte 10–18 seit 0.50, Hüte 19–27 seit 0.51)
 
 Die vier Kisten (Blech, Groß, Mega, Titan), alle elf Waffen (Blaster, Pistole, Desert Eagle, SMG, Pump, AK, M4, Scharfschützengewehr, Raketenwerfer, Jagdgewehr, LMG) und die neun Raketen des Raketenkriegs
 (Spatz, Hammer, Schwarm, EMP, Titan, Tarnkappe, Robo-Kapsel, Inferno, Magnet) sind in Blender modelliert.
@@ -15,7 +15,7 @@ Fehlt der Block oder ist er defekt, baut das Spiel die Kisten wie vor 0.42 aus Q
   `w_lang.py` (Pump, Scharfschützengewehr, Raketenwerfer, Jagdgewehr) – Maße nach `WSPEC` im Spiel, damit Aufsätze und Kugeln an der richtigen Stelle sitzen.
 - `raketen_bau.py` – baut die neun Raketen (Maße von `RKRD` im Spiel: Länge, Rumpfprofil, Flossen, Lage der Bänder) und schreibt `raketen.json`. Ohne Namen alle, sonst nur die genannten; mit `--vorschau <Ordner>` drei Bilder je Rakete (Seite, schräg, von hinten).
 - `roboter_bau.py` – baut die elf festen Anbauteile des Roboters (Sockel, Leuchtband, Stiefel, zwei Hände, zwei Schulterschalen, Gürtel, Kamm, Antenne, Antennenspitze) und schreibt `roboter.json`. Mit `--vorschau <Ordner>` Bilder des ganzen Roboters (Vorderseite, schräg, hinten, oben, nah).
-- `huete_bau.py` – baut die Formen der Hüte (Hüte 1–9 seit 0.49: Schleife, Blume, Katzen-, Hasen- und Bärenohren, Einhorn, Krone, Partyhut, Heiligenschein; Hüte 10–18 seit 0.50: Propellermütze, Zylinder, Kochmütze, Cowboyhut, Irokese, Wikingerhelm, Zauberhut, Pilz, Kopfhörer) und schreibt `huete.json`. `--ids 1-18` baut nur einen Teil, `--vorschau Ordner` rendert Bilder (je Hut drei Ansichten auf dem Kugelkörper).
+- `huete_bau.py` – baut die Formen der Hüte (Hüte 1–9 seit 0.49: Schleife, Blume, Katzen-, Hasen- und Bärenohren, Einhorn, Krone, Partyhut, Heiligenschein; Hüte 10–18 seit 0.50: Propellermütze, Zylinder, Kochmütze, Cowboyhut, Irokese, Wikingerhelm, Zauberhut, Pilz, Kopfhörer; Hüte 19–27 seit 0.51: Teufelshörner, Flammenkrone, Stirnband, Weihnachtsmütze, Piratenhut, Glaskuppel, Leuchtring, Stachelkrone, Mini-Rakete) und schreibt `huete.json`. `--ids 19-27` baut nur einen Teil, `--vorschau Ordner` rendert Bilder (je Hut drei Ansichten auf dem Kugelkörper).
 - `kisten.json`, `waffen.json`, `raketen.json`, `roboter.json`, `huete.json` – die Ergebnisse (Eckpunkte, Normalen, Bildpunkte, Schattierung und Dreiecke als Base64 in Textform).
 - `einbetten.py` – steckt die Dateien als `#mdl3d` in `Blechduell.html` (Waffen unter dem Schlüssel `w`, Raketen unter `r`, Roboterteile unter `b`, Hüte unter `h`) oder ersetzt den vorhandenen Block.
 
@@ -82,7 +82,7 @@ Neue Dreiecke kosten Arbeitsspeicher und Ladezeit auf alten Handys: Die Kisten h
   bei Horn, Partyhut, Zauberhut-Spitze und Pilz ist v die Höhe (oben 1), weil die Streifen bzw. Punkte so liegen.
 - Das Spiel liest ein Teil mit `hb3('h1_bow')` (geteilte Form, `userData.sh`), mehrere Teile eines Huts mit `hb3s(…)`; fehlt eines, nimmt genau dieser Hut seine alte Form aus einfachen Körpern (Rückfall in `mkHat`) und die Konsole meldet „Hutteil fehlt“.
   Ohne Datenblock gilt der Rückfall für alle Hüte. Die alten Formen bleiben im Code; nie entfernen.
-- Die Teile sind klein (zusammen rund 22 500 Dreiecke für die Hüte 1–18, davon rund 14 300 für 10–18; Test: 18 000–26 000; `huete.json` rund 385 KB); die Spiel-Datei ist damit 5,89 MB groß – knapp unter der Grenze von 5,9 MB in den Modelltests.
-  Für die Hüte 19–27 muss die Grenze angehoben oder die Zahl der Dreiecke gesenkt werden.
-- Wer `huete.json` neu baut, prüft, dass die schon veröffentlichten Teile gleich bleiben (Blender kann die Reihenfolge der Eckpunkte ändern, die Dreiecke bleiben gleich); in 0.50 wurden die Einträge der Hüte 1–9 deshalb unverändert aus 0.49 übernommen.
+- Die Teile sind klein (zusammen rund 35 800 Dreiecke für alle 27 Hüte: 1–9 rund 8 100, 10–18 rund 14 300, 19–27 rund 13 300; Test: 30 000–40 000; `huete.json` rund 607 KB); die Spiel-Datei ist damit 6,11 MB groß (Grenze in den Modelltests seit 0.51: 6,2 MB).
+- Wer `huete.json` neu baut, prüft, dass die schon veröffentlichten Teile gleich bleiben (Blender kann die Reihenfolge der Eckpunkte ändern, die Dreiecke bleiben gleich); in 0.50 wurden die Einträge der Hüte 1–9 deshalb unverändert aus 0.49 übernommen, in 0.51 die 22 neuen Einträge per Schlüssel zu den 37 vorhandenen gelegt (diese blieben Byte für Byte gleich).
+- Bögen in der y-z-Ebene (Goldborte des Piratenhuts, Bügel der Kopfhörer) mit `band_yz` bauen: `taper` wählt seinen Querschnitt je nach Richtung neu und kippt dort, wo die Richtung fast z ist – das gab Zacken.
 - Vorschau: `--vorschau Ordner` stellt jeden Hut so auf den Kugelkörper, wie das Spiel es tut (Lage der Gruppen in `PLACE`); wer Gruppen im Spiel verschiebt, muss `PLACE` mit ändern. Die Streifenbilder (Horn, Partyhut) zeigt die Vorschau nur einfarbig.

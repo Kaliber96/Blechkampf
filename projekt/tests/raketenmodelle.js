@@ -19,7 +19,7 @@ const INFO=`((g,skip)=>{const T=__T.RKM.THREE;let netze=0,tri=0,ohneFarbe=0,kapu
   check(!!d&&d.oMitM===''&&d.pal.length>=8,'Jede Rakete hat ein bemaltes Netz, dazu die Farbliste',d&&d.oMitM);
   check(!!d&&d.kisten==='b,g,m,t'&&d.waffen===11,'Kisten und Waffen sind weiterhin da (der Block wurde nur erweitert)',d);
   const gr=require('fs').statSync(L.FILE).size;
-  check(gr<5.9e6,'Die Spiel-Datei bleibt unter 5,9 MB (eine einzige Datei, ohne nachladen)',Math.round(gr/1e5)/10+' MB');
+  check(gr<6.2e6,'Die Spiel-Datei bleibt unter 6,2 MB (eine einzige Datei, ohne nachladen)',Math.round(gr/1e5)/10+' MB');
 
   console.log('\n2 · Jede Rakete: Form, Maße, Farben');
   const F=await p.evaluate(({INFO,IDS})=>{const R=__T.RKM,f=eval(INFO),D=R.RKRD(),out=[];

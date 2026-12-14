@@ -25,7 +25,7 @@ const MAS={};
   check(!!d&&['body','dk','grip','hand','mag','metal','shell','stock','tip'].every(r=>d.akRollen.split(',').includes(r)),'Das Sturmgewehr hat alle Rollen (Gehäuse, Handschutz, Schaft, Griff, Magazin, Metall, Mündung, Unterteil, dunkle Teile)',d&&d.akRollen);
   check(!!d&&d.leer,'Der Block wird nach dem Lesen geleert (spart Arbeitsspeicher)');
   const gr=require('fs').statSync(L.FILE).size;
-  check(gr<5.9e6,'Die Spiel-Datei bleibt unter 5,9 MB (eine einzige Datei, ohne nachladen)',Math.round(gr/1e5)/10+' MB');
+  check(gr<6.2e6,'Die Spiel-Datei bleibt unter 6,2 MB (eine einzige Datei, ohne nachladen)',Math.round(gr/1e5)/10+' MB');
 
   console.log('\n2 · Die vier Kisten kommen aus Blender');
   for(const k of['b','g','m','t']){

@@ -449,18 +449,28 @@ def h21_tail():
     return [b]
 
 def h22_brim():
-    pts = [Vector((math.cos(TAU * k / 40) * .11, -.005, math.sin(TAU * k / 40) * .11)) for k in range(40)]
-    return [fluff(tube(pts, .03, 10, closed=True), .09, (260, 210, 240))]
+    # Fellrand: Ring wie torus_rev, die Beulen laufen glatt um den Querschnitt (ganze Vielfache von th und ph, darum ohne Naht)
+    R, rho, y0, ts = .11, .03, -.005, 14
+    pts = [(R + rho * math.cos(PI + TAU * i / ts), y0 + rho * math.sin(PI + TAU * i / ts)) for i in range(ts + 1)]
+    def m(r, y, th):
+        dr, dy = r - R, y - y0; ph = math.atan2(dy, dr)
+        f = 1 + .09 * math.sin(9 * th + 2 * ph) + .05 * math.sin(14 * th - 3 * ph + 1)
+        return R + dr * f, y0 + dy * f, th
+    return [rev(pts, 64, mod=m, solid=True)]
 
 def h22_cone():
-    pts = [(0, -.01), (.112, -.01)] + [(.11 * (1 - t / 14) ** 1.1, -.01 + .24 * t / 14) for t in range(1, 15)]
-    def mod(r, y, th): return r * (1 + .045 * math.cos(5 * th + 6 * y) * min(1, (y + .01) / .05)), y, th
+    # unten ein kurzer Rand bis y -.035 im Fell, damit beim Kippen der Spitze kein Spalt über dem Fellrand aufgeht
+    pts = [(0, -.035), (.108, -.035), (.111, -.01)] + [(.11 * (1 - t / 14) ** 1.1, -.01 + .24 * t / 14) for t in range(1, 15)]
+    def mod(r, y, th): return r * (1 + .045 * math.cos(5 * th + 6 * y) * min(1, max(0, y + .01) / .05)), y, th
     b = rev(pts, 24, mod=mod, solid=True)
     for v in b.verts: v.co.x -= .03 * (max(0, v.co.y) / .23) ** 2
     return [b]
 
 def h22_pom():
-    return [fluff(ball((-.033, .238, 0), .035, 12, 8), .14)]
+    bm = ball((0, 0, 0), .035, 16, 10)                       # Beulen um den eigenen Mittelpunkt (wie beim Partyhut), dann an die Spitze
+    for v in bm.verts:
+        n = v.co.normalized(); v.co *= 1 + .08 * (math.sin(6 * n.x) + math.sin(6 * n.y + 1) + math.sin(6 * n.z + 2)) / 3
+    return [move(bm, (-.033, .238, 0))]
 
 def h23_hat():
     P = []
@@ -471,8 +481,12 @@ def h23_hat():
     return P
 
 def h23_trim():
-    pts = [Vector((0, .01 + .117 * math.sin(PI * i / 20) + .003, .1625 * math.cos(PI * i / 20))) for i in range(21)]
-    return [taper(pts, [.0105] * 21, 8)]
+    # Goldborte auf der Kuppel (Halbachsen y .13, z .1625 ab y .01), Mitte 3,5 mm außerhalb der Fläche – so steckt sie nicht im Hut
+    pts = []
+    for i in range(25):                                    # beginnt und endet in der seitlich hochgebogenen Krempe (nicht darunter)
+        t = .217 + (PI - .434) * i / 24; n = Vector((0, math.sin(t) / .13, math.cos(t) / .1625)).normalized()
+        pts.append(Vector((0, .01 + .13 * math.sin(t), .1625 * math.cos(t))) + n * .0035)
+    return [band_yz(pts, [.0105] * 25, 8)]                  # feste Lage des Querschnitts: taper kippt oben den Rahmen (gab Zacken)
 
 def h23_skull():
     P = []
@@ -599,7 +613,7 @@ PLACE = {
     'h21_band': [('#d8202e', 0, 0, [((0, 0, 0), (0, 0, 0))])], 'h21_tail': [('#d8202e', 0, 0, [((-.16, -.05, sd * .02), (0, sd * .25, -.5))]) for sd in (-1, 1)],
     'h22_brim': [('#fbfbf6', 0, 0, [((0, 0, 0), (0, 0, 0))])], 'h22_cone': [('#d42a2a', 0, 0, [((0, 0, 0), (0, 0, .35))])], 'h22_pom': [('#fbfbf6', 0, 0, [((0, 0, 0), (0, 0, .35))])],
     'h23_hat': [('#1a1b22', 0, 0, [((0, 0, 0), (0, 0, 0))])], 'h23_trim': [('#ffcf4a', 0, 1, [((0, 0, 0), (0, 0, 0))])], 'h23_skull': [('#fbfbf6', 0, 0, [((0, 0, 0), (0, 0, 0))])],
-    'h24_dome': [('#bfe8ff', 0, 0, [((0, 0, 0), (0, 0, 0))])], 'h24_rim': [('#dfe6f0', 0, 1, [((0, 0, 0), (0, 0, 0))])], 'h24_ant': [('#aab2bd', 0, 1, [((0, 0, 0), (0, 0, 0))])],
+    'h24_dome': [('#bfe8ff', 0, 0, [((0, 0, 0), (0, 0, 0))])], 'h24_rim': [('#dfe6f0', 0, 1, [((0, 0, 0), (0, 0, 0))])], 'h24_ant': [('#aab2bd', 0, 1, [((.09, 0, 0), (0, 0, 0))])],
     'h24_bulb': [('#ff3a3a', 1, 0, [((.09, .19, 0), (0, 0, 0))])],
     'h25_ring': [('#3dfcff', 1, 0, [((0, .14, 0), (0, 0, 0))])],
     'h26_dark': [('#2a2a32', 0, 1, [((0, 0, 0), (0, 0, 0))])], 'h26_hot': [('#ff3a2a', 1, 0, [((0, 0, 0), (0, 0, 0))])],
