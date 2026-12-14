@@ -23,6 +23,8 @@ W.feuert = false
 W.modell = nil :: Model?
 W.rueckstoss = 0
 W.kick = 0
+W.ruetteln = 0 -- Bildrütteln nach schweren Schüssen
+W.duckt = false
 W.zusatz = nil :: string?
 local ladenBis = 0
 local letzterSchuss = 0
@@ -59,6 +61,36 @@ local TONHOEHE: { [string]: number } = { blaster = 1.5, pistol = 1.25, smg = 1.6
 
 local function effekte(): Instance
 	return workspace:FindFirstChild("Effekte") or workspace
+end
+
+-- Schadenszahl, die am Treffpunkt aufsteigt (weiß, bei Kopfschuss gold mit Ausrufezeichen) – wie im Browser-Spiel
+function W.zahl(pos: Vector3, schaden: number, krit: boolean)
+	local anker = Instance.new("Part")
+	anker.Anchored = true
+	anker.CanCollide = false
+	anker.CanQuery = false
+	anker.Transparency = 1
+	anker.Size = Vector3.new(0.2, 0.2, 0.2)
+	anker.Position = pos + Vector3.new((math.random() - 0.5) * 0.8, 1.6, (math.random() - 0.5) * 0.8)
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromOffset(110, 40)
+	b.AlwaysOnTop = true
+	b.LightInfluence = 0
+	b.MaxDistance = 220
+	b.Parent = anker
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.GothamBold
+	t.Text = tostring(math.floor(schaden + 0.5)) .. (if krit then "!" else "")
+	t.TextSize = if krit then 30 else 23
+	t.TextColor3 = if krit then Color3.fromRGB(255, 194, 58) else Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.3
+	t.Parent = b
+	anker.Parent = effekte()
+	TweenService:Create(anker, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = anker.Position + Vector3.new(0, 2.4, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(anker, 0.8)
 end
 
 -- Leuchtspur von a nach b
@@ -202,6 +234,7 @@ function W.streuung(): number
 		if h.FloorMaterial == Enum.Material.Air then s *= 1.4 end
 	end
 	if W.zielt then s *= (if w.sg then 0.7 else w.adsI) end
+	if W.duckt then s *= (if w.sg then 0.85 else 0.7) end -- geduckt schießt man genauer (Werte des Browser-Spiels)
 	return s
 end
 
@@ -257,7 +290,9 @@ local function schiessen()
 	local hoehe = TONHOEHE[D.WAFFEN[W.wi].m] or 1
 	W.ton(if hoehe < 0.8 then "schwer" else "schuss", hoehe * (0.95 + math.random() * 0.1), if w.sil then 0.2 else 0.55)
 	W.rueckstoss = math.min(1, W.rueckstoss + 0.35 * w.rec)
-	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1)
+	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)
+	-- Schwere Waffen (Rückstoß über 1,4) rütteln zusätzlich am Bild – wie im Browser-Spiel
+	if w.rec > 1.4 then W.ruetteln = math.min(18, W.ruetteln + w.rec * 1.6) end
 	if W.modell and W.modell.Parent then W.funken(muendung, Color3.fromRGB(255, 230, 150), 0.35) end
 	if W.ammo <= 0 then task.delay(0.25, W.nachladen) end
 end

@@ -84,6 +84,17 @@ function K.neu(o: any)
 	return k
 end
 
+K.SCHUTZ_SEK = 1.6
+
+-- Wer schießt, verliert den Startschutz (und das sichtbare Schild)
+local function schutzWeg(k: any)
+	if k.schutzBis > 0 then
+		k.schutzBis = 0
+		local s = k.figur and k.figur:FindFirstChild("Startschutz")
+		if s then s:Destroy() end
+	end
+end
+
 function K.figurWeg(k: any)
 	if k.figur then
 		vonFigur[k.figur] = nil
@@ -121,7 +132,17 @@ function K.aufstellen(k: any, pos: Vector3)
 	hum.MaxHealth = k.maxHp
 	hum.Health = k.maxHp
 	k.lebt = true
-	k.schutzBis = os.clock() + (if k.zombie then 0 else 1.6)
+	k.schutzBis = os.clock() + (if k.zombie then 0 else K.SCHUTZ_SEK)
+	if not k.zombie then
+		-- Startschutz sichtbar machen: Schutzschild um die Figur, bis der Schutz endet oder die Figur schießt
+		local schild = Instance.new("ForceField")
+		schild.Name = "Startschutz"
+		schild.Visible = true
+		schild.Parent = figur
+		task.delay(K.SCHUTZ_SEK, function()
+			if schild.Parent then schild:Destroy() end
+		end)
+	end
 	k.ki.letztePos = nil
 	if k.spieler then
 		k.spieler.Character = figur
@@ -249,7 +270,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	if jetzt - k.letzterSchuss < 0.8 / k.werte.rate then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
-	k.schutzBis = 0 -- wer schießt, verliert den Startschutz
+	schutzWeg(k)
 	local von = auge(k)
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
@@ -293,13 +314,15 @@ local function schwenk(v: Vector3, winkel: number): Vector3
 end
 
 -- Laufrichtung mit Ausweichen: Ist der gerade Weg versperrt, die nächste freie Richtung nehmen; niedrige Hindernisse überspringen
-local function steuern(k: any, wunsch: Vector3)
+-- weit: wie weit der Fühler nach vorn tastet (höchstens bis zum nächsten Wegpunkt – sonst trifft er die Wand dahinter)
+local function steuern(k: any, wunsch: Vector3, weit: number?)
 	local hum, wurzel = k.hum, k.wurzel
 	wunsch = Vector3.new(wunsch.X, 0, wunsch.Z)
 	if wunsch.Magnitude < 0.05 then
 		hum:Move(Vector3.zero)
 		return
 	end
+	local tast = math.clamp(weit or 5, 2, 5)
 	wunsch = wunsch.Unit
 	local p = RaycastParams.new()
 	p.FilterType = Enum.RaycastFilterType.Include
@@ -309,10 +332,10 @@ local function steuern(k: any, wunsch: Vector3)
 	local dir = wunsch
 	for _, w in { 0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6 } do
 		local r = schwenk(wunsch, w * k.ki.seite)
-		if not workspace:Raycast(unten, r * 5, p) then
+		if not workspace:Raycast(unten, r * tast, p) then
 			dir = r
 			break
-		elseif w == 0 and not workspace:Raycast(oben, r * 5, p) and not k.zombie then
+		elseif w == 0 and not workspace:Raycast(oben, r * tast, p) and not k.zombie then
 			hum.Jump = true
 			dir = r
 			break
@@ -331,6 +354,15 @@ local function steuern(k: any, wunsch: Vector3)
 		hum.Jump = true
 	end
 end
+
+-- Richtung zum Ziel: geradeaus, wenn nichts im Weg steht, sonst entlang des Wegenetzes um die Hindernisse herum
+local function wegZu(k: any, ziel: Vector3): Vector3
+	local von = k.wurzel.Position
+	if Karten.geradeFrei(von, ziel) then return ziel - von end
+	local punkt = Karten.wegpunkt(Karten.feld(ziel), von)
+	return if punkt then punkt - von else ziel - von
+end
+K.wegZu = wegZu
 
 local function naechsterFeind(k: any, mitSicht: boolean)
 	local best, bd = nil, 1e9
@@ -356,7 +388,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 	if abstand > k.werte.reichweite then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
-	k.schutzBis = 0
+	schutzWeg(k)
 	local von = auge(k)
 	local enden = {}
 	local p = RaycastParams.new()
@@ -398,7 +430,7 @@ local function botDenken(k: any)
 		ki.zuletzt = ziel.wurzel.Position
 		local hin = ziel.wurzel.Position - k.wurzel.Position
 		local flach = Vector3.new(hin.X, 0, hin.Z)
-		if flach.Magnitude > 0.1 then k.wurzel.CFrame = CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach) end
+		if flach.Magnitude > 0.1 then k.wurzel.CFrame = CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach) else flach = Vector3.new(0, 0, -1) end
 		local wunschAbstand = math.clamp(k.werte.reichweite * 0.45, 10, 32)
 		if jetzt > ki.seiteBis then
 			ki.seite = if math.random() < 0.5 then -1 else 1
@@ -407,7 +439,14 @@ local function botDenken(k: any)
 		local quer = Vector3.new(-flach.Z, 0, flach.X).Unit * ki.seite
 		local lauf = quer * (0.4 + st.dodge * 0.6)
 		if abstand > wunschAbstand + 3 then lauf += flach.Unit elseif abstand < wunschAbstand - 4 then lauf -= flach.Unit * 0.7 end
-		steuern(k, lauf)
+		-- Seitwärts nur ausweichen, wo Platz ist – sonst bleibt der Bot an der Wand hängen
+		if not Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position + lauf.Unit * 3.5) then
+			local w = wegZu(k, ziel.wurzel.Position)
+			w = Vector3.new(w.X, 0, w.Z)
+			lauf = if abstand > wunschAbstand and w.Magnitude > 0.1 then w.Unit else -quer
+			ki.seite = -ki.seite
+		end
+		steuern(k, lauf, 3.5)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
 	else
 		ki.ziel = nil
@@ -421,10 +460,10 @@ local function botDenken(k: any)
 			ki.wpBis = jetzt + 7
 			ki.zuletzt = nil
 		end
-		local hin = ki.wp - k.wurzel.Position
+		local hin = wegZu(k, ki.wp)
 		local flach = Vector3.new(hin.X, 0, hin.Z)
 		if flach.Magnitude > 0.1 then k.wurzel.CFrame = k.wurzel.CFrame:Lerp(CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach), 0.5) end
-		steuern(k, flach)
+		steuern(k, flach, flach.Magnitude)
 	end
 end
 
@@ -436,7 +475,8 @@ local function zombieDenken(k: any)
 	end
 	local art = D.ZOMBIE[k.art or 1]
 	local jetzt = os.clock()
-	steuern(k, ziel.wurzel.Position - k.wurzel.Position)
+	local hin = wegZu(k, ziel.wurzel.Position)
+	steuern(k, hin, Vector3.new(hin.X, 0, hin.Z).Magnitude)
 	if abstand < 3.6 * art.sc + 1.6 and jetzt - k.ki.hieb > 1 then
 		k.ki.hieb = jetzt
 		if k.art == 4 then

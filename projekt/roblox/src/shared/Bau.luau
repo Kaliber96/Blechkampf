@@ -185,7 +185,7 @@ function B.roboter(o: RoboterWahl): Model
 	h.Health = 100
 	h.WalkSpeed = 16.9
 	h.UseJumpPower = false
-	h.JumpHeight = 6
+	h.JumpHeight = 3.85 -- wie im Browser-Spiel: Absprung 430 bei Schwerkraft 1500 = 61,6 Einheiten = 3,85 Studs
 	h.Parent = m
 	return m
 end

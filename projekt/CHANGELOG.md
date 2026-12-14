@@ -1,5 +1,19 @@
 # Änderungsprotokoll
 
+## Roblox-Fassung R-0.2 – Spielgefühl (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
+
+**Anlass:** Kaliber96: „Die Roblox-Fassung soll sich so nah wie möglich wie das echte Blechduell anfühlen“ – Schritt 2 seiner Liste: „Bots laufen sauber um Hindernisse, Rückstoß und Trefferanzeige wie im Browser-Spiel, Springen und Ducken, Startschutz sichtbar, Kopfschuss-Meldung“.
+
+- **Bots und Zombies finden den Weg:** Jede Karte bekommt beim Aufbau ein Wegenetz (Felder von 1,5 Studs); wer keine freie Linie zum Ziel hat, läuft über Wegpunkte um die Hindernisse.
+- **Ducken und Rutschen** mit den Zahlen aus Blechduell: geduckt 0,55-faches Tempo, 0,7-fache Streuung (Schrot 0,85), Figur und Kamera tiefer; Ducken im Sprint = Rutschen (0,6 s mit 1,6-fachem Tempo, danach 1,15 s Pause). Tasten: C oder Strg, Controller B, Handy-Knopf „DUCKEN“.
+- **Springen:** Sprunghöhe 3,85 Studs und Schwerkraft 93,75 (umgerechnet aus Sprungkraft 430 und Schwerkraft 1500 im Browser-Spiel).
+- **Rückstoß:** Waffen mit Rückstoß über 1,4 (Pump, Desert Eagle, Scharfschützengewehr, Raketenwerfer, Jagdgewehr) rütteln das Bild; geduckt ruckt die Waffe weniger.
+- **Trefferanzeige:** Schadenszahl schwebt über dem Gegner (Kopfschuss gold mit „!“), Treffer-Summe am Fadenkreuz (1,4 s), Meldung „KOPFSCHUSS“ und „… zerstört“, roter Strich zeigt, woher man getroffen wird.
+- **Startschutz sichtbar:** Schild um die Figur für 1,6 s oder bis zum ersten eigenen Schuss, dazu ein Hinweis unter dem Fadenkreuz.
+- **Geprüft (außerhalb von Roblox):** strenge Befehlsprüfung ohne Meldung, 16 Regel-Prüfungen, Ablauf-Test mit festen Wänden und 25 neuen Prüfungen zum Spielgefühl; Zahlen der Läufe stehen im Commit. 240 von 240 Probeläufen über alle 20 Karten kommen ans Ziel.
+- **Nicht geprüft:** In Roblox selbst wurde auch R-0.2 nie gestartet. Wie sich Ducken, Rutschen, Springen und das Rütteln anfühlen, wie das Schild aussieht und ob Bots in Roblox an Kanten hängen bleiben, zeigt erst Roblox Studio.
+- Fehlt weiter: Blitz, Klassik, Raketenkrieg, Aufgaben, Kisten, Shop, Pass, Prestige, Blender-Modelle, Hüte, eigene Geräusche, Englisch.
+
 ## Roblox-Fassung R-0.1 (eigener Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
 
 **Anlass:** Kaliber96: „Könnte man die App in ein Roblox-Game umschreiben?“ – und danach: so vorbereiten, „dass es fast wie oder genauso wie Blechduell jetzt ist“.

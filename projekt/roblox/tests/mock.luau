@@ -1,5 +1,6 @@
 -- Nachbildung von Roblox für Tests außerhalb von Roblox Studio (läuft mit dem Programm „luau“).
--- Sie kennt Instanzen, Ereignisse, eine Uhr, einfache Bewegung und Strahlen gegen Roboter – keine Grafik, keine echte Physik, keine Wände.
+-- Sie kennt Instanzen, Ereignisse, eine Uhr, einfache Bewegung, Strahlen gegen Roboter und die Blöcke der Karte als feste Wände
+-- (Laufen und Strahlen werden von ihnen aufgehalten) – keine Grafik, keine echte Physik (kein Fallen, Springen nur als „kommt über niedrige Kisten“).
 -- Sie ersetzt keinen Test in Roblox Studio: Sie findet Laufzeitfehler im Ablauf, nicht Fehler im Aussehen oder im Spielgefühl.
 local M = {}
 M.fehler = {} :: { string }
@@ -341,13 +342,75 @@ function METH.SetAsync(_, key, v)
 	M.lagerSchreiben = (M.lagerSchreiben or 0) + 1
 	M.lager[key] = v
 end
--- Strahl: „Include“ (nur Karte) trifft nie etwas – die Nachbildung hat keine Wände. „Exclude“ trifft Roboter (Kugel um die Wurzel).
+-- ---------- Wände: die Blöcke der Karte (M.karte liefert den Ordner der Karte) ----------
+M.karte = function(): any return nil end
+local wandOrdner, wandListe = nil, {}
+function M.waende()
+	local o = M.karte()
+	if o ~= wandOrdner then
+		wandOrdner, wandListe = o, {}
+		if o then
+			for _, t in METH.GetDescendants(o) do
+				if t._p.CFrame and t._p.Size and t._c == "Part" then
+					local c, g = t._p.CFrame.p, t._p.Size
+					table.insert(wandListe, { i = t, fest = t._p.CanCollide ~= false, sicht = t._p.CanQuery ~= false,
+						x0 = c.X - g.X / 2, x1 = c.X + g.X / 2, y0 = c.Y - g.Y / 2, y1 = c.Y + g.Y / 2, z0 = c.Z - g.Z / 2, z1 = c.Z + g.Z / 2 })
+				end
+			end
+		end
+	end
+	return wandListe
+end
+-- Steht eine Figur (Radius 1,3, Körper von 0,3 bis 4,5 über dem Boden; im Sprung 3,6 bis 8) an dieser Stelle in einem Block?
+function M.blockiert(x: number, z: number, imSprung: boolean?): boolean
+	local y0, y1 = if imSprung then 3.6 else 0.3, if imSprung then 8 else 4.5
+	for _, w in M.waende() do
+		if w.fest and x > w.x0 - 1.3 and x < w.x1 + 1.3 and z > w.z0 - 1.3 and z < w.z1 + 1.3 and w.y1 > y0 and w.y0 < y1 then return true end
+	end
+	return false
+end
+-- Ein Schritt mit Wänden: erst ganz, sonst nur in x, sonst nur in z (an der Wand entlangrutschen)
+function M.schritt(pos: any, dx: number, dz: number, imSprung: boolean?): any
+	if M.blockiert(pos.X, pos.Z, imSprung) then return vec(pos.X + dx, pos.Y, pos.Z + dz) end -- steckt schon drin: frei herauslaufen
+	if not M.blockiert(pos.X + dx, pos.Z + dz, imSprung) then return vec(pos.X + dx, pos.Y, pos.Z + dz) end
+	if dx ~= 0 and not M.blockiert(pos.X + dx, pos.Z, imSprung) then return vec(pos.X + dx, pos.Y, pos.Z) end
+	if dz ~= 0 and not M.blockiert(pos.X, pos.Z + dz, imSprung) then return vec(pos.X, pos.Y, pos.Z + dz) end
+	return pos
+end
+local function wandTreffer(von: any, r: any, l: number): (number?, any)
+	local best, wer = nil, nil
+	for _, w in M.waende() do
+		if w.sicht then
+			local t0, t1 = 0, l
+			local ok = true
+			for _, a in { { von.X, r.X, w.x0, w.x1 }, { von.Y, r.Y, w.y0, w.y1 }, { von.Z, r.Z, w.z0, w.z1 } } do
+				if math.abs(a[2]) < 1e-9 then
+					if a[1] < a[3] or a[1] > a[4] then ok = false break end
+				else
+					local ta, tb = (a[3] - a[1]) / a[2], (a[4] - a[1]) / a[2]
+					if ta > tb then ta, tb = tb, ta end
+					t0, t1 = math.max(t0, ta), math.min(t1, tb)
+					if t0 > t1 then ok = false break end
+				end
+			end
+			if ok and (best == nil or t0 < best) then best, wer = t0, w.i end
+		end
+	end
+	return best, wer
+end
+
+-- Strahl: „Include“ (nur Karte) trifft die Blöcke der Karte. „Exclude“ trifft Blöcke und Roboter (Kugel um die Wurzel), das Nächste gewinnt.
 function METH.Raycast(s, von, weg, params)
-	if not params or params.FilterType == M.Enum.RaycastFilterType.Include then return nil end
+	if not params then return nil end
 	local l = weg.Magnitude
 	if l < 1e-6 then return nil end
 	local r = weg / l
-	local best, bt = nil, l
+	local wt, wi = wandTreffer(von, r, l)
+	if params.FilterType == M.Enum.RaycastFilterType.Include then
+		if not wt then return nil end
+		return { Instance = wi, Position = von + r * wt, Normal = -r, Distance = wt }
+	end
+	local best, bt = nil, wt or l
 	for _, m in s._k do
 		local w = m._c == "Model" and METH.FindFirstChild(m, "HumanoidRootPart")
 		if w and not table.find(params.FilterDescendantsInstances, m) then
@@ -360,7 +423,10 @@ function METH.Raycast(s, von, weg, params)
 			end
 		end
 	end
-	if not best then return nil end
+	if not best then
+		if wt then return { Instance = wi, Position = von + r * wt, Normal = -r, Distance = wt } end
+		return nil
+	end
 	return { Instance = METH.FindFirstChild(best, M.zielTeil or "Rumpf"), Position = von + r * bt, Normal = -r, Distance = bt }
 end
 
@@ -403,8 +469,20 @@ function M.lauf(sek: number, jeBild: (() -> ())?)
 			local m = rawget(h, "_par")
 			local w = m and not rawget(h, "_weg") and m._p.PrimaryPart
 			local l = h._p._lauf
-			if w and l and l.Magnitude > 0 and h._p.Health > 0 then
-				w._p.CFrame = w._p.CFrame + vec(l.X, 0, l.Z).Unit * (h._p.WalkSpeed * 0.03)
+			if h._p.Jump then
+				h._p.Jump = false
+				h._p._luftBis = jetzt + 0.9
+			end
+			local luft = (h._p._luftBis or 0) > jetzt
+			h._p.FloorMaterial = if luft then M.Enum.Material.Air else M.Enum.Material.Plastic
+			if w and l and vec(l.X, 0, l.Z).Magnitude > 0 and h._p.Health > 0 then
+				local d = vec(l.X, 0, l.Z).Unit * (h._p.WalkSpeed * 0.03)
+				local alt = w._p.CFrame.p
+				local neu = M.schritt(alt, d.X, d.Z, luft)
+				w._p.CFrame = w._p.CFrame + (neu - alt)
+				w._p.AssemblyLinearVelocity = (neu - alt) / 0.03
+			elseif w then
+				w._p.AssemblyLinearVelocity = vec()
 			end
 		end
 		local faellig = {}

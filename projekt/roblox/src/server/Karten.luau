@@ -73,6 +73,191 @@ local function licht(th: any)
 	at.Haze = if th.night then 1.2 else 0.6
 end
 
+-- ---------- Wegenetz für Bots und Zombies ----------
+-- Die Karte wird in Felder von 1,5 Studs geteilt. Ein Feld ist „zu“, wenn dort ein Hindernis steht (mit dem halben Roboter als Rand).
+-- Für jedes Ziel wird einmal ausgerechnet, wie weit es von jedem Feld aus ist (Abstandsfeld); alle Verfolger desselben Ziels teilen es sich.
+local ZELLE = 1.5
+local RAND = 1.6 -- halbe Roboterbreite (1,3) plus etwas Luft
+K.netz = nil :: any
+
+local function netzBauen(m: any)
+	local nx, nz = math.ceil(m.w / ZELLE), math.ceil(m.h / ZELLE)
+	local zu: { boolean } = table.create(nx * nz, false)
+	local hind: { { number } } = {} -- Hindernisse mit Rand: x0, x1, z0, z1 (Kartenmitte = 0/0)
+	-- Rand der Karte
+	for iz = 0, nz - 1 do
+		for ix = 0, nx - 1 do
+			local cx, cz = (ix + 0.5) * ZELLE, (iz + 0.5) * ZELLE
+			if cx < RAND or cz < RAND or cx > m.w - RAND or cz > m.h - RAND then zu[iz * nx + ix + 1] = true end
+		end
+	end
+	for _, p in m.parts do
+		-- Hindernis für Läufer: reicht in Körperhöhe (unter 5,2 Studs) und ist höher als eine Stufe
+		if p[5] < 5.2 and p[6] > 0.6 and p[6] - p[5] > 0.05 and p[3] > 0.05 and p[4] > 0.05 then
+			local x0 = math.max(0, math.floor((p[1] - RAND) / ZELLE - 0.5) + 1)
+			local x1 = math.min(nx - 1, math.ceil((p[1] + p[3] + RAND) / ZELLE - 0.5) - 1)
+			local z0 = math.max(0, math.floor((p[2] - RAND) / ZELLE - 0.5) + 1)
+			local z1 = math.min(nz - 1, math.ceil((p[2] + p[4] + RAND) / ZELLE - 0.5) - 1)
+			for iz = z0, z1 do
+				for ix = x0, x1 do
+					zu[iz * nx + ix + 1] = true
+				end
+			end
+			table.insert(hind, { p[1] - RAND - m.w / 2, p[1] + p[3] + RAND - m.w / 2, p[2] - RAND - m.h / 2, p[2] + p[4] + RAND - m.h / 2 })
+		end
+	end
+	K.netz = { nx = nx, nz = nz, zu = zu, hind = hind, w = m.w, h = m.h, felder = {} :: { [number]: any }, zahl = 0 }
+end
+
+-- Feld-Nummer zu einem Punkt (Kartenmitte = 0/0); liegt der Punkt in einem Hindernis, das nächste freie Feld im Umkreis
+local function feldNr(n: any, pos: Vector3): number?
+	local ix = math.clamp(math.floor((pos.X + n.w / 2) / ZELLE), 0, n.nx - 1)
+	local iz = math.clamp(math.floor((pos.Z + n.h / 2) / ZELLE), 0, n.nz - 1)
+	if not n.zu[iz * n.nx + ix + 1] then return iz * n.nx + ix + 1 end
+	for r = 1, 6 do
+		local best, bd = nil, 1e9
+		for dz = -r, r do
+			for dx = -r, r do
+				if math.max(math.abs(dx), math.abs(dz)) == r then
+					local x, z = ix + dx, iz + dz
+					if x >= 0 and z >= 0 and x < n.nx and z < n.nz and not n.zu[z * n.nx + x + 1] then
+						local d = dx * dx + dz * dz
+						if d < bd then best, bd = z * n.nx + x + 1, d end
+					end
+				end
+			end
+		end
+		if best then return best end
+	end
+	return nil
+end
+
+local function feldMitte(n: any, nr: number): Vector3
+	local ix, iz = (nr - 1) % n.nx, math.floor((nr - 1) / n.nx)
+	return Vector3.new((ix + 0.5) * ZELLE - n.w / 2, 0, (iz + 0.5) * ZELLE - n.h / 2)
+end
+
+-- Ist die gerade Linie zwischen zwei Punkten für einen Läufer frei? Genau gerechnet: Die Linie darf kein Hindernis (mit Rand) schneiden
+-- und nicht aus der Karte führen.
+function K.geradeFrei(a: Vector3, b: Vector3): boolean
+	local n = K.netz
+	if not n then return true end
+	local gx, gz = n.w / 2 - RAND, n.h / 2 - RAND
+	if math.abs(b.X) > gx or math.abs(b.Z) > gz then return false end
+	local ax, az = a.X, a.Z
+	local dx, dz = b.X - ax, b.Z - az
+	for _, h in n.hind :: { { number } } do
+		local t0, t1 = 0, 1
+		local ok = true
+		if math.abs(dx) < 1e-9 then
+			if ax <= h[1] or ax >= h[2] then ok = false end
+		else
+			local ta, tb = (h[1] - ax) / dx, (h[2] - ax) / dx
+			if ta > tb then ta, tb = tb, ta end
+			t0, t1 = math.max(t0, ta), math.min(t1, tb)
+		end
+		if ok then
+			if math.abs(dz) < 1e-9 then
+				if az <= h[3] or az >= h[4] then ok = false end
+			else
+				local ta, tb = (h[3] - az) / dz, (h[4] - az) / dz
+				if ta > tb then ta, tb = tb, ta end
+				t0, t1 = math.max(t0, ta), math.min(t1, tb)
+			end
+		end
+		-- geschnitten, wenn ein echtes Stück der Linie im Hindernis liegt
+		if ok and t1 - t0 > 1e-6 then return false end
+	end
+	return true
+end
+
+-- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben.
+function K.feld(ziel: Vector3): any
+	local n = K.netz
+	if not n then return nil end
+	local start = feldNr(n, ziel)
+	if not start then return nil end
+	local jetzt = os.clock()
+	local alt = n.felder[start]
+	if alt and jetzt - alt.zeit < 4 then return alt end
+	local nx: number, nz: number, zu: { boolean } = n.nx, n.nz, n.zu
+	local d: { number } = table.create(nx * nz, -1)
+	local schlange: { number } = table.create(256, 0)
+	d[start] = 0
+	schlange[1] = start
+	local kopf, ende = 1, 1
+	while kopf <= ende do
+		local c = schlange[kopf]
+		kopf += 1
+		local dc = d[c] + 1
+		local ix = (c - 1) % nx
+		if ix > 0 and d[c - 1] < 0 and not zu[c - 1] then
+			d[c - 1] = dc
+			ende += 1
+			schlange[ende] = c - 1
+		end
+		if ix < nx - 1 and d[c + 1] < 0 and not zu[c + 1] then
+			d[c + 1] = dc
+			ende += 1
+			schlange[ende] = c + 1
+		end
+		if c > nx and d[c - nx] < 0 and not zu[c - nx] then
+			d[c - nx] = dc
+			ende += 1
+			schlange[ende] = c - nx
+		end
+		if c <= nx * (nz - 1) and d[c + nx] < 0 and not zu[c + nx] then
+			d[c + nx] = dc
+			ende += 1
+			schlange[ende] = c + nx
+		end
+	end
+	-- Höchstens 24 Felder aufheben (die ältesten fliegen raus)
+	if n.zahl >= 24 then
+		for k, f in n.felder do
+			if jetzt - f.zeit >= 4 then
+				n.felder[k] = nil
+				n.zahl -= 1
+			end
+		end
+		if n.zahl >= 24 then
+			n.felder = {}
+			n.zahl = 0
+		end
+	end
+	local f = { d = d, zeit = jetzt, ziel = start }
+	if not alt then n.zahl += 1 end
+	n.felder[start] = f
+	return f
+end
+
+-- Nächster Punkt auf dem Weg zum Ziel des Feldes: so weit voraus wie die gerade Linie frei ist.
+-- Gibt nil zurück, wenn es keinen Weg gibt; gibt am Ziel den Zielpunkt zurück. Zweiter Wert: Weglänge in Studs.
+function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
+	local n = K.netz
+	if not n or not f then return nil, 0 end
+	local c = feldNr(n, von)
+	if not c or f.d[c] < 0 then return nil, 0 end
+	local nx, nz, d = n.nx, n.nz, f.d
+	local laenge = d[c] * ZELLE
+	local best = if n.zu[math.clamp(math.floor((von.Z + n.h / 2) / ZELLE), 0, nz - 1) * nx + math.clamp(math.floor((von.X + n.w / 2) / ZELLE), 0, nx - 1) + 1] then feldMitte(n, c) else nil
+	for _ = 1, 28 do
+		local dc = d[c]
+		if dc == 0 then break end
+		local ix = (c - 1) % nx
+		local nxt = c
+		if ix > 0 and d[c - 1] >= 0 and d[c - 1] < dc then nxt = c - 1
+		elseif ix < nx - 1 and d[c + 1] >= 0 and d[c + 1] < dc then nxt = c + 1
+		elseif c > nx and d[c - nx] >= 0 and d[c - nx] < dc then nxt = c - nx
+		elseif c <= nx * (nz - 1) and d[c + nx] >= 0 and d[c + nx] < dc then nxt = c + nx end
+		if nxt == c then break end
+		c = nxt
+		local m = feldMitte(n, c)
+		if best == nil or K.geradeFrei(von, m) then best = m else break end
+	end
+	return best or feldMitte(n, c), laenge
+end
+
 -- Karte Nr. nr (1 … #D.KARTEN) aufbauen
 function K.bauen(nr: number)
 	K.abbauen()
@@ -136,6 +321,7 @@ function K.bauen(nr: number)
 	ord.Parent = workspace
 	K.ordner = ord
 	K.aktuell = m
+	netzBauen(m)
 	return m
 end
 

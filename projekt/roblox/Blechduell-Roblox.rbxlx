@@ -210,7 +210,7 @@ function B.roboter(o: RoboterWahl): Model
 	h.Health = 100
 	h.WalkSpeed = 16.9
 	h.UseJumpPower = false
-	h.JumpHeight = 6
+	h.JumpHeight = 3.85 -- wie im Browser-Spiel: Absprung 430 bei Schwerkraft 1500 = 61,6 Einheiten = 3,85 Studs
 	h.Parent = m
 	return m
 end
@@ -1440,6 +1440,17 @@ function K.neu(o: any)
 	return k
 end
 
+K.SCHUTZ_SEK = 1.6
+
+-- Wer schießt, verliert den Startschutz (und das sichtbare Schild)
+local function schutzWeg(k: any)
+	if k.schutzBis > 0 then
+		k.schutzBis = 0
+		local s = k.figur and k.figur:FindFirstChild("Startschutz")
+		if s then s:Destroy() end
+	end
+end
+
 function K.figurWeg(k: any)
 	if k.figur then
 		vonFigur[k.figur] = nil
@@ -1477,7 +1488,17 @@ function K.aufstellen(k: any, pos: Vector3)
 	hum.MaxHealth = k.maxHp
 	hum.Health = k.maxHp
 	k.lebt = true
-	k.schutzBis = os.clock() + (if k.zombie then 0 else 1.6)
+	k.schutzBis = os.clock() + (if k.zombie then 0 else K.SCHUTZ_SEK)
+	if not k.zombie then
+		-- Startschutz sichtbar machen: Schutzschild um die Figur, bis der Schutz endet oder die Figur schießt
+		local schild = Instance.new("ForceField")
+		schild.Name = "Startschutz"
+		schild.Visible = true
+		schild.Parent = figur
+		task.delay(K.SCHUTZ_SEK, function()
+			if schild.Parent then schild:Destroy() end
+		end)
+	end
 	k.ki.letztePos = nil
 	if k.spieler then
 		k.spieler.Character = figur
@@ -1605,7 +1626,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	if jetzt - k.letzterSchuss < 0.8 / k.werte.rate then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
-	k.schutzBis = 0 -- wer schießt, verliert den Startschutz
+	schutzWeg(k)
 	local von = auge(k)
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
@@ -1649,13 +1670,15 @@ local function schwenk(v: Vector3, winkel: number): Vector3
 end
 
 -- Laufrichtung mit Ausweichen: Ist der gerade Weg versperrt, die nächste freie Richtung nehmen; niedrige Hindernisse überspringen
-local function steuern(k: any, wunsch: Vector3)
+-- weit: wie weit der Fühler nach vorn tastet (höchstens bis zum nächsten Wegpunkt – sonst trifft er die Wand dahinter)
+local function steuern(k: any, wunsch: Vector3, weit: number?)
 	local hum, wurzel = k.hum, k.wurzel
 	wunsch = Vector3.new(wunsch.X, 0, wunsch.Z)
 	if wunsch.Magnitude < 0.05 then
 		hum:Move(Vector3.zero)
 		return
 	end
+	local tast = math.clamp(weit or 5, 2, 5)
 	wunsch = wunsch.Unit
 	local p = RaycastParams.new()
 	p.FilterType = Enum.RaycastFilterType.Include
@@ -1665,10 +1688,10 @@ local function steuern(k: any, wunsch: Vector3)
 	local dir = wunsch
 	for _, w in { 0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6 } do
 		local r = schwenk(wunsch, w * k.ki.seite)
-		if not workspace:Raycast(unten, r * 5, p) then
+		if not workspace:Raycast(unten, r * tast, p) then
 			dir = r
 			break
-		elseif w == 0 and not workspace:Raycast(oben, r * 5, p) and not k.zombie then
+		elseif w == 0 and not workspace:Raycast(oben, r * tast, p) and not k.zombie then
 			hum.Jump = true
 			dir = r
 			break
@@ -1687,6 +1710,15 @@ local function steuern(k: any, wunsch: Vector3)
 		hum.Jump = true
 	end
 end
+
+-- Richtung zum Ziel: geradeaus, wenn nichts im Weg steht, sonst entlang des Wegenetzes um die Hindernisse herum
+local function wegZu(k: any, ziel: Vector3): Vector3
+	local von = k.wurzel.Position
+	if Karten.geradeFrei(von, ziel) then return ziel - von end
+	local punkt = Karten.wegpunkt(Karten.feld(ziel), von)
+	return if punkt then punkt - von else ziel - von
+end
+K.wegZu = wegZu
 
 local function naechsterFeind(k: any, mitSicht: boolean)
 	local best, bd = nil, 1e9
@@ -1712,7 +1744,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 	if abstand > k.werte.reichweite then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
-	k.schutzBis = 0
+	schutzWeg(k)
 	local von = auge(k)
 	local enden = {}
 	local p = RaycastParams.new()
@@ -1754,7 +1786,7 @@ local function botDenken(k: any)
 		ki.zuletzt = ziel.wurzel.Position
 		local hin = ziel.wurzel.Position - k.wurzel.Position
 		local flach = Vector3.new(hin.X, 0, hin.Z)
-		if flach.Magnitude > 0.1 then k.wurzel.CFrame = CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach) end
+		if flach.Magnitude > 0.1 then k.wurzel.CFrame = CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach) else flach = Vector3.new(0, 0, -1) end
 		local wunschAbstand = math.clamp(k.werte.reichweite * 0.45, 10, 32)
 		if jetzt > ki.seiteBis then
 			ki.seite = if math.random() < 0.5 then -1 else 1
@@ -1763,7 +1795,14 @@ local function botDenken(k: any)
 		local quer = Vector3.new(-flach.Z, 0, flach.X).Unit * ki.seite
 		local lauf = quer * (0.4 + st.dodge * 0.6)
 		if abstand > wunschAbstand + 3 then lauf += flach.Unit elseif abstand < wunschAbstand - 4 then lauf -= flach.Unit * 0.7 end
-		steuern(k, lauf)
+		-- Seitwärts nur ausweichen, wo Platz ist – sonst bleibt der Bot an der Wand hängen
+		if not Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position + lauf.Unit * 3.5) then
+			local w = wegZu(k, ziel.wurzel.Position)
+			w = Vector3.new(w.X, 0, w.Z)
+			lauf = if abstand > wunschAbstand and w.Magnitude > 0.1 then w.Unit else -quer
+			ki.seite = -ki.seite
+		end
+		steuern(k, lauf, 3.5)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
 	else
 		ki.ziel = nil
@@ -1777,10 +1816,10 @@ local function botDenken(k: any)
 			ki.wpBis = jetzt + 7
 			ki.zuletzt = nil
 		end
-		local hin = ki.wp - k.wurzel.Position
+		local hin = wegZu(k, ki.wp)
 		local flach = Vector3.new(hin.X, 0, hin.Z)
 		if flach.Magnitude > 0.1 then k.wurzel.CFrame = k.wurzel.CFrame:Lerp(CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach), 0.5) end
-		steuern(k, flach)
+		steuern(k, flach, flach.Magnitude)
 	end
 end
 
@@ -1792,7 +1831,8 @@ local function zombieDenken(k: any)
 	end
 	local art = D.ZOMBIE[k.art or 1]
 	local jetzt = os.clock()
-	steuern(k, ziel.wurzel.Position - k.wurzel.Position)
+	local hin = wegZu(k, ziel.wurzel.Position)
+	steuern(k, hin, Vector3.new(hin.X, 0, hin.Z).Magnitude)
 	if abstand < 3.6 * art.sc + 1.6 and jetzt - k.ki.hieb > 1 then
 		k.ki.hieb = jetzt
 		if k.art == 4 then
@@ -1939,6 +1979,191 @@ local function licht(th: any)
 	at.Haze = if th.night then 1.2 else 0.6
 end
 
+-- ---------- Wegenetz für Bots und Zombies ----------
+-- Die Karte wird in Felder von 1,5 Studs geteilt. Ein Feld ist „zu“, wenn dort ein Hindernis steht (mit dem halben Roboter als Rand).
+-- Für jedes Ziel wird einmal ausgerechnet, wie weit es von jedem Feld aus ist (Abstandsfeld); alle Verfolger desselben Ziels teilen es sich.
+local ZELLE = 1.5
+local RAND = 1.6 -- halbe Roboterbreite (1,3) plus etwas Luft
+K.netz = nil :: any
+
+local function netzBauen(m: any)
+	local nx, nz = math.ceil(m.w / ZELLE), math.ceil(m.h / ZELLE)
+	local zu: { boolean } = table.create(nx * nz, false)
+	local hind: { { number } } = {} -- Hindernisse mit Rand: x0, x1, z0, z1 (Kartenmitte = 0/0)
+	-- Rand der Karte
+	for iz = 0, nz - 1 do
+		for ix = 0, nx - 1 do
+			local cx, cz = (ix + 0.5) * ZELLE, (iz + 0.5) * ZELLE
+			if cx < RAND or cz < RAND or cx > m.w - RAND or cz > m.h - RAND then zu[iz * nx + ix + 1] = true end
+		end
+	end
+	for _, p in m.parts do
+		-- Hindernis für Läufer: reicht in Körperhöhe (unter 5,2 Studs) und ist höher als eine Stufe
+		if p[5] < 5.2 and p[6] > 0.6 and p[6] - p[5] > 0.05 and p[3] > 0.05 and p[4] > 0.05 then
+			local x0 = math.max(0, math.floor((p[1] - RAND) / ZELLE - 0.5) + 1)
+			local x1 = math.min(nx - 1, math.ceil((p[1] + p[3] + RAND) / ZELLE - 0.5) - 1)
+			local z0 = math.max(0, math.floor((p[2] - RAND) / ZELLE - 0.5) + 1)
+			local z1 = math.min(nz - 1, math.ceil((p[2] + p[4] + RAND) / ZELLE - 0.5) - 1)
+			for iz = z0, z1 do
+				for ix = x0, x1 do
+					zu[iz * nx + ix + 1] = true
+				end
+			end
+			table.insert(hind, { p[1] - RAND - m.w / 2, p[1] + p[3] + RAND - m.w / 2, p[2] - RAND - m.h / 2, p[2] + p[4] + RAND - m.h / 2 })
+		end
+	end
+	K.netz = { nx = nx, nz = nz, zu = zu, hind = hind, w = m.w, h = m.h, felder = {} :: { [number]: any }, zahl = 0 }
+end
+
+-- Feld-Nummer zu einem Punkt (Kartenmitte = 0/0); liegt der Punkt in einem Hindernis, das nächste freie Feld im Umkreis
+local function feldNr(n: any, pos: Vector3): number?
+	local ix = math.clamp(math.floor((pos.X + n.w / 2) / ZELLE), 0, n.nx - 1)
+	local iz = math.clamp(math.floor((pos.Z + n.h / 2) / ZELLE), 0, n.nz - 1)
+	if not n.zu[iz * n.nx + ix + 1] then return iz * n.nx + ix + 1 end
+	for r = 1, 6 do
+		local best, bd = nil, 1e9
+		for dz = -r, r do
+			for dx = -r, r do
+				if math.max(math.abs(dx), math.abs(dz)) == r then
+					local x, z = ix + dx, iz + dz
+					if x >= 0 and z >= 0 and x < n.nx and z < n.nz and not n.zu[z * n.nx + x + 1] then
+						local d = dx * dx + dz * dz
+						if d < bd then best, bd = z * n.nx + x + 1, d end
+					end
+				end
+			end
+		end
+		if best then return best end
+	end
+	return nil
+end
+
+local function feldMitte(n: any, nr: number): Vector3
+	local ix, iz = (nr - 1) % n.nx, math.floor((nr - 1) / n.nx)
+	return Vector3.new((ix + 0.5) * ZELLE - n.w / 2, 0, (iz + 0.5) * ZELLE - n.h / 2)
+end
+
+-- Ist die gerade Linie zwischen zwei Punkten für einen Läufer frei? Genau gerechnet: Die Linie darf kein Hindernis (mit Rand) schneiden
+-- und nicht aus der Karte führen.
+function K.geradeFrei(a: Vector3, b: Vector3): boolean
+	local n = K.netz
+	if not n then return true end
+	local gx, gz = n.w / 2 - RAND, n.h / 2 - RAND
+	if math.abs(b.X) > gx or math.abs(b.Z) > gz then return false end
+	local ax, az = a.X, a.Z
+	local dx, dz = b.X - ax, b.Z - az
+	for _, h in n.hind :: { { number } } do
+		local t0, t1 = 0, 1
+		local ok = true
+		if math.abs(dx) < 1e-9 then
+			if ax <= h[1] or ax >= h[2] then ok = false end
+		else
+			local ta, tb = (h[1] - ax) / dx, (h[2] - ax) / dx
+			if ta > tb then ta, tb = tb, ta end
+			t0, t1 = math.max(t0, ta), math.min(t1, tb)
+		end
+		if ok then
+			if math.abs(dz) < 1e-9 then
+				if az <= h[3] or az >= h[4] then ok = false end
+			else
+				local ta, tb = (h[3] - az) / dz, (h[4] - az) / dz
+				if ta > tb then ta, tb = tb, ta end
+				t0, t1 = math.max(t0, ta), math.min(t1, tb)
+			end
+		end
+		-- geschnitten, wenn ein echtes Stück der Linie im Hindernis liegt
+		if ok and t1 - t0 > 1e-6 then return false end
+	end
+	return true
+end
+
+-- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben.
+function K.feld(ziel: Vector3): any
+	local n = K.netz
+	if not n then return nil end
+	local start = feldNr(n, ziel)
+	if not start then return nil end
+	local jetzt = os.clock()
+	local alt = n.felder[start]
+	if alt and jetzt - alt.zeit < 4 then return alt end
+	local nx: number, nz: number, zu: { boolean } = n.nx, n.nz, n.zu
+	local d: { number } = table.create(nx * nz, -1)
+	local schlange: { number } = table.create(256, 0)
+	d[start] = 0
+	schlange[1] = start
+	local kopf, ende = 1, 1
+	while kopf <= ende do
+		local c = schlange[kopf]
+		kopf += 1
+		local dc = d[c] + 1
+		local ix = (c - 1) % nx
+		if ix > 0 and d[c - 1] < 0 and not zu[c - 1] then
+			d[c - 1] = dc
+			ende += 1
+			schlange[ende] = c - 1
+		end
+		if ix < nx - 1 and d[c + 1] < 0 and not zu[c + 1] then
+			d[c + 1] = dc
+			ende += 1
+			schlange[ende] = c + 1
+		end
+		if c > nx and d[c - nx] < 0 and not zu[c - nx] then
+			d[c - nx] = dc
+			ende += 1
+			schlange[ende] = c - nx
+		end
+		if c <= nx * (nz - 1) and d[c + nx] < 0 and not zu[c + nx] then
+			d[c + nx] = dc
+			ende += 1
+			schlange[ende] = c + nx
+		end
+	end
+	-- Höchstens 24 Felder aufheben (die ältesten fliegen raus)
+	if n.zahl >= 24 then
+		for k, f in n.felder do
+			if jetzt - f.zeit >= 4 then
+				n.felder[k] = nil
+				n.zahl -= 1
+			end
+		end
+		if n.zahl >= 24 then
+			n.felder = {}
+			n.zahl = 0
+		end
+	end
+	local f = { d = d, zeit = jetzt, ziel = start }
+	if not alt then n.zahl += 1 end
+	n.felder[start] = f
+	return f
+end
+
+-- Nächster Punkt auf dem Weg zum Ziel des Feldes: so weit voraus wie die gerade Linie frei ist.
+-- Gibt nil zurück, wenn es keinen Weg gibt; gibt am Ziel den Zielpunkt zurück. Zweiter Wert: Weglänge in Studs.
+function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
+	local n = K.netz
+	if not n or not f then return nil, 0 end
+	local c = feldNr(n, von)
+	if not c or f.d[c] < 0 then return nil, 0 end
+	local nx, nz, d = n.nx, n.nz, f.d
+	local laenge = d[c] * ZELLE
+	local best = if n.zu[math.clamp(math.floor((von.Z + n.h / 2) / ZELLE), 0, nz - 1) * nx + math.clamp(math.floor((von.X + n.w / 2) / ZELLE), 0, nx - 1) + 1] then feldMitte(n, c) else nil
+	for _ = 1, 28 do
+		local dc = d[c]
+		if dc == 0 then break end
+		local ix = (c - 1) % nx
+		local nxt = c
+		if ix > 0 and d[c - 1] >= 0 and d[c - 1] < dc then nxt = c - 1
+		elseif ix < nx - 1 and d[c + 1] >= 0 and d[c + 1] < dc then nxt = c + 1
+		elseif c > nx and d[c - nx] >= 0 and d[c - nx] < dc then nxt = c - nx
+		elseif c <= nx * (nz - 1) and d[c + nx] >= 0 and d[c + nx] < dc then nxt = c + nx end
+		if nxt == c then break end
+		c = nxt
+		local m = feldMitte(n, c)
+		if best == nil or K.geradeFrei(von, m) then best = m else break end
+	end
+	return best or feldMitte(n, c), laenge
+end
+
 -- Karte Nr. nr (1 … #D.KARTEN) aufbauen
 function K.bauen(nr: number)
 	K.abbauen()
@@ -2002,6 +2227,7 @@ function K.bauen(nr: number)
 	ord.Parent = workspace
 	K.ordner = ord
 	K.aktuell = m
+	netzBauen(m)
 	return m
 end
 
@@ -2075,7 +2301,7 @@ local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Kampf = require(script.Parent.Kampf)
 
-local VERSION = "R-0.1 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.2 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -2088,6 +2314,7 @@ local MODI = {
 local MODUS_LISTE = { "dm", "tdm", "gg", "zm" }
 
 Players.CharacterAutoLoads = false
+workspace.Gravity = 93.75 -- Schwerkraft des Browser-Spiels (1500 Einheiten/s² bei 16 Einheiten je Stud)
 StarterPlayer.CameraMode = Enum.CameraMode.LockFirstPerson
 StarterPlayer.EnableMouseLockOption = false
 do
@@ -2994,17 +3221,76 @@ function G.meldung(t: string, gut: boolean?)
 end
 
 -- Treffer und Schaden
+-- Treffer-Summe neben dem Fadenkreuz: zählt den Schaden zusammen, solange man weiter trifft (wie im Browser-Spiel 1,4 s)
+local summe: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 22, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.4, TextTransparency = 1,
+	AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, 34, 0.5, -18), Size = UDim2.fromOffset(120, 26), TextXAlignment = Enum.TextXAlignment.Left }, hud)
+-- Große Meldung unter dem Fadenkreuz: „KOPFSCHUSS“, „… zerstört“
+local banner: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 26, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.3, TextTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 96), Size = UDim2.fromOffset(600, 32) }, hud)
+local summeWert, summeBis, summeKrit, bannerNr = 0, 0, false, 0
+G.summeText = summe
+G.bannerText = banner
+
+function G.banner(t: string, farbe: Color3?)
+	bannerNr += 1
+	local nr = bannerNr
+	banner.Text = t
+	banner.TextColor3 = farbe or GELB
+	banner.TextTransparency = 0
+	banner.TextSize = 32
+	TweenService:Create(banner, TweenInfo.new(0.18), { TextSize = 26 }):Play()
+	task.delay(1.1, function()
+		if nr == bannerNr then TweenService:Create(banner, TweenInfo.new(0.4), { TextTransparency = 1 }):Play() end
+	end)
+end
+
 function G.treffer(e: any)
 	marker.TextColor3 = if e.tot then ROT elseif e.kopf then GELB else WEISS
 	marker.TextTransparency = 0
 	marker.TextSize = if e.tot then 40 else 30
-	TweenService:Create(marker, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
+	TweenService:Create(marker, TweenInfo.new(0.18), { TextTransparency = 1 }):Play()
+	local jetzt = os.clock()
+	if jetzt > summeBis then
+		summeWert, summeKrit = 0, false
+	end
+	summeWert += tonumber(e.dmg) or 0
+	summeKrit = summeKrit or e.kopf == true
+	summeBis = jetzt + 1.4
+	local bis = summeBis
+	summe.Text = tostring(math.floor(summeWert + 0.5)) .. (if summeKrit then "!" else "")
+	summe.TextColor3 = if summeKrit then GELB else WEISS
+	summe.TextTransparency = 0
+	summe.TextSize = 28
+	TweenService:Create(summe, TweenInfo.new(0.15), { TextSize = 22 }):Play()
+	task.delay(1.4, function()
+		if bis == summeBis then TweenService:Create(summe, TweenInfo.new(0.3), { TextTransparency = 1 }):Play() end
+	end)
+	if e.kopf then G.banner("KOPFSCHUSS", GELB) end
+end
+
+-- Kleine Anzeige unter dem Fadenkreuz: Startschutz, geduckt
+local zustand: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 15, Font = FETT, TextColor3 = Color3.fromRGB(127, 231, 255), TextStrokeTransparency = 0.5,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 44), Size = UDim2.fromOffset(400, 20) }, hud)
+G.zustandText = zustand
+function G.zustand(schutz: boolean, geduckt: boolean)
+	zustand.Text = if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif geduckt then "geduckt" else ""
 end
 
 local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
-function G.schaden()
+-- Richtungsanzeige: roter Strich am Kreis um die Bildmitte zeigt, woher der Treffer kam
+local woher: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(240, 240), Rotation = 0 }, hud)
+local woherStrich: Frame = neu("Frame", { BackgroundColor3 = ROT, BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(46, 7) }, woher)
+rund(woherStrich, 3)
+G.woher = woher
+-- winkel: Grad im Uhrzeigersinn von „vorne“ (0 = von vorn, 90 = von rechts); nil = Richtung unbekannt
+function G.schaden(winkel: number?)
 	rotBild.BackgroundTransparency = 0.72
 	TweenService:Create(rotBild, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+	if winkel then
+		woher.Rotation = winkel
+		woherStrich.BackgroundTransparency = 0.1
+		TweenService:Create(woherStrich, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+	end
 end
 
 -- Zielfernrohr (Scharfschützengewehr, Jagdgewehr): schwarzer Rand beim Zielen
@@ -3413,7 +3699,7 @@ function G.tafelNeu()
 end
 
 -- Knöpfe für Handy und Tablet
-function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> ())
+function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> (), ducken: (() -> ())?)
 	local function rundKnopf(t: string, pos: UDim2, groesse: number): TextButton
 		local b: TextButton = neu("TextButton", { Text = t, TextSize = 15, Font = FETT, TextColor3 = WEISS, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1),
 			Position = pos, Size = UDim2.fromOffset(groesse, groesse) }, hud)
@@ -3434,6 +3720,12 @@ function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (
 	rundKnopf("LADEN", UDim2.new(1, -250, 1, -70), 64).Activated:Connect(function()
 		laden()
 	end)
+	if ducken then
+		local d = ducken
+		rundKnopf("DUCKEN", UDim2.new(1, -330, 1, -70), 64).Activated:Connect(function()
+			d()
+		end)
+	end
 	local m = rundKnopf("MENÜ", UDim2.new(1, -16, 0, 150), 56)
 	m.Activated:Connect(function()
 		menue()
@@ -3469,6 +3761,10 @@ local Waffe = require(script.Parent.Waffe)
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
 local sprint = false
+local ducken = false -- Taste gehalten (Handy: umgeschaltet)
+local rutschBis, rutschSperre = 0, 0
+local HUEFTE, HUEFTE_GEDUCKT = 1.0, 0.5 -- Höhe der Figur über dem Boden
+local kameraTief = 0
 local drehung = 0
 
 -- Roblox-eigene Anzeigen ausblenden (eigene Lebens- und Punkteanzeige)
@@ -3518,11 +3814,23 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Gui.abschuss(e)
 		Waffe.truemmer(e.pos, e.of)
 		if e.opfer == spieler.DisplayName and not e.zombie then Waffe.ton("tot", 0.8, 0.5) end
+		if e.taeter == spieler.DisplayName and e.opfer ~= spieler.DisplayName then
+			Gui.banner((if e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört", if e.kopf then nil else Color3.fromRGB(240, 244, 252))
+		end
 	elseif art == "treffer" then
 		Gui.treffer(e)
+		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true) end
 		Waffe.ton("treffer", if e.tot then 0.7 elseif e.kopf then 1.6 else 1.2, 0.45)
 	elseif art == "schaden" then
-		Gui.schaden()
+		-- Richtung des Treffers: Winkel zwischen Blickrichtung und Richtung zum Schützen
+		local winkel: number? = nil
+		local cam = workspace.CurrentCamera
+		if cam and typeof(e.von) == "Vector3" then
+			local zu = e.von - cam.CFrame.Position
+			local blick = cam.CFrame.LookVector
+			winkel = math.deg(math.atan2(zu.X * -blick.Z + zu.Z * blick.X, zu.X * blick.X + zu.Z * blick.Z))
+		end
+		Gui.schaden(winkel)
 		Waffe.kick += 0.02
 	elseif art == "explosion" then
 		Waffe.explosion(e.pos, e.r)
@@ -3534,6 +3842,22 @@ local function menueUmschalten()
 	Gui.menu(not Gui.menuOffen)
 	Waffe.feuert = false
 	Waffe.zielt = false
+end
+
+-- Ducken; wer dabei sprintet und läuft, rutscht 0,6 s mit 1,6-fachem Tempo (danach 1,15 s Pause) – wie im Browser-Spiel
+local function duckenAn(an: boolean)
+	if an and not ducken then
+		local _, hum, wurzel = Waffe.figur()
+		local jetzt = os.clock()
+		if hum and wurzel and sprint and jetzt > rutschSperre and hum.FloorMaterial ~= Enum.Material.Air then
+			local v = wurzel.AssemblyLinearVelocity
+			if Vector3.new(v.X, 0, v.Z).Magnitude > 16.9 * 0.95 then
+				rutschBis = jetzt + 0.6
+				rutschSperre = jetzt + 1.15
+			end
+		end
+	end
+	ducken = an
 end
 
 UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
@@ -3564,6 +3888,8 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		Waffe.nachladen()
 	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
 		sprint = true
+	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
+		duckenAn(true)
 	end
 end)
 
@@ -3575,6 +3901,8 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 		Waffe.zielt = false
 	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
 		sprint = false
+	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
+		duckenAn(false)
 	elseif k == Enum.KeyCode.Tab then
 		Gui.tafelZeigen(false)
 	end
@@ -3587,7 +3915,9 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 		Waffe.zielt = not Waffe.zielt and imSpiel()
 	end, function()
 		Waffe.nachladen()
-	end, menueUmschalten)
+	end, menueUmschalten, function()
+		duckenAn(not ducken)
+	end)
 end
 
 -- ---------- Jedes Bild ----------
@@ -3610,7 +3940,20 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			fernrohr = Waffe.zielt and art ~= nil and (art.m == "sniper" or art.m == "jagd")
 			local ziel = if not Waffe.zielt then SICHT elseif fernrohr then 24 else 58
 			cam.FieldOfView += (ziel - cam.FieldOfView) * math.min(1, dt * 14)
-			hum.WalkSpeed = 16.9 * w.spd * (if Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 else 1)
+			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
+			local jetzt = os.clock()
+			local rutscht = jetzt < rutschBis
+			local geduckt = ducken and aktiv
+			Waffe.duckt = geduckt and not rutscht
+			local tempo = if rutscht then 1.6 elseif geduckt then 0.55 elseif Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 else 1
+			hum.WalkSpeed = 16.9 * w.spd * tempo
+			-- Geduckt sinkt die Figur ab (kleineres Ziel) und die Kamera geht tiefer
+			local ziehHuefte = if geduckt then HUEFTE_GEDUCKT else HUEFTE
+			if math.abs(hum.HipHeight - ziehHuefte) > 0.005 then hum.HipHeight += (ziehHuefte - hum.HipHeight) * math.min(1, dt * 12) end
+			kameraTief += ((if geduckt then -0.9 else 0) - kameraTief) * math.min(1, dt * 12)
+			hum.CameraOffset = Vector3.new(0, kameraTief, 0)
+			local c2: any = c
+			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
 		end
@@ -3622,6 +3965,12 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		if Waffe.kick > 0.0005 then
 			cam.CFrame *= CFrame.Angles(Waffe.kick, 0, 0)
 			Waffe.kick *= math.max(0, 1 - dt * 9)
+		end
+		-- Bildrütteln nach schweren Schüssen (Schrotflinte, Scharfschützengewehr, Raketenwerfer)
+		if Waffe.ruetteln > 0.05 then
+			local r = Waffe.ruetteln * 0.0016
+			cam.CFrame *= CFrame.Angles((math.random() - 0.5) * r, (math.random() - 0.5) * r, (math.random() - 0.5) * r * 0.6)
+			Waffe.ruetteln *= math.max(0, 1 - dt * 9)
 		end
 	else
 		-- Kein Roboter (Pause, zerstört): Die Kamera kreist über der Karte
@@ -3671,6 +4020,8 @@ W.feuert = false
 W.modell = nil :: Model?
 W.rueckstoss = 0
 W.kick = 0
+W.ruetteln = 0 -- Bildrütteln nach schweren Schüssen
+W.duckt = false
 W.zusatz = nil :: string?
 local ladenBis = 0
 local letzterSchuss = 0
@@ -3707,6 +4058,36 @@ local TONHOEHE: { [string]: number } = { blaster = 1.5, pistol = 1.25, smg = 1.6
 
 local function effekte(): Instance
 	return workspace:FindFirstChild("Effekte") or workspace
+end
+
+-- Schadenszahl, die am Treffpunkt aufsteigt (weiß, bei Kopfschuss gold mit Ausrufezeichen) – wie im Browser-Spiel
+function W.zahl(pos: Vector3, schaden: number, krit: boolean)
+	local anker = Instance.new("Part")
+	anker.Anchored = true
+	anker.CanCollide = false
+	anker.CanQuery = false
+	anker.Transparency = 1
+	anker.Size = Vector3.new(0.2, 0.2, 0.2)
+	anker.Position = pos + Vector3.new((math.random() - 0.5) * 0.8, 1.6, (math.random() - 0.5) * 0.8)
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromOffset(110, 40)
+	b.AlwaysOnTop = true
+	b.LightInfluence = 0
+	b.MaxDistance = 220
+	b.Parent = anker
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.GothamBold
+	t.Text = tostring(math.floor(schaden + 0.5)) .. (if krit then "!" else "")
+	t.TextSize = if krit then 30 else 23
+	t.TextColor3 = if krit then Color3.fromRGB(255, 194, 58) else Color3.new(1, 1, 1)
+	t.TextStrokeTransparency = 0.3
+	t.Parent = b
+	anker.Parent = effekte()
+	TweenService:Create(anker, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = anker.Position + Vector3.new(0, 2.4, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	Debris:AddItem(anker, 0.8)
 end
 
 -- Leuchtspur von a nach b
@@ -3850,6 +4231,7 @@ function W.streuung(): number
 		if h.FloorMaterial == Enum.Material.Air then s *= 1.4 end
 	end
 	if W.zielt then s *= (if w.sg then 0.7 else w.adsI) end
+	if W.duckt then s *= (if w.sg then 0.85 else 0.7) end -- geduckt schießt man genauer (Werte des Browser-Spiels)
 	return s
 end
 
@@ -3905,7 +4287,9 @@ local function schiessen()
 	local hoehe = TONHOEHE[D.WAFFEN[W.wi].m] or 1
 	W.ton(if hoehe < 0.8 then "schwer" else "schuss", hoehe * (0.95 + math.random() * 0.1), if w.sil then 0.2 else 0.55)
 	W.rueckstoss = math.min(1, W.rueckstoss + 0.35 * w.rec)
-	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1)
+	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)
+	-- Schwere Waffen (Rückstoß über 1,4) rütteln zusätzlich am Bild – wie im Browser-Spiel
+	if w.rec > 1.4 then W.ruetteln = math.min(18, W.ruetteln + w.rec * 1.6) end
 	if W.modell and W.modell.Parent then W.funken(muendung, Color3.fromRGB(255, 230, 150), 0.35) end
 	if W.ammo <= 0 then task.delay(0.25, W.nachladen) end
 end

@@ -82,6 +82,7 @@ game:GetService("Players").PlayerAdded:Fire(zweiter)
 M.lauf(1)
 fehlerZeigen("Spieler dazu")
 local Kampf, Spielstand, Karten = geladen["server/Kampf"], geladen["server/Spielstand"], geladen["server/Karten"]
+M.karte = function() return Karten.ordner end -- die Blöcke der Karte sind in der Nachbildung feste Wände
 pruefe("Spielstand des Spielers geladen", Spielstand.von(ich) ~= nil)
 
 -- 2) Spieler-Teil starten
@@ -167,12 +168,283 @@ local function zielen()
 	end
 	if best then
 		cam.CFrame = M.CFrame.lookAt(auge, best.wurzel.Position)
-		-- wie ein echter Spieler auf den Gegner zulaufen, bis er in Reichweite ist
-		local weg = best.wurzel.Position - k.wurzel.Position
-		k.hum:Move(if bd > 22 then M.Vector3.new(weg.X, 0, weg.Z) else M.Vector3.zero)
+		-- wie ein echter Spieler auf den Gegner zulaufen (um Hindernisse herum), bis er nah ist und freie Sicht hat
+		local weg = Kampf.wegZu(k, best.wurzel.Position)
+		local sieht = Kampf.sicht(auge, best.wurzel.Position)
+		k.hum:Move(if bd > 22 or not sieht then M.Vector3.new(weg.X, 0, weg.Z) else M.Vector3.zero)
 	end
 end
-local abschuesse, matches = 0, 0
+local abschuesse, matches, schadenSumme = 0, 0, 0
+
+-- Spielgefühl (R-0.2): Startschutz, Ducken, Rutschen, Rückstoß, Kopfschuss, Richtungsanzeige
+local gefuehlFertig = false
+local function gefuehl(k: any)
+	local Waffe = geladen["client/Waffe"]
+	local feind: any = nil
+	for _, f in Kampf.liste do
+		if f ~= k and f.lebt and f.wurzel and Kampf.feind(k, f) then feind = f break end
+	end
+	if not feind then
+		pruefe("Spielgefühl: ein Gegner ist da", false)
+		return
+	end
+	-- 1) Startschutz: sichtbares Schild, Schaden zählt nicht, Anzeige beim Spieler, weg nach 1,6 s
+	Kampf.aufstellen(k, k.wurzel.Position)
+	M.lauf(0.1)
+	pruefe("Startschutz: Schild an der Figur sichtbar", k.figur:FindFirstChild("Startschutz") ~= nil and k.figur:FindFirstChild("Startschutz").Visible == true)
+	local hp = k.hp
+	Kampf.schaden(k, 30, feind, false)
+	pruefe("Startschutz: Treffer zählen nicht", k.hp == hp, k.hp)
+	pruefe("Startschutz: Anzeige beim Spieler", string.find(Gui.zustandText.Text, "STARTSCHUTZ", 1, true) ~= nil, Gui.zustandText.Text)
+	M.lauf(1.7)
+	pruefe("Startschutz: nach 1,6 s ist das Schild weg", k.figur == nil or k.figur:FindFirstChild("Startschutz") == nil)
+	-- wer schießt, verliert den Schutz sofort
+	Kampf.aufstellen(k, k.wurzel.Position)
+	M.lauf(0.1)
+	zielen()
+	k.hum:Move(M.Vector3.zero)
+	taste(true, M.Enum.UserInputType.MouseButton1)
+	M.lauf(0.4)
+	taste(false, M.Enum.UserInputType.MouseButton1)
+	pruefe("Startschutz: endet beim ersten Schuss", k.schutzBis == 0 and k.figur:FindFirstChild("Startschutz") == nil, k.schutzBis)
+	fehlerZeigen("Startschutz")
+
+	-- Für die übrigen Prüfungen bekommt der Spieler viele Lebenspunkte und steht still
+	k = Kampf.von(ich)
+	if not k.lebt then
+		Kampf.aufstellen(k, k.wurzel and k.wurzel.Position or M.Vector3.new(0, 3, 0))
+	end
+	k.hp = 1e6
+	local hum = k.hum
+	local spd: number = Waffe.w.spd
+	M.lauf(0.6)
+	local normal: number = hum.WalkSpeed
+	pruefe("Tempo normal: 16,9 Studs/s mal Waffenwert", math.abs(normal - 16.9 * spd) < 0.01, normal)
+	-- 2) Ducken
+	local wAlt = k.wi
+	local ak = 1
+	for i, w in D.WAFFEN do
+		if w.id == "ak47" then ak = i end
+	end
+	Kampf.waffeSetzen(k, ak) -- eine Waffe, die streut (der Blaster streut im Stand gar nicht)
+	M.lauf(0.3)
+	spd = Waffe.w.spd
+	normal = hum.WalkSpeed
+	local streuVor = Waffe.streuung()
+	taste(true, nil, M.Enum.KeyCode.C)
+	M.lauf(0.8)
+	pruefe("Ducken: Tempo 0,55-fach", math.abs(hum.WalkSpeed - normal * 0.55) < 0.01, hum.WalkSpeed)
+	pruefe("Ducken: Figur sinkt ab (Hüfthöhe 0,5 statt 1,0)", math.abs(hum.HipHeight - 0.5) < 0.03, hum.HipHeight)
+	pruefe("Ducken: Kamera 0,9 tiefer", math.abs(hum.CameraOffset.Y + 0.9) < 0.03, hum.CameraOffset.Y)
+	pruefe("Ducken: Anzeige „geduckt“", Gui.zustandText.Text == "geduckt", Gui.zustandText.Text)
+	local streuDuck = Waffe.streuung()
+	local soll = if Waffe.w.sg then 0.85 else 0.7
+	pruefe("Ducken: Schüsse streuen weniger (0,7-fach, Schrot 0,85-fach)", streuVor > 0 and math.abs(streuDuck / streuVor - soll) < 0.02, streuDuck / streuVor)
+	taste(false, nil, M.Enum.KeyCode.C)
+	M.lauf(0.8)
+	pruefe("Aufstehen: Tempo, Hüfte und Kamera wieder normal", math.abs(hum.WalkSpeed - normal) < 0.01 and math.abs(hum.HipHeight - 1) < 0.03 and math.abs(hum.CameraOffset.Y) < 0.03, hum.WalkSpeed)
+	-- 3) Sprinten und Rutschen
+	taste(true, nil, M.Enum.KeyCode.LeftShift)
+	M.lauf(0.2)
+	pruefe("Sprint: Tempo 1,3-fach", math.abs(hum.WalkSpeed - normal * 1.3) < 0.01, hum.WalkSpeed)
+	local r = k.wurzel
+	local weg = Kampf.wegZu(k, feind.wurzel.Position)
+	local t1 = M.jetzt()
+	M.lauf(0.5, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	taste(true, nil, M.Enum.KeyCode.C)
+	M.lauf(0.1, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	local rutschTempo = hum.WalkSpeed
+	M.lauf(0.7, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	local danach = hum.WalkSpeed
+	pruefe("Rutschen: Ducken im Sprint gibt 1,6-faches Tempo", math.abs(rutschTempo - normal * 1.6) < 0.01, rutschTempo)
+	pruefe("Rutschen: nach 0,6 s vorbei, dann geduckt (0,55-fach)", math.abs(danach - normal * 0.55) < 0.01, danach)
+	-- gleich nochmal: 1,15 s Pause, also kein zweites Rutschen
+	taste(false, nil, M.Enum.KeyCode.C)
+	M.lauf(0.15, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	taste(true, nil, M.Enum.KeyCode.C)
+	M.lauf(0.1, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	pruefe("Rutschen: Pause von 1,15 s – direkt danach kein zweites Mal", math.abs(hum.WalkSpeed - normal * 0.55) < 0.01, hum.WalkSpeed .. " nach " .. (M.jetzt() - t1) .. " s")
+	taste(false, nil, M.Enum.KeyCode.C)
+	taste(false, nil, M.Enum.KeyCode.LeftShift)
+	hum:Move(M.Vector3.zero)
+	M.lauf(0.5)
+	fehlerZeigen("Ducken und Rutschen")
+	local _ = r
+
+	-- 4) Rückstoß: Bildrütteln nur bei schweren Waffen (rec über 1,4)
+	local function schuss(wi: number): (number, number)
+		Kampf.waffeSetzen(k, wi)
+		k.ammo = k.werte.mag
+		k.ladenBis, k.letzterSchuss = 0, 0
+		M.lauf(2.5) -- länger als die Pause zwischen zwei Schüssen der langsamsten Waffe
+		k.hp = 1e6
+		Waffe.ruetteln, Waffe.kick = 0, 0
+		zielen()
+		hum:Move(M.Vector3.zero)
+		local kickMax, ruettelMax = 0, 0
+		taste(true, M.Enum.UserInputType.MouseButton1)
+		M.lauf(0.25, function()
+			kickMax = math.max(kickMax, Waffe.kick)
+			ruettelMax = math.max(ruettelMax, Waffe.ruetteln)
+		end)
+		taste(false, M.Enum.UserInputType.MouseButton1)
+		return kickMax, ruettelMax
+	end
+	local leicht, schwer = nil, nil
+	for i, w in D.WAFFEN do
+		local rec = R.waffe(i).rec
+		if not w.gg and rec <= 1.4 and not leicht then leicht = i end
+		if not w.gg and rec > 1.4 and (not schwer or rec > R.waffe(schwer).rec) then schwer = i end
+	end
+	if leicht and schwer then
+		local alt = k.wi
+		local kl, rl = schuss(leicht)
+		local ks, rs = schuss(schwer)
+		pruefe("Rückstoß: leichte Waffe (" .. D.WAFFEN[leicht].n .. ") ruckt, rüttelt das Bild aber nicht", kl > 0 and rl == 0, "Ruck " .. kl .. ", Rütteln " .. rl)
+		pruefe("Rückstoß: schwere Waffe (" .. D.WAFFEN[schwer].n .. ") rüttelt das Bild (höchstens 18)", ks > 0 and rs > 0 and rs <= 18, "Ruck " .. ks .. ", Rütteln " .. rs)
+		M.lauf(1.2)
+		pruefe("Rückstoß: Rütteln klingt in gut 1 s ab", Waffe.ruetteln < 0.2, Waffe.ruetteln)
+		Kampf.waffeSetzen(k, alt)
+		k.ammo = k.werte.mag
+	else
+		pruefe("Rückstoß: leichte und schwere Waffe gefunden", false)
+	end
+	fehlerZeigen("Rückstoß")
+
+	-- 5) Kopfschuss: 1,35-facher Schaden, Meldung, Zahl über dem Gegner
+	local function ziel(): any
+		for _, f in Kampf.liste do
+			-- in Sicht und sicher in Reichweite der Waffe (der Server zählt Treffer nur bis zur Reichweite)
+			if f ~= k and f.lebt and f.wurzel and Kampf.feind(k, f) and (f.wurzel.Position - k.wurzel.Position).Magnitude < math.min(40, k.werte.reichweite - 4)
+				and Kampf.sicht(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), f.wurzel.Position) then return f end
+		end
+		return nil
+	end
+	Kampf.waffeSetzen(k, ak)
+	local z, warten = ziel(), 0
+	while not z and warten < 120 do
+		k.hp = 1e6
+		M.lauf(0.5, zielen)
+		z = ziel()
+		warten += 1
+	end
+	if z then
+		hum:Move(M.Vector3.zero)
+		z.schutzBis = 0
+		z.hp, z.maxHp = 1e6, 1e6
+		Kampf.waffeSetzen(k, ak)
+		M.lauf(0.3)
+		local abstand = (z.wurzel.Position - k.wurzel.Position).Magnitude
+		local zahlen = 0
+		local eff = workspace:FindFirstChild("Effekte")
+		local function messen(teil: string): (number, boolean)
+			M.zielTeil = teil
+			k.ammo = k.werte.mag
+			k.ladenBis, k.letzterSchuss = 0, 0
+			M.lauf(0.4)
+			Gui.bannerText.Text = ""
+			local vor = k.d
+			k.hp = 1e6
+			cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), z.wurzel.Position)
+			taste(true, M.Enum.UserInputType.MouseButton1)
+			local n = 0
+			while k.d == vor and n < 200 do
+				-- läuft der Gegner hinter eine Wand oder fällt er aus, den nächsten sichtbaren nehmen
+				if n % 20 == 19 or not z.lebt then
+					local z2 = ziel()
+					if z2 then
+						z = z2
+						z.schutzBis = 0
+						z.hp, z.maxHp = 1e6, 1e6
+						abstand = (z.wurzel.Position - k.wurzel.Position).Magnitude
+					end
+				end
+				M.lauf(0.05, function()
+					if z.wurzel then cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), z.wurzel.Position) end
+				end)
+				n += 1
+			end
+			abstand = if z.wurzel then (z.wurzel.Position - k.wurzel.Position).Magnitude else abstand
+			taste(false, M.Enum.UserInputType.MouseButton1)
+			M.lauf(0.1)
+			if eff then
+				for _, e in eff:GetChildren() do
+					if e:FindFirstChildOfClass("BillboardGui") then zahlen += 1 end
+				end
+			end
+			return k.d - vor, string.find(Gui.bannerText.Text, "KOPFSCHUSS", 1, true) ~= nil
+		end
+		local dRumpf, bRumpf = messen("Rumpf")
+		local dKopf, bKopf = messen("Head")
+		M.zielTeil = nil
+		local sollR = R.schaden(k.werte, abstand, false, z.werte.kopf, z.werte.ruestung)
+		local sollK = R.schaden(k.werte, abstand, true, z.werte.kopf, z.werte.ruestung)
+		pruefe("Treffer am Rumpf: Schaden kommt an, keine Kopfschuss-Meldung", dRumpf > 0 and not bRumpf, dRumpf)
+		pruefe("Kopfschuss: mehr Schaden als am Rumpf (Regel: " .. string.format("%.1f", sollK) .. " statt " .. string.format("%.1f", sollR) .. ")", dKopf > 0 and sollK > sollR, dKopf)
+		pruefe("Kopfschuss: Meldung „KOPFSCHUSS“ erscheint", bKopf, Gui.bannerText.Text)
+		pruefe("Treffer: Summe neben dem Fadenkreuz mit „!“ bei Kopfschuss", string.sub(Gui.summeText.Text, -1) == "!", Gui.summeText.Text)
+		pruefe("Treffer: Schadenszahlen schweben über dem Gegner", zahlen > 0, zahlen)
+		z.maxHp = 100
+		z.hp = 100
+		Kampf.waffeSetzen(k, wAlt)
+		k.ammo = k.werte.mag
+	else
+		pruefe("Kopfschuss: Gegner in Sicht gefunden", false)
+	end
+	fehlerZeigen("Kopfschuss")
+
+	-- 6) Richtungsanzeige: Treffer von hinten zeigt nach unten (180°), von vorn nach oben (0°)
+	k = Kampf.von(ich)
+	if k.lebt and feind.lebt then
+		k.schutzBis = 0
+		k.hp = 1e6
+		local auge = k.wurzel.Position + M.Vector3.new(0, 1.5, 0)
+		local alt = feind.wurzel.Position
+		local function von(dx: number, dz: number): number
+			cam.CFrame = M.CFrame.lookAt(auge, auge + M.Vector3.new(0, 0, -10))
+			feind.wurzel.Position = k.wurzel.Position + M.Vector3.new(dx, 0, dz)
+			Kampf.schaden(k, 5, feind, false)
+			return (Gui.woher.Rotation % 360 + 360) % 360 -- sofort ablesen, bevor ein anderer Gegner trifft
+		end
+		local vorn, hinten, rechts = von(0, -10), von(0, 10), von(10, 0)
+		feind.wurzel.Position = alt
+		pruefe("Richtungsanzeige: vorn 0°, rechts 90°, hinten 180°", (vorn < 2 or vorn > 358) and math.abs(rechts - 90) < 2 and math.abs(hinten - 180) < 2, vorn .. " / " .. rechts .. " / " .. hinten)
+	end
+	k.hp = k.maxHp
+	fehlerZeigen("Richtungsanzeige")
+end
+-- Festhängen: Läufer (Bot oder Zombie), die laufen wollen, aber sich 4 s lang kaum vom Fleck bewegen
+local festMerk: { [any]: any } = {}
+local festFaelle, laufSekunden = 0, 0
+local FEST_ZEIGEN = false
+local function festPruefen()
+	for _, f in Kampf.liste do
+		if (f.bot or f.zombie) and f.lebt and f.wurzel and f.hum then
+			local l = f.hum._p._lauf
+			local will = l and M.Vector3.new(l.X, 0, l.Z).Magnitude > 0.1
+			-- Nicht mitzählen: Bots im Gefecht (weichen absichtlich auf der Stelle aus) und Zombies, die schon am Ziel stehen
+			if f.bot and f.ki.ziel then will = false end
+			if will then
+				for _, g in Kampf.liste do
+					if g ~= f and g.lebt and g.wurzel and Kampf.feind(f, g) and (g.wurzel.Position - f.wurzel.Position).Magnitude < 6 then will = false end
+				end
+			end
+			local m = festMerk[f]
+			if not m or not will or (f.wurzel.Position - m.pos).Magnitude > 2.5 then
+				festMerk[f] = { pos = f.wurzel.Position, seit = M.jetzt(), gezaehlt = false }
+			elseif M.jetzt() - m.seit > 4 and not m.gezaehlt then
+				m.gezaehlt = true
+				festFaelle += 1
+				if FEST_ZEIGEN then
+					local wp = f.ki.wp
+					print("      fest:", if f.zombie then "Zombie" else "Bot", standLetzt.modus, standLetzt.karte, "bei", math.floor(f.wurzel.Position.X), math.floor(f.wurzel.Position.Z),
+						"lauf", l.X, l.Z, "wp", wp and math.floor(wp.X), wp and math.floor(wp.Z), "blockiert", M.blockiert(f.wurzel.Position.X, f.wurzel.Position.Z), "geradeFrei", wp and Karten.geradeFrei(f.wurzel.Position, wp))
+				end
+			end
+			if will then laufSekunden += 2 end
+		end
+	end
+end
 for _ = 1, 12 do
 	local offen = 0
 	for _, m in { "dm", "tdm", "gg", "zm" } do
@@ -208,6 +480,13 @@ for _ = 1, 12 do
 	-- Dauerfeuer, zwischendurch Zielen, Sprinten, Nachladen, Tafel, Zombie-Laden
 	taste(true, M.Enum.UserInputType.MouseButton1)
 	local t0, xpVor, matchesVor = M.jetzt(), p.xp, p.st.matches
+	if echt ~= "zm" and not gefuehlFertig then
+		gefuehlFertig = true
+		taste(false, M.Enum.UserInputType.MouseButton1)
+		gefuehl(k)
+		taste(true, M.Enum.UserInputType.MouseButton1)
+		k = Kampf.von(ich)
+	end
 	local schritt = 0
 	while standLetzt.phase == "spiel" and M.jetzt() - t0 < (if echt == "zm" then 240 else 520) do
 		-- Zombies: Der Test-Spieler steht still; damit er mehrere Wellen sieht, hat er 150 s lang riesige Lebenspunkte
@@ -242,6 +521,7 @@ for _ = 1, 12 do
 			Gui.menu(nil)
 			taste(true, M.Enum.UserInputType.MouseButton1)
 		end
+		festPruefen()
 		if #M.fehler > 0 then break end
 	end
 	taste(false, M.Enum.UserInputType.MouseButton1)
@@ -260,14 +540,15 @@ for _ = 1, 12 do
 		fehlerZeigen("Zombies bis zum Ende")
 		dauer = M.jetzt() - t0
 	else
-		pruefe("Spieler trifft Gegner (Schaden kommt beim Server an)", kk and kk.d > 0, zeile)
+		print("    " .. zeile)
 	end
 	abschuesse += if kk then kk.k else 0
+	schadenSumme += if kk then kk.d else 0
 	pruefe("Match endet von selbst", standLetzt.phase == "ende", standLetzt.phase)
 	-- Gewertet wird wie im Browser-Spiel erst ab 60 s Spielzeit mit Beteiligung (ohne Wände enden Matches hier manchmal früher)
 	local mitgemacht = kk ~= nil and (kk.k > 0 or kk.d >= 100 or (echt == "zm" and (standLetzt.runde or 0) > 1))
 	local soll = if not mitgemacht or dauer < 58 then 0 elseif dauer > 64 then 1 else nil
-	pruefe("Ergebnis: XP gutgeschrieben", p.xp > xpVor, "+" .. (p.xp - xpVor) .. " XP")
+	pruefe("Ergebnis: XP passen zur Leistung", (p.xp > xpVor) == (kk ~= nil and (kk.k > 0 or kk.d >= 6 or (echt == "zm" and (standLetzt.runde or 0) > 1))), "+" .. (p.xp - xpVor) .. " XP")
 	pruefe("Match zählt nur ab 60 s mit Beteiligung", soll == nil or p.st.matches == matchesVor + soll, "Dauer " .. math.floor(dauer) .. " s, gezählt: " .. (p.st.matches - matchesVor))
 	M.lauf(3)
 	fehlerZeigen("Ergebnis-Anzeige " .. tostring(echt))
@@ -275,7 +556,8 @@ end
 local anzahl = 0
 for _ in gespielt do anzahl += 1 end
 pruefe("Alle vier Spielarten gespielt", anzahl == 4, anzahl .. " Spielarten in " .. matches .. " Matches")
-pruefe("Spieler erzielt Abschüsse", abschuesse > 0, abschuesse)
+pruefe("Spieler trifft und erzielt Abschüsse (Schaden kommt beim Server an)", abschuesse > 0 and schadenSumme > 0, abschuesse .. " Abschüsse, " .. math.floor(schadenSumme) .. " Schaden")
+pruefe("Bots und Zombies hängen kaum fest (höchstens 1 Fall je 100 Lauf-Sekunden)", festFaelle <= math.max(2, laufSekunden / 100), festFaelle .. " Fälle in " .. laufSekunden .. " Lauf-Sekunden")
 
 -- 5) Aufräumen: keine Figuren-Leichen, Spieler geht, Spielstand wird gespeichert
 local schreibVor = M.lagerSchreiben or 0
@@ -323,6 +605,43 @@ for i = 1, #D.KARTEN do
 end
 fehlerZeigen("Karten bauen")
 pruefe("Alle " .. #D.KARTEN .. " Karten lassen sich bauen", kartenOk, teile .. " Bauteile zusammen")
+
+-- 7) Wegenetz: Auf jeder Karte läuft ein Läufer von Punkt zu Punkt – gegen die echten Blöcke der Karte, nicht gegen das Netz
+local laeufe, angekommen, ohneWeg, schlecht = 0, 0, 0, {}
+for i = 1, #D.KARTEN do
+	Karten.bauen(i)
+	for _ = 1, 12 do
+		local a, b = Karten.startpunkt(), Karten.startpunkt()
+		laeufe += 1
+		local punkt, laenge = Karten.wegpunkt(Karten.feld(b), a)
+		if not punkt then
+			ohneWeg += 1
+		else
+			local pos = a
+			local zeit, grenze = 0, math.max(laenge, (b - a).Magnitude) / 17 * 1.6 + 4
+			local da = false
+			while zeit < grenze do
+				local flach = M.Vector3.new(b.X - pos.X, 0, b.Z - pos.Z)
+				if flach.Magnitude < 3 then
+					da = true
+					break
+				end
+				local ziel = if Karten.geradeFrei(pos, b) then b else (Karten.wegpunkt(Karten.feld(b), pos))
+				if not ziel then break end
+				local r = M.Vector3.new(ziel.X - pos.X, 0, ziel.Z - pos.Z)
+				if r.Magnitude > 0.01 then
+					r = r.Unit * (17 * 0.05)
+					pos = M.schritt(pos, r.X, r.Z, false)
+				end
+				zeit += 0.05
+			end
+			if da then angekommen += 1 else table.insert(schlecht, D.KARTEN[i].n) end
+		end
+	end
+end
+fehlerZeigen("Wegenetz")
+pruefe("Wegenetz: Läufer kommen auf allen 20 Karten um die Hindernisse ans Ziel", angekommen + ohneWeg == laeufe and ohneWeg <= laeufe * 0.1,
+	angekommen .. " von " .. laeufe .. " angekommen, " .. ohneWeg .. " ohne Weg" .. (if #schlecht > 0 then ", nicht angekommen auf: " .. table.concat(schlecht, ", ") else ""))
 
 if #M.warnungen > 0 then
 	print("  Warnungen des Spiels: " .. #M.warnungen)

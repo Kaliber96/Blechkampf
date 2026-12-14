@@ -1,4 +1,4 @@
-# Blechduell für Roblox (erste Fassung, R-0.1)
+# Blechduell für Roblox (Fassung R-0.2)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -35,6 +35,9 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
 | Zielen | rechte Maustaste | L2 | Knopf „ZIELEN“ |
 | Nachladen | R | X | Knopf „LADEN“ |
 | Sprinten | Umschalt | L3 | – |
+| Springen | Leertaste | A | Sprung-Knopf von Roblox |
+| Ducken | C oder Strg (halten) | B (halten) | Knopf „DUCKEN“ (an/aus) |
+| Rutschen | im Sprint ducken | im Sprint B | – |
 | Menü | M | Steuerkreuz hoch | Knopf „MENÜ“ |
 | Punktetafel | Tab | – | – |
 | Zombie-Laden | B | – | im Menü |
@@ -44,7 +47,11 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
 - **20 Karten** mit den echten Maßen und Hindernissen aus Blechduell (aus einfachen Blöcken gebaut)
 - **11 Waffen** mit den echten Werten (Schaden, Feuerrate, Magazin, Reichweite, Streuung), dazu Aufsätze, Weste und Helm
 - **4 Spielarten:** Deathmatch, Team-Deathmatch, Gun Game (zufällige Reihenfolge, Blaster zuletzt), Zombies (Wellen, Punkte-Laden)
-- **Bots** füllen das Feld auf 6 Kämpfer auf
+- **Bots** füllen das Feld auf 6 Kämpfer auf und suchen sich seit R-0.2 einen Weg um Hindernisse (Wegenetz je Karte)
+- **Spielgefühl wie im Browser-Spiel (seit R-0.2):** Ducken (langsamer, genauer, kleineres Ziel), Rutschen aus dem Sprint,
+  Sprunghöhe und Schwerkraft nach den Zahlen aus Blechduell, Rückstoß mit Bildrütteln bei schweren Waffen,
+  Schadenszahlen über dem Gegner, Treffer-Summe am Fadenkreuz, Meldung „KOPFSCHUSS“, Anzeige, woher man getroffen wird,
+  sichtbarer Startschutz (Schild, 1,6 s oder bis zum ersten eigenen Schuss)
 - **Fortschritt:** Level 1–100 mit derselben XP-Tabelle, Ränge, Coins, 40 Erfolge, Daily-Code (1.500 Coins ab Level 25)
 - **54 Skins** als Farben des Roboters
 - Abstimmung über Spielart und Karte zwischen den Matches, Punktetafel, Ergebnis mit XP und Coins
@@ -71,11 +78,14 @@ Geprüft (außerhalb von Roblox, mit `tools/pruefen.sh`):
 3. **Ablauf** (`tests/spiel.test.luau`): Server und Spieler-Teil laufen in einer einfachen Nachbildung von Roblox
    (`tests/mock.luau`) mehrere Matches lang: Menü mit allen Knöpfen, Daily-Code, Unsinn-Nachrichten,
    alle vier Spielarten mit schießendem Spieler, Ergebnis, Speichern und Wiederkommen, Aufbau aller 20 Karten.
+   Seit R-0.2 sind die Blöcke der Karten in der Nachbildung feste Wände. Dazu geprüft: Startschutz, Ducken, Rutschen,
+   Sprint, Rückstoß, Kopfschuss, Schadenszahlen, Richtungsanzeige (25 Prüfungen), ein Zähler für festhängende Bots
+   und Zombies, und 240 Probeläufe über alle 20 Karten (jeder Läufer muss um die Hindernisse ans Ziel kommen).
 
-Die Nachbildung kennt **keine Grafik, keine echte Physik und keine Wände**. Nicht geprüft sind deshalb:
-Aussehen, Kamera und Ich-Sicht, Höhe der Figuren über dem Boden, Laufen und Springen, ob Bots gut um Hindernisse
-kommen, Geräusche, die Bedienung am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten
-Spielern auffällt.
+Die Nachbildung kennt **keine Grafik und keine echte Physik** (Wände sind dort einfache Rechtecke, Figuren Kreise).
+Nicht geprüft sind deshalb: Aussehen, Kamera und Ich-Sicht, Höhe der Figuren über dem Boden, wie sich Laufen, Springen,
+Ducken und Rutschen in Roblox wirklich anfühlen, ob Bots in Roblox an Kanten hängen bleiben, Geräusche, die Bedienung
+am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spielern auffällt.
 
 ## Für Entwickler
 

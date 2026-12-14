@@ -13,6 +13,10 @@ local Waffe = require(script.Parent.Waffe)
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
 local sprint = false
+local ducken = false -- Taste gehalten (Handy: umgeschaltet)
+local rutschBis, rutschSperre = 0, 0
+local HUEFTE, HUEFTE_GEDUCKT = 1.0, 0.5 -- Höhe der Figur über dem Boden
+local kameraTief = 0
 local drehung = 0
 
 -- Roblox-eigene Anzeigen ausblenden (eigene Lebens- und Punkteanzeige)
@@ -62,11 +66,23 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Gui.abschuss(e)
 		Waffe.truemmer(e.pos, e.of)
 		if e.opfer == spieler.DisplayName and not e.zombie then Waffe.ton("tot", 0.8, 0.5) end
+		if e.taeter == spieler.DisplayName and e.opfer ~= spieler.DisplayName then
+			Gui.banner((if e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört", if e.kopf then nil else Color3.fromRGB(240, 244, 252))
+		end
 	elseif art == "treffer" then
 		Gui.treffer(e)
+		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true) end
 		Waffe.ton("treffer", if e.tot then 0.7 elseif e.kopf then 1.6 else 1.2, 0.45)
 	elseif art == "schaden" then
-		Gui.schaden()
+		-- Richtung des Treffers: Winkel zwischen Blickrichtung und Richtung zum Schützen
+		local winkel: number? = nil
+		local cam = workspace.CurrentCamera
+		if cam and typeof(e.von) == "Vector3" then
+			local zu = e.von - cam.CFrame.Position
+			local blick = cam.CFrame.LookVector
+			winkel = math.deg(math.atan2(zu.X * -blick.Z + zu.Z * blick.X, zu.X * blick.X + zu.Z * blick.Z))
+		end
+		Gui.schaden(winkel)
 		Waffe.kick += 0.02
 	elseif art == "explosion" then
 		Waffe.explosion(e.pos, e.r)
@@ -78,6 +94,22 @@ local function menueUmschalten()
 	Gui.menu(not Gui.menuOffen)
 	Waffe.feuert = false
 	Waffe.zielt = false
+end
+
+-- Ducken; wer dabei sprintet und läuft, rutscht 0,6 s mit 1,6-fachem Tempo (danach 1,15 s Pause) – wie im Browser-Spiel
+local function duckenAn(an: boolean)
+	if an and not ducken then
+		local _, hum, wurzel = Waffe.figur()
+		local jetzt = os.clock()
+		if hum and wurzel and sprint and jetzt > rutschSperre and hum.FloorMaterial ~= Enum.Material.Air then
+			local v = wurzel.AssemblyLinearVelocity
+			if Vector3.new(v.X, 0, v.Z).Magnitude > 16.9 * 0.95 then
+				rutschBis = jetzt + 0.6
+				rutschSperre = jetzt + 1.15
+			end
+		end
+	end
+	ducken = an
 end
 
 UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
@@ -108,6 +140,8 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		Waffe.nachladen()
 	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
 		sprint = true
+	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
+		duckenAn(true)
 	end
 end)
 
@@ -119,6 +153,8 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 		Waffe.zielt = false
 	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
 		sprint = false
+	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
+		duckenAn(false)
 	elseif k == Enum.KeyCode.Tab then
 		Gui.tafelZeigen(false)
 	end
@@ -131,7 +167,9 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 		Waffe.zielt = not Waffe.zielt and imSpiel()
 	end, function()
 		Waffe.nachladen()
-	end, menueUmschalten)
+	end, menueUmschalten, function()
+		duckenAn(not ducken)
+	end)
 end
 
 -- ---------- Jedes Bild ----------
@@ -154,7 +192,20 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			fernrohr = Waffe.zielt and art ~= nil and (art.m == "sniper" or art.m == "jagd")
 			local ziel = if not Waffe.zielt then SICHT elseif fernrohr then 24 else 58
 			cam.FieldOfView += (ziel - cam.FieldOfView) * math.min(1, dt * 14)
-			hum.WalkSpeed = 16.9 * w.spd * (if Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 else 1)
+			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
+			local jetzt = os.clock()
+			local rutscht = jetzt < rutschBis
+			local geduckt = ducken and aktiv
+			Waffe.duckt = geduckt and not rutscht
+			local tempo = if rutscht then 1.6 elseif geduckt then 0.55 elseif Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 else 1
+			hum.WalkSpeed = 16.9 * w.spd * tempo
+			-- Geduckt sinkt die Figur ab (kleineres Ziel) und die Kamera geht tiefer
+			local ziehHuefte = if geduckt then HUEFTE_GEDUCKT else HUEFTE
+			if math.abs(hum.HipHeight - ziehHuefte) > 0.005 then hum.HipHeight += (ziehHuefte - hum.HipHeight) * math.min(1, dt * 12) end
+			kameraTief += ((if geduckt then -0.9 else 0) - kameraTief) * math.min(1, dt * 12)
+			hum.CameraOffset = Vector3.new(0, kameraTief, 0)
+			local c2: any = c
+			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
 		end
@@ -166,6 +217,12 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		if Waffe.kick > 0.0005 then
 			cam.CFrame *= CFrame.Angles(Waffe.kick, 0, 0)
 			Waffe.kick *= math.max(0, 1 - dt * 9)
+		end
+		-- Bildrütteln nach schweren Schüssen (Schrotflinte, Scharfschützengewehr, Raketenwerfer)
+		if Waffe.ruetteln > 0.05 then
+			local r = Waffe.ruetteln * 0.0016
+			cam.CFrame *= CFrame.Angles((math.random() - 0.5) * r, (math.random() - 0.5) * r, (math.random() - 0.5) * r * 0.6)
+			Waffe.ruetteln *= math.max(0, 1 - dt * 9)
 		end
 	else
 		-- Kein Roboter (Pause, zerstört): Die Kamera kreist über der Karte

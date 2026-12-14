@@ -166,17 +166,76 @@ function G.meldung(t: string, gut: boolean?)
 end
 
 -- Treffer und Schaden
+-- Treffer-Summe neben dem Fadenkreuz: zählt den Schaden zusammen, solange man weiter trifft (wie im Browser-Spiel 1,4 s)
+local summe: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 22, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.4, TextTransparency = 1,
+	AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.5, 34, 0.5, -18), Size = UDim2.fromOffset(120, 26), TextXAlignment = Enum.TextXAlignment.Left }, hud)
+-- Große Meldung unter dem Fadenkreuz: „KOPFSCHUSS“, „… zerstört“
+local banner: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 26, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.3, TextTransparency = 1,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 96), Size = UDim2.fromOffset(600, 32) }, hud)
+local summeWert, summeBis, summeKrit, bannerNr = 0, 0, false, 0
+G.summeText = summe
+G.bannerText = banner
+
+function G.banner(t: string, farbe: Color3?)
+	bannerNr += 1
+	local nr = bannerNr
+	banner.Text = t
+	banner.TextColor3 = farbe or GELB
+	banner.TextTransparency = 0
+	banner.TextSize = 32
+	TweenService:Create(banner, TweenInfo.new(0.18), { TextSize = 26 }):Play()
+	task.delay(1.1, function()
+		if nr == bannerNr then TweenService:Create(banner, TweenInfo.new(0.4), { TextTransparency = 1 }):Play() end
+	end)
+end
+
 function G.treffer(e: any)
 	marker.TextColor3 = if e.tot then ROT elseif e.kopf then GELB else WEISS
 	marker.TextTransparency = 0
 	marker.TextSize = if e.tot then 40 else 30
-	TweenService:Create(marker, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
+	TweenService:Create(marker, TweenInfo.new(0.18), { TextTransparency = 1 }):Play()
+	local jetzt = os.clock()
+	if jetzt > summeBis then
+		summeWert, summeKrit = 0, false
+	end
+	summeWert += tonumber(e.dmg) or 0
+	summeKrit = summeKrit or e.kopf == true
+	summeBis = jetzt + 1.4
+	local bis = summeBis
+	summe.Text = tostring(math.floor(summeWert + 0.5)) .. (if summeKrit then "!" else "")
+	summe.TextColor3 = if summeKrit then GELB else WEISS
+	summe.TextTransparency = 0
+	summe.TextSize = 28
+	TweenService:Create(summe, TweenInfo.new(0.15), { TextSize = 22 }):Play()
+	task.delay(1.4, function()
+		if bis == summeBis then TweenService:Create(summe, TweenInfo.new(0.3), { TextTransparency = 1 }):Play() end
+	end)
+	if e.kopf then G.banner("KOPFSCHUSS", GELB) end
+end
+
+-- Kleine Anzeige unter dem Fadenkreuz: Startschutz, geduckt
+local zustand: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 15, Font = FETT, TextColor3 = Color3.fromRGB(127, 231, 255), TextStrokeTransparency = 0.5,
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 44), Size = UDim2.fromOffset(400, 20) }, hud)
+G.zustandText = zustand
+function G.zustand(schutz: boolean, geduckt: boolean)
+	zustand.Text = if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif geduckt then "geduckt" else ""
 end
 
 local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
-function G.schaden()
+-- Richtungsanzeige: roter Strich am Kreis um die Bildmitte zeigt, woher der Treffer kam
+local woher: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(240, 240), Rotation = 0 }, hud)
+local woherStrich: Frame = neu("Frame", { BackgroundColor3 = ROT, BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(46, 7) }, woher)
+rund(woherStrich, 3)
+G.woher = woher
+-- winkel: Grad im Uhrzeigersinn von „vorne“ (0 = von vorn, 90 = von rechts); nil = Richtung unbekannt
+function G.schaden(winkel: number?)
 	rotBild.BackgroundTransparency = 0.72
 	TweenService:Create(rotBild, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+	if winkel then
+		woher.Rotation = winkel
+		woherStrich.BackgroundTransparency = 0.1
+		TweenService:Create(woherStrich, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+	end
 end
 
 -- Zielfernrohr (Scharfschützengewehr, Jagdgewehr): schwarzer Rand beim Zielen
@@ -585,7 +644,7 @@ function G.tafelNeu()
 end
 
 -- Knöpfe für Handy und Tablet
-function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> ())
+function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> (), ducken: (() -> ())?)
 	local function rundKnopf(t: string, pos: UDim2, groesse: number): TextButton
 		local b: TextButton = neu("TextButton", { Text = t, TextSize = 15, Font = FETT, TextColor3 = WEISS, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1),
 			Position = pos, Size = UDim2.fromOffset(groesse, groesse) }, hud)
@@ -606,6 +665,12 @@ function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (
 	rundKnopf("LADEN", UDim2.new(1, -250, 1, -70), 64).Activated:Connect(function()
 		laden()
 	end)
+	if ducken then
+		local d = ducken
+		rundKnopf("DUCKEN", UDim2.new(1, -330, 1, -70), 64).Activated:Connect(function()
+			d()
+		end)
+	end
 	local m = rundKnopf("MENÜ", UDim2.new(1, -16, 0, 150), 56)
 	m.Activated:Connect(function()
 		menue()

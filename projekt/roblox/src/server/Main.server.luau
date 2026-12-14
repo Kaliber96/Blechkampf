@@ -12,7 +12,7 @@ local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Kampf = require(script.Parent.Kampf)
 
-local VERSION = "R-0.1 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.2 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -25,6 +25,7 @@ local MODI = {
 local MODUS_LISTE = { "dm", "tdm", "gg", "zm" }
 
 Players.CharacterAutoLoads = false
+workspace.Gravity = 93.75 -- Schwerkraft des Browser-Spiels (1500 Einheiten/s² bei 16 Einheiten je Stud)
 StarterPlayer.CameraMode = Enum.CameraMode.LockFirstPerson
 StarterPlayer.EnableMouseLockOption = false
 do
