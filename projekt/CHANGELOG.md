@@ -1,5 +1,18 @@
 # Änderungsprotokoll
 
+## 0.54.0-beta – Mehr Wucht, neue Musik, Zombie-Boss
+
+**Anlass:** Kaliber96: Blechduell soll sich wie ein fertiges, hochwertiges Spiel anfühlen (mehr Wucht, mehr Abwechslung, schönere Karten und Musik), dazu ein Bosskampf alle 10 Zombie-Wellen und eine Killcam. Plan nach der Bestandsaufnahme, Reihenfolge „mach wie du denkst“: erst Fehler, dann Trefferwucht, Musik, Boss. Die Killcam kommt im nächsten Update.
+
+- **Fehler behoben (kleinstes Handy, 568×320, Raketenkrieg):** Die Uhr lag über der Anzeige „Deine Basis“ – liegt sie im Weg, wird die Anzeige schmaler und zeigt nur die Zahlen. Tipps und Meldungen liefen quer über Karte, Fadenkreuz und Knöpfe – mit Touch-Knöpfen stehen sie jetzt im freien Streifen zwischen Karte und Knöpfen, unter dem Fadenkreuz, bei Bedarf in zwei Zeilen (Deutsch und Englisch, geprüft auf 568×320, 740×360 und 915×412).
+- **Fehler behoben:** Namensschilder über den Robotern schienen durch die Ergebnistafel am Matchende. Zombie-Figuren blieben nach jedem Zombie-Match im Speicher (nach 7 Matches 350 → 490 Formen); jetzt bleibt außerhalb des Zombie-Modus nur die Grundausstattung (gemessen über 7 Matches: 175–265 Formen, gleichbleibend).
+- **Mehr Wucht bei Treffern:** eigener heller Blech-Klang bei Kopftreffern (auch online), dumpfer Schlag und kurzes Wackeln beim eigenen Abschuss, dazu im Spiel ohne Netz ein kurzer Halt (0,08 s, Zeitlupe auf 20 %; nicht bei Zombies, nicht online).
+- **Neue Kampfmusik** (weiter vom Spiel selbst erzeugt, keine Datei): Jedes Stück hat jetzt Anfang, Teil A, Teil B mit anderer Akkordfolge und Melodie, eine Pause mit Trommelwirbel und einen Refrain (28 Takte, dann wieder ab Teil A) statt einer 4-Takt-Schleife. In der letzten Minute, ab einer Serie von 3 Abschüssen, im Raketenkrieg-Endspurt oder wenn die eigene Basis unter 35 % ist, bei Zombies ab Runde 8 und beim Boss wird sie 5 % schneller und dichter. Zombies und Raketenkrieg haben eigene Stücke. Neues Spiel = Stück beginnt von vorn.
+- **Zombie-Boss „Schrottkoloss“** in Runde 10, 20, 30 … (allein und online): Riesenroboter (2,6-fach groß, rote Augen, Schlote, Stachelkrone), Lebensbalken oben in der Mitte, Ansage beim Erscheinen. Angriffe: Stampfer (1 s Ansage mit roten Ringen, Druckwelle 3 m – wer springt, bleibt verschont), Sturmangriff aus der Ferne, ruft bei 2/3 und 1/3 Leben je 4 Krabbler, unter 30 % wütend (schneller, kürzere Pausen). Leben: 10-mal ein Zombie dieser Runde (Runde 10 allein rund 5.800), mit jedem weiteren Spieler +50 %. Belohnung: 1.000 Punkte für jeden Lebenden, Munitionskiste und ein weiterer Abwurf. In der Boss-Runde kommen knapp halb so viele andere Zombies.
+- **Neuer Test** `tests/boss.js` (auch in `npm test`): Boss-Runde, Leben, Stampfer am Boden und in der Luft, Angriff von selbst, Helfer, Wut, Belohnung, Rundenende, Weg vom Fenster bis zum Spieler ohne Hilfe, Englisch, Handy, online beim Gast (Boss, Ansage, Wut, Lebensstand, Punkte).
+- **Geprüft:** GEPRUEFT_FOLGT
+- **Nicht geprüft:** wie Musik und neue Klänge auf echten Geräten klingen (der Testbrowser rechnet Ton, hört ihn aber nicht – eine 75-Sekunden-Hörprobe wurde nur auf Lautstärke und Abschnitte gemessen); wie sich der Boss-Kampf mit echter Hand anfühlt (Dauer, Schwierigkeit); echte Handys.
+
 ## Roblox-Fassung R-0.8 – Ton und Sprache (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
 
 - **Geräusche aus dem Browser-Spiel:** 35 Tondateien in `roblox/toene/Blechduell-Toene.zip` (rund 0,6 MB), aus dem Spiel selbst herausgerechnet
