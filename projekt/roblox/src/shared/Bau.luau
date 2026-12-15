@@ -316,8 +316,16 @@ function B.roboter(o: RoboterWahl): Model
 	schweissen(wurzel, guertel, CFrame.new(0, -0.35 * s, 0) * CFrame.Angles(0, 0, math.pi / 2))
 	local kopf = teil(m, "Head", Vector3.new(1.5, 1.0, 1.4) * s, o.arm or DUNKEL)
 	schweissen(wurzel, kopf, CFrame.new(0, 1.5 * s, 0))
-	local visier = teil(m, "Visier", Vector3.new(1.15, 0.32, 0.2) * s, if o.zombie then Color3.fromRGB(255, 60, 40) else ak, Enum.Material.Neon)
-	schweissen(wurzel, visier, CFrame.new(0, 1.55 * s, -0.66 * s))
+	local visier = teil(m, "Visier", Vector3.new(if o.zombie then 1.15 else 0.9, 0.32, 0.2) * s, if o.zombie then Color3.fromRGB(255, 60, 40) else ak, Enum.Material.Neon)
+	schweissen(wurzel, visier, CFrame.new(0, (if o.zombie then 1.55 else 1.45) * s, (if o.zombie then -0.66 else -0.62) * s))
+	if not o.zombie then
+		-- sichtbarer Kopf = Kuppel (Kugel); der Klotz „Head“ bleibt unsichtbar als Trefferzone (Schwierigkeit der Kopfschüsse bleibt gleich)
+		kopf.Transparency = 1
+		local kuppel = teil(m, "Kuppel", Vector3.new(1.4, 1.4, 1.4) * s, o.arm or DUNKEL, Enum.Material.Metal, Enum.PartType.Ball)
+		kuppel.CanQuery = false
+		kuppel.CanTouch = false
+		schweissen(wurzel, kuppel, CFrame.new(0, 1.38 * s, 0))
+	end
 	local sockel = teil(m, "Sockel", Vector3.new(0.5, 2.0, 2.0) * s, DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
 	schweissen(wurzel, sockel, CFrame.new(0, -1.7 * s, 0) * CFrame.Angles(0, 0, math.pi / 2))
 	local schweber = teil(m, "Schweber", Vector3.new(0.14, 1.6, 1.6) * s, if o.zombie then Color3.fromRGB(120, 255, 106) else ak, Enum.Material.Neon, Enum.PartType.Cylinder)
@@ -325,7 +333,7 @@ function B.roboter(o: RoboterWahl): Model
 	for _, x in { -1, 1 } do
 		local hand = teil(m, if x < 0 then "HandL" else "HandR", Vector3.new(0.7, 0.7, 0.7) * s, o.arm or STAHL, Enum.Material.Metal, Enum.PartType.Ball)
 		schweissen(wurzel, hand, CFrame.new(1.45 * x * s, -0.1 * s, if o.zombie then -1.2 * s else -0.6 * s))
-		local schulter = teil(m, if x < 0 then "SchulterL" else "SchulterR", Vector3.new(0.5, 0.9, 1.0) * s, o.arm or STAHL)
+		local schulter = teil(m, if x < 0 then "SchulterL" else "SchulterR", if o.zombie then Vector3.new(0.5, 0.9, 1.0) * s else Vector3.new(0.95, 0.95, 0.95) * s, o.arm or STAHL, if o.zombie then nil else Enum.Material.Metal, if o.zombie then nil else Enum.PartType.Ball)
 		schweissen(wurzel, schulter, CFrame.new(1.35 * x * s, 0.55 * s, 0))
 	end
 	if not o.zombie then
@@ -348,7 +356,7 @@ function B.roboter(o: RoboterWahl): Model
 		end
 		zier("Hals", Vector3.new(0.3, 1.1, 1.1), STAHL, CFrame.new(0, 1.05 * s, 0) * CFrame.Angles(0, 0, math.pi / 2), nil, Enum.PartType.Cylinder)
 		zier("Brustlicht", Vector3.new(0.5, 0.3, 0.12), ak, CFrame.new(0, 0.45 * s, -1.2 * s), Enum.Material.Neon)
-		zier("Tornister", Vector3.new(1.3, 1.1, 0.5), o.arm or DUNKEL, CFrame.new(0, 0.3 * s, 1.25 * s))
+		zier("Tornister", Vector3.new(1.3, 0.95, 0.95), o.arm or DUNKEL, CFrame.new(0, 0.3 * s, 1.15 * s), Enum.Material.Metal, Enum.PartType.Cylinder)
 		for _, x in { -1, 1 } do
 			zier("Duese", Vector3.new(0.3, 0.36, 0.36), ak, CFrame.new(0.38 * x * s, -0.35 * s, 1.3 * s) * CFrame.Angles(0, 0, math.pi / 2), Enum.Material.Neon, Enum.PartType.Cylinder)
 			zier("Ohr", Vector3.new(0.14, 0.5, 0.5), STAHL, CFrame.new(0.8 * x * s, 1.5 * s, 0), nil, Enum.PartType.Cylinder)
