@@ -211,5 +211,17 @@
  "“ gekauft.": "” bought.",
  "“ geschenkt": "” as a gift",
  "„": "“",
- "✓ erledigt": "✓ done"
+ "✓ erledigt": "✓ done",
+ "Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten": "The match is running. Close the menu with the button below.\nControls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
+ " · SHOP: Waffen kaufen": " · SHOP: buy weapons",
+ "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten": "Controls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
+ "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü": "Controls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard · M menu",
+ "ZERSTÖRT – gleich geht es weiter": "DESTROYED – back in a moment",
+ "Leer – LADEN tippen": "Empty – tap RELOAD",
+ "FEUER": "FIRE",
+ "ZIELEN": "AIM",
+ "LADEN": "RELOAD",
+ "DUCKEN": "CROUCH",
+ "BASIS": "BASE",
+ "NUTZEN": "USE"
 }

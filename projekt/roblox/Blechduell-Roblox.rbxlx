@@ -2680,7 +2680,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 614 Einträge aus Blechduell.html (I18N_EN), 180 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 192 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -2722,6 +2722,7 @@ M.EN = {
 	[" · B Waffen kaufen"] = " · B buy weapons",
 	[" · EMP! Abwehr liegt "] = " · EMP! Defence is down for ",
 	[" · Frei"] = " · Free",
+	[" · SHOP: Waffen kaufen"] = " · SHOP: buy weapons",
 	[" · Schild "] = " · Shield ",
 	[" · ausgewählt"] = " · selected",
 	[" · geduckt"] = " · crouched",
@@ -2779,6 +2780,7 @@ M.EN = {
 	["Abschüsse ×"] = "Kills ×",
 	["Abstand"] = "Gap",
 	["Adrenalin"] = "Adrenaline",
+	["Aktualisieren"] = "Refresh",
 	["Alle mit dem Blaster. Wer als Letzter steht, gewinnt die Runde. Nach jeder Runde wählt jeder eine Fähigkeit. 5 Rundensiege gewinnen."] = "Everyone with the Blaster. Last one standing wins the round. After each round everyone picks an ability. 5 round wins take the match.",
 	["Alles abholen"] = "Claim all",
 	["Amethystmantel"] = "Amethyst Mantle",
@@ -2805,6 +2807,7 @@ M.EN = {
 	["Ausweichchip"] = "Dodge Chip",
 	["Auswählen"] = "Select",
 	["B = Basis"] = "B = base",
+	["BASIS"] = "BASE",
 	["BASIS-MENÜ (B)"] = "BASE MENU (B)",
 	["BELIEBT"] = "POPULAR",
 	["BESTER WERT"] = "BEST VALUE",
@@ -2840,6 +2843,7 @@ M.EN = {
 	["Cowboyhut"] = "Cowboy Hat",
 	["DREIFACH!"] = "TRIPLE!",
 	["DU"] = "YOU",
+	["DUCKEN"] = "CROUCH",
 	["Dachgarten"] = "Roof Garden",
 	["Daily-Code"] = "Daily code",
 	["Daily-Code eingelöst ✓"] = "Daily code redeemed ✓",
@@ -2847,6 +2851,7 @@ M.EN = {
 	["Daily-Code heute:"] = "Daily code today:",
 	["Dampfhammer"] = "Steam Hammer",
 	["Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel"] = "The match is running. Close the menu with M or the button below.\nControls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard",
+	["Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "The match is running. Close the menu with the button below.\nControls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
 	["Dasselbe mit Coins bezahlen"] = "Pay the same with coins",
 	["Dasselbe mit Juwelen bezahlen"] = "Pay the same with gems",
 	["Dein treuer Startblaster. Solide, aber nichts Besonderes."] = "Your trusty starter blaster. Solid, but nothing special.",
@@ -2914,6 +2919,7 @@ M.EN = {
 	["Erweitertes Magazin"] = "Extended mag",
 	["Ewige Legende"] = "Eternal Legend",
 	["Ewiger Eisenkaiser"] = "Eternal Iron Emperor",
+	["FEUER"] = "FIRE",
 	["Fadenkreuz"] = "Crosshair",
 	["Falscher Code"] = "Wrong code",
 	["Farbe"] = "Color",
@@ -3071,6 +3077,7 @@ M.EN = {
 	["Kugeln zerplatzen beim Aufprall in Splitter"] = "Bullets burst into shards on impact",
 	["Kupfer"] = "Copper",
 	["Kätzchen"] = "Kitten",
+	["LADEN"] = "RELOAD",
 	["LEGENDÄR"] = "LEGENDARY",
 	["Landet in der Basis: 3 Kampfroboter greifen an"] = "Lands in the base: 3 battle bots attack",
 	["Langer Lauf"] = "Long barrel",
@@ -3080,6 +3087,7 @@ M.EN = {
 	["Lavagrube"] = "Lava Pit",
 	["Lavalampe"] = "Lava Lamp",
 	["Leben"] = "Health",
+	["Leer – LADEN tippen"] = "Empty – tap RELOAD",
 	["Leer – R zum Nachladen"] = "Empty – R to reload",
 	["Leertaste"] = "Space",
 	["Legendär"] = "Legendary",
@@ -3129,6 +3137,7 @@ M.EN = {
 	["Münz-Sack"] = "Coin Sack",
 	["Münzen"] = "Coins",
 	["NUR HEUTE"] = "TODAY ONLY",
+	["NUTZEN"] = "USE",
 	["Nach einem Abschuss 3 s lang schneller laufen und feuern"] = "Run and shoot faster for 3 s after a kill",
 	["Nachladen"] = "Reload",
 	["Nachladen 30 % schneller"] = "Reload 30 % faster",
@@ -3315,6 +3324,8 @@ M.EN = {
 	["Starter-Bündel"] = "Starter Bundle",
 	["Sternbild"] = "Constellation",
 	["Steuerung"] = "Controls",
+	["Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü"] = "Controls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard · M menu",
+	["Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "Controls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
 	["Stirnband"] = "Headband",
 	["Stufe"] = "Tier",
 	["Sturmgewehr mit viel Wucht. Streut etwas, macht aber ordentlich Schaden."] = "Assault rifle with lots of punch. Spreads a bit, but hits hard.",
@@ -3396,6 +3407,8 @@ M.EN = {
 	["WÄHLE EINE FÄHIGKEIT  ·  noch "] = "CHOOSE AN ABILITY  ·  ",
 	["Wüstenfort"] = "Desert Fort",
 	["ZERSTÖRT"] = "DESTROYED",
+	["ZERSTÖRT – gleich geht es weiter"] = "DESTROYED – back in a moment",
+	["ZIELEN"] = "AIM",
 	["Zahnradkrieger"] = "Gear Warrior",
 	["Zauberhut"] = "Wizard Hat",
 	["Ziel"] = "Goal",
@@ -4136,7 +4149,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	local jetzt = os.clock()
 	if not magazin(k) then return end
 	if jetzt < (k.stunBis or 0) then return end
-	if jetzt - k.letzterSchuss < 0.8 / (k.werte.rate * feuerF(k)) then return end
+	if jetzt - k.letzterSchuss < 0.6 / (k.werte.rate * feuerF(k)) then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
 	schutzWeg(k)
@@ -6426,6 +6439,7 @@ end
 
 -- ---------- Spieler ----------
 local RK_GRUND: { [string]: string } = { geld = "Zu wenig Schrott", voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", hast = "Diese Waffe hast du schon" }
+local standLetzt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any, b: any)
 	if type(was) ~= "string" then return end
 	if was == "stimme" then
@@ -6452,6 +6466,10 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	elseif was == "zmKauf" then
 		if type(a) == "number" then Kampf.zmKauf(sp, math.floor(a)) end
 	elseif was == "stand" then
+		-- höchstens alle halbe Sekunde: Die Antwort ist groß (Stand, Profil, Waffe) und geht nur an diesen Spieler
+		local jetzt = os.clock()
+		if jetzt - (standLetzt[sp] or -1) < 0.5 then return end
+		standLetzt[sp] = jetzt
 		senden(sp)
 		Spielstand.senden(sp)
 		local k = Kampf.von(sp)
@@ -8555,11 +8573,21 @@ local waffenName: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Anc
 local hinweis: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 70), Size = UDim2.fromOffset(400, 26),
 	Text = "", TextSize = 18, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.5 }, hud)
 
+-- Ohne Figur (zerstört): Lebensanzeige leer und ein Hinweis, damit es nicht wie ein Hänger wirkt
+G.touch = false -- Handy/Tablet ohne Maus: Hinweise nennen Knöpfe statt Tasten
+G.figurZeit = 0 -- wann der Spieler zuletzt eine Figur hatte (Main.client setzt es jedes Bild)
+function G.tot()
+	local s = G.stand
+	if not s or s.phase ~= "spiel" or (s.modus == "kl" and s.klPhase ~= "kampf") or os.clock() - G.figurZeit > 12 then return end
+	G.leben(0, 1)
+	hinweis.Text = "ZERSTÖRT – gleich geht es weiter"
+end
+
 function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?)
 	muni.Text = ammo .. " / " .. mag
 	muni.TextColor3 = if ammo == 0 then ROT else WEISS
 	waffenName.Text = name .. (if zusatz then "   " .. zusatz else "")
-	hinweis.Text = if laedt then "Nachladen …" elseif ammo == 0 then "Leer – R zum Nachladen" else ""
+	hinweis.Text = if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else ""
 end
 
 -- Oben: Spielart, Uhr, Punkte
@@ -8829,7 +8857,8 @@ function seiten.spielen()
 	if s.phase == "spiel" then
 		ueberschrift(1, s.modusName .. " auf " .. s.karte)
 		absatz(2, s.modusText)
-		absatz(3, "Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel" .. (if s.modus == "zm" then " · B Waffen kaufen" else ""), WEISS)
+		absatz(3, if G.touch then "Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten" .. (if s.modus == "zm" then " · SHOP: Waffen kaufen" else "")
+			else "Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel" .. (if s.modus == "zm" then " · B Waffen kaufen" else ""), WEISS)
 		local z = zeile(4, 46)
 		local b = knopf(z, "Zurück ins Match", GELB, function() G.menu(false) end)
 		b.Position = UDim2.fromOffset(8, 6)
@@ -8866,6 +8895,8 @@ function seiten.spielen()
 	else
 		absatz(5, "Gleich geht es weiter mit der Abstimmung …")
 	end
+	absatz(19, if G.touch then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"
+		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü", WEISS)
 	absatz(20, s.version, GRAU)
 end
 
@@ -9482,7 +9513,11 @@ function G.standNeu(s: any)
 	else
 		obenZeile.Text = s.modusName
 	end
-	for _, b in G.rkKnoepfe do b.Visible = s.modus == "rk" and s.phase == "spiel" end
+	for i, b in G.rkKnoepfe do
+		-- 1 = BASIS (im Raketenkrieg) bzw. SHOP (Zombies), 2 = NUTZEN (nur Raketenkrieg)
+		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (i == 1 and s.modus == "zm"))
+		if i == 1 then b.Text = if s.modus == "zm" then "SHOP" else "BASIS" end
+	end
 	if tafel.Visible then tafelFuellen(tafel, s) end
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
@@ -9546,6 +9581,7 @@ end
 
 -- Knöpfe für Handy und Tablet
 function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> (), ducken: (() -> ())?, basis: (() -> ())?, nutzen: (() -> ())?)
+	G.touch = true
 	local function rundKnopf(t: string, pos: UDim2, groesse: number): TextButton
 		local b: TextButton = neu("TextButton", { Text = t, TextSize = 15, Font = FETT, TextColor3 = WEISS, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1),
 			Position = pos, Size = UDim2.fromOffset(groesse, groesse) }, hud)
@@ -9796,7 +9832,7 @@ end
 
 UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	local t, k = ein.UserInputType, ein.KeyCode
-	if k == Enum.KeyCode.M or k == Enum.KeyCode.DPadUp then
+	if k == Enum.KeyCode.M or (k == Enum.KeyCode.DPadUp and not verarbeitet) then -- Steuerkreuz hoch: im Menü wählt es einen Knopf (verarbeitet), im Spiel öffnet es das Menü
 		if not UIS:GetFocusedTextBox() then menueUmschalten() end
 		return
 	end
@@ -9885,7 +9921,11 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 	end, menueUmschalten, function()
 		duckenAn(not ducken)
 	end, function()
-		Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+		if Gui.stand and Gui.stand.modus == "zm" then
+			Gui.menu(true, "zmshop") -- Zombies: Waffen kaufen
+		else
+			Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+		end
 		Waffe.feuert = false
 	end, function()
 		if imSpiel() then Netz.holen("Aktion"):FireServer("rkBenutzen") end
@@ -9959,6 +9999,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			kameraTief += ((if geduckt then -0.9 else 0) - kameraTief) * math.min(1, dt * 12)
 			hum.CameraOffset = Vector3.new(0, kameraTief, 0)
 			local c2: any = c
+			Gui.figurZeit = os.clock()
 			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
@@ -9981,6 +10022,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	else
 		-- Kein Roboter (Pause, zerstört): Die Kamera kreist über der Karte
 		letzteFigur = nil
+		if UIS.TouchEnabled and not UIS.MouseEnabled then ducken = false end -- das neue Leben beginnt nicht geduckt
+		Gui.tot()
 		Waffe.bild(dt, false, false)
 		Gui.zielfernrohr(false)
 		UIS.MouseIconEnabled = true

@@ -530,6 +530,7 @@ end
 
 -- ---------- Spieler ----------
 local RK_GRUND: { [string]: string } = { geld = "Zu wenig Schrott", voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", hast = "Diese Waffe hast du schon" }
+local standLetzt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any, b: any)
 	if type(was) ~= "string" then return end
 	if was == "stimme" then
@@ -556,6 +557,10 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	elseif was == "zmKauf" then
 		if type(a) == "number" then Kampf.zmKauf(sp, math.floor(a)) end
 	elseif was == "stand" then
+		-- höchstens alle halbe Sekunde: Die Antwort ist groß (Stand, Profil, Waffe) und geht nur an diesen Spieler
+		local jetzt = os.clock()
+		if jetzt - (standLetzt[sp] or -1) < 0.5 then return end
+		standLetzt[sp] = jetzt
 		senden(sp)
 		Spielstand.senden(sp)
 		local k = Kampf.von(sp)

@@ -111,7 +111,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 | Rutschen | im Sprint ducken | im Sprint B | – |
 | Menü | M | Steuerkreuz hoch | Knopf „MENÜ“ |
 | Punktetafel | Tab | – | – |
-| Zombie-Laden | B | Steuerkreuz runter | im Menü |
+| Zombie-Laden / Waffen-Shop | B | Steuerkreuz runter | Knopf „SHOP“ |
 | Raketenkrieg: Basis-Menü | B | Steuerkreuz runter | Knopf „BASIS“ |
 | Raketenkrieg: Waffe kaufen / heilen | E | Y | Knopf „NUTZEN“ |
 
@@ -203,6 +203,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Kopfschüsse zählen nur, wenn der Treffpunkt auch in Kopfhöhe liegt (der Server glaubt dem Spieler nicht mehr blind „Kopf“).
   Außerdem: der Funkturm-Kreis liegt flach statt senkrecht, Abfangen zählt nur einmal, die Schildkugel verschwindet mit dem Kern, Weste und Helm bleiben beim Waffenkauf im Zombie-Modus,
   und Treffer auf Kern oder Bauwerke zählen nur, wenn der Treffpunkt am Teil liegt.
+  Handy und Controller: im Zombie-Modus gibt es den Knopf „SHOP“ (Waffen kaufen), nach dem Tod wird Ducken zurückgesetzt und eine Meldung „ZERSTÖRT“ gezeigt, Steuerkreuz hoch öffnet das Menü nicht mehr doppelt,
+  das Pausenmenü zeigt die Steuerung (Handy- oder Tastenfassung); der Server nimmt „stand“-Anfragen höchstens alle 0,5 s an und lässt Schüsse etwas enger getaktet zu (Spielraum 0,6 statt 0,8).
   Im Ablauf-Test mit der Nachbildung geprüft, nicht in Roblox.
 - **Waffen mit mehr Einzelheiten (seit R-1.0, nur die Klotz-Fassung ohne Blender-Modell):** gerundetes Dach, Schiene mit Zähnen, Auswurföffnung, Spannhebel, Laufmantel mit Ringen
   (lange Läufe), Schlittenrillen (Pistolen), Griffrillen, Abzug, Magazinfuß, Kolbenkappe. Mündung und Maße bleiben gleich. In der Blender-Näherung angesehen, nicht in Roblox.

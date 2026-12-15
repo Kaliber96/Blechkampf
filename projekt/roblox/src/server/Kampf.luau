@@ -496,7 +496,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	local jetzt = os.clock()
 	if not magazin(k) then return end
 	if jetzt < (k.stunBis or 0) then return end
-	if jetzt - k.letzterSchuss < 0.8 / (k.werte.rate * feuerF(k)) then return end
+	if jetzt - k.letzterSchuss < 0.6 / (k.werte.rate * feuerF(k)) then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
 	schutzWeg(k)

@@ -192,7 +192,7 @@ end
 
 UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	local t, k = ein.UserInputType, ein.KeyCode
-	if k == Enum.KeyCode.M or k == Enum.KeyCode.DPadUp then
+	if k == Enum.KeyCode.M or (k == Enum.KeyCode.DPadUp and not verarbeitet) then -- Steuerkreuz hoch: im Menü wählt es einen Knopf (verarbeitet), im Spiel öffnet es das Menü
 		if not UIS:GetFocusedTextBox() then menueUmschalten() end
 		return
 	end
@@ -281,7 +281,11 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 	end, menueUmschalten, function()
 		duckenAn(not ducken)
 	end, function()
-		Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+		if Gui.stand and Gui.stand.modus == "zm" then
+			Gui.menu(true, "zmshop") -- Zombies: Waffen kaufen
+		else
+			Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+		end
 		Waffe.feuert = false
 	end, function()
 		if imSpiel() then Netz.holen("Aktion"):FireServer("rkBenutzen") end
@@ -355,6 +359,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			kameraTief += ((if geduckt then -0.9 else 0) - kameraTief) * math.min(1, dt * 12)
 			hum.CameraOffset = Vector3.new(0, kameraTief, 0)
 			local c2: any = c
+			Gui.figurZeit = os.clock()
 			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
@@ -377,6 +382,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	else
 		-- Kein Roboter (Pause, zerstört): Die Kamera kreist über der Karte
 		letzteFigur = nil
+		if UIS.TouchEnabled and not UIS.MouseEnabled then ducken = false end -- das neue Leben beginnt nicht geduckt
+		Gui.tot()
 		Waffe.bild(dt, false, false)
 		Gui.zielfernrohr(false)
 		UIS.MouseIconEnabled = true

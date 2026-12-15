@@ -1804,7 +1804,9 @@ local function gefuehl(k: any)
 			cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), z.wurzel.Position + M.Vector3.new(0, zielDy, 0))
 			taste(true, M.Enum.UserInputType.MouseButton1)
 			local n = 0
-			while k.d == vor and n < 400 do
+			-- Bei „Kopf“ weiterschießen, bis ein Treffer wirklich als Kopfschuss gezählt wurde (die ersten Schüsse können beim Zielen noch tiefer liegen)
+			local brauchtKopf = teil == "Head" and dy == nil
+			while (k.d == vor or (brauchtKopf and string.sub(Gui.summeText.Text, -1) ~= "!")) and n < 400 do
 				-- wie im Match: zum nächsten Gegner laufen, bis er nah ist und frei steht, und auf ihn zielen
 				for _, f in Kampf.liste do
 					if f ~= k and f.lebt and Kampf.feind(k, f) then

@@ -127,11 +127,21 @@ local waffenName: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Anc
 local hinweis: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 70), Size = UDim2.fromOffset(400, 26),
 	Text = "", TextSize = 18, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.5 }, hud)
 
+-- Ohne Figur (zerstört): Lebensanzeige leer und ein Hinweis, damit es nicht wie ein Hänger wirkt
+G.touch = false -- Handy/Tablet ohne Maus: Hinweise nennen Knöpfe statt Tasten
+G.figurZeit = 0 -- wann der Spieler zuletzt eine Figur hatte (Main.client setzt es jedes Bild)
+function G.tot()
+	local s = G.stand
+	if not s or s.phase ~= "spiel" or (s.modus == "kl" and s.klPhase ~= "kampf") or os.clock() - G.figurZeit > 12 then return end
+	G.leben(0, 1)
+	hinweis.Text = "ZERSTÖRT – gleich geht es weiter"
+end
+
 function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?)
 	muni.Text = ammo .. " / " .. mag
 	muni.TextColor3 = if ammo == 0 then ROT else WEISS
 	waffenName.Text = name .. (if zusatz then "   " .. zusatz else "")
-	hinweis.Text = if laedt then "Nachladen …" elseif ammo == 0 then "Leer – R zum Nachladen" else ""
+	hinweis.Text = if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else ""
 end
 
 -- Oben: Spielart, Uhr, Punkte
@@ -401,7 +411,8 @@ function seiten.spielen()
 	if s.phase == "spiel" then
 		ueberschrift(1, s.modusName .. " auf " .. s.karte)
 		absatz(2, s.modusText)
-		absatz(3, "Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel" .. (if s.modus == "zm" then " · B Waffen kaufen" else ""), WEISS)
+		absatz(3, if G.touch then "Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten" .. (if s.modus == "zm" then " · SHOP: Waffen kaufen" else "")
+			else "Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel" .. (if s.modus == "zm" then " · B Waffen kaufen" else ""), WEISS)
 		local z = zeile(4, 46)
 		local b = knopf(z, "Zurück ins Match", GELB, function() G.menu(false) end)
 		b.Position = UDim2.fromOffset(8, 6)
@@ -438,6 +449,8 @@ function seiten.spielen()
 	else
 		absatz(5, "Gleich geht es weiter mit der Abstimmung …")
 	end
+	absatz(19, if G.touch then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"
+		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü", WEISS)
 	absatz(20, s.version, GRAU)
 end
 
@@ -1054,7 +1067,11 @@ function G.standNeu(s: any)
 	else
 		obenZeile.Text = s.modusName
 	end
-	for _, b in G.rkKnoepfe do b.Visible = s.modus == "rk" and s.phase == "spiel" end
+	for i, b in G.rkKnoepfe do
+		-- 1 = BASIS (im Raketenkrieg) bzw. SHOP (Zombies), 2 = NUTZEN (nur Raketenkrieg)
+		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (i == 1 and s.modus == "zm"))
+		if i == 1 then b.Text = if s.modus == "zm" then "SHOP" else "BASIS" end
+	end
 	if tafel.Visible then tafelFuellen(tafel, s) end
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
@@ -1118,6 +1135,7 @@ end
 
 -- Knöpfe für Handy und Tablet
 function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> (), ducken: (() -> ())?, basis: (() -> ())?, nutzen: (() -> ())?)
+	G.touch = true
 	local function rundKnopf(t: string, pos: UDim2, groesse: number): TextButton
 		local b: TextButton = neu("TextButton", { Text = t, TextSize = 15, Font = FETT, TextColor3 = WEISS, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1),
 			Position = pos, Size = UDim2.fromOffset(groesse, groesse) }, hud)
