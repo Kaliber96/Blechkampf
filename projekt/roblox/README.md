@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-0.8)
+# Blechduell für Roblox (Fassung R-0.9)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -169,6 +169,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Zierde auf den Karten (Bodenfugen, Mauerkrone, Eckpfeiler mit Licht, Kistendeckel – nichts davon ist ein Hindernis),
   Effekte (Mündungsblitz mit Licht, Splitter am Einschlag, Leuchtring und Lichtblitz bei einer Zerstörung).
   Blender-Modelle werden benutzt, sobald sie im Ordner `Modelle` liegen (Anleitung oben).
+- **Wandschmuck (seit R-0.9):** Die Wände der Karten tragen Platten, Fugen, Lüfter, Kreuzstreben, Warnstreifen und Leuchtlinien (Technik-Welten: hall, neon, moon, port, zmb) bzw. Sockel, Gesims, Zierband und Wandpfeiler (Stein-Welten). Alles ist Zierde (`CanCollide`/`CanQuery`/`CanTouch` aus, ragt höchstens 0,4 Studs aus der Wand, höchstens 2200 Teile je Karte, `wandSchmuck` in `src/server/Karten.luau`). Gesehen nur in der Nachbildung in Blender, nicht in Roblox Studio.
 - **Ton und Sprache (seit R-0.8):** 35 Geräusche aus dem Browser-Spiel als Dateien zum Hochladen (jede Waffenart mit eigenem Schuss, Treffer, Kopftreffer,
   Abschuss, eigene Zerstörung, Schaden, Explosion, Raketeneinschlag, Nachladen, Sieg, Niederlage, Start, Kiste, Level …) – bis sie hochgeladen sind,
   Ersatztöne. Neu zu hören: Schaden, Abschuss, Start des Matches, Sieg/Niederlage, Sprung und Landung, fertig geladen, Raketen-Alarm, Level-Aufstieg.
