@@ -457,9 +457,14 @@ function M.waende()
 		if o then
 			for _, t in METH.GetDescendants(o) do
 				if t._p.CFrame and t._p.Size and t._c == "Part" then
-					local c, g = t._p.CFrame.p, t._p.Size
+					-- Ausdehnung in Weltachsen (berücksichtigt gedrehte Teile, z. B. stehende Walzen)
+					local cf = t._p.CFrame
+					local c, g = cf.p, t._p.Size
+					local hx = (math.abs(cf.r.X) * g.X + math.abs(cf.u.X) * g.Y + math.abs(cf.b.X) * g.Z) / 2
+					local hy = (math.abs(cf.r.Y) * g.X + math.abs(cf.u.Y) * g.Y + math.abs(cf.b.Y) * g.Z) / 2
+					local hz = (math.abs(cf.r.Z) * g.X + math.abs(cf.u.Z) * g.Y + math.abs(cf.b.Z) * g.Z) / 2
 					table.insert(wandListe, { i = t, fest = t._p.CanCollide ~= false, sicht = t._p.CanQuery ~= false,
-						x0 = c.X - g.X / 2, x1 = c.X + g.X / 2, y0 = c.Y - g.Y / 2, y1 = c.Y + g.Y / 2, z0 = c.Z - g.Z / 2, z1 = c.Z + g.Z / 2 })
+						x0 = c.X - hx, x1 = c.X + hx, y0 = c.Y - hy, y1 = c.Y + hy, z0 = c.Z - hz, z1 = c.Z + hz })
 				end
 			end
 		end

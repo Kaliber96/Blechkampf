@@ -3,6 +3,7 @@ local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
+local Ku = require(script.Parent.Kulisse)
 
 local K = {}
 K.aktuell = nil :: any
@@ -54,18 +55,18 @@ end
 -- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
 -- und was durch die Luft treibt (Farbe, Menge je Sekunde, Fallgeschwindigkeit, Größe).
 local STIMMUNG: { [string]: any } = {
-	hall = { zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 0.5, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
-	neon = { zeit = 0, ton = "#e6d8ff", satt = 0.25, kontrast = 0.15, bloom = 1.2, strahlen = 0, luft = { "#ff5cf0", 8, -0.8, 0.14 } },
-	temple = { zeit = 16.5, ton = "#ffe9c4", satt = 0.08, kontrast = 0.1, bloom = 0.5, strahlen = 0.12, luft = { "#ffe2a0", 12, 0.5, 0.12 } },
-	moon = { zeit = 0, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 0.6, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
-	ice = { zeit = 10.5, ton = "#dff2ff", satt = -0.1, kontrast = 0.05, bloom = 0.7, strahlen = 0.05, luft = { "#ffffff", 70, 6, 0.22 } },
-	desert = { zeit = 13, ton = "#ffe6b8", satt = 0.1, kontrast = 0.1, bloom = 0.5, strahlen = 0.16, luft = { "#e8c98a", 22, 1.2, 0.16 } },
-	lava = { zeit = 19.2, ton = "#ffc9a8", satt = 0.2, kontrast = 0.2, bloom = 1.0, strahlen = 0.04, luft = { "#ff7a2a", 30, -3, 0.18 } },
-	port = { zeit = 7.2, ton = "#dfe9f0", satt = -0.12, kontrast = 0.06, bloom = 0.4, strahlen = 0.1, luft = { "#cfd8e0", 8, 0.8, 0.12 } },
-	sakura = { zeit = 15.5, ton = "#ffe4ee", satt = 0.15, kontrast = 0.04, bloom = 0.6, strahlen = 0.1, luft = { "#ffb7d2", 40, 2.2, 0.26 } },
-	cave = { zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 0.8, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
-	roof = { zeit = 18.4, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 0.6, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
-	zmb = { zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 0.5, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
+	hall = { zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 1.0, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
+	neon = { zeit = 0, ton = "#e6d8ff", satt = 0.25, kontrast = 0.15, bloom = 2.12, strahlen = 0, luft = { "#ff5cf0", 8, -0.8, 0.14 } },
+	temple = { zeit = 16.5, ton = "#ffe9c4", satt = 0.08, kontrast = 0.1, bloom = 1.0, strahlen = 0.12, luft = { "#ffe2a0", 12, 0.5, 0.12 } },
+	moon = { zeit = 0, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 1.16, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
+	ice = { zeit = 10.5, ton = "#dff2ff", satt = -0.1, kontrast = 0.05, bloom = 1.32, strahlen = 0.05, luft = { "#ffffff", 70, 6, 0.22 } },
+	desert = { zeit = 13, ton = "#ffe6b8", satt = 0.1, kontrast = 0.1, bloom = 1.0, strahlen = 0.16, luft = { "#e8c98a", 22, 1.2, 0.16 } },
+	lava = { zeit = 19.2, ton = "#ffc9a8", satt = 0.2, kontrast = 0.2, bloom = 1.8, strahlen = 0.04, luft = { "#ff7a2a", 30, -3, 0.18 } },
+	port = { zeit = 7.2, ton = "#dfe9f0", satt = -0.12, kontrast = 0.06, bloom = 0.84, strahlen = 0.1, luft = { "#cfd8e0", 8, 0.8, 0.12 } },
+	sakura = { zeit = 15.5, ton = "#ffe4ee", satt = 0.15, kontrast = 0.04, bloom = 1.16, strahlen = 0.1, luft = { "#ffb7d2", 40, 2.2, 0.26 } },
+	cave = { zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 1.48, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
+	roof = { zeit = 18.4, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 1.16, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
+	zmb = { zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 1.0, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
 }
 K.STIMMUNG = STIMMUNG
 
@@ -103,8 +104,8 @@ local function licht(th: any, welt: string?)
 	cc.Brightness = 0
 	local bl: BloomEffect = effekt("BloomEffect")
 	bl.Intensity = sm.bloom
-	bl.Size = 24
-	bl.Threshold = 1.6
+	bl.Size = 40
+	bl.Threshold = 0.9
 	local sr: SunRaysEffect = effekt("SunRaysEffect")
 	sr.Intensity = if th.night then 0 else sm.strahlen
 	sr.Spread = 0.6
@@ -437,6 +438,8 @@ end
 function K.bauen(nr: number, karte: any?)
 	K.abbauen()
 	local m = karte or D.KARTEN[nr] or D.KARTEN[1]
+	-- Karten aus der Liste werden größer (Raketenfeld nicht – es hat sein eigenes Maß)
+	if not karte then m = Ku.vergroessern(m, if m.big then Ku.FAKTOR_GROSS else Ku.FAKTOR_NORMAL) end
 	local th = D.WELTEN[m.th] or D.WELTEN.hall
 	local st = STOFF[m.th] or STOFF.hall
 	local ord = Instance.new("Model")
@@ -451,6 +454,7 @@ function K.bauen(nr: number, karte: any?)
 		local s = block(ord, "Streifen", Vector3.new(W, 0.1, 0.5), Vector3.new(0, 0.03, z), akz, Enum.Material.Neon)
 		s.CanCollide = false
 		s.CanQuery = false
+		Ku.hof(ord, s, 0.5, 0.85)
 	end
 	-- Bodenfugen (höchstens 24 je Richtung)
 	local deko = Instance.new("Model")
@@ -469,13 +473,16 @@ function K.bauen(nr: number, karte: any?)
 		sp.CanQuery = false
 		-- Mauerkrone, Leuchtband und Sockel (ragen nur nach außen und oben, nie ins Spielfeld)
 		zier(deko, "Mauerkrone", Vector3.new(r[3] + 0.6, 0.8, r[4] + 0.6), Vector3.new(r[1], 14.4, r[2]), mauer:Lerp(Color3.new(0, 0, 0), 0.3), st[2])
-		zier(deko, "Mauerlicht", Vector3.new(r[3] + 0.1, 0.3, r[4] + 0.1), Vector3.new(r[1], 11, r[2]), akz, Enum.Material.Neon)
+		local ml = zier(deko, "Mauerlicht", Vector3.new(r[3] + 0.1, 0.3, r[4] + 0.1), Vector3.new(r[1], 11, r[2]), akz, Enum.Material.Neon)
+		Ku.hof(deko, ml, 0.5, 0.8)
 	end
 	-- Pfeiler in den vier Ecken mit Leuchtkopf
 	for _, e in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
 		local x, z = e[1] * (W / 2 + 2), e[2] * (H / 2 + 2)
 		zier(deko, "Pfeiler", Vector3.new(4, 18, 4), Vector3.new(x, 9, z), mauer:Lerp(Color3.new(0, 0, 0), 0.2), st[2])
 		local kopf = zier(deko, "Pfeilerlicht", Vector3.new(2.4, 1.2, 2.4), Vector3.new(x, 18.6, z), akz, Enum.Material.Neon)
+		Ku.hof(deko, kopf, 1.6, 0.8)
+		Ku.hof(deko, kopf, 4, 0.93)
 		local pl = Instance.new("PointLight")
 		pl.Color = akz
 		pl.Range = 40
@@ -487,7 +494,9 @@ function K.bauen(nr: number, karte: any?)
 	for i, p in m.parts do
 		local h0, h1 = p[5], p[6]
 		local hoch = h1 - h0
-		if hoch > 0.05 and p[3] > 0.05 and p[4] > 0.05 then
+		if hoch > 0.05 and p[3] > 0.05 and p[4] > 0.05 and p[7] then
+			Ku.form(ord, deko, p, W, H, akz, i)
+		elseif hoch > 0.05 and p[3] > 0.05 and p[4] > 0.05 then
 			local kiste = h1 <= 4.8 and h0 == 0
 			local turm = h1 >= 14
 			local farbe = if kiste then Bau.farbe(wc[3]):Lerp(Color3.fromRGB(120, 84, 48), 0.55) elseif turm then Bau.farbe(wc[1]):Lerp(Color3.new(0, 0, 0), 0.15) else Bau.farbe(wc[(i % 2) + 1])
@@ -498,6 +507,7 @@ function K.bauen(nr: number, karte: any?)
 				local k = block(ord, "Kante", Vector3.new(p[3] + 0.1, 0.25, p[4] + 0.1), b.Position + Vector3.new(0, hoch / 2 + 0.12, 0), akz, Enum.Material.Neon)
 				k.CanCollide = false
 				k.CanQuery = false
+				Ku.hof(deko, k, 0.35, 0.9)
 			end
 			if not kiste and h0 == 0 and hoch > 3 then
 				wandSchmuck(deko, p, farbe, st[2], akz, TECHWELT[m.th] == true, W, H)
@@ -510,6 +520,8 @@ function K.bauen(nr: number, karte: any?)
 				zier(deko, "Kistenband", Vector3.new(math.min(0.5, p[3] / 3), 0.08, p[4]), b.Position + Vector3.new(0, hoch / 2 + 0.16, 0), Color3.fromRGB(70, 74, 84), Enum.Material.Metal)
 			elseif turm and h0 == 0 then
 				local l = zier(deko, "Turmlicht", Vector3.new(math.min(2, p[3]), 0.6, math.min(2, p[4])), b.Position + Vector3.new(0, hoch / 2 + 0.3, 0), akz, Enum.Material.Neon)
+				Ku.hof(deko, l, 1.2, 0.8)
+				Ku.hof(deko, l, 3, 0.93)
 				local pl = Instance.new("PointLight")
 				pl.Color = akz
 				pl.Range = 30
@@ -519,6 +531,7 @@ function K.bauen(nr: number, karte: any?)
 			end
 		end
 	end
+	Ku.zierde(deko, ord, m, th, m.th, akz)
 	-- Lampen, damit Nachtkarten spielbar hell sind
 	local nx, nz = math.max(2, math.floor(W / 45)), math.max(2, math.floor(H / 45))
 	for ix = 1, nx do

@@ -34,7 +34,7 @@ sh.Parent = RS
 for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Karten", "Spielstand", "Kampf", "Raketen" } do modul("server/" .. n, sv) end
+for _, n in { "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
 for _, n in { "Text", "Gui", "Waffe" } do modul("client/" .. n, cl) end
@@ -2179,7 +2179,7 @@ local kartenOk, teile, zierTeile, welten = true, 0, 0, {} :: { [string]: boolean
 for i = 1, #D.KARTEN do
 	local gut, f = pcall(function()
 		Karten.bauen(i)
-		local m = D.KARTEN[i]
+		local m = Karten.aktuell
 		for _ = 1, 20 do
 			for _, pt in { Karten.startpunkt(), Karten.startpunkt(0), Karten.startpunkt(1), Karten.randpunkt() } do
 				assert(math.abs(pt.X) <= m.w / 2 + 1 and math.abs(pt.Z) <= m.h / 2 + 1, "Punkt außerhalb der Karte " .. m.n)
@@ -2248,7 +2248,7 @@ for i = 1, #D.KARTEN do
 				end
 				zeit += 0.05
 			end
-			if da then angekommen += 1 else table.insert(schlecht, D.KARTEN[i].n) end
+			if da then angekommen += 1 else table.insert(schlecht, D.KARTEN[i].n .. string.format(" (von %.0f/%.0f nach %.0f/%.0f, steckt bei %.0f/%.0f)", a.X, a.Z, b.X, b.Z, pos.X, pos.Z)) end
 		end
 	end
 end
