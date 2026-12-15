@@ -708,9 +708,104 @@ function seiten.kisten()
 	end
 	absatz(nr + 1, "Kisten gibt es am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
 end
+-- Kisten-Animation: Die Kiste wackelt, blitzt auf, der Deckel springt ab, dann poppen die Gewinne nacheinander auf (Tippen überspringt).
+local film: Frame = neu("Frame", { Name = "KistenFilm", BackgroundColor3 = Color3.fromRGB(4, 6, 12), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 40 }, gui)
+G.kistenFilm = film
+local filmNr = 0
+local filmSkip = false
+local function filmZu()
+	filmNr += 1
+	film.Visible = false
+	for _, c in film:GetChildren() do c:Destroy() end
+end
+G.kistenTempo = 1 -- nur für Tests: kleiner = schneller
+local function filmWarte(sek: number, nr: number): boolean
+	local bis = os.clock() + sek * G.kistenTempo
+	while os.clock() < bis and not filmSkip do
+		task.wait(math.clamp(sek * G.kistenTempo, 0.01, 0.03))
+		if nr ~= filmNr then return false end
+	end
+	return nr == filmNr
+end
+local function kisteFilm(k: any)
+	filmZu()
+	local nr = filmNr
+	filmSkip = false
+	film.Visible = true
+	film.BackgroundTransparency = 1
+	TweenService:Create(film, TweenInfo.new(0.3), { BackgroundTransparency = 0.12 }):Play()
+	local skip: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false }, film)
+	skip.Activated:Connect(function() filmSkip = true end)
+	local T = FD.KISTEN[k.art]
+	local farbe = Bau.farbe(if T then T.c1 else "#ffc23a")
+	local titelZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.05, 0), Size = UDim2.new(0.9, 0, 0, 40), Text = tostring(k.name), -- ohne Großbuchstaben: so übersetzt Text.luau den Namen
+		TextSize = 32, Font = Enum.Font.FredokaOne, TextColor3 = farbe, TextStrokeTransparency = 0.6, TextTransparency = 1, ZIndex = 42 }, film)
+	TweenService:Create(titelZeile, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
+	-- Kiste: Körper, Deckel, Schloss, Leuchtring
+	local kiste: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(10, 10), ZIndex = 42 }, film)
+	local ring: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.8, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(220, 220), ZIndex = 41 }, kiste)
+	neu("UICorner", { CornerRadius = UDim.new(1, 0) }, ring)
+	local koerper: Frame = neu("Frame", { BackgroundColor3 = farbe:Lerp(Color3.new(0, 0, 0), 0.25), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, -10), Size = UDim2.fromOffset(150, 80), ZIndex = 43 }, kiste)
+	rund(koerper, 8)
+	neu("UIStroke", { Color = farbe:Lerp(Color3.new(1, 1, 1), 0.4), Thickness = 3 }, koerper)
+	local band: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 14, 1, 0), ZIndex = 44 }, koerper)
+	local deckel: Frame = neu("Frame", { BackgroundColor3 = farbe, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, -8), Size = UDim2.fromOffset(160, 46), ZIndex = 45 }, kiste)
+	rund(deckel, 10)
+	neu("UIStroke", { Color = farbe:Lerp(Color3.new(1, 1, 1), 0.5), Thickness = 3 }, deckel)
+	neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 14, 1, 0), ZIndex = 46 }, deckel)
+	local schloss: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -8), Size = UDim2.fromOffset(26, 26), ZIndex = 47 }, kiste)
+	rund(schloss, 6)
+	TweenService:Create(kiste, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(180, 150) }):Play()
+	-- Gewinne vorbereiten (Gitter unter der Kiste)
+	local raster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0.94, 0, 0.42, 0), ZIndex = 42 }, film)
+	neu("UIGridLayout", { CellSize = UDim2.fromOffset(196, 52), CellPadding = UDim2.fromOffset(8, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, raster)
+	task.spawn(function()
+		if not filmWarte(0.5, nr) then return end
+		-- Wackeln, immer stärker
+		for i = 1, 8 do
+			if filmSkip then break end
+			local w = (if i % 2 == 0 then 1 else -1) * (3 + i)
+			TweenService:Create(kiste, TweenInfo.new(0.06), { Rotation = w }):Play()
+			TweenService:Create(ring, TweenInfo.new(0.06), { BackgroundTransparency = 0.8 - i * 0.07 }):Play()
+			if not filmWarte(0.07, nr) then return end
+		end
+		TweenService:Create(kiste, TweenInfo.new(0.05), { Rotation = 0 }):Play()
+		-- Aufblitzen, Deckel fliegt hoch
+		local blitz: Frame = neu("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.1, ZIndex = 44 }, film)
+		TweenService:Create(blitz, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(deckel, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0.5, -70), Rotation = -28, BackgroundTransparency = 0.7 }):Play()
+		TweenService:Create(ring, TweenInfo.new(0.6), { Size = UDim2.fromOffset(420, 420), BackgroundTransparency = 1 }):Play()
+		schloss.Visible = false
+		band.BackgroundColor3 = farbe:Lerp(Color3.new(1, 1, 1), 0.7)
+		if not filmWarte(0.45, nr) then return end
+		-- Gewinne nacheinander
+		for i, x in k.inhalt do
+			local selten = P.SELTEN[x.selten]
+			local c = if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else GRAU
+			local karte: Frame = neu("Frame", { Name = "Gewinn", BackgroundColor3 = BG2, BorderSizePixel = 0, Size = UDim2.fromOffset(196, 52), LayoutOrder = i, ZIndex = 43 }, raster)
+			rund(karte, 8)
+			neu("UIStroke", { Color = c, Thickness = if x.selten == "l" then 4 elseif x.selten == "e" then 3 else 2 }, karte)
+			local streifen: Frame = neu("Frame", { BackgroundColor3 = c, BorderSizePixel = 0, Size = UDim2.new(0, 6, 1, 0), ZIndex = 44 }, karte)
+			rund(streifen, 3)
+			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -20, 1, 0), Text = tostring(x.text), TextSize = 15, Font = FETT, TextColor3 = WEISS, TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 45 }, karte)
+			local sz = karte.Size
+			karte.Size = UDim2.fromOffset(0, 0)
+			karte.BackgroundTransparency = 1
+			TweenService:Create(karte, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = sz, BackgroundTransparency = 0 }):Play()
+			if not filmWarte(if x.selten == "l" or x.selten == "e" then 0.45 else 0.2, nr) then return end
+		end
+		if nr ~= filmNr then return end
+		local weiter: TextButton = knopf(film, "Weiter", GELB, filmZu)
+		weiter.AnchorPoint = Vector2.new(0.5, 1)
+		weiter.Position = UDim2.new(0.5, 0, 0.96, 0)
+		weiter.ZIndex = 50
+	end)
+end
 function G.kisteNeu(k: any)
 	G.kisteLetzte = k
 	if G.menuOffen then zeichnen() end
+	kisteFilm(k)
 end
 
 function seiten.code()

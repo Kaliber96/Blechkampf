@@ -589,7 +589,9 @@ end
 -- ---------- Ablauf ----------
 wahlBauen()
 Z.phase = "pause"
-Z.bis = os.clock() + 8
+-- Pause vor dem ersten Match: 8 s (die Tests dehnen sie über das Attribut „PauseStart“ am Workspace, damit ihre Prüfungen nicht knapp werden)
+local START_SEK = tonumber(workspace:GetAttribute("PauseStart")) or 8
+Z.bis = os.clock() + START_SEK
 Karten.bauen(math.random(1, #D.KARTEN))
 task.spawn(function()
 	local letzte = 0
@@ -599,7 +601,7 @@ task.spawn(function()
 		local ok, f = pcall(function()
 			if Z.phase == "pause" then
 				if #Players:GetPlayers() == 0 then
-					Z.bis = jetzt + 8
+					Z.bis = jetzt + START_SEK
 				elseif jetzt >= Z.bis then
 					local zaehl, best, liste = {}, 0, {}
 					for i = 1, #Z.wahl do zaehl[i] = 0 end

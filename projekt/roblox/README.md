@@ -190,12 +190,16 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   (Hüte gibt es seit R-0.7, aber nur zu kaufen – noch nicht in Kisten und im Pass),
   und 8 der 100 Pass-Belohnungen, die im Browser-Spiel ein solches Teil sind, geben hier 2.000 Coins (so wie das Spiel es bei einem fehlenden Teil macht).
   Aufgaben mit „Bots auf Schwer“ gibt es nicht (die Bots haben hier keine wählbare Stärke); dafür rückt die nächste Aufgabe derselben Stufe nach.
-  Kisten öffnen sich ohne Animation (Liste mit dem Inhalt). Der Tagesshop mit einzelnen Teilen fehlt.
+  Der Tagesshop mit einzelnen Teilen fehlt. Die Kisten-Animation (siehe unten) ist einfach: gezeichnete Kiste aus Flächen, kein 3D-Modell.
 - Die Blender-Modelle sind nicht in der Spieldatei: Sie müssen in Roblox Studio von Hand eingefügt werden (Anleitung oben).
   Karten, Kisten und Raketen gibt es nicht als Modell. Der Körper des Roboters (Kugel mit Gesicht) bleibt eine einfache Kugel,
   die gemalten Muster der Skins und Hüte (Streifen, Sterne, Punkte) fehlen. Hüte bewegen sich nicht (kein drehender Propeller).
+- **Kisten-Animation (seit R-1.0):** Beim Öffnen wackelt eine gezeichnete Kiste, blitzt weiß auf, der Deckel fliegt hoch und die Gewinne poppen als Karten auf
+  (Rahmen nach Seltenheit; „Weiter“ schließt, Tippen überspringt). Im Ablauf-Test mit schnellerer Zeit geprüft (Karten gleich Zahl der Gewinne, „Weiter“, Überspringen);
+  wie die Bewegung in Roblox aussieht, ist nicht gesehen. Für den Test lässt sich die Startpause vor dem ersten Match über das Attribut `PauseStart` des Workspace dehnen
+  (Standard 8 s) – der Ablauf-Test setzte sie vorher zu knapp und schlug gelegentlich fehl.
 - Musik fehlt ganz. Die Geräusche sind nicht in der Spieldatei: Sie müssen einmal von Hand hochgeladen werden (Anleitung oben), bis dahin Ersatztöne.
-  Schritte, Zombie-Stöhnen und die Töne der Kisten-Animation gibt es nicht. Geräusche kommen nicht aus einer Richtung (kein Raumklang).
+  Schritte, Zombie-Stöhnen und eigene Töne der Kisten-Animation gibt es nicht. Geräusche kommen nicht aus einer Richtung (kein Raumklang).
 - Englisch: Namen von Spielern bleiben, wie sie sind; heißt ein Spieler wie ein deutsches Wort aus dem Spiel (z. B. „Rot“), wird sein Name mit übersetzt.
   Fehlermeldungen für Entwickler (Ausgabe-Fenster, `[Blechduell] …`) bleiben deutsch. Weitere Sprachen gibt es nicht.
 - Admin-Menü (mit Absicht nicht übernommen)

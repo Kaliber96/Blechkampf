@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 608 Einträge aus Blechduell.html (I18N_EN), 180 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 614 Einträge aus Blechduell.html (I18N_EN), 180 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -305,6 +305,7 @@ M.EN = {
 	["Großkaliber"] = "Big Caliber",
 	["Großstadt"] = "Big City",
 	["Größe"] = "Size",
+	["Größer"] = "Bigger",
 	["HEILEN"] = "HEAL",
 	["Hasenohren"] = "Bunny Ears",
 	["Heiligenschein"] = "Halo",
@@ -378,6 +379,7 @@ M.EN = {
 	["Kreis"] = "Circle",
 	["Kreisel"] = "Spinner",
 	["Kreiselklingen"] = "Orbit Blades",
+	["Kreuz"] = "Cross",
 	["Kristall"] = "Crystal",
 	["Kristallhöhle"] = "Crystal Cave",
 	["Krone"] = "Crown",
@@ -653,6 +655,7 @@ M.EN = {
 	["Tempelhof"] = "Temple Court",
 	["Tempelruinen"] = "Temple Ruins",
 	["Teufelshörner"] = "Devil Horns",
+	["Tippen"] = "Tap",
 	["Titan-Kiste"] = "Titan Box",
 	["Titan-Kiste gekauft."] = "Titan Box bought.",
 	["Titan-Kiste kaufen"] = "Buy Titan Box",
@@ -686,6 +689,7 @@ M.EN = {
 	["Visier"] = "Sight",
 	["Vordergriff"] = "Foregrip",
 	["Vulkankrater"] = "Volcano Crater",
+	["Wackeln"] = "Wiggle",
 	["Waffe"] = "Weapon",
 	["Waffen"] = "Weapons",
 	["Waffen kaufen – du hast "] = "Buy weapons – you have ",
@@ -693,6 +697,8 @@ M.EN = {
 	["Waffenskins"] = "Weapon skins",
 	["Wassermelone"] = "Watermelon",
 	["Weihnachtsmütze"] = "Santa hat",
+	["Weit"] = "Wide",
+	["Weiter"] = "Continue",
 	["Welle "] = "Wave ",
 	["Werkhalle"] = "Factory Hall",
 	["Weste"] = "Vest",

@@ -73,6 +73,7 @@ local function fehlerZeigen(wo: string)
 end
 
 -- 1) Server starten, Spieler kommt dazu
+M.workspace:SetAttribute("PauseStart", 30) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen mehr Luft
 skript("server/Main", sv)
 fehlerZeigen("Server-Start")
 local ich = M.spieler("Tester", 1001, true)
@@ -830,7 +831,7 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 30 s Pause", M.jetzt() - zeit0, M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "fr" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
@@ -2255,6 +2256,56 @@ end
 fehlerZeigen("Wegenetz")
 pruefe("Wegenetz: Läufer kommen auf allen 20 Karten um die Hindernisse ans Ziel", angekommen + ohneWeg == laeufe and ohneWeg <= laeufe * 0.1,
 	angekommen .. " von " .. laeufe .. " angekommen, " .. ohneWeg .. " ohne Weg" .. (if #schlecht > 0 then ", nicht angekommen auf: " .. table.concat(schlecht, ", ") else ""))
+
+-- Kisten-Animation (am Ende, weil sie Spielzeit braucht: die Pause vor dem ersten Match ist nur 8 s lang)
+do
+	local film = Gui.kistenFilm
+	local p = Spielstand.von(ich)
+	local function tu(...) Aktion:FireServer(...) end
+	for _, d in film:GetDescendants() do
+		if d.ClassName == "TextButton" and d.Text == "Weiter" and not rawget(d, "_weg") then d.Activated:Fire() end
+	end
+	local vorher = Gui.kisteLetzte
+	p.boxes.t = 1
+	tu("kiste", "t")
+	M.lauf(0.02)
+	local K = Gui.kisteLetzte
+	pruefe("Kisten-Animation: frisch geöffnete Titan-Kiste kommt beim Spieler an", K ~= vorher and K ~= nil and K.art == "t", K and (K.name .. ", " .. #K.inhalt .. " Gewinne"))
+	local function zaehle(): number
+		local n = 0
+		for _, d in film:GetDescendants() do
+			if d.Name == "Gewinn" and not rawget(d, "_weg") then n += 1 end
+		end
+		return n
+	end
+	local function knopfMit(t: string): any
+		for _, d in film:GetDescendants() do
+			if d.ClassName == "TextButton" and d.Text == t and not rawget(d, "_weg") then return d end
+		end
+		return nil
+	end
+	local sicht = film ~= nil and film.Visible
+	Gui.kistenTempo = 0.05 -- Test-Tempo
+	local frueh = zaehle()
+	M.lauf(8)
+	fehlerZeigen("Kisten-Animation läuft")
+	local alle = zaehle()
+	local weiter = knopfMit("Weiter")
+	pruefe("Kisten-Animation: erscheint beim Öffnen, zeigt erst Wackeln, dann jeden Gewinn einzeln, am Ende „Weiter“", sicht and frueh == 0 and alle == #K.inhalt and weiter ~= nil, "sichtbar " .. tostring(sicht) .. ", früh " .. frueh .. ", am Ende " .. alle .. " von " .. #K.inhalt)
+	if weiter then weiter.Activated:Fire() end
+	pruefe("Kisten-Animation: „Weiter“ schließt sie", not film.Visible and zaehle() == 0)
+	p.boxes.m = 1
+	tu("kiste", "m")
+	M.lauf(0.02)
+	local ueb = knopfMit("")
+	if ueb then ueb.Activated:Fire() end
+	M.lauf(1)
+	fehlerZeigen("Kisten-Animation überspringen")
+	pruefe("Kisten-Animation: Tippen überspringt, alle Gewinne und „Weiter“ sind sofort da", film.Visible and zaehle() == #Gui.kisteLetzte.inhalt and knopfMit("Weiter") ~= nil, zaehle() .. " von " .. #Gui.kisteLetzte.inhalt)
+	local w2 = knopfMit("Weiter")
+	if w2 then w2.Activated:Fire() end
+	Gui.kistenTempo = 1
+end
 
 if #M.warnungen > 0 then
 	print("  Warnungen des Spiels: " .. #M.warnungen)
