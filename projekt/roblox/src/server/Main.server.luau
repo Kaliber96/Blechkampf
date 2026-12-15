@@ -531,8 +531,25 @@ end
 -- ---------- Spieler ----------
 local RK_GRUND: { [string]: string } = { geld = "Zu wenig Schrott", voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", hast = "Diese Waffe hast du schon" }
 local standLetzt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+-- Schutz vor Anfrage-Fluten: Jeder Spieler hat einen Vorrat von 40 Aktionen, der mit 20 je Sekunde nachläuft
+-- (ein Mensch schafft nie so viele Klicks; zu viele gehen einfach verloren)
+local aktionsVorrat: { [Player]: { n: number, t: number } } = setmetatable({}, { __mode = "k" }) :: any
+local function aktionErlaubt(sp: Player): boolean
+	local jetzt = os.clock()
+	local v = aktionsVorrat[sp]
+	if not v then
+		v = { n = 40, t = jetzt }
+		aktionsVorrat[sp] = v
+	end
+	v.n = math.min(40, v.n + (jetzt - v.t) * 20)
+	v.t = jetzt
+	if v.n < 1 then return false end
+	v.n -= 1
+	return true
+end
 Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any, b: any)
 	if type(was) ~= "string" then return end
+	if not aktionErlaubt(sp) then return end
 	if was == "stimme" then
 		if Z.phase ~= "spiel" and type(a) == "number" and Z.wahl[a] then
 			Z.stimmen[sp] = a

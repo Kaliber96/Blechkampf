@@ -98,12 +98,14 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	elseif art == "kill" then
 		Gui.abschuss(e)
 		Waffe.truemmer(e.pos, e.of)
-		if e.opfer == spieler.DisplayName and not e.zombie then
+		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
+		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
+		if ichOpfer and not e.zombie then
 			Waffe.ton("zerstoert", 1, 0.5)
 		elseif e.zombie then
 			Waffe.ton("zombie_tot", 1, 0.3)
 		end
-		if e.taeter == spieler.DisplayName and e.opfer ~= spieler.DisplayName then
+		if ichTaeter and not ichOpfer then
 			if not e.zombie then Waffe.ton("abschuss", 1, 0.5) end
 			local serie = tonumber(e.serie) or 0
 			if e.modus == "bz" and e.kopfgeld then

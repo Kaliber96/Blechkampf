@@ -290,7 +290,8 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 			end
 		end
 	end
-	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
+	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name,
+		taeterId = taeter and taeter.spieler and taeter.spieler.UserId, opferId = opfer.spieler and opfer.spieler.UserId, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
 		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus,
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	K.figurWeg(opfer)

@@ -205,6 +205,9 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   und Treffer auf Kern oder Bauwerke zählen nur, wenn der Treffpunkt am Teil liegt.
   Handy und Controller: im Zombie-Modus gibt es den Knopf „SHOP“ (Waffen kaufen), nach dem Tod wird Ducken zurückgesetzt und eine Meldung „ZERSTÖRT“ gezeigt, Steuerkreuz hoch öffnet das Menü nicht mehr doppelt,
   das Pausenmenü zeigt die Steuerung (Handy- oder Tastenfassung); der Server nimmt „stand“-Anfragen höchstens alle 0,5 s an und lässt Schüsse etwas enger getaktet zu (Spielraum 0,6 statt 0,8).
+  Abschuss-Meldungen erkennen „ich“ jetzt an der Spieler-Nummer statt am Anzeigenamen (zwei gleiche Namen gaben vorher falsche Töne und Meldungen);
+  die Kisten-Animation passt ihre Karten auf kleinen Bildschirmen an (Handy quer 640×360: zwei Spalten, kleinere Karten, „Weiter“ bleibt im Bild); das Menü sitzt etwas tiefer, damit die Roblox-Symbole oben links den Titel nicht überdecken;
+  der Server nimmt von jedem Spieler höchstens 20 Menü-Aktionen je Sekunde an (Vorrat 40) – Schutz gegen Anfrage-Fluten.
   Im Ablauf-Test mit der Nachbildung geprüft, nicht in Roblox.
 - **Waffen mit mehr Einzelheiten (seit R-1.0, nur die Klotz-Fassung ohne Blender-Modell):** gerundetes Dach, Schiene mit Zähnen, Auswurföffnung, Spannhebel, Laufmantel mit Ringen
   (lange Läufe), Schlittenrillen (Pistolen), Griffrillen, Abzug, Magazinfuß, Kolbenkappe. Mündung und Maße bleiben gleich. In der Blender-Näherung angesehen, nicht in Roblox.

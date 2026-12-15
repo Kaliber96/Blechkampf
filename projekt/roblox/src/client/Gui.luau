@@ -323,8 +323,8 @@ function G.tafelZeigen(an: boolean)
 end
 
 -- ---------- Menü ----------
-local menu: Frame = neu("Frame", { Name = "Menue", BackgroundColor3 = BG, BackgroundTransparency = 0.04, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-	Size = UDim2.new(0.92, 0, 0.86, 0), ZIndex = 10 }, gui)
+local menu: Frame = neu("Frame", { Name = "Menue", BackgroundColor3 = BG, BackgroundTransparency = 0.04, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 18), -- etwas tiefer: Roblox-Symbole oben links (Menü, Chat) sollen den Titel nicht überdecken
+	Size = UDim2.new(0.92, 0, 0.86, -12), ZIndex = 10 }, gui)
 neu("UISizeConstraint", { MaxSize = Vector2.new(860, 560) }, menu)
 rund(menu, 12)
 neu("UIStroke", { Color = GELB, Thickness = 2, Transparency = 0.4 }, menu)
@@ -756,12 +756,22 @@ local function kisteFilm(k: any)
 	local skip: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false, Modal = true }, film)
 	skip.Activated:Connect(function() filmSkip = true end)
 	local T = FD.KISTEN[k.art]
+	-- Kleine Bildschirme (Handy quer): Kiste weiter oben und kleiner, Gewinn-Karten schrumpfen, bis alle samt „Weiter“ ins Bild passen
+	local cam = workspace.CurrentCamera
+	local vs: Vector2 = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
+	local klein = vs.Y < 520
+	local anzahl = #k.inhalt
+	local spalten = if vs.X >= 620 then 3 else 2
+	local zeilen = math.max(1, math.ceil(anzahl / spalten))
+	local rasterY = if klein then 0.34 else 0.5
+	local zellB = math.min(196, math.floor((vs.X * 0.94 - 8 * (spalten - 1)) / spalten))
+	local zellH = math.clamp(math.floor((vs.Y * (0.96 - rasterY) - 44 - 8 * (zeilen - 1)) / zeilen), 24, 52)
 	local farbe = Bau.farbe(if T then T.c1 else "#ffc23a")
-	local titelZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.05, 0), Size = UDim2.new(0.9, 0, 0, 40), Text = tostring(k.name), -- ohne Großbuchstaben: so übersetzt Text.luau den Namen
-		TextSize = 32, Font = Enum.Font.FredokaOne, TextColor3 = farbe, TextStrokeTransparency = 0.6, TextTransparency = 1, ZIndex = 42 }, film)
+	local titelZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, if klein then 0.01 else 0.05, 0), Size = UDim2.new(0.9, 0, 0, 40), Text = tostring(k.name), -- ohne Großbuchstaben: so übersetzt Text.luau den Namen
+		TextSize = if klein then 24 else 32, Font = Enum.Font.FredokaOne, TextColor3 = farbe, TextStrokeTransparency = 0.6, TextTransparency = 1, ZIndex = 42 }, film)
 	TweenService:Create(titelZeile, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
 	-- Kiste: Körper, Deckel, Schloss, Leuchtring
-	local kiste: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(10, 10), ZIndex = 42 }, film)
+	local kiste: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if klein then 0.2 else 0.3), Size = UDim2.fromOffset(10, 10), ZIndex = 42 }, film)
 	local ring: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.8, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(220, 220), ZIndex = 41 }, kiste)
 	neu("UICorner", { CornerRadius = UDim.new(1, 0) }, ring)
 	local koerper: Frame = neu("Frame", { BackgroundColor3 = farbe:Lerp(Color3.new(0, 0, 0), 0.25), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, -10), Size = UDim2.fromOffset(150, 80), ZIndex = 43 }, kiste)
@@ -774,10 +784,10 @@ local function kisteFilm(k: any)
 	neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 14, 1, 0), ZIndex = 46 }, deckel)
 	local schloss: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -8), Size = UDim2.fromOffset(26, 26), ZIndex = 47 }, kiste)
 	rund(schloss, 6)
-	TweenService:Create(kiste, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(180, 150) }):Play()
+	TweenService:Create(kiste, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = if klein then UDim2.fromOffset(120, 100) else UDim2.fromOffset(180, 150) }):Play()
 	-- Gewinne vorbereiten (Gitter unter der Kiste)
-	local raster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0.94, 0, 0.36, 0), ZIndex = 42 }, film)
-	neu("UIGridLayout", { CellSize = UDim2.fromOffset(196, 52), CellPadding = UDim2.fromOffset(8, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, raster)
+	local raster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, rasterY, 0), Size = UDim2.new(0.94, 0, 0, zeilen * (zellH + 8)), ZIndex = 42 }, film)
+	neu("UIGridLayout", { CellSize = UDim2.fromOffset(zellB, zellH), CellPadding = UDim2.fromOffset(8, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, raster)
 	task.spawn(function()
 		if not filmWarte(0.5, nr) then return end
 		-- Wackeln, immer stärker
@@ -802,13 +812,13 @@ local function kisteFilm(k: any)
 			local selten = P.SELTEN[x.selten]
 			local c = if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else GRAU
 			-- Das Gitter bestimmt die Größe seiner Kinder – darum wächst die Karte in einer eigenen Zelle
-			local zelle: Frame = neu("Frame", { Name = "Zelle", BackgroundTransparency = 1, Size = UDim2.fromOffset(196, 52), LayoutOrder = i, ZIndex = 43 }, raster)
+			local zelle: Frame = neu("Frame", { Name = "Zelle", BackgroundTransparency = 1, Size = UDim2.fromOffset(zellB, zellH), LayoutOrder = i, ZIndex = 43 }, raster)
 			local karte: Frame = neu("Frame", { Name = "Gewinn", BackgroundColor3 = BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 43 }, zelle)
 			rund(karte, 8)
 			neu("UIStroke", { Color = c, Thickness = if x.selten == "l" then 4 elseif x.selten == "e" then 3 else 2 }, karte)
 			local streifen: Frame = neu("Frame", { BackgroundColor3 = c, BorderSizePixel = 0, Size = UDim2.new(0, 6, 1, 0), ZIndex = 44 }, karte)
 			rund(streifen, 3)
-			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -20, 1, 0), Text = tostring(x.text), TextSize = 15, Font = FETT, TextColor3 = WEISS, TextWrapped = true,
+			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -20, 1, 0), Text = tostring(x.text), TextSize = if zellH < 40 then 12 else 15, Font = FETT, TextColor3 = WEISS, TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 45 }, karte)
 			local sz = karte.Size
 			karte.Size = UDim2.fromScale(0, 0)

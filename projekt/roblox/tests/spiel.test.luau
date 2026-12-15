@@ -426,6 +426,7 @@ do
 			end
 			if not ziel then break end
 			ziel.Activated:Fire()
+			M.lauf(0.06) -- ein Mensch klickt nicht schneller (der Server begrenzt Aktionen auf 20 je Sekunde)
 			dr += 1
 		end
 		fehlerZeigen("Knöpfe im Reiter " .. r .. " (voller Stand)")
@@ -464,7 +465,7 @@ do
 	Spielstand.senden(ich)
 	Gui.menu(true, "code")
 	fehlerZeigen("Fortschritt-Prüfungen Ende")
-	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 25 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
 end
 -- 3c) Aussehen (R-0.7): Blender-Modelle, Hüte, Rückfall auf Klötze – verbraucht keine Spielzeit
 do
@@ -2367,6 +2368,32 @@ do
 	pruefe("Kisten-Animation: Tippen überspringt, alle Gewinne und „Weiter“ sind sofort da", film.Visible and zaehle() == #Gui.kisteLetzte.inhalt and knopfMit("Weiter") ~= nil, zaehle() .. " von " .. #Gui.kisteLetzte.inhalt)
 	local w2 = knopfMit("Weiter")
 	if w2 then w2.Activated:Fire() end
+	-- Kleiner Bildschirm (Handy quer, 640×360): alle Gewinn-Karten samt „Weiter“ müssen ins Bild passen
+	local kam: any = M.workspace.CurrentCamera
+	kam.ViewportSize = M.Vector2.new(640, 360)
+	p.boxes.t = 1
+	tu("kiste", "t")
+	M.lauf(0.02)
+	Gui.kistenTempo = 0.05
+	M.lauf(8)
+	local zelle: any = nil
+	for _, d in film:GetDescendants() do
+		if d.Name == "Zelle" and not rawget(d, "_weg") then zelle = d break end
+	end
+	local nn = #Gui.kisteLetzte.inhalt
+	if zelle then
+		local sp = 2
+		local zl = math.ceil(nn / sp)
+		local oben = zelle.Parent.Position.a[3] * 360
+		local unten = oben + zl * (zelle.Size.a[2] + 8) - 8
+		pruefe("Kisten-Animation auf kleinem Bildschirm (640×360): Karten und „Weiter“ passen ins Bild", unten <= 0.96 * 360 - 34 + 1 and zelle.Size.a[1] * sp + 8 <= 640 and zelle.Size.a[2] >= 24 and zaehle() == nn and knopfMit("Weiter") ~= nil,
+			"Unterkante " .. math.floor(unten) .. " px von " .. math.floor(0.96 * 360 - 34) .. ", Zelle " .. zelle.Size.a[1] .. "×" .. zelle.Size.a[2] .. ", " .. zaehle() .. " von " .. nn)
+	else
+		pruefe("Kisten-Animation auf kleinem Bildschirm: Gewinne erscheinen", false, "keine Zelle")
+	end
+	local w3 = knopfMit("Weiter")
+	if w3 then w3.Activated:Fire() end
+	kam.ViewportSize = M.Vector2.new(1280, 720)
 	Gui.kistenTempo = 1
 end
 
