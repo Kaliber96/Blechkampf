@@ -7506,7 +7506,7 @@ const zCur=p=>p.zw&&p.zw.length?p.zw[clamp(p.zs|0,0,p.zw.length-1)]:(p.wp?p.wp[0
 /* Zombie-Arten: 0 Schlurfer, 1 Krabbler (klein, schnell), 2 Koloss (groß, zäh), 3 Zünder (explodiert) */
 // Zombie-Arten. top/head (seit 0.28 passend zur sichtbaren Figur, aus 3 m gemessen): top = höchster Treffer (Oberkante der Kuppel, ohne Antenne und Hörner),
 // head = Kopftreffer ab dieser Höhe (Kuppel über dem Gesicht; beim Krabbler die obere Hälfte der Kugel). Bis 0.27 lagen beide 20–40 cm zu hoch.
-const ZTY=[{hp:1,dmg:1,rad:18,top:74,head:56,sc:1,pts:0},{hp:.45,dmg:.6,rad:14,top:38,head:18,sc:.68,pts:0},{hp:5,dmg:1.8,rad:28,top:112,head:84,sc:1.5,pts:150},{hp:.8,dmg:1,rad:18,top:72,head:54,sc:1,pts:20},{hp:26,dmg:2.4,rad:38,top:190,head:146,sc:2.6,pts:1500}];
+const ZTY=[{hp:1,dmg:1,rad:18,top:74,head:56,sc:1,pts:0},{hp:.45,dmg:.6,rad:14,top:38,head:18,sc:.68,pts:0},{hp:5,dmg:1.8,rad:28,top:112,head:84,sc:1.5,pts:150},{hp:.8,dmg:1,rad:18,top:72,head:54,sc:1,pts:20},{hp:10,dmg:2.4,rad:38,top:190,head:146,sc:2.6,pts:1500}];
 const ZDROP=[{k:'dbl',n:'Doppelte Punkte',c:'#ffd23a',ic:'2×'},{k:'ins',n:'Sofort-Kill',c:'#ff4a3a',ic:'☠'},{k:'nuke',n:'Schrottbombe',c:'#7dff6a',ic:'✹'},{k:'fix',n:'Zimmermann',c:'#d8a868',ic:'▤'},{k:'pts',n:'Bonus-Punkte',c:'#5ac8ff',ic:'+'},{k:'ammo',n:'Munitionskiste',c:'#ff9a2a',ic:'M'}];
 const ZDIF={leicht:.75,normal:1,schwer:1.3};
 const ZSTART=[1,0,0,0,0,0,0,0];
@@ -7560,7 +7560,8 @@ function zmSpawn(){const Z=G.zm,def=zmDef(),hs=zHumans().filter(p=>p.alive&&!p.d
   if(def){const act=zmActive(),ws=def.win.filter(w=>act.has(w.room));if(!ws.length)return;const sc=ws.map(w=>{const d=hs.length?Math.min(...hs.map(p=>Math.hypot(p.x-w.gx,p.y-w.gy))):1000;return{w,s:(d<260?.15:1)*(d<2600?1.5:1)*(.3+Math.random())}}).sort((a,b)=>b.s-a.s);const w=sc[0].w;
     z.x=w.gx+rnd(-22,22)*Math.abs(w.ny);z.y=w.gy+rnd(-22,22)*Math.abs(w.nx);z.a=Math.atan2(w.ny,w.nx);z.win=w.i;z.climb=1}
   else{let best=null;for(let k=0;k<30&&!best;k++){const x=rnd(60,W-60),y=rnd(60,H-60);if(!wallAt(x,y,30,30)&&hs.every(p=>Math.hypot(p.x-x,p.y-y)>500))best=[x,y]}if(!best)return;z.x=best[0];z.y=best[1]}
-  if(ty===4){z.bossT=3;z.sum=0}G.zombies.push(z);Z.toSpawn--}
+  /* Treffer zählen auf 38 cm (ZTY[4].rad), zum Laufen durch Türen und Gänge ist er schmaler (24 cm) */
+  if(ty===4){z.bossT=3;z.sum=0;z.st.radius=24}G.zombies.push(z);Z.toSpawn--}
 /* 0.54: Der Schrottkoloss (Boss alle 10 Runden). Angriffe: Stampfer (nah, 1 s Ansage mit rotem Ring, Druckwelle 300 cm – wer in der Luft ist, bleibt verschont),
    Sturmangriff (aus 4,5–14 m Entfernung, 0,6 s Ansage, rammt geradeaus), ruft bei 2/3 und 1/3 Leben je 4 Krabbler, unter 30 % wütend (schneller, kürzere Pausen).
    Nur Gastgeber/Einzelspiel rechnen; Gäste sehen Ansage und Wut über die Bits 4096/8192 im Schnappschuss. */
@@ -7569,7 +7570,7 @@ function zBossTick(z,t,bd,dt,Z){if(z.hp<z.max*.3&&!z.rage){z.rage=1;z.spd*=1.35;
   if(z.win>=0)return false;
   if(z.cw>0){z.cw-=dt;z.ripT=.2;if(z.cw<=0){z.chg=.9;z.cn=(z.cn|0)+1}return true}
   if(z.chg>0){z.chg-=dt;const ox=z.x,oy=z.y;moveSolid(z,Math.cos(z.ca)*560*dt,Math.sin(z.ca)*560*dt);collide(z);z.mv=1;z.a=z.ca;
-    for(const p of zHumans())if(p.alive&&!p.down&&p.bhit!==z.id+':'+z.cn&&Math.hypot(p.x-z.x,p.y-z.y)<z.st.radius+p.st.radius+12){p.bhit=z.id+':'+z.cn;hurt(p,55*Z.dm,null,{dir:z.ca,push:520});p.lastHit=G.time;shake(6);sfx('zstomp',z.x,z.y)}
+    for(const p of zHumans())if(p.alive&&!p.down&&p.bhit!==z.id+':'+z.cn&&Math.hypot(p.x-z.x,p.y-z.y)<ZTY[4].rad+p.st.radius+12){p.bhit=z.id+':'+z.cn;hurt(p,55*Z.dm,null,{dir:z.ca,push:520});p.lastHit=G.time;shake(6);sfx('zstomp',z.x,z.y)}
     if(Math.hypot(z.x-ox,z.y-oy)<560*dt*.3)z.chg=0;if(z.chg<=0)z.bossT=z.rage?2:3.2;return true}
   if(z.stomp>0){z.stomp-=dt;z.ripT=.2;if(z.stomp<=0)zBossSlam(z,Z);return true}
   if(z.bossT>0){z.bossT-=dt;return false}
@@ -7592,14 +7593,14 @@ function zmTick(dt){const Z=G.zm;if(!Z||Z.over||G.state!=='play')return;const hs
     let t=null,bd=1e9;for(const p of tg){const d=Math.hypot(p.x-z.x,p.y-z.y);if(d<bd){bd=d;t=p}}z.mv=0;
     if(z.ty===4&&zBossTick(z,t,bd,dt,Z)){z.kx*=Math.exp(-8*dt);z.ky*=Math.exp(-8*dt);continue}
     if(z.fuse>0){z.fuse-=dt;if(z.fuse<=0)zHurt(z,1e9,null,{});continue}
-    if(z.cd>0)z.cd-=dt;const reach=t?z.st.radius+t.st.radius+14:0;
+    if(z.cd>0)z.cd-=dt;const reach=t?(z.ty===4?ZTY[4].rad:z.st.radius)+t.st.radius+14:0;
     if(z.atk>0){z.atk-=dt;if(z.atk<=0){if(t&&Math.hypot(t.x-z.x,t.y-z.y)<reach+14){hurt(t,dmg*ZTY[z.ty|0].dmg,null,{dir:Math.atan2(t.y-z.y,t.x-z.x),push:120});t.lastHit=G.time;sfx('zswipe',z.x,z.y)}z.cd=.8}}
     else if(t&&bd<reach+(z.win>=0?16:0)){if(z.ty===3&&z.win<0){z.fuse=.75;sfx('zboard',z.x,z.y)}else if(z.cd<=0)z.atk=.36;z.a=Math.atan2(t.y-z.y,t.x-z.x)}
     else if(z.win>=0&&def){const w=def.win[z.win];z.a=Math.atan2(w.ny,w.nx);if(Z.wb[z.win]>0){z.tear-=dt;if(z.tear<=0){Z.wb[z.win]--;z.tear=Math.max(.65,1.5-Z.r*.045);z.ripT=.4;sfx('zboard',w.bx,w.by);burst(w.bx,w.by,'#9a6a32',7,240,.45,3,55)}}else z.win=-1}
     else if(t){const f=flowDir(z,t),sp=z.spd;const tx=f.x*sp,ty=f.y*sp;z.vx=(z.vx||0)+(tx-(z.vx||0))*Math.min(1,dt*6);z.vy=(z.vy||0)+(ty-(z.vy||0))*Math.min(1,dt*6);{const mx=(z.vx+z.kx)*dt,my=(z.vy+z.ky)*dt;if(z.win<0)moveSolid(z,mx,my);else{z.x+=mx;z.y+=my}}z.mv=1;const da=angDiff(z.a,Math.atan2(z.vy,z.vx));z.a+=clamp(da,-6*dt,6*dt)}
     z.kx*=Math.exp(-8*dt);z.ky*=Math.exp(-8*dt);if(z.win<0)collide(z);
     z.chk=(z.chk||0)+dt;if(z.chk>2){z.chk=0;const mv2=Math.hypot(z.x-(z.lx??z.x+99),z.y-(z.ly??z.y+99));z.lx=z.x;z.ly=z.y;if(t&&z.mv&&mv2<25){z.stk=(z.stk||0)+1;if(z.stk>=3){z.stk=0;zmRelocate(z)}}else z.stk=0}
-    if(z.win<0)for(const p of tg){const dx=z.x-p.x,dy=z.y-p.y,d=Math.hypot(dx,dy)||1,m=(z.ty===4?z.st.radius:18)+p.st.radius;if(d<m){z.x+=dx/d*(m-d);z.y+=dy/d*(m-d)}}}
+    if(z.win<0)for(const p of tg){const dx=z.x-p.x,dy=z.y-p.y,d=Math.hypot(dx,dy)||1,m=(z.ty===4?ZTY[4].rad:18)+p.st.radius;if(d<m){z.x+=dx/d*(m-d);z.y+=dy/d*(m-d)}}}
   for(let a=0;a<G.zombies.length;a++){const q=G.zombies[a];if(q.hp<=0||q.win>=0)continue;for(let b=a+1;b<G.zombies.length;b++){const w=G.zombies[b];if(w.hp<=0||w.win>=0)continue;const dx=w.x-q.x,dy=w.y-q.y,d=Math.hypot(dx,dy)||1;if(d<34){const o=(34-d)/2;q.x-=dx/d*o;q.y-=dy/d*o;w.x+=dx/d*o;w.y+=dy/d*o}}}
   G.zombies=G.zombies.filter(z=>!(z.hp<=0&&z.dieT<=0));
   for(const p of hs){if(!p.alive||p.down)continue;if(p.prevHp!=null&&p.hp<p.prevHp)p.lastHit=G.time;if(G.time-(p.lastHit||0)>3&&p.hp<p.st.maxHp)p.hp=Math.min(p.st.maxHp,p.hp+26*dt);p.prevHp=p.hp}
@@ -10254,7 +10255,7 @@ $('#gfxLostR').addEventListener('click',()=>location.reload());
 $('#gfxLostS').addEventListener('click',()=>{opt.gfx=opt.gfx==='ultra'?'hoch':'schnell';saveOpt();location.reload()});
 function openSetIG(){if(!inGame())return;G.setIG=true;togglePause(true);$('#pause').classList.remove('on');$('#settings').classList.add('on');renderAcct();syncMenu();setTab(G.setTab||'steuer')}
 $('#setB').addEventListener('click',()=>{unlock();openSetIG()});$('#pzSet').addEventListener('click',()=>openSetIG());
-const VERSION='0.53.0-beta';
+const VERSION='0.54.0-beta';
 /* ---------- Einstellungen: Reiter ---------- */
 function setTab(v){G.setTab=v;document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('#settings .stab').forEach(d=>d.classList.toggle('on',d.dataset.st===v));if(v==='steuer')renderKb();if(v==='grafik')gfxHint();$('#settings').scrollTop=0}
 $('#setTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx('ui');kbStop();setTab(b.dataset.v)});
