@@ -1,4 +1,4 @@
-# Bettet tools/kisten/kisten.json (Kisten), waffen.json (Waffen, Schlüssel „w“), raketen.json (Raketen, Schlüssel „r“), roboter.json (Roboterteile, Schlüssel „b“) und huete.json (Hüte, Schlüssel „h“) als Datenblock #mdl3d in Blechduell.html ein
+# Bettet tools/kisten/kisten.json (Kisten), waffen.json (Waffen, Schlüssel „w“), raketen.json (Raketen, Schlüssel „r“), roboter.json (Roboterteile, Schlüssel „b“) huete.json (Hüte, Schlüssel „h“) und karten.json (Wandteile der Werkhalle, Schlüssel „m“) als Datenblock #mdl3d in Blechduell.html ein
 # (oder ersetzt den vorhandenen). Bildpunkte (u), die überall null sind, werden weggelassen – das Spiel füllt sie selbst mit null (spart rund 280 KB).
 #   python3 tools/kisten/einbetten.py [Spieldatei]            (aus dem Ordner projekt/; ohne Angabe Blechduell.html)
 import json, os, re, sys, base64
@@ -13,6 +13,8 @@ bf = os.path.join(HERE, 'roboter.json')
 if os.path.exists(bf): k['b'] = json.load(open(bf, encoding='utf-8'))
 hf = os.path.join(HERE, 'huete.json')
 if os.path.exists(hf): k['h'] = json.load(open(hf, encoding='utf-8'))
+mf = os.path.join(HERE, 'karten.json')
+if os.path.exists(mf): k['m'] = json.load(open(mf, encoding='utf-8'))
 def ohne_u(o):
     n = 0
     if isinstance(o, dict):

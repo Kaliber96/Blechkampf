@@ -36,7 +36,7 @@ const ZEIT=Date.now();
   check(!!d&&d.hoch.h4_ear>.2&&d.hoch.h8_cone>.24&&d.hoch.h6_horn>.18&&d.hoch.h7_gold>.12&&d.hoch.h11_hat>.17&&d.hoch.h16_cone>.3&&d.hoch.h12_chef>.2&&d.hoch.h22_cone>.24&&d.hoch.h26_dark>.19&&d.hoch.h27_body>.19,'Die Teile haben die Höhe der alten Formen (Hasenohr, Partyhut, Horn, Krone, Zylinder, Zauberhut, Kochmütze, Weihnachtsmütze, Stachelkrone, Rakete)',d&&d.hoch);
   check(!!d&&d.kisten==='b,g,m,t'&&d.waffen===11&&d.raketen===9&&d.roboter===11,'Kisten, Waffen, Raketen und Roboterteile sind weiterhin im Block (er wurde nur erweitert)',d);
   const gr=require('fs').statSync(L.FILE).size;
-  check(gr<6.2e6,'Die Spiel-Datei bleibt unter 6,2 MB (eine einzige Datei, ohne nachladen)',Math.round(gr/1e5)/10+' MB');
+  check(gr<6.4e6,'Die Spiel-Datei bleibt unter 6,4 MB (eine einzige Datei, ohne nachladen)',Math.round(gr/1e5)/10+' MB');
 
   console.log('\n2 · Hüte im Spiel (mkHat): Maße, Materialien, Aufbau – mit Blender-Teilen (A) gegen die alten Formen (B)');
   const R2=await p.evaluate(({UM})=>{const R=__T.HAT,T=R.THREE,H=R.HB3();R.hb3('h1_bow');const keep=H.d,out=[];
