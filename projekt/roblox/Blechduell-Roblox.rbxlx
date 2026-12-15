@@ -4162,7 +4162,9 @@ local function schussVomSpieler(sp: Player, treffer: any)
 				if frei then
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
 					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1) + 2 then
-						local kopf = t.teil.Name == "Head" or t.teil.Name == "Visier"
+						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich in Kopfhöhe liegt
+						local sc = if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1
+						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc
 						if k.werte.ex <= 0 then
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
 						end

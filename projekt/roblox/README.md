@@ -200,6 +200,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **Fehler aus der Durchsicht behoben (R-1.0):** Wer mitten in ein Match kommt, bekommt seine Waffe jetzt erneut geschickt (vorher konnte er bis zum ersten Tod nicht schießen);
   das Menü wird nicht mehr jede Sekunde neu gebaut (Restzeit, Schrott und Punkte ändern sich an Ort und Stelle) – vorher gingen im Pausenmenü und in den Shops Klicks verloren;
   Speichern beim Abschalten läuft für alle Spieler gleichzeitig; ohne Studio-API-Zugriff wird nicht dreimal gewartet; die unsichtbaren „Maus frei“-Knöpfe sind für Controller nicht wählbar.
+  Kopfschüsse zählen nur, wenn der Treffpunkt auch in Kopfhöhe liegt (der Server glaubt dem Spieler nicht mehr blind „Kopf“).
   Im Ablauf-Test mit der Nachbildung geprüft, nicht in Roblox.
 - **Waffen mit mehr Einzelheiten (seit R-1.0, nur die Klotz-Fassung ohne Blender-Modell):** gerundetes Dach, Schiene mit Zähnen, Auswurföffnung, Spannhebel, Laufmantel mit Ringen
   (lange Läufe), Schlittenrillen (Pistolen), Griffrillen, Abzug, Magazinfuß, Kolbenkappe. Mündung und Maße bleiben gleich. In der Blender-Näherung angesehen, nicht in Roblox.

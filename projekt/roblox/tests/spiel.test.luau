@@ -853,6 +853,7 @@ local gespielt = {}
 local function taste(an: boolean, typ: any, key: any)
 	(if an then UIS.InputBegan else UIS.InputEnded):Fire({ UserInputType = typ or M.Enum.UserInputType.Keyboard, KeyCode = key or M.Enum.KeyCode.Unknown }, false)
 end
+local zielDy = 0 -- Zielhöhe über der Gegnermitte (Kopfschuss-Prüfung zielt höher)
 local function zielen()
 	local k = Kampf.von(ich)
 	if not k or not k.lebt or not k.wurzel then return end
@@ -865,7 +866,7 @@ local function zielen()
 		end
 	end
 	if best then
-		cam.CFrame = M.CFrame.lookAt(auge, best.wurzel.Position)
+		cam.CFrame = M.CFrame.lookAt(auge, best.wurzel.Position + M.Vector3.new(0, zielDy, 0))
 		-- wie ein echter Spieler auf den Gegner zulaufen (um Hindernisse herum), bis er nah ist und freie Sicht hat
 		local weg = Kampf.wegZu(k, best.wurzel.Position)
 		local sieht = Kampf.sicht(auge, best.wurzel.Position)
@@ -1790,15 +1791,16 @@ local function gefuehl(k: any)
 		local abstand = (z.wurzel.Position - k.wurzel.Position).Magnitude
 		local zahlen = 0
 		local eff = workspace:FindFirstChild("Effekte")
-		local function messen(teil: string): (number, boolean)
+		local function messen(teil: string, dy: number?): (number, boolean)
 			M.zielTeil = teil
+			zielDy = dy or (if teil == "Head" then 1.4 else 0)
 			k.ammo = k.werte.mag
 			k.ladenBis, k.letzterSchuss = 0, 0
 			M.lauf(0.4)
 			Gui.bannerText.Text = ""
 			local vor = k.d
 			k.hp = 1e6
-			cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), z.wurzel.Position)
+			cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), z.wurzel.Position + M.Vector3.new(0, zielDy, 0))
 			taste(true, M.Enum.UserInputType.MouseButton1)
 			local n = 0
 			while k.d == vor and n < 400 do
@@ -1826,12 +1828,15 @@ local function gefuehl(k: any)
 			return k.d - vor, string.find(Gui.bannerText.Text, "KOPFSCHUSS", 1, true) ~= nil
 		end
 		local dRumpf, bRumpf = messen("Rumpf")
+		local _, bFalsch = messen("Head", 0) -- Spieler behauptet „Kopf“, trifft aber in Körpermitte
 		local dKopf, bKopf = messen("Head")
 		M.zielTeil = nil
+		zielDy = 0
 		local sollR = R.schaden(k.werte, abstand, false, z.werte.kopf, z.werte.ruestung)
 		local sollK = R.schaden(k.werte, abstand, true, z.werte.kopf, z.werte.ruestung)
 		pruefe("Treffer am Rumpf: Schaden kommt an, keine Kopfschuss-Meldung", dRumpf > 0 and not bRumpf, dRumpf)
 		pruefe("Kopfschuss: mehr Schaden als am Rumpf (Regel: " .. string.format("%.1f", sollK) .. " statt " .. string.format("%.1f", sollR) .. ")", dKopf > 0 and sollK > sollR, dKopf)
+		pruefe("Kopfschuss: Behauptet der Spieler „Kopf“, trifft aber in Körpermitte, zählt der Server keinen Kopfschuss", not bFalsch)
 		pruefe("Kopfschuss: Meldung „KOPFSCHUSS“ erscheint", bKopf, Gui.bannerText.Text)
 		pruefe("Treffer: Summe neben dem Fadenkreuz mit „!“ bei Kopfschuss", string.sub(Gui.summeText.Text, -1) == "!", Gui.summeText.Text)
 		pruefe("Treffer: Schadenszahlen schweben über dem Gegner", zahlen > 0, zahlen)
