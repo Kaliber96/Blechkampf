@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-0.7)
+# Blechduell für Roblox (Fassung R-0.8)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -66,6 +66,37 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Töne einfügen (seit R-0.8)
+
+Die echten Geräusche des Browser-Spiels liegen als 35 Tondateien in `toene/Blechduell-Toene.zip` (rund 0,6 MB, Format .ogg).
+Roblox erlaubt Töne nur über ein Roblox-Konto: Du musst sie einmal selbst hochladen. **Bis dahin spielt das Spiel Ersatztöne**
+(Roblox-Standardtöne in passender Tonhöhe) – es läuft also auch ohne diesen Schritt, und auch mit nur einem Teil der Töne.
+
+1. `Blechduell-Toene.zip` entpacken.
+2. Im Browser `create.roblox.com` öffnen → **Creations** → **Development Items** → **Audio** → **Upload Asset**.
+   Datei wählen, hochladen. (In Roblox Studio geht dasselbe über **View → Asset Manager → Bulk Import**.)
+   Gehört das Spiel einer Gruppe, die Töne unter der Gruppe hochladen – sonst darf das Spiel sie nicht abspielen.
+3. Roblox prüft jeden Ton kurz. Danach in der Liste auf den Ton klicken und die **Asset ID** (eine lange Zahl) kopieren.
+4. In Roblox Studio im Explorer: `ReplicatedStorage` → Ordner **`Toene`** (ist schon da) → Rechtsklick → **Insert Object** → **Sound**.
+5. Den Sound **genau so nennen wie die Datei ohne `.ogg`** (z. B. `schuss_sniper`) und bei **SoundId** eintragen: `rbxassetid://` und dahinter die Zahl.
+6. Für die anderen Töne wiederholen, dann speichern und veröffentlichen (**File → Publish to Roblox**).
+
+Roblox begrenzt, wie viele Töne ein Konto pro Monat kostenlos hochladen darf (die aktuelle Zahl zeigt die Upload-Seite).
+Reicht das nicht für alle 35, dann in dieser Reihenfolge – die wichtigsten zuerst:
+
+`schuss_blaster`, `treffer`, `abschuss`, `zerstoert`, `knall`, `schaden`, `laden`, `sieg`, `niederlage`, `los`,
+dann die übrigen Schüsse (`schuss_pistol`, `schuss_smg`, `schuss_shotgun`, `schuss_rifle`, `schuss_m4`, `schuss_deagle`, `schuss_sniper`, `schuss_lmg`, `schuss_rpg`),
+dann `kopftreffer`, `geladen`, `leer`, `knopf`, `kiste`, `coin`, `level`, `rk_einschlag`, `rk_alarm`, `zombie_tot`, `sprung`, `landung`,
+zuletzt `zaehler`, `einschlag`, `schild`, `rk_bau` (diese vier benutzt das Spiel noch nicht).
+
+Klingt ein Ton zu laut, zu leise oder an der falschen Stelle: sag mir den Namen – die Lautstärken stehen in `src/client/Waffe.luau`.
+
+## Sprache (seit R-0.8)
+
+Das Spiel gibt es auf Deutsch und Englisch. Beim ersten Besuch richtet es sich nach der Sprache, die der Spieler in Roblox eingestellt hat
+(Deutsch nur bei deutscher Einstellung, sonst Englisch). Im Menü steht oben rechts neben „✕“ ein Knopf **Deutsch / English** zum Umschalten;
+die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem Browser-Spiel (608 Einträge) plus 180 eigene (zusammen 780, weil 8 eigene einen Eintrag des Spiels ersetzen) für Texte, die es nur in Roblox gibt.
 
 ## Steuerung
 
@@ -138,6 +169,10 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
   Zierde auf den Karten (Bodenfugen, Mauerkrone, Eckpfeiler mit Licht, Kistendeckel – nichts davon ist ein Hindernis),
   Effekte (Mündungsblitz mit Licht, Splitter am Einschlag, Leuchtring und Lichtblitz bei einer Zerstörung).
   Blender-Modelle werden benutzt, sobald sie im Ordner `Modelle` liegen (Anleitung oben).
+- **Ton und Sprache (seit R-0.8):** 35 Geräusche aus dem Browser-Spiel als Dateien zum Hochladen (jede Waffenart mit eigenem Schuss, Treffer, Kopftreffer,
+  Abschuss, eigene Zerstörung, Schaden, Explosion, Raketeneinschlag, Nachladen, Sieg, Niederlage, Start, Kiste, Level …) – bis sie hochgeladen sind,
+  Ersatztöne. Neu zu hören: Schaden, Abschuss, Start des Matches, Sieg/Niederlage, Sprung und Landung, fertig geladen, Raketen-Alarm, Level-Aufstieg.
+  Englisch zusätzlich zu Deutsch, umschaltbar im Menü, gespeichert.
 
 ## Was (noch) fehlt
 
@@ -150,7 +185,10 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
 - Die Blender-Modelle sind nicht in der Spieldatei: Sie müssen in Roblox Studio von Hand eingefügt werden (Anleitung oben).
   Karten, Kisten und Raketen gibt es nicht als Modell. Der Körper des Roboters (Kugel mit Gesicht) bleibt eine einfache Kugel,
   die gemalten Muster der Skins und Hüte (Streifen, Sterne, Punkte) fehlen. Hüte bewegen sich nicht (kein drehender Propeller).
-- Musik und eigene Geräusche (zurzeit Roblox-Standardtöne als Platzhalter), Englisch
+- Musik fehlt ganz. Die Geräusche sind nicht in der Spieldatei: Sie müssen einmal von Hand hochgeladen werden (Anleitung oben), bis dahin Ersatztöne.
+  Schritte, Zombie-Stöhnen und die Töne der Kisten-Animation gibt es nicht. Geräusche kommen nicht aus einer Richtung (kein Raumklang).
+- Englisch: Namen von Spielern bleiben, wie sie sind; heißt ein Spieler wie ein deutsches Wort aus dem Spiel (z. B. „Rot“), wird sein Name mit übersetzt.
+  Fehlermeldungen für Entwickler (Ausgabe-Fenster, `[Blechduell] …`) bleiben deutsch. Weitere Sprachen gibt es nicht.
 - Admin-Menü (mit Absicht nicht übernommen)
 - Zusammenspiel mit der Browser-Fassung gibt es nicht: Roblox-Spiele können nur mit Roblox-Spielern spielen.
 
@@ -189,6 +227,14 @@ Geprüft (außerhalb von Roblox, mit `tools/pruefen.sh`):
    die Vorlage bleibt unverändert, ein leeres Modell führt zu Klötzen und einer Meldung; Hut kaufen, tragen, abnehmen, Unsinn-Eingaben;
    der Spieler trägt seinen Hut im Match; auf allen 20 Karten Licht und Stimmung der Welt genau einmal gesetzt, kein Zierteil ist ein Hindernis.
    **Die Blender-Modelle sind dabei nur nachgestellt (Kästen mit den richtigen Namen) – echte Modelle aus Roblox Studio gab es im Test nicht.**
+   Seit R-0.8 24 Prüfungen zu Ton und Sprache: alle 35 Geräusche haben einen Ersatzton, jede der 11 Waffen ihr Schussgeräusch, ein hochgeladener Ton
+   geht vor (ein Ton ohne Nummer nicht), neun Ereignisse spielen den passenden Ton, in den Matches sind Start, Treffer, Abschuss, Schaden, Nachladen,
+   Explosion und Sieg/Niederlage zu hören. Sprache: Regeln des Übersetzers (ganze Wendungen, Wortgrenzen, Zahlen mit Komma), alle acht Menü-Reiter
+   und in jedem Match alle 20 Sekunden Anzeige, Menüs und Ergebnis auf Englisch – kein Text darf ein deutsches Wort, einen Umlaut oder einen
+   Tausenderpunkt enthalten (je Lauf rund 1.400 verschiedene Texte); Zurückschalten stellt genau den alten Text her; das Wort des Daily-Codes wird nie übersetzt;
+   der Knopf schaltet um und der Server merkt sich die Wahl. `tools/pruefen.sh` vergleicht außerdem die Namen in der Ton-Zip mit denen im Spiel.
+   **Die Prüfung sucht nach deutschen Resten – ob das Englisch gut klingt, habe ich an einer Liste aller Texte gelesen, nicht im Spiel gesehen.
+   Die Tondateien sind nach Länge und Lautstärke gemessen, aber nicht in Roblox gehört.**
 
 Die Nachbildung kennt **keine Grafik und keine echte Physik** (Wände sind dort einfache Rechtecke, Figuren Kreise).
 Nicht geprüft sind deshalb: Aussehen, Kamera und Ich-Sicht, Höhe der Figuren über dem Boden, wie sich Laufen, Springen,
@@ -207,6 +253,12 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 - `src/shared/ModellDaten.luau` (Maße der Blender-Modelle, Ersatz-Hüte aus Grundformen, Hut-Preise) und `modelle/Blechduell-Modelle.zip` ebenso:
   `cd projekt && node roblox/tools/modelle-export.js /tmp/huete.json && python3 roblox/tools/modelle.py /tmp/huete.json` (braucht numpy; `--vorschau bild.png` malt die Hüte).
   Der Baukasten `src/shared/Bau.luau` setzt Modelle aus `ReplicatedStorage/Modelle` ein (`einpassen`), sonst baut er Klötze.
+- `toene/Blechduell-Toene.zip` (Geräusche des Browser-Spiels als .ogg): `cd projekt && node roblox/tools/toene-export.js` (braucht ffmpeg und zip; die Zip ist nicht
+  bei jedem Lauf Byte für Byte gleich). Namen und Ersatztöne stehen in `src/client/Waffe.luau` (`ERSATZ`); `W.ton(name)` nimmt einen Sound aus `ReplicatedStorage/Toene`, sonst den Ersatz.
+- `src/shared/SprachDaten.luau` (Deutsch → Englisch) wird erzeugt: `cd projekt && node roblox/tools/sprache-export.js /tmp/en.json && python3 roblox/tools/sprache.py /tmp/en.json`
+  (`--offen` zeigt Texte im Code, die auf Englisch unverändert blieben). Texte, die es nur in Roblox gibt, stehen in `tools/sprache-roblox.json` – **dort nachtragen, wenn ein neuer Text dazukommt**.
+  Alle Texte im Code bleiben deutsch; `src/client/Text.luau` übersetzt jede Beschriftung beim Anzeigen (`src/shared/Sprache.luau`, längste Wendung zuerst, nur an Wortgrenzen).
+  Ein Text, der nie übersetzt werden darf (Code-Wort), bekommt das Merkmal `Fest`.
 - Datei für Roblox Studio neu bauen: `rojo build default.project.json -o Blechduell-Roblox.rbxlx`
 - Prüfen: `BIN=<Ordner mit rojo, luau-lsp, luau> DEFS=<globalTypes.d.luau> sh tools/pruefen.sh`
   (Programme: github.com/rojo-rbx/rojo, github.com/JohnnyMorganz/luau-lsp, github.com/luau-lang/luau)

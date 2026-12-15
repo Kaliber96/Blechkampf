@@ -9,6 +9,7 @@ local Netz = require(RS.Shared.Netz)
 local D: any = require(RS.Shared.Daten)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gui = require(script.Parent.Gui)
+local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
 
 local spieler = Players.LocalPlayer
@@ -21,6 +22,14 @@ local kameraTief = 0
 local drehung = 0
 local luftSpruenge = 0 -- Klassik: schon verbrauchte Sprünge in der Luft (Sprungfedern, Dreifachsprung)
 local bodenZeit, luftZeit = 0, 0 -- zuletzt am Boden, letzter Sprung in der Luft
+
+-- Sprache zum Start: nach der Roblox-Einstellung des Spielers (Deutsch nur bei deutscher Einstellung, sonst Englisch)
+do
+	local ok, gebiet = pcall(function()
+		return game:GetService("LocalizationService").RobloxLocaleId
+	end)
+	Gui.sprache(Sprache.ausGebiet(if ok then gebiet else nil))
+end
 
 -- Roblox-eigene Anzeigen ausblenden (eigene Lebens- und Punkteanzeige)
 task.spawn(function()
@@ -43,20 +52,30 @@ local function imSpiel(): boolean
 end
 
 Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
+	-- Töne zum Ablauf: Start des Matches, Sieg oder Niederlage (sobald das eigene Ergebnis da ist)
+	local vor = Gui.stand
+	if type(s) == "table" then
+		if s.phase == "spiel" and (not vor or vor.phase ~= "spiel") then Waffe.ton("los", 1, 0.5) end
+		if s.ergebnis and not (vor and vor.ergebnis) then Waffe.ton(if s.ergebnis.sieg then "sieg" else "niederlage", 1, 0.6) end
+	end
 	Gui.standNeu(s)
 end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
+	local vor = Gui.profil
+	-- Sprache: die gespeicherte Wahl; ohne Wahl bleibt die Sprache aus der Roblox-Einstellung
+	if type(p) == "table" and not vor and (p.sprache == "de" or p.sprache == "en") then Gui.sprache(p.sprache) end
+	if type(p) == "table" and vor and (tonumber(p.gesamt) or 0) > (tonumber(vor.gesamt) or 0) then Waffe.ton("level", 1, 0.6) end
 	Gui.profilNeu(p)
 end)
 Netz.holen("Kiste").OnClientEvent:Connect(function(k: any)
 	if type(k) == "table" and type(k.inhalt) == "table" then
 		Gui.kisteNeu(k)
-		Waffe.ton("knopf", 1.5, 0.6)
+		Waffe.ton("kiste", 1, 0.5)
 	end
 end)
 Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any)
 	Gui.meldung(tostring(t), gut ~= false)
-	Waffe.ton("knopf", if gut ~= false then 1.2 else 0.7, 0.4)
+	Waffe.ton(if gut ~= false then "knopf" else "leer", 1, 0.4)
 end)
 Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 	Waffe.setzen(d)
@@ -71,19 +90,24 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		local cam = workspace.CurrentCamera
 		if cam and not e.sil then
 			local nah = math.clamp(1 - (cam.CFrame.Position - e.von).Magnitude / 140, 0, 1)
-			if nah > 0.05 then Waffe.ton("schuss", 1, 0.35 * nah) end
+			if nah > 0.05 then Waffe.schussTon(tonumber(e.wi), 0.35 * nah) end
 			-- Mündungsfeuer der anderen (nur in der Nähe, damit es nicht zu viele Lichter werden)
 			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
 		end
 	elseif art == "kill" then
 		Gui.abschuss(e)
 		Waffe.truemmer(e.pos, e.of)
-		if e.opfer == spieler.DisplayName and not e.zombie then Waffe.ton("tot", 0.8, 0.5) end
+		if e.opfer == spieler.DisplayName and not e.zombie then
+			Waffe.ton("zerstoert", 1, 0.5)
+		elseif e.zombie then
+			Waffe.ton("zombie_tot", 1, 0.3)
+		end
 		if e.taeter == spieler.DisplayName and e.opfer ~= spieler.DisplayName then
+			if not e.zombie then Waffe.ton("abschuss", 1, 0.5) end
 			local serie = tonumber(e.serie) or 0
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")
-				Waffe.ton("knopf", 1.5, 0.5)
+				Waffe.ton("coin", 1, 0.5)
 			elseif e.modus == "bz" and (serie == 3 or serie == 5 or serie == 8 or serie == 12) then
 				-- Serien-Meldungen des Browser-Spiels
 				Gui.banner(if serie >= 12 then "UNAUFHALTBAR!" elseif serie >= 8 then "BLITZ-GOTT!" elseif serie >= 5 then "BLITZSERIE!" else "DREIFACH!")
@@ -94,7 +118,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	elseif art == "treffer" then
 		Gui.treffer(e)
 		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
-		Waffe.ton("treffer", if e.tot then 0.7 elseif e.kopf then 1.6 else 1.2, 0.45)
+		Waffe.ton(if e.kopf then "kopftreffer" else "treffer", 1, 0.45)
 	elseif art == "schaden" then
 		-- Richtung des Treffers: Winkel zwischen Blickrichtung und Richtung zum Schützen
 		local winkel: number? = nil
@@ -105,6 +129,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			winkel = math.deg(math.atan2(zu.X * -blick.Z + zu.Z * blick.X, zu.X * blick.X + zu.Z * blick.Z))
 		end
 		Gui.schaden(winkel)
+		Waffe.ton("schaden", 1, 0.45)
 		Waffe.kick += 0.02
 	elseif art == "explosion" then
 		Waffe.explosion(e.pos, e.r)
@@ -116,6 +141,9 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(159, 232, 255)) end
 	elseif art == "rkStart" then
 		Waffe.rakete(e)
+		-- Alarm, wenn die Rakete auf die eigene Seite fliegt
+		local st = Gui.stand
+		if st and st.rk and st.rk.team ~= nil and tonumber(e.nach) == st.rk.team then Waffe.ton("rk_alarm", 1, 0.4) end
 	elseif art == "rkWeg" then
 		Waffe.raketeWeg(e.id)
 		if typeof(e.pos) == "Vector3" then Waffe.explosion(e.pos, 6) end
@@ -128,6 +156,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(255, 231, 160)) end
 	elseif art == "rkKern" then
 		Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
+		Waffe.ton("rk_einschlag", 1, 0.9)
 	elseif art == "schrott" then
 		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, "+" .. tostring(e.n) .. " Schrott", Color3.fromRGB(255, 210, 58)) end
 	elseif art == "stoss" then
@@ -216,12 +245,20 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 	end
 end)
 
+local sprungTon = 0
+local inLuft = false
 -- Klassik: zusätzliche Sprünge in der Luft (Sprungfedern, Dreifachsprung)
 UIS.JumpRequest:Connect(function()
 	local _, hum, wurzel = Waffe.figur()
 	local w = Waffe.w
 	if not hum or not wurzel or not w or not imSpiel() then return end
-	if hum.FloorMaterial ~= Enum.Material.Air then return end
+	if hum.FloorMaterial ~= Enum.Material.Air then
+		if os.clock() - sprungTon > 0.35 then
+			sprungTon = os.clock()
+			Waffe.ton("sprung", 1, 0.3)
+		end
+		return
+	end
 	if luftSpruenge >= (w.spruenge or 1) - 1 then return end
 	-- Roblox meldet die gehaltene Sprungtaste immer wieder: erst kurz nach dem Absprung und mit Abstand zum letzten Luftsprung zählt sie neu
 	local jetzt = os.clock()
@@ -230,6 +267,7 @@ UIS.JumpRequest:Connect(function()
 	luftSpruenge += 1
 	local v = wurzel.AssemblyLinearVelocity
 	wurzel.AssemblyLinearVelocity = Vector3.new(v.X, math.sqrt(2 * workspace.Gravity * hum.JumpHeight), v.Z)
+	Waffe.ton("sprung", 1, 0.3)
 end)
 
 if UIS.TouchEnabled and not UIS.MouseEnabled then
@@ -303,8 +341,12 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			local c1: any = c
 			hum.WalkSpeed = 16.9 * w.spd * tempo * (tonumber(c1:GetAttribute("Tempo")) or 1)
 			if hum.FloorMaterial ~= Enum.Material.Air then
+				if inLuft and jetzt - bodenZeit > 0.3 then Waffe.ton("landung", 1, 0.35) end
+				inLuft = false
 				luftSpruenge = 0
 				bodenZeit = jetzt
+			else
+				inLuft = true
 			end
 			-- Geduckt sinkt die Figur ab (kleineres Ziel) und die Kamera geht tiefer
 			local ziehHuefte = if geduckt then HUEFTE_GEDUCKT else HUEFTE

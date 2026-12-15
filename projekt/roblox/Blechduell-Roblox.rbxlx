@@ -2599,17 +2599,961 @@ return R
 ]]></string>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="17">
+        <Properties>
+          <string name="Name">SprachDaten</string>
+          <string name="Source"><![CDATA[--!strict
+-- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
+-- Deutsch → Englisch: 608 Einträge aus Blechduell.html (I18N_EN), 180 nur für Roblox (tools/sprache-roblox.json).
+local M = {}
+M.EN = {
+	["   (einmal pro Tag, "] = "   (once a day, ",
+	["   (statt "] = "   (instead of ",
+	["   ·   ENDSPURT"] = "   ·   FINAL SPRINT",
+	["   ·   Pass+: "] = "   ·   Pass+: ",
+	["  (wieder in "] = "  (again in ",
+	["  ·  Fähigkeit wählen"] = "  ·  choose an ability",
+	["  ·  ein Treffer reicht"] = "  ·  one hit is enough",
+	[" % Chance auf ein Teil je Platz"] = " % chance of an item per slot",
+	[" (statt „"] = " (instead of “",
+	[" Belohnungen aus dem Blech-Pass abgeholt."] = " rewards claimed from the Tin Pass.",
+	[" Coins, +"] = " coins, +",
+	[" Coins."] = " coins.",
+	[" Pass-Punkte bis Stufe "] = " pass points to tier ",
+	[" Plätze, "] = " slots, ",
+	[" Sekunden Spielzeit mit Beteiligung."] = " seconds of play time with participation.",
+	[" Stimme"] = " vote",
+	[" Stimmen"] = " votes",
+	[" auf "] = " on ",
+	[" auf Stufe "] = " at tier ",
+	[" führt: "] = " leads: ",
+	[" führt: Stufe "] = " leads: tier ",
+	[" für "] = " for ",
+	[" gehört dir schon."] = " is already yours.",
+	[" gekauft und ausgerüstet."] = " bought and equipped.",
+	[" gekauft."] = " bought.",
+	[" gekauft: "] = " bought: ",
+	[" gibt es ab Level "] = " is available from level ",
+	[" hält den Funkturm"] = " holds the radio tower",
+	[" im Anflug!"] = " incoming!",
+	[" ist zerstört"] = " is destroyed",
+	[" nötig"] = " needed",
+	[" nötig)."] = " needed).",
+	[" pro Sekunde)"] = " per second)",
+	[" s – stimm ab:"] = " s – vote now:",
+	[" und ein eigener Skin. Waffen, Coins und Rang bleiben."] = " and a skin of its own. Weapons, coins and rank stay.",
+	[" zerstört"] = " destroyed",
+	[" · B Waffen kaufen"] = " · B buy weapons",
+	[" · EMP! Abwehr liegt "] = " · EMP! Defence is down for ",
+	[" · Frei"] = " · Free",
+	[" · Schild "] = " · Shield ",
+	[" · ausgewählt"] = " · selected",
+	[" · geduckt"] = " · crouched",
+	[" · gehört dir"] = " · owned",
+	["(bis "] = "(to ",
+	["(du)"] = "(you)",
+	["(nach Blechduell "] = "(based on Blechduell ",
+	["(vorher"] = "(previously",
+	["), aber keine Coins."] = "), but no coins.",
+	["+1 Kugel pro Schuss, −25 % Schaden"] = "+1 bullet per shot, −25 % damage",
+	["+1 kreisende Klinge, die Kugeln abfängt"] = "+1 orbiting blade that blocks bullets",
+	["+10 % Laufgeschwindigkeit"] = "+10 % move speed",
+	["+15 % Schaden und dickere Kugeln"] = "+15 % damage and thicker bullets",
+	["+18 % Feuerrate"] = "+18 % fire rate",
+	["+20 % Kugeltempo, fliegt 38 % weiter"] = "+20 % bullet speed, flies 38 % farther",
+	["+25 maximale Lebenspunkte"] = "+25 max health",
+	["+3 Kugeln mit Streuung, −30 % Schaden je Kugel, −40 % Reichweite und Magazin"] = "+3 bullets with spread, −30 % damage per bullet, −40 % range and magazine",
+	["+3 Schrott pro Sekunde"] = "+3 scrap per second",
+	["+30 % Schuss pro Magazin"] = "+30 % rounds per magazine",
+	["+35 % Kugeltempo, dadurch mehr Reichweite"] = "+35 % bullet speed, so more range",
+	["+40 % Kugeltempo, +30 % Reichweite, −15 % Feuerrate"] = "+40 % bullet speed, +30 % range, −15 % fire rate",
+	["+40 % Schaden, −35 maximale Lebenspunkte"] = "+40 % damage, −35 max health",
+	["+5 Schuss pro Magazin"] = "+5 rounds per magazine",
+	["+55 Lebenspunkte, aber größer und langsamer"] = "+55 health, but bigger and slower",
+	["+7 % Laufgeschwindigkeit"] = "+7 % move speed",
+	["+70 % Schuss, aber langsamer nachladen"] = "+70 % rounds, but slower reload",
+	[", Flugzeit "] = ", flight time ",
+	[", Skin „"] = ", skin “",
+	[". Das nächste Prestige gibt es auf Level "] = ". The next prestige is available at level ",
+	["10 % weniger Schaden"] = "10 % less damage",
+	["10 Plätze, ein legendäres Teil und Juwelen sicher"] = "10 slots, one legendary item and gems guaranteed",
+	["100 Abschüsse"] = "100 kills",
+	["12.000 Münzen"] = "12,000 coins",
+	["15 % Chance auf doppelten Schaden"] = "15 % chance for double damage",
+	["18 % weniger Schaden, minimal langsamer"] = "18 % less damage, slightly slower",
+	["2 Mega-Kisten + 25 Juwelen"] = "2 Mega Boxes + 25 gems",
+	["26 % weniger Schaden, etwas langsamer"] = "26 % less damage, a bit slower",
+	["3 Große Kisten"] = "3 Big Boxes",
+	["3 Pass-Stufen sofort"] = "3 pass tiers instantly",
+	["35 % schneller nachladen"] = "35 % faster reload",
+	["5 Blechkisten + 3.000 Münzen"] = "5 Tin Boxes + 3,000 coins",
+	["500 Abschüsse"] = "500 kills",
+	["6 kleine Raketen – überlastet die Abwehr"] = "6 small rockets – overloads the defense",
+	["60 Juwelen + 1 Mega-Kiste"] = "60 gems + 1 Mega Box",
+	["8 % Chance, Gegner kurz zu lähmen"] = "8 % chance to stun enemies briefly",
+	["8 % Chance, einem Treffer auszuweichen"] = "8 % chance to dodge a hit",
+	["8 Schrotkugeln in enger Garbe. Aus nächster Nähe verheerend, mit jedem Meter schwächer."] = "8 pellets in a tight spread. Devastating at point-blank range, weaker with every metre.",
+	[": Skin „"] = ": skin “",
+	["AN"] = "ON",
+	["Abholen"] = "Claim",
+	["Abpraller"] = "Ricochet",
+	["Abschuss"] = "kill",
+	["Abschüsse"] = "Kills",
+	["Abschüsse in Folge, ohne selbst zu sterben"] = "kills in a row without dying",
+	["Abschüsse ×"] = "Kills ×",
+	["Abstand"] = "Gap",
+	["Adrenalin"] = "Adrenaline",
+	["Alle mit dem Blaster. Wer als Letzter steht, gewinnt die Runde. Nach jeder Runde wählt jeder eine Fähigkeit. 5 Rundensiege gewinnen."] = "Everyone with the Blaster. Last one standing wins the round. After each round everyone picks an ability. 5 round wins take the match.",
+	["Alles abholen"] = "Claim all",
+	["Amethystmantel"] = "Amethyst Mantle",
+	["An"] = "On",
+	["Angebote"] = "Offers",
+	["Angebote heute – jedes einmal pro Tag"] = "Today's offers – each once a day",
+	["Angelegt"] = "Attached",
+	["Anlegen"] = "Attach",
+	["Anzeige"] = "Display",
+	["Arena-Veteran"] = "Arena Veteran",
+	["Arsenal"] = "Arsenal",
+	["Atomsiedlung"] = "Atom Village",
+	["Aufgabe erledigt: "] = "Quest done: ",
+	["Aufgaben"] = "Quests",
+	["Aufsatz"] = "Attachment",
+	["Aufsätze"] = "Attachments",
+	["Aus"] = "Off",
+	["Aus der "] = "From the ",
+	["Ausgerüstet"] = "Equipped",
+	["Ausgerüstet:"] = "Equipped:",
+	["Ausgewichen"] = "Dodged",
+	["Ausgewählt"] = "Selected",
+	["Ausrüsten"] = "Equip",
+	["Ausweichchip"] = "Dodge Chip",
+	["Auswählen"] = "Select",
+	["B = Basis"] = "B = base",
+	["BASIS-MENÜ (B)"] = "BASE MENU (B)",
+	["BELIEBT"] = "POPULAR",
+	["BESTER WERT"] = "BEST VALUE",
+	["BLAU"] = "BLUE",
+	["BLITZ-GOTT!"] = "BLITZ GOD!",
+	["BLITZSERIE!"] = "BLITZ STREAK!",
+	["Basis-Menü"] = "Base menu",
+	["Basis-Schaden"] = "Base damage",
+	["Bauwerke"] = "buildings",
+	["Bauwerke zerstört"] = "Buildings destroyed",
+	["Belohnung:"] = "Reward:",
+	["Beste Serie"] = "Best streak",
+	["Beste Zombie-Welle"] = "Best zombie wave",
+	["Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld."] = "You only pay with coins and gems earned in the game – never with real money.",
+	["Billig und schnell"] = "Cheap and fast",
+	["Blau"] = "Blue",
+	["Blech-Pass"] = "Tin Pass",
+	["Blechbüchse"] = "Tin Can",
+	["Blechgott"] = "Tin God",
+	["Blechkiste"] = "Tin Box",
+	["Blitz"] = "Blitz",
+	["Blockt einen Treffer und lädt sich wieder auf"] = "Blocks a hit and recharges",
+	["Blume"] = "Flower",
+	["Bonbon"] = "Candy",
+	["Bot"] = "Bot",
+	["Bronze"] = "Bronze",
+	["Bronzeveteran"] = "Bronze Veteran",
+	["Bärenohren"] = "Bear Ears",
+	["Chrom"] = "Chrome",
+	["Chrom-Champion"] = "Chrome Champion",
+	["Code eingeben"] = "Enter code",
+	["Containerhafen"] = "Container Port",
+	["Cowboyhut"] = "Cowboy Hat",
+	["DREIFACH!"] = "TRIPLE!",
+	["DU"] = "YOU",
+	["Dachgarten"] = "Roof Garden",
+	["Daily-Code"] = "Daily code",
+	["Daily-Code eingelöst ✓"] = "Daily code redeemed ✓",
+	["Daily-Code eingelöst: +"] = "Daily code redeemed: +",
+	["Daily-Code heute:"] = "Daily code today:",
+	["Dampfhammer"] = "Steam Hammer",
+	["Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel"] = "The match is running. Close the menu with M or the button below.\nControls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard",
+	["Dasselbe mit Coins bezahlen"] = "Pay the same with coins",
+	["Dasselbe mit Juwelen bezahlen"] = "Pay the same with gems",
+	["Dein treuer Startblaster. Solide, aber nichts Besonderes."] = "Your trusty starter blaster. Solid, but nothing special.",
+	["Deine Basis"] = "Your base",
+	["Deine Kisten"] = "Your boxes",
+	["Den Daily-Code gibt es ab Level "] = "The daily code is available from level ",
+	["Den Daily-Code hast du heute schon eingelöst."] = "You have already redeemed the daily code today.",
+	["Den Pass+ hast du in dieser Saison schon."] = "You already have Pass+ this season.",
+	["Der Blaster hat keine Aufsätze."] = "The Blaster has no attachments.",
+	["Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Preise wie im Browser-Spiel."] = "The hat sits on your robot – the others see it in the match. Prices as in the browser game.",
+	["Diamant"] = "Diamond",
+	["Die nächsten Stufen"] = "The next tiers",
+	["Diese Reihe gehört zum Pass+."] = "This row belongs to Pass+.",
+	["Diese Waffe hast du schon"] = "You already have this weapon",
+	["Diesen Skin gibt es nur über das Prestige."] = "This skin is only available through prestige.",
+	["Dieses Angebot hast du heute schon gekauft."] = "You have already bought this offer today.",
+	["Dieses Match war zu kurz oder ohne Beteiligung – es gibt XP (+"] = "This match was too short or without participation – you get XP (+",
+	["Doppellauf"] = "Double Barrel",
+	["Doppelsprung und höhere Sprünge"] = "Double jump and higher jumps",
+	["Drachenglut"] = "Dragon Ember",
+	["Dreifachsprung"] = "Triple Jump",
+	["Du"] = "You",
+	["Du hast"] = "You have",
+	["Du hast die höchste Prestige-Stufe erreicht."] = "You have reached the highest prestige tier.",
+	["Du hast keine "] = "You have no ",
+	["Du hast schon die höchste Stufe."] = "You already have the highest tier.",
+	["Du nimmst 10 % weniger Schaden"] = "You take 10 % less damage",
+	["Du steigst mit der nächsten Runde ein."] = "You join with the next round.",
+	["Du steigst mit der nächsten Welle ein."] = "You join with the next wave.",
+	["Ducken"] = "Crouch",
+	["Durchschlag"] = "Pierce",
+	["E: Heilen – "] = "E: Heal – ",
+	["EMP trifft: Abwehr lahmgelegt"] = "EMP hit: defences disabled",
+	["EPISCH"] = "EPIC",
+	["Eigene"] = "Own",
+	["Ein Treffer reicht – für alle. Jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). Wer zuerst 25 hat, gewinnt."] = "One hit is enough – for everyone. Every life with a random weapon. Take down the leader to collect the bounty (+2). First to 25 wins.",
+	["Ein Treffer, fast ein Kill. Riesige Reichweite, aber langsam. Punktgenau nur beim Zielen."] = "One hit, almost a kill. Huge range, but slow. Pinpoint only when aiming.",
+	["Ein zusätzlicher Sprung in der Luft"] = "One extra jump in the air",
+	["Eine Rakete pro Ladung – explodiert beim Aufprall und erwischt auch, wer daneben steht."] = "One rocket per load – explodes on impact and also hits anyone standing nearby.",
+	["Eine Stufe kaufen"] = "Buy one tier",
+	["Einhorn"] = "Unicorn",
+	["Einlösen"] = "Redeem",
+	["Einmal pro Leben stehst du mit 40 % Leben wieder auf"] = "Once per life you get back up with 40 % health",
+	["Einsatzzeit"] = "Time played",
+	["Eis"] = "Ice",
+	["Eiscreme"] = "Ice Cream",
+	["Endspurt"] = "final rush",
+	["Energieschild"] = "Energy Shield",
+	["Eng"] = "Tight",
+	["Episch"] = "Epic",
+	["Erdbeere"] = "Strawberry",
+	["Erfolg"] = "Achievement",
+	["Erfolge"] = "Achievements",
+	["Erledige"] = "Defeat",
+	["Erledige 25 Gegner"] = "Defeat 25 enemies",
+	["Erledige 300 Gegner"] = "Defeat 300 enemies",
+	["Erledige 300 Zombies"] = "Defeat 300 zombies",
+	["Erledige 40 Zombies"] = "Defeat 40 zombies",
+	["Erledige einen Gegner"] = "Take out an enemy",
+	["Erreiche Gesamtlevel"] = "Reach total level",
+	["Erreiche Level 22"] = "Reach level 22",
+	["Erst bauen, dann ausbauen"] = "Build it first, then upgrade it",
+	["Erster Sieg"] = "First Win",
+	["Erstes Blech"] = "First Tin",
+	["Erweitertes Magazin"] = "Extended mag",
+	["Ewige Legende"] = "Eternal Legend",
+	["Ewiger Eisenkaiser"] = "Eternal Iron Emperor",
+	["Fadenkreuz"] = "Crosshair",
+	["Falscher Code"] = "Wrong code",
+	["Farbe"] = "Color",
+	["Feuer"] = "Fire",
+	["Feuerrate"] = "Fire rate",
+	["Flammenkrone"] = "Flame Crown",
+	["Form"] = "Shape",
+	["Fortschritt"] = "Progress",
+	["Frei: "] = "Free: ",
+	["Frostfestung"] = "Frost Fortress",
+	["Frostkaiser"] = "Frost Emperor",
+	["Frostmunition"] = "Frost Ammo",
+	["Funkturm"] = "Radio tower",
+	["Funkturm gehalten"] = "Radio tower held",
+	["Fähigkeit"] = "Ability",
+	["Für diese Saison freigeschaltet"] = "Unlocked for this season",
+	["GEWÖHNLICH"] = "COMMON",
+	["GROSS"] = "BIG",
+	["Galaxie"] = "Galaxy",
+	["Galaxie-Gladiator"] = "Galaxy Gladiator",
+	["Geburtstagstorte"] = "Birthday Cake",
+	["Gefechtshelm"] = "Combat helmet",
+	["Geister"] = "Ghosts",
+	["Geisterkugeln"] = "Ghost Bullets",
+	["Gekauft"] = "Bought",
+	["Gelähmt"] = "Stunned",
+	["Gemeinsam gegen Wellen von Schrott-Zombies. Punkte geben neue Waffen (Taste B)."] = "Together against waves of scrap zombies. Points buy new weapons (key B).",
+	["Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen."] = "Nothing is ready right now. Play matches and complete quests to move up.",
+	["Gesamtlevel "] = "Total level ",
+	["Geschenk"] = "Gift",
+	["Geschützturm"] = "Turret",
+	["Gewinne"] = "Win",
+	["Gewinne 10 Matches"] = "Win 10 matches",
+	["Gewinne 20 Matches"] = "Win 20 matches",
+	["Gewinne 3 Matches"] = "Win 3 matches",
+	["Gewinne 4 Matches Gun Game"] = "Win 4 Gun Game matches",
+	["Gewinne 4 Team-Deathmatches"] = "Win 4 Team Deathmatches",
+	["Gewinne 40 Runden in Klassik"] = "Win 40 rounds in Classic",
+	["Gewinne 5 Matches Blitz"] = "Win 5 Blitz matches",
+	["Gewinne 5 Matches Klassik"] = "Win 5 Classic matches",
+	["Gewinne 5 Matches gegen schwere Bots"] = "Win 5 matches against hard bots",
+	["Gewinne 50 Matches"] = "Win 50 matches",
+	["Gewinne 6 Runden in Klassik"] = "Win 6 rounds in Classic",
+	["Gewinne ein Deathmatch"] = "Win a Deathmatch",
+	["Gewinne ein Match"] = "Win a match",
+	["Gewinne ein Match Blitz"] = "Win a Blitz match",
+	["Gewinne ein Match Gun Game"] = "Win a Gun Game match",
+	["Gewinne ein Match Klassik"] = "Win a Classic match",
+	["Gewinne ein Match gegen schwere Bots"] = "Win a match against hard bots",
+	["Gewinne ein Team-Deathmatch"] = "Win a Team Deathmatch",
+	["Gewitter"] = "Thunderstorm",
+	["Gewöhnlich"] = "Common",
+	["Gezählt wird am Ende eines Matches. Ein Match zählt ab "] = "Progress is counted at the end of a match. A match counts from ",
+	["Gift"] = "Poison",
+	["Gilt für alle Bauwerke dieser Art, auch für später gebaute."] = "Applies to all buildings of this kind, including ones built later.",
+	["Glaskanone"] = "Glass Cannon",
+	["Glaskuppel"] = "Glass Dome",
+	["Gleich geht es weiter mit der Abstimmung …"] = "The vote starts in a moment …",
+	["Gletscher"] = "Glacier",
+	["Glitzer"] = "Glitter",
+	["Glutspur"] = "Ember Trail",
+	["Goldritter"] = "Gold Knight",
+	["Granate"] = "Grenade",
+	["Granatwerfer"] = "Grenade Launcher",
+	["Griff"] = "Grip",
+	["Groß"] = "Large",
+	["Große Kiste"] = "Big Box",
+	["Großes Magazin"] = "Big Magazine",
+	["Großkaliber"] = "Big Caliber",
+	["Großstadt"] = "Big City",
+	["Größe"] = "Size",
+	["HEILEN"] = "HEAL",
+	["Hasenohren"] = "Bunny Ears",
+	["Heiligenschein"] = "Halo",
+	["Heilt dich um 10 % deines Schadens"] = "Heals you for 10 % of your damage",
+	["Helm"] = "Helmet",
+	["Hochdrucklauf"] = "High-Pressure Barrel",
+	["Hochspannung"] = "High Voltage",
+	["Holo-Glitzer"] = "Holo Glitter",
+	["Holo-Visier"] = "Holo sight",
+	["Holzkiste"] = "Wooden Crate",
+	["Honigwabe"] = "Honeycomb",
+	["Hut abnehmen"] = "Take off hat",
+	["Hut „"] = "Hat “",
+	["Höchste Stufe"] = "Top tier",
+	["Höchste Stufe erreicht"] = "Highest tier reached",
+	["Höchstes Level"] = "Highest level",
+	["Hüte"] = "Hats",
+	["Im Blech-Pass liegt gerade nichts bereit."] = "Nothing is ready in the Tin Pass right now.",
+	["Im Stillstand reparierst du 3,5 Lebenspunkte pro Sekunde"] = "Standing still repairs 3.5 health per second",
+	["Im Team-Deathmatch trägt jeder zusätzlich seine Teamfarbe."] = "In Team Deathmatch everyone also wears their team colour.",
+	["Irokese"] = "Mohawk",
+	["Ja"] = "Yes",
+	["Jagdgewehr"] = "Hunting Rifle",
+	["Jeder 6. Schuss ist eine Riesenkugel mit dreifachem Schaden"] = "Every 6th shot is a giant bullet with triple damage",
+	["Jeder Abschuss gibt die nächste Waffe. Wer alle Stufen schafft, gewinnt."] = "Every kill gives you the next weapon. Whoever clears all tiers wins.",
+	["Jeder Abschuss repariert 30 Lebenspunkte"] = "Every kill repairs 30 health",
+	["Jeder gegen jeden"] = "Free for all",
+	["Jeder gegen jeden. Wer zuerst 20 Abschüsse hat, gewinnt."] = "Free for all. First to 20 kills wins.",
+	["Juwelen"] = "Gems",
+	["Juwelen-Truhe"] = "Gem Chest",
+	["KERN VON TEAM "] = "CORE OF TEAM ",
+	["KOPFGELD +2"] = "BOUNTY +2",
+	["KOPFSCHUSS – "] = "HEADSHOT – ",
+	["Kaktus"] = "Cactus",
+	["Kampfpanzer"] = "Battle armor",
+	["Kanonenkugel"] = "Cannonball",
+	["Katzenohren"] = "Cat Ears",
+	["Kaufen"] = "Buy",
+	["Kein Alarm beim Gegner, Abwehr sieht sie spät"] = "No alarm for the enemy, defenses spot it late",
+	["Kein Bauplatz frei"] = "No building site free",
+	["Kein Helm"] = "No helmet",
+	["Kein Schutz"] = "No protection",
+	["Keine"] = "None",
+	["Keine Weste"] = "No vest",
+	["Keine da"] = "None left",
+	["Kern +500 Leben (alle 30 s)"] = "Core +500 health (every 30 s)",
+	["Kern: "] = "Core: ",
+	["Kettenblitz"] = "Chain Lightning",
+	["Kimme & Korn"] = "Iron sights",
+	["Kirschgarten"] = "Cherry Garden",
+	["Kiste"] = "Box",
+	["Kiste gewonnen: "] = "Box won: ",
+	["Kisten"] = "Boxes",
+	["Kisten gibt es am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld."] = "You get boxes at the end of a match, in the Tin Pass, for quests and when levelling up. You only pay with coins and gems from the game – never with real money.",
+	["Kisten-Paket"] = "Box Bundle",
+	["Klassik"] = "Classic",
+	["Klaut je Gegner 50 % Schrott (bis 500)"] = "Steals 50 % scrap (max. 500 per enemy)",
+	["Klein"] = "Small",
+	["Kleiner"] = "Smaller",
+	["Kleiner und 20 % schneller, −20 Lebenspunkte"] = "Smaller and 20 % faster, −20 health",
+	["Kochmütze"] = "Chef's hat",
+	["Koloss"] = "Colossus",
+	["Kompensator"] = "Compensator",
+	["Kopfhörer"] = "Headphones",
+	["Kopfschüsse"] = "Headshots",
+	["Kopfschüsse ×"] = "Headshots ×",
+	["Kopftreffer machen +35 % Schaden"] = "Headshots deal +35 % damage",
+	["Kopftreffer machen nur noch +10 % Schaden"] = "Headshots only deal +10 % damage",
+	["Kosmischer Koloss"] = "Cosmic Colossus",
+	["Krabbler"] = "Crawler",
+	["Kreis"] = "Circle",
+	["Kreisel"] = "Spinner",
+	["Kreiselklingen"] = "Orbit Blades",
+	["Kristall"] = "Crystal",
+	["Kristallhöhle"] = "Crystal Cave",
+	["Krone"] = "Crown",
+	["Kugeln biegen leicht zu Gegnern vor dir ab"] = "Bullets curve slightly toward enemies ahead",
+	["Kugeln explodieren beim Aufprall"] = "Bullets explode on impact",
+	["Kugeln fliegen durch Wände, −30 % Schaden, je Wand −50 %"] = "Bullets fly through walls, −30 % damage, −50 % per wall",
+	["Kugeln fliegen durch einen Gegner hindurch"] = "Bullets pass through one enemy",
+	["Kugeln prallen 2× öfter von Wänden ab"] = "Bullets bounce off walls 2× more",
+	["Kugeln zerplatzen beim Aufprall in Splitter"] = "Bullets burst into shards on impact",
+	["Kupfer"] = "Copper",
+	["Kätzchen"] = "Kitten",
+	["LEGENDÄR"] = "LEGENDARY",
+	["Landet in der Basis: 3 Kampfroboter greifen an"] = "Lands in the base: 3 battle bots attack",
+	["Langer Lauf"] = "Long barrel",
+	["Laser"] = "Laser",
+	["Laserlegende"] = "Laser Legend",
+	["Lauf"] = "Barrel",
+	["Lavagrube"] = "Lava Pit",
+	["Lavalampe"] = "Lava Lamp",
+	["Leben"] = "Health",
+	["Leer – R zum Nachladen"] = "Empty – R to reload",
+	["Leertaste"] = "Space",
+	["Legendär"] = "Legendary",
+	["Legt Türme, Abwehr und Schild 12 s lahm"] = "Knocks out defenses and shield for 12 s",
+	["Legt alle 7 s eine Mine, die bei Gegnern hochgeht"] = "Drops a mine every 7 s that blows up on enemies",
+	["Leicht"] = "Easy",
+	["Leichte Weste"] = "Light vest",
+	["Leichtes Maschinengewehr: 60 Schuss Dauerfeuer – dafür schwer und langsam beim Nachladen."] = "Light machine gun: 60 rounds of sustained fire – but heavy and slow to reload.",
+	["Leichtgriff"] = "Light grip",
+	["Leise und unsichtbar auf der Minikarte, −8 % Schaden"] = "Quiet and invisible on the minimap, −8 % damage",
+	["Leistung"] = "Performance",
+	["Letzter Knall"] = "Last Blast",
+	["Letztes Aufbäumen"] = "Last Stand",
+	["Leuchtring"] = "Glow Ring",
+	["Lichtgeschwindigkeit"] = "Light Speed",
+	["Links"] = "Left",
+	["MENÜ"] = "MENU",
+	["Mache 6.000 Schaden"] = "Deal 6,000 damage",
+	["Mache 80.000 Schaden"] = "Deal 80,000 damage",
+	["Magazin"] = "Magazine",
+	["Magmariss"] = "Magma Crack",
+	["Marienkäfer"] = "Ladybug",
+	["Maschinenpistole: extrem hohe Feuerrate, stark auf kurze Distanz."] = "Submachine gun: extremely high fire rate, strong at close range.",
+	["Match läuft"] = "match running",
+	["Match vorbei"] = "Match over",
+	["Matches"] = "Matches",
+	["Matches gegen schwere Bots"] = "matches against hard bots",
+	["Matches online mit echten Mitspielern"] = "matches online with real players",
+	["Matchsieg"] = "Match win",
+	["Maus"] = "Mouse",
+	["Medaille"] = "medal",
+	["Medaillen"] = "Medals",
+	["Mega-Deal"] = "Mega Deal",
+	["Mega-Kiste"] = "Mega Box",
+	["Mehr geht nicht"] = "That is the maximum",
+	["Menü"] = "Menu",
+	["Min"] = "min",
+	["Minenleger"] = "Mine Layer",
+	["Mini-Rakete"] = "Mini Rocket",
+	["Minuten"] = "minutes",
+	["Mit einem Klick alles abholen"] = "Claim everything with one click",
+	["Mitspieler"] = "teammate",
+	["Mittel"] = "Medium",
+	["Modus"] = "Mode",
+	["Mondbasis"] = "Moon Base",
+	["Morgen gibt es einen neuen."] = "New one tomorrow.",
+	["Münz-Sack"] = "Coin Sack",
+	["Münzen"] = "Coins",
+	["NUR HEUTE"] = "TODAY ONLY",
+	["Nach einem Abschuss 3 s lang schneller laufen und feuern"] = "Run and shoot faster for 3 s after a kill",
+	["Nachladen"] = "Reload",
+	["Nachladen 30 % schneller"] = "Reload 30 % faster",
+	["Nachladen …"] = "Reloading …",
+	["Neon-Distrikt"] = "Neon District",
+	["Neon-Nomade"] = "Neon Nomad",
+	["Neonkreuzung"] = "Neon Crossing",
+	["Neuer Rang:"] = "New rank:",
+	["Niemand"] = "Nobody",
+	["Noch"] = "Need",
+	["Noch nicht wieder bereit"] = "Not ready again yet",
+	["Nordlicht"] = "Northern Lights",
+	["Normal"] = "Normal",
+	["Nur als Belohnung für Prestige "] = "Only as a reward for prestige ",
+	["Nur im Raketenkrieg."] = "Only in Rocket War.",
+	["Nächste"] = "Next",
+	["Nächstes Match in "] = "Next match in ",
+	["Ohne"] = "None",
+	["Ohne Hut"] = "No hat",
+	["Ozean"] = "Ocean",
+	["PHÖNIX!"] = "PHOENIX!",
+	["Panzer"] = "Armor",
+	["Panzerplatten"] = "Armor Plates",
+	["Partyhut"] = "Party Hat",
+	["Pass+ freigeschaltet – die zweite Reihe gehört jetzt dir."] = "Pass+ unlocked – the second row is yours now.",
+	["Pass+ freischalten"] = "Unlock Pass+",
+	["Pass-Booster"] = "Pass Booster",
+	["Pass-Chrom"] = "Pass Chrome",
+	["Pass-Punkte"] = "pass points",
+	["Pause"] = "Pause",
+	["Phönix"] = "Phoenix",
+	["Pilz"] = "Mushroom",
+	["Piratenhut"] = "Pirate Hat",
+	["Plasma-Pirat"] = "Plasma Pirate",
+	["Plasmakern"] = "Plasma Core",
+	["Platin"] = "Platinum",
+	["Platz"] = "Place",
+	["Polarlicht"] = "Aurora",
+	["Polarstation"] = "Polar Station",
+	["Prestige gibt es erst auf Level "] = "Prestige is only available at level ",
+	["Prestige starten"] = "Start prestige",
+	["Profil"] = "Profile",
+	["Präzises Sturmgewehr. Schnell, genau und gut kontrollierbar."] = "Precise assault rifle. Fast, accurate and easy to control.",
+	["Pump-Schrotflinte"] = "Pump Shotgun",
+	["Punkt"] = "Dot",
+	["Punkte"] = "Points",
+	["Quanten-Kommandant"] = "Quantum Commander",
+	["ROT"] = "RED",
+	["RUNDE"] = "ROUND",
+	["Raketen"] = "Rockets",
+	["Raketen abgefangen"] = "Rockets intercepted",
+	["Raketen gestartet"] = "Rockets launched",
+	["Raketen – Ziel: Basis von Team "] = "Rockets – target: base of Team ",
+	["Raketenabwehr"] = "Rocket defense",
+	["Raketenfeld"] = "Rocket Field",
+	["Raketenkrieg"] = "Rocket War",
+	["Raketenstiefel"] = "Rocket Boots",
+	["Raketenwerfer"] = "Rocket Launcher",
+	["Rang"] = "Rank",
+	["Rechts"] = "Right",
+	["Regenbogen"] = "Rainbow",
+	["Reichweite"] = "Range",
+	["Reparatur"] = "Repair",
+	["Repariert 1,2 Lebenspunkte pro Sekunde"] = "Repairs 1.2 health per second",
+	["Repetierer mit Holzschaft: fast so stark wie das Scharfschützengewehr, aber schneller durchgeladen."] = "Bolt-action rifle with a wooden stock: almost as strong as the sniper rifle, but quicker to cycle.",
+	["Riesige Explosion, wenn du fällst"] = "Huge explosion when you go down",
+	["Riesige Pistole: wenige Schüsse, aber jeder sitzt richtig."] = "Huge pistol: few shots, but every one counts.",
+	["Riesige Sprengkraft – großer Alarm"] = "Huge blast – big alarm",
+	["Robo-Kapsel"] = "Robo Pod",
+	["Roboter"] = "Robot",
+	["Roboter-Skins (Farbe deines Roboters)"] = "Robot skins (colour of your robot)",
+	["Rot"] = "Red",
+	["Rot gegen Blau"] = "Red vs. Blue",
+	["Rot gegen Blau, jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss."] = "Red against Blue, each team has a base. Earn scrap, build defences (key B) and fire rockets at the enemy core. When a core falls, it is over.",
+	["Rot gegen Blau. Das Team mit 30 Abschüssen gewinnt."] = "Red against Blue. The team with 30 kills wins.",
+	["Rotpunkt"] = "Red dot",
+	["Rubinfürst"] = "Ruby Lord",
+	["Ruhepuls"] = "Resting Pulse",
+	["Runde"] = "Round",
+	["Runden"] = "Rounds",
+	["Rundensiege"] = "Round wins",
+	["Rundensiege ×"] = "Round wins ×",
+	["Rutschen"] = "Slide",
+	["Rückstoß"] = "Knockback",
+	["SCHROTT"] = "SCRAP",
+	["SELTEN"] = "RARE",
+	["STARTSCHUTZ – endet beim ersten Schuss"] = "SPAWN PROTECTION – ends with your first shot",
+	["Saison"] = "Season",
+	["Saison-Gold"] = "Season Gold",
+	["Sanitäter"] = "Medic",
+	["Saphirkern"] = "Sapphire Core",
+	["Schach"] = "Chess",
+	["Schachbrett"] = "Checkerboard",
+	["Schaden"] = "Damage",
+	["Schalldämpfer"] = "Silencer",
+	["Schaltkreis"] = "Circuit",
+	["Scharfschütze"] = "Sharpshooter",
+	["Scharfschützengewehr"] = "Sniper Rifle",
+	["Schießen"] = "Shoot",
+	["Schießt anfliegende Raketen ab"] = "Shoots down incoming rockets",
+	["Schießt auf Gegner in der Nähe"] = "Shoots at nearby enemies",
+	["Schild um den Kern, lädt sich wieder auf"] = "Shield around the core, recharges",
+	["Schildgenerator"] = "Shield generator",
+	["Schleife"] = "Bow",
+	["Schließen"] = "Close",
+	["Schlurfer"] = "Shambler",
+	["Schnell"] = "Fast",
+	["Schnelle, handliche Pistole. Leicht, du bist flinker unterwegs."] = "Fast, handy pistol. Light, so you move quicker.",
+	["Schneller voran"] = "Get ahead faster",
+	["Schnellfeuer"] = "Rapid Fire",
+	["Schnelllader"] = "Quick Loader",
+	["Schnellmagazin"] = "Quick mag",
+	["Schockkugeln"] = "Shock Bullets",
+	["Schokolade"] = "Chocolate",
+	["Schraubenschläger"] = "Screw Slugger",
+	["Schrotflinte"] = "Shotgun",
+	["Schrott"] = "scrap",
+	["Schrottkönig"] = "Scrap King",
+	["Schrottplatz"] = "Scrapyard",
+	["Schrottpresse"] = "Scrap Press",
+	["Schuss/s"] = "shots/s",
+	["Schwachstelle"] = "Weak Spot",
+	["Schwarm"] = "Swarm",
+	["Schwarzes Loch"] = "Black Hole",
+	["Schwer"] = "Hard",
+	["Schwere Weste"] = "Heavy vest",
+	["Schwerer Sprengkopf"] = "Heavy warhead",
+	["Selbstreparatur"] = "Self-Repair",
+	["Selten"] = "Rare",
+	["Seriensieger"] = "Serial Winner",
+	["Setzt die Basis 10 s in Brand"] = "Sets the base on fire for 10 s",
+	["Shop"] = "Shop",
+	["Sichtfeld"] = "Field of view",
+	["Sieg"] = "Win",
+	["Siege"] = "Wins",
+	["Silber"] = "Silver",
+	["Silberwache"] = "Silver Warden",
+	["Skin „"] = "Skin “",
+	["Skins"] = "Skins",
+	["Smaragd"] = "Emerald",
+	["Smaragdgarde"] = "Emerald Guard",
+	["Spatz"] = "Sparrow",
+	["Speichern"] = "Save",
+	["Spielart"] = "Game mode",
+	["Spielarten"] = "Game modes",
+	["Spiele"] = "Play",
+	["Spiele 10 Matches"] = "Play 10 matches",
+	["Spiele 15 Matches"] = "Play 15 matches",
+	["Spiele 3 Matches"] = "Play 3 matches",
+	["Spiele 4 Matches Gun Game"] = "Play 4 Gun Game matches",
+	["Spiele 5 Matches"] = "Play 5 matches",
+	["Spiele 5 Matches Blitz"] = "Play 5 Blitz matches",
+	["Spiele 5 Matches Klassik"] = "Play 5 Classic matches",
+	["Spiele 5 Matches online mit echten Mitspielern"] = "Play 5 online matches with real players",
+	["Spiele 5 Partien Zombies"] = "Play 5 games of Zombies",
+	["Spiele 5 Team-Deathmatches"] = "Play 5 Team Deathmatches",
+	["Spiele 50 Matches"] = "Play 50 matches",
+	["Spiele ein Deathmatch"] = "Play a Deathmatch",
+	["Spiele ein Match Blitz"] = "Play a Blitz match",
+	["Spiele ein Match Gun Game"] = "Play a Gun Game match",
+	["Spiele ein Match Klassik"] = "Play a Classic match",
+	["Spiele ein Match online mit echten Mitspielern"] = "Play an online match with real players",
+	["Spiele ein Team-Deathmatch"] = "Play a Team Deathmatch",
+	["Spiele eine Partie Zombies"] = "Play a game of Zombies",
+	["Spielen"] = "Play",
+	["Spieler"] = "Players",
+	["Spielzeit"] = "Match time",
+	["Splitter"] = "Shrapnel",
+	["Sprache"] = "Language",
+	["Sprache: Deutsch"] = "Language: German",
+	["Sprenggeschosse"] = "Explosive Rounds",
+	["Springt sofort auf Stufe "] = "Jumps straight to tier ",
+	["Sprinten"] = "Sprint",
+	["Sprinten ist 25 % schneller"] = "Sprinting is 25 % faster",
+	["Sprungfedern"] = "Jump Springs",
+	["Spuren"] = "Trails",
+	["Stachelkrone"] = "Spike Crown",
+	["Stachelpanzer"] = "Spike Armor",
+	["Stahlhaut"] = "Steel Skin",
+	["Stammgast"] = "Regular",
+	["Standard"] = "Standard",
+	["Start"] = "Start",
+	["Start-Schrott"] = "Starting scrap",
+	["Starter-Bündel"] = "Starter Bundle",
+	["Sternbild"] = "Constellation",
+	["Steuerung"] = "Controls",
+	["Stirnband"] = "Headband",
+	["Stufe"] = "Tier",
+	["Sturmgewehr mit viel Wucht. Streut etwas, macht aber ordentlich Schaden."] = "Assault rifle with lots of punch. Spreads a bit, but hits hard.",
+	["Sturmschmied"] = "Storm Smith",
+	["Supernova-Wächter"] = "Supernova Warden",
+	["Säurekugeln"] = "Acid Bullets",
+	["Tag"] = "day",
+	["Tage"] = "days",
+	["Tagesaufgabe"] = "Daily quest",
+	["Tagesaufgaben"] = "Daily quests",
+	["Tagesaufgaben – neue um 0 Uhr (Weltzeit)"] = "Daily quests – new ones at 0:00 (UTC)",
+	["Tarnfleck"] = "Camo",
+	["Tarnkappe"] = "Stealth",
+	["Team Blau"] = "Team Blue",
+	["Team Rot"] = "Team Red",
+	["Team-Deathmatch"] = "Team Deathmatch",
+	["Teile"] = "items",
+	["Tempelhof"] = "Temple Court",
+	["Tempelruinen"] = "Temple Ruins",
+	["Teufelshörner"] = "Devil Horns",
+	["Titan-Kiste"] = "Titan Box",
+	["Titan-Kiste gekauft."] = "Titan Box bought.",
+	["Titan-Kiste kaufen"] = "Buy Titan Box",
+	["Titanenbrecher"] = "Titan Breaker",
+	["Titel"] = "Track",
+	["Ton"] = "Sound",
+	["Treffer bremsen Gegner 1,5 s um 40 %"] = "Hits slow enemies by 40 % for 1.5 s",
+	["Treffer geben 10 Punkte, Abschüsse 60 (Kopfschuss 100)."] = "Hits give 10 points, kills 60 (headshot 100).",
+	["Treffer schleudern Gegner zurück"] = "Hits knock enemies back",
+	["Treffer springen auf einen zweiten Gegner über"] = "Hits jump to a second enemy",
+	["Treffer ätzen 3 s lang nach"] = "Hits burn with acid for 3 s",
+	["Treffsicherer: −25 % Streuung"] = "More accurate: −25 % spread",
+	["Trommelmagazin"] = "Drum mag",
+	["Turbo-Toaster"] = "Turbo Toaster",
+	["Turbobeine"] = "Turbo Legs",
+	["Turmarena"] = "Tower Arena",
+	["Tänze"] = "Dances",
+	["Tür"] = "Door",
+	["UNAUFHALTBAR!"] = "UNSTOPPABLE!",
+	["UNGEWÖHNLICH"] = "UNCOMMON",
+	["Umschalten"] = "Toggle",
+	["Unentschieden"] = "Draw",
+	["Ungewöhnlich"] = "Uncommon",
+	["Unsichtbar"] = "Invisible",
+	["Unter 30 % Leben machst du 35 % mehr Schaden"] = "Below 30 % health you deal 35 % more damage",
+	["Vampirkern"] = "Vampire Core",
+	["Verbinde mit dem Server …"] = "Connecting to the server …",
+	["Verteidigung"] = "Defense",
+	["Verteile"] = "Deal",
+	["Verteile 10.000 Schaden"] = "Deal 10,000 damage",
+	["Visier"] = "Sight",
+	["Vordergriff"] = "Foregrip",
+	["Vulkankrater"] = "Volcano Crater",
+	["Waffe"] = "Weapon",
+	["Waffen"] = "Weapons",
+	["Waffen kaufen – du hast "] = "Buy weapons – you have ",
+	["Waffenskin"] = "Weapon skin",
+	["Waffenskins"] = "Weapon skins",
+	["Wassermelone"] = "Watermelon",
+	["Weihnachtsmütze"] = "Santa hat",
+	["Welle "] = "Wave ",
+	["Werkhalle"] = "Factory Hall",
+	["Weste"] = "Vest",
+	["Wikingerhelm"] = "Viking Helmet",
+	["Winzling"] = "Tiny",
+	["Wirft 20 % des erlittenen Schadens zurück"] = "Reflects 20 % of damage taken",
+	["Wirft automatisch Granaten auf Gegner"] = "Automatically throws grenades at enemies",
+	["Wirklich? Nochmal"] = "Really? Again",
+	["Woche"] = "Week",
+	["Woche:"] = "Week:",
+	["Wochenaufgabe"] = "Weekly quest",
+	["Wochenaufgaben"] = "Weekly quests",
+	["Wochenaufgaben – neue am Montag"] = "Weekly quests – new ones on Monday",
+	["Wolken"] = "Clouds",
+	["WÄHLE EINE FÄHIGKEIT  ·  noch "] = "CHOOSE AN ABILITY  ·  ",
+	["Wüstenfort"] = "Desert Fort",
+	["ZERSTÖRT"] = "DESTROYED",
+	["Zahnradkrieger"] = "Gear Warrior",
+	["Zauberhut"] = "Wizard Hat",
+	["Ziel"] = "Goal",
+	["Ziel:"] = "Goal:",
+	["Zielen"] = "Aim",
+	["Zielfernrohr"] = "Scope",
+	["Zielsuchkopf"] = "Homing Head",
+	["Zombie-Abschüsse"] = "Zombie kills",
+	["Zombie-Jäger"] = "Zombie hunter",
+	["Zombie-Runde"] = "Zombie round",
+	["Zombie-Runden in einer Partie"] = "zombie rounds in one game",
+	["Zombies übrig: "] = "Zombies left: ",
+	["Zombies:"] = "Zombies:",
+	["Zu wenig "] = "Not enough ",
+	["Zu wenig Coins ("] = "Not enough coins (",
+	["Zu wenig Juwelen ("] = "Not enough gems (",
+	["Zu wenig Punkte"] = "Not enough points",
+	["Zu wenig Schrott"] = "Not enough scrap",
+	["Zuckerwatte"] = "Cotton Candy",
+	["Zufall"] = "Random",
+	["Zurück"] = "Back",
+	["Zurück auf Level 1. Dafür: "] = "Back to level 1. In return: ",
+	["Zurück ins Match"] = "Back to the match",
+	["Zweite Reihe mit größeren Belohnungen, gilt für diese Saison"] = "Second row with bigger rewards, valid for this season",
+	["Zwielicht"] = "Twilight",
+	["Zylinder"] = "Top Hat",
+	["Zünder"] = "Detonator",
+	["ab Level"] = "from level",
+	["abgefangen"] = "intercepted",
+	["aktiv"] = "active",
+	["am"] = "on",
+	["ausgewählt"] = "selected",
+	["bereit"] = "ready",
+	["erreicht"] = "reached",
+	["erreicht!"] = "reached!",
+	["ersetzt"] = "replaces",
+	["fehlen"] = "missing",
+	["gebaut"] = "built",
+	["gegen"] = "vs",
+	["geschafft"] = "done",
+	["gestartet"] = "launched",
+	["gewinnt"] = "wins",
+	["in Folge"] = "in a row",
+	["kaufen"] = "buy",
+	["kein Platz"] = "no room",
+	["keine"] = "none",
+	["nehmen"] = "take",
+	["noch"] = "",
+	["nächste Stufe"] = "next tier",
+	["oder"] = "or",
+	["voll"] = "full",
+	["von"] = "of",
+	["vor"] = "",
+	["vorher"] = "before",
+	["wartet"] = "is waiting",
+	["Änderungen gelten ab deinem nächsten Leben."] = "Changes apply from your next life.",
+	["Öffnen"] = "Open",
+	["×2 WERT"] = "×2 VALUE",
+	["Überlebte Runden ×"] = "Rounds survived ×",
+	["Überstehe"] = "Survive",
+	["Überstehe 8 Zombie-Runden in einer Partie"] = "Survive 8 zombie rounds in one game",
+	["Überstehe in 3 Partien 8 Zombie-Runden"] = "Survive 8 Zombie rounds in 3 games",
+	["öffnen"] = "open",
+	["“"] = "”",
+	["“ gekauft."] = "” bought.",
+	["“ geschenkt"] = "” as a gift",
+	["„"] = "“",
+	["−20 % Streuung"] = "−20 % spread",
+	["−30 % Streuung"] = "−30 % spread",
+	["−30 % Streuung, roter Laserpunkt"] = "−30 % spread, red laser dot",
+	["−40 % Streuung"] = "−40 % spread",
+	["−60 % Streuung, +25 % Reichweite, etwas langsamer"] = "−60 % spread, +25 % range, a bit slower",
+	["✓ erledigt"] = "✓ done",
+} :: { [string]: string }
+return M
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="18">
+        <Properties>
+          <string name="Name">Sprache</string>
+          <string name="Source"><![CDATA[--!strict
+-- Englisch zusätzlich zu Deutsch (seit R-0.8). Alle Texte im Code sind deutsch; ist Englisch gewählt, ersetzt t() darin jede bekannte
+-- deutsche Wendung – wie im Browser-Spiel (dort `tr`): längste Wendung zuerst, nur an Wortgrenzen. Die Tabelle steht in SprachDaten.luau.
+local SD = require(script.Parent.SprachDaten)
+
+local S = {}
+S.sprache = "de"
+S.SPRACHEN = { "de", "en" }
+
+local index: { [number]: { string } }? = nil
+local cache: { [string]: string } = {}
+local cacheZahl = 0
+
+local function bauen(): { [number]: { string } }
+	local ix: { [number]: { string } } = {}
+	for k in SD.EN do
+		if k ~= "" then
+			local b = string.byte(k)
+			ix[b] = ix[b] or {}
+			table.insert(ix[b], k)
+		end
+	end
+	for _, l in ix do
+		table.sort(l, function(a: string, b: string): boolean
+			return if #a ~= #b then #a > #b else a < b
+		end)
+	end
+	return ix
+end
+
+-- Zeichen, das an der Byte-Stelle i beginnt: Buchstabe? (ASCII oder lateinische Sonderbuchstaben wie ä, ß, é – nicht „–“, „·“, „…“)
+local function buchstabeAb(s: string, i: number): boolean
+	local b = string.byte(s, i)
+	if not b then return false end
+	if b < 128 then return (b >= 65 and b <= 90) or (b >= 97 and b <= 122) end
+	if b >= 0xC3 and b <= 0xC9 then
+		local c = string.byte(s, i + 1) or 0
+		return not (b == 0xC3 and (c == 0x97 or c == 0xB7)) -- × und ÷ sind keine Buchstaben
+	end
+	return false
+end
+
+-- Zeichen, das an der Byte-Stelle i endet: Buchstabe oder Ziffer?
+local function wortVor(s: string, i: number): boolean
+	local b = string.byte(s, i)
+	if not b then return false end
+	if b < 128 then return (b >= 48 and b <= 57) or (b >= 65 and b <= 90) or (b >= 97 and b <= 122) end
+	local a = i
+	while a > 1 and b >= 0x80 and b < 0xC0 do
+		a -= 1
+		b = string.byte(s, a)
+	end
+	return buchstabeAb(s, a)
+end
+
+local endet: { [string]: boolean } = {}
+local function endetMitBuchstabe(k: string): boolean
+	local e = endet[k]
+	if e == nil then
+		local b = string.byte(k, #k)
+		e = wortVor(k, #k) and not (b >= 48 and b <= 57)
+		endet[k] = e
+	end
+	return e
+end
+
+local function hatBuchstaben(s: string): boolean
+	return string.find(s, "[A-Za-z\128-\255]") ~= nil
+end
+
+-- 1.500 → 1,500 (nur Tausenderpunkte: Punkt zwischen Ziffer und genau drei Ziffern)
+local function zahlen(s: string): string
+	if not string.find(s, "%d%.%d%d%d") then return s end
+	-- von hinten nach vorn, damit auch 10.000.000 ganz umgestellt wird
+	local aus, n = s, 1
+	while n > 0 do
+		aus, n = string.gsub(aus, "(%d)%.(%d%d%d)%f[^%d.]", "%1,%2")
+	end
+	return aus
+end
+
+function S.uebersetzen(s: string): string
+	if not hatBuchstaben(s) then return zahlen(s) end
+	local ix = index or bauen()
+	index = ix
+	local teile: { string } = {}
+	local i, n, roh = 1, #s, 1
+	while i <= n do
+		local l = ix[string.byte(s, i)]
+		local treffer: string? = nil
+		-- Wendungen, die mit einem Buchstaben oder einer Ziffer beginnen, gelten nur am Wortanfang (" nötig" darf direkt hinter einer Zahl stehen)
+		local b = string.byte(s, i)
+		if l and not (wortVor(s, i - 1) and ((b >= 48 and b <= 57) or buchstabeAb(s, i))) then
+			for _, k in l do
+				-- hinter einer Wendung, die mit einem Buchstaben endet, darf kein Buchstabe folgen ("Hut „" darf direkt vor einem Namen stehen)
+				if string.sub(s, i, i + #k - 1) == k and not (buchstabeAb(s, i + #k) and endetMitBuchstabe(k)) then
+					treffer = k
+					break
+				end
+			end
+		end
+		if treffer then
+			if roh < i then table.insert(teile, string.sub(s, roh, i - 1)) end
+			table.insert(teile, SD.EN[treffer])
+			i += #treffer
+			roh = i
+		else
+			i += 1
+		end
+	end
+	if roh == 1 then return zahlen(s) end
+	if roh <= n then table.insert(teile, string.sub(s, roh)) end
+	return zahlen(table.concat(teile))
+end
+
+-- Text in der gewählten Sprache
+function S.t(s: string): string
+	if S.sprache ~= "en" or s == "" then return s end
+	local r = cache[s]
+	if r then return r end
+	r = S.uebersetzen(s)
+	if cacheZahl > 4000 then
+		cache = {}
+		cacheZahl = 0
+	end
+	cache[s] = r
+	cacheZahl += 1
+	return r
+end
+
+function S.setzen(sprache: string)
+	S.sprache = if sprache == "en" then "en" else "de"
+end
+
+-- Sprache aus der Roblox-Einstellung des Spielers ("de-de" → Deutsch, alles andere Englisch)
+function S.ausGebiet(gebiet: string?): string
+	return if type(gebiet) == "string" and string.sub(string.lower(gebiet), 1, 2) == "de" then "de" else "en"
+end
+
+return S
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="19">
+      <Properties>
+        <string name="Name">Toene</string>
+      </Properties>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="17">
+  <Item class="ServerScriptService" referent="20">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="18">
+    <Item class="Folder" referent="21">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Kampf</string>
           <string name="Source"><![CDATA[--!strict
@@ -3548,7 +4492,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Karten</string>
           <string name="Source"><![CDATA[-- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
@@ -4076,7 +5020,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="21">
+      <Item class="Script" referent="24">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -4097,7 +5041,7 @@ local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-0.7 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-0.8 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -4743,7 +5687,7 @@ print("[Blechduell] Server gestartet – " .. VERSION)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Raketen</string>
           <string name="Source"><![CDATA[--!strict
@@ -5921,7 +6865,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Spielstand</string>
           <string name="Source"><![CDATA[--!nolint ImplicitReturn
@@ -5956,7 +6900,7 @@ local function neu()
 		wf = { blaster = true }, -- gekaufte Waffen
 		auf = {}, -- gekaufte Aufsätze: auf[Waffen-id][Platz] = {Stufe=true}
 		wp = { 1, 0, 0, 0, 0, 0, 0 }, -- gewählt: Waffe, Visier, Lauf, Magazin, Griff, Weste, Helm
-		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0,
+		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0 },
 		ach = {}, dly = -1,
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
@@ -5989,6 +6933,7 @@ local function flicken(p: any)
 	p.gems = math.max(0, math.floor(p.gems))
 	p.wf.blaster = true
 	p.skins["0"] = true
+	if p.sprache ~= "de" and p.sprache ~= "en" then p.sprache = "" end
 	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
 	p.coins = math.max(0, math.floor(p.coins))
 	p.xp = math.max(0, math.floor(p.xp))
@@ -6166,7 +7111,7 @@ function S.senden(sp: Player)
 	end
 	Netz.holen("Profil"):FireClient(sp, {
 		coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
-		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, st = p.st, ach = p.ach,
+		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		boxes = p.boxes, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
@@ -6369,6 +7314,11 @@ function AKTION.hut(sp: any, p: any, i: any)
 	p.hut = i
 end
 
+-- Sprache (R-0.8): nur gemerkt, damit sie beim nächsten Besuch wieder gilt. Übersetzt wird beim Spieler.
+function AKTION.sprache(_sp: any, p: any, s: any)
+	if s == "de" or s == "en" then p.sprache = s end
+end
+
 -- ---------- Kisten ----------
 function AKTION.kiste(sp: any, p: any, art: any)
 	local T = type(art) == "string" and FD.KISTEN[art]
@@ -6563,22 +7513,22 @@ return S
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="24">
+  <Item class="StarterPlayer" referent="27">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
       <token name="CameraMode">1</token>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="25">
+    <Item class="StarterPlayerScripts" referent="28">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="26">
+      <Item class="Folder" referent="29">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="27">
+        <Item class="ModuleScript" referent="30">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -6594,9 +7544,13 @@ local P: any = require(RS.Shared.PerkDaten)
 local RD: any = require(RS.Shared.RaketenDaten)
 local F = require(RS.Shared.Fortschritt)
 local MD = require(RS.Shared.ModellDaten)
+local Text = require(script.Parent.Text)
+local Sprache = require(RS.Shared.Sprache)
 local FD: any = F.D
 
 local G = {}
+-- string.upper kennt keine Umlaute: die Seltenheiten der Fähigkeiten deshalb von Hand
+local SELTEN_GROSS: { [string]: string } = { ["Gewöhnlich"] = "GEWÖHNLICH", ["Ungewöhnlich"] = "UNGEWÖHNLICH", ["Legendär"] = "LEGENDÄR" }
 local Aktion = Netz.holen("Aktion")
 local spieler = Players.LocalPlayer
 
@@ -6957,9 +7911,10 @@ local function ueberschrift(nr: number, t: string)
 	ordnung(l, nr)
 end
 
-local function absatz(nr: number, t: string, farbe: Color3?)
+local function absatz(nr: number, t: string, farbe: Color3?): TextLabel
 	local l = text(inhalt, t, 15, farbe or GRAU, false)
 	ordnung(l, nr)
+	return l
 end
 
 local seiten: { [string]: () -> () } = {}
@@ -6983,7 +7938,7 @@ function seiten.spielen()
 	end
 	local e = s.ergebnis
 	if s.phase == "ende" or (e and s.phase == "pause") then
-		ueberschrift(1, if s.sieger then "Match vorbei – " .. s.sieger .. (if s.modus == "zm" then "" else " gewinnt") else "Match vorbei")
+		ueberschrift(1, if s.sieger then "Match vorbei – " .. s.sieger .. (if s.modus == "zm" or s.sieger == "Unentschieden" then "" else " gewinnt") else "Match vorbei")
 		if e then
 			local teile = {}
 			for _, t in e.teile do table.insert(teile, t[1] .. "  +" .. t[2]) end
@@ -7303,9 +8258,12 @@ function seiten.code()
 		absatz(2, "Daily-Code eingelöst ✓  Morgen gibt es einen neuen.", GRUEN)
 		return
 	end
-	absatz(2, "Daily-Code heute: " .. tostring(p.daily) .. "   (einmal pro Tag, " .. zahl(R.DAILY_COINS) .. " Coins)", WEISS)
+	-- Das Code-Wort selbst darf nie übersetzt werden (man tippt es ab): fester Text, nur der Rest in der gewählten Sprache
+	local zeileCode = absatz(2, "", WEISS)
+	zeileCode:SetAttribute("Fest", true)
+	zeileCode.Text = Sprache.t("Daily-Code heute: ") .. tostring(p.daily) .. Sprache.t("   (einmal pro Tag, " .. zahl(R.DAILY_COINS) .. " Coins)")
 	local z = zeile(3, 48)
-	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = "", PlaceholderText = "Code eingeben", TextSize = 17, Font = FETT,
+	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = "", PlaceholderText = Sprache.t("Code eingeben"), TextSize = 17, Font = FETT,
 		TextColor3 = WEISS, ClearTextOnFocus = false, ZIndex = 13 }, z)
 	rund(feld, 6)
 	local b = knopf(z, "Einlösen", GELB, function() Aktion:FireServer("code", feld.Text) end)
@@ -7402,8 +8360,8 @@ for i, r in REITER do
 		G.reiter = r[1]
 		zeichnen()
 	end)
-	-- Acht Reiter und „Schließen“ teilen sich die Breite; die Schrift wird kleiner, wenn der Platz knapp ist (Handy)
-	b.Size = UDim2.new(1 / (#REITER + 1), -6, 0, 34)
+	-- Acht Reiter, die Sprache und „Schließen“ teilen sich die Breite; die Schrift wird kleiner, wenn der Platz knapp ist (Handy)
+	b.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
 	b.TextScaled = true
 	neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, b)
 	neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, b)
@@ -7411,8 +8369,28 @@ for i, r in REITER do
 	b.ZIndex = 12
 	reiterKnopf[r[1]] = b
 end
+-- Sprache umschalten (Deutsch ⇄ Englisch); der Knopf zeigt immer die gerade gewählte Sprache und wird selbst nie übersetzt
+local sprachKnopf: TextButton
+sprachKnopf = knopf(leiste, "Deutsch", BG2, function()
+	G.sprache(if Text.welche() == "de" then "en" else "de", true)
+end)
+sprachKnopf:SetAttribute("Fest", true)
+sprachKnopf.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
+sprachKnopf.TextScaled = true
+neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, sprachKnopf)
+neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, sprachKnopf)
+sprachKnopf.LayoutOrder = 98
+sprachKnopf.ZIndex = 12
+function G.sprache(s: string, merken: boolean?)
+	Text.sprache(s)
+	sprachKnopf.Text = if Text.welche() == "en" then "English" else "Deutsch"
+	if merken then Aktion:FireServer("sprache", Text.welche()) end
+	if G.menuOffen then zeichnen() end
+end
+Text.beobachten(gui)
+Text.beobachten(workspace)
 local zu = knopf(leiste, "✕ (M)", BG2, function() G.menu(false) end)
-zu.Size = UDim2.new(1 / (#REITER + 1), -6, 0, 34)
+zu.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
 zu.LayoutOrder = 99
 zu.ZIndex = 12
 
@@ -7505,7 +8483,7 @@ function G.klWahl(liste: any, rest: number?)
 		local b: TextButton = neu("TextButton", { Name = "Karte" .. i, Text = "", BackgroundColor3 = BG2, BorderSizePixel = 0, Size = UDim2.new(1 / #liste, -10, 1, 0), LayoutOrder = i, AutoButtonColor = true, ZIndex = 21 }, wahlReihe)
 		rund(b, 10)
 		neu("UIStroke", { Color = farbe, Thickness = 2 }, b)
-		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = SELTEN_GROSS[u.selten] or string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
 		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 30), Size = UDim2.new(1, -16, 0, 44), Text = u.n, TextSize = 19, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 78), Size = UDim2.new(1, -16, 1, -110), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = GELB, ZIndex = 22 }, b)
@@ -7580,7 +8558,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="28">
+        <Item class="LocalScript" referent="31">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -7594,6 +8572,7 @@ local Netz = require(RS.Shared.Netz)
 local D: any = require(RS.Shared.Daten)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gui = require(script.Parent.Gui)
+local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
 
 local spieler = Players.LocalPlayer
@@ -7606,6 +8585,14 @@ local kameraTief = 0
 local drehung = 0
 local luftSpruenge = 0 -- Klassik: schon verbrauchte Sprünge in der Luft (Sprungfedern, Dreifachsprung)
 local bodenZeit, luftZeit = 0, 0 -- zuletzt am Boden, letzter Sprung in der Luft
+
+-- Sprache zum Start: nach der Roblox-Einstellung des Spielers (Deutsch nur bei deutscher Einstellung, sonst Englisch)
+do
+	local ok, gebiet = pcall(function()
+		return game:GetService("LocalizationService").RobloxLocaleId
+	end)
+	Gui.sprache(Sprache.ausGebiet(if ok then gebiet else nil))
+end
 
 -- Roblox-eigene Anzeigen ausblenden (eigene Lebens- und Punkteanzeige)
 task.spawn(function()
@@ -7628,20 +8615,30 @@ local function imSpiel(): boolean
 end
 
 Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
+	-- Töne zum Ablauf: Start des Matches, Sieg oder Niederlage (sobald das eigene Ergebnis da ist)
+	local vor = Gui.stand
+	if type(s) == "table" then
+		if s.phase == "spiel" and (not vor or vor.phase ~= "spiel") then Waffe.ton("los", 1, 0.5) end
+		if s.ergebnis and not (vor and vor.ergebnis) then Waffe.ton(if s.ergebnis.sieg then "sieg" else "niederlage", 1, 0.6) end
+	end
 	Gui.standNeu(s)
 end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
+	local vor = Gui.profil
+	-- Sprache: die gespeicherte Wahl; ohne Wahl bleibt die Sprache aus der Roblox-Einstellung
+	if type(p) == "table" and not vor and (p.sprache == "de" or p.sprache == "en") then Gui.sprache(p.sprache) end
+	if type(p) == "table" and vor and (tonumber(p.gesamt) or 0) > (tonumber(vor.gesamt) or 0) then Waffe.ton("level", 1, 0.6) end
 	Gui.profilNeu(p)
 end)
 Netz.holen("Kiste").OnClientEvent:Connect(function(k: any)
 	if type(k) == "table" and type(k.inhalt) == "table" then
 		Gui.kisteNeu(k)
-		Waffe.ton("knopf", 1.5, 0.6)
+		Waffe.ton("kiste", 1, 0.5)
 	end
 end)
 Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any)
 	Gui.meldung(tostring(t), gut ~= false)
-	Waffe.ton("knopf", if gut ~= false then 1.2 else 0.7, 0.4)
+	Waffe.ton(if gut ~= false then "knopf" else "leer", 1, 0.4)
 end)
 Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 	Waffe.setzen(d)
@@ -7656,19 +8653,24 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		local cam = workspace.CurrentCamera
 		if cam and not e.sil then
 			local nah = math.clamp(1 - (cam.CFrame.Position - e.von).Magnitude / 140, 0, 1)
-			if nah > 0.05 then Waffe.ton("schuss", 1, 0.35 * nah) end
+			if nah > 0.05 then Waffe.schussTon(tonumber(e.wi), 0.35 * nah) end
 			-- Mündungsfeuer der anderen (nur in der Nähe, damit es nicht zu viele Lichter werden)
 			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
 		end
 	elseif art == "kill" then
 		Gui.abschuss(e)
 		Waffe.truemmer(e.pos, e.of)
-		if e.opfer == spieler.DisplayName and not e.zombie then Waffe.ton("tot", 0.8, 0.5) end
+		if e.opfer == spieler.DisplayName and not e.zombie then
+			Waffe.ton("zerstoert", 1, 0.5)
+		elseif e.zombie then
+			Waffe.ton("zombie_tot", 1, 0.3)
+		end
 		if e.taeter == spieler.DisplayName and e.opfer ~= spieler.DisplayName then
+			if not e.zombie then Waffe.ton("abschuss", 1, 0.5) end
 			local serie = tonumber(e.serie) or 0
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")
-				Waffe.ton("knopf", 1.5, 0.5)
+				Waffe.ton("coin", 1, 0.5)
 			elseif e.modus == "bz" and (serie == 3 or serie == 5 or serie == 8 or serie == 12) then
 				-- Serien-Meldungen des Browser-Spiels
 				Gui.banner(if serie >= 12 then "UNAUFHALTBAR!" elseif serie >= 8 then "BLITZ-GOTT!" elseif serie >= 5 then "BLITZSERIE!" else "DREIFACH!")
@@ -7679,7 +8681,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	elseif art == "treffer" then
 		Gui.treffer(e)
 		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
-		Waffe.ton("treffer", if e.tot then 0.7 elseif e.kopf then 1.6 else 1.2, 0.45)
+		Waffe.ton(if e.kopf then "kopftreffer" else "treffer", 1, 0.45)
 	elseif art == "schaden" then
 		-- Richtung des Treffers: Winkel zwischen Blickrichtung und Richtung zum Schützen
 		local winkel: number? = nil
@@ -7690,6 +8692,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			winkel = math.deg(math.atan2(zu.X * -blick.Z + zu.Z * blick.X, zu.X * blick.X + zu.Z * blick.Z))
 		end
 		Gui.schaden(winkel)
+		Waffe.ton("schaden", 1, 0.45)
 		Waffe.kick += 0.02
 	elseif art == "explosion" then
 		Waffe.explosion(e.pos, e.r)
@@ -7701,6 +8704,9 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(159, 232, 255)) end
 	elseif art == "rkStart" then
 		Waffe.rakete(e)
+		-- Alarm, wenn die Rakete auf die eigene Seite fliegt
+		local st = Gui.stand
+		if st and st.rk and st.rk.team ~= nil and tonumber(e.nach) == st.rk.team then Waffe.ton("rk_alarm", 1, 0.4) end
 	elseif art == "rkWeg" then
 		Waffe.raketeWeg(e.id)
 		if typeof(e.pos) == "Vector3" then Waffe.explosion(e.pos, 6) end
@@ -7713,6 +8719,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(255, 231, 160)) end
 	elseif art == "rkKern" then
 		Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
+		Waffe.ton("rk_einschlag", 1, 0.9)
 	elseif art == "schrott" then
 		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, "+" .. tostring(e.n) .. " Schrott", Color3.fromRGB(255, 210, 58)) end
 	elseif art == "stoss" then
@@ -7801,12 +8808,20 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 	end
 end)
 
+local sprungTon = 0
+local inLuft = false
 -- Klassik: zusätzliche Sprünge in der Luft (Sprungfedern, Dreifachsprung)
 UIS.JumpRequest:Connect(function()
 	local _, hum, wurzel = Waffe.figur()
 	local w = Waffe.w
 	if not hum or not wurzel or not w or not imSpiel() then return end
-	if hum.FloorMaterial ~= Enum.Material.Air then return end
+	if hum.FloorMaterial ~= Enum.Material.Air then
+		if os.clock() - sprungTon > 0.35 then
+			sprungTon = os.clock()
+			Waffe.ton("sprung", 1, 0.3)
+		end
+		return
+	end
 	if luftSpruenge >= (w.spruenge or 1) - 1 then return end
 	-- Roblox meldet die gehaltene Sprungtaste immer wieder: erst kurz nach dem Absprung und mit Abstand zum letzten Luftsprung zählt sie neu
 	local jetzt = os.clock()
@@ -7815,6 +8830,7 @@ UIS.JumpRequest:Connect(function()
 	luftSpruenge += 1
 	local v = wurzel.AssemblyLinearVelocity
 	wurzel.AssemblyLinearVelocity = Vector3.new(v.X, math.sqrt(2 * workspace.Gravity * hum.JumpHeight), v.Z)
+	Waffe.ton("sprung", 1, 0.3)
 end)
 
 if UIS.TouchEnabled and not UIS.MouseEnabled then
@@ -7888,8 +8904,12 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			local c1: any = c
 			hum.WalkSpeed = 16.9 * w.spd * tempo * (tonumber(c1:GetAttribute("Tempo")) or 1)
 			if hum.FloorMaterial ~= Enum.Material.Air then
+				if inLuft and jetzt - bodenZeit > 0.3 then Waffe.ton("landung", 1, 0.35) end
+				inLuft = false
 				luftSpruenge = 0
 				bodenZeit = jetzt
+			else
+				inLuft = true
 			end
 			-- Geduckt sinkt die Figur ab (kleineres Ziel) und die Kamera geht tiefer
 			local ziehHuefte = if geduckt then HUEFTE_GEDUCKT else HUEFTE
@@ -7936,7 +8956,79 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="29">
+        <Item class="ModuleScript" referent="32">
+          <Properties>
+            <string name="Name">Text</string>
+            <string name="Source"><![CDATA[--!strict
+-- Stellt alle Texte auf die gewählte Sprache um (seit R-0.8) – wie im Browser-Spiel an einer Stelle statt an jedem Text:
+-- Jede Beschriftung (TextLabel, TextButton) unter den beobachteten Wurzeln wird übersetzt, sobald sie entsteht oder ihr Text sich ändert.
+-- Der deutsche Text bleibt als Merkmal "TextDe" an der Beschriftung, damit das Zurückschalten klappt. Merkmal "Fest" = nie übersetzen.
+local RS = game:GetService("ReplicatedStorage")
+local S = require(RS.Shared.Sprache)
+
+local T = {}
+local wurzeln: { Instance } = {}
+
+local function istText(o: Instance): boolean
+	return o:IsA("TextLabel") or o:IsA("TextButton")
+end
+
+local function frisch(o: any)
+	if o:GetAttribute("Fest") then return end
+	local jetzt: string = o.Text
+	local de = o:GetAttribute("TextDe")
+	if S.sprache == "de" then
+		if de == nil then return end
+		local aus = o:GetAttribute("TextAus")
+		o:SetAttribute("TextDe", nil)
+		o:SetAttribute("TextAus", nil)
+		if aus == jetzt and de ~= jetzt then o.Text = de end
+		return
+	end
+	-- Hat das Spiel inzwischen einen neuen (deutschen) Text gesetzt? Dann gilt der.
+	if type(de) ~= "string" or o:GetAttribute("TextAus") ~= jetzt then
+		de = jetzt
+		o:SetAttribute("TextDe", de)
+	end
+	local ziel = S.t(de :: string)
+	o:SetAttribute("TextAus", ziel)
+	if ziel ~= jetzt then o.Text = ziel end
+end
+
+local function anmelden(o: Instance)
+	if not istText(o) then return end
+	local o1: any = o
+	o1:GetPropertyChangedSignal("Text"):Connect(function()
+		frisch(o)
+	end)
+	frisch(o)
+end
+
+-- Alles unter dieser Wurzel übersetzen, auch was später dazukommt
+function T.beobachten(wurzel: Instance)
+	table.insert(wurzeln, wurzel)
+	wurzel.DescendantAdded:Connect(anmelden)
+	for _, o in wurzel:GetDescendants() do anmelden(o) end
+end
+
+function T.sprache(sprache: string)
+	S.setzen(sprache)
+	for _, w in wurzeln do
+		for _, o in w:GetDescendants() do
+			if istText(o) then frisch(o) end
+		end
+	end
+end
+
+function T.welche(): string
+	return S.sprache
+end
+
+return T
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="33">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -7974,10 +9066,25 @@ local letzterSchuss = 0
 local wackeln = 0
 
 -- Töne: Roblox bringt ein paar einfache Geräusche mit. Sie sind Platzhalter – eigene Töne lädt man später in Roblox Studio hoch.
+-- Töne (seit R-0.8): Liegt in ReplicatedStorage/Toene ein Sound mit dem passenden Namen (Dateien aus toene/Blechduell-Toene.zip,
+-- die echten Geräusche des Browser-Spiels), wird er gespielt. Sonst der Ersatz: ein Roblox-Standardton in passender Tonhöhe.
 local TON: { [string]: string } = {
 	schuss = "rbxasset://sounds/snap.mp3", schwer = "rbxasset://sounds/collide.wav", laden = "rbxasset://sounds/switch.wav", leer = "rbxasset://sounds/clickfast.wav",
 	treffer = "rbxasset://sounds/electronicpingshort.wav", knall = "rbxasset://sounds/Rocket shot.wav", tot = "rbxasset://sounds/uuhhh.mp3", knopf = "rbxasset://sounds/button.wav",
 }
+-- Name → { Ersatzton, Tonhöhe, Lautstärke-Faktor }
+local ERSATZ: { [string]: { any } } = {
+	schuss_blaster = { "schuss", 1.5 }, schuss_pistol = { "schuss", 1.25 }, schuss_smg = { "schuss", 1.6 }, schuss_shotgun = { "schwer", 0.6 }, schuss_rifle = { "schuss", 0.95 },
+	schuss_m4 = { "schuss", 1.1 }, schuss_deagle = { "schwer", 0.75 }, schuss_sniper = { "schwer", 0.5 }, schuss_lmg = { "schuss", 0.9 }, schuss_rpg = { "schwer", 0.5 },
+	treffer = { "treffer", 1.2 }, kopftreffer = { "treffer", 1.6 }, abschuss = { "treffer", 0.7 }, zerstoert = { "tot", 0.8 }, schaden = { "schwer", 1.4, 0.6 },
+	knall = { "knall", 0.8 }, laden = { "laden", 0.8 }, geladen = { "laden", 1.3 }, leer = { "leer", 1 }, knopf = { "knopf", 1.2 },
+	sieg = { "knopf", 1.6 }, niederlage = { "tot", 0.6 }, zaehler = { "knopf", 0.9 }, los = { "knopf", 1.8 }, coin = { "knopf", 1.5 }, level = { "knopf", 1.7 },
+	kiste = { "knall", 1.4, 0.6 }, einschlag = { "leer", 0.7 }, sprung = { "laden", 1.6, 0.5 }, landung = { "schwer", 1.2, 0.4 }, schild = { "treffer", 0.6 },
+	rk_einschlag = { "knall", 0.6 }, rk_alarm = { "treffer", 0.5 }, rk_bau = { "laden", 0.6 }, zombie_tot = { "tot", 1.2 },
+}
+W.TON_NAMEN = ERSATZ
+-- Waffenmodell → Schussgeräusch (wie im Browser-Spiel: AK klingt wie „rifle“, Jagdgewehr wie „sniper“)
+local SCHUSS: { [string]: string } = { blaster = "blaster", pistol = "pistol", smg = "smg", shotgun = "shotgun", ak = "rifle", m4 = "m4", deagle = "deagle", sniper = "sniper", lmg = "lmg", rpg = "rpg", jagd = "sniper" }
 local toene: { [string]: Sound } = {}
 for name, id in TON do
 	local s = Instance.new("Sound")
@@ -7988,19 +9095,46 @@ for name, id in TON do
 	toene[name] = s
 end
 
-function W.ton(name: string, tempo: number?, laut: number?)
-	local s = toene[name]
-	if not s then return end
-	local k = s:Clone()
-	k.PlaybackSpeed = tempo or 1
-	k.Volume = laut or 0.5
+-- Sucht den hochgeladenen Ton (in jedem Ordner „Toene“ in ReplicatedStorage; ohne Ton-Nummer zählt er nicht)
+local function echt(name: string): Sound?
+	for _, o in RS:GetChildren() do
+		if o.Name == "Toene" then
+			local s = o:FindFirstChild(name)
+			if s and s:IsA("Sound") and s.SoundId ~= "" then return s end
+		end
+	end
+	return nil
+end
+W.tonEcht = echt
+
+-- name: einer aus ERSATZ. tempo wirkt nur auf den Ersatzton (echte Töne haben ihre Tonhöhe schon). Gibt zurück, was gespielt wurde (für Tests).
+function W.ton(name: string, tempo: number?, laut: number?): Sound?
+	local s = echt(name)
+	local t, l = 1, laut or 0.5
+	if s then
+		l *= 2 -- die Dateien sind leiser ausgesteuert als die Roblox-Standardtöne
+	else
+		local e = ERSATZ[name]
+		s = toene[if e then e[1] else name]
+		if not s then return nil end
+		t = (if e then e[2] else 1) * (tempo or 1)
+		l *= if e and e[3] then e[3] else 1
+	end
+	local k = (s :: Sound):Clone()
+	k.Name = name
+	k.PlaybackSpeed = t
+	k.Volume = math.clamp(l, 0, 3)
 	k.Parent = SoundService
 	k:Play()
-	Debris:AddItem(k, 3)
+	Debris:AddItem(k, 4)
+	return k
 end
 
--- Tonhöhe je Waffe: schwere Waffen klingen tiefer
-local TONHOEHE: { [string]: number } = { blaster = 1.5, pistol = 1.25, smg = 1.6, shotgun = 0.6, ak = 0.95, m4 = 1.1, deagle = 0.75, sniper = 0.5, lmg = 0.9, rpg = 0.5, jagd = 0.6 }
+-- Schuss der Waffe Nr. wi (eigener oder fremder)
+function W.schussTon(wi: number?, laut: number): Sound?
+	local w = D.WAFFEN[wi or 1]
+	return W.ton("schuss_" .. (SCHUSS[if w then w.m else "blaster"] or "blaster"), 0.95 + math.random() * 0.1, laut)
+end
 
 local function effekte(): Instance
 	return workspace:FindFirstChild("Effekte") or workspace
@@ -8211,7 +9345,7 @@ function W.explosion(pos: Vector3, radius: number)
 	Debris:AddItem(p, 0.4)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0.1, 1) else 0.5
-	W.ton("knall", 0.8, 0.9 * nah)
+	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9 * nah)
 	W.kick += 0.05 * nah
 end
 
@@ -8270,7 +9404,7 @@ function W.nachladen()
 	W.zielt = false
 	ladenBis = os.clock() + W.w.reload
 	Aktion:FireServer("laden")
-	W.ton("laden", 0.8, 0.6)
+	W.ton("laden", 1, 0.6)
 end
 
 local function figur(): (Model?, Humanoid?, BasePart?)
@@ -8359,8 +9493,7 @@ local function schiessen()
 		end
 	end
 	Schuss:FireServer(treffer)
-	local hoehe = TONHOEHE[D.WAFFEN[W.wi].m] or 1
-	W.ton(if hoehe < 0.8 then "schwer" else "schuss", hoehe * (0.95 + math.random() * 0.1), if w.sil then 0.2 else 0.55)
+	W.schussTon(W.wi, if w.sil then 0.2 else 0.55)
 	W.rueckstoss = math.min(1, W.rueckstoss + 0.35 * w.rec)
 	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)
 	-- Schwere Waffen (Rückstoß über 1,4) rütteln zusätzlich am Bild – wie im Browser-Spiel
@@ -8381,6 +9514,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 	if W.laedt and os.clock() >= ladenBis then
 		W.laedt = false
 		W.ammo = w.mag
+		W.ton("geladen", 1, 0.4)
 	end
 	if not c or not aktiv then
 		if W.modell then W.modell.Parent = nil end
@@ -8443,7 +9577,7 @@ function W.rakete(e: any)
 	f.Parent = p
 	p.Parent = raketenOrdner()
 	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, feuer = f }
-	W.ton("schuss", 0.4, 0.5)
+	W.ton("schuss_rpg", 1, 0.5)
 end
 
 function W.raketeWeg(id: any)

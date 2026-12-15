@@ -6,6 +6,9 @@
       "Shared": {
         "$path": "src/shared"
       },
+      "Toene": {
+        "$className": "Folder"
+      },
       "Modelle": {
         "$className": "Folder",
         "Waffen": {

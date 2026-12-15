@@ -11,9 +11,13 @@ local P: any = require(RS.Shared.PerkDaten)
 local RD: any = require(RS.Shared.RaketenDaten)
 local F = require(RS.Shared.Fortschritt)
 local MD = require(RS.Shared.ModellDaten)
+local Text = require(script.Parent.Text)
+local Sprache = require(RS.Shared.Sprache)
 local FD: any = F.D
 
 local G = {}
+-- string.upper kennt keine Umlaute: die Seltenheiten der Fähigkeiten deshalb von Hand
+local SELTEN_GROSS: { [string]: string } = { ["Gewöhnlich"] = "GEWÖHNLICH", ["Ungewöhnlich"] = "UNGEWÖHNLICH", ["Legendär"] = "LEGENDÄR" }
 local Aktion = Netz.holen("Aktion")
 local spieler = Players.LocalPlayer
 
@@ -374,9 +378,10 @@ local function ueberschrift(nr: number, t: string)
 	ordnung(l, nr)
 end
 
-local function absatz(nr: number, t: string, farbe: Color3?)
+local function absatz(nr: number, t: string, farbe: Color3?): TextLabel
 	local l = text(inhalt, t, 15, farbe or GRAU, false)
 	ordnung(l, nr)
+	return l
 end
 
 local seiten: { [string]: () -> () } = {}
@@ -400,7 +405,7 @@ function seiten.spielen()
 	end
 	local e = s.ergebnis
 	if s.phase == "ende" or (e and s.phase == "pause") then
-		ueberschrift(1, if s.sieger then "Match vorbei – " .. s.sieger .. (if s.modus == "zm" then "" else " gewinnt") else "Match vorbei")
+		ueberschrift(1, if s.sieger then "Match vorbei – " .. s.sieger .. (if s.modus == "zm" or s.sieger == "Unentschieden" then "" else " gewinnt") else "Match vorbei")
 		if e then
 			local teile = {}
 			for _, t in e.teile do table.insert(teile, t[1] .. "  +" .. t[2]) end
@@ -720,9 +725,12 @@ function seiten.code()
 		absatz(2, "Daily-Code eingelöst ✓  Morgen gibt es einen neuen.", GRUEN)
 		return
 	end
-	absatz(2, "Daily-Code heute: " .. tostring(p.daily) .. "   (einmal pro Tag, " .. zahl(R.DAILY_COINS) .. " Coins)", WEISS)
+	-- Das Code-Wort selbst darf nie übersetzt werden (man tippt es ab): fester Text, nur der Rest in der gewählten Sprache
+	local zeileCode = absatz(2, "", WEISS)
+	zeileCode:SetAttribute("Fest", true)
+	zeileCode.Text = Sprache.t("Daily-Code heute: ") .. tostring(p.daily) .. Sprache.t("   (einmal pro Tag, " .. zahl(R.DAILY_COINS) .. " Coins)")
 	local z = zeile(3, 48)
-	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = "", PlaceholderText = "Code eingeben", TextSize = 17, Font = FETT,
+	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = "", PlaceholderText = Sprache.t("Code eingeben"), TextSize = 17, Font = FETT,
 		TextColor3 = WEISS, ClearTextOnFocus = false, ZIndex = 13 }, z)
 	rund(feld, 6)
 	local b = knopf(z, "Einlösen", GELB, function() Aktion:FireServer("code", feld.Text) end)
@@ -819,8 +827,8 @@ for i, r in REITER do
 		G.reiter = r[1]
 		zeichnen()
 	end)
-	-- Acht Reiter und „Schließen“ teilen sich die Breite; die Schrift wird kleiner, wenn der Platz knapp ist (Handy)
-	b.Size = UDim2.new(1 / (#REITER + 1), -6, 0, 34)
+	-- Acht Reiter, die Sprache und „Schließen“ teilen sich die Breite; die Schrift wird kleiner, wenn der Platz knapp ist (Handy)
+	b.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
 	b.TextScaled = true
 	neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, b)
 	neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, b)
@@ -828,8 +836,28 @@ for i, r in REITER do
 	b.ZIndex = 12
 	reiterKnopf[r[1]] = b
 end
+-- Sprache umschalten (Deutsch ⇄ Englisch); der Knopf zeigt immer die gerade gewählte Sprache und wird selbst nie übersetzt
+local sprachKnopf: TextButton
+sprachKnopf = knopf(leiste, "Deutsch", BG2, function()
+	G.sprache(if Text.welche() == "de" then "en" else "de", true)
+end)
+sprachKnopf:SetAttribute("Fest", true)
+sprachKnopf.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
+sprachKnopf.TextScaled = true
+neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, sprachKnopf)
+neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, sprachKnopf)
+sprachKnopf.LayoutOrder = 98
+sprachKnopf.ZIndex = 12
+function G.sprache(s: string, merken: boolean?)
+	Text.sprache(s)
+	sprachKnopf.Text = if Text.welche() == "en" then "English" else "Deutsch"
+	if merken then Aktion:FireServer("sprache", Text.welche()) end
+	if G.menuOffen then zeichnen() end
+end
+Text.beobachten(gui)
+Text.beobachten(workspace)
 local zu = knopf(leiste, "✕ (M)", BG2, function() G.menu(false) end)
-zu.Size = UDim2.new(1 / (#REITER + 1), -6, 0, 34)
+zu.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
 zu.LayoutOrder = 99
 zu.ZIndex = 12
 
@@ -922,7 +950,7 @@ function G.klWahl(liste: any, rest: number?)
 		local b: TextButton = neu("TextButton", { Name = "Karte" .. i, Text = "", BackgroundColor3 = BG2, BorderSizePixel = 0, Size = UDim2.new(1 / #liste, -10, 1, 0), LayoutOrder = i, AutoButtonColor = true, ZIndex = 21 }, wahlReihe)
 		rund(b, 10)
 		neu("UIStroke", { Color = farbe, Thickness = 2 }, b)
-		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = SELTEN_GROSS[u.selten] or string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
 		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 30), Size = UDim2.new(1, -16, 0, 44), Text = u.n, TextSize = 19, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 78), Size = UDim2.new(1, -16, 1, -110), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = GELB, ZIndex = 22 }, b)

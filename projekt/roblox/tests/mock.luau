@@ -171,7 +171,7 @@ local function signal()
 	return s
 end
 local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, JumpRequest = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
+	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
 
 -- ---------- Instanzen ----------
@@ -232,6 +232,16 @@ I.__newindex = function(s, k, v)
 		assert(not rawget(s, "_weg") or v == nil, "Parent einer zerstörten Instanz gesetzt: " .. s._p.Name)
 		rawset(s, "_par", v)
 		if v then table.insert(v._k, s) end
+		-- DescendantAdded bei allen Vorfahren, die jemand beobachtet (für das Teil und alles darunter)
+		local e = v
+		while e do
+			local sig = e._s.DescendantAdded
+			if sig then
+				sig:Fire(s)
+				for _, t in METH.GetDescendants(s) do sig:Fire(t) end
+			end
+			e = rawget(e, "_par")
+		end
 		if s._c == "Part" then M.waendeAlt(alt, v) end
 	elseif k == "Position" and s._p.CFrame then
 		local c = s._p.CFrame
@@ -241,7 +251,10 @@ I.__newindex = function(s, k, v)
 		s._p.Health = math.clamp(v, 0, s._p.MaxHealth)
 		if vorher > 0 and s._p.Health <= 0 then s.Died:Fire() end
 	else
+		local alt = s._p[k]
 		s._p[k] = v
+		local ps = rawget(s, "_ps")
+		if ps and ps[k] and alt ~= v then ps[k]:Fire() end
 	end
 end
 I.__tostring = function(s) return s._p.Name end
@@ -362,7 +375,20 @@ end
 function METH.SetNetworkOwner() end
 function METH.Move(s, v) s._p._lauf = v end
 function METH.MoveTo() end
-function METH.Play() end
+-- Gespielte Töne merken (Name, Ton-Nummer, Tempo, Lautstärke)
+M.gespielt = {} :: { any }
+function METH.Play(s)
+	if s._c == "Sound" then table.insert(M.gespielt, { name = s._p.Name, id = s._p.SoundId, tempo = s._p.PlaybackSpeed, laut = s._p.Volume }) end
+end
+function METH.GetPropertyChangedSignal(s, k)
+	local ps = rawget(s, "_ps")
+	if not ps then
+		ps = {}
+		rawset(s, "_ps", ps)
+	end
+	ps[k] = ps[k] or signal()
+	return ps[k]
+end
 function METH.Stop() end
 function METH.SetCoreGuiEnabled() end
 function METH.GetFocusedTextBox() return nil end
@@ -522,6 +548,7 @@ function METH.GetService(_, n)
 		d.Parent = M.game
 		M.dienste[n] = d
 		if n == "UserInputService" then d._p.TouchEnabled, d._p.MouseEnabled = false, true end
+		if n == "LocalizationService" then d._p.RobloxLocaleId = "de-de" end
 	end
 	return M.dienste[n]
 end

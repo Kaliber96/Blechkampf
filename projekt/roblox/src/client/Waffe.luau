@@ -33,10 +33,25 @@ local letzterSchuss = 0
 local wackeln = 0
 
 -- Töne: Roblox bringt ein paar einfache Geräusche mit. Sie sind Platzhalter – eigene Töne lädt man später in Roblox Studio hoch.
+-- Töne (seit R-0.8): Liegt in ReplicatedStorage/Toene ein Sound mit dem passenden Namen (Dateien aus toene/Blechduell-Toene.zip,
+-- die echten Geräusche des Browser-Spiels), wird er gespielt. Sonst der Ersatz: ein Roblox-Standardton in passender Tonhöhe.
 local TON: { [string]: string } = {
 	schuss = "rbxasset://sounds/snap.mp3", schwer = "rbxasset://sounds/collide.wav", laden = "rbxasset://sounds/switch.wav", leer = "rbxasset://sounds/clickfast.wav",
 	treffer = "rbxasset://sounds/electronicpingshort.wav", knall = "rbxasset://sounds/Rocket shot.wav", tot = "rbxasset://sounds/uuhhh.mp3", knopf = "rbxasset://sounds/button.wav",
 }
+-- Name → { Ersatzton, Tonhöhe, Lautstärke-Faktor }
+local ERSATZ: { [string]: { any } } = {
+	schuss_blaster = { "schuss", 1.5 }, schuss_pistol = { "schuss", 1.25 }, schuss_smg = { "schuss", 1.6 }, schuss_shotgun = { "schwer", 0.6 }, schuss_rifle = { "schuss", 0.95 },
+	schuss_m4 = { "schuss", 1.1 }, schuss_deagle = { "schwer", 0.75 }, schuss_sniper = { "schwer", 0.5 }, schuss_lmg = { "schuss", 0.9 }, schuss_rpg = { "schwer", 0.5 },
+	treffer = { "treffer", 1.2 }, kopftreffer = { "treffer", 1.6 }, abschuss = { "treffer", 0.7 }, zerstoert = { "tot", 0.8 }, schaden = { "schwer", 1.4, 0.6 },
+	knall = { "knall", 0.8 }, laden = { "laden", 0.8 }, geladen = { "laden", 1.3 }, leer = { "leer", 1 }, knopf = { "knopf", 1.2 },
+	sieg = { "knopf", 1.6 }, niederlage = { "tot", 0.6 }, zaehler = { "knopf", 0.9 }, los = { "knopf", 1.8 }, coin = { "knopf", 1.5 }, level = { "knopf", 1.7 },
+	kiste = { "knall", 1.4, 0.6 }, einschlag = { "leer", 0.7 }, sprung = { "laden", 1.6, 0.5 }, landung = { "schwer", 1.2, 0.4 }, schild = { "treffer", 0.6 },
+	rk_einschlag = { "knall", 0.6 }, rk_alarm = { "treffer", 0.5 }, rk_bau = { "laden", 0.6 }, zombie_tot = { "tot", 1.2 },
+}
+W.TON_NAMEN = ERSATZ
+-- Waffenmodell → Schussgeräusch (wie im Browser-Spiel: AK klingt wie „rifle“, Jagdgewehr wie „sniper“)
+local SCHUSS: { [string]: string } = { blaster = "blaster", pistol = "pistol", smg = "smg", shotgun = "shotgun", ak = "rifle", m4 = "m4", deagle = "deagle", sniper = "sniper", lmg = "lmg", rpg = "rpg", jagd = "sniper" }
 local toene: { [string]: Sound } = {}
 for name, id in TON do
 	local s = Instance.new("Sound")
@@ -47,19 +62,46 @@ for name, id in TON do
 	toene[name] = s
 end
 
-function W.ton(name: string, tempo: number?, laut: number?)
-	local s = toene[name]
-	if not s then return end
-	local k = s:Clone()
-	k.PlaybackSpeed = tempo or 1
-	k.Volume = laut or 0.5
+-- Sucht den hochgeladenen Ton (in jedem Ordner „Toene“ in ReplicatedStorage; ohne Ton-Nummer zählt er nicht)
+local function echt(name: string): Sound?
+	for _, o in RS:GetChildren() do
+		if o.Name == "Toene" then
+			local s = o:FindFirstChild(name)
+			if s and s:IsA("Sound") and s.SoundId ~= "" then return s end
+		end
+	end
+	return nil
+end
+W.tonEcht = echt
+
+-- name: einer aus ERSATZ. tempo wirkt nur auf den Ersatzton (echte Töne haben ihre Tonhöhe schon). Gibt zurück, was gespielt wurde (für Tests).
+function W.ton(name: string, tempo: number?, laut: number?): Sound?
+	local s = echt(name)
+	local t, l = 1, laut or 0.5
+	if s then
+		l *= 2 -- die Dateien sind leiser ausgesteuert als die Roblox-Standardtöne
+	else
+		local e = ERSATZ[name]
+		s = toene[if e then e[1] else name]
+		if not s then return nil end
+		t = (if e then e[2] else 1) * (tempo or 1)
+		l *= if e and e[3] then e[3] else 1
+	end
+	local k = (s :: Sound):Clone()
+	k.Name = name
+	k.PlaybackSpeed = t
+	k.Volume = math.clamp(l, 0, 3)
 	k.Parent = SoundService
 	k:Play()
-	Debris:AddItem(k, 3)
+	Debris:AddItem(k, 4)
+	return k
 end
 
--- Tonhöhe je Waffe: schwere Waffen klingen tiefer
-local TONHOEHE: { [string]: number } = { blaster = 1.5, pistol = 1.25, smg = 1.6, shotgun = 0.6, ak = 0.95, m4 = 1.1, deagle = 0.75, sniper = 0.5, lmg = 0.9, rpg = 0.5, jagd = 0.6 }
+-- Schuss der Waffe Nr. wi (eigener oder fremder)
+function W.schussTon(wi: number?, laut: number): Sound?
+	local w = D.WAFFEN[wi or 1]
+	return W.ton("schuss_" .. (SCHUSS[if w then w.m else "blaster"] or "blaster"), 0.95 + math.random() * 0.1, laut)
+end
 
 local function effekte(): Instance
 	return workspace:FindFirstChild("Effekte") or workspace
@@ -270,7 +312,7 @@ function W.explosion(pos: Vector3, radius: number)
 	Debris:AddItem(p, 0.4)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0.1, 1) else 0.5
-	W.ton("knall", 0.8, 0.9 * nah)
+	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9 * nah)
 	W.kick += 0.05 * nah
 end
 
@@ -329,7 +371,7 @@ function W.nachladen()
 	W.zielt = false
 	ladenBis = os.clock() + W.w.reload
 	Aktion:FireServer("laden")
-	W.ton("laden", 0.8, 0.6)
+	W.ton("laden", 1, 0.6)
 end
 
 local function figur(): (Model?, Humanoid?, BasePart?)
@@ -418,8 +460,7 @@ local function schiessen()
 		end
 	end
 	Schuss:FireServer(treffer)
-	local hoehe = TONHOEHE[D.WAFFEN[W.wi].m] or 1
-	W.ton(if hoehe < 0.8 then "schwer" else "schuss", hoehe * (0.95 + math.random() * 0.1), if w.sil then 0.2 else 0.55)
+	W.schussTon(W.wi, if w.sil then 0.2 else 0.55)
 	W.rueckstoss = math.min(1, W.rueckstoss + 0.35 * w.rec)
 	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)
 	-- Schwere Waffen (Rückstoß über 1,4) rütteln zusätzlich am Bild – wie im Browser-Spiel
@@ -440,6 +481,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 	if W.laedt and os.clock() >= ladenBis then
 		W.laedt = false
 		W.ammo = w.mag
+		W.ton("geladen", 1, 0.4)
 	end
 	if not c or not aktiv then
 		if W.modell then W.modell.Parent = nil end
@@ -502,7 +544,7 @@ function W.rakete(e: any)
 	f.Parent = p
 	p.Parent = raketenOrdner()
 	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, feuer = f }
-	W.ton("schuss", 0.4, 0.5)
+	W.ton("schuss_rpg", 1, 0.5)
 end
 
 function W.raketeWeg(id: any)

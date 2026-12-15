@@ -30,7 +30,7 @@ local function neu()
 		wf = { blaster = true }, -- gekaufte Waffen
 		auf = {}, -- gekaufte Aufsätze: auf[Waffen-id][Platz] = {Stufe=true}
 		wp = { 1, 0, 0, 0, 0, 0, 0 }, -- gewählt: Waffe, Visier, Lauf, Magazin, Griff, Weste, Helm
-		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0,
+		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0 },
 		ach = {}, dly = -1,
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
@@ -63,6 +63,7 @@ local function flicken(p: any)
 	p.gems = math.max(0, math.floor(p.gems))
 	p.wf.blaster = true
 	p.skins["0"] = true
+	if p.sprache ~= "de" and p.sprache ~= "en" then p.sprache = "" end
 	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
 	p.coins = math.max(0, math.floor(p.coins))
 	p.xp = math.max(0, math.floor(p.xp))
@@ -240,7 +241,7 @@ function S.senden(sp: Player)
 	end
 	Netz.holen("Profil"):FireClient(sp, {
 		coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
-		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, st = p.st, ach = p.ach,
+		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		boxes = p.boxes, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
@@ -441,6 +442,11 @@ function AKTION.hut(sp: any, p: any, i: any)
 		sagen(sp, "Hut „" .. h.n .. "“ gekauft.")
 	end
 	p.hut = i
+end
+
+-- Sprache (R-0.8): nur gemerkt, damit sie beim nächsten Besuch wieder gilt. Übersetzt wird beim Spieler.
+function AKTION.sprache(_sp: any, p: any, s: any)
+	if s == "de" or s == "en" then p.sprache = s end
 end
 
 -- ---------- Kisten ----------

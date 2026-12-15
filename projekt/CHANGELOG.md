@@ -1,5 +1,22 @@
 # Änderungsprotokoll
 
+## Roblox-Fassung R-0.8 – Ton und Sprache (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
+
+- **Geräusche aus dem Browser-Spiel:** 35 Tondateien in `roblox/toene/Blechduell-Toene.zip` (rund 0,6 MB), aus dem Spiel selbst herausgerechnet
+  (`tools/toene-export.js`): ein eigener Schuss für jede Waffenart (Blaster, Pistole, MP, Schrotflinte, Sturmgewehr, M4, Desert Eagle, Scharfschützengewehr,
+  LMG, Raketenwerfer), Treffer, Kopftreffer, Abschuss, eigene Zerstörung, Schaden, Explosion, Raketeneinschlag, Nachladen, Sieg, Niederlage, Start, Kiste, Level und mehr.
+  Roblox lässt Töne nur über ein Konto zu: Sie müssen einmal hochgeladen und in den Ordner `ReplicatedStorage/Toene` gelegt werden (Anleitung im README).
+  Bis dahin spielt das Spiel Ersatztöne – jetzt für jedes der 35 Geräusche einen eigenen in passender Tonhöhe.
+- **Neu zu hören:** eigener Schaden, Abschuss, eigene Zerstörung, Start des Matches, Sieg oder Niederlage, Sprung und Landung, „fertig geladen“,
+  Alarm bei einer Rakete auf die eigene Basis, großer Einschlag, Level-Aufstieg, Kiste, zerstörter Zombie. Schüsse der anderen klingen nach ihrer Waffe.
+- **Englisch zusätzlich zu Deutsch:** Knopf „Deutsch / English“ im Menü, die Wahl wird gespeichert; beim ersten Besuch nach der Roblox-Einstellung des Spielers.
+  780 Übersetzungen (608 aus dem Browser-Spiel, 180 eigene, 8 davon ersetzen einen Eintrag des Spiels). Übersetzt wird an einer Stelle beim Anzeigen – Menü, Anzeige im Match, Meldungen, Schilder in der Welt.
+  Zahlen bekommen auf Englisch Kommas (1,500). Das Wort des Daily-Codes wird nie übersetzt.
+- **Behoben:** „GEWöHNLICH“, „UNGEWöHNLICH“ und „LEGENDäR“ auf den Fähigkeiten-Karten (kleiner Umlaut in Großschrift); „Match vorbei – Unentschieden gewinnt“ heißt jetzt „Match vorbei – Unentschieden“.
+- **Geprüft:** 24 neue Prüfungen im Ablauf-Test (je Lauf rund 1.400 verschiedene englische Texte ohne deutschen Rest), `tools/pruefen.sh` vergleicht die Ton-Zip mit dem Spiel.
+  **Nicht geprüft:** alles in echtem Roblox – wie die Töne dort klingen, der Upload, ob lange englische Texte in ihre Knöpfe passen.
+- **Fehlt noch:** Musik, Schritte, Raumklang; weitere Sprachen.
+
 ## Roblox-Fassung R-0.7 – Aussehen (nur Ordner `roblox/`, das Browser-Spiel bleibt 0.53.0-beta)
 
 **Anlass:** Kaliber96, Schritt 5 seiner Liste: „Aussehen: Roboter, Waffen und Karten detailreicher bauen, Hüte, Effekte, Licht je Kartenwelt. Schreib mir eine Schritt-für-Schritt-Anleitung, wie ich die Blender-Modelle in Roblox Studio einfüge, und bereite den Code so vor, dass er sie benutzt, sobald sie da sind.“

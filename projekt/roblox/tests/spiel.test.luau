@@ -31,13 +31,13 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "Regeln", "Fortschritt", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Karten", "Spielstand", "Kampf", "Raketen" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Gui", "Waffe" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Gui", "Waffe" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -114,7 +114,7 @@ for _, r in { "arsenal", "skins", "aufgaben", "pass", "kisten", "fortschritt", "
 	Gui.menu(true, r)
 	M.lauf(0.1)
 	for _, k in pg:GetDescendants() do
-		if k.ClassName == "TextButton" and not rawget(k, "_weg") then
+		if k.ClassName == "TextButton" and not rawget(k, "_weg") and not k:GetAttribute("Fest") then
 			k.Activated:Fire()
 			gedrueckt += 1
 		end
@@ -418,7 +418,7 @@ do
 		for i = 1, 60 do
 			local nr, ziel = 0, nil
 			for _, k in pg:GetDescendants() do
-				if k.ClassName == "TextButton" and not rawget(k, "_weg") and not LEISTE[k.Text] then
+				if k.ClassName == "TextButton" and not rawget(k, "_weg") and not LEISTE[k.Text] and not k:GetAttribute("Fest") then
 					nr += 1
 					if nr == i then ziel = k end
 				end
@@ -645,8 +645,195 @@ do
 	fehlerZeigen("Aussehen-Prüfungen")
 	pruefe("Aussehen-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
 end
+-- 3d) Ton und Sprache (R-0.8) – verbraucht keine Spielzeit
+local Sprache = geladen["shared/Sprache"]
+local WaffeC = geladen["client/Waffe"]
+-- Wörter, die in einem englischen Text nichts zu suchen haben
+local DEUTSCH = {}
+for w in string.gmatch("der das und oder mit ohne ist sind nicht ein eine einen einem du dein deine dir auf aus noch nur wird gibt beim zum zur vom im als wer jeder jedes alle hast kein keine schon nach jetzt dann je bis ab mehr gegen wieder statt dem den sie wie zu vor heute von es für gekauft gewonnen neue neuer um uhr gemeinsam wellen geben taste ins angelegt schuss keine deines deinem am montag beste bester basis kiste kisten stufe treffer abschuss waffe waffen spiel schaden leben runde welle ziel farbe punkte hut ohne", "%S+") do DEUTSCH[w] = true end
+local function deutschIn(text: string): string?
+	local s = string.gsub(text, "<[^>]*>", "")
+	if string.find(s, "\195[\164\182\188\159\132\150\156]") then return "Umlaut" end
+	for w in string.gmatch(s, "[A-Za-z\128-\255]+") do
+		if DEUTSCH[string.lower(w)] then return w end
+	end
+	if string.find(s, "%d%.%d%d%d%f[%D]") then return "Tausenderpunkt" end
+	return nil
+end
+local enFunde, enTexte, enZahl = {} :: { [string]: string }, {} :: { [string]: boolean }, 0
+local function englischSehen(wo: string)
+	Gui.sprache("en")
+	for _, wurzel in { pg, workspace } do
+		for _, o in wurzel:GetDescendants() do
+			if (o.ClassName == "TextLabel" or o.ClassName == "TextButton") and not rawget(o, "_weg") and not o:GetAttribute("Fest") and o.Text ~= "" and not enTexte[o.Text] then
+				enTexte[o.Text] = true
+				enZahl += 1
+				local w = deutschIn(o.Text)
+				if w then enFunde[o.Text] = wo .. ", " .. w end
+			end
+		end
+	end
+	Gui.sprache("de")
+end
+local function enBericht(name: string)
+	local l = {}
+	for text, wo in enFunde do table.insert(l, string.format("%q [%s]", string.sub(text, 1, 160), wo)) end
+	table.sort(l)
+	pruefe(name, #l == 0, if #l == 0 then enZahl .. " verschiedene Texte geprüft" else #l .. " von " .. enZahl .. ":\n      " .. table.concat(l, "\n      ", 1, math.min(#l, 40)))
+	table.clear(enFunde)
+end
+do
+	local zeit0 = M.jetzt()
+	-- Töne: jeder Name spielt einen Ersatzton, solange nichts hochgeladen ist
+	local namen, stumm = 0, {}
+	for name in WaffeC.TON_NAMEN do
+		namen += 1
+		local s = WaffeC.ton(name)
+		if not s or s.Name ~= name or string.sub(s.SoundId, 1, 11) ~= "rbxasset://" or not (s.PlaybackSpeed > 0.3 and s.PlaybackSpeed < 2.5) then table.insert(stumm, name) end
+	end
+	pruefe("Ton: alle 35 Geräusche haben einen Ersatzton", namen == 35 and #stumm == 0, namen .. " Namen" .. (if #stumm > 0 then ", stumm: " .. table.concat(stumm, ", ") else ""))
+	pruefe("Ton: unbekannter Name spielt nichts und stört nicht", WaffeC.ton("gibtsnicht") == nil)
+	local jeWaffe, hoehen = 0, {}
+	for i, w in D.WAFFEN do
+		local s = WaffeC.schussTon(i, 0.5)
+		if s and string.sub(s.Name, 1, 7) == "schuss_" and WaffeC.TON_NAMEN[s.Name] then jeWaffe += 1 end
+		if s then hoehen[w.m] = s.PlaybackSpeed end
+	end
+	pruefe("Ton: jede der " .. #D.WAFFEN .. " Waffen hat ihr Schussgeräusch, schwere klingen tiefer", jeWaffe == #D.WAFFEN and hoehen.sniper < hoehen.pistol * 0.6 and hoehen.shotgun < hoehen.smg * 0.6,
+		string.format("Sniper %.2f, Pistole %.2f", hoehen.sniper or 0, hoehen.pistol or 0))
+	-- Hochgeladene Töne gehen vor: Ordner „Toene“ mit einem echten und einem leeren Ton
+	local ordner = M.inst("Folder", "Toene")
+	ordner.Parent = RS
+	local echt = M.inst("Sound", "schuss_sniper")
+	echt.SoundId = "rbxassetid://123"
+	echt.Parent = ordner
+	local leer = M.inst("Sound", "treffer")
+	leer.SoundId = ""
+	leer.Parent = ordner
+	local sniper = 0
+	for i, w in D.WAFFEN do
+		if w.m == "sniper" then sniper = i end
+	end
+	local s1, s2, s3 = WaffeC.schussTon(sniper, 0.5), WaffeC.ton("treffer"), WaffeC.schussTon(1, 0.5)
+	pruefe("Ton: hochgeladener Ton wird benutzt (Tempo 1), Ton ohne Nummer nicht", s1 and s1.SoundId == "rbxassetid://123" and s1.PlaybackSpeed == 1 and s2 and string.sub(s2.SoundId, 1, 11) == "rbxasset://" and s3 and string.sub(s3.SoundId, 1, 11) == "rbxasset://",
+		s1 and s1.SoundId)
+	-- Ereignisse lösen den passenden Ton aus
+	local Effekt = Netz.holen("Effekt")
+	local function tonBei(f: () -> ()): string
+		table.clear(M.gespielt)
+		f()
+		local l = {}
+		for _, g in M.gespielt do table.insert(l, g.name) end
+		return table.concat(l, ",")
+	end
+	local v0 = M.Vector3.new(0, 5, 0)
+	local faelle = {
+		{ "treffer", tonBei(function() Effekt.OnClientEvent:Fire("treffer", { dmg = 10 }) end) },
+		{ "kopftreffer", tonBei(function() Effekt.OnClientEvent:Fire("treffer", { dmg = 10, kopf = true }) end) },
+		{ "schaden", tonBei(function() Effekt.OnClientEvent:Fire("schaden", {}) end) },
+		{ "abschuss", tonBei(function() Effekt.OnClientEvent:Fire("kill", { taeter = ich.DisplayName, opfer = "Bot", pos = v0 }) end) },
+		{ "zerstoert", tonBei(function() Effekt.OnClientEvent:Fire("kill", { taeter = "Bot", opfer = ich.DisplayName, pos = v0 }) end) },
+		{ "knall", tonBei(function() Effekt.OnClientEvent:Fire("explosion", { pos = v0, r = 6 }) end) },
+		{ "rk_einschlag", tonBei(function() Effekt.OnClientEvent:Fire("rkEinschlag", { id = 999, pos = v0, r = 18 }) end) },
+		{ "schuss_sniper", tonBei(function() Effekt.OnClientEvent:Fire("spur", { von = workspace.CurrentCamera.CFrame.Position, nach = { v0 }, wi = sniper }) end) },
+		{ "kiste", tonBei(function() Netz.holen("Kiste").OnClientEvent:Fire({ art = "b", name = "Blechkiste", inhalt = {} }) end) },
+	}
+	Gui.kisteLetzte = nil
+	local falsch = {}
+	for _, f in faelle do
+		if f[2] ~= f[1] then table.insert(falsch, f[1] .. "→" .. (if f[2] == "" then "nichts" else f[2])) end
+	end
+	fehlerZeigen("Ton-Ereignisse")
+	pruefe("Ton: Treffer, Kopftreffer, Schaden, Abschuss, Zerstörung, Explosion, Raketeneinschlag, fremder Schuss und Kiste spielen den passenden Ton", #falsch == 0, if #falsch > 0 then table.concat(falsch, "  ") else #faelle .. " Ereignisse")
+	ordner.Parent = nil
+	table.clear(M.gespielt)
+
+	-- Sprache: Regeln des Übersetzers
+	pruefe("Sprache: Start nach Roblox-Einstellung (de-de → Deutsch, sonst Englisch)", Sprache.sprache == "de" and Sprache.ausGebiet("de-de") == "de" and Sprache.ausGebiet("de-at") == "de" and Sprache.ausGebiet("en-us") == "en" and Sprache.ausGebiet(nil) == "en")
+	pruefe("Sprache: auf Deutsch bleibt jeder Text, wie er ist", Sprache.t("Nachladen …") == "Nachladen …" and Sprache.t("1.500 Coins") == "1.500 Coins")
+	Sprache.setzen("en")
+	local u = Sprache.t
+	pruefe("Sprache: Englisch ersetzt ganze Wendungen, Zahlen bekommen Kommas", u("Nachladen …") == "Reloading …" and u("Öffnen") == "Open" and u("12.500") == "12,500" and u("1.5") == "1.5" and u("Welle 3") == "Wave 3", u("Nachladen …") .. " | " .. u("12.500") .. " | " .. u("Welle 3"))
+	pruefe("Sprache: nur an Wortgrenzen (kein Ersetzen mitten im Wort), Namen bleiben", u("Öffnener") == "Öffnener" and u("xÖffnen") == "xÖffnen" and u("Tester") == "Tester" and u("") == "", u("Öffnener") .. " | " .. u("xÖffnen"))
+	pruefe("Sprache: längste Wendung gewinnt", u("Zu wenig Coins (500 nötig).") == "Not enough coins (500 needed).", u("Zu wenig Coins (500 nötig)."))
+	local luecken = {}
+	for _, w in D.WAFFEN do
+		if deutschIn(u(w.n)) then table.insert(luecken, w.n) end
+	end
+	for _, k in D.KARTEN do
+		if deutschIn(u(k.n)) then table.insert(luecken, k.n) end
+	end
+	for _, h in geladen["shared/ModellDaten"].HUETE do
+		if deutschIn(u(h.n)) then table.insert(luecken, h.n) end
+	end
+	pruefe("Sprache: Namen aller Waffen, Karten und Hüte sind auf Englisch ohne deutsche Reste", #luecken == 0, if #luecken > 0 then table.concat(luecken, ", ") else (#D.WAFFEN + #D.KARTEN + 27) .. " Namen")
+	Sprache.setzen("de")
+
+	-- Sprache im Menü: jeder Reiter auf Englisch ohne deutschen Rest, zurück auf Deutsch steht wieder genau der alte Text
+	local function texte(): string
+		local l = {}
+		for _, o in pg:GetDescendants() do
+			if (o.ClassName == "TextLabel" or o.ClassName == "TextButton") and not rawget(o, "_weg") then table.insert(l, o.Text) end
+		end
+		return table.concat(l, "\n")
+	end
+	local zurueck, anders = true, 0
+	for _, r in { "spielen", "arsenal", "skins", "aufgaben", "pass", "kisten", "fortschritt", "code" } do
+		Gui.menu(true, r)
+		local vor = texte()
+		englischSehen("Reiter " .. r)
+		Gui.sprache("en")
+		if texte() ~= vor then anders += 1 end
+		Gui.sprache("de")
+		if texte() ~= vor then zurueck = false end
+	end
+	fehlerZeigen("Sprache im Menü")
+	enBericht("Sprache: alle acht Reiter des Menüs auf Englisch ohne deutschen Text")
+	pruefe("Sprache: Englisch ändert jeden Reiter, Deutsch stellt genau den alten Text wieder her", anders == 8 and zurueck, anders .. " von 8 geändert")
+	local merkmale = 0
+	for _, o in pg:GetDescendants() do
+		if o:GetAttribute("TextDe") ~= nil then merkmale += 1 end
+	end
+	pruefe("Sprache: nach dem Zurückschalten bleibt nichts Gemerktes an den Texten hängen", merkmale == 0, merkmale)
+	-- Daily-Code: das Code-Wort wird nie übersetzt
+	local datVor = Gui.profil.dailyDa
+	Gui.profil.dailyDa = false
+	Gui.menu(true, "code")
+	Gui.sprache("en")
+	Gui.profil.dailyDa = datVor
+	local wort, zeile = tostring(profilLetzt.daily), nil
+	for _, o in pg:GetDescendants() do
+		if o.ClassName == "TextLabel" and not rawget(o, "_weg") and string.find(o.Text, "Daily code today", 1, true) then zeile = o.Text end
+	end
+	pruefe("Sprache: Daily-Code-Zeile ist englisch, das Code-Wort bleibt unverändert", zeile ~= nil and string.find(zeile, wort, 1, true) ~= nil and not deutschIn((string.gsub(zeile :: string, wort, "", 1))), zeile)
+	-- Knopf im Menü schaltet um und merkt die Wahl auf dem Server
+	local knopfS = nil
+	for _, o in pg:GetDescendants() do
+		if o.ClassName == "TextButton" and o:GetAttribute("Fest") and not rawget(o, "_weg") then knopfS = o end
+	end
+	pruefe("Sprache: Knopf im Menü zeigt die gewählte Sprache", knopfS ~= nil and knopfS.Text == "English", knopfS and knopfS.Text)
+	if knopfS then
+		knopfS.Activated:Fire()
+		M.lauf(0.05)
+		local a, sa = knopfS.Text, p.sprache
+		knopfS.Activated:Fire()
+		M.lauf(0.05)
+		local b, sb = knopfS.Text, p.sprache
+		knopfS.Activated:Fire()
+		M.lauf(0.05)
+		pruefe("Sprache: Knopf schaltet Deutsch ⇄ Englisch und der Server merkt sich die Wahl", a == "Deutsch" and sa == "de" and b == "English" and sb == "en" and knopfS.Text == "Deutsch" and p.sprache == "de" and Sprache.sprache == "de", a .. "/" .. tostring(sa) .. " → " .. b .. "/" .. tostring(sb))
+	end
+	Aktion:FireServer("sprache", "fr")
+	Aktion:FireServer("sprache", 5)
+	M.lauf(0.05)
+	pruefe("Sprache: Unsinn als Sprache wird nicht gespeichert", p.sprache == "de", tostring(p.sprache))
+	Gui.sprache("de")
+	Gui.menu(true, "code")
+	fehlerZeigen("Ton und Sprache")
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+end
 -- Unsinn vom Spieler darf den Server nicht stören
-for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
+for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "fr" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
 	Aktion:FireServer(x[1], x[2], x[3])
 end
 local Schuss = Netz.holen("Schuss")
@@ -685,6 +872,7 @@ local function zielen()
 	end
 end
 local abschuesse, matches, schadenSumme = 0, 0, 0
+local enRunde = 0
 
 -- Blitz: ein Treffer reicht, Zufallswaffe je Leben, Kopfgeld, nur große Karten
 local function blitz(k: any)
@@ -1828,6 +2016,18 @@ for _ = 1, 20 do
 				end
 			end
 		end)
+		-- Englisch im laufenden Match: alle 20 s die Anzeige ansehen, dazu die Menüs der Spielart (kostet keine Spielzeit)
+		enRunde += 1
+		if enRunde % 10 == 3 and standLetzt.phase == "spiel" then
+			englischSehen("Match " .. tostring(echt))
+			if not Gui.menuOffen then
+				for _, r in { "spielen", if echt == "zm" then "zmshop" elseif echt == "rk" then "rkshop" else "spielen" } do
+					Gui.menu(true, r)
+					englischSehen("Match " .. tostring(echt) .. ", Menü " .. r)
+				end
+				Gui.menu(false)
+			end
+		end
 		schritt += 1
 		if schritt % 7 == 0 then
 			taste(true, M.Enum.UserInputType.MouseButton2)
@@ -1918,6 +2118,7 @@ for _ = 1, 20 do
 	pruefe("Ergebnis: XP passen zur Leistung", (p.xp > xpVor) == (kk ~= nil and (kk.k > 0 or kk.d >= 6 or (echt == "zm" and (standLetzt.runde or 0) > 1))), "+" .. (p.xp - xpVor) .. " XP")
 	pruefe("Match zählt nur ab 60 s mit Beteiligung", soll == nil or p.st.matches == matchesVor + soll, "Dauer " .. math.floor(dauer) .. " s, gezählt: " .. (p.st.matches - matchesVor))
 	M.lauf(3)
+	englischSehen("Ergebnis " .. tostring(echt))
 	fehlerZeigen("Ergebnis-Anzeige " .. tostring(echt))
 end
 local anzahl = 0
@@ -1925,6 +2126,19 @@ for _ in gespielt do anzahl += 1 end
 pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
 pruefe("Echte Matches bringen Fortschritt: Match-Zähler, Pass-Punkte, Ergebnis mit Medaille", p.st.matches > 0 and p.bp.tok > 0, p.st.matches .. " gewertete Matches, " .. p.bp.tok .. " Pass-Punkte")
 pruefe("Alle sieben Spielarten gespielt", anzahl == 7, anzahl .. " Spielarten in " .. matches .. " Matches")
+enBericht("Sprache: Anzeige, Menüs und Ergebnis aller Matches auf Englisch ohne deutschen Text")
+pruefe("Sprache: nach den Matches steht das Spiel wieder auf Deutsch", Sprache.sprache == "de")
+do
+	local zahl = {}
+	for _, g in M.gespielt do zahl[g.name] = (zahl[g.name] or 0) + 1 end
+	local fehlt = {}
+	for _, n in { "los", "treffer", "abschuss", "zerstoert", "schaden", "laden", "geladen", "knall", "rk_einschlag", "schuss_blaster" } do
+		if not zahl[n] then table.insert(fehlt, n) end
+	end
+	pruefe("Ton: in den Matches zu hören – Start, Treffer, Abschuss, eigene Zerstörung, Schaden, Nachladen, Explosion, Raketeneinschlag", #fehlt == 0,
+		if #fehlt > 0 then "fehlt: " .. table.concat(fehlt, ", ") else string.format("%d× Start, %d× Treffer, %d× Abschuss", zahl.los, zahl.treffer, zahl.abschuss))
+	pruefe("Ton: jedes Match endet mit Sieg- oder Niederlagen-Ton", (zahl.sieg or 0) + (zahl.niederlage or 0) >= matches, (zahl.sieg or 0) .. " Siege, " .. (zahl.niederlage or 0) .. " Niederlagen in " .. matches .. " Matches")
+end
 pruefe("Spieler trifft und erzielt Abschüsse (Schaden kommt beim Server an)", abschuesse > 0 and schadenSumme > 0, abschuesse .. " Abschüsse, " .. math.floor(schadenSumme) .. " Schaden")
 pruefe("Bots und Zombies hängen kaum fest (höchstens 1 Fall je 100 Lauf-Sekunden)", festFaelle <= math.max(2, laufSekunden / 100), festFaelle .. " Fälle in " .. laufSekunden .. " Lauf-Sekunden")
 
@@ -1953,6 +2167,7 @@ game:GetService("Players").PlayerAdded:Fire(wieder)
 M.lauf(1)
 fehlerZeigen("Wiederkommen")
 pruefe("Wiederkommen lädt den gespeicherten Stand", Spielstand.von(wieder) and Spielstand.von(wieder).xp == p.xp)
+pruefe("Wiederkommen: die gewählte Sprache ist noch da", Spielstand.von(wieder) and Spielstand.von(wieder).sprache == "de", Spielstand.von(wieder) and Spielstand.von(wieder).sprache)
 do
 	local w = Spielstand.von(wieder)
 	pruefe("Wiederkommen: Kisten, Pass, Prestige und Aufgaben sind noch da", w and w.boxes.b == p.boxes.b and w.boxes.t == p.boxes.t and w.bp.tok == p.bp.tok and w.bp.own == p.bp.own and w.pr == p.pr and w.gems == p.gems and w.bpq.d == p.bpq.d,
