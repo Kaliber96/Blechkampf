@@ -5529,7 +5529,7 @@ end
 
 -- Boden außerhalb der Mauer: weite Fläche in der Bodenfarbe der Welt (niemand kann sie betreten)
 local function gelaende(deko: Instance, welt: string, th: any)
-	local g = zier(deko, "Gelaende", Vector3.new(3000, 4, 3000), Vector3.new(0, -2.8, 0), Bau.farbe(th.ground), GELAENDE[welt] or Enum.Material.Concrete)
+	local g = zier(deko, "Gelaende", Vector3.new(2000, 4, 2000), Vector3.new(0, -2.8, 0), Bau.farbe(th.ground), GELAENDE[welt] or Enum.Material.Concrete)
 	g.CastShadow = false
 end
 
@@ -5538,10 +5538,10 @@ local function bodenzeichen(deko: Instance, welt: string, W: number, H: number, 
 	local boden = Bau.farbe(th.fc[1])
 	local tech = TECH[welt] == true
 	-- Mittelring
-	local ring = scheibe(deko, "Mittelring", 26, 0.05, 0, 0.06, 0, dunkler(akz, 0.35), Enum.Material.SmoothPlastic)
+	local ring = scheibe(deko, "Mittelring", 26, 0.05, 0, 0.09, 0, dunkler(akz, 0.35), Enum.Material.SmoothPlastic)
 	ring.Color = dunkler(akz, 0.3)
-	scheibe(deko, "Mittelfeld", 24.6, 0.05, 0, 0.075, 0, boden:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.SmoothPlastic)
-	local innen = scheibe(deko, "Mittelknopf", 7, 0.05, 0, 0.09, 0, dunkler(akz, 0.5), Enum.Material.Neon)
+	scheibe(deko, "Mittelfeld", 24.6, 0.05, 0, 0.105, 0, boden:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.SmoothPlastic)
+	local innen = scheibe(deko, "Mittelknopf", 7, 0.05, 0, 0.12, 0, dunkler(akz, 0.5), Enum.Material.Neon)
 	innen.Transparency = 0.25
 	-- Warnstreifen quer über die Mitte (Striche abwechselnd gelb und dunkel)
 	if tech then
@@ -5559,7 +5559,7 @@ local function bodenzeichen(deko: Instance, welt: string, W: number, H: number, 
 		local x = (zufall() - 0.5) * (W - 10)
 		local z = (zufall() - 0.5) * (H - 10)
 		if platz(x, z, 1.5) then
-			local y = 0.04 + i * 0.0006
+			local y = 0.06 + (i % 8) * 0.008 -- überlappende Flecken liegen mindestens 8 mm auseinander (kein Flimmern)
 			local r = zufall()
 			if tech then
 				if r < 0.5 then
