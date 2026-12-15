@@ -194,6 +194,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - Die Blender-Modelle sind nicht in der Spieldatei: Sie müssen in Roblox Studio von Hand eingefügt werden (Anleitung oben).
   Karten, Kisten und Raketen gibt es nicht als Modell. Der Körper des Roboters (Kugel mit Gesicht) bleibt eine einfache Kugel,
   die gemalten Muster der Skins und Hüte (Streifen, Sterne, Punkte) fehlen. Hüte bewegen sich nicht (kein drehender Propeller).
+- **Waffen mit mehr Einzelheiten (seit R-1.0, nur die Klotz-Fassung ohne Blender-Modell):** gerundetes Dach, Schiene mit Zähnen, Auswurföffnung, Spannhebel, Laufmantel mit Ringen
+  (lange Läufe), Schlittenrillen (Pistolen), Griffrillen, Abzug, Magazinfuß, Kolbenkappe. Mündung und Maße bleiben gleich. In der Blender-Näherung angesehen, nicht in Roblox.
 - **Kisten-Animation (seit R-1.0):** Beim Öffnen wackelt eine gezeichnete Kiste, blitzt weiß auf, der Deckel fliegt hoch und die Gewinne poppen als Karten auf
   (Rahmen nach Seltenheit; „Weiter“ schließt, Tippen überspringt). Im Ablauf-Test mit schnellerer Zeit geprüft (Karten gleich Zahl der Gewinne, „Weiter“, Überspringen);
   wie die Bewegung in Roblox aussieht, ist nicht gesehen. Für den Test lässt sich die Startpause vor dem ersten Match über das Attribut `PauseStart` des Workspace dehnen

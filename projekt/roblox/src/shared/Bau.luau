@@ -214,9 +214,61 @@ function B.waffe(wi: number, akzent: Color3?): Model
 		else
 			-- Kimme und Korn
 			local kimme = teil(m, "Kimme", Vector3.new(0.12, 0.08, 0.08), STAHL)
-			schweissen(griff, kimme, CFrame.new(0, 0.3 + f.H + 0.04, 0.12))
+			schweissen(griff, kimme, CFrame.new(0, 0.3 + f.H + 0.07, 0.12))
 			local korn = teil(m, "Korn", Vector3.new(0.05, 0.1, 0.06), STAHL)
-			schweissen(griff, korn, CFrame.new(0, 0.3 + f.H + 0.05, -f.L + 0.34))
+			schweissen(griff, korn, CFrame.new(0, 0.3 + f.H + 0.08, -f.L + 0.34))
+		end
+		-- Feinarbeit (nur Optik, ändert weder Mündung noch Maße): gerundetes Dach, Schiene, Auswurföffnung, Laufmantel, Griffrillen, Abzug
+		local oben = 0.3 + f.H
+		local zm = -f.L / 2 + 0.25
+		local RILLE = Color3.fromRGB(70, 76, 92)
+		local SCHWARZ = Color3.fromRGB(16, 17, 22)
+		local dach = teil(m, "Dach", Vector3.new(f.L * 0.96, 0.26, 0.26), if f.neon then STAHL else Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
+		schweissen(griff, dach, CFrame.new(0, oben - 0.085, zm) * CFrame.Angles(0, math.pi / 2, 0))
+		if f.K and f.K > 0 and not f.Z then
+			local laenge = f.L * 0.7
+			local schiene = teil(m, "Schiene", Vector3.new(0.12, 0.03, laenge), RILLE)
+			schweissen(griff, schiene, CFrame.new(0, oben + 0.06, zm - f.L * 0.08))
+			for i = 0, math.floor(laenge / 0.15) - 1 do
+				local z = zm - f.L * 0.08 - laenge / 2 + 0.08 + i * 0.15
+				local zahn = teil(m, "Zahn", Vector3.new(0.12, 0.035, 0.07), SCHWARZ)
+				schweissen(griff, zahn, CFrame.new(0, oben + 0.085, z))
+			end
+		end
+		if not f.neon and not f.rohr then
+			for _, seite in { -1, 1 } do
+				local fenster = teil(m, "Auswurf", Vector3.new(0.02, f.H * 0.34, f.L * 0.2), SCHWARZ)
+				schweissen(griff, fenster, CFrame.new(seite * 0.151, 0.3 + f.H * 0.6, zm - f.L * 0.12))
+			end
+			local hebel = teil(m, "Spannhebel", Vector3.new(0.07, 0.07, 0.14), RILLE)
+			schweissen(griff, hebel, CFrame.new(0.12, 0.3 + f.H * 0.7, 0.3))
+		end
+		if f.Lf >= 0.9 then
+			local mantel = teil(m, "Laufmantel", Vector3.new(f.Lf * 0.5, 0.27, 0.27), Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, mantel, CFrame.new(0, 0.3 + f.H * 0.62, -f.L + 0.25 - f.Lf * 0.25) * CFrame.Angles(0, math.pi / 2, 0))
+			for i = 1, 3 do
+				local ring = teil(m, "Mantelring", Vector3.new(0.05, 0.31, 0.31), RILLE, Enum.Material.Metal, Enum.PartType.Cylinder)
+				schweissen(griff, ring, CFrame.new(0, 0.3 + f.H * 0.62, -f.L + 0.25 - f.Lf * 0.5 * i / 3.4) * CFrame.Angles(0, math.pi / 2, 0))
+			end
+		elseif f.Lf > 0 and not f.neon then
+			for i = 0, 3 do
+				local rille = teil(m, "Schlittenrille", Vector3.new(0.31, f.H * 0.7, 0.025), SCHWARZ)
+				schweissen(griff, rille, CFrame.new(0, 0.3 + f.H * 0.5, 0.25 - 0.07 - i * 0.06))
+			end
+		end
+		for i = 0, 3 do
+			local rille = teil(m, "Griffrille", Vector3.new(0.2, 0.03, 0.02), RILLE)
+			schweissen(griff, rille, CFrame.new(0, -0.2 + i * 0.1, -0.157))
+		end
+		local abzug = teil(m, "Abzug", Vector3.new(0.05, 0.2, 0.05), STAHL)
+		schweissen(griff, abzug, CFrame.new(0, 0.16, -0.27) * CFrame.Angles(0.25, 0, 0))
+		if f.M and not f.kasten then
+			local fuss = teil(m, "Magazinfuss", Vector3.new(0.23, 0.05, 0.34), SCHWARZ)
+			schweissen(griff, fuss, CFrame.new(0, 0.3 - f.M * 0.35 - f.M * 0.5 * 0.989, -f.L * 0.45 + f.M * 0.5 * 0.149) * CFrame.Angles(-0.15, 0, 0))
+		end
+		if f.K and f.K > 0 then
+			local kappe = teil(m, "Kolbenkappe", Vector3.new(0.28, f.H * 1.0, 0.07), SCHWARZ)
+			schweissen(griff, kappe, CFrame.new(0, 0.3 + f.H * 0.4, 0.25 + f.K + 0.035))
 		end
 		-- Abzugsbügel und Zierstreifen in der Akzentfarbe
 		local buegel = teil(m, "Buegel", Vector3.new(0.08, 0.06, 0.34), STAHL)
