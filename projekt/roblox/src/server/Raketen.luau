@@ -200,6 +200,10 @@ local function kernFaellt(s: any, von: any)
 	Effekt:FireAllClients("explosion", { pos = s.pos + Vector3.new(0, 5, 0), r = 30 })
 	Effekt:FireAllClients("rkKern", { pos = s.pos, team = s.i })
 	teile[s.modell] = nil
+	if s.schild then
+		s.schild:Destroy()
+		s.schild = nil
+	end
 	s.ziel.lebt = false
 	Karten.freigeben(s.sperre)
 	s.modell:Destroy()
@@ -544,6 +548,8 @@ function RK.treffer(k: any, teil: Instance?, pos: Vector3, betrag: number, meldu
 	if not RK.an or RK.vorbei then return end
 	local e = teil and teile[teil]
 	if e then
+		-- Der Treffpunkt muss wirklich am Teil liegen (der Spieler meldet Teil und Punkt selbst)
+		if teil and teil:IsA("BasePart") and (pos - teil.Position).Magnitude > teil.Size.Magnitude / 2 + 6 then return end
 		if e.kern then
 			if gegner(k, e.kern) then
 				RK.kernSchaden(e.kern, betrag, k)
@@ -564,9 +570,8 @@ function RK.treffer(k: any, teil: Instance?, pos: Vector3, betrag: number, meldu
 				if p.Y <= 950 * E and (p - pos).Magnitude < 16 then
 					r.hp -= 1
 					if r.hp <= 0 then
-						abgefangen(r, k)
+						abgefangen(r, k) -- zählt rkAbgefangen selbst
 						RK.geben(k, RD.ABFANGEN, p)
-						k.rkAbgefangen = (k.rkAbgefangen or 0) + 1
 					end
 				end
 				return
@@ -882,7 +887,7 @@ function RK.aufbauen(teamGroesse: number, bis: number, zeit: number)
 		table.insert(RK.staender, { pos = pos, wi = W.wi + 1, p = W.p, modell = m })
 	end
 	local fr = RD.FUNKTURM.r * E
-	local ring = block(effekte(), "Funkturm", Vector3.new(fr * 2, 0.1, fr * 2), Vector3.new(0, 0.06, 0), Color3.fromRGB(230, 230, 230), Enum.Material.Neon)
+	local ring = block(effekte(), "Funkturm", Vector3.new(0.1, fr * 2, fr * 2), Vector3.new(0, 0.06, 0), Color3.fromRGB(230, 230, 230), Enum.Material.Neon)
 	ring.Shape = Enum.PartType.Cylinder
 	ring.Orientation = Vector3.new(0, 0, 90)
 	ring.CanCollide = false

@@ -93,7 +93,10 @@ function S.laden(sp: Player)
 			task.wait(1.5)
 		end
 	end
-	if not sp.Parent then return end
+	if not sp.Parent then
+		geladen[sp] = nil
+		return
+	end
 	staende[sp] = flicken(daten)
 	S.senden(sp)
 end

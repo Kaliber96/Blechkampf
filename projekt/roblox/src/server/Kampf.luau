@@ -781,7 +781,9 @@ function K.zmKauf(sp: Player, wi: number)
 	end
 	k.punkte -= preis
 	k.zmWaffe = wi
-	K.waffeSetzen(k, wi)
+	local st = Spielstand.von(sp)
+	local wp = (st and st.wp) or { 1, 0, 0, 0, 0, 0, 0 }
+	K.waffeSetzen(k, wi, nil, wp[6], wp[7]) -- Weste und Helm bleiben
 	Netz.holen("Meldung"):FireClient(sp, W.n .. " gekauft.", true)
 end
 

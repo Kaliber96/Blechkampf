@@ -201,6 +201,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   das Menü wird nicht mehr jede Sekunde neu gebaut (Restzeit, Schrott und Punkte ändern sich an Ort und Stelle) – vorher gingen im Pausenmenü und in den Shops Klicks verloren;
   Speichern beim Abschalten läuft für alle Spieler gleichzeitig; ohne Studio-API-Zugriff wird nicht dreimal gewartet; die unsichtbaren „Maus frei“-Knöpfe sind für Controller nicht wählbar.
   Kopfschüsse zählen nur, wenn der Treffpunkt auch in Kopfhöhe liegt (der Server glaubt dem Spieler nicht mehr blind „Kopf“).
+  Außerdem: der Funkturm-Kreis liegt flach statt senkrecht, Abfangen zählt nur einmal, die Schildkugel verschwindet mit dem Kern, Weste und Helm bleiben beim Waffenkauf im Zombie-Modus,
+  und Treffer auf Kern oder Bauwerke zählen nur, wenn der Treffpunkt am Teil liegt.
   Im Ablauf-Test mit der Nachbildung geprüft, nicht in Roblox.
 - **Waffen mit mehr Einzelheiten (seit R-1.0, nur die Klotz-Fassung ohne Blender-Modell):** gerundetes Dach, Schiene mit Zähnen, Auswurföffnung, Spannhebel, Laufmantel mit Ringen
   (lange Läufe), Schlittenrillen (Pistolen), Griffrillen, Abzug, Magazinfuß, Kolbenkappe. Mündung und Maße bleiben gleich. In der Blender-Näherung angesehen, nicht in Roblox.

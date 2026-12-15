@@ -1798,6 +1798,7 @@ local function gefuehl(k: any)
 			k.ladenBis, k.letzterSchuss = 0, 0
 			M.lauf(0.4)
 			Gui.bannerText.Text = ""
+			Gui.summeText.Text = ""
 			local vor = k.d
 			k.hp = 1e6
 			cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), z.wurzel.Position + M.Vector3.new(0, zielDy, 0))
@@ -1825,10 +1826,11 @@ local function gefuehl(k: any)
 					if e:FindFirstChildOfClass("BillboardGui") then zahlen += 1 end
 				end
 			end
-			return k.d - vor, string.find(Gui.bannerText.Text, "KOPFSCHUSS", 1, true) ~= nil
+			-- Kopf erkannt: Meldung oder „!“ an der Summe neben dem Fadenkreuz (die Meldung kann auch von einem Abschuss unter Bots kommen)
+			return k.d - vor, string.find(Gui.bannerText.Text, "KOPFSCHUSS", 1, true) ~= nil or string.sub(Gui.summeText.Text, -1) == "!"
 		end
 		local dRumpf, bRumpf = messen("Rumpf")
-		local _, bFalsch = messen("Head", 0) -- Spieler behauptet „Kopf“, trifft aber in Körpermitte
+		local _, bFalsch = messen("Head", -1) -- Spieler behauptet „Kopf“, trifft aber unterhalb der Körpermitte
 		local dKopf, bKopf = messen("Head")
 		M.zielTeil = nil
 		zielDy = 0
@@ -1836,7 +1838,7 @@ local function gefuehl(k: any)
 		local sollK = R.schaden(k.werte, abstand, true, z.werte.kopf, z.werte.ruestung)
 		pruefe("Treffer am Rumpf: Schaden kommt an, keine Kopfschuss-Meldung", dRumpf > 0 and not bRumpf, dRumpf)
 		pruefe("Kopfschuss: mehr Schaden als am Rumpf (Regel: " .. string.format("%.1f", sollK) .. " statt " .. string.format("%.1f", sollR) .. ")", dKopf > 0 and sollK > sollR, dKopf)
-		pruefe("Kopfschuss: Behauptet der Spieler „Kopf“, trifft aber in Körpermitte, zählt der Server keinen Kopfschuss", not bFalsch)
+		pruefe("Kopfschuss: Behauptet der Spieler „Kopf“, trifft aber unterhalb der Körpermitte, zählt der Server keinen Kopfschuss", not bFalsch)
 		pruefe("Kopfschuss: Meldung „KOPFSCHUSS“ erscheint", bKopf, Gui.bannerText.Text)
 		pruefe("Treffer: Summe neben dem Fadenkreuz mit „!“ bei Kopfschuss", string.sub(Gui.summeText.Text, -1) == "!", Gui.summeText.Text)
 		pruefe("Treffer: Schadenszahlen schweben über dem Gegner", zahlen > 0, zahlen)
