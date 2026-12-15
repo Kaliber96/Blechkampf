@@ -20,18 +20,43 @@ OUT = ARGV[0] if ARGV and not ARGV[0].startswith('--') else os.path.join(HERE, '
 PREV = ARGV[ARGV.index('--vorschau') + 1] if '--vorschau' in ARGV else None
 
 # ---------- Werkhalle ----------
-def hl_plate():
-    # Blechfeld 1 m × 1 m (y .15…1.15), Dicke .04; zwei erhabene Felder mit Fuge in der Mitte
+def rot(bm, ang, axis='Z'):
+    bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(ang, 3, axis), verts=bm.verts); return bm
+
+def shear(bm, k):                       # Parallelogramm: x += k * y (für schräge Warnstreifen)
+    cy = sum(v.co.y for v in bm.verts) / len(bm.verts)
+    for v in bm.verts: v.co.x += k * (v.co.y - cy)
+    return bm
+
+def at(bm, c):
+    return move(bm, c)
+
+def hl_plate():       # Blechfeld A: zwei erhabene Felder mit Fuge, 1 m × 1 m (y .15…1.15), Dicke .04
     return [rbox((0, .65, 0), (1.0, 1.0, .04), .010, 2),
-            rbox((-.245, .65, .022), (.47, .86, .014), .008, 2), rbox((.245, .65, .022), (.47, .86, .014), .008, 2)]
+            rbox((-.245, .67, .022), (.47, .80, .014), .008, 2), rbox((.245, .67, .022), (.47, .80, .014), .008, 2)]
 
 def hl_riv():
-    out = []
-    for fx in (-.245, .245):
-        for dx in (-.19, .19):
-            for dy in (-.37, .37):
-                out.append(cyl((fx + dx, .65 + dy, .0345), .016, .016, 'z', 8, r2=.011))
+    return [cyl((fx + dx, .67 + dy, .0345), .018, .018, 'z', 8, r2=.012) for fx in (-.245, .245) for dx in (-.19, .19) for dy in (-.33, .33)]
+
+def hl_plateB():      # Blechfeld B: Lüftungsfeld mit Rahmen und sieben Schlitzen
+    out = [rbox((0, .65, 0), (1.0, 1.0, .04), .010, 2)]
+    out += [rbox((0, .67, .024), (.84, .05, .018), .008, 1), rbox((0, 1.04, .024), (.84, .05, .018), .008, 1)]
+    out += [rbox((x, .855, .024), (.05, .30, .018), .008, 1) for x in (-.395, .395)]
     return out
+
+def hl_vent():        # dunkle Lamellen im Lüftungsfeld
+    return [rbox((0, .745 + i * .06, .018), (.74, .035, .012), .006, 1) for i in range(5)]
+
+def hl_plateC():      # Blechfeld C: großes Feld mit Kreuzstrebe und Nabe
+    return [rbox((0, .65, 0), (1.0, 1.0, .04), .010, 2), rbox((0, .67, .022), (.86, .80, .014), .008, 2),
+            at(rot(rbox((0, 0, 0), (1.0, .06, .014), .006, 1), math.atan2(.74, .78)), (0, .67, .035)),
+            at(rot(rbox((0, 0, 0), (1.0, .06, .014), .006, 1), -math.atan2(.74, .78)), (0, .67, .0355))]
+
+def hl_hub():         # Nabe und Eckbolzen auf Feld C (Metall)
+    return [cyl((0, .67, .045), .075, .022, 'z', 14, r2=.06)] + [cyl((x, y, .036), .02, .018, 'z', 8, r2=.013) for x in (-.37, .37) for y in (.33, 1.01)]
+
+def hl_haz():         # Warnstreifen (schräg) am Fuß jedes Felds, y .16….215
+    return [at(shear(rbox((0, 0, 0), (.055, .055, .008), .002, 1), .9), (-.44 + i * .1467, .1875, .0215)) for i in range(7)]
 
 def hl_cap():
     return [rbox((0, .035, 0), (1.0, .07, 1.0), .018, 2)]
@@ -43,15 +68,26 @@ def hl_foot():
     return [rbox((0, .075, 0), (1.0, .15, 1.0), .016, 2)]
 
 def hl_post():
-    return [rbox((0, .66, 0), (.16, 1.32, .16), .02, 2), rbox((0, 1.345, 0), (.21, .05, .21), .014, 2), rbox((0, .03, 0), (.2, .06, .2), .014, 2)]
+    return [rbox((0, .66, 0), (.16, 1.32, .16), .02, 2), rbox((0, 1.345, 0), (.21, .05, .21), .014, 2), rbox((0, .03, 0), (.2, .06, .2), .014, 2),
+            cyl((0, 1.40, 0), .045, .06, 'y', 10, r2=.035)]
 
 def hl_pband():
     return [rbox((0, y, 0), (.166, .09, .166), .006, 1) for y in (.32, .5, .68)]
 
-PARTS = {'hl_plate': hl_plate, 'hl_riv': hl_riv, 'hl_cap': hl_cap, 'hl_dash': hl_dash, 'hl_foot': hl_foot, 'hl_post': hl_post, 'hl_pband': hl_pband}
-# Farben der Vorschau (nur zum Ansehen): Rolle → (Farbe, Metall, Rauheit)
-PCOL = {'hl_plate': ('#41507a', 0.3, .45), 'hl_riv': ('#9aa4b8', 1.0, .3), 'hl_cap': ('#5a6d9b', .4, .4), 'hl_dash': ('#ffc23a', 0, .5), 'hl_foot': ('#2c3550', .3, .6),
-        'hl_post': ('#3a4668', .4, .45), 'hl_pband': ('#ffc23a', 0, .5)}
+def hl_lamp():        # leuchtende Kuppel auf dem Pfosten (Spiel: Eigenlicht)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=.07)
+    for v in bm.verts: v.co.y = max(v.co.y, 0) * 1.0 + 1.43 if v.co.y >= 0 else 1.43
+    return [bm]
+
+PARTS = {'hl_plate': hl_plate, 'hl_riv': hl_riv, 'hl_plateB': hl_plateB, 'hl_vent': hl_vent, 'hl_plateC': hl_plateC, 'hl_hub': hl_hub, 'hl_haz': hl_haz,
+         'hl_cap': hl_cap, 'hl_dash': hl_dash, 'hl_foot': hl_foot, 'hl_post': hl_post, 'hl_pband': hl_pband, 'hl_lamp': hl_lamp}
+# Farben der Vorschau (nur zum Ansehen): Rolle → (Farbe, Metall, Rauheit, leuchtet)
+PCOL = {'hl_plate': ('#41507a', 0.3, .45, 0), 'hl_riv': ('#9aa4b8', 1.0, .3, 0), 'hl_plateB': ('#41507a', .3, .45, 0), 'hl_vent': ('#161b2a', .5, .5, 0),
+        'hl_plateC': ('#41507a', .3, .45, 0), 'hl_hub': ('#9aa4b8', 1.0, .3, 0), 'hl_haz': ('#ffc23a', 0, .5, 0),
+        'hl_cap': ('#5a6d9b', .4, .4, 0), 'hl_dash': ('#ffc23a', 0, .5, 0), 'hl_foot': ('#2c3550', .3, .6, 0),
+        'hl_post': ('#3a4668', .4, .45, 0), 'hl_pband': ('#ffc23a', 0, .5, 0), 'hl_lamp': ('#ffcf7a', 0, .3, 1)}
+# Zusammengehörige Teile je Blechfeld-Art (für die Vorschau; im Spiel setzt buildObstacle sie genauso)
+FELD = [('hl_plate', 'hl_riv'), ('hl_plateB', 'hl_vent'), ('hl_plateC', 'hl_hub')]
 
 def b64(fmt, vals):
     return base64.b64encode(struct.pack('<%d%s' % (len(vals), fmt), *vals)).decode()
@@ -100,9 +136,10 @@ def vorschau(outs, folder):
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True
     w.node_tree.nodes['Background'].inputs[0].default_value = (.33, .38, .5, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.0
     def hexc(h): return [pow(int(h[i:i + 2], 16) / 255, 2.2) for i in (1, 3, 5)] + [1]
-    def mat(hx, met, rough):
+    def mat(hx, met, rough, em=0):
         m = bpy.data.materials.new('m'); m.use_nodes = True; bs = m.node_tree.nodes['Principled BSDF']
         bs.inputs['Base Color'].default_value = hexc(hx); bs.inputs['Metallic'].default_value = met; bs.inputs['Roughness'].default_value = rough
+        if em: bs.inputs['Emission Color'].default_value = hexc(hx); bs.inputs['Emission Strength'].default_value = 4.0
         return m
     root = bpy.data.objects.new('r', None); sc.collection.objects.link(root); root.rotation_euler = (PI / 2, 0, 0)   # y (Spiel) → z (Blender)
     def mesh_of(name):
@@ -112,7 +149,7 @@ def vorschau(outs, folder):
         me = bpy.data.meshes.new(name); me.from_pydata(co, [], [tuple(I[j:j + 3]) for j in range(0, len(I), 3)]); me.update()
         me.normals_split_custom_set_from_vertices([Vector((Nn[3 * i], Nn[3 * i + 1], Nn[3 * i + 2])).normalized() for i in range(nv)])
         me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
-        hx, met, ro = PCOL[name]; me.materials.append(mat(hx, met, ro)); return me
+        hx, met, ro, em = PCOL[name]; me.materials.append(mat(hx, met, ro, em)); return me
     ME = {n: mesh_of(n) for n in outs}
     def put(name, x, y, z, sx=1, sy=1, sz=1, ry=0):
         ob = bpy.data.objects.new(name, ME[name]); sc.collection.objects.link(ob); ob.parent = root
@@ -122,12 +159,13 @@ def vorschau(outs, folder):
     for k in range(4):
         cx = -L / 2 + .5 + k
         for sd in (1, -1):
-            for n in ('hl_plate', 'hl_riv'): put(n, cx, 0, sd * D / 2, 1, 1, 1, 0 if sd == 1 else PI)
+            for n in FELD[(k + (0 if sd == 1 else 1)) % 3] + ('hl_haz',): put(n, cx, 0, sd * D / 2, 1, 1, 1, 0 if sd == 1 else PI)
         for n in ('hl_cap', 'hl_dash'): put(n, cx, 1.3, 0, 1, 1, D + .06)
         put('hl_foot', cx, 0, 0, 1, 1, D + .06)
     for sx in (-1, 1):
         put('hl_post', sx * (L / 2 + .02), 0, 0)
         put('hl_pband', sx * (L / 2 + .02), 0, 0)
+        put('hl_lamp', sx * (L / 2 + .02), 0, 0)
     # Wandkörper dahinter (so, wie das Spiel ihn schon hat)
     wm = bpy.data.objects.new('wall', bpy.data.meshes.new('wall')); bmw = bmesh.new(); bmesh.ops.create_cube(bmw, size=1.0)
     for v in bmw.verts: v.co = Vector((v.co.x * L, v.co.y * 1.3 + .65, v.co.z * D))
