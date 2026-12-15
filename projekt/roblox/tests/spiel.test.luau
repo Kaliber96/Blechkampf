@@ -475,6 +475,18 @@ do
 	game:GetService("Players").PlayerRemoving:Fire(kap2)
 	kap2.Parent = nil
 	M.lauf(0.06)
+	-- Ladefehler: Spiel läuft weiter, es wird nichts gespeichert, der Spieler bekommt eine Warnung
+	M.ladenFehler = true
+	local schreibVor = M.lagerSchreiben or 0
+	local kap3 = M.spieler("Kaputt3", 1006)
+	game:GetService("Players").PlayerAdded:Fire(kap3)
+	M.lauf(6)
+	M.ladenFehler = false
+	local p3 = Spielstand.von(kap3)
+	game:GetService("Players").PlayerRemoving:Fire(kap3)
+	kap3.Parent = nil
+	M.lauf(0.06)
+	pruefe("Ladefehler: Spieler bekommt trotzdem einen Stand, nichts wird gespeichert", p3 ~= nil and (M.lagerSchreiben or 0) == schreibVor and M.lager["u1006"] == nil, tostring(M.lagerSchreiben) .. "/" .. tostring(schreibVor))
 	-- zurück auf einen normalen Stand für die Matches
 	p.xp, p.pr, p.skin = merk.xp, merk.pr, merk.skin
 	p.bp.tok, p.bp.cf, p.bp.cp = 0, {}, {}

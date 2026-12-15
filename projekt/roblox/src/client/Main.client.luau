@@ -66,6 +66,9 @@ Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	-- Sprache: die gespeicherte Wahl; ohne Wahl bleibt die Sprache aus der Roblox-Einstellung
 	if type(p) == "table" and not vor and (p.sprache == "de" or p.sprache == "en") then Gui.sprache(p.sprache) end
 	if type(p) == "table" and vor and (tonumber(p.gesamt) or 0) > (tonumber(vor.gesamt) or 0) then Waffe.ton("level", 1, 0.6) end
+	if type(p) == "table" and not vor and p.ohneSpeicher == true then
+		task.delay(2, function() Gui.meldung("Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert.", false) end)
+	end
 	Gui.profilNeu(p)
 end)
 Netz.holen("Kiste").OnClientEvent:Connect(function(k: any)

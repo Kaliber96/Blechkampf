@@ -268,7 +268,7 @@ function S.senden(sp: Player)
 		table.insert(angebote, { id = o.id, n = o.n, d = o.d, cost = o.cost, old = o.old, tag = o.tag, gekauft = p.offB.d == tag and p.offB.l[o.id] == true })
 	end
 	Netz.holen("Profil"):FireClient(sp, {
-		coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
+		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		boxes = p.boxes, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,

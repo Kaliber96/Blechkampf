@@ -227,5 +227,6 @@
  "Y: Heilen – ": "Y: Heal – ",
  "NUTZEN: Heilen – ": "USE: Heal – ",
  "Steuerkreuz runter = Basis": "D-pad down = base",
- "Knopf BASIS": "BASE button"
+ "Knopf BASIS": "BASE button",
+ "Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert.": "Your save could not be loaded – progress will not be saved this session."
 }

@@ -424,7 +424,10 @@ M.gesendet = {}
 -- Speicher
 M.lager = {}
 function METH.GetDataStore() return inst("DataStore") end
-function METH.GetAsync(_, key) return M.lager[key] end
+function METH.GetAsync(_, key)
+	if M.ladenFehler then error("503 Dienst nicht erreichbar") end
+	return M.lager[key]
+end
 function METH.SetAsync(_, key, v)
 	M.lagerSchreiben = (M.lagerSchreiben or 0) + 1
 	M.lager[key] = v
