@@ -4509,7 +4509,7 @@ function buildMap(mi){if(!has3D||buildMap.mi===mi)return;buildMap.mi=mi;musHold(
   const wm=wallMat(th);const sb0=world.children.length;
   if(map.zmap&&!map.zfx){map.zfx=1;const zq=ZMD[map.n];for(const q of(zq&&zq.fx)||[]){const w=map.w.find(w=>Math.abs(w[0]-ZSC(q[0]))<3&&Math.abs(w[1]-ZSC(q[1]))<3);if(w)w.zm=q[2]}}
   for(const w of map.w)if(w[4]!=='D'&&w[4]!=='S'&&w[4]!=='R'&&!w.zm)buildObstacle(w,th,map.th,wm);
-  if(map.th==='hall'&&!LQ())try{kitWalls(map,th)}catch(e){console.warn('Wandteile',e)}
+  if(!LQ()&&!map.zmap&&!map.lobby&&!map.rmap)try{if(!(map.th==='hall'&&kitWalls(map,th)))trimWalls(map,th)}catch(e){console.warn('Wandteile',e)}
   // Hüttendächer (Satteldach über den dünnen Wänden; innen ist man unter Dach)
   for(const h of map.huts||[])try{const hw=h[2]/100,hd=h[3]/100,along=hw>=hd,len=along?hw:hd,dep=along?hd:hw,g=new THREE.Group();g.position.set(X(h[0]+h[2]/2),0,Z(h[1]+h[3]/2));world.add(g);
     const roof=mwMat('roof'+map.th,()=>MW.roof(th,map.th),[2,2],map.th==='neon'?{emissive:C(th.house[1]),emissiveIntensity:.5}:null),rm=new THREE.Mesh(roofGeo(dep,len,.6,.16,.07,WH),[roof,wm]);rm.position.y=WH;rm.rotation.y=along?Math.PI/2:0;rm.castShadow=rm.receiveShadow=true;g.add(rm)}catch(e){console.warn('Hüttendach',e)}
@@ -4899,6 +4899,22 @@ function kitWalls(map,th){const names=[].concat(...KTFELD,['hl_cap','hl_foot','h
   const grp=new THREE.Group();grp.userData.kit=1;
   for(const n in B){const c=KTCOL[n],mt=obMat('kit'+n,()=>new THREE.MeshStandardMaterial({color:C(c[0]),metalness:c[1],roughness:c[2],emissive:c[3]?C(c[0]):0x000000,emissiveIntensity:c[3]?(th.night?1.6:.5):0})),me=new THREE.Mesh(kitMerge(G[n],B[n]),mt);me.receiveShadow=true;grp.add(me)}
   world.add(grp);return tris}
+// Wandschmuck für alle anderen Welten (seit 0.55): ohne Datenblock, nur aus Quadern in drei Netzen (Sockel/Deckleiste, Fugen/Pfeiler, Zierband) – Stein-Welten mit Wandpfeilern, Technik-Welten mit Blechfugen.
+// Nur Optik wie kitWalls: gelaufen und geschossen wird gegen die Rechtecke der Karte.
+const TRIMTECH={neon:1,moon:1,port:1,zmb:1};
+function trimWalls(map,th){const tech=!!TRIMTECH[map.th],B={a:[],b:[],c:[]},bx=new THREE.BoxGeometry(1,1,1),T4=(x,y,z,ry,sx,sy,sz)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),ry),new THREE.Vector3(sx,sy,sz));let n=0;
+  for(const w of map.w){if((w[4]||'w')!=='w'||w.top||w.zm)continue;const W2=w[2]/100,D2=w[3]/100,hz=W2>=D2,L=hz?W2:D2,T=hz?D2:W2;if(L<1.3||T>1.2||n>140)continue;n++;
+    const cx=X(w[0]+w[2]/2),cz=Z(w[1]+w[3]/2),ry=hz?0:Math.PI/2,P=(u,y,o,sx,sy,sz)=>{const lx=u,lz=o;return hz?T4(cx+lx,y,cz+lz,0,sx,sy,sz):T4(cx+lz,y,cz+lx,0,sz,sy,sx)};
+    B.a.push(P(0,.08,0,L+.04,.16,T+.1),P(0,WH+.045,0,L+.1,.09,T+.14));
+    for(const sd of[-1,1]){const o=sd*(T/2+.012),k=Math.max(1,Math.round(L/(tech?1.2:2.4))),sp=L/k;
+      for(let i=0;i<=k;i++){const u=-L/2+i*sp;if(tech)B.b.push(P(u,WH/2,o,.045,WH-.34,.04));else B.b.push(P(u,WH/2-.03,sd*(T/2+.04),.2,WH-.3,.08))}
+      B.c.push(P(0,tech?.98:.86,sd*(T/2+.012),L,.06,.03))}}
+  if(!n)return 0;const grp=new THREE.Group(),c0=C(th.wc[0]),col=(m,f)=>c0.clone().multiplyScalar(f).lerp(new THREE.Color(m),0),
+    mats={a:obMat('trimA'+map.th,()=>new THREE.MeshStandardMaterial({color:c0.clone().multiplyScalar(.55),roughness:.6,metalness:tech?.5:.05})),
+          b:obMat('trimB'+map.th,()=>new THREE.MeshStandardMaterial({color:tech?c0.clone().multiplyScalar(.35):c0.clone().lerp(new THREE.Color('#ffffff'),.18),roughness:.7,metalness:tech?.6:.03})),
+          c:obMat('trimC'+map.th,()=>new THREE.MeshStandardMaterial({color:C(th.wc[2]),roughness:.4,metalness:.4,emissive:C(th.wc[2]),emissiveIntensity:th.night?.6:.12}))};
+  for(const k in B){if(!B[k].length)continue;const me=new THREE.Mesh(kitMerge(bx,B[k]),mats[k]);me.receiveShadow=true;grp.add(me)}
+  bx.dispose();world.add(grp);return n}
 function mkHat(id,col){const g=new THREE.Group();const acc=accMat(col);let an=null;
   const pink=hatMat('pink',{color:C('#ff7fb6'),roughness:.4}),white=hatMat('white',{color:C('#fbfbf6'),roughness:.6}),gold=hatMat('gold',{color:C('#ffcf4a'),roughness:.2,metalness:1,side:THREE.DoubleSide});
   if(id===1){const bw=new THREE.Group();bw.position.set(-.02,.0,.1);bw.rotation.x=.5;g.add(bw);const HB=hb3('h1_bow');if(HB)add(bw,HB,pink,0,0,0);else{for(const sd of[-1,1]){const c=add(bw,new THREE.ConeGeometry(.055,.1,16),pink,0,0,sd*.055);c.rotation.x=sd*Math.PI/2}add(bw,new THREE.SphereGeometry(.03,14,10),pink,0,0,0)}an=(t)=>{bw.scale.setScalar(1+Math.sin(t*5)*.05)}}
