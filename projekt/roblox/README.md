@@ -225,6 +225,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Fehlermeldungen für Entwickler (Ausgabe-Fenster, `[Blechduell] …`) bleiben deutsch. Weitere Sprachen gibt es nicht.
 - Admin-Menü (mit Absicht nicht übernommen)
 - Zusammenspiel mit der Browser-Fassung gibt es nicht: Roblox-Spiele können nur mit Roblox-Spielern spielen.
+- **Durchsicht Laufzeit (Figurengröße):** Hüfthöhe (Ducken) und Waffen-Platz richten sich jetzt nach dem Größenfaktor der Figur (Klassik-Fähigkeiten); Raketen, die senkrecht starten, drehen sich nicht mehr unsauber. Nur in der Nachbildung geprüft, nicht in Roblox.
 - **Bekannte Grenzen (aus der Durchsicht, nicht behoben):** Der Spielstand wird mit `SetAsync` ohne Sitzungssperre gespeichert – wechselt jemand binnen Sekunden den Server, kann der ältere Stand den neueren überschreiben.
   Der Server glaubt dem Spieler Position, Lauftempo und Zielrichtung (kein Schutz gegen Zielhilfen oder Teleport; Schüsse prüfen nur Takt, Reichweite und Kopfhöhe).
   Die Schrottpresse ohne Besitzer und Treffer-Meldungen an weit entfernte Turm-Besitzer sind nicht geprüft. Der Ablauf-Test „Bots und Zombies hängen kaum fest“ zählt zufällig zwischen 0 und etwa 20 Fälle

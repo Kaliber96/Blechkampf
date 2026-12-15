@@ -569,7 +569,7 @@ function W.raketenBild(meinTeam: number?)
 		elseif t >= 0 then
 			local pos, q = R.rkOrt(r.p0, r.p1, r.T, t, r.flach)
 			local vor = R.rkOrt(r.p0, r.p1, r.T, t + 0.05, r.flach)
-			r.teil.CFrame = if (vor - pos).Magnitude > 0.001 then CFrame.lookAt(pos, vor) else CFrame.new(pos)
+			r.teil.CFrame = if (vor - pos).Magnitude > 0.001 then CFrame.lookAt(pos, vor, if math.abs((vor - pos).Unit.Y) > 0.999 then Vector3.xAxis else Vector3.yAxis) else CFrame.new(pos)
 			local versteckt = r.tarn and r.nach == meinTeam and q < RD.TARN_AB[1]
 			r.teil.Transparency = if versteckt then 1 else 0
 			r.licht.Enabled = not versteckt

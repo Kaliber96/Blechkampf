@@ -494,7 +494,9 @@ function B.waffeTauschen(figur: Model, wi: number, akzent: Color3?)
 	if not wurzel then return end
 	local w = B.waffe(wi, akzent)
 	w.Parent = figur
-	w:PivotTo(wurzel.CFrame * CFrame.new(1.45, -0.35, -0.75))
+	local hum = figur:FindFirstChildOfClass("Humanoid")
+	local s = if hum and hum.HipHeight > 0 then hum.HipHeight else 1 -- Größenfaktor der Figur (Hüfthöhe = 1.0 * s)
+	w:PivotTo(wurzel.CFrame * CFrame.new(1.45 * s, -0.35 * s, -0.75 * s))
 	local wc = Instance.new("WeldConstraint")
 	wc.Part0 = wurzel
 	wc.Part1 = w.PrimaryPart :: BasePart

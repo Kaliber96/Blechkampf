@@ -358,7 +358,11 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 				inLuft = true
 			end
 			-- Geduckt sinkt die Figur ab (kleineres Ziel) und die Kamera geht tiefer
-			local ziehHuefte = if geduckt then HUEFTE_GEDUCKT else HUEFTE
+			-- Größenfaktor der Figur (Klassik-Fähigkeiten, Zombies): beim ersten Bild aus der Hüfthöhe vom Server ablesen
+			local grA = c:GetAttribute("HuefteS")
+			local gr: number = if type(grA) == "number" then grA else math.clamp(hum.HipHeight / HUEFTE, 0.4, 3)
+			if type(grA) ~= "number" then c:SetAttribute("HuefteS", gr) end
+			local ziehHuefte = (if geduckt then HUEFTE_GEDUCKT else HUEFTE) * gr
 			if math.abs(hum.HipHeight - ziehHuefte) > 0.005 then hum.HipHeight += (ziehHuefte - hum.HipHeight) * math.min(1, dt * 12) end
 			kameraTief += ((if geduckt then -0.9 else 0) - kameraTief) * math.min(1, dt * 12)
 			hum.CameraOffset = Vector3.new(0, kameraTief, 0)
