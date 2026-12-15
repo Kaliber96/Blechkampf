@@ -208,6 +208,10 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Abschuss-Meldungen erkennen „ich“ jetzt an der Spieler-Nummer statt am Anzeigenamen (zwei gleiche Namen gaben vorher falsche Töne und Meldungen);
   die Kisten-Animation passt ihre Karten auf kleinen Bildschirmen an (Handy quer 640×360: zwei Spalten, kleinere Karten, „Weiter“ bleibt im Bild); das Menü sitzt etwas tiefer, damit die Roblox-Symbole oben links den Titel nicht überdecken;
   der Server nimmt von jedem Spieler höchstens 20 Menü-Aktionen je Sekunde an (Vorrat 40) – Schutz gegen Anfrage-Fluten.
+  Aus der Prüfung der Spielstand-Regeln (40.000 zufällige Anfragen in der Nachbildung ergaben keinen Gratis-Gewinn): Den Sieger eines Matches erkennt der Server an der Figur-Nummer statt am Namen
+  (vorher konnte ein Spieler, der wie ein Bot heißt, dessen Sieg gutgeschrieben bekommen); beschädigte Spielstände (Text oder NaN statt Zahlen, fremder Skin) werden beim Laden bereinigt;
+  ein Fehler bei der Abrechnung eines Spielers zieht die anderen nicht mehr mit; eine fehlerhafte Aktion verhindert nicht mehr die Antwort; Speichern wird bis zu dreimal versucht;
+  der Pass-Booster ist auf der höchsten Stufe nicht mehr kaufbar. Hinweise nennen je nach Eingabe E, Y (Controller) oder den Knopf NUTZEN/BASIS.
   Im Ablauf-Test mit der Nachbildung geprüft, nicht in Roblox.
 - **Waffen mit mehr Einzelheiten (seit R-1.0, nur die Klotz-Fassung ohne Blender-Modell):** gerundetes Dach, Schiene mit Zähnen, Auswurföffnung, Spannhebel, Laufmantel mit Ringen
   (lange Läufe), Schlittenrillen (Pistolen), Griffrillen, Abzug, Magazinfuß, Kolbenkappe. Mündung und Maße bleiben gleich. In der Blender-Näherung angesehen, nicht in Roblox.
@@ -221,6 +225,10 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Fehlermeldungen für Entwickler (Ausgabe-Fenster, `[Blechduell] …`) bleiben deutsch. Weitere Sprachen gibt es nicht.
 - Admin-Menü (mit Absicht nicht übernommen)
 - Zusammenspiel mit der Browser-Fassung gibt es nicht: Roblox-Spiele können nur mit Roblox-Spielern spielen.
+- **Bekannte Grenzen (aus der Durchsicht, nicht behoben):** Der Spielstand wird mit `SetAsync` ohne Sitzungssperre gespeichert – wechselt jemand binnen Sekunden den Server, kann der ältere Stand den neueren überschreiben.
+  Der Server glaubt dem Spieler Position, Lauftempo und Zielrichtung (kein Schutz gegen Zielhilfen oder Teleport; Schüsse prüfen nur Takt, Reichweite und Kopfhöhe).
+  Die Schrottpresse ohne Besitzer und Treffer-Meldungen an weit entfernte Turm-Besitzer sind nicht geprüft. Der Ablauf-Test „Bots und Zombies hängen kaum fest“ zählt zufällig zwischen 0 und etwa 20 Fälle
+  (Schwelle etwa 14) und schlug in rund jedem zehnten Lauf einmal an – eine feste Stelle, an der Bots dauerhaft hängen, wurde nicht gefunden (Großstadt-Südkante und Raketenfeld fielen auf).
 
 ## Was geprüft wurde – und was nicht
 

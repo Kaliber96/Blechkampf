@@ -303,14 +303,16 @@ local function rkHinweis(wurzel: BasePart?): string
 	if not s or s.modus ~= "rk" or s.phase ~= "spiel" or not s.rk or not wurzel then return "" end
 	local m = D.RAKETENKARTE
 	local nah = RD.STAENDER_NAH / D.MASS
+	-- Welche Taste ist gemeint? Tastatur E, Controller Y, Handy der Knopf NUTZEN
+	local taste = ({ tastatur = "E", pad = "Y", touch = "NUTZEN" })[Gui.eingabe()]
 	for _, q in RD.STAENDER do
 		local pos = Vector3.new(q.x / D.MASS - m.w / 2, 0, q.y / D.MASS - m.h / 2)
 		if Vector3.new(wurzel.Position.X - pos.X, 0, wurzel.Position.Z - pos.Z).Magnitude < nah then
 			local W = RD.STAENDER_WAFFEN[q.k + 1]
-			return "E: " .. D.WAFFEN[W.wi + 1].n .. " kaufen – " .. W.p .. " Schrott"
+			return taste .. ": " .. D.WAFFEN[W.wi + 1].n .. " kaufen – " .. W.p .. " Schrott"
 		end
 	end
-	if s.rk.heilen == "" then return "E: Heilen – " .. s.rk.heilPreis .. " Schrott" end
+	if s.rk.heilen == "" then return taste .. ": Heilen – " .. s.rk.heilPreis .. " Schrott" end
 	return ""
 end
 RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, function(dt: number)

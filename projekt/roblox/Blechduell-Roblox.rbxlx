@@ -2680,7 +2680,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 192 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 196 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3052,6 +3052,7 @@ M.EN = {
 	["Klein"] = "Small",
 	["Kleiner"] = "Smaller",
 	["Kleiner und 20 % schneller, −20 Lebenspunkte"] = "Smaller and 20 % faster, −20 health",
+	["Knopf BASIS"] = "BASE button",
 	["Kochmütze"] = "Chef's hat",
 	["Koloss"] = "Colossus",
 	["Kompensator"] = "Compensator",
@@ -3138,6 +3139,7 @@ M.EN = {
 	["Münzen"] = "Coins",
 	["NUR HEUTE"] = "TODAY ONLY",
 	["NUTZEN"] = "USE",
+	["NUTZEN: Heilen – "] = "USE: Heal – ",
 	["Nach einem Abschuss 3 s lang schneller laufen und feuern"] = "Run and shoot faster for 3 s after a kill",
 	["Nachladen"] = "Reload",
 	["Nachladen 30 % schneller"] = "Reload 30 % faster",
@@ -3323,6 +3325,7 @@ M.EN = {
 	["Start-Schrott"] = "Starting scrap",
 	["Starter-Bündel"] = "Starter Bundle",
 	["Sternbild"] = "Constellation",
+	["Steuerkreuz runter = Basis"] = "D-pad down = base",
 	["Steuerung"] = "Controls",
 	["Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü"] = "Controls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard · M menu",
 	["Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "Controls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
@@ -3406,6 +3409,7 @@ M.EN = {
 	["Wolken"] = "Clouds",
 	["WÄHLE EINE FÄHIGKEIT  ·  noch "] = "CHOOSE AN ABILITY  ·  ",
 	["Wüstenfort"] = "Desert Fort",
+	["Y: Heilen – "] = "Y: Heal – ",
 	["ZERSTÖRT"] = "DESTROYED",
 	["ZERSTÖRT – gleich geht es weiter"] = "DESTROYED – back in a moment",
 	["ZIELEN"] = "AIM",
@@ -5958,7 +5962,7 @@ local Meldung = Netz.holen("Meldung")
 local Z = {
 	phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
 	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
-	sieger = nil :: string?, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
+	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
 }
 
 local function teamModus(): boolean
@@ -6260,7 +6264,7 @@ local function klSchritt(): string?
 	elseif kl.phase == "vorbei" then
 		if jetzt < kl.bis then return nil end
 		if kl.sieger and kl.sieger.punkte >= MODI.kl.ziel then
-			Z.sieger = kl.sieger.name
+			Z.sieger, Z.siegerId = kl.sieger.name, kl.sieger.id
 			return "ende"
 		end
 		-- Fähigkeiten-Wahl: Der Sieger der Runde bekommt 3 zur Auswahl, alle anderen 4
@@ -6336,7 +6340,7 @@ end
 local function matchStart(wahl: any)
 	Z.modus = wahl.modus
 	Z.karte = wahl.karte
-	Z.sieger, Z.siegerTeam, Z.ergebnis = nil, nil, {}
+	Z.sieger, Z.siegerId, Z.siegerTeam, Z.ergebnis = nil, nil, nil, {}
 	Z.runde, Z.zmOffen, Z.zmPause = 0, 0, 0
 	Kampf.alleWeg()
 	Kampf.modus = Z.modus
@@ -6387,19 +6391,23 @@ local function matchEnde()
 	elseif Z.modus == "zm" then
 		Z.sieger = "Welle " .. Z.runde .. " erreicht"
 	elseif not Z.sieger then
-		Z.sieger = t[1] and t[1].name or "Niemand"
+		Z.sieger, Z.siegerId = t[1] and t[1].name or "Niemand", t[1] and t[1].id
 	end
 	for _, k in menschen() do
 		local sp = k.spieler
 		local p = Spielstand.von(sp)
 		if p then
-			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else Z.sieger == k.name
+			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
 			local runden = math.max(0, Z.runde - 1)
-			local erg = Spielstand.abrechnen(sp, {
+			local abrOk, erg = pcall(Spielstand.abrechnen, sp, {
 				modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
 				r = if Z.modus == "zm" then runden elseif Z.modus == "kl" then k.punkte else 0,
 				rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
 			})
+			if not abrOk then
+				warn("[Blechduell] Abrechnung fehlgeschlagen:", erg)
+				erg = nil
+			end
 			if erg then
 				erg.sieg, erg.k, erg.t = sieg, k.k, k.t
 				Z.ergebnis[sp] = erg
@@ -6433,7 +6441,7 @@ end
 
 Kampf.beiGGSieg = function(k: any)
 	if Z.phase == "spiel" then
-		Z.sieger = k.name
+		Z.sieger, Z.siegerId = k.name, k.id
 		matchEnde()
 	end
 end
@@ -6558,14 +6566,14 @@ task.spawn(function()
 					if Z.modus == "dm" then
 						for _, k in Kampf.liste do
 							if k.k >= MODI.dm.ziel then
-								Z.sieger = k.name
+								Z.sieger, Z.siegerId = k.name, k.id
 								aus = true
 							end
 						end
 					elseif Z.modus == "bz" then
 						for _, k in Kampf.liste do
 							if k.punkte >= MODI.bz.ziel then
-								Z.sieger = k.name
+								Z.sieger, Z.siegerId = k.name, k.id
 								aus = true
 							end
 						end
@@ -7846,8 +7854,25 @@ local function flicken(p: any)
 	p.bp.tok = math.max(0, math.floor(p.bp.tok))
 	p.pr = math.clamp(math.floor(p.pr), 0, FD.PRESTIGE.max)
 	p.gems = math.max(0, math.floor(p.gems))
+	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
+	local function zahlen(t: any)
+		for k, v in t do
+			if type(v) ~= "number" or v ~= v or math.abs(v) == math.huge then t[k] = 0 end
+		end
+	end
+	zahlen(p.st)
+	for _, feld in { "bpq", "bpw" } do
+		local q = p[feld]
+		zahlen(q.b)
+		local ok = true
+		for _, i in q.ids do
+			if type(i) ~= "number" or i ~= i or math.abs(i) == math.huge then ok = false end
+		end
+		if not ok then p[feld] = n[feld] end
+	end
 	p.wf.blaster = true
 	p.skins["0"] = true
+	if p.skin ~= 0 and not p.skins[tostring(p.skin)] then p.skin = 0 end
 	if p.sprache ~= "de" and p.sprache ~= "en" then p.sprache = "" end
 	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
 	p.coins = math.max(0, math.floor(p.coins))
@@ -7890,10 +7915,15 @@ function S.speichern(sp: Player)
 	local p = staende[sp]
 	-- Nur speichern, wenn das Laden geklappt hat – sonst würde ein leerer Stand den echten überschreiben
 	if not p or not lager or not geladen[sp] then return end
-	local ok, f = pcall(function()
-		(lager :: DataStore):SetAsync("u" .. sp.UserId, p)
-	end)
-	if not ok then warn("[Blechduell] Speichern fehlgeschlagen:", f) end
+	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei)
+	for versuch = 1, 3 do
+		local ok, f = pcall(function()
+			(lager :: DataStore):SetAsync("u" .. sp.UserId, p)
+		end)
+		if ok then return end
+		warn("[Blechduell] Speichern fehlgeschlagen (Versuch " .. versuch .. "):", f)
+		if versuch < 3 then task.wait(2) end
+	end
 end
 
 function S.von(sp: Player)
@@ -8280,6 +8310,9 @@ function AKTION.angebot(sp: any, p: any, id: any)
 	if not o then return end
 	if p.offB.d ~= tag then p.offB = { d = tag, l = {} } end
 	if p.offB.l[o.id] then return sagen(sp, "Dieses Angebot hast du heute schon gekauft.", false) end
+	for _, g in o.give do
+		if g[1] == "tier" and F.passStufe(pass(p).tok) >= FD.PASS.stufen then return sagen(sp, "Du hast schon die höchste Pass-Stufe.", false) end
+	end
 	local feld = if o.cost[1] == "gem" then "gems" else "coins"
 	if p[feld] < o.cost[2] then return sagen(sp, "Zu wenig " .. (if feld == "gems" then "Juwelen" else "Coins") .. " (" .. o.cost[2] .. " nötig).", false) end
 	p[feld] -= o.cost[2]
@@ -8402,7 +8435,9 @@ function S.aktion(sp: Player, was: string, a: any, b: any): boolean
 	if not p or not f then return false end
 	if type(a) == "number" then a = math.floor(a) end
 	if type(b) == "number" then b = math.floor(b) end
-	f(sp, p, a, b)
+	-- Ein Fehler in einer Aktion darf die Antwort an den Spieler nicht verhindern
+	local ok, fehler = pcall(f, sp, p, a, b)
+	if not ok then warn("[Blechduell] Fehler in Aktion " .. was .. ":", fehler) end
 	S.senden(sp)
 	return true
 end
@@ -8593,6 +8628,14 @@ local hinweis: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Anchor
 
 -- Ohne Figur (zerstört): Lebensanzeige leer und ein Hinweis, damit es nicht wie ein Hänger wirkt
 G.touch = false -- Handy/Tablet ohne Maus: Hinweise nennen Knöpfe statt Tasten
+local UIS = game:GetService("UserInputService")
+-- Womit spielt man gerade? „tastatur“, „pad“ (Controller) oder „touch“ – Hinweise nennen die passende Taste
+function G.eingabe(): string
+	if G.touch then return "touch" end
+	local ok, art = pcall(function() return UIS:GetLastInputType().Name end)
+	if ok and type(art) == "string" and string.find(art, "Gamepad", 1, true) then return "pad" end
+	return "tastatur"
+end
 G.figurZeit = 0 -- wann der Spieler zuletzt eine Figur hatte (Main.client setzt es jedes Bild)
 function G.tot()
 	local s = G.stand
@@ -9527,7 +9570,7 @@ function G.standNeu(s: any)
 		end
 		obenZeile.Text = string.format('<font color="%s">Rot %s</font>   –   <font color="%s">Blau %s</font>%s', D.TEAMFARBEN[1][1], basis(a), D.TEAMFARBEN[2][1], basis(b),
 			(if s.rk.endspurt then "   ·   ENDSPURT" else "") .. (if s.rk.funk and s.rk.funk.o >= 0 then "   ·   Funkturm: " .. (if s.rk.funk.o == 0 then "Rot" else "Blau") else ""))
-		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  B = Basis</font>', zahl(s.rk.schrott), s.rk.plus)
+		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  %s</font>', zahl(s.rk.schrott), s.rk.plus, ({ tastatur = "B = Basis", pad = "Steuerkreuz runter = Basis", touch = "Knopf BASIS" })[G.eingabe()])
 	elseif s.modus == "tdm" then
 		obenZeile.Text = string.format('<font color="%s">Rot %d</font>   –   <font color="%s">Blau %d</font>   (bis %d)', D.TEAMFARBEN[1][1], s.teams[1], D.TEAMFARBEN[2][1], s.teams[2], s.ziel)
 	elseif s.modus == "zm" then
@@ -9971,14 +10014,16 @@ local function rkHinweis(wurzel: BasePart?): string
 	if not s or s.modus ~= "rk" or s.phase ~= "spiel" or not s.rk or not wurzel then return "" end
 	local m = D.RAKETENKARTE
 	local nah = RD.STAENDER_NAH / D.MASS
+	-- Welche Taste ist gemeint? Tastatur E, Controller Y, Handy der Knopf NUTZEN
+	local taste = ({ tastatur = "E", pad = "Y", touch = "NUTZEN" })[Gui.eingabe()]
 	for _, q in RD.STAENDER do
 		local pos = Vector3.new(q.x / D.MASS - m.w / 2, 0, q.y / D.MASS - m.h / 2)
 		if Vector3.new(wurzel.Position.X - pos.X, 0, wurzel.Position.Z - pos.Z).Magnitude < nah then
 			local W = RD.STAENDER_WAFFEN[q.k + 1]
-			return "E: " .. D.WAFFEN[W.wi + 1].n .. " kaufen – " .. W.p .. " Schrott"
+			return taste .. ": " .. D.WAFFEN[W.wi + 1].n .. " kaufen – " .. W.p .. " Schrott"
 		end
 	end
-	if s.rk.heilen == "" then return "E: Heilen – " .. s.rk.heilPreis .. " Schrott" end
+	if s.rk.heilen == "" then return taste .. ": Heilen – " .. s.rk.heilPreis .. " Schrott" end
 	return ""
 end
 RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, function(dt: number)

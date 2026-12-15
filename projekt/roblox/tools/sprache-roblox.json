@@ -223,5 +223,9 @@
  "LADEN": "RELOAD",
  "DUCKEN": "CROUCH",
  "BASIS": "BASE",
- "NUTZEN": "USE"
+ "NUTZEN": "USE",
+ "Y: Heilen – ": "Y: Heal – ",
+ "NUTZEN: Heilen – ": "USE: Heal – ",
+ "Steuerkreuz runter = Basis": "D-pad down = base",
+ "Knopf BASIS": "BASE button"
 }

@@ -61,8 +61,25 @@ local function flicken(p: any)
 	p.bp.tok = math.max(0, math.floor(p.bp.tok))
 	p.pr = math.clamp(math.floor(p.pr), 0, FD.PRESTIGE.max)
 	p.gems = math.max(0, math.floor(p.gems))
+	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
+	local function zahlen(t: any)
+		for k, v in t do
+			if type(v) ~= "number" or v ~= v or math.abs(v) == math.huge then t[k] = 0 end
+		end
+	end
+	zahlen(p.st)
+	for _, feld in { "bpq", "bpw" } do
+		local q = p[feld]
+		zahlen(q.b)
+		local ok = true
+		for _, i in q.ids do
+			if type(i) ~= "number" or i ~= i or math.abs(i) == math.huge then ok = false end
+		end
+		if not ok then p[feld] = n[feld] end
+	end
 	p.wf.blaster = true
 	p.skins["0"] = true
+	if p.skin ~= 0 and not p.skins[tostring(p.skin)] then p.skin = 0 end
 	if p.sprache ~= "de" and p.sprache ~= "en" then p.sprache = "" end
 	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
 	p.coins = math.max(0, math.floor(p.coins))
@@ -105,10 +122,15 @@ function S.speichern(sp: Player)
 	local p = staende[sp]
 	-- Nur speichern, wenn das Laden geklappt hat – sonst würde ein leerer Stand den echten überschreiben
 	if not p or not lager or not geladen[sp] then return end
-	local ok, f = pcall(function()
-		(lager :: DataStore):SetAsync("u" .. sp.UserId, p)
-	end)
-	if not ok then warn("[Blechduell] Speichern fehlgeschlagen:", f) end
+	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei)
+	for versuch = 1, 3 do
+		local ok, f = pcall(function()
+			(lager :: DataStore):SetAsync("u" .. sp.UserId, p)
+		end)
+		if ok then return end
+		warn("[Blechduell] Speichern fehlgeschlagen (Versuch " .. versuch .. "):", f)
+		if versuch < 3 then task.wait(2) end
+	end
 end
 
 function S.von(sp: Player)
@@ -495,6 +517,9 @@ function AKTION.angebot(sp: any, p: any, id: any)
 	if not o then return end
 	if p.offB.d ~= tag then p.offB = { d = tag, l = {} } end
 	if p.offB.l[o.id] then return sagen(sp, "Dieses Angebot hast du heute schon gekauft.", false) end
+	for _, g in o.give do
+		if g[1] == "tier" and F.passStufe(pass(p).tok) >= FD.PASS.stufen then return sagen(sp, "Du hast schon die höchste Pass-Stufe.", false) end
+	end
 	local feld = if o.cost[1] == "gem" then "gems" else "coins"
 	if p[feld] < o.cost[2] then return sagen(sp, "Zu wenig " .. (if feld == "gems" then "Juwelen" else "Coins") .. " (" .. o.cost[2] .. " nötig).", false) end
 	p[feld] -= o.cost[2]
@@ -617,7 +642,9 @@ function S.aktion(sp: Player, was: string, a: any, b: any): boolean
 	if not p or not f then return false end
 	if type(a) == "number" then a = math.floor(a) end
 	if type(b) == "number" then b = math.floor(b) end
-	f(sp, p, a, b)
+	-- Ein Fehler in einer Aktion darf die Antwort an den Spieler nicht verhindern
+	local ok, fehler = pcall(f, sp, p, a, b)
+	if not ok then warn("[Blechduell] Fehler in Aktion " .. was .. ":", fehler) end
 	S.senden(sp)
 	return true
 end

@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 192 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 196 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -372,6 +372,7 @@ M.EN = {
 	["Klein"] = "Small",
 	["Kleiner"] = "Smaller",
 	["Kleiner und 20 % schneller, −20 Lebenspunkte"] = "Smaller and 20 % faster, −20 health",
+	["Knopf BASIS"] = "BASE button",
 	["Kochmütze"] = "Chef's hat",
 	["Koloss"] = "Colossus",
 	["Kompensator"] = "Compensator",
@@ -458,6 +459,7 @@ M.EN = {
 	["Münzen"] = "Coins",
 	["NUR HEUTE"] = "TODAY ONLY",
 	["NUTZEN"] = "USE",
+	["NUTZEN: Heilen – "] = "USE: Heal – ",
 	["Nach einem Abschuss 3 s lang schneller laufen und feuern"] = "Run and shoot faster for 3 s after a kill",
 	["Nachladen"] = "Reload",
 	["Nachladen 30 % schneller"] = "Reload 30 % faster",
@@ -643,6 +645,7 @@ M.EN = {
 	["Start-Schrott"] = "Starting scrap",
 	["Starter-Bündel"] = "Starter Bundle",
 	["Sternbild"] = "Constellation",
+	["Steuerkreuz runter = Basis"] = "D-pad down = base",
 	["Steuerung"] = "Controls",
 	["Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü"] = "Controls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard · M menu",
 	["Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "Controls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
@@ -726,6 +729,7 @@ M.EN = {
 	["Wolken"] = "Clouds",
 	["WÄHLE EINE FÄHIGKEIT  ·  noch "] = "CHOOSE AN ABILITY  ·  ",
 	["Wüstenfort"] = "Desert Fort",
+	["Y: Heilen – "] = "Y: Heal – ",
 	["ZERSTÖRT"] = "DESTROYED",
 	["ZERSTÖRT – gleich geht es weiter"] = "DESTROYED – back in a moment",
 	["ZIELEN"] = "AIM",

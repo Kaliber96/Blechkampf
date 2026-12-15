@@ -48,7 +48,7 @@ local Meldung = Netz.holen("Meldung")
 local Z = {
 	phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
 	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
-	sieger = nil :: string?, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
+	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
 }
 
 local function teamModus(): boolean
@@ -350,7 +350,7 @@ local function klSchritt(): string?
 	elseif kl.phase == "vorbei" then
 		if jetzt < kl.bis then return nil end
 		if kl.sieger and kl.sieger.punkte >= MODI.kl.ziel then
-			Z.sieger = kl.sieger.name
+			Z.sieger, Z.siegerId = kl.sieger.name, kl.sieger.id
 			return "ende"
 		end
 		-- Fähigkeiten-Wahl: Der Sieger der Runde bekommt 3 zur Auswahl, alle anderen 4
@@ -426,7 +426,7 @@ end
 local function matchStart(wahl: any)
 	Z.modus = wahl.modus
 	Z.karte = wahl.karte
-	Z.sieger, Z.siegerTeam, Z.ergebnis = nil, nil, {}
+	Z.sieger, Z.siegerId, Z.siegerTeam, Z.ergebnis = nil, nil, nil, {}
 	Z.runde, Z.zmOffen, Z.zmPause = 0, 0, 0
 	Kampf.alleWeg()
 	Kampf.modus = Z.modus
@@ -477,19 +477,23 @@ local function matchEnde()
 	elseif Z.modus == "zm" then
 		Z.sieger = "Welle " .. Z.runde .. " erreicht"
 	elseif not Z.sieger then
-		Z.sieger = t[1] and t[1].name or "Niemand"
+		Z.sieger, Z.siegerId = t[1] and t[1].name or "Niemand", t[1] and t[1].id
 	end
 	for _, k in menschen() do
 		local sp = k.spieler
 		local p = Spielstand.von(sp)
 		if p then
-			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else Z.sieger == k.name
+			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
 			local runden = math.max(0, Z.runde - 1)
-			local erg = Spielstand.abrechnen(sp, {
+			local abrOk, erg = pcall(Spielstand.abrechnen, sp, {
 				modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
 				r = if Z.modus == "zm" then runden elseif Z.modus == "kl" then k.punkte else 0,
 				rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
 			})
+			if not abrOk then
+				warn("[Blechduell] Abrechnung fehlgeschlagen:", erg)
+				erg = nil
+			end
 			if erg then
 				erg.sieg, erg.k, erg.t = sieg, k.k, k.t
 				Z.ergebnis[sp] = erg
@@ -523,7 +527,7 @@ end
 
 Kampf.beiGGSieg = function(k: any)
 	if Z.phase == "spiel" then
-		Z.sieger = k.name
+		Z.sieger, Z.siegerId = k.name, k.id
 		matchEnde()
 	end
 end
@@ -648,14 +652,14 @@ task.spawn(function()
 					if Z.modus == "dm" then
 						for _, k in Kampf.liste do
 							if k.k >= MODI.dm.ziel then
-								Z.sieger = k.name
+								Z.sieger, Z.siegerId = k.name, k.id
 								aus = true
 							end
 						end
 					elseif Z.modus == "bz" then
 						for _, k in Kampf.liste do
 							if k.punkte >= MODI.bz.ziel then
-								Z.sieger = k.name
+								Z.sieger, Z.siegerId = k.name, k.id
 								aus = true
 							end
 						end

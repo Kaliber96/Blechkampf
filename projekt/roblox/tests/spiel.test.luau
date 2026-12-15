@@ -458,6 +458,23 @@ do
 	game:GetService("Players").PlayerRemoving:Fire(kap)
 	kap.Parent = nil
 	M.lauf(0.06)
+	-- Inhalte kaputt (Texte statt Zahlen, NaN, fremder Skin): nichts davon darf später Rechenfehler auslösen
+	M.lager["u1005"] = { coins = 50, xp = 0, skin = 7, st = { kills = 0 / 0, matches = "x", wins = math.huge }, bpq = { d = 5, ids = { "x", 2 }, b = { matches = "x" }, done = {} },
+		bpw = { w = 1, ids = { 1 }, b = { matches = 0 / 0 }, done = {} } }
+	local kap2 = M.spieler("Kaputt2", 1005)
+	game:GetService("Players").PlayerAdded:Fire(kap2)
+	M.lauf(0.06)
+	local p2 = Spielstand.von(kap2)
+	local sauber = p2 ~= nil and p2.skin == 0 and p2.st.kills == 0 and p2.st.matches == 0 and p2.st.wins == 0 and type(p2.bpq.ids[1]) ~= "string" and type(p2.bpw.b.matches) == "number" and p2.bpw.b.matches == p2.bpw.b.matches
+	local aok = pcall(function()
+		Spielstand.senden(kap2)
+		Spielstand.abrechnen(kap2, { modus = "dm", k = 3, d = 1, hs = 0, bs = 0, t = 120, tode = 1, sieg = false, online = false, r = 0 })
+	end)
+	pruefe("Kaputte Inhalte im Stand (Text/NaN/fremder Skin) werden bereinigt und lösen keinen Fehler aus", sauber and aok, tostring(p2 and p2.skin) .. "/" .. tostring(aok))
+	fehlerZeigen("Kaputte Inhalte")
+	game:GetService("Players").PlayerRemoving:Fire(kap2)
+	kap2.Parent = nil
+	M.lauf(0.06)
 	-- zurück auf einen normalen Stand für die Matches
 	p.xp, p.pr, p.skin = merk.xp, merk.pr, merk.skin
 	p.bp.tok, p.bp.cf, p.bp.cp = 0, {}, {}

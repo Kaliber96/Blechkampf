@@ -129,6 +129,14 @@ local hinweis: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Anchor
 
 -- Ohne Figur (zerstört): Lebensanzeige leer und ein Hinweis, damit es nicht wie ein Hänger wirkt
 G.touch = false -- Handy/Tablet ohne Maus: Hinweise nennen Knöpfe statt Tasten
+local UIS = game:GetService("UserInputService")
+-- Womit spielt man gerade? „tastatur“, „pad“ (Controller) oder „touch“ – Hinweise nennen die passende Taste
+function G.eingabe(): string
+	if G.touch then return "touch" end
+	local ok, art = pcall(function() return UIS:GetLastInputType().Name end)
+	if ok and type(art) == "string" and string.find(art, "Gamepad", 1, true) then return "pad" end
+	return "tastatur"
+end
 G.figurZeit = 0 -- wann der Spieler zuletzt eine Figur hatte (Main.client setzt es jedes Bild)
 function G.tot()
 	local s = G.stand
@@ -1063,7 +1071,7 @@ function G.standNeu(s: any)
 		end
 		obenZeile.Text = string.format('<font color="%s">Rot %s</font>   –   <font color="%s">Blau %s</font>%s', D.TEAMFARBEN[1][1], basis(a), D.TEAMFARBEN[2][1], basis(b),
 			(if s.rk.endspurt then "   ·   ENDSPURT" else "") .. (if s.rk.funk and s.rk.funk.o >= 0 then "   ·   Funkturm: " .. (if s.rk.funk.o == 0 then "Rot" else "Blau") else ""))
-		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  B = Basis</font>', zahl(s.rk.schrott), s.rk.plus)
+		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  %s</font>', zahl(s.rk.schrott), s.rk.plus, ({ tastatur = "B = Basis", pad = "Steuerkreuz runter = Basis", touch = "Knopf BASIS" })[G.eingabe()])
 	elseif s.modus == "tdm" then
 		obenZeile.Text = string.format('<font color="%s">Rot %d</font>   –   <font color="%s">Blau %d</font>   (bis %d)', D.TEAMFARBEN[1][1], s.teams[1], D.TEAMFARBEN[2][1], s.teams[2], s.ziel)
 	elseif s.modus == "zm" then
