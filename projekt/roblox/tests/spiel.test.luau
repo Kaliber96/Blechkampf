@@ -2177,6 +2177,7 @@ end
 
 -- 6) Alle Karten bauen, Start- und Randpunkte liegen im Feld
 local kartenOk, teile, zierTeile, welten = true, 0, 0, {} :: { [string]: boolean }
+local berge = 0
 for i = 1, #D.KARTEN do
 	local gut, f = pcall(function()
 		Karten.bauen(i)
@@ -2205,6 +2206,21 @@ for i = 1, #D.KARTEN do
 			if t:IsA("BasePart") then
 				assert(t.CanCollide == false and t.CanQuery == false, "Zierteil stört: " .. t.Name .. " auf " .. m.n)
 				zierTeile += 1
+				if t.Name == "Berg" then
+					-- Berge: Der Fuß (Rechteck am Boden: Länge × zweimal die Höhe) darf nicht ins Spielfeld ragen
+					local ax, az = t.CFrame.RightVector.X, t.CFrame.RightVector.Z
+					local a = math.sqrt(ax * ax + az * az)
+					ax, az = ax / a, az / a
+					local hoehe = t.Size.Y * 0.7071
+					for ui = -10, 10 do
+						for wi = -10, 10 do
+							local u, w = ui / 10 * t.Size.X / 2, wi / 10 * hoehe
+							local px, pz = t.Position.X + ax * u - az * w, t.Position.Z + az * u + ax * w
+							assert(not (math.abs(px) < m.w / 2 and math.abs(pz) < m.h / 2), "Berg ragt ins Spielfeld auf Karte " .. m.n)
+						end
+					end
+					berge += 1
+				end
 			end
 		end
 		welten[m.th] = true
@@ -2219,6 +2235,7 @@ pruefe("Alle " .. #D.KARTEN .. " Karten lassen sich bauen", kartenOk, teile .. "
 local nWelten = 0
 for _ in welten do nWelten += 1 end
 pruefe("Jede Karte hat Licht und Stimmung ihrer Welt, Zierde stößt nirgends an", kartenOk and zierTeile > 0, nWelten .. " Welten, " .. zierTeile .. " Zierteile")
+pruefe("Kein Berg hinter den Mauern ragt ins Spielfeld", kartenOk and berge > 100, berge .. " Berge auf allen Karten geprüft")
 
 -- 7) Wegenetz: Auf jeder Karte läuft ein Läufer von Punkt zu Punkt – gegen die echten Blöcke der Karte, nicht gegen das Netz
 local laeufe, angekommen, ohneWeg, schlecht = 0, 0, 0, {}

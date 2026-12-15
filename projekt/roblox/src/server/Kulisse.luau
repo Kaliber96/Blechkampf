@@ -457,17 +457,29 @@ local function haufen(deko: Instance, name: string, x: number, z: number, breite
 	return zier(deko, name, Vector3.new(breite, hoehe, tiefe), Vector3.new(x, hoehe / 2 - 0.6, z), farbe, mat)
 end
 
--- Bergrücken: ein um 45° gedrehter Balken ragt als Dreieck aus dem Boden (Spitze = 0,707 × Seite)
-local function berg(deko: Instance, x: number, z: number, hoehe: number, laenge: number, gierung: number, farbe: Color3, mat: Enum.Material, kappe: Color3?): Part
+-- Bergrücken: ein um 45° gedrehter Balken ragt als Dreieck aus dem Boden (Spitze = 0,707 × Seite, Fuß ±Höhe neben dem Grat).
+-- Der Rücken liegt parallel zur nächsten Mauer (Abweichung höchstens ±0,25) und rückt so weit nach außen, dass sein Fuß
+-- mit 6 Studs Abstand außerhalb des Spielfelds bleibt. Gibt den Berg, die Drehung und die Lage zurück.
+local feldB, feldT = 0, 0 -- Maße des Spielfelds der Karte, die gerade geschmückt wird
+local function berg(deko: Instance, x: number, z: number, hoehe: number, laenge: number, gierung: number, farbe: Color3, mat: Enum.Material, kappe: Color3?): (Part, number, number, number)
 	local seite = hoehe / 0.7071
+	local abw = (gierung / PI - 0.5) * 0.5
+	local gier = abw
+	local weg = hoehe + 6 + laenge / 2 * math.abs(math.sin(abw))
+	if math.abs(x) - feldB / 2 > math.abs(z) - feldT / 2 then
+		x = (if x < 0 then -1 else 1) * math.max(math.abs(x), feldB / 2 + weg)
+		gier += PI / 2
+	else
+		z = (if z < 0 then -1 else 1) * math.max(math.abs(z), feldT / 2 + weg)
+	end
 	local b = zier(deko, "Berg", Vector3.new(laenge, seite, seite), Vector3.new(x, -0.6, z), farbe, mat)
-	b.CFrame = CFrame.new(x, -0.6, z) * CFrame.Angles(0, gierung, PI / 4)
+	b.CFrame = CFrame.new(x, -0.6, z) * CFrame.Angles(0, gier, 0) * CFrame.Angles(PI / 4, 0, 0) -- erst drehen, dann um die Längsachse (X) rollen
 	if kappe then
 		local sk = seite * 0.42
 		local k = zier(deko, "Bergkappe", Vector3.new(laenge * 0.98, sk * 1.02, sk * 1.02), Vector3.new(x, 0, z), kappe, Enum.Material.Snow)
-		k.CFrame = CFrame.new(x, -0.6 + 0.7071 * (seite - sk), z) * CFrame.Angles(0, gierung, PI / 4)
+		k.CFrame = CFrame.new(x, -0.6 + 0.7071 * (seite - sk), z) * CFrame.Angles(0, gier, 0) * CFrame.Angles(PI / 4, 0, 0)
 	end
-	return b
+	return b, gier, x, z
 end
 
 -- Fensterbänder an zwei Seiten eines Turms (Leuchtstreifen, zufällig gestückelt)
@@ -602,9 +614,10 @@ local function hintergrund(deko: Instance, welt: string, W: number, H: number, t
 				if not fern and zufall() < 0.5 then baum(deko, x + 10, z - 8, 8 + zufall() * 5, rgb(80, 60, 44), rgb(46, 90, 70), false) end
 			elseif welt == "lava" then
 				local f = dunst(rgb(46, 34, 30), fern)
-				local b = berg(deko, x, z, (20 + zufall() * 44) * sk, (50 + zufall() * 100) * sk, zufall() * PI, f, Enum.Material.Basalt, nil)
+				local hoehe, laenge, gier0 = (20 + zufall() * 44) * sk, (50 + zufall() * 100) * sk, zufall() * PI
+				local b, gier, bx, bz = berg(deko, x, z, hoehe, laenge, gier0, f, Enum.Material.Basalt, nil)
 				local glut = zier(deko, "Lavastrom", Vector3.new(b.Size.X * 0.4, 1, 1), Vector3.new(x, 0, z), rgb(255, 96, 28), Enum.Material.Neon)
-				glut.CFrame = b.CFrame * CFrame.new(0, b.Size.Y / 2 * 1.02, b.Size.Z * 0.0) * CFrame.Angles(0, 0, 0)
+				glut.CFrame = CFrame.new(bx, -0.6 + hoehe, bz) * CFrame.Angles(0, gier, 0) -- auf der Gratlinie
 				glut.Size = Vector3.new(b.Size.X * 0.7, 1.6, 1.6)
 				Ku.hof(deko, glut, 0.7, 0.8)
 			elseif welt == "sakura" then
@@ -640,6 +653,7 @@ end
 -- Alles Zierende einer Karte (nach dem Bau der Wände aufrufen)
 function Ku.zierde(deko: Instance, ord: Instance, m: any, th: any, welt: string, akz: Color3)
 	local W, H = m.w, m.h
+	feldB, feldT = W, H
 	local zufall = folge(saatVon(m.n) + 17)
 	local function platz(x: number, z: number, r: number): boolean
 		local px, pz = x + W / 2, z + H / 2

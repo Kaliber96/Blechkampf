@@ -734,7 +734,7 @@ local function kisteFilm(k: any)
 	film.Visible = true
 	film.BackgroundTransparency = 1
 	TweenService:Create(film, TweenInfo.new(0.3), { BackgroundTransparency = 0.12 }):Play()
-	local skip: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false }, film)
+	local skip: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false, Modal = true }, film)
 	skip.Activated:Connect(function() filmSkip = true end)
 	local T = FD.KISTEN[k.art]
 	local farbe = Bau.farbe(if T then T.c1 else "#ffc23a")
@@ -757,7 +757,7 @@ local function kisteFilm(k: any)
 	rund(schloss, 6)
 	TweenService:Create(kiste, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(180, 150) }):Play()
 	-- Gewinne vorbereiten (Gitter unter der Kiste)
-	local raster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0.94, 0, 0.42, 0), ZIndex = 42 }, film)
+	local raster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0.94, 0, 0.36, 0), ZIndex = 42 }, film)
 	neu("UIGridLayout", { CellSize = UDim2.fromOffset(196, 52), CellPadding = UDim2.fromOffset(8, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, raster)
 	task.spawn(function()
 		if not filmWarte(0.5, nr) then return end
@@ -782,7 +782,9 @@ local function kisteFilm(k: any)
 		for i, x in k.inhalt do
 			local selten = P.SELTEN[x.selten]
 			local c = if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else GRAU
-			local karte: Frame = neu("Frame", { Name = "Gewinn", BackgroundColor3 = BG2, BorderSizePixel = 0, Size = UDim2.fromOffset(196, 52), LayoutOrder = i, ZIndex = 43 }, raster)
+			-- Das Gitter bestimmt die Größe seiner Kinder – darum wächst die Karte in einer eigenen Zelle
+			local zelle: Frame = neu("Frame", { Name = "Zelle", BackgroundTransparency = 1, Size = UDim2.fromOffset(196, 52), LayoutOrder = i, ZIndex = 43 }, raster)
+			local karte: Frame = neu("Frame", { Name = "Gewinn", BackgroundColor3 = BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 43 }, zelle)
 			rund(karte, 8)
 			neu("UIStroke", { Color = c, Thickness = if x.selten == "l" then 4 elseif x.selten == "e" then 3 else 2 }, karte)
 			local streifen: Frame = neu("Frame", { BackgroundColor3 = c, BorderSizePixel = 0, Size = UDim2.new(0, 6, 1, 0), ZIndex = 44 }, karte)
@@ -790,7 +792,7 @@ local function kisteFilm(k: any)
 			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -20, 1, 0), Text = tostring(x.text), TextSize = 15, Font = FETT, TextColor3 = WEISS, TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 45 }, karte)
 			local sz = karte.Size
-			karte.Size = UDim2.fromOffset(0, 0)
+			karte.Size = UDim2.fromScale(0, 0)
 			karte.BackgroundTransparency = 1
 			TweenService:Create(karte, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = sz, BackgroundTransparency = 0 }):Play()
 			if not filmWarte(if x.selten == "l" or x.selten == "e" then 0.45 else 0.2, nr) then return end
@@ -960,6 +962,7 @@ function G.menu(an: boolean, reiter: string?)
 	-- Ohne laufendes Match bleibt das Menü offen (dort wird abgestimmt)
 	if not an and G.stand and G.stand.phase ~= "spiel" then an = true end
 	G.menuOffen = an
+	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
 	menu.Visible = an
 	hud.Visible = not an
