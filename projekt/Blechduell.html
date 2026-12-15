@@ -2307,6 +2307,7 @@ Object.assign(I18N_EN,{"Da rumpelt was …":"Something is rumbling …"});
 Object.assign(I18N_EN,{"Mausrad":"Mouse wheel"});
 Object.assign(I18N_EN,{"Drück A!":"Press A!","Drück ✕!":"Press ✕!","A für mehr":"A for more","✕ für mehr":"✕ for more","Drück A":"Press A","Drück ✕":"Press ✕","Bewege den rechten Stick, um dich umzusehen.":"Move the right stick to look around.","Laufe mit dem linken Stick durch die Halle.":"Walk through the hall with the left stick.","Springe zweimal mit {gpA}.":"Jump twice with {gpA}.","Schiebe den linken Stick ganz nach vorn, um zu sprinten.":"Push the left stick all the way forward to sprint.","Halte {gpB} gedrückt, um dich zu ducken. Geduckt bist du schwerer zu treffen.":"Hold {gpB} to crouch. Crouching makes you harder to hit.","Ziele auf eine Zielscheibe und schieße mit {gpRT}. Triff dreimal.":"Aim at a target and shoot with {gpRT}. Hit it three times.","Lade deine Waffe mit {gpX} nach.":"Reload your weapon with {gpX}.","Halte {gpLT} gedrückt, um genauer zu zielen.":"Hold {gpLT} to aim more precisely."});
 // 0.52: Fortschritt (Medaillen, Spielart-Meisterschaft, Erfolge in Stufen, Rekorde, Übersicht)
+Object.assign(I18N_EN,{"☠ BOSS-RUNDE: Der Schrottkoloss kommt! Spring über seine Druckwelle.":"☠ BOSS ROUND: The Scrap Colossus is coming! Jump over its shockwave.","★ Boss besiegt! +1.000 Punkte für alle":"★ Boss defeated! +1,000 points for everyone","SCHROTTKOLOSS":"SCRAP COLOSSUS","SCHROTTKOLOSS – WÜTEND":"SCRAP COLOSSUS – ENRAGED"});
 Object.assign(I18N_EN,{"Runden":"Rounds","Schaffe ein Match mit Platin-Leistung":"Finish a match with a Platinum performance","Beende eine Woche in der Liga auf Platz 1 bis 3":"Finish a week in the league in places 1 to 3","Bringe eine Waffe auf Meisterschaft Gold":"Get a weapon to Gold mastery","Einsatzzeit":"Time played","Bronze-Medaille":"Bronze medal","Silber-Medaille":"Silver medal","Gold-Medaille":"Gold medal","Platin-Medaille":"Platinum medal","Leistung":"Performance","Nächste Medaille":"Next medal","ab Leistung":"from performance","Höchste Medaille":"Highest medal","Keine Wertung":"Not counted","Zu kurz oder ohne Beteiligung: Dieses Match zählt nicht für Coins, Kisten, Siege und Aufgaben.":"Too short or no participation: this match does not count towards coins, crates, wins and quests.","Fortschritt":"Progress","Spielarten":"Game modes","erreicht!":"reached!","Tagesaufgabe":"Daily quest","Wochenaufgabe":"Weekly quest","Geschafft!":"Done!","Neuer Rekord":"New record","vorher":"before","weitere Erfolge":"more achievements","weitere":"more","Meiste Abschüsse in einem Match":"Most kills in one match","Meiste Kopfschüsse in einem Match":"Most headshots in one match","Höchster Schaden in einem Match":"Highest damage in one match","Beste Serie ohne zu sterben":"Best streak without dying","Längste Siegesserie":"Longest win streak","Höchste Zombie-Runde":"Highest zombie round","Meiste Zombies in einer Partie":"Most zombies in one game","Meiste XP in einem Match":"Most XP in one match","Übersicht":"Overview","Nächste Ziele":"Next goals","geschafft":"done","Punkte gibt es für gewertete Matches, Siege und Medaillen":"Points come from counted matches, wins and medals","auf Gold oder höher":"at Gold or higher","Sammlung":"Collection","Teile":"items","Rekorde":"Records","Heute":"Today","Diese Woche":"This week","Höchste Stufe erreicht":"Highest tier reached","Alles erreicht":"All reached","Medaillen":"Medals","Spielzeit seit":"Play time since","Std":"h","Min":"min","Woche":"Week","Nachgetragen":"Added","Belohnungen sind gutgeschrieben!":"Rewards have been credited!","Waffen-Meisterschaft":"Weapon mastery","Siegesserie":"Win streak","Platin-Medaillen":"Platinum medals","Ohne Kratzer":"Without a scratch","Zombie-Runde":"Zombie round","Zombie-Jäger":"Zombie hunter","Waffenmeister":"Weapon master","Alleskönner":"All-rounder","Abschüsse in Folge, ohne selbst zu sterben":"kills in a row without dying","Gewinne":"Win","Matches in Folge":"matches in a row","Matches mit Platin-Leistung":"matches with a Platinum performance","Runden ohne Schaden":"rounds without taking damage","Matches gegen schwere Bots":"matches against hard bots","Überstehe":"Survive","Zombie-Runden in einer Partie":"zombie rounds in one game","Erledige":"Defeat","Spiele":"Play","Matches online mit echten Mitspielern":"matches online with real players","Beende":"Finish","Wochen in der Liga auf Platz 1 bis 3":"weeks in the league in places 1 to 3","Besitze":"Own","Skins, Hüte und andere Teile":"skins, hats and other items","Bringe":"Get","Waffen auf Meisterschaft Gold":"weapons to Gold mastery","Meisterschafts-Stufen in den Spielarten":"mastery tiers across the game modes","Erreiche Gesamtlevel":"Reach total level","Tage am Stück den Tagesbonus geholt":"days in a row with the daily bonus collected","Runden während eines Events":"rounds during an event","Verteile":"Deal","Medaille":"medal"});
 // Seit 0.34: Ältere iPhones (Safari vor 16.4 – iPhone 6s, 7 und das erste SE bekommen nichts Neueres als iOS 15) kennen in Suchmustern den
 // „Blick zurück“ (?<!…) nicht. Dort schlug schon das Anlegen des Musters fehl, und das englische Spiel blieb komplett deutsch.
@@ -2413,7 +2414,7 @@ const EVIMG={};function evImg(id){const e=EVI[id];if(!e)return null;if(EVIMG[id]
 function meteorStep(dt){if(G.state!=='play'||!G.meteors)return;if(G.event==='meteor'){G.metT-=dt;if(G.metT<=0){G.metT=rnd(.7,1.3);for(let k=0;k<20;k++){const x=rnd(80,W-80),y=rnd(80,H-80);if(!wallAt(x,y,40,10)){G.meteors.push({x,y,t:1.4});break}}}}
   for(const m of G.meteors){m.t-=dt;if(m.t<=0){m.dead=true;explode(m.x,m.y,m.str?150:125,m.str?65:38,m.o||null,floorAt(m.x,m.y,1e4));shake(6)}}G.meteors=G.meteors.filter(m=>!m.dead)}
 function teamUp(list){const n=[0,0];for(const p of list){const t=p.team|0;p.col=TEAMC[t][n[t]%4];n[t]++}}
-function startMatch(mode){musHold(5);G.hstop=0;shuffleBots();G.abReady=0;G.radUntil=0;adsT[0]=false;adsHold=false;
+function startMatch(mode){MUS.bar=0;MUS.int=1;musHold(5);G.hstop=0;shuffleBots();G.abReady=0;G.radUntil=0;adsT[0]=false;adsHold=false;
   G.perksOn=mode==='demo'||opt.gm==='rounds'||opt.gm==='train'||(!!+opt.pkon&&opt.gm!=='gg'&&opt.gm!=='zm'&&opt.gm!=='bz');G.pkT=PKEVERY;G.gm=mode==='demo'?'rounds':opt.gm==='train'?'lobby':opt.gm;G.teams=G.gm==='tdm';G.tscore=[0,0];G.winTeam=-1;
   G.mode=mode;G.admUsed=false;G.admFreeze=false;applyRules(mode==='demo');if(G.gm==='zm'){G.rlim=0;G.rtime=0;G.evt=0}if(G.gm==='bz'){G.rlim=180;G.rtime=180;G.evt=0}G.ranked=mode!=='demo'&&mode!=='duo'&&!!+opt.rk&&RKM.includes(G.gm);G.ms=mode==='demo'?null:newMS();G.players=[];G.round=0;G.lastMap=-1;G.sinceEv=0;G.lastEv=null;G.parts=[];G.feed=[];
   if(mode==='demo'){for(let k=0;k<3;k++)G.players.push(mkP(k+1,{name:BOTN[k],diff:'normal',...rndLook()}))}
@@ -2941,7 +2942,7 @@ function audioTick(dt){if(AU.duck){const me=localPlayers()[0],hot=me&&inGame()&&
   if(p.hp/p.st.maxHp<.35){p.hbT=(p.hbT||0)-dt;if(p.hbT<=0){p.hbT=.8;sfx('heart',null,null,{k:p.li})}}}
   const L=listener();if(L)for(const q of G.players){if(q.local||!q.alive||q.gone||q.z>0)continue;const v=Math.hypot(q.vx||0,q.vy||0);if(v<120)continue;const d=Math.hypot(q.x-L.x,q.y-L.y);if(d>950)continue;q.stepAcc=(q.stepAcc||0)+v*dt;if(q.stepAcc>(q.cr?140:85)){q.stepAcc=0;sfx('step',q.x,q.y,{k:'e'+q.i,en:1})}}}
 // Musik: kleiner Sequenzer, plant 16tel voraus
-const MUS={timer:null,next:0,step:0,key:''};
+const MUS={timer:null,next:0,step:0,key:'',bar:0,int:1};
 // Siegesszene im Raketenkrieg (Ablauf bei finTick): Zustand und Wartezeit bis zum Endbildschirm in ms
 const FIN={on:false,c:null,t0:0,x:0,y:0,i:0,an:null,cs:[],ui:false},RKFIN=5200;
 const mf=m=>440*Math.pow(2,(m-69)/12);
@@ -2959,6 +2960,8 @@ MUSV={
  roof:{bpm:118,ch:[[55,59,62],[50,54,57],[52,55,59],[48,52,55]],lw:'square',lc:3000,bw:'triangle',kick:K16('x...x...x...x...'),sn:K16('....x.......x...'),hat:2,arp:[0,1,2,1,2,3],lo:12},
  port:{bpm:112,ch:[[46,50,53],[53,57,60],[55,58,62],[51,55,58]],lw:'square',lc:2200,bw:'sawtooth',kick:K16('x.....x.x.......'),sn:K16('....x.......x...'),hat:2,arp:[0,2,1,2],lo:12},
  sakura:{bpm:90,ch:[[53,57,60,64],[55,59,62,64],[52,55,59,62],[57,60,64,67]],lw:'triangle',lc:2600,bw:'sine',kick:K16('x.......x.......'),sn:K16('....x.......x...'),hat:4,arp:[0,1,2,3,2,1,3,2],lo:12,bell:1},
+ zm:{bpm:90,ch:[[45,48,52],[41,45,48],[44,47,50,53],[40,44,47]],lw:'triangle',lc:1800,bw:'sawtooth',kick:K16('x.....x.x.......'),sn:K16('....x.......x...'),hat:2,arp:[0,1,2,1,0,2],lo:12,tom:1,heavy:1,ld:'triangle'},
+ rak:{bpm:126,ch:[[50,54,57],[47,50,54],[43,47,50],[45,49,52]],lw:'square',lc:2800,bw:'sawtooth',kick:K16('x...x...x...x...'),sn:K16('....x..x....x.xx'),hat:2,arp:[0,1,2,1,2,0],lo:12,oct:1,ld:'sawtooth'},
  cave:{bpm:98,ch:[[47,50,54],[43,47,50],[50,54,57],[54,58,61]],lw:'sine',lc:2000,bw:'triangle',kick:K16('x.....x.........'),sn:K16('........x.......'),hat:4,arp:[0,1,2,1],lo:24,space:1}
 };
 let MV=MUSV.menu;
@@ -2968,21 +2971,41 @@ $('#ambNext').addEventListener('click',()=>{unlock();ambStart();if(AU.ctx)AMB.ne
    mehrere Sekunden vor – die Tonausgabe läuft auf einem eigenen Faden weiter, auch wenn das Spiel gerade rechnet. */
 const MUSLA=.6;function musHold(sec){if(!AU.ctx||!MUS.timer)return;MUS.ext=sec;try{schedMusic()}catch(e){}MUS.ext=0}
 function startMusic(){if(!AU.ctx||MUS.timer)return;MUS.next=AU.ctx.currentTime+.15;MUS.timer=setInterval(schedMusic,30)}
-function musKey(){if(!inGame()||!G.map)return'menu';return MUSV[G.map.th]?G.map.th:'hall'}
+function musKey(){if(!inGame()||!G.map)return'menu';if(G.gm==='zm'||G.gm==='rak')return G.gm;return MUSV[G.map.th]?G.map.th:'hall'}
 function schedMusic(){const a=AU.ctx;if(!a||a.state!=='running'){if(a){MUS.next=a.currentTime+.1;audWake()}return}
   if(MUS.next<a.currentTime-.2)MUS.next=a.currentTime+.05;
   try{schedAmb()}catch(e){}const arc=arcWanted();
   const k=musKey();if(k!==MUS.key&&MUS.step%16===0){MUS.key=k;MV=MUSV[k]}
-  while(MUS.next<a.currentTime+Math.max(MUSLA,MUS.ext||0)){if(arc)try{musStep(MUS.step,MUS.next)}catch(e){}MUS.next+=60/MV.bpm/4;MUS.step=(MUS.step+1)%64;if(MUS.step%16===0&&musKey()!==MUS.key){MUS.key=musKey();MV=MUSV[MUS.key]}}}
-function musStep(s,t){const d=AU.music,V=MV,S16=60/V.bpm/4,fight=inGame()&&(G.state==='play'||G.state==='count'||G.state==='over'),bar=(s/16|0)%4,st=s%16,ch=V.ch[bar],calm=V.calm||!fight;
-  if(V.kick[st]&&(!calm||st===0||st===8))osc(d,'sine',V.heavy?140:155,44,t,.24,calm?.4:V.heavy?.7:.6);
-  if(!calm&&V.sn[st]){nz(d,'bandpass',V.tom?900:1900,V.tom?400:850,.8,t,V.tom?.22:.15,.28);osc(d,'triangle',V.tom?160:230,V.tom?90:160,t,.08,.1)}
-  if(V.tom&&!calm&&st===14)osc(d,'sine',190,90,t,.18,.25);
-  if(st%V.hat===0)nz(d,'highpass',V.space?9000:7500,0,1,t,.03,calm?.035:.07);if(!calm&&V.hat<=2&&st%4===2)nz(d,'highpass',8500,0,1,t,.07,.05);
-  if(st%4===0||(!calm&&(st%8===3||st===14))||(V.heavy&&!calm&&st%2===0))lpOsc(d,V.bw,mf(ch[0]-24),calm?500:V.heavy?1200:900,t,S16*(st%4===0?2.2:1.2),V.heavy?.24:.2);
-  if(st%2===0){const ai=V.arp[(st/2)%V.arp.length],n=ch[ai%ch.length]+V.lo+(V.oct&&((st/2)|0)%4===3?12:0);lpOsc(d,V.lw,mf(n),calm?1600:V.lc,t,S16*(V.bell?3:1.6),calm?.032:V.lw==='sawtooth'?.035:.045);if(V.bell&&st%4===0)osc(d,'sine',mf(n+12),mf(n+12),t,S16*5,.02)}
+  while(MUS.next<a.currentTime+Math.max(MUSLA,MUS.ext||0)){if(arc)try{musStep(MUS.step,MUS.next)}catch(e){}MUS.next+=60/musBpm()/4;MUS.step=(MUS.step+1)%64;if(MUS.step%16===0){MUS.bar=(MUS.bar|0)+1;try{MUS.int=musInt()}catch(e){MUS.int=1}if(musKey()!==MUS.key){MUS.key=musKey();MV=MUSV[MUS.key];MUS.bar=0}}}}
+/* 0.54: Die Kampfmusik ist ein ganzes Stück statt einer 4-Takt-Schleife: Anfang (4 Takte, Schlagzeug und Bass bauen sich auf), Teil A (8), Teil B (8, andere Akkordfolge
+   mit Melodie), Pause (4, nur Flächen, am Ende Trommelwirbel), Refrain (8, volle Besetzung mit Melodie), dann wieder ab Teil A. Die Melodie entsteht je Stück fest aus
+   seinem Namen (musMel), immer aus Tönen des gerade klingenden Akkords. Spannung (MUS.int, je Takt neu): letzte Minute, eigene Serie ab 3, Raketenkrieg-Endspurt oder
+   eigene Basis unter 35 %, Zombies ab Runde 8 oder Boss – dann 5 % schneller, dichteres Schlagzeug, Bass in Achteln, Melodie doppelt. Zombies und Raketenkrieg haben eigene Stücke. */
+const MUSEC=[['a',8],['b',8],['br',4],['h',8]];
+function musSec(b){if(b<4)return['in',b,4];let r=(b-4)%28;for(const[k,n]of MUSEC){if(r<n)return[k,r,n];r-=n}return['a',0,8]}
+function musInt(){if(!inGame()||G.state!=='play')return 1;let h=0;if(G.rlim>0&&G.rtime>0&&G.rtime<60)h=1;if(G.ms&&G.ms.cs>=3)h=1;
+  if(G.gm==='zm'&&G.zm&&(G.zm.r>=8||(G.zombies||[]).some(z=>z.ty===4&&z.hp>0)))h=1;if(G.gm==='rak'&&G.rk){const s=rkMySide();if(s&&s.mhp>0&&s.hp/s.mhp<.35)h=1;if(rkRush())h=1}return 1+h}
+const musBpm=()=>MV.bpm*(MUS.int>1&&!MV.calm?1.05:1);
+function musMel(V,key){if(V._mel)return V._mel;let z=7;for(const c of key)z=(z*31+c.charCodeAt(0))>>>0;const R=()=>{z=(z*1664525+1013904223)>>>0;return z/4294967296};
+  const M=[];for(let b=0;b<4;b++){const row=[];let i=2;for(let e=0;e<8;e++){if(e&&R()<.3){row.push(-1);continue}i=clamp(i+(R()<.5?-1:1)*(R()<.75?1:2),0,4);row.push(i)}M.push(row)}
+  M[2]=M[0].map((x,e)=>e<6?x:M[2][e]);M[3][6]=0;M[3][7]=-1;return V._mel=M}
+function musStep(s,t){const d=AU.music,V=MV,S16=60/musBpm()/4,fight=inGame()&&(G.state==='play'||G.state==='count'||G.state==='over'),st=s%16,calm=V.calm||!fight;
+  const[sec,sb,sn]=calm?['a',0,8]:musSec(MUS.bar|0),I=calm?1:(MUS.int|0)||1,hi=I>1,intro=sec==='in',brk=sec==='br',alt=sec==='b',last=!calm&&sb===sn-1,
+    bar=((s/16|0)+(alt?2:0))%4,ch=V.ch[bar],mel=!calm&&(sec==='h'||(alt&&sb>=4)||(hi&&sec==='a'&&sb>=4));
+  if(V.kick[st]&&(!calm||st===0||st===8)&&!(brk&&st!==0)&&!(intro&&sb<2&&st%8!==0))osc(d,'sine',V.heavy?140:155,44,t,.24,calm?.4:V.heavy?.7:.6);
+  if(!calm&&!intro&&!brk&&V.sn[st]){nz(d,'bandpass',V.tom?900:1900,V.tom?400:850,.8,t,V.tom?.22:.15,.28);osc(d,'triangle',V.tom?160:230,V.tom?90:160,t,.08,.1)}
+  if(last&&st>=(brk?0:12)&&!(brk&&st%2))nz(d,'bandpass',V.tom?800:1700,V.tom?350:800,.8,t,.09,.07+.2*st/15);
+  if(!calm&&!intro&&sb===0&&st===0&&sec!=='br')nz(d,'highpass',5200,0,.5,t,.9,sec==='h'?.11:.07);
+  if(V.tom&&!calm&&!brk&&st===14)osc(d,'sine',190,90,t,.18,.25);
+  if(st%V.hat===0&&!(brk&&st%4))nz(d,'highpass',V.space?9000:7500,0,1,t,.03,calm?.035:.07);if(!calm&&!brk&&(V.hat<=2||hi)&&st%4===2)nz(d,'highpass',8500,0,1,t,.07,.05);
+  if(hi&&!brk&&st%2===1)nz(d,'highpass',9500,0,1,t,.02,.035);
+  if(st%4===0||(!calm&&!intro&&!brk&&(st%8===3||st===14||(hi&&st%2===0)))||(V.heavy&&!calm&&!brk&&st%2===0))lpOsc(d,V.bw,mf(ch[0]-24),calm?500:V.heavy?1200:900,t,S16*(st%4===0?2.2:1.2),V.heavy?.24:.2);
+  if(st%2===0&&!(intro&&sb<2)&&!(brk&&st%4)){const ai=V.arp[(st/2)%V.arp.length],n=ch[ai%ch.length]+V.lo+(V.oct&&((st/2)|0)%4===3?12:0),cut=intro?V.lc*(.25+.75*((sb-2)*16+st)/32):V.lc;
+    lpOsc(d,V.lw,mf(n),calm?1600:cut,t,S16*(V.bell?3:1.6),calm?.032:(brk?.6:1)*(V.lw==='sawtooth'?.035:.045));if(V.bell&&st%4===0)osc(d,'sine',mf(n+12),mf(n+12),t,S16*5,.02)}
+  if(mel&&st%2===0){const i=musMel(V,MUS.key||'x')[bar][st/2];if(i>=0){const n=(i<ch.length?ch[i]:ch[i-ch.length]+12)+24,f=mf(n);
+    lpOsc(d,V.ld||(V.lw==='sine'?'triangle':'square'),f,V.lc*.9,t,S16*1.7,.03);if(hi)osc(d,'sawtooth',f*1.006,f*1.006,t,S16*1.5,.011)}}
   if(V.space&&st===0)osc(d,'sine',mf(ch[2]+24),mf(ch[2]+24),t,S16*12,.015,.4);
-  if(st===0)for(const m of ch)osc(d,'triangle',mf(m),mf(m),t,S16*15,.03,.35)}
+  if(st===0)for(const m of ch)osc(d,'triangle',mf(m),mf(m),t,S16*(brk||intro?16:15),brk||intro?.045:.03,.35)}
 /* ---------- Ruhige Musik: eigene, langsame Klavierstücke ---------- */
 // Jedes Stück: Tonart (Tonleiter als Halbtöne), Akkorde (MIDI), Tempo und ein Startwert, aus dem die Melodie entsteht.
 const MAJ=[0,2,4,5,7,9,11],MIN=[0,2,3,5,7,8,10];
@@ -7483,7 +7506,7 @@ const zCur=p=>p.zw&&p.zw.length?p.zw[clamp(p.zs|0,0,p.zw.length-1)]:(p.wp?p.wp[0
 /* Zombie-Arten: 0 Schlurfer, 1 Krabbler (klein, schnell), 2 Koloss (groß, zäh), 3 Zünder (explodiert) */
 // Zombie-Arten. top/head (seit 0.28 passend zur sichtbaren Figur, aus 3 m gemessen): top = höchster Treffer (Oberkante der Kuppel, ohne Antenne und Hörner),
 // head = Kopftreffer ab dieser Höhe (Kuppel über dem Gesicht; beim Krabbler die obere Hälfte der Kugel). Bis 0.27 lagen beide 20–40 cm zu hoch.
-const ZTY=[{hp:1,dmg:1,rad:18,top:74,head:56,sc:1,pts:0},{hp:.45,dmg:.6,rad:14,top:38,head:18,sc:.68,pts:0},{hp:5,dmg:1.8,rad:28,top:112,head:84,sc:1.5,pts:150},{hp:.8,dmg:1,rad:18,top:72,head:54,sc:1,pts:20}];
+const ZTY=[{hp:1,dmg:1,rad:18,top:74,head:56,sc:1,pts:0},{hp:.45,dmg:.6,rad:14,top:38,head:18,sc:.68,pts:0},{hp:5,dmg:1.8,rad:28,top:112,head:84,sc:1.5,pts:150},{hp:.8,dmg:1,rad:18,top:72,head:54,sc:1,pts:20},{hp:26,dmg:2.4,rad:38,top:190,head:146,sc:2.6,pts:1500}];
 const ZDROP=[{k:'dbl',n:'Doppelte Punkte',c:'#ffd23a',ic:'2×'},{k:'ins',n:'Sofort-Kill',c:'#ff4a3a',ic:'☠'},{k:'nuke',n:'Schrottbombe',c:'#7dff6a',ic:'✹'},{k:'fix',n:'Zimmermann',c:'#d8a868',ic:'▤'},{k:'pts',n:'Bonus-Punkte',c:'#5ac8ff',ic:'+'},{k:'ammo',n:'Munitionskiste',c:'#ff9a2a',ic:'M'}];
 const ZDIF={leicht:.75,normal:1,schwer:1.3};
 const ZSTART=[1,0,0,0,0,0,0,0];
@@ -7528,14 +7551,36 @@ function zmInit(){try{zvPrep()}catch(e){}const hs=zHumans(),def=zmDef();G.zm={r:
 function zmApply(p,full){const hp=p.hp,old=p.st&&p.st.maxHp||100;p.st=applyLoadout(base(),p.wp);p.baseSt=null;const z=p.zp||{};if(z.jug)p.st.maxHp+=100;if(z.spd)p.st.reload*=.5;if(z.dtap)p.st.rate*=1.33;if(z.stam)p.st.speed*=1.22;{const e=zwE(zCur(p));if(e.wx===1){p.st.dmg*=1.6;p.st.explode=Math.max(p.st.explode||0,150);p.st.pierce=(p.st.pierce||0)+2}else if(e.wx===2){p.st.count+=5;p.st.rate*=1.5;p.st.mag=8;p.st.reload*=.7}}if((p.zpap||[]).includes(zCur(p))){p.st.dmg*=2;p.st.mag=Math.round(p.st.mag*1.5);p.st.reload*=.8;p.wsx=5}else p.wsx=0;
   p.hp=full?p.st.maxHp:Math.min(p.st.maxHp,hp==null?p.st.maxHp:hp);if(G.mode==='host')netSendRoster()}
 function zmNextRound(){const Z=G.zm;Z.r++;const np=Math.max(1,zHumans().length);Z.toSpawn=Math.min(180,Math.round((4+Z.r*2.6)*(1+.55*(np-1))));Z.left=Z.toSpawn;Z.zhp=(75+Z.r*50+Math.max(0,Z.r-9)**2*6)*Math.min(1,.62+Z.r*.04)*Z.dm*(1+.3*(np-1));Z.spT=1.2;Z.rAnn=3.4;Z.rep={};Z.dropN=0;Z.sp=Z.r%5===0?1:0;if(Z.sp)Z.toSpawn=Z.left=Math.max(8,Math.round(Z.toSpawn*.75));Z.bru=!Z.sp&&Z.r>=5?Math.min(6,Math.floor((Z.r-3)/2)+np-1):0;
+  /* 0.54: Jede zehnte Runde ist eine Boss-Runde – der Schrottkoloss (Art 4) kommt zuerst, dazu nur knapp die Hälfte der üblichen Zombies */
+  Z.bossP=0;if(Z.r%10===0){Z.bossP=1;Z.sp=0;Z.bru=0;Z.toSpawn=Z.left=Math.max(6,Math.round(Z.toSpawn*.45))+1}
   for(const p of zHumans())if(!p.alive){p.zp={};p.zw=[1];p.zs=0;p.zpap=[];p.zam={};p.zrm={};p.zdel=null;p.wp=wpKeep(p,ZSTART);respawn(p);zmPlace(p);zmApply(p,true);p.zr=zResMax(p);p.ammo=p.st.mag}for(const p of zHumans())p.gn=gnMax();sfx('zround');renderHud()}
-function zmSpawn(){const Z=G.zm,def=zmDef(),hs=zHumans().filter(p=>p.alive&&!p.down);let ty=0;if(Z.sp)ty=1;else if(Z.bru>0&&Math.random()<Z.bru/Math.max(1,Z.toSpawn)){ty=2;Z.bru--}else if(Z.r>=6&&Math.random()<Math.min(.16,(Z.r-5)*.03))ty=3;else if(Z.r>=5&&Math.random()<Math.min(.2,(Z.r-4)*.05))ty=1;
-  const T=ZTY[ty],run=ty===1||ty!==2&&Math.random()<clamp((Z.r-3)*.11,0,.85),v=(Math.random()*4)|0,zh=Z.zhp*T.hp;
-  const z={id:Z.nid++,ty,x:0,y:0,hp:zh,max:zh,spd:ty===1?Math.min(300,215+Z.r*4):ty===2?Math.min(130,82+Z.r*2):run?Math.min(260,205+Z.r*3):Math.min(165,90+Z.r*6),run,v,atk:0,cd:0,rise:.9,climb:0,dieT:0,a:0,kx:0,ky:0,flash:0,win:-1,tear:.8,st:{radius:T.rad}};
+function zmSpawn(){const Z=G.zm,def=zmDef(),hs=zHumans().filter(p=>p.alive&&!p.down);let ty=0;if(Z.bossP){ty=4;Z.bossP=0}else if(Z.sp)ty=1;else if(Z.bru>0&&Math.random()<Z.bru/Math.max(1,Z.toSpawn)){ty=2;Z.bru--}else if(Z.r>=6&&Math.random()<Math.min(.16,(Z.r-5)*.03))ty=3;else if(Z.r>=5&&Math.random()<Math.min(.2,(Z.r-4)*.05))ty=1;
+  const T=ZTY[ty],run=ty===1||ty!==2&&ty!==4&&Math.random()<clamp((Z.r-3)*.11,0,.85),v=(Math.random()*4)|0,zh=Z.zhp*T.hp*(ty===4?1+.5*(Math.max(1,zHumans().length)-1):1);
+  const z={id:Z.nid++,ty,x:0,y:0,hp:zh,max:zh,spd:ty===4?Math.min(175,118+Z.r*1.5):ty===1?Math.min(300,215+Z.r*4):ty===2?Math.min(130,82+Z.r*2):run?Math.min(260,205+Z.r*3):Math.min(165,90+Z.r*6),run,v,atk:0,cd:0,rise:.9,climb:0,dieT:0,a:0,kx:0,ky:0,flash:0,win:-1,tear:.8,st:{radius:T.rad}};
   if(def){const act=zmActive(),ws=def.win.filter(w=>act.has(w.room));if(!ws.length)return;const sc=ws.map(w=>{const d=hs.length?Math.min(...hs.map(p=>Math.hypot(p.x-w.gx,p.y-w.gy))):1000;return{w,s:(d<260?.15:1)*(d<2600?1.5:1)*(.3+Math.random())}}).sort((a,b)=>b.s-a.s);const w=sc[0].w;
     z.x=w.gx+rnd(-22,22)*Math.abs(w.ny);z.y=w.gy+rnd(-22,22)*Math.abs(w.nx);z.a=Math.atan2(w.ny,w.nx);z.win=w.i;z.climb=1}
   else{let best=null;for(let k=0;k<30&&!best;k++){const x=rnd(60,W-60),y=rnd(60,H-60);if(!wallAt(x,y,30,30)&&hs.every(p=>Math.hypot(p.x-x,p.y-y)>500))best=[x,y]}if(!best)return;z.x=best[0];z.y=best[1]}
-  G.zombies.push(z);Z.toSpawn--}
+  if(ty===4){z.bossT=3;z.sum=0}G.zombies.push(z);Z.toSpawn--}
+/* 0.54: Der Schrottkoloss (Boss alle 10 Runden). Angriffe: Stampfer (nah, 1 s Ansage mit rotem Ring, Druckwelle 300 cm – wer in der Luft ist, bleibt verschont),
+   Sturmangriff (aus 4,5–14 m Entfernung, 0,6 s Ansage, rammt geradeaus), ruft bei 2/3 und 1/3 Leben je 4 Krabbler, unter 30 % wütend (schneller, kürzere Pausen).
+   Nur Gastgeber/Einzelspiel rechnen; Gäste sehen Ansage und Wut über die Bits 4096/8192 im Schnappschuss. */
+function zBossTick(z,t,bd,dt,Z){if(z.hp<z.max*.3&&!z.rage){z.rage=1;z.spd*=1.35;sfx('zroar',z.x,z.y)}
+  const f=z.hp/z.max;if((z.sum|0)<2&&f<(z.sum?.34:.67)){z.sum=(z.sum|0)+1;zBossKids(z,Z)}
+  if(z.win>=0)return false;
+  if(z.cw>0){z.cw-=dt;z.ripT=.2;if(z.cw<=0){z.chg=.9;z.cn=(z.cn|0)+1}return true}
+  if(z.chg>0){z.chg-=dt;const ox=z.x,oy=z.y;moveSolid(z,Math.cos(z.ca)*560*dt,Math.sin(z.ca)*560*dt);collide(z);z.mv=1;z.a=z.ca;
+    for(const p of zHumans())if(p.alive&&!p.down&&p.bhit!==z.id+':'+z.cn&&Math.hypot(p.x-z.x,p.y-z.y)<z.st.radius+p.st.radius+12){p.bhit=z.id+':'+z.cn;hurt(p,55*Z.dm,null,{dir:z.ca,push:520});p.lastHit=G.time;shake(6);sfx('zstomp',z.x,z.y)}
+    if(Math.hypot(z.x-ox,z.y-oy)<560*dt*.3)z.chg=0;if(z.chg<=0)z.bossT=z.rage?2:3.2;return true}
+  if(z.stomp>0){z.stomp-=dt;z.ripT=.2;if(z.stomp<=0)zBossSlam(z,Z);return true}
+  if(z.bossT>0){z.bossT-=dt;return false}
+  if(t&&bd<300){z.stomp=z.rage?.7:1;z.a=Math.atan2(t.y-z.y,t.x-z.x);sfx('zroar',z.x,z.y);return true}
+  if(t&&bd>450&&bd<1400&&!(z.cn>0&&Math.random()<.4)){z.ca=Math.atan2(t.y-z.y,t.x-z.x);z.a=z.ca;z.cw=.6;sfx('zscream',z.x,z.y);return true}
+  if(t&&bd>=1400)z.bossT=1;return false}
+function zBossSlam(z,Z){const R=300;boomFx(z.x,z.y,R*.45);ev(1,z.x,z.y,R*.45);ring(z.x,z.y,R,'#ff6a2a',.55);shake(10);sfx('zstomp',z.x,z.y);
+  for(const p of zHumans()){if(!p.alive||p.down||(p.z||0)>34)continue;const d=Math.hypot(p.x-z.x,p.y-z.y);if(d<R+p.st.radius){hurt(p,62*Z.dm*(1-Math.max(0,d-60)/R*.6),null,{dir:Math.atan2(p.y-z.y,p.x-z.x),push:480});p.lastHit=G.time}}
+  z.bossT=z.rage?2.4:3.8}
+function zBossKids(z,Z){sfx('zroar',z.x,z.y);for(let i=0;i<4;i++){const a=i/4*TAU+Math.random(),x=z.x+Math.cos(a)*95,y=z.y+Math.sin(a)*95;if(wallAt(x,y,20,20))continue;const zh=Z.zhp*ZTY[1].hp;
+  G.zombies.push({id:Z.nid++,ty:1,x,y,hp:zh,max:zh,spd:Math.min(300,215+Z.r*4),run:true,v:(Math.random()*4)|0,atk:0,cd:0,rise:.9,climb:0,dieT:0,a,kx:0,ky:0,flash:0,win:-1,tear:.8,st:{radius:ZTY[1].rad}});Z.left++}}
 function zmRelocate(z){const def=zmDef();if(def){const act=zmActive(),ws=def.win.filter(w=>act.has(w.room)&&zHumans().every(p=>Math.hypot(p.x-w.gx,p.y-w.gy)>350));const w=ws[(Math.random()*ws.length)|0];if(w){z.x=w.gx;z.y=w.gy;z.win=w.i;z.climb=1;z.rise=.9;z.vx=z.vy=0;z.a=Math.atan2(w.ny,w.nx);return}}
   for(let k=0;k<40;k++){const x=rnd(80,W-80),y=rnd(80,H-80);if(wallAt(x,y,30,30))continue;if(G.players.some(p=>p.alive&&Math.hypot(p.x-x,p.y-y)<420))continue;z.x=x;z.y=y;z.vx=z.vy=0;z.rise=.9;return}}
 function zmTick(dt){const Z=G.zm;if(!Z||Z.over||G.state!=='play')return;const hs=zHumans(),def=zmDef();if(Z.rAnn>0)Z.rAnn-=dt;
@@ -7545,6 +7590,7 @@ function zmTick(dt){const Z=G.zm;if(!Z||Z.over||G.state!=='play')return;const hs
   const tg=hs.filter(p=>p.alive&&!p.down),dmg=Math.min(40,27+Z.r*1.5)*Z.dm;
   for(const z of G.zombies){if(z.flash>0)z.flash-=dt;if(z.ripT>0)z.ripT-=dt;if(z.dieT>0){z.dieT-=dt;continue}if(z.rise>0){z.rise-=dt;continue}
     let t=null,bd=1e9;for(const p of tg){const d=Math.hypot(p.x-z.x,p.y-z.y);if(d<bd){bd=d;t=p}}z.mv=0;
+    if(z.ty===4&&zBossTick(z,t,bd,dt,Z)){z.kx*=Math.exp(-8*dt);z.ky*=Math.exp(-8*dt);continue}
     if(z.fuse>0){z.fuse-=dt;if(z.fuse<=0)zHurt(z,1e9,null,{});continue}
     if(z.cd>0)z.cd-=dt;const reach=t?z.st.radius+t.st.radius+14:0;
     if(z.atk>0){z.atk-=dt;if(z.atk<=0){if(t&&Math.hypot(t.x-z.x,t.y-z.y)<reach+14){hurt(t,dmg*ZTY[z.ty|0].dmg,null,{dir:Math.atan2(t.y-z.y,t.x-z.x),push:120});t.lastHit=G.time;sfx('zswipe',z.x,z.y)}z.cd=.8}}
@@ -7553,7 +7599,7 @@ function zmTick(dt){const Z=G.zm;if(!Z||Z.over||G.state!=='play')return;const hs
     else if(t){const f=flowDir(z,t),sp=z.spd;const tx=f.x*sp,ty=f.y*sp;z.vx=(z.vx||0)+(tx-(z.vx||0))*Math.min(1,dt*6);z.vy=(z.vy||0)+(ty-(z.vy||0))*Math.min(1,dt*6);{const mx=(z.vx+z.kx)*dt,my=(z.vy+z.ky)*dt;if(z.win<0)moveSolid(z,mx,my);else{z.x+=mx;z.y+=my}}z.mv=1;const da=angDiff(z.a,Math.atan2(z.vy,z.vx));z.a+=clamp(da,-6*dt,6*dt)}
     z.kx*=Math.exp(-8*dt);z.ky*=Math.exp(-8*dt);if(z.win<0)collide(z);
     z.chk=(z.chk||0)+dt;if(z.chk>2){z.chk=0;const mv2=Math.hypot(z.x-(z.lx??z.x+99),z.y-(z.ly??z.y+99));z.lx=z.x;z.ly=z.y;if(t&&z.mv&&mv2<25){z.stk=(z.stk||0)+1;if(z.stk>=3){z.stk=0;zmRelocate(z)}}else z.stk=0}
-    if(z.win<0)for(const p of tg){const dx=z.x-p.x,dy=z.y-p.y,d=Math.hypot(dx,dy)||1,m=18+p.st.radius;if(d<m){z.x+=dx/d*(m-d);z.y+=dy/d*(m-d)}}}
+    if(z.win<0)for(const p of tg){const dx=z.x-p.x,dy=z.y-p.y,d=Math.hypot(dx,dy)||1,m=(z.ty===4?z.st.radius:18)+p.st.radius;if(d<m){z.x+=dx/d*(m-d);z.y+=dy/d*(m-d)}}}
   for(let a=0;a<G.zombies.length;a++){const q=G.zombies[a];if(q.hp<=0||q.win>=0)continue;for(let b=a+1;b<G.zombies.length;b++){const w=G.zombies[b];if(w.hp<=0||w.win>=0)continue;const dx=w.x-q.x,dy=w.y-q.y,d=Math.hypot(dx,dy)||1;if(d<34){const o=(34-d)/2;q.x-=dx/d*o;q.y-=dy/d*o;w.x+=dx/d*o;w.y+=dy/d*o}}}
   G.zombies=G.zombies.filter(z=>!(z.hp<=0&&z.dieT<=0));
   for(const p of hs){if(!p.alive||p.down)continue;if(p.prevHp!=null&&p.hp<p.prevHp)p.lastHit=G.time;if(G.time-(p.lastHit||0)>3&&p.hp<p.st.maxHp)p.hp=Math.min(p.st.maxHp,p.hp+26*dt);p.prevHp=p.hp}
@@ -7599,9 +7645,11 @@ function zmPick(d,p){const Z=G.zm,D=ZDROP[d.k]||ZDROP[4],hs=zHumans();ring(d.x,d
   else if(D.k==='fix'){Z.wb=Z.wb.map(()=>6);for(const q of hs)q.pts=(q.pts|0)+200}
   else if(D.k==='nuke'){for(const z of G.zombies)if(z.hp>0)zHurt(z,1e9,null,{quiet:1});for(const q of hs)q.pts=(q.pts|0)+400;boomFx(d.x,d.y,420)}
   else if(D.k==='ammo'){for(const q of hs)if(q.alive){q.zrm={};q.zam={};zResFull(q)}}renderHud()}
-function zHurt(z,dmg,src,o){if(z.hp<=0)return;o=o||{};const Z=G.zm,hu=src&&src.human;dmg*=o.head?(hu&&src.zp&&src.zp.head?2.4:1.6):1;if(hu&&Z&&Z.ins>0)dmg=z.hp+1;z.hp-=dmg;z.flash=.12;if(o.dir!=null&&z.win<0&&z.ty!==2){z.kx+=Math.cos(o.dir)*60;z.ky+=Math.sin(o.dir)*60}
+function zHurt(z,dmg,src,o){if(z.hp<=0)return;o=o||{};const Z=G.zm,hu=src&&src.human;dmg*=o.head?(hu&&src.zp&&src.zp.head?2.4:1.6):1;if(hu&&Z&&Z.ins>0)dmg=z.hp+1;z.hp-=dmg;z.flash=.12;if(o.dir!=null&&z.win<0&&z.ty!==2&&z.ty!==4){z.kx+=Math.cos(o.dir)*60;z.ky+=Math.sin(o.dir)*60}
   if(hu){const g=zPts(src,10);if(isMe(src)){MS().d+=Math.min(dmg,z.max);if(o.w)msW(src.st.wi).d+=Math.min(dmg,z.max);G.zpop=(G.zpop||0)+g}}
   if(z.hp<=0){z.hp=0;z.dieT=1.3;z.atk=0;z.fuse=0;if(Z)Z.left=Math.max(0,Z.left-1);if(hu){const g=zPts(src,(o.head?90:50)+ZTY[z.ty|0].pts);src.kills=(src.kills|0)+1;if(o.head&&o.w)src.zhs=(src.zhs|0)+1;if(isMe(src)){msKill((o.head&&o.w?1:0)|(o.w?2:0),o.w?src.st.wi|0:-1);G.zpop=(G.zpop||0)+g}}burst(z.x,z.y,z.ty===3?'#8aff3a':'#c8401a',z.ty===2?26:14,300,.5,4,50);sfx('zdie',z.x,z.y,{ty:z.ty});
+    /* 0.54: Boss besiegt – 1.000 Punkte für jeden (auch wer am Boden liegt), Munitionskiste und ein weiterer Abwurf */
+    if(z.ty===4&&Z&&G.mode!=='netc'){z.dieT=2.2;for(const p of zHumans())if(p.alive)zPts(p,1000);zmDrop(z.x+50,z.y,5);zmDrop(z.x-50,z.y);boomFx(z.x,z.y,170);ev(1,z.x,z.y,170);shake(12)}
     if(Z&&!o.quiet&&z.win<0&&G.mode!=='netc'){if(hu&&Z.dropN<3&&Math.random()<(z.ty===2?.3:.035))zmDrop(z.x,z.y);else if(Z.sp&&Z.left<=0)zmDrop(z.x,z.y)}
     if(z.ty===3&&!o.quiet){z.dieT=.35;const R=190;boomFx(z.x,z.y,R);ev(1,z.x,z.y,R);for(const p of zHumans()){if(!p.alive||p.down)continue;const d=Math.hypot(p.x-z.x,p.y-z.y);if(d<R+p.st.radius)hurt(p,45*(Z?Z.dm:1)*(1-Math.max(0,d-p.st.radius)/R*.6),null,{dir:Math.atan2(p.y-z.y,p.x-z.x),push:260})}
       for(const q of G.zombies){if(q===z||q.hp<=0||q.rise>.3)continue;const d=Math.hypot(q.x-z.x,q.y-z.y);if(d<R)zHurt(q,(Z?Z.zhp:150)*.7,src,{dir:Math.atan2(q.y-z.y,q.x-z.x)})}}}
@@ -7615,7 +7663,7 @@ function zmDownTick(p,dt){p.vx=0;p.vy=0;p.hp=1;if(G.gm!=='zm'){p.down=false;retu
   if(p.downT<=0){p.down=false;p.alive=false;p.zp={};p.zw=[1];p.zs=0;p.zpap=[];p.zam={};p.pts=Math.round((p.pts|0)*.9);renderHud()}}
 function zmOver(){const Z=G.zm;if(Z.over)return;Z.over=true;G.state='over';MS().r=Math.max(0,Z.r-1);sfx('lose');G.rw=null;renderHud();if(G.mode==='host'){NET.evq=[];netSendSnap(true)}
   setTimeout(()=>{if(G.gm==='zm'&&inGame()&&G.state==='over')showEnd(null)},2400)}
-function zmSnap(){const Z=G.zm,zz=[];for(const z of G.zombies)zz.push(z.id,Math.round(z.x),Math.round(z.y),Math.round(z.a*100),Math.round(z.hp/z.max*100),(z.dieT>0?1:0)|(z.atk>0||z.ripT>0?2:0)|(z.run?4:0)|(z.rise>0?8:0)|(z.v<<4)|(z.mv?64:0)|(z.climb?128:0)|((z.ty|0)<<8)|(z.fuse>0?2048:0));
+function zmSnap(){const Z=G.zm,zz=[];for(const z of G.zombies)zz.push(z.id,Math.round(z.x),Math.round(z.y),Math.round(z.a*100),Math.round(z.hp/z.max*100),(z.dieT>0?1:0)|(z.atk>0||z.ripT>0?2:0)|(z.run?4:0)|(z.rise>0?8:0)|(z.v<<4)|(z.mv?64:0)|(z.climb?128:0)|((z.ty|0)<<8)|(z.fuse>0?2048:0)|(z.stomp>0||z.cw>0?4096:0)|(z.rage?8192:0));
   let D=0;(Z.dO||[]).forEach((o,i)=>{if(o)D|=1<<i});
   return{r:Z.r,l:Z.left,b:Math.round(Math.max(0,Z.brk)*10),a:Math.round(Z.rAnn*10),D,P:Z.pow?1:0,W:Z.wb||[],bx:[Math.round(Z.box.t*10),Z.box.wi,Math.round(Math.max(0,Z.box.ot||0)*10),Z.box.oi==null?-1:Z.box.oi],U:(Z.drops||[]).flatMap(d=>[d.id,d.k,Math.round(d.x),Math.round(d.y),Math.ceil(d.t)]),T:[Math.ceil(Z.dbl||0),Math.ceil(Z.ins||0)],s:Z.sp|0,Z:zz}}
 function zmApplySnap(d){const Z=G.zm||(G.zm={r:0,st:[],box:{t:0,wi:0},dO:[],wb:[]});const def=zmDef();
@@ -7628,7 +7676,7 @@ function zmApplySnap(d){const Z=G.zm||(G.zm={r:0,st:[],box:{t:0,wi:0},dO:[],wb:[
     if(me&&nb.ot>0&&!(ob.ot>0)&&nb.oi===me.i)toast(keyHint(`Wunderkiste: ${zwN(nb.wi)} – an der Kiste mit ${PAD.act||!coarse?'{K}':'NEHMEN'} aufnehmen`),3200);
     if(me&&ob.ot>0&&ob.ot<=.4&&!(nb.ot>0)&&ob.oi===me.i)toast('Die Waffe ist wieder in der Wunderkiste verschwunden.',2200);Z.box=nb}{const U=Array.isArray(d.U)?d.U:[],o=[];for(let i=0;i+4<U.length;i+=5)o.push({id:+U[i],k:+U[i+1]|0,x:+U[i+2],y:+U[i+3],t:+U[i+4]});Z.drops=o;const T=Array.isArray(d.T)?d.T:[0,0];if(+T[0]>0&&!(Z.dbl>0))toast('★ '+ZDROP[0].n+'!',2200);if(+T[1]>0&&!(Z.ins>0))toast('★ '+ZDROP[1].n+'!',2200);Z.dbl=+T[0]||0;Z.ins=+T[1]||0;Z.sp=+d.s||0}
   const old=new Map((G.zombies||[]).map(z=>[z.id,z])),out=[],A=d.Z||[];for(let i=0;i+5<A.length;i+=6){const id=+A[i],fl=+A[i+5];let z=old.get(id);if(!z){z={id,x:+A[i+1],y:+A[i+2],st:{radius:18}}}
-    z.nx=+A[i+1];z.ny=+A[i+2];z.a=(+A[i+3])/100;const hp=+A[i+4];if(z.hpP!=null&&hp<z.hpP){z.flash=.12;burst(z.x,z.y,'#8a6a3a',4,200,.2,3,50)}if(!(z.dieT>0)&&(fl&1)){z.dieT=1.3;sfx('zdie',z.x,z.y,{ty:z.ty});burst(z.x,z.y,'#c8401a',12,300,.5,4,50)}z.hpP=hp;z.hp=hp>0||!(fl&1)?Math.max(1,hp):0;z.max=100;z.atk=fl&2?.3:0;z.run=!!(fl&4);z.rise=fl&8?(z.rise>0?z.rise:.9):0;z.v=(fl>>4)&3;z.mv=!!(fl&64);z.climb=fl&128?1:0;z.ty=(fl>>8)&7;z.fuse=fl&2048?.4:0;out.push(z)}
+    z.nx=+A[i+1];z.ny=+A[i+2];z.a=(+A[i+3])/100;const hp=+A[i+4];if(z.hpP!=null&&hp<z.hpP){z.flash=.12;burst(z.x,z.y,'#8a6a3a',4,200,.2,3,50)}if(!(z.dieT>0)&&(fl&1)){z.dieT=1.3;sfx('zdie',z.x,z.y,{ty:z.ty});burst(z.x,z.y,'#c8401a',12,300,.5,4,50)}z.hpP=hp;z.hp=hp>0||!(fl&1)?Math.max(1,hp):0;z.max=100;z.atk=fl&2?.3:0;z.run=!!(fl&4);z.rise=fl&8?(z.rise>0?z.rise:.9):0;z.v=(fl>>4)&3;z.mv=!!(fl&64);z.climb=fl&128?1:0;z.ty=(fl>>8)&7;z.fuse=fl&2048?.4:0;z.stomp=fl&4096?.3:0;z.rage=!!(fl&8192);if(z.ty===4)z.st.radius=ZTY[4].rad;out.push(z)}
   G.zombies=out;if(G.mode==='netc'&&G.ms){G.ms.r=Math.max(0,Z.r-1);const me=localPlayers()[0];if(me){const dk=(me.kills|0)-(G.ms.k|0),dh=(me.zhs|0)-(G.ms.hs|0);if(dk>0&&me.st){const w=msW(me.st.wi);w.k+=dk;if(dh>0)w.hs+=Math.min(dh,dk)}G.ms.k=me.kills|0;G.ms.hs=me.zhs|0}}}
 
 // ---- Darstellung ----
@@ -7677,7 +7725,7 @@ function zFaceTex(ty,v){const key='ft'+ty+'_'+v;return ZM[key]||(ZM[key]=tex(cvs
 function zBatch(node){const gr=new Map();for(const m of node.children){if(m.isMesh&&!m.children.length&&!m.userData.keep&&m.geometry.index&&!Array.isArray(m.material)){const key=m.material.uuid+(m.castShadow?'s':'');if(!gr.has(key))gr.set(key,[]);gr.get(key).push(m)}}
   for(const c of[...node.children])if(!c.isMesh&&!c.isSprite)zBatch(c);
   for(const list of gr.values()){if(list.length<2)continue;const ng=mergeList(list);if(!ng)continue;const mm=new THREE.Mesh(ng,list[0].material);mm.castShadow=list[0].castShadow;for(const m of list)node.remove(m);node.add(mm)}}
-function mkZombie(ty,v){const M2=zMats(),ZG=ZM.G,R=Math.random,lq=LQ(),bm=M2.body[v&3],g=new THREE.Group(),root=new THREE.Group();g.add(root);
+function mkZombie(ty,v){if(ty===4)return mkBoss(v);const M2=zMats(),ZG=ZM.G,R=Math.random,lq=LQ(),bm=M2.body[v&3],g=new THREE.Group(),root=new THREE.Group();g.add(root);
   const up=new THREE.Vector3(0,1,0),dv=new THREE.Vector3(),CY=.24,RB=.23,crawl=ty===1,
     dir=(a,e)=>dv.set(Math.cos(e)*Math.cos(a),Math.sin(e),Math.cos(e)*Math.sin(a)),
     on=(par,geo,mat,a,e,rr,cy)=>{const d=dir(a,e),m=add(par,geo,mat,d.x*rr,(cy==null?CY:cy)+d.y*rr*.93,d.z*rr);m.quaternion.setFromUnitVectors(up,d);return m},
@@ -7737,6 +7785,13 @@ function mkZombie(ty,v){const M2=zMats(),ZG=ZM.G,R=Math.random,lq=LQ(),bm=M2.bod
   const smk=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:new THREE.Color('#2c2c30'),transparent:true,opacity:0,depthWrite:false}));smk.visible=false;torso.add(smk);
   zBatch(g);g.scale.setScalar(VS*1.08);scene.add(g);
   return{g,root,legs,torso,head,jaw,arms,gl,core,smk,stk,ty,v,pk:ty*4+(v&3),ph:R()*6,tw:R()*6,limp:R()<.4?.5+R()*.5:0,dropSd:ty===2?0:(R()<.5?-1:1)}}
+// 0.54: Schrottkoloss = Koloss-Figur mit roten Augen, glühendem Brustkern, zwei Schloten auf dem Rücken und Stachelkrone (dargestellt 2,6-fach groß)
+function mkBoss(v){const m=mkZombie(2,v),M2=zMats(),ZG=ZM.G,add2=(par,geo,mat,x,y,z)=>{const q=new THREE.Mesh(geo,mat);q.position.set(x,y,z);par.add(q);return q};
+  m.gl.material.color.set('#ff2a10');m.gl.scale.setScalar(.42);
+  const core=add2(m.torso,new THREE.SphereGeometry(.07,10,8),M2.core,.2,.26,0);core.userData.keep=1;m.core=m.core||core;
+  for(const sd of[-1,1]){const st=add2(m.torso,new THREE.CylinderGeometry(.035,.045,.24,8),M2.dark,-.14,.44,sd*.11);st.rotation.z=.35;add2(st,new THREE.CylinderGeometry(.03,.03,.02,8),M2.furn,0,.13,0)}
+  for(let i=0;i<5;i++){const a=(i-2)*.42,s=add2(m.head,ZG.claw,M2.steel,Math.cos(a)*.03-.02,.2,Math.sin(a)*.14);s.rotation.set(Math.sin(a)*.5,0,.2);s.scale.setScalar(.9)}
+  m.ty=4;m.pk=16+(v&3);m.boss=1;return m}
 /* Zombie-Geräusche, ausgelöst von dem, was man sieht (dadurch gleich für Gastgeber und Gäste): Poltern beim Einsteigen, Fauchen beim Zuschlagen,
    Schmerzlaut bei Treffern, Schrei der Renner, dazu Art-Geräusche (Koloss stampft und brüllt, Krabbler klackert, Zünder tickt und zischt). Überall mit Mindestabstand, damit es kein Dauerlärm wird. */
 function zVoice(z,m,me,t){const T=ZM.sT,dist=me?Math.hypot(z.x-me.x,z.y-me.y):0,ty=z.ty|0,o={ty,d:dist},gap=(k,s)=>{const l=T[k];if(l!=null&&l<=t&&t-l<s)return false;T[k]=t;return true},hf=z.max>0?z.hp/z.max:1;
@@ -9334,7 +9389,7 @@ function rkRender(dt){const R=G.rk,on=has3D&&G.gm==='rak'&&!!R&&!!G.map&&!!G.map
 function zmRender(dt){const on=G.gm==='zm'&&G.zm&&inGame();
   if(!on){if(ZM.live.size){for(const[id,m]of ZM.live){m.g.visible=false;ZM.pool[m.pk].push(m)}ZM.live.clear()}const weg=[];
     /* 0.54: Außerhalb des Zombie-Modus bleibt nur die Grundausstattung an Zombie-Figuren (wie beim Vorwärmen) – vorher blieb jede je gebrauchte Figur bis zum Neuladen im Speicher */
-    for(const k in ZM.pool){const L=ZM.pool[k],n=+k,keep=n%4?0:n?1:3;while(L.length>keep)weg.push(L.pop().g)}if(ZM.st){for(const o of ZM.st)weg.push(o.g);ZM.st=null;ZM.stKey=''}for(const k of['doors','wins'])if(ZM[k]){for(const o of ZM[k])weg.push(o.g);ZM[k]=null}if(ZM.boxM){ZM.boxM.visible=false;ZM.boxM=null}if(ZM.boxC){for(const k in ZM.boxC)weg.push(ZM.boxC[k]);ZM.boxC=null}frei3d(weg);if(ZM.dr&&ZM.dr.size){for(const o of ZM.dr.values())zDropFree(o);ZM.dr.clear()}if(ZM.dout&&ZM.dout.length){ZM.dout.forEach(zDropFree);ZM.dout=[]}return}
+    for(const k in ZM.pool){const L=ZM.pool[k],n=+k,keep=n%4||n>12?0:n?1:3;while(L.length>keep)weg.push(L.pop().g)}if(ZM.st){for(const o of ZM.st)weg.push(o.g);ZM.st=null;ZM.stKey=''}for(const k of['doors','wins'])if(ZM[k]){for(const o of ZM[k])weg.push(o.g);ZM[k]=null}if(ZM.boxM){ZM.boxM.visible=false;ZM.boxM=null}if(ZM.boxC){for(const k in ZM.boxC)weg.push(ZM.boxC[k]);ZM.boxC=null}frei3d(weg);if(ZM.dr&&ZM.dr.size){for(const o of ZM.dr.values())zDropFree(o);ZM.dr.clear()}if(ZM.dout&&ZM.dout.length){ZM.dout.forEach(zDropFree);ZM.dout=[]}return}
   const ZS=G.zm,def=zmDef(),key=G.mi+':'+(ZS.st||[]).length;if(key!==ZM.stKey){{const weg=[];if(ZM.st)for(const o of ZM.st)weg.push(o.g);for(const k of['doors','wins'])if(ZM[k]){for(const o of ZM[k])weg.push(o.g);ZM[k]=null}frei3d(weg)}ZM.st=(ZS.st||[]).map(mkStation);if(def){ZM.doors=def.doors.map(mkDoor);ZM.wins=def.win.map(mkWin)}ZM.stKey=key;const pre=[];for(let ty=0;ty<4;ty++){const L=ZM.pool[ty*4]||(ZM.pool[ty*4]=[]);while(L.length<(ty?1:3)){const m=mkZombie(ty,0);m.g.visible=false;L.push(m)}pre.push(L[0])}try{for(const m of pre)m.g.visible=true;renderer.compile(scene,cams[0]);for(const m of pre)m.g.visible=false}catch(e){}}
   const me=localPlayers()[0],t=G.time,pw=!!ZS.pow;
   for(const o of ZM.st){const u=o.g.userData;for(const sp of o.spin)sp.rotation.y+=dt*1.2;if(u.pap)u.pap.rotation.z+=dt*(pw?3:.2);if(u.lb)u.lb.visible=!!me&&Math.hypot(me.x-o.s.x,me.y-o.s.y)<560;if(u.beam)u.beam.material.opacity=.14+Math.sin(t*2)*.05+(ZS.box.t>0||ZS.box.ot>0?.2:0);
@@ -9359,7 +9414,8 @@ function zmRender(dt){const on=G.gm==='zm'&&G.zm&&inGame();
       for(const s of m.stk){const k=(t*.6+s.ph)%1;s.sp.position.y=s.y0+k*.5;s.sp.scale.setScalar(.1+k*.28);s.sp.material.opacity=dead?0:.45*(1-k)}
       if(m.limp&&!dead)m.torso.rotation.x+=Math.sin(ph+m.tw)*.14*m.limp}
     let rr=0,ry=0,sc=1;if(z.rise>0){const f=clamp(z.rise/.9,0,1);if(z.climb){ry=f*1.35;rr=-f*.55}else{ry=-f*.85;rr=f*.4}}if(z.dieT>0||z.hp<=0){const d=1-clamp((z.dieT||0)/1.3,0,1);rr=-d*1.45;ry=-Math.max(0,d-.55)*.7}if(z.flash>0)sc=1.08;
-    m.root.rotation.z=-rr*(z.dieT>0?-1:1)*(z.dieT>0?1:0)+(z.dieT>0?0:0);if(z.dieT>0||z.hp<=0)m.root.rotation.z=-rr*-1;else m.root.rotation.z=0;m.root.rotation.x=z.rise>0?rr:0;m.g.position.y=ry;const zt=z.ty|0;if(zt===1&&!(z.dieT>0))m.torso.rotation.z-=.3;if(zt===3)sc*=1+Math.sin(t*10+z.id)*.05+(z.fuse>0?.22+Math.sin(t*40)*.08:0);m.g.scale.setScalar(VS*1.05*sc*ZTY[zt].sc)}
+    m.root.rotation.z=-rr*(z.dieT>0?-1:1)*(z.dieT>0?1:0)+(z.dieT>0?0:0);if(z.dieT>0||z.hp<=0)m.root.rotation.z=-rr*-1;else m.root.rotation.z=0;m.root.rotation.x=z.rise>0?rr:0;m.g.position.y=ry;const zt=z.ty|0;if(zt===1&&!(z.dieT>0))m.torso.rotation.z-=.3;if(zt===3)sc*=1+Math.sin(t*10+z.id)*.05+(z.fuse>0?.22+Math.sin(t*40)*.08:0);
+    if(zt===4&&!(z.dieT>0)){if(z.stomp>0){m.torso.rotation.x+=.18;m.rt=(m.rt||0)-dt;if(m.rt<=0){m.rt=.22;ring(z.x,z.y,300,'#ff3a2a',.3)}}if(z.rage)m.gl.material.opacity=.6+Math.random()*.4}m.g.scale.setScalar(VS*1.05*sc*ZTY[zt].sc)}
   for(const[id,m]of ZM.live)if(!seen.has(id)){m.g.visible=false;ZM.pool[m.pk].push(m);ZM.live.delete(id)}
   {const M2=zMats();M2.can.emissiveIntensity=.55+.3*Math.sin(t*5);M2.core.color.setRGB(1,.3+.14*Math.sin(t*9),.06);M2.furn.color.setRGB(1,.36+.12*Math.sin(t*6),.06);M2.blink.color.setRGB(Math.sin(t*10)>0?1:.12,.04,.02)}
   ZM.dr=ZM.dr||new Map();ZM.dout=ZM.dout||[];{const ds=new Set();for(const d of ZS.drops||[]){ds.add(d.id);let o=ZM.dr.get(d.id);if(!o){o=zDropMake(d);ZM.dr.set(d.id,o)}zDropAnim(o,d,dt,t)}
@@ -9396,6 +9452,12 @@ function rkHealHud(me){const why=rkHealWhy(me);if(why==='aus'||why==='voll')retu
 // Grundlinie der Anzeige „Abschüsse · Schaden“ unter der Minikarte (ihr Kasten reicht von 15 darüber bis 7 darunter)
 const statY=()=>G.mode==='duo'?58:clamp(sw*.15,96,150)*H/W+84+(HUDDY|0);
 function drawZm(){if(G.gm!=='zm'||!G.zm||!inGame())return;const Z=G.zm,me=localPlayers()[0],t=G.time;ctx.save();
+  // 0.54: Boss – Ansage beim Erscheinen und nach dem Sieg (für Gastgeber und Gäste gleich, aus der Zombie-Liste), Lebensbalken oben in der Mitte
+  {const b=(G.zombies||[]).find(z=>z.ty===4&&z.hp>0&&!(z.dieT>0));if(b&&!Z.bSeen){Z.bSeen=1;toast('☠ BOSS-RUNDE: Der Schrottkoloss kommt! Spring über seine Druckwelle.',4200);sfx('zroar')}
+    else if(!b&&Z.bSeen){Z.bSeen=0;if(G.state==='play'&&(G.zombies||[]).some(z=>z.ty===4)){toast('★ Boss besiegt! +1.000 Punkte für alle',3600);sfx('kthud')}}
+    if(b){const w=Math.min(460,sw*.5),x=sw/2-w/2,y=Math.max(58,(HUDDY|0)+58)+(coarse&&fps()?6:0),f=clamp(b.hp/b.max,0,1);ctx.fillStyle='rgba(10,6,6,.78)';rr(x-4,y-4,w+8,30,8);ctx.fill();
+      ctx.fillStyle='#3a0c0a';rr(x,y+12,w,10,5);ctx.fill();ctx.fillStyle=b.rage?(Math.sin(t*12)>0?'#ff3a1a':'#ff8a2a'):'#e8321e';if(f>0){rr(x,y+12,w*f,10,5);ctx.fill()}
+      ctx.textAlign='center';ctx.font='800 11px Rubik, sans-serif';ctx.fillStyle='#ffd7c8';ctx.fillText(b.rage?'SCHROTTKOLOSS – WÜTEND':'SCHROTTKOLOSS',sw/2,y+8);ctx.textAlign='left'}}
   // Runde (Kreide-Rot)
   const fl=Z.rAnn>0?(Math.sin(t*14)>0?1:.55):1;ctx.textAlign='left';ctx.font=`${Math.round(clamp(sh*.13,38,64))}px Bungee, Impact, sans-serif`;ctx.lineWidth=6;ctx.strokeStyle='rgba(30,0,0,.65)';/* Seit 0.33: nie höher als die Anzeige „Abschüsse · Schaden“ – in flachen Fenstern (Handy quer) lagen die Rundenstriche bis zu 34 Bildpunkte darüber */const hh=clamp(sh*.12,34,58),ry=Math.max(200,sh*.47,statY()+hh+22);if(Z.r>0&&Z.r<=5){ctx.globalAlpha=fl;ctx.lineCap='round';for(let i=0;i<Math.min(Z.r,4);i++){const x=24+i*15;for(const[lw,c]of[[9,'rgba(30,0,0,.6)'],[6,'#c8141a']]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x+Math.sin(i*7)*2,ry-hh);ctx.lineTo(x+Math.sin(i*3)*3,ry);ctx.stroke()}}if(Z.r===5)for(const[lw,c]of[[9,'rgba(30,0,0,.6)'],[6,'#c8141a']]){ctx.lineWidth=lw;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(14,ry-hh*.2);ctx.lineTo(84,ry-hh*.85);ctx.stroke()}ctx.globalAlpha=1}else if(Z.r>5){ctx.strokeText(String(Z.r),18,ry);ctx.globalAlpha=fl;ctx.fillStyle='#c8141a';ctx.fillText(String(Z.r),18,ry);ctx.globalAlpha=1}
   ctx.font='700 13px Rubik, sans-serif';ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillText(Z.r<1?'Gleich kommen sie …':Z.brk>0?`Nächste Runde in ${Math.ceil(Z.brk)}`:`Zombies: ${Z.left|0}`,20,ry+20);
