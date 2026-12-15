@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-0.9)
+# Blechduell für Roblox (Fassung R-1.0)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -170,6 +170,14 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Effekte (Mündungsblitz mit Licht, Splitter am Einschlag, Leuchtring und Lichtblitz bei einer Zerstörung).
   Blender-Modelle werden benutzt, sobald sie im Ordner `Modelle` liegen (Anleitung oben).
 - **Wandschmuck (seit R-0.9):** Die Wände der Karten tragen Platten, Fugen, Lüfter, Kreuzstreben, Warnstreifen und Leuchtlinien (Technik-Welten: hall, neon, moon, port, zmb) bzw. Sockel, Gesims, Zierband und Wandpfeiler (Stein-Welten). Alles ist Zierde (`CanCollide`/`CanQuery`/`CanTouch` aus, ragt höchstens 0,4 Studs aus der Wand, höchstens 2200 Teile je Karte, `wandSchmuck` in `src/server/Karten.luau`). Gesehen nur in der Nachbildung in Blender, nicht in Roblox Studio.
+- **Größere Karten und Kulisse (seit R-1.0):** Alle Karten außer dem Raketenfeld sind größer (die 14 normalen und die Atomsiedlung 1,45-mal, die fünf großen 1,3-mal in jede Richtung;
+  `Ku.vergroessern` in `src/server/Kulisse.luau` schiebt zusammenhängende Wandgruppen auseinander und füllt die neue Fläche mit gespiegelter Deckung).
+  Neue feste Deckung: Kisten, Fässer, Betonsperren und Container (Zahl nach Fläche; Bauteile mit 7. Eintrag im Kartenplan, Form in `Ku.form`).
+  Neue Zierde (nichts davon ist ein Hindernis): Bodenzeichen (Mittelring, Warnstreifen, Flecken, Gullys, Risse, Pfeile), Rohre und Wandlampen bzw. Fackeln und Fahnen,
+  Gelände und Landschaft hinter den Mauern je Welt (Hochhäuser mit Fensterbändern und roten Warnlichtern, Mondkuppeln, Containerstapel und Kräne, Pyramiden, Eisberge, Vulkane, Kirschbäume, Kristalle),
+  Lichthöfe (`Ku.hof`) um alle Leuchtteile und stärkeres Leuchten (Bloom-Werte ×1,6 + 0,2, Größe 40, Schwelle 0,9).
+  Roboter runder: Kuppelkopf, Kugel-Schultern, liegender Rucksack-Zylinder (die Trefferzone „Head“ bleibt der alte Klotz, unsichtbar).
+  Gesehen nur in der Nachbildung in Blender, **nicht in Roblox Studio** – wie stark das Leuchten dort wirkt und wie flüssig Karten mit 1.000 bis 3.600 Bauteilen laufen, ist ungeprüft.
 - **Ton und Sprache (seit R-0.8):** 35 Geräusche aus dem Browser-Spiel als Dateien zum Hochladen (jede Waffenart mit eigenem Schuss, Treffer, Kopftreffer,
   Abschuss, eigene Zerstörung, Schaden, Explosion, Raketeneinschlag, Nachladen, Sieg, Niederlage, Start, Kiste, Level …) – bis sie hochgeladen sind,
   Ersatztöne. Neu zu hören: Schaden, Abschuss, Start des Matches, Sieg/Niederlage, Sprung und Landung, fertig geladen, Raketen-Alarm, Level-Aufstieg.
