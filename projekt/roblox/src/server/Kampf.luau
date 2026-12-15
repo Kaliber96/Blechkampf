@@ -66,7 +66,12 @@ function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, hel
 	k.ladenBis = 0
 	if k.hum then k.hum.WalkSpeed = 16.9 * k.werte.spd end
 	if k.figur then Bau.waffeTauschen(k.figur, wi, K.akzent(k)) end
-	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus }) end
+	K.waffeSenden(k)
+end
+
+-- Waffe dem Spieler (erneut) mitteilen – auch wenn er mitten im Match dazukommt und sein Skript beim ersten Mal noch nicht lauschte
+function K.waffeSenden(k: any)
+	if k.spieler and k.werte then WaffeEv:FireClient(k.spieler, { wi = k.wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus }) end
 end
 
 -- Tempo und Feuerrate eines Kämpfers nach seinem Zustand: gebremst 0,6-fach, Adrenalin 1,3-fach, gelähmt 0.

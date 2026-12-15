@@ -197,6 +197,10 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **Berge hinter den Mauern (Fehler behoben, R-1.0):** Die Bergrücken waren zuerst falsch gedreht (wie ein schräger Speer statt als Dreieck im Boden) und konnten ins Feld ragen.
   Jetzt liegen sie parallel zur nächsten Mauer, rücken um ihre Höhe nach außen, und eine Prüfung im Ablauf-Test stellt sicher, dass kein Fuß ins Spielfeld reicht (353 Berge auf allen Karten).
   Außerdem: Kisten-Animation mit gesperrter Maus bedienbar (Modal-Knopf), schließt mit dem Menü; die Gewinn-Karten wachsen in einer eigenen Zelle auf.
+- **Fehler aus der Durchsicht behoben (R-1.0):** Wer mitten in ein Match kommt, bekommt seine Waffe jetzt erneut geschickt (vorher konnte er bis zum ersten Tod nicht schießen);
+  das Menü wird nicht mehr jede Sekunde neu gebaut (Restzeit, Schrott und Punkte ändern sich an Ort und Stelle) – vorher gingen im Pausenmenü und in den Shops Klicks verloren;
+  Speichern beim Abschalten läuft für alle Spieler gleichzeitig; ohne Studio-API-Zugriff wird nicht dreimal gewartet; die unsichtbaren „Maus frei“-Knöpfe sind für Controller nicht wählbar.
+  Im Ablauf-Test mit der Nachbildung geprüft, nicht in Roblox.
 - **Waffen mit mehr Einzelheiten (seit R-1.0, nur die Klotz-Fassung ohne Blender-Modell):** gerundetes Dach, Schiene mit Zähnen, Auswurföffnung, Spannhebel, Laufmantel mit Ringen
   (lange Läufe), Schlittenrillen (Pistolen), Griffrillen, Abzug, Magazinfuß, Kolbenkappe. Mündung und Maße bleiben gleich. In der Blender-Näherung angesehen, nicht in Roblox.
 - **Kisten-Animation (seit R-1.0):** Beim Öffnen wackelt eine gezeichnete Kiste, blitzt weiß auf, der Deckel fliegt hoch und die Gewinne poppen als Karten auf

@@ -1137,6 +1137,43 @@ local function klassik(k: any)
 	M.lauf(0.2)
 	local hum, wurzel = k.hum, k.wurzel
 	pruefe("Sprungfedern: Spieler hat 2 Sprünge und springt höher", Waffe.w.spruenge == 2 and math.abs(hum.JumpHeight - 3.85 * 1.15 ^ 2) < 1e-6, hum.JumpHeight)
+	-- Beitritt mitten im Match: Der Spieler fragt mit "stand" nach – die Waffe muss dann erneut kommen (das erste Mal war sein Skript noch nicht da)
+	local wVor = M.gesendet["Waffe"] or 0
+	Waffe.w = nil
+	Aktion:FireServer("stand")
+	pruefe("Beitritt im Match: \"stand\" schickt die Waffe erneut, Schießen geht sofort", (M.gesendet["Waffe"] or 0) == wVor + 1 and Waffe.w ~= nil and Waffe.w.mag == k.werte.mag, tostring(M.gesendet["Waffe"]))
+	-- Menü bleibt unberührt, solange sich nur die Restzeit ändert (der Server schickt jede Sekunde einen Stand)
+	local st = Gui.stand
+	if st then
+		Gui.menu(true, "spielen")
+		local function knoepfe(): { any }
+			local l = {}
+			for _, t in pg:GetDescendants() do
+				if t:IsA("TextButton") and t.Name ~= "MausFrei" then table.insert(l, t) end
+			end
+			return l
+		end
+		local pause = {}
+		for kk, vv in st do pause[kk] = vv end
+		pause.phase, pause.rest, pause.meineStimme, pause.stimmen = "pause", 12, nil, { 1, 0 }
+		pause.wahl = { { modusName = "Deathmatch", karteName = "Halle", text = "Test" }, { modusName = "Zombies", karteName = "Bunker", text = "Test" } }
+		Gui.standNeu(pause)
+		Gui.menu(true, "spielen")
+		Gui.standNeu(pause)
+		local vor = knoepfe()
+		local kopie = {}
+		for kk, vv in pause do kopie[kk] = vv end
+		kopie.rest = 11
+		Gui.standNeu(kopie)
+		local nach = knoepfe()
+		local gleich = #vor == #nach
+		for ii, t in vor do
+			if nach[ii] ~= t then gleich = false; break end
+		end
+		pruefe("Menü: Nur die Restzeit ändert sich → Knöpfe bleiben dieselben (kein Neuzeichnen, keine verlorenen Klicks)", gleich and #vor >= 2, #vor .. " / " .. #nach)
+		Gui.standNeu(st)
+		Gui.menu(false)
+	end
 	taste(true, nil, M.Enum.KeyCode.LeftShift)
 	M.lauf(0.2)
 	pruefe("Raketenstiefel: Sprint 1,95-fach statt 1,3-fach", math.abs(hum.WalkSpeed - 16.9 * (1.3 + 0.65)) < 1e-6, hum.WalkSpeed / 16.9)

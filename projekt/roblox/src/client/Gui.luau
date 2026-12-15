@@ -251,7 +251,7 @@ local wahl: Frame = neu("Frame", { Name = "Wahl", Visible = false, BackgroundCol
 	Size = UDim2.new(0.92, 0, 0, 250), ZIndex = 20 }, gui)
 neu("UISizeConstraint", { MaxSize = Vector2.new(820, 250) }, wahl)
 rund(wahl, 12)
-neu("TextButton", { Name = "MausFrei", Modal = true, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20, AutoButtonColor = false }, wahl)
+neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20, AutoButtonColor = false }, wahl)
 local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, Font = FETT, TextColor3 = GELB, ZIndex = 21 }, wahl)
 local wahlReihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 1, -54), ZIndex = 21 }, wahl)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, wahlReihe)
@@ -319,7 +319,7 @@ neu("UISizeConstraint", { MaxSize = Vector2.new(860, 560) }, menu)
 rund(menu, 12)
 neu("UIStroke", { Color = GELB, Thickness = 2, Transparency = 0.4 }, menu)
 -- Unsichtbarer Knopf: Solange das Menü offen ist, gibt Roblox den Mauszeiger frei
-neu("TextButton", { Name = "MausFrei", Modal = true, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10, AutoButtonColor = false }, menu)
+neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10, AutoButtonColor = false }, menu)
 local titel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 34), Text = "BLECHDUELL", TextSize = 28, Font = Enum.Font.FredokaOne, TextColor3 = GELB,
 	TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 }, menu)
 local geld: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 34), Text = "", TextSize = 17, Font = FETT, TextColor3 = WEISS,
@@ -334,6 +334,7 @@ neu("UIPadding", { PaddingRight = UDim.new(0, 10) }, inhalt)
 local REITER = { { "spielen", "Spielen" }, { "arsenal", "Arsenal" }, { "skins", "Skins" }, { "aufgaben", "Aufgaben" }, { "pass", "Pass" }, { "kisten", "Kisten" }, { "fortschritt", "Profil" }, { "code", "Code" } }
 local reiterKnopf: { [string]: TextButton } = {}
 local zeichnen: () -> ()
+local letzterSchluessel = ""
 
 local function ordnung(i: Instance, nr: number)
 	(i :: any).LayoutOrder = nr
@@ -373,10 +374,15 @@ local function eintrag(nr: number, kopf: string, unter: string, knopfText: strin
 	return z
 end
 
-local function ueberschrift(nr: number, t: string)
+local function ueberschrift(nr: number, t: string): TextLabel
 	local l = text(inhalt, t, 18, GELB)
 	ordnung(l, nr)
+	return l
 end
+
+-- Beschriftungen, die der Server jede Sekunde ändert (Restzeit, Schrott, Punkte): sie werden an Ort und Stelle aktualisiert,
+-- damit das Menü nicht jede Sekunde neu gebaut wird (sonst gehen Klicks verloren)
+local live: { [string]: TextLabel } = {}
 
 local function absatz(nr: number, t: string, farbe: Color3?): TextLabel
 	local l = text(inhalt, t, 15, farbe or GRAU, false)
@@ -422,7 +428,7 @@ function seiten.spielen()
 		end
 	end
 	if s.phase == "pause" then
-		ueberschrift(5, "Nächstes Match in " .. s.rest .. " s – stimm ab:")
+		live.pause = ueberschrift(5, "Nächstes Match in " .. s.rest .. " s – stimm ab:")
 		for i, w in s.wahl do
 			local meine = s.meineStimme == i
 			eintrag(5 + i, w.modusName .. " · " .. w.karteName, w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
@@ -848,8 +854,8 @@ function seiten.rkshop()
 		return
 	end
 	local my = rk.seiten[rk.team + 1]
-	ueberschrift(1, "Deine Basis – " .. zahl(rk.schrott) .. " Schrott (+" .. rk.plus .. " pro Sekunde)" .. (if rk.endspurt then " · ENDSPURT: doppelter Schrott" else ""))
-	absatz(2, "Kern: " .. zahl(my.hp) .. " / " .. zahl(my.mhp) .. (if my.sh > 0 then " · Schild " .. zahl(my.sh) else "") .. (if my.emp > 0 then " · EMP! Abwehr liegt " .. my.emp .. " s lahm" else ""))
+	live.rk1 = ueberschrift(1, "Deine Basis – " .. zahl(rk.schrott) .. " Schrott (+" .. rk.plus .. " pro Sekunde)" .. (if rk.endspurt then " · ENDSPURT: doppelter Schrott" else ""))
+	live.rk2 = absatz(2, "Kern: " .. zahl(my.hp) .. " / " .. zahl(my.mhp) .. (if my.sh > 0 then " · Schild " .. zahl(my.sh) else "") .. (if my.emp > 0 then " · EMP! Abwehr liegt " .. my.emp .. " s lahm" else ""))
 	local nr = 2
 	local function zeileKauf(was: number, kopf: string, unter: string, preis: number)
 		nr += 1
@@ -882,7 +888,7 @@ function seiten.zmshop()
 			if e.uid == spieler.UserId then punkte = e.punkte end
 		end
 	end
-	ueberschrift(1, "Waffen kaufen – du hast " .. zahl(punkte) .. " Punkte")
+	live.zm1 = ueberschrift(1, "Waffen kaufen – du hast " .. zahl(punkte) .. " Punkte")
 	absatz(2, "Treffer geben 10 Punkte, Abschüsse 60 (Kopfschuss 100).")
 	local preise = { glock = 500, mp5 = 1000, pump = 1250, deagle = 1500, ak47 = 1750, m4 = 2000, sniper = 2750, jagd = 3000, lmg = 3500, rpg = 5000 }
 	local nr = 2
@@ -913,6 +919,8 @@ zeichnen = function()
 	for _, k in inhalt:GetChildren() do
 		if k:IsA("GuiObject") then k:Destroy() end
 	end
+	table.clear(live)
+	letzterSchluessel = ""
 	local f = seiten[G.reiter]
 	if f then f() end
 	inhalt.CanvasPosition = y
@@ -974,6 +982,40 @@ function G.profilNeu(p: any)
 	if G.menuOffen then zeichnen() end
 end
 
+-- Alles, was das Menü außer den "live"-Beschriftungen aus dem Stand zeigt. Ändert sich der Schlüssel nicht, bleibt das Menü unberührt.
+local function menuSchluessel(s: any, reiter: string): string
+	local t: { string } = { reiter, s.phase, tostring(s.meineStimme), tostring(s.sieger), tostring(s.ergebnis ~= nil), s.version or "" }
+	if reiter == "spielen" then
+		for i, w in s.wahl or {} do table.insert(t, w.modusName .. w.karteName .. (s.stimmen[i] or 0)) end
+	elseif reiter == "zmshop" then
+		for _, e in s.tafel do
+			if e.uid == spieler.UserId then table.insert(t, tostring(e.punkte >= 500) .. tostring(e.punkte >= 1000) .. tostring(e.punkte >= 1250) .. tostring(e.punkte >= 1500) .. tostring(e.punkte >= 1750) .. tostring(e.punkte >= 2000) .. tostring(e.punkte >= 2750) .. tostring(e.punkte >= 3000) .. tostring(e.punkte >= 3500) .. tostring(e.punkte >= 5000)) end
+		end
+	elseif reiter == "rkshop" and s.rk and s.rk.seiten and s.rk.team then
+		local my = s.rk.seiten[s.rk.team + 1]
+		for k, v in s.rk.warum do table.insert(t, k .. v) end
+		for i = 1, 4 do table.insert(t, my.bau[i].n .. ":" .. my.bau[i].lv) end
+		table.insert(t, tostring(my.rep) .. tostring(my.sh > 0) .. tostring(my.emp > 0))
+	end
+	table.sort(t)
+	return table.concat(t, "|")
+end
+
+local function liveAktualisieren(s: any)
+	if live.pause then live.pause.Text = "Nächstes Match in " .. s.rest .. " s – stimm ab:" end
+	local rk = s.rk
+	if live.rk1 and rk and rk.seiten and rk.team then
+		local my = rk.seiten[rk.team + 1]
+		live.rk1.Text = "Deine Basis – " .. zahl(rk.schrott) .. " Schrott (+" .. rk.plus .. " pro Sekunde)" .. (if rk.endspurt then " · ENDSPURT: doppelter Schrott" else "")
+		if live.rk2 then live.rk2.Text = "Kern: " .. zahl(my.hp) .. " / " .. zahl(my.mhp) .. (if my.sh > 0 then " · Schild " .. zahl(my.sh) else "") .. (if my.emp > 0 then " · EMP! Abwehr liegt " .. my.emp .. " s lahm" else "") end
+	end
+	if live.zm1 then
+		for _, e in s.tafel do
+			if e.uid == spieler.UserId then live.zm1.Text = "Waffen kaufen – du hast " .. zahl(e.punkte) .. " Punkte" end
+		end
+	end
+end
+
 local letztePhase = ""
 function G.standNeu(s: any)
 	local vorher = G.stand
@@ -1022,7 +1064,13 @@ function G.standNeu(s: any)
 			G.menu(true, "spielen")
 		end
 	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop" or G.reiter == "rkshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop" or G.reiter == "rkshop") then
-		zeichnen()
+		local k = menuSchluessel(s, G.reiter)
+		if k ~= letzterSchluessel then
+			zeichnen()
+			letzterSchluessel = k -- nach dem Zeichnen: zeichnen() setzt ihn zurück
+		else
+			liveAktualisieren(s)
+		end
 	end
 end
 

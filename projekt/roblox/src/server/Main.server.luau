@@ -558,6 +558,8 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	elseif was == "stand" then
 		senden(sp)
 		Spielstand.senden(sp)
+		local k = Kampf.von(sp)
+		if k and not k.tot then Kampf.waffeSenden(k) end
 	else
 		Spielstand.aktion(sp, was, a, b)
 	end

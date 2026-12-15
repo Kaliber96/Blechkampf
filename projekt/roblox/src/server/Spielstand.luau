@@ -87,6 +87,9 @@ function S.laden(sp: Player)
 				break
 			end
 			warn("[Blechduell] Laden fehlgeschlagen (Versuch " .. versuch .. "):", erg)
+			-- In Studio ohne freigegebenen API-Zugriff hilft Wiederholen nicht: nicht 5 Sekunden Ladezeit verschwenden
+			local meldung = string.lower(tostring(erg))
+			if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) then break end
 			task.wait(1.5)
 		end
 	end
@@ -623,8 +626,18 @@ function S.start()
 		geladen[sp] = nil
 	end)
 	game:BindToClose(function()
+		-- Alle gleichzeitig speichern (nacheinander reicht die Abschaltzeit von rund 30 s bei vollem Server nicht)
+		local offen = 0
 		for _, sp in Players:GetPlayers() do
-			S.speichern(sp)
+			offen += 1
+			task.spawn(function()
+				S.speichern(sp)
+				offen -= 1
+			end)
+		end
+		local bis = os.clock() + 25
+		while offen > 0 and os.clock() < bis do
+			task.wait(0.1)
 		end
 	end)
 	task.spawn(function()
