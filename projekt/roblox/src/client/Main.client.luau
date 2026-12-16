@@ -329,9 +329,20 @@ local function rkHinweis(wurzel: BasePart?): string
 	if s.rk.heilen == "" then return taste .. ": Heilen – " .. s.rk.heilPreis .. " Schrott" end
 	return ""
 end
+-- Atmung, Rückstoß und Rütteln liegen nur für ein Bild auf der Kamera: Roblox baut die Kamera jedes Bild aus der
+-- Blickrichtung des letzten Bildes neu, ohne diesen Rücksetzer würden sich die kleinen Versätze aufsummieren.
+local blickBasis: CFrame? = nil
+local blickEnde: CFrame? = nil
+RunService:BindToRenderStep("BlechduellVor", Enum.RenderPriority.Camera.Value - 1, function()
+	local c0 = workspace.CurrentCamera
+	if c0 and blickBasis and c0.CFrame == blickEnde then c0.CFrame = blickBasis end -- nur zurück, wenn niemand sonst die Kamera gesetzt hat
+	blickBasis = nil
+	blickEnde = nil
+end)
 RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
+	blickBasis = nil
 	local c, hum, wurzel0 = Waffe.figur()
 	local aktiv = imSpiel()
 	Waffe.raketenBild(if Gui.stand and Gui.stand.rk then Gui.stand.rk.team else nil)
@@ -401,6 +412,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		Gui.leben(hum.Health, hum.MaxHealth)
 		UIS.MouseIconEnabled = Gui.menuOffen
 		Waffe.bild(dt, aktiv, not fernrohr)
+		blickBasis = cam.CFrame
 		-- Durchs Fernrohr: leichtes Atmen, damit das Bild nicht wie festgeschraubt wirkt (Ducken beruhigt)
 		if fernrohr then
 			local zeit = os.clock()
@@ -418,6 +430,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			cam.CFrame *= CFrame.Angles((math.random() - 0.5) * r, (math.random() - 0.5) * r, (math.random() - 0.5) * r * 0.6)
 			Waffe.ruetteln *= math.max(0, 1 - dt * 9)
 		end
+		blickEnde = cam.CFrame
 	else
 		-- Kein Roboter (Pause, zerstört): Die Kamera kreist über der Karte
 		letzteFigur = nil
