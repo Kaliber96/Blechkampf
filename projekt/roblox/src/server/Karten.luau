@@ -413,7 +413,7 @@ function K.feld(ziel: Vector3): any
 		end
 	end
 	local f = { d = d, zeit = jetzt, ziel = start }
-	if not alt then n.zahl += 1 end
+	if n.felder[start] == nil then n.zahl += 1 end -- zählt nur, was wirklich neu dazukommt (das Aufräumen oben kann den alten Eintrag schon entfernt haben)
 	n.felder[start] = f
 	return f
 end

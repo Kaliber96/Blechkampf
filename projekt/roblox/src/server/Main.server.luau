@@ -580,7 +580,7 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	if type(was) ~= "string" then return end
 	if not aktionErlaubt(sp) then return end
 	if was == "stimme" then
-		if Z.phase ~= "spiel" and type(a) == "number" and Z.wahl[a] then
+		if Z.phase == "pause" and type(a) == "number" and Z.wahl[a] and Z.stimmen[sp] ~= a then
 			Z.stimmen[sp] = a
 			senden()
 		end
@@ -658,7 +658,7 @@ local START_SEK = tonumber(workspace:GetAttribute("PauseStart")) or 8
 -- Ohne dieses Attribut (echtes Spiel) wartet die Lobby auf die erste Stimme; mit Attribut (Tests) läuft die Uhr wie früher von selbst
 local MIT_WARTEN = workspace:GetAttribute("PauseStart") == nil
 Z.bis = os.clock() + START_SEK
-Karten.bauen(math.random(1, #D.KARTEN))
+-- Keine Karte in der Pause: Die Lobby-Halle steht allein in der Welt (weniger Teile für alle Spieler), die Karte entsteht erst beim Start
 Z.wartet = MIT_WARTEN
 if MIT_WARTEN then Z.bis = os.clock() + 1e6 end
 lobbyStart()
@@ -735,6 +735,8 @@ task.spawn(function()
 			elseif Z.phase == "ende" then
 				if jetzt >= Z.bis then
 					Kampf.alleWeg()
+					Raketen.abbauen()
+					Karten.abbauen()
 					wahlBauen()
 					Z.phase = "pause"
 					Z.bis = jetzt + PAUSE_SEK

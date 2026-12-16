@@ -539,7 +539,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 				table.insert(enden, pos)
 				if frei then
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
-					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1) + 2 then
+					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1) + 2 and sicht(pos, ziel.wurzel.Position) then
 						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich in Kopfhöhe liegt
 						local sc = if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1
 						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc
@@ -938,6 +938,31 @@ end
 function K.start()
 	Netz.holen("Schuss").OnServerEvent:Connect(schussVomSpieler)
 	local scheibe = 0
+	local function figurSchritt(k: any)
+		if k.lebt and k.wurzel and k.figur and k.figur.Parent then
+			if k.wurzel.Position.Y < -30 then
+				K.tot(k, nil, false)
+			elseif k.zombie then
+				local ok, f = pcall(zombieDenken, k)
+				if not ok then warn("[Blechduell] Zombie:", f) end
+			elseif k.bot then
+				local ok, f = pcall(botDenken, k)
+				if not ok then warn("[Blechduell] Bot:", f) end
+				if K.modus == "kl" and k.lebt and k.hum then pflege(k) end
+			elseif K.modus == "kl" then
+				pflege(k)
+			elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
+				-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
+				local t0 = os.clock()
+				local dt = math.min(0.5, t0 - (k.heilZeit or t0))
+				k.heilZeit = t0
+				k.hp = math.min(k.maxHp, k.hp + 9 * dt)
+				k.hum.Health = k.hp
+			end
+		elseif k.lebt then
+			K.tot(k, nil, false)
+		end
+	end
 	task.spawn(function()
 		while true do
 			-- Verteilt: jeder Denkschritt-Takt (0,03 s) bedient nur ein Viertel der Figuren – so rechnen nie alle Bots im selben Bild (das gab Ruckler)
@@ -948,31 +973,13 @@ function K.start()
 				for _, k in table.clone(K.liste) do
 					nr += 1
 					if nr % 4 ~= scheibe then continue end
-					if k.lebt and k.wurzel and k.figur and k.figur.Parent then
-						if k.wurzel.Position.Y < -30 then
-							K.tot(k, nil, false)
-						elseif k.zombie then
-							local ok, f = pcall(zombieDenken, k)
-							if not ok then warn("[Blechduell] Zombie:", f) end
-						elseif k.bot then
-							local ok, f = pcall(botDenken, k)
-							if not ok then warn("[Blechduell] Bot:", f) end
-							if K.modus == "kl" and k.lebt and k.hum then pflege(k) end
-						elseif K.modus == "kl" then
-							pflege(k)
-						elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
-							-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
-							local t0 = os.clock()
-							local dt = math.min(0.5, t0 - (k.heilZeit or t0))
-							k.heilZeit = t0
-							k.hp = math.min(k.maxHp, k.hp + 9 * dt)
-							k.hum.Health = k.hp
-						end
-					elseif k.lebt then
-						K.tot(k, nil, false)
-					end
+					local ok, f = pcall(figurSchritt, k)
+					if not ok then warn("[Blechduell] Figur:", f) end
 				end
-				if K.modus == "kl" and scheibe == 0 then minenPruefen() end
+				if K.modus == "kl" and scheibe == 0 then
+					local ok, f = pcall(minenPruefen)
+					if not ok then warn("[Blechduell] Minen:", f) end
+				end
 			end
 		end
 	end)
