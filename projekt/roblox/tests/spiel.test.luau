@@ -34,7 +34,7 @@ sh.Parent = RS
 for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen" } do modul("server/" .. n, sv) end
+for _, n in { "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
 for _, n in { "Text", "Gui", "Waffe" } do modul("client/" .. n, cl) end
@@ -97,6 +97,23 @@ M.lauf(1)
 fehlerZeigen("Spieler-Teil erste Sekunde")
 pruefe("Spieler-Teil bekommt Spielstand und Profil", standLetzt ~= nil and profilLetzt ~= nil)
 pruefe("Phase am Anfang: Pause mit 3 Vorschlägen", standLetzt and standLetzt.phase == "pause" and #standLetzt.wahl == 3, standLetzt and standLetzt.phase)
+
+-- 2b) Lobby: Spieler steht in der Halle, Abstimmen per Portal, Zeit läuft erst nach der ersten Stimme (im echten Spiel; hier gilt PauseStart)
+local LobbyM = geladen["server/Lobby"]
+pruefe("Lobby: Halle steht und der Spieler hat dort einen Roboter", LobbyM.da() and LobbyM.hat(ich) and LobbyM.hat(zweiter) and ich.Character ~= nil)
+local lp = ich.Character and ich.Character.PrimaryPart
+pruefe("Lobby: Roboter steht in der Halle (weit weg von den Karten)", lp ~= nil and (lp.Position - LobbyM.MITTE).Magnitude < LobbyM.RADIUS, lp and (lp.Position - LobbyM.MITTE).Magnitude)
+local p2 = LobbyM.portal(2)
+pruefe("Lobby: drei Portale", LobbyM.portal(1) ~= nil and p2 ~= nil and LobbyM.portal(3) ~= nil and LobbyM.portal(4) == nil)
+if ich.Character and p2 then ich.Character:PivotTo(M.CFrame.new(p2)) end
+M.lauf(1.2)
+pruefe("Lobby: Portal betreten = Stimme für Vorschlag 2", standLetzt ~= nil and standLetzt.meineStimme == 2, standLetzt and standLetzt.meineStimme)
+local p3 = LobbyM.portal(3)
+if ich.Character and p3 then ich.Character:PivotTo(M.CFrame.new(p3)) end
+M.lauf(1.2)
+pruefe("Lobby: anderes Portal = Stimme geändert", standLetzt ~= nil and standLetzt.meineStimme == 3, standLetzt and standLetzt.meineStimme)
+pruefe("Lobby: Stand sagt, dass die Pause ohne Wartezeit läuft (Test-Attribut)", standLetzt ~= nil and not standLetzt.wartet and standLetzt.rest > 5, standLetzt and standLetzt.rest)
+fehlerZeigen("Lobby")
 
 -- 3) Menü: jeden Reiter öffnen, kaufen, Code einlösen
 local Gui = geladen["client/Gui"]
@@ -1973,6 +1990,7 @@ for _ = 1, 20 do
 	gespielt[echt] = true
 	local k = Kampf.von(ich)
 	pruefe("Match läuft (" .. tostring(echt) .. "), Spieler hat einen Roboter", standLetzt.phase == "spiel" and k ~= nil and ich.Character ~= nil, #Kampf.liste .. " Kämpfer")
+	pruefe("Lobby: mit Matchstart abgebaut (Halle weg, Spieler nicht mehr dort)", not LobbyM.da() and not LobbyM.hat(ich) and not LobbyM.hat(zweiter))
 	-- Dauerfeuer, zwischendurch Zielen, Sprinten, Nachladen, Tafel, Zombie-Laden
 	taste(true, M.Enum.UserInputType.MouseButton1)
 	local t0, xpVor, matchesVor = M.jetzt(), p.xp, p.st.matches

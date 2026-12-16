@@ -242,6 +242,23 @@ function K.aufstellen(k: any, pos: Vector3)
 		pcall(function() k.wurzel:SetNetworkOwner(k.spieler) end)
 	else
 		hum.AutoRotate = k.zombie
+		k.ausricht = nil
+		if not k.zombie then
+			local at = Instance.new("Attachment")
+			at.Name = "AusrichtungAnker"
+			at.Parent = k.wurzel
+			local al = Instance.new("AlignOrientation")
+			al.Name = "Ausrichtung"
+			al.Mode = Enum.OrientationAlignmentMode.OneAttachment
+			al.Attachment0 = at
+			al.RigidityEnabled = false
+			al.MaxTorque = 1e8
+			al.MaxAngularVelocity = 40
+			al.Responsiveness = 45
+			al.CFrame = k.wurzel.CFrame.Rotation
+			al.Parent = k.wurzel
+			k.ausricht = al
+		end
 		figur.Parent = workspace
 		pcall(function() k.wurzel:SetNetworkOwner(nil) end)
 	end
@@ -667,6 +684,16 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 	Effekt:FireAllClients("spur", { von = start, nach = enden, wi = k.wi })
 end
 
+-- Bot dreht sich weich: eine Ausrichtungs-Kraft (AlignOrientation) statt den Körper bei jedem Denkschritt ruckartig zu versetzen
+local function drehen(k: any, richtung: Vector3, weich: boolean?)
+	local a = k.ausricht
+	if a and a.Parent then
+		a.CFrame = CFrame.lookAt(Vector3.zero, richtung)
+	elseif richtung.Magnitude > 0.1 then
+		k.wurzel.CFrame = CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + richtung)
+	end
+end
+
 local function botDenken(k: any)
 	local st = D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal
 	local jetzt = os.clock()
@@ -684,7 +711,7 @@ local function botDenken(k: any)
 		ki.zuletzt = ziel.wurzel.Position
 		local hin = ziel.wurzel.Position - k.wurzel.Position
 		local flach = Vector3.new(hin.X, 0, hin.Z)
-		if flach.Magnitude > 0.1 then k.wurzel.CFrame = CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach) else flach = Vector3.new(0, 0, -1) end
+		if flach.Magnitude > 0.1 then drehen(k, flach) else flach = Vector3.new(0, 0, -1) end
 		local wunschAbstand = math.clamp(k.werte.reichweite * 0.45, 10, 32)
 		if jetzt > ki.seiteBis then
 			ki.seite = if math.random() < 0.5 then -1 else 1
@@ -710,7 +737,7 @@ local function botDenken(k: any)
 			local zp: Vector3 = plan.ziel.wurzel.Position
 			local hin = zp - k.wurzel.Position
 			local flach = Vector3.new(hin.X, 0, hin.Z)
-			if flach.Magnitude > 0.1 then k.wurzel.CFrame = CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach) end
+			if flach.Magnitude > 0.1 then drehen(k, flach) end
 			if jetzt > ki.seiteBis then
 				ki.seite = if math.random() < 0.5 then -1 else 1
 				ki.seiteBis = jetzt + 0.8 + math.random() * 1.6
@@ -737,7 +764,7 @@ local function botDenken(k: any)
 		end
 		local hin = wegZu(k, ki.wp)
 		local flach = Vector3.new(hin.X, 0, hin.Z)
-		if flach.Magnitude > 0.1 then k.wurzel.CFrame = k.wurzel.CFrame:Lerp(CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + flach), 0.5) end
+		if flach.Magnitude > 0.1 then drehen(k, flach) end
 		steuern(k, flach, flach.Magnitude)
 	end
 end
@@ -908,11 +935,17 @@ end
 
 function K.start()
 	Netz.holen("Schuss").OnServerEvent:Connect(schussVomSpieler)
+	local scheibe = 0
 	task.spawn(function()
 		while true do
-			task.wait(0.12)
+			-- Verteilt: jeder Denkschritt-Takt (0,03 s) bedient nur ein Viertel der Figuren – so rechnen nie alle Bots im selben Bild (das gab Ruckler)
+			task.wait(0.03)
+			scheibe = (scheibe + 1) % 4
 			if K.laeuft then
+				local nr = 0
 				for _, k in table.clone(K.liste) do
+					nr += 1
+					if nr % 4 ~= scheibe then continue end
 					if k.lebt and k.wurzel and k.figur and k.figur.Parent then
 						if k.wurzel.Position.Y < -30 then
 							K.tot(k, nil, false)
@@ -934,7 +967,7 @@ function K.start()
 						K.tot(k, nil, false)
 					end
 				end
-				if K.modus == "kl" then minenPruefen() end
+				if K.modus == "kl" and scheibe == 0 then minenPruefen() end
 			end
 		end
 	end)

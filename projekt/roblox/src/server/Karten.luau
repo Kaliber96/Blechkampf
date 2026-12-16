@@ -446,6 +446,12 @@ function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
 end
 
 -- Karte Nr. nr (1 … #D.KARTEN) aufbauen
+-- Licht und Luft einer Kartenwelt einstellen, ohne eine Karte zu bauen (die Lobby borgt sich „roof“)
+function K.stimmungSetzen(welt: string)
+	local th = D.WELTEN[welt]
+	if th then licht(th, welt) end
+end
+
 function K.bauen(nr: number, karte: any?)
 	K.abbauen()
 	local m = karte or D.KARTEN[nr] or D.KARTEN[1]

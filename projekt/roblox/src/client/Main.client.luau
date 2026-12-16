@@ -48,6 +48,15 @@ end)
 
 Gui.start()
 
+-- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
+pcall(function()
+	local PPS = game:GetService("ProximityPromptService")
+	PPS.PromptTriggered:Connect(function(prompt: ProximityPrompt)
+		local r = prompt:GetAttribute("Reiter")
+		if type(r) == "string" then Gui.menu(true, r) end
+	end)
+end)
+
 local function imSpiel(): boolean
 	return not Gui.menuOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel"
 end

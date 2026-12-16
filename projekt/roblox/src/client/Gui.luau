@@ -450,7 +450,7 @@ function seiten.spielen()
 		end
 	end
 	if s.phase == "pause" then
-		live.pause = ueberschrift(5, "Nächstes Match in " .. s.rest .. " s – stimm ab:")
+		live.pause = ueberschrift(5, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
 		for i, w in s.wahl do
 			local meine = s.meineStimme == i
 			eintrag(5 + i, w.modusName .. " · " .. w.karteName, w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
@@ -1001,8 +1001,8 @@ zu.LayoutOrder = 99
 zu.ZIndex = 12
 
 function G.menu(an: boolean, reiter: string?)
-	-- Ohne laufendes Match bleibt das Menü offen (dort wird abgestimmt)
-	if not an and G.stand and G.stand.phase ~= "spiel" then an = true end
+	-- Nach dem Match bleibt das Ergebnis-Menü offen; in der Lobby (Pause) darf man es schließen und herumlaufen
+	if not an and G.stand and G.stand.phase == "ende" then an = true end
 	G.menuOffen = an
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
@@ -1036,7 +1036,7 @@ local function menuSchluessel(s: any, reiter: string): string
 end
 
 local function liveAktualisieren(s: any)
-	if live.pause then live.pause.Text = "Nächstes Match in " .. s.rest .. " s – stimm ab:" end
+	if live.pause then live.pause.Text = if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:" end
 	local rk = s.rk
 	if live.rk1 and rk and rk.seiten and rk.team then
 		local my = rk.seiten[rk.team + 1]
@@ -1088,6 +1088,10 @@ function G.standNeu(s: any)
 	else
 		obenZeile.Text = s.modusName
 	end
+	if s.phase == "pause" then
+		obenUhr.Text = if s.wartet then "LOBBY" else "Start in " .. zeit(s.rest)
+		obenZeile.Text = "Tritt auf ein Portal und stimm ab"
+	end
 	for i, b in G.rkKnoepfe do
 		-- 1 = BASIS (im Raketenkrieg) bzw. SHOP (Zombies), 2 = NUTZEN (nur Raketenkrieg)
 		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (i == 1 and s.modus == "zm"))
@@ -1098,6 +1102,12 @@ function G.standNeu(s: any)
 		letztePhase = s.phase
 		if s.phase == "spiel" then
 			G.menu(false)
+		elseif s.phase == "pause" and vorher == nil then
+			-- erster Blick in die Lobby: nicht mit einem Fenster zudecken, sondern kurz erklären
+			G.menu(false)
+			task.delay(1.5, function()
+				G.meldung(if G.touch then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins" else "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü", true)
+			end)
 		else
 			G.menu(true, "spielen")
 		end

@@ -13,6 +13,7 @@ local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
+local Lobby = require(script.Parent.Lobby)
 local RD: any = require(RS.Shared.RaketenDaten)
 
 local VERSION = "R-1.0 (nach Blechduell 0.53.0-beta)"
@@ -46,7 +47,7 @@ end
 local Stand = Netz.holen("Stand")
 local Meldung = Netz.holen("Meldung")
 local Z = {
-	phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
+	wartet = false, phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
 	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
 }
@@ -103,7 +104,7 @@ local function senden(nur: Player?)
 	end
 	local s: any = {
 		version = VERSION, phase = Z.phase, modus = Z.modus, modusName = MODI[Z.modus].n, modusText = MODI[Z.modus].d, karte = karte().n,
-		rest = math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0, ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
+		wartet = Z.wartet and Z.phase == "pause", rest = if Z.wartet and Z.phase == "pause" then 0 else math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0, ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
 		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam,
 		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
 	}
@@ -140,6 +141,28 @@ local function skinFarben(sp: Player, nr: number): (Color3, Color3?)
 	local s = p and D.SKINS[(p.skin or 0) + 1]
 	if s and p.skin > 0 and s.c1 then return Bau.farbe(s.c1), Bau.farbe(s.arm or s.c2) end
 	return Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]), nil
+end
+
+-- Lobby: In der Pause stehen alle Spieler in der Halle (statt ohne Figur vor einem Menü)
+local LOBBY_SEK = 20 -- so lange läuft der Start herunter, nachdem die erste Stimme da ist
+local function lobbyDazu(sp: Player)
+	if Z.phase ~= "pause" or not Spielstand.von(sp) or Kampf.von(sp) then return end
+	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
+	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut)
+end
+local function lobbyAnzeigen()
+	local zaehl = {}
+	for i = 1, #Z.wahl do zaehl[i] = 0 end
+	for _, i in Z.stimmen do
+		if zaehl[i] then zaehl[i] += 1 end
+	end
+	Lobby.anzeigen(Z.wahl, zaehl, math.max(0, math.ceil(Z.bis - os.clock())), Z.wartet)
+end
+local function lobbyStart()
+	Lobby.bauen()
+	Karten.stimmungSetzen("roof")
+	for _, sp in Players:GetPlayers() do lobbyDazu(sp) end
+	lobbyAnzeigen()
 end
 
 local function kleineresTeam(): number
@@ -424,6 +447,8 @@ local function wahlBauen()
 end
 
 local function matchStart(wahl: any)
+	Lobby.abbauen()
+	Z.wartet = false
 	Z.modus = wahl.modus
 	Z.karte = wahl.karte
 	Z.sieger, Z.siegerId, Z.siegerTeam, Z.ergebnis = nil, nil, nil, {}
@@ -596,10 +621,12 @@ Players.PlayerAdded:Connect(function(sp: any)
 	if not sp.Parent then return end
 	senden(sp)
 	spielerDazu(sp)
+	lobbyDazu(sp)
 	botsAnpassen()
 end)
 
 Players.PlayerRemoving:Connect(function(sp: any)
+	Lobby.weg(sp)
 	local k = Kampf.von(sp)
 	if k then Kampf.entfernen(k) end
 	Z.stimmen[sp] = nil
@@ -619,8 +646,13 @@ wahlBauen()
 Z.phase = "pause"
 -- Pause vor dem ersten Match: 8 s (die Tests dehnen sie über das Attribut „PauseStart“ am Workspace, damit ihre Prüfungen nicht knapp werden)
 local START_SEK = tonumber(workspace:GetAttribute("PauseStart")) or 8
+-- Ohne dieses Attribut (echtes Spiel) wartet die Lobby auf die erste Stimme; mit Attribut (Tests) läuft die Uhr wie früher von selbst
+local MIT_WARTEN = workspace:GetAttribute("PauseStart") == nil
 Z.bis = os.clock() + START_SEK
 Karten.bauen(math.random(1, #D.KARTEN))
+Z.wartet = MIT_WARTEN
+if MIT_WARTEN then Z.bis = os.clock() + 1e6 end
+lobbyStart()
 task.spawn(function()
 	local letzte = 0
 	while true do
@@ -628,8 +660,30 @@ task.spawn(function()
 		local jetzt = os.clock()
 		local ok, f = pcall(function()
 			if Z.phase == "pause" then
+				if Lobby.pruefen(Z.stimmen, #Z.wahl) then senden() end
+				if Z.wartet and next(Z.stimmen) ~= nil then
+					-- erste Stimme da: der Start läuft herunter
+					Z.wartet = false
+					Z.bis = jetzt + LOBBY_SEK
+					senden()
+				elseif not Z.wartet and MIT_WARTEN and Z.bis - jetzt > 6 then
+					-- haben alle Menschen abgestimmt, geht es früher los
+					local alle, n = true, 0
+					for _, sp in Players:GetPlayers() do
+						n += 1
+						if Z.stimmen[sp] == nil then alle = false end
+					end
+					if alle and n > 0 then
+						Z.bis = jetzt + 6
+						senden()
+					end
+				end
 				if #Players:GetPlayers() == 0 then
 					Z.bis = jetzt + START_SEK
+					if MIT_WARTEN then
+						Z.wartet = true
+						Z.bis = jetzt + 1e6
+					end
 				elseif jetzt >= Z.bis then
 					local zaehl, best, liste = {}, 0, {}
 					for i = 1, #Z.wahl do zaehl[i] = 0 end
@@ -675,6 +729,9 @@ task.spawn(function()
 					wahlBauen()
 					Z.phase = "pause"
 					Z.bis = jetzt + PAUSE_SEK
+					Z.wartet = MIT_WARTEN
+					if MIT_WARTEN then Z.bis = jetzt + 1e6 end
+					lobbyStart()
 					senden()
 				end
 			end
@@ -682,6 +739,7 @@ task.spawn(function()
 		if not ok then warn("[Blechduell] Ablauf:", f) end
 		if jetzt - letzte >= 1 then
 			letzte = jetzt
+			if Z.phase == "pause" then lobbyAnzeigen() end
 			senden()
 		end
 	end

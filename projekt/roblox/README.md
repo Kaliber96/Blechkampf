@@ -12,7 +12,7 @@ deshalb Fehler auftauchen; die Meldungen aus dem Fenster „Ausgabe“ (Output) 
 1. **Roblox Studio** installieren (kostenlos, create.roblox.com) und mit deinem Roblox-Konto anmelden.
 2. Die Datei **`Blechduell-Roblox.rbxlx`** aus diesem Ordner herunterladen und in Roblox Studio öffnen
    (Datei → Aus Datei öffnen).
-3. Oben auf **Spielen** (Play) drücken. Nach ein paar Sekunden startet die Abstimmung, danach das erste Match.
+3. Oben auf **Spielen** (Play) drücken. Du landest in der **Lobby** (einer großen Halle): Lauf auf eines der drei Portale, um für Spielart und Karte zu stimmen – kurz nach der ersten Stimme startet das Match. An den sechs Geräten (Taste E) öffnest du Arsenal, Skins, Kisten, Aufgaben, Blech-Pass und Profil.
 4. Unten das Fenster **Ausgabe** (Ansicht → Ausgabe) offen lassen. Dort steht „[Blechduell] Server gestartet“.
    Rote Zeilen sind Fehler – bitte kopieren und schicken.
 
@@ -160,6 +160,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   - **Prestige:** auf Level 100 freiwillig zurück auf Level 1, bis Stufe 10; je Stufe 50 Juwelen (Stufe 10: 200), eine Mega-Kiste und ein eigener Skin – jede Belohnung genau einmal. Rang, Waffen-Sperren und Daily-Code hängen am Gesamtlevel.
   - **Bezahlt wird nur mit Coins und Juwelen aus dem Spiel. Es gibt keinen Kauf mit echtem Geld (Robux).**
 - **54 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige)
+- Lobby-Halle zwischen den Matches (eigene Halle fern der Karten, aus Klötzen gebaut): Abstimmen durch Betreten eines Portals, sechs Geräte für die Menü-Reiter, Anzeigetafel; Bots drehen sich weich (AlignOrientation) und rechnen versetzt in vier Scheiben statt alle im selben Bild,
 - Abstimmung über Spielart und Karte zwischen den Matches, Punktetafel, Ergebnis mit XP und Coins
 - Speichern des Fortschritts bei Roblox
 
