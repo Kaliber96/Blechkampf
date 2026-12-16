@@ -10532,6 +10532,7 @@ function W.truemmer(pos: Vector3, farbe: Color3?)
 		p.Color = farbe or Color3.fromRGB(120, 128, 145)
 		p.CanQuery = false
 		p.CanTouch = false
+		p.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0.3, 0.2, 1, 1) -- fast ohne Gewicht: schiebt die eigene Figur nicht
 		p.CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, math.random(), math.random() - 0.5)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
 		p.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 30, 18 + math.random() * 18, (math.random() - 0.5) * 30)
 		p.Parent = effekte()
