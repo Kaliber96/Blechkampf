@@ -392,6 +392,11 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
 		end
+		if not w then
+			-- keine Waffe (Lobby): Anzeige weg, Sichtfeld zurück auf Normal
+			Gui.keineWaffe()
+			cam.FieldOfView += (SICHT - cam.FieldOfView) * math.min(1, dt * 10)
+		end
 		Gui.zielen(Waffe.adsT, fernrohr and aktiv)
 		Gui.leben(hum.Health, hum.MaxHealth)
 		UIS.MouseIconEnabled = Gui.menuOffen
@@ -426,7 +431,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		local breite = if s then math.max(s.mitte[1], s.mitte[2]) else 100
 		local radius = breite * 0.55
 		cam.CameraType = Enum.CameraType.Scriptable
-		cam.FieldOfView = 70
+		cam.FieldOfView = SICHT
 		cam.CFrame = CFrame.lookAt(Vector3.new(math.cos(drehung) * radius, breite * 0.42 + 12, math.sin(drehung) * radius), Vector3.new(0, 4, 0))
 	end
 end)

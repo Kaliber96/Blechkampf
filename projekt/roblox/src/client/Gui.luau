@@ -171,6 +171,7 @@ end
 
 local ladeStart = 0
 function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?)
+	muniKarte.Visible = true
 	muni.Text = ammo .. " / " .. mag
 	ladeBalken.Visible = laedt
 	if laedt then
@@ -182,6 +183,16 @@ function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zus
 	muni.TextColor3 = if ammo == 0 then ROT else WEISS
 	waffenName.Text = name .. (if zusatz then "   " .. zusatz else "")
 	hinweis.Text = if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else ""
+end
+
+-- Keine Waffe (Lobby, nach dem Match): Munitionskarte und Nachladebalken verschwinden
+function G.keineWaffe()
+	muniKarte.Visible = false
+	ladeBalken.Visible = false
+	ladeStart = 0
+	muni.Text = ""
+	waffenName.Text = ""
+	hinweis.Text = ""
 end
 
 -- Oben: Spielart, Uhr, Punkte
@@ -890,7 +901,7 @@ local function kisteFilm(k: any)
 			local zelle: Frame = neu("Frame", { Name = "Zelle", BackgroundTransparency = 1, Size = UDim2.fromOffset(zellB, zellH), LayoutOrder = i, ZIndex = 43 }, raster)
 			local karte: Frame = neu("Frame", { Name = "Gewinn", BackgroundColor3 = BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 43 }, zelle)
 			rund(karte, 8)
-			neu("UIStroke", { Color = c, Thickness = if x.selten == "l" then 4 elseif x.selten == "e" then 3 else 2 }, karte)
+			neu("UIStroke", { Color = c, Thickness = if x.selten == "l" then 4 elseif x.selten == "e" then 3 else 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, karte)
 			local streifen: Frame = neu("Frame", { BackgroundColor3 = c, BorderSizePixel = 0, Size = UDim2.new(0, 6, 1, 0), ZIndex = 44 }, karte)
 			rund(streifen, 3)
 			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -20, 1, 0), Text = tostring(x.text), TextSize = if zellH < 40 then 12 else 15, Font = FETT, TextColor3 = WEISS, TextWrapped = true,
@@ -1213,7 +1224,7 @@ function G.klWahl(liste: any, rest: number?)
 		local farbe = Color3.fromHex(u.farbe)
 		local b: TextButton = neu("TextButton", { Name = "Karte" .. i, Text = "", BackgroundColor3 = BG2, BorderSizePixel = 0, Size = UDim2.new(1 / #liste, -10, 1, 0), LayoutOrder = i, AutoButtonColor = true, ZIndex = 21 }, wahlReihe)
 		rund(b, 10)
-		neu("UIStroke", { Color = farbe, Thickness = 2 }, b)
+		neu("UIStroke", { Color = farbe, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = SELTEN_GROSS[u.selten] or string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
 		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 30), Size = UDim2.new(1, -16, 0, 44), Text = u.n, TextSize = 19, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 78), Size = UDim2.new(1, -16, 1, -110), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
@@ -1241,7 +1252,7 @@ function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (
 		local b: TextButton = neu("TextButton", { Text = t, TextSize = 15, Font = FETT, TextColor3 = WEISS, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1),
 			Position = pos, Size = UDim2.fromOffset(groesse, groesse) }, hud)
 		rund(b, groesse)
-		neu("UIStroke", { Color = WEISS, Transparency = 0.5, Thickness = 2 }, b)
+		neu("UIStroke", { Color = WEISS, Transparency = 0.5, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 		return b
 	end
 	local f = rundKnopf("FEUER", UDim2.new(1, -150, 1, -90), 92)
