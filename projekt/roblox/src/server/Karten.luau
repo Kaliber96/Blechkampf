@@ -356,6 +356,17 @@ function K.feld(ziel: Vector3): any
 	local jetzt = os.clock()
 	local alt = n.felder[start]
 	if alt and jetzt - alt.zeit < 4 then return alt end
+	-- Hat sich das Ziel nur ein Feld weit bewegt, reicht das Feld vom Nachbarn noch ein Weilchen (spart die Neuberechnung bei jedem Schritt)
+	local nxz = n.nx
+	local sx = (start - 1) % nxz
+	for dz = -1, 1 do
+		for dx = -1, 1 do
+			if sx + dx >= 0 and sx + dx < nxz then
+				local nb = n.felder[start + dz * nxz + dx]
+				if nb and jetzt - nb.zeit < 0.7 then return nb end
+			end
+		end
+	end
 	local nx: number, nz: number, zu: { boolean } = n.nx, n.nz, n.zu
 	local d: { number } = table.create(nx * nz, -1)
 	local schlange: { number } = table.create(256, 0)
