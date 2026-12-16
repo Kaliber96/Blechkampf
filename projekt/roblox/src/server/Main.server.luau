@@ -637,8 +637,17 @@ end)
 Spielstand.start()
 Kampf.start()
 Raketen.start()
+-- Spieler, die schon vor dem Start da sind (Studio): laden, senden und in die Lobby stellen wie bei PlayerAdded
 for _, sp in Players:GetPlayers() do
-	task.spawn(Spielstand.laden, sp)
+	task.spawn(function()
+		Spielstand.laden(sp)
+		if sp.Parent and Spielstand.von(sp) then
+			senden(sp)
+			spielerDazu(sp)
+			lobbyDazu(sp)
+			botsAnpassen()
+		end
+	end)
 end
 
 -- ---------- Ablauf ----------

@@ -397,7 +397,8 @@ function Ku.haus(ord: Instance, deko: Instance, p: { any }, W: number, H: number
 	local nL = math.max(1, math.floor(L / (if klein then 4.5 else 4.2)))
 	for k = 1, nL do
 		local x = -L / 2 + (k - 0.5) * L / nL
-		if not (k == math.ceil(nL / 2) and nL % 2 == 1) then fenster(x, B / 2, 0, 1.5) end -- Mitte der Vorderseite gehört der Tür
+		local mitte = if nL % 2 == 1 then k == math.ceil(nL / 2) else (k == nL / 2 or k == nL / 2 + 1)
+		if not mitte then fenster(x, B / 2, 0, 1.5) end -- Mitte der Vorderseite gehört der Tür
 		fenster(-x, -B / 2, PI, 1.5)
 	end
 	local nB = math.floor(B / 4.5)
@@ -407,7 +408,7 @@ function Ku.haus(ord: Instance, deko: Instance, p: { any }, W: number, H: number
 		fenster(-L / 2, -z, -PI / 2, 1.4)
 	end
 	-- Tür mit Rahmen, Stufe, Vordach und Lampe (Vorderseite = +Z, Mitte)
-	local dx = if nL % 2 == 1 then 0 else L / (2 * nL)
+	local dx = 0
 	local function tz(name: string, gr: Vector3, ox: number, oy: number, oz: number, c: Color3, mat: Enum.Material): Part
 		local t = zier(deko, name, gr, Vector3.zero, c, mat)
 		t.CFrame = basis * CFrame.new(dx + ox, oy, B / 2 + oz)

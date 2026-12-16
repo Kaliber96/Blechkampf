@@ -66,6 +66,8 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	local vor = Gui.stand
 	if type(s) == "table" then
 		if s.phase == "spiel" and (not vor or vor.phase ~= "spiel") then Waffe.ton("los", 1, 0.5) end
+		-- Match zu Ende: Waffe, Munitionsanzeige und Lobby-Tempo gehören nicht mehr in die Lobby
+		if vor and vor.phase == "spiel" and s.phase ~= "spiel" then Waffe.aus() end
 		if s.ergebnis and not (vor and vor.ergebnis) then Waffe.ton(if s.ergebnis.sieg then "sieg" else "niederlage", 1, 0.6) end
 	end
 	Gui.standNeu(s)
@@ -354,7 +356,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			if art then
 				if art.m == "sniper" then zoom = 22 elseif art.m == "jagd" then zoom = 30 elseif art.m == "lmg" or art.m == "ak" or art.m == "m4" then zoom = 52 elseif art.m == "pistol" or art.m == "deagle" or art.m == "shotgun" then zoom = 60 end
 			end
-			local ziel = if not Waffe.zielt then SICHT else zoom
+			local ziel = SICHT + (zoom - SICHT) * Waffe.adsT
 			cam.FieldOfView += (ziel - cam.FieldOfView) * math.min(1, dt * 14)
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()

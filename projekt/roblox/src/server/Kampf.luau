@@ -640,10 +640,12 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 		if k.ladenBis == 0 then K.nachladen(k) end
 		return
 	end
-	if jetzt - k.letzterSchuss < (1 / (k.werte.rate * feuerF(k))) * (1 + st.cool * 0.5) then return end
+	local takt = (1 / (k.werte.rate * feuerF(k))) * (1 + st.cool * 0.5)
+	if jetzt - k.letzterSchuss < takt then return end
 	if abstand > k.werte.reichweite then return end
 	k.ammo -= 1
-	k.letzterSchuss = jetzt
+	-- Takt mit Aufholen: Bots denken nur alle ~0,13 s, der Abstand darf nicht jedes Mal aufgerundet werden
+	k.letzterSchuss = if jetzt - k.letzterSchuss < takt * 2 then k.letzterSchuss + takt else jetzt
 	schutzWeg(k)
 	local nr, mal = salve(k)
 	local faecher = k.werte.faecher
@@ -960,7 +962,10 @@ function K.start()
 							pflege(k)
 						elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
 							-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
-							k.hp = math.min(k.maxHp, k.hp + 1.2)
+							local t0 = os.clock()
+							local dt = math.min(0.5, t0 - (k.heilZeit or t0))
+							k.heilZeit = t0
+							k.hp = math.min(k.maxHp, k.hp + 9 * dt)
 							k.hum.Health = k.hp
 						end
 					elseif k.lebt then

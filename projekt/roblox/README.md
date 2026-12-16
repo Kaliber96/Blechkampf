@@ -164,7 +164,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - Roboter mit vielen Kleinteilen (rund 65 statt 25 Teile: Brustplatte mit Statuslichtern und Lüftung, Arme mit Ellbogen und Handgelenk, Schulterlichter, Gürtel mit Leuchtstreifen und Schnalle, Tornister mit Tanks und Düsen, Visierrahmen, Sockelflansch, Schwebelichter, Zweitantenne); bei mehr als 10 Figuren gleichzeitig lässt `schlicht` die feinsten Teile weg
 - Karten größer (Faktor 1,8, große Karten 1,6) mit festen Bauten: große Häuser (Satteldach, Giebel, Schornstein, Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe; in Technikwelten Flachdach mit Lüftern, Mast und Leuchtstreifen), kleine Häuser, Rundtürme und Winkelmauern – alle stehen in `m.parts`, Bots und Wegenetz kennen sie
 - Zielen über das Visier: jede Waffe ohne Fernrohr trägt ein Rotpunktvisier (Anhang `Ziel` liegt im Punkt), beim Zielen rückt die Waffe weich vor die Kamera, bis der Punkt genau in der Bildmitte liegt; Zoom je Waffenart, Scharfschützen- und Jagdgewehr mit rundem Fernrohr-Fenster
-- Waffen mit mehr Kleinteilen (Mündungszinken, Statuslicht, Sicherung, Wangenauflage, Trageöse, Fernrohr mit Türmchen, Glocke und Okular); beim Zielen durchs Fernrohr wird die Waffe selbst unsichtbar
+- Waffen mit mehr Kleinteilen (Mündungszinken, Statuslicht, Sicherung, Wangenauflage, Trageöse, Fernrohr mit Türmchen, Glocke und Okular); beim Zielen durchs Fernrohr verschwindet die Waffe aus dem Bild
 - Anzeige in Glasoptik (Verlauf und feine Randlinie): Leben mit Herz und Vierteln, Munitionskarte mit Nachladebalken, obere Leiste, Knöpfe, Menü
 - Abstimmung über Spielart und Karte zwischen den Matches, Punktetafel, Ergebnis mit XP und Coins
 - Speichern des Fortschritts bei Roblox

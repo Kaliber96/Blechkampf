@@ -328,7 +328,7 @@ function G.schaden(winkel: number?)
 end
 
 -- Zielfernrohr (Scharfschützengewehr, Jagdgewehr): quadratisches Sichtfenster, schwarzer Rand, Ring, Fadenkreuz mit Punkten, Dunkelrand
-local rohr: Frame = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 3 }, gui)
+local rohr: Frame = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 0 }, gui) -- unter Anzeige und Schadensblitz
 local SCHWARZ = Color3.new(0, 0, 0)
 local fenster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 3 }, rohr)
 neu("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, fenster)

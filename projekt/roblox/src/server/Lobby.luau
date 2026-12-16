@@ -525,6 +525,15 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?)
 		hum.WalkSpeed = 22
 		hum.MaxHealth = 100
 		hum.Health = 100
+		-- „Reset“ im Esc-Menü: Figur nach kurzer Pause frisch aufstellen (sonst bliebe man bis zum Matchstart tot)
+		hum.Died:Connect(function()
+			task.delay(1.5, function()
+				if figuren[sp] == f then
+					L.weg(sp)
+					if sp.Parent then L.dazu(sp, farbe, arm, hut) end
+				end
+			end)
+		end)
 	end
 	sp.Character = f
 	f.Parent = workspace

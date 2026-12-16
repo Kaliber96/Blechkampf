@@ -4456,10 +4456,12 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 		if k.ladenBis == 0 then K.nachladen(k) end
 		return
 	end
-	if jetzt - k.letzterSchuss < (1 / (k.werte.rate * feuerF(k))) * (1 + st.cool * 0.5) then return end
+	local takt = (1 / (k.werte.rate * feuerF(k))) * (1 + st.cool * 0.5)
+	if jetzt - k.letzterSchuss < takt then return end
 	if abstand > k.werte.reichweite then return end
 	k.ammo -= 1
-	k.letzterSchuss = jetzt
+	-- Takt mit Aufholen: Bots denken nur alle ~0,13 s, der Abstand darf nicht jedes Mal aufgerundet werden
+	k.letzterSchuss = if jetzt - k.letzterSchuss < takt * 2 then k.letzterSchuss + takt else jetzt
 	schutzWeg(k)
 	local nr, mal = salve(k)
 	local faecher = k.werte.faecher
@@ -4776,7 +4778,10 @@ function K.start()
 							pflege(k)
 						elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
 							-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
-							k.hp = math.min(k.maxHp, k.hp + 1.2)
+							local t0 = os.clock()
+							local dt = math.min(0.5, t0 - (k.heilZeit or t0))
+							k.heilZeit = t0
+							k.hp = math.min(k.maxHp, k.hp + 9 * dt)
 							k.hum.Health = k.hp
 						end
 					elseif k.lebt then
@@ -5842,7 +5847,8 @@ function Ku.haus(ord: Instance, deko: Instance, p: { any }, W: number, H: number
 	local nL = math.max(1, math.floor(L / (if klein then 4.5 else 4.2)))
 	for k = 1, nL do
 		local x = -L / 2 + (k - 0.5) * L / nL
-		if not (k == math.ceil(nL / 2) and nL % 2 == 1) then fenster(x, B / 2, 0, 1.5) end -- Mitte der Vorderseite gehört der Tür
+		local mitte = if nL % 2 == 1 then k == math.ceil(nL / 2) else (k == nL / 2 or k == nL / 2 + 1)
+		if not mitte then fenster(x, B / 2, 0, 1.5) end -- Mitte der Vorderseite gehört der Tür
 		fenster(-x, -B / 2, PI, 1.5)
 	end
 	local nB = math.floor(B / 4.5)
@@ -5852,7 +5858,7 @@ function Ku.haus(ord: Instance, deko: Instance, p: { any }, W: number, H: number
 		fenster(-L / 2, -z, -PI / 2, 1.4)
 	end
 	-- Tür mit Rahmen, Stufe, Vordach und Lampe (Vorderseite = +Z, Mitte)
-	local dx = if nL % 2 == 1 then 0 else L / (2 * nL)
+	local dx = 0
 	local function tz(name: string, gr: Vector3, ox: number, oy: number, oz: number, c: Color3, mat: Enum.Material): Part
 		local t = zier(deko, name, gr, Vector3.zero, c, mat)
 		t.CFrame = basis * CFrame.new(dx + ox, oy, B / 2 + oz)
@@ -6869,6 +6875,15 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?)
 		hum.WalkSpeed = 22
 		hum.MaxHealth = 100
 		hum.Health = 100
+		-- „Reset“ im Esc-Menü: Figur nach kurzer Pause frisch aufstellen (sonst bliebe man bis zum Matchstart tot)
+		hum.Died:Connect(function()
+			task.delay(1.5, function()
+				if figuren[sp] == f then
+					L.weg(sp)
+					if sp.Parent then L.dazu(sp, farbe, arm, hut) end
+				end
+			end)
+		end)
 	end
 	sp.Character = f
 	f.Parent = workspace
@@ -7592,8 +7607,17 @@ end)
 Spielstand.start()
 Kampf.start()
 Raketen.start()
+-- Spieler, die schon vor dem Start da sind (Studio): laden, senden und in die Lobby stellen wie bei PlayerAdded
 for _, sp in Players:GetPlayers() do
-	task.spawn(Spielstand.laden, sp)
+	task.spawn(function()
+		Spielstand.laden(sp)
+		if sp.Parent and Spielstand.von(sp) then
+			senden(sp)
+			spielerDazu(sp)
+			lobbyDazu(sp)
+			botsAnpassen()
+		end
+	end)
 end
 
 -- ---------- Ablauf ----------
@@ -9926,7 +9950,7 @@ function G.schaden(winkel: number?)
 end
 
 -- Zielfernrohr (Scharfschützengewehr, Jagdgewehr): quadratisches Sichtfenster, schwarzer Rand, Ring, Fadenkreuz mit Punkten, Dunkelrand
-local rohr: Frame = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 3 }, gui)
+local rohr: Frame = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 0 }, gui) -- unter Anzeige und Schadensblitz
 local SCHWARZ = Color3.new(0, 0, 0)
 local fenster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 3 }, rohr)
 neu("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, fenster)
@@ -10958,6 +10982,8 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	local vor = Gui.stand
 	if type(s) == "table" then
 		if s.phase == "spiel" and (not vor or vor.phase ~= "spiel") then Waffe.ton("los", 1, 0.5) end
+		-- Match zu Ende: Waffe, Munitionsanzeige und Lobby-Tempo gehören nicht mehr in die Lobby
+		if vor and vor.phase == "spiel" and s.phase ~= "spiel" then Waffe.aus() end
 		if s.ergebnis and not (vor and vor.ergebnis) then Waffe.ton(if s.ergebnis.sieg then "sieg" else "niederlage", 1, 0.6) end
 	end
 	Gui.standNeu(s)
@@ -11246,7 +11272,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			if art then
 				if art.m == "sniper" then zoom = 22 elseif art.m == "jagd" then zoom = 30 elseif art.m == "lmg" or art.m == "ak" or art.m == "m4" then zoom = 52 elseif art.m == "pistol" or art.m == "deagle" or art.m == "shotgun" then zoom = 60 end
 			end
-			local ziel = if not Waffe.zielt then SICHT else zoom
+			local ziel = SICHT + (zoom - SICHT) * Waffe.adsT
 			cam.FieldOfView += (ziel - cam.FieldOfView) * math.min(1, dt * 14)
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()
@@ -11419,8 +11445,6 @@ W.laedt = false
 W.zielt = false
 W.adsT = 0 -- 0 Hüfte … 1 Visier
 W.fern = false -- gehaltene Waffe hat ein Zielfernrohr
-local fernWeg = false
-local fernModell: Model? = nil
 W.feuert = false
 W.modell = nil :: Model?
 W.rueckstoss = 0
@@ -11916,15 +11940,6 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 			local zp = if za and za:IsA("Attachment") then za.Position else Vector3.new(0, 0.45, 0)
 			local abstand = if W.fern then 1.0 else 1.25
 			pose = huefte:Lerp(CFrame.new(0, 0, -abstand) * CFrame.new(-zp), t)
-		end
-		-- Durchs Fernrohr: die Waffe selbst wird unsichtbar (sonst steht ihr Hinterteil mitten im Bild)
-		local weg = W.fern and t > 0.85
-		if weg ~= fernWeg or fernModell ~= m then
-			fernWeg = weg
-			fernModell = m
-			for _, d in m:GetDescendants() do
-				if d:IsA("BasePart") then d.LocalTransparencyModifier = if weg then 1 else 0 end
-			end
 		end
 		local rs = W.rueckstoss * (1 - 0.45 * t)
 		m:PivotTo(cam.CFrame * pose * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, rs * 0.28) * CFrame.Angles(rs * 0.14, 0, 0) * runter)

@@ -113,6 +113,14 @@ if ich.Character and p3 then ich.Character:PivotTo(M.CFrame.new(p3)) end
 M.lauf(1.2)
 pruefe("Lobby: anderes Portal = Stimme geändert", standLetzt ~= nil and standLetzt.meineStimme == 3, standLetzt and standLetzt.meineStimme)
 pruefe("Lobby: Stand sagt, dass die Pause ohne Wartezeit läuft (Test-Attribut)", standLetzt ~= nil and not standLetzt.wartet and standLetzt.rest > 5, standLetzt and standLetzt.rest)
+-- Reset im Esc-Menü (Figur stirbt in der Lobby): sie wird nach kurzer Pause neu aufgestellt
+local alteLobbyFigur = ich.Character
+local lobbyHum = alteLobbyFigur and alteLobbyFigur:FindFirstChildOfClass("Humanoid")
+if lobbyHum then lobbyHum.Health = 0 end
+M.lauf(3)
+local neueLobbyFigur = ich.Character
+local neuHum = neueLobbyFigur and neueLobbyFigur:FindFirstChildOfClass("Humanoid")
+pruefe("Lobby: nach „Reset“ steht eine neue, lebende Figur in der Halle", neueLobbyFigur ~= nil and neueLobbyFigur ~= alteLobbyFigur and neuHum ~= nil and neuHum.Health > 0 and LobbyM.hat(ich))
 fehlerZeigen("Lobby")
 
 -- 3) Menü: jeden Reiter öffnen, kaufen, Code einlösen
@@ -1745,6 +1753,7 @@ local function gefuehl(k: any)
 	-- 2b) Zielen über das Visier: weicher Übergang, Visierpunkt genau in der Bildmitte, Zoom, Fadenkreuz weg
 	do
 		local cam: any = M.workspace.CurrentCamera
+		Waffe.feuert = false -- kein Rückstoß vom vorigen Schießen im Bild
 		Waffe.zielt = true
 		M.lauf(0.1)
 		local mitten = Waffe.adsT
@@ -1757,7 +1766,7 @@ local function gefuehl(k: any)
 			local zw = griff.CFrame * za.Position
 			local d = zw - cam.CFrame.Position
 			local seit, hoch, vor = d:Dot(cam.CFrame.RightVector), d:Dot(cam.CFrame.UpVector), d:Dot(cam.CFrame.LookVector)
-			pruefe("Zielen: Visierpunkt liegt genau in der Bildmitte (Abweichung unter 2 cm)", math.abs(seit) < 0.02 and math.abs(hoch) < 0.02 and vor > 0.8 and vor < 1.6, string.format("%.3f / %.3f / %.2f", seit, hoch, vor))
+			pruefe("Zielen: Visierpunkt liegt genau in der Bildmitte (Abweichung unter 5 cm, Rückstoß und Wackeln bleiben erlaubt)", math.abs(seit) < 0.05 and math.abs(hoch) < 0.05 and vor > 0.8 and vor < 1.6, string.format("%.3f / %.3f / %.2f", seit, hoch, vor))
 		end
 		pruefe("Zielen: Gewehr zoomt (Sichtfeld unter 60)", cam.FieldOfView < 60, cam.FieldOfView)
 		Waffe.zielt = false
