@@ -8669,7 +8669,7 @@ end
 local oben: Frame = neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.3, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(420, 52) }, hud)
 rund(oben)
 local obenUhr: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 22, Font = FETT, TextColor3 = WEISS }, oben)
-local obenZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 22), Text = "", TextSize = 15, Font = FETT, TextColor3 = GELB, RichText = true }, oben)
+local obenZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 22), Text = "", TextSize = 15, Font = FETT, TextColor3 = GELB, RichText = true, TextTruncate = Enum.TextTruncate.AtEnd }, oben)
 
 -- Abschuss-Liste
 local feed: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 16), Size = UDim2.fromOffset(380, 200) }, hud)
@@ -8703,8 +8703,11 @@ local meldNr = 0
 function G.meldung(t: string, gut: boolean?)
 	meldNr += 1
 	local z: TextLabel = neu("TextLabel", { BackgroundColor3 = if gut == false then Color3.fromRGB(90, 30, 30) else BG2, BackgroundTransparency = 0.1, BorderSizePixel = 0, Size = UDim2.fromOffset(0, 32),
-		AutomaticSize = Enum.AutomaticSize.X, Text = "   " .. t .. "   ", TextSize = 17, Font = FETT, TextColor3 = if gut == false then Color3.fromRGB(255, 180, 170) else GELB, LayoutOrder = meldNr, ZIndex = 20 }, meldungen)
+		AutomaticSize = Enum.AutomaticSize.X, Text = "   " .. t .. "   ", TextSize = 17, Font = FETT, TextColor3 = if gut == false then Color3.fromRGB(255, 180, 170) else GELB, LayoutOrder = meldNr, ZIndex = 20, TextTruncate = Enum.TextTruncate.AtEnd }, meldungen)
 	rund(z, 6)
+	-- nie breiter als der Bildschirm (lange Texte auf kleinen Handys)
+	local cam = workspace.CurrentCamera
+	neu("UISizeConstraint", { MaxSize = Vector2.new(if cam and cam.ViewportSize then math.max(280, cam.ViewportSize.X - 40) else 600, 32) }, z)
 	task.delay(3.5, function() z:Destroy() end)
 end
 
@@ -9707,8 +9710,9 @@ function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (
 	m.Activated:Connect(function()
 		menue()
 	end)
-	muni.Position = UDim2.new(1, -24, 1, -250)
-	waffenName.Position = UDim2.new(1, -24, 1, -228)
+	-- links von der Knopfspalte (MENÜ/BASIS sind 56 px breit bei -16), sonst liegen sie auf kleinen Bildschirmen über der Munition
+	muni.Position = UDim2.new(1, -88, 1, -250)
+	waffenName.Position = UDim2.new(1, -88, 1, -228)
 end
 
 function G.start()
