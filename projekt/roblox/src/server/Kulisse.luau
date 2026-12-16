@@ -389,8 +389,10 @@ function Ku.haus(ord: Instance, deko: Instance, p: { any }, W: number, H: number
 			local hellFenster = (idx + lit * 7) % 5 < 3
 			local glas = tl("Fenster", Vector3.new(breite, 1.9, 0.14), 0, 0, 0.18, if hellFenster then rgb(255, 214, 130) else rgb(26, 36, 52), if hellFenster then Enum.Material.Neon else Enum.Material.Glass)
 			if hellFenster then glas.Transparency = 0.25 end
-			tl("Fensterkreuz", Vector3.new(0.1, 1.9, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
-			tl("Fensterkreuz", Vector3.new(breite, 0.1, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
+			if not klein then -- Kreuz nur an großen Häusern (spart Teile)
+				tl("Fensterkreuz", Vector3.new(0.1, 1.9, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
+				tl("Fensterkreuz", Vector3.new(breite, 0.1, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
+			end
 			tl("Fensterbrett", Vector3.new(breite + 0.7, 0.22, 0.6), 0, -1.25, 0.3, hell, Enum.Material.Concrete)
 		end
 	end
