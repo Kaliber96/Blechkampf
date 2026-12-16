@@ -273,9 +273,7 @@ function B.waffe(wi: number, akzent: Color3?): Model
 				schweissen(griff, ring, CFrame.new(0, 0.3 + f.H + 0.05, -f.L * 0.4 + z2))
 			end
 		else
-			-- Kimme und Korn
-			local kimme = teil(m, "Kimme", Vector3.new(0.12, 0.08, 0.08), STAHL)
-			schweissen(griff, kimme, CFrame.new(0, 0.3 + f.H + 0.07, 0.12))
+			-- Korn (hinten sitzt das Rotpunktvisier statt der Kimme, außer beim Raketenwerfer)
 			local korn = teil(m, "Korn", Vector3.new(0.05, 0.1, 0.06), STAHL)
 			schweissen(griff, korn, CFrame.new(0, 0.3 + f.H + 0.08, -f.L + 0.34))
 		end
@@ -349,6 +347,51 @@ function B.waffe(wi: number, akzent: Color3?): Model
 		a.Position = Vector3.new(0, if f.rohr then 0.55 else 0.3 + f.H * 0.62, spitze)
 		a.Parent = griff
 	end
+	-- Visier: Anhang „Ziel“ liegt dort, wo beim Zielen der Blick durchgeht (Punkt des Rotpunktvisiers, Mitte hinter dem Zielfernrohr, beim Raketenwerfer hinter dem Visier).
+	-- Rotpunktvisier (kleiner Rahmen mit Glas und leuchtendem Punkt) sitzt auf jeder Waffe ohne Zielfernrohr und ohne Rohr; „Zielart“: 1 Rotpunkt, 2 Fernrohr, 3 Kimme
+	local zielPos: Vector3
+	local zielArt = 1
+	local oben: number
+	local hinten: number
+	if fertig and md then
+		local gm = v3(md.griff)
+		oben = v3(md.m).Y - gm.Y + md.g[2] / 2
+		hinten = v3(md.m).Z - gm.Z + md.g[3] / 2
+	elseif f.rohr then
+		oben = 0.55 + 0.31 + 0.2
+		hinten = -0.3 + f.rohr / 2
+	else
+		oben = 0.3 + f.H + (if (f.K or 0) > 0 and not f.Z then 0.1 else 0.02) -- mit Schiene etwas höher
+		hinten = 0.25 + (f.K or 0)
+	end
+	if f.Z then
+		zielArt = 2
+		zielPos = if fertig then Vector3.new(0, oben + 0.1, hinten - 0.5) else Vector3.new(0, 0.3 + f.H + 0.2, -f.L * 0.4 + 0.5)
+	elseif f.rohr then
+		zielArt = 3
+		zielPos = Vector3.new(0, 0.55 + 0.31 + 0.2, -0.3 - f.rohr * 0.1)
+	else
+		local z0 = if fertig then hinten - (md.g[3] * 0.4) else -f.L * 0.3
+		local P = Vector3.new(0, oben, z0)
+		local glasF = Color3.fromRGB(150, 205, 235)
+		local function rp(name: string, size: Vector3, off: Vector3, farbe: Color3, mat: Enum.Material?, form: Enum.PartType?): Part
+			local t = teil(m, name, size, farbe, mat, form)
+			schweissen(griff, t, CFrame.new(P + off))
+			return t
+		end
+		rp("RotpunktFuss", Vector3.new(0.16, 0.04, 0.34), Vector3.new(0, 0.02, 0), Color3.fromRGB(24, 26, 32))
+		for _, x in { -1, 1 } do rp("RotpunktPfosten", Vector3.new(0.02, 0.17, 0.06), Vector3.new(0.075 * x, 0.115, -0.06), Color3.fromRGB(24, 26, 32)) end
+		rp("RotpunktDach", Vector3.new(0.17, 0.02, 0.22), Vector3.new(0, 0.205, -0.05), Color3.fromRGB(24, 26, 32))
+		local gl = rp("RotpunktGlas", Vector3.new(0.13, 0.15, 0.012), Vector3.new(0, 0.125, -0.06), glasF, Enum.Material.Glass)
+		gl.Transparency = 0.8
+		rp("Rotpunkt", Vector3.new(0.02, 0.02, 0.02), Vector3.new(0, 0.125, -0.06), Color3.fromRGB(255, 60, 50), Enum.Material.Neon, Enum.PartType.Ball)
+		zielPos = P + Vector3.new(0, 0.125, -0.06)
+	end
+	local za = Instance.new("Attachment")
+	za.Name = "Ziel"
+	za.Position = zielPos
+	za:SetAttribute("Art", zielArt)
+	za.Parent = griff
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanQuery = false
@@ -359,7 +402,7 @@ function B.waffe(wi: number, akzent: Color3?): Model
 	return m
 end
 
-export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number? }
+export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean? }
 
 -- Hut (1–27) auf eine Figur setzen; 0 oder nil nimmt ihn ab. Ursprung des Huts = Scheitel des Kopfes.
 function B.hut(figur: Model, nr: number?, akzent: Color3?, mass: number?)
@@ -459,21 +502,78 @@ function B.roboter(o: RoboterWahl): Model
 		kopf.Material = Enum.Material.CorrodedMetal
 	end
 	if not o.zombie then
-		-- Kleinteile (nur Zierde, keine Trefferzonen): Hals, Brustlicht, Rückentornister mit Düsen, Ohren, Nieten
+		-- Kleinteile (nur Zierde, keine Trefferzonen). Immer: Hals, Brustplatte mit Lichtern und Lüftung, Tornister mit Düsen und Tanks,
+		-- Ohren, Nieten, Arme mit Ellbogen und Handgelenk, Schulterlichter, Gürtel mit Streifen und Schnalle, Visierrahmen, Stirnlicht,
+		-- Sockelflansch. Zusätzlich ohne `schlicht` (viele Figuren gleichzeitig): Nähte, Taschen, Zweitantenne, Ohrlichter, Schwebelichter.
 		local function zier(name: string, size: Vector3, farbe: Color3, cf: CFrame, mat: Enum.Material?, form: Enum.PartType?)
 			local p = teil(m, name, size * s, farbe, mat, form)
 			p.CanQuery = false
 			p.CanTouch = false
+			p.CastShadow = false
 			schweissen(wurzel, p, cf)
 			return p
 		end
-		zier("Hals", Vector3.new(0.3, 1.1, 1.1), STAHL, CFrame.new(0, 1.05 * s, 0) * CFrame.Angles(0, 0, math.pi / 2), nil, Enum.PartType.Cylinder)
-		zier("Brustlicht", Vector3.new(0.5, 0.3, 0.12), ak, CFrame.new(0, 0.45 * s, -1.2 * s), Enum.Material.Neon)
-		zier("Tornister", Vector3.new(1.3, 0.95, 0.95), o.arm or DUNKEL, CFrame.new(0, 0.3 * s, 1.15 * s), Enum.Material.Metal, Enum.PartType.Cylinder)
+		local function ort(x: number, y: number, z: number): CFrame return CFrame.new(x * s, y * s, z * s) end
+		local NEON, STUMPF, SENKRECHT = Enum.Material.Neon, nil, CFrame.Angles(0, 0, math.pi / 2)
+		local ZYL = Enum.PartType.Cylinder
+		local BALL = Enum.PartType.Ball
+		local dunkel = o.arm or DUNKEL
+		local platte = o.farbe:Lerp(Color3.new(0, 0, 0), 0.5)
+		zier("Hals", Vector3.new(0.3, 1.1, 1.1), STAHL, ort(0, 1.05, 0) * SENKRECHT, STUMPF, ZYL)
+		-- Brust: Platte, großes Licht, drei Statuspunkte, drei Lüftungsschlitze
+		zier("Brustplatte", Vector3.new(1.1, 1.0, 0.12), platte, ort(0, 0.1, -1.17))
+		zier("Brustlicht", Vector3.new(0.5, 0.3, 0.12), ak, ort(0, 0.45, -1.2), NEON)
+		for i, c in { Color3.fromRGB(255, 80, 70), ak, Color3.fromRGB(255, 210, 80) } do
+			zier("Statuspunkt", Vector3.new(0.13, 0.13, 0.13), c, ort((i - 2) * 0.3, 0.12, -1.25), NEON, BALL)
+		end
+		for i = 1, 3 do zier("Lueftung", Vector3.new(0.7, 0.045, 0.06), DUNKEL, ort(0, -0.05 - i * 0.12, -1.25)) end
+		-- Rücken: Tornister, Düsen, zwei Tanks, Rückenlicht
+		zier("Tornister", Vector3.new(1.3, 0.95, 0.95), dunkel, ort(0, 0.3, 1.15), Enum.Material.Metal, ZYL)
+		zier("Rueckenlicht", Vector3.new(0.9, 0.07, 0.07), ak, ort(0, 0.3, 1.63), NEON)
 		for _, x in { -1, 1 } do
-			zier("Duese", Vector3.new(0.3, 0.36, 0.36), ak, CFrame.new(0.38 * x * s, -0.35 * s, 1.3 * s) * CFrame.Angles(0, 0, math.pi / 2), Enum.Material.Neon, Enum.PartType.Cylinder)
-			zier("Ohr", Vector3.new(0.14, 0.5, 0.5), STAHL, CFrame.new(0.8 * x * s, 1.5 * s, 0), nil, Enum.PartType.Cylinder)
-			zier("Niete", Vector3.new(0.16, 0.16, 0.16), STAHL, CFrame.new(0.75 * x * s, 0.75 * s, -0.95 * s), nil, Enum.PartType.Ball)
+			zier("Duese", Vector3.new(0.3, 0.36, 0.36), ak, ort(0.38 * x, -0.35, 1.3) * CFrame.Angles(0, 0, math.pi / 2), NEON, ZYL)
+			zier("Tank", Vector3.new(0.75, 0.34, 0.34), STAHL, ort(0.78 * x, 0.35, 1.0) * SENKRECHT, Enum.Material.Metal, ZYL)
+			zier("Ohr", Vector3.new(0.14, 0.5, 0.5), STAHL, ort(0.8 * x, 1.5, 0), STUMPF, ZYL)
+			zier("Niete", Vector3.new(0.16, 0.16, 0.16), STAHL, ort(0.75 * x, 0.75, -0.95), STUMPF, BALL)
+			-- Schulter: Ring um die Kugel und Leuchtscheibe außen
+			zier("Schulterring", Vector3.new(0.07, 1.0, 1.0), dunkel, ort(1.35 * x, 0.55, 0), STUMPF, ZYL)
+			zier("Schulterlicht", Vector3.new(0.06, 0.4, 0.4), ak, ort(1.8 * x, 0.55, 0), NEON, ZYL)
+			-- Arm: Rohr von der Schulter zur Hand, Ellbogenkugel, Handgelenkring
+			local von, zu = Vector3.new(1.35 * x, 0.45, 0.05) * s, Vector3.new(1.45 * x, -0.1, -0.6) * s
+			local mitte = (von + zu) / 2
+			local richt = CFrame.lookAt(mitte, zu) * CFrame.Angles(0, math.pi / 2, 0)
+			zier("Arm", Vector3.new((zu - von).Magnitude / s, 0.3, 0.3), dunkel, CFrame.new(mitte) * richt.Rotation, Enum.Material.Metal, ZYL)
+			zier("Ellbogen", Vector3.new(0.4, 0.4, 0.4), STAHL, CFrame.new(mitte + Vector3.new(0.14 * x * s, 0, 0.05 * s)), Enum.Material.Metal, BALL)
+			local hand = zu + (von - zu).Unit * 0.34 * s
+			zier("Handgelenk", Vector3.new(0.14, 0.52, 0.52), ak, CFrame.new(hand) * richt.Rotation, NEON, ZYL)
+		end
+		-- Gürtel: Leuchtstreifen oben und unten, Schnalle mit Licht
+		for _, y in { -0.2, -0.5 } do
+			zier("Guertelstreifen", Vector3.new(0.04, 2.74, 2.74), ak, ort(0, y, 0) * SENKRECHT, NEON, ZYL)
+		end
+		zier("Schnalle", Vector3.new(0.5, 0.3, 0.14), STAHL, ort(0, -0.35, -1.38))
+		zier("Schnallenlicht", Vector3.new(0.18, 0.1, 0.06), ak, ort(0, -0.35, -1.46), NEON)
+		-- Kopf: Visierrahmen und Stirnlicht
+		zier("Visierrahmen", Vector3.new(1.0, 0.46, 0.12), DUNKEL, ort(0, 1.45, -0.6))
+		zier("Stirnlicht", Vector3.new(0.32, 0.07, 0.1), ak, ort(0, 1.85, -0.52), NEON)
+		-- Sockel: Flansch und Leuchtring
+		zier("Sockelflansch", Vector3.new(0.1, 2.25, 2.25), STAHL, ort(0, -1.42, 0) * SENKRECHT, STUMPF, ZYL)
+		zier("Sockelstreifen", Vector3.new(0.06, 2.06, 2.06), ak, ort(0, -1.75, 0) * SENKRECHT, NEON, ZYL)
+		if not o.schlicht then
+			-- Nähte um den Bauch, Taschen am Gürtel, kleine zweite Antenne, Ohrlichter, vier Schwebelichter
+			zier("Naht", Vector3.new(0.07, 2.2, 2.2), DUNKEL, ort(0, 0.75, 0) * SENKRECHT, STUMPF, ZYL)
+			zier("Naht", Vector3.new(0.07, 1.85, 1.85), DUNKEL, ort(0, -0.95, 0) * SENKRECHT, STUMPF, ZYL)
+			for _, x in { -1, 1 } do
+				local pos = Vector3.new(0.97 * x, -0.35, -0.95) * s
+				zier("Tasche", Vector3.new(0.45, 0.42, 0.3), STAHL, CFrame.lookAt(pos, pos + Vector3.new(0.7 * x, 0, -0.7)), Enum.Material.Metal)
+				zier("Ohrlicht", Vector3.new(0.05, 0.26, 0.26), ak, ort(0.9 * x, 1.5, 0), NEON, ZYL)
+			end
+			zier("Antenne2", Vector3.new(0.45, 0.06, 0.06), STAHL, ort(-0.3, 2.22, 0.15) * SENKRECHT, Enum.Material.Metal, ZYL)
+			zier("Antenne2Kugel", Vector3.new(0.14, 0.14, 0.14), Color3.fromRGB(255, 210, 80), ort(-0.3, 2.5, 0.15), NEON, BALL)
+			for i = 0, 3 do
+				local w = math.rad(45 + 90 * i)
+				zier("Schwebelicht", Vector3.new(0.18, 0.18, 0.18), ak, ort(math.cos(w) * 0.95, -2.02, math.sin(w) * 0.95), NEON, BALL)
+			end
 		end
 		local licht = Instance.new("PointLight")
 		licht.Color = ak
@@ -3899,7 +3999,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
-	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut })
+	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 10 })
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
@@ -5323,8 +5423,8 @@ local Ku = {}
 local PI = math.pi
 
 -- Faktor, um den die Karten größer werden (Maße aus Blechduell × Faktor)
-Ku.FAKTOR_NORMAL = 1.45
-Ku.FAKTOR_GROSS = 1.3
+Ku.FAKTOR_NORMAL = 1.8
+Ku.FAKTOR_GROSS = 1.6
 
 -- Zufallsfolge, die bei gleicher Saat immer gleich ist (jede Karte sieht bei jedem Aufbau gleich aus)
 local function folge(saat: number): () -> number
@@ -5476,6 +5576,66 @@ function Ku.vergroessern(m: any, f: number): any
 		end
 		return true
 	end
+	-- Bauten (je ein Paar, links gewürfelt und rechts gespiegelt): große Häuser, kleine Häuser, Rundtürme, Winkelmauern.
+	-- Alle stehen fest in m.parts (Bots, Startpunkte und Wegenetz kennen sie); Dächer, Fenster und Türen sind Zierde.
+	local stil = if TECH[m.th] then "t" else "s"
+	local flaeche = W * H
+	local function bauPaar(art: string, bw: number, bh: number, h1: number, versuche: number, rand: number, extra: { { number } }?): boolean
+		for _ = 1, versuche do
+			local x = 12 + zufall() * (W / 2 - 26 - bw)
+			local y = 12 + zufall() * (H - 24 - bh)
+			local sx = W - x - bw
+			if x > 8 and frei(x, y, bw, bh, rand) and frei(sx, y, bw, bh, rand) and (sx - (x + bw)) > rand * 1.5 then
+				local function eintrag(px: number, spiegel: boolean): { any }
+					local e: { any } = { px, y, bw, bh, 0, h1, art, stil }
+					if spiegel then e[9] = 1 end
+					return e
+				end
+				table.insert(neu, eintrag(x, false))
+				table.insert(neu, eintrag(sx, true))
+				return true
+			end
+		end
+		return false
+	end
+	local zahlGross = math.clamp(math.floor(flaeche / 14000), 1, 4)
+	local zahlKlein = math.clamp(math.floor(flaeche / 8500), 2, 7)
+	local zahlRund = math.clamp(math.floor(flaeche / 12000), 1, 5)
+	local zahlWinkel = math.clamp(math.floor(flaeche / 6500), 2, 8)
+	for _ = 1, zahlGross do
+		local lang = zufall() < 0.5
+		local a1, b1 = 15 + zufall() * 5, 10 + zufall() * 3
+		bauPaar("haus", if lang then a1 else b1, if lang then b1 else a1, 9 + zufall() * 2.5, 30, 8)
+	end
+	for _ = 1, zahlKlein do
+		local lang = zufall() < 0.5
+		local a1, b1 = 7.5 + zufall() * 2.5, 6 + zufall() * 1.5
+		bauPaar("huette", if lang then a1 else b1, if lang then b1 else a1, 5.4 + zufall() * 0.8, 30, 6)
+	end
+	for _ = 1, zahlRund do
+		local d = 4.6 + zufall() * 1.6
+		bauPaar("rund", d, d, 11 + zufall() * 4, 30, 6)
+	end
+	-- Winkelmauern: zwei Teile bilden ein L (Höhe 5,5 – man muss herumlaufen)
+	for _ = 1, zahlWinkel do
+		local arm = 7 + zufall() * 4
+		local dick = 1.5
+		for _ = 1, 24 do
+			local x = 12 + zufall() * (W / 2 - 26 - arm)
+			local y = 12 + zufall() * (H - 24 - arm)
+			local sx = W - x - arm
+			local flip = zufall() < 0.5
+			-- L: waagerechter Arm unten oder oben, senkrechter Arm links
+			local oy = if flip then y + arm - dick else y
+			if frei(x, y, arm, arm, 5) and frei(sx, y, arm, arm, 5) then
+				table.insert(neu, { x, oy, arm, dick, 0, 5.5 })
+				table.insert(neu, { x, y, dick, arm, 0, 5.5 })
+				table.insert(neu, { sx, oy, arm, dick, 0, 5.5 })
+				table.insert(neu, { sx + arm - dick, y, dick, arm, 0, 5.5 })
+				break
+			end
+		end
+	end
 	local wunsch = math.floor((W * H - m.w * m.h) / 650)
 	local versuche = 0
 	local gesetzt = 0
@@ -5548,8 +5708,170 @@ local function fest(p: Part): Part
 	return p
 end
 
+-- ---------------------------------------------------------------------------------------------------------
+-- 2b. Häuser, Hütten und Rundtürme (Körper fest, alles andere Zierde)
+-- ---------------------------------------------------------------------------------------------------------
+
+local PUTZ = { rgb(226, 208, 172), rgb(204, 160, 128), rgb(176, 196, 204), rgb(214, 186, 128), rgb(168, 178, 148), rgb(220, 196, 190) }
+local TECHF = { rgb(122, 134, 152), rgb(92, 112, 130), rgb(142, 124, 104), rgb(106, 100, 124), rgb(110, 128, 120) }
+local DACH = { rgb(158, 64, 46), rgb(74, 80, 102), rgb(102, 74, 54), rgb(56, 100, 92), rgb(120, 56, 80) }
+
+-- Körper des Hauses ist fest; Dach (zwei schräge Platten, Giebel, First), Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe,
+-- Schornstein, Regenrohr – im Technikstil Flachdach mit Rand, Lüftern, Mast und Leuchtstreifen
+function Ku.haus(ord: Instance, deko: Instance, p: { any }, W: number, H: number, akz: Color3, idx: number)
+	local klein = p[7] == "huette"
+	local tech = p[8] == "t"
+	local cx, cz = p[1] + p[3] / 2 - W / 2, p[2] + p[4] / 2 - H / 2
+	local hoch = p[6] - p[5]
+	local lang = p[3] >= p[4]
+	local L, B = math.max(p[3], p[4]), math.min(p[3], p[4])
+	local basis = CFrame.new(cx, 0, cz) * (if lang then CFrame.new() else CFrame.Angles(0, PI / 2, 0))
+	local farbe = if tech then TECHF[idx % #TECHF + 1] else PUTZ[idx % #PUTZ + 1]
+	local dach = DACH[(idx * 3) % #DACH + 1]
+	local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.45)
+	local hell = farbe:Lerp(Color3.new(1, 1, 1), 0.3)
+	local holz = rgb(110, 76, 48)
+	local wandmat = if tech then Enum.Material.Metal else Enum.Material.Concrete
+	local function lt(name: string, gr: Vector3, x: number, y: number, z: number, c: Color3, mat: Enum.Material, drehX: number?): Part
+		local t = zier(deko, name, gr, Vector3.zero, c, mat)
+		t.CFrame = basis * CFrame.new(x, y, z) * CFrame.Angles(drehX or 0, 0, 0)
+		return t
+	end
+	local koerper = zier(ord, "Wand", Vector3.new(L, hoch, B), Vector3.zero, farbe, wandmat)
+	koerper.CFrame = basis * CFrame.new(0, hoch / 2, 0)
+	fest(koerper)
+	lt("Hockel", Vector3.new(L + 0.6, 1.1, B + 0.6), 0, 0.55, 0, dunkel, Enum.Material.Brick).CastShadow = true
+	lt("Eckleiste", Vector3.new(0.5, hoch, 0.5), L / 2 + 0.05, hoch / 2, B / 2 + 0.05, hell, wandmat)
+	lt("Eckleiste", Vector3.new(0.5, hoch, 0.5), -L / 2 - 0.05, hoch / 2, B / 2 + 0.05, hell, wandmat)
+	lt("Eckleiste", Vector3.new(0.5, hoch, 0.5), L / 2 + 0.05, hoch / 2, -B / 2 - 0.05, hell, wandmat)
+	lt("Eckleiste", Vector3.new(0.5, hoch, 0.5), -L / 2 - 0.05, hoch / 2, -B / 2 - 0.05, hell, wandmat)
+	-- Dach
+	if tech then
+		lt("Flachdach", Vector3.new(L + 0.8, 0.5, B + 0.8), 0, hoch + 0.25, 0, dunkel, Enum.Material.Metal).CastShadow = true
+		for _, z in { -B / 2 - 0.3, B / 2 + 0.3 } do
+			local n = lt("Dachlicht", Vector3.new(L + 0.9, 0.16, 0.16), 0, hoch + 0.55, z, akz, Enum.Material.Neon)
+			Ku.hof(deko, n, 0.4, 0.86)
+		end
+		for k = 1, if klein then 1 else 2 do
+			local x = (k - 1.5) * L * 0.3 - (if klein then L * 0.1 else 0)
+			lt("Luefter", Vector3.new(2, 1.1, 2), x, hoch + 1.05, -B * 0.15, rgb(150, 154, 162), Enum.Material.Metal)
+			lt("Lueftergitter", Vector3.new(1.5, 0.12, 1.5), x, hoch + 1.65, -B * 0.15, rgb(30, 32, 38), Enum.Material.Metal)
+		end
+		local mast = lt("Mast", Vector3.new(0.18, 4.5, 0.18), L * 0.38, hoch + 2.7, B * 0.2, rgb(160, 164, 170), Enum.Material.Metal)
+		local spitze = lt("Mastlicht", Vector3.new(0.5, 0.5, 0.5), L * 0.38, hoch + 5.1, B * 0.2, rgb(255, 70, 60), Enum.Material.Neon)
+		spitze.Shape = Enum.PartType.Ball
+		Ku.hof(deko, spitze, 0.8, 0.8)
+		mast.CastShadow = true
+	else
+		local ueber = 0.9
+		local lauf = B / 2 + ueber
+		local steig = B * (if klein then 0.36 else 0.3)
+		local laenge = math.sqrt(lauf * lauf + steig * steig)
+		local w = math.atan2(steig, lauf)
+		for _, sgn in { -1, 1 } do
+			local platte = lt("Dach", Vector3.new(L + 1.6, 0.45, laenge), 0, hoch + steig / 2 + 0.25, sgn * lauf / 2, dach, Enum.Material.Slate, sgn * w)
+			platte.CastShadow = true
+		end
+		lt("First", Vector3.new(L + 1.7, 0.45, 0.8), 0, hoch + steig + 0.35, 0, dach:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Slate)
+		for _, sx in { -1, 1 } do
+			for i = 1, 3 do
+				local f = 1 - i / 3.6
+				lt("Giebel", Vector3.new(0.5, steig / 3 + 0.05, B * f), sx * (L / 2 - 0.1), hoch + (i - 0.5) * steig / 3, 0, farbe, wandmat)
+			end
+		end
+		if not klein or L > 8.5 then
+			lt("Schornstein", Vector3.new(1.3, 3.2, 1.3), L * 0.28, hoch + steig + 0.6, -B * 0.12, rgb(140, 78, 62), Enum.Material.Brick).CastShadow = true
+			lt("Schornsteinkappe", Vector3.new(1.7, 0.25, 1.7), L * 0.28, hoch + steig + 2.3, -B * 0.12, dunkel, Enum.Material.Concrete)
+		end
+	end
+	-- Fenster an allen vier Seiten: Rahmen, Glas (manche leuchten), Brett; Reihen je nach Höhe
+	local reihen = if hoch > 8 then 2 else 1
+	local fy0 = if reihen == 2 then hoch * 0.3 else hoch * 0.52
+	local lit = 0
+	local function fenster(x: number, z: number, nach: number, breite: number)
+		-- nach = 0: Außenseite zeigt +Z, π/2 = +X usw.
+		for r = 1, reihen do
+			local y = fy0 + (r - 1) * hoch * 0.36
+			local an = CFrame.new(x, y, z) * CFrame.Angles(0, nach, 0)
+			local function tl(name: string, gr: Vector3, ox: number, oy: number, oz: number, c: Color3, mat: Enum.Material): Part
+				local t = zier(deko, name, gr, Vector3.zero, c, mat)
+				t.CFrame = basis * an * CFrame.new(ox, oy, oz)
+				return t
+			end
+			tl("Fensterrahmen", Vector3.new(breite + 0.4, 2.3, 0.2), 0, 0, 0.07, if tech then dunkel else hell, Enum.Material.Metal)
+			lit += 1
+			local hellFenster = (idx + lit * 7) % 5 < 3
+			local glas = tl("Fenster", Vector3.new(breite, 1.9, 0.14), 0, 0, 0.18, if hellFenster then rgb(255, 214, 130) else rgb(26, 36, 52), if hellFenster then Enum.Material.Neon else Enum.Material.Glass)
+			if hellFenster then glas.Transparency = 0.25 end
+			tl("Fensterkreuz", Vector3.new(0.1, 1.9, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
+			tl("Fensterkreuz", Vector3.new(breite, 0.1, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
+			tl("Fensterbrett", Vector3.new(breite + 0.7, 0.22, 0.6), 0, -1.25, 0.3, hell, Enum.Material.Concrete)
+		end
+	end
+	local nL = math.max(1, math.floor(L / (if klein then 4.5 else 4.2)))
+	for k = 1, nL do
+		local x = -L / 2 + (k - 0.5) * L / nL
+		if not (k == math.ceil(nL / 2) and nL % 2 == 1) then fenster(x, B / 2, 0, 1.5) end -- Mitte der Vorderseite gehört der Tür
+		fenster(-x, -B / 2, PI, 1.5)
+	end
+	local nB = math.floor(B / 4.5)
+	for k = 1, nB do
+		local z = -B / 2 + (k - 0.5) * B / nB
+		fenster(L / 2, z, PI / 2, 1.4)
+		fenster(-L / 2, -z, -PI / 2, 1.4)
+	end
+	-- Tür mit Rahmen, Stufe, Vordach und Lampe (Vorderseite = +Z, Mitte)
+	local dx = if nL % 2 == 1 then 0 else L / (2 * nL)
+	local function tz(name: string, gr: Vector3, ox: number, oy: number, oz: number, c: Color3, mat: Enum.Material): Part
+		local t = zier(deko, name, gr, Vector3.zero, c, mat)
+		t.CFrame = basis * CFrame.new(dx + ox, oy, B / 2 + oz)
+		return t
+	end
+	tz("Tuerrahmen", Vector3.new(2.5, 3.8, 0.3), 0, 1.9, 0.1, dunkel, Enum.Material.Metal)
+	tz("Tuer", Vector3.new(2.0, 3.4, 0.18), 0, 1.7, 0.3, if tech then rgb(60, 70, 84) else holz, if tech then Enum.Material.Metal else Enum.Material.Wood)
+	tz("Tuergriff", Vector3.new(0.14, 0.14, 0.2), 0.7, 1.7, 0.45, rgb(210, 190, 90), Enum.Material.Metal).Shape = Enum.PartType.Ball
+	tz("Stufe", Vector3.new(3.2, 0.3, 1.2), 0, 0.15, 0.7, hell, Enum.Material.Concrete)
+	tz("Vordach", Vector3.new(3.4, 0.2, 1.4), 0, 4.1, 0.75, if tech then dunkel else dach, Enum.Material.Metal)
+	local lampe = tz("Tuerlampe", Vector3.new(0.4, 0.4, 0.3), 1.7, 3.2, 0.3, if tech then akz else rgb(255, 214, 130), Enum.Material.Neon)
+	Ku.hof(deko, lampe, 0.7, 0.8)
+	-- Regenrohr an einer Ecke
+	saeule(deko, "Regenrohr", hoch, 0.3, Vector3.new(cx, hoch / 2, cz) + (basis.Rotation * Vector3.new(-L / 2 - 0.3, 0, B / 2 + 0.3)), dunkel, Enum.Material.Metal)
+end
+
+-- Rundturm: fester Zylinder, Ringe, Leuchtband, vier Schlitze, Kappe mit Lichtkugel
+function Ku.rundturm(ord: Instance, deko: Instance, p: { any }, W: number, H: number, akz: Color3, idx: number)
+	local cx, cz = p[1] + p[3] / 2 - W / 2, p[2] + p[4] / 2 - H / 2
+	local hoch = p[6] - p[5]
+	local d = math.min(p[3], p[4])
+	local farbe = if p[8] == "t" then TECHF[idx % #TECHF + 1] else PUTZ[idx % #PUTZ + 1]
+	local mat = if p[8] == "t" then Enum.Material.Metal else Enum.Material.Concrete
+	local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.45)
+	fest(saeule(ord, "Wand", hoch, d, Vector3.new(cx, hoch / 2, cz), farbe, mat))
+	saeule(deko, "Turmsockel", 1.2, d + 0.7, Vector3.new(cx, 0.6, cz), dunkel, Enum.Material.Brick)
+	for _, y in { 0.28, 0.55, 0.78 } do
+		saeule(deko, "Turmring", 0.35, d + 0.35, Vector3.new(cx, hoch * y, cz), dunkel, Enum.Material.Metal)
+	end
+	local band = saeule(deko, "Turmband", 0.2, d + 0.12, Vector3.new(cx, hoch * 0.9, cz), akz, Enum.Material.Neon)
+	Ku.hof(deko, band, 0.4, 0.86)
+	for k = 0, 3 do
+		local w = k * PI / 2 + PI / 4
+		local schlitz = zier(deko, "Turmschlitz", Vector3.new(0.35, 2.2, 0.3), Vector3.new(cx + math.cos(w) * d / 2, hoch * 0.42, cz + math.sin(w) * d / 2), rgb(255, 214, 130), Enum.Material.Neon)
+		schlitz.CFrame = CFrame.new(schlitz.Position) * CFrame.Angles(0, -w + PI / 2, 0)
+	end
+	saeule(deko, "Turmkappe", 0.5, d + 1.2, Vector3.new(cx, hoch + 0.25, cz), dunkel, Enum.Material.Metal)
+	local kopf = kugel(deko, "Turmlicht", 1.0, Vector3.new(cx, hoch + 0.95, cz), akz, Enum.Material.Neon)
+	Ku.hof(deko, kopf, 1.4, 0.85)
+end
+
 function Ku.form(ord: Instance, deko: Instance, p: { any }, W: number, H: number, akz: Color3, idx: number)
 	local art = p[7]
+	if art == "haus" or art == "huette" then
+		Ku.haus(ord, deko, p, W, H, akz, idx)
+		return
+	elseif art == "rund" then
+		Ku.rundturm(ord, deko, p, W, H, akz, idx)
+		return
+	end
 	local cx, cz = p[1] + p[3] / 2 - W / 2, p[2] + p[4] / 2 - H / 2
 	local hoch = p[6] - p[5]
 	if art == "fass" then
@@ -9282,6 +9604,7 @@ G.prestigeFrage = false :: boolean
 G.stand = nil :: any
 G.waffe = nil :: any
 G.menuOffen = true
+G.ladezeit = 2 :: number? -- Dauer des Nachladens der gehaltenen Waffe (für den Balken)
 G.rkKnoepfe = {} :: { TextButton }
 G.reiter = "spielen"
 
@@ -9305,12 +9628,19 @@ local function rund(i: Instance, r: number?)
 	neu("UICorner", { CornerRadius = UDim.new(0, r or 8) }, i)
 end
 
+-- Glasoptik: dezenter Farbverlauf von oben nach unten und eine feine, helle Randlinie (Akzentfarbe)
+local function glas(i: Instance, akzent: Color3?, rand: number?)
+	neu("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 184, 204)), Rotation = 90 }, i)
+	neu("UIStroke", { Color = akzent or WEISS, Thickness = 1.4, Transparency = rand or 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, i)
+end
+
 local function knopf(eltern: Instance, t: string, farbe: Color3?, klick: () -> ()): TextButton
 	local b: TextButton = neu("TextButton", {
 		Text = t, TextSize = 16, Font = FETT, TextColor3 = if farbe == GELB or farbe == GRUEN then BG else WEISS, BackgroundColor3 = farbe or BG2,
 		Size = UDim2.new(0, 150, 0, 34), AutoButtonColor = true, BorderSizePixel = 0,
 	}, eltern)
-	rund(b, 6)
+	rund(b, 8)
+	glas(b, if farbe then farbe:Lerp(WEISS, 0.5) else GRAU, 0.55)
 	b.Activated:Connect(function()
 		klick()
 	end)
@@ -9356,6 +9686,13 @@ rund(lebenKasten, 6)
 local lebenBalken: Frame = neu("Frame", { BackgroundColor3 = GRUEN, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, lebenKasten)
 rund(lebenBalken, 6)
 local lebenText: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "100", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5 }, lebenKasten)
+glas(lebenKasten, GRUEN, 0.45)
+neu("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 170, 150)), Rotation = 90 }, lebenBalken)
+for _, f in { 0.25, 0.5, 0.75 } do
+	neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(f, 0), Size = UDim2.new(0, 2, 1, 0), ZIndex = 2 }, lebenKasten)
+end
+neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0, 22, 1, 0), Text = "♥", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextTransparency = 0.15, TextStrokeTransparency = 0.6, ZIndex = 3 }, lebenKasten)
+lebenText.ZIndex = 3
 
 function G.leben(hp: number, max: number)
 	local f = math.clamp(hp / math.max(1, max), 0, 1)
@@ -9365,6 +9702,15 @@ function G.leben(hp: number, max: number)
 end
 
 -- Munition und Waffe
+local muniKarte: Frame = neu("Frame", { Name = "MunitionKarte", BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -14),
+	Size = UDim2.fromOffset(250, 90), ZIndex = 0 }, hud)
+rund(muniKarte, 10)
+glas(muniKarte, GELB, 0.55)
+neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 12), Size = UDim2.fromOffset(4, 66) }, muniKarte)
+local ladeBalken: Frame = neu("Frame", { BackgroundColor3 = BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -8), Size = UDim2.new(1, -24, 0, 4), Visible = false }, muniKarte)
+local ladeFuellung: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, ladeBalken)
+rund(ladeBalken, 2)
+rund(ladeFuellung, 2)
 local muni: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -44), Size = UDim2.fromOffset(300, 48),
 	Text = "", TextSize = 44, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.6 }, hud)
 local waffenName: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -22), Size = UDim2.fromOffset(400, 22),
@@ -9390,8 +9736,16 @@ function G.tot()
 	hinweis.Text = "ZERSTÖRT – gleich geht es weiter"
 end
 
+local ladeStart = 0
 function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?)
 	muni.Text = ammo .. " / " .. mag
+	ladeBalken.Visible = laedt
+	if laedt then
+		if ladeStart == 0 then ladeStart = os.clock() end
+		ladeFuellung.Size = UDim2.fromScale(math.clamp((os.clock() - ladeStart) / math.max(0.3, G.ladezeit or 2), 0, 1), 1)
+	else
+		ladeStart = 0
+	end
 	muni.TextColor3 = if ammo == 0 then ROT else WEISS
 	waffenName.Text = name .. (if zusatz then "   " .. zusatz else "")
 	hinweis.Text = if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else ""
@@ -9399,7 +9753,8 @@ end
 
 -- Oben: Spielart, Uhr, Punkte
 local oben: Frame = neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.3, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(420, 52) }, hud)
-rund(oben)
+rund(oben, 12)
+glas(oben, GELB, 0.6)
 local obenUhr: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 22, Font = FETT, TextColor3 = WEISS }, oben)
 local obenZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 22), Text = "", TextSize = 15, Font = FETT, TextColor3 = GELB, RichText = true, TextTruncate = Enum.TextTruncate.AtEnd }, oben)
 
@@ -9539,16 +9894,41 @@ function G.schaden(winkel: number?)
 	end
 end
 
--- Zielfernrohr (Scharfschützengewehr, Jagdgewehr): schwarzer Rand beim Zielen
-local rohr: Frame = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, gui)
-for _, s in { { 0, 0, 0.5, -260, 1, 0 }, { 0.5, 260, 0.5, -260, 1, 0 } } do
-	neu("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Position = UDim2.new(s[1], s[2], 0, 0), Size = UDim2.new(s[3], s[4], s[5], s[6]) }, rohr)
+-- Zielfernrohr (Scharfschützengewehr, Jagdgewehr): quadratisches Sichtfenster, schwarzer Rand, Ring, Fadenkreuz mit Punkten, Dunkelrand
+local rohr: Frame = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 3 }, gui)
+local SCHWARZ = Color3.new(0, 0, 0)
+local fenster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 3 }, rohr)
+neu("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, fenster)
+-- Seiten links und rechts vom quadratischen Fenster (füllen den Rest der Breite)
+for _, l in { true, false } do
+	neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(if l then 1 else 0, 0), Position = UDim2.new(if l then 0 else 1, 0, 0, 0), Size = UDim2.new(5, 0, 1, 0), ZIndex = 3 }, fenster)
 end
-neu("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 520, 0, 1) }, rohr)
-neu("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 1, 1, 0) }, rohr)
+-- Rundung: Ring aus dicker Linie um das Fenster (UIStroke an einem kreisrunden, durchsichtigen Rahmen)
+local kreis: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.98, 0.98), ZIndex = 4 }, fenster)
+neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, kreis)
+neu("UIStroke", { Color = SCHWARZ, Thickness = 5, Transparency = 0.05 }, kreis)
+-- vier Eckstücke, die die Ecken des Quadrats außerhalb des Kreises abdunkeln (grob, aber ohne Bilddatei)
+for _, e in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } } do
+	local ecke = neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(e[1], e[2]), Position = UDim2.fromScale(e[1], e[2]), Size = UDim2.fromScale(0.17, 0.17), BackgroundTransparency = 0.25, ZIndex = 3, Rotation = 0 }, fenster)
+	neu("UICorner", { CornerRadius = UDim.new(0, 0) }, ecke)
+end
+-- Fadenkreuz: feine Linien mit Lücke in der Mitte, Punkte als Entfernungsmarken
+for _, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
+	local lang = v[1] == 0
+	neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + v[1] * 0.25, 0.5 + v[2] * 0.25),
+		Size = if lang then UDim2.new(0, 2, 0.46, 0) else UDim2.new(0.46, 0, 0, 2), ZIndex = 5 }, fenster)
+	for k = 1, 4 do
+		neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + v[1] * k * 0.07, 0.5 + v[2] * k * 0.07), Size = UDim2.fromOffset(5, 5), ZIndex = 5 }, fenster)
+	end
+end
+neu("Frame", { BackgroundColor3 = Color3.fromRGB(255, 70, 50), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(3, 3), ZIndex = 6 }, fenster)
+-- Zielen: t = wie weit die Waffe oben ist (0 … 1); Fernrohr = Sichtfenster; sonst blendet sich das Fadenkreuz aus, der Punkt des Visiers zeigt das Ziel
+function G.zielen(t: number, fernrohr: boolean)
+	rohr.Visible = fernrohr
+	kreuz.Visible = not fernrohr and t < 0.3
+end
 function G.zielfernrohr(an: boolean)
-	rohr.Visible = an
-	kreuz.Visible = not an
+	G.zielen(if an then 1 else 0, an)
 end
 
 -- Punktetafel (Tab)
@@ -9584,6 +9964,7 @@ local menu: Frame = neu("Frame", { Name = "Menue", BackgroundColor3 = BG, Backgr
 neu("UISizeConstraint", { MaxSize = Vector2.new(860, 560) }, menu)
 rund(menu, 12)
 neu("UIStroke", { Color = GELB, Thickness = 2, Transparency = 0.4 }, menu)
+neu("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 160, 185)), Rotation = 90 }, menu)
 -- Unsichtbarer Knopf: Solange das Menü offen ist, gibt Roblox den Mauszeiger frei
 neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10, AutoButtonColor = false }, menu)
 local titel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 34), Text = "BLECHDUELL", TextSize = 28, Font = Enum.Font.FredokaOne, TextColor3 = GELB,
@@ -10455,6 +10836,7 @@ function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (
 	-- links von der Knopfspalte (MENÜ/BASIS sind 56 px breit bei -16), sonst liegen sie auf kleinen Bildschirmen über der Munition
 	muni.Position = UDim2.new(1, -88, 1, -250)
 	waffenName.Position = UDim2.new(1, -88, 1, -228)
+	muniKarte.Position = UDim2.new(1, -80, 1, -220)
 end
 
 function G.start()
@@ -10819,8 +11201,13 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		local fernrohr = false
 		if w then
 			local art = D.WAFFEN[Waffe.wi]
-			fernrohr = Waffe.zielt and art ~= nil and (art.m == "sniper" or art.m == "jagd")
-			local ziel = if not Waffe.zielt then SICHT elseif fernrohr then 24 else 58
+			-- Zielfernrohr-Bild erst, wenn die Waffe fast oben ist (weicher Übergang); sonst Blick über das Visier mit leichtem Zoom je Waffenart
+			fernrohr = Waffe.zielt and art ~= nil and (art.m == "sniper" or art.m == "jagd") and Waffe.adsT > 0.8
+			local zoom = 58
+			if art then
+				if art.m == "sniper" then zoom = 22 elseif art.m == "jagd" then zoom = 30 elseif art.m == "lmg" or art.m == "ak" or art.m == "m4" then zoom = 52 elseif art.m == "pistol" or art.m == "deagle" or art.m == "shotgun" then zoom = 60 end
+			end
+			local ziel = if not Waffe.zielt then SICHT else zoom
 			cam.FieldOfView += (ziel - cam.FieldOfView) * math.min(1, dt * 14)
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()
@@ -10852,10 +11239,11 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			local c2: any = c
 			Gui.figurZeit = os.clock()
 			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
+			Gui.ladezeit = w.reload
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
 		end
-		Gui.zielfernrohr(fernrohr and aktiv)
+		Gui.zielen(Waffe.adsT, fernrohr and aktiv)
 		Gui.leben(hum.Health, hum.MaxHealth)
 		UIS.MouseIconEnabled = Gui.menuOffen
 		Waffe.bild(dt, aktiv, not fernrohr)
@@ -10990,6 +11378,8 @@ W.w = nil :: any -- Werte der Waffe vom Server
 W.ammo = 0
 W.laedt = false
 W.zielt = false
+W.adsT = 0 -- 0 Hüfte … 1 Visier
+W.fern = false -- gehaltene Waffe hat ein Zielfernrohr
 W.feuert = false
 W.modell = nil :: Model?
 W.rueckstoss = 0
@@ -11321,6 +11711,9 @@ function W.setzen(daten: any)
 	W.laedt = false
 	W.zielt = false
 	ladenBis = 0
+	W.adsT = 0
+	local art0: any = D.WAFFEN[daten.wi]
+	W.fern = art0 ~= nil and (art0.m == "sniper" or art0.m == "jagd")
 	W.zusatz = if daten.modus == "gg" then "Stufe " .. daten.stufe .. "/" .. daten.stufen else nil
 	modellWeg()
 	local m = Bau.waffe(W.wi, Color3.fromRGB(255, 194, 58))
@@ -11456,10 +11849,14 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 	if not c or not aktiv then
 		if W.modell then W.modell.Parent = nil end
 		W.feuert = false
+		W.adsT = 0
 		return
 	end
 	if W.feuert then schiessen() end
 	W.rueckstoss = math.max(0, W.rueckstoss - dt * 5)
+	local zielWert = if W.zielt and not W.laedt then 1 else 0
+	W.adsT += (zielWert - W.adsT) * math.min(1, dt * (if W.fern then 7 else 11))
+	if math.abs(zielWert - W.adsT) < 0.004 then W.adsT = zielWert end
 	local m = W.modell
 	if m and not zeigen then
 		m.Parent = nil
@@ -11467,10 +11864,20 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 		if m.Parent ~= cam then m.Parent = cam end
 		local tempo = if r then Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude else 0
 		wackeln += dt * (4 + tempo * 0.5)
-		local schwing = math.clamp(tempo / 17, 0, 1) * (if W.zielt then 0.15 else 1)
-		local ruhe = if W.zielt then CFrame.new(0, -0.62, -1.5) else CFrame.new(0.85, -0.95, -1.75)
+		-- Zielen (adsT wird weiter oben jedes Bild nachgeführt): die Waffe rückt so vor die Kamera, dass das Visier (Anhang „Ziel“) genau in der Bildmitte liegt
+		local t = W.adsT
+		local schwing = math.clamp(tempo / 17, 0, 1) * (1 - 0.85 * t)
+		local huefte = CFrame.new(0.85, -0.95, -1.75)
 		local runter = if W.laedt then CFrame.Angles(-0.7, 0, 0.3) * CFrame.new(0, -0.5, 0) else CFrame.new()
-		m:PivotTo(cam.CFrame * ruhe * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, W.rueckstoss * 0.28) * CFrame.Angles(W.rueckstoss * 0.14, 0, 0) * runter)
+		local pose = huefte
+		if t > 0 then
+			local za = m.PrimaryPart:FindFirstChild("Ziel")
+			local zp = if za and za:IsA("Attachment") then za.Position else Vector3.new(0, 0.45, 0)
+			local abstand = if W.fern then 1.0 else 1.25
+			pose = huefte:Lerp(CFrame.new(0, 0, -abstand) * CFrame.new(-zp), t)
+		end
+		local rs = W.rueckstoss * (1 - 0.45 * t)
+		m:PivotTo(cam.CFrame * pose * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, rs * 0.28) * CFrame.Angles(rs * 0.14, 0, 0) * runter)
 	end
 end
 
@@ -11567,6 +11974,7 @@ function W.brandfeld(pos: Vector3, radius: number, sek: number)
 end
 
 function W.aus()
+	W.adsT = 0
 	modellWeg()
 	W.w = nil
 	W.feuert = false

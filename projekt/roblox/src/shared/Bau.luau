@@ -228,9 +228,7 @@ function B.waffe(wi: number, akzent: Color3?): Model
 				schweissen(griff, ring, CFrame.new(0, 0.3 + f.H + 0.05, -f.L * 0.4 + z2))
 			end
 		else
-			-- Kimme und Korn
-			local kimme = teil(m, "Kimme", Vector3.new(0.12, 0.08, 0.08), STAHL)
-			schweissen(griff, kimme, CFrame.new(0, 0.3 + f.H + 0.07, 0.12))
+			-- Korn (hinten sitzt das Rotpunktvisier statt der Kimme, außer beim Raketenwerfer)
 			local korn = teil(m, "Korn", Vector3.new(0.05, 0.1, 0.06), STAHL)
 			schweissen(griff, korn, CFrame.new(0, 0.3 + f.H + 0.08, -f.L + 0.34))
 		end
@@ -304,6 +302,51 @@ function B.waffe(wi: number, akzent: Color3?): Model
 		a.Position = Vector3.new(0, if f.rohr then 0.55 else 0.3 + f.H * 0.62, spitze)
 		a.Parent = griff
 	end
+	-- Visier: Anhang „Ziel“ liegt dort, wo beim Zielen der Blick durchgeht (Punkt des Rotpunktvisiers, Mitte hinter dem Zielfernrohr, beim Raketenwerfer hinter dem Visier).
+	-- Rotpunktvisier (kleiner Rahmen mit Glas und leuchtendem Punkt) sitzt auf jeder Waffe ohne Zielfernrohr und ohne Rohr; „Zielart“: 1 Rotpunkt, 2 Fernrohr, 3 Kimme
+	local zielPos: Vector3
+	local zielArt = 1
+	local oben: number
+	local hinten: number
+	if fertig and md then
+		local gm = v3(md.griff)
+		oben = v3(md.m).Y - gm.Y + md.g[2] / 2
+		hinten = v3(md.m).Z - gm.Z + md.g[3] / 2
+	elseif f.rohr then
+		oben = 0.55 + 0.31 + 0.2
+		hinten = -0.3 + f.rohr / 2
+	else
+		oben = 0.3 + f.H + (if (f.K or 0) > 0 and not f.Z then 0.1 else 0.02) -- mit Schiene etwas höher
+		hinten = 0.25 + (f.K or 0)
+	end
+	if f.Z then
+		zielArt = 2
+		zielPos = if fertig then Vector3.new(0, oben + 0.1, hinten - 0.5) else Vector3.new(0, 0.3 + f.H + 0.2, -f.L * 0.4 + 0.5)
+	elseif f.rohr then
+		zielArt = 3
+		zielPos = Vector3.new(0, 0.55 + 0.31 + 0.2, -0.3 - f.rohr * 0.1)
+	else
+		local z0 = if fertig then hinten - (md.g[3] * 0.4) else -f.L * 0.3
+		local P = Vector3.new(0, oben, z0)
+		local glasF = Color3.fromRGB(150, 205, 235)
+		local function rp(name: string, size: Vector3, off: Vector3, farbe: Color3, mat: Enum.Material?, form: Enum.PartType?): Part
+			local t = teil(m, name, size, farbe, mat, form)
+			schweissen(griff, t, CFrame.new(P + off))
+			return t
+		end
+		rp("RotpunktFuss", Vector3.new(0.16, 0.04, 0.34), Vector3.new(0, 0.02, 0), Color3.fromRGB(24, 26, 32))
+		for _, x in { -1, 1 } do rp("RotpunktPfosten", Vector3.new(0.02, 0.17, 0.06), Vector3.new(0.075 * x, 0.115, -0.06), Color3.fromRGB(24, 26, 32)) end
+		rp("RotpunktDach", Vector3.new(0.17, 0.02, 0.22), Vector3.new(0, 0.205, -0.05), Color3.fromRGB(24, 26, 32))
+		local gl = rp("RotpunktGlas", Vector3.new(0.13, 0.15, 0.012), Vector3.new(0, 0.125, -0.06), glasF, Enum.Material.Glass)
+		gl.Transparency = 0.8
+		rp("Rotpunkt", Vector3.new(0.02, 0.02, 0.02), Vector3.new(0, 0.125, -0.06), Color3.fromRGB(255, 60, 50), Enum.Material.Neon, Enum.PartType.Ball)
+		zielPos = P + Vector3.new(0, 0.125, -0.06)
+	end
+	local za = Instance.new("Attachment")
+	za.Name = "Ziel"
+	za.Position = zielPos
+	za:SetAttribute("Art", zielArt)
+	za.Parent = griff
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.CanQuery = false
@@ -314,7 +357,7 @@ function B.waffe(wi: number, akzent: Color3?): Model
 	return m
 end
 
-export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number? }
+export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean? }
 
 -- Hut (1–27) auf eine Figur setzen; 0 oder nil nimmt ihn ab. Ursprung des Huts = Scheitel des Kopfes.
 function B.hut(figur: Model, nr: number?, akzent: Color3?, mass: number?)
@@ -414,21 +457,78 @@ function B.roboter(o: RoboterWahl): Model
 		kopf.Material = Enum.Material.CorrodedMetal
 	end
 	if not o.zombie then
-		-- Kleinteile (nur Zierde, keine Trefferzonen): Hals, Brustlicht, Rückentornister mit Düsen, Ohren, Nieten
+		-- Kleinteile (nur Zierde, keine Trefferzonen). Immer: Hals, Brustplatte mit Lichtern und Lüftung, Tornister mit Düsen und Tanks,
+		-- Ohren, Nieten, Arme mit Ellbogen und Handgelenk, Schulterlichter, Gürtel mit Streifen und Schnalle, Visierrahmen, Stirnlicht,
+		-- Sockelflansch. Zusätzlich ohne `schlicht` (viele Figuren gleichzeitig): Nähte, Taschen, Zweitantenne, Ohrlichter, Schwebelichter.
 		local function zier(name: string, size: Vector3, farbe: Color3, cf: CFrame, mat: Enum.Material?, form: Enum.PartType?)
 			local p = teil(m, name, size * s, farbe, mat, form)
 			p.CanQuery = false
 			p.CanTouch = false
+			p.CastShadow = false
 			schweissen(wurzel, p, cf)
 			return p
 		end
-		zier("Hals", Vector3.new(0.3, 1.1, 1.1), STAHL, CFrame.new(0, 1.05 * s, 0) * CFrame.Angles(0, 0, math.pi / 2), nil, Enum.PartType.Cylinder)
-		zier("Brustlicht", Vector3.new(0.5, 0.3, 0.12), ak, CFrame.new(0, 0.45 * s, -1.2 * s), Enum.Material.Neon)
-		zier("Tornister", Vector3.new(1.3, 0.95, 0.95), o.arm or DUNKEL, CFrame.new(0, 0.3 * s, 1.15 * s), Enum.Material.Metal, Enum.PartType.Cylinder)
+		local function ort(x: number, y: number, z: number): CFrame return CFrame.new(x * s, y * s, z * s) end
+		local NEON, STUMPF, SENKRECHT = Enum.Material.Neon, nil, CFrame.Angles(0, 0, math.pi / 2)
+		local ZYL = Enum.PartType.Cylinder
+		local BALL = Enum.PartType.Ball
+		local dunkel = o.arm or DUNKEL
+		local platte = o.farbe:Lerp(Color3.new(0, 0, 0), 0.5)
+		zier("Hals", Vector3.new(0.3, 1.1, 1.1), STAHL, ort(0, 1.05, 0) * SENKRECHT, STUMPF, ZYL)
+		-- Brust: Platte, großes Licht, drei Statuspunkte, drei Lüftungsschlitze
+		zier("Brustplatte", Vector3.new(1.1, 1.0, 0.12), platte, ort(0, 0.1, -1.17))
+		zier("Brustlicht", Vector3.new(0.5, 0.3, 0.12), ak, ort(0, 0.45, -1.2), NEON)
+		for i, c in { Color3.fromRGB(255, 80, 70), ak, Color3.fromRGB(255, 210, 80) } do
+			zier("Statuspunkt", Vector3.new(0.13, 0.13, 0.13), c, ort((i - 2) * 0.3, 0.12, -1.25), NEON, BALL)
+		end
+		for i = 1, 3 do zier("Lueftung", Vector3.new(0.7, 0.045, 0.06), DUNKEL, ort(0, -0.05 - i * 0.12, -1.25)) end
+		-- Rücken: Tornister, Düsen, zwei Tanks, Rückenlicht
+		zier("Tornister", Vector3.new(1.3, 0.95, 0.95), dunkel, ort(0, 0.3, 1.15), Enum.Material.Metal, ZYL)
+		zier("Rueckenlicht", Vector3.new(0.9, 0.07, 0.07), ak, ort(0, 0.3, 1.63), NEON)
 		for _, x in { -1, 1 } do
-			zier("Duese", Vector3.new(0.3, 0.36, 0.36), ak, CFrame.new(0.38 * x * s, -0.35 * s, 1.3 * s) * CFrame.Angles(0, 0, math.pi / 2), Enum.Material.Neon, Enum.PartType.Cylinder)
-			zier("Ohr", Vector3.new(0.14, 0.5, 0.5), STAHL, CFrame.new(0.8 * x * s, 1.5 * s, 0), nil, Enum.PartType.Cylinder)
-			zier("Niete", Vector3.new(0.16, 0.16, 0.16), STAHL, CFrame.new(0.75 * x * s, 0.75 * s, -0.95 * s), nil, Enum.PartType.Ball)
+			zier("Duese", Vector3.new(0.3, 0.36, 0.36), ak, ort(0.38 * x, -0.35, 1.3) * CFrame.Angles(0, 0, math.pi / 2), NEON, ZYL)
+			zier("Tank", Vector3.new(0.75, 0.34, 0.34), STAHL, ort(0.78 * x, 0.35, 1.0) * SENKRECHT, Enum.Material.Metal, ZYL)
+			zier("Ohr", Vector3.new(0.14, 0.5, 0.5), STAHL, ort(0.8 * x, 1.5, 0), STUMPF, ZYL)
+			zier("Niete", Vector3.new(0.16, 0.16, 0.16), STAHL, ort(0.75 * x, 0.75, -0.95), STUMPF, BALL)
+			-- Schulter: Ring um die Kugel und Leuchtscheibe außen
+			zier("Schulterring", Vector3.new(0.07, 1.0, 1.0), dunkel, ort(1.35 * x, 0.55, 0), STUMPF, ZYL)
+			zier("Schulterlicht", Vector3.new(0.06, 0.4, 0.4), ak, ort(1.8 * x, 0.55, 0), NEON, ZYL)
+			-- Arm: Rohr von der Schulter zur Hand, Ellbogenkugel, Handgelenkring
+			local von, zu = Vector3.new(1.35 * x, 0.45, 0.05) * s, Vector3.new(1.45 * x, -0.1, -0.6) * s
+			local mitte = (von + zu) / 2
+			local richt = CFrame.lookAt(mitte, zu) * CFrame.Angles(0, math.pi / 2, 0)
+			zier("Arm", Vector3.new((zu - von).Magnitude / s, 0.3, 0.3), dunkel, CFrame.new(mitte) * richt.Rotation, Enum.Material.Metal, ZYL)
+			zier("Ellbogen", Vector3.new(0.4, 0.4, 0.4), STAHL, CFrame.new(mitte + Vector3.new(0.14 * x * s, 0, 0.05 * s)), Enum.Material.Metal, BALL)
+			local hand = zu + (von - zu).Unit * 0.34 * s
+			zier("Handgelenk", Vector3.new(0.14, 0.52, 0.52), ak, CFrame.new(hand) * richt.Rotation, NEON, ZYL)
+		end
+		-- Gürtel: Leuchtstreifen oben und unten, Schnalle mit Licht
+		for _, y in { -0.2, -0.5 } do
+			zier("Guertelstreifen", Vector3.new(0.04, 2.74, 2.74), ak, ort(0, y, 0) * SENKRECHT, NEON, ZYL)
+		end
+		zier("Schnalle", Vector3.new(0.5, 0.3, 0.14), STAHL, ort(0, -0.35, -1.38))
+		zier("Schnallenlicht", Vector3.new(0.18, 0.1, 0.06), ak, ort(0, -0.35, -1.46), NEON)
+		-- Kopf: Visierrahmen und Stirnlicht
+		zier("Visierrahmen", Vector3.new(1.0, 0.46, 0.12), DUNKEL, ort(0, 1.45, -0.6))
+		zier("Stirnlicht", Vector3.new(0.32, 0.07, 0.1), ak, ort(0, 1.85, -0.52), NEON)
+		-- Sockel: Flansch und Leuchtring
+		zier("Sockelflansch", Vector3.new(0.1, 2.25, 2.25), STAHL, ort(0, -1.42, 0) * SENKRECHT, STUMPF, ZYL)
+		zier("Sockelstreifen", Vector3.new(0.06, 2.06, 2.06), ak, ort(0, -1.75, 0) * SENKRECHT, NEON, ZYL)
+		if not o.schlicht then
+			-- Nähte um den Bauch, Taschen am Gürtel, kleine zweite Antenne, Ohrlichter, vier Schwebelichter
+			zier("Naht", Vector3.new(0.07, 2.2, 2.2), DUNKEL, ort(0, 0.75, 0) * SENKRECHT, STUMPF, ZYL)
+			zier("Naht", Vector3.new(0.07, 1.85, 1.85), DUNKEL, ort(0, -0.95, 0) * SENKRECHT, STUMPF, ZYL)
+			for _, x in { -1, 1 } do
+				local pos = Vector3.new(0.97 * x, -0.35, -0.95) * s
+				zier("Tasche", Vector3.new(0.45, 0.42, 0.3), STAHL, CFrame.lookAt(pos, pos + Vector3.new(0.7 * x, 0, -0.7)), Enum.Material.Metal)
+				zier("Ohrlicht", Vector3.new(0.05, 0.26, 0.26), ak, ort(0.9 * x, 1.5, 0), NEON, ZYL)
+			end
+			zier("Antenne2", Vector3.new(0.45, 0.06, 0.06), STAHL, ort(-0.3, 2.22, 0.15) * SENKRECHT, Enum.Material.Metal, ZYL)
+			zier("Antenne2Kugel", Vector3.new(0.14, 0.14, 0.14), Color3.fromRGB(255, 210, 80), ort(-0.3, 2.5, 0.15), NEON, BALL)
+			for i = 0, 3 do
+				local w = math.rad(45 + 90 * i)
+				zier("Schwebelicht", Vector3.new(0.18, 0.18, 0.18), ak, ort(math.cos(w) * 0.95, -2.02, math.sin(w) * 0.95), NEON, BALL)
+			end
 		end
 		local licht = Instance.new("PointLight")
 		licht.Color = ak

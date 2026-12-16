@@ -9,8 +9,8 @@ local Ku = {}
 local PI = math.pi
 
 -- Faktor, um den die Karten größer werden (Maße aus Blechduell × Faktor)
-Ku.FAKTOR_NORMAL = 1.45
-Ku.FAKTOR_GROSS = 1.3
+Ku.FAKTOR_NORMAL = 1.8
+Ku.FAKTOR_GROSS = 1.6
 
 -- Zufallsfolge, die bei gleicher Saat immer gleich ist (jede Karte sieht bei jedem Aufbau gleich aus)
 local function folge(saat: number): () -> number
@@ -162,6 +162,66 @@ function Ku.vergroessern(m: any, f: number): any
 		end
 		return true
 	end
+	-- Bauten (je ein Paar, links gewürfelt und rechts gespiegelt): große Häuser, kleine Häuser, Rundtürme, Winkelmauern.
+	-- Alle stehen fest in m.parts (Bots, Startpunkte und Wegenetz kennen sie); Dächer, Fenster und Türen sind Zierde.
+	local stil = if TECH[m.th] then "t" else "s"
+	local flaeche = W * H
+	local function bauPaar(art: string, bw: number, bh: number, h1: number, versuche: number, rand: number, extra: { { number } }?): boolean
+		for _ = 1, versuche do
+			local x = 12 + zufall() * (W / 2 - 26 - bw)
+			local y = 12 + zufall() * (H - 24 - bh)
+			local sx = W - x - bw
+			if x > 8 and frei(x, y, bw, bh, rand) and frei(sx, y, bw, bh, rand) and (sx - (x + bw)) > rand * 1.5 then
+				local function eintrag(px: number, spiegel: boolean): { any }
+					local e: { any } = { px, y, bw, bh, 0, h1, art, stil }
+					if spiegel then e[9] = 1 end
+					return e
+				end
+				table.insert(neu, eintrag(x, false))
+				table.insert(neu, eintrag(sx, true))
+				return true
+			end
+		end
+		return false
+	end
+	local zahlGross = math.clamp(math.floor(flaeche / 14000), 1, 4)
+	local zahlKlein = math.clamp(math.floor(flaeche / 8500), 2, 7)
+	local zahlRund = math.clamp(math.floor(flaeche / 12000), 1, 5)
+	local zahlWinkel = math.clamp(math.floor(flaeche / 6500), 2, 8)
+	for _ = 1, zahlGross do
+		local lang = zufall() < 0.5
+		local a1, b1 = 15 + zufall() * 5, 10 + zufall() * 3
+		bauPaar("haus", if lang then a1 else b1, if lang then b1 else a1, 9 + zufall() * 2.5, 30, 8)
+	end
+	for _ = 1, zahlKlein do
+		local lang = zufall() < 0.5
+		local a1, b1 = 7.5 + zufall() * 2.5, 6 + zufall() * 1.5
+		bauPaar("huette", if lang then a1 else b1, if lang then b1 else a1, 5.4 + zufall() * 0.8, 30, 6)
+	end
+	for _ = 1, zahlRund do
+		local d = 4.6 + zufall() * 1.6
+		bauPaar("rund", d, d, 11 + zufall() * 4, 30, 6)
+	end
+	-- Winkelmauern: zwei Teile bilden ein L (Höhe 5,5 – man muss herumlaufen)
+	for _ = 1, zahlWinkel do
+		local arm = 7 + zufall() * 4
+		local dick = 1.5
+		for _ = 1, 24 do
+			local x = 12 + zufall() * (W / 2 - 26 - arm)
+			local y = 12 + zufall() * (H - 24 - arm)
+			local sx = W - x - arm
+			local flip = zufall() < 0.5
+			-- L: waagerechter Arm unten oder oben, senkrechter Arm links
+			local oy = if flip then y + arm - dick else y
+			if frei(x, y, arm, arm, 5) and frei(sx, y, arm, arm, 5) then
+				table.insert(neu, { x, oy, arm, dick, 0, 5.5 })
+				table.insert(neu, { x, y, dick, arm, 0, 5.5 })
+				table.insert(neu, { sx, oy, arm, dick, 0, 5.5 })
+				table.insert(neu, { sx + arm - dick, y, dick, arm, 0, 5.5 })
+				break
+			end
+		end
+	end
 	local wunsch = math.floor((W * H - m.w * m.h) / 650)
 	local versuche = 0
 	local gesetzt = 0
@@ -234,8 +294,170 @@ local function fest(p: Part): Part
 	return p
 end
 
+-- ---------------------------------------------------------------------------------------------------------
+-- 2b. Häuser, Hütten und Rundtürme (Körper fest, alles andere Zierde)
+-- ---------------------------------------------------------------------------------------------------------
+
+local PUTZ = { rgb(226, 208, 172), rgb(204, 160, 128), rgb(176, 196, 204), rgb(214, 186, 128), rgb(168, 178, 148), rgb(220, 196, 190) }
+local TECHF = { rgb(122, 134, 152), rgb(92, 112, 130), rgb(142, 124, 104), rgb(106, 100, 124), rgb(110, 128, 120) }
+local DACH = { rgb(158, 64, 46), rgb(74, 80, 102), rgb(102, 74, 54), rgb(56, 100, 92), rgb(120, 56, 80) }
+
+-- Körper des Hauses ist fest; Dach (zwei schräge Platten, Giebel, First), Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe,
+-- Schornstein, Regenrohr – im Technikstil Flachdach mit Rand, Lüftern, Mast und Leuchtstreifen
+function Ku.haus(ord: Instance, deko: Instance, p: { any }, W: number, H: number, akz: Color3, idx: number)
+	local klein = p[7] == "huette"
+	local tech = p[8] == "t"
+	local cx, cz = p[1] + p[3] / 2 - W / 2, p[2] + p[4] / 2 - H / 2
+	local hoch = p[6] - p[5]
+	local lang = p[3] >= p[4]
+	local L, B = math.max(p[3], p[4]), math.min(p[3], p[4])
+	local basis = CFrame.new(cx, 0, cz) * (if lang then CFrame.new() else CFrame.Angles(0, PI / 2, 0))
+	local farbe = if tech then TECHF[idx % #TECHF + 1] else PUTZ[idx % #PUTZ + 1]
+	local dach = DACH[(idx * 3) % #DACH + 1]
+	local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.45)
+	local hell = farbe:Lerp(Color3.new(1, 1, 1), 0.3)
+	local holz = rgb(110, 76, 48)
+	local wandmat = if tech then Enum.Material.Metal else Enum.Material.Concrete
+	local function lt(name: string, gr: Vector3, x: number, y: number, z: number, c: Color3, mat: Enum.Material, drehX: number?): Part
+		local t = zier(deko, name, gr, Vector3.zero, c, mat)
+		t.CFrame = basis * CFrame.new(x, y, z) * CFrame.Angles(drehX or 0, 0, 0)
+		return t
+	end
+	local koerper = zier(ord, "Wand", Vector3.new(L, hoch, B), Vector3.zero, farbe, wandmat)
+	koerper.CFrame = basis * CFrame.new(0, hoch / 2, 0)
+	fest(koerper)
+	lt("Hockel", Vector3.new(L + 0.6, 1.1, B + 0.6), 0, 0.55, 0, dunkel, Enum.Material.Brick).CastShadow = true
+	lt("Eckleiste", Vector3.new(0.5, hoch, 0.5), L / 2 + 0.05, hoch / 2, B / 2 + 0.05, hell, wandmat)
+	lt("Eckleiste", Vector3.new(0.5, hoch, 0.5), -L / 2 - 0.05, hoch / 2, B / 2 + 0.05, hell, wandmat)
+	lt("Eckleiste", Vector3.new(0.5, hoch, 0.5), L / 2 + 0.05, hoch / 2, -B / 2 - 0.05, hell, wandmat)
+	lt("Eckleiste", Vector3.new(0.5, hoch, 0.5), -L / 2 - 0.05, hoch / 2, -B / 2 - 0.05, hell, wandmat)
+	-- Dach
+	if tech then
+		lt("Flachdach", Vector3.new(L + 0.8, 0.5, B + 0.8), 0, hoch + 0.25, 0, dunkel, Enum.Material.Metal).CastShadow = true
+		for _, z in { -B / 2 - 0.3, B / 2 + 0.3 } do
+			local n = lt("Dachlicht", Vector3.new(L + 0.9, 0.16, 0.16), 0, hoch + 0.55, z, akz, Enum.Material.Neon)
+			Ku.hof(deko, n, 0.4, 0.86)
+		end
+		for k = 1, if klein then 1 else 2 do
+			local x = (k - 1.5) * L * 0.3 - (if klein then L * 0.1 else 0)
+			lt("Luefter", Vector3.new(2, 1.1, 2), x, hoch + 1.05, -B * 0.15, rgb(150, 154, 162), Enum.Material.Metal)
+			lt("Lueftergitter", Vector3.new(1.5, 0.12, 1.5), x, hoch + 1.65, -B * 0.15, rgb(30, 32, 38), Enum.Material.Metal)
+		end
+		local mast = lt("Mast", Vector3.new(0.18, 4.5, 0.18), L * 0.38, hoch + 2.7, B * 0.2, rgb(160, 164, 170), Enum.Material.Metal)
+		local spitze = lt("Mastlicht", Vector3.new(0.5, 0.5, 0.5), L * 0.38, hoch + 5.1, B * 0.2, rgb(255, 70, 60), Enum.Material.Neon)
+		spitze.Shape = Enum.PartType.Ball
+		Ku.hof(deko, spitze, 0.8, 0.8)
+		mast.CastShadow = true
+	else
+		local ueber = 0.9
+		local lauf = B / 2 + ueber
+		local steig = B * (if klein then 0.36 else 0.3)
+		local laenge = math.sqrt(lauf * lauf + steig * steig)
+		local w = math.atan2(steig, lauf)
+		for _, sgn in { -1, 1 } do
+			local platte = lt("Dach", Vector3.new(L + 1.6, 0.45, laenge), 0, hoch + steig / 2 + 0.25, sgn * lauf / 2, dach, Enum.Material.Slate, sgn * w)
+			platte.CastShadow = true
+		end
+		lt("First", Vector3.new(L + 1.7, 0.45, 0.8), 0, hoch + steig + 0.35, 0, dach:Lerp(Color3.new(0, 0, 0), 0.25), Enum.Material.Slate)
+		for _, sx in { -1, 1 } do
+			for i = 1, 3 do
+				local f = 1 - i / 3.6
+				lt("Giebel", Vector3.new(0.5, steig / 3 + 0.05, B * f), sx * (L / 2 - 0.1), hoch + (i - 0.5) * steig / 3, 0, farbe, wandmat)
+			end
+		end
+		if not klein or L > 8.5 then
+			lt("Schornstein", Vector3.new(1.3, 3.2, 1.3), L * 0.28, hoch + steig + 0.6, -B * 0.12, rgb(140, 78, 62), Enum.Material.Brick).CastShadow = true
+			lt("Schornsteinkappe", Vector3.new(1.7, 0.25, 1.7), L * 0.28, hoch + steig + 2.3, -B * 0.12, dunkel, Enum.Material.Concrete)
+		end
+	end
+	-- Fenster an allen vier Seiten: Rahmen, Glas (manche leuchten), Brett; Reihen je nach Höhe
+	local reihen = if hoch > 8 then 2 else 1
+	local fy0 = if reihen == 2 then hoch * 0.3 else hoch * 0.52
+	local lit = 0
+	local function fenster(x: number, z: number, nach: number, breite: number)
+		-- nach = 0: Außenseite zeigt +Z, π/2 = +X usw.
+		for r = 1, reihen do
+			local y = fy0 + (r - 1) * hoch * 0.36
+			local an = CFrame.new(x, y, z) * CFrame.Angles(0, nach, 0)
+			local function tl(name: string, gr: Vector3, ox: number, oy: number, oz: number, c: Color3, mat: Enum.Material): Part
+				local t = zier(deko, name, gr, Vector3.zero, c, mat)
+				t.CFrame = basis * an * CFrame.new(ox, oy, oz)
+				return t
+			end
+			tl("Fensterrahmen", Vector3.new(breite + 0.4, 2.3, 0.2), 0, 0, 0.07, if tech then dunkel else hell, Enum.Material.Metal)
+			lit += 1
+			local hellFenster = (idx + lit * 7) % 5 < 3
+			local glas = tl("Fenster", Vector3.new(breite, 1.9, 0.14), 0, 0, 0.18, if hellFenster then rgb(255, 214, 130) else rgb(26, 36, 52), if hellFenster then Enum.Material.Neon else Enum.Material.Glass)
+			if hellFenster then glas.Transparency = 0.25 end
+			tl("Fensterkreuz", Vector3.new(0.1, 1.9, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
+			tl("Fensterkreuz", Vector3.new(breite, 0.1, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
+			tl("Fensterbrett", Vector3.new(breite + 0.7, 0.22, 0.6), 0, -1.25, 0.3, hell, Enum.Material.Concrete)
+		end
+	end
+	local nL = math.max(1, math.floor(L / (if klein then 4.5 else 4.2)))
+	for k = 1, nL do
+		local x = -L / 2 + (k - 0.5) * L / nL
+		if not (k == math.ceil(nL / 2) and nL % 2 == 1) then fenster(x, B / 2, 0, 1.5) end -- Mitte der Vorderseite gehört der Tür
+		fenster(-x, -B / 2, PI, 1.5)
+	end
+	local nB = math.floor(B / 4.5)
+	for k = 1, nB do
+		local z = -B / 2 + (k - 0.5) * B / nB
+		fenster(L / 2, z, PI / 2, 1.4)
+		fenster(-L / 2, -z, -PI / 2, 1.4)
+	end
+	-- Tür mit Rahmen, Stufe, Vordach und Lampe (Vorderseite = +Z, Mitte)
+	local dx = if nL % 2 == 1 then 0 else L / (2 * nL)
+	local function tz(name: string, gr: Vector3, ox: number, oy: number, oz: number, c: Color3, mat: Enum.Material): Part
+		local t = zier(deko, name, gr, Vector3.zero, c, mat)
+		t.CFrame = basis * CFrame.new(dx + ox, oy, B / 2 + oz)
+		return t
+	end
+	tz("Tuerrahmen", Vector3.new(2.5, 3.8, 0.3), 0, 1.9, 0.1, dunkel, Enum.Material.Metal)
+	tz("Tuer", Vector3.new(2.0, 3.4, 0.18), 0, 1.7, 0.3, if tech then rgb(60, 70, 84) else holz, if tech then Enum.Material.Metal else Enum.Material.Wood)
+	tz("Tuergriff", Vector3.new(0.14, 0.14, 0.2), 0.7, 1.7, 0.45, rgb(210, 190, 90), Enum.Material.Metal).Shape = Enum.PartType.Ball
+	tz("Stufe", Vector3.new(3.2, 0.3, 1.2), 0, 0.15, 0.7, hell, Enum.Material.Concrete)
+	tz("Vordach", Vector3.new(3.4, 0.2, 1.4), 0, 4.1, 0.75, if tech then dunkel else dach, Enum.Material.Metal)
+	local lampe = tz("Tuerlampe", Vector3.new(0.4, 0.4, 0.3), 1.7, 3.2, 0.3, if tech then akz else rgb(255, 214, 130), Enum.Material.Neon)
+	Ku.hof(deko, lampe, 0.7, 0.8)
+	-- Regenrohr an einer Ecke
+	saeule(deko, "Regenrohr", hoch, 0.3, Vector3.new(cx, hoch / 2, cz) + (basis.Rotation * Vector3.new(-L / 2 - 0.3, 0, B / 2 + 0.3)), dunkel, Enum.Material.Metal)
+end
+
+-- Rundturm: fester Zylinder, Ringe, Leuchtband, vier Schlitze, Kappe mit Lichtkugel
+function Ku.rundturm(ord: Instance, deko: Instance, p: { any }, W: number, H: number, akz: Color3, idx: number)
+	local cx, cz = p[1] + p[3] / 2 - W / 2, p[2] + p[4] / 2 - H / 2
+	local hoch = p[6] - p[5]
+	local d = math.min(p[3], p[4])
+	local farbe = if p[8] == "t" then TECHF[idx % #TECHF + 1] else PUTZ[idx % #PUTZ + 1]
+	local mat = if p[8] == "t" then Enum.Material.Metal else Enum.Material.Concrete
+	local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.45)
+	fest(saeule(ord, "Wand", hoch, d, Vector3.new(cx, hoch / 2, cz), farbe, mat))
+	saeule(deko, "Turmsockel", 1.2, d + 0.7, Vector3.new(cx, 0.6, cz), dunkel, Enum.Material.Brick)
+	for _, y in { 0.28, 0.55, 0.78 } do
+		saeule(deko, "Turmring", 0.35, d + 0.35, Vector3.new(cx, hoch * y, cz), dunkel, Enum.Material.Metal)
+	end
+	local band = saeule(deko, "Turmband", 0.2, d + 0.12, Vector3.new(cx, hoch * 0.9, cz), akz, Enum.Material.Neon)
+	Ku.hof(deko, band, 0.4, 0.86)
+	for k = 0, 3 do
+		local w = k * PI / 2 + PI / 4
+		local schlitz = zier(deko, "Turmschlitz", Vector3.new(0.35, 2.2, 0.3), Vector3.new(cx + math.cos(w) * d / 2, hoch * 0.42, cz + math.sin(w) * d / 2), rgb(255, 214, 130), Enum.Material.Neon)
+		schlitz.CFrame = CFrame.new(schlitz.Position) * CFrame.Angles(0, -w + PI / 2, 0)
+	end
+	saeule(deko, "Turmkappe", 0.5, d + 1.2, Vector3.new(cx, hoch + 0.25, cz), dunkel, Enum.Material.Metal)
+	local kopf = kugel(deko, "Turmlicht", 1.0, Vector3.new(cx, hoch + 0.95, cz), akz, Enum.Material.Neon)
+	Ku.hof(deko, kopf, 1.4, 0.85)
+end
+
 function Ku.form(ord: Instance, deko: Instance, p: { any }, W: number, H: number, akz: Color3, idx: number)
 	local art = p[7]
+	if art == "haus" or art == "huette" then
+		Ku.haus(ord, deko, p, W, H, akz, idx)
+		return
+	elseif art == "rund" then
+		Ku.rundturm(ord, deko, p, W, H, akz, idx)
+		return
+	end
 	local cx, cz = p[1] + p[3] / 2 - W / 2, p[2] + p[4] / 2 - H / 2
 	local hoch = p[6] - p[5]
 	if art == "fass" then

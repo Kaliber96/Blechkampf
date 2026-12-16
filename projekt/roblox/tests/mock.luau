@@ -43,6 +43,7 @@ end
 C.__index = function(c, k)
 	if k == "Position" then return c.p end
 	if k == "LookVector" then return -c.b end
+	if k == "Rotation" then return cf(M.Vector3.new(0, 0, 0), c.r, c.u, c.b) end
 	if k == "RightVector" then return c.r end
 	if k == "UpVector" then return c.u end
 	if k == "X" then return c.p.X elseif k == "Y" then return c.p.Y elseif k == "Z" then return c.p.Z end

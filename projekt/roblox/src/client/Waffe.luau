@@ -21,6 +21,8 @@ W.w = nil :: any -- Werte der Waffe vom Server
 W.ammo = 0
 W.laedt = false
 W.zielt = false
+W.adsT = 0 -- 0 Hüfte … 1 Visier
+W.fern = false -- gehaltene Waffe hat ein Zielfernrohr
 W.feuert = false
 W.modell = nil :: Model?
 W.rueckstoss = 0
@@ -352,6 +354,9 @@ function W.setzen(daten: any)
 	W.laedt = false
 	W.zielt = false
 	ladenBis = 0
+	W.adsT = 0
+	local art0: any = D.WAFFEN[daten.wi]
+	W.fern = art0 ~= nil and (art0.m == "sniper" or art0.m == "jagd")
 	W.zusatz = if daten.modus == "gg" then "Stufe " .. daten.stufe .. "/" .. daten.stufen else nil
 	modellWeg()
 	local m = Bau.waffe(W.wi, Color3.fromRGB(255, 194, 58))
@@ -487,10 +492,14 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 	if not c or not aktiv then
 		if W.modell then W.modell.Parent = nil end
 		W.feuert = false
+		W.adsT = 0
 		return
 	end
 	if W.feuert then schiessen() end
 	W.rueckstoss = math.max(0, W.rueckstoss - dt * 5)
+	local zielWert = if W.zielt and not W.laedt then 1 else 0
+	W.adsT += (zielWert - W.adsT) * math.min(1, dt * (if W.fern then 7 else 11))
+	if math.abs(zielWert - W.adsT) < 0.004 then W.adsT = zielWert end
 	local m = W.modell
 	if m and not zeigen then
 		m.Parent = nil
@@ -498,10 +507,20 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 		if m.Parent ~= cam then m.Parent = cam end
 		local tempo = if r then Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude else 0
 		wackeln += dt * (4 + tempo * 0.5)
-		local schwing = math.clamp(tempo / 17, 0, 1) * (if W.zielt then 0.15 else 1)
-		local ruhe = if W.zielt then CFrame.new(0, -0.62, -1.5) else CFrame.new(0.85, -0.95, -1.75)
+		-- Zielen (adsT wird weiter oben jedes Bild nachgeführt): die Waffe rückt so vor die Kamera, dass das Visier (Anhang „Ziel“) genau in der Bildmitte liegt
+		local t = W.adsT
+		local schwing = math.clamp(tempo / 17, 0, 1) * (1 - 0.85 * t)
+		local huefte = CFrame.new(0.85, -0.95, -1.75)
 		local runter = if W.laedt then CFrame.Angles(-0.7, 0, 0.3) * CFrame.new(0, -0.5, 0) else CFrame.new()
-		m:PivotTo(cam.CFrame * ruhe * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, W.rueckstoss * 0.28) * CFrame.Angles(W.rueckstoss * 0.14, 0, 0) * runter)
+		local pose = huefte
+		if t > 0 then
+			local za = m.PrimaryPart:FindFirstChild("Ziel")
+			local zp = if za and za:IsA("Attachment") then za.Position else Vector3.new(0, 0.45, 0)
+			local abstand = if W.fern then 1.0 else 1.25
+			pose = huefte:Lerp(CFrame.new(0, 0, -abstand) * CFrame.new(-zp), t)
+		end
+		local rs = W.rueckstoss * (1 - 0.45 * t)
+		m:PivotTo(cam.CFrame * pose * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, rs * 0.28) * CFrame.Angles(rs * 0.14, 0, 0) * runter)
 	end
 end
 
@@ -598,6 +617,7 @@ function W.brandfeld(pos: Vector3, radius: number, sek: number)
 end
 
 function W.aus()
+	W.adsT = 0
 	modellWeg()
 	W.w = nil
 	W.feuert = false

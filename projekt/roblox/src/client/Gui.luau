@@ -37,6 +37,7 @@ G.prestigeFrage = false :: boolean
 G.stand = nil :: any
 G.waffe = nil :: any
 G.menuOffen = true
+G.ladezeit = 2 :: number? -- Dauer des Nachladens der gehaltenen Waffe (für den Balken)
 G.rkKnoepfe = {} :: { TextButton }
 G.reiter = "spielen"
 
@@ -60,12 +61,19 @@ local function rund(i: Instance, r: number?)
 	neu("UICorner", { CornerRadius = UDim.new(0, r or 8) }, i)
 end
 
+-- Glasoptik: dezenter Farbverlauf von oben nach unten und eine feine, helle Randlinie (Akzentfarbe)
+local function glas(i: Instance, akzent: Color3?, rand: number?)
+	neu("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 184, 204)), Rotation = 90 }, i)
+	neu("UIStroke", { Color = akzent or WEISS, Thickness = 1.4, Transparency = rand or 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, i)
+end
+
 local function knopf(eltern: Instance, t: string, farbe: Color3?, klick: () -> ()): TextButton
 	local b: TextButton = neu("TextButton", {
 		Text = t, TextSize = 16, Font = FETT, TextColor3 = if farbe == GELB or farbe == GRUEN then BG else WEISS, BackgroundColor3 = farbe or BG2,
 		Size = UDim2.new(0, 150, 0, 34), AutoButtonColor = true, BorderSizePixel = 0,
 	}, eltern)
-	rund(b, 6)
+	rund(b, 8)
+	glas(b, if farbe then farbe:Lerp(WEISS, 0.5) else GRAU, 0.55)
 	b.Activated:Connect(function()
 		klick()
 	end)
@@ -111,6 +119,13 @@ rund(lebenKasten, 6)
 local lebenBalken: Frame = neu("Frame", { BackgroundColor3 = GRUEN, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, lebenKasten)
 rund(lebenBalken, 6)
 local lebenText: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "100", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5 }, lebenKasten)
+glas(lebenKasten, GRUEN, 0.45)
+neu("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 170, 150)), Rotation = 90 }, lebenBalken)
+for _, f in { 0.25, 0.5, 0.75 } do
+	neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(f, 0), Size = UDim2.new(0, 2, 1, 0), ZIndex = 2 }, lebenKasten)
+end
+neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0, 22, 1, 0), Text = "♥", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextTransparency = 0.15, TextStrokeTransparency = 0.6, ZIndex = 3 }, lebenKasten)
+lebenText.ZIndex = 3
 
 function G.leben(hp: number, max: number)
 	local f = math.clamp(hp / math.max(1, max), 0, 1)
@@ -120,6 +135,15 @@ function G.leben(hp: number, max: number)
 end
 
 -- Munition und Waffe
+local muniKarte: Frame = neu("Frame", { Name = "MunitionKarte", BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -14),
+	Size = UDim2.fromOffset(250, 90), ZIndex = 0 }, hud)
+rund(muniKarte, 10)
+glas(muniKarte, GELB, 0.55)
+neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 12), Size = UDim2.fromOffset(4, 66) }, muniKarte)
+local ladeBalken: Frame = neu("Frame", { BackgroundColor3 = BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -8), Size = UDim2.new(1, -24, 0, 4), Visible = false }, muniKarte)
+local ladeFuellung: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, ladeBalken)
+rund(ladeBalken, 2)
+rund(ladeFuellung, 2)
 local muni: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -44), Size = UDim2.fromOffset(300, 48),
 	Text = "", TextSize = 44, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.6 }, hud)
 local waffenName: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -22), Size = UDim2.fromOffset(400, 22),
@@ -145,8 +169,16 @@ function G.tot()
 	hinweis.Text = "ZERSTÖRT – gleich geht es weiter"
 end
 
+local ladeStart = 0
 function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?)
 	muni.Text = ammo .. " / " .. mag
+	ladeBalken.Visible = laedt
+	if laedt then
+		if ladeStart == 0 then ladeStart = os.clock() end
+		ladeFuellung.Size = UDim2.fromScale(math.clamp((os.clock() - ladeStart) / math.max(0.3, G.ladezeit or 2), 0, 1), 1)
+	else
+		ladeStart = 0
+	end
 	muni.TextColor3 = if ammo == 0 then ROT else WEISS
 	waffenName.Text = name .. (if zusatz then "   " .. zusatz else "")
 	hinweis.Text = if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else ""
@@ -154,7 +186,8 @@ end
 
 -- Oben: Spielart, Uhr, Punkte
 local oben: Frame = neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.3, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(420, 52) }, hud)
-rund(oben)
+rund(oben, 12)
+glas(oben, GELB, 0.6)
 local obenUhr: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 22, Font = FETT, TextColor3 = WEISS }, oben)
 local obenZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 22), Text = "", TextSize = 15, Font = FETT, TextColor3 = GELB, RichText = true, TextTruncate = Enum.TextTruncate.AtEnd }, oben)
 
@@ -294,16 +327,41 @@ function G.schaden(winkel: number?)
 	end
 end
 
--- Zielfernrohr (Scharfschützengewehr, Jagdgewehr): schwarzer Rand beim Zielen
-local rohr: Frame = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, gui)
-for _, s in { { 0, 0, 0.5, -260, 1, 0 }, { 0.5, 260, 0.5, -260, 1, 0 } } do
-	neu("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, Position = UDim2.new(s[1], s[2], 0, 0), Size = UDim2.new(s[3], s[4], s[5], s[6]) }, rohr)
+-- Zielfernrohr (Scharfschützengewehr, Jagdgewehr): quadratisches Sichtfenster, schwarzer Rand, Ring, Fadenkreuz mit Punkten, Dunkelrand
+local rohr: Frame = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 3 }, gui)
+local SCHWARZ = Color3.new(0, 0, 0)
+local fenster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 3 }, rohr)
+neu("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, fenster)
+-- Seiten links und rechts vom quadratischen Fenster (füllen den Rest der Breite)
+for _, l in { true, false } do
+	neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(if l then 1 else 0, 0), Position = UDim2.new(if l then 0 else 1, 0, 0, 0), Size = UDim2.new(5, 0, 1, 0), ZIndex = 3 }, fenster)
 end
-neu("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 520, 0, 1) }, rohr)
-neu("Frame", { BackgroundColor3 = Color3.new(0, 0, 0), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 1, 1, 0) }, rohr)
+-- Rundung: Ring aus dicker Linie um das Fenster (UIStroke an einem kreisrunden, durchsichtigen Rahmen)
+local kreis: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.98, 0.98), ZIndex = 4 }, fenster)
+neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, kreis)
+neu("UIStroke", { Color = SCHWARZ, Thickness = 5, Transparency = 0.05 }, kreis)
+-- vier Eckstücke, die die Ecken des Quadrats außerhalb des Kreises abdunkeln (grob, aber ohne Bilddatei)
+for _, e in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } } do
+	local ecke = neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(e[1], e[2]), Position = UDim2.fromScale(e[1], e[2]), Size = UDim2.fromScale(0.17, 0.17), BackgroundTransparency = 0.25, ZIndex = 3, Rotation = 0 }, fenster)
+	neu("UICorner", { CornerRadius = UDim.new(0, 0) }, ecke)
+end
+-- Fadenkreuz: feine Linien mit Lücke in der Mitte, Punkte als Entfernungsmarken
+for _, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
+	local lang = v[1] == 0
+	neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + v[1] * 0.25, 0.5 + v[2] * 0.25),
+		Size = if lang then UDim2.new(0, 2, 0.46, 0) else UDim2.new(0.46, 0, 0, 2), ZIndex = 5 }, fenster)
+	for k = 1, 4 do
+		neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + v[1] * k * 0.07, 0.5 + v[2] * k * 0.07), Size = UDim2.fromOffset(5, 5), ZIndex = 5 }, fenster)
+	end
+end
+neu("Frame", { BackgroundColor3 = Color3.fromRGB(255, 70, 50), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(3, 3), ZIndex = 6 }, fenster)
+-- Zielen: t = wie weit die Waffe oben ist (0 … 1); Fernrohr = Sichtfenster; sonst blendet sich das Fadenkreuz aus, der Punkt des Visiers zeigt das Ziel
+function G.zielen(t: number, fernrohr: boolean)
+	rohr.Visible = fernrohr
+	kreuz.Visible = not fernrohr and t < 0.3
+end
 function G.zielfernrohr(an: boolean)
-	rohr.Visible = an
-	kreuz.Visible = not an
+	G.zielen(if an then 1 else 0, an)
 end
 
 -- Punktetafel (Tab)
@@ -339,6 +397,7 @@ local menu: Frame = neu("Frame", { Name = "Menue", BackgroundColor3 = BG, Backgr
 neu("UISizeConstraint", { MaxSize = Vector2.new(860, 560) }, menu)
 rund(menu, 12)
 neu("UIStroke", { Color = GELB, Thickness = 2, Transparency = 0.4 }, menu)
+neu("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 160, 185)), Rotation = 90 }, menu)
 -- Unsichtbarer Knopf: Solange das Menü offen ist, gibt Roblox den Mauszeiger frei
 neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10, AutoButtonColor = false }, menu)
 local titel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 34), Text = "BLECHDUELL", TextSize = 28, Font = Enum.Font.FredokaOne, TextColor3 = GELB,
@@ -1210,6 +1269,7 @@ function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (
 	-- links von der Knopfspalte (MENÜ/BASIS sind 56 px breit bei -16), sonst liegen sie auf kleinen Bildschirmen über der Munition
 	muni.Position = UDim2.new(1, -88, 1, -250)
 	waffenName.Position = UDim2.new(1, -88, 1, -228)
+	muniKarte.Position = UDim2.new(1, -80, 1, -220)
 end
 
 function G.start()

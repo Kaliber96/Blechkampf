@@ -161,6 +161,10 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   - **Bezahlt wird nur mit Coins und Juwelen aus dem Spiel. Es gibt keinen Kauf mit echtem Geld (Robux).**
 - **54 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige)
 - Lobby-Halle zwischen den Matches (eigene Halle fern der Karten, aus Klötzen gebaut): Abstimmen durch Betreten eines Portals, sechs Geräte für die Menü-Reiter, Anzeigetafel; Bots drehen sich weich (AlignOrientation) und rechnen versetzt in vier Scheiben statt alle im selben Bild,
+- Roboter mit vielen Kleinteilen (rund 65 statt 25 Teile: Brustplatte mit Statuslichtern und Lüftung, Arme mit Ellbogen und Handgelenk, Schulterlichter, Gürtel mit Leuchtstreifen und Schnalle, Tornister mit Tanks und Düsen, Visierrahmen, Sockelflansch, Schwebelichter, Zweitantenne); bei mehr als 10 Figuren gleichzeitig lässt `schlicht` die feinsten Teile weg
+- Karten größer (Faktor 1,8, große Karten 1,6) mit festen Bauten: große Häuser (Satteldach, Giebel, Schornstein, Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe; in Technikwelten Flachdach mit Lüftern, Mast und Leuchtstreifen), kleine Häuser, Rundtürme und Winkelmauern – alle stehen in `m.parts`, Bots und Wegenetz kennen sie
+- Zielen über das Visier: jede Waffe ohne Fernrohr trägt ein Rotpunktvisier (Anhang `Ziel` liegt im Punkt), beim Zielen rückt die Waffe weich vor die Kamera, bis der Punkt genau in der Bildmitte liegt; Zoom je Waffenart, Scharfschützen- und Jagdgewehr mit rundem Fernrohr-Fenster
+- Anzeige in Glasoptik (Verlauf und feine Randlinie): Leben mit Herz und Vierteln, Munitionskarte mit Nachladebalken, obere Leiste, Knöpfe, Menü
 - Abstimmung über Spielart und Karte zwischen den Matches, Punktetafel, Ergebnis mit XP und Coins
 - Speichern des Fortschritts bei Roblox
 

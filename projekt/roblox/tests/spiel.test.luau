@@ -1742,6 +1742,28 @@ local function gefuehl(k: any)
 	taste(false, nil, M.Enum.KeyCode.C)
 	M.lauf(0.8)
 	pruefe("Aufstehen: Tempo, Hüfte und Kamera wieder normal", math.abs(hum.WalkSpeed - normal) < 0.01 and math.abs(hum.HipHeight - 1) < 0.03 and math.abs(hum.CameraOffset.Y) < 0.03, hum.WalkSpeed)
+	-- 2b) Zielen über das Visier: weicher Übergang, Visierpunkt genau in der Bildmitte, Zoom, Fadenkreuz weg
+	do
+		local cam: any = M.workspace.CurrentCamera
+		Waffe.zielt = true
+		M.lauf(0.1)
+		local mitten = Waffe.adsT
+		M.lauf(0.9)
+		local griff: any = Waffe.modell and Waffe.modell.PrimaryPart
+		local za: any = griff and griff:FindFirstChild("Ziel")
+		pruefe("Zielen: Übergang ist weich (nach 0,1 s noch nicht oben, nach 1 s ganz oben)", mitten > 0 and mitten < 0.95 and Waffe.adsT == 1, mitten .. " → " .. Waffe.adsT)
+		pruefe("Zielen: Waffe hat einen Anhang „Ziel“ (Rotpunkt)", za ~= nil and za:GetAttribute("Art") == 1)
+		if za then
+			local zw = griff.CFrame * za.Position
+			local d = zw - cam.CFrame.Position
+			local seit, hoch, vor = d:Dot(cam.CFrame.RightVector), d:Dot(cam.CFrame.UpVector), d:Dot(cam.CFrame.LookVector)
+			pruefe("Zielen: Visierpunkt liegt genau in der Bildmitte (Abweichung unter 2 cm)", math.abs(seit) < 0.02 and math.abs(hoch) < 0.02 and vor > 0.8 and vor < 1.6, string.format("%.3f / %.3f / %.2f", seit, hoch, vor))
+		end
+		pruefe("Zielen: Gewehr zoomt (Sichtfeld unter 60)", cam.FieldOfView < 60, cam.FieldOfView)
+		Waffe.zielt = false
+		M.lauf(0.9)
+		pruefe("Zielen: loslassen bringt die Waffe zurück an die Hüfte", Waffe.adsT == 0 and cam.FieldOfView > 65, Waffe.adsT .. " / " .. cam.FieldOfView)
+	end
 	-- 3) Sprinten und Rutschen
 	taste(true, nil, M.Enum.KeyCode.LeftShift)
 	M.lauf(0.2)

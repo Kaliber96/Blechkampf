@@ -348,8 +348,13 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		local fernrohr = false
 		if w then
 			local art = D.WAFFEN[Waffe.wi]
-			fernrohr = Waffe.zielt and art ~= nil and (art.m == "sniper" or art.m == "jagd")
-			local ziel = if not Waffe.zielt then SICHT elseif fernrohr then 24 else 58
+			-- Zielfernrohr-Bild erst, wenn die Waffe fast oben ist (weicher Übergang); sonst Blick über das Visier mit leichtem Zoom je Waffenart
+			fernrohr = Waffe.zielt and art ~= nil and (art.m == "sniper" or art.m == "jagd") and Waffe.adsT > 0.8
+			local zoom = 58
+			if art then
+				if art.m == "sniper" then zoom = 22 elseif art.m == "jagd" then zoom = 30 elseif art.m == "lmg" or art.m == "ak" or art.m == "m4" then zoom = 52 elseif art.m == "pistol" or art.m == "deagle" or art.m == "shotgun" then zoom = 60 end
+			end
+			local ziel = if not Waffe.zielt then SICHT else zoom
 			cam.FieldOfView += (ziel - cam.FieldOfView) * math.min(1, dt * 14)
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()
@@ -381,10 +386,11 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			local c2: any = c
 			Gui.figurZeit = os.clock()
 			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
+			Gui.ladezeit = w.reload
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
 		end
-		Gui.zielfernrohr(fernrohr and aktiv)
+		Gui.zielen(Waffe.adsT, fernrohr and aktiv)
 		Gui.leben(hum.Health, hum.MaxHealth)
 		UIS.MouseIconEnabled = Gui.menuOffen
 		Waffe.bild(dt, aktiv, not fernrohr)
