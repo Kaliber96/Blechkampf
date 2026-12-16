@@ -11812,6 +11812,40 @@ function W.setzen(daten: any)
 	local griff = m.PrimaryPart :: BasePart
 	griff.Anchored = true
 	griff.Transparency = 1
+	-- Hände und Unterarme des Roboters an der Waffe (nur Optik): rechte Hand am Griff, linke unter dem Lauf
+	local mu = griff:FindFirstChild("Muendung")
+	local vorn = if mu and mu:IsA("Attachment") then mu.Position.Z else -1.4
+	local function handteil(name: string, groesse: Vector3, cf: CFrame, farbe: Color3, material: Enum.Material?)
+		local t = Instance.new("Part")
+		t.Name = name
+		t.Size = groesse
+		t.Color = farbe
+		t.Material = material or Enum.Material.Metal
+		t.CanCollide = false
+		t.CanQuery = false
+		t.CanTouch = false
+		t.Massless = true
+		t.CastShadow = false
+		t.CFrame = griff.CFrame * cf
+		t.Parent = m
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = griff
+		w.Part1 = t
+		w.Parent = t
+	end
+	local handFarbe = Color3.fromRGB(58, 66, 82)
+	local manschette = Color3.fromRGB(255, 194, 58)
+	local function hand(prefix: string, pos: Vector3, rueck: Vector3)
+		handteil(prefix .. "Hand", Vector3.new(0.36, 0.42, 0.36), CFrame.new(pos), handFarbe)
+		handteil(prefix .. "Finger", Vector3.new(0.38, 0.14, 0.3), CFrame.new(pos + Vector3.new(0, -0.1, -0.2)), Color3.fromRGB(32, 36, 46))
+		-- Unterarm läuft nach hinten, außen und unten aus dem Bild
+		local ende = pos + rueck
+		local mitte = (pos + ende) / 2
+		handteil(prefix .. "Arm", Vector3.new(0.3, 0.3, (ende - pos).Magnitude), CFrame.lookAt(mitte, ende), handFarbe)
+		handteil(prefix .. "Manschette", Vector3.new(0.34, 0.34, 0.1), CFrame.lookAt(pos + (ende - pos).Unit * 0.3, ende), manschette, Enum.Material.Neon)
+	end
+	hand("R", Vector3.new(0.02, -0.12, 0.1), Vector3.new(0.5, -0.9, 1.7))
+	hand("L", Vector3.new(-0.02, 0.18, vorn * 0.5), Vector3.new(-0.7, -0.9, 1.9))
 	W.modell = m
 end
 
