@@ -255,8 +255,14 @@ local summeWert, summeBis, summeKrit, bannerNr = 0, 0, false, 0
 G.summeText = summe
 G.bannerText = banner
 
+local bannerAus: Tween? = nil
+local summeAus: Tween? = nil
 function G.banner(t: string, farbe: Color3?)
 	bannerNr += 1
+	if bannerAus then
+		bannerAus:Cancel()
+		bannerAus = nil
+	end
 	local nr = bannerNr
 	banner.Text = t
 	banner.TextColor3 = farbe or GELB
@@ -264,7 +270,10 @@ function G.banner(t: string, farbe: Color3?)
 	banner.TextSize = 32
 	TweenService:Create(banner, TweenInfo.new(0.18), { TextSize = 26 }):Play()
 	task.delay(1.1, function()
-		if nr == bannerNr then TweenService:Create(banner, TweenInfo.new(0.4), { TextTransparency = 1 }):Play() end
+		if nr == bannerNr then
+			bannerAus = TweenService:Create(banner, TweenInfo.new(0.4), { TextTransparency = 1 })
+			bannerAus:Play()
+		end
 	end)
 end
 
@@ -283,11 +292,18 @@ function G.treffer(e: any)
 	local bis = summeBis
 	summe.Text = tostring(math.floor(summeWert + 0.5)) .. (if summeKrit then "!" else "")
 	summe.TextColor3 = if summeKrit then GELB else WEISS
+	if summeAus then
+		summeAus:Cancel()
+		summeAus = nil
+	end
 	summe.TextTransparency = 0
 	summe.TextSize = 28
 	TweenService:Create(summe, TweenInfo.new(0.15), { TextSize = 22 }):Play()
 	task.delay(1.4, function()
-		if bis == summeBis then TweenService:Create(summe, TweenInfo.new(0.3), { TextTransparency = 1 }):Play() end
+		if bis == summeBis then
+			summeAus = TweenService:Create(summe, TweenInfo.new(0.3), { TextTransparency = 1 })
+			summeAus:Play()
+		end
 	end)
 	if e.kopf then G.banner("KOPFSCHUSS", GELB) end
 end
@@ -1110,7 +1126,7 @@ local function menuSchluessel(s: any, reiter: string): string
 		local my = s.rk.seiten[s.rk.team + 1]
 		for k, v in s.rk.warum do table.insert(t, k .. v) end
 		for i = 1, 4 do table.insert(t, my.bau[i].n .. ":" .. my.bau[i].lv) end
-		table.insert(t, tostring(my.rep) .. tostring(my.sh > 0) .. tostring(my.emp > 0))
+		table.insert(t, tostring(my.rep > 0) .. tostring(my.sh > 0) .. tostring(my.emp > 0))
 	end
 	table.sort(t)
 	return table.concat(t, "|")
@@ -1212,7 +1228,7 @@ function G.klWahl(liste: any, rest: number?)
 		wahlSchluessel = ""
 		return
 	end
-	wahl.Visible = true
+	wahl.Visible = not G.menuOffen -- das Menü liegt sonst unter dem Fähigkeiten-Fenster und lässt sich am Handy nicht schließen
 	wahlTitel.Text = "WÄHLE EINE FÄHIGKEIT  ·  noch " .. tostring(rest or 0) .. " s"
 	local schluessel = ""
 	for _, u in liste do schluessel ..= u.id .. "," end

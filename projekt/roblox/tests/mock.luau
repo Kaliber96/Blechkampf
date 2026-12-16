@@ -399,7 +399,7 @@ function METH.AddItem(_, i, t) M.task.delay(t or 1, function() if not rawget(i, 
 function METH.Create(_, ziel, _info, props)
 	return { Play = function()
 		for k, v in props do ziel[k] = v end
-	end }
+	end, Cancel = function() end }
 end
 M.renderSchritte = {}
 function METH.BindToRenderStep(_, name, _prio, f) M.renderSchritte[name] = f end
