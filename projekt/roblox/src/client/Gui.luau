@@ -427,6 +427,8 @@ end
 local function zeile(nr: number, hoehe: number?): Frame
 	local z: Frame = neu("Frame", { BackgroundColor3 = BG2, BackgroundTransparency = 0.2, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, hoehe or 52), LayoutOrder = nr, ZIndex = 12 }, inhalt)
 	rund(z, 6)
+	neu("UIStroke", { Color = WEISS, Thickness = 1, Transparency = 0.82, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, z)
+	neu("Frame", { BackgroundColor3 = GELB, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, -14), Position = UDim2.fromOffset(3, 7), ZIndex = 12 }, z)
 	return z
 end
 
@@ -1006,6 +1008,12 @@ zeichnen = function()
 	for id, b in reiterKnopf do
 		b.BackgroundColor3 = if id == G.reiter then GELB else BG2
 		b.TextColor3 = if id == G.reiter then BG else WEISS
+		local st = b:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = if id == G.reiter then WEISS else GRAU
+			st.Transparency = if id == G.reiter then 0.1 else 0.55
+			st.Thickness = if id == G.reiter then 2.2 else 1.4
+		end
 	end
 	local y = if letzteSeite == G.reiter then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter

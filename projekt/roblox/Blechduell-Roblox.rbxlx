@@ -340,6 +340,37 @@ function B.waffe(wi: number, akzent: Color3?): Model
 			local mb = teil(m, "Muendungsbremse", Vector3.new(0.22, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
 			schweissen(griff, mb, CFrame.new(0, 0.3 + f.H * 0.62, spitze + 0.11) * CFrame.Angles(0, math.pi / 2, 0))
 		end
+		-- noch mehr Kleinteile (nur Optik): Mündungszinken, Statuslicht, Wangenauflage, Trageöse, Fernrohr-Türmchen
+		local mh = 0.3 + f.H * 0.62
+		if f.Lf > 0.6 then
+			for _, w in { { 0.12, 0 }, { -0.12, 0 }, { 0, 0.12 }, { 0, -0.12 } } do
+				local zinke = teil(m, "Zinke", Vector3.new(0.05, 0.05, 0.12), DUNKEL)
+				schweissen(griff, zinke, CFrame.new(w[1], mh + w[2], spitze - 0.02))
+			end
+		end
+		if not f.neon then
+			local led = teil(m, "Statuslicht", Vector3.new(0.34, 0.04, 0.04), ak, Enum.Material.Neon)
+			schweissen(griff, led, CFrame.new(0, 0.3 + f.H * 0.88, zm + f.L * 0.38))
+			local knopf = teil(m, "Sicherung", Vector3.new(0.34, 0.05, 0.05), RILLE)
+			schweissen(griff, knopf, CFrame.new(0, 0.3 + f.H * 0.18, zm + f.L * 0.25))
+		end
+		if f.K and f.K > 0.5 then
+			local wange = teil(m, "Wange", Vector3.new(0.24, 0.07, f.K * 0.55), if f.holz then HOLZ else RILLE, if f.holz then Enum.Material.Wood else Enum.Material.Metal)
+			schweissen(griff, wange, CFrame.new(0, 0.3 + f.H * 0.4 + f.H * 0.45 + 0.03, 0.25 + f.K * 0.62))
+			local oese = teil(m, "Traegeoese", Vector3.new(0.06, 0.14, 0.06), STAHL)
+			schweissen(griff, oese, CFrame.new(0, 0.3 + f.H * 0.1, 0.25 + f.K - 0.05))
+		end
+		if f.Z then
+			local zb = 0.3 + f.H + 0.2
+			local turm1 = teil(m, "Turm", Vector3.new(0.08, 0.08, 0.08), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, turm1, CFrame.new(0, zb + 0.15, -f.L * 0.4) * CFrame.Angles(0, 0, math.pi / 2))
+			local turm2 = teil(m, "Turm", Vector3.new(0.08, 0.08, 0.08), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, turm2, CFrame.new(0.15, zb, -f.L * 0.4))
+			local glocke = teil(m, "Glocke", Vector3.new(0.16, 0.3, 0.3), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, glocke, CFrame.new(0, zb, -f.L * 0.4 - 0.38) * CFrame.Angles(0, math.pi / 2, 0))
+			local okular = teil(m, "Okular", Vector3.new(0.14, 0.26, 0.26), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, okular, CFrame.new(0, zb, -f.L * 0.4 + 0.45) * CFrame.Angles(0, math.pi / 2, 0))
+		end
 	end
 	if not fertig then
 		local a = Instance.new("Attachment")
@@ -9994,6 +10025,8 @@ end
 local function zeile(nr: number, hoehe: number?): Frame
 	local z: Frame = neu("Frame", { BackgroundColor3 = BG2, BackgroundTransparency = 0.2, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, hoehe or 52), LayoutOrder = nr, ZIndex = 12 }, inhalt)
 	rund(z, 6)
+	neu("UIStroke", { Color = WEISS, Thickness = 1, Transparency = 0.82, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, z)
+	neu("Frame", { BackgroundColor3 = GELB, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, -14), Position = UDim2.fromOffset(3, 7), ZIndex = 12 }, z)
 	return z
 end
 
@@ -10573,6 +10606,12 @@ zeichnen = function()
 	for id, b in reiterKnopf do
 		b.BackgroundColor3 = if id == G.reiter then GELB else BG2
 		b.TextColor3 = if id == G.reiter then BG else WEISS
+		local st = b:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = if id == G.reiter then WEISS else GRAU
+			st.Transparency = if id == G.reiter then 0.1 else 0.55
+			st.Thickness = if id == G.reiter then 2.2 else 1.4
+		end
 	end
 	local y = if letzteSeite == G.reiter then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter
@@ -11380,6 +11419,8 @@ W.laedt = false
 W.zielt = false
 W.adsT = 0 -- 0 Hüfte … 1 Visier
 W.fern = false -- gehaltene Waffe hat ein Zielfernrohr
+local fernWeg = false
+local fernModell: Model? = nil
 W.feuert = false
 W.modell = nil :: Model?
 W.rueckstoss = 0
@@ -11875,6 +11916,15 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 			local zp = if za and za:IsA("Attachment") then za.Position else Vector3.new(0, 0.45, 0)
 			local abstand = if W.fern then 1.0 else 1.25
 			pose = huefte:Lerp(CFrame.new(0, 0, -abstand) * CFrame.new(-zp), t)
+		end
+		-- Durchs Fernrohr: die Waffe selbst wird unsichtbar (sonst steht ihr Hinterteil mitten im Bild)
+		local weg = W.fern and t > 0.85
+		if weg ~= fernWeg or fernModell ~= m then
+			fernWeg = weg
+			fernModell = m
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then d.LocalTransparencyModifier = if weg then 1 else 0 end
+			end
 		end
 		local rs = W.rueckstoss * (1 - 0.45 * t)
 		m:PivotTo(cam.CFrame * pose * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, rs * 0.28) * CFrame.Angles(rs * 0.14, 0, 0) * runter)

@@ -23,6 +23,8 @@ W.laedt = false
 W.zielt = false
 W.adsT = 0 -- 0 Hüfte … 1 Visier
 W.fern = false -- gehaltene Waffe hat ein Zielfernrohr
+local fernWeg = false
+local fernModell: Model? = nil
 W.feuert = false
 W.modell = nil :: Model?
 W.rueckstoss = 0
@@ -518,6 +520,15 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 			local zp = if za and za:IsA("Attachment") then za.Position else Vector3.new(0, 0.45, 0)
 			local abstand = if W.fern then 1.0 else 1.25
 			pose = huefte:Lerp(CFrame.new(0, 0, -abstand) * CFrame.new(-zp), t)
+		end
+		-- Durchs Fernrohr: die Waffe selbst wird unsichtbar (sonst steht ihr Hinterteil mitten im Bild)
+		local weg = W.fern and t > 0.85
+		if weg ~= fernWeg or fernModell ~= m then
+			fernWeg = weg
+			fernModell = m
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then d.LocalTransparencyModifier = if weg then 1 else 0 end
+			end
 		end
 		local rs = W.rueckstoss * (1 - 0.45 * t)
 		m:PivotTo(cam.CFrame * pose * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, rs * 0.28) * CFrame.Angles(rs * 0.14, 0, 0) * runter)
