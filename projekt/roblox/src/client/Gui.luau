@@ -207,6 +207,7 @@ function G.abschuss(e: any)
 	local z: TextLabel = neu("TextLabel", { BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, RichText = true,
 		Text = "  " .. t .. "  ", TextSize = 15, Font = FETT, TextColor3 = WEISS, LayoutOrder = feedNr }, feed)
 	rund(z, 5)
+	neu("UIStroke", { Color = if e.taeter and e.kopf then GELB else WEISS, Thickness = 1.2, Transparency = if e.kopf then 0.35 else 0.78, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, z)
 	task.delay(5, function() z:Destroy() end)
 	local kinder = feed:GetChildren()
 	if #kinder > 7 then

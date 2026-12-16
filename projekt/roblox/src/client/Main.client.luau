@@ -396,6 +396,12 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		Gui.leben(hum.Health, hum.MaxHealth)
 		UIS.MouseIconEnabled = Gui.menuOffen
 		Waffe.bild(dt, aktiv, not fernrohr)
+		-- Durchs Fernrohr: leichtes Atmen, damit das Bild nicht wie festgeschraubt wirkt (Ducken beruhigt)
+		if fernrohr then
+			local zeit = os.clock()
+			local ruhig = if ducken then 0.4 else 1
+			cam.CFrame *= CFrame.Angles(math.sin(zeit * 1.7) * 0.0011 * ruhig, math.sin(zeit * 1.1) * 0.0015 * ruhig, 0)
+		end
 		-- Rückstoß: kurzer Ruck der Kamera nach oben, klingt von selbst ab
 		if Waffe.kick > 0.0005 then
 			cam.CFrame *= CFrame.Angles(Waffe.kick, 0, 0)
