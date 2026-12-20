@@ -180,7 +180,14 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	elseif art == "explosion" then
 		Waffe.explosion(e.pos, e.r)
 	elseif art == "wort" then
-		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, tostring(e.t), e.farbe) end
+		if typeof(e.pos) == "Vector3" then
+			Waffe.wort(e.pos, tostring(e.t), e.farbe)
+			-- Nur dieser eine Ton ist hier erlaubt. Ein zerspringendes Schild klingt von seiner Stelle (das hören alle in der Nähe);
+			-- prallt der eigene Treffer am Startschutz ab, hört es nur der Schütze – auf jede Entfernung.
+			if e.ton == "schild" then
+				if e.fern == true then Waffe.ton("schild", 1, 0.5, e.pos, Waffe.SCHILD_WEIT) else Waffe.ton("schild", 1.25, 0.45) end
+			end
+		end
 	elseif art == "granate" then
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.granate(e.von, e.nach, tonumber(e.sek) or 1) end
 	elseif art == "blitz" then

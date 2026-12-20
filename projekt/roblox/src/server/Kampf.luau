@@ -97,8 +97,8 @@ local function feuerF(k: any): number
 end
 
 -- Schwebender Text über einer Stelle (Ausgewichen, Schild, Phönix, Gelähmt)
-local function wort(pos: Vector3?, t: string, farbe: Color3)
-	if pos then Effekt:FireAllClients("wort", { pos = pos, t = t, farbe = farbe }) end
+local function wort(pos: Vector3?, t: string, farbe: Color3, ton: string?)
+	if pos then Effekt:FireAllClients("wort", { pos = pos, t = t, farbe = farbe, ton = ton, fern = ton ~= nil }) end
 end
 
 -- Klassik: alle tragen den Blaster, die Werte kommen aus den gewählten Fähigkeiten
@@ -327,7 +327,17 @@ end
 -- fest = kein Ausweichen (Kettenblitz)
 function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vector3?, o: any?)
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
-	if os.clock() < ziel.schutzBis then return end
+	if os.clock() < ziel.schutzBis then
+		-- Der Schütze sieht und hört, dass sein Treffer am Startschutz abprallt – sonst wirkt es, als zähle der Treffer grundlos nicht.
+		-- Höchstens zweimal je Sekunde und Ziel (Schrot und Dauerfeuer melden sonst jede Kugel).
+		local jetzt0 = os.clock()
+		if von and von.spieler and K.feind(von, ziel) and not (o and o.neben) and jetzt0 >= (ziel.schutzWort or 0) then
+			ziel.schutzWort = jetzt0 + 0.5
+			local ort0 = pos or (ziel.wurzel and ziel.wurzel.Position)
+			if ort0 then Effekt:FireClient(von.spieler, "wort", { pos = ort0, t = "Geschützt", farbe = Color3.fromRGB(127, 231, 255), ton = "schild" }) end
+		end
+		return
+	end
 	if von and not K.feind(von, ziel) then return end
 	local opt: any = o or {}
 	local jetzt = os.clock()
@@ -347,7 +357,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 				ziel.schildDa = false
 				ziel.schildSalve = opt.salve
 				ziel.schildAb = jetzt + math.max(2.5, 6.5 - 1.5 * (zp.shield - 1))
-				wort(ort, "Schild", Color3.fromRGB(127, 231, 255))
+				wort(ort, "Schild", Color3.fromRGB(127, 231, 255), "schild")
 				return
 			end
 		end

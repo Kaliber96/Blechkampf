@@ -1025,6 +1025,27 @@ do
 		pruefe("Einschlag: nah (9 Studs) klingt er von seiner Stelle, fern (55 Studs) nicht, bei Schrot nur einer, mit Schalldämpfer hört man nur ihn",
 			z1 == 1 and ort1E and z2 == 0 and z3 == 1 and z4 == 1 and n4 == "einschlag", z1 .. " / " .. z2 .. " / " .. z3 .. " / " .. z4 .. "  (" .. n1 .. " | " .. n2 .. " | " .. n4 .. ")")
 	end
+	-- Schild-Ton: Ein zerspringendes Schild klingt von seiner Stelle (nah ja, außer Hörweite nein), der eigene Treffer am Startschutz überall; andere Töne löst die Meldung nie aus
+	do
+		local camPos = workspace.CurrentCamera.CFrame.Position
+		M.lauf(1.7)
+		local function wortTon(e: any): (number, number)
+			table.clear(M.gespielt)
+			Effekt.OnClientEvent:Fire("wort", e)
+			local schild = 0
+			for _, g in M.gespielt do
+				if g.name == "schild" then schild += 1 end
+			end
+			return schild, #M.gespielt
+		end
+		local nahS = wortTon({ pos = camPos + M.Vector3.new(20, 0, 0), t = "Schild", ton = "schild", fern = true })
+		local fernS = wortTon({ pos = camPos + M.Vector3.new(150, 0, 0), t = "Schild", ton = "schild", fern = true })
+		local eigenS = wortTon({ pos = camPos + M.Vector3.new(150, 0, 0), t = "Geschützt", ton = "schild" })
+		local _, fremdS = wortTon({ pos = camPos + M.Vector3.new(5, 0, 0), t = "Ausgewichen", ton = "knall" })
+		local _, ohneS = wortTon({ pos = camPos + M.Vector3.new(5, 0, 0), t = "Ausgewichen" })
+		pruefe("Schild-Ton: Schild eines anderen nah (20 Studs) ja, fern (150) nein; eigener Treffer am Startschutz auch auf 150 Studs; kein anderer Ton über diese Meldung",
+			nahS == 1 and fernS == 0 and eigenS == 1 and fremdS == 0 and ohneS == 0, nahS .. " / " .. fernS .. " / " .. eigenS .. " / " .. fremdS .. " / " .. ohneS)
+	end
 	-- Schrot: acht Treffermeldungen im selben Augenblick klingen wie eine (die Summe zählt alle), ein Kopftreffer darunter kommt trotzdem durch
 	M.lauf(0.1)
 	local schrot = tonBei(function()
@@ -1979,6 +2000,41 @@ local function gefuehl(k: any)
 	Kampf.schaden(k, 30, feind, false)
 	pruefe("Startschutz: Treffer zählen nicht", k.hp == hp, k.hp)
 	pruefe("Startschutz: Anzeige beim Spieler", string.find(Gui.zustandText.Text, "STARTSCHUTZ", 1, true) ~= nil, Gui.zustandText.Text)
+	-- Treffer auf einen geschützten Gegner: kein Schaden, aber der Schütze sieht „Geschützt“ und hört das Schild – einmal, nicht je Kugel
+	do
+		-- Die Liste der gespielten Töne hier nie leeren: Am Ende prüft der Test, welche Töne in allen Matches zu hören waren
+		local function schildToene(f: () -> ()): number
+			local ab = #M.gespielt
+			f()
+			local zahl = 0
+			for nr = ab + 1, #M.gespielt do
+				if M.gespielt[nr].name == "schild" then zahl += 1 end
+			end
+			return zahl
+		end
+		local andererBot: any = nil
+		for _, f in Kampf.liste do
+			if f ~= k and f ~= feind and f.lebt and Kampf.feind(f, feind) then andererBot = f break end
+		end
+		local hpF = feind.hp
+		feind.schutzBis, feind.schutzWort = M.jetzt() + 5, nil
+		local ortF = feind.wurzel.Position
+		local acht = schildToene(function()
+			for _ = 1, 8 do Kampf.schaden(feind, 10, k, false, ortF) end
+		end)
+		M.lauf(0.6)
+		feind.schutzBis = M.jetzt() + 5
+		local spaeter = schildToene(function() Kampf.schaden(feind, 10, k, false, ortF) end)
+		M.lauf(0.6)
+		feind.schutzBis = M.jetzt() + 5
+		local fremd = schildToene(function()
+			if andererBot then Kampf.schaden(feind, 10, andererBot, false, ortF) end
+			Kampf.schaden(feind, 10, k, false, ortF, { neben = true })
+		end)
+		pruefe("Startschutz: Treffer auf einen geschützten Gegner – kein Schaden, der Schütze sieht und hört es einmal (nicht je Kugel), fremde Schüsse melden nichts",
+			feind.hp == hpF and acht == 1 and spaeter == 1 and fremd == 0, "Leben " .. feind.hp .. "/" .. hpF .. ", Töne " .. acht .. " / " .. spaeter .. " / " .. fremd .. (if andererBot then "" else " (kein zweiter Bot)"))
+		feind.schutzBis, feind.schutzWort = 0, nil
+	end
 	M.lauf(1.7)
 	pruefe("Startschutz: nach 1,6 s ist das Schild weg", k.figur == nil or k.figur:FindFirstChild("Startschutz") == nil)
 	-- wer schießt, verliert den Schutz sofort

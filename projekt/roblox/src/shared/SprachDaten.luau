@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 280 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 281 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -306,6 +306,7 @@ M.EN = {
 	["Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen."] = "Nothing is ready right now. Play matches and complete quests to move up.",
 	["Gesamtlevel "] = "Total level ",
 	["Geschenk"] = "Gift",
+	["Geschützt"] = "Protected",
 	["Geschützturm"] = "Turret",
 	["Gewinne"] = "Win",
 	["Gewinne 10 Matches"] = "Win 10 matches",

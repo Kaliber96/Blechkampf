@@ -2955,7 +2955,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 280 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 281 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3261,6 +3261,7 @@ M.EN = {
 	["Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen."] = "Nothing is ready right now. Play matches and complete quests to move up.",
 	["Gesamtlevel "] = "Total level ",
 	["Geschenk"] = "Gift",
+	["Geschützt"] = "Protected",
 	["Geschützturm"] = "Turret",
 	["Gewinne"] = "Win",
 	["Gewinne 10 Matches"] = "Win 10 matches",
@@ -4122,8 +4123,8 @@ local function feuerF(k: any): number
 end
 
 -- Schwebender Text über einer Stelle (Ausgewichen, Schild, Phönix, Gelähmt)
-local function wort(pos: Vector3?, t: string, farbe: Color3)
-	if pos then Effekt:FireAllClients("wort", { pos = pos, t = t, farbe = farbe }) end
+local function wort(pos: Vector3?, t: string, farbe: Color3, ton: string?)
+	if pos then Effekt:FireAllClients("wort", { pos = pos, t = t, farbe = farbe, ton = ton, fern = ton ~= nil }) end
 end
 
 -- Klassik: alle tragen den Blaster, die Werte kommen aus den gewählten Fähigkeiten
@@ -4352,7 +4353,17 @@ end
 -- fest = kein Ausweichen (Kettenblitz)
 function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vector3?, o: any?)
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
-	if os.clock() < ziel.schutzBis then return end
+	if os.clock() < ziel.schutzBis then
+		-- Der Schütze sieht und hört, dass sein Treffer am Startschutz abprallt – sonst wirkt es, als zähle der Treffer grundlos nicht.
+		-- Höchstens zweimal je Sekunde und Ziel (Schrot und Dauerfeuer melden sonst jede Kugel).
+		local jetzt0 = os.clock()
+		if von and von.spieler and K.feind(von, ziel) and not (o and o.neben) and jetzt0 >= (ziel.schutzWort or 0) then
+			ziel.schutzWort = jetzt0 + 0.5
+			local ort0 = pos or (ziel.wurzel and ziel.wurzel.Position)
+			if ort0 then Effekt:FireClient(von.spieler, "wort", { pos = ort0, t = "Geschützt", farbe = Color3.fromRGB(127, 231, 255), ton = "schild" }) end
+		end
+		return
+	end
 	if von and not K.feind(von, ziel) then return end
 	local opt: any = o or {}
 	local jetzt = os.clock()
@@ -4372,7 +4383,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 				ziel.schildDa = false
 				ziel.schildSalve = opt.salve
 				ziel.schildAb = jetzt + math.max(2.5, 6.5 - 1.5 * (zp.shield - 1))
-				wort(ort, "Schild", Color3.fromRGB(127, 231, 255))
+				wort(ort, "Schild", Color3.fromRGB(127, 231, 255), "schild")
 				return
 			end
 		end
@@ -12345,7 +12356,14 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	elseif art == "explosion" then
 		Waffe.explosion(e.pos, e.r)
 	elseif art == "wort" then
-		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, tostring(e.t), e.farbe) end
+		if typeof(e.pos) == "Vector3" then
+			Waffe.wort(e.pos, tostring(e.t), e.farbe)
+			-- Nur dieser eine Ton ist hier erlaubt. Ein zerspringendes Schild klingt von seiner Stelle (das hören alle in der Nähe);
+			-- prallt der eigene Treffer am Startschutz ab, hört es nur der Schütze – auf jede Entfernung.
+			if e.ton == "schild" then
+				if e.fern == true then Waffe.ton("schild", 1, 0.5, e.pos, Waffe.SCHILD_WEIT) else Waffe.ton("schild", 1.25, 0.45) end
+			end
+		end
 	elseif art == "granate" then
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.granate(e.von, e.nach, tonumber(e.sek) or 1) end
 	elseif art == "blitz" then
@@ -12835,6 +12853,7 @@ local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {
 -- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
 W.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
 W.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
+W.SCHILD_WEIT = 100 -- so weit hört man das Schild eines anderen zerspringen
 local tonKlotz: Part? = nil
 local function tonAnker(): Attachment
 	local k = tonKlotz

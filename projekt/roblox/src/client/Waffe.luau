@@ -95,6 +95,7 @@ local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {
 -- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
 W.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
 W.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
+W.SCHILD_WEIT = 100 -- so weit hört man das Schild eines anderen zerspringen
 local tonKlotz: Part? = nil
 local function tonAnker(): Attachment
 	local k = tonKlotz
