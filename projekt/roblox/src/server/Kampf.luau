@@ -820,9 +820,32 @@ local function botDenken(k: any)
 			lauf = if abstand > wunschAbstand and w.Magnitude > 0.1 then w.Unit else -quer
 			ki.seite = -ki.seite
 		end
+		-- Nicht hinter die Deckung zurücklaufen: Sah der Bot den Gegner eben noch nicht (Sichtkante an einer Mauer), pendelte er sonst
+		-- auf der Stelle – ausweichen, Sicht weg, zurücklaufen, Sicht da, ausweichen … Zwei Regeln dagegen:
+		-- 1. Kurz nach dem Wiedersehen (2,5 s) läuft er weiter auf den Gegner zu statt zur Seite.
+		-- 2. Er macht keinen Schritt, nach dem er den Gegner nicht mehr sähe (solange der in Schussweite ist): erst die andere Seite, sonst stehen bleiben.
+		local augeZiel = auge(ziel)
+		local nachlauf = jetzt - (ki.blickWeg or -99) < 2.5
+		if nachlauf then
+			local w = wegZu(k, ziel.wurzel.Position)
+			w = Vector3.new(w.X, 0, w.Z)
+			lauf = if abstand > 8 and w.Magnitude > 0.1 then w.Unit else Vector3.zero
+		end
+		-- Regel 2 gilt auch für das Nachlaufen: Führt der Weg zum Gegner gleich wieder hinter eine Mauer, bleibt der Bot stehen und schießt.
+		if abstand <= k.werte.reichweite and lauf.Magnitude > 0.05
+			and not (sicht(auge(k) + lauf.Unit * 1.2, augeZiel) and sicht(auge(k) + lauf.Unit * 3.5, augeZiel)) then
+			if not nachlauf and Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position - quer * 3.5)
+				and sicht(auge(k) - quer * 1.2, augeZiel) and sicht(auge(k) - quer * 3.5, augeZiel) then
+				lauf = -quer
+				ki.seite = -ki.seite
+			else
+				lauf = Vector3.zero
+			end
+		end
 		steuern(k, lauf, 3.5)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
 	else
+		if ki.ziel then ki.blickWeg = jetzt end -- eben noch gesehen: merken, wann die Sicht abriss
 		ki.ziel = nil
 		local plan: any = K.botPlan(k)
 		if plan and plan.ziel then
@@ -841,23 +864,42 @@ local function botDenken(k: any)
 			return
 		end
 		if k.ammo < k.werte.mag * 0.4 and k.ladenBis == 0 then K.nachladen(k) end
-		if plan and plan.wp then
-			ki.wp = plan.wp
+		-- Riss die Sicht eben erst ab (2 s), läuft der Bot dem Gegner nach, statt sofort zu seinem alten Vorhaben umzukehren –
+		-- sonst pendelt er an der Sichtkante: Gegner gesehen, hin, Sicht weg, zurück, wieder gesehen …
+		local nach = ki.zuletzt ~= nil and jetzt - (ki.blickWeg or -99) < 2 and (ki.zuletzt - k.wurzel.Position).Magnitude > 5
+			and Karten.erreichbar(ki.zuletzt.X, ki.zuletzt.Z)
+		local hatPlan = false
+		if plan and plan.wp and not (nach and not plan.eilig) then
+			hatPlan = true
+			-- Ein neuer Plan mit ganz anderem Ziel gilt erst, wenn der alte 1,2 s alt ist (außer es eilt: raus aus dem Feuer).
+			-- Sonst kippt der Bot an einer Entfernungs-Grenze bei jedem Denkschritt um und läuft auf der Stelle hin und her.
+			local neu: Vector3 = plan.wp
+			if not plan.eilig and ki.planWp and jetzt < (ki.planBis or 0) and (neu - ki.planWp).Magnitude > 10 then
+				neu = ki.planWp
+			elseif not ki.planWp or (neu - ki.planWp).Magnitude > 10 then
+				ki.planBis = jetzt + 1.2
+			end
+			ki.planWp = neu
+			ki.wp = neu
 			ki.wpBis = jetzt + 7
 			ki.zuletzt = nil
 		end
-		if ki.zuletzt and (ki.zuletzt - k.wurzel.Position).Magnitude > 5 and jetzt - ki.gesehen < 6 then
+		if nach or (ki.zuletzt and (ki.zuletzt - k.wurzel.Position).Magnitude > 5 and jetzt - ki.gesehen < 6 and Karten.erreichbar(ki.zuletzt.X, ki.zuletzt.Z)) then
 			ki.wp = ki.zuletzt
-		elseif not ki.wp or jetzt > ki.wpBis or (ki.wp - k.wurzel.Position).Magnitude < 5 then
+		elseif not hatPlan and (not ki.wp or jetzt > ki.wpBis or (ki.wp - k.wurzel.Position).Magnitude < 5) then
+			-- (Mit einem Vorhaben – Schrott holen, Basis verteidigen – läuft der Bot bis ans Ziel. Früher suchte er sich 5 Studs davor
+			-- ein neues Streifziel, das Vorhaben holte ihn im nächsten Denkschritt zurück: Er zappelte kurz vor dem Schrotthaufen.)
 			local f = naechsterFeind(k, false)
-			-- Meist Richtung nächster Gegner laufen (sonst stehen Bots auf großen Karten lange herum), manchmal frei streifen
-			ki.wp = if f and math.random() < 0.7 then f.wurzel.Position else Karten.startpunkt()
+			-- Meist Richtung nächster Gegner laufen (sonst stehen Bots auf großen Karten lange herum), manchmal frei streifen.
+			-- Steht der Gegner dort, wo kein Weg hinführt (abgeschlossene Ecke), dann lieber streifen als an der Mauer davor hin und her laufen.
+			ki.wp = if f and math.random() < 0.7 and Karten.erreichbar(f.wurzel.Position.X, f.wurzel.Position.Z) then f.wurzel.Position else Karten.startpunkt()
 			ki.wpBis = jetzt + 7
 			ki.zuletzt = nil
 		end
 		local hin = wegZu(k, ki.wp)
 		local flach = Vector3.new(hin.X, 0, hin.Z)
 		if flach.Magnitude > 0.1 then drehen(k, flach) end
+		if hatPlan and flach.Magnitude < 1.2 then flach = Vector3.zero end -- am Ziel des Vorhabens: stehen bleiben statt darüber hinauszulaufen
 		steuern(k, flach, flach.Magnitude)
 	end
 end

@@ -10,17 +10,19 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 20.12. Ein Prüfer, der die Begründung nicht kennt, findet anderes als die eigenen Tests (Töne, Lichter, Schrot-Treffer; beim Spielstand: Server schließt zu früh, verspätetes Überschreiben). Ihn schon starten, während die eigenen Läufe noch rechnen.
 - 20.12. Erst messen, dann bauen: Die Zeilen „Messung“ im Ablauf-Test zeigten, dass die Roboter beim Wiederkommen den Großteil der neuen Teile ausmachen – so groß wie ein normaler Roblox-Neustart der Figur. Umbau gespart.
 - 20.12. Effekte, die oft kommen (Funken, Zahlen, Töne, Explosionen), aus einem Vorrat nehmen statt neu bauen – und eine Prüfung dazu schreiben.
+- 20.12. Kleine Werkbank statt großer Lauf: Ein einzelner Bot an den bekannten Hänge-Stellen antwortet in Sekunden, der große Lauf erst nach 10 Minuten. Die Spur (`FEST_SPUR=1`) zeigte die echte Ursache: Häuser ohne Tür.
 
 ## Das war ein Fehler
 
 - 20.12. Einen seltenen roten Lauf beim Schummel-Schutz als „Eigenheit der Nachbildung“ abgetan. Es war ein echter Fehler. Früher merken: jeden roten Lauf mit seinem Startwert wiederholen, bevor es weitergeht.
 - 20.12. Eine Prüfung, die über die Zeit misst (Weg, Tempo), lief nach einer Pause mit dem alten Stand weiter. Bei allem, was Zeit oder Weg misst: Was passiert, wenn es eine Weile ruht?
 - 20.12. Beim Bündeln von Treffer-Tönen ging der Kopfschuss-Ton verloren. Wer etwas drosselt, lässt das Wichtigste (Abschuss, Kopfschuss) immer durch.
-- 20.12. Grenzen in Prüfungen zu knapp gewählt (Startplatz 16 statt 18 Studs): Bei Zufall mit Abstand zur Grenze prüfen.
+- 20.12. Grenzen in Prüfungen zu knapp gewählt (Startplatz 16 statt 18 Studs, Pause vor dem Match nur 0,1 s Luft): Bei Zufall und Zeit mit Abstand zur Grenze prüfen.
 - 20.12. Eine Prüfung schlug fehl, weil Bots in der Schusslinie standen – ein Fehler der Prüfung, nicht des Spiels. Vor dem Beheben mit Ausgaben nachsehen, wer von beiden schuld ist.
-- 20.12. Neue Prüfungen in der Pause vor dem ersten Match verbrauchen Spielzeit: Die Pause hatte nur 0,1 s Luft. Zeitrahmen im Test mit Abstand wählen (jetzt 45 s).
 - 20.12. Meine neue Prüfung schickte 40 Anfragen auf einmal und leerte den Schutz vor Anfrage-Fluten – eine ganz andere Prüfung wurde später rot. Viele Anfragen im Test direkt beim Server aufrufen (`Spielstand.aktion`), nicht über die Leitung.
 - 20.12. Ein Startwert spielt nur denselben Lauf ab, solange die Prüfungen gleich sind. Nach jeder Änderung am Test neue Startwerte jagen, alte Zahlen nicht vergleichen.
+- 20.12. Erste Vermutung (Bots pendeln am Mauer-Rand) gebaut, bevor sie gemessen war – sie war falsch, eine halbe Stunde weg. Vermutung zuerst an der Werkbank nachstellen; was nicht nachweislich hilft, wieder ausbauen.
+- 20.12. Ändert sich das Verhalten der Bots, werden Prüfungen rot, die heimlich vom Zufall abhingen (stur geradeaus rennen, auf 40 Schritt tief zielen). Die Prüfung stellt ihre Voraussetzung selbst her und schreibt sie ins Ergebnis („Fahrt beim Ducken 21,1“).
 - 20.12. Der lokale Merker `origin/v22` ist veraltet. Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
 - 20.12. Nur 4 Rechenkerne: mehr als 4 Läufe gleichzeitig bringen nichts und sprengen die 10-Minuten-Grenze eines Befehls.
 

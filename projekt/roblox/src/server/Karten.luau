@@ -268,6 +268,57 @@ local function netzBauen(m: any)
 	K.netz = { nx = nx, nz = nz, zu = zu, hind = hind, w = m.w, h = m.h, felder = {} :: { [number]: any }, zahl = 0 }
 end
 
+-- Hauptgebiet: das größte zusammenhängende Stück freier Felder. Manche Karten haben abgeschlossene Ecken (ein Haus ohne Tür, in das
+-- man nur durchs Fenster springt): Wer dort als Bot startet, findet nie heraus und läuft an der Wand hin und her. Startpunkte,
+-- Streifziele und Fundstellen liegen deshalb nur im Hauptgebiet. Wird beim ersten Gebrauch gerechnet und gilt, bis sich das Netz ändert.
+local function hauptgebiet(n: any): { boolean }
+	if n.haupt then return n.haupt end
+	local nx: number, nz: number, zu: { boolean } = n.nx, n.nz, n.zu
+	local marke: { number } = table.create(nx * nz, 0)
+	local schlange: { number } = table.create(256, 0)
+	local bestNr, bestZahl, nr = 0, 0, 0
+	for start = 1, nx * nz do
+		if not zu[start] and marke[start] == 0 then
+			nr += 1
+			marke[start] = nr
+			schlange[1] = start
+			local kopf, ende = 1, 1
+			while kopf <= ende do
+				local c = schlange[kopf]
+				kopf += 1
+				local ix = (c - 1) % nx
+				if ix > 0 and marke[c - 1] == 0 and not zu[c - 1] then
+					marke[c - 1] = nr
+					ende += 1
+					schlange[ende] = c - 1
+				end
+				if ix < nx - 1 and marke[c + 1] == 0 and not zu[c + 1] then
+					marke[c + 1] = nr
+					ende += 1
+					schlange[ende] = c + 1
+				end
+				if c > nx and marke[c - nx] == 0 and not zu[c - nx] then
+					marke[c - nx] = nr
+					ende += 1
+					schlange[ende] = c - nx
+				end
+				if c <= nx * (nz - 1) and marke[c + nx] == 0 and not zu[c + nx] then
+					marke[c + nx] = nr
+					ende += 1
+					schlange[ende] = c + nx
+				end
+			end
+			if ende > bestZahl then bestNr, bestZahl = nr, ende end
+		end
+	end
+	local haupt: { boolean } = table.create(nx * nz, false)
+	for c = 1, nx * nz do
+		if marke[c] == bestNr and bestNr > 0 then haupt[c] = true end
+	end
+	n.haupt = haupt
+	return haupt
+end
+
 -- Feld-Nummer zu einem Punkt (Kartenmitte = 0/0); liegt der Punkt in einem Hindernis, das nächste freie Feld im Umkreis
 local function feldNr(n: any, pos: Vector3): number?
 	local ix = math.clamp(math.floor((pos.X + n.w / 2) / ZELLE), 0, n.nx - 1)
@@ -351,6 +402,7 @@ function K.sperren(x0: number, x1: number, z0: number, z1: number): any
 	local h = { x0 - RAND, x1 + RAND, z0 - RAND, z1 + RAND }
 	table.insert(n.hind, h)
 	n.felder, n.zahl = {}, 0
+	n.haupt = nil
 	return { zellen = zellen, h = h, netz = n }
 end
 
@@ -361,6 +413,17 @@ function K.freigeben(s: any)
 	local i = table.find(n.hind, s.h)
 	if i then table.remove(n.hind, i) end
 	n.felder, n.zahl = {}, 0
+	n.haupt = nil
+end
+
+-- Liegt der Punkt (Kartenmitte = 0/0) im Hauptgebiet der Karte – kommt ein Läufer von dort also überallhin?
+-- Ein Punkt in einem Hindernis zählt wie das nächste freie Feld daneben.
+function K.erreichbar(x: number, z: number): boolean
+	local n = K.netz
+	if not n then return true end
+	local c = feldNr(n, Vector3.new(x, 0, z))
+	if not c then return false end
+	return hauptgebiet(n)[c] == true
 end
 
 -- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben.
@@ -643,7 +706,8 @@ function K.frei(x: number, z: number, rand: number): boolean
 	for _, p in m.parts do
 		if p[5] < 6 and px > p[1] - rand and px < p[1] + p[3] + rand and pz > p[2] - rand and pz < p[2] + p[4] + rand then return false end
 	end
-	return true
+	-- nur, wo man auch wieder wegkommt (kein abgeschlossenes Haus)
+	return K.erreichbar(x, z)
 end
 
 -- Startpunkt: frei und möglichst weit weg von den Punkten in „meiden“. seite: 0 links, 1 rechts, nil überall

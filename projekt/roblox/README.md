@@ -264,8 +264,15 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **Ablauf-Test wiederholbar (20.12.):** `tests/spiel.sh` nennt in der ersten Zeile den Startwert des Zufalls; `SAAT=<Wert> sh tests/spiel.sh` spielt genau denselben Lauf noch einmal (Zeit und Zufall sind nachgestellt).
   Je Match steht eine Zeile „Messung“ im Protokoll (neue Teile und Nachrichten je Minute) – nur zur Auskunft, keine Prüfung.
 - **Bekannte Grenzen (aus der Durchsicht, nicht behoben):** Der Server glaubt dem Spieler Position, Lauftempo und Zielrichtung (kein Schutz gegen Zielhilfen oder Teleport; Schüsse prüfen nur Takt, Reichweite und Kopfhöhe).
-  Die Schrottpresse ohne Besitzer und Treffer-Meldungen an weit entfernte Turm-Besitzer sind nicht geprüft. Der Ablauf-Test „Bots und Zombies hängen kaum fest“ zählt zufällig zwischen 0 und etwa 20 Fälle
-  (Schwelle etwa 14) und schlug in rund jedem zehnten Lauf einmal an – eine feste Stelle, an der Bots dauerhaft hängen, wurde nicht gefunden (Großstadt-Südkante und Raketenfeld fielen auf).
+  Die Schrottpresse ohne Besitzer und Treffer-Meldungen an weit entfernte Turm-Besitzer sind nicht geprüft.
+- **Bots bleiben seltener hängen (20.12.):** Vier Ursachen gefunden und behoben. (1) Abgeschlossene Ecken: Auf Großstadt und Neon-Distrikt gibt es Häuser ohne Tür – wer dort startete,
+  fand nie heraus. `K.frei` in `src/server/Karten.luau` lässt nur noch Punkte im Hauptgebiet zu (größtes zusammenhängendes Stück freier Felder, `hauptgebiet`, `K.erreichbar`); das gilt für
+  Startpunkte, Randpunkte, Streifziele und Schrotthaufen. Bots laufen auch keinem Gegner nach, zu dem kein Weg führt. (2) Sichtkante: Ein Bot macht im Kampf keinen Schritt, nach dem er den Gegner
+  nicht mehr sähe, und läuft ihm 2 s nach, wenn die Sicht abreißt (`botDenken` in `src/server/Kampf.luau`). (3) Raketenkrieg: Ein ganz anderes Vorhaben gilt erst nach 1,2 s (außer Flucht aus dem Feuer),
+  Gefahr an der Basis und der gewählte Schrotthaufen bleiben kurz gültig (`botPlan` in `src/server/Raketen.luau`). (4) Mit einem Vorhaben läuft der Bot bis ans Ziel – früher suchte er sich 5 Studs
+  vor dem Schrotthaufen ein neues Streifziel und zappelte davor. Gemessen in der Nachbildung über je 8 Läufe: vorher 24 Hänge-Fälle in 17.704 Lauf-Sekunden, nach (1)–(3) 2 in 14.844, mit allen vier 1 in 12.946.
+  Neue Prüfung „Kein Start- oder Randpunkt liegt in einer abgeschlossenen Ecke“ (8.000 Punkte auf 20 Karten; alter Stand: 1–3 abgeschnitten). Ob man als Spieler in diese Häuser hineinkommt
+  (Fenster), ist nicht geprüft – Bots kommen nicht hinein. Mit `FEST_SPUR=1 sh tests/spiel.sh` schreibt der Test zu jedem hängenden Bot eine Spur (Ort, Richtung, Ziel) ins Protokoll.
 
 ## Was geprüft wurde – und was nicht
 

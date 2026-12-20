@@ -735,7 +735,7 @@ local function botPlan(k: any): any
 		if z.von ~= my.i and flach(hier, z.pos) < z.r + 2.5 then
 			local weg = Vector3.new(hier.X - z.pos.X, 0, hier.Z - z.pos.Z)
 			if weg.Magnitude < 0.1 then weg = Vector3.new(1, 0, 0) end
-			return { wp = z.pos + weg.Unit * (z.r + 7) }
+			return { wp = z.pos + weg.Unit * (z.r + 7), eilig = true }
 		end
 	end
 	-- Eindringlinge an der eigenen Basis gehen vor
@@ -747,12 +747,23 @@ local function botPlan(k: any): any
 			if d < gd then gefahr, gd = z, d end
 		end
 	end
-	if gefahr and (b.rolle == "def" or dHeim < 1500 * E) then return { wp = gefahr.wurzel.Position } end
-	-- Schrott in der Nähe einsammeln
-	local sc, sd = nil, (if b.rolle == "def" then 650 else 520) * E
-	for _, q in RK.haufen do
-		local d = flach(q.pos, hier)
-		if d < sd then sc, sd = q, d end
+	-- Entscheidungen an einer Entfernungs-Grenze bleiben kurz gültig. Sonst kippt der Plan mit jedem Schritt um, wenn der Weg zum neuen
+	-- Ziel erst einmal von ihm wegführt (um eine Mauer herum): Der Bot lief dann an der Grenze hin und her.
+	if gefahr and (b.rolle == "def" or dHeim < 1500 * E or jetzt < (b.gefahrBis or 0)) then
+		if dHeim < 1500 * E then b.gefahrBis = jetzt + 3 end
+		return { wp = gefahr.wurzel.Position }
+	end
+	-- Schrott in der Nähe einsammeln: Der einmal gewählte Haufen bleibt das Ziel, bis er weg ist oder deutlich zu weit (1,6-fache Grenze)
+	local grenze = (if b.rolle == "def" then 650 else 520) * E
+	local sc, sd = nil, grenze
+	if b.haufen and table.find(RK.haufen, b.haufen) and flach(b.haufen.pos, hier) < grenze * 1.6 then
+		sc = b.haufen
+	else
+		for _, q in RK.haufen do
+			local d = flach(q.pos, hier)
+			if d < sd then sc, sd = q, d end
+		end
+		b.haufen = sc
 	end
 	if sc then return { wp = sc.pos } end
 	if b.rolle == "cap" then

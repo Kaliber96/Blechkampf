@@ -9,6 +9,8 @@ S=${SAAT:-$(od -An -N3 -tu4 /dev/urandom | tr -d ' ')}
 cp tests/mock.luau "$T/mock.luau"
 {
   echo "math.randomseed($S)"
+  # FEST_SPUR=1: Bleibt ein Bot hängen, schreibt der Test seine nächsten 1,5 s mit (Ort, Laufrichtung, Wegpunkt)
+  if [ -n "$FEST_SPUR" ]; then echo "local FEST_SPUR = true"; else echo "local FEST_SPUR = false"; fi
   echo "print('Startwert des Zufalls: $S  (noch einmal genau so: SAAT=$S sh tests/spiel.sh)')"
   echo 'local M = require("./mock")'
   echo 'local MOD = {}'

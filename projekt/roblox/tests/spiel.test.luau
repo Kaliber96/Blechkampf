@@ -1970,19 +1970,38 @@ local function gefuehl(k: any)
 	feind = lebender() or feind -- der erste Gegner kann inzwischen ausgefallen sein
 	local weg = if feind.wurzel then Kampf.wegZu(k, feind.wurzel.Position) else M.Vector3.new(1, 0, 0)
 	local t1 = M.jetzt()
-	M.lauf(0.5, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	-- Wie ein Spieler um die Ecken lenken (jeden Schritt neu), nicht stur geradeaus: Sonst läuft die Figur gegen eine Mauer,
+	-- ist dort zu langsam – und wer nicht wirklich in Fahrt ist, rutscht nicht (so will es die Regel).
+	local function lenken()
+		if not (feind.lebt and feind.wurzel) then feind = lebender() or feind end
+		if feind.wurzel then
+			local w = Kampf.wegZu(k, feind.wurzel.Position)
+			if M.Vector3.new(w.X, 0, w.Z).Magnitude > 0.5 then weg = w end
+		end
+		hum:Move(M.Vector3.new(weg.X, 0, weg.Z))
+	end
+	local function fahrtJetzt(): number
+		return M.Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude
+	end
+	M.lauf(0.5, lenken)
+	local anlauf = 0
+	while fahrtJetzt() < normal * 1.3 * 0.97 and anlauf < 60 do
+		M.lauf(0.05, lenken)
+		anlauf += 1
+	end
+	local fahrt = fahrtJetzt()
 	taste(true, nil, M.Enum.KeyCode.C)
-	M.lauf(0.1, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	M.lauf(0.1, lenken)
 	local rutschTempo = hum.WalkSpeed
-	M.lauf(0.7, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	M.lauf(0.7, lenken)
 	local danach = hum.WalkSpeed
-	pruefe("Rutschen: Ducken im Sprint gibt 1,6-faches Tempo", math.abs(rutschTempo - normal * 1.6) < 0.01, rutschTempo)
+	pruefe("Rutschen: Ducken im Sprint gibt 1,6-faches Tempo", math.abs(rutschTempo - normal * 1.6) < 0.01, rutschTempo .. string.format(" (Fahrt beim Ducken %.1f)", fahrt))
 	pruefe("Rutschen: nach 0,6 s vorbei, dann geduckt (0,55-fach)", math.abs(danach - normal * 0.55) < 0.01, danach)
 	-- gleich nochmal: 1,15 s Pause, also kein zweites Rutschen
 	taste(false, nil, M.Enum.KeyCode.C)
-	M.lauf(0.15, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	M.lauf(0.15, lenken)
 	taste(true, nil, M.Enum.KeyCode.C)
-	M.lauf(0.1, function() hum:Move(M.Vector3.new(weg.X, 0, weg.Z)) end)
+	M.lauf(0.1, lenken)
 	pruefe("Rutschen: Pause von 1,15 s – direkt danach kein zweites Mal", math.abs(hum.WalkSpeed - normal * 0.55) < 0.01, hum.WalkSpeed .. " nach " .. (M.jetzt() - t1) .. " s")
 	taste(false, nil, M.Enum.KeyCode.C)
 	taste(false, nil, M.Enum.KeyCode.LeftShift)
@@ -2058,6 +2077,16 @@ local function gefuehl(k: any)
 		local abstand = (z.wurzel.Position - k.wurzel.Position).Magnitude
 		local zahlen = 0
 		local eff = workspace:FindFirstChild("Effekte")
+		-- Treffer des Spielers mitschreiben: lag der Treffpunkt unter Kopfhöhe (Mitte + 0,7), und hat der Server ihn trotzdem als Kopfschuss gezählt?
+		local tiefTreffer, tiefAlsKopf = 0, 0
+		local schadenEcht = Kampf.schaden
+		Kampf.schaden = function(opfer: any, betrag: number, von: any, kopf: boolean?, pos: Vector3?, o: any?)
+			if von == k and pos and opfer.wurzel and pos.Y < opfer.wurzel.Position.Y + 0.7 then
+				tiefTreffer += 1
+				if kopf then tiefAlsKopf += 1 end
+			end
+			return schadenEcht(opfer, betrag, von, kopf, pos, o)
+		end
 		local function messen(teil: string, dy: number?): (number, boolean)
 			M.zielTeil = teil
 			zielDy = dy or (if teil == "Head" then 1.4 else 0)
@@ -2073,7 +2102,12 @@ local function gefuehl(k: any)
 			local n = 0
 			-- Bei „Kopf“ weiterschießen, bis ein Treffer wirklich als Kopfschuss gezählt wurde (die ersten Schüsse können beim Zielen noch tiefer liegen)
 			local brauchtKopf = teil == "Head" and dy == nil
-			while (k.d == vor or (brauchtKopf and string.sub(Gui.summeText.Text, -1) ~= "!")) and n < 400 do
+			-- Bei „Kopf behauptet, tief gezielt“ zählt der Treffpunkt, den der Server sieht: Auf große Entfernung streut die Waffe,
+			-- ein tief gezielter Schuss kann dann echt in Kopfhöhe landen (das ist ein ehrlicher Kopfschuss). Also so lange schießen,
+			-- bis mindestens ein Treffer wirklich unter Kopfhöhe lag, und nur diese Treffer bewerten.
+			local brauchtTief = teil == "Head" and dy ~= nil
+			tiefTreffer, tiefAlsKopf = 0, 0
+			while (k.d == vor or (brauchtKopf and string.sub(Gui.summeText.Text, -1) ~= "!") or (brauchtTief and tiefTreffer == 0)) and n < 400 do
 				-- wie im Match: zum nächsten Gegner laufen, bis er nah ist und frei steht, und auf ihn zielen
 				for _, f in Kampf.liste do
 					if f ~= k and f.lebt and Kampf.feind(k, f) then
@@ -2100,15 +2134,17 @@ local function gefuehl(k: any)
 			return k.d - vor, string.find(Gui.bannerText.Text, "KOPFSCHUSS", 1, true) ~= nil or string.sub(Gui.summeText.Text, -1) == "!"
 		end
 		local dRumpf, bRumpf = messen("Rumpf")
-		local _, bFalsch = messen("Head", -1) -- Spieler behauptet „Kopf“, trifft aber unterhalb der Körpermitte
+		messen("Head", -1) -- Spieler behauptet „Kopf“, zielt aber unter die Körpermitte
+		local tiefN, tiefKopf = tiefTreffer, tiefAlsKopf
 		local dKopf, bKopf = messen("Head")
+		Kampf.schaden = schadenEcht
 		M.zielTeil = nil
 		zielDy = 0
 		local sollR = R.schaden(k.werte, abstand, false, z.werte.kopf, z.werte.ruestung)
 		local sollK = R.schaden(k.werte, abstand, true, z.werte.kopf, z.werte.ruestung)
 		pruefe("Treffer am Rumpf: Schaden kommt an, keine Kopfschuss-Meldung", dRumpf > 0 and not bRumpf, dRumpf)
 		pruefe("Kopfschuss: mehr Schaden als am Rumpf (Regel: " .. string.format("%.1f", sollK) .. " statt " .. string.format("%.1f", sollR) .. ")", dKopf > 0 and sollK > sollR, dKopf)
-		pruefe("Kopfschuss: Behauptet der Spieler „Kopf“, trifft aber unterhalb der Körpermitte, zählt der Server keinen Kopfschuss", not bFalsch)
+		pruefe("Kopfschuss: Behauptet der Spieler „Kopf“, trifft aber unterhalb der Körpermitte, zählt der Server keinen Kopfschuss", tiefN > 0 and tiefKopf == 0, tiefN .. " Treffer unter Kopfhöhe, davon als Kopfschuss gezählt: " .. tiefKopf)
 		pruefe("Kopfschuss: Meldung „KOPFSCHUSS“ erscheint", bKopf, Gui.bannerText.Text)
 		pruefe("Treffer: Summe neben dem Fadenkreuz mit „!“ bei Kopfschuss", string.sub(Gui.summeText.Text, -1) == "!", Gui.summeText.Text)
 		pruefe("Treffer: Schadenszahlen schweben über dem Gegner", zahlen > 0, zahlen)
@@ -2276,6 +2312,28 @@ local function festPruefen()
 					local wp = f.ki.wp
 					print("      fest:", if f.zombie then "Zombie" else "Bot", standLetzt.modus, standLetzt.karte, "bei", math.floor(f.wurzel.Position.X), math.floor(f.wurzel.Position.Z),
 						"lauf", l.X, l.Z, "wp", wp and math.floor(wp.X), wp and math.floor(wp.Z), "blockiert", M.blockiert(f.wurzel.Position.X, f.wurzel.Position.Z), "geradeFrei", wp and Karten.geradeFrei(f.wurzel.Position, wp))
+					-- die Blöcke rund um die Stelle (damit sich die Ursache ohne zweiten Lauf finden lässt)
+					local P0 = f.wurzel.Position
+					local nah = {}
+					for _, w in M.waende() do
+						if w.fest and P0.X > w.x0 - 3 and P0.X < w.x1 + 3 and P0.Z > w.z0 - 3 and P0.Z < w.z1 + 3 and w.y1 > 0.3 and w.y0 < 8 then
+							table.insert(nah, string.format("%s[x %.1f..%.1f z %.1f..%.1f y %.1f..%.1f]", tostring(w.i.Name), w.x0, w.x1, w.z0, w.z1, w.y0, w.y1))
+						end
+					end
+					if FEST_SPUR then
+						-- Spur: die nächsten 1,5 s Ort, Laufrichtung und Wegpunkt (zeigt Hin-und-her-Laufen)
+						M.task.spawn(function()
+							for _ = 1, 12 do
+								M.task.wait(0.12)
+								if not (f.lebt and f.wurzel) then break end
+								local q, ll, w2 = f.wurzel.Position, f.hum._p._lauf, f.ki.wp
+								print(string.format("          Spur %.2f / %.2f   lauf %.2f / %.2f   wp %s   Ziel %s", q.X, q.Z, ll.X, ll.Z, if w2 then string.format("%.0f / %.0f", w2.X, w2.Z) else "-", tostring(f.ki.ziel ~= nil)))
+							end
+						end)
+					end
+					local probe = M.schritt(P0, l.X * 0.39, l.Z * 0.39, false)
+					print(string.format("        genau %.2f / %.2f / %.2f, Tempo %.0f, Seite %s, Leben %.0f, Kampf läuft %s, Schritt ginge %.2f weit, Größe %.2f, Blöcke: %s", P0.X, P0.Y, P0.Z, f.hum.WalkSpeed, tostring(f.ki.seite),
+						f.hum.Health, tostring(Kampf.laeuft), (probe - P0).Magnitude, tonumber(f.werte and f.werte.groesse) or 1, table.concat(nah, " ")))
 				end
 			end
 			if will then laufSekunden += 2 end
@@ -2700,8 +2758,20 @@ pruefe("Kein Berg hinter den Mauern ragt ins Spielfeld", kartenOk and berge > 10
 
 -- 7) Wegenetz: Auf jeder Karte läuft ein Läufer von Punkt zu Punkt – gegen die echten Blöcke der Karte, nicht gegen das Netz
 local laeufe, angekommen, ohneWeg, schlecht = 0, 0, 0, {}
+local punkte, abgeschnitten, abKarten = 0, 0, {}
 for i = 1, #D.KARTEN do
 	Karten.bauen(i)
+	-- Kein Start- oder Randpunkt in einer abgeschlossenen Ecke (Haus ohne Tür): Von jedem muss ein Weg zum ersten Startpunkt führen.
+	-- Sonst startet dort ein Bot, findet nie heraus und läuft an der Wand hin und her.
+	local anker = Karten.feld(Karten.startpunkt())
+	local ab = 0
+	for nr = 1, 400 do
+		local p = if nr <= 300 then Karten.startpunkt() else Karten.randpunkt()
+		punkte += 1
+		if not Karten.wegpunkt(anker, p) then ab += 1 end
+	end
+	abgeschnitten += ab
+	if ab > 0 then table.insert(abKarten, D.KARTEN[i].n .. " " .. ab) end
 	for _ = 1, 12 do
 		local a, b = Karten.startpunkt(), Karten.startpunkt()
 		laeufe += 1
@@ -2732,7 +2802,9 @@ for i = 1, #D.KARTEN do
 	end
 end
 fehlerZeigen("Wegenetz")
-pruefe("Wegenetz: Läufer kommen auf allen 20 Karten um die Hindernisse ans Ziel", angekommen + ohneWeg == laeufe and ohneWeg <= laeufe * 0.1,
+pruefe("Wegenetz: Kein Start- oder Randpunkt liegt in einer abgeschlossenen Ecke (von jedem führt ein Weg zu den anderen)", abgeschnitten == 0 and punkte == #D.KARTEN * 400,
+	abgeschnitten .. " von " .. punkte .. " Punkten abgeschnitten" .. (if #abKarten > 0 then ": " .. table.concat(abKarten, ", ") else ""))
+pruefe("Wegenetz: Läufer kommen auf allen 20 Karten um die Hindernisse ans Ziel", angekommen == laeufe and ohneWeg == 0,
 	angekommen .. " von " .. laeufe .. " angekommen, " .. ohneWeg .. " ohne Weg" .. (if #schlecht > 0 then ", nicht angekommen auf: " .. table.concat(schlecht, ", ") else ""))
 
 -- Kisten-Animation (am Ende, weil sie Spielzeit braucht: die Pause vor dem ersten Match ist nur 8 s lang)
