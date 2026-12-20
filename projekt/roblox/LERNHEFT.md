@@ -4,7 +4,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 
 ## Das hat geklappt
 
-- 20.12. Gegenprobe: Die neue Prüfung zuerst gegen den alten Stand laufen lassen (muss rot sein), dann erst den Fehler beheben (muss grün werden).
+- 20.12. Gegenprobe: Die neue Prüfung zuerst gegen den alten Stand laufen lassen (muss rot sein), dann erst den Fehler beheben (muss grün werden). Eine neue Prüfung war auch gegen den alten Stand grün – sie prüfte nichts (Gegner war ein Spieler, ich hatte mit dem Bot-Namen gerechnet).
 - 20.12. Vor dem Abschluss mehrere Läufe des Ablauf-Tests mit verschiedenen Startwerten: Das fand den Fehler mit dem Rundensieger in Klassik.
 - 20.12. Roter Lauf? Den Startwert aus der ersten Zeile des Protokolls nehmen: `SAAT=<Wert> sh tests/spiel.sh` spielt ihn genau so noch einmal ab.
 - 20.12. Ein Prüfer, der die Begründung nicht kennt, findet anderes als die eigenen Tests (Töne, Lichter, Schrot-Treffer; beim Spielstand: Server schließt zu früh, verspätetes Überschreiben). Ihn schon starten, während die eigenen Läufe noch rechnen.
@@ -27,7 +27,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 20.12. „Alle Läufe grün“ war falsch: Mein Bot-Umbau warf in jedem vierten Lauf einen Fehler, das Spiel fing ihn ab, der Test zeigte nur eine Warnung. Was das Spiel abfängt, muss eine Prüfung rot machen – nach jedem Lauf auch die Zeile „Warnungen des Spiels“ lesen.
 - 20.12. Meine Messzahl (Bots zappeln) sah das Gegenteil nicht: Nach meinem Umbau blieben Bots ganz stehen, 55-mal in 8 Läufen – der Prüfer fand es, nicht ich. Wer ein Verhalten ändert, misst auch dessen Gegenstück (zappeln ↔ stehen, zu laut ↔ stumm).
 - 20.12. Den neuen Einschlag-Ton an eine Grenze gehängt („weniger als 16 Töne“), die ich nur in Ruhe geprüft hatte – im eigenen Dauerfeuer war er stumm, also genau dann, wenn er zählt. Eine Drossel immer im dichtesten Fall prüfen, nicht im ruhigen.
-- 20.12. „Bot gilt als angekommen“ geändert, aber nicht nachgesehen, wer noch auf die Ankunft wartet: Der Plan der Verteidiger wartete auf „näher als 6 Studs“ – sie blieben für immer stehen. Vor so einer Änderung alle Stellen suchen, die dieselbe Frage anders stellen (`grep` nach dem Abstand), und die Regel an der Quelle richten.
+- 20.12. Zweimal eine gemeinsame Stelle geändert, ohne alle zu kennen, die daran hängen: „Bot ist angekommen“ (der Plan der Verteidiger wartete auf „näher als 6 Studs“ – sie blieben für immer stehen) und „Ort des Gegners beim Abschuss“ (galt auch für Turm, Mine, Gift – die Kamera schaute ins Leere; der Prüfer fand es). Vorher mit `grep` alle Aufrufer und alle Fragesteller auflisten und jeden Fall einmal durchdenken.
 - 20.12. Die strenge Prüfung meldete „unbekannte Variable“, der 4-Minuten-Lauf startete im selben Befehl trotzdem und war umsonst. Strenge Prüfung und Lauf mit `&&` verketten: erst bei null Meldungen laufen lassen.
 - 20.12. Der lokale Merker `origin/v22` ist veraltet. Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
 - 20.12. Nur 4 Rechenkerne: mehr als 4 Läufe gleichzeitig bringen nichts und sprengen die 10-Minuten-Grenze eines Befehls.
@@ -37,4 +37,4 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 16.12. „Charaktere zu wenig detailreich, Menü, HUD und Fenster schöner.“ → Roboter, Häuser, Glasoptik überarbeitet. Antwort, ob es jetzt gefällt, steht aus.
 - 20.12. „Es ruckelt und kostet zu viel Leistung.“ → weniger Teile und Lichter, Grafik-Stufen, Vorräte für Effekte. In Roblox noch nicht nachgemessen – die Zahl unter Profil › Grafik fehlt mir.
 - 20.12. „Kisten und Fortschritt viel cooler.“ → Kisten für Coins, Glücksleiste, neuer Film, Tagesgeschenk, Sammlung. Antwort steht aus.
-- Die Liste „Bitte in Roblox ansehen“ steht jetzt in `ANSEHEN.md` (25 Fragen, Ja/Nein oder Zahl) – noch unbeantwortet.
+- Die Liste „Bitte in Roblox ansehen“ steht jetzt in `ANSEHEN.md` (26 Fragen, Ja/Nein oder Zahl) – noch unbeantwortet.

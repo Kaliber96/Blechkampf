@@ -88,7 +88,7 @@ Reicht das nicht für alle 35, dann in dieser Reihenfolge – die wichtigsten zu
 `schuss_blaster`, `treffer`, `abschuss`, `zerstoert`, `knall`, `schaden`, `laden`, `sieg`, `niederlage`, `los`,
 dann die übrigen Schüsse (`schuss_pistol`, `schuss_smg`, `schuss_shotgun`, `schuss_rifle`, `schuss_m4`, `schuss_deagle`, `schuss_sniper`, `schuss_lmg`, `schuss_rpg`),
 dann `kopftreffer`, `geladen`, `leer`, `knopf`, `kiste`, `coin`, `level`, `rk_einschlag`, `rk_alarm`, `zombie_tot`, `sprung`, `landung`,
-zuletzt `zaehler`, `einschlag`, `schild`, `rk_bau` (`rk_bau` benutzt das Spiel noch nicht).
+zuletzt `zaehler`, `einschlag`, `schild`, `rk_bau` (alle im Spiel benutzt).
 
 Klingt ein Ton zu laut, zu leise oder an der falschen Stelle: sag mir den Namen – die Lautstärken stehen in `src/client/Waffe.luau`.
 
@@ -279,6 +279,15 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Folgefehler derselben Runde, vor dem Speichern gefunden (8 Läufe, einer rot): Ein Verteidiger im Raketenkrieg blieb für immer stehen, wenn sein Wachpunkt in einem Hindernis lag –
   er „kam“ am Feld davor an, sein Plan wartete aber auf weniger als 6 Studs Abstand. Jetzt liegt jeder Wachpunkt (und jeder Punkt am Funkturm) auf einem freien Feld des Wegenetzes,
   und der Verteidiger hält dort 1,5 bis 4 s Wache, statt schon 6 Studs davor zum nächsten Punkt zu rennen (`Raketen.luau`, Prüfung „Wachpunkte der Verteidiger“).
+- **Vierte unabhängige Durchsicht (20.12., Wachpunkte, Blick auf den Gegner, Rache):** kein schwerer Fund, ein mittlerer, neun kleine – neun behoben:
+  Der Blick auf den Gegner kam auch bei Turm, Mine, Brandfeld, Gift und Granate – die Kamera schaute dann dorthin, wo der Besitzer gerade lief. Jetzt gibt es ihn nur bei einem gezielten
+  Treffer (Kugel, Volltreffer einer Explosivwaffe, Hieb eines Zombies), und der Ort geht als eigene Meldung `blick` nur an den Zerstörten (vorher stand er im Abschuss-Ereignis an alle).
+  Die Kamera tastet nur noch gegen die Karte (ein Roboter im Bild schob sie hin und her). „Geschützt“ erscheint wieder beim Volltreffer mit einer Explosivwaffe (`K.explosion(…, direkt)`).
+  Bots laufen nicht mehr zur letzten Stelle eines Gegners, der nach dem Abreißen der Sicht gefallen ist. Verteidiger: Die 12-s-Frist endet mit der Ankunft. Funkturm: Punkte werden erst ab 0,9 des
+  Kreises verworfen (das Einrasten aufs Feld machte sie sonst gleich wieder ungültig), und die Bots bleiben am Punkt 1 bis 3 s stehen. Rache gilt nur im selben Match und wird im Blitz nicht
+  von Kopfgeld oder Serie verbraucht. Ein unhörbarer Einschlag am Rand der Hörweite verbraucht den Takt nicht mehr.
+  Nicht geändert: Der einzeilige Hinweis nach dem Abschuss kann auf sehr schmalen Handys über den Rand reichen (nur Klassik mit langem Namen und Kopfschuss; Frage 22 in `ANSEHEN.md`).
+- **Bau-Ton im Raketenkrieg (20.12.):** Steht ein Bauwerk, klingt `rk_bau` – für den Käufer immer, für alle anderen von der Stelle des Bauwerks (bis 150 Studs). Ereignis `rkBau`.
 - **Werkbank (20.12.):** `sh tests/werkbank.sh` stellt einzelne Bots auf eine leere Karte und antwortet in einer Sekunde (der Ablauf-Test braucht Minuten). Zwei Prüfungen: Ziel im Hindernis (kein Zappeln),
   freies Ziel hinter Hindernissen (kommt an – findet auch den Steh-Fehler vom selben Tag). `tools/pruefen.sh` lässt sie mitlaufen.
 - **Nach dem eigenen Abschuss (20.12.):** Statt nur „ZERSTÖRT – gleich geht es weiter“ steht da, wer es war und wann es weitergeht: „ZERSTÖRT von <Name> · Kopfschuss – weiter in 3“ (eine Zeile).
@@ -288,7 +297,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   steht „RACHE – <Name> zerstört“ in Rot-Orange im Banner und der Abschuss-Ton klingt ein Viertel höher (`Gui.racheNehmen`, gilt genau einmal). Im Blitz gehen Kopfgeld- und Serien-Meldung vor.
   Es gibt dafür keine Coins – nur die Meldung.
 - **Blick auf den Gegner (20.12.):** Solange man zerstört ist, steht die Kamera 11 Studs hinter und 6 über dem Wrack und schaut auf den, der einen erwischt hat (`totKamera` in `Main.client.luau`;
-  der Server schickt dessen Ort im Abschuss-Ereignis als `von`, nur wenn das Opfer ein Spieler ist). Steht etwas zwischen Wrack und Kamera, rückt sie davor (Tasten mit einem Strahl, die Effekte ausgenommen).
+  der Server schickt dessen Ort als Meldung `blick` nur an den Zerstörten und nur bei einem gezielten Treffer). Steht ein Teil der Karte zwischen Wrack und Kamera, rückt sie davor (Tasten mit einem Strahl).
   Es endet mit der neuen Figur, mit dem Matchende oder nach der Wartezeit plus 0,5 s; stand der Gegner direkt auf einem (unter 2 Studs), kreist die Kamera wie bisher über der Karte.
   In der Nachbildung gibt es für den Strahl keine Wände – ob die Kamera in engen Gängen gut steht, zeigt nur Roblox (Frage 24 in `ANSEHEN.md`).
 - **Treffer am Startschutz (20.12.):** Wer einen frisch gestarteten Gegner trifft, sieht über ihm „Geschützt“ und hört den Ton `schild` (nur bei Kugeln, höchstens zweimal je Sekunde, nur der Schütze).

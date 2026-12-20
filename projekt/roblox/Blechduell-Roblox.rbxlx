@@ -4311,7 +4311,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	end)
 end
 
-function K.tot(opfer: any, taeter: any, kopf: boolean?)
+function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	if not opfer.lebt then return end
 	opfer.lebt = false
 	opfer.t += 1
@@ -4349,9 +4349,13 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name,
 		taeterId = taeter and taeter.spieler and taeter.spieler.UserId, opferId = opfer.spieler and opfer.spieler.UserId, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
 		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus, sek = if opfer.zombie then nil else K.wiederSek(),
-		-- von wo der Abschuss kam: Die Kamera des Zerstörten schaut kurz dorthin (nur für Spieler als Opfer nötig)
-		von = if opfer.spieler and taeter and taeter ~= opfer and taeter.wurzel then taeter.wurzel.Position else nil,
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
+	-- Blick auf den Gegner: Die Kamera des Zerstörten schaut kurz dorthin, von wo der Treffer kam. Das geht nur an das Opfer selbst
+	-- und nur bei einem gezielten Treffer (Kugel, Volltreffer, Hieb). Bei Turm, Mine, Brandfeld, Gift oder Granate steht der Gegner,
+	-- dem der Abschuss angerechnet wird, irgendwo – dort gäbe es nichts zu sehen, und sein Ort geht niemanden etwas an.
+	if direkt and opfer.spieler and taeter and taeter ~= opfer and taeter.wurzel then
+		Effekt:FireClient(opfer.spieler, "blick", { ort = pos, von = taeter.wurzel.Position, sek = K.wiederSek() })
+	end
 	K.figurWeg(opfer)
 	local op = opfer.werte.p
 	if op and op.deathBomb > 0 and not opfer.zombie then
@@ -4368,7 +4372,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
 	if os.clock() < ziel.schutzBis then
 		-- Der Schütze sieht und hört, dass sein Treffer am Startschutz abprallt – sonst wirkt es, als zähle der Treffer grundlos nicht.
-		-- Nur bei Kugeln (nicht bei Explosionen oder Kettenblitz, die man nicht auf ihn gezielt hat) und höchstens zweimal je Sekunde
+		-- Nur bei gezielten Treffern (Kugel oder Volltreffer einer Explosivwaffe – nicht bei Splitterwirkung oder Kettenblitz) und höchstens zweimal je Sekunde
 		-- für jeden Schützen (Schrot und Dauerfeuer melden sonst jede Kugel).
 		local jetzt0 = os.clock()
 		local gemeldet: { [any]: number } = ziel.schutzWort or {}
@@ -4465,7 +4469,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	end
 	if ziel.hp <= 0 then
 		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (D.ZOMBIE[ziel.art or 1].pts or 0) end
-		K.tot(ziel, von, kopf)
+		K.tot(ziel, von, kopf, o ~= nil and (o.fx == true or o.nah == true))
 		if von and von.lebt and K.modus == "gg" and not ziel.zombie then
 			von.ggStufe += 1
 			if von.ggStufe > #K.ggFolge then
@@ -4511,7 +4515,8 @@ local function salve(k: any): (number, number)
 end
 
 -- Explosion: voller Schaden in der Mitte, am Rand 25 %; Wände schützen
-function K.explosion(pos: Vector3, radius: number, schaden: number, von: any)
+-- direkt: wen der Schuss selbst getroffen hat (Volltreffer) – für ihn gilt die Explosion als gezielter Treffer
+function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, direkt: any?)
 	Effekt:FireAllClients("explosion", { pos = pos, r = radius })
 	K.beiExplosion(pos, radius, schaden, von)
 	local nurKarte = Karten.strahlKarte()
@@ -4525,7 +4530,7 @@ function K.explosion(pos: Vector3, radius: number, schaden: number, von: any)
 					z.hp = math.max(1, z.hp - schaden * f * 0.5)
 					if z.hum then z.hum.Health = z.hp end
 				else
-					K.schaden(z, schaden * f * z.werte.ruestung, von, false, z.wurzel.Position)
+					K.schaden(z, schaden * f * z.werte.ruestung, von, false, z.wurzel.Position, if z == direkt then { fx = true } else nil)
 				end
 			end
 		end
@@ -4697,7 +4702,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, pos, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t) end
 					end
 					nachTreffer(k, ziel, pos, mal)
-					if k.werte.ex > 0 then K.explosion(pos, k.werte.ex, k.werte.dmg, k) end
+					if k.werte.ex > 0 then K.explosion(pos, k.werte.ex, k.werte.dmg, k, ziel) end
 				end
 			end
 		end
@@ -4825,7 +4830,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 			end
 			if not z and k.werte.ex <= 0 then K.beiTeil(k, hit.Instance, ende, R.schaden(k.werte, (ende - von).Magnitude, false, 1, 1) * st.dm * mal, nil) end
 			nachTreffer(k, z, ende, mal * st.dm)
-			if k.werte.ex > 0 then K.explosion(ende, k.werte.ex, k.werte.dmg * st.dm, k) end
+			if k.werte.ex > 0 then K.explosion(ende, k.werte.ex, k.werte.dmg * st.dm, k, z) end
 		end
 	end
 	Effekt:FireAllClients("spur", { von = start, nach = enden, wi = k.wi })
@@ -4909,6 +4914,8 @@ local function botDenken(k: any)
 			ki.zuletzt, ki.blickWer, ki.nachBis = nil, nil, nil -- gefallen: auch nicht mehr zu seiner letzten Stelle laufen
 		end
 		ki.ziel = nil
+		-- Fiel er erst, nachdem die Sicht abgerissen war (durch jemand anderen), gilt dasselbe – auch für sein nächstes Leben
+		if ki.blickWer and not ki.blickWer.lebt then ki.zuletzt, ki.blickWer, ki.blickWeg, ki.nachBis = nil, nil, nil, nil end
 		local plan: any = K.botPlan(k)
 		if plan and plan.ziel then
 			-- Raketenkrieg: Bauwerk oder Kern des Gegners in Schussweite – hinsehen und feuern, ein wenig seitwärts laufen
@@ -5000,7 +5007,7 @@ local function zombieDenken(k: any)
 				if z.lebt and not z.zombie and z.wurzel and (z.wurzel.Position - pos).Magnitude < 9 then K.schaden(z, 32 * z.werte.ruestung, k, false, pos) end
 			end
 		else
-			K.schaden(ziel, (k.hieb or 16) * art.dmg * ziel.werte.ruestung, k, false, ziel.wurzel.Position)
+			K.schaden(ziel, (k.hieb or 16) * art.dmg * ziel.werte.ruestung, k, false, ziel.wurzel.Position, { nah = true })
 		end
 	end
 end
@@ -8459,6 +8466,7 @@ local function hinstellen(s: any, platz: number, art: number, k: any)
 	b.sperre = Karten.sperren(q.pos.X - w / 2, q.pos.X + w / 2, q.pos.Z - w / 2, q.pos.Z + w / 2)
 	teile[m] = { bau = b }
 	q.b = b
+	Effekt:FireAllClients("rkBau", { pos = q.pos + Vector3.new(0, h / 2, 0), team = s.i, wer = if k and k.spieler then k.spieler.UserId else nil })
 end
 
 local function freierPlatz(s: any, art: number): number?
@@ -9058,13 +9066,21 @@ local function botPlan(k: any): any
 		end
 		if f.o == my.i and f.p >= 1 and not f.umkaempft and b.rolleBis > jetzt + 6 then b.rolleBis = jetzt + 3 + math.random() * 3 end
 		local rr = RD.FUNKTURM.r * E
-		if not b.wp or b.wp.Magnitude > rr * 0.8 or flach(b.wp, hier) < 4 then
+		-- Im Kreis stehen reicht zum Einnehmen: am Punkt 1 bis 3 s bleiben, dann den nächsten suchen (früher lief der Bot ohne Pause
+		-- kreuz und quer um den Turm). Gewürfelt wird bis 0,75 des Kreises, verworfen erst ab 0,9 – das Einrasten aufs freie Feld
+		-- verschiebt den Punkt um bis zu einem Feld und darf ihn nicht gleich wieder ungültig machen.
+		if b.wp and not b.wacheBis and flach(b.wp, hier) < 2 then
+			b.wacheBis = jetzt + 1 + math.random() * 2
+			b.wpEnde = b.wacheBis + 1
+		end
+		if not b.wp or b.wp.Magnitude > rr * 0.9 or jetzt > (b.wpEnde or 0) or (b.wacheBis ~= nil and jetzt > b.wacheBis) then
 			for _ = 1, 10 do
 				local a, r = math.random() * math.pi * 2, (150 * E) + math.random() * (rr * 0.75 - 150 * E)
 				b.wp = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 				if Karten.frei(b.wp.X, b.wp.Z, 2) then break end
 			end
 			b.wp = Karten.endpunkt(b.wp) or b.wp -- immer ein freies Feld (siehe Verteidiger)
+			b.wacheBis, b.wpEnde = nil, jetzt + 12
 		end
 		return { wp = b.wp }
 	end
@@ -9093,7 +9109,10 @@ local function botPlan(k: any): any
 	-- Verteidiger: in der Nähe der eigenen Basis bleiben
 	-- Am Wachpunkt bleibt er kurz stehen (1,5–4 s) und sucht sich dann den nächsten. Früher würfelte er schon 6 Studs davor neu
 	-- und rannte ohne Pause kreuz und quer durch die Basis. Nach 12 s ohne Ankunft gibt er den Punkt auf.
-	if b.wp and not b.wacheBis and flach(b.wp, hier) < 2 then b.wacheBis = jetzt + 1.5 + math.random() * 2.5 end
+	if b.wp and not b.wacheBis and flach(b.wp, hier) < 2 then
+		b.wacheBis = jetzt + 1.5 + math.random() * 2.5
+		b.wpEnde = b.wacheBis + 1 -- angekommen: Ab jetzt zählt nur noch die Wache
+	end
 	-- Wird genau auf dem Wachpunkt etwas gebaut (Turm, Presse …), gilt er sofort nicht mehr.
 	local verbaut = false
 	if b.wp then
@@ -10732,7 +10751,8 @@ function G.treffer(e: any, dicht: boolean?)
 end
 
 -- Kleine Anzeige unter dem Fadenkreuz: Startschutz, geduckt
--- Rache: wer einen zuletzt zerstört hat (höchstens 2 Minuten her). Erwischt man ihn als Nächstes selbst, steht „RACHE“ im Banner.
+-- Rache: wer einen zuletzt zerstört hat (höchstens 2 Minuten her, nur im selben Match). Erwischt man ihn in dieser Zeit selbst
+-- (auch nach anderen Abschüssen dazwischen), steht „RACHE“ im Banner.
 -- Spieler werden an ihrer Kennung erkannt, Bots am Namen.
 local rachId: any, rachName: string?, rachZeit = nil, nil, -999
 function G.racheMerken(id: any, name: string?)
@@ -12350,7 +12370,10 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	if type(s) == "table" then
 		if s.phase == "spiel" and (not vor or vor.phase ~= "spiel") then Waffe.ton("los", 1, 0.5) end
 		-- Match zu Ende: Waffe, Munitionsanzeige und Lobby-Tempo gehören nicht mehr in die Lobby
-		if vor and vor.phase == "spiel" and s.phase ~= "spiel" then Waffe.aus() end
+		if vor and vor.phase == "spiel" and s.phase ~= "spiel" then
+			Waffe.aus()
+			Gui.racheMerken(nil, nil) -- Rache gilt nur im selben Match (Bots heißen im nächsten wieder gleich)
+		end
 		if s.ergebnis and not (vor and vor.ergebnis) then Waffe.ton(if s.ergebnis.sieg then "sieg" else "niederlage", 1, 0.6) end
 	end
 	Gui.standNeu(s)
@@ -12409,8 +12432,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 				if d < nd then ort, nd = ende, d end
 			end
 			if ort and nd > 3 then
-				einschlagAb = jetztE + 0.12
-				Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT)
+				if Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT) then einschlagAb = jetztE + 0.12 end
 			end
 		end
 	elseif art == "kill" then
@@ -12420,17 +12442,18 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
 		if ichOpfer and not e.zombie then
 			Gui.totVon(if ichTaeter or type(e.taeter) ~= "string" then nil else e.taeter, e.kopf == true, tonumber(e.sek), tostring(e.modus))
-			totBlick = if not ichTaeter and typeof(e.pos) == "Vector3" and typeof(e.von) == "Vector3"
-				then { ort = e.pos, taeter = e.von, bis = os.clock() + math.clamp(tonumber(e.sek) or 3, 1, 6) + 0.5 } else nil
+			totBlick = nil -- ein alter Blick gilt nicht für diesen Tod; der neue kommt gleich danach als eigene Meldung „blick“
 			Waffe.ton("zerstoert", 1, 0.5)
 			if ichTaeter or type(e.taeter) ~= "string" then Gui.racheMerken(nil, nil) else Gui.racheMerken(e.taeterId, e.taeter) end
 		elseif e.zombie then
 			Waffe.ton("zombie_tot", 1, 0.3)
 		end
 		if ichTaeter and not ichOpfer then
-			local rache = not e.zombie and Gui.racheNehmen(e.opferId, if type(e.opfer) == "string" then e.opfer else nil)
-			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 else 1, 0.5) end
 			local serie = tonumber(e.serie) or 0
+			-- Im Blitz gehen Kopfgeld und Serie vor: Dann bleibt die Rache für den nächsten Abschuss desselben Gegners aufgehoben
+			local andereMeldung = e.modus == "bz" and (e.kopfgeld or serie == 3 or serie == 5 or serie == 8 or serie == 12)
+			local rache = not e.zombie and not andereMeldung and Gui.racheNehmen(e.opferId, if type(e.opfer) == "string" then e.opfer else nil)
+			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 else 1, 0.5) end
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")
 				Waffe.ton("coin", 1, 0.5)
@@ -12441,6 +12464,11 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 				Gui.banner((if rache then "RACHE – " elseif e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört",
 					if rache then Color3.fromRGB(255, 120, 90) elseif e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
+		end
+	elseif art == "blick" then
+		-- Nur an den Zerstörten selbst, nur bei einem gezielten Treffer: von wo er kam
+		if typeof(e.ort) == "Vector3" and typeof(e.von) == "Vector3" then
+			totBlick = { ort = e.ort, taeter = e.von, bis = os.clock() + math.clamp(tonumber(e.sek) or 3, 1, 6) + 0.5 }
 		end
 	elseif art == "treffer" then
 		-- Schrot und Fächer melden jede Kugel einzeln, alle im selben Augenblick: Die Summe zählt jede mit,
@@ -12498,6 +12526,14 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if typeof(e.pos) == "Vector3" then Waffe.brandfeld(e.pos, tonumber(e.r) or 20, tonumber(e.sek) or 10) end
 	elseif art == "rkFlak" then
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(255, 231, 160)) end
+	elseif art == "rkBau" then
+		-- Ein Bauwerk steht: Wer es selbst gekauft hat, hört es immer (Bestätigung des Kaufs, auch vom Basis-Menü aus der Ferne);
+		-- alle anderen hören es von seiner Stelle (auch drüben beim Gegner – so merkt man in der Nähe, dass gebaut wird)
+		if e.wer ~= nil and e.wer == spieler.UserId then
+			Waffe.ton("rk_bau", 1, 0.6)
+		elseif typeof(e.pos) == "Vector3" then
+			Waffe.ton("rk_bau", 1, 0.6, e.pos, 150)
+		end
 	elseif art == "rkKern" then
 		Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
 		Waffe.ton("rk_einschlag", 1, 0.9)
@@ -12638,17 +12674,18 @@ end
 -- ---------- Jedes Bild ----------
 local letzteFigur: Model? = nil
 local totParams = RaycastParams.new()
-totParams.FilterType = Enum.RaycastFilterType.Exclude
+totParams.FilterType = Enum.RaycastFilterType.Include
 local function totKamera(cam: Camera, dt: number, b: { ort: Vector3, taeter: Vector3, bis: number }): boolean
 	local zu = Vector3.new(b.taeter.X - b.ort.X, 0, b.taeter.Z - b.ort.Z)
 	if zu.Magnitude < 2 then return false end -- der Gegner stand auf einem: kein sinnvoller Blick
 	local fuss = b.ort + Vector3.new(0, 2, 0)
 	local wunsch = fuss - zu.Unit * 11 + Vector3.new(0, 6, 0)
-	-- Nicht hinter einer Wand oder unter einer Decke landen: vom Wrack aus zur Kamera tasten und davor bleiben
-	local effekte = workspace:FindFirstChild("Effekte")
-	totParams.FilterDescendantsInstances = if effekte then { effekte } else {}
+	-- Nicht hinter einer Wand oder unter einer Decke landen: vom Wrack aus zur Kamera tasten und davor bleiben.
+	-- Getastet wird nur gegen die Karte – ein Roboter, der durchs Bild läuft, schiebt die Kamera nicht hin und her.
+	local karte = workspace:FindFirstChild("Karte")
+	totParams.FilterDescendantsInstances = if karte then { karte } else {}
 	local weg = wunsch - fuss
-	local treffer = workspace:Raycast(fuss, weg, totParams)
+	local treffer = if karte then workspace:Raycast(fuss, weg, totParams) else nil
 	if treffer then wunsch = fuss + weg.Unit * math.max(0.5, (treffer.Position - fuss).Magnitude - 0.8) end
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = SICHT

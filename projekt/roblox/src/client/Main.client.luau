@@ -73,7 +73,10 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	if type(s) == "table" then
 		if s.phase == "spiel" and (not vor or vor.phase ~= "spiel") then Waffe.ton("los", 1, 0.5) end
 		-- Match zu Ende: Waffe, Munitionsanzeige und Lobby-Tempo gehören nicht mehr in die Lobby
-		if vor and vor.phase == "spiel" and s.phase ~= "spiel" then Waffe.aus() end
+		if vor and vor.phase == "spiel" and s.phase ~= "spiel" then
+			Waffe.aus()
+			Gui.racheMerken(nil, nil) -- Rache gilt nur im selben Match (Bots heißen im nächsten wieder gleich)
+		end
 		if s.ergebnis and not (vor and vor.ergebnis) then Waffe.ton(if s.ergebnis.sieg then "sieg" else "niederlage", 1, 0.6) end
 	end
 	Gui.standNeu(s)
@@ -132,8 +135,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 				if d < nd then ort, nd = ende, d end
 			end
 			if ort and nd > 3 then
-				einschlagAb = jetztE + 0.12
-				Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT)
+				if Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT) then einschlagAb = jetztE + 0.12 end
 			end
 		end
 	elseif art == "kill" then
@@ -143,17 +145,18 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
 		if ichOpfer and not e.zombie then
 			Gui.totVon(if ichTaeter or type(e.taeter) ~= "string" then nil else e.taeter, e.kopf == true, tonumber(e.sek), tostring(e.modus))
-			totBlick = if not ichTaeter and typeof(e.pos) == "Vector3" and typeof(e.von) == "Vector3"
-				then { ort = e.pos, taeter = e.von, bis = os.clock() + math.clamp(tonumber(e.sek) or 3, 1, 6) + 0.5 } else nil
+			totBlick = nil -- ein alter Blick gilt nicht für diesen Tod; der neue kommt gleich danach als eigene Meldung „blick“
 			Waffe.ton("zerstoert", 1, 0.5)
 			if ichTaeter or type(e.taeter) ~= "string" then Gui.racheMerken(nil, nil) else Gui.racheMerken(e.taeterId, e.taeter) end
 		elseif e.zombie then
 			Waffe.ton("zombie_tot", 1, 0.3)
 		end
 		if ichTaeter and not ichOpfer then
-			local rache = not e.zombie and Gui.racheNehmen(e.opferId, if type(e.opfer) == "string" then e.opfer else nil)
-			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 else 1, 0.5) end
 			local serie = tonumber(e.serie) or 0
+			-- Im Blitz gehen Kopfgeld und Serie vor: Dann bleibt die Rache für den nächsten Abschuss desselben Gegners aufgehoben
+			local andereMeldung = e.modus == "bz" and (e.kopfgeld or serie == 3 or serie == 5 or serie == 8 or serie == 12)
+			local rache = not e.zombie and not andereMeldung and Gui.racheNehmen(e.opferId, if type(e.opfer) == "string" then e.opfer else nil)
+			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 else 1, 0.5) end
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")
 				Waffe.ton("coin", 1, 0.5)
@@ -164,6 +167,11 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 				Gui.banner((if rache then "RACHE – " elseif e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört",
 					if rache then Color3.fromRGB(255, 120, 90) elseif e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
+		end
+	elseif art == "blick" then
+		-- Nur an den Zerstörten selbst, nur bei einem gezielten Treffer: von wo er kam
+		if typeof(e.ort) == "Vector3" and typeof(e.von) == "Vector3" then
+			totBlick = { ort = e.ort, taeter = e.von, bis = os.clock() + math.clamp(tonumber(e.sek) or 3, 1, 6) + 0.5 }
 		end
 	elseif art == "treffer" then
 		-- Schrot und Fächer melden jede Kugel einzeln, alle im selben Augenblick: Die Summe zählt jede mit,
@@ -221,6 +229,14 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if typeof(e.pos) == "Vector3" then Waffe.brandfeld(e.pos, tonumber(e.r) or 20, tonumber(e.sek) or 10) end
 	elseif art == "rkFlak" then
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(255, 231, 160)) end
+	elseif art == "rkBau" then
+		-- Ein Bauwerk steht: Wer es selbst gekauft hat, hört es immer (Bestätigung des Kaufs, auch vom Basis-Menü aus der Ferne);
+		-- alle anderen hören es von seiner Stelle (auch drüben beim Gegner – so merkt man in der Nähe, dass gebaut wird)
+		if e.wer ~= nil and e.wer == spieler.UserId then
+			Waffe.ton("rk_bau", 1, 0.6)
+		elseif typeof(e.pos) == "Vector3" then
+			Waffe.ton("rk_bau", 1, 0.6, e.pos, 150)
+		end
 	elseif art == "rkKern" then
 		Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
 		Waffe.ton("rk_einschlag", 1, 0.9)
@@ -361,17 +377,18 @@ end
 -- ---------- Jedes Bild ----------
 local letzteFigur: Model? = nil
 local totParams = RaycastParams.new()
-totParams.FilterType = Enum.RaycastFilterType.Exclude
+totParams.FilterType = Enum.RaycastFilterType.Include
 local function totKamera(cam: Camera, dt: number, b: { ort: Vector3, taeter: Vector3, bis: number }): boolean
 	local zu = Vector3.new(b.taeter.X - b.ort.X, 0, b.taeter.Z - b.ort.Z)
 	if zu.Magnitude < 2 then return false end -- der Gegner stand auf einem: kein sinnvoller Blick
 	local fuss = b.ort + Vector3.new(0, 2, 0)
 	local wunsch = fuss - zu.Unit * 11 + Vector3.new(0, 6, 0)
-	-- Nicht hinter einer Wand oder unter einer Decke landen: vom Wrack aus zur Kamera tasten und davor bleiben
-	local effekte = workspace:FindFirstChild("Effekte")
-	totParams.FilterDescendantsInstances = if effekte then { effekte } else {}
+	-- Nicht hinter einer Wand oder unter einer Decke landen: vom Wrack aus zur Kamera tasten und davor bleiben.
+	-- Getastet wird nur gegen die Karte – ein Roboter, der durchs Bild läuft, schiebt die Kamera nicht hin und her.
+	local karte = workspace:FindFirstChild("Karte")
+	totParams.FilterDescendantsInstances = if karte then { karte } else {}
 	local weg = wunsch - fuss
-	local treffer = workspace:Raycast(fuss, weg, totParams)
+	local treffer = if karte then workspace:Raycast(fuss, weg, totParams) else nil
 	if treffer then wunsch = fuss + weg.Unit * math.max(0.5, (treffer.Position - fuss).Magnitude - 0.8) end
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = SICHT

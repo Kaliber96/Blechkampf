@@ -928,6 +928,7 @@ do
 		{ "zerstoert", tonBei(function() Effekt.OnClientEvent:Fire("kill", { taeter = "Bot", opfer = ich.DisplayName, pos = v0 }) end) },
 		{ "knall", tonBei(function() Effekt.OnClientEvent:Fire("explosion", { pos = v0, r = 6 }) end) },
 		{ "rk_einschlag", tonBei(function() Effekt.OnClientEvent:Fire("rkEinschlag", { id = 999, pos = v0, r = 18 }) end) },
+		{ "rk_bau", tonBei(function() Effekt.OnClientEvent:Fire("rkBau", { pos = workspace.CurrentCamera.CFrame.Position + M.Vector3.new(0, 0, 20), team = 0 }) end) },
 		{ "schuss_sniper", tonBei(function() Effekt.OnClientEvent:Fire("spur", { von = workspace.CurrentCamera.CFrame.Position, nach = { workspace.CurrentCamera.CFrame.Position + M.Vector3.new(0, 0, 90) }, wi = sniper }) end) },
 		{ "kiste", tonBei(function() Netz.holen("Kiste").OnClientEvent:Fire({ art = "b", name = "Blechkiste", inhalt = {} }) end) },
 	}
@@ -1047,6 +1048,16 @@ do
 		local z7 = einschlaege({ nahOrt }, true)
 		pruefe("Einschlag: nicht bei Treffern auf einen selbst, zehn im selben Augenblick klingen wie einer, im eigenen Dauerfeuer bleibt er hörbar",
 			z5 == 0 and z6 == 1 and z7 == 1 and toeneImFeuer >= 16, z5 .. " / " .. z6 .. " / " .. z7 .. ", dabei liefen " .. toeneImFeuer .. " Töne")
+		-- Ein Einschlag am Rand der Hörweite (39 Studs: zu leise, klingt nicht) verbraucht den Takt nicht – der nahe im selben Augenblick klingt
+		M.lauf(0.3)
+		local vorRand = #M.gespielt
+		Effekt.OnClientEvent:Fire("spur", { von = camPos + M.Vector3.new(-80, 0, 0), nach = { camPos + M.Vector3.new(0, 0, 39) }, wi = 1, sil = true })
+		Effekt.OnClientEvent:Fire("spur", { von = camPos + M.Vector3.new(-80, 0, 0), nach = { nahOrt }, wi = 1, sil = true })
+		local z8 = 0
+		for i = vorRand + 1, #M.gespielt do
+			if M.gespielt[i].name == "einschlag" then z8 += 1 end
+		end
+		pruefe("Einschlag: Einer am Rand der Hörweite (zu leise) verbraucht den Takt nicht – der nahe gleich danach klingt", z8 == 1, z8)
 		M.lauf(1.7)
 	end
 	-- Schild-Ton: Ein zerspringendes Schild klingt von seiner Stelle (nah ja, außer Hörweite nein), der eigene Treffer am Startschutz überall; andere Töne löst die Meldung nie aus
@@ -1323,8 +1334,11 @@ local function blitz(k: any)
 	-- Kopfgeld: alleiniger Anführer mit mindestens 3 Punkten gibt 2 Punkte
 	a.schutzBis = 0
 	a.punkte, b.punkte, k.punkte = 5, 2, 1
+	local aKennung = if a.spieler then a.spieler.UserId else nil -- Spieler werden an der Kennung erkannt, Bots am Namen
+	Gui.racheMerken(aKennung, tostring(a.name))
 	Kampf.schaden(a, 1, k, false)
 	M.lauf(0.05)
+	pruefe("Blitz: Zeigt das Banner das Kopfgeld, bleibt die Rache für den nächsten Abschuss aufgehoben", Gui.racheNehmen(aKennung, tostring(a.name)), tostring(aKennung) .. " / " .. tostring(a.name))
 	pruefe("Blitz: Kopfgeld – Anführer erwischt gibt 2 Punkte und die Meldung „KOPFGELD +2“", k.punkte == 3 and Gui.bannerText.Text == "KOPFGELD +2", k.punkte .. " / " .. Gui.bannerText.Text)
 	-- kein Kopfgeld, wenn das Opfer nicht allein führt
 	bereit(b)
@@ -1667,8 +1681,14 @@ local function raketen(k: any): boolean
 	kauf(0)
 	pruefe("Zu wenig Schrott: kein Bauwerk", zahl(my, 1) == 0 and k.schrott == 100)
 	k.schrott = 5000
+	local bauVor = #M.gespielt
 	kauf(0)
 	local turm = my.slots[1].b
+	local bauTon = 0
+	for i = bauVor + 1, #M.gespielt do
+		if M.gespielt[i].name == "rk_bau" then bauTon += 1 end
+	end
+	pruefe("Bauen hört man: Wer selbst kauft, hört einen Ton, sobald das Bauwerk steht (egal, wo die Kamera gerade ist)", bauTon == 1, bauTon)
 	pruefe("Geschützturm: 250 Schrott, 300 Leben, steht vorn und ist ein festes Hindernis", k.schrott == 4750 and turm ~= nil and turm.art == 1 and turm.hp == 300 and M.blockiert(turm.pos.X, turm.pos.Z) and Karten.geradeFrei(turm.pos + V3.new(-12, 0, 0), turm.pos + V3.new(12, 0, 0)) == false, k.schrott)
 	kauf(1)
 	kauf(2)
@@ -1916,7 +1936,12 @@ local function raketen(k: any): boolean
 	pruefe("Waffenständer: Waffe gekauft und in der Hand (auch beim Spieler)", k.wi == st.wi and vorKauf - k.schrott >= 150 - 12 and vorKauf - k.schrott <= 150 and Waffe.wi == st.wi, name .. ", Schrott -" .. (vorKauf - k.schrott) .. ", wi " .. k.wi .. "/" .. tostring(Waffe.wi))
 	local tode = k.t
 	local wrackOrt, feindOrt = k.wurzel.Position, feind.wurzel.Position
-	Kampf.tot(k, feind, false)
+	local blicke, killMitOrt = 0, false
+	local lausch = Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
+		if art == "blick" then blicke += 1 end
+		if art == "kill" and type(e) == "table" and e.von ~= nil then killMitOrt = true end
+	end)
+	Kampf.tot(k, feind, false, true) -- gezielter Treffer
 	pruefe("Abschuss: 50 Schrott für den Gegner", feind.schrott >= 2000 - 150 + 50 and feind.schrott <= 2000 - 150 + 50 + 110, feind.schrott)
 	-- Nach dem eigenen Abschuss: wer es war und ein Countdown, der mit dem Wiederkommen des Servers übereinstimmt (Raketenkrieg: 5 s)
 	M.lauf(0.5)
@@ -1958,6 +1983,20 @@ local function raketen(k: any): boolean
 	end
 	pruefe("Nach 5 s wieder da: in der eigenen Basis, mit dem Blaster", nochTot and k.lebt and k.t == tode + 1 and k.wi == 1 and zumPlatz < 3,
 		string.format("wi=%d, vorher tot %s, lebt %s, Tode %d (soll %d), Abstand zum Startplatz %.1f", k.wi, tostring(nochTot), tostring(k.lebt), k.t, tode + 1, zumPlatz))
+	-- Mittelbarer Abschuss (Turm, Mine, Brandfeld – kein gezielter Treffer): kein Blick, die Kamera kreist wie früher über der Karte.
+	-- Der Ort des Gegners steht in keiner Meldung an alle, der Blick kommt als eigene Meldung nur an den Zerstörten.
+	do
+		local blickeDirekt = blicke
+		local wrack2 = k.wurzel.Position
+		Kampf.tot(k, feind, false)
+		M.lauf(0.5)
+		local camFern = (workspace.CurrentCamera.CFrame.Position - wrack2).Magnitude
+		M.lauf(5.2)
+		lausch:Disconnect()
+		pruefe("Blick auf den Gegner: nur bei gezieltem Treffer und nur als eigene Meldung an den Zerstörten; bei Turm oder Mine kreist die Kamera über der Karte",
+			blickeDirekt == 1 and blicke == 1 and not killMitOrt and camFern > 30 and k.lebt,
+			string.format("Blick-Meldungen %d / %d, Ort in der Meldung an alle: %s, Kamera %.0f Studs vom Wrack, wieder da: %s", blickeDirekt, blicke, tostring(killMitOrt), camFern, tostring(k.lebt)))
+	end
 	-- Geschützturm schießt auf Gegner in der Nähe
 	local ziel = nil
 	for _, w in { 0, 0.8, -0.8, 1.6, -1.6, 2.4, 3.1 } do

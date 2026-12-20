@@ -175,6 +175,7 @@ local function hinstellen(s: any, platz: number, art: number, k: any)
 	b.sperre = Karten.sperren(q.pos.X - w / 2, q.pos.X + w / 2, q.pos.Z - w / 2, q.pos.Z + w / 2)
 	teile[m] = { bau = b }
 	q.b = b
+	Effekt:FireAllClients("rkBau", { pos = q.pos + Vector3.new(0, h / 2, 0), team = s.i, wer = if k and k.spieler then k.spieler.UserId else nil })
 end
 
 local function freierPlatz(s: any, art: number): number?
@@ -774,13 +775,21 @@ local function botPlan(k: any): any
 		end
 		if f.o == my.i and f.p >= 1 and not f.umkaempft and b.rolleBis > jetzt + 6 then b.rolleBis = jetzt + 3 + math.random() * 3 end
 		local rr = RD.FUNKTURM.r * E
-		if not b.wp or b.wp.Magnitude > rr * 0.8 or flach(b.wp, hier) < 4 then
+		-- Im Kreis stehen reicht zum Einnehmen: am Punkt 1 bis 3 s bleiben, dann den nächsten suchen (früher lief der Bot ohne Pause
+		-- kreuz und quer um den Turm). Gewürfelt wird bis 0,75 des Kreises, verworfen erst ab 0,9 – das Einrasten aufs freie Feld
+		-- verschiebt den Punkt um bis zu einem Feld und darf ihn nicht gleich wieder ungültig machen.
+		if b.wp and not b.wacheBis and flach(b.wp, hier) < 2 then
+			b.wacheBis = jetzt + 1 + math.random() * 2
+			b.wpEnde = b.wacheBis + 1
+		end
+		if not b.wp or b.wp.Magnitude > rr * 0.9 or jetzt > (b.wpEnde or 0) or (b.wacheBis ~= nil and jetzt > b.wacheBis) then
 			for _ = 1, 10 do
 				local a, r = math.random() * math.pi * 2, (150 * E) + math.random() * (rr * 0.75 - 150 * E)
 				b.wp = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 				if Karten.frei(b.wp.X, b.wp.Z, 2) then break end
 			end
 			b.wp = Karten.endpunkt(b.wp) or b.wp -- immer ein freies Feld (siehe Verteidiger)
+			b.wacheBis, b.wpEnde = nil, jetzt + 12
 		end
 		return { wp = b.wp }
 	end
@@ -809,7 +818,10 @@ local function botPlan(k: any): any
 	-- Verteidiger: in der Nähe der eigenen Basis bleiben
 	-- Am Wachpunkt bleibt er kurz stehen (1,5–4 s) und sucht sich dann den nächsten. Früher würfelte er schon 6 Studs davor neu
 	-- und rannte ohne Pause kreuz und quer durch die Basis. Nach 12 s ohne Ankunft gibt er den Punkt auf.
-	if b.wp and not b.wacheBis and flach(b.wp, hier) < 2 then b.wacheBis = jetzt + 1.5 + math.random() * 2.5 end
+	if b.wp and not b.wacheBis and flach(b.wp, hier) < 2 then
+		b.wacheBis = jetzt + 1.5 + math.random() * 2.5
+		b.wpEnde = b.wacheBis + 1 -- angekommen: Ab jetzt zählt nur noch die Wache
+	end
 	-- Wird genau auf dem Wachpunkt etwas gebaut (Turm, Presse …), gilt er sofort nicht mehr.
 	local verbaut = false
 	if b.wp then

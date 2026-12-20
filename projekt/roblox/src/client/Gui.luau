@@ -371,7 +371,8 @@ function G.treffer(e: any, dicht: boolean?)
 end
 
 -- Kleine Anzeige unter dem Fadenkreuz: Startschutz, geduckt
--- Rache: wer einen zuletzt zerstört hat (höchstens 2 Minuten her). Erwischt man ihn als Nächstes selbst, steht „RACHE“ im Banner.
+-- Rache: wer einen zuletzt zerstört hat (höchstens 2 Minuten her, nur im selben Match). Erwischt man ihn in dieser Zeit selbst
+-- (auch nach anderen Abschüssen dazwischen), steht „RACHE“ im Banner.
 -- Spieler werden an ihrer Kennung erkannt, Bots am Namen.
 local rachId: any, rachName: string?, rachZeit = nil, nil, -999
 function G.racheMerken(id: any, name: string?)
