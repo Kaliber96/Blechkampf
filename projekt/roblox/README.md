@@ -304,19 +304,28 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   oder Granate trifft, sieht die Schadenszahl am Ort des Getroffenen auch durch Wände (schon vorher so).
 - **Siebte unabhängige Durchsicht (20.12., Runden 19–20, zwei Prüfer mit je einem Gegenprüfer):** Server ohne Fund. Ein kleiner Fund in den Prüfungen:
   Die Prüfung zur Klassik-Uhr schickte am Ende statt des echten Stands den zuletzt gestellten noch einmal – behoben, die Prüfung kontrolliert das jetzt selbst.
-- **Verteidiger pendelten am Rand eines Brandfelds (20.12., behoben):** Traf eine Inferno-Rakete die Basis, floh ein Bot nur bis 2,5 Studs vor den Rand des Feuers.
-  Danach zeigte sein Plan wieder zum Wachpunkt (oft mitten im Feuer), einen Schritt später wieder hinaus – bis zu 10 s auf der Stelle (Raketenfeld, Basis bei -167/-97,
-  gefunden mit einer Spur, die den Grund jedes Plans mitschreibt: „Feuer“ und „Wache“ im Wechsel). Jetzt flieht er bis 6 Studs vor den Rand (`b.flucht`), und
-  Wachpunkte und Schrotthaufen im Feuer gelten nicht (`RK.imFeuer`: gewürfelt mit 4 Studs Abstand, verworfen ab 2,5; findet er in 12 Versuchen keinen Punkt draußen, wartet er, wo er steht – das fand die Jagd mit Startwert 22408). Prüfung im Ablauf-Test („Brandfeld: Ein
-  Verteidiger flieht …“): alter Stand 3,5 Studs vor dem Rand keine Flucht, 10 von 10 Plänen ins Feuer; neu 0 von 10, und brennt die ganze Basis, 0 von 5 (erste Fassung 5 von 5). Nicht gelöst: Führt der Weg zu einem Ziel
-  außerhalb mitten durchs Feuer, läuft der Bot hinein und flieht wieder (der Weg kennt kein Feuer).
+- **Achte unabhängige Durchsicht (20.12., Runden 22–23, drei Prüfer mit je einem Gegenprüfer):** sechs Funde, fünf bestätigt, alle behoben (Runde 24):
+  Flucht aus dem Brandfeld konnte an einer Mauer oder kurz vor dem Fluchtpunkt nicht enden (mittel); große Figuren schnitten mit der neuen Lücken-Ausnahme
+  Mauerecken (klein); die Brandfeld-Prüfung sah wegen echter Schrotthaufen den Wachpunkt gar nicht (mittel), prüfte den schon gewählten Haufen nie (klein) und
+  konnte selten rot werden (klein). Nicht bestätigt, weil schon vorher so: Der Weg zum nächsten Wachpunkt führte bei brennender Basis quer durchs Feuer –
+  trotzdem behoben (Verteidiger warten draußen).
+- **Verteidiger pendelten am Rand eines Brandfelds (20.12., behoben in den Runden 23 und 24):** Traf eine Inferno-Rakete die Basis, floh ein Bot nur bis
+  2,5 Studs vor den Rand des Feuers. Danach zeigte sein Plan wieder zum Wachpunkt (oft mitten im Feuer), einen Schritt später wieder hinaus – bis zu 10 s auf
+  der Stelle (Raketenfeld, Basis bei -167/-97, gefunden mit einer Spur, die den Grund jedes Plans mitschreibt: „Feuer“ und „Wache“ im Wechsel). Jetzt:
+  Er flieht bis 6 Studs vor den Rand, aber höchstens 1,5 s länger als nötig (`b.flucht`, `b.fluchtBis` – ohne Frist stand er an einer Mauer oder kurz vor
+  dem Fluchtpunkt, bis das Feuer aus war). Brennt die eigene Basis, wartet ein Verteidiger in ihrer Nähe (37,5 Studs) draußen, bis es aus ist – jeder neue
+  Wachpunkt lag sonst auf einem schmalen Ring ums Feuer, und der gerade Weg dorthin führte oft quer hindurch. Schrotthaufen im Feuer gelten nicht, auch kein
+  schon gewählter (`RK.imFeuer`). Weiter weg würfelt er Wachpunkte mit 4 Studs Abstand zum Feuer; findet er keinen, wartet er, wo er steht.
+  Drei Prüfungen im Ablauf-Test („Brandfeld: …“, mit nachgebautem Bot; echte Schrotthaufen kommen solange beiseite). Gegenproben: Stand von Runde 23
+  „flieht noch“ nach 1,6 s und 5 Schritte im Feuer; ohne den Schrott-Teil gehen beide Haufen-Fälle ins Feuer; neu überall 0.
+  Nicht gelöst: Führt der Weg zu einem anderen Ziel (Schrott, Eindringling, Angriff) mitten durchs Feuer, läuft der Bot hinein und flieht wieder (der Weg kennt kein Feuer).
 - **Bot pendelte in schmalen Lücken (20.12., behoben):** Im Raketenfeld bei 176/42 blieb in 5 von rund 240 Ablauf-Läufen ein Bot hängen. Ursache im Weg
   (`Karten.wegpunkt`): Er stand in einem gesperrten Feld am Rand einer Mauer (dort darf er stehen – gesperrt ist mit Luft). Von dort schnitt jede Linie den Rand,
   in dem er stand, also bekam er nur die Mitte des freien Felds daneben als Ziel, gut 1 Stud weit. Er läuft aber 2 Studs je Denkschritt, schoss darüber hinaus ins
   gesperrte Feld gegenüber, und von dort ging es genauso zurück. Jetzt schaut er aus einem gesperrten Feld vom freien Feld daneben aus weiter – ein Punkt weiter
   vorn gilt aber nur, wenn die Linie von seinem eigenen Ort aus mit Körperbreite frei ist (`K.geradeFrei(a, b, schrumpf)`). Ohne diese Bedingung liefen Läufer
   an Mauerecken entlang (an der Werkbank 1.075 Anstöße statt 0–2, im Ablauf-Test schlug der Schummel-Schutz an). Werkbank-Prüfung 3 sucht solche Lücken auf vier
-  Karten (26 Stellen plus 176/42): vorher hingen 3 von 28, jetzt 0. Werkbank-Prüfung 4 schickt 300 Läufer aus gesperrten Feldern am Mauerrand los.
+  Karten (26 Stellen plus 176/42): vorher hingen 3 von 28, jetzt 0. Werkbank-Prüfung 4 schickt 300 Läufer aus gesperrten Feldern am Mauerrand los. Die Ausnahme „nur Körperbreite“ gilt nur für Roboter in normaler Größe: Wer größer ist (Zombie-Koloss, Riese in Klassik), bekommt seine halbe Breite mit (`K.wegpunkt(f, von, halb)`, aus `Kampf.wegZu`) – sonst schnitt der Koloss Mauerecken (Prüfung 4 zählt das: Stand von Runde 23 135 von 300, jetzt 0).
 - **Schlussminute (20.12.):** Fällt die Uhr des Matches unter 1:00, steht einmal „NOCH 1 MINUTE“ im Banner (mit Ton); in den letzten 10 Sekunden tickt es einmal je Sekunde und die Uhr
   oben wird rot (`G.schluss` in `Gui.luau`, aufgerufen in `Main.client.luau`). Nicht bei Zombies (keine Uhr). In Klassik zeigt die Uhr oben die Zeit der Runde (bis 20.12. stand dort
   fälschlich „Welle 1“, weil `ohneUhr` auch für Klassik galt); sie wird in den letzten 10 Sekunden der Runde rot, ohne Banner und ohne Ticken.

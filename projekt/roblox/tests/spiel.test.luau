@@ -2044,52 +2044,88 @@ local function raketen(k: any): boolean
 	M.lauf(11)
 	pruefe("Inferno: 220 beim Einschlag, dann 10 s Brand mit 55 pro Sekunde am Kern", nachEinschlag <= 7280 and nachEinschlag >= 7280 - 30 and es.hp <= 7280 - 520 and es.hp >= 7280 - 550, nachEinschlag .. " → " .. es.hp)
 	pruefe("Inferno: Bauwerke im Brandfeld nehmen 16 pro Sekunde, Raketen 40 % ihres Schadens", flak.hp < flakVor - 150 and flak.hp > 0, flakVor .. " → " .. flak.hp)
-	-- Verteidiger am Brandfeld: Er flieht bis 6 Studs vor den Rand. Früher endete die Flucht 2,5 Studs davor, und der Wachpunkt im Feuer
-	-- zog ihn sofort zurück – er kippte bis zu 10 s am Rand hin und her (Raketenfeld, Basis). Wachpunkt und Schrott im Feuer gelten nicht.
-	-- Ein nachgebauter Bot (nicht in der Kämpferliste, damit niemand sonst ihn lenkt), Brandfeld mitten auf der gegnerischen Basis.
+	-- Verteidiger am Brandfeld (Runden 23 und 24). Früher endete die Flucht 2,5 Studs vor dem Rand, und der Wachpunkt im Feuer zog den Bot
+	-- sofort zurück – er kippte bis zu 10 s am Rand hin und her (Raketenfeld, Basis). Ein nachgebauter Bot (nicht in der Kämpferliste, damit
+	-- niemand sonst ihn lenkt), Brandfeld mitten auf der gegnerischen Basis. Echte Schrotthaufen kommen solange beiseite – sonst fängt
+	-- der nächste Haufen den Plan ab, und die Prüfung sähe den Wachpunkt gar nicht.
 	do
 		landen()
 		local rf = RD.RAKETEN[8].r * E
 		local brand = { pos = es.pos, r = rf, t = 0, T = 60, takt = 99, von = my.i, eigner = nil }
 		table.insert(RKs.feuer, brand)
-		local dir = V3.new(math.cos(es.f), 0, math.sin(es.f))
-		local haufen = { pos = es.pos + dir * (rf - 3), v = 50, modell = { Destroy = function() end } }
-		table.insert(RKs.haufen, haufen)
-		local bot: any = { team = es.i, bot = true, stufe = 2, wurzel = { Position = es.pos + dir * (rf + 2) + V3.new(0, 3.2, 0) },
-			rk = { rolle = "def", rolleBis = M.jetzt() + 999, wp = es.pos + dir * (rf - 5), wpEnde = M.jetzt() + 999 } }
+		local echteHaufen = RKs.haufen
+		RKs.haufen = {}
+		local function an(w: number, r: number): any
+			local a = es.f + w
+			return V3.new(es.pos.X + math.cos(a) * r, 0, es.pos.Z + math.sin(a) * r)
+		end
 		local function weit(p: any): number
 			return V3.new(p.X - es.pos.X, 0, p.Z - es.pos.Z).Magnitude
 		end
+		local bot: any = { team = es.i, bot = true, stufe = 2, wurzel = { Position = an(0, rf + 2) + V3.new(0, 3.2, 0) },
+			rk = { rolle = "def", rolleBis = M.jetzt() + 999, wp = an(0, rf - 5), wpEnde = M.jetzt() + 999 } }
+		local function stelle(p: any)
+			bot.wurzel.Position = V3.new(p.X, 3.2, p.Z)
+		end
+		-- a) Flucht: 2 und 3,5 Studs vor dem Rand flieht er; kurz vor dem Fluchtpunkt (5,9 Studs, dort gilt er als angekommen) endet sie
+		--    spätestens nach 1,5 s – früher stand er dort, bis das Feuer aus war.
 		local p1 = RKs.botPlan(bot)
-		bot.wurzel.Position = es.pos + dir * (rf + 3.5) + V3.new(0, 3.2, 0)
+		stelle(an(0, rf + 3.5))
 		local p2 = RKs.botPlan(bot)
-		bot.wurzel.Position = es.pos + dir * (rf + 6.5) + V3.new(0, 3.2, 0)
-		local imFeuer, n = 0, 0
-		for _ = 1, 10 do
-			local p3 = RKs.botPlan(bot)
-			n += 1
-			if not p3 or not p3.wp or p3.eilig or weit(p3.wp) < rf + 2.5 then imFeuer += 1 end
-			M.lauf(0.12)
+		stelle(an(0, rf + 5.9))
+		M.lauf(1.6)
+		local p3 = RKs.botPlan(bot)
+		pruefe("Brandfeld: Ein Bot flieht bis 6 Studs vor den Rand, und die Flucht endet auch kurz vor dem Fluchtpunkt (nach höchstens 1,5 s)",
+			p1 and p1.eilig and p2 and p2.eilig and p3 and not p3.eilig,
+			"2 Studs vor dem Rand: " .. (if p1 and p1.eilig then "Flucht" else "keine Flucht") .. ", 3,5 Studs: " .. (if p2 and p2.eilig then "Flucht" else "keine Flucht")
+				.. ", 5,9 Studs nach 1,6 s: " .. (if p3 and p3.eilig then "flieht noch" else "Flucht vorbei"))
+		-- b) Brennt die Basis, wartet der Verteidiger draußen. Gemessen mit einem Läufer, der jedem Plan 3 s lang geradeaus folgt
+		--    (2 Studs je Denkschritt): Er darf nicht mehr ins Feuer geraten. Der alte Wachpunkt liegt außerhalb, aber gegenüber –
+		--    der gerade Weg dorthin führt quer durchs Feuer. Dazu: Brennt fast alles (35 Studs), wartet er auch weiter draußen.
+		local function laufen(von: any, wp: any, n: number, r: number): (number, number)
+			bot.rk.flucht, bot.rk.wp, bot.rk.wacheBis, bot.rk.wpEnde = nil, wp, nil, M.jetzt() + 999
+			local pos, rein, falsch = von, 0, 0
+			for _ = 1, n do
+				stelle(pos)
+				local p = RKs.botPlan(bot)
+				if not p or not p.wp or weit(p.wp) < r + 2.5 then falsch += 1 end
+				if p and p.wp then
+					local h = V3.new(p.wp.X - pos.X, 0, p.wp.Z - pos.Z)
+					if h.Magnitude > 0.01 then pos = pos + h.Unit * math.min(2, h.Magnitude) end
+				end
+				if weit(pos) < r + 2.5 then rein += 1 end
+				M.lauf(0.12)
+			end
+			return rein, falsch
 		end
-		-- Brennt die ganze Basis (größer als jeder mögliche Wachpunkt), gibt es draußen keinen Wachpunkt: Er wartet draußen,
-		-- statt den letzten gewürfelten Punkt im Feuer zu nehmen.
+		local rein1, falsch1 = laufen(an(-1, rf + 6), an(1, rf + 5), 25, rf)
+		local rein2, falsch2 = laufen(an(0, rf + 6.5), an(0, rf - 5), 10, rf)
 		brand.r = 35
-		bot.rk.flucht, bot.rk.wp, bot.rk.wacheBis, bot.rk.wpEnde = nil, es.pos + dir * 20, nil, M.jetzt() + 999
-		bot.wurzel.Position = es.pos + dir * (35 + 6.5) + V3.new(0, 3.2, 0)
-		local ganz = 0
-		for _ = 1, 5 do
-			local p4 = RKs.botPlan(bot)
-			if not p4 or not p4.wp or p4.eilig or weit(p4.wp) < 35 + 2.5 then ganz += 1 end
-			M.lauf(0.12)
+		local rein3, falsch3 = laufen(an(0, 35 + 6.5), an(0, 20), 5, 35)
+		brand.r = rf
+		pruefe("Brandfeld: Brennt die Basis, wartet ein Verteidiger draußen – kein Weg quer durchs Feuer, kein Wachpunkt darin",
+			rein1 + rein2 + rein3 == 0 and falsch1 + falsch2 + falsch3 == 0,
+			string.format("Wachpunkt gegenüber: %d Schritte im Feuer, %d Pläne hinein; Wachpunkt im Feuer: %d / %d; fast alles brennt: %d / %d", rein1, falsch1, rein2, falsch2, rein3, falsch3))
+		-- c) Schrott im Feuer: Ein Haufen im Feuer wird nicht gewählt, und ein schon gewählter wird aufgegeben
+		local haufen = { pos = an(0, rf - 3), v = 50, modell = { Destroy = function() end } }
+		table.insert(RKs.haufen, haufen)
+		stelle(an(0, rf + 6.5))
+		bot.rk.wp, bot.rk.haufen = an(0, rf + 6.5), nil
+		local h1 = RKs.botPlan(bot)
+		bot.rk.haufen = haufen
+		local h2 = RKs.botPlan(bot)
+		local function zumHaufen(p: any): boolean
+			return p ~= nil and p.wp ~= nil and V3.new(p.wp.X - haufen.pos.X, 0, p.wp.Z - haufen.pos.Z).Magnitude < 1
 		end
+		pruefe("Brandfeld: Ein Schrotthaufen im Feuer lockt den Bot nicht hinein (auch kein schon gewählter)", h1 ~= nil and h2 ~= nil and not zumHaufen(h1) and not zumHaufen(h2),
+			"neu gewählt: " .. (if zumHaufen(h1) then "Haufen im Feuer" else "nicht") .. ", gemerkt: " .. (if zumHaufen(h2) then "Haufen im Feuer" else "aufgegeben"))
+		-- aufräumen: Brandfeld weg, echte Haufen zurück (samt denen, die inzwischen aufgetaucht sind)
 		local i = table.find(RKs.feuer, brand)
 		if i then table.remove(RKs.feuer, i) end
-		local j = table.find(RKs.haufen, haufen)
-		if j then table.remove(RKs.haufen, j) end
-		pruefe("Brandfeld: Ein Verteidiger flieht bis 6 Studs vor den Rand, und Wachpunkt oder Schrott im Feuer ziehen ihn nicht zurück",
-			p1 and p1.eilig and p2 and p2.eilig and imFeuer == 0 and ganz == 0,
-			"2 Studs vor dem Rand: " .. (if p1 and p1.eilig then "Flucht" else "keine Flucht") .. ", 3,5 Studs: " .. (if p2 and p2.eilig then "Flucht" else "keine Flucht")
-				.. ", 6,5 Studs: " .. imFeuer .. " von " .. n .. " Plänen zeigen ins Feuer, ganze Basis brennt: " .. ganz .. " von 5")
+		for _, q in RKs.haufen do
+			if q ~= haufen then table.insert(echteHaufen, q) end
+		end
+		RKs.haufen = echteHaufen
 	end
 	RD.ABWEHR_TREFFER = trefferAlt
 	pruefe("Robo-Kapsel: in der Roblox-Fassung noch nicht zu kaufen", RKs.warum(k, 11) == "aus")

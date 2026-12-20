@@ -511,7 +511,7 @@ end
 
 -- Nächster Punkt auf dem Weg zum Ziel des Feldes: so weit voraus wie die gerade Linie frei ist.
 -- Gibt nil zurück, wenn es keinen Weg gibt; gibt am Ziel den Zielpunkt zurück. Zweiter Wert: Weglänge in Studs.
-function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
+function K.wegpunkt(f: any, von: Vector3, halb: number?): (Vector3?, number)
 	local n = K.netz
 	if not n or not f then return nil, 0 end
 	local c = feldNr(n, von)
@@ -525,6 +525,8 @@ function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
 	-- Ein Punkt weiter vorn gilt aber nur, wenn auch die Linie von seinem eigenen Ort aus mit Körperbreite frei ist – sonst lief er
 	-- an Mauerecken entlang (ohne diese Bedingung 1.200 Anstöße statt 2 an der Werkbank).
 	local blick = if best and Vector3.new(best.X - von.X, 0, best.Z - von.Z).Magnitude < 2.5 then best else nil
+	-- Körperbreite: halb = halbe Breite des Läufers (Roboter 1,3; Zombie-Koloss 1,95). Ab 1,6 gilt der volle Rand wie zuvor.
+	local koerper = RAND - math.clamp(halb or 1.3, 1.35, RAND)
 	for _ = 1, 28 do
 		local dc = d[c]
 		if dc == 0 then break end
@@ -537,7 +539,7 @@ function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
 		if nxt == c then break end
 		c = nxt
 		local m = feldMitte(n, c)
-		local frei = if blick then K.geradeFrei(blick, m) and K.geradeFrei(von, m, RAND - 1.35) else K.geradeFrei(von, m)
+		local frei = if blick then K.geradeFrei(blick, m) and K.geradeFrei(von, m, koerper) else K.geradeFrei(von, m)
 		if best == nil or frei then best = m else break end
 	end
 	return best or feldMitte(n, c), laenge

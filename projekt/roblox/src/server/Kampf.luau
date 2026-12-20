@@ -771,7 +771,7 @@ end
 local function wegZu(k: any, ziel: Vector3): Vector3
 	local von = k.wurzel.Position
 	if Karten.geradeFrei(von, ziel) then return ziel - von end
-	local punkt = Karten.wegpunkt(Karten.feld(ziel), von)
+	local punkt = Karten.wegpunkt(Karten.feld(ziel), von, k.wurzel.Size.X / 2)
 	return if punkt then punkt - von else ziel - von
 end
 K.wegZu = wegZu

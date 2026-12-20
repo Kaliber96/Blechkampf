@@ -211,6 +211,7 @@ end
 --    598 von 600 angekommen, rund 1.200 Anstöße (vorher und jetzt: 0 bis 2; die Prüfung nimmt die Hälfte der Wege) – im Ablauf-Test schlug davon der Schummel-Schutz an.
 do
 	local laeufe, da, anstoesse, schritte, schlecht = 0, 0, 0, 0, {}
+	local ecken = 0
 	for i = 1, #D.KARTEN do
 		Karten.bauen(i)
 		local n = Karten.netz
@@ -226,6 +227,10 @@ do
 		for _, a in starts do
 			local b = Karten.startpunkt()
 			local punkt, laenge = Karten.wegpunkt(Karten.feld(b), a)
+			-- Große Figur (Zombie-Koloss, halbe Breite 1,95): Ein Punkt weiter als das Nachbarfeld muss von ihrem Ort aus mit vollem Rand
+			-- frei sein (die Ausnahme „nur Körperbreite“ gilt nur für Roboter in normaler Größe – sonst schneidet der Koloss Mauerecken)
+			local gross = Karten.wegpunkt(Karten.feld(b), a, 1.95)
+			if gross and M.Vector3.new(gross.X - a.X, 0, gross.Z - a.Z).Magnitude > 2.5 and not Karten.geradeFrei(a, gross) then ecken += 1 end
 			if punkt then
 				laeufe += 1
 				local pos = a
@@ -252,8 +257,9 @@ do
 			end
 		end
 	end
-	pruefe("Läufer aus einem gesperrten Feld am Mauerrand: kommt auf allen 20 Karten an und stößt kaum an (höchstens 10 Anstöße)", laeufe >= 200 and da == laeufe and anstoesse <= 10,
-		string.format("%d von %d angekommen, %d Anstöße in %d Schritten", da, laeufe, anstoesse, schritte) .. (if #schlecht > 0 then ": " .. table.concat(schlecht, ", ") else ""))
+	pruefe("Läufer aus einem gesperrten Feld am Mauerrand: kommt auf allen 20 Karten an und stößt kaum an (höchstens 10 Anstöße); große Figuren schneiden keine Mauerecken",
+		laeufe >= 200 and da == laeufe and anstoesse <= 10 and ecken == 0,
+		string.format("%d von %d angekommen, %d Anstöße in %d Schritten, große Figuren: %d geschnittene Ecken", da, laeufe, anstoesse, schritte, ecken) .. (if #schlecht > 0 then ": " .. table.concat(schlecht, ", ") else ""))
 end
 
 if #M.fehler > 0 then

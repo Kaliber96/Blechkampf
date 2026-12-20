@@ -743,9 +743,12 @@ local function botPlan(k: any): any
 	-- Brandfeld: raus aus dem Feuer – und zwar bis fast zum Fluchtpunkt (6 Studs vor dem Rand), nicht nur knapp über die Grenze.
 	-- Früher endete die Flucht schon 2,5 Studs vor dem Rand: Der nächste Plan zeigte wieder ins Feuer (Wachpunkt), der übernächste
 	-- wieder hinaus – der Bot stand bis zu 10 s am Rand des Brandfelds und kippte bei jedem Denkschritt um (Raketenfeld, Basis).
+	-- Die Verlängerung gilt höchstens 1,5 s: Kurz vor dem Fluchtpunkt bleibt der Bot stehen (1,2 Studs davor gilt er als angekommen),
+	-- und eine Mauer kann ihn aufhalten – ohne Frist stand er dann, bis das Feuer aus war.
 	for _, z in RK.feuer do
 		local d = flach(hier, z.pos)
-		if z.von ~= my.i and (d < z.r + 2.5 or (b.flucht == z and d < z.r + 6)) then
+		if z.von ~= my.i and (d < z.r + 2.5 or (b.flucht == z and d < z.r + 6 and jetzt < (b.fluchtBis or 0))) then
+			if d < z.r + 2.5 then b.fluchtBis = jetzt + 1.5 end
 			b.flucht = z
 			local weg = Vector3.new(hier.X - z.pos.X, 0, hier.Z - z.pos.Z)
 			if weg.Magnitude < 0.1 then weg = Vector3.new(1, 0, 0) end
@@ -830,6 +833,13 @@ local function botPlan(k: any): any
 		return { wp = mitte }
 	end
 	-- Verteidiger: in der Nähe der eigenen Basis bleiben
+	-- Brennt die eigene Basis, wartet er in ihrer Nähe dort, wo er steht (aus dem Feuer ist er schon – siehe Flucht oben), bis es aus ist.
+	-- Sonst lag jeder neue Wachpunkt auf einem schmalen Ring ums Feuer, und der gerade Weg dorthin führte oft quer hindurch:
+	-- hinein, fliehen, wieder hinein.
+	if flach(hier, my.pos) < 600 * E and imFeuer(my.pos, my, 520 * E) then
+		b.wp, b.wacheBis, b.wpEnde = Vector3.new(hier.X, 0, hier.Z), nil, jetzt + 12
+		return { wp = b.wp }
+	end
 	-- Am Wachpunkt bleibt er kurz stehen (1,5–4 s) und sucht sich dann den nächsten. Früher würfelte er schon 6 Studs davor neu
 	-- und rannte ohne Pause kreuz und quer durch die Basis. Nach 12 s ohne Ankunft gibt er den Punkt auf.
 	if b.wp and not b.wacheBis and flach(b.wp, hier) < 2 then
@@ -850,12 +860,13 @@ local function botPlan(k: any): any
 			b.wp = Vector3.new(my.pos.X + math.cos(a) * r, 0, my.pos.Z + math.sin(a) * r)
 			if Karten.frei(b.wp.X, b.wp.Z, 2) and not imFeuer(b.wp, my, 4) then break end
 		end
-		-- Brennt fast die ganze Basis, findet er oft keinen Punkt draußen: Dann wartet er, wo er steht (dort brennt es nicht – sonst wäre
-		-- er oben schon geflohen), und würfelt nach der Wache neu. Früher blieb der letzte Versuch stehen, auch mitten im Feuer.
-		if imFeuer(b.wp, my, 2.5) then b.wp = Vector3.new(hier.X, 0, hier.Z) end
 		-- Immer ein freies Feld des Wegenetzes: Lag der Punkt in einem Hindernis, blieb der Bot am Feld davor stehen
 		-- und wartete für immer darauf, „nah genug“ zu sein.
 		b.wp = Karten.endpunkt(b.wp) or b.wp
+		-- Findet er keinen Punkt draußen (weiter weg von der Basis, die brennt), wartet er, wo er steht (dort brennt es nicht – sonst wäre
+		-- er oben schon geflohen), und würfelt nach der Wache neu. Früher blieb der letzte Versuch stehen, auch mitten im Feuer.
+		-- Geprüft erst nach dem Einrasten aufs freie Feld – das kann den Punkt noch ins Feuer schieben.
+		if imFeuer(b.wp, my, 2.5) then b.wp = Vector3.new(hier.X, 0, hier.Z) end
 		b.wacheBis, b.wpEnde = nil, jetzt + 12
 	end
 	return { wp = b.wp }
