@@ -117,6 +117,17 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			-- Mündungsfeuer der anderen (nur in der Nähe, damit es nicht zu viele Lichter werden)
 			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
 		end
+		-- Einschlag in der Nähe (bis 40 Studs): Man hört, dass neben einem Kugeln einschlagen – auch bei Schalldämpfer.
+		-- Höchstens einer je Schuss (Schrot hat viele Enden): der nächste. Im dichten Gefecht (16 Töne zugleich) fällt er weg.
+		if cam and Waffe.tonZahl() < 16 then
+			local ort: Vector3? = nil
+			local nd = Waffe.EINSCHLAG_WEIT
+			for _, ende in e.nach do
+				local d = (cam.CFrame.Position - ende).Magnitude
+				if d < nd then ort, nd = ende, d end
+			end
+			if ort then Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT) end
+		end
 	elseif art == "kill" then
 		Gui.abschuss(e)
 		Waffe.truemmer(e.pos, e.of)

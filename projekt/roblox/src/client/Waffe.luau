@@ -94,6 +94,7 @@ local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {
 -- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
 -- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
 W.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
+W.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
 local tonKlotz: Part? = nil
 local function tonAnker(): Attachment
 	local k = tonKlotz
@@ -126,7 +127,8 @@ function W.ton(name: string, tempo: number?, laut: number?, ort: Vector3?, weit:
 		hoerbar *= nah
 	end
 	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
-	if schuss and laufend >= 16 and hoerbar < 0.35 then return nil end
+	-- (Schwelle 0,15: Schüsse der anderen kommen mit 0,35 an – nahe bleiben also hörbar, erst ab etwa 80 Studs fallen sie weg.)
+	if schuss and laufend >= 16 and hoerbar < 0.15 then return nil end
 	local s = echt(name)
 	local t, l = 1, laut or 0.5
 	if s then
@@ -489,9 +491,9 @@ function W.explosion(pos: Vector3, radius: number)
 	W.blitzlicht(pos, p.Color, math.min(radius * 2.5, 30), 0.35) -- eine der vier Lampen aus dem Vorrat statt eines neuen Lichts je Explosion
 	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
 	local cam = workspace.CurrentCamera
-	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0.1, 1) else 0.5
+	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0, 1) else 0.5
 	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9, pos, if radius >= 12 then 260 else 160) -- kommt hörbar aus seiner Richtung
-	W.kick += 0.05 * nah
+	W.kick += 0.05 * nah -- kein Ruck mehr für Explosionen, die zu weit weg sind, um sie zu hören
 end
 
 -- Trümmer, wenn ein Roboter zerstört wird

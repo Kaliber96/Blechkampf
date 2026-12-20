@@ -236,6 +236,8 @@ function K.aufstellen(k: any, pos: Vector3)
 		end)
 	end
 	k.ki.letztePos = nil
+	-- neues Leben: nichts vom alten Gefecht mitnehmen (sonst liefe ein Bot nach dem Wiederkommen erst zu der Stelle, an der er fiel)
+	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil
 	if k.spieler then
 		k.spieler.Character = figur
 		figur.Parent = workspace
@@ -800,6 +802,8 @@ local function botDenken(k: any)
 		if ki.ziel ~= ziel then
 			ki.ziel = ziel
 			ki.gesehen = jetzt
+			-- Wiedersehen kurz nach dem Abreißen der Sicht (bis 4 s): 2,5 s lang weiter auf den Gegner zu (Regel 1 unten)
+			if jetzt - (ki.blickWeg or -99) < 4 then ki.nachBis = jetzt + 2.5 end
 		end
 		ki.zuletzt = ziel.wurzel.Position
 		local hin = ziel.wurzel.Position - k.wurzel.Position
@@ -825,7 +829,7 @@ local function botDenken(k: any)
 		-- 1. Kurz nach dem Wiedersehen (2,5 s) läuft er weiter auf den Gegner zu statt zur Seite.
 		-- 2. Er macht keinen Schritt, nach dem er den Gegner nicht mehr sähe (solange der in Schussweite ist): erst die andere Seite, sonst stehen bleiben.
 		local augeZiel = auge(ziel)
-		local nachlauf = jetzt - (ki.blickWeg or -99) < 2.5
+		local nachlauf = jetzt < (ki.nachBis or 0)
 		if nachlauf then
 			local w = wegZu(k, ziel.wurzel.Position)
 			w = Vector3.new(w.X, 0, w.Z)
@@ -845,7 +849,8 @@ local function botDenken(k: any)
 		steuern(k, lauf, 3.5)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
 	else
-		if ki.ziel then ki.blickWeg = jetzt end -- eben noch gesehen: merken, wann die Sicht abriss
+		-- eben noch gesehen: merken, wann die Sicht abriss (nicht, wenn der Gegner gefallen ist – dann gibt es nichts nachzulaufen)
+		if ki.ziel and ki.ziel.lebt then ki.blickWeg = jetzt end
 		ki.ziel = nil
 		local plan: any = K.botPlan(k)
 		if plan and plan.ziel then
@@ -900,7 +905,10 @@ local function botDenken(k: any)
 		local hin = wegZu(k, ki.wp)
 		local flach = Vector3.new(hin.X, 0, hin.Z)
 		if flach.Magnitude > 0.1 then drehen(k, flach) end
-		if hatPlan and flach.Magnitude < 1.2 then flach = Vector3.zero end -- am Ziel des Vorhabens: stehen bleiben statt darüber hinauszulaufen
+		-- Am Ziel des Vorhabens stehen bleiben statt darüber hinauszulaufen. Gemessen wird der Abstand zum Ziel selbst –
+		-- „flach“ zeigt um Hindernisse herum nur zum nächsten Abzweig, der kann gleich nebenan liegen (dann blieb der Bot mitten auf dem Weg stehen).
+		local zumZiel = Vector3.new(ki.wp.X - k.wurzel.Position.X, 0, ki.wp.Z - k.wurzel.Position.Z).Magnitude
+		if hatPlan and zumZiel < 1.2 then flach = Vector3.zero end
 		steuern(k, flach, flach.Magnitude)
 	end
 end

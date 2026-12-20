@@ -928,7 +928,7 @@ do
 		{ "zerstoert", tonBei(function() Effekt.OnClientEvent:Fire("kill", { taeter = "Bot", opfer = ich.DisplayName, pos = v0 }) end) },
 		{ "knall", tonBei(function() Effekt.OnClientEvent:Fire("explosion", { pos = v0, r = 6 }) end) },
 		{ "rk_einschlag", tonBei(function() Effekt.OnClientEvent:Fire("rkEinschlag", { id = 999, pos = v0, r = 18 }) end) },
-		{ "schuss_sniper", tonBei(function() Effekt.OnClientEvent:Fire("spur", { von = workspace.CurrentCamera.CFrame.Position, nach = { v0 }, wi = sniper }) end) },
+		{ "schuss_sniper", tonBei(function() Effekt.OnClientEvent:Fire("spur", { von = workspace.CurrentCamera.CFrame.Position, nach = { workspace.CurrentCamera.CFrame.Position + M.Vector3.new(0, 0, 90) }, wi = sniper }) end) },
 		{ "kiste", tonBei(function() Netz.holen("Kiste").OnClientEvent:Fire({ art = "b", name = "Blechkiste", inhalt = {} }) end) },
 	}
 	Gui.kisteLetzte = nil
@@ -976,6 +976,11 @@ do
 		end
 		pruefe("Ton mit Ort: 10 fremde Schüsse einer Waffe brauchen höchstens 8 Punkte, der letzte klingt von seiner Stelle", gehoert == 10 and mitTon == 8
 			and letzter ~= nil and (letzter.Parent.WorldPosition - (camPos + M.Vector3.new(10, 0, 20))).Magnitude < 0.01, mitTon .. " Punkte für diese Waffe, " .. punkte .. " insgesamt" .. (if letzter then string.format(", letzter %.1f Studs daneben", (letzter.Parent.WorldPosition - (camPos + M.Vector3.new(10, 0, 20))).Magnitude) else ", letzter fehlt"))
+		-- Dichtes Gefecht (16 Töne zugleich): Ein naher fremder Schuss (10 Studs) bleibt hörbar, nur ein ferner (120 Studs) fällt weg
+		for _ = 1, 16 do WaffeC.schussTon(1, 0.5) end
+		local dichtNah: any = WaffeC.schussTon(1, 0.35, camPos + M.Vector3.new(10, 0, 0))
+		local dichtFern: any = WaffeC.schussTon(1, 0.35, camPos + M.Vector3.new(120, 0, 0))
+		pruefe("Ton mit Ort: im dichten Gefecht bleibt der nahe Schuss hörbar, der ferne fällt weg", WaffeC.tonZahl() >= 16 and dichtNah ~= nil and dichtFern == nil, WaffeC.tonZahl() .. " Töne zugleich")
 		-- über die Leitung: Schuss eines anderen 40 Studs links, Explosion 60 Studs rechts
 		M.lauf(1.7) -- die Schüsse von eben ausklingen lassen
 		table.clear(M.gespielt)
@@ -992,6 +997,33 @@ do
 			end
 		end
 		pruefe("Ton mit Ort: Schuss und Explosion eines anderen kommen im Spiel von ihrer Stelle", beiLinks and beiRechts and #M.gespielt == 2, "Schuss " .. tostring(beiLinks) .. ", Explosion " .. tostring(beiRechts) .. ", gespielt " .. #M.gespielt)
+		-- Einschlag: Schlägt die Kugel eines anderen nah ein (bis 40 Studs), klingt dort der Einschlag-Ton – weiter weg nicht, bei Schrot nur einer, auch mit Schalldämpfer
+		M.lauf(1.7)
+		local function einschlaege(nach: { any }, sil: boolean?): (number, boolean, string)
+			table.clear(M.gespielt)
+			Effekt.OnClientEvent:Fire("spur", { von = camPos + M.Vector3.new(-80, 0, 0), nach = nach, wi = 1, sil = sil })
+			local zahl, amOrtE, namenE = 0, false, {}
+			for _, g in M.gespielt do
+				table.insert(namenE, g.name)
+				if g.name == "einschlag" then zahl += 1 end
+			end
+			if klotz then
+				for _, kind in klotz:GetChildren() do
+					local t = kind:IsA("Attachment") and kind:FindFirstChildOfClass("Sound")
+					if t and t.Name == "einschlag" and (kind.WorldPosition - nach[1]).Magnitude < 0.01 and t.RollOffMaxDistance == 40 then amOrtE = true end
+				end
+			end
+			return zahl, amOrtE, table.concat(namenE, ",")
+		end
+		local nahOrt = camPos + M.Vector3.new(6, 0, 3)
+		local z1, ort1E, n1 = einschlaege({ nahOrt })
+		local z2, _, n2 = einschlaege({ camPos + M.Vector3.new(0, 0, 55) })
+		local schrotEnden = {}
+		for nr = 1, 8 do schrotEnden[nr] = nahOrt + M.Vector3.new(nr, 0, 0) end
+		local z3 = einschlaege(schrotEnden)
+		local z4, _, n4 = einschlaege({ nahOrt }, true)
+		pruefe("Einschlag: nah (9 Studs) klingt er von seiner Stelle, fern (55 Studs) nicht, bei Schrot nur einer, mit Schalldämpfer hört man nur ihn",
+			z1 == 1 and ort1E and z2 == 0 and z3 == 1 and z4 == 1 and n4 == "einschlag", z1 .. " / " .. z2 .. " / " .. z3 .. " / " .. z4 .. "  (" .. n1 .. " | " .. n2 .. " | " .. n4 .. ")")
 	end
 	-- Schrot: acht Treffermeldungen im selben Augenblick klingen wie eine (die Summe zählt alle), ein Kopftreffer darunter kommt trotzdem durch
 	M.lauf(0.1)
@@ -1099,7 +1131,7 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 12 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 60 s Pause", M.jetzt() - zeit0, M.jetzt()))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 14 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 60 s Pause", M.jetzt() - zeit0, M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "fr" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
@@ -2353,6 +2385,8 @@ end
 -- Festhängen: Läufer (Bot oder Zombie), die laufen wollen, aber sich 4 s lang kaum vom Fleck bewegen
 local festMerk: { [any]: any } = {}
 local festFaelle, laufSekunden = 0, 0
+local stehMerk: { [any]: any } = {}
+local stehFaelle = 0
 local FEST_ZEIGEN = true
 local function festPruefen()
 	for _, f in Kampf.liste do
@@ -2401,6 +2435,24 @@ local function festPruefen()
 				end
 			end
 			if will then laufSekunden += 2 end
+			-- Stehen ohne Grund: ein Bot ohne Gegner im Blick, der nicht schießt und nicht betäubt ist, bleibt stehen, obwohl sein Wegpunkt
+			-- noch mehr als 4 Studs entfernt ist (z. B. „am Ziel“ gemeldet, obwohl erst der nächste Abzweig erreicht war)
+			if f.bot and Kampf.laeuft then
+				local wp = f.ki.wp
+				local steht = not will and not f.ki.ziel and wp ~= nil and M.Vector3.new(wp.X - f.wurzel.Position.X, 0, wp.Z - f.wurzel.Position.Z).Magnitude > 4
+					and M.jetzt() - (f.letzterSchuss or 0) > 3 and M.jetzt() > (f.stunBis or 0) and M.jetzt() > (f.schutzBis or 0)
+				local sm = stehMerk[f]
+				if not steht or not sm or (f.wurzel.Position - sm.pos).Magnitude > 0.3 then
+					stehMerk[f] = { pos = f.wurzel.Position, seit = M.jetzt(), gezaehlt = false }
+				elseif M.jetzt() - sm.seit > 4 and not sm.gezaehlt then
+					sm.gezaehlt = true
+					stehFaelle += 1
+					if FEST_ZEIGEN then
+						print(string.format("      steht: Bot %s %s bei %.1f / %.1f, Wegpunkt %.0f / %.0f (%.1f Studs weg), geradeFrei %s", tostring(standLetzt.modus), tostring(standLetzt.karte),
+							f.wurzel.Position.X, f.wurzel.Position.Z, wp.X, wp.Z, (wp - f.wurzel.Position).Magnitude, tostring(Karten.geradeFrei(f.wurzel.Position, wp))))
+					end
+				end
+			end
 		end
 	end
 end
@@ -2703,6 +2755,7 @@ do
 	pruefe("Ton: jedes Match endet mit Sieg- oder Niederlagen-Ton", (zahl.sieg or 0) + (zahl.niederlage or 0) >= matches, (zahl.sieg or 0) .. " Siege, " .. (zahl.niederlage or 0) .. " Niederlagen in " .. matches .. " Matches")
 end
 pruefe("Spieler trifft und erzielt Abschüsse (Schaden kommt beim Server an)", abschuesse > 0 and schadenSumme > 0, abschuesse .. " Abschüsse, " .. math.floor(schadenSumme) .. " Schaden")
+pruefe("Bots bleiben nicht grundlos stehen (kein Gegner im Blick, Wegpunkt noch weit, 4 s auf der Stelle)", stehFaelle == 0, stehFaelle .. " Fälle")
 pruefe("Bots und Zombies hängen kaum fest (höchstens 1 Fall je 100 Lauf-Sekunden)", festFaelle <= math.max(2, laufSekunden / 100), festFaelle .. " Fälle in " .. laufSekunden .. " Lauf-Sekunden")
 
 -- 5) Aufräumen: keine Figuren-Leichen, Spieler geht, Spielstand wird gespeichert
@@ -2823,6 +2876,7 @@ pruefe("Kein Berg hinter den Mauern ragt ins Spielfeld", kartenOk and berge > 10
 -- 7) Wegenetz: Auf jeder Karte läuft ein Läufer von Punkt zu Punkt – gegen die echten Blöcke der Karte, nicht gegen das Netz
 local laeufe, angekommen, ohneWeg, schlecht = 0, 0, 0, {}
 local punkte, abgeschnitten, abKarten = 0, 0, {}
+local seitenPunkte, notPunkte = 0, 0
 for i = 1, #D.KARTEN do
 	Karten.bauen(i)
 	-- Kein Start- oder Randpunkt in einer abgeschlossenen Ecke (Haus ohne Tür): Von jedem muss ein Weg zum ersten Startpunkt führen.
@@ -2836,6 +2890,14 @@ for i = 1, #D.KARTEN do
 	end
 	abgeschnitten += ab
 	if ab > 0 then table.insert(abKarten, D.KARTEN[i].n .. " " .. ab) end
+	-- Team-Seiten: Auf jeder Seite der Karte findet sich ein Startpunkt (sonst fiele das Spiel auf den Notpunkt in der Kartenmitte zurück)
+	for seite = 0, 1 do
+		for _ = 1, 60 do
+			local sp0 = Karten.startpunkt(seite)
+			seitenPunkte += 1
+			if sp0.X == 0 and sp0.Z == 0 then notPunkte += 1 end
+		end
+	end
 	for _ = 1, 12 do
 		local a, b = Karten.startpunkt(), Karten.startpunkt()
 		laeufe += 1
@@ -2868,6 +2930,7 @@ end
 fehlerZeigen("Wegenetz")
 pruefe("Wegenetz: Kein Start- oder Randpunkt liegt in einer abgeschlossenen Ecke (von jedem führt ein Weg zu den anderen)", abgeschnitten == 0 and punkte == #D.KARTEN * 400,
 	abgeschnitten .. " von " .. punkte .. " Punkten abgeschnitten" .. (if #abKarten > 0 then ": " .. table.concat(abKarten, ", ") else ""))
+pruefe("Wegenetz: Auf beiden Team-Seiten jeder Karte gibt es Startpunkte (nie der Notpunkt in der Mitte)", notPunkte == 0 and seitenPunkte == #D.KARTEN * 120, notPunkte .. " von " .. seitenPunkte)
 pruefe("Wegenetz: Läufer kommen auf allen 20 Karten um die Hindernisse ans Ziel", angekommen == laeufe and ohneWeg == 0,
 	angekommen .. " von " .. laeufe .. " angekommen, " .. ohneWeg .. " ohne Weg" .. (if #schlecht > 0 then ", nicht angekommen auf: " .. table.concat(schlecht, ", ") else ""))
 

@@ -88,7 +88,7 @@ Reicht das nicht für alle 35, dann in dieser Reihenfolge – die wichtigsten zu
 `schuss_blaster`, `treffer`, `abschuss`, `zerstoert`, `knall`, `schaden`, `laden`, `sieg`, `niederlage`, `los`,
 dann die übrigen Schüsse (`schuss_pistol`, `schuss_smg`, `schuss_shotgun`, `schuss_rifle`, `schuss_m4`, `schuss_deagle`, `schuss_sniper`, `schuss_lmg`, `schuss_rpg`),
 dann `kopftreffer`, `geladen`, `leer`, `knopf`, `kiste`, `coin`, `level`, `rk_einschlag`, `rk_alarm`, `zombie_tot`, `sprung`, `landung`,
-zuletzt `zaehler`, `einschlag`, `schild`, `rk_bau` (diese vier benutzt das Spiel noch nicht).
+zuletzt `zaehler`, `einschlag`, `schild`, `rk_bau` (`schild` und `rk_bau` benutzt das Spiel noch nicht).
 
 Klingt ein Ton zu laut, zu leise oder an der falschen Stelle: sag mir den Namen – die Lautstärken stehen in `src/client/Waffe.luau`.
 
@@ -265,6 +265,12 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Je Match steht eine Zeile „Messung“ im Protokoll (neue Teile und Nachrichten je Minute) – nur zur Auskunft, keine Prüfung.
 - **Bekannte Grenzen (aus der Durchsicht, nicht behoben):** Der Server glaubt dem Spieler Position, Lauftempo und Zielrichtung (kein Schutz gegen Zielhilfen oder Teleport; Schüsse prüfen nur Takt, Reichweite und Kopfhöhe).
   Die Schrottpresse ohne Besitzer und Treffer-Meldungen an weit entfernte Turm-Besitzer sind nicht geprüft.
+- **Zweite unabhängige Durchsicht (20.12., Bots, Töne, Sammlung):** ein ernster Fund, fünf kleine. Ernst: Im Raketenkrieg blieben Bots mit einem Vorhaben mitten auf dem Weg stehen – die Abfrage
+  „am Ziel“ maß den Abstand zum nächsten Abzweig statt zum Ziel (ein Fehler aus derselben Sitzung, 55 Fälle in 8 Läufen; jetzt 0). Der Hänge-Zähler sah das nicht, weil er nur Bots zählt,
+  die laufen wollen; neu ist die Prüfung „Bots bleiben nicht grundlos stehen“. Klein: Nach dem Wiederkommen nimmt ein Bot nichts vom alten Gefecht mit; das Nachlaufen zählt ab dem Wiedersehen;
+  im dichten Gefecht (16 Töne zugleich) bleiben nahe Schüsse hörbar, erst ab etwa 80 Studs fallen sie weg; kein Bild-Ruck für Explosionen außer Hörweite. Geprüft und ohne Befund: Startpunkte
+  je Team-Seite (0 von 2.400 fallen auf den Notpunkt in der Kartenmitte). Bewusst so gelassen: Explosionen jenseits der Hörweite sind still (Raketeneinschläge im Raketenkrieg meldet weiter ein eigener Ton).
+- **Einschläge hören (20.12.):** Schlägt die Kugel eines anderen näher als 40 Studs ein, klingt dort der Ton `einschlag` (höchstens einer je Schuss, auch bei Schalldämpfer; `W.EINSCHLAG_WEIT`).
 - **Fehler beim Denken der Bots fallen auf (20.12.):** Das Spiel fängt einen Fehler im Denkschritt einer Figur ab und meldet ihn als Warnung. Der Ablauf-Test hat jetzt die Prüfung
   „Bots und Zombies denken im ganzen Ablauf ohne Laufzeitfehler“ – vorher blieb so eine Warnung in einem grünen Lauf unbemerkt (so geschehen: ein Fehler aus der Bot-Runde, in 7 von 32 Läufen je einmal).
 - **Töne mit Richtung (20.12.):** Schüsse und Explosionen der anderen hängen an einem Punkt in der Welt (`W.ton(name, tempo, laut, ort, weit)` in `src/client/Waffe.luau`; alle Punkte sitzen an einem

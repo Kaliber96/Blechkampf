@@ -4261,6 +4261,8 @@ function K.aufstellen(k: any, pos: Vector3)
 		end)
 	end
 	k.ki.letztePos = nil
+	-- neues Leben: nichts vom alten Gefecht mitnehmen (sonst liefe ein Bot nach dem Wiederkommen erst zu der Stelle, an der er fiel)
+	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil
 	if k.spieler then
 		k.spieler.Character = figur
 		figur.Parent = workspace
@@ -4825,6 +4827,8 @@ local function botDenken(k: any)
 		if ki.ziel ~= ziel then
 			ki.ziel = ziel
 			ki.gesehen = jetzt
+			-- Wiedersehen kurz nach dem Abreißen der Sicht (bis 4 s): 2,5 s lang weiter auf den Gegner zu (Regel 1 unten)
+			if jetzt - (ki.blickWeg or -99) < 4 then ki.nachBis = jetzt + 2.5 end
 		end
 		ki.zuletzt = ziel.wurzel.Position
 		local hin = ziel.wurzel.Position - k.wurzel.Position
@@ -4850,7 +4854,7 @@ local function botDenken(k: any)
 		-- 1. Kurz nach dem Wiedersehen (2,5 s) läuft er weiter auf den Gegner zu statt zur Seite.
 		-- 2. Er macht keinen Schritt, nach dem er den Gegner nicht mehr sähe (solange der in Schussweite ist): erst die andere Seite, sonst stehen bleiben.
 		local augeZiel = auge(ziel)
-		local nachlauf = jetzt - (ki.blickWeg or -99) < 2.5
+		local nachlauf = jetzt < (ki.nachBis or 0)
 		if nachlauf then
 			local w = wegZu(k, ziel.wurzel.Position)
 			w = Vector3.new(w.X, 0, w.Z)
@@ -4870,7 +4874,8 @@ local function botDenken(k: any)
 		steuern(k, lauf, 3.5)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
 	else
-		if ki.ziel then ki.blickWeg = jetzt end -- eben noch gesehen: merken, wann die Sicht abriss
+		-- eben noch gesehen: merken, wann die Sicht abriss (nicht, wenn der Gegner gefallen ist – dann gibt es nichts nachzulaufen)
+		if ki.ziel and ki.ziel.lebt then ki.blickWeg = jetzt end
 		ki.ziel = nil
 		local plan: any = K.botPlan(k)
 		if plan and plan.ziel then
@@ -4925,7 +4930,10 @@ local function botDenken(k: any)
 		local hin = wegZu(k, ki.wp)
 		local flach = Vector3.new(hin.X, 0, hin.Z)
 		if flach.Magnitude > 0.1 then drehen(k, flach) end
-		if hatPlan and flach.Magnitude < 1.2 then flach = Vector3.zero end -- am Ziel des Vorhabens: stehen bleiben statt darüber hinauszulaufen
+		-- Am Ziel des Vorhabens stehen bleiben statt darüber hinauszulaufen. Gemessen wird der Abstand zum Ziel selbst –
+		-- „flach“ zeigt um Hindernisse herum nur zum nächsten Abzweig, der kann gleich nebenan liegen (dann blieb der Bot mitten auf dem Weg stehen).
+		local zumZiel = Vector3.new(ki.wp.X - k.wurzel.Position.X, 0, ki.wp.Z - k.wurzel.Position.Z).Magnitude
+		if hatPlan and zumZiel < 1.2 then flach = Vector3.zero end
 		steuern(k, flach, flach.Magnitude)
 	end
 end
@@ -12274,6 +12282,17 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			-- Mündungsfeuer der anderen (nur in der Nähe, damit es nicht zu viele Lichter werden)
 			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
 		end
+		-- Einschlag in der Nähe (bis 40 Studs): Man hört, dass neben einem Kugeln einschlagen – auch bei Schalldämpfer.
+		-- Höchstens einer je Schuss (Schrot hat viele Enden): der nächste. Im dichten Gefecht (16 Töne zugleich) fällt er weg.
+		if cam and Waffe.tonZahl() < 16 then
+			local ort: Vector3? = nil
+			local nd = Waffe.EINSCHLAG_WEIT
+			for _, ende in e.nach do
+				local d = (cam.CFrame.Position - ende).Magnitude
+				if d < nd then ort, nd = ende, d end
+			end
+			if ort then Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT) end
+		end
 	elseif art == "kill" then
 		Gui.abschuss(e)
 		Waffe.truemmer(e.pos, e.of)
@@ -12815,6 +12834,7 @@ local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {
 -- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
 -- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
 W.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
+W.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
 local tonKlotz: Part? = nil
 local function tonAnker(): Attachment
 	local k = tonKlotz
@@ -12847,7 +12867,8 @@ function W.ton(name: string, tempo: number?, laut: number?, ort: Vector3?, weit:
 		hoerbar *= nah
 	end
 	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
-	if schuss and laufend >= 16 and hoerbar < 0.35 then return nil end
+	-- (Schwelle 0,15: Schüsse der anderen kommen mit 0,35 an – nahe bleiben also hörbar, erst ab etwa 80 Studs fallen sie weg.)
+	if schuss and laufend >= 16 and hoerbar < 0.15 then return nil end
 	local s = echt(name)
 	local t, l = 1, laut or 0.5
 	if s then
@@ -13210,9 +13231,9 @@ function W.explosion(pos: Vector3, radius: number)
 	W.blitzlicht(pos, p.Color, math.min(radius * 2.5, 30), 0.35) -- eine der vier Lampen aus dem Vorrat statt eines neuen Lichts je Explosion
 	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
 	local cam = workspace.CurrentCamera
-	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0.1, 1) else 0.5
+	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0, 1) else 0.5
 	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9, pos, if radius >= 12 then 260 else 160) -- kommt hörbar aus seiner Richtung
-	W.kick += 0.05 * nah
+	W.kick += 0.05 * nah -- kein Ruck mehr für Explosionen, die zu weit weg sind, um sie zu hören
 end
 
 -- Trümmer, wenn ein Roboter zerstört wird

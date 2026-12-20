@@ -25,6 +25,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 20.12. Ändert sich das Verhalten der Bots, werden Prüfungen rot, die heimlich vom Zufall abhingen (stur geradeaus rennen, auf 40 Schritt tief zielen). Die Prüfung stellt ihre Voraussetzung selbst her und schreibt sie ins Ergebnis („Fahrt beim Ducken 21,1“).
 - 20.12. Eine Zeile über ihre Nummer ersetzt (`sed 50s/…`) – es traf die Nachbarzeile, das Spiel startete nicht mehr. Immer über den genauen Text ersetzen und prüfen, dass er genau einmal vorkommt.
 - 20.12. „Alle Läufe grün“ war falsch: Mein Bot-Umbau warf in jedem vierten Lauf einen Fehler, das Spiel fing ihn ab, der Test zeigte nur eine Warnung. Was das Spiel abfängt, muss eine Prüfung rot machen – nach jedem Lauf auch die Zeile „Warnungen des Spiels“ lesen.
+- 20.12. Meine Messzahl (Bots zappeln) sah das Gegenteil nicht: Nach meinem Umbau blieben Bots ganz stehen, 55-mal in 8 Läufen – der Prüfer fand es, nicht ich. Wer ein Verhalten ändert, misst auch dessen Gegenstück (zappeln ↔ stehen, zu laut ↔ stumm).
 - 20.12. Der lokale Merker `origin/v22` ist veraltet. Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
 - 20.12. Nur 4 Rechenkerne: mehr als 4 Läufe gleichzeitig bringen nichts und sprengen die 10-Minuten-Grenze eines Befehls.
 
@@ -33,4 +34,4 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 16.12. „Charaktere zu wenig detailreich, Menü, HUD und Fenster schöner.“ → Roboter, Häuser, Glasoptik überarbeitet. Antwort, ob es jetzt gefällt, steht aus.
 - 20.12. „Es ruckelt und kostet zu viel Leistung.“ → weniger Teile und Lichter, Grafik-Stufen, Vorräte für Effekte. In Roblox noch nicht nachgemessen – die Zahl unter Profil › Grafik fehlt mir.
 - 20.12. „Kisten und Fortschritt viel cooler.“ → Kisten für Coins, Glücksleiste, neuer Film, Tagesgeschenk, Sammlung. Antwort steht aus.
-- Die Liste „Bitte in Roblox ansehen“ vom 20.12. ist noch unbeantwortet.
+- Die Liste „Bitte in Roblox ansehen“ steht jetzt in `ANSEHEN.md` (20 Fragen, Ja/Nein oder Zahl) – noch unbeantwortet.
