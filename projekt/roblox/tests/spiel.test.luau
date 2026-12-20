@@ -1133,6 +1133,26 @@ do
 		Gui.stand = { phase = "ende", modus = "dm" }
 		Gui.tot()
 		local weg = Gui.totText.Text
+		-- Wenig Leben: Das Bild pulsiert rot ab einem Viertel; aus bei mehr Leben, bei null und sobald man zerstört ist
+		local function rot(hp: number): boolean
+			Gui.leben(hp, 100)
+			return Gui.knappBild.BackgroundTransparency < 1
+		end
+		Gui.stand = { phase = "spiel", modus = "dm" }
+		local r100, r25, r26, r10 = rot(100), rot(25), rot(26), rot(10)
+		Gui.tot()
+		local rTot = Gui.knappBild.BackgroundTransparency < 1
+		local r8, r0 = rot(8), rot(0)
+		-- Endet das Match bei wenig Leben, hört das Pulsieren auf (Ergebnis-Bild, Lobby)
+		local r12 = rot(12)
+		Gui.stand = { phase = "ende", modus = "dm" }
+		local rEnde = rot(12) -- gleiches Leben, nur das Match ist vorbei
+		local rLobby = rot(11)
+		pruefe("Wenig Leben: rotes Pulsieren ab einem Viertel (25 von 100), aus bei 26, bei 0, sobald man zerstört ist und wenn das Match endet",
+			not r100 and r25 and not r26 and r10 and not rTot and r8 and not r0 and r12 and not rEnde and not rLobby,
+			string.format("100:%s 25:%s 26:%s 10:%s zerstört:%s 8:%s 0:%s 12:%s Matchende:%s Lobby:%s", tostring(r100), tostring(r25), tostring(r26), tostring(r10), tostring(rTot), tostring(r8),
+				tostring(r0), tostring(r12), tostring(rEnde), tostring(rLobby)))
+		Gui.leben(100, 100)
 		Gui.stand, Gui.figurZeit = standEcht, figurEcht
 		pruefe("Nach dem eigenen Abschuss: Blitz zeigt gleich „weiter in 1“, Zombies und Klassik nennen Welle und Runde, eine alte Meldung gilt nicht, am Matchende ist der Hinweis weg",
 			bz == "ZERSTÖRT von Rosti – weiter in 1" and zm == "ZERSTÖRT von Läufer – weiter mit der nächsten Welle" and kl == "ZERSTÖRT – weiter in der nächsten Runde"

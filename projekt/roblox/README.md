@@ -287,6 +287,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Kreises verworfen (das Einrasten aufs Feld machte sie sonst gleich wieder ungültig), und die Bots bleiben am Punkt 1 bis 3 s stehen. Rache gilt nur im selben Match und wird im Blitz nicht
   von Kopfgeld oder Serie verbraucht. Ein unhörbarer Einschlag am Rand der Hörweite verbraucht den Takt nicht mehr.
   Nicht geändert: Der einzeilige Hinweis nach dem Abschuss kann auf sehr schmalen Handys über den Rand reichen (nur Klassik mit langem Namen und Kopfschuss; Frage 22 in `ANSEHEN.md`).
+- **Wenig Leben (20.12.):** Bei einem Viertel der Lebenspunkte oder weniger pulsiert das ganze Bild leicht rot (`knappBild` in `Gui.luau`, Durchsicht 0,93 ↔ 0,84 im Takt von 0,55 s),
+  bis man wieder mehr hat, zerstört ist oder das Match endet. Kein Ton. Ob die Stärke passt, zeigt nur Roblox (Frage 27 in `ANSEHEN.md`).
 - **Bau-Ton im Raketenkrieg (20.12.):** Steht ein Bauwerk, klingt `rk_bau` – für den Käufer immer, für alle anderen von der Stelle des Bauwerks (bis 150 Studs). Ereignis `rkBau`.
 - **Werkbank (20.12.):** `sh tests/werkbank.sh` stellt einzelne Bots auf eine leere Karte und antwortet in einer Sekunde (der Ablauf-Test braucht Minuten). Zwei Prüfungen: Ziel im Hindernis (kein Zappeln),
   freies Ziel hinter Hindernissen (kommt an – findet auch den Steh-Fehler vom selben Tag). `tools/pruefen.sh` lässt sie mitlaufen.

@@ -34,5 +34,6 @@ Jede Frage lässt sich mit Ja/Nein oder einer Zahl beantworten. Stand: 20.12.
 24. **Kamera nach dem eigenen Abschuss:** Schaut die Kamera vom eigenen Wrack aus auf den Gegner, der dich erwischt hat? (Ja/Nein) Steckt sie dabei manchmal in einer Wand oder zeigt nur eine Mauer? (Ja/Nein)
 25. **Rache:** Wenn du den Gegner erwischst, der dich gerade zerstört hat: Steht „RACHE – <Name> zerstört“ in der Bildmitte, und klingt der Ton etwas heller? (Ja/Nein)
 26. **Raketenkrieg, Bauen:** Hörst du einen kurzen Ton, wenn du ein Bauwerk kaufst? (Ja/Nein) Stört er, wenn die Bots deines Teams bauen? (Ja/Nein)
+27. **Wenig Leben:** Unter 25 Lebenspunkten pulsiert das Bild leicht rot. Wie wirkt das? (gut / zu stark / zu schwach / sehe nichts)
 
 Antworten gern einfach als Liste, zum Beispiel: „1 ja, 2 zu laut, 5 nein, 11: 45“.

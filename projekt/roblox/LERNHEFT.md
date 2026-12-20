@@ -37,4 +37,4 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 16.12. „Charaktere zu wenig detailreich, Menü, HUD und Fenster schöner.“ → Roboter, Häuser, Glasoptik überarbeitet. Antwort, ob es jetzt gefällt, steht aus.
 - 20.12. „Es ruckelt und kostet zu viel Leistung.“ → weniger Teile und Lichter, Grafik-Stufen, Vorräte für Effekte. In Roblox noch nicht nachgemessen – die Zahl unter Profil › Grafik fehlt mir.
 - 20.12. „Kisten und Fortschritt viel cooler.“ → Kisten für Coins, Glücksleiste, neuer Film, Tagesgeschenk, Sammlung. Antwort steht aus.
-- Die Liste „Bitte in Roblox ansehen“ steht jetzt in `ANSEHEN.md` (26 Fragen, Ja/Nein oder Zahl) – noch unbeantwortet.
+- Die Liste „Bitte in Roblox ansehen“ steht jetzt in `ANSEHEN.md` (27 Fragen, Ja/Nein oder Zahl) – noch unbeantwortet.

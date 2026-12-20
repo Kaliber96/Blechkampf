@@ -146,11 +146,34 @@ end
 neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0, 22, 1, 0), Text = "♥", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextTransparency = 0.15, TextStrokeTransparency = 0.6, ZIndex = 3 }, lebenKasten)
 lebenText.ZIndex = 3
 
-local lebenHp, lebenMax = -1, -1
+-- Wenig Leben (ein Viertel oder weniger): Das ganze Bild pulsiert leicht rot, bis man wieder mehr hat oder zerstört ist –
+-- der Balken unten links allein geht im Gefecht unter.
+local knappBild: Frame = neu("Frame", { Name = "WenigLeben", BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0,
+	Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
+G.knappBild = knappBild
+local knappPuls: Tween? = nil
+local function knapp(an: boolean)
+	if an == (knappPuls ~= nil) then return end
+	if knappPuls then
+		knappPuls:Cancel()
+		knappPuls = nil
+		knappBild.BackgroundTransparency = 1
+	else
+		knappBild.BackgroundTransparency = 0.93
+		local puls = TweenService:Create(knappBild, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.84 })
+		knappPuls = puls
+		puls:Play()
+	end
+end
+
+local lebenHp, lebenMax, lebenPhase = -1, -1, nil :: string?
 function G.leben(hp: number, max: number)
-	if hp == lebenHp and max == lebenMax then return end -- läuft jedes Bild: nur neu setzen, wenn sich etwas geändert hat
-	lebenHp, lebenMax = hp, max
+	local s = G.stand
+	local phase: string? = if s then s.phase else nil
+	if hp == lebenHp and max == lebenMax and phase == lebenPhase then return end -- läuft jedes Bild: nur neu setzen, wenn sich etwas geändert hat
+	lebenHp, lebenMax, lebenPhase = hp, max, phase
 	local f = math.clamp(hp / math.max(1, max), 0, 1)
+	knapp(f > 0 and f <= 0.25 and phase == "spiel") -- nur im laufenden Match, nicht in Lobby oder Ergebnis-Bild
 	lebenBalken.Size = UDim2.fromScale(f, 1)
 	lebenBalken.BackgroundColor3 = if f > 0.5 then GRUEN elseif f > 0.25 then GELB else ROT
 	lebenText.Text = tostring(math.ceil(hp))
@@ -193,6 +216,9 @@ function G.totVon(wer: string?, kopf: boolean, sek: number?, modus: string)
 	totBis = if sek and sek == sek and sek > 0 and sek < 60 then totSeit + sek else nil
 end
 function G.tot()
+	-- zerstört: kein rotes Pulsieren mehr; die Anzeige rechnet beim nächsten Leben neu
+	knapp(false)
+	lebenHp = -1
 	local s = G.stand
 	if not s or s.phase ~= "spiel" or (s.modus == "kl" and s.klPhase ~= "kampf") then
 		-- Match oder Runde vorbei, während man zerstört war: Der Hinweis bliebe sonst mit stehendem Countdown im Bild
