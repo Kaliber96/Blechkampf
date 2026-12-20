@@ -1852,9 +1852,11 @@ return D
 -- Reine Rechenregeln ohne Roblox-Befehle – damit lassen sie sich außerhalb von Roblox prüfen (tests/regeln.test.luau).
 local D: any = require(script.Parent.Daten)
 local FD: any = require(script.Parent.FortschrittDaten)
+local MD: any = require(script.Parent.ModellDaten)
 
 local F = {}
 F.D = FD
+F.MD = MD
 
 local function runden(x: number): number
 	return math.floor(x + 0.5)
@@ -2009,7 +2011,17 @@ end
 
 -- ---------- Kisten (boxItem, boxTop, boxRoll) ----------
 local RANG = { c = 0, u = 1, r = 2, e = 3, l = 4 }
-local function teil(art: string, hat: (number) -> boolean, zufall: () -> number): any
+-- Seltenheit eines Teils aus einer Kiste: Skin (t = "s") oder Hut (t = "h", seit 20.12. – nur in der Roblox-Fassung)
+function F.teilSelten(x: any): string
+	if x.t == "h" then return MD.HUT_SELTEN[x.i] or "c" end
+	return F.skinSelten(x.i)
+end
+function F.teilName(x: any): string
+	if x.t == "h" then return (MD.HUETE[x.i] or {} :: any).n or "?" end
+	return (D.SKINS[x.i + 1] or {} :: any).n or "?"
+end
+-- hatHut(i) sagt, ob der Spieler Hut i schon besitzt. Fehlt es, kommen nur Skins (genau wie im Browser-Spiel).
+local function teil(art: string, hat: (number) -> boolean, zufall: () -> number, hatHut: ((number) -> boolean)?): any
 	local W = FD.KISTEN_TEIL[art]
 	local x, ra = zufall() * 100, "c"
 	for _, r in { "l", "e", "r", "u", "c" } do
@@ -2019,28 +2031,38 @@ local function teil(art: string, hat: (number) -> boolean, zufall: () -> number)
 		end
 		x -= W[r]
 	end
-	local folge = { "l", "e", "r", "u", "c" }
-	local start = table.find(folge, ra) or 1
+	-- Ist die gewürfelte Seltenheit schon vollständig gesammelt: erst die häufigeren der Reihe nach, dann die nächstselteneren.
+	-- (Im Browser-Spiel springt die Reihe von „gewöhnlich“ direkt zu „legendär“ – mit Kisten für Coins wäre das hier ein
+	-- billiger Weg zu legendären Teilen: wer alle gewöhnlichen hat, bekäme aus der Blechkiste jedes zweite Teil legendär.)
+	local alle = { "l", "e", "r", "u", "c" }
+	local k0 = table.find(alle, ra) or 5
+	local folge: { string } = {}
+	for i = k0, #alle do table.insert(folge, alle[i]) end
+	for i = k0 - 1, 1, -1 do table.insert(folge, alle[i]) end
 	if art == "t" then
 		folge = { ra }
 		for _, r in { "l", "e", "r" } do
 			if r ~= ra then table.insert(folge, r) end
 		end
-		start = 1
 	end
-	for o = 0, #folge - 1 do
-		local rr = folge[(start - 1 + o) % #folge + 1]
+	for _, rr in folge do
 		local topf = {}
 		for i0, s in D.SKINS do
 			local i = i0 - 1
-			if i > 0 and not s.bp and F.skinSelten(i) == rr and not hat(i) then table.insert(topf, i) end
+			if i > 0 and not s.bp and F.skinSelten(i) == rr and not hat(i) then table.insert(topf, { k = "i", t = "s", i = i }) end
 		end
-		if #topf > 0 then return { k = "i", t = "s", i = topf[math.floor(zufall() * #topf) + 1] } end
+		if hatHut then
+			for i, ra0 in MD.HUT_SELTEN do
+				if ra0 == rr and MD.HUETE[i] and not hatHut(i) then table.insert(topf, { k = "i", t = "h", i = i }) end
+			end
+		end
+		if #topf > 0 then return topf[math.floor(zufall() * #topf) + 1] end
 	end
 	return nil
 end
 -- Inhalt einer Kiste. hat(i) sagt, ob der Spieler Skin i schon besitzt. Ergebnis: Liste aus {k="c",v}, {k="tok",v}, {k="gem",v}, {k="i",t="s",i}
-function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?): { any }
+-- und – wenn hatHut angegeben ist – Hüten {k="i",t="h",i}.
+function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?, hatHut: ((number) -> boolean)?): { any }
 	local T = FD.KISTEN[art]
 	local z: () -> number = zufall or function(): number return math.random() end
 	local function von(a: number, b: number): number
@@ -2053,19 +2075,24 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?)
 		local topf = {}
 		for i0, s in D.SKINS do
 			local i = i0 - 1
-			if i > 0 and not s.bp and F.skinSelten(i) == "l" and not hat(i) then table.insert(topf, i) end
+			if i > 0 and not s.bp and F.skinSelten(i) == "l" and not hat(i) then table.insert(topf, { k = "i", t = "s", i = i }) end
 		end
-		if #topf > 0 then table.insert(teile, { k = "i", t = "s", i = topf[math.floor(z() * #topf) + 1] }) end
+		if hatHut then
+			for i, ra0 in MD.HUT_SELTEN do
+				if ra0 == "l" and MD.HUETE[i] and not hatHut(i) then table.insert(topf, { k = "i", t = "h", i = i }) end
+			end
+		end
+		if #topf > 0 then table.insert(teile, topf[math.floor(z() * #topf) + 1]) end
 	end
 	for _ = 1, T.drops do
 		local r = z()
 		local fertig = false
 		if r < T.item then
-			local x = teil(art, hat, z)
+			local x = teil(art, hat, z, hatHut)
 			local doppelt = false
 			if x then
 				for _, o in teile do
-					if o.i == x.i then doppelt = true end
+					if o.i == x.i and o.t == x.t then doppelt = true end
 				end
 			end
 			if x and not doppelt then
@@ -2086,7 +2113,7 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?)
 	end
 	local J = FD.KISTEN_JUWEL[art]
 	local hatJuwel = z() < J[1] * T.drops
-	table.sort(teile, function(a: any, b: any) return (RANG[F.skinSelten(a.i)] :: number) < (RANG[F.skinSelten(b.i)] :: number) end)
+	table.sort(teile, function(a: any, b: any) return (RANG[F.teilSelten(a)] :: number) < (RANG[F.teilSelten(b)] :: number) end)
 	local aus: { any } = {}
 	if coins > 0 then table.insert(aus, { k = "c", v = coins }) end
 	if punkte > 0 then table.insert(aus, { k = "tok", v = punkte }) end
@@ -2170,6 +2197,22 @@ function F.glueckTeil(hat: (number) -> boolean, zufall: (() -> number)?): number
 	if #wahl == 0 then return nil end
 	return wahl[math.floor(z() * #wahl) + 1]
 end
+-- Bonus der vollen Glücksleiste als Teil: ein epischer oder legendärer Skin oder Hut, den man noch nicht hat (nil: es gibt keinen mehr)
+function F.glueckGewinn(hat: (number) -> boolean, hatHut: (number) -> boolean, zufall: (() -> number)?): any
+	local z: () -> number = zufall or function(): number return math.random() end
+	local topf: { [string]: { any } } = { e = {}, l = {} }
+	for i0, s in D.SKINS do
+		local i = i0 - 1
+		local ra = F.skinSelten(i)
+		if i > 0 and not s.bp and topf[ra] and not hat(i) then table.insert(topf[ra], { k = "i", t = "s", i = i }) end
+	end
+	for i, ra in MD.HUT_SELTEN do
+		if topf[ra] and MD.HUETE[i] and not hatHut(i) then table.insert(topf[ra], { k = "i", t = "h", i = i }) end
+	end
+	local wahl = if #topf.l > 0 and (#topf.e == 0 or z() < 0.3) then topf.l else topf.e
+	if #wahl == 0 then return nil end
+	return wahl[math.floor(z() * #wahl) + 1]
+end
 
 -- ---------- Blech-Pass ----------
 function F.passStufe(punkte: number): number
@@ -2188,7 +2231,7 @@ function F.lohnText(r: any): string
 	if r.k == "gem" then return r.v .. " Juwelen" end
 	if r.k == "tok" then return r.v .. " Pass-Punkte" end
 	if r.k == "box" then return FD.KISTEN[r.b].n end
-	if r.k == "i" then return "Skin „" .. D.SKINS[r.i + 1].n .. "“" end
+	if r.k == "i" then return (if r.t == "h" then "Hut „" else "Skin „") .. F.teilName(r) .. "“" end
 	return "?"
 end
 -- Saison = Kalendermonat
@@ -2900,7 +2943,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 270 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 274 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3097,6 +3140,7 @@ M.EN = {
 	["Dasselbe mit Coins bezahlen"] = "Pay the same with coins",
 	["Dasselbe mit Juwelen bezahlen"] = "Pay the same with gems",
 	["Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert."] = "Your save could not be loaded – progress will not be saved this session.",
+	["Dein Spielstand läuft inzwischen auf einem anderen Server – hier wird nichts mehr gespeichert."] = "Your save is now active on another server – nothing is saved here any more.",
 	["Dein Tagesgeschenk wartet: "] = "Your daily gift is waiting: ",
 	["Dein treuer Startblaster. Solide, aber nichts Besonderes."] = "Your trusty starter blaster. Solid, but nothing special.",
 	["Deine Basis"] = "Your base",
@@ -3106,6 +3150,7 @@ M.EN = {
 	["Den Daily-Code hast du heute schon eingelöst."] = "You have already redeemed the daily code today.",
 	["Den Pass+ hast du in dieser Saison schon."] = "You already have Pass+ this season.",
 	["Der Blaster hat keine Aufsätze."] = "The Blaster has no attachments.",
+	["Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Hüte stecken auch in den Kisten."] = "The hat sits on your robot – the others see it in the match. Hats are also found in boxes.",
 	["Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Preise wie im Browser-Spiel."] = "The hat sits on your robot – the others see it in the match. Prices as in the browser game.",
 	["Diamant"] = "Diamond",
 	["Die nächsten Stufen"] = "The next tiers",
@@ -3271,6 +3316,7 @@ M.EN = {
 	["Im Blech-Pass liegt gerade nichts bereit."] = "Nothing is ready in the Tin Pass right now.",
 	["Im Stillstand reparierst du 3,5 Lebenspunkte pro Sekunde"] = "Standing still repairs 3.5 health per second",
 	["Im Team-Deathmatch trägt jeder zusätzlich seine Teamfarbe."] = "In Team Deathmatch everyone also wears their team colour.",
+	["In den Kisten stecken Skins und Hüte, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld."] = "Boxes contain skins and hats you do not own yet. You also get boxes at the end of a match, in the Tin Pass, for quests and when you level up. You only ever pay with coins and gems earned in the game – never with real money.",
 	["Irokese"] = "Mohawk",
 	["Ja"] = "Yes",
 	["Jagdgewehr"] = "Hunting Rifle",
@@ -3570,6 +3616,7 @@ M.EN = {
 	["Smaragdgarde"] = "Emerald Guard",
 	["Spatz"] = "Sparrow",
 	["Speichern"] = "Save",
+	["Speichern hat gerade nicht geklappt – das Spiel versucht es gleich noch einmal."] = "Saving just failed – the game will try again shortly.",
 	["Spielart"] = "Game mode",
 	["Spielarten"] = "Game modes",
 	["Spiele"] = "Play",
@@ -9340,6 +9387,13 @@ end
 local SITZ = if game.JobId and game.JobId ~= "" then game.JobId else "s" .. os.time() .. "-" .. math.random(1, 1e9)
 S.SPERRE = { alt = 300, warten = 3, versuche = 6 } -- Eintrag gilt 5 min (das Speichern alle 2 min erneuert ihn); 6-mal je 3 s warten, dann übernehmen
 S.SITZ = SITZ
+-- Sitzungsnummer: zählt bei jedem Laden um eins hoch und steht im Stand (Feld „sn“). Gespeichert wird nur, solange die Nummer im Speicher
+-- noch die eigene ist. Das schützt auch dann, wenn der Eintrag „sitz“ schon wieder frei ist (der Spieler war inzwischen auf einem anderen
+-- Server und ist dort gegangen) oder wenn jemand sofort auf denselben Server zurückkommt, während das letzte Speichern noch läuft.
+local sitzNr: { [Player]: number } = {}
+local gehend: { [Player]: boolean } = {} -- das Speichern zum Abschied hat begonnen: danach schreibt für diese Sitzung nichts anderes mehr
+local unterwegs = 0 -- so viele Speichervorgänge laufen gerade (der Server wartet beim Schließen darauf)
+S.unterwegs = function(): number return unterwegs end
 
 local function fremd(alt: any): boolean
 	if type(alt) ~= "table" or type(alt.sitz) ~= "table" then return false end
@@ -9352,6 +9406,7 @@ function S.laden(sp: Player)
 		local fehler, belegt = 0, 0
 		while fehler < 3 do
 			local besetzt = false
+			local nr = 0
 			local ok, erg = pcall(function()
 				return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
 					-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab); nach der Wartezeit wird übernommen
@@ -9362,12 +9417,16 @@ function S.laden(sp: Player)
 					besetzt = false
 					local n: any = if type(alt) == "table" then alt else {}
 					n.sitz = { id = SITZ, t = os.time() }
+					nr = (tonumber(n.sn) or 0) + 1
+					if nr ~= nr or nr > 9e15 then nr = 1 end
+					n.sn = nr
 					return n
 				end)
 			end)
 			if ok and not besetzt then
 				daten = erg
 				geladen[sp] = true
+				sitzNr[sp] = nr
 				break
 			end
 			if ok then
@@ -9389,13 +9448,14 @@ function S.laden(sp: Player)
 		if geladen[sp] and lager then
 			pcall(function()
 				(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
-					if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ then return nil end
+					if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ or (tonumber(alt.sn) or 0) ~= sitzNr[sp] then return nil end
 					alt.sitz = nil
 					return alt
 				end)
 			end)
 		end
 		geladen[sp] = nil
+		sitzNr[sp] = nil
 		return
 	end
 	staende[sp] = flicken(daten)
@@ -9407,30 +9467,46 @@ function S.speichern(sp: Player, frei: boolean?)
 	local p = staende[sp]
 	-- Nur speichern, wenn das Laden geklappt hat – sonst würde ein leerer Stand den echten überschreiben
 	if not p or not lager or not geladen[sp] then return end
+	-- Das Speichern zum Abschied läuft genau einmal; danach (und währenddessen) schreibt für diese Sitzung nichts anderes mehr –
+	-- sonst trüge ein verspäteter Versuch den Server wieder ein und der nächste Server müsste darauf warten
+	if gehend[sp] then return end
+	if frei then gehend[sp] = true end
+	local nr = sitzNr[sp] or 0
+	unterwegs += 1
+	local fertig, verloren = false, false
 	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei)
 	for versuch = 1, 3 do
-		local verloren = false
+		if not frei and gehend[sp] then break end
 		local ok, f = pcall(function()
 			(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
-				-- Ein anderer Server hat den Stand übernommen (der Spieler ist längst dort): nichts schreiben
-				if type(alt) == "table" and type(alt.sitz) == "table" and alt.sitz.id ~= SITZ then
+				-- Ein anderer Server hat den Stand übernommen (der Spieler ist längst dort) oder der Stand wurde inzwischen
+				-- neu geladen (andere Sitzungsnummer): nichts schreiben
+				if type(alt) == "table" and ((type(alt.sitz) == "table" and alt.sitz.id ~= SITZ) or (tonumber(alt.sn) or 0) ~= nr) then
 					verloren = true
 					return nil
 				end
 				verloren = false
 				p.sitz = if frei then nil else { id = SITZ, t = os.time() }
+				p.sn = nr
 				return p
 			end)
 		end)
 		if ok then
-			if verloren then
-				geladen[sp] = nil
-				warn("[Blechduell] Spielstand von " .. sp.Name .. " gehört inzwischen einem anderen Server – hier wird nicht mehr gespeichert")
-			end
-			return
+			fertig = true
+			break
 		end
 		warn("[Blechduell] Speichern fehlgeschlagen (Versuch " .. versuch .. "):", f)
 		if versuch < 3 then task.wait(2) end
+	end
+	unterwegs -= 1
+	if fertig and verloren then
+		geladen[sp] = nil
+		warn("[Blechduell] Spielstand von " .. sp.Name .. " gehört inzwischen einer anderen Sitzung – hier wird nicht mehr gespeichert")
+		if sp.Parent and not frei then
+			Netz.holen("Meldung"):FireClient(sp, "Dein Spielstand läuft inzwischen auf einem anderen Server – hier wird nichts mehr gespeichert.", false)
+		end
+	elseif not fertig and not frei and not gehend[sp] and sp.Parent then
+		Netz.holen("Meldung"):FireClient(sp, "Speichern hat gerade nicht geklappt – das Spiel versucht es gleich noch einmal.", false)
 	end
 end
 
@@ -9517,7 +9593,7 @@ local function geben(p: any, r: any)
 	elseif r.k == "box" then
 		p.boxes[r.b] += (r.n or 1)
 	elseif r.k == "i" then
-		p.skins[tostring(r.i)] = true
+		if r.t == "h" then p.huete[tostring(r.i)] = true else p.skins[tostring(r.i)] = true end
 	end
 end
 local function aufgabenLohn(q: any): string
@@ -9787,11 +9863,13 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	if not T then return end
 	if (p.boxes[art] or 0) < 1 then return sagen(sp, "Du hast keine " .. T.n .. ".", false) end
 	p.boxes[art] -= 1
-	local inhalt = F.kiste(art, hatSkin(p))
+	-- seit 20.12. stecken auch Hüte in den Kisten (nur solche, die man noch nicht hat)
+	local function hatHut(i: number): boolean return p.huete[tostring(i)] == true end
+	local inhalt = F.kiste(art, hatSkin(p), nil, hatHut)
 	local zeilen = {}
 	for _, r in inhalt do
 		geben(p, r)
-		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.skinSelten(r.i) elseif r.k == "gem" then "r" else "c" })
+		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) elseif r.k == "gem" then "r" else "c" })
 	end
 	-- Glücksleiste: jede Kiste füllt sie; ist sie voll, kommt ein episches oder legendäres Teil dazu (gibt es keins mehr: Juwelen)
 	local G = F.GLUECK
@@ -9801,10 +9879,9 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	if p.kg >= G.voll then
 		p.kg -= G.voll
 		bonus = true
-		local i = F.glueckTeil(hatSkin(p))
-		local r: any = if i then { k = "i", t = "s", i = i } else { k = "gem", v = 40 }
+		local r: any = F.glueckGewinn(hatSkin(p), hatHut) or { k = "gem", v = 40 }
 		geben(p, r)
-		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if i then F.skinSelten(i) else "r", bonus = true })
+		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) else "r", bonus = true })
 	end
 	Netz.holen("Kiste"):FireClient(sp, { art = art, name = T.n, inhalt = zeilen, rest = p.boxes[art], coins = p.coins, preis = F.KISTEN_PREIS[art],
 		glueckVor = vorher, glueck = p.kg, glueckVoll = G.voll, bonus = bonus })
@@ -10015,6 +10092,8 @@ function S.start()
 		S.speichern(sp, true)
 		staende[sp] = nil
 		geladen[sp] = nil
+		sitzNr[sp] = nil
+		gehend[sp] = nil
 	end)
 	game:BindToClose(function()
 		-- Alle gleichzeitig speichern (nacheinander reicht die Abschaltzeit von rund 30 s bei vollem Server nicht)
@@ -10026,8 +10105,10 @@ function S.start()
 				offen -= 1
 			end)
 		end
+		-- Auch auf Speichervorgänge warten, die schon laufen (der letzte Spieler ist eben gegangen: die Liste oben ist dann leer,
+		-- sein Speichern aber noch unterwegs – ohne Warten ginge der Server zu, bevor es fertig ist)
 		local bis = os.clock() + 25
-		while offen > 0 and os.clock() < bis do
+		while (offen > 0 or unterwegs > 0) and os.clock() < bis do
 			task.wait(0.1)
 		end
 	end)
@@ -10780,7 +10861,7 @@ function seiten.skins()
 	nr += 1
 	ueberschrift(nr, "Hüte")
 	nr += 1
-	absatz(nr, "Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Preise wie im Browser-Spiel.")
+	absatz(nr, "Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Hüte stecken auch in den Kisten.")
 	nr += 1
 	local hut = p.hut or 0
 	if hut == 0 then
@@ -11042,7 +11123,7 @@ function seiten.kisten()
 		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft ✓" else preis, if o.gekauft then GRUEN else GELB,
 			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
 	end
-	absatz(nr + 1, "Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
+	absatz(nr + 1, "In den Kisten stecken Skins und Hüte, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
 end
 -- Kisten-Film (seit R-1.1): Eine 3D-Kiste fällt ins Bild, wackelt vor einem Strahlenkranz und springt auf. Für das wertvollste Teil
 -- dreht sich eine Gewinnleiste (wie ein Glücksrad) und hält genau darauf. Danach erscheinen alle Gewinne als Karten, die Glücksleiste
@@ -11245,17 +11326,20 @@ local function kisteFilm(k: any)
 			neu("UIStroke", { Color = bestFarbe, Thickness = 2, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, leiste)
 			local band: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.fromOffset(10, kh), ZIndex = 44 }, leiste)
 			-- Füllkarten: zufällige Skins aus dem Spiel (nur Schau), an Platz ZIEL liegt der echte Gewinn
-			local topf: { number } = {}
+			local topf: { { n: string, s: string } } = {}
 			for i0, s in D.SKINS do
-				if i0 > 1 and not s.bp then table.insert(topf, i0) end
+				if i0 > 1 and not s.bp then table.insert(topf, { n = "Skin „" .. tostring(s.n) .. "“", s = FD.SKIN_SELTEN[i0] or "c" }) end
+			end
+			for i, h in MD.HUETE do
+				table.insert(topf, { n = "Hut „" .. tostring(h.n) .. "“", s = MD.HUT_SELTEN[i] or "c" })
 			end
 			local ZIEL, ALLE = 24, 28
 			local zielKarte: Frame? = nil
 			for i = 1, ALLE do
 				local echt = i == ZIEL
-				local nrSkin = topf[math.random(1, math.max(1, #topf))]
-				local selten: string = if echt then bester.selten else (FD.SKIN_SELTEN[nrSkin] or "c")
-				local name: string = if echt then tostring(bester.text) else (if D.SKINS[nrSkin] then D.SKINS[nrSkin].n else "?")
+				local schau = topf[math.random(1, math.max(1, #topf))]
+				local selten: string = if echt then bester.selten else (if schau then schau.s else "c")
+				local name: string = if echt then tostring(bester.text) else (if schau then schau.n else "?")
 				local c = seltenFarbe(selten)
 				local karte: Frame = neu("Frame", { Name = "Leistenkarte", BackgroundColor3 = BG2, BorderSizePixel = 0, Position = UDim2.fromOffset((i - 1) * (kb + 8), 0), Size = UDim2.fromOffset(kb, kh), ZIndex = 45 }, band)
 				rund(karte, 8)

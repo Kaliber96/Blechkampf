@@ -8,6 +8,7 @@ cp src/shared/PerkDaten.luau "$T/PerkDaten.luau"
 cp src/shared/RaketenDaten.luau "$T/RaketenDaten.luau"
 sed 's/require(script.Parent.Daten)/require(".\/Daten")/; s/require(script.Parent.PerkDaten)/require(".\/PerkDaten")/; s/require(script.Parent.RaketenDaten)/require(".\/RaketenDaten")/' src/shared/Regeln.luau > "$T/Regeln.luau"
 cp src/shared/FortschrittDaten.luau "$T/FortschrittDaten.luau"
-sed 's/require(script.Parent.Daten)/require(".\/Daten")/; s/require(script.Parent.FortschrittDaten)/require(".\/FortschrittDaten")/' src/shared/Fortschritt.luau > "$T/Fortschritt.luau"
+cp src/shared/ModellDaten.luau "$T/ModellDaten.luau"
+sed 's/require(script.Parent.Daten)/require(".\/Daten")/; s/require(script.Parent.FortschrittDaten)/require(".\/FortschrittDaten")/; s/require(script.Parent.ModellDaten)/require(".\/ModellDaten")/' src/shared/Fortschritt.luau > "$T/Fortschritt.luau"
 { echo 'local D=require("./Daten") local R=require("./Regeln") local F=require("./Fortschritt") local f=(function(...)'; cat tests/regeln.test.luau; echo 'end)(D,R,F) if f~=0 then error("Fehler") end'; } > "$T/t.luau"
 cd "$T" && "$L" t.luau; rc=$?; rm -rf "$T"; exit $rc

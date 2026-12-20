@@ -3,9 +3,11 @@
 -- Reine Rechenregeln ohne Roblox-Befehle – damit lassen sie sich außerhalb von Roblox prüfen (tests/regeln.test.luau).
 local D: any = require(script.Parent.Daten)
 local FD: any = require(script.Parent.FortschrittDaten)
+local MD: any = require(script.Parent.ModellDaten)
 
 local F = {}
 F.D = FD
+F.MD = MD
 
 local function runden(x: number): number
 	return math.floor(x + 0.5)
@@ -160,7 +162,17 @@ end
 
 -- ---------- Kisten (boxItem, boxTop, boxRoll) ----------
 local RANG = { c = 0, u = 1, r = 2, e = 3, l = 4 }
-local function teil(art: string, hat: (number) -> boolean, zufall: () -> number): any
+-- Seltenheit eines Teils aus einer Kiste: Skin (t = "s") oder Hut (t = "h", seit 20.12. – nur in der Roblox-Fassung)
+function F.teilSelten(x: any): string
+	if x.t == "h" then return MD.HUT_SELTEN[x.i] or "c" end
+	return F.skinSelten(x.i)
+end
+function F.teilName(x: any): string
+	if x.t == "h" then return (MD.HUETE[x.i] or {} :: any).n or "?" end
+	return (D.SKINS[x.i + 1] or {} :: any).n or "?"
+end
+-- hatHut(i) sagt, ob der Spieler Hut i schon besitzt. Fehlt es, kommen nur Skins (genau wie im Browser-Spiel).
+local function teil(art: string, hat: (number) -> boolean, zufall: () -> number, hatHut: ((number) -> boolean)?): any
 	local W = FD.KISTEN_TEIL[art]
 	local x, ra = zufall() * 100, "c"
 	for _, r in { "l", "e", "r", "u", "c" } do
@@ -170,28 +182,38 @@ local function teil(art: string, hat: (number) -> boolean, zufall: () -> number)
 		end
 		x -= W[r]
 	end
-	local folge = { "l", "e", "r", "u", "c" }
-	local start = table.find(folge, ra) or 1
+	-- Ist die gewürfelte Seltenheit schon vollständig gesammelt: erst die häufigeren der Reihe nach, dann die nächstselteneren.
+	-- (Im Browser-Spiel springt die Reihe von „gewöhnlich“ direkt zu „legendär“ – mit Kisten für Coins wäre das hier ein
+	-- billiger Weg zu legendären Teilen: wer alle gewöhnlichen hat, bekäme aus der Blechkiste jedes zweite Teil legendär.)
+	local alle = { "l", "e", "r", "u", "c" }
+	local k0 = table.find(alle, ra) or 5
+	local folge: { string } = {}
+	for i = k0, #alle do table.insert(folge, alle[i]) end
+	for i = k0 - 1, 1, -1 do table.insert(folge, alle[i]) end
 	if art == "t" then
 		folge = { ra }
 		for _, r in { "l", "e", "r" } do
 			if r ~= ra then table.insert(folge, r) end
 		end
-		start = 1
 	end
-	for o = 0, #folge - 1 do
-		local rr = folge[(start - 1 + o) % #folge + 1]
+	for _, rr in folge do
 		local topf = {}
 		for i0, s in D.SKINS do
 			local i = i0 - 1
-			if i > 0 and not s.bp and F.skinSelten(i) == rr and not hat(i) then table.insert(topf, i) end
+			if i > 0 and not s.bp and F.skinSelten(i) == rr and not hat(i) then table.insert(topf, { k = "i", t = "s", i = i }) end
 		end
-		if #topf > 0 then return { k = "i", t = "s", i = topf[math.floor(zufall() * #topf) + 1] } end
+		if hatHut then
+			for i, ra0 in MD.HUT_SELTEN do
+				if ra0 == rr and MD.HUETE[i] and not hatHut(i) then table.insert(topf, { k = "i", t = "h", i = i }) end
+			end
+		end
+		if #topf > 0 then return topf[math.floor(zufall() * #topf) + 1] end
 	end
 	return nil
 end
 -- Inhalt einer Kiste. hat(i) sagt, ob der Spieler Skin i schon besitzt. Ergebnis: Liste aus {k="c",v}, {k="tok",v}, {k="gem",v}, {k="i",t="s",i}
-function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?): { any }
+-- und – wenn hatHut angegeben ist – Hüten {k="i",t="h",i}.
+function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?, hatHut: ((number) -> boolean)?): { any }
 	local T = FD.KISTEN[art]
 	local z: () -> number = zufall or function(): number return math.random() end
 	local function von(a: number, b: number): number
@@ -204,19 +226,24 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?)
 		local topf = {}
 		for i0, s in D.SKINS do
 			local i = i0 - 1
-			if i > 0 and not s.bp and F.skinSelten(i) == "l" and not hat(i) then table.insert(topf, i) end
+			if i > 0 and not s.bp and F.skinSelten(i) == "l" and not hat(i) then table.insert(topf, { k = "i", t = "s", i = i }) end
 		end
-		if #topf > 0 then table.insert(teile, { k = "i", t = "s", i = topf[math.floor(z() * #topf) + 1] }) end
+		if hatHut then
+			for i, ra0 in MD.HUT_SELTEN do
+				if ra0 == "l" and MD.HUETE[i] and not hatHut(i) then table.insert(topf, { k = "i", t = "h", i = i }) end
+			end
+		end
+		if #topf > 0 then table.insert(teile, topf[math.floor(z() * #topf) + 1]) end
 	end
 	for _ = 1, T.drops do
 		local r = z()
 		local fertig = false
 		if r < T.item then
-			local x = teil(art, hat, z)
+			local x = teil(art, hat, z, hatHut)
 			local doppelt = false
 			if x then
 				for _, o in teile do
-					if o.i == x.i then doppelt = true end
+					if o.i == x.i and o.t == x.t then doppelt = true end
 				end
 			end
 			if x and not doppelt then
@@ -237,7 +264,7 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?)
 	end
 	local J = FD.KISTEN_JUWEL[art]
 	local hatJuwel = z() < J[1] * T.drops
-	table.sort(teile, function(a: any, b: any) return (RANG[F.skinSelten(a.i)] :: number) < (RANG[F.skinSelten(b.i)] :: number) end)
+	table.sort(teile, function(a: any, b: any) return (RANG[F.teilSelten(a)] :: number) < (RANG[F.teilSelten(b)] :: number) end)
 	local aus: { any } = {}
 	if coins > 0 then table.insert(aus, { k = "c", v = coins }) end
 	if punkte > 0 then table.insert(aus, { k = "tok", v = punkte }) end
@@ -321,6 +348,22 @@ function F.glueckTeil(hat: (number) -> boolean, zufall: (() -> number)?): number
 	if #wahl == 0 then return nil end
 	return wahl[math.floor(z() * #wahl) + 1]
 end
+-- Bonus der vollen Glücksleiste als Teil: ein epischer oder legendärer Skin oder Hut, den man noch nicht hat (nil: es gibt keinen mehr)
+function F.glueckGewinn(hat: (number) -> boolean, hatHut: (number) -> boolean, zufall: (() -> number)?): any
+	local z: () -> number = zufall or function(): number return math.random() end
+	local topf: { [string]: { any } } = { e = {}, l = {} }
+	for i0, s in D.SKINS do
+		local i = i0 - 1
+		local ra = F.skinSelten(i)
+		if i > 0 and not s.bp and topf[ra] and not hat(i) then table.insert(topf[ra], { k = "i", t = "s", i = i }) end
+	end
+	for i, ra in MD.HUT_SELTEN do
+		if topf[ra] and MD.HUETE[i] and not hatHut(i) then table.insert(topf[ra], { k = "i", t = "h", i = i }) end
+	end
+	local wahl = if #topf.l > 0 and (#topf.e == 0 or z() < 0.3) then topf.l else topf.e
+	if #wahl == 0 then return nil end
+	return wahl[math.floor(z() * #wahl) + 1]
+end
 
 -- ---------- Blech-Pass ----------
 function F.passStufe(punkte: number): number
@@ -339,7 +382,7 @@ function F.lohnText(r: any): string
 	if r.k == "gem" then return r.v .. " Juwelen" end
 	if r.k == "tok" then return r.v .. " Pass-Punkte" end
 	if r.k == "box" then return FD.KISTEN[r.b].n end
-	if r.k == "i" then return "Skin „" .. D.SKINS[r.i + 1].n .. "“" end
+	if r.k == "i" then return (if r.t == "h" then "Hut „" else "Skin „") .. F.teilName(r) .. "“" end
 	return "?"
 end
 -- Saison = Kalendermonat

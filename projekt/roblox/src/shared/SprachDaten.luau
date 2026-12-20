@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 270 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 274 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -197,6 +197,7 @@ M.EN = {
 	["Dasselbe mit Coins bezahlen"] = "Pay the same with coins",
 	["Dasselbe mit Juwelen bezahlen"] = "Pay the same with gems",
 	["Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert."] = "Your save could not be loaded – progress will not be saved this session.",
+	["Dein Spielstand läuft inzwischen auf einem anderen Server – hier wird nichts mehr gespeichert."] = "Your save is now active on another server – nothing is saved here any more.",
 	["Dein Tagesgeschenk wartet: "] = "Your daily gift is waiting: ",
 	["Dein treuer Startblaster. Solide, aber nichts Besonderes."] = "Your trusty starter blaster. Solid, but nothing special.",
 	["Deine Basis"] = "Your base",
@@ -206,6 +207,7 @@ M.EN = {
 	["Den Daily-Code hast du heute schon eingelöst."] = "You have already redeemed the daily code today.",
 	["Den Pass+ hast du in dieser Saison schon."] = "You already have Pass+ this season.",
 	["Der Blaster hat keine Aufsätze."] = "The Blaster has no attachments.",
+	["Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Hüte stecken auch in den Kisten."] = "The hat sits on your robot – the others see it in the match. Hats are also found in boxes.",
 	["Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Preise wie im Browser-Spiel."] = "The hat sits on your robot – the others see it in the match. Prices as in the browser game.",
 	["Diamant"] = "Diamond",
 	["Die nächsten Stufen"] = "The next tiers",
@@ -371,6 +373,7 @@ M.EN = {
 	["Im Blech-Pass liegt gerade nichts bereit."] = "Nothing is ready in the Tin Pass right now.",
 	["Im Stillstand reparierst du 3,5 Lebenspunkte pro Sekunde"] = "Standing still repairs 3.5 health per second",
 	["Im Team-Deathmatch trägt jeder zusätzlich seine Teamfarbe."] = "In Team Deathmatch everyone also wears their team colour.",
+	["In den Kisten stecken Skins und Hüte, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld."] = "Boxes contain skins and hats you do not own yet. You also get boxes at the end of a match, in the Tin Pass, for quests and when you level up. You only ever pay with coins and gems earned in the game – never with real money.",
 	["Irokese"] = "Mohawk",
 	["Ja"] = "Yes",
 	["Jagdgewehr"] = "Hunting Rifle",
@@ -670,6 +673,7 @@ M.EN = {
 	["Smaragdgarde"] = "Emerald Guard",
 	["Spatz"] = "Sparrow",
 	["Speichern"] = "Save",
+	["Speichern hat gerade nicht geklappt – das Spiel versucht es gleich noch einmal."] = "Saving just failed – the game will try again shortly.",
 	["Spielart"] = "Game mode",
 	["Spielarten"] = "Game modes",
 	["Spiele"] = "Play",

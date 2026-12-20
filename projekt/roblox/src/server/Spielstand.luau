@@ -109,6 +109,13 @@ end
 local SITZ = if game.JobId and game.JobId ~= "" then game.JobId else "s" .. os.time() .. "-" .. math.random(1, 1e9)
 S.SPERRE = { alt = 300, warten = 3, versuche = 6 } -- Eintrag gilt 5 min (das Speichern alle 2 min erneuert ihn); 6-mal je 3 s warten, dann übernehmen
 S.SITZ = SITZ
+-- Sitzungsnummer: zählt bei jedem Laden um eins hoch und steht im Stand (Feld „sn“). Gespeichert wird nur, solange die Nummer im Speicher
+-- noch die eigene ist. Das schützt auch dann, wenn der Eintrag „sitz“ schon wieder frei ist (der Spieler war inzwischen auf einem anderen
+-- Server und ist dort gegangen) oder wenn jemand sofort auf denselben Server zurückkommt, während das letzte Speichern noch läuft.
+local sitzNr: { [Player]: number } = {}
+local gehend: { [Player]: boolean } = {} -- das Speichern zum Abschied hat begonnen: danach schreibt für diese Sitzung nichts anderes mehr
+local unterwegs = 0 -- so viele Speichervorgänge laufen gerade (der Server wartet beim Schließen darauf)
+S.unterwegs = function(): number return unterwegs end
 
 local function fremd(alt: any): boolean
 	if type(alt) ~= "table" or type(alt.sitz) ~= "table" then return false end
@@ -121,6 +128,7 @@ function S.laden(sp: Player)
 		local fehler, belegt = 0, 0
 		while fehler < 3 do
 			local besetzt = false
+			local nr = 0
 			local ok, erg = pcall(function()
 				return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
 					-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab); nach der Wartezeit wird übernommen
@@ -131,12 +139,16 @@ function S.laden(sp: Player)
 					besetzt = false
 					local n: any = if type(alt) == "table" then alt else {}
 					n.sitz = { id = SITZ, t = os.time() }
+					nr = (tonumber(n.sn) or 0) + 1
+					if nr ~= nr or nr > 9e15 then nr = 1 end
+					n.sn = nr
 					return n
 				end)
 			end)
 			if ok and not besetzt then
 				daten = erg
 				geladen[sp] = true
+				sitzNr[sp] = nr
 				break
 			end
 			if ok then
@@ -158,13 +170,14 @@ function S.laden(sp: Player)
 		if geladen[sp] and lager then
 			pcall(function()
 				(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
-					if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ then return nil end
+					if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ or (tonumber(alt.sn) or 0) ~= sitzNr[sp] then return nil end
 					alt.sitz = nil
 					return alt
 				end)
 			end)
 		end
 		geladen[sp] = nil
+		sitzNr[sp] = nil
 		return
 	end
 	staende[sp] = flicken(daten)
@@ -176,30 +189,46 @@ function S.speichern(sp: Player, frei: boolean?)
 	local p = staende[sp]
 	-- Nur speichern, wenn das Laden geklappt hat – sonst würde ein leerer Stand den echten überschreiben
 	if not p or not lager or not geladen[sp] then return end
+	-- Das Speichern zum Abschied läuft genau einmal; danach (und währenddessen) schreibt für diese Sitzung nichts anderes mehr –
+	-- sonst trüge ein verspäteter Versuch den Server wieder ein und der nächste Server müsste darauf warten
+	if gehend[sp] then return end
+	if frei then gehend[sp] = true end
+	local nr = sitzNr[sp] or 0
+	unterwegs += 1
+	local fertig, verloren = false, false
 	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei)
 	for versuch = 1, 3 do
-		local verloren = false
+		if not frei and gehend[sp] then break end
 		local ok, f = pcall(function()
 			(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
-				-- Ein anderer Server hat den Stand übernommen (der Spieler ist längst dort): nichts schreiben
-				if type(alt) == "table" and type(alt.sitz) == "table" and alt.sitz.id ~= SITZ then
+				-- Ein anderer Server hat den Stand übernommen (der Spieler ist längst dort) oder der Stand wurde inzwischen
+				-- neu geladen (andere Sitzungsnummer): nichts schreiben
+				if type(alt) == "table" and ((type(alt.sitz) == "table" and alt.sitz.id ~= SITZ) or (tonumber(alt.sn) or 0) ~= nr) then
 					verloren = true
 					return nil
 				end
 				verloren = false
 				p.sitz = if frei then nil else { id = SITZ, t = os.time() }
+				p.sn = nr
 				return p
 			end)
 		end)
 		if ok then
-			if verloren then
-				geladen[sp] = nil
-				warn("[Blechduell] Spielstand von " .. sp.Name .. " gehört inzwischen einem anderen Server – hier wird nicht mehr gespeichert")
-			end
-			return
+			fertig = true
+			break
 		end
 		warn("[Blechduell] Speichern fehlgeschlagen (Versuch " .. versuch .. "):", f)
 		if versuch < 3 then task.wait(2) end
+	end
+	unterwegs -= 1
+	if fertig and verloren then
+		geladen[sp] = nil
+		warn("[Blechduell] Spielstand von " .. sp.Name .. " gehört inzwischen einer anderen Sitzung – hier wird nicht mehr gespeichert")
+		if sp.Parent and not frei then
+			Netz.holen("Meldung"):FireClient(sp, "Dein Spielstand läuft inzwischen auf einem anderen Server – hier wird nichts mehr gespeichert.", false)
+		end
+	elseif not fertig and not frei and not gehend[sp] and sp.Parent then
+		Netz.holen("Meldung"):FireClient(sp, "Speichern hat gerade nicht geklappt – das Spiel versucht es gleich noch einmal.", false)
 	end
 end
 
@@ -286,7 +315,7 @@ local function geben(p: any, r: any)
 	elseif r.k == "box" then
 		p.boxes[r.b] += (r.n or 1)
 	elseif r.k == "i" then
-		p.skins[tostring(r.i)] = true
+		if r.t == "h" then p.huete[tostring(r.i)] = true else p.skins[tostring(r.i)] = true end
 	end
 end
 local function aufgabenLohn(q: any): string
@@ -556,11 +585,13 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	if not T then return end
 	if (p.boxes[art] or 0) < 1 then return sagen(sp, "Du hast keine " .. T.n .. ".", false) end
 	p.boxes[art] -= 1
-	local inhalt = F.kiste(art, hatSkin(p))
+	-- seit 20.12. stecken auch Hüte in den Kisten (nur solche, die man noch nicht hat)
+	local function hatHut(i: number): boolean return p.huete[tostring(i)] == true end
+	local inhalt = F.kiste(art, hatSkin(p), nil, hatHut)
 	local zeilen = {}
 	for _, r in inhalt do
 		geben(p, r)
-		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.skinSelten(r.i) elseif r.k == "gem" then "r" else "c" })
+		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) elseif r.k == "gem" then "r" else "c" })
 	end
 	-- Glücksleiste: jede Kiste füllt sie; ist sie voll, kommt ein episches oder legendäres Teil dazu (gibt es keins mehr: Juwelen)
 	local G = F.GLUECK
@@ -570,10 +601,9 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	if p.kg >= G.voll then
 		p.kg -= G.voll
 		bonus = true
-		local i = F.glueckTeil(hatSkin(p))
-		local r: any = if i then { k = "i", t = "s", i = i } else { k = "gem", v = 40 }
+		local r: any = F.glueckGewinn(hatSkin(p), hatHut) or { k = "gem", v = 40 }
 		geben(p, r)
-		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if i then F.skinSelten(i) else "r", bonus = true })
+		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) else "r", bonus = true })
 	end
 	Netz.holen("Kiste"):FireClient(sp, { art = art, name = T.n, inhalt = zeilen, rest = p.boxes[art], coins = p.coins, preis = F.KISTEN_PREIS[art],
 		glueckVor = vorher, glueck = p.kg, glueckVoll = G.voll, bonus = bonus })
@@ -784,6 +814,8 @@ function S.start()
 		S.speichern(sp, true)
 		staende[sp] = nil
 		geladen[sp] = nil
+		sitzNr[sp] = nil
+		gehend[sp] = nil
 	end)
 	game:BindToClose(function()
 		-- Alle gleichzeitig speichern (nacheinander reicht die Abschaltzeit von rund 30 s bei vollem Server nicht)
@@ -795,8 +827,10 @@ function S.start()
 				offen -= 1
 			end)
 		end
+		-- Auch auf Speichervorgänge warten, die schon laufen (der letzte Spieler ist eben gegangen: die Liste oben ist dann leer,
+		-- sein Speichern aber noch unterwegs – ohne Warten ginge der Server zu, bevor es fertig ist)
 		local bis = os.clock() + 25
-		while offen > 0 and os.clock() < bis do
+		while (offen > 0 or unterwegs > 0) and os.clock() < bis do
 			task.wait(0.1)
 		end
 	end)

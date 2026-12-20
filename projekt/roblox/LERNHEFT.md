@@ -7,7 +7,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 20.12. Gegenprobe: Die neue Prüfung zuerst gegen den alten Stand laufen lassen (muss rot sein), dann erst den Fehler beheben (muss grün werden).
 - 20.12. Vor dem Abschluss mehrere Läufe des Ablauf-Tests mit verschiedenen Startwerten: Das fand den Fehler mit dem Rundensieger in Klassik.
 - 20.12. Roter Lauf? Den Startwert aus der ersten Zeile des Protokolls nehmen: `SAAT=<Wert> sh tests/spiel.sh` spielt ihn genau so noch einmal ab.
-- 20.12. Ein Prüfer, der die Begründung nicht kennt, findet anderes als die eigenen Tests (Töne, Lichter, Schrot-Treffer).
+- 20.12. Ein Prüfer, der die Begründung nicht kennt, findet anderes als die eigenen Tests (Töne, Lichter, Schrot-Treffer; beim Spielstand: Server schließt zu früh, verspätetes Überschreiben). Ihn schon starten, während die eigenen Läufe noch rechnen.
 - 20.12. Erst messen, dann bauen: Die Zeilen „Messung“ im Ablauf-Test zeigten, dass die Roboter beim Wiederkommen den Großteil der neuen Teile ausmachen – so groß wie ein normaler Roblox-Neustart der Figur. Umbau gespart.
 - 20.12. Effekte, die oft kommen (Funken, Zahlen, Töne, Explosionen), aus einem Vorrat nehmen statt neu bauen – und eine Prüfung dazu schreiben.
 
@@ -19,6 +19,8 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 20.12. Grenzen in Prüfungen zu knapp gewählt (Startplatz 16 statt 18 Studs): Bei Zufall mit Abstand zur Grenze prüfen.
 - 20.12. Eine Prüfung schlug fehl, weil Bots in der Schusslinie standen – ein Fehler der Prüfung, nicht des Spiels. Vor dem Beheben mit Ausgaben nachsehen, wer von beiden schuld ist.
 - 20.12. Neue Prüfungen in der Pause vor dem ersten Match verbrauchen Spielzeit: Die Pause hatte nur 0,1 s Luft. Zeitrahmen im Test mit Abstand wählen (jetzt 45 s).
+- 20.12. Meine neue Prüfung schickte 40 Anfragen auf einmal und leerte den Schutz vor Anfrage-Fluten – eine ganz andere Prüfung wurde später rot. Viele Anfragen im Test direkt beim Server aufrufen (`Spielstand.aktion`), nicht über die Leitung.
+- 20.12. Ein Startwert spielt nur denselben Lauf ab, solange die Prüfungen gleich sind. Nach jeder Änderung am Test neue Startwerte jagen, alte Zahlen nicht vergleichen.
 - 20.12. Der lokale Merker `origin/v22` ist veraltet. Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
 - 20.12. Nur 4 Rechenkerne: mehr als 4 Läufe gleichzeitig bringen nichts und sprengen die 10-Minuten-Grenze eines Befehls.
 

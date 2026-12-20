@@ -176,6 +176,91 @@ for _, x in voll do if x.k == "i" then nurGeld = false end end
 ok(nurGeld and voll[#voll].k == "gem" and voll[#voll].v >= 20, "Titan-Kiste, wenn man alles hat: Juwelen statt Teile", voll[#voll].v)
 local fest = F.kiste("g", nichts, reihe({ 0.99 }))
 ok(#fest == 1 and fest[1].k == "c" and fest[1].v == 4 * 109, "Große Kiste mit festem Würfel: 4 Plätze Münzen (je 109)", fest[1].v)
+-- Hüte in Kisten (nur Roblox, seit 20.12.): nur mit hatHut, nie ein Hut, den man hat, Seltenheit wie beim Skin-Topf
+do
+	local MD = F.MD
+	local h, s0, falsch, doppelt = 0, 0, 0, 0
+	for _ = 1, 3000 do
+		local gesehen = {}
+		for _, x in F.kiste("m", nichts, nil, function(i) return i % 2 == 0 end) do
+			if x.k == "i" then
+				if x.t == "h" then
+					h += 1
+					if not MD.HUETE[x.i] or x.i % 2 == 0 or F.teilSelten(x) ~= MD.HUT_SELTEN[x.i] then falsch += 1 end
+				else
+					s0 += 1
+				end
+				local key = tostring(x.t) .. x.i
+				if gesehen[key] then doppelt += 1 end
+				gesehen[key] = true
+			end
+		end
+	end
+	ok(h > 200 and s0 > h and falsch == 0 and doppelt == 0, "Kisten mit Hüten: Hüte kommen vor, nie einer, den man schon hat, nie doppelt in einer Kiste (3.000 Mega-Kisten)", h .. " Hüte, " .. s0 .. " Skins")
+	local ohne = 0
+	for _ = 1, 1500 do
+		for _, x in F.kiste("m", nichts) do
+			if x.k == "i" and x.t ~= "s" then ohne += 1 end
+		end
+	end
+	ok(ohne == 0, "Kisten ohne Hut-Angabe: nur Skins, wie im Browser-Spiel (1.500 Mega-Kisten)", ohne)
+	-- Wer alle Skins und alle Hüte außer der Krone hat, bekommt als Teil nur noch die Krone
+	local krone, anderes = 0, 0
+	for _ = 1, 800 do
+		for _, x in F.kiste("m", alles, nil, function(i) return i ~= 7 end) do
+			if x.k == "i" then
+				if x.t == "h" and x.i == 7 then krone += 1 else anderes += 1 end
+			end
+		end
+	end
+	ok(krone > 100 and anderes == 0, "Kisten mit Hüten: Fehlt nur noch die Krone, kommt als Teil nur die Krone (800 Mega-Kisten)", krone .. " × Krone")
+	local schlecht, th = 0, 0
+	for _ = 1, 600 do
+		for _, x in F.kiste("t", nichts, nil, nichts) do
+			if x.k == "i" and x.t == "h" then
+				th += 1
+				local ra = F.teilSelten(x)
+				if ra == "c" or ra == "u" then schlecht += 1 end
+			end
+		end
+	end
+	ok(th > 50 and schlecht == 0, "Titan-Kiste mit Hüten: nie ein gewöhnlicher oder ungewöhnlicher Hut (600 Kisten)", th .. " Hüte")
+	-- Wer alle gewöhnlichen Teile hat, bekommt dafür ungewöhnliche – nicht plötzlich legendäre (im Browser-Spiel springt die Reihe dorthin)
+	local function hatGew(i) return F.skinSelten(i) == "c" end
+	local function hatGewHut(i) return MD.HUT_SELTEN[i] == "c" end
+	local zahl = { c = 0, u = 0, r = 0, e = 0, l = 0 }
+	for _ = 1, 6000 do
+		for _, x in F.kiste("b", hatGew, nil, hatGewHut) do
+			if x.k == "i" then zahl[F.teilSelten(x)] += 1 end
+		end
+	end
+	local teileB = zahl.u + zahl.r + zahl.e + zahl.l
+	ok(zahl.c == 0 and teileB > 800 and zahl.u > teileB * 0.7 and zahl.l < teileB * 0.04, "Blechkiste, alle gewöhnlichen Teile gesammelt: stattdessen ungewöhnliche, legendär bleibt selten (6.000 Kisten)",
+		string.format("%d Teile: %d ungewöhnlich, %d selten, %d episch, %d legendär", teileB, zahl.u, zahl.r, zahl.e, zahl.l))
+	-- Titan-Kiste: Wer alle legendären Skins hat, bekommt als sicheres Teil einen legendären Hut
+	local function hatLeg(i) return F.skinSelten(i) == "l" end
+	local legHut, ohneLeg = 0, 0
+	for _ = 1, 300 do
+		local da = false
+		for _, x in F.kiste("t", hatLeg, nil, nichts) do
+			if x.k == "i" and x.t == "h" and F.teilSelten(x) == "l" then da = true end
+		end
+		if da then legHut += 1 else ohneLeg += 1 end
+	end
+	ok(legHut == 300 and ohneLeg == 0, "Titan-Kiste mit Hüten: Sind alle legendären Skins gesammelt, ist ein legendärer Hut sicher (300 Kisten)", legHut)
+	-- Glücksleiste: episch oder legendär, Skin oder Hut; nichts mehr da → nil
+	local gh, gs, gFalsch = 0, 0, 0
+	for _ = 1, 2000 do
+		local x = F.glueckGewinn(nichts, nichts)
+		local ra = x and F.teilSelten(x)
+		if not x or (ra ~= "e" and ra ~= "l") then gFalsch += 1 elseif x.t == "h" then gh += 1 else gs += 1 end
+	end
+	local nurHut = F.glueckGewinn(alles, function(i) return i ~= 7 end)
+	ok(gFalsch == 0 and gh > 100 and gs > 100 and F.glueckGewinn(alles, alles) == nil and nurHut ~= nil and nurHut.t == "h" and nurHut.i == 7,
+		"Glücksleiste: Bonus ist ein epischer oder legendärer Skin oder Hut, den man noch nicht hat (2.000 Würfe)", gh .. " Hüte, " .. gs .. " Skins")
+	ok(F.lohnText({ k = "i", t = "h", i = 7 }) == "Hut „Krone“" and F.lohnText({ k = "i", t = "s", i = 1 }) == "Skin „" .. D.SKINS[2].n .. "“" and F.lohnText({ k = "i", i = 1 }) == F.lohnText({ k = "i", t = "s", i = 1 }),
+		"Text eines Gewinns: Hut und Skin beim Namen", F.lohnText({ k = "i", t = "h", i = 7 }))
+end
 -- Pass
 ok(F.passStufe(0) == 0 and F.passStufe(999) == 0 and F.passStufe(1000) == 1 and F.passStufe(1e9) == 50, "Blech-Pass: 1.000 Punkte je Stufe, 50 Stufen")
 ok(F.passLohn("f", 1).v == 120 and F.passLohn("f", 5).b == "b" and F.passLohn("f", 10).b == "g" and F.passLohn("f", 50).b == "m" and F.passLohn("f", 7).k == "gem" and F.passLohn("p", 6).v == 15 and F.passLohn("p", 15).b == "m" and F.passLohn("p", 2).v == 1700, "Blech-Pass: Belohnungen der Stufen wie im Spiel")

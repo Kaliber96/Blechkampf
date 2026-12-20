@@ -178,6 +178,9 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - Sanfter Aufbau (R-1.1): Auch beim Matchstart steht die Karte sofort (Boden, Mauern, Wände), die Zierde kommt in Häppchen von 60 Teilen je Bild nach (`Karten.bauen(…, true)`). Die Lobby macht es nach dem Match genauso: Boden, Wand, Portale, Geräte und Anzeige sofort, Stadt, Einrichtung und Statuen in Häppchen (`L.bauen` in `src/server/Lobby.luau`; `L.sofort = true` baut alles in einem Rutsch). Lebens- und Munitionsanzeige werden nur noch neu gesetzt, wenn sich die Zahl ändert.
 - Tagesgeschenk (R-1.1): Jeden Tag gibt es im Reiter „Kisten“ eine Kiste gratis. Sieben Felder zeigen die Serie: Tag 1, 2, 4 und 5 Blechkiste, Tag 3 und 6 Große Kiste, Tag 7 Mega-Kiste, danach beginnt sie von vorn; ein ausgelassener Tag setzt sie auf Tag 1 (`F.TAGESKISTE` und `F.tagesKiste` in `src/shared/Fortschritt.luau`, Aktion `geschenk` und Speicherfeld `gt` in `src/server/Spielstand.luau`). Der Tag wechselt um 0 Uhr Weltzeit (1 Uhr deutscher Winterzeit). Wartet das Geschenk, zählt es in der Marke am Reiter mit, und der Ergebnis-Bildschirm bietet es zuerst an.
 - Sammlung (R-1.1): Über der Glücksleiste zeigt der Reiter „Kisten“, wie viele Skins aus den Kisten man schon hat – insgesamt und je Seltenheit (fünf Felder, die sich von links füllen).
+- Hüte in Kisten (20.12.): Jede Kiste kann statt eines Skins auch einen Hut enthalten, den man noch nicht hat (gleiche Seltenheits-Regeln; die Titan-Kiste nie gewöhnliche). Der Hut gehört einem sofort und lässt sich im Reiter „Skins“ aufsetzen. Auch das sichere legendäre Teil der Titan-Kiste und der Bonus der Glücksleiste können Hüte sein; die Sammlung zählt weiter nur Skins.
+  Anders als im Browser-Spiel: Ist eine Seltenheit vollständig gesammelt, kommt die nächsthäufigere, dann die nächstseltenere (dort springt „gewöhnlich“ direkt zu „legendär“ – mit Kisten für Coins wäre das ein billiger Weg zu legendären Teilen).
+  Acht Regel-Prüfungen und eine im Ablauf-Test – nur in der Nachbildung.
 - Sammler-Stufen (R-1.1): Unter der Sammlung steht die nächste Belohnung fürs Sammeln. Fünf Stufen, jede genau einmal und der Reihe nach: 10 % der Skins aus Kisten → Blechkiste, 25 % → Große Kiste, 50 % und 75 % → je eine Mega-Kiste, 100 % → Titan-Kiste (`F.SAMMLER`, `F.sammlung`, `F.sammlerStufe` in `src/shared/Fortschritt.luau`; Abholen über `AKTION.sammler` in `src/server/Spielstand.luau`, gemerkt im Spielstand-Feld `sm`). Eine abholbare Stufe zählt in der Marke am Reiter „Kisten“ mit.
 - Leistung, Funde des Prüfers: Waffe in der Hand der anderen Roboter ohne Kleinteile (5–9 statt 18–46 Teile), kein bewegtes Licht mehr an jedem Roboter, Humanoid-Zustände Klettern/Schwimmen/Sitzen/Umfallen aus; vier Mündungslichter reihum statt eines neuen je Schuss, weniger Splitter und Trümmer auf Mittel/Niedrig, Raketen- und Explosionslicht begrenzt, ferne Schüsse fallen ab 16 gleichzeitigen Tönen weg; der Übersetzer beobachtet nur noch Menü und Lobby statt jedes neue Bauteil der Welt; Anzeigen (Waffe, Hinweis, Zustand, Fadenkreuz) werden nur noch bei Änderung gesetzt – auf Englisch wurde vorher in manchen Lagen jedes Bild zweimal übersetzt; Wegsuche der Bots nutzt ein Feld 1,5 s und zwei Felder weit mit; Geschütztürme suchen in der Schusspause keine Ziele.
 - Menü-Knöpfe nehmen nach einem Tipp 0,3 s lang keinen zweiten an (Schutz gegen doppelte Käufe).
@@ -211,7 +214,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 
 - Im Raketenkrieg: Robo-Kapsel, Versorgungsabwurf, weitere Team-Größen; in Klassik die sechs Fähigkeiten mit fliegenden Kugeln und die Zufalls-Ereignisse
 - Vom Fortschritt: Liga, Meisterschaft je Waffe und je Spielart, Erfolge in Stufen, Waffenskins, Spuren und Tänze. Deshalb gibt es in Kisten nur Roboter-Skins
-  (Hüte gibt es seit R-0.7, aber nur zu kaufen – noch nicht in Kisten und im Pass),
+  (Hüte gibt es seit R-0.7 zu kaufen, seit 20.12. auch in den Kisten – noch nicht im Pass),
   und 8 der 100 Pass-Belohnungen, die im Browser-Spiel ein solches Teil sind, geben hier 2.000 Coins (so wie das Spiel es bei einem fehlenden Teil macht).
   Aufgaben mit „Bots auf Schwer“ gibt es nicht (die Bots haben hier keine wählbare Stärke); dafür rückt die nächste Aufgabe derselben Stufe nach.
   Der Tagesshop mit einzelnen Teilen fehlt. Die Kisten-Animation (siehe unten) ist einfach: gezeichnete Kiste aus Flächen, kein 3D-Modell.
@@ -254,7 +257,10 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **Durchsicht Handy-Oberfläche:** Munition/Waffenname rücken links von der Knopfspalte (MENÜ/BASIS), Meldungen sind nie breiter als der Bildschirm, die Oberzeile kürzt zu lange Texte. Nur gelesen und gerechnet, nicht auf echten Handys gesehen. Noch offen: Zeilen der Abschussliste können bei 640×360 durch die Munition laufen; Texte in der Mitte unten können von DUCKEN/LADEN verdeckt werden; kein Abstand zu Notch/Ecken (ScreenInsets); Zielfernrohr-Balken haben feste Breite.
 - **Spielstand mit Sitzungssperre (20.12.):** Beim Laden trägt sich der Server in den Spielstand ein (`sitz` = Server-Kennung und Zeit, `UpdateAsync`), jedes Speichern frischt das auf, beim Verlassen wird es gelöscht.
   Hält noch ein anderer Server den Stand (jemand wechselt in Sekunden den Server), wartet das Laden bis zu sechsmal 3 s auf dessen letztes Speichern; ein Eintrag älter als 5 Minuten (abgestürzter Server) sperrt nicht.
-  Ein Server, der die Sperre verloren hat, überschreibt nichts mehr. Zahlen in `Spielstand.SPERRE`. Vier Prüfungen im Ablauf-Test – nur in der Nachbildung, nicht mit dem echten Roblox-Speicher.
+  Ein Server, der die Sperre verloren hat, überschreibt nichts mehr. Zahlen in `Spielstand.SPERRE`.
+  Dazu eine Sitzungsnummer (`sn`, zählt bei jedem Laden hoch): Gespeichert wird nur, solange die Nummer im Speicher noch die eigene ist – das schützt auch, wenn der Eintrag schon wieder frei ist.
+  Nach dem Speichern zum Abschied schreibt für diese Sitzung nichts mehr; beim Schließen wartet der Server auch auf Speichervorgänge, die schon laufen (der letzte Spieler ist eben gegangen).
+  Verliert ein Server den Stand oder klappt das Speichern dreimal nicht, bekommt der Spieler eine Meldung. Sieben Prüfungen im Ablauf-Test – nur in der Nachbildung, nicht mit dem echten Roblox-Speicher.
 - **Ablauf-Test wiederholbar (20.12.):** `tests/spiel.sh` nennt in der ersten Zeile den Startwert des Zufalls; `SAAT=<Wert> sh tests/spiel.sh` spielt genau denselben Lauf noch einmal (Zeit und Zufall sind nachgestellt).
   Je Match steht eine Zeile „Messung“ im Protokoll (neue Teile und Nachrichten je Minute) – nur zur Auskunft, keine Prüfung.
 - **Bekannte Grenzen (aus der Durchsicht, nicht behoben):** Der Server glaubt dem Spieler Position, Lauftempo und Zielrichtung (kein Schutz gegen Zielhilfen oder Teleport; Schüsse prüfen nur Takt, Reichweite und Kopfhöhe).
@@ -270,7 +276,7 @@ Geprüft (außerhalb von Roblox, mit `tools/pruefen.sh`):
 2. **Regeln mit Zahlen aus Blechduell** (`tests/regeln.test.luau`): XP-Tabelle, Level, Ränge, Daily-Code,
    Waffenwerte, Preise, Belohnung, seit R-0.4 die Fähigkeiten (Werte, Höchststufen, Angebot nach Seltenheit),
    seit R-0.5 die Zahlen des Raketenkriegs, seit R-0.6 der Fortschritt (Belohnung, Medaillen, Aufgaben-Auswahl im Vergleich mit dem Browser-Spiel
-   an 6 Probetagen und 5 Probewochen, Kisten, Pass, Angebote, Prestige, Skin-Preise) – 57 Prüfungen.
+   an 6 Probetagen und 5 Probewochen, Kisten, Pass, Angebote, Prestige, Skin-Preise), seit 20.12. Hüte in Kisten – 65 Prüfungen.
 3. **Ablauf** (`tests/spiel.test.luau`): Server und Spieler-Teil laufen in einer einfachen Nachbildung von Roblox
    (`tests/mock.luau`) mehrere Matches lang: Menü mit allen Knöpfen, Daily-Code, Unsinn-Nachrichten,
    alle sieben Spielarten mit schießendem Spieler, Ergebnis, Speichern und Wiederkommen, Aufbau aller 20 Karten.

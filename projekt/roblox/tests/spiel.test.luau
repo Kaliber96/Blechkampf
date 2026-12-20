@@ -292,12 +292,14 @@ do
 	for _, art in { "b", "g", "m", "t" } do
 		p.boxes[art] = 1
 		kisteDa = nil
-		local cV, gV, tV, sV = p.coins, p.gems, p.bp.tok, 0
+		local cV, gV, tV, sV, hV = p.coins, p.gems, p.bp.tok, 0, 0
 		for _ in p.skins do sV += 1 end
+		for _ in p.huete do hV += 1 end
 		tu("kiste", art)
-		local sN = 0
+		local sN, hN = 0, 0
 		for _ in p.skins do sN += 1 end
-		local etwas = (p.coins - cV) + (p.gems - gV) + (p.bp.tok - tV) + (sN - sV)
+		for _ in p.huete do hN += 1 end
+		local etwas = (p.coins - cV) + (p.gems - gV) + (p.bp.tok - tV) + (sN - sV) + (hN - hV)
 		pruefe("Kiste „" .. FD.KISTEN[art].n .. "“: geöffnet, Inhalt gutgeschrieben und beim Spieler gezeigt",
 			p.boxes[art] == 0 and kisteDa ~= nil and kisteDa.art == art and #kisteDa.inhalt >= 1 and etwas > 0 and Gui.kisteLetzte == kisteDa,
 			kisteDa and (#kisteDa.inhalt .. " Zeilen: " .. kisteDa.inhalt[1].text))
@@ -315,6 +317,39 @@ do
 	end
 	Gui.menu(true, "kisten")
 	fehlerZeigen("Reiter Kisten mit geöffneter Kiste")
+	-- Hüte aus Kisten: Wer alle Skins hat, bekommt als Teil nur noch Hüte – der Hut gehört einem dann und lässt sich ohne Coins aufsetzen
+	do
+		local skinsVor, hueteVor, hutVor, coinsVor, kgVor = p.skins, p.huete, p.hut, p.coins, p.kg
+		local MD = geladen["shared/ModellDaten"]
+		local alleSkins = {}
+		for i0 in D.SKINS do alleSkins[tostring(i0 - 1)] = true end
+		p.skins, p.huete, p.hut, p.kg = alleSkins, {}, 0, 0
+		local hutNr: number? = nil
+		local zeile = ""
+		local namen: { [string]: boolean } = {}
+		local skinDabei = false
+		for _ = 1, 40 do
+			p.boxes.m = 1
+			kisteDa = nil
+			-- direkt beim Server (nicht über die Leitung): bis zu 40 Kisten auf einmal würden sonst den Schutz vor Anfrage-Fluten auslösen
+			Spielstand.aktion(ich, "kiste", "m")
+			for _, x in (kisteDa and kisteDa.inhalt or {}) do
+				if x.art == "i" and string.sub(x.text, 1, 4) ~= "Hut " then skinDabei = true end
+				if x.art == "i" and string.sub(x.text, 1, 4) == "Hut " then
+					zeile = x.text
+					namen[x.text] = true
+				end
+			end
+			for k in p.huete do hutNr = tonumber(k) end
+			if hutNr then break end
+		end
+		p.coins = 0
+		if hutNr then tu("hut", hutNr) end
+		pruefe("Hut aus der Kiste: gehört dem Spieler, steht im Kisten-Film beim Namen und lässt sich ohne Coins aufsetzen",
+			hutNr ~= nil and p.hut == hutNr and p.coins == 0 and not skinDabei and namen["Hut „" .. MD.HUETE[hutNr].n .. "“"] == true, zeile)
+		p.skins, p.huete, p.hut, p.coins, p.kg = skinsVor, hueteVor, hutVor, coinsVor, kgVor
+		kisteDa = nil
+	end
 	-- 400 Kisten je Art: Anteile bleiben im Rahmen des Spiels (Plätze, Coins je Platz)
 	for _, art in { "b", "g", "m", "t" } do
 		local T = FD.KISTEN[art]
@@ -576,6 +611,29 @@ do
 			nochNicht and pd ~= nil and pd.coins == 33 and M.lager["u1013"].sitz.id == Spielstand.SITZ and pe ~= nil and pe.coins == 44, tostring(nochNicht) .. " / " .. tostring(pd and pd.coins) .. " / " .. tostring(pe and pe.coins))
 		geht(d)
 		geht(e)
+		-- f) Der Eintrag ist wieder frei, aber der Stand wurde inzwischen woanders neu geladen (höhere Sitzungsnummer) und dort gespeichert:
+		-- ein verspätetes Speichern von hier darf ihn nicht überschreiben, und der Spieler bekommt Bescheid
+		M.lager["u1015"] = { coins = 10, xp = 0 }
+		local f = kommt("Sperre6", 1015, 0.06)
+		local nrHier = M.lager["u1015"].sn
+		M.lager["u1015"] = { coins = 777, xp = 0, sn = nrHier + 1 }
+		Spielstand.von(f).coins = 1
+		local meldVor = M.gesendet.Meldung or 0
+		Spielstand.speichern(f)
+		local bescheid = (M.gesendet.Meldung or 0) > meldVor
+		Spielstand.speichern(f)
+		pruefe("Sitzungssperre: Wurde der Stand inzwischen woanders neu geladen (Eintrag schon wieder frei), überschreibt ein verspätetes Speichern ihn nicht; der Spieler bekommt Bescheid",
+			nrHier == 1 and M.lager["u1015"].coins == 777 and M.lager["u1015"].sitz == nil and bescheid, tostring(nrHier) .. " / " .. tostring(M.lager["u1015"].coins) .. " / " .. tostring(bescheid))
+		geht(f)
+		-- g) Nach dem Speichern zum Abschied schreibt für diese Sitzung nichts mehr (ein verspäteter Versuch trüge den Server sonst wieder ein)
+		M.lager["u1017"] = { coins = 10, xp = 0 }
+		local g = kommt("Sperre7", 1017, 0.06)
+		Spielstand.von(g).coins = 60
+		Spielstand.speichern(g, true)
+		Spielstand.von(g).coins = 61
+		Spielstand.speichern(g)
+		pruefe("Sitzungssperre: Nach dem Speichern zum Abschied trägt ein späteres Speichern den Server nicht wieder ein", M.lager["u1017"].coins == 60 and M.lager["u1017"].sitz == nil, tostring(M.lager["u1017"].coins))
+		geht(g)
 		Spielstand.SPERRE.warten = wartenAlt
 		fehlerZeigen("Sitzungssperre")
 	end
@@ -2195,7 +2253,7 @@ end
 -- Festhängen: Läufer (Bot oder Zombie), die laufen wollen, aber sich 4 s lang kaum vom Fleck bewegen
 local festMerk: { [any]: any } = {}
 local festFaelle, laufSekunden = 0, 0
-local FEST_ZEIGEN = false
+local FEST_ZEIGEN = true
 local function festPruefen()
 	for _, f in Kampf.liste do
 		if (f.bot or f.zombie) and f.lebt and f.wurzel and f.hum then
@@ -2539,9 +2597,30 @@ for _, k in workspace:GetChildren() do
 end
 pruefe("Keine übrig gebliebenen Roboter in der Welt", modelle <= #Kampf.liste + 1, modelle .. " Roboter, " .. #Kampf.liste .. " Kämpfer")
 if M.schliessen then
-	M.task.spawn(M.schliessen)
-	M.lauf(1)
+	-- Der letzte Spieler geht, sein Speichern dauert 1 s; gleich danach schließt der Server: Er muss auf dieses Speichern warten
+	local Sp = game:GetService("Players")
+	M.lager["u1016"] = { coins = 10, xp = 0 }
+	local letzter = M.spieler("Letzter", 1016)
+	Sp.PlayerAdded:Fire(letzter)
+	M.lauf(0.06)
+	local pl = Spielstand.von(letzter)
+	if pl then pl.coins = 321 end
+	M.lagerWarten = { u1016 = 1 }
+	Sp.PlayerRemoving:Fire(letzter)
+	letzter.Parent = nil
+	local zu = false
+	M.task.spawn(function()
+		M.schliessen()
+		zu = true
+	end)
+	M.lauf(0.4)
+	local wartetNoch = not zu and M.lager["u1016"].coins == 10 and Spielstand.unterwegs() >= 1
+	M.lauf(1.2)
+	M.lagerWarten = nil
 	fehlerZeigen("Server schließt")
+	pruefe("Server schließt, während das Speichern des zuletzt gegangenen Spielers noch läuft: Er wartet, bis es fertig ist",
+		pl ~= nil and wartetNoch and zu and M.lager["u1016"].coins == 321 and M.lager["u1016"].sitz == nil and Spielstand.unterwegs() == 0,
+		tostring(wartetNoch) .. " / " .. tostring(zu) .. " / " .. tostring(M.lager["u1016"].coins))
 	pruefe("Beim Schließen des Servers gespeichert", M.lager["u1001"] ~= nil and M.lager["u1001"].xp == p.xp)
 end
 -- gespeicherter Stand wird beim Wiederkommen geladen

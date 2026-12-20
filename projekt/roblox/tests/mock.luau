@@ -454,6 +454,8 @@ local function kopie(v: any): any
 end
 function METH.UpdateAsync(_, key, f)
 	if M.ladenFehler then error("503 Dienst nicht erreichbar") end
+	-- M.lagerWarten = { [Schlüssel] = Sekunden }: so lange braucht der Dienst für diesen Schlüssel (langsames Speichern nachstellen)
+	if M.lagerWarten and M.lagerWarten[key] then M.task.wait(M.lagerWarten[key]) end
 	local neu = f(kopie(M.lager[key]))
 	if neu == nil then return nil end
 	M.lagerSchreiben = (M.lagerSchreiben or 0) + 1

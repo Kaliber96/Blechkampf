@@ -713,7 +713,7 @@ function seiten.skins()
 	nr += 1
 	ueberschrift(nr, "Hüte")
 	nr += 1
-	absatz(nr, "Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Preise wie im Browser-Spiel.")
+	absatz(nr, "Der Hut sitzt auf deinem Roboter – die anderen sehen ihn im Match. Hüte stecken auch in den Kisten.")
 	nr += 1
 	local hut = p.hut or 0
 	if hut == 0 then
@@ -975,7 +975,7 @@ function seiten.kisten()
 		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft ✓" else preis, if o.gekauft then GRUEN else GELB,
 			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
 	end
-	absatz(nr + 1, "Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
+	absatz(nr + 1, "In den Kisten stecken Skins und Hüte, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
 end
 -- Kisten-Film (seit R-1.1): Eine 3D-Kiste fällt ins Bild, wackelt vor einem Strahlenkranz und springt auf. Für das wertvollste Teil
 -- dreht sich eine Gewinnleiste (wie ein Glücksrad) und hält genau darauf. Danach erscheinen alle Gewinne als Karten, die Glücksleiste
@@ -1178,17 +1178,20 @@ local function kisteFilm(k: any)
 			neu("UIStroke", { Color = bestFarbe, Thickness = 2, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, leiste)
 			local band: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.fromOffset(10, kh), ZIndex = 44 }, leiste)
 			-- Füllkarten: zufällige Skins aus dem Spiel (nur Schau), an Platz ZIEL liegt der echte Gewinn
-			local topf: { number } = {}
+			local topf: { { n: string, s: string } } = {}
 			for i0, s in D.SKINS do
-				if i0 > 1 and not s.bp then table.insert(topf, i0) end
+				if i0 > 1 and not s.bp then table.insert(topf, { n = "Skin „" .. tostring(s.n) .. "“", s = FD.SKIN_SELTEN[i0] or "c" }) end
+			end
+			for i, h in MD.HUETE do
+				table.insert(topf, { n = "Hut „" .. tostring(h.n) .. "“", s = MD.HUT_SELTEN[i] or "c" })
 			end
 			local ZIEL, ALLE = 24, 28
 			local zielKarte: Frame? = nil
 			for i = 1, ALLE do
 				local echt = i == ZIEL
-				local nrSkin = topf[math.random(1, math.max(1, #topf))]
-				local selten: string = if echt then bester.selten else (FD.SKIN_SELTEN[nrSkin] or "c")
-				local name: string = if echt then tostring(bester.text) else (if D.SKINS[nrSkin] then D.SKINS[nrSkin].n else "?")
+				local schau = topf[math.random(1, math.max(1, #topf))]
+				local selten: string = if echt then bester.selten else (if schau then schau.s else "c")
+				local name: string = if echt then tostring(bester.text) else (if schau then schau.n else "?")
 				local c = seltenFarbe(selten)
 				local karte: Frame = neu("Frame", { Name = "Leistenkarte", BackgroundColor3 = BG2, BorderSizePixel = 0, Position = UDim2.fromOffset((i - 1) * (kb + 8), 0), Size = UDim2.fromOffset(kb, kh), ZIndex = 45 }, band)
 				rund(karte, 8)
