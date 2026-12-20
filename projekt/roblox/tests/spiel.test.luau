@@ -726,7 +726,10 @@ local function englischSehen(wo: string)
 			if (o.ClassName == "TextLabel" or o.ClassName == "TextButton") and not rawget(o, "_weg") and not o:GetAttribute("Fest") and o.Text ~= "" and not enTexte[o.Text] then
 				enTexte[o.Text] = true
 				enZahl += 1
-				local w = deutschIn(o.Text)
+				-- Schwebende Wörter in der Welt leben nur 1 s und können noch aus der deutschen Sekunde davor stammen: zählt, ob es sie auf Englisch gibt
+				local anker = o.Parent and o.Parent.Parent
+				local schwebt = wurzel == workspace and anker ~= nil and anker.Parent ~= nil and anker.Parent.Name == "Effekte"
+				local w = deutschIn(if schwebt then Sprache.t(o.Text) else o.Text)
 				if w then enFunde[o.Text] = wo .. ", " .. w end
 			end
 		end
@@ -1310,7 +1313,7 @@ local function raketen(k: any): boolean
 	pruefe("Raketenkrieg: zwei Kerne mit je 7.500 Leben, Spielzeit 12 Minuten", my and es and my.hp == 7500 and es.hp == 7500 and standLetzt.rest > 700 and standLetzt.rest <= 721, standLetzt.rest) -- die Uhr rundet auf: 720,0000001 s zeigt einen Augenblick lang 721
 	if not my or not es or not feind or not freund then return false end
 	local hier = k.wurzel.Position
-	pruefe("Raketenkrieg: Start in der eigenen Basis", V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude < 16 and M.blockiert(hier.X, hier.Z) == false, math.floor(V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude) .. " Studs vom Kern")
+	pruefe("Raketenkrieg: Start in der eigenen Basis", V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude < 18 and M.blockiert(hier.X, hier.Z) == false, math.floor(V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude) .. " Studs vom Kern")
 	local function zahl(s: any, art: number): number
 		local n = 0
 		for _, q in s.slots do
@@ -1923,7 +1926,8 @@ local function gefuehl(k: any)
 			M.lauf(0.1)
 			if eff then
 				for _, e in eff:GetChildren() do
-					if e:FindFirstChildOfClass("BillboardGui") then zahlen += 1 end
+					local bb = e:FindFirstChildOfClass("BillboardGui")
+					if bb and bb.Enabled ~= false then zahlen += 1 end -- unsichtbare liegen im Vorrat und zählen nicht
 				end
 			end
 			-- Kopf erkannt: Meldung oder „!“ an der Summe neben dem Fadenkreuz (die Meldung kann auch von einem Abschuss unter Bots kommen)

@@ -125,33 +125,57 @@ local function effekte(): Instance
 end
 
 -- Schadenszahl, die am Treffpunkt aufsteigt (weiß, bei Kopfschuss gold mit Ausrufezeichen) – wie im Browser-Spiel
+-- Die Zahlen kommen aus einem Vorrat (wie Spuren und Funken): Anker, Schild und Schrift bleiben nach dem Verblassen liegen
+-- und werden beim nächsten Treffer wieder benutzt – ein Dauerfeuer-Treffer baute sonst jedes Mal drei neue Dinge.
+local ZAHL_VORRAT = 24
+local zahlFrei: { { anker: Part, schild: BillboardGui, text: TextLabel } } = {}
 function W.zahl(pos: Vector3, schaden: number, krit: boolean)
-	local anker = Instance.new("Part")
-	anker.Anchored = true
-	anker.CanCollide = false
-	anker.CanQuery = false
-	anker.Transparency = 1
-	anker.Size = Vector3.new(0.2, 0.2, 0.2)
+	local alt = table.remove(zahlFrei)
+	local z1: { anker: Part, schild: BillboardGui, text: TextLabel }
+	if alt and alt.anker.Parent then
+		z1 = alt
+	else
+		local anker = Instance.new("Part")
+		anker.Name = "Zahl"
+		anker.Anchored = true
+		anker.CanCollide = false
+		anker.CanQuery = false
+		anker.CanTouch = false
+		anker.Transparency = 1
+		anker.Size = Vector3.new(0.2, 0.2, 0.2)
+		local b = Instance.new("BillboardGui")
+		b.Size = UDim2.fromOffset(110, 40)
+		b.AlwaysOnTop = true
+		b.LightInfluence = 0
+		b.MaxDistance = 220
+		b.Parent = anker
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.Font = Enum.Font.GothamBold
+		t.Parent = b
+		anker.Parent = effekte()
+		z1 = { anker = anker, schild = b, text = t }
+	end
+	local anker, t = z1.anker, z1.text
 	anker.Position = pos + Vector3.new((math.random() - 0.5) * 0.8, 1.6, (math.random() - 0.5) * 0.8)
-	local b = Instance.new("BillboardGui")
-	b.Size = UDim2.fromOffset(110, 40)
-	b.AlwaysOnTop = true
-	b.LightInfluence = 0
-	b.MaxDistance = 220
-	b.Parent = anker
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(1, 1)
-	t.Font = Enum.Font.GothamBold
 	t.Text = tostring(math.floor(schaden + 0.5)) .. (if krit then "!" else "")
 	t.TextSize = if krit then 30 else 23
 	t.TextColor3 = if krit then Color3.fromRGB(255, 194, 58) else Color3.new(1, 1, 1)
+	t.TextTransparency = 0
 	t.TextStrokeTransparency = 0.3
-	t.Parent = b
-	anker.Parent = effekte()
+	z1.schild.Enabled = true
 	TweenService:Create(anker, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = anker.Position + Vector3.new(0, 2.4, 0) }):Play()
 	TweenService:Create(t, TweenInfo.new(0.75, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	Debris:AddItem(anker, 0.8)
+	task.delay(0.8, function()
+		if not anker.Parent then return end
+		if #zahlFrei < ZAHL_VORRAT then
+			z1.schild.Enabled = false
+			table.insert(zahlFrei, z1)
+		else
+			anker:Destroy()
+		end
+	end)
 end
 
 -- Schwebendes Wort am Treffpunkt (Ausgewichen, Schild, Phönix, Gelähmt)
@@ -217,6 +241,7 @@ end
 local VORRAT = 48
 local spurFrei: { Part } = {}
 local funkeFrei: { Part } = {}
+local splitterFrei: { Part } = {}
 local function ausVorrat(frei: { Part }, kugel: boolean): Part
 	local p = table.remove(frei)
 	if p and p.Parent then return p end
@@ -305,18 +330,37 @@ function W.splitter(pos: Vector3, farbe: Color3?, anzahl: number?)
 	local n = anzahl or 3
 	if Leistung.stufe == 2 then n = math.ceil(n / 2) end
 	for _ = 1, n do
-		local p = Instance.new("Part")
-		p.Size = Vector3.new(0.12, 0.12, 0.3)
-		p.Material = Enum.Material.Neon
+		-- aus dem Vorrat (siehe Spuren und Funken): Ein Schrotschuss ließ sonst bis zu 16 neue Teile entstehen und wieder verschwinden
+		local alt = table.remove(splitterFrei)
+		local p: Part
+		if alt and alt.Parent then
+			p = alt
+		else
+			p = Instance.new("Part")
+			p.Name = "Splitter"
+			p.Size = Vector3.new(0.12, 0.12, 0.3)
+			p.Material = Enum.Material.Neon
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Parent = effekte()
+		end
 		p.Color = farbe or Color3.fromRGB(255, 190, 90)
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
+		p.Transparency = 0
+		p.Anchored = false
 		p.CFrame = CFrame.new(pos)
 		p.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 26, 6 + math.random() * 14, (math.random() - 0.5) * 26)
-		p.Parent = effekte()
-		Debris:AddItem(p, 0.45)
+		task.delay(0.45, function()
+			if not p.Parent then return end
+			p.Anchored = true -- liegt still, bis er wieder gebraucht wird
+			if #splitterFrei < VORRAT then
+				p.Transparency = 1
+				table.insert(splitterFrei, p)
+			else
+				p:Destroy()
+			end
+		end)
 	end
 end
 
