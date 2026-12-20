@@ -32,5 +32,6 @@ Jede Frage lässt sich mit Ja/Nein oder einer Zahl beantworten. Stand: 20.12.
 22. **Nach dem eigenen Abschuss:** Steht in der Bildmitte „ZERSTÖRT von <Name> – weiter in 3“, und zählt die Zahl herunter? (Ja/Nein) Liegt der Text über etwas anderem? (Ja/Nein)
 23. **Raketenkrieg, Verteidiger:** Die Bots, die die Basis bewachen, bleiben jetzt an ihrem Wachpunkt kurz stehen (1,5 bis 4 Sekunden) und gehen dann zum nächsten. Wie wirkt das? (gut / stehen zu lange / rennen noch zu viel)
 24. **Kamera nach dem eigenen Abschuss:** Schaut die Kamera vom eigenen Wrack aus auf den Gegner, der dich erwischt hat? (Ja/Nein) Steckt sie dabei manchmal in einer Wand oder zeigt nur eine Mauer? (Ja/Nein)
+25. **Rache:** Wenn du den Gegner erwischst, der dich gerade zerstört hat: Steht „RACHE – <Name> zerstört“ in der Bildmitte, und klingt der Ton etwas heller? (Ja/Nein)
 
 Antworten gern einfach als Liste, zum Beispiel: „1 ja, 2 zu laut, 5 nein, 11: 45“.

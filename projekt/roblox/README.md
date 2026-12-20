@@ -284,6 +284,9 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **Nach dem eigenen Abschuss (20.12.):** Statt nur „ZERSTÖRT – gleich geht es weiter“ steht da, wer es war und wann es weitergeht: „ZERSTÖRT von <Name> · Kopfschuss – weiter in 3“ (eine Zeile).
   Die Sekunden kommen vom Server (`Kampf.wiederSek`, dieselbe Zahl steuert das Wiederkommen: 3 s, Blitz 1,1 s, Raketenkrieg 5 s); bei Zombies und in Klassik steht „weiter mit der nächsten Welle/Runde“.
   Endet das Match währenddessen, verschwindet der Hinweis. Prüfzugang: `Gui.totText`.
+- **Rache (20.12.):** Der Client merkt sich, wer einen zuletzt zerstört hat (Spieler an der Kennung, Bots am Namen, höchstens 2 Minuten; `Gui.racheMerken`). Erwischt man genau den als Nächstes,
+  steht „RACHE – <Name> zerstört“ in Rot-Orange im Banner und der Abschuss-Ton klingt ein Viertel höher (`Gui.racheNehmen`, gilt genau einmal). Im Blitz gehen Kopfgeld- und Serien-Meldung vor.
+  Es gibt dafür keine Coins – nur die Meldung.
 - **Blick auf den Gegner (20.12.):** Solange man zerstört ist, steht die Kamera 11 Studs hinter und 6 über dem Wrack und schaut auf den, der einen erwischt hat (`totKamera` in `Main.client.luau`;
   der Server schickt dessen Ort im Abschuss-Ereignis als `von`, nur wenn das Opfer ein Spieler ist). Steht etwas zwischen Wrack und Kamera, rückt sie davor (Tasten mit einem Strahl, die Effekte ausgenommen).
   Es endet mit der neuen Figur, mit dem Matchende oder nach der Wartezeit plus 0,5 s; stand der Gegner direkt auf einem (unter 2 Studs), kreist die Kamera wie bisher über der Karte.

@@ -146,11 +146,13 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			totBlick = if not ichTaeter and typeof(e.pos) == "Vector3" and typeof(e.von) == "Vector3"
 				then { ort = e.pos, taeter = e.von, bis = os.clock() + math.clamp(tonumber(e.sek) or 3, 1, 6) + 0.5 } else nil
 			Waffe.ton("zerstoert", 1, 0.5)
+			if ichTaeter or type(e.taeter) ~= "string" then Gui.racheMerken(nil, nil) else Gui.racheMerken(e.taeterId, e.taeter) end
 		elseif e.zombie then
 			Waffe.ton("zombie_tot", 1, 0.3)
 		end
 		if ichTaeter and not ichOpfer then
-			if not e.zombie then Waffe.ton("abschuss", 1, 0.5) end
+			local rache = not e.zombie and Gui.racheNehmen(e.opferId, if type(e.opfer) == "string" then e.opfer else nil)
+			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 else 1, 0.5) end
 			local serie = tonumber(e.serie) or 0
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")
@@ -159,7 +161,8 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 				-- Serien-Meldungen des Browser-Spiels
 				Gui.banner(if serie >= 12 then "UNAUFHALTBAR!" elseif serie >= 8 then "BLITZ-GOTT!" elseif serie >= 5 then "BLITZSERIE!" else "DREIFACH!")
 			else
-				Gui.banner((if e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört", if e.kopf then nil else Color3.fromRGB(240, 244, 252))
+				Gui.banner((if rache then "RACHE – " elseif e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört",
+					if rache then Color3.fromRGB(255, 120, 90) elseif e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
 		end
 	elseif art == "treffer" then

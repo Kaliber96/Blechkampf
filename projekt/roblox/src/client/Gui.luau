@@ -371,6 +371,19 @@ function G.treffer(e: any, dicht: boolean?)
 end
 
 -- Kleine Anzeige unter dem Fadenkreuz: Startschutz, geduckt
+-- Rache: wer einen zuletzt zerstört hat (höchstens 2 Minuten her). Erwischt man ihn als Nächstes selbst, steht „RACHE“ im Banner.
+-- Spieler werden an ihrer Kennung erkannt, Bots am Namen.
+local rachId: any, rachName: string?, rachZeit = nil, nil, -999
+function G.racheMerken(id: any, name: string?)
+	rachId, rachName, rachZeit = id, name, os.clock()
+end
+function G.racheNehmen(id: any, name: string?): boolean
+	local passt = os.clock() - rachZeit < 120
+		and ((rachId ~= nil and id == rachId) or (rachId == nil and id == nil and rachName ~= nil and name == rachName))
+	if passt then rachId, rachName = nil, nil end
+	return passt
+end
+
 local zustand: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 15, Font = FETT, TextColor3 = Color3.fromRGB(127, 231, 255), TextStrokeTransparency = 0.5,
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 44), Size = UDim2.fromOffset(400, 20) }, hud)
 G.zustandText = zustand

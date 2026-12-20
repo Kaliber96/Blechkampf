@@ -2955,7 +2955,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 287 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 288 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3530,6 +3530,7 @@ M.EN = {
 	["Punkt"] = "Dot",
 	["Punkte"] = "Points",
 	["Quanten-Kommandant"] = "Quantum Commander",
+	["RACHE – "] = "REVENGE – ",
 	["ROT"] = "RED",
 	["RUNDE"] = "ROUND",
 	["Raketen"] = "Rockets",
@@ -10731,6 +10732,19 @@ function G.treffer(e: any, dicht: boolean?)
 end
 
 -- Kleine Anzeige unter dem Fadenkreuz: Startschutz, geduckt
+-- Rache: wer einen zuletzt zerstört hat (höchstens 2 Minuten her). Erwischt man ihn als Nächstes selbst, steht „RACHE“ im Banner.
+-- Spieler werden an ihrer Kennung erkannt, Bots am Namen.
+local rachId: any, rachName: string?, rachZeit = nil, nil, -999
+function G.racheMerken(id: any, name: string?)
+	rachId, rachName, rachZeit = id, name, os.clock()
+end
+function G.racheNehmen(id: any, name: string?): boolean
+	local passt = os.clock() - rachZeit < 120
+		and ((rachId ~= nil and id == rachId) or (rachId == nil and id == nil and rachName ~= nil and name == rachName))
+	if passt then rachId, rachName = nil, nil end
+	return passt
+end
+
 local zustand: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 15, Font = FETT, TextColor3 = Color3.fromRGB(127, 231, 255), TextStrokeTransparency = 0.5,
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 44), Size = UDim2.fromOffset(400, 20) }, hud)
 G.zustandText = zustand
@@ -12409,11 +12423,13 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			totBlick = if not ichTaeter and typeof(e.pos) == "Vector3" and typeof(e.von) == "Vector3"
 				then { ort = e.pos, taeter = e.von, bis = os.clock() + math.clamp(tonumber(e.sek) or 3, 1, 6) + 0.5 } else nil
 			Waffe.ton("zerstoert", 1, 0.5)
+			if ichTaeter or type(e.taeter) ~= "string" then Gui.racheMerken(nil, nil) else Gui.racheMerken(e.taeterId, e.taeter) end
 		elseif e.zombie then
 			Waffe.ton("zombie_tot", 1, 0.3)
 		end
 		if ichTaeter and not ichOpfer then
-			if not e.zombie then Waffe.ton("abschuss", 1, 0.5) end
+			local rache = not e.zombie and Gui.racheNehmen(e.opferId, if type(e.opfer) == "string" then e.opfer else nil)
+			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 else 1, 0.5) end
 			local serie = tonumber(e.serie) or 0
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")
@@ -12422,7 +12438,8 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 				-- Serien-Meldungen des Browser-Spiels
 				Gui.banner(if serie >= 12 then "UNAUFHALTBAR!" elseif serie >= 8 then "BLITZ-GOTT!" elseif serie >= 5 then "BLITZSERIE!" else "DREIFACH!")
 			else
-				Gui.banner((if e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört", if e.kopf then nil else Color3.fromRGB(240, 244, 252))
+				Gui.banner((if rache then "RACHE – " elseif e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört",
+					if rache then Color3.fromRGB(255, 120, 90) elseif e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
 		end
 	elseif art == "treffer" then

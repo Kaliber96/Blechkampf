@@ -1102,6 +1102,7 @@ do
 		u("ZERSTÖRT von Rosti · Kopfschuss – weiter in 3") == "DESTROYED by Rosti · headshot – back in 3" and u("ZERSTÖRT – weiter in 1") == "DESTROYED – back in 1" and u("weiter in der nächsten Runde") == "back in the next round"
 			and u("weiter mit der nächsten Welle") == "back with the next wave" and u("gleich geht es weiter") == "back in a moment" and u("ZERSTÖRT – gleich geht es weiter") == "DESTROYED – back in a moment",
 		u("ZERSTÖRT von Rosti · Kopfschuss") .. " | " .. u("weiter in 3") .. " | " .. u("weiter in der nächsten Runde") .. " | " .. u("weiter mit der nächsten Welle"))
+	pruefe("Sprache: „RACHE“ im Banner ist englisch, der Name bleibt", u("RACHE – Rosti zerstört") == "REVENGE – Rosti destroyed", u("RACHE – Rosti zerstört"))
 	-- Hinweis nach dem eigenen Abschuss in den übrigen Spielarten (direkt an der Anzeige, ohne Match): Blitz zeigt gleich „1“,
 	-- Zombies und Klassik nennen Welle und Runde, eine alte Meldung (vor mehr als 1,5 s) gilt nicht für diesen Tod
 	do
@@ -1930,6 +1931,8 @@ local function raketen(k: any): boolean
 		pruefe("Nach dem eigenen Abschuss: Die Kamera bleibt beim Wrack (höchstens 16 Studs) und schaut auf den Gegner", weit < 2 or (blickPasst and abstand < 16),
 			string.format("Abstand zum Wrack %.1f, Blick zum Gegner %.2f, Gegner %.0f Studs weit", abstand, if zuFeind.Magnitude > 0.1 then cf.LookVector:Dot(zuFeind.Unit) else 0, weit))
 	end
+	-- Rache: Der Abschuss von eben ist gemerkt (Bots am Namen)
+	local racheGemerkt = Gui.racheNehmen(nil, tostring(feind.name))
 	-- Endet das Match, während man zerstört ist, verschwindet der Hinweis (kein stehender Countdown im Ergebnis-Bild)
 	local standJetzt: any = Gui.stand
 	local phaseJetzt = standJetzt.phase
@@ -1992,6 +1995,39 @@ local function raketen(k: any): boolean
 	local frueh = RKs.funk.o
 	M.lauf(1.6)
 	pruefe("Funkturm: allein im Kreis nach 7 s eingenommen, 100 Schrott sofort, +3 pro Sekunde fürs ganze Team", frueh == -1 and RKs.funk.o == k.team and k.schrott - sVor3 >= 100 + 7 * 19 and RKs.einkommen(freund) == 8 and RKs.einkommen(feind) == 5, "Schrott +" .. (k.schrott - sVor3))
+	-- Rache: Wer einen zuletzt zerstört hat und dann selbst erwischt wird, steht als „RACHE“ im Banner – beim zweiten Mal ist es ein gewöhnlicher Abschuss
+	do
+		local function bisDa()
+			local n = 0
+			while not feind.lebt and n < 40 do
+				M.lauf(0.2)
+				n += 1
+			end
+		end
+		bisDa()
+		Gui.racheMerken(nil, tostring(feind.name))
+		local function tonSeit(ab: number): number
+			local tempo = 0
+			for i = ab + 1, #M.gespielt do
+				if M.gespielt[i].name == "abschuss" then tempo = M.gespielt[i].tempo end
+			end
+			return tempo
+		end
+		local toeneVor = #M.gespielt
+		Gui.bannerText.Text = ""
+		Kampf.tot(feind, k, false)
+		M.lauf(0.2)
+		local rache1, tempo1 = Gui.bannerText.Text, tonSeit(toeneVor)
+		bisDa()
+		toeneVor = #M.gespielt
+		Gui.bannerText.Text = ""
+		Kampf.tot(feind, k, false)
+		M.lauf(0.2)
+		local rache2, tempo2 = Gui.bannerText.Text, tonSeit(toeneVor)
+		pruefe("Rache: Der Gegner, der einen zuletzt zerstört hat, wird gemerkt; erwischt man ihn, steht „RACHE“ im Banner – genau einmal und mit hellerem Ton",
+			racheGemerkt and rache1 == "RACHE – " .. tostring(feind.name) .. " zerstört" and rache2 == tostring(feind.name) .. " zerstört" and tempo2 > 0 and tempo1 > tempo2 * 1.2,
+			string.format("%s | %s | %s | Ton %.2f gegen %.2f", tostring(racheGemerkt), rache1, rache2, tempo1, tempo2))
+	end
 	-- Endspurt
 	local bisAlt = RKs.bis
 	RKs.bis = M.jetzt() + 200
