@@ -858,8 +858,8 @@ function seiten.kisten()
 	if type(gs) == "table" and type(gs.tag) == "number" then
 		local tage = #F.TAGESKISTE
 		local tag = math.clamp(gs.tag, 1, tage)
-		ueberschrift(-3, "Tagesgeschenk – Tag " .. tag .. " von " .. tage)
-		local zg = zeile(-2, 60)
+		ueberschrift(-5, "Tagesgeschenk – Tag " .. tag .. " von " .. tage)
+		local zg = zeile(-4, 60)
 		zg.Name = "Geschenk"
 		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zg)
 		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
@@ -880,13 +880,49 @@ function seiten.kisten()
 		local regel = "Jeden Tag eine Kiste gratis – an Tag " .. tage .. ": " .. FD.KISTEN[F.TAGESKISTE[tage]].n .. ". Ein Tag Pause, und die Serie beginnt von vorn."
 		local zeileG: Frame
 		if gs.da then
-			zeileG = eintrag(-1, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", GELB, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))
+			zeileG = eintrag(-3, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", GELB, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))
 		else
 			local morgen = F.TAGESKISTE[tag % tage + 1]
 			local rest = math.max(0, tonumber(gs.rest) or 0)
-			zeileG = eintrag(-1, "Morgen gratis: " .. FD.KISTEN[morgen].n, "Nächstes Geschenk in " .. math.floor(rest / 3600) .. " h " .. math.floor(rest % 3600 / 60) .. " min", "Abgeholt ✓", GRUEN, nil, Bau.farbe(FD.KISTEN[morgen].c1))
+			zeileG = eintrag(-3, "Morgen gratis: " .. FD.KISTEN[morgen].n, "Nächstes Geschenk in " .. math.floor(rest / 3600) .. " h " .. math.floor(rest % 3600 / 60) .. " min", "Abgeholt ✓", GRUEN, nil, Bau.farbe(FD.KISTEN[morgen].c1))
 		end
 		zeileG.Name = "GeschenkZeile"
+	end
+	-- Sammlung: wie viele Skins aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
+	if type(p.skins) == "table" then
+		local folge = { "c", "u", "r", "e", "l" }
+		local hat: { [string]: number }, alle: { [string]: number } = {}, {}
+		local hatAlle, alleAlle = 0, 0
+		for i0, sk in D.SKINS do
+			local i = i0 - 1
+			local ra = F.skinSelten(i)
+			if i > 0 and not sk.bp and P.SELTEN[ra] then
+				alle[ra] = (alle[ra] or 0) + 1
+				alleAlle += 1
+				if p.skins[tostring(i)] then
+					hat[ra] = (hat[ra] or 0) + 1
+					hatAlle += 1
+				end
+			end
+		end
+		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins")
+		local zs = zeile(-1, 40)
+		zs.Name = "Sammlung"
+		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zs)
+		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+		for nr, ra in folge do
+			local S0 = P.SELTEN[ra]
+			local n, von = hat[ra] or 0, alle[ra] or 0
+			local farbe = Bau.farbe(S0.farbe)
+			local feld: Frame = neu("Frame", { Name = "Selten_" .. ra, BackgroundColor3 = BG, BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.new(1 / #folge, -6, 1, 0), LayoutOrder = nr, ClipsDescendants = true, ZIndex = 12 }, reihe)
+			rund(feld, 6)
+			-- Füllung von links: Anteil der gesammelten Skins dieser Seltenheit
+			local fuell: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.45, BorderSizePixel = 0, Size = UDim2.fromScale(if von > 0 then n / von else 0, 1), ZIndex = 12 }, feld)
+			rund(fuell, 6)
+			local l: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 2), Size = UDim2.new(1, -8, 1, -4), Text = S0.n .. "  " .. n .. " / " .. von, TextScaled = true, Font = FETT,
+				TextColor3 = WEISS, TextStrokeTransparency = 0.6, ZIndex = 13 }, feld)
+			neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7 }, l)
+		end
 	end
 	local GL = F.GLUECK
 	local gl = math.clamp(tonumber(p.glueck) or 0, 0, GL.voll)

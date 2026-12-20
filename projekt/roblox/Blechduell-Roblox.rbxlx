@@ -2868,7 +2868,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 621 Einträge aus Blechduell.html (I18N_EN), 256 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 622 Einträge aus Blechduell.html (I18N_EN), 258 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3466,6 +3466,9 @@ M.EN = {
 	["STARTSCHUTZ – endet beim ersten Schuss"] = "SPAWN PROTECTION – ends with your first shot",
 	["Saison"] = "Season",
 	["Saison-Gold"] = "Season Gold",
+	["Sammlung"] = "Collection",
+	["Sammlung vollständig – alle "] = "Collection complete – all ",
+	["Sammlung – "] = "Collection – ",
 	["Sanitäter"] = "Medic",
 	["Saphirkern"] = "Sapphire Core",
 	["Schach"] = "Chess",
@@ -4426,9 +4429,10 @@ end
 --  2. Blick: In der Ich-Sicht dreht Roblox die Figur mit der Kamera. Ein Schuss, der mehr als 100° an der Blickrichtung
 --     der Figur vorbeigeht (also nach hinten), zählt nicht. Das gilt erst, wenn bei diesem Spieler fünf Schüsse zur
 --     Blickrichtung gepasst haben – so sperrt die Prüfung niemanden aus, dessen Gerät die Figur anders dreht.
+--     Ein einzelner Ausreißer geht durch (blitzschnelle Drehung, Verzögerung im Netz), der nächste binnen 2 s nicht.
 --  3. Garbe: Alle Kugeln eines Schusses liegen in einem Kegel, so weit die Waffe streut. Kugeln außerhalb zählen nicht.
 -- Nah am Schützen schwanken die Winkel (der Server sieht die Figur leicht verspätet) – darum der Zuschlag „versatz“.
-K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), versatz = 4, zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0 } }
+K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0 } }
 local SCHUTZ = K.SCHUTZ
 
 local function tempoMax(k: any): number
@@ -4501,6 +4505,8 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	local w0 = k.werte
 	local kegel = math.max((if w0.sg then w0.spread * (w0.acc or 1) else (w0.inacc or 0)) * 2.6 * 2, w0.faecher or 0) + 0.15
 	local erste: Vector3? = nil
+	local blickFrei = jetzt - (k.blickFehlZeit or -100) >= SCHUTZ.blickFrist
+	local blickFehl = false
 	for _, t in treffer do
 		n += 1
 		if n > k.werte.count then break end
@@ -4515,8 +4521,13 @@ local function schussVomSpieler(sp: Player, treffer: any)
 					if winkel(blick, flach) <= SCHUTZ.blick + nah then
 						k.blickGut = math.min(20, (k.blickGut or 0) + 1)
 					elseif (k.blickGut or 0) >= 5 then
-						gilt = false
-						SCHUTZ.zaehler.blick += 1
+						-- Ein einzelner Ausreißer geht durch: Nach einer blitzschnellen Drehung kennt der Server die neue
+						-- Blickrichtung der Figur manchmal noch nicht. Erst der nächste solche Schuss binnen 2 s zählt nicht.
+						blickFehl = true
+						if not blickFrei then
+							gilt = false
+							SCHUTZ.zaehler.blick += 1
+						end
 					end
 				end
 				if gilt and erste and winkel(erste, weg) > kegel + nah + math.atan2(SCHUTZ.versatz, erste.Magnitude) then
@@ -4550,6 +4561,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 			end
 		end
 	end
+	if blickFehl then k.blickFehlZeit = jetzt end
 	for _, anderer in Players:GetPlayers() do
 		if anderer ~= sp then Effekt:FireClient(anderer, "spur", { von = start, nach = enden, wi = k.wi, sil = k.werte.sil }) end
 	end
@@ -10789,8 +10801,8 @@ function seiten.kisten()
 	if type(gs) == "table" and type(gs.tag) == "number" then
 		local tage = #F.TAGESKISTE
 		local tag = math.clamp(gs.tag, 1, tage)
-		ueberschrift(-3, "Tagesgeschenk – Tag " .. tag .. " von " .. tage)
-		local zg = zeile(-2, 60)
+		ueberschrift(-5, "Tagesgeschenk – Tag " .. tag .. " von " .. tage)
+		local zg = zeile(-4, 60)
 		zg.Name = "Geschenk"
 		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zg)
 		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
@@ -10811,13 +10823,49 @@ function seiten.kisten()
 		local regel = "Jeden Tag eine Kiste gratis – an Tag " .. tage .. ": " .. FD.KISTEN[F.TAGESKISTE[tage]].n .. ". Ein Tag Pause, und die Serie beginnt von vorn."
 		local zeileG: Frame
 		if gs.da then
-			zeileG = eintrag(-1, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", GELB, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))
+			zeileG = eintrag(-3, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", GELB, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))
 		else
 			local morgen = F.TAGESKISTE[tag % tage + 1]
 			local rest = math.max(0, tonumber(gs.rest) or 0)
-			zeileG = eintrag(-1, "Morgen gratis: " .. FD.KISTEN[morgen].n, "Nächstes Geschenk in " .. math.floor(rest / 3600) .. " h " .. math.floor(rest % 3600 / 60) .. " min", "Abgeholt ✓", GRUEN, nil, Bau.farbe(FD.KISTEN[morgen].c1))
+			zeileG = eintrag(-3, "Morgen gratis: " .. FD.KISTEN[morgen].n, "Nächstes Geschenk in " .. math.floor(rest / 3600) .. " h " .. math.floor(rest % 3600 / 60) .. " min", "Abgeholt ✓", GRUEN, nil, Bau.farbe(FD.KISTEN[morgen].c1))
 		end
 		zeileG.Name = "GeschenkZeile"
+	end
+	-- Sammlung: wie viele Skins aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
+	if type(p.skins) == "table" then
+		local folge = { "c", "u", "r", "e", "l" }
+		local hat: { [string]: number }, alle: { [string]: number } = {}, {}
+		local hatAlle, alleAlle = 0, 0
+		for i0, sk in D.SKINS do
+			local i = i0 - 1
+			local ra = F.skinSelten(i)
+			if i > 0 and not sk.bp and P.SELTEN[ra] then
+				alle[ra] = (alle[ra] or 0) + 1
+				alleAlle += 1
+				if p.skins[tostring(i)] then
+					hat[ra] = (hat[ra] or 0) + 1
+					hatAlle += 1
+				end
+			end
+		end
+		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins")
+		local zs = zeile(-1, 40)
+		zs.Name = "Sammlung"
+		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zs)
+		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+		for nr, ra in folge do
+			local S0 = P.SELTEN[ra]
+			local n, von = hat[ra] or 0, alle[ra] or 0
+			local farbe = Bau.farbe(S0.farbe)
+			local feld: Frame = neu("Frame", { Name = "Selten_" .. ra, BackgroundColor3 = BG, BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.new(1 / #folge, -6, 1, 0), LayoutOrder = nr, ClipsDescendants = true, ZIndex = 12 }, reihe)
+			rund(feld, 6)
+			-- Füllung von links: Anteil der gesammelten Skins dieser Seltenheit
+			local fuell: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.45, BorderSizePixel = 0, Size = UDim2.fromScale(if von > 0 then n / von else 0, 1), ZIndex = 12 }, feld)
+			rund(fuell, 6)
+			local l: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 2), Size = UDim2.new(1, -8, 1, -4), Text = S0.n .. "  " .. n .. " / " .. von, TextScaled = true, Font = FETT,
+				TextColor3 = WEISS, TextStrokeTransparency = 0.6, ZIndex = 13 }, feld)
+			neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7 }, l)
+		end
 	end
 	local GL = F.GLUECK
 	local gl = math.clamp(tonumber(p.glueck) or 0, 0, GL.voll)

@@ -515,9 +515,10 @@ end
 --  2. Blick: In der Ich-Sicht dreht Roblox die Figur mit der Kamera. Ein Schuss, der mehr als 100° an der Blickrichtung
 --     der Figur vorbeigeht (also nach hinten), zählt nicht. Das gilt erst, wenn bei diesem Spieler fünf Schüsse zur
 --     Blickrichtung gepasst haben – so sperrt die Prüfung niemanden aus, dessen Gerät die Figur anders dreht.
+--     Ein einzelner Ausreißer geht durch (blitzschnelle Drehung, Verzögerung im Netz), der nächste binnen 2 s nicht.
 --  3. Garbe: Alle Kugeln eines Schusses liegen in einem Kegel, so weit die Waffe streut. Kugeln außerhalb zählen nicht.
 -- Nah am Schützen schwanken die Winkel (der Server sieht die Figur leicht verspätet) – darum der Zuschlag „versatz“.
-K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), versatz = 4, zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0 } }
+K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0 } }
 local SCHUTZ = K.SCHUTZ
 
 local function tempoMax(k: any): number
@@ -590,6 +591,8 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	local w0 = k.werte
 	local kegel = math.max((if w0.sg then w0.spread * (w0.acc or 1) else (w0.inacc or 0)) * 2.6 * 2, w0.faecher or 0) + 0.15
 	local erste: Vector3? = nil
+	local blickFrei = jetzt - (k.blickFehlZeit or -100) >= SCHUTZ.blickFrist
+	local blickFehl = false
 	for _, t in treffer do
 		n += 1
 		if n > k.werte.count then break end
@@ -604,8 +607,13 @@ local function schussVomSpieler(sp: Player, treffer: any)
 					if winkel(blick, flach) <= SCHUTZ.blick + nah then
 						k.blickGut = math.min(20, (k.blickGut or 0) + 1)
 					elseif (k.blickGut or 0) >= 5 then
-						gilt = false
-						SCHUTZ.zaehler.blick += 1
+						-- Ein einzelner Ausreißer geht durch: Nach einer blitzschnellen Drehung kennt der Server die neue
+						-- Blickrichtung der Figur manchmal noch nicht. Erst der nächste solche Schuss binnen 2 s zählt nicht.
+						blickFehl = true
+						if not blickFrei then
+							gilt = false
+							SCHUTZ.zaehler.blick += 1
+						end
 					end
 				end
 				if gilt and erste and winkel(erste, weg) > kegel + nah + math.atan2(SCHUTZ.versatz, erste.Magnitude) then
@@ -639,6 +647,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 			end
 		end
 	end
+	if blickFehl then k.blickFehlZeit = jetzt end
 	for _, anderer in Players:GetPlayers() do
 		if anderer ~= sp then Effekt:FireClient(anderer, "spur", { von = start, nach = enden, wi = k.wi, sil = k.werte.sil }) end
 	end

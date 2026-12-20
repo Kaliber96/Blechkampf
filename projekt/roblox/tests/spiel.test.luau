@@ -2012,7 +2012,10 @@ local function gefuehl(k: any)
 		end
 		local geeicht = k.blickGut >= 5 and Z.blick == 0
 		frisch()
-		Schuss:FireServer({ { pos = auge + V3.new(0, 0, 30) } }) -- genau nach hinten
+		Schuss:FireServer({ { pos = auge + V3.new(0, 0, 30) } }) -- genau nach hinten: ein einzelner Ausreißer geht durch (schnelle Drehung, Netz)
+		local ausreisser = Z.blick
+		frisch()
+		Schuss:FireServer({ { pos = auge + V3.new(0, 0, 30) } }) -- gleich noch einer: zählt nicht
 		local hinten = Z.blick
 		frisch()
 		Schuss:FireServer({ { pos = auge + V3.new(28, 0, -10) } }) -- schräg nach vorn: erlaubt
@@ -2020,8 +2023,8 @@ local function gefuehl(k: any)
 		frisch()
 		Schuss:FireServer({ { pos = auge + V3.new(0.5, 0, 1.5) } }) -- direkt am Körper: zu nah zum Urteilen, bleibt erlaubt
 		local nah = Z.blick
-		pruefe("Schummel-Schutz: Schuss nach hinten (gegen die Blickrichtung der Figur) zählt nicht – erst nach fünf passenden Schüssen, seitlich und ganz nah bleibt erlaubt",
-			ungeeicht and geeicht and hinten == 1 and seitlich == 1 and nah == 1, tostring(ungeeicht) .. " " .. tostring(geeicht) .. " " .. hinten .. "/" .. seitlich .. "/" .. nah)
+		pruefe("Schummel-Schutz: Schüsse nach hinten (gegen die Blickrichtung der Figur) zählen nicht – erst nach fünf passenden Schüssen, ein einzelner Ausreißer geht durch, seitlich und ganz nah bleibt erlaubt",
+			ungeeicht and geeicht and ausreisser == 0 and hinten == 1 and seitlich == 1 and nah == 1, tostring(ungeeicht) .. " " .. tostring(geeicht) .. " " .. ausreisser .. "/" .. hinten .. "/" .. seitlich .. "/" .. nah)
 		-- Garbe: zwei Kugeln einer Schrotladung, die 90° auseinander liegen
 		frisch()
 		Schuss:FireServer({ { pos = auge + V3.new(0, 0, -30) }, { pos = auge + V3.new(2, 0.5, -30) }, { pos = auge + V3.new(30, 0, -4) } })
@@ -2733,6 +2736,29 @@ do
 		end
 		return ""
 	end
+	-- Sammlung: fünf Felder (je Seltenheit), die Zahlen stimmen mit dem Besitz überein
+	local sammlFelder, sammlHat, sammlAlle = 0, 0, 0
+	for _, ra in { "c", "u", "r", "e", "l" } do
+		local z = teil("Selten_" .. ra)
+		if z then
+			sammlFelder += 1
+			for _, x in z:GetDescendants() do
+				if x.ClassName == "TextLabel" then
+					local t: string = x:GetAttribute("TextDe") or x.Text
+					local a1, b1 = string.match(t, "(%d+) / (%d+)")
+					sammlHat += tonumber(a1) or 0
+					sammlAlle += tonumber(b1) or 0
+				end
+			end
+		end
+	end
+	local echtHat, echtAlle = 0, 0
+	for i0, sk in geladen["shared/Daten"].SKINS do
+		if i0 > 1 and not sk.bp and FF.skinSelten(i0 - 1) ~= "" then
+			echtAlle += 1
+			if p.skins[tostring(i0 - 1)] then echtHat += 1 end
+		end
+	end
 	local felder = 0
 	for i = 1, #FF.TAGESKISTE do
 		if teil("Tag" .. i) then felder += 1 end
@@ -2775,6 +2801,8 @@ do
 	fehlerZeigen("Tagesgeschenk")
 	pruefe("Tagesgeschenk im Menü: sieben Felder, „Abholen“ gibt die Kiste genau einmal am Tag, der Reiter „Kisten“ zeigt es mit einer Marke an",
 		felder == #FF.TAGESKISTE and vorher and nachher and einmal, felder .. " Felder, vorher " .. tostring(vorher) .. ", nachher " .. tostring(nachher) .. ", einmal " .. tostring(einmal))
+	pruefe("Kisten-Seite: Die Sammlung zeigt je Seltenheit, wie viele Skins man hat – die Summe stimmt mit dem Besitz überein",
+		sammlFelder == 5 and sammlHat == echtHat and sammlAlle == echtAlle and echtAlle > 0, sammlFelder .. " Felder, " .. sammlHat .. " von " .. sammlAlle .. " (Besitz " .. echtHat .. " von " .. echtAlle .. ")")
 	pruefe("Tagesgeschenk-Serie auf dem Server: Tag 2 zählt weiter, Tag 7 gibt die Mega-Kiste, danach Tag 1, nach drei Tagen Pause wieder Tag 1",
 		zweiterTag and siebter and neuRunde and pause, tostring(zweiterTag) .. " " .. tostring(siebter) .. " " .. tostring(neuRunde) .. " " .. tostring(pause))
 end

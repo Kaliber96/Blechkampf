@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 621 Einträge aus Blechduell.html (I18N_EN), 256 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 622 Einträge aus Blechduell.html (I18N_EN), 258 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -598,6 +598,9 @@ M.EN = {
 	["STARTSCHUTZ – endet beim ersten Schuss"] = "SPAWN PROTECTION – ends with your first shot",
 	["Saison"] = "Season",
 	["Saison-Gold"] = "Season Gold",
+	["Sammlung"] = "Collection",
+	["Sammlung vollständig – alle "] = "Collection complete – all ",
+	["Sammlung – "] = "Collection – ",
 	["Sanitäter"] = "Medic",
 	["Saphirkern"] = "Sapphire Core",
 	["Schach"] = "Chess",
