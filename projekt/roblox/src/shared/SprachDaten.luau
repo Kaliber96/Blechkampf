@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 289 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 625 Einträge aus Blechduell.html (I18N_EN), 291 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -165,6 +165,7 @@ M.EN = {
 	["Bauwerke zerstört"] = "Buildings destroyed",
 	["Belohnung:"] = "Reward:",
 	["Belohnungen"] = "Rewards",
+	["Besitze"] = "Own",
 	["Beste Serie"] = "Best streak",
 	["Beste Zombie-Welle"] = "Best zombie wave",
 	["Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld."] = "You only pay with coins and gems earned in the game – never with real money.",
@@ -616,6 +617,8 @@ M.EN = {
 	["Rückstoß"] = "Knockback",
 	["SCHROTT"] = "SCRAP",
 	["SELTEN"] = "RARE",
+	["SERIE BEENDET – "] = "STREAK ENDED – ",
+	["SERIE ×"] = "STREAK ×",
 	["SKINS"] = "SKINS",
 	["STARTSCHUTZ – endet beim ersten Schuss"] = "SPAWN PROTECTION – ends with your first shot",
 	["Saison"] = "Season",

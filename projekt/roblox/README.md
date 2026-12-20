@@ -294,6 +294,9 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Bots vergessen einen gefallenen Gegner auch dann, wenn sie gerade einen anderen im Blick haben, und laufen nicht mehr zu seiner letzten Stelle. Die Lebensanzeige rechnet nicht mehr in
   jedem Bild neu, solange man zerstört ist. Kommentare zu `fx` und `nah` berichtigt. Nicht geändert: Wer nur den Treffer landet, der den Phönix auslöst, bekommt keine Vorlage; ist der
   Besitzer eines Turms gegangen, zählt dessen Treffer für einen Teamkollegen; Funkturm-Bots würfeln auf langem Anmarsch alle 12 s einen neuen Punkt im selben Ring (kleiner Schlenker).
+- **Serien außerhalb von Blitz (20.12.):** Nach 3, 5, 8 und 12 Abschüssen ohne eigenen Tod steht „SERIE ×N – <Name> zerstört“ im Banner, der Abschuss-Ton klingt etwas heller. Wer einen
+  Gegner erwischt, der selbst mindestens 3 in Folge hatte, liest „SERIE BEENDET – <Name> zerstört“ (das Abschuss-Ereignis trägt dafür `ende`). Rache geht vor, Zombies zählen nicht,
+  Blitz behält seine eigenen Meldungen. Keine Punkte, keine Coins.
 - **Vorlage (20.12.):** Der Server merkt sich je Kämpfer, welcher Spieler ihn wann zuletzt getroffen hat (`helfer`, wird beim Aufstellen und beim Tod geleert). Fällt er durch jemand anderen,
   bekommt jeder Spieler mit einem Treffer in den letzten 6 s die Meldung `vorlage`: „VORLAGE – <Name> zerstört“ im Banner und ein leiser Ton. Keine Punkte, keine Coins, nicht bei Zombies.
 - **Wenig Leben (20.12.):** Bei einem Viertel der Lebenspunkte oder weniger pulsiert das ganze Bild leicht rot (`knappBild` in `Gui.luau`, Durchsicht 0,93 ↔ 0,84 im Takt von 0,55 s),

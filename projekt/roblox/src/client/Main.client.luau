@@ -156,7 +156,12 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			-- Im Blitz gehen Kopfgeld und Serie vor: Dann bleibt die Rache für den nächsten Abschuss desselben Gegners aufgehoben
 			local andereMeldung = e.modus == "bz" and (e.kopfgeld or serie == 3 or serie == 5 or serie == 8 or serie == 12)
 			local rache = not e.zombie and not andereMeldung and Gui.racheNehmen(e.opferId, if type(e.opfer) == "string" then e.opfer else nil)
-			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 else 1, 0.5) end
+			-- Serien außerhalb von Blitz (Blitz hat eigene Meldungen): die eigene Serie bei 3, 5, 8 und 12 Abschüssen ohne eigenen Tod,
+			-- und „SERIE BEENDET“, wenn der Gegner selbst mindestens 3 in Folge hatte. Zombies zählen nicht.
+			local ausserBlitz = not e.zombie and e.modus ~= "bz"
+			local beendet = ausserBlitz and (tonumber(e.ende) or 0) >= 3
+			local meilenstein = ausserBlitz and (serie == 3 or serie == 5 or serie == 8 or serie == 12)
+			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 elseif beendet or meilenstein then 1.12 else 1, 0.5) end
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")
 				Waffe.ton("coin", 1, 0.5)
@@ -164,8 +169,8 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 				-- Serien-Meldungen des Browser-Spiels
 				Gui.banner(if serie >= 12 then "UNAUFHALTBAR!" elseif serie >= 8 then "BLITZ-GOTT!" elseif serie >= 5 then "BLITZSERIE!" else "DREIFACH!")
 			else
-				Gui.banner((if rache then "RACHE – " elseif e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört",
-					if rache then Color3.fromRGB(255, 120, 90) elseif e.kopf then nil else Color3.fromRGB(240, 244, 252))
+				Gui.banner((if rache then "RACHE – " elseif beendet then "SERIE BEENDET – " elseif meilenstein then "SERIE ×" .. serie .. " – " elseif e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört",
+					if rache then Color3.fromRGB(255, 120, 90) elseif beendet then Color3.fromRGB(255, 176, 64) elseif meilenstein or e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
 		end
 	elseif art == "vorlage" then

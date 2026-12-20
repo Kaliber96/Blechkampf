@@ -37,5 +37,6 @@ Jede Frage lässt sich mit Ja/Nein oder einer Zahl beantworten. Stand: 20.12.
 27. **Wenig Leben:** Unter 25 Lebenspunkten pulsiert das Bild leicht rot. Wie wirkt das? (gut / zu stark / zu schwach / sehe nichts)
 28. **Vorlage:** Wenn du einen Gegner anschießt und ein anderer ihn erledigt: Steht „VORLAGE – <Name> zerstört“ in der Bildmitte? (Ja/Nein) Kommt die Meldung zu oft? (Ja/Nein)
 29. **Raketenkrieg, Turm:** Wenn dich ein gegnerischer Turm trifft: Zeigt der rote Richtungsstrich am Bildrand zum Turm (und nicht irgendwohin)? (Ja/Nein/nicht bemerkt)
+30. **Serien:** Nach 3 Abschüssen ohne eigenen Tod (nicht in Blitz): Steht „SERIE ×3 – <Name> zerstört“ in der Bildmitte? (Ja/Nein) Und „SERIE BEENDET“, wenn du einen Gegner mit Serie erwischst – passt das oder ist es zu viel Text? (passt / zu viel)
 
 Antworten gern einfach als Liste, zum Beispiel: „1 ja, 2 zu laut, 5 nein, 11: 45“.

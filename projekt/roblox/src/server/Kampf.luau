@@ -283,6 +283,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	if not opfer.lebt then return end
 	opfer.lebt = false
 	opfer.t += 1
+	local serieVorher: number = opfer.serie or 0 -- so viele Abschüsse hatte das Opfer in Folge (für „SERIE BEENDET“ beim Täter)
 	opfer.serie = 0
 	opfer.totSeit = os.clock()
 	local pos = if opfer.wurzel then opfer.wurzel.Position else Vector3.zero
@@ -327,7 +328,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	end
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name,
 		taeterId = taeter and taeter.spieler and taeter.spieler.UserId, opferId = opfer.spieler and opfer.spieler.UserId, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
-		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus, sek = if opfer.zombie then nil else K.wiederSek(),
+		serie = taeter and taeter.serie, ende = if serieVorher >= 3 then serieVorher else nil, kopfgeld = kopfgeld, modus = K.modus, sek = if opfer.zombie then nil else K.wiederSek(),
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	-- Blick auf den Gegner: Die Kamera des Zerstörten schaut kurz dorthin, von wo der Treffer kam. Das geht nur an das Opfer selbst
 	-- und nur bei einem gezielten Treffer (Kugel, Volltreffer, Hieb). Bei Turm, Mine, Brandfeld, Gift oder Granate steht der Gegner,

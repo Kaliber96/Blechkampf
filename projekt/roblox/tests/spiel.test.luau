@@ -1113,6 +1113,8 @@ do
 		u("ZERSTÖRT von Rosti · Kopfschuss – weiter in 3") == "DESTROYED by Rosti · headshot – back in 3" and u("ZERSTÖRT – weiter in 1") == "DESTROYED – back in 1" and u("weiter in der nächsten Runde") == "back in the next round"
 			and u("weiter mit der nächsten Welle") == "back with the next wave" and u("gleich geht es weiter") == "back in a moment" and u("ZERSTÖRT – gleich geht es weiter") == "DESTROYED – back in a moment",
 		u("ZERSTÖRT von Rosti · Kopfschuss") .. " | " .. u("weiter in 3") .. " | " .. u("weiter in der nächsten Runde") .. " | " .. u("weiter mit der nächsten Welle"))
+	pruefe("Sprache: Serien im Banner sind englisch, Name und Zahl bleiben", u("SERIE ×5 – Rosti zerstört") == "STREAK ×5 – Rosti destroyed" and u("SERIE BEENDET – Rosti zerstört") == "STREAK ENDED – Rosti destroyed",
+		u("SERIE ×5 – Rosti zerstört") .. " | " .. u("SERIE BEENDET – Rosti zerstört"))
 	pruefe("Sprache: „RACHE“ und „VORLAGE“ im Banner sind englisch, der Name bleibt", u("RACHE – Rosti zerstört") == "REVENGE – Rosti destroyed" and u("VORLAGE – Rosti zerstört") == "ASSIST – Rosti destroyed",
 		u("RACHE – Rosti zerstört") .. " | " .. u("VORLAGE – Rosti zerstört"))
 	-- Hinweis nach dem eigenen Abschuss in den übrigen Spielarten (direkt an der Anzeige, ohne Match): Blitz zeigt gleich „1“,
@@ -2200,6 +2202,7 @@ local function raketen(k: any): boolean
 		end
 		bisDa()
 		Gui.racheMerken(nil, tostring(feind.name))
+		k.serie, feind.serie = 0, 0 -- hier geht es um die Rache, nicht um Serien (die prüft der Block danach)
 		local function tonSeit(ab: number): number
 			local tempo = 0
 			for i = ab + 1, #M.gespielt do
@@ -2221,6 +2224,38 @@ local function raketen(k: any): boolean
 		pruefe("Rache: Der Gegner, der einen zuletzt zerstört hat, wird gemerkt; erwischt man ihn, steht „RACHE“ im Banner – genau einmal und mit hellerem Ton",
 			racheGemerkt and rache1 == "RACHE – " .. tostring(feind.name) .. " zerstört" and rache2 == tostring(feind.name) .. " zerstört" and tempo2 > 0 and tempo1 > tempo2 * 1.2,
 			string.format("%s | %s | %s | Ton %.2f gegen %.2f", tostring(racheGemerkt), rache1, rache2, tempo1, tempo2))
+		-- Serien außerhalb von Blitz: eigene Serie bei 3, 5, 8, 12; „SERIE BEENDET“, wenn der Gegner mindestens 3 in Folge hatte
+		local name = tostring(feind.name)
+		local function abschuss(meine: number, seine: number, kopf: boolean): (string, number)
+			bisDa()
+			k.serie, feind.serie = meine, seine
+			local ab = #M.gespielt
+			Gui.bannerText.Text = ""
+			Kampf.tot(feind, k, kopf)
+			M.lauf(0.2)
+			return Gui.bannerText.Text, tonSeit(ab)
+		end
+		local s3, t3 = abschuss(2, 0, false)
+		local s4, t4 = abschuss(3, 2, false)
+		local s5 = abschuss(4, 0, true)
+		local e1 = abschuss(0, 3, false)
+		local e2 = abschuss(4, 6, true)
+		local k1 = abschuss(0, 0, true)
+		-- Zombies zählen nicht (im Zombie-Modus wächst die Zahl mit jedem Zombie), Blitz behält seine eigenen Meldungen
+		local function nachricht(e: any): string
+			Gui.bannerText.Text = ""
+			e.taeter, e.taeterId, e.pos, e.tf, e.of = k.name, k.spieler.UserId, M.Vector3.new(0, 3, 0), Kampf.akzent(k), Kampf.akzent(k)
+			Netz.holen("Effekt").OnClientEvent:Fire("kill", e)
+			M.lauf(0.05)
+			return Gui.bannerText.Text
+		end
+		local z3 = nachricht({ opfer = "Läufer", zombie = true, serie = 3, modus = "zm" })
+		local b3 = nachricht({ opfer = "Rosti", serie = 3, ende = 5, modus = "bz" })
+		k.serie, feind.serie = 0, 0
+		pruefe("Serie: nach 3, 5, 8 und 12 Abschüssen in Folge steht „SERIE ×N“ im Banner (heller Ton), dazwischen nicht; wer die Serie eines Gegners beendet, liest „SERIE BEENDET“; Zombies und Blitz bleiben wie bisher",
+			s3 == "SERIE ×3 – " .. name .. " zerstört" and s4 == name .. " zerstört" and s5 == "SERIE ×5 – " .. name .. " zerstört" and e1 == "SERIE BEENDET – " .. name .. " zerstört"
+				and e2 == "SERIE BEENDET – " .. name .. " zerstört" and k1 == "KOPFSCHUSS – " .. name .. " zerstört" and z3 == "Läufer zerstört" and b3 == "DREIFACH!" and t4 > 0 and t3 > t4 * 1.08,
+			string.format("%s | %s | %s | %s | %s | %s | %s | %s | Ton %.2f gegen %.2f", s3, s4, s5, e1, e2, k1, z3, b3, t3, t4))
 	end
 	-- Endspurt
 	local bisAlt = RKs.bis
