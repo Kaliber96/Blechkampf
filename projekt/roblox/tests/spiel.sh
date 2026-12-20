@@ -3,8 +3,13 @@
 # Aufruf:  LUAU=/pfad/zu/luau sh tests/spiel.sh
 cd "$(dirname "$0")/.." || exit 1
 T=$(mktemp -d); L=${LUAU:-luau}
+# Startwert des Zufalls: jeder Lauf würfelt anders (Spielarten, Karten, Bots). Der Wert steht oben im Protokoll –
+# ein roter Lauf lässt sich mit  SAAT=<Wert> sh tests/spiel.sh  genau so noch einmal abspielen.
+S=${SAAT:-$(od -An -N3 -tu4 /dev/urandom | tr -d ' ')}
 cp tests/mock.luau "$T/mock.luau"
 {
+  echo "math.randomseed($S)"
+  echo "print('Startwert des Zufalls: $S  (noch einmal genau so: SAAT=$S sh tests/spiel.sh)')"
   echo 'local M = require("./mock")'
   echo 'local MOD = {}'
   for f in src/shared/*.luau src/server/*.luau src/client/*.luau; do
