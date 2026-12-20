@@ -891,20 +891,7 @@ function seiten.kisten()
 	-- Sammlung: wie viele Skins aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
 	if type(p.skins) == "table" then
 		local folge = { "c", "u", "r", "e", "l" }
-		local hat: { [string]: number }, alle: { [string]: number } = {}, {}
-		local hatAlle, alleAlle = 0, 0
-		for i0, sk in D.SKINS do
-			local i = i0 - 1
-			local ra = F.skinSelten(i)
-			if i > 0 and not sk.bp and P.SELTEN[ra] then
-				alle[ra] = (alle[ra] or 0) + 1
-				alleAlle += 1
-				if p.skins[tostring(i)] then
-					hat[ra] = (hat[ra] or 0) + 1
-					hatAlle += 1
-				end
-			end
-		end
+		local hatAlle, alleAlle, hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
 		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins")
 		local zs = zeile(-1, 40)
 		zs.Name = "Sammlung"
@@ -923,6 +910,17 @@ function seiten.kisten()
 				TextColor3 = WEISS, TextStrokeTransparency = 0.6, ZIndex = 13 }, feld)
 			neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7 }, l)
 		end
+		-- Sammler-Stufe: die nächste Belohnung für die Sammlung (jede genau einmal)
+		local st = F.sammlerStufe(hatAlle, alleAlle, tonumber(p.sammler) or 0)
+		local zeileS: Frame
+		if not st then
+			zeileS = eintrag(0, "Sammler-Belohnungen", #F.SAMMLER .. " von " .. #F.SAMMLER .. " Stufen abgeholt", "Fertig ✓", GRUEN, nil)
+		elseif st.da then
+			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, st.ab .. " Skins gesammelt – die Belohnung wartet", "Abholen", GELB, function() Aktion:FireServer("sammler") end, Bau.farbe(FD.KISTEN[st.art].c1))
+		else
+			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, "Noch " .. (st.ab - hatAlle) .. " Skins bis zur Belohnung (" .. hatAlle .. " / " .. st.ab .. ")", "Noch nicht", BG, nil, Bau.farbe(FD.KISTEN[st.art].c1))
+		end
+		zeileS.Name = "SammlerZeile"
 	end
 	local GL = F.GLUECK
 	local gl = math.clamp(tonumber(p.glueck) or 0, 0, GL.voll)
@@ -1397,6 +1395,12 @@ local function reiterMarke()
 	local n = 0
 	if p and p.boxes then n = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0) end
 	if p and type(p.geschenk) == "table" and p.geschenk.da then n += 1 end -- das Tagesgeschenk zählt wie eine wartende Kiste
+	if p and type(p.skins) == "table" and type(p.sammler) == "number" then
+		-- eine abholbare Sammler-Stufe ebenso
+		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
+		local st = F.sammlerStufe(hat, alle, p.sammler)
+		if st and st.da then n += 1 end
+	end
 	local m = b:FindFirstChild("Marke") :: TextLabel?
 	if not m then
 		if n <= 0 then return end

@@ -41,6 +41,7 @@ local function neu()
 		pr = 0, prw = {}, offB = { d = -1, l = {} },
 		kg = 0, -- Glücksleiste der Kisten (seit R-1.1)
 		gt = { d = -1, s = 0 }, -- Tagesgeschenk (seit R-1.1): Tag der letzten Abholung, Serientag
+		sm = 0, -- Sammler-Stufen (seit R-1.1): so viele sind schon abgeholt
 	}
 end
 
@@ -68,6 +69,7 @@ local function flicken(p: any)
 	p.gt.d = if p.gt.d == p.gt.d and math.abs(p.gt.d) ~= math.huge then math.floor(p.gt.d) else -1
 	if p.gt.d > R.tagNr(os.time()) then p.gt.d = -1 end
 	p.gt.s = if p.gt.s == p.gt.s then math.clamp(math.floor(p.gt.s), 0, #F.TAGESKISTE) else 0
+	p.sm = if p.sm == p.sm then math.clamp(math.floor(p.sm), 0, #F.SAMMLER) else 0
 	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
 	local function zahlen(t: any)
 		for k, v in t do
@@ -281,7 +283,7 @@ function S.senden(sp: Player)
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
-		boxes = p.boxes, glueck = p.kg, geschenk = geschenk, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
+		boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
 	})
 end
@@ -524,6 +526,17 @@ function AKTION.geschenk(sp: any, p: any)
 	p.gt.d, p.gt.s = heute, g.tag
 	p.boxes[g.art] += 1
 	sagen(sp, "Tagesgeschenk: " .. FD.KISTEN[g.art].n .. "   ·   Tag " .. g.tag .. " von " .. #F.TAGESKISTE)
+end
+
+-- Sammler-Stufe: Kiste als Belohnung für eine gefüllte Sammlung (jede Stufe genau einmal, der Reihe nach)
+function AKTION.sammler(sp: any, p: any)
+	local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
+	local s = F.sammlerStufe(hat, alle, p.sm)
+	if not s then return sagen(sp, "Alle Sammler-Belohnungen sind schon abgeholt.", false) end
+	if not s.da then return sagen(sp, "Dafür fehlen noch " .. (s.ab - hat) .. " Skins in deiner Sammlung.", false) end
+	p.sm = s.nr
+	p.boxes[s.art] += 1
+	sagen(sp, "Sammler-Belohnung: " .. FD.KISTEN[s.art].n .. "   ·   " .. s.ab .. " Skins gesammelt")
 end
 
 -- Kiste mit Coins kaufen: einzeln oder im Fünferpack (andere Stückzahlen gibt es nicht)

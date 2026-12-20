@@ -277,6 +277,38 @@ function F.tagesKiste(letzter: number, serie: number, heute: number): { da: bool
 	return { da = true, tag = tag, art = F.TAGESKISTE[tag] }
 end
 
+-- Sammler-Stufen (seit R-1.1): Wer seine Sammlung füllt, bekommt Kisten dazu – jede Stufe genau einmal.
+-- anteil = so viel von allen Skins aus Kisten muss man haben, art = Kiste der Belohnung
+F.SAMMLER = { { anteil = 0.1, art = "b" }, { anteil = 0.25, art = "g" }, { anteil = 0.5, art = "m" }, { anteil = 0.75, art = "m" }, { anteil = 1, art = "t" } }
+local SAMMEL_SELTEN: { [string]: boolean } = { c = true, u = true, r = true, e = true, l = true }
+-- Zählt die Skins aus Kisten (ohne Start-Skin, ohne reine Belohnungs-Skins): gesamt und je Seltenheit, jeweils „hat“ und „gibt es“
+function F.sammlung(hatSkin: (number) -> boolean): (number, number, { [string]: number }, { [string]: number })
+	local hat: { [string]: number }, alle: { [string]: number } = {}, {}
+	local hatAlle, alleAlle = 0, 0
+	for i0, sk in D.SKINS do
+		local i = i0 - 1
+		local ra = F.skinSelten(i)
+		if i > 0 and not sk.bp and SAMMEL_SELTEN[ra] then
+			alle[ra] = (alle[ra] or 0) + 1
+			alleAlle += 1
+			if hatSkin(i) then
+				hat[ra] = (hat[ra] or 0) + 1
+				hatAlle += 1
+			end
+		end
+	end
+	return hatAlle, alleAlle, hat, alle
+end
+-- Nächste Sammler-Stufe: geholt = Zahl der schon abgeholten Stufen. nil, wenn alle abgeholt sind.
+-- nr = Stufe, ab = so viele Skins braucht sie, art = Kiste, da = jetzt abholbar
+function F.sammlerStufe(hat: number, alle: number, geholt: number): { nr: number, ab: number, art: string, da: boolean }?
+	local nr = (if geholt == geholt then math.clamp(math.floor(geholt), 0, #F.SAMMLER) else 0) + 1
+	local S0 = F.SAMMLER[nr]
+	if not S0 or alle <= 0 then return nil end
+	local ab = math.max(1, math.ceil(alle * S0.anteil - 1e-9))
+	return { nr = nr, ab = ab, art = S0.art, da = hat >= ab }
+end
+
 function F.glueckTeil(hat: (number) -> boolean, zufall: (() -> number)?): number?
 	local z: () -> number = zufall or function(): number return math.random() end
 	local topf: { [string]: { number } } = { e = {}, l = {} }

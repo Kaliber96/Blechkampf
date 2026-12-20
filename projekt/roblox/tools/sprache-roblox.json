@@ -289,5 +289,17 @@
  "Tagesgeschenk: ": "Daily gift: ",
  "   ·   Tag ": "   ·   day ",
  "Sammlung vollständig – alle ": "Collection complete – all ",
- "Sammlung – ": "Collection – "
+ "Sammlung – ": "Collection – ",
+ "Sammler-Belohnungen": "Collector rewards",
+ "Sammler-Stufe ": "Collector tier ",
+ "Sammler-Belohnung: ": "Collector reward: ",
+ " Stufen abgeholt": " tiers claimed",
+ "Fertig ✓": "Done ✓",
+ " Skins gesammelt – die Belohnung wartet": " skins collected – your reward is waiting",
+ " Skins gesammelt": " skins collected",
+ " Skins bis zur Belohnung (": " more skins for the reward (",
+ "Noch nicht": "Not yet",
+ "Alle Sammler-Belohnungen sind schon abgeholt.": "All collector rewards have already been claimed.",
+ "Dafür fehlen noch ": "You still need ",
+ " Skins in deiner Sammlung.": " more skins in your collection."
 }

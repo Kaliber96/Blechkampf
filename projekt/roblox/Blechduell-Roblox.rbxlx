@@ -2126,6 +2126,38 @@ function F.tagesKiste(letzter: number, serie: number, heute: number): { da: bool
 	return { da = true, tag = tag, art = F.TAGESKISTE[tag] }
 end
 
+-- Sammler-Stufen (seit R-1.1): Wer seine Sammlung füllt, bekommt Kisten dazu – jede Stufe genau einmal.
+-- anteil = so viel von allen Skins aus Kisten muss man haben, art = Kiste der Belohnung
+F.SAMMLER = { { anteil = 0.1, art = "b" }, { anteil = 0.25, art = "g" }, { anteil = 0.5, art = "m" }, { anteil = 0.75, art = "m" }, { anteil = 1, art = "t" } }
+local SAMMEL_SELTEN: { [string]: boolean } = { c = true, u = true, r = true, e = true, l = true }
+-- Zählt die Skins aus Kisten (ohne Start-Skin, ohne reine Belohnungs-Skins): gesamt und je Seltenheit, jeweils „hat“ und „gibt es“
+function F.sammlung(hatSkin: (number) -> boolean): (number, number, { [string]: number }, { [string]: number })
+	local hat: { [string]: number }, alle: { [string]: number } = {}, {}
+	local hatAlle, alleAlle = 0, 0
+	for i0, sk in D.SKINS do
+		local i = i0 - 1
+		local ra = F.skinSelten(i)
+		if i > 0 and not sk.bp and SAMMEL_SELTEN[ra] then
+			alle[ra] = (alle[ra] or 0) + 1
+			alleAlle += 1
+			if hatSkin(i) then
+				hat[ra] = (hat[ra] or 0) + 1
+				hatAlle += 1
+			end
+		end
+	end
+	return hatAlle, alleAlle, hat, alle
+end
+-- Nächste Sammler-Stufe: geholt = Zahl der schon abgeholten Stufen. nil, wenn alle abgeholt sind.
+-- nr = Stufe, ab = so viele Skins braucht sie, art = Kiste, da = jetzt abholbar
+function F.sammlerStufe(hat: number, alle: number, geholt: number): { nr: number, ab: number, art: string, da: boolean }?
+	local nr = (if geholt == geholt then math.clamp(math.floor(geholt), 0, #F.SAMMLER) else 0) + 1
+	local S0 = F.SAMMLER[nr]
+	if not S0 or alle <= 0 then return nil end
+	local ab = math.max(1, math.ceil(alle * S0.anteil - 1e-9))
+	return { nr = nr, ab = ab, art = S0.art, da = hat >= ab }
+end
+
 function F.glueckTeil(hat: (number) -> boolean, zufall: (() -> number)?): number?
 	local z: () -> number = zufall or function(): number return math.random() end
 	local topf: { [string]: { number } } = { e = {}, l = {} }
@@ -2868,7 +2900,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 622 Einträge aus Blechduell.html (I18N_EN), 258 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 270 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -2888,8 +2920,13 @@ M.EN = {
 	[" Pass-Punkte bis Stufe "] = " pass points to tier ",
 	[" Plätze, "] = " slots, ",
 	[" Sekunden Spielzeit mit Beteiligung."] = " seconds of play time with participation.",
+	[" Skins bis zur Belohnung ("] = " more skins for the reward (",
+	[" Skins gesammelt"] = " skins collected",
+	[" Skins gesammelt – die Belohnung wartet"] = " skins collected – your reward is waiting",
+	[" Skins in deiner Sammlung."] = " more skins in your collection.",
 	[" Stimme"] = " vote",
 	[" Stimmen"] = " votes",
+	[" Stufen abgeholt"] = " tiers claimed",
 	[" auf "] = " on ",
 	[" auf Stufe "] = " at tier ",
 	[" führt: "] = " leads: ",
@@ -2979,6 +3016,7 @@ M.EN = {
 	["Abstand"] = "Gap",
 	["Adrenalin"] = "Adrenaline",
 	["Aktualisieren"] = "Refresh",
+	["Alle Sammler-Belohnungen sind schon abgeholt."] = "All collector rewards have already been claimed.",
 	["Alle mit dem Blaster. Wer als Letzter steht, gewinnt die Runde. Nach jeder Runde wählt jeder eine Fähigkeit. 5 Rundensiege gewinnen."] = "Everyone with the Blaster. Last one standing wins the round. After each round everyone picks an ability. 5 round wins take the match.",
 	["Alles abholen"] = "Claim all",
 	["Amethystmantel"] = "Amethyst Mantle",
@@ -3047,6 +3085,7 @@ M.EN = {
 	["DU"] = "YOU",
 	["DUCKEN"] = "CROUCH",
 	["Dachgarten"] = "Roof Garden",
+	["Dafür fehlen noch "] = "You still need ",
 	["Daily-Code"] = "Daily code",
 	["Daily-Code eingelöst ✓"] = "Daily code redeemed ✓",
 	["Daily-Code eingelöst: +"] = "Daily code redeemed: +",
@@ -3129,6 +3168,8 @@ M.EN = {
 	["Fadenkreuz"] = "Crosshair",
 	["Falscher Code"] = "Wrong code",
 	["Farbe"] = "Color",
+	["Fertig"] = "Done",
+	["Fertig ✓"] = "Done ✓",
 	["Feuer"] = "Fire",
 	["Feuerrate"] = "Fire rate",
 	["Flammenkrone"] = "Flame Crown",
@@ -3381,6 +3422,7 @@ M.EN = {
 	["Niemand"] = "Nobody",
 	["Noch"] = "Need",
 	["Noch eine · "] = "One more · ",
+	["Noch nicht"] = "Not yet",
 	["Noch nicht wieder bereit"] = "Not ready again yet",
 	["Noch umentscheiden? Tritt auf ein anderes Portal"] = "Change your mind? Step on another portal",
 	["Nochmal öffnen ("] = "Open another (",
@@ -3466,6 +3508,10 @@ M.EN = {
 	["STARTSCHUTZ – endet beim ersten Schuss"] = "SPAWN PROTECTION – ends with your first shot",
 	["Saison"] = "Season",
 	["Saison-Gold"] = "Season Gold",
+	["Sammler"] = "Collector",
+	["Sammler-Belohnung: "] = "Collector reward: ",
+	["Sammler-Belohnungen"] = "Collector rewards",
+	["Sammler-Stufe "] = "Collector tier ",
 	["Sammlung"] = "Collection",
 	["Sammlung vollständig – alle "] = "Collection complete – all ",
 	["Sammlung – "] = "Collection – ",
@@ -9222,6 +9268,7 @@ local function neu()
 		pr = 0, prw = {}, offB = { d = -1, l = {} },
 		kg = 0, -- Glücksleiste der Kisten (seit R-1.1)
 		gt = { d = -1, s = 0 }, -- Tagesgeschenk (seit R-1.1): Tag der letzten Abholung, Serientag
+		sm = 0, -- Sammler-Stufen (seit R-1.1): so viele sind schon abgeholt
 	}
 end
 
@@ -9249,6 +9296,7 @@ local function flicken(p: any)
 	p.gt.d = if p.gt.d == p.gt.d and math.abs(p.gt.d) ~= math.huge then math.floor(p.gt.d) else -1
 	if p.gt.d > R.tagNr(os.time()) then p.gt.d = -1 end
 	p.gt.s = if p.gt.s == p.gt.s then math.clamp(math.floor(p.gt.s), 0, #F.TAGESKISTE) else 0
+	p.sm = if p.sm == p.sm then math.clamp(math.floor(p.sm), 0, #F.SAMMLER) else 0
 	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
 	local function zahlen(t: any)
 		for k, v in t do
@@ -9462,7 +9510,7 @@ function S.senden(sp: Player)
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
-		boxes = p.boxes, glueck = p.kg, geschenk = geschenk, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
+		boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
 	})
 end
@@ -9705,6 +9753,17 @@ function AKTION.geschenk(sp: any, p: any)
 	p.gt.d, p.gt.s = heute, g.tag
 	p.boxes[g.art] += 1
 	sagen(sp, "Tagesgeschenk: " .. FD.KISTEN[g.art].n .. "   ·   Tag " .. g.tag .. " von " .. #F.TAGESKISTE)
+end
+
+-- Sammler-Stufe: Kiste als Belohnung für eine gefüllte Sammlung (jede Stufe genau einmal, der Reihe nach)
+function AKTION.sammler(sp: any, p: any)
+	local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
+	local s = F.sammlerStufe(hat, alle, p.sm)
+	if not s then return sagen(sp, "Alle Sammler-Belohnungen sind schon abgeholt.", false) end
+	if not s.da then return sagen(sp, "Dafür fehlen noch " .. (s.ab - hat) .. " Skins in deiner Sammlung.", false) end
+	p.sm = s.nr
+	p.boxes[s.art] += 1
+	sagen(sp, "Sammler-Belohnung: " .. FD.KISTEN[s.art].n .. "   ·   " .. s.ab .. " Skins gesammelt")
 end
 
 -- Kiste mit Coins kaufen: einzeln oder im Fünferpack (andere Stückzahlen gibt es nicht)
@@ -10834,20 +10893,7 @@ function seiten.kisten()
 	-- Sammlung: wie viele Skins aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
 	if type(p.skins) == "table" then
 		local folge = { "c", "u", "r", "e", "l" }
-		local hat: { [string]: number }, alle: { [string]: number } = {}, {}
-		local hatAlle, alleAlle = 0, 0
-		for i0, sk in D.SKINS do
-			local i = i0 - 1
-			local ra = F.skinSelten(i)
-			if i > 0 and not sk.bp and P.SELTEN[ra] then
-				alle[ra] = (alle[ra] or 0) + 1
-				alleAlle += 1
-				if p.skins[tostring(i)] then
-					hat[ra] = (hat[ra] or 0) + 1
-					hatAlle += 1
-				end
-			end
-		end
+		local hatAlle, alleAlle, hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
 		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins")
 		local zs = zeile(-1, 40)
 		zs.Name = "Sammlung"
@@ -10866,6 +10912,17 @@ function seiten.kisten()
 				TextColor3 = WEISS, TextStrokeTransparency = 0.6, ZIndex = 13 }, feld)
 			neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7 }, l)
 		end
+		-- Sammler-Stufe: die nächste Belohnung für die Sammlung (jede genau einmal)
+		local st = F.sammlerStufe(hatAlle, alleAlle, tonumber(p.sammler) or 0)
+		local zeileS: Frame
+		if not st then
+			zeileS = eintrag(0, "Sammler-Belohnungen", #F.SAMMLER .. " von " .. #F.SAMMLER .. " Stufen abgeholt", "Fertig ✓", GRUEN, nil)
+		elseif st.da then
+			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, st.ab .. " Skins gesammelt – die Belohnung wartet", "Abholen", GELB, function() Aktion:FireServer("sammler") end, Bau.farbe(FD.KISTEN[st.art].c1))
+		else
+			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, "Noch " .. (st.ab - hatAlle) .. " Skins bis zur Belohnung (" .. hatAlle .. " / " .. st.ab .. ")", "Noch nicht", BG, nil, Bau.farbe(FD.KISTEN[st.art].c1))
+		end
+		zeileS.Name = "SammlerZeile"
 	end
 	local GL = F.GLUECK
 	local gl = math.clamp(tonumber(p.glueck) or 0, 0, GL.voll)
@@ -11340,6 +11397,12 @@ local function reiterMarke()
 	local n = 0
 	if p and p.boxes then n = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0) end
 	if p and type(p.geschenk) == "table" and p.geschenk.da then n += 1 end -- das Tagesgeschenk zählt wie eine wartende Kiste
+	if p and type(p.skins) == "table" and type(p.sammler) == "number" then
+		-- eine abholbare Sammler-Stufe ebenso
+		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
+		local st = F.sammlerStufe(hat, alle, p.sammler)
+		if st and st.da then n += 1 end
+	end
 	local m = b:FindFirstChild("Marke") :: TextLabel?
 	if not m then
 		if n <= 0 then return end

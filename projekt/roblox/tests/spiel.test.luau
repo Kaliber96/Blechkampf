@@ -2664,6 +2664,7 @@ do
 		p2.coins = coins
 		p2.boxes = { b = kisten, g = 0, m = 0, t = 0 }
 		p2.geschenk = nil -- das Tagesgeschenk hat seine eigene Prüfung weiter unten
+		p2.sammler = nil -- die Sammler-Stufen ebenso
 		Gui.profil = p2
 		Gui.menu(true, "spielen")
 		for _, d in pg:GetDescendants() do
@@ -2716,6 +2717,7 @@ do
 		a.tag .. "/" .. b.tag .. "/" .. c.tag .. "/" .. d.tag .. d.art .. "/" .. e.tag .. "/" .. f.tag)
 	local zeitAlt = M.zeitPlus or 0
 	p.gt.d, p.gt.s = -1, 0
+	p.sm = #FF.SAMMLER -- Sammler-Stufen erst weiter unten (sonst zählt eine abholbare Stufe in der Marke mit)
 	p.boxes.b, p.boxes.g, p.boxes.m, p.boxes.t = 0, 0, 0, 0
 	tu("sprache", "de") -- frisches Profil holen
 	M.lauf(0.02)
@@ -2799,10 +2801,64 @@ do
 	local pause = p.boxes.b == 4 and p.gt.s == 1
 	M.zeitPlus = zeitAlt
 	p.boxes.b, p.boxes.g, p.boxes.m = 0, 0, 0
+	-- Sammler-Stufen: Regeln, dann am echten Spielstand – ohne genug Skins nichts, mit genug genau einmal je Stufe, der Reihe nach
+	local s1, s2, s3, s4 = FF.sammlerStufe(3, 40, 0), FF.sammlerStufe(4, 40, 0), FF.sammlerStufe(40, 40, 4), FF.sammlerStufe(40, 40, 5)
+	local sRegel = s1 ~= nil and s1.ab == 4 and not s1.da and s2 ~= nil and s2.da and s2.art == "b" and s3 ~= nil and s3.nr == 5 and s3.ab == 40 and s3.da and s3.art == "t" and s4 == nil
+		and FF.sammlerStufe(0, 0, 0) == nil and (FF.sammlerStufe(5, 40, 0 / 0) :: any).nr == 1
+	local skinsAlt = table.clone(p.skins)
+	local sammelbar = {}
+	for i0, sk in geladen["shared/Daten"].SKINS do
+		if i0 > 1 and not sk.bp and FF.skinSelten(i0 - 1) ~= "" then table.insert(sammelbar, i0 - 1) end
+	end
+	local function besitz(n: number)
+		table.clear(p.skins)
+		p.skins["0"] = true
+		for k = 1, n do p.skins[tostring(sammelbar[k])] = true end
+	end
+	local ab1 = (FF.sammlerStufe(0, #sammelbar, 0) :: any).ab
+	local ab2 = (FF.sammlerStufe(0, #sammelbar, 1) :: any).ab
+	p.sm = 0
+	besitz(ab1 - 1)
+	tu("sammler")
+	M.lauf(0.02)
+	local zuFrueh = p.sm == 0 and p.boxes.b == 0
+	besitz(ab1)
+	tu("sprache", "de")
+	M.lauf(0.02)
+	Gui.menu(true, "kisten")
+	local knS = knopfIn(teil("SammlerZeile"))
+	local sVor = marke() == "1" and knS ~= nil and (knS:GetAttribute("TextDe") or knS.Text) == "Abholen"
+	if knS then
+		Gui.klickZeit = -1
+		knS.Activated:Fire()
+	end
+	M.lauf(0.05)
+	local knS2 = knopfIn(teil("SammlerZeile"))
+	local sNach = p.sm == 1 and p.boxes.b == 1 and marke() == "1" and knS2 ~= nil and knS2.Active == false -- Marke 1 = die neue Blechkiste
+	tu("sammler") -- Stufe 2 braucht mehr Skins
+	M.lauf(0.02)
+	local sEinmal = p.sm == 1 and p.boxes.b == 1 and p.boxes.g == 0
+	besitz(#sammelbar)
+	for _ = 1, #FF.SAMMLER + 2 do
+		tu("sammler")
+		M.lauf(0.02)
+	end
+	local sAlle = p.sm == #FF.SAMMLER and p.boxes.b == 1 and p.boxes.g == 1 and p.boxes.m == 2 and p.boxes.t == 1 and ab2 > ab1
+	Gui.menu(true, "kisten")
+	local knS3 = knopfIn(teil("SammlerZeile"))
+	local sFertig = knS3 ~= nil and knS3.Active == false and (knS3:GetAttribute("TextDe") or knS3.Text) == "Fertig ✓"
+	table.clear(p.skins)
+	for k, v in skinsAlt do p.skins[k] = v end
+	p.boxes.b, p.boxes.g, p.boxes.m, p.boxes.t = 0, 0, 0, 0
+	p.sm = 0
 	tu("sprache", "de")
 	M.lauf(0.02)
 	Gui.menu(true, "spielen")
 	fehlerZeigen("Tagesgeschenk")
+	pruefe("Sammler-Stufen: Regeln (10 %, 25 %, 50 %, 75 %, 100 % der Skins), zu früh gibt es nichts, „Abholen“ gibt jede Stufe genau einmal und der Reihe nach",
+		sRegel and zuFrueh and sVor and sNach and sEinmal and sAlle and sFertig,
+		"Regel " .. tostring(sRegel) .. ", zu früh " .. tostring(zuFrueh) .. ", vorher " .. tostring(sVor) .. ", nachher " .. tostring(sNach) .. ", einmal " .. tostring(sEinmal) .. ", alle " .. tostring(sAlle) .. ", fertig " .. tostring(sFertig)
+			.. " (Stufe 1 ab " .. ab1 .. " von " .. #sammelbar .. " Skins)")
 	pruefe("Tagesgeschenk im Menü: sieben Felder, „Abholen“ gibt die Kiste genau einmal am Tag, der Reiter „Kisten“ zeigt es mit einer Marke an",
 		felder == #FF.TAGESKISTE and vorher and nachher and einmal, felder .. " Felder, vorher " .. tostring(vorher) .. ", nachher " .. tostring(nachher) .. ", einmal " .. tostring(einmal))
 	pruefe("Kisten-Seite: Die Sammlung zeigt je Seltenheit, wie viele Skins man hat – die Summe stimmt mit dem Besitz überein",
