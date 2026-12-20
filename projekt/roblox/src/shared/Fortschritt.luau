@@ -246,6 +246,34 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?)
 	return aus
 end
 
+-- ---------- Kisten kaufen und Glücksleiste (nur in der Roblox-Fassung) ----------
+-- Preise in Coins. Sie liegen etwa beim Durchschnittswert des Inhalts: Kaufen lohnt sich für Skins, vermehrt aber keine Coins.
+-- Die Titan-Kiste behält ihren Preis aus FD.TITAN.
+F.KISTEN_PREIS = { b = 400, g = 1200, m = 3500 } :: { [string]: number }
+F.PACK = { n = 5, rabatt = 0.1 } -- Fünferpack: 10 % billiger
+-- Jede geöffnete Kiste füllt die Glücksleiste (egal ob gekauft oder verdient). Ist sie voll, steckt in dieser Kiste zusätzlich
+-- ein episches oder legendäres Teil – so führt auch Pech irgendwann sicher zu einem starken Skin.
+F.GLUECK = { voll = 40, punkte = { b = 1, g = 3, m = 8, t = 12 } :: { [string]: number } }
+function F.kistenPreis(art: any, anzahl: number): number?
+	local einzel = type(art) == "string" and F.KISTEN_PREIS[art]
+	if not einzel then return nil end
+	if anzahl == F.PACK.n then return math.floor(einzel * anzahl * (1 - F.PACK.rabatt) + 0.5) end
+	return if anzahl == 1 then einzel else nil
+end
+-- Glücksteil: ein episches oder legendäres Teil, das der Spieler noch nicht hat (30 % legendär, wenn es beides noch gibt)
+function F.glueckTeil(hat: (number) -> boolean, zufall: (() -> number)?): number?
+	local z: () -> number = zufall or function(): number return math.random() end
+	local topf: { [string]: { number } } = { e = {}, l = {} }
+	for i0, s in D.SKINS do
+		local i = i0 - 1
+		local ra = F.skinSelten(i)
+		if i > 0 and not s.bp and topf[ra] and not hat(i) then table.insert(topf[ra], i) end
+	end
+	local wahl = if #topf.l > 0 and (#topf.e == 0 or z() < 0.3) then topf.l else topf.e
+	if #wahl == 0 then return nil end
+	return wahl[math.floor(z() * #wahl) + 1]
+end
+
 -- ---------- Blech-Pass ----------
 function F.passStufe(punkte: number): number
 	return math.min(FD.PASS.stufen, math.floor(punkte / FD.PASS.punkte))

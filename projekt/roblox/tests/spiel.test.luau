@@ -2466,11 +2466,11 @@ do
 	end
 	local nn = #Gui.kisteLetzte.inhalt
 	if zelle then
-		local sp = 2
+		local sp = zelle.Parent:GetAttribute("Spalten") or 2
 		local zl = math.ceil(nn / sp)
 		local oben = zelle.Parent.Position.a[3] * 360
 		local unten = oben + zl * (zelle.Size.a[2] + 8) - 8
-		pruefe("Kisten-Animation auf kleinem Bildschirm (640×360): Karten und „Weiter“ passen ins Bild", unten <= 0.96 * 360 - 34 + 1 and zelle.Size.a[1] * sp + 8 <= 640 and zelle.Size.a[2] >= 24 and zaehle() == nn and knopfMit("Weiter") ~= nil,
+		pruefe("Kisten-Animation auf kleinem Bildschirm (640×360): Karten, Glücksleiste und „Weiter“ passen ins Bild", unten <= 0.96 * 360 - 34 - 26 + 1 and zelle.Size.a[1] * sp + 8 <= 640 and zelle.Size.a[2] >= 24 and zaehle() == nn and knopfMit("Weiter") ~= nil,
 			"Unterkante " .. math.floor(unten) .. " px von " .. math.floor(0.96 * 360 - 34) .. ", Zelle " .. zelle.Size.a[1] .. "×" .. zelle.Size.a[2] .. ", " .. zaehle() .. " von " .. nn)
 	else
 		pruefe("Kisten-Animation auf kleinem Bildschirm: Gewinne erscheinen", false, "keine Zelle")
@@ -2478,6 +2478,73 @@ do
 	local w3 = knopfMit("Weiter")
 	if w3 then w3.Activated:Fire() end
 	kam.ViewportSize = M.Vector2.new(1280, 720)
+	-- Kisten kaufen (R-1.1): Preis, Fünferpack, zu wenig Coins, Unsinn; „kaufen und öffnen“ in einem Zug
+	local FF = geladen["shared/Fortschritt"]
+	p.coins, p.boxes.b, p.boxes.g, p.boxes.m, p.boxes.t = 10000, 0, 0, 0, 0
+	tu("kisteKauf", "b", 1)
+	local c1, b1 = p.coins, p.boxes.b
+	tu("kisteKauf", "g", 5)
+	local c2, g2 = p.coins, p.boxes.g
+	for _, x in { "t", "x", 7, {}, true } do tu("kisteKauf", x, 1) end
+	tu("kisteKauf", "m", 2)
+	tu("kisteKauf", "m", -5)
+	local c3 = p.coins
+	p.coins = 399
+	tu("kisteKauf", "b", 1)
+	pruefe("Kisten kaufen: Blechkiste 400 Coins, Fünferpack Große Kiste 5.400 statt 6.000, Titan und Unsinn abgelehnt, ohne Coins kein Kauf",
+		c1 == 9600 and b1 == 1 and c2 == 9600 - 5400 and g2 == 5 and FF.kistenPreis("m", 5) == 15750 and p.boxes.t == 0 and c3 == c2 and p.boxes.m == 0 and p.coins == 399 and p.boxes.b == 1,
+		c1 .. " / " .. c2 .. " / " .. c3 .. " / " .. p.coins .. ", Kisten b" .. p.boxes.b .. " g" .. p.boxes.g .. " m" .. p.boxes.m .. " t" .. p.boxes.t)
+	-- Glücksleiste: füllt sich je Kiste, bei voller Leiste kommt ein episches oder legendäres Teil dazu
+	M.lauf(0.4)
+	p.coins, p.kg = 5000, 0
+	p.boxes.b, p.boxes.g, p.boxes.m = 0, 0, 0
+	local letzte = Gui.kisteLetzte
+	for _, x in { "t", "x", 7, {} } do tu("kisteJetzt", x) end
+	tu("kisteJetzt", "b")
+	M.lauf(0.02)
+	local K1 = Gui.kisteLetzte
+	local ok1 = K1 ~= letzte and K1.art == "b" and p.coins >= 4600 and p.boxes.b == 0 and p.kg == 1 and K1.glueckVor == 0 and K1.glueck == 1 and K1.glueckVoll == 40 and K1.bonus == false and K1.preis == 400
+	p.kg = 37
+	p.boxes.g = 2
+	local skinsVor = 0
+	for _ in p.skins do skinsVor += 1 end
+	tu("kiste", "g")
+	M.lauf(0.02)
+	local K2 = Gui.kisteLetzte
+	local bonusZeile: any = nil
+	for _, x in K2.inhalt do
+		if x.bonus then bonusZeile = x end
+	end
+	pruefe("Glücksleiste: „kaufen und öffnen“ zählt +1, Große Kiste +3; volle Leiste gibt ein episches oder legendäres Teil dazu (oder Juwelen) und beginnt neu",
+		ok1 and K2.bonus == true and p.kg == 0 and K2.glueck == 0 and K2.glueckVor == 37 and K2.rest == 1 and bonusZeile ~= nil and (bonusZeile.selten == "e" or bonusZeile.selten == "l" or bonusZeile.art == "gem"),
+		"erste: " .. tostring(ok1) .. ", Leiste " .. tostring(p.kg) .. ", Bonus " .. tostring(bonusZeile and bonusZeile.text))
+	Gui.kistenTempo = 0.05
+	M.lauf(8)
+	fehlerZeigen("Kisten-Film mit Glücksbonus")
+	local nochmal: any = nil
+	for _, d in film:GetDescendants() do
+		if d.Name == "Nochmal" and not rawget(d, "_weg") then nochmal = d end
+	end
+	local leisteDa = false
+	for _, d in film:GetDescendants() do
+		if d.Name == "Gluecksleiste" and not rawget(d, "_weg") then leisteDa = true end
+	end
+	pruefe("Kisten-Film: zeigt alle Gewinne samt Bonus, die Glücksleiste und „Nochmal öffnen“, solange Kisten da sind", zaehle() == #K2.inhalt and leisteDa and nochmal ~= nil and nochmal.Text == "Nochmal öffnen (1)", zaehle() .. " von " .. #K2.inhalt)
+	if nochmal then
+		Gui.klickZeit = -1
+		nochmal.Activated:Fire()
+		M.lauf(0.02)
+	end
+	pruefe("Kisten-Film: „Nochmal öffnen“ öffnet sofort die nächste Kiste", Gui.kisteLetzte ~= K2 and p.boxes.g == 0 and film.Visible, tostring(p.boxes.g))
+	M.lauf(8)
+	local w4 = knopfMit("Weiter")
+	if w4 then
+		Gui.klickZeit = -1
+		w4.Activated:Fire()
+	end
+	-- Beschädigter Stand: die Leiste bleibt eine Zahl im gültigen Bereich
+	local ok3 = FF.glueckTeil(function() return true end) == nil and type(FF.glueckTeil(function() return false end)) == "number"
+	pruefe("Glücksleiste: ohne freie epische/legendäre Teile gibt es keins (dann Juwelen), sonst immer eines", ok3)
 	Gui.kistenTempo = 1
 end
 

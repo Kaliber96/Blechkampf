@@ -39,6 +39,7 @@ local function neu()
 		bpq = { d = -1, ids = {}, b = {}, done = {} },
 		bpw = { w = -1, ids = {}, b = {}, done = {} },
 		pr = 0, prw = {}, offB = { d = -1, l = {} },
+		kg = 0, -- Glücksleiste der Kisten (seit R-1.1)
 	}
 end
 
@@ -61,6 +62,7 @@ local function flicken(p: any)
 	p.bp.tok = math.max(0, math.floor(p.bp.tok))
 	p.pr = math.clamp(math.floor(p.pr), 0, FD.PRESTIGE.max)
 	p.gems = math.max(0, math.floor(p.gems))
+	p.kg = if p.kg == p.kg then math.clamp(math.floor(p.kg), 0, F.GLUECK.voll - 1) else 0
 	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
 	local function zahlen(t: any)
 		for k, v in t do
@@ -271,7 +273,7 @@ function S.senden(sp: Player)
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
-		boxes = p.boxes, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
+		boxes = p.boxes, glueck = p.kg, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
 	})
 end
@@ -487,11 +489,47 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	local zeilen = {}
 	for _, r in inhalt do
 		geben(p, r)
-		table.insert(zeilen, { text = F.lohnText(r), selten = if r.k == "i" then F.skinSelten(r.i) elseif r.k == "gem" then "r" else "c" })
+		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.skinSelten(r.i) elseif r.k == "gem" then "r" else "c" })
 	end
-	Netz.holen("Kiste"):FireClient(sp, { art = art, name = T.n, inhalt = zeilen })
+	-- Glücksleiste: jede Kiste füllt sie; ist sie voll, kommt ein episches oder legendäres Teil dazu (gibt es keins mehr: Juwelen)
+	local G = F.GLUECK
+	local vorher = p.kg
+	p.kg += G.punkte[art] or 0
+	local bonus = false
+	if p.kg >= G.voll then
+		p.kg -= G.voll
+		bonus = true
+		local i = F.glueckTeil(hatSkin(p))
+		local r: any = if i then { k = "i", t = "s", i = i } else { k = "gem", v = 40 }
+		geben(p, r)
+		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if i then F.skinSelten(i) else "r", bonus = true })
+	end
+	Netz.holen("Kiste"):FireClient(sp, { art = art, name = T.n, inhalt = zeilen, rest = p.boxes[art], coins = p.coins, preis = F.KISTEN_PREIS[art],
+		glueckVor = vorher, glueck = p.kg, glueckVoll = G.voll, bonus = bonus })
 end
 
+-- Kiste mit Coins kaufen: einzeln oder im Fünferpack (andere Stückzahlen gibt es nicht)
+local function kisteKaufen(sp: any, p: any, art: any, n: number): boolean
+	local preis = F.kistenPreis(art, n)
+	if not preis then return false end
+	if p.coins < preis then
+		sagen(sp, "Zu wenig Coins (" .. preis .. " nötig).", false)
+		return false
+	end
+	p.coins -= preis
+	p.boxes[art] += n
+	return true
+end
+function AKTION.kisteKauf(sp: any, p: any, art: any, anzahl: any)
+	if anzahl ~= 1 and anzahl ~= F.PACK.n then return end
+	if kisteKaufen(sp, p, art, anzahl) then sagen(sp, (if anzahl > 1 then anzahl .. " × " else "") .. FD.KISTEN[art].n .. " gekauft.") end
+end
+-- Eine kaufen und sofort öffnen (Knopf „kaufen und öffnen“ und „Noch eine“ im Kisten-Film)
+function AKTION.kisteJetzt(sp: any, p: any, art: any)
+	if kisteKaufen(sp, p, art, 1) then AKTION.kiste(sp, p, art) end
+end
+
+-- Titan-Kiste: mit Coins oder Juwelen
 function AKTION.titan(sp: any, p: any, wie: any)
 	local T = FD.TITAN
 	if wie == "gem" then

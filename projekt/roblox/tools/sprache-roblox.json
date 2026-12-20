@@ -258,5 +258,19 @@
  "Ruckelt es? Dann niedriger stellen. „Auto“ schaltet von selbst herunter, wenn zu wenige Bilder pro Sekunde kommen (zuletzt ": "Stuttering? Set it lower. “Auto” steps down by itself when the frame rate drops (last: ",
  "Grafik auf „": "Graphics set to “",
  "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.": "” so the game runs smoother. Change it: Menu → Profile.",
- "Stimm ab – kurz nach der ersten Stimme startet das Match:": "Vote – the match starts shortly after the first vote:"
+ "Stimm ab – kurz nach der ersten Stimme startet das Match:": "Vote – the match starts shortly after the first vote:",
+ " kaufen und öffnen": ": buy and open",
+ "Kisten kaufen – mit Coins aus deinen Matches": "Buy boxes – with the coins from your matches",
+ "Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.": "You also get boxes at the end of a match, in the Tin Pass, for quests and when you level up. You only ever pay with coins and gems earned in the game – never with real money.",
+ "Fünferpack: ": "Pack of five: ",
+ " % billiger (statt ": " % cheaper (instead of ",
+ "Glücksleiste  ": "Lucky bar  ",
+ "Glücksleiste ": "Lucky bar ",
+ "Jede geöffnete Kiste füllt die Leiste (Blechkiste +": "Every box you open fills the bar (Tin Box +",
+ ", Große +": ", Big +",
+ "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.": "). When it is full, that box also holds an epic or legendary item.",
+ "Glücksleiste voll – Bonus-Teil in dieser Kiste!": "Lucky bar full – bonus item in this box!",
+ "Glücksbonus": "Lucky bonus",
+ "Nochmal öffnen (": "Open another (",
+ "Noch eine · ": "One more · "
 }

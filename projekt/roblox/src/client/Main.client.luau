@@ -48,6 +48,7 @@ task.spawn(function()
 end)
 
 Gui.start()
+Gui.ton = Waffe.ton
 Leistung.geaendert = function()
 	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.", true)
 end
@@ -89,8 +90,8 @@ Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 end)
 Netz.holen("Kiste").OnClientEvent:Connect(function(k: any)
 	if type(k) == "table" and type(k.inhalt) == "table" then
-		Gui.kisteNeu(k)
-		Waffe.ton("kiste", 1, 0.5)
+		Gui.kisteNeu(k) -- die weiteren Töne spielt der Kisten-Film selbst (Gui.ton)
+		Waffe.ton("kiste", 1.3, 0.35) -- die Kiste landet
 	end
 end)
 Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any)

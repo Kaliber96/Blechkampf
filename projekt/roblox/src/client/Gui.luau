@@ -815,12 +815,19 @@ function seiten.pass()
 	absatz(nr + 5, "Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld.")
 end
 
--- Kisten öffnen, Titan-Kiste kaufen, Angebote des Tages
+-- Kisten: Glücksleiste, eigene Kisten öffnen, Kisten mit Coins kaufen (einzeln, Fünferpack), Titan-Kiste, Angebote des Tages
 function seiten.kisten()
 	local p = G.profil
 	if not p or not p.boxes then return end
-	ueberschrift(1, "Deine Kisten")
-	local nr = 1
+	local GL = F.GLUECK
+	local gl = math.clamp(tonumber(p.glueck) or 0, 0, GL.voll)
+	ueberschrift(1, "Glücksleiste  " .. gl .. " / " .. GL.voll)
+	local z = zeile(2, 22)
+	local balken: Frame = neu("Frame", { Name = "Glueck", BackgroundColor3 = Bau.farbe(P.SELTEN.e.farbe), BorderSizePixel = 0, Size = UDim2.fromScale(gl / GL.voll, 1), ZIndex = 12 }, z)
+	rund(balken, 6)
+	absatz(3, "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.", WEISS)
+	ueberschrift(4, "Deine Kisten")
+	local nr = 4
 	for _, art in { "b", "g", "m", "t" } do
 		nr += 1
 		local T = FD.KISTEN[art]
@@ -828,21 +835,31 @@ function seiten.kisten()
 		eintrag(nr, T.n, "Du hast " .. n .. "   ·   " .. T.drops .. " Plätze, " .. math.floor(T.item * 100 + 0.5) .. " % Chance auf ein Teil je Platz", if n > 0 then "Öffnen" else "Keine da", if n > 0 then GELB else BG,
 			if n > 0 then function() Aktion:FireServer("kiste", art) end else nil, Bau.farbe(T.c1))
 	end
+	nr += 1
+	ueberschrift(nr, "Kisten kaufen – mit Coins aus deinen Matches")
+	for _, art in { "b", "g", "m" } do
+		local T = FD.KISTEN[art]
+		local einzel, pack = F.kistenPreis(art, 1) or 0, F.kistenPreis(art, F.PACK.n) or 0
+		nr += 1
+		eintrag(nr, T.n .. " kaufen und öffnen", T.drops .. " Plätze, " .. math.floor(T.item * 100 + 0.5) .. " % Chance auf ein Teil je Platz", zahl(einzel) .. " Coins", if p.coins >= einzel then GELB else BG,
+			function() Aktion:FireServer("kisteJetzt", art) end, Bau.farbe(T.c1))
+		nr += 1
+		eintrag(nr, F.PACK.n .. " × " .. T.n, "Fünferpack: " .. math.floor(F.PACK.rabatt * 100 + 0.5) .. " % billiger (statt " .. zahl(einzel * F.PACK.n) .. ")", zahl(pack) .. " Coins", if p.coins >= pack then GELB else BG,
+			function() Aktion:FireServer("kisteKauf", art, F.PACK.n) end, Bau.farbe(T.c1))
+	end
+	eintrag(nr + 1, FD.KISTEN.t.n, "10 Plätze, ein legendäres Teil und Juwelen sicher", zahl(FD.TITAN.gem) .. " Juwelen", GELB, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1))
+	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", zahl(FD.TITAN.coin) .. " Coins", GELB, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1))
+	nr += 3
 	local K = G.kisteLetzte
 	if K then
-		nr += 1
 		ueberschrift(nr, "Aus der " .. K.name .. ":")
 		for _, x in K.inhalt do
 			nr += 1
 			local selten = P.SELTEN[x.selten]
 			absatz(nr, "•  " .. x.text .. (if selten and x.selten ~= "c" then "   (" .. selten.n .. ")" else ""), if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else WEISS)
 		end
+		nr += 1
 	end
-	nr += 1
-	ueberschrift(nr, "Titan-Kiste kaufen")
-	eintrag(nr + 1, FD.KISTEN.t.n, "10 Plätze, ein legendäres Teil und Juwelen sicher", zahl(FD.TITAN.gem) .. " Juwelen", GELB, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1))
-	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", zahl(FD.TITAN.coin) .. " Coins", GELB, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1))
-	nr += 3
 	ueberschrift(nr, "Angebote heute – jedes einmal pro Tag")
 	for _, o in p.angebote or {} do
 		nr += 1
@@ -850,11 +867,17 @@ function seiten.kisten()
 		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft ✓" else preis, if o.gekauft then GRUEN else GELB,
 			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
 	end
-	absatz(nr + 1, "Kisten gibt es am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
+	absatz(nr + 1, "Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
 end
--- Kisten-Animation: Die Kiste wackelt, blitzt auf, der Deckel springt ab, dann poppen die Gewinne nacheinander auf (Tippen überspringt).
+-- Kisten-Film (seit R-1.1): Eine 3D-Kiste fällt ins Bild, wackelt vor einem Strahlenkranz und springt auf. Für das wertvollste Teil
+-- dreht sich eine Gewinnleiste (wie ein Glücksrad) und hält genau darauf. Danach erscheinen alle Gewinne als Karten, die Glücksleiste
+-- füllt sich, und mit „Nochmal öffnen“ geht es ohne Umweg weiter. Ein Tipp überspringt alles.
 local film: Frame = neu("Frame", { Name = "KistenFilm", BackgroundColor3 = Color3.fromRGB(4, 6, 12), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 40 }, gui)
 G.kistenFilm = film
+G.ton = nil :: ((string, number?, number?) -> any)? -- Main.client hängt hier die Töne ein
+local function filmTon(name: string, tempo: number?, laut: number?)
+	if G.ton then G.ton(name, tempo, laut) end
+end
 local filmNr = 0
 local filmSkip = false
 local function filmZu()
@@ -871,17 +894,71 @@ local function filmWarte(sek: number, nr: number): boolean
 	end
 	return nr == filmNr
 end
+local RANG_NR: { [string]: number } = { c = 0, u = 1, r = 2, e = 3, l = 4 }
+local function seltenFarbe(s: string?): Color3
+	local e = s and P.SELTEN[s]
+	return if e and s ~= "c" then Bau.farbe(e.farbe) else GRAU
+end
+
+-- 3D-Kiste für die Bühne: Körper mit Eckbeschlägen und Bändern, Deckel am hinteren Scharnier, Schloss, Leuchten im Inneren
+local function kiste3D(vp: ViewportFrame, farbe: Color3, innen: Color3)
+	local modell = Instance.new("Model")
+	modell.Name = "Kiste"
+	local teile: { { teil: Part, ort: CFrame, deckel: boolean } } = {}
+	local STAHL = Color3.fromRGB(58, 64, 80)
+	local function kt(name: string, size: Vector3, ort: CFrame, f: Color3, mat: Enum.Material?, deckel: boolean?): Part
+		local t = Instance.new("Part")
+		t.Name = name
+		t.Anchored = true
+		t.CanCollide = false
+		t.CanQuery = false
+		t.CanTouch = false
+		t.CastShadow = false
+		t.Size = size
+		t.Color = f
+		t.Material = mat or Enum.Material.Metal
+		t.TopSurface = Enum.SurfaceType.Smooth
+		t.BottomSurface = Enum.SurfaceType.Smooth
+		t.Parent = modell
+		table.insert(teile, { teil = t, ort = ort, deckel = deckel == true })
+		return t
+	end
+	local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.38)
+	kt("Koerper", Vector3.new(4, 2.4, 3), CFrame.new(0, 0, 0), dunkel)
+	kt("Boden", Vector3.new(4.2, 0.3, 3.2), CFrame.new(0, -1.2, 0), STAHL)
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do kt("Ecke", Vector3.new(0.34, 2.5, 0.34), CFrame.new(1.9 * x, 0, 1.4 * z), STAHL) end
+		kt("Band", Vector3.new(0.36, 2.44, 3.08), CFrame.new(1.05 * x, 0, 0), GELB:Lerp(Color3.new(0, 0, 0), 0.15))
+	end
+	kt("Streifen", Vector3.new(4.06, 0.22, 3.06), CFrame.new(0, 0.55, 0), farbe, Enum.Material.Neon)
+	kt("Glut", Vector3.new(3.5, 0.2, 2.5), CFrame.new(0, 1.12, 0), innen, Enum.Material.Neon)
+	kt("Deckel", Vector3.new(4.2, 0.8, 3.2), CFrame.new(0, 1.6, 0), farbe, Enum.Material.Metal, true)
+	kt("Deckelkante", Vector3.new(4.3, 0.2, 3.3), CFrame.new(0, 1.25, 0), STAHL, Enum.Material.Metal, true)
+	for _, x in { -1, 1 } do kt("Deckelband", Vector3.new(0.36, 0.86, 3.28), CFrame.new(1.05 * x, 1.6, 0), GELB:Lerp(Color3.new(0, 0, 0), 0.15), Enum.Material.Metal, true) end
+	kt("Schloss", Vector3.new(0.7, 0.8, 0.3), CFrame.new(0, 1.05, 1.62), GELB, Enum.Material.Neon, true)
+	modell.Parent = vp
+	-- Lage setzen: Die ganze Kiste hängt an `wurzel`, der Deckel dreht sich um das Scharnier hinten oben (auf 0 = zu, 1 = offen)
+	local SCHARNIER = CFrame.new(0, 1.2, -1.6)
+	local SCHARNIER_ZURUECK = CFrame.new(0, -1.2, 1.6)
+	return function(wurzel: CFrame, auf: number)
+		local klappe = SCHARNIER * CFrame.Angles(-auf * 1.9, 0, 0) * SCHARNIER_ZURUECK
+		for _, e in teile do
+			e.teil.CFrame = if e.deckel then wurzel * klappe * e.ort else wurzel * e.ort
+		end
+	end
+end
+
 local function kisteFilm(k: any)
 	filmZu()
 	local nr = filmNr
 	filmSkip = false
 	film.Visible = true
 	film.BackgroundTransparency = 1
-	TweenService:Create(film, TweenInfo.new(0.3), { BackgroundTransparency = 0.12 }):Play()
+	TweenService:Create(film, TweenInfo.new(0.3), { BackgroundTransparency = 0.06 }):Play()
 	local skip: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false, Modal = true }, film)
 	skip.Activated:Connect(function() filmSkip = true end)
 	local T = FD.KISTEN[k.art]
-	-- Kleine Bildschirme (Handy quer): Kiste weiter oben und kleiner, Gewinn-Karten schrumpfen, bis alle samt „Weiter“ ins Bild passen
+	-- Kleine Bildschirme (Handy quer): Kiste weiter oben und kleiner, Gewinn-Karten schrumpfen, bis alle samt Glücksleiste und Knöpfen ins Bild passen
 	local cam = workspace.CurrentCamera
 	local vs: Vector2 = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
 	local klein = vs.Y < 520
@@ -890,72 +967,226 @@ local function kisteFilm(k: any)
 	local zeilen = math.max(1, math.ceil(anzahl / spalten))
 	local rasterY = if klein then 0.34 else 0.5
 	local zellB = math.min(196, math.floor((vs.X * 0.94 - 8 * (spalten - 1)) / spalten))
-	local zellH = math.clamp(math.floor((vs.Y * (0.96 - rasterY) - 44 - 8 * (zeilen - 1)) / zeilen), 24, 52)
+	local zellH = math.clamp(math.floor((vs.Y * (0.96 - rasterY) - 44 - 26 - 8 * (zeilen - 1)) / zeilen), 22, 52)
 	local farbe = Bau.farbe(if T then T.c1 else "#ffc23a")
-	local titelZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, if klein then 0.01 else 0.05, 0), Size = UDim2.new(0.9, 0, 0, 40), Text = tostring(k.name), -- ohne Großbuchstaben: so übersetzt Text.luau den Namen
-		TextSize = if klein then 24 else 32, Font = Enum.Font.FredokaOne, TextColor3 = farbe, TextStrokeTransparency = 0.6, TextTransparency = 1, ZIndex = 42 }, film)
+	-- Das wertvollste Teil der Kiste (nur Skins): dafür dreht sich die Gewinnleiste
+	local bester: any = nil
+	for _, x in k.inhalt do
+		if x.art == "i" and (not bester or (RANG_NR[x.selten] or 0) > (RANG_NR[bester.selten] or 0)) then bester = x end
+	end
+	local bestFarbe = if bester then seltenFarbe(bester.selten) else farbe
+	local mitteY = if klein then 0.19 else 0.27
+	local titelZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, if klein then 0 else 0.03, 0), Size = UDim2.new(0.9, 0, 0, if klein then 26 else 40), Text = tostring(k.name), -- ohne Großbuchstaben: so übersetzt Text.luau den Namen
+		TextSize = if klein then 20 else 32, Font = Enum.Font.FredokaOne, TextColor3 = farbe, TextStrokeTransparency = 0.6, TextTransparency = 1, ZIndex = 46 }, film)
 	TweenService:Create(titelZeile, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
-	-- Kiste: Körper, Deckel, Schloss, Leuchtring
-	local kiste: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if klein then 0.2 else 0.3), Size = UDim2.fromOffset(10, 10), ZIndex = 42 }, film)
-	local ring: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.8, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(220, 220), ZIndex = 41 }, kiste)
-	neu("UICorner", { CornerRadius = UDim.new(1, 0) }, ring)
-	local koerper: Frame = neu("Frame", { BackgroundColor3 = farbe:Lerp(Color3.new(0, 0, 0), 0.25), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, -10), Size = UDim2.fromOffset(150, 80), ZIndex = 43 }, kiste)
-	rund(koerper, 8)
-	neu("UIStroke", { Color = farbe:Lerp(Color3.new(1, 1, 1), 0.4), Thickness = 3 }, koerper)
-	local band: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 14, 1, 0), ZIndex = 44 }, koerper)
-	local deckel: Frame = neu("Frame", { BackgroundColor3 = farbe, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, -8), Size = UDim2.fromOffset(160, 46), ZIndex = 45 }, kiste)
-	rund(deckel, 10)
-	neu("UIStroke", { Color = farbe:Lerp(Color3.new(1, 1, 1), 0.5), Thickness = 3 }, deckel)
-	neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 14, 1, 0), ZIndex = 46 }, deckel)
-	local schloss: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -8), Size = UDim2.fromOffset(26, 26), ZIndex = 47 }, kiste)
-	rund(schloss, 6)
-	TweenService:Create(kiste, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = if klein then UDim2.fromOffset(120, 100) else UDim2.fromOffset(180, 150) }):Play()
+	-- Strahlenkranz hinter der Kiste: dreht sich langsam, wird beim Wackeln heller
+	local kranz: Frame = neu("Frame", { Name = "Strahlen", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, mitteY), Size = UDim2.fromOffset(2, 2), ZIndex = 41 }, film)
+	local strahlen: { Frame } = {}
+	for i = 0, 8 do
+		local s: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.9, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromOffset(if i % 2 == 0 then 26 else 12, math.max(vs.X, vs.Y) * 1.3), Rotation = i * 20, ZIndex = 41 }, kranz)
+		neu("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }), Rotation = 90 }, s)
+		table.insert(strahlen, s)
+	end
+	TweenService:Create(kranz, TweenInfo.new(26, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1), { Rotation = 360 }):Play()
+	local schein: Frame = neu("Frame", { Name = "Schein", BackgroundColor3 = farbe, BackgroundTransparency = 0.82, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, mitteY), Size = UDim2.fromOffset(60, 60), ZIndex = 41 }, film)
+	neu("UICorner", { CornerRadius = UDim.new(1, 0) }, schein)
+	-- Die Kiste selbst (3D)
+	local kante = if klein then 130 else 250
+	local vp: ViewportFrame = neu("ViewportFrame", { Name = "Kiste3D", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, mitteY), Size = UDim2.fromOffset(kante, kante),
+		Ambient = Color3.fromRGB(165, 165, 180), LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-0.6, -1, -0.8), ZIndex = 43 }, film)
+	local kam = Instance.new("Camera")
+	kam.FieldOfView = 36
+	kam.CFrame = CFrame.lookAt(Vector3.new(0, 3.4, 11.5), Vector3.new(0, 0.5, 0))
+	kam.Parent = vp
+	vp.CurrentCamera = kam
+	local lage = kiste3D(vp, farbe, bestFarbe)
+	-- Zustand der Kiste; die Schleife unten zeichnet ihn jedes Bild
+	local Z = { phase = "rein", seit = os.clock(), auf = 0, laeuft = true }
+	local function phase(name: string)
+		Z.phase = name
+		Z.seit = os.clock()
+	end
+	lage(CFrame.new(0, 9, 0), 0)
+	task.spawn(function()
+		while nr == filmNr and Z.laeuft do
+			local t = (os.clock() - Z.seit) / math.max(0.01, G.kistenTempo)
+			local zeit = os.clock()
+			local hoch, drehen, kippen = 0, math.sin(zeit * 0.9) * 0.22 + 0.35, 0
+			if Z.phase == "rein" then
+				-- fällt herein und federt einmal nach
+				local f = math.clamp(t / 0.4, 0, 1)
+				hoch = (1 - f) * (1 - f) * 9 + math.sin(math.clamp((t - 0.4) / 0.25, 0, 1) * math.pi) * 0.45
+			elseif Z.phase == "wackeln" then
+				local stark = math.clamp(t / 1.1, 0, 1)
+				kippen = math.sin(t * 34) * 0.16 * stark
+				hoch = math.abs(math.sin(t * 17)) * 0.35 * stark
+			elseif Z.phase == "auf" then
+				Z.auf = math.min(1, Z.auf + (1 - Z.auf) * 0.3 + 0.02)
+				hoch = math.sin(math.clamp(t / 0.3, 0, 1) * math.pi) * 0.5
+			end
+			lage(CFrame.new(0, hoch, 0) * CFrame.Angles(0, drehen, kippen), Z.auf)
+			task.wait()
+		end
+		if nr == filmNr then lage(CFrame.new() * CFrame.Angles(0, 0.35, 0), 1) end
+	end)
 	-- Gewinne vorbereiten (Gitter unter der Kiste)
 	local raster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, rasterY, 0), Size = UDim2.new(0.94, 0, 0, zeilen * (zellH + 8)), ZIndex = 42 }, film)
+	raster:SetAttribute("Spalten", spalten)
 	neu("UIGridLayout", { CellSize = UDim2.fromOffset(zellB, zellH), CellPadding = UDim2.fromOffset(8, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, raster)
 	task.spawn(function()
-		if not filmWarte(0.5, nr) then return end
-		-- Wackeln, immer stärker
-		for i = 1, 8 do
-			if filmSkip then break end
-			local w = (if i % 2 == 0 then 1 else -1) * (3 + i)
-			TweenService:Create(kiste, TweenInfo.new(0.06), { Rotation = w }):Play()
-			TweenService:Create(ring, TweenInfo.new(0.06), { BackgroundTransparency = 0.8 - i * 0.07 }):Play()
-			if not filmWarte(0.07, nr) then return end
+		if not filmWarte(0.65, nr) then return end
+		-- Wackeln, immer stärker; der Strahlenkranz glüht auf
+		phase("wackeln")
+		for _, s in strahlen do TweenService:Create(s, TweenInfo.new(1.1 * G.kistenTempo), { BackgroundTransparency = 0.72 }):Play() end
+		TweenService:Create(schein, TweenInfo.new(1.1 * G.kistenTempo), { Size = UDim2.fromOffset(kante * 1.15, kante * 1.15), BackgroundTransparency = 0.7 }):Play()
+		for i = 1, 6 do
+			if not filmSkip then filmTon("zaehler", 0.8 + i * 0.12, 0.25) end
+			if not filmWarte(1.1 / 6, nr) then return end
 		end
-		TweenService:Create(kiste, TweenInfo.new(0.05), { Rotation = 0 }):Play()
-		-- Aufblitzen, Deckel fliegt hoch
-		local blitz: Frame = neu("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.1, ZIndex = 44 }, film)
+		-- Aufblitzen, Deckel springt auf, Lichtsäule in der Farbe des besten Gewinns
+		phase("auf")
+		filmTon("kiste", 0.8, 0.6)
+		local blitz: Frame = neu("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.15, ZIndex = 47 }, film)
 		TweenService:Create(blitz, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(deckel, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0.5, -70), Rotation = -28, BackgroundTransparency = 0.7 }):Play()
-		TweenService:Create(ring, TweenInfo.new(0.6), { Size = UDim2.fromOffset(420, 420), BackgroundTransparency = 1 }):Play()
-		schloss.Visible = false
-		band.BackgroundColor3 = farbe:Lerp(Color3.new(1, 1, 1), 0.7)
-		if not filmWarte(0.45, nr) then return end
+		local saeule: Frame = neu("Frame", { Name = "Lichtsaeule", BackgroundColor3 = bestFarbe, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, mitteY), Size = UDim2.fromOffset(kante * 0.34, 0), ZIndex = 42 }, film)
+		neu("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) }), Rotation = 90 }, saeule)
+		TweenService:Create(saeule, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(kante * 0.34, vs.Y * 0.6) }):Play()
+		for _, s in strahlen do
+			s.BackgroundColor3 = bestFarbe
+			TweenService:Create(s, TweenInfo.new(0.4), { BackgroundTransparency = 0.8 }):Play()
+		end
+		schein.BackgroundColor3 = bestFarbe
+		TweenService:Create(schein, TweenInfo.new(0.6), { Size = UDim2.fromOffset(kante * 2.2, kante * 2.2), BackgroundTransparency = 0.93 }):Play()
+		if not filmWarte(0.55, nr) then return end
+		-- Gewinnleiste: nur wenn ein Skin dabei ist. Viele Karten laufen durch, die Leiste bremst und hält auf dem wertvollsten Teil.
+		if bester and not filmSkip then
+			local kb = if klein then 104 else 150 -- Kartenbreite
+			local kh = if klein then 54 else 84
+			local breit = math.floor(vs.X * 0.94)
+			local leiste: Frame = neu("Frame", { Name = "Gewinnleiste", BackgroundColor3 = Color3.fromRGB(8, 11, 20), BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, rasterY + 0.03, 0),
+				Size = UDim2.fromOffset(breit, kh + 16), ClipsDescendants = true, ZIndex = 44 }, film)
+			rund(leiste, 10)
+			neu("UIStroke", { Color = bestFarbe, Thickness = 2, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, leiste)
+			local band: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.fromOffset(10, kh), ZIndex = 44 }, leiste)
+			-- Füllkarten: zufällige Skins aus dem Spiel (nur Schau), an Platz ZIEL liegt der echte Gewinn
+			local topf: { number } = {}
+			for i0, s in D.SKINS do
+				if i0 > 1 and not s.bp then table.insert(topf, i0) end
+			end
+			local ZIEL, ALLE = 24, 28
+			local zielKarte: Frame? = nil
+			for i = 1, ALLE do
+				local echt = i == ZIEL
+				local nrSkin = topf[math.random(1, math.max(1, #topf))]
+				local selten: string = if echt then bester.selten else (FD.SKIN_SELTEN[nrSkin] or "c")
+				local name: string = if echt then tostring(bester.text) else (if D.SKINS[nrSkin] then D.SKINS[nrSkin].n else "?")
+				local c = seltenFarbe(selten)
+				local karte: Frame = neu("Frame", { Name = "Leistenkarte", BackgroundColor3 = BG2, BorderSizePixel = 0, Position = UDim2.fromOffset((i - 1) * (kb + 8), 0), Size = UDim2.fromOffset(kb, kh), ZIndex = 45 }, band)
+				rund(karte, 8)
+				neu("UIStroke", { Color = c, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, karte)
+				neu("Frame", { BackgroundColor3 = c, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 6), ZIndex = 46 }, karte)
+				neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 2), Size = UDim2.new(1, -12, 1, -10), Text = name, TextSize = if klein then 12 else 15, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 46 }, karte)
+				if echt then zielKarte = karte end
+			end
+			-- Zeiger in der Mitte
+			neu("Frame", { Name = "Zeiger", BackgroundColor3 = GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 3, 1, 0), ZIndex = 47 }, leiste)
+			local daneben = (math.random() - 0.5) * kb * 0.6 -- hält nicht immer genau in der Kartenmitte: das macht es spannend
+			local zielX = breit / 2 - ((ZIEL - 1) * (kb + 8) + kb / 2) + daneben
+			local dauer = 3.2
+			TweenService:Create(band, TweenInfo.new(dauer * G.kistenTempo, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(zielX, 8) }):Play()
+			-- Ticken: erst schnell, dann immer langsamer
+			local rest, schritt = dauer, 0.07
+			while rest > 0 and not filmSkip do
+				filmTon("zaehler", 1.5, 0.18)
+				local w = math.min(schritt, rest)
+				if not filmWarte(w, nr) then return end
+				rest -= w
+				schritt *= 1.16
+			end
+			if nr ~= filmNr then return end
+			band.Position = UDim2.fromOffset(zielX, 8)
+			if not filmSkip and zielKarte then
+				-- Treffer: Karte leuchtet auf, Bild blitzt in der Farbe der Seltenheit, Name der Seltenheit groß darüber
+				filmTon("level", if bester.selten == "l" then 0.8 else 1, 0.6)
+				TweenService:Create(zielKarte, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(kb + 12, kh + 8), BackgroundColor3 = bestFarbe:Lerp(BG2, 0.55) }):Play()
+				local farbBlitz: Frame = neu("Frame", { BackgroundColor3 = bestFarbe, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), BackgroundTransparency = if (RANG_NR[bester.selten] or 0) >= 3 then 0.35 else 0.7, ZIndex = 47 }, film)
+				TweenService:Create(farbBlitz, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play()
+				local e = P.SELTEN[bester.selten]
+				local ruf: TextLabel = neu("TextLabel", { Name = "Seltenheit", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, rasterY + 0.02, 0), Size = UDim2.new(0.9, 0, 0, if klein then 26 else 40),
+					Text = (if e then e.n else "") .. "!", TextSize = if klein then 22 else 36, Font = Enum.Font.FredokaOne, TextColor3 = bestFarbe, TextStrokeTransparency = 0.3, ZIndex = 48 }, film)
+				local gross: UIScale = neu("UIScale", { Scale = 0.3 }, ruf)
+				TweenService:Create(gross, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+				if not filmWarte(if (RANG_NR[bester.selten] or 0) >= 3 then 1.3 else 0.8, nr) then return end
+				ruf:Destroy()
+			end
+			leiste:Destroy()
+		end
+		if nr ~= filmNr then return end
+		saeule:Destroy()
 		-- Gewinne nacheinander
 		for i, x in k.inhalt do
 			local selten = P.SELTEN[x.selten]
-			local c = if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else GRAU
+			local c = seltenFarbe(x.selten)
+			local edel = (RANG_NR[x.selten] or 0) >= 3
 			-- Das Gitter bestimmt die Größe seiner Kinder – darum wächst die Karte in einer eigenen Zelle
 			local zelle: Frame = neu("Frame", { Name = "Zelle", BackgroundTransparency = 1, Size = UDim2.fromOffset(zellB, zellH), LayoutOrder = i, ZIndex = 43 }, raster)
-			local karte: Frame = neu("Frame", { Name = "Gewinn", BackgroundColor3 = BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 43 }, zelle)
+			local karte: Frame = neu("Frame", { Name = "Gewinn", BackgroundColor3 = if edel then c:Lerp(BG2, 0.78) else BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 43 }, zelle)
 			rund(karte, 8)
 			neu("UIStroke", { Color = c, Thickness = if x.selten == "l" then 4 elseif x.selten == "e" then 3 else 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, karte)
 			local streifen: Frame = neu("Frame", { BackgroundColor3 = c, BorderSizePixel = 0, Size = UDim2.new(0, 6, 1, 0), ZIndex = 44 }, karte)
 			rund(streifen, 3)
-			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -20, 1, 0), Text = tostring(x.text), TextSize = if zellH < 40 then 12 else 15, Font = FETT, TextColor3 = WEISS, TextWrapped = true,
+			local zusatz = if x.bonus then "Glücksbonus" elseif x.art == "i" and selten then selten.n else nil
+			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -20, if zusatz and zellH >= 40 then 0.62 else 1, 0), Text = tostring(x.text), TextSize = if zellH < 40 then 12 else 15, Font = FETT, TextColor3 = WEISS, TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 45 }, karte)
+			if zusatz and zellH >= 40 then
+				neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 14, 0.6, 0), Size = UDim2.new(1, -20, 0.36, 0), Text = zusatz, TextSize = 12, Font = NORMAL, TextColor3 = c, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 45 }, karte)
+			end
 			local sz = karte.Size
 			karte.Size = UDim2.fromScale(0, 0)
 			karte.BackgroundTransparency = 1
 			TweenService:Create(karte, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = sz, BackgroundTransparency = 0 }):Play()
-			if not filmWarte(if x.selten == "l" or x.selten == "e" then 0.45 else 0.2, nr) then return end
+			if not filmSkip then filmTon(if edel then "level" else "coin", 1 + i * 0.04, 0.3) end
+			if not filmWarte(if edel then 0.45 else 0.2, nr) then return end
 		end
 		if nr ~= filmNr then return end
-		local weiter: TextButton = knopf(film, "Weiter", GELB, filmZu)
-		weiter.AnchorPoint = Vector2.new(0.5, 1)
-		weiter.Position = UDim2.new(0.5, 0, 0.96, 0)
+		Z.laeuft = false
+		-- Glücksleiste: füllt sich mit jeder Kiste; voll = sicheres episches oder legendäres Teil
+		local voll = tonumber(k.glueckVoll) or 0
+		if voll > 0 then
+			local jetzt, vorher = tonumber(k.glueck) or 0, tonumber(k.glueckVor) or 0
+			local rahmen: Frame = neu("Frame", { Name = "Gluecksleiste", BackgroundColor3 = BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.96, -42), Size = UDim2.new(0.6, 0, 0, 18), ZIndex = 49 }, film)
+			neu("UISizeConstraint", { MaxSize = Vector2.new(420, 18) }, rahmen)
+			rund(rahmen, 9)
+			local fuell: Frame = neu("Frame", { BackgroundColor3 = if k.bonus then GELB else Bau.farbe(P.SELTEN.e.farbe), BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp(vorher / voll, 0, 1), 1), ZIndex = 49 }, rahmen)
+			rund(fuell, 9)
+			neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if k.bonus then "Glücksleiste voll – Bonus-Teil in dieser Kiste!" else "Glücksleiste " .. jetzt .. " / " .. voll, TextSize = 12, Font = FETT, TextColor3 = WEISS,
+				TextStrokeTransparency = 0.5, ZIndex = 50 }, rahmen)
+			TweenService:Create(fuell, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(if k.bonus then 1 else math.clamp(jetzt / voll, 0, 1), 1) }):Play()
+		end
+		-- Knöpfe: Weiter – und gleich die nächste Kiste (vorhandene öffnen oder mit Coins nachkaufen)
+		local nochmal: string? = nil
+		local nochmalKlick: (() -> ())? = nil
+		local uebrig, preis, coins = tonumber(k.rest) or 0, tonumber(k.preis), tonumber(k.coins) or 0
+		if uebrig > 0 then
+			nochmal = "Nochmal öffnen (" .. uebrig .. ")"
+			nochmalKlick = function() Aktion:FireServer("kiste", k.art) end
+		elseif preis and coins >= preis then
+			nochmal = "Noch eine · " .. zahl(preis) .. " Coins"
+			nochmalKlick = function() Aktion:FireServer("kisteJetzt", k.art) end
+		end
+		local weiter: TextButton = knopf(film, "Weiter", if nochmal then BG2 else GELB, filmZu)
+		weiter.AnchorPoint = Vector2.new(if nochmal then 1 else 0.5, 1)
+		weiter.Position = UDim2.new(0.5, if nochmal then -6 else 0, 0.96, 0)
 		weiter.ZIndex = 50
+		if nochmal and nochmalKlick then
+			local b: TextButton = knopf(film, nochmal, GELB, nochmalKlick)
+			b.Name = "Nochmal"
+			b.AnchorPoint = Vector2.new(0, 1)
+			b.Position = UDim2.new(0.5, 6, 0.96, 0)
+			b.Size = UDim2.new(0, 210, 0, 34)
+			b.ZIndex = 50
+		end
 	end)
 end
 function G.kisteNeu(k: any)
