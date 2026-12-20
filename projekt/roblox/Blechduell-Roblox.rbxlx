@@ -5418,7 +5418,9 @@ function K.feld(ziel: Vector3): any
 	if not start then return nil end
 	local jetzt = os.clock()
 	local alt = n.felder[start]
-	if alt and jetzt - alt.zeit < 4 then return alt end
+	-- Das Feld zu genau diesem Zielfeld stimmt, solange sich die Karte nicht ändert (K.sperren/K.freigeben leeren den Vorrat):
+	-- 30 s behalten statt alle 4 s die ganze Karte neu durchzurechnen (auf dem Raketenfeld 53.000 Felder je Rechnung)
+	if alt and jetzt - alt.zeit < 30 then return alt end
 	-- Hat sich das Ziel nur ein, zwei Felder weit bewegt, reicht das Feld vom Nachbarn noch ein Weilchen (spart die Neuberechnung bei jedem Schritt)
 	local nxz = n.nx
 	local sx = (start - 1) % nxz
@@ -6819,7 +6821,7 @@ local function wand(o: Model)
 		local pfeiler = teil(o, "Pfeiler", Vector3.new(2.6, 34, 2.6), CFrame.lookAt(p3(pf.X, 17, pf.Z), p3(0, 17, 0)), STAHL2, Enum.Material.Metal)
 		local kopf = teil(o, "Pfeilerlicht", Vector3.new(1.4, 1.4, 1.4), CFrame.lookAt(p3(pf.X * 0.985, 31, pf.Z * 0.985), p3(0, 31, 0)), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
 		hof(o, kopf, 1.2, 0.85)
-		if i % 2 == 0 then licht(kopf, kopf.Color, 36, 0.9) end
+		if i % 4 == 0 then licht(kopf, kopf.Color, 40, 1.1) end -- jedes vierte leuchtet wirklich (die übrigen glühen nur): weniger Lichter für die Grafik
 		pfeiler.Name = "Pfeiler"
 	end
 	-- unsichtbare Sperre hoch über der Wand (niemand springt hinaus)
@@ -7034,7 +7036,7 @@ local function einrichtung(o: Model)
 		zyl(o, "Lampenfuss", 2.2, 0.8, p3(m.X, 0.4, m.Z), STAHL, Enum.Material.Metal)
 		local k = kugel(o, "Lampenkopf", 1.9, p3(m.X, 10.6, m.Z), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
 		hof(o, k, 1.3, 0.85)
-		licht(k, k.Color, 30, 0.9)
+		if i % 2 == 0 then licht(k, k.Color, 34, 1.15) end -- jede zweite Lampe leuchtet wirklich, etwas heller und weiter
 	end
 	-- Kisten- und Fassstapel nahe der Wand (zwischen den Pflanzen)
 	for i = 0, 5 do
@@ -7057,7 +7059,7 @@ local function einrichtung(o: Model)
 		local s = zyl(o, "Hangeschirm", 4.6, 0.7, p3(m.X, 27.6, m.Z), STAHL2, Enum.Material.Metal)
 		s.Name = "Hangeschirm"
 		local l = zyl(o, "Hangelicht", 3.8, 0.25, p3(m.X, 27.1, m.Z), Color3.fromRGB(255, 236, 190), Enum.Material.Neon)
-		licht(l, Color3.fromRGB(255, 226, 170), 46, 1.1)
+		if i % 2 == 0 then licht(l, Color3.fromRGB(255, 226, 170), 52, 1.4) end -- jede zweite, dafür heller
 	end
 	for i = 0, 7 do
 		local w = i * 45
@@ -10306,11 +10308,14 @@ function G.banner(t: string, farbe: Color3?)
 	end)
 end
 
-function G.treffer(e: any)
-	marker.TextColor3 = if e.tot then ROT elseif e.kopf then GELB else WEISS
-	marker.TextTransparency = 0
-	marker.TextSize = if e.tot then 40 else 30
-	TweenService:Create(marker, TweenInfo.new(0.18), { TextTransparency = 1 }):Play()
+-- dicht = weitere Kugel desselben Schusses im selben Augenblick: zählt in der Summe mit, blitzt aber nicht noch einmal auf
+function G.treffer(e: any, dicht: boolean?)
+	if not dicht then
+		marker.TextColor3 = if e.tot then ROT elseif e.kopf then GELB else WEISS
+		marker.TextTransparency = 0
+		marker.TextSize = if e.tot then 40 else 30
+		TweenService:Create(marker, TweenInfo.new(0.18), { TextTransparency = 1 }):Play()
+	end
 	local jetzt = os.clock()
 	if jetzt > summeBis then
 		summeWert, summeKrit = 0, false
@@ -10326,15 +10331,17 @@ function G.treffer(e: any)
 		summeAus = nil
 	end
 	summe.TextTransparency = 0
-	summe.TextSize = 28
-	TweenService:Create(summe, TweenInfo.new(0.15), { TextSize = 22 }):Play()
+	if not dicht then
+		summe.TextSize = 28
+		TweenService:Create(summe, TweenInfo.new(0.15), { TextSize = 22 }):Play()
+	end
 	task.delay(1.4, function()
 		if bis == summeBis then
 			summeAus = TweenService:Create(summe, TweenInfo.new(0.3), { TextTransparency = 1 })
 			summeAus:Play()
 		end
 	end)
-	if e.kopf then G.banner("KOPFSCHUSS", GELB) end
+	if e.kopf and not dicht then G.banner("KOPFSCHUSS", GELB) end
 end
 
 -- Kleine Anzeige unter dem Fadenkreuz: Startschutz, geduckt
@@ -11821,6 +11828,8 @@ function L.start()
 	setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3)
 	workspace.DescendantAdded:Connect(function(t: Instance)
 		if L.stufe >= 3 then return end
+		-- Auf „Mittel“ (Standard am Handy) geht es nur um Lichthöfe und Luft-Partikel: alles andere gar nicht erst nachschlagen
+		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "Treiben" then return end
 		if (t:IsA("BasePart") or t:IsA("ParticleEmitter")) and imRevier(t) then pruefen(t) end
 	end)
 	-- Aufräumen in kleinen Happen (höchstens 150 Teile je Bild), damit das Entfernen selbst nicht ruckelt
@@ -11966,6 +11975,8 @@ Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 	-- Blitz: jedes Leben eine neue Zufallswaffe – kurz anzeigen, welche
 	if d.modus == "bz" then Gui.banner(Waffe.name(), Color3.fromRGB(127, 231, 255)) end
 end)
+local letzterTreffer = 0 -- Zeitpunkt der letzten Treffermeldung (Schrot: viele im selben Augenblick)
+local letzterKopf = false -- war in diesem Augenblick schon ein Kopftreffer dabei?
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
 		for _, ende in e.nach do
@@ -12002,9 +12013,19 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			end
 		end
 	elseif art == "treffer" then
-		Gui.treffer(e)
-		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
-		Waffe.ton(if e.kopf then "kopftreffer" else "treffer", 1, 0.45)
+		-- Schrot und Fächer melden jede Kugel einzeln, alle im selben Augenblick: Die Summe zählt jede mit,
+		-- Ton, Zahl und Aufblitzen gibt es aber nur einmal je Augenblick (acht auf einmal hört und sieht man ohnehin nicht einzeln)
+		local jetztT = os.clock()
+		-- Ein Abschuss und der erste Kopftreffer des Augenblicks kommen immer durch
+		local kopf = e.kopf == true
+		local dicht = jetztT - letzterTreffer < 0.04 and not e.tot and (not kopf or letzterKopf)
+		letzterKopf = if dicht then letzterKopf or kopf else kopf
+		letzterTreffer = jetztT
+		Gui.treffer(e, dicht)
+		if not dicht then
+			if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
+			Waffe.ton(if e.kopf then "kopftreffer" else "treffer", 1, 0.45)
+		end
 	elseif art == "schaden" then
 		-- Richtung des Treffers: Winkel zwischen Blickrichtung und Richtung zum Schützen
 		local winkel: number? = nil
@@ -12501,6 +12522,9 @@ W.tonEcht = echt
 
 -- name: einer aus ERSATZ. tempo wirkt nur auf den Ersatzton (echte Töne haben ihre Tonhöhe schon). Gibt zurück, was gespielt wurde (für Tests).
 local laufend = 0 -- Töne, die gerade klingen
+-- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
+-- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
+local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {}
 function W.ton(name: string, tempo: number?, laut: number?): Sound?
 	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
 	local schuss = string.sub(name, 1, 7) == "schuss_"
@@ -12516,16 +12540,33 @@ function W.ton(name: string, tempo: number?, laut: number?): Sound?
 		t = (if e then e[2] else 1) * (tempo or 1)
 		l *= if e and e[3] then e[3] else 1
 	end
-	local k = (s :: Sound):Clone()
-	k.Name = name
+	local quelle = s :: Sound
+	local v = stimmen[name]
+	if not v or v.quelle ~= quelle then
+		-- anderer Ursprung (z. B. ein hochgeladener Ton ist dazugekommen): alte Stimmen weg
+		if v then
+			for _, alt in v.liste do alt:Destroy() end
+		end
+		v = { quelle = quelle, liste = {}, nr = 0 }
+		stimmen[name] = v
+	end
+	local v1 = v :: { quelle: Sound, liste: { Sound }, nr: number }
+	local hoechstens = if schuss then 8 else 4
+	v1.nr = v1.nr % hoechstens + 1
+	local k = v1.liste[v1.nr]
+	if not k or not k.Parent then
+		k = quelle:Clone()
+		k.Name = name
+		k.Parent = SoundService
+		v1.liste[v1.nr] = k
+	end
 	k.PlaybackSpeed = t
 	k.Volume = math.clamp(l, 0, 3)
-	k.Parent = SoundService
+	k.TimePosition = 0
 	k:Play()
 	local dauer = if schuss then 1.6 else 4
 	laufend += 1
 	task.delay(dauer, function() laufend -= 1 end)
-	Debris:AddItem(k, dauer)
 	return k
 end
 
@@ -12812,12 +12853,7 @@ function W.explosion(pos: Vector3, radius: number)
 	p.Size = Vector3.new(1, 1, 1)
 	p.Position = pos
 	p.Parent = effekte()
-	local licht = Instance.new("PointLight")
-	licht.Color = p.Color
-	licht.Range = math.min(radius * 2.5, 30)
-	licht.Brightness = 4
-	licht.Shadows = false
-	licht.Parent = p
+	W.blitzlicht(pos, p.Color, math.min(radius * 2.5, 30), 0.35) -- eine der vier Lampen aus dem Vorrat statt eines neuen Lichts je Explosion
 	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
 	Debris:AddItem(p, 0.4)
 	local cam = workspace.CurrentCamera
@@ -12827,12 +12863,17 @@ function W.explosion(pos: Vector3, radius: number)
 end
 
 -- Trümmer, wenn ein Roboter zerstört wird
+local truemmerDa = 0 -- so viele Brocken liegen gerade herum (jeder rechnet 2,5 s lang Physik mit)
+local TRUEMMER_MAX = 18
 function W.truemmer(pos: Vector3, farbe: Color3?)
 	W.funken(pos, Color3.fromRGB(255, 190, 80), 2.2)
 	W.ring(pos - Vector3.new(0, 1.8, 0), farbe)
 	W.splitter(pos, farbe, 6)
 	W.blitzlicht(pos, Color3.fromRGB(255, 200, 120), 22, 0.25)
 	for _ = 1, if Leistung.stufe >= 3 then 7 elseif Leistung.stufe == 2 then 4 else 2 do
+		if truemmerDa >= TRUEMMER_MAX then break end -- Mehrfach-Abschüsse: nicht noch mehr Brocken auf einmal
+		truemmerDa += 1
+		task.delay(2.5, function() truemmerDa -= 1 end)
 		local p = Instance.new("Part")
 		p.Size = Vector3.new(0.5 + math.random() * 0.5, 0.3 + math.random() * 0.4, 0.5 + math.random() * 0.5)
 		p.Material = Enum.Material.Metal
@@ -12847,11 +12888,13 @@ function W.truemmer(pos: Vector3, farbe: Color3?)
 	end
 end
 
+local modellWi: number? = nil -- für diese Waffe ist das Modell in der Hand gebaut
 local function modellWeg()
 	if W.modell then
 		W.modell:Destroy()
 		W.modell = nil
 	end
+	modellWi = nil
 end
 
 -- Neue Waffe vom Server (neues Leben, Gun-Game-Stufe, Zombie-Shop)
@@ -12866,7 +12909,11 @@ function W.setzen(daten: any)
 	local art0: any = D.WAFFEN[daten.wi]
 	W.fern = art0 ~= nil and (art0.m == "sniper" or art0.m == "jagd")
 	W.zusatz = if daten.modus == "gg" then "Stufe " .. daten.stufe .. "/" .. daten.stufen else nil
+	-- Dieselbe Waffe wie im letzten Leben: Das Modell in der Hand bleibt (rund 110 Teile, die sonst bei jedem Wiedereinstieg
+	-- neu gebaut würden – im selben Augenblick wie der eigene Roboter)
+	if W.modell and modellWi == daten.wi and W.modell.PrimaryPart then return end
 	modellWeg()
+	modellWi = daten.wi
 	local m = Bau.waffe(W.wi, Color3.fromRGB(255, 194, 58))
 	local griff = m.PrimaryPart :: BasePart
 	griff.Anchored = true
@@ -13100,13 +13147,16 @@ function W.rakete(e: any)
 	glut.Range = math.min(18 * gross, 14)
 	glut.Brightness = 3
 	glut.Shadows = false
+	-- Ein mitfliegendes Licht lässt die Grafik seine ganze Bahn entlang neu rechnen: nur auf „Hoch“, und nie für die sechs Raketen eines Schwarms
+	local hell = Leistung.stufe >= 3 and Rk.id ~= "schwarm"
+	glut.Enabled = hell
 	glut.Parent = p
 	local f = Instance.new("Fire")
 	f.Heat = 0
 	f.Size = 4 * gross
 	f.Parent = p
 	p.Parent = raketenOrdner()
-	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, feuer = f }
+	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, hell = hell, feuer = f }
 	W.ton("schuss_rpg", 1, 0.5)
 end
 
@@ -13135,7 +13185,7 @@ function W.raketenBild(meinTeam: number?)
 			r.teil.CFrame = if (vor - pos).Magnitude > 0.001 then CFrame.lookAt(pos, vor, if math.abs((vor - pos).Unit.Y) > 0.999 then Vector3.xAxis else Vector3.yAxis) else CFrame.new(pos)
 			local versteckt = r.tarn and r.nach == meinTeam and q < RD.TARN_AB[1]
 			r.teil.Transparency = if versteckt then 1 else 0
-			r.licht.Enabled = not versteckt
+			r.licht.Enabled = r.hell and not versteckt
 			r.feuer.Enabled = not versteckt
 		end
 	end

@@ -304,11 +304,14 @@ function G.banner(t: string, farbe: Color3?)
 	end)
 end
 
-function G.treffer(e: any)
-	marker.TextColor3 = if e.tot then ROT elseif e.kopf then GELB else WEISS
-	marker.TextTransparency = 0
-	marker.TextSize = if e.tot then 40 else 30
-	TweenService:Create(marker, TweenInfo.new(0.18), { TextTransparency = 1 }):Play()
+-- dicht = weitere Kugel desselben Schusses im selben Augenblick: zählt in der Summe mit, blitzt aber nicht noch einmal auf
+function G.treffer(e: any, dicht: boolean?)
+	if not dicht then
+		marker.TextColor3 = if e.tot then ROT elseif e.kopf then GELB else WEISS
+		marker.TextTransparency = 0
+		marker.TextSize = if e.tot then 40 else 30
+		TweenService:Create(marker, TweenInfo.new(0.18), { TextTransparency = 1 }):Play()
+	end
 	local jetzt = os.clock()
 	if jetzt > summeBis then
 		summeWert, summeKrit = 0, false
@@ -324,15 +327,17 @@ function G.treffer(e: any)
 		summeAus = nil
 	end
 	summe.TextTransparency = 0
-	summe.TextSize = 28
-	TweenService:Create(summe, TweenInfo.new(0.15), { TextSize = 22 }):Play()
+	if not dicht then
+		summe.TextSize = 28
+		TweenService:Create(summe, TweenInfo.new(0.15), { TextSize = 22 }):Play()
+	end
 	task.delay(1.4, function()
 		if bis == summeBis then
 			summeAus = TweenService:Create(summe, TweenInfo.new(0.3), { TextTransparency = 1 })
 			summeAus:Play()
 		end
 	end)
-	if e.kopf then G.banner("KOPFSCHUSS", GELB) end
+	if e.kopf and not dicht then G.banner("KOPFSCHUSS", GELB) end
 end
 
 -- Kleine Anzeige unter dem Fadenkreuz: Startschutz, geduckt

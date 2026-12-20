@@ -108,6 +108,8 @@ function L.start()
 	setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3)
 	workspace.DescendantAdded:Connect(function(t: Instance)
 		if L.stufe >= 3 then return end
+		-- Auf „Mittel“ (Standard am Handy) geht es nur um Lichthöfe und Luft-Partikel: alles andere gar nicht erst nachschlagen
+		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "Treiben" then return end
 		if (t:IsA("BasePart") or t:IsA("ParticleEmitter")) and imRevier(t) then pruefen(t) end
 	end)
 	-- Aufräumen in kleinen Happen (höchstens 150 Teile je Bild), damit das Entfernen selbst nicht ruckelt

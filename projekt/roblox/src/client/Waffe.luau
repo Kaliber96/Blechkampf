@@ -86,6 +86,9 @@ W.tonEcht = echt
 
 -- name: einer aus ERSATZ. tempo wirkt nur auf den Ersatzton (echte Töne haben ihre Tonhöhe schon). Gibt zurück, was gespielt wurde (für Tests).
 local laufend = 0 -- Töne, die gerade klingen
+-- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
+-- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
+local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {}
 function W.ton(name: string, tempo: number?, laut: number?): Sound?
 	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
 	local schuss = string.sub(name, 1, 7) == "schuss_"
@@ -101,16 +104,33 @@ function W.ton(name: string, tempo: number?, laut: number?): Sound?
 		t = (if e then e[2] else 1) * (tempo or 1)
 		l *= if e and e[3] then e[3] else 1
 	end
-	local k = (s :: Sound):Clone()
-	k.Name = name
+	local quelle = s :: Sound
+	local v = stimmen[name]
+	if not v or v.quelle ~= quelle then
+		-- anderer Ursprung (z. B. ein hochgeladener Ton ist dazugekommen): alte Stimmen weg
+		if v then
+			for _, alt in v.liste do alt:Destroy() end
+		end
+		v = { quelle = quelle, liste = {}, nr = 0 }
+		stimmen[name] = v
+	end
+	local v1 = v :: { quelle: Sound, liste: { Sound }, nr: number }
+	local hoechstens = if schuss then 8 else 4
+	v1.nr = v1.nr % hoechstens + 1
+	local k = v1.liste[v1.nr]
+	if not k or not k.Parent then
+		k = quelle:Clone()
+		k.Name = name
+		k.Parent = SoundService
+		v1.liste[v1.nr] = k
+	end
 	k.PlaybackSpeed = t
 	k.Volume = math.clamp(l, 0, 3)
-	k.Parent = SoundService
+	k.TimePosition = 0
 	k:Play()
 	local dauer = if schuss then 1.6 else 4
 	laufend += 1
 	task.delay(dauer, function() laufend -= 1 end)
-	Debris:AddItem(k, dauer)
 	return k
 end
 
@@ -397,12 +417,7 @@ function W.explosion(pos: Vector3, radius: number)
 	p.Size = Vector3.new(1, 1, 1)
 	p.Position = pos
 	p.Parent = effekte()
-	local licht = Instance.new("PointLight")
-	licht.Color = p.Color
-	licht.Range = math.min(radius * 2.5, 30)
-	licht.Brightness = 4
-	licht.Shadows = false
-	licht.Parent = p
+	W.blitzlicht(pos, p.Color, math.min(radius * 2.5, 30), 0.35) -- eine der vier Lampen aus dem Vorrat statt eines neuen Lichts je Explosion
 	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
 	Debris:AddItem(p, 0.4)
 	local cam = workspace.CurrentCamera
@@ -412,12 +427,17 @@ function W.explosion(pos: Vector3, radius: number)
 end
 
 -- Trümmer, wenn ein Roboter zerstört wird
+local truemmerDa = 0 -- so viele Brocken liegen gerade herum (jeder rechnet 2,5 s lang Physik mit)
+local TRUEMMER_MAX = 18
 function W.truemmer(pos: Vector3, farbe: Color3?)
 	W.funken(pos, Color3.fromRGB(255, 190, 80), 2.2)
 	W.ring(pos - Vector3.new(0, 1.8, 0), farbe)
 	W.splitter(pos, farbe, 6)
 	W.blitzlicht(pos, Color3.fromRGB(255, 200, 120), 22, 0.25)
 	for _ = 1, if Leistung.stufe >= 3 then 7 elseif Leistung.stufe == 2 then 4 else 2 do
+		if truemmerDa >= TRUEMMER_MAX then break end -- Mehrfach-Abschüsse: nicht noch mehr Brocken auf einmal
+		truemmerDa += 1
+		task.delay(2.5, function() truemmerDa -= 1 end)
 		local p = Instance.new("Part")
 		p.Size = Vector3.new(0.5 + math.random() * 0.5, 0.3 + math.random() * 0.4, 0.5 + math.random() * 0.5)
 		p.Material = Enum.Material.Metal
@@ -432,11 +452,13 @@ function W.truemmer(pos: Vector3, farbe: Color3?)
 	end
 end
 
+local modellWi: number? = nil -- für diese Waffe ist das Modell in der Hand gebaut
 local function modellWeg()
 	if W.modell then
 		W.modell:Destroy()
 		W.modell = nil
 	end
+	modellWi = nil
 end
 
 -- Neue Waffe vom Server (neues Leben, Gun-Game-Stufe, Zombie-Shop)
@@ -451,7 +473,11 @@ function W.setzen(daten: any)
 	local art0: any = D.WAFFEN[daten.wi]
 	W.fern = art0 ~= nil and (art0.m == "sniper" or art0.m == "jagd")
 	W.zusatz = if daten.modus == "gg" then "Stufe " .. daten.stufe .. "/" .. daten.stufen else nil
+	-- Dieselbe Waffe wie im letzten Leben: Das Modell in der Hand bleibt (rund 110 Teile, die sonst bei jedem Wiedereinstieg
+	-- neu gebaut würden – im selben Augenblick wie der eigene Roboter)
+	if W.modell and modellWi == daten.wi and W.modell.PrimaryPart then return end
 	modellWeg()
+	modellWi = daten.wi
 	local m = Bau.waffe(W.wi, Color3.fromRGB(255, 194, 58))
 	local griff = m.PrimaryPart :: BasePart
 	griff.Anchored = true
@@ -685,13 +711,16 @@ function W.rakete(e: any)
 	glut.Range = math.min(18 * gross, 14)
 	glut.Brightness = 3
 	glut.Shadows = false
+	-- Ein mitfliegendes Licht lässt die Grafik seine ganze Bahn entlang neu rechnen: nur auf „Hoch“, und nie für die sechs Raketen eines Schwarms
+	local hell = Leistung.stufe >= 3 and Rk.id ~= "schwarm"
+	glut.Enabled = hell
 	glut.Parent = p
 	local f = Instance.new("Fire")
 	f.Heat = 0
 	f.Size = 4 * gross
 	f.Parent = p
 	p.Parent = raketenOrdner()
-	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, feuer = f }
+	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, hell = hell, feuer = f }
 	W.ton("schuss_rpg", 1, 0.5)
 end
 
@@ -720,7 +749,7 @@ function W.raketenBild(meinTeam: number?)
 			r.teil.CFrame = if (vor - pos).Magnitude > 0.001 then CFrame.lookAt(pos, vor, if math.abs((vor - pos).Unit.Y) > 0.999 then Vector3.xAxis else Vector3.yAxis) else CFrame.new(pos)
 			local versteckt = r.tarn and r.nach == meinTeam and q < RD.TARN_AB[1]
 			r.teil.Transparency = if versteckt then 1 else 0
-			r.licht.Enabled = not versteckt
+			r.licht.Enabled = r.hell and not versteckt
 			r.feuer.Enabled = not versteckt
 		end
 	end

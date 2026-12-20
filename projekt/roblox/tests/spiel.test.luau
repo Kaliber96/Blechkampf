@@ -806,6 +806,23 @@ do
 	end
 	fehlerZeigen("Ton-Ereignisse")
 	pruefe("Ton: Treffer, Kopftreffer, Schaden, Abschuss, Zerstörung, Explosion, Raketeneinschlag, fremder Schuss und Kiste spielen den passenden Ton", #falsch == 0, if #falsch > 0 then table.concat(falsch, "  ") else #faelle .. " Ereignisse")
+	-- Schrot: acht Treffermeldungen im selben Augenblick klingen wie eine (die Summe zählt alle), ein Kopftreffer darunter kommt trotzdem durch
+	M.lauf(0.1)
+	local schrot = tonBei(function()
+		for _ = 1, 8 do Effekt.OnClientEvent:Fire("treffer", { dmg = 10 }) end
+	end)
+	M.lauf(0.1)
+	local schrotKopf = tonBei(function()
+		for nr = 1, 8 do Effekt.OnClientEvent:Fire("treffer", { dmg = 10, kopf = nr == 3 or nr == 5 }) end
+	end)
+	M.lauf(0.1)
+	local einzeln = tonBei(function()
+		Effekt.OnClientEvent:Fire("treffer", { dmg = 10 })
+		M.lauf(0.1)
+		Effekt.OnClientEvent:Fire("treffer", { dmg = 10 })
+	end)
+	pruefe("Ton: acht Schrot-Treffer im selben Augenblick klingen einmal, ein Kopftreffer darunter zusätzlich einmal, Treffer nacheinander jeder für sich",
+		schrot == "treffer" and schrotKopf == "treffer,kopftreffer" and einzeln == "treffer,treffer", schrot .. " | " .. schrotKopf .. " | " .. einzeln)
 	ordner.Parent = nil
 	table.clear(M.gespielt)
 
@@ -921,7 +938,13 @@ M.ichSicht = function()
 	if not w then return end
 	local l = cam.CFrame.LookVector
 	local flach = M.Vector3.new(l.X, 0, l.Z)
-	if flach.Magnitude < 0.05 then return end
+	if flach.Magnitude < 0.05 then
+		-- Blick fast senkrecht (Gegner direkt unter oder über einem): Roblox dreht die Figur trotzdem mit – die Richtung steckt dann
+		-- in der Rechts-Achse der Kamera. Ohne das behielte die Figur ihre alte Richtung, und der Schummel-Schutz hielte Streukugeln für Schüsse nach hinten.
+		local r = cam.CFrame.RightVector
+		flach = M.Vector3.new(0, 1, 0):Cross(M.Vector3.new(r.X, 0, r.Z))
+		if flach.Magnitude < 0.05 then return end
+	end
 	local pos = w.Position
 	w.CFrame = M.CFrame.lookAt(pos, pos + flach)
 end

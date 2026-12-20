@@ -180,7 +180,7 @@ local function wand(o: Model)
 		local pfeiler = teil(o, "Pfeiler", Vector3.new(2.6, 34, 2.6), CFrame.lookAt(p3(pf.X, 17, pf.Z), p3(0, 17, 0)), STAHL2, Enum.Material.Metal)
 		local kopf = teil(o, "Pfeilerlicht", Vector3.new(1.4, 1.4, 1.4), CFrame.lookAt(p3(pf.X * 0.985, 31, pf.Z * 0.985), p3(0, 31, 0)), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
 		hof(o, kopf, 1.2, 0.85)
-		if i % 2 == 0 then licht(kopf, kopf.Color, 36, 0.9) end
+		if i % 4 == 0 then licht(kopf, kopf.Color, 40, 1.1) end -- jedes vierte leuchtet wirklich (die übrigen glühen nur): weniger Lichter für die Grafik
 		pfeiler.Name = "Pfeiler"
 	end
 	-- unsichtbare Sperre hoch über der Wand (niemand springt hinaus)
@@ -395,7 +395,7 @@ local function einrichtung(o: Model)
 		zyl(o, "Lampenfuss", 2.2, 0.8, p3(m.X, 0.4, m.Z), STAHL, Enum.Material.Metal)
 		local k = kugel(o, "Lampenkopf", 1.9, p3(m.X, 10.6, m.Z), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
 		hof(o, k, 1.3, 0.85)
-		licht(k, k.Color, 30, 0.9)
+		if i % 2 == 0 then licht(k, k.Color, 34, 1.15) end -- jede zweite Lampe leuchtet wirklich, etwas heller und weiter
 	end
 	-- Kisten- und Fassstapel nahe der Wand (zwischen den Pflanzen)
 	for i = 0, 5 do
@@ -418,7 +418,7 @@ local function einrichtung(o: Model)
 		local s = zyl(o, "Hangeschirm", 4.6, 0.7, p3(m.X, 27.6, m.Z), STAHL2, Enum.Material.Metal)
 		s.Name = "Hangeschirm"
 		local l = zyl(o, "Hangelicht", 3.8, 0.25, p3(m.X, 27.1, m.Z), Color3.fromRGB(255, 236, 190), Enum.Material.Neon)
-		licht(l, Color3.fromRGB(255, 226, 170), 46, 1.1)
+		if i % 2 == 0 then licht(l, Color3.fromRGB(255, 226, 170), 52, 1.4) end -- jede zweite, dafür heller
 	end
 	for i = 0, 7 do
 		local w = i * 45

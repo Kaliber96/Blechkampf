@@ -371,7 +371,9 @@ function K.feld(ziel: Vector3): any
 	if not start then return nil end
 	local jetzt = os.clock()
 	local alt = n.felder[start]
-	if alt and jetzt - alt.zeit < 4 then return alt end
+	-- Das Feld zu genau diesem Zielfeld stimmt, solange sich die Karte nicht ändert (K.sperren/K.freigeben leeren den Vorrat):
+	-- 30 s behalten statt alle 4 s die ganze Karte neu durchzurechnen (auf dem Raketenfeld 53.000 Felder je Rechnung)
+	if alt and jetzt - alt.zeit < 30 then return alt end
 	-- Hat sich das Ziel nur ein, zwei Felder weit bewegt, reicht das Feld vom Nachbarn noch ein Weilchen (spart die Neuberechnung bei jedem Schritt)
 	local nxz = n.nx
 	local sx = (start - 1) % nxz

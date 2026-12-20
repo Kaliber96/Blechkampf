@@ -103,6 +103,8 @@ Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 	-- Blitz: jedes Leben eine neue Zufallswaffe – kurz anzeigen, welche
 	if d.modus == "bz" then Gui.banner(Waffe.name(), Color3.fromRGB(127, 231, 255)) end
 end)
+local letzterTreffer = 0 -- Zeitpunkt der letzten Treffermeldung (Schrot: viele im selben Augenblick)
+local letzterKopf = false -- war in diesem Augenblick schon ein Kopftreffer dabei?
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
 		for _, ende in e.nach do
@@ -139,9 +141,19 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			end
 		end
 	elseif art == "treffer" then
-		Gui.treffer(e)
-		if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
-		Waffe.ton(if e.kopf then "kopftreffer" else "treffer", 1, 0.45)
+		-- Schrot und Fächer melden jede Kugel einzeln, alle im selben Augenblick: Die Summe zählt jede mit,
+		-- Ton, Zahl und Aufblitzen gibt es aber nur einmal je Augenblick (acht auf einmal hört und sieht man ohnehin nicht einzeln)
+		local jetztT = os.clock()
+		-- Ein Abschuss und der erste Kopftreffer des Augenblicks kommen immer durch
+		local kopf = e.kopf == true
+		local dicht = jetztT - letzterTreffer < 0.04 and not e.tot and (not kopf or letzterKopf)
+		letzterKopf = if dicht then letzterKopf or kopf else kopf
+		letzterTreffer = jetztT
+		Gui.treffer(e, dicht)
+		if not dicht then
+			if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
+			Waffe.ton(if e.kopf then "kopftreffer" else "treffer", 1, 0.45)
+		end
 	elseif art == "schaden" then
 		-- Richtung des Treffers: Winkel zwischen Blickrichtung und Richtung zum Schützen
 		local winkel: number? = nil
