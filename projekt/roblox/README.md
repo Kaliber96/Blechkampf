@@ -270,12 +270,23 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   die laufen wollen; neu ist die Prüfung „Bots bleiben nicht grundlos stehen“. Klein: Nach dem Wiederkommen nimmt ein Bot nichts vom alten Gefecht mit; das Nachlaufen zählt ab dem Wiedersehen;
   im dichten Gefecht (16 Töne zugleich) bleiben nahe Schüsse hörbar, erst ab etwa 80 Studs fallen sie weg; kein Bild-Ruck für Explosionen außer Hörweite. Geprüft und ohne Befund: Startpunkte
   je Team-Seite (0 von 2.400 fallen auf den Notpunkt in der Kartenmitte). Bewusst so gelassen: Explosionen jenseits der Hörweite sind still (Raketeneinschläge im Raketenkrieg meldet weiter ein eigener Ton).
-- **Nach dem eigenen Abschuss (20.12.):** Statt nur „ZERSTÖRT – gleich geht es weiter“ steht da, wer es war („ZERSTÖRT von <Name>“, bei Kopfschuss mit Zusatz), darunter ein Countdown („weiter in 3“).
+- **Dritte unabhängige Durchsicht (20.12., Einschlag, Startschutz, Abschuss-Hinweis, Bots):** kein schwerer Fund, drei mittlere, zehn kleine – elf behoben:
+  Der Einschlag-Ton fiel genau im Gefecht weg (kurze Töne zählten 4 s lang als „läuft“; jetzt 0,6 s, der Einschlag hat eine eigene Drossel von acht je Sekunde und klingt nicht bei Treffern auf einen selbst).
+  Bots mit einem Vorhaben, dessen Ziel in einem Hindernis steckt, liefen davor hin und her (an der Werkbank 15 von 18 Fällen, jetzt 0; `Karten.endpunkt`).
+  „Geschützt“ gibt es nur noch bei Kugeln (nicht bei Explosionen und Kettenblitz) und je Schütze. Der Abschuss-Hinweis steht in einer Zeile (die zweite lag am Banner), kippt nicht mehr auf den
+  allgemeinen Text und zeigt im Blitz gleich „1“. Bots: Wegpunkt und Nachlaufen werden beim Wiederkommen und beim Tod des Gegners geleert, Nachlaufen gilt nur für denselben Gegner.
+  Nicht geändert: Text des Hinweises wird je Bild neu gesetzt (höchstens 12 s lang, kein Speicherproblem).
+  Folgefehler derselben Runde, vor dem Speichern gefunden (8 Läufe, einer rot): Ein Verteidiger im Raketenkrieg blieb für immer stehen, wenn sein Wachpunkt in einem Hindernis lag –
+  er „kam“ am Feld davor an, sein Plan wartete aber auf weniger als 6 Studs Abstand. Jetzt liegt jeder Wachpunkt (und jeder Punkt am Funkturm) auf einem freien Feld des Wegenetzes,
+  und der Verteidiger hält dort 1,5 bis 4 s Wache, statt schon 6 Studs davor zum nächsten Punkt zu rennen (`Raketen.luau`, Prüfung „Wachpunkte der Verteidiger“).
+- **Werkbank (20.12.):** `sh tests/werkbank.sh` stellt einzelne Bots auf eine leere Karte und antwortet in einer Sekunde (der Ablauf-Test braucht Minuten). Zwei Prüfungen: Ziel im Hindernis (kein Zappeln),
+  freies Ziel hinter Hindernissen (kommt an – findet auch den Steh-Fehler vom selben Tag). `tools/pruefen.sh` lässt sie mitlaufen.
+- **Nach dem eigenen Abschuss (20.12.):** Statt nur „ZERSTÖRT – gleich geht es weiter“ steht da, wer es war und wann es weitergeht: „ZERSTÖRT von <Name> · Kopfschuss – weiter in 3“ (eine Zeile).
   Die Sekunden kommen vom Server (`Kampf.wiederSek`, dieselbe Zahl steuert das Wiederkommen: 3 s, Blitz 1,1 s, Raketenkrieg 5 s); bei Zombies und in Klassik steht „weiter mit der nächsten Welle/Runde“.
-  Endet das Match währenddessen, verschwindet der Hinweis. Prüfzugang: `Gui.totText`, `Gui.totZeile`.
-- **Treffer am Startschutz (20.12.):** Wer einen frisch gestarteten Gegner trifft, sieht über ihm „Geschützt“ und hört den Ton `schild` (höchstens zweimal je Sekunde und Ziel, nur der Schütze).
+  Endet das Match währenddessen, verschwindet der Hinweis. Prüfzugang: `Gui.totText`.
+- **Treffer am Startschutz (20.12.):** Wer einen frisch gestarteten Gegner trifft, sieht über ihm „Geschützt“ und hört den Ton `schild` (nur bei Kugeln, höchstens zweimal je Sekunde, nur der Schütze).
   Zerspringt das Schild der Fähigkeit „Schild“, klingt derselbe Ton von dieser Stelle (bis 100 Studs, `W.SCHILD_WEIT`). Die Meldung „wort“ darf nur diesen einen Ton auslösen.
-- **Einschläge hören (20.12.):** Schlägt die Kugel eines anderen näher als 40 Studs ein, klingt dort der Ton `einschlag` (höchstens einer je Schuss, auch bei Schalldämpfer; `W.EINSCHLAG_WEIT`).
+- **Einschläge hören (20.12.):** Schlägt die Kugel eines anderen näher als 40 Studs ein, klingt dort der Ton `einschlag` (höchstens einer je Schuss und acht je Sekunde, auch bei Schalldämpfer; `W.EINSCHLAG_WEIT`).
 - **Fehler beim Denken der Bots fallen auf (20.12.):** Das Spiel fängt einen Fehler im Denkschritt einer Figur ab und meldet ihn als Warnung. Der Ablauf-Test hat jetzt die Prüfung
   „Bots und Zombies denken im ganzen Ablauf ohne Laufzeitfehler“ – vorher blieb so eine Warnung in einem grünen Lauf unbemerkt (so geschehen: ein Fehler aus der Bot-Runde, in 7 von 32 Läufen je einmal).
 - **Töne mit Richtung (20.12.):** Schüsse und Explosionen der anderen hängen an einem Punkt in der Welt (`W.ton(name, tempo, laut, ort, weit)` in `src/client/Waffe.luau`; alle Punkte sitzen an einem

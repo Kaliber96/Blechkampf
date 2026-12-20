@@ -94,6 +94,7 @@ local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {
 -- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
 -- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
 W.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
+local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true }
 W.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
 W.SCHILD_WEIT = 100 -- so weit hört man das Schild eines anderen zerspringen
 local tonKlotz: Part? = nil
@@ -182,7 +183,9 @@ function W.ton(name: string, tempo: number?, laut: number?, ort: Vector3?, weit:
 	k.Volume = math.clamp(l, 0, 3)
 	k.TimePosition = 0
 	k:Play()
-	local dauer = if schuss then 1.6 else 4
+	-- Wie lange zählt der Ton als „läuft“? Kurze Klicks (Treffer, Einschlag) nur kurz – sonst hielten sie den Zähler im Gefecht
+	-- dauernd über der Grenze, und genau dann fielen die fernen Schüsse weg.
+	local dauer = if schuss then 1.6 elseif KURZ[name] then 0.6 else 4
 	laufend += 1
 	task.delay(dauer, function() laufend -= 1 end)
 	return k
@@ -494,7 +497,7 @@ function W.explosion(pos: Vector3, radius: number)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0, 1) else 0.5
 	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9, pos, if radius >= 12 then 260 else 160) -- kommt hörbar aus seiner Richtung
-	W.kick += 0.05 * nah -- kein Ruck mehr für Explosionen, die zu weit weg sind, um sie zu hören
+	W.kick += 0.05 * nah -- Ruck nur bis 120 Studs (hören kann man Explosionen weiter: 160, Raketeneinschläge 260 Studs)
 end
 
 -- Trümmer, wenn ein Roboter zerstört wird

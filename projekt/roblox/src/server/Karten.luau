@@ -426,6 +426,14 @@ function K.erreichbar(x: number, z: number): boolean
 	return hauptgebiet(n)[c] == true
 end
 
+-- Wo endet der Weg zu diesem Ziel? Die Mitte des Zielfelds; steckt das Ziel in einem Hindernis, die Mitte des nächsten freien Felds daneben.
+function K.endpunkt(ziel: Vector3): Vector3?
+	local n = K.netz
+	if not n then return nil end
+	local c = feldNr(n, ziel)
+	return if c then feldMitte(n, c) else nil
+end
+
 -- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben.
 function K.feld(ziel: Vector3): any
 	local n = K.netz

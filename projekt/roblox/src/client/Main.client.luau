@@ -105,6 +105,7 @@ Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 end)
 local letzterTreffer = 0 -- Zeitpunkt der letzten Treffermeldung (Schrot: viele im selben Augenblick)
 local letzterKopf = false -- war in diesem Augenblick schon ein Kopftreffer dabei?
+local einschlagAb = 0 -- frühestens dann klingt der nächste Einschlag in der Nähe
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
 		for _, ende in e.nach do
@@ -118,15 +119,20 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
 		end
 		-- Einschlag in der Nähe (bis 40 Studs): Man hört, dass neben einem Kugeln einschlagen – auch bei Schalldämpfer.
-		-- Höchstens einer je Schuss (Schrot hat viele Enden): der nächste. Im dichten Gefecht (16 Töne zugleich) fällt er weg.
-		if cam and Waffe.tonZahl() < 16 then
+		-- Höchstens einer je Schuss (Schrot hat viele Enden): der nächste – und höchstens acht je Sekunde, egal wie viele schießen.
+		-- Trifft die Kugel einen selbst (Ende näher als 3 Studs), gibt es keinen: dafür ist der Schaden-Ton da.
+		local jetztE = os.clock()
+		if cam and jetztE >= einschlagAb then
 			local ort: Vector3? = nil
 			local nd = Waffe.EINSCHLAG_WEIT
 			for _, ende in e.nach do
 				local d = (cam.CFrame.Position - ende).Magnitude
 				if d < nd then ort, nd = ende, d end
 			end
-			if ort then Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT) end
+			if ort and nd > 3 then
+				einschlagAb = jetztE + 0.12
+				Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT)
+			end
 		end
 	elseif art == "kill" then
 		Gui.abschuss(e)

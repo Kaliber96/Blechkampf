@@ -4271,7 +4271,9 @@ function K.aufstellen(k: any, pos: Vector3)
 	end
 	k.ki.letztePos = nil
 	-- neues Leben: nichts vom alten Gefecht mitnehmen (sonst liefe ein Bot nach dem Wiederkommen erst zu der Stelle, an der er fiel)
-	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil
+	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.blickWer, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil, nil
+	k.ki.wp, k.ki.wpBis = nil, 0 -- auch der alte Wegpunkt (z. B. die Stelle des letzten Gefechts) gilt nach dem Wiederkommen nicht mehr
+	k.schutzWort = nil
 	if k.spieler then
 		k.spieler.Character = figur
 		figur.Parent = workspace
@@ -4363,10 +4365,13 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
 	if os.clock() < ziel.schutzBis then
 		-- Der Schütze sieht und hört, dass sein Treffer am Startschutz abprallt – sonst wirkt es, als zähle der Treffer grundlos nicht.
-		-- Höchstens zweimal je Sekunde und Ziel (Schrot und Dauerfeuer melden sonst jede Kugel).
+		-- Nur bei Kugeln (nicht bei Explosionen oder Kettenblitz, die man nicht auf ihn gezielt hat) und höchstens zweimal je Sekunde
+		-- für jeden Schützen (Schrot und Dauerfeuer melden sonst jede Kugel).
 		local jetzt0 = os.clock()
-		if von and von.spieler and K.feind(von, ziel) and not (o and o.neben) and jetzt0 >= (ziel.schutzWort or 0) then
-			ziel.schutzWort = jetzt0 + 0.5
+		local gemeldet: { [any]: number } = ziel.schutzWort or {}
+		ziel.schutzWort = gemeldet
+		if von and von.spieler and o and o.fx and K.feind(von, ziel) and jetzt0 >= (gemeldet[von] or 0) then
+			gemeldet[von] = jetzt0 + 0.5
 			local ort0 = pos or (ziel.wurzel and ziel.wurzel.Position)
 			if ort0 then Effekt:FireClient(von.spieler, "wort", { pos = ort0, t = "Geschützt", farbe = Color3.fromRGB(127, 231, 255), ton = "schild" }) end
 		end
@@ -4846,8 +4851,9 @@ local function botDenken(k: any)
 		if ki.ziel ~= ziel then
 			ki.ziel = ziel
 			ki.gesehen = jetzt
-			-- Wiedersehen kurz nach dem Abreißen der Sicht (bis 4 s): 2,5 s lang weiter auf den Gegner zu (Regel 1 unten)
-			if jetzt - (ki.blickWeg or -99) < 4 then ki.nachBis = jetzt + 2.5 end
+			-- Wiedersehen desselben Gegners kurz nach dem Abreißen der Sicht (bis 4 s): 2,5 s lang weiter auf ihn zu (Regel 1 unten).
+			-- Bei einem anderen Gegner gilt das nicht – auf den liefe der Bot sonst geradewegs zu.
+			ki.nachBis = if ki.blickWer == ziel and jetzt - (ki.blickWeg or -99) < 4 then jetzt + 2.5 else nil
 		end
 		ki.zuletzt = ziel.wurzel.Position
 		local hin = ziel.wurzel.Position - k.wurzel.Position
@@ -4894,7 +4900,11 @@ local function botDenken(k: any)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
 	else
 		-- eben noch gesehen: merken, wann die Sicht abriss (nicht, wenn der Gegner gefallen ist – dann gibt es nichts nachzulaufen)
-		if ki.ziel and ki.ziel.lebt then ki.blickWeg = jetzt end
+		if ki.ziel and ki.ziel.lebt then
+			ki.blickWeg, ki.blickWer = jetzt, ki.ziel
+		elseif ki.ziel then
+			ki.zuletzt, ki.blickWer, ki.nachBis = nil, nil, nil -- gefallen: auch nicht mehr zu seiner letzten Stelle laufen
+		end
 		ki.ziel = nil
 		local plan: any = K.botPlan(k)
 		if plan and plan.ziel then
@@ -4952,6 +4962,15 @@ local function botDenken(k: any)
 		-- Am Ziel des Vorhabens stehen bleiben statt darüber hinauszulaufen. Gemessen wird der Abstand zum Ziel selbst –
 		-- „flach“ zeigt um Hindernisse herum nur zum nächsten Abzweig, der kann gleich nebenan liegen (dann blieb der Bot mitten auf dem Weg stehen).
 		local zumZiel = Vector3.new(ki.wp.X - k.wurzel.Position.X, 0, ki.wp.Z - k.wurzel.Position.Z).Magnitude
+		if hatPlan and zumZiel >= 1.2 and zumZiel < 12 then
+			-- Steckt das Ziel in einem Hindernis, endet der Weg im freien Feld davor: Auch dort ist der Bot angekommen
+			-- (sonst lief er über die Feldmitte hinaus und zurück, immer wieder).
+			local ersatz = Karten.endpunkt(ki.wp)
+			if ersatz and Vector3.new(ersatz.X - ki.wp.X, 0, ersatz.Z - ki.wp.Z).Magnitude > 1.2
+				and Vector3.new(ersatz.X - k.wurzel.Position.X, 0, ersatz.Z - k.wurzel.Position.Z).Magnitude < 1.2 then
+				zumZiel = 0
+			end
+		end
 		if hatPlan and zumZiel < 1.2 then flach = Vector3.zero end
 		steuern(k, flach, flach.Magnitude)
 	end
@@ -5607,6 +5626,14 @@ function K.erreichbar(x: number, z: number): boolean
 	local c = feldNr(n, Vector3.new(x, 0, z))
 	if not c then return false end
 	return hauptgebiet(n)[c] == true
+end
+
+-- Wo endet der Weg zu diesem Ziel? Die Mitte des Zielfelds; steckt das Ziel in einem Hindernis, die Mitte des nächsten freien Felds daneben.
+function K.endpunkt(ziel: Vector3): Vector3?
+	local n = K.netz
+	if not n then return nil end
+	local c = feldNr(n, ziel)
+	return if c then feldMitte(n, c) else nil
 end
 
 -- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben.
@@ -8982,7 +9009,7 @@ local function botPlan(k: any): any
 			b.rolle = "cap"
 			b.rolleBis = jetzt + 25 + math.random() * 15
 		end
-		b.wp = nil
+		b.wp, b.wacheBis = nil, nil
 	end
 	-- Brandfeld: raus aus dem Feuer
 	for _, z in RK.feuer do
@@ -9034,6 +9061,7 @@ local function botPlan(k: any): any
 				b.wp = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 				if Karten.frei(b.wp.X, b.wp.Z, 2) then break end
 			end
+			b.wp = Karten.endpunkt(b.wp) or b.wp -- immer ein freies Feld (siehe Verteidiger)
 		end
 		return { wp = b.wp }
 	end
@@ -9060,12 +9088,25 @@ local function botPlan(k: any): any
 		return { wp = mitte }
 	end
 	-- Verteidiger: in der Nähe der eigenen Basis bleiben
-	if not b.wp or flach(b.wp, my.pos) > 520 * E or flach(b.wp, hier) < 6 then
+	-- Am Wachpunkt bleibt er kurz stehen (1,5–4 s) und sucht sich dann den nächsten. Früher würfelte er schon 6 Studs davor neu
+	-- und rannte ohne Pause kreuz und quer durch die Basis. Nach 12 s ohne Ankunft gibt er den Punkt auf.
+	if b.wp and not b.wacheBis and flach(b.wp, hier) < 2 then b.wacheBis = jetzt + 1.5 + math.random() * 2.5 end
+	-- Wird genau auf dem Wachpunkt etwas gebaut (Turm, Presse …), gilt er sofort nicht mehr.
+	local verbaut = false
+	if b.wp then
+		local e = Karten.endpunkt(b.wp)
+		verbaut = e ~= nil and flach(e, b.wp) > 1.2
+	end
+	if not b.wp or verbaut or flach(b.wp, my.pos) > 520 * E or jetzt > (b.wpEnde or 0) or (b.wacheBis ~= nil and jetzt > b.wacheBis) then
 		for _ = 1, 8 do
 			local a, r = my.f + (math.random() - 0.5) * 2.8, (200 + math.random() * 260) * E
 			b.wp = Vector3.new(my.pos.X + math.cos(a) * r, 0, my.pos.Z + math.sin(a) * r)
 			if Karten.frei(b.wp.X, b.wp.Z, 2) then break end
 		end
+		-- Immer ein freies Feld des Wegenetzes: Lag der Punkt in einem Hindernis, blieb der Bot am Feld davor stehen
+		-- und wartete für immer darauf, „nah genug“ zu sein.
+		b.wp = Karten.endpunkt(b.wp) or b.wp
+		b.wacheBis, b.wpEnde = nil, jetzt + 12
 	end
 	return { wp = b.wp }
 end
@@ -10501,10 +10542,7 @@ function G.eingabe(): string
 	return "tastatur"
 end
 G.figurZeit = 0 -- wann der Spieler zuletzt eine Figur hatte (Main.client setzt es jedes Bild)
--- Zweite Zeile unter dem Hinweis: wann es weitergeht
-local todZeile: TextLabel = neu("TextLabel", { Name = "TodZeile", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 86), Size = UDim2.fromOffset(400, 20),
-	Text = "", TextSize = 15, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5 }, hud)
-G.totText, G.totZeile = hinweis, todZeile
+G.totText = hinweis
 -- Main.client meldet den eigenen Abschuss: wer es war (nil = man selbst oder niemand), Kopfschuss, Sekunden bis zum Wiederkommen (nil = nächste Welle/Runde)
 local totWer, totKopf, totBis, totModus, totSeit = nil :: string?, false, nil :: number?, "", -99
 local totGezeigt = false
@@ -10519,27 +10557,26 @@ function G.tot()
 		if totGezeigt then
 			totGezeigt = false
 			setze(hinweis, "")
-			setze(todZeile, "")
 		end
 		return
 	end
 	if os.clock() - G.figurZeit > 12 then return end
 	G.leben(0, 1)
 	totGezeigt = true
-	local jetzt = os.clock()
-	if jetzt - totSeit > 12 then
-		-- keine frische Meldung zum Abschuss (z. B. gerade erst beigetreten): der alte, allgemeine Hinweis
+	-- Gehört die letzte Abschuss-Meldung zu diesem Tod? (Sie kommt im selben Augenblick wie das Verschwinden der Figur, höchstens ein paar Bilder davor.)
+	-- Sonst – z. B. gerade erst beigetreten – der allgemeine Hinweis. Die Regel hängt an figurZeit, das sich bis zur neuen Figur nicht ändert: kein Umkippen.
+	if totSeit < G.figurZeit - 1.5 then
 		setze(hinweis, "ZERSTÖRT – gleich geht es weiter")
-		setze(todZeile, "")
 		return
 	end
-	setze(hinweis, if totWer then "ZERSTÖRT von " .. totWer .. (if totKopf then " · Kopfschuss" else "") else "ZERSTÖRT")
-	local rest = if totBis then totBis - jetzt else nil
-	setze(todZeile, if rest and rest > 0.05 then "weiter in " .. math.ceil(rest)
-		elseif rest then "gleich geht es weiter"
-		elseif totModus == "zm" then "weiter mit der nächsten Welle"
-		elseif totModus == "kl" then "weiter in der nächsten Runde"
-		else "gleich geht es weiter")
+	-- Alles in einer Zeile (darunter liegt das Banner). Die Zahl springt erst um, wenn die Sekunde fast voll ist: Blitz (1,1 s) zeigt gleich „1“.
+	local rest = if totBis then totBis - os.clock() else nil
+	setze(hinweis, (if totWer then "ZERSTÖRT von " .. totWer .. (if totKopf then " · Kopfschuss" else "") else "ZERSTÖRT") .. " – "
+		.. (if rest and rest > 0.15 then "weiter in " .. math.ceil(rest - 0.15)
+			elseif rest then "gleich geht es weiter"
+			elseif totModus == "zm" then "weiter mit der nächsten Welle"
+			elseif totModus == "kl" then "weiter in der nächsten Runde"
+			else "gleich geht es weiter"))
 end
 
 local ladeStart = 0
@@ -10560,7 +10597,6 @@ function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zus
 	end
 	setze(waffenName, name .. (if zusatz then "   " .. zusatz else ""))
 	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else "")
-	if todZeile.Text ~= "" then todZeile.Text = "" end
 end
 
 -- Keine Waffe (Lobby, nach dem Match): Munitionskarte und Nachladebalken verschwinden
@@ -10572,7 +10608,6 @@ function G.keineWaffe()
 	muni.Text = ""
 	waffenName.Text = ""
 	hinweis.Text = ""
-	todZeile.Text = ""
 end
 
 -- Oben: Spielart, Uhr, Punkte
@@ -12331,6 +12366,7 @@ Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 end)
 local letzterTreffer = 0 -- Zeitpunkt der letzten Treffermeldung (Schrot: viele im selben Augenblick)
 local letzterKopf = false -- war in diesem Augenblick schon ein Kopftreffer dabei?
+local einschlagAb = 0 -- frühestens dann klingt der nächste Einschlag in der Nähe
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
 		for _, ende in e.nach do
@@ -12344,15 +12380,20 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
 		end
 		-- Einschlag in der Nähe (bis 40 Studs): Man hört, dass neben einem Kugeln einschlagen – auch bei Schalldämpfer.
-		-- Höchstens einer je Schuss (Schrot hat viele Enden): der nächste. Im dichten Gefecht (16 Töne zugleich) fällt er weg.
-		if cam and Waffe.tonZahl() < 16 then
+		-- Höchstens einer je Schuss (Schrot hat viele Enden): der nächste – und höchstens acht je Sekunde, egal wie viele schießen.
+		-- Trifft die Kugel einen selbst (Ende näher als 3 Studs), gibt es keinen: dafür ist der Schaden-Ton da.
+		local jetztE = os.clock()
+		if cam and jetztE >= einschlagAb then
 			local ort: Vector3? = nil
 			local nd = Waffe.EINSCHLAG_WEIT
 			for _, ende in e.nach do
 				local d = (cam.CFrame.Position - ende).Magnitude
 				if d < nd then ort, nd = ende, d end
 			end
-			if ort then Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT) end
+			if ort and nd > 3 then
+				einschlagAb = jetztE + 0.12
+				Waffe.ton("einschlag", 0.9 + math.random() * 0.2, 0.45, ort, Waffe.EINSCHLAG_WEIT)
+			end
 		end
 	elseif art == "kill" then
 		Gui.abschuss(e)
@@ -12903,6 +12944,7 @@ local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {
 -- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
 -- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
 W.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
+local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true }
 W.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
 W.SCHILD_WEIT = 100 -- so weit hört man das Schild eines anderen zerspringen
 local tonKlotz: Part? = nil
@@ -12991,7 +13033,9 @@ function W.ton(name: string, tempo: number?, laut: number?, ort: Vector3?, weit:
 	k.Volume = math.clamp(l, 0, 3)
 	k.TimePosition = 0
 	k:Play()
-	local dauer = if schuss then 1.6 else 4
+	-- Wie lange zählt der Ton als „läuft“? Kurze Klicks (Treffer, Einschlag) nur kurz – sonst hielten sie den Zähler im Gefecht
+	-- dauernd über der Grenze, und genau dann fielen die fernen Schüsse weg.
+	local dauer = if schuss then 1.6 elseif KURZ[name] then 0.6 else 4
 	laufend += 1
 	task.delay(dauer, function() laufend -= 1 end)
 	return k
@@ -13303,7 +13347,7 @@ function W.explosion(pos: Vector3, radius: number)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0, 1) else 0.5
 	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9, pos, if radius >= 12 then 260 else 160) -- kommt hörbar aus seiner Richtung
-	W.kick += 0.05 * nah -- kein Ruck mehr für Explosionen, die zu weit weg sind, um sie zu hören
+	W.kick += 0.05 * nah -- Ruck nur bis 120 Studs (hören kann man Explosionen weiter: 160, Raketeneinschläge 260 Studs)
 end
 
 -- Trümmer, wenn ein Roboter zerstört wird

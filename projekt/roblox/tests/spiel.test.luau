@@ -1000,6 +1000,7 @@ do
 		-- Einschlag: Schlägt die Kugel eines anderen nah ein (bis 40 Studs), klingt dort der Einschlag-Ton – weiter weg nicht, bei Schrot nur einer, auch mit Schalldämpfer
 		M.lauf(1.7)
 		local function einschlaege(nach: { any }, sil: boolean?): (number, boolean, string)
+			M.lauf(0.2) -- Einschläge sind gedrosselt (höchstens acht je Sekunde)
 			table.clear(M.gespielt)
 			Effekt.OnClientEvent:Fire("spur", { von = camPos + M.Vector3.new(-80, 0, 0), nach = nach, wi = 1, sil = sil })
 			local zahl, amOrtE, namenE = 0, false, {}
@@ -1024,6 +1025,29 @@ do
 		local z4, _, n4 = einschlaege({ nahOrt }, true)
 		pruefe("Einschlag: nah (9 Studs) klingt er von seiner Stelle, fern (55 Studs) nicht, bei Schrot nur einer, mit Schalldämpfer hört man nur ihn",
 			z1 == 1 and ort1E and z2 == 0 and z3 == 1 and z4 == 1 and n4 == "einschlag", z1 .. " / " .. z2 .. " / " .. z3 .. " / " .. z4 .. "  (" .. n1 .. " | " .. n2 .. " | " .. n4 .. ")")
+		-- Trifft die Kugel einen selbst, klingt kein Einschlag (dafür gibt es den Schaden-Ton); zehn Schüsse im selben Augenblick ergeben einen Einschlag;
+		-- und mitten im eigenen Dauerfeuer mit Treffern (viele Töne zugleich) hört man den Einschlag weiterhin
+		local z5 = einschlaege({ camPos + M.Vector3.new(0, -1, 1) })
+		M.lauf(0.2)
+		table.clear(M.gespielt)
+		for _ = 1, 10 do Effekt.OnClientEvent:Fire("spur", { von = camPos + M.Vector3.new(-80, 0, 0), nach = { nahOrt }, wi = 1, sil = true }) end
+		local z6 = 0
+		for _, g in M.gespielt do
+			if g.name == "einschlag" then z6 += 1 end
+		end
+		M.lauf(0.2)
+		for _ = 1, 3 do
+			for _ = 1, 7 do
+				WaffeC.schussTon(4, 0.5)
+				WaffeC.ton("treffer", 1, 0.45)
+			end
+			M.lauf(0.33)
+		end
+		local toeneImFeuer = WaffeC.tonZahl()
+		local z7 = einschlaege({ nahOrt }, true)
+		pruefe("Einschlag: nicht bei Treffern auf einen selbst, zehn im selben Augenblick klingen wie einer, im eigenen Dauerfeuer bleibt er hörbar",
+			z5 == 0 and z6 == 1 and z7 == 1 and toeneImFeuer >= 16, z5 .. " / " .. z6 .. " / " .. z7 .. ", dabei liefen " .. toeneImFeuer .. " Töne")
+		M.lauf(1.7)
 	end
 	-- Schild-Ton: Ein zerspringendes Schild klingt von seiner Stelle (nah ja, außer Hörweite nein), der eigene Treffer am Startschutz überall; andere Töne löst die Meldung nie aus
 	do
@@ -1075,7 +1099,7 @@ do
 	pruefe("Sprache: nur an Wortgrenzen (kein Ersetzen mitten im Wort), Namen bleiben", u("Öffnener") == "Öffnener" and u("xÖffnen") == "xÖffnen" and u("Tester") == "Tester" and u("") == "", u("Öffnener") .. " | " .. u("xÖffnen"))
 	pruefe("Sprache: längste Wendung gewinnt", u("Zu wenig Coins (500 nötig).") == "Not enough coins (500 needed).", u("Zu wenig Coins (500 nötig)."))
 	pruefe("Sprache: Hinweis nach dem eigenen Abschuss ist englisch, der Name bleibt",
-		u("ZERSTÖRT von Rosti · Kopfschuss") == "DESTROYED by Rosti · headshot" and u("weiter in 3") == "back in 3" and u("weiter in der nächsten Runde") == "back in the next round"
+		u("ZERSTÖRT von Rosti · Kopfschuss – weiter in 3") == "DESTROYED by Rosti · headshot – back in 3" and u("ZERSTÖRT – weiter in 1") == "DESTROYED – back in 1" and u("weiter in der nächsten Runde") == "back in the next round"
 			and u("weiter mit der nächsten Welle") == "back with the next wave" and u("gleich geht es weiter") == "back in a moment" and u("ZERSTÖRT – gleich geht es weiter") == "DESTROYED – back in a moment",
 		u("ZERSTÖRT von Rosti · Kopfschuss") .. " | " .. u("weiter in 3") .. " | " .. u("weiter in der nächsten Runde") .. " | " .. u("weiter mit der nächsten Welle"))
 	local luecken = {}
@@ -1156,7 +1180,7 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 14 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 60 s Pause", M.jetzt() - zeit0, M.jetzt()))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 60 s Pause", M.jetzt() - zeit0, M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "fr" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
@@ -1861,23 +1885,24 @@ local function raketen(k: any): boolean
 	pruefe("Abschuss: 50 Schrott für den Gegner", feind.schrott >= 2000 - 150 + 50 and feind.schrott <= 2000 - 150 + 50 + 110, feind.schrott)
 	-- Nach dem eigenen Abschuss: wer es war und ein Countdown, der mit dem Wiederkommen des Servers übereinstimmt (Raketenkrieg: 5 s)
 	M.lauf(0.5)
-	local tod1, zeile1 = Gui.totText.Text, Gui.totZeile.Text
+	local tod1 = Gui.totText.Text
 	-- Endet das Match, während man zerstört ist, verschwindet der Hinweis (kein stehender Countdown im Ergebnis-Bild)
 	local standJetzt: any = Gui.stand
 	local phaseJetzt = standJetzt.phase
 	standJetzt.phase = "ende"
 	Gui.tot()
-	local leerNachEnde = Gui.totText.Text == "" and Gui.totZeile.Text == ""
+	local leerNachEnde = Gui.totText.Text == ""
 	standJetzt.phase = phaseJetzt
 	M.lauf(2)
-	local zeile2 = Gui.totZeile.Text
+	local tod2 = Gui.totText.Text
 	M.lauf(2)
 	local nochTot = not k.lebt
-	local zeile3 = Gui.totZeile.Text
+	local tod3 = Gui.totText.Text
 	M.lauf(1)
 	pruefe("Nach dem eigenen Abschuss: Anzeige nennt den Gegner und zählt 5 … 3 … 1 herunter; mit der neuen Figur ist sie weg",
-		tod1 == "ZERSTÖRT von " .. tostring(feind.name) and zeile1 == "weiter in 5" and zeile2 == "weiter in 3" and zeile3 == "weiter in 1" and k.lebt and Gui.totZeile.Text == "" and string.find(Gui.totText.Text, "ZERSTÖRT", 1, true) == nil,
-		tod1 .. " | " .. zeile1 .. " | " .. zeile2 .. " | " .. zeile3 .. " | danach: '" .. Gui.totText.Text .. "' / '" .. Gui.totZeile.Text .. "'")
+		tod1 == "ZERSTÖRT von " .. tostring(feind.name) .. " – weiter in 5" and tod2 == "ZERSTÖRT von " .. tostring(feind.name) .. " – weiter in 3"
+			and tod3 == "ZERSTÖRT von " .. tostring(feind.name) .. " – weiter in 1" and k.lebt and string.find(Gui.totText.Text, "ZERSTÖRT", 1, true) == nil,
+		tod1 .. " | " .. tod2 .. " | " .. tod3 .. " | danach: '" .. Gui.totText.Text .. "'")
 	pruefe("Nach dem eigenen Abschuss: Endet das Match währenddessen, ist der Hinweis weg", leerNachEnde)
 	-- „in der eigenen Basis“ heißt: an einem der Startplätze der eigenen Seite (höchstens 1,5 Studs je Richtung daneben, dazu etwas Luft)
 	local zumPlatz = 1e9
@@ -2041,16 +2066,17 @@ local function gefuehl(k: any)
 		feind.schutzBis, feind.schutzWort = M.jetzt() + 5, nil
 		local ortF = feind.wurzel.Position
 		local acht = schildToene(function()
-			for _ = 1, 8 do Kampf.schaden(feind, 10, k, false, ortF) end
+			for _ = 1, 8 do Kampf.schaden(feind, 10, k, false, ortF, { fx = true }) end
 		end)
 		M.lauf(0.6)
 		feind.schutzBis = M.jetzt() + 5
-		local spaeter = schildToene(function() Kampf.schaden(feind, 10, k, false, ortF) end)
+		local spaeter = schildToene(function() Kampf.schaden(feind, 10, k, false, ortF, { fx = true }) end)
 		M.lauf(0.6)
 		feind.schutzBis = M.jetzt() + 5
 		local fremd = schildToene(function()
-			if andererBot then Kampf.schaden(feind, 10, andererBot, false, ortF) end
+			if andererBot then Kampf.schaden(feind, 10, andererBot, false, ortF, { fx = true }) end
 			Kampf.schaden(feind, 10, k, false, ortF, { neben = true })
+			Kampf.schaden(feind, 10, k, false, ortF) -- Explosion oder Kettenblitz: nicht gezielt, keine Meldung
 		end)
 		pruefe("Startschutz: Treffer auf einen geschützten Gegner – kein Schaden, der Schütze sieht und hört es einmal (nicht je Kugel), fremde Schüsse melden nichts",
 			feind.hp == hpF and acht == 1 and spaeter == 1 and fremd == 0, "Leben " .. feind.hp .. "/" .. hpF .. ", Töne " .. acht .. " / " .. spaeter .. " / " .. fremd .. (if andererBot then "" else " (kein zweiter Bot)"))
@@ -2464,6 +2490,8 @@ local festMerk: { [any]: any } = {}
 local festFaelle, laufSekunden = 0, 0
 local stehMerk: { [any]: any } = {}
 local stehFaelle = 0
+local wacheImBlock, wacheGesehen, wacheStand = 0, 0, 0
+local wacheMerk: { [any]: any } = {}
 local FEST_ZEIGEN = true
 local function festPruefen()
 	for _, f in Kampf.liste do
@@ -2512,6 +2540,25 @@ local function festPruefen()
 				end
 			end
 			if will then laufSekunden += 2 end
+			-- Raketenkrieg: Der Wachpunkt eines Verteidigers liegt immer auf freiem Boden (sonst bleibt er davor für immer stehen)
+			-- (gezählt wird nur, wer gerade wirklich zu seinem Wachpunkt unterwegs ist – nicht, wer kämpft, Schrott holt oder einkauft)
+			if f.bot and f.rk and f.rk.rolle == "def" and f.rk.wp and Kampf.laeuft and not f.ki.ziel and f.ki.wp == f.rk.wp then
+				wacheGesehen += 1
+				-- (Wird gerade auf dem Punkt gebaut, darf er einen Augenblick lang verbaut sein: Es zählt erst, wenn derselbe Punkt beim nächsten Nachsehen noch gilt.)
+				local e = Karten.endpunkt(f.rk.wp)
+				if not e or M.Vector3.new(e.X - f.rk.wp.X, 0, e.Z - f.rk.wp.Z).Magnitude > 1.2 then
+					if wacheMerk[f] == f.rk.wp then
+						wacheImBlock += 1
+						print(string.format("      Wachpunkt im Hindernis: Bot bei %.1f / %.1f, Punkt %.1f / %.1f", f.wurzel.Position.X, f.wurzel.Position.Z, f.rk.wp.X, f.rk.wp.Z))
+					end
+					wacheMerk[f] = f.rk.wp
+				else
+					wacheMerk[f] = nil
+				end
+				if not will then wacheStand += 1 end
+			else
+				wacheMerk[f] = nil
+			end
 			-- Stehen ohne Grund: ein Bot ohne Gegner im Blick, der nicht schießt und nicht betäubt ist, bleibt stehen, obwohl sein Wegpunkt
 			-- noch mehr als 4 Studs entfernt ist (z. B. „am Ziel“ gemeldet, obwohl erst der nächste Abzweig erreicht war)
 			if f.bot and Kampf.laeuft then
@@ -2805,7 +2852,10 @@ for _ = 1, 20 do
 	schadenSumme += if kk then kk.d else 0
 	pruefe("Match endet von selbst", standLetzt.phase == "ende", standLetzt.phase)
 	-- Gewertet wird wie im Browser-Spiel erst ab 60 s Spielzeit mit Beteiligung (ohne Wände enden Matches hier manchmal früher)
-	local mitgemacht = kk ~= nil and (kk.k > 0 or kk.d >= 100 or (echt == "zm" and (standLetzt.runde or 0) > 1))
+	-- (im Raketenkrieg zählt auch ein Ziel der Spielart: Rakete gestartet oder abgefangen, Bauwerk zerstört, 50 Schaden am Kern –
+	-- sonst wurde diese Prüfung rot, wenn der Spieler dort ohne Abschuss und mit wenig Schaden blieb)
+	local rkZiel = kk ~= nil and echt == "rk" and ((kk.rkGestartet or 0) + (kk.rkAbgefangen or 0) + (kk.rkBauten or 0) > 0 or (kk.rkSchaden or 0) >= 50)
+	local mitgemacht = kk ~= nil and (kk.k > 0 or kk.d >= 100 or rkZiel or (echt == "zm" and (standLetzt.runde or 0) > 1))
 	local soll = if not mitgemacht or dauer < 58 then 0 elseif dauer > 64 then 1 else nil
 	pruefe("Ergebnis: XP passen zur Leistung", (p.xp > xpVor) == (kk ~= nil and (kk.k > 0 or kk.d >= 6 or (echt == "zm" and (standLetzt.runde or 0) > 1))), "+" .. (p.xp - xpVor) .. " XP")
 	pruefe("Match zählt nur ab 60 s mit Beteiligung", soll == nil or p.st.matches == matchesVor + soll, "Dauer " .. math.floor(dauer) .. " s, gezählt: " .. (p.st.matches - matchesVor))
@@ -2832,6 +2882,8 @@ do
 	pruefe("Ton: jedes Match endet mit Sieg- oder Niederlagen-Ton", (zahl.sieg or 0) + (zahl.niederlage or 0) >= matches, (zahl.sieg or 0) .. " Siege, " .. (zahl.niederlage or 0) .. " Niederlagen in " .. matches .. " Matches")
 end
 pruefe("Spieler trifft und erzielt Abschüsse (Schaden kommt beim Server an)", abschuesse > 0 and schadenSumme > 0, abschuesse .. " Abschüsse, " .. math.floor(schadenSumme) .. " Schaden")
+pruefe("Raketenkrieg: Wachpunkte der Verteidiger liegen auf freiem Boden (auch wenn dort gebaut wird, höchstens einen Augenblick lang nicht), und dort halten sie auch einmal an", wacheImBlock == 0 and (wacheGesehen < 40 or wacheStand > 0),
+	wacheImBlock .. " von " .. wacheGesehen .. " dauerhaft im Hindernis, " .. wacheStand .. "-mal stehend gesehen")
 pruefe("Bots bleiben nicht grundlos stehen (kein Gegner im Blick, Wegpunkt noch weit, 4 s auf der Stelle)", stehFaelle == 0, stehFaelle .. " Fälle")
 pruefe("Bots und Zombies hängen kaum fest (höchstens 1 Fall je 100 Lauf-Sekunden)", festFaelle <= math.max(2, laufSekunden / 100), festFaelle .. " Fälle in " .. laufSekunden .. " Lauf-Sekunden")
 

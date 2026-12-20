@@ -184,10 +184,7 @@ function G.eingabe(): string
 	return "tastatur"
 end
 G.figurZeit = 0 -- wann der Spieler zuletzt eine Figur hatte (Main.client setzt es jedes Bild)
--- Zweite Zeile unter dem Hinweis: wann es weitergeht
-local todZeile: TextLabel = neu("TextLabel", { Name = "TodZeile", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 86), Size = UDim2.fromOffset(400, 20),
-	Text = "", TextSize = 15, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5 }, hud)
-G.totText, G.totZeile = hinweis, todZeile
+G.totText = hinweis
 -- Main.client meldet den eigenen Abschuss: wer es war (nil = man selbst oder niemand), Kopfschuss, Sekunden bis zum Wiederkommen (nil = nächste Welle/Runde)
 local totWer, totKopf, totBis, totModus, totSeit = nil :: string?, false, nil :: number?, "", -99
 local totGezeigt = false
@@ -202,27 +199,26 @@ function G.tot()
 		if totGezeigt then
 			totGezeigt = false
 			setze(hinweis, "")
-			setze(todZeile, "")
 		end
 		return
 	end
 	if os.clock() - G.figurZeit > 12 then return end
 	G.leben(0, 1)
 	totGezeigt = true
-	local jetzt = os.clock()
-	if jetzt - totSeit > 12 then
-		-- keine frische Meldung zum Abschuss (z. B. gerade erst beigetreten): der alte, allgemeine Hinweis
+	-- Gehört die letzte Abschuss-Meldung zu diesem Tod? (Sie kommt im selben Augenblick wie das Verschwinden der Figur, höchstens ein paar Bilder davor.)
+	-- Sonst – z. B. gerade erst beigetreten – der allgemeine Hinweis. Die Regel hängt an figurZeit, das sich bis zur neuen Figur nicht ändert: kein Umkippen.
+	if totSeit < G.figurZeit - 1.5 then
 		setze(hinweis, "ZERSTÖRT – gleich geht es weiter")
-		setze(todZeile, "")
 		return
 	end
-	setze(hinweis, if totWer then "ZERSTÖRT von " .. totWer .. (if totKopf then " · Kopfschuss" else "") else "ZERSTÖRT")
-	local rest = if totBis then totBis - jetzt else nil
-	setze(todZeile, if rest and rest > 0.05 then "weiter in " .. math.ceil(rest)
-		elseif rest then "gleich geht es weiter"
-		elseif totModus == "zm" then "weiter mit der nächsten Welle"
-		elseif totModus == "kl" then "weiter in der nächsten Runde"
-		else "gleich geht es weiter")
+	-- Alles in einer Zeile (darunter liegt das Banner). Die Zahl springt erst um, wenn die Sekunde fast voll ist: Blitz (1,1 s) zeigt gleich „1“.
+	local rest = if totBis then totBis - os.clock() else nil
+	setze(hinweis, (if totWer then "ZERSTÖRT von " .. totWer .. (if totKopf then " · Kopfschuss" else "") else "ZERSTÖRT") .. " – "
+		.. (if rest and rest > 0.15 then "weiter in " .. math.ceil(rest - 0.15)
+			elseif rest then "gleich geht es weiter"
+			elseif totModus == "zm" then "weiter mit der nächsten Welle"
+			elseif totModus == "kl" then "weiter in der nächsten Runde"
+			else "gleich geht es weiter"))
 end
 
 local ladeStart = 0
@@ -243,7 +239,6 @@ function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zus
 	end
 	setze(waffenName, name .. (if zusatz then "   " .. zusatz else ""))
 	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else "")
-	if todZeile.Text ~= "" then todZeile.Text = "" end
 end
 
 -- Keine Waffe (Lobby, nach dem Match): Munitionskarte und Nachladebalken verschwinden
@@ -255,7 +250,6 @@ function G.keineWaffe()
 	muni.Text = ""
 	waffenName.Text = ""
 	hinweis.Text = ""
-	todZeile.Text = ""
 end
 
 -- Oben: Spielart, Uhr, Punkte

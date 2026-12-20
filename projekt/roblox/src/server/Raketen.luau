@@ -728,7 +728,7 @@ local function botPlan(k: any): any
 			b.rolle = "cap"
 			b.rolleBis = jetzt + 25 + math.random() * 15
 		end
-		b.wp = nil
+		b.wp, b.wacheBis = nil, nil
 	end
 	-- Brandfeld: raus aus dem Feuer
 	for _, z in RK.feuer do
@@ -780,6 +780,7 @@ local function botPlan(k: any): any
 				b.wp = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 				if Karten.frei(b.wp.X, b.wp.Z, 2) then break end
 			end
+			b.wp = Karten.endpunkt(b.wp) or b.wp -- immer ein freies Feld (siehe Verteidiger)
 		end
 		return { wp = b.wp }
 	end
@@ -806,12 +807,25 @@ local function botPlan(k: any): any
 		return { wp = mitte }
 	end
 	-- Verteidiger: in der Nähe der eigenen Basis bleiben
-	if not b.wp or flach(b.wp, my.pos) > 520 * E or flach(b.wp, hier) < 6 then
+	-- Am Wachpunkt bleibt er kurz stehen (1,5–4 s) und sucht sich dann den nächsten. Früher würfelte er schon 6 Studs davor neu
+	-- und rannte ohne Pause kreuz und quer durch die Basis. Nach 12 s ohne Ankunft gibt er den Punkt auf.
+	if b.wp and not b.wacheBis and flach(b.wp, hier) < 2 then b.wacheBis = jetzt + 1.5 + math.random() * 2.5 end
+	-- Wird genau auf dem Wachpunkt etwas gebaut (Turm, Presse …), gilt er sofort nicht mehr.
+	local verbaut = false
+	if b.wp then
+		local e = Karten.endpunkt(b.wp)
+		verbaut = e ~= nil and flach(e, b.wp) > 1.2
+	end
+	if not b.wp or verbaut or flach(b.wp, my.pos) > 520 * E or jetzt > (b.wpEnde or 0) or (b.wacheBis ~= nil and jetzt > b.wacheBis) then
 		for _ = 1, 8 do
 			local a, r = my.f + (math.random() - 0.5) * 2.8, (200 + math.random() * 260) * E
 			b.wp = Vector3.new(my.pos.X + math.cos(a) * r, 0, my.pos.Z + math.sin(a) * r)
 			if Karten.frei(b.wp.X, b.wp.Z, 2) then break end
 		end
+		-- Immer ein freies Feld des Wegenetzes: Lag der Punkt in einem Hindernis, blieb der Bot am Feld davor stehen
+		-- und wartete für immer darauf, „nah genug“ zu sein.
+		b.wp = Karten.endpunkt(b.wp) or b.wp
+		b.wacheBis, b.wpEnde = nil, jetzt + 12
 	end
 	return { wp = b.wp }
 end

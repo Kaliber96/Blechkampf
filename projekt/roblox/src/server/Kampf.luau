@@ -239,7 +239,9 @@ function K.aufstellen(k: any, pos: Vector3)
 	end
 	k.ki.letztePos = nil
 	-- neues Leben: nichts vom alten Gefecht mitnehmen (sonst liefe ein Bot nach dem Wiederkommen erst zu der Stelle, an der er fiel)
-	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil
+	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.blickWer, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil, nil
+	k.ki.wp, k.ki.wpBis = nil, 0 -- auch der alte Wegpunkt (z. B. die Stelle des letzten Gefechts) gilt nach dem Wiederkommen nicht mehr
+	k.schutzWort = nil
 	if k.spieler then
 		k.spieler.Character = figur
 		figur.Parent = workspace
@@ -331,10 +333,13 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
 	if os.clock() < ziel.schutzBis then
 		-- Der Schütze sieht und hört, dass sein Treffer am Startschutz abprallt – sonst wirkt es, als zähle der Treffer grundlos nicht.
-		-- Höchstens zweimal je Sekunde und Ziel (Schrot und Dauerfeuer melden sonst jede Kugel).
+		-- Nur bei Kugeln (nicht bei Explosionen oder Kettenblitz, die man nicht auf ihn gezielt hat) und höchstens zweimal je Sekunde
+		-- für jeden Schützen (Schrot und Dauerfeuer melden sonst jede Kugel).
 		local jetzt0 = os.clock()
-		if von and von.spieler and K.feind(von, ziel) and not (o and o.neben) and jetzt0 >= (ziel.schutzWort or 0) then
-			ziel.schutzWort = jetzt0 + 0.5
+		local gemeldet: { [any]: number } = ziel.schutzWort or {}
+		ziel.schutzWort = gemeldet
+		if von and von.spieler and o and o.fx and K.feind(von, ziel) and jetzt0 >= (gemeldet[von] or 0) then
+			gemeldet[von] = jetzt0 + 0.5
 			local ort0 = pos or (ziel.wurzel and ziel.wurzel.Position)
 			if ort0 then Effekt:FireClient(von.spieler, "wort", { pos = ort0, t = "Geschützt", farbe = Color3.fromRGB(127, 231, 255), ton = "schild" }) end
 		end
@@ -814,8 +819,9 @@ local function botDenken(k: any)
 		if ki.ziel ~= ziel then
 			ki.ziel = ziel
 			ki.gesehen = jetzt
-			-- Wiedersehen kurz nach dem Abreißen der Sicht (bis 4 s): 2,5 s lang weiter auf den Gegner zu (Regel 1 unten)
-			if jetzt - (ki.blickWeg or -99) < 4 then ki.nachBis = jetzt + 2.5 end
+			-- Wiedersehen desselben Gegners kurz nach dem Abreißen der Sicht (bis 4 s): 2,5 s lang weiter auf ihn zu (Regel 1 unten).
+			-- Bei einem anderen Gegner gilt das nicht – auf den liefe der Bot sonst geradewegs zu.
+			ki.nachBis = if ki.blickWer == ziel and jetzt - (ki.blickWeg or -99) < 4 then jetzt + 2.5 else nil
 		end
 		ki.zuletzt = ziel.wurzel.Position
 		local hin = ziel.wurzel.Position - k.wurzel.Position
@@ -862,7 +868,11 @@ local function botDenken(k: any)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
 	else
 		-- eben noch gesehen: merken, wann die Sicht abriss (nicht, wenn der Gegner gefallen ist – dann gibt es nichts nachzulaufen)
-		if ki.ziel and ki.ziel.lebt then ki.blickWeg = jetzt end
+		if ki.ziel and ki.ziel.lebt then
+			ki.blickWeg, ki.blickWer = jetzt, ki.ziel
+		elseif ki.ziel then
+			ki.zuletzt, ki.blickWer, ki.nachBis = nil, nil, nil -- gefallen: auch nicht mehr zu seiner letzten Stelle laufen
+		end
 		ki.ziel = nil
 		local plan: any = K.botPlan(k)
 		if plan and plan.ziel then
@@ -920,6 +930,15 @@ local function botDenken(k: any)
 		-- Am Ziel des Vorhabens stehen bleiben statt darüber hinauszulaufen. Gemessen wird der Abstand zum Ziel selbst –
 		-- „flach“ zeigt um Hindernisse herum nur zum nächsten Abzweig, der kann gleich nebenan liegen (dann blieb der Bot mitten auf dem Weg stehen).
 		local zumZiel = Vector3.new(ki.wp.X - k.wurzel.Position.X, 0, ki.wp.Z - k.wurzel.Position.Z).Magnitude
+		if hatPlan and zumZiel >= 1.2 and zumZiel < 12 then
+			-- Steckt das Ziel in einem Hindernis, endet der Weg im freien Feld davor: Auch dort ist der Bot angekommen
+			-- (sonst lief er über die Feldmitte hinaus und zurück, immer wieder).
+			local ersatz = Karten.endpunkt(ki.wp)
+			if ersatz and Vector3.new(ersatz.X - ki.wp.X, 0, ersatz.Z - ki.wp.Z).Magnitude > 1.2
+				and Vector3.new(ersatz.X - k.wurzel.Position.X, 0, ersatz.Z - k.wurzel.Position.Z).Magnitude < 1.2 then
+				zumZiel = 0
+			end
+		end
 		if hatPlan and zumZiel < 1.2 then flach = Vector3.zero end
 		steuern(k, flach, flach.Magnitude)
 	end
