@@ -2955,7 +2955,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 625 Einträge aus Blechduell.html (I18N_EN), 291 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 625 Einträge aus Blechduell.html (I18N_EN), 292 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3474,6 +3474,7 @@ M.EN = {
 	["Morgen gratis: "] = "Free tomorrow: ",
 	["Münz-Sack"] = "Coin Sack",
 	["Münzen"] = "Coins",
+	["NOCH 1 MINUTE"] = "1 MINUTE LEFT",
 	["NUR HEUTE"] = "TODAY ONLY",
 	["NUTZEN"] = "USE",
 	["NUTZEN: Heilen – "] = "USE: Heal – ",
@@ -12043,12 +12044,25 @@ local function liveAktualisieren(s: any)
 	end
 end
 
+-- Schlussminute: Was ist beim neuen Stand zu melden? "minute" (einmal, wenn die Uhr unter 1:00 fällt), "tick" (jede der letzten
+-- 10 Sekunden) oder nichts. Nicht bei Zombies (keine Uhr) und nicht in Klassik (dort läuft die Uhr je Runde, nicht fürs Match).
+function G.schluss(vor: any, s: any): string?
+	if type(s) ~= "table" or type(vor) ~= "table" or s.phase ~= "spiel" or vor.phase ~= "spiel" or s.ohneUhr or s.modus == "kl" then return nil end
+	local a, b = tonumber(vor.rest), tonumber(s.rest)
+	if not a or not b or b >= a then return nil end
+	if a > 60 and b <= 60 and b > 50 then return "minute" end
+	if b <= 10 and b >= 1 then return "tick" end
+	return nil
+end
+G.uhrText = obenUhr
 local letztePhase = ""
 function G.standNeu(s: any)
 	local vorher = G.stand
 	G.stand = s
 	-- Anzeige oben
 	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "" else zeit(s.rest)) else ""
+	-- die letzten 10 Sekunden: Uhr in Rot
+	obenUhr.TextColor3 = if s.phase == "spiel" and not s.ohneUhr and type(s.rest) == "number" and s.rest <= 10 then ROT else WEISS
 	G.klWahl(if s.phase == "spiel" then s.klWahl else nil, s.rest)
 	eigene.Text = ""
 	if s.modus == "kl" and s.phase == "spiel" and s.ups then
@@ -12450,6 +12464,14 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 			Gui.racheMerken(nil, nil) -- Rache gilt nur im selben Match (Bots heißen im nächsten wieder gleich)
 		end
 		if s.ergebnis and not (vor and vor.ergebnis) then Waffe.ton(if s.ergebnis.sieg then "sieg" else "niederlage", 1, 0.6) end
+		-- Schlussminute: einmal „NOCH 1 MINUTE“, in den letzten 10 Sekunden tickt die Uhr
+		local schluss = Gui.schluss(vor, s)
+		if schluss == "minute" then
+			Gui.banner("NOCH 1 MINUTE", Color3.fromRGB(255, 176, 64))
+			Waffe.ton("zaehler", 0.8, 0.5)
+		elseif schluss == "tick" then
+			Waffe.ton("zaehler", 1.3, 0.4)
+		end
 	end
 	Gui.standNeu(s)
 end)

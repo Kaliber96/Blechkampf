@@ -78,6 +78,14 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 			Gui.racheMerken(nil, nil) -- Rache gilt nur im selben Match (Bots heißen im nächsten wieder gleich)
 		end
 		if s.ergebnis and not (vor and vor.ergebnis) then Waffe.ton(if s.ergebnis.sieg then "sieg" else "niederlage", 1, 0.6) end
+		-- Schlussminute: einmal „NOCH 1 MINUTE“, in den letzten 10 Sekunden tickt die Uhr
+		local schluss = Gui.schluss(vor, s)
+		if schluss == "minute" then
+			Gui.banner("NOCH 1 MINUTE", Color3.fromRGB(255, 176, 64))
+			Waffe.ton("zaehler", 0.8, 0.5)
+		elseif schluss == "tick" then
+			Waffe.ton("zaehler", 1.3, 0.4)
+		end
 	end
 	Gui.standNeu(s)
 end)

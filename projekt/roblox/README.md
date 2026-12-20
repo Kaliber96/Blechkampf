@@ -294,6 +294,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Bots vergessen einen gefallenen Gegner auch dann, wenn sie gerade einen anderen im Blick haben, und laufen nicht mehr zu seiner letzten Stelle. Die Lebensanzeige rechnet nicht mehr in
   jedem Bild neu, solange man zerstört ist. Kommentare zu `fx` und `nah` berichtigt. Nicht geändert: Wer nur den Treffer landet, der den Phönix auslöst, bekommt keine Vorlage; ist der
   Besitzer eines Turms gegangen, zählt dessen Treffer für einen Teamkollegen; Funkturm-Bots würfeln auf langem Anmarsch alle 12 s einen neuen Punkt im selben Ring (kleiner Schlenker).
+- **Schlussminute (20.12.):** Fällt die Uhr des Matches unter 1:00, steht einmal „NOCH 1 MINUTE“ im Banner (mit Ton); in den letzten 10 Sekunden tickt es einmal je Sekunde und die Uhr
+  oben wird rot (`G.schluss` in `Gui.luau`, aufgerufen in `Main.client.luau`). Nicht bei Zombies (keine Uhr) und nicht in Klassik (dort läuft die Uhr je Runde).
 - **Serien außerhalb von Blitz (20.12.):** Nach 3, 5, 8 und 12 Abschüssen ohne eigenen Tod steht „SERIE ×N – <Name> zerstört“ im Banner, der Abschuss-Ton klingt etwas heller. Wer einen
   Gegner erwischt, der selbst mindestens 3 in Folge hatte, liest „SERIE BEENDET – <Name> zerstört“ (das Abschuss-Ereignis trägt dafür `ende`). Rache geht vor, Zombies zählen nicht,
   Blitz behält seine eigenen Meldungen. Keine Punkte, keine Coins.

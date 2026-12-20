@@ -1617,12 +1617,25 @@ local function liveAktualisieren(s: any)
 	end
 end
 
+-- Schlussminute: Was ist beim neuen Stand zu melden? "minute" (einmal, wenn die Uhr unter 1:00 fällt), "tick" (jede der letzten
+-- 10 Sekunden) oder nichts. Nicht bei Zombies (keine Uhr) und nicht in Klassik (dort läuft die Uhr je Runde, nicht fürs Match).
+function G.schluss(vor: any, s: any): string?
+	if type(s) ~= "table" or type(vor) ~= "table" or s.phase ~= "spiel" or vor.phase ~= "spiel" or s.ohneUhr or s.modus == "kl" then return nil end
+	local a, b = tonumber(vor.rest), tonumber(s.rest)
+	if not a or not b or b >= a then return nil end
+	if a > 60 and b <= 60 and b > 50 then return "minute" end
+	if b <= 10 and b >= 1 then return "tick" end
+	return nil
+end
+G.uhrText = obenUhr
 local letztePhase = ""
 function G.standNeu(s: any)
 	local vorher = G.stand
 	G.stand = s
 	-- Anzeige oben
 	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "" else zeit(s.rest)) else ""
+	-- die letzten 10 Sekunden: Uhr in Rot
+	obenUhr.TextColor3 = if s.phase == "spiel" and not s.ohneUhr and type(s.rest) == "number" and s.rest <= 10 then ROT else WEISS
 	G.klWahl(if s.phase == "spiel" then s.klWahl else nil, s.rest)
 	eigene.Text = ""
 	if s.modus == "kl" and s.phase == "spiel" and s.ups then

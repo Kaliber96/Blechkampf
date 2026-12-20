@@ -1113,6 +1113,7 @@ do
 		u("ZERSTÖRT von Rosti · Kopfschuss – weiter in 3") == "DESTROYED by Rosti · headshot – back in 3" and u("ZERSTÖRT – weiter in 1") == "DESTROYED – back in 1" and u("weiter in der nächsten Runde") == "back in the next round"
 			and u("weiter mit der nächsten Welle") == "back with the next wave" and u("gleich geht es weiter") == "back in a moment" and u("ZERSTÖRT – gleich geht es weiter") == "DESTROYED – back in a moment",
 		u("ZERSTÖRT von Rosti · Kopfschuss") .. " | " .. u("weiter in 3") .. " | " .. u("weiter in der nächsten Runde") .. " | " .. u("weiter mit der nächsten Welle"))
+	pruefe("Sprache: „NOCH 1 MINUTE“ ist englisch", u("NOCH 1 MINUTE") == "1 MINUTE LEFT", u("NOCH 1 MINUTE"))
 	pruefe("Sprache: Serien im Banner sind englisch, Name und Zahl bleiben", u("SERIE ×5 – Rosti zerstört") == "STREAK ×5 – Rosti destroyed" and u("SERIE BEENDET – Rosti zerstört") == "STREAK ENDED – Rosti destroyed",
 		u("SERIE ×5 – Rosti zerstört") .. " | " .. u("SERIE BEENDET – Rosti zerstört"))
 	pruefe("Sprache: „RACHE“ und „VORLAGE“ im Banner sind englisch, der Name bleibt", u("RACHE – Rosti zerstört") == "REVENGE – Rosti destroyed" and u("VORLAGE – Rosti zerstört") == "ASSIST – Rosti destroyed",
@@ -2256,6 +2257,57 @@ local function raketen(k: any): boolean
 			s3 == "SERIE ×3 – " .. name .. " zerstört" and s4 == name .. " zerstört" and s5 == "SERIE ×5 – " .. name .. " zerstört" and e1 == "SERIE BEENDET – " .. name .. " zerstört"
 				and e2 == "SERIE BEENDET – " .. name .. " zerstört" and k1 == "KOPFSCHUSS – " .. name .. " zerstört" and z3 == "Läufer zerstört" and b3 == "DREIFACH!" and t4 > 0 and t3 > t4 * 1.08,
 			string.format("%s | %s | %s | %s | %s | %s | %s | %s | Ton %.2f gegen %.2f", s3, s4, s5, e1, e2, k1, z3, b3, t3, t4))
+	end
+	-- Schlussminute: einmal „NOCH 1 MINUTE“, in den letzten 10 Sekunden tickt die Uhr und wird rot
+	do
+		local function st(rest: number, extra: any?): any
+			local t: any = { phase = "spiel", modus = "dm", rest = rest }
+			for kk, v in extra or {} do t[kk] = v end
+			return t
+		end
+		local regel = Gui.schluss(st(61), st(60)) == "minute" and Gui.schluss(st(60), st(59)) == nil and Gui.schluss(st(60), st(60)) == nil
+			and Gui.schluss(st(12), st(11)) == nil and Gui.schluss(st(11), st(10)) == "tick" and Gui.schluss(st(2), st(1)) == "tick" and Gui.schluss(st(1), st(0)) == nil
+			and Gui.schluss(st(10), st(10)) == nil and Gui.schluss(st(61), st(60, { modus = "kl" })) == nil and Gui.schluss(st(11), st(10, { ohneUhr = true })) == nil
+			and Gui.schluss(st(61, { phase = "pause" }), st(60)) == nil and Gui.schluss(nil, st(60)) == nil and Gui.schluss(st(200), st(40)) == nil
+		-- am echten Stand (Raketenkrieg): Meldung, Töne, rote Uhr
+		local echt: any = Gui.stand
+		local function schicken(rest: number)
+			local s2 = table.clone(echt)
+			s2.rest = rest
+			Netz.holen("Stand").OnClientEvent:Fire(s2)
+		end
+		local function ticks(ab: number): number
+			local n = 0
+			for i = ab + 1, #M.gespielt do
+				if M.gespielt[i].name == "zaehler" then n += 1 end
+			end
+			return n
+		end
+		schicken(61)
+		Gui.bannerText.Text = ""
+		local ab = #M.gespielt
+		schicken(60)
+		local minute, tonMinute = Gui.bannerText.Text, ticks(ab)
+		Gui.bannerText.Text = ""
+		schicken(59)
+		schicken(59)
+		local still = Gui.bannerText.Text == "" and ticks(ab) == tonMinute
+		schicken(11)
+		local weiss = Gui.uhrText.TextColor3
+		ab = #M.gespielt
+		for r = 10, 0, -1 do
+			schicken(r)
+			schicken(r) -- der Stand kommt zweimal je Sekunde: trotzdem nur ein Tick
+		end
+		local zehn = ticks(ab)
+		schicken(5)
+		local rot = Gui.uhrText.TextColor3
+		Netz.holen("Stand").OnClientEvent:Fire(echt)
+		local wiederWeiss = Gui.uhrText.TextColor3
+		Gui.bannerText.Text = ""
+		pruefe("Schlussminute: einmal „NOCH 1 MINUTE“ mit Ton, in den letzten 10 Sekunden genau ein Tick je Sekunde und die Uhr in Rot; nicht bei Zombies und nicht in Klassik",
+			regel and minute == "NOCH 1 MINUTE" and tonMinute == 1 and still and zehn == 10 and rot ~= weiss and wiederWeiss == weiss,
+			string.format("Regel %s | '%s' | Ton %d | danach still %s | Ticks %d | Uhr rot %s, danach wieder weiß %s", tostring(regel), minute, tonMinute, tostring(still), zehn, tostring(rot ~= weiss), tostring(wiederWeiss == weiss)))
 	end
 	-- Endspurt
 	local bisAlt = RKs.bis
