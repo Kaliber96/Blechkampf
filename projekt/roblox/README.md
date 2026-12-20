@@ -309,6 +309,13 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Mauerecken (klein); die Brandfeld-Prüfung sah wegen echter Schrotthaufen den Wachpunkt gar nicht (mittel), prüfte den schon gewählten Haufen nie (klein) und
   konnte selten rot werden (klein). Nicht bestätigt, weil schon vorher so: Der Weg zum nächsten Wachpunkt führte bei brennender Basis quer durchs Feuer –
   trotzdem behoben (Verteidiger warten draußen).
+- **Bot pendelte dicht an einer Mauer (20.12., behoben in Runde 25):** Im Raketenfeld bei 31/-106 (zwischen Mauer und Kiste, 1 Fall in 32 Ablauf-Läufen,
+  an der Werkbank mit dem Stand von Runde 24 sofort nachgestellt) stand ein Bot 0,01 Studs vor einer Mauer – so nah darf er (halbe Breite 1,3). Für den Weg
+  (`Karten.wegpunkt`) galt aber schon sein eigener Standort als „Linie blockiert“ (Körperbreite mit 1,35 gerechnet): Er bekam nur die Mitte des freien Felds
+  daneben als Ziel (1 Stud), lief darüber hinaus ins gesperrte Feld auf der anderen Seite und von dort zurück. Jetzt zählt in `K.geradeFrei` mit `schrumpf`
+  der jetzige Abstand, wenn der Läufer schon näher dran steht: Die Linie ist frei, solange sie ihm nicht noch näher kommt (nur für Roboter in normaler Größe).
+  Werkbank-Prüfung 5: von Startorten 1,31–1,35 Studs vor Mauern auf allen 20 Karten bekam der Bot vorher in 70 von 114 Fällen ein Ziel näher als 1,6 Studs,
+  jetzt in 3 (mit anderen Startwerten 6 von 186–236); dazu 33 echte Bots auf 4 Karten (vorher hing 1, die Stelle 31/-106; jetzt 0).
 - **Verteidiger pendelten am Rand eines Brandfelds (20.12., behoben in den Runden 23 und 24):** Traf eine Inferno-Rakete die Basis, floh ein Bot nur bis
   2,5 Studs vor den Rand des Feuers. Danach zeigte sein Plan wieder zum Wachpunkt (oft mitten im Feuer), einen Schritt später wieder hinaus – bis zu 10 s auf
   der Stelle (Raketenfeld, Basis bei -167/-97, gefunden mit einer Spur, die den Grund jedes Plans mitschreibt: „Feuer“ und „Wache“ im Wechsel). Jetzt:
@@ -337,8 +344,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **Wenig Leben (20.12.):** Bei einem Viertel der Lebenspunkte oder weniger pulsiert das ganze Bild leicht rot (`knappBild` in `Gui.luau`, Durchsicht 0,93 ↔ 0,84 im Takt von 0,55 s),
   bis man wieder mehr hat, zerstört ist oder das Match endet. Kein Ton. Ob die Stärke passt, zeigt nur Roblox (Frage 27 in `ANSEHEN.md`).
 - **Bau-Ton im Raketenkrieg (20.12.):** Steht ein Bauwerk, klingt `rk_bau` – für den Käufer immer, für alle anderen von der Stelle des Bauwerks (bis 150 Studs). Ereignis `rkBau`.
-- **Werkbank (20.12.):** `sh tests/werkbank.sh` stellt einzelne Bots auf eine leere Karte und antwortet in einer Sekunde (der Ablauf-Test braucht Minuten). Vier Prüfungen: Ziel im Hindernis (kein Zappeln),
-  freies Ziel hinter Hindernissen (kommt an – findet auch den Steh-Fehler vom selben Tag), Lücke von einem Feld (kein Pendeln), Läufer aus gesperrten Feldern (kommen an, stoßen kaum an; beide seit Runde 22, zusammen rund 25 s). `tools/pruefen.sh` lässt sie mitlaufen.
+- **Werkbank (20.12.):** `sh tests/werkbank.sh` stellt einzelne Bots auf eine leere Karte und antwortet in einer Sekunde (der Ablauf-Test braucht Minuten). Fünf Prüfungen: Ziel im Hindernis (kein Zappeln),
+  freies Ziel hinter Hindernissen (kommt an – findet auch den Steh-Fehler vom selben Tag), Lücke von einem Feld (kein Pendeln), Läufer aus gesperrten Feldern (kommen an, stoßen kaum an; beide seit Runde 22), Bot dicht an einer Mauer (seit Runde 25); alle zusammen rund 30 s. `tools/pruefen.sh` lässt sie mitlaufen.
 - **Nach dem eigenen Abschuss (20.12.):** Statt nur „ZERSTÖRT – gleich geht es weiter“ steht da, wer es war und wann es weitergeht: „ZERSTÖRT von <Name> · Kopfschuss – weiter in 3“ (eine Zeile).
   Die Sekunden kommen vom Server (`Kampf.wiederSek`, dieselbe Zahl steuert das Wiederkommen: 3 s, Blitz 1,1 s, Raketenkrieg 5 s); bei Zombies und in Klassik steht „weiter mit der nächsten Welle/Runde“.
   Endet das Match währenddessen, verschwindet der Hinweis. Prüfzugang: `Gui.totText`.
