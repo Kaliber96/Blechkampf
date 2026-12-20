@@ -72,6 +72,8 @@ end
 
 -- Lichthof: eine etwas größere, fast durchsichtige Leuchtkopie um ein Leuchtteil (Neon + Bloom ergibt den Glanz)
 function Ku.hof(eltern: Instance, teil: Part, zusatz: number, durchsicht: number?): Part
+	-- Die großen, fast unsichtbaren Außenhöfe kosten viel (durchsichtige Flächen übereinander) und bringen wenig: weggelassen
+	if (durchsicht or 0.82) >= 0.9 then return teil end
 	local h = zier(eltern, "Lichthof", teil.Size + Vector3.new(zusatz, zusatz, zusatz), teil.Position, teil.Color, Enum.Material.Neon)
 	h.Shape = teil.Shape
 	h.CFrame = teil.CFrame
@@ -387,13 +389,12 @@ function Ku.haus(ord: Instance, deko: Instance, p: { any }, W: number, H: number
 			tl("Fensterrahmen", Vector3.new(breite + 0.4, 2.3, 0.2), 0, 0, 0.07, if tech then dunkel else hell, Enum.Material.Metal)
 			lit += 1
 			local hellFenster = (idx + lit * 7) % 5 < 3
-			local glas = tl("Fenster", Vector3.new(breite, 1.9, 0.14), 0, 0, 0.18, if hellFenster then rgb(255, 214, 130) else rgb(26, 36, 52), if hellFenster then Enum.Material.Neon else Enum.Material.Glass)
+			local glas = tl("Fenster", Vector3.new(breite, 1.9, 0.14), 0, 0, 0.18, if hellFenster then rgb(255, 214, 130) else rgb(26, 36, 52), if hellFenster then Enum.Material.Neon else Enum.Material.SmoothPlastic)
 			if hellFenster then glas.Transparency = 0.25 end
-			if not klein then -- Kreuz nur an großen Häusern (spart Teile)
+			if not klein and r == 1 then -- Kreuz nur an großen Häusern und nur im Erdgeschoss (spart Teile)
 				tl("Fensterkreuz", Vector3.new(0.1, 1.9, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
-				tl("Fensterkreuz", Vector3.new(breite, 0.1, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
 			end
-			tl("Fensterbrett", Vector3.new(breite + 0.7, 0.22, 0.6), 0, -1.25, 0.3, hell, Enum.Material.Concrete)
+			if r == 1 then tl("Fensterbrett", Vector3.new(breite + 0.7, 0.22, 0.6), 0, -1.25, 0.3, hell, Enum.Material.Concrete) end
 		end
 	end
 	local nL = math.max(1, math.floor(L / (if klein then 4.5 else 4.2)))
@@ -479,15 +480,15 @@ function Ku.form(ord: Instance, deko: Instance, p: { any }, W: number, H: number
 		local fuss = zier(deko, "Sperrenfuss", Vector3.new(p[3] + 0.3, hoch * 0.3, p[4] + 0.3), Vector3.new(cx, hoch * 0.15, cz), beton:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Concrete)
 		fuss.CastShadow = true
 		local laenge = if lang then p[3] else p[4]
-		local anzahl = math.floor(laenge / 1.4)
+		local anzahl = math.max(2, math.floor(laenge / 2.8))
 		for i = 0, anzahl - 1 do
 			local u = (i + 0.5) / anzahl * laenge - laenge / 2
 			local farbe = if i % 2 == 0 then Color3.fromRGB(235, 190, 40) else Color3.fromRGB(36, 38, 44)
 			for _, seite in { -1, 1 } do
 				if lang then
-					zier(deko, "Warnstreifen", Vector3.new(0.7, hoch * 0.34, 0.08), Vector3.new(cx + u, hoch * 0.66, cz + seite * (p[4] / 2 + 0.04)), farbe, Enum.Material.SmoothPlastic)
+					zier(deko, "Warnstreifen", Vector3.new(1.4, hoch * 0.34, 0.08), Vector3.new(cx + u, hoch * 0.66, cz + seite * (p[4] / 2 + 0.04)), farbe, Enum.Material.SmoothPlastic)
 				else
-					zier(deko, "Warnstreifen", Vector3.new(0.08, hoch * 0.34, 0.7), Vector3.new(cx + seite * (p[3] / 2 + 0.04), hoch * 0.66, cz + u), farbe, Enum.Material.SmoothPlastic)
+					zier(deko, "Warnstreifen", Vector3.new(0.08, hoch * 0.34, 1.4), Vector3.new(cx + seite * (p[3] / 2 + 0.04), hoch * 0.66, cz + u), farbe, Enum.Material.SmoothPlastic)
 				end
 			end
 		end
@@ -710,7 +711,7 @@ end
 -- Fensterbänder an zwei Seiten eines Turms (Leuchtstreifen, zufällig gestückelt)
 local function fenster(deko: Instance, x: number, z: number, b: number, t: number, hoehe: number, farbe: Color3, zufall: () -> number, dichte: number)
 	local etagen = math.floor((hoehe - 6) / 7)
-	for e = 1, etagen do
+	for e = 1, etagen, 2 do -- jede zweite Etage: halb so viele Leuchtteile in der Ferne
 		local y = 4 + e * 7
 		for _, seite in { 1, 2 } do
 			if zufall() < dichte then

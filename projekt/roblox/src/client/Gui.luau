@@ -12,6 +12,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local F = require(RS.Shared.Fortschritt)
 local MD = require(RS.Shared.ModellDaten)
 local Text = require(script.Parent.Text)
+local Leistung = require(script.Parent.Leistung)
 local Sprache = require(RS.Shared.Sprache)
 local FD: any = F.D
 
@@ -32,6 +33,7 @@ local FETT = Enum.Font.GothamBold
 local NORMAL = Enum.Font.GothamMedium
 
 G.profil = nil :: any
+G.klickZeit = -1 -- wann zuletzt ein Menü-Knopf gedrückt wurde (Schutz gegen Doppeltipps)
 G.kisteLetzte = nil :: any
 G.prestigeFrage = false :: boolean
 G.stand = nil :: any
@@ -75,6 +77,11 @@ local function knopf(eltern: Instance, t: string, farbe: Color3?, klick: () -> (
 	rund(b, 8)
 	glas(b, if farbe then farbe:Lerp(WEISS, 0.5) else GRAU, 0.55)
 	b.Activated:Connect(function()
+		-- Schutz gegen Doppeltipps: Nach einem Tipp nimmt das Menü 0,3 s lang keinen weiteren an. Sonst kauft ein doppelter Tipp
+		-- zweimal (das Menü baut sich nach dem Kauf neu auf, der zweite Tipp träfe den neuen Knopf an derselben Stelle).
+		local jetzt = os.clock()
+		if jetzt - G.klickZeit < 0.3 then return end
+		G.klickZeit = jetzt
 		klick()
 	end)
 	return b
@@ -107,10 +114,22 @@ neu("Frame", { BackgroundColor3 = WEISS, BorderSizePixel = 0, AnchorPoint = Vect
 local marker: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "✕", TextSize = 30, Font = FETT, TextColor3 = WEISS, TextTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40) }, hud)
 
+local STRICH_RICHTUNG = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }
+local strichZuletzt = -1
 function G.streuung(px: number)
-	for i, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
-		striche[i].Position = UDim2.new(0.5, v[1] * (8 + px), 0.5, v[2] * (8 + px))
+	local r = math.floor(px + 0.5)
+	if r == strichZuletzt then return end -- nur neu setzen, wenn sich das Fadenkreuz wirklich bewegt
+	strichZuletzt = r
+	for i, v in STRICH_RICHTUNG do
+		striche[i].Position = UDim2.new(0.5, v[1] * (8 + r), 0.5, v[2] * (8 + r))
 	end
+end
+
+-- Text nur setzen, wenn er sich ändert. Wichtig auf Englisch: Die Anzeige zeigt dort die Übersetzung, der deutsche Text steht im Merkmal
+-- „TextDe“. Ohne diesen Vergleich würde jedes Bild der deutsche Text gesetzt und gleich wieder übersetzt (zwei Textwechsel pro Bild).
+local function setze(l: TextLabel, t: string)
+	if l.Text == t or l:GetAttribute("TextDe") == t then return end
+	l.Text = t
 end
 
 -- Leben
@@ -166,7 +185,7 @@ function G.tot()
 	local s = G.stand
 	if not s or s.phase ~= "spiel" or (s.modus == "kl" and s.klPhase ~= "kampf") or os.clock() - G.figurZeit > 12 then return end
 	G.leben(0, 1)
-	hinweis.Text = "ZERSTÖRT – gleich geht es weiter"
+	setze(hinweis, "ZERSTÖRT – gleich geht es weiter")
 end
 
 local ladeStart = 0
@@ -181,8 +200,8 @@ function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zus
 		ladeStart = 0
 	end
 	muni.TextColor3 = if ammo == 0 then ROT else WEISS
-	waffenName.Text = name .. (if zusatz then "   " .. zusatz else "")
-	hinweis.Text = if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else ""
+	setze(waffenName, name .. (if zusatz then "   " .. zusatz else ""))
+	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else "")
 end
 
 -- Keine Waffe (Lobby, nach dem Match): Munitionskarte und Nachladebalken verschwinden
@@ -313,7 +332,7 @@ local zustand: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text =
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 44), Size = UDim2.fromOffset(400, 20) }, hud)
 G.zustandText = zustand
 function G.zustand(schutz: boolean, geduckt: boolean, schild: boolean?)
-	zustand.Text = if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif schild then "Schild bereit" .. (if geduckt then " · geduckt" else "") elseif geduckt then "geduckt" else ""
+	setze(zustand, if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif schild then "Schild bereit" .. (if geduckt then " · geduckt" else "") elseif geduckt then "geduckt" else "")
 end
 
 -- Klassik: eigene Fähigkeiten (unten links) und das Fenster mit den Karten zur Auswahl
@@ -711,12 +730,16 @@ function seiten.fortschritt()
 	for _, a in D.ERFOLGE do
 		if p.ach[a.id] then fertig += 1 end
 	end
-	ueberschrift(5, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
+	eintrag(5, "Grafik: " .. Leistung.name(), "Ruckelt es? Dann niedriger stellen. „Auto“ schaltet von selbst herunter, wenn zu wenige Bilder pro Sekunde kommen (zuletzt " .. math.floor(Leistung.bilder + 0.5) .. ").", "Ändern", BG2, function()
+		Leistung.weiter()
+		zeichnen()
+	end)
+	ueberschrift(6, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
 	local wert = { lvl = p.gesamt or p.level }
 	for i, a in D.ERFOLGE do
 		local hat = p.ach[a.id] == true
 		local ist = wert[a.k] or st[a.k] or 0
-		eintrag(5 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
+		eintrag(6 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
 	end
 end
 
@@ -1091,7 +1114,7 @@ function G.sprache(s: string, merken: boolean?)
 	if G.menuOffen then zeichnen() end
 end
 Text.beobachten(gui)
-Text.beobachten(workspace)
+Text.beobachtenKind(workspace, "Lobby") -- Schilder gibt es nur in der Lobby; schwebende Wörter im Match übersetzt Waffe.luau selbst
 local zu = knopf(leiste, "✕ (M)", BG2, function() G.menu(false) end)
 zu.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
 zu.LayoutOrder = 99

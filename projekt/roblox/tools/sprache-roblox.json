@@ -250,5 +250,13 @@
  "Noch umentscheiden? Tritt auf ein anderes Portal": "Change your mind? Step on another portal",
  "Tritt auf ein Portal und stimm ab": "Step on a portal and vote",
  "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins": "Welcome to the lobby! Step on a portal to vote · MENU for armory and skins",
- "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü": "Welcome to the lobby! Step on a portal to vote · M opens the menu"
+ "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü": "Welcome to the lobby! Step on a portal to vote · M opens the menu",
+ "Grafik: ": "Graphics: ",
+ "Hoch": "High",
+ "Niedrig": "Low",
+ "Ändern": "Change",
+ "Ruckelt es? Dann niedriger stellen. „Auto“ schaltet von selbst herunter, wenn zu wenige Bilder pro Sekunde kommen (zuletzt ": "Stuttering? Set it lower. “Auto” steps down by itself when the frame rate drops (last: ",
+ "Grafik auf „": "Graphics set to “",
+ "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.": "” so the game runs smoother. Change it: Menu → Profile.",
+ "Stimm ab – kurz nach der ersten Stimme startet das Match:": "Vote – the match starts shortly after the first vote:"
 }

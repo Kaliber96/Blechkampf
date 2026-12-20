@@ -10,6 +10,8 @@ local Bau = require(RS.Shared.Bau)
 local R = require(RS.Shared.Regeln)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Netz = require(RS.Shared.Netz)
+local Sprache = require(RS.Shared.Sprache)
+local Leistung = require(script.Parent.Leistung)
 
 local W = {}
 local spieler = Players.LocalPlayer
@@ -65,11 +67,17 @@ for name, id in TON do
 end
 
 -- Sucht den hochgeladenen Ton (in jedem Ordner „Toene“ in ReplicatedStorage; ohne Ton-Nummer zählt er nicht)
+local gefunden: { [string]: Sound } = {} -- einmal gefunden, gemerkt (sonst liefe jeder Ton über alle Ordner)
 local function echt(name: string): Sound?
+	local g = gefunden[name]
+	if g and g.Parent then return g end
 	for _, o in RS:GetChildren() do
 		if o.Name == "Toene" then
 			local s = o:FindFirstChild(name)
-			if s and s:IsA("Sound") and s.SoundId ~= "" then return s end
+			if s and s:IsA("Sound") and s.SoundId ~= "" then
+				gefunden[name] = s
+				return s
+			end
 		end
 	end
 	return nil
@@ -77,7 +85,11 @@ end
 W.tonEcht = echt
 
 -- name: einer aus ERSATZ. tempo wirkt nur auf den Ersatzton (echte Töne haben ihre Tonhöhe schon). Gibt zurück, was gespielt wurde (für Tests).
+local laufend = 0 -- Töne, die gerade klingen
 function W.ton(name: string, tempo: number?, laut: number?): Sound?
+	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
+	local schuss = string.sub(name, 1, 7) == "schuss_"
+	if schuss and laufend >= 16 and (laut or 0.5) < 0.35 then return nil end
 	local s = echt(name)
 	local t, l = 1, laut or 0.5
 	if s then
@@ -95,7 +107,10 @@ function W.ton(name: string, tempo: number?, laut: number?): Sound?
 	k.Volume = math.clamp(l, 0, 3)
 	k.Parent = SoundService
 	k:Play()
-	Debris:AddItem(k, 4)
+	local dauer = if schuss then 1.6 else 4
+	laufend += 1
+	task.delay(dauer, function() laufend -= 1 end)
+	Debris:AddItem(k, dauer)
 	return k
 end
 
@@ -158,7 +173,7 @@ function W.wort(pos: Vector3, was: string, farbe: Color3?)
 	t.BackgroundTransparency = 1
 	t.Size = UDim2.fromScale(1, 1)
 	t.Font = Enum.Font.GothamBold
-	t.Text = was
+	t.Text = Sprache.t(was)
 	t.TextSize = 20
 	t.TextColor3 = farbe or Color3.new(1, 1, 1)
 	t.TextStrokeTransparency = 0.3
@@ -234,29 +249,42 @@ function W.funken(pos: Vector3, farbe: Color3?, gross: number?)
 end
 
 -- Kurzes Aufblitzen (Mündungsfeuer, Zerstörung): beleuchtet die Umgebung einen Augenblick
+-- Vier Lampen reihum statt bei jedem Schuss eine neue: neue Lichter sind für die Grafik das Teuerste am Schuss
+local blitze: { { teil: Part, licht: PointLight } } = {}
+local blitzNr = 0
 function W.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number?)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Transparency = 1
-	p.Size = Vector3.new(0.2, 0.2, 0.2)
-	p.Position = pos
-	local l = Instance.new("PointLight")
-	l.Color = farbe or Color3.fromRGB(255, 214, 140)
-	l.Range = weit or 12
-	l.Brightness = 3
-	l.Shadows = false
-	l.Parent = p
-	p.Parent = effekte()
-	TweenService:Create(l, TweenInfo.new(dauer or 0.07), { Brightness = 0 }):Play()
-	Debris:AddItem(p, (dauer or 0.07) + 0.03)
+	if Leistung.stufe <= 1 then return end
+	blitzNr = blitzNr % 4 + 1
+	local b = blitze[blitzNr]
+	if not b or not b.teil.Parent then
+		local p = Instance.new("Part")
+		p.Name = "Blitzlicht"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Transparency = 1
+		p.Size = Vector3.new(0.2, 0.2, 0.2)
+		local l = Instance.new("PointLight")
+		l.Shadows = false
+		l.Parent = p
+		p.Parent = effekte()
+		b = { teil = p, licht = l }
+		blitze[blitzNr] = b
+	end
+	b.teil.Position = pos
+	b.licht.Color = farbe or Color3.fromRGB(255, 214, 140)
+	b.licht.Range = weit or 12
+	b.licht.Brightness = 3
+	TweenService:Create(b.licht, TweenInfo.new(dauer or 0.07), { Brightness = 0 }):Play()
 end
 
 -- Kleine glühende Splitter, die vom Einschlag wegspritzen
 function W.splitter(pos: Vector3, farbe: Color3?, anzahl: number?)
-	for _ = 1, anzahl or 3 do
+	if Leistung.stufe <= 1 then return end
+	local n = anzahl or 3
+	if Leistung.stufe == 2 then n = math.ceil(n / 2) end
+	for _ = 1, n do
 		local p = Instance.new("Part")
 		p.Size = Vector3.new(0.12, 0.12, 0.3)
 		p.Material = Enum.Material.Neon
@@ -307,8 +335,9 @@ function W.explosion(pos: Vector3, radius: number)
 	p.Parent = effekte()
 	local licht = Instance.new("PointLight")
 	licht.Color = p.Color
-	licht.Range = radius * 2.5
+	licht.Range = math.min(radius * 2.5, 30)
 	licht.Brightness = 4
+	licht.Shadows = false
 	licht.Parent = p
 	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
 	Debris:AddItem(p, 0.4)
@@ -324,7 +353,7 @@ function W.truemmer(pos: Vector3, farbe: Color3?)
 	W.ring(pos - Vector3.new(0, 1.8, 0), farbe)
 	W.splitter(pos, farbe, 6)
 	W.blitzlicht(pos, Color3.fromRGB(255, 200, 120), 22, 0.25)
-	for _ = 1, 7 do
+	for _ = 1, if Leistung.stufe >= 3 then 7 elseif Leistung.stufe == 2 then 4 else 2 do
 		local p = Instance.new("Part")
 		p.Size = Vector3.new(0.5 + math.random() * 0.5, 0.3 + math.random() * 0.4, 0.5 + math.random() * 0.5)
 		p.Material = Enum.Material.Metal
@@ -589,8 +618,9 @@ function W.rakete(e: any)
 	p:SetAttribute("Rakete", e.id)
 	local glut = Instance.new("PointLight")
 	glut.Color = Color3.fromRGB(255, 170, 80)
-	glut.Range = 18 * gross
+	glut.Range = math.min(18 * gross, 14)
 	glut.Brightness = 3
+	glut.Shadows = false
 	glut.Parent = p
 	local f = Instance.new("Fire")
 	f.Heat = 0

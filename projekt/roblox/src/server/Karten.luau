@@ -134,7 +134,7 @@ end
 -- Wandschmuck: Platten, Lüfter, Warnstreifen und Gesimse an den Außenseiten der Wände.
 -- Alles ist Zierde (nichts stößt an, keine Kugel und kein Bot bemerkt es) und ragt höchstens 0,4 Studs aus der Wand.
 local TECHWELT = { hall = true, neon = true, moon = true, port = true, zmb = true }
-local SCHMUCKMAX = 2200 -- Teile je Karte, damit große Karten nicht ruckeln
+local SCHMUCKMAX = 900 -- Teile je Karte, damit große Karten nicht ruckeln
 local schmuckZahl = 0
 
 -- Teil in der Seitenlage: u = entlang der Wand, y = Höhe, aus = Abstand von der Wandfläche, Maße (Länge, Höhe, Dicke)
@@ -163,14 +163,14 @@ local function wandSchmuck(eltern: Instance, p: { number }, farbe: Color3, mat: 
 		local L = s[3] :: number
 		if L >= 3.5 and schmuckZahl < SCHMUCKMAX then
 			local basis = CFrame.new(s[1] :: Vector3) * CFrame.Angles(0, s[2] :: number, 0)
-			local n = math.clamp(math.floor(L / 5), 1, 8)
+			local n = math.clamp(math.floor(L / 8), 1, 5)
 			local mb = L / n
 			-- Sockel und Kopfleiste
 			seitenteil(eltern, "Sockel", basis, 0, h0 + 0.5, L, 1, 0.3, 0, dunkel, mat)
 			seitenteil(eltern, "Kopfleiste", basis, 0, h1 - 0.25, L, 0.5, 0.4, 0, dunkel, mat)
 			if tech then
 				-- Warnstreifen auf dem Sockel
-				local zahl = math.min(math.floor(L / 1.4), 18)
+				local zahl = math.min(math.floor(L / 4), 6)
 				local schritt = L / zahl
 				for k = 1, zahl do
 					seitenteil(eltern, "Warnstreifen", basis, -L / 2 + (k - 0.5) * schritt, h0 + 0.5, schritt * 0.45, 0.7, 0.08, 0.3, gelb, Enum.Material.SmoothPlastic)
@@ -189,8 +189,8 @@ local function wandSchmuck(eltern: Instance, p: { number }, farbe: Color3, mat: 
 						-- Lüfter: dunkle Öffnung mit Lamellen
 						local vb, vh = pb * 0.55, math.min(ph * 0.4, 2.2)
 						seitenteil(eltern, "Lueftung", basis, mu, py, vb, vh, 0.1, 0.12, Color3.fromRGB(14, 16, 20), Enum.Material.SmoothPlastic)
-						for l = 1, 4 do
-							seitenteil(eltern, "Lamelle", basis, mu, py - vh / 2 + l * vh / 5, vb, 0.09, 0.14, 0.2, Color3.fromRGB(60, 64, 72), Enum.Material.Metal)
+						for l = 1, 2 do
+							seitenteil(eltern, "Lamelle", basis, mu, py - vh / 2 + l * vh / 3, vb, 0.09, 0.14, 0.2, Color3.fromRGB(60, 64, 72), Enum.Material.Metal)
 						end
 					elseif art == 0 then
 						-- Kreuzstrebe
@@ -356,14 +356,14 @@ function K.feld(ziel: Vector3): any
 	local jetzt = os.clock()
 	local alt = n.felder[start]
 	if alt and jetzt - alt.zeit < 4 then return alt end
-	-- Hat sich das Ziel nur ein Feld weit bewegt, reicht das Feld vom Nachbarn noch ein Weilchen (spart die Neuberechnung bei jedem Schritt)
+	-- Hat sich das Ziel nur ein, zwei Felder weit bewegt, reicht das Feld vom Nachbarn noch ein Weilchen (spart die Neuberechnung bei jedem Schritt)
 	local nxz = n.nx
 	local sx = (start - 1) % nxz
-	for dz = -1, 1 do
-		for dx = -1, 1 do
+	for dz = -2, 2 do
+		for dx = -2, 2 do
 			if sx + dx >= 0 and sx + dx < nxz then
 				local nb = n.felder[start + dz * nxz + dx]
-				if nb and jetzt - nb.zeit < 0.7 then return nb end
+				if nb and jetzt - nb.zeit < 1.5 then return nb end
 			end
 		end
 	end
@@ -550,7 +550,9 @@ function K.bauen(nr: number, karte: any?)
 	end
 	Ku.zierde(deko, ord, m, th, m.th, akz)
 	-- Lampen, damit Nachtkarten spielbar hell sind
-	local nx, nz = math.max(2, math.floor(W / 45)), math.max(2, math.floor(H / 45))
+	-- Nur bei Nacht nötig (am Tag reicht das Sonnenlicht) und weit gesetzt: jede Lampe kostet Rechenzeit auf jedem Teil in ihrer Reichweite
+	local nx, nz = math.max(2, math.floor(W / 80)), math.max(2, math.floor(H / 80))
+	if not th.night then nx = 0 end
 	for ix = 1, nx do
 		for iz = 1, nz do
 			local a = Instance.new("Attachment")
@@ -558,7 +560,7 @@ function K.bauen(nr: number, karte: any?)
 			a.Parent = ord:FindFirstChild("Boden")
 			local l = Instance.new("PointLight")
 			l.Range = 60
-			l.Brightness = if th.night then 1.1 else 0.3
+			l.Brightness = 1.5
 			l.Color = Bau.farbe(th.sun[1])
 			l.Shadows = false
 			l.Parent = a

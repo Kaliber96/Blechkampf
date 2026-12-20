@@ -178,7 +178,8 @@ local FORM: { [string]: any } = {
 }
 
 -- Waffe als Modell. Vorn ist −Z, der Griff (PrimaryPart) liegt im Ursprung. Anhang „Muendung“ sitzt an der Laufspitze.
-function B.waffe(wi: number, akzent: Color3?): Model
+-- `einfach` (Waffe in der Hand der anderen Roboter): ohne Kleinteile – aus der Entfernung sieht man sie nicht, sie kosten aber bei jeder Figur Leistung.
+function B.waffe(wi: number, akzent: Color3?, einfach: boolean?): Model
 	local W = D.WAFFEN[wi] or D.WAFFEN[1]
 	local f = FORM[W.m] or FORM.blaster
 	local ak = akzent or Color3.fromRGB(255, 194, 58)
@@ -222,22 +223,24 @@ function B.waffe(wi: number, akzent: Color3?): Model
 		local k = teil(m, "Kopf", Vector3.new(0.7, 0.5, 0.5), ak, Enum.Material.Metal, Enum.PartType.Cylinder)
 		schweissen(griff, k, CFrame.new(0, 0.55, -0.3 - f.rohr / 2 - 0.3) * CFrame.Angles(0, math.pi / 2, 0))
 		spitze = -0.3 - f.rohr / 2 - 0.65
-		-- Feinarbeit (nur Optik): Heckdüse mit Glut, Bänder, Spitze, Visier, Vorgriff
-		local hinten = -0.3 + f.rohr / 2
-		local duese = teil(m, "Heckduese", Vector3.new(0.5, 0.82, 0.82), Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
-		schweissen(griff, duese, CFrame.new(0, 0.55, hinten + 0.22) * CFrame.Angles(0, math.pi / 2, 0))
-		local glut = teil(m, "Heckglut", Vector3.new(0.05, 0.6, 0.6), ak, Enum.Material.Neon, Enum.PartType.Cylinder)
-		schweissen(griff, glut, CFrame.new(0, 0.55, hinten + 0.48) * CFrame.Angles(0, math.pi / 2, 0))
-		for i = 1, 3 do
-			local band = teil(m, "Band", Vector3.new(0.09, 0.68, 0.68), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, band, CFrame.new(0, 0.55, -0.3 - f.rohr / 2 + f.rohr * i / 4.2) * CFrame.Angles(0, math.pi / 2, 0))
+		if not einfach then
+			-- Feinarbeit (nur Optik): Heckdüse mit Glut, Bänder, Spitze, Visier, Vorgriff
+			local hinten = -0.3 + f.rohr / 2
+			local duese = teil(m, "Heckduese", Vector3.new(0.5, 0.82, 0.82), Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, duese, CFrame.new(0, 0.55, hinten + 0.22) * CFrame.Angles(0, math.pi / 2, 0))
+			local glut = teil(m, "Heckglut", Vector3.new(0.05, 0.6, 0.6), ak, Enum.Material.Neon, Enum.PartType.Cylinder)
+			schweissen(griff, glut, CFrame.new(0, 0.55, hinten + 0.48) * CFrame.Angles(0, math.pi / 2, 0))
+			for i = 1, 3 do
+				local band = teil(m, "Band", Vector3.new(0.09, 0.68, 0.68), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
+				schweissen(griff, band, CFrame.new(0, 0.55, -0.3 - f.rohr / 2 + f.rohr * i / 4.2) * CFrame.Angles(0, math.pi / 2, 0))
+			end
+			local nase = teil(m, "Nase", Vector3.new(0.5, 0.5, 0.5), ak, Enum.Material.Metal, Enum.PartType.Ball)
+			schweissen(griff, nase, CFrame.new(0, 0.55, spitze + 0.12))
+			local visier = teil(m, "Visier", Vector3.new(0.06, 0.2, 0.32), DUNKEL)
+			schweissen(griff, visier, CFrame.new(0, 0.55 + 0.31 + 0.08, -0.3 - f.rohr * 0.1))
+			local vorgriff = teil(m, "Vorgriff", Vector3.new(0.16, 0.36, 0.16), DUNKEL)
+			schweissen(griff, vorgriff, CFrame.new(0, 0.08, -0.3 - f.rohr * 0.3))
 		end
-		local nase = teil(m, "Nase", Vector3.new(0.5, 0.5, 0.5), ak, Enum.Material.Metal, Enum.PartType.Ball)
-		schweissen(griff, nase, CFrame.new(0, 0.55, spitze + 0.12))
-		local visier = teil(m, "Visier", Vector3.new(0.06, 0.2, 0.32), DUNKEL)
-		schweissen(griff, visier, CFrame.new(0, 0.55 + 0.31 + 0.08, -0.3 - f.rohr * 0.1))
-		local vorgriff = teil(m, "Vorgriff", Vector3.new(0.16, 0.36, 0.16), DUNKEL)
-		schweissen(griff, vorgriff, CFrame.new(0, 0.08, -0.3 - f.rohr * 0.3))
 	else
 		local g = teil(m, "Gehaeuse", Vector3.new(0.3, f.H, f.L), if f.neon then STAHL else DUNKEL)
 		schweissen(griff, g, CFrame.new(0, 0.3 + f.H / 2, -f.L / 2 + 0.25))
@@ -277,99 +280,106 @@ function B.waffe(wi: number, akzent: Color3?): Model
 			local korn = teil(m, "Korn", Vector3.new(0.05, 0.1, 0.06), STAHL)
 			schweissen(griff, korn, CFrame.new(0, 0.3 + f.H + 0.08, -f.L + 0.34))
 		end
-		-- Feinarbeit (nur Optik, ändert weder Mündung noch Maße): gerundetes Dach, Schiene, Auswurföffnung, Laufmantel, Griffrillen, Abzug
-		local oben = 0.3 + f.H
-		local zm = -f.L / 2 + 0.25
-		local RILLE = Color3.fromRGB(70, 76, 92)
-		local SCHWARZ = Color3.fromRGB(16, 17, 22)
-		local dach = teil(m, "Dach", Vector3.new(f.L * 0.96, 0.26, 0.26), if f.neon then STAHL else Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
-		schweissen(griff, dach, CFrame.new(0, oben - 0.085, zm) * CFrame.Angles(0, math.pi / 2, 0))
-		if f.K and f.K > 0 and not f.Z then
-			local laenge = f.L * 0.7
-			local schiene = teil(m, "Schiene", Vector3.new(0.12, 0.03, laenge), RILLE)
-			schweissen(griff, schiene, CFrame.new(0, oben + 0.06, zm - f.L * 0.08))
-			for i = 0, math.floor(laenge / 0.15) - 1 do
-				local z = zm - f.L * 0.08 - laenge / 2 + 0.08 + i * 0.15
-				local zahn = teil(m, "Zahn", Vector3.new(0.12, 0.035, 0.07), SCHWARZ)
-				schweissen(griff, zahn, CFrame.new(0, oben + 0.085, z))
+		if einfach then
+			if not f.neon then
+				local zier = teil(m, "Zierstreifen", Vector3.new(0.32, 0.05, f.L * 0.35), ak, Enum.Material.Neon)
+				schweissen(griff, zier, CFrame.new(0, 0.3 + f.H * 0.25, -f.L * 0.55 + 0.25))
 			end
-		end
-		if not f.neon and not f.rohr then
-			for _, seite in { -1, 1 } do
-				local fenster = teil(m, "Auswurf", Vector3.new(0.02, f.H * 0.34, f.L * 0.2), SCHWARZ)
-				schweissen(griff, fenster, CFrame.new(seite * 0.151, 0.3 + f.H * 0.6, zm - f.L * 0.12))
+		else
+			-- Feinarbeit (nur Optik, ändert weder Mündung noch Maße): gerundetes Dach, Schiene, Auswurföffnung, Laufmantel, Griffrillen, Abzug
+			local oben = 0.3 + f.H
+			local zm = -f.L / 2 + 0.25
+			local RILLE = Color3.fromRGB(70, 76, 92)
+			local SCHWARZ = Color3.fromRGB(16, 17, 22)
+			local dach = teil(m, "Dach", Vector3.new(f.L * 0.96, 0.26, 0.26), if f.neon then STAHL else Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
+			schweissen(griff, dach, CFrame.new(0, oben - 0.085, zm) * CFrame.Angles(0, math.pi / 2, 0))
+			if f.K and f.K > 0 and not f.Z then
+				local laenge = f.L * 0.7
+				local schiene = teil(m, "Schiene", Vector3.new(0.12, 0.03, laenge), RILLE)
+				schweissen(griff, schiene, CFrame.new(0, oben + 0.06, zm - f.L * 0.08))
+				for i = 0, math.floor(laenge / 0.15) - 1 do
+					local z = zm - f.L * 0.08 - laenge / 2 + 0.08 + i * 0.15
+					local zahn = teil(m, "Zahn", Vector3.new(0.12, 0.035, 0.07), SCHWARZ)
+					schweissen(griff, zahn, CFrame.new(0, oben + 0.085, z))
+				end
 			end
-			local hebel = teil(m, "Spannhebel", Vector3.new(0.07, 0.07, 0.14), RILLE)
-			schweissen(griff, hebel, CFrame.new(0.12, 0.3 + f.H * 0.7, 0.3))
-		end
-		if f.Lf >= 0.9 then
-			local mantel = teil(m, "Laufmantel", Vector3.new(f.Lf * 0.5, 0.27, 0.27), Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, mantel, CFrame.new(0, 0.3 + f.H * 0.62, -f.L + 0.25 - f.Lf * 0.25) * CFrame.Angles(0, math.pi / 2, 0))
-			for i = 1, 3 do
-				local ring = teil(m, "Mantelring", Vector3.new(0.05, 0.31, 0.31), RILLE, Enum.Material.Metal, Enum.PartType.Cylinder)
-				schweissen(griff, ring, CFrame.new(0, 0.3 + f.H * 0.62, -f.L + 0.25 - f.Lf * 0.5 * i / 3.4) * CFrame.Angles(0, math.pi / 2, 0))
+			if not f.neon and not f.rohr then
+				for _, seite in { -1, 1 } do
+					local fenster = teil(m, "Auswurf", Vector3.new(0.02, f.H * 0.34, f.L * 0.2), SCHWARZ)
+					schweissen(griff, fenster, CFrame.new(seite * 0.151, 0.3 + f.H * 0.6, zm - f.L * 0.12))
+				end
+				local hebel = teil(m, "Spannhebel", Vector3.new(0.07, 0.07, 0.14), RILLE)
+				schweissen(griff, hebel, CFrame.new(0.12, 0.3 + f.H * 0.7, 0.3))
 			end
-		elseif f.Lf > 0 and not f.neon then
+			if f.Lf >= 0.9 then
+				local mantel = teil(m, "Laufmantel", Vector3.new(f.Lf * 0.5, 0.27, 0.27), Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
+				schweissen(griff, mantel, CFrame.new(0, 0.3 + f.H * 0.62, -f.L + 0.25 - f.Lf * 0.25) * CFrame.Angles(0, math.pi / 2, 0))
+				for i = 1, 3 do
+					local ring = teil(m, "Mantelring", Vector3.new(0.05, 0.31, 0.31), RILLE, Enum.Material.Metal, Enum.PartType.Cylinder)
+					schweissen(griff, ring, CFrame.new(0, 0.3 + f.H * 0.62, -f.L + 0.25 - f.Lf * 0.5 * i / 3.4) * CFrame.Angles(0, math.pi / 2, 0))
+				end
+			elseif f.Lf > 0 and not f.neon then
+				for i = 0, 3 do
+					local rille = teil(m, "Schlittenrille", Vector3.new(0.31, f.H * 0.7, 0.025), SCHWARZ)
+					schweissen(griff, rille, CFrame.new(0, 0.3 + f.H * 0.5, 0.25 - 0.07 - i * 0.06))
+				end
+			end
 			for i = 0, 3 do
-				local rille = teil(m, "Schlittenrille", Vector3.new(0.31, f.H * 0.7, 0.025), SCHWARZ)
-				schweissen(griff, rille, CFrame.new(0, 0.3 + f.H * 0.5, 0.25 - 0.07 - i * 0.06))
+				local rille = teil(m, "Griffrille", Vector3.new(0.2, 0.03, 0.02), RILLE)
+				schweissen(griff, rille, CFrame.new(0, -0.2 + i * 0.1, -0.157))
 			end
-		end
-		for i = 0, 3 do
-			local rille = teil(m, "Griffrille", Vector3.new(0.2, 0.03, 0.02), RILLE)
-			schweissen(griff, rille, CFrame.new(0, -0.2 + i * 0.1, -0.157))
-		end
-		local abzug = teil(m, "Abzug", Vector3.new(0.05, 0.2, 0.05), STAHL)
-		schweissen(griff, abzug, CFrame.new(0, 0.16, -0.27) * CFrame.Angles(0.25, 0, 0))
-		if f.M and not f.kasten then
-			local fuss = teil(m, "Magazinfuss", Vector3.new(0.23, 0.05, 0.34), SCHWARZ)
-			schweissen(griff, fuss, CFrame.new(0, 0.3 - f.M * 0.35 - f.M * 0.5 * 0.989, -f.L * 0.45 + f.M * 0.5 * 0.149) * CFrame.Angles(-0.15, 0, 0))
-		end
-		if f.K and f.K > 0 then
-			local kappe = teil(m, "Kolbenkappe", Vector3.new(0.28, f.H * 1.0, 0.07), SCHWARZ)
-			schweissen(griff, kappe, CFrame.new(0, 0.3 + f.H * 0.4, 0.25 + f.K + 0.035))
-		end
-		-- Abzugsbügel und Zierstreifen in der Akzentfarbe
-		local buegel = teil(m, "Buegel", Vector3.new(0.08, 0.06, 0.34), STAHL)
-		schweissen(griff, buegel, CFrame.new(0, 0.02, -0.3))
-		if not f.neon then
-			local zier = teil(m, "Zierstreifen", Vector3.new(0.32, 0.05, f.L * 0.35), ak, Enum.Material.Neon)
-			schweissen(griff, zier, CFrame.new(0, 0.3 + f.H * 0.25, -f.L * 0.55 + 0.25))
-		end
-		if f.Lf > 0.6 then
-			local mb = teil(m, "Muendungsbremse", Vector3.new(0.22, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, mb, CFrame.new(0, 0.3 + f.H * 0.62, spitze + 0.11) * CFrame.Angles(0, math.pi / 2, 0))
-		end
-		-- noch mehr Kleinteile (nur Optik): Mündungszinken, Statuslicht, Wangenauflage, Trageöse, Fernrohr-Türmchen
-		local mh = 0.3 + f.H * 0.62
-		if f.Lf > 0.6 then
-			for _, w in { { 0.12, 0 }, { -0.12, 0 }, { 0, 0.12 }, { 0, -0.12 } } do
-				local zinke = teil(m, "Zinke", Vector3.new(0.05, 0.05, 0.12), DUNKEL)
-				schweissen(griff, zinke, CFrame.new(w[1], mh + w[2], spitze - 0.02))
+			local abzug = teil(m, "Abzug", Vector3.new(0.05, 0.2, 0.05), STAHL)
+			schweissen(griff, abzug, CFrame.new(0, 0.16, -0.27) * CFrame.Angles(0.25, 0, 0))
+			if f.M and not f.kasten then
+				local fuss = teil(m, "Magazinfuss", Vector3.new(0.23, 0.05, 0.34), SCHWARZ)
+				schweissen(griff, fuss, CFrame.new(0, 0.3 - f.M * 0.35 - f.M * 0.5 * 0.989, -f.L * 0.45 + f.M * 0.5 * 0.149) * CFrame.Angles(-0.15, 0, 0))
 			end
-		end
-		if not f.neon then
-			local led = teil(m, "Statuslicht", Vector3.new(0.34, 0.04, 0.04), ak, Enum.Material.Neon)
-			schweissen(griff, led, CFrame.new(0, 0.3 + f.H * 0.88, zm + f.L * 0.38))
-			local knopf = teil(m, "Sicherung", Vector3.new(0.34, 0.05, 0.05), RILLE)
-			schweissen(griff, knopf, CFrame.new(0, 0.3 + f.H * 0.18, zm + f.L * 0.25))
-		end
-		if f.K and f.K > 0.5 then
-			local wange = teil(m, "Wange", Vector3.new(0.24, 0.07, f.K * 0.55), if f.holz then HOLZ else RILLE, if f.holz then Enum.Material.Wood else Enum.Material.Metal)
-			schweissen(griff, wange, CFrame.new(0, 0.3 + f.H * 0.4 + f.H * 0.45 + 0.03, 0.25 + f.K * 0.62))
-			local oese = teil(m, "Traegeoese", Vector3.new(0.06, 0.14, 0.06), STAHL)
-			schweissen(griff, oese, CFrame.new(0, 0.3 + f.H * 0.1, 0.25 + f.K - 0.05))
-		end
-		if f.Z then
-			local zb = 0.3 + f.H + 0.2
-			local turm1 = teil(m, "Turm", Vector3.new(0.08, 0.08, 0.08), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, turm1, CFrame.new(0, zb + 0.15, -f.L * 0.4) * CFrame.Angles(0, 0, math.pi / 2))
-			local turm2 = teil(m, "Turm", Vector3.new(0.08, 0.08, 0.08), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, turm2, CFrame.new(0.15, zb, -f.L * 0.4))
-			local glocke = teil(m, "Glocke", Vector3.new(0.16, 0.3, 0.3), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, glocke, CFrame.new(0, zb, -f.L * 0.4 - 0.38) * CFrame.Angles(0, math.pi / 2, 0))
-			local okular = teil(m, "Okular", Vector3.new(0.14, 0.26, 0.26), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, okular, CFrame.new(0, zb, -f.L * 0.4 + 0.45) * CFrame.Angles(0, math.pi / 2, 0))
+			if f.K and f.K > 0 then
+				local kappe = teil(m, "Kolbenkappe", Vector3.new(0.28, f.H * 1.0, 0.07), SCHWARZ)
+				schweissen(griff, kappe, CFrame.new(0, 0.3 + f.H * 0.4, 0.25 + f.K + 0.035))
+			end
+			-- Abzugsbügel und Zierstreifen in der Akzentfarbe
+			local buegel = teil(m, "Buegel", Vector3.new(0.08, 0.06, 0.34), STAHL)
+			schweissen(griff, buegel, CFrame.new(0, 0.02, -0.3))
+			if not f.neon then
+				local zier = teil(m, "Zierstreifen", Vector3.new(0.32, 0.05, f.L * 0.35), ak, Enum.Material.Neon)
+				schweissen(griff, zier, CFrame.new(0, 0.3 + f.H * 0.25, -f.L * 0.55 + 0.25))
+			end
+			if f.Lf > 0.6 then
+				local mb = teil(m, "Muendungsbremse", Vector3.new(0.22, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+				schweissen(griff, mb, CFrame.new(0, 0.3 + f.H * 0.62, spitze + 0.11) * CFrame.Angles(0, math.pi / 2, 0))
+			end
+			-- noch mehr Kleinteile (nur Optik): Mündungszinken, Statuslicht, Wangenauflage, Trageöse, Fernrohr-Türmchen
+			local mh = 0.3 + f.H * 0.62
+			if f.Lf > 0.6 then
+				for _, w in { { 0.12, 0 }, { -0.12, 0 }, { 0, 0.12 }, { 0, -0.12 } } do
+					local zinke = teil(m, "Zinke", Vector3.new(0.05, 0.05, 0.12), DUNKEL)
+					schweissen(griff, zinke, CFrame.new(w[1], mh + w[2], spitze - 0.02))
+				end
+			end
+			if not f.neon then
+				local led = teil(m, "Statuslicht", Vector3.new(0.34, 0.04, 0.04), ak, Enum.Material.Neon)
+				schweissen(griff, led, CFrame.new(0, 0.3 + f.H * 0.88, zm + f.L * 0.38))
+				local knopf = teil(m, "Sicherung", Vector3.new(0.34, 0.05, 0.05), RILLE)
+				schweissen(griff, knopf, CFrame.new(0, 0.3 + f.H * 0.18, zm + f.L * 0.25))
+			end
+			if f.K and f.K > 0.5 then
+				local wange = teil(m, "Wange", Vector3.new(0.24, 0.07, f.K * 0.55), if f.holz then HOLZ else RILLE, if f.holz then Enum.Material.Wood else Enum.Material.Metal)
+				schweissen(griff, wange, CFrame.new(0, 0.3 + f.H * 0.4 + f.H * 0.45 + 0.03, 0.25 + f.K * 0.62))
+				local oese = teil(m, "Traegeoese", Vector3.new(0.06, 0.14, 0.06), STAHL)
+				schweissen(griff, oese, CFrame.new(0, 0.3 + f.H * 0.1, 0.25 + f.K - 0.05))
+			end
+			if f.Z then
+				local zb = 0.3 + f.H + 0.2
+				local turm1 = teil(m, "Turm", Vector3.new(0.08, 0.08, 0.08), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
+				schweissen(griff, turm1, CFrame.new(0, zb + 0.15, -f.L * 0.4) * CFrame.Angles(0, 0, math.pi / 2))
+				local turm2 = teil(m, "Turm", Vector3.new(0.08, 0.08, 0.08), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
+				schweissen(griff, turm2, CFrame.new(0.15, zb, -f.L * 0.4))
+				local glocke = teil(m, "Glocke", Vector3.new(0.16, 0.3, 0.3), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+				schweissen(griff, glocke, CFrame.new(0, zb, -f.L * 0.4 - 0.38) * CFrame.Angles(0, math.pi / 2, 0))
+				local okular = teil(m, "Okular", Vector3.new(0.14, 0.26, 0.26), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
+				schweissen(griff, okular, CFrame.new(0, zb, -f.L * 0.4 + 0.45) * CFrame.Angles(0, math.pi / 2, 0))
+			end
 		end
 	end
 	if not fertig then
@@ -410,12 +420,14 @@ function B.waffe(wi: number, akzent: Color3?): Model
 			schweissen(griff, t, CFrame.new(P + off))
 			return t
 		end
-		rp("RotpunktFuss", Vector3.new(0.16, 0.04, 0.34), Vector3.new(0, 0.02, 0), Color3.fromRGB(24, 26, 32))
-		for _, x in { -1, 1 } do rp("RotpunktPfosten", Vector3.new(0.02, 0.17, 0.06), Vector3.new(0.075 * x, 0.115, -0.06), Color3.fromRGB(24, 26, 32)) end
-		rp("RotpunktDach", Vector3.new(0.17, 0.02, 0.22), Vector3.new(0, 0.205, -0.05), Color3.fromRGB(24, 26, 32))
-		local gl = rp("RotpunktGlas", Vector3.new(0.13, 0.15, 0.012), Vector3.new(0, 0.125, -0.06), glasF, Enum.Material.Glass)
-		gl.Transparency = 0.8
-		rp("Rotpunkt", Vector3.new(0.02, 0.02, 0.02), Vector3.new(0, 0.125, -0.06), Color3.fromRGB(255, 60, 50), Enum.Material.Neon, Enum.PartType.Ball)
+		if not einfach then
+			rp("RotpunktFuss", Vector3.new(0.16, 0.04, 0.34), Vector3.new(0, 0.02, 0), Color3.fromRGB(24, 26, 32))
+			for _, x in { -1, 1 } do rp("RotpunktPfosten", Vector3.new(0.02, 0.17, 0.06), Vector3.new(0.075 * x, 0.115, -0.06), Color3.fromRGB(24, 26, 32)) end
+			rp("RotpunktDach", Vector3.new(0.17, 0.02, 0.22), Vector3.new(0, 0.205, -0.05), Color3.fromRGB(24, 26, 32))
+			local gl = rp("RotpunktGlas", Vector3.new(0.13, 0.15, 0.012), Vector3.new(0, 0.125, -0.06), glasF, Enum.Material.Glass)
+			gl.Transparency = 0.8
+			rp("Rotpunkt", Vector3.new(0.02, 0.02, 0.02), Vector3.new(0, 0.125, -0.06), Color3.fromRGB(255, 60, 50), Enum.Material.Neon, Enum.PartType.Ball)
+		end
 		zielPos = P + Vector3.new(0, 0.125, -0.06)
 	end
 	local za = Instance.new("Attachment")
@@ -606,12 +618,7 @@ function B.roboter(o: RoboterWahl): Model
 				zier("Schwebelicht", Vector3.new(0.18, 0.18, 0.18), ak, ort(math.cos(w) * 0.95, -2.02, math.sin(w) * 0.95), NEON, BALL)
 			end
 		end
-		local licht = Instance.new("PointLight")
-		licht.Color = ak
-		licht.Range = 7 * s
-		licht.Brightness = 0.9
-		licht.Shadows = false
-		licht.Parent = schweber
+		-- Kein eigenes Licht an der Figur: jedes bewegte Licht lässt die Beleuchtung ringsum neu rechnen; Leuchtteile und Bloom reichen
 	end
 	-- Roboterteile aus Blender ersetzen den gleichnamigen Klotz (der Klotz bleibt unsichtbar als Trefferzone)
 	local R_ROLLE: { [string]: Color3 } = { dk = DUNKEL, ac = if o.zombie then Color3.fromRGB(120, 255, 106) else ak, ar = o.arm or STAHL, st = STAHL, sk = o.farbe }
@@ -635,7 +642,7 @@ function B.roboter(o: RoboterWahl): Model
 	end
 	if o.hut and o.hut > 0 and not o.zombie then B.hut(m, o.hut, ak, s) end
 	if o.waffe then
-		local w = B.waffe(o.waffe, ak)
+		local w = B.waffe(o.waffe, ak, true)
 		w.Parent = m
 		w:PivotTo(wurzel.CFrame * CFrame.new(1.45 * s, -0.35 * s, -0.75 * s))
 		local wc = Instance.new("WeldConstraint")
@@ -653,6 +660,10 @@ function B.roboter(o: RoboterWahl): Model
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	h.NameDisplayDistance = if o.zombie then 0 else 70
 	h.NameOcclusion = Enum.NameOcclusion.OccludeAll
+	-- Zustände, die ein Roboter nie braucht, kosten sonst laufend Prüfungen (Klettern und Schwimmen tasten die Umgebung ab)
+	for _, z in { Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.Swimming, Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.PlatformStanding } do
+		h:SetStateEnabled(z, false)
+	end
 	h.MaxHealth = 100
 	h.Health = 100
 	h.WalkSpeed = 16.9
@@ -668,7 +679,7 @@ function B.waffeTauschen(figur: Model, wi: number, akzent: Color3?)
 	if alt then alt:Destroy() end
 	local wurzel = figur:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not wurzel then return end
-	local w = B.waffe(wi, akzent)
+	local w = B.waffe(wi, akzent, true)
 	w.Parent = figur
 	local hum = figur:FindFirstChildOfClass("Humanoid")
 	local s = if hum and hum.HipHeight > 0 then hum.HipHeight else 1 -- Größenfaktor der Figur (Hüfthöhe = 1.0 * s)
@@ -2813,7 +2824,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 618 Einträge aus Blechduell.html (I18N_EN), 219 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 620 Einträge aus Blechduell.html (I18N_EN), 227 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3122,6 +3133,9 @@ M.EN = {
 	["Glitzer"] = "Glitter",
 	["Glutspur"] = "Ember Trail",
 	["Goldritter"] = "Gold Knight",
+	["Grafik"] = "Graphics",
+	["Grafik auf „"] = "Graphics set to “",
+	["Grafik: "] = "Graphics: ",
 	["Granate"] = "Grenade",
 	["Granatwerfer"] = "Grenade Launcher",
 	["Griff"] = "Grip",
@@ -3138,6 +3152,7 @@ M.EN = {
 	["Heiligenschein"] = "Halo",
 	["Heilt dich um 10 % deines Schadens"] = "Heals you for 10 % of your damage",
 	["Helm"] = "Helmet",
+	["Hoch"] = "High",
 	["Hochdrucklauf"] = "High-Pressure Barrel",
 	["Hochspannung"] = "High Voltage",
 	["Holo-Glitzer"] = "Holo Glitter",
@@ -3295,6 +3310,7 @@ M.EN = {
 	["Neon-Nomade"] = "Neon Nomad",
 	["Neonkreuzung"] = "Neon Crossing",
 	["Neuer Rang:"] = "New rank:",
+	["Niedrig"] = "Low",
 	["Niemand"] = "Nobody",
 	["Noch"] = "Need",
 	["Noch nicht wieder bereit"] = "Not ready again yet",
@@ -3366,6 +3382,7 @@ M.EN = {
 	["Rot gegen Blau. Das Team mit 30 Abschüssen gewinnt."] = "Red against Blue. The team with 30 kills wins.",
 	["Rotpunkt"] = "Red dot",
 	["Rubinfürst"] = "Ruby Lord",
+	["Ruckelt es? Dann niedriger stellen. „Auto“ schaltet von selbst herunter, wenn zu wenige Bilder pro Sekunde kommen (zuletzt "] = "Stuttering? Set it lower. “Auto” steps down by itself when the frame rate drops (last: ",
 	["Ruhepuls"] = "Resting Pulse",
 	["Runde"] = "Round",
 	["Runden"] = "Rounds",
@@ -3388,6 +3405,7 @@ M.EN = {
 	["Schaltkreis"] = "Circuit",
 	["Scharfschütze"] = "Sharpshooter",
 	["Scharfschützengewehr"] = "Sniper Rifle",
+	["Schatten"] = "Shadow",
 	["Schießen"] = "Shoot",
 	["Schießt anfliegende Raketen ab"] = "Shoots down incoming rockets",
 	["Schießt auf Gegner in der Nähe"] = "Shoots at nearby enemies",
@@ -3480,6 +3498,7 @@ M.EN = {
 	["Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü"] = "Controls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard · M menu",
 	["Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "Controls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
 	["Stimm ab"] = "Vote",
+	["Stimm ab – kurz nach der ersten Stimme startet das Match:"] = "Vote – the match starts shortly after the first vote:",
 	["Stirnband"] = "Headband",
 	["Stufe"] = "Tier",
 	["Sturmgewehr mit viel Wucht. Streut etwas, macht aber ordentlich Schaden."] = "Assault rifle with lots of punch. Spreads a bit, but hits hard.",
@@ -3627,6 +3646,7 @@ M.EN = {
 	["vor"] = "",
 	["vorher"] = "before",
 	["wartet"] = "is waiting",
+	["Ändern"] = "Change",
 	["Änderungen gelten ab deinem nächsten Leben."] = "Changes apply from your next life.",
 	["Öffnen"] = "Open",
 	["×2 WERT"] = "×2 VALUE",
@@ -3638,6 +3658,7 @@ M.EN = {
 	["“"] = "”",
 	["“ gekauft."] = "” bought.",
 	["“ geschenkt"] = "” as a gift",
+	["“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil."] = "” so the game runs smoother. Change it: Menu → Profile.",
 	["„"] = "“",
 	["−20 % Streuung"] = "−20 % spread",
 	["−30 % Streuung"] = "−30 % spread",
@@ -4030,7 +4051,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
-	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 10 })
+	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8 })
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
@@ -4944,7 +4965,7 @@ end
 -- Wandschmuck: Platten, Lüfter, Warnstreifen und Gesimse an den Außenseiten der Wände.
 -- Alles ist Zierde (nichts stößt an, keine Kugel und kein Bot bemerkt es) und ragt höchstens 0,4 Studs aus der Wand.
 local TECHWELT = { hall = true, neon = true, moon = true, port = true, zmb = true }
-local SCHMUCKMAX = 2200 -- Teile je Karte, damit große Karten nicht ruckeln
+local SCHMUCKMAX = 900 -- Teile je Karte, damit große Karten nicht ruckeln
 local schmuckZahl = 0
 
 -- Teil in der Seitenlage: u = entlang der Wand, y = Höhe, aus = Abstand von der Wandfläche, Maße (Länge, Höhe, Dicke)
@@ -4973,14 +4994,14 @@ local function wandSchmuck(eltern: Instance, p: { number }, farbe: Color3, mat: 
 		local L = s[3] :: number
 		if L >= 3.5 and schmuckZahl < SCHMUCKMAX then
 			local basis = CFrame.new(s[1] :: Vector3) * CFrame.Angles(0, s[2] :: number, 0)
-			local n = math.clamp(math.floor(L / 5), 1, 8)
+			local n = math.clamp(math.floor(L / 8), 1, 5)
 			local mb = L / n
 			-- Sockel und Kopfleiste
 			seitenteil(eltern, "Sockel", basis, 0, h0 + 0.5, L, 1, 0.3, 0, dunkel, mat)
 			seitenteil(eltern, "Kopfleiste", basis, 0, h1 - 0.25, L, 0.5, 0.4, 0, dunkel, mat)
 			if tech then
 				-- Warnstreifen auf dem Sockel
-				local zahl = math.min(math.floor(L / 1.4), 18)
+				local zahl = math.min(math.floor(L / 4), 6)
 				local schritt = L / zahl
 				for k = 1, zahl do
 					seitenteil(eltern, "Warnstreifen", basis, -L / 2 + (k - 0.5) * schritt, h0 + 0.5, schritt * 0.45, 0.7, 0.08, 0.3, gelb, Enum.Material.SmoothPlastic)
@@ -4999,8 +5020,8 @@ local function wandSchmuck(eltern: Instance, p: { number }, farbe: Color3, mat: 
 						-- Lüfter: dunkle Öffnung mit Lamellen
 						local vb, vh = pb * 0.55, math.min(ph * 0.4, 2.2)
 						seitenteil(eltern, "Lueftung", basis, mu, py, vb, vh, 0.1, 0.12, Color3.fromRGB(14, 16, 20), Enum.Material.SmoothPlastic)
-						for l = 1, 4 do
-							seitenteil(eltern, "Lamelle", basis, mu, py - vh / 2 + l * vh / 5, vb, 0.09, 0.14, 0.2, Color3.fromRGB(60, 64, 72), Enum.Material.Metal)
+						for l = 1, 2 do
+							seitenteil(eltern, "Lamelle", basis, mu, py - vh / 2 + l * vh / 3, vb, 0.09, 0.14, 0.2, Color3.fromRGB(60, 64, 72), Enum.Material.Metal)
 						end
 					elseif art == 0 then
 						-- Kreuzstrebe
@@ -5166,14 +5187,14 @@ function K.feld(ziel: Vector3): any
 	local jetzt = os.clock()
 	local alt = n.felder[start]
 	if alt and jetzt - alt.zeit < 4 then return alt end
-	-- Hat sich das Ziel nur ein Feld weit bewegt, reicht das Feld vom Nachbarn noch ein Weilchen (spart die Neuberechnung bei jedem Schritt)
+	-- Hat sich das Ziel nur ein, zwei Felder weit bewegt, reicht das Feld vom Nachbarn noch ein Weilchen (spart die Neuberechnung bei jedem Schritt)
 	local nxz = n.nx
 	local sx = (start - 1) % nxz
-	for dz = -1, 1 do
-		for dx = -1, 1 do
+	for dz = -2, 2 do
+		for dx = -2, 2 do
 			if sx + dx >= 0 and sx + dx < nxz then
 				local nb = n.felder[start + dz * nxz + dx]
-				if nb and jetzt - nb.zeit < 0.7 then return nb end
+				if nb and jetzt - nb.zeit < 1.5 then return nb end
 			end
 		end
 	end
@@ -5360,7 +5381,9 @@ function K.bauen(nr: number, karte: any?)
 	end
 	Ku.zierde(deko, ord, m, th, m.th, akz)
 	-- Lampen, damit Nachtkarten spielbar hell sind
-	local nx, nz = math.max(2, math.floor(W / 45)), math.max(2, math.floor(H / 45))
+	-- Nur bei Nacht nötig (am Tag reicht das Sonnenlicht) und weit gesetzt: jede Lampe kostet Rechenzeit auf jedem Teil in ihrer Reichweite
+	local nx, nz = math.max(2, math.floor(W / 80)), math.max(2, math.floor(H / 80))
+	if not th.night then nx = 0 end
 	for ix = 1, nx do
 		for iz = 1, nz do
 			local a = Instance.new("Attachment")
@@ -5368,7 +5391,7 @@ function K.bauen(nr: number, karte: any?)
 			a.Parent = ord:FindFirstChild("Boden")
 			local l = Instance.new("PointLight")
 			l.Range = 60
-			l.Brightness = if th.night then 1.1 else 0.3
+			l.Brightness = 1.5
 			l.Color = Bau.farbe(th.sun[1])
 			l.Shadows = false
 			l.Parent = a
@@ -5529,6 +5552,8 @@ end
 
 -- Lichthof: eine etwas größere, fast durchsichtige Leuchtkopie um ein Leuchtteil (Neon + Bloom ergibt den Glanz)
 function Ku.hof(eltern: Instance, teil: Part, zusatz: number, durchsicht: number?): Part
+	-- Die großen, fast unsichtbaren Außenhöfe kosten viel (durchsichtige Flächen übereinander) und bringen wenig: weggelassen
+	if (durchsicht or 0.82) >= 0.9 then return teil end
 	local h = zier(eltern, "Lichthof", teil.Size + Vector3.new(zusatz, zusatz, zusatz), teil.Position, teil.Color, Enum.Material.Neon)
 	h.Shape = teil.Shape
 	h.CFrame = teil.CFrame
@@ -5844,13 +5869,12 @@ function Ku.haus(ord: Instance, deko: Instance, p: { any }, W: number, H: number
 			tl("Fensterrahmen", Vector3.new(breite + 0.4, 2.3, 0.2), 0, 0, 0.07, if tech then dunkel else hell, Enum.Material.Metal)
 			lit += 1
 			local hellFenster = (idx + lit * 7) % 5 < 3
-			local glas = tl("Fenster", Vector3.new(breite, 1.9, 0.14), 0, 0, 0.18, if hellFenster then rgb(255, 214, 130) else rgb(26, 36, 52), if hellFenster then Enum.Material.Neon else Enum.Material.Glass)
+			local glas = tl("Fenster", Vector3.new(breite, 1.9, 0.14), 0, 0, 0.18, if hellFenster then rgb(255, 214, 130) else rgb(26, 36, 52), if hellFenster then Enum.Material.Neon else Enum.Material.SmoothPlastic)
 			if hellFenster then glas.Transparency = 0.25 end
-			if not klein then -- Kreuz nur an großen Häusern (spart Teile)
+			if not klein and r == 1 then -- Kreuz nur an großen Häusern und nur im Erdgeschoss (spart Teile)
 				tl("Fensterkreuz", Vector3.new(0.1, 1.9, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
-				tl("Fensterkreuz", Vector3.new(breite, 0.1, 0.1), 0, 0, 0.26, dunkel, Enum.Material.Metal)
 			end
-			tl("Fensterbrett", Vector3.new(breite + 0.7, 0.22, 0.6), 0, -1.25, 0.3, hell, Enum.Material.Concrete)
+			if r == 1 then tl("Fensterbrett", Vector3.new(breite + 0.7, 0.22, 0.6), 0, -1.25, 0.3, hell, Enum.Material.Concrete) end
 		end
 	end
 	local nL = math.max(1, math.floor(L / (if klein then 4.5 else 4.2)))
@@ -5936,15 +5960,15 @@ function Ku.form(ord: Instance, deko: Instance, p: { any }, W: number, H: number
 		local fuss = zier(deko, "Sperrenfuss", Vector3.new(p[3] + 0.3, hoch * 0.3, p[4] + 0.3), Vector3.new(cx, hoch * 0.15, cz), beton:Lerp(Color3.new(0, 0, 0), 0.2), Enum.Material.Concrete)
 		fuss.CastShadow = true
 		local laenge = if lang then p[3] else p[4]
-		local anzahl = math.floor(laenge / 1.4)
+		local anzahl = math.max(2, math.floor(laenge / 2.8))
 		for i = 0, anzahl - 1 do
 			local u = (i + 0.5) / anzahl * laenge - laenge / 2
 			local farbe = if i % 2 == 0 then Color3.fromRGB(235, 190, 40) else Color3.fromRGB(36, 38, 44)
 			for _, seite in { -1, 1 } do
 				if lang then
-					zier(deko, "Warnstreifen", Vector3.new(0.7, hoch * 0.34, 0.08), Vector3.new(cx + u, hoch * 0.66, cz + seite * (p[4] / 2 + 0.04)), farbe, Enum.Material.SmoothPlastic)
+					zier(deko, "Warnstreifen", Vector3.new(1.4, hoch * 0.34, 0.08), Vector3.new(cx + u, hoch * 0.66, cz + seite * (p[4] / 2 + 0.04)), farbe, Enum.Material.SmoothPlastic)
 				else
-					zier(deko, "Warnstreifen", Vector3.new(0.08, hoch * 0.34, 0.7), Vector3.new(cx + seite * (p[3] / 2 + 0.04), hoch * 0.66, cz + u), farbe, Enum.Material.SmoothPlastic)
+					zier(deko, "Warnstreifen", Vector3.new(0.08, hoch * 0.34, 1.4), Vector3.new(cx + seite * (p[3] / 2 + 0.04), hoch * 0.66, cz + u), farbe, Enum.Material.SmoothPlastic)
 				end
 			end
 		end
@@ -6167,7 +6191,7 @@ end
 -- Fensterbänder an zwei Seiten eines Turms (Leuchtstreifen, zufällig gestückelt)
 local function fenster(deko: Instance, x: number, z: number, b: number, t: number, hoehe: number, farbe: Color3, zufall: () -> number, dichte: number)
 	local etagen = math.floor((hoehe - 6) / 7)
-	for e = 1, etagen do
+	for e = 1, etagen, 2 do -- jede zweite Etage: halb so viele Leuchtteile in der Ferne
 		local y = 4 + e * 7
 		for _, seite in { 1, 2 } do
 			if zufall() < dichte then
@@ -8131,6 +8155,7 @@ end
 
 -- ---------- Türme und Abwehr ----------
 local function geschuetz(s: any, b: any)
+	if b.warte > 0 then return end -- in der Schusspause gar nicht erst nach Zielen suchen (spart die Sichtprüfungen)
 	local weit = RD.TURM_WEIT[stufe(s, 1)] * E
 	local jetzt = os.clock()
 	local oben = b.pos + Vector3.new(0, b.hoch + 0.4, 0)
@@ -8145,7 +8170,7 @@ local function geschuetz(s: any, b: any)
 			if d < bd and (d <= rand or Kampf.sicht(oben + hin.Unit * rand, zp + Vector3.new(0, 1.2, 0))) then best, bd = z, d end
 		end
 	end
-	if not best or b.warte > 0 then return end
+	if not best then return end
 	b.warte = RD.TURM_TAKT[stufe(s, 1)]
 	local eigner = jemandVon(s, b.eigner)
 	if not eigner then return end
@@ -9645,6 +9670,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local F = require(RS.Shared.Fortschritt)
 local MD = require(RS.Shared.ModellDaten)
 local Text = require(script.Parent.Text)
+local Leistung = require(script.Parent.Leistung)
 local Sprache = require(RS.Shared.Sprache)
 local FD: any = F.D
 
@@ -9665,6 +9691,7 @@ local FETT = Enum.Font.GothamBold
 local NORMAL = Enum.Font.GothamMedium
 
 G.profil = nil :: any
+G.klickZeit = -1 -- wann zuletzt ein Menü-Knopf gedrückt wurde (Schutz gegen Doppeltipps)
 G.kisteLetzte = nil :: any
 G.prestigeFrage = false :: boolean
 G.stand = nil :: any
@@ -9708,6 +9735,11 @@ local function knopf(eltern: Instance, t: string, farbe: Color3?, klick: () -> (
 	rund(b, 8)
 	glas(b, if farbe then farbe:Lerp(WEISS, 0.5) else GRAU, 0.55)
 	b.Activated:Connect(function()
+		-- Schutz gegen Doppeltipps: Nach einem Tipp nimmt das Menü 0,3 s lang keinen weiteren an. Sonst kauft ein doppelter Tipp
+		-- zweimal (das Menü baut sich nach dem Kauf neu auf, der zweite Tipp träfe den neuen Knopf an derselben Stelle).
+		local jetzt = os.clock()
+		if jetzt - G.klickZeit < 0.3 then return end
+		G.klickZeit = jetzt
 		klick()
 	end)
 	return b
@@ -9740,10 +9772,22 @@ neu("Frame", { BackgroundColor3 = WEISS, BorderSizePixel = 0, AnchorPoint = Vect
 local marker: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "✕", TextSize = 30, Font = FETT, TextColor3 = WEISS, TextTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40) }, hud)
 
+local STRICH_RICHTUNG = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }
+local strichZuletzt = -1
 function G.streuung(px: number)
-	for i, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
-		striche[i].Position = UDim2.new(0.5, v[1] * (8 + px), 0.5, v[2] * (8 + px))
+	local r = math.floor(px + 0.5)
+	if r == strichZuletzt then return end -- nur neu setzen, wenn sich das Fadenkreuz wirklich bewegt
+	strichZuletzt = r
+	for i, v in STRICH_RICHTUNG do
+		striche[i].Position = UDim2.new(0.5, v[1] * (8 + r), 0.5, v[2] * (8 + r))
 	end
+end
+
+-- Text nur setzen, wenn er sich ändert. Wichtig auf Englisch: Die Anzeige zeigt dort die Übersetzung, der deutsche Text steht im Merkmal
+-- „TextDe“. Ohne diesen Vergleich würde jedes Bild der deutsche Text gesetzt und gleich wieder übersetzt (zwei Textwechsel pro Bild).
+local function setze(l: TextLabel, t: string)
+	if l.Text == t or l:GetAttribute("TextDe") == t then return end
+	l.Text = t
 end
 
 -- Leben
@@ -9799,7 +9843,7 @@ function G.tot()
 	local s = G.stand
 	if not s or s.phase ~= "spiel" or (s.modus == "kl" and s.klPhase ~= "kampf") or os.clock() - G.figurZeit > 12 then return end
 	G.leben(0, 1)
-	hinweis.Text = "ZERSTÖRT – gleich geht es weiter"
+	setze(hinweis, "ZERSTÖRT – gleich geht es weiter")
 end
 
 local ladeStart = 0
@@ -9814,8 +9858,8 @@ function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zus
 		ladeStart = 0
 	end
 	muni.TextColor3 = if ammo == 0 then ROT else WEISS
-	waffenName.Text = name .. (if zusatz then "   " .. zusatz else "")
-	hinweis.Text = if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else ""
+	setze(waffenName, name .. (if zusatz then "   " .. zusatz else ""))
+	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else "")
 end
 
 -- Keine Waffe (Lobby, nach dem Match): Munitionskarte und Nachladebalken verschwinden
@@ -9946,7 +9990,7 @@ local zustand: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text =
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 44), Size = UDim2.fromOffset(400, 20) }, hud)
 G.zustandText = zustand
 function G.zustand(schutz: boolean, geduckt: boolean, schild: boolean?)
-	zustand.Text = if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif schild then "Schild bereit" .. (if geduckt then " · geduckt" else "") elseif geduckt then "geduckt" else ""
+	setze(zustand, if schutz then "STARTSCHUTZ – endet beim ersten Schuss" elseif schild then "Schild bereit" .. (if geduckt then " · geduckt" else "") elseif geduckt then "geduckt" else "")
 end
 
 -- Klassik: eigene Fähigkeiten (unten links) und das Fenster mit den Karten zur Auswahl
@@ -10344,12 +10388,16 @@ function seiten.fortschritt()
 	for _, a in D.ERFOLGE do
 		if p.ach[a.id] then fertig += 1 end
 	end
-	ueberschrift(5, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
+	eintrag(5, "Grafik: " .. Leistung.name(), "Ruckelt es? Dann niedriger stellen. „Auto“ schaltet von selbst herunter, wenn zu wenige Bilder pro Sekunde kommen (zuletzt " .. math.floor(Leistung.bilder + 0.5) .. ").", "Ändern", BG2, function()
+		Leistung.weiter()
+		zeichnen()
+	end)
+	ueberschrift(6, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
 	local wert = { lvl = p.gesamt or p.level }
 	for i, a in D.ERFOLGE do
 		local hat = p.ach[a.id] == true
 		local ist = wert[a.k] or st[a.k] or 0
-		eintrag(5 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
+		eintrag(6 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
 	end
 end
 
@@ -10724,7 +10772,7 @@ function G.sprache(s: string, merken: boolean?)
 	if G.menuOffen then zeichnen() end
 end
 Text.beobachten(gui)
-Text.beobachten(workspace)
+Text.beobachtenKind(workspace, "Lobby") -- Schilder gibt es nur in der Lobby; schwebende Wörter im Match übersetzt Waffe.luau selbst
 local zu = knopf(leiste, "✕ (M)", BG2, function() G.menu(false) end)
 zu.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
 zu.LayoutOrder = 99
@@ -10952,7 +11000,157 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="33">
+        <Item class="ModuleScript" referent="33">
+          <Properties>
+            <string name="Name">Leistung</string>
+            <string name="Source"><![CDATA[--!strict
+-- Grafik-Stufen, damit das Spiel auf schwachen Geräten flüssig bleibt. Alles hier wirkt nur auf dem eigenen Gerät.
+--   3 „Hoch“    – alles an
+--   2 „Mittel“  – keine Schatten, keine Sonnenstrahlen, keine Lichthöfe (durchsichtige Leuchtschalen), Partikel in der Luft aus
+--   1 „Niedrig“ – zusätzlich kein Leuchten (Bloom), kleine Zierteile an Karte, Lobby und Robotern entfernt
+-- „Auto“ (Standard) fängt am Handy bei Mittel, sonst bei Hoch an und schaltet herunter, wenn zu wenige Bilder pro Sekunde kommen.
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+
+local L = {}
+L.wahl = "auto" -- "auto" | "hoch" | "mittel" | "niedrig"
+L.stufe = 3
+L.bilder = 60 -- zuletzt gemessene Bilder pro Sekunde
+L.geaendert = nil :: ((number) -> ())? -- Rückruf, wenn Auto die Stufe senkt
+
+local KLEIN = 3.2 -- feste Zierteile (Karte, Lobby), deren längste Seite kürzer ist, fallen auf „Niedrig“ weg
+local WINZIG = 0.5 -- an Robotern nur Nieten und Schrauben (die Figur soll ihr Gesicht behalten)
+
+-- Reine Zierde erkennt man daran, dass niemand dagegen stößt und kein Schuss sie trifft
+local function istZier(t: Instance): boolean
+	return t:IsA("BasePart") and not t.CanCollide and not t.CanQuery
+end
+
+local function ueberfluessig(t: BasePart): boolean
+	if L.stufe >= 3 then return false end
+	if t.Name == "Lichthof" then return true end
+	if L.stufe >= 2 then return false end
+	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
+	local g = t.Size
+	return math.max(g.X, g.Y, g.Z) < (if t.Anchored then KLEIN else WINZIG)
+end
+
+-- Gehört das Teil zu Karte, Lobby oder einem Roboter? (Die eigene Waffe in der Kamera und Effekte bleiben unangetastet.)
+local function imRevier(t: Instance): boolean
+	local cam = workspace.CurrentCamera
+	if cam and t:IsDescendantOf(cam) then return false end
+	local karte, lobby = workspace:FindFirstChild("Karte"), workspace:FindFirstChild("Lobby")
+	if karte and t:IsDescendantOf(karte) then return true end
+	if lobby and t:IsDescendantOf(lobby) then return true end
+	local m = t:FindFirstAncestorOfClass("Model")
+	return m ~= nil and m:FindFirstChildOfClass("Humanoid") ~= nil
+end
+
+local wartend: { Instance } = {}
+local function pruefen(t: Instance)
+	if L.stufe >= 3 then return end
+	if t:IsA("ParticleEmitter") then
+		if t.Name == "Treiben" then t.Enabled = false end
+		return
+	end
+	if istZier(t) and ueberfluessig(t :: BasePart) then
+		local teil = t :: BasePart
+		-- Feste Teile ganz weg (spart auch Speicher); bewegliche nur unsichtbar, sonst fiele ab, was an ihnen hängt
+		if teil.Anchored then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1 end
+	end
+end
+
+local function allesPruefen()
+	for _, name in { "Karte", "Lobby" } do
+		local o = workspace:FindFirstChild(name)
+		if o then
+			for _, t in o:GetDescendants() do pruefen(t) end
+		end
+	end
+	for _, m in workspace:GetChildren() do
+		if m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") then
+			for _, t in m:GetDescendants() do pruefen(t) end
+		end
+	end
+end
+
+local function licht()
+	Lighting.GlobalShadows = L.stufe >= 3
+	for _, e in Lighting:GetChildren() do
+		if e:IsA("SunRaysEffect") then
+			e.Enabled = L.stufe >= 3 and e.Intensity > 0
+		elseif e:IsA("BloomEffect") then
+			e.Enabled = L.stufe >= 2
+		end
+	end
+end
+
+local function setzen(stufe: number)
+	local runter = stufe < L.stufe
+	L.stufe = stufe
+	licht()
+	if runter then allesPruefen() end
+end
+
+function L.name(): string
+	local n = if L.stufe >= 3 then "Hoch" elseif L.stufe == 2 then "Mittel" else "Niedrig"
+	return if L.wahl == "auto" then "Auto (" .. n .. ")" else n
+end
+
+-- Nächste Einstellung in der Reihe Auto → Hoch → Mittel → Niedrig → Auto
+function L.weiter()
+	local reihe = { "auto", "hoch", "mittel", "niedrig" }
+	L.wahl = reihe[(table.find(reihe, L.wahl) or 1) % #reihe + 1]
+	if L.wahl == "auto" then
+		setzen(math.min(L.stufe, if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3))
+	else
+		setzen(if L.wahl == "hoch" then 3 elseif L.wahl == "mittel" then 2 else 1)
+	end
+end
+
+function L.start()
+	setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3)
+	workspace.DescendantAdded:Connect(function(t: Instance)
+		if L.stufe >= 3 then return end
+		if (t:IsA("BasePart") or t:IsA("ParticleEmitter")) and imRevier(t) then pruefen(t) end
+	end)
+	-- Aufräumen in kleinen Happen (höchstens 150 Teile je Bild), damit das Entfernen selbst nicht ruckelt
+	local zeit, bilder, schlecht, ruhe = 0, 0, 0, 10
+	RunService.Heartbeat:Connect(function(dt: number)
+		local n = #wartend
+		for i = n, math.max(1, n - 149), -1 do
+			local t = wartend[i]
+			wartend[i] = nil
+			if t.Parent then t:Destroy() end
+		end
+		zeit += dt
+		bilder += 1
+		if zeit < 4 then return end
+		L.bilder = bilder / zeit
+		zeit, bilder = 0, 0
+		licht() -- der Server setzt das Licht bei jeder neuen Karte neu: eigene Stufe wieder drüberlegen
+		if ruhe > 0 then
+			ruhe -= 4 -- die ersten Sekunden (Laden) zählen nicht
+			return
+		end
+		if L.wahl ~= "auto" or L.stufe <= 1 then return end
+		-- Zwei Messfenster hintereinander unter 40 Bildern: eine Stufe runter
+		schlecht = if L.bilder < 40 then schlecht + 1 else 0
+		if schlecht >= 2 then
+			schlecht = 0
+			ruhe = 8
+			setzen(L.stufe - 1)
+			if L.geaendert then L.geaendert(L.stufe) end
+		end
+	end)
+end
+
+return L
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="34">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -10969,6 +11167,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local Gui = require(script.Parent.Gui)
 local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
+local Leistung = require(script.Parent.Leistung)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -11004,6 +11203,10 @@ task.spawn(function()
 end)
 
 Gui.start()
+Leistung.geaendert = function()
+	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.", true)
+end
+Leistung.start()
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()
@@ -11410,7 +11613,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="34">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Text</string>
             <string name="Source"><![CDATA[--!strict
@@ -11465,6 +11668,22 @@ function T.beobachten(wurzel: Instance)
 	for _, o in wurzel:GetDescendants() do anmelden(o) end
 end
 
+-- Nur ein bestimmtes Kind beobachten (z. B. die Lobby im Workspace), auch wenn es erst später kommt oder neu gebaut wird.
+-- Den ganzen Workspace zu beobachten wäre teuer: Jedes neue Bauteil (tausende je Karte, dazu jeder Schuss-Effekt) riefe den Übersetzer.
+function T.beobachtenKind(eltern: Instance, name: string)
+	local function pruefen(k: Instance)
+		if k.Name == name and not table.find(wurzeln, k) then
+			T.beobachten(k)
+			k.Destroying:Connect(function()
+				local i = table.find(wurzeln, k)
+				if i then table.remove(wurzeln, i) end
+			end)
+		end
+	end
+	eltern.ChildAdded:Connect(pruefen)
+	for _, k in eltern:GetChildren() do pruefen(k) end
+end
+
 function T.sprache(sprache: string)
 	S.setzen(sprache)
 	for _, w in wurzeln do
@@ -11482,7 +11701,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="36">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -11497,6 +11716,8 @@ local Bau = require(RS.Shared.Bau)
 local R = require(RS.Shared.Regeln)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Netz = require(RS.Shared.Netz)
+local Sprache = require(RS.Shared.Sprache)
+local Leistung = require(script.Parent.Leistung)
 
 local W = {}
 local spieler = Players.LocalPlayer
@@ -11552,11 +11773,17 @@ for name, id in TON do
 end
 
 -- Sucht den hochgeladenen Ton (in jedem Ordner „Toene“ in ReplicatedStorage; ohne Ton-Nummer zählt er nicht)
+local gefunden: { [string]: Sound } = {} -- einmal gefunden, gemerkt (sonst liefe jeder Ton über alle Ordner)
 local function echt(name: string): Sound?
+	local g = gefunden[name]
+	if g and g.Parent then return g end
 	for _, o in RS:GetChildren() do
 		if o.Name == "Toene" then
 			local s = o:FindFirstChild(name)
-			if s and s:IsA("Sound") and s.SoundId ~= "" then return s end
+			if s and s:IsA("Sound") and s.SoundId ~= "" then
+				gefunden[name] = s
+				return s
+			end
 		end
 	end
 	return nil
@@ -11564,7 +11791,11 @@ end
 W.tonEcht = echt
 
 -- name: einer aus ERSATZ. tempo wirkt nur auf den Ersatzton (echte Töne haben ihre Tonhöhe schon). Gibt zurück, was gespielt wurde (für Tests).
+local laufend = 0 -- Töne, die gerade klingen
 function W.ton(name: string, tempo: number?, laut: number?): Sound?
+	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
+	local schuss = string.sub(name, 1, 7) == "schuss_"
+	if schuss and laufend >= 16 and (laut or 0.5) < 0.35 then return nil end
 	local s = echt(name)
 	local t, l = 1, laut or 0.5
 	if s then
@@ -11582,7 +11813,10 @@ function W.ton(name: string, tempo: number?, laut: number?): Sound?
 	k.Volume = math.clamp(l, 0, 3)
 	k.Parent = SoundService
 	k:Play()
-	Debris:AddItem(k, 4)
+	local dauer = if schuss then 1.6 else 4
+	laufend += 1
+	task.delay(dauer, function() laufend -= 1 end)
+	Debris:AddItem(k, dauer)
 	return k
 end
 
@@ -11645,7 +11879,7 @@ function W.wort(pos: Vector3, was: string, farbe: Color3?)
 	t.BackgroundTransparency = 1
 	t.Size = UDim2.fromScale(1, 1)
 	t.Font = Enum.Font.GothamBold
-	t.Text = was
+	t.Text = Sprache.t(was)
 	t.TextSize = 20
 	t.TextColor3 = farbe or Color3.new(1, 1, 1)
 	t.TextStrokeTransparency = 0.3
@@ -11721,29 +11955,42 @@ function W.funken(pos: Vector3, farbe: Color3?, gross: number?)
 end
 
 -- Kurzes Aufblitzen (Mündungsfeuer, Zerstörung): beleuchtet die Umgebung einen Augenblick
+-- Vier Lampen reihum statt bei jedem Schuss eine neue: neue Lichter sind für die Grafik das Teuerste am Schuss
+local blitze: { { teil: Part, licht: PointLight } } = {}
+local blitzNr = 0
 function W.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number?)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Transparency = 1
-	p.Size = Vector3.new(0.2, 0.2, 0.2)
-	p.Position = pos
-	local l = Instance.new("PointLight")
-	l.Color = farbe or Color3.fromRGB(255, 214, 140)
-	l.Range = weit or 12
-	l.Brightness = 3
-	l.Shadows = false
-	l.Parent = p
-	p.Parent = effekte()
-	TweenService:Create(l, TweenInfo.new(dauer or 0.07), { Brightness = 0 }):Play()
-	Debris:AddItem(p, (dauer or 0.07) + 0.03)
+	if Leistung.stufe <= 1 then return end
+	blitzNr = blitzNr % 4 + 1
+	local b = blitze[blitzNr]
+	if not b or not b.teil.Parent then
+		local p = Instance.new("Part")
+		p.Name = "Blitzlicht"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Transparency = 1
+		p.Size = Vector3.new(0.2, 0.2, 0.2)
+		local l = Instance.new("PointLight")
+		l.Shadows = false
+		l.Parent = p
+		p.Parent = effekte()
+		b = { teil = p, licht = l }
+		blitze[blitzNr] = b
+	end
+	b.teil.Position = pos
+	b.licht.Color = farbe or Color3.fromRGB(255, 214, 140)
+	b.licht.Range = weit or 12
+	b.licht.Brightness = 3
+	TweenService:Create(b.licht, TweenInfo.new(dauer or 0.07), { Brightness = 0 }):Play()
 end
 
 -- Kleine glühende Splitter, die vom Einschlag wegspritzen
 function W.splitter(pos: Vector3, farbe: Color3?, anzahl: number?)
-	for _ = 1, anzahl or 3 do
+	if Leistung.stufe <= 1 then return end
+	local n = anzahl or 3
+	if Leistung.stufe == 2 then n = math.ceil(n / 2) end
+	for _ = 1, n do
 		local p = Instance.new("Part")
 		p.Size = Vector3.new(0.12, 0.12, 0.3)
 		p.Material = Enum.Material.Neon
@@ -11794,8 +12041,9 @@ function W.explosion(pos: Vector3, radius: number)
 	p.Parent = effekte()
 	local licht = Instance.new("PointLight")
 	licht.Color = p.Color
-	licht.Range = radius * 2.5
+	licht.Range = math.min(radius * 2.5, 30)
 	licht.Brightness = 4
+	licht.Shadows = false
 	licht.Parent = p
 	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
 	Debris:AddItem(p, 0.4)
@@ -11811,7 +12059,7 @@ function W.truemmer(pos: Vector3, farbe: Color3?)
 	W.ring(pos - Vector3.new(0, 1.8, 0), farbe)
 	W.splitter(pos, farbe, 6)
 	W.blitzlicht(pos, Color3.fromRGB(255, 200, 120), 22, 0.25)
-	for _ = 1, 7 do
+	for _ = 1, if Leistung.stufe >= 3 then 7 elseif Leistung.stufe == 2 then 4 else 2 do
 		local p = Instance.new("Part")
 		p.Size = Vector3.new(0.5 + math.random() * 0.5, 0.3 + math.random() * 0.4, 0.5 + math.random() * 0.5)
 		p.Material = Enum.Material.Metal
@@ -12076,8 +12324,9 @@ function W.rakete(e: any)
 	p:SetAttribute("Rakete", e.id)
 	local glut = Instance.new("PointLight")
 	glut.Color = Color3.fromRGB(255, 170, 80)
-	glut.Range = 18 * gross
+	glut.Range = math.min(18 * gross, 14)
 	glut.Brightness = 3
+	glut.Shadows = false
 	glut.Parent = p
 	local f = Instance.new("Fire")
 	f.Heat = 0

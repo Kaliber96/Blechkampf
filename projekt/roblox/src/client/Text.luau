@@ -50,6 +50,22 @@ function T.beobachten(wurzel: Instance)
 	for _, o in wurzel:GetDescendants() do anmelden(o) end
 end
 
+-- Nur ein bestimmtes Kind beobachten (z. B. die Lobby im Workspace), auch wenn es erst später kommt oder neu gebaut wird.
+-- Den ganzen Workspace zu beobachten wäre teuer: Jedes neue Bauteil (tausende je Karte, dazu jeder Schuss-Effekt) riefe den Übersetzer.
+function T.beobachtenKind(eltern: Instance, name: string)
+	local function pruefen(k: Instance)
+		if k.Name == name and not table.find(wurzeln, k) then
+			T.beobachten(k)
+			k.Destroying:Connect(function()
+				local i = table.find(wurzeln, k)
+				if i then table.remove(wurzeln, i) end
+			end)
+		end
+	end
+	eltern.ChildAdded:Connect(pruefen)
+	for _, k in eltern:GetChildren() do pruefen(k) end
+end
+
 function T.sprache(sprache: string)
 	S.setzen(sprache)
 	for _, w in wurzeln do

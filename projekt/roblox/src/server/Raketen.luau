@@ -387,6 +387,7 @@ end
 
 -- ---------- Türme und Abwehr ----------
 local function geschuetz(s: any, b: any)
+	if b.warte > 0 then return end -- in der Schusspause gar nicht erst nach Zielen suchen (spart die Sichtprüfungen)
 	local weit = RD.TURM_WEIT[stufe(s, 1)] * E
 	local jetzt = os.clock()
 	local oben = b.pos + Vector3.new(0, b.hoch + 0.4, 0)
@@ -401,7 +402,7 @@ local function geschuetz(s: any, b: any)
 			if d < bd and (d <= rand or Kampf.sicht(oben + hin.Unit * rand, zp + Vector3.new(0, 1.2, 0))) then best, bd = z, d end
 		end
 	end
-	if not best or b.warte > 0 then return end
+	if not best then return end
 	b.warte = RD.TURM_TAKT[stufe(s, 1)]
 	local eigner = jemandVon(s, b.eigner)
 	if not eigner then return end

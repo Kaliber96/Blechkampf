@@ -1,0 +1,144 @@
+--!strict
+-- Grafik-Stufen, damit das Spiel auf schwachen Geräten flüssig bleibt. Alles hier wirkt nur auf dem eigenen Gerät.
+--   3 „Hoch“    – alles an
+--   2 „Mittel“  – keine Schatten, keine Sonnenstrahlen, keine Lichthöfe (durchsichtige Leuchtschalen), Partikel in der Luft aus
+--   1 „Niedrig“ – zusätzlich kein Leuchten (Bloom), kleine Zierteile an Karte, Lobby und Robotern entfernt
+-- „Auto“ (Standard) fängt am Handy bei Mittel, sonst bei Hoch an und schaltet herunter, wenn zu wenige Bilder pro Sekunde kommen.
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+
+local L = {}
+L.wahl = "auto" -- "auto" | "hoch" | "mittel" | "niedrig"
+L.stufe = 3
+L.bilder = 60 -- zuletzt gemessene Bilder pro Sekunde
+L.geaendert = nil :: ((number) -> ())? -- Rückruf, wenn Auto die Stufe senkt
+
+local KLEIN = 3.2 -- feste Zierteile (Karte, Lobby), deren längste Seite kürzer ist, fallen auf „Niedrig“ weg
+local WINZIG = 0.5 -- an Robotern nur Nieten und Schrauben (die Figur soll ihr Gesicht behalten)
+
+-- Reine Zierde erkennt man daran, dass niemand dagegen stößt und kein Schuss sie trifft
+local function istZier(t: Instance): boolean
+	return t:IsA("BasePart") and not t.CanCollide and not t.CanQuery
+end
+
+local function ueberfluessig(t: BasePart): boolean
+	if L.stufe >= 3 then return false end
+	if t.Name == "Lichthof" then return true end
+	if L.stufe >= 2 then return false end
+	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
+	local g = t.Size
+	return math.max(g.X, g.Y, g.Z) < (if t.Anchored then KLEIN else WINZIG)
+end
+
+-- Gehört das Teil zu Karte, Lobby oder einem Roboter? (Die eigene Waffe in der Kamera und Effekte bleiben unangetastet.)
+local function imRevier(t: Instance): boolean
+	local cam = workspace.CurrentCamera
+	if cam and t:IsDescendantOf(cam) then return false end
+	local karte, lobby = workspace:FindFirstChild("Karte"), workspace:FindFirstChild("Lobby")
+	if karte and t:IsDescendantOf(karte) then return true end
+	if lobby and t:IsDescendantOf(lobby) then return true end
+	local m = t:FindFirstAncestorOfClass("Model")
+	return m ~= nil and m:FindFirstChildOfClass("Humanoid") ~= nil
+end
+
+local wartend: { Instance } = {}
+local function pruefen(t: Instance)
+	if L.stufe >= 3 then return end
+	if t:IsA("ParticleEmitter") then
+		if t.Name == "Treiben" then t.Enabled = false end
+		return
+	end
+	if istZier(t) and ueberfluessig(t :: BasePart) then
+		local teil = t :: BasePart
+		-- Feste Teile ganz weg (spart auch Speicher); bewegliche nur unsichtbar, sonst fiele ab, was an ihnen hängt
+		if teil.Anchored then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1 end
+	end
+end
+
+local function allesPruefen()
+	for _, name in { "Karte", "Lobby" } do
+		local o = workspace:FindFirstChild(name)
+		if o then
+			for _, t in o:GetDescendants() do pruefen(t) end
+		end
+	end
+	for _, m in workspace:GetChildren() do
+		if m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") then
+			for _, t in m:GetDescendants() do pruefen(t) end
+		end
+	end
+end
+
+local function licht()
+	Lighting.GlobalShadows = L.stufe >= 3
+	for _, e in Lighting:GetChildren() do
+		if e:IsA("SunRaysEffect") then
+			e.Enabled = L.stufe >= 3 and e.Intensity > 0
+		elseif e:IsA("BloomEffect") then
+			e.Enabled = L.stufe >= 2
+		end
+	end
+end
+
+local function setzen(stufe: number)
+	local runter = stufe < L.stufe
+	L.stufe = stufe
+	licht()
+	if runter then allesPruefen() end
+end
+
+function L.name(): string
+	local n = if L.stufe >= 3 then "Hoch" elseif L.stufe == 2 then "Mittel" else "Niedrig"
+	return if L.wahl == "auto" then "Auto (" .. n .. ")" else n
+end
+
+-- Nächste Einstellung in der Reihe Auto → Hoch → Mittel → Niedrig → Auto
+function L.weiter()
+	local reihe = { "auto", "hoch", "mittel", "niedrig" }
+	L.wahl = reihe[(table.find(reihe, L.wahl) or 1) % #reihe + 1]
+	if L.wahl == "auto" then
+		setzen(math.min(L.stufe, if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3))
+	else
+		setzen(if L.wahl == "hoch" then 3 elseif L.wahl == "mittel" then 2 else 1)
+	end
+end
+
+function L.start()
+	setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3)
+	workspace.DescendantAdded:Connect(function(t: Instance)
+		if L.stufe >= 3 then return end
+		if (t:IsA("BasePart") or t:IsA("ParticleEmitter")) and imRevier(t) then pruefen(t) end
+	end)
+	-- Aufräumen in kleinen Happen (höchstens 150 Teile je Bild), damit das Entfernen selbst nicht ruckelt
+	local zeit, bilder, schlecht, ruhe = 0, 0, 0, 10
+	RunService.Heartbeat:Connect(function(dt: number)
+		local n = #wartend
+		for i = n, math.max(1, n - 149), -1 do
+			local t = wartend[i]
+			wartend[i] = nil
+			if t.Parent then t:Destroy() end
+		end
+		zeit += dt
+		bilder += 1
+		if zeit < 4 then return end
+		L.bilder = bilder / zeit
+		zeit, bilder = 0, 0
+		licht() -- der Server setzt das Licht bei jeder neuen Karte neu: eigene Stufe wieder drüberlegen
+		if ruhe > 0 then
+			ruhe -= 4 -- die ersten Sekunden (Laden) zählen nicht
+			return
+		end
+		if L.wahl ~= "auto" or L.stufe <= 1 then return end
+		-- Zwei Messfenster hintereinander unter 40 Bildern: eine Stufe runter
+		schlecht = if L.bilder < 40 then schlecht + 1 else 0
+		if schlecht >= 2 then
+			schlecht = 0
+			ruhe = 8
+			setzen(L.stufe - 1)
+			if L.geaendert then L.geaendert(L.stufe) end
+		end
+	end)
+end
+
+return L

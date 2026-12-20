@@ -12,6 +12,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local Gui = require(script.Parent.Gui)
 local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
+local Leistung = require(script.Parent.Leistung)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -47,6 +48,10 @@ task.spawn(function()
 end)
 
 Gui.start()
+Leistung.geaendert = function()
+	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.", true)
+end
+Leistung.start()
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()

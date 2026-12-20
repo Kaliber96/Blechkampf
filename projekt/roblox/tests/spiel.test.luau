@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Gui", "Waffe" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Gui", "Waffe" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -141,6 +141,7 @@ for _, r in { "arsenal", "skins", "aufgaben", "pass", "kisten", "fortschritt", "
 	M.lauf(0.1)
 	for _, k in pg:GetDescendants() do
 		if k.ClassName == "TextButton" and not rawget(k, "_weg") and not k:GetAttribute("Fest") then
+			Gui.klickZeit = -1 -- der Test drückt alle Knöpfe im selben Augenblick: Doppeltipp-Schutz hier aussetzen
 			k.Activated:Fire()
 			gedrueckt += 1
 		end
@@ -450,6 +451,7 @@ do
 				end
 			end
 			if not ziel then break end
+			Gui.klickZeit = -1 -- Doppeltipp-Schutz des Menüs (0,3 s) hier aussetzen, sonst dauert der Durchgang länger als die Pause
 			ziel.Activated:Fire()
 			M.lauf(0.06) -- ein Mensch klickt nicht schneller (der Server begrenzt Aktionen auf 20 je Sekunde)
 			dr += 1
@@ -869,12 +871,16 @@ do
 	end
 	pruefe("Sprache: Knopf im Menü zeigt die gewählte Sprache", knopfS ~= nil and knopfS.Text == "English", knopfS and knopfS.Text)
 	if knopfS then
+		Gui.klickZeit = -1
 		knopfS.Activated:Fire()
 		M.lauf(0.05)
 		local a, sa = knopfS.Text, p.sprache
+		Gui.klickZeit = -1
 		knopfS.Activated:Fire()
+		knopfS.Activated:Fire() -- Doppeltipp: der zweite Tipp innerhalb von 0,3 s zählt nicht
 		M.lauf(0.05)
 		local b, sb = knopfS.Text, p.sprache
+		Gui.klickZeit = -1
 		knopfS.Activated:Fire()
 		M.lauf(0.05)
 		pruefe("Sprache: Knopf schaltet Deutsch ⇄ Englisch und der Server merkt sich die Wahl", a == "Deutsch" and sa == "de" and b == "English" and sb == "en" and knopfS.Text == "Deutsch" and p.sprache == "de" and Sprache.sprache == "de", a .. "/" .. tostring(sa) .. " → " .. b .. "/" .. tostring(sb))

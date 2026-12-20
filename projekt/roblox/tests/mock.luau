@@ -172,7 +172,7 @@ local function signal()
 	return s
 end
 local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
+	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
 
 -- ---------- Instanzen ----------
@@ -233,6 +233,7 @@ I.__newindex = function(s, k, v)
 		assert(not rawget(s, "_weg") or v == nil, "Parent einer zerstörten Instanz gesetzt: " .. s._p.Name)
 		rawset(s, "_par", v)
 		if v then table.insert(v._k, s) end
+		if v and v._s.ChildAdded then v._s.ChildAdded:Fire(s) end
 		-- DescendantAdded bei allen Vorfahren, die jemand beobachtet (für das Teil und alles darunter)
 		local e = v
 		while e do
@@ -302,6 +303,7 @@ function METH.IsDescendantOf(s, o)
 	return false
 end
 function METH.Destroy(s)
+	if s._s.Destroying then s._s.Destroying:Fire() end
 	for _, k in table.clone(s._k) do k:Destroy() end
 	s.Parent = nil
 	rawset(s, "_weg", true)
@@ -374,6 +376,15 @@ function METH.GetAttribute(s: any, n: string): any
 	return s._a and s._a[n]
 end
 function METH.SetNetworkOwner() end
+function METH.SetStateEnabled() end
+function METH.FindFirstAncestorOfClass(s, c)
+	local e = rawget(s, "_par")
+	while e do
+		if e._c == c then return e end
+		e = rawget(e, "_par")
+	end
+	return nil
+end
 function METH.Move(s, v) s._p._lauf = v end
 function METH.MoveTo() end
 -- Gespielte Töne merken (Name, Ton-Nummer, Tempo, Lautstärke)
