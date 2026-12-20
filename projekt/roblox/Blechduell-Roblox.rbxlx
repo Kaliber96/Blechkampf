@@ -2955,7 +2955,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 288 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 289 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3738,6 +3738,7 @@ M.EN = {
 	["Ungeöffnete Kisten: "] = "Unopened boxes: ",
 	["Unsichtbar"] = "Invisible",
 	["Unter 30 % Leben machst du 35 % mehr Schaden"] = "Below 30 % health you deal 35 % more damage",
+	["VORLAGE – "] = "ASSIST – ",
 	["Vampirkern"] = "Vampire Core",
 	["Verbinde mit dem Server …"] = "Connecting to the server …",
 	["Verteidigung"] = "Defense",
@@ -4275,6 +4276,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.blickWer, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil, nil
 	k.ki.wp, k.ki.wpBis = nil, 0 -- auch der alte Wegpunkt (z. B. die Stelle des letzten Gefechts) gilt nach dem Wiederkommen nicht mehr
 	k.schutzWort = nil
+	k.helfer = nil -- Treffer aus dem letzten Leben zählen nicht als Vorlage
 	if k.spieler then
 		k.spieler.Character = figur
 		figur.Parent = workspace
@@ -4319,6 +4321,16 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	opfer.totSeit = os.clock()
 	local pos = if opfer.wurzel then opfer.wurzel.Position else Vector3.zero
 	opfer.totPos = pos
+	-- Vorlage: Wer das Opfer in den letzten 6 s getroffen hat und es nicht selbst erledigt, bekommt eine Meldung (kein Punkt, keine Coins)
+	local helfer = opfer.helfer
+	opfer.helfer = nil
+	if helfer then
+		for h, wann in helfer do
+			if h ~= taeter and h.spieler and h.spieler.Parent and opfer.totSeit - wann < 6 and K.feind(h, opfer) then
+				Effekt:FireClient(h.spieler, "vorlage", { opfer = opfer.name })
+			end
+		end
+	end
 	local kopfgeld = false
 	if taeter and taeter ~= opfer and K.modus == "bz" then
 		-- Kopfgeld: Wer den alleinigen Anführer (mindestens 3 Punkte) erwischt, bekommt 2 statt 1
@@ -4435,6 +4447,12 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	betrag = math.min(betrag, ziel.hp)
 	ziel.hp -= betrag
 	ziel.letzterSchaden = jetzt
+	-- Vorlage: merken, welcher Spieler diesen Gegner wann zuletzt getroffen hat (Bots brauchen keine Meldung, Zombies fallen zu Dutzenden)
+	if von and von.spieler and von ~= ziel and not ziel.zombie then
+		local h: { [any]: number } = ziel.helfer or {}
+		ziel.helfer = h
+		h[von] = jetzt
+	end
 	if ziel.hum then ziel.hum.Health = math.max(0.01, ziel.hp) end
 	if von then
 		von.d += betrag
@@ -12491,6 +12509,10 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 					if rache then Color3.fromRGB(255, 120, 90) elseif e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
 		end
+	elseif art == "vorlage" then
+		-- Man hat den Gegner angeschossen, ein anderer hat ihn erledigt
+		Gui.banner("VORLAGE – " .. tostring(e.opfer) .. " zerstört", Color3.fromRGB(127, 231, 255))
+		Waffe.ton("abschuss", 0.8, 0.3)
 	elseif art == "blick" then
 		-- Nur an den Zerstörten selbst, nur bei einem gezielten Treffer: von wo er kam
 		if typeof(e.ort) == "Vector3" and typeof(e.von) == "Vector3" then

@@ -287,6 +287,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Kreises verworfen (das Einrasten aufs Feld machte sie sonst gleich wieder ungültig), und die Bots bleiben am Punkt 1 bis 3 s stehen. Rache gilt nur im selben Match und wird im Blitz nicht
   von Kopfgeld oder Serie verbraucht. Ein unhörbarer Einschlag am Rand der Hörweite verbraucht den Takt nicht mehr.
   Nicht geändert: Der einzeilige Hinweis nach dem Abschuss kann auf sehr schmalen Handys über den Rand reichen (nur Klassik mit langem Namen und Kopfschuss; Frage 22 in `ANSEHEN.md`).
+- **Vorlage (20.12.):** Der Server merkt sich je Kämpfer, welcher Spieler ihn wann zuletzt getroffen hat (`helfer`, wird beim Aufstellen und beim Tod geleert). Fällt er durch jemand anderen,
+  bekommt jeder Spieler mit einem Treffer in den letzten 6 s die Meldung `vorlage`: „VORLAGE – <Name> zerstört“ im Banner und ein leiser Ton. Keine Punkte, keine Coins, nicht bei Zombies.
 - **Wenig Leben (20.12.):** Bei einem Viertel der Lebenspunkte oder weniger pulsiert das ganze Bild leicht rot (`knappBild` in `Gui.luau`, Durchsicht 0,93 ↔ 0,84 im Takt von 0,55 s),
   bis man wieder mehr hat, zerstört ist oder das Match endet. Kein Ton. Ob die Stärke passt, zeigt nur Roblox (Frage 27 in `ANSEHEN.md`).
 - **Bau-Ton im Raketenkrieg (20.12.):** Steht ein Bauwerk, klingt `rk_bau` – für den Käufer immer, für alle anderen von der Stelle des Bauwerks (bis 150 Studs). Ereignis `rkBau`.

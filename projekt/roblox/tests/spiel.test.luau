@@ -1113,7 +1113,8 @@ do
 		u("ZERSTÖRT von Rosti · Kopfschuss – weiter in 3") == "DESTROYED by Rosti · headshot – back in 3" and u("ZERSTÖRT – weiter in 1") == "DESTROYED – back in 1" and u("weiter in der nächsten Runde") == "back in the next round"
 			and u("weiter mit der nächsten Welle") == "back with the next wave" and u("gleich geht es weiter") == "back in a moment" and u("ZERSTÖRT – gleich geht es weiter") == "DESTROYED – back in a moment",
 		u("ZERSTÖRT von Rosti · Kopfschuss") .. " | " .. u("weiter in 3") .. " | " .. u("weiter in der nächsten Runde") .. " | " .. u("weiter mit der nächsten Welle"))
-	pruefe("Sprache: „RACHE“ im Banner ist englisch, der Name bleibt", u("RACHE – Rosti zerstört") == "REVENGE – Rosti destroyed", u("RACHE – Rosti zerstört"))
+	pruefe("Sprache: „RACHE“ und „VORLAGE“ im Banner sind englisch, der Name bleibt", u("RACHE – Rosti zerstört") == "REVENGE – Rosti destroyed" and u("VORLAGE – Rosti zerstört") == "ASSIST – Rosti destroyed",
+		u("RACHE – Rosti zerstört") .. " | " .. u("VORLAGE – Rosti zerstört"))
 	-- Hinweis nach dem eigenen Abschuss in den übrigen Spielarten (direkt an der Anzeige, ohne Match): Blitz zeigt gleich „1“,
 	-- Zombies und Klassik nennen Welle und Runde, eine alte Meldung (vor mehr als 1,5 s) gilt nicht für diesen Tod
 	do
@@ -1510,6 +1511,30 @@ local function klassik(k: any)
 	hp = c.hp
 	Kampf.schaden(b, 9999, a, false)
 	pruefe("Letzter Knall: Explosion trifft, wer danebensteht", c.hp < hp - 20, hp - c.hp)
+	-- Vorlage: Wer einen Gegner trifft, den dann ein anderer erledigt, bekommt „VORLAGE“ – nicht beim eigenen Abschuss, nicht nach mehr als 6 s,
+	-- nicht für Treffer aus dem vorigen Leben des Gegners
+	do
+		local function fall(vorher: (() -> ())?, selbst: boolean?): string
+			mit(b, {})
+			mit(c, {})
+			if not k.lebt then Kampf.aufstellen(k, k.totPos or M.Vector3.new(0, 3, 0)) end
+			Kampf.schaden(b, 10, k, false, nil, { fx = true })
+			if vorher then vorher() end
+			Gui.bannerText.Text = ""
+			Kampf.schaden(b, 9999, if selbst then k else c, false)
+			M.lauf(0.05)
+			return Gui.bannerText.Text
+		end
+		local v1 = fall()
+		local v2 = fall(nil, true)
+		local v3 = fall(function() b.helfer[k] -= 7 end)
+		local v4 = fall(function() mit(b, {}) end)
+		local soll = "VORLAGE – " .. tostring(b.name) .. " zerstört"
+		pruefe("Vorlage: angeschossen, ein anderer erledigt ihn → Meldung; nicht beim eigenen Abschuss, nicht nach 6 s, nicht aus dem vorigen Leben",
+			v1 == soll and string.find(v2, "VORLAGE", 1, true) == nil and v3 == "" and v4 == "", v1 .. " | " .. v2 .. " | " .. v3 .. " | " .. v4)
+		mit(b, {})
+		mit(c, {})
+	end
 	-- Kanonenkugel: jeder 6. Schuss dreifach
 	mit(a, { bigshot = 1 })
 	local faktoren = {}

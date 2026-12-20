@@ -168,6 +168,10 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 					if rache then Color3.fromRGB(255, 120, 90) elseif e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
 		end
+	elseif art == "vorlage" then
+		-- Man hat den Gegner angeschossen, ein anderer hat ihn erledigt
+		Gui.banner("VORLAGE – " .. tostring(e.opfer) .. " zerstört", Color3.fromRGB(127, 231, 255))
+		Waffe.ton("abschuss", 0.8, 0.3)
 	elseif art == "blick" then
 		-- Nur an den Zerstörten selbst, nur bei einem gezielten Treffer: von wo er kam
 		if typeof(e.ort) == "Vector3" and typeof(e.von) == "Vector3" then

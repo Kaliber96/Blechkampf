@@ -11,11 +11,11 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 20.12. Erst messen, dann bauen: Die Zeilen „Messung“ im Ablauf-Test zeigten, dass die Roboter beim Wiederkommen den Großteil der neuen Teile ausmachen – so groß wie ein normaler Roblox-Neustart der Figur. Umbau gespart.
 - 20.12. Effekte, die oft kommen (Funken, Zahlen, Töne, Explosionen), aus einem Vorrat nehmen statt neu bauen – und eine Prüfung dazu schreiben.
 - 20.12. Kleine Werkbank statt großer Lauf: Ein einzelner Bot antwortet in 1 Sekunde, der große Lauf erst nach 10 Minuten – seit heute im Projekt (`sh tests/werkbank.sh`). Was der Prüfer nur vermutet, erst dort nachstellen: Sein „Bots zappeln vor Hindernissen“ stimmte in 15 von 18 Fällen, die 8 großen Läufe hatten davon nichts gezeigt.
+- 20.12. Während die 8 Läufe rechnen (10 Minuten), die nächste Runde als Skript mit genauen Ersetzungen vorbereiten – nicht im Arbeitsordner, sonst landet sie im falschen Commit. So gingen sechs Runden in drei Stunden statt drei.
 
 ## Das war ein Fehler
 
 - 20.12. Einen seltenen roten Lauf beim Schummel-Schutz als „Eigenheit der Nachbildung“ abgetan. Es war ein echter Fehler. Früher merken: jeden roten Lauf mit seinem Startwert wiederholen, bevor es weitergeht.
-- 20.12. Eine Prüfung, die über die Zeit misst (Weg, Tempo), lief nach einer Pause mit dem alten Stand weiter. Bei allem, was Zeit oder Weg misst: Was passiert, wenn es eine Weile ruht?
 - 20.12. Beim Bündeln von Treffer-Tönen ging der Kopfschuss-Ton verloren. Wer etwas drosselt, lässt das Wichtigste (Abschuss, Kopfschuss) immer durch.
 - 20.12. Grenzen in Prüfungen zu knapp gewählt (Startplatz 16 statt 18 Studs, Pause vor dem Match nur 0,1 s Luft): Bei Zufall und Zeit mit Abstand zur Grenze prüfen.
 - 20.12. Eine Prüfung schlug fehl, weil Bots in der Schusslinie standen – ein Fehler der Prüfung, nicht des Spiels. Vor dem Beheben mit Ausgaben nachsehen, wer von beiden schuld ist.
@@ -37,4 +37,4 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 16.12. „Charaktere zu wenig detailreich, Menü, HUD und Fenster schöner.“ → Roboter, Häuser, Glasoptik überarbeitet. Antwort, ob es jetzt gefällt, steht aus.
 - 20.12. „Es ruckelt und kostet zu viel Leistung.“ → weniger Teile und Lichter, Grafik-Stufen, Vorräte für Effekte. In Roblox noch nicht nachgemessen – die Zahl unter Profil › Grafik fehlt mir.
 - 20.12. „Kisten und Fortschritt viel cooler.“ → Kisten für Coins, Glücksleiste, neuer Film, Tagesgeschenk, Sammlung. Antwort steht aus.
-- Die Liste „Bitte in Roblox ansehen“ steht jetzt in `ANSEHEN.md` (27 Fragen, Ja/Nein oder Zahl) – noch unbeantwortet.
+- Die Liste „Bitte in Roblox ansehen“ steht jetzt in `ANSEHEN.md` (28 Fragen, Ja/Nein oder Zahl) – noch unbeantwortet.

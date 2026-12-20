@@ -242,6 +242,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.blickWer, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil, nil
 	k.ki.wp, k.ki.wpBis = nil, 0 -- auch der alte Wegpunkt (z. B. die Stelle des letzten Gefechts) gilt nach dem Wiederkommen nicht mehr
 	k.schutzWort = nil
+	k.helfer = nil -- Treffer aus dem letzten Leben zählen nicht als Vorlage
 	if k.spieler then
 		k.spieler.Character = figur
 		figur.Parent = workspace
@@ -286,6 +287,16 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	opfer.totSeit = os.clock()
 	local pos = if opfer.wurzel then opfer.wurzel.Position else Vector3.zero
 	opfer.totPos = pos
+	-- Vorlage: Wer das Opfer in den letzten 6 s getroffen hat und es nicht selbst erledigt, bekommt eine Meldung (kein Punkt, keine Coins)
+	local helfer = opfer.helfer
+	opfer.helfer = nil
+	if helfer then
+		for h, wann in helfer do
+			if h ~= taeter and h.spieler and h.spieler.Parent and opfer.totSeit - wann < 6 and K.feind(h, opfer) then
+				Effekt:FireClient(h.spieler, "vorlage", { opfer = opfer.name })
+			end
+		end
+	end
 	local kopfgeld = false
 	if taeter and taeter ~= opfer and K.modus == "bz" then
 		-- Kopfgeld: Wer den alleinigen Anführer (mindestens 3 Punkte) erwischt, bekommt 2 statt 1
@@ -402,6 +413,12 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	betrag = math.min(betrag, ziel.hp)
 	ziel.hp -= betrag
 	ziel.letzterSchaden = jetzt
+	-- Vorlage: merken, welcher Spieler diesen Gegner wann zuletzt getroffen hat (Bots brauchen keine Meldung, Zombies fallen zu Dutzenden)
+	if von and von.spieler and von ~= ziel and not ziel.zombie then
+		local h: { [any]: number } = ziel.helfer or {}
+		ziel.helfer = h
+		h[von] = jetzt
+	end
 	if ziel.hum then ziel.hum.Health = math.max(0.01, ziel.hp) end
 	if von then
 		von.d += betrag

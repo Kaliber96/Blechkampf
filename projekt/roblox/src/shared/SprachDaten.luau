@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 288 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 289 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -783,6 +783,7 @@ M.EN = {
 	["Ungeöffnete Kisten: "] = "Unopened boxes: ",
 	["Unsichtbar"] = "Invisible",
 	["Unter 30 % Leben machst du 35 % mehr Schaden"] = "Below 30 % health you deal 35 % more damage",
+	["VORLAGE – "] = "ASSIST – ",
 	["Vampirkern"] = "Vampire Core",
 	["Verbinde mit dem Server …"] = "Connecting to the server …",
 	["Verteidigung"] = "Defense",
