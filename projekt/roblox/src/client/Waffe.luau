@@ -385,41 +385,58 @@ function W.splitter(pos: Vector3, farbe: Color3?, anzahl: number?)
 end
 
 -- Flacher Leuchtring, der sich am Boden ausbreitet (Zerstörung eines Roboters)
+local ringe: { Part } = {} -- acht Ringe reihum, wie die Feuerbälle darunter
+local ringNr = 0
 function W.ring(pos: Vector3, farbe: Color3?, weite: number?)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Shape = Enum.PartType.Cylinder
-	p.Material = Enum.Material.Neon
+	ringNr = ringNr % 8 + 1
+	local p = ringe[ringNr]
+	if not p or not p.Parent then
+		p = Instance.new("Part")
+		p.Name = "Ring"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Shape = Enum.PartType.Cylinder
+		p.Material = Enum.Material.Neon
+		p.Parent = effekte()
+		ringe[ringNr] = p
+	end
 	p.Color = farbe or Color3.fromRGB(61, 252, 255)
 	p.Transparency = 0.35
 	p.Size = Vector3.new(0.15, 1.5, 1.5)
 	p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)
-	p.Parent = effekte()
 	local w = weite or 11
 	TweenService:Create(p, TweenInfo.new(0.4), { Transparency = 1, Size = Vector3.new(0.15, w, w) }):Play()
-	Debris:AddItem(p, 0.45)
 end
 
+-- Feuerbälle aus dem Vorrat: im Raketenkrieg und bei Granaten knallt es oft – statt je Explosion eine Kugel zu bauen und
+-- wieder wegzuwerfen, werden acht Kugeln reihum benutzt (unsichtbar, solange keine gebraucht wird).
+local baelle: { Part } = {}
+local ballNr = 0
 function W.explosion(pos: Vector3, radius: number)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Shape = Enum.PartType.Ball
-	p.Material = Enum.Material.Neon
-	p.Color = Color3.fromRGB(255, 160, 60)
+	ballNr = ballNr % 8 + 1
+	local p = baelle[ballNr]
+	if not p or not p.Parent then
+		p = Instance.new("Part")
+		p.Name = "Feuerball"
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Shape = Enum.PartType.Ball
+		p.Material = Enum.Material.Neon
+		p.Color = Color3.fromRGB(255, 160, 60)
+		p.Parent = effekte()
+		baelle[ballNr] = p
+	end
+	p.Transparency = 0
 	p.Size = Vector3.new(1, 1, 1)
 	p.Position = pos
-	p.Parent = effekte()
 	W.blitzlicht(pos, p.Color, math.min(radius * 2.5, 30), 0.35) -- eine der vier Lampen aus dem Vorrat statt eines neuen Lichts je Explosion
 	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
-	Debris:AddItem(p, 0.4)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0.1, 1) else 0.5
 	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9 * nah)
