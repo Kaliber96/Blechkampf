@@ -444,6 +444,22 @@ function METH.SetAsync(_, key, v)
 	M.lagerSchreiben = (M.lagerSchreiben or 0) + 1
 	M.lager[key] = v
 end
+-- UpdateAsync wie in Roblox: bekommt den gespeicherten Wert, schreibt die Rückgabe (nil = nichts schreiben).
+-- Gespeichert und zurückgegeben werden Kopien – der echte Dienst teilt keine Tabellen mit dem Spiel.
+local function kopie(v: any): any
+	if type(v) ~= "table" then return v end
+	local n = {}
+	for k, w in v do n[k] = kopie(w) end
+	return n
+end
+function METH.UpdateAsync(_, key, f)
+	if M.ladenFehler then error("503 Dienst nicht erreichbar") end
+	local neu = f(kopie(M.lager[key]))
+	if neu == nil then return nil end
+	M.lagerSchreiben = (M.lagerSchreiben or 0) + 1
+	M.lager[key] = kopie(neu)
+	return kopie(neu)
+end
 -- Kommt ein Block in die Karte oder verschwindet einer daraus (Bauwerke im Raketenkrieg), wird die Liste der Wände neu eingelesen
 local wandNeu = false
 function M.waendeAlt(alt: any, neu: any)

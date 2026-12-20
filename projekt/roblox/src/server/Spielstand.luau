@@ -100,26 +100,70 @@ local function flicken(p: any)
 	return p
 end
 
+-- ---------- Sitzungssperre ----------
+-- Immer nur ein Server darf den Stand eines Spielers schreiben. Beim Laden trägt sich dieser Server in den Stand ein
+-- (Feld „sitz“: Kennung des Servers und Uhrzeit), bei jedem Speichern erneuert er den Eintrag, beim Gehen löscht er ihn.
+-- Wechselt jemand schnell den Server, wartet der neue kurz auf das letzte Speichern des alten und übernimmt dann.
+-- Der alte Server merkt beim nächsten Speichern, dass der Stand nicht mehr ihm gehört, und schreibt nichts mehr –
+-- vorher konnte sein älterer Stand den neueren überschreiben (Coins, Kisten und Skins weg oder doppelt).
+local SITZ = if game.JobId and game.JobId ~= "" then game.JobId else "s" .. os.time() .. "-" .. math.random(1, 1e9)
+S.SPERRE = { alt = 300, warten = 3, versuche = 6 } -- Eintrag gilt 5 min (das Speichern alle 2 min erneuert ihn); 6-mal je 3 s warten, dann übernehmen
+S.SITZ = SITZ
+
+local function fremd(alt: any): boolean
+	if type(alt) ~= "table" or type(alt.sitz) ~= "table" then return false end
+	return alt.sitz.id ~= SITZ and os.time() - (tonumber(alt.sitz.t) or 0) < S.SPERRE.alt
+end
+
 function S.laden(sp: Player)
 	local daten = nil
 	if lager then
-		for versuch = 1, 3 do
+		local fehler, belegt = 0, 0
+		while fehler < 3 do
+			local besetzt = false
 			local ok, erg = pcall(function()
-				return (lager :: DataStore):GetAsync("u" .. sp.UserId)
+				return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
+					-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab); nach der Wartezeit wird übernommen
+					if fremd(alt) and belegt < S.SPERRE.versuche then
+						besetzt = true
+						return nil
+					end
+					besetzt = false
+					local n: any = if type(alt) == "table" then alt else {}
+					n.sitz = { id = SITZ, t = os.time() }
+					return n
+				end)
 			end)
-			if ok then
+			if ok and not besetzt then
 				daten = erg
 				geladen[sp] = true
 				break
 			end
-			warn("[Blechduell] Laden fehlgeschlagen (Versuch " .. versuch .. "):", erg)
-			-- In Studio ohne freigegebenen API-Zugriff hilft Wiederholen nicht: nicht 5 Sekunden Ladezeit verschwenden
-			local meldung = string.lower(tostring(erg))
-			if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) then break end
-			task.wait(1.5)
+			if ok then
+				belegt += 1
+				task.wait(S.SPERRE.warten)
+			else
+				fehler += 1
+				warn("[Blechduell] Laden fehlgeschlagen (Versuch " .. fehler .. "):", erg)
+				-- In Studio ohne freigegebenen API-Zugriff hilft Wiederholen nicht: nicht 5 Sekunden Ladezeit verschwenden
+				local meldung = string.lower(tostring(erg))
+				if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) then break end
+				task.wait(1.5)
+			end
+			if not sp.Parent then break end
 		end
 	end
 	if not sp.Parent then
+		-- schon wieder gegangen, bevor der Stand da war: Eintrag freigeben, sonst müsste der nächste Server darauf warten
+		if geladen[sp] and lager then
+			pcall(function()
+				(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
+					if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ then return nil end
+					alt.sitz = nil
+					return alt
+				end)
+			end)
+		end
 		geladen[sp] = nil
 		return
 	end
@@ -127,16 +171,33 @@ function S.laden(sp: Player)
 	S.senden(sp)
 end
 
-function S.speichern(sp: Player)
+-- frei = true: Der Spieler geht, der Eintrag dieses Servers wird gelöscht (der nächste Server muss nicht warten)
+function S.speichern(sp: Player, frei: boolean?)
 	local p = staende[sp]
 	-- Nur speichern, wenn das Laden geklappt hat – sonst würde ein leerer Stand den echten überschreiben
 	if not p or not lager or not geladen[sp] then return end
 	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei)
 	for versuch = 1, 3 do
+		local verloren = false
 		local ok, f = pcall(function()
-			(lager :: DataStore):SetAsync("u" .. sp.UserId, p)
+			(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
+				-- Ein anderer Server hat den Stand übernommen (der Spieler ist längst dort): nichts schreiben
+				if type(alt) == "table" and type(alt.sitz) == "table" and alt.sitz.id ~= SITZ then
+					verloren = true
+					return nil
+				end
+				verloren = false
+				p.sitz = if frei then nil else { id = SITZ, t = os.time() }
+				return p
+			end)
 		end)
-		if ok then return end
+		if ok then
+			if verloren then
+				geladen[sp] = nil
+				warn("[Blechduell] Spielstand von " .. sp.Name .. " gehört inzwischen einem anderen Server – hier wird nicht mehr gespeichert")
+			end
+			return
+		end
 		warn("[Blechduell] Speichern fehlgeschlagen (Versuch " .. versuch .. "):", f)
 		if versuch < 3 then task.wait(2) end
 	end
@@ -720,7 +781,7 @@ end
 
 function S.start()
 	Players.PlayerRemoving:Connect(function(sp: any)
-		S.speichern(sp)
+		S.speichern(sp, true)
 		staende[sp] = nil
 		geladen[sp] = nil
 	end)
@@ -730,7 +791,7 @@ function S.start()
 		for _, sp in Players:GetPlayers() do
 			offen += 1
 			task.spawn(function()
-				S.speichern(sp)
+				S.speichern(sp, true)
 				offen -= 1
 			end)
 		end
@@ -743,7 +804,7 @@ function S.start()
 		while true do
 			task.wait(120)
 			for _, sp in Players:GetPlayers() do
-				task.spawn(S.speichern, sp)
+				task.spawn(function() S.speichern(sp) end)
 			end
 		end
 	end)

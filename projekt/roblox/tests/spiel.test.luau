@@ -73,7 +73,7 @@ local function fehlerZeigen(wo: string)
 end
 
 -- 1) Server starten, Spieler kommt dazu
-M.workspace:SetAttribute("PauseStart", 30) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen mehr Luft
+M.workspace:SetAttribute("PauseStart", 45) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 33 s (mit Abstand wählen: 30 s waren zuletzt auf 0,1 s knapp)
 skript("server/Main", sv)
 fehlerZeigen("Server-Start")
 local ich = M.spieler("Tester", 1001, true)
@@ -514,6 +514,71 @@ do
 	kap3.Parent = nil
 	M.lauf(0.06)
 	pruefe("Ladefehler: Spieler bekommt trotzdem einen Stand, nichts wird gespeichert", p3 ~= nil and (M.lagerSchreiben or 0) == schreibVor and M.lager["u1006"] == nil, tostring(M.lagerSchreiben) .. "/" .. tostring(schreibVor))
+	-- Sitzungssperre: Immer nur ein Server schreibt den Stand eines Spielers
+	do
+		local Sp = game:GetService("Players")
+		local function kommt(name: string, id: number, warte: number): any
+			local s = M.spieler(name, id)
+			Sp.PlayerAdded:Fire(s)
+			M.lauf(warte)
+			return s
+		end
+		local function geht(s: any)
+			Sp.PlayerRemoving:Fire(s)
+			s.Parent = nil
+			M.lauf(0.06)
+		end
+		-- a) Laden trägt diesen Server ein, Speichern erneuert, Gehen gibt frei
+		M.lager["u1010"] = { coins = 100, xp = 0 }
+		local a = kommt("Sperre1", 1010, 0.06)
+		local eingetragen = M.lager["u1010"].sitz ~= nil and M.lager["u1010"].sitz.id == Spielstand.SITZ
+		Spielstand.von(a).coins = 150
+		Spielstand.speichern(a)
+		local gespeichert = M.lager["u1010"].coins == 150 and M.lager["u1010"].sitz.id == Spielstand.SITZ
+		-- b) Ein anderer Server hat übernommen und weitergespielt: Dieser Server darf dessen Stand nicht überschreiben
+		M.lager["u1010"].sitz = { id = "anderer-server", t = M.os.time() }
+		M.lager["u1010"].coins = 999
+		Spielstand.von(a).coins = 5
+		Spielstand.speichern(a)
+		local geschuetzt = M.lager["u1010"].coins == 999 and M.lager["u1010"].sitz.id == "anderer-server"
+		geht(a)
+		local auchBeimGehen = M.lager["u1010"].coins == 999 and M.lager["u1010"].sitz ~= nil
+		pruefe("Sitzungssperre: Laden trägt den Server ein, Speichern erneuert; hat ein anderer Server übernommen, wird dessen Stand nicht überschrieben (auch nicht beim Gehen)",
+			eingetragen and gespeichert and geschuetzt and auchBeimGehen, tostring(eingetragen) .. " " .. tostring(gespeichert) .. " " .. tostring(geschuetzt) .. " " .. tostring(auchBeimGehen))
+		-- c) Gehen gibt den Eintrag frei
+		M.lager["u1011"] = { coins = 20, xp = 0 }
+		local b = kommt("Sperre2", 1011, 0.06)
+		Spielstand.von(b).coins = 70
+		geht(b)
+		pruefe("Sitzungssperre: Beim Gehen wird gespeichert und der Eintrag gelöscht", M.lager["u1011"].coins == 70 and M.lager["u1011"].sitz == nil, tostring(M.lager["u1011"].coins))
+		-- d) Der alte Server speichert noch: warten, bis er freigibt – dann mit seinem letzten Stand weiter
+		-- (im Spiel 6 Versuche im Abstand von 3 s; hier 0,2 s, damit die Prüfung in die Pause vor dem ersten Match passt)
+		local wartenAlt = Spielstand.SPERRE.warten
+		Spielstand.SPERRE.warten = 0.2
+		M.lager["u1012"] = { coins = 10, xp = 0, sitz = { id = "alter-server", t = M.os.time() } }
+		local c = kommt("Sperre3", 1012, 0.3)
+		local wartet = Spielstand.von(c) == nil
+		M.lager["u1012"] = { coins = 444, xp = 0 } -- der alte Server hat fertig gespeichert und freigegeben
+		M.lauf(0.4)
+		local pc = Spielstand.von(c)
+		pruefe("Sitzungssperre: Hält der alte Server den Stand noch, wartet das Laden und nimmt dann dessen letzten Stand", wartet and pc ~= nil and pc.coins == 444 and M.lager["u1012"].sitz.id == Spielstand.SITZ, tostring(wartet) .. " / " .. tostring(pc and pc.coins))
+		geht(c)
+		-- e) Der alte Server meldet sich nie (abgestürzt): nach 6 Versuchen übernehmen; ein veralteter Eintrag (über 5 min) hält gar nicht auf
+		M.lager["u1013"] = { coins = 33, xp = 0, sitz = { id = "toter-server", t = M.os.time() } }
+		local d = kommt("Sperre4", 1013, 0.9)
+		local nochNicht = Spielstand.von(d) == nil
+		M.lauf(0.6)
+		local pd = Spielstand.von(d)
+		M.lager["u1014"] = { coins = 44, xp = 0, sitz = { id = "uralter-server", t = M.os.time() - 600 } }
+		local e = kommt("Sperre5", 1014, 0.06)
+		local pe = Spielstand.von(e)
+		pruefe("Sitzungssperre: Abgestürzter Server – nach sechs Versuchen (im Spiel 18 s) wird übernommen; ein Eintrag, der älter als 5 min ist, hält nicht auf",
+			nochNicht and pd ~= nil and pd.coins == 33 and M.lager["u1013"].sitz.id == Spielstand.SITZ and pe ~= nil and pe.coins == 44, tostring(nochNicht) .. " / " .. tostring(pd and pd.coins) .. " / " .. tostring(pe and pe.coins))
+		geht(d)
+		geht(e)
+		Spielstand.SPERRE.warten = wartenAlt
+		fehlerZeigen("Sitzungssperre")
+	end
 	-- zurück auf einen normalen Stand für die Matches
 	p.xp, p.pr, p.skin = merk.xp, merk.pr, merk.skin
 	p.bp.tok, p.bp.cf, p.bp.cp = 0, {}, {}
@@ -521,7 +586,7 @@ do
 	Spielstand.senden(ich)
 	Gui.menu(true, "code")
 	fehlerZeigen("Fortschritt-Prüfungen Ende")
-	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 25 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 30 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
 end
 -- 3c) Aussehen (R-0.7): Blender-Modelle, Hüte, Rückfall auf Klötze – verbraucht keine Spielzeit
 do
@@ -912,7 +977,7 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 30 s Pause", M.jetzt() - zeit0, M.jetzt()))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 45 s Pause", M.jetzt() - zeit0, M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "fr" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
@@ -1506,10 +1571,21 @@ local function raketen(k: any): boolean
 	RKs.bauSchaden(flak, 9999, k)
 	pruefe("Bauwerk mit der Waffe zerstört: 150 Schrott, 2 Punkte, Bauplatz wieder frei", k.schrott - sVor >= 150 and k.schrott - sVor <= 160 and k.punkte == pVor + 2 and zahl(es, 2) == 0 and M.blockiert(flak.pos.X, flak.pos.Z) == false, k.schrott - sVor)
 	-- Mit der Waffe auf den Kern: Schaden nur beim Gegner
+	-- Freie Schussbahn zum Kern? (Bots der Basis laufen dort herum und fangen sonst jeden Schuss ab – Startwert 1003)
+	local function bahnFrei(p: any, s: any): boolean
+		local rp = M.RaycastParams.new()
+		rp.FilterDescendantsInstances = { k.figur }
+		local von = V3.new(p.X, 3.2 + 1.5, p.Z)
+		local tr = workspace:Raycast(von, s.pos + V3.new(0, 4, 0) - von, rp)
+		return tr ~= nil and tr.Instance ~= nil and tr.Instance.Name == "Kern"
+	end
 	local function vorKern(s: any, weit: number): any
-		for _, w in { 0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1 } do
-			local p = s.pos + V3.new(math.cos(s.f + w), 0, math.sin(s.f + w)) * weit
-			if Karten.frei(p.X, p.Z, 2) and not M.blockiert(p.X, p.Z) then return V3.new(p.X, 3.2, p.Z) end
+		local winkel = { 0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, 3.1 }
+		for durchgang = 1, 2 do -- zuerst ein Platz mit freier Schussbahn, sonst irgendein freier Platz
+			for _, w in winkel do
+				local p = s.pos + V3.new(math.cos(s.f + w), 0, math.sin(s.f + w)) * weit
+				if Karten.frei(p.X, p.Z, 2) and not M.blockiert(p.X, p.Z) and (durchgang == 2 or bahnFrei(p, s)) then return V3.new(p.X, 3.2, p.Z) end
+			end
 		end
 		return s.pos + V3.new(math.cos(s.f), 0, math.sin(s.f)) * weit + V3.new(0, 3.2, 0)
 	end
@@ -1535,8 +1611,8 @@ local function raketen(k: any): boolean
 	landen()
 	es.hp, es.sh = 7500, 0
 	schiessenAuf(es)
-	-- Steht gerade ein Bot in der Schusslinie, kommt kein Schuss am Kern an: dann bis zu zweimal neu versuchen (die Bots laufen weiter)
-	for _ = 1, 2 do
+	-- Läuft doch ein Bot in die Schusslinie, kommt kein Schuss am Kern an: dann bis zu viermal neu versuchen (neuer Platz mit freier Bahn)
+	for _ = 1, 4 do
 		if es.hp < 7500 then break end
 		schiessenAuf(es)
 	end
@@ -2284,6 +2360,7 @@ for _ = 1, 20 do
 			end
 		end
 	end
+	local messVor, sendVor = table.clone(M.zaehler), table.clone(M.gesendet)
 	local schritt = 0
 	while standLetzt.phase == "spiel" and M.jetzt() - t0 < (if echt == "zm" then 240 elseif echt == "kl" then 3000 elseif echt == "rk" then 760 else 520) do
 		-- Zombies: Der Test-Spieler steht still; damit er mehrere Wellen sieht, hat er 150 s lang riesige Lebenspunkte
@@ -2339,6 +2416,27 @@ for _ = 1, 20 do
 	fehlerZeigen("Match " .. tostring(echt))
 	local dauer = M.jetzt() - t0
 	local kk = Kampf.von(ich)
+	-- Messung (keine Prüfung, nur zum Vergleichen): Wie viele Teile baut das Spiel je Minute neu, wie viele Nachrichten schickt der Server?
+	do
+		local min = math.max(dauer, 1) / 60
+		local function top(nun: { [string]: number }, vor: { [string]: number }, n: number): (number, string)
+			local l, summe = {}, 0
+			for name, v in nun do
+				local d = v - (vor[name] or 0)
+				if d > 0 then
+					table.insert(l, { name = name, d = d })
+					summe += d
+				end
+			end
+			table.sort(l, function(x, y) return if x.d ~= y.d then x.d > y.d else x.name < y.name end)
+			local t = {}
+			for i = 1, math.min(n, #l) do table.insert(t, l[i].name .. " " .. math.floor(l[i].d / min + 0.5)) end
+			return math.floor(summe / min + 0.5), table.concat(t, ", ")
+		end
+		local teile, teileText = top(M.zaehler, messVor, 8)
+		local post, postText = top(M.gesendet, sendVor, 6)
+		print(string.format("    Messung %s (%d s): %d neue Teile je Minute (%s) · %d Nachrichten je Minute (%s)", tostring(echt), math.floor(dauer), teile, teileText, post, postText))
+	end
 	local zeile = "Abschüsse " .. (if kk then kk.k else "?") .. ", Tode " .. (if kk then kk.t else "?") .. ", Dauer " .. math.floor(M.jetzt() - t0) .. " s"
 	if echt == "zm" then
 		pruefe("Zombies: Wellen kommen, Spieler trifft", (standLetzt.runde or 0) >= 2 and kk and kk.k > 0, "Welle " .. tostring(standLetzt.runde) .. ", " .. zeile)
