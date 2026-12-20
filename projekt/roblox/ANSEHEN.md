@@ -28,6 +28,9 @@ Jede Frage lässt sich mit Ja/Nein oder einer Zahl beantworten. Stand: 20.12.
 18. **Lobby:** Ist die Halle hell genug, und sehen die Fensterbänder der Stadt gut aus? (Ja/Nein)
 19. **Englisch:** Ist im Match alles englisch, wenn Roblox auf Englisch steht? (Ja/Nein – wenn nein: welcher Text)
 20. **Handy:** Spielst du oder spielen Freunde auch am Handy? (Ja/Nein) Wenn ja: Liegen Knöpfe über Texten? (Ja/Nein)
+
+## Neu vom 20.12. (Nachmittag)
+
 21. **Treffer am Startschutz:** Wenn du auf einen gerade gestarteten Gegner schießt: Steht über ihm „Geschützt“, und hörst du ein Klirren? (Ja/Nein)
 22. **Nach dem eigenen Abschuss:** Steht in der Bildmitte „ZERSTÖRT von <Name> – weiter in 3“, und zählt die Zahl herunter? (Ja/Nein) Liegt der Text über etwas anderem? (Ja/Nein) Am Handy: Ist die Zeile ganz zu lesen, oder ragt sie über den Rand? (ganz / ragt hinaus)
 23. **Raketenkrieg, Verteidiger:** Die Bots, die die Basis bewachen, bleiben jetzt an ihrem Wachpunkt kurz stehen (1,5 bis 4 Sekunden) und gehen dann zum nächsten. Wie wirkt das? (gut / stehen zu lange / rennen noch zu viel)
@@ -39,5 +42,6 @@ Jede Frage lässt sich mit Ja/Nein oder einer Zahl beantworten. Stand: 20.12.
 29. **Raketenkrieg, Turm:** Wenn dich ein gegnerischer Turm trifft: Zeigt der rote Richtungsstrich am Bildrand zum Turm (und nicht irgendwohin)? (Ja/Nein/nicht bemerkt)
 30. **Serien:** Nach 3 Abschüssen ohne eigenen Tod (nicht in Blitz): Steht „SERIE ×3 – <Name> zerstört“ in der Bildmitte? (Ja/Nein) Und „SERIE BEENDET“, wenn du einen Gegner mit Serie erwischst – passt das oder ist es zu viel Text? (passt / zu viel)
 31. **Schlussminute:** Steht eine Minute vor Schluss „NOCH 1 MINUTE“ in der Bildmitte? (Ja/Nein) Wie ist das Ticken in den letzten 10 Sekunden? (gut / zu laut / zu leise / höre nichts)
+32. **Klassik, Uhr oben:** Steht in Klassik oben während einer Runde eine Zeit (z. B. „2:15“), die herunterzählt? (Ja/Nein) Wird sie in den letzten 10 Sekunden rot? (Ja/Nein/nie so lange gespielt)
 
 Antworten gern einfach als Liste, zum Beispiel: „1 ja, 2 zu laut, 5 nein, 11: 45“.

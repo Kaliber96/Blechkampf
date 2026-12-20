@@ -1393,6 +1393,26 @@ local function klassik(k: any)
 		granaten += 1
 		return alt(...)
 	end
+	-- Die Uhr oben zeigt in Klassik die Zeit der Runde (vorher stand dort „Welle 1“ – Klassik hat keine Wellen);
+	-- in den letzten 10 Sekunden der Runde wird sie rot, ticken tut sie nicht (das gilt nur für die Match-Uhr)
+	do
+		local s1 = table.clone(standLetzt)
+		s1.klPhase, s1.rest = "kampf", 95
+		Netz.holen("Stand").OnClientEvent:Fire(s1)
+		local text1, farbe1 = Gui.uhrText.Text, Gui.uhrText.TextColor3
+		local s2 = table.clone(s1)
+		s2.rest = 8
+		Netz.holen("Stand").OnClientEvent:Fire(s2)
+		local farbe2 = Gui.uhrText.TextColor3
+		local s3 = table.clone(s1)
+		s3.klPhase, s3.rest = "wahl", 20
+		Netz.holen("Stand").OnClientEvent:Fire(s3)
+		local text3 = Gui.uhrText.Text
+		Netz.holen("Stand").OnClientEvent:Fire(standLetzt)
+		pruefe("Klassik: Die Uhr oben zeigt die Zeit der Runde (nicht „Welle“), rot in den letzten 10 Sekunden, leer während der Wahl",
+			text1 == "1:35" and farbe2 ~= farbe1 and text3 == "" and Gui.schluss(s1, s2) == nil,
+			text1 .. " | rot " .. tostring(farbe2 ~= farbe1) .. " | Wahl '" .. text3 .. "'")
+	end
 	local gross = false
 	for _, kk in D.KARTEN do
 		if kk.n == standLetzt.karte and kk.big then gross = true end
@@ -1610,11 +1630,13 @@ local function klassik(k: any)
 			end
 		end
 		ki.ziel, ki.blickWer, ki.blickWeg, ki.nachBis = nil, b, M.jetzt(), nil
+		local stelleB = frei + M.Vector3.new(0, 0, 40)
+		ki.wp, ki.wpBis = stelleB, M.jetzt() + 7
 		b.lebt = false
 		a.stunBis = 0
 		local feind = Kampf.feind(a, c)
 		M.lauf(0.25)
-		local siehtC, vergessen = ki.ziel == c, ki.blickWer == nil
+		local siehtC, vergessen = ki.ziel == c, ki.blickWer == nil and ki.wp ~= stelleB
 		-- b) Bot sieht niemanden, sein Wegpunkt ist die letzte Stelle des Gefallenen
 		a.stunBis = M.jetzt() + 999
 		local fern = M.Vector3.new(frei.X, frei.Y, frei.Z)
@@ -1636,6 +1658,16 @@ local function klassik(k: any)
 		a.stunBis = M.jetzt() + 999
 		local wegNeu = ki.wp ~= alt and ki.zuletzt == nil
 		local niemand = ki.ziel == nil
+		-- c) Er sah den Gegner bis eben, sein Wegpunkt ist aber eine ältere Stelle (die letzte Stelle wird bei jedem Blick neu gesetzt)
+		a.stunBis = M.jetzt() + 999
+		ki.ziel, ki.blickWer, ki.blickWeg, ki.nachBis = b, nil, nil, nil
+		ki.zuletzt = fern + M.Vector3.new(30, 0, 0)
+		local aelter = fern + M.Vector3.new(18, 0, 12)
+		ki.wp, ki.wpBis = aelter, M.jetzt() + 7
+		a.stunBis = 0
+		M.lauf(0.25)
+		a.stunBis = M.jetzt() + 999
+		wegNeu = wegNeu and ki.wp ~= aelter and ki.zuletzt == nil
 		b.lebt = true
 		for _, f in spielerAus do f.lebt = true end
 		for _, g in geparkt do
@@ -1898,6 +1930,12 @@ local function raketen(k: any): boolean
 	local gezeichnet = 0
 	for _ in Waffe.raketen do gezeichnet += 1 end
 	k.schrott, k.punkte = 5000, 0
+	local explosionAlt = Kampf.explosion
+	local knallFremd: { any } = {}
+	Kampf.explosion = function(...)
+		table.insert(knallFremd, select(7, ...) == true)
+		return explosionAlt(...)
+	end
 	kauf(5)
 	local r1 = RKs.raketen[1]
 	M.lauf(0.2)
@@ -1911,6 +1949,13 @@ local function raketen(k: any): boolean
 	gezeichnet = 0
 	for _ in Waffe.raketen do gezeichnet += 1 end
 	pruefe("Spatz: Einschlag nach 6 s, 260 Schaden am Kern, 2 Punkte", es.hp == 7240 and #RKs.raketen == 0 and k.punkte == 2 and gezeichnet == 0, es.hp)
+	Kampf.explosion = explosionAlt
+	local alleFremd = #knallFremd > 0
+	for _, f in knallFremd do
+		if not f then alleFremd = false end
+	end
+	pruefe("Rakete: Die Explosion beim Einschlag gilt als fremde Quelle – der Richtungsstrich der Getroffenen zeigt zum Einschlag, nicht zum Besitzer",
+		alleFremd, #knallFremd .. " Explosionen: " .. table.concat((function() local t = {} for _, f in knallFremd do table.insert(t, tostring(f)) end return t end)(), ","))
 	-- Abwehr: mit sicherem Treffer fängt sie den Spatz ab, die Tarnkappe sieht sie zu spät, der Schwarm überlastet sie
 	feind.schrott = 9999
 	RKs.kaufen(feind, 1)
@@ -2250,6 +2295,14 @@ local function raketen(k: any): boolean
 			M.lauf(0.05)
 			return Gui.bannerText.Text
 		end
+		-- Abschuss nach dem eigenen Tod (Mine, Turm, Letzter Knall): zählt nicht in die Serie
+		bisDa()
+		k.serie, feind.serie = 2, 0
+		k.lebt = false
+		Kampf.tot(feind, k, false)
+		k.lebt = true
+		local serieNachTod = k.serie
+		M.lauf(0.2)
 		local z3 = nachricht({ opfer = "Läufer", zombie = true, serie = 3, modus = "zm" })
 		local b3 = nachricht({ opfer = "Rosti", serie = 3, ende = 5, modus = "bz" })
 		k.serie, feind.serie = 0, 0
@@ -2257,6 +2310,7 @@ local function raketen(k: any): boolean
 			s3 == "SERIE ×3 – " .. name .. " zerstört" and s4 == name .. " zerstört" and s5 == "SERIE ×5 – " .. name .. " zerstört" and e1 == "SERIE BEENDET – " .. name .. " zerstört"
 				and e2 == "SERIE BEENDET – " .. name .. " zerstört" and k1 == "KOPFSCHUSS – " .. name .. " zerstört" and z3 == "Läufer zerstört" and b3 == "DREIFACH!" and t4 > 0 and t3 > t4 * 1.08,
 			string.format("%s | %s | %s | %s | %s | %s | %s | %s | Ton %.2f gegen %.2f", s3, s4, s5, e1, e2, k1, z3, b3, t3, t4))
+		pruefe("Serie: Ein Abschuss nach dem eigenen Tod (Mine, Turm, Letzter Knall) zählt nicht in die Serie", serieNachTod == 2, serieNachTod)
 	end
 	-- Schlussminute: einmal „NOCH 1 MINUTE“, in den letzten 10 Sekunden tickt die Uhr und wird rot
 	do

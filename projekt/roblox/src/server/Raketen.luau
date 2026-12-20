@@ -362,7 +362,7 @@ local function einschlag(r: any)
 	if quelle and not RK.vorbei then
 		-- Spieler in der Nähe: kleinere Explosion (höchstens 300 weit, höchstens 95 Schaden)
 		RK.ohneKnall = true
-		pcall(Kampf.explosion, pos + Vector3.new(0, 1, 0), math.min(Rk.r, 300) * E, math.min(Rk.dmg * 0.25, 95), quelle)
+		pcall(Kampf.explosion, pos + Vector3.new(0, 1, 0), math.min(Rk.r, 300) * E, math.min(Rk.dmg * 0.25, 95), quelle, nil, nil, true) -- Richtung: zum Einschlag
 		RK.ohneKnall = false
 	end
 	if Rk.fire and not RK.vorbei then

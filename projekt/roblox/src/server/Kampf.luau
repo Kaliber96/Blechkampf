@@ -310,8 +310,12 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	end
 	if taeter and taeter ~= opfer then
 		taeter.k += 1
-		taeter.serie += 1
-		taeter.bs = math.max(taeter.bs, taeter.serie)
+		-- Serie = Abschüsse ohne eigenen Tod: Was nach dem eigenen Tod noch trifft (Mine, Turm, Brandfeld, Letzter Knall), zählt
+		-- nicht mit – sonst begänne das nächste Leben schon mit einer Serie
+		if taeter.lebt then
+			taeter.serie += 1
+			taeter.bs = math.max(taeter.bs, taeter.serie)
+		end
 		if kopf then taeter.hs += 1 end
 		local tp = taeter.werte.p
 		if tp and taeter.lebt then
@@ -515,7 +519,7 @@ end
 -- Explosion: voller Schaden in der Mitte, am Rand 25 %; Wände schützen
 -- direkt: wen der Schuss selbst getroffen hat (Volltreffer) – für ihn gilt die Explosion als gezielter Treffer
 -- gezielt: wen die Kugel davor schon getroffen hat (Sprenggeschosse) – gezielt für den Blick, aber ohne die Fähigkeiten noch einmal auszulösen
--- fremd: Die Explosion kommt nicht vom Schützen her (Mine, Granate) – der Richtungsstrich zeigt auf die Explosion, nicht auf den Besitzer
+-- fremd: Die Explosion kommt nicht vom Schützen her (Mine, Granate, Rakete) – der Richtungsstrich zeigt auf die Explosion, nicht auf den Besitzer
 function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, direkt: any?, gezielt: any?, fremd: boolean?)
 	Effekt:FireAllClients("explosion", { pos = pos, r = radius })
 	K.beiExplosion(pos, radius, schaden, von)
@@ -858,7 +862,7 @@ local function botDenken(k: any)
 	local ziel, abstand = naechsterFeind(k, true)
 	-- Der Gegner, dem der Bot zuletzt nachlief, ist gefallen, während der Bot einen anderen im Blick hatte: vergessen. Sonst liefe der Bot
 	-- geradewegs auf sein nächstes Leben zu, wenn der gleich wieder auftaucht (Blitz: nach 1,1 s).
-	if ziel and ki.blickWer and not ki.blickWer.lebt then ki.blickWer, ki.blickWeg, ki.nachBis = nil, nil, nil end
+	if ziel and ki.blickWer and not ki.blickWer.lebt then ki.blickWer, ki.blickWeg, ki.nachBis, ki.wp = nil, nil, nil, nil end
 	if ziel then
 		if ki.ziel ~= ziel then
 			ki.ziel = ziel
@@ -916,13 +920,13 @@ local function botDenken(k: any)
 			ki.blickWeg, ki.blickWer = jetzt, ki.ziel
 		elseif ki.ziel then
 			-- gefallen: auch nicht mehr zu seiner letzten Stelle laufen (der Wegpunkt dorthin wird gleich neu gewählt)
-			if ki.wp == ki.zuletzt then ki.wp = nil end
+			ki.wp = nil
 			ki.zuletzt, ki.blickWer, ki.nachBis = nil, nil, nil
 		end
 		ki.ziel = nil
 		-- Fiel er erst, nachdem die Sicht abgerissen war (durch jemand anderen), gilt dasselbe – auch für sein nächstes Leben
 		if ki.blickWer and not ki.blickWer.lebt then
-			if ki.wp == ki.zuletzt then ki.wp = nil end
+			ki.wp = nil
 			ki.zuletzt, ki.blickWer, ki.blickWeg, ki.nachBis = nil, nil, nil, nil
 		end
 		local plan: any = K.botPlan(k)
