@@ -2092,6 +2092,24 @@ local function gefuehl(k: any)
 		M.lauf(0.3)
 		pruefe("Schummel-Schutz: Sprung über 300 Studs wird sofort zurückgenommen", Z.zurueck == zVor + 1 and (k.wurzel.Position - start).Magnitude < 5, math.floor((k.wurzel.Position - start).Magnitude) .. " Studs vom Start")
 		k.schussSperre, k.verstoesse = 0, 0
+		-- Pause (Klassik: Auswahl zwischen zwei Runden): Die Prüfung ruht, der Sieger der Runde läuft mit seiner Figur weiter.
+		-- Danach darf es weder einen Verstoß noch ein Zurückstellen geben.
+		k.wurzel.Position = start
+		k.pruefFigur = nil
+		M.lauf(0.5)
+		local tVor, zVor2, lief = Z.tempo, Z.zurueck, Kampf.laeuft
+		Kampf.laeuft = false
+		M.lauf(3)
+		local fern = start + V3.new(0, 0, 200)
+		k.wurzel.Position = fern
+		Kampf.laeuft = lief
+		M.lauf(0.5)
+		pruefe("Schummel-Schutz: nach einer Pause (Klassik zwischen den Runden) gilt der Weg aus der Pause nicht als Schummeln", Z.tempo == tVor and Z.zurueck == zVor2 and (k.wurzel.Position - fern).Magnitude < 5 and k.schussSperre <= M.jetzt(),
+			(Z.tempo - tVor) .. " Verstöße, " .. (Z.zurueck - zVor2) .. "-mal zurückgestellt, " .. math.floor((k.wurzel.Position - fern).Magnitude) .. " Studs daneben")
+		k.wurzel.Position = start
+		k.pruefFigur = nil
+		M.lauf(0.3)
+		k.schussSperre, k.verstoesse = 0, 0
 		k.hp = k.maxHp
 		k.ammo = k.werte.mag
 	end

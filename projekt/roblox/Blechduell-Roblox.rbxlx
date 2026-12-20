@@ -4496,8 +4496,9 @@ local function bewegungPruefen(k: any)
 	local jetzt = os.clock()
 	local pos: Vector3 = k.wurzel.Position
 	local max = tempoMax(k)
-	if k.pruefFigur ~= k.figur then
-		-- neue Figur (Start, Wiedereinstieg): von vorn rechnen
+	if k.pruefFigur ~= k.figur or jetzt - (k.pruefZeit or jetzt) > 1 then
+		-- neue Figur (Start, Wiedereinstieg): von vorn rechnen. Ebenso, wenn die Prüfung länger als 1 s geruht hat (Klassik: Pause
+		-- zwischen zwei Runden – der Sieger läuft mit derselben Figur weiter und wurde sonst beim Rundenstart zurückgestellt).
 		k.pruefFigur, k.pruefPos, k.pruefZeit, k.gutPos, k.wegGut = k.figur, pos, jetzt, pos, max
 		return
 	end
