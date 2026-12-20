@@ -24,7 +24,7 @@ end
 
 local function ueberfluessig(t: BasePart): boolean
 	if L.stufe >= 3 then return false end
-	if t.Name == "Lichthof" then return true end
+	if t.Name == "Lichthof" or t.Name == "PortalStrahl" then return true end -- große, fast durchsichtige Flächen kosten am Handy am meisten
 	if L.stufe >= 2 then return false end
 	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
 	local g = t.Size
@@ -109,7 +109,7 @@ function L.start()
 	workspace.DescendantAdded:Connect(function(t: Instance)
 		if L.stufe >= 3 then return end
 		-- Auf „Mittel“ (Standard am Handy) geht es nur um Lichthöfe und Luft-Partikel: alles andere gar nicht erst nachschlagen
-		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "Treiben" then return end
+		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "PortalStrahl" and t.Name ~= "Treiben" then return end
 		if (t:IsA("BasePart") or t:IsA("ParticleEmitter")) and imRevier(t) then pruefen(t) end
 	end)
 	-- Aufräumen in kleinen Happen (höchstens 150 Teile je Bild), damit das Entfernen selbst nicht ruckelt

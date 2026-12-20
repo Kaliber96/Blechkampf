@@ -224,8 +224,9 @@ local function stadt(o: Model)
 		local akz = if zuf() < 0.5 then CYAN else (if zuf() < 0.5 then ORANGE else MAGENTA)
 		for k = 1, 3 do
 			local fy = h * (0.25 + 0.22 * k) + zuf() * 4
-			local f = teil(o, "Fensterband", Vector3.new(b * 0.7, 1.6, 0.4), cf * CFrame.new(0, fy - h / 2, b / 2 + 0.2), akz, Enum.Material.Neon)
-			f.Transparency = 0.15 + zuf() * 0.3
+			teil(o, "Fensterband", Vector3.new(b * 0.7, 1.6, 0.4), cf * CFrame.new(0, fy - h / 2, b / 2 + 0.2), akz, Enum.Material.Neon)
+			zuf() -- (früher: Durchsicht des Bandes; die Zufallsfolge bleibt gleich, damit die Stadt dieselbe ist)
+			-- nicht mehr durchsichtig: 144 halb durchsichtige Leuchtbänder musste die Grafik einzeln sortieren und übereinander malen
 		end
 		if zuf() < 0.5 then
 			local spitze = teil(o, "Antenne", Vector3.new(0.8, 14, 0.8), cf * CFrame.new(0, h / 2 + 7, 0), HELL, Enum.Material.Metal)
