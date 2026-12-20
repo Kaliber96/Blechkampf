@@ -211,41 +211,61 @@ function W.granate(von: Vector3, nach: Vector3, sek: number)
 end
 
 -- Leuchtspur von a nach b
+-- Spuren und Funken kommen aus einem Vorrat: Nach dem Verblassen bleibt das Teil unsichtbar liegen und wird beim
+-- nächsten Schuss wieder benutzt. Vorher entstand je Kugel ein neues Teil und wurde gleich wieder gelöscht –
+-- bei Dauerfeuer von zwölf Robotern über hundert Teile in der Sekunde.
+local VORRAT = 48
+local spurFrei: { Part } = {}
+local funkeFrei: { Part } = {}
+local function ausVorrat(frei: { Part }, kugel: boolean): Part
+	local p = table.remove(frei)
+	if p and p.Parent then return p end
+	local n = Instance.new("Part")
+	n.Name = if kugel then "Funke" else "Spur"
+	n.Anchored = true
+	n.CanCollide = false
+	n.CanQuery = false
+	n.CanTouch = false
+	n.CastShadow = false
+	if kugel then n.Shape = Enum.PartType.Ball end
+	n.Material = Enum.Material.Neon
+	n.Parent = effekte()
+	return n
+end
+local function zurueck(frei: { Part }, p: Part, sek: number)
+	task.delay(sek, function()
+		if not p.Parent then return end
+		if #frei < VORRAT then
+			p.Transparency = 1
+			table.insert(frei, p)
+		else
+			p:Destroy()
+		end
+	end)
+end
+
 function W.spur(a: Vector3, b: Vector3, farbe: Color3?)
 	local l = (b - a).Magnitude
 	if l < 0.5 then return end
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Material = Enum.Material.Neon
+	local p = ausVorrat(spurFrei, false)
 	p.Color = farbe or Color3.fromRGB(255, 226, 140)
+	p.Transparency = 0
 	p.Size = Vector3.new(0.07, 0.07, l)
 	p.CFrame = CFrame.lookAt(a, b) * CFrame.new(0, 0, -l / 2)
-	p.Parent = effekte()
 	TweenService:Create(p, TweenInfo.new(0.12), { Transparency = 1, Size = Vector3.new(0.02, 0.02, l) }):Play()
-	Debris:AddItem(p, 0.15)
+	zurueck(spurFrei, p, 0.15)
 end
 
 -- Funken am Einschlag
 function W.funken(pos: Vector3, farbe: Color3?, gross: number?)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Shape = Enum.PartType.Ball
-	p.Material = Enum.Material.Neon
+	local p = ausVorrat(funkeFrei, true)
 	p.Color = farbe or Color3.fromRGB(255, 200, 90)
 	local g = gross or 0.5
+	p.Transparency = 0
 	p.Size = Vector3.new(g, g, g)
 	p.Position = pos
-	p.Parent = effekte()
 	TweenService:Create(p, TweenInfo.new(0.18), { Transparency = 1, Size = Vector3.new(g * 2.4, g * 2.4, g * 2.4) }):Play()
-	Debris:AddItem(p, 0.2)
+	zurueck(funkeFrei, p, 0.2)
 end
 
 -- Kurzes Aufblitzen (Mündungsfeuer, Zerstörung): beleuchtet die Umgebung einen Augenblick

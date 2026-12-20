@@ -44,6 +44,22 @@ function K.nurKarte(): { Instance }
 	return if K.ordner then { K.ordner :: Instance } else {}
 end
 
+-- Strahl-Einstellung „nur die Karte treffen“: ein einziges Mal je Karte anlegen statt bei jedem Sichttest neu
+-- (Bots prüfen die Sicht viele Male in der Sekunde)
+local strahlP: RaycastParams? = nil
+local strahlFuer: Instance? = nil
+function K.strahlKarte(): RaycastParams
+	local p = strahlP
+	if not p or strahlFuer ~= K.ordner then
+		local neuP = RaycastParams.new()
+		neuP.FilterType = Enum.RaycastFilterType.Include
+		neuP.FilterDescendantsInstances = K.nurKarte()
+		strahlP, strahlFuer = neuP, K.ordner
+		return neuP
+	end
+	return p
+end
+
 function K.abbauen()
 	if K.ordner then
 		K.ordner:Destroy()
@@ -452,7 +468,10 @@ function K.stimmungSetzen(welt: string)
 	if th then licht(th, welt) end
 end
 
-function K.bauen(nr: number, karte: any?)
+-- sanft (Klassik, zwischen zwei Runden): Boden, Mauern und Wände stehen sofort, die Zierde (der größte Teil der Karte)
+-- kommt danach in Häppchen ins Spiel – so müssen die Geräte der Spieler nicht alles in einem Augenblick laden.
+local HAPPEN = 60 -- Zierteile je Bild
+function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	K.abbauen()
 	local m = karte or D.KARTEN[nr] or D.KARTEN[1]
 	-- Karten aus der Liste werden größer (Raketenfeld nicht – es hat sein eigenes Maß)
@@ -585,10 +604,31 @@ function K.bauen(nr: number, karte: any?)
 	pe.RotSpeed = NumberRange.new(-40, 40)
 	pe.Parent = luft
 	licht(th, m.th)
+	local lager: Model? = nil
+	if sanft then
+		local l = Instance.new("Model")
+		for _, t in deko:GetChildren() do t.Parent = l end
+		lager = l
+	end
 	ord.Parent = workspace
 	K.ordner = ord
 	K.aktuell = m
 	netzBauen(m)
+	if lager then
+		local l = lager
+		task.spawn(function()
+			local rest = l:GetChildren()
+			local i = 1
+			while i <= #rest do
+				task.wait()
+				-- Karte inzwischen schon wieder abgebaut: Rest wegwerfen
+				if K.ordner ~= ord then break end
+				for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = deko end
+				i += HAPPEN
+			end
+			l:Destroy()
+		end)
+	end
 	return m
 end
 

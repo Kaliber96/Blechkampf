@@ -2852,7 +2852,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 620 Einträge aus Blechduell.html (I18N_EN), 241 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 620 Einträge aus Blechduell.html (I18N_EN), 245 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3005,6 +3005,7 @@ M.EN = {
 	["Beste Zombie-Welle"] = "Best zombie wave",
 	["Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld."] = "You only pay with coins and gems earned in the game – never with real money.",
 	["Billig und schnell"] = "Cheap and fast",
+	["Bis zur Blechkiste fehlen noch Coins: "] = "Coins still missing for a Tin Box: ",
 	["Blau"] = "Blue",
 	["Blech-Pass"] = "Tin Pass",
 	["Blechbüchse"] = "Tin Can",
@@ -3039,6 +3040,7 @@ M.EN = {
 	["Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert."] = "Your save could not be loaded – progress will not be saved this session.",
 	["Dein treuer Startblaster. Solide, aber nichts Besonderes."] = "Your trusty starter blaster. Solid, but nothing special.",
 	["Deine Basis"] = "Your base",
+	["Deine Coins reichen für: "] = "Your coins are enough for: ",
 	["Deine Kisten"] = "Your boxes",
 	["Den Daily-Code gibt es ab Level "] = "The daily code is available from level ",
 	["Den Daily-Code hast du heute schon eingelöst."] = "You have already redeemed the daily code today.",
@@ -3243,7 +3245,7 @@ M.EN = {
 	["Kisten gibt es am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld."] = "You get boxes at the end of a match, in the Tin Pass, for quests and when levelling up. You only pay with coins and gems from the game – never with real money.",
 	["Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld."] = "You also get boxes at the end of a match, in the Tin Pass, for quests and when you level up. You only ever pay with coins and gems earned in the game – never with real money.",
 	["Kisten kaufen – mit Coins aus deinen Matches"] = "Buy boxes – with the coins from your matches",
-	["Kisten öffnen"] = "Open crates",
+	["Kisten öffnen"] = "Open boxes",
 	["Kisten-Paket"] = "Box Bundle",
 	["Klassik"] = "Classic",
 	["Klaut je Gegner 50 % Schrott (bis 500)"] = "Steals 50 % scrap (max. 500 per enemy)",
@@ -3588,6 +3590,7 @@ M.EN = {
 	["Umschalten"] = "Toggle",
 	["Unentschieden"] = "Draw",
 	["Ungewöhnlich"] = "Uncommon",
+	["Ungeöffnete Kisten: "] = "Unopened boxes: ",
 	["Unsichtbar"] = "Invisible",
 	["Unter 30 % Leben machst du 35 % mehr Schaden"] = "Below 30 % health you deal 35 % more damage",
 	["Vampirkern"] = "Vampire Core",
@@ -3644,6 +3647,7 @@ M.EN = {
 	["Zombie-Runden in einer Partie"] = "zombie rounds in one game",
 	["Zombies übrig: "] = "Zombies left: ",
 	["Zombies:"] = "Zombies:",
+	["Zu den Kisten"] = "Go to boxes",
 	["Zu wenig "] = "Not enough ",
 	["Zu wenig Coins ("] = "Not enough coins (",
 	["Zu wenig Juwelen ("] = "Not enough gems (",
@@ -4280,6 +4284,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 			if r.Magnitude > 0.01 then
 				local stoss = r.Unit * (vp.knock / D.MASS)
 				if ziel.spieler then
+					ziel.stossBis = os.clock() + 1.2 -- der Schummel-Schutz rechnet diesen Weg nicht mit
 					Effekt:FireClient(ziel.spieler, "stoss", { v = stoss })
 				else
 					ziel.wurzel.AssemblyLinearVelocity += stoss
@@ -4338,9 +4343,7 @@ end
 function K.explosion(pos: Vector3, radius: number, schaden: number, von: any)
 	Effekt:FireAllClients("explosion", { pos = pos, r = radius })
 	K.beiExplosion(pos, radius, schaden, von)
-	local nurKarte = RaycastParams.new()
-	nurKarte.FilterType = Enum.RaycastFilterType.Include
-	nurKarte.FilterDescendantsInstances = Karten.nurKarte()
+	local nurKarte = Karten.strahlKarte()
 	for _, z in table.clone(K.liste) do
 		if z.lebt and z.wurzel and (z == von or K.feind(von, z)) then
 			local v = z.wurzel.Position - pos
@@ -4363,9 +4366,7 @@ local function auge(k: any): Vector3
 end
 
 local function sicht(von: Vector3, nach: Vector3): boolean
-	local p = RaycastParams.new()
-	p.FilterType = Enum.RaycastFilterType.Include
-	p.FilterDescendantsInstances = Karten.nurKarte()
+	local p = Karten.strahlKarte()
 	return workspace:Raycast(von, nach - von, p) == nil
 end
 K.sicht = sicht
@@ -4387,12 +4388,76 @@ function K.nachladen(k: any)
 end
 
 -- Schuss eines Spielers: Der Spieler meldet, was er getroffen hat – der Server prüft Takt, Magazin, Reichweite und freie Schussbahn.
+-- ---------- Schummel-Schutz ----------
+-- Die Figur eines Spielers bewegt sein eigener Rechner, und wohin ein Schuss geht, meldet er auch selbst.
+-- Der Server glaubt das nur, soweit es zum Spiel passt:
+--  1. Tempo: Er rechnet mit, wie weit die Figur höchstens gekommen sein kann (Sprint, Rutschen, Stiefel, Adrenalin,
+--     dazu ein Viertel Luft). Stockt die Verbindung, darf sie bis zu 2,5 s nachholen. Wer weiter kommt, schießt 1 s
+--     lang nicht; beim dritten Mal in 10 s – oder bei einem Sprung, den auch das Nachholen nicht erklärt – stellt der
+--     Server die Figur an die letzte gute Stelle zurück.
+--  2. Blick: In der Ich-Sicht dreht Roblox die Figur mit der Kamera. Ein Schuss, der mehr als 100° an der Blickrichtung
+--     der Figur vorbeigeht (also nach hinten), zählt nicht. Das gilt erst, wenn bei diesem Spieler fünf Schüsse zur
+--     Blickrichtung gepasst haben – so sperrt die Prüfung niemanden aus, dessen Gerät die Figur anders dreht.
+--  3. Garbe: Alle Kugeln eines Schusses liegen in einem Kegel, so weit die Waffe streut. Kugeln außerhalb zählen nicht.
+-- Nah am Schützen schwanken die Winkel (der Server sieht die Figur leicht verspätet) – darum der Zuschlag „versatz“.
+K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), versatz = 4, zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0 } }
+local SCHUTZ = K.SCHUTZ
+
+local function tempoMax(k: any): number
+	local p = k.werte and k.werte.p
+	local stiefel = if p then (p.boots or 0) else 0
+	return 16.9 * (if k.werte then k.werte.spd else 1) * math.max(1.6, 1.3 + stiefel) * math.max(1, k.tempoF or 1) * SCHUTZ.luft + SCHUTZ.fest
+end
+
+local function winkel(a: Vector3, b: Vector3): number
+	return math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1))
+end
+
+local function bewegungPruefen(k: any)
+	if not SCHUTZ.an then return end
+	local jetzt = os.clock()
+	local pos: Vector3 = k.wurzel.Position
+	local max = tempoMax(k)
+	if k.pruefFigur ~= k.figur then
+		-- neue Figur (Start, Wiedereinstieg): von vorn rechnen
+		k.pruefFigur, k.pruefPos, k.pruefZeit, k.gutPos, k.wegGut = k.figur, pos, jetzt, pos, max
+		return
+	end
+	local dt = math.clamp(jetzt - k.pruefZeit, 0, 1)
+	local alt: Vector3 = k.pruefPos
+	k.pruefPos, k.pruefZeit = pos, jetzt
+	local weg = Vector3.new(pos.X - alt.X, 0, pos.Z - alt.Z).Magnitude
+	if jetzt < (k.stossBis or 0) then weg = 0 end -- gerade weggestoßen (Rückstoß-Fähigkeit eines Gegners)
+	k.wegGut = math.min(max * SCHUTZ.nachholen, k.wegGut + max * dt) - weg
+	if k.wegGut >= 0 then
+		k.gutPos = pos
+		return
+	end
+	-- Weiter gekommen, als die Figur laufen kann
+	local sprung = weg > max * SCHUTZ.nachholen + 20
+	k.wegGut = 0
+	k.schussSperre = jetzt + SCHUTZ.sperre
+	if jetzt - (k.verstossZeit or -100) > 10 then k.verstoesse = 0 end
+	k.verstossZeit = jetzt
+	k.verstoesse = (k.verstoesse or 0) + 1
+	SCHUTZ.zaehler.tempo += 1
+	if sprung or k.verstoesse >= 3 then
+		k.verstoesse = 0
+		SCHUTZ.zaehler.zurueck += 1
+		local ziel: Vector3 = k.gutPos
+		k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
+		k.wurzel.AssemblyLinearVelocity = Vector3.zero
+		k.pruefPos = ziel
+	end
+end
+
 local function schussVomSpieler(sp: Player, treffer: any)
 	local k = vonSpieler[sp]
 	if not k or not k.lebt or not K.laeuft or not k.wurzel or type(treffer) ~= "table" then return end
 	local jetzt = os.clock()
 	if not magazin(k) then return end
 	if jetzt < (k.stunBis or 0) then return end
+	if jetzt < (k.schussSperre or 0) then return end -- Schummel-Schutz: Figur war eben schneller, als sie laufen kann
 	if jetzt - k.letzterSchuss < 0.6 / (k.werte.rate * feuerF(k)) then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
@@ -4402,16 +4467,38 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
 	local n = 0
+	-- Schummel-Schutz: Blickrichtung der Figur (waagerecht) und Kegel der Garbe
+	local blick: Vector3 = k.wurzel.CFrame.LookVector
+	blick = Vector3.new(blick.X, 0, blick.Z)
+	local w0 = k.werte
+	local kegel = math.max((if w0.sg then w0.spread * (w0.acc or 1) else (w0.inacc or 0)) * 2.6 * 2, w0.faecher or 0) + 0.15
+	local erste: Vector3? = nil
 	for _, t in treffer do
 		n += 1
 		if n > k.werte.count then break end
 		if type(t) == "table" and typeof(t.pos) == "Vector3" then
 			local pos: Vector3 = t.pos
 			local weg = pos - von
-			if weg.Magnitude <= k.werte.reichweite + 10 then
-				local p = RaycastParams.new()
-				p.FilterType = Enum.RaycastFilterType.Include
-				p.FilterDescendantsInstances = Karten.nurKarte()
+			local gilt = weg.Magnitude <= k.werte.reichweite + 10
+			if gilt and SCHUTZ.an and weg.Magnitude > 0.05 then
+				local nah = math.atan2(SCHUTZ.versatz, weg.Magnitude)
+				local flach = Vector3.new(weg.X, 0, weg.Z)
+				if blick.Magnitude > 0.1 and flach.Magnitude > weg.Magnitude * 0.25 then
+					if winkel(blick, flach) <= SCHUTZ.blick + nah then
+						k.blickGut = math.min(20, (k.blickGut or 0) + 1)
+					elseif (k.blickGut or 0) >= 5 then
+						gilt = false
+						SCHUTZ.zaehler.blick += 1
+					end
+				end
+				if gilt and erste and winkel(erste, weg) > kegel + nah + math.atan2(SCHUTZ.versatz, erste.Magnitude) then
+					gilt = false
+					SCHUTZ.zaehler.garbe += 1
+				end
+				if gilt and not erste then erste = weg end
+			end
+			if gilt then
+				local p = Karten.strahlKarte()
 				local wand = workspace:Raycast(von, weg, p)
 				local frei = not wand or (wand.Position - von).Magnitude >= weg.Magnitude - 1.5
 				if not frei and wand then pos = wand.Position end
@@ -4459,9 +4546,7 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 	end
 	local tast = math.clamp(weit or 5, 2, 5)
 	wunsch = wunsch.Unit
-	local p = RaycastParams.new()
-	p.FilterType = Enum.RaycastFilterType.Include
-	p.FilterDescendantsInstances = Karten.nurKarte()
+	local p = Karten.strahlKarte()
 	local unten = wurzel.Position + Vector3.new(0, -1.2, 0)
 	local oben = wurzel.Position + Vector3.new(0, 3.6, 0)
 	local dir = wunsch
@@ -4828,15 +4913,18 @@ function K.start()
 				local ok, f = pcall(botDenken, k)
 				if not ok then warn("[Blechduell] Bot:", f) end
 				if K.modus == "kl" and k.lebt and k.hum then pflege(k) end
-			elseif K.modus == "kl" then
-				pflege(k)
-			elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
-				-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
-				local t0 = os.clock()
-				local dt = math.min(0.5, t0 - (k.heilZeit or t0))
-				k.heilZeit = t0
-				k.hp = math.min(k.maxHp, k.hp + 9 * dt)
-				k.hum.Health = k.hp
+			else
+				if k.spieler then bewegungPruefen(k) end
+				if K.modus == "kl" then
+					pflege(k)
+				elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
+					-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
+					local t0 = os.clock()
+					local dt = math.min(0.5, t0 - (k.heilZeit or t0))
+					k.heilZeit = t0
+					k.hp = math.min(k.maxHp, k.hp + 9 * dt)
+					k.hum.Health = k.hp
+				end
 			end
 		elseif k.lebt then
 			K.tot(k, nil, false)
@@ -4915,6 +5003,22 @@ end
 -- Liste für Strahlen, die nur die Karte treffen sollen
 function K.nurKarte(): { Instance }
 	return if K.ordner then { K.ordner :: Instance } else {}
+end
+
+-- Strahl-Einstellung „nur die Karte treffen“: ein einziges Mal je Karte anlegen statt bei jedem Sichttest neu
+-- (Bots prüfen die Sicht viele Male in der Sekunde)
+local strahlP: RaycastParams? = nil
+local strahlFuer: Instance? = nil
+function K.strahlKarte(): RaycastParams
+	local p = strahlP
+	if not p or strahlFuer ~= K.ordner then
+		local neuP = RaycastParams.new()
+		neuP.FilterType = Enum.RaycastFilterType.Include
+		neuP.FilterDescendantsInstances = K.nurKarte()
+		strahlP, strahlFuer = neuP, K.ordner
+		return neuP
+	end
+	return p
 end
 
 function K.abbauen()
@@ -5325,7 +5429,10 @@ function K.stimmungSetzen(welt: string)
 	if th then licht(th, welt) end
 end
 
-function K.bauen(nr: number, karte: any?)
+-- sanft (Klassik, zwischen zwei Runden): Boden, Mauern und Wände stehen sofort, die Zierde (der größte Teil der Karte)
+-- kommt danach in Häppchen ins Spiel – so müssen die Geräte der Spieler nicht alles in einem Augenblick laden.
+local HAPPEN = 60 -- Zierteile je Bild
+function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	K.abbauen()
 	local m = karte or D.KARTEN[nr] or D.KARTEN[1]
 	-- Karten aus der Liste werden größer (Raketenfeld nicht – es hat sein eigenes Maß)
@@ -5458,10 +5565,31 @@ function K.bauen(nr: number, karte: any?)
 	pe.RotSpeed = NumberRange.new(-40, 40)
 	pe.Parent = luft
 	licht(th, m.th)
+	local lager: Model? = nil
+	if sanft then
+		local l = Instance.new("Model")
+		for _, t in deko:GetChildren() do t.Parent = l end
+		lager = l
+	end
 	ord.Parent = workspace
 	K.ordner = ord
 	K.aktuell = m
 	netzBauen(m)
+	if lager then
+		local l = lager
+		task.spawn(function()
+			local rest = l:GetChildren()
+			local i = 1
+			while i <= #rest do
+				task.wait()
+				-- Karte inzwischen schon wieder abgebaut: Rest wegwerfen
+				if K.ordner ~= ord then break end
+				for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = deko end
+				i += HAPPEN
+			end
+			l:Destroy()
+		end)
+	end
 	return m
 end
 
@@ -6896,6 +7024,8 @@ local function anzeigeBauen(o: Model)
 	anzeige.hinweis = schrift(bild, "Tritt auf ein Portal oder öffne ein Gerät", 46, Color3.fromRGB(215, 224, 240), 0.3, 0.62)
 end
 
+local HAPPEN = 60 -- Zierteile je Bild
+L.sofort = false -- nur für Tests: alles in einem Rutsch
 function L.bauen()
 	if ordner then return end
 	local o = Instance.new("Model")
@@ -6903,15 +7033,34 @@ function L.bauen()
 	portale = {}
 	boden(o)
 	wand(o)
-	stadt(o)
 	mitte(o)
 	for i, g in { -48, 0, 48 } do portal(o, i, g) end
 	for i, g in { 112, 138, 164, 196, 222, 248 } do geraet(o, i, g) end
-	einrichtung(o)
-	statuen(o)
 	anzeigeBauen(o)
+	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Stadt, Einrichtung und Statuen (reine Zierde, der größte
+	-- Teil der Lobby) kommen in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
+	local lager = Instance.new("Model")
+	stadt(lager)
+	einrichtung(lager)
+	statuen(lager)
 	o.Parent = workspace
 	ordner = o
+	if L.sofort then
+		for _, t in lager:GetChildren() do t.Parent = o end
+		lager:Destroy()
+		return
+	end
+	task.spawn(function()
+		local rest = lager:GetChildren()
+		local i = 1
+		while i <= #rest do
+			task.wait()
+			if ordner ~= o then break end -- Lobby inzwischen wieder abgebaut: Rest wegwerfen
+			for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = o end
+			i += HAPPEN
+		end
+		lager:Destroy()
+	end)
 end
 
 function L.abbauen()
@@ -7455,7 +7604,7 @@ local function klSchritt(): string?
 		local karte
 		repeat karte = math.random(1, #D.KARTEN) until not D.KARTEN[karte].big and karte ~= Z.karte
 		Z.karte = karte
-		Karten.bauen(karte)
+		Karten.bauen(karte, nil, true) -- Zierde kommt in Häppchen nach (kein Ruckler zwischen den Runden)
 		kl.umbau = true
 		botsAnpassen()
 		kl.umbau = false
@@ -7502,7 +7651,7 @@ local function matchStart(wahl: any)
 	Kampf.modus = Z.modus
 	Raketen.abbauen()
 	Z.phase = "spiel"
-	Karten.bauen(Z.karte, if Z.modus == "rk" then D.RAKETENKARTE else nil)
+	Karten.bauen(Z.karte, if Z.modus == "rk" then D.RAKETENKARTE else nil, true) -- Zierde kommt in Häppchen nach (kein Ruckler beim Matchstart)
 	Kampf.ggFolge = {}
 	if Z.modus == "gg" then
 		-- Reihenfolge je Match gewürfelt, der Blaster ist die letzte Stufe (wie im Browser-Spiel)
@@ -8597,9 +8746,7 @@ local function botPlan(k: any): any
 		local mitte: Vector3 = ziel.wurzel.Position
 		local d = flach(mitte, hier)
 		if d <= math.min(k.werte.reichweite * 0.9, 60) then
-			local p = RaycastParams.new()
-			p.FilterType = Enum.RaycastFilterType.Include
-			p.FilterDescendantsInstances = Karten.nurKarte()
+			local p = Karten.strahlKarte()
 			local von = hier + Vector3.new(0, 1.45, 0)
 			local hit = workspace:Raycast(von, mitte - von, p)
 			if not hit or hit.Instance == ziel.wurzel then return { ziel = ziel, abstand = d } end
@@ -9884,7 +10031,10 @@ end
 neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0, 22, 1, 0), Text = "♥", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextTransparency = 0.15, TextStrokeTransparency = 0.6, ZIndex = 3 }, lebenKasten)
 lebenText.ZIndex = 3
 
+local lebenHp, lebenMax = -1, -1
 function G.leben(hp: number, max: number)
+	if hp == lebenHp and max == lebenMax then return end -- läuft jedes Bild: nur neu setzen, wenn sich etwas geändert hat
+	lebenHp, lebenMax = hp, max
 	local f = math.clamp(hp / math.max(1, max), 0, 1)
 	lebenBalken.Size = UDim2.fromScale(f, 1)
 	lebenBalken.BackgroundColor3 = if f > 0.5 then GRUEN elseif f > 0.25 then GELB else ROT
@@ -9927,9 +10077,14 @@ function G.tot()
 end
 
 local ladeStart = 0
+local muniAmmo, muniMag = -1, -1
 function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?)
 	muniKarte.Visible = true
-	muni.Text = ammo .. " / " .. mag
+	if ammo ~= muniAmmo or mag ~= muniMag then -- läuft jedes Bild: Text nur neu bauen, wenn sich die Zahl ändert
+		muniAmmo, muniMag = ammo, mag
+		muni.Text = ammo .. " / " .. mag
+		muni.TextColor3 = if ammo == 0 then ROT else WEISS
+	end
 	ladeBalken.Visible = laedt
 	if laedt then
 		if ladeStart == 0 then ladeStart = os.clock() end
@@ -9937,7 +10092,6 @@ function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zus
 	else
 		ladeStart = 0
 	end
-	muni.TextColor3 = if ammo == 0 then ROT else WEISS
 	setze(waffenName, name .. (if zusatz then "   " .. zusatz else ""))
 	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else "")
 end
@@ -9947,6 +10101,7 @@ function G.keineWaffe()
 	muniKarte.Visible = false
 	ladeBalken.Visible = false
 	ladeStart = 0
+	muniAmmo, muniMag = -1, -1
 	muni.Text = ""
 	waffenName.Text = ""
 	hinweis.Text = ""
@@ -10296,17 +10451,37 @@ function seiten.spielen()
 			for _, x in e.extras or {} do table.insert(mehr, x) end
 			if #mehr > 0 then absatz(4, table.concat(mehr, "\n"), GRUEN) end
 		end
+		-- Von der Belohnung zur Kiste: was die Coins gerade wert sind und was noch ungeöffnet herumliegt
+		local p = G.profil
+		if p and p.boxes and type(p.coins) == "number" then
+			local offen = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0)
+			local beste: string? = nil
+			for _, art in { "b", "g", "m" } do
+				if p.coins >= (F.kistenPreis(art, 1) or math.huge) then beste = art end
+			end
+			local leiste = zahl(p.coins) .. " Coins   ·   Glücksleiste " .. (tonumber(p.glueck) or 0) .. " / " .. F.GLUECK.voll
+			local hin = function() G.menu(true, "kisten") end
+			local z: Frame
+			if offen > 0 then
+				z = eintrag(5, "Ungeöffnete Kisten: " .. offen, leiste, "Kisten öffnen", GELB, hin, GELB)
+			elseif beste then
+				z = eintrag(5, "Deine Coins reichen für: " .. FD.KISTEN[beste].n, leiste, "Zu den Kisten", GELB, hin, Bau.farbe(FD.KISTEN[beste].c1))
+			else
+				z = eintrag(5, "Bis zur Blechkiste fehlen noch Coins: " .. zahl((F.kistenPreis("b", 1) or 0) - p.coins), leiste, "Zu den Kisten", BG, hin, Bau.farbe(FD.KISTEN.b.c1))
+			end
+			z.Name = "KistenHinweis"
+		end
 	end
 	if s.phase == "pause" then
-		live.pause = ueberschrift(5, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
+		live.pause = ueberschrift(6, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
 		for i, w in s.wahl do
 			local meine = s.meineStimme == i
-			eintrag(5 + i, w.modusName .. " · " .. w.karteName, w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
+			eintrag(6 + i, w.modusName .. " · " .. w.karteName, w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
 				Aktion:FireServer("stimme", i)
 			end)
 		end
 	else
-		absatz(5, "Gleich geht es weiter mit der Abstimmung …")
+		absatz(6, "Gleich geht es weiter mit der Abstimmung …")
 	end
 	absatz(19, if G.touch then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"
 		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü", WEISS)
@@ -11022,6 +11197,28 @@ function seiten.zmshop()
 end
 
 local letzteSeite = ""
+-- Kleine Marke am Reiter „Kisten“: so viele Kisten warten ungeöffnet (damit man nach dem Match sieht, dass etwas zu holen ist)
+local function reiterMarke()
+	local b = reiterKnopf.kisten
+	if not b then return end
+	local p = G.profil
+	local n = 0
+	if p and p.boxes then n = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0) end
+	local m = b:FindFirstChild("Marke") :: TextLabel?
+	if not m then
+		if n <= 0 then return end
+		local neuM: TextLabel = neu("TextLabel", { Name = "Marke", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -12), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = GELB,
+			BorderSizePixel = 0, TextColor3 = Color3.fromRGB(20, 22, 30), TextSize = 11, Font = FETT, Text = "", ZIndex = 14 }, b)
+		neuM:SetAttribute("Fest", true)
+		rund(neuM, 9)
+		m = neuM
+	end
+	local m1 = m :: TextLabel
+	m1.Visible = n > 0
+	local t = if n > 99 then "99+" else tostring(n)
+	if m1.Text ~= t then m1.Text = t end
+end
+
 zeichnen = function()
 	local p = G.profil
 	if p then
@@ -11048,6 +11245,7 @@ zeichnen = function()
 	if f then f() end
 	inhalt.CanvasPosition = y
 	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" elseif G.reiter == "rkshop" then "BASIS-MENÜ (B)" else "BLECHDUELL"
+	reiterMarke()
 end
 
 for i, r in REITER do
@@ -11102,7 +11300,7 @@ end
 
 function G.profilNeu(p: any)
 	G.profil = p
-	if G.menuOffen then zeichnen() end
+	if G.menuOffen then zeichnen() else reiterMarke() end
 end
 
 -- Alles, was das Menü außer den "live"-Beschriftungen aus dem Stand zeigt. Ändert sich der Schlüssel nicht, bleibt das Menü unberührt.
@@ -12229,41 +12427,61 @@ function W.granate(von: Vector3, nach: Vector3, sek: number)
 end
 
 -- Leuchtspur von a nach b
+-- Spuren und Funken kommen aus einem Vorrat: Nach dem Verblassen bleibt das Teil unsichtbar liegen und wird beim
+-- nächsten Schuss wieder benutzt. Vorher entstand je Kugel ein neues Teil und wurde gleich wieder gelöscht –
+-- bei Dauerfeuer von zwölf Robotern über hundert Teile in der Sekunde.
+local VORRAT = 48
+local spurFrei: { Part } = {}
+local funkeFrei: { Part } = {}
+local function ausVorrat(frei: { Part }, kugel: boolean): Part
+	local p = table.remove(frei)
+	if p and p.Parent then return p end
+	local n = Instance.new("Part")
+	n.Name = if kugel then "Funke" else "Spur"
+	n.Anchored = true
+	n.CanCollide = false
+	n.CanQuery = false
+	n.CanTouch = false
+	n.CastShadow = false
+	if kugel then n.Shape = Enum.PartType.Ball end
+	n.Material = Enum.Material.Neon
+	n.Parent = effekte()
+	return n
+end
+local function zurueck(frei: { Part }, p: Part, sek: number)
+	task.delay(sek, function()
+		if not p.Parent then return end
+		if #frei < VORRAT then
+			p.Transparency = 1
+			table.insert(frei, p)
+		else
+			p:Destroy()
+		end
+	end)
+end
+
 function W.spur(a: Vector3, b: Vector3, farbe: Color3?)
 	local l = (b - a).Magnitude
 	if l < 0.5 then return end
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Material = Enum.Material.Neon
+	local p = ausVorrat(spurFrei, false)
 	p.Color = farbe or Color3.fromRGB(255, 226, 140)
+	p.Transparency = 0
 	p.Size = Vector3.new(0.07, 0.07, l)
 	p.CFrame = CFrame.lookAt(a, b) * CFrame.new(0, 0, -l / 2)
-	p.Parent = effekte()
 	TweenService:Create(p, TweenInfo.new(0.12), { Transparency = 1, Size = Vector3.new(0.02, 0.02, l) }):Play()
-	Debris:AddItem(p, 0.15)
+	zurueck(spurFrei, p, 0.15)
 end
 
 -- Funken am Einschlag
 function W.funken(pos: Vector3, farbe: Color3?, gross: number?)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Shape = Enum.PartType.Ball
-	p.Material = Enum.Material.Neon
+	local p = ausVorrat(funkeFrei, true)
 	p.Color = farbe or Color3.fromRGB(255, 200, 90)
 	local g = gross or 0.5
+	p.Transparency = 0
 	p.Size = Vector3.new(g, g, g)
 	p.Position = pos
-	p.Parent = effekte()
 	TweenService:Create(p, TweenInfo.new(0.18), { Transparency = 1, Size = Vector3.new(g * 2.4, g * 2.4, g * 2.4) }):Play()
-	Debris:AddItem(p, 0.2)
+	zurueck(funkeFrei, p, 0.2)
 end
 
 -- Kurzes Aufblitzen (Mündungsfeuer, Zerstörung): beleuchtet die Umgebung einen Augenblick

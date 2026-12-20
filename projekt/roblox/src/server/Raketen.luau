@@ -787,9 +787,7 @@ local function botPlan(k: any): any
 		local mitte: Vector3 = ziel.wurzel.Position
 		local d = flach(mitte, hier)
 		if d <= math.min(k.werte.reichweite * 0.9, 60) then
-			local p = RaycastParams.new()
-			p.FilterType = Enum.RaycastFilterType.Include
-			p.FilterDescendantsInstances = Karten.nurKarte()
+			local p = Karten.strahlKarte()
 			local von = hier + Vector3.new(0, 1.45, 0)
 			local hit = workspace:Raycast(von, mitte - von, p)
 			if not hit or hit.Instance == ziel.wurzel then return { ziel = ziel, abstand = d } end

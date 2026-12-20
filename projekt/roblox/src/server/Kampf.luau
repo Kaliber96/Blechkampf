@@ -401,6 +401,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 			if r.Magnitude > 0.01 then
 				local stoss = r.Unit * (vp.knock / D.MASS)
 				if ziel.spieler then
+					ziel.stossBis = os.clock() + 1.2 -- der Schummel-Schutz rechnet diesen Weg nicht mit
 					Effekt:FireClient(ziel.spieler, "stoss", { v = stoss })
 				else
 					ziel.wurzel.AssemblyLinearVelocity += stoss
@@ -459,9 +460,7 @@ end
 function K.explosion(pos: Vector3, radius: number, schaden: number, von: any)
 	Effekt:FireAllClients("explosion", { pos = pos, r = radius })
 	K.beiExplosion(pos, radius, schaden, von)
-	local nurKarte = RaycastParams.new()
-	nurKarte.FilterType = Enum.RaycastFilterType.Include
-	nurKarte.FilterDescendantsInstances = Karten.nurKarte()
+	local nurKarte = Karten.strahlKarte()
 	for _, z in table.clone(K.liste) do
 		if z.lebt and z.wurzel and (z == von or K.feind(von, z)) then
 			local v = z.wurzel.Position - pos
@@ -484,9 +483,7 @@ local function auge(k: any): Vector3
 end
 
 local function sicht(von: Vector3, nach: Vector3): boolean
-	local p = RaycastParams.new()
-	p.FilterType = Enum.RaycastFilterType.Include
-	p.FilterDescendantsInstances = Karten.nurKarte()
+	local p = Karten.strahlKarte()
 	return workspace:Raycast(von, nach - von, p) == nil
 end
 K.sicht = sicht
@@ -508,12 +505,76 @@ function K.nachladen(k: any)
 end
 
 -- Schuss eines Spielers: Der Spieler meldet, was er getroffen hat – der Server prüft Takt, Magazin, Reichweite und freie Schussbahn.
+-- ---------- Schummel-Schutz ----------
+-- Die Figur eines Spielers bewegt sein eigener Rechner, und wohin ein Schuss geht, meldet er auch selbst.
+-- Der Server glaubt das nur, soweit es zum Spiel passt:
+--  1. Tempo: Er rechnet mit, wie weit die Figur höchstens gekommen sein kann (Sprint, Rutschen, Stiefel, Adrenalin,
+--     dazu ein Viertel Luft). Stockt die Verbindung, darf sie bis zu 2,5 s nachholen. Wer weiter kommt, schießt 1 s
+--     lang nicht; beim dritten Mal in 10 s – oder bei einem Sprung, den auch das Nachholen nicht erklärt – stellt der
+--     Server die Figur an die letzte gute Stelle zurück.
+--  2. Blick: In der Ich-Sicht dreht Roblox die Figur mit der Kamera. Ein Schuss, der mehr als 100° an der Blickrichtung
+--     der Figur vorbeigeht (also nach hinten), zählt nicht. Das gilt erst, wenn bei diesem Spieler fünf Schüsse zur
+--     Blickrichtung gepasst haben – so sperrt die Prüfung niemanden aus, dessen Gerät die Figur anders dreht.
+--  3. Garbe: Alle Kugeln eines Schusses liegen in einem Kegel, so weit die Waffe streut. Kugeln außerhalb zählen nicht.
+-- Nah am Schützen schwanken die Winkel (der Server sieht die Figur leicht verspätet) – darum der Zuschlag „versatz“.
+K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), versatz = 4, zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0 } }
+local SCHUTZ = K.SCHUTZ
+
+local function tempoMax(k: any): number
+	local p = k.werte and k.werte.p
+	local stiefel = if p then (p.boots or 0) else 0
+	return 16.9 * (if k.werte then k.werte.spd else 1) * math.max(1.6, 1.3 + stiefel) * math.max(1, k.tempoF or 1) * SCHUTZ.luft + SCHUTZ.fest
+end
+
+local function winkel(a: Vector3, b: Vector3): number
+	return math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1))
+end
+
+local function bewegungPruefen(k: any)
+	if not SCHUTZ.an then return end
+	local jetzt = os.clock()
+	local pos: Vector3 = k.wurzel.Position
+	local max = tempoMax(k)
+	if k.pruefFigur ~= k.figur then
+		-- neue Figur (Start, Wiedereinstieg): von vorn rechnen
+		k.pruefFigur, k.pruefPos, k.pruefZeit, k.gutPos, k.wegGut = k.figur, pos, jetzt, pos, max
+		return
+	end
+	local dt = math.clamp(jetzt - k.pruefZeit, 0, 1)
+	local alt: Vector3 = k.pruefPos
+	k.pruefPos, k.pruefZeit = pos, jetzt
+	local weg = Vector3.new(pos.X - alt.X, 0, pos.Z - alt.Z).Magnitude
+	if jetzt < (k.stossBis or 0) then weg = 0 end -- gerade weggestoßen (Rückstoß-Fähigkeit eines Gegners)
+	k.wegGut = math.min(max * SCHUTZ.nachholen, k.wegGut + max * dt) - weg
+	if k.wegGut >= 0 then
+		k.gutPos = pos
+		return
+	end
+	-- Weiter gekommen, als die Figur laufen kann
+	local sprung = weg > max * SCHUTZ.nachholen + 20
+	k.wegGut = 0
+	k.schussSperre = jetzt + SCHUTZ.sperre
+	if jetzt - (k.verstossZeit or -100) > 10 then k.verstoesse = 0 end
+	k.verstossZeit = jetzt
+	k.verstoesse = (k.verstoesse or 0) + 1
+	SCHUTZ.zaehler.tempo += 1
+	if sprung or k.verstoesse >= 3 then
+		k.verstoesse = 0
+		SCHUTZ.zaehler.zurueck += 1
+		local ziel: Vector3 = k.gutPos
+		k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
+		k.wurzel.AssemblyLinearVelocity = Vector3.zero
+		k.pruefPos = ziel
+	end
+end
+
 local function schussVomSpieler(sp: Player, treffer: any)
 	local k = vonSpieler[sp]
 	if not k or not k.lebt or not K.laeuft or not k.wurzel or type(treffer) ~= "table" then return end
 	local jetzt = os.clock()
 	if not magazin(k) then return end
 	if jetzt < (k.stunBis or 0) then return end
+	if jetzt < (k.schussSperre or 0) then return end -- Schummel-Schutz: Figur war eben schneller, als sie laufen kann
 	if jetzt - k.letzterSchuss < 0.6 / (k.werte.rate * feuerF(k)) then return end
 	k.ammo -= 1
 	k.letzterSchuss = jetzt
@@ -523,16 +584,38 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
 	local n = 0
+	-- Schummel-Schutz: Blickrichtung der Figur (waagerecht) und Kegel der Garbe
+	local blick: Vector3 = k.wurzel.CFrame.LookVector
+	blick = Vector3.new(blick.X, 0, blick.Z)
+	local w0 = k.werte
+	local kegel = math.max((if w0.sg then w0.spread * (w0.acc or 1) else (w0.inacc or 0)) * 2.6 * 2, w0.faecher or 0) + 0.15
+	local erste: Vector3? = nil
 	for _, t in treffer do
 		n += 1
 		if n > k.werte.count then break end
 		if type(t) == "table" and typeof(t.pos) == "Vector3" then
 			local pos: Vector3 = t.pos
 			local weg = pos - von
-			if weg.Magnitude <= k.werte.reichweite + 10 then
-				local p = RaycastParams.new()
-				p.FilterType = Enum.RaycastFilterType.Include
-				p.FilterDescendantsInstances = Karten.nurKarte()
+			local gilt = weg.Magnitude <= k.werte.reichweite + 10
+			if gilt and SCHUTZ.an and weg.Magnitude > 0.05 then
+				local nah = math.atan2(SCHUTZ.versatz, weg.Magnitude)
+				local flach = Vector3.new(weg.X, 0, weg.Z)
+				if blick.Magnitude > 0.1 and flach.Magnitude > weg.Magnitude * 0.25 then
+					if winkel(blick, flach) <= SCHUTZ.blick + nah then
+						k.blickGut = math.min(20, (k.blickGut or 0) + 1)
+					elseif (k.blickGut or 0) >= 5 then
+						gilt = false
+						SCHUTZ.zaehler.blick += 1
+					end
+				end
+				if gilt and erste and winkel(erste, weg) > kegel + nah + math.atan2(SCHUTZ.versatz, erste.Magnitude) then
+					gilt = false
+					SCHUTZ.zaehler.garbe += 1
+				end
+				if gilt and not erste then erste = weg end
+			end
+			if gilt then
+				local p = Karten.strahlKarte()
 				local wand = workspace:Raycast(von, weg, p)
 				local frei = not wand or (wand.Position - von).Magnitude >= weg.Magnitude - 1.5
 				if not frei and wand then pos = wand.Position end
@@ -580,9 +663,7 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 	end
 	local tast = math.clamp(weit or 5, 2, 5)
 	wunsch = wunsch.Unit
-	local p = RaycastParams.new()
-	p.FilterType = Enum.RaycastFilterType.Include
-	p.FilterDescendantsInstances = Karten.nurKarte()
+	local p = Karten.strahlKarte()
 	local unten = wurzel.Position + Vector3.new(0, -1.2, 0)
 	local oben = wurzel.Position + Vector3.new(0, 3.6, 0)
 	local dir = wunsch
@@ -949,15 +1030,18 @@ function K.start()
 				local ok, f = pcall(botDenken, k)
 				if not ok then warn("[Blechduell] Bot:", f) end
 				if K.modus == "kl" and k.lebt and k.hum then pflege(k) end
-			elseif K.modus == "kl" then
-				pflege(k)
-			elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
-				-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
-				local t0 = os.clock()
-				local dt = math.min(0.5, t0 - (k.heilZeit or t0))
-				k.heilZeit = t0
-				k.hp = math.min(k.maxHp, k.hp + 9 * dt)
-				k.hum.Health = k.hp
+			else
+				if k.spieler then bewegungPruefen(k) end
+				if K.modus == "kl" then
+					pflege(k)
+				elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
+					-- Zombies: Wer 5 s nicht getroffen wird, repariert sich langsam
+					local t0 = os.clock()
+					local dt = math.min(0.5, t0 - (k.heilZeit or t0))
+					k.heilZeit = t0
+					k.hp = math.min(k.maxHp, k.hp + 9 * dt)
+					k.hum.Health = k.hp
+				end
 			end
 		elseif k.lebt then
 			K.tot(k, nil, false)

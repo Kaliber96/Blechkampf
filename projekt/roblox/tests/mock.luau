@@ -591,6 +591,7 @@ function M.lauf(sek: number, jeBild: (() -> ())?)
 	local ende = jetzt + sek
 	while jetzt < ende do
 		jetzt += 0.03
+		if M.ichSicht then M.ichSicht() end -- Roblox dreht die Figur in der Ich-Sicht mit der Kamera
 		for _, h in M.alleHumanoide do
 			local m = rawget(h, "_par")
 			local w = m and not rawget(h, "_weg") and m._p.PrimaryPart
@@ -618,6 +619,7 @@ function M.lauf(sek: number, jeBild: (() -> ())?)
 		table.sort(faellig, function(a, b) return a.zeit < b.zeit end)
 		for _, a in faellig do weiter(a.co, table.unpack(a.args)) end
 		if jeBild then jeBild() end
+		if M.ichSicht then M.ichSicht() end
 		for _, f in M.renderSchritte do
 			local ok, e = pcall(f, 0.03)
 			if not ok then table.insert(M.fehler, "Bild-Schritt: " .. tostring(e)) end

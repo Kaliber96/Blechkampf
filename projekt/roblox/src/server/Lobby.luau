@@ -471,6 +471,8 @@ local function anzeigeBauen(o: Model)
 	anzeige.hinweis = schrift(bild, "Tritt auf ein Portal oder öffne ein Gerät", 46, Color3.fromRGB(215, 224, 240), 0.3, 0.62)
 end
 
+local HAPPEN = 60 -- Zierteile je Bild
+L.sofort = false -- nur für Tests: alles in einem Rutsch
 function L.bauen()
 	if ordner then return end
 	local o = Instance.new("Model")
@@ -478,15 +480,34 @@ function L.bauen()
 	portale = {}
 	boden(o)
 	wand(o)
-	stadt(o)
 	mitte(o)
 	for i, g in { -48, 0, 48 } do portal(o, i, g) end
 	for i, g in { 112, 138, 164, 196, 222, 248 } do geraet(o, i, g) end
-	einrichtung(o)
-	statuen(o)
 	anzeigeBauen(o)
+	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Stadt, Einrichtung und Statuen (reine Zierde, der größte
+	-- Teil der Lobby) kommen in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
+	local lager = Instance.new("Model")
+	stadt(lager)
+	einrichtung(lager)
+	statuen(lager)
 	o.Parent = workspace
 	ordner = o
+	if L.sofort then
+		for _, t in lager:GetChildren() do t.Parent = o end
+		lager:Destroy()
+		return
+	end
+	task.spawn(function()
+		local rest = lager:GetChildren()
+		local i = 1
+		while i <= #rest do
+			task.wait()
+			if ordner ~= o then break end -- Lobby inzwischen wieder abgebaut: Rest wegwerfen
+			for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = o end
+			i += HAPPEN
+		end
+		lager:Destroy()
+	end)
 end
 
 function L.abbauen()

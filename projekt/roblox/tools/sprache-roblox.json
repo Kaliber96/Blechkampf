@@ -231,7 +231,7 @@
  "Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert.": "Your save could not be loaded – progress will not be saved this session.",
  "Waffen ausrüsten": "Equip weapons",
  "Aussehen ändern": "Change your look",
- "Kisten öffnen": "Open crates",
+ "Kisten öffnen": "Open boxes",
  "Täglich neu": "New every day",
  "Belohnungen": "Rewards",
  "Level und Erfolge": "Level and achievements",
@@ -272,5 +272,9 @@
  "Glücksleiste voll – Bonus-Teil in dieser Kiste!": "Lucky bar full – bonus item in this box!",
  "Glücksbonus": "Lucky bonus",
  "Nochmal öffnen (": "Open another (",
- "Noch eine · ": "One more · "
+ "Noch eine · ": "One more · ",
+ "Ungeöffnete Kisten: ": "Unopened boxes: ",
+ "Deine Coins reichen für: ": "Your coins are enough for: ",
+ "Bis zur Blechkiste fehlen noch Coins: ": "Coins still missing for a Tin Box: ",
+ "Zu den Kisten": "Go to boxes"
 }

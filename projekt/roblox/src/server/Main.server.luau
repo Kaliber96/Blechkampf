@@ -410,7 +410,7 @@ local function klSchritt(): string?
 		local karte
 		repeat karte = math.random(1, #D.KARTEN) until not D.KARTEN[karte].big and karte ~= Z.karte
 		Z.karte = karte
-		Karten.bauen(karte)
+		Karten.bauen(karte, nil, true) -- Zierde kommt in Häppchen nach (kein Ruckler zwischen den Runden)
 		kl.umbau = true
 		botsAnpassen()
 		kl.umbau = false
@@ -457,7 +457,7 @@ local function matchStart(wahl: any)
 	Kampf.modus = Z.modus
 	Raketen.abbauen()
 	Z.phase = "spiel"
-	Karten.bauen(Z.karte, if Z.modus == "rk" then D.RAKETENKARTE else nil)
+	Karten.bauen(Z.karte, if Z.modus == "rk" then D.RAKETENKARTE else nil, true) -- Zierde kommt in Häppchen nach (kein Ruckler beim Matchstart)
 	Kampf.ggFolge = {}
 	if Z.modus == "gg" then
 		-- Reihenfolge je Match gewürfelt, der Blaster ist die letzte Stufe (wie im Browser-Spiel)

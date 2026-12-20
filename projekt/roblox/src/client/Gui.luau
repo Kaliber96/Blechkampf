@@ -146,7 +146,10 @@ end
 neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0, 22, 1, 0), Text = "♥", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextTransparency = 0.15, TextStrokeTransparency = 0.6, ZIndex = 3 }, lebenKasten)
 lebenText.ZIndex = 3
 
+local lebenHp, lebenMax = -1, -1
 function G.leben(hp: number, max: number)
+	if hp == lebenHp and max == lebenMax then return end -- läuft jedes Bild: nur neu setzen, wenn sich etwas geändert hat
+	lebenHp, lebenMax = hp, max
 	local f = math.clamp(hp / math.max(1, max), 0, 1)
 	lebenBalken.Size = UDim2.fromScale(f, 1)
 	lebenBalken.BackgroundColor3 = if f > 0.5 then GRUEN elseif f > 0.25 then GELB else ROT
@@ -189,9 +192,14 @@ function G.tot()
 end
 
 local ladeStart = 0
+local muniAmmo, muniMag = -1, -1
 function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?)
 	muniKarte.Visible = true
-	muni.Text = ammo .. " / " .. mag
+	if ammo ~= muniAmmo or mag ~= muniMag then -- läuft jedes Bild: Text nur neu bauen, wenn sich die Zahl ändert
+		muniAmmo, muniMag = ammo, mag
+		muni.Text = ammo .. " / " .. mag
+		muni.TextColor3 = if ammo == 0 then ROT else WEISS
+	end
 	ladeBalken.Visible = laedt
 	if laedt then
 		if ladeStart == 0 then ladeStart = os.clock() end
@@ -199,7 +207,6 @@ function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zus
 	else
 		ladeStart = 0
 	end
-	muni.TextColor3 = if ammo == 0 then ROT else WEISS
 	setze(waffenName, name .. (if zusatz then "   " .. zusatz else ""))
 	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else "")
 end
@@ -209,6 +216,7 @@ function G.keineWaffe()
 	muniKarte.Visible = false
 	ladeBalken.Visible = false
 	ladeStart = 0
+	muniAmmo, muniMag = -1, -1
 	muni.Text = ""
 	waffenName.Text = ""
 	hinweis.Text = ""
@@ -558,17 +566,37 @@ function seiten.spielen()
 			for _, x in e.extras or {} do table.insert(mehr, x) end
 			if #mehr > 0 then absatz(4, table.concat(mehr, "\n"), GRUEN) end
 		end
+		-- Von der Belohnung zur Kiste: was die Coins gerade wert sind und was noch ungeöffnet herumliegt
+		local p = G.profil
+		if p and p.boxes and type(p.coins) == "number" then
+			local offen = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0)
+			local beste: string? = nil
+			for _, art in { "b", "g", "m" } do
+				if p.coins >= (F.kistenPreis(art, 1) or math.huge) then beste = art end
+			end
+			local leiste = zahl(p.coins) .. " Coins   ·   Glücksleiste " .. (tonumber(p.glueck) or 0) .. " / " .. F.GLUECK.voll
+			local hin = function() G.menu(true, "kisten") end
+			local z: Frame
+			if offen > 0 then
+				z = eintrag(5, "Ungeöffnete Kisten: " .. offen, leiste, "Kisten öffnen", GELB, hin, GELB)
+			elseif beste then
+				z = eintrag(5, "Deine Coins reichen für: " .. FD.KISTEN[beste].n, leiste, "Zu den Kisten", GELB, hin, Bau.farbe(FD.KISTEN[beste].c1))
+			else
+				z = eintrag(5, "Bis zur Blechkiste fehlen noch Coins: " .. zahl((F.kistenPreis("b", 1) or 0) - p.coins), leiste, "Zu den Kisten", BG, hin, Bau.farbe(FD.KISTEN.b.c1))
+			end
+			z.Name = "KistenHinweis"
+		end
 	end
 	if s.phase == "pause" then
-		live.pause = ueberschrift(5, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
+		live.pause = ueberschrift(6, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
 		for i, w in s.wahl do
 			local meine = s.meineStimme == i
-			eintrag(5 + i, w.modusName .. " · " .. w.karteName, w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
+			eintrag(6 + i, w.modusName .. " · " .. w.karteName, w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
 				Aktion:FireServer("stimme", i)
 			end)
 		end
 	else
-		absatz(5, "Gleich geht es weiter mit der Abstimmung …")
+		absatz(6, "Gleich geht es weiter mit der Abstimmung …")
 	end
 	absatz(19, if G.touch then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"
 		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü", WEISS)
@@ -1284,6 +1312,28 @@ function seiten.zmshop()
 end
 
 local letzteSeite = ""
+-- Kleine Marke am Reiter „Kisten“: so viele Kisten warten ungeöffnet (damit man nach dem Match sieht, dass etwas zu holen ist)
+local function reiterMarke()
+	local b = reiterKnopf.kisten
+	if not b then return end
+	local p = G.profil
+	local n = 0
+	if p and p.boxes then n = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0) end
+	local m = b:FindFirstChild("Marke") :: TextLabel?
+	if not m then
+		if n <= 0 then return end
+		local neuM: TextLabel = neu("TextLabel", { Name = "Marke", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -12), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = GELB,
+			BorderSizePixel = 0, TextColor3 = Color3.fromRGB(20, 22, 30), TextSize = 11, Font = FETT, Text = "", ZIndex = 14 }, b)
+		neuM:SetAttribute("Fest", true)
+		rund(neuM, 9)
+		m = neuM
+	end
+	local m1 = m :: TextLabel
+	m1.Visible = n > 0
+	local t = if n > 99 then "99+" else tostring(n)
+	if m1.Text ~= t then m1.Text = t end
+end
+
 zeichnen = function()
 	local p = G.profil
 	if p then
@@ -1310,6 +1360,7 @@ zeichnen = function()
 	if f then f() end
 	inhalt.CanvasPosition = y
 	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" elseif G.reiter == "rkshop" then "BASIS-MENÜ (B)" else "BLECHDUELL"
+	reiterMarke()
 end
 
 for i, r in REITER do
@@ -1364,7 +1415,7 @@ end
 
 function G.profilNeu(p: any)
 	G.profil = p
-	if G.menuOffen then zeichnen() end
+	if G.menuOffen then zeichnen() else reiterMarke() end
 end
 
 -- Alles, was das Menü außer den "live"-Beschriftungen aus dem Stand zeigt. Ändert sich der Schlüssel nicht, bleibt das Menü unberührt.

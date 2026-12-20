@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 620 Einträge aus Blechduell.html (I18N_EN), 241 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 620 Einträge aus Blechduell.html (I18N_EN), 245 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -153,6 +153,7 @@ M.EN = {
 	["Beste Zombie-Welle"] = "Best zombie wave",
 	["Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld."] = "You only pay with coins and gems earned in the game – never with real money.",
 	["Billig und schnell"] = "Cheap and fast",
+	["Bis zur Blechkiste fehlen noch Coins: "] = "Coins still missing for a Tin Box: ",
 	["Blau"] = "Blue",
 	["Blech-Pass"] = "Tin Pass",
 	["Blechbüchse"] = "Tin Can",
@@ -187,6 +188,7 @@ M.EN = {
 	["Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert."] = "Your save could not be loaded – progress will not be saved this session.",
 	["Dein treuer Startblaster. Solide, aber nichts Besonderes."] = "Your trusty starter blaster. Solid, but nothing special.",
 	["Deine Basis"] = "Your base",
+	["Deine Coins reichen für: "] = "Your coins are enough for: ",
 	["Deine Kisten"] = "Your boxes",
 	["Den Daily-Code gibt es ab Level "] = "The daily code is available from level ",
 	["Den Daily-Code hast du heute schon eingelöst."] = "You have already redeemed the daily code today.",
@@ -391,7 +393,7 @@ M.EN = {
 	["Kisten gibt es am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld."] = "You get boxes at the end of a match, in the Tin Pass, for quests and when levelling up. You only pay with coins and gems from the game – never with real money.",
 	["Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld."] = "You also get boxes at the end of a match, in the Tin Pass, for quests and when you level up. You only ever pay with coins and gems earned in the game – never with real money.",
 	["Kisten kaufen – mit Coins aus deinen Matches"] = "Buy boxes – with the coins from your matches",
-	["Kisten öffnen"] = "Open crates",
+	["Kisten öffnen"] = "Open boxes",
 	["Kisten-Paket"] = "Box Bundle",
 	["Klassik"] = "Classic",
 	["Klaut je Gegner 50 % Schrott (bis 500)"] = "Steals 50 % scrap (max. 500 per enemy)",
@@ -736,6 +738,7 @@ M.EN = {
 	["Umschalten"] = "Toggle",
 	["Unentschieden"] = "Draw",
 	["Ungewöhnlich"] = "Uncommon",
+	["Ungeöffnete Kisten: "] = "Unopened boxes: ",
 	["Unsichtbar"] = "Invisible",
 	["Unter 30 % Leben machst du 35 % mehr Schaden"] = "Below 30 % health you deal 35 % more damage",
 	["Vampirkern"] = "Vampire Core",
@@ -792,6 +795,7 @@ M.EN = {
 	["Zombie-Runden in einer Partie"] = "zombie rounds in one game",
 	["Zombies übrig: "] = "Zombies left: ",
 	["Zombies:"] = "Zombies:",
+	["Zu den Kisten"] = "Go to boxes",
 	["Zu wenig "] = "Not enough ",
 	["Zu wenig Coins ("] = "Not enough coins (",
 	["Zu wenig Juwelen ("] = "Not enough gems (",

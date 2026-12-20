@@ -909,7 +909,19 @@ Gui.menu(nil)
 
 -- 4) Matches: jede Spielart einmal, Spieler zielt und schießt
 local UIS = game:GetService("UserInputService")
+local SCHUTZ_NACH: { number }? = nil
 local cam = workspace.CurrentCamera
+-- Wie Roblox in der Ich-Sicht: Die Figur dreht sich mit der Kamera (der Server prüft die Blickrichtung des Schützen)
+M.ichSicht = function()
+	local c = ich.Character
+	local w = c and c.PrimaryPart
+	if not w then return end
+	local l = cam.CFrame.LookVector
+	local flach = M.Vector3.new(l.X, 0, l.Z)
+	if flach.Magnitude < 0.05 then return end
+	local pos = w.Position
+	w.CFrame = M.CFrame.lookAt(pos, pos + flach)
+end
 local gespielt = {}
 local function taste(an: boolean, typ: any, key: any)
 	(if an then UIS.InputBegan else UIS.InputEnded):Fire({ UserInputType = typ or M.Enum.UserInputType.Keyboard, KeyCode = key or M.Enum.KeyCode.Unknown }, false)
@@ -1522,6 +1534,8 @@ local function raketen(k: any): boolean
 		if rr.t > 0 and pos.Y <= 950 * E and (pos - auge).Magnitude < k.werte.reichweite and Kampf.sicht(auge, pos) and M.jetzt() - k.letzterSchuss > 0.5 and k.ammo > 0 then
 			hoehe = pos.Y
 			sVor2 = k.schrott
+			cam.CFrame = M.CFrame.lookAt(auge, pos) -- hinschauen wie ein echter Spieler (der Server prüft die Blickrichtung)
+			M.ichSicht()
 			Netz.holen("Schuss"):FireServer({ { pos = pos, rak = rr.id } })
 			getroffen = true
 			break
@@ -1962,6 +1976,88 @@ local function gefuehl(k: any)
 	end
 	k.hp = k.maxHp
 	fehlerZeigen("Richtungsanzeige")
+
+	-- 7) Schummel-Schutz: Tempo, Blickrichtung und Garbe prüft der Server nach
+	k = Kampf.von(ich)
+	local Z = Kampf.SCHUTZ.zaehler
+	pruefe("Schummel-Schutz: im bisherigen Ablauf (Laufen, Sprinten, Rutschen, Schießen) kein Fehlalarm", Z.tempo == 0 and Z.zurueck == 0 and Z.blick == 0 and Z.garbe == 0,
+		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe")
+	if k.lebt then
+		local V3 = M.Vector3
+		k.schutzBis = 0
+		taste(false, M.Enum.UserInputType.MouseButton1)
+		k.hum:Move(V3.zero)
+		M.lauf(0.3)
+		local function frisch()
+			k.hp, k.ammo, k.letzterSchuss, k.stunBis, k.schussSperre = 1e6, 5, 0, 0, 0
+		end
+		-- Blick: Figur schaut nach -Z
+		local auge = k.wurzel.Position + V3.new(0, 1.45, 0)
+		cam.CFrame = M.CFrame.lookAt(auge, auge + V3.new(0, 0, -10))
+		M.ichSicht()
+		local wAlt = k.wi
+		local flinte = 1
+		for i, wa in D.WAFFEN do
+			if wa.d and wa.d.sg == 1 and not wa.gg then flinte = i break end
+		end
+		Kampf.waffeSetzen(k, flinte)
+		-- vor der Eichung (noch keine fünf passenden Schüsse) wird kein Schuss nach hinten verworfen
+		k.blickGut = 0
+		frisch()
+		Schuss:FireServer({ { pos = auge + V3.new(0, 0, 30) } })
+		local ungeeicht = Z.blick == 0
+		for _ = 1, 5 do
+			frisch()
+			Schuss:FireServer({ { pos = auge + V3.new(0, 0, -30) } })
+		end
+		local geeicht = k.blickGut >= 5 and Z.blick == 0
+		frisch()
+		Schuss:FireServer({ { pos = auge + V3.new(0, 0, 30) } }) -- genau nach hinten
+		local hinten = Z.blick
+		frisch()
+		Schuss:FireServer({ { pos = auge + V3.new(28, 0, -10) } }) -- schräg nach vorn: erlaubt
+		local seitlich = Z.blick
+		frisch()
+		Schuss:FireServer({ { pos = auge + V3.new(0.5, 0, 1.5) } }) -- direkt am Körper: zu nah zum Urteilen, bleibt erlaubt
+		local nah = Z.blick
+		pruefe("Schummel-Schutz: Schuss nach hinten (gegen die Blickrichtung der Figur) zählt nicht – erst nach fünf passenden Schüssen, seitlich und ganz nah bleibt erlaubt",
+			ungeeicht and geeicht and hinten == 1 and seitlich == 1 and nah == 1, tostring(ungeeicht) .. " " .. tostring(geeicht) .. " " .. hinten .. "/" .. seitlich .. "/" .. nah)
+		-- Garbe: zwei Kugeln einer Schrotladung, die 90° auseinander liegen
+		frisch()
+		Schuss:FireServer({ { pos = auge + V3.new(0, 0, -30) }, { pos = auge + V3.new(2, 0.5, -30) }, { pos = auge + V3.new(30, 0, -4) } })
+		local garbe = Z.garbe
+		pruefe("Schummel-Schutz: Kugeln außerhalb des Streukegels der Waffe zählen nicht, die im Kegel schon", garbe == 1 and Z.blick == 1, garbe .. " verworfen")
+		Kampf.waffeSetzen(k, wAlt)
+		-- Tempo: 167 Studs je Sekunde (zehnmal Lauftempo) – der Server sperrt Schüsse und stellt die Figur zurück
+		local start = k.wurzel.Position
+		M.lauf(1.5) -- stehen: Guthaben ist voll
+		local ohne = Z.tempo
+		M.lauf(2.5, function()
+			k.hp = 1e6
+			if k.wurzel then k.wurzel.Position += V3.new(5, 0, 0) end
+		end)
+		local gesperrt = k.schussSperre > M.jetzt()
+		k.hp, k.ammo, k.letzterSchuss, k.stunBis = 1e6, 5, 0, 0
+		local mun = k.ammo
+		Schuss:FireServer({ { pos = k.wurzel.Position + V3.new(0, 1.45, -30) } })
+		local weit = (k.wurzel.Position - start).Magnitude
+		pruefe("Schummel-Schutz: zu schnelle Figur wird zurückgestellt und schießt 1 s lang nicht (im Stehen kein Alarm)",
+			ohne == 0 and Z.tempo >= 3 and Z.zurueck >= 1 and gesperrt and k.ammo == mun and weit < 260,
+			Z.tempo .. " Verstöße, " .. Z.zurueck .. "-mal zurückgestellt, " .. math.floor(weit) .. " statt 416 Studs weit")
+		-- Sprung quer über die Karte (Teleport): sofort zurück
+		k.wurzel.Position = start
+		k.pruefFigur = nil
+		M.lauf(1)
+		local zVor = Z.zurueck
+		k.wurzel.Position = start + V3.new(0, 0, 300)
+		M.lauf(0.3)
+		pruefe("Schummel-Schutz: Sprung über 300 Studs wird sofort zurückgenommen", Z.zurueck == zVor + 1 and (k.wurzel.Position - start).Magnitude < 5, math.floor((k.wurzel.Position - start).Magnitude) .. " Studs vom Start")
+		k.schussSperre, k.verstoesse = 0, 0
+		k.hp = k.maxHp
+		k.ammo = k.werte.mag
+	end
+	SCHUTZ_NACH = { Z.tempo, Z.zurueck, Z.blick, Z.garbe }
+	fehlerZeigen("Schummel-Schutz")
 end
 -- Festhängen: Läufer (Bot oder Zombie), die laufen wollen, aber sich 4 s lang kaum vom Fleck bewegen
 local festMerk: { [any]: any } = {}
@@ -2435,7 +2531,7 @@ do
 	local sicht = film ~= nil and film.Visible
 	Gui.kistenTempo = 0.05 -- Test-Tempo
 	local frueh = zaehle()
-	M.lauf(8)
+	M.lauf(2)
 	fehlerZeigen("Kisten-Animation läuft")
 	local alle = zaehle()
 	local weiter = knopfMit("Weiter")
@@ -2459,7 +2555,7 @@ do
 	tu("kiste", "t")
 	M.lauf(0.02)
 	Gui.kistenTempo = 0.05
-	M.lauf(8)
+	M.lauf(2)
 	local zelle: any = nil
 	for _, d in film:GetDescendants() do
 		if d.Name == "Zelle" and not rawget(d, "_weg") then zelle = d break end
@@ -2519,7 +2615,7 @@ do
 		ok1 and K2.bonus == true and p.kg == 0 and K2.glueck == 0 and K2.glueckVor == 37 and K2.rest == 1 and bonusZeile ~= nil and (bonusZeile.selten == "e" or bonusZeile.selten == "l" or bonusZeile.art == "gem"),
 		"erste: " .. tostring(ok1) .. ", Leiste " .. tostring(p.kg) .. ", Bonus " .. tostring(bonusZeile and bonusZeile.text))
 	Gui.kistenTempo = 0.05
-	M.lauf(8)
+	M.lauf(2)
 	fehlerZeigen("Kisten-Film mit Glücksbonus")
 	local nochmal: any = nil
 	for _, d in film:GetDescendants() do
@@ -2536,7 +2632,7 @@ do
 		M.lauf(0.02)
 	end
 	pruefe("Kisten-Film: „Nochmal öffnen“ öffnet sofort die nächste Kiste", Gui.kisteLetzte ~= K2 and p.boxes.g == 0 and film.Visible, tostring(p.boxes.g))
-	M.lauf(8)
+	M.lauf(2)
 	local w4 = knopfMit("Weiter")
 	if w4 then
 		Gui.klickZeit = -1
@@ -2546,6 +2642,103 @@ do
 	local ok3 = FF.glueckTeil(function() return true end) == nil and type(FF.glueckTeil(function() return false end)) == "number"
 	pruefe("Glücksleiste: ohne freie epische/legendäre Teile gibt es keins (dann Juwelen), sonst immer eines", ok3)
 	Gui.kistenTempo = 1
+end
+
+-- Ergebnis-Bildschirm: Hinweis, wofür die Coins reichen, mit Knopf zu den Kisten
+do
+	local sAlt, pAlt = Gui.stand, Gui.profil
+	local s2 = table.clone(sAlt)
+	s2.phase, s2.wartet, s2.rest, s2.sieger = "pause", true, 10, "Tester"
+	s2.wahl, s2.stimmen = sAlt.wahl or {}, sAlt.stimmen or {}
+	s2.ergebnis = { teile = { { "Abschüsse", 120 } }, zaehlt = true, xp = 120, coins = 80, punkte = 3, levelVor = 1, levelNach = 1 }
+	Gui.stand = s2
+	local function hinweis(coins: number, kisten: number): (string, any)
+		local p2 = table.clone(pAlt)
+		p2.coins = coins
+		p2.boxes = { b = kisten, g = 0, m = 0, t = 0 }
+		Gui.profil = p2
+		Gui.menu(true, "spielen")
+		for _, d in pg:GetDescendants() do
+			if d.Name == "KistenHinweis" and not rawget(d, "_weg") then
+				local kopf, knopfH = "", nil
+				for _, x in d:GetDescendants() do
+					if x.ClassName == "TextLabel" and kopf == "" then kopf = x:GetAttribute("TextDe") or x.Text end
+					if x.ClassName == "TextButton" then knopfH = x end
+				end
+				return kopf, knopfH
+			end
+		end
+		return "", nil
+	end
+	local arm = hinweis(100, 0)
+	local reich = hinweis(1500, 0)
+	local function marke(): string
+		for _, d in pg:GetDescendants() do
+			if d.Name == "Marke" and d.Visible and not rawget(d, "_weg") then return d.Text end
+		end
+		return ""
+	end
+	local markeLeer = marke()
+	local voll, knopfH = hinweis(1500, 2)
+	local markeZwei = marke()
+	if knopfH then
+		Gui.klickZeit = -1
+		knopfH.Activated:Fire()
+	end
+	local dort = Gui.reiter == "kisten"
+	Gui.stand, Gui.profil = sAlt, pAlt
+	Gui.menu(true, "spielen")
+	fehlerZeigen("Kisten-Hinweis")
+	pruefe("Ergebnis-Bildschirm: zeigt, wie viele Coins zur Blechkiste fehlen, welche Kiste man sich leisten kann und ungeöffnete Kisten – der Knopf führt zu den Kisten",
+		string.find(arm, "fehlen noch Coins: 300", 1, true) ~= nil and string.find(reich, geladen["shared/Fortschritt"].D.KISTEN.g.n, 1, true) ~= nil and string.find(voll, "Ungeöffnete Kisten: 2", 1, true) ~= nil and dort,
+		arm .. " | " .. reich .. " | " .. voll)
+	pruefe("Menü: Der Reiter „Kisten“ trägt eine Marke mit der Zahl der ungeöffneten Kisten (ohne Kisten keine Marke)", markeLeer == "" and markeZwei == "2", "„" .. markeLeer .. "“ / „" .. markeZwei .. "“")
+end
+
+-- Sanfter Umbau (Klassik zwischen zwei Runden): Wände stehen sofort, die Zierde kommt in Häppchen nach.
+-- Steht am Ende, weil er Spielzeit braucht (die Kisten-Prüfungen davor müssen in die Lobby-Pause passen).
+do
+	-- Der Server räumt beim Wechsel in die Pause selbst die Karte weg; passiert das mitten im Versuch, wird er wiederholt
+	local function versuch(): (boolean?, string)
+		Karten.bauen(2)
+		local ganz = #Karten.nurKarte()[1]:GetDescendants()
+		local zierGanz = #Karten.nurKarte()[1]:FindFirstChild("Zierde"):GetChildren()
+		Karten.bauen(2, nil, true)
+		local k = Karten.nurKarte()[1]
+		local zier = k:FindFirstChild("Zierde")
+		local sofort, zierSofort = #k:GetDescendants(), #zier:GetChildren()
+		local waende = k:FindFirstChild("Boden") ~= nil and k:FindFirstChild("Mauer") ~= nil and k:FindFirstChild("Wand") ~= nil
+		local punkt = Karten.startpunkt() -- Startpunkte und Wegenetz gehen sofort
+		M.lauf(0.1)
+		local mitte = #zier:GetChildren()
+		M.lauf(1.5)
+		if Karten.nurKarte()[1] ~= k then return nil, "" end
+		local danach, zierDanach = #k:GetDescendants(), #zier:GetChildren()
+		-- mitten im Nachladen abbauen und neu bauen: nichts bleibt hängen, die neue Karte wird trotzdem ganz
+		Karten.bauen(3, nil, true)
+		M.lauf(0.05)
+		Karten.bauen(2, nil, true)
+		local k2 = Karten.nurKarte()[1]
+		M.lauf(1.5)
+		if Karten.nurKarte()[1] ~= k2 then return nil, "" end
+		return waende and punkt ~= nil and zierSofort == 0 and sofort < ganz * 0.6 and mitte > 0 and mitte < zierGanz and zierDanach == zierGanz and danach == ganz
+			and #k2:FindFirstChild("Zierde"):GetChildren() == zierGanz,
+			sofort .. " Teile sofort, " .. mitte .. " Zierteile nach 0,1 s, am Ende " .. danach .. " von " .. ganz
+	end
+	local gut: boolean?, was = nil, ""
+	for _ = 1, 4 do
+		gut, was = versuch()
+		if gut ~= nil then break end
+	end
+	fehlerZeigen("Sanfter Umbau")
+	pruefe("Klassik-Umbau: Boden, Mauern und Wände stehen sofort, die Zierde kommt in Häppchen nach und ist am Ende vollständig", gut == true, was)
+end
+
+do
+	local Z = Kampf.SCHUTZ.zaehler
+	pruefe("Schummel-Schutz: auch im restlichen Ablauf (alle Spielarten) kein Fehlalarm",
+		SCHUTZ_NACH ~= nil and Z.tempo == SCHUTZ_NACH[1] and Z.zurueck == SCHUTZ_NACH[2] and Z.blick == SCHUTZ_NACH[3] and Z.garbe == SCHUTZ_NACH[4],
+		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe")
 end
 
 if #M.warnungen > 0 then
