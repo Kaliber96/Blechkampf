@@ -12907,7 +12907,19 @@ function W.truemmer(pos: Vector3, farbe: Color3?)
 end
 
 local modellWi: number? = nil -- für diese Waffe ist das Modell in der Hand gebaut
+-- Verstecken (Zielfernrohr, Menü, zerstört): Die Waffe wird nicht mehr aus der Welt genommen und später wieder eingehängt
+-- (rund 110 Teile, die Roblox jedes Mal neu anmelden musste), sondern einmal weit nach oben geparkt – dort wird sie nicht gezeichnet.
+local sichtbar = false
+local PARKPLATZ = CFrame.new(0, 20000, 0)
+local function verstecken()
+	local m = W.modell
+	if m and sichtbar then
+		sichtbar = false
+		if m.PrimaryPart then m:PivotTo(PARKPLATZ) end
+	end
+end
 local function modellWeg()
+	sichtbar = false
 	if W.modell then
 		W.modell:Destroy()
 		W.modell = nil
@@ -13041,7 +13053,7 @@ local function schiessen()
 	local streu = W.streuung()
 	local treffer = {}
 	local muendung = von + cam.CFrame.LookVector * 2
-	if W.modell and W.modell.Parent and W.modell.PrimaryPart then
+	if W.modell and sichtbar and W.modell.PrimaryPart then
 		local a = W.modell.PrimaryPart:FindFirstChild("Muendung")
 		if a and a:IsA("Attachment") then muendung = a.WorldPosition end
 	end
@@ -13079,7 +13091,7 @@ local function schiessen()
 	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)
 	-- Schwere Waffen (Rückstoß über 1,4) rütteln zusätzlich am Bild – wie im Browser-Spiel
 	if w.rec > 1.4 then W.ruetteln = math.min(18, W.ruetteln + w.rec * 1.6) end
-	if W.modell and W.modell.Parent then
+	if W.modell and sichtbar then
 		W.funken(muendung, Color3.fromRGB(255, 230, 150), 0.35)
 		W.blitzlicht(muendung)
 	end
@@ -13098,7 +13110,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 		W.ton("geladen", 1, 0.4)
 	end
 	if not c or not aktiv then
-		if W.modell then W.modell.Parent = nil end
+		verstecken()
 		W.feuert = false
 		W.adsT = 0
 		return
@@ -13110,9 +13122,10 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
 	if math.abs(zielWert - W.adsT) < 0.004 then W.adsT = zielWert end
 	local m = W.modell
 	if m and not zeigen then
-		m.Parent = nil
+		verstecken()
 	elseif m and m.PrimaryPart then
 		if m.Parent ~= cam then m.Parent = cam end
+		sichtbar = true
 		local tempo = if r then Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude else 0
 		wackeln += dt * (4 + tempo * 0.5)
 		-- Zielen (adsT wird weiter oben jedes Bild nachgeführt): die Waffe rückt so vor die Kamera, dass das Visier (Anhang „Ziel“) genau in der Bildmitte liegt

@@ -1818,6 +1818,15 @@ local function gefuehl(k: any)
 		Waffe.zielt = false
 		M.lauf(0.9)
 		pruefe("Zielen: loslassen bringt die Waffe zurück an die Hüfte", Waffe.adsT == 0 and cam.FieldOfView > 65, Waffe.adsT .. " / " .. cam.FieldOfView)
+		-- Verstecken (Menü, Zielfernrohr): Die Waffe bleibt in der Kamera hängen und wird nur weit weg geparkt; beim Zeigen steht sie wieder vor der Kamera
+		if griff then
+			Waffe.bild(0.016, true, false)
+			local weg = (griff.Position - cam.CFrame.Position).Magnitude
+			local haengt = Waffe.modell.Parent == cam
+			Waffe.bild(0.016, true, true)
+			local da = (griff.Position - cam.CFrame.Position).Magnitude
+			pruefe("Waffe verstecken: bleibt eingehängt, steht weit weg (über 5000 Studs) und ist beim Zeigen wieder vor der Kamera (unter 4 Studs)", haengt and weg > 5000 and da < 4, string.format("%.0f / %.2f", weg, da))
+		end
 	end
 	-- 3) Sprinten und Rutschen
 	taste(true, nil, M.Enum.KeyCode.LeftShift)
