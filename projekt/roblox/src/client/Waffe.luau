@@ -478,7 +478,8 @@ function W.setzen(daten: any)
 	if W.modell and modellWi == daten.wi and W.modell.PrimaryPart then return end
 	modellWeg()
 	modellWi = daten.wi
-	local m = Bau.waffe(W.wi, Color3.fromRGB(255, 194, 58))
+	-- Auf „Niedrig“ ohne Kleinteile (Schienenzähne, Rillen, Rotpunkt): rund ein Drittel der Teile, die jedes Bild mitbewegt werden
+	local m = Bau.waffe(W.wi, Color3.fromRGB(255, 194, 58), Leistung.stufe <= 1)
 	local griff = m.PrimaryPart :: BasePart
 	griff.Anchored = true
 	griff.Transparency = 1
