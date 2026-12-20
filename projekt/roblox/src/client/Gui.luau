@@ -577,7 +577,13 @@ function seiten.spielen()
 			local leiste = zahl(p.coins) .. " Coins   ·   Glücksleiste " .. (tonumber(p.glueck) or 0) .. " / " .. F.GLUECK.voll
 			local hin = function() G.menu(true, "kisten") end
 			local z: Frame
-			if offen > 0 then
+			local gs = p.geschenk
+			if type(gs) == "table" and gs.da and FD.KISTEN[gs.art] then
+				z = eintrag(5, "Dein Tagesgeschenk wartet: " .. FD.KISTEN[gs.art].n, leiste, "Abholen", GELB, function()
+					Aktion:FireServer("geschenk")
+					hin()
+				end, Bau.farbe(FD.KISTEN[gs.art].c1))
+			elseif offen > 0 then
 				z = eintrag(5, "Ungeöffnete Kisten: " .. offen, leiste, "Kisten öffnen", GELB, hin, GELB)
 			elseif beste then
 				z = eintrag(5, "Deine Coins reichen für: " .. FD.KISTEN[beste].n, leiste, "Zu den Kisten", GELB, hin, Bau.farbe(FD.KISTEN[beste].c1))
@@ -847,6 +853,41 @@ end
 function seiten.kisten()
 	local p = G.profil
 	if not p or not p.boxes then return end
+	-- Tagesgeschenk: sieben Felder (eine Serie), das heutige ist hervorgehoben, abgeholte tragen einen Haken
+	local gs = p.geschenk
+	if type(gs) == "table" and type(gs.tag) == "number" then
+		local tage = #F.TAGESKISTE
+		local tag = math.clamp(gs.tag, 1, tage)
+		ueberschrift(-3, "Tagesgeschenk – Tag " .. tag .. " von " .. tage)
+		local zg = zeile(-2, 60)
+		zg.Name = "Geschenk"
+		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zg)
+		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+		for i, art in F.TAGESKISTE do
+			local T = FD.KISTEN[art]
+			local fertig = i < tag or (i == tag and not gs.da)
+			local heute = i == tag and gs.da
+			local feld: Frame = neu("Frame", { Name = "Tag" .. i, BackgroundColor3 = Bau.farbe(T.c1), BackgroundTransparency = if heute then 0.1 elseif fertig then 0.8 else 0.55, BorderSizePixel = 0,
+				Size = UDim2.new(1 / tage, -6, 1, 0), LayoutOrder = i, ZIndex = 12 }, reihe)
+			rund(feld, 6)
+			if heute then neu("UIStroke", { Color = GELB, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, feld) end
+			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 16), Text = if fertig then "✓" else tostring(i), TextSize = 13, Font = FETT,
+				TextColor3 = if fertig then GRUEN else WEISS, ZIndex = 13 }, feld):SetAttribute("Fest", true)
+			local nameL: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 3, 0, 20), Size = UDim2.new(1, -6, 1, -24), Text = T.n, TextScaled = true, Font = FETT,
+				TextColor3 = if fertig then GRAU else WEISS, TextTransparency = if fertig then 0.3 else 0, ZIndex = 13 }, feld)
+			neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7 }, nameL)
+		end
+		local regel = "Jeden Tag eine Kiste gratis – an Tag " .. tage .. ": " .. FD.KISTEN[F.TAGESKISTE[tage]].n .. ". Ein Tag Pause, und die Serie beginnt von vorn."
+		local zeileG: Frame
+		if gs.da then
+			zeileG = eintrag(-1, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", GELB, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))
+		else
+			local morgen = F.TAGESKISTE[tag % tage + 1]
+			local rest = math.max(0, tonumber(gs.rest) or 0)
+			zeileG = eintrag(-1, "Morgen gratis: " .. FD.KISTEN[morgen].n, "Nächstes Geschenk in " .. math.floor(rest / 3600) .. " h " .. math.floor(rest % 3600 / 60) .. " min", "Abgeholt ✓", GRUEN, nil, Bau.farbe(FD.KISTEN[morgen].c1))
+		end
+		zeileG.Name = "GeschenkZeile"
+	end
 	local GL = F.GLUECK
 	local gl = math.clamp(tonumber(p.glueck) or 0, 0, GL.voll)
 	ueberschrift(1, "Glücksleiste  " .. gl .. " / " .. GL.voll)
@@ -1319,6 +1360,7 @@ local function reiterMarke()
 	local p = G.profil
 	local n = 0
 	if p and p.boxes then n = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0) end
+	if p and type(p.geschenk) == "table" and p.geschenk.da then n += 1 end -- das Tagesgeschenk zählt wie eine wartende Kiste
 	local m = b:FindFirstChild("Marke") :: TextLabel?
 	if not m then
 		if n <= 0 then return end

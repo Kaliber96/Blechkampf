@@ -261,6 +261,22 @@ function F.kistenPreis(art: any, anzahl: number): number?
 	return if anzahl == 1 then einzel else nil
 end
 -- Glücksteil: ein episches oder legendäres Teil, das der Spieler noch nicht hat (30 % legendär, wenn es beides noch gibt)
+-- Tagesgeschenk (seit R-1.1): jeden Tag eine Kiste gratis. Wer Tag für Tag wiederkommt, klettert die Serie hoch –
+-- am 7. Tag gibt es die Mega-Kiste, danach beginnt die Serie von vorn. Ein ausgelassener Tag setzt sie auf Tag 1.
+F.TAGESKISTE = { "b", "b", "g", "b", "b", "g", "m" }
+-- letzter = Tag der letzten Abholung (-1 = noch nie), serie = zuletzt abgeholter Serientag (0–7), heute = heutige Tagesnummer
+-- Ergebnis: da (heute noch nichts abgeholt), tag (1–7: heute fälliger bzw. heute schon abgeholter Serientag), art (Kiste dieses Tages)
+function F.tagesKiste(letzter: number, serie: number, heute: number): { da: boolean, tag: number, art: string }
+	local n = #F.TAGESKISTE
+	serie = if serie == serie then math.clamp(math.floor(serie), 0, n) else 0
+	if letzter >= heute then
+		local tag = math.max(1, serie)
+		return { da = false, tag = tag, art = F.TAGESKISTE[tag] }
+	end
+	local tag = if letzter == heute - 1 then serie % n + 1 else 1
+	return { da = true, tag = tag, art = F.TAGESKISTE[tag] }
+end
+
 function F.glueckTeil(hat: (number) -> boolean, zufall: (() -> number)?): number?
 	local z: () -> number = zufall or function(): number return math.random() end
 	local topf: { [string]: { number } } = { e = {}, l = {} }

@@ -2110,6 +2110,22 @@ function F.kistenPreis(art: any, anzahl: number): number?
 	return if anzahl == 1 then einzel else nil
 end
 -- Glücksteil: ein episches oder legendäres Teil, das der Spieler noch nicht hat (30 % legendär, wenn es beides noch gibt)
+-- Tagesgeschenk (seit R-1.1): jeden Tag eine Kiste gratis. Wer Tag für Tag wiederkommt, klettert die Serie hoch –
+-- am 7. Tag gibt es die Mega-Kiste, danach beginnt die Serie von vorn. Ein ausgelassener Tag setzt sie auf Tag 1.
+F.TAGESKISTE = { "b", "b", "g", "b", "b", "g", "m" }
+-- letzter = Tag der letzten Abholung (-1 = noch nie), serie = zuletzt abgeholter Serientag (0–7), heute = heutige Tagesnummer
+-- Ergebnis: da (heute noch nichts abgeholt), tag (1–7: heute fälliger bzw. heute schon abgeholter Serientag), art (Kiste dieses Tages)
+function F.tagesKiste(letzter: number, serie: number, heute: number): { da: boolean, tag: number, art: string }
+	local n = #F.TAGESKISTE
+	serie = if serie == serie then math.clamp(math.floor(serie), 0, n) else 0
+	if letzter >= heute then
+		local tag = math.max(1, serie)
+		return { da = false, tag = tag, art = F.TAGESKISTE[tag] }
+	end
+	local tag = if letzter == heute - 1 then serie % n + 1 else 1
+	return { da = true, tag = tag, art = F.TAGESKISTE[tag] }
+end
+
 function F.glueckTeil(hat: (number) -> boolean, zufall: (() -> number)?): number?
 	local z: () -> number = zufall or function(): number return math.random() end
 	local topf: { [string]: { number } } = { e = {}, l = {} }
@@ -2852,13 +2868,14 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 620 Einträge aus Blechduell.html (I18N_EN), 245 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 621 Einträge aus Blechduell.html (I18N_EN), 256 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
 	["   (statt "] = "   (instead of ",
 	["   ·   ENDSPURT"] = "   ·   FINAL SPRINT",
 	["   ·   Pass+: "] = "   ·   Pass+: ",
+	["   ·   Tag "] = "   ·   day ",
 	["  (wieder in "] = "  (again in ",
 	["  ·  Fähigkeit wählen"] = "  ·  choose an ability",
 	["  ·  ein Treffer reicht"] = "  ·  one hit is enough",
@@ -2928,6 +2945,7 @@ M.EN = {
 	[", Große +"] = ", Big +",
 	[", Skin „"] = ", skin “",
 	[". Das nächste Prestige gibt es auf Level "] = ". The next prestige is available at level ",
+	[". Ein Tag Pause, und die Serie beginnt von vorn."] = ". Miss a day and the streak starts over.",
 	["1 Stimme"] = "1 vote",
 	["10 % weniger Schaden"] = "10 % less damage",
 	["10 Plätze, ein legendäres Teil und Juwelen sicher"] = "10 slots, one legendary item and gems guaranteed",
@@ -2951,6 +2969,7 @@ M.EN = {
 	["AN"] = "ON",
 	["ARSENAL"] = "ARMORY",
 	["AUFGABEN"] = "QUESTS",
+	["Abgeholt ✓"] = "Claimed ✓",
 	["Abholen"] = "Claim",
 	["Abpraller"] = "Ricochet",
 	["Abschuss"] = "kill",
@@ -3035,9 +3054,11 @@ M.EN = {
 	["Dampfhammer"] = "Steam Hammer",
 	["Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel"] = "The match is running. Close the menu with M or the button below.\nControls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard",
 	["Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "The match is running. Close the menu with the button below.\nControls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
+	["Das Tagesgeschenk hast du heute schon abgeholt."] = "You already claimed today's gift.",
 	["Dasselbe mit Coins bezahlen"] = "Pay the same with coins",
 	["Dasselbe mit Juwelen bezahlen"] = "Pay the same with gems",
 	["Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert."] = "Your save could not be loaded – progress will not be saved this session.",
+	["Dein Tagesgeschenk wartet: "] = "Your daily gift is waiting: ",
 	["Dein treuer Startblaster. Solide, aber nichts Besonderes."] = "Your trusty starter blaster. Solid, but nothing special.",
 	["Deine Basis"] = "Your base",
 	["Deine Coins reichen für: "] = "Your coins are enough for: ",
@@ -3191,6 +3212,8 @@ M.EN = {
 	["Heiligenschein"] = "Halo",
 	["Heilt dich um 10 % deines Schadens"] = "Heals you for 10 % of your damage",
 	["Helm"] = "Helmet",
+	["Heute"] = "Today",
+	["Heute gratis: "] = "Free today: ",
 	["Hoch"] = "High",
 	["Hochdrucklauf"] = "High-Pressure Barrel",
 	["Hochspannung"] = "High Voltage",
@@ -3211,6 +3234,7 @@ M.EN = {
 	["Ja"] = "Yes",
 	["Jagdgewehr"] = "Hunting Rifle",
 	["Jede geöffnete Kiste füllt die Leiste (Blechkiste +"] = "Every box you open fills the bar (Tin Box +",
+	["Jeden Tag eine Kiste gratis – an Tag "] = "A free box every day – on day ",
 	["Jeder 6. Schuss ist eine Riesenkugel mit dreifachem Schaden"] = "Every 6th shot is a giant bullet with triple damage",
 	["Jeder Abschuss gibt die nächste Waffe. Wer alle Stufen schafft, gewinnt."] = "Every kill gives you the next weapon. Whoever clears all tiers wins.",
 	["Jeder Abschuss repariert 30 Lebenspunkte"] = "Every kill repairs 30 health",
@@ -3339,6 +3363,7 @@ M.EN = {
 	["Modus"] = "Mode",
 	["Mondbasis"] = "Moon Base",
 	["Morgen gibt es einen neuen."] = "New one tomorrow.",
+	["Morgen gratis: "] = "Free tomorrow: ",
 	["Münz-Sack"] = "Coin Sack",
 	["Münzen"] = "Coins",
 	["NUR HEUTE"] = "TODAY ONLY",
@@ -3364,6 +3389,7 @@ M.EN = {
 	["Nur als Belohnung für Prestige "] = "Only as a reward for prestige ",
 	["Nur im Raketenkrieg."] = "Only in Rocket War.",
 	["Nächste"] = "Next",
+	["Nächstes Geschenk in "] = "Next gift in ",
 	["Nächstes Match in "] = "Next match in ",
 	["Ohne"] = "None",
 	["Ohne Hut"] = "No hat",
@@ -3554,6 +3580,8 @@ M.EN = {
 	["Tagesaufgabe"] = "Daily quest",
 	["Tagesaufgaben"] = "Daily quests",
 	["Tagesaufgaben – neue um 0 Uhr (Weltzeit)"] = "Daily quests – new ones at 0:00 (UTC)",
+	["Tagesgeschenk – Tag "] = "Daily gift – day ",
+	["Tagesgeschenk: "] = "Daily gift: ",
 	["Tarnfleck"] = "Camo",
 	["Tarnkappe"] = "Stealth",
 	["Team Blau"] = "Team Blue",
@@ -9181,6 +9209,7 @@ local function neu()
 		bpw = { w = -1, ids = {}, b = {}, done = {} },
 		pr = 0, prw = {}, offB = { d = -1, l = {} },
 		kg = 0, -- Glücksleiste der Kisten (seit R-1.1)
+		gt = { d = -1, s = 0 }, -- Tagesgeschenk (seit R-1.1): Tag der letzten Abholung, Serientag
 	}
 end
 
@@ -9194,7 +9223,7 @@ local function flicken(p: any)
 		if type(p.st[k]) ~= "number" then p.st[k] = v end
 	end
 	-- verschachtelte Felder: fehlt etwas oder hat es die falsche Art, gilt der Startwert
-	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB" } do
+	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt" } do
 		for k, v in n[feld] do
 			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
 		end
@@ -9204,6 +9233,10 @@ local function flicken(p: any)
 	p.pr = math.clamp(math.floor(p.pr), 0, FD.PRESTIGE.max)
 	p.gems = math.max(0, math.floor(p.gems))
 	p.kg = if p.kg == p.kg then math.clamp(math.floor(p.kg), 0, F.GLUECK.voll - 1) else 0
+	-- Tagesgeschenk: nur ganze, endliche Zahlen; ein Tag in der Zukunft (beschädigter Stand) gilt als „noch nie abgeholt“
+	p.gt.d = if p.gt.d == p.gt.d and math.abs(p.gt.d) ~= math.huge then math.floor(p.gt.d) else -1
+	if p.gt.d > R.tagNr(os.time()) then p.gt.d = -1 end
+	p.gt.s = if p.gt.s == p.gt.s then math.clamp(math.floor(p.gt.s), 0, #F.TAGESKISTE) else 0
 	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
 	local function zahlen(t: any)
 		for k, v in t do
@@ -9410,11 +9443,14 @@ function S.senden(sp: Player)
 	for _, o in F.angebote(tag) do
 		table.insert(angebote, { id = o.id, n = o.n, d = o.d, cost = o.cost, old = o.old, tag = o.tag, gekauft = p.offB.d == tag and p.offB.l[o.id] == true })
 	end
+	local jetzt = os.time()
+	local gs = F.tagesKiste(p.gt.d, p.gt.s, R.tagNr(jetzt))
+	local geschenk = { da = gs.da, tag = gs.tag, art = gs.art, rest = 86400 - jetzt % 86400 }
 	Netz.holen("Profil"):FireClient(sp, {
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
-		boxes = p.boxes, glueck = p.kg, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
+		boxes = p.boxes, glueck = p.kg, geschenk = geschenk, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
 	})
 end
@@ -9647,6 +9683,16 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	end
 	Netz.holen("Kiste"):FireClient(sp, { art = art, name = T.n, inhalt = zeilen, rest = p.boxes[art], coins = p.coins, preis = F.KISTEN_PREIS[art],
 		glueckVor = vorher, glueck = p.kg, glueckVoll = G.voll, bonus = bonus })
+end
+
+-- Tagesgeschenk: einmal am Tag eine Kiste gratis (welche, hängt vom Serientag ab)
+function AKTION.geschenk(sp: any, p: any)
+	local heute = R.tagNr(os.time())
+	local g = F.tagesKiste(p.gt.d, p.gt.s, heute)
+	if not g.da then return sagen(sp, "Das Tagesgeschenk hast du heute schon abgeholt.", false) end
+	p.gt.d, p.gt.s = heute, g.tag
+	p.boxes[g.art] += 1
+	sagen(sp, "Tagesgeschenk: " .. FD.KISTEN[g.art].n .. "   ·   Tag " .. g.tag .. " von " .. #F.TAGESKISTE)
 end
 
 -- Kiste mit Coins kaufen: einzeln oder im Fünferpack (andere Stückzahlen gibt es nicht)
@@ -10462,7 +10508,13 @@ function seiten.spielen()
 			local leiste = zahl(p.coins) .. " Coins   ·   Glücksleiste " .. (tonumber(p.glueck) or 0) .. " / " .. F.GLUECK.voll
 			local hin = function() G.menu(true, "kisten") end
 			local z: Frame
-			if offen > 0 then
+			local gs = p.geschenk
+			if type(gs) == "table" and gs.da and FD.KISTEN[gs.art] then
+				z = eintrag(5, "Dein Tagesgeschenk wartet: " .. FD.KISTEN[gs.art].n, leiste, "Abholen", GELB, function()
+					Aktion:FireServer("geschenk")
+					hin()
+				end, Bau.farbe(FD.KISTEN[gs.art].c1))
+			elseif offen > 0 then
 				z = eintrag(5, "Ungeöffnete Kisten: " .. offen, leiste, "Kisten öffnen", GELB, hin, GELB)
 			elseif beste then
 				z = eintrag(5, "Deine Coins reichen für: " .. FD.KISTEN[beste].n, leiste, "Zu den Kisten", GELB, hin, Bau.farbe(FD.KISTEN[beste].c1))
@@ -10732,6 +10784,41 @@ end
 function seiten.kisten()
 	local p = G.profil
 	if not p or not p.boxes then return end
+	-- Tagesgeschenk: sieben Felder (eine Serie), das heutige ist hervorgehoben, abgeholte tragen einen Haken
+	local gs = p.geschenk
+	if type(gs) == "table" and type(gs.tag) == "number" then
+		local tage = #F.TAGESKISTE
+		local tag = math.clamp(gs.tag, 1, tage)
+		ueberschrift(-3, "Tagesgeschenk – Tag " .. tag .. " von " .. tage)
+		local zg = zeile(-2, 60)
+		zg.Name = "Geschenk"
+		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zg)
+		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+		for i, art in F.TAGESKISTE do
+			local T = FD.KISTEN[art]
+			local fertig = i < tag or (i == tag and not gs.da)
+			local heute = i == tag and gs.da
+			local feld: Frame = neu("Frame", { Name = "Tag" .. i, BackgroundColor3 = Bau.farbe(T.c1), BackgroundTransparency = if heute then 0.1 elseif fertig then 0.8 else 0.55, BorderSizePixel = 0,
+				Size = UDim2.new(1 / tage, -6, 1, 0), LayoutOrder = i, ZIndex = 12 }, reihe)
+			rund(feld, 6)
+			if heute then neu("UIStroke", { Color = GELB, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, feld) end
+			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 16), Text = if fertig then "✓" else tostring(i), TextSize = 13, Font = FETT,
+				TextColor3 = if fertig then GRUEN else WEISS, ZIndex = 13 }, feld):SetAttribute("Fest", true)
+			local nameL: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 3, 0, 20), Size = UDim2.new(1, -6, 1, -24), Text = T.n, TextScaled = true, Font = FETT,
+				TextColor3 = if fertig then GRAU else WEISS, TextTransparency = if fertig then 0.3 else 0, ZIndex = 13 }, feld)
+			neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7 }, nameL)
+		end
+		local regel = "Jeden Tag eine Kiste gratis – an Tag " .. tage .. ": " .. FD.KISTEN[F.TAGESKISTE[tage]].n .. ". Ein Tag Pause, und die Serie beginnt von vorn."
+		local zeileG: Frame
+		if gs.da then
+			zeileG = eintrag(-1, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", GELB, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))
+		else
+			local morgen = F.TAGESKISTE[tag % tage + 1]
+			local rest = math.max(0, tonumber(gs.rest) or 0)
+			zeileG = eintrag(-1, "Morgen gratis: " .. FD.KISTEN[morgen].n, "Nächstes Geschenk in " .. math.floor(rest / 3600) .. " h " .. math.floor(rest % 3600 / 60) .. " min", "Abgeholt ✓", GRUEN, nil, Bau.farbe(FD.KISTEN[morgen].c1))
+		end
+		zeileG.Name = "GeschenkZeile"
+	end
 	local GL = F.GLUECK
 	local gl = math.clamp(tonumber(p.glueck) or 0, 0, GL.voll)
 	ueberschrift(1, "Glücksleiste  " .. gl .. " / " .. GL.voll)
@@ -11204,6 +11291,7 @@ local function reiterMarke()
 	local p = G.profil
 	local n = 0
 	if p and p.boxes then n = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0) end
+	if p and type(p.geschenk) == "table" and p.geschenk.da then n += 1 end -- das Tagesgeschenk zählt wie eine wartende Kiste
 	local m = b:FindFirstChild("Marke") :: TextLabel?
 	if not m then
 		if n <= 0 then return end

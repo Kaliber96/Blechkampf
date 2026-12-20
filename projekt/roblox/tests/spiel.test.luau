@@ -2656,6 +2656,7 @@ do
 		local p2 = table.clone(pAlt)
 		p2.coins = coins
 		p2.boxes = { b = kisten, g = 0, m = 0, t = 0 }
+		p2.geschenk = nil -- das Tagesgeschenk hat seine eigene Prüfung weiter unten
 		Gui.profil = p2
 		Gui.menu(true, "spielen")
 		for _, d in pg:GetDescendants() do
@@ -2693,6 +2694,89 @@ do
 		string.find(arm, "fehlen noch Coins: 300", 1, true) ~= nil and string.find(reich, geladen["shared/Fortschritt"].D.KISTEN.g.n, 1, true) ~= nil and string.find(voll, "Ungeöffnete Kisten: 2", 1, true) ~= nil and dort,
 		arm .. " | " .. reich .. " | " .. voll)
 	pruefe("Menü: Der Reiter „Kisten“ trägt eine Marke mit der Zahl der ungeöffneten Kisten (ohne Kisten keine Marke)", markeLeer == "" and markeZwei == "2", "„" .. markeLeer .. "“ / „" .. markeZwei .. "“")
+end
+
+-- Tagesgeschenk: jeden Tag eine Kiste gratis, sieben Tage in Folge = Mega-Kiste, ein Tag Pause = von vorn
+do
+	local FF = geladen["shared/Fortschritt"]
+	local p = Spielstand.von(ich)
+	local TAG = 86400
+	local function tu(...) Aktion:FireServer(...) end
+	local a, b, c, d, e, f = FF.tagesKiste(-1, 0, 100), FF.tagesKiste(100, 1, 100), FF.tagesKiste(100, 1, 101), FF.tagesKiste(100, 6, 101), FF.tagesKiste(100, 7, 101), FF.tagesKiste(100, 5, 103)
+	pruefe("Tagesgeschenk-Regeln: erster Tag Blechkiste, am selben Tag nichts mehr, Folgetag zählt weiter, Tag 7 Mega-Kiste, danach und nach einer Pause wieder Tag 1",
+		a.da and a.tag == 1 and a.art == "b" and not b.da and b.tag == 1 and c.da and c.tag == 2 and d.da and d.tag == 7 and d.art == "m" and e.da and e.tag == 1 and f.da and f.tag == 1
+		and not FF.tagesKiste(105, 3, 100).da and FF.tagesKiste(100, 0 / 0, 101).tag == 1,
+		a.tag .. "/" .. b.tag .. "/" .. c.tag .. "/" .. d.tag .. d.art .. "/" .. e.tag .. "/" .. f.tag)
+	local zeitAlt = M.zeitPlus or 0
+	p.gt.d, p.gt.s = -1, 0
+	p.boxes.b, p.boxes.g, p.boxes.m, p.boxes.t = 0, 0, 0, 0
+	tu("sprache", "de") -- frisches Profil holen
+	M.lauf(0.02)
+	Gui.menu(true, "kisten")
+	local pg = Gui.kistenFilm.Parent
+	local function teil(name: string): any
+		for _, x in pg:GetDescendants() do
+			if x.Name == name and not rawget(x, "_weg") then return x end
+		end
+		return nil
+	end
+	local function knopfIn(z: any): any
+		if not z then return nil end
+		for _, x in z:GetDescendants() do
+			if x.ClassName == "TextButton" then return x end
+		end
+		return nil
+	end
+	local function marke(): string
+		for _, x in pg:GetDescendants() do
+			if x.Name == "Marke" and x.Visible and not rawget(x, "_weg") then return x.Text end
+		end
+		return ""
+	end
+	local felder = 0
+	for i = 1, #FF.TAGESKISTE do
+		if teil("Tag" .. i) then felder += 1 end
+	end
+	local kn = knopfIn(teil("GeschenkZeile"))
+	local vorher = Gui.profil.geschenk and Gui.profil.geschenk.da == true and marke() == "1" and kn ~= nil and (kn:GetAttribute("TextDe") or kn.Text) == "Abholen"
+	if kn then
+		Gui.klickZeit = -1
+		kn.Activated:Fire()
+	end
+	M.lauf(0.05)
+	local kn2 = knopfIn(teil("GeschenkZeile"))
+	local nachher = p.boxes.b == 1 and p.gt.s == 1 and Gui.profil.geschenk.da == false and marke() == "1" and kn2 ~= nil and kn2.Active == false
+	tu("geschenk") -- zweiter Versuch am selben Tag
+	M.lauf(0.02)
+	local einmal = p.boxes.b == 1
+	M.zeitPlus = zeitAlt + TAG
+	tu("geschenk")
+	M.lauf(0.02)
+	local zweiterTag = p.boxes.b == 2 and p.gt.s == 2
+	p.gt.s = 6
+	M.zeitPlus = zeitAlt + 2 * TAG
+	tu("geschenk")
+	M.lauf(0.02)
+	local siebter = p.boxes.m == 1 and p.gt.s == 7
+	M.zeitPlus = zeitAlt + 3 * TAG
+	tu("geschenk")
+	M.lauf(0.02)
+	local neuRunde = p.boxes.b == 3 and p.gt.s == 1
+	p.gt.s = 4
+	M.zeitPlus = zeitAlt + 6 * TAG
+	tu("geschenk")
+	M.lauf(0.02)
+	local pause = p.boxes.b == 4 and p.gt.s == 1
+	M.zeitPlus = zeitAlt
+	p.boxes.b, p.boxes.g, p.boxes.m = 0, 0, 0
+	tu("sprache", "de")
+	M.lauf(0.02)
+	Gui.menu(true, "spielen")
+	fehlerZeigen("Tagesgeschenk")
+	pruefe("Tagesgeschenk im Menü: sieben Felder, „Abholen“ gibt die Kiste genau einmal am Tag, der Reiter „Kisten“ zeigt es mit einer Marke an",
+		felder == #FF.TAGESKISTE and vorher and nachher and einmal, felder .. " Felder, vorher " .. tostring(vorher) .. ", nachher " .. tostring(nachher) .. ", einmal " .. tostring(einmal))
+	pruefe("Tagesgeschenk-Serie auf dem Server: Tag 2 zählt weiter, Tag 7 gibt die Mega-Kiste, danach Tag 1, nach drei Tagen Pause wieder Tag 1",
+		zweiterTag and siebter and neuRunde and pause, tostring(zweiterTag) .. " " .. tostring(siebter) .. " " .. tostring(neuRunde) .. " " .. tostring(pause))
 end
 
 -- Sanfter Umbau (Klassik zwischen zwei Runden): Wände stehen sofort, die Zierde kommt in Häppchen nach.

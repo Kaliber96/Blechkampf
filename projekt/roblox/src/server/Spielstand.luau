@@ -40,6 +40,7 @@ local function neu()
 		bpw = { w = -1, ids = {}, b = {}, done = {} },
 		pr = 0, prw = {}, offB = { d = -1, l = {} },
 		kg = 0, -- Glücksleiste der Kisten (seit R-1.1)
+		gt = { d = -1, s = 0 }, -- Tagesgeschenk (seit R-1.1): Tag der letzten Abholung, Serientag
 	}
 end
 
@@ -53,7 +54,7 @@ local function flicken(p: any)
 		if type(p.st[k]) ~= "number" then p.st[k] = v end
 	end
 	-- verschachtelte Felder: fehlt etwas oder hat es die falsche Art, gilt der Startwert
-	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB" } do
+	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt" } do
 		for k, v in n[feld] do
 			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
 		end
@@ -63,6 +64,10 @@ local function flicken(p: any)
 	p.pr = math.clamp(math.floor(p.pr), 0, FD.PRESTIGE.max)
 	p.gems = math.max(0, math.floor(p.gems))
 	p.kg = if p.kg == p.kg then math.clamp(math.floor(p.kg), 0, F.GLUECK.voll - 1) else 0
+	-- Tagesgeschenk: nur ganze, endliche Zahlen; ein Tag in der Zukunft (beschädigter Stand) gilt als „noch nie abgeholt“
+	p.gt.d = if p.gt.d == p.gt.d and math.abs(p.gt.d) ~= math.huge then math.floor(p.gt.d) else -1
+	if p.gt.d > R.tagNr(os.time()) then p.gt.d = -1 end
+	p.gt.s = if p.gt.s == p.gt.s then math.clamp(math.floor(p.gt.s), 0, #F.TAGESKISTE) else 0
 	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
 	local function zahlen(t: any)
 		for k, v in t do
@@ -269,11 +274,14 @@ function S.senden(sp: Player)
 	for _, o in F.angebote(tag) do
 		table.insert(angebote, { id = o.id, n = o.n, d = o.d, cost = o.cost, old = o.old, tag = o.tag, gekauft = p.offB.d == tag and p.offB.l[o.id] == true })
 	end
+	local jetzt = os.time()
+	local gs = F.tagesKiste(p.gt.d, p.gt.s, R.tagNr(jetzt))
+	local geschenk = { da = gs.da, tag = gs.tag, art = gs.art, rest = 86400 - jetzt % 86400 }
 	Netz.holen("Profil"):FireClient(sp, {
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
-		boxes = p.boxes, glueck = p.kg, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
+		boxes = p.boxes, glueck = p.kg, geschenk = geschenk, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
 	})
 end
@@ -506,6 +514,16 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	end
 	Netz.holen("Kiste"):FireClient(sp, { art = art, name = T.n, inhalt = zeilen, rest = p.boxes[art], coins = p.coins, preis = F.KISTEN_PREIS[art],
 		glueckVor = vorher, glueck = p.kg, glueckVoll = G.voll, bonus = bonus })
+end
+
+-- Tagesgeschenk: einmal am Tag eine Kiste gratis (welche, hängt vom Serientag ab)
+function AKTION.geschenk(sp: any, p: any)
+	local heute = R.tagNr(os.time())
+	local g = F.tagesKiste(p.gt.d, p.gt.s, heute)
+	if not g.da then return sagen(sp, "Das Tagesgeschenk hast du heute schon abgeholt.", false) end
+	p.gt.d, p.gt.s = heute, g.tag
+	p.boxes[g.art] += 1
+	sagen(sp, "Tagesgeschenk: " .. FD.KISTEN[g.art].n .. "   ·   Tag " .. g.tag .. " von " .. #F.TAGESKISTE)
 end
 
 -- Kiste mit Coins kaufen: einzeln oder im Fünferpack (andere Stückzahlen gibt es nicht)

@@ -276,5 +276,16 @@
  "Ungeöffnete Kisten: ": "Unopened boxes: ",
  "Deine Coins reichen für: ": "Your coins are enough for: ",
  "Bis zur Blechkiste fehlen noch Coins: ": "Coins still missing for a Tin Box: ",
- "Zu den Kisten": "Go to boxes"
+ "Zu den Kisten": "Go to boxes",
+ "Tagesgeschenk – Tag ": "Daily gift – day ",
+ "Jeden Tag eine Kiste gratis – an Tag ": "A free box every day – on day ",
+ ". Ein Tag Pause, und die Serie beginnt von vorn.": ". Miss a day and the streak starts over.",
+ "Heute gratis: ": "Free today: ",
+ "Morgen gratis: ": "Free tomorrow: ",
+ "Nächstes Geschenk in ": "Next gift in ",
+ "Abgeholt ✓": "Claimed ✓",
+ "Dein Tagesgeschenk wartet: ": "Your daily gift is waiting: ",
+ "Das Tagesgeschenk hast du heute schon abgeholt.": "You already claimed today's gift.",
+ "Tagesgeschenk: ": "Daily gift: ",
+ "   ·   Tag ": "   ·   day "
 }
