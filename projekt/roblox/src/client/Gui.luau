@@ -893,11 +893,12 @@ function seiten.kisten()
 		end
 		zeileG.Name = "GeschenkZeile"
 	end
-	-- Sammlung: wie viele Skins aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
+	-- Sammlung: wie viele Skins und Hüte aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
 	if type(p.skins) == "table" then
 		local folge = { "c", "u", "r", "e", "l" }
-		local hatAlle, alleAlle, hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
-		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins")
+		local hatAlle, alleAlle, hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
+			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
+		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins und Hüte" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins und Hüten")
 		local zs = zeile(-1, 40)
 		zs.Name = "Sammlung"
 		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zs)
@@ -921,9 +922,9 @@ function seiten.kisten()
 		if not st then
 			zeileS = eintrag(0, "Sammler-Belohnungen", #F.SAMMLER .. " von " .. #F.SAMMLER .. " Stufen abgeholt", "Fertig ✓", GRUEN, nil)
 		elseif st.da then
-			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, st.ab .. " Skins gesammelt – die Belohnung wartet", "Abholen", GELB, function() Aktion:FireServer("sammler") end, Bau.farbe(FD.KISTEN[st.art].c1))
+			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, st.ab .. " Teile gesammelt – die Belohnung wartet", "Abholen", GELB, function() Aktion:FireServer("sammler") end, Bau.farbe(FD.KISTEN[st.art].c1))
 		else
-			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, "Noch " .. (st.ab - hatAlle) .. " Skins bis zur Belohnung (" .. hatAlle .. " / " .. st.ab .. ")", "Noch nicht", BG, nil, Bau.farbe(FD.KISTEN[st.art].c1))
+			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, "Noch " .. (st.ab - hatAlle) .. " Teile bis zur Belohnung (" .. hatAlle .. " / " .. st.ab .. ")", "Noch nicht", BG, nil, Bau.farbe(FD.KISTEN[st.art].c1))
 		end
 		zeileS.Name = "SammlerZeile"
 	end
@@ -1405,7 +1406,8 @@ local function reiterMarke()
 	if p and type(p.geschenk) == "table" and p.geschenk.da then n += 1 end -- das Tagesgeschenk zählt wie eine wartende Kiste
 	if p and type(p.skins) == "table" and type(p.sammler) == "number" then
 		-- eine abholbare Sammler-Stufe ebenso
-		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
+		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
+			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
 		local st = F.sammlerStufe(hat, alle, p.sammler)
 		if st and st.da then n += 1 end
 	end

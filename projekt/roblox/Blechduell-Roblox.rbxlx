@@ -2154,11 +2154,12 @@ function F.tagesKiste(letzter: number, serie: number, heute: number): { da: bool
 end
 
 -- Sammler-Stufen (seit R-1.1): Wer seine Sammlung füllt, bekommt Kisten dazu – jede Stufe genau einmal.
--- anteil = so viel von allen Skins aus Kisten muss man haben, art = Kiste der Belohnung
+-- anteil = so viel von allen Teilen aus Kisten (Skins und Hüte) muss man haben, art = Kiste der Belohnung
 F.SAMMLER = { { anteil = 0.1, art = "b" }, { anteil = 0.25, art = "g" }, { anteil = 0.5, art = "m" }, { anteil = 0.75, art = "m" }, { anteil = 1, art = "t" } }
 local SAMMEL_SELTEN: { [string]: boolean } = { c = true, u = true, r = true, e = true, l = true }
--- Zählt die Skins aus Kisten (ohne Start-Skin, ohne reine Belohnungs-Skins): gesamt und je Seltenheit, jeweils „hat“ und „gibt es“
-function F.sammlung(hatSkin: (number) -> boolean): (number, number, { [string]: number }, { [string]: number })
+-- Zählt die Teile aus Kisten – Skins (ohne Start-Skin, ohne reine Belohnungs-Skins) und seit 20.12. auch die Hüte:
+-- gesamt und je Seltenheit, jeweils „hat“ und „gibt es“
+function F.sammlung(hatSkin: (number) -> boolean, hatHut: (number) -> boolean): (number, number, { [string]: number }, { [string]: number })
 	local hat: { [string]: number }, alle: { [string]: number } = {}, {}
 	local hatAlle, alleAlle = 0, 0
 	for i0, sk in D.SKINS do
@@ -2173,10 +2174,21 @@ function F.sammlung(hatSkin: (number) -> boolean): (number, number, { [string]: 
 			end
 		end
 	end
+	for i in MD.HUETE do
+		local ra = MD.HUT_SELTEN[i]
+		if SAMMEL_SELTEN[ra] then
+			alle[ra] = (alle[ra] or 0) + 1
+			alleAlle += 1
+			if hatHut(i) then
+				hat[ra] = (hat[ra] or 0) + 1
+				hatAlle += 1
+			end
+		end
+	end
 	return hatAlle, alleAlle, hat, alle
 end
 -- Nächste Sammler-Stufe: geholt = Zahl der schon abgeholten Stufen. nil, wenn alle abgeholt sind.
--- nr = Stufe, ab = so viele Skins braucht sie, art = Kiste, da = jetzt abholbar
+-- nr = Stufe, ab = so viele Teile braucht sie, art = Kiste, da = jetzt abholbar
 function F.sammlerStufe(hat: number, alle: number, geholt: number): { nr: number, ab: number, art: string, da: boolean }?
 	local nr = (if geholt == geholt then math.clamp(math.floor(geholt), 0, #F.SAMMLER) else 0) + 1
 	local S0 = F.SAMMLER[nr]
@@ -2943,7 +2955,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 274 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 280 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -2967,9 +2979,15 @@ M.EN = {
 	[" Skins gesammelt"] = " skins collected",
 	[" Skins gesammelt – die Belohnung wartet"] = " skins collected – your reward is waiting",
 	[" Skins in deiner Sammlung."] = " more skins in your collection.",
+	[" Skins und Hüte"] = " skins and hats",
+	[" Skins und Hüten"] = " skins and hats",
 	[" Stimme"] = " vote",
 	[" Stimmen"] = " votes",
 	[" Stufen abgeholt"] = " tiers claimed",
+	[" Teile bis zur Belohnung ("] = " more items for the reward (",
+	[" Teile gesammelt"] = " items collected",
+	[" Teile gesammelt – die Belohnung wartet"] = " items collected – your reward is waiting",
+	[" Teile in deiner Sammlung."] = " more items in your collection.",
 	[" auf "] = " on ",
 	[" auf Stufe "] = " at tier ",
 	[" führt: "] = " leads: ",
@@ -4878,6 +4896,7 @@ local function botDenken(k: any)
 		local hatPlan = false
 		if plan and plan.wp and not (nach and not plan.eilig) then
 			hatPlan = true
+			nach = false -- das Vorhaben geht vor (es eilt): nicht nachlaufen – der gemerkte Ort wird gleich gelöscht
 			-- Ein neuer Plan mit ganz anderem Ziel gilt erst, wenn der alte 1,2 s alt ist (außer es eilt: raus aus dem Feuer).
 			-- Sonst kippt der Bot an einer Entfernungs-Grenze bei jedem Denkschritt um und läuft auf der Stelle hin und her.
 			local neu: Vector3 = plan.wp
@@ -10016,13 +10035,13 @@ end
 
 -- Sammler-Stufe: Kiste als Belohnung für eine gefüllte Sammlung (jede Stufe genau einmal, der Reihe nach)
 function AKTION.sammler(sp: any, p: any)
-	local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
+	local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end, function(i: number) return p.huete[tostring(i)] == true end)
 	local s = F.sammlerStufe(hat, alle, p.sm)
 	if not s then return sagen(sp, "Alle Sammler-Belohnungen sind schon abgeholt.", false) end
-	if not s.da then return sagen(sp, "Dafür fehlen noch " .. (s.ab - hat) .. " Skins in deiner Sammlung.", false) end
+	if not s.da then return sagen(sp, "Dafür fehlen noch " .. (s.ab - hat) .. " Teile in deiner Sammlung.", false) end
 	p.sm = s.nr
 	p.boxes[s.art] += 1
-	sagen(sp, "Sammler-Belohnung: " .. FD.KISTEN[s.art].n .. "   ·   " .. s.ab .. " Skins gesammelt")
+	sagen(sp, "Sammler-Belohnung: " .. FD.KISTEN[s.art].n .. "   ·   " .. s.ab .. " Teile gesammelt")
 end
 
 -- Kiste mit Coins kaufen: einzeln oder im Fünferpack (andere Stückzahlen gibt es nicht)
@@ -11158,11 +11177,12 @@ function seiten.kisten()
 		end
 		zeileG.Name = "GeschenkZeile"
 	end
-	-- Sammlung: wie viele Skins aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
+	-- Sammlung: wie viele Skins und Hüte aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
 	if type(p.skins) == "table" then
 		local folge = { "c", "u", "r", "e", "l" }
-		local hatAlle, alleAlle, hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
-		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins")
+		local hatAlle, alleAlle, hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
+			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
+		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins und Hüte" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins und Hüten")
 		local zs = zeile(-1, 40)
 		zs.Name = "Sammlung"
 		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zs)
@@ -11186,9 +11206,9 @@ function seiten.kisten()
 		if not st then
 			zeileS = eintrag(0, "Sammler-Belohnungen", #F.SAMMLER .. " von " .. #F.SAMMLER .. " Stufen abgeholt", "Fertig ✓", GRUEN, nil)
 		elseif st.da then
-			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, st.ab .. " Skins gesammelt – die Belohnung wartet", "Abholen", GELB, function() Aktion:FireServer("sammler") end, Bau.farbe(FD.KISTEN[st.art].c1))
+			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, st.ab .. " Teile gesammelt – die Belohnung wartet", "Abholen", GELB, function() Aktion:FireServer("sammler") end, Bau.farbe(FD.KISTEN[st.art].c1))
 		else
-			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, "Noch " .. (st.ab - hatAlle) .. " Skins bis zur Belohnung (" .. hatAlle .. " / " .. st.ab .. ")", "Noch nicht", BG, nil, Bau.farbe(FD.KISTEN[st.art].c1))
+			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, "Noch " .. (st.ab - hatAlle) .. " Teile bis zur Belohnung (" .. hatAlle .. " / " .. st.ab .. ")", "Noch nicht", BG, nil, Bau.farbe(FD.KISTEN[st.art].c1))
 		end
 		zeileS.Name = "SammlerZeile"
 	end
@@ -11670,7 +11690,8 @@ local function reiterMarke()
 	if p and type(p.geschenk) == "table" and p.geschenk.da then n += 1 end -- das Tagesgeschenk zählt wie eine wartende Kiste
 	if p and type(p.skins) == "table" and type(p.sammler) == "number" then
 		-- eine abholbare Sammler-Stufe ebenso
-		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
+		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
+			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
 		local st = F.sammlerStufe(hat, alle, p.sammler)
 		if st and st.da then n += 1 end
 	end

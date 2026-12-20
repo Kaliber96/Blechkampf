@@ -621,13 +621,13 @@ end
 
 -- Sammler-Stufe: Kiste als Belohnung für eine gefüllte Sammlung (jede Stufe genau einmal, der Reihe nach)
 function AKTION.sammler(sp: any, p: any)
-	local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end)
+	local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end, function(i: number) return p.huete[tostring(i)] == true end)
 	local s = F.sammlerStufe(hat, alle, p.sm)
 	if not s then return sagen(sp, "Alle Sammler-Belohnungen sind schon abgeholt.", false) end
-	if not s.da then return sagen(sp, "Dafür fehlen noch " .. (s.ab - hat) .. " Skins in deiner Sammlung.", false) end
+	if not s.da then return sagen(sp, "Dafür fehlen noch " .. (s.ab - hat) .. " Teile in deiner Sammlung.", false) end
 	p.sm = s.nr
 	p.boxes[s.art] += 1
-	sagen(sp, "Sammler-Belohnung: " .. FD.KISTEN[s.art].n .. "   ·   " .. s.ab .. " Skins gesammelt")
+	sagen(sp, "Sammler-Belohnung: " .. FD.KISTEN[s.art].n .. "   ·   " .. s.ab .. " Teile gesammelt")
 end
 
 -- Kiste mit Coins kaufen: einzeln oder im Fünferpack (andere Stückzahlen gibt es nicht)

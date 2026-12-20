@@ -24,6 +24,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 20.12. Erste Vermutung (Bots pendeln am Mauer-Rand) gebaut, bevor sie gemessen war – sie war falsch, eine halbe Stunde weg. Vermutung zuerst an der Werkbank nachstellen; was nicht nachweislich hilft, wieder ausbauen.
 - 20.12. Ändert sich das Verhalten der Bots, werden Prüfungen rot, die heimlich vom Zufall abhingen (stur geradeaus rennen, auf 40 Schritt tief zielen). Die Prüfung stellt ihre Voraussetzung selbst her und schreibt sie ins Ergebnis („Fahrt beim Ducken 21,1“).
 - 20.12. Eine Zeile über ihre Nummer ersetzt (`sed 50s/…`) – es traf die Nachbarzeile, das Spiel startete nicht mehr. Immer über den genauen Text ersetzen und prüfen, dass er genau einmal vorkommt.
+- 20.12. „Alle Läufe grün“ war falsch: Mein Bot-Umbau warf in jedem vierten Lauf einen Fehler, das Spiel fing ihn ab, der Test zeigte nur eine Warnung. Was das Spiel abfängt, muss eine Prüfung rot machen – nach jedem Lauf auch die Zeile „Warnungen des Spiels“ lesen.
 - 20.12. Der lokale Merker `origin/v22` ist veraltet. Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
 - 20.12. Nur 4 Rechenkerne: mehr als 4 Läufe gleichzeitig bringen nichts und sprengen die 10-Minuten-Grenze eines Befehls.
 

@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 274 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 280 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -24,9 +24,15 @@ M.EN = {
 	[" Skins gesammelt"] = " skins collected",
 	[" Skins gesammelt – die Belohnung wartet"] = " skins collected – your reward is waiting",
 	[" Skins in deiner Sammlung."] = " more skins in your collection.",
+	[" Skins und Hüte"] = " skins and hats",
+	[" Skins und Hüten"] = " skins and hats",
 	[" Stimme"] = " vote",
 	[" Stimmen"] = " votes",
 	[" Stufen abgeholt"] = " tiers claimed",
+	[" Teile bis zur Belohnung ("] = " more items for the reward (",
+	[" Teile gesammelt"] = " items collected",
+	[" Teile gesammelt – die Belohnung wartet"] = " items collected – your reward is waiting",
+	[" Teile in deiner Sammlung."] = " more items in your collection.",
 	[" auf "] = " on ",
 	[" auf Stufe "] = " at tier ",
 	[" führt: "] = " leads: ",

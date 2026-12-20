@@ -260,6 +260,24 @@ do
 		"Glücksleiste: Bonus ist ein epischer oder legendärer Skin oder Hut, den man noch nicht hat (2.000 Würfe)", gh .. " Hüte, " .. gs .. " Skins")
 	ok(F.lohnText({ k = "i", t = "h", i = 7 }) == "Hut „Krone“" and F.lohnText({ k = "i", t = "s", i = 1 }) == "Skin „" .. D.SKINS[2].n .. "“" and F.lohnText({ k = "i", i = 1 }) == F.lohnText({ k = "i", t = "s", i = 1 }),
 		"Text eines Gewinns: Hut und Skin beim Namen", F.lohnText({ k = "i", t = "h", i = 7 }))
+	-- Sammlung (seit 20.12.): Hüte zählen mit – jeder genau 1, in seiner Seltenheit
+	local function nie(_: number): boolean return false end
+	local skinsZahl, hutZahl = 0, 0
+	for i0, sk in D.SKINS do
+		local ra = F.skinSelten(i0 - 1)
+		if i0 > 1 and not sk.bp and (ra == "c" or ra == "u" or ra == "r" or ra == "e" or ra == "l") then skinsZahl += 1 end
+	end
+	for _ in MD.HUETE do hutZahl += 1 end
+	local h0, a0 = F.sammlung(nie, nie)
+	local h1, a1, je1 = F.sammlung(nie, function(i) return i == 7 end)
+	local hAlle, aAlle, jeHat, jeAlle = F.sammlung(alles, alles)
+	local summe, voll = 0, true
+	for ra, n in jeAlle do
+		summe += n
+		if jeHat[ra] ~= n then voll = false end
+	end
+	ok(hutZahl == 27 and h0 == 0 and a0 == skinsZahl + hutZahl and h1 == 1 and a1 == a0 and je1[MD.HUT_SELTEN[7]] == 1 and hAlle == aAlle and aAlle == a0 and summe == a0 and voll,
+		"Sammlung: alle 27 Hüte zählen mit, ein Hut zählt genau 1 in seiner Seltenheit", h1 .. " von " .. a1 .. " (" .. skinsZahl .. " Skins + " .. hutZahl .. " Hüte)")
 end
 -- Pass
 ok(F.passStufe(0) == 0 and F.passStufe(999) == 0 and F.passStufe(1000) == 1 and F.passStufe(1e9) == 50, "Blech-Pass: 1.000 Punkte je Stufe, 50 Stufen")

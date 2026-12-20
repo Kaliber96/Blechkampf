@@ -871,6 +871,7 @@ local function botDenken(k: any)
 		local hatPlan = false
 		if plan and plan.wp and not (nach and not plan.eilig) then
 			hatPlan = true
+			nach = false -- das Vorhaben geht vor (es eilt): nicht nachlaufen – der gemerkte Ort wird gleich gelöscht
 			-- Ein neuer Plan mit ganz anderem Ziel gilt erst, wenn der alte 1,2 s alt ist (außer es eilt: raus aus dem Feuer).
 			-- Sonst kippt der Bot an einer Entfernungs-Grenze bei jedem Denkschritt um und läuft auf der Stelle hin und her.
 			local neu: Vector3 = plan.wp

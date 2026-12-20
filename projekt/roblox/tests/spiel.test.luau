@@ -347,6 +347,15 @@ do
 		if hutNr then tu("hut", hutNr) end
 		pruefe("Hut aus der Kiste: gehört dem Spieler, steht im Kisten-Film beim Namen und lässt sich ohne Coins aufsetzen",
 			hutNr ~= nil and p.hut == hutNr and p.coins == 0 and not skinDabei and namen["Hut „" .. MD.HUETE[hutNr].n .. "“"] == true, zeile)
+		-- Die Sammlung zählt die Hüte aus der Kiste mit: vorher (alle Skins, kein Hut) fehlten genau 27, jetzt so viele weniger, wie Hüte dazukamen
+		local hueteJetzt = 0
+		for _ in p.huete do hueteJetzt += 1 end
+		local function hatS(i: number): boolean return p.skins[tostring(i)] == true end
+		local FS = geladen["shared/Fortschritt"]
+		local ohneHut, alleTeile = FS.sammlung(hatS, function(_: number): boolean return false end)
+		local mitHut = FS.sammlung(hatS, function(i: number): boolean return p.huete[tostring(i)] == true end)
+		pruefe("Sammlung: Hüte aus der Kiste zählen mit (je Hut genau 1 mehr)", hueteJetzt >= 1 and mitHut - ohneHut == hueteJetzt and alleTeile - ohneHut == 27,
+			ohneHut .. " → " .. mitHut .. " von " .. alleTeile .. " mit " .. hueteJetzt .. " Hut/Hüten")
 		p.skins, p.huete, p.hut, p.coins, p.kg = skinsVor, hueteVor, hutVor, coinsVor, kgVor
 		kisteDa = nil
 	end
@@ -3119,6 +3128,10 @@ do
 			if p.skins[tostring(i0 - 1)] then echtHat += 1 end
 		end
 	end
+	for i in geladen["shared/ModellDaten"].HUETE do -- seit 20.12. zählen die Hüte mit
+		echtAlle += 1
+		if p.huete[tostring(i)] then echtHat += 1 end
+	end
 	local felder = 0
 	for i = 1, #FF.TAGESKISTE do
 		if teil("Tag" .. i) then felder += 1 end
@@ -3159,15 +3172,24 @@ do
 	local s1, s2, s3, s4 = FF.sammlerStufe(3, 40, 0), FF.sammlerStufe(4, 40, 0), FF.sammlerStufe(40, 40, 4), FF.sammlerStufe(40, 40, 5)
 	local sRegel = s1 ~= nil and s1.ab == 4 and not s1.da and s2 ~= nil and s2.da and s2.art == "b" and s3 ~= nil and s3.nr == 5 and s3.ab == 40 and s3.da and s3.art == "t" and s4 == nil
 		and FF.sammlerStufe(0, 0, 0) == nil and (FF.sammlerStufe(5, 40, 0 / 0) :: any).nr == 1
-	local skinsAlt = table.clone(p.skins)
-	local sammelbar = {}
+	local skinsAlt, hueteAlt, hutAlt = table.clone(p.skins), table.clone(p.huete), p.hut
+	-- sammelbar: zuerst die 27 Hüte, dann die Skins – so hängen die ersten Stufen an den Hüten (sie zählen seit 20.12. mit, beim Server wie in der Anzeige)
+	local sammelbar: { { t: string, i: number } } = {}
+	for i in geladen["shared/ModellDaten"].HUETE do table.insert(sammelbar, { t = "h", i = i }) end
+	table.sort(sammelbar, function(a, b) return a.i < b.i end)
+	local hutTeile = #sammelbar
 	for i0, sk in geladen["shared/Daten"].SKINS do
-		if i0 > 1 and not sk.bp and FF.skinSelten(i0 - 1) ~= "" then table.insert(sammelbar, i0 - 1) end
+		if i0 > 1 and not sk.bp and FF.skinSelten(i0 - 1) ~= "" then table.insert(sammelbar, { t = "s", i = i0 - 1 }) end
 	end
 	local function besitz(n: number)
 		table.clear(p.skins)
+		table.clear(p.huete)
+		p.hut = 0
 		p.skins["0"] = true
-		for k = 1, n do p.skins[tostring(sammelbar[k])] = true end
+		for k = 1, n do
+			local x = sammelbar[k]
+			if x.t == "h" then p.huete[tostring(x.i)] = true else p.skins[tostring(x.i)] = true end
+		end
 	end
 	local ab1 = (FF.sammlerStufe(0, #sammelbar, 0) :: any).ab
 	local ab2 = (FF.sammlerStufe(0, #sammelbar, 1) :: any).ab
@@ -3203,19 +3225,22 @@ do
 	local sFertig = knS3 ~= nil and knS3.Active == false and (knS3:GetAttribute("TextDe") or knS3.Text) == "Fertig ✓"
 	table.clear(p.skins)
 	for k, v in skinsAlt do p.skins[k] = v end
+	table.clear(p.huete)
+	for k, v in hueteAlt do p.huete[k] = v end
+	p.hut = hutAlt
 	p.boxes.b, p.boxes.g, p.boxes.m, p.boxes.t = 0, 0, 0, 0
 	p.sm = 0
 	tu("sprache", "de")
 	M.lauf(0.02)
 	Gui.menu(true, "spielen")
 	fehlerZeigen("Tagesgeschenk")
-	pruefe("Sammler-Stufen: Regeln (10 %, 25 %, 50 %, 75 %, 100 % der Skins), zu früh gibt es nichts, „Abholen“ gibt jede Stufe genau einmal und der Reihe nach",
-		sRegel and zuFrueh and sVor and sNach and sEinmal and sAlle and sFertig,
+	pruefe("Sammler-Stufen: Regeln (10 %, 25 %, 50 %, 75 %, 100 % der Skins und Hüte), zu früh gibt es nichts, „Abholen“ gibt jede Stufe genau einmal und der Reihe nach",
+		sRegel and zuFrueh and sVor and sNach and sEinmal and sAlle and sFertig and hutTeile == 27 and ab1 <= hutTeile,
 		"Regel " .. tostring(sRegel) .. ", zu früh " .. tostring(zuFrueh) .. ", vorher " .. tostring(sVor) .. ", nachher " .. tostring(sNach) .. ", einmal " .. tostring(sEinmal) .. ", alle " .. tostring(sAlle) .. ", fertig " .. tostring(sFertig)
-			.. " (Stufe 1 ab " .. ab1 .. " von " .. #sammelbar .. " Skins)")
+			.. " (Stufe 1 ab " .. ab1 .. " von " .. #sammelbar .. " Teilen, davon " .. hutTeile .. " Hüte)")
 	pruefe("Tagesgeschenk im Menü: sieben Felder, „Abholen“ gibt die Kiste genau einmal am Tag, der Reiter „Kisten“ zeigt es mit einer Marke an",
 		felder == #FF.TAGESKISTE and vorher and nachher and einmal, felder .. " Felder, vorher " .. tostring(vorher) .. ", nachher " .. tostring(nachher) .. ", einmal " .. tostring(einmal))
-	pruefe("Kisten-Seite: Die Sammlung zeigt je Seltenheit, wie viele Skins man hat – die Summe stimmt mit dem Besitz überein",
+	pruefe("Kisten-Seite: Die Sammlung zeigt je Seltenheit, wie viele Skins und Hüte man hat – die Summe stimmt mit dem Besitz überein",
 		sammlFelder == 5 and sammlHat == echtHat and sammlAlle == echtAlle and echtAlle > 0, sammlFelder .. " Felder, " .. sammlHat .. " von " .. sammlAlle .. " (Besitz " .. echtHat .. " von " .. echtAlle .. ")")
 	pruefe("Tagesgeschenk-Serie auf dem Server: Tag 2 zählt weiter, Tag 7 gibt die Mega-Kiste, danach Tag 1, nach drei Tagen Pause wieder Tag 1",
 		zweiterTag and siebter and neuRunde and pause, tostring(zweiterTag) .. " " .. tostring(siebter) .. " " .. tostring(neuRunde) .. " " .. tostring(pause))
@@ -3265,6 +3290,19 @@ do
 	pruefe("Schummel-Schutz: auch im restlichen Ablauf (alle Spielarten) kein Fehlalarm",
 		SCHUTZ_NACH ~= nil and Z.tempo == SCHUTZ_NACH[1] and Z.zurueck == SCHUTZ_NACH[2] and Z.blick == SCHUTZ_NACH[3] and Z.garbe == SCHUTZ_NACH[4],
 		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe")
+end
+
+-- Das Spiel fängt Fehler beim Denken je Figur ab (die Figur setzt dann nur einen Denkschritt aus) und meldet sie als Warnung.
+-- Ohne diese Prüfung blieb so ein Fehler unbemerkt: Der Lauf war grün, die Warnung stand nur weiter unten im Protokoll.
+do
+	local denkFehler, erster = 0, ""
+	for _, w in M.warnungen do
+		if string.find(w, "[Blechduell] Bot:", 1, true) or string.find(w, "[Blechduell] Zombie:", 1, true) then
+			denkFehler += 1
+			if erster == "" then erster = string.sub(w, 1, 160) end
+		end
+	end
+	pruefe("Bots und Zombies denken im ganzen Ablauf ohne Laufzeitfehler", denkFehler == 0, if denkFehler > 0 then denkFehler .. " Fehler, der erste: " .. erster else "0 Fehler")
 end
 
 if #M.warnungen > 0 then
