@@ -134,6 +134,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
 		if ichOpfer and not e.zombie then
+			Gui.totVon(if ichTaeter or type(e.taeter) ~= "string" then nil else e.taeter, e.kopf == true, tonumber(e.sek), tostring(e.modus))
 			Waffe.ton("zerstoert", 1, 0.5)
 		elseif e.zombie then
 			Waffe.ton("zombie_tot", 1, 0.3)

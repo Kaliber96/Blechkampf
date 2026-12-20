@@ -184,11 +184,45 @@ function G.eingabe(): string
 	return "tastatur"
 end
 G.figurZeit = 0 -- wann der Spieler zuletzt eine Figur hatte (Main.client setzt es jedes Bild)
+-- Zweite Zeile unter dem Hinweis: wann es weitergeht
+local todZeile: TextLabel = neu("TextLabel", { Name = "TodZeile", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 86), Size = UDim2.fromOffset(400, 20),
+	Text = "", TextSize = 15, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5 }, hud)
+G.totText, G.totZeile = hinweis, todZeile
+-- Main.client meldet den eigenen Abschuss: wer es war (nil = man selbst oder niemand), Kopfschuss, Sekunden bis zum Wiederkommen (nil = nächste Welle/Runde)
+local totWer, totKopf, totBis, totModus, totSeit = nil :: string?, false, nil :: number?, "", -99
+local totGezeigt = false
+function G.totVon(wer: string?, kopf: boolean, sek: number?, modus: string)
+	totWer, totKopf, totModus, totSeit = wer, kopf, modus, os.clock()
+	totBis = if sek and sek == sek and sek > 0 and sek < 60 then totSeit + sek else nil
+end
 function G.tot()
 	local s = G.stand
-	if not s or s.phase ~= "spiel" or (s.modus == "kl" and s.klPhase ~= "kampf") or os.clock() - G.figurZeit > 12 then return end
+	if not s or s.phase ~= "spiel" or (s.modus == "kl" and s.klPhase ~= "kampf") then
+		-- Match oder Runde vorbei, während man zerstört war: Der Hinweis bliebe sonst mit stehendem Countdown im Bild
+		if totGezeigt then
+			totGezeigt = false
+			setze(hinweis, "")
+			setze(todZeile, "")
+		end
+		return
+	end
+	if os.clock() - G.figurZeit > 12 then return end
 	G.leben(0, 1)
-	setze(hinweis, "ZERSTÖRT – gleich geht es weiter")
+	totGezeigt = true
+	local jetzt = os.clock()
+	if jetzt - totSeit > 12 then
+		-- keine frische Meldung zum Abschuss (z. B. gerade erst beigetreten): der alte, allgemeine Hinweis
+		setze(hinweis, "ZERSTÖRT – gleich geht es weiter")
+		setze(todZeile, "")
+		return
+	end
+	setze(hinweis, if totWer then "ZERSTÖRT von " .. totWer .. (if totKopf then " · Kopfschuss" else "") else "ZERSTÖRT")
+	local rest = if totBis then totBis - jetzt else nil
+	setze(todZeile, if rest and rest > 0.05 then "weiter in " .. math.ceil(rest)
+		elseif rest then "gleich geht es weiter"
+		elseif totModus == "zm" then "weiter mit der nächsten Welle"
+		elseif totModus == "kl" then "weiter in der nächsten Runde"
+		else "gleich geht es weiter")
 end
 
 local ladeStart = 0
@@ -209,6 +243,7 @@ function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zus
 	end
 	setze(waffenName, name .. (if zusatz then "   " .. zusatz else ""))
 	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else "")
+	if todZeile.Text ~= "" then todZeile.Text = "" end
 end
 
 -- Keine Waffe (Lobby, nach dem Match): Munitionskarte und Nachladebalken verschwinden
@@ -220,6 +255,7 @@ function G.keineWaffe()
 	muni.Text = ""
 	waffenName.Text = ""
 	hinweis.Text = ""
+	todZeile.Text = ""
 end
 
 -- Oben: Spielart, Uhr, Punkte

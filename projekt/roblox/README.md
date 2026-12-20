@@ -270,6 +270,9 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   die laufen wollen; neu ist die Prüfung „Bots bleiben nicht grundlos stehen“. Klein: Nach dem Wiederkommen nimmt ein Bot nichts vom alten Gefecht mit; das Nachlaufen zählt ab dem Wiedersehen;
   im dichten Gefecht (16 Töne zugleich) bleiben nahe Schüsse hörbar, erst ab etwa 80 Studs fallen sie weg; kein Bild-Ruck für Explosionen außer Hörweite. Geprüft und ohne Befund: Startpunkte
   je Team-Seite (0 von 2.400 fallen auf den Notpunkt in der Kartenmitte). Bewusst so gelassen: Explosionen jenseits der Hörweite sind still (Raketeneinschläge im Raketenkrieg meldet weiter ein eigener Ton).
+- **Nach dem eigenen Abschuss (20.12.):** Statt nur „ZERSTÖRT – gleich geht es weiter“ steht da, wer es war („ZERSTÖRT von <Name>“, bei Kopfschuss mit Zusatz), darunter ein Countdown („weiter in 3“).
+  Die Sekunden kommen vom Server (`Kampf.wiederSek`, dieselbe Zahl steuert das Wiederkommen: 3 s, Blitz 1,1 s, Raketenkrieg 5 s); bei Zombies und in Klassik steht „weiter mit der nächsten Welle/Runde“.
+  Endet das Match währenddessen, verschwindet der Hinweis. Prüfzugang: `Gui.totText`, `Gui.totZeile`.
 - **Treffer am Startschutz (20.12.):** Wer einen frisch gestarteten Gegner trifft, sieht über ihm „Geschützt“ und hört den Ton `schild` (höchstens zweimal je Sekunde und Ziel, nur der Schütze).
   Zerspringt das Schild der Fähigkeit „Schild“, klingt derselbe Ton von dieser Stelle (bis 100 Studs, `W.SCHILD_WEIT`). Die Meldung „wort“ darf nur diesen einen Ton auslösen.
 - **Einschläge hören (20.12.):** Schlägt die Kugel eines anderen näher als 40 Studs ein, klingt dort der Ton `einschlag` (höchstens einer je Schuss, auch bei Schalldämpfer; `W.EINSCHLAG_WEIT`).

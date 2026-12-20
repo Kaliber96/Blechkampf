@@ -28,5 +28,7 @@ Jede Frage lässt sich mit Ja/Nein oder einer Zahl beantworten. Stand: 20.12.
 18. **Lobby:** Ist die Halle hell genug, und sehen die Fensterbänder der Stadt gut aus? (Ja/Nein)
 19. **Englisch:** Ist im Match alles englisch, wenn Roblox auf Englisch steht? (Ja/Nein – wenn nein: welcher Text)
 20. **Handy:** Spielst du oder spielen Freunde auch am Handy? (Ja/Nein) Wenn ja: Liegen Knöpfe über Texten? (Ja/Nein)
+21. **Treffer am Startschutz:** Wenn du auf einen gerade gestarteten Gegner schießt: Steht über ihm „Geschützt“, und hörst du ein Klirren? (Ja/Nein)
+22. **Nach dem eigenen Abschuss:** Steht in der Bildmitte „ZERSTÖRT von <Name>“ und darunter „weiter in 3“, das herunterzählt? (Ja/Nein) Liegt der Text über etwas anderem? (Ja/Nein)
 
 Antworten gern einfach als Liste, zum Beispiel: „1 ja, 2 zu laut, 5 nein, 11: 45“.

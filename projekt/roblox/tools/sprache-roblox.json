@@ -312,5 +312,11 @@
  "In den Kisten stecken Skins und Hüte, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.": "Boxes contain skins and hats you do not own yet. You also get boxes at the end of a match, in the Tin Pass, for quests and when you level up. You only ever pay with coins and gems earned in the game – never with real money.",
  "Dein Spielstand läuft inzwischen auf einem anderen Server – hier wird nichts mehr gespeichert.": "Your save is now active on another server – nothing is saved here any more.",
  "Speichern hat gerade nicht geklappt – das Spiel versucht es gleich noch einmal.": "Saving just failed – the game will try again shortly.",
- "Geschützt": "Protected"
+ "Geschützt": "Protected",
+ "ZERSTÖRT von ": "DESTROYED by ",
+ " · Kopfschuss": " · headshot",
+ "weiter in ": "back in ",
+ "gleich geht es weiter": "back in a moment",
+ "weiter mit der nächsten Welle": "back with the next wave",
+ "weiter in der nächsten Runde": "back in the next round"
 }

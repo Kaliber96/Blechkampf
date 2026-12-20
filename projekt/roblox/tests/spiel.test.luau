@@ -1074,6 +1074,10 @@ do
 	pruefe("Sprache: Englisch ersetzt ganze Wendungen, Zahlen bekommen Kommas", u("Nachladen …") == "Reloading …" and u("Öffnen") == "Open" and u("12.500") == "12,500" and u("1.5") == "1.5" and u("Welle 3") == "Wave 3", u("Nachladen …") .. " | " .. u("12.500") .. " | " .. u("Welle 3"))
 	pruefe("Sprache: nur an Wortgrenzen (kein Ersetzen mitten im Wort), Namen bleiben", u("Öffnener") == "Öffnener" and u("xÖffnen") == "xÖffnen" and u("Tester") == "Tester" and u("") == "", u("Öffnener") .. " | " .. u("xÖffnen"))
 	pruefe("Sprache: längste Wendung gewinnt", u("Zu wenig Coins (500 nötig).") == "Not enough coins (500 needed).", u("Zu wenig Coins (500 nötig)."))
+	pruefe("Sprache: Hinweis nach dem eigenen Abschuss ist englisch, der Name bleibt",
+		u("ZERSTÖRT von Rosti · Kopfschuss") == "DESTROYED by Rosti · headshot" and u("weiter in 3") == "back in 3" and u("weiter in der nächsten Runde") == "back in the next round"
+			and u("weiter mit der nächsten Welle") == "back with the next wave" and u("gleich geht es weiter") == "back in a moment" and u("ZERSTÖRT – gleich geht es weiter") == "DESTROYED – back in a moment",
+		u("ZERSTÖRT von Rosti · Kopfschuss") .. " | " .. u("weiter in 3") .. " | " .. u("weiter in der nächsten Runde") .. " | " .. u("weiter mit der nächsten Welle"))
 	local luecken = {}
 	for _, w in D.WAFFEN do
 		if deutschIn(u(w.n)) then table.insert(luecken, w.n) end
@@ -1855,9 +1859,26 @@ local function raketen(k: any): boolean
 	local tode = k.t
 	Kampf.tot(k, feind, false)
 	pruefe("Abschuss: 50 Schrott für den Gegner", feind.schrott >= 2000 - 150 + 50 and feind.schrott <= 2000 - 150 + 50 + 110, feind.schrott)
-	M.lauf(4.5)
+	-- Nach dem eigenen Abschuss: wer es war und ein Countdown, der mit dem Wiederkommen des Servers übereinstimmt (Raketenkrieg: 5 s)
+	M.lauf(0.5)
+	local tod1, zeile1 = Gui.totText.Text, Gui.totZeile.Text
+	-- Endet das Match, während man zerstört ist, verschwindet der Hinweis (kein stehender Countdown im Ergebnis-Bild)
+	local standJetzt: any = Gui.stand
+	local phaseJetzt = standJetzt.phase
+	standJetzt.phase = "ende"
+	Gui.tot()
+	local leerNachEnde = Gui.totText.Text == "" and Gui.totZeile.Text == ""
+	standJetzt.phase = phaseJetzt
+	M.lauf(2)
+	local zeile2 = Gui.totZeile.Text
+	M.lauf(2)
 	local nochTot = not k.lebt
+	local zeile3 = Gui.totZeile.Text
 	M.lauf(1)
+	pruefe("Nach dem eigenen Abschuss: Anzeige nennt den Gegner und zählt 5 … 3 … 1 herunter; mit der neuen Figur ist sie weg",
+		tod1 == "ZERSTÖRT von " .. tostring(feind.name) and zeile1 == "weiter in 5" and zeile2 == "weiter in 3" and zeile3 == "weiter in 1" and k.lebt and Gui.totZeile.Text == "" and string.find(Gui.totText.Text, "ZERSTÖRT", 1, true) == nil,
+		tod1 .. " | " .. zeile1 .. " | " .. zeile2 .. " | " .. zeile3 .. " | danach: '" .. Gui.totText.Text .. "' / '" .. Gui.totZeile.Text .. "'")
+	pruefe("Nach dem eigenen Abschuss: Endet das Match währenddessen, ist der Hinweis weg", leerNachEnde)
 	-- „in der eigenen Basis“ heißt: an einem der Startplätze der eigenen Seite (höchstens 1,5 Studs je Richtung daneben, dazu etwas Luft)
 	local zumPlatz = 1e9
 	for _, sp in my.sp do

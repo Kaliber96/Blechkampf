@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 281 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 624 Einträge aus Blechduell.html (I18N_EN), 287 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -56,6 +56,7 @@ M.EN = {
 	[" · B Waffen kaufen"] = " · B buy weapons",
 	[" · EMP! Abwehr liegt "] = " · EMP! Defence is down for ",
 	[" · Frei"] = " · Free",
+	[" · Kopfschuss"] = " · headshot",
 	[" · SHOP: Waffen kaufen"] = " · SHOP: buy weapons",
 	[" · Schild "] = " · Shield ",
 	[" · ausgewählt"] = " · selected",
@@ -820,6 +821,7 @@ M.EN = {
 	["Wüstenfort"] = "Desert Fort",
 	["Y: Heilen – "] = "Y: Heal – ",
 	["ZERSTÖRT"] = "DESTROYED",
+	["ZERSTÖRT von "] = "DESTROYED by ",
 	["ZERSTÖRT – gleich geht es weiter"] = "DESTROYED – back in a moment",
 	["ZIELEN"] = "AIM",
 	["Zahnradkrieger"] = "Gear Warrior",
@@ -865,6 +867,7 @@ M.EN = {
 	["geschafft"] = "done",
 	["gestartet"] = "launched",
 	["gewinnt"] = "wins",
+	["gleich geht es weiter"] = "back in a moment",
 	["in Folge"] = "in a row",
 	["kaufen"] = "buy",
 	["kein Platz"] = "no room",
@@ -879,6 +882,9 @@ M.EN = {
 	["vor"] = "",
 	["vorher"] = "before",
 	["wartet"] = "is waiting",
+	["weiter in "] = "back in ",
+	["weiter in der nächsten Runde"] = "back in the next round",
+	["weiter mit der nächsten Welle"] = "back with the next wave",
 	["weitere"] = "more",
 	["Ändern"] = "Change",
 	["Änderungen gelten ab deinem nächsten Leben."] = "Changes apply from your next life.",

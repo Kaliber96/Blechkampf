@@ -538,14 +538,20 @@ local function matchEnde()
 	end)
 end
 
+-- So lange wartet man nach dem eigenen Abschuss (dieselbe Zahl zeigt der Spieler-Teil als Countdown)
+Kampf.wiederSek = function(): number?
+	if Z.modus == "zm" or Z.modus == "kl" then return nil end
+	return if Z.modus == "bz" then 1.1 elseif Z.modus == "rk" then RD.WIEDER else 3
+end
 Kampf.beiTod = function(opfer: any, _taeter: any)
 	if opfer.zombie then
 		Kampf.entfernen(opfer)
 		return
 	end
 	if Z.modus == "rk" then Raketen.tod(opfer, _taeter) end
-	if Z.modus == "zm" or Z.modus == "kl" then return end -- Zombies: erst mit der nächsten Welle wieder dabei; Klassik: erst in der nächsten Runde
-	task.delay(if Z.modus == "bz" then 1.1 elseif Z.modus == "rk" then RD.WIEDER else 3, function()
+	local sek = Kampf.wiederSek()
+	if not sek then return end -- Zombies: erst mit der nächsten Welle wieder dabei; Klassik: erst in der nächsten Runde
+	task.delay(sek, function()
 		if Z.phase == "spiel" and table.find(Kampf.liste, opfer) and not opfer.lebt then hinstellen(opfer) end
 	end)
 end

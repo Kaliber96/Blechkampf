@@ -15,6 +15,8 @@ K.modus = "dm" -- dm, tdm, gg, bz, kl, zm
 K.laeuft = false
 K.ggFolge = {} :: { number }
 K.beiTod = function(_opfer: any, _taeter: any) end :: any
+-- Sekunden bis zum Wiederkommen in der laufenden Spielart (nil = erst mit der nächsten Welle oder Runde); Main.server trägt die Regel ein
+K.wiederSek = function(): number? return nil end :: any
 K.beiGGSieg = function(_k: any) end :: any
 -- Raketenkrieg: Treffer auf etwas anderes als einen Kämpfer (Kern, Bauwerk, Rakete), Explosionen, Plan der Bots
 K.beiTeil = function(_k: any, _teil: Instance?, _pos: Vector3, _betrag: number, _meldung: any) end :: any
@@ -311,7 +313,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 	end
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name,
 		taeterId = taeter and taeter.spieler and taeter.spieler.UserId, opferId = opfer.spieler and opfer.spieler.UserId, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
-		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus,
+		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus, sek = if opfer.zombie then nil else K.wiederSek(),
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	K.figurWeg(opfer)
 	local op = opfer.werte.p
