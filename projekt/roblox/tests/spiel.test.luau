@@ -1514,14 +1514,18 @@ local function klassik(k: any)
 	-- Vorlage: Wer einen Gegner trifft, den dann ein anderer erledigt, bekommt „VORLAGE“ – nicht beim eigenen Abschuss, nicht nach mehr als 6 s,
 	-- nicht für Treffer aus dem vorigen Leben des Gegners
 	do
-		local function fall(vorher: (() -> ())?, selbst: boolean?): string
+		local function fall(vorher: (() -> ())?, selbst: boolean?, niemand: boolean?): string
 			mit(b, {})
 			mit(c, {})
 			if not k.lebt then Kampf.aufstellen(k, k.totPos or M.Vector3.new(0, 3, 0)) end
 			Kampf.schaden(b, 10, k, false, nil, { fx = true })
 			if vorher then vorher() end
 			Gui.bannerText.Text = ""
-			Kampf.schaden(b, 9999, if selbst then k else c, false)
+			if niemand then
+				Kampf.tot(b, nil, false) -- Absturz, verschwundene Figur: niemand hat ihn erledigt
+			else
+				Kampf.schaden(b, 9999, if selbst then k else c, false)
+			end
 			M.lauf(0.05)
 			return Gui.bannerText.Text
 		end
@@ -1532,6 +1536,112 @@ local function klassik(k: any)
 		local soll = "VORLAGE – " .. tostring(b.name) .. " zerstört"
 		pruefe("Vorlage: angeschossen, ein anderer erledigt ihn → Meldung; nicht beim eigenen Abschuss, nicht nach 6 s, nicht aus dem vorigen Leben",
 			v1 == soll and string.find(v2, "VORLAGE", 1, true) == nil and v3 == "" and v4 == "", v1 .. " | " .. v2 .. " | " .. v3 .. " | " .. v4)
+		local v5 = fall(nil, nil, true)
+		pruefe("Vorlage: nicht, wenn der Gegner ohne fremdes Zutun fällt (Absturz, Figur weg)", v5 == "", v5)
+		mit(b, {})
+		mit(c, {})
+	end
+	-- Richtung des Treffers: Bei Turm, Mine, Feuer und Gift erfährt der Getroffene nicht, wo der Besitzer steht – nur, woher der Schaden kommt
+	do
+		if not k.lebt then Kampf.aufstellen(k, k.totPos or M.Vector3.new(0, 3, 0)) end
+		k.schutzBis = 0
+		mit(c, {})
+		local orte: { any } = {}
+		local blicke = 0
+		local lausch = Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
+			if art == "schaden" and type(e) == "table" then table.insert(orte, if e.von == nil then "nichts" else e.von) end
+			if art == "blick" then blicke += 1 end
+		end)
+		local turm = c.wurzel.Position + M.Vector3.new(40, 9, -25)
+		local hier = k.wurzel.Position
+		local function nah(x: any, soll: any): boolean
+			return x ~= nil and x ~= "nichts" and (x - soll).Magnitude < 0.01
+		end
+		k.hp = k.maxHp
+		Kampf.schaden(k, 2, c, false, nil, { quelle = turm }) -- Turm
+		Kampf.schaden(k, 2, c, false, nil, { neben = true, quelle = false }) -- Gift
+		local knall = hier + M.Vector3.new(0.4, 0, 0)
+		Kampf.explosion(knall, 20, 2, c, nil, nil, true) -- Mine, Granate
+		Kampf.schaden(k, 2, c, false, nil, { fx = true }) -- Kugel: Richtung zum Schützen wie bisher
+		local schuetze = c.wurzel.Position
+		pruefe("Richtung des Treffers: Turm zeigt zum Turm, Mine zur Explosion, Gift ohne Richtung, Kugel zum Schützen – der Ort des Besitzers bleibt geheim",
+			#orte == 4 and nah(orte[1], turm) and orte[2] == "nichts" and nah(orte[3], knall) and nah(orte[4], schuetze) and (turm - schuetze).Magnitude > 5 and (knall - schuetze).Magnitude > 1,
+			#orte .. " Meldungen: " .. tostring(orte[1]) .. " | " .. tostring(orte[2]) .. " | " .. tostring(orte[3]) .. " | " .. tostring(orte[4]) .. " (Turm " .. tostring(turm) .. ", Schütze " .. tostring(schuetze) .. ")")
+		-- Sprenggeschoss: Die Kugel trifft, die Sprengwirkung desselben Treffers erledigt ihn → gilt als gezielt (Blick auf den Schützen)
+		k.hp = 1
+		local vorBlick = blicke
+		Kampf.explosion(k.wurzel.Position + M.Vector3.new(0.4, 0, 0), 20, 50, c, nil, k)
+		M.lauf(0.05)
+		lausch:Disconnect()
+		pruefe("Sprenggeschoss: Erledigt die Sprengwirkung des eigenen Volltreffers den Gegner, schaut dessen Kamera auf den Schützen", not k.lebt and blicke == vorBlick + 1,
+			"lebt " .. tostring(k.lebt) .. ", Blick-Meldungen " .. (blicke - vorBlick))
+		Kampf.aufstellen(k, k.totPos or M.Vector3.new(0, 3, 0))
+		k.schutzBis = 0
+		mit(c, {})
+	end
+	-- Bot: Der Gegner, dem er nachlief, fällt, während der Bot einen anderen im Blick hat → vergessen (auch der Weg zu seiner letzten Stelle)
+	do
+		mit(a, {})
+		mit(b, {})
+		mit(c, {})
+		local ki: any = a.ki
+		-- Die Prüfung stellt selbst her, wen der Bot sieht: Die anderen Bots stehen so lange außer Sichtweite (160 Studs). Sie bleiben am
+		-- Leben – sonst wäre die Klassik-Runde zu Ende. Spieler lassen sich nicht wegstellen (der Schummel-Schutz hielte sie für zu schnell):
+		-- Sie gelten in Teil b für einen Augenblick als gefallen.
+		local geparkt: { { f: any, ort: any } } = {}
+		local function parken(f: any)
+			if f.bot and f.lebt and f.wurzel then
+				table.insert(geparkt, { f = f, ort = f.wurzel.Position })
+				f.wurzel.Position = f.wurzel.Position + M.Vector3.new(2000, 0, 0)
+			end
+		end
+		for _, f in Kampf.liste do
+			if f ~= a and f ~= b and f ~= c then parken(f) end
+		end
+		-- a) Bot sieht c, hatte b verloren; b fällt
+		local frei = a.wurzel.Position
+		for _, v in { M.Vector3.new(6, 0, 0), M.Vector3.new(-6, 0, 0), M.Vector3.new(0, 0, 6), M.Vector3.new(0, 0, -6) } do
+			if not M.blockiert(frei.X + v.X, frei.Z + v.Z) and Kampf.sicht(frei + M.Vector3.new(0, 1.2, 0), frei + v + M.Vector3.new(0, 1.2, 0)) then
+				mit(c, {}, frei + v)
+				break
+			end
+		end
+		ki.ziel, ki.blickWer, ki.blickWeg, ki.nachBis = nil, b, M.jetzt(), nil
+		b.lebt = false
+		a.stunBis = 0
+		local feind = Kampf.feind(a, c)
+		M.lauf(0.25)
+		local siehtC, vergessen = ki.ziel == c, ki.blickWer == nil
+		-- b) Bot sieht niemanden, sein Wegpunkt ist die letzte Stelle des Gefallenen
+		a.stunBis = M.jetzt() + 999
+		local fern = M.Vector3.new(frei.X, frei.Y, frei.Z)
+		parken(c)
+		local spielerAus: { any } = {}
+		for _, f in Kampf.liste do
+			if not f.bot and f.lebt then
+				table.insert(spielerAus, f)
+				f.lebt = false
+			end
+		end
+		-- jetzt ist niemand mehr zu sehen
+		ki.ziel, ki.blickWer, ki.blickWeg, ki.nachBis = nil, b, M.jetzt(), nil
+		ki.zuletzt = fern + M.Vector3.new(30, 0, 0)
+		ki.wp, ki.wpBis = ki.zuletzt, M.jetzt() + 7
+		local alt = ki.wp
+		a.stunBis = 0
+		M.lauf(0.25)
+		a.stunBis = M.jetzt() + 999
+		local wegNeu = ki.wp ~= alt and ki.zuletzt == nil
+		local niemand = ki.ziel == nil
+		b.lebt = true
+		for _, f in spielerAus do f.lebt = true end
+		for _, g in geparkt do
+			if g.f.wurzel then g.f.wurzel.Position = g.ort end
+		end
+		pruefe("Bot: Fällt der Gegner, dem er nachlief, vergisst er ihn – auch mit anderem Gegner im Blick, und er läuft nicht mehr zu dessen letzter Stelle",
+			feind and siehtC and vergessen and niemand and wegNeu,
+			"Feind " .. tostring(feind) .. ", sieht c " .. tostring(siehtC) .. ", vergessen " .. tostring(vergessen) .. ", danach niemand im Blick " .. tostring(niemand) .. ", neuer Wegpunkt " .. tostring(wegNeu))
+		mit(a, {})
 		mit(b, {})
 		mit(c, {})
 	end

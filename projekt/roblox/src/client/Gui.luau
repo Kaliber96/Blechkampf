@@ -218,9 +218,9 @@ end
 function G.tot()
 	-- zerstört: kein rotes Pulsieren mehr; die Anzeige rechnet beim nächsten Leben neu
 	knapp(false)
-	lebenHp = -1
 	local s = G.stand
 	if not s or s.phase ~= "spiel" or (s.modus == "kl" and s.klPhase ~= "kampf") then
+		lebenHp = -1
 		-- Match oder Runde vorbei, während man zerstört war: Der Hinweis bliebe sonst mit stehendem Countdown im Bild
 		if totGezeigt then
 			totGezeigt = false
@@ -228,8 +228,11 @@ function G.tot()
 		end
 		return
 	end
-	if os.clock() - G.figurZeit > 12 then return end
-	G.leben(0, 1)
+	if os.clock() - G.figurZeit > 12 then
+		lebenHp = -1
+		return
+	end
+	G.leben(0, 1) -- läuft jedes Bild, setzt die Anzeige aber nur beim ersten Mal (danach ist der Stand schon „0 von 1“)
 	totGezeigt = true
 	-- Gehört die letzte Abschuss-Meldung zu diesem Tod? (Sie kommt im selben Augenblick wie das Verschwinden der Figur, höchstens ein paar Bilder davor.)
 	-- Sonst – z. B. gerade erst beigetreten – der allgemeine Hinweis. Die Regel hängt an figurZeit, das sich bis zur neuen Figur nicht ändert: kein Umkippen.

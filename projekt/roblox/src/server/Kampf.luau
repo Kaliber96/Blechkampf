@@ -287,10 +287,11 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	opfer.totSeit = os.clock()
 	local pos = if opfer.wurzel then opfer.wurzel.Position else Vector3.zero
 	opfer.totPos = pos
-	-- Vorlage: Wer das Opfer in den letzten 6 s getroffen hat und es nicht selbst erledigt, bekommt eine Meldung (kein Punkt, keine Coins)
+	-- Vorlage: Wer das Opfer in den letzten 6 s getroffen hat und es nicht selbst erledigt, bekommt eine Meldung (kein Punkt, keine Coins).
+	-- Nur wenn es wirklich ein anderer erledigt hat – nicht bei Absturz oder verschwundener Figur (dann gibt es keinen Täter).
 	local helfer = opfer.helfer
 	opfer.helfer = nil
-	if helfer then
+	if helfer and taeter then
 		for h, wann in helfer do
 			if h ~= taeter and h.spieler and h.spieler.Parent and opfer.totSeit - wann < 6 and K.feind(h, opfer) then
 				Effekt:FireClient(h.spieler, "vorlage", { opfer = opfer.name })
@@ -330,7 +331,8 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	-- Blick auf den Gegner: Die Kamera des Zerstörten schaut kurz dorthin, von wo der Treffer kam. Das geht nur an das Opfer selbst
 	-- und nur bei einem gezielten Treffer (Kugel, Volltreffer, Hieb). Bei Turm, Mine, Brandfeld, Gift oder Granate steht der Gegner,
-	-- dem der Abschuss angerechnet wird, irgendwo – dort gäbe es nichts zu sehen, und sein Ort geht niemanden etwas an.
+	-- dem der Abschuss angerechnet wird, irgendwo – dort gäbe es nichts zu sehen, und sein Ort geht niemanden etwas an
+	-- (auch der Richtungsstrich beim Treffer zeigt dann auf Turm, Mine oder Feuer, siehe „quelle“ in K.schaden).
 	if direkt and opfer.spieler and taeter and taeter ~= opfer and taeter.wurzel then
 		Effekt:FireClient(opfer.spieler, "blick", { ort = pos, von = taeter.wurzel.Position, sek = K.wiederSek() })
 	end
@@ -343,9 +345,12 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	K.beiTod(opfer, taeter)
 end
 
--- o (alles freiwillig): fx = Treffer einer Kugel (löst Gift, Frost, Rückstoß, Lähmung aus), salve = Nummer des Schusses (ein Schild
+-- o (alles freiwillig): fx = gezielter Treffer einer Kugel oder Volltreffer einer Explosivwaffe (löst die Fähigkeiten des Schützen aus:
+-- Gift, Frost, Rückstoß, Lähmung – heute hat nur der Blaster in Klassik solche Fähigkeiten), salve = Nummer des Schusses (ein Schild
 -- hält alle Kugeln desselben Schusses ab), neben = Folgeschaden (Stacheln, Gift – kein Ausweichen, kein Schild, keine Stacheln zurück),
--- fest = kein Ausweichen (Kettenblitz)
+-- fest = kein Ausweichen (Kettenblitz), nah = Hieb eines Zombies, gezielt = Sprengwirkung des eigenen Volltreffers (zählt für den Blick
+-- nach dem Abschuss als gezielt, löst aber keine Fähigkeiten ein zweites Mal aus), quelle = Ort, von dem der Schaden kommt, wenn das
+-- nicht der Schütze selbst ist (Turm, Mine, Feuer; false = keine Richtung) – der Getroffene erfährt dann nur diesen Ort
 function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vector3?, o: any?)
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
 	if os.clock() < ziel.schutzBis then
@@ -430,7 +435,15 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 			if von.hum then von.hum.Health = von.hp end
 		end
 	end
-	if ziel.spieler then Effekt:FireClient(ziel.spieler, "schaden", { von = von and von.wurzel and von.wurzel.Position, dmg = betrag }) end
+	if ziel.spieler then
+		local woher: Vector3? = nil
+		if opt.quelle ~= nil then
+			woher = opt.quelle or nil
+		elseif von and von.wurzel then
+			woher = von.wurzel.Position
+		end
+		Effekt:FireClient(ziel.spieler, "schaden", { von = woher, dmg = betrag })
+	end
 	if vp and opt.fx and von ~= ziel and ziel.hp > 0 then
 		if vp.poison > 0 then ziel.gift = { bis = jetzt + 3, d = vp.poison, von = von, ab = jetzt + 0.5 } end
 		if vp.slow > 0 then
@@ -453,7 +466,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	end
 	if ziel.hp <= 0 then
 		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (D.ZOMBIE[ziel.art or 1].pts or 0) end
-		K.tot(ziel, von, kopf, o ~= nil and (o.fx == true or o.nah == true))
+		K.tot(ziel, von, kopf, o ~= nil and (o.fx == true or o.nah == true or o.gezielt == true))
 		if von and von.lebt and K.modus == "gg" and not ziel.zombie then
 			von.ggStufe += 1
 			if von.ggStufe > #K.ggFolge then
@@ -486,7 +499,7 @@ end
 local function nachTreffer(k: any, ziel: any, pos: Vector3, mal: number)
 	local p: any = k.werte.p
 	if not p then return end
-	if p.explode > 0 then K.explosion(pos, p.explode / D.MASS, k.werte.dmg * mal * (if ziel then 0.55 else 0.7), k) end
+	if p.explode > 0 then K.explosion(pos, p.explode / D.MASS, k.werte.dmg * mal * (if ziel then 0.55 else 0.7), k, nil, ziel) end
 	if ziel and p.chain > 0 then kette(k, ziel, k.werte.dmg * mal * 0.4) end
 end
 
@@ -500,7 +513,9 @@ end
 
 -- Explosion: voller Schaden in der Mitte, am Rand 25 %; Wände schützen
 -- direkt: wen der Schuss selbst getroffen hat (Volltreffer) – für ihn gilt die Explosion als gezielter Treffer
-function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, direkt: any?)
+-- gezielt: wen die Kugel davor schon getroffen hat (Sprenggeschosse) – gezielt für den Blick, aber ohne die Fähigkeiten noch einmal auszulösen
+-- fremd: Die Explosion kommt nicht vom Schützen her (Mine, Granate) – der Richtungsstrich zeigt auf die Explosion, nicht auf den Besitzer
+function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, direkt: any?, gezielt: any?, fremd: boolean?)
 	Effekt:FireAllClients("explosion", { pos = pos, r = radius })
 	K.beiExplosion(pos, radius, schaden, von)
 	local nurKarte = Karten.strahlKarte()
@@ -514,7 +529,8 @@ function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, di
 					z.hp = math.max(1, z.hp - schaden * f * 0.5)
 					if z.hum then z.hum.Health = z.hp end
 				else
-					K.schaden(z, schaden * f * z.werte.ruestung, von, false, z.wurzel.Position, if z == direkt then { fx = true } else nil)
+					K.schaden(z, schaden * f * z.werte.ruestung, von, false, z.wurzel.Position,
+						if z == direkt then { fx = true } elseif z == gezielt then { gezielt = true } elseif fremd then { quelle = pos } else nil)
 				end
 			end
 		end
@@ -839,6 +855,9 @@ local function botDenken(k: any)
 	end
 	local ki = k.ki
 	local ziel, abstand = naechsterFeind(k, true)
+	-- Der Gegner, dem der Bot zuletzt nachlief, ist gefallen, während der Bot einen anderen im Blick hatte: vergessen. Sonst liefe der Bot
+	-- geradewegs auf sein nächstes Leben zu, wenn der gleich wieder auftaucht (Blitz: nach 1,1 s).
+	if ziel and ki.blickWer and not ki.blickWer.lebt then ki.blickWer, ki.blickWeg, ki.nachBis = nil, nil, nil end
 	if ziel then
 		if ki.ziel ~= ziel then
 			ki.ziel = ziel
@@ -895,11 +914,16 @@ local function botDenken(k: any)
 		if ki.ziel and ki.ziel.lebt then
 			ki.blickWeg, ki.blickWer = jetzt, ki.ziel
 		elseif ki.ziel then
-			ki.zuletzt, ki.blickWer, ki.nachBis = nil, nil, nil -- gefallen: auch nicht mehr zu seiner letzten Stelle laufen
+			-- gefallen: auch nicht mehr zu seiner letzten Stelle laufen (der Wegpunkt dorthin wird gleich neu gewählt)
+			if ki.wp == ki.zuletzt then ki.wp = nil end
+			ki.zuletzt, ki.blickWer, ki.nachBis = nil, nil, nil
 		end
 		ki.ziel = nil
 		-- Fiel er erst, nachdem die Sicht abgerissen war (durch jemand anderen), gilt dasselbe – auch für sein nächstes Leben
-		if ki.blickWer and not ki.blickWer.lebt then ki.zuletzt, ki.blickWer, ki.blickWeg, ki.nachBis = nil, nil, nil, nil end
+		if ki.blickWer and not ki.blickWer.lebt then
+			if ki.wp == ki.zuletzt then ki.wp = nil end
+			ki.zuletzt, ki.blickWer, ki.blickWeg, ki.nachBis = nil, nil, nil, nil
+		end
 		local plan: any = K.botPlan(k)
 		if plan and plan.ziel then
 			-- Raketenkrieg: Bauwerk oder Kern des Gegners in Schussweite – hinsehen und feuern, ein wenig seitwärts laufen
@@ -1071,7 +1095,7 @@ local function minenPruefen()
 			if los then
 				if m.teil then m.teil:Destroy() end
 				table.remove(K.minen, i)
-				K.explosion(m.pos + Vector3.new(0, 1, 0), 90 / D.MASS, 38, m.von)
+				K.explosion(m.pos + Vector3.new(0, 1, 0), 90 / D.MASS, 38, m.von, nil, nil, true)
 			end
 		end
 	end
@@ -1094,7 +1118,7 @@ local function granate(k: any, n: number)
 	local ziel = best.wurzel.Position + Vector3.new((math.random() - 0.5) * 140 / D.MASS, 0, (math.random() - 0.5) * 140 / D.MASS)
 	Effekt:FireAllClients("granate", { von = k.wurzel.Position, nach = ziel, sek = 1 })
 	task.delay(1, function()
-		if K.laeuft and K.modus == "kl" then K.explosion(ziel, 105 / D.MASS, 32, k) end
+		if K.laeuft and K.modus == "kl" then K.explosion(ziel, 105 / D.MASS, 32, k, nil, nil, true) end
 	end)
 end
 
@@ -1129,7 +1153,7 @@ local function pflege(k: any)
 		elseif jetzt >= g.ab then
 			-- Säure: alle 0,5 s die Hälfte der Giftstärke
 			g.ab += 0.5
-			K.schaden(k, g.d * 0.5, g.von, false, nil, { neben = true })
+			K.schaden(k, g.d * 0.5, g.von, false, nil, { neben = true, quelle = false })
 		end
 	end
 end

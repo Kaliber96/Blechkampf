@@ -409,7 +409,7 @@ local function geschuetz(s: any, b: any)
 	if not eigner then return end
 	local pos = best.wurzel.Position
 	Effekt:FireAllClients("spur", { von = oben, nach = { pos }, wi = 1 })
-	Kampf.schaden(best, RD.TURM_SCHADEN * best.werte.ruestung, eigner, false, pos)
+	Kampf.schaden(best, RD.TURM_SCHADEN * best.werte.ruestung, eigner, false, pos, { quelle = oben }) -- Richtung: zum Turm, nicht zu seinem Besitzer
 end
 
 local function abwehr(s: any, b: any)
@@ -1111,7 +1111,7 @@ function RK.schritt(dt: number)
 			if quelle then
 				for _, p in table.clone(Kampf.liste) do
 					if p.lebt and p.wurzel and not p.zombie and p.team ~= z.von and p.wurzel.Position.Y < 3.2 + 120 * E and flach(p.wurzel.Position, z.pos) < z.r + 22 * E then
-						Kampf.schaden(p, RD.FEUER.p * k, quelle, false, nil, { neben = true })
+						Kampf.schaden(p, RD.FEUER.p * k, quelle, false, nil, { neben = true, quelle = z.pos })
 					end
 				end
 			end

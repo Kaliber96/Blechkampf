@@ -287,6 +287,13 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Kreises verworfen (das Einrasten aufs Feld machte sie sonst gleich wieder ungültig), und die Bots bleiben am Punkt 1 bis 3 s stehen. Rache gilt nur im selben Match und wird im Blitz nicht
   von Kopfgeld oder Serie verbraucht. Ein unhörbarer Einschlag am Rand der Hörweite verbraucht den Takt nicht mehr.
   Nicht geändert: Der einzeilige Hinweis nach dem Abschuss kann auf sehr schmalen Handys über den Rand reichen (nur Klassik mit langem Namen und Kopfschuss; Frage 22 in `ANSEHEN.md`).
+- **Fünfte unabhängige Durchsicht (20.12., Vorlage, wenig Leben, Blick, Bots):** kein schwerer Fund, zwei mittlere, sieben kleine – sieben behoben:
+  „VORLAGE“ kam auch, wenn der Gegner ohne fremdes Zutun fiel (Absturz, Figur weg) – jetzt nur, wenn ihn wirklich ein anderer erledigt. Der Richtungsstrich beim Treffer verriet bei Turm,
+  Mine, Granate, Brandfeld und Gift, wo der Besitzer steht: Jetzt zeigt er auf Turm, Explosion oder Feuer, bei Gift auf nichts (`quelle` in `K.schaden`, `fremd` in `K.explosion`).
+  Sprenggeschosse in Klassik: Erledigt die Sprengwirkung des eigenen Volltreffers den Gegner, schaut dessen Kamera jetzt auf den Schützen (`gezielt`, löst keine Fähigkeit doppelt aus).
+  Bots vergessen einen gefallenen Gegner auch dann, wenn sie gerade einen anderen im Blick haben, und laufen nicht mehr zu seiner letzten Stelle. Die Lebensanzeige rechnet nicht mehr in
+  jedem Bild neu, solange man zerstört ist. Kommentare zu `fx` und `nah` berichtigt. Nicht geändert: Wer nur den Treffer landet, der den Phönix auslöst, bekommt keine Vorlage; ist der
+  Besitzer eines Turms gegangen, zählt dessen Treffer für einen Teamkollegen; Funkturm-Bots würfeln auf langem Anmarsch alle 12 s einen neuen Punkt im selben Ring (kleiner Schlenker).
 - **Vorlage (20.12.):** Der Server merkt sich je Kämpfer, welcher Spieler ihn wann zuletzt getroffen hat (`helfer`, wird beim Aufstellen und beim Tod geleert). Fällt er durch jemand anderen,
   bekommt jeder Spieler mit einem Treffer in den letzten 6 s die Meldung `vorlage`: „VORLAGE – <Name> zerstört“ im Banner und ein leiser Ton. Keine Punkte, keine Coins, nicht bei Zombies.
 - **Wenig Leben (20.12.):** Bei einem Viertel der Lebenspunkte oder weniger pulsiert das ganze Bild leicht rot (`knappBild` in `Gui.luau`, Durchsicht 0,93 ↔ 0,84 im Takt von 0,55 s),
