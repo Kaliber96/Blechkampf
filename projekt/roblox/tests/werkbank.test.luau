@@ -118,6 +118,144 @@ do
 		faelle .. " Fälle auf 3 Karten, nicht angekommen: " .. nichtDa .. (if erster ~= "" then " – " .. erster else ""))
 end
 
+-- 3) Lücke von einem Feld (1,5 Studs) zwischen zwei gesperrten Feldern, der Weg biegt dort ab: Der Bot steht im gesperrten Feld daneben
+--    (dort darf er stehen – gesperrt ist mit Luft) und muss durch die Lücke weiter. Vor dem 20.12. lief er von dort nur zur Mitte des freien
+--    Felds, schoss bei jedem Denkschritt darüber hinaus ins gesperrte Feld gegenüber und pendelte für immer (Raketenfeld bei 176/42, 5 von 240 Läufen).
+do
+	local faelle, haengt, erster, kandidaten = 0, 0, "", 0
+	for _, name in { "Raketenfeld", "Großstadt", "Neon-Distrikt", "Lavagrube" } do
+		if name == "Raketenfeld" then
+			Karten.bauen(1, D.RAKETENKARTE)
+			Kampf.modus = "dm"
+			Kampf.laeuft = true
+		else
+			karteBauen(name)
+		end
+		local n = Karten.netz
+		local function zu(ix: number, iz: number): boolean
+			return ix < 0 or iz < 0 or ix >= n.nx or iz >= n.nz or n.zu[iz * n.nx + ix + 1] == true
+		end
+		local function mitte(ix: number, iz: number): Vector3
+			return M.Vector3.new((ix + 0.5) * 1.5 - n.w / 2, 3.2, (iz + 0.5) * 1.5 - n.h / 2)
+		end
+		-- freie Felder, deren beide Nachbarn in einer Richtung gesperrt sind, die beiden anderen frei (der Weg biegt ab)
+		local liste = {}
+		for iz = 1, n.nz - 2 do
+			for ix = 1, n.nx - 2 do
+				if not zu(ix, iz) then
+					for _, a in { { 1, 0 }, { 0, 1 } } do
+						if zu(ix - a[1], iz - a[2]) and zu(ix + a[1], iz + a[2]) and not zu(ix - a[2], iz - a[1]) and not zu(ix + a[2], iz + a[1]) then
+							for _, sg in { -1, 1 } do
+								local frei = mitte(ix, iz)
+								local st = mitte(ix + sg * a[1], iz + sg * a[2])
+								st = st + (frei - st) * 0.25
+								local gegen = mitte(ix - sg * a[1], iz - sg * a[2])
+								-- nur, wo ein Roboter auf beiden Seiten wirklich stehen kann (gesperrt nur wegen der Luft am Rand)
+								if Karten.frei(st.X, st.Z, 1.35) and Karten.frei(gegen.X, gegen.Z, 1.35) then
+									table.insert(liste, { st = st, frei = frei, quer = M.Vector3.new(a[2], 0, a[1]) })
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		kandidaten += #liste
+		-- höchstens 8 je Karte, über die ganze Liste verteilt
+		local auswahl = {}
+		local schritt = math.max(1, math.floor(#liste / 8))
+		for i = 1, #liste, schritt do
+			table.insert(auswahl, liste[i])
+		end
+		if name == "Raketenfeld" then
+			-- die Stelle aus dem Ablauf-Test: schräge Engstelle zwischen zwei Mauerenden, Ziel im Norden – von beiden Seiten der Lücke
+			table.insert(auswahl, { st = M.Vector3.new(176.45, 3.2, 41.35), ziel = M.Vector3.new(176, 3.2, 101) })
+			table.insert(auswahl, { st = M.Vector3.new(176.48, 3.2, 43.38), ziel = M.Vector3.new(176, 3.2, 101) })
+		end
+		for _, c in auswahl do
+			-- Ziel: quer zur Lücke weiter (dort biegt der Weg ab), 25 bis 60 Studs weit, erreichbar
+			local ziel = c.ziel
+			for _, s in { 1, -1 } do
+				for weit = 25, 60, 5 do
+					local z = if c.quer then c.frei + c.quer * (s * weit) else c.st
+					if not ziel and Karten.frei(z.X, z.Z, 2) then ziel = z end
+				end
+			end
+			if ziel then
+				faelle += 1
+				local k = Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 2 })
+				k.ups = {}
+				Kampf.aufstellen(k, c.st)
+				local zielFest: Vector3 = ziel
+				Kampf.botPlan = function() return { wp = zielFest } end
+				local von = k.wurzel.Position
+				local weit = 0
+				for _ = 1, 50 do
+					M.lauf(0.12)
+					weit = math.max(weit, M.Vector3.new(k.wurzel.Position.X - von.X, 0, k.wurzel.Position.Z - von.Z).Magnitude)
+				end
+				if weit < 4 then
+					haengt += 1
+					if erster == "" then erster = string.format("%s bei %.1f/%.1f, Ziel %.0f/%.0f: in 6 s höchstens %.1f Studs vom Start", name, von.X, von.Z, ziel.X, ziel.Z, weit) end
+				end
+				aufraeumen()
+			end
+		end
+	end
+	pruefe("Bot im gesperrten Feld neben einer Lücke von einem Feld: kommt durch die Lücke weiter, statt davor zu pendeln", faelle >= 12 and haengt == 0,
+		faelle .. " Fälle auf 4 Karten (" .. kandidaten .. " Lücken gefunden, dazu die Stelle 176/42 im Raketenfeld), hängt: " .. haengt .. (if erster ~= "" then " – " .. erster else ""))
+end
+
+-- 4) Läufer ohne Fühler (geht nur dem Wegenetz nach, wie der Spieler im Ablauf-Test), Start in einem gesperrten Feld am Mauerrand (dort darf
+--    man stehen): Er kommt an und läuft unterwegs kaum gegen Mauern. Die erste Fassung von Runde 22 schaute aus gesperrten Feldern zu weit voraus:
+--    598 von 600 angekommen, rund 1.200 Anstöße (vorher und jetzt: 0 bis 2; die Prüfung nimmt die Hälfte der Wege) – im Ablauf-Test schlug davon der Schummel-Schutz an.
+do
+	local laeufe, da, anstoesse, schritte, schlecht = 0, 0, 0, 0, {}
+	for i = 1, #D.KARTEN do
+		Karten.bauen(i)
+		local n = Karten.netz
+		local starts = {}
+		for _ = 1, 4000 do
+			local ix, iz = math.random(1, n.nx - 2), math.random(1, n.nz - 2)
+			if n.zu[iz * n.nx + ix + 1] then
+				local x, z = (ix + 0.5) * 1.5 - n.w / 2 + (math.random() - 0.5) * 1.4, (iz + 0.5) * 1.5 - n.h / 2 + (math.random() - 0.5) * 1.4
+				if Karten.frei(x, z, 1.35) then table.insert(starts, M.Vector3.new(x, 3.2, z)) end
+			end
+			if #starts >= 15 then break end
+		end
+		for _, a in starts do
+			local b = Karten.startpunkt()
+			local punkt, laenge = Karten.wegpunkt(Karten.feld(b), a)
+			if punkt then
+				laeufe += 1
+				local pos = a
+				local zeit, grenze = 0, math.max(laenge, (b - a).Magnitude) / 17 * 1.6 + 4
+				local an = false
+				while zeit < grenze do
+					if M.Vector3.new(b.X - pos.X, 0, b.Z - pos.Z).Magnitude < 3 then
+						an = true
+						break
+					end
+					local ziel = if Karten.geradeFrei(pos, b) then b else (Karten.wegpunkt(Karten.feld(b), pos))
+					if not ziel then break end
+					local r = M.Vector3.new(ziel.X - pos.X, 0, ziel.Z - pos.Z)
+					if r.Magnitude > 0.01 then
+						r = r.Unit * (17 * 0.05)
+						local neu = M.schritt(pos, r.X, r.Z, false)
+						schritte += 1
+						if (M.Vector3.new(neu.X - pos.X, 0, neu.Z - pos.Z)).Magnitude < 0.85 * 0.9 then anstoesse += 1 end
+						pos = neu
+					end
+					zeit += 0.05
+				end
+				if an then da += 1 elseif #schlecht < 3 then table.insert(schlecht, D.KARTEN[i].n .. string.format(" (von %.1f/%.1f nach %.1f/%.1f, steckt bei %.1f/%.1f)", a.X, a.Z, b.X, b.Z, pos.X, pos.Z)) end
+			end
+		end
+	end
+	pruefe("Läufer aus einem gesperrten Feld am Mauerrand: kommt auf allen 20 Karten an und stößt kaum an (höchstens 10 Anstöße)", laeufe >= 200 and da == laeufe and anstoesse <= 10,
+		string.format("%d von %d angekommen, %d Anstöße in %d Schritten", da, laeufe, anstoesse, schritte) .. (if #schlecht > 0 then ": " .. table.concat(schlecht, ", ") else ""))
+end
+
 if #M.fehler > 0 then
 	schlecht += 1
 	print("  ✗ Laufzeitfehler: " .. tostring(M.fehler[1]))

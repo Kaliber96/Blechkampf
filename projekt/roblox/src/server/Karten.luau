@@ -348,29 +348,31 @@ local function feldMitte(n: any, nr: number): Vector3
 end
 
 -- Ist die gerade Linie zwischen zwei Punkten für einen Läufer frei? Genau gerechnet: Die Linie darf kein Hindernis (mit Rand) schneiden
--- und nicht aus der Karte führen.
-function K.geradeFrei(a: Vector3, b: Vector3): boolean
+-- und nicht aus der Karte führen. schrumpf: so viel weniger Rand (die Luft um den Roboter) – mit RAND - 1.35 zählt nur noch die Körperbreite.
+function K.geradeFrei(a: Vector3, b: Vector3, schrumpf: number?): boolean
 	local n = K.netz
 	if not n then return true end
-	local gx, gz = n.w / 2 - RAND, n.h / 2 - RAND
+	local s = schrumpf or 0
+	local gx, gz = n.w / 2 - RAND + s, n.h / 2 - RAND + s
 	if math.abs(b.X) > gx or math.abs(b.Z) > gz then return false end
 	local ax, az = a.X, a.Z
 	local dx, dz = b.X - ax, b.Z - az
 	for _, h in n.hind :: { { number } } do
 		local t0, t1 = 0, 1
 		local ok = true
+		local h1, h2, h3, h4 = h[1] + s, h[2] - s, h[3] + s, h[4] - s
 		if math.abs(dx) < 1e-9 then
-			if ax <= h[1] or ax >= h[2] then ok = false end
+			if ax <= h1 or ax >= h2 then ok = false end
 		else
-			local ta, tb = (h[1] - ax) / dx, (h[2] - ax) / dx
+			local ta, tb = (h1 - ax) / dx, (h2 - ax) / dx
 			if ta > tb then ta, tb = tb, ta end
 			t0, t1 = math.max(t0, ta), math.min(t1, tb)
 		end
 		if ok then
 			if math.abs(dz) < 1e-9 then
-				if az <= h[3] or az >= h[4] then ok = false end
+				if az <= h3 or az >= h4 then ok = false end
 			else
-				local ta, tb = (h[3] - az) / dz, (h[4] - az) / dz
+				local ta, tb = (h3 - az) / dz, (h4 - az) / dz
 				if ta > tb then ta, tb = tb, ta end
 				t0, t1 = math.max(t0, ta), math.min(t1, tb)
 			end
@@ -517,6 +519,12 @@ function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
 	local nx, nz, d = n.nx, n.nz, f.d
 	local laenge = d[c] * ZELLE
 	local best = if n.zu[math.clamp(math.floor((von.Z + n.h / 2) / ZELLE), 0, nz - 1) * nx + math.clamp(math.floor((von.X + n.w / 2) / ZELLE), 0, nx - 1) + 1] then feldMitte(n, c) else nil
+	-- Steht der Läufer in einem gesperrten Feld (am Rand eines Hindernisses – dort darf er stehen, gesperrt ist mit Luft), schaut er vom freien
+	-- Feld daneben aus weiter: Von seinem eigenen Ort aus schneidet jede Linie den Rand, in dem er steht. Er bekam nur die Mitte des freien Felds
+	-- als Ziel, lief bei jedem Denkschritt (2 Studs) darüber hinaus ins gesperrte Feld gegenüber und pendelte für immer (Raketenfeld bei 176/42).
+	-- Ein Punkt weiter vorn gilt aber nur, wenn auch die Linie von seinem eigenen Ort aus mit Körperbreite frei ist – sonst lief er
+	-- an Mauerecken entlang (ohne diese Bedingung 1.200 Anstöße statt 2 an der Werkbank).
+	local blick = if best and Vector3.new(best.X - von.X, 0, best.Z - von.Z).Magnitude < 2.5 then best else nil
 	for _ = 1, 28 do
 		local dc = d[c]
 		if dc == 0 then break end
@@ -529,7 +537,8 @@ function K.wegpunkt(f: any, von: Vector3): (Vector3?, number)
 		if nxt == c then break end
 		c = nxt
 		local m = feldMitte(n, c)
-		if best == nil or K.geradeFrei(von, m) then best = m else break end
+		local frei = if blick then K.geradeFrei(blick, m) and K.geradeFrei(von, m, RAND - 1.35) else K.geradeFrei(von, m)
+		if best == nil or frei then best = m else break end
 	end
 	return best or feldMitte(n, c), laenge
 end

@@ -304,12 +304,13 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   oder Granate trifft, sieht die Schadenszahl am Ort des Getroffenen auch durch Wände (schon vorher so).
 - **Siebte unabhängige Durchsicht (20.12., Runden 19–20, zwei Prüfer mit je einem Gegenprüfer):** Server ohne Fund. Ein kleiner Fund in den Prüfungen:
   Die Prüfung zur Klassik-Uhr schickte am Ende statt des echten Stands den zuletzt gestellten noch einmal – behoben, die Prüfung kontrolliert das jetzt selbst.
-- **Bekannt, nicht behoben (20.12.): Bot pendelt im Raketenfeld bei 176/42.** In 5 von rund 240 Ablauf-Läufen bleibt ein Bot dort hängen (nachzuspielen mit
-  `FEST_SPUR=1 SAAT=20204 sh tests/spiel.sh`, Stand von Runde 20): Er steht in der 1,5 Studs schmalen Lücke zwischen zwei Mauerenden
-  (x 178–195/z 37–40 und x 172–175/z 45–60). Gemessen: Mit Rand gesperrt sind x 176,5–196,9/z 35,1–41,4 und x 170,2–176,6/z 42,9–61,7; der Bot steht
-  bei x 176,47 (0,03 Studs neben dem Rand der südlichen Mauer). Der Weg (`Karten.wegpunkt`) zeigt mal zur Feldmitte 176,5/42,5, mal nach Osten (179,5/42,5,
-  /59, /72,5), die Laufrichtung springt aber nur zwischen Nord und Süd. Ursache offen (vermutlich in der Lenkung `steuern`, nicht im Weg). An der Werkbank
-  (gleicher Startpunkt, mit und ohne Bauwerke) läuft der Bot durch – dort nicht nachstellbar.
+- **Bot pendelte in schmalen Lücken (20.12., behoben):** Im Raketenfeld bei 176/42 blieb in 5 von rund 240 Ablauf-Läufen ein Bot hängen. Ursache im Weg
+  (`Karten.wegpunkt`): Er stand in einem gesperrten Feld am Rand einer Mauer (dort darf er stehen – gesperrt ist mit Luft). Von dort schnitt jede Linie den Rand,
+  in dem er stand, also bekam er nur die Mitte des freien Felds daneben als Ziel, gut 1 Stud weit. Er läuft aber 2 Studs je Denkschritt, schoss darüber hinaus ins
+  gesperrte Feld gegenüber, und von dort ging es genauso zurück. Jetzt schaut er aus einem gesperrten Feld vom freien Feld daneben aus weiter – ein Punkt weiter
+  vorn gilt aber nur, wenn die Linie von seinem eigenen Ort aus mit Körperbreite frei ist (`K.geradeFrei(a, b, schrumpf)`). Ohne diese Bedingung liefen Läufer
+  an Mauerecken entlang (an der Werkbank 1.075 Anstöße statt 0–2, im Ablauf-Test schlug der Schummel-Schutz an). Werkbank-Prüfung 3 sucht solche Lücken auf vier
+  Karten (26 Stellen plus 176/42): vorher hingen 3 von 28, jetzt 0. Werkbank-Prüfung 4 schickt 300 Läufer aus gesperrten Feldern am Mauerrand los.
 - **Schlussminute (20.12.):** Fällt die Uhr des Matches unter 1:00, steht einmal „NOCH 1 MINUTE“ im Banner (mit Ton); in den letzten 10 Sekunden tickt es einmal je Sekunde und die Uhr
   oben wird rot (`G.schluss` in `Gui.luau`, aufgerufen in `Main.client.luau`). Nicht bei Zombies (keine Uhr). In Klassik zeigt die Uhr oben die Zeit der Runde (bis 20.12. stand dort
   fälschlich „Welle 1“, weil `ohneUhr` auch für Klassik galt); sie wird in den letzten 10 Sekunden der Runde rot, ohne Banner und ohne Ticken.
@@ -321,8 +322,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **Wenig Leben (20.12.):** Bei einem Viertel der Lebenspunkte oder weniger pulsiert das ganze Bild leicht rot (`knappBild` in `Gui.luau`, Durchsicht 0,93 ↔ 0,84 im Takt von 0,55 s),
   bis man wieder mehr hat, zerstört ist oder das Match endet. Kein Ton. Ob die Stärke passt, zeigt nur Roblox (Frage 27 in `ANSEHEN.md`).
 - **Bau-Ton im Raketenkrieg (20.12.):** Steht ein Bauwerk, klingt `rk_bau` – für den Käufer immer, für alle anderen von der Stelle des Bauwerks (bis 150 Studs). Ereignis `rkBau`.
-- **Werkbank (20.12.):** `sh tests/werkbank.sh` stellt einzelne Bots auf eine leere Karte und antwortet in einer Sekunde (der Ablauf-Test braucht Minuten). Zwei Prüfungen: Ziel im Hindernis (kein Zappeln),
-  freies Ziel hinter Hindernissen (kommt an – findet auch den Steh-Fehler vom selben Tag). `tools/pruefen.sh` lässt sie mitlaufen.
+- **Werkbank (20.12.):** `sh tests/werkbank.sh` stellt einzelne Bots auf eine leere Karte und antwortet in einer Sekunde (der Ablauf-Test braucht Minuten). Vier Prüfungen: Ziel im Hindernis (kein Zappeln),
+  freies Ziel hinter Hindernissen (kommt an – findet auch den Steh-Fehler vom selben Tag), Lücke von einem Feld (kein Pendeln), Läufer aus gesperrten Feldern (kommen an, stoßen kaum an; beide seit Runde 22, zusammen rund 25 s). `tools/pruefen.sh` lässt sie mitlaufen.
 - **Nach dem eigenen Abschuss (20.12.):** Statt nur „ZERSTÖRT – gleich geht es weiter“ steht da, wer es war und wann es weitergeht: „ZERSTÖRT von <Name> · Kopfschuss – weiter in 3“ (eine Zeile).
   Die Sekunden kommen vom Server (`Kampf.wiederSek`, dieselbe Zahl steuert das Wiederkommen: 3 s, Blitz 1,1 s, Raketenkrieg 5 s); bei Zombies und in Klassik steht „weiter mit der nächsten Welle/Runde“.
   Endet das Match währenddessen, verschwindet der Hinweis. Prüfzugang: `Gui.totText`.
