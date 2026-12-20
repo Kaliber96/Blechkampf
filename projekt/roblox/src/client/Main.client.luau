@@ -106,6 +106,8 @@ end)
 local letzterTreffer = 0 -- Zeitpunkt der letzten Treffermeldung (Schrot: viele im selben Augenblick)
 local letzterKopf = false -- war in diesem Augenblick schon ein Kopftreffer dabei?
 local einschlagAb = 0 -- frühestens dann klingt der nächste Einschlag in der Nähe
+-- Nach dem eigenen Abschuss schaut die Kamera kurz vom Wrack aus auf den Gegner, der einen erwischt hat (statt gleich über der Karte zu kreisen)
+local totBlick: { ort: Vector3, taeter: Vector3, bis: number }? = nil
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
 		for _, ende in e.nach do
@@ -141,6 +143,8 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
 		if ichOpfer and not e.zombie then
 			Gui.totVon(if ichTaeter or type(e.taeter) ~= "string" then nil else e.taeter, e.kopf == true, tonumber(e.sek), tostring(e.modus))
+			totBlick = if not ichTaeter and typeof(e.pos) == "Vector3" and typeof(e.von) == "Vector3"
+				then { ort = e.pos, taeter = e.von, bis = os.clock() + math.clamp(tonumber(e.sek) or 3, 1, 6) + 0.5 } else nil
 			Waffe.ton("zerstoert", 1, 0.5)
 		elseif e.zombie then
 			Waffe.ton("zombie_tot", 1, 0.3)
@@ -353,6 +357,24 @@ end
 
 -- ---------- Jedes Bild ----------
 local letzteFigur: Model? = nil
+local totParams = RaycastParams.new()
+totParams.FilterType = Enum.RaycastFilterType.Exclude
+local function totKamera(cam: Camera, dt: number, b: { ort: Vector3, taeter: Vector3, bis: number }): boolean
+	local zu = Vector3.new(b.taeter.X - b.ort.X, 0, b.taeter.Z - b.ort.Z)
+	if zu.Magnitude < 2 then return false end -- der Gegner stand auf einem: kein sinnvoller Blick
+	local fuss = b.ort + Vector3.new(0, 2, 0)
+	local wunsch = fuss - zu.Unit * 11 + Vector3.new(0, 6, 0)
+	-- Nicht hinter einer Wand oder unter einer Decke landen: vom Wrack aus zur Kamera tasten und davor bleiben
+	local effekte = workspace:FindFirstChild("Effekte")
+	totParams.FilterDescendantsInstances = if effekte then { effekte } else {}
+	local weg = wunsch - fuss
+	local treffer = workspace:Raycast(fuss, weg, totParams)
+	if treffer then wunsch = fuss + weg.Unit * math.max(0.5, (treffer.Position - fuss).Magnitude - 0.8) end
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.FieldOfView = SICHT
+	cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(wunsch, b.taeter + Vector3.new(0, 1.5, 0)), 1 - math.exp(-dt * 7))
+	return true
+end
 local hinweisAb = 0
 -- Raketenkrieg: Was macht die Taste E hier? (Waffenständer in der Nähe, sonst Heilen am eigenen Kern)
 local function rkHinweis(wurzel: BasePart?): string
@@ -397,6 +419,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	if c and hum then
 		if c ~= letzteFigur then
 			letzteFigur = c
+			totBlick = nil
 			cam.CameraType = Enum.CameraType.Custom
 			cam.CameraSubject = hum
 		end
@@ -484,11 +507,18 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		UIS.MouseIconEnabled = true
 		drehung += dt * 0.12
 		local s = Gui.stand
-		local breite = if s then math.max(s.mitte[1], s.mitte[2]) else 100
-		local radius = breite * 0.55
-		cam.CameraType = Enum.CameraType.Scriptable
-		cam.FieldOfView = SICHT
-		cam.CFrame = CFrame.lookAt(Vector3.new(math.cos(drehung) * radius, breite * 0.42 + 12, math.sin(drehung) * radius), Vector3.new(0, 4, 0))
+		local tb = totBlick
+		if tb and (os.clock() >= tb.bis or not s or s.phase ~= "spiel") then
+			totBlick = nil
+			tb = nil
+		end
+		if not (tb and totKamera(cam, dt, tb)) then
+			local breite = if s then math.max(s.mitte[1], s.mitte[2]) else 100
+			local radius = breite * 0.55
+			cam.CameraType = Enum.CameraType.Scriptable
+			cam.FieldOfView = SICHT
+			cam.CFrame = CFrame.lookAt(Vector3.new(math.cos(drehung) * radius, breite * 0.42 + 12, math.sin(drehung) * radius), Vector3.new(0, 4, 0))
+		end
 	end
 end)
 

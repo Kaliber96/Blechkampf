@@ -316,6 +316,8 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?)
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name,
 		taeterId = taeter and taeter.spieler and taeter.spieler.UserId, opferId = opfer.spieler and opfer.spieler.UserId, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
 		serie = taeter and taeter.serie, kopfgeld = kopfgeld, modus = K.modus, sek = if opfer.zombie then nil else K.wiederSek(),
+		-- von wo der Abschuss kam: Die Kamera des Zerstörten schaut kurz dorthin (nur für Spieler als Opfer nötig)
+		von = if opfer.spieler and taeter and taeter ~= opfer and taeter.wurzel then taeter.wurzel.Position else nil,
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	K.figurWeg(opfer)
 	local op = opfer.werte.p

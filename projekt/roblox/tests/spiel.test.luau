@@ -1102,6 +1102,31 @@ do
 		u("ZERSTÖRT von Rosti · Kopfschuss – weiter in 3") == "DESTROYED by Rosti · headshot – back in 3" and u("ZERSTÖRT – weiter in 1") == "DESTROYED – back in 1" and u("weiter in der nächsten Runde") == "back in the next round"
 			and u("weiter mit der nächsten Welle") == "back with the next wave" and u("gleich geht es weiter") == "back in a moment" and u("ZERSTÖRT – gleich geht es weiter") == "DESTROYED – back in a moment",
 		u("ZERSTÖRT von Rosti · Kopfschuss") .. " | " .. u("weiter in 3") .. " | " .. u("weiter in der nächsten Runde") .. " | " .. u("weiter mit der nächsten Welle"))
+	-- Hinweis nach dem eigenen Abschuss in den übrigen Spielarten (direkt an der Anzeige, ohne Match): Blitz zeigt gleich „1“,
+	-- Zombies und Klassik nennen Welle und Runde, eine alte Meldung (vor mehr als 1,5 s) gilt nicht für diesen Tod
+	do
+		Sprache.setzen("de")
+		local standEcht, figurEcht = Gui.stand, Gui.figurZeit
+		local function zeile(stand: any, wer: string?, sek: number?, alt: boolean?): string
+			Gui.stand = stand
+			Gui.figurZeit = M.jetzt() + (if alt then 5 else 0)
+			Gui.totVon(wer, false, sek, stand.modus)
+			Gui.tot()
+			return Gui.totText.Text
+		end
+		local bz = zeile({ phase = "spiel", modus = "bz" }, "Rosti", 1.1)
+		local zm = zeile({ phase = "spiel", modus = "zm" }, "Läufer", nil)
+		local kl = zeile({ phase = "spiel", modus = "kl", klPhase = "kampf" }, nil, nil)
+		local alt = zeile({ phase = "spiel", modus = "dm" }, "Rosti", 3, true)
+		Gui.stand = { phase = "ende", modus = "dm" }
+		Gui.tot()
+		local weg = Gui.totText.Text
+		Gui.stand, Gui.figurZeit = standEcht, figurEcht
+		pruefe("Nach dem eigenen Abschuss: Blitz zeigt gleich „weiter in 1“, Zombies und Klassik nennen Welle und Runde, eine alte Meldung gilt nicht, am Matchende ist der Hinweis weg",
+			bz == "ZERSTÖRT von Rosti – weiter in 1" and zm == "ZERSTÖRT von Läufer – weiter mit der nächsten Welle" and kl == "ZERSTÖRT – weiter in der nächsten Runde"
+				and alt == "ZERSTÖRT – gleich geht es weiter" and weg == "", bz .. " | " .. zm .. " | " .. kl .. " | " .. alt .. " | '" .. weg .. "'")
+		Sprache.setzen("en")
+	end
 	local luecken = {}
 	for _, w in D.WAFFEN do
 		if deutschIn(u(w.n)) then table.insert(luecken, w.n) end
@@ -1438,7 +1463,15 @@ local function klassik(k: any)
 	pruefe("Sanitäter +30 Leben, Adrenalin 6 s (Stufe 2) schneller", a.hp == 70 and math.abs(a.adrenBis - M.jetzt() - 6) < 0.01 and a.figur:GetAttribute("Feuer") == 1.3, a.hp)
 	-- Letzter Knall
 	mit(b, { dbomb = 1 })
-	mit(c, {}, b.wurzel.Position + M.Vector3.new(2, 0, 0))
+	-- Der Nachbar steht frei daneben – nicht hinter einer Wand, die die Explosion abhält (das hing früher vom Zufall ab, wo b gerade stand)
+	local neben = b.wurzel.Position + M.Vector3.new(2, 0, 0)
+	for _, r in { M.Vector3.new(2, 0, 0), M.Vector3.new(-2, 0, 0), M.Vector3.new(0, 0, 2), M.Vector3.new(0, 0, -2) } do
+		if not workspace:Raycast(b.wurzel.Position + M.Vector3.new(0, 0.5, 0), r, Karten.strahlKarte()) and not M.blockiert(b.wurzel.Position.X + r.X, b.wurzel.Position.Z + r.Z) then
+			neben = b.wurzel.Position + r
+			break
+		end
+	end
+	mit(c, {}, neben)
 	hp = c.hp
 	Kampf.schaden(b, 9999, a, false)
 	pruefe("Letzter Knall: Explosion trifft, wer danebensteht", c.hp < hp - 20, hp - c.hp)
@@ -1881,11 +1914,22 @@ local function raketen(k: any): boolean
 	M.lauf(0.3)
 	pruefe("Waffenständer: Waffe gekauft und in der Hand (auch beim Spieler)", k.wi == st.wi and vorKauf - k.schrott >= 150 - 12 and vorKauf - k.schrott <= 150 and Waffe.wi == st.wi, name .. ", Schrott -" .. (vorKauf - k.schrott) .. ", wi " .. k.wi .. "/" .. tostring(Waffe.wi))
 	local tode = k.t
+	local wrackOrt, feindOrt = k.wurzel.Position, feind.wurzel.Position
 	Kampf.tot(k, feind, false)
 	pruefe("Abschuss: 50 Schrott für den Gegner", feind.schrott >= 2000 - 150 + 50 and feind.schrott <= 2000 - 150 + 50 + 110, feind.schrott)
 	-- Nach dem eigenen Abschuss: wer es war und ein Countdown, der mit dem Wiederkommen des Servers übereinstimmt (Raketenkrieg: 5 s)
 	M.lauf(0.5)
 	local tod1 = Gui.totText.Text
+	-- Die Kamera schaut vom Wrack aus auf den Gegner (nicht über die Karte)
+	do
+		local cf = workspace.CurrentCamera.CFrame
+		local zuFeind = feindOrt + M.Vector3.new(0, 1.5, 0) - cf.Position
+		local blickPasst = zuFeind.Magnitude > 0.1 and cf.LookVector:Dot(zuFeind.Unit) > 0.9
+		local abstand = (cf.Position - wrackOrt).Magnitude
+		local weit = M.Vector3.new(feindOrt.X - wrackOrt.X, 0, feindOrt.Z - wrackOrt.Z).Magnitude
+		pruefe("Nach dem eigenen Abschuss: Die Kamera bleibt beim Wrack (höchstens 16 Studs) und schaut auf den Gegner", weit < 2 or (blickPasst and abstand < 16),
+			string.format("Abstand zum Wrack %.1f, Blick zum Gegner %.2f, Gegner %.0f Studs weit", abstand, if zuFeind.Magnitude > 0.1 then cf.LookVector:Dot(zuFeind.Unit) else 0, weit))
+	end
 	-- Endet das Match, während man zerstört ist, verschwindet der Hinweis (kein stehender Countdown im Ergebnis-Bild)
 	local standJetzt: any = Gui.stand
 	local phaseJetzt = standJetzt.phase
