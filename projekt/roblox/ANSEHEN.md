@@ -44,5 +44,6 @@ Jede Frage lässt sich mit Ja/Nein oder einer Zahl beantworten. Stand: 20.12.
 31. **Schlussminute:** Steht eine Minute vor Schluss „NOCH 1 MINUTE“ in der Bildmitte? (Ja/Nein) Wie ist das Ticken in den letzten 10 Sekunden? (gut / zu laut / zu leise / höre nichts)
 32. **Klassik, Uhr oben:** Steht in Klassik oben während einer Runde eine Zeit (z. B. „2:15“), die herunterzählt? (Ja/Nein) Wird sie in den letzten 10 Sekunden rot? (Ja/Nein/nie so lange gespielt)
 33. **Klassik, Kettenblitz:** Wenn dich ein übergesprungener Kettenblitz trifft: Zeigt der rote Richtungsstrich zu dem Gegner, von dem der Blitz kam (nicht zum Schützen)? (Ja/Nein/nicht bemerkt)
+34. **Raketenkrieg, Inferno:** Schick eine Inferno-Rakete auf die gegnerische Basis. Laufen die Bot-Verteidiger aus dem Feuer heraus und bleiben draußen, bis es aus ist (statt am Rand hin und her zu laufen)? (Ja/Nein/nicht gesehen)
 
 Antworten gern einfach als Liste, zum Beispiel: „1 ja, 2 zu laut, 5 nein, 11: 45“.

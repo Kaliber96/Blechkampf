@@ -9061,6 +9061,15 @@ local function botKauf(k: any)
 end
 RK.botKauf = botKauf
 
+-- Liegt ein Ort in einem Brandfeld des Gegners (rand: so weit über den Rand hinaus zählt es mit; 2,5 = Grenze, ab der ein Bot flieht)?
+local function imFeuer(p: Vector3, my: any, rand: number): boolean
+	for _, z in RK.feuer do
+		if z.von ~= my.i and flach(p, z.pos) < z.r + rand then return true end
+	end
+	return false
+end
+RK.imFeuer = imFeuer
+
 -- Wohin läuft ein Bot, wenn er gerade keinen Gegner sieht? Antwort: { ziel = Bauwerk/Kern zum Beschießen, abstand } oder { wp = Wegpunkt }
 local function botPlan(k: any): any
 	local my = seiteVon(k)
@@ -9084,14 +9093,19 @@ local function botPlan(k: any): any
 		end
 		b.wp, b.wacheBis = nil, nil
 	end
-	-- Brandfeld: raus aus dem Feuer
+	-- Brandfeld: raus aus dem Feuer – und zwar bis fast zum Fluchtpunkt (6 Studs vor dem Rand), nicht nur knapp über die Grenze.
+	-- Früher endete die Flucht schon 2,5 Studs vor dem Rand: Der nächste Plan zeigte wieder ins Feuer (Wachpunkt), der übernächste
+	-- wieder hinaus – der Bot stand bis zu 10 s am Rand des Brandfelds und kippte bei jedem Denkschritt um (Raketenfeld, Basis).
 	for _, z in RK.feuer do
-		if z.von ~= my.i and flach(hier, z.pos) < z.r + 2.5 then
+		local d = flach(hier, z.pos)
+		if z.von ~= my.i and (d < z.r + 2.5 or (b.flucht == z and d < z.r + 6)) then
+			b.flucht = z
 			local weg = Vector3.new(hier.X - z.pos.X, 0, hier.Z - z.pos.Z)
 			if weg.Magnitude < 0.1 then weg = Vector3.new(1, 0, 0) end
 			return { wp = z.pos + weg.Unit * (z.r + 7), eilig = true }
 		end
 	end
+	b.flucht = nil
 	-- Eindringlinge an der eigenen Basis gehen vor
 	local dHeim = flach(hier, my.pos)
 	local gefahr: any, gd = nil, 950 * E
@@ -9110,12 +9124,12 @@ local function botPlan(k: any): any
 	-- Schrott in der Nähe einsammeln: Der einmal gewählte Haufen bleibt das Ziel, bis er weg ist oder deutlich zu weit (1,6-fache Grenze)
 	local grenze = (if b.rolle == "def" then 650 else 520) * E
 	local sc, sd = nil, grenze
-	if b.haufen and table.find(RK.haufen, b.haufen) and flach(b.haufen.pos, hier) < grenze * 1.6 then
+	if b.haufen and table.find(RK.haufen, b.haufen) and flach(b.haufen.pos, hier) < grenze * 1.6 and not imFeuer(b.haufen.pos, my, 2.5) then
 		sc = b.haufen
 	else
 		for _, q in RK.haufen do
 			local d = flach(q.pos, hier)
-			if d < sd then sc, sd = q, d end
+			if d < sd and not imFeuer(q.pos, my, 2.5) then sc, sd = q, d end
 		end
 		b.haufen = sc
 	end
@@ -9181,12 +9195,17 @@ local function botPlan(k: any): any
 		local e = Karten.endpunkt(b.wp)
 		verbaut = e ~= nil and flach(e, b.wp) > 1.2
 	end
-	if not b.wp or verbaut or flach(b.wp, my.pos) > 520 * E or jetzt > (b.wpEnde or 0) or (b.wacheBis ~= nil and jetzt > b.wacheBis) then
-		for _ = 1, 8 do
+	-- Ein Wachpunkt im Brandfeld gilt ebenso nicht mehr (der Bot würde sonst ins Feuer zurücklaufen, sobald er draußen ist).
+	-- Gewürfelt wird mit 4 Studs Abstand zum Rand, verworfen erst ab 2,5 – das Einrasten aufs freie Feld verschiebt den Punkt noch ein Stück.
+	if not b.wp or verbaut or imFeuer(b.wp, my, 2.5) or flach(b.wp, my.pos) > 520 * E or jetzt > (b.wpEnde or 0) or (b.wacheBis ~= nil and jetzt > b.wacheBis) then
+		for _ = 1, 12 do
 			local a, r = my.f + (math.random() - 0.5) * 2.8, (200 + math.random() * 260) * E
 			b.wp = Vector3.new(my.pos.X + math.cos(a) * r, 0, my.pos.Z + math.sin(a) * r)
-			if Karten.frei(b.wp.X, b.wp.Z, 2) then break end
+			if Karten.frei(b.wp.X, b.wp.Z, 2) and not imFeuer(b.wp, my, 4) then break end
 		end
+		-- Brennt fast die ganze Basis, findet er oft keinen Punkt draußen: Dann wartet er, wo er steht (dort brennt es nicht – sonst wäre
+		-- er oben schon geflohen), und würfelt nach der Wache neu. Früher blieb der letzte Versuch stehen, auch mitten im Feuer.
+		if imFeuer(b.wp, my, 2.5) then b.wp = Vector3.new(hier.X, 0, hier.Z) end
 		-- Immer ein freies Feld des Wegenetzes: Lag der Punkt in einem Hindernis, blieb der Bot am Feld davor stehen
 		-- und wartete für immer darauf, „nah genug“ zu sein.
 		b.wp = Karten.endpunkt(b.wp) or b.wp

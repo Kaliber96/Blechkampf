@@ -304,6 +304,12 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   oder Granate trifft, sieht die Schadenszahl am Ort des Getroffenen auch durch Wände (schon vorher so).
 - **Siebte unabhängige Durchsicht (20.12., Runden 19–20, zwei Prüfer mit je einem Gegenprüfer):** Server ohne Fund. Ein kleiner Fund in den Prüfungen:
   Die Prüfung zur Klassik-Uhr schickte am Ende statt des echten Stands den zuletzt gestellten noch einmal – behoben, die Prüfung kontrolliert das jetzt selbst.
+- **Verteidiger pendelten am Rand eines Brandfelds (20.12., behoben):** Traf eine Inferno-Rakete die Basis, floh ein Bot nur bis 2,5 Studs vor den Rand des Feuers.
+  Danach zeigte sein Plan wieder zum Wachpunkt (oft mitten im Feuer), einen Schritt später wieder hinaus – bis zu 10 s auf der Stelle (Raketenfeld, Basis bei -167/-97,
+  gefunden mit einer Spur, die den Grund jedes Plans mitschreibt: „Feuer“ und „Wache“ im Wechsel). Jetzt flieht er bis 6 Studs vor den Rand (`b.flucht`), und
+  Wachpunkte und Schrotthaufen im Feuer gelten nicht (`RK.imFeuer`: gewürfelt mit 4 Studs Abstand, verworfen ab 2,5; findet er in 12 Versuchen keinen Punkt draußen, wartet er, wo er steht – das fand die Jagd mit Startwert 22408). Prüfung im Ablauf-Test („Brandfeld: Ein
+  Verteidiger flieht …“): alter Stand 3,5 Studs vor dem Rand keine Flucht, 10 von 10 Plänen ins Feuer; neu 0 von 10, und brennt die ganze Basis, 0 von 5 (erste Fassung 5 von 5). Nicht gelöst: Führt der Weg zu einem Ziel
+  außerhalb mitten durchs Feuer, läuft der Bot hinein und flieht wieder (der Weg kennt kein Feuer).
 - **Bot pendelte in schmalen Lücken (20.12., behoben):** Im Raketenfeld bei 176/42 blieb in 5 von rund 240 Ablauf-Läufen ein Bot hängen. Ursache im Weg
   (`Karten.wegpunkt`): Er stand in einem gesperrten Feld am Rand einer Mauer (dort darf er stehen – gesperrt ist mit Luft). Von dort schnitt jede Linie den Rand,
   in dem er stand, also bekam er nur die Mitte des freien Felds daneben als Ziel, gut 1 Stud weit. Er läuft aber 2 Studs je Denkschritt, schoss darüber hinaus ins
