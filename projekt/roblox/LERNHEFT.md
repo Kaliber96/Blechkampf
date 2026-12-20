@@ -29,8 +29,8 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 20.12. Den neuen Einschlag-Ton an eine Grenze gehängt („weniger als 16 Töne“), die ich nur in Ruhe geprüft hatte – im eigenen Dauerfeuer war er stumm, also genau dann, wenn er zählt. Eine Drossel immer im dichtesten Fall prüfen, nicht im ruhigen.
 - 20.12. Zweimal eine gemeinsame Stelle geändert, ohne alle zu kennen, die daran hängen: „Bot ist angekommen“ (der Plan der Verteidiger wartete auf „näher als 6 Studs“ – sie blieben für immer stehen) und „Ort des Gegners beim Abschuss“ (galt auch für Turm, Mine, Gift – die Kamera schaute ins Leere; der Prüfer fand es). Vorher mit `grep` alle Aufrufer und alle Fragesteller auflisten und jeden Fall einmal durchdenken. Ebenso: Wer etwas geheim hält (Ort des Gegners), sucht alle Meldungen, die dasselbe verraten – der Treffer-Richtungsstrich schickte den Ort weiter (5. Prüfer).
 - 20.12. Die strenge Prüfung meldete „unbekannte Variable“, der 4-Minuten-Lauf startete im selben Befehl trotzdem und war umsonst. Strenge Prüfung und Lauf mit `&&` verketten: erst bei null Meldungen laufen lassen – auch in Kopien zum Ausprobieren (ein Kommentar mitten in einer langen Zeile machte den Rest der Zeile zum Kommentar; 14 rote Prüfungen, 4 Minuten weg).
-- 20.12. Der lokale Merker `origin/v22` ist veraltet. Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
-- 20.12. Nur 4 Rechenkerne: mehr als 4 Läufe gleichzeitig bringen nichts und sprengen die 10-Minuten-Grenze eines Befehls.
+- 20.12. Ob hochgeladen ist, zeigt nur `git ls-remote origin v22` (der Merker `origin/v22` ist veraltet). Nur 4 Rechenkerne: höchstens 4 Läufe gleichzeitig.
+- 20.12. „Bot hängt fest“ den ganzen Tag als „im Rahmen“ abgehakt – dabei kam dieselbe Stelle (Raketenfeld 176/42) in 5 Jagden wieder. Nach jeder Jagd die Orte der Hänger vergleichen: dieselbe Stelle zweimal = echter Fehler, sofort mit `FEST_SPUR=1` nachstellen.
 
 ## Rückmeldung von Kaliber96
 

@@ -302,6 +302,13 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   nicht zu sehen. Mit hochgeladenen Tönen gibt es keine Tonhöhen-Unterschiede (Ansage = Tick, Serie = Abschuss), `tempo` wirkt nur auf Ersatztöne. Der Server schickt den Stand
   etwa alle 1,0–1,07 s; springt die Uhr dabei eine Sekunde, fehlt ein Tick. Wer mit Turm, Mine
   oder Granate trifft, sieht die Schadenszahl am Ort des Getroffenen auch durch Wände (schon vorher so).
+- **Siebte unabhängige Durchsicht (20.12., Runden 19–20, zwei Prüfer mit je einem Gegenprüfer):** Server ohne Fund. Ein kleiner Fund in den Prüfungen:
+  Die Prüfung zur Klassik-Uhr schickte am Ende statt des echten Stands den zuletzt gestellten noch einmal – behoben, die Prüfung kontrolliert das jetzt selbst.
+- **Bekannt, nicht behoben (20.12.): Bot pendelt im Raketenfeld bei 176/42.** In 5 von rund 240 Ablauf-Läufen bleibt ein Bot dort hängen (nachzuspielen mit
+  `FEST_SPUR=1 SAAT=20204 sh tests/spiel.sh`, Stand von Runde 20): Er steht in der 1,5 Studs schmalen Lücke zwischen zwei Mauerenden
+  (x 178–195/z 37–40 und x 172–175/z 45–60), sein Weg zeigt richtig nach Osten (179/42), er läuft aber jede Zehntelsekunde nach Norden und Süden hin und her.
+  Vermutung: Die Abkürzung des Wegs (`Karten.wegpunkt`) streift den Rand der nördlichen Mauer um 0,04 Studs, die Figur gerät in den Rand, und das nächste
+  freie Feld zieht sie wieder zurück. An der Werkbank (gleicher Startpunkt, mit und ohne Bauwerke) läuft der Bot durch – dort nicht nachstellbar.
 - **Schlussminute (20.12.):** Fällt die Uhr des Matches unter 1:00, steht einmal „NOCH 1 MINUTE“ im Banner (mit Ton); in den letzten 10 Sekunden tickt es einmal je Sekunde und die Uhr
   oben wird rot (`G.schluss` in `Gui.luau`, aufgerufen in `Main.client.luau`). Nicht bei Zombies (keine Uhr). In Klassik zeigt die Uhr oben die Zeit der Runde (bis 20.12. stand dort
   fälschlich „Welle 1“, weil `ohneUhr` auch für Klassik galt); sie wird in den letzten 10 Sekunden der Runde rot, ohne Banner und ohne Ticken.

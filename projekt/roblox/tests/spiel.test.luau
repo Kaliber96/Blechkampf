@@ -1396,7 +1396,9 @@ local function klassik(k: any)
 	-- Die Uhr oben zeigt in Klassik die Zeit der Runde (vorher stand dort „Welle 1“ – Klassik hat keine Wellen);
 	-- in den letzten 10 Sekunden der Runde wird sie rot, ticken tut sie nicht (das gilt nur für die Match-Uhr)
 	do
-		local s1 = table.clone(standLetzt)
+		-- Den echten Stand vorher merken: Der Empfänger oben (standLetzt = s) hört die gestellten Stände mit.
+		local echt = standLetzt
+		local s1 = table.clone(echt)
 		s1.klPhase, s1.rest = "kampf", 95
 		Netz.holen("Stand").OnClientEvent:Fire(s1)
 		local text1, farbe1 = Gui.uhrText.Text, Gui.uhrText.TextColor3
@@ -1408,10 +1410,10 @@ local function klassik(k: any)
 		s3.klPhase, s3.rest = "wahl", 20
 		Netz.holen("Stand").OnClientEvent:Fire(s3)
 		local text3 = Gui.uhrText.Text
-		Netz.holen("Stand").OnClientEvent:Fire(standLetzt)
+		Netz.holen("Stand").OnClientEvent:Fire(echt)
 		pruefe("Klassik: Die Uhr oben zeigt die Zeit der Runde (nicht „Welle“), rot in den letzten 10 Sekunden, leer während der Wahl",
-			text1 == "1:35" and farbe2 ~= farbe1 and text3 == "" and Gui.schluss(s1, s2) == nil,
-			text1 .. " | rot " .. tostring(farbe2 ~= farbe1) .. " | Wahl '" .. text3 .. "'")
+			text1 == "1:35" and farbe2 ~= farbe1 and text3 == "" and Gui.schluss(s1, s2) == nil and standLetzt == echt,
+			text1 .. " | rot " .. tostring(farbe2 ~= farbe1) .. " | Wahl '" .. text3 .. "' | echter Stand zurück " .. tostring(standLetzt == echt))
 	end
 	local gross = false
 	for _, kk in D.KARTEN do
