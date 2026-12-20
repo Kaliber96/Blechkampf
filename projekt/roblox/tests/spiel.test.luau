@@ -1590,6 +1590,24 @@ local function klassik(k: any)
 		pruefe("Richtung des Treffers: Turm zeigt zum Turm, Mine zur Explosion, Gift ohne Richtung, Kugel zum Schützen – der Ort des Besitzers bleibt geheim",
 			#orte == 4 and nah(orte[1], turm) and orte[2] == "nichts" and nah(orte[3], knall) and nah(orte[4], schuetze) and (turm - schuetze).Magnitude > 5 and (knall - schuetze).Magnitude > 1,
 			#orte .. " Meldungen: " .. tostring(orte[1]) .. " | " .. tostring(orte[2]) .. " | " .. tostring(orte[3]) .. " | " .. tostring(orte[4]) .. " (Turm " .. tostring(turm) .. ", Schütze " .. tostring(schuetze) .. ")")
+		-- Kettenblitz: Der erste Getroffene steht 0,6 Studs neben k, der Blitz springt auf k über. Die Prüfung stellt selbst her, dass k der
+		-- Nächste ist: Die Bots stehen für diesen einen Aufruf 2000 Studs weg (ohne Spielzeit dazwischen, der Schummel-Schutz merkt nichts).
+		local erster = hier + M.Vector3.new(0.6, 0, 0)
+		local weg: { { f: any, ort: any } } = {}
+		for _, f in Kampf.liste do
+			if f ~= k and f ~= c and f.bot and f.lebt and f.wurzel then
+				table.insert(weg, { f = f, ort = f.wurzel.Position })
+				f.wurzel.Position = f.wurzel.Position + M.Vector3.new(2000, 0, 0)
+			end
+		end
+		local vorK = #orte
+		Kampf.kette(c, { totPos = erster }, 2)
+		for _, w in weg do
+			w.f.wurzel.Position = w.ort
+		end
+		pruefe("Richtung des Treffers: Beim Kettenblitz zeigt der Strich zum Ort, von dem der Blitz überspringt – nicht zum Schützen",
+			#orte == vorK + 1 and nah(orte[vorK + 1], erster) and (erster - schuetze).Magnitude > 1,
+			(#orte - vorK) .. " Meldungen: " .. tostring(orte[vorK + 1]) .. " (erster " .. tostring(erster) .. ", Schütze " .. tostring(schuetze) .. ")")
 		-- Sprenggeschoss: Die Kugel trifft, die Sprengwirkung desselben Treffers erledigt ihn → gilt als gezielt (Blick auf den Schützen)
 		k.hp = 1
 		local vorBlick = blicke

@@ -355,7 +355,7 @@ end
 -- hält alle Kugeln desselben Schusses ab), neben = Folgeschaden (Stacheln, Gift – kein Ausweichen, kein Schild, keine Stacheln zurück),
 -- fest = kein Ausweichen (Kettenblitz), nah = Hieb eines Zombies, gezielt = Sprengwirkung des eigenen Volltreffers (zählt für den Blick
 -- nach dem Abschuss als gezielt, löst aber keine Fähigkeiten ein zweites Mal aus), quelle = Ort, von dem der Schaden kommt, wenn das
--- nicht der Schütze selbst ist (Turm, Mine, Feuer; false = keine Richtung) – der Getroffene erfährt dann nur diesen Ort
+-- nicht der Schütze selbst ist (Turm, Mine, Feuer, Kettenblitz; false = keine Richtung) – der Getroffene erfährt dann nur diesen Ort
 function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vector3?, o: any?)
 	if not ziel.lebt or not K.laeuft or betrag <= 0 then return end
 	if os.clock() < ziel.schutzBis then
@@ -483,8 +483,9 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	end
 end
 
--- Kettenblitz: 40 % des Schadens springen auf den nächsten anderen Gegner im Umkreis von 15 Studs (240 Einheiten) über
-local function kette(von: any, erster: any, betrag: number)
+-- Kettenblitz: 40 % des Schadens springen auf den nächsten anderen Gegner im Umkreis von 15 Studs (240 Einheiten) über.
+-- Der Richtungsstrich des zweiten Getroffenen zeigt zum ersten (von dort springt der Blitz), nicht zum Schützen.
+function K.kette(von: any, erster: any, betrag: number)
 	if not erster.wurzel and not erster.totPos then return end
 	local mitte = if erster.wurzel then erster.wurzel.Position else erster.totPos
 	local best, bd = nil, 240 / D.MASS
@@ -496,7 +497,7 @@ local function kette(von: any, erster: any, betrag: number)
 	end
 	if best then
 		Effekt:FireAllClients("blitz", { von = mitte, nach = best.wurzel.Position })
-		K.schaden(best, betrag, von, false, best.wurzel.Position, { fest = true })
+		K.schaden(best, betrag, von, false, best.wurzel.Position, { fest = true, quelle = mitte })
 	end
 end
 
@@ -505,7 +506,7 @@ local function nachTreffer(k: any, ziel: any, pos: Vector3, mal: number)
 	local p: any = k.werte.p
 	if not p then return end
 	if p.explode > 0 then K.explosion(pos, p.explode / D.MASS, k.werte.dmg * mal * (if ziel then 0.55 else 0.7), k, nil, ziel) end
-	if ziel and p.chain > 0 then kette(k, ziel, k.werte.dmg * mal * 0.4) end
+	if ziel and p.chain > 0 then K.kette(k, ziel, k.werte.dmg * mal * 0.4) end
 end
 
 -- Nummer für den nächsten Schuss und Faktor der Kanonenkugel (jeder 6. Schuss dreifacher Schaden)

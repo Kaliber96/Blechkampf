@@ -4,7 +4,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 
 ## Das hat geklappt
 
-- 20.12. Gegenprobe: Die neue Prüfung zuerst gegen den alten Stand laufen lassen (muss rot sein), dann erst den Fehler beheben (muss grün werden). Eine neue Prüfung war auch gegen den alten Stand grün – sie prüfte nichts (Gegner war ein Spieler, ich hatte mit dem Bot-Namen gerechnet).
+- 20.12. Gegenprobe: Die neue Prüfung zuerst gegen den alten Stand laufen lassen (muss rot sein), dann erst den Fehler beheben (muss grün werden). Eine neue Prüfung war auch gegen den alten Stand grün – sie prüfte nichts (Gegner war ein Spieler, ich hatte mit dem Bot-Namen gerechnet). Braucht die neue Prüfung eine neue Funktion, scheitert der alte Stand nur an „gibt es nicht“ – das beweist nichts. Dann nur die eine Zeile der Behebung zurückdrehen (Runde 20: rot genau bei der neuen Prüfung).
 - 20.12. Durchsicht aufgeteilt in drei Blickwinkel (Meldungen je Spielart, Server-Aufrufer, Bots) mit je einem Gegenprüfer, der jeden Fund zu widerlegen versucht: 11 Funde, 10 bestätigt – darunter ein alter Fehler (Klassik zeigte oben „Welle 1“), den fünf Durchsichten mit einem einzigen Prüfer nicht fanden. So weitermachen.
 - 20.12. Roter Lauf? Den Startwert aus der ersten Zeile des Protokolls nehmen: `SAAT=<Wert> sh tests/spiel.sh` spielt ihn genau so noch einmal ab.
 - 20.12. Ein Prüfer, der die Begründung nicht kennt, findet anderes als die eigenen Tests (Töne, Lichter, Schrot-Treffer; beim Spielstand: Server schließt zu früh, verspätetes Überschreiben). Ihn schon starten, während die eigenen Läufe noch rechnen.

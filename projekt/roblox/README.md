@@ -296,10 +296,11 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Besitzer eines Turms gegangen, zählt dessen Treffer für einen Teamkollegen; Funkturm-Bots würfeln auf langem Anmarsch alle 12 s einen neuen Punkt im selben Ring (kleiner Schlenker).
 - **Sechste unabhängige Durchsicht (20.12., Runden 16–18, drei Prüfer mit je einem Gegenprüfer):** kein schwerer Fund. Behoben: Klassik zeigte oben „Welle N“ statt der Rundenzeit
   (alter Fehler); beim Raketeneinschlag zeigte der Richtungsstrich auf den Spieler, der die Rakete gestartet hat (jetzt zum Einschlag); Abschüsse nach dem eigenen Tod (Mine, Turm,
-  Letzter Knall) zählten in die Serie des nächsten Lebens; Bots liefen manchmal doch noch zu einer älteren Stelle eines gefallenen Gegners (der Wegpunkt wird jetzt immer neu gewählt).
+  Letzter Knall) zählten in die Serie des nächsten Lebens; Bots liefen manchmal doch noch zu einer älteren Stelle eines gefallenen Gegners (der Wegpunkt wird jetzt immer neu gewählt). Kettenblitz: Der Strich zeigte
+  auf den Schützen – jetzt auf den ersten Getroffenen, von dem der Blitz überspringt (`K.kette`).
   Nicht geändert: Das Banner hat nur einen Platz – „NOCH 1 MINUTE“, „SERIE“ oder „RACHE“ können von einer Meldung im selben Augenblick überdeckt werden, bei offenem Menü ist es
   nicht zu sehen. Mit hochgeladenen Tönen gibt es keine Tonhöhen-Unterschiede (Ansage = Tick, Serie = Abschuss), `tempo` wirkt nur auf Ersatztöne. Der Server schickt den Stand
-  etwa alle 1,0–1,07 s; springt die Uhr dabei eine Sekunde, fehlt ein Tick. Kettenblitz: Der Strich zeigt auf den Schützen statt auf den ersten Getroffenen. Wer mit Turm, Mine
+  etwa alle 1,0–1,07 s; springt die Uhr dabei eine Sekunde, fehlt ein Tick. Wer mit Turm, Mine
   oder Granate trifft, sieht die Schadenszahl am Ort des Getroffenen auch durch Wände (schon vorher so).
 - **Schlussminute (20.12.):** Fällt die Uhr des Matches unter 1:00, steht einmal „NOCH 1 MINUTE“ im Banner (mit Ton); in den letzten 10 Sekunden tickt es einmal je Sekunde und die Uhr
   oben wird rot (`G.schluss` in `Gui.luau`, aufgerufen in `Main.client.luau`). Nicht bei Zombies (keine Uhr). In Klassik zeigt die Uhr oben die Zeit der Runde (bis 20.12. stand dort
