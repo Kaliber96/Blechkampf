@@ -265,6 +265,9 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Je Match steht eine Zeile „Messung“ im Protokoll (neue Teile und Nachrichten je Minute) – nur zur Auskunft, keine Prüfung.
 - **Bekannte Grenzen (aus der Durchsicht, nicht behoben):** Der Server glaubt dem Spieler Position, Lauftempo und Zielrichtung (kein Schutz gegen Zielhilfen oder Teleport; Schüsse prüfen nur Takt, Reichweite und Kopfhöhe).
   Die Schrottpresse ohne Besitzer und Treffer-Meldungen an weit entfernte Turm-Besitzer sind nicht geprüft.
+- **Töne mit Richtung (20.12.):** Schüsse und Explosionen der anderen hängen an einem Punkt in der Welt (`W.ton(name, tempo, laut, ort, weit)` in `src/client/Waffe.luau`; alle Punkte sitzen an einem
+  unsichtbaren Klotz „TonAnker“ im Ordner `Effekte`). Roblox macht sie nach Entfernung leiser (gleichmäßig bis 140 Studs, Explosion 160, Raketeneinschlag 260) und legt sie aufs richtige Ohr.
+  Eigene Töne bleiben ohne Ort. Je Waffe höchstens 8 Punkte. Fünf Prüfungen im Ablauf-Test – geprüft ist nur, dass der Ton an der richtigen Stelle hängt; wie es klingt, hört man nur in Roblox.
 - **Bots bleiben seltener hängen (20.12.):** Vier Ursachen gefunden und behoben. (1) Abgeschlossene Ecken: Auf Großstadt und Neon-Distrikt gibt es Häuser ohne Tür – wer dort startete,
   fand nie heraus. `K.frei` in `src/server/Karten.luau` lässt nur noch Punkte im Hauptgebiet zu (größtes zusammenhängendes Stück freier Felder, `hauptgebiet`, `K.erreichbar`); das gilt für
   Startpunkte, Randpunkte, Streifziele und Schrotthaufen. Bots laufen auch keinem Gegner nach, zu dem kein Weg führt. (2) Sichtkante: Ein Bot macht im Kampf keinen Schritt, nach dem er den Gegner

@@ -48,7 +48,7 @@ task.spawn(function()
 end)
 
 Gui.start()
-Gui.ton = Waffe.ton
+Gui.ton = function(name: string, tempo: number?, laut: number?): any return Waffe.ton(name, tempo, laut) end
 Leistung.geaendert = function()
 	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.", true)
 end
@@ -113,7 +113,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		local cam = workspace.CurrentCamera
 		if cam and not e.sil then
 			local nah = math.clamp(1 - (cam.CFrame.Position - e.von).Magnitude / 140, 0, 1)
-			if nah > 0.05 then Waffe.schussTon(tonumber(e.wi), 0.35 * nah) end
+			if nah > 0.05 then Waffe.schussTon(tonumber(e.wi), 0.35, e.von) end -- mit Ort: Roblox macht ihn nach Entfernung leiser und legt ihn aufs richtige Ohr
 			-- Mündungsfeuer der anderen (nur in der Nähe, damit es nicht zu viele Lichter werden)
 			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
 		end

@@ -561,7 +561,9 @@ function METH.Raycast(s, von, weg, params)
 			local t = oc:Dot(r)
 			local d2 = oc:Dot(oc) - t * t
 			if t > 0 and d2 < 1.7 * 1.7 then
-				local tt = t - math.sqrt(1.7 * 1.7 - d2)
+				-- Steht der Schütze schon in der Kugel (Gegner klebt an ihm), liegt der Treffpunkt am Startpunkt – nie dahinter.
+				-- (Sonst meldete die Nachbildung einen Treffer hinter dem Schützen, und der Schummel-Schutz hielt das für einen Schuss nach hinten.)
+				local tt = math.max(0, t - math.sqrt(1.7 * 1.7 - d2))
 				if tt < bt then best, bt = m, tt end
 			end
 		end

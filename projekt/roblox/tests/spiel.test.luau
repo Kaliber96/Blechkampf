@@ -73,7 +73,7 @@ local function fehlerZeigen(wo: string)
 end
 
 -- 1) Server starten, Spieler kommt dazu
-M.workspace:SetAttribute("PauseStart", 45) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 33 s (mit Abstand wählen: 30 s waren zuletzt auf 0,1 s knapp)
+M.workspace:SetAttribute("PauseStart", 60) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 38 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
 skript("server/Main", sv)
 fehlerZeigen("Server-Start")
 local ich = M.spieler("Tester", 1001, true)
@@ -929,6 +929,61 @@ do
 	end
 	fehlerZeigen("Ton-Ereignisse")
 	pruefe("Ton: Treffer, Kopftreffer, Schaden, Abschuss, Zerstörung, Explosion, Raketeneinschlag, fremder Schuss und Kiste spielen den passenden Ton", #falsch == 0, if #falsch > 0 then table.concat(falsch, "  ") else #faelle .. " Ereignisse")
+	-- Töne mit Ort: Schüsse und Explosionen der anderen hängen an einem Punkt in der Welt (Roblox macht sie nach Entfernung leiser und legt
+	-- sie aufs richtige Ohr – man hört, woher geschossen wird). Der eigene Schuss bleibt ohne Ort.
+	do
+		M.lauf(4.2) -- die vielen Töne der Prüfungen davor ausklingen lassen: Im dichten Gefecht (16 Töne zugleich) fallen leise ferne Schüsse mit Absicht weg
+		local camPos = workspace.CurrentCamera.CFrame.Position
+		local ort1, ort2 = camPos + M.Vector3.new(30, 0, 0), camPos + M.Vector3.new(-90, 0, 40)
+		local a: any, b: any = WaffeC.schussTon(1, 0.35, ort1), WaffeC.schussTon(1, 0.35, ort2)
+		local eigen: any = WaffeC.schussTon(1, 0.5)
+		local pa: any, pb: any = a and a.Parent, b and b.Parent
+		local amOrt = pa ~= nil and pb ~= nil and pa:IsA("Attachment") and pb:IsA("Attachment") and pa ~= pb
+			and (pa.WorldPosition - ort1).Magnitude < 0.01 and (pb.WorldPosition - ort2).Magnitude < 0.01
+		pruefe("Ton mit Ort: fremder Schuss klingt von der Stelle des Schützen (nah und fern gleich eingestellt, Hörweite 140 Studs)",
+			amOrt and a.Volume == b.Volume and a.RollOffMaxDistance == 140 and b.RollOffMaxDistance == 140 and a.RollOffMode == M.Enum.RollOffMode.Linear,
+			if amOrt then string.format("Lautstärke %.2f / %.2f", a.Volume, b.Volume) else "hängt nicht an einem Punkt in der Welt")
+		pruefe("Ton mit Ort: der eigene Schuss bleibt ohne Ort (überall gleich laut)", eigen ~= nil and eigen.Parent ~= nil and not eigen.Parent:IsA("Attachment"))
+		pruefe("Ton mit Ort: weiter weg als die Hörweite spielt nichts", WaffeC.schussTon(1, 0.35, camPos + M.Vector3.new(150, 0, 0)) == nil and WaffeC.ton("knall", 1, 0.9, camPos + M.Vector3.new(170, 0, 0), 160) == nil)
+		-- 10 fremde Schüsse derselben Waffe an 10 Stellen: Es bleiben höchstens 8 Punkte (die Stimmen wandern mit).
+		-- In zwei Schüben mit Pause: Ab 16 Tönen zugleich lässt das Spiel leise ferne Schüsse mit Absicht weg (nebenher läuft noch der Kistenfilm).
+		local klotz: any = pa and pa.Parent
+		local letzter: any = nil
+		local gehoert = 0
+		for nr = 1, 10 do
+			if nr == 6 then M.lauf(1.7) end
+			letzter = WaffeC.schussTon(1, 0.35, camPos + M.Vector3.new(nr, 0, 20))
+			if letzter then gehoert += 1 end
+		end
+		local punkte, mitTon = 0, 0
+		if klotz then
+			for _, kind in klotz:GetChildren() do
+				if kind:IsA("Attachment") then
+					punkte += 1
+					local t = kind:FindFirstChildOfClass("Sound")
+					if t and t.Name == a.Name then mitTon += 1 end
+				end
+			end
+		end
+		pruefe("Ton mit Ort: 10 fremde Schüsse einer Waffe brauchen höchstens 8 Punkte, der letzte klingt von seiner Stelle", gehoert == 10 and mitTon == 8
+			and letzter ~= nil and (letzter.Parent.WorldPosition - (camPos + M.Vector3.new(10, 0, 20))).Magnitude < 0.01, mitTon .. " Punkte für diese Waffe, " .. punkte .. " insgesamt" .. (if letzter then string.format(", letzter %.1f Studs daneben", (letzter.Parent.WorldPosition - (camPos + M.Vector3.new(10, 0, 20))).Magnitude) else ", letzter fehlt"))
+		-- über die Leitung: Schuss eines anderen 40 Studs links, Explosion 60 Studs rechts
+		M.lauf(1.7) -- die Schüsse von eben ausklingen lassen
+		table.clear(M.gespielt)
+		local links, rechts = camPos + M.Vector3.new(-40, 0, 0), camPos + M.Vector3.new(60, 0, 0)
+		Effekt.OnClientEvent:Fire("spur", { von = links, nach = { links + M.Vector3.new(0, 0, 5) }, wi = 1 })
+		Effekt.OnClientEvent:Fire("explosion", { pos = rechts, r = 6 })
+		local beiLinks, beiRechts = false, false
+		if klotz then
+			for _, kind in klotz:GetChildren() do
+				if kind:IsA("Attachment") and kind:FindFirstChildOfClass("Sound") then
+					if (kind.WorldPosition - links).Magnitude < 0.01 and string.sub(kind:FindFirstChildOfClass("Sound").Name, 1, 7) == "schuss_" then beiLinks = true end
+					if (kind.WorldPosition - rechts).Magnitude < 0.01 and kind:FindFirstChildOfClass("Sound").Name == "knall" then beiRechts = true end
+				end
+			end
+		end
+		pruefe("Ton mit Ort: Schuss und Explosion eines anderen kommen im Spiel von ihrer Stelle", beiLinks and beiRechts and #M.gespielt == 2, "Schuss " .. tostring(beiLinks) .. ", Explosion " .. tostring(beiRechts) .. ", gespielt " .. #M.gespielt)
+	end
 	-- Schrot: acht Treffermeldungen im selben Augenblick klingen wie eine (die Summe zählt alle), ein Kopftreffer darunter kommt trotzdem durch
 	M.lauf(0.1)
 	local schrot = tonBei(function()
@@ -1035,7 +1090,7 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 45 s Pause", M.jetzt() - zeit0, M.jetzt()))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 12 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 60 s Pause", M.jetzt() - zeit0, M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "fr" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do

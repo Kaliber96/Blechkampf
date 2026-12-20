@@ -86,13 +86,47 @@ W.tonEcht = echt
 
 -- name: einer aus ERSATZ. tempo wirkt nur auf den Ersatzton (echte Töne haben ihre Tonhöhe schon). Gibt zurück, was gespielt wurde (für Tests).
 local laufend = 0 -- Töne, die gerade klingen
+function W.tonZahl(): number return laufend end -- für die Prüfungen
 -- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
 -- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
 local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {}
-function W.ton(name: string, tempo: number?, laut: number?): Sound?
-	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
+-- Töne mit Ort (Schüsse und Explosionen der anderen): Jede Stimme hängt an einem eigenen Ankerpunkt in der Welt. Roblox macht den Ton
+-- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
+-- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
+W.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
+local tonKlotz: Part? = nil
+local function tonAnker(): Attachment
+	local k = tonKlotz
+	if not k or not k.Parent then
+		local neu = Instance.new("Part")
+		neu.Name = "TonAnker"
+		neu.Anchored, neu.CanCollide, neu.CanQuery, neu.CanTouch = true, false, false, false
+		neu.Transparency = 1
+		neu.Size = Vector3.new(1, 1, 1)
+		neu.CFrame = CFrame.new(0, 0, 0)
+		neu.Parent = workspace:FindFirstChild("Effekte") or workspace
+		tonKlotz = neu
+		k = neu
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "Ton"
+	a.Parent = k
+	return a
+end
+-- ort: Stelle in der Welt, von der der Ton kommt; weit: so weit ist er zu hören (sonst W.TON_WEIT). Ohne ort klingt er überall gleich (eigene Töne).
+function W.ton(name: string, tempo: number?, laut: number?, ort: Vector3?, weit: number?): Sound?
 	local schuss = string.sub(name, 1, 7) == "schuss_"
-	if schuss and laufend >= 16 and (laut or 0.5) < 0.35 then return nil end
+	-- Wie laut kommt er beim Spieler an? (Mit Ort rechnet Roblox das beim Abspielen selbst; hier nur, um unhörbare Töne zu sparen.)
+	local hoerbar = laut or 0.5
+	local reich = weit or W.TON_WEIT
+	if ort then
+		local cam = workspace.CurrentCamera
+		local nah = if cam then math.clamp(1 - (cam.CFrame.Position - ort).Magnitude / reich, 0, 1) else 0.5
+		if nah <= 0.05 then return nil end
+		hoerbar *= nah
+	end
+	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
+	if schuss and laufend >= 16 and hoerbar < 0.35 then return nil end
 	local s = echt(name)
 	local t, l = 1, laut or 0.5
 	if s then
@@ -105,24 +139,41 @@ function W.ton(name: string, tempo: number?, laut: number?): Sound?
 		l *= if e and e[3] then e[3] else 1
 	end
 	local quelle = s :: Sound
-	local v = stimmen[name]
+	local fach = if ort then name .. "@" else name -- Töne mit Ort haben eigene Stimmen (sie hängen an Ankerpunkten, die anderen am Tondienst)
+	local v = stimmen[fach]
 	if not v or v.quelle ~= quelle then
 		-- anderer Ursprung (z. B. ein hochgeladener Ton ist dazugekommen): alte Stimmen weg
 		if v then
-			for _, alt in v.liste do alt:Destroy() end
+			for _, alt in v.liste do
+				local anker = alt.Parent
+				alt:Destroy()
+				if anker and anker:IsA("Attachment") then anker:Destroy() end
+			end
 		end
 		v = { quelle = quelle, liste = {}, nr = 0 }
-		stimmen[name] = v
+		stimmen[fach] = v
 	end
 	local v1 = v :: { quelle: Sound, liste: { Sound }, nr: number }
 	local hoechstens = if schuss then 8 else 4
 	v1.nr = v1.nr % hoechstens + 1
 	local k = v1.liste[v1.nr]
-	if not k or not k.Parent then
+	if not k or not k.Parent or (ort ~= nil and not k.Parent.Parent) then
+		if k then k:Destroy() end
 		k = quelle:Clone()
 		k.Name = name
-		k.Parent = SoundService
+		if ort then
+			k.RollOffMode = Enum.RollOffMode.Linear -- gleichmäßig leiser bis zur Hörweite, wie bisher von Hand gerechnet
+			k.RollOffMinDistance = 6
+			k.Parent = tonAnker()
+		else
+			k.Parent = SoundService
+		end
 		v1.liste[v1.nr] = k
+	end
+	if ort then
+		local anker = k.Parent
+		if anker and anker:IsA("Attachment") then anker.Position = ort end -- der Klotz liegt im Nullpunkt: Lage am Klotz = Lage in der Welt
+		k.RollOffMaxDistance = reich
 	end
 	k.PlaybackSpeed = t
 	k.Volume = math.clamp(l, 0, 3)
@@ -135,9 +186,9 @@ function W.ton(name: string, tempo: number?, laut: number?): Sound?
 end
 
 -- Schuss der Waffe Nr. wi (eigener oder fremder)
-function W.schussTon(wi: number?, laut: number): Sound?
+function W.schussTon(wi: number?, laut: number, ort: Vector3?): Sound?
 	local w = D.WAFFEN[wi or 1]
-	return W.ton("schuss_" .. (SCHUSS[if w then w.m else "blaster"] or "blaster"), 0.95 + math.random() * 0.1, laut)
+	return W.ton("schuss_" .. (SCHUSS[if w then w.m else "blaster"] or "blaster"), 0.95 + math.random() * 0.1, laut, ort)
 end
 
 local function effekte(): Instance
@@ -439,7 +490,7 @@ function W.explosion(pos: Vector3, radius: number)
 	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0.1, 1) else 0.5
-	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9 * nah)
+	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9, pos, if radius >= 12 then 260 else 160) -- kommt hörbar aus seiner Richtung
 	W.kick += 0.05 * nah
 end
 

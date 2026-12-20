@@ -23,6 +23,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - 20.12. Ein Startwert spielt nur denselben Lauf ab, solange die Prüfungen gleich sind. Nach jeder Änderung am Test neue Startwerte jagen, alte Zahlen nicht vergleichen.
 - 20.12. Erste Vermutung (Bots pendeln am Mauer-Rand) gebaut, bevor sie gemessen war – sie war falsch, eine halbe Stunde weg. Vermutung zuerst an der Werkbank nachstellen; was nicht nachweislich hilft, wieder ausbauen.
 - 20.12. Ändert sich das Verhalten der Bots, werden Prüfungen rot, die heimlich vom Zufall abhingen (stur geradeaus rennen, auf 40 Schritt tief zielen). Die Prüfung stellt ihre Voraussetzung selbst her und schreibt sie ins Ergebnis („Fahrt beim Ducken 21,1“).
+- 20.12. Eine Zeile über ihre Nummer ersetzt (`sed 50s/…`) – es traf die Nachbarzeile, das Spiel startete nicht mehr. Immer über den genauen Text ersetzen und prüfen, dass er genau einmal vorkommt.
 - 20.12. Der lokale Merker `origin/v22` ist veraltet. Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
 - 20.12. Nur 4 Rechenkerne: mehr als 4 Läufe gleichzeitig bringen nichts und sprengen die 10-Minuten-Grenze eines Befehls.
 
