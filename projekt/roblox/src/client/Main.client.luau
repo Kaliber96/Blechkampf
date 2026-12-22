@@ -15,6 +15,8 @@ local Waffe = require(script.Parent.Waffe)
 local Leistung = require(script.Parent.Leistung)
 local Einstieg = require(script.Parent.Einstieg)
 local Ton = require(script.Parent.Ton)
+local Hud = require(script.Parent.Hud)
+local Ansage = require(script.Parent.Ansage)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -51,6 +53,16 @@ end)
 
 Gui.start()
 Gui.ton = function(name: string, tempo: number?, laut: number?): any return Waffe.ton(name, tempo, laut) end
+Ansage.ton = Gui.ton
+Ansage.leise = function(): boolean return Gui.menuOffen end
+Ansage.waehlen = function(k: GuiObject) Gui.padWahl(k.Parent, k) end
+Ansage.nachRangliste(function() -- das Ergebnis-Menü gleitet nach der Rangliste ins Bild
+	if Gui.menuOffen then
+		Gui.menuGleiten()
+		Gui.padWahl(Gui.tafel.Parent, Gui.ersterKnopf())
+	end
+end)
+Ansage.los()
 Leistung.geaendert = function()
 	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.", true)
 end
@@ -92,6 +104,8 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 		end
 	end
 	Gui.standNeu(s)
+	Ansage.stand(vor, s)
+	if not spieler:GetAttribute("Bereit") then spieler:SetAttribute("Bereit", true) end -- das Ladebild (src/first) darf gehen
 end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	local vor = Gui.profil
@@ -110,6 +124,7 @@ Netz.holen("Kiste").OnClientEvent:Connect(function(k: any)
 	end
 end)
 Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any)
+	if string.match(tostring(t), "^Welle %d+") then return end -- steht schon groß als Ansage da
 	Gui.meldung(tostring(t), gut ~= false)
 	Waffe.ton(if gut ~= false then "knopf" else "leer", 1, 0.4)
 end)
@@ -151,10 +166,11 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			end
 		end
 	elseif art == "kill" then
-		Gui.abschuss(e)
 		Waffe.truemmer(e.pos, e.of)
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
+		Gui.abschuss(e, if ichOpfer and not e.zombie then -1 elseif ichTaeter then 1 else 0)
+		if ichOpfer and not e.zombie then Ansage.gestorben() elseif ichTaeter and not e.zombie then Ansage.abschuss() end
 		if ichOpfer and not e.zombie then
 			Gui.totVon(if ichTaeter or type(e.taeter) ~= "string" then nil else e.taeter, e.kopf == true, tonumber(e.sek), tostring(e.modus))
 			totBlick = nil -- ein alter Blick gilt nicht für diesen Tod; der neue kommt gleich danach als eigene Meldung „blick“
@@ -263,6 +279,8 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.ton("rk_einschlag", 1, 0.9)
 	elseif art == "schrott" then
 		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, "+" .. tostring(e.n) .. " Schrott", Color3.fromRGB(255, 210, 58)) end
+	elseif art == "boss" then
+		Ansage.boss(if type(e) == "table" and type(e.name) == "string" then e.name else nil)
 	elseif art == "stoss" then
 		-- Rückstoß-Fähigkeit eines Gegners: Die eigene Figur bewegt nur der eigene Rechner
 		local _, _, wurzel = Waffe.figur()
@@ -300,7 +318,7 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		if not UIS:GetFocusedTextBox() then menueUmschalten() end
 		return
 	end
-	if k == Enum.KeyCode.Tab then
+	if k == Enum.KeyCode.Tab or (k == Enum.KeyCode.DPadLeft and not verarbeitet) then -- Controller: Steuerkreuz links halten
 		Gui.tafelZeigen(true)
 		Gui.tafelNeu()
 		return
@@ -345,10 +363,26 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 		sprint = false
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
 		duckenAn(false)
-	elseif k == Enum.KeyCode.Tab then
+	elseif k == Enum.KeyCode.Tab or k == Enum.KeyCode.DPadLeft then
 		Gui.tafelZeigen(false)
 	end
 end)
+
+-- Handy: Zielen durch Ziehen auf dem Feuerknopf – gesammelte Wege des Fingers seit dem letzten Bild, in Pixeln
+local ziehX, ziehY = 0, 0
+local ZIEH = math.rad(0.42) -- Drehung je Pixel bei normalem Sichtfeld (beim Zielen mit Vergrößerung entsprechend weniger)
+local function ziehenAnwenden(cam: Camera)
+	if ziehX == 0 and ziehY == 0 then return end
+	local dx, dy = ziehX, ziehY
+	ziehX, ziehY = 0, 0
+	if not imSpiel() then return end
+	local f = ZIEH * math.clamp(cam.FieldOfView / SICHT, 0.2, 1)
+	local v = cam.CFrame.LookVector
+	local seit = math.atan2(-v.X, -v.Z) - dx * f
+	local hoch = math.clamp(math.asin(math.clamp(v.Y, -1, 1)) - dy * f * 0.75, math.rad(-79), math.rad(79))
+	local p = cam.CFrame.Position
+	cam.CFrame = CFrame.lookAt(p, p + Vector3.new(-math.sin(seit) * math.cos(hoch), math.sin(hoch), -math.cos(seit) * math.cos(hoch)))
+end
 
 local sprungTon = 0
 local inLuft = false
@@ -376,24 +410,36 @@ UIS.JumpRequest:Connect(function()
 end)
 
 if UIS.TouchEnabled and not UIS.MouseEnabled then
-	Gui.touchKnoepfe(function(an: boolean)
-		Waffe.feuert = an and imSpiel()
-	end, function()
-		Waffe.zielt = not Waffe.zielt and imSpiel()
-	end, function()
-		Waffe.nachladen()
-	end, menueUmschalten, function()
-		duckenAn(not ducken)
-	end, function()
-		if Gui.stand and Gui.stand.modus == "zm" then
-			Gui.menu(true, "zmshop") -- Zombies: Waffen kaufen
-		else
-			Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
-		end
-		Waffe.feuert = false
-	end, function()
-		if imSpiel() then Netz.holen("Aktion"):FireServer("rkBenutzen") end
-	end)
+	Gui.touchKnoepfe({
+		feuer = function(an: boolean) Waffe.feuert = an and imSpiel() end,
+		ziehen = function(dx: number, dy: number)
+			ziehX += dx
+			ziehY += dy
+		end,
+		zielen = function() Waffe.zielt = not Waffe.zielt and imSpiel() end,
+		laden = function() Waffe.nachladen() end,
+		ducken = function() duckenAn(not ducken) end,
+		sprint = function(): boolean
+			sprint = not sprint
+			return sprint
+		end,
+		tafel = function()
+			Gui.tafelZeigen(not Gui.tafel.Visible)
+			Gui.tafelNeu()
+		end,
+		menue = menueUmschalten,
+		basis = function()
+			if Gui.stand and Gui.stand.modus == "zm" then
+				Gui.menu(true, "zmshop") -- Zombies: Waffen kaufen
+			else
+				Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+			end
+			Waffe.feuert = false
+		end,
+		nutzen = function()
+			if imSpiel() then Netz.holen("Aktion"):FireServer("rkBenutzen") end
+		end,
+	})
 end
 
 -- ---------- Jedes Bild ----------
@@ -445,6 +491,7 @@ RunService:BindToRenderStep("BlechduellVor", Enum.RenderPriority.Camera.Value - 
 	if c0 and blickBasis and c0.CFrame == blickEnde then c0.CFrame = blickBasis end -- nur zurück, wenn niemand sonst die Kamera gesetzt hat
 	blickBasis = nil
 	blickEnde = nil
+	if c0 then ziehenAnwenden(c0) end -- vor der Roblox-Kamera: sie übernimmt die Blickrichtung und dreht von dort weiter
 end)
 RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
 	local cam = workspace.CurrentCamera
@@ -508,6 +555,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			Gui.figurZeit = os.clock()
 			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
 			Gui.ladezeit = w.reload
+			Hud.ruestung(w.ruestung)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
 		end

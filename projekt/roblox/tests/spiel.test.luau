@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Gui", "Waffe", "Einstieg" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Gui", "Waffe", "Einstieg" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -93,10 +93,42 @@ local standLetzt: any, profilLetzt: any = nil, nil
 local Netz = geladen["shared/Netz"]
 Netz.holen("Stand").OnClientEvent:Connect(function(s) standLetzt = s end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p) profilLetzt = p end)
+skript("first/Ladebild", game:GetService("ReplicatedFirst"))
+do
+	local lb = ich:WaitForChild("PlayerGui"):FindFirstChild("Ladebild")
+	pruefe("Ladebild: steht sofort da, das von Roblox ist weg", lb ~= nil and lb:FindFirstChild("Grund") ~= nil and M.ladebildWeg == true)
+end
 skript("client/Main", cl)
 fehlerZeigen("Spieler-Teil Start")
+-- Inszenierung mitzählen: Startkarten, „LOS!“, Zahlen 3-2-1 und Ranglisten aller Matches (geprüft wird am Ende)
+local AnsageC, HudC = geladen["client/Ansage"], geladen["client/Hud"]
+local insz = { karten = 0, los = 0, zahlen = {} :: { [string]: number }, rang = 0, rangChat = 0, danach = 0, sagen = {} :: { [string]: number }, falsch = "" }
+do
+	local start0, zahl0, rang0, sagen0 = AnsageC.start, AnsageC.zahl, AnsageC.rangliste, AnsageC.sagen
+	AnsageC.start = function(s: any, uid: number, los: boolean)
+		start0(s, uid, los)
+		insz.karten += 1
+		if AnsageC.karteTexte.modus.Text ~= s.modusName or not string.find(AnsageC.karteTexte.ziel.Text, "Dein Ziel: ", 1, true) or not AnsageC.karte.Visible then insz.falsch ..= tostring(s.modus) .. " " end
+	end
+	AnsageC.zahl = function(t: string, farbe: any, leicht: boolean?)
+		zahl0(t, farbe, leicht)
+		if t == "LOS!" then insz.los += 1 elseif not leicht then insz.zahlen[t] = (insz.zahlen[t] or 0) + 1 end
+	end
+	AnsageC.rangliste = function(s: any, uid: number)
+		rang0(s, uid)
+		insz.rang += 1
+		if M.coreGui.Chat == false then insz.rangChat += 1 end
+	end
+	AnsageC.sagen = function(t: string, ...)
+		insz.sagen[t] = (insz.sagen[t] or 0) + 1
+		sagen0(t, ...)
+	end
+	AnsageC.nachRangliste(function() insz.danach += 1 end)
+end
 M.lauf(1)
 fehlerZeigen("Spieler-Teil erste Sekunde")
+M.lauf(1.5)
+pruefe("Ladebild: geht, sobald der Spieler-Teil bereit ist", ich:GetAttribute("Bereit") == true and ich:WaitForChild("PlayerGui"):FindFirstChild("Ladebild") == nil)
 pruefe("Spieler-Teil bekommt Spielstand und Profil", standLetzt ~= nil and profilLetzt ~= nil)
 pruefe("Phase am Anfang: Pause mit 3 Vorschlägen", standLetzt and standLetzt.phase == "pause" and #standLetzt.wahl == 3, standLetzt and standLetzt.phase)
 
@@ -3587,6 +3619,16 @@ local anzahl = 0
 for _ in gespielt do anzahl += 1 end
 pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
 pruefe("Echte Matches bringen Fortschritt: Match-Zähler, Pass-Punkte, Ergebnis mit Medaille", p.st.matches > 0 and p.bp.tok > 0, p.st.matches .. " gewertete Matches, " .. p.bp.tok .. " Pass-Punkte")
+do
+	local l = {}
+	for t, z in insz.sagen do table.insert(l, t .. " " .. z) end
+	table.sort(l)
+	pruefe("Matchstart: jedes Match zeigt 3-2-1, „LOS!“ und die Startkarte mit Spielart und Ziel", insz.karten >= matches and insz.los == insz.karten and insz.falsch == "" and (insz.zahlen["1"] or 0) >= matches and (insz.zahlen["2"] or 0) >= matches and (insz.zahlen["3"] or 0) >= matches,
+		matches .. " Matches, " .. insz.karten .. " Karten, " .. insz.los .. "× LOS!, 3/2/1: " .. (insz.zahlen["3"] or 0) .. "/" .. (insz.zahlen["2"] or 0) .. "/" .. (insz.zahlen["1"] or 0) .. ", falsch: '" .. insz.falsch .. "'")
+	pruefe("Matchende: jedes Match zeigt die Rangliste (Chat dabei weg), danach kommt genau einmal die Belohnung dran", insz.rang >= matches and insz.rangChat == insz.rang and insz.danach == insz.rang - (if AnsageC.rang then 1 else 0),
+		insz.rang .. " Ranglisten, " .. insz.danach .. "× danach")
+	pruefe("Ansagen: in echten Matches kommen Zombie-Wellen, Runden in Klassik und die Führung vor", (insz.sagen["WELLE 1"] or 0) > 0 and (insz.sagen["RUNDE 2"] or 0) + (insz.sagen["ENTSCHEIDENDE RUNDE"] or 0) > 0 and ((insz.sagen["DU FÜHRST"] or 0) + (insz.sagen["DEIN TEAM FÜHRT"] or 0)) > 0, table.concat(l, ", "))
+end
 pruefe("Alle sieben Spielarten gespielt", anzahl == 7, anzahl .. " Spielarten in " .. matches .. " Matches")
 enBericht("Sprache: Anzeige, Menüs und Ergebnis aller Matches auf Englisch ohne deutschen Text")
 pruefe("Sprache: nach den Matches steht das Spiel wieder auf Deutsch", Sprache.sprache == "de")
@@ -4209,6 +4251,184 @@ do
 	pruefe("Schummel-Schutz: auch im restlichen Ablauf (alle Spielarten) kein Fehlalarm",
 		SCHUTZ_NACH ~= nil and Z.tempo == SCHUTZ_NACH[1] and Z.zurueck == SCHUTZ_NACH[2] and Z.blick == SCHUTZ_NACH[3] and Z.garbe == SCHUTZ_NACH[4],
 		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe")
+end
+
+-- Anzeige und Inszenierung (Hud.luau, Ansage.luau): Rechnungen, Aufbau, Zeichen und Anordnung am Handy
+do
+	local ROT = HudC.ROT
+	local function tafelMit(werte: { number }, ichNr: number, extra: any?): any
+		local s: any = { phase = "spiel", modus = "dm", modusName = "Deathmatch", karte = "Test", ziel = 20, stufen = 17, rest = 200, teams = { 3, 5 }, tafel = {}, runde = 1, zombies = 0 }
+		for i, w in werte do s.tafel[i] = { name = if i == ichNr then ich.DisplayName else "Bot" .. i, k = w, t = i, punkte = w, stufe = w, team = (i - 1) % 2, farbe = M.Color3.fromRGB(200, 100, 50), lebt = true, uid = if i == ichNr then ich.UserId else nil } end
+		for k, v in extra or {} do s[k] = v end
+		return s
+	end
+	-- Punkteband
+	local l1, r1, u1 = HudC.bandBild(tafelMit({ 9, 7, 2 }, 2), ich.UserId)
+	local l2, r2, u2 = HudC.bandBild(tafelMit({ 9, 7, 2 }, 2, { modus = "tdm", ziel = 30 }), ich.UserId)
+	local l3, r3, u3 = HudC.bandBild(tafelMit({ 9 }, 1, { modus = "zm", zombies = 12 }), ich.UserId)
+	pruefe("Punkteband: links man selbst, rechts der Beste der anderen, darunter Platz und Ziel; im Team Rot gegen Blau; bei Zombies die Zahl der Übrigen",
+		l1.name == "Du" and l1.wert == "7" and r1.name == "Bot1" and r1.wert == "9" and u1 == "Platz 2 von 3  ·  Ziel: 20" and l2.name == "Rot" and l2.wert == "3" and r2.wert == "5" and u2 == "Platz 2 von 3  ·  Ziel: 30" and l3 == nil and r3 == nil and u3 == "Zombies übrig: 12",
+		u1 .. " | " .. u2 .. " | " .. u3)
+	-- Leben: der helle Balken bleibt bei Schaden stehen (Tween), der farbige springt sofort
+	HudC.ruestung(0.82)
+	local pgui = ich:WaitForChild("PlayerGui")
+	local function such(name: string): any
+		for _, o in pgui:GetDescendants() do
+			if o.Name == name and not rawget(o, "_weg") then return o end
+		end
+		return nil
+	end
+	local leben = such("Leben")
+	local weste = leben:FindFirstChild("Ruestung").Text
+	local hell = leben:FindFirstChild("Weste1").BackgroundTransparency == 0 and leben:FindFirstChild("Weste2").BackgroundTransparency == 0 and leben:FindFirstChild("Weste3").BackgroundTransparency > 0
+	HudC.leben(100, 100)
+	local balken = leben:FindFirstChild("Spur"):FindFirstChild("Balken")
+	local voll = balken.BackgroundColor3
+	HudC.leben(20, 100)
+	pruefe("Leben: Balkenlänge und Farbe folgen dem Stand, die Weste steht daneben (schwere Weste = zwei Kästchen, −18 %)", balken.Size.X.Scale == 0.2 and balken.BackgroundColor3 == ROT and voll == HudC.GRUEN and weste == "Weste −18 %" and hell, weste)
+	-- Nachlade-Ring
+	HudC.laden(0.5)
+	local halb = HudC.ladeStriche()
+	HudC.laden(nil)
+	pruefe("Nachladen: der Ring ist bei der Hälfte halb voll und danach weg", halb == 8 and HudC.ladeStriche() == -1 and such("NachladeRing").Visible == false, halb)
+	-- Abschuss-Liste: aus dem Vorrat, keine neuen Beschriftungen; Namen mit „<“ zerlegen die Schrift nicht
+	local vorher = M.zaehler.TextLabel
+	for i = 1, 12 do HudC.abschuss({ taeter = "A<b>" .. i, opfer = "B", kopf = i % 2 == 0 }, 0) end
+	local zl = HudC.feedZeilen()
+	pruefe("Abschuss-Liste: zwölf Abschüsse ohne eine neue Beschriftung, höchstens so viele Zeilen wie Platz", M.zaehler.TextLabel == vorher and #zl == HudC.teile.feedZeilen and string.find(zl[1].Text, "A&lt;b>", 1, true) ~= nil, #zl .. " Zeilen")
+	-- Schadensrichtung: vier Treffer hintereinander nehmen vier verschiedene Bögen
+	local bogen, versch = {}, 0
+	for i = 1, 4 do
+		HudC.richtung(i * 40)
+		if not bogen[HudC.woher] then versch += 1 end
+		bogen[HudC.woher] = true
+	end
+	pruefe("Schadensrichtung: mehrere Schützen sind gleichzeitig zu sehen", versch == 4 and HudC.woher.Rotation == 160, versch)
+	-- Führung, Ende
+	local A = AnsageC
+	pruefe("Führung: allein vorn, gleichauf, dahinter; im Team zählt das Team; bei Zombies keine",
+		A.fuehrung(tafelMit({ 5, 3 }, 1), ich.UserId) == 1 and A.fuehrung(tafelMit({ 5, 5 }, 2), ich.UserId) == 0 and A.fuehrung(tafelMit({ 5, 3 }, 2), ich.UserId) == -1
+			and A.fuehrung(tafelMit({ 5, 3 }, 1, { modus = "tdm" }), ich.UserId) == -1 and A.fuehrung(tafelMit({ 5, 3 }, 2, { modus = "tdm" }), ich.UserId) == 1 and A.fuehrung(tafelMit({ 5 }, 1, { modus = "zm" }), ich.UserId) == nil)
+	local ziele, fehlt = {}, ""
+	for _, m in { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" } do
+		local z = A.ziel(tafelMit({ 1 }, 1, { modus = m }), 0)
+		if string.sub(z, 1, 11) ~= "Dein Ziel: " or #z > 90 or ziele[z] then fehlt ..= m .. " " end
+		ziele[z] = true
+	end
+	pruefe("Startkarte: jede Spielart hat ihren eigenen kurzen Satz zum Ziel", fehlt == "", fehlt)
+	local e1 = A.endeBild(tafelMit({ 20, 7, 2 }, 1, { sieger = ich.DisplayName }), ich.UserId)
+	local e2 = A.endeBild(tafelMit({ 20, 7, 2 }, 2, { sieger = "Bot1", ergebnis = { sieg = false } }), ich.UserId)
+	local e3 = A.endeBild(tafelMit({ 20, 7 }, 2, { modus = "tdm", sieger = "Team Blau", siegerTeam = 1 }), ich.UserId)
+	local e4 = A.endeBild(tafelMit({ 20, 7 }, 2, { modus = "tdm", sieger = "Unentschieden" }), ich.UserId)
+	local e5 = A.endeBild(tafelMit({ 20 }, 1, { modus = "zm", runde = 6, sieger = "Welle 6 erreicht" }), ich.UserId)
+	pruefe("Matchende: Sieg, Niederlage, Team-Sieg, Unentschieden und Zombies zeigen den richtigen Titel",
+		e1.titel == "SIEG!" and e2.titel == "NIEDERLAGE" and e2.unter == "Bot1 gewinnt  ·  Platz 2 von 3" and e3.titel == "SIEG!" and e4.titel == "UNENTSCHIEDEN" and e5.titel == "WELLE 6 ERREICHT", e2.unter .. " | " .. e3.unter)
+	-- Rangliste mit acht Spielern, man selbst auf Platz 7
+	local dran = insz.danach
+	A.rangliste(tafelMit({ 20, 12, 9, 7, 6, 5, 4, 1 }, 7, { phase = "ende", sieger = "Bot1" }), ich.UserId)
+	local blatt = A.rang and A.rang:FindFirstChild("Blatt")
+	local alle, eigenerHell = 0, false
+	for i = 1, 8 do
+		local o = blatt and blatt:FindFirstChild((if i <= 3 then "Podest" else "Rang") .. i)
+		if o then alle += 1 end
+		if i == 7 and o then eigenerHell = o:FindFirstChildOfClass("UIStroke") ~= nil end
+	end
+	local warten = A.rang ~= nil and insz.danach == dran
+	A.rangZu()
+	M.lauf(0.1)
+	pruefe("Rangliste: drei auf dem Podest, fünf darunter, eigener Platz hervorgehoben; erst nach dem Ausblenden kommt die Belohnung", alle == 8 and eigenerHell and warten and insz.danach == dran + 1 and A.rang == nil, alle .. " Plätze")
+	-- Mehrfach-Abschüsse
+	local merk = insz.sagen["DOPPELSCHLAG"] or 0
+	A.gestorben()
+	A.abschuss()
+	local eins = (insz.sagen["DOPPELSCHLAG"] or 0) - merk
+	A.abschuss()
+	pruefe("Serie: der zweite Abschuss kurz danach ist ein „DOPPELSCHLAG“, der erste allein nicht", eins == 0 and (insz.sagen["DOPPELSCHLAG"] or 0) == merk + 1)
+	-- Blende: bleibt nie im Schwarzen hängen
+	A.zu(0)
+	local zu = A.blende.BackgroundTransparency == 0
+	M.lauf(3)
+	pruefe("Blende: geht nach höchstens 2,5 s von selbst wieder auf", zu and A.blende.BackgroundTransparency == 1)
+	-- Chat: weg, solange irgendein Fenster offen ist
+	HudC.chat("menue", false)
+	local an1 = M.coreGui.Chat
+	HudC.chat("menue", true)
+	HudC.chat("rangliste", true)
+	HudC.chat("menue", false)
+	local an2 = M.coreGui.Chat
+	HudC.chat("rangliste", false)
+	pruefe("Chat: hinter Menü und Rangliste ausgeblendet, danach wieder da", an1 == true and an2 == false and M.coreGui.Chat == true)
+	local tcs = game:GetService("TextChatService")
+	local e = tcs.OnIncomingMessage({ Text = "Gib /? ein, um Befehle zu sehen" })
+	pruefe("Chat: Roblox’ Begrüßung bleibt leer, Nachrichten von Spielern gehen durch", e ~= nil and e.Text == " " and tcs.OnIncomingMessage({ Text = "wie geht /?", TextSource = {} }) == nil and tcs.OnIncomingMessage({ Text = "Hallo" }) == nil)
+	-- Zeichen, die in den Roblox-Schriften fehlen (leeres Kästchen) oder auf dunklem Grund unlesbar sind – in keinem Text im Code (Kommentare zählen nicht)
+	-- (steht in tests/lauf.sh, dort sind die Quelltexte da)
+	-- Anordnung am Handy: Knöpfe mindestens 44 px, nichts überlappt, nichts ragt hinaus
+	local camM = workspace.CurrentCamera
+	local gefeuert, gezogen = nil :: boolean?, 0
+	Gui.menu(false)
+	Gui.touchKnoepfe({ feuer = function(x: boolean) gefeuert = x end, ziehen = function(dx: number) gezogen += dx end, zielen = function() end, laden = function() end, ducken = function() end,
+		sprint = function() return true end, tafel = function() end, menue = function() end, basis = function() end, nutzen = function() end })
+	local KNOEPFE = { "feuer", "zielen", "laden", "ducken", "sprint", "nutzen", "menue", "tafel", "basis" }
+	local function eck(name: string, b: number, h: number): { number }
+		local o = HudC.teile[name]
+		local w, hh = o.Size.X.Scale * b + o.Size.X.Offset, o.Size.Y.Scale * h + o.Size.Y.Offset
+		local ax, ay = if o.AnchorPoint then o.AnchorPoint.X else 0, if o.AnchorPoint then o.AnchorPoint.Y else 0
+		local x, y = o.Position.X.Scale * b + o.Position.X.Offset - ax * w, o.Position.Y.Scale * h + o.Position.Y.Offset - ay * hh
+		return { x, y, x + w, y + hh }
+	end
+	local maengel = {}
+	for _, g in { { 812, 375, true }, { 844, 390, true }, { 667, 375, true }, { 1024, 768, true }, { 810, 444, false }, { 1280, 720, false } } do
+		local b, h, touch = g[1] :: number, g[2] :: number, g[3] :: boolean
+		HudC.anordnen(b, h, touch)
+		local namen = { "leben", "muni", "band", "feed", "schrott", "eHinweis", "banner", "hinweis" }
+		if touch then for _, k in KNOEPFE do table.insert(namen, k) end end
+		local e: { [string]: { number } } = {}
+		for _, k in namen do e[k] = eck(k, b, h) end
+		if touch then
+			-- Sprungknopf von Roblox
+			local gr = if math.min(b, h) <= 500 then 70 else 120
+			e.sprung = if gr == 70 then { b - 95, h - 90, b - 25, h - 20 } else { b - 170, h - 210, b - 50, h - 90 }
+			table.insert(namen, "sprung")
+		end
+		for i, a in namen do
+			local x = e[a]
+			if x[1] < 0 or x[2] < 0 or x[3] > b or x[4] > h then table.insert(maengel, b .. ": " .. a .. " ragt hinaus") end
+			if table.find(KNOEPFE, a) and (x[3] - x[1] < 44 or x[4] - x[2] < 44) then table.insert(maengel, b .. ": " .. a .. " zu klein") end
+			for j = i + 1, #namen do
+				local y = e[namen[j]]
+				if x[1] < y[3] and y[1] < x[3] and x[2] < y[4] and y[2] < x[4] then table.insert(maengel, b .. ": " .. a .. " auf " .. namen[j]) end
+			end
+		end
+	end
+	pruefe("Anordnung (812×375, 844×390, 667×375, 1024×768 mit Finger; 810×444 und 1280×720 mit Maus): nichts überlappt, nichts ragt hinaus, Knöpfe mindestens 44 px", #maengel == 0, table.concat(maengel, ", "))
+	-- Feuerknopf: halten schießt, ziehen dreht weiter, ein zweiter Finger stört nicht
+	local T = M.Enum.UserInputType.Touch
+	local f1, f2 = { UserInputType = T, Position = { X = 100, Y = 100 }, KeyCode = M.Enum.KeyCode.Unknown }, { UserInputType = T, Position = { X = 300, Y = 50 }, KeyCode = M.Enum.KeyCode.Unknown }
+	HudC.teile.feuer.InputBegan:Fire(f1)
+	local an = gefeuert
+	f1.Position = { X = 130, Y = 100 }
+	UIS.InputChanged:Fire(f1)
+	f2.Position = { X = 500, Y = 50 }
+	UIS.InputChanged:Fire(f2)
+	UIS.InputEnded:Fire(f2, false)
+	local nochAn = gefeuert
+	UIS.InputEnded:Fire(f1, false)
+	pruefe("Handy: Der Feuerknopf schießt beim Halten, Ziehen zielt weiter, ein zweiter Finger beendet das Feuer nicht", an == true and gezogen == 30 and nochAn == true and gefeuert == false, tostring(gezogen))
+	Gui.touch = false
+	for _, k in KNOEPFE do HudC.teile[k].Visible = false end
+	-- Controller: beim Öffnen des Menüs ist der Reiter gewählt, beim Schließen nichts
+	UIS.GetLastInputType = nil
+	local GS = game:GetService("GuiService")
+	local eingabe0 = Gui.eingabe
+	Gui.eingabe = function() return "pad" end
+	Gui.menu(true, "arsenal")
+	local gewaehlt = GS.SelectedObject
+	Gui.menu(false)
+	local danachLeer = GS.SelectedObject == nil
+	Gui.eingabe = eingabe0
+	pruefe("Controller: Im geöffneten Menü ist gleich der offene Reiter gewählt, beim Schließen ist die Auswahl weg", gewaehlt ~= nil and gewaehlt == Gui.ersterKnopf() and (danachLeer or Gui.menuOffen), tostring(gewaehlt and gewaehlt.Text))
+	fehlerZeigen("Anzeige und Inszenierung")
 end
 
 -- Das Spiel fängt Fehler beim Denken je Figur ab (die Figur setzt dann nur einen Denkschritt aus) und meldet sie als Warnung.
