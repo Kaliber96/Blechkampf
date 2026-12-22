@@ -2,7 +2,7 @@
 -- Bewegung der Roboter: gehen, ducken, rutschen, springen, atmen, zielen, Rückstoß, Treffer-Zucken, Blinzeln und das Zerfallen beim Abschuss.
 -- Alles hier ist nur Bild auf dem eigenen Rechner. Verstellt wird allein Motor6D.Transform der Gelenke aus Bau.luau (das überträgt Roblox nicht);
 -- die Trefferzonen „Head“, „Rumpf“, „Visier“, „Sockel“ und „Schweber“ hängen fest an der Wurzel und bewegen sich nie mit.
--- Rechenzeit: nah jedes Bild, mittel jedes 3. Bild, ab 150 Studs, hinter der Kamera oder in der eigenen Ich-Sicht gar nicht.
+-- Rechenzeit: nah jedes Bild, bis 95 Studs jedes 2., dann jedes 3. Bild, ab 150 Studs, hinter der Kamera oder in der eigenen Ich-Sicht gar nicht.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
@@ -31,6 +31,7 @@ type Rec = {
 	ziel: number, nick: number, zielBis: number, blinkAb: number, blinkt: boolean,
 	rest: number, neu: boolean, wegSeit: number?, zerfallen: boolean, pruefAb: number,
 	schlag: any, schlagSeit: number, hebt: number, bildAb: number, geste: string?, gesteSeit: number, gesteAb: number,
+	vl: Vector3, psi: number, zurueck: boolean, um: number, ax: number, axV: number, az: number, azV: number,
 }
 local liste: { Rec } = {}
 local offen: { { figur: Model, bis: number } } = {}
@@ -85,6 +86,7 @@ local function anmelden(figur: Model): boolean
 		ziel = 0, nick = 0, zielBis = 0, blinkAb = os.clock() + 1 + math.random() * 4, blinkt = false,
 		rest = 0, neu = true, wegSeit = nil, zerfallen = false, pruefAb = 0,
 		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0, geste = nil, gesteSeit = 0, gesteAb = os.clock() + 2 + math.random() * 7,
+		vl = Vector3.zero, psi = 0, zurueck = false, um = 0, ax = 0, axV = 0, az = 0, azV = 0,
 	})
 	return true
 end
@@ -108,17 +110,52 @@ local strahl = RaycastParams.new()
 strahl.FilterType = Enum.RaycastFilterType.Include
 local strahlAb = 0
 
--- Bein der Kampfroboter: Fuß an die Stelle (fx seitlich, tief unter der Hüfte, fz nach hinten) setzen, das Knie zeigt nach vorn
+-- Gangart nach Tempo (Studs je Sekunde bei Größe 1): Anteil des Schritts, in dem ein Fuß am Boden steht, und wie weit der Körper in dieser Zeit
+-- über den Fuß hinwegläuft. Aus beidem folgt die Schrittlänge – so rutscht der Fuß am Boden nicht. Langsam: gehen (immer ein Fuß unten), schnell: rennen (Flugphase).
+local function gangart(tempo: number): (number, number)
+	local a = clamp((tempo - 2) / 7, 0, 1)
+	a = a * a * (3 - 2 * a)
+	local b = clamp((tempo - 9) / 13, 0, 1)
+	return 0.62 - 0.26 * a - 0.14 * b, 1 + 0.45 * clamp(tempo / 9, 0, 1) + 0.3 * b
+end
+G.gangart = gangart
+local function weich(x: number): number
+	x = clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- Bein der Kampfroboter: Fußgelenk an die Stelle (fx seitlich, tief unter der Hüfte, fz nach hinten) setzen, das Knie zeigt nach vorn.
+-- zehen > 0: Ferse hoch, Spitze nach unten
 local function bein(g: { [string]: Motor6D }, seite: string, fx: number, tief: number, fz: number, zehen: number)
 	local huefte, knie, fuss = g["G_Bein" .. seite], g["G_Knie" .. seite], g["G_Fuss" .. seite]
 	if not huefte or not knie or not fuss then return end
-	local weit = clamp(sqrt(tief * tief + fz * fz), 0.28, GESTRECKT - 0.001)
+	local unten = sqrt(tief * tief + fx * fx)
+	local weit = clamp(sqrt(unten * unten + fz * fz), 0.28, GESTRECKT - 0.004)
 	local beuge = math.acos(weit / GESTRECKT)
-	local zu = atan2(fz, tief)
+	local zu = atan2(fz, unten)
 	huefte.Transform = winkelCF(0, 0, atan2(fx, tief)) * winkelCF(beuge - zu, 0, 0)
 	knie.Transform = winkelCF(-2 * beuge, 0, 0)
 	fuss.Transform = winkelCF(zu + beuge - zehen, 0, 0)
 end
+
+-- Weg eines Fußes über einen Doppelschritt (u = 0 bis 1, bei 0 setzt er auf): wie weit vorn, wie hoch, wie gekippt (> 0: Ferse hoch)
+local function fussWeg(u: number, anteil: number, spanne: number, lauf: number): (number, number, number)
+	local vorn = spanne * (0.5 - 0.09 * lauf)
+	local ferse, spitze = 0.32 - 0.2 * lauf, 0.62 + 0.13 * lauf
+	if u < anteil then
+		local k = u / anteil
+		return vorn - spanne * k, 0, -ferse * (1 - weich(k / 0.22)) + spitze * weich((k - 0.55) / 0.45)
+	end
+	local w = (u - anteil) / (1 - anteil)
+	-- weiter Bogen nach vorn: startet und endet mit dem Tempo, das der Fuß am Boden hatte (kein Ruck beim Abheben und Aufsetzen)
+	local m = -spanne / anteil * (1 - anteil) * 0.42
+	local w2, w3 = w * w, w * w * w
+	local x = (2 * w3 - 3 * w2 + 1) * (vorn - spanne) + (w3 - 2 * w2 + w) * m + (3 * w2 - 2 * w3) * vorn + (w3 - w2) * m
+	local hoch = sin(PI * w ^ 0.8) * (0.2 + 0.4 * lauf)
+	local kipp = spitze * (1 - weich(w / 0.65)) - ferse * weich((w - 0.5) / 0.5) + lauf * 0.75 * sin(PI * min(1, w * 1.35)) ^ 2
+	return x, hoch, kipp
+end
+G.fussWeg = fussWeg
 
 -- ---------- Gesten ----------
 -- Im Stand kratzt sich ein Roboter am Kopf, streckt sich, prüft seine Waffe oder winkt; nach einem Abschuss reißt er die Faust hoch; in der Lobby wird getanzt.
@@ -152,15 +189,22 @@ local function gestikulieren(r: Rec, t: number, nick: number, roll: number, hoch
 	a = a * a * (3 - 2 * a)
 	local rumpf, kopf, re, li = g.G_Rumpf, g.G_Kopf, g.G_ArmR, g.G_ArmL
 	if not rumpf or not kopf or not re or not li then return end
+	local ell = g.G_EllbogenL
+	local function beuge(w: number)
+		if ell then ell.Transform = ell.Transform:Lerp(winkelCF(w, 0, 0), a) end
+	end
 	if name == "winken" then
-		li.Transform = li.Transform:Lerp(winkelCF(1.7, 0, -0.75 + sin(t * 11) * 0.38), a)
+		li.Transform = li.Transform:Lerp(winkelCF(1.5, 0, -0.7 + sin(t * 10) * 0.16), a)
+		beuge(0.35 + sin(t * 10 - 0.6) * 0.35)
 		kopf.Transform *= winkelCF(0, 0, 0.14 * a)
 		rumpf.Transform *= winkelCF(0, 0, -0.06 * a)
 	elseif name == "kratzen" then
-		li.Transform = li.Transform:Lerp(winkelCF(1.55 + sin(t * 20) * 0.08, -0.75, 0.1), a)
+		li.Transform = li.Transform:Lerp(winkelCF(1.35 + sin(t * 20) * 0.05, -0.6, -0.25), a)
+		beuge(0.75 + sin(t * 20) * 0.12)
 		kopf.Transform *= winkelCF(-0.12 * a, 0.2 * a, 0.2 * a)
 	elseif name == "strecken" then
 		li.Transform = li.Transform:Lerp(winkelCF(0.9, 0, -1.25 + sin(t * 8) * 0.05), a)
+		beuge(-0.1)
 		re.Transform *= winkelCF(-0.35 * a, 0, 0.3 * a)
 		rumpf.Transform *= winkelCF(0.16 * a, 0.12 * a, 0)
 		kopf.Transform *= winkelCF(0.25 * a, 0, 0)
@@ -168,10 +212,12 @@ local function gestikulieren(r: Rec, t: number, nick: number, roll: number, hoch
 		-- Waffe quer vor den Körper heben, drehen und daran entlangschauen
 		re.Transform = re.Transform:Lerp(winkelCF(0.35, 0.7, 0) * winkelCF(0, 0, sin(k * PI * 2) * 0.55), a)
 		li.Transform = li.Transform:Lerp(winkelCF(0.25, -0.5, 0), a)
+		beuge(0.1)
 		kopf.Transform *= winkelCF(-0.25 * a, -0.3 * a, 0)
 	elseif name == "jubel" then
 		local stoss = math.abs(sin(k * PI * 3))
 		li.Transform = li.Transform:Lerp(winkelCF(1.9 + stoss * 0.5, 0, -0.25), a)
+		beuge(0.5 - stoss * 0.5)
 		rumpf.Transform *= neuCF(0, stoss * 0.12 * a * s, 0) * winkelCF(0.08 * a, 0, 0.05 * a)
 		kopf.Transform *= winkelCF(0.14 * a, 0, 0)
 	elseif name == "tanz" then
@@ -179,65 +225,118 @@ local function gestikulieren(r: Rec, t: number, nick: number, roll: number, hoch
 		local takt = t * 8.4
 		rumpf.Transform = neuCF(sin(takt * 0.5) * 0.12 * a * s, (hoch - math.abs(sin(takt * 0.5)) * 0.12 * a) * s, 0) * winkelCF(nick, sin(takt * 0.5) * 0.42 * a, roll + sin(takt * 0.5) * 0.16 * a)
 		li.Transform = li.Transform:Lerp(winkelCF(1.3 + sin(takt * 0.5) * 0.9, 0, -0.5), a)
+		beuge(0.3 + cos(takt) * 0.35)
 		re.Transform = re.Transform:Lerp(winkelCF(1.3 - sin(takt * 0.5) * 0.9, 0, 0.5), a)
 		kopf.Transform *= winkelCF(sin(takt) * 0.12 * a, -sin(takt * 0.5) * 0.3 * a, 0)
 	end
 end
 
-local function roboterStellen(r: Rec, t: number, lx: number, lz: number, tempo: number)
+local FERSE, SPITZE, SOHLE = 0.3, 0.5, 0.345 -- Stiefel: so weit liegen Ferse und Spitze vor und hinter dem Fußgelenk, so tief die Sohle darunter
+local function roboterStellen(r: Rec, t: number, lx: number, ly: number, lz: number, tempo: number, schub: Vector3)
 	local g, s = r.g, r.s
-	local geh = clamp(tempo / 14, 0, 1) * (1 - r.luft)
+	local rutsch = r.rutsch
+	local geh = clamp(tempo / 2.2, 0, 1) * (1 - r.luft) * (1 - rutsch)
+	local lauf = weich((tempo - 3) / 9) * geh -- 0 = gehen, 1 = rennen
+	local ruhe = 1 - clamp(tempo / 2.2, 0, 1)
 	local rx, rz = 0, -1
 	if tempo > 0.5 then rx, rz = lx / tempo, lz / tempo end
 	local ph = r.phase
-	local sph = sin(ph)
-	local ruhe = 1 - geh
+	local anteil, spanne = gangart(tempo)
+	local uR = ph / ZWEIPI % 1
 	local atem = sin(t * 1.9 + r.saat) * ruhe
-	local rutsch = r.rutsch
-	-- Nur so weit neigen, dass der sichtbare Kopf in seiner Trefferzone bleibt.
-	-- Rumpf: neigt sich in die Laufrichtung, wippt zweimal je Doppelschritt, dreht gegen die Beine
-	local nick = clamp(lz * 0.007, -0.14, 0.12) * (1 - rutsch) + rutsch * 0.16 - r.tief * 0.22 * (1 - rutsch) + r.zuckX
-	local roll = clamp(-lx * 0.007, -0.13, 0.13) + r.zuckZ + clamp(r.drehTempo * 0.012, -0.08, 0.08)
-	local hoch = cos(ph * 2) * 0.055 * geh + atem * 0.035 + r.stauch - r.tief * 0.12
-	if r.art == "schweber" then hoch += sin(t * 2.3 + r.saat) * 0.05 end
+	local tritt = r.um * (1 - r.luft)
+
+	-- Hüfte: sinkt im Lauf etwas ab, federt bei jedem Schritt, wandert über das Standbein, dreht mit dem vorderen Bein und kippt zur freien Seite
+	local mitte = ZWEIPI * (uR - anteil / 2) -- 0, wenn der Körper genau über dem rechten Fuß ist
+	local wippe = -cos(2 * mitte) * 0.075 * lauf + cos(2 * mitte) * 0.035 * (geh - lauf)
+	local seit = cos(mitte) * (0.07 * (geh - lauf) + 0.035 * lauf + 0.05 * tritt) + sin(t * 0.7 + r.saat) * 0.045 * ruhe
+	local tiefer = 0.05 + 0.05 * geh + 0.11 * lauf
+	local by = wippe - tiefer + r.stauch * 0.9 + atem * 0.012
+	local dreh = cos(ph) * (0.12 * geh + 0.1 * lauf) -- rechtes Bein vorn: rechte Hüfte vorn
+	local psi = r.psi * (1 - r.luft * 0.6) - clamp(r.drehTempo * 0.05, -0.35, 0.35) * (1 - r.luft)
+	local kipp = -sin(mitte + 1.2) * (0.035 * geh + 0.02 * lauf)
+	local becken = neuCF(seit, by, -rutsch * 0.1) * winkelCF(0, psi + dreh, kipp)
+	if g.G_Becken then g.G_Becken.Transform = neuCF(becken.Position * s) * becken.Rotation end
+
+	-- Rumpf: neigt sich in die Laufrichtung, beim Anlaufen stärker, beim Bremsen zurück; die Schultern drehen gegen die Hüfte.
+	-- Nur so weit, dass der sichtbare Kopf in seiner Trefferzone bleibt.
+	local nick = clamp(lz * 0.0085 + clamp(schub.Z * 0.022, -0.13, 0.13), -0.22, 0.19) * (1 - rutsch) + rutsch * 0.16 - r.tief * 0.22 * (1 - rutsch) + r.zuckX + cos(2 * mitte) * 0.022 * lauf
+	local roll = clamp(-lx * 0.007 - clamp(schub.X * 0.018, -0.1, 0.1), -0.17, 0.17) + r.zuckZ + clamp(r.drehTempo * 0.014, -0.1, 0.1) - kipp * 0.5
+	local gierR = psi * 0.22 - dreh * 1.05
+	local hoch = by + 0.05 + atem * 0.035 + r.stauch * 0.2 - r.tief * 0.12
 	local rumpf = g.G_Rumpf
-	if rumpf then rumpf.Transform = neuCF(0, hoch * s, 0) * winkelCF(nick, sph * 0.1 * geh, roll) end
-	-- Kopf: schaut dorthin, wohin er zielt; im Stand sieht er sich um; der Rumpf-Neigung wirkt er entgegen
+	if rumpf then rumpf.Transform = neuCF(seit * 0.8 * s, hoch * s, 0) * winkelCF(nick, gierR, roll) end
+	-- Kopf: bleibt ruhig und schaut dorthin, wohin er zielt; im Stand sieht er sich um
 	local kopf = g.G_Kopf
 	if kopf then
-		local um = sin(t * 0.55 + r.saat) * sin(t * 0.23 + r.saat * 2) * 0.35 * ruhe * (if t < r.zielBis then 0 else 1)
-		kopf.Transform = neuCF(0, r.stauch * 0.35 * s, 0) * winkelCF(clamp(r.nick * 0.7 - nick * 0.75, -0.4, 0.4), um + clamp(r.drehTempo * 0.05, -0.35, 0.35), -roll * 0.6)
+		local um = sin(t * 0.55 + r.saat) * sin(t * 0.23 + r.saat * 2) * 0.4 * ruhe * (if t < r.zielBis then 0 else 1)
+		kopf.Transform = neuCF(0, (r.stauch * 0.35 - wippe * 0.45) * s, 0) * winkelCF(clamp(r.nick * 0.7 - nick * 0.8, -0.4, 0.4), um - gierR * 0.9 + clamp(r.drehTempo * 0.05, -0.35, 0.35), -roll * 0.7)
 	end
-	-- Rechter Arm trägt die Waffe: bleibt waagerecht, folgt dem Ziel, ruckt beim Schuss hoch und zurück
-	local re, li = g.G_ArmR, g.G_ArmL
-	if re then re.Transform = neuCF(0, 0, r.stoss * 0.2 * s) * winkelCF(r.nick - nick + r.stoss * 0.3 + sph * 0.07 * geh + atem * 0.03, 0, 0) end
-	-- Linker Arm schwingt gegen das linke Bein; in der Luft geht er zur Seite hoch
-	if li then li.Transform = winkelCF(-nick - sph * rz * 0.6 * geh + atem * 0.06 + r.luft * 0.35 + rutsch * 0.5, 0, -(r.luft * 0.55 + geh * 0.08 + rutsch * 0.4)) end
+	if g.G_Antenne then g.G_Antenne.Transform = winkelCF(-r.ax, 0, -r.az) end
+	-- Rechter Arm trägt die Waffe: bleibt trotz Drehung der Schultern nach vorn gerichtet, folgt dem Ziel, ruckt beim Schuss hoch und zurück
+	local re, li, ell = g.G_ArmR, g.G_ArmL, g.G_EllbogenL
+	if re then
+		re.Transform = neuCF(0, wippe * -0.35 * s, r.stoss * 0.2 * s) * winkelCF(r.nick - nick + r.stoss * 0.3 + sin(2 * mitte - 0.6) * 0.035 * geh + atem * 0.03, -gierR * 0.85 + dreh * 0.1, -roll * 0.3)
+	end
+	-- Linker Arm schwingt mit dem rechten Bein nach vorn; beim Rennen ist er angewinkelt, beim Gehen und Stehen hängt er locker. In der Luft geht er zur Seite hoch.
+	local schwung = cos(ph - 0.25)
+	if li then
+		local vorR = -rz
+		li.Transform = winkelCF(-nick + schwung * vorR * (0.3 * geh + 0.4 * lauf) - 0.12 * lauf + atem * 0.04 + r.luft * 0.4 + rutsch * 0.5 + clamp(schub.Z * 0.02, -0.25, 0.25), schwung * -0.12 * lauf, -(0.06 + r.luft * 0.6 + geh * 0.04 + rutsch * 0.4) - roll * 0.5)
+	end
+	if ell then
+		ell.Transform = winkelCF((-0.8 + 0.85 * lauf + 0.15 * geh) * (1 - r.luft) * (1 - rutsch) + (cos(ph - 0.55) * -rz * 0.28 + 0.05) * geh + atem * 0.03, 0, 0)
+	end
 	if r.geste then gestikulieren(r, t, nick, roll, hoch) end
-	if r.art ~= "beine" then return end
-	-- Beine: Der Fuß läuft in Laufrichtung vor (angehoben) und am Boden zurück
-	local stand = -BEIN.huefte -- nur zur Lesbarkeit: Hüfte liegt so tief unter der Wurzel
-	local bodenT = clamp(1.94 - stand - r.tief, 0.3, GESTRECKT)
+
+	-- Beine: Die Füße gehen ihren Weg im Raum der Wurzel, die Hüfte darüber bewegt sich frei – das Knie gleicht aus
+	local zurueckB = becken:Inverse()
+	local boden = -(1.94 + BEIN.huefte) + r.tief -- Fußgelenk bei flachem Fuß, von der Hüfte aus gemessen
+	local breit = BEIN.x * (1 - 0.4 * lauf)
+	local cp, sp = cos(r.psi), sin(r.psi)
+	local gerade = -(rx * sp + rz * cp) -- 1: läuft dorthin, wohin die Füße zeigen, −1: rückwärts
 	for i = 1, 2 do
-		local p = if i == 1 then ph else ph + PI
-		local weg = sin(p) * 0.58 * geh -- die langen Beine (R-1.7) greifen weiter aus
-		local heb = max(0, cos(p)) * 0.38 * geh
-		local vor = if i == 1 then 1 else -1
-		local tief = bodenT - heb
-		local fz = weg * rz + vor * 0.05 * ruhe
-		local fx = weg * rx * 0.7
+		local x = if i == 1 then 1 else -1
+		local u = if i == 1 then uR else (uR + 0.5) % 1
+		local weg, heb, kippF = fussWeg(u, anteil, spanne, lauf)
+		weg *= geh
+		heb *= geh
+		kippF *= geh * (if gerade > 0 then gerade else 0.45 * gerade)
+		if tritt > 0.01 then heb = max(heb, max(0, sin(ZWEIPI * u)) * 0.2 * tritt) end
+		-- abrollen: Der Stiefel kippt um seine Spitze (Ferse hoch) oder um die Ferse (Spitze hoch), das Fußgelenk geht mit
+		local ck, sk = cos(kippF), sin(kippF)
+		local vor, auf = 0, 0
+		if kippF > 0 then
+			vor, auf = -SPITZE * ck + SOHLE * sk + SPITZE, SPITZE * sk + SOHLE * ck - SOHLE
+		else
+			vor, auf = FERSE * ck + SOHLE * sk - FERSE, -FERSE * sk + SOHLE * ck - SOHLE
+		end
+		if u >= anteil then
+			-- in der Luft zählt nur noch das Anheben, das Abrollen läuft weich aus
+			local rest = 1 - weich((u - anteil) / (1 - anteil) * 2)
+			local landet = weich(((u - anteil) / (1 - anteil) - 0.6) / 0.4)
+			vor *= max(rest, landet)
+			auf *= max(rest, landet)
+		end
+		-- im Stand: ein Fuß eine Spur weiter vorn
+		local fx = x * breit * cp + rx * weg - sp * vor
+		local fz = -x * breit * sp + rz * weg - cp * vor + (if i == 1 then 0.07 else -0.05) * ruhe
+		local fy = boden + heb + auf
 		if r.luft > 0.01 then
-			-- Sprung: Beine anziehen, eins vorn, eins hinten
-			tief += ((if i == 1 then 0.6 else 0.74) - tief) * r.luft
-			fz += (vor * -0.26 - fz) * r.luft
-			fx *= 1 - r.luft
+			-- Sprung: Beine anziehen, eins vorn, eins hinten; im Fallen strecken sie sich dem Boden entgegen
+			local faellt = clamp(-ly / 30, 0, 1)
+			fy += (-(if i == 1 then 0.6 + 0.4 * faellt else 0.76 + 0.3 * faellt) - fy) * r.luft
+			fz += (x * -0.28 * (1 - 0.5 * faellt) - fz) * r.luft
+			kippF += (0.45 - 0.4 * faellt - kippF) * r.luft
 		end
 		if rutsch > 0.01 then
 			-- Rutschen: ein Bein weit nach vorn gestreckt, das andere angewinkelt
-			tief += (0.36 - tief) * rutsch
+			fy += (-0.36 - fy) * rutsch
 			fz += ((if i == 1 then -0.8 else -0.25) - fz) * rutsch
+			kippF += (-0.5 - kippF) * rutsch
 		end
-		bein(g, if i == 1 then "R" else "L", fx, tief, fz, heb * 1.3 + r.luft * 0.4 - rutsch * 0.5)
+		local p = zurueckB * Vector3.new(fx, fy, fz)
+		bein(g, if i == 1 then "R" else "L", p.X - x * BEIN.x, -p.Y, p.Z, kippF)
 	end
 end
 
@@ -298,12 +397,14 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean)
 		r.neu = false
 		r.schlag = r.figur:GetAttribute("Schlag") -- was außerhalb des Bildes geschah, wird nicht nachgeholt
 		r.pos, r.gier, r.v, r.drehTempo = pos, gier, r.wurzel.AssemblyLinearVelocity, 0
+		r.vl, r.um, r.ax, r.axV, r.az, r.azV = r.v, 0, 0, 0, 0, 0
 	end
 	local d = pos - r.pos
 	r.pos = pos
 	if d.Magnitude > 12 then d = Vector3.zero end -- versetzt, nicht gelaufen
 	local k = 1 - exp(-dt * 13)
 	r.v += (d / dt - r.v) * k
+	r.vl += (r.v - r.vl) * (1 - exp(-dt * 5)) -- träge nachlaufend: der Abstand zu r.v ist das Beschleunigen und Bremsen
 	local dg = (gier - r.gier + PI) % ZWEIPI - PI
 	r.gier = gier
 	r.drehTempo += (dg / dt - r.drehTempo) * (1 - exp(-dt * 8))
@@ -339,7 +440,17 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean)
 
 	-- Schrittlänge wächst mit dem Tempo, sonst wirbeln die kurzen Beine
 	local zombie = r.art == "zombie"
-	local schritt = if zombie then (2.3 + 0.1 * tempo) * GANG[r.zart].schritt else 2.6 + 0.2 * tempo
+	local schritt = 0
+	if zombie then
+		schritt = (2.3 + 0.1 * tempo) * GANG[r.zart].schritt
+	else
+		local anteil, spanne = gangart(tempo)
+		schritt = spanne / anteil
+		-- auf der Stelle drehen: kleine Schritte statt eines Kreisels
+		local soll = clamp((math.abs(r.drehTempo) - 0.8) / 3, 0, 1) * (1 - clamp(tempo / 2.2, 0, 1))
+		r.um += (soll - r.um) * (1 - exp(-dt * 9))
+		r.phase += math.abs(dg) * 3.4 * r.um
+	end
 	r.phase += tempo * dt / schritt * ZWEIPI * (1 - 0.8 * r.luft)
 	if r.phase > 1e4 then r.phase %= ZWEIPI end
 
@@ -349,6 +460,21 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean)
 	for _ = 1, n do
 		r.stauchV += (-240 * r.stauch - 19 * r.stauchV) * h
 		r.stauch = clamp(r.stauch + r.stauchV * h, -0.3, 0.2)
+	end
+	if not zombie then
+		-- Hüfte dreht beim Seitwärtslaufen in die Laufrichtung (rückwärts entsprechend andersherum), der Oberkörper zielt weiter nach vorn
+		local alpha = if tempo > 0.5 then atan2(-lx, -lz) else 0
+		if math.abs(alpha) > 1.95 then r.zurueck = true elseif math.abs(alpha) < 1.35 then r.zurueck = false end
+		if r.zurueck and tempo > 0.5 then alpha += if alpha > 0 then -PI else PI end
+		r.psi += (clamp(alpha, -1.05, 1.05) * 0.8 * clamp(tempo / 4, 0, 1) - r.psi) * (1 - exp(-dt * 11))
+		-- Antenne: Feder, die dem Beschleunigen und jedem Stoß hinterherschwingt
+		local quer = cf:VectorToObjectSpace(r.v - r.vl) / s
+		for _ = 1, n do
+			r.axV += (-260 * (r.ax - clamp(quer.Z * 0.05 + r.stauchV * 0.03, -0.5, 0.5)) - 9 * r.axV) * h
+			r.ax = clamp(r.ax + r.axV * h, -0.7, 0.7)
+			r.azV += (-260 * (r.az - clamp(-quer.X * 0.05 + r.drehTempo * 0.03, -0.5, 0.5)) - 9 * r.azV) * h
+			r.az = clamp(r.az + r.azV * h, -0.7, 0.7)
+		end
 	end
 	r.stoss *= exp(-dt * 12)
 	local ab = exp(-dt * 9)
@@ -368,7 +494,7 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean)
 
 	-- Gesten: nur aus dem Stand, nur nah; Laufen, Zielen oder ein Treffer bricht sie ab
 	if not zombie then
-		if r.geste and r.geste ~= "jubel" and (tempo > 2 or t < r.zielBis or r.inLuft and r.geste ~= "tanz") then
+		if r.geste and r.geste ~= "jubel" and (tempo > 2 and t - r.gesteSeit > 0.35 or t < r.zielBis or r.inLuft and r.geste ~= "tanz") then
 			r.geste = nil
 		elseif not r.geste and nah and G.standgesten and t >= r.gesteAb then
 			if tempo < 0.6 and t >= r.zielBis and not r.inLuft then
@@ -381,7 +507,7 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean)
 		end
 	end
 
-	if zombie then zombieStellen(r, t, lx, lz, tempo) else roboterStellen(r, t, lx, lz, tempo) end
+	if zombie then zombieStellen(r, t, lx, lz, tempo) else roboterStellen(r, t, lx, ly, lz, tempo, cf:VectorToObjectSpace(r.v - r.vl) / s) end
 
 	-- Blinzeln: Die Augen gehen kurz aus (bei Zombies flackern sie öfter)
 	if nah and t >= r.blinkAb then
@@ -482,7 +608,7 @@ function G.zerfall(e: any): boolean
 		anzahl += 1
 		local p = w.teil
 		w.start, w.bis, w.frei, w.fest = t, t + DAUER + math.random() * 0.5, false, false
-		p.Shape = if q:IsA("Part") then q.Shape else Enum.PartType.Block
+		p.Shape = if q:FindFirstChildOfClass("SpecialMesh") then Enum.PartType.Ball elseif q:IsA("Part") then q.Shape else Enum.PartType.Block
 		p.Size = q.Size * 0.92
 		p.Color = q.Color
 		p.Material = q.Material
@@ -560,7 +686,7 @@ function G.bild(dt: number)
 	local hochT = math.tan(math.rad(cam.FieldOfView) / 2)
 	local breitT = hochT * seitV
 	local ich = Players.LocalPlayer.Character
-	local nahWeite = if Leistung.stufe >= 3 then 60 elseif Leistung.stufe == 2 then 42 else 28
+	local nahWeite = if Leistung.stufe >= 3 then 75 elseif Leistung.stufe == 2 then 48 else 30
 	for i = #liste, 1, -1 do
 		local r = liste[i]
 		if not r.figur.Parent then
@@ -587,7 +713,7 @@ function G.bild(dt: number)
 			continue
 		end
 		local nah = weit < nahWeite
-		if nah or (nr + i) % 3 == 0 then
+		if nah or (nr + i) % (if weit < 95 then 2 else 3) == 0 then
 			-- Teile können nachgeladen werden: Gelenke dann neu einsammeln
 			if t >= r.pruefAb then
 				r.pruefAb = t + 2

@@ -230,10 +230,98 @@ do
 		end
 		armWeg = math.max(armWeg, ((basis * lage[f.HandL]).p - V(-1.45, -0.1, -0.6)).Magnitude)
 		rumpfWeg = math.max(rumpfWeg, (basis * lage[rumpfRuhe]).p.Magnitude)
-		waffeWeg = math.max(waffeWeg, ((basis * lage[f.Waffe.PrimaryPart]).p - V(1.45, -0.35, -0.75)).Magnitude)
+		waffeWeg = math.max(waffeWeg, ((basis * lage[f.Waffe.PrimaryPart]).p - V(1.04, -0.35, -0.75)).Magnitude)
 	end)
 	pruefe("Gehen: Füße heben ab und bleiben über dem Boden, die Beine laufen gegengleich", tiefst > -0.12 and hoechst > 0.2 and gegen > bilder * 0.8, string.format("Sohle %.2f bis %.2f Studs, gegengleich %d von %d Bildern", tiefst, hoechst, gegen, bilder))
 	pruefe("Gehen: Arm, Rumpf und Waffe schwingen mit, die Trefferzonen stehen fest", zoneWeg < 1e-6 and armWeg > 0.3 and rumpfWeg > 0.04 and waffeWeg > 0.03 and waffeWeg < 0.6, string.format("Zonen %.4f, Arm %.2f, Rumpf %.2f, Waffe %.2f Studs", zoneWeg, armWeg, rumpfWeg, waffeWeg))
+	-- Natürlich gehen: Der Fuß, der am Boden steht, rutscht nicht; das Knie knickt nie nach hinten; nichts springt von Bild zu Bild
+	local text, natuerlich, ruckt = "", true, 0
+	for _, fall in { { 5, V(0, 0, -1) }, { 9, V(0, 0, -1) }, { 16.9, V(0, 0, -1) }, { 22, V(0, 0, -1) }, { 16.9, V(1, 0, 0) }, { 16.9, V(0, 0, 1) }, { 12, V(0.7, 0, -0.7) } } do
+		h.WalkSpeed = fall[1]
+		h:Move(fall[2])
+		M.lauf(1.2, function() kamera(w) end)
+		local vorher: any, zeit = nil, M.jetzt()
+		local rutscht, steht, bilder2, tief2, winkelVor = 0, 0, 0, 9, nil :: any
+		M.lauf(2, function()
+			kamera(w)
+			local lage = lagen(f)
+			local dt = M.jetzt() - zeit
+			zeit = M.jetzt()
+			local jetzt: any = {}
+			for _, s in { "L", "R" } do
+				local st = lage[f["Stiefel" .. s]]
+				-- tiefster Punkt der Sohle: Ferse, Mitte oder Spitze
+				local bestY, best = 9, nil :: any
+				for i, z in { 0.42, -0.13, -0.38 } do
+					local p = st * V(0, -0.245, z)
+					if p.Y < bestY then bestY, best = p.Y, { i, p } end
+				end
+				tief2 = math.min(tief2, bestY)
+				jetzt[s] = { best[1], best[2], bestY, st * V(0, -0.245, 0.42), st * V(0, -0.245, -0.13), st * V(0, -0.245, -0.38) }
+				if vorher and dt > 0 and bestY < 0.09 and vorher[s][3] < 0.09 then
+					local a, b = vorher[s][3 + best[1]], best[2]
+					rutscht += V(b.X - a.X, 0, b.Z - a.Z).Magnitude / dt
+					steht += 1
+				end
+			end
+			if vorher then
+				bilder2 += 1
+				local kopf = lage[f.Kuppel].p - w.Position
+				if winkelVor then ruckt = math.max(ruckt, (kopf - winkelVor).Magnitude / math.max(dt, 1e-3)) end
+				winkelVor = kopf
+			end
+			vorher = jetzt
+		end)
+		local mittel = if steht > 0 then rutscht / steht else 99
+		text ..= string.format("%.0f: %.1f/%d tief %.2f · ", fall[1], mittel, steht, tief2)
+		if mittel > fall[1] * 0.32 or steht < 12 or tief2 < -0.12 then natuerlich = false end
+	end
+	h.WalkSpeed = 16.9
+	pruefe("Gehen: Der Fuß am Boden rutscht kaum (vorwärts, seitwärts, rückwärts, langsam und schnell), der Kopf bleibt ruhig", natuerlich and ruckt < 4, text .. string.format("Kopf höchstens %.1f Studs/s", ruckt))
+	-- Natürlich gehen: Der Fuß, der am Boden steht, rutscht nicht; das Knie knickt nie nach hinten; nichts springt von Bild zu Bild
+	local text, natuerlich, ruckt = "", true, 0
+	for _, fall in { { 5, V(0, 0, -1) }, { 9, V(0, 0, -1) }, { 16.9, V(0, 0, -1) }, { 22, V(0, 0, -1) }, { 16.9, V(1, 0, 0) }, { 16.9, V(0, 0, 1) }, { 12, V(0.7, 0, -0.7) } } do
+		h.WalkSpeed = fall[1]
+		h:Move(fall[2])
+		M.lauf(1.2, function() kamera(w) end)
+		local vorher: any, zeit = nil, M.jetzt()
+		local rutscht, steht, bilder2, tief2, winkelVor = 0, 0, 0, 9, nil :: any
+		M.lauf(2, function()
+			kamera(w)
+			local lage = lagen(f)
+			local dt = M.jetzt() - zeit
+			zeit = M.jetzt()
+			local jetzt: any = {}
+			for _, s in { "L", "R" } do
+				local st = lage[f["Stiefel" .. s]]
+				-- tiefster Punkt der Sohle: Ferse, Mitte oder Spitze
+				local bestY, best = 9, nil :: any
+				for i, z in { 0.42, -0.13, -0.38 } do
+					local p = st * V(0, -0.245, z)
+					if p.Y < bestY then bestY, best = p.Y, { i, p } end
+				end
+				tief2 = math.min(tief2, bestY)
+				jetzt[s] = { best[1], best[2], bestY, st * V(0, -0.245, 0.42), st * V(0, -0.245, -0.13), st * V(0, -0.245, -0.38) }
+				if vorher and dt > 0 and bestY < 0.09 and vorher[s][3] < 0.09 then
+					local a, b = vorher[s][3 + best[1]], best[2]
+					rutscht += V(b.X - a.X, 0, b.Z - a.Z).Magnitude / dt
+					steht += 1
+				end
+			end
+			if vorher then
+				bilder2 += 1
+				local kopf = lage[f.Kuppel].p - w.Position
+				if winkelVor then ruckt = math.max(ruckt, (kopf - winkelVor).Magnitude / math.max(dt, 1e-3)) end
+				winkelVor = kopf
+			end
+			vorher = jetzt
+		end)
+		local mittel = if steht > 0 then rutscht / steht else 99
+		text ..= string.format("%.0f: %.1f/%d tief %.2f · ", fall[1], mittel, steht, tief2)
+		if mittel > fall[1] * 0.32 or steht < 12 or tief2 < -0.12 then natuerlich = false end
+	end
+	h.WalkSpeed = 16.9
+	pruefe("Gehen: Der Fuß am Boden rutscht kaum (vorwärts, seitwärts, rückwärts, langsam und schnell), der Kopf bleibt ruhig", natuerlich and ruckt < 4, text .. string.format("Kopf höchstens %.1f Studs/s", ruckt))
 	-- Neigung in Laufrichtung
 	local function neigung(richtung: any): any
 		h:Move(richtung)
@@ -605,6 +693,21 @@ do
 			if t.Color:ToHex() ~= C(230, 40, 40):ToHex() or t.Reflectance > 0.16 or mat ~= M.Enum.Material.SmoothPlastic and mat ~= M.Enum.Material.Metal and mat ~= M.Enum.Material.Foil then teamFalsch ..= D.SKINS[i + 1].n .. " " break end
 		end
 	end
+	-- Blaues Team: keine großen roten Flächen (Deckflügel, Umhang, Brustplatten; Flammen und Lichtschleier dürfen leuchten), rotes Team: keine großen blauen
+	local gegner = ""
+	for i = 1, #D.SKINS - 1 do
+		for _, fall in { { C(70, 140, 255), 0 }, { C(230, 40, 40), 0.61 } } do
+			local f = Bau.roboter({ name = "x", farbe = fall[1], akzent = fall[1], skin = i, team = true })
+			for _, t in SB.anziehen(f, i, 3).ordner:GetChildren() do
+				if t:IsA("BasePart") and t.Color and t.Transparency < 0.9 and t.Material ~= M.Enum.Material.Neon and t.Size.X * t.Size.Y + t.Size.Y * t.Size.Z + t.Size.X * t.Size.Z > 0.3 then
+					local h, s, v = t.Color:ToHSV()
+					local weg = math.abs(h - fall[2])
+					if math.min(weg, 1 - weg) < 0.05 and s > 0.45 and v > 0.3 then gegner ..= D.SKINS[i + 1].n .. " " break end
+				end
+			end
+		end
+	end
+	pruefe("Skins: Im Team trägt niemand große Flächen in der Farbe des Gegners", gegner == "", gegner)
 	pruefe("Skins: Kein Skin verschluckt im Team die Teamfarbe (glatter Lack, wenig Spiegelglanz)", teamFalsch == "", teamFalsch)
 
 	-- SkinLeben: nur nah, begrenzte Anzahl, folgt der Grafikstufe, nie vor der eigenen Ich-Sicht
@@ -645,6 +748,22 @@ do
 	local innen = l[8]:FindFirstChild("SkinBild") == nil
 	ich.Character = nil
 	pruefe("Skins im Match: In der Ich-Sicht hängt nichts vor der eigenen Kamera", innen)
+	-- Zwei Roboter überholen sich an der Grenze (Mittel: Platz 6 und 7): Die Kleider bleiben, wo sie sind
+	Leistung.stufe = 2
+	cam.CFrame = M.CFrame.lookAt(V(0, 5, 14), V(0, 2, -12))
+	M.lauf(4)
+	local wechsel, traegtVor = 0, {} :: any
+	for _, f in l do traegtVor[f] = f:FindFirstChild("SkinBild") end
+	for k = 1, 12 do
+		cam.CFrame = M.CFrame.lookAt(V(if k % 2 == 0 then 1.6 else -1.6, 5, 14), V(0, 2, -12))
+		M.lauf(0.4)
+		for _, f in l do
+			local j = f:FindFirstChild("SkinBild")
+			if j ~= traegtVor[f] then wechsel += 1 end
+			traegtVor[f] = j
+		end
+	end
+	pruefe("Skins im Match: Wer schon Muster trägt, behält sie, wenn ein anderer nur knapp näher kommt", wechsel == 0, wechsel .. " Wechsel")
 	for _, f in l do f:Destroy() end
 	fern:Destroy()
 	M.lauf(0.5)

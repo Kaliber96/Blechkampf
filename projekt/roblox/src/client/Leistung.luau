@@ -44,6 +44,7 @@ local function ueberfluessig(t: BasePart): boolean
 	if L.stufe >= 3 then return false end
 	if t.Name == "Lichthof" or t.Name == "PortalStrahl" then return true end -- große, fast durchsichtige Flächen kosten am Handy am meisten
 	if L.stufe >= 2 then return false end
+	if t.Name == "SkinTeil" then return false end -- davon gibt es auf „Niedrig“ nur sechs je Roboter, die sollen auch zu sehen sein
 	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
 	local g = t.Size
 	return math.max(g.X, g.Y, g.Z) < (if t.Anchored and not statue(t) then KLEIN else WINZIG)

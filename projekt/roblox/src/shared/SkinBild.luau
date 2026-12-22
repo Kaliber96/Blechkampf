@@ -123,7 +123,7 @@ local function platzCF(i: number): (string, CFrame)
 	local o = p[2] :: Vector3
 	return p[1], CFrame.lookAt(o, o + (p[3] :: Vector3))
 end
-local function wert(f: any, i: number): any return if type(f) == "table" then f[(i - 1) % #f + 1] else f end
+local function wert(f: any, i: number): any return if typeof(f) == "table" then f[(i - 1) % #f + 1] else f end
 
 -- Flecken auf n Panzerplatten; dreh(i) = Drehung um die Blickachse
 local function flecken(w: Bauer, n: number, form: string, g: Vector3, farben: any, mat: Enum.Material?, dreh: ((number) -> number)?, versatz: Vector3?, ab: number?): { any }
@@ -833,6 +833,12 @@ function S.anziehen(figur: Model, nr: number, stufe: number, still: boolean?): K
 		local an = figur:FindFirstChild(anName)
 		if not an or not an:IsA("BasePart") or w.anzahl >= grenze then return nil, nil end
 		w.anzahl += 1
+		-- Im Team trägt niemand große Flächen in Rot oder Blau (die Farben der beiden Teams), sondern dort seine Teamfarbe
+		if w.team and g.X * g.Y + g.Y * g.Z + g.X * g.Z > 0.28 then
+			local h, sat, v = farbe:ToHSV()
+			local bauch = figur:FindFirstChild("PanzerL")
+			if sat > 0.4 and v > 0.25 and (h < 0.07 or h > 0.92 or h > 0.5 and h < 0.72) and bauch and bauch:IsA("BasePart") then farbe = bauch.Color:Lerp(farbe, 0.12) end
+		end
 		local p: any = Instance.new(if form == "w" then "WedgePart" else "Part")
 		if FORM[form] then p.Shape = FORM[form] end
 		p.Name = "SkinTeil"

@@ -878,7 +878,7 @@ do
 	pruefe("Blender-Waffe: Holz am Kolben, Leuchtteil in der Akzentfarbe", w.Blender.stock.Material == M.Enum.Material.Wood and w.Blender.gl.Material == M.Enum.Material.Neon and w.Blender.gl.Color:ToHex() == "090807")
 	local traeger = roboter({ waffe = akNr })
 	traeger:PivotTo(M.CFrame.new(M.Vector3.new(30, 2.3, -20)))
-	pruefe("Blender-Waffe: hängt am Roboter und zieht mit um", traeger.Waffe:FindFirstChild("Blender") ~= nil and (traeger.Waffe.PrimaryPart.Position - M.Vector3.new(31.45, 1.95, -20.75)).Magnitude < 0.01)
+	pruefe("Blender-Waffe: hängt am Roboter und zieht mit um", traeger.Waffe:FindFirstChild("Blender") ~= nil and (traeger.Waffe.PrimaryPart.Position - M.Vector3.new(31.04, 1.95, -20.75)).Magnitude < 0.01)
 	-- Zweiter Ordner „Modelle“ (so kommt er an, wenn man seine gespeicherten Modelle in eine neue Spieldatei einfügt)
 	local zweiter = M.inst("Folder", "Modelle")
 	local zw = M.inst("Folder", "Waffen")

@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-1.7)
+# Blechduell für Roblox (Fassung R-1.8)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -61,11 +61,19 @@ Was die Namen bedeuten:
 | Ordner | Namen | Wirkung |
 |---|---|---|
 | `Waffen` | `blaster`, `pistol`, `deagle`, `smg`, `shotgun`, `ak`, `m4`, `sniper`, `lmg`, `rpg`, `jagd` | ersetzt die Klotz-Waffe in der eigenen Hand und an jedem Roboter |
-| `Roboter` | `Sockel`, `Schweber`, `HandL`, `HandR`, `SchulterL`, `SchulterR`, `Guertel`, `Antenne`, `Antennenkugel` | ersetzt den gleichnamigen Klotz am Roboter (Farben des Skins bleiben) |
+| `Roboter` | `Antenne`, `Antennenkugel` | ersetzt den gleichnamigen Klotz am Roboter. Die übrigen Teile (`Sockel`, `Schweber`, `HandL` …) gehören zur alten, breiten Gestalt und werden seit R-1.7 nicht mehr benutzt |
 | `Huete` | `Hut01_Schleife` … `Hut27_MiniRakete` | ersetzt den Hut aus Grundformen |
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-1.8 (22.12.)
+
+- **Natürlicher Gang:** Die Füße rutschen nicht mehr über den Boden, rollen von der Ferse zur Spitze ab, die Hüfte schwingt mit, die Schultern drehen dagegen. Langsam wird gegangen, schnell gerannt (`gangart` und `fussWeg` in `Regung.luau`). Neue Gelenke: Hüfte, linker Ellbogen, Antenne (`Bau.luau`).
+- **Seitwärts und rückwärts** dreht die Hüfte in die Laufrichtung, der Oberkörper zielt weiter nach vorn. Beim Anlaufen und Bremsen neigt sich der Körper, beim Drehen auf der Stelle werden kleine Schritte gemacht.
+- **Flüssiger in der Ferne:** Auf „Hoch“ bis 75 Studs jedes Bild (vorher 60), bis 95 jedes zweite (vorher jedes dritte).
+- **Skins:** keine großen Flächen mehr in der Farbe des Gegners, kein Flackern beim Überholen, auf „Niedrig“ bleiben die Anbauten sichtbar.
+- Roboter stehen immer auf Beinen; der Schwebesockel aus Blender wird nicht mehr benutzt.
 
 ## Neu in R-1.7 (22.12.)
 

@@ -12,7 +12,7 @@ local L = {}
 L.WEIT = { 45, 80, 120 } -- bis zu diesem Abstand trägt ein Roboter Muster und Anbauten (je Grafikstufe)
 L.HOECHSTENS = { 3, 6, 12 } -- so viele Roboter gleichzeitig
 L.LICHTER = 3
-type Rec = { figur: Model, wurzel: BasePart?, nr: number, kleid: any?, stufe: number, weit: number, fertigAb: number, nah: boolean, ich: boolean, an: boolean }
+type Rec = { figur: Model, wurzel: BasePart?, nr: number, kleid: any?, stufe: number, weit: number, rang: number, fertigAb: number, nah: boolean, ich: boolean, an: boolean }
 local liste: { Rec } = {}
 L.liste = liste
 
@@ -22,7 +22,7 @@ local function gekommen(m: Instance)
 	if type(nr) ~= "number" then return end
 	for _, r in liste do if r.figur == m then return end end
 	-- kurz warten: Die Teile einer Figur können einen Augenblick nach ihr ankommen
-	table.insert(liste, { figur = m, wurzel = nil, nr = nr, kleid = nil, stufe = 0, weit = 1e9, fertigAb = os.clock() + 0.3, nah = false, ich = false, an = true })
+	table.insert(liste, { figur = m, wurzel = nil, nr = nr, kleid = nil, stufe = 0, weit = 1e9, rang = 1e9, fertigAb = os.clock() + 0.3, nah = false, ich = false, an = true })
 end
 
 local function ausziehen(r: Rec)
@@ -46,12 +46,14 @@ local function ordnen(t: number, cam: Camera)
 		r.wurzel = r.figur.PrimaryPart or r.figur:FindFirstChild("HumanoidRootPart") :: BasePart?
 		r.weit = if r.wurzel then (r.wurzel.Position - pos).Magnitude else 1e9
 		r.ich = r.figur == char
+		-- Wer schon etwas trägt, behält seinen Platz, bis ein anderer deutlich näher ist: sonst flackern Flügel und Umhänge beim Überholen
+		r.rang = if r.kleid then r.weit * 0.8 else r.weit
 	end
-	table.sort(liste, function(a: Rec, b: Rec) return a.weit < b.weit end)
+	table.sort(liste, function(a: Rec, b: Rec) return a.rang < b.rang end)
 	local gebaut, traegt, lichter = 0, 0, 0
 	for _, r in liste do
 		-- In der Ich-Sicht sieht man sich selbst nicht: kein Muster vor der Kamera
-		local soll = r.weit < L.WEIT[stufe] and traegt < L.HOECHSTENS[stufe] and not (r.ich and r.weit < 3) and t >= r.fertigAb
+		local soll = r.weit < L.WEIT[stufe] * (if r.kleid then 1.15 else 1) and traegt < L.HOECHSTENS[stufe] and not (r.ich and r.weit < 3) and t >= r.fertigAb
 		if soll then traegt += 1 end
 		if r.kleid and (not soll or r.stufe ~= stufe) then ausziehen(r) end
 		if soll and not r.kleid and gebaut < 1 and r.figur:FindFirstChild("Bauch") and r.figur:FindFirstChild("SchieneR") and r.figur:FindFirstChild("Kuppel") then
