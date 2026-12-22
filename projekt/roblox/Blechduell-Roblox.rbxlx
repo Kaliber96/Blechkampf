@@ -8254,20 +8254,21 @@ function K.abbauen()
 end
 
 -- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
--- und was durch die Luft treibt (Farbe, Menge je Sekunde, Fallgeschwindigkeit, Größe).
+-- und was durch die Luft treibt (Farbe, Menge je Sekunde, Fallgeschwindigkeit, Größe). wolken = { wie viel Himmel sie bedecken, wie dicht }, dunst = Schleier in der Ferne.
+-- glut (nur Nachtwelten) = Lichtschein am Horizont { unten, oben, Stärke }: davor stehen Berge und Stadt als Umriss.
 local STIMMUNG: { [string]: any } = {
-	hall = { zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 0.71, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
-	neon = { zeit = 0, ton = "#e6d8ff", satt = 0.25, kontrast = 0.15, bloom = 1.02, strahlen = 0, luft = { "#ff5cf0", 8, -0.8, 0.14 } },
-	temple = { zeit = 16.5, ton = "#ffe9c4", satt = 0.08, kontrast = 0.1, bloom = 0.71, strahlen = 0.12, luft = { "#ffe2a0", 12, 0.5, 0.12 } },
-	moon = { zeit = 0, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 0.76, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
-	ice = { zeit = 10.5, ton = "#dff2ff", satt = -0.1, kontrast = 0.05, bloom = 0.80, strahlen = 0.05, luft = { "#ffffff", 70, 6, 0.22 } },
-	desert = { zeit = 13, ton = "#ffe6b8", satt = 0.1, kontrast = 0.1, bloom = 0.71, strahlen = 0.16, luft = { "#e8c98a", 22, 1.2, 0.16 } },
-	lava = { zeit = 19.2, ton = "#ffc9a8", satt = 0.2, kontrast = 0.2, bloom = 0.94, strahlen = 0.04, luft = { "#ff7a2a", 30, -3, 0.18 } },
-	port = { zeit = 7.2, ton = "#dfe9f0", satt = -0.12, kontrast = 0.06, bloom = 0.66, strahlen = 0.1, luft = { "#cfd8e0", 8, 0.8, 0.12 } },
-	sakura = { zeit = 15.5, ton = "#ffe4ee", satt = 0.15, kontrast = 0.04, bloom = 0.76, strahlen = 0.1, luft = { "#ffb7d2", 40, 2.2, 0.26 } },
-	cave = { zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 0.85, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
-	roof = { zeit = 18.4, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 0.76, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
-	zmb = { zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 0.71, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
+	hall = { glut = { "#d07a34", "#3a4a9a", 0.7 }, zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 0.71, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
+	neon = { glut = { "#d23cc8", "#3c28be", 0.8 }, zeit = 0, ton = "#e6d8ff", satt = 0.25, kontrast = 0.15, bloom = 1.02, strahlen = 0, luft = { "#ff5cf0", 8, -0.8, 0.14 } },
+	temple = { zeit = 16.2, wolken = { 0.55, 0.6 }, dunst = 1.3, ton = "#ffe9c4", satt = 0.08, kontrast = 0.1, bloom = 0.71, strahlen = 0.12, luft = { "#ffe2a0", 12, 0.5, 0.12 } },
+	moon = { glut = { "#4a78d8", "#3a2a86", 0.55 }, zeit = 0, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 0.76, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
+	ice = { zeit = 10.5, wolken = { 0.62, 0.7 }, dunst = 1.6, ton = "#dff2ff", satt = -0.1, kontrast = 0.05, bloom = 0.80, strahlen = 0.05, luft = { "#ffffff", 70, 6, 0.22 } },
+	desert = { zeit = 14.6, wolken = { 0.4, 0.3 }, dunst = 2, ton = "#ffe6b8", satt = 0.1, kontrast = 0.1, bloom = 0.71, strahlen = 0.16, luft = { "#e8c98a", 22, 1.2, 0.16 } },
+	lava = { glut = { "#ff5a1e", "#7a1410", 0.8 }, zeit = 19.2, ton = "#ffc9a8", satt = 0.2, kontrast = 0.2, bloom = 0.94, strahlen = 0.04, luft = { "#ff7a2a", 30, -3, 0.18 } },
+	port = { zeit = 8.2, wolken = { 0.68, 0.7 }, dunst = 2.2, ton = "#dfe9f0", satt = -0.12, kontrast = 0.06, bloom = 0.66, strahlen = 0.1, luft = { "#cfd8e0", 8, 0.8, 0.12 } },
+	sakura = { zeit = 15.5, wolken = { 0.5, 0.5 }, dunst = 1.2, ton = "#ffe4ee", satt = 0.15, kontrast = 0.04, bloom = 0.76, strahlen = 0.1, luft = { "#ffb7d2", 40, 2.2, 0.26 } },
+	cave = { glut = { "#3caabe", "#4632b4", 0.9 }, zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 0.85, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
+	roof = { zeit = 17.2, wolken = { 0.58, 0.6 }, dunst = 1.8, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 0.76, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
+	zmb = { glut = { "#6fae5a", "#1e4a50", 0.6 }, zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 0.71, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
 }
 K.STIMMUNG = STIMMUNG
 
@@ -8277,6 +8278,15 @@ local function effekt(klasse: string): any
 	return e
 end
 
+-- Farbe entsättigen (anteil 1 = grau gleicher Helligkeit) und abdunkeln
+local function matt(c: Color3, anteil: number, hell: number): Color3
+	local g = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+	return Color3.new((c.R + (g - c.R) * anteil) * hell, (c.G + (g - c.G) * anteil) * hell, (c.B + (g - c.B) * anteil) * hell)
+end
+local WEISS = Color3.new(1, 1, 1)
+
+-- Natürliches Tageslicht (R-1.9, in echtem Studio abgestimmt): weiße Sonne, kühle fast neutrale Schatten, der Himmel hellt auf.
+-- Die Farbe einer Welt kommt aus ihren Dingen; Licht und Farbstich geben nur noch einen Hauch dazu – vorher war jeder Schatten grün oder gelb.
 local function licht(th: any, welt: string?)
 	local hemi = Bau.farbe(th.hemi[1])
 	local sm = STIMMUNG[welt or "hall"] or STIMMUNG.hall
@@ -8284,26 +8294,34 @@ local function licht(th: any, welt: string?)
 	-- Metall spiegelt den Himmel (Environment…), nachts hellt die Belichtung auf.
 	Lighting.ClockTime = if th.night then 0 else if sm.zeit == 0 then 14 else math.clamp(sm.zeit, 6.6, 17.7)
 	Lighting.GeographicLatitude = 35
-	Lighting.Brightness = if th.night then 2 else 3
-	Lighting.Ambient = if th.night then hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6) else hemi:Lerp(Color3.new(0, 0, 0), 0.5)
-	Lighting.OutdoorAmbient = if th.night then Lighting.Ambient else hemi:Lerp(Color3.new(0, 0, 0), 0.4)
-	Lighting.EnvironmentDiffuseScale = if th.night then 0.1 else 0.7 -- nachts ist der Himmel schwarz und nähme nur Licht weg
+	Lighting.Brightness = if th.night then 2.6 else 3
+	Lighting.ShadowSoftness = if th.night then 0.3 else 0.18
+	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, 0.55) else matt(hemi, 0.6, 0.34)
+	Lighting.OutdoorAmbient = if th.night then Lighting.Ambient else matt(hemi, 0.6, 0.56)
+	Lighting.EnvironmentDiffuseScale = if th.night then 0.2 else 1 -- nachts ist der Himmel schwarz und nähme nur Licht weg
 	Lighting.EnvironmentSpecularScale = 1
-	Lighting.ColorShift_Top = Bau.farbe(th.sun[1])
+	Lighting.ColorShift_Top = Bau.farbe(th.sun[1]):Lerp(Color3.new(0, 0, 0), if th.night then 0.93 else 0.9)
 	Lighting.FogColor = Bau.farbe(th.fog)
 	Lighting.FogStart = th.fn[1] * 8
 	Lighting.FogEnd = th.fn[2] * 10
-	Lighting.ExposureCompensation = if th.night then 0.85 else 0.25
+	Lighting.ExposureCompensation = if th.night then 0.7 else 0.1
 	local at: Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	at.Parent = Lighting
-	at.Density = 0.28
+	at.Density = if th.night then 0.2 else 0.28 -- nachts dünner, sonst verschluckt die Luft den Schein am Horizont
 	at.Offset = 0.1
-	at.Color = Bau.farbe(th.sky[2])
-	at.Decay = Bau.farbe(th.fog)
-	at.Glare = 0
-	at.Haze = if th.night then 1.2 else 0.6
+	at.Color = if th.night then Bau.farbe(th.sky[2]) else Bau.farbe(th.sky[2]):Lerp(Color3.fromRGB(199, 209, 220), 0.6)
+	at.Decay = if th.night then Bau.farbe(th.fog) else Bau.farbe(th.fog):Lerp(Color3.fromRGB(120, 140, 170), 0.6)
+	at.Glare = if th.night then 0 else 0.2
+	at.Haze = if th.night then 0 else sm.dunst or 1.2
+	local himmel: Sky = effekt("Sky")
+	himmel.StarCount = 5000
+	local wolken = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
+	wolken.Enabled = not th.night
+	if sm.wolken then wolken.Cover, wolken.Density = sm.wolken[1], sm.wolken[2] end
+	wolken.Color = Bau.farbe(sm.ton):Lerp(WEISS, 0.7)
+	wolken.Parent = workspace.Terrain
 	local cc: ColorCorrectionEffect = effekt("ColorCorrectionEffect")
-	cc.TintColor = Bau.farbe(sm.ton)
+	cc.TintColor = Bau.farbe(sm.ton):Lerp(WEISS, if th.night then 0.25 else 0.65)
 	cc.Saturation = sm.satt
 	cc.Contrast = sm.kontrast
 	cc.Brightness = 0
@@ -8317,6 +8335,45 @@ local function licht(th: any, welt: string?)
 	sr.Intensity = if th.night then 0 else sm.strahlen
 	sr.Spread = 0.6
 	sr.Enabled = sr.Intensity > 0
+end
+
+-- Lichtschein am Horizont: ein Kranz aus 24 breiten Lichtbändern weit draußen (kein Teil, kein Licht, kein Schatten – kostet fast nichts)
+local GLUT_WEIT, GLUT_HOCH, GLUT_ZAHL = 900, 520, 24
+local function horizont(eltern: Instance, glut: { any })
+	local a = Instance.new("Part")
+	a.Name = "Horizontglut"
+	a.Anchored = true
+	a.CanCollide = false
+	a.CanQuery = false
+	a.CanTouch = false
+	a.CastShadow = false
+	a.Transparency = 1
+	a.Size = Vector3.new(1, 1, 1)
+	a.Position = Vector3.new(0, 0, 0)
+	local breite = 2 * GLUT_WEIT * math.tan(math.pi / GLUT_ZAHL)
+	local farbe = ColorSequence.new(Bau.farbe(glut[1]), Bau.farbe(glut[2]))
+	local durchsicht = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.2, 0.37), NumberSequenceKeypoint.new(0.55, 0.82), NumberSequenceKeypoint.new(1, 1) })
+	for i = 1, GLUT_ZAHL do
+		local w = i / GLUT_ZAHL * 2 * math.pi
+		-- Die Bänder stehen flach zur Mitte gewandt (Ansatz-Achse X nach oben, Y den Kranz entlang)
+		local fuss = CFrame.new(math.cos(w) * GLUT_WEIT, -30, math.sin(w) * GLUT_WEIT) * CFrame.Angles(0, -w, 0) * CFrame.Angles(math.pi / 2, math.pi / 2, 0)
+		local u, o = Instance.new("Attachment"), Instance.new("Attachment")
+		u.CFrame = fuss
+		o.CFrame = fuss + Vector3.new(0, GLUT_HOCH, 0)
+		u.Parent, o.Parent = a, a
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = u, o
+		b.FaceCamera = false
+		b.Width0, b.Width1 = breite, breite
+		b.Segments = 12
+		b.LightInfluence = 0
+		b.LightEmission = 1
+		b.Brightness = glut[3]
+		b.Color = farbe
+		b.Transparency = durchsicht
+		b.Parent = a
+	end
+	a.Parent = eltern
 end
 
 -- Zierde: nur zum Ansehen – niemand stößt daran, keine Kugel und kein Bot bemerkt sie
@@ -8835,6 +8892,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	pe.Rotation = NumberRange.new(0, 360)
 	pe.RotSpeed = NumberRange.new(-40, 40)
 	pe.Parent = luft
+	if th.night and sm.glut then horizont(deko, sm.glut) end
 	licht(th, m.th)
 	local lager: Model? = nil
 	if sanft then
@@ -10267,7 +10325,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-1.8 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-1.9 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -20374,6 +20432,10 @@ end
 
 local function licht()
 	Lighting.GlobalShadows = L.stufe >= 3
+	-- „Realistic“: schärfere Spiegelungen und Schatten auch von Lampen – nur, wo genug Reserve ist
+	pcall(function() (Lighting :: any).LightingStyle = if L.stufe >= 3 then Enum.LightingStyle.Realistic else Enum.LightingStyle.Soft end)
+	local wolken = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if wolken then wolken.Enabled = L.stufe >= 2 and Lighting.ClockTime > 6 and Lighting.ClockTime < 18 end -- nachts hat der Server sie aus
 	for _, e in Lighting:GetChildren() do
 		if e:IsA("SunRaysEffect") then
 			e.Enabled = L.stufe >= 3 and e.Intensity > 0

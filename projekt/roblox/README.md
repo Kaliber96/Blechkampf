@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-1.8)
+# Blechduell für Roblox (Fassung R-1.9)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -66,6 +66,13 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-1.9 (22.12.)
+
+- **Natürliches Tageslicht:** weiße Sonne, kühle fast neutrale Schatten, echte Wolken, klare Fernsicht. Vorher war jeder Schatten grün oder gelb gefärbt. Eingestellt je Welt in `STIMMUNG` (`Karten.luau`: `zeit`, `wolken`, `dunst`).
+- **Nachtkarten mit Tiefe:** dunklere Schatten, dafür leuchten Neon und Fenster mehr. Am Horizont glüht der Himmel in der Farbe der Welt (`glut`, 24 Lichtbänder ohne Teil und ohne Licht), davor stehen Stadt und Berge als Umriss; mehr Sterne.
+- Auf „Hoch“ nutzt das Spiel Roblox’ Lichtstil „Realistisch“, auf „Mittel“ und „Niedrig“ den sparsameren „Weich“. „Niedrig“ lässt auch die Wolken weg.
+- In echtem Studio gemessen: 60 Bilder pro Sekunde in Lobby, Kristallhöhle und im Match (GeForce RTX 3060).
 
 ## Neu in R-1.8 (22.12.)
 

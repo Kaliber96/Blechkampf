@@ -4073,6 +4073,34 @@ for i = 1, #D.KARTEN do
 		assert(L:FindFirstChildOfClass("BloomEffect").Threshold >= 2, "helle Wände oder Roboter überstrahlen auf " .. m.n)
 		assert(D.WELTEN[m.th].night or (L.ClockTime > 6.3 and L.ClockTime < 17.9), "Sonne unter dem Horizont (" .. tostring(L.ClockTime) .. " Uhr) auf " .. m.n)
 		assert((L.EnvironmentSpecularScale or 0) > 0.5, "Metall spiegelt nicht auf " .. m.n)
+		-- Natürliches Tageslicht (R-1.9): Schatten fast grau, Farbstich nur ein Hauch, genau eine Wolkendecke (nachts aus)
+		local wolken = 0
+		for _, e in M.workspace.Terrain:GetChildren() do
+			if e.ClassName == "Clouds" then
+				wolken += 1
+				assert(e.Enabled == not D.WELTEN[m.th].night, "Wolken falsch auf " .. m.n)
+			end
+		end
+		assert(wolken == 1, "Wolken " .. wolken .. "-mal auf " .. m.n)
+		-- Nachtwelten: Lichtschein rund um den Horizont, weit außerhalb des Spielfelds; am Tag keiner
+		local glut, baender = Karten.nurKarte()[1]:FindFirstChild("Horizontglut", true), 0
+		assert((glut ~= nil) == (D.WELTEN[m.th].night == true), "Horizontglut falsch auf " .. m.n)
+		for _, e in if glut then glut:GetChildren() else {} do
+			if e.ClassName == "Beam" then
+				baender += 1
+				local u, o = e.Attachment0.CFrame, e.Attachment1.CFrame
+				assert(math.sqrt(u.Position.X ^ 2 + u.Position.Z ^ 2) > math.max(m.w, m.h), "Glut im Spielfeld auf " .. m.n)
+				assert(u.RightVector.Y > 0.99 and o.Position.Y > u.Position.Y + 300, "Glut liegt quer auf " .. m.n)
+				assert(math.abs(u.UpVector.X * u.Position.X + u.UpVector.Z * u.Position.Z) < 1, "Glutband steht hochkant auf " .. m.n)
+			end
+		end
+		assert(glut == nil or baender == 24, "Glut mit " .. baender .. " Bändern auf " .. m.n)
+		if not D.WELTEN[m.th].night then
+			local _, satt = L.OutdoorAmbient:ToHSV()
+			local _, stich = L:FindFirstChildOfClass("ColorCorrectionEffect").TintColor:ToHSV()
+			assert(satt < 0.2 and stich < 0.12, string.format("Schatten oder Bild gefärbt auf %s (%.2f / %.2f)", m.n, satt, stich))
+			assert(L.OutdoorAmbient.G > L.Ambient.G, "draußen dunkler als drinnen auf " .. m.n)
+		end
 		local boden = Karten.nurKarte()[1]:FindFirstChild("Boden").Color
 		assert(not D.WELTEN[m.th].night or math.max(boden.R, boden.G, boden.B) >= 0.45, "Boden nachts zu dunkel auf " .. m.n)
 		local z = Karten.nurKarte()[1]:FindFirstChild("Zierde")
@@ -4969,6 +4997,10 @@ do
 	pruefe("Matchende: Sieg, Niederlage, Team-Sieg, Unentschieden und Zombies zeigen den richtigen Titel",
 		e1.titel == "SIEG!" and e2.titel == "NIEDERLAGE" and e2.unter == "Bot1 gewinnt  ·  Platz 2 von 3" and e3.titel == "SIEG!" and e4.titel == "UNENTSCHIEDEN" and e5.titel == "WELLE 6 ERREICHT", e2.unter .. " | " .. e3.unter)
 	-- Rangliste mit acht Spielern, man selbst auf Platz 7
+	-- Endet gerade zufällig ein echtes Match, ist schon eine offen: erst wegräumen, sonst zählt deren Belohnung mit
+	local schonOffen = A.rang ~= nil
+	A.rangZu()
+	M.lauf(0.5)
 	local dran = insz.danach
 	A.rangliste(tafelMit({ 20, 12, 9, 7, 6, 5, 4, 1 }, 7, { phase = "ende", sieger = "Bot1" }), ich.UserId)
 	local blatt = A.rang and A.rang:FindFirstChild("Blatt")
@@ -4981,7 +5013,7 @@ do
 	local warten = A.rang ~= nil and insz.danach == dran
 	A.rangZu()
 	M.lauf(0.1)
-	pruefe("Rangliste: drei auf dem Podest, fünf darunter, eigener Platz hervorgehoben; erst nach dem Ausblenden kommt die Belohnung", alle == 8 and eigenerHell and warten and insz.danach == dran + 1 and A.rang == nil, alle .. " Plätze")
+	pruefe("Rangliste: drei auf dem Podest, fünf darunter, eigener Platz hervorgehoben; erst nach dem Ausblenden kommt die Belohnung", alle == 8 and eigenerHell and warten and insz.danach == dran + 1 and A.rang == nil, alle .. " Plätze" .. (if schonOffen then ", vorher war eine echte offen" else ""))
 	-- Bilder der Fähigkeiten: jede hat ihr eigenes kleines Modell, keins passt nicht ins Bild, keins ist gleich
 	do
 		local PB = geladen["client/PerkBild"]

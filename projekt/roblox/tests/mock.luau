@@ -304,9 +304,15 @@ I.__newindex = function(s, k, v)
 end
 I.__tostring = function(s) return s._p.Name end
 function METH.IsA(s, k) return s._c == k or OBER[s._c] == k or k == "Instance" or (k == "GuiObject" and OBER[s._c] == "GuiObject") or (k == "GuiButton" and s._c == "TextButton") end
-function METH.FindFirstChild(s, n)
+function METH.FindFirstChild(s, n, tief)
 	for _, k in s._k do
 		if k._p.Name == n then return k end
+	end
+	if tief == true then -- wie Roblox: mit „true“ auch in den Kindern der Kinder
+		for _, k in s._k do
+			local r = METH.FindFirstChild(k, n, true)
+			if r then return r end
+		end
 	end
 	return nil
 end
@@ -388,6 +394,9 @@ function METH.ScaleTo(s, k)
 			t._p.CFrame = cf(mitte + (c.p - mitte) * f, c.r, c.u, c.b)
 		end
 	end
+end
+function METH.BulkMoveTo(_, teile, orte)
+	for i, t in teile do t.CFrame = orte[i] end
 end
 function METH.PivotTo(s, c)
 	local w = s._p.PrimaryPart
@@ -685,6 +694,7 @@ M.Instance = { new = function(k) return inst(k) end }
 M.dienste = {}
 M.game = inst("DataModel", "game")
 M.workspace = inst("Workspace", "Workspace")
+inst("Terrain", "Terrain").Parent = M.workspace
 M.workspace.Parent = M.game
 M.workspace.CurrentCamera = inst("Camera", "Camera")
 M.workspace.CurrentCamera.Parent = M.workspace
