@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss", "Sieger" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -91,7 +91,12 @@ for _, s in geladen["shared/Fortschritt"].SCHRITTE do Spielstand.von(ich).ew[s.i
 -- 2) Spieler-Teil starten
 local standLetzt: any, profilLetzt: any = nil, nil
 local Netz = geladen["shared/Netz"]
-Netz.holen("Stand").OnClientEvent:Connect(function(s) standLetzt = s end)
+local kameraProbe = false -- eigene Figur während der Siegerehrung (Match „dm“)
+local endeStand: any, endeZahl, endeAb = nil, 0, 0 -- Endmeldung mit dem Treppchen (Siegerehrung), wie oft und wann sie kam
+Netz.holen("Stand").OnClientEvent:Connect(function(s)
+	standLetzt = s
+	if s.podest then endeStand, endeZahl, endeAb = s, endeZahl + 1, M.jetzt() end
+end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p) profilLetzt = p end)
 skript("first/Ladebild", game:GetService("ReplicatedFirst"))
 do
@@ -3952,13 +3957,81 @@ for _ = 1, 20 do
 	local soll = if not mitgemacht or dauer < 58 then 0 elseif dauer > 64 then 1 else nil
 	pruefe("Ergebnis: XP passen zur Leistung", (p.xp > xpVor) == (kk ~= nil and (kk.k > 0 or kk.d >= 6 or (echt == "zm" and (standLetzt.runde or 0) > 1))), "+" .. (p.xp - xpVor) .. " XP")
 	pruefe("Match zählt nur ab 60 s mit Beteiligung", soll == nil or p.st.matches == matchesVor + soll, "Dauer " .. math.floor(dauer) .. " s, gezählt: " .. (p.st.matches - matchesVor))
-	M.lauf(3)
+	-- Siegerehrung: Die Endmeldung – und nur sie – nennt Aussehen und Waffe derer, die auf dem Treppchen stehen
+	do
+		local e = endeStand
+		local falsch = if not e or e.phase ~= "ende" or e.modus ~= echt or standLetzt.rest < 12 and standLetzt.podest then "keine oder zu viele Endmeldungen " else ""
+		local team = echt == "tdm" or echt == "rk"
+		local soll: { any } = {}
+		for _, z in if e then e.tafel else {} do
+			if #soll < (if echt == "zm" then 8 else 3) and (not team or e.siegerTeam == nil or z.team == e.siegerTeam) then table.insert(soll, z) end
+		end
+		if e and #e.podest ~= #soll then falsch ..= #e.podest .. " statt " .. #soll .. " " end
+		if e and not team and echt ~= "zm" and e.podest[1] and soll[1] then
+			local erster = nil
+			for _, z in e.tafel do if z.id == e.podest[1].id then erster = z.name end end
+			if erster ~= e.sieger then falsch ..= "oben steht " .. tostring(erster) .. ", gewonnen hat " .. tostring(e.sieger) .. " " end
+		end
+		for i, b in if e then e.podest else {} do
+			local da = false
+			for _, z in soll do if z.id == b.id then da = true end end
+			if not da and i > 1 then falsch ..= "Platz " .. i .. " gehört nicht dorthin " end
+			for _, x in Kampf.liste do
+				if x.id == b.id and (x.skin ~= b.skin or x.hut ~= b.hut or x.wi ~= b.wi or x.arm ~= b.arm or x.zombie) then falsch ..= x.name .. " sieht anders aus " end
+			end
+		end
+		pruefe("Siegerehrung: Die Endmeldung nennt die richtigen Sieger mit Skin, Hut und Waffe", falsch == "", (if e then #e.podest else 0) .. " auf dem Treppchen " .. falsch)
+		local SiegerC = geladen["client/Sieger"]
+		local cam = workspace.CurrentCamera
+		local mal = endeZahl
+		M.lauf(math.max(0.03, endeAb + 3.6 - M.jetzt())) -- das Ende fällt irgendwo in die 2 s davor
+		local steht = 0
+		for _, m in workspace:GetChildren() do
+			if m.ClassName == "Model" and m.Name == "Sieger" then steht += 1 end
+		end
+		local nah = (cam.CFrame.Position - SiegerC.ORT).Magnitude
+		pruefe("Siegerehrung: läuft im echten Ablauf mit so vielen Robotern, die Kamera ist dort, Menü und Anzeige sind weg", SiegerC.laeuft() and steht == #soll and nah < 30 and Gui.menuOffen and pg.Blechduell.Enabled == false and AnsageC.rang == nil, steht .. " Roboter, Kamera " .. math.floor(nah) .. " Studs entfernt")
+		englischSehen("Siegerehrung " .. tostring(echt))
+		fehlerZeigen("Siegerehrung " .. tostring(echt))
+		-- Im letzten Match wird übersprungen: Das prüft den Knopf im echten Ablauf, und die Prüfungen danach (Belohnung) brauchen die Zeit bis zum nächsten Matchstart
+		local arten = 0
+		for _ in gespielt do arten += 1 end
+		local letztes = arten == 7
+		-- Wer in diesem Augenblick eine Figur hat (gleich nach dem Ende übersprungen, untätig in der Lobby), bekommt danach seine gewöhnliche Kamera wieder
+		local figur: any = nil
+		if echt == "dm" then
+			figur = geladen["shared/Bau"].roboter({ name = "Tester", farbe = M.Color3.fromRGB(90, 90, 200) })
+			figur:PivotTo(M.CFrame.new(4000, 4, 0))
+			figur.Parent = workspace
+			ich.Character = figur
+			M.lauf(0.3)
+			kameraProbe = cam.CameraType == M.Enum.CameraType.Scriptable and (cam.CFrame.Position - SiegerC.ORT).Magnitude < 30
+		end
+		if letztes then
+			SiegerC.weiter()
+			M.lauf(0.7)
+		else
+			M.lauf(endeAb + 7.2 - M.jetzt())
+		end
+		if figur then
+			kameraProbe = kameraProbe and cam.CameraType == M.Enum.CameraType.Custom and cam.CameraSubject == figur:FindFirstChildOfClass("Humanoid") and math.abs(cam.FieldOfView - 80) < 0.5
+			cam.CFrame = M.CFrame.new(4000, 6, 0) -- die Nachbildung hat keine Roblox-Kamera, die der Figur folgt
+			ich.Character = nil
+			figur:Destroy()
+		end
+		local rest = 0
+		for _, m in workspace:GetChildren() do
+			if m.Name == "Sieger" or m.Name == "Siegerbuehne" then rest += 1 end
+		end
+		pruefe("Siegerehrung: danach steht die Rangliste da, die Kamera ist zurück, nichts bleibt übrig", AnsageC.rang ~= nil and rest == 0 and not SiegerC.laeuft() and pg.Blechduell.Enabled == true and (cam.CFrame.Position - SiegerC.ORT).Magnitude > 1000 and endeZahl == mal, rest .. " Reste, Endmeldung " .. (endeZahl - mal) .. "-mal wiederholt")
+	end
 	englischSehen("Ergebnis " .. tostring(echt))
 	fehlerZeigen("Ergebnis-Anzeige " .. tostring(echt))
 end
 local anzahl = 0
 for _ in gespielt do anzahl += 1 end
 pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
+pruefe("Siegerehrung: Hat man eine eigene Figur, folgt ihr danach wieder die gewöhnliche Kamera (Blickfeld 80 Grad)", kameraProbe)
 pruefe("Prüfungen zu Team-Punkten, Untätigen und Boss sind gelaufen", extra.tdm and extra.boss)
 pruefe("Echte Matches bringen Fortschritt: Match-Zähler, Pass-Punkte, Ergebnis mit Medaille", p.st.matches > 0 and p.bp.tok > 0, p.st.matches .. " gewertete Matches, " .. p.bp.tok .. " Pass-Punkte")
 do

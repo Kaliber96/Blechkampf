@@ -55,7 +55,7 @@ local Z = {
 	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
 	teamRest = { 0, 0 }, -- Abschüsse von Kämpfern, die ihr Team verlassen haben (die Punkte bleiben am Team)
-	zmBoss = nil :: any, bossOffen = false,
+	zmBoss = nil :: any, bossOffen = false, podest = nil :: { any }?,
 	untaetig = {} :: { [Player]: any }, -- wartet in der Lobby, weil er im Match nichts tat: { werte = gemerkter Stand, pos, blick, ab }
 }
 
@@ -107,6 +107,26 @@ local function tafel()
 	return l
 end
 
+-- Siegerehrung (nur in der Endmeldung): Wer steht auf dem Treppchen, und wie sieht er aus? Namen und Punkte stehen schon in der Tafel, darum
+-- reicht die Nummer. Teamspiele: die drei Besten des Siegerteams (unentschieden: aller); Zombies: die ganze Gruppe.
+local TREPPCHEN, GRUPPE = 3, 8
+local function podest(t: { any }): { any }
+	local l: { any } = {}
+	for _, e in t do
+		if teamModus() and Z.siegerTeam ~= nil and e.team ~= Z.siegerTeam then continue end
+		for _, k in Kampf.liste do
+			if k.id == e.id then
+				local b = { id = k.id, farbe = if teamModus() then Kampf.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, arm = k.arm, skin = k.skin, hut = k.hut, wi = k.wi }
+				-- Trafen zwei zugleich das Ziel, steht oben, wen auch die Überschrift nennt
+				if k.id == Z.siegerId then table.insert(l, 1, b) else table.insert(l, b) end
+				break
+			end
+		end
+	end
+	for i = #l, (if Z.modus == "zm" then GRUPPE else TREPPCHEN) + 1, -1 do l[i] = nil end
+	return l
+end
+
 local function senden(nur: Player?)
 	local zaehl = {}
 	for i = 1, #Z.wahl do zaehl[i] = 0 end
@@ -121,7 +141,7 @@ local function senden(nur: Player?)
 	local s: any = {
 		version = VERSION, phase = Z.phase, modus = Z.modus, modusName = MODI[Z.modus].n, modusText = MODI[Z.modus].d, karte = karte().n,
 		wartet = Z.wartet and Z.phase == "pause", rest = if Z.wartet and Z.phase == "pause" then 0 else math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0 and Z.modus ~= "kl", ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
-		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam,
+		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam, podest = Z.podest,
 		boss = if Z.zmBoss then { name = Z.zmBoss.name, leben = math.max(0, math.ceil(Z.zmBoss.hp)), max = math.ceil(Z.zmBoss.maxHp) } else nil,
 		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
 	}
@@ -738,7 +758,9 @@ local function matchEnde()
 			task.spawn(Spielstand.speichern, sp)
 		end
 	end
+	Z.podest = podest(t)
 	senden()
+	Z.podest = nil -- nur einmal mitschicken, nicht jede Sekunde
 	task.delay(1.5, function()
 		if Z.phase == "ende" then
 			for _, k in table.clone(Kampf.liste) do

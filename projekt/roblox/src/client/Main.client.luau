@@ -23,6 +23,7 @@ local Aufsatz = require(script.Parent.Aufsatz)
 local Besucher = require(script.Parent.Besucher)
 local SkinLeben = require(script.Parent.SkinLeben)
 local Zuschauen = require(script.Parent.Zuschauen)
+local Sieger = require(script.Parent.Sieger)
 local Boss = require(script.Parent.Boss)
 
 local spieler = Players.LocalPlayer
@@ -63,6 +64,8 @@ Gui.ton = function(name: string, tempo: number?, laut: number?): any return Waff
 Ansage.ton = Gui.ton
 Ansage.leise = function(): boolean return Gui.menuOffen end
 Ansage.waehlen = function(k: GuiObject) Gui.padWahl(k.Parent, k) end
+Ansage.ehrung, Ansage.ehrungZu = Sieger.start, Sieger.zu -- Matchende: erst das Siegertreppchen, dann die Rangliste
+Ansage.verdeckt = function(): boolean return Gui.lohn.schau.Visible == true end
 Ansage.nachRangliste(function() -- das Ergebnis-Menü gleitet nach der Rangliste ins Bild
 	if Gui.menuOffen then
 		Gui.menuGleiten()
@@ -74,7 +77,7 @@ Leistung.geaendert = function()
 	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.", true)
 end
 Leistung.start()
-Einstieg.belegt = function(): boolean return Ansage.rang ~= nil end
+Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft() end
 Einstieg.start(Gui)
 Ton.start()
 Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
@@ -510,6 +513,7 @@ end
 -- Blickrichtung des letzten Bildes neu, ohne diesen Rücksetzer würden sich die kleinen Versätze aufsummieren.
 local blickBasis: CFrame? = nil
 local blickEnde: CFrame? = nil
+local ehrung = false -- im letzten Bild gehörte die Kamera der Siegerehrung
 RunService:BindToRenderStep("BlechduellVor", Enum.RenderPriority.Camera.Value - 1, function()
 	local c0 = workspace.CurrentCamera
 	if c0 and blickBasis and c0.CFrame == blickEnde then c0.CFrame = blickBasis end -- nur zurück, wenn niemand sonst die Kamera gesetzt hat
@@ -646,6 +650,10 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			cam.CFrame = CFrame.lookAt(Vector3.new(math.cos(drehung) * radius, breite * 0.42 + 12, math.sin(drehung) * radius), Vector3.new(0, 4, 0))
 		end
 	end
+	-- Siegerehrung am Matchende: Solange sie läuft, gilt ihre Kamera. Danach stellt der Ablauf oben sie im nächsten Bild wieder auf die eigene Figur (falls es eine gibt).
+	local jetztEhrung = Sieger.bild(cam, dt)
+	if ehrung and not jetztEhrung then letzteFigur = nil end
+	ehrung = jetztEhrung
 end)
 
 Netz.holen("Aktion"):FireServer("stand")
