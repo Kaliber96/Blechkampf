@@ -4383,7 +4383,7 @@ do
 	Gui.treffer({ dmg = 0 / 0 })
 	pruefe("Lohn: Abschuss und Kopfschuss zeigen sofort +25 XP und +15 XP, die dritte Serie +20 XP; fremde Abschüsse und der eigene Tod zeigen nichts",
 		erste == "+25 XP Abschuss | +15 XP Kopfschuss" and fremd == 2 and Lohn.letzte[#Lohn.letzte] == "+20 XP Serie ×3", erste .. " … " .. tostring(Lohn.letzte[#Lohn.letzte]))
-	local soll = FF.belohnung({ modus = "dm", k = 3, hs = 1, d = 120, bs = 3, r = 0, t = 0, online = #game:GetService("Players"):GetPlayers() >= 2 }).xp
+	local soll = FF.belohnung({ modus = "dm", k = 3, hs = 1, d = 120, bs = 3, r = 0, t = 0, online = false }).xp -- in der Tafel steht nur ein echter Spieler
 	pruefe("Lohn: Die Vorschau ist genau die Rechnung des Servers (3 Abschüsse, 1 Kopfschuss, Serie 3, 120 Schaden)", Lohn.vorschauXp() == soll and soll >= 120, Lohn.vorschauXp() .. " / " .. soll)
 	pruefe("Lohn: Die Aufgabe „10 Abschüsse“ meldet sich mitten im Match", hat(Lohn.tafel, "10/10") ~= nil or hat(Lohn.tafel, "8/10") ~= nil, Lohn.tafelKopf:GetAttribute("TextDe") or Lohn.tafelKopf.Text)
 	Lohn.stand(spiel, spiel)
