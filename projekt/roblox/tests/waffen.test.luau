@@ -365,6 +365,36 @@ do
 	for _, t in teilVon("Brandfleck") do if t.Bild.Transparency < 1 then weg = false end end
 	pruefe("Brandflecken sind nach dem Match weg", weg)
 	bilder(1)
+	-- Hülsen: klimpern auf Beton, nicht auf Rasen; liegen am Ende flach
+	local function klimpert(material: any): (number, boolean)
+		local boden = block("Hülsenboden", V3(20, 1, 20), V3(-160, -5, 0), material) -- neben dem großen Boden
+		local zahl, flach = 0, true
+		local alt = E.klimpern
+		E.klimpern = function() zahl += 1 if alt then alt() end end
+		E.huelse(CF(-160, -2, 0), V3(1, 5, 0), "ak")
+		bilder(1.5)
+		for _, t in teilVon("Huelse") do
+			if t.Transparency < 1 and math.abs(t.CFrame.RightVector.Y) > 0.01 then flach = false end
+		end
+		E.klimpern = alt
+		E.leeren()
+		boden:Destroy()
+		return zahl, flach
+	end
+	local hart, flach1 = klimpert(M.Enum.Material.Concrete)
+	local weich, flach2 = klimpert(M.Enum.Material.Grass)
+	pruefe("Hülsen: klimpern auf Beton, fallen auf Rasen lautlos und liegen am Ende flach", hart >= 1 and hart <= 3 and weich == 0 and flach1 and flach2, hart .. " / " .. weich)
+	-- Rutschen: Staub in der Farbe des Bodens, Funken nur auf hartem Boden
+	local function rutscht(material: any): (string, boolean)
+		E.rutschen(V3(0, -4, 0), material)
+		local t = eff:FindFirstChild("Rutschstaub")
+		local farbe, funken = t.Staub.Color.a[1]:ToHex(), t.Funken.Enabled
+		E.rutschen(nil)
+		return farbe, funken
+	end
+	local f1, an1 = rutscht(M.Enum.Material.Concrete)
+	local f2, an2 = rutscht(M.Enum.Material.Snow)
+	pruefe("Rutschen: Funken auf Beton, auf Schnee nur weißer Staub", an1 and not an2 and f1 ~= f2 and eff.Rutschstaub.Staub.Enabled == false, f1 .. " / " .. f2)
 	-- Spur: bei jeder Bildrate zwischen Mündung und Ziel, danach verschwunden
 	local raus, laenge = 0, 0
 	E.spur(V3(0, 0, 0), V3(0, 0, -60))
