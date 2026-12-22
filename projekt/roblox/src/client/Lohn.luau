@@ -304,12 +304,12 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		local neues = if vor > 0 then {} else Z.neuAb(e.levelVor, e.levelNach)
 		-- Kacheln: zuerst Neues im Arsenal, dann Kisten, Skins und Coins dieses Aufstiegs (alles schon gutgeschrieben)
 		local kacheln: { { n: string, bild: { any }?, zeichen: string?, farbe: Color3 } } = {}
-		for _, x in neues do table.insert(kacheln, { n = x.n, bild = if x.art == "w" then { "w", x.i } else nil, zeichen = if x.art == "aufsatz" then "🎯" else "★", farbe = W.GELB }) end
+		for _, x in neues do table.insert(kacheln, { n = x.n, bild = Z.bild(x), farbe = W.GELB }) end
 		local lohn = e.lohn
 		if type(lohn) == "table" then
 			for _, i in lohn.skins or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Skin „" .. F.teilName({ t = "s", i = i }) .. "“", bild = { "s", i }, farbe = W.seltenFarbe(F.skinSelten(i)) }) end
 			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe("e") }) end
-			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", zeichen = "●", farbe = Color3.fromRGB(255, 220, 130) }) end
+			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", bild = { "p", Z.MUENZEN }, farbe = Color3.fromRGB(255, 220, 130) }) end
 		end
 		text(feld, if #neues > 0 then "Neu im Arsenal:" elseif #kacheln > 0 then "Deine Belohnung:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
 		local n = math.min(4, #kacheln)

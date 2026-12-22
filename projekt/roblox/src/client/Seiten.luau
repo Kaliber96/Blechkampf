@@ -27,7 +27,7 @@ S.lack = nil :: number? -- gerade angesehener Lack der Waffe im Arsenal (nil = d
 -- K: Bausteine des Menüs aus Gui.luau
 export type Kasten = {
 	G: any, menu: any, inhalt: any, senden: (...any) -> (), knopf: (Instance, string, Color3?, () -> ()) -> TextButton,
-	eintrag: (number, string, string, string?, Color3?, (() -> ())?, Color3?) -> Frame, ueberschrift: (number, string) -> TextLabel, absatz: (number, string, Color3?) -> TextLabel,
+	eintrag: (number, string, string, string?, Color3?, (() -> ())?, Color3?, number?) -> Frame, ueberschrift: (number, string) -> TextLabel, absatz: (number, string, Color3?) -> TextLabel,
 	zeile: (number, number?) -> Frame, zahl: (number) -> string,
 }
 local WERTE: { { any } } = {
@@ -268,15 +268,16 @@ function S.bauen(K: Kasten): any
 					local stufe = st0 - 1
 					nr += 1
 					local hat = stufe == 0 or (p.auf[Wa.id] and p.auf[Wa.id][platz] and p.auf[Wa.id][platz][tostring(stufe)])
+					local bild = pn * 10 + stufe
 					local function los() K.senden("aufsatz", pn, stufe) end
 					if p.wp[pn + 1] == stufe then
-						K.eintrag(nr, a.n, a.d, "Angelegt", W.GRUEN, nil)
+						K.eintrag(nr, a.n, a.d, "Angelegt", W.GRUEN, nil, nil, bild)
 					elseif hat then
-						K.eintrag(nr, a.n, a.d, "Anlegen", W.BG, los)
+						K.eintrag(nr, a.n, a.d, "Anlegen", W.BG, los, nil, bild)
 					elseif gl < (a.lv or 0) then
-						K.eintrag(nr, a.n, a.d, "ab Level " .. a.lv, W.BG, nil)
+						K.eintrag(nr, a.n, a.d, "ab Level " .. a.lv, W.BG, nil, nil, bild)
 					else
-						K.eintrag(nr, a.n, a.d, K.zahl(R.aufsatzPreis(wi, platz, stufe)) .. " Coins", W.GELB, los)
+						K.eintrag(nr, a.n, a.d, K.zahl(R.aufsatzPreis(wi, platz, stufe)) .. " Coins", W.GELB, los, nil, bild)
 					end
 				end
 			end
@@ -291,15 +292,16 @@ function S.bauen(K: Kasten): any
 				local stufe = st0 - 1
 				nr += 1
 				local hat = stufe == 0 or p[art[3]][tostring(stufe)]
+				local bild = Z.bildNr(art[3], stufe)
 				local function los() K.senden(art[3], stufe) end
 				if p.wp[art[4]] == stufe then
-					K.eintrag(nr, v.n, v.d, "Angelegt", W.GRUEN, nil)
+					K.eintrag(nr, v.n, v.d, "Angelegt", W.GRUEN, nil, nil, bild)
 				elseif hat then
-					K.eintrag(nr, v.n, v.d, "Anlegen", W.BG, los)
+					K.eintrag(nr, v.n, v.d, "Anlegen", W.BG, los, nil, bild)
 				elseif gl < (v.lv or 0) then
-					K.eintrag(nr, v.n, v.d, "ab Level " .. v.lv, W.BG, nil)
+					K.eintrag(nr, v.n, v.d, "ab Level " .. v.lv, W.BG, nil, nil, bild)
 				else
-					K.eintrag(nr, v.n, v.d, K.zahl(v.p) .. " Coins", W.GELB, los)
+					K.eintrag(nr, v.n, v.d, K.zahl(v.p) .. " Coins", W.GELB, los, nil, bild)
 				end
 			end
 		end
@@ -421,7 +423,7 @@ function S.bauen(K: Kasten): any
 			end)
 		end
 		local frei = Z.freischaltung(p)
-		if frei then karte(1, "Als Nächstes", frei, W.GELB, if frei.art == "prestige" then "fortschritt" else "arsenal", if frei.art == "w" then { "w", frei.i } else nil) end
+		if frei then karte(1, "Als Nächstes", frei, W.GELB, if frei.art == "prestige" then "fortschritt" else "arsenal", frei.bild) end
 		local a = Z.aufgabe(p)
 		if a then karte(2, if a.art == "woche" then "Wochenaufgabe" elseif a.art == "kurz" then "Kurz-Aufgabe" else "Tagesaufgabe", a, W.BLAU, "aufgaben") end
 		local da = Z.bereit(p)
@@ -435,7 +437,7 @@ function S.bauen(K: Kasten): any
 			local nurPass = da.pass > 0 and da.pass == da.alle
 			karte(3, "Liegt für dich bereit", { titel = was[1], text = table.concat(was, "  ·  ", 2), anteil = 1, jetzt = true }, W.GRUEN, if nurPass then "pass" else "kisten", if nurPass then nil else { "k", 1 })
 		elseif kauf then
-			karte(3, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", if kauf.art == "w" then { "w", kauf.i } else nil)
+			karte(3, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", kauf.bild)
 		end
 	end
 

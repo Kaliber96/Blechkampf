@@ -548,6 +548,188 @@ function M.phoenix(t) -- Phönix: Feuervogel
 	for i = -1, 1 do t.q(0.16, 0.6, 0.16, 0.2 * i, 1.75 - 0.08 * math.abs(i), 0, GELB, NEON, grad(0, 0, -22 * i)) end
 end
 
+-- ---------- Aufsätze, Rüstung, Münzen und Geschenk: Bilder für Level-Straße, Belohnung und Arsenal ----------
+-- Jedes hat eine Nummer für Buehne.bild(kasten, "p", nr): Aufsatz = Platz × 10 + Stufe, Weste 50 + Stufe, Helm 60 + Stufe (Ziele.bildNr)
+local SCHIENE = C(44, 50, 66)
+-- Lauf schräg im Bild: jedes Stück = { Ort auf der Achse, Dicke, Länge, Farbe, Material }
+local function rohr(t: Bau, stuecke: { any })
+	local w = math.rad(24)
+	for _, s in stuecke do t.z(s[2], s[3], math.cos(w) * s[1], math.sin(w) * s[1], 0, s[4], "x", s[5] or METALL, grad(0, 0, 24)) end
+end
+local function schiene(t: Bau, y: number, zahn: number)
+	t.q(3.6, 0.36, 1, 0, y, 0, SCHIENE, METALL)
+	for i = -2, 2 do t.q(0.34, 0.22, 1.1, i * 0.74, y + zahn, 0, STAHL, METALL) end
+end
+local T: { [number]: (Bau) -> () } = {}
+PB.TEILE = T
+T[10] = function(t: Bau) -- Kimme und Korn
+	schiene(t, -1, -0.26)
+	t.q(0.3, 1.5, 0.3, 1.45, -0.1, 0, STAHL, METALL)
+	t.k(0.42, 1.45, 0.75, 0, GRUEN, NEON)
+	for _, z in { -0.42, 0.42 } do
+		t.q(0.34, 1.2, 0.3, -1.45, -0.25, z, STAHL, METALL)
+		t.k(0.32, -1.45, 0.45, z, GRUEN, NEON)
+	end
+end
+T[11] = function(t: Bau) -- Rotpunkt
+	schiene(t, -1.75, -0.24)
+	t.q(2.4, 0.5, 1.2, 0, -1.35, 0, DUNKEL, METALL)
+	for _, s in { -1, 1 } do t.q(0.3, 2.4, 0.9, 1.1 * s, 0, 0, SCHWARZ, METALL) end
+	t.q(2.5, 0.3, 0.9, 0, 1.25, 0, SCHWARZ, METALL)
+	t.q(1.9, 2.2, 0.08, 0, 0, 0, CYAN, GLATT, nil, 0.62)
+	t.k(0.5, 0, 0, 0.2, ROT, NEON)
+	t.z(0.6, 0.4, 1.4, -1.2, 0, STAHL, "x", METALL)
+end
+T[12] = function(t: Bau) -- Holo-Visier: Ring mit Punkt im großen Fenster
+	schiene(t, -1.85, -0.2)
+	t.q(3.2, 0.8, 1.6, 0, -1.4, 0, DUNKEL, METALL)
+	for _, s in { -1, 1 } do t.q(0.34, 2.4, 1.3, 1.4 * s, 0.1, 0, SCHWARZ, METALL) end
+	t.q(3.14, 0.34, 1.3, 0, 1.4, 0, SCHWARZ, METALL)
+	t.q(2.5, 2.3, 0.08, 0, 0.1, 0, CYAN, GLATT, nil, 0.7)
+	ring(t, 0.75, 0, 360, 0.14, ROT, 0.2)
+	t.k(0.3, 0, 0.1, 0.2, ROT, NEON)
+	for i, f in { GRUEN, GELB } do t.q(0.36, 0.24, 0.12, -1.1 + i * 0.55, -1.4, 0.84, f, NEON) end
+end
+T[13] = function(t: Bau) -- Zielfernrohr
+	schiene(t, -1.35, -0.24)
+	for _, s in { -1, 1 } do t.q(0.4, 1, 1.1, 0.75 * s, -0.75, 0, STAHL, METALL) end
+	t.z(1.05, 3.2, 0, 0.2, 0, DUNKEL, "x", METALL)
+	t.z(1.75, 1, 1.75, 0.2, 0, SCHWARZ, "x", METALL)
+	t.z(1.4, 0.8, -1.8, 0.2, 0, SCHWARZ, "x", METALL)
+	t.z(1.5, 0.1, 2.27, 0.2, 0, CYAN, "x", NEON)
+	t.z(0.66, 0.6, 0, 0.95, 0, STAHL, "y", METALL)
+	t.z(0.66, 0.6, 0, 0.2, 0.75, STAHL, "z", METALL)
+	t.z(1.79, 0.14, 1.45, 0.2, 0, GOLD, "x", METALL)
+end
+T[20] = function(t: Bau) -- kurzer Lauf
+	rohr(t, { { 0, 0.62, 2.2, STAHL }, { -1.2, 1.15, 0.8, DUNKEL }, { 1.05, 0.8, 0.4, DUNKEL }, { -0.3, 0.74, 0.18, SCHWARZ }, { 0.3, 0.74, 0.18, SCHWARZ } })
+end
+T[21] = function(t: Bau) -- Langer Lauf: mit Maßpfeilen darunter
+	rohr(t, { { 0.1, 0.6, 4.2, STAHL }, { -1.95, 1.15, 0.8, DUNKEL }, { 2.1, 0.8, 0.45, DUNKEL }, { -0.9, 0.74, 0.18, SCHWARZ }, { -0.2, 0.74, 0.18, SCHWARZ }, { 0.5, 0.74, 0.18, SCHWARZ }, { 1.2, 0.74, 0.18, SCHWARZ } })
+	t.q(2.6, 0.18, 0.18, 0.55, -1.05, 0.2, GRUEN, NEON, grad(0, 0, 24))
+	for _, s in { -1, 1 } do t.q(0.18, 0.7, 0.18, 0.55 + 1.24 * s, -1.05 + 0.55 * s, 0.2, GRUEN, NEON, grad(0, 0, 24)) end
+end
+T[22] = function(t: Bau) -- Kompensator: Schlitze, aus denen es glüht
+	rohr(t, { { -1, 0.6, 2.2, STAHL }, { -1.95, 1.1, 0.6, DUNKEL }, { 1, 1.35, 2, DUNKEL }, { 0.45, 1.4, 0.2, ORANGE, NEON }, { 1, 1.4, 0.2, ORANGE, NEON }, { 1.55, 1.4, 0.2, ORANGE, NEON }, { 2.02, 0.8, 0.1, SCHWARZ } })
+end
+T[23] = function(t: Bau) -- Schalldämpfer
+	rohr(t, { { -1.6, 0.6, 1.3, STAHL }, { 0.55, 1.45, 3, SCHWARZ, GLATT }, { -0.95, 1.5, 0.22, STAHL }, { 2.05, 1.2, 0.2, DUNKEL }, { 0.1, 1.49, 0.12, DUNKEL }, { 1.2, 1.49, 0.12, DUNKEL }, { 2.12, 0.55, 0.16, CYAN, NEON } })
+end
+T[30] = function(t: Bau) magazin(t, 0, 0.1, 0.95) end
+T[31] = function(t: Bau) -- Erweitertes Magazin: länger, grüner Pfeil
+	magazin(t, -0.55, 0.15, 1.05)
+	t.q(1.35, 0.8, 1.1, -0.38, -2, 0, DUNKEL, METALL, grad(0, 0, 6))
+	t.pfeil(1.35, 0.5, 0.3, 1, GRUEN)
+	t.q(0.34, 1.7, 0.34, 1.35, -0.6, 0.3, GRUEN, NEON)
+end
+T[32] = function(t: Bau) -- Schnellmagazin: zwei Magazine zusammengeklebt
+	magazin(t, -0.85, 0.35, 0.85)
+	magazin(t, 0.75, -0.25, 0.85)
+	t.q(3, 0.5, 1.2, -0.05, -0.35, 0, GELB, nil, grad(0, 0, 6))
+end
+T[33] = function(t: Bau) -- Trommelmagazin
+	t.q(1.1, 1.4, 1, 0, 1.45, 0, DUNKEL, METALL)
+	t.z(3.3, 1.1, 0, -0.45, 0, DUNKEL, "z", METALL)
+	t.z(2.6, 1.2, 0, -0.45, 0, STAHL, "z", METALL)
+	for i = 1, 8 do
+		local w = i / 8 * math.pi * 2
+		t.z(0.46, 1.32, math.cos(w) * 0.92, -0.45 + math.sin(w) * 0.92, 0, GOLD, "z", METALL)
+	end
+	t.z(0.7, 1.36, 0, -0.45, 0, ROT, "z")
+	t.patrone(0, 2.15, 0, 0.5, ORANGE, grad(0, 0, 90))
+end
+T[40] = function(t: Bau) schiene(t, 0, -0.28) end
+T[41] = function(t: Bau) -- Vordergriff
+	schiene(t, 1.55, -0.26)
+	t.q(1.4, 0.5, 1.2, 0, 1.05, 0, DUNKEL, METALL)
+	t.z(1.05, 2.4, 0, -0.35, 0, SCHWARZ, "y")
+	t.k(1.12, 0, -1.55, 0, SCHWARZ)
+	for i = 0, 2 do t.z(1.18, 0.18, 0, 0.35 - i * 0.6, 0, STAHL, "y", METALL) end
+end
+T[42] = function(t: Bau) -- Laser
+	schiene(t, 1.05, 0.24)
+	t.q(2.1, 1.1, 1.1, -0.9, 0.3, 0, DUNKEL, METALL)
+	t.z(0.62, 0.36, 0.25, 0.3, 0, STAHL, "x", METALL)
+	t.z(0.16, 1.9, 1.3, 0.3, 0, ROT, "x", NEON)
+	t.k(0.56, 2.2, 0.3, 0, ROT, NEON)
+	t.k(0.26, 2.2, 0.3, 0.24, WEISS, NEON)
+	t.q(0.5, 0.26, 0.12, -1.3, 0.3, 0.58, GRUEN, NEON)
+end
+T[43] = function(t: Bau) -- Leichtgriff: Gerippe mit Blitz
+	schiene(t, 1.55, -0.26)
+	for _, x in { -0.95, 0.15 } do t.q(0.36, 2.6, 0.7, x, -0.05, 0, HELL, METALL, grad(0, 0, -14)) end
+	t.q(1.5, 0.36, 0.7, -0.7, -1.35, 0, HELL, METALL)
+	t.q(1.2, 0.26, 0.6, -0.4, 0.1, 0, CYAN, NEON)
+	t.blitz(1.6, -0.3, 0.3, 1.9, GELB)
+end
+-- Westen: gleicher Schnitt, je Stufe mehr Panzer
+local function weste(t: Bau, stoff: Color3, platte: Color3, mat: Enum.Material?)
+	t.q(2.6, 2.7, 1.1, 0, -0.35, 0, stoff, Enum.Material.Fabric)
+	for _, s in { -1, 1 } do
+		t.q(0.75, 1, 1.12, 0.92 * s, 1.35, 0, stoff:Lerp(SCHWARZ, 0.3), Enum.Material.Fabric)
+		t.q(0.3, 2, 1.16, 1.32 * s, -0.5, 0, stoff:Lerp(SCHWARZ, 0.45))
+	end
+	t.q(1.9, 1.25, 0.36, 0, 0.25, 0.6, platte, mat)
+	t.q(2.7, 0.3, 1.2, 0, -1.5, 0, SCHWARZ)
+	t.q(0.5, 0.4, 0.2, 0, -1.5, 0.62, GOLD, METALL)
+end
+T[51] = function(t: Bau) -- Leichte Weste: Stoff mit Taschen
+	weste(t, C(104, 128, 92), C(128, 152, 112))
+	for i = -1, 1 do t.q(0.7, 0.72, 0.36, i * 0.82, -0.85, 0.68, C(84, 106, 74), Enum.Material.Fabric) end
+end
+T[52] = function(t: Bau) -- Schwere Weste: Stahlplatten
+	weste(t, C(70, 90, 132), HELL, METALL)
+	for _, s in { -1, 1 } do t.q(1.15, 0.8, 0.4, 0.62 * s, -0.85, 0.66, STAHL, METALL) end
+	for _, x in { -0.75, 0.75 } do for _, y in { -0.15, 0.65 } do t.k(0.24, x, y, 0.8, GOLD, METALL) end end
+	t.q(1.1, 0.2, 0.1, 0, 0.25, 0.82, CYAN, NEON)
+end
+T[53] = function(t: Bau) -- Kampfpanzer: Schulterpanzer, Kern
+	weste(t, C(96, 40, 44), C(196, 58, 54), METALL)
+	for _, s in { -1, 1 } do
+		t.k(1.5, 1.6 * s, 1.35, 0, C(196, 58, 54), METALL)
+		t.q(0.26, 1.3, 1.5, 1.6 * s, 1.5, 0, GOLD, METALL)
+		t.q(1.15, 0.8, 0.44, 0.62 * s, -0.85, 0.66, DUNKEL, METALL)
+	end
+	t.z(1, 0.3, 0, 0.3, 0.74, GOLD, "z", METALL)
+	t.z(0.7, 0.36, 0, 0.3, 0.76, ORANGE, "z", NEON)
+end
+T[61] = function(t: Bau) -- Gefechtshelm mit Visier
+	t.k(3.3, 0, 0.1, 0, C(104, 128, 92), METALL)
+	t.q(3.1, 0.9, 2.6, 0, -1.05, -0.2, C(84, 106, 74), METALL)
+	t.q(2.5, 0.85, 0.5, 0, -0.2, 1.45, SCHWARZ)
+	t.q(2.2, 0.55, 0.2, 0, -0.2, 1.72, CYAN, NEON)
+	t.q(0.5, 0.3, 2.6, 0, 1.68, 0, DUNKEL, METALL)
+	for _, s in { -1, 1 } do t.z(1, 0.4, 1.6 * s, -0.4, 0, DUNKEL, "x", METALL) end
+	t.z(0.5, 0.6, 1.25, 0.95, 0.9, HELL, "z", METALL)
+	t.z(0.4, 0.1, 1.25, 0.95, 1.22, GELB, "z", NEON)
+end
+T[70] = function(t: Bau) -- Münzen
+	for i = 0, 3 do t.z(2, 0.34, -0.75 + (i % 2) * 0.12, -1.7 + i * 0.4, 0, if i % 2 == 0 then GOLD else GELB, "y", METALL) end
+	t.z(1.7, 0.34, 1, -1.7, 0.7, GELB, "y", METALL)
+	t.z(2.5, 0.36, 0.55, 0.65, 0.3, GOLD, "z", METALL)
+	t.z(2, 0.42, 0.55, 0.65, 0.3, GELB, "z", METALL)
+	for _, w in { 0, 45 } do t.q(0.85, 0.85, 0.2, 0.55, 0.65, 0.48, WEISS, NEON, grad(0, 0, w)) end
+end
+T[71] = function(t: Bau) -- Geschenk: Skin in der Schachtel
+	t.q(2.8, 2, 2.4, 0, -1, 0, LILA)
+	t.q(3.1, 0.6, 2.7, 0, 0.25, 0, C(196, 130, 255))
+	t.q(0.6, 2.04, 2.5, 0, -1, 0, GELB)
+	t.q(0.64, 0.66, 2.8, 0, 0.25, 0, GELB)
+	for _, s in { -1, 1 } do t.q(1.1, 0.7, 0.5, 0.62 * s, 0.95, 0, GELB, nil, grad(0, 0, 28 * s)) end
+	t.k(0.6, 0, 0.75, 0, GOLD)
+	t.k(0.5, 1.7, 1.7, 0, CYAN, NEON)
+	t.k(0.34, -1.7, 1.4, 0.3, ROT, NEON)
+	t.k(0.3, 0.1, 2, 0, GRUEN, NEON)
+end
+Buehne.teil = function(vp: any, nr: number): any
+	local bauen = T[nr]
+	if not bauen then return nil end
+	local m = Instance.new("Model")
+	bauen(werkzeug(m))
+	m.Parent = vp
+	return { mitte = Vector3.zero, weit = 12.4, winkel = math.pi - 0.38, hoch = 2.6 }
+end
+
 -- ---------- Ins Bild bringen ----------
 local WEIT, HOCH, WINKEL = 12, 2.6, 0.38
 type Lage = { kam: Camera, vp: any, ab: number }

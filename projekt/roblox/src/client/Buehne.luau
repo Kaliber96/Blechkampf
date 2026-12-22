@@ -149,7 +149,8 @@ local function umkreisen(kam: Camera, b: Blick, dreh: number)
 	kam.CFrame = CFrame.lookAt(b.mitte + Vector3.new(math.sin(w) * b.weit, b.hoch, -math.cos(w) * b.weit), b.mitte)
 end
 -- art: "w" Waffe (wahl = {lack}), "l" Waffe mit Lack für Kacheln (i = Waffe × 10 + Stufe, ohne Kleinteile), "s" Skin, "h" Hut,
---      "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe, lack})
+--      "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe, lack}), "p" Aufsatz, Weste, Helm, Münzen (Nummern in PerkBild.TEILE)
+B.teil = nil :: ((any, number) -> any)? -- trägt PerkBild.luau ein
 local KISTEN = { "b", "g", "m", "t" }
 function B.kistenNr(art: string): number return table.find(KISTEN, art) or 1 end
 local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
@@ -159,6 +160,9 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 		m.Parent = vp
 		local cf, g = m:GetBoundingBox()
 		return { mitte = cf.Position, weit = math.max(g.Z / 1.35, g.Y, 1.1) / 2 / math.tan(math.rad(13)) * 1.12, winkel = math.pi / 2 + 0.35, hoch = 1.2 }
+	elseif art == "p" and B.teil then
+		local b = B.teil(vp, i)
+		if b then return b end
 	elseif art == "h" then
 		hutKopf(i).Parent = vp
 		return { mitte = Vector3.new(0, 4.25, 0), weit = 7.6, winkel = 0.5, hoch = 1.2 }

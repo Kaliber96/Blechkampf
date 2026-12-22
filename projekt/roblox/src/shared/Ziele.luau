@@ -139,6 +139,14 @@ function Z.neuAb(von: number, bis: number): { Neu }
 	end
 	return l
 end
+-- Nummer des kleinen Bildes für Aufsatz, Weste und Helm (PerkBild.TEILE); Waffen haben ihr eigenes
+Z.MUENZEN, Z.GESCHENK = 70, 71
+function Z.bildNr(art: string, stufe: number, platz: string?): number
+	return if art == "weste" then 50 + stufe elseif art == "helm" then 60 + stufe else (table.find(D.AUFSATZ_PLATZ, platz) or 0) * 10 + stufe
+end
+function Z.bild(x: Neu): { any }
+	return if x.art == "w" then { "w", x.i } else { "p", Z.bildNr(x.art, x.i, x.platz) }
+end
 -- Was bringt dieses Level? (kurzer Text für „Noch 120 XP bis Level 8 – …“)
 function Z.levelBringt(p: any, lv: number): string
 	local neu = if (tonumber(p.pr) or 0) > 0 then {} else Z.neuAb(lv - 1, lv)
@@ -153,16 +161,16 @@ export type Preis = { art: string, n: string, i: number?, bild: { any }? }
 function Z.levelPreise(p: any, lv: number): { Preis }
 	local l: { Preis } = {}
 	if (tonumber(p.pr) or 0) == 0 then
-		for _, x in Z.neuAb(lv - 1, lv) do table.insert(l, { art = x.art, n = x.n, i = x.i, bild = if x.art == "w" then { "w", x.i } else nil }) end
+		for _, x in Z.neuAb(lv - 1, lv) do table.insert(l, { art = x.art, n = x.n, i = x.i, bild = Z.bild(x) }) end
 	end
 	local lohn = F.levelLohn(lv, FD.ALLEIN)
 	if lohn.b then table.insert(l, { art = "kiste", n = FD.KISTEN[lohn.b].n, bild = { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } }) end
-	if lohn.skin then table.insert(l, { art = "skin", n = "Skin geschenkt" }) end
-	table.insert(l, { art = "coins", n = F.punkte(lohn.c) .. " Coins" })
+	if lohn.skin then table.insert(l, { art = "skin", n = "Skin geschenkt", bild = { "p", Z.GESCHENK } }) end
+	table.insert(l, { art = "coins", n = F.punkte(lohn.c) .. " Coins", bild = { "p", Z.MUENZEN } })
 	return l
 end
 
-export type Ziel = { art: string, titel: string, text: string, anteil: number, i: number?, lv: number?, fehlt: number, jetzt: boolean?, zaehler: string? }
+export type Ziel = { art: string, titel: string, text: string, anteil: number, i: number?, lv: number?, fehlt: number, jetzt: boolean?, zaehler: string?, bild: { any }? }
 -- Nächste Freischaltung: Waffe, Aufsatz, Rüstung – sind alle offen, das Prestige
 function Z.freischaltung(p: any): Ziel?
 	local gl = gesamt(p)
@@ -182,7 +190,7 @@ function Z.freischaltung(p: any): Ziel?
 		if ziel then
 			local a, b = Z.xpFuer(vor), Z.xpFuer(ziel.lv)
 			local fehlt = math.max(0, b - xp)
-			return { art = ziel.art, titel = tostring(ziel.n), text = "ab Level " .. ziel.lv .. " – noch " .. F.punkte(fehlt) .. " XP", anteil = math.clamp((xp - a) / math.max(1, b - a), 0, 1), i = ziel.i, lv = ziel.lv, fehlt = fehlt }
+			return { art = ziel.art, titel = tostring(ziel.n), text = "ab Level " .. ziel.lv .. " – noch " .. F.punkte(fehlt) .. " XP", anteil = math.clamp((xp - a) / math.max(1, b - a), 0, 1), i = ziel.i, lv = ziel.lv, fehlt = fehlt, bild = Z.bild(ziel) }
 		end
 	end
 	if (tonumber(p.pr) or 0) >= FD.PRESTIGE.max then return nil end
@@ -203,7 +211,7 @@ function Z.kauf(p: any): Ziel?
 	end
 	if not best then return nil end
 	local fehlt = math.max(0, best.preis - (tonumber(p.coins) or 0))
-	return { art = best.art, titel = tostring(best.n), text = if fehlt > 0 then "Es fehlen: " .. F.punkte(fehlt) .. " Coins" else "Deine Coins reichen!", anteil = math.clamp((tonumber(p.coins) or 0) / math.max(1, best.preis), 0, 1), i = best.i, fehlt = fehlt, jetzt = fehlt == 0 }
+	return { art = best.art, titel = tostring(best.n), text = if fehlt > 0 then "Es fehlen: " .. F.punkte(fehlt) .. " Coins" else "Deine Coins reichen!", anteil = math.clamp((tonumber(p.coins) or 0) / math.max(1, best.preis), 0, 1), i = best.i, fehlt = fehlt, jetzt = fehlt == 0, bild = Z.bild(best) }
 end
 -- Tages- und Wochenaufgaben, dazu die laufende Kurz-Aufgabe (p.kurz), falls der Server eine schickt
 function Z.alleAufgaben(p: any): { any }
@@ -281,10 +289,9 @@ function Z.nahe(p: any, e: any): { Nah }
 	if (tonumber(p.need) or 0) > 0 and (tonumber(e.xp) or 0) > 0 then
 		local lv = p.level + 1
 		local neu = if (tonumber(p.pr) or 0) > 0 then nil else Z.neuAb(lv - 1, lv)[1]
-		local lohn = F.levelLohn(lv, FD.ALLEIN)
 		local fehlt = p.need - p.cur
 		dazu({ art = "level", titel = "Level " .. lv .. (if neu then ": " .. neu.n else ""), text = "Noch " .. F.punkte(fehlt) .. " XP – " .. Z.levelBringt(p, lv), anteil = p.cur / p.need, matches = fehlt / e.xp,
-			bild = if neu and neu.art == "w" then { "w", neu.i } elseif lohn.b then { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } else nil, wohin = "fortschritt" })
+			bild = Z.levelPreise(p, lv)[1].bild, wohin = "fortschritt" })
 	end
 	-- Meisterschaft: nur die Waffe, die in diesem Match am meisten geleistet hat
 	local w = (e.waffen or {})[1]
@@ -296,7 +303,7 @@ function Z.nahe(p: any, e: any): { Nah }
 	-- Kauf
 	local k = Z.kauf(p)
 	if k and (k.jetzt or (tonumber(e.coins) or 0) > 0) then
-		dazu({ art = "kauf", titel = k.titel, text = if k.jetzt then k.text else "Noch " .. F.punkte(k.fehlt) .. " Coins bis zum Kauf", anteil = k.anteil, matches = if k.jetzt then 0 else k.fehlt / e.coins, bild = if k.art == "w" then { "w", k.i } else nil, wohin = "arsenal" })
+		dazu({ art = "kauf", titel = k.titel, text = if k.jetzt then k.text else "Noch " .. F.punkte(k.fehlt) .. " Coins bis zum Kauf", anteil = k.anteil, matches = if k.jetzt then 0 else k.fehlt / e.coins, bild = k.bild, wohin = "arsenal" })
 	end
 	-- Blech-Pass
 	local B = p.pass

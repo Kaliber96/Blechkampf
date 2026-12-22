@@ -848,7 +848,7 @@ do
 	local armGold = arm and arm.Color
 	W.setzen(daten(4, nil))
 	pruefe("Lack in der eigenen Hand: gleiche Waffe wird nur umgefärbt (nicht neu gebaut), gedämpft wie der Rest, die Arme bleiben",
-		selbes and gold ~= roh and tonumber(string.sub(gold, 1, 6)) <= 0.62 and farbe("Lauf") == roh and arm ~= nil and armGold == armRoh and W.lack == 0, tostring(roh) .. " → " .. tostring(gold) .. " → " .. tostring(farbe("Lauf")))
+		selbes and gold ~= roh and tonumber(string.sub(gold, 1, 6)) <= 0.78 and farbe("Lauf") == roh and arm ~= nil and armGold == armRoh and W.lack == 0, tostring(roh) .. " → " .. tostring(gold) .. " → " .. tostring(farbe("Lauf")))
 	W.setzen(daten(5, 6))
 	pruefe("Lack in der eigenen Hand: neue Waffe kommt gleich mit ihrem Lack", W.lack == 6 and W.modell ~= m0)
 	W.setzen(daten(1, nil))

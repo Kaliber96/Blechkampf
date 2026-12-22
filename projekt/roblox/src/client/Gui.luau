@@ -18,6 +18,7 @@ local Hud = require(script.Parent.Hud) -- Bausteine der Anzeige im Match (Leben,
 local Sprache = require(RS.Shared.Sprache)
 local Z = require(RS.Shared.Ziele)
 local Werk = require(script.Parent.Werk)
+local Buehne = require(script.Parent.Buehne)
 local Seiten = require(script.Parent.Seiten)
 local Lohn = require(script.Parent.Lohn)
 local Kiste = require(script.Parent.Kiste)
@@ -545,16 +546,23 @@ local function zeile(nr: number, hoehe: number?): Frame
 	return z
 end
 
-local function eintrag(nr: number, kopf: string, unter: string, knopfText: string?, farbe: Color3?, klick: (() -> ())?, punkt: Color3?): Frame
+local function eintrag(nr: number, kopf: string, unter: string, knopfText: string?, farbe: Color3?, klick: (() -> ())?, punkt: Color3?, bild: number?): Frame
 	local z = zeile(nr)
 	local x = 12
+	if bild and PerkBild.TEILE[bild] then -- kleines 3D-Bild (Aufsatz, Weste, Helm)
+		local k: Frame = neu("Frame", { Name = "Bild", BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 3), Size = UDim2.fromOffset(54, 46), ZIndex = 12 }, z)
+		rund(k, 6)
+		Buehne.bild(k, "p", bild, inhalt)
+		x = 74
+	end
 	if punkt then
 		local p: Frame = neu("Frame", { BackgroundColor3 = punkt, BorderSizePixel = 0, Position = UDim2.new(0, 12, 0.5, -14), Size = UDim2.fromOffset(28, 28), ZIndex = 12 }, z)
 		rund(p, 14)
 		x = 50
 	end
 	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 5), Size = UDim2.new(1, -190 - x, 0, 22), Text = kopf, TextSize = 17, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
-	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 27), Size = UDim2.new(1, -190 - x, 0, 20), Text = unter, TextSize = 13, Font = NORMAL, TextColor3 = GRAU, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
+	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if bild then 25 else 27), Size = UDim2.new(1, -190 - x, 0, if bild then 25 else 20), Text = unter, TextSize = if bild then 12 else 13, Font = NORMAL, TextColor3 = GRAU, TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = if bild then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, TextWrapped = bild ~= nil, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
 	if knopfText then
 		local b = knopf(z, knopfText, farbe, klick or function() end)
 		b.AnchorPoint = Vector2.new(1, 0.5)

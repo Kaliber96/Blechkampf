@@ -74,7 +74,8 @@ function L.faerben(teile: { Teil }, stufe: number, daempfen: ((Color3) -> Color3
 				glanz = ton.glanz
 			end
 		end
-		if daempfen and mat ~= NEON then farbe = daempfen(farbe) end
+		-- Lack darf in der Hand kräftiger leuchten als blankes Blech: ganz gedämpft sah Gold aus wie Schlamm
+		if daempfen and mat ~= NEON then farbe = daempfen(farbe):Lerp(farbe, if ton then 0.4 else 0) end
 		x.t.Color, x.t.Material, x.t.Reflectance = farbe, mat, glanz
 	end
 end

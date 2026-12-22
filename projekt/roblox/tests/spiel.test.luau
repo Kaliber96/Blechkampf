@@ -4048,7 +4048,7 @@ for _ = 1, 20 do
 			M.lauf(endeAb + 7.2 - M.jetzt())
 		end
 		if figur then
-			kameraProbe = kameraProbe and cam.CameraType == M.Enum.CameraType.Custom and cam.CameraSubject == figur:FindFirstChildOfClass("Humanoid") and math.abs(cam.FieldOfView - 80) < 0.5
+			kameraProbe = kameraProbe and cam.CameraType == M.Enum.CameraType.Custom and cam.CameraSubject == figur:FindFirstChildOfClass("Humanoid") and math.abs(cam.FieldOfView - 68) < 0.5 -- in der Halle sieht man den eigenen Roboter von außen (SICHT_HALLE)
 			cam.CFrame = M.CFrame.new(4000, 6, 0) -- die Nachbildung hat keine Roblox-Kamera, die der Figur folgt
 			ich.Character = nil
 			figur:Destroy()
@@ -4065,7 +4065,7 @@ end
 local anzahl = 0
 for _ in gespielt do anzahl += 1 end
 pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
-pruefe("Siegerehrung: Hat man eine eigene Figur, folgt ihr danach wieder die gewöhnliche Kamera (Blickfeld 80 Grad)", kameraProbe)
+pruefe("Siegerehrung: Hat man eine eigene Figur, folgt ihr danach wieder die gewöhnliche Kamera (Blickfeld der Halle: 68 Grad)", kameraProbe, cam.FieldOfView)
 pruefe("Prüfungen zu Team-Punkten, Untätigen und Boss sind gelaufen", extra.tdm and extra.boss)
 pruefe("Echte Matches bringen Fortschritt: Match-Zähler, Pass-Punkte, Ergebnis mit Medaille", p.st.matches > 0 and p.bp.tok > 0, p.st.matches .. " gewertete Matches, " .. p.bp.tok .. " Pass-Punkte")
 do
@@ -4659,6 +4659,9 @@ do
 		if not x.gg then waffen += 1 end
 	end
 	local coins0, xp0, pr0, wf0, wp0 = ps.coins, ps.xp, ps.pr, table.clone(ps.wf), table.clone(ps.wp)
+	-- Meisterschaft leeren: Je nach Saat hat die Testperson vorher 5 Glock-Abschüsse, dann trägt die Vorschau schon einen Lack („w2|…|l1“)
+	local mw0 = ps.mw
+	ps.mw = {}
 	ps.pr, ps.xp, ps.coins, ps.wf = 0, RR.xpBedarf(1) + RR.xpBedarf(2) + 1, 100000, { blaster = true }
 	ps.wp[1] = 1
 	Spielstand.senden(ich)
@@ -4786,6 +4789,7 @@ do
 	gast.Parent = nil
 	figur:Destroy()
 	ps.coins, ps.xp, ps.pr, ps.wf, ps.wp = coins0, xp0, pr0, wf0, wp0
+	ps.mw = mw0
 	Spielstand.senden(ich)
 	Gui.stand = sAlt
 	Gui.menu(true, "spielen")
@@ -5143,6 +5147,44 @@ do
 		end
 		pruefe("Fähigkeiten: Alle 44 haben ein eigenes Bild aus mindestens 6 Teilen, das in den Rahmen passt", #PD0.LISTE == 44 and fehlen == "" and gross == "" and gleich == "" and groesste <= 90,
 			kleinste .. "–" .. groesste .. " Teile" .. (if fehlen ~= "" then ", fehlt: " .. fehlen else "") .. (if gross ~= "" then ", zu groß: " .. gross else "") .. (if gleich ~= "" then ", gleich: " .. gleich else ""))
+	end
+	-- Bilder für Aufsätze, Westen, Helm, Münzen und Geschenk: Alles, was ein Level bringt, und jede Zeile im Arsenal hat eins
+	do
+		local PB, Zi, DD = geladen["client/PerkBild"], geladen["shared/Ziele"], geladen["shared/Daten"]
+		local Bu = geladen["client/Buehne"]
+		local fehlen, gross, gleich, zahl = "", "", "", 0
+		local gesehen: { [string]: boolean } = {}
+		local function sehen(nr: number, was: string)
+			local vp = M.Instance.new("Frame")
+			local blick = Bu.teil and Bu.teil(vp, nr)
+			local n, form = 0, ""
+			for _, x in vp:GetDescendants() do
+				if x.ClassName == "Part" then
+					n += 1
+					form ..= string.format("%.1f/%.1f/%.1f;", x.Position.X, x.Position.Y, x.Size.X)
+					if math.abs(x.Position.X) > 2.7 or math.abs(x.Position.Y) > 2.7 then gross ..= was .. " " end
+				end
+			end
+			if not blick or n < 5 then fehlen ..= was .. " " end
+			if gesehen[form] then gleich ..= was .. " " end
+			gesehen[form] = true
+			zahl += 1
+		end
+		for pn, platz in DD.AUFSATZ_PLATZ do
+			for st0, a in DD.AUFSATZ[platz] do sehen(Zi.bildNr("aufsatz", st0 - 1, platz), a.n) end
+		end
+		for st0 = 2, #DD.WESTE do sehen(Zi.bildNr("weste", st0 - 1), DD.WESTE[st0].n) end
+		for st0 = 2, #DD.HELM do sehen(Zi.bildNr("helm", st0 - 1), DD.HELM[st0].n) end
+		sehen(Zi.MUENZEN, "Münzen")
+		sehen(Zi.GESCHENK, "Geschenk")
+		local ohne = ""
+		for lv = 2, 100 do
+			for _, x in Zi.levelPreise({ pr = 0 }, lv) do
+				if not x.bild or x.bild[1] == "p" and not PB.TEILE[x.bild[2]] then ohne ..= lv .. ":" .. x.n .. " " end
+			end
+		end
+		pruefe("Belohnungs-Bilder: Jeder Aufsatz, jede Weste, Helm, Münzen und Geschenk hat ein eigenes Bild; kein Level der Level-Straße ohne Bild", zahl == 22 and fehlen == "" and gross == "" and gleich == "" and ohne == "",
+			zahl .. " Bilder" .. (if fehlen ~= "" then ", fehlt: " .. fehlen else "") .. (if gross ~= "" then ", zu groß: " .. gross else "") .. (if gleich ~= "" then ", gleich: " .. gleich else "") .. (if ohne ~= "" then ", ohne Bild: " .. ohne else ""))
 	end
 	-- Mehrfach-Abschüsse
 	local merk = insz.sagen["DOPPELSCHLAG"] or 0
