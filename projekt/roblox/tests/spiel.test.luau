@@ -31,13 +31,13 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "WaffenBau", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "Gui", "Waffe", "Einstieg", "Regung" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -155,6 +155,7 @@ M.lauf(3)
 local neueLobbyFigur = ich.Character
 local neuHum = neueLobbyFigur and neueLobbyFigur:FindFirstChildOfClass("Humanoid")
 pruefe("Lobby: nach „Reset“ steht eine neue, lebende Figur in der Halle", neueLobbyFigur ~= nil and neueLobbyFigur ~= alteLobbyFigur and neuHum ~= nil and neuHum.Health > 0 and LobbyM.hat(ich))
+pruefe("Lobby: kein Fadenkreuz, solange man dort nicht schießen kann", geladen["client/Gui"].kreuz.Visible == false)
 fehlerZeigen("Lobby")
 
 -- 3) Menü: jeden Reiter öffnen, kaufen, Code einlösen
@@ -2917,6 +2918,7 @@ local function gefuehl(k: any)
 		Waffe.zielt = false
 		M.lauf(0.9)
 		pruefe("Zielen: loslassen bringt die Waffe zurück an die Hüfte", Waffe.adsT == 0 and cam.FieldOfView > 65, Waffe.adsT .. " / " .. cam.FieldOfView)
+		pruefe("Fadenkreuz: im Match wieder da", Gui.kreuz.Visible == true)
 		-- Verstecken (Menü, Zielfernrohr): Die Waffe bleibt in der Kamera hängen und wird nur weit weg geparkt; beim Zeigen steht sie wieder vor der Kamera
 		if griff then
 			Waffe.bild(0.016, true, false)

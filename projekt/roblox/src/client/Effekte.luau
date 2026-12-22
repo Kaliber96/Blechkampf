@@ -1,0 +1,664 @@
+--!strict
+-- Effekte beim Schießen und Bewegen: Mündungsfeuer, Rauch, Leuchtspuren, Hülsen, Einschläge nach Material, Einschusslöcher,
+-- Explosionen, Raketenschweif, Staub. Alles kommt aus Vorräten: Beim Schießen entsteht nichts Neues, es wird nur wieder benutzt.
+-- Teilchen laufen über ParticleEmitter:Emit mit den Bildern, die Roblox selbst mitbringt. Grafik-Stufen: „Mittel“ gut die Hälfte
+-- der Teilchen, „Niedrig“ ein Viertel, dazu kein Rauch, keine Löcher, kein Blitzlicht.
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
+local Leistung = require(script.Parent.Leistung)
+
+local E = {}
+E.beben = 0 -- so stark wackelt das Bild gerade (Explosionen, eigener Abschuss); die Ich-Sicht rechnet es in die Kamera ein
+E.HUELSEN = 20 -- höchstens so viele Hülsen auf einmal
+
+local RAUCH, GLITZER, FEUER = "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/fire_main.dds"
+local SPAN = "rbxasset://textures/particles/SquareParticle.png"
+local NEON, GLATT = Enum.Material.Neon, Enum.Material.SmoothPlastic
+local rgb = Color3.fromRGB
+local WEISS = Color3.new(1, 1, 1)
+
+local function ordner(): Instance
+	return workspace:FindFirstChild("Effekte") or workspace
+end
+
+-- so viele Teilchen auf dieser Grafik-Stufe
+local function menge(n: number): number
+	return if Leistung.stufe >= 3 then n elseif Leistung.stufe == 2 then math.ceil(n * 0.55) else math.ceil(n * 0.25)
+end
+
+local function zahl(...: number): NumberSequence
+	local l = {}
+	local w = { ... }
+	for i, x in w do l[i] = NumberSequenceKeypoint.new((i - 1) / (#w - 1), x) end
+	return NumberSequence.new(l)
+end
+
+local function teil(name: string, form: Enum.PartType?, mat: Enum.Material?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	if form then p.Shape = form end
+	p.Material = mat or GLATT
+	return p
+end
+
+local function strahler(eltern: Instance, name: string, bild: string, leben: number, tempo: number, streu: number, groesse: NumberSequence, durch: NumberSequence, farbe: Color3, glut: number): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Name = name
+	e.Enabled = false
+	e.Texture = bild
+	e.Lifetime = NumberRange.new(leben * 0.6, leben)
+	e.Speed = NumberRange.new(tempo * 0.4, tempo)
+	e.SpreadAngle = Vector2.new(streu, streu)
+	e.Size = groesse
+	e.Transparency = durch
+	e.Color = ColorSequence.new(farbe)
+	e.LightEmission = glut
+	e.LightInfluence = if glut > 0.5 then 0 else 1
+	e.Rotation = NumberRange.new(0, 360)
+	e.RotSpeed = NumberRange.new(-90, 90)
+	e.Rate = 0
+	e.Parent = eltern
+	return e
+end
+
+-- Vorrat, der reihum benutzt wird: `bauen` macht ein Stück, gebaut wird erst beim ersten Gebrauch
+local function reihum<T>(anzahl: number, bauen: () -> T, lebt: (T) -> boolean): () -> T
+	local liste: { T } = {}
+	local nr = 0
+	return function(): T
+		nr = nr % anzahl + 1
+		local x = liste[nr]
+		if x == nil or not lebt(x) then
+			x = bauen()
+			liste[nr] = x
+		end
+		return x
+	end
+end
+local function da(p: Part): boolean return p.Parent ~= nil end
+
+-- Lage an einer Fläche: Achse „oben“ zeigt von der Fläche weg
+local function anFlaeche(pos: Vector3, normale: Vector3): CFrame
+	return CFrame.lookAt(pos, pos + normale, if math.abs(normale.Y) > 0.99 then Vector3.xAxis else Vector3.yAxis)
+end
+local HOCH = CFrame.Angles(-math.pi / 2, 0, 0)
+local SEITE = CFrame.Angles(0, math.pi / 2, 0)
+
+-- ---------- Blitzlicht ----------
+-- Vier Lampen reihum statt bei jedem Schuss eine neue: neue Lichter sind für die Grafik das Teuerste am Schuss
+local lampe = reihum(4, function(): Part
+	local p = teil("Blitzlicht")
+	p.Transparency = 1
+	local l = Instance.new("PointLight")
+	l.Name = "Licht"
+	l.Shadows = false
+	l.Brightness = 0
+	l.Parent = p
+	p.Parent = ordner()
+	return p
+end, da)
+function E.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number?)
+	if Leistung.stufe <= 1 then return end
+	local p = lampe()
+	p.Position = pos
+	local l = p:FindFirstChild("Licht") :: PointLight
+	l.Color = farbe or rgb(255, 214, 140)
+	l.Range = weit or 12
+	l.Brightness = 3
+	TweenService:Create(l, TweenInfo.new(dauer or 0.07), { Brightness = 0 }):Play()
+end
+
+-- ---------- Mündungsfeuer ----------
+-- Eigene Waffe: drei gekreuzte Feuerzungen und ein heller Kern hängen fest am Lauf (sie wandern mit der Waffe mit) und bekommen bei jedem
+-- Schuss eine andere Drehung und Länge; dazu Funken und Rauch. Wird einmal je Waffenmodell gebaut.
+export type Muendung = { zungen: { { teil: Part, gelenk: Weld } }, ort: CFrame, bis: number, funken: ParticleEmitter, glut: ParticleEmitter, rauch: ParticleEmitter, fahne: ParticleEmitter, hitze: number }
+function E.muendungBauen(modell: Model, griff: BasePart, a: Attachment): Muendung
+	local ort = CFrame.new(a.Position)
+	local zungen = {}
+	for i = 1, 4 do
+		local p = teil("Feuerzunge", if i == 4 then Enum.PartType.Ball else nil, NEON)
+		p.Anchored = false
+		p.Massless = true
+		p.Transparency = 1
+		p.Color = if i == 4 then rgb(255, 250, 220) else rgb(255, 196, 92)
+		p.CFrame = griff.CFrame * ort
+		p.Parent = modell
+		local g = Instance.new("Weld")
+		g.Part0 = griff
+		g.Part1 = p
+		g.C0 = ort
+		g.Parent = p
+		zungen[i] = { teil = p, gelenk = g }
+	end
+	-- Der Anhang zeigt mit „oben“ nach vorn aus dem Lauf
+	local vorn = Instance.new("Attachment")
+	vorn.Name = "Feuer"
+	vorn.CFrame = ort * HOCH
+	vorn.Parent = griff
+	local fu = strahler(vorn, "Funken", GLITZER, 0.14, 26, 24, zahl(0.16, 0), zahl(0, 0.4), rgb(255, 220, 140), 1)
+	local gl = strahler(vorn, "Glut", FEUER, 0.08, 5, 12, zahl(0.3, 0.6, 0.2), zahl(0.15, 1), rgb(255, 190, 90), 1)
+	gl.LockedToPart = true
+	local ra = strahler(vorn, "Rauch", RAUCH, 0.6, 5, 14, zahl(0.12, 0.7), zahl(0.72, 1), rgb(200, 204, 212), 0.1)
+	ra.Drag = 4
+	-- Fahne: nach längerem Schießen raucht der Lauf nach
+	local fa = strahler(vorn, "Fahne", RAUCH, 1.1, 0.4, 20, zahl(0.05, 0.3), zahl(1, 0.7, 1), rgb(215, 218, 225), 0.1)
+	fa.Acceleration = Vector3.new(0, 2.2, 0)
+	return { zungen = zungen, ort = ort, bis = 0, funken = fu, glut = gl, rauch = ra, fahne = fa, hitze = 0 }
+end
+local eigene: Muendung? = nil -- die Mündung der Waffe, die man gerade hält
+function E.muendungSetzen(m: Muendung?) eigene = m end
+
+-- stark: 1 = normale Waffe, 2 = Schrotflinte, Scharfschütze … ; leise = Schalldämpfer (nur etwas Rauch)
+function E.muendung(stark: number, leise: boolean?)
+	local m = eigene
+	if not m then return end
+	m.hitze = math.min(1, m.hitze + 0.16 * stark)
+	if Leistung.stufe >= 2 then m.rauch:Emit(menge(if stark > 1.4 then 4 else 1)) end
+	if leise then return end
+	local g = 0.75 + 0.45 * math.min(stark, 2.4)
+	local dreh = math.random() * math.pi
+	for i, z in m.zungen do
+		if i == 4 then
+			local d = (0.13 + math.random() * 0.06) * g
+			z.teil.Size = Vector3.new(d, d, d)
+			z.gelenk.C0 = m.ort * CFrame.new(0, 0, -0.04)
+		else
+			-- eine lange Zunge nach vorn, zwei kurze quer: zusammen ein Stern, jedes Mal anders
+			local lang = if i == 1 then (0.5 + math.random() * 0.5) * g else (0.3 + math.random() * 0.35) * g
+			z.teil.Size = Vector3.new(0.05 * g, 0.05 * g, lang)
+			z.gelenk.C0 = if i == 1 then m.ort * CFrame.new(0, 0, -lang / 2) * CFrame.Angles(0, 0, dreh)
+				else m.ort * CFrame.new(0, 0, -0.06) * CFrame.Angles(0, 0, dreh + i * (0.9 + math.random() * 0.5)) * CFrame.Angles(math.pi / 2, 0, 0)
+		end
+		z.teil.Transparency = if i == 4 then 0 else 0.25
+	end
+	m.bis = os.clock() + 0.045
+	m.funken:Emit(menge(if stark > 1.4 then 9 else 4))
+	m.glut:Emit(menge(2))
+end
+
+-- Mündungsfeuer eines anderen Roboters (nur in der Nähe aufrufen)
+local fernFeuer = reihum(5, function(): Part
+	local p = teil("FernFeuer")
+	p.Transparency = 1
+	strahler(p, "Glut", FEUER, 0.09, 8, 14, zahl(0.5, 0.9, 0.2), zahl(0.05, 1), rgb(255, 196, 100), 1)
+	strahler(p, "Rauch", RAUCH, 0.7, 4, 16, zahl(0.25, 1.1), zahl(0.7, 1), rgb(200, 204, 212), 0.1)
+	p.Parent = ordner()
+	return p
+end, da)
+function E.muendungFern(pos: Vector3, nach: Vector3)
+	if (nach - pos).Magnitude < 0.5 then return end
+	local p = fernFeuer()
+	p.CFrame = anFlaeche(pos, (nach - pos).Unit) * HOCH;
+	(p:FindFirstChild("Glut") :: ParticleEmitter):Emit(menge(3))
+	if Leistung.stufe >= 3 then (p:FindFirstChild("Rauch") :: ParticleEmitter):Emit(1) end
+end
+
+-- ---------- Leuchtspur ----------
+-- Ein kurzer heller Strich, der in Flugrichtung bis zum Einschlag saust
+local VORRAT = 48
+local spurFrei: { Part } = {}
+local funkeFrei: { Part } = {}
+local function ausVorrat(frei: { Part }, name: string, form: Enum.PartType?): Part
+	local p = table.remove(frei)
+	if p and p.Parent then return p end
+	local n = teil(name, form, NEON)
+	n.Parent = ordner()
+	return n
+end
+local function zurueck(frei: { Part }, p: Part, sek: number)
+	task.delay(sek, function()
+		if not p.Parent then return end
+		if #frei < VORRAT then
+			p.Transparency = 1
+			table.insert(frei, p)
+		else
+			p:Destroy()
+		end
+	end)
+end
+function E.spur(a: Vector3, b: Vector3, farbe: Color3?)
+	local l = (b - a).Magnitude
+	if l < 0.5 then return end
+	local p = ausVorrat(spurFrei, "Spur")
+	local lang = math.min(l, 11)
+	local dauer = math.clamp(l / 850, 0.035, 0.16)
+	local bahn = CFrame.lookAt(a, b)
+	p.Color = farbe or rgb(255, 226, 140)
+	p.Transparency = 0.1
+	p.Size = Vector3.new(0.055, 0.055, lang)
+	p.CFrame = bahn * CFrame.new(0, 0, -lang / 2)
+	TweenService:Create(p, TweenInfo.new(dauer, Enum.EasingStyle.Linear), { CFrame = bahn * CFrame.new(0, 0, -(l - lang / 2)), Transparency = 0.45 }):Play()
+	zurueck(spurFrei, p, dauer + 0.02)
+end
+
+-- Aufleuchtende Kugel (Zerstörung, Volltreffer)
+function E.funken(pos: Vector3, farbe: Color3?, gross: number?)
+	local p = ausVorrat(funkeFrei, "Funke", Enum.PartType.Ball)
+	p.Color = farbe or rgb(255, 200, 90)
+	local g = gross or 0.5
+	p.Transparency = 0
+	p.Size = Vector3.new(g, g, g)
+	p.Position = pos
+	TweenService:Create(p, TweenInfo.new(0.18), { Transparency = 1, Size = Vector3.new(g * 2.4, g * 2.4, g * 2.4) }):Play()
+	zurueck(funkeFrei, p, 0.2)
+end
+
+-- ---------- Einschläge ----------
+local ART: { [string]: string } = {
+	Metal = "metall", DiamondPlate = "metall", CorrodedMetal = "metall", Foil = "metall", Neon = "metall",
+	Wood = "holz", WoodPlanks = "holz", Snow = "schnee", Ice = "schnee", Glacier = "schnee", Glass = "schnee",
+}
+function E.materialArt(m: any): string
+	return ART[if m then m.Name else ""] or "stein"
+end
+local einschlagOrt = reihum(10, function(): Part
+	local p = teil("Einschlag")
+	p.Transparency = 1
+	local f = strahler(p, "Funken", GLITZER, 0.32, 24, 62, zahl(0.17, 0.05), zahl(0, 0.2, 1), rgb(255, 214, 130), 1)
+	f.Acceleration = Vector3.new(0, -60, 0)
+	local s = strahler(p, "Staub", RAUCH, 0.7, 5, 30, zahl(0.25, 1.15), zahl(0.45, 0.75, 1), rgb(190, 182, 168), 0)
+	s.Drag = 4
+	local k = strahler(p, "Splitter", SPAN, 0.55, 17, 48, zahl(0.12, 0.07), zahl(0, 0, 1), rgb(120, 90, 60), 0)
+	k.Acceleration = Vector3.new(0, -70, 0)
+	k.RotSpeed = NumberRange.new(-500, 500)
+	p.Parent = ordner()
+	return p
+end, da)
+local function ausstossen(p: Part, name: string, n: number, farbe: Color3?)
+	if n <= 0 then return end
+	local e = p:FindFirstChild(name) :: ParticleEmitter
+	if farbe then e.Color = ColorSequence.new(farbe) end
+	e:Emit(menge(n))
+end
+-- Einschusslöcher: dunkle Scheibchen auf der Wand, reihum; nach 14 Sekunden verschwinden sie
+local LOECHER = 26
+local loecher: { { teil: Part, bis: number } } = {}
+local lochNr = 0
+local function loch(pos: Vector3, normale: Vector3, art: string)
+	if Leistung.stufe <= 1 then return end
+	lochNr = lochNr % (if Leistung.stufe >= 3 then LOECHER else 12) + 1
+	local x = loecher[lochNr]
+	if not x or not x.teil.Parent then
+		local p = teil("Einschussloch", Enum.PartType.Cylinder, GLATT)
+		p.Parent = ordner()
+		x = { teil = p, bis = 0 }
+		loecher[lochNr] = x
+	end
+	local g = 0.15 + math.random() * 0.07
+	x.teil.Size = Vector3.new(0.02, g, g)
+	x.teil.Color = if art == "holz" then rgb(44, 26, 16) elseif art == "schnee" then rgb(150, 170, 190) else rgb(20, 20, 24)
+	x.teil.Transparency = if art == "schnee" then 0.35 else 0.1
+	x.teil.CFrame = anFlaeche(pos, normale) * SEITE
+	x.bis = os.clock() + 14
+end
+-- Kugel trifft Wand oder Boden. farbe = Farbe der getroffenen Fläche; ohneLoch bei beweglichen Dingen
+function E.einschlag(pos: Vector3, normale: Vector3, material: any, farbe: Color3?, ohneLoch: boolean?)
+	local art = E.materialArt(material)
+	local p = einschlagOrt()
+	p.CFrame = anFlaeche(pos + normale * 0.05, normale) * HOCH
+	local f = farbe or rgb(170, 165, 155)
+	if art == "metall" then
+		ausstossen(p, "Funken", 9)
+		if Leistung.stufe >= 3 then ausstossen(p, "Staub", 1, rgb(150, 152, 160)) end
+	elseif art == "holz" then
+		ausstossen(p, "Splitter", 8, f:Lerp(rgb(214, 160, 96), 0.35))
+		if Leistung.stufe >= 2 then ausstossen(p, "Staub", 2, f:Lerp(WEISS, 0.3)) end
+	elseif art == "schnee" then
+		ausstossen(p, "Staub", 5, rgb(236, 244, 255))
+		ausstossen(p, "Splitter", 4, rgb(240, 248, 255))
+	else
+		ausstossen(p, "Staub", 4, f:Lerp(WEISS, 0.25))
+		ausstossen(p, "Splitter", 4, f:Lerp(Color3.new(0, 0, 0), 0.25))
+		ausstossen(p, "Funken", 2)
+	end
+	if not ohneLoch then loch(pos, normale, art) end
+end
+-- Kugel trifft einen Roboter: Funken spritzen vom Blech, beim Kopftreffer mehr und goldener
+function E.treffer(pos: Vector3, normale: Vector3, kopf: boolean?)
+	local p = einschlagOrt()
+	p.CFrame = anFlaeche(pos, normale) * HOCH
+	ausstossen(p, "Funken", if kopf then 16 else 10)
+	ausstossen(p, "Splitter", if kopf then 5 else 3, if kopf then rgb(255, 210, 90) else rgb(190, 198, 212))
+	E.funken(pos, if kopf then rgb(255, 214, 90) else rgb(255, 240, 210), if kopf then 0.4 else 0.24)
+end
+
+-- Kleine glühende Splitter, die vom Einschlag wegspritzen
+function E.splitter(pos: Vector3, farbe: Color3?, anzahl: number?)
+	if Leistung.stufe <= 1 then return end
+	local p = einschlagOrt()
+	p.CFrame = CFrame.new(pos)
+	ausstossen(p, "Splitter", (anzahl or 3) * 2, farbe or rgb(255, 190, 90))
+end
+
+-- ---------- Hülsen ----------
+-- Einfache eigene Flugbahn statt Physik (kein Anstoßen an Figuren, kaum Rechenzeit): fliegen, einmal aufhüpfen, liegen bleiben, verschwinden
+type Huelse = { teil: Part, pos: Vector3, v: Vector3, dreh: CFrame, w: Vector3, boden: number, bis: number, liegt: boolean }
+local huelsen: { Huelse } = {}
+local huelseNr = 0
+local fliegend = 0
+local bodenStrahl = RaycastParams.new()
+bodenStrahl.FilterType = Enum.RaycastFilterType.Include
+function E.huelse(ort: CFrame, stoss: Vector3, art: string)
+	if Leistung.stufe <= 1 then return end
+	local hoechstens = if Leistung.stufe >= 3 then E.HUELSEN else 8
+	huelseNr = huelseNr % hoechstens + 1
+	local h = huelsen[huelseNr]
+	if not h or not h.teil.Parent then
+		local p = teil("Huelse", Enum.PartType.Cylinder, Enum.Material.Metal)
+		p.Parent = ordner()
+		h = { teil = p, pos = ort.Position, v = stoss, dreh = CFrame.new(), w = Vector3.zero, boden = 0, bis = 0, liegt = true }
+		huelsen[huelseNr] = h
+	end
+	local schrot, gross = art == "shotgun", art == "sniper" or art == "jagd" or art == "lmg" or art == "deagle"
+	h.teil.Size = if schrot then Vector3.new(0.26, 0.12, 0.12) elseif gross then Vector3.new(0.24, 0.075, 0.075) else Vector3.new(0.15, 0.055, 0.055)
+	h.teil.Color = if schrot then rgb(196, 48, 40) else rgb(222, 176, 82)
+	h.teil.Reflectance = if schrot then 0 else 0.15
+	h.teil.Transparency = 0
+	h.pos = ort.Position
+	h.v = stoss
+	h.dreh = ort.Rotation
+	h.w = Vector3.new(math.random() * 16 - 8, math.random() * 26 - 13, math.random() * 26 - 13)
+	h.teil.CFrame = ort
+	-- Boden einmal beim Auswerfen suchen (nur gegen die Karte)
+	local karte = workspace:FindFirstChild("Karte")
+	bodenStrahl.FilterDescendantsInstances = if karte then { karte } else {}
+	local hit = if karte then workspace:Raycast(h.pos, Vector3.new(0, -30, 0), bodenStrahl) else nil
+	h.boden = (if hit then hit.Position.Y else h.pos.Y - 3.5) + 0.05
+	h.bis = os.clock() + 2.6
+	if h.liegt then fliegend += 1 end
+	h.liegt = false
+end
+function E.huelsenZahl(): number -- sichtbare Hülsen, für die Prüfungen
+	local n = 0
+	for _, h in huelsen do
+		if h.teil.Transparency < 1 then n += 1 end
+	end
+	return n
+end
+function E.lochZahl(): number
+	local n = 0
+	for _, x in loecher do
+		if x.teil.Transparency < 1 then n += 1 end
+	end
+	return n
+end
+
+-- ---------- Druckwelle, Explosion, Trümmer ----------
+-- Flacher Leuchtring, der sich am Boden ausbreitet
+local ringe = reihum(8, function(): Part
+	local p = teil("Ring", Enum.PartType.Cylinder, NEON)
+	p.Parent = ordner()
+	return p
+end, da)
+function E.ring(pos: Vector3, farbe: Color3?, weite: number?, dauer: number?)
+	local p = ringe()
+	p.Color = farbe or rgb(61, 252, 255)
+	p.Transparency = 0.35
+	p.Size = Vector3.new(0.15, 1.5, 1.5)
+	p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)
+	local w = weite or 11
+	TweenService:Create(p, TweenInfo.new(dauer or 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(0.05, w, w) }):Play()
+end
+
+local baelle = reihum(8, function(): Part
+	local p = teil("Feuerball", Enum.PartType.Ball, NEON)
+	p.Parent = ordner()
+	return p
+end, da)
+local knallOrt = reihum(4, function(): Part
+	local p = teil("Knall")
+	p.Transparency = 1
+	local f = strahler(p, "Feuer", FEUER, 0.5, 20, 180, zahl(2, 5, 1), zahl(0, 0.3, 1), rgb(255, 170, 70), 0.9)
+	f.Drag = 5
+	local r = strahler(p, "Rauch", RAUCH, 1.7, 14, 180, zahl(2.5, 7), zahl(0.35, 0.65, 1), rgb(70, 66, 64), 0)
+	r.Drag = 3.5
+	r.Acceleration = Vector3.new(0, 5, 0)
+	local s = strahler(p, "Funken", GLITZER, 0.8, 55, 180, zahl(0.5, 0.1), zahl(0, 0, 1), rgb(255, 214, 120), 1)
+	s.Acceleration = Vector3.new(0, -60, 0)
+	local d = strahler(p, "Brocken", SPAN, 0.9, 42, 70, zahl(0.4, 0.25), zahl(0, 0, 1), rgb(60, 54, 50), 0)
+	d.Acceleration = Vector3.new(0, -80, 0)
+	d.RotSpeed = NumberRange.new(-400, 400)
+	p.Parent = ordner()
+	return p
+end, da)
+function E.explosion(pos: Vector3, radius: number)
+	local f = math.clamp(radius / 9, 0.6, 2.4)
+	-- 1. greller Blitz, 2. Feuerball, der aufgeht und verglüht
+	E.funken(pos, rgb(255, 250, 225), radius * 0.5)
+	local p = baelle()
+	p.Color = rgb(255, 160, 60)
+	p.Transparency = 0.1
+	p.Size = Vector3.new(1, 1, 1)
+	p.Position = pos
+	TweenService:Create(p, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Color = rgb(255, 84, 30), Size = Vector3.new(radius * 1.5, radius * 1.5, radius * 1.5) }):Play()
+	E.blitzlicht(pos, rgb(255, 170, 80), math.min(radius * 2.5, 30), 0.35)
+	-- 3. Feuer, Rauch, Funken, Brocken
+	local k = knallOrt()
+	k.CFrame = CFrame.new(pos)
+	local feuer, rauch = k:FindFirstChild("Feuer") :: ParticleEmitter, k:FindFirstChild("Rauch") :: ParticleEmitter
+	feuer.Size = zahl(1.6 * f, 4.2 * f, 0.8 * f)
+	feuer:Emit(menge(12))
+	if Leistung.stufe >= 2 then
+		rauch.Size = zahl(2 * f, 6 * f)
+		rauch:Emit(menge(9))
+	end
+	ausstossen(k, "Funken", 22)
+	ausstossen(k, "Brocken", 10)
+	-- 4. Druckwelle über den Boden
+	E.ring(pos - Vector3.new(0, 0.6, 0), rgb(255, 226, 180), radius * 2.4, 0.35)
+	-- 5. Das Bild wackelt, je näher desto mehr
+	local cam = workspace.CurrentCamera
+	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / (35 + radius * 4), 0, 1) else 0
+	E.beben = math.min(1, E.beben + nah * nah * math.clamp(f, 0.7, 1.4))
+end
+
+-- Trümmer, wenn ein Roboter zerstört wird
+local truemmerDa = 0 -- so viele Brocken liegen gerade herum (jeder rechnet 2,5 s lang Physik mit)
+local TRUEMMER_MAX = 18
+function E.truemmer(pos: Vector3, farbe: Color3?, ohneBrocken: boolean?) -- ohneBrocken: Der Roboter zerfällt schon in seine eigenen Teile (Regung.luau)
+	E.funken(pos, rgb(255, 190, 80), 2.2)
+	E.ring(pos - Vector3.new(0, 1.8, 0), farbe)
+	E.blitzlicht(pos, rgb(255, 200, 120), 22, 0.25)
+	local k = knallOrt()
+	k.CFrame = CFrame.new(pos)
+	local feuer, rauch = k:FindFirstChild("Feuer") :: ParticleEmitter, k:FindFirstChild("Rauch") :: ParticleEmitter
+	feuer.Size = zahl(0.8, 2.2, 0.4)
+	feuer:Emit(menge(7))
+	if Leistung.stufe >= 2 then
+		rauch.Size = zahl(1, 3.4)
+		rauch:Emit(menge(5))
+	end
+	ausstossen(k, "Funken", 14)
+	if ohneBrocken then return end
+	for _ = 1, if Leistung.stufe >= 3 then 7 elseif Leistung.stufe == 2 then 4 else 2 do
+		if truemmerDa >= TRUEMMER_MAX then break end -- Mehrfach-Abschüsse: nicht noch mehr Brocken auf einmal
+		truemmerDa += 1
+		task.delay(2.5, function() truemmerDa -= 1 end)
+		local p = Instance.new("Part")
+		p.Size = Vector3.new(0.5 + math.random() * 0.5, 0.3 + math.random() * 0.4, 0.5 + math.random() * 0.5)
+		p.Material = Enum.Material.Metal
+		p.Color = farbe or rgb(120, 128, 145)
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0.3, 0.2, 1, 1) -- fast ohne Gewicht: schiebt die eigene Figur nicht
+		p.CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, math.random(), math.random() - 0.5)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		p.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 30, 18 + math.random() * 18, (math.random() - 0.5) * 30)
+		p.Parent = ordner()
+		Debris:AddItem(p, 2.5)
+	end
+end
+
+-- ---------- Raketen ----------
+-- Rauchschweif hinter einer fliegenden Rakete (Raketenkrieg)
+function E.schweif(rakete: BasePart, gross: number)
+	if Leistung.stufe <= 1 then return end
+	local a = Instance.new("Attachment")
+	a.Name = "Schweif"
+	a.CFrame = CFrame.new(0, 0, rakete.Size.Z / 2) * CFrame.Angles(math.pi / 2, 0, 0)
+	a.Parent = rakete
+	local r = strahler(a, "Rauch", RAUCH, 1.5, 3, 12, zahl(0.9 * gross, 3 * gross), zahl(0.3, 0.7, 1), rgb(205, 208, 214), 0.1)
+	r.Rate = if Leistung.stufe >= 3 then 26 else 12
+	r.Enabled = true
+	local g = strahler(a, "Glut", FEUER, 0.22, 9, 8, zahl(1.1 * gross, 0.3 * gross), zahl(0, 1), rgb(255, 180, 80), 1)
+	g.Rate = if Leistung.stufe >= 3 then 30 else 14
+	g.Enabled = true
+end
+-- Geschoss des Raketenwerfers: saust sichtbar zum Einschlag und zieht Rauch hinter sich her
+local geschosse = reihum(4, function(): Part
+	local p = teil("Geschoss", nil, Enum.Material.Metal)
+	p.Size = Vector3.new(0.34, 0.34, 1.1)
+	p.Color = rgb(66, 100, 58)
+	p.Transparency = 1
+	E.schweif(p, 0.5)
+	for _, e in p:GetDescendants() do
+		if e:IsA("ParticleEmitter") then
+			e.Rate *= 4
+			e.Enabled = false
+		end
+	end
+	p.Parent = ordner()
+	return p
+end, da)
+function E.geschoss(a: Vector3, b: Vector3)
+	local l = (b - a).Magnitude
+	if l < 1 then return end
+	local p = geschosse()
+	local bahn = CFrame.lookAt(a, b)
+	local dauer = math.clamp(l / 420, 0.05, 0.3)
+	p.CFrame = bahn
+	p.Transparency = 0
+	local function an(ja: boolean)
+		for _, e in p:GetDescendants() do
+			if e:IsA("ParticleEmitter") then e.Enabled = ja end
+		end
+	end
+	an(true)
+	TweenService:Create(p, TweenInfo.new(dauer, Enum.EasingStyle.Linear), { CFrame = bahn * CFrame.new(0, 0, -l) }):Play()
+	task.delay(dauer, function()
+		if not p.Parent then return end
+		p.Transparency = 1
+		an(false)
+	end)
+end
+
+-- ---------- Staub unter den Füßen ----------
+local rutschTeil: Part? = nil
+local rutschAn = false
+-- pos = Stelle am Boden, solange man rutscht; nil = vorbei
+function E.rutschen(pos: Vector3?)
+	if not pos and not rutschAn then return end
+	local p = rutschTeil
+	if not p or not p.Parent then
+		p = teil("Rutschstaub")
+		p.Transparency = 1
+		p.Size = Vector3.new(1.4, 0.2, 1.4)
+		local s = strahler(p, "Staub", RAUCH, 0.8, 6, 50, zahl(0.5, 2), zahl(0.55, 0.8, 1), rgb(200, 192, 178), 0)
+		s.Drag = 3
+		local f = strahler(p, "Funken", GLITZER, 0.3, 16, 50, zahl(0.18, 0.05), zahl(0, 1), rgb(255, 210, 120), 1)
+		f.Acceleration = Vector3.new(0, -50, 0)
+		p.Parent = ordner()
+		rutschTeil = p
+	end
+	local q = p :: Part
+	if pos then q.Position = pos end
+	local an = pos ~= nil and Leistung.stufe >= 2
+	if an ~= rutschAn then
+		rutschAn = an
+		for _, e in q:GetChildren() do
+			if e:IsA("ParticleEmitter") then
+				e.Rate = menge(if e.Name == "Staub" then 26 else 30)
+				e.Enabled = an
+			end
+		end
+	end
+end
+-- Staubwolke bei einer Landung (stark 0 … 1)
+function E.landung(pos: Vector3, stark: number)
+	if Leistung.stufe <= 1 then return end
+	local p = einschlagOrt()
+	p.CFrame = CFrame.new(pos)
+	ausstossen(p, "Staub", math.ceil(3 + 7 * stark), rgb(206, 200, 188))
+end
+
+-- ---------- Jedes Bild ----------
+local naechstesAufraeumen = 0
+function E.bild(dt: number)
+	local jetzt = os.clock()
+	E.beben = if E.beben > 0.002 then E.beben * math.max(0, 1 - dt * 5) else 0
+	local m = eigene
+	if m then
+		if m.bis > 0 and jetzt >= m.bis then
+			m.bis = 0
+			for _, z in m.zungen do z.teil.Transparency = 1 end
+		end
+		if m.hitze > 0 then
+			m.hitze = math.max(0, m.hitze - dt * 0.45)
+			-- Der Lauf raucht nach, wenn er heiß geschossen ist
+			local an = m.hitze > 0.35 and m.hitze < 0.9 and Leistung.stufe >= 2
+			if m.fahne.Enabled ~= an then
+				m.fahne.Rate = menge(14)
+				m.fahne.Enabled = an
+			end
+		end
+	end
+	if fliegend > 0 then
+		local d = math.min(dt, 0.05)
+		for _, h in huelsen do
+			if not h.liegt then
+				if jetzt >= h.bis then
+					h.liegt = true
+					h.teil.Transparency = 1
+					fliegend -= 1
+				elseif h.v ~= Vector3.zero then
+					h.v += Vector3.new(0, -80 * d, 0)
+					h.pos += h.v * d
+					if h.pos.Y <= h.boden and h.v.Y < 0 then
+						h.pos = Vector3.new(h.pos.X, h.boden, h.pos.Z)
+						if h.v.Y < -9 then
+							h.v = Vector3.new(h.v.X * 0.45, -h.v.Y * 0.32, h.v.Z * 0.45) -- hüpft noch einmal
+							h.w *= 0.6
+						else
+							h.v = Vector3.zero -- liegt
+						end
+					end
+					h.dreh *= CFrame.Angles(h.w.X * d, h.w.Y * d, h.w.Z * d)
+					h.teil.CFrame = CFrame.new(h.pos) * h.dreh
+				end
+			end
+		end
+	end
+	if jetzt >= naechstesAufraeumen then
+		naechstesAufraeumen = jetzt + 1
+		for _, x in loecher do
+			if x.bis > 0 and jetzt >= x.bis then
+				x.bis = 0
+				x.teil.Transparency = 1
+			end
+		end
+	end
+end
+
+-- Match vorbei: Löcher und Hülsen weg (die Karte verschwindet, sie hingen sonst in der Luft)
+function E.leeren()
+	for _, x in loecher do
+		x.bis = 0
+		x.teil.Transparency = 1
+	end
+	for _, h in huelsen do
+		if not h.liegt then
+			h.liegt = true
+			fliegend -= 1
+		end
+		h.teil.Transparency = 1
+	end
+	E.rutschen(nil)
+	E.beben = 0
+end
+
+return E

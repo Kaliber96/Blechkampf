@@ -3,6 +3,7 @@
 -- Bewegt werden die Gelenke nur auf dem Rechner des Spielers (src/client/Regung.luau); auf dem Server bleibt die Figur in Grundstellung.
 local D: any = require(script.Parent.Daten)
 local MD = require(script.Parent.ModellDaten)
+local WB = require(script.Parent.WaffenBau)
 
 local B = {}
 
@@ -118,285 +119,47 @@ local W_ROLLE: { [string]: Color3 } = {
 	grip = Color3.fromRGB(31, 34, 43), mag = Color3.fromRGB(43, 48, 60), metal = STAHL, tip = Color3.fromRGB(138, 145, 163), dk = Color3.fromRGB(25, 27, 34),
 }
 
--- Maße je Waffenart: L Gehäuse, H Höhe, Lf Lauf, K Kolben, M Magazin, Z Zielfernrohr, Rohr (Raketenwerfer), holz
-local FORM: { [string]: any } = {
-	blaster = { L = 1.2, H = 0.42, Lf = 0.5, neon = true },
-	pistol = { L = 0.85, H = 0.3, Lf = 0.3, M = 0.45 },
-	deagle = { L = 1.05, H = 0.4, Lf = 0.45, M = 0.5 },
-	smg = { L = 1.3, H = 0.36, Lf = 0.5, K = 0.55, M = 0.75 },
-	shotgun = { L = 1.5, H = 0.36, Lf = 1.5, K = 0.9, pumpe = true, holz = true },
-	ak = { L = 1.6, H = 0.38, Lf = 1.2, K = 0.95, M = 0.85, holz = true },
-	m4 = { L = 1.6, H = 0.38, Lf = 1.1, K = 0.85, M = 0.7 },
-	sniper = { L = 1.9, H = 0.4, Lf = 2.1, K = 1.0, M = 0.4, Z = true },
-	lmg = { L = 2.0, H = 0.46, Lf = 1.5, K = 0.9, M = 0.9, kasten = true },
-	rpg = { L = 0.8, H = 0.3, Lf = 0, K = 0, rohr = 3.2 },
-	jagd = { L = 1.7, H = 0.34, Lf = 1.9, K = 1.0, Z = true, holz = true },
-}
+-- Blender-Waffen mit Holz am Schaft
+local HOLZ_AN: { [string]: boolean } = { shotgun = true, ak = true, jagd = true }
 
--- Waffe als Modell. Vorn ist −Z, der Griff (PrimaryPart) liegt im Ursprung. Anhang „Muendung“ sitzt an der Laufspitze.
+-- Waffe als Modell. Vorn ist −Z, der Griff (PrimaryPart, unsichtbar) liegt im Ursprung. Anhang „Muendung“ sitzt an der Laufspitze,
+-- „Ziel“ dort, wo beim Zielen der Blick durchgeht. Die Formen stehen in WaffenBau.
 -- `einfach` (Waffe in der Hand der anderen Roboter): ohne Kleinteile – aus der Entfernung sieht man sie nicht, sie kosten aber bei jeder Figur Leistung.
 function B.waffe(wi: number, akzent: Color3?, einfach: boolean?): Model
 	local W = D.WAFFEN[wi] or D.WAFFEN[1]
-	local f = FORM[W.m] or FORM.blaster
 	local ak = akzent or Color3.fromRGB(255, 194, 58)
 	local m = Instance.new("Model")
 	m.Name = "Waffe"
 	local griff = teil(m, "Griff", Vector3.new(0.22, 0.6, 0.3), DUNKEL)
 	griff.CFrame = CFrame.new()
+	griff.Transparency = 1
+	griff.CanQuery = false
+	griff.CanTouch = false
+	griff.CastShadow = false
 	m.PrimaryPart = griff
-	local spitze = -f.L / 2
 	local md = MD.WAFFEN[W.m]
 	local vor = md and vorlage("Waffen", W.m)
 	local fertig: Model? = nil
 	if md and vor then
-		local griffM = v3(md.griff)
-		fertig = einpassen(vor, CFrame.new(), md.g, v3(md.m) - griffM, 1, griff, function(t)
+		fertig = einpassen(vor, CFrame.new(), md.g, v3(md.m) - v3(md.griff), 1, griff, function(t)
 			local n = string.lower(t.Name)
+			t.CastShadow = false
 			if n == "gl" then
 				t.Color = ak
 				t.Material = Enum.Material.Neon
 			elseif W_ROLLE[n] then
-				local holz = f.holz and (n == "stock" or n == "hand")
+				local holz = HOLZ_AN[W.m] and (n == "stock" or n == "hand")
 				t.Color = if holz then HOLZ else W_ROLLE[n]
 				t.Material = if holz then Enum.Material.Wood else Enum.Material.Metal
 			end
 		end)
-		if fertig then
-			fertig.Name = "Blender"
-			fertig.Parent = m
-			griff.Transparency = 1
-			local a = Instance.new("Attachment")
-			a.Name = "Muendung"
-			a.Position = v3(md.muz) - griffM
-			a.Parent = griff
-		end
 	end
-	if fertig then
-		-- nichts weiter: das Blender-Modell ersetzt alle Klötze
-	elseif f.rohr then
-		local r = teil(m, "Rohr", Vector3.new(f.rohr, 0.62, 0.62), Color3.fromRGB(70, 84, 60), Enum.Material.Metal, Enum.PartType.Cylinder)
-		schweissen(griff, r, CFrame.new(0, 0.55, -0.3) * CFrame.Angles(0, math.pi / 2, 0))
-		local k = teil(m, "Kopf", Vector3.new(0.7, 0.5, 0.5), ak, Enum.Material.Metal, Enum.PartType.Cylinder)
-		schweissen(griff, k, CFrame.new(0, 0.55, -0.3 - f.rohr / 2 - 0.3) * CFrame.Angles(0, math.pi / 2, 0))
-		spitze = -0.3 - f.rohr / 2 - 0.65
-		if not einfach then
-			-- Feinarbeit (nur Optik): Heckdüse mit Glut, Bänder, Spitze, Visier, Vorgriff
-			local hinten = -0.3 + f.rohr / 2
-			local duese = teil(m, "Heckduese", Vector3.new(0.5, 0.82, 0.82), Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, duese, CFrame.new(0, 0.55, hinten + 0.22) * CFrame.Angles(0, math.pi / 2, 0))
-			local glut = teil(m, "Heckglut", Vector3.new(0.05, 0.6, 0.6), ak, Enum.Material.Neon, Enum.PartType.Cylinder)
-			schweissen(griff, glut, CFrame.new(0, 0.55, hinten + 0.48) * CFrame.Angles(0, math.pi / 2, 0))
-			for i = 1, 3 do
-				local band = teil(m, "Band", Vector3.new(0.09, 0.68, 0.68), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
-				schweissen(griff, band, CFrame.new(0, 0.55, -0.3 - f.rohr / 2 + f.rohr * i / 4.2) * CFrame.Angles(0, math.pi / 2, 0))
-			end
-			local nase = teil(m, "Nase", Vector3.new(0.5, 0.5, 0.5), ak, Enum.Material.Metal, Enum.PartType.Ball)
-			schweissen(griff, nase, CFrame.new(0, 0.55, spitze + 0.12))
-			local visier = teil(m, "Visier", Vector3.new(0.06, 0.2, 0.32), DUNKEL)
-			schweissen(griff, visier, CFrame.new(0, 0.55 + 0.31 + 0.08, -0.3 - f.rohr * 0.1))
-			local vorgriff = teil(m, "Vorgriff", Vector3.new(0.16, 0.36, 0.16), DUNKEL)
-			schweissen(griff, vorgriff, CFrame.new(0, 0.08, -0.3 - f.rohr * 0.3))
-		end
-	else
-		local g = teil(m, "Gehaeuse", Vector3.new(0.3, f.H, f.L), if f.neon then STAHL else DUNKEL)
-		schweissen(griff, g, CFrame.new(0, 0.3 + f.H / 2, -f.L / 2 + 0.25))
-		spitze = -f.L + 0.25
-		if f.Lf > 0 then
-			local l = teil(m, "Lauf", Vector3.new(f.Lf, 0.16, 0.16), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, l, CFrame.new(0, 0.3 + f.H * 0.62, spitze - f.Lf / 2) * CFrame.Angles(0, math.pi / 2, 0))
-			spitze -= f.Lf
-		end
-		if f.neon then
-			local n = teil(m, "Leuchte", Vector3.new(0.34, 0.12, f.L * 0.6), ak, Enum.Material.Neon)
-			schweissen(griff, n, CFrame.new(0, 0.3 + f.H / 2, -f.L / 2 + 0.25))
-		end
-		if f.K and f.K > 0 then
-			local k = teil(m, "Kolben", Vector3.new(0.26, f.H * 0.9, f.K), if f.holz then HOLZ else DUNKEL, if f.holz then Enum.Material.Wood else Enum.Material.Metal)
-			schweissen(griff, k, CFrame.new(0, 0.3 + f.H * 0.4, 0.25 + f.K / 2))
-		end
-		if f.M then
-			local mg = teil(m, "Magazin", if f.kasten then Vector3.new(0.5, f.M * 0.7, 0.6) else Vector3.new(0.2, f.M, 0.3), STAHL)
-			schweissen(griff, mg, CFrame.new(0, 0.3 - f.M * 0.35, -f.L * 0.45) * CFrame.Angles(if f.kasten then 0 else -0.15, 0, 0))
-		end
-		if f.pumpe then
-			local p = teil(m, "Pumpe", Vector3.new(0.3, 0.26, 0.6), HOLZ, Enum.Material.Wood)
-			schweissen(griff, p, CFrame.new(0, 0.3 + f.H * 0.35, -f.L - 0.3))
-		end
-		if f.Z then
-			local z = teil(m, "Zielfernrohr", Vector3.new(0.9, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, z, CFrame.new(0, 0.3 + f.H + 0.2, -f.L * 0.4) * CFrame.Angles(0, math.pi / 2, 0))
-			local linse = teil(m, "Linse", Vector3.new(0.04, 0.18, 0.18), ak, Enum.Material.Neon, Enum.PartType.Cylinder)
-			schweissen(griff, linse, CFrame.new(0, 0.3 + f.H + 0.2, -f.L * 0.4 - 0.46) * CFrame.Angles(0, math.pi / 2, 0))
-			for _, z2 in { -0.25, 0.25 } do
-				local ring = teil(m, "Halter", Vector3.new(0.1, 0.2, 0.08), STAHL)
-				schweissen(griff, ring, CFrame.new(0, 0.3 + f.H + 0.05, -f.L * 0.4 + z2))
-			end
-		else
-			-- Korn (hinten sitzt das Rotpunktvisier statt der Kimme, außer beim Raketenwerfer)
-			local korn = teil(m, "Korn", Vector3.new(0.05, 0.1, 0.06), STAHL)
-			schweissen(griff, korn, CFrame.new(0, 0.3 + f.H + 0.08, -f.L + 0.34))
-		end
-		if einfach then
-			if not f.neon then
-				local zier = teil(m, "Zierstreifen", Vector3.new(0.32, 0.05, f.L * 0.35), ak, Enum.Material.Neon)
-				schweissen(griff, zier, CFrame.new(0, 0.3 + f.H * 0.25, -f.L * 0.55 + 0.25))
-			end
-		else
-			-- Feinarbeit (nur Optik, ändert weder Mündung noch Maße): gerundetes Dach, Schiene, Auswurföffnung, Laufmantel, Griffrillen, Abzug
-			local oben = 0.3 + f.H
-			local zm = -f.L / 2 + 0.25
-			local RILLE = Color3.fromRGB(70, 76, 92)
-			local SCHWARZ = Color3.fromRGB(16, 17, 22)
-			local dach = teil(m, "Dach", Vector3.new(f.L * 0.96, 0.26, 0.26), if f.neon then STAHL else Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
-			schweissen(griff, dach, CFrame.new(0, oben - 0.085, zm) * CFrame.Angles(0, math.pi / 2, 0))
-			if f.K and f.K > 0 and not f.Z then
-				local laenge = f.L * 0.7
-				local schiene = teil(m, "Schiene", Vector3.new(0.12, 0.03, laenge), RILLE)
-				schweissen(griff, schiene, CFrame.new(0, oben + 0.06, zm - f.L * 0.08))
-				for i = 0, math.floor(laenge / 0.15) - 1 do
-					local z = zm - f.L * 0.08 - laenge / 2 + 0.08 + i * 0.15
-					local zahn = teil(m, "Zahn", Vector3.new(0.12, 0.035, 0.07), SCHWARZ)
-					schweissen(griff, zahn, CFrame.new(0, oben + 0.085, z))
-				end
-			end
-			if not f.neon and not f.rohr then
-				for _, seite in { -1, 1 } do
-					local fenster = teil(m, "Auswurf", Vector3.new(0.02, f.H * 0.34, f.L * 0.2), SCHWARZ)
-					schweissen(griff, fenster, CFrame.new(seite * 0.151, 0.3 + f.H * 0.6, zm - f.L * 0.12))
-				end
-				local hebel = teil(m, "Spannhebel", Vector3.new(0.07, 0.07, 0.14), RILLE)
-				schweissen(griff, hebel, CFrame.new(0.12, 0.3 + f.H * 0.7, 0.3))
-			end
-			if f.Lf >= 0.9 then
-				local mantel = teil(m, "Laufmantel", Vector3.new(f.Lf * 0.5, 0.27, 0.27), Color3.fromRGB(48, 53, 68), Enum.Material.Metal, Enum.PartType.Cylinder)
-				schweissen(griff, mantel, CFrame.new(0, 0.3 + f.H * 0.62, -f.L + 0.25 - f.Lf * 0.25) * CFrame.Angles(0, math.pi / 2, 0))
-				for i = 1, 3 do
-					local ring = teil(m, "Mantelring", Vector3.new(0.05, 0.31, 0.31), RILLE, Enum.Material.Metal, Enum.PartType.Cylinder)
-					schweissen(griff, ring, CFrame.new(0, 0.3 + f.H * 0.62, -f.L + 0.25 - f.Lf * 0.5 * i / 3.4) * CFrame.Angles(0, math.pi / 2, 0))
-				end
-			elseif f.Lf > 0 and not f.neon then
-				for i = 0, 3 do
-					local rille = teil(m, "Schlittenrille", Vector3.new(0.31, f.H * 0.7, 0.025), SCHWARZ)
-					schweissen(griff, rille, CFrame.new(0, 0.3 + f.H * 0.5, 0.25 - 0.07 - i * 0.06))
-				end
-			end
-			for i = 0, 3 do
-				local rille = teil(m, "Griffrille", Vector3.new(0.2, 0.03, 0.02), RILLE)
-				schweissen(griff, rille, CFrame.new(0, -0.2 + i * 0.1, -0.157))
-			end
-			local abzug = teil(m, "Abzug", Vector3.new(0.05, 0.2, 0.05), STAHL)
-			schweissen(griff, abzug, CFrame.new(0, 0.16, -0.27) * CFrame.Angles(0.25, 0, 0))
-			if f.M and not f.kasten then
-				local fuss = teil(m, "Magazinfuss", Vector3.new(0.23, 0.05, 0.34), SCHWARZ)
-				schweissen(griff, fuss, CFrame.new(0, 0.3 - f.M * 0.35 - f.M * 0.5 * 0.989, -f.L * 0.45 + f.M * 0.5 * 0.149) * CFrame.Angles(-0.15, 0, 0))
-			end
-			if f.K and f.K > 0 then
-				local kappe = teil(m, "Kolbenkappe", Vector3.new(0.28, f.H * 1.0, 0.07), SCHWARZ)
-				schweissen(griff, kappe, CFrame.new(0, 0.3 + f.H * 0.4, 0.25 + f.K + 0.035))
-			end
-			-- Abzugsbügel und Zierstreifen in der Akzentfarbe
-			local buegel = teil(m, "Buegel", Vector3.new(0.08, 0.06, 0.34), STAHL)
-			schweissen(griff, buegel, CFrame.new(0, 0.02, -0.3))
-			if not f.neon then
-				local zier = teil(m, "Zierstreifen", Vector3.new(0.32, 0.05, f.L * 0.35), ak, Enum.Material.Neon)
-				schweissen(griff, zier, CFrame.new(0, 0.3 + f.H * 0.25, -f.L * 0.55 + 0.25))
-			end
-			if f.Lf > 0.6 then
-				local mb = teil(m, "Muendungsbremse", Vector3.new(0.22, 0.22, 0.22), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
-				schweissen(griff, mb, CFrame.new(0, 0.3 + f.H * 0.62, spitze + 0.11) * CFrame.Angles(0, math.pi / 2, 0))
-			end
-			-- noch mehr Kleinteile (nur Optik): Mündungszinken, Statuslicht, Wangenauflage, Trageöse, Fernrohr-Türmchen
-			local mh = 0.3 + f.H * 0.62
-			if f.Lf > 0.6 then
-				for _, w in { { 0.12, 0 }, { -0.12, 0 }, { 0, 0.12 }, { 0, -0.12 } } do
-					local zinke = teil(m, "Zinke", Vector3.new(0.05, 0.05, 0.12), DUNKEL)
-					schweissen(griff, zinke, CFrame.new(w[1], mh + w[2], spitze - 0.02))
-				end
-			end
-			if not f.neon then
-				local led = teil(m, "Statuslicht", Vector3.new(0.34, 0.04, 0.04), ak, Enum.Material.Neon)
-				schweissen(griff, led, CFrame.new(0, 0.3 + f.H * 0.88, zm + f.L * 0.38))
-				local knopf = teil(m, "Sicherung", Vector3.new(0.34, 0.05, 0.05), RILLE)
-				schweissen(griff, knopf, CFrame.new(0, 0.3 + f.H * 0.18, zm + f.L * 0.25))
-			end
-			if f.K and f.K > 0.5 then
-				local wange = teil(m, "Wange", Vector3.new(0.24, 0.07, f.K * 0.55), if f.holz then HOLZ else RILLE, if f.holz then Enum.Material.Wood else Enum.Material.Metal)
-				schweissen(griff, wange, CFrame.new(0, 0.3 + f.H * 0.4 + f.H * 0.45 + 0.03, 0.25 + f.K * 0.62))
-				local oese = teil(m, "Traegeoese", Vector3.new(0.06, 0.14, 0.06), STAHL)
-				schweissen(griff, oese, CFrame.new(0, 0.3 + f.H * 0.1, 0.25 + f.K - 0.05))
-			end
-			if f.Z then
-				local zb = 0.3 + f.H + 0.2
-				local turm1 = teil(m, "Turm", Vector3.new(0.08, 0.08, 0.08), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
-				schweissen(griff, turm1, CFrame.new(0, zb + 0.15, -f.L * 0.4) * CFrame.Angles(0, 0, math.pi / 2))
-				local turm2 = teil(m, "Turm", Vector3.new(0.08, 0.08, 0.08), STAHL, Enum.Material.Metal, Enum.PartType.Cylinder)
-				schweissen(griff, turm2, CFrame.new(0.15, zb, -f.L * 0.4))
-				local glocke = teil(m, "Glocke", Vector3.new(0.16, 0.3, 0.3), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
-				schweissen(griff, glocke, CFrame.new(0, zb, -f.L * 0.4 - 0.38) * CFrame.Angles(0, math.pi / 2, 0))
-				local okular = teil(m, "Okular", Vector3.new(0.14, 0.26, 0.26), DUNKEL, Enum.Material.Metal, Enum.PartType.Cylinder)
-				schweissen(griff, okular, CFrame.new(0, zb, -f.L * 0.4 + 0.45) * CFrame.Angles(0, math.pi / 2, 0))
-			end
-		end
-	end
-	if not fertig then
-		local a = Instance.new("Attachment")
-		a.Name = "Muendung"
-		a.Position = Vector3.new(0, if f.rohr then 0.55 else 0.3 + f.H * 0.62, spitze)
-		a.Parent = griff
-	end
-	-- Visier: Anhang „Ziel“ liegt dort, wo beim Zielen der Blick durchgeht (Punkt des Rotpunktvisiers, Mitte hinter dem Zielfernrohr, beim Raketenwerfer hinter dem Visier).
-	-- Rotpunktvisier (kleiner Rahmen mit Glas und leuchtendem Punkt) sitzt auf jeder Waffe ohne Zielfernrohr und ohne Rohr; „Zielart“: 1 Rotpunkt, 2 Fernrohr, 3 Kimme
-	local zielPos: Vector3
-	local zielArt = 1
-	local oben: number
-	local hinten: number
 	if fertig and md then
-		local gm = v3(md.griff)
-		oben = v3(md.m).Y - gm.Y + md.g[2] / 2
-		hinten = v3(md.m).Z - gm.Z + md.g[3] / 2
-	elseif f.rohr then
-		oben = 0.55 + 0.31 + 0.2
-		hinten = -0.3 + f.rohr / 2
+		fertig.Name = "Blender"
+		fertig.Parent = m
+		WB.blender(W.m, m, griff, md, einfach)
 	else
-		oben = 0.3 + f.H + (if (f.K or 0) > 0 and not f.Z then 0.1 else 0.02) -- mit Schiene etwas höher
-		hinten = 0.25 + (f.K or 0)
-	end
-	if f.Z then
-		zielArt = 2
-		zielPos = if fertig then Vector3.new(0, oben + 0.1, hinten - 0.5) else Vector3.new(0, 0.3 + f.H + 0.2, -f.L * 0.4 + 0.5)
-	elseif f.rohr then
-		zielArt = 3
-		zielPos = Vector3.new(0, 0.55 + 0.31 + 0.2, -0.3 - f.rohr * 0.1)
-	else
-		local z0 = if fertig then hinten - (md.g[3] * 0.4) else -f.L * 0.3
-		local P = Vector3.new(0, oben, z0)
-		local glasF = Color3.fromRGB(150, 205, 235)
-		local function rp(name: string, size: Vector3, off: Vector3, farbe: Color3, mat: Enum.Material?, form: Enum.PartType?): Part
-			local t = teil(m, name, size, farbe, mat, form)
-			schweissen(griff, t, CFrame.new(P + off))
-			return t
-		end
-		if not einfach then
-			rp("RotpunktFuss", Vector3.new(0.16, 0.04, 0.34), Vector3.new(0, 0.02, 0), Color3.fromRGB(24, 26, 32))
-			for _, x in { -1, 1 } do rp("RotpunktPfosten", Vector3.new(0.02, 0.17, 0.06), Vector3.new(0.075 * x, 0.115, -0.06), Color3.fromRGB(24, 26, 32)) end
-			rp("RotpunktDach", Vector3.new(0.17, 0.02, 0.22), Vector3.new(0, 0.205, -0.05), Color3.fromRGB(24, 26, 32))
-			local gl = rp("RotpunktGlas", Vector3.new(0.13, 0.15, 0.012), Vector3.new(0, 0.125, -0.06), glasF, Enum.Material.SmoothPlastic) -- kein Glas: steht dauernd vor der Kamera, Glas rechnet die Grafik eigens
-			gl.Transparency = 0.8
-			rp("Rotpunkt", Vector3.new(0.02, 0.02, 0.02), Vector3.new(0, 0.125, -0.06), Color3.fromRGB(255, 60, 50), Enum.Material.Neon, Enum.PartType.Ball)
-		end
-		zielPos = P + Vector3.new(0, 0.125, -0.06)
-	end
-	local za = Instance.new("Attachment")
-	za.Name = "Ziel"
-	za.Position = zielPos
-	za:SetAttribute("Art", zielArt)
-	za.Parent = griff
-	for _, p in m:GetDescendants() do
-		if p:IsA("BasePart") then
-			p.CanQuery = false
-			p.CanTouch = false
-			p.CastShadow = false
-		end
+		WB.bauen(W.m, m, griff, ak, einfach)
 	end
 	return m
 end

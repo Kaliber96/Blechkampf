@@ -124,6 +124,7 @@ local function weiter()
 	zeigt = true
 	task.spawn(function()
 		while #schlange > 0 do
+			while Gui and Gui.filmOffen do task.wait(0.2) end -- nicht über den Kisten-Film legen
 			local x = table.remove(schlange, 1) :: { titel: string, unter: string }
 			ruf.titel.Text = x.titel
 			ruf.unter.Text = x.unter
