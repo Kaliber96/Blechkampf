@@ -6,7 +6,7 @@ Die Schwächen stammen aus dem Code (22.12.) – vor dem Bauen kurz nachprüfen.
 | Nr. | Bereich | Stand | Größte Schwäche | Nächster Schritt | Zuletzt |
 |---|---|---|---|---|---|
 | 1 | Erster Eindruck | Ladebild, erste Schritte, 3-2-1 und Karte mit Spielart und Ziel | Noch kein echter Neuling hat zugesehen | Beim ersten Test zuschauen, wo jemand hängen bleibt | R-1.6 |
-| 2 | Grafik | Licht in echtem Studio abgestimmt: Neon glüht, Nachtkarten erkennbar, Metall spiegelt; Roboter laufen und zerfallen | Einige Hüte bleiben stufig | Hüte runder bauen | R-1.3 |
+| 2 | Grafik | Licht in echtem Studio abgestimmt: Neon glüht, Nachtkarten erkennbar, Metall spiegelt; schlanke Roboter mit Gesten, 53 eigene Skins mit Licht und Bewegung | Einige Hüte bleiben stufig; Trefferzone etwas breiter als das Bild | Hüte runder bauen | R-1.7 |
 | 3 | Karten | 20 Karten mit eigenen Dingen je Welt, 36.824 Teile zusammen | Große Häuser bleiben massiv | Häuser begehbar machen | R-1.3 |
 | 4 | Waffen, Bewegung | 11 eigene Modelle mit Armen, Nachladen, Hülsen, Fernrohr | Stärke von Wackeln und Rauch nur kurz angesehen | Rückmeldung von Kaliber96 abwarten | R-1.3 |
 | 5 | Ton | 59 echte Töne und Musik aus dem Creator Store, Klang je Karte, Schritte, Regler | Lautstärken nur gemessen, nicht mit Ohren abgestimmt | Rückmeldung von Kaliber96 abwarten | R-1.2 |

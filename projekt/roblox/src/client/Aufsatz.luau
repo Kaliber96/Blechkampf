@@ -184,6 +184,16 @@ function A.anbauen(figur: Model, ups: string): number
 			p.Size, p.Color, p.Material, p.Transparency = groesse * s, farbe, mat or GLATT, durch or 0
 			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
 			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			-- Maße der Liste stammen vom früheren, runderen Körper: an den schlanken Roboter heranrücken
+			if anName == "Bauch" and e.a.platz ~= "huelle" then
+				ort = V(ort.X * 0.78, ort.Y - 0.2, if ort.Z > 0 then ort.Z - 0.42 else ort.Z + 0.68)
+			elseif anName == "SchulterL" then
+				ort += V(0.32, 0.14, 0)
+			elseif anName == "SchulterR" then
+				ort += V(-0.32, 0.14, 0)
+			elseif anName == "HandL" then
+				ort += V(0.41, 0, 0)
+			end
 			local d = dreh or { 0, 0, 0 }
 			local w = Instance.new("Weld")
 			w.Part0, w.Part1 = an, p

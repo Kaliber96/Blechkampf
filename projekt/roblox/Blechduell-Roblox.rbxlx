@@ -138,6 +138,7 @@ end)
 local D: any = require(script.Parent.Daten)
 local MD = require(script.Parent.ModellDaten)
 local WB = require(script.Parent.WaffenBau)
+local SkinBild = require(script.Parent.SkinBild)
 
 local B = {}
 
@@ -300,9 +301,9 @@ end
 
 local KOPF_MITTE = 1.38 -- Mitte der Kopfkuppel über der Wurzel
 -- Beine der Kampfroboter (Studs bei Größe 1, vom Mittelpunkt der Wurzel): seitlicher Abstand, Höhe der Hüfte, Länge von Ober- und Unterschenkel
-B.BEIN = { x = 0.55, huefte = -1.0, l = 0.47 }
+B.BEIN = { x = 0.37, huefte = -0.78, l = 0.58 }
 
-export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean?, art: (number | string)? }
+export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean?, skin: number?, team: boolean?, art: (number | string)? }
 
 -- Hüte, deren Ersatz-Grundformen aus dem Browser-Modell zu grob wären (gleiche Schreibweise wie MD.HUT_FORMEN).
 -- Krone: Reif, Samt, sechs Zacken (auf die Spitze gestellte Platten) mit Edelsteinen. Sie sitzt um die Kopfkuppel statt darüber zu schweben.
@@ -429,13 +430,13 @@ end
 local function waffeAnbringen(figur: Model, wurzel: BasePart, w: Model)
 	local s = tonumber((figur :: any):GetAttribute("Mass")) or 1
 	w.Parent = figur
-	w:PivotTo(wurzel.CFrame * CFrame.new(1.45 * s, -0.35 * s, -0.75 * s))
+	w:PivotTo(wurzel.CFrame * CFrame.new(1.04 * s, -0.35 * s, -0.75 * s))
 	local arm = figur:FindFirstChild("SchulterR") :: BasePart?
 	local wc = Instance.new("Weld")
 	wc.Name = "Waffengriff"
 	wc.Part0 = arm or wurzel
 	wc.Part1 = w.PrimaryPart :: BasePart
-	wc.C0 = if arm then CFrame.new(0.1 * s, -0.9 * s, -0.75 * s) else CFrame.new(1.45 * s, -0.35 * s, -0.75 * s)
+	wc.C0 = if arm then CFrame.new(-0.31 * s, -0.9 * s, -0.75 * s) else CFrame.new(1.04 * s, -0.35 * s, -0.75 * s)
 	wc.Parent = w.PrimaryPart
 end
 
@@ -530,7 +531,7 @@ function B.roboter(o: RoboterWahl): Model
 	zone("Head", Vector3.new(1.5, 1.0, 1.4), o.arm or DUNKEL, ort(0, 1.5, 0))
 	zone("Visier", Vector3.new(if zombie then 1.15 else 0.9, 0.32, 0.2), DUNKEL, ort(0, if zombie then 1.55 else 1.45, if zombie then -0.66 else -0.62))
 	local guertel = zone("Guertel", Vector3.new(0.3, 2.7, 2.7), if zombie then ROST_DUNKEL else o.arm or DUNKEL, ort(0, -0.35, 0) * STEHT, if zombie then ROSTIG else METALL, ZYL)
-	guertel.Transparency = 0
+	if zombie then guertel.Transparency = 0 end -- der Kampfroboter ist schmaler gebaut: bei ihm bleibt die Zone unsichtbar
 	local sockel = zone("Sockel", Vector3.new(0.5, 2.0, 2.0), DUNKEL, ort(0, -1.7, 0) * STEHT, METALL, ZYL)
 	local schweber = zone("Schweber", Vector3.new(0.14, 1.6, 1.6), if zombie then Color3.fromRGB(120, 255, 106) else ak, ort(0, -2.0, 0) * STEHT, NEON, ZYL)
 
@@ -631,80 +632,110 @@ function B.roboter(o: RoboterWahl): Model
 			end
 		end
 	else
-		-- ---------- Kampfroboter ----------
-		-- Große Flächen in der Lackfarbe (Skin oder Team), Mechanik in Stahl, Lichter in der Akzentfarbe
+		-- ---------- Kampfroboter (R-1.7: schlank, lange Beine, Panzerplatten über sichtbarer Mechanik) ----------
+		-- Große Flächen in der Lackfarbe (Skin oder Team), Mechanik in Stahl, Lichter in der Akzentfarbe. Was dieser Skin sonst noch
+		-- mitbringt (Muster, Flügel, Umlaufbahnen, Funken), baut SkinBild.luau beim Spieler an.
+		local grund = SkinBild.grund(o.skin)
 		local dunkel = o.arm or DUNKEL
 		local platte = o.farbe:Lerp(Color3.new(0, 0, 0), 0.5)
 		local fein = not o.schlicht
+		local ohneHut = (o.hut or 0) == 0
+		if o.skin and not o.team and grund.ak then ak = grund.ak end
 		local function lack(p: Part): Part
-			p.Reflectance = 0.06
+			p.Material = grund.mat
+			p.Reflectance = grund.glanz
+			p.Transparency = grund.durch
 			return p
 		end
-		-- Rumpf
-		local bauch = lack(setzen("Bauch", Vector3.new(2.6, 2.6, 2.6), o.farbe, CFrame.new(), LACK, BALL))
+		-- Ei: Kugel mit drei verschiedenen Durchmessern (ein Kugel-Teil allein ist immer rund)
+		local function ei(p: Part, x: number?, y: number?, z: number?): Part
+			local e = Instance.new("SpecialMesh")
+			e.MeshType = Enum.MeshType.Sphere
+			if x and y and z then e.Scale = Vector3.new(x, y, z) end
+			e.Parent = p
+			return p
+		end
+		-- Brustkorb
+		local bauch = lack(ei(setzen("Bauch", Vector3.new(1.52, 1.35, 1.16), o.farbe:Lerp(Color3.new(0, 0, 0), 0.25), ort(0, 0.42, 0), LACK)))
 		bauch.CanQuery = false
 		bauch.CanTouch = false
-		gelenk("G_Rumpf", wurzel, bauch, ort(0, -0.6, 0))
-		zier(bauch, "Naht", Vector3.new(0.07, 2.64, 2.64), platte, CFrame.new(), METALL, ZYL)
-		zier(bauch, "Hals", Vector3.new(0.3, 1.1, 1.1), STAHL, ort(0, 1.05, 0) * STEHT, METALL, ZYL)
-		zier(bauch, "Brustplatte", Vector3.new(1.3, 1.0, 0.24), platte, ort(0, 0.12, -1.14), METALL)
-		zier(bauch, "Lampenring", Vector3.new(0.12, 0.68, 0.68), STAHL, ort(0, 0.3, -1.24) * VORN, METALL, ZYL)
-		zier(bauch, "Brustlicht", Vector3.new(0.14, 0.48, 0.48), ak, ort(0, 0.3, -1.27) * VORN, NEON, ZYL)
-
+		gelenk("G_Rumpf", wurzel, bauch, ort(0, -0.55, 0))
+		zier(bauch, "Hals", Vector3.new(0.34, 0.6, 0.6), STAHL, ort(0, 1.06, 0) * STEHT, METALL, ZYL)
+		lack(zier(bauch, "Kragen", Vector3.new(0.16, 0.98, 0.98), o.farbe, ort(0, 0.98, 0) * STEHT, LACK, ZYL))
+		zier(bauch, "Brustplatte", Vector3.new(0.46, 0.78, 0.2), platte, ort(0, 0.36, -0.55), METALL)
+		zier(bauch, "Lampenring", Vector3.new(0.12, 0.56, 0.56), STAHL, ort(0, 0.44, -0.64) * VORN, METALL, ZYL)
+		zier(bauch, "Brustlicht", Vector3.new(0.14, 0.4, 0.4), ak, ort(0, 0.44, -0.67) * VORN, NEON, ZYL)
+		-- Taille: Stahlrohr mit Faltenbalg
+		zier(bauch, "Taille", Vector3.new(0.72, 0.72, 0.72), STAHL, ort(0, -0.3, 0) * STEHT, METALL, ZYL)
+		for i = 0, 1 do zier(bauch, "Balg", Vector3.new(0.1, 0.86, 0.86), DUNKEL, ort(0, -0.14 - 0.2 * i, 0) * STEHT, METALL, ZYL) end
 		for _, x in { -1, 1 } do
-			zier(bauch, "Bolzen", Vector3.new(0.16, 0.16, 0.16), STAHL, ort(0.5 * x, 0.5, -1.24), METALL, BALL)
-			-- Auspuff: zwei Rohre über dem Tornister, oben glühend
-			zier(bauch, "Auspuff", Vector3.new(1.0, 0.3, 0.3), STAHL, ort(0.42 * x, 0.85, 1.28) * STEHT, METALL, ZYL)
-			zier(bauch, "Auspuffglut", Vector3.new(0.06, 0.2, 0.2), Color3.fromRGB(255, 140, 50), ort(0.42 * x, 1.36, 1.28) * STEHT, NEON, ZYL)
-		end
-		zier(bauch, "Tornister", Vector3.new(1.4, 0.95, 0.95), dunkel, ort(0, 0.25, 1.12), METALL, ZYL)
-		zier(bauch, "Rueckenlicht", Vector3.new(0.9, 0.09, 0.07), ak, ort(0, 0.25, 1.59), NEON)
-		-- Gürtel (fest an der Wurzel): Leuchtstreifen, Schnalle
-		zier(wurzel, "Guertelstreifen", Vector3.new(0.05, 2.74, 2.74), ak, ort(0, -0.35, 0) * STEHT, NEON, ZYL)
-		zier(wurzel, "Schnalle", Vector3.new(0.5, 0.34, 0.16), STAHL, ort(0, -0.35, -1.38), METALL)
-		if fein then
-			for _, x in { -1, 1 } do
-				local pos = Vector3.new(0.97 * x, -0.4, -0.95) * s
-				zier(wurzel, "Tasche", Vector3.new(0.45, 0.42, 0.3), dunkel, CFrame.lookAt(pos, pos + Vector3.new(0.7 * x, 0, -0.7)), METALL)
+			local seite = if x < 0 then "L" else "R"
+			lack(zier(bauch, "Brust" .. seite, Vector3.new(0.57, 0.5, 0.2), o.farbe, ort(0.39 * x, 0.62, -0.49) * CFrame.Angles(0.16, -0.36 * x, 0.1 * x), LACK))
+			zier(bauch, "Ader", Vector3.new(0.05, 0.36, 0.05), ak, ort(0.33 * x, 0.14, -0.56) * CFrame.Angles(-0.2, 0, 0.32 * x), NEON)
+			-- Auspuff: zwei Rohre am Rückengerät, oben glühend; darunter die Düsen
+			zier(bauch, "Auspuff", Vector3.new(0.8, 0.22, 0.22), STAHL, ort(0.4 * x, 0.86, 0.84) * CFrame.Angles(0, 0, -0.16 * x) * STEHT, METALL, ZYL)
+			zier(bauch, "Auspuffglut", Vector3.new(0.06, 0.15, 0.15), Color3.fromRGB(255, 140, 50), ort(0.465 * x, 1.26, 0.84) * CFrame.Angles(0, 0, -0.16 * x) * STEHT, NEON, ZYL)
+			if fein then
+				for i = 0, 1 do zier(bauch, "Rippe", Vector3.new(0.12, 0.07, 0.56), DUNKEL, ort((0.69 - 0.09 * i) * x, 0.24 - 0.15 * i, -0.08), METALL) end
+				zier(bauch, "Duese", Vector3.new(0.26, 0.3, 0.3), DUNKEL, ort(0.27 * x, -0.02, 0.76) * STEHT, METALL, ZYL)
+				zier(bauch, "Duesenglut", Vector3.new(0.06, 0.2, 0.2), ak, ort(0.27 * x, -0.16, 0.76) * STEHT, NEON, ZYL)
 			end
 		end
-		-- Kopf: Kuppel mit Helmkamm in der Lackfarbe, dunkles Gesicht, zwei Augen
-		local kuppel = setzen("Kuppel", Vector3.new(1.4, 1.4, 1.4), dunkel, ort(0, KOPF_MITTE, 0), METALL, BALL)
+		zier(bauch, "Tornister", Vector3.new(0.96, 0.84, 0.4), dunkel, ort(0, 0.48, 0.7), METALL)
+		lack(zier(bauch, "Tornisterdeckel", Vector3.new(0.66, 0.54, 0.1), o.farbe, ort(0, 0.5, 0.92), LACK))
+		zier(bauch, "Rueckenlicht", Vector3.new(0.09, 0.44, 0.06), ak, ort(0, 0.5, 0.97), NEON)
+		-- Gürtel und Hüfte (fest an der Wurzel)
+		zier(wurzel, "Guertelring", Vector3.new(0.2, 1.02, 1.02), dunkel, ort(0, -0.56, 0) * STEHT, METALL, ZYL)
+		zier(wurzel, "Guertelstreifen", Vector3.new(0.05, 1.06, 1.06), ak, ort(0, -0.56, 0) * STEHT, NEON, ZYL)
+		zier(wurzel, "Schnalle", Vector3.new(0.3, 0.24, 0.12), STAHL, ort(0, -0.56, -0.53), METALL)
+		-- Kopf: schmaler Helm mit Stirn, Wangen und Kinn in der Lackfarbe, dunkles Gesicht, zwei Augen
+		local kuppel = ei(setzen("Kuppel", Vector3.new(1.4, 1.4, 1.4), dunkel, ort(0, KOPF_MITTE, 0), METALL, BALL), 0.86, 0.96, 0.92)
 		kuppel.CanQuery = false
 		kuppel.CanTouch = false
-		gelenk("G_Kopf", bauch, kuppel, ort(0, 1.1, 0))
-		lack(zier(kuppel, "Helmkamm", Vector3.new(0.34, 1.5, 1.5), o.farbe, ort(0, KOPF_MITTE, 0.04), LACK, ZYL))
-		zier(kuppel, "Gesicht", Vector3.new(1.14, 0.62, 0.62), Color3.fromRGB(12, 14, 20), ort(0, 1.42, -0.48), LACK, ZYL).Reflectance = 0.12
+		gelenk("G_Kopf", bauch, kuppel, ort(0, 1.08, 0))
+		lack(zier(kuppel, "Helmkamm", Vector3.new(0.3, 1.42, 1.42), o.farbe, ort(0, KOPF_MITTE, 0.03), LACK, ZYL))
+		zier(kuppel, "Gesicht", Vector3.new(1.0, 0.58, 0.58), Color3.fromRGB(12, 14, 20), ort(0, 1.42, -0.41), LACK, ZYL).Reflectance = 0.12
+		lack(zier(kuppel, "Stirn", Vector3.new(0.86, 0.16, 0.34), o.farbe, ort(0, 1.78, -0.47) * CFrame.Angles(-0.42, 0, 0), LACK))
+		lack(zier(kuppel, "Kinn", Vector3.new(0.5, 0.2, 0.3), o.farbe, ort(0, 1.05, -0.5) * CFrame.Angles(0.25, 0, 0), LACK))
 		for _, x in { -1, 1 } do
-			zier(kuppel, if x < 0 then "AugeL" else "AugeR", Vector3.new(0.1, 0.32, 0.32), ak, ort(0.27 * x, 1.44, -0.77) * VORN, NEON, ZYL)
-			zier(kuppel, "Ohr", Vector3.new(0.22, 0.54, 0.54), STAHL, ort(0.72 * x, 1.42, 0), METALL, ZYL)
-			if fein and (o.hut or 0) == 0 then zier(kuppel, "Ohrlicht", Vector3.new(0.06, 0.28, 0.28), ak, ort(0.84 * x, 1.42, 0), NEON, ZYL) end
+			zier(kuppel, if x < 0 then "AugeL" else "AugeR", Vector3.new(0.1, 0.29, 0.29), ak, ort(0.24 * x, 1.44, -0.68) * VORN, NEON, ZYL)
+			lack(zier(kuppel, "Wange", Vector3.new(0.13, 0.46, 0.56), o.farbe, ort(0.55 * x, 1.24, -0.24) * CFrame.Angles(0, 0.22 * x, 0), LACK))
+			zier(kuppel, "Ohr", Vector3.new(0.16, 0.44, 0.44), STAHL, ort(0.64 * x, 1.46, 0.06), METALL, ZYL)
+			if fein and ohneHut then
+				zier(kuppel, "Ohrlicht", Vector3.new(0.05, 0.24, 0.24), ak, ort(0.73 * x, 1.46, 0.06), NEON, ZYL)
+				lack(zier(kuppel, "Ohrfinne", Vector3.new(0.07, 0.62, 0.2), o.farbe, ort(0.72 * x, 1.82, 0.2) * CFrame.Angles(0.42, 0, -0.14 * x), LACK))
+			end
 		end
-
 		local ant = setzen("Antenne", Vector3.new(0.7, 0.08, 0.08), STAHL, ort(0.35, 2.3, 0) * STEHT, METALL, ZYL)
 		haengen(kuppel, ant)
 		local kugel = setzen("Antennenkugel", Vector3.new(0.24, 0.24, 0.24), ak, ort(0.35, 2.7, 0), NEON, BALL)
 		haengen(kuppel, kugel)
-		-- Schultern und Arme
+		-- Schultern und Arme. „SchulterL/R“ und „HandL/R“ bleiben als unsichtbare Trefferflächen, wo sie immer waren; zu sehen ist der schlanke Arm.
 		for _, x in { -1, 1 } do
 			local seite = if x < 0 then "L" else "R"
 			local schulter = setzen("Schulter" .. seite, Vector3.new(0.95, 0.95, 0.95), o.arm or STAHL, ort(1.35 * x, 0.55, 0), METALL, BALL)
-			gelenk("G_Arm" .. seite, bauch, schulter, ort(1.35 * x, 0.55, 0))
-			local schraeg = CFrame.Angles(0, 0, 0.75 * x) -- Achse der Platte zeigt nach oben außen
-			lack(zier(schulter, "Schulterplatte", Vector3.new(0.36, 1.16, 1.16), o.farbe, ort(1.48 * x, 0.7, 0) * schraeg, LACK, ZYL))
-			zier(schulter, "Schulterlicht", Vector3.new(0.08, 0.4, 0.4), ak, ort(1.48 * x + 0.165 * x, 0.7 + 0.155, 0) * schraeg, NEON, ZYL)
-			local ellbogen, handP = Vector3.new(1.56 * x, -0.2, 0.14), Vector3.new(1.45 * x, -0.1, -0.6)
-			local c1, l1 = rohrLage(Vector3.new(1.4 * x, 0.45, 0.02), ellbogen)
-			zier(schulter, "Oberarm", Vector3.new(l1, 0.34, 0.34), STAHL, c1, METALL, ZYL)
-			zier(schulter, "Ellbogen", Vector3.new(0.44, 0.44, 0.44), dunkel, CFrame.new(ellbogen * s), METALL, BALL)
+			schulter.Transparency = 1
+			schulter.CastShadow = false
+			gelenk("G_Arm" .. seite, bauch, schulter, ort(0.94 * x, 0.62, 0))
+			zier(schulter, "Kugelgelenk", Vector3.new(0.5, 0.5, 0.5), STAHL, ort(0.86 * x, 0.6, 0), METALL, BALL)
+			lack(ei(zier(schulter, "Panzer" .. seite, Vector3.new(0.56, 0.68, 0.84), o.farbe, ort(1.05 * x, 0.76, 0) * CFrame.Angles(0, 0, -0.3 * x), LACK)))
+			zier(schulter, "Schulterlicht", Vector3.new(0.05, 0.07, 0.46), ak, ort(1.32 * x, 0.69, 0) * CFrame.Angles(0, 0, -0.3 * x), NEON)
+			local ellbogen, handP = Vector3.new(1.1 * x, -0.18, 0.16), Vector3.new(1.04 * x, -0.1, -0.6)
+			local c1, l1 = rohrLage(Vector3.new(1.0 * x, 0.5, 0.02), ellbogen)
+			zier(schulter, "Oberarm", Vector3.new(l1, 0.28, 0.28), STAHL, c1, METALL, ZYL)
+			zier(schulter, "Ellbogen", Vector3.new(0.34, 0.34, 0.34), dunkel, CFrame.new(ellbogen * s), METALL, BALL)
 			local c2, l2 = rohrLage(ellbogen, handP)
-			zier(schulter, "Unterarm", Vector3.new(l2, 0.46, 0.46), dunkel, c2, METALL, ZYL)
-			local ring = handP + (ellbogen - handP).Unit * 0.34
-			zier(schulter, "Handgelenk", Vector3.new(0.12, 0.54, 0.54), ak, CFrame.new(ring * s) * c2.Rotation, NEON, ZYL)
-			local hand = setzen("Hand" .. seite, Vector3.new(0.7, 0.7, 0.7), o.arm or STAHL, CFrame.new(handP * s), METALL, BALL)
+			zier(schulter, "Unterarm" .. seite, Vector3.new(l2, 0.34, 0.34), dunkel, c2, METALL, ZYL)
+			lack(zier(schulter, "Armschiene" .. seite, Vector3.new(0.3, 0.14, 0.5), o.farbe, ort(1.08 * x, 0.05, -0.16) * CFrame.Angles(0.1, 0, 0), LACK))
+			local ring = handP + (ellbogen - handP).Unit * 0.24
+			zier(schulter, "Handgelenk", Vector3.new(0.09, 0.4, 0.4), ak, CFrame.new(ring * s) * c2.Rotation, NEON, ZYL)
+			local hand = setzen("Hand" .. seite, Vector3.new(0.7, 0.7, 0.7), o.arm or STAHL, ort(1.45 * x, -0.1, -0.6), METALL, BALL)
+			hand.Transparency = 1
+			hand.CastShadow = false
 			haengen(schulter, hand)
+			zier(schulter, "Faust" .. seite, Vector3.new(0.42, 0.42, 0.42), o.arm or STAHL, CFrame.new(handP * s), METALL, BALL)
 			-- Finger umschließen rechts den Griff der Waffe
-			zier(schulter, "Finger", Vector3.new(0.5, 0.36, 0.4), DUNKEL, ort(1.45 * x, -0.32, -0.8), METALL)
+			zier(schulter, "Finger", Vector3.new(0.32, 0.26, 0.3), DUNKEL, ort(1.04 * x, -0.27, -0.76), METALL)
 		end
 		if schwebt then
 			sockel.Transparency = 0
@@ -713,25 +744,36 @@ function B.roboter(o: RoboterWahl): Model
 			zier(sockel, "Sockelstreifen", Vector3.new(0.06, 2.06, 2.06), ak, ort(0, -1.75, 0) * STEHT, NEON, ZYL)
 		else
 			-- Beine: Oberschenkel, Knie, Schienbein, Stiefel – drei Gelenke je Bein
-			zier(wurzel, "Becken", Vector3.new(0.5, 1.7, 1.7), dunkel, ort(0, -1.05, 0) * STEHT, METALL, ZYL)
+			zier(wurzel, "Becken", Vector3.new(0.86, 0.5, 0.5), dunkel, ort(0, -0.78, 0), METALL, ZYL)
+			lack(zier(wurzel, "Schurz", Vector3.new(0.34, 0.42, 0.1), o.farbe, ort(0, -0.84, -0.32) * CFrame.Angles(0.14, 0, 0), LACK))
 			for _, x in { -1, 1 } do
 				local seite = if x < 0 then "L" else "R"
 				local bx = B.BEIN.x * x
-				local ob = setzen("Oberschenkel" .. seite, Vector3.new(B.BEIN.l + 0.1, 0.5, 0.5), STAHL, ort(bx, B.BEIN.huefte - B.BEIN.l / 2, 0) * STEHT, METALL, ZYL)
+				local ob = setzen("Oberschenkel" .. seite, Vector3.new(B.BEIN.l + 0.08, 0.38, 0.38), STAHL, ort(bx, B.BEIN.huefte - B.BEIN.l / 2, 0) * STEHT, METALL, ZYL)
 				stumm(ob)
 				gelenk("G_Bein" .. seite, wurzel, ob, ort(bx, B.BEIN.huefte, 0))
+				lack(zier(ob, "Schenkel" .. seite, Vector3.new(0.4, 0.42, 0.24), o.farbe, ort(bx + 0.03 * x, B.BEIN.huefte - 0.24, -0.12), LACK))
 				local knieY = B.BEIN.huefte - B.BEIN.l
-				local un = setzen("Schienbein" .. seite, Vector3.new(B.BEIN.l, 0.52, 0.52), dunkel, ort(bx, knieY - B.BEIN.l / 2, 0) * STEHT, METALL, ZYL)
+				local un = setzen("Schienbein" .. seite, Vector3.new(B.BEIN.l, 0.36, 0.36), dunkel, ort(bx, knieY - B.BEIN.l / 2, 0) * STEHT, METALL, ZYL)
 				stumm(un)
 				gelenk("G_Knie" .. seite, ob, un, ort(bx, knieY, 0))
-				lack(zier(un, "Knieplatte", Vector3.new(0.5, 0.5, 0.5), o.farbe, ort(bx, knieY, -0.1), LACK, BALL))
+				zier(un, "Knieplatte", Vector3.new(0.38, 0.38, 0.38), STAHL, ort(bx, knieY, -0.05), METALL, BALL)
+				lack(zier(un, "Schiene" .. seite, Vector3.new(0.36, 0.44, 0.16), o.farbe, ort(bx, knieY - 0.27, -0.17), LACK))
+				if fein then
+					zier(un, "Beinlicht", Vector3.new(0.05, 0.28, 0.07), ak, ort(bx + 0.19 * x, knieY - 0.27, 0), NEON)
+					zier(un, "Kolben", Vector3.new(0.44, 0.1, 0.1), STAHL, ort(bx, knieY - 0.27, 0.22) * STEHT, METALL, ZYL)
+				end
 				local knoechel = knieY - B.BEIN.l
-				local st = setzen("Stiefel" .. seite, Vector3.new(0.72, 0.38, 1.0), dunkel, ort(bx, knoechel - 0.1, -0.14), METALL)
+				local st = setzen("Stiefel" .. seite, Vector3.new(0.46, 0.34, 0.88), dunkel, ort(bx, knoechel - 0.1, -0.12), METALL)
 				stumm(st)
 				gelenk("G_Fuss" .. seite, un, st, ort(bx, knoechel, 0))
-				lack(zier(st, "Stiefelkappe", Vector3.new(0.76, 0.3, 0.42), o.farbe, ort(bx, knoechel - 0.12, -0.5), LACK))
-				zier(st, "Sohle", Vector3.new(0.78, 0.09, 1.1), ak, ort(bx, knoechel - 0.305, -0.15), NEON)
+				lack(zier(st, "Stiefelkappe", Vector3.new(0.5, 0.26, 0.38), o.farbe, ort(bx, knoechel - 0.13, -0.4), LACK))
+				zier(st, "Sohle", Vector3.new(0.5, 0.08, 0.96), ak, ort(bx, knoechel - 0.305, -0.13), NEON)
 			end
+		end
+		if o.skin and o.skin > 0 then
+			m:SetAttribute("Skin", o.skin)
+			if o.team then m:SetAttribute("SkinTeam", true) end
 		end
 		-- Kein eigenes Licht an der Figur: jedes bewegte Licht lässt die Beleuchtung ringsum neu rechnen; Leuchtteile und Bloom reichen
 		-- Roboterteile aus Blender ersetzen den gleichnamigen Klotz (der Klotz bleibt unsichtbar als Trefferzone)
@@ -3121,10 +3163,987 @@ return R
       </Item>
       <Item class="ModuleScript" referent="20">
         <Properties>
+          <string name="Name">SkinBild</string>
+          <string name="Source"><![CDATA[--!strict
+-- Aussehen der Skins: Material, Leuchtfarbe, Muster, Anbauten, Funken und Bewegung – von Hand gepflegt (Namen, Farben, Preise: Daten.luau und FortschrittDaten.luau).
+-- grund(nr): was Bau.luau gleich in den Roboter baut (Material des Lacks, Leuchtfarbe). anziehen(figur, nr, stufe): alles Übrige, gebaut nur auf dem
+-- Rechner, der es zeigt (SkinLeben.luau im Match und in der Lobby, Buehne.luau im Menü). Alles ist Zierde: Kugeln gehen hindurch, Trefferzonen bleiben gleich.
+-- Neuer Skin: eine Zeile in GRUND und eine Funktion in BAU, beide mit dem Namen aus D.SKINS.
+local D: any = require(script.Parent.Daten)
+
+local S = {}
+local C, V, CF, W = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
+local M = Enum.Material
+local sin, cos, abs, max, floor, PI = math.sin, math.cos, math.abs, math.max, math.floor, math.pi
+local WEISS, SCHWARZ, GOLD, ROT, ORANGE, GELB = C(248, 249, 255), C(20, 20, 26), C(255, 196, 64), C(236, 48, 52), C(255, 122, 30), C(255, 220, 80)
+local GRUEN, CYAN, BLAU, LILA, PINK, EIS = C(70, 210, 90), C(60, 236, 255), C(50, 110, 255), C(160, 80, 255), C(255, 90, 180), C(160, 230, 255)
+
+-- Teile in der Lackfarbe (so heißen sie in Bau.luau)
+S.LACK = {} :: { [string]: boolean }
+for _, n in { "Bauch", "Kragen", "BrustL", "BrustR", "Tornisterdeckel", "Helmkamm", "Stirn", "Kinn", "Wange", "Ohrfinne", "PanzerL", "PanzerR", "ArmschieneL", "ArmschieneR", "Schurz", "SchenkelL", "SchenkelR", "SchieneL", "SchieneR", "Stiefelkappe" } do S.LACK[n] = true end
+
+-- ---------- Grundausstattung: mat = Material, glanz = Spiegelung, ak = Leuchtfarbe, durch = Durchsicht ----------
+export type Grund = { mat: Enum.Material, glanz: number, durch: number, ak: Color3? }
+local STANDARD: Grund = { mat = M.SmoothPlastic, glanz = 0.06, durch = 0, ak = CYAN }
+local GRUND: { [string]: Grund } = {}
+local function gr(name: string, mat: Enum.Material, glanz: number, ak: Color3, durch: number?) GRUND[name] = { mat = mat, glanz = glanz, durch = durch or 0, ak = ak } end
+gr("Bonbon", M.SmoothPlastic, 0.18, PINK)
+gr("Erdbeere", M.SmoothPlastic, 0.12, C(120, 255, 110))
+gr("Panda", M.SmoothPlastic, 0.02, C(120, 230, 120))
+gr("Kätzchen", M.SmoothPlastic, 0.03, C(120, 255, 170))
+gr("Marienkäfer", M.SmoothPlastic, 0.2, GELB)
+gr("Eiscreme", M.Cardboard, 0, C(120, 255, 210))
+gr("Regenbogen", M.SmoothPlastic, 0.1, WEISS)
+gr("Wolken", M.SmoothPlastic, 0.02, EIS)
+gr("Galaxie", M.SmoothPlastic, 0.12, LILA)
+gr("Neon", M.SmoothPlastic, 0.1, CYAN)
+gr("Lava", M.CrackedLava, 0, ORANGE)
+gr("Gold", M.Foil, 0.28, GELB)
+gr("Chrom", M.Metal, 0.55, EIS)
+gr("Tarnfleck", M.Fabric, 0, C(170, 255, 90))
+gr("Zebra", M.SmoothPlastic, 0.04, WEISS)
+gr("Wassermelone", M.SmoothPlastic, 0.1, C(255, 80, 100))
+gr("Feuer", M.SmoothPlastic, 0.06, ORANGE)
+gr("Matrix", M.SmoothPlastic, 0.08, C(50, 255, 110))
+gr("Diamant", M.Glass, 0.3, C(150, 240, 255), 0.18)
+gr("Kupfer", M.Metal, 0.18, C(90, 255, 200))
+gr("Polarlicht", M.SmoothPlastic, 0.12, C(80, 255, 190))
+gr("Pixel", M.Plastic, 0, GELB)
+gr("Schokolade", M.CeramicTiles, 0.05, C(255, 180, 70))
+gr("Ozean", M.SmoothPlastic, 0.16, CYAN)
+gr("Magmariss", M.Basalt, 0, C(255, 90, 20))
+gr("Zuckerwatte", M.SmoothPlastic, 0.02, C(255, 150, 220))
+gr("Gewitter", M.SmoothPlastic, 0.08, C(170, 190, 255))
+gr("Kaktus", M.LeafyGrass, 0, C(255, 110, 190))
+gr("Honigwabe", M.SmoothPlastic, 0.16, C(255, 190, 40))
+gr("Schachbrett", M.Marble, 0.1, C(255, 214, 120))
+gr("Tiger", M.SmoothPlastic, 0.03, C(120, 255, 120))
+gr("Sternbild", M.SmoothPlastic, 0.12, C(190, 215, 255))
+gr("Holzkiste", M.WoodPlanks, 0, C(255, 190, 90))
+gr("Graffiti", M.Concrete, 0, PINK)
+gr("Geburtstagstorte", M.SmoothPlastic, 0.04, C(255, 170, 70))
+gr("Schaltkreis", M.SmoothPlastic, 0.1, C(80, 255, 140))
+gr("Lavalampe", M.SmoothPlastic, 0.14, C(255, 120, 60))
+gr("Holo-Glitzer", M.Foil, 0.3, C(200, 160, 255))
+gr("Plasmakern", M.SmoothPlastic, 0.14, C(120, 200, 255))
+gr("Drachenglut", M.Pebble, 0.04, C(255, 110, 20))
+gr("Schwarzes Loch", M.SmoothPlastic, 0.05, C(190, 90, 255))
+gr("Hochspannung", M.SmoothPlastic, 0.1, C(110, 190, 255))
+gr("Titan", M.Metal, 0.16, C(255, 60, 60))
+gr("Bronzeveteran", M.Foil, 0.12, C(255, 170, 90))
+gr("Silberwache", M.Metal, 0.34, C(190, 220, 255))
+gr("Goldritter", M.Foil, 0.24, C(255, 220, 110))
+gr("Smaragdgarde", M.Glass, 0.2, C(80, 255, 160), 0.05)
+gr("Saphirkern", M.Glass, 0.2, C(90, 170, 255), 0.05)
+gr("Amethystmantel", M.Glass, 0.2, C(205, 120, 255), 0.05)
+gr("Rubinfürst", M.Glass, 0.2, C(255, 70, 100), 0.05)
+gr("Zwielicht", M.SmoothPlastic, 0.14, C(180, 150, 255))
+gr("Frostkaiser", M.Ice, 0.12, C(170, 235, 255))
+gr("Ewige Legende", M.SmoothPlastic, 0.2, C(255, 180, 50))
+
+local function name(nr: number?): string?
+	local s = nr and D.SKINS[nr + 1]
+	return if s and nr ~= 0 then s.n else nil
+end
+function S.grund(nr: number?): Grund
+	local n = name(nr)
+	return if n then GRUND[n] or STANDARD else STANDARD
+end
+-- Farben eines Skins: Lack und Arme (nil = Standard-Skin, dann gilt die Spielerfarbe)
+function S.farben(nr: number?): (Color3?, Color3?)
+	local s = nr and nr > 0 and D.SKINS[nr + 1]
+	if not s or not s.c1 then return nil, nil end
+	local ok1, a = pcall(Color3.fromHex, s.c1)
+	local ok2, b = pcall(Color3.fromHex, s.arm or s.c2)
+	return if ok1 then a else nil, if ok2 then b else nil
+end
+
+-- ---------- Werkzeug zum Anbauen ----------
+-- an = Name des Roboterteils. form: q Quader, k Kugel, e Ei, z Walze (Achse x), w Keil. Maße in Studs bei Größe 1, Lage vom Mittelpunkt des Teils aus; vorn ist −z.
+export type Zug = { teil: any, an: BasePart, motor: Motor6D?, ruhe: CFrame }
+type Bauer = {
+	figur: Model, hut: boolean, stufe: number, s: number, team: boolean, zuege: { Zug }, bewegt: { (number, number) -> () }, lack: { BasePart }, funken: { any }, licht: { any }, anzahl: number,
+	b: (string, string, Vector3, CFrame, Color3, Enum.Material?, number?) -> any,
+	z: (string, string, Vector3, CFrame, Color3, Enum.Material?, number?) -> Zug?,
+	stell: (Zug?, CFrame) -> (),
+	immer: ((number, number) -> ()) -> (),
+	teilchen: (string, Color3, Color3?, number, any?) -> (),
+	leuchten: (Color3, number?) -> any,
+	schweif: (Color3, Color3) -> (),
+}
+local FORM: { [string]: Enum.PartType } = { q = Enum.PartType.Block, k = Enum.PartType.Ball, z = Enum.PartType.Cylinder, e = Enum.PartType.Block }
+S.HOECHSTENS = { 6, 14, 30 } -- Anbauteile je Grafikstufe (Niedrig, Mittel, Hoch)
+S.BILD = { funke = "rbxasset://textures/particles/sparkles_main.dds", feuer = "rbxasset://textures/particles/fire_main.dds", rauch = "rbxasset://textures/particles/smoke_main.dds", quadrat = "rbxasset://textures/particles/SquareParticle.png" }
+
+-- Stellen auf den Panzerplatten: Teil, Punkt, Blick nach außen (für Tupfen, Streifen, Sterne …) – das Auffälligste zuerst
+local PLATZ: { { any } } = {
+	{ "BrustL", V(0, 0.02, -0.1), V(0, 0, -1) }, { "BrustR", V(0, 0.02, -0.1), V(0, 0, -1) }, { "PanzerL", V(-0.17, 0.25, -0.1), V(-0.6, 0.8, -0.2) }, { "PanzerR", V(0.17, 0.25, -0.1), V(0.6, 0.8, -0.2) },
+	{ "Tornisterdeckel", V(0.2, 0, 0.06), V(0, 0, 1) }, { "PanzerL", V(-0.14, 0.1, -0.4), V(-0.4, 0.3, -0.9) }, { "PanzerR", V(0.14, 0.1, -0.4), V(0.4, 0.3, -0.9) },
+	{ "SchieneL", V(0, 0.02, -0.09), V(0, 0, -1) }, { "SchieneR", V(0, 0.02, -0.09), V(0, 0, -1) }, { "SchenkelL", V(0, 0.02, -0.13), V(0, 0, -1) }, { "SchenkelR", V(0, 0.02, -0.13), V(0, 0, -1) },
+	{ "Kuppel", V(-0.36, 0.44, -0.2), V(-0.6, 0.8, -0.3) }, { "Kuppel", V(0.36, 0.44, -0.2), V(0.6, 0.8, -0.3) }, { "PanzerL", V(-0.16, 0.12, 0.38), V(-0.4, 0.4, 0.9) }, { "PanzerR", V(0.16, 0.12, 0.38), V(0.4, 0.4, 0.9) },
+	{ "ArmschieneL", V(0, 0.08, 0), V(0, 1, 0) }, { "ArmschieneR", V(0, 0.08, 0), V(0, 1, 0) }, { "Kuppel", V(-0.3, 0.3, 0.46), V(-0.5, 0.4, 0.8) }, { "Kuppel", V(0.3, 0.3, 0.46), V(0.5, 0.4, 0.8) },
+	{ "Tornisterdeckel", V(-0.2, 0.12, 0.06), V(0, 0, 1) }, { "Schurz", V(0, 0, -0.06), V(0, 0, -1) },
+}
+local function platzCF(i: number): (string, CFrame)
+	local p = PLATZ[(i - 1) % #PLATZ + 1]
+	local o = p[2] :: Vector3
+	return p[1], CFrame.lookAt(o, o + (p[3] :: Vector3))
+end
+local function wert(f: any, i: number): any return if type(f) == "table" then f[(i - 1) % #f + 1] else f end
+
+-- Flecken auf n Panzerplatten; dreh(i) = Drehung um die Blickachse
+local function flecken(w: Bauer, n: number, form: string, g: Vector3, farben: any, mat: Enum.Material?, dreh: ((number) -> number)?, versatz: Vector3?, ab: number?): { any }
+	local l = {}
+	for i = 1, n do
+		local an, cf = platzCF(i + (ab or 0))
+		local t = w.b(an, form, g, cf * CF(versatz or Vector3.zero) * W(0, 0, if dreh then dreh(i) else 0), wert(farben, i), mat)
+		if t then table.insert(l, t) end
+	end
+	return l
+end
+-- Leuchten: Farbe wandert zwischen zwei Tönen, je Teil etwas versetzt
+local function pulsen(w: Bauer, l: { any }, a: Color3, b: Color3, tempo: number, versatz: number)
+	w.immer(function(t) for i, p in l do p.Color = a:Lerp(b, 0.5 + 0.5 * sin(t * tempo - i * versatz)) end end)
+end
+-- Lauflicht: immer nur ein Stück ist hell
+local function lauf(w: Bauer, l: { any }, dunkel: Color3, hell: Color3, tempo: number)
+	w.immer(function(t)
+		local k = t * tempo % max(1, #l)
+		for i, p in l do
+			local d = abs((i - k + #l / 2) % #l - #l / 2)
+			p.Color = dunkel:Lerp(hell, max(0, 1 - d / 2))
+		end
+	end)
+end
+-- Kreisen um ein Roboterteil: Radius, Höhe, Tempo, Neigung der Bahn
+local function kreisen(w: Bauer, an: string, l: { { any } }, r: number, h: number, tempo: number, neig: CFrame?, eigen: number?)
+	local z: { Zug } = {}
+	for _, e in l do
+		local t = w.z(an, e[1], e[2], CF(), e[3], e[4], e[5])
+		if t then table.insert(z, t) end
+	end
+	local bahn = CF(0, h, 0) * (neig or CF())
+	w.immer(function(t)
+		for i, x in z do
+			local a = t * tempo + i * 2 * PI / #z
+			w.stell(x, bahn * W(0, a, 0) * CF(0, 0, -r) * W(t * (eigen or 0), 0, 0))
+		end
+	end)
+end
+-- Ring aus Bogenstücken, der sich dreht (Heiligenschein, Saturnring, Kernring)
+local function ring(w: Bauer, an: string, n: number, r: number, dick: number, h: number, tempo: number, farbe: any, neig: CFrame?, mat: Enum.Material?, flach: number?)
+	local l = {}
+	local lang = 2 * r * math.tan(PI / n) * 1.04
+	for i = 1, n do table.insert(l, { "q", V(lang, flach or dick, dick), wert(farbe, i), mat or M.Neon }) end
+	kreisen(w, an, l, r, h, tempo, neig)
+end
+local function ohren(w: Bauer, form: string, g: Vector3, farbe: Color3, innen: Color3?, x: number, y: number)
+	if w.hut then return end
+	for _, s in { -1, 1 } do
+		local z = w.z("Kuppel", form, g, CF(), farbe)
+		local iz = innen and w.z("Kuppel", form, V(g.X * 0.6, g.Y * 0.6, g.Z * 0.6), CF(), innen)
+		w.immer(function(t)
+			local zuck = if t % 3.4 < 0.3 then sin(t % 3.4 / 0.3 * PI) * 0.35 else 0 -- ab und zu zuckt ein Ohr
+			local lage = CF(x * s, y, 0) * W(0, 0, -0.32 * s - (if s > 0 then zuck else 0))
+			w.stell(z, lage)
+			w.stell(iz or nil, lage * CF(0, -g.Y * 0.06, -g.Z * 0.32))
+		end)
+	end
+end
+-- Schwanz aus Gliedern, wedelt
+local function schwanz(w: Bauer, n: number, dick: number, farben: any, spitze: Color3?)
+	local z = {}
+	for i = 1, n do table.insert(z, w.z("Bauch", "e", V(dick * (1.1 - i * 0.08), dick * (1.1 - i * 0.08), 0.46), CF(), if i == n and spitze then spitze else wert(farben, i))) end
+	w.immer(function(t)
+		local cf = CF(0, -0.72, 0.42) * W(0.5, 0, 0)
+		for i, x in z do
+			cf = cf * W(0.24, sin(t * 3.2 - i * 0.7) * 0.32, 0) * CF(0, 0, 0.36)
+			w.stell(x, cf)
+		end
+	end)
+end
+-- Umhang aus drei Bahnen, weht (schneller, wenn die Figur läuft)
+local function umhang(w: Bauer, farbe: Color3, saum: Color3)
+	local z = {}
+	for i = 1, 4 do table.insert(z, w.z("Bauch", "q", V(1.1 + i * 0.13, if i == 4 then 0.12 else 0.56, 0.06), CF(), if i == 4 then saum else farbe:Lerp(SCHWARZ, 0.1 * (i - 1)), if i == 4 then M.Neon else M.SmoothPlastic)) end
+	for _, s in { -1, 1 } do w.b("Bauch", "k", V(0.26, 0.26, 0.26), CF(0.5 * s, 0.52, 0.42), saum, M.Neon) end
+	w.immer(function(t, tempo)
+		local weht = math.min(0.5, tempo * 0.03)
+		local cf = CF(0, 0.52, 1.06) * W(-0.1 - weht, 0, 0)
+		for i, x in z do
+			local h = if i == 4 then 0.06 else 0.27
+			cf = cf * W(sin(t * (2 + weht * 8) - i * 0.9) * (0.07 + weht * 0.16), 0, 0) * CF(0, -h, 0)
+			w.stell(x, cf)
+			cf = cf * CF(0, -h, 0)
+		end
+	end)
+end
+-- Flügel: je Seite n Federn, schlagen langsam
+local function fluegel(w: Bauer, n: number, lang: number, farben: any, mat: Enum.Material?, tempo: number, durch: number?)
+	for _, s in { -1, 1 } do
+		local z = {}
+		for i = 1, n do table.insert(z, w.z("Bauch", "e", V(lang * (1.05 - i * 0.12), 0.34, 0.07), CF(), wert(farben, i), mat, durch)) end
+		w.immer(function(t, v)
+			local schlag = sin(t * (tempo + v * 0.12)) * 0.3
+			for i, x in z do
+				local g = 0.95 - i * 0.42 + schlag * (1.1 - i * 0.12)
+				w.stell(x, CF(0.28 * s, 0.4 - i * 0.07, 0.98) * W(0, -0.45 * s, 0) * W(0, 0, g * s) * CF(lang * (1.05 - i * 0.12) * 0.5 * s, 0, 0))
+			end
+		end)
+	end
+end
+-- Flammenkamm auf Kopf und Schultern: flackert
+local function flammen(w: Bauer, farben: { Color3 }, hoch: number)
+	local z: { { any } } = {}
+	for i = 1, 5 do table.insert(z, { w.z("Kuppel", "e", V(0.26, hoch * (1.1 - abs(i - 2.5) * 0.16), 0.3), CF(), wert(farben, i), M.Neon), CF(0, 0.56 - (i - 2) * (i - 2) * 0.05, -0.36 + i * 0.2) * W(0.2 + i * 0.16, 0, 0), hoch }) end
+	for _, s in { -1, 1 } do
+		for i = 1, 2 do table.insert(z, { w.z(if s < 0 then "PanzerL" else "PanzerR", "e", V(0.2, hoch * 0.8, 0.24), CF(), wert(farben, i + 1), M.Neon), CF(0.1 * s, 0.3, -0.2 + i * 0.16) * W(0.3, 0, -0.3 * s), hoch * 0.8 }) end
+	end
+	w.immer(function(t)
+		for i, e in z do
+			local f = 0.5 + 0.5 * sin(t * 9 + i * 2.1) * sin(t * 5.3 + i)
+			w.stell(e[1], e[2] * W(0, 0, sin(t * 7 + i * 1.7) * 0.2) * CF(0, e[3] * (0.22 + 0.2 * f), 0))
+			if e[1] then e[1].teil.Color = (wert(farben, i) :: Color3):Lerp(wert(farben, i + 1), f) end
+		end
+	end)
+end
+-- Kristalle auf Schultern und Rücken
+local function kristalle(w: Bauer, a: Color3, b: Color3)
+	local l = {}
+	for _, s in { -1, 1 } do
+		local an = if s < 0 then "PanzerL" else "PanzerR"
+		for i = 1, 3 do table.insert(l, w.b(an, "q", V(0.17, 0.72 - i * 0.12, 0.17), CF(0.08 * i * s, 0.42 - i * 0.05, -0.38 + i * 0.19) * W(-0.3 + i * 0.16, 0.78, -0.2 * i * s), if i == 2 then b else a, if i == 2 then M.Neon else M.Glass, if i == 2 then 0 else 0.1)) end
+	end
+	for i = -1, 1 do table.insert(l, w.b("Bauch", "q", V(0.16, 0.8 - abs(i) * 0.24, 0.16), CF(0.24 * i, 0.72, 0.62) * W(0.4, 0.78, -0.3 * i), if i == 0 then b else a, if i == 0 then M.Neon else M.Glass)) end
+	local hell = {}
+	for _, p in l do if p.Material == M.Neon then table.insert(hell, p) end end
+	pulsen(w, hell, b, a, 2.4, 1.1)
+end
+-- Krone: Reif mit Zacken
+local function krone(w: Bauer, farbe: Color3, stein: Color3, mat: Enum.Material?)
+	if w.hut then return end
+	local l = {}
+	for i = 1, 6 do table.insert(l, { "q", V(0.14, 0.42, 0.1), if i % 2 == 0 then farbe else stein, if i % 2 == 0 then mat or M.Foil else M.Neon }) end
+	w.b("Kuppel", "z", V(0.16, 1.0, 1.0), CF(0, 0.54, 0) * W(0, 0, PI / 2), farbe, mat or M.Foil)
+	kreisen(w, "Kuppel", l, 0.46, 0.74, 0.6)
+end
+local function wattebausch(w: Bauer, farben: any)
+	local l = {}
+	for i, e in { { "PanzerL", V(-0.05, 0.28, 0), 0.7 }, { "PanzerR", V(0.05, 0.28, 0), 0.7 }, { "PanzerL", V(-0.26, 0.1, 0.22), 0.5 }, { "PanzerR", V(0.26, 0.1, 0.22), 0.5 }, { "PanzerL", V(-0.2, 0.14, -0.3), 0.48 }, { "PanzerR", V(0.2, 0.14, -0.3), 0.48 }, { "Bauch", V(0, 0.5, 0.62), 0.6 }, { "Bauch", V(-0.32, 0.36, 0.66), 0.5 }, { "Bauch", V(0.32, 0.36, 0.66), 0.5 } } do
+		local z = w.z(e[1] :: string, "k", V(e[3] :: number, e[3] :: number, e[3] :: number), CF(e[2] :: Vector3), wert(farben, i))
+		if z then table.insert(l, { z, CF(e[2] :: Vector3) }) end
+	end
+	w.immer(function(t) for i, e in l do w.stell(e[1], (e[2] :: CFrame) * CF(0, sin(t * 1.6 + i) * 0.045, 0)) end end)
+end
+-- Lack wechselt die Farbe durch alle Regenbogentöne
+local function regenbogen(w: Bauer, tempo: number, satt: number, hell: number)
+	if w.team then return end
+	w.immer(function(t) for i, p in w.lack do p.Color = Color3.fromHSV((t * tempo + i * 0.045) % 1, satt, hell) end end)
+end
+-- Kurze Blitze zwischen zwei Punkten: drei Stücke, die für einen Augenblick aufleuchten
+local function blitze(w: Bauer, paare: { { any } }, farbe: Color3, licht: any)
+	for n, e in paare do
+		local z = {}
+		for _ = 1, 3 do table.insert(z, w.z(e[1], "q", V(0.07, 0.07, 1), CF(), farbe, M.Neon, 1)) end
+		local bis, ab, saat = 0, n * 0.4, n
+		w.immer(function(t)
+			if t >= ab or ab > t + 5 then
+				saat = (saat * 7.31 + 1.7) % 10
+				ab = t + 0.35 + saat * 0.12
+				bis = t + 0.13
+				local a, b = e[2] :: Vector3, e[3] :: Vector3
+				local p = a
+				for i, x in z do
+					local ziel = if i == 3 then b else a:Lerp(b, i / 3) + V(sin(saat * 9 + i * 5), cos(saat * 7 + i * 3), sin(saat * 5 + i)) * 0.22
+					w.stell(x, CFrame.lookAt((p + ziel) / 2, ziel))
+					p = ziel
+				end
+			end
+			local an = t < bis
+			for _, x in z do x.teil.Transparency = if an then 0 else 1 end
+			if licht and n == 1 then licht.Brightness = if an then 2.6 else 0.7 end
+		end)
+	end
+end
+-- Teil, das im Wind wippt (Blätter, Mähne, Kirsche …): dreht sich um seinen Fußpunkt
+local function wippen(w: Bauer, an: string, form: string, g: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material?, weit: number?, tempo: number?)
+	local z = w.z(an, form, g, cf, farbe, mat)
+	local nr = w.anzahl
+	w.immer(function(t, v)
+		local a = (weit or 0.14) * (1 + math.min(1, v * 0.06))
+		w.stell(z, cf * W(sin(t * (tempo or 2.4) + nr * 0.8) * a, 0, cos(t * (tempo or 2.4) * 0.8 + nr * 1.3) * a))
+	end)
+end
+local function zuf(i: number): number return (sin(i * 12.9898) * 43758.5453) % 1 end
+
+-- ---------- Die Skins ----------
+local BAU: { [string]: (Bauer) -> () } = {}
+BAU["Bonbon"] = function(w: Bauer)
+	lauf(w, flecken(w, 12, "e", V(0.15, 0.6, 0.08), PINK, nil, function() return 0.7 end), PINK, C(255, 210, 235), 5)
+	kreisen(w, "Bauch", { { "e", V(0.34, 0.26, 0.26), PINK }, { "e", V(0.34, 0.26, 0.26), C(120, 220, 255) }, { "e", V(0.34, 0.26, 0.26), GELB } }, 1.5, 0.1, 1.4, W(0.3, 0, 0.1), 3)
+end
+BAU["Erdbeere"] = function(w: Bauer)
+	flecken(w, 16, "e", V(0.09, 0.16, 0.06), C(255, 232, 130), nil, nil, V(0.13, 0.08, 0))
+	flecken(w, 6, "e", V(0.09, 0.16, 0.06), C(255, 232, 130), nil, nil, V(-0.12, -0.1, 0))
+	if not w.hut then
+		for i = 1, 5 do wippen(w, "Kuppel", "e", V(0.3, 0.09, 0.66), CF(0, 0.66, 0) * W(0, i * 2 * PI / 5, 0) * CF(0, 0, -0.3) * W(-0.45, 0, 0), C(60, 170, 70)) end
+	end
+end
+BAU["Panda"] = function(w: Bauer)
+	ohren(w, "k", V(0.48, 0.48, 0.48), SCHWARZ, nil, 0.46, 0.56)
+	for _, s in { -1, 1 } do
+		w.b("Kuppel", "e", V(0.42, 0.5, 0.1), CF(0.25 * s, 0.05, -0.66) * W(0, 0, 0.5 * s), C(34, 34, 42))
+		w.b(if s < 0 then "PanzerL" else "PanzerR", "e", V(0.6, 0.72, 0.88), CF(), SCHWARZ)
+		w.b(if s < 0 then "SchenkelL" else "SchenkelR", "q", V(0.44, 0.46, 0.28), CF(), SCHWARZ)
+	end
+	-- ein Bambuszweig auf dem Rücken
+	for i = 0, 2 do w.b("Bauch", "z", V(0.5, 0.18, 0.18), CF(-0.3 + 0.3 * i, -0.2 + 0.42 * i, 0.66) * W(0, 0, 0.95), if i == 1 then C(110, 190, 80) else C(90, 170, 66)) end
+	for i = 1, 3 do wippen(w, "Bauch", "e", V(0.5, 0.05, 0.18), CF(0.5 + 0.1 * i, 0.7 - 0.12 * i, 0.68) * W(0, 0, 0.5 * i - 1), C(130, 220, 90), nil, 0.3) end
+end
+BAU["Kätzchen"] = function(w: Bauer)
+	ohren(w, "w", V(0.2, 0.46, 0.4), C(228, 122, 30), C(255, 170, 170), 0.4, 0.68)
+	schwanz(w, 5, 0.24, { C(228, 122, 30), C(255, 180, 90) }, WEISS)
+	for _, s in { -1, 1 } do for i = 0, 1 do w.b("Kuppel", "q", V(0.5, 0.03, 0.03), CF(0.5 * s, -0.24 - 0.1 * i, -0.6) * W(0, 0.3 * s, (0.1 - 0.24 * i) * s), WEISS) end end
+	w.b("Kuppel", "e", V(0.14, 0.1, 0.1), CF(0, -0.2, -0.7), PINK)
+	flecken(w, 8, "e", V(0.5, 0.09, 0.05), C(170, 78, 14), nil, function(i) return if i % 2 == 0 then 0.3 else -0.3 end)
+end
+BAU["Marienkäfer"] = function(w: Bauer)
+	flecken(w, 15, "e", V(0.24, 0.24, 0.06), SCHWARZ)
+	-- Deckflügel, die sich ab und zu öffnen; darunter schwirren die durchsichtigen
+	for _, s in { -1, 1 } do
+		local d = w.z("Bauch", "e", V(0.66, 1.3, 0.34), CF(), ROT)
+		local p = w.z("Bauch", "e", V(0.16, 0.16, 0.36), CF(), SCHWARZ)
+		local f = w.z("Bauch", "e", V(0.5, 1.2, 0.05), CF(), WEISS, M.Glass, 0.5)
+		w.immer(function(t, v)
+			local auf = math.clamp(sin(t * 0.8) * 3 - 1.6 + v * 0.05, 0, 1)
+			local lage = CF(0.12 * s, 0.6, 0.72) * W(-0.25 - auf * 0.5, 0, 0.16 * s + auf * 0.9 * s) * CF(0.2 * s, -0.55, 0.12)
+			w.stell(d, lage)
+			w.stell(p, lage * CF(0.05 * s, 0.1, 0.02))
+			w.stell(f, CF(0.1 * s, 0.6, 0.66) * W(-0.2, 0, (0.2 + auf * (1.1 + sin(t * 40) * 0.2)) * s) * CF(0.16 * s, -0.5, 0.05))
+		end)
+	end
+end
+BAU["Eiscreme"] = function(w: Bauer)
+	local mint, erd = C(150, 245, 212), C(255, 150, 190)
+	for _, e in { { "PanzerL", mint }, { "PanzerR", erd } } do w.b(e[1] :: string, "k", V(0.7, 0.7, 0.7), CF(0, 0.16, 0), e[2] :: Color3) end
+	if not w.hut then
+		w.b("Kuppel", "k", V(1.06, 1.06, 1.06), CF(0, 0.44, 0.04), mint)
+		local kirsche = w.z("Kuppel", "k", V(0.34, 0.34, 0.34), CF(), ROT)
+		w.immer(function(t, v) w.stell(kirsche, CF(sin(t * 1.7) * 0.06, 1.06 + abs(sin(t * (2.4 + v * 0.2))) * 0.12, 0.04)) end)
+	end
+	for i = 1, 14 do
+		local a, h = i * 2.4, 0.2 + zuf(i) * 0.26
+		w.b(if i % 3 == 0 and not w.hut then "Kuppel" elseif i % 2 == 0 then "PanzerL" else "PanzerR", "q", V(0.05, 0.17, 0.05), CF(cos(a) * 0.3, h + (if i % 3 == 0 and not w.hut then 0.56 else 0), sin(a) * 0.3) * W(a, a, 1), wert({ PINK, GELB, CYAN, WEISS, LILA }, i))
+	end
+end
+BAU["Regenbogen"] = function(w: Bauer)
+	regenbogen(w, 0.12, 0.62, 1)
+	fluegel(w, 5, 1.3, { ROT, ORANGE, GELB, GRUEN, BLAU }, M.Neon, 1.6, 0.25)
+	w.teilchen("funke", WEISS, nil, 5)
+	w.schweif(C(255, 90, 90), C(90, 140, 255))
+end
+BAU["Wolken"] = function(w: Bauer)
+	wattebausch(w, { WEISS, WEISS, C(226, 240, 255) })
+	kreisen(w, "Kuppel", { { "k", V(0.4, 0.4, 0.4), GELB, M.Neon }, { "e", V(0.6, 0.34, 0.4), WEISS } }, 1.15, 0.5, 0.7, W(0.15, 0, 0.1))
+	w.teilchen("quadrat", EIS, nil, 4, { fall = true })
+end
+BAU["Galaxie"] = function(w: Bauer)
+	local l = flecken(w, 14, "k", V(0.09, 0.09, 0.09), { WEISS, EIS, C(255, 200, 255) }, M.Neon, nil, V(0.1, 0.1, 0))
+	pulsen(w, l, WEISS, C(90, 60, 190), 3, 2.3)
+	kreisen(w, "Bauch", { { "k", V(0.34, 0.34, 0.34), C(255, 150, 70) }, { "k", V(0.22, 0.22, 0.22), C(90, 190, 255) }, { "k", V(0.28, 0.28, 0.28), C(200, 110, 255) } }, 1.6, 0.1, 0.9, W(0.35, 0, 0.2))
+	ring(w, "Bauch", 10, 1.25, 0.05, 0.1, 0.5, { LILA, C(90, 60, 220) }, W(0.35, 0, 0.2))
+	w.teilchen("funke", C(200, 150, 255), C(90, 120, 255), 6)
+	w.schweif(LILA, BLAU)
+end
+BAU["Neon"] = function(w: Bauer)
+	local l = {}
+	for _, e in { { "BrustL", V(0.6, 0.05, 0.05), V(0, -0.22, -0.1) }, { "BrustR", V(0.6, 0.05, 0.05), V(0, -0.22, -0.1) }, { "BrustL", V(0.05, 0.46, 0.05), V(-0.28, 0, -0.1) }, { "BrustR", V(0.05, 0.46, 0.05), V(0.28, 0, -0.1) },
+		{ "SchienbeinL", V(0.6, 0.06, 0.06), V(0, 0.16, 0.12) }, { "SchienbeinR", V(0.6, 0.06, 0.06), V(0, -0.16, 0.12) }, { "ArmschieneL", V(0.06, 0.06, 0.5), V(-0.13, 0.06, 0) }, { "ArmschieneR", V(0.06, 0.06, 0.5), V(0.13, 0.06, 0) },
+		{ "SchieneL", V(0.05, 0.42, 0.05), V(0.12, 0, -0.09) }, { "SchieneR", V(0.05, 0.42, 0.05), V(-0.12, 0, -0.09) }, { "Tornisterdeckel", V(0.6, 0.05, 0.05), V(0, 0.22, 0.05) }, { "Tornisterdeckel", V(0.6, 0.05, 0.05), V(0, -0.22, 0.05) }, { "Stirn", V(0.84, 0.05, 0.05), V(0, 0, -0.18) } } do
+		table.insert(l, w.b(e[1] :: string, "q", e[2] :: Vector3, CF(e[3] :: Vector3), CYAN, M.Neon))
+	end
+	for _, s in { -1, 1 } do table.insert(l, w.b(if s < 0 then "PanzerL" else "PanzerR", "z", V(0.05, 0.78, 0.94), CF(0.1 * s, 0, 0) * W(0, 0, 0.5 * s), CYAN, M.Neon)) end
+	pulsen(w, l, CYAN, C(255, 40, 200), 2.6, 0.45)
+	w.leuchten(CYAN)
+	w.schweif(CYAN, C(255, 40, 200))
+end
+BAU["Lava"] = function(w: Bauer)
+	pulsen(w, flecken(w, 12, "q", V(0.07, 0.44, 0.05), ORANGE, M.Neon, function(i) return zuf(i) * 3 end), C(255, 70, 10), C(255, 210, 60), 2.2, 0.8)
+	for _, s in { -1, 1 } do for i = 1, 2 do w.b(if s < 0 then "PanzerL" else "PanzerR", "q", V(0.4, 0.34, 0.4), CF(0.1 * s, 0.24 + i * 0.05, -0.36 + i * 0.24) * W(i, i * 2, 0.4), C(56, 40, 36), M.Basalt) end end
+	w.teilchen("feuer", ORANGE, C(120, 20, 0), 7)
+	w.leuchten(ORANGE)
+end
+BAU["Gold"] = function(w: Bauer)
+	kreisen(w, "Bauch", { { "z", V(0.09, 0.4, 0.4), GOLD, M.Foil }, { "z", V(0.09, 0.4, 0.4), GOLD, M.Foil }, { "z", V(0.09, 0.4, 0.4), GOLD, M.Foil }, { "z", V(0.09, 0.4, 0.4), GOLD, M.Foil } }, 1.5, 0, 1.2, W(0.25, 0, 0), 4)
+	flecken(w, 6, "q", V(0.16, 0.16, 0.08), C(255, 250, 210), M.Neon, function() return PI / 4 end)
+	w.teilchen("funke", C(255, 236, 150), nil, 8)
+end
+BAU["Chrom"] = function(w: Bauer)
+	-- Lichtring fährt am Körper auf und ab
+	local z: { { any } } = {}
+	for i = 1, 10 do table.insert(z, { w.z("Bauch", "q", V(0.62, 0.05, 0.05), CF(), EIS, M.Neon), i * 2 * PI / 10 }) end
+	w.immer(function(t)
+		local h = -0.6 + sin(t * 1.4) * 1.3
+		for _, e in z do w.stell(e[1], CF(0, h, 0) * W(0, (e[2] :: number) + t * 0.6, 0) * CF(0, 0, -0.96)) end
+	end)
+	flecken(w, 8, "q", V(0.4, 0.04, 0.05), WEISS, M.Neon, function() return 0.5 end)
+end
+BAU["Tarnfleck"] = function(w: Bauer)
+	flecken(w, 16, "e", V(0.42, 0.26, 0.05), { C(66, 82, 38), C(150, 138, 84), C(46, 54, 30) }, M.Fabric, function(i) return zuf(i) * 3 end)
+	for i = 1, 8 do wippen(w, if i % 2 == 0 then "PanzerL" else "PanzerR", "e", V(0.4, 0.06, 0.16), CF(0, 0.32, 0) * W(0, i * 0.9, 0.5) * CF(0.2, 0, 0), wert({ C(90, 130, 50), C(120, 150, 60) }, floor(i / 2)), M.LeafyGrass) end
+end
+BAU["Zebra"] = function(w: Bauer)
+	flecken(w, 17, "e", V(0.62, 0.1, 0.05), WEISS, nil, function(i) return if i % 2 == 0 then 0.45 else -0.45 end)
+	flecken(w, 7, "e", V(0.5, 0.09, 0.05), WEISS, nil, function(i) return if i % 2 == 0 then 0.45 else -0.45 end, V(0, 0.17, 0))
+	if not w.hut then for i = 0, 5 do wippen(w, "Kuppel", "q", V(0.14, 0.34, 0.2), CF(0, 0.8, 0) * W(-0.7 + i * 0.32, 0, 0) * CF(0, 0, 0) * CF(0, 0.02 - i * i * 0.028, -0.1 + i * 0.12), if i % 2 == 0 then WEISS else SCHWARZ, M.Fabric) end end
+end
+BAU["Wassermelone"] = function(w: Bauer)
+	flecken(w, 14, "e", V(0.12, 0.56, 0.05), C(22, 88, 40), nil, function(i) return zuf(i) * 0.7 - 0.35 end, nil, 2)
+	for _, n in { "BrustL", "BrustR" } do
+		w.b(n, "q", V(0.6, 0.48, 0.05), CF(0, 0, -0.09), C(240, 70, 84))
+		for i = 0, 2 do w.b(n, "e", V(0.07, 0.12, 0.04), CF(-0.17 + 0.17 * i, 0.09 - 0.18 * (i % 2), -0.12), SCHWARZ) end
+	end
+	-- Melonenkerne kreisen wie kleine Geschosse, oben wippt ein Blatt
+	kreisen(w, "Bauch", { { "e", V(0.12, 0.12, 0.24), SCHWARZ }, { "e", V(0.12, 0.12, 0.24), WEISS }, { "e", V(0.12, 0.12, 0.24), SCHWARZ }, { "e", V(0.3, 0.3, 0.3), C(240, 70, 84) } }, 1.45, 0.2, 1.6, W(0.3, 0, 0.1))
+	if not w.hut then for i = 0, 1 do wippen(w, "Kuppel", "e", V(0.2, 0.07, 0.6), CF(0, 0.74, 0) * W(0, i * 2.4, 0) * CF(0, 0, -0.24) * W(0.4, 0, 0), C(60, 170, 70), nil, 0.25) end end
+end
+BAU["Feuer"] = function(w: Bauer)
+	flammen(w, { C(255, 70, 10), ORANGE, C(255, 220, 90) }, 0.72)
+	pulsen(w, flecken(w, 10, "e", V(0.16, 0.46, 0.05), ORANGE, M.Neon, function(i) return zuf(i) - 0.5 end), C(255, 60, 0), GELB, 5, 1.4)
+	w.teilchen("feuer", C(255, 160, 40), C(200, 30, 0), 12)
+	w.leuchten(ORANGE)
+	w.schweif(GELB, C(255, 40, 0))
+end
+BAU["Matrix"] = function(w: Bauer)
+	-- grüne Zeichen fallen an den Platten herunter
+	local gruen = C(40, 255, 100)
+	local l: { { any } } = {}
+	for i = 1, 16 do
+		local an, cf = platzCF(floor((i - 1) / 2) + 1)
+		local z = w.z(an, "q", V(0.07, 0.13, 0.04), CF(), gruen, M.Neon)
+		if z then table.insert(l, { z, cf, i }) end
+	end
+	w.immer(function(t)
+		for _, e in l do
+			local i = e[3] :: number
+			local k = (t * (0.7 + zuf(i) * 0.6) + zuf(i * 3)) % 1
+			w.stell(e[1], (e[2] :: CFrame) * CF(if i % 2 == 0 then 0.13 else -0.13, 0.2 - k * 0.42, 0))
+			local teil = (e[1] :: any).teil
+			teil.Transparency = if k > 0.85 then 0.7 else 0
+			teil.Color = if k < 0.2 then C(210, 255, 220) else gruen:Lerp(C(0, 90, 30), k)
+		end
+	end)
+	kreisen(w, "Kuppel", { { "q", V(0.12, 0.18, 0.04), gruen, M.Neon }, { "q", V(0.12, 0.18, 0.04), gruen, M.Neon }, { "q", V(0.12, 0.18, 0.04), gruen, M.Neon }, { "q", V(0.12, 0.18, 0.04), gruen, M.Neon } }, 1, 0.5, -0.9)
+	w.leuchten(gruen)
+end
+BAU["Diamant"] = function(w: Bauer)
+	kristalle(w, C(210, 245, 255), C(120, 230, 255))
+	kreisen(w, "Bauch", { { "q", V(0.2, 0.34, 0.2), WEISS, M.Neon }, { "q", V(0.2, 0.34, 0.2), CYAN, M.Neon }, { "q", V(0.2, 0.34, 0.2), WEISS, M.Neon } }, 1.5, 0.3, 1, W(0.2, 0, 0.2), 2)
+	w.teilchen("funke", WEISS, C(150, 230, 255), 9)
+end
+BAU["Kupfer"] = function(w: Bauer)
+	-- drehende Zahnräder auf dem Rücken und an der Schulter, Dampf
+	for n, e in { { "Bauch", CF(-0.24, 0.3, 1.02), 0.34, 1 }, { "Bauch", CF(0.3, -0.06, 1.04), 0.24, -1.42 }, { "PanzerL", CF(-0.33, 0.06, 0) * W(0, PI / 2, 0), 0.24, 1 }, { "PanzerR", CF(0.33, 0.06, 0) * W(0, PI / 2, 0), 0.24, -1 } } do
+		local z = {}
+		for i = 1, 3 do table.insert(z, w.z(e[1] :: string, "q", V((e[3] :: number) * 2.3, 0.12, 0.08), CF(), if n % 2 == 0 then C(214, 160, 70) else C(240, 166, 106), M.Metal)) end
+		w.b(e[1] :: string, "z", V(0.12, (e[3] :: number) * 1.7, (e[3] :: number) * 1.7), (e[2] :: CFrame) * W(0, PI / 2, 0), C(150, 84, 44), M.Metal)
+		w.immer(function(t) for i, x in z do w.stell(x, (e[2] :: CFrame) * W(0, 0, t * 1.6 * (e[4] :: number) + i * PI / 3)) end end)
+	end
+	flecken(w, 8, "k", V(0.12, 0.12, 0.12), C(242, 190, 120), M.Metal, nil, V(0.2, 0.15, 0))
+	w.teilchen("rauch", C(220, 230, 230), nil, 4)
+end
+BAU["Polarlicht"] = function(w: Bauer)
+	-- wehende Lichtschleier hinter dem Rücken
+	local z = {}
+	for b = 0, 2 do for i = 1, 5 do table.insert(z, { w.z("Bauch", "q", V(0.44, 1.5 - b * 0.25, 0.04), CF(), CYAN, M.Neon, 0.45), b, i }) end end
+	w.immer(function(t)
+		for _, e in z do
+			local b, i = e[2] :: number, e[3] :: number
+			local x = (i - 3) * 0.42
+			local y = sin(t * 1.3 + i * 0.8 + b * 2) * 0.18
+			w.stell(e[1], CF(x, 0.65 + b * 0.2 + y, 1.1 + b * 0.16 + sin(t * 1.7 + i + b) * 0.12) * W(0, cos(t * 1.7 + i + b) * 0.4, 0))
+			if e[1] then (e[1] :: any).teil.Color = Color3.fromHSV(0.38 + 0.2 * (0.5 + 0.5 * sin(t * 0.7 + i * 0.5 + b)) + b * 0.06, 0.75, 1) end
+		end
+	end)
+	w.teilchen("funke", C(130, 255, 210), C(150, 110, 255), 6)
+	w.leuchten(C(80, 255, 190))
+end
+BAU["Pixel"] = function(w: Bauer)
+	local f = { C(255, 90, 78), C(110, 226, 110), C(80, 160, 255), GELB, WEISS }
+	local l = flecken(w, 14, "q", V(0.2, 0.2, 0.08), f, nil, nil, V(0.1, 0.1, 0))
+	w.immer(function(t) for i, p in l do p.Color = f[(floor(t * 2.5) + i * 3) % 5 + 1] end end)
+	local z = {}
+	for i = 1, 8 do table.insert(z, w.z("Bauch", "q", V(0.2, 0.2, 0.2), CF(), f[i % 5 + 1], M.Neon)) end
+	w.immer(function(t)
+		local k = floor(t * 6) / 6 -- ruckt wie ein altes Videospiel
+		for i, x in z do w.stell(x, W(0, i * PI / 4 + k, 0) * CF(0, -0.4 + floor(3 * sin(k * 2 + i)) * 0.2, -1.4)) end
+	end)
+end
+BAU["Schokolade"] = function(w: Bauer)
+	local kara = C(238, 168, 70)
+	for i = 1, 8 do w.b("Bauch", "e", V(0.24, 0.34 + zuf(i) * 0.4, 0.2), W(0, i * PI / 4, 0) * CF(0, 0.46 - zuf(i) * 0.15, -0.5), kara) end
+	if not w.hut then
+		w.b("Kuppel", "e", V(1.12, 0.5, 1.12), CF(0, 0.44, 0), kara)
+		for i = 1, 5 do w.b("Kuppel", "e", V(0.2, 0.5, 0.2), W(0, i * 2 * PI / 5 + 0.6, 0) * CF(0, 0.26, -0.5), kara) end
+	end
+	flecken(w, 6, "e", V(0.2, 0.14, 0.12), C(250, 226, 180), nil, function(i) return i end, nil, 2)
+	-- Karamell tropft langsam an den Schultern herunter
+	for n, an in { "PanzerL", "PanzerR", "SchieneL", "SchieneR" } do
+		local z = w.z(an, "e", V(0.14, 0.24, 0.14), CF(), kara)
+		w.immer(function(t)
+			local k = (t * 0.35 + n * 0.27) % 1
+			w.stell(z, CF(0, 0.3 - k * k * 0.75, if n > 2 then -0.1 else -0.36))
+			if z then z.teil.Transparency = max(0, k * 5 - 4) end
+		end)
+	end
+end
+BAU["Ozean"] = function(w: Bauer)
+	-- Wellen laufen um den Körper, eine Flosse, Blasen
+	local z = {}
+	for b = 0, 1 do for i = 1, 8 do table.insert(z, { w.z("Bauch", "e", V(0.7, 0.16, 0.14), CF(), if b == 0 then C(90, 216, 255) else WEISS, if b == 0 then M.Neon else M.SmoothPlastic, 0.15), i * PI / 4 + b * 0.4, b }) end end
+	w.immer(function(t)
+		for _, e in z do
+			local a, b = e[2] :: number, e[3] :: number
+			w.stell(e[1], W(0, a + t * (0.5 + b * 0.3), 0) * CF(0, -0.2 + b * 0.12 + sin(a * 3 + t * 3) * 0.12, -0.98 - b * 0.1))
+		end
+	end)
+	w.b("Tornisterdeckel", "w", V(0.1, 0.9, 0.7), CF(0, 0.3, 0.36), C(30, 110, 220))
+	w.teilchen("funke", C(190, 240, 255), CYAN, 6)
+end
+BAU["Magmariss"] = function(w: Bauer)
+	local l = {}
+	for _, p in flecken(w, 12, "q", V(0.07, 0.3, 0.05), ORANGE, M.Neon, function(i) return 0.6 + zuf(i) end, V(0, 0.08, 0)) do table.insert(l, p) end
+	for _, p in flecken(w, 12, "q", V(0.06, 0.28, 0.05), ORANGE, M.Neon, function(i) return -0.7 - zuf(i) end, V(0.05, -0.1, 0)) do table.insert(l, p) end
+	lauf(w, l, C(110, 24, 6), C(255, 170, 40), 7)
+	w.teilchen("feuer", C(255, 110, 20), C(80, 10, 0), 4)
+	w.leuchten(C(255, 90, 20))
+end
+BAU["Zuckerwatte"] = function(w: Bauer)
+	wattebausch(w, { C(255, 176, 220), C(170, 220, 255) })
+	if not w.hut then for i, e in { V(0, 0.72, 0), V(0.26, 0.56, 0.1), V(-0.26, 0.56, 0.1), V(0, 0.94, 0.02) } do w.b("Kuppel", "k", V(1, 1, 1) * (0.62 - (if i == 4 then 0.24 else 0)), CF(e), if i % 2 == 0 then C(170, 220, 255) else C(255, 176, 220)) end end
+	w.teilchen("funke", C(255, 190, 235), C(180, 220, 255), 6)
+end
+BAU["Gewitter"] = function(w: Bauer)
+	wattebausch(w, { C(74, 70, 104), C(96, 92, 130), C(54, 50, 80) })
+	local licht = w.leuchten(C(170, 190, 255))
+	blitze(w, { { "Bauch", V(-1.2, 0.5, 0), V(-0.9, -1.4, -0.3) }, { "Bauch", V(1.2, 0.5, 0), V(1, -1.3, 0.3) }, { "Kuppel", V(-0.7, 0.4, 0.3), V(0.7, 0.5, 0.3) } }, C(220, 230, 255), licht)
+end
+BAU["Kaktus"] = function(w: Bauer)
+	flecken(w, 17, "q", V(0.05, 0.05, 0.34), C(240, 236, 200), nil, nil, V(0.08, 0.06, -0.12))
+	if not w.hut then
+		for i = 1, 6 do
+			-- die Blüte öffnet und schließt sich
+			local z = w.z("Kuppel", "e", V(0.26, 0.09, 0.42), CF(), PINK)
+			w.immer(function(t) w.stell(z, CF(0, 0.72, 0) * W(0, i * PI / 3, 0) * W(0.6 + sin(t * 1.3) * 0.55, 0, 0) * CF(0, 0, -0.22)) end)
+		end
+		w.b("Kuppel", "k", V(0.2, 0.2, 0.2), CF(0, 0.8, 0), GELB, M.Neon)
+	end
+end
+BAU["Honigwabe"] = function(w: Bauer)
+	pulsen(w, flecken(w, 16, "z", V(0.05, 0.26, 0.26), GELB, M.Neon, nil, nil), C(255, 170, 20), C(255, 226, 110), 2, 0.7)
+	-- drei Bienen schwirren um den Roboter
+	for n = 1, 3 do
+		local k = w.z("Bauch", "e", V(0.2, 0.2, 0.32), CF(), C(255, 200, 30))
+		local st = w.z("Bauch", "e", V(0.21, 0.21, 0.09), CF(), SCHWARZ)
+		local f = w.z("Bauch", "e", V(0.5, 0.03, 0.16), CF(), WEISS, M.Glass, 0.35)
+		w.immer(function(t)
+			local a = t * (1.7 + n * 0.2) + n * 2.1
+			local cf = W(0, a, 0) * CF(0, 0.4 + sin(t * 3 + n * 2) * 0.4, -1.35 - 0.15 * sin(t * 2.2 + n)) * W(0, PI / 2, sin(t * 5 + n) * 0.3)
+			w.stell(k, cf)
+			w.stell(st, cf * CF(0, 0, 0.03))
+			w.stell(f, cf * CF(0, 0.12, 0) * W(0, 0, sin(t * 50) * 0.5))
+		end)
+	end
+end
+BAU["Schachbrett"] = function(w: Bauer)
+	for _, v in { V(-0.13, 0.11, 0), V(0.13, -0.11, 0) } do flecken(w, 11, "q", V(0.24, 0.2, 0.05), SCHWARZ, M.Marble, nil, v) end
+	krone(w, C(250, 226, 160), C(255, 214, 120))
+end
+BAU["Tiger"] = function(w: Bauer)
+	flecken(w, 17, "e", V(0.56, 0.11, 0.05), C(255, 138, 26), nil, function(i) return if i % 2 == 0 then 0.35 else -0.35 end)
+	ohren(w, "k", V(0.4, 0.4, 0.26), C(255, 138, 26), WEISS, 0.44, 0.58)
+	schwanz(w, 5, 0.22, { C(255, 138, 26), SCHWARZ })
+end
+BAU["Sternbild"] = function(w: Bauer)
+	-- Sterne mit Linien dazwischen; einer nach dem anderen leuchtet auf
+	flecken(w, 9, "q", V(0.025, 0.46, 0.04), C(120, 150, 230), M.Neon, function(i) return 0.8 + zuf(i) end)
+	lauf(w, flecken(w, 12, "q", V(0.13, 0.13, 0.07), WEISS, M.Neon, function() return PI / 4 end, V(0.14, 0.12, 0)), C(110, 130, 220), WEISS, 3)
+	kreisen(w, "Kuppel", { { "q", V(0.2, 0.2, 0.06), GELB, M.Neon }, { "q", V(0.14, 0.14, 0.06), WEISS, M.Neon }, { "q", V(0.14, 0.14, 0.06), WEISS, M.Neon } }, 1.05, 0.35, 0.9, W(0.3, 0, 0.2), 2)
+	w.teilchen("funke", C(210, 225, 255), nil, 5)
+end
+BAU["Holzkiste"] = function(w: Bauer)
+	local eisen = C(86, 90, 104)
+	for _, n in { "BrustL", "BrustR", "Tornisterdeckel" } do
+		local z = if n == "Tornisterdeckel" then 0.06 else -0.1
+		for _, x in { -0.27, 0.27 } do for _, y in { -0.2, 0.2 } do w.b(n, "q", V(0.13, 0.13, 0.06), CF(x, y, z), eisen, M.Metal) end end
+		w.b(n, "q", V(0.6, 0.1, 0.04), CF(0, 0, z) * W(0, 0, 0.6), C(110, 66, 28), M.Wood)
+	end
+	for _, n in { "PanzerL", "PanzerR" } do w.b(n, "e", V(0.62, 0.12, 0.9), CF(0, 0.02, 0), eisen, M.Metal) end
+	if not w.hut then
+		-- offener Kistendeckel auf dem Kopf, klappt ab und zu auf; innen leuchtet es
+		w.b("Kuppel", "q", V(0.7, 0.1, 0.7), CF(0, 0.66, 0), GELB, M.Neon)
+		local d = w.z("Kuppel", "q", V(0.86, 0.16, 0.86), CF(), C(150, 92, 42), M.WoodPlanks)
+		w.immer(function(t) w.stell(d, CF(0, 0.72, 0.4) * W(max(0, sin(t * 1.1)) * 0.7, 0, 0) * CF(0, 0.04, -0.4)) end)
+	end
+end
+BAU["Graffiti"] = function(w: Bauer)
+	local f = { C(255, 60, 122), C(60, 236, 255), C(255, 226, 60), C(120, 255, 90), C(180, 90, 255) }
+	local l = flecken(w, 16, "e", V(0.4, 0.24, 0.05), f, M.Neon, function(i) return zuf(i) * 3 end)
+	flecken(w, 8, "e", V(0.05, 0.3, 0.05), f, M.Neon, nil, V(0.08, -0.16, 0))
+	w.immer(function(t) for i, p in l do p.Color = (f[(floor(t * 0.6) + i) % 5 + 1]):Lerp(f[(floor(t * 0.6) + i + 1) % 5 + 1], math.clamp((t * 0.6 % 1) * 3 - 2, 0, 1)) end end)
+	w.teilchen("rauch", PINK, CYAN, 4)
+end
+BAU["Geburtstagstorte"] = function(w: Bauer)
+	local kf = { PINK, CYAN, GELB }
+	local fl = {}
+	local function kerze(an: string, x: number, y: number, z: number, i: number)
+		w.b(an, "z", V(0.42, 0.12, 0.12), CF(x, y, z) * W(0, 0, PI / 2), kf[i % 3 + 1])
+		local f = w.z(an, "e", V(0.13, 0.24, 0.13), CF(), C(255, 190, 60), M.Neon)
+		if f then table.insert(fl, { f, CF(x, y + 0.33, z) }) end
+	end
+	if not w.hut then
+		w.b("Kuppel", "z", V(0.3, 1.1, 1.1), CF(0, 0.56, 0) * W(0, 0, PI / 2), WEISS)
+		for i = 1, 3 do kerze("Kuppel", cos(i * 2.1) * 0.3, 0.88, sin(i * 2.1) * 0.3, i) end
+	end
+	kerze("PanzerL", -0.05, 0.52, 0, 1)
+	kerze("PanzerR", 0.05, 0.52, 0, 2)
+	w.immer(function(t) for i, e in fl do w.stell(e[1], (e[2] :: CFrame) * W(sin(t * 9 + i) * 0.2, 0, sin(t * 11 + i * 2) * 0.2) * CF(0, sin(t * 17 + i) * 0.02, 0)) end end)
+	flecken(w, 14, "q", V(0.05, 0.18, 0.05), { PINK, CYAN, GELB, LILA, GRUEN }, nil, function(i) return zuf(i) * 3 end)
+	w.teilchen("quadrat", PINK, CYAN, 5, { fall = true })
+end
+BAU["Schaltkreis"] = function(w: Bauer)
+	local l = {}
+	for _, v in { { V(0.05, 0.4, 0.04), V(-0.12, 0, 0) }, { V(0.24, 0.05, 0.04), V(0, -0.16, 0) } } do
+		for _, p in flecken(w, 11, "q", v[1], GRUEN, M.Neon, nil, v[2]) do table.insert(l, p) end
+	end
+	lauf(w, l, C(20, 90, 50), C(150, 255, 180), 9)
+	w.b("Tornisterdeckel", "q", V(0.36, 0.36, 0.08), CF(0, 0, 0.07), C(24, 28, 34))
+	kreisen(w, "Bauch", { { "q", V(0.1, 0.1, 0.1), GRUEN, M.Neon }, { "q", V(0.1, 0.1, 0.1), GELB, M.Neon } }, 1.2, 0.4, 2.6, W(0.5, 0, 0))
+end
+BAU["Lavalampe"] = function(w: Bauer)
+	-- Glasröhren auf den Schultern und am Rücken, darin steigen Blasen
+	local f = { C(255, 120, 40), C(255, 70, 160), C(255, 200, 60) }
+	for n, e in { { "Bauch", V(-0.34, 0.4, 1.06), 1.3, 0.42 }, { "Bauch", V(0.34, 0.4, 1.06), 1.3, 0.42 }, { "PanzerL", V(0, 0.62, 0), 0.8, 0.36 }, { "PanzerR", V(0, 0.62, 0), 0.8, 0.36 } } do
+		local lang, d = e[3] :: number, e[4] :: number
+		w.b(e[1] :: string, "z", V(lang, d, d), CF(e[2] :: Vector3) * W(0, 0, PI / 2), C(210, 180, 255), M.Glass, 0.6)
+		for i = 1, 3 do
+			local g = d * (0.75 - i * 0.12)
+			local z = w.z(e[1] :: string, "k", V(g, g, g), CF(), f[i], M.Neon)
+			w.immer(function(t) w.stell(z, CF(e[2] :: Vector3) * CF(0, sin(t * (0.5 + i * 0.17) + i * 2 + n) * lang * 0.38, 0)) end)
+		end
+	end
+	w.leuchten(C(255, 110, 90))
+end
+BAU["Holo-Glitzer"] = function(w: Bauer)
+	regenbogen(w, 0.2, 0.32, 1)
+	w.b("Bauch", "e", V(1.86, 1.5, 1.36), CF(), C(220, 190, 255), M.ForceField, 0.2)
+	kreisen(w, "Bauch", { { "q", V(0.3, 0.3, 0.03), WEISS, M.Glass, 0.2 }, { "q", V(0.24, 0.24, 0.03), PINK, M.Neon }, { "q", V(0.3, 0.3, 0.03), CYAN, M.Glass, 0.2 }, { "q", V(0.24, 0.24, 0.03), LILA, M.Neon } }, 1.45, 0.2, 0.8, W(0.2, 0, 0.3), 2)
+	w.teilchen("funke", C(255, 200, 255), C(190, 240, 255), 12)
+	w.schweif(C(255, 170, 240), C(160, 230, 255))
+end
+BAU["Plasmakern"] = function(w: Bauer)
+	local kern = w.z("Bauch", "k", V(0.62, 0.62, 0.62), CF(), WEISS, M.Neon)
+	w.b("Bauch", "k", V(0.92, 0.92, 0.92), CF(0, 0.1, 1.2), C(120, 90, 255), M.ForceField, 0.1)
+	w.immer(function(t)
+		w.stell(kern, CF(0, 0.1 + sin(t * 2) * 0.04, 1.2))
+		if kern then kern.teil.Color = C(140, 90, 255):Lerp(C(200, 250, 255), 0.5 + 0.5 * sin(t * 6)) end
+	end)
+	for i = 0, 2 do kreisen(w, "Bauch", { { "k", V(0.18, 0.18, 0.18), wert({ CYAN, LILA, PINK }, i + 1), M.Neon }, { "k", V(0.12, 0.12, 0.12), WEISS, M.Neon } }, 1.45, 0, 3 + i * 0.4, W(PI / 3 * (i - 1), 0, 0.5)) end
+	pulsen(w, flecken(w, 11, "q", V(0.06, 0.4, 0.05), CYAN, M.Neon, function(i) return zuf(i) * 2 end), C(90, 50, 220), CYAN, 6, 0.6)
+	w.teilchen("funke", CYAN, LILA, 8)
+	w.leuchten(C(130, 170, 255))
+end
+BAU["Drachenglut"] = function(w: Bauer)
+	fluegel(w, 4, 1.7, { C(150, 34, 12), C(255, 96, 20), C(120, 24, 10) }, nil, 2.2)
+	schwanz(w, 5, 0.3, C(190, 50, 14), C(255, 190, 60))
+	if not w.hut then for _, s in { -1, 1 } do for i = 0, 1 do w.b("Kuppel", "e", V(0.2 - i * 0.06, 0.5, 0.2 - i * 0.06), CF((0.42 + i * 0.12) * s, 0.62 + i * 0.36, 0.1 + i * 0.12) * W(0.4, 0, -0.35 * s), if i == 0 then C(60, 30, 24) else ORANGE, if i == 0 then nil else M.Neon) end end end
+	w.teilchen("feuer", ORANGE, C(140, 20, 0), 10)
+	w.leuchten(C(255, 110, 20))
+end
+BAU["Schwarzes Loch"] = function(w: Bauer)
+	local mitte = V(0, 0.5, 1.35)
+	w.b("Bauch", "k", V(0.8, 0.8, 0.8), CF(mitte), C(0, 0, 0))
+	for n, r in { 0.62, 0.86 } do
+		local z = {}
+		for i = 1, 9 do table.insert(z, w.z("Bauch", "q", V(r * 0.7, 0.04, 0.17), CF(), C(255, 150, 60), M.Neon)) end
+		w.immer(function(t)
+			for i, x in z do
+				local a = i * 2 * PI / 9 + t * (3.4 - n)
+				w.stell(x, CF(mitte) * W(0.5, 0, 0.35) * W(0, a, 0) * CF(0, 0, -r))
+				if x then x.teil.Color = C(120, 40, 220):Lerp(C(255, 190, 110), 0.5 + 0.5 * sin(a)) end
+			end
+		end)
+	end
+	kreisen(w, "Bauch", { { "q", V(0.16, 0.16, 0.16), C(80, 60, 110) }, { "q", V(0.12, 0.12, 0.12), C(110, 80, 150) }, { "q", V(0.14, 0.14, 0.14), LILA, M.Neon } }, 1.5, 0, -1.1, W(0.4, 0, 0), 3)
+	w.teilchen("funke", C(190, 100, 255), C(255, 150, 60), 9)
+	w.leuchten(LILA)
+	w.schweif(LILA, C(20, 0, 50))
+end
+BAU["Hochspannung"] = function(w: Bauer)
+	for _, s in { -1, 1 } do
+		local an = if s < 0 then "PanzerL" else "PanzerR"
+		for i = 0, 2 do w.b(an, "z", V(0.09, 0.46 - i * 0.07, 0.46 - i * 0.07), CF(0, 0.42 + i * 0.16, 0) * W(0, 0, PI / 2), C(220, 140, 70), M.Metal) end
+		w.b(an, "k", V(0.3, 0.3, 0.3), CF(0, 0.94, 0), C(150, 210, 255), M.Neon)
+	end
+	local licht = w.leuchten(C(110, 190, 255))
+	blitze(w, { { "Bauch", V(-1.2, 1.25, 0), V(1.2, 1.25, 0) }, { "Bauch", V(-1.2, 1.25, 0), V(-0.3, 1.5, 0.2) }, { "Bauch", V(1.2, 1.25, 0), V(0.3, 1.5, 0.2) }, { "Bauch", V(-1.1, 0, -0.5), V(0, 0.1, -0.75) } }, C(190, 230, 255), licht)
+	pulsen(w, flecken(w, 8, "q", V(0.07, 0.4, 0.05), CYAN, M.Neon, function(i) return if i % 2 == 0 then 0.5 else -0.5 end), C(30, 60, 160), C(150, 220, 255), 8, 0.9)
+	w.teilchen("funke", C(170, 220, 255), nil, 6)
+end
+BAU["Titan"] = function(w: Bauer)
+	for _, n in { "PanzerL", "PanzerR" } do
+		local s = if n == "PanzerL" then -1 else 1
+		for i = 0, 1 do w.b(n, "q", V(0.12, 0.5, 0.86 - i * 0.2), CF((0.24 + i * 0.13) * s, 0.02 - i * 0.12, 0) * W(0, 0, 0.3 * s), C(70, 78, 94), M.DiamondPlate) end
+		w.b(n, "q", V(0.5, 0.1, 0.2), CF(0, 0.38, 0), ROT, M.Neon)
+	end
+	for _, n in { "BrustL", "BrustR" } do w.b(n, "q", V(0.5, 0.36, 0.06), CF(0, 0, -0.11), C(50, 56, 70), M.DiamondPlate) end
+	-- rotes Suchlicht wandert über das Gesicht
+	local a = w.z("Kuppel", "q", V(0.26, 0.09, 0.06), CF(), ROT, M.Neon)
+	w.b("Kuppel", "q", V(0.96, 0.14, 0.06), CF(0, 0.06, -0.68), C(30, 6, 8))
+	w.immer(function(t) w.stell(a, CF(sin(t * 2.6) * 0.32, 0.06, -0.72)) end)
+	pulsen(w, flecken(w, 4, "q", V(0.3, 0.05, 0.05), ROT, M.Neon, nil, nil, 7), C(90, 10, 14), C(255, 70, 60), 3, 0.6)
+	w.teilchen("rauch", C(150, 154, 166), nil, 3)
+end
+BAU["Bronzeveteran"] = function(w: Bauer)
+	umhang(w, C(120, 60, 30), C(255, 190, 110))
+	krone(w, C(214, 142, 84), C(255, 170, 90))
+	for i, f in { ROT, GOLD, BLAU } do w.b("BrustL", "z", V(0.05, 0.15, 0.15), CF(-0.18 + (i - 1) * 0.18, -0.04, -0.12) * W(0, PI / 2, 0), f, M.Neon) end
+end
+BAU["Silberwache"] = function(w: Bauer)
+	umhang(w, C(40, 74, 170), C(200, 226, 255))
+	if not w.hut then for i = 0, 4 do w.b("Kuppel", "e", V(0.16, 0.6 - i * 0.05, 0.28), CF(0, 0.84 - i * i * 0.035, -0.24 + i * 0.2) * W(0.3 + i * 0.22, 0, 0), C(70, 120, 230)) end end
+	flecken(w, 7, "q", V(0.2, 0.2, 0.06), C(190, 220, 255), M.Neon, function() return PI / 4 end)
+	w.teilchen("funke", C(220, 236, 255), nil, 4)
+end
+BAU["Goldritter"] = function(w: Bauer)
+	umhang(w, C(150, 20, 30), GOLD)
+	ring(w, "Kuppel", 10, 0.6, 0.08, 1.05, 1, { GELB, C(255, 246, 200) })
+	flecken(w, 7, "q", V(0.18, 0.18, 0.06), C(255, 80, 70), M.Neon, function() return PI / 4 end)
+	w.teilchen("funke", C(255, 230, 140), nil, 7)
+	w.leuchten(C(255, 210, 110))
+end
+local function juwel(a: Color3, b: Color3): (Bauer) -> ()
+	return function(w: Bauer)
+		kristalle(w, a, b)
+		local sp = {}
+		for i = 1, 4 do table.insert(sp, { "q", V(0.15, 0.36, 0.15), if i % 2 == 0 then a else b, if i % 2 == 0 then M.Glass else M.Neon }) end
+		kreisen(w, "Bauch", sp, 1.5, 0.1, 1.1, W(0.25, 0, 0.15), 1.5)
+		w.teilchen("funke", b, a, 7)
+		w.leuchten(b)
+	end
+end
+BAU["Smaragdgarde"] = juwel(C(20, 170, 90), C(110, 255, 170))
+BAU["Saphirkern"] = function(w: Bauer)
+	juwel(C(30, 90, 220), C(130, 200, 255))(w)
+	ring(w, "Bauch", 8, 0.52, 0.06, 0.02, 2, { C(130, 200, 255), C(30, 90, 220) }, CF(0, 0, -0.78) * W(PI / 2, 0, 0))
+end
+BAU["Amethystmantel"] = function(w: Bauer)
+	umhang(w, C(84, 30, 140), C(224, 176, 255))
+	kristalle(w, C(140, 60, 220), C(225, 160, 255))
+	w.teilchen("funke", C(224, 176, 255), LILA, 8)
+	w.leuchten(C(200, 120, 255))
+end
+BAU["Rubinfürst"] = function(w: Bauer)
+	umhang(w, C(120, 6, 26), C(255, 211, 106))
+	krone(w, C(255, 211, 106), C(255, 60, 90))
+	flecken(w, 9, "q", V(0.2, 0.2, 0.08), C(255, 50, 80), M.Neon, function() return PI / 4 end)
+	w.teilchen("funke", C(255, 130, 150), C(255, 211, 106), 7)
+	w.leuchten(C(255, 70, 100))
+end
+BAU["Zwielicht"] = function(w: Bauer)
+	-- Sonne und Mond umkreisen den Roboter, der Lack wandert zwischen Tag und Nacht
+	kreisen(w, "Bauch", { { "k", V(0.46, 0.46, 0.46), C(255, 170, 60), M.Neon }, { "k", V(0.4, 0.4, 0.4), C(200, 215, 255), M.Neon } }, 1.6, 0.4, 0.9, W(0.3, 0, 0.25))
+	local tag, nacht = C(255, 120, 90), C(24, 18, 70)
+	if not w.team then w.immer(function(t) for i, p in w.lack do p.Color = nacht:Lerp(tag, max(0, sin(t * 0.9 + i * 0.12)) ^ 2 * 0.8) end end) end
+	pulsen(w, flecken(w, 12, "k", V(0.08, 0.08, 0.08), WEISS, M.Neon, nil, V(0.12, 0.1, 0)), WEISS, C(70, 50, 150), 2.6, 1.9)
+	w.teilchen("funke", C(255, 190, 120), C(150, 130, 255), 7)
+	w.schweif(C(255, 140, 80), C(80, 60, 200))
+end
+BAU["Frostkaiser"] = function(w: Bauer)
+	krone(w, C(200, 240, 255), C(120, 220, 255), M.Ice)
+	kristalle(w, C(190, 236, 255), C(130, 220, 255))
+	umhang(w, C(60, 130, 190), WEISS)
+	w.teilchen("quadrat", WEISS, EIS, 10, { fall = true })
+	w.leuchten(C(150, 225, 255))
+end
+BAU["Ewige Legende"] = function(w: Bauer)
+	fluegel(w, 5, 1.75, { C(255, 214, 110), C(255, 160, 40), C(255, 236, 170) }, M.Neon, 1.8, 0.1)
+	ring(w, "Kuppel", 10, 0.62, 0.08, 1.05, 1.4, { C(255, 226, 130), C(255, 150, 40) })
+	lauf(w, flecken(w, 12, "q", V(0.07, 0.46, 0.05), GOLD, M.Neon, function(i) return zuf(i) * 2.4 end), C(150, 84, 10), C(255, 240, 180), 7)
+	w.teilchen("feuer", C(255, 200, 80), C(255, 90, 10), 9)
+	w.leuchten(C(255, 190, 70), 1.3)
+	w.schweif(C(255, 230, 140), C(255, 90, 10))
+end
+S.BAU, S.GRUND = BAU, GRUND
+
+-- ---------- Anziehen ----------
+export type Kleid = { ordner: Folder, bild: (number, number) -> (), funken: { any }, licht: { any }, anzahl: number, sichtbar: (boolean) -> () }
+-- stufe 1–3 wie die Grafikstufe; still = steht im Menü (Viewport): keine Funken, kein Licht, Teile werden gesetzt statt über Gelenke bewegt
+function S.anziehen(figur: Model, nr: number, stufe: number, still: boolean?): Kleid?
+	local alt = figur:FindFirstChild("SkinBild")
+	if alt then alt:Destroy() end
+	local n = name(nr)
+	local bau = n and BAU[n]
+	if not bau then return nil end
+	local ordner = Instance.new("Folder")
+	ordner.Name = "SkinBild"
+	local mass = figur:GetAttribute("Mass")
+	local s: number = if type(mass) == "number" then mass else 1
+	local grenze = S.HOECHSTENS[math.clamp(stufe, 1, 3)]
+	local w: Bauer = { figur = figur, hut = figur:FindFirstChild("Hut") ~= nil, stufe = stufe, s = s, team = figur:GetAttribute("SkinTeam") == true, zuege = {}, bewegt = {}, lack = {}, funken = {}, licht = {}, anzahl = 0 } :: any
+	for _, t in figur:GetChildren() do
+		if t:IsA("BasePart") and S.LACK[t.Name] then table.insert(w.lack, t) end
+	end
+	local function mal(cf: CFrame): CFrame return if s == 1 then cf else CF(cf.Position * s) * cf.Rotation end
+	local function rohteil(anName: string, form: string, g: Vector3, farbe: Color3, mat: Enum.Material?, durch: number?): (any, BasePart?)
+		local an = figur:FindFirstChild(anName)
+		if not an or not an:IsA("BasePart") or w.anzahl >= grenze then return nil, nil end
+		w.anzahl += 1
+		local p: any = Instance.new(if form == "w" then "WedgePart" else "Part")
+		if FORM[form] then p.Shape = FORM[form] end
+		p.Name = "SkinTeil"
+		p.Size, p.Color, p.Material, p.Transparency = g * s, farbe, mat or M.SmoothPlastic, durch or 0
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		if form == "e" then
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = Enum.MeshType.Sphere
+			m.Parent = p
+		end
+		return p, an
+	end
+	w.b = function(anName, form, g, cf, farbe, mat, durch)
+		local p, an = rohteil(anName, form, g, farbe, mat, durch)
+		if not p or not an then return nil end
+		cf = mal(cf)
+		if still then
+			p.Anchored = true
+		else
+			local we = Instance.new("Weld")
+			we.Part0, we.Part1, we.C0 = an, p, cf
+			we.Parent = p
+		end
+		p.CFrame = an.CFrame * cf
+		p.Parent = ordner
+		return p
+	end
+	w.z = function(anName, form, g, cf, farbe, mat, durch): Zug?
+		local p, an = rohteil(anName, form, g, farbe, mat, durch)
+		if not p or not an then return nil end
+		local z: Zug = { teil = p, an = an, motor = nil, ruhe = mal(cf) }
+		if still then
+			p.Anchored = true
+		else
+			local mo = Instance.new("Motor6D")
+			mo.Name = "SkinZug"
+			mo.Part0, mo.Part1 = an, p
+			mo.Parent = p
+			z.motor = mo
+		end
+		p.CFrame = an.CFrame * z.ruhe
+		p.Parent = ordner
+		table.insert(w.zuege, z)
+		return z
+	end
+	w.stell = function(z: Zug?, cf: CFrame)
+		if not z then return end
+		cf = mal(cf)
+		local mo = z.motor
+		if mo then mo.Transform = cf else z.teil.CFrame = z.an.CFrame * cf end
+	end
+	w.immer = function(f) table.insert(w.bewegt, f) end
+	w.teilchen = function(bild: string, a: Color3, b: Color3?, rate: number, wahl: any?)
+		if still or stufe < 2 then return end
+		local an = figur:FindFirstChild("Bauch")
+		if not an then return end
+		local e = Instance.new("ParticleEmitter")
+		e.Name = "SkinFunken"
+		e.Texture = S.BILD[bild]
+		e.Color = ColorSequence.new(a, b or a)
+		e.Rate = rate * (if stufe >= 3 then 1 else 0.5)
+		e.Lifetime = NumberRange.new(0.6, 1.3)
+		local faellt = wahl and wahl.fall
+		e.Speed = NumberRange.new(0.4, 1.4)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.Acceleration = V(0, if faellt then -5 elseif bild == "feuer" or bild == "rauch" then 4 else 1, 0)
+		local g = if bild == "rauch" then 0.7 elseif bild == "feuer" then 0.6 elseif bild == "quadrat" then 0.12 else 0.34
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, g * s), NumberSequenceKeypoint.new(1, if bild == "rauch" then g * s * 1.6 else 0) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if bild == "rauch" then 0.75 else 0.15), NumberSequenceKeypoint.new(1, 1) })
+		e.LightEmission = if bild == "rauch" then 0.2 else 0.8
+		e.LightInfluence = if bild == "rauch" then 0.8 else 0
+		e.Rotation = NumberRange.new(0, 360)
+		e.RotSpeed = NumberRange.new(-90, 90)
+		e.Parent = ordner
+		table.insert(w.funken, { e, an })
+	end
+	w.leuchten = function(farbe: Color3, stark: number?): any
+		if still or stufe < 3 then return nil end
+		local an = figur:FindFirstChild("Bauch")
+		if not an then return nil end
+		local l = Instance.new("PointLight")
+		l.Name = "SkinLicht"
+		l.Color, l.Range, l.Brightness, l.Shadows, l.Enabled = farbe, 9 * s, stark or 1, false, false
+		table.insert(w.licht, { l, an })
+		return l
+	end
+	w.schweif = function(a, b)
+		if still or stufe < 3 then return end
+		local an = figur:FindFirstChild("Bauch")
+		if not an then return end
+		local tr: any = Instance.new("Trail")
+		tr.Name = "SkinFunken"
+		tr.Color = ColorSequence.new(a, b)
+		tr.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
+		tr.Lifetime, tr.LightEmission, tr.MinLength, tr.FaceCamera = 0.35, 0.8, 0.3, false
+		tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) })
+		table.insert(w.funken, { tr, an, true })
+	end
+	bau(w)
+	-- Funken, Lichter und Schweife hängen an einem unsichtbaren Punkt im eigenen Ordner-Teil: so verschwinden sie mit dem Skin
+	if #w.funken + #w.licht > 0 then
+		local traeger = Instance.new("Part")
+		traeger.Name = "SkinTraeger"
+		traeger.Size = V(1.3, 1.6, 1) * s
+		traeger.Transparency = 1
+		traeger.CanCollide, traeger.CanQuery, traeger.CanTouch, traeger.CastShadow, traeger.Massless = false, false, false, false, true
+		local an = figur:FindFirstChild("Bauch") :: BasePart
+		local we = Instance.new("Weld")
+		we.Part0, we.Part1, we.C0 = an, traeger, CF(0, -0.1 * s, 0)
+		we.Parent = traeger
+		traeger.CFrame = an.CFrame * we.C0
+		for _, e in w.funken do
+			if e[3] then
+				local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+				a0.Position, a1.Position = V(0, 0.55 * s, 0.4 * s), V(0, -0.75 * s, 0.4 * s)
+				a0.Parent, a1.Parent = traeger, traeger
+				e[1].Attachment0, e[1].Attachment1 = a0, a1
+			end
+			e[1].Parent = traeger
+		end
+		for _, e in w.licht do e[1].Parent = traeger end
+		traeger.Parent = ordner
+	end
+	local function bild(t: number, tempo: number)
+		for _, f in w.bewegt do f(t, tempo) end
+	end
+	bild(nr * 1.37, 0)
+	ordner.Parent = figur
+	local funken, licht = {}, {}
+	for _, e in w.funken do table.insert(funken, e[1]) end
+	for _, e in w.licht do table.insert(licht, e[1]) end
+	return { ordner = ordner, bild = bild, funken = funken, licht = licht, anzahl = w.anzahl, sichtbar = function(an: boolean) for _, e in funken do e.Enabled = an end end }
+end
+
+return S
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="21">
+        <Properties>
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 483 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 484 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3780,6 +4799,7 @@ M.EN = {
 	["Niemand"] = "Nobody",
 	["Noch"] = "Need",
 	["Noch eine · "] = "One more · ",
+	["Noch leer – spiel ein Match, dann steht hier dein Name!"] = "Still empty – play a match and your name goes here!",
 	["Noch nicht"] = "Not yet",
 	["Noch nicht wieder bereit"] = "Not ready again yet",
 	["Noch umentscheiden? Tritt auf ein anderes Portal"] = "Change your mind? Step on another portal",
@@ -4221,7 +5241,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Sprache</string>
           <string name="Source"><![CDATA[--!strict
@@ -4367,7 +5387,7 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">WaffenBau</string>
           <string name="Source"><![CDATA[--!strict
@@ -5070,7 +6090,7 @@ return WB
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Ziele</string>
           <string name="Source"><![CDATA[--!strict
@@ -5335,21 +6355,21 @@ return Z
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="24">
+    <Item class="Folder" referent="25">
       <Properties>
         <string name="Name">Toene</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="25">
+  <Item class="ServerScriptService" referent="26">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="26">
+    <Item class="Folder" referent="27">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Bestenliste</string>
           <string name="Source"><![CDATA[--!strict
@@ -5379,7 +6399,7 @@ local GOLD, SILBER, BRONZE = "#ffd24a", "#d5deee", "#e8a06a"
 local gelesen: { [string]: { Zeile } } = {} -- zuletzt gelesene Listen
 local geschrieben: { [string]: number } = {} -- Speicher + Spieler → zuletzt geschriebener Wert
 local namen: { [number]: string } = {}
-local felder: { [string]: { platz: TextLabel, name: TextLabel, wert: TextLabel } } = {}
+local felder: { [string]: { platz: TextLabel, name: TextLabel, wert: TextLabel, leer: TextLabel } } = {}
 local ohneSpeicher = false
 B.anfragen = 0 -- so viele Anfragen gingen an den Speicher (für die Prüfungen)
 
@@ -5506,7 +6526,8 @@ function B.zeigen()
 				c[i] = text(if L.id == "level" then B.levelText(z.wert) else punkte(z.wert))
 			end
 			f.platz.Text = table.concat(a, "\n")
-			f.name.Text = if #b > 0 then table.concat(b, "\n") else "–"
+			f.name.Text = table.concat(b, "\n")
+			f.leer.Visible = #b == 0
 			f.wert.Text = table.concat(c, "\n")
 		end
 	end
@@ -5622,7 +6643,10 @@ function B.bauen(eltern: Instance, mitte: Vector3)
 				platz = schrift(sg, x, 0.05, 0.2, 0.78, 38, weiss, Enum.TextXAlignment.Right),
 				name = schrift(sg, x + 0.065, 0.28, 0.2, 0.78, 38, weiss, Enum.TextXAlignment.Left),
 				wert = schrift(sg, x + 0.345, 0.115, 0.2, 0.78, 38, weiss, Enum.TextXAlignment.Right),
+				leer = schrift(sg, x + 0.05, 0.36, 0.42, 0.4, 44, farbe, Enum.TextXAlignment.Center),
 			}
+			f.leer.Text = "Noch leer – spiel ein Match, dann steht hier dein Name!"
+			f.leer.TextWrapped = true
 			for _, t in { f.platz, f.name, f.wert } do
 				t.RichText = true
 				t.LineHeight = 1.12
@@ -5638,7 +6662,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Kampf</string>
           <string name="Source"><![CDATA[--!strict
@@ -5691,20 +6715,23 @@ K.beiRuf = function(_k: any, _anzahl: number) end :: any
 
 -- ---------- Stärke der Bots ----------
 -- Jeder Spieler hat ein „Können“ von 0 (Bots „leicht“) über 1 („normal“) bis 2 („schwer“). Zerstört er einen Bot, steigt es, zerstört ihn
--- einer, sinkt es – über alle Matches auf diesem Server hinweg. Wer 1,5-mal so oft zerstört, wie er zerstört wird, bleibt, wo er ist.
+-- einer, sinkt es – über alle Matches hinweg, es steht im Spielstand (kn). Wer 1,5-mal so oft zerstört, wie er zerstört wird, bleibt, wo er ist.
 -- Ein Bot kämpft gegen jeden Spieler mit der Stärke, die zu diesem passt (dazu eine kleine eigene Neigung): So haben in einem Match
 -- Anfänger und Könner zugleich passende Gegner. Bis Level 3 sind Bots höchstens etwas stärker als „leicht“.
 K.KOENNEN = { hoch = 0.06, runter = 0.09, anfang = 0.1, anfaengerMax = 0.4, anfaengerLevel = 3 }
 local koennen: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 function K.koennen(sp: Player): number
 	local level = Spielstand.level(sp)
-	local w = koennen[sp]
+	local p = Spielstand.von(sp)
+	local w: number? = if p then (if p.kn >= 0 then p.kn else nil) else koennen[sp] -- der Spielstand gilt, auch wenn er erst später nachgeladen wird
 	if not w then w = if level <= K.KOENNEN.anfaengerLevel then K.KOENNEN.anfang else math.clamp(0.6 + level * 0.01, 0.6, 1.2) end
 	local v: number = w :: number
 	return if level <= K.KOENNEN.anfaengerLevel then math.min(v, K.KOENNEN.anfaengerMax) else v
 end
 function K.koennenSetzen(sp: Player, wert: number)
 	koennen[sp] = math.clamp(wert, 0, 2)
+	local p = Spielstand.von(sp)
+	if p then p.kn = koennen[sp] end -- gilt so auch beim nächsten Besuch
 end
 -- 21 Stufen vorab gerechnet (0, 0,1 … 2,0): Bots fragen bei jedem Denkschritt
 local STUFEN: { any } = {}
@@ -5857,7 +6884,7 @@ function K.neu(o: any)
 	naechsteId += 1
 	local k: any = {
 		id = naechsteId, name = o.name, spieler = o.spieler, bot = o.bot == true, zombie = o.zombie == true, team = o.team,
-		farbe = o.farbe or Color3.fromRGB(160, 170, 190), arm = o.arm, hut = o.hut, stufe = o.stufe or "normal", art = o.art,
+		farbe = o.farbe or Color3.fromRGB(160, 170, 190), arm = o.arm, skin = o.skin, hut = o.hut, stufe = o.stufe or "normal", art = o.art,
 		wi = 1, werte = R.waffe(1), ammo = 10, ladenBis = 0, letzterSchuss = 0, lebt = false, schutzBis = 0, hp = 100, maxHp = 100,
 		k = 0, t = 0, d = 0, hs = 0, serie = 0, bs = 0, ggStufe = 1, punkte = 0, start = os.clock(), totSeit = 0, botWaffe = o.botWaffe,
 		ki = { naechst = 0, wp = nil, wpBis = 0, gesehen = 0, seite = 1, seiteBis = 0, letztePos = nil, festSeit = 0, hieb = 0 },
@@ -5927,7 +6954,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
 	-- art = "boss": Bau.luau darf dafür eine eigene Gestalt bauen; kennt es die Art nicht, wird es ein vergrößerter Zombie
-	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, art = k.art }
+	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, skin = k.skin, team = teams(), art = k.art }
 	local figur = Bau.roboter(gestalt)
 	if k.art == "boss" and figur.PrimaryPart then
 		-- Nur der unsichtbare Kern stößt an Wände. Schmal gemacht passt der Boss durch dieselben Lücken wie ein Koloss (Höhe bleibt, sonst sänke er ein).
@@ -6075,6 +7102,15 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 		K.explosion(pos, (150 + 40 * (op.deathBomb - 1)) / D.MASS, 55 * op.deathBomb, opfer)
 	end
 	K.beiTod(opfer, taeter)
+	-- Gun Game: nächste Stufe – hier und nicht in K.schaden, damit niemand sie dem Gegner durch Zurücksetzen oder einen Absturz wegnimmt
+	if K.modus == "gg" and K.laeuft and taeter and taeter ~= opfer and taeter.lebt and not opfer.zombie then
+		taeter.ggStufe += 1
+		if taeter.ggStufe > #K.ggFolge then
+			K.beiGGSieg(taeter)
+		else
+			K.ausruestung(taeter)
+		end
+	end
 end
 
 -- o (alles freiwillig): fx = gezielter Treffer einer Kugel oder Volltreffer einer Explosivwaffe (löst die Fähigkeiten des Schützen aus:
@@ -6150,8 +7186,9 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	betrag = math.min(betrag, ziel.hp)
 	ziel.hp -= betrag
 	ziel.letzterSchaden = jetzt
-	-- Vorlage: merken, welcher Spieler diesen Gegner wann zuletzt getroffen hat (Bots brauchen keine Meldung, Zombies fallen zu Dutzenden)
-	if von and von.spieler and von ~= ziel and not ziel.zombie then
+	-- Merken, wer diesen Gegner wann zuletzt getroffen hat: für die Vorlage (nur Spieler bekommen die Meldung) und dafür, wem der
+	-- Abschuss gehört, wenn der Getroffene sich zurücksetzt oder abstürzt (auch Bots)
+	if von and not von.zombie and von ~= ziel and not ziel.zombie then
 		local h: { [any]: number } = ziel.helfer or {}
 		ziel.helfer = h
 		h[von] = jetzt
@@ -6199,14 +7236,6 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	if ziel.hp <= 0 then
 		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (zombieArt(ziel.art).pts or 0) end
 		K.tot(ziel, von, kopf, o ~= nil and (o.fx == true or o.nah == true or o.gezielt == true))
-		if von and von.lebt and K.modus == "gg" and not ziel.zombie then
-			von.ggStufe += 1
-			if von.ggStufe > #K.ggFolge then
-				K.beiGGSieg(von)
-			else
-				K.ausruestung(von)
-			end
-		end
 	end
 end
 
@@ -6321,7 +7350,7 @@ end
 --     Kommen Schüsse durch eine schwankende Leitung in Klumpen an, zählen darum alle. Auf Dauer schießt aber niemand schneller als seine
 --     Waffe (vorher galt nur ein Mindestabstand von 60 % des Takts: 67 % schneller war erlaubt, und Klumpen verloren Schüsse).
 --  5. Fliegen: Wer länger ohne Boden ist, als Sprünge und Fall es erlauben, kommt zurück an die letzte Stelle mit Boden (siehe flugPruefen).
-K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, stau = 0.3, flugLuft = 0.5, flugHoch = 3,
+K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, flugLuft = 0.5, flugHoch = 3,
 	zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0, takt = 0, flug = 0 } }
 local SCHUTZ = K.SCHUTZ
 
@@ -6463,7 +7492,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	if jetzt < (k.schussSperre or 0) then return end -- Schummel-Schutz: Figur war eben schneller, als sie laufen kann
 	-- Adrenalin: Der Spieler hört vom Ende etwas später – 0,5 s lang gilt der schnelle Takt noch
 	local schnell = if jetzt < (k.adrenBis or 0) + 0.5 and k.werte.p and k.werte.p.adren > 0 then 1.3 else 1
-	local faellig = math.max(k.letzterSchuss + 1 / (k.werte.rate * schnell), jetzt - SCHUTZ.stau, k.ladenEnde or 0)
+	local faellig = math.max(k.letzterSchuss + 1 / (k.werte.rate * schnell), jetzt, k.ladenEnde or 0) -- nie in die Vergangenheit: sonst sammelte eine Pause Schüsse an
 	if faellig > jetzt + SCHUTZ.eimer + 0.001 then
 		SCHUTZ.zaehler.takt += 1
 		return
@@ -7139,7 +8168,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">Karten</string>
           <string name="Source"><![CDATA[-- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
@@ -7270,11 +8299,11 @@ local function licht(th: any, welt: string?)
 	cc.Contrast = sm.kontrast
 	cc.Brightness = 0
 	local bl: BloomEffect = effekt("BloomEffect")
-	-- Die Schwelle 1,6 lässt nur Leuchtteile glühen – mit 0,9 überstrahlen auch helle Wände und Roboter (in Studio verglichen).
+	-- Die Schwelle 2,2 lässt nur Leuchtteile glühen – mit 1,6 überstrahlen gelbe und helle Roboter unter Lampen, mit 0,9 auch Wände (in Studio verglichen).
 	-- Achtung beim Ansehen: Die ersten Sekunden zeigt Roblox eine niedrige Grafikstufe ganz ohne Schein, im Bearbeiten-Modus auch später.
 	bl.Intensity = sm.bloom
 	bl.Size = 28
-	bl.Threshold = 1.6
+	bl.Threshold = 2.2
 	local sr: SunRaysEffect = effekt("SunRaysEffect")
 	sr.Intensity = if th.night then 0 else sm.strahlen
 	sr.Spread = 0.6
@@ -7879,7 +8908,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Kulisse</string>
           <string name="Source"><![CDATA[-- Kulisse (seit R-1.0): größere Karten, mehr Deckung, Bodenzeichen, Rohre und Lampen an den Mauern und eine Landschaft hinter der Mauer.
@@ -8561,7 +9590,7 @@ return Ku
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Lobby</string>
           <string name="Source"><![CDATA[-- Lobby (seit R-1.1): Eine Halle, in der man zwischen den Matches steht, herumläuft, Abstimmungs-Portale betritt und an Geräten
@@ -8823,12 +9852,13 @@ local function mitte(o: Model)
 	kern.Transparency = 0.3
 	hof(o, kern, 3, 0.85)
 	licht(kern, CYAN, 70, 1.6)
-	-- Schriftzug über dem Platz
-	schild(o, "BLECHDUELL", Vector2.new(46, 11), p3(0, 38, 0), Color3.fromRGB(235, 245, 255), 100)
+	-- Schriftzug über dem Platz, unter den Deckenträgern (Unterkante 36,2) – sonst verdecken sie ihn
+	schild(o, "BLECHDUELL", Vector2.new(42, 9), p3(0, 31.5, 0), Color3.fromRGB(235, 245, 255), 100)
 	-- Treibende Funken über der Halle
 	local luft = teil(o, "Funken", Vector3.new(120, 1, 120), CFrame.new(p3(0, 4, 0)), STAHL, Enum.Material.SmoothPlastic)
 	luft.Transparency = 1
 	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "Treiben" -- unter diesem Namen schaltet Leistung.luau Luft-Partikel auf „Mittel“ und „Niedrig“ ab
 	pe.Color = ColorSequence.new(CYAN)
 	pe.LightEmission = 0.9
 	pe.Size = NumberSequence.new(0.22)
@@ -8997,14 +10027,14 @@ local function einrichtung(o: Model)
 end
 
 local function statuen(o: Model)
-	local farben = { Color3.fromRGB(200, 60, 60), Color3.fromRGB(60, 120, 220), Color3.fromRGB(240, 190, 50), Color3.fromRGB(150, 70, 220) }
+	local farben = { Color3.fromRGB(200, 60, 60), Color3.fromRGB(60, 120, 220), Color3.fromRGB(196, 132, 30), Color3.fromRGB(150, 70, 220) } -- kein helles Blech, keine weißen Hüte: das überstrahlt im Licht
 	for i = 1, 4 do
 		local m = winkelPos(({ 72, 108, 252, 288 })[i], 26)
 		zyl(o, "StatuePodest", 9, 2.4, p3(m.X, 1.2, m.Z), STAHL2, Enum.Material.Metal, true)
 		local r = zyl(o, "StatuePodestRing", 9.6, 0.25, p3(m.X, 2.2, m.Z), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
 		hof(o, r, 0.6, 0.88)
 		local ok, f = pcall(function()
-			return Bau.roboter({ name = "Statue", farbe = farben[i], akzent = if i % 2 == 0 then ORANGE else CYAN, hut = ({ 7, 12, 16, 21 })[i], waffe = ({ 2, 5, 6, 9 })[i], mass = 1.6 })
+			return Bau.roboter({ name = "Statue", farbe = farben[i], akzent = if i % 2 == 0 then ORANGE else CYAN, hut = ({ 7, 23, 26, 21 })[i], waffe = ({ 2, 5, 6, 9 })[i], mass = 1.6 })
 		end)
 		if ok and f then
 			local hum = f:FindFirstChildOfClass("Humanoid")
@@ -9104,9 +10134,9 @@ function L.startpunkt(): Vector3
 end
 
 -- Spieler stellt sich in die Lobby (als Roboter ohne Waffe)
-function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?)
+function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?)
 	if not ordner or figuren[sp] then return end
-	local f = Bau.roboter({ name = sp.DisplayName, farbe = farbe, akzent = CYAN, arm = arm, hut = hut })
+	local f = Bau.roboter({ name = sp.DisplayName, farbe = farbe, akzent = CYAN, arm = arm, hut = hut, skin = skin })
 	local pos = L.startpunkt()
 	f:PivotTo(CFrame.lookAt(pos, p3(0, pos.Y - L.MITTE.Y, 0)))
 	figuren[sp] = f
@@ -9120,7 +10150,7 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?)
 			task.delay(1.5, function()
 				if figuren[sp] == f then
 					L.weg(sp)
-					if sp.Parent then L.dazu(sp, farbe, arm, hut) end
+					if sp.Parent then L.dazu(sp, farbe, arm, hut, skin) end
 				end
 			end)
 		end)
@@ -9204,7 +10234,7 @@ return L
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="32">
+      <Item class="Script" referent="33">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -9217,6 +10247,7 @@ local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local P: any = require(RS.Shared.PerkDaten)
 local Bau = require(RS.Shared.Bau)
+local SkinBild = require(RS.Shared.SkinBild)
 local Netz = require(RS.Shared.Netz)
 Netz.anlegen()
 local Karten = require(script.Parent.Karten)
@@ -9227,7 +10258,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-1.5 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-1.7 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -9375,7 +10406,7 @@ local LOBBY_SEK = 20 -- so lange läuft der Start herunter, nachdem die erste St
 local function lobbyDazu(sp: Player)
 	if Z.phase ~= "pause" or not Spielstand.von(sp) or Kampf.von(sp) then return end
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut)
+	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin)
 end
 local function lobbyAnzeigen()
 	local zaehl = {}
@@ -9418,7 +10449,7 @@ end
 local function spielerDazu(sp: Player, werte: any?)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else kleineresTeam()) else nil })
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = (Spielstand.von(sp) or {} :: any).skin, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else kleineresTeam()) else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	if Z.modus == "rk" and werte and werte.alt then Raketen.uebergeben(werte.alt, k) end
@@ -9467,8 +10498,10 @@ local function botDazu(team: number?)
 		zahl += 1
 	end
 	local mittel = (if zahl > 0 then summe / zahl else 1) + neigung
-	local skin = D.SKINS[math.random(2, 40)]
-	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = if skin and skin.c1 and not skin.bp then Bau.farbe(skin.c1) else Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]),
+	-- Bots führen die Skins vor: alle kaufbaren, keine Prestige-Skins
+	local skinNr = math.random(1, 43)
+	local skinFarbe, skinArm = SkinBild.farben(skinNr)
+	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = skinFarbe or Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]), arm = skinArm, skin = skinNr,
 		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = if mittel < 0.5 then "leicht" elseif mittel < 1.5 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
 	k.neigung = neigung
 	k.ups = {}
@@ -9722,7 +10755,7 @@ local MERKEN = { "wellen", "k", "t", "d", "hs", "bs", "punkte", "ggStufe", "ups"
 local function wartendHinstellen(sp: Player)
 	Lobby.bauen()
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut)
+	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin)
 	local u = Z.untaetig[sp]
 	u.figur = nil
 end
@@ -10204,7 +11237,7 @@ print("[Blechduell] Server gestartet – " .. VERSION)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Raketen</string>
           <string name="Source"><![CDATA[--!strict
@@ -11478,7 +12511,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Spielstand</string>
           <string name="Source"><![CDATA[--!nolint ImplicitReturn
@@ -11516,6 +12549,7 @@ local function neu()
 		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
+		kn = -1, -- Können gegen Bots, 0 bis 2 (siehe Kampf.koennen); −1 = noch unbekannt
 		ein = { mu = 2, ef = 4, gr = 0 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig)
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0 },
@@ -11557,6 +12591,7 @@ local function flicken(p: any)
 	p.gt.d = if p.gt.d == p.gt.d and math.abs(p.gt.d) ~= math.huge then math.floor(p.gt.d) else -1
 	if p.gt.d > R.tagNr(os.time()) then p.gt.d = -1 end
 	p.gt.s = if p.gt.s == p.gt.s then math.clamp(math.floor(p.gt.s), 0, #F.TAGESKISTE) else 0
+	p.kn = if p.kn == p.kn then math.clamp(p.kn, -1, 2) else -1
 	p.sm = if p.sm == p.sm then math.clamp(math.floor(p.sm), 0, #F.SAMMLER) else 0
 	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
 	local function zahlen(t: any)
@@ -12564,7 +13599,7 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Weltding</string>
           <string name="Source"><![CDATA[--!strict
@@ -14259,22 +15294,22 @@ return WD
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="36">
+  <Item class="StarterPlayer" referent="37">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
       <token name="CameraMode">1</token>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="37">
+    <Item class="StarterPlayerScripts" referent="38">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="38">
+      <Item class="Folder" referent="39">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Ansage</string>
             <string name="Source"><![CDATA[--!strict
@@ -14774,7 +15809,7 @@ return A
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Aufsatz</string>
             <string name="Source"><![CDATA[--!strict
@@ -14930,10 +15965,15 @@ end)
 A.LISTE = LISTE
 
 local FORM: { [string]: Enum.PartType } = { q = Enum.PartType.Block, k = Enum.PartType.Ball, z = Enum.PartType.Cylinder }
+local lauscht: { [Model]: RBXScriptConnection } = setmetatable({}, { __mode = "k" }) :: any -- je Figur eine Verbindung für das Energieschild
 -- Hängt die Aufsätze an die Figur; gibt zurück, wie viele Fähigkeiten man jetzt sieht (für die Prüfungen)
 function A.anbauen(figur: Model, ups: string): number
 	local alt = figur:FindFirstChild("Aufsatz")
 	if alt then alt:Destroy() end
+	if lauscht[figur] then
+		lauscht[figur]:Disconnect()
+		lauscht[figur] = nil
+	end
 	local hoechstens = if Leistung.stufe >= 3 then 6 elseif Leistung.stufe == 2 then 3 else 0
 	if hoechstens == 0 or ups == "" then return 0 end
 	local hat: { [string]: boolean } = {}
@@ -14958,6 +15998,16 @@ function A.anbauen(figur: Model, ups: string): number
 			p.Size, p.Color, p.Material, p.Transparency = groesse * s, farbe, mat or GLATT, durch or 0
 			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
 			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			-- Maße der Liste stammen vom früheren, runderen Körper: an den schlanken Roboter heranrücken
+			if anName == "Bauch" and e.a.platz ~= "huelle" then
+				ort = V(ort.X * 0.78, ort.Y - 0.2, if ort.Z > 0 then ort.Z - 0.42 else ort.Z + 0.68)
+			elseif anName == "SchulterL" then
+				ort += V(0.32, 0.14, 0)
+			elseif anName == "SchulterR" then
+				ort += V(-0.32, 0.14, 0)
+			elseif anName == "HandL" then
+				ort += V(0.41, 0, 0)
+			end
 			local d = dreh or { 0, 0, 0 }
 			local w = Instance.new("Weld")
 			w.Part0, w.Part1 = an, p
@@ -14973,7 +16023,7 @@ function A.anbauen(figur: Model, ups: string): number
 	if huelle and huelle:IsA("BasePart") then
 		local function zeigen() huelle.Transparency = if figur:GetAttribute("Schild") == true then 0.35 else 1 end
 		zeigen()
-		figur:GetAttributeChangedSignal("Schild"):Connect(zeigen)
+		lauscht[figur] = figur:GetAttributeChangedSignal("Schild"):Connect(zeigen)
 	end
 	return n
 end
@@ -14995,13 +16045,165 @@ end
 function A.start()
 	for _, kind in workspace:GetChildren() do gekommen(kind) end
 	workspace.ChildAdded:Connect(gekommen)
+	-- Grafik gewechselt (von Hand oder durch „Auto“): alle Figuren passend zur neuen Stufe, höchstens eine je Bild
+	local stufe = Leistung.stufe
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if Leistung.stufe == stufe then continue end
+			stufe = Leistung.stufe
+			for _, m in workspace:GetChildren() do
+				if m:IsA("Model") and m.Parent and type(m:GetAttribute("Ups")) == "string" and not (Players.LocalPlayer and Players.LocalPlayer.Character == m) then
+					A.anbauen(m, m:GetAttribute("Ups") :: string)
+					task.wait()
+				end
+			end
+		end
+	end)
 end
 
 return A
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="42">
+          <Properties>
+            <string name="Name">Besucher</string>
+            <string name="Source"><![CDATA[--!strict
+-- Besucher: Ein paar Roboter laufen in der Lobby herum, bleiben stehen, schauen sich um und hüpfen – sonst wirkt die Halle leer, wenn man allein ist.
+-- Sie gibt es nur auf dem eigenen Rechner: kein Mitspieler, kein Name, nichts, woran man anstößt, keine Last für den Server.
+-- Wie viele, hängt an der Grafik (Hoch 5, Mittel 3, Niedrig keine). Beine und Arme bewegt Regung.luau.
+local RunService = game:GetService("RunService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Bau = require(Shared:WaitForChild("Bau"))
+local D = require(Shared:WaitForChild("Daten"))
+local Leistung = require(script.Parent.Leistung)
+local Regung = require(script.Parent.Regung)
+
+local G = {}
+local PI = math.pi
+-- Zwei freie Bahnen um die Mitte: zwischen Podest und Statuen und zwischen Statuen und Bänken (Maße aus Lobby.luau)
+G.BAHNEN = { 17.5, 32.7 }
+G.HOCH = 2.4 -- so hoch steht die Mitte der Figur über dem Boden
+local TEMPO = 7 -- Studs je Sekunde
+
+-- nur Skins mit kräftigen Farben: fast weißes Blech überstrahlt im Licht der Halle
+G.SKINS = {} :: { any }
+for _, s: any in D.SKINS do
+	if s.c1 then
+		local c = Bau.farbe(s.c1)
+		if 0.3 * c.R + 0.59 * c.G + 0.11 * c.B < 0.68 then table.insert(G.SKINS, s) end
+	end
+end
+
+type Gast = { figur: Model, wurzel: BasePart, bahn: number, w: number, richtung: number, tut: string, bis: number, blick: number, soll: number, start: number }
+G.liste = {} :: { Gast }
+local halle: Instance? = nil
+local mitte = Vector3.zero
+
+local function ort(g: Gast): Vector3
+	local r = G.BAHNEN[g.bahn]
+	return mitte + Vector3.new(math.sin(g.w) * r, G.HOCH, -math.cos(g.w) * r)
+end
+
+local function neuer(i: number)
+	local s: any = G.SKINS[math.random(#G.SKINS)]
+	local f = Bau.roboter({ name = "Besucher", farbe = Bau.farbe(s.c1), akzent = if i % 2 == 0 then Color3.fromRGB(255, 160, 60) else Color3.fromRGB(61, 252, 255),
+		arm = Bau.farbe(s.arm or s.c2), skin = table.find(D.SKINS, s) :: number - 1, hut = if i % 3 == 0 then math.random(1, 20) else 0, schlicht = true })
+	local hum = f:FindFirstChildOfClass("Humanoid")
+	if hum then hum:Destroy() end
+	for _, t in f:GetDescendants() do
+		if t:IsA("BasePart") then t.CanCollide, t.CanQuery, t.CanTouch = false, false, false end
+	end
+	local wurzel = f.PrimaryPart :: BasePart
+	wurzel.Anchored = true
+	local g: Gast = { figur = f, wurzel = wurzel, bahn = 1 + i % 2, w = i * 2 * PI / 5 + math.random() * 0.6, richtung = if i % 2 == 0 then 1 else -1, -- je Bahn alle in dieselbe Richtung, so läuft niemand durch den anderen
+		 tut = "geht", bis = os.clock() + 2 + math.random() * 6, blick = 0, soll = 0, start = 0 }
+	g.blick = -g.w - g.richtung * PI / 2
+	f:PivotTo(CFrame.new(ort(g)) * CFrame.Angles(0, g.blick, 0))
+	f.Parent = workspace
+	table.insert(G.liste, g)
+end
+
+local function alleWeg()
+	for _, g in G.liste do g.figur:Destroy() end
+	table.clear(G.liste)
+end
+
+local function drehen(von: number, zu: number, anteil: number): number
+	return von + ((zu - von + PI) % (2 * PI) - PI) * anteil
+end
+
+-- Steht jemand auf derselben Bahn dicht voraus? Dann warten
+local function vorneFrei(g: Gast): boolean
+	for _, a in G.liste do
+		if a ~= g and a.bahn == g.bahn and ((a.w - g.w) * g.richtung) % (2 * PI) * G.BAHNEN[g.bahn] < 5 then return false end
+	end
+	return true
+end
+
+local function schritt(g: Gast, dt: number)
+	local t = os.clock()
+	if t >= g.bis then
+		if g.tut == "geht" then
+			-- stehen bleiben: zur Mitte schauen (dort hängt der Schriftzug), nach außen zu den Portalen – oder vor Freude hüpfen
+			local zufall = math.random()
+			g.tut = if zufall < 0.25 then "huepft" else "steht"
+			g.bis = t + (if g.tut == "huepft" then 1.8 else 2 + math.random() * 5)
+			g.soll = (if math.random() < 0.5 then -g.w + PI else -g.w) + (math.random() - 0.5) * 0.9
+			g.start = t
+			if zufall > 0.62 then Regung.geste(g.figur, "tanz") -- einer tanzt …
+			elseif zufall > 0.4 then Regung.geste(g.figur, "winken") end -- … oder winkt
+		else
+			g.tut = "geht"
+			g.bis = t + 4 + math.random() * 9
+		end
+	end
+	local hoch = 0
+	if g.tut == "geht" then
+		if vorneFrei(g) then g.w += g.richtung * TEMPO * dt / G.BAHNEN[g.bahn] end
+		g.soll = -g.w - g.richtung * PI / 2 -- Blick in Laufrichtung
+	elseif g.tut == "huepft" then
+		hoch = math.abs(math.sin((t - g.start) * PI / 0.6)) * 1.5
+	end
+	g.blick = drehen(g.blick, g.soll, 1 - math.exp(-dt * 6))
+	g.wurzel.CFrame = CFrame.new(ort(g) + Vector3.new(0, hoch, 0)) * CFrame.Angles(0, g.blick, 0)
+end
+
+local pruefAb = 0
+function G.bild(dt: number)
+	local t = os.clock()
+	if t >= pruefAb then
+		pruefAb = t + 0.5
+		local jetzt = workspace:FindFirstChild("Lobby")
+		if jetzt ~= halle then
+			alleWeg()
+			halle = jetzt
+		end
+		local boden = jetzt and jetzt:FindFirstChild("Boden")
+		local soll = if not boden then 0 elseif Leistung.stufe >= 3 then 5 elseif Leistung.stufe == 2 then 3 else 0
+		if boden and boden:IsA("BasePart") then mitte = Vector3.new(boden.Position.X, boden.Position.Y + boden.Size.X / 2, boden.Position.Z) end
+		-- Die Halle steht auch, wenn im Match ein Untätiger dort wartet: Wer weit weg kämpft, baut und bewegt keine Besucher
+		local cam = workspace.CurrentCamera
+		if not cam or (cam.CFrame.Position - mitte).Magnitude > 300 then soll = 0 end
+		if #G.liste > soll then
+			alleWeg()
+		elseif #G.liste < soll then
+			neuer(#G.liste + 1) -- einer je halbe Sekunde: kein Ruckler beim Aufbau der Halle
+		end
+	end
+	for _, g in G.liste do schritt(g, dt) end
+end
+
+function G.start()
+	RunService.PreSimulation:Connect(G.bild)
+end
+
+return G
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Boss</string>
             <string name="Source"><![CDATA[--!strict
@@ -15126,7 +16328,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Buehne</string>
             <string name="Source"><![CDATA[--!strict
@@ -15138,6 +16340,7 @@ local UIS = game:GetService("UserInputService")
 local D: any = require(RS.Shared.Daten)
 local F = require(RS.Shared.Fortschritt)
 local Bau = require(RS.Shared.Bau)
+local SkinBild = require(RS.Shared.SkinBild)
 local Leistung = require(script.Parent.Leistung)
 local W = require(script.Parent.Werk)
 local neu = W.neu
@@ -15179,24 +16382,43 @@ local function zierteil(m: Instance, name: string, size: Vector3, ort: CFrame, f
 	return t
 end
 
--- Kleiner Roboter aus zehn Teilen für die Skin-Kacheln (der echte hat rund siebzig)
+-- Kleiner Roboter für die Skin-Kacheln: dieselbe Gestalt wie der echte, aber nur 27 Teile (der echte hat rund hundert) – dazu Muster und Anbauten des Skins
 local function kleinerRoboter(i: number): Model
 	local farbe, arm = skinFarben(i)
+	local grund = SkinBild.grund(i)
 	local m = Instance.new("Model")
 	local BALL, ZYL, NEON = Enum.PartType.Ball, Enum.PartType.Cylinder, Enum.Material.Neon
-	local hoch = CFrame.Angles(0, 0, math.pi / 2)
+	local hoch, vorn = CFrame.Angles(0, 0, math.pi / 2), CFrame.Angles(0, math.pi / 2, 0)
 	local a: Color3 = arm or DUNKEL
-	zierteil(m, "Rumpf", Vector3.new(2.6, 2.6, 2.6), CFrame.new(0, 2.3, 0), farbe, nil, BALL)
-	zierteil(m, "Guertel", Vector3.new(0.3, 2.7, 2.7), CFrame.new(0, 1.95, 0) * hoch, a, nil, ZYL)
-	zierteil(m, "Kuppel", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 3.68, 0), a, nil, BALL)
-	zierteil(m, "Visier", Vector3.new(0.9, 0.32, 0.2), CFrame.new(0, 3.75, -0.64), CYAN, NEON)
-	zierteil(m, "Brustlicht", Vector3.new(0.5, 0.3, 0.14), CFrame.new(0, 2.75, -1.2), CYAN, NEON)
-	zierteil(m, "Sockel", Vector3.new(0.5, 2, 2), CFrame.new(0, 0.6, 0) * hoch, DUNKEL, nil, ZYL)
-	zierteil(m, "Schweber", Vector3.new(0.14, 1.6, 1.6), CFrame.new(0, 0.3, 0) * hoch, CYAN, NEON, ZYL)
-	for _, x in { -1, 1 } do
-		zierteil(m, "Schulter", Vector3.new(0.95, 0.95, 0.95), CFrame.new(1.35 * x, 2.85, 0), a, nil, BALL)
-		zierteil(m, "Hand", Vector3.new(0.7, 0.7, 0.7), CFrame.new(1.45 * x, 2.2, -0.6), a, nil, BALL)
+	local ak = grund.ak or CYAN
+	local function lack(name: string, size: Vector3, ort: CFrame, ei: boolean?, form: Enum.PartType?)
+		local t = zierteil(m, name, size, ort, farbe, grund.mat, form)
+		t.Reflectance, t.Transparency = grund.glanz, grund.durch
+		if ei then Instance.new("SpecialMesh", t).MeshType = Enum.MeshType.Sphere end
 	end
+	lack("Bauch", Vector3.new(1.52, 1.35, 1.16), CFrame.new(0, 2.72, 0), true)
+	zierteil(m, "Taille", Vector3.new(0.9, 0.74, 0.74), CFrame.new(0, 1.95, 0) * hoch, STAHL, nil, ZYL)
+	zierteil(m, "Guertelring", Vector3.new(0.24, 1.04, 1.04), CFrame.new(0, 1.7, 0) * hoch, a, nil, ZYL)
+	zierteil(m, "Brustlicht", Vector3.new(0.14, 0.44, 0.44), CFrame.new(0, 2.74, -0.66) * vorn, ak, NEON, ZYL)
+	zierteil(m, "Tornister", Vector3.new(0.96, 0.84, 0.4), CFrame.new(0, 2.78, 0.7), a)
+	lack("Tornisterdeckel", Vector3.new(0.66, 0.54, 0.1), CFrame.new(0, 2.8, 0.92))
+	local kopf = zierteil(m, "Kuppel", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 3.68, 0), a, nil, BALL)
+	local e = Instance.new("SpecialMesh")
+	e.MeshType, e.Scale = Enum.MeshType.Sphere, Vector3.new(0.86, 0.96, 0.92)
+	e.Parent = kopf
+	lack("Helmkamm", Vector3.new(0.3, 1.42, 1.42), CFrame.new(0, 3.68, 0.03), false, ZYL)
+	zierteil(m, "Gesicht", Vector3.new(1, 0.58, 0.58), CFrame.new(0, 3.72, -0.41), Color3.fromRGB(12, 14, 20), Enum.Material.SmoothPlastic, ZYL)
+	for _, x in { -1, 1 } do
+		local s = if x < 0 then "L" else "R"
+		zierteil(m, "Auge" .. s, Vector3.new(0.1, 0.3, 0.3), CFrame.new(0.24 * x, 3.74, -0.68) * vorn, ak, NEON, ZYL)
+		lack("Brust" .. s, Vector3.new(0.57, 0.5, 0.2), CFrame.new(0.39 * x, 2.92, -0.5) * CFrame.Angles(0.16, -0.36 * x, 0.1 * x))
+		lack("Panzer" .. s, Vector3.new(0.56, 0.68, 0.84), CFrame.new(1.05 * x, 3.06, 0) * CFrame.Angles(0, 0, -0.3 * x), true)
+		zierteil(m, "Unterarm" .. s, Vector3.new(0.32, 0.32, 0.95), CFrame.new(1.06 * x, 2.2, -0.22), a)
+		lack("Schenkel" .. s, Vector3.new(0.42, 0.56, 0.42), CFrame.new(0.38 * x, 1.24, 0))
+		lack("Schiene" .. s, Vector3.new(0.38, 0.56, 0.38), CFrame.new(0.38 * x, 0.68, 0))
+		zierteil(m, "Stiefel" .. s, Vector3.new(0.52, 0.34, 0.9), CFrame.new(0.38 * x, 0.24, -0.12), a)
+	end
+	SkinBild.anziehen(m, i, 2, true)
 	return m
 end
 -- Kopf mit Hut für die Hut-Kacheln
@@ -15252,7 +16474,7 @@ function B.kiste3D(eltern: Instance, farbe: Color3, innen: Color3): ((CFrame, nu
 end
 
 -- Was die Kamera ansieht: Mitte, Abstand, Grundwinkel (0 = von vorn), Höhe
-type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number }
+type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number, kleid: any? }
 local function umkreisen(kam: Camera, b: Blick, dreh: number)
 	local w = b.winkel + dreh
 	-- „von vorn“ heißt: die Kamera steht vor dem Visier (−Z)
@@ -15278,14 +16500,14 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 	elseif art == "r" then
 		local o = wahl or {}
 		local farbe, arm = skinFarben(o.skin or 0)
-		local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, hut = o.hut, waffe = o.waffe, schlicht = Leistung.stufe <= 1 })
+		local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, hut = o.hut, waffe = o.waffe, skin = o.skin, schlicht = Leistung.stufe <= 1 })
 		local h = m:FindFirstChildOfClass("Humanoid")
 		if h then h:Destroy() end -- nur ein Bild: keine Figur-Rechnung
 		m.Parent = vp
-		return { mitte = Vector3.new(0, 2.75, 0), weit = 14.6, winkel = 0.45, hoch = 1.6 }
+		return { mitte = Vector3.new(0, 2.6, 0), weit = 13.6, winkel = 0.45, hoch = 1.6, kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true) }
 	end
 	kleinerRoboter(i).Parent = vp
-	return { mitte = Vector3.new(0, 2.3, 0), weit = 10.6, winkel = 0.45, hoch = 1.2 }
+	return { mitte = Vector3.new(0, 2.35, 0), weit = 11, winkel = 0.45, hoch = 1.2 }
 end
 
 -- ---------- Drehbare Bühne ----------
@@ -15341,6 +16563,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 					dreh += (jetzt - vorher) * (tempo or 0.45)
 					umkreisen(kam, blick, dreh)
 				end
+				if blick.kleid and Leistung.stufe > 1 then blick.kleid.bild(jetzt, 0) end -- der Skin lebt auch im Menü
 				vorher = jetzt
 				task.wait()
 			end
@@ -15479,7 +16702,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">Effekte</string>
             <string name="Source"><![CDATA[--!strict
@@ -16149,7 +17372,7 @@ return E
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Einstieg</string>
             <string name="Source"><![CDATA[--!strict
@@ -16388,7 +17611,7 @@ return E
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -17481,6 +18704,13 @@ seiten.arsenal, seiten.skins = bilderSeiten.arsenal, bilderSeiten.skins
 G.seiten = bilderSeiten
 G.lohn = Lohn.bauen(G, gui, hud, knopf)
 Rang.eigen = function(): any return G.profil end
+local function knoepfeIn(o: Instance): { any }
+	local l = {}
+	for _, k in o:GetDescendants() do
+		if k:IsA("GuiButton") and k.Selectable ~= false then table.insert(l, k) end
+	end
+	return l
+end
 zeichnen = function()
 	local p = G.profil
 	if p then
@@ -17496,10 +18726,12 @@ zeichnen = function()
 			st.Thickness = if id == G.reiter then 2.2 else 1.4
 		end
 	end
-	local y = if letzteSeite == G.reiter then inhalt.CanvasPosition else Vector2.zero
+	local gleich = letzteSeite == G.reiter
+	local y = if gleich then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter
 	local gewaehlt = GuiService.SelectedObject
-	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(inhalt)
+	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(menu)
+	local stelle = if warGewaehlt and gleich then table.find(knoepfeIn(inhalt), gewaehlt) else nil
 	bilderSeiten.vorher(G.reiter)
 	for _, k in inhalt:GetChildren() do
 		if k:IsA("GuiObject") then k:Destroy() end
@@ -17511,7 +18743,12 @@ zeichnen = function()
 	inhalt.CanvasPosition = y
 	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" elseif G.reiter == "rkshop" then "BASIS-MENÜ (B)" else "BLECHDUELL"
 	reiterMarke()
-	if warGewaehlt then GuiService.SelectedObject = reiterKnopf[G.reiter] end -- der gewählte Knopf ist neu gebaut: Auswahl nicht verlieren
+	-- Controller: Wurde der gewählte Knopf neu gebaut, geht die Auswahl nicht verloren – gleiche Stelle auf der Seite, sonst der Reiter
+	-- (Zombie-Shop und Basis-Menü haben keinen Reiter: dort der erste Knopf)
+	if warGewaehlt and gewaehlt and not gewaehlt:IsDescendantOf(menu) then
+		local da = knoepfeIn(inhalt)
+		GuiService.SelectedObject = if stelle and #da > 0 then da[math.min(stelle, #da)] else (reiterKnopf[G.reiter] or da[1])
+	end
 end
 
 for i, r in REITER do
@@ -17723,6 +18960,8 @@ function G.klWahl(liste: any, rest: number?)
 		if wahl.Visible then G.padWahl(nil) end
 		wahl.Visible = false
 		wahlSchluessel = ""
+		for _, b in wahlKarten do b:Destroy() end -- mit ihnen enden auch die schwenkenden 3D-Bilder
+		wahlKarten = {}
 		return
 	end
 	local warDa = wahl.Visible
@@ -17841,7 +19080,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Haltung</string>
             <string name="Source"><![CDATA[--!strict
@@ -18194,7 +19433,7 @@ return H
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!strict
@@ -18738,7 +19977,7 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Kiste</string>
             <string name="Source"><![CDATA[--!strict
@@ -19028,7 +20267,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Leistung</string>
             <string name="Source"><![CDATA[--!strict
@@ -19055,13 +20294,31 @@ local function istZier(t: Instance): boolean
 	return t:IsA("BasePart") and not t.CanCollide and not t.CanQuery
 end
 
+-- Die Statuen der Lobby sind Roboter aus festen Teilen: Auch sie behalten Kopf, Arme und Beine
+local function statue(t: Instance): boolean
+	local m = t:FindFirstAncestorOfClass("Model")
+	while m do
+		if m.Name == "Statue" then return true end
+		m = m:FindFirstAncestorOfClass("Model")
+	end
+	return false
+end
+
+-- Hängt eine Schrift daran (Schriftzug, Portal-Nummern, Namen der Geräte)? Dann bleibt das Teil, auch wenn es selbst winzig ist
+local function traegtSchrift(t: Instance): boolean
+	for _, k in t:GetChildren() do
+		if k:IsA("BillboardGui") or k:IsA("SurfaceGui") then return true end
+	end
+	return false
+end
+
 local function ueberfluessig(t: BasePart): boolean
 	if L.stufe >= 3 then return false end
 	if t.Name == "Lichthof" or t.Name == "PortalStrahl" then return true end -- große, fast durchsichtige Flächen kosten am Handy am meisten
 	if L.stufe >= 2 then return false end
 	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
 	local g = t.Size
-	return math.max(g.X, g.Y, g.Z) < (if t.Anchored then KLEIN else WINZIG)
+	return math.max(g.X, g.Y, g.Z) < (if t.Anchored and not statue(t) then KLEIN else WINZIG)
 end
 
 -- Gehört das Teil zu Karte, Lobby oder einem Roboter? (Die eigene Waffe in der Kamera und Effekte bleiben unangetastet.)
@@ -19085,8 +20342,9 @@ local function pruefen(t: Instance)
 	end
 	if istZier(t) and ueberfluessig(t :: BasePart) then
 		local teil = t :: BasePart
-		-- Feste Teile ganz weg (spart auch Speicher); bewegliche nur unsichtbar, sonst fiele ab, was an ihnen hängt
-		if teil.Anchored then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1; verdeckt[teil] = true end
+		-- „Niedrig“: feste Teile ganz weg (spart auch Speicher). „Mittel“ stellt sie nur unsichtbar, „Hoch“ holt sie so zurück.
+		-- Bewegliche immer nur unsichtbar, sonst fiele ab, was an ihnen hängt
+		if teil.Anchored and L.stufe <= 1 then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1; verdeckt[teil] = true end
 	end
 end
 
@@ -19122,6 +20380,15 @@ local function setzen(stufe: number)
 	if runter then
 		allesPruefen()
 	else
+		table.clear(wartend) -- was noch nicht weg ist, darf bleiben
+		if stufe >= 3 then
+			for _, name in { "Karte", "Lobby" } do
+				local o = workspace:FindFirstChild(name)
+				for _, t in if o then o:GetDescendants() else {} do
+					if t.Name == "Treiben" and t:IsA("ParticleEmitter") then t.Enabled = true end
+				end
+			end
+		end
 		local ich = game:GetService("Players").LocalPlayer
 		local figur = ich and ich.Character
 		for teil in verdeckt do
@@ -19170,7 +20437,7 @@ function L.start()
 		for i = n, math.max(1, n - 149), -1 do
 			local t = wartend[i]
 			wartend[i] = nil
-			if t.Parent then t:Destroy() end
+			if t.Parent and not traegtSchrift(t) then t:Destroy() end
 		end
 		zeit += dt
 		bilder += 1
@@ -19198,7 +20465,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Lohn</string>
             <string name="Source"><![CDATA[--!strict
@@ -19761,7 +21028,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="51">
+        <Item class="LocalScript" referent="53">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -19786,6 +21053,8 @@ local Hud = require(script.Parent.Hud)
 local Ansage = require(script.Parent.Ansage)
 local Regung = require(script.Parent.Regung)
 local Aufsatz = require(script.Parent.Aufsatz)
+local Besucher = require(script.Parent.Besucher)
+local SkinLeben = require(script.Parent.SkinLeben)
 local Zuschauen = require(script.Parent.Zuschauen)
 local Boss = require(script.Parent.Boss)
 
@@ -19842,6 +21111,8 @@ Einstieg.belegt = function(): boolean return Ansage.rang ~= nil end
 Einstieg.start(Gui)
 Ton.start()
 Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
+Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
+SkinLeben.start() -- Skins: Muster, Flügel, Umlaufbahnen, Funken und Licht (SkinBild.luau)
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
 Boss.start()
 
@@ -20414,7 +21685,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">PerkBild</string>
             <string name="Source"><![CDATA[--!strict
@@ -21012,7 +22283,7 @@ return PB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Rang</string>
             <string name="Source"><![CDATA[--!strict
@@ -21092,7 +22363,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Regung</string>
             <string name="Source"><![CDATA[--!strict
@@ -21127,7 +22398,7 @@ type Rec = {
 	stauch: number, stauchV: number, stoss: number, zuckX: number, zuckZ: number, hp: number,
 	ziel: number, nick: number, zielBis: number, blinkAb: number, blinkt: boolean,
 	rest: number, neu: boolean, wegSeit: number?, zerfallen: boolean, pruefAb: number,
-	schlag: any, schlagSeit: number, hebt: number, bildAb: number,
+	schlag: any, schlagSeit: number, hebt: number, bildAb: number, geste: string?, gesteSeit: number, gesteAb: number,
 }
 local liste: { Rec } = {}
 local offen: { { figur: Model, bis: number } } = {}
@@ -21143,7 +22414,7 @@ local GANG: { [number | string]: Gang } = {
 }
 
 -- Was beim Abschuss als Blechteil davonfliegt, das Wichtigste zuerst (auf schwächeren Geräten nur der Anfang der Liste)
-local BROCKEN = { "Kuppel", "Schaedel", "Bauch", "SchulterL", "SchulterR", "StiefelL", "StiefelR", "Tornister", "HandL", "HandR", "ArmL", "ArmR", "BeinL", "BeinR", "Brustplatte", "Brustpanzer", "SchienbeinL", "SchienbeinR", "Sockel" }
+local BROCKEN = { "Kuppel", "Schaedel", "Bauch", "PanzerL", "PanzerR", "StiefelL", "StiefelR", "Tornister", "SchulterL", "SchulterR", "HandL", "HandR", "BrustL", "BrustR", "SchieneL", "SchieneR", "ArmL", "ArmR", "BeinL", "BeinR", "Brustplatte", "Brustpanzer", "SchienbeinL", "SchienbeinR", "Sockel" }
 
 -- ---------- Figuren anmelden ----------
 local function anmelden(figur: Model): boolean
@@ -21154,7 +22425,7 @@ local function anmelden(figur: Model): boolean
 	local g: { [string]: Motor6D } = {}
 	local n = 0
 	for _, t in figur:GetDescendants() do
-		if t:IsA("Motor6D") and t.Part0 and t.Part1 then
+		if t:IsA("Motor6D") and t.Name ~= "SkinZug" and t.Part0 and t.Part1 then
 			g[t.Name] = t
 			n += 1
 		end
@@ -21181,7 +22452,7 @@ local function anmelden(figur: Model): boolean
 		stauch = 0, stauchV = 0, stoss = 0, zuckX = 0, zuckZ = 0, hp = if hum then hum.Health else 0,
 		ziel = 0, nick = 0, zielBis = 0, blinkAb = os.clock() + 1 + math.random() * 4, blinkt = false,
 		rest = 0, neu = true, wegSeit = nil, zerfallen = false, pruefAb = 0,
-		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0,
+		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0, geste = nil, gesteSeit = 0, gesteAb = os.clock() + 2 + math.random() * 7,
 	})
 	return true
 end
@@ -21217,6 +22488,70 @@ local function bein(g: { [string]: Motor6D }, seite: string, fx: number, tief: n
 	fuss.Transform = winkelCF(zu + beuge - zehen, 0, 0)
 end
 
+-- ---------- Gesten ----------
+-- Im Stand kratzt sich ein Roboter am Kopf, streckt sich, prüft seine Waffe oder winkt; nach einem Abschuss reißt er die Faust hoch; in der Lobby wird getanzt.
+-- Eine Geste legt sich über die Grundhaltung und blendet weich ein und aus. Wer losläuft oder zielt, bricht sie ab (der Jubel läuft weiter).
+local GESTEN: { [string]: number } = { winken = 2.2, kratzen = 1.8, strecken = 2.0, pruefen = 2.4, jubel = 1.2, tanz = 3.0 }
+local STANDGESTEN = { "winken", "kratzen", "strecken", "pruefen" }
+G.GESTEN = GESTEN
+G.standgesten = true -- aus für Prüfungen, die eine ruhige Figur brauchen
+local function gesteSetzen(r: Rec, name: string, t: number)
+	r.geste, r.gesteSeit = name, t
+	r.gesteAb = t + GESTEN[name] + 4 + math.random() * 9
+end
+function G.geste(figur: Model, name: string): boolean
+	for _, r in liste do
+		if r.figur == figur and GESTEN[name] and r.art ~= "zombie" then
+			gesteSetzen(r, name, os.clock())
+			return true
+		end
+	end
+	return false
+end
+local function gestikulieren(r: Rec, t: number, nick: number, roll: number, hoch: number)
+	local name = r.geste :: string
+	local k = (t - r.gesteSeit) / GESTEN[name]
+	if k >= 1 or k < 0 then
+		r.geste = nil
+		return
+	end
+	local g, s = r.g, r.s
+	local a = min(1, min(k, 1 - k) * 5) -- weich ein und aus
+	a = a * a * (3 - 2 * a)
+	local rumpf, kopf, re, li = g.G_Rumpf, g.G_Kopf, g.G_ArmR, g.G_ArmL
+	if not rumpf or not kopf or not re or not li then return end
+	if name == "winken" then
+		li.Transform = li.Transform:Lerp(winkelCF(1.7, 0, -0.75 + sin(t * 11) * 0.38), a)
+		kopf.Transform *= winkelCF(0, 0, 0.14 * a)
+		rumpf.Transform *= winkelCF(0, 0, -0.06 * a)
+	elseif name == "kratzen" then
+		li.Transform = li.Transform:Lerp(winkelCF(1.55 + sin(t * 20) * 0.08, -0.75, 0.1), a)
+		kopf.Transform *= winkelCF(-0.12 * a, 0.2 * a, 0.2 * a)
+	elseif name == "strecken" then
+		li.Transform = li.Transform:Lerp(winkelCF(0.9, 0, -1.25 + sin(t * 8) * 0.05), a)
+		re.Transform *= winkelCF(-0.35 * a, 0, 0.3 * a)
+		rumpf.Transform *= winkelCF(0.16 * a, 0.12 * a, 0)
+		kopf.Transform *= winkelCF(0.25 * a, 0, 0)
+	elseif name == "pruefen" then
+		-- Waffe quer vor den Körper heben, drehen und daran entlangschauen
+		re.Transform = re.Transform:Lerp(winkelCF(0.35, 0.7, 0) * winkelCF(0, 0, sin(k * PI * 2) * 0.55), a)
+		li.Transform = li.Transform:Lerp(winkelCF(0.25, -0.5, 0), a)
+		kopf.Transform *= winkelCF(-0.25 * a, -0.3 * a, 0)
+	elseif name == "jubel" then
+		local stoss = math.abs(sin(k * PI * 3))
+		li.Transform = li.Transform:Lerp(winkelCF(1.9 + stoss * 0.5, 0, -0.25), a)
+		rumpf.Transform *= neuCF(0, stoss * 0.12 * a * s, 0) * winkelCF(0.08 * a, 0, 0.05 * a)
+		kopf.Transform *= winkelCF(0.14 * a, 0, 0)
+	elseif name == "tanz" then
+		-- im Takt wippen, Hüfte und Schultern gegeneinander, Arme abwechselnd hoch
+		local takt = t * 8.4
+		rumpf.Transform = neuCF(sin(takt * 0.5) * 0.12 * a * s, (hoch - math.abs(sin(takt * 0.5)) * 0.12 * a) * s, 0) * winkelCF(nick, sin(takt * 0.5) * 0.42 * a, roll + sin(takt * 0.5) * 0.16 * a)
+		li.Transform = li.Transform:Lerp(winkelCF(1.3 + sin(takt * 0.5) * 0.9, 0, -0.5), a)
+		re.Transform = re.Transform:Lerp(winkelCF(1.3 - sin(takt * 0.5) * 0.9, 0, 0.5), a)
+		kopf.Transform *= winkelCF(sin(takt) * 0.12 * a, -sin(takt * 0.5) * 0.3 * a, 0)
+	end
+end
+
 local function roboterStellen(r: Rec, t: number, lx: number, lz: number, tempo: number)
 	local g, s = r.g, r.s
 	local geh = clamp(tempo / 14, 0, 1) * (1 - r.luft)
@@ -21246,14 +22581,15 @@ local function roboterStellen(r: Rec, t: number, lx: number, lz: number, tempo: 
 	if re then re.Transform = neuCF(0, 0, r.stoss * 0.2 * s) * winkelCF(r.nick - nick + r.stoss * 0.3 + sph * 0.07 * geh + atem * 0.03, 0, 0) end
 	-- Linker Arm schwingt gegen das linke Bein; in der Luft geht er zur Seite hoch
 	if li then li.Transform = winkelCF(-nick - sph * rz * 0.6 * geh + atem * 0.06 + r.luft * 0.35 + rutsch * 0.5, 0, -(r.luft * 0.55 + geh * 0.08 + rutsch * 0.4)) end
+	if r.geste then gestikulieren(r, t, nick, roll, hoch) end
 	if r.art ~= "beine" then return end
 	-- Beine: Der Fuß läuft in Laufrichtung vor (angehoben) und am Boden zurück
 	local stand = -BEIN.huefte -- nur zur Lesbarkeit: Hüfte liegt so tief unter der Wurzel
 	local bodenT = clamp(1.94 - stand - r.tief, 0.3, GESTRECKT)
 	for i = 1, 2 do
 		local p = if i == 1 then ph else ph + PI
-		local weg = sin(p) * 0.52 * geh
-		local heb = max(0, cos(p)) * 0.34 * geh
+		local weg = sin(p) * 0.58 * geh -- die langen Beine (R-1.7) greifen weiter aus
+		local heb = max(0, cos(p)) * 0.38 * geh
 		local vor = if i == 1 then 1 else -1
 		local tief = bodenT - heb
 		local fz = weg * rz + vor * 0.05 * ruhe
@@ -21328,6 +22664,7 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean)
 	if r.neu then
 		-- frisch im Bild: nichts von früher nachholen
 		r.neu = false
+		r.schlag = r.figur:GetAttribute("Schlag") -- was außerhalb des Bildes geschah, wird nicht nachgeholt
 		r.pos, r.gier, r.v, r.drehTempo = pos, gier, r.wurzel.AssemblyLinearVelocity, 0
 	end
 	local d = pos - r.pos
@@ -21396,6 +22733,21 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean)
 	end
 	if t >= r.zielBis then r.ziel = 0 end
 	r.nick += (r.ziel - r.nick) * (1 - exp(-dt * 12))
+
+	-- Gesten: nur aus dem Stand, nur nah; Laufen, Zielen oder ein Treffer bricht sie ab
+	if not zombie then
+		if r.geste and r.geste ~= "jubel" and (tempo > 2 or t < r.zielBis or r.inLuft and r.geste ~= "tanz") then
+			r.geste = nil
+		elseif not r.geste and nah and G.standgesten and t >= r.gesteAb then
+			if tempo < 0.6 and t >= r.zielBis and not r.inLuft then
+				local w = STANDGESTEN[math.random(#STANDGESTEN)]
+				if w == "pruefen" and not r.figur:FindFirstChild("Waffe") then w = "strecken" end
+				gesteSetzen(r, w, t)
+			else
+				r.gesteAb = t + 2 + math.random() * 5
+			end
+		end
+	end
 
 	if zombie then zombieStellen(r, t, lx, lz, tempo) else roboterStellen(r, t, lx, lz, tempo) end
 
@@ -21466,7 +22818,17 @@ end
 function G.zerfall(e: any): boolean
 	if type(e) ~= "table" or typeof(e.pos) ~= "Vector3" then return false end
 	local cam = workspace.CurrentCamera
-	if not cam or (cam.CFrame.Position - e.pos).Magnitude > G.FERN then return false end
+	if not cam then return false end
+	-- Wer den Abschuss gemacht hat, reißt die Faust hoch
+	if type(e.taeter) == "string" and e.taeter ~= e.opfer then
+		for _, r in liste do
+			if r.name == e.taeter and r.art ~= "zombie" and not r.wegSeit then
+				gesteSetzen(r, "jubel", os.clock())
+				break
+			end
+		end
+	end
+	if (cam.CFrame.Position - e.pos).Magnitude > G.FERN then return false end
 	local best: Rec?, bd = nil, 7
 	for _, r in liste do
 		if not r.zerfallen then
@@ -21623,7 +22985,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Seiten</string>
             <string name="Source"><![CDATA[--!strict
@@ -22019,6 +23381,9 @@ function S.bauen(K: Kasten): any
 		for n = B.stufe, 1, -1 do
 			if offen("f", n) or offen("p", n) then von = math.min(von, n) end
 		end
+		-- Weiter zum nächsten Stück erst, wenn im gezeigten nichts mehr offen ist und der eigene Stand schon dahinter liegt
+		local ende = (S.passVon or 1) + SCHAU - 1
+		if S.passVon and (von > ende or B.stufe > ende and not offen("f", von) and not offen("p", von)) then S.passVon = nil end
 		von = math.max(1, math.min(von, P0.stufen - SCHAU, S.passVon or von)) -- beim Abholen rutscht nichts weg, solange das Menü offen ist
 		local stufen: { number } = {}
 		for n = von, math.min(P0.stufen, von + SCHAU - 1) do table.insert(stufen, n) end
@@ -22119,7 +23484,120 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="58">
+          <Properties>
+            <string name="Name">SkinLeben</string>
+            <string name="Source"><![CDATA[--!strict
+-- Zieht den Robotern im Match und in der Lobby ihren Skin an und hält ihn in Bewegung: Muster, Flügel, Umhänge, Umlaufbahnen, Funken, Licht (SkinBild.luau).
+-- Der Server schreibt nur die Nummer des Skins an die Figur („Skin“); gebaut und bewegt wird allein auf dem eigenen Rechner.
+-- Rechenzeit: weit weg wird nichts gebaut, nah jedes Bild bewegt, mittel jedes 3. Bild; Lichter nur auf „Hoch“ und nur bei den nächsten drei Robotern.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local SkinBild = require(RS.Shared.SkinBild)
+local Leistung = require(script.Parent.Leistung)
+
+local L = {}
+L.WEIT = { 45, 80, 120 } -- bis zu diesem Abstand trägt ein Roboter Muster und Anbauten (je Grafikstufe)
+L.HOECHSTENS = { 3, 6, 12 } -- so viele Roboter gleichzeitig
+L.LICHTER = 3
+type Rec = { figur: Model, wurzel: BasePart?, nr: number, kleid: any?, stufe: number, weit: number, fertigAb: number, nah: boolean, ich: boolean, an: boolean }
+local liste: { Rec } = {}
+L.liste = liste
+
+local function gekommen(m: Instance)
+	if not m:IsA("Model") then return end
+	local nr = m:GetAttribute("Skin")
+	if type(nr) ~= "number" then return end
+	for _, r in liste do if r.figur == m then return end end
+	-- kurz warten: Die Teile einer Figur können einen Augenblick nach ihr ankommen
+	table.insert(liste, { figur = m, wurzel = nil, nr = nr, kleid = nil, stufe = 0, weit = 1e9, fertigAb = os.clock() + 0.3, nah = false, ich = false, an = true })
+end
+
+local function ausziehen(r: Rec)
+	if r.kleid then
+		r.kleid.ordner:Destroy()
+		r.kleid = nil
+	end
+end
+
+local ordnenAb, bildNr = 0, 0
+local function ordnen(t: number, cam: Camera)
+	local pos = cam.CFrame.Position
+	local char = Players.LocalPlayer and Players.LocalPlayer.Character
+	local stufe = math.clamp(Leistung.stufe, 1, 3)
+	for i = #liste, 1, -1 do
+		local r = liste[i]
+		if not r.figur.Parent then
+			table.remove(liste, i)
+			continue
+		end
+		r.wurzel = r.figur.PrimaryPart or r.figur:FindFirstChild("HumanoidRootPart") :: BasePart?
+		r.weit = if r.wurzel then (r.wurzel.Position - pos).Magnitude else 1e9
+		r.ich = r.figur == char
+	end
+	table.sort(liste, function(a: Rec, b: Rec) return a.weit < b.weit end)
+	local gebaut, traegt, lichter = 0, 0, 0
+	for _, r in liste do
+		-- In der Ich-Sicht sieht man sich selbst nicht: kein Muster vor der Kamera
+		local soll = r.weit < L.WEIT[stufe] and traegt < L.HOECHSTENS[stufe] and not (r.ich and r.weit < 3) and t >= r.fertigAb
+		if soll then traegt += 1 end
+		if r.kleid and (not soll or r.stufe ~= stufe) then ausziehen(r) end
+		if soll and not r.kleid and gebaut < 1 and r.figur:FindFirstChild("Bauch") and r.figur:FindFirstChild("SchieneR") and r.figur:FindFirstChild("Kuppel") then
+			gebaut += 1 -- einer je Durchgang: kein Ruckler, wenn alle zugleich einsteigen
+			r.stufe = stufe
+			r.kleid = SkinBild.anziehen(r.figur, r.nr, stufe)
+			if not r.kleid then r.fertigAb = math.huge end -- dieser Skin hat keine Anbauten
+		end
+		r.nah = r.weit < (if stufe >= 3 then 45 else 25)
+		local k = r.kleid
+		if k then
+			local an = r.weit < 60
+			if an ~= r.an then
+				r.an = an
+				k.sichtbar(an)
+			end
+			for _, l in k.licht do
+				lichter += 1
+				l.Enabled = lichter <= L.LICHTER and r.weit < 50
+			end
+		end
+	end
+end
+
+L.bewegt = 0 -- so viele Figuren im letzten Bild (für die Prüfung)
+function L.bild(_dt: number)
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local t = os.clock()
+	bildNr += 1
+	if t >= ordnenAb then
+		ordnenAb = t + 0.15
+		ordnen(t, cam)
+	end
+	L.bewegt = 0
+	local ccf = cam.CFrame
+	for i, r in liste do
+		local k = r.kleid
+		local w = r.wurzel
+		if not k or not w or not (r.nah or (bildNr + i) % 3 == 0) then continue end
+		if r.weit > 8 and ccf:PointToObjectSpace(w.Position).Z > 4 then continue end -- hinter der Kamera
+		L.bewegt += 1
+		k.bild(t + r.nr * 1.37, w.AssemblyLinearVelocity.Magnitude)
+	end
+end
+
+function L.start()
+	for _, m in workspace:GetChildren() do gekommen(m) end
+	workspace.ChildAdded:Connect(gekommen)
+	RunService.PreSimulation:Connect(L.bild)
+end
+
+return L
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Text</string>
             <string name="Source"><![CDATA[--!strict
@@ -22207,7 +23685,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Ton</string>
             <string name="Source"><![CDATA[--!strict
@@ -22801,7 +24279,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -23474,7 +24952,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Werk</string>
             <string name="Source"><![CDATA[--!strict
@@ -23639,7 +25117,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Zielbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -23875,7 +25353,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Zuschauen</string>
             <string name="Source"><![CDATA[--!strict

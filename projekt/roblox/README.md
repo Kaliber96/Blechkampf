@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-1.6)
+# Blechduell für Roblox (Fassung R-1.7)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -66,6 +66,14 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-1.7 (22.12.)
+
+- **Neue Roboter:** schlank, mit Taille, langen Beinen, Schulterpanzern, Schienen, Kolben, Düsen und Helm (rund 110 statt 70 Teile mit Waffe). Die Trefferzonen `Head` und `Rumpf` sind unverändert, sie sind jetzt etwas breiter als das Bild.
+- **Alle 53 Skins haben ein eigenes Aussehen:** Muster, Anbauten (Ohren, Flügel, Umhang, Kronen, Kristalle …), Material, Leuchtfarbe und Bewegung. Aussehen je Skin: `src/shared/SkinBild.luau` (`GRUND` und `BAU`, ein Eintrag je Skin-Name).
+  Im Match zieht sie nur der eigene Rechner an (`src/client/SkinLeben.luau`): Hoch bis 12 Roboter und 3 Lichter, Mittel 6 ohne Licht, Niedrig 3. In Team-Spielen bleibt der Lack in der Teamfarbe. Bots tragen zufällige Skins.
+- **Gesten:** Im Stand winken Roboter, strecken sich, kratzen sich am Kopf oder prüfen ihre Waffe; nach einem Abschuss jubeln sie, in der Lobby wird getanzt (`Regung.luau`, `GESTEN`).
+- **Blech-Pass:** Die Leiste rutscht beim Abholen nicht mehr weg, solange im gezeigten Stück etwas offen ist.
 
 ## Neu in R-1.6 (22.12.)
 

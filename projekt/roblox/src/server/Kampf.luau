@@ -217,7 +217,7 @@ function K.neu(o: any)
 	naechsteId += 1
 	local k: any = {
 		id = naechsteId, name = o.name, spieler = o.spieler, bot = o.bot == true, zombie = o.zombie == true, team = o.team,
-		farbe = o.farbe or Color3.fromRGB(160, 170, 190), arm = o.arm, hut = o.hut, stufe = o.stufe or "normal", art = o.art,
+		farbe = o.farbe or Color3.fromRGB(160, 170, 190), arm = o.arm, skin = o.skin, hut = o.hut, stufe = o.stufe or "normal", art = o.art,
 		wi = 1, werte = R.waffe(1), ammo = 10, ladenBis = 0, letzterSchuss = 0, lebt = false, schutzBis = 0, hp = 100, maxHp = 100,
 		k = 0, t = 0, d = 0, hs = 0, serie = 0, bs = 0, ggStufe = 1, punkte = 0, start = os.clock(), totSeit = 0, botWaffe = o.botWaffe,
 		ki = { naechst = 0, wp = nil, wpBis = 0, gesehen = 0, seite = 1, seiteBis = 0, letztePos = nil, festSeit = 0, hieb = 0 },
@@ -287,7 +287,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
 	-- art = "boss": Bau.luau darf dafür eine eigene Gestalt bauen; kennt es die Art nicht, wird es ein vergrößerter Zombie
-	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, art = k.art }
+	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, skin = k.skin, team = teams(), art = k.art }
 	local figur = Bau.roboter(gestalt)
 	if k.art == "boss" and figur.PrimaryPart then
 		-- Nur der unsichtbare Kern stößt an Wände. Schmal gemacht passt der Boss durch dieselben Lücken wie ein Koloss (Höhe bleibt, sonst sänke er ein).

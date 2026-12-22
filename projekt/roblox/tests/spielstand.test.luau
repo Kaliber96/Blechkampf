@@ -122,6 +122,29 @@ do
 	d = kommt("Koenner", 1113)
 	pruefe("Können gegen Bots: bleibt gespeichert, ein kaputter Wert gilt als unbekannt", wieder == 0.23 and Kampf.koennen(d) == anfang and anfang ~= 0.23, anfang .. " → " .. wieder .. " → " .. Kampf.koennen(d))
 	geht(d)
+	-- Können: Der Stand gilt immer zuerst – auch wenn er erst nachgeladen wird, nachdem hier schon ein anderer Wert entstanden ist
+	do
+		local nachAlt = Spielstand.NACHLADEN
+		Spielstand.NACHLADEN = { 1 }
+		local L = altStand()
+		L.xp, L.kn = 60000, 1.4
+		M.lager["u1114"] = L
+		M.ladenFehler = true
+		local e = kommt("Spaetlader", 1114, 5)
+		local ersatz = not Spielstand.gespeichert(e)
+		Kampf.koennenSetzen(e, 0.2) -- auf dem Ersatz-Stand ein paar Mal verloren
+		local vorher = Kampf.koennen(e)
+		M.ladenFehler = false
+		M.lauf(1.3)
+		local q = Spielstand.von(e)
+		local nachher = Kampf.koennen(e)
+		q.kn = 0.9
+		local direkt = Kampf.koennen(e)
+		pruefe("Können gegen Bots: der nachgeladene Spielstand gilt vor dem Wert, der bis dahin entstanden ist", ersatz and vorher == 0.2 and Spielstand.gespeichert(e) and nachher == 1.4 and direkt == 0.9,
+			tostring(ersatz) .. ", " .. vorher .. " → " .. nachher .. " → " .. direkt)
+		geht(e)
+		Spielstand.NACHLADEN = nachAlt
+	end
 	-- Lautstärke und Grafik: bleiben nach dem Wiederkommen, Unsinn wird nicht gemerkt, ein kaputter Wert wird zum Startwert
 	M.lager["u1112"] = altStand()
 	local c = kommt("Leise", 1112)

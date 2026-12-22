@@ -422,6 +422,44 @@ do
 	end
 	pruefe("Feuerrate: Wer 1,6-mal so schnell feuert, bekommt über 20 s höchstens 3 % mehr Schüsse als erlaubt", schlimm > 0.8 and schlimm <= 1.03, string.format("höchstens das %.2f-Fache (%s)", schlimm, bei))
 
+	-- b2) Eine Pause spart keine Schüsse an: nach 1 s Ruhe zwei Schüsse mit der Desert Eagle (1,9 je Sekunde) im selben Augenblick.
+	--     Bis R-1.5 durfte der erste 0,3 s in die Vergangenheit rücken, dann zählten beide: doppelter Schaden auf einen Schlag.
+	do
+		local adler = 0
+		for i, W in D.WAFFEN do
+			if W.id == "deagle" then adler = i end
+		end
+		local function feuern() Schuss.OnServerEvent:Fire(sp, { { pos = k.wurzel.Position + V3.new(0, 1.45, -20) } }) end
+		Kampf.waffeSetzen(k, adler)
+		local doppelt, einzeln = 0, 0
+		for _ = 1, 5 do
+			M.lauf(1)
+			local vor = k.schussNr or 0
+			feuern()
+			feuern()
+			local n = (k.schussNr or 0) - vor
+			if n > 1 then doppelt += 1 elseif n == 1 then einzeln += 1 end
+			k.ammo = k.werte.mag
+		end
+		pruefe("Feuerrate: Nach 1 s Pause zählt von zwei Schüssen im selben Augenblick nur einer (Desert Eagle)", doppelt == 0 and einzeln == 5, "5 Versuche: " .. einzeln .. "-mal einer, " .. doppelt .. "-mal beide")
+		-- ehrlich: immer wieder 1 s Pause, dann vier Schüsse im Takt der Waffe; jeder kommt 50 bis 250 ms später an, in der richtigen Reihenfolge
+		local vor, hier = k.schussNr or 0, 0
+		for _ = 1, 25 do
+			M.lauf(1)
+			k.ammo = k.werte.mag
+			local t, an = 0, 0
+			for i = 1, 4 do
+				an = math.max(an, t + (if i == 1 then 0.25 else 0.05 + math.random() * 0.2)) -- der erste kommt so spät wie möglich: der zweite rückt ihm am nächsten
+				M.task.delay(an, feuern)
+				hier += 1
+				t += 1 / k.werte.rate + math.random() * 0.016
+			end
+			M.lauf(t + 0.3)
+		end
+		local da = (k.schussNr or 0) - vor
+		pruefe("Feuerrate: Wer nach jeder Pause ehrlich im Takt schießt, verliert auch bei 200 ms Schwankung keinen Schuss (Desert Eagle)", hier == 100 and da == hier, da .. " von " .. hier)
+	end
+
 	-- c) Fliegen: Bahnen vorgeben (die Nachbildung hat keine Schwerkraft). Ankunft beim Server verspätet und stockend wie oben.
 	local Z = Kampf.SCHUTZ.zaehler
 	local g = 93.75
@@ -514,7 +552,7 @@ do
 	Kampf.aufstellen(k, V3.new(-40, 3.2, 10)) -- zerstört und neu aufgestellt: keine Regung des Spielers
 	M.lauf(3)
 	local nachLeben = k.stillSek
-	k.wurzel.CFrame = M.CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + M.Vector3.new(math.cos(9), 0, math.sin(9)))
+	k.wurzel.CFrame = M.CFrame.lookAt(k.wurzel.Position, k.wurzel.Position - k.wurzel.CFrame.LookVector) -- genau umdrehen: Die Figur steht zufällig gedreht, eine feste Richtung traf sie manchmal schon vorher
 	M.lauf(0.3)
 	local umsehen = k.stillSek
 	M.lauf(5)
@@ -526,6 +564,72 @@ do
 	pruefe("Untätig: nach 121 s Stillstand erkannt, ein neues Leben zählt nicht als Regung, Umsehen, Schuss und Schritt schon", lang > 118 and lang < 123 and nachLeben > lang + 2 and umsehen < 0.5 and schuss == 0 and k.stillSek < 0.5,
 		string.format("%.1f s, nach neuem Leben %.1f s, Umsehen %.1f, Schuss %.1f, Schritt %.1f", lang, nachLeben, umsehen, schuss, k.stillSek))
 	aufraeumen()
+end
+
+-- 6c) Gun Game: Der Abschuss gehört dem, der zuletzt getroffen hat – auch wenn der Getroffene sich zurücksetzt oder abstürzt.
+--     Bis R-1.5 stieg dann niemand auf; war der Schütze ein Bot, bekam er nicht einmal den Abschuss.
+do
+	leereKarte({})
+	Kampf.modus, Kampf.ggFolge = "gg", { 2, 3, 1 }
+	local sieg0, siege = Kampf.beiGGSieg, 0
+	Kampf.beiGGSieg = function() siege += 1 end
+	Kampf.botPlan = function() return nil end
+	local a = spielerDa("Schuetze", 5011, V3.new(-60, 3.2, 0))
+	local b = spielerDa("Fluechtling", 5012, V3.new(60, 3.2, 40))
+	local bot = Kampf.neu({ name = "Blechbot", bot = true, stufe = "normal" })
+	bot.ups = {}
+	local WEGE: { any } = {
+		{ "setzt sich zurück", function(k) k.hum.Health = 0 end },
+		{ "stürzt ab", function(k)
+			k.wurzel.CFrame = M.CFrame.new(60, -40, 40)
+			M.lauf(0.3)
+		end },
+	}
+	local function versuch(taeter: any?, weg: (any) -> ()): (number, number, boolean)
+		Kampf.aufstellen(b, V3.new(60, 3.2, 40))
+		b.schutzBis = 0
+		for _, k in { a, b, bot } do k.ggStufe, k.k = 1, 0 end
+		if taeter then
+			Kampf.aufstellen(taeter, V3.new(-60, 3.2, 0))
+			Kampf.schaden(b, 10, taeter)
+		end
+		weg(b)
+		local t = taeter or b
+		return t.ggStufe, t.k, not b.lebt and b.ggStufe == 1
+	end
+	for _, w in WEGE do
+		local name, weg = w[1], w[2]
+		local s1, k1, tot1 = versuch(a, weg)
+		pruefe("Gun Game: Der getroffene Gegner " .. name .. " – der Schütze steigt genau eine Stufe auf und hat die nächste Waffe", tot1 and s1 == 2 and k1 == 1 and a.wi == 3, "Stufe " .. s1 .. ", Abschüsse " .. k1 .. ", Waffe " .. a.wi)
+		Kampf.figurWeg(a)
+		a.lebt = false
+		local s2, k2, tot2 = versuch(bot, weg)
+		pruefe("Gun Game: Der getroffene Gegner " .. name .. ", der Schütze ist ein Bot – auch er steigt auf", tot2 and s2 == 2 and k2 == 1, "Stufe " .. s2 .. ", Abschüsse " .. k2)
+		Kampf.figurWeg(bot)
+		bot.lebt = false
+		local s3, k3, tot3 = versuch(nil, weg)
+		pruefe("Gun Game: Jemand " .. name .. ", ohne dass ihn jemand traf – niemand steigt auf", tot3 and s3 == 1 and k3 == 0 and a.ggStufe == 1 and bot.ggStufe == 1, "Stufe " .. s3)
+	end
+	-- selbst zerstört: kein Aufstieg; ein gewöhnlicher Abschuss zählt einmal, nicht doppelt; die letzte Stufe gewinnt einmal
+	Kampf.aufstellen(b, V3.new(60, 3.2, 40))
+	b.schutzBis, b.ggStufe = 0, 1
+	Kampf.tot(b, b)
+	local selbst = not b.lebt and b.ggStufe == 1
+	Kampf.aufstellen(a, V3.new(-60, 3.2, 0))
+	Kampf.aufstellen(b, V3.new(60, 3.2, 40))
+	b.schutzBis, a.ggStufe = 0, 1
+	Kampf.schaden(b, 1000, a)
+	local einmal = a.ggStufe
+	Kampf.aufstellen(b, V3.new(60, 3.2, 40))
+	b.schutzBis, a.ggStufe = 0, 3
+	Kampf.schaden(b, 10, a)
+	local davor = siege
+	b.hum.Health = 0
+	pruefe("Gun Game: selbst zerstört gibt keinen Aufstieg, ein gewöhnlicher Abschuss genau eine Stufe, der letzte Abschuss gewinnt auch durch Zurücksetzen genau einmal",
+		selbst and einmal == 2 and davor == 0 and siege == 1, tostring(selbst) .. ", Stufe " .. einmal .. ", Siege " .. siege)
+	Kampf.beiGGSieg = sieg0
+	aufraeumen()
+	Kampf.modus, Kampf.ggFolge = "dm", {}
 end
 
 -- 7) Stärke der Bots: richtet sich nach dem Spieler, bleibt in Grenzen, Anfänger bekommen leichte
@@ -638,6 +742,78 @@ do
 		string.format("Abstand %.0f → %.0f, gerufen %d", abstandVor, d, gerufen))
 	aufraeumen()
 	Kampf.modus = "dm"
+end
+
+-- 12) Grafik-Stufen an der echten Lobby (Leistung.luau). Steht am Ende: „Niedrig“ nimmt der Halle Teile weg.
+do
+	local Lei, Lob = holen("client/Leistung"), holen("server/Lobby")
+	Lob.sofort = true
+	if not workspace:FindFirstChild("Lobby") then Lob.bauen() end
+	local halle = workspace:FindFirstChild("Lobby")
+	Lei.start()
+	Lei.setze(1)
+	local function lauf(sek: number) M.lauf(sek, function() game:GetService("RunService").Heartbeat:Fire(1 / 60) end) end -- die Nachbildung meldet Heartbeat nicht von selbst; „Niedrig“ räumt dort auf
+	lauf(1)
+	local function schrift(t: any): boolean
+		for _, k in t:GetChildren() do
+			if k:IsA("BillboardGui") or k:IsA("SurfaceGui") then return true end
+		end
+		return false
+	end
+	local function inStatue(t: any): boolean
+		local m = t:FindFirstAncestorOfClass("Model")
+		while m do
+			if m.Name == "Statue" then return true end
+			m = m:FindFirstAncestorOfClass("Model")
+		end
+		return false
+	end
+	local hoefe, schilder, glieder, kleinkram = {}, {}, {}, 0
+	for _, t in halle:GetDescendants() do
+		if t:IsA("BasePart") then
+			local g = math.max(t.Size.X, t.Size.Y, t.Size.Z)
+			if t.Name == "Lichthof" or t.Name == "PortalStrahl" then
+				table.insert(hoefe, t)
+			elseif schrift(t) then
+				table.insert(schilder, t)
+			elseif inStatue(t) then
+				if g >= 0.5 then table.insert(glieder, t) end
+			elseif t.CanCollide == false and t.CanQuery == false and g < 3.2 and t.Material ~= M.Enum.Material.Neon then
+				kleinkram += 1
+			end
+		end
+	end
+	local function zaehlen(l: any, f: (any) -> boolean): number
+		local n = 0
+		for _, t in l do
+			if f(t) then n += 1 end
+		end
+		return n
+	end
+	local function steht(t: any): boolean return not rawget(t, "_weg") and t:IsDescendantOf(halle) end
+	local function zuSehen(t: any): boolean return steht(t) and (t.LocalTransparencyModifier or 0) == 0 end
+	-- a) Mittel → Hoch
+	Lei.setze(2)
+	lauf(3)
+	local mittel, da = zaehlen(hoefe, zuSehen), zaehlen(hoefe, steht)
+	Lei.setze(1)
+	lauf(3)
+	local hoch = zaehlen(hoefe, zuSehen)
+	pruefe("Grafik: „Mittel“ blendet die Lichthöfe der Lobby nur aus, „Hoch“ zeigt sie alle wieder", #hoefe > 10 and mittel == 0 and da == #hoefe and hoch == #hoefe,
+		#hoefe .. " Lichthöfe: auf Mittel zu sehen " .. mittel .. ", noch da " .. da .. ", danach auf Hoch " .. hoch)
+	-- b) Niedrig: kleine Zierde fällt weg, Schilder und Statuen bleiben (winzige Teile der Statuen dürfen fehlen)
+	Lei.setze(3)
+	lauf(5)
+	local s1, g1 = zaehlen(schilder, zuSehen), zaehlen(glieder, zuSehen)
+	local rest = 0
+	for _, t in halle:GetDescendants() do
+		if t:IsA("BasePart") and not schrift(t) and not inStatue(t) and t.CanCollide == false and t.CanQuery == false and t.Material ~= M.Enum.Material.Neon and math.max(t.Size.X, t.Size.Y, t.Size.Z) < 3.2 then rest += 1 end
+	end
+	pruefe("Grafik: Auf „Niedrig“ bleiben alle Teile mit Schrift stehen, kleine Zierde ohne Schrift fällt weg", #schilder > 5 and s1 == #schilder and kleinkram > 10 and rest == 0,
+		"Schilder " .. s1 .. " von " .. #schilder .. ", Zierde " .. kleinkram .. " → " .. rest)
+	pruefe("Grafik: Auf „Niedrig“ behalten die Statuen Kopf, Arme und Beine", #glieder > 20 and g1 == #glieder, g1 .. " von " .. #glieder .. " Teilen ab 0,5 Studs")
+	Lei.setze(1)
+	Lob.abbauen()
 end
 
 for _, w in M.warnungen do

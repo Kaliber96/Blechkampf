@@ -7,6 +7,7 @@ local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local P: any = require(RS.Shared.PerkDaten)
 local Bau = require(RS.Shared.Bau)
+local SkinBild = require(RS.Shared.SkinBild)
 local Netz = require(RS.Shared.Netz)
 Netz.anlegen()
 local Karten = require(script.Parent.Karten)
@@ -17,7 +18,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-1.6 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-1.7 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -165,7 +166,7 @@ local LOBBY_SEK = 20 -- so lange läuft der Start herunter, nachdem die erste St
 local function lobbyDazu(sp: Player)
 	if Z.phase ~= "pause" or not Spielstand.von(sp) or Kampf.von(sp) then return end
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut)
+	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin)
 end
 local function lobbyAnzeigen()
 	local zaehl = {}
@@ -208,7 +209,7 @@ end
 local function spielerDazu(sp: Player, werte: any?)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else kleineresTeam()) else nil })
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = (Spielstand.von(sp) or {} :: any).skin, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else kleineresTeam()) else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	if Z.modus == "rk" and werte and werte.alt then Raketen.uebergeben(werte.alt, k) end
@@ -257,8 +258,10 @@ local function botDazu(team: number?)
 		zahl += 1
 	end
 	local mittel = (if zahl > 0 then summe / zahl else 1) + neigung
-	local skin = D.SKINS[math.random(2, 40)]
-	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = if skin and skin.c1 and not skin.bp then Bau.farbe(skin.c1) else Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]),
+	-- Bots führen die Skins vor: alle kaufbaren, keine Prestige-Skins
+	local skinNr = math.random(1, 43)
+	local skinFarbe, skinArm = SkinBild.farben(skinNr)
+	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = skinFarbe or Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]), arm = skinArm, skin = skinNr,
 		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = if mittel < 0.5 then "leicht" elseif mittel < 1.5 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
 	k.neigung = neigung
 	k.ups = {}
@@ -512,7 +515,7 @@ local MERKEN = { "wellen", "k", "t", "d", "hs", "bs", "punkte", "ggStufe", "ups"
 local function wartendHinstellen(sp: Player)
 	Lobby.bauen()
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut)
+	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin)
 	local u = Z.untaetig[sp]
 	u.figur = nil
 end

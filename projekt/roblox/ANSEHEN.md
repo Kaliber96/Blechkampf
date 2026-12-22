@@ -12,5 +12,6 @@ Stand: 22.12. Schon selbst im Studio beantwortet: 11 (60 Bilder pro Sekunde im M
 - **7** – **Häuser ohne Tür (Großstadt, Neon-Distrikt):** Kommst du durch ein Fenster in so ein Haus hinein? (Ja/Nein) Bots kommen nicht hinein – wenn ja, wäre das ein sicheres Versteck.
 - **24** – **Kamera nach dem eigenen Abschuss:** Schaut die Kamera vom eigenen Wrack aus auf den Gegner, der dich erwischt hat? (Ja/Nein) Steckt sie dabei manchmal in einer Wand oder zeigt nur eine Mauer? (Ja/Nein)
 - **27** – **Wenig Leben:** Unter 25 Lebenspunkten pulsieren die Bildränder rot. Wie wirkt das? (gut / zu stark / zu schwach / sehe nichts)
+- **28** – **Skins im Kampf:** Stören Licht oder Anbauten der neuen Skins beim Zielen? (Ja/Nein – wenn ja: welcher Skin)
 
 Antworten gern einfach als Liste, zum Beispiel: „15 nein, 5 ja Kirschgarten, 27 gut“.

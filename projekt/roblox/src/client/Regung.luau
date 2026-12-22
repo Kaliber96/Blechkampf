@@ -30,7 +30,7 @@ type Rec = {
 	stauch: number, stauchV: number, stoss: number, zuckX: number, zuckZ: number, hp: number,
 	ziel: number, nick: number, zielBis: number, blinkAb: number, blinkt: boolean,
 	rest: number, neu: boolean, wegSeit: number?, zerfallen: boolean, pruefAb: number,
-	schlag: any, schlagSeit: number, hebt: number, bildAb: number,
+	schlag: any, schlagSeit: number, hebt: number, bildAb: number, geste: string?, gesteSeit: number, gesteAb: number,
 }
 local liste: { Rec } = {}
 local offen: { { figur: Model, bis: number } } = {}
@@ -46,7 +46,7 @@ local GANG: { [number | string]: Gang } = {
 }
 
 -- Was beim Abschuss als Blechteil davonfliegt, das Wichtigste zuerst (auf schwächeren Geräten nur der Anfang der Liste)
-local BROCKEN = { "Kuppel", "Schaedel", "Bauch", "SchulterL", "SchulterR", "StiefelL", "StiefelR", "Tornister", "HandL", "HandR", "ArmL", "ArmR", "BeinL", "BeinR", "Brustplatte", "Brustpanzer", "SchienbeinL", "SchienbeinR", "Sockel" }
+local BROCKEN = { "Kuppel", "Schaedel", "Bauch", "PanzerL", "PanzerR", "StiefelL", "StiefelR", "Tornister", "SchulterL", "SchulterR", "HandL", "HandR", "BrustL", "BrustR", "SchieneL", "SchieneR", "ArmL", "ArmR", "BeinL", "BeinR", "Brustplatte", "Brustpanzer", "SchienbeinL", "SchienbeinR", "Sockel" }
 
 -- ---------- Figuren anmelden ----------
 local function anmelden(figur: Model): boolean
@@ -57,7 +57,7 @@ local function anmelden(figur: Model): boolean
 	local g: { [string]: Motor6D } = {}
 	local n = 0
 	for _, t in figur:GetDescendants() do
-		if t:IsA("Motor6D") and t.Part0 and t.Part1 then
+		if t:IsA("Motor6D") and t.Name ~= "SkinZug" and t.Part0 and t.Part1 then
 			g[t.Name] = t
 			n += 1
 		end
@@ -84,7 +84,7 @@ local function anmelden(figur: Model): boolean
 		stauch = 0, stauchV = 0, stoss = 0, zuckX = 0, zuckZ = 0, hp = if hum then hum.Health else 0,
 		ziel = 0, nick = 0, zielBis = 0, blinkAb = os.clock() + 1 + math.random() * 4, blinkt = false,
 		rest = 0, neu = true, wegSeit = nil, zerfallen = false, pruefAb = 0,
-		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0,
+		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0, geste = nil, gesteSeit = 0, gesteAb = os.clock() + 2 + math.random() * 7,
 	})
 	return true
 end
@@ -120,6 +120,70 @@ local function bein(g: { [string]: Motor6D }, seite: string, fx: number, tief: n
 	fuss.Transform = winkelCF(zu + beuge - zehen, 0, 0)
 end
 
+-- ---------- Gesten ----------
+-- Im Stand kratzt sich ein Roboter am Kopf, streckt sich, prüft seine Waffe oder winkt; nach einem Abschuss reißt er die Faust hoch; in der Lobby wird getanzt.
+-- Eine Geste legt sich über die Grundhaltung und blendet weich ein und aus. Wer losläuft oder zielt, bricht sie ab (der Jubel läuft weiter).
+local GESTEN: { [string]: number } = { winken = 2.2, kratzen = 1.8, strecken = 2.0, pruefen = 2.4, jubel = 1.2, tanz = 3.0 }
+local STANDGESTEN = { "winken", "kratzen", "strecken", "pruefen" }
+G.GESTEN = GESTEN
+G.standgesten = true -- aus für Prüfungen, die eine ruhige Figur brauchen
+local function gesteSetzen(r: Rec, name: string, t: number)
+	r.geste, r.gesteSeit = name, t
+	r.gesteAb = t + GESTEN[name] + 4 + math.random() * 9
+end
+function G.geste(figur: Model, name: string): boolean
+	for _, r in liste do
+		if r.figur == figur and GESTEN[name] and r.art ~= "zombie" then
+			gesteSetzen(r, name, os.clock())
+			return true
+		end
+	end
+	return false
+end
+local function gestikulieren(r: Rec, t: number, nick: number, roll: number, hoch: number)
+	local name = r.geste :: string
+	local k = (t - r.gesteSeit) / GESTEN[name]
+	if k >= 1 or k < 0 then
+		r.geste = nil
+		return
+	end
+	local g, s = r.g, r.s
+	local a = min(1, min(k, 1 - k) * 5) -- weich ein und aus
+	a = a * a * (3 - 2 * a)
+	local rumpf, kopf, re, li = g.G_Rumpf, g.G_Kopf, g.G_ArmR, g.G_ArmL
+	if not rumpf or not kopf or not re or not li then return end
+	if name == "winken" then
+		li.Transform = li.Transform:Lerp(winkelCF(1.7, 0, -0.75 + sin(t * 11) * 0.38), a)
+		kopf.Transform *= winkelCF(0, 0, 0.14 * a)
+		rumpf.Transform *= winkelCF(0, 0, -0.06 * a)
+	elseif name == "kratzen" then
+		li.Transform = li.Transform:Lerp(winkelCF(1.55 + sin(t * 20) * 0.08, -0.75, 0.1), a)
+		kopf.Transform *= winkelCF(-0.12 * a, 0.2 * a, 0.2 * a)
+	elseif name == "strecken" then
+		li.Transform = li.Transform:Lerp(winkelCF(0.9, 0, -1.25 + sin(t * 8) * 0.05), a)
+		re.Transform *= winkelCF(-0.35 * a, 0, 0.3 * a)
+		rumpf.Transform *= winkelCF(0.16 * a, 0.12 * a, 0)
+		kopf.Transform *= winkelCF(0.25 * a, 0, 0)
+	elseif name == "pruefen" then
+		-- Waffe quer vor den Körper heben, drehen und daran entlangschauen
+		re.Transform = re.Transform:Lerp(winkelCF(0.35, 0.7, 0) * winkelCF(0, 0, sin(k * PI * 2) * 0.55), a)
+		li.Transform = li.Transform:Lerp(winkelCF(0.25, -0.5, 0), a)
+		kopf.Transform *= winkelCF(-0.25 * a, -0.3 * a, 0)
+	elseif name == "jubel" then
+		local stoss = math.abs(sin(k * PI * 3))
+		li.Transform = li.Transform:Lerp(winkelCF(1.9 + stoss * 0.5, 0, -0.25), a)
+		rumpf.Transform *= neuCF(0, stoss * 0.12 * a * s, 0) * winkelCF(0.08 * a, 0, 0.05 * a)
+		kopf.Transform *= winkelCF(0.14 * a, 0, 0)
+	elseif name == "tanz" then
+		-- im Takt wippen, Hüfte und Schultern gegeneinander, Arme abwechselnd hoch
+		local takt = t * 8.4
+		rumpf.Transform = neuCF(sin(takt * 0.5) * 0.12 * a * s, (hoch - math.abs(sin(takt * 0.5)) * 0.12 * a) * s, 0) * winkelCF(nick, sin(takt * 0.5) * 0.42 * a, roll + sin(takt * 0.5) * 0.16 * a)
+		li.Transform = li.Transform:Lerp(winkelCF(1.3 + sin(takt * 0.5) * 0.9, 0, -0.5), a)
+		re.Transform = re.Transform:Lerp(winkelCF(1.3 - sin(takt * 0.5) * 0.9, 0, 0.5), a)
+		kopf.Transform *= winkelCF(sin(takt) * 0.12 * a, -sin(takt * 0.5) * 0.3 * a, 0)
+	end
+end
+
 local function roboterStellen(r: Rec, t: number, lx: number, lz: number, tempo: number)
 	local g, s = r.g, r.s
 	local geh = clamp(tempo / 14, 0, 1) * (1 - r.luft)
@@ -149,14 +213,15 @@ local function roboterStellen(r: Rec, t: number, lx: number, lz: number, tempo: 
 	if re then re.Transform = neuCF(0, 0, r.stoss * 0.2 * s) * winkelCF(r.nick - nick + r.stoss * 0.3 + sph * 0.07 * geh + atem * 0.03, 0, 0) end
 	-- Linker Arm schwingt gegen das linke Bein; in der Luft geht er zur Seite hoch
 	if li then li.Transform = winkelCF(-nick - sph * rz * 0.6 * geh + atem * 0.06 + r.luft * 0.35 + rutsch * 0.5, 0, -(r.luft * 0.55 + geh * 0.08 + rutsch * 0.4)) end
+	if r.geste then gestikulieren(r, t, nick, roll, hoch) end
 	if r.art ~= "beine" then return end
 	-- Beine: Der Fuß läuft in Laufrichtung vor (angehoben) und am Boden zurück
 	local stand = -BEIN.huefte -- nur zur Lesbarkeit: Hüfte liegt so tief unter der Wurzel
 	local bodenT = clamp(1.94 - stand - r.tief, 0.3, GESTRECKT)
 	for i = 1, 2 do
 		local p = if i == 1 then ph else ph + PI
-		local weg = sin(p) * 0.52 * geh
-		local heb = max(0, cos(p)) * 0.34 * geh
+		local weg = sin(p) * 0.58 * geh -- die langen Beine (R-1.7) greifen weiter aus
+		local heb = max(0, cos(p)) * 0.38 * geh
 		local vor = if i == 1 then 1 else -1
 		local tief = bodenT - heb
 		local fz = weg * rz + vor * 0.05 * ruhe
@@ -301,6 +366,21 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean)
 	if t >= r.zielBis then r.ziel = 0 end
 	r.nick += (r.ziel - r.nick) * (1 - exp(-dt * 12))
 
+	-- Gesten: nur aus dem Stand, nur nah; Laufen, Zielen oder ein Treffer bricht sie ab
+	if not zombie then
+		if r.geste and r.geste ~= "jubel" and (tempo > 2 or t < r.zielBis or r.inLuft and r.geste ~= "tanz") then
+			r.geste = nil
+		elseif not r.geste and nah and G.standgesten and t >= r.gesteAb then
+			if tempo < 0.6 and t >= r.zielBis and not r.inLuft then
+				local w = STANDGESTEN[math.random(#STANDGESTEN)]
+				if w == "pruefen" and not r.figur:FindFirstChild("Waffe") then w = "strecken" end
+				gesteSetzen(r, w, t)
+			else
+				r.gesteAb = t + 2 + math.random() * 5
+			end
+		end
+	end
+
 	if zombie then zombieStellen(r, t, lx, lz, tempo) else roboterStellen(r, t, lx, lz, tempo) end
 
 	-- Blinzeln: Die Augen gehen kurz aus (bei Zombies flackern sie öfter)
@@ -370,7 +450,17 @@ end
 function G.zerfall(e: any): boolean
 	if type(e) ~= "table" or typeof(e.pos) ~= "Vector3" then return false end
 	local cam = workspace.CurrentCamera
-	if not cam or (cam.CFrame.Position - e.pos).Magnitude > G.FERN then return false end
+	if not cam then return false end
+	-- Wer den Abschuss gemacht hat, reißt die Faust hoch
+	if type(e.taeter) == "string" and e.taeter ~= e.opfer then
+		for _, r in liste do
+			if r.name == e.taeter and r.art ~= "zombie" and not r.wegSeit then
+				gesteSetzen(r, "jubel", os.clock())
+				break
+			end
+		end
+	end
+	if (cam.CFrame.Position - e.pos).Magnitude > G.FERN then return false end
 	local best: Rec?, bd = nil, 7
 	for _, r in liste do
 		if not r.zerfallen then

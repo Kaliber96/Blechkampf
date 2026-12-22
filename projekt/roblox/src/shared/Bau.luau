@@ -4,6 +4,7 @@
 local D: any = require(script.Parent.Daten)
 local MD = require(script.Parent.ModellDaten)
 local WB = require(script.Parent.WaffenBau)
+local SkinBild = require(script.Parent.SkinBild)
 
 local B = {}
 
@@ -166,9 +167,9 @@ end
 
 local KOPF_MITTE = 1.38 -- Mitte der Kopfkuppel über der Wurzel
 -- Beine der Kampfroboter (Studs bei Größe 1, vom Mittelpunkt der Wurzel): seitlicher Abstand, Höhe der Hüfte, Länge von Ober- und Unterschenkel
-B.BEIN = { x = 0.55, huefte = -1.0, l = 0.47 }
+B.BEIN = { x = 0.37, huefte = -0.78, l = 0.58 }
 
-export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean?, art: (number | string)? }
+export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean?, skin: number?, team: boolean?, art: (number | string)? }
 
 -- Hüte, deren Ersatz-Grundformen aus dem Browser-Modell zu grob wären (gleiche Schreibweise wie MD.HUT_FORMEN).
 -- Krone: Reif, Samt, sechs Zacken (auf die Spitze gestellte Platten) mit Edelsteinen. Sie sitzt um die Kopfkuppel statt darüber zu schweben.
@@ -295,13 +296,13 @@ end
 local function waffeAnbringen(figur: Model, wurzel: BasePart, w: Model)
 	local s = tonumber((figur :: any):GetAttribute("Mass")) or 1
 	w.Parent = figur
-	w:PivotTo(wurzel.CFrame * CFrame.new(1.45 * s, -0.35 * s, -0.75 * s))
+	w:PivotTo(wurzel.CFrame * CFrame.new(1.04 * s, -0.35 * s, -0.75 * s))
 	local arm = figur:FindFirstChild("SchulterR") :: BasePart?
 	local wc = Instance.new("Weld")
 	wc.Name = "Waffengriff"
 	wc.Part0 = arm or wurzel
 	wc.Part1 = w.PrimaryPart :: BasePart
-	wc.C0 = if arm then CFrame.new(0.1 * s, -0.9 * s, -0.75 * s) else CFrame.new(1.45 * s, -0.35 * s, -0.75 * s)
+	wc.C0 = if arm then CFrame.new(-0.31 * s, -0.9 * s, -0.75 * s) else CFrame.new(1.04 * s, -0.35 * s, -0.75 * s)
 	wc.Parent = w.PrimaryPart
 end
 
@@ -396,7 +397,7 @@ function B.roboter(o: RoboterWahl): Model
 	zone("Head", Vector3.new(1.5, 1.0, 1.4), o.arm or DUNKEL, ort(0, 1.5, 0))
 	zone("Visier", Vector3.new(if zombie then 1.15 else 0.9, 0.32, 0.2), DUNKEL, ort(0, if zombie then 1.55 else 1.45, if zombie then -0.66 else -0.62))
 	local guertel = zone("Guertel", Vector3.new(0.3, 2.7, 2.7), if zombie then ROST_DUNKEL else o.arm or DUNKEL, ort(0, -0.35, 0) * STEHT, if zombie then ROSTIG else METALL, ZYL)
-	guertel.Transparency = 0
+	if zombie then guertel.Transparency = 0 end -- der Kampfroboter ist schmaler gebaut: bei ihm bleibt die Zone unsichtbar
 	local sockel = zone("Sockel", Vector3.new(0.5, 2.0, 2.0), DUNKEL, ort(0, -1.7, 0) * STEHT, METALL, ZYL)
 	local schweber = zone("Schweber", Vector3.new(0.14, 1.6, 1.6), if zombie then Color3.fromRGB(120, 255, 106) else ak, ort(0, -2.0, 0) * STEHT, NEON, ZYL)
 
@@ -497,80 +498,110 @@ function B.roboter(o: RoboterWahl): Model
 			end
 		end
 	else
-		-- ---------- Kampfroboter ----------
-		-- Große Flächen in der Lackfarbe (Skin oder Team), Mechanik in Stahl, Lichter in der Akzentfarbe
+		-- ---------- Kampfroboter (R-1.7: schlank, lange Beine, Panzerplatten über sichtbarer Mechanik) ----------
+		-- Große Flächen in der Lackfarbe (Skin oder Team), Mechanik in Stahl, Lichter in der Akzentfarbe. Was dieser Skin sonst noch
+		-- mitbringt (Muster, Flügel, Umlaufbahnen, Funken), baut SkinBild.luau beim Spieler an.
+		local grund = SkinBild.grund(o.skin)
 		local dunkel = o.arm or DUNKEL
 		local platte = o.farbe:Lerp(Color3.new(0, 0, 0), 0.5)
 		local fein = not o.schlicht
+		local ohneHut = (o.hut or 0) == 0
+		if o.skin and not o.team and grund.ak then ak = grund.ak end
 		local function lack(p: Part): Part
-			p.Reflectance = 0.06
+			p.Material = grund.mat
+			p.Reflectance = grund.glanz
+			p.Transparency = grund.durch
 			return p
 		end
-		-- Rumpf
-		local bauch = lack(setzen("Bauch", Vector3.new(2.6, 2.6, 2.6), o.farbe, CFrame.new(), LACK, BALL))
+		-- Ei: Kugel mit drei verschiedenen Durchmessern (ein Kugel-Teil allein ist immer rund)
+		local function ei(p: Part, x: number?, y: number?, z: number?): Part
+			local e = Instance.new("SpecialMesh")
+			e.MeshType = Enum.MeshType.Sphere
+			if x and y and z then e.Scale = Vector3.new(x, y, z) end
+			e.Parent = p
+			return p
+		end
+		-- Brustkorb
+		local bauch = lack(ei(setzen("Bauch", Vector3.new(1.52, 1.35, 1.16), o.farbe:Lerp(Color3.new(0, 0, 0), 0.25), ort(0, 0.42, 0), LACK)))
 		bauch.CanQuery = false
 		bauch.CanTouch = false
-		gelenk("G_Rumpf", wurzel, bauch, ort(0, -0.6, 0))
-		zier(bauch, "Naht", Vector3.new(0.07, 2.64, 2.64), platte, CFrame.new(), METALL, ZYL)
-		zier(bauch, "Hals", Vector3.new(0.3, 1.1, 1.1), STAHL, ort(0, 1.05, 0) * STEHT, METALL, ZYL)
-		zier(bauch, "Brustplatte", Vector3.new(1.3, 1.0, 0.24), platte, ort(0, 0.12, -1.14), METALL)
-		zier(bauch, "Lampenring", Vector3.new(0.12, 0.68, 0.68), STAHL, ort(0, 0.3, -1.24) * VORN, METALL, ZYL)
-		zier(bauch, "Brustlicht", Vector3.new(0.14, 0.48, 0.48), ak, ort(0, 0.3, -1.27) * VORN, NEON, ZYL)
-
+		gelenk("G_Rumpf", wurzel, bauch, ort(0, -0.55, 0))
+		zier(bauch, "Hals", Vector3.new(0.34, 0.6, 0.6), STAHL, ort(0, 1.06, 0) * STEHT, METALL, ZYL)
+		lack(zier(bauch, "Kragen", Vector3.new(0.16, 0.98, 0.98), o.farbe, ort(0, 0.98, 0) * STEHT, LACK, ZYL))
+		zier(bauch, "Brustplatte", Vector3.new(0.46, 0.78, 0.2), platte, ort(0, 0.36, -0.55), METALL)
+		zier(bauch, "Lampenring", Vector3.new(0.12, 0.56, 0.56), STAHL, ort(0, 0.44, -0.64) * VORN, METALL, ZYL)
+		zier(bauch, "Brustlicht", Vector3.new(0.14, 0.4, 0.4), ak, ort(0, 0.44, -0.67) * VORN, NEON, ZYL)
+		-- Taille: Stahlrohr mit Faltenbalg
+		zier(bauch, "Taille", Vector3.new(0.72, 0.72, 0.72), STAHL, ort(0, -0.3, 0) * STEHT, METALL, ZYL)
+		for i = 0, 1 do zier(bauch, "Balg", Vector3.new(0.1, 0.86, 0.86), DUNKEL, ort(0, -0.14 - 0.2 * i, 0) * STEHT, METALL, ZYL) end
 		for _, x in { -1, 1 } do
-			zier(bauch, "Bolzen", Vector3.new(0.16, 0.16, 0.16), STAHL, ort(0.5 * x, 0.5, -1.24), METALL, BALL)
-			-- Auspuff: zwei Rohre über dem Tornister, oben glühend
-			zier(bauch, "Auspuff", Vector3.new(1.0, 0.3, 0.3), STAHL, ort(0.42 * x, 0.85, 1.28) * STEHT, METALL, ZYL)
-			zier(bauch, "Auspuffglut", Vector3.new(0.06, 0.2, 0.2), Color3.fromRGB(255, 140, 50), ort(0.42 * x, 1.36, 1.28) * STEHT, NEON, ZYL)
-		end
-		zier(bauch, "Tornister", Vector3.new(1.4, 0.95, 0.95), dunkel, ort(0, 0.25, 1.12), METALL, ZYL)
-		zier(bauch, "Rueckenlicht", Vector3.new(0.9, 0.09, 0.07), ak, ort(0, 0.25, 1.59), NEON)
-		-- Gürtel (fest an der Wurzel): Leuchtstreifen, Schnalle
-		zier(wurzel, "Guertelstreifen", Vector3.new(0.05, 2.74, 2.74), ak, ort(0, -0.35, 0) * STEHT, NEON, ZYL)
-		zier(wurzel, "Schnalle", Vector3.new(0.5, 0.34, 0.16), STAHL, ort(0, -0.35, -1.38), METALL)
-		if fein then
-			for _, x in { -1, 1 } do
-				local pos = Vector3.new(0.97 * x, -0.4, -0.95) * s
-				zier(wurzel, "Tasche", Vector3.new(0.45, 0.42, 0.3), dunkel, CFrame.lookAt(pos, pos + Vector3.new(0.7 * x, 0, -0.7)), METALL)
+			local seite = if x < 0 then "L" else "R"
+			lack(zier(bauch, "Brust" .. seite, Vector3.new(0.57, 0.5, 0.2), o.farbe, ort(0.39 * x, 0.62, -0.49) * CFrame.Angles(0.16, -0.36 * x, 0.1 * x), LACK))
+			zier(bauch, "Ader", Vector3.new(0.05, 0.36, 0.05), ak, ort(0.33 * x, 0.14, -0.56) * CFrame.Angles(-0.2, 0, 0.32 * x), NEON)
+			-- Auspuff: zwei Rohre am Rückengerät, oben glühend; darunter die Düsen
+			zier(bauch, "Auspuff", Vector3.new(0.8, 0.22, 0.22), STAHL, ort(0.4 * x, 0.86, 0.84) * CFrame.Angles(0, 0, -0.16 * x) * STEHT, METALL, ZYL)
+			zier(bauch, "Auspuffglut", Vector3.new(0.06, 0.15, 0.15), Color3.fromRGB(255, 140, 50), ort(0.465 * x, 1.26, 0.84) * CFrame.Angles(0, 0, -0.16 * x) * STEHT, NEON, ZYL)
+			if fein then
+				for i = 0, 1 do zier(bauch, "Rippe", Vector3.new(0.12, 0.07, 0.56), DUNKEL, ort((0.69 - 0.09 * i) * x, 0.24 - 0.15 * i, -0.08), METALL) end
+				zier(bauch, "Duese", Vector3.new(0.26, 0.3, 0.3), DUNKEL, ort(0.27 * x, -0.02, 0.76) * STEHT, METALL, ZYL)
+				zier(bauch, "Duesenglut", Vector3.new(0.06, 0.2, 0.2), ak, ort(0.27 * x, -0.16, 0.76) * STEHT, NEON, ZYL)
 			end
 		end
-		-- Kopf: Kuppel mit Helmkamm in der Lackfarbe, dunkles Gesicht, zwei Augen
-		local kuppel = setzen("Kuppel", Vector3.new(1.4, 1.4, 1.4), dunkel, ort(0, KOPF_MITTE, 0), METALL, BALL)
+		zier(bauch, "Tornister", Vector3.new(0.96, 0.84, 0.4), dunkel, ort(0, 0.48, 0.7), METALL)
+		lack(zier(bauch, "Tornisterdeckel", Vector3.new(0.66, 0.54, 0.1), o.farbe, ort(0, 0.5, 0.92), LACK))
+		zier(bauch, "Rueckenlicht", Vector3.new(0.09, 0.44, 0.06), ak, ort(0, 0.5, 0.97), NEON)
+		-- Gürtel und Hüfte (fest an der Wurzel)
+		zier(wurzel, "Guertelring", Vector3.new(0.2, 1.02, 1.02), dunkel, ort(0, -0.56, 0) * STEHT, METALL, ZYL)
+		zier(wurzel, "Guertelstreifen", Vector3.new(0.05, 1.06, 1.06), ak, ort(0, -0.56, 0) * STEHT, NEON, ZYL)
+		zier(wurzel, "Schnalle", Vector3.new(0.3, 0.24, 0.12), STAHL, ort(0, -0.56, -0.53), METALL)
+		-- Kopf: schmaler Helm mit Stirn, Wangen und Kinn in der Lackfarbe, dunkles Gesicht, zwei Augen
+		local kuppel = ei(setzen("Kuppel", Vector3.new(1.4, 1.4, 1.4), dunkel, ort(0, KOPF_MITTE, 0), METALL, BALL), 0.86, 0.96, 0.92)
 		kuppel.CanQuery = false
 		kuppel.CanTouch = false
-		gelenk("G_Kopf", bauch, kuppel, ort(0, 1.1, 0))
-		lack(zier(kuppel, "Helmkamm", Vector3.new(0.34, 1.5, 1.5), o.farbe, ort(0, KOPF_MITTE, 0.04), LACK, ZYL))
-		zier(kuppel, "Gesicht", Vector3.new(1.14, 0.62, 0.62), Color3.fromRGB(12, 14, 20), ort(0, 1.42, -0.48), LACK, ZYL).Reflectance = 0.12
+		gelenk("G_Kopf", bauch, kuppel, ort(0, 1.08, 0))
+		lack(zier(kuppel, "Helmkamm", Vector3.new(0.3, 1.42, 1.42), o.farbe, ort(0, KOPF_MITTE, 0.03), LACK, ZYL))
+		zier(kuppel, "Gesicht", Vector3.new(1.0, 0.58, 0.58), Color3.fromRGB(12, 14, 20), ort(0, 1.42, -0.41), LACK, ZYL).Reflectance = 0.12
+		lack(zier(kuppel, "Stirn", Vector3.new(0.86, 0.16, 0.34), o.farbe, ort(0, 1.78, -0.47) * CFrame.Angles(-0.42, 0, 0), LACK))
+		lack(zier(kuppel, "Kinn", Vector3.new(0.5, 0.2, 0.3), o.farbe, ort(0, 1.05, -0.5) * CFrame.Angles(0.25, 0, 0), LACK))
 		for _, x in { -1, 1 } do
-			zier(kuppel, if x < 0 then "AugeL" else "AugeR", Vector3.new(0.1, 0.32, 0.32), ak, ort(0.27 * x, 1.44, -0.77) * VORN, NEON, ZYL)
-			zier(kuppel, "Ohr", Vector3.new(0.22, 0.54, 0.54), STAHL, ort(0.72 * x, 1.42, 0), METALL, ZYL)
-			if fein and (o.hut or 0) == 0 then zier(kuppel, "Ohrlicht", Vector3.new(0.06, 0.28, 0.28), ak, ort(0.84 * x, 1.42, 0), NEON, ZYL) end
+			zier(kuppel, if x < 0 then "AugeL" else "AugeR", Vector3.new(0.1, 0.29, 0.29), ak, ort(0.24 * x, 1.44, -0.68) * VORN, NEON, ZYL)
+			lack(zier(kuppel, "Wange", Vector3.new(0.13, 0.46, 0.56), o.farbe, ort(0.55 * x, 1.24, -0.24) * CFrame.Angles(0, 0.22 * x, 0), LACK))
+			zier(kuppel, "Ohr", Vector3.new(0.16, 0.44, 0.44), STAHL, ort(0.64 * x, 1.46, 0.06), METALL, ZYL)
+			if fein and ohneHut then
+				zier(kuppel, "Ohrlicht", Vector3.new(0.05, 0.24, 0.24), ak, ort(0.73 * x, 1.46, 0.06), NEON, ZYL)
+				lack(zier(kuppel, "Ohrfinne", Vector3.new(0.07, 0.62, 0.2), o.farbe, ort(0.72 * x, 1.82, 0.2) * CFrame.Angles(0.42, 0, -0.14 * x), LACK))
+			end
 		end
-
 		local ant = setzen("Antenne", Vector3.new(0.7, 0.08, 0.08), STAHL, ort(0.35, 2.3, 0) * STEHT, METALL, ZYL)
 		haengen(kuppel, ant)
 		local kugel = setzen("Antennenkugel", Vector3.new(0.24, 0.24, 0.24), ak, ort(0.35, 2.7, 0), NEON, BALL)
 		haengen(kuppel, kugel)
-		-- Schultern und Arme
+		-- Schultern und Arme. „SchulterL/R“ und „HandL/R“ bleiben als unsichtbare Trefferflächen, wo sie immer waren; zu sehen ist der schlanke Arm.
 		for _, x in { -1, 1 } do
 			local seite = if x < 0 then "L" else "R"
 			local schulter = setzen("Schulter" .. seite, Vector3.new(0.95, 0.95, 0.95), o.arm or STAHL, ort(1.35 * x, 0.55, 0), METALL, BALL)
-			gelenk("G_Arm" .. seite, bauch, schulter, ort(1.35 * x, 0.55, 0))
-			local schraeg = CFrame.Angles(0, 0, 0.75 * x) -- Achse der Platte zeigt nach oben außen
-			lack(zier(schulter, "Schulterplatte", Vector3.new(0.36, 1.16, 1.16), o.farbe, ort(1.48 * x, 0.7, 0) * schraeg, LACK, ZYL))
-			zier(schulter, "Schulterlicht", Vector3.new(0.08, 0.4, 0.4), ak, ort(1.48 * x + 0.165 * x, 0.7 + 0.155, 0) * schraeg, NEON, ZYL)
-			local ellbogen, handP = Vector3.new(1.56 * x, -0.2, 0.14), Vector3.new(1.45 * x, -0.1, -0.6)
-			local c1, l1 = rohrLage(Vector3.new(1.4 * x, 0.45, 0.02), ellbogen)
-			zier(schulter, "Oberarm", Vector3.new(l1, 0.34, 0.34), STAHL, c1, METALL, ZYL)
-			zier(schulter, "Ellbogen", Vector3.new(0.44, 0.44, 0.44), dunkel, CFrame.new(ellbogen * s), METALL, BALL)
+			schulter.Transparency = 1
+			schulter.CastShadow = false
+			gelenk("G_Arm" .. seite, bauch, schulter, ort(0.94 * x, 0.62, 0))
+			zier(schulter, "Kugelgelenk", Vector3.new(0.5, 0.5, 0.5), STAHL, ort(0.86 * x, 0.6, 0), METALL, BALL)
+			lack(ei(zier(schulter, "Panzer" .. seite, Vector3.new(0.56, 0.68, 0.84), o.farbe, ort(1.05 * x, 0.76, 0) * CFrame.Angles(0, 0, -0.3 * x), LACK)))
+			zier(schulter, "Schulterlicht", Vector3.new(0.05, 0.07, 0.46), ak, ort(1.32 * x, 0.69, 0) * CFrame.Angles(0, 0, -0.3 * x), NEON)
+			local ellbogen, handP = Vector3.new(1.1 * x, -0.18, 0.16), Vector3.new(1.04 * x, -0.1, -0.6)
+			local c1, l1 = rohrLage(Vector3.new(1.0 * x, 0.5, 0.02), ellbogen)
+			zier(schulter, "Oberarm", Vector3.new(l1, 0.28, 0.28), STAHL, c1, METALL, ZYL)
+			zier(schulter, "Ellbogen", Vector3.new(0.34, 0.34, 0.34), dunkel, CFrame.new(ellbogen * s), METALL, BALL)
 			local c2, l2 = rohrLage(ellbogen, handP)
-			zier(schulter, "Unterarm", Vector3.new(l2, 0.46, 0.46), dunkel, c2, METALL, ZYL)
-			local ring = handP + (ellbogen - handP).Unit * 0.34
-			zier(schulter, "Handgelenk", Vector3.new(0.12, 0.54, 0.54), ak, CFrame.new(ring * s) * c2.Rotation, NEON, ZYL)
-			local hand = setzen("Hand" .. seite, Vector3.new(0.7, 0.7, 0.7), o.arm or STAHL, CFrame.new(handP * s), METALL, BALL)
+			zier(schulter, "Unterarm" .. seite, Vector3.new(l2, 0.34, 0.34), dunkel, c2, METALL, ZYL)
+			lack(zier(schulter, "Armschiene" .. seite, Vector3.new(0.3, 0.14, 0.5), o.farbe, ort(1.08 * x, 0.05, -0.16) * CFrame.Angles(0.1, 0, 0), LACK))
+			local ring = handP + (ellbogen - handP).Unit * 0.24
+			zier(schulter, "Handgelenk", Vector3.new(0.09, 0.4, 0.4), ak, CFrame.new(ring * s) * c2.Rotation, NEON, ZYL)
+			local hand = setzen("Hand" .. seite, Vector3.new(0.7, 0.7, 0.7), o.arm or STAHL, ort(1.45 * x, -0.1, -0.6), METALL, BALL)
+			hand.Transparency = 1
+			hand.CastShadow = false
 			haengen(schulter, hand)
+			zier(schulter, "Faust" .. seite, Vector3.new(0.42, 0.42, 0.42), o.arm or STAHL, CFrame.new(handP * s), METALL, BALL)
 			-- Finger umschließen rechts den Griff der Waffe
-			zier(schulter, "Finger", Vector3.new(0.5, 0.36, 0.4), DUNKEL, ort(1.45 * x, -0.32, -0.8), METALL)
+			zier(schulter, "Finger", Vector3.new(0.32, 0.26, 0.3), DUNKEL, ort(1.04 * x, -0.27, -0.76), METALL)
 		end
 		if schwebt then
 			sockel.Transparency = 0
@@ -579,25 +610,36 @@ function B.roboter(o: RoboterWahl): Model
 			zier(sockel, "Sockelstreifen", Vector3.new(0.06, 2.06, 2.06), ak, ort(0, -1.75, 0) * STEHT, NEON, ZYL)
 		else
 			-- Beine: Oberschenkel, Knie, Schienbein, Stiefel – drei Gelenke je Bein
-			zier(wurzel, "Becken", Vector3.new(0.5, 1.7, 1.7), dunkel, ort(0, -1.05, 0) * STEHT, METALL, ZYL)
+			zier(wurzel, "Becken", Vector3.new(0.86, 0.5, 0.5), dunkel, ort(0, -0.78, 0), METALL, ZYL)
+			lack(zier(wurzel, "Schurz", Vector3.new(0.34, 0.42, 0.1), o.farbe, ort(0, -0.84, -0.32) * CFrame.Angles(0.14, 0, 0), LACK))
 			for _, x in { -1, 1 } do
 				local seite = if x < 0 then "L" else "R"
 				local bx = B.BEIN.x * x
-				local ob = setzen("Oberschenkel" .. seite, Vector3.new(B.BEIN.l + 0.1, 0.5, 0.5), STAHL, ort(bx, B.BEIN.huefte - B.BEIN.l / 2, 0) * STEHT, METALL, ZYL)
+				local ob = setzen("Oberschenkel" .. seite, Vector3.new(B.BEIN.l + 0.08, 0.38, 0.38), STAHL, ort(bx, B.BEIN.huefte - B.BEIN.l / 2, 0) * STEHT, METALL, ZYL)
 				stumm(ob)
 				gelenk("G_Bein" .. seite, wurzel, ob, ort(bx, B.BEIN.huefte, 0))
+				lack(zier(ob, "Schenkel" .. seite, Vector3.new(0.4, 0.42, 0.24), o.farbe, ort(bx + 0.03 * x, B.BEIN.huefte - 0.24, -0.12), LACK))
 				local knieY = B.BEIN.huefte - B.BEIN.l
-				local un = setzen("Schienbein" .. seite, Vector3.new(B.BEIN.l, 0.52, 0.52), dunkel, ort(bx, knieY - B.BEIN.l / 2, 0) * STEHT, METALL, ZYL)
+				local un = setzen("Schienbein" .. seite, Vector3.new(B.BEIN.l, 0.36, 0.36), dunkel, ort(bx, knieY - B.BEIN.l / 2, 0) * STEHT, METALL, ZYL)
 				stumm(un)
 				gelenk("G_Knie" .. seite, ob, un, ort(bx, knieY, 0))
-				lack(zier(un, "Knieplatte", Vector3.new(0.5, 0.5, 0.5), o.farbe, ort(bx, knieY, -0.1), LACK, BALL))
+				zier(un, "Knieplatte", Vector3.new(0.38, 0.38, 0.38), STAHL, ort(bx, knieY, -0.05), METALL, BALL)
+				lack(zier(un, "Schiene" .. seite, Vector3.new(0.36, 0.44, 0.16), o.farbe, ort(bx, knieY - 0.27, -0.17), LACK))
+				if fein then
+					zier(un, "Beinlicht", Vector3.new(0.05, 0.28, 0.07), ak, ort(bx + 0.19 * x, knieY - 0.27, 0), NEON)
+					zier(un, "Kolben", Vector3.new(0.44, 0.1, 0.1), STAHL, ort(bx, knieY - 0.27, 0.22) * STEHT, METALL, ZYL)
+				end
 				local knoechel = knieY - B.BEIN.l
-				local st = setzen("Stiefel" .. seite, Vector3.new(0.72, 0.38, 1.0), dunkel, ort(bx, knoechel - 0.1, -0.14), METALL)
+				local st = setzen("Stiefel" .. seite, Vector3.new(0.46, 0.34, 0.88), dunkel, ort(bx, knoechel - 0.1, -0.12), METALL)
 				stumm(st)
 				gelenk("G_Fuss" .. seite, un, st, ort(bx, knoechel, 0))
-				lack(zier(st, "Stiefelkappe", Vector3.new(0.76, 0.3, 0.42), o.farbe, ort(bx, knoechel - 0.12, -0.5), LACK))
-				zier(st, "Sohle", Vector3.new(0.78, 0.09, 1.1), ak, ort(bx, knoechel - 0.305, -0.15), NEON)
+				lack(zier(st, "Stiefelkappe", Vector3.new(0.5, 0.26, 0.38), o.farbe, ort(bx, knoechel - 0.13, -0.4), LACK))
+				zier(st, "Sohle", Vector3.new(0.5, 0.08, 0.96), ak, ort(bx, knoechel - 0.305, -0.13), NEON)
 			end
+		end
+		if o.skin and o.skin > 0 then
+			m:SetAttribute("Skin", o.skin)
+			if o.team then m:SetAttribute("SkinTeam", true) end
 		end
 		-- Kein eigenes Licht an der Figur: jedes bewegte Licht lässt die Beleuchtung ringsum neu rechnen; Leuchtteile und Bloom reichen
 		-- Roboterteile aus Blender ersetzen den gleichnamigen Klotz (der Klotz bleibt unsichtbar als Trefferzone)

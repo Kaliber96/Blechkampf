@@ -21,6 +21,7 @@ local Ansage = require(script.Parent.Ansage)
 local Regung = require(script.Parent.Regung)
 local Aufsatz = require(script.Parent.Aufsatz)
 local Besucher = require(script.Parent.Besucher)
+local SkinLeben = require(script.Parent.SkinLeben)
 local Zuschauen = require(script.Parent.Zuschauen)
 local Boss = require(script.Parent.Boss)
 
@@ -78,6 +79,7 @@ Einstieg.start(Gui)
 Ton.start()
 Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
+SkinLeben.start() -- Skins: Muster, Flügel, Umlaufbahnen, Funken und Licht (SkinBild.luau)
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
 Boss.start()
 

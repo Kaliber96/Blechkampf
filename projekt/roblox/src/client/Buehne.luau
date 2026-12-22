@@ -7,6 +7,7 @@ local UIS = game:GetService("UserInputService")
 local D: any = require(RS.Shared.Daten)
 local F = require(RS.Shared.Fortschritt)
 local Bau = require(RS.Shared.Bau)
+local SkinBild = require(RS.Shared.SkinBild)
 local Leistung = require(script.Parent.Leistung)
 local W = require(script.Parent.Werk)
 local neu = W.neu
@@ -48,24 +49,43 @@ local function zierteil(m: Instance, name: string, size: Vector3, ort: CFrame, f
 	return t
 end
 
--- Kleiner Roboter aus zehn Teilen für die Skin-Kacheln (der echte hat rund siebzig)
+-- Kleiner Roboter für die Skin-Kacheln: dieselbe Gestalt wie der echte, aber nur 27 Teile (der echte hat rund hundert) – dazu Muster und Anbauten des Skins
 local function kleinerRoboter(i: number): Model
 	local farbe, arm = skinFarben(i)
+	local grund = SkinBild.grund(i)
 	local m = Instance.new("Model")
 	local BALL, ZYL, NEON = Enum.PartType.Ball, Enum.PartType.Cylinder, Enum.Material.Neon
-	local hoch = CFrame.Angles(0, 0, math.pi / 2)
+	local hoch, vorn = CFrame.Angles(0, 0, math.pi / 2), CFrame.Angles(0, math.pi / 2, 0)
 	local a: Color3 = arm or DUNKEL
-	zierteil(m, "Rumpf", Vector3.new(2.6, 2.6, 2.6), CFrame.new(0, 2.3, 0), farbe, nil, BALL)
-	zierteil(m, "Guertel", Vector3.new(0.3, 2.7, 2.7), CFrame.new(0, 1.95, 0) * hoch, a, nil, ZYL)
-	zierteil(m, "Kuppel", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 3.68, 0), a, nil, BALL)
-	zierteil(m, "Visier", Vector3.new(0.9, 0.32, 0.2), CFrame.new(0, 3.75, -0.64), CYAN, NEON)
-	zierteil(m, "Brustlicht", Vector3.new(0.5, 0.3, 0.14), CFrame.new(0, 2.75, -1.2), CYAN, NEON)
-	zierteil(m, "Sockel", Vector3.new(0.5, 2, 2), CFrame.new(0, 0.6, 0) * hoch, DUNKEL, nil, ZYL)
-	zierteil(m, "Schweber", Vector3.new(0.14, 1.6, 1.6), CFrame.new(0, 0.3, 0) * hoch, CYAN, NEON, ZYL)
-	for _, x in { -1, 1 } do
-		zierteil(m, "Schulter", Vector3.new(0.95, 0.95, 0.95), CFrame.new(1.35 * x, 2.85, 0), a, nil, BALL)
-		zierteil(m, "Hand", Vector3.new(0.7, 0.7, 0.7), CFrame.new(1.45 * x, 2.2, -0.6), a, nil, BALL)
+	local ak = grund.ak or CYAN
+	local function lack(name: string, size: Vector3, ort: CFrame, ei: boolean?, form: Enum.PartType?)
+		local t = zierteil(m, name, size, ort, farbe, grund.mat, form)
+		t.Reflectance, t.Transparency = grund.glanz, grund.durch
+		if ei then Instance.new("SpecialMesh", t).MeshType = Enum.MeshType.Sphere end
 	end
+	lack("Bauch", Vector3.new(1.52, 1.35, 1.16), CFrame.new(0, 2.72, 0), true)
+	zierteil(m, "Taille", Vector3.new(0.9, 0.74, 0.74), CFrame.new(0, 1.95, 0) * hoch, STAHL, nil, ZYL)
+	zierteil(m, "Guertelring", Vector3.new(0.24, 1.04, 1.04), CFrame.new(0, 1.7, 0) * hoch, a, nil, ZYL)
+	zierteil(m, "Brustlicht", Vector3.new(0.14, 0.44, 0.44), CFrame.new(0, 2.74, -0.66) * vorn, ak, NEON, ZYL)
+	zierteil(m, "Tornister", Vector3.new(0.96, 0.84, 0.4), CFrame.new(0, 2.78, 0.7), a)
+	lack("Tornisterdeckel", Vector3.new(0.66, 0.54, 0.1), CFrame.new(0, 2.8, 0.92))
+	local kopf = zierteil(m, "Kuppel", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 3.68, 0), a, nil, BALL)
+	local e = Instance.new("SpecialMesh")
+	e.MeshType, e.Scale = Enum.MeshType.Sphere, Vector3.new(0.86, 0.96, 0.92)
+	e.Parent = kopf
+	lack("Helmkamm", Vector3.new(0.3, 1.42, 1.42), CFrame.new(0, 3.68, 0.03), false, ZYL)
+	zierteil(m, "Gesicht", Vector3.new(1, 0.58, 0.58), CFrame.new(0, 3.72, -0.41), Color3.fromRGB(12, 14, 20), Enum.Material.SmoothPlastic, ZYL)
+	for _, x in { -1, 1 } do
+		local s = if x < 0 then "L" else "R"
+		zierteil(m, "Auge" .. s, Vector3.new(0.1, 0.3, 0.3), CFrame.new(0.24 * x, 3.74, -0.68) * vorn, ak, NEON, ZYL)
+		lack("Brust" .. s, Vector3.new(0.57, 0.5, 0.2), CFrame.new(0.39 * x, 2.92, -0.5) * CFrame.Angles(0.16, -0.36 * x, 0.1 * x))
+		lack("Panzer" .. s, Vector3.new(0.56, 0.68, 0.84), CFrame.new(1.05 * x, 3.06, 0) * CFrame.Angles(0, 0, -0.3 * x), true)
+		zierteil(m, "Unterarm" .. s, Vector3.new(0.32, 0.32, 0.95), CFrame.new(1.06 * x, 2.2, -0.22), a)
+		lack("Schenkel" .. s, Vector3.new(0.42, 0.56, 0.42), CFrame.new(0.38 * x, 1.24, 0))
+		lack("Schiene" .. s, Vector3.new(0.38, 0.56, 0.38), CFrame.new(0.38 * x, 0.68, 0))
+		zierteil(m, "Stiefel" .. s, Vector3.new(0.52, 0.34, 0.9), CFrame.new(0.38 * x, 0.24, -0.12), a)
+	end
+	SkinBild.anziehen(m, i, 2, true)
 	return m
 end
 -- Kopf mit Hut für die Hut-Kacheln
@@ -121,7 +141,7 @@ function B.kiste3D(eltern: Instance, farbe: Color3, innen: Color3): ((CFrame, nu
 end
 
 -- Was die Kamera ansieht: Mitte, Abstand, Grundwinkel (0 = von vorn), Höhe
-type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number }
+type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number, kleid: any? }
 local function umkreisen(kam: Camera, b: Blick, dreh: number)
 	local w = b.winkel + dreh
 	-- „von vorn“ heißt: die Kamera steht vor dem Visier (−Z)
@@ -147,14 +167,14 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 	elseif art == "r" then
 		local o = wahl or {}
 		local farbe, arm = skinFarben(o.skin or 0)
-		local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, hut = o.hut, waffe = o.waffe, schlicht = Leistung.stufe <= 1 })
+		local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, hut = o.hut, waffe = o.waffe, skin = o.skin, schlicht = Leistung.stufe <= 1 })
 		local h = m:FindFirstChildOfClass("Humanoid")
 		if h then h:Destroy() end -- nur ein Bild: keine Figur-Rechnung
 		m.Parent = vp
-		return { mitte = Vector3.new(0, 2.75, 0), weit = 14.6, winkel = 0.45, hoch = 1.6 }
+		return { mitte = Vector3.new(0, 2.6, 0), weit = 13.6, winkel = 0.45, hoch = 1.6, kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true) }
 	end
 	kleinerRoboter(i).Parent = vp
-	return { mitte = Vector3.new(0, 2.3, 0), weit = 10.6, winkel = 0.45, hoch = 1.2 }
+	return { mitte = Vector3.new(0, 2.35, 0), weit = 11, winkel = 0.45, hoch = 1.2 }
 end
 
 -- ---------- Drehbare Bühne ----------
@@ -210,6 +230,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 					dreh += (jetzt - vorher) * (tempo or 0.45)
 					umkreisen(kam, blick, dreh)
 				end
+				if blick.kleid and Leistung.stufe > 1 then blick.kleid.bild(jetzt, 0) end -- der Skin lebt auch im Menü
 				vorher = jetzt
 				task.wait()
 			end

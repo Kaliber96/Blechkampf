@@ -286,7 +286,7 @@ I.__newindex = function(s, k, v)
 	end
 end
 I.__tostring = function(s) return s._p.Name end
-function METH.IsA(s, k) return s._c == k or OBER[s._c] == k or k == "Instance" or (k == "GuiObject" and OBER[s._c] == "GuiObject") end
+function METH.IsA(s, k) return s._c == k or OBER[s._c] == k or k == "Instance" or (k == "GuiObject" and OBER[s._c] == "GuiObject") or (k == "GuiButton" and s._c == "TextButton") end
 function METH.FindFirstChild(s, n)
 	for _, k in s._k do
 		if k._p.Name == n then return k end

@@ -539,9 +539,9 @@ function L.startpunkt(): Vector3
 end
 
 -- Spieler stellt sich in die Lobby (als Roboter ohne Waffe)
-function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?)
+function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?)
 	if not ordner or figuren[sp] then return end
-	local f = Bau.roboter({ name = sp.DisplayName, farbe = farbe, akzent = CYAN, arm = arm, hut = hut })
+	local f = Bau.roboter({ name = sp.DisplayName, farbe = farbe, akzent = CYAN, arm = arm, hut = hut, skin = skin })
 	local pos = L.startpunkt()
 	f:PivotTo(CFrame.lookAt(pos, p3(0, pos.Y - L.MITTE.Y, 0)))
 	figuren[sp] = f
@@ -555,7 +555,7 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?)
 			task.delay(1.5, function()
 				if figuren[sp] == f then
 					L.weg(sp)
-					if sp.Parent then L.dazu(sp, farbe, arm, hut) end
+					if sp.Parent then L.dazu(sp, farbe, arm, hut, skin) end
 				end
 			end)
 		end)

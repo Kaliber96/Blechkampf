@@ -105,7 +105,7 @@ do
 		zmax = math.max(zmax, n)
 		table.insert(zombies, tostring(a) .. ":" .. n)
 	end
-	pruefe("Teilezahl: Roboter mit Hut und Waffe höchstens 95, Zombie höchstens 32", groesst <= 95 and zmax <= 32, "Roboter höchstens " .. groesst .. " (" .. wer .. "), Zombies " .. table.concat(zombies, " "))
+	pruefe("Teilezahl: Roboter mit Hut und Waffe höchstens 130, Zombie höchstens 32", groesst <= 130 and zmax <= 32, "Roboter höchstens " .. groesst .. " (" .. wer .. "), Zombies " .. table.concat(zombies, " "))
 	pruefe("Zierteile: kein Anstoßen, kein Schatten (außer Rumpf und Kopf)", stoert == "", string.sub(stoert, 1, 200))
 	pruefe("Jedes Teil hängt genau einmal an der Figur", lose == "", string.sub(lose, 1, 200))
 	pruefe("Grundstellung: Gelenke und Schweißungen ergeben genau die gebaute Lage (so sieht sie der Server)", schief == "", string.sub(schief, 1, 200))
@@ -122,7 +122,7 @@ do
 		for _, k in f:GetChildren() do if k.Name == "Waffe" then n += 1 end end
 		local lage = lagen(f)
 		local g = f.Waffe.PrimaryPart
-		local soll = f.PrimaryPart.CFrame * M.CFrame.new(V(1.45, -0.35, -0.75) * s)
+		local soll = f.PrimaryPart.CFrame * M.CFrame.new(V(1.04, -0.35, -0.75) * s)
 		if n ~= 1 or anders(lage[g], soll) > 1e-4 or anders(g.CFrame, soll) > 1e-4 then ok = false end
 	end
 	pruefe("Waffe tauschen: genau eine, sie liegt an derselben Stelle der Hand wie vorher", ok)
@@ -194,6 +194,7 @@ do
 end
 local Regung = holen("client/Regung")
 local Leistung = holen("client/Leistung")
+Regung.standgesten = false -- hier braucht jede Messung eine ruhige Figur
 Regung.start()
 local cam = workspace.CurrentCamera
 local function stelle(o: any, pos: any): (any, any, any)
@@ -262,11 +263,11 @@ do
 			y = math.max(2.3, y - 1) -- fällt mit 33 Studs je Sekunde
 			w.Position = V(p.X, y, p.Z)
 		else
-			eingefedert = math.min(eingefedert, lagen(f)[f.Bauch].p.Y - 2.3)
+			eingefedert = math.min(eingefedert, lagen(f)[f.Bauch].p.Y - 2.72)
 		end
 	end)
 	M.lauf(1, function() kamera(w) end)
-	local danach = lagen(f)[f.Bauch].p.Y - 2.3
+	local danach = lagen(f)[f.Bauch].p.Y - 2.72
 	pruefe("Sprung: Beine angezogen, bei der Landung federt der Rumpf ein und steht danach wieder", kurz < 2.15 and eingefedert < -0.06 and math.abs(danach) < 0.05, string.format("Beinlänge in der Luft %.2f, eingefedert %.2f, danach %.2f", kurz, eingefedert, danach))
 	-- Schuss: Arm zuckt und zielt nach oben
 	local ruhe = -lagen(f)[f.Waffe.PrimaryPart].b.Y
@@ -330,7 +331,7 @@ do
 			zone = math.max(zone, ((b * lage[f.Head]).p - V(0, 1.5, 0) * s).Magnitude, (b * lage[f.Rumpf]).p.Magnitude)
 			armVorn = math.min(armVorn, -vor("HandL"), -vor("HandR"))
 		end)
-		if not (wl > 0.3 and wr < wl * 0.97 and tief > -0.15 and zone < 1e-6 and armVorn > 0.6) then ok = false end
+		if not (wl > 0.3 and wr < wl * 0.97 and tief > -0.15 and zone < 1e-6 and armVorn > 0.55) then ok = false end
 		text ..= string.format("%s %.2f/%.2f tief %.2f Arme %.1f · ", tostring(a), wl, wr, tief, armVorn)
 		f:Destroy()
 	end
@@ -381,10 +382,10 @@ do
 	-- Wer weit weg kämpft, baut keine Besucher; sie kommen, sobald die Kamera in der Nähe der Halle ist
 	local cam = workspace.CurrentCamera
 	local camAlt = cam.CFrame
-	cam.CFrame = CFrame.new(Lob.MITTE + V(900, 10, 0))
+	cam.CFrame = M.CFrame.new(Lob.MITTE + V(900, 10, 0))
 	M.lauf(4)
 	local nFern = #Be.liste
-	cam.CFrame = CFrame.new(Lob.MITTE + V(20, 10, 0))
+	cam.CFrame = M.CFrame.new(Lob.MITTE + V(20, 10, 0))
 	M.lauf(4)
 	local n3 = #Be.liste
 	local frei, weg, huepft, fest = true, 0, 0, false
@@ -395,7 +396,7 @@ do
 			if t.CanCollide ~= false or t.CanQuery ~= false then fest = true end
 		end
 	end
-	M.lauf(25, function()
+	local function schauen()
 		for _, g in Be.liste do
 			local v = g.wurzel.Position - Lob.MITTE
 			local r = math.sqrt(v.X * v.X + v.Z * v.Z)
@@ -404,7 +405,12 @@ do
 			if v.Y > 3 then huepft += 1 end
 			if alt[g] then weg = math.max(weg, (g.wurzel.Position - alt[g]).Magnitude) end
 		end
-	end)
+	end
+	M.lauf(25, schauen)
+	for _ = 1, 8 do -- gehüpft wird nur ab und zu: notfalls etwas länger zusehen
+		if huepft == 0 then M.lauf(10, schauen) end
+	end
+
 	Lei.stufe = 2
 	M.lauf(3)
 	local n2 = #Be.liste
@@ -421,7 +427,7 @@ do
 		if m.Name == "Besucher" then rest += 1 end
 	end
 	pruefe("Besucher in der Lobby: Hoch 5, Mittel 3, Niedrig keine; sie laufen auf freien Bahnen, hüpfen ab und zu, stehen niemandem im Weg und gehen mit der Halle; wer weit weg ist, baut keine",
-		nFern == 0 and n3 == 5 and n2 == 3 and n1 == 0 and frei and weg > 8 and huepft > 0 and not fest and rest == 0 and #Be.liste == 0, n3 .. "/" .. n2 .. "/" .. n1 .. string.format(", weitester Weg %.0f Studs, übrig %d", weg, rest))
+		nFern == 0 and n3 == 5 and n2 == 3 and n1 == 0 and frei and weg > 8 and huepft > 0 and not fest and rest == 0 and #Be.liste == 0, n3 .. "/" .. n2 .. "/" .. n1 .. string.format(", weitester Weg %.0f Studs, übrig %d, fern %d, gehüpft %d%s%s", weg, rest, nFern, huepft, if frei then "" else ", nicht auf der Bahn", if fest then ", stoßen an" else ""))
 	Lei.stufe = stufe0
 end
 -- Stückweise ankommende Figur, Figur verschwindet
@@ -520,6 +526,158 @@ do
 	local ms = (os.clock() - t0) / 200 * 1000
 	pruefe("Rechenlast: 28 Figuren je Bild bleiben klein", Regung.gerechnet == 28, string.format("%d Figuren, %.2f ms je Bild in der Nachbildung (CFrame dort aus Tabellen, in Roblox eingebaut)", Regung.gerechnet, ms))
 	for _, f in l do f:Destroy() end
+end
+
+-- 8) Skins: jeder hat ein eigenes Aussehen (SkinBild.luau), alles nur Zierde, Kosten je Grafikstufe begrenzt
+do
+	local SB, SL = holen("shared/SkinBild"), holen("client/SkinLeben")
+	local falsch, meiste, anDenGrenzen, bilder = "", { 0, 0, 0 }, 0, {} :: { [string]: string }
+	local bewegt, starr = 0, ""
+	for i0 = 1, #D.SKINS - 1 do
+		local n = D.SKINS[i0 + 1].n
+		if not SB.GRUND[n] or not SB.BAU[n] then falsch ..= n .. " fehlt " end
+		for stufe = 1, 3 do
+			for _, hut in { 0, 7 } do
+				local a, b = SB.farben(i0)
+				local f = Bau.roboter({ name = "x", farbe = a, arm = b, skin = i0, hut = hut })
+				local kleid = SB.anziehen(f, i0, stufe)
+				if not kleid or f:GetAttribute("Skin") ~= i0 then falsch ..= n .. " leer " continue end
+				meiste[stufe] = math.max(meiste[stufe], kleid.anzahl)
+				if stufe == 3 and hut == 0 then
+					if kleid.anzahl < 5 then falsch ..= n .. " kaum Teile " end
+					local abdruck = ""
+					for _, t in kleid.ordner:GetChildren() do
+						if t:IsA("BasePart") and t.Color then abdruck ..= string.format("%.2f%.2f%s ", t.Size.X, t.Size.Y, t.Color:ToHex()) end
+					end
+					if bilder[abdruck] then falsch ..= n .. " sieht aus wie " .. bilder[abdruck] .. " " end
+					bilder[abdruck] = n
+					-- bewegt sich etwas (Lage, Farbe oder Durchsicht)?
+					local function stand(): string
+						local s = ""
+						for _, t in f:GetDescendants() do
+							if t:IsA("BasePart") then
+								local mo = t:FindFirstChild("SkinZug")
+								local tr = if mo and mo.Transform then mo.Transform else M.CFrame.new()
+								local p = tr.Position + tr.LookVector * 3 + tr.UpVector * 5 -- Lage und Drehung
+								s ..= string.format("%.2f,%.2f,%.2f,%s,%.1f;", p.X, p.Y, p.Z, if t.Color then t.Color:ToHex() else "", t.Transparency or 0)
+							end
+						end
+						return s
+					end
+					local s0 = stand()
+					local anders2 = false
+					for k = 1, 24 do
+						kleid.bild(100 + k * 0.23, 8)
+						if k > 1 and stand() ~= s0 then anders2 = true end
+						if k == 1 then s0 = stand() end
+					end
+					if anders2 then bewegt += 1 else starr ..= n .. " " end
+				end
+				for _, t in kleid.ordner:GetDescendants() do
+					if t:IsA("BasePart") then
+						if t.CanQuery ~= false or t.CanCollide ~= false or t.CanTouch ~= false or t.CastShadow ~= false then falsch ..= n .. " im Weg " end
+						local g = t:FindFirstChildOfClass("Weld") or t:FindFirstChildOfClass("Motor6D")
+						if not g or not g.Part0 or g.Part0.Parent ~= f then falsch ..= n .. " lose " end
+					end
+				end
+				if stufe < 3 and #kleid.licht > 0 then falsch ..= n .. " Licht auf Stufe " .. stufe .. " " end
+			end
+		end
+	end
+	pruefe("Skins: Alle " .. (#D.SKINS - 1) .. " haben eigene Muster und Anbauten, keine zwei gleich, nichts davon ist treffbar oder lose", falsch == "", string.sub(falsch, 1, 300))
+	pruefe("Skins: höchstens 6 Teile auf Niedrig, 14 auf Mittel, 30 auf Hoch", meiste[1] <= 6 and meiste[2] <= 14 and meiste[3] <= 30, table.concat(meiste, "/"))
+	pruefe("Skins: Jeder bewegt sich oder leuchtet im Wechsel", bewegt == #D.SKINS - 1, bewegt .. " von " .. (#D.SKINS - 1) .. (if starr ~= "" then ", starr: " .. starr else ""))
+	-- Mannschaft: Der Lack behält die Teamfarbe, auch bei Skins, die sonst die Farbe wechseln
+	local team = Bau.roboter({ name = "x", farbe = C(230, 40, 40), akzent = C(230, 40, 40), skin = 7, team = true })
+	local kleid = SB.anziehen(team, 7, 3)
+	kleid.bild(3, 0)
+	kleid.bild(9, 0)
+	local ohneTeam = Bau.roboter({ name = "x", farbe = C(230, 40, 40), akzent = C(230, 40, 40), skin = 7 })
+	SB.anziehen(ohneTeam, 7, 3).bild(9, 0)
+	pruefe("Skins: Im Team-Modus bleiben Lack und Leuchten in der Teamfarbe", team.PanzerL.Color:ToHex() == C(230, 40, 40):ToHex() and team.Brustlicht.Color:ToHex() == C(230, 40, 40):ToHex() and ohneTeam.PanzerL.Color:ToHex() ~= C(230, 40, 40):ToHex())
+
+	-- SkinLeben: nur nah, begrenzte Anzahl, folgt der Grafikstufe, nie vor der eigenen Ich-Sicht
+	local stufe0 = Leistung.stufe
+	Leistung.stufe = 3
+	SL.start()
+	local l = {}
+	for i = 1, 16 do table.insert(l, (stelle({ name = "S" .. i, farbe = C(90, 90, 200), skin = i }, V(i * 3 - 24, 2.3, -10)))) end
+	local fern = stelle({ name = "Fern", farbe = C(90, 90, 200), skin = 9 }, V(0, 2.3, -200))
+	cam.CFrame = M.CFrame.lookAt(V(0, 5, 14), V(0, 2, -12))
+	M.lauf(5)
+	local function zahl(): (number, number)
+		local n, licht = 0, 0
+		for _, f in l do
+			local k = f:FindFirstChild("SkinBild")
+			if k then
+				n += 1
+				for _, t in k:GetDescendants() do if t.ClassName == "PointLight" and t.Enabled then licht += 1 end end
+			end
+		end
+		return n, licht
+	end
+	local h, hl = zahl()
+	local fernLeer = fern:FindFirstChild("SkinBild") == nil
+	local g = SL.bewegt
+	Leistung.stufe = 2
+	M.lauf(4)
+	local m, ml = zahl()
+	Leistung.stufe = 1
+	M.lauf(3)
+	local n, nl = zahl()
+	pruefe("Skins im Match: Hoch 12 Roboter und 3 Lichter, Mittel 6, Niedrig 3 ohne Licht; weit weg wird nichts gebaut", h == 12 and hl <= 3 and hl >= 1 and m == 6 and ml == 0 and n == 3 and nl == 0 and fernLeer and g > 0,
+		string.format("%d/%d/%d, Lichter %d/%d/%d", h, m, n, hl, ml, nl))
+	Leistung.stufe = 3
+	ich.Character = l[8]
+	cam.CFrame = M.CFrame.lookAt(l[8].PrimaryPart.Position + V(0, 1.4, 0), V(0, 2, -60))
+	M.lauf(4)
+	local innen = l[8]:FindFirstChild("SkinBild") == nil
+	ich.Character = nil
+	pruefe("Skins im Match: In der Ich-Sicht hängt nichts vor der eigenen Kamera", innen)
+	for _, f in l do f:Destroy() end
+	fern:Destroy()
+	M.lauf(0.5)
+	pruefe("Skins im Match: Verschwundene Figuren werden vergessen", #SL.liste == 0, #SL.liste .. " übrig")
+	Leistung.stufe = stufe0
+end
+
+-- 9) Gesten: Jubel nach einem Abschuss, Tanz und Winken in der Lobby, Laufen bricht ab, Trefferzonen bleiben stehen
+do
+	local f, hum, w = stelle(WAHL, V(5, 2.3, 5))
+	M.lauf(0.4, function() kamera(w) end)
+	local kopf0 = lagen(f)[f.Head].p
+	local function hoechsteHand(sek: number): (number, number)
+		local hoch, zone = -9, 0
+		M.lauf(sek, function()
+			kamera(w)
+			local lage = lagen(f)
+			hoch = math.max(hoch, lage[f.FaustL].p.Y - w.Position.Y)
+			zone = math.max(zone, (lage[f.Head].p - kopf0).Magnitude)
+		end)
+		return hoch, zone
+	end
+	local ruhe = hoechsteHand(0.5)
+	Regung.zerfall({ pos = V(0, -500, 0), opfer = "Niemand", taeter = "A" })
+	local jubel, z1 = hoechsteHand(1.4)
+	local danach = hoechsteHand(0.4)
+	pruefe("Geste: Nach einem Abschuss reißt der Schütze die Faust hoch und nimmt sie wieder herunter, die Trefferzone steht", jubel > ruhe + 0.8 and danach < ruhe + 0.2 and z1 < 1e-6, string.format("Hand %.2f → %.2f → %.2f", ruhe, jubel, danach))
+	local ok = true
+	local text = ""
+	for name in Regung.GESTEN do
+		local da = Regung.geste(f, name)
+		local h, z = hoechsteHand(1)
+		M.lauf(2.6, function() kamera(w) end)
+		if not da or z > 1e-6 then ok = false end
+		text ..= string.format("%s %.1f ", name, h)
+	end
+	Regung.geste(f, "tanz")
+	M.lauf(0.6, function() kamera(w) end)
+	hum:Move(V(1, 0, 0))
+	M.lauf(0.6, function() kamera(w) end)
+	local ab = Regung.von(f).geste == nil
+	hum:Move(V(0, 0, 0))
+	pruefe("Gesten: winken, kratzen, strecken, Waffe prüfen, jubeln, tanzen laufen durch; Loslaufen bricht ab; Unbekanntes tut nichts", ok and ab and Regung.geste(f, "quatsch") == false, text)
+	f:Destroy()
 end
 
 if #M.fehler > 0 then

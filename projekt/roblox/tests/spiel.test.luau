@@ -31,13 +31,13 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "WaffenBau", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "WaffenBau", "SkinBild", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -569,6 +569,49 @@ do
 		M.lauf(0.1)
 		pruefe("Blech-Pass als Schiene: Bereites holt ein Klick ab, Späteres und Pass+ ohne Freischaltung nicht, die letzte Stufe ist immer zu sehen", da and geholt and p.coins == c1 and p.bp.cf["8"] == nil and p.bp.cp["5"] == nil,
 			tostring(da) .. " / " .. tostring(geholt) .. " / " .. c0 .. " → " .. p.coins)
+		-- Stufe 40, nur vorne ist noch etwas offen: Die Schiene beginnt dort und bleibt beim Abholen stehen, solange im gezeigten Stück etwas offen ist.
+		-- Ist alles abgeholt, zeigt sie den Bereich um Stufe 40 (bis R-1.5 blieb sie bei Stufe 1 hängen, bis man das Menü schloss)
+		do
+			local tok0, cf0 = p.bp.tok, p.bp.cf
+			p.bp.tok, p.bp.cf = 40 * P0.punkte, {}
+			for i = 1, 40 do
+				if i ~= 1 and i ~= 5 then p.bp.cf[tostring(i)] = true end
+			end
+			Gui.menu(false)
+			Spielstand.senden(ich)
+			M.lauf(0.1)
+			Gui.menu(true, "pass")
+			local function zeigt(a: number, b: number): boolean return such("Lohn_f" .. a) ~= nil and such("Lohn_f" .. b) ~= nil end
+			local function holen1(name: string)
+				M.lauf(0.3)
+				Gui.klickZeit = -1
+				such(name).Activated:Fire()
+				M.lauf(0.1)
+			end
+			local vorne = zeigt(1, 5) and such("Lohn_f40") == nil
+			holen1("Lohn_f1")
+			local bleibt = p.bp.cf["1"] ~= nil and zeigt(1, 5) and such("Lohn_f40") == nil
+			holen1("Lohn_f5")
+			local weiter = p.bp.cf["5"] ~= nil and zeigt(39, 40) and zeigt(41, P0.stufen) and such("Lohn_f1") == nil
+			-- Stufe 16, offen sind 1, 15 und 16: Auch die letzte gezeigte Stufe hält die Schiene fest (bis R-1.6 sprang sie nach 15 auf 16)
+			p.bp.tok, p.bp.cf = 16 * P0.punkte, {}
+			for i = 2, 14 do p.bp.cf[tostring(i)] = true end
+			Gui.menu(false)
+			Spielstand.senden(ich)
+			M.lauf(0.1)
+			Gui.menu(true, "pass")
+			holen1("Lohn_f1")
+			holen1("Lohn_f15")
+			local fest15 = p.bp.cf["15"] ~= nil and zeigt(1, 16)
+			holen1("Lohn_f16")
+			pruefe("Blech-Pass als Schiene: Sie rutscht auch nicht weg, wenn nur noch die letzte gezeigte Stufe offen ist", fest15 and p.bp.cf["16"] ~= nil and zeigt(1, 16), tostring(fest15))
+			pruefe("Blech-Pass als Schiene: Auf Stufe 40 bleibt sie beim Abholen stehen; ist alles abgeholt, zeigt sie den Bereich um Stufe 40", vorne and bleibt and weiter, tostring(vorne) .. " / " .. tostring(bleibt) .. " / " .. tostring(weiter))
+			p.bp.tok, p.bp.cf = tok0, cf0
+			Gui.menu(false)
+			Spielstand.senden(ich)
+			M.lauf(0.1)
+			Gui.menu(true, "pass")
+		end
 		fehlerZeigen("Blech-Pass als Schiene")
 		p.bp.own = true
 	end
@@ -5064,6 +5107,48 @@ do
 	local danachLeer = GS.SelectedObject == nil
 	Gui.eingabe = eingabe0
 	pruefe("Controller: Im geöffneten Menü ist gleich der offene Reiter gewählt, beim Schließen ist die Auswahl weg", gewaehlt ~= nil and gewaehlt == Gui.ersterKnopf() and (danachLeer or Gui.menuOffen), tostring(gewaehlt and gewaehlt.Text))
+	-- Controller: Die Seite wird neu gezeichnet (neuer Kontostand), während ein Knopf darauf gewählt ist: Gewählt bleibt der Knopf an derselben Stelle.
+	-- Bis R-1.5 sprang die Auswahl jedes Mal hinauf zum Reiter
+	do
+		Gui.eingabe = function() return "pad" end
+		Gui.menu(true, "arsenal")
+		local menue = Gui.ersterKnopf()
+		while menue and menue.Name ~= "Menue" do menue = menue.Parent end
+		local function knoepfe(): { any }
+			local l = {}
+			for _, o in menue and menue:GetDescendants() or {} do
+				if o.ClassName == "ScrollingFrame" then
+					for _, b in o:GetDescendants() do
+						if b:IsA("GuiButton") and not table.find(l, b) then table.insert(l, b) end
+					end
+				end
+			end
+			return l
+		end
+		local vor = knoepfe()
+		local nr = math.min(4, #vor)
+		local alt = vor[nr]
+		GS.SelectedObject = alt
+		Gui.profilNeu(Gui.profil)
+		local jetzt = GS.SelectedObject
+		local neuGebaut = alt ~= nil and rawget(alt, "_weg") == true
+		local gleich = jetzt ~= nil and not rawget(jetzt, "_weg") and jetzt:IsDescendantOf(menue) and table.find(knoepfe(), jetzt) == nr and jetzt ~= Gui.ersterKnopf()
+		-- ist der Reiter selbst gewählt, bleibt er es
+		GS.SelectedObject = Gui.ersterKnopf()
+		Gui.profilNeu(Gui.profil)
+		local reiterBleibt = GS.SelectedObject == Gui.ersterKnopf()
+		-- der Zombie-Shop hat keinen Reiter: auch dort geht die Auswahl nicht verloren
+		Gui.menu(true, "zmshop")
+		local shop = knoepfe()[1]
+		GS.SelectedObject = shop
+		Gui.profilNeu(Gui.profil)
+		local s2 = GS.SelectedObject
+		local shopBleibt = shop ~= nil and s2 ~= nil and s2 ~= shop and not rawget(s2, "_weg") and s2:IsDescendantOf(menue)
+		Gui.menu(false)
+		Gui.eingabe = eingabe0
+		pruefe("Controller: Wird die Seite neu gezeichnet, bleibt der Knopf an derselben Stelle gewählt (Arsenal, Zombie-Shop), ein gewählter Reiter auch", neuGebaut and gleich and reiterBleibt and shopBleibt,
+			"Knopf " .. nr .. " von " .. #vor .. ": " .. tostring(neuGebaut) .. " / " .. tostring(gleich) .. " / " .. tostring(reiterBleibt) .. " / " .. tostring(shopBleibt))
+	end
 	fehlerZeigen("Anzeige und Inszenierung")
 end
 

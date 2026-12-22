@@ -7,6 +7,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Bau = require(Shared:WaitForChild("Bau"))
 local D = require(Shared:WaitForChild("Daten"))
 local Leistung = require(script.Parent.Leistung)
+local Regung = require(script.Parent.Regung)
 
 local G = {}
 local PI = math.pi
@@ -37,7 +38,7 @@ end
 local function neuer(i: number)
 	local s: any = G.SKINS[math.random(#G.SKINS)]
 	local f = Bau.roboter({ name = "Besucher", farbe = Bau.farbe(s.c1), akzent = if i % 2 == 0 then Color3.fromRGB(255, 160, 60) else Color3.fromRGB(61, 252, 255),
-		arm = Bau.farbe(s.arm or s.c2), hut = if i % 3 == 0 then 0 else math.random(1, 20), schlicht = true })
+		arm = Bau.farbe(s.arm or s.c2), skin = table.find(D.SKINS, s) :: number - 1, hut = if i % 3 == 0 then math.random(1, 20) else 0, schlicht = true })
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum then hum:Destroy() end
 	for _, t in f:GetDescendants() do
@@ -80,6 +81,8 @@ local function schritt(g: Gast, dt: number)
 			g.bis = t + (if g.tut == "huepft" then 1.8 else 2 + math.random() * 5)
 			g.soll = (if math.random() < 0.5 then -g.w + PI else -g.w) + (math.random() - 0.5) * 0.9
 			g.start = t
+			if zufall > 0.62 then Regung.geste(g.figur, "tanz") -- einer tanzt …
+			elseif zufall > 0.4 then Regung.geste(g.figur, "winken") end -- … oder winkt
 		else
 			g.tut = "geht"
 			g.bis = t + 4 + math.random() * 9
