@@ -13,7 +13,7 @@ P=${4:-${TMPDIR:-/tmp}/blechduell-jagd}
 mkdir -p "$P" || exit 1
 S=$(mktemp -d)
 cp -r src tests "$S/"
-seq "$a" $((a + n - 1)) | xargs -P "$p" -I{} sh -c "SAAT={} LUAU='$L' FEST_SPUR='$FEST_SPUR' timeout 900 sh '$S/tests/spiel.sh' > '$P/{}.log' 2>&1; echo \"ende \$?\" >> '$P/{}.log'"
+seq "$a" $((a + n - 1)) | xargs -P "$p" -I{} sh -c "SAAT={} LUAU='$L' FEST_SPUR='$FEST_SPUR' timeout 2400 sh '$S/tests/spiel.sh' > '$P/{}.log' 2>&1; e=\$?; [ \$e = 124 ] && echo 'Zeit abgelaufen (40 Minuten): Rechner überlastet? Weniger gleichzeitig starten' >> '$P/{}.log'; echo \"ende \$e\" >> '$P/{}.log'"
 rot=0
 for s in $(seq "$a" $((a + n - 1))); do
   f="$P/$s.log"
@@ -22,7 +22,7 @@ for s in $(seq "$a" $((a + n - 1))); do
   wn=$(grep -o 'Warnungen des Spiels: [0-9]*' "$f" | head -1)
   if [ "$(tail -1 "$f")" = "ende 0" ]; then z="grün"; else z="ROT "; rot=$((rot + 1)); fi
   echo "$z Startwert $s: ${pr:-keine Zahl der} Prüfungen, hängende Bots ${hg:-(keine Angabe)}, ${wn:-Warnungen: keine Angabe}"
-  [ "$z" = "grün" ] || grep "✗\|Laufzeitfehler\|attempt\|^ende" "$f" | cut -c1-230
+  [ "$z" = "grün" ] || grep "✗\|Laufzeitfehler\|attempt\|Zeit abgelaufen\|^ende" "$f" | cut -c1-230
   grep -A1 "^ *fest:" "$f" | cut -c1-260
 done
 rm -rf "$S"

@@ -95,8 +95,7 @@ end
 
 local function licht()
 	Lighting.GlobalShadows = L.stufe >= 3
-	-- „Realistic“: schärfere Spiegelungen und Schatten auch von Lampen – nur, wo genug Reserve ist
-	pcall(function() (Lighting :: any).LightingStyle = if L.stufe >= 3 then Enum.LightingStyle.Realistic else Enum.LightingStyle.Soft end)
+	-- Die Lichtart („Realistic“) steht in default.project.json: Skripte dürfen sie nur lesen. Auf schwachen Geräten senkt Roblox ihre Güte von selbst.
 	local wolken = workspace.Terrain:FindFirstChildOfClass("Clouds")
 	if wolken then wolken.Enabled = L.stufe >= 2 and Lighting.ClockTime > 6 and Lighting.ClockTime < 18 end -- nachts hat der Server sie aus
 	for _, e in Lighting:GetChildren() do

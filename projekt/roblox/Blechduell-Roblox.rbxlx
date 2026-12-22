@@ -3,7 +3,8 @@
     <Properties>
       <string name="Name">Lighting</string>
       <bool name="GlobalShadows">true</bool>
-      <token name="Technology">3</token>
+      <token name="LightingStyle">0</token>
+      <token name="Technology">4</token>
     </Properties>
   </Item>
   <Item class="Players" referent="1">
@@ -11157,7 +11158,8 @@ local function licht(th: any, welt: string?)
 	Lighting.GeographicLatitude = 35
 	Lighting.Brightness = if th.night then 2.6 else 3
 	Lighting.ShadowSoftness = if th.night then 0.3 else 0.18
-	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, 0.55) else matt(hemi, 0.6, 0.34)
+	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, 0.8) else matt(hemi, 0.6, 0.34)
+	-- Nacht 0,8: Mit der Lichtart „Realistic“ (default.project.json) wären große Karten mit wenigen Lampen sonst zu dunkel zum Spielen (Großstadt, Vulkankrater)
 	Lighting.OutdoorAmbient = if th.night then Lighting.Ambient else matt(hemi, 0.6, 0.56)
 	Lighting.EnvironmentDiffuseScale = if th.night then 0.2 else 1 -- nachts ist der Himmel schwarz und nähme nur Licht weg
 	Lighting.EnvironmentSpecularScale = 1
@@ -14056,14 +14058,16 @@ function N.laubbaum(x: number, zz: number, h: number, stamm: Color3, laub: { Col
 	local kopf = Vector3.new(x + math.cos(wd + 1) * h * 0.1, y0 + h * 0.72, zz + math.sin(wd + 1) * h * 0.1)
 	stab("Stamm", Vector3.new(x, y0, zz), knick, h * 0.1, stamm, M.Wood)
 	stab("Stamm", knick, kopf, h * 0.075, stamm, M.Wood)
-	kugel("Krone", h * 0.46, kopf + Vector3.new(0, h * 0.1, 0), laub[1]:Lerp(laub[2], 0.5), M.LeafyGrass)
+	-- Das Laub-Muster von Roblox ist grün: rosa Kirschblüten würden darin grau-lila. Sie bekommen das feine, helle Schnee-Muster.
+	local blatt = if laub[1].R > laub[1].G + 0.1 then M.Snow else M.LeafyGrass
+	kugel("Krone", h * 0.46, kopf + Vector3.new(0, h * 0.1, 0), laub[1]:Lerp(laub[2], 0.5), blatt)
 	for i = 1, n do
 		local w = wd + i / n * PI * 2 + (z() - 0.5) * 0.7
 		local oben = i % 3 == 0
 		local d = h * (if oben then 0.26 else 0.3) * (0.85 + z() * 0.35)
 		local r = h * (if oben then 0.12 else 0.25) * (0.8 + z() * 0.4)
 		local ort = kopf + Vector3.new(math.cos(w) * r, if oben then h * (0.24 + z() * 0.08) else h * (z() * 0.16 - 0.02), math.sin(w) * r)
-		kugel("Krone", d, ort, laub[1]:Lerp(laub[2], if oben then 0.75 + z() * 0.25 else z() * 0.5), M.LeafyGrass)
+		kugel("Krone", d, ort, laub[1]:Lerp(laub[2], if oben then 0.75 + z() * 0.25 else z() * 0.5), blatt)
 		if i == 1 then stab("Ast", knick, ort, h * 0.035, stamm, M.Wood) end
 	end
 end
@@ -24809,8 +24813,7 @@ end
 
 local function licht()
 	Lighting.GlobalShadows = L.stufe >= 3
-	-- „Realistic“: schärfere Spiegelungen und Schatten auch von Lampen – nur, wo genug Reserve ist
-	pcall(function() (Lighting :: any).LightingStyle = if L.stufe >= 3 then Enum.LightingStyle.Realistic else Enum.LightingStyle.Soft end)
+	-- Die Lichtart („Realistic“) steht in default.project.json: Skripte dürfen sie nur lesen. Auf schwachen Geräten senkt Roblox ihre Güte von selbst.
 	local wolken = workspace.Terrain:FindFirstChildOfClass("Clouds")
 	if wolken then wolken.Enabled = L.stufe >= 2 and Lighting.ClockTime > 6 and Lighting.ClockTime < 18 end -- nachts hat der Server sie aus
 	for _, e in Lighting:GetChildren() do

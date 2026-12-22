@@ -91,6 +91,7 @@ for _, s in geladen["shared/Fortschritt"].SCHRITTE do Spielstand.von(ich).ew[s.i
 -- 2) Spieler-Teil starten
 local standLetzt: any, profilLetzt: any = nil, nil
 local Netz = geladen["shared/Netz"]
+local kameraWert = "" -- was die Probe gesehen hat
 local kameraProbe = false -- eigene Figur während der Siegerehrung (Match „dm“)
 local endeStand: any, endeZahl, endeAb = nil, 0, 0 -- Endmeldung mit dem Treppchen (Siegerehrung), wie oft und wann sie kam
 Netz.holen("Stand").OnClientEvent:Connect(function(s)
@@ -3199,6 +3200,8 @@ local function gefuehl(k: any)
 			local gerechnet = 0
 			M.lauf(0.6, function()
 				zielen()
+				-- zielen() schaut auf den nächsten Gegner, geprüft wird aber z: Wer hinter der Kamera steht, wird zu Recht nicht bewegt
+				if k.wurzel and z.wurzel then cam.CFrame = M.CFrame.lookAt(k.wurzel.Position + M.Vector3.new(0, 1.5, 0), z.wurzel.Position) end
 				gerechnet += Regung.gerechnet
 			end)
 			local fig = z.figur
@@ -4061,7 +4064,9 @@ for _ = 1, 20 do
 			M.lauf(endeAb + 7.2 - M.jetzt())
 		end
 		if figur then
-			kameraProbe = kameraProbe and cam.CameraType == M.Enum.CameraType.Custom and cam.CameraSubject == figur:FindFirstChildOfClass("Humanoid") and math.abs(cam.FieldOfView - 68) < 0.5 -- in der Halle sieht man den eigenen Roboter von außen (SICHT_HALLE)
+			kameraWert = string.format("vorher %s, %s, folgt der Figur %s, Blickfeld %.1f", tostring(kameraProbe), tostring(cam.CameraType), tostring(cam.CameraSubject == figur:FindFirstChildOfClass("Humanoid")), cam.FieldOfView)
+			-- Das Blickfeld gleitet nach der Ehrung in rund 0,4 s auf 68 Grad; je nach Saat ist es hier noch unterwegs
+			kameraProbe = kameraProbe and cam.CameraType == M.Enum.CameraType.Custom and cam.CameraSubject == figur:FindFirstChildOfClass("Humanoid") and math.abs(cam.FieldOfView - 68) < 4 -- in der Halle sieht man den eigenen Roboter von außen (SICHT_HALLE)
 			cam.CFrame = M.CFrame.new(4000, 6, 0) -- die Nachbildung hat keine Roblox-Kamera, die der Figur folgt
 			ich.Character = nil
 			figur:Destroy()
@@ -4078,7 +4083,7 @@ end
 local anzahl = 0
 for _ in gespielt do anzahl += 1 end
 pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
-pruefe("Siegerehrung: Hat man eine eigene Figur, folgt ihr danach wieder die gewöhnliche Kamera (Blickfeld der Halle: 68 Grad)", kameraProbe, cam.FieldOfView)
+pruefe("Siegerehrung: Hat man eine eigene Figur, folgt ihr danach wieder die gewöhnliche Kamera (Blickfeld der Halle: 68 Grad)", kameraProbe, kameraWert)
 pruefe("Prüfungen zu Team-Punkten, Untätigen und Boss sind gelaufen", extra.tdm and extra.boss)
 pruefe("Echte Matches bringen Fortschritt: Match-Zähler, Pass-Punkte, Ergebnis mit Medaille", p.st.matches > 0 and p.bp.tok > 0, p.st.matches .. " gewertete Matches, " .. p.bp.tok .. " Pass-Punkte")
 do

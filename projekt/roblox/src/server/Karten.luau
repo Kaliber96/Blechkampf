@@ -115,7 +115,8 @@ local function licht(th: any, welt: string?)
 	Lighting.GeographicLatitude = 35
 	Lighting.Brightness = if th.night then 2.6 else 3
 	Lighting.ShadowSoftness = if th.night then 0.3 else 0.18
-	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, 0.55) else matt(hemi, 0.6, 0.34)
+	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, 0.8) else matt(hemi, 0.6, 0.34)
+	-- Nacht 0,8: Mit der Lichtart „Realistic“ (default.project.json) wären große Karten mit wenigen Lampen sonst zu dunkel zum Spielen (Großstadt, Vulkankrater)
 	Lighting.OutdoorAmbient = if th.night then Lighting.Ambient else matt(hemi, 0.6, 0.56)
 	Lighting.EnvironmentDiffuseScale = if th.night then 0.2 else 1 -- nachts ist der Himmel schwarz und nähme nur Licht weg
 	Lighting.EnvironmentSpecularScale = 1

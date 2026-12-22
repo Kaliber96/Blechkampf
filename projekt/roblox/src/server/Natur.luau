@@ -154,14 +154,16 @@ function N.laubbaum(x: number, zz: number, h: number, stamm: Color3, laub: { Col
 	local kopf = Vector3.new(x + math.cos(wd + 1) * h * 0.1, y0 + h * 0.72, zz + math.sin(wd + 1) * h * 0.1)
 	stab("Stamm", Vector3.new(x, y0, zz), knick, h * 0.1, stamm, M.Wood)
 	stab("Stamm", knick, kopf, h * 0.075, stamm, M.Wood)
-	kugel("Krone", h * 0.46, kopf + Vector3.new(0, h * 0.1, 0), laub[1]:Lerp(laub[2], 0.5), M.LeafyGrass)
+	-- Das Laub-Muster von Roblox ist grün: rosa Kirschblüten würden darin grau-lila. Sie bekommen das feine, helle Schnee-Muster.
+	local blatt = if laub[1].R > laub[1].G + 0.1 then M.Snow else M.LeafyGrass
+	kugel("Krone", h * 0.46, kopf + Vector3.new(0, h * 0.1, 0), laub[1]:Lerp(laub[2], 0.5), blatt)
 	for i = 1, n do
 		local w = wd + i / n * PI * 2 + (z() - 0.5) * 0.7
 		local oben = i % 3 == 0
 		local d = h * (if oben then 0.26 else 0.3) * (0.85 + z() * 0.35)
 		local r = h * (if oben then 0.12 else 0.25) * (0.8 + z() * 0.4)
 		local ort = kopf + Vector3.new(math.cos(w) * r, if oben then h * (0.24 + z() * 0.08) else h * (z() * 0.16 - 0.02), math.sin(w) * r)
-		kugel("Krone", d, ort, laub[1]:Lerp(laub[2], if oben then 0.75 + z() * 0.25 else z() * 0.5), M.LeafyGrass)
+		kugel("Krone", d, ort, laub[1]:Lerp(laub[2], if oben then 0.75 + z() * 0.25 else z() * 0.5), blatt)
 		if i == 1 then stab("Ast", knick, ort, h * 0.035, stamm, M.Wood) end
 	end
 end

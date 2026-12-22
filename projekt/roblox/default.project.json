@@ -51,7 +51,8 @@
     },
     "Lighting": {
       "$properties": {
-        "Technology": "ShadowMap",
+        "Technology": "Future",
+        "LightingStyle": "Realistic",
         "GlobalShadows": true
       }
     }

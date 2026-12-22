@@ -76,6 +76,8 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
 - **Echter Horizont** (`src/server/Horizont.luau`, `Natur.luau`): Berge, Dünen, Skyline, Fuji oder Pyramiden statt grauer Klötze, dazu Gras, Pilze, Laub und Pfützen am Boden, Vögel am Himmel.
 - **Zombies neu gebaut:** Rost, Klauen, loser Kiefer, eigener Gang je Art, sie graben sich aus dem Boden. Der Boss springt im Bogen zum Warnkreis.
 - **Behoben:** Beim Einstieg ins Match schaute man auf den Boden oder an eine Wand (die Kamera behielt den Blick aus der Halle). Jetzt geht der Blick geradeaus dorthin, wo am meisten frei ist (`blickFrei` in `Main.client.luau`). Flache Teile am Boden flackern nicht mehr.
+- **Lichtart „Realistic“** (`default.project.json`): Lampen werfen jetzt echtes Licht auf Wände und Böden, Nachtkarten haben Tiefe statt flachem Lila. Das stand vorher nur im Skript, und Roblox lässt Skripte die Lichtart nicht ändern – es war also nie an. Das Grundlicht bei Nacht ist dafür etwas höher.
+- **Kirschbäume sind rosa:** Das Laub-Muster von Roblox ist grün und machte die Blüten grau-lila.
 
 ## Neu in R-2.1 (22.12.)
 
