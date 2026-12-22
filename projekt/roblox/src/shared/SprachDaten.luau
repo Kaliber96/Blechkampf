@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 617 Einträge aus Blechduell.html (I18N_EN), 346 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 616 Einträge aus Blechduell.html (I18N_EN), 346 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -468,7 +468,6 @@ M.EN = {
 	["Kreis"] = "Circle",
 	["Kreisel"] = "Spinner",
 	["Kreiselklingen"] = "Orbit Blades",
-	["Kreuz"] = "Cross",
 	["Kristall"] = "Crystal",
 	["Kristallhöhle"] = "Crystal Cave",
 	["Krone"] = "Crown",
