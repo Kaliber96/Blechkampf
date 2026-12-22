@@ -286,7 +286,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Bots laufen nicht mehr zur letzten Stelle eines Gegners, der nach dem Abreißen der Sicht gefallen ist. Verteidiger: Die 12-s-Frist endet mit der Ankunft. Funkturm: Punkte werden erst ab 0,9 des
   Kreises verworfen (das Einrasten aufs Feld machte sie sonst gleich wieder ungültig), und die Bots bleiben am Punkt 1 bis 3 s stehen. Rache gilt nur im selben Match und wird im Blitz nicht
   von Kopfgeld oder Serie verbraucht. Ein unhörbarer Einschlag am Rand der Hörweite verbraucht den Takt nicht mehr.
-  Nicht geändert: Der einzeilige Hinweis nach dem Abschuss kann auf sehr schmalen Handys über den Rand reichen (nur Klassik mit langem Namen und Kopfschuss; Frage 22 in `ANSEHEN.md`).
+  Nicht geändert: Der einzeilige Hinweis nach dem Abschuss kann auf sehr schmalen Handys über den Rand reichen (nur Klassik mit langem Namen und Kopfschuss).
 - **Fünfte unabhängige Durchsicht (20.12., Vorlage, wenig Leben, Blick, Bots):** kein schwerer Fund, zwei mittlere, sieben kleine – sieben behoben:
   „VORLAGE“ kam auch, wenn der Gegner ohne fremdes Zutun fiel (Absturz, Figur weg) – jetzt nur, wenn ihn wirklich ein anderer erledigt. Der Richtungsstrich beim Treffer verriet bei Turm,
   Mine, Granate, Brandfeld und Gift, wo der Besitzer steht: Jetzt zeigt er auf Turm, Explosion oder Feuer, bei Gift auf nichts (`quelle` in `K.schaden`, `fremd` in `K.explosion`).
@@ -445,8 +445,9 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
   Alle Texte im Code bleiben deutsch; `src/client/Text.luau` übersetzt jede Beschriftung beim Anzeigen (`src/shared/Sprache.luau`, längste Wendung zuerst, nur an Wortgrenzen).
   Ein Text, der nie übersetzt werden darf (Code-Wort), bekommt das Merkmal `Fest`.
 - Datei für Roblox Studio neu bauen: `rojo build default.project.json -o Blechduell-Roblox.rbxlx`
+- Prüfprogramme laden (rojo, luau-lsp, luau, globalTypes.d.luau – feste Fassungen, Linux): `sh tools/einrichten.sh [Ordner]`; die Zeile zum Prüfen steht am Ende der Ausgabe.
 - Prüfen: `BIN=<Ordner mit rojo, luau-lsp, luau> DEFS=<globalTypes.d.luau> sh tools/pruefen.sh`
-  (Programme: github.com/rojo-rbx/rojo, github.com/JohnnyMorganz/luau-lsp, github.com/luau-lang/luau)
+- Stand je Bereich, größte Schwäche und nächster Schritt: `BAUSTELLEN.md`. Lehren: `LERNHEFT.md`.
 - Viele Läufe am Stück („Jagd“, seit 22.12. im Projekt): `LUAU=<luau> sh tests/jagd.sh <erster Startwert> [Anzahl] [gleichzeitig] [Ordner]` lässt den Ablauf-Test mit festen
   Startwerten laufen (Vorgabe 8 Läufe, 4 zugleich, Protokolle in `/tmp/blechduell-jagd`) und zeigt je Lauf eine Zeile: grün oder rot, Zahl der Prüfungen, hängende Bots,
   Warnungen – dazu jede Meldung „fest:“. Alle Zeilen lesen, nicht nur die roten: Derselbe Ort in zwei Läufen ist ein echter Fehler.
