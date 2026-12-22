@@ -349,6 +349,7 @@ do
 		string.format("Ziel näher als 1,6 Studs: %d von %d Startorten auf 20 Karten; Bots: %d Fälle auf 4 Karten (dazu die Stelle 31/-106 im Raketenfeld), hängt: %d", kurz, dicht, faelle, haengt) .. (if erster ~= "" then " – " .. erster else ""))
 end
 
+-- KARTEN-PRUEFUNGEN (hier fügt werkbank.sh tests/karten.test.luau ein)
 if #M.fehler > 0 then
 	schlecht += 1
 	print("  ✗ Laufzeitfehler: " .. tostring(M.fehler[1]))

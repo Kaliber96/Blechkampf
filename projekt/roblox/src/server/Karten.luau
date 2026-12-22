@@ -4,6 +4,7 @@ local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
 local Ku = require(script.Parent.Kulisse)
+local WD = require(script.Parent.Weltding)
 
 local K = {}
 K.aktuell = nil :: any
@@ -24,6 +25,8 @@ local STOFF: { [string]: { Enum.Material } } = {
 	roof = { Enum.Material.Concrete, Enum.Material.Brick, Enum.Material.WoodPlanks },
 	zmb = { Enum.Material.Concrete, Enum.Material.CorrodedMetal, Enum.Material.WoodPlanks },
 }
+
+local FUGEN = { hall = true, neon = true, port = true, roof = true, zmb = true }
 
 local function block(eltern: Instance, name: string, size: Vector3, pos: Vector3, farbe: Color3, mat: Enum.Material): Part
 	local p = Instance.new("Part")
@@ -153,27 +156,14 @@ local function zier(eltern: Instance, name: string, size: Vector3, pos: Vector3,
 	return p
 end
 
--- Wandschmuck: Platten, Lüfter, Warnstreifen und Gesimse an den Außenseiten der Wände.
+-- Wandschmuck an den Seiten der hohen Wände (Aussehen je Welt in Weltding.wandseite).
 -- Alles ist Zierde (nichts stößt an, keine Kugel und kein Bot bemerkt es) und ragt höchstens 0,4 Studs aus der Wand.
-local TECHWELT = { hall = true, neon = true, moon = true, port = true, zmb = true }
-local SCHMUCKMAX = 900 -- Teile je Karte, damit große Karten nicht ruckeln
+local schmuckMax = 900 -- Teile je Karte, damit große Karten nicht ruckeln (große Karten 1150, Raketenfeld 780)
 local schmuckZahl = 0
 
--- Teil in der Seitenlage: u = entlang der Wand, y = Höhe, aus = Abstand von der Wandfläche, Maße (Länge, Höhe, Dicke)
-local function seitenteil(eltern: Instance, name: string, basis: CFrame, u: number, y: number, laenge: number, hoehe: number, dicke: number, aus: number, farbe: Color3, mat: Enum.Material, drehung: number?): Part
-	local p = zier(eltern, name, Vector3.new(laenge, hoehe, dicke), Vector3.new(), farbe, mat)
-	p.CFrame = basis * CFrame.new(u, y, aus + dicke / 2) * CFrame.Angles(0, 0, drehung or 0)
-	schmuckZahl += 1
-	return p
-end
-
-local function wandSchmuck(eltern: Instance, p: { number }, farbe: Color3, mat: Enum.Material, akz: Color3, tech: boolean, W: number, H: number)
+local function wandSchmuck(p: { number }, farbe: Color3, mat: Enum.Material, W: number, H: number, zufall: () -> number)
 	local h0, h1 = p[5], p[6]
-	local hoch = h1 - h0
 	local mx, mz = p[1] + p[3] / 2 - W / 2, p[2] + p[4] / 2 - H / 2
-	local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.45)
-	local hell = farbe:Lerp(Color3.new(1, 1, 1), 0.3)
-	local gelb = Color3.fromRGB(232, 188, 44)
 	-- vier Seiten: Mitte, Drehung (örtliches +Z zeigt nach außen), Länge
 	local seiten = {
 		{ Vector3.new(mx, 0, mz + p[4] / 2), 0, p[3] },
@@ -181,60 +171,11 @@ local function wandSchmuck(eltern: Instance, p: { number }, farbe: Color3, mat: 
 		{ Vector3.new(mx + p[3] / 2, 0, mz), math.pi / 2, p[4] },
 		{ Vector3.new(mx - p[3] / 2, 0, mz), -math.pi / 2, p[4] },
 	}
+	WD.wandbeginn(mx, mz, p[3], p[4])
 	for _, s in seiten do
 		local L = s[3] :: number
-		if L >= 3.5 and schmuckZahl < SCHMUCKMAX then
-			local basis = CFrame.new(s[1] :: Vector3) * CFrame.Angles(0, s[2] :: number, 0)
-			local n = math.clamp(math.floor(L / 8), 1, 5)
-			local mb = L / n
-			-- Sockel und Kopfleiste
-			seitenteil(eltern, "Sockel", basis, 0, h0 + 0.5, L, 1, 0.3, 0, dunkel, mat)
-			seitenteil(eltern, "Kopfleiste", basis, 0, h1 - 0.25, L, 0.5, 0.4, 0, dunkel, mat)
-			seitenteil(eltern, "Leuchtlinie", basis, 0, h1 - 0.7, L, 0.12, 0.1, 0, akz, Enum.Material.Neon)
-			if tech then
-				-- Warnstreifen auf dem Sockel
-				local zahl = math.min(math.floor(L / 4), 6)
-				local schritt = L / zahl
-				for k = 1, zahl do
-					seitenteil(eltern, "Warnstreifen", basis, -L / 2 + (k - 0.5) * schritt, h0 + 0.5, schritt * 0.45, 0.7, 0.08, 0.3, gelb, Enum.Material.SmoothPlastic)
-				end
-
-				-- Felder: Platte, Fugen, abwechselnd Lüfter und Kreuzstrebe
-				local ph = math.max(1.5, hoch - 3.6)
-				local py = h0 + 1.3 + ph / 2
-				for k = 1, n do
-					local mu = -L / 2 + (k - 0.5) * mb
-					local pb = math.max(1, mb - 0.7)
-					seitenteil(eltern, "Platte", basis, mu, py, pb, ph, 0.14, 0, hell, mat)
-					if k < n then seitenteil(eltern, "Fuge", basis, mu + mb / 2, py, 0.18, ph, 0.2, 0, dunkel, mat) end
-					local art = k % 3
-					if art == 2 then
-						-- Lüfter: dunkle Öffnung mit Lamellen
-						local vb, vh = pb * 0.55, math.min(ph * 0.4, 2.2)
-						seitenteil(eltern, "Lueftung", basis, mu, py, vb, vh, 0.1, 0.12, Color3.fromRGB(14, 16, 20), Enum.Material.SmoothPlastic)
-						for l = 1, 2 do
-							seitenteil(eltern, "Lamelle", basis, mu, py - vh / 2 + l * vh / 3, vb, 0.09, 0.14, 0.2, Color3.fromRGB(60, 64, 72), Enum.Material.Metal)
-						end
-					elseif art == 0 then
-						-- Kreuzstrebe
-						local lang = math.sqrt(pb * pb + ph * ph) - 0.4
-						local w = math.atan(ph / pb)
-						seitenteil(eltern, "Strebe", basis, mu, py, lang, 0.2, 0.1, 0.14, dunkel, mat, w)
-						seitenteil(eltern, "Strebe", basis, mu, py, lang, 0.2, 0.1, 0.14, dunkel, mat, -w)
-					else
-						-- Nabe mit vier Schrauben
-						seitenteil(eltern, "Nabe", basis, mu, py, 0.9, 0.9, 0.12, 0.14, dunkel, Enum.Material.Metal)
-					end
-				end
-			else
-				-- Steinwand: Wandpfeiler und Zierband
-				local band = farbe:Lerp(akz, 0.35)
-				seitenteil(eltern, "Zierband", basis, 0, h0 + hoch * 0.62, L, 0.35, 0.12, 0, band, mat)
-				seitenteil(eltern, "Gesims", basis, 0, h1 - 0.9, L, 0.35, 0.3, 0, hell, mat)
-				for k = 0, n do
-					seitenteil(eltern, "Pfeiler", basis, -L / 2 + k * mb, h0 + hoch / 2, 0.8, math.max(1, hoch - 1.6), 0.2, 0.12, hell, mat)
-				end
-			end
+		if L >= 3.5 and schmuckZahl < schmuckMax then
+			schmuckZahl += WD.wandseite(CFrame.new(s[1] :: Vector3) * CFrame.Angles(0, s[2] :: number, 0), L, h0, h1, farbe, mat, zufall)
 		end
 	end
 end
@@ -588,7 +529,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 		local h, s, v = f:ToHSV()
 		return if v >= mindest then f else Color3.fromHSV(h, s * 0.5, mindest)
 	end
-	local bodenfarbe = nachtfarbe(Bau.farbe(fc[1]), 0.5)
+	local bodenfarbe = nachtfarbe(WD.bodenfarbe(m.th, Bau.farbe(fc[1])), 0.5)
 	block(ord, "Boden", Vector3.new(W + 60, 4, H + 60), Vector3.new(0, -2, 0), bodenfarbe, st[1])
 	-- Leuchtstreifen am Rand und in der Mitte (Akzentfarbe der Welt)
 	local akz = Bau.farbe(fc[3])
@@ -602,12 +543,16 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	local deko = Instance.new("Model")
 	deko.Name = "Zierde"
 	deko.Parent = ord
+	WD.beginn(deko, m.th, th.night == true, akz, m.rk == true)
 	local fuge = bodenfarbe:Lerp(Color3.new(0, 0, 0), 0.35)
 	local abst = math.max(20, math.ceil(math.max(W, H) / 24))
-	for x = -W / 2 + abst, W / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(0.25, 0.06, H), Vector3.new(x, 0.02, 0), fuge, Enum.Material.SmoothPlastic) end
-	for z = -H / 2 + abst, H / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(W, 0.06, 0.25), Vector3.new(0, 0.02, z), fuge, Enum.Material.SmoothPlastic) end
+	-- Fugen nur dort, wo der Boden aus Platten besteht (nicht auf Gras, Sand, Eis und Fels)
+	if FUGEN[m.th] then
+		for x = -W / 2 + abst, W / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(0.25, 0.06, H), Vector3.new(x, 0.02, 0), fuge, Enum.Material.SmoothPlastic) end
+		for z = -H / 2 + abst, H / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(W, 0.06, 0.25), Vector3.new(0, 0.02, z), fuge, Enum.Material.SmoothPlastic) end
+	end
 	-- Außenmauer und unsichtbare Sperre darüber (niemand springt hinaus)
-	local mauer = nachtfarbe(Bau.farbe(wc[1]):Lerp(Color3.new(0, 0, 0), 0.25), 0.48)
+	local mauer = nachtfarbe(WD.wandfarbe(Bau.farbe(wc[1])):Lerp(Color3.new(0, 0, 0), 0.25), 0.48)
 	for _, r in { { 0, -H / 2 - 1.5, W + 6, 3 }, { 0, H / 2 + 1.5, W + 6, 3 }, { -W / 2 - 1.5, 0, 3, H }, { W / 2 + 1.5, 0, 3, H } } do
 		block(ord, "Mauer", Vector3.new(r[3], 14, r[4]), Vector3.new(r[1], 7, r[2]), mauer, st[2])
 		local sp = block(ord, "Sperre", Vector3.new(r[3], 60, r[4]), Vector3.new(r[1], 44, r[2]), mauer, Enum.Material.SmoothPlastic)
@@ -615,53 +560,50 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 		sp.CanQuery = false
 		-- Mauerkrone, Leuchtband und Sockel (ragen nur nach außen und oben, nie ins Spielfeld)
 		zier(deko, "Mauerkrone", Vector3.new(r[3] + 0.6, 0.8, r[4] + 0.6), Vector3.new(r[1], 14.4, r[2]), mauer:Lerp(Color3.new(0, 0, 0), 0.3), st[2])
-		local ml = zier(deko, "Mauerlicht", Vector3.new(r[3] + 0.1, 0.3, r[4] + 0.1), Vector3.new(r[1], 11, r[2]), akz, Enum.Material.Neon)
+		local ml = zier(deko, "Mauerlicht", Vector3.new(r[3] + 0.1, 0.3, r[4] + 0.1), Vector3.new(r[1], 11, r[2]), if r[3] == 3 then WD.TEAM[if r[1] < 0 then 1 else 2] else akz, Enum.Material.Neon)
 		Ku.hof(deko, ml, 0.5, 0.8)
 	end
 	-- Pfeiler in den vier Ecken mit Leuchtkopf
 	for _, e in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
 		local x, z = e[1] * (W / 2 + 2), e[2] * (H / 2 + 2)
+		local seite = WD.TEAM[if e[1] < 0 then 1 else 2] -- linke Ecken leuchten rot, rechte blau
 		zier(deko, "Pfeiler", Vector3.new(4, 18, 4), Vector3.new(x, 9, z), mauer:Lerp(Color3.new(0, 0, 0), 0.2), st[2])
-		local kopf = zier(deko, "Pfeilerlicht", Vector3.new(2.4, 1.2, 2.4), Vector3.new(x, 18.6, z), akz, Enum.Material.Neon)
+		local kopf = zier(deko, "Pfeilerlicht", Vector3.new(2.4, 1.2, 2.4), Vector3.new(x, 18.6, z), seite, Enum.Material.Neon)
 		Ku.hof(deko, kopf, 1.6, 0.8)
 		Ku.hof(deko, kopf, 4, 0.93)
 		local pl = Instance.new("PointLight")
-		pl.Color = akz
+		pl.Color = seite
 		pl.Range = 40
 		pl.Brightness = if th.night then 1.4 else 0.4
 		pl.Shadows = false
 		pl.Parent = kopf
 	end
-	schmuckZahl = 0
+	schmuckZahl, schmuckMax = 0, if m.rk then 780 elseif m.big then 1150 else 900
 	for i, p in m.parts do
 		local h0, h1 = p[5], p[6]
 		local hoch = h1 - h0
 		if hoch > 0.05 and p[3] > 0.05 and p[4] > 0.05 and p[7] then
-			Ku.form(ord, deko, p, W, H, akz, i)
+			Ku.form(ord, p, W, H, Ku.zufallFuer(m.n, i))
 		elseif hoch > 0.05 and p[3] > 0.05 and p[4] > 0.05 then
 			local kiste = h1 <= 4.8 and h0 == 0
 			local turm = h1 >= 14
-			local farbe = if kiste then Bau.farbe(wc[3]):Lerp(Color3.fromRGB(120, 84, 48), 0.55) elseif turm then Bau.farbe(wc[1]):Lerp(Color3.new(0, 0, 0), 0.15) else Bau.farbe(wc[(i % 2) + 1])
+			local farbe = nachtfarbe(if turm then WD.wandfarbe(Bau.farbe(wc[1])):Lerp(Color3.new(0, 0, 0), 0.15) else WD.wandfarbe(Bau.farbe(wc[(i % 2) + 1])), 0.42)
 			local b = block(ord, if kiste then "Kiste" else "Wand", Vector3.new(p[3], hoch, p[4]),
 				Vector3.new(p[1] + p[3] / 2 - W / 2, (h0 + h1) / 2, p[2] + p[4] / 2 - H / 2), farbe, if kiste then st[3] else st[2])
 			if not kiste and h0 == 0 and hoch > 6 then
-				-- Deckplatte: schmale Mauern leuchten ganz, breite nur an der Kante (Leuchtlinie im Wandschmuck) – große Leuchtflächen blenden
-				local breit = p[3] > 3 and p[4] > 3
+				-- Deckplatte: schmale Mauern leuchten nachts ganz, alle anderen tragen eine dunklere Platte aus dem Stoff der Wand – große Leuchtflächen blenden
+				local breit = not th.night or (p[3] > 3 and p[4] > 3)
 				local k = block(ord, "Kante", Vector3.new(p[3] + 0.1, 0.25, p[4] + 0.1), b.Position + Vector3.new(0, hoch / 2 + 0.12, 0),
-					if breit then akz:Lerp(Color3.fromRGB(40, 44, 54), 0.75) else akz, if breit then Enum.Material.Metal else Enum.Material.Neon)
+					if breit then farbe:Lerp(Color3.new(0, 0, 0), 0.35) else akz, if breit then st[2] else Enum.Material.Neon)
 				k.CanCollide = false
 				k.CanQuery = false
 				if not breit then Ku.hof(deko, k, 0.35, 0.9) end
 			end
 			if not kiste and h0 == 0 and hoch > 3 then
-				wandSchmuck(deko, p, farbe, st[2], akz, TECHWELT[m.th] == true, W, H)
+				wandSchmuck(p, farbe, st[2], W, H, Ku.zufallFuer(m.n, i))
 			end
 			if kiste then
-				-- Deckel und zwei Bänder (liegen auf der Kiste, ragen nicht über die Seiten)
-				local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.4)
-				zier(deko, "Kistendeckel", Vector3.new(p[3], 0.12, p[4]), b.Position + Vector3.new(0, hoch / 2 + 0.06, 0), dunkel, st[3])
-				zier(deko, "Kistenband", Vector3.new(p[3], 0.08, math.min(0.5, p[4] / 3)), b.Position + Vector3.new(0, hoch / 2 + 0.16, 0), Color3.fromRGB(70, 74, 84), Enum.Material.Metal)
-				zier(deko, "Kistenband", Vector3.new(math.min(0.5, p[3] / 3), 0.08, p[4]), b.Position + Vector3.new(0, hoch / 2 + 0.16, 0), Color3.fromRGB(70, 74, 84), Enum.Material.Metal)
+				WD.deckung("kiste", b.Position.X, b.Position.Z, p[3], hoch, p[4], b, Ku.zufallFuer(m.n, i))
 			elseif turm and h0 == 0 then
 				local l = zier(deko, "Turmlicht", Vector3.new(math.min(2, p[3]), 0.6, math.min(2, p[4])), b.Position + Vector3.new(0, hoch / 2 + 0.3, 0), akz, Enum.Material.Neon)
 				Ku.hof(deko, l, 1.2, 0.8)
@@ -675,7 +617,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 			end
 		end
 	end
-	Ku.zierde(deko, ord, m, th, m.th, akz)
+	Ku.zierde(deko, ord, m, th, m.th, akz, bodenfarbe)
 	-- Lampen, damit Nachtkarten spielbar hell sind
 	-- Nur bei Nacht nötig (am Tag reicht das Sonnenlicht) und weit gesetzt: jede Lampe kostet Rechenzeit auf jedem Teil in ihrer Reichweite
 	local nx, nz = math.max(2, math.floor(W / 80)), math.max(2, math.floor(H / 80))
