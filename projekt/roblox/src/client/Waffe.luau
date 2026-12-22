@@ -6,6 +6,7 @@ local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
+local Lack = require(RS.Shared.Lack)
 local R = require(RS.Shared.Regeln)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Netz = require(RS.Shared.Netz)
@@ -234,6 +235,8 @@ local goldTeile: { BasePart } = {} -- Leuchtteile in der Akzentfarbe
 local mundung: Attachment? = nil
 local auswurf: Attachment? = nil
 local waffenArt = "blaster"
+local lackTeile: { Lack.Teil } = {} -- Teile der Waffe in der Hand mit ihrer Farbe ohne Lack
+W.lack = 0 -- Stufe des Lacks auf der Waffe in der Hand (Meisterschaft)
 local function altWeg()
 	if alt then
 		alt.modell:Destroy()
@@ -274,6 +277,12 @@ local function faerben(c: Model)
 	end
 end
 
+-- Waffe in der Hand umfärben (Meisterschaft: gleich nach dem Abschuss, der die Stufe voll macht, oder mit der neuen Waffe)
+function W.lackieren(stufe: any)
+	W.lack = tonumber(stufe) or 0
+	Lack.faerben(lackTeile, W.lack, W.gedaempft)
+end
+
 -- Neue Waffe vom Server (neues Leben, Gun-Game-Stufe, Zombie-Shop)
 function W.setzen(daten: any)
 	W.wi = daten.wi
@@ -290,7 +299,10 @@ function W.setzen(daten: any)
 	W.zusatz = if daten.modus == "gg" then "Stufe " .. daten.stufe .. "/" .. daten.stufen else nil
 	-- Dieselbe Waffe wie im letzten Leben: Das Modell in der Hand bleibt (rund 110 Teile, die sonst bei jedem Wiedereinstieg
 	-- neu gebaut würden – im selben Augenblick wie der eigene Roboter)
-	if W.modell and modellWi == daten.wi and W.modell.PrimaryPart then return end
+	if W.modell and modellWi == daten.wi and W.modell.PrimaryPart then
+		if (tonumber(daten.lack) or 0) ~= W.lack then W.lackieren(daten.lack) end
+		return
+	end
 	-- Waffenwechsel mitten im Leben: Die alte Waffe sinkt noch kurz nach unten, dann kommt die neue hoch
 	local vorige = if sichtbar then W.modell else nil
 	if vorige then
@@ -304,6 +316,7 @@ function W.setzen(daten: any)
 	-- Auf „Niedrig“ ohne Kleinteile (Schienenzähne, Rillen, Schrauben): nur ein Sechstel der Teile, die jedes Bild mitbewegt werden
 	local einfach = Leistung.stufe <= 1
 	local m = Bau.waffe(W.wi, GOLD, einfach)
+	lackTeile = Lack.teile(m) -- vor den Armen: die bekommen keinen Lack
 	local griff = m.PrimaryPart :: BasePart
 	griff.Anchored = true
 	waffenArt = if art0 then art0.m else "blaster"
@@ -322,6 +335,7 @@ function W.setzen(daten: any)
 	if mundung then Effekte.muendungSetzen(Effekte.muendungBauen(m, griff, mundung)) end
 	Haltung.neu(m, waffenArt)
 	W.modell = m
+	W.lackieren(daten.lack)
 	armC = nil
 	local c = spieler.Character
 	if c then faerben(c) end

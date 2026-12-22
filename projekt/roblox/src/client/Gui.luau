@@ -671,12 +671,13 @@ end
 function seiten.fortschritt()
 	local p = G.profil
 	if not p then return end
-	ueberschrift(1, "Level " .. p.level .. " · " .. p.rang)
-	local z = zeile(2, 26)
+	ueberschrift(0, "Level " .. p.level .. " · " .. p.rang)
+	local z = zeile(1, 26)
 	local f = if p.need > 0 then math.clamp(p.cur / p.need, 0, 1) else 1
 	local balken: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(f, 1), ZIndex = 12 }, z)
 	rund(balken, 6)
 	neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if p.need > 0 then zahl(p.cur) .. " / " .. zahl(p.need) .. " XP" else "Höchstes Level", TextSize = 14, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.4, ZIndex = 13 }, z)
+	bilderSeiten.strasse(2) -- was die nächsten Level bringen
 	local st = p.st
 	if (p.pr or 0) > 0 or p.prestigeGeht then
 		local naechste = (p.pr or 0) + 1
@@ -874,7 +875,8 @@ function seiten.kisten()
 	local z = zeile(2, 22)
 	local balken: Frame = neu("Frame", { Name = "Glueck", BackgroundColor3 = Bau.farbe(P.SELTEN.e.farbe), BorderSizePixel = 0, Size = UDim2.fromScale(gl / GL.voll, 1), ZIndex = 12 }, z)
 	rund(balken, 6)
-	absatz(3, "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.", WEISS)
+	absatz(3, "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach " .. F.PECH .. " Kisten ohne Skin oder Hut steckt in der nächsten sicher einer. Dein Stand: "
+		.. math.clamp(tonumber(p.pech) or 0, 0, F.PECH) .. " / " .. F.PECH, WEISS)
 	ueberschrift(4, "Deine Kisten")
 	local nr = 4
 	for _, art in { "b", "g", "m", "t" } do

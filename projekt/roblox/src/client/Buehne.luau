@@ -8,6 +8,7 @@ local D: any = require(RS.Shared.Daten)
 local F = require(RS.Shared.Fortschritt)
 local Bau = require(RS.Shared.Bau)
 local SkinBild = require(RS.Shared.SkinBild)
+local Lack = require(RS.Shared.Lack)
 local Leistung = require(script.Parent.Leistung)
 local W = require(script.Parent.Werk)
 local neu = W.neu
@@ -147,12 +148,14 @@ local function umkreisen(kam: Camera, b: Blick, dreh: number)
 	-- „von vorn“ heißt: die Kamera steht vor dem Visier (−Z)
 	kam.CFrame = CFrame.lookAt(b.mitte + Vector3.new(math.sin(w) * b.weit, b.hoch, -math.cos(w) * b.weit), b.mitte)
 end
--- art: "w" Waffe, "s" Skin, "h" Hut, "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe})
+-- art: "w" Waffe (wahl = {lack}), "l" Waffe mit Lack für Kacheln (i = Waffe × 10 + Stufe, ohne Kleinteile), "s" Skin, "h" Hut,
+--      "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe, lack})
 local KISTEN = { "b", "g", "m", "t" }
 function B.kistenNr(art: string): number return table.find(KISTEN, art) or 1 end
 local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
-	if art == "w" then
-		local m = Bau.waffe(i, W.GELB, false)
+	if art == "w" or art == "l" then
+		local m = Bau.waffe(if art == "l" then i // 10 else i, W.GELB, art == "l")
+		Lack.auf(m, if art == "l" then i % 10 else (wahl and tonumber(wahl.lack) or 0))
 		m.Parent = vp
 		local cf, g = m:GetBoundingBox()
 		return { mitte = cf.Position, weit = math.max(g.Z / 1.35, g.Y, 1.1) / 2 / math.tan(math.rad(13)) * 1.12, winkel = math.pi / 2 + 0.35, hoch = 1.2 }
@@ -170,6 +173,7 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 		local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, hut = o.hut, waffe = o.waffe, skin = o.skin, schlicht = Leistung.stufe <= 1 })
 		local h = m:FindFirstChildOfClass("Humanoid")
 		if h then h:Destroy() end -- nur ein Bild: keine Figur-Rechnung
+		Lack.auf(m:FindFirstChild("Waffe"), tonumber(o.lack) or 0)
 		m.Parent = vp
 		return { mitte = Vector3.new(0, 2.6, 0), weit = 13.6, winkel = 0.45, hoch = 1.6, kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true) }
 	end
@@ -238,7 +242,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		end)
 	end
 	local function setze(art: string, i: number, wahl: any?)
-		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) else "")
+		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") else "")
 		if k ~= key then
 			key = k
 			for _, c in vp:GetChildren() do

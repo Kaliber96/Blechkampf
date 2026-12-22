@@ -5,9 +5,11 @@
 -- einmal, am Matchende, vom Server – sobald dessen Stand kommt, ist die Vorschau weg.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
+local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local F = require(RS.Shared.Fortschritt)
 local Z = require(RS.Shared.Ziele)
+local Lack = require(RS.Shared.Lack)
 local W = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
 local Hud: any = require(script.Parent.Hud)
@@ -191,6 +193,23 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		end
 	end
 
+	-- Waffen-Meisterschaft: Der Server schickt mit jedem eigenen Abschuss den Stand der Waffe (mz). Gezeigt wird jedes Viertel des Weges,
+	-- „noch 3“ und die geschaffte Stufe – nicht jeder Abschuss.
+	local function meister(e: any)
+		local x, zahl = D.WAFFEN[e.wi], tonumber(e.mz)
+		if not x or not zahl then return end
+		local vorher = zahl - (if e.zombie then F.MEISTER_ZOMBIE else 1)
+		local s = F.meisterStufe(zahl)
+		if s > F.meisterStufe(vorher) then
+			einblenden(x.n .. ": " .. F.MEISTER[s].n .. "-Lack!", "+" .. F.meisterLohn(s) .. " am Matchende", 1, Lack.farbe(s), "medaille")
+			return
+		end
+		local w, v = F.meisterWeg(zahl), F.meisterWeg(vorher)
+		if w and v and (math.floor(w.anteil * 4) > math.floor(v.anteil * 4) or w.fehlt == 3 and v.fehlt > 3) then
+			einblenden(x.n .. ": " .. w.n .. "-Lack", "Noch " .. F.punkte(w.fehlt) .. (if w.fehlt == 1 then " Abschuss" else " Abschüsse"), w.anteil, Lack.farbe(w.nr))
+		end
+	end
+
 	-- Ein Abschuss ist gemeldet worden (Einhängepunkt in Gui.abschuss)
 	function L.kill(e: any)
 		local l = L.live
@@ -211,6 +230,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		end
 		balkenNeu()
 		aufgabenPruefen()
+		meister(e)
 	end
 	function L.treffer(schaden: number)
 		-- Im Raketenkrieg meldet derselbe Treffer auch Schaden an Mauern und am Kern; der zählt anders – darum dort erst am Matchende
@@ -282,21 +302,30 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		W.plopp(gross, 0.45, 0.1)
 		local vor = (tonumber(p.pr) or 0) * 100
 		local neues = if vor > 0 then {} else Z.neuAb(e.levelVor, e.levelNach)
-		text(feld, if #neues > 0 then "Neu im Arsenal:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
-		local n = math.min(4, #neues)
+		-- Kacheln: zuerst Neues im Arsenal, dann Kisten, Skins und Coins dieses Aufstiegs (alles schon gutgeschrieben)
+		local kacheln: { { n: string, bild: { any }?, zeichen: string?, farbe: Color3 } } = {}
+		for _, x in neues do table.insert(kacheln, { n = x.n, bild = if x.art == "w" then { "w", x.i } else nil, zeichen = if x.art == "aufsatz" then "🎯" else "★", farbe = W.GELB }) end
+		local lohn = e.lohn
+		if type(lohn) == "table" then
+			for _, i in lohn.skins or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Skin „" .. F.teilName({ t = "s", i = i }) .. "“", bild = { "s", i }, farbe = W.seltenFarbe(F.skinSelten(i)) }) end
+			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe("e") }) end
+			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", zeichen = "●", farbe = Color3.fromRGB(255, 220, 130) }) end
+		end
+		text(feld, if #neues > 0 then "Neu im Arsenal:" elseif #kacheln > 0 then "Deine Belohnung:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
+		local n = math.min(4, #kacheln)
 		if n > 0 then
 			local reihe = neu("Frame", { Name = "Neues", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.57), Size = UDim2.fromScale(0.9, 0.3), ZIndex = 36 }, feld)
 			neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
 			for i = 1, n do
-				local x = neues[i]
+				local x = kacheln[i]
 				local k = neu("Frame", { BackgroundColor3 = W.BG2, BorderSizePixel = 0, Size = UDim2.new(0, 158, 1, 0), LayoutOrder = i, ZIndex = 36 }, reihe)
 				rund(k, 10)
-				W.strich(k, W.GELB, 2)
+				W.strich(k, x.farbe, 2)
 				local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.05, 0.04), Size = UDim2.fromScale(0.9, 0.62), ZIndex = 36 }, k)
-				if x.art == "w" then
-					Buehne.bild(bild, "w", x.i)
+				if x.bild then
+					Buehne.bild(bild, x.bild[1], x.bild[2])
 				else
-					text(bild, if x.art == "aufsatz" then "🎯" else "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, W.BLAU, 37):SetAttribute("Fest", true)
+					text(bild, x.zeichen or "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, if x.zeichen == "●" then W.GELB else W.BLAU, 37):SetAttribute("Fest", true)
 				end
 				text(k, x.n, UDim2.fromScale(0.04, 0.68), UDim2.fromScale(0.92, 0.26), 17, W.WEISS, 37)
 				W.plopp(k, 0.3 + i * 0.08)
@@ -305,6 +334,40 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		if not warte(if n > 0 then 2.6 else 1.8, nr) then return false end
 		feld:Destroy()
 		return true
+	end
+
+	-- „Das schaffst du als Nächstes“: bis zu drei Karten mit Bild und Balken an der Stelle der Posten. Antippen führt zur passenden Menüseite.
+	local function naechstes(rechts: any, l: { Z.Nah }, hin: (string) -> ())
+		for _, c in rechts:GetChildren() do
+			if c.Name == "Posten" then c:Destroy() end
+		end
+		local kopf = text(rechts, "Das schaffst du als Nächstes:", UDim2.fromScale(0.03, 0.02), UDim2.fromScale(0.94, 0.11), 17, W.GELB, 32, true)
+		kopf.Name = "Fast"
+		for i, n in l do
+			local farbe = if n.art == "meister" then Lack.farbe(n.stufe or 0) elseif n.art == "level" then W.GELB elseif n.art == "kauf" then W.GRUEN elseif n.art == "kiste" then W.seltenFarbe("e") else W.BLAU
+			local gleich = n.matches <= 1
+			local b = neu("TextButton", { Name = "Nah" .. i, Text = "", BackgroundColor3 = farbe:Lerp(W.BG, 0.82), BorderSizePixel = 0, Position = UDim2.fromScale(0.02, 0.15 + (i - 1) * 0.28), Size = UDim2.fromScale(0.96, 0.265), ZIndex = 32 }, rechts)
+			rund(b, 8)
+			W.strich(b, farbe, if gleich then 2.2 else 1.2, if gleich then 0 else 0.5)
+			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.01, 0.06), Size = UDim2.fromScale(0.17, 0.88), ZIndex = 32 }, b)
+			if n.bild then
+				Buehne.bild(bild, n.bild[1], n.bild[2])
+			else
+				text(bild, if n.art == "aufgabe" then "✓" elseif n.art == "level" then "★" elseif n.art == "kauf" then "●" else "◆", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.8, 0.8), 40, farbe, 33):SetAttribute("Fest", true)
+			end
+			text(b, n.titel, UDim2.fromScale(0.2, 0.06), UDim2.fromScale(if gleich then 0.5 else 0.78, 0.36), 17, W.WEISS, 33, true)
+			if gleich then
+				local m = text(b, if n.matches <= 0 then "Jetzt!" else "Gleich geschafft!", UDim2.fromScale(0.71, 0.08), UDim2.fromScale(0.275, 0.32), 14, W.BG, 34)
+				m.Name = "Gleich"
+				m.BackgroundTransparency = 0
+				m.BackgroundColor3 = W.GRUEN
+				rund(m, 6)
+			end
+			text(b, n.text, UDim2.fromScale(0.2, 0.43), UDim2.fromScale(0.78, 0.28), 13, W.GRAU, 33, true)
+			local _, f = W.balken(b, UDim2.fromScale(0.2, 0.76), UDim2.fromScale(0.78, 0.14), 0, farbe, 33)
+			if skip then f.Size = UDim2.fromScale(math.clamp(n.anteil, 0, 1), 1) else W.tween(f, 0.5 + i * 0.15, { Size = UDim2.fromScale(math.clamp(n.anteil, 0, 1), 1) }) end
+			b.Activated:Connect(function() hin(n.wohin) end)
+		end
 	end
 
 	-- Controller: Ist die Tafel zu, ist im Menü dahinter wieder etwas gewählt
@@ -433,23 +496,28 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				local _, pf = W.balken(karte, UDim2.fromScale(0.43, 0.732), UDim2.fromScale(0.57, 0.028), 0, W.BLAU, 32)
 				W.tween(pf, 0.5, { Size = UDim2.fromScale(rest, 1) })
 			end
+			local nah = Z.nahe(p, e)
 			if #mehr > 0 then
-				local l = text(karte, table.concat(mehr, "   ·   "), UDim2.fromScale(0, 0.768), UDim2.fromScale(1, 0.05), 15, if ohne then W.GRAU else W.GRUEN, 32)
+				local l = text(karte, table.concat(mehr, "   ·   "), UDim2.fromScale(0, 0.768), UDim2.fromScale(1, if #nah > 0 then 0.105 else 0.05), 15, if ohne then W.GRAU else W.GRUEN, 32)
 				l.Name = "Mehr"
 				if #(e.aufgaben or {}) > 0 then W.klang("aufgabe") end
 			end
-			-- 7) Das nächste Ziel und wie es weitergeht
-			local fast = Z.fast(p)
-			local f = text(karte, fast, UDim2.fromScale(0, 0.82), UDim2.fromScale(1, 0.06), 18, W.GELB, 32)
-			f.Name = "Fast"
+			-- 7) Die nächsten Ziele und wie es weitergeht
+			local function hin(ziel: string)
+				W.klang("klick")
+				L.zu()
+				G.menu(true, ziel)
+				padMenue()
+			end
+			if #nah > 0 then
+				if not warte(0.5, nr) then return end -- die Posten noch kurz lesen lassen
+				naechstes(rechts, nah, hin)
+			else
+				text(karte, Z.fast(p), UDim2.fromScale(0, 0.82), UDim2.fromScale(1, 0.06), 18, W.GELB, 32).Name = "Fast"
+			end
 			local offen = Z.bereit(p)
 			local function unten(name: string, t: string, farbe: Color3, x: number, breit: number, ziel: string)
-				local b: any = knopf(karte, t, farbe, function()
-					W.klang("klick")
-					L.zu()
-					G.menu(true, ziel)
-					padMenue()
-				end)
+				local b: any = knopf(karte, t, farbe, function() hin(ziel) end)
 				b.Name = name
 				b.AnchorPoint = Vector2.new(0.5, 1)
 				b.Position = UDim2.fromScale(x, 1)

@@ -143,13 +143,26 @@ end
 function Z.levelBringt(p: any, lv: number): string
 	local neu = if (tonumber(p.pr) or 0) > 0 then {} else Z.neuAb(lv - 1, lv)
 	if neu[1] then return "schaltet " .. neu[1].n .. " frei" end
-	local k = FD.LEVEL_KISTE[lv]
-	if k then return "bringt: " .. FD.KISTEN[k.b].n end
-	if lv % 5 == 0 then return "schenkt dir einen Skin" end
-	return "bringt Coins"
+	local l = F.levelLohn(lv, FD.ALLEIN)
+	if l.b then return "bringt: " .. FD.KISTEN[l.b].n .. (if l.skin then " + Skin" else "") end
+	return if l.skin then "schenkt dir einen Skin" else "bringt " .. F.punkte(l.c) .. " Coins"
 end
 
-export type Ziel = { art: string, titel: string, text: string, anteil: number, i: number?, lv: number?, fehlt: number, jetzt: boolean? }
+-- Alles, was ein Level bringt, das Beste zuerst: Waffe, Rüstung, Aufsatz, Kiste, Skin, Coins (für die Level-Straße)
+export type Preis = { art: string, n: string, i: number?, bild: { any }? }
+function Z.levelPreise(p: any, lv: number): { Preis }
+	local l: { Preis } = {}
+	if (tonumber(p.pr) or 0) == 0 then
+		for _, x in Z.neuAb(lv - 1, lv) do table.insert(l, { art = x.art, n = x.n, i = x.i, bild = if x.art == "w" then { "w", x.i } else nil }) end
+	end
+	local lohn = F.levelLohn(lv, FD.ALLEIN)
+	if lohn.b then table.insert(l, { art = "kiste", n = FD.KISTEN[lohn.b].n, bild = { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } }) end
+	if lohn.skin then table.insert(l, { art = "skin", n = "Skin geschenkt" }) end
+	table.insert(l, { art = "coins", n = F.punkte(lohn.c) .. " Coins" })
+	return l
+end
+
+export type Ziel = { art: string, titel: string, text: string, anteil: number, i: number?, lv: number?, fehlt: number, jetzt: boolean?, zaehler: string? }
 -- Nächste Freischaltung: Waffe, Aufsatz, Rüstung – sind alle offen, das Prestige
 function Z.freischaltung(p: any): Ziel?
 	local gl = gesamt(p)
@@ -210,7 +223,7 @@ function Z.aufgabe(p: any): Ziel?
 		if not a.fertig and anteil > ba then best, ba = a, anteil end
 	end
 	if not best then return nil end
-	return { art = if best.woche then "woche" elseif best.kurz then "kurz" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist) }
+	return { art = if best.woche then "woche" elseif best.kurz then "kurz" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist), zaehler = Z.aufgabeZaehler(best.n, best.woche) }
 end
 -- Belohnungen, die nur noch abgeholt oder geöffnet werden müssen
 function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sammler: boolean, alle: number }
@@ -253,6 +266,61 @@ function Z.fast(p: any): (string, number)
 		versuch("Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1) .. ": " .. F.lohnText(F.passLohn("f", B.stufe + 1)), rest / FD.PASS.punkte)
 	end
 	return text, math.max(0, best)
+end
+
+-- ---------- Nach dem Match: die nächsten Ziele mit dem Tempo dieses Matches ----------
+-- e = Abrechnung des Servers. matches = so viele Matches wie dieses fehlen noch (geschätzt; 1 oder weniger = mit dem nächsten Match).
+-- bild = { Art, Nummer } für Buehne.bild. Höchstens drei, das Naheste zuerst.
+export type Nah = { art: string, titel: string, text: string, anteil: number, matches: number, bild: { any }?, stufe: number?, wohin: string }
+function Z.nahe(p: any, e: any): { Nah }
+	local l: { Nah } = {}
+	local function dazu(n: Nah)
+		if n.matches == n.matches and n.matches < 1000 then table.insert(l, n) end
+	end
+	-- Level
+	if (tonumber(p.need) or 0) > 0 and (tonumber(e.xp) or 0) > 0 then
+		local lv = p.level + 1
+		local neu = if (tonumber(p.pr) or 0) > 0 then nil else Z.neuAb(lv - 1, lv)[1]
+		local lohn = F.levelLohn(lv, FD.ALLEIN)
+		local fehlt = p.need - p.cur
+		dazu({ art = "level", titel = "Level " .. lv .. (if neu then ": " .. neu.n else ""), text = "Noch " .. F.punkte(fehlt) .. " XP – " .. Z.levelBringt(p, lv), anteil = p.cur / p.need, matches = fehlt / e.xp,
+			bild = if neu and neu.art == "w" then { "w", neu.i } elseif lohn.b then { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } else nil, wohin = "fortschritt" })
+	end
+	-- Meisterschaft: nur die Waffe, die in diesem Match am meisten geleistet hat
+	local w = (e.waffen or {})[1]
+	local weg = w and F.meisterWeg(tonumber(w.nach) or 0)
+	if w and weg and D.WAFFEN[w.i] and (tonumber(w.n) or 0) > 0 then
+		dazu({ art = "meister", titel = D.WAFFEN[w.i].n .. ": " .. weg.n .. "-Lack", text = "Noch " .. F.punkte(weg.fehlt) .. (if weg.fehlt == 1 then " Abschuss · " else " Abschüsse · ") .. F.meisterLohn(weg.nr), anteil = weg.anteil, matches = weg.fehlt / w.n,
+			bild = { "l", w.i * 10 + weg.nr }, stufe = weg.nr, wohin = "arsenal" })
+	end
+	-- Kauf
+	local k = Z.kauf(p)
+	if k and (k.jetzt or (tonumber(e.coins) or 0) > 0) then
+		dazu({ art = "kauf", titel = k.titel, text = if k.jetzt then k.text else "Noch " .. F.punkte(k.fehlt) .. " Coins bis zum Kauf", anteil = k.anteil, matches = if k.jetzt then 0 else k.fehlt / e.coins, bild = if k.art == "w" then { "w", k.i } else nil, wohin = "arsenal" })
+	end
+	-- Blech-Pass
+	local B = p.pass
+	if type(B) == "table" and B.stufe < FD.PASS.stufen and (tonumber(e.punkte) or 0) > 0 then
+		local rest = B.tok % FD.PASS.punkte
+		local lohn = F.passLohn("f", B.stufe + 1)
+		dazu({ art = "pass", titel = "Blech-Pass Stufe " .. (B.stufe + 1), text = "Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte · " .. F.lohnText(lohn), anteil = rest / FD.PASS.punkte, matches = (FD.PASS.punkte - rest) / e.punkte,
+			bild = if lohn.k == "box" then { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } else nil, wohin = "pass" })
+	end
+	-- Große Kiste bei jedem 10. gewerteten Match
+	if type(p.st) == "table" and type(p.st.matches) == "number" and e.zaehlt then
+		local m = p.st.matches % F.GROSSE_KISTE
+		local fehlt = F.GROSSE_KISTE - m
+		dazu({ art = "kiste", titel = FD.KISTEN.g.n, text = if fehlt == 1 then "Im nächsten Match" else "Noch " .. fehlt .. " Matches", anteil = m / F.GROSSE_KISTE, matches = fehlt, bild = { "k", 2 }, wohin = "kisten" })
+	end
+	-- Aufgabe: Tempo aus dem Zähler dieses Matches (Abschüsse), sonst grob nach dem, was schon geschafft ist
+	local a = Z.aufgabe(p)
+	if a then
+		local jeMatch = if a.zaehler == "kills" then tonumber(e.k) or 0 elseif a.zaehler == "matches" then 1 else 0
+		dazu({ art = "aufgabe", titel = a.titel, text = a.text, anteil = a.anteil, matches = if jeMatch > 0 then a.fehlt / jeMatch else 1 + (1 - a.anteil) * 4, wohin = "aufgaben" })
+	end
+	table.sort(l, function(x: Nah, y: Nah) return if x.matches == y.matches then x.anteil > y.anteil else x.matches < y.matches end)
+	while #l > 3 do table.remove(l) end
+	return l
 end
 
 return Z

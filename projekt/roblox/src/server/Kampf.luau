@@ -4,7 +4,9 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
+local F = require(RS.Shared.Fortschritt)
 local Bau = require(RS.Shared.Bau)
+local Lack = require(RS.Shared.Lack)
 local Netz = require(RS.Shared.Netz)
 local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
@@ -121,6 +123,33 @@ function K.akzent(k: any): Color3
 	return if teams() then Bau.farbe(D.TEAMFARBEN[(k.team or 0) + 1][1]) else k.farbe
 end
 
+-- Waffen-Lack (Meisterschaft, reines Aussehen): Stufe für die Waffe in der Hand, mit den Abschüssen dieses Matches; Bots haben keinen
+local function lack(k: any): number
+	if not k.spieler then return 0 end
+	local id = D.WAFFEN[k.wi].id
+	return Spielstand.lack(k.spieler, id, k.jeWaffe[id])
+end
+-- Waffe in die Hand der Figur geben, für alle sichtbar mit Lack
+local function waffeZeigen(k: any)
+	if not k.figur then return end
+	Bau.waffeTauschen(k.figur, k.wi, K.akzent(k))
+	Lack.auf(k.figur:FindFirstChild("Waffe"), lack(k))
+end
+-- Abschuss für die Meisterschaft der Waffe zählen. Ergebnis: Stand dieser Waffe (gespeichert + dieses Match) für die Anzeige beim Spieler
+local function meister(k: any, opfer: any): number
+	local id = D.WAFFEN[k.wi].id
+	local plus = if opfer.zombie then F.MEISTER_ZOMBIE else 1
+	local vorher = lack(k)
+	k.jeWaffe[id] = (k.jeWaffe[id] or 0) + plus
+	local jetzt = lack(k)
+	if jetzt ~= vorher and k.lebt then
+		-- Neue Stufe: Der Lack kommt sofort auf die Waffe, bei allen
+		waffeZeigen(k)
+		Effekt:FireClient(k.spieler, "lack", { wi = k.wi, stufe = jetzt })
+	end
+	return Spielstand.meister(k.spieler, id) + k.jeWaffe[id]
+end
+
 -- Waffe eines Kämpfers setzen (Werte, volles Magazin) und dem Spieler mitteilen
 function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, helm: number?)
 	k.wi = wi
@@ -128,13 +157,13 @@ function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, hel
 	k.ammo = k.werte.mag
 	k.ladenBis = 0
 	if k.hum then k.hum.WalkSpeed = 16.9 * k.werte.spd end
-	if k.figur then Bau.waffeTauschen(k.figur, wi, K.akzent(k)) end
+	waffeZeigen(k)
 	K.waffeSenden(k)
 end
 
 -- Waffe dem Spieler (erneut) mitteilen – auch wenn er mitten im Match dazukommt und sein Skript beim ersten Mal noch nicht lauschte
 function K.waffeSenden(k: any)
-	if k.spieler and k.werte then WaffeEv:FireClient(k.spieler, { wi = k.wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus }) end
+	if k.spieler and k.werte then WaffeEv:FireClient(k.spieler, { wi = k.wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus, lack = lack(k) }) end
 end
 
 -- Tempo und Feuerrate eines Kämpfers nach seinem Zustand: gebremst 0,6-fach, Adrenalin 1,3-fach, gelähmt 0.
@@ -176,8 +205,8 @@ function K.klWaffe(k: any)
 		k.hum.JumpHeight = 3.85 * k.werte.sprung
 	end
 	K.tempo(k)
-	if k.figur then Bau.waffeTauschen(k.figur, 1, K.akzent(k)) end
-	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = 1, w = k.werte, ammo = k.ammo, stufe = 1, stufen = 0, modus = K.modus, ups = k.ups }) end
+	waffeZeigen(k)
+	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = 1, w = k.werte, ammo = k.ammo, stufe = 1, stufen = 0, modus = K.modus, ups = k.ups, lack = lack(k) }) end
 end
 
 -- Blitz: jedes Leben eine zufällige Waffe (nie zweimal dieselbe hintereinander, kein Blaster), Aufsätze zufällig (je Platz 40 %)
@@ -218,6 +247,7 @@ function K.neu(o: any)
 	local k: any = {
 		id = naechsteId, name = o.name, spieler = o.spieler, bot = o.bot == true, zombie = o.zombie == true, team = o.team,
 		farbe = o.farbe or Color3.fromRGB(160, 170, 190), arm = o.arm, skin = o.skin, hut = o.hut, stufe = o.stufe or "normal", art = o.art,
+		jeWaffe = {}, -- Abschüsse je Waffe in diesem Match (Meisterschaft)
 		wi = 1, werte = R.waffe(1), ammo = 10, ladenBis = 0, letzterSchuss = 0, lebt = false, schutzBis = 0, hp = 100, maxHp = 100,
 		k = 0, t = 0, d = 0, hs = 0, serie = 0, bs = 0, ggStufe = 1, punkte = 0, start = os.clock(), totSeit = 0, botWaffe = o.botWaffe,
 		ki = { naechst = 0, wp = nil, wpBis = 0, gesehen = 0, seite = 1, seiteBis = 0, letztePos = nil, festSeit = 0, hieb = 0 },
@@ -395,8 +425,12 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 		taeter.punkte += if kopfgeld then 2 else 1
 	end
 	koennenRechnen(opfer, taeter)
+	local mz: number? = nil -- Stand der Waffen-Meisterschaft
 	if taeter and taeter ~= opfer then
 		taeter.k += 1
+		-- Für die Waffe zählt, was sie selbst getroffen hat (auch Splitter der eigenen Rakete), nicht Turm, Mine oder Brandfeld.
+		-- In Klassik gehört alles zum Blaster (Gift, Kettenblitz)
+		if taeter.spieler and (direkt or taeter.werte.ex > 0 or K.modus == "kl") then mz = meister(taeter, opfer) end
 		-- Serie = Abschüsse ohne eigenen Tod: Was nach dem eigenen Tod noch trifft (Mine, Turm, Brandfeld, Letzter Knall), zählt
 		-- nicht mit – sonst begänne das nächste Leben schon mit einer Serie
 		if taeter.lebt then
@@ -418,7 +452,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 		end
 	end
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name,
-		taeterId = taeter and taeter.spieler and taeter.spieler.UserId, opferId = opfer.spieler and opfer.spieler.UserId, kopf = kopf == true, wi = taeter and taeter.wi, pos = pos, zombie = opfer.zombie,
+		taeterId = taeter and taeter.spieler and taeter.spieler.UserId, opferId = opfer.spieler and opfer.spieler.UserId, kopf = kopf == true, wi = taeter and taeter.wi, mz = mz, pos = pos, zombie = opfer.zombie,
 		serie = taeter and taeter.serie, ende = if serieVorher >= 3 then serieVorher else nil, kopfgeld = kopfgeld, modus = K.modus, sek = if opfer.zombie then nil else K.wiederSek(),
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	-- Blick auf den Gegner: Die Kamera des Zerstörten schaut kurz dorthin, von wo der Treffer kam. Das geht nur an das Opfer selbst

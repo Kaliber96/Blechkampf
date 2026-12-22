@@ -384,7 +384,7 @@ do
 	local p: any = { level = 1, gesamt = 1, xp = 100, cur = 100, need = 120, pr = 0, coins = 1000, wf = { blaster = true }, weste = {}, helm = {}, aufgaben = { { n = "A", v = 10, ist = 9, lohn = "35 Coins" }, { n = "B", v = 10, ist = 10, fertig = true, lohn = "" } } }
 	local f1 = Z.freischaltung(p)
 	ok(f1 ~= nil and f1.titel == "Glock" and f1.lv == 3 and f1.fehlt == 180 and Z.xpFuer(3) == 280, "Nächste Freischaltung am Anfang: Glock ab Level 3, noch 180 XP", f1 and f1.text)
-	ok(Z.levelBringt(p, 3) == "schaltet Glock frei" and Z.levelBringt(p, 4) == "schaltet Erweitertes Magazin frei" and Z.levelBringt(p, 13) == "bringt Coins", "Was bringt das nächste Level?", Z.levelBringt(p, 8))
+	ok(Z.levelBringt(p, 3) == "schaltet Glock frei" and Z.levelBringt(p, 4) == "schaltet Erweitertes Magazin frei" and Z.levelBringt(p, 13) == "bringt 378 Coins", "Was bringt das nächste Level?", Z.levelBringt(p, 8))
 	local t1, a1 = Z.fast(p)
 	ok(string.find(t1, "Fast geschafft: A", 1, true) ~= nil and a1 == 0.9, "„Fast geschafft“ nennt das naheste Ziel (Aufgabe 9 von 10)", t1)
 	p.level, p.gesamt, p.xp, p.coins, p.aufgaben = 3, 3, 280, 2500, {}
@@ -398,6 +398,63 @@ do
 	local h, s = Z.teilAusText("Hut „Krone“"), Z.teilAusText(F.lohnText({ k = "i", t = "s", i = 5 }))
 	ok(h ~= nil and h.t == "h" and h.i == 7 and s ~= nil and s.t == "s" and s.i == 5 and Z.teilAusText("50 Coins") == nil, "Gewinn-Zeile führt zum richtigen Teil")
 	ok(F.punkte(1234567) == "1.234.567" and F.punkte(999) == "999" and F.punkte(0) == "0", "Tausenderpunkte")
+end
+-- Level-Straße und Waffen-Meisterschaft (nur Roblox-Fassung)
+do
+	local leer, kisten, luecke, seit, faellt = 0, 0, 0, 0, false
+	for l = 2, 100 do
+		local w = F.levelLohn(l, 0.5)
+		if w.c < 100 then leer += 1 end
+		if l > 2 and w.c <= F.levelLohn(l - 1, 0.5).c then faellt = true end
+		seit += 1
+		if w.b then
+			kisten += 1
+			luecke = math.max(luecke, seit)
+			seit = 0
+		end
+		if FD.LEVEL_KISTE[l] and (w.b ~= FD.LEVEL_KISTE[l].b or w.g ~= FD.LEVEL_KISTE[l].g) then faellt = true end
+	end
+	ok(leer == 0 and not faellt and luecke <= 5, "Jedes Level bringt mindestens 100 Coins und mehr als das davor, spätestens alle 5 Level eine Kiste, die Kisten aus dem Browser-Spiel bleiben", kisten .. " Kisten, größte Lücke " .. luecke)
+	ok(F.levelLohn(10, 1).c == 30 + 300 and F.levelLohn(10, 1).b == "g" and F.levelLohn(5, 1).b == "b" and F.levelLohn(5, 1).skin and not F.levelLohn(6, 1).skin and F.levelLohn(6, 1).b == nil, "Level 5: Blechkiste und Skin, Level 10: Große Kiste und 330 Coins", F.levelLohn(10, 1).c)
+	-- Meisterschaft
+	local steigt, vor = true, { ab = 0, c = 0 } :: any
+	for _, m in F.MEISTER do
+		if m.ab <= vor.ab or m.c <= vor.c or (m.b and not FD.KISTEN[m.b]) then steigt = false end
+		vor = m
+	end
+	ok(steigt and #F.MEISTER == 6 and F.MEISTER[1].ab == 5, "Meisterschaft: sechs Stufen, jede verlangt mehr und bringt mehr; die erste schafft man im ersten Match")
+	ok(F.meisterStufe(0) == 0 and F.meisterStufe(4.75) == 0 and F.meisterStufe(5) == 1 and F.meisterStufe(74.75) == 2 and F.meisterStufe(75) == 3 and F.meisterStufe(1e9) == 6, "Meisterschaft: Stufen genau an der Grenze")
+	local w1, w2 = F.meisterWeg(4.75), F.meisterWeg(5)
+	ok(w1 ~= nil and w1.nr == 1 and w1.fehlt == 1 and w2 ~= nil and w2.nr == 2 and w2.fehlt == 20 and w2.anteil == 0.2 and F.meisterWeg(1000) == nil, "Meisterschaft: was bis zur nächsten Stufe fehlt")
+	ok(F.lack(80) == 3 and F.lack(80, 1) == 1 and F.lack(80, 0) == 0 and F.lack(80, 6) == 3 and F.lack(80, 0 / 0) == 3 and F.lack(80, "x") == 3 and F.lack(0, 2) == 0, "Lack: ohne Wahl der beste, nie einer, den man nicht hat")
+	ok(F.meisterSumme({ a = 5, b = 80 }) == 4, "Meisterschaft: Summe aller Stufen")
+	-- Was die nächsten Level bringen
+	local p: any = { level = 7, gesamt = 7, xp = 0, cur = 90, need = 360, pr = 0, coins = 3000, wf = { blaster = true, glock = true }, weste = {}, helm = {}, aufgaben = {}, st = { matches = 8 }, pass = { stufe = 0, tok = 900 } }
+	local l8, l5, l13 = Z.levelPreise(p, 8), Z.levelPreise(p, 5), Z.levelPreise(p, 13)
+	ok(l8[1].art == "w" and l8[1].n == "MP5" and l8[#l8].art == "coins" and l5[1].art ~= "coins" and #l5 >= 3 and #l13 == 1 and l13[1].n == "378 Coins", "Level-Straße: Waffe zuerst, Coins zuletzt", l8[1].n .. " / " .. l5[1].n .. " / " .. l13[1].n)
+	p.pr = 1
+	ok(Z.levelPreise(p, 8)[1].art == "coins", "Level-Straße nach dem Prestige: Waffen gelten schon als offen")
+	p.pr = 0
+	ok(Z.levelBringt(p, 10) == "schaltet " .. Z.neuAb(9, 10)[1].n .. " frei" and Z.levelBringt(p, 35) == "bringt: " .. FD.KISTEN.g.n .. " + Skin", "Was bringt Level 35?", Z.levelBringt(p, 35))
+	-- Nach dem Match: die nächsten Ziele
+	local e = { xp = 300, coins = 500, punkte = 180, zaehlt = true, k = 9, waffen = { { i = 2, n = 6, vor = 64, nach = 70 }, { i = 1, n = 3, vor = 0, nach = 3 } } }
+	local n = Z.nahe(p, e)
+	local s = ""
+	for _, x in n do s ..= x.titel .. " (" .. string.format("%.2f", x.matches) .. ")  " end
+	ok(#n == 3 and n[1].art == "pass" and n[2].art == "meister" and n[2].titel == "Glock: Gold-Lack" and n[2].bild ~= nil and n[2].bild[2] == 23 and n[3].art == "level" and n[3].titel == "Level 8: MP5" and n[3].matches == 0.9, "Nach dem Match: die drei nahesten Ziele, das naheste zuerst", s)
+	p.coins = 8000
+	p.level, p.gesamt = 8, 8
+	local n2 = Z.nahe(p, e)
+	ok(n2[1].art == "kauf" and n2[1].matches == 0 and n2[1].titel ~= "", "Reichen die Coins, steht der Kauf ganz oben", n2[1].titel)
+	p.pass, p.coins, p.need, p.cur, p.st.matches = { stufe = 50, tok = 50000 }, 0, 0, 0, 19
+	local n3 = Z.nahe(p, { xp = 0, coins = 0, punkte = 0, zaehlt = true, k = 0, waffen = {} })
+	ok(#n3 == 1 and n3[1].art == "kiste" and n3[1].matches == 1 and n3[1].text == "Im nächsten Match", "Die Große Kiste bei jedem 10. Match wird angekündigt", #n3)
+	ok(#Z.nahe({ level = 1, wf = { blaster = true } }, {}) == 0, "Ohne Angaben keine Ziele und kein Fehler")
+	-- Pech-Schutz
+	local alleS = function(_: number): boolean return true end
+	local keiner = function(_: number): boolean return false end
+	local t = F.sicherTeil("b", keiner, keiner)
+	ok(t ~= nil and t.k == "i" and F.sicherTeil("b", alleS, alleS) == nil, "Pech-Schutz: ein sicheres Teil, solange noch eins fehlt")
 end
 -- Pass
 ok(F.passStufe(0) == 0 and F.passStufe(999) == 0 and F.passStufe(1000) == 1 and F.passStufe(1e9) == 50, "Blech-Pass: 1.000 Punkte je Stufe, 50 Stufen")

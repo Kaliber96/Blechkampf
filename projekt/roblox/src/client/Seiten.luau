@@ -9,8 +9,10 @@ local MD: any = require(RS.Shared.ModellDaten)
 local PD: any = require(RS.Shared.PerkDaten)
 local Z = require(RS.Shared.Ziele)
 local Bau = require(RS.Shared.Bau)
+local Lack = require(RS.Shared.Lack)
 local W = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
+local Leistung = require(script.Parent.Leistung)
 local neu, rund, text = W.neu, W.rund, W.text
 
 local S = {}
@@ -20,6 +22,7 @@ S.hut = nil :: number?
 S.zuletzt = "s"
 S.passVon = nil :: number?
 S.passX = 0
+S.lack = nil :: number? -- gerade angesehener Lack der Waffe im Arsenal (nil = der getragene)
 
 -- K: Bausteine des Menüs aus Gui.luau
 export type Kasten = {
@@ -135,11 +138,68 @@ function S.bauen(K: Kasten): any
 	end
 
 	-- ---------- Arsenal ----------
-	local function waffenInfo(p: any)
+	-- Lack, den eine Waffe gerade trägt (Meisterschaft)
+	local function lackVon(p: any, wi: number): number
+		local x = D.WAFFEN[wi]
+		return if x then F.lack((p.mw or {})[x.id] or 0, (p.ml or {})[x.id]) else 0
+	end
+	local meister: any = nil -- Kasten der Meisterschaft über den Kacheln
+	local waffenInfo: (any) -> ()
+	-- Meisterschaft der angesehenen Waffe: Weg zur nächsten Stufe und alle Lacke zum Ansehen – auch die, die man noch nicht hat
+	local function meisterNeu(p: any, wi: number)
+		local x = D.WAFFEN[wi]
+		for _, c in meister:GetChildren() do
+			if c:IsA("GuiObject") then c:Destroy() end
+		end
+		local zahl = (p.mw or {})[x.id] or 0
+		local da, an = F.meisterStufe(zahl), lackVon(p, wi)
+		local zeigt = S.lack or an
+		local weg = F.meisterWeg(zahl)
+		local farbe = Lack.farbe(if weg then weg.nr else da)
+		text(meister, x.n .. "-Meisterschaft", UDim2.fromOffset(10, 4), UDim2.new(0.5, -10, 0, 18), 15, farbe, 13, true)
+		local r = text(meister, if weg then K.zahl(math.floor(zahl)) .. " / " .. K.zahl(weg.ab) .. " Abschüsse" else "Gemeistert!  " .. K.zahl(math.floor(zahl)) .. " Abschüsse", UDim2.new(0.5, 0, 0, 4), UDim2.new(0.5, -10, 0, 18), 14, W.WEISS, 13)
+		r.TextXAlignment = Enum.TextXAlignment.Right
+		W.balken(meister, UDim2.fromOffset(10, 25), UDim2.new(1, -20, 0, 9), if weg then weg.anteil else 1, farbe, 13)
+		-- Unter dem Balken: was die nächste Stufe bringt – oder die, die man gerade ansieht
+		local s0 = if zeigt > da then zeigt elseif weg then weg.nr else 0
+		text(meister, if s0 > 0 then F.MEISTER[s0].n .. "-Lack nach " .. K.zahl(F.MEISTER[s0].ab) .. " Abschüssen: " .. F.meisterLohn(s0) else "Alle Lacke gehören dir – tippe einen an.", UDim2.fromOffset(10, 37), UDim2.new(1, -20, 0, 15), 12, W.GRAU, 13, true)
+		local reihe = neu("Frame", { Name = "Lacke", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 55), Size = UDim2.new(1, -16, 0, 62), ZIndex = 12 }, meister)
+		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+		for nr = 1, #F.MEISTER + 1 do
+			local stufe = nr - 1 -- 0 = Original
+			local hat = stufe <= da
+			local ton = if stufe == 0 then W.GRAU else Lack.farbe(stufe)
+			local b = neu("TextButton", { Name = "Lack" .. stufe, Text = "", BackgroundColor3 = ton:Lerp(W.BG, 0.8), BorderSizePixel = 0, Size = UDim2.new(1 / (#F.MEISTER + 1), -5, 1, 0), LayoutOrder = stufe, ZIndex = 12 }, reihe)
+			rund(b, 7)
+			W.strich(b, if stufe == zeigt then W.WEISS else ton, if stufe == zeigt then 2.6 else 1.3, if stufe == zeigt then 0 elseif hat then 0.2 else 0.6)
+			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 1), Size = UDim2.new(1, -4, 1, -30), ZIndex = 12 }, b)
+			if Leistung.stufe >= 2 then
+				Buehne.bild(bild, "l", wi * 10 + stufe, inhalt)
+			else
+				-- „Niedrig“: nur ein Farbfeld statt sieben kleiner 3D-Bilder
+				rund(neu("Frame", { BackgroundColor3 = ton, BorderSizePixel = 0, Position = UDim2.fromScale(0.15, 0.2), Size = UDim2.fromScale(0.7, 0.6), ZIndex = 12 }, bild), 5)
+			end
+			text(b, if stufe == 0 then "Original" else F.MEISTER[stufe].n, UDim2.new(0, 2, 1, -29), UDim2.new(1, -4, 0, 14), 12, if hat then W.WEISS else W.GRAU, 13)
+			text(b, if stufe == an then "✓" elseif hat then "wählen" else "ab " .. K.zahl(F.MEISTER[stufe].ab), UDim2.new(0, 2, 1, -15), UDim2.new(1, -4, 0, 13), 11, if stufe == an then W.GRUEN elseif hat then W.GELB else W.GRAU, 13)
+			b.Activated:Connect(function()
+				W.klang("klick")
+				if hat then
+					S.lack = nil
+					if stufe ~= an then K.senden("lack", wi, stufe) end
+				else
+					S.lack = stufe -- nur ansehen
+				end
+				if G.profil then waffenInfo(G.profil) end
+			end)
+		end
+	end
+	function waffenInfo(p: any)
 		local an = p.wp[1]
 		local wi = S.waffe or an
 		local x = D.WAFFEN[wi]
-		buehne.setze("w", wi)
+		local lack = S.lack or lackVon(p, wi)
+		buehne.setze("w", wi, if lack > 0 then { lack = lack } else nil)
+		if meister and meister.Parent then meisterNeu(p, wi) end
 		local f = infoNeu(142)
 		text(f, x.n, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 20), 18, W.GELB, 13)
 		local jetzt = R.waffe(an, { p.wp[2], p.wp[3], p.wp[4], p.wp[5] }, p.wp[6], p.wp[7])
@@ -182,16 +242,19 @@ function S.bauen(K: Kasten): any
 		if not p then return end
 		local wi, gl = p.wp[1], Z.gesamt(p)
 		local Wa = D.WAFFEN[wi]
+		meister = K.zeile(0, 124)
+		meister.Name = "Meister"
 		waffenInfo(p)
 		K.ueberschrift(1, "Waffen – antippen zum Ansehen und Vergleichen")
 		local g = gitter(2)
 		for i, x in D.WAFFEN do
 			if not x.gg then
 				local hat, zu = p.wf[x.id] == true, gl < x.lv
-				kachel(g, i, { name = x.n, art = "w", i = i, farbe = if hat then W.GRUEN elseif zu then W.GRAU else W.GELB, gewaehlt = i == (S.waffe or wi), zu = zu and not hat, ausgeruestet = i == wi,
+				local lack = lackVon(p, i)
+				kachel(g, i, { name = x.n, art = if lack > 0 then "l" else "w", i = if lack > 0 then i * 10 + lack else i, farbe = if hat then W.GRUEN elseif zu then W.GRAU else W.GELB, gewaehlt = i == (S.waffe or wi), zu = zu and not hat, ausgeruestet = i == wi,
 					unten = if i == wi then "Ausgerüstet" elseif hat then "gehört dir" elseif zu then "ab Level " .. x.lv else K.zahl(x.p) .. " Coins",
 					untenFarbe = if hat then W.GRUEN elseif zu then W.GRAU else W.GELB, klick = function()
-						S.waffe = i
+						S.waffe, S.lack = i, nil
 						if G.profil then waffenInfo(G.profil) end
 					end })
 			end
@@ -255,7 +318,7 @@ function S.bauen(K: Kasten): any
 	end
 	local function skinInfo(p: any)
 		local si, hi = S.skin or p.skin or 0, S.hut or p.hut or 0
-		buehne.setze("r", 0, { skin = si, hut = hi, waffe = p.wp[1] })
+		buehne.setze("r", 0, { skin = si, hut = hi, waffe = p.wp[1], lack = lackVon(p, p.wp[1]) })
 		local f = infoNeu(82)
 		local istHut = S.zuletzt == "h"
 		local s = D.SKINS[si + 1]
@@ -329,7 +392,7 @@ function S.bauen(K: Kasten): any
 
 	-- ---------- Start: eigener Roboter mit Level und Rang, „Als Nächstes“ ----------
 	local function startInfo(p: any)
-		buehne.setze("r", 0, { skin = p.skin or 0, hut = p.hut or 0, waffe = p.wp[1] })
+		buehne.setze("r", 0, { skin = p.skin or 0, hut = p.hut or 0, waffe = p.wp[1], lack = lackVon(p, p.wp[1]) })
 		local f = infoNeu(74)
 		text(f, "Level " .. p.level, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 24), 22, W.GELB, 13)
 		text(f, tostring(p.rang), UDim2.fromOffset(0, 24), UDim2.new(1, 0, 0, 16), 14, Bau.farbe(p.rangFarbe), 13)
@@ -373,6 +436,57 @@ function S.bauen(K: Kasten): any
 			karte(3, "Liegt für dich bereit", { titel = was[1], text = table.concat(was, "  ·  ", 2), anteil = 1, jetzt = true }, W.GRUEN, if nurPass then "pass" else "kisten", if nurPass then nil else { "k", 1 })
 		elseif kauf then
 			karte(3, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", if kauf.art == "w" then { "w", kauf.i } else nil)
+		end
+	end
+
+	-- ---------- Level-Straße: was die nächsten Level bringen ----------
+	-- Eine Karte je Level, von links nach rechts; ganz rechts steht immer das Höchstlevel. Waffen führen ins Arsenal.
+	local L_BREIT, L_SCHAU = 120, 14
+	function seiten.strasse(nr: number)
+		local p = G.profil
+		if not p or type(p.level) ~= "number" or p.level >= R.MAXLEVEL then return end
+		local stufen: { number } = {}
+		for lv = p.level + 1, math.min(R.MAXLEVEL, p.level + L_SCHAU) do table.insert(stufen, lv) end
+		if stufen[#stufen] ~= R.MAXLEVEL then table.insert(stufen, R.MAXLEVEL) end
+		local rolle = neu("ScrollingFrame", { Name = "LevelStrasse", BackgroundColor3 = W.BG2, BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = nr, Size = UDim2.new(1, 0, 0, 162), CanvasSize = UDim2.fromOffset(#stufen * L_BREIT + 8, 0),
+			ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.X, ZIndex = 11 }, inhalt)
+		rund(rolle, 10)
+		-- Der Weg: gefüllt bis zu den XP, die man für das nächste Level schon hat
+		local strecke = neu("Frame", { BackgroundColor3 = W.BG, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 136), Size = UDim2.fromOffset(#stufen * L_BREIT, 6), ZIndex = 12 }, rolle)
+		neu("Frame", { Name = "Fuellung", BackgroundColor3 = W.GELB, BorderSizePixel = 0, Size = UDim2.new(0, L_BREIT / 2 * (if p.need > 0 then math.clamp(p.cur / p.need, 0, 1) else 1), 1, 0), ZIndex = 13 }, strecke)
+		for n, lv in stufen do
+			local preise = Z.levelPreise(p, lv)
+			local bestes = preise[1]
+			local gross = bestes.art ~= "coins"
+			local farbe = if bestes.art == "w" then W.GELB elseif bestes.art == "kiste" or lv == R.MAXLEVEL then W.seltenFarbe("e") elseif bestes.art == "skin" then W.GRUEN elseif gross then W.BLAU else W.GRAU
+			local x = 4 + (n - 1) * L_BREIT
+			local b = neu("TextButton", { Name = "Stufe" .. lv, Text = "", AutoButtonColor = bestes.art == "w", BackgroundColor3 = farbe:Lerp(W.BG, 0.82), BorderSizePixel = 0, Position = UDim2.fromOffset(x + 4, 6), Size = UDim2.fromOffset(L_BREIT - 8, 113), ZIndex = 12 }, rolle)
+			rund(b, 8)
+			W.strich(b, farbe, if n == 1 then 2.6 else 1.3, if n == 1 then 0 elseif gross then 0.3 else 0.7)
+			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0, 50), ZIndex = 12 }, b)
+			if bestes.bild then
+				Buehne.bild(bild, bestes.bild[1], bestes.bild[2], rolle)
+			else
+				text(bild, if bestes.art == "skin" then "🎁" elseif gross then "★" else "●", UDim2.fromScale(0, 0.05), UDim2.fromScale(1, 0.9), if gross then 40 else 30, farbe, 13):SetAttribute("Fest", true)
+			end
+			text(b, bestes.n, UDim2.fromOffset(3, 54), UDim2.new(1, -6, 0, 24), 13, if gross then W.WEISS else W.GRAU, 14)
+			-- Zweite Zeile: was es sonst noch gibt (auf dem Höchstlevel: das Prestige)
+			local mehr: { string } = {}
+			for m = 2, #preise do table.insert(mehr, preise[m].n) end
+			text(b, if lv == R.MAXLEVEL then "danach: Prestige" elseif #mehr > 0 then "+ " .. table.concat(mehr, ", ") else "", UDim2.fromOffset(3, 79), UDim2.new(1, -6, 0, 31), 13, W.GRAU, 14)
+			local k = text(rolle, tostring(lv), UDim2.fromOffset(x + L_BREIT / 2 - 14, 125), UDim2.fromOffset(28, 28), 14, if n == 1 then W.BG else W.WEISS, 15)
+			k.BackgroundTransparency = 0
+			k.BackgroundColor3 = if n == 1 then W.GELB else W.BG2
+			k:SetAttribute("Fest", true)
+			W.kreis(k)
+			W.strich(k, if gross then farbe else W.GRAU, 1.6, if gross then 0.1 else 0.6)
+			if bestes.art == "w" then
+				b.Activated:Connect(function()
+					W.klang("klick")
+					S.waffe, S.lack = bestes.i, nil
+					G.menu(true, "arsenal")
+				end)
+			end
 		end
 	end
 
@@ -455,7 +569,9 @@ function S.bauen(K: Kasten): any
 		local c = Z.chancen(art, function(i: number) return p.skins[tostring(i)] == true end, function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
 		local z = K.zeile(nr, 50)
 		z.Name = "Chancen_" .. art
+		local pech = (tonumber(p.pech) or 0) >= F.PECH and c.mindestens > 0
 		text(z, if c.sicher then "Ein legendäres Teil ist sicher. Jedes weitere Teil ist zu:"
+			elseif pech then "Pech-Schutz: In der nächsten Kiste steckt sicher ein Skin oder Hut, und zwar zu:"
 			else "Mindestens ein Skin oder Hut: " .. Z.prozent(c.mindestens) .. "   ·   Ist einer drin, dann zu:", UDim2.fromOffset(12, 3), UDim2.new(1, -24, 0, 15), 12, W.GRAU, 13, true)
 		for n, ra in Z.FOLGE do
 			local v = c.teil[ra]
@@ -480,7 +596,7 @@ function S.bauen(K: Kasten): any
 		if mit and reiter == "spielen" then startInfo(G.profil) end
 	end
 	function seiten.zu()
-		S.waffe, S.skin, S.hut = nil, nil, nil
+		S.waffe, S.skin, S.hut, S.lack = nil, nil, nil, nil
 		S.passVon = nil
 		buehne.setze("", 0)
 		Buehne.abraeumen()

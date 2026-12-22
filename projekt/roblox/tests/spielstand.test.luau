@@ -360,6 +360,297 @@ do
 	fehlerZeigen("Bestenliste")
 end
 
+-- Waffen-Meisterschaft, Level-Straße, Pech-Schutz: Der Server zählt und belohnt, jede Stufe genau einmal; alte und kaputte Stände gehen weiter
+do
+	M.lager["u1150"] = altStand()
+	local a = kommt("Meister", 1150)
+	local p = Spielstand.von(a)
+	pruefe("Meisterschaft, alter Stand: neue Felder leer, Coins, XP, Waffen und Skins unverändert", next(p.mw) == nil and next(p.ml) == nil and p.pk == 0 and p.coins == 5000 and p.xp == 1000 and p.wf.glock == true and p.skins["3"] == true and p.st.kills == 40)
+	local function match(je: any): any
+		local e = table.clone(MATCH)
+		e.jeWaffe = je
+		return Spielstand.abrechnen(a, e)
+	end
+	-- 4 Abschüsse mit der Glock: noch nichts; dann 72 auf einmal: Bronze, Silber und Gold zusammen
+	local e1 = match({ glock = 4, blaster = 2 })
+	local null = p.mw.glock == 4 and p.mw.blaster == 2 and e1.waffen[1].i == 2 and #e1.waffen == 2
+	local c0, b0 = p.coins, p.boxes.b
+	p.boxes.b = 0
+	local ohne = { math.random() }
+	local _ = ohne
+	local e2 = match({ glock = 72 })
+	local text = table.concat(e2.extras, " | ")
+	local dazu = F.MEISTER[1].c + F.MEISTER[2].c + F.MEISTER[3].c
+	pruefe("Meisterschaft: Drei Stufen in einem Match bringen alle drei Belohnungen", null and p.mw.glock == 76 and e2.coins >= dazu and p.coins >= c0 + dazu and p.boxes.b >= 1
+		and string.find(text, "Glock: Bronze-Lack", 1, true) ~= nil and string.find(text, "Glock: Gold-Lack", 1, true) ~= nil and Spielstand.lack(a, "glock") == 3, text)
+	local e3 = match({ glock = 1 })
+	pruefe("Meisterschaft: Jede Stufe wird nur einmal belohnt", e3.coins < dazu and not string.find(table.concat(e3.extras, " | "), "Lack", 1, true) and p.mw.glock == 77, e3.coins)
+	-- Unsinn in den Zählern (nur der Server füllt sie; trotzdem darf nichts kaputtgehen)
+	match({ glock = 0 / 0, ak47 = -50, mp5 = math.huge, quatsch = 500, m4 = "viele" })
+	match("x")
+	pruefe("Meisterschaft: Unsinnige Zähler ändern nichts", p.mw.glock == 77 and p.mw.ak47 == nil and p.mw.mp5 == nil and p.mw.quatsch == nil and p.mw.m4 == nil and p.coins == p.coins)
+	-- Lack wählen
+	tu(a, "lack", 2, 1)
+	local eins = Spielstand.lack(a, "glock")
+	tu(a, "lack", 2, 5) -- noch nicht geschafft
+	tu(a, "lack", 2, -1)
+	tu(a, "lack", 2, 0 / 0)
+	tu(a, "lack", 2, "x")
+	tu(a, "lack", 99, 1)
+	tu(a, "lack", {}, {})
+	tu(a, "lack")
+	tu(a, "lack", 4, 1) -- Pumpgun: keine Stufe
+	local bleibt = Spielstand.lack(a, "glock") == 1 and Spielstand.lack(a, "pump") == 0 and p.ml.pump == nil
+	tu(a, "lack", 2, 0)
+	local original = Spielstand.lack(a, "glock")
+	tu(a, "lack", 2, 3)
+	pruefe("Lack: wählbar nur, was man geschafft hat; Original geht immer; der beste heißt „immer der beste“", eins == 1 and bleibt and original == 0 and p.ml.glock == nil and Spielstand.lack(a, "glock") == 3 and Spielstand.lack(a, "glock", 1000) == 6,
+		eins .. " / " .. tostring(bleibt) .. " / " .. original)
+	geht(a)
+	local L = M.lager["u1150"]
+	pruefe("Meisterschaft: steht im gespeicherten Stand", L.mw.glock == 77 and L.mw.blaster == 2, L.mw.glock)
+	-- kaputte Felder
+	M.lager["u1151"] = altStand()
+	local L1 = M.lager["u1151"]
+	L1.mw, L1.ml, L1.pk = { glock = 0 / 0, ak47 = -7, mp5 = "x", blaster = 30 }, { glock = 99, blaster = 1, ak47 = "x", mp5 = 0.5 }, 1e9
+	local b = kommt("Kaputt2", 1151)
+	local q = Spielstand.von(b)
+	pruefe("Meisterschaft: kaputte Felder werden repariert, gute bleiben", q.mw.glock == 0 and q.mw.ak47 == 0 and q.mw.mp5 == 0 and q.mw.blaster == 30 and q.ml.glock == nil and q.ml.ak47 == nil and q.ml.mp5 == nil and q.ml.blaster == 1 and q.pk == F.PECH and q.coins == 5000)
+	-- Pech-Schutz: nie mehr als drei Kisten hintereinander ohne Skin oder Hut
+	q.pk = 0
+	local reihe, laengste, sicher, offen = 0, 0, 0, 0
+	local function zahlT(): number
+		local n0 = 0
+		for _ in q.skins do n0 += 1 end
+		for _ in q.huete do n0 += 1 end
+		return n0
+	end
+	for _ = 1, 60 do
+		q.boxes.b = 1
+		q.kg = 0 -- ohne Glücksleiste: hier zählt nur der Pech-Schutz
+		local vorher, vorPk = zahlT(), q.pk
+		tu(b, "kiste", "b")
+		offen += 1
+		if zahlT() == vorher then
+			reihe += 1
+			laengste = math.max(laengste, reihe)
+		else
+			if vorPk == F.PECH then sicher += 1 end
+			reihe = 0
+		end
+	end
+	pruefe("Pech-Schutz: In 60 Blechkisten nie mehr als drei ohne Skin oder Hut hintereinander", laengste == F.PECH and sicher >= 3, "längste Reihe " .. laengste .. ", " .. sicher .. "-mal gegriffen")
+	for i = 1, #D.SKINS do q.skins[tostring(i - 1)] = true end
+	for i in F.MD.HUETE do q.huete[tostring(i)] = true end
+	q.pk, q.boxes.b = F.PECH, 1
+	tu(b, "kiste", "b")
+	pruefe("Pech-Schutz: Wer alles hat, öffnet weiter ohne Fehler", q.boxes.b == 0 and q.pk == F.PECH)
+	-- Level-Straße: Die Gutschrift ist genau das, was die Anzeige verspricht
+	q.xp, q.skins, q.boxes = 0, { ["0"] = true }, { b = 0, g = 0, m = 0, t = 0 }
+	for l = 1, 3 do q.xp += R.xpBedarf(l) end
+	q.xp += R.xpBedarf(4) - 1
+	q.es = R.tagNr(os.time())
+	local e5 = Spielstand.abrechnen(b, table.clone(MATCH))
+	local soll = 0
+	for l = e5.levelVor + 1, e5.levelNach do soll += F.levelLohn(l, F.D.ALLEIN).c end
+	pruefe("Level 5: Coins, Blechkiste und Skin wie auf der Level-Straße angezeigt", e5.levelVor == 4 and e5.levelNach >= 5 and e5.lohn.c == soll and e5.lohn.kisten[1] == "b" and #e5.lohn.skins == 1 and q.skins[tostring(e5.lohn.skins[1])] == true and q.boxes.b >= 1 and e5.coins >= soll,
+		e5.levelVor .. " → " .. e5.levelNach .. ", " .. e5.lohn.c .. " Coins")
+	q.xp = R.xpMax()
+	tu(b, "prestige")
+	pruefe("Prestige: Level von vorn, die Meisterschaft bleibt", q.pr == 1 and q.xp == 0 and q.mw.blaster == 30 and Spielstand.lack(b, "blaster") == 1)
+	geht(b)
+	fehlerZeigen("Meisterschaft")
+end
+
+-- Anzeige: Lacke im Arsenal, Level-Straße im Profil, nächste Ziele und Kacheln am Matchende
+do
+	local Lohn, Lack, Buehne = geladen["client/Lohn"], geladen["shared/Lack"], geladen["client/Buehne"]
+	local p = Spielstand.von(ich)
+	local alt = { xp = p.xp, pr = p.pr, coins = p.coins, wf = p.wf, wp = p.wp, mw = p.mw, ml = p.ml }
+	local function alle(wurzel: any, name: string): { any }
+		local l = {}
+		for _, d in wurzel:GetDescendants() do
+			if d.Name == name and not rawget(d, "_weg") then table.insert(l, d) end
+		end
+		return l
+	end
+	local function hat(wurzel: any, t: string): boolean
+		for _, d in wurzel:GetDescendants() do
+			if not rawget(d, "_weg") and (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and string.find(d:GetAttribute("TextDe") or d.Text, t, 1, true) then return true end
+		end
+		return false
+	end
+	local function druecke(k: any)
+		Gui.klickZeit = -1
+		k.Activated:Fire()
+		M.lauf(0.05)
+	end
+	-- Englisch: In den neuen Anzeigen bleibt kein deutsches Wort stehen
+	local deutsch: { [string]: boolean } = {}
+	for w in string.gmatch("der das und oder mit ohne ist sind nicht ein eine einen einem du dein deine dir auf aus noch nur wird gibt beim zum zur vom im als wer jeder jedes alle hast kein keine schon nach jetzt dann je bis ab mehr gegen wieder statt dem den sie wie zu vor heute von es für gekauft gewonnen neue neuer um uhr gemeinsam wellen geben taste ins angelegt schuss keine deines deinem am montag beste bester basis kiste kisten stufe treffer abschuss waffe waffen spiel schaden leben runde welle ziel farbe punkte hut ohne abschuss abschüsse stufe kiste lack meisterschaft gemeistert belohnung schaffst silber rubin", "%S+") do deutsch[w] = true end
+	local enZahl, enFund = 0, ""
+	local function englisch(wurzel: any)
+		if not wurzel then enFund ..= "Anzeige fehlt | " return end
+		for _, d in wurzel:GetDescendants() do
+			if not rawget(d, "_weg") and (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and not d:GetAttribute("Fest") and d.Text ~= "" then
+				local t = Sprache.t(d:GetAttribute("TextDe") or d.Text)
+				enZahl += 1
+				for w in string.gmatch(t, "[A-Za-z\128-\255]+") do
+					if deutsch[string.lower(w)] or string.find(w, "\195[\164\182\188\159\132\150\156]") then
+						enFund ..= t .. " | "
+						break
+					end
+				end
+			end
+		end
+	end
+	local function aufEnglisch(f: () -> ())
+		local vor = Sprache.sprache
+		Sprache.sprache = "en"
+		f()
+		Sprache.sprache = vor
+	end
+	p.pr, p.xp, p.coins, p.wf, p.wp = 0, R.xpBedarf(1) + R.xpBedarf(2) + 1, 0, { blaster = true, glock = true }, { 2, 0, 0, 0, 0, 0, 0 }
+	p.mw, p.ml = { glock = 30 }, {}
+	Spielstand.senden(ich)
+	local pg = ich.PlayerGui
+	Gui.menu(true, "arsenal")
+	M.lauf(0.2)
+	local tafel = alle(pg, "Meister")[1]
+	local da = tafel ~= nil and hat(tafel, "Glock-Meisterschaft") and hat(tafel, "30 / 75 Abschüsse") and hat(tafel, "Gold-Lack nach 75 Abschüssen") and #alle(tafel, "Lack0") == 1 and #alle(tafel, "Lack6") == 1
+	pruefe("Arsenal: Meisterschaft der Waffe mit Balken, nächster Belohnung und sieben Lacken", da and Gui.seiten.buehne.schluessel() == "w2|nil|nil|nil|l2", Gui.seiten.buehne.schluessel())
+	aufEnglisch(function() englisch(tafel) end)
+	-- Gesperrten Lack nur ansehen
+	druecke(alle(tafel, "Lack6")[1])
+	local schau = Gui.seiten.buehne.schluessel() == "w2|nil|nil|nil|l6" and p.ml.glock == nil and hat(tafel, "Plasma-Lack nach 1.000 Abschüssen")
+	-- geschafften Lack tragen
+	druecke(alle(alle(pg, "Meister")[1], "Lack1")[1])
+	M.lauf(0.1)
+	local traegt = p.ml.glock == 1 and Gui.seiten.buehne.schluessel() == "w2|nil|nil|nil|l1"
+	druecke(alle(alle(pg, "Meister")[1], "Lack0")[1])
+	M.lauf(0.1)
+	pruefe("Arsenal: Ein gesperrter Lack wird nur gezeigt, ein geschaffter angelegt, „Original“ nimmt ihn ab", schau and traegt and p.ml.glock == 0 and Gui.seiten.buehne.schluessel() == "w2", tostring(schau) .. " / " .. tostring(traegt) .. " / " .. Gui.seiten.buehne.schluessel())
+	p.ml = {}
+	Spielstand.senden(ich)
+	Gui.menu(true, "fortschritt")
+	M.lauf(0.2)
+	local str = alle(pg, "LevelStrasse")[1]
+	local lv = Gui.profil.level
+	pruefe("Profil: Level-Straße zeigt die nächsten Level mit Bild und Belohnung bis zum Höchstlevel", str ~= nil and lv == 3 and #alle(str, "Stufe4") == 1 and #alle(str, "Stufe8") == 1 and hat(alle(str, "Stufe8")[1], "MP5") and #alle(str, "Stufe100") == 1 and #alle(str, "Stufe3") == 0
+		and hat(alle(str, "Stufe5")[1], "Coins"), str and #str:GetChildren())
+	aufEnglisch(function() englisch(str) end)
+	druecke(alle(str, "Stufe8")[1])
+	M.lauf(0.1)
+	pruefe("Level-Straße: Tipp auf eine Waffe führt zu ihr ins Arsenal", Gui.reiter == "arsenal" and Gui.seiten.buehne.schluessel() == "w3", Gui.reiter .. " / " .. Gui.seiten.buehne.schluessel())
+	p.pk = 2
+	Spielstand.senden(ich)
+	Gui.menu(true, "kisten")
+	M.lauf(0.2)
+	local pech: any = nil
+	for _, d in pg:GetDescendants() do
+		if d.ClassName == "TextLabel" and not rawget(d, "_weg") and string.find(d:GetAttribute("TextDe") or d.Text, "Pech-Schutz", 1, true) then pech = d end
+	end
+	local pechText = if pech then pech:GetAttribute("TextDe") or pech.Text else ""
+	pruefe("Kisten-Seite: Pech-Schutz erklärt und mit eigenem Stand", string.find(pechText, "Dein Stand: 2 / " .. F.PECH, 1, true) ~= nil, string.sub(pechText, -40))
+	aufEnglisch(function()
+		local probe = M.inst("Frame", "Probe")
+		local l = M.inst("TextLabel", "T")
+		l.Text = pechText
+		l.Parent = probe
+		englisch(probe)
+	end)
+	p.pk = 0
+	Gui.menu(false)
+	fehlerZeigen("Arsenal und Level-Straße")
+	-- Einblendung im Match
+	local spiel = { phase = "spiel", modus = "dm", modusName = "Deathmatch", runde = 0, rest = 100, tafel = {} }
+	local stand = Gui.stand
+	-- Der echte Server läuft weiter und meldet jede Sekunde seinen Stand: hier gilt nur der gestellte
+	local echt = Lohn.stand
+	echt({ phase = "pause", modus = "dm", rest = 10, tafel = {} }, spiel)
+	Lohn.stand = function() end
+	local function kill(mz: any): string
+		Lohn.kill({ taeterId = ich.UserId, opferId = 5, opfer = "Bot", serie = 1, wi = 2, mz = mz })
+		M.lauf(0.05)
+		local t = Lohn.tafelKopf:GetAttribute("TextDe") or Lohn.tafelKopf.Text
+		return if Lohn.tafel.Visible and string.find(t, "Lack", 1, true) then t else ""
+	end
+	local still = kill(8)
+	local noch3 = kill(22)
+	M.lauf(3.4)
+	local stufe = kill(25)
+	M.lauf(3.4)
+	pruefe("Im Match: Einblendung kurz vor der nächsten Stufe und beim Erreichen, sonst Ruhe", still == "" and noch3 == "Glock: Silber-Lack" and stufe == "Glock: Silber-Lack!", still .. " / " .. noch3 .. " / " .. stufe)
+	kill(nil)
+	kill(0 / 0)
+	-- Matchende
+	local function ende(lohn: any): any
+		return { teile = { { "Abschüsse ×6", 150 } }, xp = 150, coins = 400, zaehlt = true, medaille = 2, punkte = 90, levelVor = 4, levelNach = 5, sieg = false, k = 6, t = 2, aufgaben = {}, extras = {}, lohn = lohn, waffen = { { i = 2, n = 6, vor = 64, nach = 70 } } }
+	end
+	local e = ende({ c = 220, g = 0, kisten = { "b" }, skins = { 5 } })
+	Gui.stand = { phase = "ende", modus = "dm", modusName = "Deathmatch", rest = 12, tafel = {}, ergebnis = e }
+	Lohn.tempo = 0.2
+	Lohn.zeigen(e)
+	local kacheln = 0
+	local auf = ""
+	local ende0 = Gui.stand
+	for _ = 1, 200 do
+		M.lauf(0.02)
+		Gui.stand = ende0
+		local n0 = alle(Lohn.schau, "Neues")[1]
+		if n0 and hat(n0, "Coins") then
+			kacheln = 0
+			for _, x in n0:GetChildren() do
+				if x.ClassName == "Frame" then kacheln += 1 end
+			end
+			auf = (if hat(n0, F.D.KISTEN.b.n) then "Kiste " else "") .. (if hat(n0, "Skin „") then "Skin " else "") .. (if hat(n0, "220 Coins") then "Coins" else "")
+		end
+		if Lohn.fertig then break end
+	end
+	pruefe("Aufstieg: Kiste, Skin und Coins des neuen Levels als Kacheln", auf == "Kiste Skin Coins" and kacheln >= 3 and kacheln <= 4, auf .. ", " .. kacheln .. " Kacheln")
+	local eins, drei = alle(Lohn.schau, "Nah1")[1], alle(Lohn.schau, "Nah3")[1]
+	pruefe("Matchende: drei nächste Ziele mit Balken ersetzen die Posten, das naheste ist als „Gleich geschafft!“ markiert", eins ~= nil and drei ~= nil and #alle(Lohn.schau, "Posten") == 0 and #alle(eins, "Gleich") == 1 and #alle(eins, "Fuellung") == 1 and hat(Lohn.schau, "Glock: Gold-Lack") and hat(eins, "Gleich geschafft!") and hat(Lohn.schau, "Nächstes Match"),
+		eins and #alle(Lohn.schau, "Posten"))
+	aufEnglisch(function()
+		englisch(Lohn.schau)
+		-- was die Karten sonst noch sagen können, dazu die Meldungen des Servers
+		for _, t in { "Im nächsten Match", "Noch 3 Matches", "Noch 1.200 Coins bis zum Kauf", "Noch 1 Abschuss · 150 Coins", "Noch 7 Abschüsse · 8.000 Coins + Mega-Kiste", "Glock: Rubin-Lack!", "AK-47-Meisterschaft", "Gemeistert!  1.200 Abschüsse",
+			"Alle Lacke gehören dir – tippe einen an.", "Plasma-Lack: erst 1.000 Abschüsse mit dieser Waffe.", "Glock: Silber-Lack  (+450 Coins)", "bringt: Große Kiste + Skin", "bringt 378 Coins", "danach: Prestige", "wählen", "Skin geschenkt",
+			"Pech-Schutz: In der nächsten Kiste steckt sicher ein Skin oder Hut, und zwar zu:" } do
+			local probe = M.inst("Frame", "Probe")
+			local l = M.inst("TextLabel", "T")
+			l.Text = t
+			l.Parent = probe
+			englisch(probe)
+		end
+	end)
+	pruefe("Englisch: Meisterschaft, Level-Straße und nächste Ziele ohne ein deutsches Wort", enFund == "" and enZahl > 60, enZahl .. " Texte  " .. enFund)
+	local ziel
+	for i = 1, 3 do
+		local k = alle(Lohn.schau, "Nah" .. i)[1]
+		if k and hat(k, "Gold-Lack") then ziel = k end
+	end
+	druecke(ziel)
+	pruefe("Matchende: Tipp auf ein Ziel öffnet die passende Seite", not Lohn.schau.Visible and Gui.menuOffen and Gui.reiter == "arsenal", tostring(Gui.reiter))
+	-- alter Server-Stand ohne die neuen Felder: Tafel geht trotzdem
+	local e0 = ende(nil)
+	e0.waffen, e0.levelNach = nil, 4
+	Gui.stand.ergebnis = e0
+	Lohn.zeigen(e0)
+	M.lauf(3)
+	pruefe("Matchende: geht auch ohne die neuen Angaben", Lohn.fertig)
+	Lohn.zu()
+	Lohn.tempo = 1
+	Lohn.stand = echt
+	Lohn.stand(spiel, { phase = "pause", modus = "dm", rest = 10, tafel = {} })
+	Gui.stand = stand
+	Gui.menu(false)
+	for k, v in alt do p[k] = v end
+	Spielstand.senden(ich)
+	local _ = Buehne.aktiv() + #Lack.TOENE
+	fehlerZeigen("Matchende mit nächsten Zielen")
+end
+
 -- F) Mitten im Match gehen: Das Erspielte kommt auf den Stand – ohne Sieg, genau einmal
 do
 	M.lager["u1140"] = altStand()
@@ -372,6 +663,68 @@ do
 	local k, k2 = Kampf.von(a), Kampf.von(b)
 	pruefe("Match läuft mit beiden Spielern", k ~= nil and k2 ~= nil)
 	if k and k2 then
+		-- Waffen-Meisterschaft im Kampf: Der Server zählt nur, was die Waffe selbst getroffen hat, und gibt den Lack sofort auf die Waffe
+		do
+			local WK, LackM = geladen["client/Waffe"], geladen["shared/Lack"]
+			local i0 = Kampf.von(ich)
+			local pi = Spielstand.von(ich)
+			local modus = Kampf.modus
+			Kampf.modus = "dm"
+			-- ein eigener Gegner: je nach ausgeloster Spielart (Zombies) gibt es zu Beginn keinen Bot
+			local gegner: any = Kampf.neu({ name = "Ziel", bot = true, stufe = "normal", botWaffe = 2 })
+			gegner.ups = {}
+			local ort = M.Vector3.new(0, 3, 0)
+			local function schuss(o: any)
+				if not gegner.lebt then Kampf.aufstellen(gegner, ort) end
+				gegner.schutzBis = 0
+				Kampf.schaden(gegner, 1e4, i0, false, nil, o)
+			end
+			local function waffenFarbe(): any
+				local w = i0.figur and i0.figur:FindFirstChild("Waffe")
+				local t = w and w:FindFirstChild("Gehaeuse")
+				return t and string.format("%.3f %.3f %.3f", t.Color.R, t.Color.G, t.Color.B)
+			end
+			local mw0, ml0, wp0 = pi.mw, pi.ml, pi.wp
+			pi.mw, pi.ml, pi.wp = { blaster = 3 }, {}, { 1, 0, 0, 0, 0, 0, 0 }
+			i0.jeWaffe, i0.zmWaffe = {}, nil
+			Kampf.aufstellen(i0, ort)
+			M.lauf(0.01)
+			local roh, lack0, k0 = waffenFarbe(), WK.lack, i0.k
+			schuss({ fx = true }) -- 4
+			local vier = i0.jeWaffe.blaster == 1 and waffenFarbe() == roh
+			schuss({ quelle = ort }) -- Mine oder Turm: zählt als Abschuss, nicht für die Waffe
+			schuss(nil)
+			local fremd = i0.k == k0 + 3 and i0.jeWaffe.blaster == 1
+			schuss({ fx = true }) -- 5 = Bronze
+			local bronze = waffenFarbe()
+			M.lauf(0.01)
+			pruefe("Meisterschaft im Kampf: Gezielte Abschüsse zählen für die Waffe, Mine und Turm nicht; der 5. färbt die Waffe sofort – bei allen und in der eigenen Hand",
+				roh ~= nil and lack0 == 0 and vier and fremd and bronze ~= roh and WK.lack == 1, tostring(roh) .. " → " .. tostring(bronze) .. ", " .. tostring(vier) .. " / " .. tostring(fremd) .. " / in der Hand " .. WK.lack)
+			Kampf.aufstellen(i0, ort)
+			M.lauf(0.01)
+			local neuesLeben = waffenFarbe() == bronze and WK.lack == 1
+			pi.ml.blaster = 0
+			i0.jeWaffe.blaster = 21
+			schuss({ fx = true }) -- 25 = Silber, aber „Original“ gewählt
+			M.lauf(0.01)
+			Kampf.aufstellen(i0, ort)
+			M.lauf(0.01)
+			pruefe("Lack bleibt im nächsten Leben; wer „Original“ gewählt hat, behält es auch nach der nächsten Stufe", neuesLeben and waffenFarbe() == roh and WK.lack == 0, tostring(neuesLeben) .. " / " .. WK.lack)
+			-- Zombies zählen ein Viertel, Bots tragen keinen Lack
+			i0.jeWaffe = {}
+			if not gegner.lebt then Kampf.aufstellen(gegner, ort) end
+			local botRoh = LackM.TOENE ~= nil and gegner.figur:FindFirstChild("Waffe") ~= nil
+			gegner.schutzBis = 0
+			gegner.zombie = true
+			Kampf.modus = "zm"
+			Kampf.schaden(gegner, 1e4, i0, false, nil, { fx = true })
+			pruefe("Meisterschaft: Vier Zombies zählen wie ein Gegner", i0.jeWaffe.blaster == 0.25 and botRoh, i0.jeWaffe.blaster)
+			Kampf.modus = modus
+			pi.mw, pi.ml, pi.wp = mw0, ml0, wp0
+			Kampf.entfernen(gegner)
+			k.jeWaffe = { blaster = 6 }
+			fehlerZeigen("Meisterschaft im Kampf")
+		end
 		for _, x in { k, k2 } do
 			x.k, x.d, x.hs, x.bs = 7, 900, 1, 3
 			x.start -= 200
@@ -379,7 +732,7 @@ do
 		geht(a)
 		local L = M.lager["u1140"]
 		pruefe("Mitten im Match gegangen: Abschüsse, XP und Coins sind gespeichert, kein Sieg, genau einmal, Eintrag frei",
-			L.st.kills == 47 and L.st.matches == 6 and L.st.wins == 2 and L.xp > 1000 and L.coins > 5000 and L.sitz == nil and Kampf.von(a) == nil, L.st.kills .. " Abschüsse, " .. L.xp .. " XP, " .. L.coins .. " Coins")
+			L.st.kills == 47 and L.st.matches == 6 and L.st.wins == 2 and L.xp > 1000 and L.coins > 5000 and L.sitz == nil and Kampf.von(a) == nil and L.mw.blaster == 6, L.st.kills .. " Abschüsse, " .. L.xp .. " XP, " .. L.coins .. " Coins")
 		-- der Server schließt mitten im Match; danach meldet Roblox noch das Gehen
 		M.lagerWarten = { u1141 = 0.5 } -- das Speichern läuft noch, wenn das Gehen gemeldet wird
 		M.task.spawn(M.schliessen)

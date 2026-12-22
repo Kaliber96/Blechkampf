@@ -46,6 +46,8 @@ local function neu()
 		sm = 0, -- Sammler-Stufen (seit R-1.1): so viele sind schon abgeholt
 		-- seit R-1.2: Tag des letzten „ersten Siegs“, geschaffte erste Schritte, Kurz-Aufgabe (Tag, Nummer, heute geschafft, Zählerstand am Anfang), Abschüsse der Woche
 		es = -1, ew = {}, ka = { d = -1, nr = 1, n = 0, b = 0 }, wk = { w = -1, k = 0 },
+		-- Waffen-Meisterschaft (Abschüsse je Waffe, gewählter Lack je Waffe – fehlt er, gilt der beste), Kisten in Folge ohne Skin oder Hut
+		mw = {}, ml = {}, pk = 0,
 	}
 end
 
@@ -90,6 +92,12 @@ local function flicken(p: any)
 		if v ~= v or v ~= math.floor(v) or v < 0 or v > max then p.ein[k] = n.ein[k] end
 	end
 	zahlen(p.wk)
+	zahlen(p.mw)
+	for id, v in p.mw do p.mw[id] = math.max(0, v) end
+	for id, v in p.ml do
+		if type(v) ~= "number" or v ~= math.floor(v) or v < 0 or v > #F.MEISTER then p.ml[id] = nil end
+	end
+	p.pk = if p.pk == p.pk then math.clamp(math.floor(p.pk), 0, F.PECH) else 0
 	p.es = if p.es == p.es and math.abs(p.es) ~= math.huge then math.floor(p.es) else -1
 	p.ka.nr = math.clamp(math.floor(p.ka.nr), 1, #F.KURZ)
 	p.wk.k = math.max(0, math.floor(p.wk.k))
@@ -578,7 +586,7 @@ function S.senden(sp: Player)
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, ein = p.ein, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
-		boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
+		mw = p.mw, ml = p.ml, pech = p.pk, boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()) }, aufgaben = liste, angebote = angebote,
 	})
 end
@@ -606,7 +614,8 @@ function S.erfolge(sp: Player)
 end
 
 -- Matchende: XP, Coins, Medaille, Level-Aufstiege mit Meilensteinen, Rang, Pass-Punkte, Aufgaben, Kiste – alles wie awardMatch im Browser-Spiel.
--- e = { modus (dm, tdm, gg, bz, kl, rk, zm), k, d, hs, bs, t Sekunden, tode, sieg, r Zombie-Runden bzw. Rundensiege, online, rk = {…} }
+-- e = { modus (dm, tdm, gg, bz, kl, rk, zm), k, d, hs, bs, t Sekunden, tode, sieg, r Zombie-Runden bzw. Rundensiege, online, rk = {…},
+--       jeWaffe = Abschüsse je Waffen-id (Meisterschaft) }
 local SPIELART = { dm = "dm", tdm = "tdm", gg = "gg", bz = "bz", kl = "rounds", rk = "rak", zm = "zm" }
 function S.abrechnen(sp: Player, e: any): any
 	local p = staende[sp]
@@ -639,22 +648,47 @@ function S.abrechnen(sp: Player, e: any): any
 	local coins = b.coins + F.ueberlauf(ueber, b.cf)
 	local levelNach = (R.level(p.xp))
 	local extras: { string } = {}
+	-- Was die neuen Level gebracht haben, für die Kacheln beim Aufstieg
+	local lohn = { c = 0, g = 0, kisten = {} :: { string }, skins = {} :: { number } }
 	for l = levelVor + 1, levelNach do
-		coins += F.levelCoins(l, b.cf)
-		local m = FD.LEVEL_KISTE[l]
-		if m then
+		local m = F.levelLohn(l, b.cf)
+		coins += m.c
+		lohn.c += m.c
+		if m.b then
 			p.boxes[m.b] += 1
-			if m.g then p.gems += m.g end
+			table.insert(lohn.kisten, m.b)
+			if m.g then
+				p.gems += m.g
+				lohn.g += m.g
+			end
 			table.insert(extras, "Level " .. l .. ": " .. FD.KISTEN[m.b].n .. (if m.g then " + " .. m.g .. " Juwelen" else ""))
 		end
-		if l % 5 == 0 then
+		if m.skin then
 			local g = F.geschenk(hatSkin(p), math.random())
 			if g then
 				p.skins[tostring(g)] = true
+				table.insert(lohn.skins, g)
 				table.insert(extras, "Level " .. l .. ": Skin „" .. D.SKINS[g + 1].n .. "“ geschenkt")
 			end
 		end
 	end
+	-- Waffen-Meisterschaft: Abschüsse je Waffe dazuzählen, jede neue Stufe einmal belohnen
+	local waffen: { any } = {}
+	for i, w0 in D.WAFFEN do
+		local n = if type(e.jeWaffe) == "table" then e.jeWaffe[w0.id] else nil
+		if type(n) ~= "number" or not (n > 0 and n < 1e6) then continue end
+		local vor = p.mw[w0.id] or 0
+		local nach = vor + n
+		p.mw[w0.id] = nach
+		table.insert(waffen, { i = i, n = n, vor = vor, nach = nach })
+		for s = F.meisterStufe(vor) + 1, F.meisterStufe(nach) do
+			local m = F.MEISTER[s]
+			coins += m.c
+			if m.b then p.boxes[m.b] += 1 end
+			table.insert(extras, w0.n .. ": " .. m.n .. "-Lack  (+" .. F.meisterLohn(s) .. ")")
+		end
+	end
+	table.sort(waffen, function(x: any, y: any) return if x.n == y.n then x.i < y.i else x.n > y.n end)
 	local rangNach = F.rangNr(gesamtLevel(p))
 	if rangNach > rangVor then
 		coins += FD.RANG_COINS[rangNach - 1] or 0
@@ -693,7 +727,18 @@ function S.abrechnen(sp: Player, e: any): any
 	schrittePruefen(p)
 	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
 	return { teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
-		kiste = kiste, aufgaben = erledigt, extras = extras, levelVor = levelVor, levelNach = levelNach }
+		kiste = kiste, aufgaben = erledigt, extras = extras, levelVor = levelVor, levelNach = levelNach, lohn = lohn, waffen = waffen }
+end
+
+-- Waffen-Meisterschaft: gespeicherte Abschüsse mit dieser Waffe
+function S.meister(sp: Player, id: string): number
+	local p = staende[sp]
+	return p and p.mw[id] or 0
+end
+-- Lack, den diese Waffe gerade trägt; dazu = Abschüsse aus dem laufenden Match (noch nicht gutgeschrieben)
+function S.lack(sp: Player, id: string, dazu: number?): number
+	local p = staende[sp]
+	return if p then F.lack((p.mw[id] or 0) + (dazu or 0), p.ml[id]) else 0
 end
 
 local AKTION = {}
@@ -715,6 +760,16 @@ function AKTION.waffeNehmen(sp: any, p: any, wi: any)
 	if not W or W.gg or not p.wf[W.id] then return end
 	local a = p.wahl and p.wahl[W.id] or { 0, 0, 0, 0 }
 	p.wp = { wi, a[1], a[2], a[3], a[4], p.wp[6], p.wp[7] }
+end
+
+-- Lack einer Waffe wählen: 0 = Original; nur Stufen, die man mit genau dieser Waffe geschafft hat
+function AKTION.lack(sp: any, p: any, wi: any, stufe: any)
+	local W = type(wi) == "number" and D.WAFFEN[wi]
+	if not W or type(stufe) ~= "number" or not (stufe >= 0 and stufe <= #F.MEISTER) then return end
+	local da = F.meisterStufe(p.mw[W.id] or 0)
+	if stufe > da then return sagen(sp, F.MEISTER[stufe].n .. "-Lack: erst " .. F.MEISTER[stufe].ab .. " Abschüsse mit dieser Waffe.", false) end
+	-- der beste Lack heißt „immer der beste“: So kommt der nächste von selbst auf die Waffe
+	p.ml[W.id] = if stufe == da then nil else stufe
 end
 
 -- Aufsatz kaufen oder anlegen: platzNr 1–4, stufe 0–3 (0 = Standard)
@@ -820,6 +875,20 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	-- seit 20.12. stecken auch Hüte in den Kisten (nur solche, die man noch nicht hat)
 	local function hatHut(i: number): boolean return p.huete[tostring(i)] == true end
 	local inhalt = F.kiste(art, hatSkin(p), nil, hatHut)
+	-- Pech-Schutz: nach F.PECH Kisten ohne Skin oder Hut steckt in dieser sicher einer
+	local sicher = false
+	local teilDrin = false
+	for _, r in inhalt do
+		if r.k == "i" then teilDrin = true end
+	end
+	if not teilDrin and p.pk >= F.PECH then
+		local t = F.sicherTeil(art, hatSkin(p), hatHut)
+		if t then
+			table.insert(inhalt, t)
+			sicher, teilDrin = true, true
+		end
+	end
+	p.pk = if teilDrin then 0 else math.min(F.PECH, p.pk + 1)
 	local zeilen = {}
 	for _, r in inhalt do
 		geben(p, r)
@@ -838,7 +907,7 @@ function AKTION.kiste(sp: any, p: any, art: any)
 		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) else "r", bonus = true })
 	end
 	Netz.holen("Kiste"):FireClient(sp, { art = art, name = T.n, inhalt = zeilen, rest = p.boxes[art], coins = p.coins, preis = F.KISTEN_PREIS[art],
-		glueckVor = vorher, glueck = p.kg, glueckVoll = G.voll, bonus = bonus })
+		glueckVor = vorher, glueck = p.kg, glueckVoll = G.voll, bonus = bonus, sicher = sicher })
 end
 
 -- Tagesgeschenk: einmal am Tag eine Kiste gratis (welche, hängt vom Serientag ab)
