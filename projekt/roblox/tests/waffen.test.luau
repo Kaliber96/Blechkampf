@@ -98,7 +98,7 @@ do
 	local haut, akz, arme = 0, 0, 0
 	for _, t in W.modell:GetChildren() do
 		if t:IsA("BasePart") then
-			if t:GetAttribute("Haut") == 1 and t.Color:ToHex() == "2ec4b6" then haut += 1 end
+			if t:GetAttribute("Haut") == 1 and t.Color:ToHex() == W.gedaempft(M.Color3.fromRGB(46, 196, 182)):ToHex() then haut += 1 end
 			if t.Material == M.Enum.Material.Neon and t.Color:ToHex() == "ff00c8" then akz += 1 end
 			if t.Name == "LArm" or t.Name == "RArm" then arme += 1 end
 		end
@@ -116,7 +116,7 @@ do
 	bilder(0.1)
 	local da = false
 	for _, t in W.modell:GetChildren() do
-		if t:IsA("BasePart") and t:GetAttribute("Haut") == 1 and t.Color:ToHex() == "c81e28" then da = true end
+		if t:IsA("BasePart") and t:GetAttribute("Haut") == 1 and t.Color:ToHex() == W.gedaempft(M.Color3.fromRGB(200, 30, 40)):ToHex() then da = true end
 	end
 	ich.Character = figur
 	zweite:Destroy()

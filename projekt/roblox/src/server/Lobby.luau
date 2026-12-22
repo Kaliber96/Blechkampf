@@ -457,7 +457,7 @@ local function statuen(o: Model)
 		end
 		local spot = kugel(o, "StatueLicht", 1, p3(m.X, 14, m.Z), Color3.fromRGB(255, 244, 220), Enum.Material.Neon)
 		spot.Transparency = 1
-		licht(spot, Color3.fromRGB(255, 240, 210), 24, 1.4)
+		licht(spot, Color3.fromRGB(255, 240, 210), 24, 0.55) -- sanft: helles Blech würde sonst überstrahlen
 	end
 end
 

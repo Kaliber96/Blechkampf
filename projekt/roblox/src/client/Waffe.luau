@@ -252,6 +252,10 @@ local function modellWeg()
 	modellWi = nil
 end
 local GOLD = Color3.fromRGB(255, 194, 58)
+-- Waffe und Arme stehen dicht vor der Kamera im vollen Licht: In echtem Studio überstrahlten helle Farben und glühten wie Neon.
+-- Darum bekommen sie nur einen Teil ihrer Helligkeit (Leuchtteile bleiben, wie sie sind).
+local DAEMPF = 0.62
+function W.gedaempft(f: Color3): Color3 return Color3.new(f.R * DAEMPF, f.G * DAEMPF, f.B * DAEMPF) end
 local HAUT, GELENK = Color3.fromRGB(70, 130, 180), Color3.fromRGB(50, 56, 70)
 -- Arme und Leuchtstreifen in den Farben des eigenen Roboters (Rumpf = Skinfarbe, Brustlicht = Leuchtfarbe)
 local function faerben(c: Model)
@@ -262,7 +266,7 @@ local function faerben(c: Model)
 	local haut = if rumpf and rumpf:IsA("BasePart") then rumpf.Color else HAUT
 	for _, t in m:GetChildren() do
 		if t:IsA("BasePart") and t:GetAttribute("Haut") then
-			t.Color = if t:GetAttribute("Haut") == 2 then haut:Lerp(Color3.new(1, 1, 1), 0.25) else haut
+			t.Color = W.gedaempft(if t:GetAttribute("Haut") == 2 then haut:Lerp(Color3.new(1, 1, 1), 0.25) else haut)
 		end
 	end
 	if licht and licht:IsA("BasePart") then
@@ -308,7 +312,9 @@ function W.setzen(daten: any)
 	WB.arme(waffenArt, m, griff, HAUT, GELENK, GOLD, einfach)
 	table.clear(goldTeile)
 	for _, t in m:GetDescendants() do
-		if t:IsA("BasePart") and t.Material == Enum.Material.Neon and t.Color == GOLD then table.insert(goldTeile, t) end
+		if t:IsA("BasePart") then
+			if t.Material ~= Enum.Material.Neon then t.Color = W.gedaempft(t.Color) elseif t.Color == GOLD then table.insert(goldTeile, t) end
+		end
 	end
 	local mu, au = griff:FindFirstChild("Muendung"), griff:FindFirstChild("Auswurf")
 	mundung = if mu and mu:IsA("Attachment") then mu else nil

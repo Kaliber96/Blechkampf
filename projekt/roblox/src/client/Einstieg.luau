@@ -119,18 +119,29 @@ local zeigt = false
 E.gezeigt = {} :: { string } -- letzte Einblendungen (für die Prüfungen)
 
 local ZU, AUF = UDim2.new(0.5, 0, 0, 30), UDim2.new(0.5, 0, 0, 50) -- unter den Meldungen, über dem Fadenkreuz (auch am Handy)
+local ZU_KAMPF, AUF_KAMPF = UDim2.new(-0.4, 0, 0, 166), UDim2.new(0, 16, 0, 166) -- unter der Aufgaben-Meldung (Lohn.luau)
+local function filmOffen(): boolean
+	if not Gui then return false end
+	return Gui.filmOffen == true or (Gui.lohn ~= nil and Gui.lohn.schau ~= nil and Gui.lohn.schau.Visible == true)
+end
 local function weiter()
 	if zeigt then return end
 	zeigt = true
 	task.spawn(function()
 		while #schlange > 0 do
-			while Gui and Gui.filmOffen do task.wait(0.2) end -- nicht über den Kisten-Film legen
+			while filmOffen() do task.wait(0.2) end -- nicht über Kisten-Film oder Belohnung legen
 			local x = table.remove(schlange, 1) :: { titel: string, unter: string }
 			ruf.titel.Text = x.titel
 			ruf.unter.Text = x.unter
-			ruf.rahmen.Position = ZU
+			-- Im Kampf klein am linken Rand, damit das Fadenkreuz frei bleibt
+			local s = Gui and Gui.stand
+			local kampf = s ~= nil and s.phase ~= "pause" and s.phase ~= "ende"
+			local zu, auf = if kampf then ZU_KAMPF else ZU, if kampf then AUF_KAMPF else AUF
+			ruf.rahmen.AnchorPoint = Vector2.new(if kampf then 0 else 0.5, 0)
+			ruf.rahmen.Size = UDim2.new(if kampf then 0.36 else 0.62, 0, 0, 48)
+			ruf.rahmen.Position = zu
 			ruf.rahmen.Visible = true
-			TweenService:Create(ruf.rahmen, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = AUF }):Play()
+			TweenService:Create(ruf.rahmen, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = auf }):Play()
 			if Gui and Gui.ton then Gui.ton("level", 1.35, 0.4) end
 			task.wait(if #schlange > 0 then 1.8 else 3.2)
 			ruf.rahmen.Visible = false
@@ -182,8 +193,15 @@ end
 function E.start(gui: any)
 	Gui = gui
 	local sg: ScreenGui = neu("ScreenGui", { Name = "Einstieg", ResetOnSpawn = false, DisplayOrder = 20 }, (Players.LocalPlayer :: any):WaitForChild("PlayerGui"))
+	-- Kisten-Film und Belohnung am Matchende haben den ganzen Bildschirm für sich
+	task.spawn(function()
+		while sg.Parent do
+			sg.Enabled = not filmOffen()
+			task.wait(0.1)
+		end
+	end)
 	local r: Frame = neu("Frame", { Name = "SchrittGeschafft", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.08, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = AUF, Size = UDim2.new(0.62, 0, 0, 48) }, sg)
-	neu("UISizeConstraint", { MaxSize = Vector2.new(560, 48), MinSize = Vector2.new(300, 48) }, r)
+	neu("UISizeConstraint", { MaxSize = Vector2.new(560, 48), MinSize = Vector2.new(240, 48) }, r)
 	rund(r, 10)
 	rand(r, GRUEN, 0.2)
 	local a = zeile(r, "", UDim2.fromOffset(12, 5), UDim2.new(1, -24, 0, 22), 18, GELB, 2)

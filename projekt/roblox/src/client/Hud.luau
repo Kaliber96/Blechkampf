@@ -510,6 +510,15 @@ function Hud.chatRichten()
 	Sp.PlayerAdded:Connect(function() zaehlen(0) end)
 	Sp.PlayerRemoving:Connect(function() zaehlen(1) end) -- der Gehende zählt in der Liste noch mit
 	zaehlen(0)
+	-- Das Chatfenster kommt manchmal erst nach unserem Ausschalten und zeigt dann doch seine Begrüßung: noch einmal aus- und einschalten
+	for _, nach in { 3, 10 } do
+		task.delay(nach, function()
+			if Hud.chatAn then return end
+			chatSetzen(true)
+			task.wait()
+			chatSetzen(Hud.chatAn)
+		end)
+	end
 end
 
 return Hud

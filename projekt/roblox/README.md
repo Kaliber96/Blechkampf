@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-1.2)
+# Blechduell für Roblox (Fassung R-1.3)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -66,6 +66,16 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-1.3 (22.12.)
+
+- **Roboter bewegen sich:** Sie laufen auf Beinen mit Knien, neigen sich, ducken, springen und zucken bei Treffern. Das rechnet nur der eigene Rechner (`src/client/Regung.luau`); `Head` und `Rumpf` bleiben fest, die Trefferzonen sind unverändert. Beim Abschuss zerfällt der Roboter in seine eigenen Blechteile (höchstens 36 zugleich). Zombies haben je Art eine eigene Gestalt.
+- **Waffen:** Elf eigene Modelle (`src/shared/WaffenBau.luau`) mit Roboterarmen in der Skinfarbe. Nachladen, Rückstoß und Verschluss sind bewegt (`Haltung.luau`), Hülsen, Einschläge je Material und Explosionen kommen aus Vorräten (`Effekte.luau`). Rundes Zielfernrohr mit sanftem Schwanken – Ducken beruhigt, und die Kugel folgt dem sichtbaren Fadenkreuz (`Zielbild.luau`). Schaden und Feuerrate sind gleich geblieben.
+- **Eigene Welten:** `src/server/Weltding.luau` gibt jeder Karte eigene Dinge, Böden und Wände. Es baut nur Zierde ohne Kollision, höchstens 900, 1.150 oder 780 Zierteile je nach Kartengröße. Alle Karten zusammen haben jetzt 36.824 statt 44.193 Teile. Die festen Körper sind gleich geblieben: `tests/karten.test.luau` vergleicht ihre Prüfsumme (nach gewollten Änderungen dort neu eintragen).
+- **Anzeige:** 3-2-1 beim Start, Karte mit Spielart und Ziel, Ansagen, Rangliste mit Podest am Ende (`Hud.luau`, `Ansage.luau`), eigenes Ladebild (`src/first`). Am Handy lässt sich mit dem Finger auf FEUER auch zielen, dazu gibt es SPRINT und TAFEL. Am Controller öffnet Steuerkreuz links die Tafel. Der Chat erscheint erst, wenn ein zweiter Mensch auf dem Server ist.
+- **Fortschritt sichtbar:** Im Match steht sofort neben dem Fadenkreuz, wie viele XP ein Abschuss bringt; gutgeschrieben wird am Matchende (`Lohn.luau`). Danach zeigt eine Belohnungstafel Posten, Medaille, Level und das nächste Ziel. Arsenal, Skins und Hüte sind drehbare 3D-Bilder (`Buehne.luau`, `Seiten.luau`). Über anderen Spielern stehen Level und Rang (`Rang.luau`).
+- **Kisten:** Vor jeder Kiste stehen die Chancen in Prozent – es sind dieselben Zahlen, mit denen der Server würfelt (`Ziele.luau`). Der Film ist neu (`Kiste.luau`).
+- **Schnelle Prüfungen:** `tests/roboter.sh`, `tests/waffen.sh`, `tests/spielstand.sh` und `tests/werkbank.sh` antworten in Sekunden. `tests/lauf.sh` meldet auch Zeichen, die Roblox nicht darstellen kann.
 
 ## Spielstand, Serie und Bestenliste (seit R-1.2)
 
@@ -170,7 +180,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   - **Bezahlt wird nur mit Coins und Juwelen aus dem Spiel. Es gibt keinen Kauf mit echtem Geld (Robux).**
 - **54 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige)
 - Lobby-Halle zwischen den Matches (eigene Halle fern der Karten, aus Klötzen gebaut): Abstimmen durch Betreten eines Portals, sechs Geräte für die Menü-Reiter, Anzeigetafel; Bots drehen sich weich (AlignOrientation) und rechnen versetzt in vier Scheiben statt alle im selben Bild,
-- Roboter mit vielen Kleinteilen (rund 65 statt 25 Teile: Brustplatte mit Statuslichtern und Lüftung, Arme mit Ellbogen und Handgelenk, Schulterlichter, Gürtel mit Leuchtstreifen und Schnalle, Tornister mit Tanks und Düsen, Visierrahmen, Sockelflansch, Schwebelichter, Zweitantenne); bei mehr als 10 Figuren gleichzeitig lässt `schlicht` die feinsten Teile weg
+- Roboter auf Beinen (seit R-1.3): Knie, Stiefel, Schulterplatten, Hände mit Fingern, dunkles Gesicht mit zwei Leuchtaugen, Brustlampe und Tornister – 63 bis 93 Teile je Roboter, 28 bis 32 je Zombie; bei mehr als 10 Figuren lässt `schlicht` die feinsten Teile weg
 - Karten größer (Faktor 1,8, große Karten 1,6) mit festen Bauten: große Häuser (Satteldach, Giebel, Schornstein, Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe; in Technikwelten Flachdach mit Lüftern, Mast und Leuchtstreifen), kleine Häuser, Rundtürme und Winkelmauern – alle stehen in `m.parts`, Bots und Wegenetz kennen sie
 - Zielen über das Visier: jede Waffe ohne Fernrohr trägt ein Rotpunktvisier (Anhang `Ziel` liegt im Punkt), beim Zielen rückt die Waffe weich vor die Kamera, bis der Punkt genau in der Bildmitte liegt; Zoom je Waffenart, Scharfschützen- und Jagdgewehr mit rundem Fernrohr-Fenster
 - Ich-Sicht: Roboter-Hände und Unterarme (rechte Hand am Griff, linke unter dem Lauf, gelbe Manschetten) halten die Waffe; reine Optik ohne Einfluss auf Treffer – wie sie in Roblox wirklich aussehen, ist nicht geprüft
@@ -205,7 +215,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Zierde auf den Karten (Bodenfugen, Mauerkrone, Eckpfeiler mit Licht, Kistendeckel – nichts davon ist ein Hindernis),
   Effekte (Mündungsblitz mit Licht, Splitter am Einschlag, Leuchtring und Lichtblitz bei einer Zerstörung).
   Blender-Modelle werden benutzt, sobald sie im Ordner `Modelle` liegen (Anleitung oben).
-- **Wandschmuck (seit R-0.9):** Die Wände der Karten tragen Platten, Fugen, Lüfter, Kreuzstreben, Warnstreifen und Leuchtlinien (Technik-Welten: hall, neon, moon, port, zmb) bzw. Sockel, Gesims, Zierband und Wandpfeiler (Stein-Welten). Alles ist Zierde (`CanCollide`/`CanQuery`/`CanTouch` aus, ragt höchstens 0,4 Studs aus der Wand, höchstens 2200 Teile je Karte, `wandSchmuck` in `src/server/Karten.luau`). Gesehen nur in der Nachbildung in Blender, nicht in Roblox Studio.
+- **Wandschmuck (seit R-0.9, neu in R-1.3):** Platten, Fugen, Rohre, Gesims und Leuchtlinien baut `WD.wandseite` in `src/server/Weltding.luau`. Alles ist Zierde ohne Kollision.
 - **Größere Karten und Kulisse (seit R-1.0):** Alle Karten außer dem Raketenfeld sind größer (die 14 normalen und die Atomsiedlung 1,45-mal, die fünf großen 1,3-mal in jede Richtung;
   `Ku.vergroessern` in `src/server/Kulisse.luau` schiebt zusammenhängende Wandgruppen auseinander und füllt die neue Fläche mit gespiegelter Deckung).
   Neue feste Deckung: Kisten, Fässer, Betonsperren und Container (Zahl nach Fläche; Bauteile mit 7. Eintrag im Kartenplan, Form in `Ku.form`).
@@ -255,8 +265,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   (Rahmen nach Seltenheit; „Weiter“ schließt, Tippen überspringt). Im Ablauf-Test mit schnellerer Zeit geprüft (Karten gleich Zahl der Gewinne, „Weiter“, Überspringen);
   wie die Bewegung in Roblox aussieht, ist nicht gesehen. Für den Test lässt sich die Startpause vor dem ersten Match über das Attribut `PauseStart` des Workspace dehnen
   (Standard 8 s) – der Ablauf-Test setzte sie vorher zu knapp und schlug gelegentlich fehl.
-- Musik fehlt ganz. Die Geräusche sind nicht in der Spieldatei: Sie müssen einmal von Hand hochgeladen werden (Anleitung oben), bis dahin Ersatztöne.
-  Schritte, Zombie-Stöhnen und eigene Töne der Kisten-Animation gibt es nicht. Geräusche kommen nicht aus einer Richtung (kein Raumklang).
+- Zombie-Stöhnen fehlt. Die Lautstärken der Töne sind nur gemessen, nicht mit Ohren abgestimmt.
 - Englisch: Namen von Spielern bleiben, wie sie sind; heißt ein Spieler wie ein deutsches Wort aus dem Spiel (z. B. „Rot“), wird sein Name mit übersetzt.
   Fehlermeldungen für Entwickler (Ausgabe-Fenster, `[Blechduell] …`) bleiben deutsch. Weitere Sprachen gibt es nicht.
 - Admin-Menü (mit Absicht nicht übernommen)
