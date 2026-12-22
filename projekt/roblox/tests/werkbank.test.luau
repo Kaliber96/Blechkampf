@@ -763,7 +763,7 @@ do
 	local function inStatue(t: any): boolean
 		local m = t:FindFirstAncestorOfClass("Model")
 		while m do
-			if m.Name == "Statue" then return true end
+			if m.Name == "Statue" or m.Name == "Hologramm" then return true end
 			m = m:FindFirstAncestorOfClass("Model")
 		end
 		return false
@@ -805,12 +805,15 @@ do
 	Lei.setze(3)
 	lauf(5)
 	local s1, g1 = zaehlen(schilder, zuSehen), zaehlen(glieder, zuSehen)
-	local rest = 0
+	local rest, restNamen = 0, {}
 	for _, t in halle:GetDescendants() do
-		if t:IsA("BasePart") and not schrift(t) and not inStatue(t) and t.CanCollide == false and t.CanQuery == false and t.Material ~= M.Enum.Material.Neon and math.max(t.Size.X, t.Size.Y, t.Size.Z) < 3.2 then rest += 1 end
+		if t:IsA("BasePart") and not schrift(t) and not inStatue(t) and t.CanCollide == false and t.CanQuery == false and t.Material ~= M.Enum.Material.Neon and math.max(t.Size.X, t.Size.Y, t.Size.Z) < 3.2 then
+			rest += 1
+			if #restNamen < 4 then table.insert(restNamen, (t.Parent and t.Parent.Name or "?") .. "/" .. t.Name) end
+		end
 	end
 	pruefe("Grafik: Auf „Niedrig“ bleiben alle Teile mit Schrift stehen, kleine Zierde ohne Schrift fällt weg", #schilder > 5 and s1 == #schilder and kleinkram > 10 and rest == 0,
-		"Schilder " .. s1 .. " von " .. #schilder .. ", Zierde " .. kleinkram .. " → " .. rest)
+		"Schilder " .. s1 .. " von " .. #schilder .. ", Zierde " .. kleinkram .. " → " .. rest .. " " .. table.concat(restNamen, ", "))
 	pruefe("Grafik: Auf „Niedrig“ behalten die Statuen Kopf, Arme und Beine", #glieder > 20 and g1 == #glieder, g1 .. " von " .. #glieder .. " Teilen ab 0,5 Studs")
 	Lei.setze(1)
 	Lob.abbauen()

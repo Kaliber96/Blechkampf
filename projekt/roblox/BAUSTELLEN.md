@@ -7,7 +7,7 @@ Die Schwächen stammen aus dem Code (22.12.) – vor dem Bauen kurz nachprüfen.
 |---|---|---|---|---|---|
 | 1 | Erster Eindruck | Ladebild, erste Schritte, 3-2-1 und Karte mit Spielart und Ziel | Noch kein echter Neuling hat zugesehen | Beim ersten Test zuschauen, wo jemand hängen bleibt | R-1.6 |
 | 2 | Grafik | Natürliches Licht mit Wolken, Nachthimmel glüht am Horizont, Metall spiegelt; schlanke Roboter mit Gesten und natürlichem Gang, 53 eigene Skins mit Licht und Bewegung | Einige Hüte bleiben stufig; Trefferzone etwas breiter als das Bild | Hüte runder bauen; Laufen am Bildschirm mit eigenen Augen prüfen | R-1.9 |
-| 3 | Karten | 20 Karten mit eigenen Dingen je Welt, 36.824 Teile zusammen | Große Häuser bleiben massiv | Häuser begehbar machen | R-1.3 |
+| 3 | Karten, Lobby | 20 Karten mit Tribünen, Tafel, Fahnen und Kleinkram je Welt (72.286 Teile zusammen), eingerichtete Lobby mit Kojen | Große Häuser bleiben massiv; Berge im Hintergrund blockig | Hintergrund und Pflanzen natürlicher, Häuser begehbar machen | R-2.0 |
 | 4 | Waffen, Bewegung | 11 eigene Modelle mit Armen, Nachladen, Hülsen, Fernrohr | Stärke von Wackeln und Rauch nur kurz angesehen | Rückmeldung von Kaliber96 abwarten | R-1.3 |
 | 5 | Ton | 59 echte Töne und Musik aus dem Creator Store, Klang je Karte, Schritte, Regler | Lautstärken nur gemessen, nicht mit Ohren abgestimmt | Rückmeldung von Kaliber96 abwarten | R-1.2 |
 | 6 | Anzeige, Bedienung | Menü mit 3D-Bildern, Rangliste mit Podest, Handy: Zielen beim Feuern | Handy und Controller nie auf echtem Gerät geprüft | Test am Handy | R-1.3 |

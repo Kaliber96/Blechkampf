@@ -1,0 +1,304 @@
+--!strict
+-- Leben auf den Karten: Zuschauer hüpfen und jubeln, Fahnen wehen, Lüfter drehen sich, Vögel und Drohnen kreisen.
+-- Der Server stellt die Modelle nur hin (Attribut „Leben“, siehe server/Detail.luau); bewegt werden sie allein auf dem eigenen Rechner.
+-- Kosten: Alle Teile eines Bildes gehen in einem Rutsch (BulkMoveTo), und nur, was nah genug ist und vor der Kamera liegt.
+-- Auf „Mittel“ jedes zweite Bild, auf „Niedrig“ steht alles still.
+local RunService = game:GetService("RunService")
+local S = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Sprache"))
+local Leistung = require(script.Parent.Leistung)
+
+local G = {}
+local PI = math.pi
+G.WEIT = { fan = 130, fahne = 170, dreh = 90, flamme = 130, vogel = 1e9, drohne = 1e9, ring = 140, wirbel = 110, holo = 140 } :: { [string]: number } -- weiter weg steht es still
+G.HOECHSTENS = 240 -- so viele Teile bewegt ein Bild höchstens (nahe Dinge zuerst dran, reihum)
+
+type Ding = { tempo: number, art: string, basis: CFrame, teile: { BasePart }, lage: { CFrame }, ph: number, bahn: { number }?, modell: Model }
+G.dinge = {} :: { Ding }
+G.bewegt = 0 -- Teile im letzten Bild (für die Prüfung)
+local jubelBis = 0
+local jubelStark = 0
+
+-- Die Menge jubelt: nach einem Abschuss kurz, am Ende eines Matches lange
+function G.jubel(sekunden: number, stark: number?)
+	jubelBis = math.max(jubelBis, os.clock() + sekunden)
+	jubelStark = stark or 1
+end
+
+local function aufnehmen(m: Model)
+	local art = m:GetAttribute("Leben")
+	if type(art) ~= "string" then return end
+	local teile: { BasePart } = {}
+	for _, t in m:GetChildren() do
+		if t:IsA("BasePart") then table.insert(teile, t) end
+	end
+	if art == "holo" then teile = { m.PrimaryPart :: BasePart } end -- der Rest ist angeschweißt und kommt mit
+	local erstes = teile[1]
+	if not erstes then return end
+	-- Drehpunkt: bei Zuschauern die Füße, sonst das erste Teil
+	local basis: CFrame = erstes.CFrame
+	if art == "fan" then basis = basis * CFrame.new(0, -erstes.Size.Y * 0.68, 0) end
+	local lage: { CFrame } = {}
+	for i, t in teile do lage[i] = basis:Inverse() * t.CFrame end
+	local bahn: { number }? = nil
+	if art == "vogel" or art == "drohne" then
+		bahn = {}
+		for i, n in { "BahnX", "BahnZ", "BahnR", "BahnS", "BahnY", "BahnT", "BahnW" } do (bahn :: { number })[i] = tonumber(m:GetAttribute(n)) or 1 end
+	end
+	local p = basis.Position
+	table.insert(G.dinge, { tempo = tonumber(m:GetAttribute("Tempo")) or 1, art = art, basis = basis, teile = teile, lage = lage, ph = (p.X * 0.37 + p.Z * 0.61) % (2 * PI), bahn = bahn, modell = m })
+end
+
+-- Wo ein Flieger gerade ist und wohin er schaut
+function G.flug(b: { number }, t: number): CFrame
+	local w = b[7] + t * b[6]
+	local x, z = b[1] + math.cos(w) * b[3], b[2] + math.sin(w) * b[3] * b[4]
+	local vx, vz = -math.sin(w) * b[6], math.cos(w) * b[4] * b[6]
+	local y = b[5] + math.sin(w * 3 + b[7]) * 1.6
+	local ort = Vector3.new(x, y, z)
+	-- in der Kurve legt er sich nach innen
+	return CFrame.lookAt(ort, ort + Vector3.new(vx, 0, vz)) * CFrame.Angles(0, 0, if b[6] > 0 then -0.28 else 0.28)
+end
+
+local BEWEGEN: { [string]: (d: Ding, t: number, cf: { CFrame }) -> () } = {}
+
+function BEWEGEN.fan(d: Ding, t: number, cf: { CFrame })
+	local freude = if os.clock() < jubelBis then jubelStark else 0
+	local p = d.basis.Position
+	-- Die Welle: läuft alle 14 Sekunden einmal um die Mauer
+	local welle = math.max(0, math.cos(math.atan2(p.Z, p.X) - t * 2 * PI / 14)) ^ 14
+	local takt = t * (5.2 + d.ph * 0.25) + d.ph * 3
+	local hoch = math.abs(math.sin(takt)) * (0.14 + freude * 0.75) + welle * 0.9
+	local arme = math.min(1, 0.25 + 0.2 * math.sin(takt * 0.7) + freude + welle)
+	local k = d.basis * CFrame.new(0, hoch, 0) * CFrame.Angles(0, math.sin(takt * 0.31) * 0.25, math.sin(takt * 0.5) * 0.07)
+	for i, teil in d.teile do
+		local l = d.lage[i]
+		if teil.Name == "ArmL" or teil.Name == "ArmR" then
+			-- um die Schulter nach oben schwingen
+			local s = if teil.Name == "ArmL" then 1 else -1
+			local schulter = CFrame.new(l.Position.X * 0.75, l.Position.Y - teil.Size.Y * 0.35, 0)
+			cf[#cf + 1] = k * schulter * CFrame.Angles(0, 0, s * (1.9 - arme * 1.75)) * CFrame.new(0, teil.Size.Y * 0.45, 0)
+		else
+			cf[#cf + 1] = k * l
+		end
+	end
+end
+
+function BEWEGEN.fahne(d: Ding, t: number, cf: { CFrame })
+	-- Jede Bahn hängt an der vorigen: Der Wind läuft vom Mast zur Spitze und wird dabei stärker
+	local c = d.basis * CFrame.new(-0.43, 0, 0)
+	for i = 1, #d.teile do
+		local w = math.sin(t * 3.6 - i * 1.05 + d.ph) * (0.1 + i * 0.07)
+		c = c * CFrame.Angles(0, w, -0.02 * i)
+		cf[#cf + 1] = c * CFrame.new(0.43, 0, 0)
+		c = c * CFrame.new(0.84, 0, 0)
+	end
+end
+
+function BEWEGEN.dreh(d: Ding, t: number, cf: { CFrame })
+	local k = CFrame.new(d.basis.Position) * CFrame.Angles(0, t * 5 + d.ph, 0) * CFrame.new(-d.basis.Position)
+	for i = 1, #d.teile do cf[#cf + 1] = k * (d.basis * d.lage[i]) end
+end
+
+-- Lobby: Lichtringe drehen sich waagrecht, Portal-Wirbel um ihre Nabe, das Hologramm schwebt und dreht sich
+function BEWEGEN.ring(d: Ding, t: number, cf: { CFrame })
+	local k = d.basis * CFrame.new(0, math.sin(t * 0.9 + d.ph) * 0.35, 0) * CFrame.Angles(0, t * d.tempo, 0)
+	for i = 1, #d.teile do cf[#cf + 1] = k * d.lage[i] end
+end
+function BEWEGEN.wirbel(d: Ding, t: number, cf: { CFrame })
+	local k = d.basis * CFrame.Angles(0, 0, -t * d.tempo) -- die Arme ziehen nach innen
+	for i = 1, #d.teile do cf[#cf + 1] = k * d.lage[i] end
+end
+function BEWEGEN.holo(d: Ding, t: number, cf: { CFrame })
+	cf[#cf + 1] = d.basis * CFrame.new(0, math.sin(t * 1.3) * 0.3, 0) * CFrame.Angles(0, t * d.tempo, 0)
+end
+
+function BEWEGEN.flamme(d: Ding, t: number, cf: { CFrame })
+	for i = 1, #d.teile do
+		local n = t * (7 + i) + d.ph + i * 2
+		cf[#cf + 1] = d.basis * d.lage[i] * CFrame.new(0, math.sin(n) * 0.16, 0) * CFrame.Angles(math.sin(n * 0.7) * 0.13, t * 1.4 * (if i % 2 == 0 then -1 else 1), math.cos(n * 0.9) * 0.13)
+	end
+end
+
+function BEWEGEN.vogel(d: Ding, t: number, cf: { CFrame })
+	local k = G.flug(d.bahn :: { number }, t)
+	-- schlagen und zwischendurch gleiten
+	local kraft = math.clamp(math.sin(t * 0.7 + d.ph) * 1.6 + 0.5, 0.06, 1)
+	local w = math.sin(t * 9 + d.ph) * 0.75 * kraft + 0.12
+	for i, teil in d.teile do
+		local s = if teil.Name == "FluegelL" then -1 elseif teil.Name == "FluegelR" then 1 else 0
+		cf[#cf + 1] = if s == 0 then k else k * CFrame.new(s * teil.Size.X * 0.12, teil.Size.Y, 0) * CFrame.Angles(0, 0, s * w) * CFrame.new(s * teil.Size.X * 0.5, 0, 0)
+	end
+end
+
+function BEWEGEN.drohne(d: Ding, t: number, cf: { CFrame })
+	local k = G.flug(d.bahn :: { number }, t * 0.8) * CFrame.new(0, math.sin(t * 2.3 + d.ph) * 0.3, 0)
+	for i, teil in d.teile do
+		cf[#cf + 1] = if teil.Name == "Leib" then k elseif teil.Name == "Licht" then k * CFrame.new(0, -0.3, 0)
+			else k * CFrame.new(0, 0.28, 0) * CFrame.Angles(0, t * (if teil.Name == "FluegelL" then 13 else -13), 0)
+	end
+end
+
+-- ---------- Die großen Tafeln über der Mauer: Spielstand, Uhr und Meldungen ----------
+type Tafel = { kopf: TextLabel, uhr: TextLabel, gross: TextLabel, links: TextLabel, rechts: TextLabel, zeilen: { TextLabel }, meldung: TextLabel }
+local tafeln: { [Instance]: Tafel } = setmetatable({}, { __mode = "k" }) :: any
+local letzterStand: any = nil
+local meldungBis = 0
+G.tafeln = tafeln
+
+local function schild(sg: Instance, x: number, y: number, b: number, h: number, farbe: Color3, wo: Enum.TextXAlignment): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Position, t.Size = UDim2.fromScale(x, y), UDim2.fromScale(b, h)
+	t.Font = Enum.Font.GothamBlack
+	t.TextScaled = true
+	t.TextColor3 = farbe
+	t.TextXAlignment = wo
+	t.Text = ""
+	t.Parent = sg
+	return t
+end
+local function tafelBauen(l: BasePart)
+	local sg = Instance.new("SurfaceGui")
+	sg.Face = Enum.NormalId.Front
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 36
+	sg.LightInfluence = 0
+	sg.Brightness = 1.6
+	local WEISS, GRAU = Color3.fromRGB(240, 244, 252), Color3.fromRGB(150, 162, 190)
+	local L, M, R = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
+	local t: Tafel = { kopf = schild(sg, 0.04, 0.05, 0.6, 0.13, GRAU, L), uhr = schild(sg, 0.66, 0.04, 0.3, 0.16, WEISS, R), gross = schild(sg, 0.06, 0.26, 0.88, 0.5, WEISS, M),
+		links = schild(sg, 0.05, 0.24, 0.4, 0.62, Color3.fromRGB(255, 100, 88), M), rechts = schild(sg, 0.55, 0.24, 0.4, 0.62, Color3.fromRGB(92, 152, 255), M),
+		zeilen = {}, meldung = schild(sg, 0.05, 0.3, 0.9, 0.42, Color3.fromRGB(255, 214, 90), M) }
+	for i = 1, 3 do table.insert(t.zeilen, schild(sg, 0.06, 0.06 + i * 0.22, 0.88, 0.19, WEISS, L)) end
+	sg.Parent = l
+	tafeln[l] = t
+end
+
+-- Zahl hinter dem Namen: je Spielart zählt etwas anderes
+local PUNKTE = { zm = true, bz = true, kl = true, rk = true }
+function G.tafelTexte(s: any): { kopf: string, uhr: string, gross: string, links: string, rechts: string, zeilen: { string } }
+	local r = { kopf = "", uhr = "", gross = "", links = "", rechts = "", zeilen = {} :: { string } }
+	if type(s) ~= "table" or s.phase == "pause" then
+		r.gross = "BLECHDUELL"
+		return r
+	end
+	r.kopf = string.upper(S.t(tostring(s.modusName or "")))
+	local rest = tonumber(s.rest) or 0
+	r.uhr = if s.ohneUhr then S.t("Welle " .. tostring(s.runde)) elseif s.phase == "spiel" then string.format("%d:%02d", rest // 60, rest % 60) else ""
+	local l = if type(s.tafel) == "table" then s.tafel else {}
+	if l[1] and l[1].team ~= nil and type(s.teams) == "table" then
+		r.links, r.rechts = tostring(s.teams[1] or 0), tostring(s.teams[2] or 0)
+	else
+		for i = 1, math.min(3, #l) do
+			local wert = if s.modus == "gg" then l[i].stufe elseif PUNKTE[s.modus] then l[i].punkte else l[i].k
+			r.zeilen[i] = i .. "  " .. tostring(l[i].name) .. "  –  " .. tostring(math.floor(tonumber(wert) or 0))
+		end
+	end
+	return r
+end
+function G.tafelNeu(s: any)
+	letzterStand = s
+	local r = nil
+	local frei = os.clock() >= meldungBis
+	for l, t in tafeln do
+		if l.Parent then
+			r = r or G.tafelTexte(s)
+			t.kopf.Text, t.uhr.Text = r.kopf, r.uhr
+			t.gross.Text, t.links.Text, t.rechts.Text = if frei then r.gross else "", if frei then r.links else "", if frei then r.rechts else ""
+			for i, z in t.zeilen do z.Text = if frei then r.zeilen[i] or "" else "" end
+			if frei then t.meldung.Text = "" end
+		end
+	end
+end
+-- Kurze Meldung groß auf den Tafeln (z. B. ein Kopfschuss)
+function G.tafelMeldung(text: string, sekunden: number)
+	meldungBis = os.clock() + sekunden
+	for l, t in tafeln do
+		if l.Parent then t.meldung.Text = text end
+	end
+	G.tafelNeu(letzterStand)
+end
+
+local ordner: { [string]: Instance? } = {}
+local anzahl: { [string]: number } = {}
+-- Neue Karte oder Lobby? Dann ihre lebenden Dinge einsammeln (die Zierde einer Karte kommt nach und nach an)
+function G.suchen()
+	local neu = false
+	for _, name in { "Karte", "Lobby" } do
+		local o = workspace:FindFirstChild(name)
+		local z = o and o:FindFirstChild(if name == "Karte" then "Zierde" else "Leben")
+		local n = if z then #z:GetChildren() else 0
+		if ordner[name] ~= z or anzahl[name] ~= n then
+			ordner[name], anzahl[name] = z, n
+			neu = true
+		end
+	end
+	if not neu then return end
+	table.clear(G.dinge)
+	for _, z in ordner do
+		for _, k in (z :: Instance):GetChildren() do
+			if k.Name == "Leinwand" and k:IsA("BasePart") and not tafeln[k] then
+				tafelBauen(k)
+				G.tafelNeu(letzterStand)
+			elseif k:IsA("Model") and k:GetAttribute("Leben") then
+				-- Grundstellung merken: Ein schon bewegtes Modell behält die alte
+				local alt = G.alt[k]
+				if alt then table.insert(G.dinge, alt) else
+					aufnehmen(k)
+					local d = G.dinge[#G.dinge]
+					if d and d.modell == k then G.alt[k] = d end
+				end
+			end
+		end
+	end
+end
+G.alt = setmetatable({}, { __mode = "k" }) :: any -- Modell → Ding
+
+local reihe, bild = 1, 0
+local teileListe: { BasePart }, orte: { CFrame } = {}, {}
+function G.schritt(t: number)
+	G.bewegt = 0
+	if Leistung.stufe <= 1 then return end
+	bild += 1
+	if Leistung.stufe == 2 and bild % 2 == 0 then return end
+	local cam = workspace.CurrentCamera
+	local n = #G.dinge
+	if not cam or n == 0 then return end
+	table.clear(teileListe)
+	table.clear(orte)
+	local auge, blick = cam.CFrame.Position, cam.CFrame.LookVector
+	local gesehen = 0
+	while gesehen < n and #teileListe < G.HOECHSTENS do
+		if reihe > n then reihe = 1 end
+		local d = G.dinge[reihe]
+		reihe += 1
+		gesehen += 1
+		local r = (if d.bahn then G.flug(d.bahn, t).Position else d.basis.Position) - auge
+		local weit = r.Magnitude
+		-- nah genug und nicht hinter dem Rücken (ganz Nahes immer)
+		if weit < (G.WEIT[d.art] or 100) and (weit < 12 or r:Dot(blick) > weit * 0.35) and d.teile[1].Parent then
+			for _, teil in d.teile do teileListe[#teileListe + 1] = teil end
+			BEWEGEN[d.art](d, t, orte)
+		end
+	end
+	G.bewegt = #teileListe
+	if G.bewegt > 0 then workspace:BulkMoveTo(teileListe, orte, Enum.BulkMoveMode.FireCFrameChanged) end
+end
+
+function G.start()
+	local wieder = 0
+	RunService.RenderStepped:Connect(function(dt: number)
+		wieder -= dt
+		if wieder <= 0 then
+			wieder = 1.5
+			G.suchen()
+		end
+		if meldungBis > 0 and os.clock() >= meldungBis then -- Meldung vorbei: wieder der Spielstand
+			meldungBis = 0
+			G.tafelNeu(letzterStand)
+		end
+		G.schritt(os.clock())
+	end)
+end
+
+return G

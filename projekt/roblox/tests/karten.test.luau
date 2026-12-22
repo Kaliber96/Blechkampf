@@ -25,6 +25,7 @@ local VORHER: { [string]: { number } } = {
 	["Raketenfeld"] = { 2099, 49, 246, 479142641 },
 }
 local LAMPENMAX = 12
+local DETAILMAX = 2600 -- seit R-2.0: dazu so viele Teile der Details (server/Detail.luau) je Karte; mit ihnen in Studio gemessen: 60 Bilder je Sekunde
 do
 	local koerperAnders, zuViele, lichtZuViel, schatten, leuchtGross, imWeg, ungleich = {}, {}, {}, {}, {}, {}, {}
 	local summeVor, summeNach = 0, 0
@@ -57,9 +58,16 @@ do
 		end
 		return summe(l)
 	end
+	local DT = holen("server/Detail")
+	local detailMeist, detailWo = 0, ""
 	for i = 1, #D.KARTEN + 1 do
+		DT.merken = {}
 		bauen(i)
 		local a = Karten.aktuell
+		local istDetail: { [any]: boolean } = {}
+		for _, t in DT.merken do istDetail[t] = true end
+		if #DT.merken > detailMeist then detailMeist, detailWo = #DT.merken, a.n end
+		DT.merken = nil
 		local alt = VORHER[a.n]
 		local nacht = D.WELTEN[a.th].night == true
 		local teile, lichter, koerper, feste, alle = 0, 0, {}, {}, {}
@@ -68,7 +76,7 @@ do
 				lichter += 1
 				if t.Shadows ~= false then table.insert(schatten, a.n) end
 			elseif t:IsA("BasePart") then
-				teile += 1
+				if not istDetail[t] then teile += 1 end
 				table.insert(alle, t)
 				if t.CanCollide ~= false or t.CanQuery ~= false then
 					local p, x, y, z = box(t)
@@ -110,7 +118,7 @@ do
 		--    alles andere ist flach (höchstens 0,2 Studs hoch) oder hängt über 5,5 Studs
 		gesicht[a.th] = gesicht[a.th] or {}
 		for _, t in Karten.ordner:FindFirstChild("Zierde"):GetDescendants() do
-			if t:IsA("BasePart") and t.Name ~= "Luft" then
+			if t:IsA("BasePart") and t.Name ~= "Luft" and t.Name ~= "Horizontglut" then
 				local p, x, y, z = box(t)
 				-- (Berge prüft der Ablauf-Test genau: Ihr gedrehter Kasten ist hier viel zu groß)
 				local drin = math.abs(p.X) < a.w / 2 and math.abs(p.Z) < a.h / 2
@@ -121,7 +129,8 @@ do
 					gesicht[a.th][t.Name] = true
 					if p.Y + y > 0.2 and p.Y - y < 5.5 then
 						local x0, x1, z0, z1 = p.X - x, p.X + x, p.Z - z, p.Z + z
-						local an = x0 < -a.w / 2 + 1.5 or x1 > a.w / 2 - 1.5 or z0 < -a.h / 2 + 1.5 or z1 > a.h / 2 - 1.5
+						local rand = if istDetail[t] then 2.1 else 1.5 -- Details lehnen am Sockel der Mauer (der ist 0,6 Studs dick)
+						local an = x0 < -a.w / 2 + rand or x1 > a.w / 2 - rand or z0 < -a.h / 2 + rand or z1 > a.h / 2 - rand
 						if not an then
 							for _, b in feste do
 								if x0 > b[1] - 2.2 and x1 < b[2] + 2.2 and z0 > b[5] - 2.2 and z1 < b[6] + 2.2 and p.X > b[1] - 1.5 and p.X < b[2] + 1.5 and p.Z > b[5] - 1.5 and p.Z < b[6] + 1.5 then
@@ -144,7 +153,8 @@ do
 		return if #l == 0 then "keine" else #l .. ": " .. table.concat(l, ", ", 1, math.min(4, #l))
 	end
 	pruefe("Karten: feste Körper (Form, Ort, Maße) auf 19 Karten und dem Raketenfeld genau wie vor dem Umbau", #koerperAnders == 0, "anders: " .. text(koerperAnders))
-	pruefe("Karten: Teile je Karte höchstens +10 %, große Karten nicht mehr als vorher, zusammen weniger", #zuViele == 0 and summeNach < summeVor, "zusammen " .. summeVor .. " → " .. summeNach .. ", zu viele: " .. text(zuViele))
+	pruefe("Karten: Teile je Karte höchstens +10 %, große Karten nicht mehr als vorher, zusammen weniger (ohne Details)", #zuViele == 0 and summeNach < summeVor, "zusammen " .. summeVor .. " → " .. summeNach .. ", zu viele: " .. text(zuViele))
+	pruefe("Karten: Details bringen höchstens " .. DETAILMAX .. " Teile je Karte dazu", detailMeist > 0 and detailMeist <= DETAILMAX, detailMeist .. " (" .. detailWo .. ")")
 	pruefe("Karten: am Tag keine neuen Lichter, nachts höchstens 12 mehr, keins wirft Schatten", #lichtZuViel == 0 and #schatten == 0, "zu viele: " .. text(lichtZuViel))
 	pruefe("Karten: keine freie Leuchtfläche über 3 × 3 Studs", #leuchtGross == 0, text(leuchtGross))
 	pruefe("Karten: Zierde steht nie frei im Weg (liegt an, ist flach oder hängt hoch)", #imWeg == 0, text(imWeg))

@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Bau = require(Shared:WaitForChild("Bau"))
 local D = require(Shared:WaitForChild("Daten"))
+local F = require(Shared:WaitForChild("Fortschritt"))
 local Leistung = require(script.Parent.Leistung)
 local Regung = require(script.Parent.Regung)
 
@@ -99,6 +100,68 @@ local function schritt(g: Gast, dt: number)
 	g.wurzel.CFrame = CFrame.new(ort(g) + Vector3.new(0, hoch, 0)) * CFrame.Angles(0, g.blick, 0)
 end
 
+-- Laufsteg in der Skin-Koje (Podeste „SchauSockel“ aus server/Halle.luau): drei Roboter drehen sich dort langsam und wechseln reihum ihren Skin
+type Schau = { sockel: BasePart, figur: Model, wurzel: BasePart, bis: number, dreh: number, mass: number }
+G.schau = {} :: { Schau }
+G.SCHAUZEIT = 11 -- so lange zeigt ein Podest denselben Skin
+G.SCHAUSKINS = {} :: { number } -- nur seltene mit Muster und Anbauten
+for i, s: any in D.SKINS do
+	local r = F.skinSelten(i - 1)
+	if s.c1 and (r == "e" or r == "l" or s.bp) then table.insert(G.SCHAUSKINS, i - 1) end
+end
+local schauNr = math.random(100)
+local function schauWeg()
+	for _, s in G.schau do s.figur:Destroy() end
+	table.clear(G.schau)
+end
+local function schauNeu(sockel: BasePart, dreh: number, versatz: number): Schau
+	schauNr += 1
+	local nr = G.SCHAUSKINS[1 + (schauNr * 7) % #G.SCHAUSKINS]
+	local s: any = D.SKINS[nr + 1]
+	local gross = if sockel:GetAttribute("Nr") == 2 then 1.35 else 1.15
+	local f = Bau.roboter({ name = "Besucher", farbe = Bau.farbe(s.c1), akzent = Color3.fromRGB(255, 90, 220), arm = Bau.farbe(s.arm or s.c2), skin = nr, mass = gross })
+	local hum = f:FindFirstChildOfClass("Humanoid")
+	if hum then hum:Destroy() end
+	for _, t in f:GetDescendants() do
+		if t:IsA("BasePart") then t.CanCollide, t.CanQuery, t.CanTouch = false, false, false end
+	end
+	local wurzel = f.PrimaryPart :: BasePart
+	wurzel.Anchored = true
+	f:PivotTo(CFrame.new(sockel.Position + Vector3.new(0, 0.08 + 2.3 * gross, 0)) * CFrame.Angles(0, dreh, 0))
+	f.Parent = workspace
+	return { sockel = sockel, figur = f, wurzel = wurzel, bis = os.clock() + G.SCHAUZEIT + versatz, dreh = dreh, mass = gross }
+end
+local function schauBild(dt: number, t: number)
+	for i, s in G.schau do
+		if t >= s.bis then
+			s.figur:Destroy()
+			G.schau[i] = schauNeu(s.sockel, s.dreh, 0)
+			Regung.geste(G.schau[i].figur, if math.random() < 0.5 then "winken" else "tanz")
+		else
+			s.dreh += dt * 0.55
+			s.wurzel.CFrame = CFrame.new(s.sockel.Position + Vector3.new(0, 0.08 + 2.3 * s.mass, 0)) * CFrame.Angles(0, s.dreh, 0)
+		end
+	end
+end
+local function schauPruefen(jetzt: Instance?, an: boolean)
+	if not jetzt or not an then
+		if #G.schau > 0 then schauWeg() end
+		return
+	end
+	if #G.schau > 0 and not G.schau[1].sockel.Parent then schauWeg() end
+	for _, k in jetzt:GetChildren() do -- einer je Durchgang: kein Ruckler
+		if k.Name == "SchauSockel" and k:IsA("BasePart") then
+			local da = false
+			for _, s in G.schau do da = da or s.sockel == k end
+			if not da then
+				local nr = tonumber(k:GetAttribute("Nr")) or 1
+				table.insert(G.schau, schauNeu(k, nr * 2.1, (nr - 1) * G.SCHAUZEIT / 3))
+				return
+			end
+		end
+	end
+end
+
 local pruefAb = 0
 function G.bild(dt: number)
 	local t = os.clock()
@@ -115,6 +178,7 @@ function G.bild(dt: number)
 		-- Die Halle steht auch, wenn im Match ein Untätiger dort wartet: Wer weit weg kämpft, baut und bewegt keine Besucher
 		local cam = workspace.CurrentCamera
 		if not cam or (cam.CFrame.Position - mitte).Magnitude > 300 then soll = 0 end
+		schauPruefen(jetzt, soll > 0)
 		if #G.liste > soll then
 			alleWeg()
 		elseif #G.liste < soll then
@@ -122,6 +186,7 @@ function G.bild(dt: number)
 		end
 	end
 	for _, g in G.liste do schritt(g, dt) end
+	schauBild(dt, t)
 end
 
 function G.start()

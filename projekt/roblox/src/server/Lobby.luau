@@ -4,7 +4,11 @@
 -- Entworfen und in Blender angesehen (Nachbildung der Teile), nicht in Roblox Studio.
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
+local D = require(RS.Shared.Daten)
+local F = require(RS.Shared.Fortschritt)
+local P = require(RS.Shared.PerkDaten)
 local Bestenliste = require(script.Parent.Bestenliste)
+local Halle = require(script.Parent.Halle)
 
 local L = {}
 
@@ -141,23 +145,7 @@ end
 
 local function boden(o: Model)
 	zyl(o, "Boden", 2 * (L.RADIUS + 14), 4, p3(0, -2, 0), STAHL2, Enum.Material.Slate, true)
-	-- Ringe im Boden: größere zuerst, kleinere liegen etwas höher (so bleibt von jedem ein heller Rand sichtbar)
-	local ringeR = { 64, 50, 36, 22 }
-	local ringeF = { CYAN, ORANGE, CYAN, ORANGE }
-	for i, r in ringeR do
-		zyl(o, "BodenRing", 2 * r, 0.12, p3(0, 0.04 + i * 0.03, 0), ringeF[i], Enum.Material.Neon)
-		zyl(o, "BodenFeld", 2 * r - 1.2, 0.12, p3(0, 0.05 + i * 0.03, 0), if i % 2 == 0 then STAHL else STAHL2, Enum.Material.Slate)
-	end
-	-- Speichen und Platten
-	for i = 0, 11 do
-		local w = i * 30 + 15
-		local m = winkelPos(w, 43)
-		teil(o, "Speiche", Vector3.new(0.35, 0.1, 50), CFrame.lookAt(p3(m.X, 0.2, m.Z), p3(0, 0.2, 0)), Color3.fromRGB(70, 90, 110), Enum.Material.Neon)
-	end
-	for i = 0, 23 do
-		local m = winkelPos(i * 15 + 7.5, 57)
-		teil(o, "Platte", Vector3.new(9, 0.1, 9), CFrame.lookAt(p3(m.X, 0.17, m.Z), p3(0, 0.17, 0)), STAHL, Enum.Material.DiamondPlate)
-	end
+	Halle.boden(o, L.MITTE) -- Platten und runde Lichtringe
 end
 
 local function wand(o: Model)
@@ -192,8 +180,7 @@ local function wand(o: Model)
 		s.CanQuery = false
 	end
 	-- Banner an der Wand (Stoff mit Leuchtkante und Zeichen)
-	for i = 0, 11 do
-		local w = i * 30 + 7.5
+	for i, w in { 30, 60, 180, 300, 330, 0 } do -- in der Mitte der Wandstücke, nicht vor den Pfeilern und nicht vor den Kojen
 		local m = winkelPos(w, L.RADIUS - 1.0)
 		local c = if i % 3 == 0 then Color3.fromRGB(150, 40, 70) elseif i % 3 == 1 then Color3.fromRGB(30, 80, 140) else Color3.fromRGB(40, 120, 90)
 		local cf = CFrame.lookAt(p3(m.X, 14.5, m.Z), p3(0, 14.5, 0))
@@ -201,7 +188,7 @@ local function wand(o: Model)
 		local kante = teil(o, "Bannerkante", Vector3.new(6.4, 0.5, 0.5), cf * CFrame.new(0, -7.6, 0), if i % 2 == 0 then CYAN else ORANGE, Enum.Material.Neon)
 		hof(o, kante, 0.4, 0.88)
 		teil(o, "Bannerstange", Vector3.new(7, 0.6, 0.6), cf * CFrame.new(0, 7.8, 0), HELL, Enum.Material.Metal)
-		local zeichen = teil(o, "Zeichen", Vector3.new(2.6, 2.6, 0.2), cf * CFrame.new(0, 1.5, -0.25) * CFrame.Angles(0, 0, PI / 4), Color3.fromRGB(235, 240, 255), Enum.Material.SmoothPlastic)
+		local zeichen = teil(o, "Zeichen", Vector3.new(2.6, 2.6, 0.2), cf * CFrame.new(0, 1.5, -0.25) * CFrame.Angles(0, 0, PI / 4), Color3.fromRGB(168, 176, 196), Enum.Material.SmoothPlastic)
 		zeichen.Name = "Zeichen"
 	end
 end
@@ -242,20 +229,9 @@ local function mitte(o: Model)
 	local r1 = zyl(o, "PodestRing", 24.5, 0.3, p3(0, 1.7, 0), CYAN, Enum.Material.Neon)
 	hof(o, r1, 0.8, 0.85)
 	zyl(o, "PodestFeld", 22.5, 0.3, p3(0, 1.75, 0), STAHL, Enum.Material.DiamondPlate)
-	zyl(o, "Saeule", 4.4, 15, p3(0, 9, 0), HELL, Enum.Material.Metal, true)
-	for i, y in { 3, 8, 13, 16 } do
-		zyl(o, "Saeulenring", 5.6, 0.7, p3(0, y, 0), if i % 2 == 0 then CYAN else ORANGE, Enum.Material.Neon)
-	end
-	zyl(o, "Kappe", 6.5, 0.8, p3(0, 17, 0), STAHL2, Enum.Material.Metal)
-	-- schwebende Ringe und Kern
-	for i, r in { 11, 8.5, 6 } do
-		local ring = zyl(o, "Schwebering", 2 * r, 0.35, p3(0, 20 + i * 2, 0), if i == 2 then ORANGE else CYAN, Enum.Material.Neon)
-		hof(o, ring, 0.7, 0.88)
-		zyl(o, "Schweberinnen", 2 * r - 1.2, 0.4, p3(0, 20 + i * 2, 0), STAHL2, Enum.Material.SmoothPlastic).Transparency = 1
-	end
-	local kern = kugel(o, "Kern", 5, p3(0, 24, 0), CYAN, Enum.Material.Neon)
-	kern.Transparency = 0.3
-	hof(o, kern, 3, 0.85)
+	-- (früher stand hier eine Säule mit Leuchtscheiben; jetzt schwebt hier das Hologramm aus Halle.luau)
+	local kern = kugel(o, "Kern", 1, p3(0, 21, 0), CYAN, Enum.Material.Neon)
+	kern.Transparency = 1
 	licht(kern, CYAN, 70, 1.6)
 	-- Schriftzug über dem Platz, unter den Deckenträgern (Unterkante 36,2) – sonst verdecken sie ihn
 	schild(o, "BLECHDUELL", Vector2.new(42, 9), p3(0, 31.5, 0), Color3.fromRGB(235, 245, 255), 100)
@@ -351,9 +327,8 @@ local function geraet(o: Model, nr: number, grad: number)
 		t.Name = "Taste"
 	end
 	zyl(o, "GeraetKabel", 0.5, 4, pos + Vector3.new(0, 2, 1.6), Color3.fromRGB(20, 22, 30), Enum.Material.Rubber)
-	local leuchte = kugel(o, "GeraetLicht", 0.9, cf.Position + Vector3.new(0, 11, 0), farbe, Enum.Material.Neon)
-	licht(leuchte, farbe, 22, 1.1)
-	schild(o, g.name, Vector2.new(16, 3.4), cf.Position + Vector3.new(0, 13, 0), farbe, 100)
+	local wand = winkelPos(grad, 71)
+	schild(o, g.name, Vector2.new(15, 3.2), p3(wand.X, 19.4, wand.Z), farbe, 130) -- über der Koje, nicht davor
 	-- Eingabeaufforderung (E / Antippen)
 	local pr = Instance.new("ProximityPrompt")
 	pr.ActionText = "Öffnen"
@@ -381,9 +356,9 @@ local function einrichtung(o: Model)
 			leiste.Name = "Bank-Licht"
 		end
 	end
-	-- Pflanzentöpfe am Rand
-	for i = 0, 15 do
-		local m = winkelPos(i * 22.5 + 11.25, 71)
+	-- Pflanzentöpfe am Rand: zwischen den Kojen und im Norden
+	for i, w in { 99, 125, 151, 172.5, 187.5, 209, 235, 261, 40, 52, 66, 294, 308, 320, 12, 348 } do
+		local m = winkelPos(w, 71)
 		zyl(o, "Topf", 4.2, 3, p3(m.X, 1.5, m.Z), Color3.fromRGB(70, 74, 88), Enum.Material.Concrete)
 		zyl(o, "Erde", 3.6, 0.3, p3(m.X, 3.05, m.Z), Color3.fromRGB(60, 44, 34), Enum.Material.Ground)
 		for k = 0, 3 do
@@ -392,8 +367,8 @@ local function einrichtung(o: Model)
 		end
 	end
 	-- Stehlampen
-	for i = 0, 15 do
-		local m = winkelPos(i * 22.5, 66)
+	for i, w in { 99, 125, 151, 180, 209, 235, 261, 36, 58, 74, 286, 302, 324, 15, 345 } do
+		local m = winkelPos(w, 66)
 		zyl(o, "Lampenmast", 0.7, 10, p3(m.X, 5, m.Z), STAHL2, Enum.Material.Metal)
 		zyl(o, "Lampenfuss", 2.2, 0.8, p3(m.X, 0.4, m.Z), STAHL, Enum.Material.Metal)
 		local k = kugel(o, "Lampenkopf", 1.9, p3(m.X, 10.6, m.Z), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
@@ -401,8 +376,8 @@ local function einrichtung(o: Model)
 		if i % 2 == 0 then licht(k, k.Color, 34, 1.15) end -- jede zweite Lampe leuchtet wirklich, etwas heller und weiter
 	end
 	-- Kisten- und Fassstapel nahe der Wand (zwischen den Pflanzen)
-	for i = 0, 5 do
-		local m = winkelPos(i * 60 + 30, 68)
+	for _, w in { 46, 60, 300, 314 } do
+		local m = winkelPos(w, 70)
 		local cf = CFrame.lookAt(p3(m.X, 0, m.Z), p3(0, 0, 0))
 		for k = 0, 2 do
 			local c = teil(o, "Kiste", Vector3.new(3.6, 3.6, 3.6), cf * CFrame.new(k * 3.9 - 3.9, 1.8, 0) * CFrame.Angles(0, k * 0.05, 0), Color3.fromRGB(110, 84, 54), Enum.Material.WoodPlanks, true)
@@ -432,14 +407,16 @@ local function einrichtung(o: Model)
 end
 
 local function statuen(o: Model)
-	local farben = { Color3.fromRGB(200, 60, 60), Color3.fromRGB(60, 120, 220), Color3.fromRGB(196, 132, 30), Color3.fromRGB(150, 70, 220) } -- kein helles Blech, keine weißen Hüte: das überstrahlt im Licht
+	-- Vier legendäre Skins als Denkmäler: Muster, Flügel und Funken legt der eigene Rechner an (client/SkinLeben.luau)
+	local SKINS = { 40, 41, 46, 52 }
 	for i = 1, 4 do
 		local m = winkelPos(({ 72, 108, 252, 288 })[i], 26)
 		zyl(o, "StatuePodest", 9, 2.4, p3(m.X, 1.2, m.Z), STAHL2, Enum.Material.Metal, true)
 		local r = zyl(o, "StatuePodestRing", 9.6, 0.25, p3(m.X, 2.2, m.Z), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
 		hof(o, r, 0.6, 0.88)
 		local ok, f = pcall(function()
-			return Bau.roboter({ name = "Statue", farbe = farben[i], akzent = if i % 2 == 0 then ORANGE else CYAN, hut = ({ 7, 23, 26, 21 })[i], waffe = ({ 2, 5, 6, 9 })[i], mass = 1.6 })
+			local s: any = D.SKINS[SKINS[i] + 1]
+			return Bau.roboter({ name = "Statue", farbe = Bau.farbe(s.c1), arm = Bau.farbe(s.arm or s.c2), skin = SKINS[i], akzent = if i % 2 == 0 then ORANGE else CYAN, waffe = ({ 2, 5, 6, 9 })[i], mass = 1.6 })
 		end)
 		if ok and f then
 			local hum = f:FindFirstChildOfClass("Humanoid")
@@ -456,6 +433,8 @@ local function statuen(o: Model)
 			f.Name = "Statue"
 			f.Parent = o
 		end
+		local selten: any = (P.SELTEN :: any)[F.skinSelten(SKINS[i])] or P.SELTEN.l
+		schild(o, tostring((D.SKINS[SKINS[i] + 1] :: any).n), Vector2.new(7, 1.2), p3(m.X, 12.4, m.Z), Bau.farbe(selten.farbe), 60)
 		local spot = kugel(o, "StatueLicht", 1, p3(m.X, 14, m.Z), Color3.fromRGB(255, 244, 220), Enum.Material.Neon)
 		spot.Transparency = 1
 		licht(spot, Color3.fromRGB(255, 240, 210), 24, 0.55) -- sanft: helles Blech würde sonst überstrahlen
@@ -494,6 +473,7 @@ function L.bauen()
 	stadt(lager)
 	einrichtung(lager)
 	statuen(lager)
+	Halle.bauen(lager, L.MITTE)
 	o.Parent = workspace
 	ordner = o
 	if L.sofort then

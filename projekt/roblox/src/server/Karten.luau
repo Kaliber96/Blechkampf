@@ -5,6 +5,7 @@ local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
 local Ku = require(script.Parent.Kulisse)
 local WD = require(script.Parent.Weltding)
+local DT = require(script.Parent.Detail)
 
 local K = {}
 K.aktuell = nil :: any
@@ -160,6 +161,7 @@ local GLUT_WEIT, GLUT_HOCH, GLUT_ZAHL = 900, 520, 24
 local function horizont(eltern: Instance, glut: { any })
 	local a = Instance.new("Part")
 	a.Name = "Horizontglut"
+	a.Color = Bau.farbe(glut[1])
 	a.Anchored = true
 	a.CanCollide = false
 	a.CanQuery = false
@@ -675,6 +677,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 		end
 	end
 	Ku.zierde(deko, ord, m, th, m.th, akz, bodenfarbe)
+	DT.bauen(deko, m, m.th, th.night == true, akz, Ku.zufallFuer(m.n, 9001), WD.TEAM)
 	-- Lampen, damit Nachtkarten spielbar hell sind
 	-- Nur bei Nacht nötig (am Tag reicht das Sonnenlicht) und weit gesetzt: jede Lampe kostet Rechenzeit auf jedem Teil in ihrer Reichweite
 	local nx, nz = math.max(2, math.floor(W / 80)), math.max(2, math.floor(H / 80))

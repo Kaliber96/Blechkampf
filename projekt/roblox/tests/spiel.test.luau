@@ -34,10 +34,10 @@ sh.Parent = RS
 for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "WaffenBau", "SkinBild", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
+for _, n in { "Weltding", "Kulisse", "Detail", "Halle", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Leben", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -155,6 +155,31 @@ M.lauf(3)
 local neueLobbyFigur = ich.Character
 local neuHum = neueLobbyFigur and neueLobbyFigur:FindFirstChildOfClass("Humanoid")
 pruefe("Lobby: nach „Reset“ steht eine neue, lebende Figur in der Halle", neueLobbyFigur ~= nil and neueLobbyFigur ~= alteLobbyFigur and neuHum ~= nil and neuHum.Health > 0 and LobbyM.hat(ich))
+do -- Sicht: in der Halle von außen (man sieht den eigenen Roboter), Mauszeiger sichtbar
+	M.lauf(0.6)
+	local cam = workspace.CurrentCamera
+	pruefe("Lobby: Kamera hinter dem eigenen Roboter, Mausrad 6 bis 20 Studs, Mauszeiger sichtbar",
+		ich.CameraMode == M.Enum.CameraMode.Classic and ich.CameraMinZoomDistance == 6 and ich.CameraMaxZoomDistance == 20 and game:GetService("UserInputService").MouseIconEnabled == true,
+		string.format("%s %s–%s", tostring(ich.CameraMode), tostring(ich.CameraMinZoomDistance), tostring(ich.CameraMaxZoomDistance)))
+	-- Halle: eingerichtet, aber nichts davon steht im Weg oder fängt Klicks ab
+	local halle = workspace:FindFirstChild("Lobby")
+	local n, fest, statuen, podeste, leben, frei = 0, 0, 0, 0, halle and halle:FindFirstChild("Leben"), true
+	for _, t in (halle and halle:GetDescendants() or {}) do
+		n += 1
+		if t.Name == "SchauSockel" then podeste += 1 end
+		if t.Name == "Statue" and t:GetAttribute("Skin") then statuen += 1 end
+		if t:IsA("BasePart") and t.CanCollide ~= false and t.Name ~= "Boden" then -- (die Nachbildung kennt den Vorgabewert nicht: nil heißt fest)
+			fest += 1
+			-- zwischen Geräten (56) und Bänken (38) sowie zwischen Podest und Statuen muss man rundum laufen können
+			local d = M.Vector3.new(t.Position.X - LobbyM.MITTE.X, 0, t.Position.Z - LobbyM.MITTE.Z).Magnitude
+			local oben = t.Position.Y - LobbyM.MITTE.Y + t.Size.Y / 2
+			if d > 41 and d < 49 and oben > 1.5 and math.max(t.Size.X, t.Size.Z) < 30 then frei = false end
+		end
+	end
+	pruefe("Lobby: eingerichtet (Kojen, 3 Schau-Podeste, 4 Denkmäler mit Skin, bewegte Teile), höchstens 5.600 Dinge, Rundweg frei",
+		n > 3500 and n <= 5600 and podeste == 3 and statuen == 4 and leben ~= nil and #leben:GetChildren() >= 9 and frei,
+		string.format("%d Dinge, %d fest, %d Podeste, %d Denkmäler, %d bewegt, frei %s", n, fest, podeste, statuen, leben and #leben:GetChildren() or 0, tostring(frei)))
+end
 pruefe("Lobby: kein Fadenkreuz, solange man dort nicht schießen kann", geladen["client/Gui"].kreuz.Visible == false)
 fehlerZeigen("Lobby")
 
@@ -3177,7 +3202,8 @@ local function gefuehl(k: any)
 			local fliegt = 0
 			for _, w in Regung.vorrat do if not w.frei then fliegt += 1 end end
 			pruefe("Regung im Ablauf: Gegner ist angemeldet und bewegt sich, beim Abschuss zerfällt er in eigene Teile statt in lose Brocken", an and gerechnet > 5 and motor ~= nil and motor.Transform ~= nil and fliegt >= 4 and brocken == brockenVor,
-				string.format("%d Figuren-Bilder in 0,6 s, %d Teile fliegen (Vorrat vorher %d), Brocken %d → %d", gerechnet, fliegt, wrackVor, brockenVor, brocken))
+				string.format("%d Figuren-Bilder in 0,6 s, %d Teile fliegen (Vorrat vorher %d), Brocken %d → %d, angemeldet %s, Hals %s, gedreht %s", gerechnet, fliegt, wrackVor, brockenVor, brocken,
+					tostring(an), tostring(motor ~= nil), tostring(motor ~= nil and motor.Transform ~= nil)))
 			z.hp = 1e6
 		end
 		-- Treffer des Spielers mitschreiben: lag der Treffpunkt unter Kopfhöhe (Mitte + 0,7), und hat der Server ihn trotzdem als Kopfschuss gezählt?
@@ -3661,6 +3687,9 @@ for _ = 1, 20 do
 	local k = Kampf.von(ich)
 	pruefe("Match läuft (" .. tostring(echt) .. "), Spieler hat einen Roboter", standLetzt.phase == "spiel" and k ~= nil and ich.Character ~= nil, #Kampf.liste .. " Kämpfer")
 	pruefe("Lobby: mit Matchstart abgebaut (Halle weg, Spieler nicht mehr dort)", not LobbyM.da() and not LobbyM.hat(ich) and not LobbyM.hat(zweiter))
+	M.lauf(0.3)
+	pruefe("Match: wieder Sicht aus den Augen (Kamera sitzt im Kopf, Mausrad ohne Wirkung)",
+		ich.CameraMode == M.Enum.CameraMode.LockFirstPerson and ich.CameraMinZoomDistance == 0.5 and ich.CameraMaxZoomDistance == 0.5, tostring(ich.CameraMode))
 	-- Dauerfeuer, zwischendurch Zielen, Sprinten, Nachladen, Tafel, Zombie-Laden
 	taste(true, M.Enum.UserInputType.MouseButton1)
 	local t0, xpVor, matchesVor = M.jetzt(), p.xp, p.st.matches

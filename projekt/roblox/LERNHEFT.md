@@ -9,7 +9,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - Roter Lauf, auch nur einmal: sofort mit seinem Startwert wiederholen (`SAAT=<Wert> sh tests/spiel.sh`). „Eigenheit der Nachbildung“ war bisher immer ein echter Fehler.
 - Ein Startwert spielt nur denselben Lauf ab, solange die Prüfungen gleich sind. Nach jeder Änderung am Test neue Startwerte jagen (`tests/jagd.sh`).
 - Nach jeder Jagd alle 8 Protokolle lesen: rote Zeilen, „Warnungen des Spiels“ und die Orte der Hänger. Derselbe Ort zweimal ist ein echter Fehler: mit `FEST_SPUR=1` nachstellen und von jedem Ort der Spur aus starten.
-- Strenge Prüfung und Lauf mit `&&` verketten, auch in Kopien. Höchstens 4 Läufe gleichzeitig (4 Rechenkerne).
+- Strenge Prüfung und Lauf mit `&&` verketten und den Rückgabewert lesen, nicht nur nach ✗ suchen (ein Absturz zeigt keins). Höchstens halb so viele Läufe gleichzeitig wie Rechenkerne.
 - Während die Läufe rechnen, die nächste Runde als Skript mit genauen Ersetzungen vorbereiten (jede muss genau einmal treffen, nie nach Zeilennummer) – nicht im Arbeitsordner.
 - Prüfer ohne Begründung lesen lassen, aufgeteilt nach Blickwinkeln, und jeden Fund von einem Gegenprüfer widerlegen lassen. Das fand Fehler, die alle eigenen Tests übersahen.
 - Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
@@ -34,7 +34,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 
 ## Rückmeldung von Kaliber96
 
-- 16.12. „Charaktere zu wenig detailreich, Menü, HUD und Fenster schöner.“ 20.12. „Es ruckelt.“ und „Kisten und Fortschritt viel cooler.“ – umgesetzt, ob es gefällt, ist offen.
+- 16.12. „Charaktere zu wenig detailreich, Menü, HUD und Fenster schöner.“ 20.12. „Es ruckelt.“ und „Kisten und Fortschritt viel cooler.“ – umgesetzt, ob es gefällt, ist offen. 22.12. „Animationen sind ganz wichtig“, Lauf flüssig und natürlich, mehr Details auf jeder Karte und in der Lobby, besseres Schießen.
 - 22.12. Alle Felder für Antworten leer gelassen. Das heißt laut Auftrag: Er sieht Klötze und hört Ersatztöne – die zuerst gut machen. Am wichtigsten: Leuchten, große Karten, detailreiche Roboter, schöne Menüs, coole Kisten, kein Ruckeln.
 - 22.12. Fragte, wie er den Fortschritt sehen kann: nach jeder Runde die neue `Blechduell-Roblox.rbxlx` hochladen und sagen, was darin neu ist.
 - 35 Fragen auf einmal waren zu viel (keine beantwortet): `ANSEHEN.md` kurz halten.

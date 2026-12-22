@@ -100,9 +100,26 @@ function L.bild(_dt: number)
 	end
 end
 
+-- Die Denkmäler der Lobby tragen ihren Skin ebenso (sie kommen nach und nach in die Halle)
+local function halle(l: Instance)
+	if l.Name ~= "Lobby" then return end
+	for _, m in l:GetChildren() do
+		if m.Name == "Statue" then gekommen(m) end
+	end
+	l.ChildAdded:Connect(function(m: Instance)
+		if m.Name == "Statue" then gekommen(m) end
+	end)
+end
+
 function L.start()
-	for _, m in workspace:GetChildren() do gekommen(m) end
-	workspace.ChildAdded:Connect(gekommen)
+	for _, m in workspace:GetChildren() do
+		gekommen(m)
+		halle(m)
+	end
+	workspace.ChildAdded:Connect(function(m: Instance)
+		gekommen(m)
+		halle(m)
+	end)
 	RunService.PreSimulation:Connect(L.bild)
 end
 

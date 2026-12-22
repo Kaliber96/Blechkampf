@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-1.9)
+# Blechduell für Roblox (Fassung R-2.0)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -12,7 +12,7 @@ Spieler, Speichern im veröffentlichten Spiel. Meldungen aus dem Fenster „Ausg
 1. **Roblox Studio** installieren (kostenlos, create.roblox.com) und mit deinem Roblox-Konto anmelden.
 2. Die Datei **`Blechduell-Roblox.rbxlx`** aus diesem Ordner herunterladen und in Roblox Studio öffnen
    (Datei → Aus Datei öffnen).
-3. Oben auf **Spielen** (Play) drücken. Du landest in der **Lobby** (einer großen Halle): Lauf auf eines der drei Portale, um für Spielart und Karte zu stimmen – kurz nach der ersten Stimme startet das Match. An den sechs Geräten (Taste E) öffnest du Arsenal, Skins, Kisten, Aufgaben, Blech-Pass und Profil.
+3. Oben auf **Spielen** (Play) drücken. Du landest in der **Lobby** (einer großen Halle) und siehst deinen Roboter von hinten: Lauf auf eines der drei Portale, um für Spielart und Karte zu stimmen – kurz nach der ersten Stimme startet das Match. An den sechs Geräten (Taste E) öffnest du Arsenal, Skins, Kisten, Aufgaben, Blech-Pass und Profil.
 4. Unten das Fenster **Ausgabe** (Ansicht → Ausgabe) offen lassen. Dort steht „[Blechduell] Server gestartet“.
    Rote Zeilen sind Fehler – bitte kopieren und schicken.
 
@@ -66,6 +66,14 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.0 (22.12.)
+
+- **Mehr Details auf allen 20 Karten und im Raketenfeld** (`src/server/Detail.luau`): Tribünen mit Zuschauern hinter den Mauern, Anzeigetafel mit Zeit und Punkten, Fahnen, Lüfter, Feuerschalen, Laternen, Kabel, Schilder, Pflanzen und Kleinkram je Welt; am Himmel Vögel oder Drohnen. Alles ist Zierde: keine Kollision, kein Schuss bleibt hängen.
+- **Es bewegt sich:** Zuschauer jubeln bei einem Abschuss, Fahnen wehen, Lüfter drehen (`src/client/Leben.luau`, rechnet nur der eigene Rechner). „Mittel“ bewegt jedes zweite Bild, auf „Niedrig“ steht alles still, Zuschauer und Flieger fehlen dort ganz.
+- **Neue Lobby** (`src/server/Halle.luau`): hinter jedem der sechs Geräte eine eingerichtete Koje (Waffenwand, Laufsteg mit seltenen Skins, Kistenlager, Aufgabenbrett, Pass-Treppe, Trophäen), dazu Werkstatt, Ölbar, Spielautomaten, Lichterketten, drehende Portal-Wirbel und ein großer Hologramm-Roboter. Vier Denkmäler tragen legendäre Skins.
+- **In der Lobby siehst du deinen Roboter von hinten** (Mausrad: 6 bis 20 Studs), im Match schaust du wie bisher durch seine Augen (`sichtSetzen` in `Main.client.luau`).
+- In echtem Studio gemessen (GeForce RTX 3060): Lobby 60 Bilder pro Sekunde bei 5.070 Dingen (vorher 2.294), Neonkreuzung und Raketenkrieg 60.
 
 ## Neu in R-1.9 (22.12.)
 
@@ -124,7 +132,7 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
 - **Anzeige:** 3-2-1 beim Start, Karte mit Spielart und Ziel, Ansagen, Rangliste mit Podest am Ende (`Hud.luau`, `Ansage.luau`), eigenes Ladebild (`src/first`). Am Handy lässt sich mit dem Finger auf FEUER auch zielen, dazu gibt es SPRINT und TAFEL. Am Controller öffnet Steuerkreuz links die Tafel. Der Chat erscheint erst, wenn ein zweiter Mensch auf dem Server ist.
 - **Fortschritt sichtbar:** Im Match steht sofort neben dem Fadenkreuz, wie viele XP ein Abschuss bringt; gutgeschrieben wird am Matchende (`Lohn.luau`). Danach zeigt eine Belohnungstafel Posten, Medaille, Level und das nächste Ziel. Arsenal, Skins und Hüte sind drehbare 3D-Bilder (`Buehne.luau`, `Seiten.luau`). Über anderen Spielern stehen Level und Rang (`Rang.luau`).
 - **Kisten:** Vor jeder Kiste stehen die Chancen in Prozent – es sind dieselben Zahlen, mit denen der Server würfelt (`Ziele.luau`). Der Film ist neu (`Kiste.luau`).
-- **Schnelle Prüfungen:** `tests/roboter.sh`, `tests/waffen.sh`, `tests/spielstand.sh` und `tests/werkbank.sh` antworten in Sekunden. `tests/lauf.sh` meldet auch Zeichen, die Roblox nicht darstellen kann.
+- **Schnelle Prüfungen:** `tests/roboter.sh`, `tests/waffen.sh`, `tests/details.sh` (Karten-Details und Leben), `tests/spielstand.sh` und `tests/werkbank.sh` antworten in Sekunden. `tests/lauf.sh` meldet auch Zeichen, die Roblox nicht darstellen kann.
 
 ## Spielstand, Serie und Bestenliste (seit R-1.2)
 

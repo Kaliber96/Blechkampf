@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 484 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 486 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -493,6 +493,7 @@ M.EN = {
 	["KISTEN"] = "CRATES",
 	["KOPFGELD +2"] = "BOUNTY +2",
 	["KOPFSCHUSS – "] = "HEADSHOT – ",
+	["KOPFSCHUSS!"] = "HEADSHOT!",
 	["Kaktus"] = "Cactus",
 	["Kampfpanzer"] = "Battle armor",
 	["Kanonenkugel"] = "Cannonball",
@@ -1072,6 +1073,7 @@ M.EN = {
 	["weitere"] = "more",
 	["Ändern"] = "Change",
 	["Änderungen gelten ab deinem nächsten Leben."] = "Changes apply from your next life.",
+	["ÖLBAR"] = "OIL BAR",
 	["Öffne eine Kiste"] = "Open a crate",
 	["Öffnen"] = "Open",
 	["×2 WERT"] = "×2 VALUE",

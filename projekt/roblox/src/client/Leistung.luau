@@ -22,11 +22,11 @@ local function istZier(t: Instance): boolean
 	return t:IsA("BasePart") and not t.CanCollide and not t.CanQuery
 end
 
--- Die Statuen der Lobby sind Roboter aus festen Teilen: Auch sie behalten Kopf, Arme und Beine
+-- Die Statuen der Lobby (und das Hologramm in der Mitte) sind Roboter: Auch sie behalten Kopf, Arme und Beine
 local function statue(t: Instance): boolean
 	local m = t:FindFirstAncestorOfClass("Model")
 	while m do
-		if m.Name == "Statue" then return true end
+		if m.Name == "Statue" or m.Name == "Hologramm" then return true end
 		m = m:FindFirstAncestorOfClass("Model")
 	end
 	return false
@@ -43,10 +43,12 @@ end
 local function ueberfluessig(t: BasePart): boolean
 	if L.stufe >= 3 then return false end
 	if t.Name == "Lichthof" or t.Name == "PortalStrahl" then return true end -- große, fast durchsichtige Flächen kosten am Handy am meisten
-	if L.stufe >= 2 then return false end
+	local g = t.Size
+	local eltern = t.Parent
+	if L.stufe <= 1 and eltern and (eltern.Name == "Zuschauer" or eltern.Name == "Flieger") then return true end -- sonst schwebten nur ihre Augen herum
+	if L.stufe >= 2 then return t.Name == "Detail" and math.max(g.X, g.Y, g.Z) < 0.75 end -- winzige Einzelheiten der Karten-Details (Schrauben, Lämpchen, Griffe) sieht am Handy niemand
 	if t.Name == "SkinTeil" then return false end -- davon gibt es auf „Niedrig“ nur sechs je Roboter, die sollen auch zu sehen sein
 	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
-	local g = t.Size
 	return math.max(g.X, g.Y, g.Z) < (if t.Anchored and not statue(t) then KLEIN else WINZIG)
 end
 
@@ -66,7 +68,7 @@ local verdeckt: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: 
 local function pruefen(t: Instance)
 	if L.stufe >= 3 then return end
 	if t:IsA("ParticleEmitter") then
-		if t.Name == "Treiben" then t.Enabled = false end
+		if t.Name == "Treiben" or t.Name == "Dampf" then t.Enabled = false end
 		return
 	end
 	if istZier(t) and ueberfluessig(t :: BasePart) then
@@ -118,7 +120,7 @@ local function setzen(stufe: number)
 			for _, name in { "Karte", "Lobby" } do
 				local o = workspace:FindFirstChild(name)
 				for _, t in if o then o:GetDescendants() else {} do
-					if t.Name == "Treiben" and t:IsA("ParticleEmitter") then t.Enabled = true end
+					if (t.Name == "Treiben" or t.Name == "Dampf") and t:IsA("ParticleEmitter") then t.Enabled = true end
 				end
 			end
 		end
@@ -160,7 +162,7 @@ function L.start()
 	workspace.DescendantAdded:Connect(function(t: Instance)
 		if L.stufe >= 3 then return end
 		-- Auf „Mittel“ (Standard am Handy) geht es nur um Lichthöfe und Luft-Partikel: alles andere gar nicht erst nachschlagen
-		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "PortalStrahl" and t.Name ~= "Treiben" then return end
+		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "PortalStrahl" and t.Name ~= "Treiben" and t.Name ~= "Dampf" and t.Name ~= "Detail" then return end
 		if (t:IsA("BasePart") or t:IsA("ParticleEmitter")) and imRevier(t) then pruefen(t) end
 	end)
 	-- Aufräumen in kleinen Happen (höchstens 150 Teile je Bild), damit das Entfernen selbst nicht ruckelt

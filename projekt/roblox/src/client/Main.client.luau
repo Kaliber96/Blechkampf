@@ -22,6 +22,7 @@ local Regung = require(script.Parent.Regung)
 local Aufsatz = require(script.Parent.Aufsatz)
 local Besucher = require(script.Parent.Besucher)
 local SkinLeben = require(script.Parent.SkinLeben)
+local Leben = require(script.Parent.Leben)
 local Zuschauen = require(script.Parent.Zuschauen)
 local Boss = require(script.Parent.Boss)
 
@@ -79,6 +80,7 @@ Einstieg.start(Gui)
 Ton.start()
 Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
+Leben.start() -- Zuschauer, Fahnen, Vögel
 SkinLeben.start() -- Skins: Muster, Flügel, Umlaufbahnen, Funken und Licht (SkinBild.luau)
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
 Boss.start()
@@ -91,6 +93,33 @@ pcall(function()
 		if type(r) == "string" then Gui.menu(true, r) end
 	end)
 end)
+
+-- Sicht: In der Lobby sieht man den eigenen Roboter von hinten (Mausrad: näher und weiter weg), im Match schaut man durch seine Augen.
+local HALLE = Vector3.new(4000, 0, 0) -- Mitte der Lobby (wie L.MITTE in Lobby.luau)
+local SICHT_HALLE = 68
+local vonAussen: boolean? = nil
+local function sichtSetzen(aussen: boolean, wurzel: BasePart?)
+	if aussen == vonAussen then return end
+	vonAussen = aussen
+	if aussen then
+		spieler.CameraMaxZoomDistance = 20
+		spieler.CameraMinZoomDistance = 12 -- einmal hinausziehen …
+		spieler.CameraMode = Enum.CameraMode.Classic
+		task.delay(0.4, function()
+			if vonAussen then spieler.CameraMinZoomDistance = 6 end -- … danach darf man näher heran
+		end)
+		local cam = workspace.CurrentCamera
+		if cam and wurzel then
+			local blick = wurzel.CFrame.LookVector
+			local kopf = wurzel.Position + Vector3.new(0, 2, 0)
+			cam.CFrame = CFrame.lookAt(kopf - blick * 12 + Vector3.new(0, 3.5, 0), kopf)
+		end
+	else
+		spieler.CameraMinZoomDistance = 0.5
+		spieler.CameraMaxZoomDistance = 0.5
+		spieler.CameraMode = Enum.CameraMode.LockFirstPerson
+	end
+end
 
 local function imSpiel(): boolean
 	return not Gui.menuOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel" and not Gui.stand.untaetig
@@ -119,6 +148,8 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	end
 	Gui.standNeu(s)
 	Ansage.stand(vor, s)
+	Leben.tafelNeu(s)
+	if type(s) == "table" and s.phase == "ende" and vor and vor.phase == "spiel" then Leben.jubel(8, 1.2) end
 	if not spieler:GetAttribute("Bereit") then spieler:SetAttribute("Bereit", true) end -- das Ladebild (src/first) darf gehen
 end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
@@ -190,6 +221,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.truemmer(e.pos, e.of, Regung.zerfall(e))
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
+		if e.kopf and not e.zombie and type(e.taeter) == "string" then Leben.tafelMeldung(e.taeter .. "\nKOPFSCHUSS!", 2.5) end
 		Gui.abschuss(e, if ichOpfer and not e.zombie then -1 elseif ichTaeter then 1 else 0)
 		if ichOpfer and not e.zombie then Ansage.gestorben() elseif ichTaeter and not e.zombie then Ansage.abschuss() end
 		if ichOpfer and not e.zombie then
@@ -203,6 +235,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if ichTaeter and not ichOpfer then
 			Waffe.abschussRuck(e.kopf == true)
 			Zielbild.treffer(e.kopf == true, true)
+			Leben.jubel(if e.kopf then 2.6 else 1.8, if e.kopf then 1.25 else 1)
 			local serie = tonumber(e.serie) or 0
 			-- Im Blitz gehen Kopfgeld und Serie vor: Dann bleibt die Rache für den nächsten Abschuss desselben Gegners aufgehoben
 			local andereMeldung = e.modus == "bz" and (e.kopfgeld or serie == 3 or serie == 5 or serie == 8 or serie == 12)
@@ -538,6 +571,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			cam.CameraSubject = hum
 		end
 		local w = Waffe.w
+		if wurzel0 then sichtSetzen((wurzel0.Position - HALLE).Magnitude < 400, wurzel0) end
 		local fernrohr = false
 		if w then
 			local art = D.WAFFEN[Waffe.wi]
@@ -589,12 +623,12 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		if not w then
 			-- keine Waffe (Lobby): Anzeige weg, Sichtfeld zurück auf Normal
 			Gui.keineWaffe()
-			cam.FieldOfView += (SICHT - cam.FieldOfView) * math.min(1, dt * 10)
+			cam.FieldOfView += ((if vonAussen then SICHT_HALLE else SICHT) - cam.FieldOfView) * math.min(1, dt * 10)
 		end
 		-- Fadenkreuz nur, wenn man auch schießen kann (nicht in der Lobby, nicht im Menü)
 		Gui.zielen(Waffe.adsT, fernrohr and aktiv, aktiv and w ~= nil)
 		Gui.leben(hum.Health, hum.MaxHealth)
-		UIS.MouseIconEnabled = Gui.menuOffen
+		UIS.MouseIconEnabled = Gui.menuOffen or vonAussen == true
 		blickBasis = cam.CFrame
 		-- Durchs Fernrohr: sanftes Schwanken, damit das Bild nicht wie festgeschraubt wirkt (Ducken beruhigt)
 		if fernrohr then
