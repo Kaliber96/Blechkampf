@@ -12,6 +12,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local Gui = require(script.Parent.Gui)
 local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
+local Zielbild = require(script.Parent.Zielbild)
 local Leistung = require(script.Parent.Leistung)
 
 local spieler = Players.LocalPlayer
@@ -121,9 +122,7 @@ local einschlagAb = 0 -- frühestens dann klingt der nächste Einschlag in der N
 local totBlick: { ort: Vector3, taeter: Vector3, bis: number }? = nil
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
-		for _, ende in e.nach do
-			Waffe.spur(e.von, ende, Color3.fromRGB(255, 150, 110))
-		end
+		Waffe.fremderSchuss(e.von, e.nach, tonumber(e.wi), e.sil == true or e.sil == 1)
 		local cam = workspace.CurrentCamera
 		if cam and not e.sil then
 			local nah = math.clamp(1 - (cam.CFrame.Position - e.von).Magnitude / 140, 0, 1)
@@ -160,6 +159,8 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			Waffe.ton("zombie_tot", 1, 0.3)
 		end
 		if ichTaeter and not ichOpfer then
+			Waffe.abschussRuck(e.kopf == true)
+			Zielbild.treffer(e.kopf == true, true)
 			local serie = tonumber(e.serie) or 0
 			-- Im Blitz gehen Kopfgeld und Serie vor: Dann bleibt die Rache für den nächsten Abschuss desselben Gegners aufgehoben
 			local andereMeldung = e.modus == "bz" and (e.kopfgeld or serie == 3 or serie == 5 or serie == 8 or serie == 12)
@@ -201,6 +202,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		letzterTreffer = jetztT
 		Gui.treffer(e, dicht)
 		if not dicht then
+			Zielbild.treffer(kopf, e.tot == true)
 			if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
 			Waffe.ton(if e.kopf then "kopftreffer" else "treffer", 1, 0.45)
 		end
@@ -470,13 +472,15 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			if art then
 				if art.m == "sniper" then zoom = 22 elseif art.m == "jagd" then zoom = 30 elseif art.m == "lmg" or art.m == "ak" or art.m == "m4" then zoom = 52 elseif art.m == "pistol" or art.m == "deagle" or art.m == "shotgun" then zoom = 60 end
 			end
-			local ziel = SICHT + (zoom - SICHT) * Waffe.adsT
+			local ziel = SICHT + Waffe.sichtPlus + (zoom - SICHT - Waffe.sichtPlus) * Waffe.adsT -- Sprint und Rutschen: etwas weiter
 			cam.FieldOfView += (ziel - cam.FieldOfView) * math.min(1, dt * 14)
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()
 			local rutscht = jetzt < rutschBis
 			local geduckt = ducken and aktiv
 			Waffe.duckt = geduckt and not rutscht
+			Waffe.rutscht = rutscht and aktiv
+			Waffe.sprintet = sprint
 			-- Klassik: Raketenstiefel machen den Sprint schneller; Frost, Adrenalin und Lähmung meldet der Server an der Figur ("Tempo")
 			local stiefel = if w.p then w.p.boots else 0
 			local tempo = if rutscht then 1.6 elseif geduckt then 0.55 elseif Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 + stiefel else 1
@@ -511,17 +515,19 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			Gui.keineWaffe()
 			cam.FieldOfView += (SICHT - cam.FieldOfView) * math.min(1, dt * 10)
 		end
-		Gui.zielen(Waffe.adsT, fernrohr and aktiv)
+		-- Fadenkreuz nur, wenn man auch schießen kann (nicht in der Lobby, nicht im Menü)
+		Gui.zielen(Waffe.adsT, fernrohr and aktiv, aktiv and w ~= nil)
 		Gui.leben(hum.Health, hum.MaxHealth)
 		UIS.MouseIconEnabled = Gui.menuOffen
-		Waffe.bild(dt, aktiv, not fernrohr)
 		blickBasis = cam.CFrame
-		-- Durchs Fernrohr: leichtes Atmen, damit das Bild nicht wie festgeschraubt wirkt (Ducken beruhigt)
+		-- Durchs Fernrohr: sanftes Schwanken, damit das Bild nicht wie festgeschraubt wirkt (Ducken beruhigt)
 		if fernrohr then
 			local zeit = os.clock()
 			local ruhig = if ducken then 0.4 else 1
-			cam.CFrame *= CFrame.Angles(math.sin(zeit * 1.7) * 0.0011 * ruhig, math.sin(zeit * 1.1) * 0.0015 * ruhig, 0)
+			cam.CFrame *= CFrame.Angles((math.sin(zeit * 1.7) * 0.0018 + math.sin(zeit * 0.73) * 0.0009) * ruhig, (math.sin(zeit * 1.1) * 0.0022 + math.sin(zeit * 0.47) * 0.0011) * ruhig, 0)
 		end
+		local schussBlick = cam.CFrame -- dorthin fliegt die Kugel: mit dem Schwanken des Fernrohrs, aber ohne Rückstoß und Rütteln
+		cam.CFrame *= Waffe.kameraZusatz()
 		-- Rückstoß: kurzer Ruck der Kamera nach oben, klingt von selbst ab
 		if Waffe.kick > 0.0005 then
 			cam.CFrame *= CFrame.Angles(Waffe.kick, 0, 0)
@@ -534,6 +540,10 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			Waffe.ruetteln *= math.max(0, 1 - dt * 9)
 		end
 		blickEnde = cam.CFrame
+		-- Erst jetzt die Waffe: Sie hängt an der Kamera, wie sie in diesem Bild wirklich steht (das Visier bleibt so in der Bildmitte)
+		Waffe.bild(dt, aktiv, not fernrohr, schussBlick)
+		Zielbild.fernrohr(fernrohr and aktiv, dt, schussBlick)
+		Zielbild.bild(if not aktiv or not w then 0 elseif Waffe.rutscht then 1.6 elseif Waffe.sichtPlus > 3 then 1 else 0)
 	else
 		-- Kein Roboter (Pause, zerstört): Die Kamera kreist über der Karte
 		letzteFigur = nil
@@ -541,6 +551,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		Gui.tot()
 		Waffe.bild(dt, false, false)
 		Gui.zielfernrohr(false)
+		Zielbild.fernrohr(false, dt, cam.CFrame)
+		Zielbild.bild(0)
 		UIS.MouseIconEnabled = true
 		drehung += dt * 0.12
 		local s = Gui.stand

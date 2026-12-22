@@ -33,7 +33,7 @@ V.__eq = function(a, b) return a.X == b.X and a.Y == b.Y and a.Z == b.Z end
 function V.Lerp(a, b, t) return a + (b - a) * t end
 function V.Dot(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
 function V.Cross(a, b) return vec(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X) end
-M.Vector3 = { new = vec, zero = vec(0, 0, 0), one = vec(1, 1, 1) }
+M.Vector3 = { new = vec, zero = vec(0, 0, 0), one = vec(1, 1, 1), xAxis = vec(1, 0, 0), yAxis = vec(0, 1, 0), zAxis = vec(0, 0, 1) }
 
 -- ---------- CFrame (Lage + Drehung als drei Achsen) ----------
 local C = {}
@@ -186,7 +186,7 @@ local function signal()
 end
 local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
 	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
-local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
+local OBER = { Part = "BasePart", MeshPart = "BasePart", WedgePart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
 
 -- ---------- Instanzen ----------
 local I = {}
@@ -415,6 +415,9 @@ function METH.GetPropertyChangedSignal(s, k)
 	return ps[k]
 end
 function METH.Stop() end
+-- Teilchen: nur mitzählen, je Name des Strahlers
+M.teilchen = {} :: { [string]: number }
+function METH.Emit(s, n) M.teilchen[s._p.Name] = (M.teilchen[s._p.Name] or 0) + (n or 16) end
 function METH.SetCoreGuiEnabled() end
 function METH.GetFocusedTextBox() return nil end
 function METH.IsServer() return true end
@@ -564,7 +567,7 @@ function METH.Raycast(s, von, weg, params)
 	local wt, wi = wandTreffer(von, r, l)
 	if params.FilterType == M.Enum.RaycastFilterType.Include then
 		if not wt then return nil end
-		return { Instance = wi, Position = von + r * wt, Normal = -r, Distance = wt }
+		return { Instance = wi, Position = von + r * wt, Normal = -r, Material = wi._p.Material or M.Enum.Material.Plastic, Distance = wt }
 	end
 	local best, bt = nil, wt or l
 	for _, m in s._k do
@@ -582,7 +585,7 @@ function METH.Raycast(s, von, weg, params)
 		end
 	end
 	if not best then
-		if wt then return { Instance = wi, Position = von + r * wt, Normal = -r, Distance = wt } end
+		if wt then return { Instance = wi, Position = von + r * wt, Normal = -r, Material = wi._p.Material or M.Enum.Material.Plastic, Distance = wt } end
 		return nil
 	end
 	return { Instance = METH.FindFirstChild(best, M.zielTeil or "Rumpf"), Position = von + r * bt, Normal = -r, Distance = bt }

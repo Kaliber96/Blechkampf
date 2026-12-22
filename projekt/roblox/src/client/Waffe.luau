@@ -12,6 +12,9 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local Netz = require(RS.Shared.Netz)
 local Sprache = require(RS.Shared.Sprache)
 local Leistung = require(script.Parent.Leistung)
+local WB = require(RS.Shared.WaffenBau)
+local Effekte = require(script.Parent.Effekte)
+local Haltung = require(script.Parent.Haltung)
 
 local W = {}
 local spieler = Players.LocalPlayer
@@ -31,10 +34,12 @@ W.rueckstoss = 0
 W.kick = 0
 W.ruetteln = 0 -- Bildrütteln nach schweren Schüssen
 W.duckt = false
+W.sprintet = false -- Sprinttaste gehalten (setzt Main); die Waffe senkt sich, solange man dabei wirklich läuft und nicht schießt
+W.rutscht = false
+W.sichtPlus = 0 -- so viel Grad geht das Sichtfeld beim Sprinten und Rutschen auf
 W.zusatz = nil :: string?
 local ladenBis = 0
 local letzterSchuss = 0
-local wackeln = 0
 
 -- Töne: Roblox bringt ein paar einfache Geräusche mit. Sie sind Platzhalter – eigene Töne lädt man später in Roblox Studio hoch.
 -- Töne (seit R-0.8): Liegt in ReplicatedStorage/Toene ein Sound mit dem passenden Namen (Dateien aus toene/Blechduell-Toene.zip,
@@ -311,218 +316,46 @@ function W.granate(von: Vector3, nach: Vector3, sek: number)
 	end)
 end
 
--- Leuchtspur von a nach b
--- Spuren und Funken kommen aus einem Vorrat: Nach dem Verblassen bleibt das Teil unsichtbar liegen und wird beim
--- nächsten Schuss wieder benutzt. Vorher entstand je Kugel ein neues Teil und wurde gleich wieder gelöscht –
--- bei Dauerfeuer von zwölf Robotern über hundert Teile in der Sekunde.
-local VORRAT = 48
-local spurFrei: { Part } = {}
-local funkeFrei: { Part } = {}
-local splitterFrei: { Part } = {}
-local function ausVorrat(frei: { Part }, kugel: boolean): Part
-	local p = table.remove(frei)
-	if p and p.Parent then return p end
-	local n = Instance.new("Part")
-	n.Name = if kugel then "Funke" else "Spur"
-	n.Anchored = true
-	n.CanCollide = false
-	n.CanQuery = false
-	n.CanTouch = false
-	n.CastShadow = false
-	if kugel then n.Shape = Enum.PartType.Ball end
-	n.Material = Enum.Material.Neon
-	n.Parent = effekte()
-	return n
-end
-local function zurueck(frei: { Part }, p: Part, sek: number)
-	task.delay(sek, function()
-		if not p.Parent then return end
-		if #frei < VORRAT then
-			p.Transparency = 1
-			table.insert(frei, p)
-		else
-			p:Destroy()
-		end
-	end)
-end
+-- Die Effekte selbst (mit ihren Vorräten) stehen in Effekte.luau
+W.spur = Effekte.spur
+W.funken = Effekte.funken
+W.blitzlicht = Effekte.blitzlicht
+W.splitter = Effekte.splitter
+W.ring = Effekte.ring
+W.truemmer = Effekte.truemmer
 
-function W.spur(a: Vector3, b: Vector3, farbe: Color3?)
-	local l = (b - a).Magnitude
-	if l < 0.5 then return end
-	local p = ausVorrat(spurFrei, false)
-	p.Color = farbe or Color3.fromRGB(255, 226, 140)
-	p.Transparency = 0
-	p.Size = Vector3.new(0.07, 0.07, l)
-	p.CFrame = CFrame.lookAt(a, b) * CFrame.new(0, 0, -l / 2)
-	TweenService:Create(p, TweenInfo.new(0.12), { Transparency = 1, Size = Vector3.new(0.02, 0.02, l) }):Play()
-	zurueck(spurFrei, p, 0.15)
-end
-
--- Funken am Einschlag
-function W.funken(pos: Vector3, farbe: Color3?, gross: number?)
-	local p = ausVorrat(funkeFrei, true)
-	p.Color = farbe or Color3.fromRGB(255, 200, 90)
-	local g = gross or 0.5
-	p.Transparency = 0
-	p.Size = Vector3.new(g, g, g)
-	p.Position = pos
-	TweenService:Create(p, TweenInfo.new(0.18), { Transparency = 1, Size = Vector3.new(g * 2.4, g * 2.4, g * 2.4) }):Play()
-	zurueck(funkeFrei, p, 0.2)
-end
-
--- Kurzes Aufblitzen (Mündungsfeuer, Zerstörung): beleuchtet die Umgebung einen Augenblick
--- Vier Lampen reihum statt bei jedem Schuss eine neue: neue Lichter sind für die Grafik das Teuerste am Schuss
-local blitze: { { teil: Part, licht: PointLight } } = {}
-local blitzNr = 0
-function W.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number?)
-	if Leistung.stufe <= 1 then return end
-	blitzNr = blitzNr % 4 + 1
-	local b = blitze[blitzNr]
-	if not b or not b.teil.Parent then
-		local p = Instance.new("Part")
-		p.Name = "Blitzlicht"
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.Transparency = 1
-		p.Size = Vector3.new(0.2, 0.2, 0.2)
-		local l = Instance.new("PointLight")
-		l.Shadows = false
-		l.Parent = p
-		p.Parent = effekte()
-		b = { teil = p, licht = l }
-		blitze[blitzNr] = b
-	end
-	b.teil.Position = pos
-	b.licht.Color = farbe or Color3.fromRGB(255, 214, 140)
-	b.licht.Range = weit or 12
-	b.licht.Brightness = 3
-	TweenService:Create(b.licht, TweenInfo.new(dauer or 0.07), { Brightness = 0 }):Play()
-end
-
--- Kleine glühende Splitter, die vom Einschlag wegspritzen
-function W.splitter(pos: Vector3, farbe: Color3?, anzahl: number?)
-	if Leistung.stufe <= 1 then return end
-	local n = anzahl or 3
-	if Leistung.stufe == 2 then n = math.ceil(n / 2) end
-	for _ = 1, n do
-		-- aus dem Vorrat (siehe Spuren und Funken): Ein Schrotschuss ließ sonst bis zu 16 neue Teile entstehen und wieder verschwinden
-		local alt = table.remove(splitterFrei)
-		local p: Part
-		if alt and alt.Parent then
-			p = alt
-		else
-			p = Instance.new("Part")
-			p.Name = "Splitter"
-			p.Size = Vector3.new(0.12, 0.12, 0.3)
-			p.Material = Enum.Material.Neon
-			p.CanCollide = false
-			p.CanQuery = false
-			p.CanTouch = false
-			p.CastShadow = false
-			p.Parent = effekte()
-		end
-		p.Color = farbe or Color3.fromRGB(255, 190, 90)
-		p.Transparency = 0
-		p.Anchored = false
-		p.CFrame = CFrame.new(pos)
-		p.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 26, 6 + math.random() * 14, (math.random() - 0.5) * 26)
-		task.delay(0.45, function()
-			if not p.Parent then return end
-			p.Anchored = true -- liegt still, bis er wieder gebraucht wird
-			if #splitterFrei < VORRAT then
-				p.Transparency = 1
-				table.insert(splitterFrei, p)
-			else
-				p:Destroy()
-			end
-		end)
-	end
-end
-
--- Flacher Leuchtring, der sich am Boden ausbreitet (Zerstörung eines Roboters)
-local ringe: { Part } = {} -- acht Ringe reihum, wie die Feuerbälle darunter
-local ringNr = 0
-function W.ring(pos: Vector3, farbe: Color3?, weite: number?)
-	ringNr = ringNr % 8 + 1
-	local p = ringe[ringNr]
-	if not p or not p.Parent then
-		p = Instance.new("Part")
-		p.Name = "Ring"
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		p.Shape = Enum.PartType.Cylinder
-		p.Material = Enum.Material.Neon
-		p.Parent = effekte()
-		ringe[ringNr] = p
-	end
-	p.Color = farbe or Color3.fromRGB(61, 252, 255)
-	p.Transparency = 0.35
-	p.Size = Vector3.new(0.15, 1.5, 1.5)
-	p.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2)
-	local w = weite or 11
-	TweenService:Create(p, TweenInfo.new(0.4), { Transparency = 1, Size = Vector3.new(0.15, w, w) }):Play()
-end
-
--- Feuerbälle aus dem Vorrat: im Raketenkrieg und bei Granaten knallt es oft – statt je Explosion eine Kugel zu bauen und
--- wieder wegzuwerfen, werden acht Kugeln reihum benutzt (unsichtbar, solange keine gebraucht wird).
-local baelle: { Part } = {}
-local ballNr = 0
 function W.explosion(pos: Vector3, radius: number)
-	ballNr = ballNr % 8 + 1
-	local p = baelle[ballNr]
-	if not p or not p.Parent then
-		p = Instance.new("Part")
-		p.Name = "Feuerball"
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CastShadow = false
-		p.Shape = Enum.PartType.Ball
-		p.Material = Enum.Material.Neon
-		p.Color = Color3.fromRGB(255, 160, 60)
-		p.Parent = effekte()
-		baelle[ballNr] = p
-	end
-	p.Transparency = 0
-	p.Size = Vector3.new(1, 1, 1)
-	p.Position = pos
-	W.blitzlicht(pos, p.Color, math.min(radius * 2.5, 30), 0.35) -- eine der vier Lampen aus dem Vorrat statt eines neuen Lichts je Explosion
-	TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Transparency = 1, Size = Vector3.new(radius * 2, radius * 2, radius * 2) }):Play()
+	Effekte.explosion(pos, radius)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0, 1) else 0.5
 	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9, pos, if radius >= 12 then 260 else 160) -- kommt hörbar aus seiner Richtung
 	W.kick += 0.05 * nah -- Ruck nur bis 120 Studs (hören kann man Explosionen weiter: 160, Raketeneinschläge 260 Studs)
 end
 
--- Trümmer, wenn ein Roboter zerstört wird
-local truemmerDa = 0 -- so viele Brocken liegen gerade herum (jeder rechnet 2,5 s lang Physik mit)
-local TRUEMMER_MAX = 18
-function W.truemmer(pos: Vector3, farbe: Color3?)
-	W.funken(pos, Color3.fromRGB(255, 190, 80), 2.2)
-	W.ring(pos - Vector3.new(0, 1.8, 0), farbe)
-	W.splitter(pos, farbe, 6)
-	W.blitzlicht(pos, Color3.fromRGB(255, 200, 120), 22, 0.25)
-	for _ = 1, if Leistung.stufe >= 3 then 7 elseif Leistung.stufe == 2 then 4 else 2 do
-		if truemmerDa >= TRUEMMER_MAX then break end -- Mehrfach-Abschüsse: nicht noch mehr Brocken auf einmal
-		truemmerDa += 1
-		task.delay(2.5, function() truemmerDa -= 1 end)
-		local p = Instance.new("Part")
-		p.Size = Vector3.new(0.5 + math.random() * 0.5, 0.3 + math.random() * 0.4, 0.5 + math.random() * 0.5)
-		p.Material = Enum.Material.Metal
-		p.Color = farbe or Color3.fromRGB(120, 128, 145)
-		p.CanQuery = false
-		p.CanTouch = false
-		p.CustomPhysicalProperties = PhysicalProperties.new(0.01, 0.3, 0.2, 1, 1) -- fast ohne Gewicht: schiebt die eigene Figur nicht
-		p.CFrame = CFrame.new(pos + Vector3.new(math.random() - 0.5, math.random(), math.random() - 0.5)) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
-		p.AssemblyLinearVelocity = Vector3.new((math.random() - 0.5) * 30, 18 + math.random() * 18, (math.random() - 0.5) * 30)
-		p.Parent = effekte()
-		Debris:AddItem(p, 2.5)
+-- Schuss eines anderen: Leuchtspuren, Mündungsfeuer und Einschläge – nur in der Nähe (55 Studs), ferne sieht man ohnehin nicht
+local fernStrahl = RaycastParams.new()
+fernStrahl.FilterType = Enum.RaycastFilterType.Include
+local fernEinschlagAb = 0
+function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: boolean?)
+	local w = D.WAFFEN[wi or 1]
+	local art = if w then w.m else "blaster"
+	local cam = workspace.CurrentCamera
+	local auge = if cam then cam.CFrame.Position else von
+	for _, ende in nach do
+		if art == "rpg" then Effekte.geschoss(von, ende) else Effekte.spur(von, ende, Color3.fromRGB(255, 150, 110)) end
+	end
+	local erstes = nach[1]
+	if not erstes then return end
+	if not leise and (auge - von).Magnitude < 65 then Effekte.muendungFern(von, erstes) end
+	local jetzt = os.clock()
+	local karte = workspace:FindFirstChild("Karte")
+	if karte and jetzt >= fernEinschlagAb and (auge - erstes).Magnitude < 55 and (erstes - von).Magnitude > 1 then
+		fernEinschlagAb = jetzt + 0.06 -- höchstens gut 16 je Sekunde, egal wie viele schießen
+		-- Der Server meldet nur den Endpunkt: ein kurzer Strahl davor findet Fläche und Material
+		local richtung = (erstes - von).Unit
+		fernStrahl.FilterDescendantsInstances = { karte }
+		local hit = workspace:Raycast(erstes - richtung * 0.6, richtung * 1.2, fernStrahl)
+		if hit then Effekte.einschlag(hit.Position, hit.Normal, hit.Material, hit.Instance.Color, not hit.Instance.Anchored) end
 	end
 end
 
@@ -538,13 +371,47 @@ local function verstecken()
 		if m.PrimaryPart then m:PivotTo(PARKPLATZ) end
 	end
 end
+local alt: { modell: Model, bis: number }? = nil -- die vorige Waffe, während sie nach unten verschwindet
+local SENKEN = 0.13 -- so lange (Sekunden)
+local armC: Model? = nil -- von dieser Figur stammt die Farbe der Arme
+local goldTeile: { BasePart } = {} -- Leuchtteile in der Akzentfarbe
+local mundung: Attachment? = nil
+local auswurf: Attachment? = nil
+local waffenArt = "blaster"
+local function altWeg()
+	if alt then
+		alt.modell:Destroy()
+		alt = nil
+	end
+end
 local function modellWeg()
 	sichtbar = false
+	altWeg()
+	Effekte.muendungSetzen(nil)
+	mundung, auswurf = nil, nil
 	if W.modell then
 		W.modell:Destroy()
 		W.modell = nil
 	end
 	modellWi = nil
+end
+local GOLD = Color3.fromRGB(255, 194, 58)
+local HAUT, GELENK = Color3.fromRGB(70, 130, 180), Color3.fromRGB(50, 56, 70)
+-- Arme und Leuchtstreifen in den Farben des eigenen Roboters (Rumpf = Skinfarbe, Brustlicht = Leuchtfarbe)
+local function faerben(c: Model)
+	local m = W.modell
+	if not m then return end
+	armC = c
+	local rumpf, licht = c:FindFirstChild("Rumpf"), c:FindFirstChild("Brustlicht")
+	local haut = if rumpf and rumpf:IsA("BasePart") then rumpf.Color else HAUT
+	for _, t in m:GetChildren() do
+		if t:IsA("BasePart") and t:GetAttribute("Haut") then
+			t.Color = if t:GetAttribute("Haut") == 2 then haut:Lerp(Color3.new(1, 1, 1), 0.25) else haut
+		end
+	end
+	if licht and licht:IsA("BasePart") then
+		for _, t in goldTeile do t.Color = licht.Color end
+	end
 end
 
 -- Neue Waffe vom Server (neues Leben, Gun-Game-Stufe, Zombie-Shop)
@@ -556,54 +423,59 @@ function W.setzen(daten: any)
 	W.zielt = false
 	ladenBis = 0
 	W.adsT = 0
+	Haltung.ladenEnde()
+	Haltung.ziehen()
 	local art0: any = D.WAFFEN[daten.wi]
 	W.fern = art0 ~= nil and (art0.m == "sniper" or art0.m == "jagd")
 	W.zusatz = if daten.modus == "gg" then "Stufe " .. daten.stufe .. "/" .. daten.stufen else nil
 	-- Dieselbe Waffe wie im letzten Leben: Das Modell in der Hand bleibt (rund 110 Teile, die sonst bei jedem Wiedereinstieg
 	-- neu gebaut würden – im selben Augenblick wie der eigene Roboter)
 	if W.modell and modellWi == daten.wi and W.modell.PrimaryPart then return end
-	modellWeg()
+	-- Waffenwechsel mitten im Leben: Die alte Waffe sinkt noch kurz nach unten, dann kommt die neue hoch
+	local vorige = if sichtbar then W.modell else nil
+	if vorige then
+		W.modell = nil
+		modellWeg()
+		alt = { modell = vorige, bis = os.clock() + SENKEN }
+	else
+		modellWeg()
+	end
 	modellWi = daten.wi
-	-- Auf „Niedrig“ ohne Kleinteile (Schienenzähne, Rillen, Rotpunkt): rund ein Drittel der Teile, die jedes Bild mitbewegt werden
-	local m = Bau.waffe(W.wi, Color3.fromRGB(255, 194, 58), Leistung.stufe <= 1)
+	-- Auf „Niedrig“ ohne Kleinteile (Schienenzähne, Rillen, Schrauben): nur ein Sechstel der Teile, die jedes Bild mitbewegt werden
+	local einfach = Leistung.stufe <= 1
+	local m = Bau.waffe(W.wi, GOLD, einfach)
 	local griff = m.PrimaryPart :: BasePart
 	griff.Anchored = true
-	griff.Transparency = 1
-	-- Hände und Unterarme des Roboters an der Waffe (nur Optik): rechte Hand am Griff, linke unter dem Lauf
-	local mu = griff:FindFirstChild("Muendung")
-	local vorn = if mu and mu:IsA("Attachment") then mu.Position.Z else -1.4
-	local function handteil(name: string, groesse: Vector3, cf: CFrame, farbe: Color3, material: Enum.Material?)
-		local t = Instance.new("Part")
-		t.Name = name
-		t.Size = groesse
-		t.Color = farbe
-		t.Material = material or Enum.Material.Metal
-		t.CanCollide = false
-		t.CanQuery = false
-		t.CanTouch = false
-		t.Massless = true
-		t.CastShadow = false
-		t.CFrame = griff.CFrame * cf
-		t.Parent = m
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = griff
-		w.Part1 = t
-		w.Parent = t
+	waffenArt = if art0 then art0.m else "blaster"
+	local za = griff:FindFirstChild("Ziel")
+	if einfach and za and za:IsA("Attachment") and za:GetAttribute("Art") == 1 then WB.visier(m, griff, za.Position) end -- ohne Punkt könnte man nicht zielen
+	WB.arme(waffenArt, m, griff, HAUT, GELENK, GOLD, einfach)
+	table.clear(goldTeile)
+	for _, t in m:GetDescendants() do
+		if t:IsA("BasePart") and t.Material == Enum.Material.Neon and t.Color == GOLD then table.insert(goldTeile, t) end
 	end
-	local handFarbe = Color3.fromRGB(58, 66, 82)
-	local manschette = Color3.fromRGB(255, 194, 58)
-	local function hand(prefix: string, pos: Vector3, rueck: Vector3)
-		handteil(prefix .. "Hand", Vector3.new(0.36, 0.42, 0.36), CFrame.new(pos), handFarbe)
-		handteil(prefix .. "Finger", Vector3.new(0.38, 0.14, 0.3), CFrame.new(pos + Vector3.new(0, -0.1, -0.2)), Color3.fromRGB(32, 36, 46))
-		-- Unterarm läuft nach hinten, außen und unten aus dem Bild
-		local ende = pos + rueck
-		local mitte = (pos + ende) / 2
-		handteil(prefix .. "Arm", Vector3.new(0.3, 0.3, (ende - pos).Magnitude), CFrame.lookAt(mitte, ende), handFarbe)
-		handteil(prefix .. "Manschette", Vector3.new(0.34, 0.34, 0.1), CFrame.lookAt(pos + (ende - pos).Unit * 0.3, ende), manschette, Enum.Material.Neon)
-	end
-	hand("R", Vector3.new(0.02, -0.12, 0.1), Vector3.new(0.5, -0.9, 1.7))
-	hand("L", Vector3.new(-0.02, 0.18, vorn * 0.5), Vector3.new(-0.7, -0.9, 1.9))
+	local mu, au = griff:FindFirstChild("Muendung"), griff:FindFirstChild("Auswurf")
+	mundung = if mu and mu:IsA("Attachment") then mu else nil
+	auswurf = if au and au:IsA("Attachment") then au else nil
+	if mundung then Effekte.muendungSetzen(Effekte.muendungBauen(m, griff, mundung)) end
+	Haltung.neu(m, waffenArt)
 	W.modell = m
+	armC = nil
+	local c = spieler.Character
+	if c then faerben(c) end
+end
+
+-- Hülse aus der rechten Seite der Waffe werfen (Blaster und Raketenwerfer haben keine)
+Haltung.auswerfen = function()
+	local a = auswurf
+	local m = W.modell
+	local griff = m and m.PrimaryPart
+	if not a or not griff or not sichtbar or waffenArt == "blaster" or waffenArt == "rpg" then return end
+	local lage = griff.CFrame * CFrame.new(a.Position)
+	local v = lage.RightVector * (7 + math.random() * 4) + lage.UpVector * (7 + math.random() * 4) - lage.LookVector * (math.random() * 3)
+	local _, _, r = W.figur()
+	if r then v += r.AssemblyLinearVelocity end
+	Effekte.huelse(lage * CFrame.Angles(0, math.pi / 2, 0), v, waffenArt)
 end
 
 function W.name(): string
@@ -616,6 +488,7 @@ function W.nachladen()
 	W.laedt = true
 	W.zielt = false
 	ladenBis = os.clock() + W.w.reload
+	Haltung.laden(W.w.reload, W.w.mag - W.ammo)
 	Aktion:FireServer("laden")
 	W.ton("laden", 1, 0.6)
 end
@@ -646,7 +519,8 @@ function W.streuung(): number
 	return s
 end
 
-local function schiessen()
+-- blick: Kamera ohne Rückstoß und Rütteln – die Kugel fliegt dorthin, wo das Fadenkreuz ohne das Wackeln steht
+local function schiessen(blick: CFrame)
 	local w = W.w
 	local cam = workspace.CurrentCamera
 	local c = figur()
@@ -669,14 +543,11 @@ local function schiessen()
 	local p = RaycastParams.new()
 	p.FilterType = Enum.RaycastFilterType.Exclude
 	p.FilterDescendantsInstances = { c, effekte(), cam }
-	local von = cam.CFrame.Position
+	local von = blick.Position
 	local streu = W.streuung()
 	local treffer = {}
-	local muendung = von + cam.CFrame.LookVector * 2
-	if W.modell and sichtbar and W.modell.PrimaryPart then
-		local a = W.modell.PrimaryPart:FindFirstChild("Muendung")
-		if a and a:IsA("Attachment") then muendung = a.WorldPosition end
-	end
+	local muendung = von + blick.LookVector * 2
+	if mundung and sichtbar then muendung = mundung.WorldPosition end
 	for i = 1, w.count do
 		local wx, wy = 0, 0
 		if w.sg then
@@ -693,16 +564,21 @@ local function schiessen()
 			local ang, rad = math.random() * math.pi * 2, streu * math.sqrt(math.random())
 			wx, wy = math.cos(ang) * rad, math.sin(ang) * rad
 		end
-		local richtung = (cam.CFrame * CFrame.Angles(wy, wx, 0)).LookVector
+		local richtung = (blick * CFrame.Angles(wy, wx, 0)).LookVector
 		local hit = workspace:Raycast(von, richtung * w.reichweite, p)
 		local ende = if hit then hit.Position else von + richtung * w.reichweite
 		-- Raketenkrieg: Die Raketen malt jeder Rechner selbst – der Server bekommt ihre Nummer statt des Teils
 		local rak = if hit then hit.Instance:GetAttribute("Rakete") else nil
 		table.insert(treffer, { teil = if hit and not rak then hit.Instance else nil, pos = ende, rak = rak })
-		W.spur(muendung, ende)
+		if waffenArt == "rpg" then Effekte.geschoss(muendung, ende) else Effekte.spur(muendung, ende) end
 		if hit then
-			W.funken(ende, nil, if w.ex > 0 then 1 else 0.4)
-			W.splitter(ende, nil, 2)
+			local ziel = hit.Instance
+			local figurZ = ziel:FindFirstAncestorOfClass("Model")
+			if figurZ and figurZ:FindFirstChildOfClass("Humanoid") then
+				Effekte.treffer(ende, hit.Normal, ziel.Name == "Head")
+			elseif w.ex <= 0 then
+				Effekte.einschlag(ende, hit.Normal, hit.Material, ziel.Color, rak ~= nil or not ziel.Anchored)
+			end
 		end
 	end
 	Schuss:FireServer(treffer)
@@ -711,57 +587,107 @@ local function schiessen()
 	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)
 	-- Schwere Waffen (Rückstoß über 1,4) rütteln zusätzlich am Bild – wie im Browser-Spiel
 	if w.rec > 1.4 then W.ruetteln = math.min(18, W.ruetteln + w.rec * 1.6) end
+	Haltung.schuss(w.rec, 1 / (w.rate * feuer), if W.duckt then 0.85 else 1)
 	if W.modell and sichtbar then
-		W.funken(muendung, Color3.fromRGB(255, 230, 150), 0.35)
-		W.blitzlicht(muendung)
+		Effekte.muendung(w.rec, w.sil)
+		if not w.sil then Effekte.blitzlicht(muendung) end
 	end
 	if W.ammo <= 0 then task.delay(0.25, W.nachladen) end
 end
 
--- Jedes Bild: Nachladen abschließen, Dauerfeuer, Waffe vor die Kamera setzen
-function W.bild(dt: number, aktiv: boolean, zeigen: boolean)
+local luftSeit = 0 -- seit wann in der Luft (0 = am Boden)
+local luftFall = 0 -- schnellster Fall in diesem Sprung
+-- Zusätzliche Bewegung der Kamera: Wackeln nach Explosionen und dem eigenen Abschuss, Nicken bei der Landung
+function W.kameraZusatz(): CFrame
+	local b = Effekte.beben
+	local n = Haltung.nicken()
+	if b <= 0.002 and math.abs(n) < 0.0002 then return CFrame.new() end
+	local z = os.clock()
+	local s = b * b * 0.045 + b * 0.006
+	return CFrame.Angles(n + math.sin(z * 47) * s, math.sin(z * 39 + 1.3) * s, math.sin(z * 31 + 2.1) * s * 0.8)
+end
+-- Rückmeldung beim eigenen Abschuss: kurzes, kleines Rütteln
+function W.abschussRuck(kopf: boolean) Effekte.beben = math.min(1, Effekte.beben + (if kopf then 0.34 else 0.26)) end
+
+-- Jedes Bild: Nachladen abschließen, Dauerfeuer, Waffe vor die Kamera setzen.
+-- blick: Kamera ohne Rückstoß (dorthin fliegen die Kugeln); die Waffe hängt an der Kamera, wie sie wirklich steht – so bleibt das Visier in der Bildmitte
+function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
+	Effekte.bild(dt)
 	local cam = workspace.CurrentCamera
 	local w = W.w
-	if not cam or not w then return end
-	local c, _, r = figur()
+	if not cam or not w then
+		if W.sichtPlus ~= 0 then W.sichtPlus = 0 end
+		Effekte.rutschen(nil)
+		return
+	end
+	local c, h, r = figur()
 	if W.laedt and os.clock() >= ladenBis then
 		W.laedt = false
 		W.ammo = w.mag
+		Haltung.ladenEnde()
 		W.ton("geladen", 1, 0.4)
 	end
 	if not c or not aktiv then
 		verstecken()
+		altWeg()
+		Haltung.ruhe()
+		Effekte.rutschen(nil)
+		W.sichtPlus = 0
 		W.feuert = false
 		W.adsT = 0
+		luftSeit = 0
 		return
 	end
-	if W.feuert then schiessen() end
+	if W.feuert then schiessen(blick or cam.CFrame) end
 	W.rueckstoss = math.max(0, W.rueckstoss - dt * 5)
 	local zielWert = if W.zielt and not W.laedt then 1 else 0
 	W.adsT += (zielWert - W.adsT) * math.min(1, dt * (if W.fern then 7 else 11))
 	if math.abs(zielWert - W.adsT) < 0.004 then W.adsT = zielWert end
+	-- Bewegung der Figur: Tempo, Sprung und Landung
+	local v = if r then r.AssemblyLinearVelocity else Vector3.zero
+	local tempo = Vector3.new(v.X, 0, v.Z).Magnitude
+	local jetzt = os.clock()
+	if h and r then
+		if h.FloorMaterial == Enum.Material.Air then
+			if luftSeit == 0 then luftSeit, luftFall = jetzt, 0 end
+			luftFall = math.min(luftFall, v.Y)
+		elseif luftSeit > 0 then
+			if jetzt - luftSeit > 0.25 then
+				local stark = math.clamp(math.max((jetzt - luftSeit) * 0.7, -luftFall / 55), 0.3, 1.3)
+				Haltung.landen(stark)
+				Effekte.landung(r.Position - Vector3.new(0, 2.1, 0), stark)
+			end
+			luftSeit = 0
+		end
+		Effekte.rutschen(if W.rutscht and luftSeit == 0 then r.Position - Vector3.new(0, 2.1, 0) else nil)
+	end
+	local rennt = W.sprintet and tempo > 14 and not W.feuert and not W.zielt and not W.duckt
+	local plus = if W.rutscht then 9 elseif rennt then 5 else 0
+	W.sichtPlus += (plus - W.sichtPlus) * math.min(1, dt * 8)
+	if math.abs(W.sichtPlus - plus) < 0.02 then W.sichtPlus = plus end
+	local a = alt
+	if a then
+		-- die vorige Waffe sinkt weg
+		local f = 1 - (a.bis - jetzt) / SENKEN
+		if f >= 1 or not zeigen or not a.modell.PrimaryPart then
+			altWeg()
+			Haltung.ziehen()
+		else
+			a.modell:PivotTo(cam.CFrame * CFrame.new(0.56, -0.98 - 0.9 * f * f, -1.3) * CFrame.Angles(-0.8 * f, 0, 0.2 * f))
+		end
+	end
 	local m = W.modell
-	if m and not zeigen then
+	if m and (not zeigen or alt) then
 		verstecken()
 	elseif m and m.PrimaryPart then
+		if armC ~= c then faerben(c) end
 		if m.Parent ~= cam then m.Parent = cam end
 		sichtbar = true
-		local tempo = if r then Vector3.new(r.AssemblyLinearVelocity.X, 0, r.AssemblyLinearVelocity.Z).Magnitude else 0
-		wackeln += dt * (4 + tempo * 0.5)
-		-- Zielen (adsT wird weiter oben jedes Bild nachgeführt): die Waffe rückt so vor die Kamera, dass das Visier (Anhang „Ziel“) genau in der Bildmitte liegt
-		local t = W.adsT
-		local schwing = math.clamp(tempo / 17, 0, 1) * (1 - 0.85 * t)
-		local huefte = CFrame.new(0.85, -0.95, -1.75)
-		local runter = if W.laedt then CFrame.Angles(-0.7, 0, 0.3) * CFrame.new(0, -0.5, 0) else CFrame.new()
-		local pose = huefte
-		if t > 0 then
-			local za = m.PrimaryPart:FindFirstChild("Ziel")
-			local zp = if za and za:IsA("Attachment") then za.Position else Vector3.new(0, 0.45, 0)
-			local abstand = if W.fern then 1.0 else 1.25
-			pose = huefte:Lerp(CFrame.new(0, 0, -abstand) * CFrame.new(-zp), t)
-		end
-		local rs = W.rueckstoss * (1 - 0.45 * t)
-		m:PivotTo(cam.CFrame * pose * CFrame.new(math.sin(wackeln) * 0.04 * schwing, math.abs(math.cos(wackeln)) * 0.04 * schwing, rs * 0.28) * CFrame.Angles(rs * 0.14, 0, 0) * runter)
+		local lage = Haltung.bild(dt, blick or cam.CFrame, {
+			t = W.adsT, tempo = tempo, fall = v.Y, seit = if tempo > 1 then v:Dot(cam.CFrame.RightVector) / 17 else 0,
+			sprint = rennt, rutscht = W.rutscht, duckt = W.duckt, leer = W.ammo <= 0, fern = W.fern,
+		})
+		m:PivotTo(cam.CFrame * lage)
 	end
 end
 
@@ -807,6 +733,7 @@ function W.rakete(e: any)
 	f.Heat = 0
 	f.Size = 4 * gross
 	f.Parent = p
+	Effekte.schweif(p, gross)
 	p.Parent = raketenOrdner()
 	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, hell = hell, feuer = f }
 	W.ton("schuss_rpg", 1, 0.5)
@@ -863,6 +790,8 @@ end
 
 function W.aus()
 	W.adsT = 0
+	W.sichtPlus = 0
+	Effekte.leeren()
 	modellWeg()
 	W.w = nil
 	W.feuert = false

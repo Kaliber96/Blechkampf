@@ -111,8 +111,6 @@ for i, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
 		Size = if v[1] == 0 then UDim2.fromOffset(2, 9) else UDim2.fromOffset(9, 2), Position = UDim2.new(0.5, v[1] * 12, 0.5, v[2] * 12) }, kreuz)
 end
 neu("Frame", { BackgroundColor3 = WEISS, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(2, 2), Position = UDim2.fromScale(0.5, 0.5) }, kreuz)
-local marker: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "✕", TextSize = 30, Font = FETT, TextColor3 = WEISS, TextTransparency = 1,
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40) }, hud)
 
 local STRICH_RICHTUNG = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }
 local strichZuletzt = -1
@@ -365,12 +363,6 @@ end
 
 -- dicht = weitere Kugel desselben Schusses im selben Augenblick: zählt in der Summe mit, blitzt aber nicht noch einmal auf
 function G.treffer(e: any, dicht: boolean?)
-	if not dicht then
-		marker.TextColor3 = if e.tot then ROT elseif e.kopf then GELB else WEISS
-		marker.TextTransparency = 0
-		marker.TextSize = if e.tot then 40 else 30
-		TweenService:Create(marker, TweenInfo.new(0.18), { TextTransparency = 1 }):Play()
-	end
 	local jetzt = os.clock()
 	if jetzt > summeBis then
 		summeWert, summeKrit = 0, false
@@ -461,41 +453,14 @@ function G.schaden(winkel: number?)
 	end
 end
 
--- Zielfernrohr (Scharfschützengewehr, Jagdgewehr): quadratisches Sichtfenster, schwarzer Rand, Ring, Fadenkreuz mit Punkten, Dunkelrand
-local rohr: Frame = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 0 }, gui) -- unter Anzeige und Schadensblitz
-local SCHWARZ = Color3.new(0, 0, 0)
-local fenster: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 3 }, rohr)
-neu("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, fenster)
--- Seiten links und rechts vom quadratischen Fenster (füllen den Rest der Breite)
-for _, l in { true, false } do
-	neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(if l then 1 else 0, 0), Position = UDim2.new(if l then 0 else 1, 0, 0, 0), Size = UDim2.new(5, 0, 1, 0), ZIndex = 3 }, fenster)
-end
--- Rundung: Ring aus dicker Linie um das Fenster (UIStroke an einem kreisrunden, durchsichtigen Rahmen)
-local kreis: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.98, 0.98), ZIndex = 4 }, fenster)
-neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, kreis)
-neu("UIStroke", { Color = SCHWARZ, Thickness = 5, Transparency = 0.05 }, kreis)
--- vier Eckstücke, die die Ecken des Quadrats außerhalb des Kreises abdunkeln (grob, aber ohne Bilddatei)
-for _, e in { { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } } do
-	local ecke = neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(e[1], e[2]), Position = UDim2.fromScale(e[1], e[2]), Size = UDim2.fromScale(0.17, 0.17), BackgroundTransparency = 0.25, ZIndex = 3, Rotation = 0 }, fenster)
-	neu("UICorner", { CornerRadius = UDim.new(0, 0) }, ecke)
-end
--- Fadenkreuz: feine Linien mit Lücke in der Mitte, Punkte als Entfernungsmarken
-for _, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
-	local lang = v[1] == 0
-	neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + v[1] * 0.25, 0.5 + v[2] * 0.25),
-		Size = if lang then UDim2.new(0, 2, 0.46, 0) else UDim2.new(0.46, 0, 0, 2), ZIndex = 5 }, fenster)
-	for k = 1, 4 do
-		neu("Frame", { BackgroundColor3 = SCHWARZ, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + v[1] * k * 0.07, 0.5 + v[2] * k * 0.07), Size = UDim2.fromOffset(5, 5), ZIndex = 5 }, fenster)
-	end
-end
-neu("Frame", { BackgroundColor3 = Color3.fromRGB(255, 70, 50), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(3, 3), ZIndex = 6 }, fenster)
--- Zielen: t = wie weit die Waffe oben ist (0 … 1); Fernrohr = Sichtfenster; sonst blendet sich das Fadenkreuz aus, der Punkt des Visiers zeigt das Ziel
-function G.zielen(t: number, fernrohr: boolean)
-	rohr.Visible = fernrohr
-	kreuz.Visible = not fernrohr and t < 0.3
+-- Zielen: t = wie weit die Waffe oben ist (0 … 1). Beim Zielen blendet sich das Fadenkreuz aus: der Punkt des Visiers (oder das Fernrohr, siehe
+-- Zielbild.luau) zeigt das Ziel. bereit = false: Man kann gerade nicht schießen (Lobby, Menü, zerstört) – dann gibt es keins.
+G.kreuz = kreuz
+function G.zielen(t: number, fernrohr: boolean, bereit: boolean?)
+	kreuz.Visible = bereit ~= false and not fernrohr and t < 0.3
 end
 function G.zielfernrohr(an: boolean)
-	G.zielen(if an then 1 else 0, an)
+	G.zielen(if an then 1 else 0, an, false)
 end
 
 -- Punktetafel (Tab)
