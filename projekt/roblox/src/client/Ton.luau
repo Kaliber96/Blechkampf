@@ -78,6 +78,11 @@ local NEU: { [string]: Eintrag } = {
 	selten5 = { id = { 9125641284 }, laut = 1.2, ersatz = { "treffer", 1.7 } },
 	schritt = { id = { 9118243695 }, ersatz = { "laden", 0.7, 0.4 } },
 	rutschen = { id = { 9113451892 }, laut = 0.8, ersatz = { "laden", 0.5, 0.6 } },
+	-- Klicks der eigenen Waffe, im Augenblick der Bewegung (Haltung.luau): Magazin rastet ein, Verschluss, Patrone, Pumpe
+	magRein = { id = { 9117396156 }, hoehe = 0.86, laut = 1.1, ersatz = { "laden", 0.9 } },
+	durchladen = { id = { 9117396156 }, hoehe = 1.12, ersatz = { "laden", 1.2 } },
+	patrone = { id = { 9117396156 }, hoehe = 1.45, laut = 0.8, ersatz = { "laden", 1.6, 0.7 } },
+	pumpe = { id = { 9117396156 }, hoehe = 0.72, laut = 1.1, ersatz = { "laden", 0.7 } },
 	zombie_laut = { id = { 9113636490, 9113636681, 9114628818 }, ersatz = { "tot", 0.7, 0.6 } },
 }
 T.NEU = NEU
@@ -209,9 +214,9 @@ function T.zahl(): number return laufend end -- für die Prüfungen
 -- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
 -- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
 local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = {}
-local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true }
+local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true }
 -- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
-local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true }
+local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true, patrone = true }
 local schrittPause = 0
 -- Töne mit Ort (Schüsse und Explosionen der anderen): Jede Stimme hängt an einem eigenen Ankerpunkt in der Welt. Roblox macht den Ton
 -- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
@@ -460,6 +465,15 @@ type Laeufer = { figur: Model, wurzel: BasePart, hum: Humanoid, zombie: boolean,
 local laeufer: { [Model]: Laeufer } = {}
 local suchAb, taktAb, letzterTakt = 0, 0, 0
 local SCHRITT = 5.6 -- Studs je Schritt: 3 je Sekunde beim Gehen, 4 im Sprint
+local function eigenerSchritt(tempo: number)
+	if os.clock() < schrittPause then return end
+	T.ton("schritt", 0.94 + math.random() * 0.12, 0.12 * (if tempo < 11 then 0.4 else 1)) -- geduckt schleicht man
+end
+-- Mit der Waffe in der Hand gibt sie den Takt vor (Haltung.luau): Der Schritt klingt genau dann, wenn sie im Bild absinkt.
+-- Solange zählt dieses Modul die eigenen Schritte nicht selbst.
+local taktBis = 0
+function T.takt() taktBis = os.clock() + 0.25 end
+function T.tritt(tempo: number) eigenerSchritt(tempo) end
 
 local function figurenSuchen()
 	local da: { [Model]: boolean } = {}
@@ -509,12 +523,11 @@ local function schritte()
 			f.weg += flach
 			if f.weg >= SCHRITT then
 				f.weg = 0
-				local hoehe = (if f.zombie then 0.75 else 1) * (0.94 + math.random() * 0.12)
-				local leise = if tempo < 11 then 0.4 else 1 -- geduckt schleicht man
 				if eigen then
-					if jetzt >= schrittPause then T.ton("schritt", hoehe, 0.12 * leise) end
+					if jetzt >= taktBis then eigenerSchritt(tempo) end
 				else
-					T.ton("schritt", hoehe, 0.4 * leise, p - Vector3.new(0, 2, 0), T.SCHRITT_WEIT)
+					local hoehe = (if f.zombie then 0.75 else 1) * (0.94 + math.random() * 0.12)
+					T.ton("schritt", hoehe, 0.4 * (if tempo < 11 then 0.4 else 1), p - Vector3.new(0, 2, 0), T.SCHRITT_WEIT)
 				end
 			end
 		end

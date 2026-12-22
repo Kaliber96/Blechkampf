@@ -16,6 +16,10 @@ end
 local V3, CF = M.Vector3.new, M.CFrame.new
 local mauer = block("Mauer", V3(60, 40, 2), V3(0, 0, -30), M.Enum.Material.Concrete)
 block("Boden", V3(200, 1, 200), V3(0, -5, 0), M.Enum.Material.Concrete)
+-- Eigene Uhr für die Prüfungen mit verschiedenen Bildraten (die Uhr der Nachbildung läuft nur in Schritten von 0,03 s)
+local uhr0 = M.os.clock
+local eigen: number? = nil
+M.os.clock = function() return eigen or uhr0() end
 local D, Bau, R = holen("shared/Daten"), holen("shared/Bau"), holen("shared/Regeln")
 local L = holen("client/Leistung")
 local E, H, W, Z = holen("client/Effekte"), holen("client/Haltung"), holen("client/Waffe"), holen("client/Zielbild")
@@ -316,6 +320,66 @@ do
 	pruefe("Explosion: 20 Stück brauchen kaum neue Teile (Vorräte von 4 bis 8)", (M.zaehler.Part or 0) - (vor.Part or 0) <= 45, (M.zaehler.Part or 0) - (vor.Part or 0))
 end
 
+-- 9b) Effekte: jedes Material spritzt anders, schräg getroffen in Flugrichtung; Druckwelle, Glut und Brandfleck; Spuren enden am Ziel
+do
+	local function teilVon(name: string): { any }
+		local l = {}
+		for _, t in eff:GetChildren() do if t.Name == name then table.insert(l, t) end end
+		return l
+	end
+	local function probe(mat: string, flug: any?): any
+		M.teilchen = {}
+		E.einschlag(V3(0, 0, -29), V3(0, 0, 1), M.Enum.Material[mat], M.Color3.fromRGB(100, 80, 60), false, flug)
+		return M.teilchen
+	end
+	local gr, sa, gl, me = probe("Grass"), probe("Sand"), probe("Glass"), probe("Metal")
+	pruefe("Einschlag: Rasen wirft Krümel und Staub, Sand nur Staub, Glas nur Splitter – alle ohne Funken; Metall blitzt kurz auf",
+		(gr.Splitter or 0) > 5 and (gr.Staub or 0) > 1 and not gr.Funken and (sa.Staub or 0) > 3 and not sa.Splitter and not sa.Funken and (gl.Splitter or 0) > 5 and not gl.Staub and not gl.Funken and me.Punkt == 1)
+	local gedreht = true
+	for _, f in { V3(0.7, 0, -0.7), V3(-0.7, 0, -0.7) } do
+		local vorher = {}
+		for _, t in teilVon("Einschlag") do vorher[t] = t.CFrame.UpVector.X end
+		probe("Metal", f)
+		local x = 0
+		for _, t in teilVon("Einschlag") do
+			if math.abs(t.CFrame.UpVector.X) > 0.2 and math.sign(t.CFrame.UpVector.X) == math.sign(f.X) and t.CFrame.UpVector.Z > 0.5 then x += 1 end
+		end
+		if x == 0 then gedreht = false end
+	end
+	pruefe("Einschlag: Schräg getroffen, fliegen die Funken in Flugrichtung weiter und von der Wand weg", gedreht)
+	E.leeren()
+	bilder(1)
+	M.teilchen = {}
+	block("Platz", V3(40, 1, 40), V3(60, -5, 0), M.Enum.Material.Concrete)
+	E.explosion(V3(60, -3.5, 0), 9)
+	local ring, fleck = nil, nil
+	for _, t in teilVon("Ring") do if (t.Position - V3(60, -4.4, 0)).Magnitude < 0.5 then ring = t end end
+	for _, t in teilVon("Brandfleck") do if t.Bild.Transparency < 1 or (t.Position - V3(60, -4.5, 0)).Magnitude < 0.2 then fleck = t end end
+	pruefe("Explosion: Druckwelle liegt flach auf dem Boden, dazu Glut, Rauch und ein Brandfleck", ring ~= nil and ring.CFrame.UpVector.Y > 0.99 and ring.Size.X > 40 and fleck ~= nil and fleck.CFrame.UpVector.Y > 0.99 and (M.teilchen.Glut or 0) > 8 and (M.teilchen.Rauch or 0) > 4 and (M.teilchen.Schwaden or 0) > 2)
+	if fleck then fleck.Bild.Transparency = 0.3 end -- in der Nachbildung ist das Verblassen sofort fertig
+	local einmal = M.teilchen.Schwaden
+	for _ = 1, 10 do E.explosion(V3(60, -3.5, 0), 9) end
+	pruefe("Explosion: Im Hagel kommen die großen, lange stehenden Schwaden nur einmal", M.teilchen.Schwaden == einmal, M.teilchen.Schwaden)
+	E.leeren()
+	local weg = true
+	for _, t in teilVon("Brandfleck") do if t.Bild.Transparency < 1 then weg = false end end
+	pruefe("Brandflecken sind nach dem Match weg", weg)
+	bilder(1)
+	-- Spur: bei jeder Bildrate zwischen Mündung und Ziel, danach verschwunden
+	local raus, laenge = 0, 0
+	E.spur(V3(0, 0, 0), V3(0, 0, -60))
+	for _ = 1, 40 do
+		for _, t in teilVon("Spur") do
+			if t.Transparency < 1 then
+				raus = math.max(raus, -60 - (t.Position.Z - t.Size.Z / 2), t.Position.Z + t.Size.Z / 2)
+				laenge = math.max(laenge, t.Size.Z)
+			end
+		end
+		E.bild(1 / 120)
+	end
+	pruefe("Leuchtspur: ragt nie hinter die Mündung oder durch das Ziel, ist danach weg", raus < 0.05 and laenge > 5 and laenge < 11.1 and E.spurZahl() == 0, string.format("%.2f über, %.1f lang, %d fliegen", raus, laenge, E.spurZahl()))
+end
+
 -- 10) Zielbild: rundes Fernrohr, Trefferzeichen, Windlinien
 do
 	Z.fernrohr(true, 0.03, cam.CFrame)
@@ -344,7 +408,311 @@ do
 	bilder(0.8)
 	W.feuert = false
 	pruefe("Grafik „Niedrig“: keine Hülsen, keine Einschusslöcher", E.huelsenZahl() == 0 and E.lochZahl() == 0)
+	M.teilchen = {}
+	E.explosion(V3(60, -3.5, 0), 9)
+	local summe = 0
+	for _, z in M.teilchen do summe += z end
+	pruefe("Grafik „Niedrig“: Explosion mit Feuer und Funken, aber ohne Rauch und mit höchstens 25 Teilchen", (M.teilchen.Feuer or 0) >= 2 and (M.teilchen.Funken or 0) > 2 and not M.teilchen.Rauch and not M.teilchen.Schwaden and summe <= 25, summe)
 	L.stufe = 3
+end
+
+-- 12) Gefühl der Waffe in der Hand – mit eigener Uhr, damit jede Bildrate geprüft werden kann
+do
+	eigen = uhr0() + 100
+	-- n Sekunden bei `rate` Bildern; je(t) vor jedem Bild, danach(t) dahinter
+	local function ablauf(sek: number, rate: number, v: any, je: ((number) -> ())?, danach: ((number) -> ())?)
+		for i = 1, math.floor(sek * rate + 0.5) do
+			eigen = (eigen :: number) + 1 / rate
+			if je then je(i / rate) end
+			wurzel.AssemblyLinearVelocity = v
+			W.bild(1 / rate, true, true, cam.CFrame)
+			if danach then danach(i / rate) end
+		end
+	end
+	local function griff(): any return W.modell.PrimaryPart.CFrame end
+	local function drehung(a: any, b: any): number return math.deg(math.acos(math.clamp(a.LookVector:Dot(b.LookVector), -1, 1))) end
+	local STEHT = V3(0, 0, 0)
+	W.zielt, W.sprintet, W.feuert, W.rutscht = false, false, false, false
+
+	-- a) gleiche Bewegung bei 30, 60 und 144 Bildern je Sekunde
+	do
+		local proben: { [number]: { any } } = {}
+		for _, rate in { 30, 60, 144 } do
+			geben(nr("ak"))
+			H.ruhe()
+			cam.CFrame = CF(0, 0, 0)
+			ablauf(1, rate, STEHT)
+			local l = {}
+			math.randomseed(7)
+			local tat = 0
+			ablauf(2, rate, V3(4, 0, -17), function(t)
+				cam.CFrame = M.CFrame.Angles(0, 0.6 * math.sin(t * 4), 0)
+			end, function(t)
+				local n = t * 6
+				if math.abs(n - math.floor(n + 0.5)) < 1e-4 then table.insert(l, cam.CFrame:Inverse() * griff()) end
+				-- Schuss und Landung in jedem Durchlauf genau zum selben Zeitpunkt
+				if tat == 0 and t >= 0.5 - 1e-6 then tat = 1 H.schuss(0.1, 1) end
+				if tat == 1 and t >= 1 - 1e-6 then tat = 2 H.landen(1) end
+			end)
+			proben[rate] = l
+		end
+		local ort, winkel = 0, 0
+		for i, c in proben[144] do
+			for _, rate in { 30, 60 } do
+				ort = math.max(ort, (proben[rate][i].Position - c.Position).Magnitude)
+				winkel = math.max(winkel, drehung(proben[rate][i], c))
+			end
+		end
+		pruefe("Bewegung der Waffe ist bei 30, 60 und 144 Bildern je Sekunde dieselbe (Gehen, Umsehen, Schuss, Landung)", #proben[144] == 12 and #proben[30] == 12 and ort < 0.012 and winkel < 0.7, string.format("höchstens %.4f Studs und %.2f Grad auseinander", ort, winkel))
+		cam.CFrame = CF(0, 0, 0)
+	end
+
+	-- b) Zielen: Der rote Punkt bleibt beim Laufen, Umsehen und im Dauerfeuer genau in der Mitte
+	do
+		local schlimm, wer = 0, ""
+		for i, w in D.WAFFEN do
+			geben(i)
+			W.zielt = true
+			ablauf(1.5, 60, STEHT)
+			W.feuert = true
+			ablauf(1, 60, V3(9, 0, -9), function(t) cam.CFrame = M.CFrame.Angles(0, 1.2 * math.sin(t * 5), 0) end, function()
+				if W.adsT < 1 then return end
+				local p = (cam.CFrame:Inverse() * griff()) * W.modell.PrimaryPart.Ziel.Position
+				local ab = math.max(math.abs(p.X), math.abs(p.Y))
+				if ab > schlimm then schlimm, wer = ab, w.m end
+			end)
+			W.feuert, W.zielt = false, false
+			cam.CFrame = CF(0, 0, 0)
+		end
+		pruefe("Zielen im Laufen, Umsehen und Dauerfeuer: Der Visierpunkt bleibt bei allen Waffen genau in der Bildmitte", schlimm < 0.001, string.format("%.5f (%s)", schlimm, wer))
+	end
+
+	-- c) Takt der Schritte: Bei jedem Schritt-Ton sinkt die Waffe ab, so oft wie der Weg es verlangt
+	do
+		M.lauf(4.5) -- alte Töne ausklingen lassen (im Gedränge fallen Schritte weg)
+		geben(nr("m4"))
+		ablauf(1, 60, STEHT)
+		local tritte, tiefs = {}, {}
+		local y1, y2 = 0, 0
+		local alt = H.tritt
+		H.tritt = function(tempo: number)
+			table.insert(tritte, eigen)
+			if alt then alt(tempo) end
+		end
+		table.clear(M.gespielt)
+		ablauf(4, 60, V3(0, 0, -17), nil, function(t)
+			local y = griff().Position.Y
+			if t > 0.5 and y1 < y and y1 < y2 then table.insert(tiefs, (eigen :: number) - 1 / 60) end
+			y2, y1 = y1, y
+		end)
+		local offen = #tritte
+		ablauf(0.7, 60, STEHT)
+		-- durchs Fernrohr (Waffe unsichtbar): Die Schritte klingen weiter
+		for _ = 1, 120 do
+			eigen = (eigen :: number) + 1 / 60
+			wurzel.AssemblyLinearVelocity = V3(0, 0, -17)
+			W.bild(1 / 60, true, false, cam.CFrame)
+		end
+		local fern = #tritte - offen
+		H.tritt = alt
+		for _ = 1, fern do table.remove(tritte) end
+		local toene = -fern
+		for _, g in M.gespielt do if g.name == "schritt" then toene += 1 end end
+		local soll, weit = 17 * 4 / 5.6, 0
+		for _, a in tiefs do
+			local nah = 9
+			for _, b in tritte do if a >= b - 0.02 then nah = math.min(nah, a - b) end end
+			weit = math.max(weit, nah)
+		end
+		pruefe("Gehen: Die Waffe schwingt im Takt der Schritte – tiefster Punkt gleich nach jedem Schritt-Ton", math.abs(#tritte - soll) <= 1 and #tiefs >= 9 and #tiefs <= 12 and weit < 0.09 and toene == #tritte and fern >= 5 and fern <= 7, string.format("%d Schritte, %d Töne, %d Tiefpunkte, höchstens %.3f s danach; %d Schritte in 2 s am Fernrohr", #tritte, toene, #tiefs, weit, fern))
+	end
+
+	-- d) Rückstoß: je Waffe verschieden stark, jedes Mal ein wenig anders, kehrt sauber zurück
+	do
+		local hoch: { [string]: number } = {}
+		local rest, anders, zahl = 0, 0, 0
+		for i, w in D.WAFFEN do
+			geben(i)
+			local spitzen = {}
+			for s = 1, 2 do
+				H.ruhe() -- gleicher Atemzug bei beiden Schüssen: Der Unterschied kommt nur vom Rückstoß
+				ablauf(1.2, 120, STEHT)
+				local ruhe = griff()
+				W.feuert = true
+				ablauf(1 / 120, 120, STEHT)
+				W.feuert = false
+				local m = 0
+				ablauf(math.max(1.3, 1 / W.w.rate), 120, STEHT, nil, function(t)
+					if t < 0.13 then m = math.max(m, math.deg(math.asin(griff().LookVector.Y - ruhe.LookVector.Y))) end
+				end)
+				spitzen[s] = m
+				if not W.laedt then rest = math.max(rest, drehung(griff(), ruhe)) end
+			end
+			hoch[w.m] = spitzen[1]
+			if W.w.mag > 1 then
+				anders += math.abs(spitzen[1] - spitzen[2]) / spitzen[1]
+				zahl += 1
+			end
+		end
+		pruefe("Rückstoß: Deagle schlägt mehr als fünfmal so hoch wie die MP, Sturmgewehr dazwischen; jeder Schuss ein wenig anders; danach steht die Waffe wieder ruhig", hoch.deagle > 5 * hoch.smg and hoch.ak > hoch.smg * 1.3 and hoch.ak < hoch.deagle and hoch.smg > 0.4 and anders / zahl > 0.015 and anders / zahl < 0.16 and rest < 1, string.format("MP %.1f, AK %.1f, Deagle %.1f Grad; von Schuss zu Schuss %.0f %% anders; Rest %.2f Grad", hoch.smg, hoch.ak, hoch.deagle, 100 * anders / zahl, rest))
+	end
+
+	-- e) Leeres Magazin: klickt einmal je Druck, auch während schon nachgeladen wird; die Nachladezeit bleibt
+	do
+		local function klicks(): number
+			local z = 0
+			for _, g in M.gespielt do if g.name == "leer" then z += 1 end end
+			return z
+		end
+		geben(nr("ak"))
+		ablauf(1, 60, STEHT)
+		W.ammo = 0
+		table.clear(M.gespielt)
+		W.feuert = true
+		ablauf(0.5, 60, STEHT)
+		local eins, laedt = klicks(), W.laedt
+		W.feuert = false
+		ablauf(0.1, 60, STEHT)
+		W.feuert = true
+		ablauf(0.3, 60, STEHT)
+		W.feuert = false
+		local zwei = klicks()
+		ablauf(W.w.reload, 60, STEHT)
+		pruefe("Leeres Magazin: Der Abzug klickt einmal je Druck (auch beim Nachladen), dann ist die Waffe wieder voll", eins == 1 and laedt and zwei == 2 and not W.laedt and W.ammo == W.w.mag, eins .. " / " .. zwei .. " Klicks, " .. W.ammo .. " Schuss")
+	end
+
+	-- f) Nachladen: Es klickt genau dann, wenn sich etwas bewegt; durchgeladen wird nur, wenn die Waffe leer war
+	do
+		local text, gut = "", true
+		for _, art in { "ak", "pistol", "m4", "sniper" } do
+			for _, leer in { true, false } do
+				geben(nr(art))
+				ablauf(1, 120, STEHT)
+				W.ammo = if leer then 0 else 1
+				local mag, ver = H.gelenk("Magazin"), H.gelenk("Verschluss")
+				local m0, v0 = mag.C0.Position, ver.C0.Position
+				ablauf(0.1, 120, STEHT)
+				local folge, magDa, verWeit = "", 9, 0
+				local alt = H.klang
+				H.klang = function(name: string, tempo: number, laut: number)
+					folge ..= name .. " "
+					if name == "magRein" then magDa = (mag.C0.Position - m0).Magnitude end
+					if alt then alt(name, tempo, laut) end
+				end
+				W.nachladen()
+				ablauf(W.w.reload + 0.1, 120, STEHT, nil, function(t)
+					if t > 0.05 then verWeit = math.max(verWeit, (ver.C0.Position - v0).Magnitude) end
+				end)
+				H.klang = alt
+				local kurz = art == "pistol"
+				local soll = if not leer then "laden magRein " elseif kurz then "laden magRein durchladen " else "laden magRein durchladen durchladen "
+				local ok1 = folge == soll and magDa < 0.12 and (verWeit > 0.1) == leer
+				if not ok1 then
+					gut = false
+					text ..= string.format("%s %s: %s, Magazin %.2f, Verschluss %.2f; ", art, if leer then "leer" else "halb voll", folge, magDa, verWeit)
+				end
+			end
+		end
+		pruefe("Nachladen: Klick beim Lösen, beim Einrasten und beim Durchladen – und der Verschluss bewegt sich nur, wenn die Waffe leer war", gut, text)
+	end
+
+	-- g) Ab und zu ein Blick auf die eigene Waffe – sofort vorbei, sobald etwas passiert
+	do
+		geben(nr("m4"))
+		ablauf(1, 60, STEHT)
+		local ruhe = griff()
+		local nach, weit = 0, 0
+		ablauf(60, 60, STEHT, nil, function(t)
+			if H.schaut and nach == 0 then nach = t end
+			if nach > 0 and t < nach + 3.2 then weit = math.max(weit, drehung(griff(), ruhe)) end
+		end)
+		local fertig = false
+		for _ = 1, 60 * 60 do
+			ablauf(1 / 60, 60, STEHT)
+			if H.schaut then fertig = true break end
+		end
+		ablauf(0.8, 60, STEHT)
+		local mitten = drehung(griff(), ruhe)
+		W.feuert = true
+		ablauf(1 / 60, 60, STEHT)
+		W.feuert = false
+		ablauf(0.25, 60, STEHT)
+		local zurueck = drehung(griff(), ruhe)
+		local unterwegs = false
+		ablauf(60, 60, V3(0, 0, -17), nil, function() if H.schaut then unterwegs = true end end)
+		pruefe("Waffe ansehen: erst nach über 10 s Ruhe, gut 30 Grad gedreht; ein Schuss holt sie in 0,25 s zurück; nie beim Laufen", nach > 10 and nach < 50 and weit > 30 and fertig and mitten > 20 and zurueck < 6 and not unterwegs, string.format("nach %.0f s, %.0f Grad, mitten %.0f → %.1f Grad", nach, weit, mitten, zurueck))
+		ablauf(1, 60, STEHT)
+	end
+
+	-- h) Einzelne Schüsse im Sprint: Die Waffe bleibt oben und flattert nicht
+	do
+		geben(nr("m4"))
+		ablauf(1, 60, STEHT)
+		local ruhe = griff()
+		W.sprintet = true
+		ablauf(1, 60, V3(0, 0, -22))
+		local gesenkt = drehung(griff(), ruhe)
+		local weit = 0
+		ablauf(2, 60, V3(0, 0, -22), function(t) W.feuert = t % 0.28 < 0.05 end, function(t)
+			if t > 0.3 then weit = math.max(weit, drehung(griff(), ruhe)) end
+		end)
+		W.feuert, W.sprintet = false, false
+		pruefe("Sprint: Wer alle 0,28 s einzeln schießt, dessen Waffe bleibt oben", gesenkt > 30 and weit < 12, string.format("gesenkt %.0f Grad, beim Schießen höchstens %.1f", gesenkt, weit))
+		ablauf(1, 60, STEHT)
+	end
+
+	-- i) Kammerstengel: Die rechte Hand greift hin und kommt zurück
+	do
+		geben(nr("jagd"))
+		ablauf(1, 60, STEHT)
+		local hand = H.gelenk("HandR")
+		local h0 = hand.C0.Position
+		local weit = 0
+		W.feuert = true
+		ablauf(1 / 60, 60, STEHT)
+		W.feuert = false
+		ablauf(1 / W.w.rate, 60, STEHT, nil, function() weit = math.max(weit, (hand.C0.Position - h0).Magnitude) end)
+		pruefe("Jagdgewehr: Die rechte Hand zieht den Verschluss durch und liegt vor dem nächsten Schuss wieder am Griff", weit > 0.4 and (hand.C0.Position - h0).Magnitude < 1e-6, weit)
+	end
+
+	-- j) Kamera: Der Ruck beim Schuss ist klein, springt nicht und klingt bei jeder Bildrate gleich ab
+	do
+		local spitze, sprung, nachher = {}, 0, {}
+		for _, rate in { 30, 60, 144 } do
+			W.kick, W.ruetteln = 0, 0
+			for _ = 1, 60 do W.kameraZusatz(0.05) end
+			W.kick = 0.02
+			local m, vor, bei = 0, 0, 0
+			for i = 1, rate do
+				eigen = (eigen :: number) + 1 / rate
+				local x = math.asin(W.kameraZusatz(1 / rate).LookVector.Y)
+				m = math.max(m, x)
+				if rate == 144 then sprung = math.max(sprung, math.abs(x - vor)) end
+				vor = x
+				if math.abs(i / rate - 0.2) < 0.5 / rate + 1e-6 and bei == 0 then bei = x end
+			end
+			spitze[rate], nachher[rate] = m, bei
+		end
+		pruefe("Kamera: Ruck unter 1,2 Grad, steigt über mehrere Bilder an und klingt bei 30 und 144 Bildern gleich ab", spitze[144] < 0.021 and spitze[144] > 0.01 and sprung < 0.008 and math.abs(nachher[30] - nachher[144]) < 0.0012, string.format("Spitze %.4f, größter Sprung %.4f, nach 0,2 s %.4f / %.4f", spitze[144], sprung, nachher[30], nachher[144]))
+	end
+
+	-- k) Mündungsfeuer verglüht in wenigen Bildern
+	do
+		geben(nr("ak"))
+		ablauf(1, 60, STEHT)
+		W.feuert = true
+		ablauf(1 / 60, 60, STEHT)
+		W.feuert = false
+		local stufen, an = {}, 0
+		local kern: any = nil
+		for _, t in W.modell:GetChildren() do if t.Name == "Feuerzunge" and t.Shape == M.Enum.PartType.Ball then kern = t end end
+		an = kern.Transparency
+		ablauf(0.1, 60, STEHT, nil, function() table.insert(stufen, kern.Transparency) end)
+		local zwischen = 0
+		for _, t in stufen do if t > 0.05 and t < 0.95 then zwischen += 1 end end
+		pruefe("Mündungsfeuer: hell beim Schuss, verglüht über mehrere Bilder, nach 0,1 s aus", an < 0.05 and zwischen >= 2 and stufen[#stufen] == 1, an .. ", " .. zwischen .. " Zwischenstufen")
+	end
+	eigen = nil
 end
 local _ = mauer
 fehlerZeigen("Waffen-Werkbank")

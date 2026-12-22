@@ -40,6 +40,9 @@ W.sichtPlus = 0 -- so viel Grad geht das Sichtfeld beim Sprinten und Rutschen au
 W.zusatz = nil :: string?
 local ladenBis = 0
 local letzterSchuss = 0
+local geklickt = false -- für diesen Druck auf den Abzug hat es schon leer geklickt
+local ads = Haltung.feder(20.5, 1) -- Zielen: beginnt weich, endet weich, ohne Überschwingen
+local kickBild = 0 -- so viel vom Ruck der Kamera ist gerade zu sehen (zieht in zwei, drei Bildern nach statt zu springen)
 
 -- Töne: Tabelle, Stimmen, Musik und Schritte stehen in Ton.luau; hier nur die gewohnten Namen dafür
 W.TON_NAMEN = Ton.TON_NAMEN
@@ -211,7 +214,7 @@ function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: bo
 		local richtung = (erstes - von).Unit
 		fernStrahl.FilterDescendantsInstances = { karte }
 		local hit = workspace:Raycast(erstes - richtung * 0.6, richtung * 1.2, fernStrahl)
-		if hit then Effekte.einschlag(hit.Position, hit.Normal, hit.Material, hit.Instance.Color, not hit.Instance.Anchored) end
+		if hit then Effekte.einschlag(hit.Position, hit.Normal, hit.Material, hit.Instance.Color, not hit.Instance.Anchored, richtung) end
 	end
 end
 
@@ -228,7 +231,7 @@ local function verstecken()
 	end
 end
 local alt: { modell: Model, bis: number }? = nil -- die vorige Waffe, während sie nach unten verschwindet
-local SENKEN = 0.13 -- so lange (Sekunden)
+local SENKEN = 0.14 -- so lange (Sekunden)
 local armC: Model? = nil -- von dieser Figur stammt die Farbe der Arme
 local goldTeile: { BasePart } = {} -- Leuchtteile in der Akzentfarbe
 local mundung: Attachment? = nil
@@ -282,7 +285,7 @@ function W.setzen(daten: any)
 	W.laedt = false
 	W.zielt = false
 	ladenBis = 0
-	W.adsT = 0
+	W.adsT, ads.p, ads.v = 0, Vector3.zero, Vector3.zero
 	Haltung.ladenEnde()
 	Haltung.ziehen()
 	local art0: any = D.WAFFEN[daten.wi]
@@ -340,6 +343,12 @@ Haltung.auswerfen = function()
 	Effekte.huelse(lage * CFrame.Angles(0, math.pi / 2, 0), v, waffenArt)
 end
 
+-- Klicks der Waffe (Magazin, Verschluss, Pumpe) und die eigenen Schritte kommen im Takt der Bewegung
+Haltung.klang = function(name: string, tempo: number, laut: number) W.ton(name, tempo, laut) end
+Haltung.tritt = Ton.tritt
+-- Leere Hülsen klimpern leise, wenn sie auf harten Boden fallen
+Effekte.klimpern = function() W.ton("patrone", 1.35 + math.random() * 0.35, 0.09) end
+
 function W.name(): string
 	local x = D.WAFFEN[W.wi]
 	return if x then x.n else ""
@@ -350,9 +359,16 @@ function W.nachladen()
 	W.laedt = true
 	W.zielt = false
 	ladenBis = os.clock() + W.w.reload
-	Haltung.laden(W.w.reload, W.w.mag - W.ammo)
+	Haltung.laden(W.w.reload, W.w.mag - W.ammo, W.ammo <= 0)
 	Aktion:FireServer("laden")
-	W.ton("laden", 1, 0.6)
+end
+
+-- Abzug bei leerem Magazin: Es klickt, einmal je Druck
+local function leerKlick()
+	if geklickt then return end
+	geklickt = true
+	W.ton("leer", 0.96 + math.random() * 0.08, 0.5)
+	Haltung.klick()
 end
 
 local function figur(): (Model?, Humanoid?, BasePart?)
@@ -391,16 +407,15 @@ local function schiessen(blick: CFrame)
 	local c0: any = c
 	local feuer = tonumber(c0:GetAttribute("Feuer")) or 1 -- Adrenalin: 1,3-fach
 	if (tonumber(c0:GetAttribute("Tempo")) or 1) <= 0 then return end -- gelähmt
-	if W.laedt or jetzt - letzterSchuss < 1 / (w.rate * feuer) then return end
+	if jetzt - letzterSchuss < 1 / (w.rate * feuer) then return end
 	if W.ammo <= 0 then
-		if jetzt - letzterSchuss > 0.4 then
-			letzterSchuss = jetzt
-			W.ton("leer", 1, 0.5)
-			W.nachladen()
-		end
+		leerKlick()
+		if not W.laedt and jetzt - letzterSchuss > 0.4 then W.nachladen() end
 		return
 	end
+	if W.laedt then return end
 	letzterSchuss = jetzt
+	geklickt = false
 	W.ammo -= 1
 	local p = RaycastParams.new()
 	p.FilterType = Enum.RaycastFilterType.Exclude
@@ -439,7 +454,7 @@ local function schiessen(blick: CFrame)
 			if figurZ and figurZ:FindFirstChildOfClass("Humanoid") then
 				Effekte.treffer(ende, hit.Normal, ziel.Name == "Head")
 			elseif w.ex <= 0 then
-				Effekte.einschlag(ende, hit.Normal, hit.Material, ziel.Color, rak ~= nil or not ziel.Anchored)
+				Effekte.einschlag(ende, hit.Normal, hit.Material, ziel.Color, rak ~= nil or not ziel.Anchored, richtung)
 			end
 		end
 	end
@@ -449,7 +464,7 @@ local function schiessen(blick: CFrame)
 	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)
 	-- Schwere Waffen (Rückstoß über 1,4) rütteln zusätzlich am Bild – wie im Browser-Spiel
 	if w.rec > 1.4 then W.ruetteln = math.min(18, W.ruetteln + w.rec * 1.6) end
-	Haltung.schuss(w.rec, 1 / (w.rate * feuer), if W.duckt then 0.85 else 1)
+	Haltung.schuss(1 / (w.rate * feuer), if W.duckt then 0.85 else 1)
 	if W.modell and sichtbar then
 		Effekte.muendung(w.rec, w.sil)
 		if not w.sil then Effekte.blitzlicht(muendung) end
@@ -459,14 +474,20 @@ end
 
 local luftSeit = 0 -- seit wann in der Luft (0 = am Boden)
 local luftFall = 0 -- schnellster Fall in diesem Sprung
--- Zusätzliche Bewegung der Kamera: Wackeln nach Explosionen und dem eigenen Abschuss, Nicken bei der Landung
-function W.kameraZusatz(): CFrame
+-- Zusätzliche Bewegung der Kamera, bewusst klein: Ruck beim Schuss, Rütteln schwerer Waffen, Wackeln nach Explosionen und dem eigenen
+-- Abschuss, Nicken bei der Landung. Nichts davon springt von Bild zu Bild, und alles klingt bei jeder Bildrate gleich schnell ab.
+function W.kameraZusatz(dt: number): CFrame
+	local ab = math.exp(-9.5 * dt)
+	kickBild += (W.kick - kickBild) * (1 - math.exp(-55 * dt))
+	W.kick = if W.kick > 0.0005 then W.kick * ab else 0
+	local r = W.ruetteln * 0.0011
+	W.ruetteln = if W.ruetteln > 0.05 then W.ruetteln * ab else 0
 	local b = Effekte.beben
-	local n = Haltung.nicken()
-	if b <= 0.002 and math.abs(n) < 0.0002 then return CFrame.new() end
-	local z = os.clock()
 	local s = b * b * 0.045 + b * 0.006
-	return CFrame.Angles(n + math.sin(z * 47) * s, math.sin(z * 39 + 1.3) * s, math.sin(z * 31 + 2.1) * s * 0.8)
+	local n = Haltung.nicken() + kickBild
+	if s < 0.00002 and r <= 0 and math.abs(n) < 0.0002 then return CFrame.new() end
+	local z = os.clock()
+	return CFrame.Angles(n + math.sin(z * 47) * s + math.noise(z * 17, 0.5) * r, math.sin(z * 39 + 1.3) * s + math.noise(z * 17, 9.5) * r, math.sin(z * 31 + 2.1) * s * 0.8 + math.noise(z * 17, 21.5) * r * 0.6)
 end
 -- Rückmeldung beim eigenen Abschuss: kurzes, kleines Rütteln
 function W.abschussRuck(kopf: boolean) Effekte.beben = math.min(1, Effekte.beben + (if kopf then 0.34 else 0.26)) end
@@ -490,7 +511,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 		W.laedt = false
 		W.ammo = w.mag
 		Haltung.ladenEnde()
-		W.ton("geladen", 1, 0.4)
+		W.ton("geladen", 1, 0.3)
 	end
 	if not c or not aktiv then
 		verstecken()
@@ -499,15 +520,17 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 		Effekte.rutschen(nil)
 		W.sichtPlus = 0
 		W.feuert = false
-		W.adsT = 0
+		W.adsT, ads.p, ads.v = 0, Vector3.zero, Vector3.zero
 		luftSeit = 0
 		return
 	end
-	if W.feuert then schiessen(blick or cam.CFrame) end
+	if W.feuert then schiessen(blick or cam.CFrame) else geklickt = false end
 	W.rueckstoss = math.max(0, W.rueckstoss - dt * 5)
 	local zielWert = if W.zielt and not W.laedt then 1 else 0
-	W.adsT += (zielWert - W.adsT) * math.min(1, dt * (if W.fern then 7 else 11))
-	if math.abs(zielWert - W.adsT) < 0.004 then W.adsT = zielWert end
+	ads.w = if W.fern then 13 else 20.5
+	Haltung.schritt(ads, Vector3.new(zielWert, 0, 0), dt)
+	if math.abs(zielWert - ads.p.X) < 0.004 then ads.p, ads.v = Vector3.new(zielWert, 0, 0), Vector3.zero end
+	W.adsT = math.clamp(ads.p.X, 0, 1)
 	-- Bewegung der Figur: Tempo, Sprung und Landung
 	local v = if r then r.AssemblyLinearVelocity else Vector3.zero
 	local tempo = Vector3.new(v.X, 0, v.Z).Magnitude
@@ -520,15 +543,20 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 			if jetzt - luftSeit > 0.25 then
 				local stark = math.clamp(math.max((jetzt - luftSeit) * 0.7, -luftFall / 55), 0.3, 1.3)
 				Haltung.landen(stark)
-				Effekte.landung(r.Position - Vector3.new(0, 2.1, 0), stark)
+				Effekte.landung(r.Position - Vector3.new(0, 2.1, 0), stark, h.FloorMaterial)
 			end
 			luftSeit = 0
 		end
-		Effekte.rutschen(if W.rutscht and luftSeit == 0 then r.Position - Vector3.new(0, 2.1, 0) else nil)
+		Effekte.rutschen(if W.rutscht and luftSeit == 0 then r.Position - Vector3.new(0, 2.1, 0) else nil, h.FloorMaterial)
 	end
-	local rennt = W.sprintet and tempo > 14 and not W.feuert and not W.zielt and not W.duckt
+	-- Takt der Schritte: Er läuft auch weiter, wenn die Waffe gerade nicht zu sehen ist (Fernrohr)
+	local luft = luftSeit > 0
+	Ton.takt()
+	Haltung.takt(dt, tempo, not luft and not W.rutscht)
+	-- Lauf-Haltung erst kurz nach dem letzten Schuss: Wer beim Rennen einzeln schießt, dessen Waffe bleibt oben
+	local rennt = W.sprintet and tempo > 14 and not W.feuert and not W.zielt and not W.duckt and jetzt - letzterSchuss > 0.3
 	local plus = if W.rutscht then 9 elseif rennt then 5 else 0
-	W.sichtPlus += (plus - W.sichtPlus) * math.min(1, dt * 8)
+	W.sichtPlus += (plus - W.sichtPlus) * (1 - math.exp(-8 * dt))
 	if math.abs(W.sichtPlus - plus) < 0.02 then W.sichtPlus = plus end
 	local a = alt
 	if a then
@@ -538,7 +566,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 			altWeg()
 			Haltung.ziehen()
 		else
-			a.modell:PivotTo(cam.CFrame * CFrame.new(0.56, -0.98 - 0.9 * f * f, -1.3) * CFrame.Angles(-0.8 * f, 0, 0.2 * f))
+			a.modell:PivotTo(cam.CFrame * Haltung.weg(f))
 		end
 	end
 	local m = W.modell
@@ -550,7 +578,8 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 		if m.Parent ~= cam then m.Parent = cam end
 		sichtbar = true
 		local lage = Haltung.bild(dt, blick or cam.CFrame, {
-			t = W.adsT, tempo = tempo, fall = v.Y, seit = if tempo > 1 then v:Dot(cam.CFrame.RightVector) / 17 else 0,
+			t = W.adsT, tempo = tempo, fall = v.Y, luft = luft,
+			seit = if tempo > 1 then v:Dot(cam.CFrame.RightVector) / 17 else 0, vor = if tempo > 1 then v:Dot(cam.CFrame.LookVector) / 17 else 0,
 			sprint = rennt, rutscht = W.rutscht, duckt = W.duckt, leer = W.ammo <= 0, fern = W.fern,
 		})
 		m:PivotTo(cam.CFrame * lage)
