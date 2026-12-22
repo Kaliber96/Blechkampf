@@ -1432,11 +1432,16 @@ do
 	end
 	local b1, b2, b3 = neuerKnopf(schirm), neuerKnopf(schirm:FindFirstChild("Hud")), neuerKnopf(schirm, true)
 	local k1, k2, k3 = klicks(b1), klicks(b2), klicks(b3)
+	M.lauf(0.3)
+	local mausAb = #M.gespielt
+	b1.MouseButton1Up:Fire()
+	b1.Activated:Fire()
+	local k4 = gezaehlt("knopf", mausAb) -- Maus: Loslassen und Auslösen ergeben zusammen einen Klick
 	local h0 = #M.gespielt
 	b1.MouseEnter:Fire()
 	local hoverN = gezaehlt("hover", h0)
 	b1:Destroy() b2:Destroy() b3:Destroy()
-	pruefe("Ton.luau: neue Menü-Knöpfe klicken von selbst, Kampf-Knöpfe und unsichtbare Flächen nicht", k1 == 1 and k2 == 0 and k3 == 0 and hoverN == 1, k1 .. " / " .. k2 .. " / " .. k3 .. ", Hover " .. hoverN)
+	pruefe("Ton.luau: neue Menü-Knöpfe klicken von selbst, Kampf-Knöpfe und unsichtbare Flächen nicht", k1 == 1 and k2 == 0 and k3 == 0 and k4 == 1 and hoverN == 1, k1 .. " / " .. k2 .. " / " .. k3 .. ", Hover " .. hoverN)
 	-- Kasse nur, wenn Coins weniger werden
 	local Profil = Netz.holen("Profil")
 	local a0 = #M.gespielt
@@ -1474,6 +1479,7 @@ do
 	Ton.musikLaut(0.5)
 	Ton.effektLaut(1)
 	Gui.menu(true, "code")
+	table.clear(M.gespielt) -- die Probe-Töne sollen in den Match-Zählungen unten nicht mitzählen
 	fehlerZeigen("Ton.luau")
 	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 80 s Pause", M.jetzt()))
 end
