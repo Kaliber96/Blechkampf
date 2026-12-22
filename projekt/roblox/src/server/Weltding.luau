@@ -394,7 +394,7 @@ local BLOCK: { [string]: Deckung } = {
 	-- Seecontainer
 	port = function(b, L, h, B, k, z)
 		local f = wahl(BUNT, z)
-		anstrich(k, f, M.CorrodedMetal)
+		anstrich(k, f, M.Metal)
 		local d = dunkler(f, 0.3)
 		for i = -3, 3 do kasten(b, "Rippe", 0.4, h - 0.5, B + 0.2, i * L * 0.135, h / 2, 0, d, M.Metal) end
 		for _, y in { 0.12, h + 0.02 } do kasten(b, "Containerrahmen", L + 0.2, 0.26, B + 0.2, 0, y, 0, d, M.Metal) end
@@ -1503,7 +1503,7 @@ local MITTE: { [string]: (H: number) -> () } = {
 		for _, u in { -1, 1 } do kasten(NULL, "Kranbalken", 2.4, 3.4, s + 20, u * 8, 40, 0, c(240, 136, 52), M.Metal) end
 		kasten(NULL, "Laufkatze", 18, 2.6, 8, 0, 38, 0, c(70, 80, 98), M.Metal)
 		for _, t in { -1, 1 } do walze(NULL, "Kranseil", 9, 0.35, 0, 32.4, t * 4, c(60, 64, 74), M.Metal) end
-		kasten(NULL, "Hakencontainer", 5.6, 5.6, 16, 0, 25.4, 0, c(52, 124, 146), M.CorrodedMetal)
+		kasten(NULL, "Hakencontainer", 5.6, 5.6, 16, 0, 25.4, 0, c(52, 124, 146), M.Metal)
 		for i = -2, 2 do kasten(NULL, "Rippe", 5.9, 5.2, 0.6, 0, 25.4, i * 3, c(38, 96, 116), M.Metal) end
 		kasten(NULL, "Krankabine", 4, 4, 4, 5, 34.8, 10, c(240, 236, 224), M.Metal)
 	end,

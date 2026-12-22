@@ -545,7 +545,7 @@ local function hintergrund(deko: Instance, welt: string, W: number, H: number, t
 					local stapel = 1 + math.floor(zufall() * 4)
 					for a = 0, reihe do
 						for h = 0, stapel - 1 do
-							local c = haufen(deko, "Container", x + a * 13, z, 12, 4.8, 4.8, dunst(CONT[1 + math.floor(zufall() * #CONT)], fern), Enum.Material.CorrodedMetal)
+							local c = haufen(deko, "Container", x + a * 13, z, 12, 4.8, 4.8, dunst(CONT[1 + math.floor(zufall() * #CONT)], fern), Enum.Material.Metal)
 							c.Position = Vector3.new(x + a * 13, 2.4 + h * 4.8 - 0.6, z)
 						end
 					end

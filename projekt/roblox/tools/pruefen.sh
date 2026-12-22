@@ -15,11 +15,6 @@ for t in $T; do
   [ "$(cat "$P/$t.rc")" = 0 ] || rc=1
   grep "✗" "$P/$t"
   tail -1 "$P/$t"
-# Rote Prüfungen (✗) werden einzeln gezeigt; schlägt ein Test fehl, endet dieses Skript mit Fehler
-for t in lauf roboter werkbank spiel; do
-  A=$(LUAU="$BIN/luau" sh tests/$t.sh 2>&1) || rc=1
-  echo "$A" | grep "✗"
-  echo "$A" | tail -1
 done
 rm -rf "$P"
 # Töne: Die Namen in der Zip müssen genau die 35 Namen sein, die das Spiel kennt (TOENE in src/client/Ton.luau) – sonst gälte ein

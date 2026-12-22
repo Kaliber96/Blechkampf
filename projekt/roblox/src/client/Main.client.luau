@@ -169,8 +169,6 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			end
 		end
 	elseif art == "kill" then
-		Waffe.truemmer(e.pos, e.of)
-		Gui.abschuss(e)
 		Waffe.truemmer(e.pos, e.of, Regung.zerfall(e))
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
