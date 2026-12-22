@@ -36,6 +36,64 @@ local vonSpieler: { [Player]: any } = {}
 local Effekt = Netz.holen("Effekt")
 local WaffeEv = Netz.holen("Waffe")
 
+-- Werte einer Zombie-Art. „boss“ gibt es nur in Roblox (nicht im Browser-Spiel), darum steht er hier und nicht in den erzeugten Daten.
+K.BOSS = { hp = 12, dmg = 1.7, sc = 2.4, pts = 400, n = "Schrottkönig", breite = 3.2, tempo = 0.62, reich = 1.7,
+	stampfRadius = 15, stampfSchaden = 45, stampfWarn = 1.4, stampfPause = 6, sprungPause = 14, rufPause = 12, rufAnzahl = 3, belohnung = 1000 }
+local function zombieArt(art: any): any
+	return if art == "boss" then K.BOSS else (D.ZOMBIE[art or 1] or D.ZOMBIE[1])
+end
+K.zombieArt = zombieArt
+-- Der Boss ruft kleine Zombies (Main.server stellt sie auf)
+K.beiRuf = function(_k: any, _anzahl: number) end :: any
+
+-- ---------- Stärke der Bots ----------
+-- Jeder Spieler hat ein „Können“ von 0 (Bots „leicht“) über 1 („normal“) bis 2 („schwer“). Zerstört er einen Bot, steigt es, zerstört ihn
+-- einer, sinkt es – über alle Matches auf diesem Server hinweg. Wer 1,5-mal so oft zerstört, wie er zerstört wird, bleibt, wo er ist.
+-- Ein Bot kämpft gegen jeden Spieler mit der Stärke, die zu diesem passt (dazu eine kleine eigene Neigung): So haben in einem Match
+-- Anfänger und Könner zugleich passende Gegner. Bis Level 3 sind Bots höchstens etwas stärker als „leicht“.
+K.KOENNEN = { hoch = 0.06, runter = 0.09, anfang = 0.1, anfaengerMax = 0.4, anfaengerLevel = 3 }
+local koennen: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+function K.koennen(sp: Player): number
+	local level = Spielstand.level(sp)
+	local w = koennen[sp]
+	if not w then w = if level <= K.KOENNEN.anfaengerLevel then K.KOENNEN.anfang else math.clamp(0.6 + level * 0.01, 0.6, 1.2) end
+	local v: number = w :: number
+	return if level <= K.KOENNEN.anfaengerLevel then math.min(v, K.KOENNEN.anfaengerMax) else v
+end
+function K.koennenSetzen(sp: Player, wert: number)
+	koennen[sp] = math.clamp(wert, 0, 2)
+end
+-- 21 Stufen vorab gerechnet (0, 0,1 … 2,0): Bots fragen bei jedem Denkschritt
+local STUFEN: { any } = {}
+for i = 0, 20 do
+	local s = i / 10
+	local a, b, t = D.BOTSTUFE.leicht, D.BOTSTUFE.normal, s
+	if s > 1 then a, b, t = D.BOTSTUFE.normal, D.BOTSTUFE.schwer, s - 1 end
+	local w = {}
+	for name, v in a do w[name] = v + (b[name] - v) * t end
+	STUFEN[i + 1] = w
+end
+-- Werte eines Bots gegen dieses Ziel. Ohne „neigung“ (feste Stufe) gelten die Werte seiner Stufe.
+function K.botWerte(k: any, ziel: any?): any
+	if not k.neigung then return D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal end
+	local s = k.neigung + (if ziel and ziel.spieler then K.koennen(ziel.spieler) else 1)
+	return STUFEN[math.clamp(math.floor(s * 10 + 0.5), 0, 20) + 1]
+end
+local function koennenRechnen(opfer: any, taeter: any)
+	if not taeter or K.modus == "zm" then return end
+	if taeter.spieler and opfer.bot then
+		K.koennenSetzen(taeter.spieler, K.koennen(taeter.spieler) + K.KOENNEN.hoch)
+	elseif opfer.spieler and taeter.bot then
+		K.koennenSetzen(opfer.spieler, K.koennen(opfer.spieler) - K.KOENNEN.runter)
+	end
+end
+
+-- Untätige Spieler: Sekunden ohne Bewegung, Umsehen, Schuss oder Knopfdruck (gezählt nur, solange die Figur lebt und gekämpft wird)
+function K.aktiv(sp: Player)
+	local k = vonSpieler[sp]
+	if k then k.stillSek = 0 end
+end
+
 function K.von(sp: Player)
 	return vonSpieler[sp]
 end
@@ -205,7 +263,7 @@ end
 -- Figur bauen und an den Startpunkt stellen
 function K.aufstellen(k: any, pos: Vector3)
 	K.figurWeg(k)
-	local mass = if k.zombie then (D.ZOMBIE[k.art or 1].sc) else 1
+	local mass = if k.zombie then zombieArt(k.art).sc else 1
 	if K.modus == "kl" and not k.zombie then
 		-- Klassik: Leben und Größe kommen aus den Fähigkeiten (Koloss, Winzling, Panzerplatten …)
 		local w = R.perkWerte(k.ups or {})
@@ -216,7 +274,14 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
-	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, art = k.art })
+	-- art = "boss": Bau.luau darf dafür eine eigene Gestalt bauen; kennt es die Art nicht, wird es ein vergrößerter Zombie
+	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, art = k.art }
+	local figur = Bau.roboter(gestalt)
+	if k.art == "boss" and figur.PrimaryPart then
+		-- Nur der unsichtbare Kern stößt an Wände. Schmal gemacht passt der Boss durch dieselben Lücken wie ein Koloss (Höhe bleibt, sonst sänke er ein).
+		local kern = figur.PrimaryPart
+		kern.Size = Vector3.new(K.BOSS.breite, kern.Size.Y, K.BOSS.breite)
+	end
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	if k.zombie then figur:SetAttribute("Zombie", true) end -- Ton.luau: Zombies stöhnen und schlurfen
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -229,6 +294,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	local schutzSek = if K.modus == "bz" then K.SCHUTZ_BLITZ else K.SCHUTZ_SEK
 	k.schutzBis = os.clock() + (if k.zombie then 0 else schutzSek)
 	if not k.zombie then
+		figur:SetAttribute("Nr", k.id) -- daran erkennt das Zuschauen die Roboter (Zombies haben keine)
 		-- Startschutz sichtbar machen: Schutzschild um die Figur, bis der Schutz endet oder die Figur schießt
 		local schild = Instance.new("ForceField")
 		schild.Name = "Startschutz"
@@ -309,6 +375,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 		end
 		taeter.punkte += if kopfgeld then 2 else 1
 	end
+	koennenRechnen(opfer, taeter)
 	if taeter and taeter ~= opfer then
 		taeter.k += 1
 		-- Serie = Abschüsse ohne eigenen Tod: Was nach dem eigenen Tod noch trifft (Mine, Turm, Brandfeld, Letzter Knall), zählt
@@ -471,7 +538,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 		end
 	end
 	if ziel.hp <= 0 then
-		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (D.ZOMBIE[ziel.art or 1].pts or 0) end
+		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (zombieArt(ziel.art).pts or 0) end
 		K.tot(ziel, von, kopf, o ~= nil and (o.fx == true or o.nah == true or o.gezielt == true))
 		if von and von.lebt and K.modus == "gg" and not ziel.zombie then
 			von.ggStufe += 1
@@ -554,12 +621,13 @@ local function sicht(von: Vector3, nach: Vector3): boolean
 end
 K.sicht = sicht
 
--- Magazin: Nachladen läuft über die Uhr des Servers
-local function magazin(k: any): boolean
+-- Magazin: Nachladen läuft über die Uhr des Servers (vorlauf: so viel früher darf der erste Schuss danach ankommen – siehe SCHUTZ.eimer)
+local function magazin(k: any, vorlauf: number?): boolean
 	local jetzt = os.clock()
 	if k.ladenBis > 0 then
-		if jetzt < k.ladenBis then return false end
+		if jetzt < k.ladenBis - (vorlauf or 0) then return false end
 		k.ammo = k.werte.mag
+		k.ladenEnde = k.ladenBis
 		k.ladenBis = 0
 	end
 	return k.ammo > 0
@@ -567,7 +635,12 @@ end
 
 function K.nachladen(k: any)
 	if not k.lebt or k.ladenBis > 0 or k.ammo >= k.werte.mag then return end
-	k.ladenBis = os.clock() + k.werte.reload * 0.92
+	if k.spieler then
+		-- volle Ladezeit, gerechnet ab dem letzten Schuss, den der Eimer schon vorgezogen hat; Schwankungen der Leitung fängt der Eimer ab
+		k.ladenBis = math.max(os.clock(), k.letzterSchuss) + k.werte.reload
+	else
+		k.ladenBis = os.clock() + k.werte.reload * 0.92
+	end
 end
 
 -- Schuss eines Spielers: Der Spieler meldet, was er getroffen hat – der Server prüft Takt, Magazin, Reichweite und freie Schussbahn.
@@ -584,7 +657,13 @@ end
 --     Ein einzelner Ausreißer geht durch (blitzschnelle Drehung, Verzögerung im Netz), der nächste binnen 2 s nicht.
 --  3. Garbe: Alle Kugeln eines Schusses liegen in einem Kegel, so weit die Waffe streut. Kugeln außerhalb zählen nicht.
 -- Nah am Schützen schwanken die Winkel (der Server sieht die Figur leicht verspätet) – darum der Zuschlag „versatz“.
-K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0 } }
+--  4. Feuerrate (Eimer): „letzterSchuss“ ist bei Spielern die Zeit, zu der dieser Schuss nach dem Takt der Waffe frühestens fällig war.
+--     Jeder Schuss schiebt sie um einen vollen Takt weiter; er zählt, solange er höchstens „eimer“ Sekunden vor seiner Zeit ankommt.
+--     Kommen Schüsse durch eine schwankende Leitung in Klumpen an, zählen darum alle. Auf Dauer schießt aber niemand schneller als seine
+--     Waffe (vorher galt nur ein Mindestabstand von 60 % des Takts: 67 % schneller war erlaubt, und Klumpen verloren Schüsse).
+--  5. Fliegen: Wer länger ohne Boden ist, als Sprünge und Fall es erlauben, kommt zurück an die letzte Stelle mit Boden (siehe flugPruefen).
+K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, flugLuft = 0.5, flugHoch = 3,
+	zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0, takt = 0, flug = 0 } }
 local SCHUTZ = K.SCHUTZ
 
 local function tempoMax(k: any): number
@@ -636,16 +715,102 @@ local function bewegungPruefen(k: any)
 	end
 end
 
+-- Steht die Figur auf etwas (Boden, Kiste, Mauer, anderer Roboter)? Mitte und vier Ecken: An einer Kante hängt die Mitte schon in der Luft.
+-- (Andere Roboter trifft der Strahl nur an Rumpf und Kopf, die selbst nirgends anstoßen – darum zählt hier jedes Teil, nicht nur feste.)
+local bodenStrahl = RaycastParams.new()
+bodenStrahl.FilterType = Enum.RaycastFilterType.Exclude
+local function aufBoden(k: any): boolean
+	local w: BasePart = k.wurzel
+	local effekte = workspace:FindFirstChild("Effekte")
+	bodenStrahl.FilterDescendantsInstances = if effekte then { k.figur, effekte } else { k.figur }
+	local runter = Vector3.new(0, -(w.Size.Y / 2 + k.hum.HipHeight + 1.8), 0)
+	local pos = w.Position
+	if workspace:Raycast(pos, runter, bodenStrahl) then return true end
+	local r = w.Size.X / 2 + 0.3
+	for _, e in { { r, r }, { r, -r }, { -r, r }, { -r, -r } } do
+		if workspace:Raycast(pos + Vector3.new(e[1], 0, e[2]), runter, bodenStrahl) then return true end
+	end
+	return false
+end
+
+-- Fliegen und Schweben: Ohne Boden unter sich darf eine Figur nur so hoch und so lange in der Luft sein, wie ihre Sprünge es hergeben, danach
+-- muss sie fallen. Erlaubt ist die Höhe über dem letzten Boden: Sprunghöhe mal Sprünge plus 3 Studs, und wenn alle Sprünge vorbei sind
+-- (plus 0,5 s Luft), davon abgezogen der freie Fall. Steht die Figur für den Server ganz still in der Luft, stockt meist nur die Leitung:
+-- Diese Zeit zählt nicht, höchstens 2,5 s. Erst zwei Verstöße hintereinander stellen sie zurück.
+-- Dicht über dem Boden (nicht höher, als ihre Sprünge reichen) gilt statt der 0,5 s je Sprung 3 s: Wer ständig hüpft, berührt den Boden
+-- jedes Mal nur für ein, zwei Bilder – bei schwankender Leitung sieht der Server manche Landung nicht.
+local function flugPruefen(k: any)
+	if not SCHUTZ.an or not k.hum then return end
+	local jetzt = os.clock()
+	local pos: Vector3 = k.wurzel.Position
+	local dt = math.clamp(jetzt - (k.flugZeit or jetzt), 0, 1)
+	local neu = k.flugFigur ~= k.figur or jetzt - (k.flugZeit or -100) > 1
+	k.flugZeit = jetzt
+	if neu or jetzt < (k.stossBis or 0) or aufBoden(k) then
+		k.flugFigur, k.flugBoden, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = k.figur, pos, nil, 0, 0, pos
+		return
+	end
+	if not k.flugSeit then k.flugSeit = jetzt - dt end
+	if (pos - k.flugLetzte).Magnitude < 0.01 and k.flugStill < SCHUTZ.nachholen then
+		k.flugStill += dt
+		k.flugSeit += dt
+	end
+	k.flugLetzte = pos
+	local g = workspace.Gravity
+	local spruenge = math.max(1, if k.werte then k.werte.spruenge or 1 else 1)
+	local ab = math.sqrt(2 * g * k.hum.JumpHeight) -- Absprung-Tempo
+	local stand = k.wurzel.Size.Y / 2 + k.hum.HipHeight
+	local tief = workspace:Raycast(pos, Vector3.new(0, -(stand + k.hum.JumpHeight * spruenge + 1.5), 0), bodenStrahl) ~= nil
+	local fall = math.max(0, jetzt - k.flugSeit - spruenge * 2 * ab / g - (if tief then 3 * spruenge else SCHUTZ.flugLuft))
+	local erlaubt = k.hum.JumpHeight * spruenge + SCHUTZ.flugHoch - g / 2 * fall * fall
+	if pos.Y - k.flugBoden.Y <= erlaubt then
+		k.flugFehl = 0
+		return
+	end
+	k.flugFehl += 1
+	if k.flugFehl < 2 then return end
+	SCHUTZ.zaehler.flug += 1
+	k.schussSperre = jetzt + SCHUTZ.sperre
+	local ziel: Vector3 = k.flugBoden
+	k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
+	k.wurzel.AssemblyLinearVelocity = Vector3.zero
+	k.pruefPos, k.gutPos, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = ziel, ziel, nil, 0, 0, ziel
+end
+
+-- Untätig? Bewegen (3 Studs) oder Umsehen (3°) stellt die Zeit auf 0; Schüsse und Knöpfe melden sich über K.aktiv.
+local function stillPruefen(k: any)
+	local jetzt = os.clock()
+	local dt = math.clamp(jetzt - (k.stillZeit or jetzt), 0, 0.5)
+	k.stillZeit = jetzt
+	k.stillSek = (k.stillSek or 0) + dt
+	local pos: Vector3, blick: Vector3 = k.wurzel.Position, k.wurzel.CFrame.LookVector
+	if k.stillFigur ~= k.figur then
+		-- neue Figur: neuer Ort und neue Richtung kommen vom Server, das ist noch keine Bewegung
+		k.stillFigur, k.stillPos, k.stillBlick, k.stillAb = k.figur, pos, blick, jetzt + 1
+	elseif jetzt < k.stillAb then
+		k.stillPos, k.stillBlick = pos, blick
+	elseif (pos - k.stillPos).Magnitude > 3 or blick:Dot(k.stillBlick) < 0.9986 then
+		k.stillPos, k.stillBlick, k.stillSek = pos, blick, 0
+	end
+end
+
 local function schussVomSpieler(sp: Player, treffer: any)
 	local k = vonSpieler[sp]
 	if not k or not k.lebt or not K.laeuft or not k.wurzel or type(treffer) ~= "table" then return end
 	local jetzt = os.clock()
-	if not magazin(k) then return end
+	k.stillSek = 0
+	if not magazin(k, SCHUTZ.eimer) then return end
 	if jetzt < (k.stunBis or 0) then return end
 	if jetzt < (k.schussSperre or 0) then return end -- Schummel-Schutz: Figur war eben schneller, als sie laufen kann
-	if jetzt - k.letzterSchuss < 0.6 / (k.werte.rate * feuerF(k)) then return end
+	-- Adrenalin: Der Spieler hört vom Ende etwas später – 0,5 s lang gilt der schnelle Takt noch
+	local schnell = if jetzt < (k.adrenBis or 0) + 0.5 and k.werte.p and k.werte.p.adren > 0 then 1.3 else 1
+	local faellig = math.max(k.letzterSchuss + 1 / (k.werte.rate * schnell), jetzt, k.ladenEnde or 0)
+	if faellig > jetzt + SCHUTZ.eimer + 0.001 then
+		SCHUTZ.zaehler.takt += 1
+		return
+	end
 	k.ammo -= 1
-	k.letzterSchuss = jetzt
+	k.letzterSchuss = faellig
 	schutzWeg(k)
 	local nr, mal = salve(k)
 	local von = auge(k)
@@ -697,9 +862,9 @@ local function schussVomSpieler(sp: Player, treffer: any)
 				table.insert(enden, pos)
 				if frei then
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
-					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1) + 2 and sicht(pos, ziel.wurzel.Position) then
+					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then zombieArt(ziel.art).sc else 1) + 2 and sicht(pos, ziel.wurzel.Position) then
 						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich in Kopfhöhe liegt
-						local sc = if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1
+						local sc = if ziel.zombie then zombieArt(ziel.art).sc else 1
 						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc
 						if k.werte.ex <= 0 then
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
@@ -740,7 +905,7 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 	local tast = math.clamp(weit or 5, 2, 5)
 	wunsch = wunsch.Unit
 	local p = Karten.strahlKarte()
-	local unten = wurzel.Position + Vector3.new(0, -1.2, 0)
+	local unten = wurzel.Position + Vector3.new(0, if k.art == "boss" then -1.2 * K.BOSS.sc else -1.2, 0)
 	local oben = wurzel.Position + Vector3.new(0, 3.6, 0)
 	local dir = wunsch
 	for _, w in { 0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6 } do
@@ -791,7 +956,7 @@ local function naechsterFeind(k: any, mitSicht: boolean)
 end
 
 local function botSchuss(k: any, ziel: any, abstand: number)
-	local st = D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal
+	local st = K.botWerte(k, ziel)
 	local jetzt = os.clock()
 	if not magazin(k) then
 		if k.ladenBis == 0 then K.nachladen(k) end
@@ -854,7 +1019,6 @@ local function drehen(k: any, richtung: Vector3, weich: boolean?)
 end
 
 local function botDenken(k: any)
-	local st = D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal
 	local jetzt = os.clock()
 	if jetzt < (k.stunBis or 0) then
 		k.hum:Move(Vector3.zero)
@@ -862,6 +1026,7 @@ local function botDenken(k: any)
 	end
 	local ki = k.ki
 	local ziel, abstand = naechsterFeind(k, true)
+	local st = K.botWerte(k, ziel)
 	-- Der Gegner, dem der Bot zuletzt nachlief, ist gefallen, während der Bot einen anderen im Blick hatte: vergessen. Sonst liefe der Bot
 	-- geradewegs auf sein nächstes Leben zu, wenn der gleich wieder auftaucht (Blitz: nach 1,1 s).
 	if ziel and ki.blickWer and not ki.blickWer.lebt then ki.blickWer, ki.blickWeg, ki.nachBis, ki.wp = nil, nil, nil, nil end
@@ -889,8 +1054,18 @@ local function botDenken(k: any)
 		if not Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position + lauf.Unit * 3.5) then
 			local w = wegZu(k, ziel.wurzel.Position)
 			w = Vector3.new(w.X, 0, w.Z)
-			lauf = if abstand > wunschAbstand and w.Magnitude > 0.1 then w.Unit else -quer
-			ki.seite = -ki.seite
+			local hier: Vector3 = k.wurzel.Position
+			if abstand > wunschAbstand and w.Magnitude > 0.1 then
+				lauf = w.Unit
+				ki.seite = -ki.seite
+			elseif Karten.geradeFrei(hier, hier - quer * 3.5) then
+				lauf = -quer
+				ki.seite = -ki.seite
+			else
+				-- Zu beiden Seiten ist kein Platz (enger Gang zwischen niedrigen Kisten): stehen und schießen, zu nah am Gegner rückwärts.
+				-- Früher kippte die Laufrichtung hier bei jedem Denkschritt um (89-mal in 12 s).
+				lauf = if abstand < wunschAbstand - 4 and Karten.geradeFrei(hier, hier - flach.Unit * 3.5) then -flach.Unit else Vector3.zero
+			end
 		end
 		-- Nicht hinter die Deckung zurücklaufen: Sah der Bot den Gegner eben noch nicht (Sichtkante an einer Mauer), pendelte er sonst
 		-- auf der Stelle – ausweichen, Sicht weg, zurücklaufen, Sicht da, ausweichen … Zwei Regeln dagegen:
@@ -1007,11 +1182,11 @@ local function zombieDenken(k: any)
 		k.hum:Move(Vector3.zero)
 		return
 	end
-	local art = D.ZOMBIE[k.art or 1]
+	local art = zombieArt(k.art)
 	local jetzt = os.clock()
 	local hin = wegZu(k, ziel.wurzel.Position)
 	steuern(k, hin, Vector3.new(hin.X, 0, hin.Z).Magnitude)
-	if abstand < 3.6 * art.sc + 1.6 and jetzt - k.ki.hieb > 1 then
+	if abstand < 3.6 * (art.reich or art.sc) + 1.6 and jetzt - k.ki.hieb > 1 then
 		k.ki.hieb = jetzt
 		if k.art == 4 then
 			-- Zünder: sprengt sich neben dem Spieler
@@ -1025,6 +1200,77 @@ local function zombieDenken(k: any)
 			K.schaden(ziel, (k.hieb or 16) * art.dmg * ziel.werte.ruestung, k, false, ziel.wurzel.Position, { nah = true })
 		end
 	end
+end
+
+-- ---------- Boss (Zombies, jede 5. Welle) ----------
+-- Er läuft langsam auf den nächsten Spieler zu. Steht einer nah genug, stampft er: 1,4 s vorher erscheint ein Warnkreis, dann bekommt
+-- jeder darin Schaden (hinter einer Wand nicht). Ist der Spieler weit weg oder kommt der Boss nicht weiter, springt er: Der Warnkreis
+-- liegt dann dort, wo er landet. Ab und zu ruft er kleine Zombies.
+local function bossEinschlag(k: any, pos: Vector3)
+	local B = K.BOSS
+	Effekt:FireAllClients("explosion", { pos = pos + Vector3.new(0, 0.5, 0), r = B.stampfRadius })
+	local nurKarte = Karten.strahlKarte()
+	local von = pos + Vector3.new(0, 2.5, 0)
+	for _, z in table.clone(K.liste) do
+		if z.lebt and not z.zombie and z.wurzel then
+			local v = z.wurzel.Position - pos
+			if Vector3.new(v.X, 0, v.Z).Magnitude <= B.stampfRadius and v.Y > -4 and v.Y < 9 and not workspace:Raycast(von, z.wurzel.Position - von, nurKarte) then
+				K.schaden(z, B.stampfSchaden * z.werte.ruestung, k, false, z.wurzel.Position, { quelle = pos })
+			end
+		end
+	end
+end
+
+local function bossDenken(k: any)
+	local B = K.BOSS
+	local jetzt = os.clock()
+	local b = k.boss
+	local fuss = k.wurzel.Position.Y - 2.3 * B.sc -- Höhe des Bodens unter ihm
+	if not b then
+		b = { stampfAb = jetzt + 3, sprungAb = jetzt + 8, rufAb = jetzt + 6, wegPos = k.wurzel.Position, wegZeit = jetzt }
+		k.boss = b
+	end
+	local s = b.schlag
+	if s then
+		-- holt aus: steht still, bis der Warnkreis voll ist
+		k.hum:Move(Vector3.zero)
+		if jetzt < s.bis then return end
+		b.schlag = nil
+		if s.sprung then k.figur:PivotTo(CFrame.new(s.pos + Vector3.new(0, 2.3 * B.sc + 0.2, 0)) * k.wurzel.CFrame.Rotation) end
+		b.wegPos, b.wegZeit = k.wurzel.Position, jetzt
+		bossEinschlag(k, s.pos)
+		return
+	end
+	local ziel, abstand = naechsterFeind(k, false)
+	if ziel then
+		local ort: Vector3? = nil
+		local sprung = false
+		if abstand < B.stampfRadius and jetzt >= b.stampfAb then
+			ort = Vector3.new(k.wurzel.Position.X, fuss, k.wurzel.Position.Z)
+		else
+			if (k.wurzel.Position - b.wegPos).Magnitude > 2 then b.wegPos, b.wegZeit = k.wurzel.Position, jetzt end
+			local haengt = jetzt - b.wegZeit > 4 and abstand > 8
+			if haengt or (abstand > 35 and jetzt >= b.sprungAb) then
+				local p = Karten.endpunkt(ziel.wurzel.Position)
+				if p and Karten.erreichbar(p.X, p.Z) then
+					ort, sprung = Vector3.new(p.X, 0, p.Z), true
+				end
+			end
+		end
+		if ort then
+			b.schlag = { bis = jetzt + B.stampfWarn, pos = ort, sprung = sprung }
+			b.stampfAb = jetzt + B.stampfPause
+			if sprung then b.sprungAb = jetzt + B.sprungPause end
+			Effekt:FireAllClients("warnkreis", { pos = ort, r = B.stampfRadius, sek = B.stampfWarn })
+			k.hum:Move(Vector3.zero)
+			return
+		end
+		if jetzt >= b.rufAb then
+			b.rufAb = jetzt + B.rufPause
+			K.beiRuf(k, B.rufAnzahl)
+		end
+	end
+	zombieDenken(k)
 end
 
 -- Zombie-Shop: Waffen gegen Punkte
@@ -1173,14 +1419,17 @@ function K.start()
 			if k.wurzel.Position.Y < -30 then
 				K.tot(k, nil, false)
 			elseif k.zombie then
-				local ok, f = pcall(zombieDenken, k)
+				local ok, f = pcall(if k.art == "boss" then bossDenken else zombieDenken, k)
 				if not ok then warn("[Blechduell] Zombie:", f) end
 			elseif k.bot then
 				local ok, f = pcall(botDenken, k)
 				if not ok then warn("[Blechduell] Bot:", f) end
 				if K.modus == "kl" and k.lebt and k.hum then pflege(k) end
 			else
-				if k.spieler then bewegungPruefen(k) end
+				if k.spieler then
+					bewegungPruefen(k)
+					stillPruefen(k)
+				end
 				if K.modus == "kl" then
 					pflege(k)
 				elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
@@ -1205,6 +1454,11 @@ function K.start()
 				local nr = 0
 				for _, k in table.clone(K.liste) do
 					nr += 1
+					if k.spieler and k.lebt and k.wurzel and k.figur and k.figur.Parent then
+						-- jedes Mal, nicht nur im Viertel-Takt: Eine Landung dauert oft nur ein, zwei Bilder (höchstens 8 Spieler, je 1 bis 6 Strahlen)
+						local gut, was = pcall(flugPruefen, k)
+						if not gut then warn("[Blechduell] Figur:", was) end
+					end
 					if nr % 4 ~= scheibe then continue end
 					local ok, f = pcall(figurSchritt, k)
 					if not ok then warn("[Blechduell] Figur:", f) end

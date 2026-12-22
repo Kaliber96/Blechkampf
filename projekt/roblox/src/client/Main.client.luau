@@ -19,6 +19,8 @@ local Ton = require(script.Parent.Ton)
 local Hud = require(script.Parent.Hud)
 local Ansage = require(script.Parent.Ansage)
 local Regung = require(script.Parent.Regung)
+local Zuschauen = require(script.Parent.Zuschauen)
+local Boss = require(script.Parent.Boss)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -73,6 +75,7 @@ Einstieg.belegt = function(): boolean return Ansage.rang ~= nil end
 Einstieg.start(Gui)
 Ton.start()
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
+Boss.start()
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()
@@ -84,7 +87,7 @@ pcall(function()
 end)
 
 local function imSpiel(): boolean
-	return not Gui.menuOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel"
+	return not Gui.menuOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel" and not Gui.stand.untaetig
 end
 
 Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
@@ -93,7 +96,8 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	if type(s) == "table" then
 		if s.phase == "spiel" and (not vor or vor.phase ~= "spiel") then Waffe.ton("los", 1, 0.5) end
 		-- Match zu Ende: Waffe, Munitionsanzeige und Lobby-Tempo gehören nicht mehr in die Lobby
-		if vor and vor.phase == "spiel" and s.phase ~= "spiel" then
+		-- (ebenso, wenn man nach 2 Minuten Nichtstun in der Lobby wartet)
+		if vor and vor.phase == "spiel" and (s.phase ~= "spiel" or (s.untaetig and not vor.untaetig)) then
 			Waffe.aus()
 			Gui.racheMerken(nil, nil) -- Rache gilt nur im selben Match (Bots heißen im nächsten wieder gleich)
 		end
@@ -512,6 +516,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		if not Gui.stand or Gui.stand.modus ~= "rk" or Gui.stand.phase == "pause" then Waffe.raketenWeg() end
 	end
 	if c and hum then
+		Zuschauen.aus()
 		if c ~= letzteFigur then
 			letzteFigur = c
 			totBlick = nil
@@ -618,7 +623,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			totBlick = nil
 			tb = nil
 		end
-		if not (tb and totKamera(cam, dt, tb)) then
+		-- Klassik und Zombies: bis zur nächsten Runde oder Welle den anderen zusehen
+		if not (tb and totKamera(cam, dt, tb)) and not Zuschauen.bild(cam, dt, s) then
 			local breite = if s then math.max(s.mitte[1], s.mitte[2]) else 100
 			local radius = breite * 0.55
 			cam.CameraType = Enum.CameraType.Scriptable

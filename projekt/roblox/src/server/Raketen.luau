@@ -717,6 +717,19 @@ local function imFeuer(p: Vector3, my: any, rand: number): boolean
 end
 RK.imFeuer = imFeuer
 
+-- Führt der gerade Weg von a nach b durch ein Brandfeld des Gegners, das höchstens 12 Studs entfernt beginnt? (Weiter weg lohnt das Warten nicht.)
+local function feuerImWeg(a: Vector3, b: Vector3, my: any): boolean
+	local v = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	local l2 = math.max(v.X * v.X + v.Z * v.Z, 1e-6)
+	for _, z in RK.feuer do
+		if z.von ~= my.i and flach(a, z.pos) < z.r + 12 then
+			local t = math.clamp(((z.pos.X - a.X) * v.X + (z.pos.Z - a.Z) * v.Z) / l2, 0, 1)
+			if flach(a + v * t, z.pos) < z.r + 2.5 then return true end
+		end
+	end
+	return false
+end
+
 -- Wohin läuft ein Bot, wenn er gerade keinen Gegner sieht? Antwort: { ziel = Bauwerk/Kern zum Beschießen, abstand } oder { wp = Wegpunkt }
 local function botPlan(k: any): any
 	local my = seiteVon(k)
@@ -769,6 +782,8 @@ local function botPlan(k: any): any
 	-- Ziel erst einmal von ihm wegführt (um eine Mauer herum): Der Bot lief dann an der Grenze hin und her.
 	if gefahr and (b.rolle == "def" or dHeim < 1500 * E or jetzt < (b.gefahrBis or 0)) then
 		if dHeim < 1500 * E then b.gefahrBis = jetzt + 3 end
+		-- Steht der Eindringling im Feuer oder dahinter, wartet er davor, bis es aus ist (10 s). Sonst lief er hinein, floh, lief wieder hinein.
+		if feuerImWeg(hier, gefahr.wurzel.Position, my) then return { wp = Vector3.new(hier.X, 0, hier.Z) } end
 		return { wp = gefahr.wurzel.Position }
 	end
 	-- Schrott in der Nähe einsammeln: Der einmal gewählte Haufen bleibt das Ziel, bis er weg ist oder deutlich zu weit (1,6-fache Grenze)
