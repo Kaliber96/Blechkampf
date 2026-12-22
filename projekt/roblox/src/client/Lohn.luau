@@ -40,6 +40,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	W.kreis(vorschau)
 	local xpText = text(leiste, "", UDim2.new(0, 28, 0, 0), UDim2.new(1, -56, 0, 15), 13, W.WEISS, 5)
 	xpText.TextStrokeTransparency = 0.5
+	L.zuschauen = false -- Zuschauen.luau: solange liegt dessen Karte unten in der Mitte
 	L.leiste, L.xpText, L.vorschau, L.lvLinks = leiste, xpText, vorschau, lvLinks
 
 	-- ---------- Sofort-Punkte neben dem Fadenkreuz: fünf feste Zeilen, die neueste unten ----------
@@ -143,7 +144,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	local function balkenNeu()
 		local p = G.profil
 		local da = p ~= nil and type(p.xp) == "number"
-		leiste.Visible = da and G.stand ~= nil and G.stand.phase ~= "pause" -- in der Lobby steht unten schon anderes; dort zeigt die Ziel-Karte die XP
+		leiste.Visible = da and not L.zuschauen and G.stand ~= nil and G.stand.phase ~= "pause" -- in der Lobby steht unten schon anderes; dort zeigt die Ziel-Karte die XP
 		if not da then return end
 		local plus = L.vorschauXp()
 		local lv, cur, need = R.level(math.min(R.xpMax(), p.xp + plus))

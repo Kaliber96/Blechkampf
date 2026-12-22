@@ -257,7 +257,7 @@ function G.keineWaffe()
 end
 
 local function hex(c: Color3?): string
-	return "#" .. (c or WEISS):ToHex()
+	return "#" .. Hud.lesbar(c):ToHex()
 end
 
 function G.abschuss(e: any, ich: number?)
@@ -1211,7 +1211,7 @@ function G.standNeu(s: any)
 	G.stand = s
 	G.lohn.stand(vorher, s)
 	-- Anzeige oben
-	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "" else zeit(s.rest)) else ""
+	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "Pause" else zeit(s.rest)) else ""
 	-- die letzten 10 Sekunden: Uhr in Rot
 	obenUhr.TextColor3 = if s.phase == "spiel" and not s.ohneUhr and type(s.rest) == "number" and s.rest <= 10 then ROT else WEISS
 	G.klWahl(if s.phase == "spiel" then s.klWahl else nil, s.rest)

@@ -3659,7 +3659,7 @@ for _ = 1, 20 do
 					return nil
 				end
 				local a = wer()
-				zs.erster = Zu.aktiv and a ~= nil and a.lebt and a ~= f and (cam.CFrame.Position - a.wurzel.Position).Magnitude < 14 and Zu.name == a.name and ich.PlayerGui.Zuschauen.Enabled
+				zs.erster = Zu.aktiv and a ~= nil and a.lebt and a ~= f and (cam.CFrame.Position - a.wurzel.Position).Magnitude < 14 and Zu.name == a.name and ich.PlayerGui.Zuschauen.Enabled and Gui.lohn.leiste.Visible == false
 				taste(true, M.Enum.UserInputType.MouseButton1)
 				local b = wer()
 				taste(true, M.Enum.UserInputType.MouseButton2)
@@ -3704,6 +3704,7 @@ for _ = 1, 20 do
 			end
 		end)
 		-- Englisch im laufenden Match: alle 20 s die Anzeige ansehen, dazu die Menüs der Spielart (kostet keine Spielzeit)
+		Kampf.aktiv(ich) -- der Test-Spieler steht still; ein Mensch sieht sich um – sonst käme er nach 2 Minuten als untätig in die Lobby
 		enRunde += 1
 		if enRunde % 10 == 3 and standLetzt.phase == "spiel" then
 			englischSehen("Match " .. tostring(echt))
@@ -4803,6 +4804,19 @@ do
 	for i = 1, 12 do HudC.abschuss({ taeter = "A<b>" .. i, opfer = "B", kopf = i % 2 == 0 }, 0) end
 	local zl = HudC.feedZeilen()
 	pruefe("Abschuss-Liste: zwölf Abschüsse ohne eine neue Beschriftung, höchstens so viele Zeilen wie Platz", M.zaehler.TextLabel == vorher and #zl == HudC.teile.feedZeilen and string.find(zl[1].Text, "A&lt;b>", 1, true) ~= nil, #zl .. " Zeilen")
+	do
+		local dunkel = ""
+		for _, c in { M.Color3.fromRGB(0, 0, 0), M.Color3.fromRGB(28, 26, 30), M.Color3.fromRGB(60, 10, 90), M.Color3.fromRGB(0, 0, 255), M.Color3.fromRGB(110, 60, 20) } do
+			local h = HudC.lesbar(c)
+			if 0.3 * h.R + 0.59 * h.G + 0.11 * h.B < 0.54 then dunkel ..= c:ToHex() .. " " end
+		end
+		local gelb = M.Color3.fromRGB(255, 194, 58)
+		HudC.abschuss({ taeter = "Dunkel", opfer = "B", tf = M.Color3.fromRGB(10, 10, 12) }, 0)
+		local zt = HudC.feedZeilen()
+		local steht = false
+		for _, z in zt do if string.find(z.Text, "Dunkel", 1, true) and not string.find(z.Text, "#0a0a0c", 1, true) then steht = true end end
+		pruefe("Namen in dunkler Roboter-Farbe werden für die Anzeige aufgehellt, helle bleiben, wie sie sind", dunkel == "" and HudC.lesbar(gelb) == gelb and steht, dunkel)
+	end
 	-- Schadensrichtung: vier Treffer hintereinander nehmen vier verschiedene Bögen
 	local bogen, versch = {}, 0
 	for i = 1, 4 do

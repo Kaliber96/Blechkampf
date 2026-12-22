@@ -79,12 +79,21 @@ function Z.wechseln(richtung: number)
 	blick = nil -- hart umschalten statt quer über die Karte zu fliegen
 end
 
+-- Beim Zuschauen steht unten die Karte „Du schaust zu“ – dort ist sonst der XP-Balken
+local function xpLeiste(da: boolean)
+	local l = Gui.lohn
+	if not l or not l.leiste then return end
+	l.zuschauen = not da
+	l.leiste.Visible = da and Gui.stand ~= nil and Gui.stand.phase ~= "pause"
+end
+
 function Z.aus()
 	if not Z.aktiv then return end
 	Z.aktiv = false
 	Z.nr = nil
 	blick = nil
 	if gui then gui.Enabled = false end
+	xpLeiste(true)
 end
 
 -- Jedes Bild, solange man keinen eigenen Roboter hat. Gibt zurück, ob die Kamera jemandem folgt.
@@ -115,6 +124,7 @@ function Z.bild(cam: Camera, dt: number, stand: any): boolean
 	if not Z.aktiv then
 		Z.aktiv = true
 		if gui then gui.Enabled = true end
+		xpLeiste(false)
 	end
 	-- Anzeige (nur bei Änderung setzen: sonst übersetzt sie jedes Bild neu)
 	local name = if ziel.h.DisplayName ~= nil and ziel.h.DisplayName ~= "" then ziel.h.DisplayName else ziel.m.Name

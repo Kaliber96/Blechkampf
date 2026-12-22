@@ -26,6 +26,13 @@ function Hud.neu(klasse: string, eigenschaften: { [string]: any }, eltern: Insta
 end
 local neu = Hud.neu
 
+-- Namen stehen in der Farbe des Roboters auf dunklem Grund: dunkle Farben so weit aufhellen, dass man sie lesen kann
+function Hud.lesbar(c: Color3?): Color3
+	if not c then return WEISS end
+	local hell = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
+	return if hell >= 0.55 then c else c:Lerp(WEISS, math.min(1, (0.55 - hell) / (0.95 - hell)))
+end
+
 function Hud.rund(i: Instance, r: number?)
 	neu("UICorner", { CornerRadius = UDim.new(0, r or 8) }, i)
 end
@@ -323,7 +330,7 @@ function Hud.band(s: any, uid: number)
 			setze(x.name, b.name)
 			setze(x.wert, b.wert)
 			x.strich.Color = b.farbe
-			x.name.TextColor3 = b.farbe:Lerp(WEISS, 0.35)
+			x.name.TextColor3 = Hud.lesbar(b.farbe)
 			x.balken.BackgroundColor3 = b.farbe
 			x.balken.Size = UDim2.new(math.clamp(b.anteil, 0, 1), 0, 0, 4)
 		end
@@ -333,7 +340,7 @@ end
 
 -- ---------- Abschuss-Liste ----------
 local feedNr = 0
-local function hex(c: Color3?): string return "#" .. (c or WEISS):ToHex() end
+local function hex(c: Color3?): string return "#" .. Hud.lesbar(c):ToHex() end
 -- „<“ und „&“ in Namen dürfen die farbige Schrift nicht zerlegen
 local function sauber(t: any): string
 	return (string.gsub(string.gsub(tostring(t), "&", "&amp;"), "<", "&lt;"))
