@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local Text = require(script.Parent.Text)
 local Gui: any = require(script.Parent.Gui)
+local Hud: any = require(script.Parent.Hud)
 
 local Z = {}
 Z.aktiv = false
@@ -79,8 +80,10 @@ function Z.wechseln(richtung: number)
 	blick = nil -- hart umschalten statt quer über die Karte zu fliegen
 end
 
--- Beim Zuschauen steht unten die Karte „Du schaust zu“ – dort ist sonst der XP-Balken
+-- Beim Zuschauen steht unten die Karte „Du schaust zu“ – dort sind sonst der XP-Balken und (am Handy) Leben und Munition
 local function xpLeiste(da: boolean)
+	if Hud.teile.leben then Hud.teile.leben.Visible = da end
+	if not da and Hud.teile.muni then Hud.teile.muni.Visible = false end -- mit der nächsten Waffe zeigt Hud.munition sie wieder
 	local l = Gui.lohn
 	if not l or not l.leiste then return end
 	l.zuschauen = not da

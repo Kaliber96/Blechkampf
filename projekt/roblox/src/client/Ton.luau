@@ -270,7 +270,16 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 		l *= 2 -- die Dateien sind leiser ausgesteuert als die Roblox-Standardtöne
 		quelle = s.SoundId
 	else
-		s = if T.echteAn then bereit[e.id[(nr - 1) % #e.id + 1]] else nil
+		if T.echteAn then
+			-- die nächste Aufnahme, die schon geladen ist; der Ersatzton nur, wenn noch keine da ist
+			for i = 0, #e.id - 1 do
+				local b = bereit[e.id[(nr - 1 + i) % #e.id + 1]]
+				if b then
+					s = b
+					break
+				end
+			end
+		end
 		if s then
 			t = (e.hoehe or 1) * (tempo or 1)
 			l *= e.laut or 1

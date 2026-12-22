@@ -38,7 +38,7 @@ local offen: { { figur: Model, bis: number } } = {}
 type Gang = { roll: number, nick: number, humpel: number, arm: number, kopf: number, schritt: number, zittern: number }
 local GANG: { [number | string]: Gang } = {
 	{ roll = 0.17, nick = -0.12, humpel = 0.45, arm = 0.28, kopf = 0.2, schritt = 1, zittern = 0 },
-	{ roll = 0.09, nick = -0.26, humpel = 0.9, arm = -0.3, kopf = 0.12, schritt = 0.75, zittern = 0 },
+	{ roll = 0.09, nick = -0.14, humpel = 0.9, arm = -0.3, kopf = 0.12, schritt = 0.75, zittern = 0 },
 	{ roll = 0.13, nick = -0.07, humpel = 0.8, arm = 0.12, kopf = 0.06, schritt = 1.2, zittern = 0 },
 	{ roll = 0.12, nick = -0.08, humpel = 0.6, arm = 0.3, kopf = 0.14, schritt = 0.9, zittern = 0.025 },
 	boss = { roll = 0.11, nick = -0.1, humpel = 0.85, arm = 0.18, kopf = 0.05, schritt = 1.25, zittern = 0 },
@@ -128,9 +128,10 @@ local function roboterStellen(r: Rec, t: number, lx: number, lz: number, tempo: 
 	local ruhe = 1 - geh
 	local atem = sin(t * 1.9 + r.saat) * ruhe
 	local rutsch = r.rutsch
+	-- Nur so weit neigen, dass der sichtbare Kopf in seiner Trefferzone bleibt.
 	-- Rumpf: neigt sich in die Laufrichtung, wippt zweimal je Doppelschritt, dreht gegen die Beine
-	local nick = clamp(lz * 0.011, -0.26, 0.2) * (1 - rutsch) + rutsch * 0.34 - r.tief * 0.22 * (1 - rutsch) + r.zuckX
-	local roll = clamp(-lx * 0.01, -0.2, 0.2) + r.zuckZ + clamp(r.drehTempo * 0.012, -0.08, 0.08)
+	local nick = clamp(lz * 0.007, -0.14, 0.12) * (1 - rutsch) + rutsch * 0.16 - r.tief * 0.22 * (1 - rutsch) + r.zuckX
+	local roll = clamp(-lx * 0.007, -0.13, 0.13) + r.zuckZ + clamp(r.drehTempo * 0.012, -0.08, 0.08)
 	local hoch = cos(ph * 2) * 0.055 * geh + atem * 0.035 + r.stauch - r.tief * 0.12
 	if r.art == "schweber" then hoch += sin(t * 2.3 + r.saat) * 0.05 end
 	local rumpf = g.G_Rumpf

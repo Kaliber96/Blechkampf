@@ -26,6 +26,19 @@ local MATCH = { modus = "dm", k = 6, d = 700, hs = 1, bs = 2, t = 240, tode = 3,
 do
 	local nachAlt = Spielstand.NACHLADEN
 	Spielstand.NACHLADEN = { 1 }
+	-- Eine Störung, in deren Text zufällig „API Services“ steht: im echten Spiel trotzdem nachladen, nur in Studio nicht
+	do
+		local versuche = {}
+		for i, studio in { false, true } do
+			M.studio, M.ladenFehler, M.ladenText = studio, true, "502: API Services error (studio)"
+			local vor = M.gesendet.Meldung or 0
+			local s = kommt("Text" .. i, 1190 + i, 5)
+			versuche[i] = (M.gesendet.Meldung or 0) > vor
+			M.studio, M.ladenFehler, M.ladenText = false, false, nil
+			geht(s)
+		end
+		pruefe("Speicher-Störung mit „API Services“ im Text: im echten Spiel wird nachgeladen, nur in Studio nicht", versuche[1] == true and versuche[2] == false, tostring(versuche[1]) .. " / " .. tostring(versuche[2]))
+	end
 	M.lager["u1101"] = altStand()
 	M.ladenFehler = true
 	local meldVor = M.gesendet.Meldung or 0
@@ -133,13 +146,21 @@ do
 	local cV = p.coins
 	local e2 = Spielstand.abrechnen(a, { modus = "dm", k = 20, d = 2500, hs = 5, bs = 2, t = 300, tode = 6, sieg = false, online = false, r = 0 })
 	local mehr = p.ka.n == n0 + 1 or q.k == "matches"
+	-- genau nachgerechnet: Erfolge und Wochenaufgaben gelten als erledigt, dann bringt die Kurz-Aufgabe genau ihre Coins
+	for _, x in D.ERFOLGE or {} do p.ach[x.id] = true end
+	for _, id in p.bpw and p.bpw.ids or {} do p.bpw.done[tostring(id)] = true; p.bpw.done[id] = true end
+	p.ka.nr, p.ka.n, p.ka.b = 1, 5, p.st[({ kills = "kills" })[F.KURZ[1].k] or F.KURZ[1].k] or 0
+	local c0 = p.coins
+	local e3 = Spielstand.abrechnen(a, { modus = "dm", k = 20, d = 2500, hs = 5, bs = 2, t = 300, tode = 6, sieg = false, online = false, r = 0 })
+	local genau = e3 ~= nil and p.coins - c0 - e3.coins == F.KURZ[1].c
+	local genauText = e3 and (p.coins - c0 - e3.coins) .. " statt " .. F.KURZ[1].c or "keine Abrechnung"
 	for _ = 1, 20 do Spielstand.abrechnen(a, { modus = "dm", k = 20, d = 2500, hs = 5, bs = 2, t = 300, tode = 6, sieg = false, online = false, r = 0 }) end
 	local deckel = p.ka.n == F.KURZ_MAX
 	M.zeitPlus = TAG
 	Spielstand.senden(a)
 	local morgen = p.ka.n == 0
 	M.zeitPlus = 0
-	pruefe("Kurz-Aufgaben: laufen ab dem 4. Match, zahlen beim Schaffen, höchstens sechs am Tag, am nächsten Tag neu", mehr and deckel and morgen and p.coins > cV and #e2.aufgaben >= 0, q.n .. ", " .. p.ka.n)
+	pruefe("Kurz-Aufgaben: laufen ab dem 4. Match, zahlen beim Schaffen, höchstens sechs am Tag, am nächsten Tag neu", mehr and deckel and morgen and genau, q.n .. ", " .. p.ka.n .. ", " .. genauText)
 	-- erster Sieg des Tages
 	local sieg = { modus = "dm", k = 10, d = 1200, hs = 1, bs = 2, t = 300, tode = 2, sieg = true, online = false, r = 0 }
 	Spielstand.senden(a)

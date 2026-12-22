@@ -432,6 +432,13 @@ function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 	local mb, lb = if klein then 128 else 164, if klein then 170 else 236
 	setzen("muni", UDim2.new(1, rand, 1, -12), UDim2.fromOffset(mb, if klein then 42 else 58))
 	setzen("leben", if touch then UDim2.new(1, rand - mb - 8 - lb, 1, -12) else UDim2.new(0, 16, 1, -12), UDim2.fromOffset(lb, if klein then 42 else 46))
+	-- XP-Balken: am PC unten in der Mitte; am Handy nur als schmaler Strich unter Leben und Munition (Rahmen ragt absichtlich über den Rand)
+	setzen("xp", if touch then UDim2.new(1, rand - (mb + 8 + lb) / 2, 1, 6) else UDim2.new(0.5, 0, 1, -4), if touch then UDim2.fromOffset(mb + 8 + lb, 34) else UDim2.new(0.24, 0, 0, 34))
+	if T.xp then
+		for _, o in T.xp:GetChildren() do
+			if o:IsA("TextLabel") then o.Visible = not touch end
+		end
+	end
 	lebenVon.Visible = not klein -- dort steht die Weste
 	muni.TextSize = if klein then 24 else 36
 	muniName.TextSize = if klein then 11 else 13

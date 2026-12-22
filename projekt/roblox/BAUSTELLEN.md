@@ -11,11 +11,11 @@ Die Schwächen stammen aus dem Code (22.12.) – vor dem Bauen kurz nachprüfen.
 | 4 | Waffen, Bewegung | 11 eigene Modelle mit Armen, Nachladen, Hülsen, Fernrohr | Stärke von Wackeln und Rauch nur kurz angesehen | Rückmeldung von Kaliber96 abwarten | R-1.3 |
 | 5 | Ton | 59 echte Töne und Musik aus dem Creator Store, Klang je Karte, Schritte, Regler | Lautstärken nur gemessen, nicht mit Ohren abgestimmt | Rückmeldung von Kaliber96 abwarten | R-1.2 |
 | 6 | Anzeige, Bedienung | Menü mit 3D-Bildern, Rangliste mit Podest, Handy: Zielen beim Feuern | Handy und Controller nie auf echtem Gerät geprüft | Test am Handy | R-1.3 |
-| 7 | Spielarten | 7 Spielarten | Team-Punkte verschwinden, wenn jemand geht; Klassik ohne Zuschauen | Punkte am Team festhalten | – |
-| 8 | Bots, Zombies | Wege, Wachen, 4 Zombie-Arten | Stärke gewürfelt; kein Boss | Stärke nach Spieler, Boss | R25 |
-| 9 | Fortschritt, Kisten | XP sofort im Match, Belohnungstafel, Chancen in Prozent, 3D-Vorschau, neuer Film | Pass-Seite nur Text | Pass als Bilderleiste | R-1.3 |
-| 10 | Technik | Spielstand lädt nach und wird nie überschrieben; Schummel-Schutz für Laufen und Schießen | Fliegen ungeprüft; Schüsse bis 67 % zu schnell möglich | Feuerrate und Höhe prüfen | R-1.2 |
-| 11 | Echte Spieler | Lohn beim Verlassen, Bestenliste, Texte für die Roblox-Seite | Kein Test mit 8; Untätige bleiben | Untätige umsetzen | R-1.2 |
+| 7 | Spielarten | 7 Spielarten, Punkte bleiben am Team, Zuschauen in Klassik und Zombies, 3D-Bild für jede der 44 Fähigkeiten | Viele Fähigkeiten sieht man am Roboter nicht | Wirkung am Roboter zeigen (Flammen, Schild) | R-1.4 |
+| 8 | Bots, Zombies | Wege, Wachen, Stärke nach Können des Spielers, Boss alle 5 Wellen | Zombies schlagen ohne Armbewegung | Schlag zeigen | R-1.4 |
+| 9 | Fortschritt, Kisten | XP sofort im Match, Belohnungstafel, Chancen in Prozent, 3D-Vorschau, neuer Film, Pass als Bilderleiste | Saison-Ende ohne Hinweis | Restzeit der Saison zeigen | R-1.4 |
+| 10 | Technik | Spielstand lädt nach und wird nie überschrieben; Schummel-Schutz für Laufen, Fliegen und Feuerrate | Dicht über dem Boden bleiben rund 3 s je Sprung ungeprüft | Mit echter Leitung messen | R-1.4 |
+| 11 | Echte Spieler | Lohn beim Verlassen, Bestenliste, Texte für die Roblox-Seite, Untätige warten in der Lobby | Kein Test mit 8 echten Spielern | Test nach ROBLOX-SEITE.md | R-1.4 |
 
 ## Offene Hänger der Bots
 

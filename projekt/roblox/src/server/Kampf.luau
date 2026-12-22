@@ -261,6 +261,15 @@ function K.alleWeg()
 end
 
 -- Figur bauen und an den Startpunkt stellen
+-- Wer zuletzt (höchstens 6 s her) getroffen hat, bekommt den Abschuss, wenn jemand sich zurücksetzt oder abstürzt – sonst könnte man ihn so wegnehmen
+local function letzterFeind(k: any): any
+	local best, wannBest = nil, os.clock() - 6
+	for h, wann in k.helfer or {} do
+		if wann > wannBest and table.find(K.liste, h) and K.feind(h, k) then best, wannBest = h, wann end
+	end
+	return best
+end
+
 function K.aufstellen(k: any, pos: Vector3)
 	K.figurWeg(k)
 	local mass = if k.zombie then zombieArt(k.art).sc else 1
@@ -342,7 +351,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		hum.WalkSpeed = k.tempo or 12
 	end
 	hum.Died:Connect(function()
-		if k.figur == figur and k.lebt then K.tot(k, nil, false) end
+		if k.figur == figur and k.lebt then K.tot(k, letzterFeind(k), false) end
 	end)
 end
 
@@ -662,7 +671,7 @@ end
 --     Kommen Schüsse durch eine schwankende Leitung in Klumpen an, zählen darum alle. Auf Dauer schießt aber niemand schneller als seine
 --     Waffe (vorher galt nur ein Mindestabstand von 60 % des Takts: 67 % schneller war erlaubt, und Klumpen verloren Schüsse).
 --  5. Fliegen: Wer länger ohne Boden ist, als Sprünge und Fall es erlauben, kommt zurück an die letzte Stelle mit Boden (siehe flugPruefen).
-K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, flugLuft = 0.5, flugHoch = 3,
+K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, stau = 0.3, flugLuft = 0.5, flugHoch = 3,
 	zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0, takt = 0, flug = 0 } }
 local SCHUTZ = K.SCHUTZ
 
@@ -804,7 +813,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	if jetzt < (k.schussSperre or 0) then return end -- Schummel-Schutz: Figur war eben schneller, als sie laufen kann
 	-- Adrenalin: Der Spieler hört vom Ende etwas später – 0,5 s lang gilt der schnelle Takt noch
 	local schnell = if jetzt < (k.adrenBis or 0) + 0.5 and k.werte.p and k.werte.p.adren > 0 then 1.3 else 1
-	local faellig = math.max(k.letzterSchuss + 1 / (k.werte.rate * schnell), jetzt, k.ladenEnde or 0)
+	local faellig = math.max(k.letzterSchuss + 1 / (k.werte.rate * schnell), jetzt - SCHUTZ.stau, k.ladenEnde or 0)
 	if faellig > jetzt + SCHUTZ.eimer + 0.001 then
 		SCHUTZ.zaehler.takt += 1
 		return
@@ -1417,7 +1426,7 @@ function K.start()
 	local function figurSchritt(k: any)
 		if k.lebt and k.wurzel and k.figur and k.figur.Parent then
 			if k.wurzel.Position.Y < -30 then
-				K.tot(k, nil, false)
+				K.tot(k, letzterFeind(k), false)
 			elseif k.zombie then
 				local ok, f = pcall(if k.art == "boss" then bossDenken else zombieDenken, k)
 				if not ok then warn("[Blechduell] Zombie:", f) end

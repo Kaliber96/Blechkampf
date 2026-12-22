@@ -353,6 +353,27 @@ do
 		ok(math.abs(n.e / alle * 100 - 50) < 6 and math.abs(n.l / alle * 100 - 40) < 6 and math.abs(n.r / alle * 100 - 10) < 6 and n.c + n.u == 0 and Z.chancen("t").sicher == "l" and Z.chancen("t").mindestens == 100,
 			"Titan-Kiste: 4.000 geöffnet, Anteile wie angezeigt (10 / 50 / 40 %), ein legendäres sicher", string.format("%.1f / %.1f / %.1f von %d", n.r / alle * 100, n.e / alle * 100, n.l / alle * 100, alle))
 	end
+	-- Nur noch ein legendäres Teil frei: Das sichere ist es, danach gibt es kein zweites – die Anzeige sagt das auch
+	do
+		local letztes = 0
+		for i0 in D.SKINS do
+			local i = i0 - 1
+			if i > 0 and not D.SKINS[i0].bp and F.skinSelten(i) == "l" then letztes = i end
+		end
+		local function hatS(i: number): boolean return F.skinSelten(i) == "l" and i ~= letztes end
+		local function hatH(i: number): boolean return F.teilSelten({ k = "i", t = "h", i = i }) == "l" end
+		local einmal, coins, kisten = 0, 0, 500
+		for _ = 1, kisten do
+			local leg = 0
+			for _, x in F.kiste("t", hatS, nil, hatH) do
+				if x.k == "i" and F.teilSelten(x) == "l" then leg += 1 end
+			end
+			if leg == 1 then einmal += 1 end
+		end
+		local c = Z.chancen("t", hatS, hatH)
+		ok(letztes > 0 and einmal == kisten and c.sicher == "l" and c.teil.l == 0 and math.abs(c.teil.e + c.teil.r - 100) < 1e-6, "Titan-Kiste, nur noch ein legendäres Teil frei: genau das eine, für weitere Plätze zeigt die Anzeige keine legendäre Chance", c.teil.l .. " %")
+		local _ = coins
+	end
 	ok(math.abs(Z.chancen("b").mindestens - (1 - 0.88 ^ 2) * 100) < 1e-9 and Z.prozent(12) == "12 %" and Z.prozent(22.56) == "22,6 %", "Mindestens ein Teil in der Blechkiste", Z.prozent(Z.chancen("b").mindestens))
 	-- Sofort-Punkte = Abrechnung
 	local d, z = Z.sofort("dm"), Z.sofort("zm", 4)

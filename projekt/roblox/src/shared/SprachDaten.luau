@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 470 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 478 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -62,6 +62,7 @@ M.EN = {
 	[" gekauft."] = " bought.",
 	[" gekauft: "] = " bought: ",
 	[" geschafft!"] = " reached!",
+	[" geöffnet – der Inhalt steht im Menü unter Kisten."] = " opened – see what you got in the menu under Crates.",
 	[" gibt es ab Level "] = " is available from level ",
 	[" hält den Funkturm"] = " holds the radio tower",
 	[" im Anflug!"] = " incoming!",
@@ -298,6 +299,7 @@ M.EN = {
 	["Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit."] = "You did nothing for 2 minutes and are now waiting in the lobby. Move and you are back in the match.",
 	["Du hast die höchste Prestige-Stufe erreicht."] = "You have reached the highest prestige tier.",
 	["Du hast keine "] = "You have no ",
+	["Du hast schon die höchste Pass-Stufe."] = "You already have the highest pass tier.",
 	["Du hast schon die höchste Stufe."] = "You already have the highest tier.",
 	["Du nimmst 10 % weniger Schaden"] = "You take 10 % less damage",
 	["Du steigst mit der nächsten Runde ein."] = "You join with the next round.",
@@ -545,7 +547,8 @@ M.EN = {
 	["Kugeln prallen 2× öfter von Wänden ab"] = "Bullets bounce off walls 2× more",
 	["Kugeln zerplatzen beim Aufprall in Splitter"] = "Bullets burst into shards on impact",
 	["Kupfer"] = "Copper",
-	["Kurz-Aufgabe "] = "Quick task ",
+	["Kurz-Aufgabe"] = "Quick challenge",
+	["Kurz-Aufgabe "] = "Quick challenge ",
 	["Kätzchen"] = "Kitten",
 	["LADEN"] = "RELOAD",
 	["LEGENDÄR"] = "LEGENDARY",
@@ -661,6 +664,7 @@ M.EN = {
 	["Nächstes Match"] = "Next match",
 	["Nächstes Match in "] = "Next match in ",
 	["Nächstes Ziel: "] = "Next goal: ",
+	["Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe."] = "Free row on top, Pass+ below. Scroll sideways for more; the last tier is always on the far right.",
 	["Ohne"] = "None",
 	["Ohne Hut"] = "No hat",
 	["Ozean"] = "Ocean",
@@ -1015,6 +1019,7 @@ M.EN = {
 	["Zylinder"] = "Top Hat",
 	["Zünder"] = "Detonator",
 	["ab Level"] = "from level",
+	["ab Stufe "] = "from tier ",
 	["abgefangen"] = "intercepted",
 	["aktiv"] = "active",
 	["am"] = "on",
@@ -1041,6 +1046,7 @@ M.EN = {
 	["kaufen"] = "buy",
 	["kein Platz"] = "no room",
 	["keine"] = "none",
+	["mit Pass+"] = "with Pass+",
 	["nehmen"] = "take",
 	["noch"] = "",
 	["noch keine Stimme"] = "no votes yet",
@@ -1048,6 +1054,7 @@ M.EN = {
 	["oder"] = "or",
 	["schaltet "] = "unlocks ",
 	["schenkt dir einen Skin"] = "gives you a skin",
+	["unentschieden"] = "draw",
 	["voll"] = "full",
 	["von"] = "of",
 	["vor"] = "",
@@ -1079,5 +1086,6 @@ M.EN = {
 	["−60 % Streuung, +25 % Reichweite, etwas langsamer"] = "−60 % spread, +25 % range, a bit slower",
 	["► Kopf ►"] = "► headshot ►",
 	["✓ erledigt"] = "✓ done",
+	["✓ geholt"] = "✓ claimed",
 } :: { [string]: string }
 return M

@@ -43,6 +43,7 @@ local function imRevier(t: Instance): boolean
 end
 
 local wartend: { Instance } = {}
+local verdeckt: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- nur unsichtbar gestellt; „Hoch“ zeigt sie wieder
 local function pruefen(t: Instance)
 	if L.stufe >= 3 then return end
 	if t:IsA("ParticleEmitter") then
@@ -52,7 +53,7 @@ local function pruefen(t: Instance)
 	if istZier(t) and ueberfluessig(t :: BasePart) then
 		local teil = t :: BasePart
 		-- Feste Teile ganz weg (spart auch Speicher); bewegliche nur unsichtbar, sonst fiele ab, was an ihnen hängt
-		if teil.Anchored then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1 end
+		if teil.Anchored then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1; verdeckt[teil] = true end
 	end
 end
 
@@ -85,7 +86,17 @@ local function setzen(stufe: number)
 	local runter = stufe < L.stufe
 	L.stufe = stufe
 	licht()
-	if runter then allesPruefen() end
+	if runter then
+		allesPruefen()
+	else
+		local ich = game:GetService("Players").LocalPlayer
+		local figur = ich and ich.Character
+		for teil in verdeckt do
+			if teil.Parent and not (figur and teil:IsDescendantOf(figur)) and not ueberfluessig(teil) then teil.LocalTransparencyModifier = 0 end
+		end
+		table.clear(verdeckt)
+		if stufe < 3 then allesPruefen() end
+	end
 end
 
 function L.name(): string
@@ -98,7 +109,7 @@ function L.weiter()
 	local reihe = { "auto", "hoch", "mittel", "niedrig" }
 	L.wahl = reihe[(table.find(reihe, L.wahl) or 1) % #reihe + 1]
 	if L.wahl == "auto" then
-		setzen(math.min(L.stufe, if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3))
+		setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3) -- der Wächter stellt auf schwachen Geräten von selbst wieder herunter
 	else
 		setzen(if L.wahl == "hoch" then 3 elseif L.wahl == "mittel" then 2 else 1)
 	end

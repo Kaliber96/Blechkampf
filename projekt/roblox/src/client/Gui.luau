@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
 local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local Bau = require(RS.Shared.Bau)
@@ -21,6 +22,7 @@ local Seiten = require(script.Parent.Seiten)
 local Lohn = require(script.Parent.Lohn)
 local Kiste = require(script.Parent.Kiste)
 local Rang = require(script.Parent.Rang)
+local PerkBild = require(script.Parent.PerkBild)
 local FD: any = F.D
 
 local G = {}
@@ -373,6 +375,40 @@ end
 local eigene: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 13, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5, TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -86), Size = UDim2.new(0.34, 0, 0, 80) }, hud)
 G.eigeneText = eigene
+-- darunter dieselben Fähigkeiten als kleine Bilder (Zahl = Stufe); neu gebaut nur, wenn eine dazukommt
+local eigeneReihe: Frame = neu("Frame", { Name = "EigeneBilder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 30) }, eigene)
+neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, eigeneReihe)
+local eigenePolster: UIPadding = neu("UIPadding", {}, eigene)
+local eigeneSchluessel = ""
+function G.eigeneBilder(ups: any)
+	local liste, schluessel = {}, ""
+	if ups and Leistung.stufe > 1 then
+		for _, u in P.LISTE do
+			local n = ups[u.id]
+			if n and #liste < 8 then
+				table.insert(liste, { u = u, n = n })
+				schluessel ..= u.id .. n .. ","
+			end
+		end
+	end
+	if schluessel == eigeneSchluessel then return end
+	eigeneSchluessel = schluessel
+	for _, k in eigeneReihe:GetChildren() do
+		if k:IsA("Frame") then k:Destroy() end
+	end
+	-- der Text rückt über die Bilder
+	eigenePolster.PaddingBottom = UDim.new(0, if #liste > 0 then 33 else 0)
+	eigeneReihe.Position = UDim2.new(0, 0, 1, if #liste > 0 then 33 else 0)
+	for i, e in liste do
+		local k: Frame = neu("Frame", { Name = "Eigen_" .. e.u.id, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromOffset(30, 30), LayoutOrder = i, ZIndex = 3 }, eigeneReihe)
+		rund(k, 7)
+		neu("UIStroke", { Color = Bau.farbe(P.SELTEN[e.u.r].farbe), Thickness = 1.4, Transparency = 0.2 }, k)
+		PerkBild.bild(k, e.u.id)
+		if e.n > 1 then
+			neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, 0), Size = UDim2.fromOffset(12, 13), Text = tostring(e.n), TextSize = 12, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.2, ZIndex = 5 }, k)
+		end
+	end
+end
 -- Raketenkrieg: eigener Schrott (unten links über dem Leben) und der Hinweis zur Taste E (Mitte unten)
 local schrott: TextLabel = neu("TextLabel", { Name = "Schrott", BackgroundTransparency = 1, Text = "", TextSize = 20, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.4, RichText = true,
 	TextXAlignment = Enum.TextXAlignment.Left, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -62), Size = UDim2.fromOffset(420, 26) }, hud)
@@ -716,21 +752,13 @@ function seiten.pass()
 	local nr = 3
 	if #bereit > 0 then
 		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
-		for i, x in bereit do
-			if i > 12 then break end
-			nr += 1
-			local r = F.passLohn(x[1], x[2])
-			eintrag(nr, "Stufe " .. x[2] .. (if x[1] == "p" then " · Pass+" else " · Frei"), F.lohnText(r), "Abholen", GRUEN, function() Aktion:FireServer("pass", x[1], x[2]) end)
-		end
 	else
 		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
 	end
 	nr += 1
-	ueberschrift(nr, "Die nächsten Stufen")
-	for n = B.stufe + 1, math.min(P0.stufen, B.stufe + 8) do
-		nr += 1
-		eintrag(nr, "Stufe " .. n, "Frei: " .. F.lohnText(F.passLohn("f", n)) .. "   ·   Pass+: " .. F.lohnText(F.passLohn("p", n)), nil)
-	end
+	bilderSeiten.passSchiene(nr) -- alle nächsten Stufen als Bilder; Bereites holt man dort mit einem Klick ab
+	nr += 1
+	absatz(nr, "Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe.")
 	nr += 1
 	ueberschrift(nr, "Schneller voran")
 	if not B.own then
@@ -878,10 +906,16 @@ Werk.ton = function(name: string, tempo: number?, laut: number?): any
 	return if G.ton then G.ton(name, tempo, laut) else nil
 end
 local film: Frame, kisteFilm: (any) -> (), filmZu: () -> () = Kiste.bauen(G, gui, knopf, function(...: any) Aktion:FireServer(...) end)
+G.filmOffen = G.filmOffen == true
 G.kistenFilm = film
 G.kistenTempo = 1 -- nur für Tests: kleiner = schneller
 function G.kisteNeu(k: any)
 	G.kisteLetzte = k
+	if not G.menuOffen and G.stand and G.stand.phase == "spiel" then
+		-- das Match läuft schon: kein Film mitten im Kampf
+		G.meldung(tostring(k.name) .. " geöffnet – der Inhalt steht im Menü unter Kisten.", true)
+		return
+	end
 	if G.menuOffen then zeichnen() end
 	kisteFilm(k)
 end
@@ -890,7 +924,7 @@ function seiten.code()
 	local p = G.profil
 	if not p then return end
 	ueberschrift(1, "Daily-Code")
-	if p.level < R.DAILY_LEVEL then
+	if (tonumber(p.gesamt) or p.level) < R.DAILY_LEVEL then
 		absatz(2, "Den Daily-Code gibt es ab Level " .. R.DAILY_LEVEL .. ". Er bringt jeden Tag " .. zahl(R.DAILY_COINS) .. " Coins.")
 		return
 	end
@@ -1051,6 +1085,8 @@ zeichnen = function()
 	end
 	local y = if letzteSeite == G.reiter then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter
+	local gewaehlt = GuiService.SelectedObject
+	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(inhalt)
 	bilderSeiten.vorher(G.reiter)
 	for _, k in inhalt:GetChildren() do
 		if k:IsA("GuiObject") then k:Destroy() end
@@ -1062,6 +1098,7 @@ zeichnen = function()
 	inhalt.CanvasPosition = y
 	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" elseif G.reiter == "rkshop" then "BASIS-MENÜ (B)" else "BLECHDUELL"
 	reiterMarke()
+	if warGewaehlt then GuiService.SelectedObject = reiterKnopf[G.reiter] end -- der gewählte Knopf ist neu gebaut: Auswahl nicht verlieren
 end
 
 for i, r in REITER do
@@ -1113,7 +1150,6 @@ function G.menuGleiten()
 	TweenService:Create(menuGross, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 -- Controller: Öffnet sich ein Fenster, ist sein erster Knopf schon gewählt; beim Schließen ist die Auswahl weg
-local GuiService = game:GetService("GuiService")
 function G.padWahl(fenster: Instance?, zuerst: GuiObject?)
 	if not fenster then
 		GuiService.SelectedObject = nil
@@ -1136,6 +1172,7 @@ function G.menu(an: boolean, reiter: string?)
 	-- Nach dem Match bleibt das Ergebnis-Menü offen; in der Lobby (Pause) darf man es schließen und herumlaufen
 	if not an and G.stand and G.stand.phase == "ende" then an = true end
 	G.menuOffen = an
+	if not an then G.lohn.zu() end -- sonst bliebe die Belohnung ohne Mauszeiger stehen
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
 	local neuAuf = an and not menu.Visible
@@ -1224,6 +1261,7 @@ function G.standNeu(s: any)
 		end
 		eigene.Text = table.concat(l, "  ·  ")
 	end
+	G.eigeneBilder(if eigene.Text ~= "" then s.ups else nil)
 	schrott.Text = ""
 	if s.modus == "rk" and s.phase == "spiel" and s.rk and s.rk.seiten[1] then
 		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  %s</font>', zahl(s.rk.schrott), s.rk.plus, ({ tastatur = "B = Basis", pad = "Steuerkreuz runter = Basis", touch = "Knopf BASIS" })[G.eingabe()])
@@ -1240,6 +1278,8 @@ function G.standNeu(s: any)
 	if tafel.Visible then tafelFuellen(tafel, s) end
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
+		tafel.Visible = false -- am Handy ist TAFEL ein Umschalter: nie ins nächste Match mitnehmen
+		if s.phase == "ende" then filmZu() end -- die Belohnung kommt gleich
 		if s.phase == "spiel" then
 			G.menu(false)
 		elseif s.phase == "pause" and vorher == nil then
@@ -1249,7 +1289,7 @@ function G.standNeu(s: any)
 				G.meldung(if G.touch then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins" else "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü", true)
 			end)
 		else
-			G.menu(true, "spielen")
+			G.menu(true, if s.phase == "pause" and G.filmOffen then nil else "spielen")
 		end
 	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop" or G.reiter == "rkshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop" or G.reiter == "rkshop") then
 		local k = menuSchluessel(s, G.reiter)
@@ -1272,11 +1312,15 @@ function G.klWahl(liste: any, rest: number?)
 		wahlSchluessel = ""
 		return
 	end
+	local warDa = wahl.Visible
 	wahl.Visible = not G.menuOffen -- das Menü liegt sonst unter dem Fähigkeiten-Fenster und lässt sich am Handy nicht schließen
 	wahlTitel.Text = "WÄHLE EINE FÄHIGKEIT  ·  noch " .. tostring(rest or 0) .. " s"
 	local schluessel = ""
 	for _, u in liste do schluessel ..= u.id .. "," end
-	if schluessel == wahlSchluessel then return end
+	if schluessel == wahlSchluessel then
+		if wahl.Visible and not warDa then G.padWahl(wahl, wahlKarten[1]) end
+		return
+	end
 	wahlSchluessel = schluessel
 	for _, b in wahlKarten do b:Destroy() end
 	wahlKarten = {}
@@ -1286,8 +1330,14 @@ function G.klWahl(liste: any, rest: number?)
 		rund(b, 10)
 		neu("UIStroke", { Color = farbe, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = SELTEN_GROSS[u.selten] or string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
-		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 30), Size = UDim2.new(1, -16, 0, 44), Text = u.n, TextSize = 19, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
-		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 78), Size = UDim2.new(1, -16, 1, -110), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
+		-- Bild: heller Kreis in der Farbe der Seltenheit, davor das kleine 3D-Modell der Fähigkeit
+		local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(84, 84), ZIndex = 22 }, b)
+		local schein: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.78, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), ZIndex = 21 }, bild)
+		neu("UICorner", { CornerRadius = UDim.new(1, 0) }, schein)
+		PerkBild.bild(bild, u.id, true)
+		Werk.plopp(bild, 0.25 + 0.07 * i, 0.4)
+		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0, 104), Size = UDim2.new(1, -12, 0, 24), Text = u.n, TextSize = 18, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 129), Size = UDim2.new(1, -16, 1, -155), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = GELB, ZIndex = 22 }, b)
 		b.Activated:Connect(function()
 			Netz.holen("Aktion"):FireServer("perk", i)

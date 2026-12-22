@@ -240,7 +240,7 @@ function S.laden(sp: Player)
 				warn("[Blechduell] Laden fehlgeschlagen (Versuch " .. fehler .. "):", erg)
 				-- In Studio ohne freigegebenen API-Zugriff hilft Wiederholen nicht: nicht 5 Sekunden Ladezeit verschwenden
 				local meldung = string.lower(tostring(erg))
-				if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) then
+				if game:GetService("RunService"):IsStudio() and (string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true)) then
 					wiederholen = false
 					break
 				end

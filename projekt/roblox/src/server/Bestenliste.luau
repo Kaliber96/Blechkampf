@@ -66,7 +66,8 @@ local function anfrage<T>(id: string, f: (OrderedDataStore) -> T): T?
 	end)
 	if ok then return erg end
 	local meldung = string.lower(tostring(erg))
-	if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) or string.find(meldung, "publish", 1, true) then
+	local studio = game:GetService("RunService"):IsStudio() and (string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true))
+	if studio or string.find(meldung, "publish", 1, true) then
 		ohneSpeicher = true -- in Studio ohne API-Zugriff oder in einem nie veröffentlichten Spiel hilft Wiederholen nicht
 	else
 		warn("[Blechduell] Bestenliste:", erg)

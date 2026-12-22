@@ -235,11 +235,19 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?,
 		end
 		if #topf > 0 then table.insert(teile, topf[math.floor(z() * #topf) + 1]) end
 	end
+	-- Das sichere Teil gilt für die übrigen Plätze schon als eingesammelt
+	local fest = teile[1]
+	local function hatS(i: number): boolean
+		return hat(i) or (fest ~= nil and fest.t == "s" and fest.i == i)
+	end
+	local hatH: ((number) -> boolean)? = if hatHut then function(i: number): boolean
+		return (hatHut :: any)(i) or (fest ~= nil and fest.t == "h" and fest.i == i)
+	end else nil
 	for _ = 1, T.drops do
 		local r = z()
 		local fertig = false
 		if r < T.item then
-			local x = teil(art, hat, z, hatHut)
+			local x = teil(art, hatS, z, hatH)
 			local doppelt = false
 			if x then
 				for _, o in teile do

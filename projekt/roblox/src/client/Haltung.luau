@@ -341,6 +341,7 @@ function H.ruhe()
 		f.v = Vector3.zero
 	end
 	sprintT, rutschT, duckT = 0, 0, 0
+	if os.clock() - schussZeit > schussTakt then ausgeworfen = true end -- keine verspätete Hülse
 end
 
 return H

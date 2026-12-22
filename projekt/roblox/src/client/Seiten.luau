@@ -18,6 +18,8 @@ S.waffe = nil :: number? -- gerade angesehen (nil = das Ausgerüstete)
 S.skin = nil :: number?
 S.hut = nil :: number?
 S.zuletzt = "s"
+S.passVon = nil :: number?
+S.passX = 0
 
 -- K: Bausteine des Menüs aus Gui.luau
 export type Kasten = {
@@ -358,7 +360,7 @@ function S.bauen(K: Kasten): any
 		local frei = Z.freischaltung(p)
 		if frei then karte(1, "Als Nächstes", frei, W.GELB, if frei.art == "prestige" then "fortschritt" else "arsenal", if frei.art == "w" then { "w", frei.i } else nil) end
 		local a = Z.aufgabe(p)
-		if a then karte(2, if a.art == "woche" then "Wochenaufgabe" else "Tagesaufgabe", a, W.BLAU, "aufgaben") end
+		if a then karte(2, if a.art == "woche" then "Wochenaufgabe" elseif a.art == "kurz" then "Kurz-Aufgabe" else "Tagesaufgabe", a, W.BLAU, "aufgaben") end
 		local da = Z.bereit(p)
 		local kauf = Z.kauf(p)
 		if da.alle > 0 then
@@ -372,6 +374,75 @@ function S.bauen(K: Kasten): any
 		elseif kauf then
 			karte(3, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", if kauf.art == "w" then { "w", kauf.i } else nil)
 		end
+	end
+
+	-- ---------- Blech-Pass: Schiene mit Bildern ----------
+	-- Oben die freie Reihe, unten Pass+, dazwischen die Linie mit den Stufen. Gezeigt wird ab dem, was noch offen ist; ganz rechts steht immer die letzte Stufe.
+	local BREIT, SCHAU = 92, 16
+	function seiten.passSchiene(nr: number)
+		local p = G.profil
+		if not p or not p.pass then return end
+		local B = p.pass
+		local P0 = F.D.PASS
+		local function offen(spur: string, n: number): boolean
+			return n <= B.stufe and (if spur == "f" then not B.cf[tostring(n)] else B.own and not B.cp[tostring(n)]) :: boolean
+		end
+		local von = math.max(1, B.stufe - 1)
+		for n = B.stufe, 1, -1 do
+			if offen("f", n) or offen("p", n) then von = math.min(von, n) end
+		end
+		von = math.max(1, math.min(von, P0.stufen - SCHAU, S.passVon or von)) -- beim Abholen rutscht nichts weg, solange das Menü offen ist
+		local stufen: { number } = {}
+		for n = von, math.min(P0.stufen, von + SCHAU - 1) do table.insert(stufen, n) end
+		if stufen[#stufen] ~= P0.stufen then table.insert(stufen, P0.stufen) end
+		local rolle = neu("ScrollingFrame", { Name = "PassSchiene", BackgroundColor3 = W.BG2, BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = nr, Size = UDim2.new(1, 0, 0, 204), CanvasSize = UDim2.fromOffset(#stufen * BREIT + 8, 0),
+			ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.X, ZIndex = 11 }, inhalt)
+		rund(rolle, 10)
+		-- Linie: gefüllt bis zum eigenen Stand (von Kreis zu Kreis eine Stufe)
+		local rest = if B.stufe >= P0.stufen then 0 else (B.tok % P0.punkte) / P0.punkte
+		local strecke = neu("Frame", { Name = "Strecke", BackgroundColor3 = W.BG, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 95), Size = UDim2.fromOffset(#stufen * BREIT, 6), ZIndex = 12 }, rolle)
+		neu("Frame", { Name = "Fuellung", BackgroundColor3 = W.GELB, BorderSizePixel = 0, Size = UDim2.new(0, math.clamp((B.stufe - von + 0.5 + rest) * BREIT, 0, #stufen * BREIT), 1, 0), ZIndex = 13 }, strecke)
+		local function belohnung(spur: string, n: number, x: number, y: number)
+			local l = F.passLohn(spur, n)
+			if not l then return end
+			local bereit = offen(spur, n)
+			local geholt = (if spur == "f" then B.cf else B.cp)[tostring(n)] ~= nil
+			local zu = spur == "p" and not B.own
+			local farbe = if l.k == "gem" then W.BLAU elseif l.k == "box" then W.seltenFarbe("e") else W.GELB
+			local b = neu("TextButton", { Name = "Lohn_" .. spur .. n, Text = "", AutoButtonColor = bereit, BackgroundColor3 = if bereit then W.GRUEN:Lerp(W.BG, 0.6) else farbe:Lerp(W.BG, 0.82), BorderSizePixel = 0, Position = UDim2.fromOffset(x + 4, y), Size = UDim2.fromOffset(BREIT - 8, 80), ZIndex = 12 }, rolle)
+			rund(b, 8)
+			W.strich(b, if bereit then W.GRUEN else farbe, if bereit then 2.6 else 1.2, if bereit then 0 elseif geholt then 0.75 else 0.45)
+			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0, 46), ZIndex = 12 }, b)
+			if l.k == "box" then
+				Buehne.bild(bild, "k", Buehne.kistenNr(l.b), rolle)
+			else
+				text(bild, if l.k == "gem" then "◆" else "●", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 40, farbe, 13):SetAttribute("Fest", true)
+			end
+			text(b, if l.k == "c" then K.zahl(l.v) .. " Coins" else F.lohnText(l), UDim2.fromOffset(3, 48), UDim2.new(1, -6, 0, 15), 13, W.WEISS, 14)
+			text(b, if bereit then "Abholen" elseif geholt then "✓ geholt" elseif zu then "mit Pass+" else "ab Stufe " .. n, UDim2.fromOffset(3, 63), UDim2.new(1, -6, 0, 13), 11, if bereit then W.GRUEN elseif geholt then W.GRUEN:Lerp(W.GRAU, 0.5) else W.GRAU, 14)
+			if geholt then neu("UICorner", { CornerRadius = UDim.new(0, 8) }, neu("Frame", { BackgroundColor3 = W.BG, BackgroundTransparency = 0.5, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 13 }, b)) end
+			if bereit then
+				b.Activated:Connect(function()
+					W.klang("kauf")
+					K.senden("pass", spur, n)
+				end)
+			end
+		end
+		for i, n in stufen do
+			local x = 4 + (i - 1) * BREIT
+			belohnung("f", n, x, 6)
+			belohnung("p", n, x, 110)
+			local da = n <= B.stufe
+			local k = text(rolle, tostring(n), UDim2.fromOffset(x + BREIT / 2 - 13, 85), UDim2.fromOffset(26, 26), 14, if da then W.BG else W.WEISS, 15)
+			k.BackgroundTransparency = 0
+			k.BackgroundColor3 = if da then W.GELB else W.BG2
+			k:SetAttribute("Fest", true)
+			W.kreis(k)
+			W.strich(k, if n == B.stufe + 1 then W.GELB else W.GRAU, 1.6, if n == B.stufe + 1 then 0 else 0.5)
+		end
+		-- Beim Neuzeichnen (nach dem Abholen) bleibt die Schiene, wo man sie hingeschoben hat
+		if S.passVon == von then rolle.CanvasPosition = Vector2.new(S.passX, 0) else S.passVon, S.passX = von, 0 end
+		rolle:GetPropertyChangedSignal("CanvasPosition"):Connect(function() S.passX = rolle.CanvasPosition.X end)
 	end
 
 	-- ---------- Chancen einer Kiste ----------
@@ -396,6 +467,7 @@ function S.bauen(K: Kasten): any
 
 	-- Vor jedem Neuzeichnen: Fläche links nur auf Start, Arsenal und Skins; sonst gehört die ganze Breite der Liste
 	function seiten.vorher(reiter: string)
+		if reiter ~= "pass" then S.passVon = nil end -- beim nächsten Öffnen beginnt die Pass-Leiste wieder beim ersten Offenen
 		Buehne.retten()
 		local mit = MIT[reiter] == true and G.profil ~= nil
 		tafel.Visible = mit
@@ -406,6 +478,7 @@ function S.bauen(K: Kasten): any
 	end
 	function seiten.zu()
 		S.waffe, S.skin, S.hut = nil, nil, nil
+		S.passVon = nil
 		buehne.setze("", 0)
 		Buehne.abraeumen()
 	end

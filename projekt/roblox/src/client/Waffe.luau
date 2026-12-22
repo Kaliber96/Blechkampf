@@ -346,7 +346,7 @@ function W.name(): string
 end
 
 function W.nachladen()
-	if not W.w or W.laedt or W.ammo >= W.w.mag then return end
+	if not W.w or W.laedt or W.ammo >= W.w.mag or not W.figur() then return end
 	W.laedt = true
 	W.zielt = false
 	ladenBis = os.clock() + W.w.reload
@@ -483,7 +483,10 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 		return
 	end
 	local c, h, r = figur()
-	if W.laedt and os.clock() >= ladenBis then
+	if W.laedt and not c then
+		W.laedt = false -- zerstört: kein Nachladen auf dem Todesbild
+		Haltung.ladenEnde()
+	elseif W.laedt and os.clock() >= ladenBis then
 		W.laedt = false
 		W.ammo = w.mag
 		Haltung.ladenEnde()
@@ -541,6 +544,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 	local m = W.modell
 	if m and (not zeigen or alt) then
 		verstecken()
+		if not zeigen then Haltung.ruhe() end -- im Fernrohr staut sich nichts auf: das Fadenkreuz stimmt, beim Absetzen schlägt nichts aus
 	elseif m and m.PrimaryPart then
 		if armC ~= c then faerben(c) end
 		if m.Parent ~= cam then m.Parent = cam end

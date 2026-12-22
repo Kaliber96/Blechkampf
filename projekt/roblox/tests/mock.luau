@@ -484,7 +484,7 @@ M.gesendet = {}
 M.lager = {}
 function METH.GetDataStore() return inst("DataStore") end
 function METH.GetAsync(_, key)
-	if M.ladenFehler then error("503 Dienst nicht erreichbar") end
+	if M.ladenFehler then error(M.ladenText or "503 Dienst nicht erreichbar") end
 	return M.lager[key]
 end
 function METH.SetAsync(_, key, v)
@@ -500,7 +500,7 @@ local function kopie(v: any): any
 	return n
 end
 function METH.UpdateAsync(_, key, f)
-	if M.ladenFehler then error("503 Dienst nicht erreichbar") end
+	if M.ladenFehler then error(M.ladenText or "503 Dienst nicht erreichbar") end
 	-- M.lagerWarten = { [Schlüssel] = Sekunden }: so lange braucht der Dienst für diesen Schlüssel (langsames Speichern nachstellen)
 	if M.lagerWarten and M.lagerWarten[key] then M.task.wait(M.lagerWarten[key]) end
 	local neu = f(kopie(M.lager[key]))
@@ -518,13 +518,13 @@ function METH.GetOrderedDataStore(_, name)
 	return {
 		SetAsync = function(_, key, v)
 			M.sortiertAnfragen += 1
-			if M.ladenFehler then error("503 Dienst nicht erreichbar") end
+			if M.ladenFehler then error(M.ladenText or "503 Dienst nicht erreichbar") end
 			assert(type(v) == "number" and v == math.floor(v), "OrderedDataStore nimmt nur ganze Zahlen")
 			l[key] = v
 		end,
 		GetSortedAsync = function(_, auf, anzahl)
 			M.sortiertAnfragen += 1
-			if M.ladenFehler then error("503 Dienst nicht erreichbar") end
+			if M.ladenFehler then error(M.ladenText or "503 Dienst nicht erreichbar") end
 			local s = {}
 			for k, v in l do table.insert(s, { key = k, value = v }) end
 			table.sort(s, function(a, b) return if auf then a.value < b.value else a.value > b.value end)
@@ -659,6 +659,7 @@ M.workspace = inst("Workspace", "Workspace")
 M.workspace.Parent = M.game
 M.workspace.CurrentCamera = inst("Camera", "Camera")
 M.workspace.CurrentCamera.Parent = M.workspace
+function METH.IsStudio() return M.studio == true end -- M.studio = true: so tun, als liefe das Spiel in Studio
 function METH.GetService(_, n)
 	if not M.dienste[n] then
 		local d = inst(n, n)

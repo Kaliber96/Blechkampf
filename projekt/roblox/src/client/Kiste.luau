@@ -21,11 +21,13 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 	G.filmOffen = false
 	local skip = false
 	local function zu()
+		local lief = G.filmOffen
 		filmNr += 1
 		film.Visible = false
 		G.filmOffen = false
 		W.chat("kiste", false)
 		for _, c in film:GetChildren() do c:Destroy() end
+		if lief and G.menuOffen then G.padWahl(film.Parent, G.ersterKnopf()) end -- Controller: Auswahl zurück ins Menü
 	end
 	local function warte(sek: number, nr: number): boolean
 		local bis = os.clock() + sek * G.kistenTempo
@@ -47,6 +49,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		W.chat("kiste", true)
 		local tipp: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false, Modal = true }, film)
 		tipp.Activated:Connect(function() skip = true end)
+		G.padWahl(film, tipp)
 		local T = FD.KISTEN[k.art]
 		local cam = workspace.CurrentCamera
 		local vs: Vector2 = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
@@ -270,6 +273,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				b.Position = UDim2.new(0.5, links, 0.96, 0)
 				b.Size = UDim2.fromOffset(x[4], 34)
 				b.ZIndex = 50
+				if x[1] == "Weiter" then G.padWahl(film, b) end
 				links += x[4] + 10
 			end
 		end)

@@ -129,6 +129,7 @@ local function umkreisen(kam: Camera, b: Blick, dreh: number)
 end
 -- art: "w" Waffe, "s" Skin, "h" Hut, "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe})
 local KISTEN = { "b", "g", "m", "t" }
+function B.kistenNr(art: string): number return table.find(KISTEN, art) or 1 end
 local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 	if art == "w" then
 		local m = Bau.waffe(i, W.GELB, false)
@@ -270,7 +271,8 @@ local function imBlick(b: Bild, rand: number): boolean
 	local k = b.kasten
 	if not f or not k.AbsolutePosition or not f.AbsolutePosition or not f.AbsoluteSize then return true end
 	local y, h = k.AbsolutePosition.Y - f.AbsolutePosition.Y, k.AbsoluteSize.Y
-	return y + h > -rand and y < f.AbsoluteSize.Y + rand
+	local x, b0 = k.AbsolutePosition.X - f.AbsolutePosition.X, k.AbsoluteSize.X
+	return y + h > -rand and y < f.AbsoluteSize.Y + rand and x + b0 > -rand and x < f.AbsoluteSize.X + rand
 end
 local function anzeigen(b: Bild): boolean
 	local alt = vorrat[b.key]
@@ -327,8 +329,12 @@ function B.bild(kasten: any, art: string, i: number, fenster: any?)
 end
 -- Vor dem Neuzeichnen einer Seite: Bilder retten, statt sie mit den Kacheln zu zerstören
 function B.retten()
-	for _, b in bilder do weglegen(b) end
-	table.clear(bilder)
+	for n = #bilder, 1, -1 do
+		if bilder[n].fenster ~= nil then -- Bilder im Kisten-Film und in der Belohnung bleiben stehen
+			weglegen(bilder[n])
+			table.remove(bilder, n)
+		end
+	end
 end
 -- Menü zu: alles weg
 function B.abraeumen()

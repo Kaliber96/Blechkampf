@@ -10,6 +10,7 @@ local F = require(RS.Shared.Fortschritt)
 local Z = require(RS.Shared.Ziele)
 local W = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
+local Hud: any = require(script.Parent.Hud)
 local FD: any = F.D
 local neu, rund, text = W.neu, W.rund, W.text
 local ich = Players.LocalPlayer
@@ -41,6 +42,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	local xpText = text(leiste, "", UDim2.new(0, 28, 0, 0), UDim2.new(1, -56, 0, 15), 13, W.WEISS, 5)
 	xpText.TextStrokeTransparency = 0.5
 	L.zuschauen = false -- Zuschauen.luau: solange liegt dessen Karte unten in der Mitte
+	Hud.teile.xp = leiste
 	L.leiste, L.xpText, L.vorschau, L.lvLinks = leiste, xpText, vorschau, lvLinks
 
 	-- ---------- Sofort-Punkte neben dem Fadenkreuz: fünf feste Zeilen, die neueste unten ----------
@@ -134,7 +136,12 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 
 	-- ---------- Vorschau der XP im laufenden Match ----------
 	local function stand(l: any): any
-		return { modus = l.modus, k = l.k, hs = l.hs, d = l.d, bs = l.bs, r = l.r, t = os.clock() - l.seit, online = #Players:GetPlayers() >= 2 }
+		-- Bonus für echte Mitspieler: gezählt wie auf dem Server (nur wer wirklich mitspielt)
+		local echte = 0
+		for _, t in (G.stand and G.stand.tafel) or {} do
+			if t.uid then echte += 1 end
+		end
+		return { modus = l.modus, k = l.k, hs = l.hs, d = l.d, bs = l.bs, r = l.r, t = os.clock() - l.seit, online = echte >= 2 }
 	end
 	function L.vorschauXp(): number
 		return if L.live then F.belohnung(stand(L.live)).xp else 0
@@ -169,7 +176,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		if not l or not p then return end
 		for _, a in Z.alleAufgaben(p) do
 			local z = Z.aufgabeZaehler(a.n, a.woche)
-			local plus = if z == "kills" then l.k elseif z == "dmg" then l.d elseif z == "zmK" and l.modus == "zm" then l.k elseif z == "rw" and l.modus == "kl" then l.r else 0
+			local plus = if z == "kills" then l.k elseif z == "dmg" then l.d elseif z == "hs" then l.hs elseif z == "zmK" and l.modus == "zm" then l.k elseif z == "rw" and l.modus == "kl" then l.r else 0
 			if not a.fertig and plus > 0 then
 				local ist = math.min(a.v, a.ist + plus)
 				-- kurze Aufgaben melden jeden Schritt, lange nur jedes Viertel
@@ -178,7 +185,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				local vor = gemeldet[a.n] or math.floor(a.ist / a.v * schritte + 1e-6)
 				if stufe > vor then
 					gemeldet[a.n] = stufe
-					einblenden((if a.woche then "Wochenaufgabe " else "Tagesaufgabe ") .. F.punkte(math.floor(ist)) .. "/" .. F.punkte(a.v), if ist >= a.v then "Geschafft! " .. tostring(a.lohn) .. " am Matchende" else a.n, ist / a.v, if ist >= a.v then W.GRUEN else W.BLAU, if ist >= a.v then "aufgabe" else nil)
+					einblenden((if a.woche then "Wochenaufgabe " elseif a.kurz then "Kurz-Aufgabe " else "Tagesaufgabe ") .. F.punkte(math.floor(ist)) .. "/" .. F.punkte(a.v), if ist >= a.v then "Geschafft! " .. tostring(a.lohn) .. " am Matchende" else a.n, ist / a.v, if ist >= a.v then W.GRUEN else W.BLAU, if ist >= a.v then "aufgabe" else nil)
 				end
 			end
 		end
@@ -300,6 +307,10 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		return true
 	end
 
+	-- Controller: Ist die Tafel zu, ist im Menü dahinter wieder etwas gewählt
+	local function padMenue()
+		if G.menuOffen then G.padWahl(schau.Parent, G.ersterKnopf()) else G.padWahl(nil) end
+	end
 	function L.zeigen(e: any)
 		L.zu()
 		local p = G.profil
@@ -311,10 +322,11 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		W.chat("belohnung", true)
 		local tipp: TextButton = neu("TextButton", { Name = "BelohnungTipp", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), AutoButtonColor = false, Modal = true, ZIndex = 30 }, schau)
 		tipp.Activated:Connect(function() skip = true end)
+		G.padWahl(schau, tipp)
 		-- Karte: unter der Roblox-Leiste, links Medaille und Summen, rechts die Posten, unten Balken, Ziel und Knöpfe
 		local karte = neu("Frame", { Name = "Karte", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 26), Size = UDim2.new(0.94, 0, 1, -72), ZIndex = 31 }, schau)
 		neu("UISizeConstraint", { MaxSize = Vector2.new(780, 540) }, karte)
-		local kopf = text(karte, if e.sieg then "SIEG!" else "Match geschafft!", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12), 40, if e.sieg then W.GELB else W.WEISS, 32)
+		local kopf = text(karte, if e.sieg then "SIEG!" elseif e.zaehlt then "Match geschafft!" else "Match vorbei", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12), 40, if e.sieg then W.GELB else W.WEISS, 32)
 		kopf.Font = W.TITEL
 		W.plopp(kopf, 0.3)
 		local links = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.13), Size = UDim2.fromScale(0.34, 0.5), ZIndex = 31 }, karte)
@@ -412,6 +424,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			if e.kiste then table.insert(mehr, "🎁 " .. FD.KISTEN[e.kiste].n) end
 			for _, x in e.aufgaben or {} do table.insert(mehr, "✓ " .. x) end
 			for _, x in e.extras or {} do table.insert(mehr, "★ " .. x) end
+			local ohne = not e.zaehlt and #mehr == 0
 			if not e.zaehlt then table.insert(mehr, "Zu kurz oder ohne Beteiligung: dafür gibt es keine Coins.") end
 			local B = p.pass
 			if type(B) == "table" then
@@ -421,7 +434,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				W.tween(pf, 0.5, { Size = UDim2.fromScale(rest, 1) })
 			end
 			if #mehr > 0 then
-				local l = text(karte, table.concat(mehr, "   ·   "), UDim2.fromScale(0, 0.768), UDim2.fromScale(1, 0.05), 15, W.GRUEN, 32)
+				local l = text(karte, table.concat(mehr, "   ·   "), UDim2.fromScale(0, 0.768), UDim2.fromScale(1, 0.05), 15, if ohne then W.GRAU else W.GRUEN, 32)
 				l.Name = "Mehr"
 				if #(e.aufgaben or {}) > 0 then W.klang("aufgabe") end
 			end
@@ -435,6 +448,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 					W.klang("klick")
 					L.zu()
 					G.menu(true, ziel)
+					padMenue()
 				end)
 				b.Name = name
 				b.AnchorPoint = Vector2.new(0.5, 1)
@@ -445,9 +459,11 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			end
 			if offen.kisten > 0 or offen.geschenk then
 				unten("ZuKisten", "Kiste öffnen", W.BG2, 0.29, 0.34, "kisten")
-				W.puls(unten("Weiter", "Nächstes Match", W.GELB, 0.71, 0.34, "spielen"))
+				local w = unten("Weiter", "Nächstes Match", W.GELB, 0.71, 0.34, "spielen")
+				W.puls(w)
+				G.padWahl(schau, w)
 			else
-				unten("Weiter", "Nächstes Match", W.GELB, 0.5, 0.4, "spielen")
+				G.padWahl(schau, unten("Weiter", "Nächstes Match", W.GELB, 0.5, 0.4, "spielen"))
 			end
 			L.fertig = true
 			-- Nie die Abstimmung verdecken: In der Pause geht die Tafel von selbst zu
@@ -456,6 +472,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				local s = G.stand
 				if os.clock() > bis or (s and s.phase == "pause" and os.clock() > bis - 9) then
 					L.zu()
+					padMenue()
 					return
 				end
 				task.wait(0.25)
@@ -505,7 +522,9 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				-- Rundensieg (Klassik) bzw. überstandene Welle (Zombies): der Server zählt, hier wird nur gemeldet
 				local r = l.r
 				if s.modus == "zm" then
-					r = math.max(0, (tonumber(s.runde) or 1) - 1)
+					for _, t in s.tafel or {} do -- nur Wellen, bei denen man von Anfang an dabei war
+						if t.uid == ich.UserId then r = tonumber(t.wellen) or r end
+					end
 				elseif s.modus == "kl" then
 					for _, t in s.tafel or {} do
 						if t.uid == ich.UserId then r = tonumber(t.punkte) or r end

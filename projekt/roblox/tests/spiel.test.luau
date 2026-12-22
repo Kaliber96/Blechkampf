@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -539,6 +539,39 @@ do
 	end
 	pruefe("Neue Reiter: Knöpfe gedrückt ohne Fehler, Käufe kommen an", dr > 40 and p.bp.own == true and p.coins < 500000 and kisteDa ~= nil and Gui.kisteLetzte == kisteDa and not leer(p.bp.cf),
 		dr .. " Knöpfe, Pass+ " .. tostring(p.bp.own) .. ", Coins " .. p.coins .. ", Kisten vorher " .. kistenVor .. ", Blechkisten jetzt " .. p.boxes.b)
+	-- Blech-Pass: Schiene mit Bildern – Bereites leuchtet und lässt sich dort abholen, Geholtes und Späteres nicht
+	do
+		p.bp.tok, p.bp.own, p.bp.cf, p.bp.cp = 6 * P0.punkte + 500, false, { ["1"] = true, ["2"] = true }, {}
+		Spielstand.senden(ich)
+		Gui.menu(true, "pass")
+		local function such(name: string): any
+			for _, o in pg:GetDescendants() do
+				if o.Name == name and not rawget(o, "_weg") then return o end
+			end
+			return nil
+		end
+		local function sagt(o: any, was: string): boolean
+			for _, x in o and o:GetDescendants() or {} do
+				if x.ClassName == "TextLabel" and (x:GetAttribute("TextDe") or x.Text) == was then return true end
+			end
+			return false
+		end
+		local da = such("PassSchiene") ~= nil and sagt(such("Lohn_f3"), "Abholen") and sagt(such("Lohn_f8"), "ab Stufe 8") and sagt(such("Lohn_p5"), "mit Pass+") and such("Lohn_f" .. P0.stufen) ~= nil and such("Lohn_f1") == nil
+		M.lauf(0.3)
+		local c0 = p.coins
+		Gui.klickZeit = -1
+		such("Lohn_f3").Activated:Fire()
+		M.lauf(0.1)
+		local geholt = p.bp.cf["3"] ~= nil and p.coins > c0 and sagt(such("Lohn_f3"), "✓ geholt")
+		local c1 = p.coins
+		such("Lohn_f8").Activated:Fire()
+		such("Lohn_p5").Activated:Fire()
+		M.lauf(0.1)
+		pruefe("Blech-Pass als Schiene: Bereites holt ein Klick ab, Späteres und Pass+ ohne Freischaltung nicht, die letzte Stufe ist immer zu sehen", da and geholt and p.coins == c1 and p.bp.cf["8"] == nil and p.bp.cp["5"] == nil,
+			tostring(da) .. " / " .. tostring(geholt) .. " / " .. c0 .. " → " .. p.coins)
+		fehlerZeigen("Blech-Pass als Schiene")
+		p.bp.own = true
+	end
 	-- alter Spielstand aus R-0.5 (ohne die neuen Felder) wird ergänzt, nichts geht verloren
 	M.lager["u1003"] = { v = 1, coins = 777, gems = 4, xp = 1234, wf = { blaster = true }, auf = {}, wp = { 1, 0, 0, 0, 0, 0, 0 }, weste = {}, helm = {}, skins = { ["0"] = true, ["3"] = true }, skin = 3,
 		st = { kills = 9, wins = 2, matches = 5, hs = 1, dmg = 900, zmK = 0, zmBest = 0, bestS = 3, tode = 4 }, ach = {}, dly = -1 }
@@ -3359,8 +3392,45 @@ local function teamUndUntaetige()
 	ruhe(1.5)
 	local neu = Kampf.von(zweiter)
 	pruefe("Untätig: Sobald er sich in der Lobby bewegt, spielt er mit seinem alten Stand weiter; die Halle verschwindet, Punkte zählen nicht doppelt",
-		bleibt and neu ~= nil and neu.lebt and neu.k == 3 and neu.d == 250 and not LobbyM.hat(zweiter) and not LobbyM.da() and #Kampf.liste == anzahl and standLetzt.teams[1] + standLetzt.teams[2] == summe,
+		bleibt and neu ~= nil and neu.lebt and neu.team == gt and neu.k == 3 and neu.d == 250 and not LobbyM.hat(zweiter) and not LobbyM.da() and #Kampf.liste == anzahl and standLetzt.teams[1] + standLetzt.teams[2] == summe,
 		(if neu then neu.k .. " Abschüsse, Team " .. tostring(neu.team) .. " (vorher " .. tostring(gt) .. ")" else "nicht im Match") .. ", Punkte " .. (standLetzt.teams[1] + standLetzt.teams[2]))
+	-- Untätig in der Lobby und dann gehen: Das Erspielte wird genau einmal gutgeschrieben (hier nur mitgezählt, nicht gebucht)
+	if neu then
+		neu.k, neu.stillSek = 3, 121
+		ruhe(2)
+		local weg = Kampf.von(zweiter) == nil
+		local echt, rufe = Spielstand.abrechnen, {}
+		Spielstand.abrechnen = function(sp: any, e: any) table.insert(rufe, { sp = sp, k = e.k, sieg = e.sieg, t = e.t }) return nil end
+		Spielstand.vorGehen(zweiter)
+		Spielstand.vorGehen(zweiter)
+		Spielstand.abrechnen = echt
+		pruefe("Untätig: Wer aus der Lobby heraus geht, bekommt das Erspielte noch – genau einmal, ohne Sieg", weg and #rufe == 1 and rufe[1].sp == zweiter and rufe[1].k == 3 and rufe[1].sieg == false and rufe[1].t > 0, #rufe .. " Gutschriften")
+		local w2 = zweiter.Character.PrimaryPart
+		w2.CFrame = w2.CFrame + M.Vector3.new(2.5, 0, 0)
+		ruhe(1.5)
+	end
+	-- Absturz oder „Reset“: Wer zuletzt getroffen hat, bekommt den Abschuss; ohne Treffer zählt er für niemanden
+	do
+		local a, b = Kampf.von(ich), nil
+		for _, f in Kampf.liste do
+			if a and f.lebt and Kampf.feind(a, f) then b = f end
+		end
+		if a and b then
+			local v0 = a.k
+			b.helfer = { [a] = M.jetzt() - 7 }
+			b.wurzel.CFrame = M.CFrame.new(0, -60, 0)
+			M.lauf(0.3)
+			local zuAlt = a.k == v0 and not b.lebt
+			M.lauf(4.5)
+			local lebtWieder = b.lebt
+			b.helfer = { [a] = M.jetzt() - 1 }
+			b.wurzel.CFrame = M.CFrame.new(0, -60, 0)
+			M.lauf(0.3)
+			pruefe("Absturz oder Reset: Der letzte Treffer (höchstens 6 s her) bekommt den Abschuss, ein älterer nicht", zuAlt and lebtWieder and a.k == v0 + 1, v0 .. " → " .. a.k)
+		else
+			pruefe("Absturz oder Reset: Gegner gefunden", false)
+		end
+	end
 	GAST_STILL = false
 	extra.tdm = true
 	fehlerZeigen("Team-Punkte und Untätige")
@@ -3678,7 +3748,7 @@ for _ = 1, 20 do
 			if #s.klWahl ~= soll then kl.falschAnzahl += 1 end
 			if not kl.erste then
 				-- beim ersten Mal über die Karte auf dem Bildschirm wählen
-				kl.erste = { id = s.klWahl[2].id, sichtbar = Gui.wahlFenster.Visible, karten = #Gui.wahlKarten(), titel = Gui.wahlKarten()[2]:FindFirstChild("Titel").Text, name = s.klWahl[2].n }
+				kl.erste = { id = s.klWahl[2].id, sichtbar = Gui.wahlFenster.Visible, karten = #Gui.wahlKarten(), bild = Gui.wahlKarten()[2]:FindFirstChild("Bild") ~= nil and Gui.wahlKarten()[2]:FindFirstChild("Bild"):FindFirstChild("PerkBild") ~= nil, titel = Gui.wahlKarten()[2]:FindFirstChild("Titel").Text, name = s.klWahl[2].n }
 				Gui.wahlKarten()[2].Activated:Fire()
 			else
 				Aktion:FireServer("perk", 1)
@@ -4858,6 +4928,31 @@ do
 	A.rangZu()
 	M.lauf(0.1)
 	pruefe("Rangliste: drei auf dem Podest, fünf darunter, eigener Platz hervorgehoben; erst nach dem Ausblenden kommt die Belohnung", alle == 8 and eigenerHell and warten and insz.danach == dran + 1 and A.rang == nil, alle .. " Plätze")
+	-- Bilder der Fähigkeiten: jede hat ihr eigenes kleines Modell, keins passt nicht ins Bild, keins ist gleich
+	do
+		local PB = geladen["client/PerkBild"]
+		local PD0 = Kampf.PERKS or geladen["shared/PerkDaten"]
+		local fehlen, gross, gleich, kleinste, groesste = "", "", "", 999, 0
+		local gesehen: { [string]: string } = {}
+		for _, u in PD0.LISTE do
+			local kasten = M.Instance.new("Frame")
+			local vp = PB.bild(kasten, u.id)
+			local n, form = 0, ""
+			for _, x in vp and vp:GetDescendants() or {} do
+				if x.ClassName == "Part" or x.ClassName == "WedgePart" then
+					n += 1
+					form ..= string.format("%.1f/%.1f/%.1f;", x.Position.X, x.Position.Y, x.Size.X)
+					if math.abs(x.Position.X) > 3 or math.abs(x.Position.Y) > 3 then gross ..= u.id .. " " end
+				end
+			end
+			if not vp or n < 6 then fehlen ..= u.id .. " " end
+			if gesehen[form] then gleich ..= u.id .. " " end
+			gesehen[form] = u.id
+			kleinste, groesste = math.min(kleinste, n), math.max(groesste, n)
+		end
+		pruefe("Fähigkeiten: Alle 44 haben ein eigenes Bild aus mindestens 6 Teilen, das in den Rahmen passt", #PD0.LISTE == 44 and fehlen == "" and gross == "" and gleich == "" and groesste <= 90,
+			kleinste .. "–" .. groesste .. " Teile" .. (if fehlen ~= "" then ", fehlt: " .. fehlen else "") .. (if gross ~= "" then ", zu groß: " .. gross else "") .. (if gleich ~= "" then ", gleich: " .. gleich else ""))
+	end
 	-- Mehrfach-Abschüsse
 	local merk = insz.sagen["DOPPELSCHLAG"] or 0
 	A.gestorben()
@@ -4871,6 +4966,10 @@ do
 	M.lauf(3)
 	pruefe("Blende: geht nach höchstens 2,5 s von selbst wieder auf", zu and A.blende.BackgroundTransparency == 1)
 	-- Chat: weg, solange irgendein Fenster offen ist
+	local wart = 0
+	while standLetzt.phase == "ende" and wart < 60 do M.lauf(0.5) wart += 1 end -- am Matchende bleibt das Menü offen (und der Chat zu)
+	Gui.menu(false)
+	Gui.lohn.zu()
 	HudC.chat("menue", false)
 	local an1 = M.coreGui.Chat
 	HudC.chat("menue", true)
@@ -4902,6 +5001,15 @@ do
 	for _, g in { { 812, 375, true }, { 844, 390, true }, { 667, 375, true }, { 1024, 768, true }, { 810, 444, false }, { 1280, 720, false } } do
 		local b, h, touch = g[1] :: number, g[2] :: number, g[3] :: boolean
 		HudC.anordnen(b, h, touch)
+		-- XP-Balken: der sichtbare Strich (8 px, 16 px über der Unterkante des Rahmens) liegt frei
+		do
+			local x, l, m = eck("xp", b, h), eck("leben", b, h), eck("muni", b, h)
+			local oben, unten = x[4] - 16, x[4] - 8
+			if oben < 0 or unten > h then table.insert(maengel, b .. ": XP-Balken ragt hinaus") end
+			for _, q in { l, m } do
+				if x[1] < q[3] and x[3] > q[1] and oben < q[4] and unten > q[2] then table.insert(maengel, b .. ": XP-Balken liegt über einer Karte") end
+			end
+		end
 		local namen = { "leben", "muni", "band", "feed", "schrott", "eHinweis", "banner", "hinweis" }
 		if touch then for _, k in KNOEPFE do table.insert(namen, k) end end
 		local e: { [string]: { number } } = {}
@@ -4943,6 +5051,7 @@ do
 	local GS = game:GetService("GuiService")
 	local eingabe0 = Gui.eingabe
 	Gui.eingabe = function() return "pad" end
+	Gui.menu(false)
 	Gui.menu(true, "arsenal")
 	local gewaehlt = GS.SelectedObject
 	Gui.menu(false)

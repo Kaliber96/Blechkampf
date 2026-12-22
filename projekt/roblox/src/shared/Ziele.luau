@@ -29,6 +29,9 @@ function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -
 	for i, ra in MD.HUT_SELTEN do
 		if MD.HUETE[i] and not (hatHut and hatHut(i)) then frei[ra] = (frei[ra] or 0) + 1 end
 	end
+	-- Titan-Kiste: Das sichere legendäre Teil ist schon vergeben, wenn die übrigen Plätze gewürfelt werden
+	local sicher: string? = if art == "t" and (frei.l or 0) > 0 then "l" else nil
+	if sicher then frei.l -= 1 end
 	local teil: { [string]: number } = { c = 0, u = 0, r = 0, e = 0, l = 0 }
 	local alle = { "l", "e", "r", "u", "c" }
 	local irgendeins = false
@@ -48,7 +51,6 @@ function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -
 			end
 		end
 	end
-	local sicher: string? = if art == "t" and (frei.l or 0) > 0 then "l" else nil
 	local mindestens = if sicher then 100 elseif irgendeins then (1 - (1 - T.item) ^ T.drops) * 100 else 0
 	return { teil = teil, platz = T.item * 100, plaetze = T.drops, mindestens = mindestens, sicher = sicher }
 end
@@ -193,7 +195,11 @@ end
 -- Tages- und Wochenaufgaben, dazu die laufende Kurz-Aufgabe (p.kurz), falls der Server eine schickt
 function Z.alleAufgaben(p: any): { any }
 	local l = table.clone(p.aufgaben or {})
-	if type(p.kurz) == "table" and type(p.kurz.v) == "number" and type(p.kurz.ist) == "number" then table.insert(l, p.kurz) end
+	if type(p.kurz) == "table" and type(p.kurz.v) == "number" and type(p.kurz.ist) == "number" then
+		local k = table.clone(p.kurz)
+		k.kurz = true
+		table.insert(l, k)
+	end
 	return l
 end
 -- Die Aufgabe, die am nächsten an der Belohnung ist
@@ -204,7 +210,7 @@ function Z.aufgabe(p: any): Ziel?
 		if not a.fertig and anteil > ba then best, ba = a, anteil end
 	end
 	if not best then return nil end
-	return { art = if best.woche then "woche" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist) }
+	return { art = if best.woche then "woche" elseif best.kurz then "kurz" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist) }
 end
 -- Belohnungen, die nur noch abgeholt oder geöffnet werden müssen
 function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sammler: boolean, alle: number }

@@ -94,7 +94,7 @@ local function tafel()
 	local l = {}
 	for _, k in Kampf.liste do
 		if not k.zombie then
-			table.insert(l, { id = k.id, name = k.name, k = k.k, t = k.t, team = k.team, farbe = Kampf.akzent(k), bot = k.bot, stufe = k.ggStufe, punkte = k.punkte, lebt = k.lebt, uid = k.spieler and k.spieler.UserId })
+			table.insert(l, { id = k.id, name = k.name, k = k.k, t = k.t, team = k.team, farbe = Kampf.akzent(k), bot = k.bot, stufe = k.ggStufe, punkte = k.punkte, lebt = k.lebt, uid = k.spieler and k.spieler.UserId, wellen = if k.spieler and Z.modus == "zm" then k.wellen or 0 else nil })
 		end
 	end
 	table.sort(l, function(a: any, b: any)
@@ -208,9 +208,10 @@ end
 local function spielerDazu(sp: Player, werte: any?)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then kleineresTeam() else nil })
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else kleineresTeam()) else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
+	if Z.modus == "rk" and werte and werte.alt then Raketen.uebergeben(werte.alt, k) end
 	if werte then
 		-- zurück aus der Lobby: der Stand von vorher gilt weiter, die Wartezeit zählt nicht als Spielzeit
 		for name, w in werte.felder do k[name] = w end
@@ -297,6 +298,11 @@ end
 
 -- ---------- Zombies ----------
 local function zmWelle()
+	-- Geschafft hat eine Welle nur, wer von Anfang an dabei war: Gehen und Wiederkommen zählt dieselbe Welle nicht noch einmal
+	for _, k in menschen() do
+		if k.zmDabei then k.wellen = (k.wellen or 0) + 1 end
+		k.zmDabei = true
+	end
 	Z.runde += 1
 	local r = Z.runde
 	local np = math.max(1, #menschen())
@@ -502,7 +508,7 @@ end
 -- ---------- Untätige ----------
 -- Wer im Match 2 Minuten lang nichts tut (nicht laufen, umsehen, schießen, drücken), wartet in der Lobby; ein Bot übernimmt seinen Platz.
 -- Sobald er sich dort bewegt, spielt er mit seinem alten Stand weiter. Er wird nie vom Server geworfen.
-local MERKEN = { "k", "t", "d", "hs", "bs", "punkte", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm" }
+local MERKEN = { "wellen", "k", "t", "d", "hs", "bs", "punkte", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm" }
 local function wartendHinstellen(sp: Player)
 	Lobby.bauen()
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
@@ -515,7 +521,7 @@ local function insWarten(k: any)
 	local sp: Player = k.spieler
 	local felder = {}
 	for _, name in MERKEN do felder[name] = k[name] end
-	Z.untaetig[sp] = { werte = { felder = felder, dauer = os.clock() - k.start, id = k.id, team = k.team } }
+	Z.untaetig[sp] = { werte = { felder = felder, dauer = os.clock() - k.start, id = k.id, team = k.team, alt = k } }
 	kaempferWeg(k)
 	wartendHinstellen(sp)
 	Meldung:FireClient(sp, "Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit.", false)
@@ -655,13 +661,22 @@ end
 local function abrechnen(k: any, sieg: boolean): any
 	return Spielstand.abrechnen(k.spieler, {
 		modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
-		r = if Z.modus == "zm" then math.max(0, Z.runde - 1) elseif Z.modus == "kl" then k.punkte else 0,
+		r = if Z.modus == "zm" then k.wellen or 0 elseif Z.modus == "kl" then k.punkte else 0,
 		rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
 	})
 end
 -- Wer mitten im Match geht (oder der Server schließt), bekommt das Erspielte noch – ohne Sieg, genau einmal
 Spielstand.vorGehen = function(sp: Player)
 	local k = Kampf.von(sp)
+	local u = Z.untaetig[sp]
+	if not k and Z.phase == "spiel" and u and u.werte then
+		-- wartet gerade untätig in der Lobby: Was er vorher geleistet hat, zählt trotzdem
+		local q = table.clone(u.werte.felder)
+		q.spieler, q.wartet, q.start = sp, true, os.clock() - u.werte.dauer
+		u.werte = nil
+		abrechnen(q, false)
+		return
+	end
 	if not k or Z.phase ~= "spiel" or k.abgerechnet then return end
 	k.abgerechnet = true
 	abrechnen(k, false)
@@ -701,6 +716,8 @@ local function matchEnde()
 		end
 	end
 	for _, k in wertung do
+		if k.abgerechnet then continue end -- schon beim Gehen gutgeschrieben
+		k.abgerechnet = true
 		local sp = k.spieler
 		local p = Spielstand.von(sp)
 		if p then
@@ -872,6 +889,7 @@ if MIT_WARTEN then Z.bis = os.clock() + 1e6 end
 lobbyStart()
 task.spawn(function()
 	local letzte = 0
+	local tagLetzt = R.tagNr(os.time())
 	while true do
 		task.wait(0.25)
 		local jetzt = os.clock()
@@ -962,6 +980,12 @@ task.spawn(function()
 			letzte = jetzt
 			if Z.phase == "pause" then lobbyAnzeigen() end
 			senden()
+			-- Mitternacht (Weltzeit): Tagesgeschenk, Aufgaben und Angebote gelten neu – allen gleich schicken
+			local tag = R.tagNr(os.time())
+			if tag ~= tagLetzt then
+				tagLetzt = tag
+				for _, sp in Players:GetPlayers() do Spielstand.senden(sp) end
+			end
 		end
 	end
 end)

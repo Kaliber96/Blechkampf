@@ -99,11 +99,17 @@ local function zahlen(k: any, n: number): boolean
 	return true
 end
 
+local function jemandVon(s: any, lieber: any): any
+	if lieber and table.find(Kampf.liste, lieber) then return lieber end
+	return leute(s)[1]
+end
+
+-- Schrottpressen zahlen ihrem Erbauer; ist er weg, dem Ersten im Team
 local function pressen(k: any): number
 	local n = 0
 	for _, s in RK.seiten do
 		for _, q in s.slots do
-			if q.b and q.b.art == 4 and q.b.eigner == k then n += RD.PRESSE[stufe(s, 4)] end
+			if q.b and q.b.art == 4 and jemandVon(s, q.b.eigner) == k then n += RD.PRESSE[stufe(s, 4)] end
 		end
 	end
 	return n
@@ -265,12 +271,16 @@ local function knall(pos: Vector3, radius: number, schaden: number, von: any)
 	end
 end
 
--- ---------- Raketen ----------
-local function jemandVon(s: any, lieber: any): any
-	if lieber and table.find(Kampf.liste, lieber) then return lieber end
-	return leute(s)[1]
+-- Wer untätig war und wiederkommt, ist ein neuer Kämpfer: Seine Bauten gehören ihm weiter
+function RK.uebergeben(alt: any, neu: any)
+	for _, s in RK.seiten do
+		for _, q in s.slots do
+			if q.b and q.b.eigner == alt then q.b.eigner = neu end
+		end
+	end
 end
 
+-- ---------- Raketen ----------
 local function raketeOrt(r: any): (Vector3, number)
 	return R.rkOrt(r.p0, r.p1, r.T, r.t, RD.RAKETEN[r.art].lo)
 end
