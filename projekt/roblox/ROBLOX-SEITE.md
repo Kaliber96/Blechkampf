@@ -35,9 +35,11 @@ Zum Kopieren. Das Spiel öffentlich stellen macht Kaliber96 selbst.
 
 ## Bilder
 
-- Symbol (512 × 512): ein Roboter von vorn, groß, mit leuchtenden Augen, dunkler Hintergrund.
-- Vorschaubilder (1920 × 1080): 1. Match auf der Neonkreuzung, 2. Kirschgarten von oben, 3. Kiste geht auf, 4. Zombies, 5. Lobby.
-- So machst du sie in Studio: Spielen drücken, Menü zu, dann `Ansicht → Screenshot`.
+Fertig im Ordner `bilder-roblox-seite/` (im Spiel aufgenommen, für die Aufnahme aufgestellt, ohne Spielernamen):
+
+- Symbol (512 × 512): `symbol.jpg`.
+- Vorschaubilder (1920 × 1080), in dieser Reihenfolge: `1-kampf`, `2-helden`, `3-zombies`, `4-kiste`, `5-siegerehrung`, `6-lobby`, `7-kirschgarten`.
+- Hochladen: create.roblox.com → dein Spiel → „Grundlegende Einstellungen“ (Symbol) und „Vorschaubilder“. Bilder sind kostenlos, Videos nicht.
 
 ## Einstellungen beim Veröffentlichen
 

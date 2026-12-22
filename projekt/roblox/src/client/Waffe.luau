@@ -191,7 +191,7 @@ function W.explosion(pos: Vector3, radius: number)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0, 1) else 0.5
 	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9, pos, if radius >= 12 then 260 else 160) -- kommt hörbar aus seiner Richtung
-	W.kick += 0.05 * nah -- Ruck nur bis 120 Studs (hören kann man Explosionen weiter: 160, Raketeneinschläge 260 Studs)
+	if W.figur() then W.kick = math.max(W.kick, math.min(0.15, W.kick + 0.05 * nah)) end -- nur mit eigener Figur (beim Zuschauen staute er sich auf) und nie mehr als ein kräftiger Stoß; Ruck nur bis 120 Studs (hören kann man Explosionen weiter: 160, Raketeneinschläge 260 Studs)
 end
 
 -- Schuss eines anderen: Leuchtspuren, Mündungsfeuer und Einschläge – nur in der Nähe (55 Studs), ferne sieht man ohnehin nicht
@@ -722,7 +722,13 @@ function W.brandfeld(pos: Vector3, radius: number, sek: number)
 	Debris:AddItem(p, sek)
 end
 
+-- Rückstoß und Rütteln auf null: neues Leben, Matchende
+function W.ruhe()
+	W.kick, kickBild, W.ruetteln, W.rueckstoss = 0, 0, 0, 0
+end
+
 function W.aus()
+	W.ruhe()
 	W.adsT = 0
 	W.sichtPlus = 0
 	Effekte.leeren()

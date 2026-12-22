@@ -139,9 +139,11 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				titel.Visible = false
 				schau = neu("Frame", { Name = "Schau", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 43 }, film)
 				if bestTeil then
-					local kasten = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(math.floor(kante * 1.2), math.floor(vs.Y * 0.56)), ZIndex = 43 }, schau)
-					local b = Buehne.buehne(kasten, 43, 1.3)
-					if bestTeil.t == "h" then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0 }) end
+					local istHut = bestTeil.t == "h"
+					local kasten = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if istHut then 0.45 else 0.41), Size = UDim2.fromOffset(math.floor(kante * 1.2), math.floor(vs.Y * (if istHut then 0.56 else 0.66))), ZIndex = 43 }, schau)
+					-- Ein Skin wirbelt einmal herum und bleibt dann von vorn stehen
+					local b = Buehne.buehne(kasten, 43, if istHut then 1.3 else nil)
+					if istHut then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0, schau = true }) end
 					W.plopp(kasten, 0.35)
 				end
 				local n1 = W.text(schau, W.seltenName(bester.selten), UDim2.fromScale(0.1, 0.735), UDim2.fromScale(0.8, 0.1), 42, bestFarbe, 48)
@@ -193,7 +195,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 						vp:Destroy()
 					end
 					local kasten = neu("Frame", { Name = "BesterFund", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, math.floor(vs.Y * 0.09)), Size = UDim2.fromOffset(math.floor(hoehe * 1.5), hoehe), ZIndex = 43 }, film)
-					local b = Buehne.buehne(kasten, 43, 0.8)
+					local b = Buehne.buehne(kasten, 43, if bestTeil.t == "h" then 0.8 else nil)
 					if bestTeil.t == "h" then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0 }) end
 				else
 					vp.Position, vp.Size = UDim2.new(0.5, 0, 0, math.floor(vs.Y * 0.09 + hoehe / 2)), UDim2.fromOffset(math.floor(hoehe * 1.3), hoehe)
@@ -222,7 +224,11 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 					Buehne.bild(bild, teil.t, teil.i)
 				else
 					local e = ZEICHEN[x.art] or { "★", W.GELB }
-					W.text(bild, e[1], UDim2.fromScale(0.1, 0.12), UDim2.fromScale(0.8, 0.76), math.max(40, math.floor(zellH * 0.75)), e[2], 45):SetAttribute("Fest", true)
+					if ZEICHEN[x.art] then
+						W.wert(bild, x.art, 45)
+					else
+						W.text(bild, e[1], UDim2.fromScale(0.1, 0.12), UDim2.fromScale(0.8, 0.76), math.max(40, math.floor(zellH * 0.75)), e[2], 45):SetAttribute("Fest", true)
+					end
 				end
 				local zusatz = if x.bonus then "Glücksbonus" elseif tonumber(x.doppelt) then "Doppelt → +" .. G.zahl(x.doppelt) .. " Coins" elseif x.art == "i" and selten then selten.n else nil
 				local zweiZeilen = zusatz ~= nil and zellH >= 40

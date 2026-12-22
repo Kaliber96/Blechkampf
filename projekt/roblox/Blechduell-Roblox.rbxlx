@@ -5261,7 +5261,7 @@ return S
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 513 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 522 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -5337,6 +5337,7 @@ M.EN = {
 	[" nötig"] = " needed",
 	[" nötig)."] = " needed).",
 	[" pro Sekunde)"] = " per second)",
+	[" s lahm"] = " s",
 	[" s – stimm ab:"] = " s – vote now:",
 	[" und ein eigener Skin. Waffen, Coins und Rang bleiben."] = " and a skin of its own. Weapons, coins and rank stay.",
 	[" von "] = " of ",
@@ -5579,6 +5580,7 @@ M.EN = {
 	["Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit."] = "You did nothing for 2 minutes and are now waiting in the lobby. Move and you are back in the match.",
 	["Du hast die höchste Prestige-Stufe erreicht."] = "You have reached the highest prestige tier.",
 	["Du hast keine "] = "You have no ",
+	["Du hast schon alle Skins und Hüte: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen."] = "You already own every skin and hat: crates now hold coins, pass points and gems.",
 	["Du hast schon die höchste Pass-Stufe."] = "You already have the highest pass tier.",
 	["Du hast schon die höchste Stufe."] = "You already have the highest tier.",
 	["Du nimmst 10 % weniger Schaden"] = "You take 10 % less damage",
@@ -5588,6 +5590,8 @@ M.EN = {
 	["Durchschlag"] = "Pierce",
 	["E: Heilen – "] = "E: Heal – ",
 	["EMP trifft: Abwehr lahmgelegt"] = "EMP hit: defences disabled",
+	["ENDSPURT"] = "FINAL SPRINT",
+	["ENDSPURT: doppelter Schrott"] = "FINAL SPRINT: double scrap",
 	["ENTSCHEIDENDE RUNDE"] = "DECIDING ROUND",
 	["EPISCH"] = "EPIC",
 	["Effekte: "] = "Effects: ",
@@ -5609,6 +5613,7 @@ M.EN = {
 	["Energieschild"] = "Energy Shield",
 	["Eng"] = "Tight",
 	["Episch"] = "Epic",
+	["Er bringt jeden Tag "] = "Every day it gives you ",
 	["Erdbeere"] = "Strawberry",
 	["Erfolg"] = "Achievement",
 	["Erfolge"] = "Achievements",
@@ -5772,6 +5777,7 @@ M.EN = {
 	["KERN VON TEAM "] = "CORE OF TEAM ",
 	["KISTEN"] = "CRATES",
 	["KOPFGELD +2"] = "BOUNTY +2",
+	["KOPFSCHUSS"] = "HEADSHOT",
 	["KOPFSCHUSS – "] = "HEADSHOT – ",
 	["KOPFSCHUSS!"] = "HEADSHOT!",
 	["Kaktus"] = "Cactus",
@@ -6174,6 +6180,7 @@ M.EN = {
 	["Tagesaufgabe"] = "Daily quest",
 	["Tagesaufgaben"] = "Daily quests",
 	["Tagesaufgaben – neue um 0 Uhr (Weltzeit)"] = "Daily quests – new ones at 0:00 (UTC)",
+	["Tagesgeschenk"] = "Daily gift",
 	["Tagesgeschenk – Tag "] = "Daily gift – day ",
 	["Tagesgeschenk: "] = "Daily gift: ",
 	["Tarnfleck"] = "Camo",
@@ -6320,6 +6327,7 @@ M.EN = {
 	["auf Level "] = "at level ",
 	["ausgewählt"] = "selected",
 	["bereit"] = "ready",
+	["bringt "] = "gives you ",
 	["bringt Coins"] = "gives you coins",
 	["bringt: "] = "gives you: ",
 	["danach: Prestige"] = "then: prestige",
@@ -6328,6 +6336,7 @@ M.EN = {
 	["erreicht"] = "reached",
 	["erreicht!"] = "reached!",
 	["ersetzt"] = "replaces",
+	["erst bauen"] = "build first",
 	["fehlen"] = "missing",
 	["gebaut"] = "built",
 	["gegen"] = "vs",
@@ -9085,6 +9094,12 @@ local function koje(grad: number, f: Color3, wand: Color3, stoff: Enum.Material,
 	local sperre = neu("Sperre", nil, Vector3.new(24.6, 12, 0.6), b * CFrame.new(0, 6, 7.6), STAHL, M.SmoothPlastic)
 	sperre.Transparency = 1
 	sperre.CanCollide = true
+	-- auch seitlich zu: Zwischen zwei Kojen kam man sonst durch den Pfeiler hinein
+	for _, s in { -1, 1 } do
+		local seite = neu("Sperre", nil, Vector3.new(0.6, 12, 8), b * CFrame.new(s * 12, 6, 3.6), STAHL, M.SmoothPlastic)
+		seite.Transparency = 1
+		seite.CanCollide = true
+	end
 	fertig(b)
 end
 
@@ -13548,6 +13563,7 @@ local function anzeigeBauen(o: Model)
 	anzeige.hinweis = schrift(bild, "Tritt auf ein Portal oder öffne ein Gerät", 46, Color3.fromRGB(215, 224, 240), 0.3, 0.62)
 end
 
+local kleid: { [Player]: { any } } = {} -- Farben, Hut und Skin der Lobby-Figur
 local HAPPEN = 60 -- Zierteile je Bild
 L.sofort = false -- nur für Tests: alles in einem Rutsch
 function L.bauen()
@@ -13565,25 +13581,29 @@ function L.bauen()
 	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Stadt, Einrichtung und Statuen (reine Zierde, der größte
 	-- Teil der Lobby) kommen in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
 	local lager = Instance.new("Model")
-	stadt(lager)
-	einrichtung(lager)
-	statuen(lager)
-	Halle.bauen(lager, L.MITTE)
+	local schritte = { stadt, einrichtung, statuen, function(l: Model) Halle.bauen(l, L.MITTE) end }
 	o.Parent = workspace
 	ordner = o
 	if L.sofort then
+		for _, s in schritte do s(lager) end
 		for _, t in lager:GetChildren() do t.Parent = o end
 		lager:Destroy()
 		return
 	end
 	task.spawn(function()
-		local rest = lager:GetChildren()
-		local i = 1
-		while i <= #rest do
+		-- Auch das Erzeugen selbst ist verteilt (je Schritt ein eigenes Bild): Wer als Untätiger mitten im Kampf anderer in die Lobby kommt, bremst sie nicht
+		for _, s in schritte do
 			task.wait()
 			if ordner ~= o then break end -- Lobby inzwischen wieder abgebaut: Rest wegwerfen
-			for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = o end
-			i += HAPPEN
+			s(lager)
+			local rest = lager:GetChildren()
+			local i = 1
+			while i <= #rest and ordner == o do
+				task.wait()
+				if ordner ~= o then break end
+				for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = o end
+				i += HAPPEN
+			end
 		end
 		lager:Destroy()
 	end)
@@ -13600,6 +13620,7 @@ function L.abbauen()
 		f:Destroy()
 		figuren[sp] = nil
 	end
+	table.clear(kleid)
 end
 
 function L.da(): boolean
@@ -13607,19 +13628,20 @@ function L.da(): boolean
 end
 
 function L.startpunkt(): Vector3
-	local w = 100 + math.random() * 160
+	local w = 122 + math.random() * 116 -- zwischen den Denkmälern bei 108° und 252° (vorher stand jeder Neunte mitten in einem)
 	local r = 18 + math.random() * 8
 	local m = winkelPos(w, r)
 	return p3(m.X, 3.7, m.Z)
 end
 
 -- Spieler stellt sich in die Lobby (als Roboter ohne Waffe)
-function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?)
+function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?, wo: CFrame?)
 	if not ordner or figuren[sp] then return end
 	local f = Bau.roboter({ name = sp.DisplayName, farbe = farbe, akzent = CYAN, arm = arm, hut = hut, skin = skin })
 	local pos = L.startpunkt()
-	f:PivotTo(CFrame.lookAt(pos, p3(0, pos.Y - L.MITTE.Y, 0)))
+	f:PivotTo(wo or CFrame.lookAt(pos, p3(0, pos.Y - L.MITTE.Y, 0)))
 	figuren[sp] = f
+	kleid[sp] = { farbe, arm, hut, skin }
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.WalkSpeed = 22
@@ -13629,8 +13651,9 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: num
 		hum.Died:Connect(function()
 			task.delay(1.5, function()
 				if figuren[sp] == f then
+					local k = kleid[sp]
 					L.weg(sp)
-					if sp.Parent then L.dazu(sp, farbe, arm, hut, skin) end
+					if sp.Parent then L.dazu(sp, k[1], k[2], k[3], k[4]) end
 				end
 			end)
 		end)
@@ -13641,7 +13664,22 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: num
 	if wurzel then pcall(function() wurzel:SetNetworkOwner(sp) end) end
 end
 
+-- Neuer Skin oder Hut: Figur an derselben Stelle in den neuen Sachen
+function L.umziehen(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?)
+	local f = figuren[sp]
+	if not f or not ordner then return end
+	local hum = f:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health <= 0 then -- gerade „Reset“: Die nächste Figur kommt gleich in den neuen Sachen
+		kleid[sp] = { farbe, arm, hut, skin }
+		return
+	end
+	local wo = f.PrimaryPart and f.PrimaryPart.CFrame
+	L.weg(sp)
+	L.dazu(sp, farbe, arm, hut, skin, wo)
+end
+
 function L.weg(sp: Player)
+	kleid[sp] = nil
 	local f = figuren[sp]
 	if f then
 		figuren[sp] = nil
@@ -13650,6 +13688,7 @@ function L.weg(sp: Player)
 end
 
 function L.alleWeg()
+	table.clear(kleid)
 	for sp, f in figuren do
 		figuren[sp] = nil
 		f:Destroy()
@@ -13738,7 +13777,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-2.3 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-2.4 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -13836,7 +13875,8 @@ local function podest(t: { any }): { any }
 		if teamModus() and Z.siegerTeam ~= nil and e.team ~= Z.siegerTeam then continue end
 		for _, k in Kampf.liste do
 			if k.id == e.id then
-				local b = { id = k.id, farbe = if teamModus() then Kampf.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, arm = k.arm, skin = k.skin, hut = k.hut, wi = k.wi }
+				local b = { id = k.id, farbe = if teamModus() then Kampf.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, arm = k.arm, skin = k.skin, hut = k.hut, wi = k.wi,
+					lack = if k.spieler then Spielstand.lack(k.spieler, D.WAFFEN[k.wi].id) else nil } -- die Abschüsse dieses Matches sind hier schon gutgeschrieben
 				-- Trafen zwei zugleich das Ziel, steht oben, wen auch die Überschrift nennt
 				if k.id == Z.siegerId then table.insert(l, 1, b) else table.insert(l, b) end
 				break
@@ -13907,6 +13947,19 @@ local function lobbyDazu(sp: Player)
 	if Z.phase ~= "pause" or not Spielstand.von(sp) or Kampf.von(sp) then return end
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
 	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin)
+end
+-- Neuer Skin oder Hut in der Lobby: Die eigene Figur zieht sich gleich um. Höchstens alle 0,4 s, denn jede Figur hat rund 110 Teile.
+local umzug: { [Player]: boolean } = {}
+local function umziehen(sp: Player)
+	if umzug[sp] or not Lobby.hat(sp) then return end
+	umzug[sp] = true
+	task.delay(0.4, function()
+		umzug[sp] = nil
+		local p = Spielstand.von(sp)
+		if not sp.Parent or not p or Z.phase ~= "pause" or not Lobby.hat(sp) then return end
+		local farbe, arm = skinFarben(sp, #Players:GetPlayers())
+		Lobby.umziehen(sp, farbe, arm, p.hut, p.skin)
+	end)
 end
 local function lobbyAnzeigen()
 	local zaehl = {}
@@ -14577,7 +14630,10 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 		local k = Kampf.von(sp)
 		if k and k.lebt then Kampf.waffeSenden(k) end
 	else
+		local p = Spielstand.von(sp)
+		local skin, hut = p and p.skin, p and p.hut
 		Spielstand.aktion(sp, was, a, b)
+		if p and (p.skin ~= skin or p.hut ~= hut) then umziehen(sp) end
 	end
 end)
 
@@ -18537,7 +18593,7 @@ function WD.teewand(b: CFrame, L: number, B: number, h: number, k: Part)
 	anstrich(k, PUTZ_S, M.Plaster)
 	kasten(b, "Mauersockel", L + 0.1, 0.8, B + 0.2, 0, 0.4, 0, c(140, 138, 134), M.Cobblestone)
 	kasten(b, "Holzbalken", L + 0.1, 0.4, B + 0.24, 0, h - 1.2, 0, HOLZ_S, M.Wood)
-	for _, s in { -1, 1 } do kasten(b, "Holzpfosten", 0.5, h, B + 0.24, s * (L / 2 - 0.25), h / 2, 0, HOLZ_S, M.Wood) end
+	for _, s in { -1, 1 } do kasten(b, "Holzpfosten", 0.5, h, B + 0.24, s * (L / 2 - 0.175), h / 2, 0, HOLZ_S, M.Wood) end -- 0,175: steht ein kleines Stück vor, sonst flackert er mit der Stirnseite der Wand
 	kasten(b, "Papierwand", L * 0.66, h * 0.44, B + 0.14, 0, h * 0.46, 0, c(255, 244, 214), M.SmoothPlastic)
 	kasten(b, "Papiergitter", L * 0.66, 0.12, B + 0.2, 0, h * 0.46, 0, HOLZ_S, M.Wood)
 end
@@ -20781,6 +20837,19 @@ local function zierteil(m: Instance, name: string, size: Vector3, ort: CFrame, f
 	return t
 end
 
+-- In Menübildern spiegelt Lack nur einen grauen Himmel: Dunkle Skins (Galaxie, Matrix) wurden dort grau. Darum hier ohne Spiegelung und sehr dunkler Lack etwas heller.
+local SPIEGELT: { [Enum.Material]: number } = { [Enum.Material.Metal] = 0.5, [Enum.Material.Foil] = 0.6, [Enum.Material.Glass] = 0.4 }
+local function menueLack(m: Model)
+	for _, t in m:GetChildren() do
+		if t:IsA("BasePart") and SkinBild.LACK[t.Name] then
+			t.Reflectance *= SPIEGELT[t.Material] or 0
+			local h, s, v = t.Color:ToHSV()
+			if v < 0.34 then t.Color = Color3.fromHSV(h, s, 0.34) end
+		end
+	end
+end
+B.menueLack = menueLack
+
 -- Kleiner Roboter für die Skin-Kacheln auf „Niedrig“: dieselbe Gestalt wie der echte, aber nur 27 Teile (der echte hat rund hundert) – dazu Muster und Anbauten des Skins
 local function kleinerRoboter(i: number): Model
 	local farbe, arm = skinFarben(i)
@@ -20933,7 +21002,8 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 		if h then h:Destroy() end -- nur ein Bild: keine Figur-Rechnung
 		Lack.auf(m:FindFirstChild("Waffe"), tonumber(o.lack) or 0)
 		m.Parent = vp
-		local b: Blick = if o.nah then hutBlick(o.hut or 0, 1.35, 0.4) else { mitte = Vector3.new(0, 2.6, 0), weit = 13.6, winkel = 0.45, hoch = 1.6 }
+		local b: Blick = if o.nah then hutBlick(o.hut or 0, 1.35, 0.4) else { mitte = Vector3.new(0, 2.6, 0), weit = if o.schau then 11.6 else 13.6, winkel = 0.45, hoch = 1.6 }
+		menueLack(m)
 		b.kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true)
 		return b
 	end
@@ -20946,6 +21016,7 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 	local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, skin = i, schlicht = true })
 	local h = m:FindFirstChildOfClass("Humanoid")
 	if h then h:Destroy() end
+	menueLack(m)
 	SkinBild.anziehen(m, i, 2, true)
 	m.Parent = vp
 	return { mitte = Vector3.new(0, 3.05, 0), weit = 8.6, winkel = 0.45, hoch = 1.1 }
@@ -20965,12 +21036,13 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 	local dreh = 0
 	local zieht, letztX = false, 0
 	local losgelassen, takt = -9, 0
+	local wirbel = 0 -- Auftritt aus der Kiste: So weit ist der Roboter noch von vorn weggedreht
 	-- Kamerafahrt zum Kopf und zurück: ab hier, seit wann
 	local von: Blick?, vonDreh, zielDreh, seit = nil, 0, 0, 0
 	local function stellen()
 		local a = von
 		if not a then
-			umkreisen(kam, blick, dreh)
+			umkreisen(kam, blick, dreh + wirbel)
 			return
 		end
 		local k = math.clamp((os.clock() - seit) / 0.45, 0, 1)
@@ -20983,6 +21055,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		if ein.UserInputType == Enum.UserInputType.MouseButton1 or ein.UserInputType == Enum.UserInputType.Touch then
 			zieht = true
 			von = nil
+			dreh, wirbel = dreh + wirbel, 0
 			letztX = ein.Position.X
 		end
 	end)
@@ -21028,6 +21101,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 						dreh += dt * (tempo or 0.45)
 					elseif jetzt - losgelassen > B.SCHWENK.ruhe then -- wer selbst gedreht hat, darf erst in Ruhe schauen
 						takt += dt * B.SCHWENK.tempo
+						wirbel *= math.exp(-dt * 2.2)
 						local voll = math.floor((dreh + blick.winkel) / (2 * math.pi) + 0.5) * 2 * math.pi
 						dreh += (voll - blick.winkel + B.SCHWENK.weit * math.sin(takt) - dreh) * (1 - math.exp(-dt * 2.5))
 					end
@@ -21046,7 +21120,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		end)
 	end
 	local function setze(art: string, i: number, wahl: any?)
-		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") .. (if wahl.nah then "|nah" else "") else "")
+		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") .. (if wahl.nah then "|nah" elseif wahl.schau then "|schau" else "") else "")
 		if k ~= key then
 			local fahren = wahl ~= nil and string.sub(key, 1, 1) == art -- derselbe Roboter: hinfahren statt springen
 			local alt = blick
@@ -21057,6 +21131,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 			von = nil
 			if art ~= "" then
 				blick = bauen(vp, art, i, wahl)
+				wirbel = if wahl and wahl.schau and B.dauer and Leistung.stufe > 1 then -2 * math.pi else 0
 				for _, c in vp:GetChildren() do
 					if c:IsA("Model") then blick.hut = HutBau.leben(c:FindFirstChild("Hut"), true) end
 				end
@@ -21070,7 +21145,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		end
 		if key ~= "" then drehen() end
 	end
-	return { rahmen = vp, setze = setze, winkel = function() return dreh end, schluessel = function() return key end }
+	return { rahmen = vp, setze = setze, winkel = function() return dreh + wirbel end, schluessel = function() return key end }
 end
 
 -- ---------- Kachelbilder ----------
@@ -21084,6 +21159,7 @@ local function hoechstens(): number
 	return if Leistung.stufe >= 3 then 28 elseif Leistung.stufe == 2 then 18 else 10
 end
 B.hoechstens = hoechstens
+B.SICHTBAR = 24 -- so viele sichtbare Kacheln bekommen auf jeder Stufe ein Bild
 function B.aktiv(): number
 	local n = 0
 	for _, b in bilder do
@@ -21144,12 +21220,37 @@ local function durchsehen()
 			if imBlick(b, 120) then aktiv += 1 else weglegen(b) end
 		end
 	end
+	local jeBild = if Leistung.stufe >= 3 then 2 else 1
+	-- Zuerst, was wirklich im Fenster steht: Diese Kacheln bekommen immer ihr Bild. Ist die Grenze erreicht, weicht eins aus dem Rand.
+	for _, b in table.clone(bilder) do
+		if not b.vp and b.kasten.Parent and imBlick(b, 0) then
+			if aktiv >= hoechstens() then
+				local weicht = nil
+				for _, r in bilder do
+					if r.vp and not imBlick(r, 0) then
+						weicht = r
+						break
+					end
+				end
+				if weicht then
+					weglegen(weicht)
+					aktiv -= 1
+				elseif aktiv >= B.SICHTBAR then
+					break
+				end
+			end
+			if anzeigen(b) then neuGebaut += 1 end
+			aktiv += 1
+			if neuGebaut >= jeBild then return neuGebaut end
+		end
+	end
+	-- dann der Rand, damit beim Rollen schon etwas dasteht
 	for _, b in table.clone(bilder) do
 		if aktiv >= hoechstens() then break end
 		if not b.vp and imBlick(b, 40) then
 			if anzeigen(b) then neuGebaut += 1 end
 			aktiv += 1
-			if neuGebaut >= 2 then break end
+			if neuGebaut >= jeBild then break end
 		end
 	end
 	return neuGebaut
@@ -22913,8 +23014,15 @@ neu("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Col
 neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10, AutoButtonColor = false }, menu)
 local titel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 34), Text = "BLECHDUELL", TextSize = 28, Font = Enum.Font.FredokaOne, TextColor3 = GELB,
 	TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 }, menu)
-local geld: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 34), Text = "", TextSize = 17, Font = FETT, TextColor3 = WEISS,
-	TextXAlignment = Enum.TextXAlignment.Right, RichText = true, ZIndex = 11 }, menu)
+-- oben rechts: Level, Coins und Juwelen mit denselben Bildern wie bei allen Belohnungen
+local geld = neu("Frame", { Name = "Geld", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 10), Size = UDim2.fromOffset(420, 34), ZIndex = 11 }, menu)
+neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, geld)
+local geldTeile: { [string]: TextLabel } = {}
+for i, e in { { "level", "", WEISS }, { "coins", "c", Color3.fromRGB(255, 194, 58) }, { "gems", "gem", Color3.fromRGB(61, 252, 255) } } :: { { any } } do
+	if e[2] ~= "" then Werk.wert(neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(24, 24), LayoutOrder = i * 2, ZIndex = 11 }, geld), e[2], 11, 1) end
+	geldTeile[e[1]] = neu("TextLabel", { Name = "Geld_" .. e[1], BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 17, Font = FETT, TextColor3 = e[3], LayoutOrder = i * 2 + 1, ZIndex = 11 }, geld)
+	neu("UIPadding", { PaddingRight = UDim.new(0, 8) }, geldTeile[e[1]])
+end
 local leiste: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 52), Size = UDim2.new(1, -32, 0, 36), ZIndex = 11 }, menu)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, leiste)
 local inhalt: ScrollingFrame = neu("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(16, 96), Size = UDim2.new(1, -32, 1, -112), CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -22943,8 +23051,16 @@ local function zeile(nr: number, hoehe: number?): Frame
 	return z
 end
 
+function G.schmal(): boolean
+	local c = workspace.CurrentCamera
+	local v = c and c.ViewportSize
+	return v ~= nil and v.X < 900
+end
 local function eintrag(nr: number, kopf: string, unter: string, knopfText: string?, farbe: Color3?, klick: (() -> ())?, punkt: Color3?, bild: number?): Frame
-	local z = zeile(nr)
+	-- Schmaler Bildschirm (Handy): Zeilen mit Bild bekommen drei Textzeilen und einen kürzeren Knopf, sonst fehlte bei Aufsätzen der Nachteil
+	local eng = bild ~= nil and G.schmal()
+	local breit = if eng then 112 else 160
+	local z = zeile(nr, if eng then 66 else nil)
 	local x = 12
 	if bild and PerkBild.TEILE[bild] then -- kleines 3D-Bild (Aufsatz, Weste, Helm)
 		local k: Frame = neu("Frame", { Name = "Bild", BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 3), Size = UDim2.fromOffset(54, 46), ZIndex = 12 }, z)
@@ -22957,14 +23073,14 @@ local function eintrag(nr: number, kopf: string, unter: string, knopfText: strin
 		rund(p, 14)
 		x = 50
 	end
-	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 5), Size = UDim2.new(1, -190 - x, 0, 22), Text = kopf, TextSize = 17, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
-	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if bild then 25 else 27), Size = UDim2.new(1, -190 - x, 0, if bild then 25 else 20), Text = unter, TextSize = if bild then 12 else 13, Font = NORMAL, TextColor3 = GRAU, TextXAlignment = Enum.TextXAlignment.Left,
+	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 5), Size = UDim2.new(1, -30 - breit - x, 0, 22), Text = kopf, TextSize = 17, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
+	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if bild then 25 else 27), Size = UDim2.new(1, -30 - breit - x, 0, if eng then 38 elseif bild then 25 else 20), Text = unter, TextSize = if bild then 12 else 13, Font = NORMAL, TextColor3 = GRAU, TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = if bild then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, TextWrapped = bild ~= nil, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
 	if knopfText then
 		local b = knopf(z, knopfText, farbe, klick or function() end)
 		b.AnchorPoint = Vector2.new(1, 0.5)
 		b.Position = UDim2.new(1, -10, 0.5, 0)
-		b.Size = UDim2.fromOffset(160, 34)
+		b.Size = UDim2.fromOffset(breit, 34)
 		b.ZIndex = 13
 		if not klick then
 			b.AutoButtonColor = false
@@ -23241,11 +23357,13 @@ function seiten.kisten()
 		zeileG.Name = "GeschenkZeile"
 	end
 	-- Sammlung: wie viele Skins und Hüte aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
+	local voll = false -- hat schon alles
 	if type(p.skins) == "table" then
 		local folge = { "c", "u", "r", "e", "l" }
 		local hatAlle, alleAlle, hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
 			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
-		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins und Hüte" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins und Hüten")
+		voll = hatAlle >= alleAlle
+		ueberschrift(-2, if voll then "Sammlung vollständig – alle " .. alleAlle .. " Skins und Hüte" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins und Hüten")
 		local zs = zeile(-1, 40)
 		zs.Name = "Sammlung"
 		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zs)
@@ -23281,7 +23399,7 @@ function seiten.kisten()
 	local z = zeile(2, 22)
 	local balken: Frame = neu("Frame", { Name = "Glueck", BackgroundColor3 = Bau.farbe(P.SELTEN.e.farbe), BorderSizePixel = 0, Size = UDim2.fromScale(gl / GL.voll, 1), ZIndex = 12 }, z)
 	rund(balken, 6)
-	absatz(3, "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach " .. F.PECH .. " Kisten ohne Skin oder Hut steckt in der nächsten sicher einer. Dein Stand: "
+	absatz(3, if voll then "Du hast schon alle Skins und Hüte: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen." else "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach " .. F.PECH .. " Kisten ohne Skin oder Hut steckt in der nächsten sicher einer. Dein Stand: "
 		.. math.clamp(tonumber(p.pech) or 0, 0, F.PECH) .. " / " .. F.PECH, WEISS)
 	ueberschrift(4, "Deine Kisten")
 	local nr = 4
@@ -23506,7 +23624,9 @@ end
 zeichnen = function()
 	local p = G.profil
 	if p then
-		geld.Text = string.format('%sLevel %d   <font color="#ffc23a">● %s Coins</font>   <font color="#3dfcff">◆ %s</font>', if (p.pr or 0) > 0 then "Prestige " .. p.pr .. " · " else "", p.level, zahl(p.coins), zahl(p.gems))
+		geldTeile.level.Text = (if (p.pr or 0) > 0 then "Prestige " .. p.pr .. " · " else "") .. "Level " .. p.level
+		geldTeile.coins.Text = zahl(p.coins)
+		geldTeile.gems.Text = zahl(p.gems)
 	end
 	for id, b in reiterKnopf do
 		b.BackgroundColor3 = if id == G.reiter then GELB else BG2
@@ -23731,7 +23851,9 @@ function G.standNeu(s: any)
 				G.meldung(if G.touch then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins" else "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü", true)
 			end)
 		else
-			G.menu(true, if s.phase == "pause" and G.filmOffen then nil else "spielen")
+			-- Zur Pause nichts wegreißen: den laufenden Kisten-Film nicht und auch keine Seite, die man gerade ansieht
+			local bleibt = s.phase == "pause" and (G.filmOffen or (G.menuOffen and G.reiter ~= "zmshop" and G.reiter ~= "rkshop"))
+			G.menu(true, if bleibt then nil else "spielen")
 		end
 	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop" or G.reiter == "rkshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop" or G.reiter == "rkshop") then
 		local k = menuSchluessel(s, G.reiter)
@@ -25189,9 +25311,11 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				titel.Visible = false
 				schau = neu("Frame", { Name = "Schau", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 43 }, film)
 				if bestTeil then
-					local kasten = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(math.floor(kante * 1.2), math.floor(vs.Y * 0.56)), ZIndex = 43 }, schau)
-					local b = Buehne.buehne(kasten, 43, 1.3)
-					if bestTeil.t == "h" then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0 }) end
+					local istHut = bestTeil.t == "h"
+					local kasten = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if istHut then 0.45 else 0.41), Size = UDim2.fromOffset(math.floor(kante * 1.2), math.floor(vs.Y * (if istHut then 0.56 else 0.66))), ZIndex = 43 }, schau)
+					-- Ein Skin wirbelt einmal herum und bleibt dann von vorn stehen
+					local b = Buehne.buehne(kasten, 43, if istHut then 1.3 else nil)
+					if istHut then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0, schau = true }) end
 					W.plopp(kasten, 0.35)
 				end
 				local n1 = W.text(schau, W.seltenName(bester.selten), UDim2.fromScale(0.1, 0.735), UDim2.fromScale(0.8, 0.1), 42, bestFarbe, 48)
@@ -25243,7 +25367,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 						vp:Destroy()
 					end
 					local kasten = neu("Frame", { Name = "BesterFund", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, math.floor(vs.Y * 0.09)), Size = UDim2.fromOffset(math.floor(hoehe * 1.5), hoehe), ZIndex = 43 }, film)
-					local b = Buehne.buehne(kasten, 43, 0.8)
+					local b = Buehne.buehne(kasten, 43, if bestTeil.t == "h" then 0.8 else nil)
 					if bestTeil.t == "h" then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0 }) end
 				else
 					vp.Position, vp.Size = UDim2.new(0.5, 0, 0, math.floor(vs.Y * 0.09 + hoehe / 2)), UDim2.fromOffset(math.floor(hoehe * 1.3), hoehe)
@@ -25272,7 +25396,11 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 					Buehne.bild(bild, teil.t, teil.i)
 				else
 					local e = ZEICHEN[x.art] or { "★", W.GELB }
-					W.text(bild, e[1], UDim2.fromScale(0.1, 0.12), UDim2.fromScale(0.8, 0.76), math.max(40, math.floor(zellH * 0.75)), e[2], 45):SetAttribute("Fest", true)
+					if ZEICHEN[x.art] then
+						W.wert(bild, x.art, 45)
+					else
+						W.text(bild, e[1], UDim2.fromScale(0.1, 0.12), UDim2.fromScale(0.8, 0.76), math.max(40, math.floor(zellH * 0.75)), e[2], 45):SetAttribute("Fest", true)
+					end
 				end
 				local zusatz = if x.bonus then "Glücksbonus" elseif tonumber(x.doppelt) then "Doppelt → +" .. G.zahl(x.doppelt) .. " Coins" elseif x.art == "i" and selten then selten.n else nil
 				local zweiZeilen = zusatz ~= nil and zellH >= 40
@@ -25480,7 +25608,7 @@ end
 
 -- ---------- Die großen Tafeln über der Mauer: Spielstand, Uhr und Meldungen ----------
 type Tafel = { kopf: TextLabel, uhr: TextLabel, gross: TextLabel, links: TextLabel, rechts: TextLabel, zeilen: { TextLabel }, meldung: TextLabel }
-local tafeln: { [Instance]: Tafel } = setmetatable({}, { __mode = "k" }) :: any
+local tafeln: { [Instance]: Tafel } = {} -- bewusst keine schwachen Schlüssel: Roblox räumte sonst Einträge weg, deren Tafel noch in der Welt steht
 local letzterStand: any = nil
 local meldungBis = 0
 G.tafeln = tafeln
@@ -25575,6 +25703,12 @@ function G.suchen()
 	end
 	if not neu then return end
 	table.clear(G.dinge)
+	-- Was zu einer abgebauten Karte oder Lobby gehörte, sofort vergessen (die Liste hielte es sonst für immer im Speicher)
+	for _, liste in { G.alt, tafeln :: any } do
+		for i in liste do
+			if not i:IsDescendantOf(workspace) then liste[i] = nil end
+		end
+	end
 	for _, z in ordner do
 		for _, k in (z :: Instance):GetChildren() do
 			if k.Name == "Leinwand" and k:IsA("BasePart") and not tafeln[k] then
@@ -25592,7 +25726,7 @@ function G.suchen()
 		end
 	end
 end
-G.alt = setmetatable({}, { __mode = "k" }) :: any -- Modell → Ding
+G.alt = {} :: any -- Modell → Ding (aufgeräumt wird in suchen)
 
 local reihe, bild = 1, 0
 local teileListe: { BasePart }, orte: { CFrame } = {}, {}
@@ -26165,7 +26299,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		if type(lohn) == "table" then
 			for _, i in lohn.skins or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Skin „" .. F.teilName({ t = "s", i = i }) .. "“", bild = { "s", i }, farbe = W.seltenFarbe(F.skinSelten(i)) }) end
 			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe("e") }) end
-			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", bild = { "p", Z.MUENZEN }, farbe = Color3.fromRGB(255, 220, 130) }) end
+			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", zeichen = "●", farbe = Color3.fromRGB(255, 220, 130) }) end
 		end
 		text(feld, if #neues > 0 then "Neu im Arsenal:" elseif #kacheln > 0 then "Deine Belohnung:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
 		local n = math.min(4, #kacheln)
@@ -26181,7 +26315,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				if x.bild then
 					Buehne.bild(bild, x.bild[1], x.bild[2])
 				else
-					text(bild, x.zeichen or "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, if x.zeichen == "●" then W.GELB else W.BLAU, 37):SetAttribute("Fest", true)
+					if x.zeichen == "●" then W.wert(bild, "c", 37) else text(bild, x.zeichen or "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, W.BLAU, 37):SetAttribute("Fest", true) end
 				end
 				text(k, x.n, UDim2.fromScale(0.04, 0.68), UDim2.fromScale(0.92, 0.26), 17, W.WEISS, 37)
 				W.plopp(k, 0.3 + i * 0.08)
@@ -26202,14 +26336,14 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		for i, n in l do
 			local farbe = if n.art == "meister" then Lack.farbe(n.stufe or 0) elseif n.art == "level" then W.GELB elseif n.art == "kauf" then W.GRUEN elseif n.art == "kiste" then W.seltenFarbe("e") else W.BLAU
 			local gleich = n.matches <= 1
-			local b = neu("TextButton", { Name = "Nah" .. i, Text = "", BackgroundColor3 = farbe:Lerp(W.BG, 0.82), BorderSizePixel = 0, Position = UDim2.fromScale(0.02, 0.15 + (i - 1) * 0.28), Size = UDim2.fromScale(0.96, 0.265), ZIndex = 32 }, rechts)
+			local b = neu("TextButton", { Name = "Nah" .. i, Text = "", BackgroundColor3 = farbe:Lerp(W.BG, 0.82), BorderSizePixel = 0, Position = UDim2.fromScale(0.02, 0.145 + (i - 1) * 0.285), Size = UDim2.fromScale(0.96, 0.255), ZIndex = 32 }, rechts)
 			rund(b, 8)
 			W.strich(b, farbe, if gleich then 2.2 else 1.2, if gleich then 0 else 0.5)
 			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.01, 0.06), Size = UDim2.fromScale(0.17, 0.88), ZIndex = 32 }, b)
 			if n.bild then
 				Buehne.bild(bild, n.bild[1], n.bild[2])
 			else
-				text(bild, if n.art == "aufgabe" then "✓" elseif n.art == "level" then "★" elseif n.art == "kauf" then "●" else "◆", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.8, 0.8), 40, farbe, 33):SetAttribute("Fest", true)
+				if n.art == "kauf" or n.art == "pass" then W.wert(bild, if n.art == "pass" then "tok" else "c", 33, 0.9) else text(bild, if n.art == "aufgabe" then "✓" elseif n.art == "level" then "★" else "◆", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.8, 0.8), 40, farbe, 33):SetAttribute("Fest", true) end
 			end
 			text(b, n.titel, UDim2.fromScale(0.2, 0.06), UDim2.fromScale(if gleich then 0.5 else 0.78, 0.36), 17, W.WEISS, 33, true)
 			if gleich then
@@ -26254,7 +26388,8 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		local medaille = neu("Frame", { Name = "Medaille", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.62, 0.58), ZIndex = 32 }, links)
 		neu("UIAspectRatioConstraint", { AspectRatio = 1 }, medaille)
 		local xpZahl = text(links, "+0 XP", UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.21), 34, W.GELB, 32)
-		local coinZahl = text(links, "● 0 Coins", UDim2.fromScale(0, 0.81), UDim2.fromScale(1, 0.17), 24, Color3.fromRGB(255, 220, 130), 32)
+		W.wert(neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.02, 0.8), Size = UDim2.fromScale(0.2, 0.19), ZIndex = 32 }, links), "c", 32, 1)
+		local coinZahl = text(links, "0 Coins", UDim2.fromScale(0.2, 0.81), UDim2.fromScale(0.78, 0.17), 24, Color3.fromRGB(255, 220, 130), 32)
 		-- XP-Balken mit beiden Leveln
 		local startXp = if p.xp >= R.xpMax() then (if vorAbrechnung then vorAbrechnung.xp else p.xp) else math.max(0, p.xp - e.xp)
 		vorAbrechnung = nil
@@ -26325,10 +26460,10 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			if (tonumber(e.coins) or 0) > 0 then
 				if not skip then
 					for i = 1, 8 do
-						local c = text(schau, "●", UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.2, 0.5), UDim2.fromOffset(22, 22), 20, W.GELB, 35)
-						c:SetAttribute("Fest", true)
+						local c = neu("Frame", { Name = "Coin", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.2, 0.5), Size = UDim2.fromOffset(26, 26), Rotation = math.random(-30, 30), ZIndex = 35 }, schau)
+						W.wert(c, "c", 35, 1)
 						task.delay(i * 0.05, function()
-							if c.Parent then W.tween(c, 0.4, { Position = UDim2.fromScale(0.17, 0.52), TextTransparency = 0.3 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
+							if c.Parent then W.tween(c, 0.4, { Position = UDim2.fromScale(0.17, 0.52), Rotation = 200 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
 						end)
 						task.delay(0.42 + i * 0.05, function()
 							if c.Parent then c:Destroy() end
@@ -26336,7 +26471,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 					end
 					W.klang("kauf")
 				end
-				if not zaehle(0, e.coins, 0.6, nr, function(x: number) coinZahl.Text = "● " .. F.punkte(math.floor(x + 0.5)) .. " Coins" end) then return end
+				if not zaehle(0, e.coins, 0.6, nr, function(x: number) coinZahl.Text = F.punkte(math.floor(x + 0.5)) .. " Coins" end) then return end
 			end
 			-- 6) Pass, Kiste, Aufgaben, Geschenke
 			local mehr: { string } = {}
@@ -26713,7 +26848,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.truemmer(e.pos, e.of, Regung.zerfall(e))
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
-		if e.kopf and not e.zombie and type(e.taeter) == "string" then Leben.tafelMeldung(e.taeter .. "\nKOPFSCHUSS!", 2.5) end
+		if e.kopf and not e.zombie and type(e.taeter) == "string" then Leben.tafelMeldung(e.taeter .. "\n" .. Sprache.t("KOPFSCHUSS!"), 2.5) end
 		Gui.abschuss(e, if ichOpfer and not e.zombie then -1 elseif ichTaeter then 1 else 0)
 		if ichOpfer and not e.zombie then Ansage.gestorben() elseif ichTaeter and not e.zombie then Ansage.abschuss() end
 		if ichOpfer and not e.zombie then
@@ -26865,6 +27000,7 @@ local function duckenAn(an: boolean)
 	ducken = an
 end
 
+local zielTaste, duckTaste = false, false -- gerade gehalten (Maus, Tastatur, Controller; am Handy sind es Umschalter)
 UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	local t, k = ein.UserInputType, ein.KeyCode
 	if k == Enum.KeyCode.M or (k == Enum.KeyCode.DPadUp and not verarbeitet) then -- Steuerkreuz hoch: im Menü wählt es einen Knopf (verarbeitet), im Spiel öffnet es das Menü
@@ -26892,6 +27028,15 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		if imSpiel() and Gui.stand.modus == "rk" then Netz.holen("Aktion"):FireServer("rkBenutzen") end
 		return
 	end
+	-- Gehaltene Tasten gelten auch, wenn man sie vor dem Wiederkommen, beim Nachladen oder im Menü gedrückt hat (jedes Bild geprüft).
+	-- Nur Feuern nicht: Sonst verlöre man beim Wiederkommen ungewollt den Startschutz.
+	if t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
+		zielTaste = true
+	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
+		sprint = true
+	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
+		duckTaste = true
+	end
 	if not imSpiel() then return end
 	if t == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then
 		Waffe.feuert = true
@@ -26899,8 +27044,6 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		Waffe.zielt = not Waffe.laedt
 	elseif k == Enum.KeyCode.R or k == Enum.KeyCode.ButtonX then
 		Waffe.nachladen()
-	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
-		sprint = true
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
 		duckenAn(true)
 	end
@@ -26911,10 +27054,12 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 	if t == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then
 		Waffe.feuert = false
 	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
+		zielTaste = false
 		Waffe.zielt = false
 	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
 		sprint = false
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
+		duckTaste = false
 		duckenAn(false)
 	elseif k == Enum.KeyCode.Tab or k == Enum.KeyCode.DPadLeft then
 		Gui.tafelZeigen(false)
@@ -27085,6 +27230,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		if c ~= letzteFigur then
 			letzteFigur = c
 			totBlick = nil
+			Waffe.ruhe() -- kein Rückstoß aus dem letzten Leben
 			cam.CameraType = Enum.CameraType.Custom
 			cam.CameraSubject = hum
 			if wurzel0 and (wurzel0.Position - HALLE).Magnitude >= 400 then blickFrei(cam, wurzel0) end
@@ -27105,6 +27251,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()
 			local rutscht = jetzt < rutschBis
+			if aktiv and zielTaste and not Waffe.laedt then Waffe.zielt = true end -- nach dem Nachladen und dem Waffenwechsel zielt er weiter
+			if aktiv and duckTaste then ducken = true end
 			local geduckt = ducken and aktiv
 			Waffe.duckt = geduckt and not rutscht
 			Waffe.rutscht = rutscht and aktiv
@@ -29405,6 +29553,9 @@ function S.bauen(K: Kasten): any
 					S.lack = stufe -- nur ansehen
 				end
 				if G.profil then waffenInfo(G.profil) end
+				-- Controller: Die Reihe wurde neu gebaut, die Auswahl bleibt auf demselben Lack
+				local k = meister:FindFirstChild("Lack" .. stufe, true)
+				if k then G.padWahl(meister, k) end
 			end)
 		end
 	end
@@ -29415,13 +29566,17 @@ function S.bauen(K: Kasten): any
 		local lack = S.lack or lackVon(p, wi)
 		buehne.setze("w", wi, if lack > 0 then { lack = lack } else nil)
 		if meister and meister.Parent then meisterNeu(p, wi) end
-		local f = infoNeu(142)
+		-- Niedriger Bildschirm (Handy quer): Name und Knopf reichen, sonst bliebe für das Bild der Waffe nichts übrig
+		local kam = workspace.CurrentCamera
+		local v = kam and kam.ViewportSize
+		local niedrig = v ~= nil and v.Y < 410
+		local f = infoNeu(if niedrig then 56 else 142)
 		text(f, x.n, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 20), 18, W.GELB, 13)
 		local jetzt = R.waffe(an, { p.wp[2], p.wp[3], p.wp[4], p.wp[5] }, p.wp[6], p.wp[7])
 		-- Vorschau ohne Aufsätze (die gehören zur einzelnen Waffe), mit derselben Weste – so ist das Tempo vergleichbar
 		local neuW = if wi == an then jetzt else R.waffe(wi, nil, p.wp[6], p.wp[7])
 		local hoch = maxWerte()
-		for n, w in WERTE do
+		for n, w in if niedrig then {} else WERTE do
 			local a, b = w[2](neuW), w[2](jetzt)
 			local y = 21 + (n - 1) * 14
 			text(f, w[1], UDim2.fromOffset(0, y), UDim2.new(0.36, 0, 0, 13), 12, W.GRAU, 13, true)
@@ -29681,10 +29836,10 @@ function S.bauen(K: Kasten): any
 			rund(b, 8)
 			W.strich(b, farbe, if n == 1 then 2.6 else 1.3, if n == 1 then 0 elseif gross then 0.3 else 0.7)
 			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0, 50), ZIndex = 12 }, b)
-			if bestes.bild then
+			if bestes.bild and gross then
 				Buehne.bild(bild, bestes.bild[1], bestes.bild[2], rolle)
 			else
-				text(bild, if bestes.art == "skin" then "🎁" elseif gross then "★" else "●", UDim2.fromScale(0, 0.05), UDim2.fromScale(1, 0.9), if gross then 40 else 30, farbe, 13):SetAttribute("Fest", true)
+				if gross then text(bild, if bestes.art == "skin" then "🎁" else "★", UDim2.fromScale(0, 0.05), UDim2.fromScale(1, 0.9), 40, farbe, 13):SetAttribute("Fest", true) else W.wert(bild, "c", 13, 0.86) end
 			end
 			text(b, bestes.n, UDim2.fromOffset(3, 54), UDim2.new(1, -6, 0, 24), 13, if gross then W.WEISS else W.GRAU, 14)
 			-- Zweite Zeile: was es sonst noch gibt (auf dem Höchstlevel: das Prestige)
@@ -29750,7 +29905,7 @@ function S.bauen(K: Kasten): any
 			if l.k == "box" then
 				Buehne.bild(bild, "k", Buehne.kistenNr(l.b), rolle)
 			else
-				text(bild, if l.k == "gem" then "◆" else "●", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 40, farbe, 13):SetAttribute("Fest", true)
+				W.wert(bild, l.k, 13, 0.8)
 			end
 			text(b, if l.k == "c" then K.zahl(l.v) .. " Coins" else F.lohnText(l), UDim2.fromOffset(3, 48), UDim2.new(1, -6, 0, 15), 13, W.WEISS, 14)
 			text(b, if bereit then "Abholen" elseif geholt then "✓ geholt" elseif zu then "mit Pass+" else "ab Stufe " .. n, UDim2.fromOffset(3, 63), UDim2.new(1, -6, 0, 13), 11, if bereit then W.GRUEN elseif geholt then W.GRUEN:Lerp(W.GRAU, 0.5) else W.GRAU, 14)
@@ -29841,6 +29996,7 @@ local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
+local Lack = require(RS.Shared.Lack)
 local Sprache = require(RS.Shared.Sprache)
 local Text = require(script.Parent.Text)
 local Hud = require(script.Parent.Hud)
@@ -30026,6 +30182,7 @@ local function held(b: Lauf, e: any, zeile: any, stand: CFrame, tief: boolean, a
 	local o = b.o
 	local akzent: Color3 = zeile.farbe or W.GELB
 	local f = Bau.roboter({ name = "Sieger", farbe = e.farbe or akzent, akzent = akzent, arm = e.arm, hut = e.hut, skin = e.skin, waffe = e.wi, team = o.modus == "tdm" or o.modus == "rk", schlicht = Leistung.stufe <= 1 })
+	Lack.auf(f:FindFirstChild("Waffe"), tonumber(e.lack) or 0) -- mit dem Lack, den er im Match trug
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum then hum:Destroy() end
 	for _, t in f:GetDescendants() do
@@ -31434,7 +31591,7 @@ function W.explosion(pos: Vector3, radius: number)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0, 1) else 0.5
 	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9, pos, if radius >= 12 then 260 else 160) -- kommt hörbar aus seiner Richtung
-	W.kick += 0.05 * nah -- Ruck nur bis 120 Studs (hören kann man Explosionen weiter: 160, Raketeneinschläge 260 Studs)
+	if W.figur() then W.kick = math.max(W.kick, math.min(0.15, W.kick + 0.05 * nah)) end -- nur mit eigener Figur (beim Zuschauen staute er sich auf) und nie mehr als ein kräftiger Stoß; Ruck nur bis 120 Studs (hören kann man Explosionen weiter: 160, Raketeneinschläge 260 Studs)
 end
 
 -- Schuss eines anderen: Leuchtspuren, Mündungsfeuer und Einschläge – nur in der Nähe (55 Studs), ferne sieht man ohnehin nicht
@@ -31965,7 +32122,13 @@ function W.brandfeld(pos: Vector3, radius: number, sek: number)
 	Debris:AddItem(p, sek)
 end
 
+-- Rückstoß und Rütteln auf null: neues Leben, Matchende
+function W.ruhe()
+	W.kick, kickBild, W.ruetteln, W.rueckstoss = 0, 0, 0, 0
+end
+
 function W.aus()
+	W.ruhe()
 	W.adsT = 0
 	W.sichtPlus = 0
 	Effekte.leeren()
@@ -32026,6 +32189,50 @@ function W.text(eltern: Instance, t: string, pos: UDim2, groesse: UDim2, gross: 
 		TextXAlignment = if links then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center, ZIndex = z or 12 }, eltern)
 	neu("UITextSizeConstraint", { MaxTextSize = gross, MinTextSize = 7 }, l)
 	return l
+end
+-- Bild einer Belohnung, aus einfachen Flächen gezeichnet: "c" Coin (Blechmünze mit Robotergesicht), "gem" Juwel, "tok" Pass-Punkte.
+-- Es passt sich mittig in den Kasten ein (anteil = Höhe im Verhältnis zum Kasten).
+local GOLD, GOLD_HELL, GOLD_TIEF = Color3.fromRGB(255, 194, 58), Color3.fromRGB(255, 236, 150), Color3.fromRGB(176, 104, 20)
+function W.wert(eltern: Instance, art: string, z: number, anteil: number?): any
+	local g = anteil or 0.72
+	local k = neu("Frame", { Name = "Wert_" .. art, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(g, g), ZIndex = z }, eltern)
+	neu("UIAspectRatioConstraint", { AspectRatio = 1 }, k)
+	local function flaeche(x: number, y: number, b: number, h: number, farbe: Color3, oben: number, ecke: number?, drehen: number?, durch: number?): any
+		local f = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = durch or 0, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(b, h), Rotation = drehen or 0, ZIndex = z + oben }, k)
+		if ecke then neu("UICorner", { CornerRadius = UDim.new(ecke, 0) }, f) end
+		return f
+	end
+	local function verlauf(f: any, hell: Color3, tief: Color3, winkel: number)
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		neu("UIGradient", { Color = ColorSequence.new(hell, tief), Rotation = winkel }, f)
+	end
+	if art == "gem" then
+		-- auf der Spitze stehendes Quadrat mit vier Schliff-Flächen
+		verlauf(flaeche(0.5, 0.5, 0.7, 0.7, W.BLAU, 0, 0.08, 45), Color3.fromRGB(150, 240, 255), Color3.fromRGB(18, 96, 220), 45)
+		verlauf(flaeche(0.5, 0.5, 0.44, 0.44, W.BLAU, 1, 0.06, 45), Color3.fromRGB(214, 252, 255), Color3.fromRGB(46, 168, 255), 90)
+		flaeche(0.5, 0.36, 0.17, 0.17, W.WEISS, 2, 0.1, 45, 0.25)
+		flaeche(0.8, 0.2, 0.2, 0.045, W.WEISS, 2, 0.5)
+		flaeche(0.8, 0.2, 0.045, 0.2, W.WEISS, 2, 0.5)
+	else
+		local tok = art == "tok"
+		local hell, mittel, tief = if tok then Color3.fromRGB(190, 255, 176) else GOLD_HELL, if tok then W.GRUEN else GOLD, if tok then Color3.fromRGB(24, 104, 52) else GOLD_TIEF
+		flaeche(0.5, 0.54, 0.96, 0.96, tief, 0, 1) -- dicker Rand
+		verlauf(flaeche(0.5, 0.48, 0.96, 0.96, mittel, 0, 1), hell, mittel, 60)
+		flaeche(0.5, 0.48, 0.76, 0.76, tief, 1, 1, nil, 0.35)
+		verlauf(flaeche(0.5, 0.49, 0.71, 0.71, mittel, 1, 1), mittel, hell, 60)
+		if tok then
+			W.text(k, "★", UDim2.fromScale(0.2, 0.16), UDim2.fromScale(0.6, 0.62), 90, tief, z + 2):SetAttribute("Fest", true)
+		else
+			-- eingeprägtes Robotergesicht: Fühler, Kopf, zwei Augen
+			flaeche(0.5, 0.29, 0.05, 0.14, tief, 2)
+			flaeche(0.5, 0.23, 0.1, 0.1, tief, 2, 1)
+			flaeche(0.5, 0.51, 0.46, 0.34, tief, 2, 0.24)
+			flaeche(0.4, 0.5, 0.12, 0.12, hell, 3, 1)
+			flaeche(0.6, 0.5, 0.12, 0.12, hell, 3, 1)
+		end
+		flaeche(0.24, 0.22, 0.2, 0.07, W.WEISS, 2, 0.5, -42, 0.2) -- Glanz am Rand
+	end
+	return k
 end
 -- Balken; gibt den Kasten und die Füllung zurück
 function W.balken(eltern: Instance, pos: UDim2, groesse: UDim2, anteil: number, farbe: Color3, z: number?): (any, any)

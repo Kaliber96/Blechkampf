@@ -43,6 +43,50 @@ function W.text(eltern: Instance, t: string, pos: UDim2, groesse: UDim2, gross: 
 	neu("UITextSizeConstraint", { MaxTextSize = gross, MinTextSize = 7 }, l)
 	return l
 end
+-- Bild einer Belohnung, aus einfachen Flächen gezeichnet: "c" Coin (Blechmünze mit Robotergesicht), "gem" Juwel, "tok" Pass-Punkte.
+-- Es passt sich mittig in den Kasten ein (anteil = Höhe im Verhältnis zum Kasten).
+local GOLD, GOLD_HELL, GOLD_TIEF = Color3.fromRGB(255, 194, 58), Color3.fromRGB(255, 236, 150), Color3.fromRGB(176, 104, 20)
+function W.wert(eltern: Instance, art: string, z: number, anteil: number?): any
+	local g = anteil or 0.72
+	local k = neu("Frame", { Name = "Wert_" .. art, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(g, g), ZIndex = z }, eltern)
+	neu("UIAspectRatioConstraint", { AspectRatio = 1 }, k)
+	local function flaeche(x: number, y: number, b: number, h: number, farbe: Color3, oben: number, ecke: number?, drehen: number?, durch: number?): any
+		local f = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = durch or 0, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(b, h), Rotation = drehen or 0, ZIndex = z + oben }, k)
+		if ecke then neu("UICorner", { CornerRadius = UDim.new(ecke, 0) }, f) end
+		return f
+	end
+	local function verlauf(f: any, hell: Color3, tief: Color3, winkel: number)
+		f.BackgroundColor3 = Color3.new(1, 1, 1)
+		neu("UIGradient", { Color = ColorSequence.new(hell, tief), Rotation = winkel }, f)
+	end
+	if art == "gem" then
+		-- auf der Spitze stehendes Quadrat mit vier Schliff-Flächen
+		verlauf(flaeche(0.5, 0.5, 0.7, 0.7, W.BLAU, 0, 0.08, 45), Color3.fromRGB(150, 240, 255), Color3.fromRGB(18, 96, 220), 45)
+		verlauf(flaeche(0.5, 0.5, 0.44, 0.44, W.BLAU, 1, 0.06, 45), Color3.fromRGB(214, 252, 255), Color3.fromRGB(46, 168, 255), 90)
+		flaeche(0.5, 0.36, 0.17, 0.17, W.WEISS, 2, 0.1, 45, 0.25)
+		flaeche(0.8, 0.2, 0.2, 0.045, W.WEISS, 2, 0.5)
+		flaeche(0.8, 0.2, 0.045, 0.2, W.WEISS, 2, 0.5)
+	else
+		local tok = art == "tok"
+		local hell, mittel, tief = if tok then Color3.fromRGB(190, 255, 176) else GOLD_HELL, if tok then W.GRUEN else GOLD, if tok then Color3.fromRGB(24, 104, 52) else GOLD_TIEF
+		flaeche(0.5, 0.54, 0.96, 0.96, tief, 0, 1) -- dicker Rand
+		verlauf(flaeche(0.5, 0.48, 0.96, 0.96, mittel, 0, 1), hell, mittel, 60)
+		flaeche(0.5, 0.48, 0.76, 0.76, tief, 1, 1, nil, 0.35)
+		verlauf(flaeche(0.5, 0.49, 0.71, 0.71, mittel, 1, 1), mittel, hell, 60)
+		if tok then
+			W.text(k, "★", UDim2.fromScale(0.2, 0.16), UDim2.fromScale(0.6, 0.62), 90, tief, z + 2):SetAttribute("Fest", true)
+		else
+			-- eingeprägtes Robotergesicht: Fühler, Kopf, zwei Augen
+			flaeche(0.5, 0.29, 0.05, 0.14, tief, 2)
+			flaeche(0.5, 0.23, 0.1, 0.1, tief, 2, 1)
+			flaeche(0.5, 0.51, 0.46, 0.34, tief, 2, 0.24)
+			flaeche(0.4, 0.5, 0.12, 0.12, hell, 3, 1)
+			flaeche(0.6, 0.5, 0.12, 0.12, hell, 3, 1)
+		end
+		flaeche(0.24, 0.22, 0.2, 0.07, W.WEISS, 2, 0.5, -42, 0.2) -- Glanz am Rand
+	end
+	return k
+end
 -- Balken; gibt den Kasten und die Füllung zurück
 function W.balken(eltern: Instance, pos: UDim2, groesse: UDim2, anteil: number, farbe: Color3, z: number?): (any, any)
 	local k = neu("Frame", { BackgroundColor3 = W.BG, BackgroundTransparency = 0.2, BorderSizePixel = 0, Position = pos, Size = groesse, ZIndex = z or 12 }, eltern)

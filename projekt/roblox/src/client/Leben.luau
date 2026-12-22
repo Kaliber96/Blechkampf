@@ -140,7 +140,7 @@ end
 
 -- ---------- Die großen Tafeln über der Mauer: Spielstand, Uhr und Meldungen ----------
 type Tafel = { kopf: TextLabel, uhr: TextLabel, gross: TextLabel, links: TextLabel, rechts: TextLabel, zeilen: { TextLabel }, meldung: TextLabel }
-local tafeln: { [Instance]: Tafel } = setmetatable({}, { __mode = "k" }) :: any
+local tafeln: { [Instance]: Tafel } = {} -- bewusst keine schwachen Schlüssel: Roblox räumte sonst Einträge weg, deren Tafel noch in der Welt steht
 local letzterStand: any = nil
 local meldungBis = 0
 G.tafeln = tafeln
@@ -235,6 +235,12 @@ function G.suchen()
 	end
 	if not neu then return end
 	table.clear(G.dinge)
+	-- Was zu einer abgebauten Karte oder Lobby gehörte, sofort vergessen (die Liste hielte es sonst für immer im Speicher)
+	for _, liste in { G.alt, tafeln :: any } do
+		for i in liste do
+			if not i:IsDescendantOf(workspace) then liste[i] = nil end
+		end
+	end
 	for _, z in ordner do
 		for _, k in (z :: Instance):GetChildren() do
 			if k.Name == "Leinwand" and k:IsA("BasePart") and not tafeln[k] then
@@ -252,7 +258,7 @@ function G.suchen()
 		end
 	end
 end
-G.alt = setmetatable({}, { __mode = "k" }) :: any -- Modell → Ding
+G.alt = {} :: any -- Modell → Ding (aufgeräumt wird in suchen)
 
 local reihe, bild = 1, 0
 local teileListe: { BasePart }, orte: { CFrame } = {}, {}

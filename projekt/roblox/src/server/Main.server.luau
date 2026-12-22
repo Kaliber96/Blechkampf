@@ -18,7 +18,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-2.3 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-2.4 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -116,7 +116,8 @@ local function podest(t: { any }): { any }
 		if teamModus() and Z.siegerTeam ~= nil and e.team ~= Z.siegerTeam then continue end
 		for _, k in Kampf.liste do
 			if k.id == e.id then
-				local b = { id = k.id, farbe = if teamModus() then Kampf.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, arm = k.arm, skin = k.skin, hut = k.hut, wi = k.wi }
+				local b = { id = k.id, farbe = if teamModus() then Kampf.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, arm = k.arm, skin = k.skin, hut = k.hut, wi = k.wi,
+					lack = if k.spieler then Spielstand.lack(k.spieler, D.WAFFEN[k.wi].id) else nil } -- die Abschüsse dieses Matches sind hier schon gutgeschrieben
 				-- Trafen zwei zugleich das Ziel, steht oben, wen auch die Überschrift nennt
 				if k.id == Z.siegerId then table.insert(l, 1, b) else table.insert(l, b) end
 				break
@@ -187,6 +188,19 @@ local function lobbyDazu(sp: Player)
 	if Z.phase ~= "pause" or not Spielstand.von(sp) or Kampf.von(sp) then return end
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
 	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin)
+end
+-- Neuer Skin oder Hut in der Lobby: Die eigene Figur zieht sich gleich um. Höchstens alle 0,4 s, denn jede Figur hat rund 110 Teile.
+local umzug: { [Player]: boolean } = {}
+local function umziehen(sp: Player)
+	if umzug[sp] or not Lobby.hat(sp) then return end
+	umzug[sp] = true
+	task.delay(0.4, function()
+		umzug[sp] = nil
+		local p = Spielstand.von(sp)
+		if not sp.Parent or not p or Z.phase ~= "pause" or not Lobby.hat(sp) then return end
+		local farbe, arm = skinFarben(sp, #Players:GetPlayers())
+		Lobby.umziehen(sp, farbe, arm, p.hut, p.skin)
+	end)
 end
 local function lobbyAnzeigen()
 	local zaehl = {}
@@ -857,7 +871,10 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 		local k = Kampf.von(sp)
 		if k and k.lebt then Kampf.waffeSenden(k) end
 	else
+		local p = Spielstand.von(sp)
+		local skin, hut = p and p.skin, p and p.hut
 		Spielstand.aktion(sp, was, a, b)
+		if p and (p.skin ~= skin or p.hut ~= hut) then umziehen(sp) end
 	end
 end)
 

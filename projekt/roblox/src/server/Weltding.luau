@@ -981,7 +981,7 @@ function WD.teewand(b: CFrame, L: number, B: number, h: number, k: Part)
 	anstrich(k, PUTZ_S, M.Plaster)
 	kasten(b, "Mauersockel", L + 0.1, 0.8, B + 0.2, 0, 0.4, 0, c(140, 138, 134), M.Cobblestone)
 	kasten(b, "Holzbalken", L + 0.1, 0.4, B + 0.24, 0, h - 1.2, 0, HOLZ_S, M.Wood)
-	for _, s in { -1, 1 } do kasten(b, "Holzpfosten", 0.5, h, B + 0.24, s * (L / 2 - 0.25), h / 2, 0, HOLZ_S, M.Wood) end
+	for _, s in { -1, 1 } do kasten(b, "Holzpfosten", 0.5, h, B + 0.24, s * (L / 2 - 0.175), h / 2, 0, HOLZ_S, M.Wood) end -- 0,175: steht ein kleines Stück vor, sonst flackert er mit der Stirnseite der Wand
 	kasten(b, "Papierwand", L * 0.66, h * 0.44, B + 0.14, 0, h * 0.46, 0, c(255, 244, 214), M.SmoothPlastic)
 	kasten(b, "Papiergitter", L * 0.66, 0.12, B + 0.2, 0, h * 0.46, 0, HOLZ_S, M.Wood)
 end

@@ -453,6 +453,7 @@ local function anzeigeBauen(o: Model)
 	anzeige.hinweis = schrift(bild, "Tritt auf ein Portal oder öffne ein Gerät", 46, Color3.fromRGB(215, 224, 240), 0.3, 0.62)
 end
 
+local kleid: { [Player]: { any } } = {} -- Farben, Hut und Skin der Lobby-Figur
 local HAPPEN = 60 -- Zierteile je Bild
 L.sofort = false -- nur für Tests: alles in einem Rutsch
 function L.bauen()
@@ -470,25 +471,29 @@ function L.bauen()
 	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Stadt, Einrichtung und Statuen (reine Zierde, der größte
 	-- Teil der Lobby) kommen in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
 	local lager = Instance.new("Model")
-	stadt(lager)
-	einrichtung(lager)
-	statuen(lager)
-	Halle.bauen(lager, L.MITTE)
+	local schritte = { stadt, einrichtung, statuen, function(l: Model) Halle.bauen(l, L.MITTE) end }
 	o.Parent = workspace
 	ordner = o
 	if L.sofort then
+		for _, s in schritte do s(lager) end
 		for _, t in lager:GetChildren() do t.Parent = o end
 		lager:Destroy()
 		return
 	end
 	task.spawn(function()
-		local rest = lager:GetChildren()
-		local i = 1
-		while i <= #rest do
+		-- Auch das Erzeugen selbst ist verteilt (je Schritt ein eigenes Bild): Wer als Untätiger mitten im Kampf anderer in die Lobby kommt, bremst sie nicht
+		for _, s in schritte do
 			task.wait()
 			if ordner ~= o then break end -- Lobby inzwischen wieder abgebaut: Rest wegwerfen
-			for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = o end
-			i += HAPPEN
+			s(lager)
+			local rest = lager:GetChildren()
+			local i = 1
+			while i <= #rest and ordner == o do
+				task.wait()
+				if ordner ~= o then break end
+				for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = o end
+				i += HAPPEN
+			end
 		end
 		lager:Destroy()
 	end)
@@ -505,6 +510,7 @@ function L.abbauen()
 		f:Destroy()
 		figuren[sp] = nil
 	end
+	table.clear(kleid)
 end
 
 function L.da(): boolean
@@ -512,19 +518,20 @@ function L.da(): boolean
 end
 
 function L.startpunkt(): Vector3
-	local w = 100 + math.random() * 160
+	local w = 122 + math.random() * 116 -- zwischen den Denkmälern bei 108° und 252° (vorher stand jeder Neunte mitten in einem)
 	local r = 18 + math.random() * 8
 	local m = winkelPos(w, r)
 	return p3(m.X, 3.7, m.Z)
 end
 
 -- Spieler stellt sich in die Lobby (als Roboter ohne Waffe)
-function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?)
+function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?, wo: CFrame?)
 	if not ordner or figuren[sp] then return end
 	local f = Bau.roboter({ name = sp.DisplayName, farbe = farbe, akzent = CYAN, arm = arm, hut = hut, skin = skin })
 	local pos = L.startpunkt()
-	f:PivotTo(CFrame.lookAt(pos, p3(0, pos.Y - L.MITTE.Y, 0)))
+	f:PivotTo(wo or CFrame.lookAt(pos, p3(0, pos.Y - L.MITTE.Y, 0)))
 	figuren[sp] = f
+	kleid[sp] = { farbe, arm, hut, skin }
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.WalkSpeed = 22
@@ -534,8 +541,9 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: num
 		hum.Died:Connect(function()
 			task.delay(1.5, function()
 				if figuren[sp] == f then
+					local k = kleid[sp]
 					L.weg(sp)
-					if sp.Parent then L.dazu(sp, farbe, arm, hut, skin) end
+					if sp.Parent then L.dazu(sp, k[1], k[2], k[3], k[4]) end
 				end
 			end)
 		end)
@@ -546,7 +554,22 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: num
 	if wurzel then pcall(function() wurzel:SetNetworkOwner(sp) end) end
 end
 
+-- Neuer Skin oder Hut: Figur an derselben Stelle in den neuen Sachen
+function L.umziehen(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?)
+	local f = figuren[sp]
+	if not f or not ordner then return end
+	local hum = f:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health <= 0 then -- gerade „Reset“: Die nächste Figur kommt gleich in den neuen Sachen
+		kleid[sp] = { farbe, arm, hut, skin }
+		return
+	end
+	local wo = f.PrimaryPart and f.PrimaryPart.CFrame
+	L.weg(sp)
+	L.dazu(sp, farbe, arm, hut, skin, wo)
+end
+
 function L.weg(sp: Player)
+	kleid[sp] = nil
 	local f = figuren[sp]
 	if f then
 		figuren[sp] = nil
@@ -555,6 +578,7 @@ function L.weg(sp: Player)
 end
 
 function L.alleWeg()
+	table.clear(kleid)
 	for sp, f in figuren do
 		figuren[sp] = nil
 		f:Destroy()

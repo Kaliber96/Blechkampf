@@ -9,6 +9,7 @@ local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
+local Lack = require(RS.Shared.Lack)
 local Sprache = require(RS.Shared.Sprache)
 local Text = require(script.Parent.Text)
 local Hud = require(script.Parent.Hud)
@@ -194,6 +195,7 @@ local function held(b: Lauf, e: any, zeile: any, stand: CFrame, tief: boolean, a
 	local o = b.o
 	local akzent: Color3 = zeile.farbe or W.GELB
 	local f = Bau.roboter({ name = "Sieger", farbe = e.farbe or akzent, akzent = akzent, arm = e.arm, hut = e.hut, skin = e.skin, waffe = e.wi, team = o.modus == "tdm" or o.modus == "rk", schlicht = Leistung.stufe <= 1 })
+	Lack.auf(f:FindFirstChild("Waffe"), tonumber(e.lack) or 0) -- mit dem Lack, den er im Match trug
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum then hum:Destroy() end
 	for _, t in f:GetDescendants() do

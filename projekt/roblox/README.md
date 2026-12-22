@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.3)
+# Blechduell für Roblox (Fassung R-2.4)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -67,6 +67,14 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.4 (23.12.)
+
+- **Belohnungen sehen nach etwas aus:** Coins sind Münzen mit Robotergesicht, dazu Juwelen und Pass-Punkte (`W.wert` in `Werk.luau`) – gleich im Kistenfilm, im Blech-Pass, auf der Level-Straße, der Belohnungstafel und oben im Menü. Ein neuer Skin wirbelt im Kistenfilm groß herein und bleibt von vorn stehen.
+- **Neuer Skin oder Hut sitzt sofort** am eigenen Roboter in der Lobby (vorher erst im nächsten Match). Auf dem Siegertreppchen tragen die Waffen ihren Lack.
+- **Zielen und Sprinten bleiben an,** solange man die Taste hält – auch nach dem Nachladen, einem Waffenwechsel oder dem Wiederkommen.
+- **Dunkle Skins** (Galaxie, Matrix) sind im Menü nicht mehr grau; auf „Niedrig“ bleibt keine Kachel leer. Am Handy hat das Bild der Waffe jetzt Platz, und bei Aufsätzen steht der Nachteil lesbar dabei.
+- **Behoben:** Nach vielen Explosionen beim Zuschauen riss die Kamera hoch; der Speicher wuchs mit jeder Karte; die große Tafel konnte stehen bleiben; jeder neunte Einstieg in die Lobby lag in einem Denkmal; die Lobby entsteht jetzt auf viele Bilder verteilt; rund ein Dutzend Texte waren auf Englisch noch deutsch.
 
 ## Neu in R-2.3 (23.12.)
 

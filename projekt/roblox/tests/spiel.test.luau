@@ -983,6 +983,54 @@ do
 	fehlerZeigen("Aussehen-Prüfungen")
 	pruefe("Aussehen-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 2 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
 end
+-- Neue Sachen in der Lobby: Die eigene Figur trägt sie gleich, an derselben Stelle – auch nach „Reset“
+do
+	local p = Spielstand.von(ich)
+	local alt = { coins = p.coins, skin = p.skin, hut = p.hut, s5 = p.skins["5"] }
+	p.coins, p.skin = 99999, 0
+	local ort = M.CFrame.lookAt(LobbyM.MITTE + M.Vector3.new(9, 3.7, 21), LobbyM.MITTE + M.Vector3.new(40, 3.7, 21))
+	local f0 = ich.Character
+	f0:PivotTo(ort)
+	Aktion:FireServer("skin", 5)
+	Aktion:FireServer("hut", 12)
+	M.lauf(0.6)
+	local f1 = ich.Character
+	local an = f1 ~= f0 and f1:GetAttribute("Skin") == 5 and f1:GetAttribute("HutNr") == 12
+	local da = f1.PrimaryPart.Position
+	local gleich = (da - ort.Position).Magnitude < 0.6 and f1.PrimaryPart.CFrame.LookVector:Dot(ort.LookVector) > 0.99
+	pruefe("Lobby: Ein neuer Skin und Hut sitzen sofort am eigenen Roboter, er bleibt stehen, wo er war", an and gleich and p.skin == 5 and p.hut == 12,
+		tostring(f1:GetAttribute("Skin")) .. " / " .. tostring(f1:GetAttribute("HutNr")) .. ", " .. string.format("%.1f Studs", (da - ort.Position).Magnitude))
+	f1:FindFirstChildOfClass("Humanoid").Died:Fire()
+	M.lauf(1.8)
+	local f2 = ich.Character
+	pruefe("Lobby: Auch nach „Reset“ trägt die Figur die neuen Sachen", f2 ~= f1 and f2:GetAttribute("Skin") == 5 and f2:GetAttribute("HutNr") == 12, tostring(f2:GetAttribute("Skin")) .. " / " .. tostring(f2:GetAttribute("HutNr")))
+	-- Startpunkte: nie in einem Denkmal
+	local nah = 1e9
+	for _, t in workspace.Lobby:GetDescendants() do
+		if t.Name == "StatuePodest" then
+			for _ = 1, 3000 do nah = math.min(nah, ((LobbyM.startpunkt() - t.Position) * M.Vector3.new(1, 0, 1)).Magnitude - 4.5) end
+		end
+	end
+	pruefe("Lobby: Niemand startet in einem Denkmal", nah > 1.2 and nah < 1e8, string.format("nächster Rand %.1f Studs", nah))
+	p.coins, p.skin, p.hut, p.skins["5"] = alt.coins, alt.skin, alt.hut, alt.s5
+	p.huete["12"] = nil
+	-- Explosionen beim Zuschauen stauen keinen Rückstoß auf
+	local WC = geladen["client/Waffe"]
+	local figur0 = WC.figur
+	local cam0 = workspace.CurrentCamera.CFrame.Position
+	WC.ruhe()
+	WC.figur = function() return nil end
+	for _ = 1, 30 do WC.explosion(cam0, 6) end
+	local ohne = WC.kick
+	WC.figur = function() return f2, nil, f2.PrimaryPart end
+	for _ = 1, 30 do WC.explosion(cam0, 6) end
+	local mitF = WC.kick
+	WC.figur = figur0
+	WC.ruhe()
+	pruefe("Explosionen: Beim Zuschauen staut sich kein Rückstoß auf, mit eigener Figur ist er gedeckelt", ohne == 0 and mitF > 0.04 and mitF <= 0.1501 and WC.kick == 0, string.format("%.2f / %.2f", ohne, mitF))
+	Spielstand.senden(ich)
+	fehlerZeigen("Neue Sachen in der Lobby")
+end
 -- 3d) Ton und Sprache (R-0.8) – verbraucht keine Spielzeit
 local Sprache = geladen["shared/Sprache"]
 local WaffeC = geladen["client/Waffe"]
@@ -1645,6 +1693,7 @@ M.ichSicht = function()
 	w.CFrame = M.CFrame.lookAt(pos, pos + flach)
 end
 local gespielt = {}
+local zielHalt: boolean? = nil -- Zieltaste gehalten, nachgeladen, zielt wieder?
 local function taste(an: boolean, typ: any, key: any)
 	(if an then UIS.InputBegan else UIS.InputEnded):Fire({ UserInputType = typ or M.Enum.UserInputType.Keyboard, KeyCode = key or M.Enum.KeyCode.Unknown }, false)
 end
@@ -3893,7 +3942,18 @@ for _ = 1, 20 do
 		if schritt % 7 == 0 then
 			taste(true, M.Enum.UserInputType.MouseButton2)
 			M.lauf(0.5, zielen)
+			-- Zieltaste halten und nachladen: Danach zielt er von selbst weiter
+			local kz = Kampf.von(ich)
+			if zielHalt == nil and kz and kz.lebt and WaffeC.w and WaffeC.zielt and not WaffeC.laedt and WaffeC.w.reload < 3 then
+				local wz = WaffeC.w
+				WaffeC.ammo = math.min(WaffeC.ammo, wz.mag - 1)
+				WaffeC.nachladen()
+				local lud = WaffeC.laedt and not WaffeC.zielt
+				M.lauf(wz.reload + 0.4, zielen)
+				if kz.lebt and Kampf.von(ich) == kz and WaffeC.w == wz and not WaffeC.laedt and standLetzt.phase == "spiel" then zielHalt = lud and WaffeC.zielt end
+			end
 			taste(false, M.Enum.UserInputType.MouseButton2)
+			if WaffeC.zielt then zielHalt = false end
 		end
 		if schritt % 11 == 0 then
 			taste(true, nil, M.Enum.KeyCode.R)
@@ -4026,6 +4086,7 @@ for _ = 1, 20 do
 			for _, z in soll do if z.id == b.id then da = true end end
 			if not da and i > 1 then falsch ..= "Platz " .. i .. " gehört nicht dorthin " end
 			for _, x in Kampf.liste do
+				if x.id == b.id and b.lack ~= (if x.spieler then Spielstand.lack(x.spieler, D.WAFFEN[x.wi].id) else nil) then falsch ..= x.name .. " ohne seinen Lack " end
 				if x.id == b.id and (x.skin ~= b.skin or x.hut ~= b.hut or x.wi ~= b.wi or x.arm ~= b.arm or x.zombie) then falsch ..= x.name .. " sieht anders aus " end
 			end
 		end
@@ -4096,6 +4157,26 @@ do
 	pruefe("Ansagen: in echten Matches kommen Zombie-Wellen, Runden in Klassik und die Führung vor", (insz.sagen["WELLE 1"] or 0) > 0 and (insz.sagen["RUNDE 2"] or 0) + (insz.sagen["ENTSCHEIDENDE RUNDE"] or 0) > 0 and ((insz.sagen["DU FÜHRST"] or 0) + (insz.sagen["DEIN TEAM FÜHRT"] or 0)) > 0, table.concat(l, ", "))
 end
 pruefe("Alle sieben Spielarten gespielt", anzahl == 7, anzahl .. " Spielarten in " .. matches .. " Matches")
+pruefe("Zielen: Wer die Taste hält, zielt nach dem Nachladen von selbst weiter; Loslassen beendet es", zielHalt == true, tostring(zielHalt))
+-- Kurze Wörter und zusammengesetzte Zeilen, die bis R-2.3 auf Englisch deutsch blieben
+do
+	Gui.sprache("en")
+	local falsch = ""
+	for de, en in {
+		["KOPFSCHUSS"] = "HEADSHOT", ["KOPFSCHUSS!"] = "HEADSHOT!", ["Tagesgeschenk"] = "Daily gift", ["erst bauen"] = "build first",
+		["Noch 1.234 XP – bringt 1.008 Coins"] = "Need 1,234 XP – gives you 1,008 Coins", ["Platz 1  ·  ENDSPURT"] = "Place 1  ·  FINAL SPRINT",
+		["Deine Basis – 90 Schrott (+5 pro Sekunde) · ENDSPURT: doppelter Schrott"] = "Your base – 90 scrap (+5 per second) · FINAL SPRINT: double scrap",
+	} do
+		local r = Sprache.t(de)
+		if string.lower(r) ~= string.lower(en) then falsch ..= "[" .. r .. "] " end
+	end
+	for _, de in { "EMP! Abwehr liegt 5 s lahm", "Den Daily-Code gibt es ab Level 5. Er bringt jeden Tag 200 Coins.", "Du hast schon alle Skins und Hüte: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen." } do
+		local r = Sprache.t(de)
+		if deutschIn(r) or string.find(r, "lahm") then falsch ..= "[" .. r .. "] " end
+	end
+	Gui.sprache("de")
+	pruefe("Englisch: auch kurze Wörter und zusammengesetzte Zeilen sind übersetzt", falsch == "", falsch)
+end
 enBericht("Sprache: Anzeige, Menüs und Ergebnis aller Matches auf Englisch ohne deutschen Text")
 pruefe("Sprache: nach den Matches steht das Spiel wieder auf Deutsch", Sprache.sprache == "de")
 do
@@ -4522,6 +4603,7 @@ end
 do
 	local Lohn, ZZ, FF = geladen["client/Lohn"], geladen["shared/Ziele"], geladen["shared/Fortschritt"]
 	local Buehne, Werk, Rang = geladen["client/Buehne"], geladen["client/Werk"], geladen["client/Rang"]
+	local Leistung0 = geladen["client/Leistung"]
 	local RR = geladen["shared/Regeln"]
 	local sAlt, pAlt = Gui.stand, Gui.profil
 	local function alle(wurzel: any, name: string?, klasse: string?): { any }
@@ -4722,6 +4804,52 @@ do
 	local bo = kachel(D.SKINS[2].n)
 	if bo then druecke(bo) end
 	local fernK = Gui.seiten.buehne.schluessel()
+	-- „Niedrig“: Auch dort bekommt jede sichtbare Kachel ihr Bild (hier gelten alle als sichtbar), nicht nur die ersten zehn
+	do
+		local stufe0 = Leistung0.stufe
+		Leistung0.stufe = 1
+		Gui.menu(true, "arsenal")
+		M.lauf(0.2)
+		Gui.menu(true, "skins")
+		M.lauf(3)
+		local n = Buehne.aktiv()
+		Leistung0.stufe = stufe0
+		pruefe("Menü auf „Niedrig“: sichtbare Skin-Kacheln bleiben nicht leer", Buehne.hoechstens() > 10 and n >= 20 and n <= 26, n .. " Bilder")
+		Gui.menu(true, "skins")
+		M.lauf(0.6)
+		-- Dunkle Skins spiegeln im Menü nicht den grauen Himmel, und Schwarz bleibt erkennbar
+		local m = M.inst("Model", "Probe")
+		local lackName = next(geladen["shared/SkinBild"].LACK)
+		local t1, t2 = M.inst("Part", lackName), M.inst("Part", lackName)
+		t1.Material, t1.Reflectance, t1.Color = M.Enum.Material.SmoothPlastic, 0.5, M.Color3.fromRGB(12, 10, 24)
+		t2.Material, t2.Reflectance, t2.Color = M.Enum.Material.Metal, 0.4, M.Color3.fromRGB(200, 160, 40)
+		t1.Parent, t2.Parent = m, m
+		Buehne.menueLack(m)
+		local _, _, v = t1.Color:ToHSV()
+		pruefe("Menü: dunkle Skins sind hell genug und spiegeln keinen grauen Himmel", t1.Reflectance == 0 and v > 0.3 and t2.Reflectance > 0 and t2.Reflectance < 0.4, string.format("%.2f hell, Glanz %.2f / %.2f", v, t1.Reflectance, t2.Reflectance))
+		m:Destroy()
+		-- Kopfzeile: Coins und Juwelen als Bild mit Zahl
+		local g = alle(pg, "Geld")[1]
+		pruefe("Menü: Oben stehen Level, Münze und Juwel als Bild mit Zahl", g ~= nil and #alle(g, "Wert_c") == 1 and #alle(g, "Wert_gem") == 1 and hat(g, Werk.zahl and Werk.zahl(ps.coins) or FF.punkte(ps.coins)) ~= nil)
+		-- Handy quer: Bild der Waffe bekommt Platz, die Balken weichen
+		local kamH: any = M.workspace.CurrentCamera
+		local gross = kamH.ViewportSize
+		kamH.ViewportSize = M.Vector2.new(740, 340)
+		Gui.menu(true, "arsenal")
+		M.lauf(0.2)
+		local ta = Gui.seiten.tafel
+		local info = alle(ta, "Info")[1]
+		local klein = info and info.Size.a[4] or 999
+		local balken = #alle(ta, "Wert1")
+		kamH.ViewportSize = gross
+		Gui.menu(true, "skins")
+		Gui.menu(true, "arsenal")
+		M.lauf(0.2)
+		info = alle(Gui.seiten.tafel, "Info")[1]
+		pruefe("Handy quer: Neben der Waffe stehen nur Name und Knopf, das Bild hat Platz", klein <= 60 and balken == 0 and info ~= nil and info.Size.a[4] == 142 and #alle(Gui.seiten.tafel, "Wert1") == 1, klein .. " px, " .. balken .. " Balken")
+		Gui.menu(true, "skins")
+		M.lauf(0.3)
+	end
 	pruefe("Menü: Hut antippen holt die Kamera an den Kopf, Skin antippen zeigt wieder den ganzen Roboter", string.sub(nahK, -4) == "|nah" and bo ~= nil and string.find(fernK, "|1|7|", 1, true) ~= nil and string.sub(fernK, -4) ~= "|nah", nahK .. " → " .. fernK)
 	Gui.stand = pause
 	Gui.menu(false)
@@ -4758,6 +4886,7 @@ do
 			if hat(film, "Doppelt → +150 Coins") then was.doppelt = true end
 			if #alle(film, "Schau") > 0 then was.schau = true end
 			if #alle(film, "Buehne3D") > 0 then was.dreht = true end
+			if #alle(film, "Wert_c") > 0 then was.muenze = true end
 			if #alle(film, "Weiter") > 0 then break end
 		end
 		-- Begann genau jetzt ein Match, hat das Spiel den Film geschlossen: einmal von vorn
@@ -4772,7 +4901,7 @@ do
 	local kn = alle(film, "Anlegen")[1]
 	if kn then druecke(kn) end
 	M.lauf(0.05)
-	pruefe("Kisten-Film: Der beste Fund dreht sich groß mit „NEU!“, „Anlegen“ zieht ihn gleich an", a.neu and a.schau and a.dreht and a.anlegen and ps.skin == 5 and not film.Visible, name5)
+	pruefe("Kisten-Film: Der beste Fund dreht sich groß mit „NEU!“, „Anlegen“ zieht ihn gleich an", a.neu and a.schau and a.dreht and a.muenze and a.anlegen and ps.skin == 5 and not film.Visible, name5)
 	local b = filmLauf({ { text = name5, art = "i", selten = "l", doppelt = 150 } })
 	pruefe("Kisten-Film: Ein Doppeltes sagt „Doppelt → +150 Coins“; ein legendärer Fund feiert mit mehr Konfetti", b.doppelt and not b.neu and Werk.konfettiZahl > konf, konf .. " → " .. Werk.konfettiZahl)
 	Gui.kistenTempo = 0.05
@@ -4792,6 +4921,22 @@ do
 	if alle(film, "Weiter")[1] then druecke(alle(film, "Weiter")[1]) end
 	Gui.kistenTempo = 1
 	fehlerZeigen("Kisten-Film mit großem Fund")
+	-- Eine geöffnete Seite bleibt offen, wenn aus dem Matchende die Pause wird
+	do
+		local jetztS = Gui.stand
+		local ende2, pause2 = table.clone(jetztS), table.clone(jetztS)
+		ende2.ergebnis, ende2.podest, pause2.ergebnis, pause2.podest = nil, nil, nil, nil -- hier geht es nur um das Menü, nicht um Ehrung und Belohnung
+		ende2.phase, ende2.rest, pause2.phase, pause2.rest = "ende", 3, "pause", 20
+		Gui.standNeu(ende2)
+		Gui.menu(true, "pass")
+		Gui.standNeu(pause2)
+		local blieb = Gui.menuOffen and Gui.reiter == "pass"
+		Gui.standNeu(ende2)
+		local spielen = Gui.reiter == "spielen"
+		Gui.standNeu(jetztS)
+		pruefe("Menü: Beim Wechsel zur Pause bleibt die geöffnete Seite stehen", blieb and spielen, tostring(blieb) .. " / " .. tostring(spielen))
+		Gui.menu(true, "spielen")
+	end
 	-- 6) Level und Rang bei den anderen
 	local gast = M.spieler("Rangtest", 1077)
 	local figur = M.inst("Model", "Rangtest")

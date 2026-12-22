@@ -309,7 +309,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		if type(lohn) == "table" then
 			for _, i in lohn.skins or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Skin „" .. F.teilName({ t = "s", i = i }) .. "“", bild = { "s", i }, farbe = W.seltenFarbe(F.skinSelten(i)) }) end
 			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe("e") }) end
-			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", bild = { "p", Z.MUENZEN }, farbe = Color3.fromRGB(255, 220, 130) }) end
+			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", zeichen = "●", farbe = Color3.fromRGB(255, 220, 130) }) end
 		end
 		text(feld, if #neues > 0 then "Neu im Arsenal:" elseif #kacheln > 0 then "Deine Belohnung:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
 		local n = math.min(4, #kacheln)
@@ -325,7 +325,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				if x.bild then
 					Buehne.bild(bild, x.bild[1], x.bild[2])
 				else
-					text(bild, x.zeichen or "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, if x.zeichen == "●" then W.GELB else W.BLAU, 37):SetAttribute("Fest", true)
+					if x.zeichen == "●" then W.wert(bild, "c", 37) else text(bild, x.zeichen or "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, W.BLAU, 37):SetAttribute("Fest", true) end
 				end
 				text(k, x.n, UDim2.fromScale(0.04, 0.68), UDim2.fromScale(0.92, 0.26), 17, W.WEISS, 37)
 				W.plopp(k, 0.3 + i * 0.08)
@@ -346,14 +346,14 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		for i, n in l do
 			local farbe = if n.art == "meister" then Lack.farbe(n.stufe or 0) elseif n.art == "level" then W.GELB elseif n.art == "kauf" then W.GRUEN elseif n.art == "kiste" then W.seltenFarbe("e") else W.BLAU
 			local gleich = n.matches <= 1
-			local b = neu("TextButton", { Name = "Nah" .. i, Text = "", BackgroundColor3 = farbe:Lerp(W.BG, 0.82), BorderSizePixel = 0, Position = UDim2.fromScale(0.02, 0.15 + (i - 1) * 0.28), Size = UDim2.fromScale(0.96, 0.265), ZIndex = 32 }, rechts)
+			local b = neu("TextButton", { Name = "Nah" .. i, Text = "", BackgroundColor3 = farbe:Lerp(W.BG, 0.82), BorderSizePixel = 0, Position = UDim2.fromScale(0.02, 0.145 + (i - 1) * 0.285), Size = UDim2.fromScale(0.96, 0.255), ZIndex = 32 }, rechts)
 			rund(b, 8)
 			W.strich(b, farbe, if gleich then 2.2 else 1.2, if gleich then 0 else 0.5)
 			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.01, 0.06), Size = UDim2.fromScale(0.17, 0.88), ZIndex = 32 }, b)
 			if n.bild then
 				Buehne.bild(bild, n.bild[1], n.bild[2])
 			else
-				text(bild, if n.art == "aufgabe" then "✓" elseif n.art == "level" then "★" elseif n.art == "kauf" then "●" else "◆", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.8, 0.8), 40, farbe, 33):SetAttribute("Fest", true)
+				if n.art == "kauf" or n.art == "pass" then W.wert(bild, if n.art == "pass" then "tok" else "c", 33, 0.9) else text(bild, if n.art == "aufgabe" then "✓" elseif n.art == "level" then "★" else "◆", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.8, 0.8), 40, farbe, 33):SetAttribute("Fest", true) end
 			end
 			text(b, n.titel, UDim2.fromScale(0.2, 0.06), UDim2.fromScale(if gleich then 0.5 else 0.78, 0.36), 17, W.WEISS, 33, true)
 			if gleich then
@@ -398,7 +398,8 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		local medaille = neu("Frame", { Name = "Medaille", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.62, 0.58), ZIndex = 32 }, links)
 		neu("UIAspectRatioConstraint", { AspectRatio = 1 }, medaille)
 		local xpZahl = text(links, "+0 XP", UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.21), 34, W.GELB, 32)
-		local coinZahl = text(links, "● 0 Coins", UDim2.fromScale(0, 0.81), UDim2.fromScale(1, 0.17), 24, Color3.fromRGB(255, 220, 130), 32)
+		W.wert(neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.02, 0.8), Size = UDim2.fromScale(0.2, 0.19), ZIndex = 32 }, links), "c", 32, 1)
+		local coinZahl = text(links, "0 Coins", UDim2.fromScale(0.2, 0.81), UDim2.fromScale(0.78, 0.17), 24, Color3.fromRGB(255, 220, 130), 32)
 		-- XP-Balken mit beiden Leveln
 		local startXp = if p.xp >= R.xpMax() then (if vorAbrechnung then vorAbrechnung.xp else p.xp) else math.max(0, p.xp - e.xp)
 		vorAbrechnung = nil
@@ -469,10 +470,10 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			if (tonumber(e.coins) or 0) > 0 then
 				if not skip then
 					for i = 1, 8 do
-						local c = text(schau, "●", UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.2, 0.5), UDim2.fromOffset(22, 22), 20, W.GELB, 35)
-						c:SetAttribute("Fest", true)
+						local c = neu("Frame", { Name = "Coin", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.2, 0.5), Size = UDim2.fromOffset(26, 26), Rotation = math.random(-30, 30), ZIndex = 35 }, schau)
+						W.wert(c, "c", 35, 1)
 						task.delay(i * 0.05, function()
-							if c.Parent then W.tween(c, 0.4, { Position = UDim2.fromScale(0.17, 0.52), TextTransparency = 0.3 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
+							if c.Parent then W.tween(c, 0.4, { Position = UDim2.fromScale(0.17, 0.52), Rotation = 200 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
 						end)
 						task.delay(0.42 + i * 0.05, function()
 							if c.Parent then c:Destroy() end
@@ -480,7 +481,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 					end
 					W.klang("kauf")
 				end
-				if not zaehle(0, e.coins, 0.6, nr, function(x: number) coinZahl.Text = "● " .. F.punkte(math.floor(x + 0.5)) .. " Coins" end) then return end
+				if not zaehle(0, e.coins, 0.6, nr, function(x: number) coinZahl.Text = F.punkte(math.floor(x + 0.5)) .. " Coins" end) then return end
 			end
 			-- 6) Pass, Kiste, Aufgaben, Geschenke
 			local mehr: { string } = {}

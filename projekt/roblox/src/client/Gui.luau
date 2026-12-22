@@ -516,8 +516,15 @@ neu("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Col
 neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 10, AutoButtonColor = false }, menu)
 local titel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 34), Text = "BLECHDUELL", TextSize = 28, Font = Enum.Font.FredokaOne, TextColor3 = GELB,
 	TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 11 }, menu)
-local geld: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -40, 0, 34), Text = "", TextSize = 17, Font = FETT, TextColor3 = WEISS,
-	TextXAlignment = Enum.TextXAlignment.Right, RichText = true, ZIndex = 11 }, menu)
+-- oben rechts: Level, Coins und Juwelen mit denselben Bildern wie bei allen Belohnungen
+local geld = neu("Frame", { Name = "Geld", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 10), Size = UDim2.fromOffset(420, 34), ZIndex = 11 }, menu)
+neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, geld)
+local geldTeile: { [string]: TextLabel } = {}
+for i, e in { { "level", "", WEISS }, { "coins", "c", Color3.fromRGB(255, 194, 58) }, { "gems", "gem", Color3.fromRGB(61, 252, 255) } } :: { { any } } do
+	if e[2] ~= "" then Werk.wert(neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(24, 24), LayoutOrder = i * 2, ZIndex = 11 }, geld), e[2], 11, 1) end
+	geldTeile[e[1]] = neu("TextLabel", { Name = "Geld_" .. e[1], BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 17, Font = FETT, TextColor3 = e[3], LayoutOrder = i * 2 + 1, ZIndex = 11 }, geld)
+	neu("UIPadding", { PaddingRight = UDim.new(0, 8) }, geldTeile[e[1]])
+end
 local leiste: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 52), Size = UDim2.new(1, -32, 0, 36), ZIndex = 11 }, menu)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, leiste)
 local inhalt: ScrollingFrame = neu("ScrollingFrame", { BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(16, 96), Size = UDim2.new(1, -32, 1, -112), CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -546,8 +553,16 @@ local function zeile(nr: number, hoehe: number?): Frame
 	return z
 end
 
+function G.schmal(): boolean
+	local c = workspace.CurrentCamera
+	local v = c and c.ViewportSize
+	return v ~= nil and v.X < 900
+end
 local function eintrag(nr: number, kopf: string, unter: string, knopfText: string?, farbe: Color3?, klick: (() -> ())?, punkt: Color3?, bild: number?): Frame
-	local z = zeile(nr)
+	-- Schmaler Bildschirm (Handy): Zeilen mit Bild bekommen drei Textzeilen und einen kürzeren Knopf, sonst fehlte bei Aufsätzen der Nachteil
+	local eng = bild ~= nil and G.schmal()
+	local breit = if eng then 112 else 160
+	local z = zeile(nr, if eng then 66 else nil)
 	local x = 12
 	if bild and PerkBild.TEILE[bild] then -- kleines 3D-Bild (Aufsatz, Weste, Helm)
 		local k: Frame = neu("Frame", { Name = "Bild", BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.fromOffset(10, 3), Size = UDim2.fromOffset(54, 46), ZIndex = 12 }, z)
@@ -560,14 +575,14 @@ local function eintrag(nr: number, kopf: string, unter: string, knopfText: strin
 		rund(p, 14)
 		x = 50
 	end
-	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 5), Size = UDim2.new(1, -190 - x, 0, 22), Text = kopf, TextSize = 17, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
-	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if bild then 25 else 27), Size = UDim2.new(1, -190 - x, 0, if bild then 25 else 20), Text = unter, TextSize = if bild then 12 else 13, Font = NORMAL, TextColor3 = GRAU, TextXAlignment = Enum.TextXAlignment.Left,
+	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 5), Size = UDim2.new(1, -30 - breit - x, 0, 22), Text = kopf, TextSize = 17, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
+	neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if bild then 25 else 27), Size = UDim2.new(1, -30 - breit - x, 0, if eng then 38 elseif bild then 25 else 20), Text = unter, TextSize = if bild then 12 else 13, Font = NORMAL, TextColor3 = GRAU, TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = if bild then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, TextWrapped = bild ~= nil, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
 	if knopfText then
 		local b = knopf(z, knopfText, farbe, klick or function() end)
 		b.AnchorPoint = Vector2.new(1, 0.5)
 		b.Position = UDim2.new(1, -10, 0.5, 0)
-		b.Size = UDim2.fromOffset(160, 34)
+		b.Size = UDim2.fromOffset(breit, 34)
 		b.ZIndex = 13
 		if not klick then
 			b.AutoButtonColor = false
@@ -844,11 +859,13 @@ function seiten.kisten()
 		zeileG.Name = "GeschenkZeile"
 	end
 	-- Sammlung: wie viele Skins und Hüte aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
+	local voll = false -- hat schon alles
 	if type(p.skins) == "table" then
 		local folge = { "c", "u", "r", "e", "l" }
 		local hatAlle, alleAlle, hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
 			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
-		ueberschrift(-2, if hatAlle >= alleAlle then "Sammlung vollständig – alle " .. alleAlle .. " Skins und Hüte" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins und Hüten")
+		voll = hatAlle >= alleAlle
+		ueberschrift(-2, if voll then "Sammlung vollständig – alle " .. alleAlle .. " Skins und Hüte" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins und Hüten")
 		local zs = zeile(-1, 40)
 		zs.Name = "Sammlung"
 		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zs)
@@ -884,7 +901,7 @@ function seiten.kisten()
 	local z = zeile(2, 22)
 	local balken: Frame = neu("Frame", { Name = "Glueck", BackgroundColor3 = Bau.farbe(P.SELTEN.e.farbe), BorderSizePixel = 0, Size = UDim2.fromScale(gl / GL.voll, 1), ZIndex = 12 }, z)
 	rund(balken, 6)
-	absatz(3, "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach " .. F.PECH .. " Kisten ohne Skin oder Hut steckt in der nächsten sicher einer. Dein Stand: "
+	absatz(3, if voll then "Du hast schon alle Skins und Hüte: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen." else "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach " .. F.PECH .. " Kisten ohne Skin oder Hut steckt in der nächsten sicher einer. Dein Stand: "
 		.. math.clamp(tonumber(p.pech) or 0, 0, F.PECH) .. " / " .. F.PECH, WEISS)
 	ueberschrift(4, "Deine Kisten")
 	local nr = 4
@@ -1109,7 +1126,9 @@ end
 zeichnen = function()
 	local p = G.profil
 	if p then
-		geld.Text = string.format('%sLevel %d   <font color="#ffc23a">● %s Coins</font>   <font color="#3dfcff">◆ %s</font>', if (p.pr or 0) > 0 then "Prestige " .. p.pr .. " · " else "", p.level, zahl(p.coins), zahl(p.gems))
+		geldTeile.level.Text = (if (p.pr or 0) > 0 then "Prestige " .. p.pr .. " · " else "") .. "Level " .. p.level
+		geldTeile.coins.Text = zahl(p.coins)
+		geldTeile.gems.Text = zahl(p.gems)
 	end
 	for id, b in reiterKnopf do
 		b.BackgroundColor3 = if id == G.reiter then GELB else BG2
@@ -1334,7 +1353,9 @@ function G.standNeu(s: any)
 				G.meldung(if G.touch then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins" else "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü", true)
 			end)
 		else
-			G.menu(true, if s.phase == "pause" and G.filmOffen then nil else "spielen")
+			-- Zur Pause nichts wegreißen: den laufenden Kisten-Film nicht und auch keine Seite, die man gerade ansieht
+			local bleibt = s.phase == "pause" and (G.filmOffen or (G.menuOffen and G.reiter ~= "zmshop" and G.reiter ~= "rkshop"))
+			G.menu(true, if bleibt then nil else "spielen")
 		end
 	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop" or G.reiter == "rkshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop" or G.reiter == "rkshop") then
 		local k = menuSchluessel(s, G.reiter)

@@ -114,6 +114,18 @@ pruefe("Leben: Zuschauer hüpfen auf der Mauer und bleiben oben, Vögel und Droh
 	string.format("%d kaputt, %d neben der Mauer, %d zu tief, %d still", kaputt, amRand, tief, still))
 pruefe("Leben: höchstens " .. (Leben.HOECHSTENS + 10) .. " Teile bewegen sich je Bild", meist > 20 and meist <= Leben.HOECHSTENS + 10, tostring(meist))
 do
+	-- Vier Karten nacheinander: Von den alten darf nichts übrig bleiben, die Tafeln der jetzigen gehören dazu
+	local tot, lebt, tafeln = 0, 0, 0
+	for m in Leben.alt do
+		if m:IsDescendantOf(M.workspace) then lebt += 1 else tot += 1 end
+	end
+	for l in Leben.tafeln do
+		if l:IsDescendantOf(M.workspace) then tafeln += 1 else tot += 1 end
+	end
+	pruefe("Leben: Abgebaute Karten werden vergessen (kein wachsender Speicher)", tot == 0 and lebt == #Leben.dinge and tafeln >= 1 and getmetatable(Leben.tafeln) == nil,
+		string.format("%d alte, %d lebende, %d Tafeln", tot, lebt, tafeln))
+end
+do
 	-- Jubel nach einem Abschuss: Zuschauer springen höher (in einer Sekunde ohne Welle gemessen)
 	Karten.bauen(3)
 	Leben.suchen()

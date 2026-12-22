@@ -51,6 +51,19 @@ local function zierteil(m: Instance, name: string, size: Vector3, ort: CFrame, f
 	return t
 end
 
+-- In Menübildern spiegelt Lack nur einen grauen Himmel: Dunkle Skins (Galaxie, Matrix) wurden dort grau. Darum hier ohne Spiegelung und sehr dunkler Lack etwas heller.
+local SPIEGELT: { [Enum.Material]: number } = { [Enum.Material.Metal] = 0.5, [Enum.Material.Foil] = 0.6, [Enum.Material.Glass] = 0.4 }
+local function menueLack(m: Model)
+	for _, t in m:GetChildren() do
+		if t:IsA("BasePart") and SkinBild.LACK[t.Name] then
+			t.Reflectance *= SPIEGELT[t.Material] or 0
+			local h, s, v = t.Color:ToHSV()
+			if v < 0.34 then t.Color = Color3.fromHSV(h, s, 0.34) end
+		end
+	end
+end
+B.menueLack = menueLack
+
 -- Kleiner Roboter für die Skin-Kacheln auf „Niedrig“: dieselbe Gestalt wie der echte, aber nur 27 Teile (der echte hat rund hundert) – dazu Muster und Anbauten des Skins
 local function kleinerRoboter(i: number): Model
 	local farbe, arm = skinFarben(i)
@@ -203,7 +216,8 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 		if h then h:Destroy() end -- nur ein Bild: keine Figur-Rechnung
 		Lack.auf(m:FindFirstChild("Waffe"), tonumber(o.lack) or 0)
 		m.Parent = vp
-		local b: Blick = if o.nah then hutBlick(o.hut or 0, 1.35, 0.4) else { mitte = Vector3.new(0, 2.6, 0), weit = 13.6, winkel = 0.45, hoch = 1.6 }
+		local b: Blick = if o.nah then hutBlick(o.hut or 0, 1.35, 0.4) else { mitte = Vector3.new(0, 2.6, 0), weit = if o.schau then 11.6 else 13.6, winkel = 0.45, hoch = 1.6 }
+		menueLack(m)
 		b.kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true)
 		return b
 	end
@@ -216,6 +230,7 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 	local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, skin = i, schlicht = true })
 	local h = m:FindFirstChildOfClass("Humanoid")
 	if h then h:Destroy() end
+	menueLack(m)
 	SkinBild.anziehen(m, i, 2, true)
 	m.Parent = vp
 	return { mitte = Vector3.new(0, 3.05, 0), weit = 8.6, winkel = 0.45, hoch = 1.1 }
@@ -235,12 +250,13 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 	local dreh = 0
 	local zieht, letztX = false, 0
 	local losgelassen, takt = -9, 0
+	local wirbel = 0 -- Auftritt aus der Kiste: So weit ist der Roboter noch von vorn weggedreht
 	-- Kamerafahrt zum Kopf und zurück: ab hier, seit wann
 	local von: Blick?, vonDreh, zielDreh, seit = nil, 0, 0, 0
 	local function stellen()
 		local a = von
 		if not a then
-			umkreisen(kam, blick, dreh)
+			umkreisen(kam, blick, dreh + wirbel)
 			return
 		end
 		local k = math.clamp((os.clock() - seit) / 0.45, 0, 1)
@@ -253,6 +269,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		if ein.UserInputType == Enum.UserInputType.MouseButton1 or ein.UserInputType == Enum.UserInputType.Touch then
 			zieht = true
 			von = nil
+			dreh, wirbel = dreh + wirbel, 0
 			letztX = ein.Position.X
 		end
 	end)
@@ -298,6 +315,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 						dreh += dt * (tempo or 0.45)
 					elseif jetzt - losgelassen > B.SCHWENK.ruhe then -- wer selbst gedreht hat, darf erst in Ruhe schauen
 						takt += dt * B.SCHWENK.tempo
+						wirbel *= math.exp(-dt * 2.2)
 						local voll = math.floor((dreh + blick.winkel) / (2 * math.pi) + 0.5) * 2 * math.pi
 						dreh += (voll - blick.winkel + B.SCHWENK.weit * math.sin(takt) - dreh) * (1 - math.exp(-dt * 2.5))
 					end
@@ -316,7 +334,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		end)
 	end
 	local function setze(art: string, i: number, wahl: any?)
-		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") .. (if wahl.nah then "|nah" else "") else "")
+		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") .. (if wahl.nah then "|nah" elseif wahl.schau then "|schau" else "") else "")
 		if k ~= key then
 			local fahren = wahl ~= nil and string.sub(key, 1, 1) == art -- derselbe Roboter: hinfahren statt springen
 			local alt = blick
@@ -327,6 +345,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 			von = nil
 			if art ~= "" then
 				blick = bauen(vp, art, i, wahl)
+				wirbel = if wahl and wahl.schau and B.dauer and Leistung.stufe > 1 then -2 * math.pi else 0
 				for _, c in vp:GetChildren() do
 					if c:IsA("Model") then blick.hut = HutBau.leben(c:FindFirstChild("Hut"), true) end
 				end
@@ -340,7 +359,7 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		end
 		if key ~= "" then drehen() end
 	end
-	return { rahmen = vp, setze = setze, winkel = function() return dreh end, schluessel = function() return key end }
+	return { rahmen = vp, setze = setze, winkel = function() return dreh + wirbel end, schluessel = function() return key end }
 end
 
 -- ---------- Kachelbilder ----------
@@ -354,6 +373,7 @@ local function hoechstens(): number
 	return if Leistung.stufe >= 3 then 28 elseif Leistung.stufe == 2 then 18 else 10
 end
 B.hoechstens = hoechstens
+B.SICHTBAR = 24 -- so viele sichtbare Kacheln bekommen auf jeder Stufe ein Bild
 function B.aktiv(): number
 	local n = 0
 	for _, b in bilder do
@@ -414,12 +434,37 @@ local function durchsehen()
 			if imBlick(b, 120) then aktiv += 1 else weglegen(b) end
 		end
 	end
+	local jeBild = if Leistung.stufe >= 3 then 2 else 1
+	-- Zuerst, was wirklich im Fenster steht: Diese Kacheln bekommen immer ihr Bild. Ist die Grenze erreicht, weicht eins aus dem Rand.
+	for _, b in table.clone(bilder) do
+		if not b.vp and b.kasten.Parent and imBlick(b, 0) then
+			if aktiv >= hoechstens() then
+				local weicht = nil
+				for _, r in bilder do
+					if r.vp and not imBlick(r, 0) then
+						weicht = r
+						break
+					end
+				end
+				if weicht then
+					weglegen(weicht)
+					aktiv -= 1
+				elseif aktiv >= B.SICHTBAR then
+					break
+				end
+			end
+			if anzeigen(b) then neuGebaut += 1 end
+			aktiv += 1
+			if neuGebaut >= jeBild then return neuGebaut end
+		end
+	end
+	-- dann der Rand, damit beim Rollen schon etwas dasteht
 	for _, b in table.clone(bilder) do
 		if aktiv >= hoechstens() then break end
 		if not b.vp and imBlick(b, 40) then
 			if anzeigen(b) then neuGebaut += 1 end
 			aktiv += 1
-			if neuGebaut >= 2 then break end
+			if neuGebaut >= jeBild then break end
 		end
 	end
 	return neuGebaut

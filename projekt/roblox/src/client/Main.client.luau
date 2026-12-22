@@ -226,7 +226,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.truemmer(e.pos, e.of, Regung.zerfall(e))
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
-		if e.kopf and not e.zombie and type(e.taeter) == "string" then Leben.tafelMeldung(e.taeter .. "\nKOPFSCHUSS!", 2.5) end
+		if e.kopf and not e.zombie and type(e.taeter) == "string" then Leben.tafelMeldung(e.taeter .. "\n" .. Sprache.t("KOPFSCHUSS!"), 2.5) end
 		Gui.abschuss(e, if ichOpfer and not e.zombie then -1 elseif ichTaeter then 1 else 0)
 		if ichOpfer and not e.zombie then Ansage.gestorben() elseif ichTaeter and not e.zombie then Ansage.abschuss() end
 		if ichOpfer and not e.zombie then
@@ -378,6 +378,7 @@ local function duckenAn(an: boolean)
 	ducken = an
 end
 
+local zielTaste, duckTaste = false, false -- gerade gehalten (Maus, Tastatur, Controller; am Handy sind es Umschalter)
 UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	local t, k = ein.UserInputType, ein.KeyCode
 	if k == Enum.KeyCode.M or (k == Enum.KeyCode.DPadUp and not verarbeitet) then -- Steuerkreuz hoch: im Menü wählt es einen Knopf (verarbeitet), im Spiel öffnet es das Menü
@@ -405,6 +406,15 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		if imSpiel() and Gui.stand.modus == "rk" then Netz.holen("Aktion"):FireServer("rkBenutzen") end
 		return
 	end
+	-- Gehaltene Tasten gelten auch, wenn man sie vor dem Wiederkommen, beim Nachladen oder im Menü gedrückt hat (jedes Bild geprüft).
+	-- Nur Feuern nicht: Sonst verlöre man beim Wiederkommen ungewollt den Startschutz.
+	if t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
+		zielTaste = true
+	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
+		sprint = true
+	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
+		duckTaste = true
+	end
 	if not imSpiel() then return end
 	if t == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then
 		Waffe.feuert = true
@@ -412,8 +422,6 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		Waffe.zielt = not Waffe.laedt
 	elseif k == Enum.KeyCode.R or k == Enum.KeyCode.ButtonX then
 		Waffe.nachladen()
-	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
-		sprint = true
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
 		duckenAn(true)
 	end
@@ -424,10 +432,12 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 	if t == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then
 		Waffe.feuert = false
 	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
+		zielTaste = false
 		Waffe.zielt = false
 	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
 		sprint = false
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
+		duckTaste = false
 		duckenAn(false)
 	elseif k == Enum.KeyCode.Tab or k == Enum.KeyCode.DPadLeft then
 		Gui.tafelZeigen(false)
@@ -598,6 +608,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		if c ~= letzteFigur then
 			letzteFigur = c
 			totBlick = nil
+			Waffe.ruhe() -- kein Rückstoß aus dem letzten Leben
 			cam.CameraType = Enum.CameraType.Custom
 			cam.CameraSubject = hum
 			if wurzel0 and (wurzel0.Position - HALLE).Magnitude >= 400 then blickFrei(cam, wurzel0) end
@@ -618,6 +629,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()
 			local rutscht = jetzt < rutschBis
+			if aktiv and zielTaste and not Waffe.laedt then Waffe.zielt = true end -- nach dem Nachladen und dem Waffenwechsel zielt er weiter
+			if aktiv and duckTaste then ducken = true end
 			local geduckt = ducken and aktiv
 			Waffe.duckt = geduckt and not rutscht
 			Waffe.rutscht = rutscht and aktiv

@@ -190,6 +190,9 @@ function S.bauen(K: Kasten): any
 					S.lack = stufe -- nur ansehen
 				end
 				if G.profil then waffenInfo(G.profil) end
+				-- Controller: Die Reihe wurde neu gebaut, die Auswahl bleibt auf demselben Lack
+				local k = meister:FindFirstChild("Lack" .. stufe, true)
+				if k then G.padWahl(meister, k) end
 			end)
 		end
 	end
@@ -200,13 +203,17 @@ function S.bauen(K: Kasten): any
 		local lack = S.lack or lackVon(p, wi)
 		buehne.setze("w", wi, if lack > 0 then { lack = lack } else nil)
 		if meister and meister.Parent then meisterNeu(p, wi) end
-		local f = infoNeu(142)
+		-- Niedriger Bildschirm (Handy quer): Name und Knopf reichen, sonst bliebe für das Bild der Waffe nichts übrig
+		local kam = workspace.CurrentCamera
+		local v = kam and kam.ViewportSize
+		local niedrig = v ~= nil and v.Y < 410
+		local f = infoNeu(if niedrig then 56 else 142)
 		text(f, x.n, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 20), 18, W.GELB, 13)
 		local jetzt = R.waffe(an, { p.wp[2], p.wp[3], p.wp[4], p.wp[5] }, p.wp[6], p.wp[7])
 		-- Vorschau ohne Aufsätze (die gehören zur einzelnen Waffe), mit derselben Weste – so ist das Tempo vergleichbar
 		local neuW = if wi == an then jetzt else R.waffe(wi, nil, p.wp[6], p.wp[7])
 		local hoch = maxWerte()
-		for n, w in WERTE do
+		for n, w in if niedrig then {} else WERTE do
 			local a, b = w[2](neuW), w[2](jetzt)
 			local y = 21 + (n - 1) * 14
 			text(f, w[1], UDim2.fromOffset(0, y), UDim2.new(0.36, 0, 0, 13), 12, W.GRAU, 13, true)
@@ -466,10 +473,10 @@ function S.bauen(K: Kasten): any
 			rund(b, 8)
 			W.strich(b, farbe, if n == 1 then 2.6 else 1.3, if n == 1 then 0 elseif gross then 0.3 else 0.7)
 			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0, 50), ZIndex = 12 }, b)
-			if bestes.bild then
+			if bestes.bild and gross then
 				Buehne.bild(bild, bestes.bild[1], bestes.bild[2], rolle)
 			else
-				text(bild, if bestes.art == "skin" then "🎁" elseif gross then "★" else "●", UDim2.fromScale(0, 0.05), UDim2.fromScale(1, 0.9), if gross then 40 else 30, farbe, 13):SetAttribute("Fest", true)
+				if gross then text(bild, if bestes.art == "skin" then "🎁" else "★", UDim2.fromScale(0, 0.05), UDim2.fromScale(1, 0.9), 40, farbe, 13):SetAttribute("Fest", true) else W.wert(bild, "c", 13, 0.86) end
 			end
 			text(b, bestes.n, UDim2.fromOffset(3, 54), UDim2.new(1, -6, 0, 24), 13, if gross then W.WEISS else W.GRAU, 14)
 			-- Zweite Zeile: was es sonst noch gibt (auf dem Höchstlevel: das Prestige)
@@ -535,7 +542,7 @@ function S.bauen(K: Kasten): any
 			if l.k == "box" then
 				Buehne.bild(bild, "k", Buehne.kistenNr(l.b), rolle)
 			else
-				text(bild, if l.k == "gem" then "◆" else "●", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 40, farbe, 13):SetAttribute("Fest", true)
+				W.wert(bild, l.k, 13, 0.8)
 			end
 			text(b, if l.k == "c" then K.zahl(l.v) .. " Coins" else F.lohnText(l), UDim2.fromOffset(3, 48), UDim2.new(1, -6, 0, 15), 13, W.WEISS, 14)
 			text(b, if bereit then "Abholen" elseif geholt then "✓ geholt" elseif zu then "mit Pass+" else "ab Stufe " .. n, UDim2.fromOffset(3, 63), UDim2.new(1, -6, 0, 13), 11, if bereit then W.GRUEN elseif geholt then W.GRUEN:Lerp(W.GRAU, 0.5) else W.GRAU, 14)

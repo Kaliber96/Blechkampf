@@ -184,6 +184,12 @@ local function koje(grad: number, f: Color3, wand: Color3, stoff: Enum.Material,
 	local sperre = neu("Sperre", nil, Vector3.new(24.6, 12, 0.6), b * CFrame.new(0, 6, 7.6), STAHL, M.SmoothPlastic)
 	sperre.Transparency = 1
 	sperre.CanCollide = true
+	-- auch seitlich zu: Zwischen zwei Kojen kam man sonst durch den Pfeiler hinein
+	for _, s in { -1, 1 } do
+		local seite = neu("Sperre", nil, Vector3.new(0.6, 12, 8), b * CFrame.new(s * 12, 6, 3.6), STAHL, M.SmoothPlastic)
+		seite.Transparency = 1
+		seite.CanCollide = true
+	end
 	fertig(b)
 end
 
