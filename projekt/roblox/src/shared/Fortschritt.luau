@@ -133,11 +133,65 @@ end
 function F.levelCoins(l: number, cf: number): number
 	return runden((50 + l * 10) * FD.COINF * cf)
 end
+-- Level-Straße (nur in der Roblox-Fassung): Die Coins aus dem Browser-Spiel sind für die Preise im Arsenal viel zu wenig – das
+-- Level für eine Waffe war nach Minuten da, ihre Coins erst nach Stunden (siehe tools/fortschritt-rechnen.luau). Darum bringt jedes
+-- Level ein Paket Coins dazu, und auch auf den Fünfer-Stufen ohne eigene Kiste liegt eine.
+F.LEVEL_PAKET = { fest = 100, je = 20 }
+F.LEVEL_MEHR = { [5] = "b", [15] = "b", [35] = "g", [45] = "g", [55] = "g", [65] = "g", [85] = "m", [95] = "m" } :: { [number]: string }
+export type LevelLohn = { c: number, b: string?, g: number?, skin: boolean }
+-- Alles, was dieses Level bringt (dieselbe Rechnung für Gutschrift und Anzeige): Coins, Kiste, Juwelen, Skin geschenkt
+function F.levelLohn(l: number, cf: number): LevelLohn
+	local m = FD.LEVEL_KISTE[l]
+	return { c = F.levelCoins(l, cf) + F.LEVEL_PAKET.fest + F.LEVEL_PAKET.je * l, b = if m then m.b else F.LEVEL_MEHR[l], g = if m then m.g else nil, skin = l % 5 == 0 }
+end
+
+-- ---------- Waffen-Meisterschaft (nur in der Roblox-Fassung) ----------
+-- Jede Waffe zählt ihre eigenen Abschüsse, in jeder Spielart. Jede Stufe bringt einmal Coins (ab Gold auch eine Kiste) und einen Lack für
+-- genau diese Waffe – reines Aussehen, die Werte der Waffe ändern sich nie. ab = Abschüsse insgesamt
+F.MEISTER = {
+	{ n = "Bronze", ab = 5, c = 150 },
+	{ n = "Silber", ab = 25, c = 450 },
+	{ n = "Gold", ab = 75, c = 1200, b = "b" },
+	{ n = "Rubin", ab = 200, c = 2500, b = "g" },
+	{ n = "Obsidian", ab = 450, c = 4000, b = "m" },
+	{ n = "Plasma", ab = 1000, c = 8000, b = "m" },
+} :: { { n: string, ab: number, c: number, b: string? } }
+F.MEISTER_ZOMBIE = 0.25 -- Zombies kommen in Massen: vier zählen wie ein Gegner
+-- Erreichte Stufe (0 = noch keine)
+function F.meisterStufe(zahl: number): number
+	local s = 0
+	for i, m in F.MEISTER do
+		if zahl >= m.ab then s = i end
+	end
+	return s
+end
+-- Der Weg zur nächsten Stufe; nil, wenn alle geschafft sind
+function F.meisterWeg(zahl: number): { nr: number, n: string, ab: number, fehlt: number, anteil: number }?
+	local nr = F.meisterStufe(zahl) + 1
+	local m = F.MEISTER[nr]
+	if not m then return nil end
+	return { nr = nr, n = m.n, ab = m.ab, fehlt = math.max(1, math.ceil(m.ab - zahl)), anteil = math.clamp(zahl / m.ab, 0, 1) }
+end
+function F.meisterLohn(nr: number): string
+	local m = F.MEISTER[nr]
+	return F.punkte(m.c) .. " Coins" .. (if m.b then " + " .. FD.KISTEN[m.b].n else "")
+end
+-- Welcher Lack ist zu sehen? wahl = vom Spieler gewählt (0 = Original, nil = immer der beste)
+function F.lack(zahl: number, wahl: any): number
+	local s = F.meisterStufe(zahl)
+	return if type(wahl) == "number" and wahl == wahl then math.clamp(math.floor(wahl), 0, s) else s
+end
+function F.meisterSumme(mw: { [string]: number }): number
+	local s = 0
+	for _, zahl in mw do s += F.meisterStufe(zahl) end
+	return s
+end
+F.GROSSE_KISTE = 10
 -- Kiste am Matchende: Chance auf eine Blechkiste; jedes 10. gewertete Match eine Große Kiste
 function F.matchKiste(online: boolean, sieg: boolean, matches: number, zufall: number): string?
 	local kiste: string? = nil
 	if zufall < (if online then (if sieg then 1 else 0.35) else (if sieg then 0.4 else 0.1)) then kiste = "b" end
-	if matches % 10 == 0 then kiste = "g" end
+	if matches % F.GROSSE_KISTE == 0 then kiste = "g" end
 	return kiste
 end
 
@@ -210,6 +264,12 @@ local function teil(art: string, hat: (number) -> boolean, zufall: () -> number,
 		if #topf > 0 then return topf[math.floor(zufall() * #topf) + 1] end
 	end
 	return nil
+end
+-- Pech-Schutz: Lagen in so vielen Kisten hintereinander nur Coins oder Punkte, steckt in der nächsten sicher ein Skin oder Hut –
+-- mit denselben Chancen je Seltenheit wie sonst in dieser Kiste. nil: Der Spieler hat schon alle.
+F.PECH = 3
+function F.sicherTeil(art: string, hat: (number) -> boolean, hatHut: (number) -> boolean, zufall: (() -> number)?): any
+	return teil(art, hat, zufall or function(): number return math.random() end, hatHut)
 end
 -- Inhalt einer Kiste. hat(i) sagt, ob der Spieler Skin i schon besitzt. Ergebnis: Liste aus {k="c",v}, {k="tok",v}, {k="gem",v}, {k="i",t="s",i}
 -- und – wenn hatHut angegeben ist – Hüten {k="i",t="h",i}.

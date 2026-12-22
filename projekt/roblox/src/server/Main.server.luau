@@ -531,7 +531,7 @@ end
 -- ---------- Untätige ----------
 -- Wer im Match 2 Minuten lang nichts tut (nicht laufen, umsehen, schießen, drücken), wartet in der Lobby; ein Bot übernimmt seinen Platz.
 -- Sobald er sich dort bewegt, spielt er mit seinem alten Stand weiter. Er wird nie vom Server geworfen.
-local MERKEN = { "wellen", "k", "t", "d", "hs", "bs", "punkte", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm" }
+local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm" }
 local function wartendHinstellen(sp: Player)
 	Lobby.bauen()
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
@@ -684,7 +684,7 @@ end
 local function abrechnen(k: any, sieg: boolean): any
 	return Spielstand.abrechnen(k.spieler, {
 		modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
-		r = if Z.modus == "zm" then k.wellen or 0 elseif Z.modus == "kl" then k.punkte else 0,
+		r = if Z.modus == "zm" then k.wellen or 0 elseif Z.modus == "kl" then k.punkte else 0, jeWaffe = k.jeWaffe,
 		rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
 	})
 end

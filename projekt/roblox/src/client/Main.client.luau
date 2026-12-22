@@ -260,6 +260,9 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 					if rache then Color3.fromRGB(255, 120, 90) elseif beendet then Color3.fromRGB(255, 176, 64) elseif meilenstein or e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
 		end
+	elseif art == "lack" then
+		-- Meisterschaft: Dieser Abschuss hat die nächste Stufe voll gemacht – die Waffe in der Hand bekommt sofort ihren Lack
+		if e.wi == Waffe.wi then Waffe.lackieren(e.stufe) end
 	elseif art == "vorlage" then
 		-- Man hat den Gegner angeschossen, ein anderer hat ihn erledigt
 		Gui.banner("VORLAGE – " .. tostring(e.opfer) .. " zerstört", Color3.fromRGB(127, 231, 255))

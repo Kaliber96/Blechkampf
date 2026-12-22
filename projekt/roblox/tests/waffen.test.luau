@@ -779,6 +779,81 @@ do
 	end
 	eigen = nil
 end
+-- Waffen-Lack (Meisterschaft): färbt nur um, kein Teil mehr; jede Stufe sieht anders aus; ohne Lack ist alles wie vorher
+do
+	local Lack, F = holen("shared/Lack"), holen("shared/Fortschritt")
+	local NEON = M.Enum.Material.Neon
+	local function bild(m: any): { any }
+		local l = {}
+		for _, t in m:GetDescendants() do
+			if t:IsA("BasePart") then table.insert(l, { t = t, c = t.Color, m = t.Material, r = t.Reflectance }) end
+		end
+		return l
+	end
+	local wenig, streifen, gleich, glut, zurueck, mehr = "", "", "", "", "", ""
+	for i, w in D.WAFFEN do
+		for _, einfach in { false, true } do
+			local m = Bau.waffe(i, M.Color3.fromRGB(1, 2, 3), einfach)
+			local vor = bild(m)
+			local teile0 = Lack.teile(m)
+			local farben = {}
+			for stufe = 1, #F.MEISTER do
+				Lack.faerben(teile0, stufe)
+				local anders, leuchtet, summe = 0, 0, M.Vector3.new(0, 0, 0)
+				local groesse, bunt = 0, 0
+				for _, x in vor do
+					local v = x.t.Size.X * x.t.Size.Y * x.t.Size.Z
+					if x.t.Transparency < 0.5 then groesse += v end
+					if x.t.Color ~= x.c then
+						anders += 1
+						bunt += v
+						summe += M.Vector3.new(x.t.Color.R, x.t.Color.G, x.t.Color.B) * v
+					end
+					if x.m == NEON and (x.t.Color ~= x.c or x.t.Material ~= NEON) then streifen ..= w.id .. " " end
+					if x.m ~= NEON and x.t.Material == NEON then leuchtet += 1 end
+				end
+				if bunt / groesse < 0.25 then wenig ..= w.id .. (if einfach then "°" else "") .. stufe .. ":" .. string.format("%.2f ", bunt / groesse) end
+				if (stufe >= 5) ~= (leuchtet > 0) then glut ..= w.id .. (if einfach then "°" else "") .. stufe .. " " end
+				local mittel = summe / math.max(1e-9, bunt)
+				for _, f in farben do
+					if (f - mittel).Magnitude < 0.12 then gleich ..= w.id .. stufe .. " " end
+				end
+				table.insert(farben, mittel)
+			end
+			Lack.faerben(teile0, 0)
+			for _, x in vor do
+				if x.t.Color ~= x.c or x.t.Material ~= x.m or x.t.Reflectance ~= x.r then zurueck ..= w.id .. " " end
+			end
+			if #bild(m) ~= #vor then mehr ..= w.id .. " " end
+		end
+	end
+	pruefe("Lack: Auf jeder Waffe ist jede Stufe deutlich zu sehen (mindestens ein Viertel der Waffe) und anders als die übrigen", wenig == "" and gleich == "", wenig .. " | " .. gleich)
+	pruefe("Lack: Leuchtstreifen behalten die Roboterfarbe, Rillen glühen nur bei Obsidian und Plasma, kein Teil kommt dazu", streifen == "" and glut == "" and mehr == "", streifen .. " | " .. glut)
+	pruefe("Lack: Stufe 0 stellt das Aussehen genau wieder her", zurueck == "", zurueck)
+	-- In der eigenen Hand
+	local function daten(wi: number, lack: any): any return { wi = wi, w = R.waffe(wi), ammo = 5, stufe = 1, stufen = 1, modus = "dm", lack = lack } end
+	W.setzen(daten(4, nil))
+	local m0 = W.modell
+	local function farbe(name: string): any
+		local t = W.modell:FindFirstChild(name, true)
+		return t and string.format("%.4f %.4f %.4f", t.Color.R, t.Color.G, t.Color.B)
+	end
+	local roh, arm = farbe("Lauf"), nil :: any
+	for _, t in W.modell:GetChildren() do
+		if t:IsA("BasePart") and t:GetAttribute("Haut") then arm = t end
+	end
+	local armRoh = arm and arm.Color
+	W.setzen(daten(4, 3))
+	local gold, selbes = farbe("Lauf"), W.modell == m0
+	local armGold = arm and arm.Color
+	W.setzen(daten(4, nil))
+	pruefe("Lack in der eigenen Hand: gleiche Waffe wird nur umgefärbt (nicht neu gebaut), gedämpft wie der Rest, die Arme bleiben",
+		selbes and gold ~= roh and tonumber(string.sub(gold, 1, 6)) <= 0.62 and farbe("Lauf") == roh and arm ~= nil and armGold == armRoh and W.lack == 0, tostring(roh) .. " → " .. tostring(gold) .. " → " .. tostring(farbe("Lauf")))
+	W.setzen(daten(5, 6))
+	pruefe("Lack in der eigenen Hand: neue Waffe kommt gleich mit ihrem Lack", W.lack == 6 and W.modell ~= m0)
+	W.setzen(daten(1, nil))
+end
+
 local _ = mauer
 fehlerZeigen("Waffen-Werkbank")
 if not ok then error("Waffen-Werkbank: Fehler") end
