@@ -2137,9 +2137,11 @@ function F.kistenPreis(art: any, anzahl: number): number?
 	return if anzahl == 1 then einzel else nil
 end
 -- Glücksteil: ein episches oder legendäres Teil, das der Spieler noch nicht hat (30 % legendär, wenn es beides noch gibt)
--- Tagesgeschenk (seit R-1.1): jeden Tag eine Kiste gratis. Wer Tag für Tag wiederkommt, klettert die Serie hoch –
--- am 7. Tag gibt es die Mega-Kiste, danach beginnt die Serie von vorn. Ein ausgelassener Tag setzt sie auf Tag 1.
+-- Tages-Serie (Tagesgeschenk seit R-1.1): jeden Tag eine Kiste und Coins gratis. Wer Tag für Tag wiederkommt, klettert die Serie hoch –
+-- am 7. Tag gibt es die Mega-Kiste, danach beginnt die Serie von vorn. Jeder ausgelassene Tag kostet nur eine Stufe (nicht die ganze Serie);
+-- nach einem vollen Durchgang geht es immer bei Tag 1 weiter (sonst gäbe es mit Absicht-Pausen jeden zweiten Tag eine Mega-Kiste).
 F.TAGESKISTE = { "b", "b", "g", "b", "b", "g", "m" }
+F.SERIE_COINS = { 50, 75, 100, 150, 200, 250, 400 }
 -- letzter = Tag der letzten Abholung (-1 = noch nie), serie = zuletzt abgeholter Serientag (0–7), heute = heutige Tagesnummer
 -- Ergebnis: da (heute noch nichts abgeholt), tag (1–7: heute fälliger bzw. heute schon abgeholter Serientag), art (Kiste dieses Tages)
 function F.tagesKiste(letzter: number, serie: number, heute: number): { da: boolean, tag: number, art: string }
@@ -2149,7 +2151,8 @@ function F.tagesKiste(letzter: number, serie: number, heute: number): { da: bool
 		local tag = math.max(1, serie)
 		return { da = false, tag = tag, art = F.TAGESKISTE[tag] }
 	end
-	local tag = if letzter == heute - 1 then serie % n + 1 else 1
+	local verpasst = heute - letzter - 1
+	local tag = if letzter < 0 or serie >= n then 1 else math.max(1, serie + 1 - verpasst)
 	return { da = true, tag = tag, art = F.TAGESKISTE[tag] }
 end
 
@@ -2289,6 +2292,51 @@ function F.prestigeLohn(k: number): any
 	local P = FD.PRESTIGE
 	return { g = if k >= P.max then P.juwelenMax else P.juwelen, b = P.kiste, skin = F.prestigeSkin(k) }
 end
+
+-- ---------- Einstieg und tägliche Anreize (nur in der Roblox-Fassung) ----------
+-- Erster gewerteter Sieg des Tages: so viel XP (und damit Pass-Punkte) gibt es zusätzlich
+F.ERSTER_SIEG = 0.5
+
+-- Erste Schritte: jeder genau einmal, die Reihenfolge ist nur die der Anzeige. n = Ziel, t = wie es geht, c = Coins, b = Kiste.
+-- Zusammen mit den 500 Start-Coins reichen die Belohnungen nach drei Matches für die erste Waffe (Glock, 2.500 Coins).
+F.SCHRITTE = {
+	{ id = "stimme", n = "Wähle dein erstes Match", t = "Tritt in der Halle auf ein leuchtendes Portal.", c = 50 },
+	{ id = "abschuss", n = "Zerstöre deinen ersten Gegner", t = "Zielen und schießen – Kopftreffer zählen mehr.", c = 100 },
+	{ id = "match", n = "Spiele ein Match zu Ende", t = "Am Ende gibt es XP und Coins.", c = 200 },
+	{ id = "geschenk", n = "Hol dein Tagesgeschenk ab", t = "Es wartet jeden Tag im Menü unter „Kisten“.", c = 100 },
+	{ id = "kiste", n = "Öffne eine Kiste", t = "Menü „Kisten“ – mit Glück steckt ein Skin darin.", c = 150 },
+	{ id = "aussehen", n = "Lege einen Skin oder Hut an", t = "Menü „Skins“ – den ersten gibt es schon für 150 Coins.", c = 200 },
+	{ id = "level", n = "Erreiche Level 3", t = "Abschüsse, Treffer und Spielzeit bringen XP.", c = 500 },
+	{ id = "matches", n = "Spiele 3 Matches", t = "Jede Spielart zählt.", c = 800 },
+	{ id = "waffe", n = "Kaufe deine erste Waffe", t = "Menü „Arsenal“ – die Glock gibt es ab Level 3 für 2.500 Coins.", c = 200, b = "b" },
+} :: { any }
+-- Ist der Schritt laut Spielstand schon geschafft? level = Gesamtlevel
+function F.schrittGeschafft(id: string, p: any, level: number): boolean
+	local st = p.st
+	if id == "stimme" or id == "match" then return st.matches >= 1 end
+	if id == "abschuss" then return st.kills >= 1 end
+	if id == "geschenk" then return p.gt.d >= 0 end
+	if id == "kiste" then return (st.kisten or 0) >= 1 or p.kg > 0 end
+	if id == "aussehen" then return p.skin ~= 0 or p.hut ~= 0 end
+	if id == "level" then return level >= 3 end
+	if id == "matches" then return st.matches >= 3 end
+	if id == "waffe" then
+		local n = 0
+		for _ in p.wf do n += 1 end
+		return n >= 2
+	end
+	return false
+end
+
+-- Kurz-Aufgaben: ab dem 4. Match läuft immer genau eine, geschafft in ein bis zwei Matches; danach kommt die nächste, bis zu KURZ_MAX am Tag
+F.KURZ_AB, F.KURZ_MAX, F.KURZ_PUNKTE = 3, 6, 150
+F.KURZ = {
+	{ k = "kills", v = 8, n = "Zerstöre 8 Gegner", c = 80 },
+	{ k = "dmg", v = 1500, n = "Mache 1.500 Schaden", c = 80 },
+	{ k = "matches", v = 2, n = "Spiele 2 Matches", c = 80 },
+	{ k = "hs", v = 2, n = "Lande 2 Kopfschüsse", c = 100 },
+	{ k = "kills", v = 15, n = "Zerstöre 15 Gegner", c = 120 },
+} :: { any }
 
 return F
 ]]></string>
@@ -2955,7 +3003,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 617 Einträge aus Blechduell.html (I18N_EN), 292 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 617 Einträge aus Blechduell.html (I18N_EN), 346 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -2993,6 +3041,7 @@ M.EN = {
 	[" führt: "] = " leads: ",
 	[" führt: Stufe "] = " leads: tier ",
 	[" für "] = " for ",
+	[" für heute"] = " for today",
 	[" gehört dir schon."] = " is already yours.",
 	[" gekauft und ausgerüstet."] = " bought and equipped.",
 	[" gekauft."] = " bought.",
@@ -3043,8 +3092,8 @@ M.EN = {
 	[", Flugzeit "] = ", flight time ",
 	[", Große +"] = ", Big +",
 	[", Skin „"] = ", skin “",
+	[", dazu Coins. Ein verpasster Tag kostet nur eine Stufe."] = ", plus coins. A missed day costs only one step.",
 	[". Das nächste Prestige gibt es auf Level "] = ". The next prestige is available at level ",
-	[". Ein Tag Pause, und die Serie beginnt von vorn."] = ". Miss a day and the streak starts over.",
 	["1 Stimme"] = "1 vote",
 	["10 % weniger Schaden"] = "10 % less damage",
 	["10 Plätze, ein legendäres Teil und Juwelen sicher"] = "10 slots, one legendary item and gems guaranteed",
@@ -3065,6 +3114,7 @@ M.EN = {
 	["8 % Chance, einem Treffer auszuweichen"] = "8 % chance to dodge a hit",
 	["8 Schrotkugeln in enger Garbe. Aus nächster Nähe verheerend, mit jedem Meter schwächer."] = "8 pellets in a tight spread. Devastating at point-blank range, weaker with every metre.",
 	[": Skin „"] = ": skin “",
+	["ABSCHÜSSE"] = "KILLS",
 	["AN"] = "ON",
 	["ARSENAL"] = "ARMORY",
 	["AUFGABEN"] = "QUESTS",
@@ -3073,14 +3123,20 @@ M.EN = {
 	["Abpraller"] = "Ricochet",
 	["Abschuss"] = "kill",
 	["Abschüsse"] = "Kills",
+	["Abschüsse deiner Mitspieler"] = "Kills of the players here",
 	["Abschüsse in Folge, ohne selbst zu sterben"] = "kills in a row without dying",
+	["Abschüsse seit Montag"] = "Kills since Monday",
 	["Abschüsse ×"] = "Kills ×",
+	["Abschüsse, Treffer und Spielzeit bringen XP."] = "Kills, hits and play time give XP.",
 	["Abstand"] = "Gap",
 	["Adrenalin"] = "Adrenaline",
 	["Aktualisieren"] = "Refresh",
 	["Alle Sammler-Belohnungen sind schon abgeholt."] = "All collector rewards have already been claimed.",
+	["Alle ersten Schritte geschafft!"] = "All first steps complete!",
 	["Alle mit dem Blaster. Wer als Letzter steht, gewinnt die Runde. Nach jeder Runde wählt jeder eine Fähigkeit. 5 Rundensiege gewinnen."] = "Everyone with the Blaster. Last one standing wins the round. After each round everyone picks an ability. 5 round wins take the match.",
 	["Alles abholen"] = "Claim all",
+	["Als Nächstes: "] = "Up next: ",
+	["Am Ende gibt es XP und Coins."] = "You get XP and coins at the end.",
 	["Amethystmantel"] = "Amethyst Mantle",
 	["An"] = "On",
 	["Angebote"] = "Offers",
@@ -3144,6 +3200,8 @@ M.EN = {
 	["Code eingeben"] = "Enter code",
 	["Containerhafen"] = "Container Port",
 	["Cowboyhut"] = "Cowboy Hat",
+	["DIESE WOCHE"] = "THIS WEEK",
+	["DIESER SERVER"] = "THIS SERVER",
 	["DREIFACH!"] = "TRIPLE!",
 	["DU"] = "YOU",
 	["DUCKEN"] = "CROUCH",
@@ -3159,9 +3217,13 @@ M.EN = {
 	["Das Tagesgeschenk hast du heute schon abgeholt."] = "You already claimed today's gift.",
 	["Dasselbe mit Coins bezahlen"] = "Pay the same with coins",
 	["Dasselbe mit Juwelen bezahlen"] = "Pay the same with gems",
+	["Dein Spielstand ist wieder da – ab jetzt wird gespeichert."] = "Your save data is back – progress is being saved from now on.",
+	["Dein Spielstand ist wieder da – deine Matches von eben sind eingetragen."] = "Your save data is back – your recent matches have been added.",
 	["Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert."] = "Your save could not be loaded – progress will not be saved this session.",
+	["Dein Spielstand lädt gerade nicht. Spiel ruhig los – deine Matches werden nachgetragen, sobald es klappt."] = "Your save data is not loading right now. Go ahead and play – your matches will be added as soon as it works.",
 	["Dein Spielstand läuft inzwischen auf einem anderen Server – hier wird nichts mehr gespeichert."] = "Your save is now active on another server – nothing is saved here any more.",
 	["Dein Tagesgeschenk wartet: "] = "Your daily gift is waiting: ",
+	["Dein Tagesgeschenk wartet: Menü öffnen und abholen"] = "Your daily gift is waiting: open the menu and claim it",
 	["Dein treuer Startblaster. Solide, aber nichts Besonderes."] = "Your trusty starter blaster. Solid, but nothing special.",
 	["Deine Basis"] = "Your base",
 	["Deine Coins reichen für: "] = "Your coins are enough for: ",
@@ -3196,6 +3258,7 @@ M.EN = {
 	["E: Heilen – "] = "E: Heal – ",
 	["EMP trifft: Abwehr lahmgelegt"] = "EMP hit: defences disabled",
 	["EPISCH"] = "EPIC",
+	["Effekte: "] = "Effects: ",
 	["Eigene"] = "Own",
 	["Ein Treffer reicht – für alle. Jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). Wer zuerst 25 hat, gewinnt."] = "One hit is enough – for everyone. Every life with a random weapon. Take down the leader to collect the bounty (+2). First to 25 wins.",
 	["Ein Treffer, fast ein Kill. Riesige Reichweite, aber langsam. Punktgenau nur beim Zielen."] = "One hit, almost a kill. Huge range, but slow. Pinpoint only when aiming.",
@@ -3206,6 +3269,7 @@ M.EN = {
 	["Einlösen"] = "Redeem",
 	["Einmal pro Leben stehst du mit 40 % Leben wieder auf"] = "Once per life you get back up with 40 % health",
 	["Einsatzzeit"] = "Time played",
+	["Einsteiger-Bonus"] = "Beginner bonus",
 	["Eis"] = "Ice",
 	["Eiscreme"] = "Ice Cream",
 	["Endspurt"] = "final rush",
@@ -3223,10 +3287,15 @@ M.EN = {
 	["Erledige einen Gegner"] = "Take out an enemy",
 	["Erreiche Gesamtlevel"] = "Reach total level",
 	["Erreiche Level 22"] = "Reach level 22",
+	["Erreiche Level 3"] = "Reach level 3",
 	["Erst bauen, dann ausbauen"] = "Build it first, then upgrade it",
 	["Erster Sieg"] = "First Win",
+	["Erster Sieg des Tages"] = "First win of the day",
+	["Erster Sieg heute: +50 % XP"] = "First win today: +50 % XP",
+	["Erster Sieg heute: geschafft ✓"] = "First win today: done ✓",
 	["Erstes Blech"] = "First Tin",
 	["Erweitertes Magazin"] = "Extended mag",
+	["Es wartet jeden Tag im Menü unter „Kisten“."] = "It waits every day in the menu under “Crates”.",
 	["Ewige Legende"] = "Eternal Legend",
 	["Ewiger Eisenkaiser"] = "Eternal Iron Emperor",
 	["FEUER"] = "FIRE",
@@ -3249,6 +3318,7 @@ M.EN = {
 	["Fähigkeit"] = "Ability",
 	["Fünferpack: "] = "Pack of five: ",
 	["Für diese Saison freigeschaltet"] = "Unlocked for this season",
+	["Für heute ist alles geschafft – morgen gibt es neue Ziele."] = "All done for today – new goals tomorrow.",
 	["GEWÖHNLICH"] = "COMMON",
 	["GROSS"] = "BIG",
 	["Galaxie"] = "Galaxy",
@@ -3324,6 +3394,7 @@ M.EN = {
 	["Hoch"] = "High",
 	["Hochdrucklauf"] = "High-Pressure Barrel",
 	["Hochspannung"] = "High Voltage",
+	["Hol dein Tagesgeschenk ab"] = "Claim your daily gift",
 	["Holo-Glitzer"] = "Holo Glitter",
 	["Holo-Visier"] = "Holo sight",
 	["Holzkiste"] = "Wooden Crate",
@@ -3341,6 +3412,7 @@ M.EN = {
 	["Irokese"] = "Mohawk",
 	["Ja"] = "Yes",
 	["Jagdgewehr"] = "Hunting Rifle",
+	["Jede Spielart zählt."] = "Every mode counts.",
 	["Jede geöffnete Kiste füllt die Leiste (Blechkiste +"] = "Every box you open fills the bar (Tin Box +",
 	["Jeden Tag eine Kiste gratis – an Tag "] = "A free box every day – on day ",
 	["Jeder 6. Schuss ist eine Riesenkugel mit dreifachem Schaden"] = "Every 6th shot is a giant bullet with triple damage",
@@ -3358,6 +3430,7 @@ M.EN = {
 	["Kampfpanzer"] = "Battle armor",
 	["Kanonenkugel"] = "Cannonball",
 	["Katzenohren"] = "Cat Ears",
+	["Kaufe deine erste Waffe"] = "Buy your first weapon",
 	["Kaufen"] = "Buy",
 	["Kein Alarm beim Gegner, Abwehr sieht sie spät"] = "No alarm for the enemy, defenses spot it late",
 	["Kein Bauplatz frei"] = "No building site free",
@@ -3409,10 +3482,13 @@ M.EN = {
 	["Kugeln prallen 2× öfter von Wänden ab"] = "Bullets bounce off walls 2× more",
 	["Kugeln zerplatzen beim Aufprall in Splitter"] = "Bullets burst into shards on impact",
 	["Kupfer"] = "Copper",
+	["Kurz-Aufgabe "] = "Quick task ",
 	["Kätzchen"] = "Kitten",
 	["LADEN"] = "RELOAD",
 	["LEGENDÄR"] = "LEGENDARY",
+	["LEVEL"] = "LEVEL",
 	["LOBBY"] = "LOBBY",
+	["Lande 2 Kopfschüsse"] = "Land 2 headshots",
 	["Landet in der Basis: 3 Kampfroboter greifen an"] = "Lands in the base: 3 battle bots attack",
 	["Langer Lauf"] = "Long barrel",
 	["Laser"] = "Laser",
@@ -3425,6 +3501,7 @@ M.EN = {
 	["Leer – LADEN tippen"] = "Empty – tap RELOAD",
 	["Leer – R zum Nachladen"] = "Empty – R to reload",
 	["Leertaste"] = "Space",
+	["Lege einen Skin oder Hut an"] = "Put on a skin or hat",
 	["Legendär"] = "Legendary",
 	["Legt Türme, Abwehr und Schild 12 s lahm"] = "Knocks out defenses and shield for 12 s",
 	["Legt alle 7 s eine Mine, die bei Gegnern hochgeht"] = "Drops a mine every 7 s that blows up on enemies",
@@ -3442,6 +3519,7 @@ M.EN = {
 	["Links"] = "Left",
 	["Lobby"] = "Lobby",
 	["MENÜ"] = "MENU",
+	["Mache 1.500 Schaden"] = "Deal 1,500 damage",
 	["Mache 6.000 Schaden"] = "Deal 6,000 damage",
 	["Mache 80.000 Schaden"] = "Deal 80,000 damage",
 	["Magazin"] = "Magazine",
@@ -3461,6 +3539,9 @@ M.EN = {
 	["Mega-Kiste"] = "Mega Box",
 	["Mehr geht nicht"] = "That is the maximum",
 	["Menü"] = "Menu",
+	["Menü „Arsenal“ – die Glock gibt es ab Level 3 für 2.500 Coins."] = "Menu “Arsenal” – the Glock is available from level 3 for 2,500 coins.",
+	["Menü „Kisten“ – mit Glück steckt ein Skin darin."] = "Menu “Crates” – with luck there is a skin inside.",
+	["Menü „Skins“ – den ersten gibt es schon für 150 Coins."] = "Menu “Skins” – the first one costs only 150 coins.",
 	["Min"] = "min",
 	["Minenleger"] = "Mine Layer",
 	["Mini-Rakete"] = "Mini Rocket",
@@ -3472,6 +3553,9 @@ M.EN = {
 	["Mondbasis"] = "Moon Base",
 	["Morgen gibt es einen neuen."] = "New one tomorrow.",
 	["Morgen gratis: "] = "Free tomorrow: ",
+	["Morgen wieder"] = "Back tomorrow",
+	["Musik in Lobby und Match. Jeder Tipp stellt sie leiser, nach „Aus“ geht es wieder oben los."] = "Music in the lobby and in matches. Each tap turns it down; after “Off” it starts again at the top.",
+	["Musik: "] = "Music: ",
 	["Münz-Sack"] = "Coin Sack",
 	["Münzen"] = "Coins",
 	["NOCH 1 MINUTE"] = "1 MINUTE LEFT",
@@ -3501,6 +3585,7 @@ M.EN = {
 	["Nächste"] = "Next",
 	["Nächstes Geschenk in "] = "Next gift in ",
 	["Nächstes Match in "] = "Next match in ",
+	["Nächstes Ziel: "] = "Next goal: ",
 	["Ohne"] = "None",
 	["Ohne Hut"] = "No hat",
 	["Ozean"] = "Ocean",
@@ -3613,6 +3698,7 @@ M.EN = {
 	["Schockkugeln"] = "Shock Bullets",
 	["Schokolade"] = "Chocolate",
 	["Schraubenschläger"] = "Screw Slugger",
+	["Schritt geschafft: "] = "Step complete: ",
 	["Schrotflinte"] = "Shotgun",
 	["Schrott"] = "scrap",
 	["Schrottkönig"] = "Scrap King",
@@ -3625,6 +3711,7 @@ M.EN = {
 	["Schwer"] = "Hard",
 	["Schwere Weste"] = "Heavy vest",
 	["Schwerer Sprengkopf"] = "Heavy warhead",
+	["Schüsse, Schritte, Knöpfe und Umgebung."] = "Shots, footsteps, buttons and surroundings.",
 	["Selbstreparatur"] = "Self-Repair",
 	["Selten"] = "Rare",
 	["Seriensieger"] = "Serial Winner",
@@ -3647,6 +3734,7 @@ M.EN = {
 	["Spiele"] = "Play",
 	["Spiele 10 Matches"] = "Play 10 matches",
 	["Spiele 15 Matches"] = "Play 15 matches",
+	["Spiele 2 Matches"] = "Play 2 matches",
 	["Spiele 3 Matches"] = "Play 3 matches",
 	["Spiele 4 Matches Gun Game"] = "Play 4 Gun Game matches",
 	["Spiele 5 Matches"] = "Play 5 matches",
@@ -3661,10 +3749,12 @@ M.EN = {
 	["Spiele ein Match Gun Game"] = "Play a Gun Game match",
 	["Spiele ein Match Klassik"] = "Play a Classic match",
 	["Spiele ein Match online mit echten Mitspielern"] = "Play an online match with real players",
+	["Spiele ein Match zu Ende"] = "Finish a match",
 	["Spiele ein Team-Deathmatch"] = "Play a Team Deathmatch",
 	["Spiele eine Partie Zombies"] = "Play a game of Zombies",
 	["Spielen"] = "Play",
 	["Spieler"] = "Players",
+	["Spielstand lädt noch nicht – deine Matches werden später nachgetragen"] = "Save data not loading yet – your matches will be added later",
 	["Spielzeit"] = "Match time",
 	["Splitter"] = "Shrapnel",
 	["Sprache"] = "Language",
@@ -3698,6 +3788,7 @@ M.EN = {
 	["Säurekugeln"] = "Acid Bullets",
 	["Tag"] = "day",
 	["Tage"] = "days",
+	["Tages-Serie – Tag "] = "Daily streak – day ",
 	["Tagesaufgabe"] = "Daily quest",
 	["Tagesaufgaben"] = "Daily quests",
 	["Tagesaufgaben – neue um 0 Uhr (Weltzeit)"] = "Daily quests – new ones at 0:00 (UTC)",
@@ -3727,6 +3818,7 @@ M.EN = {
 	["Tritt auf ein Portal oder öffne ein Gerät"] = "Step on a portal or use a terminal",
 	["Tritt auf ein Portal und stimm ab"] = "Step on a portal and vote",
 	["Tritt auf ein Portal – das Match startet kurz nach der ersten Stimme"] = "Step on a portal – the match starts shortly after the first vote",
+	["Tritt in der Halle auf ein leuchtendes Portal."] = "Step onto a glowing portal in the hall.",
 	["Trommelmagazin"] = "Drum mag",
 	["Turbo-Toaster"] = "Turbo Toaster",
 	["Turbobeine"] = "Turbo Legs",
@@ -3779,6 +3871,7 @@ M.EN = {
 	["Wochenaufgaben – neue am Montag"] = "Weekly quests – new ones on Monday",
 	["Wolken"] = "Clouds",
 	["WÄHLE EINE FÄHIGKEIT  ·  noch "] = "CHOOSE AN ABILITY  ·  ",
+	["Wähle dein erstes Match"] = "Choose your first match",
 	["Wüstenfort"] = "Desert Fort",
 	["Y: Heilen – "] = "Y: Heal – ",
 	["ZERSTÖRT"] = "DESTROYED",
@@ -3787,9 +3880,13 @@ M.EN = {
 	["ZIELEN"] = "AIM",
 	["Zahnradkrieger"] = "Gear Warrior",
 	["Zauberhut"] = "Wizard Hat",
+	["Zerstöre 15 Gegner"] = "Destroy 15 enemies",
+	["Zerstöre 8 Gegner"] = "Destroy 8 enemies",
+	["Zerstöre deinen ersten Gegner"] = "Destroy your first enemy",
 	["Ziel"] = "Goal",
 	["Ziel:"] = "Goal:",
 	["Zielen"] = "Aim",
+	["Zielen und schießen – Kopftreffer zählen mehr."] = "Aim and shoot – headshots count for more.",
 	["Zielfernrohr"] = "Scope",
 	["Zielsuchkopf"] = "Homing Head",
 	["Zombie-Abschüsse"] = "Zombie kills",
@@ -3817,8 +3914,10 @@ M.EN = {
 	["abgefangen"] = "intercepted",
 	["aktiv"] = "active",
 	["am"] = "on",
+	["am weitesten gekommen"] = "furthest progress",
 	["ausgewählt"] = "selected",
 	["bereit"] = "ready",
+	["die besten Spieler aller Zeiten"] = "the best players of all time",
 	["erreicht"] = "reached",
 	["erreicht!"] = "reached!",
 	["ersetzt"] = "replaces",
@@ -3849,6 +3948,7 @@ M.EN = {
 	["weitere"] = "more",
 	["Ändern"] = "Change",
 	["Änderungen gelten ab deinem nächsten Leben."] = "Changes apply from your next life.",
+	["Öffne eine Kiste"] = "Open a crate",
 	["Öffnen"] = "Open",
 	["×2 WERT"] = "×2 VALUE",
 	["Überlebte Runden ×"] = "Rounds survived ×",
@@ -4034,6 +4134,294 @@ return S
         <string name="Name">Server</string>
       </Properties>
       <Item class="ModuleScript" referent="22">
+        <Properties>
+          <string name="Name">Bestenliste</string>
+          <string name="Source"><![CDATA[--!strict
+-- Bestenliste in der Lobby (seit R-1.2): zwei Tafeln mit je zwei Listen – diese Woche, Abschüsse insgesamt, höchstes Level, dieser Server.
+-- Die Werte liegen in sortierten Speichern (OrderedDataStore). Sparsam: Der Server schreibt nur geänderte Werte, liest alle 150 s die besten 10
+-- und merkt sich Namen. Ohne Speicher (Roblox Studio ohne API-Zugriff) zeigen alle Listen die Spieler dieses Servers.
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local R = require(RS.Shared.Regeln)
+local F = require(RS.Shared.Fortschritt)
+local Spielstand: any = require(script.Parent.Spielstand)
+
+local B = {}
+B.TAKT = 150 -- Sekunden zwischen zwei Runden
+B.ANZAHL = 10
+
+type Zeile = { id: number, wert: number }
+local LISTEN: { { id: string, titel: string, unter: string } } = {
+	{ id = "woche", titel = "DIESE WOCHE", unter = "Abschüsse seit Montag" },
+	{ id = "kills", titel = "ABSCHÜSSE", unter = "die besten Spieler aller Zeiten" },
+	{ id = "level", titel = "LEVEL", unter = "am weitesten gekommen" },
+	{ id = "server", titel = "DIESER SERVER", unter = "Abschüsse deiner Mitspieler" },
+}
+local GOLD, SILBER, BRONZE = "#ffd24a", "#d5deee", "#e8a06a"
+
+local gelesen: { [string]: { Zeile } } = {} -- zuletzt gelesene Listen
+local geschrieben: { [string]: number } = {} -- Speicher + Spieler → zuletzt geschriebener Wert
+local namen: { [number]: string } = {}
+local felder: { [string]: { platz: TextLabel, name: TextLabel, wert: TextLabel } } = {}
+local ohneSpeicher = false
+B.anfragen = 0 -- so viele Anfragen gingen an den Speicher (für die Prüfungen)
+
+local function woche(): number
+	return F.wocheNr(R.tagNr(os.time()))
+end
+local function lagerName(id: string): string
+	return "Blechduell_Best_" .. id .. (if id == "woche" then woche() else "") .. "_v1"
+end
+
+-- Level samt XP als eine ganze Zahl (so sortiert der Speicher richtig, auch bei gleichem Level) und zurück
+local JE_PRESTIGE = R.xpMax() + 1
+function B.levelWert(pr: number, xp: number): number
+	return pr * JE_PRESTIGE + xp
+end
+function B.levelText(wert: number): string
+	local pr = math.floor(wert / JE_PRESTIGE)
+	local l = (R.level(wert % JE_PRESTIGE))
+	return if pr > 0 then "P" .. pr .. " · " .. l else tostring(l)
+end
+
+local function werte(p: any): { [string]: number }
+	return { woche = if p.wk.w == woche() then p.wk.k else 0, kills = p.st.kills, server = p.st.kills, level = B.levelWert(p.pr, p.xp) }
+end
+
+local function frei(art: string): boolean
+	local ok, n = pcall(function()
+		return DataStoreService:GetRequestBudgetForRequestType((Enum.DataStoreRequestType :: any)[art])
+	end)
+	return not ok or type(n) ~= "number" or n > 0
+end
+
+local function anfrage<T>(id: string, f: (OrderedDataStore) -> T): T?
+	if ohneSpeicher then return nil end
+	B.anfragen += 1
+	local ok, erg = pcall(function()
+		return f(DataStoreService:GetOrderedDataStore(lagerName(id)))
+	end)
+	if ok then return erg end
+	local meldung = string.lower(tostring(erg))
+	if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) or string.find(meldung, "publish", 1, true) then
+		ohneSpeicher = true -- in Studio ohne API-Zugriff oder in einem nie veröffentlichten Spiel hilft Wiederholen nicht
+	else
+		warn("[Blechduell] Bestenliste:", erg)
+	end
+	return nil
+end
+
+-- Werte eines Spielers eintragen, soweit sie sich geändert haben. Wer seinen Stand nicht laden konnte, wird nicht eingetragen.
+function B.schreiben(sp: Player, p: any)
+	if ohneSpeicher or not Spielstand.gespeichert(sp) then return end
+	local w = werte(p)
+	for _, id in { "woche", "kills", "level" } do
+		local schluessel = lagerName(id) .. "/" .. sp.UserId
+		local v = math.floor(w[id])
+		if v > 0 and geschrieben[schluessel] ~= v and frei("SetIncrementSortedAsync") then
+			if anfrage(id, function(l: OrderedDataStore): boolean
+				l:SetAsync(tostring(sp.UserId), v)
+				return true
+			end) then
+				geschrieben[schluessel] = v
+			end
+		end
+	end
+end
+
+local function lesen(id: string)
+	if ohneSpeicher or not frei("GetSortedAsync") then return end
+	local seite: any = anfrage(id, function(l: OrderedDataStore): any
+		return l:GetSortedAsync(false, B.ANZAHL):GetCurrentPage()
+	end)
+	if type(seite) ~= "table" then return end
+	local liste: { Zeile } = {}
+	for _, x in seite do
+		local nr, v = tonumber(x.key), tonumber(x.value)
+		if nr and v then table.insert(liste, { id = nr, wert = v }) end
+	end
+	gelesen[id] = liste
+end
+
+-- Die besten 10 einer Liste: was der Speicher zuletzt sagte, dazu die Spieler dieses Servers mit ihren frischen Werten
+function B.liste(id: string): { Zeile }
+	local je: { [number]: number } = {}
+	if id ~= "server" then
+		for _, z in gelesen[id] or {} do je[z.id] = z.wert end
+	end
+	for _, sp in Players:GetPlayers() do
+		local p = Spielstand.von(sp)
+		if p and (ohneSpeicher or id == "server" or Spielstand.gespeichert(sp)) then
+			je[sp.UserId] = werte(p)[id]
+			namen[sp.UserId] = sp.Name
+		end
+	end
+	local l: { Zeile } = {}
+	for nr, v in je do
+		if v > 0 then table.insert(l, { id = nr, wert = v }) end
+	end
+	table.sort(l, function(a: Zeile, b: Zeile) return if a.wert ~= b.wert then a.wert > b.wert else a.id < b.id end)
+	for i = #l, B.ANZAHL + 1, -1 do l[i] = nil end
+	return l
+end
+
+local function punkte(n: number): string
+	local s, k = tostring(math.floor(n)), 1
+	while k > 0 do s, k = string.gsub(s, "^(%d+)(%d%d%d)", "%1.%2") end
+	return s
+end
+
+function B.zeigen()
+	for _, L in LISTEN do
+		local f = felder[L.id]
+		if f then
+			local a: { string }, b: { string }, c: { string } = {}, {}, {}
+			for i, z in B.liste(L.id) do
+				local name = namen[z.id] or "…"
+				if #name > 16 then name = string.sub(name, 1, 15) .. "…" end
+				local farbe = if i == 1 then GOLD elseif i == 2 then SILBER elseif i == 3 then BRONZE else nil
+				local function text(t: string): string
+					return if farbe then '<font color="' .. farbe .. '">' .. t .. "</font>" else t
+				end
+				a[i] = text(tostring(i))
+				b[i] = text(name)
+				c[i] = text(if L.id == "level" then B.levelText(z.wert) else punkte(z.wert))
+			end
+			f.platz.Text = table.concat(a, "\n")
+			f.name.Text = if #b > 0 then table.concat(b, "\n") else "–"
+			f.wert.Text = table.concat(c, "\n")
+		end
+	end
+end
+
+-- Namen der fremden Spieler holen (jeden nur einmal; was misslingt, kommt in der nächsten Runde wieder dran)
+local function namenHolen()
+	for _, L in LISTEN do
+		for _, z in B.liste(L.id) do
+			if not namen[z.id] then
+				local ok, n = pcall(function() return Players:GetNameFromUserIdAsync(z.id) end)
+				if ok and type(n) == "string" then namen[z.id] = n end
+			end
+		end
+	end
+end
+
+local laeuft = false
+function B.runde()
+	if laeuft or #Players:GetPlayers() == 0 then return end
+	laeuft = true
+	local ok, f = pcall(function()
+		for _, sp in Players:GetPlayers() do
+			local p = Spielstand.von(sp)
+			if p then B.schreiben(sp, p) end
+		end
+		for _, id in { "woche", "kills", "level" } do lesen(id) end
+		namenHolen()
+		B.zeigen()
+	end)
+	laeuft = false
+	if not ok then warn("[Blechduell] Bestenliste:", f) end
+end
+
+function B.start()
+	Spielstand.nachGehen = B.schreiben
+	task.spawn(function()
+		task.wait(8) -- erst sollen die ersten Spielstände geladen sein
+		local w = woche()
+		while true do
+			if w ~= woche() then -- neue Woche: die alte Liste gilt nicht mehr
+				w = woche()
+				gelesen.woche = {}
+			end
+			B.runde()
+			task.wait(B.TAKT)
+		end
+	end)
+end
+
+-- ---------- Tafeln ----------
+local STAHL2 = Color3.fromRGB(30, 35, 48)
+local function teil(o: Instance, name: string, size: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = farbe
+	p.Material = mat
+	p.Parent = o
+	return p
+end
+local function schrift(eltern: Instance, x: number, breite: number, y: number, hoehe: number, groesse: number, farbe: Color3, seite: Enum.TextXAlignment): TextLabel
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Position = UDim2.fromScale(x, y)
+	t.Size = UDim2.fromScale(breite, hoehe)
+	t.Text = ""
+	t.TextSize = groesse
+	t.Font = Enum.Font.GothamBold
+	t.TextColor3 = farbe
+	t.TextXAlignment = seite
+	t.TextYAlignment = Enum.TextYAlignment.Top
+	t.Parent = eltern
+	return t
+end
+
+-- Zwei Tafeln an der Ost- und Westwand der Halle; sie gehören zur Lobby und verschwinden mit ihr
+function B.bauen(eltern: Instance, mitte: Vector3)
+	felder = {}
+	for nr = 1, 2 do
+		local vx = if nr == 1 then 1 else -1
+		local ort = mitte + Vector3.new(vx * 74, 20.5, 0)
+		local cf = CFrame.lookAt(ort, Vector3.new(mitte.X, ort.Y, mitte.Z)) -- −Z zeigt zur Mitte
+		local farbe = if nr == 1 then Color3.fromRGB(255, 194, 58) else Color3.fromRGB(61, 252, 255)
+		teil(eltern, "BestenRahmen", Vector3.new(35.4, 18.4, 1.2), cf, STAHL2, Enum.Material.Metal)
+		teil(eltern, "BestenKante", Vector3.new(34.6, 17.6, 0.2), cf * CFrame.new(0, 0, -0.65), farbe, Enum.Material.Neon)
+		local bild = teil(eltern, "BestenTafel", Vector3.new(34, 17, 0.3), cf * CFrame.new(0, 0, -0.8), Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
+		for _, x in { -15, 15 } do
+			teil(eltern, "BestenPfosten", Vector3.new(1.4, 12, 1.4), cf * CFrame.new(x, -14.6, 0), STAHL2, Enum.Material.Metal)
+		end
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Front
+		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		sg.PixelsPerStud = 40
+		sg.LightInfluence = 0
+		sg.Brightness = 1.4
+		sg.Parent = bild
+		for halb = 0, 1 do
+			local L = LISTEN[(nr - 1) * 2 + halb + 1]
+			local x = 0.02 + halb * 0.5
+			local titel = schrift(sg, x, 0.46, 0.03, 0.1, 58, farbe, Enum.TextXAlignment.Center)
+			titel.Font = Enum.Font.GothamBlack
+			titel.Text = L.titel
+			schrift(sg, x, 0.46, 0.125, 0.05, 26, Color3.fromRGB(160, 172, 198), Enum.TextXAlignment.Center).Text = L.unter
+			local weiss = Color3.fromRGB(235, 240, 250)
+			local f = {
+				platz = schrift(sg, x, 0.05, 0.2, 0.78, 38, weiss, Enum.TextXAlignment.Right),
+				name = schrift(sg, x + 0.065, 0.28, 0.2, 0.78, 38, weiss, Enum.TextXAlignment.Left),
+				wert = schrift(sg, x + 0.345, 0.115, 0.2, 0.78, 38, weiss, Enum.TextXAlignment.Right),
+			}
+			for _, t in { f.platz, f.name, f.wert } do
+				t.RichText = true
+				t.LineHeight = 1.12
+				t:SetAttribute("Fest", true) -- Namen und Zahlen werden nie übersetzt
+			end
+			felder[L.id] = f
+		end
+	end
+	B.zeigen()
+end
+
+return B
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">Kampf</string>
           <string name="Source"><![CDATA[--!strict
@@ -4256,6 +4644,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	end
 	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8 })
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
+	if k.zombie then figur:SetAttribute("Zombie", true) end -- Ton.luau: Zombies stöhnen und schlurfen
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
 	vonFigur[figur] = k
@@ -5259,7 +5648,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">Karten</string>
           <string name="Source"><![CDATA[-- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
@@ -6057,7 +6446,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Kulisse</string>
           <string name="Source"><![CDATA[-- Kulisse (seit R-1.0): größere Karten, mehr Deckung, Bodenzeichen, Rohre und Lampen an den Mauern und eine Landschaft hinter der Mauer.
@@ -6960,7 +7349,7 @@ return Ku
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Lobby</string>
           <string name="Source"><![CDATA[-- Lobby (seit R-1.1): Eine Halle, in der man zwischen den Matches steht, herumläuft, Abstimmungs-Portale betritt und an Geräten
@@ -6969,6 +7358,7 @@ return Ku
 -- Entworfen und in Blender angesehen (Nachbildung der Teile), nicht in Roblox Studio.
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
+local Bestenliste = require(script.Parent.Bestenliste)
 
 local L = {}
 
@@ -7450,6 +7840,7 @@ function L.bauen()
 	for i, g in { -48, 0, 48 } do portal(o, i, g) end
 	for i, g in { 112, 138, 164, 196, 222, 248 } do geraet(o, i, g) end
 	anzeigeBauen(o)
+	Bestenliste.bauen(o, L.MITTE)
 	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Stadt, Einrichtung und Statuen (reine Zierde, der größte
 	-- Teil der Lobby) kommen in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
 	local lager = Instance.new("Model")
@@ -7601,7 +7992,7 @@ return L
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="26">
+      <Item class="Script" referent="27">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -7621,9 +8012,10 @@ local Spielstand = require(script.Parent.Spielstand)
 local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
 local Lobby = require(script.Parent.Lobby)
+local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-1.1 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-1.2 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -7764,6 +8156,7 @@ local function lobbyAnzeigen()
 	for _, i in Z.stimmen do
 		if zaehl[i] then zaehl[i] += 1 end
 	end
+	for sp in Z.stimmen do Spielstand.ereignis(sp, "stimme") end -- erster Schritt für neue Spieler
 	Lobby.anzeigen(Z.wahl, zaehl, math.max(0, math.ceil(Z.bis - os.clock())), Z.wartet)
 end
 local function lobbyStart()
@@ -8101,6 +8494,22 @@ local function matchStart(wahl: any)
 	senden()
 end
 
+-- Was ein Spieler in diesem Match geleistet hat, gutschreiben
+local function abrechnen(k: any, sieg: boolean): any
+	return Spielstand.abrechnen(k.spieler, {
+		modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
+		r = if Z.modus == "zm" then math.max(0, Z.runde - 1) elseif Z.modus == "kl" then k.punkte else 0,
+		rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
+	})
+end
+-- Wer mitten im Match geht (oder der Server schließt), bekommt das Erspielte noch – ohne Sieg, genau einmal
+Spielstand.vorGehen = function(sp: Player)
+	local k = Kampf.von(sp)
+	if not k or Z.phase ~= "spiel" or k.abgerechnet then return end
+	k.abgerechnet = true
+	abrechnen(k, false)
+end
+
 local function matchEnde()
 	Kampf.laeuft = false
 	Kampf.minenWeg()
@@ -8127,12 +8536,7 @@ local function matchEnde()
 		local p = Spielstand.von(sp)
 		if p then
 			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
-			local runden = math.max(0, Z.runde - 1)
-			local abrOk, erg = pcall(Spielstand.abrechnen, sp, {
-				modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
-				r = if Z.modus == "zm" then runden elseif Z.modus == "kl" then k.punkte else 0,
-				rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
-			})
+			local abrOk, erg = pcall(abrechnen, k, sieg)
 			if not abrOk then
 				warn("[Blechduell] Abrechnung fehlgeschlagen:", erg)
 				erg = nil
@@ -8162,6 +8566,7 @@ Kampf.wiederSek = function(): number?
 	return if Z.modus == "bz" then 1.1 elseif Z.modus == "rk" then RD.WIEDER else 3
 end
 Kampf.beiTod = function(opfer: any, _taeter: any)
+	if _taeter and _taeter.spieler and _taeter ~= opfer then Spielstand.ereignis(_taeter.spieler, "abschuss") end
 	if opfer.zombie then
 		Kampf.entfernen(opfer)
 		return
@@ -8250,6 +8655,9 @@ Players.PlayerAdded:Connect(function(sp: any)
 end)
 
 Players.PlayerRemoving:Connect(function(sp: any)
+	-- zuerst der Lohn, dann erst die Figur weg (Spielstand ruft dasselbe vor dem Speichern; die Reihenfolge der beiden ist bei Roblox nicht sicher)
+	local gutOk, gutFehler = pcall(Spielstand.vorGehen :: any, sp)
+	if not gutOk then warn("[Blechduell] Gutschrift beim Gehen fehlgeschlagen:", gutFehler) end
 	Lobby.weg(sp)
 	local k = Kampf.von(sp)
 	if k then Kampf.entfernen(k) end
@@ -8261,6 +8669,7 @@ end)
 Spielstand.start()
 Kampf.start()
 Raketen.start()
+Bestenliste.start()
 -- Spieler, die schon vor dem Start da sind (Studio): laden, senden und in die Lobby stellen wie bei PlayerAdded
 for _, sp in Players:GetPlayers() do
 	task.spawn(function()
@@ -8384,7 +8793,7 @@ print("[Blechduell] Server gestartet – " .. VERSION)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Raketen</string>
           <string name="Source"><![CDATA[--!strict
@@ -9633,7 +10042,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Spielstand</string>
           <string name="Source"><![CDATA[--!nolint ImplicitReturn
@@ -9669,7 +10078,7 @@ local function neu()
 		auf = {}, -- gekaufte Aufsätze: auf[Waffen-id][Platz] = {Stufe=true}
 		wp = { 1, 0, 0, 0, 0, 0, 0 }, -- gewählt: Waffe, Visier, Lauf, Magazin, Griff, Weste, Helm
 		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
-		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0 },
+		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0 },
@@ -9680,12 +10089,15 @@ local function neu()
 		kg = 0, -- Glücksleiste der Kisten (seit R-1.1)
 		gt = { d = -1, s = 0 }, -- Tagesgeschenk (seit R-1.1): Tag der letzten Abholung, Serientag
 		sm = 0, -- Sammler-Stufen (seit R-1.1): so viele sind schon abgeholt
+		-- seit R-1.2: Tag des letzten „ersten Siegs“, geschaffte erste Schritte, Kurz-Aufgabe (Tag, Nummer, heute geschafft, Zählerstand am Anfang), Abschüsse der Woche
+		es = -1, ew = {}, ka = { d = -1, nr = 1, n = 0, b = 0 }, wk = { w = -1, k = 0 },
 	}
 end
 
 local function flicken(p: any)
 	local n: any = neu()
 	if type(p) ~= "table" then return n end
+	local ohneSchritte = type(p.ew) ~= "table" -- Stand aus der Zeit vor den ersten Schritten
 	for k, v in n do
 		if p[k] == nil or type(p[k]) ~= type(v) then p[k] = v end
 	end
@@ -9693,7 +10105,7 @@ local function flicken(p: any)
 		if type(p.st[k]) ~= "number" then p.st[k] = v end
 	end
 	-- verschachtelte Felder: fehlt etwas oder hat es die falsche Art, gilt der Startwert
-	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt" } do
+	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk" } do
 		for k, v in n[feld] do
 			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
 		end
@@ -9715,6 +10127,11 @@ local function flicken(p: any)
 		end
 	end
 	zahlen(p.st)
+	zahlen(p.ka)
+	zahlen(p.wk)
+	p.es = if p.es == p.es and math.abs(p.es) ~= math.huge then math.floor(p.es) else -1
+	p.ka.nr = math.clamp(math.floor(p.ka.nr), 1, #F.KURZ)
+	p.wk.k = math.max(0, math.floor(p.wk.k))
 	for _, feld in { "bpq", "bpw" } do
 		local q = p[feld]
 		zahlen(q.b)
@@ -9734,6 +10151,12 @@ local function flicken(p: any)
 	if type(p.wp[1]) ~= "number" or not D.WAFFEN[p.wp[1]] or D.WAFFEN[p.wp[1]].gg then p.wp = n.wp end
 	for i = 1, 7 do
 		if type(p.wp[i]) ~= "number" then p.wp[i] = if i == 1 then 1 else 0 end
+	end
+	-- Wer schon früher gespielt hat, bekommt für längst Geschafftes keine Belohnungs-Flut; was noch fehlt, bleibt als Ziel offen
+	if ohneSchritte and p.st.matches > 0 then
+		for _, s in F.SCHRITTE do
+			if F.schrittGeschafft(s.id, p, p.pr * 100 + (R.level(p.xp))) then p.ew[s.id] = true end
+		end
 	end
 	return p
 end
@@ -9760,36 +10183,103 @@ local function fremd(alt: any): boolean
 	return alt.sitz.id ~= SITZ and os.time() - (tonumber(alt.sitz.t) or 0) < S.SPERRE.alt
 end
 
+-- Ein Ladeversuch: trägt diesen Server ein und holt den Stand. Ergebnis: "ok" mit dem Stand, "besetzt" (ein anderer Server hält ihn) oder "fehler".
+-- übernehmen = auch dann nehmen, wenn ein anderer Server eingetragen ist
+local function versuchLaden(sp: Player, uebernehmen: boolean): (string, any)
+	local besetzt, nr = false, 0
+	local ok, erg = pcall(function()
+		return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
+			-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab)
+			if fremd(alt) and not uebernehmen then
+				besetzt = true
+				return nil
+			end
+			besetzt = false
+			local n: any = if type(alt) == "table" then alt else {}
+			n.sitz = { id = SITZ, t = os.time() }
+			nr = (tonumber(n.sn) or 0) + 1
+			if nr ~= nr or nr > 9e15 then nr = 1 end
+			n.sn = nr
+			return n
+		end)
+	end)
+	if not ok then return "fehler", erg end
+	if besetzt then return "besetzt", nil end
+	geladen[sp] = true
+	sitzNr[sp] = nr
+	return "ok", erg
+end
+-- Eintrag wieder freigeben (der Spieler ist gegangen, bevor sein Stand da war), sonst müsste der nächste Server darauf warten
+local function freigeben(sp: Player)
+	local nr = sitzNr[sp]
+	if geladen[sp] and lager then
+		pcall(function()
+			(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
+				if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ or (tonumber(alt.sn) or 0) ~= nr then return nil end
+				alt.sitz = nil
+				return alt
+			end)
+		end)
+	end
+	geladen[sp] = nil
+	sitzNr[sp] = nil
+end
+
+-- Laden misslungen: Der Spieler spielt mit einem leeren Stand, der nie gespeichert wird. Seine Matches werden mitgeschrieben, das Laden wird
+-- später wiederholt – klappt es, gilt wieder der echte Stand und die Matches dieser Zeit werden darauf nachgetragen.
+S.NACHLADEN = { 20, 40, 60, 120 } -- Sekunden bis zum nächsten Versuch (danach immer der letzte Wert)
+local spaeter: { [Player]: { matches: { any }, laeuft: boolean } } = {}
+local function einholen(sp: Player): boolean
+	local e = spaeter[sp]
+	if not e or e.laeuft then return false end
+	e.laeuft = true
+	local wie, erg = versuchLaden(sp, false)
+	e.laeuft = false
+	if wie ~= "ok" then return false end
+	if spaeter[sp] ~= e then -- inzwischen gegangen
+		freigeben(sp)
+		return false
+	end
+	spaeter[sp] = nil
+	staende[sp] = flicken(erg)
+	for _, m in e.matches do S.abrechnen(sp, m) end
+	return true
+end
+local function nachladen(sp: Player)
+	local e = spaeter[sp]
+	local i = 0
+	while true do
+		i += 1
+		task.wait(S.NACHLADEN[math.min(i, #S.NACHLADEN)])
+		if not sp.Parent or spaeter[sp] ~= e then return end
+		local zahl = #e.matches
+		if einholen(sp) then
+			Netz.holen("Meldung"):FireClient(sp, if zahl > 0 then "Dein Spielstand ist wieder da – deine Matches von eben sind eingetragen." else "Dein Spielstand ist wieder da – ab jetzt wird gespeichert.", true)
+			S.senden(sp)
+			S.speichern(sp)
+			return
+		end
+	end
+end
+
+-- So viele Abschiede (letztes Speichern) laufen je Spieler gerade: Kommt jemand sofort auf denselben Server zurück, wartet das Laden darauf.
+-- Sonst läse es den älteren Stand und das noch laufende Speichern würde verworfen (das letzte Match wäre weg).
+local abschied: { [number]: number } = {}
+
 function S.laden(sp: Player)
-	local daten = nil
+	local warteBis = os.clock() + 20
+	while (abschied[sp.UserId] or 0) > 0 and os.clock() < warteBis and sp.Parent do task.wait(0.1) end
+	local daten, wiederholen = nil, false
 	if lager then
 		local fehler, belegt = 0, 0
-		while fehler < 3 do
-			local besetzt = false
-			local nr = 0
-			local ok, erg = pcall(function()
-				return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
-					-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab); nach der Wartezeit wird übernommen
-					if fremd(alt) and belegt < S.SPERRE.versuche then
-						besetzt = true
-						return nil
-					end
-					besetzt = false
-					local n: any = if type(alt) == "table" then alt else {}
-					n.sitz = { id = SITZ, t = os.time() }
-					nr = (tonumber(n.sn) or 0) + 1
-					if nr ~= nr or nr > 9e15 then nr = 1 end
-					n.sn = nr
-					return n
-				end)
-			end)
-			if ok and not besetzt then
+		wiederholen = true
+		while true do
+			-- nach der Wartezeit wird ein Eintrag eines anderen Servers übernommen
+			local wie, erg = versuchLaden(sp, belegt >= S.SPERRE.versuche)
+			if wie == "ok" then
 				daten = erg
-				geladen[sp] = true
-				sitzNr[sp] = nr
 				break
-			end
-			if ok then
+			elseif wie == "besetzt" then
 				belegt += 1
 				task.wait(S.SPERRE.warten)
 			else
@@ -9797,28 +10287,26 @@ function S.laden(sp: Player)
 				warn("[Blechduell] Laden fehlgeschlagen (Versuch " .. fehler .. "):", erg)
 				-- In Studio ohne freigegebenen API-Zugriff hilft Wiederholen nicht: nicht 5 Sekunden Ladezeit verschwenden
 				local meldung = string.lower(tostring(erg))
-				if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) then break end
-				task.wait(1.5)
+				if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) then
+					wiederholen = false
+					break
+				end
+				if fehler >= 3 then break end
+				task.wait(1.5 * fehler)
 			end
 			if not sp.Parent then break end
 		end
 	end
 	if not sp.Parent then
-		-- schon wieder gegangen, bevor der Stand da war: Eintrag freigeben, sonst müsste der nächste Server darauf warten
-		if geladen[sp] and lager then
-			pcall(function()
-				(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
-					if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ or (tonumber(alt.sn) or 0) ~= sitzNr[sp] then return nil end
-					alt.sitz = nil
-					return alt
-				end)
-			end)
-		end
-		geladen[sp] = nil
-		sitzNr[sp] = nil
+		freigeben(sp) -- schon wieder gegangen, bevor der Stand da war
 		return
 	end
 	staende[sp] = flicken(daten)
+	if wiederholen and not geladen[sp] then
+		spaeter[sp] = { matches = {}, laeuft = false }
+		Netz.holen("Meldung"):FireClient(sp, "Dein Spielstand lädt gerade nicht. Spiel ruhig los – deine Matches werden nachgetragen, sobald es klappt.", false)
+		task.spawn(nachladen, sp)
+	end
 	S.senden(sp)
 end
 
@@ -9834,8 +10322,9 @@ function S.speichern(sp: Player, frei: boolean?)
 	local nr = sitzNr[sp] or 0
 	unterwegs += 1
 	local fertig, verloren = false, false
-	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei)
-	for versuch = 1, 3 do
+	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei), beim Abschied fünfmal: danach gibt es keine zweite Gelegenheit
+	local versuche = if frei then 5 else 3
+	for versuch = 1, versuche do
 		if not frei and gehend[sp] then break end
 		local ok, f = pcall(function()
 			(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
@@ -9856,7 +10345,7 @@ function S.speichern(sp: Player, frei: boolean?)
 			break
 		end
 		warn("[Blechduell] Speichern fehlgeschlagen (Versuch " .. versuch .. "):", f)
-		if versuch < 3 then task.wait(2) end
+		if versuch < versuche then task.wait(1 + versuch) end
 	end
 	unterwegs -= 1
 	if fertig and verloren then
@@ -9872,6 +10361,42 @@ end
 
 function S.von(sp: Player)
 	return staende[sp]
+end
+
+-- Gehört der Stand diesem Server und wird gespeichert? (nur dann zählt er für die Bestenliste)
+function S.gespeichert(sp: Player): boolean
+	return lager ~= nil and geladen[sp] == true
+end
+
+-- Wird vor dem letzten Speichern gerufen (Main: das Erspielte eines laufenden Matches gutschreiben)
+S.vorGehen = nil :: ((Player) -> ())?
+S.nachGehen = nil :: ((Player, any) -> ())? -- nach dem letzten Speichern (Bestenliste: letzte Werte eintragen)
+-- Der Spieler geht oder der Server schließt: Lohn gutschreiben, notfalls den Stand doch noch holen, speichern und freigeben
+function S.verabschieden(sp: Player, schluss: boolean?)
+	local id = sp.UserId
+	abschied[id] = (abschied[id] or 0) + 1
+	local vor = S.vorGehen
+	if vor then
+		local ok, f = pcall(vor, sp)
+		if not ok then warn("[Blechduell] Gutschrift beim Gehen fehlgeschlagen:", f) end
+	end
+	local e = spaeter[sp]
+	if e and #e.matches > 0 then
+		unterwegs += 1
+		if not e.laeuft then einholen(sp) end
+		local bis = os.clock() + 10
+		while e.laeuft and os.clock() < bis do task.wait(0.1) end
+		unterwegs -= 1
+	end
+	S.speichern(sp, true)
+	abschied[id] -= 1
+	if abschied[id] <= 0 then abschied[id] = nil end
+	local nach, p = S.nachGehen, staende[sp]
+	if nach and p and geladen[sp] and not schluss then
+		unterwegs += 1
+		pcall(nach, sp, p)
+		unterwegs -= 1
+	end
 end
 
 -- Gesamtlevel = Prestige × 100 + Level: daran hängen Rang und Daily-Code (wie im Browser-Spiel)
@@ -9933,6 +10458,18 @@ local function aufgaben(p: any)
 		for _, q in FD.WOCHEN do b[q.k] = p.st[q.k] or 0 end
 		p.bpw = { w = w, ids = spielbar(F.wochenAufgaben(w), FD.WOCHEN), b = b, done = {} }
 	end
+	if p.wk.w ~= w then p.wk = { w = w, k = 0 } end
+	-- Kurz-Aufgabe: jeden Tag wieder sechs, eine nach der anderen
+	if p.st.matches >= F.KURZ_AB and p.ka.d ~= tag then
+		local nr = tag % #F.KURZ + 1
+		p.ka = { d = tag, nr = nr, n = 0, b = p.st[F.KURZ[nr].k] or 0 }
+	end
+end
+-- Die laufende Kurz-Aufgabe (nil: noch keine oder für heute alle geschafft) und wie weit sie ist
+local function kurz(p: any): (any, number)
+	if p.st.matches < F.KURZ_AB or p.ka.d < 0 or p.ka.n >= F.KURZ_MAX then return nil, 0 end
+	local q = F.KURZ[p.ka.nr]
+	return q, math.clamp((p.st[q.k] or 0) - p.ka.b, 0, q.v)
 end
 local function aufgabeStand(p: any, Q: any, q: any): number
 	return math.clamp((p.st[q.k] or 0) - (Q.b[q.k] or 0), 0, q.v)
@@ -9981,7 +10518,62 @@ local function aufgabenPruefen(p: any): { string }
 			end
 		end
 	end
+	local q, ist = kurz(p)
+	if q and ist >= q.v then
+		p.coins += q.c
+		passPunkte(p, F.KURZ_PUNKTE)
+		p.ka.n += 1
+		p.ka.nr = p.ka.nr % #F.KURZ + 1
+		p.ka.b = p.st[F.KURZ[p.ka.nr].k] or 0
+		table.insert(fertig, q.n .. "  (+" .. aufgabenLohn(q) .. ")")
+	end
 	return fertig
+end
+
+-- Erste Schritte: Geschafftes genau einmal belohnen. Die Einblendung beim Spieler entsteht aus dem Profil (S.senden), nicht aus einer Meldung.
+local function schrittGeben(p: any, s: any)
+	if p.ew[s.id] then return end
+	p.ew[s.id] = true
+	p.coins += s.c
+	if s.b then p.boxes[s.b] += 1 end
+end
+local function schrittePruefen(p: any)
+	for _, s in F.SCHRITTE do
+		if not p.ew[s.id] and F.schrittGeschafft(s.id, p, gesamtLevel(p)) then schrittGeben(p, s) end
+	end
+end
+-- Etwas ist mitten im Spiel passiert ("stimme", "abschuss"): Der Schritt zählt sofort, nicht erst am Matchende
+function S.ereignis(sp: Player, id: string)
+	local p = staende[sp]
+	if not p or p.ew[id] then return end
+	for _, s in F.SCHRITTE do
+		if s.id == id then
+			schrittGeben(p, s)
+			S.senden(sp)
+			return
+		end
+	end
+end
+
+-- Merkmale am Spieler (Anzeige am Namen und in der Punktetafel) und „leaderstats“ für die Spielerliste von Roblox
+local function merkmale(sp: Player, p: any, level: number, rang: any)
+	for k, v in { Level = level, Prestige = p.pr, Rang = rang.n, RangFarbe = rang.c } :: { [string]: any } do
+		if sp:GetAttribute(k) ~= v then sp:SetAttribute(k, v) end
+	end
+	local da = sp:FindFirstChild("leaderstats")
+	local ls: Instance = da or Instance.new("Folder")
+	if not da then
+		ls.Name = "leaderstats"
+		for _, n in { "Level", "Abschüsse" } do
+			local w = Instance.new("IntValue")
+			w.Name = n
+			w.Parent = ls
+		end
+		ls.Parent = sp
+	end
+	local a, b = ls:FindFirstChild("Level") :: IntValue?, ls:FindFirstChild("Abschüsse") :: IntValue?
+	if a and a.Value ~= level then a.Value = level end
+	if b and b.Value ~= p.st.kills then b.Value = p.st.kills end
 end
 
 -- Sicht des Spielers auf seinen Stand (alles, was das Menü braucht)
@@ -10007,7 +10599,21 @@ function S.senden(sp: Player)
 	local jetzt = os.time()
 	local gs = F.tagesKiste(p.gt.d, p.gt.s, R.tagNr(jetzt))
 	local geschenk = { da = gs.da, tag = gs.tag, art = gs.art, rest = 86400 - jetzt % 86400 }
+	merkmale(sp, p, l, R.rang(gl))
+	-- Einstieg: erste Schritte mit dem nächsten Ziel, danach die Kurz-Aufgabe
+	local schritte, erledigt, naechster = {}, 0, nil :: number?
+	for i, s in F.SCHRITTE do
+		local fertig = p.ew[s.id] == true
+		if fertig then erledigt += 1 elseif not naechster then naechster = i end
+		schritte[i] = { id = s.id, n = s.n, t = s.t, lohn = aufgabenLohn(s), fertig = fertig }
+	end
+	local q, ist = kurz(p)
 	Netz.holen("Profil"):FireClient(sp, {
+		serie = { tag = gs.tag, stufe = p.gt.s, geholt = not gs.da, coins = F.SERIE_COINS[gs.tag] },
+		ersterSieg = { offen = p.es ~= tag, bonus = F.ERSTER_SIEG },
+		einsteiger = { schritte = schritte, erledigt = erledigt, naechster = naechster },
+		kurz = if q then { n = q.n, v = q.v, ist = ist, lohn = aufgabenLohn(q), geschafft = p.ka.n, max = F.KURZ_MAX } else nil,
+		nachladen = spaeter[sp] ~= nil,
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
@@ -10044,10 +10650,28 @@ local SPIELART = { dm = "dm", tdm = "tdm", gg = "gg", bz = "bz", kl = "rounds", 
 function S.abrechnen(sp: Player, e: any): any
 	local p = staende[sp]
 	if not p then return nil end
+	local w = spaeter[sp]
+	if w then table.insert(w.matches, e) end -- Stand noch nicht geladen: später auf den echten Stand nachtragen
 	aufgaben(p)
 	local zm = e.modus == "zm"
 	local gk = SPIELART[e.modus] or "dm"
 	local b = F.belohnung(e)
+	-- Erster Sieg des Tages: 50 % mehr XP (die Pass-Punkte wachsen mit, die Coins nicht)
+	local heute = R.tagNr(os.time())
+	if e.sieg and b.zaehlt and p.es ~= heute then
+		p.es = heute
+		local plus = math.floor(b.xp * F.ERSTER_SIEG + 0.5)
+		b.xp += plus
+		b.punkte = math.floor(b.xp * FD.PASS.anteil + 0.5)
+		table.insert(b.teile, { "Erster Sieg des Tages", plus })
+	end
+	-- Das allererste gewertete Match führt immer auf Level 2, auch wenn es schlecht lief
+	local fehlt = R.xpBedarf(1) - p.xp - b.xp
+	if b.zaehlt and p.st.matches == 0 and p.pr == 0 and fehlt > 0 then
+		b.xp += fehlt
+		b.punkte = math.floor(b.xp * FD.PASS.anteil + 0.5)
+		table.insert(b.teile, { "Einsteiger-Bonus", fehlt })
+	end
 	local rangVor, levelVor = F.rangNr(gesamtLevel(p)), (R.level(p.xp))
 	local ueber = math.max(0, b.xp - math.max(0, R.xpMax() - p.xp))
 	p.xp = math.min(R.xpMax(), p.xp + b.xp)
@@ -10079,6 +10703,7 @@ function S.abrechnen(sp: Player, e: any): any
 	if b.zaehlt then zaehl(p, "matches", 1) end
 	zaehl(p, "tode", e.tode or 0)
 	zaehl(p, "kills", e.k or 0)
+	p.wk.k += e.k or 0
 	zaehl(p, "dmg", math.floor((e.d or 0) + 0.5))
 	zaehl(p, "hs", e.hs or 0)
 	p.st.bestS = math.max(p.st.bestS or 0, e.bs or 0)
@@ -10104,6 +10729,7 @@ function S.abrechnen(sp: Player, e: any): any
 		if kiste then p.boxes[kiste] += 1 end
 	end
 	S.erfolge(sp)
+	schrittePruefen(p)
 	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
 	return { teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
 		kiste = kiste, aufgaben = erledigt, extras = extras, levelVor = levelVor, levelNach = levelNach }
@@ -10223,6 +10849,7 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	if not T then return end
 	if (p.boxes[art] or 0) < 1 then return sagen(sp, "Du hast keine " .. T.n .. ".", false) end
 	p.boxes[art] -= 1
+	zaehl(p, "kisten", 1)
 	-- seit 20.12. stecken auch Hüte in den Kisten (nur solche, die man noch nicht hat)
 	local function hatHut(i: number): boolean return p.huete[tostring(i)] == true end
 	local inhalt = F.kiste(art, hatSkin(p), nil, hatHut)
@@ -10254,7 +10881,8 @@ function AKTION.geschenk(sp: any, p: any)
 	if not g.da then return sagen(sp, "Das Tagesgeschenk hast du heute schon abgeholt.", false) end
 	p.gt.d, p.gt.s = heute, g.tag
 	p.boxes[g.art] += 1
-	sagen(sp, "Tagesgeschenk: " .. FD.KISTEN[g.art].n .. "   ·   Tag " .. g.tag .. " von " .. #F.TAGESKISTE)
+	p.coins += F.SERIE_COINS[g.tag]
+	sagen(sp, "Tagesgeschenk: " .. FD.KISTEN[g.art].n .. " + " .. F.SERIE_COINS[g.tag] .. " Coins   ·   Tag " .. g.tag .. " von " .. #F.TAGESKISTE)
 end
 
 -- Sammler-Stufe: Kiste als Belohnung für eine gefüllte Sammlung (jede Stufe genau einmal, der Reihe nach)
@@ -10443,14 +11071,16 @@ function S.aktion(sp: Player, was: string, a: any, b: any): boolean
 	-- Ein Fehler in einer Aktion darf die Antwort an den Spieler nicht verhindern
 	local ok, fehler = pcall(f, sp, p, a, b)
 	if not ok then warn("[Blechduell] Fehler in Aktion " .. was .. ":", fehler) end
+	schrittePruefen(p)
 	S.senden(sp)
 	return true
 end
 
 function S.start()
 	Players.PlayerRemoving:Connect(function(sp: any)
-		S.speichern(sp, true)
+		S.verabschieden(sp)
 		staende[sp] = nil
+		spaeter[sp] = nil
 		geladen[sp] = nil
 		sitzNr[sp] = nil
 		gehend[sp] = nil
@@ -10461,7 +11091,7 @@ function S.start()
 		for _, sp in Players:GetPlayers() do
 			offen += 1
 			task.spawn(function()
-				S.speichern(sp, true)
+				S.verabschieden(sp, true)
 				offen -= 1
 			end)
 		end
@@ -10488,22 +11118,240 @@ return S
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="29">
+  <Item class="StarterPlayer" referent="30">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
       <token name="CameraMode">1</token>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="30">
+    <Item class="StarterPlayerScripts" referent="31">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="31">
+      <Item class="Folder" referent="32">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="32">
+        <Item class="ModuleScript" referent="33">
+          <Properties>
+            <string name="Name">Einstieg</string>
+            <string name="Source"><![CDATA[--!strict
+-- Serie & erste Schritte (seit R-1.2): Karte für die Startseite des Menüs, ein kleines „Nächstes Ziel“ in der Lobby und die Einblendung
+-- „Schritt geschafft“. Zeigt nur an, was der Server im Profil schickt (serie, ersterSieg, einsteiger, kurz) – gutgeschrieben wird dort.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local F = require(RS.Shared.Fortschritt)
+local Netz = require(RS.Shared.Netz)
+local Text = require(script.Parent.Text)
+
+local E = {}
+
+local BG = Color3.fromRGB(18, 23, 34)
+local BG2 = Color3.fromRGB(32, 40, 58)
+local GELB = Color3.fromRGB(255, 194, 58)
+local WEISS = Color3.fromRGB(240, 244, 252)
+local GRAU = Color3.fromRGB(154, 166, 191)
+local GRUEN = Color3.fromRGB(110, 226, 110)
+local ROT = Color3.fromRGB(255, 150, 138)
+local FETT = Enum.Font.GothamBold
+
+local profil: any = nil
+local Gui: any = nil
+
+local function neu(klasse: string, eig: { [string]: any }, eltern: Instance?): any
+	local i: any = Instance.new(klasse)
+	for k, v in eig do i[k] = v end
+	if eltern then i.Parent = eltern end
+	return i
+end
+local function rund(i: Instance, r: number)
+	neu("UICorner", { CornerRadius = UDim.new(0, r) }, i)
+end
+local function rand(i: Instance, farbe: Color3, durch: number)
+	neu("UIStroke", { Color = farbe, Thickness = 1.4, Transparency = durch, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, i)
+end
+local function zeile(eltern: Instance, t: string, pos: UDim2, groesse: UDim2, schrift: number, farbe: Color3, z: number): TextLabel
+	local l: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = t, Position = pos, Size = groesse, TextScaled = true, Font = FETT, TextColor3 = farbe,
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z }, eltern)
+	neu("UITextSizeConstraint", { MaxTextSize = schrift, MinTextSize = 8 }, l)
+	return l
+end
+
+-- Das nächste Ziel: erst die ersten Schritte, danach die laufende Kurz-Aufgabe. Ergebnis: Ziel, Erklärung, Lohn, erledigt, gesamt
+function E.ziel(p: any): (string?, string, string, number, number)
+	local e = p and p.einsteiger
+	if type(e) == "table" and e.naechster and e.schritte[e.naechster] then
+		local s = e.schritte[e.naechster]
+		return s.n, s.t, s.lohn, e.erledigt, #e.schritte
+	end
+	local k = p and p.kurz
+	if type(k) == "table" then
+		return k.n, "Kurz-Aufgabe " .. (k.geschafft + 1) .. " von " .. k.max .. " für heute", k.lohn, k.ist, k.v
+	end
+	return nil, "", "", 0, 0
+end
+
+-- ---------- Karte im Menü ----------
+function E.karte(eltern: Instance, nr: number)
+	local p = if Gui then Gui.profil else profil
+	if not p or type(p.serie) ~= "table" then return end
+	local se = p.serie
+	local k: Frame = neu("Frame", { Name = "EinstiegKarte", BackgroundColor3 = BG2, BackgroundTransparency = 0.15, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 138), LayoutOrder = nr, ZIndex = 12 }, eltern)
+	rund(k, 8)
+	rand(k, GELB, 0.6)
+	-- Serie
+	zeile(k, "Tages-Serie – Tag " .. se.tag .. " von " .. #F.SERIE_COINS, UDim2.fromOffset(12, 6), UDim2.new(0.6, -12, 0, 20), 16, GELB, 13)
+	local sieg = type(p.ersterSieg) == "table" and p.ersterSieg.offen
+	local rechts = zeile(k, if sieg then "Erster Sieg heute: +50 % XP" else "Erster Sieg heute: geschafft ✓", UDim2.new(0.6, 0, 0, 7), UDim2.new(0.4, -12, 0, 18), 13, if sieg then WEISS else GRUEN, 13)
+	rechts.TextXAlignment = Enum.TextXAlignment.Right
+	local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -154, 0, 36), ZIndex = 12 }, k)
+	neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+	for i, coins in F.SERIE_COINS do
+		local fertig = i < se.tag or (i == se.tag and se.geholt)
+		local heute = i == se.tag and not se.geholt
+		local f: Frame = neu("Frame", { BackgroundColor3 = if heute then GELB elseif fertig then Color3.fromRGB(44, 84, 60) else BG, BackgroundTransparency = if heute then 0 else 0.2,
+			BorderSizePixel = 0, Size = UDim2.new(1 / #F.SERIE_COINS, -5, 1, 0), LayoutOrder = i, ZIndex = 12 }, reihe)
+		rund(f, 6)
+		local l = zeile(f, if fertig then "✓" else "+" .. coins, UDim2.fromOffset(2, 4), UDim2.new(1, -4, 1, -8), 15, if heute then BG elseif fertig then GRUEN else GRAU, 13)
+		l.TextXAlignment = Enum.TextXAlignment.Center
+		l:SetAttribute("Fest", true)
+	end
+	local b: TextButton = neu("TextButton", { Name = "SerieHolen", Text = if se.geholt then "Morgen wieder" else "Abholen", TextScaled = true, Font = FETT, TextColor3 = if se.geholt then GRAU else BG,
+		BackgroundColor3 = if se.geholt then BG else GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 30), Size = UDim2.fromOffset(120, 36), ZIndex = 13,
+		AutoButtonColor = not se.geholt, Active = not se.geholt }, k)
+	rund(b, 8)
+	neu("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 8 }, b)
+	neu("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, b)
+	if not se.geholt then
+		local gedrueckt = false
+		b.Activated:Connect(function()
+			if gedrueckt then return end -- das Profil baut die Karte gleich neu; der Server zahlt ohnehin nur einmal
+			gedrueckt = true
+			Netz.holen("Aktion"):FireServer("geschenk")
+		end)
+	end
+	-- Nächstes Ziel
+	local ziel, wie, lohn, ist, von = E.ziel(p)
+	if ziel then
+		zeile(k, "Nächstes Ziel: " .. ziel, UDim2.fromOffset(12, 74), UDim2.new(0.68, -12, 0, 20), 16, WEISS, 13)
+		zeile(k, "+" .. lohn, UDim2.new(0.68, 0, 0, 74), UDim2.new(0.32, -12, 0, 20), 15, GELB, 13).TextXAlignment = Enum.TextXAlignment.Right
+		zeile(k, wie, UDim2.fromOffset(12, 95), UDim2.new(1, -24, 0, 16), 13, GRAU, 13)
+		local bahn: Frame = neu("Frame", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 118), Size = UDim2.new(1, -84, 0, 8), ZIndex = 12 }, k)
+		rund(bahn, 4)
+		local voll: Frame = neu("Frame", { BackgroundColor3 = GRUEN, BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp(ist / math.max(1, von), 0, 1), 1), ZIndex = 13 }, bahn)
+		rund(voll, 4)
+		local z = zeile(k, ist .. " / " .. von, UDim2.new(1, -66, 0, 113), UDim2.fromOffset(54, 16), 13, WEISS, 13)
+		z.TextXAlignment = Enum.TextXAlignment.Right
+	else
+		zeile(k, "Für heute ist alles geschafft – morgen gibt es neue Ziele.", UDim2.fromOffset(12, 84), UDim2.new(1, -24, 0, 22), 15, GRUEN, 13)
+	end
+end
+
+-- ---------- Einblendung und Ziel in der Lobby ----------
+local ruf: { rahmen: Frame, titel: TextLabel, unter: TextLabel }
+local pille: { rahmen: Frame, text: TextLabel }
+local schlange: { { titel: string, unter: string } } = {}
+local zeigt = false
+E.gezeigt = {} :: { string } -- letzte Einblendungen (für die Prüfungen)
+
+local ZU, AUF = UDim2.new(0.5, 0, 0, 30), UDim2.new(0.5, 0, 0, 50) -- unter den Meldungen, über dem Fadenkreuz (auch am Handy)
+local function weiter()
+	if zeigt then return end
+	zeigt = true
+	task.spawn(function()
+		while #schlange > 0 do
+			local x = table.remove(schlange, 1) :: { titel: string, unter: string }
+			ruf.titel.Text = x.titel
+			ruf.unter.Text = x.unter
+			ruf.rahmen.Position = ZU
+			ruf.rahmen.Visible = true
+			TweenService:Create(ruf.rahmen, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = AUF }):Play()
+			if Gui and Gui.ton then Gui.ton("level", 1.35, 0.4) end
+			task.wait(if #schlange > 0 then 1.8 else 3.2)
+			ruf.rahmen.Visible = false
+			task.wait(0.15)
+		end
+		zeigt = false
+	end)
+end
+
+-- Neu geschaffte Schritte aus zwei Profilen hintereinander
+function E.neuesProfil(p: any)
+	local vor = profil
+	profil = p
+	if type(p) ~= "table" or type(p.einsteiger) ~= "table" or not vor or vor.nachladen ~= p.nachladen then return end
+	local ziel = E.ziel(p)
+	for i, s in p.einsteiger.schritte do
+		local alt = vor.einsteiger.schritte[i]
+		if s.fertig and alt and not alt.fertig then
+			local titel = "Schritt geschafft: " .. s.n .. "   +" .. s.lohn
+			table.insert(schlange, { titel = titel, unter = if ziel then "Als Nächstes: " .. ziel else "Alle ersten Schritte geschafft!" })
+			table.insert(E.gezeigt, titel)
+			weiter()
+		end
+	end
+end
+
+local function pilleNeu()
+	local s = Gui.stand
+	local an = profil ~= nil and s ~= nil and s.phase == "pause" and not Gui.menuOffen
+	local t, farbe = "", WEISS
+	if an then
+		if profil.nachladen then
+			t, farbe = "Spielstand lädt noch nicht – deine Matches werden später nachgetragen", ROT
+		elseif profil.serie and not profil.serie.geholt then
+			t = "Dein Tagesgeschenk wartet: Menü öffnen und abholen"
+		else
+			local ziel, _, lohn, ist, von = E.ziel(profil)
+			if ziel then t = "Nächstes Ziel: " .. ziel .. "  (" .. ist .. " / " .. von .. ")   +" .. lohn else an = false end
+		end
+	end
+	if pille.rahmen.Visible ~= an then pille.rahmen.Visible = an end
+	if an and pille.text:GetAttribute("Ziel") ~= t then
+		pille.text:SetAttribute("Ziel", t) -- nur bei Änderung setzen (der Text kann übersetzt sein)
+		pille.text.Text = t
+		pille.text.TextColor3 = farbe
+	end
+end
+
+function E.start(gui: any)
+	Gui = gui
+	local sg: ScreenGui = neu("ScreenGui", { Name = "Einstieg", ResetOnSpawn = false, DisplayOrder = 20 }, (Players.LocalPlayer :: any):WaitForChild("PlayerGui"))
+	local r: Frame = neu("Frame", { Name = "SchrittGeschafft", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.08, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = AUF, Size = UDim2.new(0.62, 0, 0, 48) }, sg)
+	neu("UISizeConstraint", { MaxSize = Vector2.new(560, 48), MinSize = Vector2.new(300, 48) }, r)
+	rund(r, 10)
+	rand(r, GRUEN, 0.2)
+	local a = zeile(r, "", UDim2.fromOffset(12, 5), UDim2.new(1, -24, 0, 22), 18, GELB, 2)
+	local b = zeile(r, "", UDim2.fromOffset(12, 27), UDim2.new(1, -24, 0, 16), 13, WEISS, 2)
+	a.TextXAlignment, b.TextXAlignment = Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
+	ruf = { rahmen = r, titel = a, unter = b }
+	local q: Frame = neu("Frame", { Name = "NaechstesZiel", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(0.5, 0, 0, 32) }, sg)
+	neu("UISizeConstraint", { MaxSize = Vector2.new(620, 32), MinSize = Vector2.new(280, 32) }, q)
+	rund(q, 16)
+	rand(q, GELB, 0.5)
+	local t = zeile(q, "", UDim2.fromOffset(14, 6), UDim2.new(1, -28, 1, -12), 15, WEISS, 2)
+	t.TextXAlignment = Enum.TextXAlignment.Center
+	pille = { rahmen = q, text = t }
+	Text.beobachten(sg)
+	Gui.startKarte = E.karte
+	Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
+		E.neuesProfil(p)
+	end)
+	task.spawn(function()
+		while true do
+			pilleNeu()
+			task.wait(0.5)
+		end
+	end)
+end
+
+return E
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="34">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -10521,6 +11369,7 @@ local F = require(RS.Shared.Fortschritt)
 local MD = require(RS.Shared.ModellDaten)
 local Text = require(script.Parent.Text)
 local Leistung = require(script.Parent.Leistung)
+local Ton = require(script.Parent.Ton)
 local Sprache = require(RS.Shared.Sprache)
 local FD: any = F.D
 
@@ -10549,6 +11398,7 @@ G.waffe = nil :: any
 G.menuOffen = true
 G.ladezeit = 2 :: number? -- Dauer des Nachladens der gehaltenen Waffe (für den Balken)
 G.rkKnoepfe = {} :: { TextButton }
+G.startKarte = nil :: ((Instance, number) -> ())? -- Karte „Serie & erste Schritte“ (Einstieg.luau hängt sie ein)
 G.reiter = "spielen"
 
 local function neu(klasse: string, eigenschaften: { [string]: any }, eltern: Instance?): any
@@ -11190,6 +12040,7 @@ function seiten.spielen()
 	else
 		absatz(6, "Gleich geht es weiter mit der Abstimmung …")
 	end
+	if G.startKarte then G.startKarte(inhalt, 10) end
 	absatz(19, if G.touch then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"
 		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü", WEISS)
 	absatz(20, s.version, GRAU)
@@ -11354,12 +12205,20 @@ function seiten.fortschritt()
 		Leistung.weiter()
 		zeichnen()
 	end)
-	ueberschrift(6, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
+	eintrag(6, "Musik: " .. Ton.prozent(Ton.musikLaut()), "Musik in Lobby und Match. Jeder Tipp stellt sie leiser, nach „Aus“ geht es wieder oben los.", "Ändern", BG2, function()
+		Ton.musikLaut(Ton.leiser(Ton.musikLaut()))
+		zeichnen()
+	end)
+	eintrag(7, "Effekte: " .. Ton.prozent(Ton.effektLaut()), "Schüsse, Schritte, Knöpfe und Umgebung.", "Ändern", BG2, function()
+		Ton.effektLaut(Ton.leiser(Ton.effektLaut()))
+		zeichnen()
+	end)
+	ueberschrift(8, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
 	local wert = { lvl = p.gesamt or p.level }
 	for i, a in D.ERFOLGE do
 		local hat = p.ach[a.id] == true
 		local ist = wert[a.k] or st[a.k] or 0
-		eintrag(6 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
+		eintrag(8 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
 	end
 end
 
@@ -11463,7 +12322,7 @@ function seiten.kisten()
 				TextColor3 = if fertig then GRAU else WEISS, TextTransparency = if fertig then 0.3 else 0, ZIndex = 13 }, feld)
 			neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7 }, nameL)
 		end
-		local regel = "Jeden Tag eine Kiste gratis – an Tag " .. tage .. ": " .. FD.KISTEN[F.TAGESKISTE[tage]].n .. ". Ein Tag Pause, und die Serie beginnt von vorn."
+		local regel = "Jeden Tag eine Kiste gratis – an Tag " .. tage .. ": " .. FD.KISTEN[F.TAGESKISTE[tage]].n .. ", dazu Coins. Ein verpasster Tag kostet nur eine Stufe."
 		local zeileG: Frame
 		if gs.da then
 			zeileG = eintrag(-3, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", GELB, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))
@@ -12310,7 +13169,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="33">
+        <Item class="ModuleScript" referent="35">
           <Properties>
             <string name="Name">Leistung</string>
             <string name="Source"><![CDATA[--!strict
@@ -12462,7 +13321,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="34">
+        <Item class="LocalScript" referent="36">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -12480,6 +13339,8 @@ local Gui = require(script.Parent.Gui)
 local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
 local Leistung = require(script.Parent.Leistung)
+local Einstieg = require(script.Parent.Einstieg)
+local Ton = require(script.Parent.Ton)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -12520,6 +13381,8 @@ Leistung.geaendert = function()
 	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.", true)
 end
 Leistung.start()
+Einstieg.start(Gui)
+Ton.start()
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()
@@ -12561,7 +13424,7 @@ Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	-- Sprache: die gespeicherte Wahl; ohne Wahl bleibt die Sprache aus der Roblox-Einstellung
 	if type(p) == "table" and not vor and (p.sprache == "de" or p.sprache == "en") then Gui.sprache(p.sprache) end
 	if type(p) == "table" and vor and (tonumber(p.gesamt) or 0) > (tonumber(vor.gesamt) or 0) then Waffe.ton("level", 1, 0.6) end
-	if type(p) == "table" and not vor and p.ohneSpeicher == true then
+	if type(p) == "table" and not vor and p.ohneSpeicher == true and not p.nachladen then
 		task.delay(2, function() Gui.meldung("Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert.", false) end)
 	end
 	Gui.profilNeu(p)
@@ -12750,6 +13613,7 @@ local function duckenAn(an: boolean)
 			if Vector3.new(v.X, 0, v.Z).Magnitude > 16.9 * 0.95 then
 				rutschBis = jetzt + 0.6
 				rutschSperre = jetzt + 1.15
+				Ton.spiele("rutschen")
 			end
 		end
 	end
@@ -13030,7 +13894,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Text</string>
             <string name="Source"><![CDATA[--!strict
@@ -13118,7 +13982,583 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="38">
+          <Properties>
+            <string name="Name">Ton</string>
+            <string name="Source"><![CDATA[--!strict
+-- Alles, was man hört: Geräusche, Musik, Umgebungsklang der Karten, Schritte, Knöpfe.
+-- Woher ein Ton kommt (der erste Treffer gilt):
+--   1. ein eigener Ton des Besitzers in ReplicatedStorage/Toene (gleicher Name, Dateien aus toene/Blechduell-Toene.zip)
+--   2. „id“: ein kostenloser Ton aus dem Roblox Creator Store, Konten ProSoundEffects (Geräusche) und APMOfficial (Musik) –
+--      Bibliotheken, die Roblox für alle Spiele bereitstellt. Alle Nummern am 22.12.2026 in echtem Studio geladen (IsLoaded, Länge).
+--   3. „ersatz“: ein Standardton, der in jedem Roblox steckt – solange der echte noch lädt oder wenn er fehlt.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
+local D: any = require(RS.Shared.Daten)
+local Netz = require(RS.Shared.Netz)
+
+local T = {}
+
+local STANDARD: { [string]: string } = {
+	schuss = "rbxasset://sounds/snap.mp3", schwer = "rbxasset://sounds/collide.wav", laden = "rbxasset://sounds/switch.wav", leer = "rbxasset://sounds/clickfast.wav",
+	treffer = "rbxasset://sounds/electronicpingshort.wav", knall = "rbxasset://sounds/Rocket shot.wav", tot = "rbxasset://sounds/uuhhh.mp3", knopf = "rbxasset://sounds/button.wav",
+}
+-- id: eine Nummer oder mehrere (dann reihum) · hoehe/laut: Tonhöhe und Lautstärke-Faktor des echten Tons
+-- ersatz: { Standardton, Tonhöhe, Lautstärke-Faktor }
+export type Eintrag = { id: { number }, hoehe: number?, laut: number?, ersatz: { any } }
+-- Diese 35 Namen gehören zur Zip in toene/ (tools/pruefen.sh vergleicht sie)
+local TOENE: { [string]: Eintrag } = {
+	schuss_blaster = { id = { 9118792325 }, ersatz = { "schuss", 1.5 } },
+	schuss_pistol = { id = { 9114695075 }, ersatz = { "schuss", 1.25 } },
+	schuss_smg = { id = { 9114729252 }, laut = 0.9, ersatz = { "schuss", 1.6 } },
+	schuss_shotgun = { id = { 9114708745 }, ersatz = { "schwer", 0.6 } },
+	schuss_rifle = { id = { 9113177810 }, hoehe = 0.92, ersatz = { "schuss", 0.95 } },
+	schuss_m4 = { id = { 9113176321 }, ersatz = { "schuss", 1.1 } },
+	schuss_deagle = { id = { 9117400892 }, ersatz = { "schwer", 0.75 } },
+	schuss_sniper = { id = { 9118174271 }, ersatz = { "schwer", 0.5 } },
+	schuss_lmg = { id = { 9116335315, 9116335036 }, hoehe = 0.86, ersatz = { "schuss", 0.9 } },
+	schuss_rpg = { id = { 9125698534 }, ersatz = { "schwer", 0.5 } },
+	treffer = { id = { 9125362690 }, hoehe = 1.35, laut = 0.7, ersatz = { "treffer", 1.2 } },
+	kopftreffer = { id = { 9126073001 }, ersatz = { "treffer", 1.6 } },
+	abschuss = { id = { 9126073302 }, hoehe = 0.8, laut = 1.1, ersatz = { "treffer", 0.7 } },
+	zerstoert = { id = { 9118993118 }, ersatz = { "tot", 0.8 } },
+	schaden = { id = { 9120388733 }, laut = 0.8, ersatz = { "schwer", 1.4, 0.6 } },
+	knall = { id = { 9116973611 }, ersatz = { "knall", 0.8 } },
+	laden = { id = { 9117396164 }, ersatz = { "laden", 0.8 } },
+	geladen = { id = { 9117396156 }, ersatz = { "laden", 1.3 } },
+	leer = { id = { 9119717523 }, ersatz = { "leer", 1 } },
+	knopf = { id = { 9119717529 }, ersatz = { "knopf", 1.2 } },
+	sieg = { id = { 9125641284 }, ersatz = { "knopf", 1.6 } },
+	niederlage = { id = { 9117870039 }, ersatz = { "tot", 0.6 } },
+	zaehler = { id = { 9117060548 }, ersatz = { "knopf", 0.9 } },
+	los = { id = { 9114402206 }, laut = 0.6, ersatz = { "knopf", 1.8 } },
+	coin = { id = { 9113849492 }, ersatz = { "knopf", 1.5 } },
+	level = { id = { 9125446885 }, ersatz = { "knopf", 1.7 } },
+	kiste = { id = { 9116385087 }, ersatz = { "knall", 1.4, 0.6 } },
+	einschlag = { id = { 9118168612, 9118168610 }, laut = 0.8, ersatz = { "leer", 0.7 } },
+	sprung = { id = { 9120708843 }, laut = 0.8, ersatz = { "laden", 1.6, 0.5 } },
+	landung = { id = { 9118240078 }, laut = 0.8, ersatz = { "schwer", 1.2, 0.4 } },
+	schild = { id = { 9119651814 }, ersatz = { "treffer", 0.6 } },
+	rk_einschlag = { id = { 9117876706 }, ersatz = { "knall", 0.6 } },
+	rk_alarm = { id = { 9119164838 }, ersatz = { "treffer", 0.5 } },
+	rk_bau = { id = { 9125672562 }, ersatz = { "laden", 0.6 } },
+	zombie_tot = { id = { 9113636491 }, ersatz = { "tot", 1.2 } },
+}
+T.TON_NAMEN = TOENE
+-- Töne, die es nur hier gibt (seit R-1.2). Auch für sie gilt: ein Sound gleichen Namens in ReplicatedStorage/Toene geht vor.
+local NEU: { [string]: Eintrag } = {
+	hover = { id = { 9119717523 }, hoehe = 1.7, laut = 0.6, ersatz = { "leer", 1.6, 0.4 } },
+	kauf = { id = { 9113728625 }, ersatz = { "knopf", 1.5 } },
+	aufgabe = { id = { 9125446692 }, ersatz = { "knopf", 1.6 } },
+	serie = { id = { 9117885276 }, ersatz = { "treffer", 0.9 } },
+	medaille = { id = { 9126073011 }, ersatz = { "treffer", 1.4 } },
+	kisteWackeln = { id = { 9116524151 }, ersatz = { "schwer", 1.5, 0.5 } },
+	-- je Seltenheit länger und prächtiger
+	selten1 = { id = { 9113867372 }, hoehe = 0.9, ersatz = { "treffer", 0.8 } },
+	selten2 = { id = { 9125446705 }, ersatz = { "treffer", 1 } },
+	selten3 = { id = { 9125446879 }, ersatz = { "treffer", 1.2 } },
+	selten4 = { id = { 9116395089 }, laut = 1.2, ersatz = { "treffer", 1.4 } },
+	selten5 = { id = { 9125641284 }, laut = 1.2, ersatz = { "treffer", 1.7 } },
+	schritt = { id = { 9118243695 }, ersatz = { "laden", 0.7, 0.4 } },
+	rutschen = { id = { 9113451892 }, laut = 0.8, ersatz = { "laden", 0.5, 0.6 } },
+	zombie_laut = { id = { 9113636490, 9113636681, 9114628818 }, ersatz = { "tot", 0.7, 0.6 } },
+}
+T.NEU = NEU
+-- Zweitnamen für dieselben Töne
+local ALIAS: { [string]: string } = { klick = "knopf", levelauf = "level", countdown = "zaehler", kisteAuf = "kiste" }
+-- Übliche Lautstärke für T.spiele (sonst 0,5)
+local LAUT: { [string]: number } = { klick = 0.35, hover = 0.15, kauf = 0.5, countdown = 0.4, kisteWackeln = 0.45, sieg = 0.6, niederlage = 0.6, levelauf = 0.6 }
+
+-- Musik je Lage: Nummern der Reihe nach probiert (lädt eine nicht, kommt die nächste). Kein Ersatz: lieber still als falsch.
+T.MUSIK = {
+	lobby = { id = { 1842977007, 80257380636383 }, laut = 0.5 },
+	match = { id = { 9043084382, 1846453412 }, laut = 0.3 },
+	endspurt = { id = { 9038253407, 9038253327 }, laut = 0.45 },
+	zombie = { id = { 1842639095, 1836325389 }, laut = 0.4 }, -- Welle läuft
+	zombieruhe = { id = { 9039697788 }, laut = 0.35 }, -- zwischen den Wellen
+	sieg = { id = { 1845456944, 1835278359 }, laut = 0.5 },
+	niederlage = { id = { 1837115853 }, laut = 0.45 },
+} :: { [string]: { id: { number }, laut: number } }
+-- Umgebungsklang je Kartenwelt (Schlüssel wie in Daten.KARTEN[…].th), dazu Zombie-Nacht und Lobby
+T.UMGEBUNG = {
+	hall = { id = { 9112797280 }, laut = 0.22 }, neon = { id = { 9112759731 }, laut = 0.25 }, temple = { id = { 9112832311 }, laut = 0.22 },
+	moon = { id = { 9119392620 }, laut = 0.25 }, ice = { id = { 9113286969 }, laut = 0.3 }, desert = { id = { 9114057128 }, laut = 0.28 },
+	lava = { id = { 9119413402 }, laut = 0.28 }, port = { id = { 9112829678 }, laut = 0.28 }, sakura = { id = { 9116971178 }, laut = 0.22 },
+	cave = { id = { 9112795463 }, laut = 0.28 }, roof = { id = { 9112784190 }, laut = 0.2 }, zmb = { id = { 9125440168 }, laut = 0.25 },
+	lobby = { id = { 9112797280 }, laut = 0.12 },
+} :: { [string]: { id: { number }, laut: number } }
+local PORTAL_SUMMEN = 9112754557
+
+T.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
+T.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
+T.SCHILD_WEIT = 100 -- so weit hört man das Schild eines anderen zerspringen
+T.SCHRITT_WEIT = 45 -- so weit hört man Schritte
+
+-- ---------- Lautstärke ----------
+local function gruppe(name: string, laut: number): SoundGroup
+	local g = Instance.new("SoundGroup")
+	g.Name = name
+	g.Volume = laut
+	g.Parent = SoundService
+	return g
+end
+local musikGruppe = gruppe("Musik", 0.5)
+local effektGruppe = gruppe("Effekte", 1)
+-- Ohne Angabe: nur lesen. Mit Angabe (0 … 1): einstellen.
+function T.musikLaut(v: number?): number
+	if v then musikGruppe.Volume = math.clamp(v, 0, 1) end
+	return musikGruppe.Volume
+end
+function T.effektLaut(v: number?): number
+	if v then effektGruppe.Volume = math.clamp(v, 0, 1) end
+	return effektGruppe.Volume
+end
+-- Nächste Stufe für den Knopf im Menü: 100 → 75 → 50 → 25 → aus → 100
+function T.leiser(v: number): number
+	return if v <= 0.01 then 1 else math.max(0, math.ceil(v * 4 - 0.001) - 1) / 4
+end
+function T.prozent(v: number): string
+	return if v <= 0.01 then "Aus" else math.floor(v * 100 + 0.5) .. " %"
+end
+
+-- ---------- Vorrat ----------
+local lager = Instance.new("Folder")
+lager.Name = "TonVorrat"
+lager.Parent = SoundService
+local function vorlage(name: string, id: string, g: SoundGroup): Sound
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = id
+	s.Volume = 0.5
+	s.SoundGroup = g
+	s.Parent = lager
+	return s
+end
+local standard: { [string]: Sound } = {}
+for name, id in STANDARD do standard[name] = vorlage(name, id, effektGruppe) end
+
+T.echteAn = true -- aus: nur Ersatztöne (für die Prüfungen)
+local bereit: { [number]: Sound } = {} -- geladene echte Töne
+local echteVorlage: { [number]: Sound } = {}
+-- Lädt echte Töne vor; erst was wirklich da ist, wird gespielt. Gibt zurück, wie viele fehlen.
+function T.vorladen(ids: { number }): number
+	local liste: { Instance } = {}
+	local nr: { [string]: number } = {}
+	for _, id in ids do
+		if not bereit[id] then
+			local s = echteVorlage[id] or vorlage(tostring(id), "rbxassetid://" .. id, effektGruppe)
+			echteVorlage[id] = s
+			nr[s.SoundId] = id
+			table.insert(liste, s)
+		end
+	end
+	if #liste == 0 then return 0 end
+	pcall(function()
+		ContentProvider:PreloadAsync(liste, function(adresse: string, stand: Enum.AssetFetchStatus)
+			local id = nr[adresse]
+			if id and stand == Enum.AssetFetchStatus.Success then bereit[id] = echteVorlage[id] end
+		end)
+	end)
+	local fehlt = 0
+	for _, id in ids do
+		if not bereit[id] then
+			if echteVorlage[id].IsLoaded then bereit[id] = echteVorlage[id] else fehlt += 1 end
+		end
+	end
+	return fehlt
+end
+function T.istBereit(id: number): boolean return bereit[id] ~= nil end
+
+-- Sucht den hochgeladenen Ton (in jedem Ordner „Toene“ in ReplicatedStorage; ohne Ton-Nummer zählt er nicht)
+local gefunden: { [string]: Sound } = {} -- einmal gefunden, gemerkt (sonst liefe jeder Ton über alle Ordner)
+function T.eigener(name: string): Sound?
+	local g = gefunden[name]
+	if g and g:IsDescendantOf(RS) then return g end
+	for _, o in RS:GetChildren() do
+		if o.Name == "Toene" then
+			local s = o:FindFirstChild(name)
+			if s and s:IsA("Sound") and s.SoundId ~= "" then
+				gefunden[name] = s
+				return s
+			end
+		end
+	end
+	return nil
+end
+
+-- ---------- Geräusche ----------
+local laufend = 0 -- Töne, die gerade klingen
+function T.zahl(): number return laufend end -- für die Prüfungen
+-- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
+-- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
+local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = {}
+local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true }
+-- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
+local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true }
+local schrittPause = 0
+-- Töne mit Ort (Schüsse und Explosionen der anderen): Jede Stimme hängt an einem eigenen Ankerpunkt in der Welt. Roblox macht den Ton
+-- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
+-- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
+local tonKlotz: Part? = nil
+local function tonAnker(): Attachment
+	local k = tonKlotz
+	if not k or not k.Parent then
+		local neu = Instance.new("Part")
+		neu.Name = "TonAnker"
+		neu.Anchored, neu.CanCollide, neu.CanQuery, neu.CanTouch = true, false, false, false
+		neu.Transparency = 1
+		neu.Size = Vector3.new(1, 1, 1)
+		neu.CFrame = CFrame.new(0, 0, 0)
+		neu.Parent = workspace:FindFirstChild("Effekte") or workspace
+		tonKlotz = neu
+		k = neu
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "Ton"
+	a.Parent = k
+	return a
+end
+
+-- name: aus TOENE, NEU oder ALIAS. tempo wirkt nicht auf eigene Töne des Besitzers (sie haben ihre Tonhöhe schon).
+-- ort: Stelle in der Welt, von der der Ton kommt; weit: so weit ist er zu hören (sonst T.TON_WEIT). Ohne ort klingt er überall gleich (eigene Töne).
+-- Gibt zurück, was gespielt wurde (für Tests).
+function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit: number?): Sound?
+	local name = ALIAS[name0] or name0
+	local e = TOENE[name] or NEU[name]
+	if not e then return nil end
+	local schuss = string.sub(name, 1, 7) == "schuss_"
+	local neben = NEBEN[name] == true
+	-- Wie laut kommt er beim Spieler an? (Mit Ort rechnet Roblox das beim Abspielen selbst; hier nur, um unhörbare Töne zu sparen.)
+	local hoerbar = laut or 0.5
+	local reich = weit or T.TON_WEIT
+	if ort then
+		local cam = workspace.CurrentCamera
+		local nah = if cam then math.clamp(1 - (cam.CFrame.Position - ort).Magnitude / reich, 0, 1) else 0.5
+		if nah <= 0.05 then return nil end
+		hoerbar *= nah
+	end
+	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
+	-- (Schwelle 0,15: Schüsse der anderen kommen mit 0,35 an – nahe bleiben also hörbar, erst ab etwa 80 Studs fallen sie weg.)
+	if laufend >= 16 and (neben or (schuss and hoerbar < 0.15)) then return nil end
+	if name == "rutschen" then schrittPause = os.clock() + 0.6 end
+
+	local fach = if ort then name .. "@" else name -- Töne mit Ort haben eigene Stimmen (sie hängen an Ankerpunkten, die anderen am Tondienst)
+	local hoechstens = if schuss then 8 else 4
+	local v = stimmen[fach]
+	local nr = (if v then v.nr else 0) % hoechstens + 1
+	local s: Sound? = T.eigener(name)
+	local quelle: string
+	local t, l = 1, laut or 0.5
+	if s then
+		l *= 2 -- die Dateien sind leiser ausgesteuert als die Roblox-Standardtöne
+		quelle = s.SoundId
+	else
+		s = if T.echteAn then bereit[e.id[(nr - 1) % #e.id + 1]] else nil
+		if s then
+			t = (e.hoehe or 1) * (tempo or 1)
+			l *= e.laut or 1
+			quelle = "echt"
+		else
+			s = standard[e.ersatz[1]]
+			t = e.ersatz[2] * (tempo or 1)
+			l *= e.ersatz[3] or 1
+			quelle = "ersatz"
+		end
+	end
+	if not v or v.quelle ~= quelle then
+		-- anderer Ursprung (der echte Ton ist fertig geladen, ein eigener dazugekommen): alte Stimmen weg
+		if v then
+			for _, alt in v.liste do
+				local anker = alt.Parent
+				alt:Destroy()
+				if anker and anker:IsA("Attachment") then anker:Destroy() end
+			end
+		end
+		v = { quelle = quelle, liste = {}, nr = 0 }
+		stimmen[fach] = v
+		nr = 1
+	end
+	local v1 = v :: { quelle: string, liste: { Sound }, nr: number }
+	v1.nr = nr
+	local k = v1.liste[nr]
+	if not k or not k.Parent or (ort ~= nil and not k.Parent.Parent) then
+		if k then k:Destroy() end
+		k = (s :: Sound):Clone()
+		k.Name = name
+		k.SoundGroup = effektGruppe
+		if ort then
+			k.RollOffMode = Enum.RollOffMode.Linear -- gleichmäßig leiser bis zur Hörweite, wie bisher von Hand gerechnet
+			k.RollOffMinDistance = 6
+			k.Parent = tonAnker()
+		else
+			k.Parent = SoundService
+		end
+		v1.liste[nr] = k
+	end
+	if ort then
+		local anker = k.Parent
+		if anker and anker:IsA("Attachment") then anker.Position = ort end -- der Klotz liegt im Nullpunkt: Lage am Klotz = Lage in der Welt
+		k.RollOffMaxDistance = reich
+	end
+	k.PlaybackSpeed = t
+	k.Volume = math.clamp(l, 0, 3)
+	k.TimePosition = 0
+	k:Play()
+	if not neben then
+		-- Wie lange zählt der Ton als „läuft“? Kurze Klicks (Treffer, Einschlag) nur kurz – sonst hielten sie den Zähler im Gefecht
+		-- dauernd über der Grenze, und genau dann fielen die fernen Schüsse weg.
+		local dauer = if schuss then 1.6 elseif KURZ[name] then 0.6 else 4
+		laufend += 1
+		task.delay(dauer, function() laufend -= 1 end)
+	end
+	return k
+end
+
+-- Einfacher Aufruf für alle anderen Teile des Spiels: Ton.spiele("kauf"), Ton.spiele("medaille"), Ton.spiele("kisteAuf", ort)
+function T.spiele(name: string, wo: (Vector3 | BasePart)?): Sound?
+	local ort: Vector3? = nil
+	if typeof(wo) == "Vector3" then ort = wo :: Vector3 elseif wo then ort = (wo :: BasePart).Position end
+	return T.ton(name, 1, LAUT[name] or 0.5, ort)
+end
+
+-- ---------- Musik und Umgebungsklang ----------
+-- Eine Spur spielt immer nur ein Stück; wechselt die Lage, wird weich übergeblendet. Das alte Stück wird danach weggeräumt.
+type Spur = { name: string?, sound: Sound?, gruppe: SoundGroup, liste: { [string]: { id: { number }, laut: number } }, blende: number }
+local musik: Spur = { name = nil, sound = nil, gruppe = musikGruppe, liste = T.MUSIK, blende = 2.5 }
+local umgebung: Spur = { name = nil, sound = nil, gruppe = effektGruppe, liste = T.UMGEBUNG, blende = 3 }
+local EINMAL: { [string]: boolean } = { sieg = true } -- kurze Stücke, laufen nur einmal durch
+
+local function ausblenden(s: Sound, sek: number)
+	TweenService:Create(s, TweenInfo.new(sek), { Volume = 0 }):Play()
+	task.delay(sek + 0.1, function() s:Destroy() end)
+end
+local function auflegen(sp: Spur, name: string, nr: number)
+	local e = sp.liste[name]
+	local id = e.id[nr]
+	if not id then return end
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = "rbxassetid://" .. id
+	s.Looped = not EINMAL[name]
+	s.Volume = 0
+	s.SoundGroup = sp.gruppe
+	s.Parent = SoundService
+	sp.sound = s
+	s:Play()
+	TweenService:Create(s, TweenInfo.new(sp.blende), { Volume = e.laut }):Play()
+	-- Lädt das Stück nicht, kommt das nächste der Liste
+	task.delay(12, function()
+		if sp.sound == s and not s.IsLoaded then
+			s:Destroy()
+			sp.sound = nil
+			auflegen(sp, name, nr + 1)
+		end
+	end)
+end
+local function wechseln(sp: Spur, name: string?)
+	if sp.name == name then return end
+	sp.name = name
+	local alt = sp.sound
+	sp.sound = nil
+	if alt then ausblenden(alt, sp.blende) end
+	if name and sp.liste[name] then auflegen(sp, name, 1) end
+end
+function T.musikJetzt(): (string?, Sound?) return musik.name, musik.sound end
+function T.umgebungJetzt(): (string?, Sound?) return umgebung.name, umgebung.sound end
+
+local weltVon: { [string]: string } = {}
+for _, k in D.KARTEN do weltVon[k.n] = k.th end
+weltVon[D.RAKETENKARTE.n] = D.RAKETENKARTE.th
+
+-- Welche Musik und welcher Umgebungsklang passen zum Stand des Servers?
+function T.lageAus(s: any): (string, string)
+	if s.phase == "spiel" then
+		if s.modus == "zm" then return if (s.zombies or 0) > 0 then "zombie" else "zombieruhe", "zmb" end
+		-- Klassik hat nur eine Uhr je Runde, kein Match-Ende nach Uhr
+		local schluss = not s.ohneUhr and s.modus ~= "kl" and (s.rest or 999) <= 30
+		return if schluss then "endspurt" else "match", weltVon[s.karte] or "hall"
+	elseif s.phase == "ende" then
+		local welt = if s.modus == "zm" then "zmb" else weltVon[s.karte] or "hall"
+		if s.ergebnis then return if s.ergebnis.sieg then "sieg" else "niederlage", welt end
+		return musik.name or "match", welt
+	end
+	return "lobby", "lobby"
+end
+
+-- Portale in der Lobby summen leise (Töne hängen an ihren Scheiben und verschwinden mit der Lobby)
+local portale: { Sound } = {}
+local function portaleSummen(an: boolean)
+	for i = #portale, 1, -1 do
+		local s = portale[i]
+		if not an or not s.Parent or not s:IsDescendantOf(workspace) then
+			s:Destroy()
+			table.remove(portale, i)
+		end
+	end
+	if not an or #portale > 0 then return end
+	local lobby = workspace:FindFirstChild("Lobby")
+	if not lobby then return end
+	for _, t in lobby:GetDescendants() do
+		if t.Name == "PortalScheibe" and t:IsA("BasePart") then
+			local s = Instance.new("Sound")
+			s.Name = "PortalSummen"
+			s.SoundId = "rbxassetid://" .. PORTAL_SUMMEN
+			s.Looped = true
+			s.Volume = 0.25
+			s.PlaybackSpeed = 0.8 + #portale * 0.1
+			s.RollOffMode = Enum.RollOffMode.Linear
+			s.RollOffMinDistance = 8
+			s.RollOffMaxDistance = 40
+			s.SoundGroup = effektGruppe
+			s.Parent = t
+			s:Play()
+			table.insert(portale, s)
+		end
+	end
+end
+
+local letzterRest = -1
+function T.stand(s: any)
+	if type(s) ~= "table" then return end
+	local m, u = T.lageAus(s)
+	wechseln(musik, m)
+	wechseln(umgebung, u)
+	portaleSummen(s.phase == "pause")
+	-- Die letzten drei Sekunden vor dem Match ticken
+	if s.phase == "pause" and not s.wartet and s.rest ~= letzterRest and s.rest >= 1 and s.rest <= 3 then T.spiele("countdown") end
+	letzterRest = s.rest
+end
+
+-- ---------- Schritte ----------
+type Laeufer = { figur: Model, wurzel: BasePart, hum: Humanoid, zombie: boolean, ort: Vector3, weg: number, laut: number }
+local laeufer: { [Model]: Laeufer } = {}
+local suchAb, taktAb, letzterTakt = 0, 0, 0
+local SCHRITT = 5.6 -- Studs je Schritt: 3 je Sekunde beim Gehen, 4 im Sprint
+
+local function figurenSuchen()
+	local da: { [Model]: boolean } = {}
+	for _, m in workspace:GetChildren() do
+		if m:IsA("Model") then
+			local hum = m:FindFirstChildOfClass("Humanoid")
+			local w = m.PrimaryPart
+			if hum and w then
+				da[m] = true
+				if not laeufer[m] then
+					laeufer[m] = { figur = m, wurzel = w, hum = hum, zombie = m:GetAttribute("Zombie") == true, ort = w.Position, weg = 0, laut = os.clock() + 1 + math.random() * 5 }
+				end
+			end
+		end
+	end
+	for m in laeufer do
+		if not da[m] then laeufer[m] = nil end
+	end
+end
+
+-- Zwanzigmal je Sekunde: Wer ist wie weit gegangen? (Weg statt Tempo: gilt auch für die Figuren der anderen)
+local function schritte()
+	local jetzt = os.clock()
+	if jetzt < taktAb then return end
+	local dt = math.max(jetzt - letzterTakt, 0.01)
+	letzterTakt = jetzt
+	taktAb = jetzt + 0.05
+	if jetzt >= suchAb then
+		suchAb = jetzt + 0.5
+		figurenSuchen()
+	end
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local ohr = cam.CFrame.Position
+	local ich = Players.LocalPlayer.Character
+	for m, f in laeufer do
+		local p = f.wurzel.Position
+		local d = p - f.ort
+		f.ort = p
+		local eigen = m == ich
+		if not eigen and (p - ohr).Magnitude > T.SCHRITT_WEIT then continue end
+		local flach = Vector3.new(d.X, 0, d.Z).Magnitude
+		local tempo = flach / dt
+		local amBoden = if eigen then f.hum.FloorMaterial ~= Enum.Material.Air else math.abs(d.Y) / dt < 8
+		-- flach > 8: versetzt (Neustart), kein Schritt
+		if tempo > 3 and flach < 8 and amBoden and f.hum.Health > 0 then
+			f.weg += flach
+			if f.weg >= SCHRITT then
+				f.weg = 0
+				local hoehe = (if f.zombie then 0.75 else 1) * (0.94 + math.random() * 0.12)
+				local leise = if tempo < 11 then 0.4 else 1 -- geduckt schleicht man
+				if eigen then
+					if jetzt >= schrittPause then T.ton("schritt", hoehe, 0.12 * leise) end
+				else
+					T.ton("schritt", hoehe, 0.4 * leise, p - Vector3.new(0, 2, 0), T.SCHRITT_WEIT)
+				end
+			end
+		end
+		if f.zombie and jetzt >= f.laut then
+			f.laut = jetzt + 4 + math.random() * 6
+			if f.hum.Health > 0 then T.ton("zombie_laut", 0.85 + math.random() * 0.3, 0.45, p, T.SCHRITT_WEIT) end
+		end
+	end
+end
+
+-- ---------- Knöpfe ----------
+-- Jeder Knopf im Bildschirm-Menü klickt und tickt leise beim Darüberfahren – auch die anderer Module. Ausgenommen: die Kampf-Knöpfe
+-- am Handy (unter „Hud“) und unsichtbare Flächen, die nur die Maus freigeben (Modal).
+local hoverAb = 0
+local function knopfTon(o: Instance)
+	if not (o:IsA("TextButton") or o:IsA("ImageButton")) then return end
+	local b = o :: GuiButton
+	if b.Modal or b:FindFirstAncestor("Hud") then return end
+	b.Activated:Connect(function() T.spiele("klick") end)
+	b.MouseEnter:Connect(function()
+		local jetzt = os.clock()
+		if jetzt < hoverAb then return end
+		hoverAb = jetzt + 0.05
+		T.spiele("hover")
+	end)
+end
+
+-- ---------- Start ----------
+function T.start()
+	task.spawn(function()
+		-- in Häppchen, das Wichtigste zuerst: Schüsse und Treffer, dann der Rest
+		local dran: { number }, danach: { number } = {}, {}
+		for name, e in TOENE do
+			for _, id in e.id do table.insert(if string.sub(name, 1, 7) == "schuss_" or KURZ[name] then dran else danach, id) end
+		end
+		for _, e in NEU do
+			for _, id in e.id do table.insert(danach, id) end
+		end
+		local fehlt = T.vorladen(dran) + T.vorladen(danach)
+		if fehlt > 0 then
+			-- schlechtes Netz beim Start: später noch einmal versuchen, bis dahin gelten die Ersatztöne
+			task.wait(30)
+			T.vorladen(dran)
+			T.vorladen(danach)
+		end
+	end)
+	Netz.holen("Stand").OnClientEvent:Connect(T.stand)
+	-- Gekauft: Coins oder Juwelen werden weniger
+	local coins, juwelen = nil :: number?, nil :: number?
+	Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
+		if type(p) ~= "table" then return end
+		local c, j = tonumber(p.coins), tonumber(p.gems)
+		if (c and coins and c < coins) or (j and juwelen and j < juwelen) then T.spiele("kauf") end
+		coins, juwelen = c, j
+	end)
+	local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
+	for _, o in pg:GetDescendants() do knopfTon(o) end
+	pg.DescendantAdded:Connect(knopfTon)
+	RunService:BindToRenderStep("BlechduellTon", Enum.RenderPriority.Last.Value, schritte)
+end
+
+return T
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -13126,7 +14566,6 @@ return T
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
@@ -13135,6 +14574,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local Netz = require(RS.Shared.Netz)
 local Sprache = require(RS.Shared.Sprache)
 local Leistung = require(script.Parent.Leistung)
+local Ton = require(script.Parent.Ton)
 
 local W = {}
 local spieler = Players.LocalPlayer
@@ -13159,160 +14599,16 @@ local ladenBis = 0
 local letzterSchuss = 0
 local wackeln = 0
 
--- Töne: Roblox bringt ein paar einfache Geräusche mit. Sie sind Platzhalter – eigene Töne lädt man später in Roblox Studio hoch.
--- Töne (seit R-0.8): Liegt in ReplicatedStorage/Toene ein Sound mit dem passenden Namen (Dateien aus toene/Blechduell-Toene.zip,
--- die echten Geräusche des Browser-Spiels), wird er gespielt. Sonst der Ersatz: ein Roblox-Standardton in passender Tonhöhe.
-local TON: { [string]: string } = {
-	schuss = "rbxasset://sounds/snap.mp3", schwer = "rbxasset://sounds/collide.wav", laden = "rbxasset://sounds/switch.wav", leer = "rbxasset://sounds/clickfast.wav",
-	treffer = "rbxasset://sounds/electronicpingshort.wav", knall = "rbxasset://sounds/Rocket shot.wav", tot = "rbxasset://sounds/uuhhh.mp3", knopf = "rbxasset://sounds/button.wav",
-}
--- Name → { Ersatzton, Tonhöhe, Lautstärke-Faktor }
-local ERSATZ: { [string]: { any } } = {
-	schuss_blaster = { "schuss", 1.5 }, schuss_pistol = { "schuss", 1.25 }, schuss_smg = { "schuss", 1.6 }, schuss_shotgun = { "schwer", 0.6 }, schuss_rifle = { "schuss", 0.95 },
-	schuss_m4 = { "schuss", 1.1 }, schuss_deagle = { "schwer", 0.75 }, schuss_sniper = { "schwer", 0.5 }, schuss_lmg = { "schuss", 0.9 }, schuss_rpg = { "schwer", 0.5 },
-	treffer = { "treffer", 1.2 }, kopftreffer = { "treffer", 1.6 }, abschuss = { "treffer", 0.7 }, zerstoert = { "tot", 0.8 }, schaden = { "schwer", 1.4, 0.6 },
-	knall = { "knall", 0.8 }, laden = { "laden", 0.8 }, geladen = { "laden", 1.3 }, leer = { "leer", 1 }, knopf = { "knopf", 1.2 },
-	sieg = { "knopf", 1.6 }, niederlage = { "tot", 0.6 }, zaehler = { "knopf", 0.9 }, los = { "knopf", 1.8 }, coin = { "knopf", 1.5 }, level = { "knopf", 1.7 },
-	kiste = { "knall", 1.4, 0.6 }, einschlag = { "leer", 0.7 }, sprung = { "laden", 1.6, 0.5 }, landung = { "schwer", 1.2, 0.4 }, schild = { "treffer", 0.6 },
-	rk_einschlag = { "knall", 0.6 }, rk_alarm = { "treffer", 0.5 }, rk_bau = { "laden", 0.6 }, zombie_tot = { "tot", 1.2 },
-}
-W.TON_NAMEN = ERSATZ
+-- Töne: Tabelle, Stimmen, Musik und Schritte stehen in Ton.luau; hier nur die gewohnten Namen dafür
+W.TON_NAMEN = Ton.TON_NAMEN
+W.tonEcht = Ton.eigener
+W.tonZahl = Ton.zahl
+W.TON_WEIT = Ton.TON_WEIT
+W.EINSCHLAG_WEIT = Ton.EINSCHLAG_WEIT
+W.SCHILD_WEIT = Ton.SCHILD_WEIT
+W.ton = Ton.ton
 -- Waffenmodell → Schussgeräusch (wie im Browser-Spiel: AK klingt wie „rifle“, Jagdgewehr wie „sniper“)
 local SCHUSS: { [string]: string } = { blaster = "blaster", pistol = "pistol", smg = "smg", shotgun = "shotgun", ak = "rifle", m4 = "m4", deagle = "deagle", sniper = "sniper", lmg = "lmg", rpg = "rpg", jagd = "sniper" }
-local toene: { [string]: Sound } = {}
-for name, id in TON do
-	local s = Instance.new("Sound")
-	s.Name = name
-	s.SoundId = id
-	s.Volume = 0.5
-	s.Parent = SoundService
-	toene[name] = s
-end
-
--- Sucht den hochgeladenen Ton (in jedem Ordner „Toene“ in ReplicatedStorage; ohne Ton-Nummer zählt er nicht)
-local gefunden: { [string]: Sound } = {} -- einmal gefunden, gemerkt (sonst liefe jeder Ton über alle Ordner)
-local function echt(name: string): Sound?
-	local g = gefunden[name]
-	if g and g.Parent then return g end
-	for _, o in RS:GetChildren() do
-		if o.Name == "Toene" then
-			local s = o:FindFirstChild(name)
-			if s and s:IsA("Sound") and s.SoundId ~= "" then
-				gefunden[name] = s
-				return s
-			end
-		end
-	end
-	return nil
-end
-W.tonEcht = echt
-
--- name: einer aus ERSATZ. tempo wirkt nur auf den Ersatzton (echte Töne haben ihre Tonhöhe schon). Gibt zurück, was gespielt wurde (für Tests).
-local laufend = 0 -- Töne, die gerade klingen
-function W.tonZahl(): number return laufend end -- für die Prüfungen
--- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
--- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
-local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {}
--- Töne mit Ort (Schüsse und Explosionen der anderen): Jede Stimme hängt an einem eigenen Ankerpunkt in der Welt. Roblox macht den Ton
--- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
--- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
-W.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
-local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true }
-W.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
-W.SCHILD_WEIT = 100 -- so weit hört man das Schild eines anderen zerspringen
-local tonKlotz: Part? = nil
-local function tonAnker(): Attachment
-	local k = tonKlotz
-	if not k or not k.Parent then
-		local neu = Instance.new("Part")
-		neu.Name = "TonAnker"
-		neu.Anchored, neu.CanCollide, neu.CanQuery, neu.CanTouch = true, false, false, false
-		neu.Transparency = 1
-		neu.Size = Vector3.new(1, 1, 1)
-		neu.CFrame = CFrame.new(0, 0, 0)
-		neu.Parent = workspace:FindFirstChild("Effekte") or workspace
-		tonKlotz = neu
-		k = neu
-	end
-	local a = Instance.new("Attachment")
-	a.Name = "Ton"
-	a.Parent = k
-	return a
-end
--- ort: Stelle in der Welt, von der der Ton kommt; weit: so weit ist er zu hören (sonst W.TON_WEIT). Ohne ort klingt er überall gleich (eigene Töne).
-function W.ton(name: string, tempo: number?, laut: number?, ort: Vector3?, weit: number?): Sound?
-	local schuss = string.sub(name, 1, 7) == "schuss_"
-	-- Wie laut kommt er beim Spieler an? (Mit Ort rechnet Roblox das beim Abspielen selbst; hier nur, um unhörbare Töne zu sparen.)
-	local hoerbar = laut or 0.5
-	local reich = weit or W.TON_WEIT
-	if ort then
-		local cam = workspace.CurrentCamera
-		local nah = if cam then math.clamp(1 - (cam.CFrame.Position - ort).Magnitude / reich, 0, 1) else 0.5
-		if nah <= 0.05 then return nil end
-		hoerbar *= nah
-	end
-	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
-	-- (Schwelle 0,15: Schüsse der anderen kommen mit 0,35 an – nahe bleiben also hörbar, erst ab etwa 80 Studs fallen sie weg.)
-	if schuss and laufend >= 16 and hoerbar < 0.15 then return nil end
-	local s = echt(name)
-	local t, l = 1, laut or 0.5
-	if s then
-		l *= 2 -- die Dateien sind leiser ausgesteuert als die Roblox-Standardtöne
-	else
-		local e = ERSATZ[name]
-		s = toene[if e then e[1] else name]
-		if not s then return nil end
-		t = (if e then e[2] else 1) * (tempo or 1)
-		l *= if e and e[3] then e[3] else 1
-	end
-	local quelle = s :: Sound
-	local fach = if ort then name .. "@" else name -- Töne mit Ort haben eigene Stimmen (sie hängen an Ankerpunkten, die anderen am Tondienst)
-	local v = stimmen[fach]
-	if not v or v.quelle ~= quelle then
-		-- anderer Ursprung (z. B. ein hochgeladener Ton ist dazugekommen): alte Stimmen weg
-		if v then
-			for _, alt in v.liste do
-				local anker = alt.Parent
-				alt:Destroy()
-				if anker and anker:IsA("Attachment") then anker:Destroy() end
-			end
-		end
-		v = { quelle = quelle, liste = {}, nr = 0 }
-		stimmen[fach] = v
-	end
-	local v1 = v :: { quelle: Sound, liste: { Sound }, nr: number }
-	local hoechstens = if schuss then 8 else 4
-	v1.nr = v1.nr % hoechstens + 1
-	local k = v1.liste[v1.nr]
-	if not k or not k.Parent or (ort ~= nil and not k.Parent.Parent) then
-		if k then k:Destroy() end
-		k = quelle:Clone()
-		k.Name = name
-		if ort then
-			k.RollOffMode = Enum.RollOffMode.Linear -- gleichmäßig leiser bis zur Hörweite, wie bisher von Hand gerechnet
-			k.RollOffMinDistance = 6
-			k.Parent = tonAnker()
-		else
-			k.Parent = SoundService
-		end
-		v1.liste[v1.nr] = k
-	end
-	if ort then
-		local anker = k.Parent
-		if anker and anker:IsA("Attachment") then anker.Position = ort end -- der Klotz liegt im Nullpunkt: Lage am Klotz = Lage in der Welt
-		k.RollOffMaxDistance = reich
-	end
-	k.PlaybackSpeed = t
-	k.Volume = math.clamp(l, 0, 3)
-	k.TimePosition = 0
-	k:Play()
-	-- Wie lange zählt der Ton als „läuft“? Kurze Klicks (Treffer, Einschlag) nur kurz – sonst hielten sie den Zähler im Gefecht
-	-- dauernd über der Grenze, und genau dann fielen die fernen Schüsse weg.
-	local dauer = if schuss then 1.6 elseif KURZ[name] then 0.6 else 4
-	laufend += 1
-	task.delay(dauer, function() laufend -= 1 end)
-	return k
-end
 
 -- Schuss der Waffe Nr. wi (eigener oder fremder)
 function W.schussTon(wi: number?, laut: number, ort: Vector3?): Sound?

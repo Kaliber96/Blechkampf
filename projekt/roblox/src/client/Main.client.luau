@@ -14,6 +14,7 @@ local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
 local Leistung = require(script.Parent.Leistung)
 local Einstieg = require(script.Parent.Einstieg)
+local Ton = require(script.Parent.Ton)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -55,6 +56,7 @@ Leistung.geaendert = function()
 end
 Leistung.start()
 Einstieg.start(Gui)
+Ton.start()
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()
@@ -285,6 +287,7 @@ local function duckenAn(an: boolean)
 			if Vector3.new(v.X, 0, v.Z).Magnitude > 16.9 * 0.95 then
 				rutschBis = jetzt + 0.6
 				rutschSperre = jetzt + 1.15
+				Ton.spiele("rutschen")
 			end
 		end
 	end

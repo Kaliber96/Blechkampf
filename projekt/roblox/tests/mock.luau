@@ -185,7 +185,7 @@ local function signal()
 	return s
 end
 local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
+	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, RenderStepped = true, Heartbeat = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
 
 -- ---------- Instanzen ----------
@@ -229,6 +229,7 @@ I.__index = function(s, k)
 		local e = rawget(s, "_par")
 		return if e and e._p.CFrame then e._p.CFrame * s._p.Position else s._p.Position
 	end
+	if k == "IsLoaded" and s._c == "Sound" then return (s._p.SoundId or "") ~= "" and not M.tonKaputt[s._p.SoundId] end
 	local v = s._p[k]
 	if v ~= nil then return v end
 	for _, kind in s._k do
@@ -390,6 +391,14 @@ function METH.GetAttribute(s: any, n: string): any
 end
 function METH.SetNetworkOwner() end
 function METH.SetStateEnabled() end
+function METH.FindFirstAncestor(s, n)
+	local e = rawget(s, "_par")
+	while e do
+		if e._p.Name == n then return e end
+		e = rawget(e, "_par")
+	end
+	return nil
+end
 function METH.FindFirstAncestorOfClass(s, c)
 	local e = rawget(s, "_par")
 	while e do
@@ -400,6 +409,15 @@ function METH.FindFirstAncestorOfClass(s, c)
 end
 function METH.Move(s, v) s._p._lauf = v end
 function METH.MoveTo() end
+-- Töne laden: M.tonKaputt["rbxassetid://…"] = true stellt einen gesperrten oder gelöschten Ton nach
+M.tonKaputt = {} :: { [string]: boolean }
+function METH.PreloadAsync(_, liste, rueckruf)
+	M.task.wait(0.05)
+	for _, s in liste do
+		local a = s._p.SoundId
+		if rueckruf then rueckruf(a, if M.tonKaputt[a] then M.Enum.AssetFetchStatus.Failure else M.Enum.AssetFetchStatus.Success) end
+	end
+end
 -- Gespielte Töne merken (Name, Ton-Nummer, Tempo, Lautstärke)
 M.gespielt = {} :: { any }
 function METH.Play(s)

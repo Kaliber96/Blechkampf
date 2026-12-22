@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-1.1)
+# Blechduell für Roblox (Fassung R-1.2)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -67,11 +67,20 @@ Was die Namen bedeuten:
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
 
+## Spielstand, Serie und Bestenliste (seit R-1.2)
+
+- Lädt der Spielstand nicht, spielt man mit einem Ersatz-Stand weiter. Der echte wird nie überschrieben; das Spiel versucht es weiter und trägt die Matches nach.
+- Wer mitten im Match geht, behält das Erspielte (ohne Sieg-Bonus).
+- Tages-Serie, erster Sieg des Tages (+50 % XP), neun erste Schritte und Kurz-Aufgaben: Regeln in `src/shared/Fortschritt.luau`.
+- Bestenliste in der Lobby: `src/server/Bestenliste.luau`. In Studio ohne Speicher-Zugriff zeigt sie nur die Spieler dieses Servers.
+- Schnelle Prüfung dafür (3 Sekunden): `sh tests/spielstand.sh`.
+
 ## Töne einfügen (seit R-0.8)
 
 Die echten Geräusche des Browser-Spiels liegen als 35 Tondateien in `toene/Blechduell-Toene.zip` (rund 0,6 MB, Format .ogg).
-Roblox erlaubt Töne nur über ein Roblox-Konto: Du musst sie einmal selbst hochladen. **Bis dahin spielt das Spiel Ersatztöne**
-(Roblox-Standardtöne in passender Tonhöhe) – es läuft also auch ohne diesen Schritt, und auch mit nur einem Teil der Töne.
+**Seit R-1.2 ist das freiwillig:** Das Spiel holt sich echte Töne und Musik aus dem kostenlosen Creator Store (Nummern in `src/client/Ton.luau`,
+am 22.12. in echtem Studio alle geladen). Sie stehen im Code und gehen deshalb bei einer neuen Spieldatei nie verloren. Lädt einer nicht,
+kommt ein Standardton. Wer lieber die Töne des Browser-Spiels hören will, lädt sie so hoch – ein eigener Ton geht immer vor:
 
 1. `Blechduell-Toene.zip` entpacken.
 2. Im Browser `create.roblox.com` öffnen → **Creations** → **Development Items** → **Audio** → **Upload Asset**.
@@ -176,7 +185,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - Kleinere Entlastungen (R-1.1): Der Reiter „Kisten“ im Menü trägt eine gelbe Marke mit der Zahl der ungeöffneten Kisten (`reiterMarke` in `src/client/Gui.luau`). Der Server legt die Einstellungen für Sichtlinien auf die Karte nur noch einmal je Karte an (`Karten.strahlKarte()`), statt bei jedem Schuss und jeder Explosion neu. Schuss-Spuren, Funken, Einschlag-Splitter (Vorrat von 48 Teilen je Art) und Schadenszahlen (Vorrat von 24) werden wiederverwendet (`src/client/Waffe.luau`), statt für jede Kugel und jeden Treffer neue Teile zu bauen und wieder zu löschen.
 - Entlastungen aus der Code-Durchsicht (R-1.1): Töne werden nicht mehr bei jedem Abspielen kopiert, sondern laufen über Stimmen reihum (`stimmen` in `src/client/Waffe.luau`: je Name 8 für Schüsse, 4 für alles andere). Treffen mehrere Kugeln eines Schusses im selben Augenblick (Schrot, Fächer), zählt die Summe jede mit, Ton, Zahl und Aufblitzen gibt es aber nur einmal (`letzterTreffer` in `src/client/Main.client.luau`, `dicht` in `G.treffer`). Explosionen nehmen eine der vier Lampen aus dem Vorrat statt eines neuen Lichts; höchstens 18 Trümmerbrocken gleichzeitig (`TRUEMMER_MAX`). Raketen tragen ihr mitfliegendes Licht nur auf „Hoch“ und nie im Schwarm. Die Waffe in der Hand bleibt beim Wiedereinstieg stehen, wenn es dieselbe ist (`modellWi`). Auf „Niedrig“ wird sie ohne Kleinteile gebaut; das Glas des Rotpunkt-Visiers ist kein Glas-Material mehr. Auf „Mittel“ schlägt die Grafik-Automatik neue Teile nicht mehr einzeln nach (`src/client/Leistung.luau`). Der Server behält ein Wege-Feld zu einem festen Ziel 30 s statt 4 s (`K.feld` in `src/server/Karten.luau`). In der Lobby leuchten 20 Lampen weniger wirklich (jede zweite Steh- und Hängelampe, jedes vierte Pfeilerlicht – die übrigen glühen weiter), dafür etwas heller. Die 144 Fensterbänder der Lobby-Stadt sind nicht mehr halb durchsichtig; die drei Portal-Strahlen fallen ab „Mittel“ weg (wie die Lichthöfe). Feuerball und Ring einer Explosion kommen aus einem Vorrat von je acht Teilen (`W.explosion`, `W.ring`) statt jedes Mal neu gebaut zu werden. Die Waffe in der Hand wird beim Verstecken (Zielfernrohr, Menü, zerstört) nicht mehr aus der Welt genommen, sondern weit nach oben geparkt (`verstecken` in `src/client/Waffe.luau`).
 - Sanfter Aufbau (R-1.1): Auch beim Matchstart steht die Karte sofort (Boden, Mauern, Wände), die Zierde kommt in Häppchen von 60 Teilen je Bild nach (`Karten.bauen(…, true)`). Die Lobby macht es nach dem Match genauso: Boden, Wand, Portale, Geräte und Anzeige sofort, Stadt, Einrichtung und Statuen in Häppchen (`L.bauen` in `src/server/Lobby.luau`; `L.sofort = true` baut alles in einem Rutsch). Lebens- und Munitionsanzeige werden nur noch neu gesetzt, wenn sich die Zahl ändert.
-- Tagesgeschenk (R-1.1): Jeden Tag gibt es im Reiter „Kisten“ eine Kiste gratis. Sieben Felder zeigen die Serie: Tag 1, 2, 4 und 5 Blechkiste, Tag 3 und 6 Große Kiste, Tag 7 Mega-Kiste, danach beginnt sie von vorn; ein ausgelassener Tag setzt sie auf Tag 1 (`F.TAGESKISTE` und `F.tagesKiste` in `src/shared/Fortschritt.luau`, Aktion `geschenk` und Speicherfeld `gt` in `src/server/Spielstand.luau`). Der Tag wechselt um 0 Uhr Weltzeit (1 Uhr deutscher Winterzeit). Wartet das Geschenk, zählt es in der Marke am Reiter mit, und der Ergebnis-Bildschirm bietet es zuerst an.
+- Tagesgeschenk (R-1.1): Jeden Tag gibt es im Reiter „Kisten“ eine Kiste gratis. Sieben Felder zeigen die Serie: Tag 1, 2, 4 und 5 Blechkiste, Tag 3 und 6 Große Kiste, Tag 7 Mega-Kiste, danach beginnt sie von vorn; ein ausgelassener Tag kostet eine Stufe (seit R-1.2) (`F.TAGESKISTE` und `F.tagesKiste` in `src/shared/Fortschritt.luau`, Aktion `geschenk` und Speicherfeld `gt` in `src/server/Spielstand.luau`). Der Tag wechselt um 0 Uhr Weltzeit (1 Uhr deutscher Winterzeit). Wartet das Geschenk, zählt es in der Marke am Reiter mit, und der Ergebnis-Bildschirm bietet es zuerst an.
 - Sammlung (R-1.1): Über der Glücksleiste zeigt der Reiter „Kisten“, wie viele Skins aus den Kisten man schon hat – insgesamt und je Seltenheit (fünf Felder, die sich von links füllen).
 - Hüte in Kisten (20.12.): Jede Kiste kann statt eines Skins auch einen Hut enthalten, den man noch nicht hat (gleiche Seltenheits-Regeln; die Titan-Kiste nie gewöhnliche). Der Hut gehört einem sofort und lässt sich im Reiter „Skins“ aufsetzen. Auch das sichere legendäre Teil der Titan-Kiste und der Bonus der Glücksleiste können Hüte sein; die Sammlung zählt seit 20.12. Skins und Hüte zusammen (43 + 27 = 70 Teile, `F.sammlung` in `src/shared/Fortschritt.luau`; die Sammler-Stufen rechnen mit allen 70 – wer schon Stufen abgeholt hat, behält sie).
   Anders als im Browser-Spiel: Ist eine Seltenheit vollständig gesammelt, kommt die nächsthäufigere, dann die nächstseltenere (dort springt „gewöhnlich“ direkt zu „legendär“ – mit Kisten für Coins wäre das ein billiger Weg zu legendären Teilen).

@@ -1,0 +1,570 @@
+--!strict
+-- Alles, was man hört: Geräusche, Musik, Umgebungsklang der Karten, Schritte, Knöpfe.
+-- Woher ein Ton kommt (der erste Treffer gilt):
+--   1. ein eigener Ton des Besitzers in ReplicatedStorage/Toene (gleicher Name, Dateien aus toene/Blechduell-Toene.zip)
+--   2. „id“: ein kostenloser Ton aus dem Roblox Creator Store, Konten ProSoundEffects (Geräusche) und APMOfficial (Musik) –
+--      Bibliotheken, die Roblox für alle Spiele bereitstellt. Alle Nummern am 22.12.2026 in echtem Studio geladen (IsLoaded, Länge).
+--   3. „ersatz“: ein Standardton, der in jedem Roblox steckt – solange der echte noch lädt oder wenn er fehlt.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
+local D: any = require(RS.Shared.Daten)
+local Netz = require(RS.Shared.Netz)
+
+local T = {}
+
+local STANDARD: { [string]: string } = {
+	schuss = "rbxasset://sounds/snap.mp3", schwer = "rbxasset://sounds/collide.wav", laden = "rbxasset://sounds/switch.wav", leer = "rbxasset://sounds/clickfast.wav",
+	treffer = "rbxasset://sounds/electronicpingshort.wav", knall = "rbxasset://sounds/Rocket shot.wav", tot = "rbxasset://sounds/uuhhh.mp3", knopf = "rbxasset://sounds/button.wav",
+}
+-- id: eine Nummer oder mehrere (dann reihum) · hoehe/laut: Tonhöhe und Lautstärke-Faktor des echten Tons
+-- ersatz: { Standardton, Tonhöhe, Lautstärke-Faktor }
+export type Eintrag = { id: { number }, hoehe: number?, laut: number?, ersatz: { any } }
+-- Diese 35 Namen gehören zur Zip in toene/ (tools/pruefen.sh vergleicht sie)
+local TOENE: { [string]: Eintrag } = {
+	schuss_blaster = { id = { 9118792325 }, ersatz = { "schuss", 1.5 } },
+	schuss_pistol = { id = { 9114695075 }, ersatz = { "schuss", 1.25 } },
+	schuss_smg = { id = { 9114729252 }, laut = 0.9, ersatz = { "schuss", 1.6 } },
+	schuss_shotgun = { id = { 9114708745 }, ersatz = { "schwer", 0.6 } },
+	schuss_rifle = { id = { 9113177810 }, hoehe = 0.92, ersatz = { "schuss", 0.95 } },
+	schuss_m4 = { id = { 9113176321 }, ersatz = { "schuss", 1.1 } },
+	schuss_deagle = { id = { 9117400892 }, ersatz = { "schwer", 0.75 } },
+	schuss_sniper = { id = { 9118174271 }, ersatz = { "schwer", 0.5 } },
+	schuss_lmg = { id = { 9116335315, 9116335036 }, hoehe = 0.86, ersatz = { "schuss", 0.9 } },
+	schuss_rpg = { id = { 9125698534 }, ersatz = { "schwer", 0.5 } },
+	treffer = { id = { 9125362690 }, hoehe = 1.35, laut = 0.7, ersatz = { "treffer", 1.2 } },
+	kopftreffer = { id = { 9126073001 }, ersatz = { "treffer", 1.6 } },
+	abschuss = { id = { 9126073302 }, hoehe = 0.8, laut = 1.1, ersatz = { "treffer", 0.7 } },
+	zerstoert = { id = { 9118993118 }, ersatz = { "tot", 0.8 } },
+	schaden = { id = { 9120388733 }, laut = 0.8, ersatz = { "schwer", 1.4, 0.6 } },
+	knall = { id = { 9116973611 }, ersatz = { "knall", 0.8 } },
+	laden = { id = { 9117396164 }, ersatz = { "laden", 0.8 } },
+	geladen = { id = { 9117396156 }, ersatz = { "laden", 1.3 } },
+	leer = { id = { 9119717523 }, ersatz = { "leer", 1 } },
+	knopf = { id = { 9119717529 }, ersatz = { "knopf", 1.2 } },
+	sieg = { id = { 9125641284 }, ersatz = { "knopf", 1.6 } },
+	niederlage = { id = { 9117870039 }, ersatz = { "tot", 0.6 } },
+	zaehler = { id = { 9117060548 }, ersatz = { "knopf", 0.9 } },
+	los = { id = { 9114402206 }, laut = 0.6, ersatz = { "knopf", 1.8 } },
+	coin = { id = { 9113849492 }, ersatz = { "knopf", 1.5 } },
+	level = { id = { 9125446885 }, ersatz = { "knopf", 1.7 } },
+	kiste = { id = { 9116385087 }, ersatz = { "knall", 1.4, 0.6 } },
+	einschlag = { id = { 9118168612, 9118168610 }, laut = 0.8, ersatz = { "leer", 0.7 } },
+	sprung = { id = { 9120708843 }, laut = 0.8, ersatz = { "laden", 1.6, 0.5 } },
+	landung = { id = { 9118240078 }, laut = 0.8, ersatz = { "schwer", 1.2, 0.4 } },
+	schild = { id = { 9119651814 }, ersatz = { "treffer", 0.6 } },
+	rk_einschlag = { id = { 9117876706 }, ersatz = { "knall", 0.6 } },
+	rk_alarm = { id = { 9119164838 }, ersatz = { "treffer", 0.5 } },
+	rk_bau = { id = { 9125672562 }, ersatz = { "laden", 0.6 } },
+	zombie_tot = { id = { 9113636491 }, ersatz = { "tot", 1.2 } },
+}
+T.TON_NAMEN = TOENE
+-- Töne, die es nur hier gibt (seit R-1.2). Auch für sie gilt: ein Sound gleichen Namens in ReplicatedStorage/Toene geht vor.
+local NEU: { [string]: Eintrag } = {
+	hover = { id = { 9119717523 }, hoehe = 1.7, laut = 0.6, ersatz = { "leer", 1.6, 0.4 } },
+	kauf = { id = { 9113728625 }, ersatz = { "knopf", 1.5 } },
+	aufgabe = { id = { 9125446692 }, ersatz = { "knopf", 1.6 } },
+	serie = { id = { 9117885276 }, ersatz = { "treffer", 0.9 } },
+	medaille = { id = { 9126073011 }, ersatz = { "treffer", 1.4 } },
+	kisteWackeln = { id = { 9116524151 }, ersatz = { "schwer", 1.5, 0.5 } },
+	-- je Seltenheit länger und prächtiger
+	selten1 = { id = { 9113867372 }, hoehe = 0.9, ersatz = { "treffer", 0.8 } },
+	selten2 = { id = { 9125446705 }, ersatz = { "treffer", 1 } },
+	selten3 = { id = { 9125446879 }, ersatz = { "treffer", 1.2 } },
+	selten4 = { id = { 9116395089 }, laut = 1.2, ersatz = { "treffer", 1.4 } },
+	selten5 = { id = { 9125641284 }, laut = 1.2, ersatz = { "treffer", 1.7 } },
+	schritt = { id = { 9118243695 }, ersatz = { "laden", 0.7, 0.4 } },
+	rutschen = { id = { 9113451892 }, laut = 0.8, ersatz = { "laden", 0.5, 0.6 } },
+	zombie_laut = { id = { 9113636490, 9113636681, 9114628818 }, ersatz = { "tot", 0.7, 0.6 } },
+}
+T.NEU = NEU
+-- Zweitnamen für dieselben Töne
+local ALIAS: { [string]: string } = { klick = "knopf", levelauf = "level", countdown = "zaehler", kisteAuf = "kiste" }
+-- Übliche Lautstärke für T.spiele (sonst 0,5)
+local LAUT: { [string]: number } = { klick = 0.35, hover = 0.15, kauf = 0.5, countdown = 0.4, kisteWackeln = 0.45, sieg = 0.6, niederlage = 0.6, levelauf = 0.6 }
+
+-- Musik je Lage: Nummern der Reihe nach probiert (lädt eine nicht, kommt die nächste). Kein Ersatz: lieber still als falsch.
+T.MUSIK = {
+	lobby = { id = { 1842977007, 80257380636383 }, laut = 0.5 },
+	match = { id = { 9043084382, 1846453412 }, laut = 0.3 },
+	endspurt = { id = { 9038253407, 9038253327 }, laut = 0.45 },
+	zombie = { id = { 1842639095, 1836325389 }, laut = 0.4 }, -- Welle läuft
+	zombieruhe = { id = { 9039697788 }, laut = 0.35 }, -- zwischen den Wellen
+	sieg = { id = { 1845456944, 1835278359 }, laut = 0.5 },
+	niederlage = { id = { 1837115853 }, laut = 0.45 },
+} :: { [string]: { id: { number }, laut: number } }
+-- Umgebungsklang je Kartenwelt (Schlüssel wie in Daten.KARTEN[…].th), dazu Zombie-Nacht und Lobby
+T.UMGEBUNG = {
+	hall = { id = { 9112797280 }, laut = 0.22 }, neon = { id = { 9112759731 }, laut = 0.25 }, temple = { id = { 9112832311 }, laut = 0.22 },
+	moon = { id = { 9119392620 }, laut = 0.25 }, ice = { id = { 9113286969 }, laut = 0.3 }, desert = { id = { 9114057128 }, laut = 0.28 },
+	lava = { id = { 9119413402 }, laut = 0.28 }, port = { id = { 9112829678 }, laut = 0.28 }, sakura = { id = { 9116971178 }, laut = 0.22 },
+	cave = { id = { 9112795463 }, laut = 0.28 }, roof = { id = { 9112784190 }, laut = 0.2 }, zmb = { id = { 9125440168 }, laut = 0.25 },
+	lobby = { id = { 9112797280 }, laut = 0.12 },
+} :: { [string]: { id: { number }, laut: number } }
+local PORTAL_SUMMEN = 9112754557
+
+T.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
+T.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
+T.SCHILD_WEIT = 100 -- so weit hört man das Schild eines anderen zerspringen
+T.SCHRITT_WEIT = 45 -- so weit hört man Schritte
+
+-- ---------- Lautstärke ----------
+local function gruppe(name: string, laut: number): SoundGroup
+	local g = Instance.new("SoundGroup")
+	g.Name = name
+	g.Volume = laut
+	g.Parent = SoundService
+	return g
+end
+local musikGruppe = gruppe("Musik", 0.5)
+local effektGruppe = gruppe("Effekte", 1)
+-- Ohne Angabe: nur lesen. Mit Angabe (0 … 1): einstellen.
+function T.musikLaut(v: number?): number
+	if v then musikGruppe.Volume = math.clamp(v, 0, 1) end
+	return musikGruppe.Volume
+end
+function T.effektLaut(v: number?): number
+	if v then effektGruppe.Volume = math.clamp(v, 0, 1) end
+	return effektGruppe.Volume
+end
+-- Nächste Stufe für den Knopf im Menü: 100 → 75 → 50 → 25 → aus → 100
+function T.leiser(v: number): number
+	return if v <= 0.01 then 1 else math.max(0, math.ceil(v * 4 - 0.001) - 1) / 4
+end
+function T.prozent(v: number): string
+	return if v <= 0.01 then "Aus" else math.floor(v * 100 + 0.5) .. " %"
+end
+
+-- ---------- Vorrat ----------
+local lager = Instance.new("Folder")
+lager.Name = "TonVorrat"
+lager.Parent = SoundService
+local function vorlage(name: string, id: string, g: SoundGroup): Sound
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = id
+	s.Volume = 0.5
+	s.SoundGroup = g
+	s.Parent = lager
+	return s
+end
+local standard: { [string]: Sound } = {}
+for name, id in STANDARD do standard[name] = vorlage(name, id, effektGruppe) end
+
+T.echteAn = true -- aus: nur Ersatztöne (für die Prüfungen)
+local bereit: { [number]: Sound } = {} -- geladene echte Töne
+local echteVorlage: { [number]: Sound } = {}
+-- Lädt echte Töne vor; erst was wirklich da ist, wird gespielt. Gibt zurück, wie viele fehlen.
+function T.vorladen(ids: { number }): number
+	local liste: { Instance } = {}
+	local nr: { [string]: number } = {}
+	for _, id in ids do
+		if not bereit[id] then
+			local s = echteVorlage[id] or vorlage(tostring(id), "rbxassetid://" .. id, effektGruppe)
+			echteVorlage[id] = s
+			nr[s.SoundId] = id
+			table.insert(liste, s)
+		end
+	end
+	if #liste == 0 then return 0 end
+	pcall(function()
+		ContentProvider:PreloadAsync(liste, function(adresse: string, stand: Enum.AssetFetchStatus)
+			local id = nr[adresse]
+			if id and stand == Enum.AssetFetchStatus.Success then bereit[id] = echteVorlage[id] end
+		end)
+	end)
+	local fehlt = 0
+	for _, id in ids do
+		if not bereit[id] then
+			if echteVorlage[id].IsLoaded then bereit[id] = echteVorlage[id] else fehlt += 1 end
+		end
+	end
+	return fehlt
+end
+function T.istBereit(id: number): boolean return bereit[id] ~= nil end
+
+-- Sucht den hochgeladenen Ton (in jedem Ordner „Toene“ in ReplicatedStorage; ohne Ton-Nummer zählt er nicht)
+local gefunden: { [string]: Sound } = {} -- einmal gefunden, gemerkt (sonst liefe jeder Ton über alle Ordner)
+function T.eigener(name: string): Sound?
+	local g = gefunden[name]
+	if g and g:IsDescendantOf(RS) then return g end
+	for _, o in RS:GetChildren() do
+		if o.Name == "Toene" then
+			local s = o:FindFirstChild(name)
+			if s and s:IsA("Sound") and s.SoundId ~= "" then
+				gefunden[name] = s
+				return s
+			end
+		end
+	end
+	return nil
+end
+
+-- ---------- Geräusche ----------
+local laufend = 0 -- Töne, die gerade klingen
+function T.zahl(): number return laufend end -- für die Prüfungen
+-- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
+-- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
+local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = {}
+local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true }
+-- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
+local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true }
+local schrittPause = 0
+-- Töne mit Ort (Schüsse und Explosionen der anderen): Jede Stimme hängt an einem eigenen Ankerpunkt in der Welt. Roblox macht den Ton
+-- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
+-- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
+local tonKlotz: Part? = nil
+local function tonAnker(): Attachment
+	local k = tonKlotz
+	if not k or not k.Parent then
+		local neu = Instance.new("Part")
+		neu.Name = "TonAnker"
+		neu.Anchored, neu.CanCollide, neu.CanQuery, neu.CanTouch = true, false, false, false
+		neu.Transparency = 1
+		neu.Size = Vector3.new(1, 1, 1)
+		neu.CFrame = CFrame.new(0, 0, 0)
+		neu.Parent = workspace:FindFirstChild("Effekte") or workspace
+		tonKlotz = neu
+		k = neu
+	end
+	local a = Instance.new("Attachment")
+	a.Name = "Ton"
+	a.Parent = k
+	return a
+end
+
+-- name: aus TOENE, NEU oder ALIAS. tempo wirkt nicht auf eigene Töne des Besitzers (sie haben ihre Tonhöhe schon).
+-- ort: Stelle in der Welt, von der der Ton kommt; weit: so weit ist er zu hören (sonst T.TON_WEIT). Ohne ort klingt er überall gleich (eigene Töne).
+-- Gibt zurück, was gespielt wurde (für Tests).
+function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit: number?): Sound?
+	local name = ALIAS[name0] or name0
+	local e = TOENE[name] or NEU[name]
+	if not e then return nil end
+	local schuss = string.sub(name, 1, 7) == "schuss_"
+	local neben = NEBEN[name] == true
+	-- Wie laut kommt er beim Spieler an? (Mit Ort rechnet Roblox das beim Abspielen selbst; hier nur, um unhörbare Töne zu sparen.)
+	local hoerbar = laut or 0.5
+	local reich = weit or T.TON_WEIT
+	if ort then
+		local cam = workspace.CurrentCamera
+		local nah = if cam then math.clamp(1 - (cam.CFrame.Position - ort).Magnitude / reich, 0, 1) else 0.5
+		if nah <= 0.05 then return nil end
+		hoerbar *= nah
+	end
+	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
+	-- (Schwelle 0,15: Schüsse der anderen kommen mit 0,35 an – nahe bleiben also hörbar, erst ab etwa 80 Studs fallen sie weg.)
+	if laufend >= 16 and (neben or (schuss and hoerbar < 0.15)) then return nil end
+	if name == "rutschen" then schrittPause = os.clock() + 0.6 end
+
+	local fach = if ort then name .. "@" else name -- Töne mit Ort haben eigene Stimmen (sie hängen an Ankerpunkten, die anderen am Tondienst)
+	local hoechstens = if schuss then 8 else 4
+	local v = stimmen[fach]
+	local nr = (if v then v.nr else 0) % hoechstens + 1
+	local s: Sound? = T.eigener(name)
+	local quelle: string
+	local t, l = 1, laut or 0.5
+	if s then
+		l *= 2 -- die Dateien sind leiser ausgesteuert als die Roblox-Standardtöne
+		quelle = s.SoundId
+	else
+		s = if T.echteAn then bereit[e.id[(nr - 1) % #e.id + 1]] else nil
+		if s then
+			t = (e.hoehe or 1) * (tempo or 1)
+			l *= e.laut or 1
+			quelle = "echt"
+		else
+			s = standard[e.ersatz[1]]
+			t = e.ersatz[2] * (tempo or 1)
+			l *= e.ersatz[3] or 1
+			quelle = "ersatz"
+		end
+	end
+	if not v or v.quelle ~= quelle then
+		-- anderer Ursprung (der echte Ton ist fertig geladen, ein eigener dazugekommen): alte Stimmen weg
+		if v then
+			for _, alt in v.liste do
+				local anker = alt.Parent
+				alt:Destroy()
+				if anker and anker:IsA("Attachment") then anker:Destroy() end
+			end
+		end
+		v = { quelle = quelle, liste = {}, nr = 0 }
+		stimmen[fach] = v
+		nr = 1
+	end
+	local v1 = v :: { quelle: string, liste: { Sound }, nr: number }
+	v1.nr = nr
+	local k = v1.liste[nr]
+	if not k or not k.Parent or (ort ~= nil and not k.Parent.Parent) then
+		if k then k:Destroy() end
+		k = (s :: Sound):Clone()
+		k.Name = name
+		k.SoundGroup = effektGruppe
+		if ort then
+			k.RollOffMode = Enum.RollOffMode.Linear -- gleichmäßig leiser bis zur Hörweite, wie bisher von Hand gerechnet
+			k.RollOffMinDistance = 6
+			k.Parent = tonAnker()
+		else
+			k.Parent = SoundService
+		end
+		v1.liste[nr] = k
+	end
+	if ort then
+		local anker = k.Parent
+		if anker and anker:IsA("Attachment") then anker.Position = ort end -- der Klotz liegt im Nullpunkt: Lage am Klotz = Lage in der Welt
+		k.RollOffMaxDistance = reich
+	end
+	k.PlaybackSpeed = t
+	k.Volume = math.clamp(l, 0, 3)
+	k.TimePosition = 0
+	k:Play()
+	if not neben then
+		-- Wie lange zählt der Ton als „läuft“? Kurze Klicks (Treffer, Einschlag) nur kurz – sonst hielten sie den Zähler im Gefecht
+		-- dauernd über der Grenze, und genau dann fielen die fernen Schüsse weg.
+		local dauer = if schuss then 1.6 elseif KURZ[name] then 0.6 else 4
+		laufend += 1
+		task.delay(dauer, function() laufend -= 1 end)
+	end
+	return k
+end
+
+-- Einfacher Aufruf für alle anderen Teile des Spiels: Ton.spiele("kauf"), Ton.spiele("medaille"), Ton.spiele("kisteAuf", ort)
+function T.spiele(name: string, wo: (Vector3 | BasePart)?): Sound?
+	local ort: Vector3? = nil
+	if typeof(wo) == "Vector3" then ort = wo :: Vector3 elseif wo then ort = (wo :: BasePart).Position end
+	return T.ton(name, 1, LAUT[name] or 0.5, ort)
+end
+
+-- ---------- Musik und Umgebungsklang ----------
+-- Eine Spur spielt immer nur ein Stück; wechselt die Lage, wird weich übergeblendet. Das alte Stück wird danach weggeräumt.
+type Spur = { name: string?, sound: Sound?, gruppe: SoundGroup, liste: { [string]: { id: { number }, laut: number } }, blende: number }
+local musik: Spur = { name = nil, sound = nil, gruppe = musikGruppe, liste = T.MUSIK, blende = 2.5 }
+local umgebung: Spur = { name = nil, sound = nil, gruppe = effektGruppe, liste = T.UMGEBUNG, blende = 3 }
+local EINMAL: { [string]: boolean } = { sieg = true } -- kurze Stücke, laufen nur einmal durch
+
+local function ausblenden(s: Sound, sek: number)
+	TweenService:Create(s, TweenInfo.new(sek), { Volume = 0 }):Play()
+	task.delay(sek + 0.1, function() s:Destroy() end)
+end
+local function auflegen(sp: Spur, name: string, nr: number)
+	local e = sp.liste[name]
+	local id = e.id[nr]
+	if not id then return end
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = "rbxassetid://" .. id
+	s.Looped = not EINMAL[name]
+	s.Volume = 0
+	s.SoundGroup = sp.gruppe
+	s.Parent = SoundService
+	sp.sound = s
+	s:Play()
+	TweenService:Create(s, TweenInfo.new(sp.blende), { Volume = e.laut }):Play()
+	-- Lädt das Stück nicht, kommt das nächste der Liste
+	task.delay(12, function()
+		if sp.sound == s and not s.IsLoaded then
+			s:Destroy()
+			sp.sound = nil
+			auflegen(sp, name, nr + 1)
+		end
+	end)
+end
+local function wechseln(sp: Spur, name: string?)
+	if sp.name == name then return end
+	sp.name = name
+	local alt = sp.sound
+	sp.sound = nil
+	if alt then ausblenden(alt, sp.blende) end
+	if name and sp.liste[name] then auflegen(sp, name, 1) end
+end
+function T.musikJetzt(): (string?, Sound?) return musik.name, musik.sound end
+function T.umgebungJetzt(): (string?, Sound?) return umgebung.name, umgebung.sound end
+
+local weltVon: { [string]: string } = {}
+for _, k in D.KARTEN do weltVon[k.n] = k.th end
+weltVon[D.RAKETENKARTE.n] = D.RAKETENKARTE.th
+
+-- Welche Musik und welcher Umgebungsklang passen zum Stand des Servers?
+function T.lageAus(s: any): (string, string)
+	if s.phase == "spiel" then
+		if s.modus == "zm" then return if (s.zombies or 0) > 0 then "zombie" else "zombieruhe", "zmb" end
+		-- Klassik hat nur eine Uhr je Runde, kein Match-Ende nach Uhr
+		local schluss = not s.ohneUhr and s.modus ~= "kl" and (s.rest or 999) <= 30
+		return if schluss then "endspurt" else "match", weltVon[s.karte] or "hall"
+	elseif s.phase == "ende" then
+		local welt = if s.modus == "zm" then "zmb" else weltVon[s.karte] or "hall"
+		if s.ergebnis then return if s.ergebnis.sieg then "sieg" else "niederlage", welt end
+		return musik.name or "match", welt
+	end
+	return "lobby", "lobby"
+end
+
+-- Portale in der Lobby summen leise (Töne hängen an ihren Scheiben und verschwinden mit der Lobby)
+local portale: { Sound } = {}
+local function portaleSummen(an: boolean)
+	for i = #portale, 1, -1 do
+		local s = portale[i]
+		if not an or not s.Parent or not s:IsDescendantOf(workspace) then
+			s:Destroy()
+			table.remove(portale, i)
+		end
+	end
+	if not an or #portale > 0 then return end
+	local lobby = workspace:FindFirstChild("Lobby")
+	if not lobby then return end
+	for _, t in lobby:GetDescendants() do
+		if t.Name == "PortalScheibe" and t:IsA("BasePart") then
+			local s = Instance.new("Sound")
+			s.Name = "PortalSummen"
+			s.SoundId = "rbxassetid://" .. PORTAL_SUMMEN
+			s.Looped = true
+			s.Volume = 0.25
+			s.PlaybackSpeed = 0.8 + #portale * 0.1
+			s.RollOffMode = Enum.RollOffMode.Linear
+			s.RollOffMinDistance = 8
+			s.RollOffMaxDistance = 40
+			s.SoundGroup = effektGruppe
+			s.Parent = t
+			s:Play()
+			table.insert(portale, s)
+		end
+	end
+end
+
+local letzterRest = -1
+function T.stand(s: any)
+	if type(s) ~= "table" then return end
+	local m, u = T.lageAus(s)
+	wechseln(musik, m)
+	wechseln(umgebung, u)
+	portaleSummen(s.phase == "pause")
+	-- Die letzten drei Sekunden vor dem Match ticken
+	if s.phase == "pause" and not s.wartet and s.rest ~= letzterRest and s.rest >= 1 and s.rest <= 3 then T.spiele("countdown") end
+	letzterRest = s.rest
+end
+
+-- ---------- Schritte ----------
+type Laeufer = { figur: Model, wurzel: BasePart, hum: Humanoid, zombie: boolean, ort: Vector3, weg: number, laut: number }
+local laeufer: { [Model]: Laeufer } = {}
+local suchAb, taktAb, letzterTakt = 0, 0, 0
+local SCHRITT = 5.6 -- Studs je Schritt: 3 je Sekunde beim Gehen, 4 im Sprint
+
+local function figurenSuchen()
+	local da: { [Model]: boolean } = {}
+	for _, m in workspace:GetChildren() do
+		if m:IsA("Model") then
+			local hum = m:FindFirstChildOfClass("Humanoid")
+			local w = m.PrimaryPart
+			if hum and w then
+				da[m] = true
+				if not laeufer[m] then
+					laeufer[m] = { figur = m, wurzel = w, hum = hum, zombie = m:GetAttribute("Zombie") == true, ort = w.Position, weg = 0, laut = os.clock() + 1 + math.random() * 5 }
+				end
+			end
+		end
+	end
+	for m in laeufer do
+		if not da[m] then laeufer[m] = nil end
+	end
+end
+
+-- Zwanzigmal je Sekunde: Wer ist wie weit gegangen? (Weg statt Tempo: gilt auch für die Figuren der anderen)
+local function schritte()
+	local jetzt = os.clock()
+	if jetzt < taktAb then return end
+	local dt = math.max(jetzt - letzterTakt, 0.01)
+	letzterTakt = jetzt
+	taktAb = jetzt + 0.05
+	if jetzt >= suchAb then
+		suchAb = jetzt + 0.5
+		figurenSuchen()
+	end
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local ohr = cam.CFrame.Position
+	local ich = Players.LocalPlayer.Character
+	for m, f in laeufer do
+		local p = f.wurzel.Position
+		local d = p - f.ort
+		f.ort = p
+		local eigen = m == ich
+		if not eigen and (p - ohr).Magnitude > T.SCHRITT_WEIT then continue end
+		local flach = Vector3.new(d.X, 0, d.Z).Magnitude
+		local tempo = flach / dt
+		local amBoden = if eigen then f.hum.FloorMaterial ~= Enum.Material.Air else math.abs(d.Y) / dt < 8
+		-- flach > 8: versetzt (Neustart), kein Schritt
+		if tempo > 3 and flach < 8 and amBoden and f.hum.Health > 0 then
+			f.weg += flach
+			if f.weg >= SCHRITT then
+				f.weg = 0
+				local hoehe = (if f.zombie then 0.75 else 1) * (0.94 + math.random() * 0.12)
+				local leise = if tempo < 11 then 0.4 else 1 -- geduckt schleicht man
+				if eigen then
+					if jetzt >= schrittPause then T.ton("schritt", hoehe, 0.12 * leise) end
+				else
+					T.ton("schritt", hoehe, 0.4 * leise, p - Vector3.new(0, 2, 0), T.SCHRITT_WEIT)
+				end
+			end
+		end
+		if f.zombie and jetzt >= f.laut then
+			f.laut = jetzt + 4 + math.random() * 6
+			if f.hum.Health > 0 then T.ton("zombie_laut", 0.85 + math.random() * 0.3, 0.45, p, T.SCHRITT_WEIT) end
+		end
+	end
+end
+
+-- ---------- Knöpfe ----------
+-- Jeder Knopf im Bildschirm-Menü klickt und tickt leise beim Darüberfahren – auch die anderer Module. Ausgenommen: die Kampf-Knöpfe
+-- am Handy (unter „Hud“) und unsichtbare Flächen, die nur die Maus freigeben (Modal).
+local hoverAb = 0
+local function knopfTon(o: Instance)
+	if not (o:IsA("TextButton") or o:IsA("ImageButton")) then return end
+	local b = o :: GuiButton
+	if b.Modal or b:FindFirstAncestor("Hud") then return end
+	b.Activated:Connect(function() T.spiele("klick") end)
+	b.MouseEnter:Connect(function()
+		local jetzt = os.clock()
+		if jetzt < hoverAb then return end
+		hoverAb = jetzt + 0.05
+		T.spiele("hover")
+	end)
+end
+
+-- ---------- Start ----------
+function T.start()
+	task.spawn(function()
+		-- in Häppchen, das Wichtigste zuerst: Schüsse und Treffer, dann der Rest
+		local dran: { number }, danach: { number } = {}, {}
+		for name, e in TOENE do
+			for _, id in e.id do table.insert(if string.sub(name, 1, 7) == "schuss_" or KURZ[name] then dran else danach, id) end
+		end
+		for _, e in NEU do
+			for _, id in e.id do table.insert(danach, id) end
+		end
+		local fehlt = T.vorladen(dran) + T.vorladen(danach)
+		if fehlt > 0 then
+			-- schlechtes Netz beim Start: später noch einmal versuchen, bis dahin gelten die Ersatztöne
+			task.wait(30)
+			T.vorladen(dran)
+			T.vorladen(danach)
+		end
+	end)
+	Netz.holen("Stand").OnClientEvent:Connect(T.stand)
+	-- Gekauft: Coins oder Juwelen werden weniger
+	local coins, juwelen = nil :: number?, nil :: number?
+	Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
+		if type(p) ~= "table" then return end
+		local c, j = tonumber(p.coins), tonumber(p.gems)
+		if (c and coins and c < coins) or (j and juwelen and j < juwelen) then T.spiele("kauf") end
+		coins, juwelen = c, j
+	end)
+	local pg = Players.LocalPlayer:WaitForChild("PlayerGui")
+	for _, o in pg:GetDescendants() do knopfTon(o) end
+	pg.DescendantAdded:Connect(knopfTon)
+	RunService:BindToRenderStep("BlechduellTon", Enum.RenderPriority.Last.Value, schritte)
+end
+
+return T
