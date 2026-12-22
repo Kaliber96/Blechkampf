@@ -475,6 +475,36 @@ function METH.UpdateAsync(_, key, f)
 	M.lager[key] = kopie(neu)
 	return kopie(neu)
 end
+-- Sortierter Speicher (OrderedDataStore): je Name eine Liste Schlüssel → ganze Zahl; Fehler über M.ladenFehler, Anfragen werden gezählt
+M.sortiert = {} :: { [string]: { [string]: number } }
+M.sortiertAnfragen = 0
+function METH.GetOrderedDataStore(_, name)
+	M.sortiert[name] = M.sortiert[name] or {}
+	local l = M.sortiert[name]
+	return {
+		SetAsync = function(_, key, v)
+			M.sortiertAnfragen += 1
+			if M.ladenFehler then error("503 Dienst nicht erreichbar") end
+			assert(type(v) == "number" and v == math.floor(v), "OrderedDataStore nimmt nur ganze Zahlen")
+			l[key] = v
+		end,
+		GetSortedAsync = function(_, auf, anzahl)
+			M.sortiertAnfragen += 1
+			if M.ladenFehler then error("503 Dienst nicht erreichbar") end
+			local s = {}
+			for k, v in l do table.insert(s, { key = k, value = v }) end
+			table.sort(s, function(a, b) return if auf then a.value < b.value else a.value > b.value end)
+			for i = #s, anzahl + 1, -1 do s[i] = nil end
+			return { GetCurrentPage = function() return s end }
+		end,
+	}
+end
+function METH.GetRequestBudgetForRequestType() return 60 end
+M.namenAnfragen = 0
+function METH.GetNameFromUserIdAsync(_, id)
+	M.namenAnfragen += 1
+	return "Fremd" .. id
+end
 -- Kommt ein Block in die Karte oder verschwindet einer daraus (Bauwerke im Raketenkrieg), wird die Liste der Wände neu eingelesen
 local wandNeu = false
 function M.waendeAlt(alt: any, neu: any)

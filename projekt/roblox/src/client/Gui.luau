@@ -41,6 +41,7 @@ G.waffe = nil :: any
 G.menuOffen = true
 G.ladezeit = 2 :: number? -- Dauer des Nachladens der gehaltenen Waffe (für den Balken)
 G.rkKnoepfe = {} :: { TextButton }
+G.startKarte = nil :: ((Instance, number) -> ())? -- Karte „Serie & erste Schritte“ (Einstieg.luau hängt sie ein)
 G.reiter = "spielen"
 
 local function neu(klasse: string, eigenschaften: { [string]: any }, eltern: Instance?): any
@@ -682,6 +683,7 @@ function seiten.spielen()
 	else
 		absatz(6, "Gleich geht es weiter mit der Abstimmung …")
 	end
+	if G.startKarte then G.startKarte(inhalt, 10) end
 	absatz(19, if G.touch then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"
 		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü", WEISS)
 	absatz(20, s.version, GRAU)
@@ -955,7 +957,7 @@ function seiten.kisten()
 				TextColor3 = if fertig then GRAU else WEISS, TextTransparency = if fertig then 0.3 else 0, ZIndex = 13 }, feld)
 			neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7 }, nameL)
 		end
-		local regel = "Jeden Tag eine Kiste gratis – an Tag " .. tage .. ": " .. FD.KISTEN[F.TAGESKISTE[tage]].n .. ". Ein Tag Pause, und die Serie beginnt von vorn."
+		local regel = "Jeden Tag eine Kiste gratis – an Tag " .. tage .. ": " .. FD.KISTEN[F.TAGESKISTE[tage]].n .. ", dazu Coins. Ein verpasster Tag kostet nur eine Stufe."
 		local zeileG: Frame
 		if gs.da then
 			zeileG = eintrag(-3, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", GELB, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))

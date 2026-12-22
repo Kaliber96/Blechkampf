@@ -4,6 +4,7 @@
 -- Entworfen und in Blender angesehen (Nachbildung der Teile), nicht in Roblox Studio.
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
+local Bestenliste = require(script.Parent.Bestenliste)
 
 local L = {}
 
@@ -485,6 +486,7 @@ function L.bauen()
 	for i, g in { -48, 0, 48 } do portal(o, i, g) end
 	for i, g in { 112, 138, 164, 196, 222, 248 } do geraet(o, i, g) end
 	anzeigeBauen(o)
+	Bestenliste.bauen(o, L.MITTE)
 	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Stadt, Einrichtung und Statuen (reine Zierde, der größte
 	-- Teil der Lobby) kommen in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
 	local lager = Instance.new("Model")
