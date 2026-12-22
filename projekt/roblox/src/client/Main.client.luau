@@ -582,7 +582,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 				if art.m == "sniper" then zoom = 22 elseif art.m == "jagd" then zoom = 30 elseif art.m == "lmg" or art.m == "ak" or art.m == "m4" then zoom = 52 elseif art.m == "pistol" or art.m == "deagle" or art.m == "shotgun" then zoom = 60 end
 			end
 			local ziel = SICHT + Waffe.sichtPlus + (zoom - SICHT - Waffe.sichtPlus) * Waffe.adsT -- Sprint und Rutschen: etwas weiter
-			cam.FieldOfView += (ziel - cam.FieldOfView) * math.min(1, dt * 14)
+			cam.FieldOfView += (ziel - cam.FieldOfView) * (1 - math.exp(-16 * dt))
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()
 			local rutscht = jetzt < rutschBis
@@ -637,18 +637,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			cam.CFrame *= CFrame.Angles((math.sin(zeit * 1.7) * 0.0018 + math.sin(zeit * 0.73) * 0.0009) * ruhig, (math.sin(zeit * 1.1) * 0.0022 + math.sin(zeit * 0.47) * 0.0011) * ruhig, 0)
 		end
 		local schussBlick = cam.CFrame -- dorthin fliegt die Kugel: mit dem Schwanken des Fernrohrs, aber ohne Rückstoß und Rütteln
-		cam.CFrame *= Waffe.kameraZusatz()
-		-- Rückstoß: kurzer Ruck der Kamera nach oben, klingt von selbst ab
-		if Waffe.kick > 0.0005 then
-			cam.CFrame *= CFrame.Angles(Waffe.kick, 0, 0)
-			Waffe.kick *= math.max(0, 1 - dt * 9)
-		end
-		-- Bildrütteln nach schweren Schüssen (Schrotflinte, Scharfschützengewehr, Raketenwerfer)
-		if Waffe.ruetteln > 0.05 then
-			local r = Waffe.ruetteln * 0.0016
-			cam.CFrame *= CFrame.Angles((math.random() - 0.5) * r, (math.random() - 0.5) * r, (math.random() - 0.5) * r * 0.6)
-			Waffe.ruetteln *= math.max(0, 1 - dt * 9)
-		end
+		cam.CFrame *= Waffe.kameraZusatz(dt) -- Ruck beim Schuss, Rütteln, Nicken bei der Landung (Waffe.luau)
 		blickEnde = cam.CFrame
 		-- Erst jetzt die Waffe: Sie hängt an der Kamera, wie sie in diesem Bild wirklich steht (das Visier bleibt so in der Bildmitte)
 		Waffe.bild(dt, aktiv, not fernrohr, schussBlick)

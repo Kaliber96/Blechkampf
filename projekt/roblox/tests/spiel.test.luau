@@ -1405,7 +1405,7 @@ do
 	-- (Schritte, Hover und Zombies zuerst: ab 16 Tönen zugleich fallen sie mit Absicht weg)
 	M.lauf(1)
 	local anzahl, falsch = 0, {}
-	local neben = { schritt = Ton.NEU.schritt, hover = Ton.NEU.hover, zombie_laut = Ton.NEU.zombie_laut }
+	local neben = { schritt = Ton.NEU.schritt, hover = Ton.NEU.hover, zombie_laut = Ton.NEU.zombie_laut, patrone = Ton.NEU.patrone }
 	for _, liste in { neben, Ton.TON_NAMEN, Ton.NEU } do
 		for name, e in liste do
 			if liste ~= neben and neben[name] then continue end
@@ -1417,7 +1417,7 @@ do
 	end
 	local gedraenge = Ton.zahl() >= 16 and Ton.ton("schritt") == nil and Ton.ton("treffer") ~= nil
 	pruefe("Ton.luau: im Gedränge (ab 16 Tönen) fallen Schritte weg, Treffer nicht", gedraenge, Ton.zahl())
-	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 49 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
+	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 53 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
 	local fehlt = {}
 	M.lauf(4.1) -- ausklingen lassen
 	for _, name in { "klick", "hover", "kauf", "levelauf", "aufgabe", "countdown", "los", "sieg", "niederlage", "kisteWackeln", "kisteAuf", "selten1", "selten2", "selten3", "selten4", "selten5", "serie", "medaille" } do

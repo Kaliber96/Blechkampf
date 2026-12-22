@@ -622,7 +622,7 @@ end
 
 -- ---------- Roboterarme der Ich-Sicht ----------
 local WEG: { [string]: boolean } = { Fingerkuppe = true, Handruecken = true, Gelenk = true, Armring = true, Plattenkante = true, Plattenschraube = true, Kolbenstange = true } -- fallen auf „Niedrig“ weg
--- Die linke Hand ist die Gruppe „HandL“ (greift beim Nachladen zum Magazin). haut = Farbe des eigenen Skins.
+-- Die Hände sind die Gruppen „HandL“ (greift beim Nachladen zum Magazin) und „HandR“ (zieht den Verschluss durch). haut = Farbe des eigenen Skins.
 function WB.arme(art: string, m: Model, griff: BasePart, haut: Color3, gelenk: Color3, ak: Color3, einfach: boolean?)
 	local function arm(seite: number, hand: Vector3, rueck: Vector3)
 		local basis: BasePart? = nil
@@ -642,14 +642,14 @@ function WB.arme(art: string, m: Model, griff: BasePart, haut: Color3, gelenk: C
 			if farbe == haut then p:SetAttribute("Haut", 1) elseif name == "Plattenkante" then p:SetAttribute("Haut", 2) end
 			p.CFrame = griff.CFrame * cf
 			p.Parent = m
-			if basis == nil and seite < 0 then
+			if basis == nil then
 				basis = p
 				local w = Instance.new("Weld")
 				w.Name = "Gelenk"
 				w.Part0 = griff
 				w.Part1 = p
 				w.C0 = cf
-				w:SetAttribute("Gruppe", "HandL")
+				w:SetAttribute("Gruppe", if seite < 0 then "HandL" else "HandR")
 				w.Parent = p
 			else
 				local w = Instance.new("WeldConstraint")
