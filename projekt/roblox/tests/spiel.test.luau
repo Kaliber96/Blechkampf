@@ -893,14 +893,18 @@ do
 	end
 	pruefe("Blender-Modelle: Auch ein zweiter Ordner „Modelle“ wird gefunden", Bau.waffe(pNr):FindFirstChild("Blender") ~= nil and Bau.waffe(akNr):FindFirstChild("Blender") ~= nil)
 	zweiter:Destroy()
-	-- Roboterteil „Schweber“
+	-- Roboterteil „Antennenkugel“ ersetzt den Klotz; ein altes Modell „Schweber“ wird nicht mehr benutzt (Roboter stehen seit R-1.8 immer auf Beinen)
 	local schweb = M.inst("Model", "Schweber")
 	netz(schweb, "ac", M.Vector3.new(46.06, 3.64, 46.06), M.Vector3.new(7, 7, 7))
 	schweb.Parent = unter.Roboter
+	local kugel = M.inst("Model", "Antennenkugel")
+	netz(kugel, "ac", M.Vector3.new(5.62, 10.72, 5.62), M.Vector3.new(7, 7, 7))
+	kugel.Parent = unter.Roboter
 	local r1 = roboter({ akzent = M.Color3.fromRGB(4, 5, 6) })
-	local sm, sg = kasten(r1.SchweberBlender)
-	pruefe("Blender-Roboterteil: ersetzt den Klotz an derselben Stelle (Klotz bleibt unsichtbar)", r1.Schweber.Transparency == 1 and math.abs(sg.X - 2.303) < 0.01 and (sm - r1.Schweber.Position).Magnitude < 0.01
-		and r1.SchweberBlender.ac.Material == M.Enum.Material.Neon and r1.SchweberBlender.ac.Color:ToHex() == "040506" and r1.Sockel.Transparency == 0)
+	local sm, sg = kasten(r1.AntennenkugelBlender)
+	pruefe("Blender-Roboterteil: ersetzt den Klotz an derselben Stelle (Klotz bleibt unsichtbar)", r1.Antennenkugel.Transparency == 1 and math.abs(sg.X - 0.281) < 0.01 and (sm - r1.Antennenkugel.Position).Magnitude < 0.01
+		and r1.AntennenkugelBlender.ac.Material == M.Enum.Material.Neon and r1.AntennenkugelBlender.ac.Color:ToHex() == "040506")
+	pruefe("Blender-Roboterteil: Der alte Schwebesockel ersetzt die Beine nicht mehr", r1:FindFirstChild("SchweberBlender") == nil and r1:GetAttribute("Bauart") == "beine" and r1:FindFirstChild("StiefelL") ~= nil)
 	-- Kaputtes Modell: leerer Behälter → Klötze und eine Meldung, kein Absturz
 	local wVor = #M.warnungen
 	local leer = M.inst("Model", "m4")
@@ -916,6 +920,7 @@ do
 	-- Die Matches unten laufen mit Blender-Hut und Blender-Waffe (ak) weiter; das leere Modell kommt weg
 	leer:Destroy()
 	schweb:Destroy()
+	kugel:Destroy()
 
 	-- Hüte kaufen und tragen
 	local function tu(...) Aktion:FireServer(...) end
