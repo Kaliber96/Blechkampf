@@ -4304,7 +4304,18 @@ do
 	Gui.kistenTempo = 0.05
 	filmLauf({ { text = "50 Coins", art = "c" } })
 	pruefe("Kisten-Film: Ohne Skin oder Hut gibt es keine große Schau und kein „Anlegen“", #alle(film, "Anlegen") == 0 and #alle(film, "Gewinn") == 1 and #alle(film, "Weiter") == 1)
+	local offenVor = Gui.filmOffen
 	druecke(alle(film, "Weiter")[1])
+	pruefe("Kisten-Film: G.filmOffen ist an, solange er läuft, danach aus", offenVor == true and Gui.filmOffen == false)
+	-- Flaches Fenster (810×359): Karten groß und in der Mitte des Lichtkegels (48 % der Höhe)
+	local kam2: any = M.workspace.CurrentCamera
+	kam2.ViewportSize = M.Vector2.new(810, 359)
+	filmLauf({ { text = "50 Coins", art = "c" }, { text = "2 Pass-Punkte", art = "tok" } })
+	local z1 = alle(film, "Zelle")[1]
+	local mitteY = if z1 then z1.Parent.Position.a[3] + z1.Size.a[2] / 2 / 359 else -1
+	pruefe("Kisten-Film im flachen Fenster (810×359): Karten mindestens 100 px hoch und in der Bildmitte", z1 ~= nil and z1.Size.a[2] >= 100 and math.abs(mitteY - 0.48) < 0.05, string.format("Mitte bei %.0f %%, Karte %s px hoch", mitteY * 100, tostring(z1 and z1.Size.a[2])))
+	kam2.ViewportSize = M.Vector2.new(1280, 720)
+	if alle(film, "Weiter")[1] then druecke(alle(film, "Weiter")[1]) end
 	Gui.kistenTempo = 1
 	fehlerZeigen("Kisten-Film mit großem Fund")
 	-- 6) Level und Rang bei den anderen

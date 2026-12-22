@@ -504,6 +504,12 @@ function Hud.chatRichten()
 		end
 	end)
 	chatSetzen(Hud.chatAn)
+	-- Allein mit Bots gibt es niemanden zum Schreiben: Chat weg, bis ein zweiter Mensch da ist
+	local Sp = game:GetService("Players")
+	local function zaehlen(weg: number) Hud.chat("allein", #Sp:GetPlayers() - weg < 2) end
+	Sp.PlayerAdded:Connect(function() zaehlen(0) end)
+	Sp.PlayerRemoving:Connect(function() zaehlen(1) end) -- der Gehende zählt in der Liste noch mit
+	zaehlen(0)
 end
 
 return Hud

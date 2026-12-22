@@ -18,10 +18,12 @@ local K = {}
 function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () -> ()) -> TextButton, senden: (...any) -> ())
 	local film = neu("Frame", { Name = "KistenFilm", BackgroundColor3 = Color3.fromRGB(6, 9, 18), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 40 }, gui)
 	local filmNr = 0
+	G.filmOffen = false
 	local skip = false
 	local function zu()
 		filmNr += 1
 		film.Visible = false
+		G.filmOffen = false
 		W.chat("kiste", false)
 		for _, c in film:GetChildren() do c:Destroy() end
 	end
@@ -39,6 +41,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		local nr = filmNr
 		skip = false
 		film.Visible = true
+		G.filmOffen = true -- andere Einblendungen warten so lange
 		film.BackgroundTransparency = 0.5
 		W.tween(film, 0.2, { BackgroundTransparency = 0 }) -- das Menü dahinter verschwindet ganz
 		W.chat("kiste", true)
@@ -57,9 +60,9 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		local rang = if bester then Z.RANG[bester.selten] or 1 else 0
 		local bestFarbe = if bester then W.seltenFarbe(bester.selten) else W.GRAU
 
-		-- 1) Kiste groß in der Mitte (rund 62 % der Höhe), Name mit Abstand darunter
+		-- 1) Kiste groß in der Mitte (Bild rund 78 % der Höhe, Rand durchsichtig), Name mit Abstand darunter
 		local mitte = UDim2.fromScale(0.5, 0.48)
-		local kante = math.floor(vs.Y * 0.62)
+		local kante = math.floor(vs.Y * 0.78)
 		local _, strahlen = W.strahlen(film, mitte, farbe, math.max(vs.X, vs.Y) * 1.2, 41, 0.93)
 		local schein = neu("Frame", { Name = "Schein", BackgroundColor3 = farbe, BackgroundTransparency = 0.9, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = mitte, Size = UDim2.fromOffset(kante * 0.7, kante * 0.7), ZIndex = 41 }, film)
 		W.kreis(schein)
@@ -169,8 +172,12 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			local zeilen = math.max(1, math.ceil(anzahl / spalten))
 			local obenPlatz = zeilen <= 2 and vs.Y >= 400
 			local rasterY = if obenPlatz then 0.56 else math.max(0.17, 62 / vs.Y)
-			local zellB = math.min(230, math.floor((vs.X * 0.94 - 8 * (spalten - 1)) / spalten))
-			local zellH = math.clamp(math.floor((vs.Y * (0.96 - rasterY) - 44 - 26 - 8 * (zeilen - 1)) / zeilen), 22, 66)
+			local zellB = math.min(270, math.floor((vs.X * 0.94 - 8 * (spalten - 1)) / spalten))
+			local platz = vs.Y * (0.96 - rasterY) - 44 - 26 -- Höhe zwischen Titel und Glücksleiste
+			local zellH = math.clamp(math.floor((platz - 8 * (zeilen - 1)) / zeilen), 22, 110)
+			-- Ohne Bild darüber stehen die Karten in der Mitte des Lichtkegels, nicht oben am Titel
+			if not obenPlatz then rasterY += math.max(0, platz - zeilen * (zellH + 8) + 8) / 2 / vs.Y end
+			local gross = zellH >= 80
 			W.tween(schein, 0.4, { BackgroundTransparency = 0.95 })
 			if saeule.Parent then saeule:Destroy() end
 			titel.Visible = true
@@ -212,12 +219,12 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 					Buehne.bild(bild, teil.t, teil.i)
 				else
 					local e = ZEICHEN[x.art] or { "★", W.GELB }
-					W.text(bild, e[1], UDim2.fromScale(0.1, 0.12), UDim2.fromScale(0.8, 0.76), 40, e[2], 45):SetAttribute("Fest", true)
+					W.text(bild, e[1], UDim2.fromScale(0.1, 0.12), UDim2.fromScale(0.8, 0.76), math.max(40, math.floor(zellH * 0.75)), e[2], 45):SetAttribute("Fest", true)
 				end
 				local zusatz = if x.bonus then "Glücksbonus" elseif tonumber(x.doppelt) then "Doppelt → +" .. G.zahl(x.doppelt) .. " Coins" elseif x.art == "i" and selten then selten.n else nil
 				local zweiZeilen = zusatz ~= nil and zellH >= 40
-				W.text(karte, tostring(x.text), UDim2.new(0, zellH + 8, 0, 3), UDim2.new(1, -zellH - 14, if zweiZeilen then 0.6 else 1, -6), 16, W.WEISS, 45, true)
-				if zweiZeilen then W.text(karte, zusatz :: string, UDim2.new(0, zellH + 8, 0.6, 0), UDim2.new(1, -zellH - 14, 0.34, 0), 13, c, 45, true) end
+				W.text(karte, tostring(x.text), UDim2.new(0, zellH + 8, 0, 3), UDim2.new(1, -zellH - 14, if zweiZeilen then 0.6 else 1, -6), if gross then 24 else 16, W.WEISS, 45, true)
+				if zweiZeilen then W.text(karte, zusatz :: string, UDim2.new(0, zellH + 8, 0.6, 0), UDim2.new(1, -zellH - 14, 0.34, 0), if gross then 18 else 13, c, 45, true) end
 				karte.Size = UDim2.fromScale(0, 0)
 				W.tween(karte, 0.22, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
 				if not skip then W.klang(if x.art == "i" then "selten" .. (Z.RANG[x.selten] or 1) else "selten1") end
