@@ -1246,7 +1246,7 @@ do
 	los(endstand("dm", 8, 3, 2))
 	M.lauf(0.2)
 	pruefe("Siegerehrung: Am Matchende verschwinden Menü und Anzeige sofort, die Kamera bleibt noch auf dem Feld, bis die Blende zu ist", not menue.Enabled and S.laeuft() and not gehoert and A.rang == nil and M.coreGui.Chat == false)
-	M.lauf(0.57)
+	M.lauf(0.54) -- kurz vor S.AUF (0,8 s); M.lauf rundet auf ganze Bilder auf
 	local b = buehne()
 	local stufen, falsch = {} :: { number }, ""
 	local l = helden()

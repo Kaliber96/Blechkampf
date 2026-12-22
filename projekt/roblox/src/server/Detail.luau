@@ -123,7 +123,7 @@ local function paletten(b: CFrame, z: Zufall)
 	for i = 0, 1 + math.floor(z() * 3) do
 		local y = i * 0.42
 		kasten(b, 2.6, 0.12, 1.2, 0, y + 0.34, 0.68, HOLZ, M.WoodPlanks, nil, (z() - 0.5) * 0.08)
-		for _, x in { -1.05, 0, 1.05 } do kasten(b, 0.24, 0.28, 1.15, x, y + 0.14, 0.68, HOLZ2, M.Wood) end
+		for _, x in { -1.05, 0, 1.05 } do kasten(b, 0.24, 0.32, 1.15, x, y + 0.16, 0.68, HOLZ2, M.Wood) end
 	end
 end
 local function flaschen(b: CFrame, z: Zufall)
@@ -157,7 +157,7 @@ local function werkzeugwagen(b: CFrame, z: Zufall)
 	for i = 0, 3 do kasten(b, 1.7, 0.06, 0.04, 0, 0.55 + i * 0.38, 1.13, DUNKEL, M.Metal) end
 	kasten(b, 2, 0.12, 1.1, 0, 2, 0.62, DUNKEL, M.Metal)
 	kasten(b, 0.7, 0.18, 0.18, -0.4, 2.14, 0.6, STAHL, M.Metal, nil, 0.5)
-	for _, x in { -0.75, 0.75 } do liegend(b, 0.8, 0.28, x, 0.14, 0.62, GUMMI, M.Rubber, PI / 2) end
+	for _, x in { -0.75, 0.75 } do liegend(b, 0.8, 0.32, x, 0.16, 0.62, GUMMI, M.Rubber, PI / 2) end
 end
 local function automat(b: CFrame, z: Zufall)
 	local f = wahl({ CYAN, PINK, GELB }, z)
@@ -223,7 +223,7 @@ local function hacke(b: CFrame, _z: Zufall)
 	for i = 0, 2 do kugel(b, 0.42, 0.62 + i * 0.18, 0.86, 0.5 + (i % 2) * 0.2, KRISTALL[1 + i], M.Neon) end
 end
 local function laterne(b: CFrame, _z: Zufall)
-	kasten(b, 0.7, 0.14, 0.7, 0, 0.08, 0.6, DUNKEL, M.Metal)
+	kasten(b, 0.7, 0.2, 0.7, 0, 0.11, 0.6, DUNKEL, M.Metal)
 	kasten(b, 0.46, 0.7, 0.46, 0, 0.5, 0.6, GELB, M.Neon)
 	kasten(b, 0.74, 0.14, 0.74, 0, 0.92, 0.6, DUNKEL, M.Metal)
 	for _, x in { -0.28, 0.28 } do
@@ -235,7 +235,7 @@ local function brocken(b: CFrame, z: Zufall)
 		local g = 0.6 + z() * 0.7
 		kasten(b, g * 1.2, g, g, (i - 2) * 0.85, g * 0.35, 0.6, c(44, 34, 38), M.Basalt, z() * 0.6, z() * PI, z() * 0.6)
 	end
-	kasten(b, 1.6, 0.08, 0.16, 0, 0.05, 1.1, GLUT, M.Neon, nil, 0.3)
+	kasten(b, 1.6, 0.2, 0.16, 0, 0.11, 1.1, GLUT, M.Neon, nil, 0.3)
 end
 local function feuerschale(b: CFrame, _z: Zufall)
 	walze(b, 0.3, 1.1, 0, 0.15, 0.7, STEIN2, M.Slate)
@@ -318,8 +318,8 @@ local function teppiche(b: CFrame, z: Zufall)
 		local h = 2.2 + z() * 0.8
 		neu("Detail", WALZE, Vector3.new(h, 0.42, 0.42), b * CFrame.new(-0.75 + i * 0.5, h / 2, 0.42) * CFrame.Angles(-0.14, 0, PI / 2), f, M.Fabric)
 	end
-	kasten(b, 1.6, 0.06, 0.9, 0.2, 0.04, 0.85, c(166, 40, 44), M.Fabric)
-	kasten(b, 1.2, 0.07, 0.6, 0.2, 0.05, 0.85, c(226, 186, 92), M.Fabric)
+	kasten(b, 1.6, 0.18, 0.9, 0.2, 0.09, 0.85, c(166, 40, 44), M.Fabric)
+	kasten(b, 1.2, 0.2, 0.6, 0.2, 0.12, 0.85, c(226, 186, 92), M.Fabric)
 end
 local function kaktus(b: CFrame, z: Zufall)
 	local h = 2 + z() * 1
@@ -374,7 +374,7 @@ end
 local function poller(b: CFrame, z: Zufall)
 	walze(b, 0.9, 0.8, -0.6, 0.45, 0.7, DUNKEL, M.Metal)
 	walze(b, 0.24, 1.05, -0.6, 1, 0.7, DUNKEL, M.Metal)
-	for i = 0, 2 do walze(b, 0.16, 1.05 - i * 0.16, 0.65, 0.09 + i * 0.16, 0.7, c(206, 178, 124), M.Fabric) end
+	for i = 0, 2 do walze(b, 0.16, 1.05 - i * 0.16, 0.65, 0.13 + i * 0.16, 0.7, c(206, 178, 124), M.Fabric) end
 	walze(b, 0.5, 0.36, 0.65, 0.3, 0.7, dunkler(HOLZ2, z() * 0.2), M.Wood)
 end
 local function fischkisten(b: CFrame, z: Zufall)

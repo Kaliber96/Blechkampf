@@ -26,6 +26,7 @@ local Leben = require(script.Parent.Leben)
 local Zuschauen = require(script.Parent.Zuschauen)
 local Sieger = require(script.Parent.Sieger)
 local Boss = require(script.Parent.Boss)
+local Fernleben = require(script.Parent.Fernleben)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -87,6 +88,7 @@ Leben.start() -- Zuschauer, Fahnen, Vögel
 SkinLeben.start() -- Skins: Muster, Flügel, Umlaufbahnen, Funken und Licht (SkinBild.luau)
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
 Boss.start()
+Fernleben.start() -- Vögel und Windräder in der Ferne
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()

@@ -3,6 +3,8 @@
 -- Hier entsteht NUR Zierde (kein Stoß, keine Kugel, kein Schatten). Die festen Körper bauen Karten.luau und Kulisse.luau wie bisher;
 -- sie bekommen von hier nur Farbe und Baustoff. So bleiben Wege, Bots und Deckung genau gleich.
 -- Faire Sicht: Auf niedrigen Deckungen ragt Zierde höchstens rund 1,3 Studs über den festen Körper, zur Seite höchstens 0,4.
+local N = require(script.Parent.Natur)
+
 local WD = {}
 
 local PI = math.pi
@@ -16,20 +18,27 @@ type Zufall = () -> number
 type Stoff = { any } -- { Farbe, Baustoff, Spiegelung? }
 
 -- Zustand der Karte, die gerade gebaut wird
-local ziel: Instance = nil :: any
 local welt = "hall"
 local nacht = false
 local akzent = WEISS
 local knapp = false
 local lampen: { Vector3 } = {}
+local flach: { { number } } = {} -- was schon flach auf dem Boden liegt: x, z, halbe Maße, Drehung, Oberkante
 
 WD.LAMPENMAX = 12 -- zusätzliche PointLights je Nachtkarte
 WD.TEAM = { c(255, 90, 78), c(77, 141, 255) } -- links Rot, rechts Blau (wie D.TEAMFARBEN)
 
 -- sparsam: riesige Karte (Raketenfeld) – kleine Zugaben weglassen, damit die Teilezahl nicht steigt
+-- Leisten über die ganze Länge (Sockel, Gesims, Leuchtlinie …) laufen als EIN Teil um die ganze Wand herum statt als vier Stücke.
+-- Jede Wand hat eine von fünf Stufen (nr): Ihre Leisten sind ein paar Hundertstel höher und tiefer als die der Nachbarwand.
+-- So flackert nichts, wo zwei Wände ineinanderstehen, und die Kopfleiste liegt sauber über der Mauerkrone.
+local ring = { x = 0, z = 0, sx = 0, sz = 0, offen = false, nr = 0 }
+
 function WD.beginn(o: Instance, w: string, istNacht: boolean, akz: Color3, sparsam: boolean)
-	ziel, welt, nacht, akzent, knapp = o, w, istNacht, akz, sparsam
-	lampen = {}
+	welt, nacht, akzent, knapp = w, istNacht, akz, sparsam
+	lampen, flach = {}, {}
+	ring.nr = 0
+	N.beginn(o)
 end
 
 local function dunkler(f: Color3, t: number): Color3
@@ -39,24 +48,8 @@ local function heller(f: Color3, t: number): Color3
 	return f:Lerp(WEISS, t)
 end
 
-local function neu(name: string, form: Enum.PartType?, size: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	if form then p.Shape = form end
-	p.Size = size
-	p.CFrame = cf
-	p.Color = farbe
-	p.Material = mat
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.BottomSurface = Enum.SurfaceType.Smooth
-	p.Parent = ziel
-	return p
-end
+local neu = N.teil -- legt ein Zierteil an (mit der leichten Farbabweichung des Dings, zu dem es gehört)
+local blatt = N.blatt
 
 -- Baukasten in einer Grundlage b: Kasten, stehende Walze, liegende Walze (entlang X; ry dreht), Kugel, Keil (hohe Seite zeigt nach +Z; ry dreht)
 local function kasten(b: CFrame, n: string, sx: number, sy: number, sz: number, x: number, y: number, z: number, f: Color3, m: Enum.Material, rx: number?, ry: number?, rz: number?): Part
@@ -82,6 +75,41 @@ local function sattel(b: CFrame, n: string, l: number, h: number, t: number, y: 
 	keil(b, n, l, h, t / 2, 0, y + h / 2, t / 4, f, m, PI)
 end
 
+-- Flach auf dem Boden Liegendes. Zwei Flächen fast gleicher Höhe flackern aus der Ferne – darum liegt jede mindestens 0,03 Studs über der darunter:
+-- Fugen 0,05 (Karten.luau) · Leuchtstreifen 0,08 · Wege und Teamstreifen 0,11 · Wegrand 0,14 · höchstens 0,2.
+local FUGE, STUFE, FLACHMAX = 0.05, 0.03, 0.2
+-- höchste Oberkante unter einem Rechteck (halbe Maße hx, hz; um w gedreht)
+local function darunter(x: number, z: number, hx: number, hz: number, w: number): number
+	local top = FUGE
+	local ax, az = math.cos(w), -math.sin(w)
+	for _, p in flach do
+		if p[6] > top then
+			local dx, dz = p[1] - x, p[2] - z
+			local bx, bz = math.cos(p[5]), -math.sin(p[5])
+			local k, q = math.abs(ax * bx + az * bz), math.abs(ax * bz - az * bx)
+			if
+				math.abs(dx * ax + dz * az) < hx + p[3] * k + p[4] * q
+				and math.abs(dx * -az + dz * ax) < hz + p[3] * q + p[4] * k
+				and math.abs(dx * bx + dz * bz) < p[3] + hx * k + hz * q
+				and math.abs(dx * -bz + dz * bx) < p[4] + hx * q + hz * k
+			then
+				top = p[6]
+			end
+		end
+	end
+	return top
+end
+-- Flaches Teil hinlegen (rund: Durchmesser lx). hoehe: feste Oberkante; ohne sie kommt es über alles, was dort schon liegt – oder gar nicht, wenn es zu hoch würde
+local function lege(n: string, rund: boolean, lx: number, lz: number, x: number, z: number, w: number, f: Color3, m: Enum.Material, hoehe: number?): Part?
+	local top = hoehe or darunter(x, z, lx / 2, lz / 2, w) + STUFE
+	if top > FLACHMAX + 0.001 then return nil end
+	table.insert(flach, { x, z, lx / 2, lz / 2, w, top })
+	local dick = top + 0.04 -- reicht bis in den Boden, damit nichts schwebt
+	local cf = CFrame.new(x, top - dick / 2, z) * CFrame.Angles(0, w, 0)
+	if rund then return neu(n, Enum.PartType.Cylinder, Vector3.new(dick, lx, lz), cf * CFrame.Angles(0, 0, PI / 2), f, m) end
+	return neu(n, nil, Vector3.new(lx, dick, lz), cf, f, m)
+end
+
 -- Kleine Lichtquelle: nur nachts, höchstens LAMPENMAX je Karte, mindestens 26 Studs auseinander, nie mit Schatten
 local function lampe(teil: Part, farbe: Color3, reichweite: number?)
 	if not nacht or #lampen >= WD.LAMPENMAX then return end
@@ -102,6 +130,7 @@ end
 local SCHNEE, MOOS = c(240, 247, 252), c(84, 122, 58)
 local WARM, GLUT, CYAN, PINK = c(255, 208, 120), c(255, 104, 30), c(80, 220, 255), c(255, 70, 230)
 local FEUER = c(255, 150, 40)
+local EFEU: { [string]: { Color3 } } = { temple = { c(58, 98, 44), c(124, 158, 72) }, roof = { c(54, 108, 52), c(126, 170, 80) } } -- dunkle und helle Blätter
 local STEIN_T, PUTZ_S, HOLZ_S = c(196, 178, 134), c(240, 232, 216), c(92, 58, 44)
 local ROT_S, ZIEGEL_S = c(196, 52, 44), c(72, 78, 92)
 local BUNT = { c(196, 62, 48), c(44, 120, 140), c(214, 156, 46), c(66, 98, 168), c(92, 136, 78), c(208, 206, 196) }
@@ -117,7 +146,7 @@ end
 -- b: Mitte am Boden, X = lange Seite; L, B, h: Maße des festen Körpers; k: der feste Körper (bekommt Farbe und Baustoff)
 
 local function anstrich(k: Part, f: Color3, m: Enum.Material, spiegel: number?)
-	k.Color, k.Material = f, m
+	k.Color, k.Material = N.abweichung(f), m
 	if spiegel then k.Reflectance = spiegel end
 end
 
@@ -145,7 +174,7 @@ local KISTE: { [string]: Deckung } = {
 		anstrich(k, heller(STEIN_T, z() * 0.15), M.Limestone)
 		kasten(b, "Steinplatte", L + 0.3, 0.35, B + 0.3, 0, h - 0.05, 0, dunkler(STEIN_T, 0.12), M.Sandstone)
 		kasten(b, "Steinfuss", L + 0.3, 0.5, B + 0.3, 0, 0.25, 0, dunkler(STEIN_T, 0.25), M.Sandstone)
-		kasten(b, "Ranke", L * 0.36, h * 0.7, B + 0.2, (z() - 0.5) * L * 0.5, h * 0.67, 0, MOOS, M.Grass)
+		N.efeu(b * CFrame.Angles(0, if z() < 0.5 then 0 else PI, 0) * CFrame.new(0, h + 0.1, B / 2), L, (z() - 0.5) * L * 0.7, 2.2, h * 0.75, B, EFEU.temple, 3, 0, z)
 		liegend(b, "Relief", B + 0.16, math.min(L, h) * 0.4, -L * 0.05, h * 0.5, 0, dunkler(STEIN_T, 0.3), M.Sandstone, PI / 2)
 	end,
 	-- Fracht der Mondfähre
@@ -160,7 +189,8 @@ local KISTE: { [string]: Deckung } = {
 	ice = function(b, L, h, B, k, z)
 		anstrich(k, c(142, 200, 236), M.Ice, 0.08)
 		kasten(b, "Schneehaube", L + 0.35, 0.5, B + 0.35, 0, h + 0.05, 0, SCHNEE, M.Snow)
-		kasten(b, "Schneefuss", L + 0.7, 0.3, B + 0.7, 0, 0.12, 0, SCHNEE, M.Snow)
+		local tief = 0.3 + z() * 0.25 -- überall verschieden hoch eingeschneit
+		kasten(b, "Schneefuss", L + 0.7, tief, B + 0.7, 0, tief / 2 - 0.03, 0, SCHNEE, M.Snow)
 		kasten(b, "Eiszapfen", 0.3, 1 + z(), B + 0.24, (z() - 0.5) * L * 0.7, h - 0.7, 0, c(208, 236, 250), M.Ice)
 	end,
 	-- Handelsware unter einem Tuch
@@ -192,7 +222,11 @@ local KISTE: { [string]: Deckung } = {
 	end,
 	-- Geschnittene Hecke mit Blüten
 	sakura = function(b, L, h, B, k, z)
-		anstrich(k, c(82, 128, 70), M.Grass)
+		anstrich(k, c(82, 128, 70), M.LeafyGrass)
+		for i = 0, 2 do -- die Schere war länger nicht da: runde Triebe an den Kanten
+			local g = 1.1 + z() * 0.7
+			kugel(b, "Heckentrieb", g, (i - 1) * L * 0.34, h + 0.32 - g / 2 + z() * 0.2, (if i % 2 == 0 then 1 else -1) * (B / 2 + 0.24 - g / 2), c(70, 118, 58):Lerp(c(128, 168, 84), z()), M.LeafyGrass)
+		end
 		kasten(b, "Heckenrahmen", L + 0.3, 0.6, B + 0.3, 0, 0.3, 0, HOLZ_S, M.WoodPlanks)
 		for i = 1, 4 do
 			local s = if i % 2 == 0 then 1 else -1
@@ -213,7 +247,7 @@ local KISTE: { [string]: Deckung } = {
 		anstrich(k, c(156, 110, 72), M.WoodPlanks)
 		kasten(b, "Erde", L - 0.4, 0.16, B - 0.4, 0, h + 0.06, 0, c(74, 54, 40), M.Ground)
 		for i = 1, 3 do
-			kugel(b, "Beetpflanze", 0.9 + z() * 0.5, (i - 2) * L * 0.28, h + 0.3, (z() - 0.5) * B * 0.4, if i == 2 then c(120, 168, 72) else c(76, 138, 66), M.Grass)
+			kugel(b, "Beetpflanze", 0.9 + z() * 0.5, (i - 2) * L * 0.28, h + 0.3, (z() - 0.5) * B * 0.4, if i == 2 then c(120, 168, 72) else c(76, 138, 66), M.LeafyGrass)
 		end
 		kugel(b, "Beetblume", 0.45, (z() - 0.5) * L * 0.5, h + 0.95, 0, wahl({ c(255, 214, 70), c(255, 96, 96), c(240, 240, 250) }, z), M.SmoothPlastic)
 	end,
@@ -246,7 +280,7 @@ local SPERRE: { [string]: Deckung } = {
 	temple = function(b, L, h, B, k, z)
 		anstrich(k, STEIN_T, M.Sandstone)
 		for _, s in { -1, 1 } do walze(b, "Saeulenstumpf", h + 0.3 + z() * 0.7, B + 0.3, s * (L / 2 - 0.8), h / 2 + 0.2, 0, heller(STEIN_T, 0.2), M.Limestone) end
-		kasten(b, "Ranke", L * 0.3, h * 0.75, B + 0.16, (z() - 0.5) * L * 0.3, h * 0.65, 0, MOOS, M.Grass)
+		N.efeu(b * CFrame.Angles(0, if z() < 0.5 then 0 else PI, 0) * CFrame.new(0, h + 0.1, B / 2), L, (z() - 0.5) * L * 0.5, 2.4, h * 0.8, B, EFEU.temple, 3, 1, z)
 		kasten(b, "Steinplatte", L * 0.7, 0.3, B + 0.2, 0, h - 0.05, 0, dunkler(STEIN_T, 0.15), M.Sandstone)
 	end,
 	-- Solarflügel auf einem Sockel
@@ -305,7 +339,7 @@ local SPERRE: { [string]: Deckung } = {
 	roof = function(b, L, h, B, k, z)
 		anstrich(k, c(176, 98, 76), M.Brick)
 		kasten(b, "Blumenkasten", L + 0.1, 0.5, B + 0.24, 0, h - 0.1, 0, c(226, 220, 206), M.Concrete)
-		liegend(b, "Blumenpolster", L - 0.8, 1.1, 0, h + 0.2, 0, c(88, 148, 70), M.Grass)
+		liegend(b, "Blumenpolster", L - 0.8, 1.1, 0, h + 0.2, 0, c(88, 148, 70), M.LeafyGrass)
 		for i = 1, 3 do kugel(b, "Beetblume", 0.5, (i - 2) * L * 0.3, h + 0.7, (z() - 0.5) * 0.6, wahl({ c(255, 214, 70), c(255, 96, 96), c(220, 130, 240) }, z), M.SmoothPlastic) end
 	end,
 	zmb = function(b, L, h, B, k, _z)
@@ -414,7 +448,7 @@ local BLOCK: { [string]: Deckung } = {
 	-- Erzzug: zwei Loren
 	cave = function(b, L, h, B, k, z)
 		anstrich(k, c(126, 92, 72), M.CorrodedMetal)
-		kasten(b, "Lorenspalt", 0.8, h - 0.4, B + 0.06, 0, h / 2 + 0.2, 0, c(40, 34, 50), M.SmoothPlastic)
+		kasten(b, "Lorenspalt", 0.8, h - 0.4, B + 0.06, 0, h / 2 + 0.15, 0, c(40, 34, 50), M.SmoothPlastic)
 		raeder(b, L, B, 1.4, c(74, 70, 80))
 		for _, s in { -1, 1 } do
 			kasten(b, "Lorenrand", L * 0.44, 0.35, B + 0.26, s * L * 0.26, h - 0.1, 0, c(92, 84, 92), M.Metal)
@@ -467,7 +501,7 @@ local FASS: { [string]: Deckung } = {
 			kasten(b, "Statuennase", 0.3, 0.6, 1.9, 0, h + 0.4, 0, c(140, 134, 116), M.Slate)
 		else
 			kasten(b, "Kapitell", L + 0.3, 0.4, L + 0.3, 0, h - 0.1, 0, STEIN_T, M.Sandstone, nil, z() * 0.4)
-			kasten(b, "Ranke", L * 0.5, h * 0.6, L * 0.95, 0, h * 0.66, 0, MOOS, M.Grass)
+			N.efeuRund(b, L, h * 0.3, h, EFEU.temple, 2, z)
 		end
 	end,
 	-- Sauerstofftank
@@ -535,7 +569,7 @@ local FASS: { [string]: Deckung } = {
 	roof = function(b, L, h, _B, k, z)
 		anstrich(k, c(196, 112, 78), M.Slate)
 		walze(b, "Kuebelrand", 0.4, L + 0.3, 0, h - 0.1, 0, c(214, 132, 96), M.Slate)
-		kugel(b, "Kuebelbusch", L * 0.95, 0, h + 0.1, 0, c(82, 146, 72), M.Grass)
+		kugel(b, "Kuebelbusch", L * 0.95, 0, h + 0.1, 0, c(82, 146, 72), M.LeafyGrass)
 		kugel(b, "Beetblume", 0.55, 0.5, h + 0.95, 0.3, wahl({ c(255, 214, 70), c(255, 110, 120), c(236, 236, 250) }, z), M.SmoothPlastic)
 	end,
 	zmb = function(b, L, h, _B, k, _z)
@@ -561,7 +595,17 @@ function WD.deckung(art: string, x: number, zz: number, sx: number, h: number, s
 		tab = if B < 3 then SPERRE else BLOCK
 	end
 	local f = tab[welt] or tab.zmb
+	N.toenen(x, zz)
 	f(b, L, h, B, k, z)
+	N.toenen()
+end
+
+-- Farbe einer hohen Wand am Ort x/z: leicht anders als die der nächsten
+function WD.wandton(x: number, z: number, f: Color3): Color3
+	N.toenen(x, z)
+	local r = N.abweichung(f)
+	N.toenen()
+	return r
 end
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -594,13 +638,13 @@ local TURM: { [string]: Turm } = {
 		walze(b, "Turmkappe", 0.5, d + 0.8, 0, h + 0.2, 0, c(40, 32, 68), M.Metal)
 	end,
 	-- Riesensäule mit Feuerschale
-	temple = function(b, d, h, k)
+	temple = function(b, d, h, k, z)
 		anstrich(k, heller(STEIN_T, 0.18), M.Limestone)
 		kasten(b, "Saeulenfuss", d + 0.5, 1.2, d + 0.5, 0, 0.6, 0, dunkler(STEIN_T, 0.15), M.Sandstone)
 		for _, y in { 0.34, 0.67 } do walze(b, "Trommelfuge", 0.25, d + 0.12, 0, h * y, 0, dunkler(STEIN_T, 0.3), M.Sandstone) end
 		walze(b, "Kapitell", 0.8, d + 0.9, 0, h - 0.4, 0, STEIN_T, M.Sandstone)
 		kasten(b, "Kapitell", d + 1.6, 0.8, d + 1.6, 0, h + 0.4, 0, heller(STEIN_T, 0.1), M.Sandstone)
-		kasten(b, "Ranke", d * 0.4, h * 0.5, d + 0.2, d * 0.1, h * 0.72, 0, MOOS, M.Grass)
+		N.efeuRund(b, d, h * 0.3, h - 1, EFEU.temple, 6, z)
 		walze(b, "Feuerschale", 0.6, d * 0.7, 0, h + 1.1, 0, c(146, 104, 52), M.Metal)
 		kugel(b, "Feuer", d * 0.4, 0, h + 1.8, 0, FEUER, M.Neon)
 	end,
@@ -697,7 +741,10 @@ local TURM: { [string]: Turm } = {
 }
 
 function WD.rundturm(x: number, zz: number, d: number, h: number, k: Part, z: Zufall)
-	(TURM[welt] or TURM.zmb)(CFrame.new(x, 0, zz), d, h, k, z)
+	N.toenen(x, zz)
+	local f = TURM[welt] or TURM.zmb
+	f(CFrame.new(x, 0, zz), d, h, k, z)
+	N.toenen()
 end
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -772,7 +819,10 @@ local ZUSATZ: { [string]: (b: CFrame, L: number, B: number, h: number, klein: bo
 		end
 	end,
 	ice = function(b, L, B, h, _klein, z)
-		for i = 1, 5 do kasten(b, "Eiszapfen", 0.26, 0.6 + z() * 0.9, 0.26, (i - 3) * L * 0.2, h - 0.35, B / 2 + 0.7, c(214, 240, 252), M.Ice) end
+		for i = 1, 5 do
+			local l = 0.6 + z() * 0.9
+			kasten(b, "Eiszapfen", 0.26, l, 0.26, (i - 3) * L * 0.2, h - 0.05 - l / 2, B / 2 + 0.7, c(214, 240, 252), M.Ice)
+		end
 		kasten(b, "Kamin", 1.2, 2.6, 1.2, L * 0.28, h + B * 0.3, -B * 0.2, c(130, 126, 128), M.Cobblestone)
 		kasten(b, "Kaminschnee", 1.5, 0.35, 1.5, L * 0.28, h + B * 0.3 + 1.4, -B * 0.2, SCHNEE, M.Snow)
 	end,
@@ -814,7 +864,7 @@ local ZUSATZ: { [string]: (b: CFrame, L: number, B: number, h: number, klein: bo
 	end,
 	roof = function(b, L, B, h, klein, z)
 		-- Dachgarten: Büsche, Antenne; große Häuser mit Wäscheleine
-		for i = 1, 3 do kugel(b, "Dachbusch", 1.5 + z(), (i - 2) * L * 0.3, h + 0.8, -B * 0.25, if i == 2 then c(126, 176, 80) else c(78, 142, 70), M.Grass) end
+		for i = 1, 3 do kugel(b, "Dachbusch", 1.5 + z(), (i - 2) * L * 0.3, h + 0.8, -B * 0.25, if i == 2 then c(126, 176, 80) else c(78, 142, 70), M.LeafyGrass) end
 		walze(b, "Antenne", 4, 0.16, L * 0.4, h + 2.4, B * 0.3, c(170, 176, 186), M.Metal)
 		kasten(b, "Antenne", 1.8, 0.12, 0.12, L * 0.4, h + 3.9, B * 0.3, c(170, 176, 186), M.Metal)
 		if not klein then
@@ -874,12 +924,13 @@ end
 -- Haus einkleiden. b: Mitte am Boden, X = lange Seite, Vorderseite = +Z
 function WD.haus(b: CFrame, L: number, B: number, h: number, klein: boolean, k: Part, z: Zufall)
 	local s = HAUS[welt] or HAUS.hall
+	N.toenen(b.Position.X, b.Position.Z)
 	anstrich(k, wahl(s.farben, z), s.mat)
 	kasten(b, "Haussockel", L + 0.5, 1, B + 0.5, 0, 0.5, 0, s.sockel[1], s.sockel[2])
 	local e = s.ecke
 	if e then
 		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do kasten(b, "Eckleiste", 0.5, h, 0.5, sx * (L / 2 + 0.04), h / 2, sz * (B / 2 + 0.04), e[1], e[2]) end
+			for _, sz in { -1, 1 } do kasten(b, "Eckleiste", 0.5, h + 0.04, 0.5, sx * (L / 2 + 0.04), h / 2 + 0.02, sz * (B / 2 + 0.04), e[1], e[2]) end
 		end
 	end
 	dach(s.dach, b, L, B, h, wahl(s.dachfarben, z), s.dachmat, klein)
@@ -898,7 +949,7 @@ function WD.haus(b: CFrame, L: number, B: number, h: number, klein: boolean, k: 
 				kasten(w, "Fensterrahmen", s.fb + 0.4, s.fh + 0.4, 0.2, 0, 0, 0.06, s.rahmen, s.mat)
 				local g = kasten(w, "Fenster", s.fb, s.fh, 0.16, 0, 0, 0.12, f, mat)
 				if an then g.Transparency = 0.2 end
-				if (welt == "sakura" or welt == "port") and r == 1 then kasten(w, "Fensterkreuz", 0.12, s.fh, 0.1, 0, 0, 0.2, s.rahmen, s.mat) end
+				if (welt == "sakura" or welt == "port") and r == 1 then kasten(w, "Fensterkreuz", 0.12, s.fh - 0.06, 0.1, 0, 0, 0.2, s.rahmen, s.mat) end
 			end
 		end
 	end
@@ -917,11 +968,12 @@ function WD.haus(b: CFrame, L: number, B: number, h: number, klein: boolean, k: 
 	-- Tür mit Rahmen, Schwelle und Lampe
 	kasten(b, "Tuerrahmen", 2.5, 3.8, 0.3, 0, 1.9, B / 2 + 0.1, s.rahmen, s.mat)
 	kasten(b, "Tuer", 2, 3.4, 0.2, 0, 1.7, B / 2 + 0.26, s.tuer[1], s.tuer[2])
-	kasten(b, "Schwelle", 3, 0.16, 1, 0, 0.08, B / 2 + 0.6, s.sockel[1], s.sockel[2])
+	kasten(b, "Schwelle", 3, 0.24, 1, 0, 0.12, B / 2 + 0.6, s.sockel[1], s.sockel[2])
 	local l = kasten(b, "Tuerlampe", 0.4, 0.5, 0.3, 1.7, 3.3, B / 2 + 0.25, if welt == "neon" or welt == "moon" then akzent elseif welt == "lava" then GLUT else WARM, M.Neon)
 	lampe(l, l.Color)
 	local zu = ZUSATZ[welt]
 	if zu then zu(b, L, B, h, klein, z) end
+	N.toenen()
 end
 
 -- Teehalle (begehbar, nur Kirschgarten): Wandstück aus Papierfeldern zwischen Holzpfosten …
@@ -938,8 +990,13 @@ end
 function WD.teedach(b: CFrame, L: number, B: number, h0: number, h1: number, k: Part)
 	anstrich(k, HOLZ_S, M.Wood)
 	dach("pagode", b, L, B, h1, c(64, 84, 92), M.RoofShingles, false)
-	kasten(b, "Matte", L - 2.4, 0.05, B - 2.4, 0, 0.09, 0, c(206, 196, 134), M.Fabric)
-	for i = -1, 1 do kasten(b, "Mattensaum", 0.3, 0.05, B - 2.4, i * L * 0.28, 0.1, 0, c(72, 104, 74), M.Fabric) end
+	-- (über Weg und Wegrand hinweg)
+	local w = math.atan2(-b.RightVector.Z, b.RightVector.X)
+	lege("Matte", false, L - 2.4, B - 2.4, b.Position.X, b.Position.Z, w, c(206, 196, 134), M.Fabric, 0.17)
+	for i = -1, 1 do
+		local o = b * Vector3.new(i * L * 0.28, 0, 0)
+		lege("Mattensaum", false, 0.3, B - 2.4, o.X, o.Z, w, c(72, 104, 74), M.Fabric, 0.2)
+	end
 	for _, s in { -1, 1 } do
 		walze(b, "Papierlaterne", 1, 0.9, s * L * 0.26, h0 - 0.7, 0, WARM, M.Neon)
 		kasten(b, "Tuervorhang", 5.8, 1, 0.12, 0, h0 - 0.5, s * (B / 2 - 0.5), c(176, 48, 52), M.Fabric)
@@ -970,18 +1027,24 @@ function WD.wandfarbe(roh: Color3): Color3
 	return roh
 end
 
--- Leisten über die ganze Länge (Sockel, Gesims, Leuchtlinie …) laufen als EIN Teil um die ganze Wand herum statt als vier Stücke.
-local ring = { x = 0, z = 0, sx = 0, sz = 0, offen = false }
 function WD.wandbeginn(x: number, z: number, sx: number, sz: number)
+	ring.nr = (ring.nr + 1) % 5
 	ring.x, ring.z, ring.sx, ring.sz, ring.offen = x, z, sx, sz, true
 end
 
 function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color3, mat: Enum.Material, z: Zufall): number
 	local zahl = 0
+	N.toenen(ring.x, ring.z) -- alle vier Seiten einer Wand im selben Ton
 	local function q(n: string, sx: number, sy: number, tiefe: number, x: number, y: number, f: Color3, m: Enum.Material, rz: number?)
 		if sx == L then
 			if not ring.offen then return end
 			zahl += 1
+			if sy > 0.3 then
+				local mehr = 0.03 + ring.nr * 0.025
+				sy += mehr
+				y += mehr / 2
+				if tiefe >= 0.3 then tiefe += 0.012 + ring.nr * 0.008 end
+			end
 			kasten(NULL, n, ring.sx + tiefe * 2, sy, ring.sz + tiefe * 2, ring.x, y, ring.z, f, m)
 			return
 		end
@@ -1015,9 +1078,11 @@ function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color
 		q("Sockel", L, 1.1, 0.4, 0, h0 + 0.55, d, mat)
 		q("Gesims", L, 0.7, 0.4, 0, h1 - 0.35, hl, M.Limestone)
 		q("Fries", L, 0.5, 0.2, 0, h1 - 1.3, c(170, 92, 60), M.Slate)
-		pfosten("Halbpfeiler", 1, 0.26, hoch - 0.4, hl, M.Limestone)
+		if hoch > 6 then pfosten("Halbpfeiler", 1, 0.26, hoch - 0.4, hl, M.Limestone) end -- niedrige Mauern überlässt der Tempel dem Efeu
 		for i = 1, n do
-			if z() < 0.5 then q("Ranke", 1 + z() * 1.6, hoch * (0.35 + z() * 0.4), 0.22, feld(i) + (z() - 0.5) * mb * 0.4, h1 - hoch * 0.33, MOOS:Lerp(c(120, 160, 70), z() * 0.5), M.Grass) end
+			if z() < (if hoch > 6 then 0.14 else 0.24) then
+				zahl += N.efeu(b * CFrame.new(0, h1 - 0.1, 0), L, feld(i) + (z() - 0.5) * mb * 0.5, 3 + z() * 1.4, hoch * (0.5 + z() * 0.35), 1.4, EFEU.temple, 4, 1, z)
+			end
 		end
 	elseif welt == "moon" then
 		q("Sockel", L, 0.9, 0.3, 0, h0 + 0.45, c(92, 102, 122), mat)
@@ -1072,7 +1137,9 @@ function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color
 		q("Sockel", L, 0.8, 0.35, 0, h0 + 0.4, c(160, 162, 164), M.Concrete)
 		q("Kopfleiste", L, 0.5, 0.4, 0, h1 - 0.25, c(226, 220, 206), M.Concrete)
 		for i = 1, n do
-			q("Efeu", mb * (0.3 + z() * 0.4), hoch * (0.4 + z() * 0.4), 0.24, feld(i) + (z() - 0.5) * 2, h0 + hoch * 0.45, c(82, 138, 68):Lerp(c(130, 170, 82), z() * 0.6), M.Grass)
+			if z() < 0.3 then
+				zahl += N.efeu(b * CFrame.new(0, h1 - 0.3, 0), L, feld(i) - mb * 0.16 + (z() - 0.5) * 1.4, 3.2 + z() * 1.6, hoch * (0.5 + z() * 0.4), 1.4, EFEU.roof, 4, 1, z)
+			end
 			if i % 2 == 1 then
 				q("Fensterrahmen", 2.2, 2.2, 0.14, feld(i) + mb * 0.28, ym + 0.4, c(238, 234, 224), M.Concrete)
 				q("Fenster", 1.8, 1.8, 0.2, feld(i) + mb * 0.28, ym + 0.4, c(150, 200, 228), M.SmoothPlastic)
@@ -1102,12 +1169,13 @@ function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color
 			end
 		end
 	end
+	N.toenen()
 	ring.offen = false -- die Leisten sind jetzt da, die übrigen Seiten bekommen nur noch ihre Felder
 	return zahl
 end
 
 -- ---------------------------------------------------------------------------------------------------------
--- 5. Boden: Wege, Mittelzeichen, Flecken (alles flach: höchste Stelle unter 0,16 Studs über dem Boden)
+-- 5. Boden: Wege, Mittelzeichen, Flecken (alles flach, siehe lege) und Bodenleben an Mauern und Ecken
 -- ---------------------------------------------------------------------------------------------------------
 
 type Weg = { any } -- Farbe, Baustoff, Randfarbe, Randstoff, Breite
@@ -1128,22 +1196,31 @@ local WEG: { [string]: Weg } = {
 
 local function mittelzeichen(boden: Color3)
 	local w = WEG[welt] or WEG.zmb
-	walze(NULL, "Mittelring", 0.05, 26, 0, 0.07, 0, (w[3] :: Color3):Lerp(boden, 0.25), M.SmoothPlastic)
-	walze(NULL, "Mittelfeld", 0.05, 24.6, 0, 0.1, 0, boden:Lerp(w[1] :: Color3, 0.6), if welt == "neon" then M.SmoothPlastic else w[2] :: Enum.Material)
-	local y = 0.13
-	local function strahlen(n: number, lang: number, breit: number, ab: number, f: Color3, m: Enum.Material)
-		for i = 1, n do kasten(CFrame.Angles(0, i / n * PI * 2, 0), "Mittelstrahl", lang, 0.04, breit, ab + lang / 2, y + (i % 2) * 0.006, 0, f, m) end
+	lege("Mittelring", true, 26, 26, 0, 0, 0, (w[3] :: Color3):Lerp(boden, 0.25), M.SmoothPlastic, 0.11)
+	lege("Mittelfeld", true, 24.6, 24.6, 0, 0, 0, boden:Lerp(w[1] :: Color3, 0.6), if welt == "neon" then M.SmoothPlastic else w[2] :: Enum.Material, 0.14)
+	local UNTEN, OBEN = 0.17, 0.2 -- zwei Lagen für das Zeichen
+	local function strahlen(n: number, lang: number, breit: number, ab: number, f: Color3, m: Enum.Material, top: number?)
+		for i = 1, n do
+			local a = i / n * PI * 2
+			lege("Mittelstrahl", false, lang, breit, math.cos(a) * (ab + lang / 2), -math.sin(a) * (ab + lang / 2), a, f, m, top or UNTEN)
+		end
+	end
+	local function platte(n: string, lx: number, lz: number, x: number, f: Color3)
+		lege(n, false, lx, lz, x, 0, 0, f, M.SmoothPlastic, UNTEN)
 	end
 	if welt == "sakura" then
-		for i = 1, 5 do walze(CFrame.Angles(0, i / 5 * PI * 2, 0), "Bluetenblatt", 0.04, 6.4, 4.6, y + i * 0.004, 0, c(255, 178, 208), M.SmoothPlastic) end
-		walze(NULL, "Bluetenmitte", 0.04, 3.4, 0, y + 0.03, 0, c(255, 226, 130), M.SmoothPlastic)
+		for i = 1, 5 do
+			local a = i / 5 * PI * 2
+			lege("Bluetenblatt", true, 6.4, 6.4, math.cos(a) * 4.6, math.sin(a) * 4.6, 0, c(255, 178, 208), M.SmoothPlastic, UNTEN)
+		end
+		lege("Bluetenmitte", true, 3.4, 3.4, 0, 0, 0, c(255, 226, 130), M.SmoothPlastic, OBEN)
 	elseif welt == "ice" then
 		strahlen(6, 10, 0.9, 0.4, SCHNEE, M.Snow)
-		strahlen(6, 2.6, 2.6, 6.4, c(196, 230, 248), M.Ice)
+		strahlen(6, 2.6, 2.6, 6.4, c(196, 230, 248), M.Ice, OBEN)
 	elseif welt == "roof" or welt == "moon" then
 		-- Landeplatz
-		for _, s in { -1, 1 } do kasten(NULL, "Landezeichen", 1.4, 0.04, 10, s * 3.4, y, 0, c(246, 246, 240), M.SmoothPlastic) end
-		kasten(NULL, "Landezeichen", 5.6, 0.04, 1.4, 0, y, 0, c(246, 246, 240), M.SmoothPlastic)
+		for _, s in { -1, 1 } do platte("Landezeichen", 1.4, 10, s * 3.4, c(246, 246, 240)) end
+		platte("Landezeichen", 5.6, 1.4, 0, c(246, 246, 240))
 		if welt == "moon" then strahlen(8, 0.9, 0.9, 10.4, akzent, M.Neon) end
 	elseif welt == "lava" then
 		strahlen(7, 9, 0.35, 2, GLUT, M.Neon)
@@ -1155,186 +1232,447 @@ local function mittelzeichen(boden: Color3)
 		strahlen(6, 2, 0.3, 8, KRISTALL[2], M.Neon)
 	elseif welt == "port" then
 		strahlen(4, 9, 1.6, 0.6, c(240, 238, 226), M.SmoothPlastic)
-		strahlen(8, 1.6, 0.8, 9.4, c(222, 74, 48), M.SmoothPlastic)
+		strahlen(8, 1.6, 0.8, 9.4, c(222, 74, 48), M.SmoothPlastic, OBEN)
 	else -- Sonne (Tempel, Wüste) oder Zahnrad (Halle)
 		strahlen(8, 3, if welt == "hall" then 2.6 else 1.1, 7, if welt == "hall" then c(232, 184, 44) else c(198, 112, 60), M.SmoothPlastic)
-		walze(NULL, "Mittelscheibe", 0.04, 12, 0, y, 0, if welt == "hall" then c(88, 98, 118) else c(224, 158, 78), M.SmoothPlastic)
+		lege("Mittelscheibe", true, 12, 12, 0, 0, 0, if welt == "hall" then c(88, 98, 118) else c(224, 158, 78), M.SmoothPlastic, UNTEN)
 	end
+	table.insert(flach, { 0, 0, 13, 13, 0, FLACHMAX }) -- Flecken bleiben draußen
 end
 
--- Wege: zwei längs, zwei quer (Hindernisse stehen einfach darauf)
+-- Wege: zwei längs, zwei quer (Hindernisse stehen einfach darauf). Die Querwege enden an den Längswegen – so liegt nie Weg auf Weg.
 local function wege(W: number, H: number)
 	local w = WEG[welt] or WEG.zmb
 	local breit = w[5] :: number
+	local rand = if w[4] == M.Neon then 0.16 else 0.4
+	local lz = H * 0.27
+	local innen, aussen = lz - (breit + rand) / 2, lz + (breit + rand) / 2
 	for _, s in { -1, 1 } do
-		kasten(NULL, "Weg", W - 6, 0.05, breit, 0, 0.034, s * H * 0.27, w[1], w[2])
-		kasten(NULL, "Weg", breit, 0.05, H - 6, s * W * 0.25, 0.042, 0, w[1], w[2])
-		for _, t in { -1, 1 } do
-			kasten(NULL, "Wegrand", W - 6, 0.05, if w[4] == M.Neon then 0.16 else 0.4, 0, 0.05, s * H * 0.27 + t * breit / 2, w[3], w[4])
-			kasten(NULL, "Wegrand", if w[4] == M.Neon then 0.16 else 0.4, 0.05, H - 6, s * W * 0.25 + t * breit / 2, 0.056, 0, w[3], w[4])
+		lege("Weg", false, W - 6, breit, 0, s * lz, 0, w[1], w[2], 0.11)
+		for _, t in { -1, 1 } do lege("Wegrand", false, W - 6, rand, 0, s * lz + t * breit / 2, 0, w[3], w[4], 0.14) end
+		for k = -1, 1 do
+			local lang = if k == 0 then innen * 2 else H / 2 - 3 - aussen
+			local mitte = k * (aussen + lang / 2)
+			lege("Weg", false, breit, lang, s * W * 0.25, mitte, 0, w[1], w[2], 0.11)
+			for _, t in { -1, 1 } do lege("Wegrand", false, rand, lang, s * W * 0.25 + t * breit / 2, mitte, 0, w[3], w[4], 0.14) end
 		end
 	end
 end
 
-local function pfuetze(x: number, z: number, y: number, d: number, f: Color3, spiegel: number)
-	local p = walze(NULL, "Pfuetze", 0.03, d, x, y, z, f, M.SmoothPlastic)
-	p.Reflectance = spiegel
-	return p
+-- Unregelmäßiger Fleck aus zwei bis drei Scheiben (Pfütze, Moos, Asche …) – nie ein glatter Kreis
+local function klecks(n: string, x: number, z: number, d: number, f: Color3, f2: Color3, m: Enum.Material, zu: Zufall, spiegel: number?)
+	local w = zu() * PI * 2
+	-- glatte Flecken (Pfützen, Öl): alle Scheiben gleich hoch und gleich gefärbt – so sieht man die Ränder dazwischen nicht
+	local glatt = m == M.SmoothPlastic
+	local top = darunter(x, z, d * 0.85, d * 0.85, 0) + STUFE
+	if glatt and top > FLACHMAX + 0.001 then return end
+	for i = 0, if m == M.Grass then 1 else 2 do
+		local dd = if i == 0 then d else d * (0.45 + zu() * 0.3)
+		local a, r = w + i * 2.3 + zu(), if i == 0 then 0 else d * 0.45
+		local p = lege(n, true, dd, dd, x + math.cos(a) * r, z + math.sin(a) * r, 0, if glatt or i == 0 then f else f:Lerp(f2, zu()), m, if glatt then top else nil)
+		if p and spiegel then p.Reflectance = spiegel end
+	end
+end
+local function pfuetze(x: number, z: number, d: number, f: Color3, spiegel: number, zu: Zufall)
+	klecks("Pfuetze", x, z, d, f, f, M.SmoothPlastic, zu, spiegel)
+end
+-- Gezackte Linie (Riss, Lavaader, Kabel), über alles hinweg, was dort schon liegt
+local function ader(n: string, x: number, z: number, lang: number, glieder: number, breit: number, f: Color3, m: Enum.Material, zu: Zufall)
+	local r = lang * 0.5
+	local top = darunter(x, z, r, r, 0) + STUFE
+	if top > FLACHMAX + 0.001 then return end
+	N.linie(n, x, z, lang, glieder, breit, top, f, m, zu)
+	table.insert(flach, { x, z, r, r, 0, top })
 end
 
-local function fleck(x: number, z: number, y: number, boden: Color3, zu: Zufall)
-	local r, d = zu(), 2 + zu() * 4
-	local b = CFrame.new(x, 0, z) * CFrame.Angles(0, zu() * PI, 0)
+local function fleck(x: number, z: number, boden: Color3, zu: Zufall)
+	local r, d, w = zu(), 2 + zu() * 4, zu() * PI
+	local cw, sw = math.cos(w), -math.sin(w)
+	-- Stück an der Stelle u/v (örtlich, um w gedreht)
+	local function stueck(n: string, rund: boolean, lx: number, lz: number, u: number, v: number, f: Color3, m: Enum.Material, dreh: number?): Part?
+		return lege(n, rund, lx, lz, x + cw * u - sw * v, z + sw * u + cw * v, w + (dreh or 0), f, m)
+	end
+	local riss = dunkler(boden, 0.55)
 	if welt == "neon" then
-		if r < 0.45 then
-			pfuetze(x, z, y, d, wahl({ c(150, 60, 160), c(50, 110, 160) }, zu), 0.35)
-		elseif r < 0.75 then
-			kasten(b, "Bodenlinie", 3 + zu() * 4, 0.04, 0.16, 0, y, 0, if zu() < 0.5 then PINK else CYAN, M.Neon)
+		if r < 0.4 then
+			pfuetze(x, z, d, wahl({ c(150, 60, 160), c(50, 110, 160) }, zu), 0.35, zu)
+		elseif r < 0.6 then
+			stueck("Bodenlinie", false, 3 + zu() * 4, 0.16, 0, 0, if zu() < 0.5 then PINK else CYAN, M.Neon)
+		elseif r < 0.8 then
+			ader("Kabel", x, z, 5 + zu() * 4, 4, 0.16, c(26, 22, 40), M.SmoothPlastic, zu)
 		else
-			kasten(b, "Bodenplatte", d, 0.03, d, 0, y, 0, dunkler(boden, 0.3), M.DiamondPlate)
+			stueck("Bodenplatte", false, d, d, 0, 0, dunkler(boden, 0.3), M.DiamondPlate)
 		end
 	elseif welt == "temple" then
-		if r < 0.6 then
-			walze(b, "Gras", 0.03, d, 0, y, 0, MOOS:Lerp(boden, zu() * 0.4), M.Grass)
+		if r < 0.5 then
+			klecks("Gras", x, z, d, MOOS, MOOS:Lerp(boden, 0.6), M.Grass, zu)
+		elseif r < 0.75 then
+			-- alte Platten, vom Gras auseinandergedrückt
+			for i = 0, 1 do stueck("Steinfliese", false, 1.3 + zu() * 1.1, 1.3 + zu() * 0.8, i * 2.1 - 2, zu() * 1.2 - 0.6, heller(STEIN_T, zu() * 0.25), M.Limestone, zu() * 0.5 - 0.25) end
 		else
-			kasten(b, "Steinfliese", 2.4, 0.04, 2.4, 0, y, 0, heller(STEIN_T, zu() * 0.2), M.Limestone)
-			kasten(b, "Steinfliese", 1.4, 0.04, 1.6, 2.3, y, 0.5, STEIN_T, M.Limestone)
+			for _ = 1, 3 do blatt("Laubblatt", x + zu() * d - d / 2, z + zu() * d - d / 2, wahl({ c(168, 122, 52), c(140, 92, 44), c(112, 132, 58) }, zu), zu) end
 		end
 	elseif welt == "sakura" then
-		if r < 0.55 then
-			walze(b, "Blueten", 0.03, d, 0, y, 0, c(255, 184, 212):Lerp(boden, zu() * 0.3), M.SmoothPlastic)
-			walze(b, "Blueten", 0.03, d * 0.5, d * 0.6, y + 0.004, 0.4, c(255, 214, 230), M.SmoothPlastic)
-		elseif r < 0.85 then
-			walze(b, "Rasen", 0.03, d + 1, 0, y, 0, c(116, 158, 84), M.Grass)
+		if r < 0.5 then
+			for i = 1, 5 do
+				local a, s = zu() * PI * 2, zu() * d * 0.7
+				blatt("Bluetenschnee", x + math.cos(a) * s, z + math.sin(a) * s, if i % 2 == 0 then c(255, 176, 208) else c(255, 216, 232), zu)
+			end
+		elseif r < 0.8 then
+			klecks("Rasen", x, z, d + 1, c(116, 158, 84), c(142, 178, 96), M.Grass, zu)
 		else
-			for i = 0, 2 do walze(b, "Trittstein", 0.05, 1.5, i * 2 - 2, y, (i % 2) * 0.6, c(160, 158, 150), M.Slate) end
+			for i = 0, 3 do stueck("Trittstein", true, 1.2 + zu() * 0.7, 1.2 + zu() * 0.4, i * 1.9 - 2.8, math.sin(i * 1.4 + r * 9) * 0.7, dunkler(c(168, 166, 158), zu() * 0.16), M.Slate) end
 		end
 	elseif welt == "desert" then
 		if r < 0.6 then
-			for i = 0, 1 do kasten(b, "Sandwelle", 4 + zu() * 6, 0.04, 0.4, i, y, i * 1.2, heller(boden, 0.18), M.Sand) end
+			for i = 0, 1 do stueck("Sandwelle", false, (4 + zu() * 5) * (1 - i * 0.18), 0.34, zu() * 1.4, i * 1.1 - 1, heller(boden, 0.1 + zu() * 0.12), M.Sand, zu() * 0.16 - 0.08) end
+		elseif r < 0.8 then
+			klecks("Lehmfleck", x, z, d, dunkler(boden, 0.16), dunkler(boden, 0.08), M.Mud, zu)
 		else
-			walze(b, "Lehmfleck", 0.03, d, 0, y, 0, dunkler(boden, 0.16), M.Mud)
+			for _ = 1, 3 do N.stein(x + zu() * d - d / 2, z + zu() * d - d / 2, 0.3 + zu() * 0.25, c(176, 126, 84), M.Sandstone, zu) end
 		end
 	elseif welt == "ice" then
-		if r < 0.6 then
-			walze(b, "Schneefleck", 0.04, d + 1, 0, y, 0, SCHNEE, M.Snow)
-			walze(b, "Schneefleck", 0.04, d * 0.6, d * 0.6, y + 0.004, 0.6, SCHNEE, M.Snow)
+		if r < 0.45 then
+			klecks("Schneefleck", x, z, d + 1, SCHNEE, SCHNEE, M.Snow, zu)
+		elseif r < 0.75 then
+			pfuetze(x, z, d, c(150, 206, 240), 0.3, zu)
+			ader("Eisriss", x, z, d, 4, 0.1, c(236, 248, 255), M.SmoothPlastic, zu)
 		else
-			pfuetze(x, z, y, d, c(150, 206, 240), 0.3)
+			-- Fußspuren im Schnee
+			for i = 0, 4 do stueck("Fussspur", true, 0.62, 0.44, i * 1.5 - 3, (i % 2) * 0.7, dunkler(boden, 0.14), M.Snow) end
 		end
 	elseif welt == "lava" then
 		if r < 0.6 then
-			kasten(b, "Glutriss", 2 + zu() * 4, 0.04, 0.22, 0, y, 0, GLUT, M.Neon)
-			kasten(b, "Glutriss", 1 + zu() * 2, 0.04, 0.18, 0.8, y + 0.004, 0.3, c(255, 160, 60), M.Neon, nil, 0.8)
+			ader("Lavaader", x, z, 5 + zu() * 5, 4, 0.34, if zu() < 0.5 then GLUT else c(255, 150, 54), M.Neon, zu)
 		else
-			walze(b, "Aschefleck", 0.03, d + 1, 0, y, 0, dunkler(boden, 0.35), M.Basalt)
+			klecks("Aschefleck", x, z, d + 1, dunkler(boden, 0.35), dunkler(boden, 0.2), M.Basalt, zu)
 		end
 	elseif welt == "cave" then
-		if r < 0.5 then
-			walze(b, "Moos", 0.03, d, 0, y, 0, c(70, 150, 130), M.Grass)
-		elseif r < 0.75 then
-			pfuetze(x, z, y, d, c(70, 90, 170), 0.35)
+		if r < 0.45 then
+			klecks("Moos", x, z, d, c(70, 150, 130), c(92, 126, 150), M.Grass, zu)
+		elseif r < 0.7 then
+			pfuetze(x, z, d, c(70, 90, 170), 0.35, zu)
+		elseif r < 0.85 then
+			ader("Felsriss", x, z, 4 + zu() * 4, 4, 0.2, riss, M.Rock, zu)
 		else
-			kasten(b, "Kristallstaub", 0.8, 0.05, 0.3, 0, y, 0, KRISTALL[1], M.Neon)
-			kasten(b, "Kristallstaub", 0.5, 0.05, 0.24, 1, y, 0.7, KRISTALL[2], M.Neon)
+			for i = 1, 3 do stueck("Kristallstaub", false, 0.4 + zu() * 0.5, 0.24, i * 0.9 - 2, zu() * 1.6 - 0.8, KRISTALL[i], M.Neon, zu() * PI) end
 		end
 	elseif welt == "moon" then
 		if r < 0.6 then
-			-- flacher Krater: heller Rand, dunkler Grund
-			walze(b, "Kraterrand", 0.03, d + 1.2, 0, y, 0, heller(boden, 0.22), M.Slate)
-			walze(b, "Kratergrund", 0.03, d, 0.2, y + 0.006, 0, dunkler(boden, 0.3), M.Slate)
+			-- flacher Krater: heller Rand, dunkler Grund, dazu ein kleiner daneben
+			stueck("Kraterrand", true, d + 1.2, d + 1.2, 0, 0, heller(boden, 0.22), M.Slate)
+			stueck("Kratergrund", true, d, d, 0.2, 0, dunkler(boden, 0.3), M.Slate)
+			stueck("Kratergrund", true, d * 0.3, d * 0.3, d * 0.8, d * 0.3, dunkler(boden, 0.24), M.Slate)
+		elseif r < 0.85 then
+			for _, s in { -1, 1 } do stueck("Reifenspur", false, 7, 0.5, 0, s * 0.9, dunkler(boden, 0.28), M.Slate) end
 		else
-			for _, s in { -1, 1 } do kasten(b, "Reifenspur", 7, 0.03, 0.5, 0, y, s * 0.9, dunkler(boden, 0.28), M.Slate) end
+			for i = 0, 4 do stueck("Stiefelspur", true, 0.7, 0.44, i * 1.7 - 3.4, (i % 2) * 0.8, dunkler(boden, 0.3), M.Slate) end
 		end
 	elseif welt == "roof" then
-		if r < 0.35 then
-			walze(b, "Rasenmatte", 0.04, d + 1, 0, y, 0, c(110, 164, 84), M.Grass)
+		if r < 0.3 then
+			klecks("Rasenmatte", x, z, d + 1, c(110, 164, 84), c(136, 176, 92), M.Grass, zu)
+		elseif r < 0.5 then
+			pfuetze(x, z, d, c(120, 160, 190), 0.35, zu)
+		elseif r < 0.68 then
+			ader("Dachriss", x, z, 4 + zu() * 4, 4, 0.12, riss, M.SmoothPlastic, zu)
+		elseif r < 0.84 then
+			for _ = 1, 4 do blatt("Laubblatt", x + zu() * d - d / 2, z + zu() * d - d / 2, wahl({ c(214, 132, 52), c(186, 84, 46), c(196, 164, 66) }, zu), zu) end
+		else
+			stueck("Dachplatte", false, 3, 3, 0, 0, heller(boden, 0.16), M.Concrete)
+			stueck("Abfluss", true, 1, 1, 0, 0, c(70, 74, 82), M.Metal)
+		end
+	elseif welt == "port" then
+		if r < 0.4 then
+			pfuetze(x, z, d + 0.5, c(84, 112, 134), 0.4, zu)
 		elseif r < 0.6 then
-			pfuetze(x, z, y, d, c(120, 160, 190), 0.35)
+			for _, s in { -1, 1 } do stueck("Stellplatz", false, 6, 0.3, 0, s * 1.6, c(236, 200, 60), M.SmoothPlastic) end
+		elseif r < 0.8 then
+			ader("Seil", x, z, 5 + zu() * 4, 5, 0.2, c(206, 170, 106), M.Fabric, zu)
 		else
-			kasten(b, "Dachplatte", 3, 0.04, 3, 0, y, 0, heller(boden, 0.16), M.Concrete)
-			walze(b, "Abfluss", 0.04, 1, 0, y + 0.01, 0, c(70, 74, 82), M.Metal)
+			ader("Asphaltriss", x, z, 4 + zu() * 5, 4, 0.14, riss, M.SmoothPlastic, zu)
 		end
-	elseif welt == "port" then
-		if r < 0.45 then
-			pfuetze(x, z, y, d + 0.5, c(84, 112, 134), 0.4)
+	else
+		if r < 0.35 then
+			klecks("Oelfleck", x, z, d, dunkler(boden, 0.5), dunkler(boden, 0.4), M.SmoothPlastic, zu, 0.2)
+		elseif r < 0.55 then
+			stueck("Kanaldeckel", true, 2.8, 2.8, 0, 0, c(110, 116, 130), M.DiamondPlate)
+		elseif r < 0.8 then
+			ader("Betonriss", x, z, 4 + zu() * 5, 4, 0.14, riss, M.SmoothPlastic, zu)
+		else
+			stueck("Pfeil", false, 3.4, 0.6, 0, 0, c(232, 184, 44), M.SmoothPlastic)
+			for _, s in { -1, 1 } do stueck("Pfeilkopf", false, 1.5, 0.6, 1.4, s * 0.42, c(232, 184, 44), M.SmoothPlastic, s * PI / 4) end
+		end
+	end
+end
+
+-- Bodenleben: kleine Gruppen am Fuß von Mauern und Häusern, am liebsten in den Ecken, wo Wind und Zeit alles hintragen.
+-- o(u, v): Punkt u Studs die Wand entlang und v Studs davor (höchstens 1,4 – der Laufweg bleibt frei); r: Zufallszahl für die Auswahl
+type Stelle = (u: number, v: number) -> (number, number)
+local GRUEN: { [string]: { Color3 } } = {
+	temple = { c(74, 118, 48), c(142, 172, 78) }, sakura = { c(84, 136, 62), c(150, 188, 90) }, roof = { c(92, 134, 64), c(158, 176, 92) },
+	desert = { c(168, 146, 82), c(214, 190, 118) }, hall = { c(84, 116, 78), c(120, 142, 86) }, port = { c(96, 126, 76), c(148, 158, 96) },
+}
+local function gras(o: Stelle, u: number, v: number, h: number, n: number, zu: Zufall)
+	local x, z = o(u, v)
+	N.gras(x, z, h * (0.8 + zu() * 0.5), n, GRUEN[welt] or GRUEN.hall, zu)
+end
+local function steine(o: Stelle, n: number, f: Color3, m: Enum.Material, zu: Zufall)
+	for i = 1, n do
+		local x, z = o((zu() - 0.5) * 3.2, 0.3 + zu() * 0.8)
+		N.stein(x, z, (0.9 - i * 0.16) * (0.7 + zu() * 0.5), f, m, zu)
+	end
+end
+local GRUPPE: { [string]: (o: Stelle, r: number, zu: Zufall) -> () } = {
+	temple = function(o, r, zu)
+		gras(o, -0.3, 0.5, 1.5, 5, zu)
+		if r < 0.42 then
+			local x, z = o(0.9, 0.7)
+			N.farn(x, z, 1 + zu() * 0.4, 4, { c(52, 104, 46), c(98, 150, 66) }, zu)
 		elseif r < 0.75 then
-			kasten(b, "Stellplatz", 6, 0.04, 0.3, 0, y, 1.6, c(236, 200, 60), M.SmoothPlastic)
-			kasten(b, "Stellplatz", 6, 0.04, 0.3, 0, y, -1.6, c(236, 200, 60), M.SmoothPlastic)
+			steine(o, 2, c(156, 148, 118), M.Slate, zu)
+			gras(o, 1.1, 0.5, 1, 3, zu)
 		else
-			walze(b, "Taurolle", 0.06, 1.8, 0, y, 0, c(206, 170, 106), M.Fabric)
+			for i = 0, 1 do
+				local x, z = o(0.6 + i * 0.5, 0.5 + i * 0.4)
+				N.blume(x, z, 0.6 + zu() * 0.4, if i == 0 then c(250, 214, 92) else c(232, 104, 88), zu)
+			end
 		end
-	else
-		if r < 0.45 then
-			walze(b, "Oelfleck", 0.03, d, 0, y, 0, dunkler(boden, 0.5), M.SmoothPlastic).Reflectance = 0.2
+	end,
+	sakura = function(o, r, zu)
+		gras(o, 0.4, 0.5, 1.4, 5, zu)
+		if r < 0.35 then
+			-- Bambus: Halme mit ein paar Blättern
+			for i = 0, 2 do
+				local x, z = o(-0.9 + i * 0.5, 0.35 + (i % 2) * 0.3)
+				local h = 3.4 + zu() * 2.4
+				local kopf = Vector3.new(x + zu() * 0.4 - 0.2, h, z + zu() * 0.4 - 0.2)
+				N.stab("Bambus", Vector3.new(x, -0.05, z), kopf, 0.2, N.zwischen(c(106, 150, 70), c(160, 184, 96), zu), M.SmoothPlastic)
+				neu("Bambusblatt", nil, Vector3.new(1.1, 0.05, 0.3), CFrame.new(kopf - Vector3.new(0, 0.3 + zu() * 0.8, 0)) * CFrame.Angles(0, zu() * PI * 2, 0) * CFrame.Angles(0, 0, -0.5) * CFrame.new(0.4, 0, 0), c(118, 166, 78), M.LeafyGrass)
+			end
 		elseif r < 0.7 then
-			walze(b, "Kanaldeckel", 0.04, 2.8, 0, y, 0, c(110, 116, 130), M.DiamondPlate)
+			steine(o, 2, c(150, 148, 142), M.Slate, zu)
+			local x, z = o(-0.5, 0.2)
+			kugel(NULL, "Mooskissen", 1.1 + zu() * 0.4, x, -0.1, z, c(92, 138, 70), M.LeafyGrass)
 		else
-			kasten(b, "Pfeil", 3.4, 0.04, 0.6, 0, y, 0, c(232, 184, 44), M.SmoothPlastic)
-			for _, s in { -1, 1 } do kasten(b, "Pfeilkopf", 1.5, 0.04, 0.6, 1.4, y, s * 0.42, c(232, 184, 44), M.SmoothPlastic, nil, s * PI / 4) end
+			for i = 0, 1 do
+				local x, z = o(-0.6 - i * 0.5, 0.5 + i * 0.4)
+				N.blume(x, z, 0.5 + zu() * 0.5, if i == 0 then c(255, 150, 190) else c(250, 246, 252), zu)
+			end
 		end
-	end
-end
+	end,
+	roof = function(o, r, zu)
+		if r < 0.4 then
+			local x, z = o(0, 0.8)
+			walze(NULL, "Blumentopf", 0.8, 0.9, x, 0.4, z, c(188, 104, 70), M.Slate)
+			kugel(NULL, "Topfbusch", 1.1 + zu() * 0.4, x, 1.1, z, N.zwischen(EFEU.roof[1], EFEU.roof[2], zu), M.LeafyGrass)
+			kugel(NULL, "Topfbluete", 0.34, x + 0.25, 1.6, z + 0.2, wahl({ c(255, 214, 70), c(255, 110, 110), c(240, 240, 250) }, zu), M.SmoothPlastic)
+			gras(o, 1.2, 0.4, 0.9, 3, zu)
+		else
+			gras(o, -0.4, 0.4, 1.3, 5, zu)
+			for _ = 1, 2 do
+				local x, z = o(zu() * 3 - 1, 0.3 + zu() * 0.9)
+				blatt("Laubblatt", x, z, wahl({ c(214, 132, 52), c(186, 84, 46), c(196, 164, 66) }, zu), zu)
+			end
+		end
+	end,
+	desert = function(o, r, zu)
+		local x, z = o(zu() - 0.5, 0)
+		N.wehe("Sandwehe", x, z, 0.5 + zu() * 0.5, 1.6, c(232, 190, 130), M.Sand)
+		if r < 0.36 then
+			local kx, kz = o(0.9, 0.9)
+			local qx, qz = o(1.9, 0.9)
+			N.kaktus(kx, kz, 1.9 + zu() * 0.9, math.atan2(qz - kz, qx - kx), { c(82, 128, 70), c(112, 156, 86) }, c(255, 120, 140), zu)
+		elseif r < 0.56 then
+			-- Gerippe, halb verweht
+			local ax, az = o(-1.4, 0.8)
+			local bx, bz = o(0.7, 0.8)
+			local bein = c(236, 226, 200)
+			N.stab("Wirbel", Vector3.new(ax, 0.7, az), Vector3.new(bx, 0.5, bz), 0.16, bein, M.SmoothPlastic)
+			for i = 0, 2 do
+				local px, pz = o(-1.1 + i * 0.7, 0.8)
+				local qx, qz = o(-1.1 + i * 0.7, 1.35)
+				N.stab("Rippe", Vector3.new(px, 0.66 - i * 0.06, pz), Vector3.new(qx, -0.05, qz), 0.1, bein, M.SmoothPlastic)
+			end
+		else
+			gras(o, 0.6, 0.6, 1.5, 5, zu)
+			steine(o, 2, c(182, 130, 86), M.Sandstone, zu)
+		end
+	end,
+	ice = function(o, r, zu)
+		for i = 0, 1 do
+			local x, z = o(-0.6 + i * 1.2, 0)
+			N.wehe("Schneeverwehung", x, z, 0.5 + zu() * 0.7, 1.1 + zu() * 0.5, SCHNEE, M.Snow)
+		end
+		if r < 0.5 then
+			local x, z = o(0.4, 0.8)
+			N.splitter("Eissplitter", x, z, 1.3 + zu(), 3, { c(168, 218, 246), c(214, 240, 252) }, M.Ice, zu)
+		elseif r < 0.75 then
+			steine(o, 2, c(120, 140, 164), M.Slate, zu)
+		end
+	end,
+	lava = function(o, r, zu)
+		steine(o, 2, c(84, 70, 72), M.Basalt, zu)
+		if r < 0.55 then
+			local x, z = o(0.3, 0.5)
+			N.splitter("Obsidian", x, z, 1.1 + zu() * 0.8, 2, { c(44, 36, 48), c(70, 58, 72) }, M.Glass, zu)
+			local gx, gz = o(-0.7, 0.8)
+			neu("Glutstein", nil, Vector3.new(0.4, 0.3, 0.36), CFrame.new(gx, 0.14, gz) * CFrame.Angles(0.4, zu() * PI, 0.3), c(255, 120, 40), M.Neon)
+		else
+			local x, z = o(-0.4, 0)
+			N.wehe("Aschewehe", x, z, 0.5 + zu() * 0.4, 1.7, c(70, 62, 66), M.Sand)
+		end
+	end,
+	cave = function(o, r, zu)
+		if r < 0.55 then
+			local f = wahl({ c(206, 96, 226), c(78, 196, 216), c(232, 104, 140) }, zu)
+			for i = 0, 2 do
+				local x, z = o(-0.8 + i * 0.7, 0.45 + (i % 2) * 0.5)
+				local h = 0.5 + zu() * 0.9
+				local kopf = Vector3.new(x + zu() * 0.2 - 0.1, h, z)
+				N.stab("Pilzstiel", Vector3.new(x, -0.03, z), kopf, 0.16, c(230, 220, 204), M.SmoothPlastic)
+				walze(NULL, "Pilzhut", 0.14 + h * 0.1, 0.35 + h * 0.5, kopf.X, kopf.Y, kopf.Z, heller(f, i * 0.14), if i == 0 then M.Neon else M.SmoothPlastic)
+			end
+		else
+			local x, z = o(0.2, 0.5)
+			N.splitter("Kristallspross", x, z, 1.1 + zu() * 0.9, 3, { wahl(KRISTALL, zu), WEISS }, M.Neon, zu)
+			steine(o, 2, c(96, 80, 116), M.Rock, zu)
+		end
+		local x, z = o(0.9, 0.1)
+		kugel(NULL, "Hoehlenmoos", 0.9 + zu() * 0.4, x, -0.1, z, c(74, 142, 126), M.LeafyGrass)
+	end,
+	moon = function(o, r, zu)
+		steine(o, 3, c(150, 154, 166), M.Slate, zu)
+		if r < 0.6 then
+			local x, z = o(-0.3, 0)
+			N.wehe("Staubwehe", x, z, 0.4 + zu() * 0.4, 1.6, c(158, 160, 170), M.Sand)
+		else
+			local ax, az = o(-1.3, 0.3)
+			local bx, bz = o(1.2, 0.9)
+			N.stab("Schlauch", Vector3.new(ax, 0.1, az), Vector3.new(bx, 0.1, bz), 0.22, c(236, 130, 48), M.SmoothPlastic)
+		end
+	end,
+	port = function(o, r, zu)
+		gras(o, -0.7, 0.3, 1, 3, zu)
+		if r < 0.35 then
+			-- aufgeschossenes Tau
+			local x, z = o(0.4, 0.8)
+			for i = 0, 2 do walze(NULL, "Tauring", 0.24, 1.3 - i * 0.24, x, 0.12 + i * 0.2, z, dunkler(c(212, 176, 112), (i % 2) * 0.1), M.Fabric) end
+		elseif r < 0.7 then
+			for i = 0, 2 do
+				local x, z = o(zu() * 2 - 0.8, 0.4 + zu() * 0.7)
+				neu("Treibholz", nil, Vector3.new(1.3 + zu(), 0.14, 0.34), CFrame.new(x, 0.12 + i * 0.12, z) * CFrame.Angles(0, zu() * PI, 0) * CFrame.Angles(0.06, 0, 0.05), N.zwischen(c(150, 116, 82), c(178, 150, 118), zu), M.WoodPlanks)
+			end
+		else
+			steine(o, 3, c(130, 136, 140), M.Concrete, zu)
+		end
+	end,
+	neon = function(o, r, zu)
+		if r < 0.5 then
+			for i = 0, 1 do
+				local x, z = o(-0.4 + i * 1.1, 0.7)
+				-- pralle Säcke, breit aufgesessen; der Zipfel hängt zur Seite
+				local d = 1.9 - i * 0.4 + zu() * 0.2
+				local f = N.zwischen(c(70, 64, 92), c(58, 78, 88), zu)
+				kugel(NULL, "Muellsack", d, x, d * 0.18, z, f, M.Fabric)
+				keil(CFrame.new(x, d * 0.68, z) * CFrame.Angles(0, zu() * PI * 2, 0) * CFrame.Angles(0.7, 0, 0), "Sackzipfel", 0.36, 0.5, 0.3, 0, 0.1, 0, heller(f, 0.12), M.Fabric)
+			end
+		else
+			for i = 0, 2 do
+				local x, z = o(i * 0.8 - 1, 0.4 + zu() * 0.8)
+				neu("Dose", Enum.PartType.Cylinder, Vector3.new(0.44, 0.26, 0.26), CFrame.new(x, 0.14, z) * CFrame.Angles(0, zu() * PI, 0), wahl({ PINK, CYAN, c(255, 200, 80) }, zu):Lerp(c(90, 84, 120), 0.3), M.Metal)
+			end
+			local x, z = o(1, 0.6)
+			neu("Pappkarton", nil, Vector3.new(1.1, 0.7, 0.9), CFrame.new(x, 0.35, z) * CFrame.Angles(0, zu() * PI, 0), c(150, 116, 92), M.Cardboard)
+		end
+	end,
+	hall = function(o, r, zu)
+		if r < 0.4 then
+			for i = 0, 3 do
+				local x, z = o(zu() * 2.4 - 1.2, 0.3 + zu() * 0.8)
+				neu("Ziegelbrocken", nil, Vector3.new(0.4 + zu() * 0.4, 0.28, 0.32), CFrame.new(x, 0.12 + (i % 2) * 0.12, z) * CFrame.Angles(0, zu() * PI, 0) * CFrame.Angles(zu() * 0.5, 0, zu() * 0.5), N.zwischen(c(150, 86, 70), c(176, 116, 92), zu), M.Brick)
+			end
+			gras(o, 1.2, 0.3, 1, 3, zu)
+		elseif r < 0.75 then
+			for i = 0, 2 do
+				local ax, az = o(-1.5, 0.35 + i * 0.3)
+				local bx, bz = o(1 + zu() * 0.6, 0.4 + i * 0.26)
+				N.stab("Altrohr", Vector3.new(ax, 0.14, az), Vector3.new(bx, 0.14, bz), 0.26, if i == 1 then c(196, 112, 54) else c(138, 146, 162), M.CorrodedMetal)
+			end
+		else
+			local x, z = o(0.3, 0.7)
+			neu("Pappkarton", nil, Vector3.new(1.3, 0.9, 1), CFrame.new(x, 0.45, z) * CFrame.Angles(0, zu() * 0.6, 0), c(178, 138, 94), M.Cardboard)
+			neu("Pappdeckel", nil, Vector3.new(1.3, 0.05, 0.55), CFrame.new(x, 1, z) * CFrame.Angles(0.5, zu() * 0.6, 0), c(196, 156, 110), M.Cardboard)
+			gras(o, -1, 0.3, 1, 3, zu)
+		end
+	end,
+}
 
--- Büschel am Fuß von Mauern und Deckungen (halb in der Wand, ragt höchstens 0,4 Studs vor – nie frei im Weg)
-local function bueschel(x: number, z: number, zu: Zufall)
-	local b = CFrame.new(x, 0, z) * CFrame.Angles(0, zu() * PI, 0)
-	local d = 0.7 + zu() * 0.35
-	if welt == "temple" or welt == "sakura" or welt == "roof" then
-		kugel(b, "Grasbueschel", d, 0, 0.2, 0, c(96, 148, 66):Lerp(c(140, 176, 84), zu()), M.Grass)
-		if zu() < 0.5 then kugel(b, "Bodenbluete", 0.3, 0.1, 0.6, 0, if welt == "sakura" then c(255, 190, 214) else c(250, 224, 110), M.SmoothPlastic) end
-	elseif welt == "ice" then
-		kugel(b, "Schneeklumpen", d + 0.1, 0, 0.1, 0, SCHNEE, M.Snow)
-	elseif welt == "desert" then
-		walze(b, "Kaktus", 1.2 + zu() * 0.6, 0.5, 0, 0.7, 0, c(88, 138, 78), M.Grass)
-		kugel(b, "Kaktusbluete", 0.3, 0, 1.6, 0, c(255, 120, 130), M.SmoothPlastic)
-	elseif welt == "cave" then
-		walze(b, "Pilzstiel", 0.7, 0.2, 0, 0.35, 0, c(230, 220, 204), M.SmoothPlastic)
-		kugel(b, "Pilzkopf", 0.6, 0, 0.75, 0, wahl(KRISTALL, zu), M.Neon)
-	elseif welt == "lava" then
-		kasten(b, "Lavabrocken", d, d * 0.8, d, 0, 0.2, 0, c(86, 72, 72), M.Rock, 0.4, 0, 0.3)
-	elseif welt == "moon" then
-		kasten(b, "Mondstein", d, d * 0.7, d, 0, 0.16, 0, c(142, 146, 158), M.Slate, 0.4, 0, 0.3)
-	elseif welt == "port" then
-		walze(b, "Tauring", 0.4, 0.9, 0, 0.2, 0, c(206, 170, 106), M.Fabric)
-	else
-		kasten(b, "Werkzeugkiste", 0.9, 0.5, 0.6, 0, 0.25, 0, if welt == "neon" then c(90, 200, 230) else c(196, 62, 48), M.Metal)
-	end
-end
-
--- boden: Farbe des Bodens; platz(x, z, r): steht dort nichts?; parts: Kartenteile (für die Büschel am Mauerfuß)
+-- boden: Farbe des Bodens; platz(x, z, r): steht dort nichts?; parts: Kartenteile (für das Bodenleben am Mauerfuß)
 function WD.boden(W: number, H: number, boden: Color3, zu: Zufall, platz: (number, number, number) -> boolean, parts: { { any } })
+	for _, z in { -H / 2 + 0.5, 0, H / 2 - 0.5 } do table.insert(flach, { 0, z, W / 2, 0.25, 0, 0.08 }) end -- Leuchtstreifen aus Karten.luau
 	wege(W, H)
 	mittelzeichen(boden)
 	-- Teamseiten: gefärbter Streifen vor der linken (Rot) und rechten Mauer (Blau) und je drei Winkel, die zur Mitte zeigen
 	for i, s in { -1, 1 } do
 		local f = WD.TEAM[i]
-		kasten(NULL, "Teamstreifen", 2.4, 0.05, H - 1, s * (W / 2 - 1.5), 0.06, 0, f:Lerp(boden, 0.4), M.SmoothPlastic)
+		lege("Teamstreifen", false, 2.4, H - 1, s * (W / 2 - 1.5), 0, 0, f:Lerp(boden, 0.4), M.SmoothPlastic, 0.11)
 		for k = 0, 2 do
-			for _, t in { -1, 1 } do kasten(NULL, "Teamwinkel", 4.6, 0.04, 0.8, s * (W / 2 - 8 - k * 2.4), 0.074, t * 1.5, f:Lerp(boden, 0.15), M.SmoothPlastic, nil, -s * t * PI / 4) end
+			for _, t in { -1, 1 } do lege("Teamwinkel", false, 4.6, 0.8, s * (W / 2 - 8 - k * 2.4), t * 1.5, -s * t * PI / 4, f:Lerp(boden, 0.15), M.SmoothPlastic, 0.11) end
 		end
 	end
 	local anzahl = math.clamp(math.floor(W * H / 720), 12, 60)
-	for i = 1, anzahl do
+	for _ = 1, anzahl do
 		local x, z = (zu() - 0.5) * (W - 12), (zu() - 0.5) * (H - 10)
-		if platz(x, z, 1) and x * x + z * z > 240 then fleck(x, z, 0.08 + (i % 8) * 0.006, boden, zu) end
-	end
-	local soll = if knapp then 16 else math.clamp(math.floor(W * H / 1100), 14, 40)
-	local da = 0
-	for _ = 1, soll * 6 do
-		if da >= soll then break end
-		local p = parts[1 + math.floor(zu() * #parts)]
-		if p and p[5] == 0 and p[3] > 1.4 and p[4] > 1.4 and p[7] ~= "fass" and p[7] ~= "rund" then
-			local x0, z0 = p[1] - W / 2, p[2] - H / 2
-			local u = 0.15 + zu() * 0.7
-			local seite = math.floor(zu() * 4)
-			if seite == 0 then bueschel(x0 + p[3] * u, z0, zu)
-			elseif seite == 1 then bueschel(x0 + p[3] * u, z0 + p[4], zu)
-			elseif seite == 2 then bueschel(x0, z0 + p[4] * u, zu)
-			else bueschel(x0 + p[3], z0 + p[4] * u, zu) end
-			da += 1
+		if platz(x, z, 1) and x * x + z * z > 240 and darunter(x, z, 2, 2, 0) < 0.15 then
+			N.toenen(x, z)
+			fleck(x, z, boden, zu)
 		end
 	end
+	local gruppe = GRUPPE[welt] or GRUPPE.hall
+	-- eine Gruppe an der Stelle x/z; nx/nz zeigt von der Wand weg
+	local function setzen(x: number, z: number, nx: number, nz: number): boolean
+		if not platz(x + nx * 0.8, z + nz * 0.8, 0.2) then return false end
+		N.toenen(x, z)
+		gruppe(function(u, v) return x - nz * u + nx * v, z + nx * u + nz * v end, zu(), zu)
+		return true
+	end
+	local gruen = welt == "temple" or welt == "sakura" or welt == "roof" -- hier wächst schon viel an Wänden und Hecken: etwas weniger Gruppen
+	local ecken = if knapp then 0 elseif gruen then 1 else 2
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			for k = 1, ecken do
+				if k == 1 then setzen(sx * (W / 2 - 1.8), sz * H / 2, 0, -sz) else setzen(sx * W / 2, sz * (H / 2 - 3.6), -sx, 0) end
+			end
+		end
+	end
+	local soll = if knapp then 14 else math.clamp(math.floor(W * H / (if gruen then 2100 else 1500)), 12, 34)
+	local da = 0
+	for i = 1, soll * 8 do
+		if da >= soll then break end
+		if i % 4 == 0 then
+			-- irgendwo an der Außenmauer
+			local u = zu() - 0.5
+			local lang = zu() < W / (W + H)
+			local s = if zu() < 0.5 then -1 else 1
+			if setzen(if lang then u * (W - 10) else s * W / 2, if lang then s * H / 2 else u * (H - 10), if lang then 0 else -s, if lang then -s else 0) then da += 1 end
+		else
+			local p = parts[1 + math.floor(zu() * #parts)]
+			if p and p[5] == 0 and p[3] > 1.4 and p[4] > 1.4 and p[7] ~= "fass" and p[7] ~= "rund" then
+				local x0, z0 = p[1] - W / 2, p[2] - H / 2
+				-- meist dicht an einer Ecke, selten mitten vor der Wand
+				local u = zu()
+				if zu() < 0.75 then u = if u < 0.5 then u * 0.24 else 1 - (1 - u) * 0.24 end
+				local seite = math.floor(zu() * 4)
+				local gut = false
+				if seite == 0 then gut = setzen(x0 + p[3] * u, z0, 0, -1)
+				elseif seite == 1 then gut = setzen(x0 + p[3] * u, z0 + p[4], 0, 1)
+				elseif seite == 2 then gut = setzen(x0, z0 + p[4] * u, -1, 0)
+				else gut = setzen(x0 + p[3], z0 + p[4] * u, 1, 0) end
+				if gut then da += 1 end
+			end
+		end
+	end
+	N.toenen()
 end
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -1344,6 +1682,7 @@ end
 
 function WD.mauerfeld(b: CFrame, mb: number, i: number, team: Color3?, z: Zufall)
 	local fahne = team or akzent
+	N.toenen(b.Position.X, b.Position.Z)
 	if welt == "hall" or welt == "zmb" then
 		liegend(b, "Rohr", mb - 0.5, 0.55, 0, 2.4, 0.6, c(150, 158, 174), M.Metal)
 		liegend(b, "Rohr", mb - 0.5, 0.4, 0, 3.4, 0.6, c(206, 118, 52), M.Metal)
@@ -1386,8 +1725,8 @@ function WD.mauerfeld(b: CFrame, mb: number, i: number, team: Color3?, z: Zufall
 		kasten(b, "Querbalken", mb, 0.8, 0.6, 0, 12.4, 0.3, c(104, 76, 56), M.Wood)
 	elseif welt == "roof" then
 		kasten(b, "Blumenkasten", mb * 0.5, 1, 0.9, 0, 0.5, 0.45, c(172, 126, 86), M.WoodPlanks)
-		for k = -1, 1 do kugel(b, "Kletterbusch", 1.7, k * mb * 0.15, 1.2, 0.1, c(84, 146, 72):Lerp(c(136, 178, 84), z()), M.Grass) end
-		kasten(b, "Efeu", mb * 0.4, 6 + z() * 4, 0.2, mb * 0.1, 6, 0.1, c(82, 138, 68), M.Grass)
+		for k = -1, 1 do kugel(b, "Kletterbusch", 1.4 + z() * 0.8, (k + z() * 0.5 - 0.25) * mb * 0.17, 1 + z() * 0.5, 0.05 + z() * 0.3, EFEU.roof[1]:Lerp(EFEU.roof[2], z()), M.LeafyGrass) end
+		if z() < 0.45 then N.efeu(b * CFrame.new(0, 14.5, 0), mb, mb * (z() * 0.5 - 0.2), 4.4 + z() * 2, 7 + z() * 5, 2.8, EFEU.roof, 4, 1, z) end
 		kugel(b, "Lichterkette", 0.6, -mb * 0.25, 9.6, 0.3, c(255, 224, 150), M.Neon)
 		kugel(b, "Lichterkette", 0.6, mb * 0.25, 9.6, 0.3, c(255, 224, 150), M.Neon)
 	else -- temple, desert: Feuerschale auf einem Pfeiler
@@ -1396,7 +1735,9 @@ function WD.mauerfeld(b: CFrame, mb: number, i: number, team: Color3?, z: Zufall
 		walze(b, "Feuerschale", 0.5, 1.5, 0, 5.6, 0.2, c(146, 104, 52), M.Metal)
 		kugel(b, "Feuer", 1, 0, 6.1, 0.3, FEUER, M.Neon)
 		if welt == "temple" then
-			kasten(b, "Ranke", 2 + z() * 2, 5 + z() * 4, 0.24, mb * 0.28, 10, 0.12, MOOS, M.Grass)
+			if z() < 0.36 then
+				N.efeu(b * CFrame.new(0, 14.6, 0), mb, mb * (0.18 + z() * 0.2), 4.4 + z() * 2, 7 + z() * 5, 2.8, EFEU.temple, 4, 1, z)
+			end
 		else
 			kasten(b, "Nische", 2.4, 3.4, 0.14, mb * 0.28, 5, 0.06, c(120, 78, 52), M.Sandstone)
 		end
@@ -1405,6 +1746,7 @@ function WD.mauerfeld(b: CFrame, mb: number, i: number, team: Color3?, z: Zufall
 	if i % 2 == 1 and welt ~= "neon" then
 		kasten(b, "Teamfahne", 2, 4.6, 0.12, -mb * 0.42, 8.4, 0.12, fahne, M.Fabric)
 	end
+	N.toenen()
 end
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -1446,7 +1788,11 @@ local MITTE: { [string]: (H: number) -> () } = {
 		kasten(NULL, "Torfries", 8.4, 1, s + 14, 0, 43, 0, c(178, 94, 60), M.Slate)
 		liegend(NULL, "Sonnenscheibe", 2, 15, 0, 46, 0, c(240, 186, 66), M.Metal)
 		liegend(NULL, "Sonnenscheibe", 2.4, 9, 0, 46, 0, c(255, 214, 110), M.Metal)
-		for i = -2, 2 do kasten(NULL, "Hangranke", 1.6, 7 + (i % 2) * 4, 0.6, 3.6, 38 - (i % 2) * 2, i * s * 0.16 + 6, MOOS, M.Grass) end
+		-- Ranken, die vom Balken herabhängen: jede aus drei immer kleineren Polstern
+		for i = -2, 2 do
+			local x, zz, lang = if i % 2 == 0 then 4.1 else -4.1, i * s * 0.16 + 6, 8 + (i % 2) * 5
+			for k = 0, 2 do kugel(NULL, "Hangefeu", lang * (0.56 - k * 0.12), x, 42.4 - k * lang * 0.36, zz + k * 0.5, EFEU.temple[1]:Lerp(EFEU.temple[2], 0.8 - k * 0.35), M.LeafyGrass) end
+		end
 	end,
 	-- Verbindungsröhre mit Kapsel
 	moon = function(H)

@@ -34,10 +34,10 @@ sh.Parent = RS
 for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "WaffenBau", "Lack", "SkinBild", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Weltding", "Kulisse", "Detail", "Halle", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
+for _, n in { "Natur", "Horizont", "Weltding", "Kulisse", "Detail", "Halle", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Leben", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss", "Sieger" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Leben", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss", "Fernleben", "Sieger" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -4217,16 +4217,13 @@ for i = 1, #D.KARTEN do
 				assert(t.CanCollide == false and t.CanQuery == false, "Zierteil stört: " .. t.Name .. " auf " .. m.n)
 				zierTeile += 1
 				if t.Name == "Berg" then
-					-- Berge: Der Fuß (Rechteck am Boden: Länge × zweimal die Höhe) darf nicht ins Spielfeld ragen
-					local ax, az = t.CFrame.RightVector.X, t.CFrame.RightVector.Z
-					local a = math.sqrt(ax * ax + az * az)
-					ax, az = ax / a, az / a
-					local hoehe = t.Size.Y * 0.7071
-					for ui = -10, 10 do
-						for wi = -10, 10 do
-							local u, w = ui / 10 * t.Size.X / 2, wi / 10 * hoehe
-							local px, pz = t.Position.X + ax * u - az * w, t.Position.Z + az * u + ax * w
-							assert(not (math.abs(px) < m.w / 2 and math.abs(pz) < m.h / 2), "Berg ragt ins Spielfeld auf Karte " .. m.n)
+					-- Berge stehen als Quader auf der Ecke: Kein Punkt des Spielfeldrands (am Boden und in Mauerhöhe) darf in einem stecken
+					for ui = -40, 40 do
+						for _, r in { { ui / 40 * m.w / 2, m.h / 2 }, { ui / 40 * m.w / 2, -m.h / 2 }, { m.w / 2, ui / 40 * m.h / 2 }, { -m.w / 2, ui / 40 * m.h / 2 } } do
+							for _, y in { 0.5, 12 } do
+								local q = t.CFrame:PointToObjectSpace(M.Vector3.new(r[1], y, r[2]))
+								assert(math.abs(q.X) > t.Size.X / 2 or math.abs(q.Y) > t.Size.Y / 2 or math.abs(q.Z) > t.Size.Z / 2, "Berg ragt ins Spielfeld auf Karte " .. m.n)
+							end
 						end
 					end
 					berge += 1
