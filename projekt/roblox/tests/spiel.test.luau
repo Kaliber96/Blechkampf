@@ -31,13 +31,13 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Gui", "Waffe", "Einstieg", "Regung" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "Gui", "Waffe", "Einstieg", "Regung" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -514,7 +514,7 @@ do
 	p.bp.tok = 12 * P0.punkte
 	Spielstand.senden(ich)
 	local dr = 0
-	local LEISTE = { ["Spielen"] = true, ["Arsenal"] = true, ["Skins"] = true, ["Aufgaben"] = true, ["Pass"] = true, ["Kisten"] = true, ["Profil"] = true, ["Code"] = true, ["✕ (M)"] = true }
+	local LEISTE = { ["Spielen"] = true, ["Arsenal"] = true, ["Skins"] = true, ["Aufgaben"] = true, ["Pass"] = true, ["Kisten"] = true, ["Profil"] = true, ["Code"] = true, ["× (M)"] = true }
 	local kistenVor = p.boxes.b + p.boxes.g + p.boxes.m
 	kisteDa = nil
 	for _, r in { "aufgaben", "pass", "kisten", "skins", "fortschritt" } do
@@ -2067,6 +2067,9 @@ local function klassik(k: any)
 		f.ups = {}
 		Kampf.aufstellen(f, (f.wurzel and f.wurzel.Position) or f.totPos or M.Vector3.new(0, 3, 0))
 		f.k, f.d, f.t, f.serie, f.bs = 0, 0, 0, 0, 0
+		-- der Zähler der laufenden XP-Anzeige geht mit auf null (im Spiel setzt der Server nie mitten im Match zurück)
+		local live = geladen["client/Lohn"].live
+		if f.spieler == ich and live then live.k, live.d, live.bs = 0, 0, 0 end
 	end
 	Waffe.granate = alt
 end
@@ -2768,6 +2771,9 @@ local function raketen(k: any): boolean
 		f.stunBis = 0
 		Kampf.aufstellen(f, RKs.startpunkt(f))
 		f.k, f.d, f.t, f.serie, f.bs, f.punkte, f.rkSchaden, f.rkPunkte = 0, 0, 0, 0, 0, 0, 0, 0
+		-- der Zähler der laufenden XP-Anzeige geht mit auf null (im Spiel setzt der Server nie mitten im Match zurück)
+		local live = geladen["client/Lohn"].live
+		if f.spieler == ich and live then live.k, live.d, live.bs = 0, 0, 0 end
 	end
 	local altR = Waffe.rakete
 	Waffe.rakete = function(...)
@@ -4055,6 +4061,272 @@ do
 		string.find(arm, "fehlen noch Coins: 300", 1, true) ~= nil and string.find(reich, geladen["shared/Fortschritt"].D.KISTEN.g.n, 1, true) ~= nil and string.find(voll, "Ungeöffnete Kisten: 2", 1, true) ~= nil and dort,
 		arm .. " | " .. reich .. " | " .. voll)
 	pruefe("Menü: Der Reiter „Kisten“ trägt eine Marke mit der Zahl der ungeöffneten Kisten (ohne Kisten keine Marke)", markeLeer == "" and markeZwei == "2", "„" .. markeLeer .. "“ / „" .. markeZwei .. "“")
+end
+
+-- Fortschritt spürbar (Lohn, Seiten, Buehne, Kiste, Rang): Sofort-Punkte, Vorschau ohne Doppelzählung, Belohnung am Matchende, Kacheln, Film
+do
+	local Lohn, ZZ, FF = geladen["client/Lohn"], geladen["shared/Ziele"], geladen["shared/Fortschritt"]
+	local Buehne, Werk, Rang = geladen["client/Buehne"], geladen["client/Werk"], geladen["client/Rang"]
+	local RR = geladen["shared/Regeln"]
+	local sAlt, pAlt = Gui.stand, Gui.profil
+	local function alle(wurzel: any, name: string?, klasse: string?): { any }
+		local l = {}
+		for _, d in wurzel:GetDescendants() do
+			if not rawget(d, "_weg") and (name == nil or d.Name == name) and (klasse == nil or d.ClassName == klasse) then table.insert(l, d) end
+		end
+		return l
+	end
+	local function hat(wurzel: any, t: string): any
+		for _, d in alle(wurzel) do
+			if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and string.find(d:GetAttribute("TextDe") or d.Text, t, 1, true) then return d end
+		end
+		return nil
+	end
+	local function druecke(k: any)
+		Gui.klickZeit = -1
+		k.Activated:Fire()
+	end
+	-- 0) Echte Matches aus dem Ablauf: Vorschau gegen Gutschrift
+	do
+		local gut, n0, was = 0, 0, {}
+		for _, v in Lohn.verlauf do
+			if v.xp then
+				n0 += 1
+				if v.vorschau <= v.xp * 1.05 + 12 then gut += 1 end
+				table.insert(was, v.modus .. " " .. v.vorschau .. "/" .. v.xp)
+			end
+		end
+		pruefe("Lohn: In den gespielten Matches lag die laufende Vorschau nie über der Gutschrift des Servers (der Sieg-Bonus kommt erst am Ende dazu)", n0 > 0 and gut == n0, gut .. " von " .. n0 .. ": " .. table.concat(was, ", "))
+	end
+	-- 1) Sofort-Punkte und Vorschau
+	Gui.menu(false)
+	local function platz(k: number, punkte: number): any
+		return { uid = ich.UserId, name = "Tester", farbe = M.Color3.new(1, 1, 1), k = k, t = 0, punkte = punkte, stufe = 1 }
+	end
+	local spiel = { phase = "spiel", modus = "dm", modusName = "Deathmatch", runde = 0, rest = 100, tafel = { platz(0, 0) } }
+	local pause = { phase = "pause", modus = "dm", rest = 10, tafel = {} }
+	local p1 = table.clone(pAlt)
+	p1.xp, p1.pr, p1.prestigeGeht = 200, 0, false
+	p1.level, p1.cur, p1.need = RR.level(200)
+	p1.gesamt = p1.level
+	p1.aufgaben = { { n = FF.D.TAGES[8].n, v = 10, ist = 7, lohn = "35 Coins", fertig = false, woche = false } }
+	Gui.profil = p1
+	Lohn.stand(pause, spiel)
+	table.clear(Lohn.letzte)
+	local ab = { taeterId = ich.UserId, taeter = "Tester", opferId = 5, opfer = "Bot", kopf = true, serie = 1 }
+	Gui.abschuss(ab)
+	local erste = table.concat(Lohn.letzte, " | ")
+	Gui.abschuss({ taeterId = 77, taeter = "X", opferId = 5, opfer = "Bot", serie = 9 })
+	Gui.abschuss({ taeterId = 77, taeter = "X", opferId = ich.UserId, opfer = "Tester", serie = 9 })
+	local fremd = #Lohn.letzte
+	Gui.abschuss({ taeterId = ich.UserId, taeter = "Tester", opferId = 5, opfer = "Bot", serie = 2 })
+	Gui.abschuss({ taeterId = ich.UserId, taeter = "Tester", opferId = 5, opfer = "Bot", serie = 3 })
+	Gui.treffer({ dmg = 120 })
+	Gui.treffer({ dmg = 0 / 0 })
+	pruefe("Lohn: Abschuss und Kopfschuss zeigen sofort +25 XP und +15 XP, die dritte Serie +20 XP; fremde Abschüsse und der eigene Tod zeigen nichts",
+		erste == "+25 XP Abschuss | +15 XP Kopfschuss" and fremd == 2 and Lohn.letzte[#Lohn.letzte] == "+20 XP Serie ×3", erste .. " … " .. tostring(Lohn.letzte[#Lohn.letzte]))
+	local soll = FF.belohnung({ modus = "dm", k = 3, hs = 1, d = 120, bs = 3, r = 0, t = 0, online = #game:GetService("Players"):GetPlayers() >= 2 }).xp
+	pruefe("Lohn: Die Vorschau ist genau die Rechnung des Servers (3 Abschüsse, 1 Kopfschuss, Serie 3, 120 Schaden)", Lohn.vorschauXp() == soll and soll >= 120, Lohn.vorschauXp() .. " / " .. soll)
+	pruefe("Lohn: Die Aufgabe „10 Abschüsse“ meldet sich mitten im Match", hat(Lohn.tafel, "10/10") ~= nil or hat(Lohn.tafel, "8/10") ~= nil, Lohn.tafelKopf:GetAttribute("TextDe") or Lohn.tafelKopf.Text)
+	Lohn.stand(spiel, spiel)
+	local balkenVor = Lohn.xpText:GetAttribute("TextDe") or Lohn.xpText.Text
+	local kl = table.clone(spiel)
+	kl.modus, kl.tafel = "kl", { platz(0, 1) }
+	Lohn.live.modus = "kl"
+	Lohn.stand(spiel, kl)
+	local runde = Lohn.letzte[#Lohn.letzte]
+	Lohn.live.modus, Lohn.live.r = "dm", 0
+	pruefe("Lohn: Rundensieg in Klassik gibt sofort +35 XP", runde == "+35 XP Rundensieg", runde)
+	-- 2) Abrechnung kommt: Vorschau weg, nichts zählt doppelt
+	local erg = { teile = { { "Abschüsse ×3", 75 }, { "Kopfschüsse ×1", 15 }, { "Beste Serie: 3", 20 }, { "Schaden 120", 10 } }, xp = 120, coins = 64, zaehlt = true, medaille = 3, punkte = 60, levelVor = p1.level, levelNach = p1.level + 1, sieg = true, k = 3, t = 0, aufgaben = {}, extras = {} }
+	local p2 = table.clone(p1)
+	p2.xp = 320
+	p2.level, p2.cur, p2.need = RR.level(320)
+	p2.gesamt = p2.level
+	erg.levelVor, erg.levelNach = p1.level, p2.level
+	Gui.profilNeu(p2)
+	pruefe("Lohn: Nach der Gutschrift ist die Vorschau 0, der Balken zeigt nur den Stand des Servers (nichts doppelt)",
+		Lohn.vorschauXp() == 0 and string.find(balkenVor, "+" .. soll .. " XP", 1, true) ~= nil and string.find(Lohn.xpText:GetAttribute("TextDe") or Lohn.xpText.Text, FF.punkte(p2.cur) .. " / " .. FF.punkte(p2.need), 1, true) ~= nil and Lohn.lvLinks.Text == tostring(p2.level),
+		balkenVor .. " → " .. Lohn.xpText.Text)
+	-- 3) Belohnung am Matchende
+	local ende = { phase = "ende", modus = "dm", modusName = "Deathmatch", rest = 12, tafel = {}, ergebnis = erg }
+	Gui.stand = ende
+	Lohn.tempo = 0.25
+	Lohn.stand(spiel, ende)
+	local schau = Lohn.schau
+	local da = schau.Visible
+	local gesehen: { [string]: boolean } = {}
+	for _ = 1, 160 do
+		M.lauf(0.02)
+		Gui.stand = ende
+		for _, x in { "Aufstieg", "Neues", "Scheibe", "Posten", "Konfetti" } do
+			if #alle(schau, x) > 0 then gesehen[x] = true end
+		end
+		if hat(schau, "Glock") then gesehen.Glock = true end
+		if Lohn.fertig then break end
+	end
+	fehlerZeigen("Belohnung am Matchende")
+	local fast = alle(schau, "Fast")[1]
+	pruefe("Lohn: Matchende zeigt Posten, Medaille, Level-Aufstieg mit Strahlen/Konfetti und der neuen Waffe (Glock ab Level 3), dann „Nächstes Match“",
+		da and Lohn.fertig and gesehen.Posten and gesehen.Scheibe and gesehen.Aufstieg and gesehen.Konfetti and gesehen.Neues and gesehen.Glock and hat(schau, "Nächstes Match") ~= nil and hat(schau, "+120 XP") ~= nil and hat(schau, "64 Coins") ~= nil and fast ~= nil and #fast.Text > 5,
+		"Level " .. erg.levelVor .. " → " .. erg.levelNach .. ", Hinweis: " .. tostring(fast and (fast:GetAttribute("TextDe") or fast.Text)))
+	pruefe("Lohn: Klänge für Medaille und Aufstieg wurden verlangt", (Werk.gespielt.medaille or 0) >= 1 and (Werk.gespielt.levelauf or 0) >= 1)
+	local w = hat(schau, "Nächstes Match")
+	if w then druecke(w) end
+	pruefe("Lohn: „Nächstes Match“ schließt die Tafel und zeigt die Abstimmung", not schau.Visible and Gui.menuOffen and Gui.reiter == "spielen" and Werk.chatAn == false)
+	-- Überspringen und Aufräumen
+	Lohn.tempo = 1
+	Gui.stand = ende
+	local ohneAufstieg = table.clone(erg)
+	ohneAufstieg.levelNach = ohneAufstieg.levelVor
+	Lohn.zeigen(ohneAufstieg)
+	M.lauf(0.05)
+	druecke(alle(schau, "BelohnungTipp")[1])
+	M.lauf(0.3)
+	pruefe("Lohn: Ein Tipp überspringt die Zählung, alles steht sofort da", Lohn.fertig and hat(schau, "+120 XP") ~= nil and hat(schau, "Nächstes Match") ~= nil)
+	Lohn.stand(ende, spiel)
+	pruefe("Lohn: Beginnt das nächste Match, ist die Tafel weg", not schau.Visible)
+	Lohn.stand(spiel, pause)
+	local halb = { phase = "pause", modus = "dm", rest = 18, tafel = {}, ergebnis = erg }
+	Gui.stand = halb
+	Lohn.zeigen(ohneAufstieg)
+	M.lauf(0.05)
+	druecke(alle(schau, "BelohnungTipp")[1])
+	local zuNach = -1
+	for i = 1, 40 do
+		M.lauf(0.25)
+		Gui.stand = halb
+		if not schau.Visible then
+			zuNach = i * 0.25
+			break
+		end
+	end
+	pruefe("Lohn: In der Pause geht die Tafel von selbst zu – die Abstimmung bleibt frei", zuNach > 0 and zuNach <= 6.5, zuNach .. " s")
+	fehlerZeigen("Belohnung schließen")
+	-- 4) Menü mit Bildern
+	Gui.stand = sAlt
+	local ps = Spielstand.von(ich)
+	local MDD = geladen["shared/ModellDaten"]
+	local waffen = 0
+	for _, x in D.WAFFEN do
+		if not x.gg then waffen += 1 end
+	end
+	local coins0, xp0, pr0, wf0, wp0 = ps.coins, ps.xp, ps.pr, table.clone(ps.wf), table.clone(ps.wp)
+	ps.pr, ps.xp, ps.coins, ps.wf = 0, RR.xpBedarf(1) + RR.xpBedarf(2) + 1, 100000, { blaster = true }
+	ps.wp[1] = 1
+	Spielstand.senden(ich)
+	Gui.menu(true, "arsenal")
+	M.lauf(0.4)
+	fehlerZeigen("Arsenal mit Bildern")
+	local tafel = Gui.seiten.tafel
+	local function kachel(name: string): any
+		for _, k in alle(pg, "Kachel") do
+			for _, x in k:GetChildren() do
+				if x.ClassName == "TextLabel" and (x:GetAttribute("TextDe") or x.Text) == name then return k end
+			end
+		end
+		return nil
+	end
+	local kacheln, bilder = #alle(pg, "Kachel"), #alle(pg, nil, "ViewportFrame")
+	local kMp5, kGlock = kachel("MP5"), kachel("Glock")
+	druecke(kMp5)
+	local gesperrt = hat(tafel, "ab Level 8") ~= nil and hat(kMp5, "ab Level 8") ~= nil and hat(kMp5, "🔒") ~= nil
+	druecke(kGlock)
+	local nurSchau = ps.wf.glock == nil and ps.coins == 100000 and Gui.seiten.buehne.schluessel() == "w2" and #alle(tafel, nil, "TextButton") == 1 and #alle(tafel, "Wert1") == 1
+	local kauf = alle(tafel, "Kaufen")[1]
+	druecke(kauf)
+	M.lauf(0.05)
+	pruefe("Menü: Arsenal zeigt je Waffe eine Kachel mit 3D-Bild, gesperrte mit „ab Level 8“", kacheln == waffen and bilder >= waffen + 1 and gesperrt, kacheln .. " Kacheln, " .. bilder .. " Bilder")
+	pruefe("Menü: Kachel antippen zeigt nur die Vorschau mit Vergleichsbalken, erst der Knopf kauft", nurSchau and ps.wf.glock == true and ps.coins == 100000 - 2500, tostring(nurSchau) .. ", Coins " .. ps.coins)
+	Gui.menu(true, "skins")
+	M.lauf(1.2)
+	fehlerZeigen("Skins mit Bildern")
+	local aktiv = Buehne.aktiv()
+	local sk = kachel("Krone")
+	local hutVor = ps.hut
+	if sk then druecke(sk) end
+	pruefe("Menü: Skins und Hüte als Kacheln (" .. #D.SKINS .. " + 27 + „Ohne Hut“), höchstens " .. Buehne.hoechstens() .. " Bilder gleichzeitig; Antippen probiert den Hut nur an",
+		#alle(pg, "Kachel") == #D.SKINS + 28 and aktiv > 5 and aktiv <= Buehne.hoechstens() and ps.hut == hutVor and string.find(Gui.seiten.buehne.schluessel(), "|7|", 1, true) ~= nil and #MDD.HUETE == 27, #alle(pg, "Kachel") .. " Kacheln, " .. aktiv .. " Bilder, Bühne " .. Gui.seiten.buehne.schluessel())
+	Gui.stand = pause
+	Gui.menu(false)
+	pruefe("Menü zu: alle 3D-Bilder sind weggeräumt, der Chat ist wieder da", Buehne.aktiv() == 0 and #alle(tafel, nil, "Model") == 0 and Werk.chatAn == true, Buehne.aktiv() .. " Bilder")
+	Gui.stand = sAlt
+	Gui.menu(true, "kisten")
+	local summen, zeilen = {}, 0
+	for _, art in { "b", "g", "m", "t" } do
+		local z = alle(pg, "Chancen_" .. art)[1]
+		local s = 0
+		if z then
+			for _, ra in ZZ.FOLGE do
+				local f = alle(z, "Chance_" .. ra)[1]
+				local v = f and f:GetAttribute("Prozent") or -1
+				s += v
+				if f and hat(f, ZZ.prozent(v)) then zeilen += 1 end
+			end
+		end
+		table.insert(summen, s)
+	end
+	pruefe("Kisten: Vor dem Öffnen steht je Kiste für alle fünf Seltenheiten die Chance in Prozent, zusammen 100 %", zeilen == 20 and math.abs(summen[1] - 100) < 1e-6 and math.abs(summen[2] - 100) < 1e-6 and math.abs(summen[3] - 100) < 1e-6 and math.abs(summen[4] - 100) < 1e-6,
+		table.concat(summen, " / "))
+	Gui.menu(true, "spielen")
+	pruefe("Start: „Als Nächstes“ mit Balken und der eigene Roboter in 3D", #alle(pg, "Ziel1") == 1 and hat(alle(pg, "Ziel1")[1], "ab Level") ~= nil and string.sub(Gui.seiten.buehne.schluessel(), 1, 1) == "r", Gui.seiten.buehne.schluessel())
+	-- 5) Kisten-Film: großer Fund, „NEU!“, Doppelte, Anlegen
+	local film = Gui.kistenFilm
+	local function filmLauf(inhalt: { any }, nochmal: boolean?): { [string]: boolean }
+		local was: { [string]: boolean } = {}
+		Gui.kistenTempo = 0.3
+		Gui.kisteNeu({ art = "b", name = "Blechkiste", inhalt = inhalt, rest = 0, coins = 0, preis = 400, glueckVor = 1, glueck = 2, glueckVoll = 40, bonus = false })
+		for _ = 1, 200 do
+			M.lauf(0.02)
+			if hat(film, "NEU!") then was.neu = true end
+			if hat(film, "Doppelt → +150 Coins") then was.doppelt = true end
+			if #alle(film, "Schau") > 0 then was.schau = true end
+			if #alle(film, "Buehne3D") > 0 then was.dreht = true end
+			if #alle(film, "Weiter") > 0 then break end
+		end
+		-- Begann genau jetzt ein Match, hat das Spiel den Film geschlossen: einmal von vorn
+		if not film.Visible and not nochmal then return filmLauf(inhalt, true) end
+		was.anlegen = #alle(film, "Anlegen") > 0
+		return was
+	end
+	ps.skins["5"] = true
+	local name5 = FF.lohnText({ k = "i", t = "s", i = 5 })
+	local a = filmLauf({ { text = "50 Coins", art = "c" }, { text = name5, art = "i", selten = FF.skinSelten(5) } })
+	local konf = Werk.konfettiZahl
+	local kn = alle(film, "Anlegen")[1]
+	if kn then druecke(kn) end
+	M.lauf(0.05)
+	pruefe("Kisten-Film: Der beste Fund dreht sich groß mit „NEU!“, „Anlegen“ zieht ihn gleich an", a.neu and a.schau and a.dreht and a.anlegen and ps.skin == 5 and not film.Visible, name5)
+	local b = filmLauf({ { text = name5, art = "i", selten = "l", doppelt = 150 } })
+	pruefe("Kisten-Film: Ein Doppeltes sagt „Doppelt → +150 Coins“; ein legendärer Fund feiert mit mehr Konfetti", b.doppelt and not b.neu and Werk.konfettiZahl > konf, konf .. " → " .. Werk.konfettiZahl)
+	Gui.kistenTempo = 0.05
+	filmLauf({ { text = "50 Coins", art = "c" } })
+	pruefe("Kisten-Film: Ohne Skin oder Hut gibt es keine große Schau und kein „Anlegen“", #alle(film, "Anlegen") == 0 and #alle(film, "Gewinn") == 1 and #alle(film, "Weiter") == 1)
+	druecke(alle(film, "Weiter")[1])
+	Gui.kistenTempo = 1
+	fehlerZeigen("Kisten-Film mit großem Fund")
+	-- 6) Level und Rang bei den anderen
+	local gast = M.spieler("Rangtest", 1077)
+	local figur = M.inst("Model", "Rangtest")
+	local wurzel = M.inst("Part", "HumanoidRootPart")
+	wurzel.Parent = figur
+	M.inst("Humanoid", "Humanoid").Parent = figur
+	figur.Parent = workspace
+	gast.Character = figur
+	M.lauf(1.1)
+	local ohne = figur:FindFirstChild("Rangschild") == nil and Rang.zusatz(1077) == ""
+	gast:SetAttribute("Level", 12)
+	M.lauf(1.1)
+	local schild = figur:FindFirstChild("Rangschild")
+	pruefe("Rang: Ohne Level-Merkmal bleibt alles wie bisher, mit Merkmal steht Level und Rang über dem Roboter und in der Punktetafel",
+		ohne and schild ~= nil and string.find(schild.Rang.Text, "12  " .. RR.rang(12).n, 1, true) ~= nil and string.find(Rang.zusatz(1077), "Lv 12", 1, true) ~= nil and string.find(Rang.zusatz(ich.UserId), "Lv ", 1, true) ~= nil, schild and schild.Rang.Text)
+	fehlerZeigen("Rangschild")
+	gast.Parent = nil
+	figur:Destroy()
+	ps.coins, ps.xp, ps.pr, ps.wf, ps.wp = coins0, xp0, pr0, wf0, wp0
+	Spielstand.senden(ich)
+	Gui.stand = sAlt
+	Gui.menu(true, "spielen")
 end
 
 -- Tagesgeschenk: jeden Tag eine Kiste gratis, sieben Tage in Folge = Mega-Kiste, ein Tag Pause = von vorn

@@ -1,5 +1,5 @@
 -- Prüft die Regeln mit dem Luau-Programm (ohne Roblox):  luau tests/lauf.luau
-local D, R, F = ...
+local D, R, F, Z = ...
 local n, f = 0, 0
 local function ok(b, name, info)
 	n += 1
@@ -278,6 +278,105 @@ do
 	end
 	ok(hutZahl == 27 and h0 == 0 and a0 == skinsZahl + hutZahl and h1 == 1 and a1 == a0 and je1[MD.HUT_SELTEN[7]] == 1 and hAlle == aAlle and aAlle == a0 and summe == a0 and voll,
 		"Sammlung: alle 27 Hüte zählen mit, ein Hut zählt genau 1 in seiner Seltenheit", h1 .. " von " .. a1 .. " (" .. skinsZahl .. " Skins + " .. hutZahl .. " Hüte)")
+end
+-- Ziele und Kisten-Chancen (Ziele.luau)
+do
+	local FD = F.D
+	local function nie(_: number): boolean return false end
+	local function alles(_: number): boolean return true end
+	-- Die angezeigten Prozente gegen den echten Würfel des Servers: Der Wurf für die Seltenheit läuft in 2.000 gleichen Schritten von 0 bis 1.
+	-- Alle anderen Würfe stehen fest (erster Platz: ein Teil, die übrigen: keins). So kommt die Verteilung von F.kiste ohne Zufall heraus.
+	local function wuerfel(art: string, hat: any, hatHut: any): { [string]: number }
+		local n: { [string]: number } = { c = 0, u = 0, r = 0, e = 0, l = 0 }
+		for i = 1, 2000 do
+			local nr = 0
+			local folge = { 0, (i - 0.5) / 2000, 0 }
+			local inhalt = F.kiste(art, hat, function(): number
+				nr += 1
+				return folge[nr] or 0.999
+			end, hatHut)
+			local mein: any = nil
+			for _, x in inhalt do
+				if x.k == "i" then mein = x end
+			end
+			if mein then n[F.teilSelten(mein)] += 1 end
+		end
+		for ra, z in n do n[ra] = z / 20 end
+		return n
+	end
+	local function gleich(a: any, b: any): boolean
+		for _, ra in Z.FOLGE do
+			if math.abs((a[ra] or 0) - (b[ra] or 0)) > 0.06 then return false end
+		end
+		return true
+	end
+	local function lesbar(t: any): string
+		local l = {}
+		for _, ra in Z.FOLGE do table.insert(l, ra .. " " .. Z.prozent(t[ra])) end
+		return table.concat(l, ", ")
+	end
+	local alleSumme, alleGleich, alleTabelle, was = true, true, true, {}
+	local ohneC = function(i: number): boolean return F.skinSelten(i) == "c" end
+	local ohneCHut = function(i: number): boolean return F.MD.HUT_SELTEN[i] == "c" end
+	for _, art in { "b", "g", "m", "t" } do
+		for _, x in { { nie, nie }, { ohneC, ohneCHut }, { alles, alles } } do
+			local c = Z.chancen(art, x[1], x[2])
+			local s = 0
+			for _, ra in Z.FOLGE do s += c.teil[ra] end
+			if math.abs(s - (if x[1] == alles then 0 else 100)) > 1e-9 then alleSumme = false end
+			if art ~= "t" and not gleich(c.teil, wuerfel(art, x[1], x[2])) then alleGleich = false end
+		end
+		local c = Z.chancen(art)
+		if not gleich(c.teil, FD.KISTEN_TEIL[art]) then alleTabelle = false end
+		table.insert(was, art .. ": " .. lesbar(c.teil))
+	end
+	ok(alleSumme, "Kisten-Chancen: je Kiste genau 100 % (oder 0 %, wenn man alles hat)")
+	ok(alleGleich, "Kisten-Chancen: Anzeige = Würfel des Servers (Blech-, Große, Mega-Kiste; neu, ohne freie gewöhnliche Teile, alles gesammelt)", lesbar(wuerfel("b", ohneC, ohneCHut)))
+	ok(alleTabelle, "Kisten-Chancen: Anzeige = Tabelle KISTEN_TEIL für alle vier Kisten", table.concat(was, " | "))
+	-- Titan mit echtem Zufall: 20.000 Teile, das sichere legendäre nicht mitgezählt
+	do
+		local n, alle = { c = 0, u = 0, r = 0, e = 0, l = 0 }, 0
+		for _ = 1, 4000 do
+			local leg = 0
+			for _, x in F.kiste("t", nie, nil, nie) do
+				if x.k == "i" then
+					local ra = F.teilSelten(x)
+					if ra == "l" then leg += 1 end
+					if ra ~= "l" or leg > 1 then
+						n[ra] += 1
+						alle += 1
+					end
+				end
+			end
+		end
+		-- doppelte Teile werden zu Coins, darum liegen kleine Töpfe etwas unter dem Wert: 6 Prozentpunkte Luft
+		ok(math.abs(n.e / alle * 100 - 50) < 6 and math.abs(n.l / alle * 100 - 40) < 6 and math.abs(n.r / alle * 100 - 10) < 6 and n.c + n.u == 0 and Z.chancen("t").sicher == "l" and Z.chancen("t").mindestens == 100,
+			"Titan-Kiste: 4.000 geöffnet, Anteile wie angezeigt (10 / 50 / 40 %), ein legendäres sicher", string.format("%.1f / %.1f / %.1f von %d", n.r / alle * 100, n.e / alle * 100, n.l / alle * 100, alle))
+	end
+	ok(math.abs(Z.chancen("b").mindestens - (1 - 0.88 ^ 2) * 100) < 1e-9 and Z.prozent(12) == "12 %" and Z.prozent(22.56) == "22,6 %", "Mindestens ein Teil in der Blechkiste", Z.prozent(Z.chancen("b").mindestens))
+	-- Sofort-Punkte = Abrechnung
+	local d, z = Z.sofort("dm"), Z.sofort("zm", 4)
+	ok(d.k == 25 and d.hs == 15 and d.r == 35 and z.k == 8 and z.hs == 4 and z.r == F.zmRunden(5) - F.zmRunden(4), "Sofort-Punkte wie in der Abrechnung", d.k .. " / " .. d.hs .. " / " .. d.r .. ", Zombies " .. z.k .. " / " .. z.hs .. " / " .. z.r)
+	ok(Z.serie("dm", 1, 2) == 0 and Z.serie("dm", 2, 3) == 20 and Z.serie("dm", 11, 12) == 20 and Z.serie("dm", 12, 13) == 0 and Z.serie("zm", 2, 3) == 0, "Serien-Punkte: ab 3 je 20, Deckel 200, nicht bei Zombies")
+	ok(Z.aufgabeZaehler(FD.TAGES[8].n, false) == "kills" and Z.aufgabeZaehler("gibt es nicht", false) == nil, "Aufgabe findet ihren Zähler")
+	-- Ziele
+	local p: any = { level = 1, gesamt = 1, xp = 100, cur = 100, need = 120, pr = 0, coins = 1000, wf = { blaster = true }, weste = {}, helm = {}, aufgaben = { { n = "A", v = 10, ist = 9, lohn = "35 Coins" }, { n = "B", v = 10, ist = 10, fertig = true, lohn = "" } } }
+	local f1 = Z.freischaltung(p)
+	ok(f1 ~= nil and f1.titel == "Glock" and f1.lv == 3 and f1.fehlt == 180 and Z.xpFuer(3) == 280, "Nächste Freischaltung am Anfang: Glock ab Level 3, noch 180 XP", f1 and f1.text)
+	ok(Z.levelBringt(p, 3) == "schaltet Glock frei" and Z.levelBringt(p, 4) == "schaltet Erweitertes Magazin frei" and Z.levelBringt(p, 13) == "bringt Coins", "Was bringt das nächste Level?", Z.levelBringt(p, 8))
+	local t1, a1 = Z.fast(p)
+	ok(string.find(t1, "Fast geschafft: A", 1, true) ~= nil and a1 == 0.9, "„Fast geschafft“ nennt das naheste Ziel (Aufgabe 9 von 10)", t1)
+	p.level, p.gesamt, p.xp, p.coins, p.aufgaben = 3, 3, 280, 2500, {}
+	local k1 = Z.kauf(p)
+	ok(k1 ~= nil and k1.titel == "Glock" and k1.jetzt == true and Z.fast(p) == "Deine Coins reichen für: Glock", "Nächster Kauf: Glock, die Coins reichen", k1 and k1.text)
+	p.pr, p.gesamt = 1, 103
+	local f2 = Z.freischaltung(p)
+	ok(f2 ~= nil and f2.art == "prestige" and f2.titel == "Prestige 2", "Nach dem Prestige ist alles offen: Ziel ist das nächste Prestige", f2 and f2.text)
+	local b = Z.bereit({ pass = { stufe = 3, own = false, cf = { ["1"] = true }, cp = {} }, boxes = { b = 2, g = 1 }, geschenk = { da = true } })
+	ok(b.pass == 2 and b.kisten == 3 and b.geschenk and not b.sammler and b.alle == 6, "Was bereitliegt: 2 Pass-Stufen, 3 Kisten, Geschenk", b.alle)
+	local h, s = Z.teilAusText("Hut „Krone“"), Z.teilAusText(F.lohnText({ k = "i", t = "s", i = 5 }))
+	ok(h ~= nil and h.t == "h" and h.i == 7 and s ~= nil and s.t == "s" and s.i == 5 and Z.teilAusText("50 Coins") == nil, "Gewinn-Zeile führt zum richtigen Teil")
+	ok(F.punkte(1234567) == "1.234.567" and F.punkte(999) == "999" and F.punkte(0) == "0", "Tausenderpunkte")
 end
 -- Pass
 ok(F.passStufe(0) == 0 and F.passStufe(999) == 0 and F.passStufe(1000) == 1 and F.passStufe(1e9) == 50, "Blech-Pass: 1.000 Punkte je Stufe, 50 Stufen")

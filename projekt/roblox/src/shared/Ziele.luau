@@ -1,0 +1,252 @@
+--!strict
+-- Ziele und Vorschau für den Fortschritt: Was gibt es als Nächstes, was fehlt noch, was liegt bereit – und die Chancen der Kisten.
+-- Reine Rechnung ohne Roblox-Befehle (geprüft in tests/regeln.test.luau). Alle Zahlen kommen aus denselben Tabellen und Regeln,
+-- mit denen der Server abrechnet und würfelt; gutgeschrieben wird hier nie etwas.
+local D: any = require(script.Parent.Daten)
+local R = require(script.Parent.Regeln)
+local F = require(script.Parent.Fortschritt)
+local FD: any = F.D
+local MD: any = F.MD
+
+local Z = {}
+Z.FOLGE = { "c", "u", "r", "e", "l" }
+Z.RANG = { c = 1, u = 2, r = 3, e = 4, l = 5 } :: { [string]: number }
+
+-- ---------- Kisten: Chancen in Prozent ----------
+-- teil[Seltenheit] = Chance, dass ein Teil aus dieser Kiste diese Seltenheit hat (Summe 100, oder 0, wenn man schon alles hat).
+-- Mit hat/hatHut gilt sie genau für diesen Spieler: Ist eine Seltenheit komplett gesammelt, rückt dieselbe Ersatz-Reihe nach wie in F.kiste.
+export type Chancen = { teil: { [string]: number }, platz: number, plaetze: number, mindestens: number, sicher: string? }
+function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -> boolean)?): Chancen
+	local W, T = FD.KISTEN_TEIL[art], FD.KISTEN[art]
+	local frei: { [string]: number } = {}
+	for i0, s in D.SKINS do
+		local i = i0 - 1
+		if i > 0 and not s.bp and not (hat and hat(i)) then
+			local ra = F.skinSelten(i)
+			frei[ra] = (frei[ra] or 0) + 1
+		end
+	end
+	for i, ra in MD.HUT_SELTEN do
+		if MD.HUETE[i] and not (hatHut and hatHut(i)) then frei[ra] = (frei[ra] or 0) + 1 end
+	end
+	local teil: { [string]: number } = { c = 0, u = 0, r = 0, e = 0, l = 0 }
+	local alle = { "l", "e", "r", "u", "c" }
+	local irgendeins = false
+	for k0, ra in alle do
+		local folge: { string } = {}
+		if art == "t" then
+			folge = { ra, "l", "e", "r" }
+		else
+			for i = k0, #alle do table.insert(folge, alle[i]) end
+			for i = k0 - 1, 1, -1 do table.insert(folge, alle[i]) end
+		end
+		for _, rr in folge do
+			if (frei[rr] or 0) > 0 then
+				teil[rr] += W[ra]
+				if W[ra] > 0 then irgendeins = true end
+				break
+			end
+		end
+	end
+	local sicher: string? = if art == "t" and (frei.l or 0) > 0 then "l" else nil
+	local mindestens = if sicher then 100 elseif irgendeins then (1 - (1 - T.item) ^ T.drops) * 100 else 0
+	return { teil = teil, platz = T.item * 100, plaetze = T.drops, mindestens = mindestens, sicher = sicher }
+end
+-- 12 → „12 %“, 0,5 → „0,5 %“
+function Z.prozent(x: number): string
+	local z = math.floor(x * 10 + 0.5) / 10
+	local s = if z == math.floor(z) then string.format("%d", z) else string.format("%.1f", z)
+	return (string.gsub(s, "%.", ",")) .. " %"
+end
+
+-- Aus der Zeile einer geöffneten Kiste („Skin „Panda““, „Hut „Krone““) wieder das Teil machen – für Bild und „Anlegen“
+local nachText: { [string]: { t: string, i: number } }? = nil
+function Z.teilAusText(text: any): { t: string, i: number }?
+	if type(text) ~= "string" then return nil end
+	local n = nachText
+	if not n then
+		n = {}
+		for i0 in D.SKINS do (n :: any)[F.lohnText({ k = "i", t = "s", i = i0 - 1 })] = { t = "s", i = i0 - 1 } end
+		for i in MD.HUETE do (n :: any)[F.lohnText({ k = "i", t = "h", i = i })] = { t = "h", i = i } end
+		nachText = n
+	end
+	return (n :: any)[text]
+end
+
+-- ---------- Im Match: Sofort-Punkte aus den Regeln der Abrechnung ----------
+local function roh(st: any): number
+	local s = 0
+	for _, t in F.belohnung(st).teile do s += t[2] end
+	return s
+end
+-- XP für den nächsten Abschuss, Kopfschuss, Rundensieg (bzw. überstandene Welle) – abgelesen an F.belohnung, damit nie zwei Zahlen gelten
+function Z.sofort(modus: string, runde: number?): { k: number, hs: number, r: number }
+	local r = runde or 0
+	return {
+		k = roh({ modus = modus, k = 1 }) - roh({ modus = modus }),
+		hs = roh({ modus = modus, k = 1, hs = 1 }) - roh({ modus = modus, k = 1 }),
+		r = roh({ modus = modus, r = r + 1 }) - roh({ modus = modus, r = r }),
+	}
+end
+-- XP für die Serie: Zuwachs, wenn die beste Serie von `vorher` auf `nachher` steigt
+function Z.serie(modus: string, vorher: number, nachher: number): number
+	return math.max(0, roh({ modus = modus, bs = nachher }) - roh({ modus = modus, bs = vorher }))
+end
+-- Zähler (kills, dmg …) hinter einer Aufgabe, gefunden über ihren Namen
+function Z.aufgabeZaehler(name: any, woche: any): string?
+	for _, q in (if woche then FD.WOCHEN else FD.TAGES) do
+		if q.n == name then return q.k end
+	end
+	for _, q in (F :: any).KURZ or {} do -- Kurz-Aufgaben, falls es sie gibt
+		if q.n == name then return q.k end
+	end
+	return nil
+end
+
+-- ---------- Was fehlt noch? ----------
+local summen: { number }? = nil
+-- XP, die man insgesamt für dieses Level braucht
+function Z.xpFuer(lv: number): number
+	local s = summen
+	if not s then
+		s = { 0 }
+		for l = 1, R.MAXLEVEL - 1 do table.insert(s :: { number }, (s :: { number })[l] + R.xpBedarf(l)) end
+		summen = s
+	end
+	return math.ceil((s :: { number })[math.clamp(lv, 1, R.MAXLEVEL)])
+end
+local function gesamt(p: any): number
+	return tonumber(p.gesamt) or tonumber(p.level) or 1
+end
+Z.gesamt = gesamt
+
+export type Neu = { art: string, n: string, lv: number, i: number, platz: string?, preis: number }
+-- Alles, was zwischen zwei Gesamtleveln neu zu kaufen ist (von ausgeschlossen, bis eingeschlossen), Waffen zuerst
+function Z.neuAb(von: number, bis: number): { Neu }
+	local l: { Neu } = {}
+	local function dazu(art: string, n: string, lv: any, i: number, preis: any, platz: string?)
+		if type(lv) == "number" and lv > von and lv <= bis then table.insert(l, { art = art, n = n, lv = lv, i = i, preis = preis or 0, platz = platz }) end
+	end
+	for i, w in D.WAFFEN do
+		if not w.gg then dazu("w", w.n, w.lv, i, w.p) end
+	end
+	for st0, v in D.WESTE do dazu("weste", v.n, v.lv, st0 - 1, v.p) end
+	for st0, v in D.HELM do dazu("helm", v.n, v.lv, st0 - 1, v.p) end
+	for _, platz in D.AUFSATZ_PLATZ do
+		for st0, a in D.AUFSATZ[platz] do dazu("aufsatz", a.n, a.lv, st0 - 1, a.p, platz) end
+	end
+	return l
+end
+-- Was bringt dieses Level? (kurzer Text für „Noch 120 XP bis Level 8 – …“)
+function Z.levelBringt(p: any, lv: number): string
+	local neu = if (tonumber(p.pr) or 0) > 0 then {} else Z.neuAb(lv - 1, lv)
+	if neu[1] then return "schaltet " .. neu[1].n .. " frei" end
+	local k = FD.LEVEL_KISTE[lv]
+	if k then return "bringt: " .. FD.KISTEN[k.b].n end
+	if lv % 5 == 0 then return "schenkt dir einen Skin" end
+	return "bringt Coins"
+end
+
+export type Ziel = { art: string, titel: string, text: string, anteil: number, i: number?, lv: number?, fehlt: number, jetzt: boolean? }
+-- Nächste Freischaltung: Waffe, Aufsatz, Rüstung – sind alle offen, das Prestige
+function Z.freischaltung(p: any): Ziel?
+	local gl = gesamt(p)
+	local xp = tonumber(p.xp) or 0
+	if p.prestigeGeht then
+		return { art = "prestige", titel = "Prestige " .. tostring((p.pr or 0) + 1), text = "Bereit! Im Reiter „Profil“ starten", anteil = 1, fehlt = 0, jetzt = true }
+	end
+	if (tonumber(p.pr) or 0) == 0 then
+		local vor, ziel = 1, nil :: any
+		for _, x in Z.neuAb(0, R.MAXLEVEL) do
+			if x.lv <= gl then
+				vor = math.max(vor, x.lv)
+			elseif not ziel or x.lv < ziel.lv then
+				ziel = x
+			end
+		end
+		if ziel then
+			local a, b = Z.xpFuer(vor), Z.xpFuer(ziel.lv)
+			local fehlt = math.max(0, b - xp)
+			return { art = ziel.art, titel = tostring(ziel.n), text = "ab Level " .. ziel.lv .. " – noch " .. F.punkte(fehlt) .. " XP", anteil = math.clamp((xp - a) / math.max(1, b - a), 0, 1), i = ziel.i, lv = ziel.lv, fehlt = fehlt }
+		end
+	end
+	if (tonumber(p.pr) or 0) >= FD.PRESTIGE.max then return nil end
+	local alle = R.xpMax()
+	return { art = "prestige", titel = "Prestige " .. tostring((p.pr or 0) + 1), text = "auf Level " .. R.MAXLEVEL .. " – noch " .. F.punkte(math.max(0, alle - xp)) .. " XP", anteil = math.clamp(xp / alle, 0, 1), fehlt = math.max(0, alle - xp) }
+end
+-- Günstigste Waffe oder Rüstung, die schon offen ist, einem aber noch nicht gehört
+function Z.kauf(p: any): Ziel?
+	local best: any = nil
+	for _, x in Z.neuAb(0, gesamt(p)) do
+		local hat = true
+		if x.art == "w" then
+			hat = (p.wf or {})[D.WAFFEN[x.i].id] == true
+		elseif x.art == "weste" or x.art == "helm" then
+			hat = (p[x.art] or {})[tostring(x.i)] == true
+		end
+		if not hat and (not best or x.preis < best.preis) then best = x end
+	end
+	if not best then return nil end
+	local fehlt = math.max(0, best.preis - (tonumber(p.coins) or 0))
+	return { art = best.art, titel = tostring(best.n), text = if fehlt > 0 then "Es fehlen: " .. F.punkte(fehlt) .. " Coins" else "Deine Coins reichen!", anteil = math.clamp((tonumber(p.coins) or 0) / math.max(1, best.preis), 0, 1), i = best.i, fehlt = fehlt, jetzt = fehlt == 0 }
+end
+-- Tages- und Wochenaufgaben, dazu die laufende Kurz-Aufgabe (p.kurz), falls der Server eine schickt
+function Z.alleAufgaben(p: any): { any }
+	local l = table.clone(p.aufgaben or {})
+	if type(p.kurz) == "table" and type(p.kurz.v) == "number" and type(p.kurz.ist) == "number" then table.insert(l, p.kurz) end
+	return l
+end
+-- Die Aufgabe, die am nächsten an der Belohnung ist
+function Z.aufgabe(p: any): Ziel?
+	local best: any, ba = nil, -1
+	for _, a in Z.alleAufgaben(p) do
+		local anteil = if a.v > 0 then a.ist / a.v else 0
+		if not a.fertig and anteil > ba then best, ba = a, anteil end
+	end
+	if not best then return nil end
+	return { art = if best.woche then "woche" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist) }
+end
+-- Belohnungen, die nur noch abgeholt oder geöffnet werden müssen
+function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sammler: boolean, alle: number }
+	local b = { pass = 0, kisten = 0, geschenk = false, sammler = false, alle = 0 }
+	local B = p.pass
+	if type(B) == "table" then
+		for n = 1, tonumber(B.stufe) or 0 do
+			if not (B.cf or {})[tostring(n)] then b.pass += 1 end
+			if B.own and not (B.cp or {})[tostring(n)] then b.pass += 1 end
+		end
+	end
+	for _, art in { "b", "g", "m", "t" } do b.kisten += (p.boxes or {})[art] or 0 end
+	b.geschenk = type(p.geschenk) == "table" and p.geschenk.da == true
+	if type(p.skins) == "table" and type(p.sammler) == "number" then
+		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
+			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
+		local st = F.sammlerStufe(hat, alle, p.sammler)
+		b.sammler = st ~= nil and st.da
+	end
+	b.alle = b.pass + b.kisten + (if b.geschenk then 1 else 0) + (if b.sammler then 1 else 0)
+	return b
+end
+-- „Fast geschafft“: das Ziel, das prozentual am nächsten ist – mit ehrlicher Zahl, was noch fehlt
+function Z.fast(p: any): (string, number)
+	local text, best = "", -1
+	local function versuch(t: string, anteil: number)
+		if anteil > best and anteil < 1 then text, best = t, anteil end
+	end
+	if (tonumber(p.need) or 0) > 0 then
+		versuch("Noch " .. F.punkte(p.need - p.cur) .. " XP bis Level " .. (p.level + 1) .. " – " .. Z.levelBringt(p, p.level + 1), p.cur / p.need)
+	end
+	local k = Z.kauf(p)
+	if k and k.jetzt then return "Deine Coins reichen für: " .. k.titel, 1 end
+	if k then versuch("Noch " .. F.punkte(k.fehlt) .. " Coins bis: " .. k.titel, k.anteil) end
+	local a = Z.aufgabe(p)
+	if a then versuch("Fast geschafft: " .. a.titel .. "  (" .. a.text .. ")", a.anteil) end
+	local B = p.pass
+	if type(B) == "table" and B.stufe < FD.PASS.stufen then
+		local rest = B.tok % FD.PASS.punkte
+		versuch("Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1) .. ": " .. F.lohnText(F.passLohn("f", B.stufe + 1)), rest / FD.PASS.punkte)
+	end
+	return text, math.max(0, best)
+end
+
+return Z

@@ -489,4 +489,11 @@ F.KURZ = {
 	{ k = "kills", v = 15, n = "Zerstöre 15 Gegner", c = 120 },
 } :: { any }
 
+-- Zahl mit Tausenderpunkten (1.240), ganze Zahl aufgerundet
+function F.punkte(x: number): string
+	local s = string.format("%d", math.ceil(x - 1e-6))
+	local aus = string.reverse((string.gsub(string.reverse(s), "(%d%d%d)", "%1.")))
+	return (string.gsub(aus, "^%.", ""))
+end
+
 return F
