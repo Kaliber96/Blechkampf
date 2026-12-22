@@ -1,4 +1,4 @@
--- Roboter-Prüfungen (siehe roboter.sh): Bauplan der Figuren (Bau.luau) und ihre Bewegung beim Spieler (Regung.luau).
+-- Roboter-Prüfungen (siehe roboter.sh): Bauplan der Figuren (Bau.luau), ihre Bewegung beim Spieler (Regung.luau), Skins und Hüte.
 -- Die Nachbildung hat keine Physik: Die Lage der Teile rechnet `lagen` aus den Gelenken nach (Part1 = Part0 · C0 · Transform · C1⁻¹, wie Roblox).
 local Bau, D, MD = holen("shared/Bau"), holen("shared/Daten"), holen("shared/ModellDaten")
 local V, C = M.Vector3.new, M.Color3.fromRGB
@@ -808,6 +808,314 @@ do
 	hum:Move(V(0, 0, 0))
 	pruefe("Gesten: winken, kratzen, strecken, Waffe prüfen, jubeln, tanzen laufen durch; Loslaufen bricht ab; Unbekanntes tut nichts", ok and ab and Regung.geste(f, "quatsch") == false, text)
 	f:Destroy()
+end
+
+-- 10) Hüte (HutBau.luau): Bauplan, Sitz am Helm, freie Augen, Bewegung im Match und im Menü, Kosten, Davonfliegen
+do
+	local HB, SL, Buehne = holen("shared/HutBau"), holen("client/SkinLeben"), holen("client/Buehne")
+	local MIT = { name = "H", farbe = C(214, 60, 52), akzent = C(61, 252, 255) }
+	local function mitHut(i: number, mass: number?): any
+		return Bau.roboter({ name = "H", farbe = MIT.farbe, akzent = MIT.akzent, hut = i, mass = mass })
+	end
+	-- Punkte auf der Haut und im Inneren eines Teils (Kugel, Ei und Walze als Ei; Quader und Keile an den Ecken)
+	local RICHTUNG = {}
+	for a = 0, 11 do
+		for b = -3, 3 do
+			local w, h = a * math.pi / 6, b * math.pi / 7
+			table.insert(RICHTUNG, V(math.cos(h) * math.cos(w), math.sin(h), math.cos(h) * math.sin(w)))
+		end
+	end
+	local function punkte(t: any, lage: any, tun: (any) -> ())
+		local g = t.Size * 0.5
+		for _, r in RICHTUNG do
+			for _, k in { 1, 0.6 } do tun(lage * V(r.X * g.X * k, r.Y * g.Y * k, r.Z * g.Z * k)) end
+		end
+	end
+	local plan, eckig, lose, augen = "", "", "", ""
+	for i in MD.HUETE do
+		local p = HB.plan(i)
+		if not p or #p.formen < 1 or #p.formen > HB.HOECHSTENS then plan ..= i .. ":" .. (if p then #p.formen else 0) .. " " continue end
+		local stoffe, nStoff, kanten = {}, 0, 0
+		for _, e in p.formen do
+			if not stoffe[e.m] then stoffe[e.m] = true; nStoff += 1 end
+			if e.a == "q" or e.a == "w" then kanten += 1 end
+		end
+		local f = mitHut(i)
+		local hut, kuppel = f.Hut, f.Kuppel
+		-- gezählt wird auch am fertigen Hut: Ein Ei ohne Kugel-Netz wäre ein Klotz
+		local gebaut = 0
+		for _, t in teile(hut) do
+			local netz = t:FindFirstChildOfClass("SpecialMesh")
+			local kugel = netz ~= nil and netz.MeshType == M.Enum.MeshType.Sphere
+			if not kugel and t.Shape ~= M.Enum.PartType.Ball and t.Shape ~= M.Enum.PartType.Cylinder then gebaut += 1 end
+		end
+		-- der Heiligenschein ist reines Licht, alle anderen mischen Stoffe
+		if (nStoff < 2 and i ~= 9) or kanten > 4 or gebaut ~= kanten then eckig ..= i .. ":" .. nStoff .. "/" .. kanten .. "/" .. gebaut .. " " end
+		local sitzt = false
+		local le = HB.leben(hut)
+		for zeit = 0, 3 do
+			local lage = lagen(f)
+			local kopf = lage[kuppel]:Inverse()
+			for _, t in teile(hut) do
+				punkte(t, kopf * lage[t], function(q)
+					-- Kuppel ist ein Ei mit den Halbachsen 0,602 / 0,672 / 0,644
+					if (q.X / 0.61) ^ 2 + (q.Y / 0.68) ^ 2 + (q.Z / 0.65) ^ 2 < 1 then sitzt = true end
+					if t.Transparency < 0.5 and q.Z < -0.6 and math.abs(q.X) > 0.1 and math.abs(q.X) < 0.38 and q.Y > -0.08 and q.Y < 0.19 and not string.find(augen, i .. ":" .. t.Name .. " ", 1, true) then augen ..= i .. ":" .. t.Name .. " " end
+				end)
+			end
+			-- dann im Lauf, im Fall und beim Drehen
+			for k = 1, 30 do le.bild(zeit * 3 + k / 60, 1 / 60, ({ V(0, 0, -17), V(5, -24, 0), V(-12, 20, 9) })[zeit + 1] or V(0, 0, 0), if zeit == 2 then 9 else -3) end
+		end
+		local _, unten = HB.masse(i)
+		if not sitzt and i ~= 9 and i ~= 25 or unten > 0.6 then lose ..= i .. " " end
+		f:Destroy()
+	end
+	pruefe("Hüte: alle 27 haben einen eigenen Bauplan mit höchstens 14 Teilen", plan == "" and #MD.HUETE == 27, plan)
+	pruefe("Hüte: rund (höchstens 4 kantige Teile) und aus mindestens zwei Stoffen", eckig == "", eckig)
+	pruefe("Hüte: jeder sitzt auf dem Helm (nur Heiligenschein und Leuchtring schweben)", lose == "", lose)
+	pruefe("Hüte: keiner ragt vor die Augen – im Stehen, Laufen, Fallen und Drehen", augen == "", string.sub(augen, 1, 200))
+
+	-- Jeder Hut lebt, auf dem Server steht er still; doppelte Größe = doppelter Weg; im Menü dieselbe Bewegung ohne Gelenke
+	local starr, servers, gross, menue, licht = "", "", "", "", 0
+	local function stand(hut: any): string
+		local s = ""
+		for _, t in teile(hut) do
+			local g = t:FindFirstChild("HutZug")
+			local tr = if g then g.Transform or M.CFrame.new() else M.CFrame.new()
+			local p = tr.Position + tr.LookVector * 3 + tr.UpVector * 5
+			s ..= string.format("%.2f,%.2f,%.2f,%s;", p.X, p.Y, p.Z, t.Color:ToHex())
+		end
+		return s
+	end
+	for i in MD.HUETE do
+		local a, b, c = mitHut(i), mitHut(i, 2), mitHut(i)
+		for _, g in a.Hut:GetDescendants() do
+			if g.ClassName == "Motor6D" and g.Transform and anders(g.Transform, M.CFrame.new()) > 0 then servers ..= i .. " " end
+		end
+		local la, lb, lc = HB.leben(a.Hut), HB.leben(b.Hut), HB.leben(c.Hut, true)
+		local farbe0 = {}
+		for _, t in teile(a.Hut) do farbe0[t] = t.Color:ToHex() end
+		la.bild(5, 1 / 60, V(0, 0, 0))
+		lb.bild(5, 1 / 60, V(0, 0, 0))
+		lc.bild(5, 1 / 60, V(0, 0, 0))
+		local vor, wechselt, hell = stand(a.Hut), 0, false
+		for k = 1, 90 do
+			local v, d = V(3, if k > 50 then -20 else 0, -14), if k > 30 then 4 else 0
+			la.bild(5 + k / 60, 1 / 60, v, d)
+			lb.bild(5 + k / 60, 1 / 60, v, d)
+			lc.bild(5 + k / 60, 1 / 60, v, d)
+			local j = stand(a.Hut)
+			if j ~= vor then wechselt += 1 end
+			vor = j
+			for t, f0 in farbe0 do if t.Color:ToHex() ~= f0 then hell = true end end
+		end
+		if hell then licht += 1 end
+		if wechselt < 15 then starr ..= i .. ":" .. wechselt .. " " end
+		local L1, L2 = lagen(a), lagen(b)
+		for n, t in teile(a.Hut) do
+			local t2, t3 = b.Hut:FindFirstChild(t.Name), c.Hut:FindFirstChild(t.Name)
+			local r1 = L1[a.Kuppel]:Inverse() * L1[t]
+			local r2 = L2[b.Kuppel]:Inverse() * L2[t2]
+			local r3 = c.Kuppel.CFrame:Inverse() * t3.CFrame
+			if (r2.Position - r1.Position * 2).Magnitude > 1e-3 or (r2.LookVector - r1.LookVector).Magnitude > 1e-3 then gross ..= i .. " " break end
+			if (r3.Position - r1.Position).Magnitude > 1e-3 or (r3.UpVector - r1.UpVector).Magnitude > 1e-3 or not t3.Anchored or t3:FindFirstChildOfClass("Weld") or t3:FindFirstChildOfClass("Motor6D") then menue ..= i .. " " break end
+		end
+	end
+	pruefe("Hüte: alle 27 bewegen sich oder leuchten im Wechsel, der Server verstellt nichts", starr == "" and servers == "" and licht >= 10, starr .. servers .. licht .. " mit wechselndem Licht")
+	pruefe("Hüte: an doppelt so großen Robotern sitzen und schwingen sie doppelt so groß", gross == "", gross)
+	pruefe("Hüte im Menü: ohne Gelenke dieselbe Bewegung wie im Match", menue == "", menue)
+
+	-- Schwung: Der Propeller dreht beim Laufen schneller, der Zylinder hüpft beim Landen, das Kaninchen schaut heraus, Bänder wehen
+	local function winkel(tempo: number): number
+		local f = mitHut(10)
+		local l = HB.leben(f.Hut)
+		local g, summe, alt = nil, 0, nil
+		for _, t in f.Hut:GetDescendants() do if t.ClassName == "Motor6D" then g = t end end
+		for k = 1, 240 do
+			l.bild(k / 60, 1 / 60, V(0, 0, -tempo))
+			local lv = g.Transform.LookVector
+			if alt and k > 120 then summe += math.acos(math.clamp(alt.X * lv.X + alt.Z * lv.Z, -1, 1)) end
+			alt = lv
+		end
+		return summe / 2
+	end
+	local langsam, schnell = winkel(0), winkel(16)
+	local z = mitHut(11)
+	local zl = HB.leben(z.Hut)
+	local ruhig, hoechst, hase0, hase1 = 0, 0, 9, -9
+	for k = 1, 480 do
+		zl.bild(k / 60, 1 / 60, if k > 300 and k < 330 then V(0, -30, 0) else V(0, 0, 0))
+		local lage = lagen(z)
+		local r = lage[z.Kuppel]:Inverse() * lage[z.Hut.Teil1]
+		if k == 299 then ruhig = r.Position.Y end
+		if k > 300 then hoechst = math.max(hoechst, r.Position.Y) end
+		local ohr = (lage[z.Hut.Teil1]:Inverse() * lage[z.Hut.Teil5]).Position.Y
+		hase0, hase1 = math.min(hase0, ohr), math.max(hase1, ohr)
+	end
+	local s = mitHut(21)
+	local sl = HB.leben(s.Hut)
+	local function band(v: any): number
+		for k = 1, 90 do sl.bild(k / 60, 1 / 60, v) end
+		local lage = lagen(s)
+		local tief = 9
+		for _, t in teile(s.Hut) do tief = math.min(tief, (lage[s.Kuppel]:Inverse() * lage[t]).Position.Y) end
+		return tief
+	end
+	local haengt, weht = band(V(0, 0, 0)), band(V(0, 0, -17))
+	pruefe("Hüte: Propeller dreht im Lauf schneller, Zylinder hüpft im Fall, das Kaninchen kommt heraus, das Stirnband weht", schnell > langsam * 2 and langsam > 1 and hoechst > ruhig + 0.08 and hase1 - hase0 > 0.6 and weht > haengt + 0.5,
+		string.format("%.1f → %.1f rad/s, hüpft %.2f, Hase %.2f, Band %.2f → %.2f", langsam, schnell, hoechst - ruhig, hase1 - hase0, haengt, weht))
+
+	-- Im Match: nur nah, begrenzt viele, folgt der Grafikstufe, nie vor der eigenen Ich-Sicht; auch ohne Skin; Regung zählt die Gelenke der Hüte nicht mit
+	local stufe0 = Leistung.stufe
+	Leistung.stufe = 3
+	local l = {}
+	for i = 1, 14 do table.insert(l, (stelle({ name = "H" .. i, farbe = MIT.farbe, hut = i }, V(i * 2 - 15, 2.3, -4)))) end
+	local fern = stelle({ name = "Fern", farbe = MIT.farbe, hut = 10 }, V(0, 2.3, -90))
+	local ohneHut = stelle({ name = "Ohne", farbe = MIT.farbe }, V(0, 2.3, 2))
+	cam.CFrame = M.CFrame.lookAt(V(0, 5, 12), V(0, 2, -12))
+	local function lebend(): number
+		local n = 0
+		for _, r in SL.liste do if r.hutAn then n += 1 end end
+		return n
+	end
+	M.lauf(2)
+	local hoch, imBild, fernStill = lebend(), SL.huete, true
+	for _, r in SL.liste do
+		if r.figur == fern and (r.hutAn or r.hut) or r.figur == ohneHut then fernStill = false end
+	end
+	Leistung.stufe = 2
+	M.lauf(1)
+	local mittel = lebend()
+	Leistung.stufe = 1
+	M.lauf(1)
+	local niedrig = lebend()
+	local dreht = l[8].Hut:FindFirstChild("Teil1")
+	pruefe("Hüte im Match: Hoch 10, Mittel 5, Niedrig 2 in Bewegung; weit weg stehen sie still, ohne Hut nichts", hoch == 10 and imBild == 10 and mittel == 5 and niedrig == 2 and fernStill and dreht ~= nil, hoch .. "/" .. mittel .. "/" .. niedrig .. ", im Bild " .. imBild)
+	Leistung.stufe = 3
+	ich.Character = l[8]
+	cam.CFrame = M.CFrame.lookAt(l[8].PrimaryPart.Position + V(0, 1.4, 0), V(0, 2, -60))
+	M.lauf(1)
+	local innen = true
+	for _, r in SL.liste do if r.figur == l[8] and r.hutAn then innen = false end end
+	ich.Character = nil
+	cam.CFrame = M.CFrame.lookAt(V(0, 5, 12), V(0, 2, -12))
+	M.lauf(0.6)
+	Bau.hut(l[8], 10)
+	M.lauf(1.5)
+	local neuDa = false
+	for _, r in SL.liste do if r.figur == l[8] and r.hutAn and r.hut.modell == l[8].Hut then neuDa = true end end
+	pruefe("Hüte im Match: in der Ich-Sicht steht der eigene still, ein gewechselter Hut lebt sofort weiter", innen and neuDa, tostring(innen) .. " / " .. tostring(neuDa))
+	local rec = Regung.von(l[7])
+	local gelenke = 0
+	if rec then for _ in rec.g do gelenke += 1 end end
+	pruefe("Regung: Gelenke der Hüte zählen nicht als Gelenke der Figur", rec ~= nil and rec.g.HutZug == nil and gelenke == l[7]:GetAttribute("Gelenke"), gelenke .. " von " .. tostring(l[7]:GetAttribute("Gelenke")))
+
+	-- „Niedrig“: Die Form bleibt, nur späte kleine Verzierungen fallen weg
+	Leistung.setze(3)
+	M.lauf(0.5)
+	local fehlt, weg = "", 0
+	for i, f in l do
+		for _, t in teile(f.Hut) do
+			if (t.LocalTransparencyModifier or 0) > 0.5 then
+				weg += 1
+				if (tonumber(string.match(t.Name, "%d+")) or 0) <= 10 then fehlt ..= i .. ":" .. t.Name .. " " end
+			end
+		end
+	end
+	Leistung.setze(1)
+	M.lauf(0.5)
+	pruefe("Hüte auf „Niedrig“: die ersten zehn Teile bleiben sichtbar, ein paar Kleinteile weniger", fehlt == "" and weg > 0, fehlt .. weg .. " ausgeblendet")
+
+	-- Zerfallen: Der Hut fliegt davon, die Rakete steigt auf
+	local function flug(i: number, stufe: number, abstand: number?): (number, number, number)
+		Leistung.stufe = stufe
+		local f, _, w = stelle({ name = "F", farbe = MIT.farbe, hut = i }, V(40, 2.3, 40))
+		M.lauf(0.2, function() kamera(w, if abstand then V(0, 3, abstand) else nil) end)
+		local pos = w.Position
+		f:Destroy()
+		Regung.zerfall({ pos = pos, opfer = "F" })
+		local da = SL.fluege[#SL.fluege]
+		if not da then return 0, 0, 0 end
+		local n = #da.teile
+		local v0 = da.kern.AssemblyLinearVelocity.Y
+		M.lauf(1.5)
+		local v1 = da.kern.AssemblyLinearVelocity.Y
+		M.lauf(1.6)
+		return n, if da.modell.Parent then -1 else v0, v1
+	end
+	for _, f in l do f:Destroy() end
+	ohneHut:Destroy()
+	M.lauf(0.5)
+	local allein = lebend()
+	cam.CFrame = M.CFrame.lookAt(V(0, 5, -30), V(0, 2, -90))
+	M.lauf(0.5)
+	pruefe("Hüte im Match: ein einzelner Roboter in 100 Studs Entfernung bewegt seinen Hut nicht, in 60 schon", allein == 0 and lebend() == 1, allein .. " / " .. lebend())
+	fern:Destroy()
+	M.lauf(0.5)
+	local n7, v7 = flug(7, 3)
+	local n27, _, steigt = flug(27, 2)
+	local n1 = flug(7, 1)
+	local nw = flug(7, 3, 90)
+	for k = 1, 6 do
+		Leistung.stufe = 3
+		SL.hutFliegt(7, M.CFrame.new(cam.CFrame.Position + V(5, 0, 0)), MIT.akzent, 1, V(0, 30, 0))
+	end
+	local viele = #SL.fluege
+	M.lauf(3)
+	pruefe("Zerfallen: Der Hut fliegt als Ganzes davon und verschwindet, die Rakete steigt auf; Hoch höchstens 4, Niedrig und weit weg keiner", n7 == 14 and v7 > 20 and n27 == #HB.plan(27).formen and steigt > 10 and steigt < 25 and n1 == 0 and nw == 0 and viele == 4 and #SL.fluege == 0 and #SL.liste == 0,
+		string.format("%d Teile, %.0f; Rakete %.0f; %d/%d; %d", n7, v7, steigt, n1, nw, viele))
+
+	-- Menü: Jeder Hut ist ganz im Bild und füllt es; angetippt fährt die Kamera zum Kopf
+	Leistung.stufe = 3
+	local raus, winzig = "", ""
+	for i in MD.HUETE do
+		local eltern = M.inst("Frame", "Kasten")
+		local b = Buehne.buehne(eltern, 1)
+		b.setze("h", i)
+		local kam = b.rahmen.CurrentCamera
+		local oben, unten = -9, 9
+		for _, c in b.rahmen:GetChildren() do
+			if c:IsA("Model") then
+				for _, t in teile(c.Hut) do
+					punkte(t, kam.CFrame:Inverse() * t.CFrame, function(q)
+						local x, y = q.X / -q.Z / math.tan(math.rad(13)), q.Y / -q.Z / math.tan(math.rad(13))
+						oben, unten = math.max(oben, y), math.min(unten, y)
+						if (math.abs(y) > 1.02 or math.abs(x) > 1.6) and not string.find(raus, i .. " ", 1, true) then raus ..= i .. " " end
+					end)
+				end
+			end
+		end
+		if oben - unten < 0.35 and i ~= 9 and i ~= 25 or oben < 0.45 then winzig ..= string.format("%d:%.2f/%.2f ", i, unten, oben) end
+		eltern:Destroy()
+	end
+	pruefe("Menü: jeder Hut ist ganz im Bild und groß zu sehen", raus == "" and winzig == "", raus .. winzig)
+	local eltern = M.inst("Frame", "Kasten")
+	eltern.Parent = workspace
+	local b = Buehne.buehne(eltern, 1)
+	b.setze("r", 0, { skin = 0, hut = 10, waffe = 1 })
+	M.lauf(3)
+	local kam = b.rahmen.CurrentCamera
+	local function weit(): number return (kam.CFrame.Position - V(0, 4.2, 0)).Magnitude end
+	local w0, d0 = weit(), b.winkel()
+	b.setze("r", 0, { skin = 0, hut = 10, waffe = 1, nah = true })
+	local w1 = weit()
+	M.lauf(0.2)
+	local w2 = weit()
+	M.lauf(0.5)
+	local w3 = weit()
+	local vornDran = math.abs((b.winkel() + math.pi) % (2 * math.pi) - math.pi)
+	local fluegel = b.rahmen:FindFirstChildOfClass("Model").Hut.Teil5
+	local c1 = fluegel.CFrame
+	M.lauf(0.1)
+	local lebt = anders(c1, fluegel.CFrame) > 0.05
+	b.setze("r", 0, { skin = 0, hut = 10, waffe = 1 })
+	M.lauf(0.7)
+	local w4 = weit()
+	eltern:Destroy()
+	M.lauf(0.2)
+	pruefe("Menü: Hut angetippt – die Kamera gleitet zum Kopf und dreht ihn nach vorn, der Propeller dreht sich, danach geht es zurück", math.abs(w0 - w1) < 0.3 and w2 < w0 - 1 and w2 > w3 + 0.5 and w3 < w0 * 0.65 and vornDran < 0.4 and d0 > 0.8 and lebt and w4 > w3 + 4,
+		string.format("%.1f → %.1f → %.1f → %.1f → %.1f, Winkel %.2f → %.2f", w0, w1, w2, w3, w4, d0, vornDran))
+	Leistung.stufe = stufe0
 end
 
 if #M.fehler > 0 then

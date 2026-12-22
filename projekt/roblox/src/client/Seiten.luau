@@ -255,7 +255,7 @@ function S.bauen(K: Kasten): any
 	end
 	local function skinInfo(p: any)
 		local si, hi = S.skin or p.skin or 0, S.hut or p.hut or 0
-		buehne.setze("r", 0, { skin = si, hut = hi, waffe = p.wp[1] })
+		buehne.setze("r", 0, { skin = si, hut = hi, waffe = p.wp[1], nah = S.zuletzt == "h" }) -- Hut angetippt: nah an den Kopf
 		local f = infoNeu(82)
 		local istHut = S.zuletzt == "h"
 		local s = D.SKINS[si + 1]
@@ -310,7 +310,7 @@ function S.bauen(K: Kasten): any
 				end })
 		end
 		K.ueberschrift(3, "Hüte – die anderen sehen sie im Match")
-		local g2 = gitter(4)
+		local g2 = gitter(4, 128)
 		local hut = p.hut or 0
 		kachel(g2, 0, { name = "Ohne Hut", art = "h", i = -1, farbe = W.GRAU, gewaehlt = (S.hut or hut) == 0, ausgeruestet = hut == 0, unten = if hut == 0 then "Ausgewählt" else "Hut abnehmen", untenFarbe = W.GRAU, klick = function()
 			S.hut, S.zuletzt = 0, "h"

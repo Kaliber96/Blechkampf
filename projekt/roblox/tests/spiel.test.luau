@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "WaffenBau", "SkinBild", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "WaffenBau", "SkinBild", "HutBau", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
@@ -768,7 +768,7 @@ do
 end
 -- 3c) Aussehen (R-0.7): Blender-Modelle, Hüte, Rückfall auf Klötze – verbraucht keine Spielzeit
 do
-	local Bau, MD = geladen["shared/Bau"], geladen["shared/ModellDaten"]
+	local Bau, MD, HutBau = geladen["shared/Bau"], geladen["shared/ModellDaten"], geladen["shared/HutBau"]
 	local zeit0 = M.jetzt()
 	local function teileVon(m: any): { any }
 		local l = {}
@@ -783,21 +783,20 @@ do
 	end
 	-- Ohne Modelle: alle 27 Hüte aus Grundformen
 	local nHut, formen, hutOk, hutFehler = 0, 0, true, ""
-	local eigene = 0 -- Hüte, deren Grundformen Bau.luau selbst mitbringt (Krone, Hasenohren, …)
 	for i in MD.HUETE do
 		nHut += 1
 		local f = roboter({ hut = i })
 		local hut = f:FindFirstChild("Hut")
 		local l = if hut then teileVon(hut) else {}
 		formen += #l
-		if Bau.hutFormen(i) ~= MD.HUT_FORMEN[i] then eigene += 1 end
-		if not hut or #l ~= #Bau.hutFormen(i) or #l > 18 or #l == 0 or hut:GetAttribute("Blender") then hutOk, hutFehler = false, "Hut " .. i end
+		local plan = HutBau.plan(i)
+		if not hut or not plan or #l ~= #plan.formen or #l > 14 or #l == 0 or hut:GetAttribute("Blender") then hutOk, hutFehler = false, "Hut " .. i end
 		for _, t in l do
 			if t.CanCollide ~= false or t.CanQuery ~= false or t.Massless ~= true then hutOk, hutFehler = false, "Hut " .. i .. " stört" end
 		end
 		f:Destroy()
 	end
-	pruefe("Hüte: alle 27 lassen sich ohne Blender-Modell aus Grundformen bauen", nHut == 27 and hutOk and eigene == 5 and formen > 250 and formen <= 330, nHut .. " Hüte, " .. formen .. " Formen " .. hutFehler)
+	pruefe("Hüte: alle 27 lassen sich ohne Blender-Modell aus Grundformen bauen", nHut == 27 and hutOk and formen > 250 and formen <= 27 * 14, nHut .. " Hüte, " .. formen .. " Formen " .. hutFehler)
 	local ohne, zombie = roboter({ hut = 0 }), roboter({ hut = 7, zombie = true })
 	pruefe("Hüte: ohne Hut und bei Zombies sitzt keiner auf", ohne:FindFirstChild("Hut") == nil and zombie:FindFirstChild("Hut") == nil)
 	Bau.hut(ohne, 11)
@@ -857,7 +856,7 @@ do
 	local _, hg2 = kasten(f2.Hut)
 	pruefe("Blender-Hut: wächst mit dem Roboter mit", math.abs(math.max(hg2.X, hg2.Y, hg2.Z) - 2 * 1.539) < 0.02)
 	local f3 = roboter({ hut = 8 })
-	pruefe("Blender-Hut: fehlt das Modell eines Huts, kommt dieser eine aus Grundformen", f3.Hut:GetAttribute("Blender") == nil and #teileVon(f3.Hut) == #MD.HUT_FORMEN[8])
+	pruefe("Blender-Hut: fehlt das Modell eines Huts, kommt dieser eine aus Grundformen", f3.Hut:GetAttribute("Blender") == nil and #teileVon(f3.Hut) == #HutBau.plan(8).formen)
 	-- Waffe „ak“
 	local akNr = 0
 	for i, w in D.WAFFEN do
@@ -4566,6 +4565,11 @@ do
 	if sk then druecke(sk) end
 	pruefe("Menü: Skins und Hüte als Kacheln (" .. #D.SKINS .. " + 27 + „Ohne Hut“), höchstens " .. Buehne.hoechstens() .. " Bilder gleichzeitig; Antippen probiert den Hut nur an",
 		#alle(pg, "Kachel") == #D.SKINS + 28 and aktiv > 5 and aktiv <= Buehne.hoechstens() and ps.hut == hutVor and string.find(Gui.seiten.buehne.schluessel(), "|7|", 1, true) ~= nil and #MDD.HUETE == 27, #alle(pg, "Kachel") .. " Kacheln, " .. aktiv .. " Bilder, Bühne " .. Gui.seiten.buehne.schluessel())
+	local nahK = Gui.seiten.buehne.schluessel()
+	local bo = kachel(D.SKINS[2].n)
+	if bo then druecke(bo) end
+	local fernK = Gui.seiten.buehne.schluessel()
+	pruefe("Menü: Hut antippen holt die Kamera an den Kopf, Skin antippen zeigt wieder den ganzen Roboter", string.sub(nahK, -4) == "|nah" and bo ~= nil and string.find(fernK, "|1|7|", 1, true) ~= nil and string.sub(fernK, -4) ~= "|nah", nahK .. " → " .. fernK)
 	Gui.stand = pause
 	Gui.menu(false)
 	pruefe("Menü zu: alle 3D-Bilder sind weggeräumt, der Chat ist wieder da", Buehne.aktiv() == 0 and #alle(tafel, nil, "Model") == 0 and Werk.chatAn == true, Buehne.aktiv() .. " Bilder")
@@ -4968,7 +4972,9 @@ do
 	local e5 = A.endeBild(tafelMit({ 20 }, 1, { modus = "zm", runde = 6, sieger = "Welle 6 erreicht" }), ich.UserId)
 	pruefe("Matchende: Sieg, Niederlage, Team-Sieg, Unentschieden und Zombies zeigen den richtigen Titel",
 		e1.titel == "SIEG!" and e2.titel == "NIEDERLAGE" and e2.unter == "Bot1 gewinnt  ·  Platz 2 von 3" and e3.titel == "SIEG!" and e4.titel == "UNENTSCHIEDEN" and e5.titel == "WELLE 6 ERREICHT", e2.unter .. " | " .. e3.unter)
-	-- Rangliste mit acht Spielern, man selbst auf Platz 7
+	-- Rangliste mit acht Spielern, man selbst auf Platz 7. Nebenher läuft ein echtes Match: Endet es gerade (Zombies in Welle 1), steht dessen
+	-- Rangliste noch da – sie wird erst geschlossen. Gezählt wird ohne Pause dazwischen, sonst zählt eine echte mit.
+	if A.rang then A.rangZu() end
 	local dran = insz.danach
 	A.rangliste(tafelMit({ 20, 12, 9, 7, 6, 5, 4, 1 }, 7, { phase = "ende", sieger = "Bot1" }), ich.UserId)
 	local blatt = A.rang and A.rang:FindFirstChild("Blatt")
@@ -4980,8 +4986,9 @@ do
 	end
 	local warten = A.rang ~= nil and insz.danach == dran
 	A.rangZu()
+	local danachEins, zu = insz.danach == dran + 1, A.rang == nil
 	M.lauf(0.1)
-	pruefe("Rangliste: drei auf dem Podest, fünf darunter, eigener Platz hervorgehoben; erst nach dem Ausblenden kommt die Belohnung", alle == 8 and eigenerHell and warten and insz.danach == dran + 1 and A.rang == nil, alle .. " Plätze")
+	pruefe("Rangliste: drei auf dem Podest, fünf darunter, eigener Platz hervorgehoben; erst nach dem Ausblenden kommt die Belohnung", alle == 8 and eigenerHell and warten and danachEins and zu, alle .. " Plätze")
 	-- Bilder der Fähigkeiten: jede hat ihr eigenes kleines Modell, keins passt nicht ins Bild, keins ist gleich
 	do
 		local PB = geladen["client/PerkBild"]

@@ -46,6 +46,8 @@ local function ueberfluessig(t: BasePart): boolean
 	if L.stufe >= 2 then return false end
 	if t.Name == "SkinTeil" then return false end -- davon gibt es auf „Niedrig“ nur sechs je Roboter, die sollen auch zu sehen sein
 	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
+	local hutTeil = t.Parent and t.Parent.Name == "Hut" and tonumber(string.match(t.Name, "^Teil(%d+)$"))
+	if hutTeil and hutTeil <= 10 then return false end -- ein Hut behält seine Form; nur die letzten kleinen Verzierungen fallen weg
 	local g = t.Size
 	return math.max(g.X, g.Y, g.Z) < (if t.Anchored and not statue(t) then KLEIN else WINZIG)
 end
