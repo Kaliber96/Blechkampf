@@ -589,7 +589,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 			local turm = h1 >= 14
 			local farbe = nachtfarbe(if turm then WD.wandfarbe(Bau.farbe(wc[1])):Lerp(Color3.new(0, 0, 0), 0.15) else WD.wandfarbe(Bau.farbe(wc[(i % 2) + 1])), 0.42)
 			local b = block(ord, if kiste then "Kiste" else "Wand", Vector3.new(p[3], hoch, p[4]),
-				Vector3.new(p[1] + p[3] / 2 - W / 2, (h0 + h1) / 2, p[2] + p[4] / 2 - H / 2), farbe, if kiste then st[3] else st[2])
+				Vector3.new(p[1] + p[3] / 2 - W / 2, (h0 + h1) / 2, p[2] + p[4] / 2 - H / 2), WD.wandton(p[1] + p[3] / 2 - W / 2, p[2] + p[4] / 2 - H / 2, farbe), if kiste then st[3] else st[2])
 			if not kiste and h0 == 0 and hoch > 6 then
 				-- Deckplatte: schmale Mauern leuchten nachts ganz, alle anderen tragen eine dunklere Platte aus dem Stoff der Wand – große Leuchtflächen blenden
 				local breit = not th.night or (p[3] > 3 and p[4] > 3)

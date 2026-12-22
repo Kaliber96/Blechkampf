@@ -24,12 +24,27 @@ local VORHER: { [string]: { number } } = {
 	["Atomsiedlung"] = { 1600, 11, 90, 876910276 },
 	["Raketenfeld"] = { 2099, 49, 246, 479142641 },
 }
+-- Bauteile am Morgen des 22.12., bevor Horizont und Bodenleben dazukamen (Paket 6). Daraus folgt der Haushalt: je Karte höchstens ein Viertel mehr, nie über 4.200.
+local HEUTE: { [string]: number } = {
+	["Werkhalle"] = 1362, ["Neonkreuzung"] = 1559, ["Tempelhof"] = 1300, ["Mondbasis"] = 1184, ["Gletscher"] = 1282, ["Wüstenfort"] = 1069, ["Lavagrube"] = 1252,
+	["Dachgarten"] = 1273, ["Containerhafen"] = 1465, ["Kirschgarten"] = 1611, ["Kristallhöhle"] = 1301, ["Turmarena"] = 1607, ["Polarstation"] = 1251, ["Schrottplatz"] = 1424,
+	["Großstadt"] = 3140, ["Neon-Distrikt"] = 3147, ["Tempelruinen"] = 2567, ["Frostfestung"] = 2904, ["Vulkankrater"] = 2662, ["Atomsiedlung"] = 1409, ["Raketenfeld"] = 2055,
+}
 local LAMPENMAX = 12
+local DETAIL = false -- true: lange Fehlerlisten zeigen
 do
 	local koerperAnders, zuViele, lichtZuViel, schatten, leuchtGross, imWeg, ungleich = {}, {}, {}, {}, {}, {}, {}
-	local summeVor, summeNach = 0, 0
+	local rein, flackert, leer, staffel, matten, efeuZahl, kahl, einerlei = {}, {}, {}, {}, {}, 0, {}, {}
+	local summeVor, summeNach, flachPaare = 0, 0, 0
+	local kante, kronen, ecken, gleichhoch = {}, 0, 0, 0
+	local langAlle, langEnde = 0, 0
+	local KRONE: { [string]: boolean } = { Kopfleiste = true, Gesims = true, Ziegelkante = true, Schneekante = true }
 	local gesicht: { [string]: { [string]: boolean } } = {} -- Welt → Namen der Zierteile
 	local function f2(x: number): string return string.format("%.2f", x) end
+	-- Namen, die nur in den Gruppen am Mauerfuß vorkommen (Weltding, GRUPPE)
+	local BODENLEBEN: { [string]: boolean } = {}
+	for _, n in { "Halm", "Farnwedel", "Stiel", "Bluete", "Stein", "Bambus", "Bambusblatt", "Mooskissen", "Blumentopf", "Topfbusch", "Topfbluete", "Sandwehe", "Kaktus", "Kaktusarm", "Kaktuskopf", "Wirbel", "Rippe", "Schneeverwehung", "Eissplitter",
+		"Obsidian", "Glutstein", "Aschewehe", "Pilzstiel", "Pilzhut", "Kristallspross", "Hoehlenmoos", "Staubwehe", "Schlauch", "Tauring", "Treibholz", "Muellsack", "Sackzipfel", "Dose", "Pappkarton", "Pappdeckel", "Ziegelbrocken", "Altrohr" } do BODENLEBEN[n] = true end
 	-- Ausdehnung in Weltachsen
 	local function box(t: any): (any, number, number, number)
 		local cf, g = t.CFrame, t.Size
@@ -43,6 +58,71 @@ do
 			for i = 1, #z do s = (s * 31 + string.byte(z, i)) % 1000000007 end
 		end
 		return s
+	end
+	-- Schneidet ein Teil (Kasten, Keil; Walzen als Kasten; Kugeln genau) den Raum über dem Spielfeld bis zur Mauerkrone? Trennachsen-Verfahren, auch für schräg stehende Berge genau
+	local V = M.Vector3.new
+	local WELTACHSEN = { V(1, 0, 0), V(0, 1, 0), V(0, 0, 1) }
+	local function ragtRein(t: any, halbX: number, halbZ: number): boolean
+		local cf, g = t.CFrame, t.Size
+		local m, h = cf.p, V(halbX, 6.8, halbZ) -- Raum: 0,4 bis 14 Studs hoch
+		local ab = V(m.X, m.Y - 7.2, m.Z)
+		if t.Shape == M.Enum.PartType.Ball then
+			local d = V(math.max(0, math.abs(ab.X) - h.X), math.max(0, math.abs(ab.Y) - h.Y), math.max(0, math.abs(ab.Z) - h.Z))
+			return d.Magnitude < math.min(g.X, g.Y, g.Z) / 2
+		end
+		local kanten = { cf.r, cf.u, cf.b }
+		local ecken = {}
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					if not (t.Shape == M.Enum.PartType.Wedge and sy == 1 and sz == -1) then table.insert(ecken, ab + cf.r * (sx * g.X / 2) + cf.u * (sy * g.Y / 2) + cf.b * (sz * g.Z / 2)) end
+				end
+			end
+		end
+		local achsen = { WELTACHSEN[1], WELTACHSEN[2], WELTACHSEN[3], cf.r, cf.u, cf.b }
+		if t.Shape == M.Enum.PartType.Wedge then
+			table.insert(kanten, cf.u * g.Y + cf.b * g.Z)
+			table.insert(achsen, cf.u * g.Z - cf.b * g.Y)
+		end
+		for _, a in WELTACHSEN do
+			for _, b in kanten do table.insert(achsen, a:Cross(b)) end
+		end
+		for _, a in achsen do
+			if a.Magnitude > 1e-4 then
+				local r = math.abs(a.X) * h.X + math.abs(a.Y) * h.Y + math.abs(a.Z) * h.Z
+				local lo, hi = 1e9, -1e9
+				for _, e in ecken do
+					local d = e:Dot(a)
+					lo, hi = math.min(lo, d), math.max(hi, d)
+				end
+				if lo > r or hi < -r then return false end
+			end
+		end
+		return true
+	end
+	-- Grundfläche eines liegenden Teils: Mitte, halbe Maße, Richtung; nil, wenn es nicht flach liegt
+	local function flachlage(t: any): any
+		local cf, g = t.CFrame, t.Size
+		local p, _, hy = box(t)
+		local top = p.Y + hy
+		if top < 0.02 or top > 0.3 or (t.Transparency or 0) > 0 then return nil end
+		if math.abs(cf.u.Y) > 0.9999 then return { x = p.X, z = p.Z, a = g.X / 2, b = g.Z / 2, ax = cf.r.X, az = cf.r.Z, top = top, t = t } end
+		if math.abs(cf.r.Y) > 0.9999 then return { x = p.X, z = p.Z, a = g.Y / 2, b = g.Z / 2, ax = cf.u.X, az = cf.u.Z, top = top, t = t, rund = t.Shape == M.Enum.PartType.Cylinder } end
+		return nil
+	end
+	local function ueberlappt(p: any, q: any): boolean
+		local dx, dz = q.x - p.x, q.z - p.z
+		if p.rund and q.rund then return math.sqrt(dx * dx + dz * dz) < p.a + q.a - 0.05 end
+		if p.rund ~= q.rund and (p.rund or q.rund) then
+			local r, k = if p.rund then p else q, if p.rund then q else p -- runde Scheibe r, Rechteck k
+			local ex, ez = r.x - k.x, r.z - k.z
+			local u, v = math.max(0, math.abs(ex * k.ax + ez * k.az) - k.a), math.max(0, math.abs(ez * k.ax - ex * k.az) - k.b)
+			return math.sqrt(u * u + v * v) < r.a - 0.05
+		end
+		local k, s = math.abs(p.ax * q.ax + p.az * q.az), math.abs(p.ax * q.az - p.az * q.ax)
+		local E = 0.05
+		return math.abs(dx * p.ax + dz * p.az) < p.a + q.a * k + q.b * s - E and math.abs(dz * p.ax - dx * p.az) < p.b + q.a * s + q.b * k - E
+			and math.abs(dx * q.ax + dz * q.az) < q.a + p.a * k + p.b * s - E and math.abs(dz * q.ax - dx * q.az) < q.b + p.a * s + p.b * k - E
 	end
 	local function bauen(i: number)
 		if i <= #D.KARTEN then Karten.bauen(i) else Karten.bauen(1, D.RAKETENKARTE) end
@@ -79,9 +159,9 @@ do
 		end
 		-- 1. feste Körper genau wie vorher (nur der Kirschgarten hat statt des ersten Häuserpaars zwei begehbare Teehallen)
 		if a.n ~= "Kirschgarten" and (#koerper ~= alt[3] or summe(koerper) ~= alt[4]) then table.insert(koerperAnders, a.n) end
-		-- 2. Teile: höchstens +10 %, große Karten nicht mehr
-		if teile > alt[1] * (if a.big then 1 else 1.1) then table.insert(zuViele, a.n .. " " .. alt[1] .. " → " .. teile) end
-		summeVor += alt[1]
+		-- 2. Teile: höchstens ein Viertel mehr als heute, nie über 4.200
+		if teile > math.min(4200, HEUTE[a.n] * 1.25) then table.insert(zuViele, a.n .. " " .. HEUTE[a.n] .. " → " .. teile) end
+		summeVor += HEUTE[a.n]
 		summeNach += teile
 		-- 3. Lichter: am Tag keine neuen, nachts höchstens 12
 		if lichter > alt[2] + (if nacht then LAMPENMAX else 0) then table.insert(lichtZuViel, a.n .. " " .. alt[2] .. " → " .. lichter) end
@@ -112,14 +192,19 @@ do
 		for _, t in Karten.ordner:FindFirstChild("Zierde"):GetDescendants() do
 			if t:IsA("BasePart") and t.Name ~= "Luft" then
 				local p, x, y, z = box(t)
-				-- (Berge prüft der Ablauf-Test genau: Ihr gedrehter Kasten ist hier viel zu groß)
-				local drin = math.abs(p.X) < a.w / 2 and math.abs(p.Z) < a.h / 2
-				if not drin and p.Y - y < 5.5 and t.Name ~= "Gelaende" and t.Name ~= "Berg" and t.Name ~= "Bergkappe" and t.Name ~= "Lavastrom" and math.abs(p.X) - x < a.w / 2 - 1.5 and math.abs(p.Z) - z < a.h / 2 - 1.5 then
-					table.insert(imWeg, string.format("%s: %s ragt von außen herein bei %.0f/%.0f", a.n, t.Name, p.X, p.Z))
-				end
+				local drin = math.abs(p.X) < a.w / 2 + 0.3 and math.abs(p.Z) < a.h / 2 + 0.3
+				-- was hinter der Mauer steht, bleibt dort (erst über der Mauerkrone dürfen Äste herüberhängen)
+				if not drin and ragtRein(t, a.w / 2 - 1.5, a.h / 2 - 1.5) then table.insert(rein, string.format("%s: %s bei %.0f/%.0f", a.n, t.Name, p.X, p.Z)) end
 				if drin then
 					gesicht[a.th][t.Name] = true
-					if p.Y + y > 0.2 and p.Y - y < 5.5 then
+					if t.Shape == M.Enum.PartType.Ball and p.Y < 0 then -- Wehe oder Polster: nur die Kuppe schaut aus dem Boden
+						local r = t.Size.X / 2
+						x = math.sqrt(math.max(0, r * r - p.Y * p.Y))
+						z = x
+					end
+					-- winzige Zierde (Kiesel, Laub, Blütenblätter) bis Knöchelhöhe darf überall liegen
+					local winzig = p.Y + y <= 0.5 and math.max(x, z) <= 0.65
+					if p.Y + y > 0.201 and p.Y - y < 5.5 and not winzig then
 						local x0, x1, z0, z1 = p.X - x, p.X + x, p.Z - z, p.Z + z
 						local an = x0 < -a.w / 2 + 1.5 or x1 > a.w / 2 - 1.5 or z0 < -a.h / 2 + 1.5 or z1 > a.h / 2 - 1.5
 						if not an then
@@ -135,19 +220,154 @@ do
 				end
 			end
 		end
+		-- 5b. Nichts Flaches flackert: Wo sich zwei liegende Flächen überdecken und verschieden aussehen, liegt die eine mindestens 0,03 Studs höher
+		do
+			local flache = {}
+			for _, t in alle do
+				local f = flachlage(t)
+				if f then table.insert(flache, f) end
+			end
+			for j = 1, #flache do
+				for k = j + 1, #flache do
+					local p, q = flache[j], flache[k]
+					if (p.t.Material ~= q.t.Material or p.t.Color:ToHex() ~= q.t.Color:ToHex()) and ueberlappt(p, q) then
+						flachPaare += 1
+						if math.abs(p.top - q.top) < 0.0295 then table.insert(flackert, string.format("%s: %s %.3f / %s %.3f bei %.0f/%.0f", a.n, p.t.Name, p.top, q.t.Name, q.top, p.x, p.z)) end
+					end
+				end
+			end
+		end
+		-- 5b2. Mauerkronen flackern nicht: Kein Leistenring endet auf derselben Höhe wie die Wand, um die er läuft, und wo sich zwei Leisten verschiedener Wände überdecken, meist auch nicht
+		do
+			local waende, leisten = {}, {}
+			for _, t in alle do
+				local p, x, y, z = box(t)
+				if t.Name == "Wand" then table.insert(waende, { p.X, p.Z, x, z, p.Y + y }) end
+				if KRONE[t.Name] then table.insert(leisten, { p.X, p.Z, x, z, p.Y + y }) end
+			end
+			for _, l in leisten do
+				kronen += 1
+				for _, w in waende do
+					if math.abs(l[1] - w[1]) < 0.01 and math.abs(l[2] - w[2]) < 0.01 and l[3] > w[3] and l[4] > w[4] and math.abs(l[5] - w[5]) < 0.02 then table.insert(kante, string.format("%s: Krone %.2f bei %.0f/%.0f", a.n, l[5], l[1], l[2])) end
+				end
+			end
+			for j = 1, #leisten do
+				for k = j + 1, #leisten do
+					local p, q = leisten[j], leisten[k]
+					if math.abs(p[1] - q[1]) < p[3] + q[3] - 0.05 and math.abs(p[2] - q[2]) < p[4] + q[4] - 0.05 then
+						ecken += 1
+						if math.abs(p[5] - q[5]) < 0.02 then gleichhoch += 1 end
+					end
+				end
+			end
+		end
+		-- 5c. Horizont: Aus der Mitte sieht man in jeder von 12 Richtungen etwas über der Mauer, und die Landschaft hat drei Tiefen (nah, mittel, fern)
+		do
+			local richtung, tiefe = {}, { 0, 0, 0 }
+			for _, t in Karten.ordner:FindFirstChild("Zierde"):GetDescendants() do
+				if t:IsA("BasePart") and (t.Transparency or 0) < 1 and t.Name ~= "Gelaende" and t.Name ~= "Vogel" and t.Name ~= "Vogelfluegel" then
+					local p, x, y, z = box(t)
+					local hinter = math.max(math.abs(p.X) - a.w / 2, math.abs(p.Z) - a.h / 2)
+					local r = math.sqrt(p.X * p.X + p.Z * p.Z)
+					if hinter > 6 and r > 1 and p.Y + y < 400 then
+						local mauer = r * math.min(a.w / 2 / math.max(1e-6, math.abs(p.X)), a.h / 2 / math.max(1e-6, math.abs(p.Z)))
+						local oben = if t.Shape == M.Enum.PartType.Ball then p.Y + t.Size.X / 2 else p.Y + y
+						if (oben - 5) / r > (14.8 - 5) / mauer then
+							tiefe[if hinter < 70 then 1 elseif hinter < 170 then 2 else 3] += 1
+							local breit = math.atan2(math.min(math.max(x, z), oben), r)
+							local w = math.atan2(p.Z, p.X)
+							for _, d in { -breit, -breit / 2, 0, breit / 2, breit } do richtung[math.floor((w + d) / (math.pi * 2) * 12) % 12] = true end
+						end
+					end
+				end
+			end
+			local n = 0
+			for _ in richtung do n += 1 end
+			if n < 12 then table.insert(leer, a.n .. " " .. n .. " von 12") end
+			if math.min(tiefe[1], tiefe[2], tiefe[3]) < 4 then table.insert(staffel, a.n .. " nah " .. tiefe[1] .. ", mittel " .. tiefe[2] .. ", fern " .. tiefe[3]) end
+		end
+		-- 5d. Bewuchs ist rund und liegt an: keine großen rechteckigen Matten mehr, Efeu ragt höchstens 0,42 Studs aus Wand oder Kiste
+		do
+			local efeu, rund = 0, 0
+			for _, t in alle do
+				if t.Name == "Ranke" and math.max(t.Size.X, t.Size.Y) > 1.5 then table.insert(matten, a.n .. ": rechteckige Matte") end
+				if t.Name == "Efeu" then
+					efeu += 1
+					if t.Shape == M.Enum.PartType.Ball or t.Shape == M.Enum.PartType.Cylinder then rund += 1 end
+					local p, x, _, z = box(t)
+					local an = math.max(math.abs(p.X) + x - a.w / 2, math.abs(p.Z) + z - a.h / 2) > -0.42 or math.max(math.abs(p.X) - a.w / 2, math.abs(p.Z) - a.h / 2) > -0.42
+					for _, b in feste do
+						if an then break end
+						an = (p.X - x > b[1] - 0.42 and p.X + x < b[2] + 0.42 and p.Z > b[5] - 0.42 and p.Z < b[6] + 0.42) or (p.Z - z > b[5] - 0.42 and p.Z + z < b[6] + 0.42 and p.X > b[1] - 0.42 and p.X < b[2] + 0.42)
+					end
+					if not an then table.insert(matten, string.format("%s: Efeu steht ab bei %.0f/%.0f", a.n, p.X, p.Z)) end
+				end
+			end
+			efeuZahl += efeu
+			if efeu > 0 and rund < efeu * 0.6 then table.insert(matten, a.n .. ": nur " .. rund .. " von " .. efeu .. " Polstern rund") end
+			if (a.th == "temple" or a.th == "roof") and efeu < 80 then table.insert(matten, a.n .. ": nur " .. efeu .. " Polster") end
+		end
+		-- 5e. Bodenleben: genug davon auf jeder Karte; an langen Wänden im Feld (ab 16 Studs) sammelt es sich an den Enden, statt gleichmäßig verteilt zu sein; auch in den Ecken der Karte wächst oder liegt etwas
+		do
+			local n, eck = 0, {}
+			for _, t in alle do
+				if BODENLEBEN[t.Name] then
+					n += 1
+					local p = t.CFrame.p
+					if a.w / 2 - math.abs(p.X) < 7 and a.h / 2 - math.abs(p.Z) < 7 then eck[(if p.X < 0 then 0 else 2) + (if p.Z < 0 then 0 else 1)] = true end
+					for _, b in feste do
+						if b[3] < 1 and b[1] > -a.w / 2 and b[2] < a.w / 2 and b[5] > -a.h / 2 and b[6] < a.h / 2 then
+							local lx, lz = b[2] - b[1], b[6] - b[5]
+							local u = nil
+							if lx >= 16 and p.X > b[1] and p.X < b[2] and math.min(math.abs(p.Z - b[5]), math.abs(p.Z - b[6])) < 1.8 then u = (p.X - b[1]) / lx end
+							if lz >= 16 and p.Z > b[5] and p.Z < b[6] and math.min(math.abs(p.X - b[1]), math.abs(p.X - b[2])) < 1.8 then u = (p.Z - b[5]) / lz end
+							if u then
+								langAlle += 1
+								if math.min(u, 1 - u) < 0.2 then langEnde += 1 end
+								break
+							end
+						end
+					end
+				end
+			end
+			local besetzt = 0
+			for _ in eck do besetzt += 1 end
+			if n < 45 or (besetzt < 3 and a.n ~= "Raketenfeld") then table.insert(kahl, a.n .. " " .. n .. " Teile, " .. besetzt .. " Ecken") end
+		end
+		-- 5f. Keine zwei Kisten gleichen sich genau: leicht andere Farbe je Stück
+		do
+			local farben, kisten, zahl = {}, 0, 0
+			for _, t in alle do
+				if t.Name == "Kiste" then
+					kisten += 1
+					if not farben[t.Color:ToHex()] then
+						farben[t.Color:ToHex()] = true
+						zahl += 1
+					end
+				end
+			end
+			if kisten >= 8 and zahl < kisten * 0.5 then table.insert(einerlei, a.n .. " " .. zahl .. " Farben für " .. kisten) end
+		end
 		-- 6. gleiche Karte = gleiches Bild
 		local eins = abdruck()
 		bauen(i)
 		if abdruck() ~= eins then table.insert(ungleich, a.n) end
 	end
 	local function text(l: { string }): string
-		return if #l == 0 then "keine" else #l .. ": " .. table.concat(l, ", ", 1, math.min(4, #l))
+		return if #l == 0 then "keine" else #l .. ": " .. table.concat(l, ", ", 1, math.min(if DETAIL then 40 else 4, #l))
 	end
 	pruefe("Karten: feste Körper (Form, Ort, Maße) auf 19 Karten und dem Raketenfeld genau wie vor dem Umbau", #koerperAnders == 0, "anders: " .. text(koerperAnders))
-	pruefe("Karten: Teile je Karte höchstens +10 %, große Karten nicht mehr als vorher, zusammen weniger", #zuViele == 0 and summeNach < summeVor, "zusammen " .. summeVor .. " → " .. summeNach .. ", zu viele: " .. text(zuViele))
+	pruefe("Karten: Teile je Karte höchstens ein Viertel mehr als vor Horizont und Bodenleben, nie über 4.200", #zuViele == 0, "zusammen " .. summeVor .. " → " .. summeNach .. ", zu viele: " .. text(zuViele))
 	pruefe("Karten: am Tag keine neuen Lichter, nachts höchstens 12 mehr, keins wirft Schatten", #lichtZuViel == 0 and #schatten == 0, "zu viele: " .. text(lichtZuViel))
 	pruefe("Karten: keine freie Leuchtfläche über 3 × 3 Studs", #leuchtGross == 0, text(leuchtGross))
 	pruefe("Karten: Zierde steht nie frei im Weg (liegt an, ist flach oder hängt hoch)", #imWeg == 0, text(imWeg))
+	pruefe("Karten: nichts von draußen ragt unter der Mauerkrone ins Spielfeld (Berge, Hügel, Häuser, Bäume genau gerechnet)", #rein == 0, text(rein))
+	pruefe("Karten: nichts Flaches am Boden flackert (überdeckende Flächen mindestens 0,03 Studs auseinander)", #flackert == 0 and flachPaare > 1000, flachPaare .. " Paare, zu dicht: " .. text(flackert))
+	pruefe("Karten: Mauerkronen flackern nicht (die Kopfleiste liegt über der Wand, Nachbarwände in anderer Höhe)", #kante == 0 and kronen > 300 and gleichhoch < ecken * 0.2, kronen .. " Leisten, " .. gleichhoch .. " von " .. ecken .. " Ecken gleich hoch; " .. text(kante))
+	pruefe("Karten: Horizont – in jeder der 12 Richtungen steht etwas über der Mauer, gestaffelt in nah, mittel und fern", #leer == 0 and #staffel == 0, "Lücken: " .. text(leer) .. "; Staffelung fehlt: " .. text(staffel))
+	pruefe("Karten: Bewuchs aus runden Polstern statt Matten, liegt an Wand und Kiste an (höchstens 0,42 Studs davor)", #matten == 0 and efeuZahl > 600, efeuZahl .. " Polster; " .. text(matten))
+	pruefe("Karten: Bodenleben auf jeder Karte, an langen Wänden vor allem an den Enden statt gleichmäßig verteilt", #kahl == 0 and langAlle > 100 and langEnde > langAlle * 0.6, langEnde .. " von " .. langAlle .. " an den Enden; zu kahl: " .. text(kahl))
+	pruefe("Karten: jede Kiste hat ihren eigenen Farbton (mindestens die Hälfte verschieden)", #einerlei == 0, text(einerlei))
 	pruefe("Karten: zweimal gebaut ergibt dasselbe Bild", #ungleich == 0, "verschieden: " .. text(ungleich))
 	-- 7. Jede Welt hat ihr eigenes Gesicht: Zwei Welten teilen höchstens 45 % ihrer Zierteil-Arten
 	local groesste, paar, welten = 0, "", {}
@@ -208,3 +428,33 @@ do
 		#hallen .. " Hallen, " .. faelle .. " Wege, nicht angekommen: " .. daneben .. erster)
 end
 
+-- Ferne in Bewegung (Fernleben.luau): Vögel kreisen, Windräder drehen sich – nur ab „Mittel“, höchstens 18 Teile je Bild, nichts bleibt hängen, wenn die Karte geht
+do
+	local Fern, Lei = holen("client/Fernleben"), holen("client/Leistung")
+	Fern.start()
+	local stufe0 = Lei.stufe
+	local meiste, fehler, bewegtOrte, still = 0, "", 0, true
+	for _, name in { "Containerhafen", "Tempelhof", "Kirschgarten", "Werkhalle" } do
+		karteBauen(name)
+		Lei.stufe = 3
+		local ordner = Karten.ordner:FindFirstChild("Zierde"):FindFirstChild("Fern")
+		local vorher = {}
+		for _, t in ordner:GetChildren() do vorher[t] = t.CFrame.p end
+		M.lauf(1.3)
+		meiste = math.max(meiste, Fern.bewegt)
+		local soll = #ordner:GetChildren()
+		if Fern.bewegt ~= soll then fehler ..= " " .. name .. ": " .. Fern.bewegt .. " von " .. soll .. " bewegt;" end
+		for t, p in vorher do
+			local q = t.CFrame.p
+			if (q - p).Magnitude > 0.5 then bewegtOrte += 1 else fehler ..= " " .. name .. ": " .. t.Name .. " steht;" end
+			-- Vögel bleiben über Kopfhöhe und dem Spielfeld, Windräder an ihrer Nabe
+			if t.Name ~= "Windfluegel" and (q.Y < 24 or (q - p).Magnitude > 30) then fehler ..= " " .. name .. ": Vogel bei Höhe " .. math.floor(q.Y) .. ";" end
+			if t.Name == "Windfluegel" and math.abs(q.Y - 58) > 14 then fehler ..= " Windflügel ab;" end
+		end
+		Lei.stufe = 1
+		M.lauf(0.2)
+		if Fern.bewegt ~= 0 then still = false end
+	end
+	Lei.stufe = stufe0
+	pruefe("Ferne: Vögel kreisen und Windräder drehen sich, höchstens 18 Teile je Bild, auf „Niedrig“ keines", fehler == "" and meiste > 8 and meiste <= 18 and bewegtOrte > 30 and still, "höchstens " .. meiste .. " je Bild, " .. bewegtOrte .. " Teile bewegt" .. fehler)
+end

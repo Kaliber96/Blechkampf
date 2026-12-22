@@ -24,6 +24,7 @@ local Besucher = require(script.Parent.Besucher)
 local SkinLeben = require(script.Parent.SkinLeben)
 local Zuschauen = require(script.Parent.Zuschauen)
 local Boss = require(script.Parent.Boss)
+local Fernleben = require(script.Parent.Fernleben)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -82,6 +83,7 @@ Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
 SkinLeben.start() -- Skins: Muster, Flügel, Umlaufbahnen, Funken und Licht (SkinBild.luau)
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
 Boss.start()
+Fernleben.start() -- Vögel und Windräder in der Ferne
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()
