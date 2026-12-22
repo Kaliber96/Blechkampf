@@ -33,6 +33,7 @@ local function neu()
 		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
+		kn = -1, -- Können gegen Bots, 0 bis 2 (siehe Kampf.koennen); −1 = noch unbekannt
 		ein = { mu = 2, ef = 4, gr = 0 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig)
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0 },
@@ -74,6 +75,7 @@ local function flicken(p: any)
 	p.gt.d = if p.gt.d == p.gt.d and math.abs(p.gt.d) ~= math.huge then math.floor(p.gt.d) else -1
 	if p.gt.d > R.tagNr(os.time()) then p.gt.d = -1 end
 	p.gt.s = if p.gt.s == p.gt.s then math.clamp(math.floor(p.gt.s), 0, #F.TAGESKISTE) else 0
+	p.kn = if p.kn == p.kn then math.clamp(p.kn, -1, 2) else -1
 	p.sm = if p.sm == p.sm then math.clamp(math.floor(p.sm), 0, #F.SAMMLER) else 0
 	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
 	local function zahlen(t: any)

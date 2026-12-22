@@ -126,11 +126,11 @@ local function licht(th: any, welt: string?)
 	cc.Contrast = sm.kontrast
 	cc.Brightness = 0
 	local bl: BloomEffect = effekt("BloomEffect")
-	-- Die Schwelle 1,6 lässt nur Leuchtteile glühen – mit 0,9 überstrahlen auch helle Wände und Roboter (in Studio verglichen).
+	-- Die Schwelle 2,2 lässt nur Leuchtteile glühen – mit 1,6 überstrahlen gelbe und helle Roboter unter Lampen, mit 0,9 auch Wände (in Studio verglichen).
 	-- Achtung beim Ansehen: Die ersten Sekunden zeigt Roblox eine niedrige Grafikstufe ganz ohne Schein, im Bearbeiten-Modus auch später.
 	bl.Intensity = sm.bloom
 	bl.Size = 28
-	bl.Threshold = 1.6
+	bl.Threshold = 2.2
 	local sr: SunRaysEffect = effekt("SunRaysEffect")
 	sr.Intensity = if th.night then 0 else sm.strahlen
 	sr.Spread = 0.6

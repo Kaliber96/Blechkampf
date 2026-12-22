@@ -22,13 +22,31 @@ local function istZier(t: Instance): boolean
 	return t:IsA("BasePart") and not t.CanCollide and not t.CanQuery
 end
 
+-- Die Statuen der Lobby sind Roboter aus festen Teilen: Auch sie behalten Kopf, Arme und Beine
+local function statue(t: Instance): boolean
+	local m = t:FindFirstAncestorOfClass("Model")
+	while m do
+		if m.Name == "Statue" then return true end
+		m = m:FindFirstAncestorOfClass("Model")
+	end
+	return false
+end
+
+-- Hängt eine Schrift daran (Schriftzug, Portal-Nummern, Namen der Geräte)? Dann bleibt das Teil, auch wenn es selbst winzig ist
+local function traegtSchrift(t: Instance): boolean
+	for _, k in t:GetChildren() do
+		if k:IsA("BillboardGui") or k:IsA("SurfaceGui") then return true end
+	end
+	return false
+end
+
 local function ueberfluessig(t: BasePart): boolean
 	if L.stufe >= 3 then return false end
 	if t.Name == "Lichthof" or t.Name == "PortalStrahl" then return true end -- große, fast durchsichtige Flächen kosten am Handy am meisten
 	if L.stufe >= 2 then return false end
 	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
 	local g = t.Size
-	return math.max(g.X, g.Y, g.Z) < (if t.Anchored then KLEIN else WINZIG)
+	return math.max(g.X, g.Y, g.Z) < (if t.Anchored and not statue(t) then KLEIN else WINZIG)
 end
 
 -- Gehört das Teil zu Karte, Lobby oder einem Roboter? (Die eigene Waffe in der Kamera und Effekte bleiben unangetastet.)
@@ -52,8 +70,9 @@ local function pruefen(t: Instance)
 	end
 	if istZier(t) and ueberfluessig(t :: BasePart) then
 		local teil = t :: BasePart
-		-- Feste Teile ganz weg (spart auch Speicher); bewegliche nur unsichtbar, sonst fiele ab, was an ihnen hängt
-		if teil.Anchored then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1; verdeckt[teil] = true end
+		-- „Niedrig“: feste Teile ganz weg (spart auch Speicher). „Mittel“ stellt sie nur unsichtbar, „Hoch“ holt sie so zurück.
+		-- Bewegliche immer nur unsichtbar, sonst fiele ab, was an ihnen hängt
+		if teil.Anchored and L.stufe <= 1 then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1; verdeckt[teil] = true end
 	end
 end
 
@@ -89,6 +108,15 @@ local function setzen(stufe: number)
 	if runter then
 		allesPruefen()
 	else
+		table.clear(wartend) -- was noch nicht weg ist, darf bleiben
+		if stufe >= 3 then
+			for _, name in { "Karte", "Lobby" } do
+				local o = workspace:FindFirstChild(name)
+				for _, t in if o then o:GetDescendants() else {} do
+					if t.Name == "Treiben" and t:IsA("ParticleEmitter") then t.Enabled = true end
+				end
+			end
+		end
 		local ich = game:GetService("Players").LocalPlayer
 		local figur = ich and ich.Character
 		for teil in verdeckt do
@@ -137,7 +165,7 @@ function L.start()
 		for i = n, math.max(1, n - 149), -1 do
 			local t = wartend[i]
 			wartend[i] = nil
-			if t.Parent then t:Destroy() end
+			if t.Parent and not traegtSchrift(t) then t:Destroy() end
 		end
 		zeit += dt
 		bilder += 1

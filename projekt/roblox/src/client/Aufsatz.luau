@@ -151,10 +151,15 @@ end)
 A.LISTE = LISTE
 
 local FORM: { [string]: Enum.PartType } = { q = Enum.PartType.Block, k = Enum.PartType.Ball, z = Enum.PartType.Cylinder }
+local lauscht: { [Model]: RBXScriptConnection } = setmetatable({}, { __mode = "k" }) :: any -- je Figur eine Verbindung für das Energieschild
 -- Hängt die Aufsätze an die Figur; gibt zurück, wie viele Fähigkeiten man jetzt sieht (für die Prüfungen)
 function A.anbauen(figur: Model, ups: string): number
 	local alt = figur:FindFirstChild("Aufsatz")
 	if alt then alt:Destroy() end
+	if lauscht[figur] then
+		lauscht[figur]:Disconnect()
+		lauscht[figur] = nil
+	end
 	local hoechstens = if Leistung.stufe >= 3 then 6 elseif Leistung.stufe == 2 then 3 else 0
 	if hoechstens == 0 or ups == "" then return 0 end
 	local hat: { [string]: boolean } = {}
@@ -194,7 +199,7 @@ function A.anbauen(figur: Model, ups: string): number
 	if huelle and huelle:IsA("BasePart") then
 		local function zeigen() huelle.Transparency = if figur:GetAttribute("Schild") == true then 0.35 else 1 end
 		zeigen()
-		figur:GetAttributeChangedSignal("Schild"):Connect(zeigen)
+		lauscht[figur] = figur:GetAttributeChangedSignal("Schild"):Connect(zeigen)
 	end
 	return n
 end
@@ -216,6 +221,21 @@ end
 function A.start()
 	for _, kind in workspace:GetChildren() do gekommen(kind) end
 	workspace.ChildAdded:Connect(gekommen)
+	-- Grafik gewechselt (von Hand oder durch „Auto“): alle Figuren passend zur neuen Stufe, höchstens eine je Bild
+	local stufe = Leistung.stufe
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if Leistung.stufe == stufe then continue end
+			stufe = Leistung.stufe
+			for _, m in workspace:GetChildren() do
+				if m:IsA("Model") and m.Parent and type(m:GetAttribute("Ups")) == "string" and not (Players.LocalPlayer and Players.LocalPlayer.Character == m) then
+					A.anbauen(m, m:GetAttribute("Ups") :: string)
+					task.wait()
+				end
+			end
+		end
+	end)
 end
 
 return A

@@ -1088,6 +1088,13 @@ seiten.arsenal, seiten.skins = bilderSeiten.arsenal, bilderSeiten.skins
 G.seiten = bilderSeiten
 G.lohn = Lohn.bauen(G, gui, hud, knopf)
 Rang.eigen = function(): any return G.profil end
+local function knoepfeIn(o: Instance): { any }
+	local l = {}
+	for _, k in o:GetDescendants() do
+		if k:IsA("GuiButton") and k.Selectable ~= false then table.insert(l, k) end
+	end
+	return l
+end
 zeichnen = function()
 	local p = G.profil
 	if p then
@@ -1103,10 +1110,12 @@ zeichnen = function()
 			st.Thickness = if id == G.reiter then 2.2 else 1.4
 		end
 	end
-	local y = if letzteSeite == G.reiter then inhalt.CanvasPosition else Vector2.zero
+	local gleich = letzteSeite == G.reiter
+	local y = if gleich then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter
 	local gewaehlt = GuiService.SelectedObject
-	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(inhalt)
+	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(menu)
+	local stelle = if warGewaehlt and gleich then table.find(knoepfeIn(inhalt), gewaehlt) else nil
 	bilderSeiten.vorher(G.reiter)
 	for _, k in inhalt:GetChildren() do
 		if k:IsA("GuiObject") then k:Destroy() end
@@ -1118,7 +1127,12 @@ zeichnen = function()
 	inhalt.CanvasPosition = y
 	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" elseif G.reiter == "rkshop" then "BASIS-MENÜ (B)" else "BLECHDUELL"
 	reiterMarke()
-	if warGewaehlt then GuiService.SelectedObject = reiterKnopf[G.reiter] end -- der gewählte Knopf ist neu gebaut: Auswahl nicht verlieren
+	-- Controller: Wurde der gewählte Knopf neu gebaut, geht die Auswahl nicht verloren – gleiche Stelle auf der Seite, sonst der Reiter
+	-- (Zombie-Shop und Basis-Menü haben keinen Reiter: dort der erste Knopf)
+	if warGewaehlt and gewaehlt and not gewaehlt:IsDescendantOf(menu) then
+		local da = knoepfeIn(inhalt)
+		GuiService.SelectedObject = if stelle and #da > 0 then da[math.min(stelle, #da)] else (reiterKnopf[G.reiter] or da[1])
+	end
 end
 
 for i, r in REITER do
@@ -1330,6 +1344,8 @@ function G.klWahl(liste: any, rest: number?)
 		if wahl.Visible then G.padWahl(nil) end
 		wahl.Visible = false
 		wahlSchluessel = ""
+		for _, b in wahlKarten do b:Destroy() end -- mit ihnen enden auch die schwenkenden 3D-Bilder
+		wahlKarten = {}
 		return
 	end
 	local warDa = wahl.Visible

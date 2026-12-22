@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -3356,7 +3356,7 @@ local function teamUndUntaetige()
 	local team = d.team
 	local function ruhe(sek: number) -- solange zerstört niemand jemanden (wer schießt, verlöre seinen Schutz sonst)
 		M.lauf(sek, function()
-			for _, f in Kampf.liste do f.schutzBis = M.jetzt() + 1 end
+			for _, f in Kampf.liste do f.schutzBis, f.hp = M.jetzt() + 1, f.maxHp end
 		end)
 	end
 	ruhe(0.1)
@@ -4022,7 +4022,7 @@ for i = 1, #D.KARTEN do
 		end
 		assert(L:FindFirstChildOfClass("BloomEffect").Intensity == sm.bloom and L:FindFirstChildOfClass("ColorCorrectionEffect").Saturation == sm.satt, "Stimmung nicht gesetzt: " .. m.n)
 		-- In echtem Studio gesehen (22.12.): ab 18 Uhr ist die Sonne weg (alles schwarz), und unter Schwelle 1,2 überstrahlen helle Wände
-		assert(L:FindFirstChildOfClass("BloomEffect").Threshold >= 1.2, "helle Wände überstrahlen auf " .. m.n)
+		assert(L:FindFirstChildOfClass("BloomEffect").Threshold >= 2, "helle Wände oder Roboter überstrahlen auf " .. m.n)
 		assert(D.WELTEN[m.th].night or (L.ClockTime > 6.3 and L.ClockTime < 17.9), "Sonne unter dem Horizont (" .. tostring(L.ClockTime) .. " Uhr) auf " .. m.n)
 		assert((L.EnvironmentSpecularScale or 0) > 0.5, "Metall spiegelt nicht auf " .. m.n)
 		local boden = Karten.nurKarte()[1]:FindFirstChild("Boden").Color

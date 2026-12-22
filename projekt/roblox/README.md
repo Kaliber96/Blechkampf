@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-1.5)
+# Blechduell für Roblox (Fassung R-1.6)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -66,6 +66,13 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-1.6 (22.12.)
+
+- **Die Lobby lebt:** Roboter laufen herum, bleiben stehen, schauen sich um und hüpfen (`src/client/Besucher.luau`). Es gibt sie nur auf dem eigenen Rechner, man läuft durch sie hindurch; auf „Hoch“ 5, auf „Mittel“ 3, auf „Niedrig“ keine.
+- **Leere Bestenlisten** laden zum Mitspielen ein, statt schwarz zu bleiben. Der Schriftzug BLECHDUELL hängt jetzt unter den Deckenträgern.
+- **Klareres Leuchten:** Neon und Lampen glühen wie bisher, helle Roboter überstrahlen darunter nicht mehr (`Karten.luau`, Schwelle 2,2).
+- **Bots merken sich dein Können** auch für den nächsten Besuch (`kn` im Spielstand, Rechnung in `Kampf.luau`).
 
 ## Neu in R-1.5 (22.12.)
 

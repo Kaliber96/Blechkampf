@@ -1,0 +1,128 @@
+--!strict
+-- Besucher: Ein paar Roboter laufen in der Lobby herum, bleiben stehen, schauen sich um und hüpfen – sonst wirkt die Halle leer, wenn man allein ist.
+-- Sie gibt es nur auf dem eigenen Rechner: kein Mitspieler, kein Name, nichts, woran man anstößt, keine Last für den Server.
+-- Wie viele, hängt an der Grafik (Hoch 5, Mittel 3, Niedrig keine). Beine und Arme bewegt Regung.luau.
+local RunService = game:GetService("RunService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Bau = require(Shared:WaitForChild("Bau"))
+local D = require(Shared:WaitForChild("Daten"))
+local Leistung = require(script.Parent.Leistung)
+
+local G = {}
+local PI = math.pi
+-- Zwei freie Bahnen um die Mitte: zwischen Podest und Statuen und zwischen Statuen und Bänken (Maße aus Lobby.luau)
+G.BAHNEN = { 17.5, 32.7 }
+G.HOCH = 2.4 -- so hoch steht die Mitte der Figur über dem Boden
+local TEMPO = 7 -- Studs je Sekunde
+
+-- nur Skins mit kräftigen Farben: fast weißes Blech überstrahlt im Licht der Halle
+G.SKINS = {} :: { any }
+for _, s: any in D.SKINS do
+	if s.c1 then
+		local c = Bau.farbe(s.c1)
+		if 0.3 * c.R + 0.59 * c.G + 0.11 * c.B < 0.68 then table.insert(G.SKINS, s) end
+	end
+end
+
+type Gast = { figur: Model, wurzel: BasePart, bahn: number, w: number, richtung: number, tut: string, bis: number, blick: number, soll: number, start: number }
+G.liste = {} :: { Gast }
+local halle: Instance? = nil
+local mitte = Vector3.zero
+
+local function ort(g: Gast): Vector3
+	local r = G.BAHNEN[g.bahn]
+	return mitte + Vector3.new(math.sin(g.w) * r, G.HOCH, -math.cos(g.w) * r)
+end
+
+local function neuer(i: number)
+	local s: any = G.SKINS[math.random(#G.SKINS)]
+	local f = Bau.roboter({ name = "Besucher", farbe = Bau.farbe(s.c1), akzent = if i % 2 == 0 then Color3.fromRGB(255, 160, 60) else Color3.fromRGB(61, 252, 255),
+		arm = Bau.farbe(s.arm or s.c2), hut = if i % 3 == 0 then 0 else math.random(1, 20), schlicht = true })
+	local hum = f:FindFirstChildOfClass("Humanoid")
+	if hum then hum:Destroy() end
+	for _, t in f:GetDescendants() do
+		if t:IsA("BasePart") then t.CanCollide, t.CanQuery, t.CanTouch = false, false, false end
+	end
+	local wurzel = f.PrimaryPart :: BasePart
+	wurzel.Anchored = true
+	local g: Gast = { figur = f, wurzel = wurzel, bahn = 1 + i % 2, w = i * 2 * PI / 5 + math.random() * 0.6, richtung = if i % 2 == 0 then 1 else -1, -- je Bahn alle in dieselbe Richtung, so läuft niemand durch den anderen
+		 tut = "geht", bis = os.clock() + 2 + math.random() * 6, blick = 0, soll = 0, start = 0 }
+	g.blick = -g.w - g.richtung * PI / 2
+	f:PivotTo(CFrame.new(ort(g)) * CFrame.Angles(0, g.blick, 0))
+	f.Parent = workspace
+	table.insert(G.liste, g)
+end
+
+local function alleWeg()
+	for _, g in G.liste do g.figur:Destroy() end
+	table.clear(G.liste)
+end
+
+local function drehen(von: number, zu: number, anteil: number): number
+	return von + ((zu - von + PI) % (2 * PI) - PI) * anteil
+end
+
+-- Steht jemand auf derselben Bahn dicht voraus? Dann warten
+local function vorneFrei(g: Gast): boolean
+	for _, a in G.liste do
+		if a ~= g and a.bahn == g.bahn and ((a.w - g.w) * g.richtung) % (2 * PI) * G.BAHNEN[g.bahn] < 5 then return false end
+	end
+	return true
+end
+
+local function schritt(g: Gast, dt: number)
+	local t = os.clock()
+	if t >= g.bis then
+		if g.tut == "geht" then
+			-- stehen bleiben: zur Mitte schauen (dort hängt der Schriftzug), nach außen zu den Portalen – oder vor Freude hüpfen
+			local zufall = math.random()
+			g.tut = if zufall < 0.25 then "huepft" else "steht"
+			g.bis = t + (if g.tut == "huepft" then 1.8 else 2 + math.random() * 5)
+			g.soll = (if math.random() < 0.5 then -g.w + PI else -g.w) + (math.random() - 0.5) * 0.9
+			g.start = t
+		else
+			g.tut = "geht"
+			g.bis = t + 4 + math.random() * 9
+		end
+	end
+	local hoch = 0
+	if g.tut == "geht" then
+		if vorneFrei(g) then g.w += g.richtung * TEMPO * dt / G.BAHNEN[g.bahn] end
+		g.soll = -g.w - g.richtung * PI / 2 -- Blick in Laufrichtung
+	elseif g.tut == "huepft" then
+		hoch = math.abs(math.sin((t - g.start) * PI / 0.6)) * 1.5
+	end
+	g.blick = drehen(g.blick, g.soll, 1 - math.exp(-dt * 6))
+	g.wurzel.CFrame = CFrame.new(ort(g) + Vector3.new(0, hoch, 0)) * CFrame.Angles(0, g.blick, 0)
+end
+
+local pruefAb = 0
+function G.bild(dt: number)
+	local t = os.clock()
+	if t >= pruefAb then
+		pruefAb = t + 0.5
+		local jetzt = workspace:FindFirstChild("Lobby")
+		if jetzt ~= halle then
+			alleWeg()
+			halle = jetzt
+		end
+		local boden = jetzt and jetzt:FindFirstChild("Boden")
+		local soll = if not boden then 0 elseif Leistung.stufe >= 3 then 5 elseif Leistung.stufe == 2 then 3 else 0
+		if boden and boden:IsA("BasePart") then mitte = Vector3.new(boden.Position.X, boden.Position.Y + boden.Size.X / 2, boden.Position.Z) end
+		-- Die Halle steht auch, wenn im Match ein Untätiger dort wartet: Wer weit weg kämpft, baut und bewegt keine Besucher
+		local cam = workspace.CurrentCamera
+		if not cam or (cam.CFrame.Position - mitte).Magnitude > 300 then soll = 0 end
+		if #G.liste > soll then
+			alleWeg()
+		elseif #G.liste < soll then
+			neuer(#G.liste + 1) -- einer je halbe Sekunde: kein Ruckler beim Aufbau der Halle
+		end
+	end
+	for _, g in G.liste do schritt(g, dt) end
+end
+
+function G.start()
+	RunService.PreSimulation:Connect(G.bild)
+end
+
+return G

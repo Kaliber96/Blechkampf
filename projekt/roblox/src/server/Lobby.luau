@@ -257,12 +257,13 @@ local function mitte(o: Model)
 	kern.Transparency = 0.3
 	hof(o, kern, 3, 0.85)
 	licht(kern, CYAN, 70, 1.6)
-	-- Schriftzug über dem Platz
-	schild(o, "BLECHDUELL", Vector2.new(46, 11), p3(0, 38, 0), Color3.fromRGB(235, 245, 255), 100)
+	-- Schriftzug über dem Platz, unter den Deckenträgern (Unterkante 36,2) – sonst verdecken sie ihn
+	schild(o, "BLECHDUELL", Vector2.new(42, 9), p3(0, 31.5, 0), Color3.fromRGB(235, 245, 255), 100)
 	-- Treibende Funken über der Halle
 	local luft = teil(o, "Funken", Vector3.new(120, 1, 120), CFrame.new(p3(0, 4, 0)), STAHL, Enum.Material.SmoothPlastic)
 	luft.Transparency = 1
 	local pe = Instance.new("ParticleEmitter")
+	pe.Name = "Treiben" -- unter diesem Namen schaltet Leistung.luau Luft-Partikel auf „Mittel“ und „Niedrig“ ab
 	pe.Color = ColorSequence.new(CYAN)
 	pe.LightEmission = 0.9
 	pe.Size = NumberSequence.new(0.22)
@@ -431,14 +432,14 @@ local function einrichtung(o: Model)
 end
 
 local function statuen(o: Model)
-	local farben = { Color3.fromRGB(200, 60, 60), Color3.fromRGB(60, 120, 220), Color3.fromRGB(240, 190, 50), Color3.fromRGB(150, 70, 220) }
+	local farben = { Color3.fromRGB(200, 60, 60), Color3.fromRGB(60, 120, 220), Color3.fromRGB(196, 132, 30), Color3.fromRGB(150, 70, 220) } -- kein helles Blech, keine weißen Hüte: das überstrahlt im Licht
 	for i = 1, 4 do
 		local m = winkelPos(({ 72, 108, 252, 288 })[i], 26)
 		zyl(o, "StatuePodest", 9, 2.4, p3(m.X, 1.2, m.Z), STAHL2, Enum.Material.Metal, true)
 		local r = zyl(o, "StatuePodestRing", 9.6, 0.25, p3(m.X, 2.2, m.Z), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
 		hof(o, r, 0.6, 0.88)
 		local ok, f = pcall(function()
-			return Bau.roboter({ name = "Statue", farbe = farben[i], akzent = if i % 2 == 0 then ORANGE else CYAN, hut = ({ 7, 12, 16, 21 })[i], waffe = ({ 2, 5, 6, 9 })[i], mass = 1.6 })
+			return Bau.roboter({ name = "Statue", farbe = farben[i], akzent = if i % 2 == 0 then ORANGE else CYAN, hut = ({ 7, 23, 26, 21 })[i], waffe = ({ 2, 5, 6, 9 })[i], mass = 1.6 })
 		end)
 		if ok and f then
 			local hum = f:FindFirstChildOfClass("Humanoid")

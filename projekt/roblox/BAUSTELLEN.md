@@ -5,14 +5,14 @@ Die Schwächen stammen aus dem Code (22.12.) – vor dem Bauen kurz nachprüfen.
 
 | Nr. | Bereich | Stand | Größte Schwäche | Nächster Schritt | Zuletzt |
 |---|---|---|---|---|---|
-| 1 | Erster Eindruck | Ladebild, erste Schritte, 3-2-1 und Karte mit Spielart und Ziel | Lobby wirkt ohne Mitspieler leer | Bots in der Lobby | R-1.3 |
+| 1 | Erster Eindruck | Ladebild, erste Schritte, 3-2-1 und Karte mit Spielart und Ziel | Noch kein echter Neuling hat zugesehen | Beim ersten Test zuschauen, wo jemand hängen bleibt | R-1.6 |
 | 2 | Grafik | Licht in echtem Studio abgestimmt: Neon glüht, Nachtkarten erkennbar, Metall spiegelt; Roboter laufen und zerfallen | Einige Hüte bleiben stufig | Hüte runder bauen | R-1.3 |
 | 3 | Karten | 20 Karten mit eigenen Dingen je Welt, 36.824 Teile zusammen | Große Häuser bleiben massiv | Häuser begehbar machen | R-1.3 |
 | 4 | Waffen, Bewegung | 11 eigene Modelle mit Armen, Nachladen, Hülsen, Fernrohr | Stärke von Wackeln und Rauch nur kurz angesehen | Rückmeldung von Kaliber96 abwarten | R-1.3 |
 | 5 | Ton | 59 echte Töne und Musik aus dem Creator Store, Klang je Karte, Schritte, Regler | Lautstärken nur gemessen, nicht mit Ohren abgestimmt | Rückmeldung von Kaliber96 abwarten | R-1.2 |
 | 6 | Anzeige, Bedienung | Menü mit 3D-Bildern, Rangliste mit Podest, Handy: Zielen beim Feuern | Handy und Controller nie auf echtem Gerät geprüft | Test am Handy | R-1.3 |
 | 7 | Spielarten | 7 Spielarten, Punkte bleiben am Team, Zuschauen in Klassik und Zombies, 3D-Bild für alle 44 Fähigkeiten, 23 davon sieht man am Roboter | Noch nie mit 8 echten Spielern je Spielart gespielt | Nach dem ersten Test Regeln nachstellen | R-1.4 |
-| 8 | Bots, Zombies | Wege, Wachen, Stärke nach Können des Spielers, Boss alle 5 Wellen | Bot-Können gilt nur bis zum Neustart des Servers | Können im Spielstand merken | R-1.5 |
+| 8 | Bots, Zombies | Wege, Wachen, Stärke nach Können des Spielers, Boss alle 5 Wellen | Ob die Stärke passt, zeigt erst ein echtes Match | Nach dem ersten Test `K.KOENNEN` in `Kampf.luau` nachstellen | R-1.6 |
 | 9 | Fortschritt, Kisten | XP sofort im Match, Belohnungstafel, Chancen in Prozent, 3D-Vorschau, neuer Film, Pass als Bilderleiste | Ob das Tempo beim Aufsteigen passt, weiß nur, wer länger spielt | Nach dem ersten Test nachstellen | R-1.5 |
 | 10 | Technik | Spielstand lädt nach und wird nie überschrieben; Schummel-Schutz für Laufen, Fliegen und Feuerrate | Dicht über dem Boden bleiben rund 3 s je Sprung ungeprüft | Mit echter Leitung messen | R-1.4 |
 | 11 | Echte Spieler | Lohn beim Verlassen, Bestenliste, Texte für die Roblox-Seite, Untätige warten in der Lobby | Kein Test mit 8 echten Spielern | Test nach ROBLOX-SEITE.md | R-1.4 |

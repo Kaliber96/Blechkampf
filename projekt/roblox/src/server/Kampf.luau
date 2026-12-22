@@ -48,20 +48,23 @@ K.beiRuf = function(_k: any, _anzahl: number) end :: any
 
 -- ---------- Stärke der Bots ----------
 -- Jeder Spieler hat ein „Können“ von 0 (Bots „leicht“) über 1 („normal“) bis 2 („schwer“). Zerstört er einen Bot, steigt es, zerstört ihn
--- einer, sinkt es – über alle Matches auf diesem Server hinweg. Wer 1,5-mal so oft zerstört, wie er zerstört wird, bleibt, wo er ist.
+-- einer, sinkt es – über alle Matches hinweg, es steht im Spielstand (kn). Wer 1,5-mal so oft zerstört, wie er zerstört wird, bleibt, wo er ist.
 -- Ein Bot kämpft gegen jeden Spieler mit der Stärke, die zu diesem passt (dazu eine kleine eigene Neigung): So haben in einem Match
 -- Anfänger und Könner zugleich passende Gegner. Bis Level 3 sind Bots höchstens etwas stärker als „leicht“.
 K.KOENNEN = { hoch = 0.06, runter = 0.09, anfang = 0.1, anfaengerMax = 0.4, anfaengerLevel = 3 }
 local koennen: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 function K.koennen(sp: Player): number
 	local level = Spielstand.level(sp)
-	local w = koennen[sp]
+	local p = Spielstand.von(sp)
+	local w: number? = if p then (if p.kn >= 0 then p.kn else nil) else koennen[sp] -- der Spielstand gilt, auch wenn er erst später nachgeladen wird
 	if not w then w = if level <= K.KOENNEN.anfaengerLevel then K.KOENNEN.anfang else math.clamp(0.6 + level * 0.01, 0.6, 1.2) end
 	local v: number = w :: number
 	return if level <= K.KOENNEN.anfaengerLevel then math.min(v, K.KOENNEN.anfaengerMax) else v
 end
 function K.koennenSetzen(sp: Player, wert: number)
 	koennen[sp] = math.clamp(wert, 0, 2)
+	local p = Spielstand.von(sp)
+	if p then p.kn = koennen[sp] end -- gilt so auch beim nächsten Besuch
 end
 -- 21 Stufen vorab gerechnet (0, 0,1 … 2,0): Bots fragen bei jedem Denkschritt
 local STUFEN: { any } = {}
@@ -432,6 +435,15 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 		K.explosion(pos, (150 + 40 * (op.deathBomb - 1)) / D.MASS, 55 * op.deathBomb, opfer)
 	end
 	K.beiTod(opfer, taeter)
+	-- Gun Game: nächste Stufe – hier und nicht in K.schaden, damit niemand sie dem Gegner durch Zurücksetzen oder einen Absturz wegnimmt
+	if K.modus == "gg" and K.laeuft and taeter and taeter ~= opfer and taeter.lebt and not opfer.zombie then
+		taeter.ggStufe += 1
+		if taeter.ggStufe > #K.ggFolge then
+			K.beiGGSieg(taeter)
+		else
+			K.ausruestung(taeter)
+		end
+	end
 end
 
 -- o (alles freiwillig): fx = gezielter Treffer einer Kugel oder Volltreffer einer Explosivwaffe (löst die Fähigkeiten des Schützen aus:
@@ -507,8 +519,9 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	betrag = math.min(betrag, ziel.hp)
 	ziel.hp -= betrag
 	ziel.letzterSchaden = jetzt
-	-- Vorlage: merken, welcher Spieler diesen Gegner wann zuletzt getroffen hat (Bots brauchen keine Meldung, Zombies fallen zu Dutzenden)
-	if von and von.spieler and von ~= ziel and not ziel.zombie then
+	-- Merken, wer diesen Gegner wann zuletzt getroffen hat: für die Vorlage (nur Spieler bekommen die Meldung) und dafür, wem der
+	-- Abschuss gehört, wenn der Getroffene sich zurücksetzt oder abstürzt (auch Bots)
+	if von and not von.zombie and von ~= ziel and not ziel.zombie then
 		local h: { [any]: number } = ziel.helfer or {}
 		ziel.helfer = h
 		h[von] = jetzt
@@ -556,14 +569,6 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	if ziel.hp <= 0 then
 		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (zombieArt(ziel.art).pts or 0) end
 		K.tot(ziel, von, kopf, o ~= nil and (o.fx == true or o.nah == true or o.gezielt == true))
-		if von and von.lebt and K.modus == "gg" and not ziel.zombie then
-			von.ggStufe += 1
-			if von.ggStufe > #K.ggFolge then
-				K.beiGGSieg(von)
-			else
-				K.ausruestung(von)
-			end
-		end
 	end
 end
 
@@ -678,7 +683,7 @@ end
 --     Kommen Schüsse durch eine schwankende Leitung in Klumpen an, zählen darum alle. Auf Dauer schießt aber niemand schneller als seine
 --     Waffe (vorher galt nur ein Mindestabstand von 60 % des Takts: 67 % schneller war erlaubt, und Klumpen verloren Schüsse).
 --  5. Fliegen: Wer länger ohne Boden ist, als Sprünge und Fall es erlauben, kommt zurück an die letzte Stelle mit Boden (siehe flugPruefen).
-K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, stau = 0.3, flugLuft = 0.5, flugHoch = 3,
+K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, flugLuft = 0.5, flugHoch = 3,
 	zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0, takt = 0, flug = 0 } }
 local SCHUTZ = K.SCHUTZ
 
@@ -820,7 +825,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	if jetzt < (k.schussSperre or 0) then return end -- Schummel-Schutz: Figur war eben schneller, als sie laufen kann
 	-- Adrenalin: Der Spieler hört vom Ende etwas später – 0,5 s lang gilt der schnelle Takt noch
 	local schnell = if jetzt < (k.adrenBis or 0) + 0.5 and k.werte.p and k.werte.p.adren > 0 then 1.3 else 1
-	local faellig = math.max(k.letzterSchuss + 1 / (k.werte.rate * schnell), jetzt - SCHUTZ.stau, k.ladenEnde or 0)
+	local faellig = math.max(k.letzterSchuss + 1 / (k.werte.rate * schnell), jetzt, k.ladenEnde or 0) -- nie in die Vergangenheit: sonst sammelte eine Pause Schüsse an
 	if faellig > jetzt + SCHUTZ.eimer + 0.001 then
 		SCHUTZ.zaehler.takt += 1
 		return

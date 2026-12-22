@@ -367,6 +367,63 @@ do
 		string.format("Ruhe %.2f bis %.2f, Schlag %.2f bis %.2f, danach %.2f bis %.2f, Ausholen ab %.2f", t0, h0, t1, h1, t2, h2, t3))
 	f:Destroy()
 end
+-- Besucher der Lobby (Besucher.luau): laufen auf freien Bahnen, stoßen nirgends an, verschwinden mit der Halle
+do
+	local Be, Lei, Lob = holen("client/Besucher"), holen("client/Leistung"), holen("server/Lobby")
+	Be.start()
+	local stufe0 = Lei.stufe
+	Lei.stufe = 3
+	local vorher = workspace:FindFirstChild("Lobby")
+	if not vorher then
+		Lob.sofort = true
+		Lob.bauen()
+	end
+	-- Wer weit weg kämpft, baut keine Besucher; sie kommen, sobald die Kamera in der Nähe der Halle ist
+	local cam = workspace.CurrentCamera
+	local camAlt = cam.CFrame
+	cam.CFrame = CFrame.new(Lob.MITTE + V(900, 10, 0))
+	M.lauf(4)
+	local nFern = #Be.liste
+	cam.CFrame = CFrame.new(Lob.MITTE + V(20, 10, 0))
+	M.lauf(4)
+	local n3 = #Be.liste
+	local frei, weg, huepft, fest = true, 0, 0, false
+	local alt: { [any]: any } = {}
+	for _, g in Be.liste do
+		alt[g] = g.wurzel.Position
+		for _, t in teile(g.figur) do
+			if t.CanCollide ~= false or t.CanQuery ~= false then fest = true end
+		end
+	end
+	M.lauf(25, function()
+		for _, g in Be.liste do
+			local v = g.wurzel.Position - Lob.MITTE
+			local r = math.sqrt(v.X * v.X + v.Z * v.Z)
+			-- Podest 13, Statuen 26 ± 4,8, Bänke ab 34,7 – ein Roboter ist rund 1,5 Studs breit nach jeder Seite
+			if not ((r > 14.6 and r < 19.7) or (r > 32.3 and r < 33.2)) then frei = false end
+			if v.Y > 3 then huepft += 1 end
+			if alt[g] then weg = math.max(weg, (g.wurzel.Position - alt[g]).Magnitude) end
+		end
+	end)
+	Lei.stufe = 2
+	M.lauf(3)
+	local n2 = #Be.liste
+	Lei.stufe = 1
+	M.lauf(1.2)
+	local n1 = #Be.liste
+	Lei.stufe = 3
+	M.lauf(3)
+	Lob.abbauen()
+	M.lauf(1.2)
+	cam.CFrame = camAlt
+	local rest = 0
+	for _, m in workspace:GetChildren() do
+		if m.Name == "Besucher" then rest += 1 end
+	end
+	pruefe("Besucher in der Lobby: Hoch 5, Mittel 3, Niedrig keine; sie laufen auf freien Bahnen, hüpfen ab und zu, stehen niemandem im Weg und gehen mit der Halle; wer weit weg ist, baut keine",
+		nFern == 0 and n3 == 5 and n2 == 3 and n1 == 0 and frei and weg > 8 and huepft > 0 and not fest and rest == 0 and #Be.liste == 0, n3 .. "/" .. n2 .. "/" .. n1 .. string.format(", weitester Weg %.0f Studs, übrig %d", weg, rest))
+	Lei.stufe = stufe0
+end
 -- Stückweise ankommende Figur, Figur verschwindet
 do
 	local f = Bau.roboter(WAHL)

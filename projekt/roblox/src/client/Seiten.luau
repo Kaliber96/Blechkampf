@@ -391,6 +391,7 @@ function S.bauen(K: Kasten): any
 		for n = B.stufe, 1, -1 do
 			if offen("f", n) or offen("p", n) then von = math.min(von, n) end
 		end
+		if S.passVon and von > S.passVon + SCHAU - 2 then S.passVon = nil end -- im gezeigten Stück ist alles abgeholt: weiter zum nächsten
 		von = math.max(1, math.min(von, P0.stufen - SCHAU, S.passVon or von)) -- beim Abholen rutscht nichts weg, solange das Menü offen ist
 		local stufen: { number } = {}
 		for n = von, math.min(P0.stufen, von + SCHAU - 1) do table.insert(stufen, n) end

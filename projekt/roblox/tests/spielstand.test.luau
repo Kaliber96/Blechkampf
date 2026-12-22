@@ -109,6 +109,19 @@ do
 	Spielstand.abrechnen(b, table.clone(MATCH))
 	pruefe("Kaputte neue Felder werden repariert", type(q.ew) == "table" and q.ka.nr >= 1 and q.ka.nr <= #F.KURZ and q.wk.k == 6 and q.es == q.es and q.coins >= 5000, q.ka.nr .. " / " .. q.wk.k)
 	geht(b)
+	-- Können gegen Bots: bleibt nach dem Wiederkommen
+	M.lager["u1113"] = altStand()
+	local d = kommt("Koenner", 1113)
+	local anfang = Kampf.koennen(d)
+	Kampf.koennenSetzen(d, 0.23)
+	geht(d)
+	d = kommt("Koenner", 1113)
+	local wieder = Kampf.koennen(d)
+	geht(d)
+	M.lager["u1113"].kn = 0 / 0
+	d = kommt("Koenner", 1113)
+	pruefe("Können gegen Bots: bleibt gespeichert, ein kaputter Wert gilt als unbekannt", wieder == 0.23 and Kampf.koennen(d) == anfang and anfang ~= 0.23, anfang .. " → " .. wieder .. " → " .. Kampf.koennen(d))
+	geht(d)
 	-- Lautstärke und Grafik: bleiben nach dem Wiederkommen, Unsinn wird nicht gemerkt, ein kaputter Wert wird zum Startwert
 	M.lager["u1112"] = altStand()
 	local c = kommt("Leise", 1112)
@@ -280,6 +293,24 @@ do
 	pruefe("Bestenliste: zwei Tafeln mit Namen und Werten", string.find(alles, "Fremd5012", 1, true) ~= nil and string.find(alles, "Bester", 1, true) ~= nil and string.find(alles, "1.200", 1, true) ~= nil and string.find(alles, "DIESE WOCHE", 1, true) ~= nil and teile == 10 and lichter == 0,
 		teile .. " Teile, " .. lichter .. " Lichter")
 	pruefe("Bestenliste: Level und Prestige überstehen den Weg durch eine einzige Zahl", B.levelText(B.levelWert(0, 0)) == "1" and B.levelText(B.levelWert(0, R.xpMax())) == "100" and B.levelText(B.levelWert(3, 0)) == "P3 · 1" and B.levelWert(1, 0) > B.levelWert(0, R.xpMax()))
+	-- leere Liste: Hinweis statt schwarzer Fläche; stehen Namen da, ist er weg
+	local hinweise, sichtbar = 0, 0
+	for _, x in halle:GetDescendants() do
+		if x.ClassName == "TextLabel" and string.find(x.Text, "Noch leer", 1, true) then
+			hinweise += 1
+			if x.Visible then sichtbar += 1 end
+		end
+	end
+	local echt = B.liste
+	B.liste = function() return {} end
+	B.zeigen()
+	local leer = 0
+	for _, x in halle:GetDescendants() do
+		if x.ClassName == "TextLabel" and x.Visible and string.find(x.Text, "Noch leer", 1, true) then leer += 1 end
+	end
+	B.liste = echt
+	B.zeigen()
+	pruefe("Bestenliste: leere Listen laden zum Mitspielen ein, gefüllte zeigen den Hinweis nicht", hinweise == 4 and sichtbar < 4 and leer == 4, hinweise .. " Hinweise, gefüllt sichtbar " .. sichtbar .. ", leer sichtbar " .. leer)
 	-- letzte Werte beim Gehen, und wer nicht geladen ist, kommt nicht hinein
 	Spielstand.von(a).st.kills = 1250
 	geht(a)

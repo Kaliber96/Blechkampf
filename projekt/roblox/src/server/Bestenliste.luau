@@ -25,7 +25,7 @@ local GOLD, SILBER, BRONZE = "#ffd24a", "#d5deee", "#e8a06a"
 local gelesen: { [string]: { Zeile } } = {} -- zuletzt gelesene Listen
 local geschrieben: { [string]: number } = {} -- Speicher + Spieler → zuletzt geschriebener Wert
 local namen: { [number]: string } = {}
-local felder: { [string]: { platz: TextLabel, name: TextLabel, wert: TextLabel } } = {}
+local felder: { [string]: { platz: TextLabel, name: TextLabel, wert: TextLabel, leer: TextLabel } } = {}
 local ohneSpeicher = false
 B.anfragen = 0 -- so viele Anfragen gingen an den Speicher (für die Prüfungen)
 
@@ -152,7 +152,8 @@ function B.zeigen()
 				c[i] = text(if L.id == "level" then B.levelText(z.wert) else punkte(z.wert))
 			end
 			f.platz.Text = table.concat(a, "\n")
-			f.name.Text = if #b > 0 then table.concat(b, "\n") else "–"
+			f.name.Text = table.concat(b, "\n")
+			f.leer.Visible = #b == 0
 			f.wert.Text = table.concat(c, "\n")
 		end
 	end
@@ -268,7 +269,10 @@ function B.bauen(eltern: Instance, mitte: Vector3)
 				platz = schrift(sg, x, 0.05, 0.2, 0.78, 38, weiss, Enum.TextXAlignment.Right),
 				name = schrift(sg, x + 0.065, 0.28, 0.2, 0.78, 38, weiss, Enum.TextXAlignment.Left),
 				wert = schrift(sg, x + 0.345, 0.115, 0.2, 0.78, 38, weiss, Enum.TextXAlignment.Right),
+				leer = schrift(sg, x + 0.05, 0.36, 0.42, 0.4, 44, farbe, Enum.TextXAlignment.Center),
 			}
+			f.leer.Text = "Noch leer – spiel ein Match, dann steht hier dein Name!"
+			f.leer.TextWrapped = true
 			for _, t in { f.platz, f.name, f.wert } do
 				t.RichText = true
 				t.LineHeight = 1.12

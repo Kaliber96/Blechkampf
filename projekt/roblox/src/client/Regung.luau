@@ -231,6 +231,7 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean)
 	if r.neu then
 		-- frisch im Bild: nichts von früher nachholen
 		r.neu = false
+		r.schlag = r.figur:GetAttribute("Schlag") -- was außerhalb des Bildes geschah, wird nicht nachgeholt
 		r.pos, r.gier, r.v, r.drehTempo = pos, gier, r.wurzel.AssemblyLinearVelocity, 0
 	end
 	local d = pos - r.pos
