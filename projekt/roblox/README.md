@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.0)
+# Blechduell für Roblox (Fassung R-2.1)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -66,6 +66,16 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.1 (22.12.)
+
+- **Besseres Schießen:** Schaden, Feuerrate, Streuung und Nachladezeit sind unverändert. Neu ist, was man sieht, hört und spürt:
+  - Die Waffe hängt an weichen Federn (`src/client/Haltung.luau`): eigener Rückstoß je Waffe, Wippen im Takt der Schritte, weiches Anlegen, Nachladen in Schritten mit Klick für Magazin, Verschluss und Patronen. Nach einer Weile Ruhe schaut man sich die Waffe an.
+  - Rundes, helles Mündungsfeuer, das verglüht. Wer durchs Visier zielt, sieht nur eine kleine Flamme – der Gegner bleibt frei.
+  - Leuchtspuren sind überall zu sehen: Sie werden mit dem Abstand dicker und auf langen Wegen länger (`Effekte.luau`).
+  - Der getroffene Roboter leuchtet kurz auf (weiß, bei Kopftreffern golden), sobald der Server den Treffer meldet.
+  - Das Fadenkreuz springt bei jedem Schuss auf und hat einen dunklen Rand, man sieht es auch vor weißen Wänden.
+  - Fremde Kugeln zischen am Kopf vorbei (6 Studs, `W.vorbei`). Einschläge sehen je nach Material anders aus, Hülsen klimpern auf hartem Boden.
 
 ## Neu in R-2.0 (22.12.)
 

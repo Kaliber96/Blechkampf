@@ -38,6 +38,7 @@ W.sprintet = false -- Sprinttaste gehalten (setzt Main); die Waffe senkt sich, s
 W.rutscht = false
 W.sichtPlus = 0 -- so viel Grad geht das Sichtfeld beim Sprinten und Rutschen auf
 W.zusatz = nil :: string?
+W.getroffen = nil :: Instance? -- Figur, die der letzte eigene Schuss auf diesem Rechner traf; sie leuchtet auf, sobald der Server den Treffer meldet
 local ladenBis = 0
 local letzterSchuss = 0
 local geklickt = false -- für diesen Druck auf den Abzug hat es schon leer geklickt
@@ -182,6 +183,7 @@ W.blitzlicht = Effekte.blitzlicht
 W.splitter = Effekte.splitter
 W.ring = Effekte.ring
 W.truemmer = Effekte.truemmer
+W.aufblitzen = Effekte.aufblitzen
 
 function W.explosion(pos: Vector3, radius: number)
 	Effekte.explosion(pos, radius)
@@ -195,6 +197,20 @@ end
 local fernStrahl = RaycastParams.new()
 fernStrahl.FilterType = Enum.RaycastFilterType.Include
 local fernEinschlagAb = 0
+-- Knapp vorbei: Kommt eine fremde Kugel dem eigenen Kopf auf 6 Studs nahe, zischt es genau dort. Kugeln, die treffen oder kurz hinter der
+-- Mündung vorbeigehen, zischen nicht. Höchstens gut acht Mal je Sekunde.
+W.VORBEI = 6
+local vorbeiAb = 0
+function W.vorbei(von: Vector3, nach: Vector3, auge: Vector3): Vector3?
+	local weg = nach - von
+	local l = weg.Magnitude
+	if l < 8 then return nil end
+	local r = weg / l
+	local t = (auge - von):Dot(r)
+	if t < 8 or t > l - 2 then return nil end -- hinter dem Schützen, zu nah an ihm oder vorher eingeschlagen
+	local p = von + r * t
+	return if (auge - p).Magnitude <= W.VORBEI then p else nil
+end
 function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: boolean?)
 	local w = D.WAFFEN[wi or 1]
 	local art = if w then w.m else "blaster"
@@ -207,6 +223,13 @@ function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: bo
 	if not erstes then return end
 	if not leise and (auge - von).Magnitude < 65 then Effekte.muendungFern(von, erstes) end
 	local jetzt = os.clock()
+	if jetzt >= vorbeiAb and art ~= "rpg" then
+		local p = W.vorbei(von, erstes, auge)
+		if p then
+			vorbeiAb = jetzt + 0.12
+			W.ton("vorbei", 0.92 + math.random() * 0.2, 0.5, p, 30)
+		end
+	end
 	local karte = workspace:FindFirstChild("Karte")
 	if karte and jetzt >= fernEinschlagAb and (auge - erstes).Magnitude < 55 and (erstes - von).Magnitude > 1 then
 		fernEinschlagAb = jetzt + 0.06 -- höchstens gut 16 je Sekunde, egal wie viele schießen
@@ -423,6 +446,7 @@ local function schiessen(blick: CFrame)
 	local von = blick.Position
 	local streu = W.streuung()
 	local treffer = {}
+	W.getroffen = nil
 	local muendung = von + blick.LookVector * 2
 	if mundung and sichtbar then muendung = mundung.WorldPosition end
 	for i = 1, w.count do
@@ -453,6 +477,7 @@ local function schiessen(blick: CFrame)
 			local figurZ = ziel:FindFirstAncestorOfClass("Model")
 			if figurZ and figurZ:FindFirstChildOfClass("Humanoid") then
 				Effekte.treffer(ende, hit.Normal, ziel.Name == "Head")
+				W.getroffen = figurZ
 			elseif w.ex <= 0 then
 				Effekte.einschlag(ende, hit.Normal, hit.Material, ziel.Color, rak ~= nil or not ziel.Anchored, richtung)
 			end
@@ -466,7 +491,7 @@ local function schiessen(blick: CFrame)
 	if w.rec > 1.4 then W.ruetteln = math.min(18, W.ruetteln + w.rec * 1.6) end
 	Haltung.schuss(1 / (w.rate * feuer), if W.duckt then 0.85 else 1)
 	if W.modell and sichtbar then
-		Effekte.muendung(w.rec, w.sil)
+		Effekte.muendung(w.rec, w.sil, W.adsT > 0.6)
 		if not w.sil then Effekte.blitzlicht(muendung) end
 	end
 	if W.ammo <= 0 then task.delay(0.25, W.nachladen) end

@@ -120,6 +120,7 @@ local striche: { Frame } = {}
 for i, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
 	striche[i] = neu("Frame", { BackgroundColor3 = WEISS, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
 		Size = if v[1] == 0 then UDim2.fromOffset(2, 9) else UDim2.fromOffset(9, 2), Position = UDim2.new(0.5, v[1] * 12, 0.5, v[2] * 12) }, kreuz)
+	neu("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1, Transparency = 0.45 }, striche[i]) -- dunkler Rand: auch vor weißen Wänden zu sehen
 end
 neu("Frame", { BackgroundColor3 = WEISS, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(2, 2), Position = UDim2.fromScale(0.5, 0.5) }, kreuz)
 

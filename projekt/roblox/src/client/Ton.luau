@@ -83,6 +83,8 @@ local NEU: { [string]: Eintrag } = {
 	durchladen = { id = { 9117396156 }, hoehe = 1.12, ersatz = { "laden", 1.2 } },
 	patrone = { id = { 9117396156 }, hoehe = 1.45, laut = 0.8, ersatz = { "laden", 1.6, 0.7 } },
 	pumpe = { id = { 9117396156 }, hoehe = 0.72, laut = 1.1, ersatz = { "laden", 0.7 } },
+	-- eine fremde Kugel zischt knapp am eigenen Kopf vorbei (Waffe.fremderSchuss)
+	vorbei = { id = { 9118168320, 9118168273, 9118168291, 9118168585 }, laut = 0.9, ersatz = { "treffer", 2.2, 0.3 } },
 	zombie_laut = { id = { 9113636490, 9113636681, 9114628818 }, ersatz = { "tot", 0.7, 0.6 } },
 }
 T.NEU = NEU

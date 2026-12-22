@@ -1146,13 +1146,15 @@ do
 		pruefe("Ton mit Ort: Schuss und Explosion eines anderen kommen im Spiel von ihrer Stelle", beiLinks and beiRechts and #M.gespielt == 2, "Schuss " .. tostring(beiLinks) .. ", Explosion " .. tostring(beiRechts) .. ", gespielt " .. #M.gespielt)
 		-- Einschlag: Schlägt die Kugel eines anderen nah ein (bis 40 Studs), klingt dort der Einschlag-Ton – weiter weg nicht, bei Schrot nur einer, auch mit Schalldämpfer
 		M.lauf(1.7)
+		local vorbeiZahl = 0 -- so oft zischte die Kugel dabei am eigenen Kopf vorbei
 		local function einschlaege(nach: { any }, sil: boolean?): (number, boolean, string)
+			vorbeiZahl = 0
 			M.lauf(0.2) -- Einschläge sind gedrosselt (höchstens acht je Sekunde)
 			table.clear(M.gespielt)
 			Effekt.OnClientEvent:Fire("spur", { von = camPos + M.Vector3.new(-80, 0, 0), nach = nach, wi = 1, sil = sil })
 			local zahl, amOrtE, namenE = 0, false, {}
 			for _, g in M.gespielt do
-				table.insert(namenE, g.name)
+				if g.name == "vorbei" then vorbeiZahl += 1 else table.insert(namenE, g.name) end
 				if g.name == "einschlag" then zahl += 1 end
 			end
 			if klotz then
@@ -1165,7 +1167,10 @@ do
 		end
 		local nahOrt = camPos + M.Vector3.new(6, 0, 3)
 		local z1, ort1E, n1 = einschlaege({ nahOrt })
+		local v1 = vorbeiZahl
 		local z2, _, n2 = einschlaege({ camPos + M.Vector3.new(0, 0, 55) })
+		local v2 = vorbeiZahl
+		pruefe("Kugel knapp am Kopf vorbei: zischt genau einmal, bei 30 Studs Abstand nicht", v1 == 1 and v2 == 0, v1 .. " / " .. v2)
 		local schrotEnden = {}
 		for nr = 1, 8 do schrotEnden[nr] = nahOrt + M.Vector3.new(nr, 0, 0) end
 		local z3 = einschlaege(schrotEnden)
@@ -1417,7 +1422,7 @@ do
 	end
 	local gedraenge = Ton.zahl() >= 16 and Ton.ton("schritt") == nil and Ton.ton("treffer") ~= nil
 	pruefe("Ton.luau: im Gedränge (ab 16 Tönen) fallen Schritte weg, Treffer nicht", gedraenge, Ton.zahl())
-	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 53 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
+	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 54 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
 	local fehlt = {}
 	M.lauf(4.1) -- ausklingen lassen
 	for _, name in { "klick", "hover", "kauf", "levelauf", "aufgabe", "countdown", "los", "sieg", "niederlage", "kisteWackeln", "kisteAuf", "selten1", "selten2", "selten3", "selten4", "selten5", "serie", "medaille" } do
@@ -5042,7 +5047,8 @@ do
 	local warten = A.rang ~= nil and insz.danach == dran
 	A.rangZu()
 	M.lauf(0.1)
-	pruefe("Rangliste: drei auf dem Podest, fünf darunter, eigener Platz hervorgehoben; erst nach dem Ausblenden kommt die Belohnung", alle == 8 and eigenerHell and warten and insz.danach == dran + 1 and A.rang == nil, alle .. " Plätze" .. (if schonOffen then ", vorher war eine echte offen" else ""))
+	local rangStand = string.format("eigener hell %s, wartet %s, Belohnungen %d → %d, noch offen %s", tostring(eigenerHell), tostring(warten), dran, insz.danach, tostring(A.rang ~= nil))
+	pruefe("Rangliste: drei auf dem Podest, fünf darunter, eigener Platz hervorgehoben; erst nach dem Ausblenden kommt die Belohnung", alle == 8 and eigenerHell and warten and insz.danach == dran + 1 and A.rang == nil, alle .. " Plätze, " .. rangStand .. (if schonOffen then ", vorher war eine echte offen" else ""))
 	-- Bilder der Fähigkeiten: jede hat ihr eigenes kleines Modell, keins passt nicht ins Bild, keins ist gleich
 	do
 		local PB = geladen["client/PerkBild"]

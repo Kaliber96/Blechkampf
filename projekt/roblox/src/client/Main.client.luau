@@ -278,6 +278,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Gui.treffer(e, dicht)
 		if not dicht then
 			Zielbild.treffer(kopf, e.tot == true)
+			if not e.tot then Waffe.aufblitzen(Waffe.getroffen, kopf) end
 			if typeof(e.pos) == "Vector3" then Waffe.zahl(e.pos, tonumber(e.dmg) or 0, e.kopf == true or e.krit == true) end
 			Waffe.ton(if e.kopf then "kopftreffer" else "treffer", 1, 0.45)
 		end
@@ -618,7 +619,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			Gui.ladezeit = w.reload
 			Hud.ruestung(w.ruestung)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
-			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 6)
+			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 14) -- springt bei jedem Schuss auf und zieht sich gleich wieder zusammen
 		end
 		if not w then
 			-- keine Waffe (Lobby): Anzeige weg, Sichtfeld zurück auf Normal

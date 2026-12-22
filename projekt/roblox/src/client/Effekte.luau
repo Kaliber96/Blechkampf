@@ -130,7 +130,7 @@ end
 -- Schuss eine andere Drehung und Länge; darum liegt ein weicher Schein, dazu Funken und Rauch. Alles verglüht in drei, vier Bildern, statt
 -- an- und auszuspringen. Wird einmal je Waffenmodell gebaut.
 export type Muendung = { zungen: { { teil: Part, gelenk: Weld } }, ort: CFrame, bis: number, funken: ParticleEmitter, glut: ParticleEmitter, schein: ParticleEmitter, rauch: ParticleEmitter, fahne: ParticleEmitter, hitze: number }
-local FEUER_DAUER = 0.06
+local FEUER_DAUER = 0.07
 function E.muendungBauen(modell: Model, griff: BasePart, a: Attachment): Muendung
 	local ort = CFrame.new(a.Position)
 	local zungen = {}
@@ -141,6 +141,11 @@ function E.muendungBauen(modell: Model, griff: BasePart, a: Attachment): Muendun
 		p.Transparency = 1
 		p.Color = if i == 4 then rgb(255, 250, 220) else rgb(255, 196, 92)
 		p.CFrame = griff.CFrame * ort
+		if i < 4 then
+			local rund = Instance.new("SpecialMesh") -- spitz zulaufende Flamme statt eckiger Stab
+			rund.MeshType = Enum.MeshType.Sphere
+			rund.Parent = p
+		end
 		p.Parent = modell
 		local g = Instance.new("Weld")
 		g.Part0 = griff
@@ -156,9 +161,9 @@ function E.muendungBauen(modell: Model, griff: BasePart, a: Attachment): Muendun
 	vorn.Parent = griff
 	local fu = strahler(vorn, "Funken", SCHEIN, 0.15, 30, 22, zahl(0.14, 0.04), zahl(0, 0.4), rgb(255, 220, 140), 1)
 	striche(fu, 1.8)
-	local si = strahler(vorn, "Schein", SCHEIN, 0.08, 0, 0, zahl(0.7, 1), zahl(0.5, 1), rgb(255, 206, 120), 1)
+	local si = strahler(vorn, "Schein", SCHEIN, 0.1, 0, 0, zahl(0.9, 1.25), zahl(0.45, 1), rgb(255, 164, 72), 1)
 	si.LockedToPart = true
-	local gl = strahler(vorn, "Glut", FEUER, 0.08, 5, 12, zahl(0.3, 0.6, 0.2), zahl(0.15, 1), rgb(255, 190, 90), 1)
+	local gl = strahler(vorn, "Glut", FEUER, 0.1, 9, 14, zahl(0.4, 0.85, 0.3), zahl(0.05, 1), rgb(255, 190, 90), 1)
 	gl.LockedToPart = true
 	local ra = strahler(vorn, "Rauch", RAUCH, 0.75, 6, 12, zahl(0.12, 0.5, 0.85), zahl(0.45, 0.7, 1), rgb(200, 204, 212), 0.1)
 	ra.Drag = 5
@@ -171,24 +176,26 @@ end
 local eigene: Muendung? = nil -- die Mündung der Waffe, die man gerade hält
 function E.muendungSetzen(m: Muendung?) eigene = m end
 
--- stark: 1 = normale Waffe, 2 = Schrotflinte, Scharfschütze … ; leise = Schalldämpfer (nur etwas Rauch)
-function E.muendung(stark: number, leise: boolean?)
+-- stark: 1 = normale Waffe, 2 = Schrotflinte, Scharfschütze … ; leise = Schalldämpfer (nur etwas Rauch); gezielt = man schaut durchs
+-- Visier: Dann liegt die Mündung genau vor dem Gegner, darum ohne Schein und mit kleinerer Flamme
+function E.muendung(stark: number, leise: boolean?, gezielt: boolean?)
 	local m = eigene
 	if not m then return end
 	m.hitze = math.min(1, m.hitze + 0.16 * stark)
-	if Leistung.stufe >= 2 then m.rauch:Emit(menge(if stark > 1.4 then 4 else 1)) end
+	if Leistung.stufe >= 2 and (not gezielt or stark > 1.4) then m.rauch:Emit(menge(if stark > 1.4 and not gezielt then 4 else 1)) end
 	if leise then return end
-	local g = 0.75 + 0.45 * math.min(stark, 2.4)
+	local g = (0.75 + 0.45 * math.min(stark, 2.4)) * (if gezielt then 0.6 else 1)
 	local dreh = math.random() * math.pi
 	for i, z in m.zungen do
 		if i == 4 then
-			local d = (0.13 + math.random() * 0.06) * g
+			local d = (0.17 + math.random() * 0.08) * g
 			z.teil.Size = Vector3.new(d, d, d)
 			z.gelenk.C0 = m.ort * CFrame.new(0, 0, -0.04)
 		else
 			-- eine lange Zunge nach vorn, zwei kurze quer: zusammen ein Stern, jedes Mal anders
-			local lang = if i == 1 then (0.5 + math.random() * 0.5) * g else (0.3 + math.random() * 0.35) * g
-			z.teil.Size = Vector3.new(0.05 * g, 0.05 * g, lang)
+			local lang = if i == 1 then (0.8 + math.random() * 0.6) * g else (0.5 + math.random() * 0.45) * g
+			local dick = if i == 1 then 0.15 * g else 0.1 * g
+			z.teil.Size = Vector3.new(dick, dick, lang)
 			z.gelenk.C0 = if i == 1 then m.ort * CFrame.new(0, 0, -lang / 2) * CFrame.Angles(0, 0, dreh)
 				else m.ort * CFrame.new(0, 0, -0.06) * CFrame.Angles(0, 0, dreh + i * (0.9 + math.random() * 0.5)) * CFrame.Angles(math.pi / 2, 0, 0)
 		end
@@ -196,6 +203,7 @@ function E.muendung(stark: number, leise: boolean?)
 	end
 	m.bis = os.clock() + FEUER_DAUER
 	m.funken:Emit(menge(if stark > 1.4 then 9 else 4))
+	if gezielt then return end
 	m.glut:Emit(menge(2))
 	m.schein:Emit(if stark > 1.4 then 2 else 1)
 end
@@ -218,9 +226,10 @@ function E.muendungFern(pos: Vector3, nach: Vector3)
 end
 
 -- ---------- Leuchtspur ----------
--- Ein kurzer heller Strich: Er wächst aus der Mündung, saust zum Einschlag und verschwindet darin
-type Spur = { teil: Part, bahn: CFrame, l: number, weg: number, v: number, fliegt: boolean }
-local SPUR_LANG = 11
+-- Ein heller Strich: Er wächst aus der Mündung, saust zum Einschlag und verschwindet darin. Auf langen Wegen ist er länger, und mit dem
+-- Abstand zur Kamera wird er dicker – sonst wäre er nach wenigen Metern schmaler als ein Bildpunkt und nicht zu sehen
+type Spur = { teil: Part, bahn: CFrame, l: number, weg: number, v: number, fliegt: boolean, lang: number }
+local SPUR_KURZ, SPUR_LANG = 7, 20
 local spuren: { Spur } = {}
 local unterwegs = 0
 local SPUREN = 40
@@ -236,7 +245,7 @@ local function freieSpur(): Spur
 		return p
 	end
 	if #spuren < SPUREN then
-		local s = { teil = neu(), bahn = CFrame.new(), l = 0, weg = 0, v = 0, fliegt = false }
+		local s = { teil = neu(), bahn = CFrame.new(), l = 0, weg = 0, v = 0, fliegt = false, lang = SPUR_KURZ }
 		table.insert(spuren, s)
 		return s
 	end
@@ -246,18 +255,22 @@ local function freieSpur(): Spur
 	return s
 end
 local function spurStellen(s: Spur)
-	local vorn, hinten = math.min(s.l, s.weg), math.max(0, s.weg - SPUR_LANG)
+	local vorn, hinten = math.min(s.l, s.weg), math.max(0, s.weg - s.lang)
 	local lang = math.max(0.1, vorn - hinten)
-	s.teil.Size = Vector3.new(0.055, 0.055, lang)
-	s.teil.CFrame = s.bahn * CFrame.new(0, 0, -(hinten + lang / 2))
-	s.teil.Transparency = 0.12 + 0.4 * vorn / s.l
+	local cam = workspace.CurrentCamera
+	local mitte = s.bahn * CFrame.new(0, 0, -(hinten + lang / 2))
+	local dick = 0.045 + math.min(0.2, (if cam then (cam.CFrame.Position - mitte.Position).Magnitude else 0) * 0.0045)
+	s.teil.Size = Vector3.new(dick, dick, lang)
+	s.teil.CFrame = mitte
+	s.teil.Transparency = 0.05 + 0.3 * vorn / s.l
 end
 function E.spur(a: Vector3, b: Vector3, farbe: Color3?)
 	local l = (b - a).Magnitude
 	if l < 0.5 then return end
 	local s = freieSpur()
 	s.bahn, s.l = CFrame.lookAt(a, b), l
-	s.v = l / math.clamp(l / 850, 0.035, 0.16)
+	s.lang = math.clamp(l * 0.35, SPUR_KURZ, SPUR_LANG)
+	s.v = l / math.clamp(l / 700, 0.05, 0.17)
 	s.weg = math.min(l, 3)
 	if not s.fliegt then unterwegs += 1 end
 	s.fliegt = true
@@ -269,7 +282,7 @@ local function spurenBild(dt: number)
 	for _, s in spuren do
 		if s.fliegt then
 			s.weg += s.v * dt
-			if s.weg - SPUR_LANG >= s.l - 0.1 then
+			if s.weg - s.lang >= s.l - 0.1 then
 				s.fliegt = false
 				s.teil.Transparency = 1
 				unterwegs -= 1
@@ -403,6 +416,43 @@ function E.treffer(pos: Vector3, normale: Vector3, kopf: boolean?)
 	ausstossen(p, "Funken", if kopf then 16 else 10)
 	ausstossen(p, "Splitter", if kopf then 5 else 3, if kopf then rgb(255, 210, 90) else rgb(190, 198, 212))
 	E.funken(pos, if kopf then rgb(255, 214, 90) else rgb(255, 236, 200), if kopf then 0.5 else 0.3)
+end
+
+-- Der getroffene Roboter leuchtet kurz auf: weiß, bei Kopftreffern golden. Ein einziges Highlight wandert von Ziel zu Ziel und ist nur
+-- an, solange es leuchtet (es kostet einen eigenen Durchgang der Grafik, darum nicht auf „Niedrig“). Nie durch Wände zu sehen.
+local BLITZ_DAUER = 0.13
+local blitz: Highlight? = nil
+local blitzBis = 0
+function E.aufblitzen(figur: Instance?, kopf: boolean?)
+	if not figur or not figur.Parent or Leistung.stufe <= 1 then return end
+	if not blitz or not (blitz :: Highlight).Parent then
+		local h = Instance.new("Highlight")
+		h.Name = "Trefferblitz"
+		h.OutlineTransparency = 1
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = ordner()
+		blitz = h
+	end
+	local b = blitz :: Highlight
+	b.Adornee = figur
+	b.FillColor = if kopf then rgb(255, 205, 70) else WEISS
+	b.FillTransparency = 0.35
+	b.Enabled = true
+	blitzBis = os.clock() + BLITZ_DAUER
+end
+local function blitzBild(jetzt: number)
+	local b = blitz
+	if not b then
+		blitzBis = 0
+		return
+	end
+	local rest = math.clamp((blitzBis - jetzt) / BLITZ_DAUER, 0, 1)
+	b.FillTransparency = 1 - 0.65 * rest
+	if rest == 0 then
+		blitzBis = 0
+		b.Enabled = false
+		b.Adornee = nil
+	end
 end
 
 -- Kleine glühende Splitter, die vom Einschlag wegspritzen
@@ -732,6 +782,7 @@ function E.bild(dt: number)
 	local jetzt = os.clock()
 	E.beben = if E.beben > 0.002 then E.beben * math.exp(-5 * dt) else 0
 	if unterwegs > 0 then spurenBild(dt) end
+	if blitzBis > 0 then blitzBild(jetzt) end
 	local m = eigene
 	if m then
 		if m.bis > 0 then

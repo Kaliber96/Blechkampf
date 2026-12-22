@@ -407,7 +407,42 @@ do
 		end
 		E.bild(1 / 120)
 	end
-	pruefe("Leuchtspur: ragt nie hinter die Mündung oder durch das Ziel, ist danach weg", raus < 0.05 and laenge > 5 and laenge < 11.1 and E.spurZahl() == 0, string.format("%.2f über, %.1f lang, %d fliegen", raus, laenge, E.spurZahl()))
+	pruefe("Leuchtspur: ragt nie hinter die Mündung oder durch das Ziel, ist danach weg", raus < 0.05 and laenge > 15 and laenge < 20.1 and E.spurZahl() == 0, string.format("%.2f über, %.1f lang, %d fliegen", raus, laenge, E.spurZahl()))
+	-- Dicke: weit weg dicker als vor der Nase, sonst wäre sie dort schmaler als ein Bildpunkt
+	local function dicke(weg: number): number
+		local von = cam.CFrame.Position + V3(0, 0, -weg)
+		E.spur(von, von + V3(12, 0, 0))
+		local d = 0
+		for _, t in teilVon("Spur") do if t.Transparency < 1 then d = math.max(d, t.Size.X) end end
+		for _ = 1, 40 do E.bild(1 / 60) end
+		return d
+	end
+	local nahD, fernD = dicke(2), dicke(60)
+	pruefe("Leuchtspur: in 60 Studs Abstand mindestens dreimal so dick wie in 2 Studs", nahD < 0.08 and fernD > nahD * 3 and fernD < 0.26, string.format("%.3f / %.3f", nahD, fernD))
+	-- Der Getroffene leuchtet kurz auf, danach kostet es nichts mehr
+	local ziel = M.Instance.new("Model")
+	ziel.Parent = M.workspace
+	E.aufblitzen(ziel, true)
+	local h = eff:FindFirstChild("Trefferblitz")
+	local an, gold = h ~= nil and h.Enabled == true and h.Adornee == ziel, h and h.FillColor:ToHex()
+	M.lauf(0.2)
+	E.bild(1 / 60)
+	local aus = h and h.Enabled == false and h.Adornee == nil
+	E.aufblitzen(ziel, false)
+	local weiss = h and h.FillColor:ToHex()
+	M.lauf(0.2)
+	E.bild(1 / 60)
+	ziel:Destroy()
+	E.aufblitzen(ziel, false)
+	pruefe("Treffer: der Getroffene leuchtet auf (Kopf gold, sonst weiß), nach 0,2 s aus, weggeräumte Figuren nie", an and aus and gold ~= weiss and h.Enabled == false, tostring(an) .. " / " .. tostring(aus) .. " / " .. tostring(gold) .. " / " .. tostring(weiss))
+	-- Fremde Kugeln: knapp vorbei zischt es, sonst nicht
+	local auge = V3(0, 5, 0)
+	local nahV = W.vorbei(V3(-40, 5, 3), V3(40, 5, 3), auge)
+	local weitV = W.vorbei(V3(-40, 5, 9), V3(40, 5, 9), auge)
+	local trifft = W.vorbei(V3(-40, 5, 0), V3(-0.5, 5, 0), auge)
+	local dicht = W.vorbei(V3(-5, 5, 3), V3(60, 5, 3), auge)
+	local weg = W.vorbei(V3(5, 5, 2), V3(60, 5, 2), auge)
+	pruefe("Knapp vorbei: zischt bei 3 Studs genau am Kopf, nicht bei 9 Studs, nicht bei Treffern, nicht direkt an der Mündung", nahV ~= nil and (nahV - V3(0, 5, 3)).Magnitude < 0.01 and not weitV and not trifft and not dicht and not weg, tostring(nahV))
 end
 
 -- 10) Zielbild: rundes Fernrohr, Trefferzeichen, Windlinien
