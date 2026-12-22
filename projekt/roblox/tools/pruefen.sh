@@ -17,6 +17,7 @@ done
 # hochgeladener Ton des Besitzers nicht. Außerdem braucht jeder Ton eine Roblox-Nummer und einen Ersatz, der in STANDARD steht.
 python3 - <<'PY' || rc=1
 import re, zipfile, sys
+sys.stdout.reconfigure(encoding='utf-8')
 t = open('src/client/Ton.luau', encoding='utf-8').read()
 def block(von, bis): return t[t.index(von):t.index(bis)]
 ZEILE = re.compile(r'^\t(\w+) = \{ id = \{ ([\d, ]+) \}.*ersatz = \{ "(\w+)"', re.M)

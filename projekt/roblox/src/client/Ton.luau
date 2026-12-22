@@ -354,7 +354,7 @@ local function auflegen(sp: Spur, name: string, nr: number)
 	local id = e.id[nr]
 	if not id then return end
 	local s = Instance.new("Sound")
-	s.Name = name
+	s.Name = "Stueck_" .. name
 	s.SoundId = "rbxassetid://" .. id
 	s.Looped = not EINMAL[name]
 	s.Volume = 0
@@ -524,7 +524,16 @@ local function knopfTon(o: Instance)
 	if not (o:IsA("TextButton") or o:IsA("ImageButton")) then return end
 	local b = o :: GuiButton
 	if b.Modal or b:FindFirstAncestor("Hud") then return end
-	b.Activated:Connect(function() T.spiele("klick") end)
+	-- Viele Knöpfe bauen beim Drücken das Menü neu und verschwinden dabei samt ihrer Verbindungen. Loslassen (Maus, Finger) kommt davor,
+	-- darum klickt es dort; Activated allein bleibt für Tastatur und Controller.
+	local losgelassen = -1
+	b.MouseButton1Up:Connect(function()
+		losgelassen = os.clock()
+		T.spiele("klick")
+	end)
+	b.Activated:Connect(function()
+		if os.clock() - losgelassen > 0.2 then T.spiele("klick") end
+	end)
 	b.MouseEnter:Connect(function()
 		local jetzt = os.clock()
 		if jetzt < hoverAb then return end
