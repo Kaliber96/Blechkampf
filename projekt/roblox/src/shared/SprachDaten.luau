@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 478 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 483 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -40,6 +40,7 @@ M.EN = {
 	[" Stimme"] = " vote",
 	[" Stimmen"] = " votes",
 	[" Stufen abgeholt"] = " tiers claimed",
+	[" Tagen"] = " days",
 	[" Teile bis zur Belohnung ("] = " more items for the reward (",
 	[" Teile gesammelt"] = " items collected",
 	[" Teile gesammelt – die Belohnung wartet"] = " items collected – your reward is waiting",
@@ -80,10 +81,12 @@ M.EN = {
 	[" · Frei"] = " · Free",
 	[" · Kopfschuss"] = " · headshot",
 	[" · SHOP: Waffen kaufen"] = " · SHOP: buy weapons",
+	[" · Saison endet in "] = " · season ends in ",
 	[" · Schild "] = " · Shield ",
 	[" · ausgewählt"] = " · selected",
 	[" · geduckt"] = " · crouched",
 	[" · gehört dir"] = " · owned",
+	[" · letzter Tag der Saison"] = " · last day of the season",
 	[" – der Schrottkönig kommt!"] = " – the Scrap King is coming!",
 	["(bis "] = "(to ",
 	["(du)"] = "(you)",
@@ -286,6 +289,7 @@ M.EN = {
 	["Diese Waffe hast du schon"] = "You already have this weapon",
 	["Diesen Skin gibt es nur über das Prestige."] = "This skin is only available through prestige.",
 	["Dieses Angebot hast du heute schon gekauft."] = "You have already bought this offer today.",
+	["Dieses Match war zu kurz oder ohne Beteiligung – dafür gibt es nichts."] = "This match was too short or without participation – no reward this time.",
 	["Dieses Match war zu kurz oder ohne Beteiligung – es gibt XP (+"] = "This match was too short or without participation – you get XP (+",
 	["Dir fehlt nur noch ein Abschuss"] = "You need just one more kill",
 	["Dir fehlt nur noch ein Sieg"] = "You need just one more win",
@@ -456,6 +460,7 @@ M.EN = {
 	["Hochdrucklauf"] = "High-Pressure Barrel",
 	["Hochspannung"] = "High Voltage",
 	["Hol dein Tagesgeschenk ab"] = "Claim your daily gift",
+	["Hol deine Belohnungen vor dem Saisonende ab, danach beginnt der Pass von vorn."] = "Claim your rewards before the season ends, after that the pass starts over.",
 	["Holo-Glitzer"] = "Holo Glitter",
 	["Holo-Visier"] = "Holo sight",
 	["Holzkiste"] = "Wooden Crate",

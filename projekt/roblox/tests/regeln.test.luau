@@ -404,6 +404,7 @@ ok(F.passStufe(0) == 0 and F.passStufe(999) == 0 and F.passStufe(1000) == 1 and 
 ok(F.passLohn("f", 1).v == 120 and F.passLohn("f", 5).b == "b" and F.passLohn("f", 10).b == "g" and F.passLohn("f", 50).b == "m" and F.passLohn("f", 7).k == "gem" and F.passLohn("p", 6).v == 15 and F.passLohn("p", 15).b == "m" and F.passLohn("p", 2).v == 1700, "Blech-Pass: Belohnungen der Stufen wie im Spiel")
 ok(F.passLohn("p", 1).v == 2000 and F.passLohn("p", 1).statt == "Pass-Chrom" and F.passLohn("f", 25).statt == "Glutspur", "Blech-Pass: Teile, die es hier nicht gibt, werden zu 2.000 Coins")
 ok(F.saison(1796601600) == "2026-12", "Saison = Kalendermonat", F.saison(1796601600))
+ok(F.saisonTage(1797897600) == 10 and F.saisonTage(1798675200) == 1 and F.saisonTage(1798761600) == 31, "Saison: Resttage (22.12. = 10, 31.12. = 1, 1.1. = 31)", F.saisonTage(1797897600) .. "/" .. F.saisonTage(1798675200) .. "/" .. F.saisonTage(1798761600))
 -- Prestige und Skins
 ok(F.prestigeLohn(1).g == 50 and F.prestigeLohn(10).g == 200 and F.prestigeLohn(1).b == "m" and F.prestigeSkin(1) == 44 and F.prestigeSkin(10) == 53 and F.prestigeSkin(11) == nil, "Prestige: 50 Juwelen (Stufe 10: 200), Mega-Kiste, eigener Skin je Stufe", F.prestigeSkin(1))
 ok(F.skinPreis(1) == 150 and F.skinPreis(9) == 9000 and F.skinSelten(9) == "l" and F.skinSelten(1) == "c" and #FD.SKIN_PREIS == #D.SKINS, "Skins: Preise und Seltenheit wie im Spiel", F.skinPreis(9))

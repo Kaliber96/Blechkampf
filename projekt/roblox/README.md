@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-1.4)
+# Blechduell für Roblox (Fassung R-1.5)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -66,6 +66,13 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-1.5 (22.12.)
+
+- **Lautstärke und Grafik bleiben gespeichert** (Menü › Profil), auch beim nächsten Besuch (`ein` im Spielstand).
+- **Zombies schlagen sichtbar zu:** Arme hoch, dann herunter. Der Boss hält die Arme oben, solange sein Warnkreis läuft (`Regung.luau`, Merkmale „Schlag“ und „Holt“ vom Server).
+- **Treffer und wenig Leben** färben nur noch die Bildränder rot, die Mitte bleibt zum Zielen frei.
+- **Blech-Pass** zeigt, in wie vielen Tagen die Saison endet, und erinnert ans Abholen.
 
 ## Neu in R-1.4 (22.12.)
 

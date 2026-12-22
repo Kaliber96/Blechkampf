@@ -30,6 +30,7 @@ type Rec = {
 	stauch: number, stauchV: number, stoss: number, zuckX: number, zuckZ: number, hp: number,
 	ziel: number, nick: number, zielBis: number, blinkAb: number, blinkt: boolean,
 	rest: number, neu: boolean, wegSeit: number?, zerfallen: boolean, pruefAb: number,
+	schlag: any, schlagSeit: number, hebt: number, bildAb: number,
 }
 local liste: { Rec } = {}
 local offen: { { figur: Model, bis: number } } = {}
@@ -83,6 +84,7 @@ local function anmelden(figur: Model): boolean
 		stauch = 0, stauchV = 0, stoss = 0, zuckX = 0, zuckZ = 0, hp = if hum then hum.Health else 0,
 		ziel = 0, nick = 0, zielBis = 0, blinkAb = os.clock() + 1 + math.random() * 4, blinkt = false,
 		rest = 0, neu = true, wegSeit = nil, zerfallen = false, pruefAb = 0,
+		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0,
 	})
 	return true
 end
@@ -187,15 +189,28 @@ local function zombieStellen(r: Rec, t: number, lx: number, lz: number, tempo: n
 	-- Auf dem kaputten (rechten) Bein sackt der Körper ein und kippt zur Seite
 	local sack = max(0, sph) * (1 - z.humpel) * 0.22 * geh
 	local rumpf = g.G_Rumpf
-	local nick = z.nick * (0.4 + 0.6 * geh) + sin(t * 1.3 + r.saat) * 0.03 + r.zuckX
+	-- Schlag: Der Server zählt „Schlag“ hoch, wenn er trifft. Die Arme fliegen kurz hoch und hauen herunter, der Körper geht mit.
+	local nr = r.figur:GetAttribute("Schlag")
+	if nr ~= r.schlag then r.schlag, r.schlagSeit = nr, t end
+	local her = t - r.schlagSeit
+	local hieb = 0
+	if her < 0.6 then
+		hieb = if her < 0.08 then her / 0.08 * 1.1 elseif her < 0.2 then 1.1 - (her - 0.08) / 0.12 * 1.9 else -0.8 * (1 - (her - 0.2) / 0.4)
+	end
+	-- Boss: hebt die Arme, solange der Warnkreis läuft
+	local vergangen = clamp(t - r.bildAb, 0, 0.2)
+	r.bildAb = t
+	r.hebt += ((if r.figur:GetAttribute("Holt") == true then 1 else 0) - r.hebt) * (1 - exp(-vergangen * 7))
+	if r.hebt > 0.01 then hieb = max(hieb, r.hebt * 1.5) end
+	local nick = z.nick * (0.4 + 0.6 * geh) + sin(t * 1.3 + r.saat) * 0.03 + r.zuckX + hieb * 0.22
 	local roll = -sph * z.roll * geh + sin(t * 0.8 + r.saat) * 0.035 + r.zuckZ + zit
 	if rumpf then rumpf.Transform = neuCF(zit * s, (cos(ph * 2) * 0.05 * geh - sack + r.stauch) * s, 0) * winkelCF(nick, sph * 0.12 * geh, roll) end
 	local kopf = g.G_Kopf
 	if kopf then kopf.Transform = winkelCF(-nick * 0.7 + sin(t * 0.9 + r.saat) * 0.07 + r.zuckX, sin(t * 0.5 + r.saat) * 0.2, z.kopf + sin(ph * 0.5 + r.saat) * z.kopf) end
 	local re, li = g.G_ArmR, g.G_ArmL
-	local greif = sin(t * 2.2 + r.saat) * 0.13
+	local greif = sin(t * 2.2 + r.saat) * 0.13 + hieb
 	if re then re.Transform = winkelCF(z.arm - nick * 0.6 + greif + sph * 0.16 * geh - r.zuckX, 0.08, 0) end
-	if li then li.Transform = winkelCF(z.arm + 0.12 - nick * 0.6 - greif - sph * 0.16 * geh - r.zuckX, -0.08, 0) end
+	if li then li.Transform = winkelCF(z.arm + 0.12 - nick * 0.6 - greif + hieb * 2 - sph * 0.16 * geh - r.zuckX, -0.08, 0) end
 	for i = 1, 2 do
 		local gelenk = if i == 1 then g.G_BeinR else g.G_BeinL
 		if gelenk then

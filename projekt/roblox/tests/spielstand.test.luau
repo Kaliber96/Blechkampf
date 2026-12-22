@@ -109,6 +109,25 @@ do
 	Spielstand.abrechnen(b, table.clone(MATCH))
 	pruefe("Kaputte neue Felder werden repariert", type(q.ew) == "table" and q.ka.nr >= 1 and q.ka.nr <= #F.KURZ and q.wk.k == 6 and q.es == q.es and q.coins >= 5000, q.ka.nr .. " / " .. q.wk.k)
 	geht(b)
+	-- Lautstärke und Grafik: bleiben nach dem Wiederkommen, Unsinn wird nicht gemerkt, ein kaputter Wert wird zum Startwert
+	M.lager["u1112"] = altStand()
+	local c = kommt("Leise", 1112)
+	local e0 = Spielstand.von(c).ein
+	local start = e0.mu == 2 and e0.ef == 4 and e0.gr == 0
+	tu(c, "einstellung", "mu", 0)
+	tu(c, "einstellung", "ef", 1)
+	tu(c, "einstellung", "gr", 3)
+	for _, x in { { "mu", 9 }, { "mu", -1 }, { "mu", 0 / 0 }, { "ef", "x" }, { "nix", 1 }, { {}, 1 } } do tu(c, "einstellung", x[1], x[2]) end
+	geht(c)
+	c = kommt("Leise", 1112)
+	local e1 = Spielstand.von(c).ein
+	local da = e1.mu == 0 and e1.ef == 1 and e1.gr == 3 and e1.nix == nil
+	geht(c)
+	M.lager["u1112"].ein = { mu = 0 / 0, ef = 77, gr = "x" }
+	c = kommt("Leise", 1112)
+	local e2 = Spielstand.von(c).ein
+	pruefe("Einstellungen: Lautstärke und Grafik bleiben gespeichert, Unsinn nie", start and da and e2.mu == 2 and e2.ef == 4 and e2.gr == 0, e1.mu .. "/" .. e1.ef .. "/" .. e1.gr .. " → " .. tostring(e2.mu) .. "/" .. tostring(e2.ef) .. "/" .. tostring(e2.gr))
+	geht(c)
 	fehlerZeigen("Alte Stände")
 end
 

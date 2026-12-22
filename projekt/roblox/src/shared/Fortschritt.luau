@@ -412,6 +412,12 @@ end
 function F.saison(unix: number): string
 	return os.date("!%Y-%m", unix) :: string
 end
+-- So viele Tage läuft die Saison noch, der heutige zählt mit (letzter Tag des Monats = 1)
+function F.saisonTage(unix: number): number
+	local n = 1
+	while n < 32 and F.saison(unix + n * 86400) == F.saison(unix) do n += 1 end
+	return n
+end
 
 -- ---------- Angebote des Tages: 3 von 6, jeden Tag andere (im Spiel hängt die Auswahl am Datum als Text, hier an der Tagesnummer) ----------
 function F.angebote(tag: number): { any }

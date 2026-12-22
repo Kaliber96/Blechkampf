@@ -105,9 +105,16 @@ function L.name(): string
 end
 
 -- Nächste Einstellung in der Reihe Auto → Hoch → Mittel → Niedrig → Auto
+local REIHE = { "auto", "hoch", "mittel", "niedrig" }
 function L.weiter()
-	local reihe = { "auto", "hoch", "mittel", "niedrig" }
-	L.wahl = reihe[(table.find(reihe, L.wahl) or 1) % #reihe + 1]
+	L.setze((L.nummer() + 1) % #REIHE)
+end
+-- Für das Speichern: 0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig
+function L.nummer(): number
+	return (table.find(REIHE, L.wahl) or 1) - 1
+end
+function L.setze(nr: number)
+	L.wahl = REIHE[nr + 1] or "auto"
 	if L.wahl == "auto" then
 		setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3) -- der Wächter stellt auf schwachen Geräten von selbst wieder herunter
 	else

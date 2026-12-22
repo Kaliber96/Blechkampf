@@ -3705,6 +3705,7 @@ for _ = 1, 20 do
 			local n = 0
 			for _, f in Kampf.liste do
 				if f.lebt then n += 1 end
+				if f.lebt and f.figur and f.figur:GetAttribute("Ups") then kl.ups = f.figur:GetAttribute("Ups") end
 			end
 			if n > kl.lebend then kl.mehr += 1 end
 			kl.lebend = n
@@ -3742,9 +3743,6 @@ for _ = 1, 20 do
 		if s.klPhase == "wahl" and s.klWahl and kl.wahlOffen and f then
 			kl.wahlOffen = false
 			kl.wahlen += 1
-			for _, q in Kampf.liste do
-				if q.figur and q.figur:GetAttribute("Ups") then kl.ups = q.figur:GetAttribute("Ups") end
-			end
 			-- Sieger der Runde: 3 Karten, sonst 4
 			local soll = if f.punkte > kl.meinePunkte then 3 else 4
 			kl.meinePunkte = f.punkte
@@ -4486,6 +4484,10 @@ do
 	Spielstand.senden(ich)
 	Gui.menu(true, "arsenal")
 	M.lauf(0.4)
+	if not Gui.menuOffen then -- genau jetzt begann ein Match, das schließt das Menü
+		Gui.menu(true, "arsenal")
+		M.lauf(0.4)
+	end
 	fehlerZeigen("Arsenal mit Bildern")
 	local tafel = Gui.seiten.tafel
 	local function kachel(name: string): any

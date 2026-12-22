@@ -120,7 +120,15 @@ end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	local vor = Gui.profil
 	-- Sprache: die gespeicherte Wahl; ohne Wahl bleibt die Sprache aus der Roblox-Einstellung
-	if type(p) == "table" and not vor and (p.sprache == "de" or p.sprache == "en") then Gui.sprache(p.sprache) end
+	-- Zum ersten Mal da – oder der echte Stand kam erst nach dem Ersatz-Stand an
+	local erst = type(p) == "table" and (not vor or (vor.ohneSpeicher == true and p.ohneSpeicher ~= true))
+	if erst and type(p.ein) == "table" then
+		-- gespeicherte Lautstärke und Grafik
+		Ton.musikLaut((tonumber(p.ein.mu) or 2) / 4)
+		Ton.effektLaut((tonumber(p.ein.ef) or 4) / 4)
+		if p.ein.gr ~= Leistung.nummer() then Leistung.setze(tonumber(p.ein.gr) or 0) end
+	end
+	if erst and (p.sprache == "de" or p.sprache == "en") then Gui.sprache(p.sprache) end
 	if type(p) == "table" and vor and (tonumber(p.gesamt) or 0) > (tonumber(vor.gesamt) or 0) then Waffe.ton("level", 1, 0.6) end
 	if type(p) == "table" and not vor and p.ohneSpeicher == true and not p.nachladen then
 		task.delay(2, function() Gui.meldung("Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert.", false) end)

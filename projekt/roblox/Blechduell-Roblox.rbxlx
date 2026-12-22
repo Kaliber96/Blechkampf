@@ -2361,6 +2361,12 @@ end
 function F.saison(unix: number): string
 	return os.date("!%Y-%m", unix) :: string
 end
+-- So viele Tage läuft die Saison noch, der heutige zählt mit (letzter Tag des Monats = 1)
+function F.saisonTage(unix: number): number
+	local n = 1
+	while n < 32 and F.saison(unix + n * 86400) == F.saison(unix) do n += 1 end
+	return n
+end
 
 -- ---------- Angebote des Tages: 3 von 6, jeden Tag andere (im Spiel hängt die Auswahl am Datum als Text, hier an der Tagesnummer) ----------
 function F.angebote(tag: number): { any }
@@ -3118,7 +3124,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 478 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 483 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3158,6 +3164,7 @@ M.EN = {
 	[" Stimme"] = " vote",
 	[" Stimmen"] = " votes",
 	[" Stufen abgeholt"] = " tiers claimed",
+	[" Tagen"] = " days",
 	[" Teile bis zur Belohnung ("] = " more items for the reward (",
 	[" Teile gesammelt"] = " items collected",
 	[" Teile gesammelt – die Belohnung wartet"] = " items collected – your reward is waiting",
@@ -3198,10 +3205,12 @@ M.EN = {
 	[" · Frei"] = " · Free",
 	[" · Kopfschuss"] = " · headshot",
 	[" · SHOP: Waffen kaufen"] = " · SHOP: buy weapons",
+	[" · Saison endet in "] = " · season ends in ",
 	[" · Schild "] = " · Shield ",
 	[" · ausgewählt"] = " · selected",
 	[" · geduckt"] = " · crouched",
 	[" · gehört dir"] = " · owned",
+	[" · letzter Tag der Saison"] = " · last day of the season",
 	[" – der Schrottkönig kommt!"] = " – the Scrap King is coming!",
 	["(bis "] = "(to ",
 	["(du)"] = "(you)",
@@ -3404,6 +3413,7 @@ M.EN = {
 	["Diese Waffe hast du schon"] = "You already have this weapon",
 	["Diesen Skin gibt es nur über das Prestige."] = "This skin is only available through prestige.",
 	["Dieses Angebot hast du heute schon gekauft."] = "You have already bought this offer today.",
+	["Dieses Match war zu kurz oder ohne Beteiligung – dafür gibt es nichts."] = "This match was too short or without participation – no reward this time.",
 	["Dieses Match war zu kurz oder ohne Beteiligung – es gibt XP (+"] = "This match was too short or without participation – you get XP (+",
 	["Dir fehlt nur noch ein Abschuss"] = "You need just one more kill",
 	["Dir fehlt nur noch ein Sieg"] = "You need just one more win",
@@ -3574,6 +3584,7 @@ M.EN = {
 	["Hochdrucklauf"] = "High-Pressure Barrel",
 	["Hochspannung"] = "High Voltage",
 	["Hol dein Tagesgeschenk ab"] = "Claim your daily gift",
+	["Hol deine Belohnungen vor dem Saisonende ab, danach beginnt der Pass von vorn."] = "Claim your rewards before the season ends, after that the pass starts over.",
 	["Holo-Glitzer"] = "Holo Glitter",
 	["Holo-Visier"] = "Holo sight",
 	["Holzkiste"] = "Wooden Crate",
@@ -6845,6 +6856,7 @@ local function zombieDenken(k: any)
 				if z.lebt and not z.zombie and z.wurzel and (z.wurzel.Position - pos).Magnitude < 9 then K.schaden(z, 32 * z.werte.ruestung, k, false, pos) end
 			end
 		else
+			k.figur:SetAttribute("Schlag", jetzt) -- Regung.luau: Die Arme hauen herunter
 			K.schaden(ziel, (k.hieb or 16) * art.dmg * ziel.werte.ruestung, k, false, ziel.wurzel.Position, { nah = true })
 		end
 	end
@@ -6884,6 +6896,8 @@ local function bossDenken(k: any)
 		k.hum:Move(Vector3.zero)
 		if jetzt < s.bis then return end
 		b.schlag = nil
+		k.figur:SetAttribute("Holt", nil)
+		k.figur:SetAttribute("Schlag", jetzt)
 		if s.sprung then k.figur:PivotTo(CFrame.new(s.pos + Vector3.new(0, 2.3 * B.sc + 0.2, 0)) * k.wurzel.CFrame.Rotation) end
 		b.wegPos, b.wegZeit = k.wurzel.Position, jetzt
 		bossEinschlag(k, s.pos)
@@ -6907,6 +6921,7 @@ local function bossDenken(k: any)
 		end
 		if ort then
 			b.schlag = { bis = jetzt + B.stampfWarn, pos = ort, sprung = sprung }
+			k.figur:SetAttribute("Holt", true) -- Regung.luau: Er hebt die Arme, solange der Warnkreis läuft
 			b.stampfAb = jetzt + B.stampfPause
 			if sprung then b.sprungAb = jetzt + B.sprungPause end
 			Effekt:FireAllClients("warnkreis", { pos = ort, r = B.stampfRadius, sek = B.stampfWarn })
@@ -9212,7 +9227,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-1.4 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-1.5 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -11501,6 +11516,7 @@ local function neu()
 		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
+		ein = { mu = 2, ef = 4, gr = 0 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig)
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0 },
 		bp = { s = "", own = false, tok = 0, cf = {}, cp = {} },
@@ -11515,6 +11531,7 @@ local function neu()
 	}
 end
 
+local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3 } -- größter erlaubter Wert
 local function flicken(p: any)
 	local n: any = neu()
 	if type(p) ~= "table" then return n end
@@ -11526,7 +11543,7 @@ local function flicken(p: any)
 		if type(p.st[k]) ~= "number" then p.st[k] = v end
 	end
 	-- verschachtelte Felder: fehlt etwas oder hat es die falsche Art, gilt der Startwert
-	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk" } do
+	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk", "ein" } do
 		for k, v in n[feld] do
 			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
 		end
@@ -11549,6 +11566,10 @@ local function flicken(p: any)
 	end
 	zahlen(p.st)
 	zahlen(p.ka)
+	for k, max in EINSTELLUNG do
+		local v = p.ein[k]
+		if v ~= v or v ~= math.floor(v) or v < 0 or v > max then p.ein[k] = n.ein[k] end
+	end
 	zahlen(p.wk)
 	p.es = if p.es == p.es and math.abs(p.es) ~= math.huge then math.floor(p.es) else -1
 	p.ka.nr = math.clamp(math.floor(p.ka.nr), 1, #F.KURZ)
@@ -12036,10 +12057,10 @@ function S.senden(sp: Player)
 		kurz = if q then { n = q.n, v = q.v, ist = ist, lohn = aufgabenLohn(q), geschafft = p.ka.n, max = F.KURZ_MAX } else nil,
 		nachladen = spaeter[sp] ~= nil,
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
-		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
+		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, ein = p.ein, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
-		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
+		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()) }, aufgaben = liste, angebote = angebote,
 	})
 end
 
@@ -12262,6 +12283,12 @@ end
 -- Sprache (R-0.8): nur gemerkt, damit sie beim nächsten Besuch wieder gilt. Übersetzt wird beim Spieler.
 function AKTION.sprache(_sp: any, p: any, s: any)
 	if s == "de" or s == "en" then p.sprache = s end
+end
+
+-- Lautstärke und Grafik: ebenfalls nur gemerkt, eingestellt wird beim Spieler
+function AKTION.einstellung(_sp: any, p: any, was: any, wert: any)
+	local max = if type(was) == "string" then EINSTELLUNG[was] else nil
+	if max and type(wert) == "number" and wert >= 0 and wert <= max then p.ein[was] = wert end
 end
 
 -- ---------- Kisten ----------
@@ -16515,11 +16542,21 @@ end
 -- Leben, Munition, Punkteband, Abschuss-Liste, Schadensrichtung
 Hud.bauen(hud)
 
--- Wenig Leben (ein Viertel oder weniger): Das ganze Bild pulsiert leicht rot, bis man wieder mehr hat oder zerstört ist –
+-- Rot nur an den Bildrändern: Die Mitte bleibt frei, damit man weiter zielen kann. Die senkrechte Hälfte folgt der Durchsicht der waagerechten.
+local function nurRand(f: Frame)
+	local leer = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.24, 1), NumberSequenceKeypoint.new(0.76, 1), NumberSequenceKeypoint.new(1, 0) })
+	neu("UIGradient", { Transparency = leer }, f)
+	local quer: Frame = neu("Frame", { Name = "Quer", BackgroundColor3 = f.BackgroundColor3, BackgroundTransparency = f.BackgroundTransparency, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = f.ZIndex, Active = false }, f)
+	neu("UIGradient", { Transparency = leer, Rotation = 90 }, quer)
+	f:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function() quer.BackgroundTransparency = f.BackgroundTransparency end)
+end
+
+-- Wenig Leben (ein Viertel oder weniger): Die Bildränder pulsieren rot, bis man wieder mehr hat oder zerstört ist –
 -- der Balken unten links allein geht im Gefecht unter.
 local knappBild: Frame = neu("Frame", { Name = "WenigLeben", BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0,
-	Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
+	Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = false }, gui)
 G.knappBild = knappBild
+nurRand(knappBild)
 local knappPuls: Tween? = nil
 local function knapp(an: boolean)
 	if an == (knappPuls ~= nil) then return end
@@ -16528,8 +16565,8 @@ local function knapp(an: boolean)
 		knappPuls = nil
 		knappBild.BackgroundTransparency = 1
 	else
-		knappBild.BackgroundTransparency = 0.93
-		local puls = TweenService:Create(knappBild, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.84 })
+		knappBild.BackgroundTransparency = 0.8
+		local puls = TweenService:Create(knappBild, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.5 })
 		knappPuls = puls
 		puls:Play()
 	end
@@ -16806,11 +16843,12 @@ local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Posi
 local wahlReihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 1, -54), ZIndex = 21 }, wahl)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, wahlReihe)
 
-local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
+local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = false }, gui) -- hinter den Anzeigen
+nurRand(rotBild)
 -- winkel: Grad im Uhrzeigersinn von „vorne“ (0 = von vorn, 90 = von rechts); nil = Richtung unbekannt
 G.woher = Hud.woher
 function G.schaden(winkel: number?)
-	rotBild.BackgroundTransparency = 0.72
+	rotBild.BackgroundTransparency = 0.45
 	TweenService:Create(rotBild, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
 	if winkel then
 		Hud.richtung(winkel)
@@ -16970,6 +17008,7 @@ function seiten.spielen()
 			absatz(2, table.concat(teile, "   ·   "), WEISS)
 			absatz(3, if e.zaehlt then string.format("Belohnung: +%s XP   ·   +%s Coins   ·   +%s Pass-Punkte%s%s", zahl(e.xp), zahl(e.coins), zahl(e.punkte or 0),
 					if (e.medaille or 0) > 0 then "   ·   Medaille: " .. FD.MEDAILLE.name[e.medaille] else "", if e.levelNach > e.levelVor then "   ·   Level " .. e.levelNach .. "!" else "")
+				elseif e.xp <= 0 then "Dieses Match war zu kurz oder ohne Beteiligung – dafür gibt es nichts."
 				else "Dieses Match war zu kurz oder ohne Beteiligung – es gibt XP (+" .. zahl(e.xp) .. "), aber keine Coins.", GELB)
 			local mehr = {}
 			if e.kiste then table.insert(mehr, "Kiste gewonnen: " .. FD.KISTEN[e.kiste].n) end
@@ -17057,14 +17096,17 @@ function seiten.fortschritt()
 	end
 	eintrag(5, "Grafik: " .. Leistung.name(), "Ruckelt es? Dann niedriger stellen. „Auto“ schaltet von selbst herunter, wenn zu wenige Bilder pro Sekunde kommen (zuletzt " .. math.floor(Leistung.bilder + 0.5) .. ").", "Ändern", BG2, function()
 		Leistung.weiter()
+		Aktion:FireServer("einstellung", "gr", Leistung.nummer())
 		zeichnen()
 	end)
 	eintrag(6, "Musik: " .. Ton.prozent(Ton.musikLaut()), "Musik in Lobby und Match. Jeder Tipp stellt sie leiser, nach „Aus“ geht es wieder oben los.", "Ändern", BG2, function()
 		Ton.musikLaut(Ton.leiser(Ton.musikLaut()))
+		Aktion:FireServer("einstellung", "mu", math.floor(Ton.musikLaut() * 4 + 0.5))
 		zeichnen()
 	end)
 	eintrag(7, "Effekte: " .. Ton.prozent(Ton.effektLaut()), "Schüsse, Schritte, Knöpfe und Umgebung.", "Ändern", BG2, function()
 		Ton.effektLaut(Ton.leiser(Ton.effektLaut()))
+		Aktion:FireServer("einstellung", "ef", math.floor(Ton.effektLaut() * 4 + 0.5))
 		zeichnen()
 	end)
 	ueberschrift(8, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
@@ -17102,7 +17144,7 @@ function seiten.pass()
 	if not p or not p.pass then return end
 	local B = p.pass
 	local P0 = FD.PASS
-	ueberschrift(1, "Blech-Pass · Saison " .. B.s .. " · Stufe " .. B.stufe .. " von " .. P0.stufen)
+	ueberschrift(1, "Blech-Pass · Stufe " .. B.stufe .. " von " .. P0.stufen .. (if not B.tage then "" elseif B.tage <= 1 then " · letzter Tag der Saison" else " · Saison endet in " .. B.tage .. " Tagen"))
 	local z = zeile(2, 26)
 	local anteil = if B.stufe >= P0.stufen then 1 else (B.tok % P0.punkte) / P0.punkte
 	local balken: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(anteil, 1), ZIndex = 12 }, z)
@@ -17118,13 +17160,18 @@ function seiten.pass()
 	local nr = 3
 	if #bereit > 0 then
 		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
-	else
-		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
 	end
 	nr += 1
 	bilderSeiten.passSchiene(nr) -- alle nächsten Stufen als Bilder; Bereites holt man dort mit einem Klick ab
 	nr += 1
 	absatz(nr, "Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe.")
+	nr += 1
+	if #bereit > 0 then
+		-- Am Monatsende verfällt, was man nicht abgeholt hat
+		absatz(nr, "Hol deine Belohnungen vor dem Saisonende ab, danach beginnt der Pass von vorn.", if B.tage and B.tage <= 7 then GELB else nil)
+	else
+		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
+	end
 	nr += 1
 	ueberschrift(nr, "Schneller voran")
 	if not B.own then
@@ -19091,9 +19138,16 @@ function L.name(): string
 end
 
 -- Nächste Einstellung in der Reihe Auto → Hoch → Mittel → Niedrig → Auto
+local REIHE = { "auto", "hoch", "mittel", "niedrig" }
 function L.weiter()
-	local reihe = { "auto", "hoch", "mittel", "niedrig" }
-	L.wahl = reihe[(table.find(reihe, L.wahl) or 1) % #reihe + 1]
+	L.setze((L.nummer() + 1) % #REIHE)
+end
+-- Für das Speichern: 0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig
+function L.nummer(): number
+	return (table.find(REIHE, L.wahl) or 1) - 1
+end
+function L.setze(nr: number)
+	L.wahl = REIHE[nr + 1] or "auto"
 	if L.wahl == "auto" then
 		setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3) -- der Wächter stellt auf schwachen Geräten von selbst wieder herunter
 	else
@@ -19832,7 +19886,15 @@ end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	local vor = Gui.profil
 	-- Sprache: die gespeicherte Wahl; ohne Wahl bleibt die Sprache aus der Roblox-Einstellung
-	if type(p) == "table" and not vor and (p.sprache == "de" or p.sprache == "en") then Gui.sprache(p.sprache) end
+	-- Zum ersten Mal da – oder der echte Stand kam erst nach dem Ersatz-Stand an
+	local erst = type(p) == "table" and (not vor or (vor.ohneSpeicher == true and p.ohneSpeicher ~= true))
+	if erst and type(p.ein) == "table" then
+		-- gespeicherte Lautstärke und Grafik
+		Ton.musikLaut((tonumber(p.ein.mu) or 2) / 4)
+		Ton.effektLaut((tonumber(p.ein.ef) or 4) / 4)
+		if p.ein.gr ~= Leistung.nummer() then Leistung.setze(tonumber(p.ein.gr) or 0) end
+	end
+	if erst and (p.sprache == "de" or p.sprache == "en") then Gui.sprache(p.sprache) end
 	if type(p) == "table" and vor and (tonumber(p.gesamt) or 0) > (tonumber(vor.gesamt) or 0) then Waffe.ton("level", 1, 0.6) end
 	if type(p) == "table" and not vor and p.ohneSpeicher == true and not p.nachladen then
 		task.delay(2, function() Gui.meldung("Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert.", false) end)
@@ -21065,6 +21127,7 @@ type Rec = {
 	stauch: number, stauchV: number, stoss: number, zuckX: number, zuckZ: number, hp: number,
 	ziel: number, nick: number, zielBis: number, blinkAb: number, blinkt: boolean,
 	rest: number, neu: boolean, wegSeit: number?, zerfallen: boolean, pruefAb: number,
+	schlag: any, schlagSeit: number, hebt: number, bildAb: number,
 }
 local liste: { Rec } = {}
 local offen: { { figur: Model, bis: number } } = {}
@@ -21118,6 +21181,7 @@ local function anmelden(figur: Model): boolean
 		stauch = 0, stauchV = 0, stoss = 0, zuckX = 0, zuckZ = 0, hp = if hum then hum.Health else 0,
 		ziel = 0, nick = 0, zielBis = 0, blinkAb = os.clock() + 1 + math.random() * 4, blinkt = false,
 		rest = 0, neu = true, wegSeit = nil, zerfallen = false, pruefAb = 0,
+		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0,
 	})
 	return true
 end
@@ -21222,15 +21286,28 @@ local function zombieStellen(r: Rec, t: number, lx: number, lz: number, tempo: n
 	-- Auf dem kaputten (rechten) Bein sackt der Körper ein und kippt zur Seite
 	local sack = max(0, sph) * (1 - z.humpel) * 0.22 * geh
 	local rumpf = g.G_Rumpf
-	local nick = z.nick * (0.4 + 0.6 * geh) + sin(t * 1.3 + r.saat) * 0.03 + r.zuckX
+	-- Schlag: Der Server zählt „Schlag“ hoch, wenn er trifft. Die Arme fliegen kurz hoch und hauen herunter, der Körper geht mit.
+	local nr = r.figur:GetAttribute("Schlag")
+	if nr ~= r.schlag then r.schlag, r.schlagSeit = nr, t end
+	local her = t - r.schlagSeit
+	local hieb = 0
+	if her < 0.6 then
+		hieb = if her < 0.08 then her / 0.08 * 1.1 elseif her < 0.2 then 1.1 - (her - 0.08) / 0.12 * 1.9 else -0.8 * (1 - (her - 0.2) / 0.4)
+	end
+	-- Boss: hebt die Arme, solange der Warnkreis läuft
+	local vergangen = clamp(t - r.bildAb, 0, 0.2)
+	r.bildAb = t
+	r.hebt += ((if r.figur:GetAttribute("Holt") == true then 1 else 0) - r.hebt) * (1 - exp(-vergangen * 7))
+	if r.hebt > 0.01 then hieb = max(hieb, r.hebt * 1.5) end
+	local nick = z.nick * (0.4 + 0.6 * geh) + sin(t * 1.3 + r.saat) * 0.03 + r.zuckX + hieb * 0.22
 	local roll = -sph * z.roll * geh + sin(t * 0.8 + r.saat) * 0.035 + r.zuckZ + zit
 	if rumpf then rumpf.Transform = neuCF(zit * s, (cos(ph * 2) * 0.05 * geh - sack + r.stauch) * s, 0) * winkelCF(nick, sph * 0.12 * geh, roll) end
 	local kopf = g.G_Kopf
 	if kopf then kopf.Transform = winkelCF(-nick * 0.7 + sin(t * 0.9 + r.saat) * 0.07 + r.zuckX, sin(t * 0.5 + r.saat) * 0.2, z.kopf + sin(ph * 0.5 + r.saat) * z.kopf) end
 	local re, li = g.G_ArmR, g.G_ArmL
-	local greif = sin(t * 2.2 + r.saat) * 0.13
+	local greif = sin(t * 2.2 + r.saat) * 0.13 + hieb
 	if re then re.Transform = winkelCF(z.arm - nick * 0.6 + greif + sph * 0.16 * geh - r.zuckX, 0.08, 0) end
-	if li then li.Transform = winkelCF(z.arm + 0.12 - nick * 0.6 - greif - sph * 0.16 * geh - r.zuckX, -0.08, 0) end
+	if li then li.Transform = winkelCF(z.arm + 0.12 - nick * 0.6 - greif + hieb * 2 - sph * 0.16 * geh - r.zuckX, -0.08, 0) end
 	for i = 1, 2 do
 		local gelenk = if i == 1 then g.G_BeinR else g.G_BeinL
 		if gelenk then

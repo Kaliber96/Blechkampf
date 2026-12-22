@@ -149,11 +149,21 @@ end
 -- Leben, Munition, Punkteband, Abschuss-Liste, Schadensrichtung
 Hud.bauen(hud)
 
--- Wenig Leben (ein Viertel oder weniger): Das ganze Bild pulsiert leicht rot, bis man wieder mehr hat oder zerstört ist –
+-- Rot nur an den Bildrändern: Die Mitte bleibt frei, damit man weiter zielen kann. Die senkrechte Hälfte folgt der Durchsicht der waagerechten.
+local function nurRand(f: Frame)
+	local leer = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.24, 1), NumberSequenceKeypoint.new(0.76, 1), NumberSequenceKeypoint.new(1, 0) })
+	neu("UIGradient", { Transparency = leer }, f)
+	local quer: Frame = neu("Frame", { Name = "Quer", BackgroundColor3 = f.BackgroundColor3, BackgroundTransparency = f.BackgroundTransparency, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = f.ZIndex, Active = false }, f)
+	neu("UIGradient", { Transparency = leer, Rotation = 90 }, quer)
+	f:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function() quer.BackgroundTransparency = f.BackgroundTransparency end)
+end
+
+-- Wenig Leben (ein Viertel oder weniger): Die Bildränder pulsieren rot, bis man wieder mehr hat oder zerstört ist –
 -- der Balken unten links allein geht im Gefecht unter.
 local knappBild: Frame = neu("Frame", { Name = "WenigLeben", BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0,
-	Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
+	Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = false }, gui)
 G.knappBild = knappBild
+nurRand(knappBild)
 local knappPuls: Tween? = nil
 local function knapp(an: boolean)
 	if an == (knappPuls ~= nil) then return end
@@ -162,8 +172,8 @@ local function knapp(an: boolean)
 		knappPuls = nil
 		knappBild.BackgroundTransparency = 1
 	else
-		knappBild.BackgroundTransparency = 0.93
-		local puls = TweenService:Create(knappBild, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.84 })
+		knappBild.BackgroundTransparency = 0.8
+		local puls = TweenService:Create(knappBild, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { BackgroundTransparency = 0.5 })
 		knappPuls = puls
 		puls:Play()
 	end
@@ -440,11 +450,12 @@ local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Posi
 local wahlReihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 1, -54), ZIndex = 21 }, wahl)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, wahlReihe)
 
-local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
+local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = false }, gui) -- hinter den Anzeigen
+nurRand(rotBild)
 -- winkel: Grad im Uhrzeigersinn von „vorne“ (0 = von vorn, 90 = von rechts); nil = Richtung unbekannt
 G.woher = Hud.woher
 function G.schaden(winkel: number?)
-	rotBild.BackgroundTransparency = 0.72
+	rotBild.BackgroundTransparency = 0.45
 	TweenService:Create(rotBild, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
 	if winkel then
 		Hud.richtung(winkel)
@@ -604,6 +615,7 @@ function seiten.spielen()
 			absatz(2, table.concat(teile, "   ·   "), WEISS)
 			absatz(3, if e.zaehlt then string.format("Belohnung: +%s XP   ·   +%s Coins   ·   +%s Pass-Punkte%s%s", zahl(e.xp), zahl(e.coins), zahl(e.punkte or 0),
 					if (e.medaille or 0) > 0 then "   ·   Medaille: " .. FD.MEDAILLE.name[e.medaille] else "", if e.levelNach > e.levelVor then "   ·   Level " .. e.levelNach .. "!" else "")
+				elseif e.xp <= 0 then "Dieses Match war zu kurz oder ohne Beteiligung – dafür gibt es nichts."
 				else "Dieses Match war zu kurz oder ohne Beteiligung – es gibt XP (+" .. zahl(e.xp) .. "), aber keine Coins.", GELB)
 			local mehr = {}
 			if e.kiste then table.insert(mehr, "Kiste gewonnen: " .. FD.KISTEN[e.kiste].n) end
@@ -691,14 +703,17 @@ function seiten.fortschritt()
 	end
 	eintrag(5, "Grafik: " .. Leistung.name(), "Ruckelt es? Dann niedriger stellen. „Auto“ schaltet von selbst herunter, wenn zu wenige Bilder pro Sekunde kommen (zuletzt " .. math.floor(Leistung.bilder + 0.5) .. ").", "Ändern", BG2, function()
 		Leistung.weiter()
+		Aktion:FireServer("einstellung", "gr", Leistung.nummer())
 		zeichnen()
 	end)
 	eintrag(6, "Musik: " .. Ton.prozent(Ton.musikLaut()), "Musik in Lobby und Match. Jeder Tipp stellt sie leiser, nach „Aus“ geht es wieder oben los.", "Ändern", BG2, function()
 		Ton.musikLaut(Ton.leiser(Ton.musikLaut()))
+		Aktion:FireServer("einstellung", "mu", math.floor(Ton.musikLaut() * 4 + 0.5))
 		zeichnen()
 	end)
 	eintrag(7, "Effekte: " .. Ton.prozent(Ton.effektLaut()), "Schüsse, Schritte, Knöpfe und Umgebung.", "Ändern", BG2, function()
 		Ton.effektLaut(Ton.leiser(Ton.effektLaut()))
+		Aktion:FireServer("einstellung", "ef", math.floor(Ton.effektLaut() * 4 + 0.5))
 		zeichnen()
 	end)
 	ueberschrift(8, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
@@ -736,7 +751,7 @@ function seiten.pass()
 	if not p or not p.pass then return end
 	local B = p.pass
 	local P0 = FD.PASS
-	ueberschrift(1, "Blech-Pass · Saison " .. B.s .. " · Stufe " .. B.stufe .. " von " .. P0.stufen)
+	ueberschrift(1, "Blech-Pass · Stufe " .. B.stufe .. " von " .. P0.stufen .. (if not B.tage then "" elseif B.tage <= 1 then " · letzter Tag der Saison" else " · Saison endet in " .. B.tage .. " Tagen"))
 	local z = zeile(2, 26)
 	local anteil = if B.stufe >= P0.stufen then 1 else (B.tok % P0.punkte) / P0.punkte
 	local balken: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(anteil, 1), ZIndex = 12 }, z)
@@ -752,13 +767,18 @@ function seiten.pass()
 	local nr = 3
 	if #bereit > 0 then
 		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
-	else
-		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
 	end
 	nr += 1
 	bilderSeiten.passSchiene(nr) -- alle nächsten Stufen als Bilder; Bereites holt man dort mit einem Klick ab
 	nr += 1
 	absatz(nr, "Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe.")
+	nr += 1
+	if #bereit > 0 then
+		-- Am Monatsende verfällt, was man nicht abgeholt hat
+		absatz(nr, "Hol deine Belohnungen vor dem Saisonende ab, danach beginnt der Pass von vorn.", if B.tage and B.tage <= 7 then GELB else nil)
+	else
+		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
+	end
 	nr += 1
 	ueberschrift(nr, "Schneller voran")
 	if not B.own then

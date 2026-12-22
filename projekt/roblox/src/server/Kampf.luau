@@ -1213,6 +1213,7 @@ local function zombieDenken(k: any)
 				if z.lebt and not z.zombie and z.wurzel and (z.wurzel.Position - pos).Magnitude < 9 then K.schaden(z, 32 * z.werte.ruestung, k, false, pos) end
 			end
 		else
+			k.figur:SetAttribute("Schlag", jetzt) -- Regung.luau: Die Arme hauen herunter
 			K.schaden(ziel, (k.hieb or 16) * art.dmg * ziel.werte.ruestung, k, false, ziel.wurzel.Position, { nah = true })
 		end
 	end
@@ -1252,6 +1253,8 @@ local function bossDenken(k: any)
 		k.hum:Move(Vector3.zero)
 		if jetzt < s.bis then return end
 		b.schlag = nil
+		k.figur:SetAttribute("Holt", nil)
+		k.figur:SetAttribute("Schlag", jetzt)
 		if s.sprung then k.figur:PivotTo(CFrame.new(s.pos + Vector3.new(0, 2.3 * B.sc + 0.2, 0)) * k.wurzel.CFrame.Rotation) end
 		b.wegPos, b.wegZeit = k.wurzel.Position, jetzt
 		bossEinschlag(k, s.pos)
@@ -1275,6 +1278,7 @@ local function bossDenken(k: any)
 		end
 		if ort then
 			b.schlag = { bis = jetzt + B.stampfWarn, pos = ort, sprung = sprung }
+			k.figur:SetAttribute("Holt", true) -- Regung.luau: Er hebt die Arme, solange der Warnkreis läuft
 			b.stampfAb = jetzt + B.stampfPause
 			if sprung then b.sprungAb = jetzt + B.sprungPause end
 			Effekt:FireAllClients("warnkreis", { pos = ort, r = B.stampfRadius, sek = B.stampfWarn })

@@ -33,6 +33,7 @@ local function neu()
 		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
+		ein = { mu = 2, ef = 4, gr = 0 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig)
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0 },
 		bp = { s = "", own = false, tok = 0, cf = {}, cp = {} },
@@ -47,6 +48,7 @@ local function neu()
 	}
 end
 
+local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3 } -- größter erlaubter Wert
 local function flicken(p: any)
 	local n: any = neu()
 	if type(p) ~= "table" then return n end
@@ -58,7 +60,7 @@ local function flicken(p: any)
 		if type(p.st[k]) ~= "number" then p.st[k] = v end
 	end
 	-- verschachtelte Felder: fehlt etwas oder hat es die falsche Art, gilt der Startwert
-	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk" } do
+	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk", "ein" } do
 		for k, v in n[feld] do
 			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
 		end
@@ -81,6 +83,10 @@ local function flicken(p: any)
 	end
 	zahlen(p.st)
 	zahlen(p.ka)
+	for k, max in EINSTELLUNG do
+		local v = p.ein[k]
+		if v ~= v or v ~= math.floor(v) or v < 0 or v > max then p.ein[k] = n.ein[k] end
+	end
 	zahlen(p.wk)
 	p.es = if p.es == p.es and math.abs(p.es) ~= math.huge then math.floor(p.es) else -1
 	p.ka.nr = math.clamp(math.floor(p.ka.nr), 1, #F.KURZ)
@@ -568,10 +574,10 @@ function S.senden(sp: Player)
 		kurz = if q then { n = q.n, v = q.v, ist = ist, lohn = aufgabenLohn(q), geschafft = p.ka.n, max = F.KURZ_MAX } else nil,
 		nachladen = spaeter[sp] ~= nil,
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
-		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
+		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, ein = p.ein, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
-		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s }, aufgaben = liste, angebote = angebote,
+		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()) }, aufgaben = liste, angebote = angebote,
 	})
 end
 
@@ -794,6 +800,12 @@ end
 -- Sprache (R-0.8): nur gemerkt, damit sie beim nächsten Besuch wieder gilt. Übersetzt wird beim Spieler.
 function AKTION.sprache(_sp: any, p: any, s: any)
 	if s == "de" or s == "en" then p.sprache = s end
+end
+
+-- Lautstärke und Grafik: ebenfalls nur gemerkt, eingestellt wird beim Spieler
+function AKTION.einstellung(_sp: any, p: any, was: any, wert: any)
+	local max = if type(was) == "string" then EINSTELLUNG[was] else nil
+	if max and type(wert) == "number" and wert >= 0 and wert <= max then p.ein[was] = wert end
 end
 
 -- ---------- Kisten ----------

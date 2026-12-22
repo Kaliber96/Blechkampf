@@ -336,6 +336,37 @@ do
 	end
 	pruefe("Zombies: humpeln (rechtes Bein kürzerer Schritt), Arme nach vorn, Trefferzonen fest", ok, text)
 end
+-- Zombie schlägt: Arme hoch, dann herunter, danach wieder wie vorher; der Boss hält sie oben, solange der Warnkreis läuft
+do
+	local f, h, w = stelle({ name = "Z", farbe = C(110, 114, 80), zombie = true, art = 1 }, V(0, 2.3, 0))
+	h:Move(V(0, 0, 0))
+	local function lauf(sek: number): (number, number, number)
+		local hoch, tief, zone = -9, 9, 0
+		M.lauf(sek, function()
+			kamera(w, V(-9, 3, -9))
+			local lage = lagen(f)
+			local b = w.CFrame:Inverse()
+			local y = (b * lage[f.HandR]).p.Y
+			hoch, tief = math.max(hoch, y), math.min(tief, y)
+			zone = math.max(zone, ((b * lage[f.Head]).p - V(0, 1.5, 0)).Magnitude)
+		end)
+		return hoch, tief, zone
+	end
+	lauf(0.5)
+	local h0, t0 = lauf(2)
+	f:SetAttribute("Schlag", 1)
+	local h1, t1, z1 = lauf(0.6)
+	lauf(0.3)
+	local h2, t2 = lauf(1)
+	f:SetAttribute("Holt", true)
+	lauf(0.8)
+	local _, t3 = lauf(0.4)
+	f:SetAttribute("Holt", nil)
+	pruefe("Zombie-Schlag: Arme fliegen hoch und hauen herunter, danach wieder normal; Ausholen hält sie oben; Trefferzonen fest",
+		h1 > h0 + 0.3 and t1 < t0 - 0.3 and h2 < h0 + 0.15 and t2 > t0 - 0.15 and t3 > h0 + 0.5 and z1 < 1e-6,
+		string.format("Ruhe %.2f bis %.2f, Schlag %.2f bis %.2f, danach %.2f bis %.2f, Ausholen ab %.2f", t0, h0, t1, h1, t2, h2, t3))
+	f:Destroy()
+end
 -- Stückweise ankommende Figur, Figur verschwindet
 do
 	local f = Bau.roboter(WAHL)
