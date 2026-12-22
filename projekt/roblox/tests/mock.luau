@@ -30,7 +30,7 @@ V.__mul = function(a, b)
 end
 V.__div = function(a, b) return vec(a.X / b, a.Y / b, a.Z / b) end
 V.__eq = function(a, b) return a.X == b.X and a.Y == b.Y and a.Z == b.Z end
-function V.Lerp(a, b, t) return a + (b - a) * t end
+function V.Lerp(a, b, t) return vec(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t) end
 function V.Dot(a, b) return a.X * b.X + a.Y * b.Y + a.Z * b.Z end
 function V.Cross(a, b) return vec(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X) end
 M.Vector3 = { new = vec, zero = vec(0, 0, 0), one = vec(1, 1, 1), xAxis = vec(1, 0, 0), yAxis = vec(0, 1, 0), zAxis = vec(0, 0, 1) }
@@ -49,16 +49,30 @@ C.__index = function(c, k)
 	if k == "X" then return c.p.X elseif k == "Y" then return c.p.Y elseif k == "Z" then return c.p.Z end
 	return C[k]
 end
-local function dreh(c, v) return c.r * v.X + c.u * v.Y + c.b * v.Z end
+-- Ausgeschrieben statt mit Vektor-Zwischenschritten: Hier verbringen die Prüfungen die meiste Zeit
 C.__mul = function(a, b)
-	if b._t == "Vector3" then return a.p + dreh(a, b) end
-	return cf(a.p + dreh(a, b.p), dreh(a, b.r), dreh(a, b.u), dreh(a, b.b))
+	local r, u, z, p = a.r, a.u, a.b, a.p
+	local rx, ry, rz, ux, uy, uz, zx, zy, zz = r.X, r.Y, r.Z, u.X, u.Y, u.Z, z.X, z.Y, z.Z
+	local v = if b._t == "Vector3" then b else b.p
+	local x, y, w = v.X, v.Y, v.Z
+	local ort = vec(p.X + (rx * x + ux * y + zx * w), p.Y + (ry * x + uy * y + zy * w), p.Z + (rz * x + uz * y + zz * w))
+	if rawequal(v, b) then return ort end
+	v = b.r
+	x, y, w = v.X, v.Y, v.Z
+	local nr = vec(rx * x + ux * y + zx * w, ry * x + uy * y + zy * w, rz * x + uz * y + zz * w)
+	v = b.u
+	x, y, w = v.X, v.Y, v.Z
+	local nu = vec(rx * x + ux * y + zx * w, ry * x + uy * y + zy * w, rz * x + uz * y + zz * w)
+	v = b.b
+	x, y, w = v.X, v.Y, v.Z
+	return cf(ort, nr, nu, vec(rx * x + ux * y + zx * w, ry * x + uy * y + zy * w, rz * x + uz * y + zz * w))
 end
 C.__add = function(a, v) return cf(a.p + v, a.r, a.u, a.b) end
 function C.Lerp(a, b, t) return cf(a.p:Lerp(b.p, t), b.r, b.u, b.b) end
 function C.Inverse(a)
 	local r, u, b = vec(a.r.X, a.u.X, a.b.X), vec(a.r.Y, a.u.Y, a.b.Y), vec(a.r.Z, a.u.Z, a.b.Z)
-	return cf(-(r * a.p.X + u * a.p.Y + b * a.p.Z), r, u, b)
+	local x, y, z = a.p.X, a.p.Y, a.p.Z
+	return cf(vec(-(r.X * x + u.X * y + b.X * z), -(r.Y * x + u.Y * y + b.Y * z), -(r.Z * x + u.Z * y + b.Z * z)), r, u, b)
 end
 function C.PointToObjectSpace(a, v)
 	local d = v - a.p
@@ -87,12 +101,14 @@ M.CFrame = {
 		return cf(von, r, r:Cross(f), -f)
 	end,
 	Angles = function(rx, ry, rz)
-		local function achse(c, s, i)
-			if i == 1 then return cf(vec(), vec(1, 0, 0), vec(0, c, s), vec(0, -s, c)) end
-			if i == 2 then return cf(vec(), vec(c, 0, -s), vec(0, 1, 0), vec(s, 0, c)) end
-			return cf(vec(), vec(c, s, 0), vec(-s, c, 0), vec(0, 0, 1))
-		end
-		return achse(math.cos(rx), math.sin(rx), 1) * achse(math.cos(ry), math.sin(ry), 2) * achse(math.cos(rz), math.sin(rz), 3)
+		-- Rx * Ry * Rz, ausmultipliziert
+		local cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
+		return cf(
+			vec(0, 0, 0),
+			vec(cy * cz, cx * sz + sx * sy * cz, sx * sz - cx * sy * cz),
+			vec(-cy * sz, cx * cz - sx * sy * sz, sx * cz + cx * sy * sz),
+			vec(sy, -sx * cy, cx * cy)
+		)
 	end,
 }
 
@@ -229,7 +245,8 @@ end
 M.inst = inst
 I.__index = function(s, k)
 	if k == "IsLoaded" and s._c ~= "Sound" then return function() return true end end -- game:IsLoaded(); bei einem Ton ist es eine Eigenschaft (unten)
-	if METH[k] then return METH[k] end
+	local me = METH[k]
+	if me then return me end
 	if k == "Parent" then return rawget(s, "_par") end
 	if k == "ClassName" then return s._c end
 	if SIGNALE[k] then
@@ -699,6 +716,16 @@ end
 -- Zeit vergehen lassen: Aufgaben wecken, Figuren bewegen, Bild-Schritte des Spielers aufrufen
 function M.lauf(sek: number, jeBild: (() -> ())?)
 	local ende = jetzt + sek
+	-- Zerstörte Figuren nicht länger mitschleppen (über einen ganzen Lauf sind es Hunderte)
+	local n = 0
+	for i, h in M.alleHumanoide do
+		if not rawget(h, "_weg") then
+			n += 1
+			if n ~= i then M.alleHumanoide[n] = h end
+		end
+	end
+	for i = #M.alleHumanoide, n + 1, -1 do M.alleHumanoide[i] = nil end
+	local LUFT, BODEN = M.Enum.Material.Air, M.Enum.Material.Plastic
 	while jetzt < ende do
 		jetzt += 0.03
 		if M.ichSicht then M.ichSicht() end -- Roblox dreht die Figur in der Ich-Sicht mit der Kamera
@@ -711,8 +738,8 @@ function M.lauf(sek: number, jeBild: (() -> ())?)
 				h._p._luftBis = jetzt + 0.9
 			end
 			local luft = (h._p._luftBis or 0) > jetzt
-			h._p.FloorMaterial = if luft then M.Enum.Material.Air else M.Enum.Material.Plastic
-			if w and l and vec(l.X, 0, l.Z).Magnitude > 0 and h._p.Health > 0 then
+			h._p.FloorMaterial = if luft then LUFT else BODEN
+			if w and l and (l.X ~= 0 or l.Z ~= 0) and h._p.Health > 0 then
 				local d = vec(l.X, 0, l.Z).Unit * (h._p.WalkSpeed * 0.03)
 				local alt = w._p.CFrame.p
 				local neu = M.schritt(alt, d.X, d.Z, luft)
