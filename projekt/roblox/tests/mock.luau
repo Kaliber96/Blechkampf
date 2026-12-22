@@ -184,9 +184,9 @@ local function signal()
 	end
 	return s
 end
-local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
+local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true, InputChanged = true,
 	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
-local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
+local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject", ViewportFrame = "GuiObject" }
 
 -- ---------- Instanzen ----------
 local I = {}

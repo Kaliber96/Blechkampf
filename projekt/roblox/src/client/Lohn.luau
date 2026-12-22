@@ -1,0 +1,537 @@
+--!strict
+-- Fortschritt spürbar machen: Sofort-Punkte neben dem Fadenkreuz, XP-Balken unten, Aufgaben-Einblendung, „Als Nächstes“ in der Lobby
+-- und die Belohnung am Matchende (Abrechnung, Medaille, Level-Aufstieg, Coins, Pass, das nächste Ziel).
+-- Alles hier ist nur Anzeige: Die laufenden XP sind eine Vorschau aus F.belohnung (dieselbe Regel wie beim Server). Gutgeschrieben wird
+-- einmal, am Matchende, vom Server – sobald dessen Stand kommt, ist die Vorschau weg.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local R = require(RS.Shared.Regeln)
+local F = require(RS.Shared.Fortschritt)
+local Z = require(RS.Shared.Ziele)
+local W = require(script.Parent.Werk)
+local Buehne = require(script.Parent.Buehne)
+local FD: any = F.D
+local neu, rund, text = W.neu, W.rund, W.text
+local ich = Players.LocalPlayer
+
+local L = {}
+L.tempo = 1 -- nur für Tests: kleiner = schneller
+L.live = nil :: any -- laufendes Match { modus, k, hs, d, bs, r, seit, serie }
+L.punkte = {} :: { any } -- die Zeilen neben dem Fadenkreuz (fester Vorrat)
+L.verlauf = {} :: { any } -- je Match: Vorschau und Gutschrift (für die Prüfungen)
+L.letzte = {} :: { string } -- zuletzt gezeigte Sofort-Punkte (für die Prüfungen)
+
+function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string, Color3?, () -> ()) -> TextButton)
+	-- ---------- XP-Balken unten ----------
+	local leiste = neu("Frame", { Name = "XPLeiste", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(0.24, 0, 0, 34), Visible = false }, hud)
+	neu("UISizeConstraint", { MaxSize = Vector2.new(440, 34) }, leiste)
+	local function abzeichen(x: number, farbe: Color3): any
+		local a = text(leiste, "", UDim2.new(x, if x == 0 then 0 else -24, 1, -22), UDim2.fromOffset(24, 20), 13, W.BG, 6)
+		a.BackgroundTransparency = 0
+		a.BackgroundColor3 = farbe
+		a:SetAttribute("Fest", true)
+		rund(a, 6)
+		return a
+	end
+	local lvLinks, lvRechts = abzeichen(0, W.GELB), abzeichen(1, W.GRAU)
+	local kasten, fest = W.balken(leiste, UDim2.new(0, 28, 1, -16), UDim2.new(1, -56, 0, 8), 0, W.GELB, 4)
+	-- heller Teil = in diesem Match gesammelt, noch nicht gutgeschrieben
+	local vorschau = neu("Frame", { Name = "Vorschau", BackgroundColor3 = Color3.fromRGB(255, 240, 190), BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 4 }, kasten)
+	W.kreis(vorschau)
+	local xpText = text(leiste, "", UDim2.new(0, 28, 0, 0), UDim2.new(1, -56, 0, 15), 13, W.WEISS, 5)
+	xpText.TextStrokeTransparency = 0.5
+	L.leiste, L.xpText, L.vorschau, L.lvLinks = leiste, xpText, vorschau, lvLinks
+
+	-- ---------- Sofort-Punkte neben dem Fadenkreuz: fünf feste Zeilen, die neueste unten ----------
+	local ZEILEN = 5
+	local naechste = 0
+	for i = 1, ZEILEN do
+		local l = neu("TextLabel", { Name = "Punkte", BackgroundTransparency = 1, Text = "", TextSize = 17, Font = W.FETT, TextColor3 = W.GELB, TextTransparency = 1, TextStrokeTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
+			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 46, 0.5, -34), Size = UDim2.fromOffset(240, 20), ZIndex = 3 }, hud)
+		L.punkte[i] = { l = l, bis = 0, seit = 0 }
+	end
+	local function punkte(xp: number, was: string, farbe: Color3)
+		if xp <= 0 then return end
+		local jetzt = os.clock()
+		naechste = naechste % ZEILEN + 1
+		local z = L.punkte[naechste]
+		z.seit, z.bis = jetzt, jetzt + 1.7
+		z.l.Text = "+" .. xp .. " XP " .. was
+		z.l.TextColor3 = farbe
+		z.l.TextTransparency, z.l.TextStrokeTransparency = 0, 0.4
+		z.l.TextSize = 23
+		W.tween(z.l, 0.16, { TextSize = 17 })
+		table.insert(L.letzte, z.l.Text)
+		if #L.letzte > 12 then table.remove(L.letzte, 1) end
+		-- alle sichtbaren Zeilen neu stapeln: die jüngste unten, ältere rücken hoch
+		for n = 0, ZEILEN - 1 do
+			local e = L.punkte[(naechste - 1 - n) % ZEILEN + 1]
+			if n == 0 then e.l.Position = UDim2.new(0.5, 46, 0.5, -34) else W.tween(e.l, 0.14, { Position = UDim2.new(0.5, 46, 0.5, -34 - n * 20) }) end
+		end
+		local meine = z.seit
+		task.delay(1.7, function()
+			if z.seit == meine and z.bis <= os.clock() + 0.05 then W.tween(z.l, 0.35, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
+		end)
+	end
+
+	-- ---------- Einblendung links: Aufgaben und Level im laufenden Match ----------
+	local tafel = neu("Frame", { Name = "AufgabenTafel", BackgroundColor3 = W.BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.new(0, -260, 0, 112), Size = UDim2.fromOffset(236, 46), Visible = false, ZIndex = 5 }, hud)
+	rund(tafel, 8)
+	local tafelRand = W.strich(tafel, W.BLAU, 1.5, 0.3)
+	local tKopf = text(tafel, "", UDim2.fromOffset(8, 3), UDim2.new(1, -16, 0, 15), 13, W.BLAU, 6, true)
+	local tText = text(tafel, "", UDim2.fromOffset(8, 18), UDim2.new(1, -16, 0, 16), 13, W.WEISS, 6, true)
+	local _, tFuell = W.balken(tafel, UDim2.new(0, 8, 1, -10), UDim2.new(1, -16, 0, 6), 0, W.BLAU, 6)
+	L.tafel, L.tafelKopf = tafel, tKopf
+	local wartend: { { any } } = {}
+	local laeuft = false
+	local function einblenden(kopf: string, was: string, anteil: number, farbe: Color3, klang: string?)
+		if #wartend >= 3 then table.remove(wartend, 1) end
+		table.insert(wartend, { kopf, was, anteil, farbe, klang })
+		if laeuft then return end
+		laeuft = true
+		task.spawn(function()
+			while #wartend > 0 do
+				local x = table.remove(wartend, 1) :: { any }
+				tKopf.Text, tText.Text = x[1], x[2]
+				tKopf.TextColor3, tafelRand.Color, tFuell.BackgroundColor3 = x[4], x[4], x[4]
+				tFuell.Size = UDim2.fromScale(math.clamp(x[3], 0, 1), 1)
+				tafel.Visible = true
+				W.tween(tafel, 0.25, { Position = UDim2.new(0, 16, 0, 112) })
+				if x[5] then W.klang(x[5]) end
+				task.wait(2.6)
+				W.tween(tafel, 0.25, { Position = UDim2.new(0, -260, 0, 112) })
+				task.wait(0.3)
+			end
+			tafel.Visible = false
+			laeuft = false
+		end)
+	end
+
+	-- ---------- „Als Nächstes“ in der Lobby (links, solange das Menü zu ist) ----------
+	local ziel = neu("Frame", { Name = "LobbyZiel", BackgroundColor3 = W.BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.new(0, 16, 0, 112), Size = UDim2.fromOffset(236, 92), Visible = false, ZIndex = 5 }, hud)
+	rund(ziel, 10)
+	W.strich(ziel, W.GELB, 1.5, 0.4)
+	local zKopf = text(ziel, "", UDim2.fromOffset(10, 5), UDim2.new(1, -20, 0, 17), 14, W.GELB, 6, true)
+	local zText = text(ziel, "", UDim2.fromOffset(10, 23), UDim2.new(1, -20, 0, 14), 12, W.WEISS, 6, true)
+	local _, zFuell = W.balken(ziel, UDim2.fromOffset(10, 40), UDim2.new(1, -20, 0, 7), 0, W.GELB, 6)
+	local zAufgabe = text(ziel, "", UDim2.fromOffset(10, 51), UDim2.new(1, -20, 0, 16), 12, W.BLAU, 6, true)
+	local zBereit = text(ziel, "", UDim2.fromOffset(10, 69), UDim2.new(1, -20, 0, 17), 13, W.GRUEN, 6, true)
+	L.ziel, L.zielKopf = ziel, zKopf
+	local function zielNeu()
+		local p, s = G.profil, G.stand
+		ziel.Visible = p ~= nil and s ~= nil and s.phase == "pause"
+		if not ziel.Visible then return end
+		local z = Z.freischaltung(p)
+		zKopf.Text = if z then "Als Nächstes: " .. z.titel else "Alles freigeschaltet!"
+		zText.Text = if z then z.text else ""
+		zFuell.Size = UDim2.fromScale(if z then z.anteil else 1, 1)
+		local a = Z.aufgabe(p)
+		zAufgabe.Text = if a then a.titel .. "  " .. F.punkte(a.anteil * 100) .. " %" else "Alle Aufgaben erledigt!"
+		local da = Z.bereit(p).alle
+		zBereit.Text = if da > 0 then "Belohnungen liegen bereit: " .. da else ""
+	end
+
+	-- ---------- Vorschau der XP im laufenden Match ----------
+	local function stand(l: any): any
+		return { modus = l.modus, k = l.k, hs = l.hs, d = l.d, bs = l.bs, r = l.r, t = os.clock() - l.seit, online = #Players:GetPlayers() >= 2 }
+	end
+	function L.vorschauXp(): number
+		return if L.live then F.belohnung(stand(L.live)).xp else 0
+	end
+	local gezeigt = ""
+	local liveLevel = 0
+	local function balkenNeu()
+		local p = G.profil
+		local da = p ~= nil and type(p.xp) == "number"
+		leiste.Visible = da and G.stand ~= nil and G.stand.phase ~= "pause" -- in der Lobby steht unten schon anderes; dort zeigt die Ziel-Karte die XP
+		if not da then return end
+		local plus = L.vorschauXp()
+		local lv, cur, need = R.level(math.min(R.xpMax(), p.xp + plus))
+		local key = lv .. "|" .. cur .. "|" .. plus
+		if key == gezeigt then return end
+		gezeigt = key
+		local auf = lv > p.level
+		lvLinks.Text, lvRechts.Text = tostring(lv), if need > 0 then tostring(lv + 1) else "★"
+		fest.Size = UDim2.fromScale(if auf then 0 elseif p.need > 0 then math.clamp(p.cur / p.need, 0, 1) else 1, 1)
+		W.tween(vorschau, 0.3, { Size = UDim2.fromScale(if need > 0 then cur / need else 1, 1) })
+		xpText.Text = if L.live then "+" .. F.punkte(plus) .. " XP in diesem Match" elseif need > 0 then F.punkte(cur) .. " / " .. F.punkte(need) .. " XP" else "Höchstes Level"
+		if L.live and auf and lv > liveLevel then
+			liveLevel = lv
+			einblenden("LEVEL " .. lv .. " geschafft!", "Gutgeschrieben am Matchende", 1, W.GELB, "aufgabe")
+		end
+	end
+
+	-- Aufgaben, die man mitten im Match vorantreibt (Abschüsse, Schaden, Zombies, Klassik-Runden)
+	local gemeldet: { [string]: number } = {}
+	local function aufgabenPruefen()
+		local l, p = L.live, G.profil
+		if not l or not p then return end
+		for _, a in Z.alleAufgaben(p) do
+			local z = Z.aufgabeZaehler(a.n, a.woche)
+			local plus = if z == "kills" then l.k elseif z == "dmg" then l.d elseif z == "zmK" and l.modus == "zm" then l.k elseif z == "rw" and l.modus == "kl" then l.r else 0
+			if not a.fertig and plus > 0 then
+				local ist = math.min(a.v, a.ist + plus)
+				-- kurze Aufgaben melden jeden Schritt, lange nur jedes Viertel
+				local schritte = if a.v <= 10 then a.v else 4
+				local stufe = math.floor(ist / a.v * schritte + 1e-6)
+				local vor = gemeldet[a.n] or math.floor(a.ist / a.v * schritte + 1e-6)
+				if stufe > vor then
+					gemeldet[a.n] = stufe
+					einblenden((if a.woche then "Wochenaufgabe " else "Tagesaufgabe ") .. F.punkte(math.floor(ist)) .. "/" .. F.punkte(a.v), if ist >= a.v then "Geschafft! " .. tostring(a.lohn) .. " am Matchende" else a.n, ist / a.v, if ist >= a.v then W.GRUEN else W.BLAU, if ist >= a.v then "aufgabe" else nil)
+				end
+			end
+		end
+	end
+
+	-- Ein Abschuss ist gemeldet worden (Einhängepunkt in Gui.abschuss)
+	function L.kill(e: any)
+		local l = L.live
+		if not l or not ich then return end
+		if e.opferId == ich.UserId then l.serie = 0 end
+		if e.taeterId ~= ich.UserId or e.opferId == ich.UserId then return end
+		local w = Z.sofort(l.modus, l.r)
+		l.k += 1
+		punkte(w.k, if e.zombie then "Zombie" else "Abschuss", W.WEISS)
+		if e.kopf then
+			l.hs += 1
+			punkte(w.hs, "Kopfschuss", W.GELB)
+		end
+		local serie = tonumber(e.serie) or 0
+		if serie > l.bs then
+			punkte(Z.serie(l.modus, l.bs, serie), "Serie ×" .. serie, Color3.fromRGB(255, 150, 80))
+			l.bs = serie
+		end
+		balkenNeu()
+		aufgabenPruefen()
+	end
+	function L.treffer(schaden: number)
+		-- Im Raketenkrieg meldet derselbe Treffer auch Schaden an Mauern und am Kern; der zählt anders – darum dort erst am Matchende
+		if L.live and L.live.modus ~= "rk" and schaden == schaden then L.live.d += math.max(0, schaden) end -- der Balken zieht beim nächsten Stand nach (jede Sekunde)
+	end
+
+	-- Profil vom Server: Sind XP dazugekommen, ist das Match abgerechnet – die Vorschau zählt ab jetzt nicht mehr dazu
+	local vorAbrechnung: any = nil
+	function L.profil(alt: any, p: any)
+		if type(p) ~= "table" then return end
+		if type(alt) == "table" and L.live and (p.xp ~= alt.xp or (p.st and alt.st and (p.st.kills or 0) ~= (alt.st.kills or 0))) then
+			vorAbrechnung = alt
+			table.insert(L.verlauf, { modus = L.live.modus, k = L.live.k, vorschau = L.vorschauXp() })
+			if #L.verlauf > 20 then table.remove(L.verlauf, 1) end
+			L.live = nil
+		end
+		gezeigt = ""
+		balkenNeu()
+		zielNeu()
+	end
+
+	-- ---------- Belohnung am Matchende ----------
+	local buehneNr = 0
+	local skip = false
+	local schau = neu("Frame", { Name = "Belohnung", BackgroundColor3 = Color3.fromRGB(8, 11, 22), BackgroundTransparency = 0.04, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 30 }, gui)
+	L.schau = schau
+	function L.zu()
+		buehneNr += 1
+		schau.Visible = false
+		W.chat("belohnung", false)
+		for _, c in schau:GetChildren() do c:Destroy() end
+	end
+	L.fertig = false
+	local function warte(sek: number, nr: number): boolean
+		local bis = os.clock() + sek * L.tempo
+		while os.clock() < bis and not skip do
+			task.wait(math.clamp(sek * L.tempo, 0.01, 0.03))
+			if nr ~= buehneNr then return false end
+		end
+		return nr == buehneNr
+	end
+	-- zählt eine Zahl hoch; jeder Schritt ruft setzen(Wert)
+	local function zaehle(von: number, bis: number, sek: number, nr: number, setzen: (number) -> ()): boolean
+		local start = os.clock()
+		local dauer = math.max(0.01, sek * L.tempo)
+		local tick = 0
+		while not skip do
+			local f = math.clamp((os.clock() - start) / dauer, 0, 1)
+			setzen(von + (bis - von) * (1 - (1 - f) * (1 - f)))
+			if f >= 1 then break end
+			tick += 1
+			if tick % 5 == 0 then W.tick(1.2 + f * 0.8) end
+			task.wait()
+			if nr ~= buehneNr then return false end
+		end
+		setzen(bis)
+		return nr == buehneNr
+	end
+
+	-- Level-Aufstieg: Strahlen, Konfetti, große Zahl, das Neue mit Bild
+	local function aufstieg(nr: number, e: any, p: any): boolean
+		local feld = neu("Frame", { Name = "Aufstieg", BackgroundColor3 = Color3.fromRGB(10, 14, 30), BackgroundTransparency = 0.08, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 34 }, schau)
+		W.strahlen(feld, UDim2.fromScale(0.5, 0.38), W.GELB, 1500, 34, 0.8)
+		W.klang("levelauf")
+		W.konfetti(feld, 0.5, 0.4, 70, { W.GELB, W.BLAU, W.GRUEN, Color3.fromRGB(255, 110, 150) }, 37)
+		local gross = text(feld, "LEVEL " .. e.levelNach .. "!", UDim2.fromScale(0.1, 0.2), UDim2.fromScale(0.8, 0.24), 84, W.GELB, 36)
+		gross.Font = W.TITEL
+		gross.TextStrokeTransparency = 0.5
+		W.plopp(gross, 0.45, 0.1)
+		local vor = (tonumber(p.pr) or 0) * 100
+		local neues = if vor > 0 then {} else Z.neuAb(e.levelVor, e.levelNach)
+		text(feld, if #neues > 0 then "Neu im Arsenal:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
+		local n = math.min(4, #neues)
+		if n > 0 then
+			local reihe = neu("Frame", { Name = "Neues", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.57), Size = UDim2.fromScale(0.9, 0.3), ZIndex = 36 }, feld)
+			neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+			for i = 1, n do
+				local x = neues[i]
+				local k = neu("Frame", { BackgroundColor3 = W.BG2, BorderSizePixel = 0, Size = UDim2.new(0, 158, 1, 0), LayoutOrder = i, ZIndex = 36 }, reihe)
+				rund(k, 10)
+				W.strich(k, W.GELB, 2)
+				local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.05, 0.04), Size = UDim2.fromScale(0.9, 0.62), ZIndex = 36 }, k)
+				if x.art == "w" then
+					Buehne.bild(bild, "w", x.i)
+				else
+					text(bild, if x.art == "aufsatz" then "🎯" else "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, W.BLAU, 37):SetAttribute("Fest", true)
+				end
+				text(k, x.n, UDim2.fromScale(0.04, 0.68), UDim2.fromScale(0.92, 0.26), 17, W.WEISS, 37)
+				W.plopp(k, 0.3 + i * 0.08)
+			end
+		end
+		if not warte(if n > 0 then 2.6 else 1.8, nr) then return false end
+		feld:Destroy()
+		return true
+	end
+
+	function L.zeigen(e: any)
+		L.zu()
+		local p = G.profil
+		if type(p) ~= "table" or type(e) ~= "table" or type(e.teile) ~= "table" then return end
+		local nr = buehneNr
+		skip = false
+		L.fertig = false
+		schau.Visible = true
+		W.chat("belohnung", true)
+		local tipp: TextButton = neu("TextButton", { Name = "BelohnungTipp", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), AutoButtonColor = false, Modal = true, ZIndex = 30 }, schau)
+		tipp.Activated:Connect(function() skip = true end)
+		-- Karte: unter der Roblox-Leiste, links Medaille und Summen, rechts die Posten, unten Balken, Ziel und Knöpfe
+		local karte = neu("Frame", { Name = "Karte", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 26), Size = UDim2.new(0.94, 0, 1, -72), ZIndex = 31 }, schau)
+		neu("UISizeConstraint", { MaxSize = Vector2.new(780, 540) }, karte)
+		local kopf = text(karte, if e.sieg then "SIEG!" else "Match geschafft!", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12), 40, if e.sieg then W.GELB else W.WEISS, 32)
+		kopf.Font = W.TITEL
+		W.plopp(kopf, 0.3)
+		local links = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.13), Size = UDim2.fromScale(0.34, 0.5), ZIndex = 31 }, karte)
+		local rechts = neu("Frame", { BackgroundColor3 = W.BG2, BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.fromScale(0.36, 0.13), Size = UDim2.fromScale(0.64, 0.5), ZIndex = 31 }, karte)
+		rund(rechts, 10)
+		local medaille = neu("Frame", { Name = "Medaille", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.62, 0.58), ZIndex = 32 }, links)
+		neu("UIAspectRatioConstraint", { AspectRatio = 1 }, medaille)
+		local xpZahl = text(links, "+0 XP", UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.21), 34, W.GELB, 32)
+		local coinZahl = text(links, "● 0 Coins", UDim2.fromScale(0, 0.81), UDim2.fromScale(1, 0.17), 24, Color3.fromRGB(255, 220, 130), 32)
+		-- XP-Balken mit beiden Leveln
+		local startXp = if p.xp >= R.xpMax() then (if vorAbrechnung then vorAbrechnung.xp else p.xp) else math.max(0, p.xp - e.xp)
+		vorAbrechnung = nil
+		local l1 = text(karte, "", UDim2.fromScale(0, 0.655), UDim2.fromScale(0.13, 0.075), 18, W.GELB, 32)
+		local l2 = text(karte, "", UDim2.fromScale(0.87, 0.655), UDim2.fromScale(0.13, 0.075), 18, W.GRAU, 32)
+		local bk, bf = W.balken(karte, UDim2.fromScale(0.14, 0.66), UDim2.fromScale(0.72, 0.06), 0, W.GELB, 32)
+		local bText = text(bk, "", UDim2.fromScale(0, 0.05), UDim2.fromScale(1, 0.9), 15, W.WEISS, 34)
+		bText.TextStrokeTransparency = 0.3
+		local function xpZeigen(x: number)
+			local lv, cur, need = R.level(math.min(R.xpMax(), x))
+			l1.Text, l2.Text = "Level " .. lv, if need > 0 then "Level " .. (lv + 1) else "★"
+			bf.Size = UDim2.fromScale(if need > 0 then cur / need else 1, 1)
+			bText.Text = if need > 0 then F.punkte(math.floor(cur)) .. " / " .. F.punkte(need) .. " XP" else "Höchstes Level"
+		end
+		xpZeigen(startXp)
+
+		task.spawn(function()
+			if not warte(0.35, nr) then return end
+			-- 1) Posten nacheinander, die Summe zählt mit
+			local posten: { { any } } = {}
+			local roh = 0
+			for _, t in e.teile do
+				if (tonumber(t[2]) or 0) ~= 0 then
+					table.insert(posten, t)
+					roh += t[2]
+				end
+			end
+			if e.xp > roh then table.insert(posten, { "Bonus: mit echten Mitspielern", e.xp - roh }) end
+			local hoehe = 1 / math.max(7, #posten)
+			local summe = 0
+			for i, t in posten do
+				local z = neu("Frame", { Name = "Posten", BackgroundTransparency = 1, Position = UDim2.fromScale(0.06, (i - 1) * hoehe), Size = UDim2.fromScale(0.94, hoehe), ZIndex = 32 }, rechts)
+				text(z, tostring(t[1]), UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.68, 0.84), 17, W.WEISS, 32, true)
+				local v = text(z, "+" .. F.punkte(t[2]), UDim2.fromScale(0.72, 0.08), UDim2.fromScale(0.24, 0.84), 17, W.GELB, 32)
+				v.TextXAlignment = Enum.TextXAlignment.Right
+				W.tween(z, 0.18, { Position = UDim2.fromScale(0, (i - 1) * hoehe) })
+				local vor = summe
+				summe += t[2]
+				if not zaehle(vor, summe, 0.2, nr, function(x: number) xpZahl.Text = "+" .. F.punkte(math.floor(x + 0.5)) .. " XP" end) then return end
+				if not warte(0.06, nr) then return end
+			end
+			xpZahl.Text = "+" .. F.punkte(e.xp) .. " XP"
+			-- 2) Medaille prägt sich ein: groß heranfliegen, aufschlagen
+			local m = tonumber(e.medaille) or 0
+			if m > 0 then
+				local farbe = W.MEDAILLE[m] or W.GELB
+				local scheibe = neu("Frame", { Name = "Scheibe", BackgroundColor3 = farbe, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 33 }, medaille)
+				W.kreis(scheibe)
+				W.strich(scheibe, farbe:Lerp(Color3.new(1, 1, 1), 0.5), 4)
+				neu("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165)), Rotation = 55 }, scheibe)
+				text(scheibe, "★", UDim2.fromScale(0.15, 0.12), UDim2.fromScale(0.7, 0.72), 90, farbe:Lerp(Color3.new(0, 0, 0), 0.35), 34):SetAttribute("Fest", true)
+				text(medaille, FD.MEDAILLE.name[m], UDim2.fromScale(0, 0.84), UDim2.fromScale(1, 0.18), 20, farbe, 34)
+				local s = neu("UIScale", { Scale = 3 }, scheibe)
+				W.tween(s, 0.28, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				if not warte(0.28, nr) then return end
+				W.klang("medaille")
+				if m >= 3 then W.konfetti(schau, 0.2, 0.35, if m == 4 then 36 else 20, { farbe, W.WEISS }, 35) end
+				if not warte(0.35, nr) then return end
+			end
+			-- 3) XP-Balken füllt sich (über Level hinweg)
+			if not zaehle(startXp, math.min(R.xpMax(), startXp + e.xp), 1.1, nr, xpZeigen) then return end
+			-- 4) Level-Aufstieg
+			if e.levelNach > e.levelVor then
+				skip = false -- den Höhepunkt überspringt erst ein eigener Tipp
+				if not aufstieg(nr, e, p) then return end
+			end
+			-- 5) Coins fliegen
+			if (tonumber(e.coins) or 0) > 0 then
+				if not skip then
+					for i = 1, 8 do
+						local c = text(schau, "●", UDim2.fromScale(0.5 + (math.random() - 0.5) * 0.2, 0.5), UDim2.fromOffset(22, 22), 20, W.GELB, 35)
+						c:SetAttribute("Fest", true)
+						task.delay(i * 0.05, function()
+							if c.Parent then W.tween(c, 0.4, { Position = UDim2.fromScale(0.17, 0.52), TextTransparency = 0.3 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
+						end)
+						task.delay(0.42 + i * 0.05, function()
+							if c.Parent then c:Destroy() end
+						end)
+					end
+					W.klang("kauf")
+				end
+				if not zaehle(0, e.coins, 0.6, nr, function(x: number) coinZahl.Text = "● " .. F.punkte(math.floor(x + 0.5)) .. " Coins" end) then return end
+			end
+			-- 6) Pass, Kiste, Aufgaben, Geschenke
+			local mehr: { string } = {}
+			if e.kiste then table.insert(mehr, "🎁 " .. FD.KISTEN[e.kiste].n) end
+			for _, x in e.aufgaben or {} do table.insert(mehr, "✓ " .. x) end
+			for _, x in e.extras or {} do table.insert(mehr, "★ " .. x) end
+			if not e.zaehlt then table.insert(mehr, "Zu kurz oder ohne Beteiligung: dafür gibt es keine Coins.") end
+			local B = p.pass
+			if type(B) == "table" then
+				local rest = if B.stufe >= FD.PASS.stufen then 1 else (B.tok % FD.PASS.punkte) / FD.PASS.punkte
+				text(karte, "Blech-Pass Stufe " .. B.stufe .. "   +" .. F.punkte(tonumber(e.punkte) or 0) .. " Pass-Punkte", UDim2.fromScale(0, 0.724), UDim2.fromScale(0.42, 0.044), 14, W.BLAU, 32, true)
+				local _, pf = W.balken(karte, UDim2.fromScale(0.43, 0.732), UDim2.fromScale(0.57, 0.028), 0, W.BLAU, 32)
+				W.tween(pf, 0.5, { Size = UDim2.fromScale(rest, 1) })
+			end
+			if #mehr > 0 then
+				local l = text(karte, table.concat(mehr, "   ·   "), UDim2.fromScale(0, 0.768), UDim2.fromScale(1, 0.05), 15, W.GRUEN, 32)
+				l.Name = "Mehr"
+				if #(e.aufgaben or {}) > 0 then W.klang("aufgabe") end
+			end
+			-- 7) Das nächste Ziel und wie es weitergeht
+			local fast = Z.fast(p)
+			local f = text(karte, fast, UDim2.fromScale(0, 0.82), UDim2.fromScale(1, 0.06), 18, W.GELB, 32)
+			f.Name = "Fast"
+			local offen = Z.bereit(p)
+			local function unten(name: string, t: string, farbe: Color3, x: number, breit: number, ziel: string)
+				local b: any = knopf(karte, t, farbe, function()
+					W.klang("klick")
+					L.zu()
+					G.menu(true, ziel)
+				end)
+				b.Name = name
+				b.AnchorPoint = Vector2.new(0.5, 1)
+				b.Position = UDim2.fromScale(x, 1)
+				b.Size = UDim2.new(breit, 0, 0, 34)
+				b.ZIndex = 33
+				return b
+			end
+			if offen.kisten > 0 or offen.geschenk then
+				unten("ZuKisten", "Kiste öffnen", W.BG2, 0.29, 0.34, "kisten")
+				W.puls(unten("Weiter", "Nächstes Match", W.GELB, 0.71, 0.34, "spielen"))
+			else
+				unten("Weiter", "Nächstes Match", W.GELB, 0.5, 0.4, "spielen")
+			end
+			L.fertig = true
+			-- Nie die Abstimmung verdecken: In der Pause geht die Tafel von selbst zu
+			local bis = os.clock() + 14
+			while nr == buehneNr do
+				local s = G.stand
+				if os.clock() > bis or (s and s.phase == "pause" and os.clock() > bis - 9) then
+					L.zu()
+					return
+				end
+				task.wait(0.25)
+			end
+		end)
+	end
+
+	-- Erst die Rangliste (Modul Ansage, wenn vorhanden), dann die Belohnung. Meldet sich die Rangliste nicht, geht es nach 9 s trotzdem los.
+	local offen: any = nil -- Abrechnung, die noch gezeigt werden soll
+	local ansage: any = nil
+	local function los()
+		local e, s = offen, G.stand
+		offen = nil
+		-- nur, wenn es noch passt: gleiches Match, das nächste läuft noch nicht
+		if e and s and s.phase ~= "spiel" and s.ergebnis ~= nil then L.zeigen(e) end
+	end
+	local function belohnen(e: any)
+		offen = e
+		local letzter = L.verlauf[#L.verlauf]
+		if letzter and not letzter.xp then letzter.xp = e.xp end
+		if ansage == nil then
+			-- erst jetzt laden: Ansage.luau braucht selbst die fertige Gui
+			local m = script.Parent:FindFirstChild("Ansage")
+			local ok, A = false, nil :: any
+			if m then ok, A = pcall(require :: any, m) end
+			ansage = ok and type(A) == "table" and type(A.nachRangliste) == "function" and pcall(A.nachRangliste, los) -- läuft dort nach jeder Rangliste
+		end
+		if not ansage then return los() end
+		task.delay(9, function()
+			if offen == e then los() end
+		end)
+	end
+
+	-- Neuer Stand vom Server (jede Sekunde)
+	function L.stand(vor: any, s: any)
+		if type(s) ~= "table" then return end
+		if s.phase == "spiel" then
+			if not vor or vor.phase ~= "spiel" then
+				L.zu()
+				L.live = { modus = s.modus, k = 0, hs = 0, d = 0, bs = 0, r = 0, serie = 0, seit = os.clock() }
+				vorAbrechnung = nil
+				liveLevel = 0
+				table.clear(gemeldet)
+			end
+			local l = L.live
+			if l and ich then
+				-- Rundensieg (Klassik) bzw. überstandene Welle (Zombies): der Server zählt, hier wird nur gemeldet
+				local r = l.r
+				if s.modus == "zm" then
+					r = math.max(0, (tonumber(s.runde) or 1) - 1)
+				elseif s.modus == "kl" then
+					for _, t in s.tafel or {} do
+						if t.uid == ich.UserId then r = tonumber(t.punkte) or r end
+					end
+				end
+				if r > l.r then
+					local xp = 0
+					for x = l.r, r - 1 do xp += Z.sofort(l.modus, x).r end
+					punkte(xp, if s.modus == "zm" then "Welle überstanden" else "Rundensieg", W.GRUEN)
+					l.r = r
+				end
+				-- verpasste Abschüsse (z. B. nach einem Aussetzer der Leitung) still nachtragen
+				for _, t in s.tafel or {} do
+					if t.uid == ich.UserId and (tonumber(t.k) or 0) > l.k then l.k = t.k end
+				end
+			end
+			aufgabenPruefen()
+		else
+			L.live = nil
+			if s.ergebnis and not (vor and vor.ergebnis) and vor and vor.phase == "spiel" then
+				belohnen(s.ergebnis)
+			end
+		end
+		balkenNeu()
+		zielNeu()
+	end
+	return L
+end
+
+return L

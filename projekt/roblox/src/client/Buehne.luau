@@ -1,0 +1,341 @@
+--!strict
+-- 3D-Bilder im Menü: die drehbare Bühne (eigener Roboter, Waffe) und kleine Bilder für Kacheln (Waffen, Skins, Hüte, Kisten).
+-- Leistung: Kachelbilder entstehen erst, wenn die Kachel zu sehen ist, höchstens zwei je Bild; was aus dem Blick rollt, geht in einen
+-- kleinen Vorrat und wird beim nächsten Mal wieder benutzt. Beim Schließen des Menüs wird alles abgeräumt.
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local D: any = require(RS.Shared.Daten)
+local F = require(RS.Shared.Fortschritt)
+local Bau = require(RS.Shared.Bau)
+local Leistung = require(script.Parent.Leistung)
+local W = require(script.Parent.Werk)
+local neu = W.neu
+
+local B = {}
+local CYAN = Color3.fromRGB(61, 252, 255)
+local DUNKEL = Color3.fromRGB(38, 42, 54)
+local STAHL = Color3.fromRGB(120, 128, 145)
+
+local function skinFarben(i: number): (Color3, Color3?)
+	local s = D.SKINS[i + 1]
+	if s and i > 0 and s.c1 then return Bau.farbe(s.c1), Bau.farbe(s.arm or s.c2) end
+	return Bau.farbe(D.FARBEN[1]), nil
+end
+
+local function viewport(eltern: Instance?, z: number): (any, Camera)
+	local vp = neu("ViewportFrame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Ambient = Color3.fromRGB(190, 194, 208), LightColor = Color3.fromRGB(255, 250, 240),
+		LightDirection = Vector3.new(-0.5, -1, -0.7), ZIndex = z }, eltern)
+	local kam = Instance.new("Camera")
+	kam.FieldOfView = 26
+	kam.Parent = vp
+	vp.CurrentCamera = kam
+	return vp, kam
+end
+B.viewport = viewport
+
+local function zierteil(m: Instance, name: string, size: Vector3, ort: CFrame, farbe: Color3, mat: Enum.Material?, form: Enum.PartType?): Part
+	local t = Instance.new("Part")
+	t.Name = name
+	t.Anchored, t.CanCollide, t.CanQuery, t.CanTouch, t.CastShadow = true, false, false, false, false
+	t.Size = size
+	t.Color = farbe
+	t.Material = mat or Enum.Material.Metal
+	t.Shape = form or Enum.PartType.Block
+	t.TopSurface = Enum.SurfaceType.Smooth
+	t.BottomSurface = Enum.SurfaceType.Smooth
+	t.CFrame = ort
+	t.Parent = m
+	return t
+end
+
+-- Kleiner Roboter aus zehn Teilen für die Skin-Kacheln (der echte hat rund siebzig)
+local function kleinerRoboter(i: number): Model
+	local farbe, arm = skinFarben(i)
+	local m = Instance.new("Model")
+	local BALL, ZYL, NEON = Enum.PartType.Ball, Enum.PartType.Cylinder, Enum.Material.Neon
+	local hoch = CFrame.Angles(0, 0, math.pi / 2)
+	local a: Color3 = arm or DUNKEL
+	zierteil(m, "Rumpf", Vector3.new(2.6, 2.6, 2.6), CFrame.new(0, 2.3, 0), farbe, nil, BALL)
+	zierteil(m, "Guertel", Vector3.new(0.3, 2.7, 2.7), CFrame.new(0, 1.95, 0) * hoch, a, nil, ZYL)
+	zierteil(m, "Kuppel", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 3.68, 0), a, nil, BALL)
+	zierteil(m, "Visier", Vector3.new(0.9, 0.32, 0.2), CFrame.new(0, 3.75, -0.64), CYAN, NEON)
+	zierteil(m, "Brustlicht", Vector3.new(0.5, 0.3, 0.14), CFrame.new(0, 2.75, -1.2), CYAN, NEON)
+	zierteil(m, "Sockel", Vector3.new(0.5, 2, 2), CFrame.new(0, 0.6, 0) * hoch, DUNKEL, nil, ZYL)
+	zierteil(m, "Schweber", Vector3.new(0.14, 1.6, 1.6), CFrame.new(0, 0.3, 0) * hoch, CYAN, NEON, ZYL)
+	for _, x in { -1, 1 } do
+		zierteil(m, "Schulter", Vector3.new(0.95, 0.95, 0.95), CFrame.new(1.35 * x, 2.85, 0), a, nil, BALL)
+		zierteil(m, "Hand", Vector3.new(0.7, 0.7, 0.7), CFrame.new(1.45 * x, 2.2, -0.6), a, nil, BALL)
+	end
+	return m
+end
+-- Kopf mit Hut für die Hut-Kacheln
+local function hutKopf(i: number): Model
+	local m = Instance.new("Model")
+	local wurzel = zierteil(m, "HumanoidRootPart", Vector3.new(1, 1, 1), CFrame.new(0, 2.3, 0), DUNKEL)
+	wurzel.Transparency = 1
+	m.PrimaryPart = wurzel
+	zierteil(m, "Kuppel", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 3.68, 0), STAHL, nil, Enum.PartType.Ball)
+	zierteil(m, "Visier", Vector3.new(0.9, 0.32, 0.2), CFrame.new(0, 3.75, -0.64), CYAN, Enum.Material.Neon)
+	Bau.hut(m, i, CYAN, 1)
+	return m
+end
+
+-- 3D-Kiste: Körper mit Eckbeschlägen und Bändern, Deckel am Scharnier hinten, Schloss, Glut im Inneren.
+-- Ergebnis: lage(wurzel, auf) stellt sie hin (auf 0 = zu, 1 = offen), glut = die leuchtenden Teile innen
+function B.kiste3D(eltern: Instance, farbe: Color3, innen: Color3): ((CFrame, number) -> (), { Part })
+	local modell = Instance.new("Model")
+	modell.Name = "Kiste"
+	local teile: { { teil: Part, ort: CFrame, deckel: boolean } } = {}
+	local BESCHLAG = Color3.fromRGB(74, 82, 102)
+	local GOLD = W.GELB:Lerp(Color3.new(0, 0, 0), 0.12)
+	local function kt(name: string, size: Vector3, ort: CFrame, f: Color3, mat: Enum.Material?, deckel: boolean?): Part
+		local t = zierteil(modell, name, size, ort, f, mat)
+		table.insert(teile, { teil = t, ort = ort, deckel = deckel == true })
+		return t
+	end
+	local NEON = Enum.Material.Neon
+	local dunkel = farbe:Lerp(Color3.new(0, 0, 0), 0.32)
+	kt("Koerper", Vector3.new(4, 2.4, 3), CFrame.new(0, 0, 0), dunkel)
+	kt("Front", Vector3.new(1.5, 1.5, 0.1), CFrame.new(0, -0.15, 1.52), farbe:Lerp(Color3.new(0, 0, 0), 0.12))
+	kt("Boden", Vector3.new(4.2, 0.3, 3.2), CFrame.new(0, -1.2, 0), BESCHLAG)
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			kt("Ecke", Vector3.new(0.34, 2.5, 0.34), CFrame.new(1.9 * x, 0, 1.4 * z), BESCHLAG)
+			kt("Niete", Vector3.new(0.2, 0.2, 0.2), CFrame.new(1.9 * x, 0.9 * z, 1.6), GOLD)
+		end
+		kt("Band", Vector3.new(0.36, 2.44, 3.08), CFrame.new(1.05 * x, 0, 0), GOLD)
+	end
+	kt("Streifen", Vector3.new(4.06, 0.16, 3.06), CFrame.new(0, 0.62, 0), farbe, NEON)
+	local glut = { kt("Glut", Vector3.new(3.6, 0.22, 2.6), CFrame.new(0, 1.12, 0), innen, NEON), kt("Spalt", Vector3.new(3.9, 0.14, 2.94), CFrame.new(0, 1.22, 0), innen, NEON) }
+	kt("Deckel", Vector3.new(4.2, 0.8, 3.2), CFrame.new(0, 1.66, 0), farbe, nil, true)
+	kt("Deckelhaube", Vector3.new(3.7, 0.3, 2.6), CFrame.new(0, 2.15, 0), farbe:Lerp(Color3.new(1, 1, 1), 0.15), nil, true)
+	kt("Deckelkante", Vector3.new(4.3, 0.2, 3.3), CFrame.new(0, 1.35, 0), BESCHLAG, nil, true)
+	for _, x in { -1, 1 } do kt("Deckelband", Vector3.new(0.36, 1.04, 3.28), CFrame.new(1.05 * x, 1.72, 0), GOLD, nil, true) end
+	kt("Schloss", Vector3.new(0.7, 0.8, 0.3), CFrame.new(0, 1.1, 1.66), W.GELB, NEON, true)
+	modell.Parent = eltern
+	local SCHARNIER, ZURUECK = CFrame.new(0, 1.25, -1.6), CFrame.new(0, -1.25, 1.6)
+	return function(wurzel: CFrame, auf: number)
+		local klappe = SCHARNIER * CFrame.Angles(-auf * 1.9, 0, 0) * ZURUECK
+		for _, e in teile do e.teil.CFrame = if e.deckel then wurzel * klappe * e.ort else wurzel * e.ort end
+	end, glut
+end
+
+-- Was die Kamera ansieht: Mitte, Abstand, Grundwinkel (0 = von vorn), Höhe
+type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number }
+local function umkreisen(kam: Camera, b: Blick, dreh: number)
+	local w = b.winkel + dreh
+	-- „von vorn“ heißt: die Kamera steht vor dem Visier (−Z)
+	kam.CFrame = CFrame.lookAt(b.mitte + Vector3.new(math.sin(w) * b.weit, b.hoch, -math.cos(w) * b.weit), b.mitte)
+end
+-- art: "w" Waffe, "s" Skin, "h" Hut, "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe})
+local KISTEN = { "b", "g", "m", "t" }
+local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
+	if art == "w" then
+		local m = Bau.waffe(i, W.GELB, false)
+		m.Parent = vp
+		local cf, g = m:GetBoundingBox()
+		return { mitte = cf.Position, weit = math.max(g.Z / 1.35, g.Y, 1.1) / 2 / math.tan(math.rad(13)) * 1.12, winkel = math.pi / 2 + 0.35, hoch = 1.2 }
+	elseif art == "h" then
+		hutKopf(i).Parent = vp
+		return { mitte = Vector3.new(0, 4.25, 0), weit = 7.6, winkel = 0.5, hoch = 1.2 }
+	elseif art == "k" then
+		local c = Bau.farbe(F.D.KISTEN[KISTEN[i] or "b"].c1)
+		local lage = B.kiste3D(vp, c, c)
+		lage(CFrame.new(), 0)
+		return { mitte = Vector3.new(0, 0.4, 0), weit = 11.5, winkel = math.pi + 0.5, hoch = 3.4 }
+	elseif art == "r" then
+		local o = wahl or {}
+		local farbe, arm = skinFarben(o.skin or 0)
+		local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, hut = o.hut, waffe = o.waffe, schlicht = Leistung.stufe <= 1 })
+		local h = m:FindFirstChildOfClass("Humanoid")
+		if h then h:Destroy() end -- nur ein Bild: keine Figur-Rechnung
+		m.Parent = vp
+		return { mitte = Vector3.new(0, 2.75, 0), weit = 14.6, winkel = 0.45, hoch = 1.6 }
+	end
+	kleinerRoboter(i).Parent = vp
+	return { mitte = Vector3.new(0, 2.3, 0), weit = 10.6, winkel = 0.45, hoch = 1.2 }
+end
+
+-- ---------- Drehbare Bühne ----------
+-- setze(art, i, wahl) tauscht den Inhalt (nur wenn er sich ändert); Ziehen dreht, sonst dreht sie sich langsam selbst.
+export type Buehne = { rahmen: any, setze: (string, number, any?) -> (), winkel: () -> number, schluessel: () -> string }
+B.dauer = true -- langsames Drehen (auf „Niedrig“ steht das Bild)
+function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
+	local vp, kam = viewport(eltern, z)
+	vp.Name = "Buehne3D"
+	vp.Active = true
+	local key = ""
+	local blick: Blick = { mitte = Vector3.new(0, 2.5, 0), weit = 14, winkel = 0, hoch = 1 }
+	local dreh = 0
+	local zieht, letztX = false, 0
+	vp.InputBegan:Connect(function(ein: InputObject)
+		if ein.UserInputType == Enum.UserInputType.MouseButton1 or ein.UserInputType == Enum.UserInputType.Touch then
+			zieht = true
+			letztX = ein.Position.X
+		end
+	end)
+	-- Bewegung und Loslassen auch außerhalb des Bildes; die Verbindungen enden mit der Bühne
+	local v1 = UIS.InputChanged:Connect(function(ein: InputObject)
+		if zieht and (ein.UserInputType == Enum.UserInputType.MouseMovement or ein.UserInputType == Enum.UserInputType.Touch) then
+			dreh += (ein.Position.X - letztX) * 0.012
+			letztX = ein.Position.X
+			umkreisen(kam, blick, dreh)
+		end
+	end)
+	local v2 = UIS.InputEnded:Connect(function(ein: InputObject)
+		if ein.UserInputType == Enum.UserInputType.MouseButton1 or ein.UserInputType == Enum.UserInputType.Touch then zieht = false end
+	end)
+	vp.Destroying:Connect(function()
+		v1:Disconnect()
+		v2:Disconnect()
+	end)
+	local laeuft = false
+	local function sichtbar(): boolean
+		local e: any = vp
+		while e and e:IsA("GuiObject") do
+			if e.Visible == false then return false end
+			e = e.Parent
+		end
+		return e ~= nil
+	end
+	local function drehen()
+		if laeuft then return end
+		laeuft = true
+		task.spawn(function()
+			local vorher = os.clock()
+			while vp.Parent and key ~= "" and sichtbar() do
+				local jetzt = os.clock()
+				if not zieht and B.dauer and Leistung.stufe > 1 then
+					dreh += (jetzt - vorher) * (tempo or 0.45)
+					umkreisen(kam, blick, dreh)
+				end
+				vorher = jetzt
+				task.wait()
+			end
+			laeuft = false
+		end)
+	end
+	local function setze(art: string, i: number, wahl: any?)
+		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) else "")
+		if k ~= key then
+			key = k
+			for _, c in vp:GetChildren() do
+				if c:IsA("Model") then c:Destroy() end
+			end
+			if art ~= "" then blick = bauen(vp, art, i, wahl) end
+			umkreisen(kam, blick, dreh)
+		end
+		if key ~= "" then drehen() end
+	end
+	return { rahmen = vp, setze = setze, winkel = function() return dreh end, schluessel = function() return key end }
+end
+
+-- ---------- Kachelbilder ----------
+type Bild = { kasten: any, key: string, art: string, i: number, fenster: any?, vp: any? }
+local bilder: { Bild } = {}
+local vorrat: { [string]: any } = {}
+local folge: { string } = {} -- Reihenfolge im Vorrat (das Älteste zuerst)
+local wacht = false
+B.gebaut = 0 -- so viele Bilder wurden insgesamt neu gebaut (für die Prüfungen)
+local function hoechstens(): number
+	return if Leistung.stufe >= 3 then 28 elseif Leistung.stufe == 2 then 18 else 10
+end
+B.hoechstens = hoechstens
+function B.aktiv(): number
+	local n = 0
+	for _, b in bilder do
+		if b.vp then n += 1 end
+	end
+	return n
+end
+local function weglegen(b: Bild)
+	local vp = b.vp
+	if not vp then return end
+	b.vp = nil
+	vp.Parent = nil
+	if vorrat[b.key] then
+		vp:Destroy()
+		return
+	end
+	vorrat[b.key] = vp
+	table.insert(folge, b.key)
+	while #folge > hoechstens() do
+		local alt = table.remove(folge, 1) :: string
+		if vorrat[alt] then vorrat[alt]:Destroy() end
+		vorrat[alt] = nil
+	end
+end
+local function imBlick(b: Bild, rand: number): boolean
+	local f = b.fenster
+	local k = b.kasten
+	if not f or not k.AbsolutePosition or not f.AbsolutePosition or not f.AbsoluteSize then return true end
+	local y, h = k.AbsolutePosition.Y - f.AbsolutePosition.Y, k.AbsoluteSize.Y
+	return y + h > -rand and y < f.AbsoluteSize.Y + rand
+end
+local function anzeigen(b: Bild): boolean
+	local alt = vorrat[b.key]
+	if alt then
+		vorrat[b.key] = nil
+		local i = table.find(folge, b.key)
+		if i then table.remove(folge, i) end
+		b.vp = alt
+		alt.ZIndex = b.kasten.ZIndex
+		alt.Parent = b.kasten
+		return false
+	end
+	local vp, kam = viewport(nil, b.kasten.ZIndex)
+	umkreisen(kam, bauen(vp, b.art, b.i), 0)
+	vp.Parent = b.kasten
+	b.vp = vp
+	B.gebaut += 1
+	return true
+end
+local function durchsehen()
+	local neuGebaut, aktiv = 0, 0
+	for n = #bilder, 1, -1 do
+		local b = bilder[n]
+		if not b.kasten.Parent then
+			table.remove(bilder, n) -- Kachel zerstört (ihr Bild mit ihr)
+		elseif b.vp then
+			if imBlick(b, 120) then aktiv += 1 else weglegen(b) end
+		end
+	end
+	for _, b in table.clone(bilder) do
+		if aktiv >= hoechstens() then break end
+		if not b.vp and imBlick(b, 40) then
+			if anzeigen(b) then neuGebaut += 1 end
+			aktiv += 1
+			if neuGebaut >= 2 then break end
+		end
+	end
+	return neuGebaut
+end
+-- Kleines Bild in einen Kasten legen; fenster = rollbarer Bereich, in dem die Kachel liegt
+function B.bild(kasten: any, art: string, i: number, fenster: any?)
+	local b: Bild = { kasten = kasten, key = art .. i, art = art, i = i, fenster = fenster, vp = nil }
+	table.insert(bilder, b)
+	if vorrat[b.key] and B.aktiv() < hoechstens() then anzeigen(b) end -- schon gebaut: sofort zeigen (kein Aufblitzen beim Neuzeichnen)
+	if wacht then return end
+	wacht = true
+	task.spawn(function()
+		task.wait() -- erst liegen lassen: Lage und Größe stehen ein Bild später fest
+		while #bilder > 0 do
+			task.wait(if durchsehen() > 0 then 0 else 0.12)
+		end
+		wacht = false
+	end)
+end
+-- Vor dem Neuzeichnen einer Seite: Bilder retten, statt sie mit den Kacheln zu zerstören
+function B.retten()
+	for _, b in bilder do weglegen(b) end
+	table.clear(bilder)
+end
+-- Menü zu: alles weg
+function B.abraeumen()
+	B.retten()
+	for _, vp in vorrat do vp:Destroy() end
+	table.clear(vorrat)
+	table.clear(folge)
+end
+
+return B
