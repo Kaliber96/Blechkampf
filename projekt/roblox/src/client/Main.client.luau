@@ -17,6 +17,7 @@ local Einstieg = require(script.Parent.Einstieg)
 local Ton = require(script.Parent.Ton)
 local Hud = require(script.Parent.Hud)
 local Ansage = require(script.Parent.Ansage)
+local Regung = require(script.Parent.Regung)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -69,6 +70,7 @@ end
 Leistung.start()
 Einstieg.start(Gui)
 Ton.start()
+Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()
@@ -140,6 +142,7 @@ local einschlagAb = 0 -- frühestens dann klingt der nächste Einschlag in der N
 local totBlick: { ort: Vector3, taeter: Vector3, bis: number }? = nil
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
+		Regung.schuss(e.von, e.nach)
 		for _, ende in e.nach do
 			Waffe.spur(e.von, ende, Color3.fromRGB(255, 150, 110))
 		end
@@ -167,6 +170,8 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		end
 	elseif art == "kill" then
 		Waffe.truemmer(e.pos, e.of)
+		Gui.abschuss(e)
+		Waffe.truemmer(e.pos, e.of, Regung.zerfall(e))
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
 		Gui.abschuss(e, if ichOpfer and not e.zombie then -1 elseif ichTaeter then 1 else 0)

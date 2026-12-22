@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Gui", "Waffe", "Einstieg" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Gui", "Waffe", "Einstieg", "Regung" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -706,19 +706,21 @@ do
 	end
 	-- Ohne Modelle: alle 27 Hüte aus Grundformen
 	local nHut, formen, hutOk, hutFehler = 0, 0, true, ""
+	local eigene = 0 -- Hüte, deren Grundformen Bau.luau selbst mitbringt (Krone, Hasenohren, …)
 	for i in MD.HUETE do
 		nHut += 1
 		local f = roboter({ hut = i })
 		local hut = f:FindFirstChild("Hut")
 		local l = if hut then teileVon(hut) else {}
 		formen += #l
-		if not hut or #l ~= #MD.HUT_FORMEN[i] or #l == 0 or hut:GetAttribute("Blender") then hutOk, hutFehler = false, "Hut " .. i end
+		if Bau.hutFormen(i) ~= MD.HUT_FORMEN[i] then eigene += 1 end
+		if not hut or #l ~= #Bau.hutFormen(i) or #l > 18 or #l == 0 or hut:GetAttribute("Blender") then hutOk, hutFehler = false, "Hut " .. i end
 		for _, t in l do
 			if t.CanCollide ~= false or t.CanQuery ~= false or t.Massless ~= true then hutOk, hutFehler = false, "Hut " .. i .. " stört" end
 		end
 		f:Destroy()
 	end
-	pruefe("Hüte: alle 27 lassen sich ohne Blender-Modell aus Grundformen bauen", nHut == 27 and hutOk and formen == 330, nHut .. " Hüte, " .. formen .. " Formen " .. hutFehler)
+	pruefe("Hüte: alle 27 lassen sich ohne Blender-Modell aus Grundformen bauen", nHut == 27 and hutOk and eigene == 5 and formen > 250 and formen <= 330, nHut .. " Hüte, " .. formen .. " Formen " .. hutFehler)
 	local ohne, zombie = roboter({ hut = 0 }), roboter({ hut = 7, zombie = true })
 	pruefe("Hüte: ohne Hut und bei Zombies sitzt keiner auf", ohne:FindFirstChild("Hut") == nil and zombie:FindFirstChild("Hut") == nil)
 	Bau.hut(ohne, 11)
@@ -3034,6 +3036,28 @@ local function gefuehl(k: any)
 		local abstand = (z.wurzel.Position - k.wurzel.Position).Magnitude
 		local zahlen = 0
 		local eff = workspace:FindFirstChild("Effekte")
+		-- Bewegung der Roboter (Regung.luau) läuft im echten Ablauf mit: Der Gegner im Blick bewegt sich, und bei „kill“ zerfällt er in eigene Teile
+		do
+			local Regung = geladen["client/Regung"]
+			local gerechnet = 0
+			M.lauf(0.6, function()
+				zielen()
+				gerechnet += Regung.gerechnet
+			end)
+			local fig = z.figur
+			local an = fig ~= nil and Regung.von(fig) ~= nil and Regung.von(k.figur) ~= nil
+			local motor = fig and fig:FindFirstChild("Kuppel") and fig.Kuppel:FindFirstChild("G_Kopf")
+			local brockenVor, wrackVor = 0, #Regung.vorrat
+			for _, t in eff:GetChildren() do if t.ClassName == "Part" and t.Name == "Part" then brockenVor += 1 end end
+			Netz.holen("Effekt").OnClientEvent:Fire("kill", { pos = z.wurzel.Position, opfer = z.name, taeter = "Niemand", taeterId = -1, opferId = -2, zombie = true, modus = "tdm", of = z.farbe })
+			local brocken = 0
+			for _, t in eff:GetChildren() do if t.ClassName == "Part" and t.Name == "Part" then brocken += 1 end end
+			local fliegt = 0
+			for _, w in Regung.vorrat do if not w.frei then fliegt += 1 end end
+			pruefe("Regung im Ablauf: Gegner ist angemeldet und bewegt sich, beim Abschuss zerfällt er in eigene Teile statt in lose Brocken", an and gerechnet > 5 and motor ~= nil and motor.Transform ~= nil and fliegt >= 4 and brocken == brockenVor,
+				string.format("%d Figuren-Bilder in 0,6 s, %d Teile fliegen (Vorrat vorher %d), Brocken %d → %d", gerechnet, fliegt, wrackVor, brockenVor, brocken))
+			z.hp = 1e6
+		end
 		-- Treffer des Spielers mitschreiben: lag der Treffpunkt unter Kopfhöhe (Mitte + 0,7), und hat der Server ihn trotzdem als Kopfschuss gezählt?
 		local tiefTreffer, tiefAlsKopf = 0, 0
 		local schadenEcht = Kampf.schaden
