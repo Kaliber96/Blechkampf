@@ -353,8 +353,294 @@ if #M.fehler > 0 then
 	schlecht += 1
 	print("  ✗ Laufzeitfehler: " .. tostring(M.fehler[1]))
 end
+-- 6) Schummel-Schutz: Feuerrate (Eimer), Fliegen. Ein Spieler auf einer leeren Karte mit einem Turm (30 Studs hoch); seine Nachrichten
+--    kommen mit schwankender Verspätung an (0 bis 200 ms, in der richtigen Reihenfolge – so liefert Roblox sie aus).
+local V3 = M.Vector3
+M.workspace.Gravity = 93.75 -- setzt sonst Main.server
+local function leereKarte(teile: any)
+	Karten.bauen(1, { w = 200, h = 120, th = "hall", n = "Werkbank", parts = teile })
+	Kampf.modus = "dm"
+	Kampf.laeuft = true
+end
+local function spielerDa(name: string, id: number, ort: any): (any, any)
+	local sp = M.spieler(name, id)
+	local k = Kampf.neu({ name = name, spieler = sp })
+	k.ups = {}
+	Kampf.aufstellen(k, ort)
+	return k, sp
+end
+do
+	leereKarte({ { 90, 50, 10, 10, 0, 30 } })
+	local Schuss = holen("shared/Netz").holen("Schuss")
+	local k, sp = spielerDa("Ehrlich", 5001, V3.new(-60, 3.2, 0))
+	M.lauf(0.5)
+	-- a) ehrlicher Spieler: 40 s Dauerfeuer mit jeder Waffe, Nachladen dazwischen, Verspätung schwankt um 200 ms
+	local verloren, gesendet, wer = 0, 0, ""
+	for wi, W in D.WAFFEN do
+		Kampf.waffeSetzen(k, wi)
+		M.lauf(1)
+		local w = k.werte
+		local vor, hier = k.schussNr or 0, 0
+		local t, letzteAnkunft, mag = 0, 0, w.mag
+		local basis = M.jetzt()
+		local function schicken(f: () -> ())
+			letzteAnkunft = math.max(letzteAnkunft, t + 0.05 + (if math.random() < 0.5 then math.random() * 0.2 elseif math.random() < 0.5 then 0 else 0.2))
+			M.task.delay(basis + letzteAnkunft - M.jetzt(), f)
+		end
+		while t < 40 do
+			if mag == 0 then
+				t += 0.25
+				schicken(function() Kampf.nachladen(k) end)
+				t += w.reload + math.random() * 0.016
+				mag = w.mag
+			end
+			schicken(function() Schuss.OnServerEvent:Fire(sp, { { pos = k.wurzel.Position + V3.new(0, 1.45, -20) } }) end)
+			hier += 1
+			mag -= 1
+			t += 1 / w.rate + math.random() * 0.016 -- die nächste Kugel geht erst mit dem nächsten Bild los
+		end
+		M.lauf(47)
+		local weg = hier - ((k.schussNr or 0) - vor)
+		gesendet += hier
+		verloren += weg
+		if weg > 0 then wer ..= " " .. W.n .. " " .. weg end
+	end
+	pruefe("Feuerrate: Ein ehrlicher Spieler verliert bei 200 ms Schwankung keinen einzigen Schuss (alle 11 Waffen, mit Nachladen)", gesendet > 500 and verloren == 0, gesendet .. " Schüsse, verloren: " .. verloren .. wer)
+	-- b) Schummler: 1,6-mal so schnell wie die Waffe, 20 s lang, ohne Nachladen
+	local schlimm, bei = 0, ""
+	for wi, W in D.WAFFEN do
+		Kampf.waffeSetzen(k, wi)
+		M.lauf(1)
+		k.ammo = 1e6
+		local vor, basis = k.schussNr or 0, M.jetzt()
+		local n = math.floor(20 * k.werte.rate * 1.6)
+		for i = 0, n - 1 do M.task.delay(i / (k.werte.rate * 1.6), function() Schuss.OnServerEvent:Fire(sp, { { pos = k.wurzel.Position + V3.new(0, 1.45, -20) } }) end) end
+		M.lauf(20.1)
+		local faktor = ((k.schussNr or 0) - vor - 1) / ((M.jetzt() - basis) * k.werte.rate)
+		if faktor > schlimm then schlimm, bei = faktor, W.n end
+	end
+	pruefe("Feuerrate: Wer 1,6-mal so schnell feuert, bekommt über 20 s höchstens 3 % mehr Schüsse als erlaubt", schlimm > 0.8 and schlimm <= 1.03, string.format("höchstens das %.2f-Fache (%s)", schlimm, bei))
+
+	-- c) Fliegen: Bahnen vorgeben (die Nachbildung hat keine Schwerkraft). Ankunft beim Server verspätet und stockend wie oben.
+	local Z = Kampf.SCHUTZ.zaehler
+	local g = 93.75
+	local v0 = math.sqrt(2 * g * 3.85)
+	local function bahn(sek: number, f: (number) -> any, stocken: number?): number
+		Kampf.waffeSetzen(k, 1)
+		k.wurzel.CFrame = M.CFrame.new(f(0))
+		k.flugFigur, k.pruefFigur = nil, nil
+		M.lauf(0.3)
+		local vor, t0 = Z.flug or 0, M.jetzt()
+		local gesehen, naechst = 0, 0
+		M.lauf(sek, function()
+			local t = M.jetzt() - t0
+			if t < naechst then return end
+			-- Stand von vor 0 bis 200 ms; „stocken“: einmal steht die Leitung so lange still
+			if stocken and t > 0.35 and gesehen < 0.35 then
+				gesehen = 0.36
+				naechst = t + stocken
+				return
+			end
+			gesehen = math.max(gesehen, t - math.random() * 0.2)
+			k.wurzel.CFrame = M.CFrame.new(f(gesehen))
+			naechst = t + math.random() * 0.15
+		end)
+		return (Z.flug or 0) - vor
+	end
+	local function huepfen(boden: number, x: number, z: number, n: number?): (number) -> any
+		-- n Sprünge hintereinander in der Luft (Sprungfedern), dann Landung, immer wieder
+		local anzahl = n or 1
+		local hoch = v0 / g -- Zeit bis zum Scheitel: dort der nächste Sprung (so kommt man am höchsten)
+		local dauer, spitze = 0, 0
+		for _ = 1, anzahl do
+			dauer += hoch
+			spitze += 3.85
+		end
+		local ab = math.sqrt(2 * spitze / g)
+		return function(t: number): any
+			local u = t % (dauer + ab + 0.1)
+			local y = 0
+			if u < dauer then
+				local s = u % hoch
+				y = math.floor(u / hoch) * 3.85 + v0 * s - g / 2 * s * s
+			else
+				y = math.max(0, spitze - g / 2 * (u - dauer) ^ 2)
+			end
+			return V3.new(x, boden + 2.3 + y, z)
+		end
+	end
+	local ehrlich = {}
+	ehrlich.springen = bahn(240, huepfen(0, -60, 0))
+	ehrlich.turm = bahn(8, function(t) return V3.new(-5 + math.min(t, 3) * 4 + 6 + (if t > 1.5 then 6 else 0), math.max(2.3, 32.3 - (if t > 1.5 then g / 2 * (t - 1.5) ^ 2 else 0)), 0) end)
+	ehrlich.kante = bahn(6, function() return V3.new(1.2 - 12.4, 32.3, 0) end)
+	ehrlich.stocken = bahn(6, huepfen(0, -60, 0), 2.2)
+	k.werte.spruenge = 3
+	do
+		local alt = Kampf.waffeSetzen
+		Kampf.waffeSetzen = function() k.werte.spruenge = 3 end
+		ehrlich.dreifach = bahn(240, huepfen(0, -60, 0, 3))
+		Kampf.waffeSetzen = alt
+	end
+	local freund = Kampf.neu({ name = "Sockel", bot = false })
+	freund.ups = {}
+	Kampf.aufstellen(freund, V3.new(-60, 3.2, 20))
+	ehrlich.aufRoboter = bahn(6, function() return V3.new(-60, freund.wurzel.Position.Y + 3.6, 20) end)
+	local summe, text = 0, ""
+	for name, v in ehrlich do
+		summe += v
+		text ..= " " .. name .. " " .. v
+	end
+	pruefe("Fliegen: kein Fehlalarm beim Springen, Dreifachsprung, Sturz vom Turm, an der Kante, auf einem anderen Roboter, bei stockender Leitung", summe == 0, text)
+	local function erwischt(f: (number) -> any): boolean
+		local n = bahn(6, f)
+		return n >= 1
+	end
+	local schwebt = erwischt(function(t) return V3.new(-60 + t * 5, 2.3 + math.min(10, t * 30) + (t * 7 % 1) * 0.1, 0) end)
+	local steigt = erwischt(function(t) return V3.new(-60, 2.3 + t * 5, 0) end)
+	local gleitet = erwischt(function(t) return V3.new(6 + 5 * t, math.max(2.3, 32.3 - t * 4), 0) end)
+	local still = bahn(7, function(t) return V3.new(-60, if t > 0.2 then 14 else 2.3, 0) end) >= 1
+	pruefe("Fliegen: Schweben, Aufsteigen, langsames Gleiten und regloses Stehen in der Luft werden erkannt", schwebt and steigt and gleitet and still,
+		"schweben " .. tostring(schwebt) .. ", steigen " .. tostring(steigt) .. ", gleiten " .. tostring(gleitet) .. ", reglos " .. tostring(still))
+	aufraeumen()
+end
+
+-- 6b) Untätig: Die Zeit läuft, solange die Figur lebt und nichts tut; Umsehen, Laufen und Schüsse stellen sie auf 0
+do
+	leereKarte({})
+	local k, sp = spielerDa("Still", 5006, V3.new(-60, 3.2, 0))
+	M.lauf(121)
+	local lang = k.stillSek
+	Kampf.aufstellen(k, V3.new(-40, 3.2, 10)) -- zerstört und neu aufgestellt: keine Regung des Spielers
+	M.lauf(3)
+	local nachLeben = k.stillSek
+	k.wurzel.CFrame = M.CFrame.lookAt(k.wurzel.Position, k.wurzel.Position + M.Vector3.new(math.cos(9), 0, math.sin(9)))
+	M.lauf(0.3)
+	local umsehen = k.stillSek
+	M.lauf(5)
+	holen("shared/Netz").holen("Schuss").OnServerEvent:Fire(sp, { { pos = k.wurzel.Position + V3.new(0, 1.45, -20) } })
+	local schuss = k.stillSek
+	M.lauf(5)
+	k.wurzel.Position += V3.new(4, 0, 0)
+	M.lauf(0.3)
+	pruefe("Untätig: nach 121 s Stillstand erkannt, ein neues Leben zählt nicht als Regung, Umsehen, Schuss und Schritt schon", lang > 118 and lang < 123 and nachLeben > lang + 2 and umsehen < 0.5 and schuss == 0 and k.stillSek < 0.5,
+		string.format("%.1f s, nach neuem Leben %.1f s, Umsehen %.1f, Schuss %.1f, Schritt %.1f", lang, nachLeben, umsehen, schuss, k.stillSek))
+	aufraeumen()
+end
+
+-- 7) Stärke der Bots: richtet sich nach dem Spieler, bleibt in Grenzen, Anfänger bekommen leichte
+do
+	leereKarte({})
+	local Spielstand = holen("server/Spielstand")
+	local echt = Spielstand.level
+	local level = 1
+	Spielstand.level = function() return level end
+	local k, sp = spielerDa("Lehrling", 5002, V3.new(-60, 3.2, 0))
+	local bot = Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 2 })
+	bot.ups, bot.neigung = {}, 0
+	Kampf.aufstellen(bot, V3.new(60, 3.2, 0))
+	local function runde(siege: number, tode: number)
+		for _ = 1, siege do
+			bot.lebt = true
+			Kampf.tot(bot, k)
+			Kampf.aufstellen(bot, V3.new(60, 3.2, 0))
+		end
+		for _ = 1, tode do
+			Kampf.tot(k, bot)
+			Kampf.aufstellen(k, V3.new(-60, 3.2, 0))
+		end
+	end
+	local a0 = Kampf.botWerte(bot, k)
+	runde(60, 0)
+	local a1 = Kampf.botWerte(bot, k)
+	local leicht, normal = D.BOTSTUFE.leicht, D.BOTSTUFE.normal
+	pruefe("Bot-Stärke: Level 1 bis 3 bekommt leichte Bots – auch nach 60 Abschüssen noch deutlich unter „normal“", a0.react > 0.6 and a0.dm < 0.62 and a1.react >= normal.react + (leicht.react - normal.react) * 0.55 and a1.err > normal.err,
+		string.format("Reaktion %.2f s, danach %.2f s (leicht %.2f, normal %.2f)", a0.react, a1.react, leicht.react, normal.react))
+	level = 20
+	Kampf.koennenSetzen(sp, 1)
+	runde(6, 4)
+	local gleich = Kampf.koennen(sp)
+	runde(100, 0)
+	local oben = Kampf.botWerte(bot, k)
+	runde(0, 100)
+	local unten = Kampf.botWerte(bot, k)
+	pruefe("Bot-Stärke: wer 1,5-mal so oft trifft wie er fällt, behält seine Bots; Siege machen sie stärker, Tode leichter, nie über „schwer“ oder unter „leicht“",
+		math.abs(gleich - 1) < 0.01 and math.abs(oben.react - D.BOTSTUFE.schwer.react) < 1e-6 and math.abs(unten.react - leicht.react) < 1e-6,
+		string.format("Können nach 6:4 %.2f, Reaktion oben %.2f s, unten %.2f s", gleich, oben.react, unten.react))
+	Spielstand.level = echt
+	aufraeumen()
+end
+
+-- 8) Bot in einem engen Gang, Gegner im Blick: kein Zappeln (Laufrichtung kippt höchstens 1-mal je Sekunde).
+--    Zwischen hohen Mauern (8 Studs) und zwischen niedrigen Kisten (3 Studs – darüber sieht man hinweg).
+do
+	local schlimm, welche = 0, ""
+	for _, fall in { { 3.2, 8 }, { 4.2, 8 }, { 5.2, 8 }, { 6.5, 8 }, { 3.2, 3 }, { 4.2, 3 }, { 5.2, 3 }, { 6.5, 3 } } do
+		local breite, hoehe = fall[1], fall[2]
+		leereKarte({ { 20, 40, 160, 20 - breite / 2, 0, hoehe }, { 20, 60 + breite / 2, 160, 20 - breite / 2, 0, hoehe } })
+		local z = Kampf.neu({ name = "Ziel", bot = false })
+		z.ups = {}
+		Kampf.aufstellen(z, V3.new(20, 3.2, 0))
+		local b = Kampf.neu({ name = "B", bot = true, stufe = "schwer", botWaffe = 2 })
+		b.ups = {}
+		Kampf.aufstellen(b, V3.new(-2, 3.2, 0))
+		local kipp, vor = 0, nil
+		for _ = 1, 100 do
+			M.lauf(0.12)
+			z.hp, z.schutzBis = 100, M.jetzt() + 9
+			local l = b.hum._p._lauf
+			if vor and vor.Magnitude > 0.1 and l.Magnitude > 0.1 and vor.Unit:Dot(l.Unit) < -0.5 then kipp += 1 end
+			vor = l
+		end
+		if kipp > schlimm then schlimm, welche = kipp, breite .. " Studs breit, " .. hoehe .. " hoch" end
+		aufraeumen()
+	end
+	pruefe("Bot im engen Gang mit Gegner im Blick zappelt nicht zwischen den Wänden (höchstens 12 Richtungswechsel in 12 s)", schlimm <= 12, "höchstens " .. schlimm .. " " .. welche)
+end
+
+-- 9) Boss: Warnkreis, Stampfer mit Flächenschaden, Wand schützt, Sprung zu weit entfernten Spielern, ruft Hilfe
+do
+	leereKarte({ { 88, 56, 2, 8, 0, 12 } })
+	Kampf.modus = "zm"
+	local Netz = holen("shared/Netz")
+	local kreise = {}
+	M.spieler("Ich", 5099, true)
+	Netz.holen("Effekt").OnClientEvent:Connect(function(art, e) if art == "warnkreis" then table.insert(kreise, { pos = e.pos, r = e.r, sek = e.sek, zeit = M.jetzt() }) end end)
+	local boss = Kampf.neu({ name = "Boss", zombie = true, art = "boss" })
+	boss.maxHp, boss.tempo, boss.hieb = 3000, 0.01, 20 -- erst steht er (sonst käme auch sein Hieb dazu)
+	Kampf.aufstellen(boss, V3.new(0, 3.4, 0))
+	local nah, _ = spielerDa("Nah", 5003, V3.new(12, 3.2, 0))
+	local hinter, _ = spielerDa("Hinter", 5004, V3.new(-13, 3.2, 0)) -- hinter der Wand
+	local weit, _ = spielerDa("Weit", 5005, V3.new(40, 3.2, 40))
+	for _, f in { nah, hinter, weit } do f.schutzBis = 0 end
+	local gerufen = 0
+	Kampf.beiRuf = function(_, n) gerufen += n end
+	local vorher, trefferZeit = nah.hp, nil
+	M.lauf(4.8, function()
+		if nah.hp < vorher and not trefferZeit then trefferZeit = M.jetzt() end
+	end)
+	local e = kreise[1]
+	pruefe("Boss: 2,4-mal so groß, stampft mit Warnkreis 1,4 s vorher; wer drinsteht, bekommt 45 Schaden, hinter der Wand und weit weg nicht",
+		e ~= nil and trefferZeit ~= nil and math.abs(trefferZeit - e.zeit - 1.4) < 0.25 and math.abs(nah.hp - 55) < 0.5 and hinter.hp == 100 and weit.hp == 100 and boss.wurzel.Size.Y > 6,
+		string.format("Warnung %s s vorher, Leben nah %d, hinter Wand %d, weit %d", if e and trefferZeit then string.format("%.2f", trefferZeit - e.zeit) else "–", nah.hp, hinter.hp, weit.hp))
+	Kampf.entfernen(nah)
+	Kampf.entfernen(hinter)
+	boss.hum.WalkSpeed = 3 -- zu Fuß wären es in 12 s nur 36 Studs
+	local abstandVor = (boss.wurzel.Position - weit.wurzel.Position).Magnitude
+	weit.hp = 1e5
+	M.lauf(12)
+	local d = (boss.wurzel.Position - weit.wurzel.Position).Magnitude
+	local dort = false
+	for _, q in kreise do
+		if (q.pos - V3.new(40, 0, 40)).Magnitude < 4 then dort = true end
+	end
+	pruefe("Boss: springt zu weit entfernten Spielern (Warnkreis dort, wo er landet) und ruft kleine Zombies", dort and d < 15 and gerufen >= 3,
+		string.format("Abstand %.0f → %.0f, gerufen %d", abstandVor, d, gerufen))
+	aufraeumen()
+	Kampf.modus = "dm"
+end
+
 for _, w in M.warnungen do
-	if string.find(w, "[Blechduell] Bot:", 1, true) then
+	if string.find(w, "[Blechduell] Bot:", 1, true) or string.find(w, "[Blechduell] Zombie:", 1, true) or string.find(w, "[Blechduell] Figur:", 1, true) then
 		schlecht += 1
 		print("  ✗ Bot-Fehler: " .. string.sub(w, 1, 160))
 		break

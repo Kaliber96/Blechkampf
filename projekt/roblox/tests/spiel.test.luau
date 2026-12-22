@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Gui", "Waffe" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Gui", "Waffe", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -1259,9 +1259,17 @@ Gui.menu(nil)
 -- 4) Matches: jede Spielart einmal, Spieler zielt und schießt
 local UIS = game:GetService("UserInputService")
 local SCHUTZ_NACH: { number }? = nil
+local GAST_STILL = false
+local extra = { tdm = false, zuschauen = nil :: any, boss = nil :: any }
 local cam = workspace.CurrentCamera
 -- Wie Roblox in der Ich-Sicht: Die Figur dreht sich mit der Kamera (der Server prüft die Blickrichtung des Schützen)
 M.ichSicht = function()
+	-- Der Gast steht im Match nur herum. Damit er nicht nach 2 Minuten als untätig gilt, schaut er sich um (dafür gibt es eine eigene Prüfung).
+	local gast = zweiter.Character and zweiter.Character.PrimaryPart
+	if gast and not GAST_STILL then
+		local w = math.floor(M.jetzt() / 10) * 0.7
+		gast.CFrame = M.CFrame.lookAt(gast.Position, gast.Position + M.Vector3.new(math.cos(w), 0, math.sin(w)))
+	end
 	local c = ich.Character
 	local w = c and c.PrimaryPart
 	if not w then return end
@@ -2119,6 +2127,31 @@ local function raketen(k: any): boolean
 		end
 		pruefe("Brandfeld: Ein Schrotthaufen im Feuer lockt den Bot nicht hinein (auch kein schon gewählter)", h1 ~= nil and h2 ~= nil and not zumHaufen(h1) and not zumHaufen(h2),
 			"neu gewählt: " .. (if zumHaufen(h1) then "Haufen im Feuer" else "nicht") .. ", gemerkt: " .. (if zumHaufen(h2) then "Haufen im Feuer" else "aufgegeben"))
+		-- Ein Eindringling mitten im Feuer oder dahinter: Der Verteidiger wartet davor. Früher lief er hinein, floh, lief wieder hinein.
+		do
+			RKs.haufen = {}
+			bot.rk.flucht, bot.rk.haufen, bot.rk.gefahrBis = nil, nil, nil
+			local rein, plaene = 0, 0
+			for _, w in { 0, math.pi } do
+				local pos = an(0, rf + 7)
+				local feindOrt = an(w, if w == 0 then rf * 0.4 else rf + 6)
+				local fremd: any = { lebt = true, team = my.i, wurzel = { Position = V3.new(feindOrt.X, 3.2, feindOrt.Z) } }
+				for _ = 1, 40 do
+					stelle(pos)
+					table.insert(Kampf.liste, fremd)
+					local p = RKs.botPlan(bot)
+					table.remove(Kampf.liste, table.find(Kampf.liste, fremd))
+					plaene += 1
+					if p and p.wp then
+						local h = V3.new(p.wp.X - pos.X, 0, p.wp.Z - pos.Z)
+						if h.Magnitude > 0.01 then pos = pos + h.Unit * math.min(2, h.Magnitude) end
+					end
+					if weit(pos) < rf + 2.5 then rein += 1 end
+					M.lauf(0.12)
+				end
+			end
+			pruefe("Brandfeld: Ein Eindringling im Feuer oder dahinter lockt den Verteidiger nicht hinein", rein == 0, rein .. " von " .. plaene .. " Schritten im Feuer")
+		end
 		-- aufräumen: Brandfeld weg, echte Haufen zurück (samt denen, die inzwischen aufgetaucht sind)
 		local i = table.find(RKs.feuer, brand)
 		if i then table.remove(RKs.feuer, i) end
@@ -3000,9 +3033,67 @@ local function gefuehl(k: any)
 		k.hp = k.maxHp
 		k.ammo = k.werte.mag
 	end
-	SCHUTZ_NACH = { Z.tempo, Z.zurueck, Z.blick, Z.garbe }
+	SCHUTZ_NACH = { Z.tempo, Z.zurueck, Z.blick, Z.garbe, Z.flug }
 	fehlerZeigen("Schummel-Schutz")
 end
+-- Team-Punkte bleiben am Team, Untätige warten in der Lobby (im Team-Deathmatch, zu Beginn)
+local function teamUndUntaetige()
+	local Sp = game:GetService("Players")
+	M.lauf(1.1)
+	local dritter = M.spieler("Dritter", 1030)
+	Sp.PlayerAdded:Fire(dritter)
+	M.lauf(1.1)
+	local d = Kampf.von(dritter)
+	if not d then
+		pruefe("Team-Deathmatch: dritter Spieler steigt ein", false)
+		return
+	end
+	local team = d.team
+	local function ruhe(sek: number) -- solange zerstört niemand jemanden (wer schießt, verlöre seinen Schutz sonst)
+		M.lauf(sek, function()
+			for _, f in Kampf.liste do f.schutzBis = M.jetzt() + 1 end
+		end)
+	end
+	ruhe(0.1)
+	d.k = 4
+	ruhe(1.1)
+	local vorher = standLetzt.teams[team + 1]
+	Sp.PlayerRemoving:Fire(dritter)
+	dritter.Parent = nil
+	ruhe(1.1)
+	pruefe("Team-Deathmatch: Geht ein Spieler, bleiben seine Abschüsse beim Team", vorher >= 4 and standLetzt.teams[team + 1] == vorher, vorher .. " → " .. standLetzt.teams[team + 1])
+	-- Untätig: Der Gast tut 2 Minuten nichts (die Zeit davor wird vorgestellt)
+	GAST_STILL = true
+	local g = Kampf.von(zweiter)
+	g.k, g.d = 3, 250
+	ruhe(1.1)
+	local gt, anzahl = g.team, #Kampf.liste
+	local summe = standLetzt.teams[1] + standLetzt.teams[2]
+	g.stillSek = 118.5
+	ruhe(0.6)
+	local nochDa = Kampf.von(zweiter) == g
+	ruhe(3)
+	local bots = 0
+	for _, f in Kampf.liste do
+		if f.bot then bots += 1 end
+	end
+	pruefe("Untätig: Nach 2 Minuten ohne Regung wartet der Spieler in der Lobby, ein Bot übernimmt, die Punkte bleiben, kein Kick",
+		nochDa and Kampf.von(zweiter) == nil and LobbyM.da() and LobbyM.hat(zweiter) and zweiter.Parent ~= nil and #Kampf.liste == anzahl and bots == 5 and standLetzt.teams[1] + standLetzt.teams[2] == summe,
+		#Kampf.liste .. " Kämpfer (vorher " .. anzahl .. "), " .. bots .. " Bots, Punkte " .. summe .. " → " .. (standLetzt.teams[1] + standLetzt.teams[2]))
+	ruhe(5)
+	local bleibt = Kampf.von(zweiter) == nil
+	local w = zweiter.Character.PrimaryPart
+	w.CFrame = w.CFrame + M.Vector3.new(2.5, 0, 0)
+	ruhe(1.5)
+	local neu = Kampf.von(zweiter)
+	pruefe("Untätig: Sobald er sich in der Lobby bewegt, spielt er mit seinem alten Stand weiter; die Halle verschwindet, Punkte zählen nicht doppelt",
+		bleibt and neu ~= nil and neu.lebt and neu.k == 3 and neu.d == 250 and not LobbyM.hat(zweiter) and not LobbyM.da() and #Kampf.liste == anzahl and standLetzt.teams[1] + standLetzt.teams[2] == summe,
+		(if neu then neu.k .. " Abschüsse, Team " .. tostring(neu.team) .. " (vorher " .. tostring(gt) .. ")" else "nicht im Match") .. ", Punkte " .. (standLetzt.teams[1] + standLetzt.teams[2]))
+	GAST_STILL = false
+	extra.tdm = true
+	fehlerZeigen("Team-Punkte und Untätige")
+end
+
 -- Festhängen: Läufer (Bot oder Zombie), die laufen wollen, aber sich 4 s lang kaum vom Fleck bewegen
 local festMerk: { [any]: any } = {}
 local festFaelle, laufSekunden = 0, 0
@@ -3098,6 +3189,55 @@ local function festPruefen()
 		end
 	end
 end
+
+-- Boss: die ersten vier Wellen im Schnelldurchlauf, dann Welle 5 mit dem Boss
+local function bossWelle()
+	local function zaeh()
+		for _, f in Kampf.liste do
+			if f.spieler and f.lebt then f.hp = 1e6 end
+		end
+	end
+	local boss, hoechstens = nil, 0
+	while not boss and hoechstens < 160 and standLetzt.phase == "spiel" do
+		M.lauf(0.5, zaeh)
+		hoechstens += 0.5
+		for _, f in table.clone(Kampf.liste) do
+			if f.art == "boss" then boss = f elseif f.zombie and f.lebt then Kampf.tot(f, nil, false) end
+		end
+	end
+	if not boss then
+		pruefe("Boss: kommt mit Welle 5", false, "Welle " .. tostring(standLetzt.runde))
+		return
+	end
+	M.lauf(1.1, zaeh) -- bis der Stand der neuen Welle da ist
+	local welle = standLetzt.runde
+	boss.hp, boss.maxHp = 1e5, 1e5
+	local warnungen, balken = 0, false
+	local zu = Netz.holen("Effekt").OnClientEvent:Connect(function(art) if art == "warnkreis" then warnungen += 1 end end)
+	M.lauf(25, function()
+		zaeh()
+		zielen()
+		festPruefen()
+		local g = ich.PlayerGui:FindFirstChild("Boss")
+		if g and g.Enabled then balken = true end
+	end)
+	zu.Disconnect()
+	local st, attr = standLetzt.boss, workspace:GetAttribute("BossLeben")
+	englischSehen("Boss-Welle")
+	pruefe("Boss: kommt mit Welle 5, Balken oben und Angaben für die Anzeige stimmen, er stampft oder springt", welle == 5 and balken and st ~= nil and st.name == "Schrottkönig" and st.max == 1e5 and st.leben <= st.max and attr ~= nil and warnungen >= 1,
+		"Welle " .. welle .. ", " .. warnungen .. " Warnkreise, Leben " .. tostring(st and st.leben) .. " / " .. tostring(st and st.max))
+	local a, b = Kampf.von(ich), Kampf.von(zweiter)
+	local pa, pb = a.punkte, b.punkte
+	Kampf.tot(boss, nil, false)
+	M.lauf(1.2)
+	pruefe("Boss: besiegt gibt jedem 1.000 Punkte, der Balken verschwindet", a.punkte - pa >= 1000 and b.punkte - pb >= 1000 and workspace:GetAttribute("BossLeben") == nil and not ich.PlayerGui:FindFirstChild("Boss").Enabled and standLetzt.boss == nil,
+		"+" .. (a.punkte - pa) .. " und +" .. (b.punkte - pb))
+	for _, f in Kampf.liste do
+		if f.spieler and f.lebt then f.hp = f.maxHp end -- ab hier sind die Spieler wieder verwundbar
+	end
+	extra.boss = true
+	fehlerZeigen("Boss")
+end
 for _ = 1, 20 do
 	local offen = 0
 	for _, m in { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" } do
@@ -3145,6 +3285,17 @@ for _ = 1, 20 do
 		taste(false, M.Enum.UserInputType.MouseButton1)
 		blitz(k)
 		taste(true, M.Enum.UserInputType.MouseButton1)
+	end
+	if echt == "tdm" then
+		taste(false, M.Enum.UserInputType.MouseButton1)
+		teamUndUntaetige()
+		taste(true, M.Enum.UserInputType.MouseButton1)
+		k = Kampf.von(ich)
+	end
+	if echt == "zm" then
+		bossWelle()
+		k = Kampf.von(ich)
+		t0 = M.jetzt()
 	end
 	-- Klassik: Runden beobachten
 	local kl = { runden = {} :: { any }, karten = {} :: { [string]: boolean }, mehr = 0, wahlen = 0, falschAnzahl = 0, gewaehlt = 0, letzteRunde = 0, lebend = 99, meinePunkte = 0, grossKarte = 0, gleicheKarte = 0, letzteKarte = "", erste = nil :: any, zeitAus = false }
@@ -3218,6 +3369,34 @@ for _ = 1, 20 do
 		end
 		if Gui.eigeneText.Text ~= "" then kl.anzeige = Gui.eigeneText.Text end
 		local f = Kampf.von(ich)
+		-- Zuschauen: in Runde 2 scheidet der Spieler gleich aus und sieht den anderen zu
+		local zs, Zu = extra.zuschauen, geladen["client/Zuschauen"]
+		if s.klPhase == "kampf" and s.runde == 2 and f then
+			if not zs then
+				extra.zuschauen = { ab = M.jetzt() + 1 }
+			elseif not zs.tot and M.jetzt() >= zs.ab then
+				zs.tot = M.jetzt()
+				for _, q in Kampf.liste do q.schutzBis = M.jetzt() + 3 end
+				Kampf.tot(f, nil, false)
+			elseif zs.tot and not zs.fertig and M.jetzt() - zs.tot > 0.5 then
+				zs.fertig = true
+				local function wer(): any
+					for _, q in Kampf.liste do
+						if q.id == Zu.nr then return q end
+					end
+					return nil
+				end
+				local a = wer()
+				zs.erster = Zu.aktiv and a ~= nil and a.lebt and a ~= f and (cam.CFrame.Position - a.wurzel.Position).Magnitude < 14 and Zu.name == a.name and ich.PlayerGui.Zuschauen.Enabled
+				taste(true, M.Enum.UserInputType.MouseButton1)
+				local b = wer()
+				taste(true, M.Enum.UserInputType.MouseButton2)
+				local c = wer()
+				zs.wechsel = b ~= nil and b ~= a and b ~= f and c == a
+				zs.text = (if a then a.name else "niemand") .. " → " .. (if b then b.name else "niemand") .. " → " .. (if c then c.name else "niemand")
+			end
+		end
+		if zs and zs.fertig and f and f.lebt and Zu.aktiv then zs.haengt = true end
 		if s.klPhase == "wahl" and s.klWahl and kl.wahlOffen and f then
 			kl.wahlOffen = false
 			kl.wahlen += 1
@@ -3330,6 +3509,9 @@ for _ = 1, 20 do
 				if e.punkte > beste then beste, bester = e.punkte, e.name end
 			end
 			pruefe("Klassik: endet, sobald jemand 5 Runden gewonnen hat", beste == 5 and standLetzt.sieger == bester, tostring(bester) .. " mit " .. beste .. " nach " .. kl.letzteRunde .. " Runden, " .. math.floor(dauer) .. " s")
+			local zs = extra.zuschauen or {}
+			pruefe("Klassik: Wer raus ist, sieht einem lebenden Roboter zu (Kamera folgt, Name steht da), Klick wechselt, Rechtsklick zurück", zs.erster and zs.wechsel, zs.text)
+			pruefe("Klassik: mit dem eigenen Roboter endet das Zuschauen", not zs.haengt and not geladen["client/Zuschauen"].aktiv)
 			pruefe("Klassik: in einer Runde steht niemand wieder auf", kl.mehr == 0, kl.mehr)
 			pruefe("Klassik: jede Runde eine andere, normal große Karte", kl.gleicheKarte == 0 and kl.grossKarte == 0 and kl.letzteRunde >= 5, kl.letzteRunde .. " Runden")
 			pruefe("Klassik: nach jeder Runde Karten zur Wahl – 3 für den Sieger, 4 für die anderen", kl.wahlen >= kl.letzteRunde - 1 and kl.wahlen >= 4 and kl.falschAnzahl == 0, kl.wahlen .. " Wahlen, " .. kl.falschAnzahl .. " falsch")
@@ -3384,6 +3566,7 @@ end
 local anzahl = 0
 for _ in gespielt do anzahl += 1 end
 pruefe("Spielgefühl-Prüfungen sind gelaufen", gefuehlFertig)
+pruefe("Prüfungen zu Team-Punkten, Untätigen und Boss sind gelaufen", extra.tdm and extra.boss)
 pruefe("Echte Matches bringen Fortschritt: Match-Zähler, Pass-Punkte, Ergebnis mit Medaille", p.st.matches > 0 and p.bp.tok > 0, p.st.matches .. " gewertete Matches, " .. p.bp.tok .. " Pass-Punkte")
 pruefe("Alle sieben Spielarten gespielt", anzahl == 7, anzahl .. " Spielarten in " .. matches .. " Matches")
 enBericht("Sprache: Anzeige, Menüs und Ergebnis aller Matches auf Englisch ohne deutschen Text")
@@ -4004,8 +4187,8 @@ end
 do
 	local Z = Kampf.SCHUTZ.zaehler
 	pruefe("Schummel-Schutz: auch im restlichen Ablauf (alle Spielarten) kein Fehlalarm",
-		SCHUTZ_NACH ~= nil and Z.tempo == SCHUTZ_NACH[1] and Z.zurueck == SCHUTZ_NACH[2] and Z.blick == SCHUTZ_NACH[3] and Z.garbe == SCHUTZ_NACH[4],
-		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe")
+		SCHUTZ_NACH ~= nil and Z.tempo == SCHUTZ_NACH[1] and Z.zurueck == SCHUTZ_NACH[2] and Z.blick == SCHUTZ_NACH[3] and Z.garbe == SCHUTZ_NACH[4] and Z.flug == SCHUTZ_NACH[5],
+		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe, " .. Z.flug .. " Flug (Schüsse vor der Zeit: " .. Z.takt .. ")")
 end
 
 -- Das Spiel fängt Fehler beim Denken je Figur ab (die Figur setzt dann nur einen Denkschritt aus) und meldet sie als Warnung.

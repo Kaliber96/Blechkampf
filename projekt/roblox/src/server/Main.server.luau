@@ -33,6 +33,8 @@ local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
 local KL_RUNDE_SEK = 150 -- Klassik: längste Dauer einer Runde
 local KL_WAHL_SEK = 30 -- so lange darf man eine Fähigkeit aussuchen
 local KL_NACH_SEK = 1.9 -- Pause nach dem Ende einer Runde
+local ZM_BOSS_WELLE = 5 -- jede 5. Welle bringt einen Boss
+local STILL_SEK = tonumber(workspace:GetAttribute("StillSek")) or 120 -- so lange darf man im Match nichts tun, dann wartet man in der Lobby (Tests stellen es über das Attribut ein)
 
 Players.CharacterAutoLoads = false
 workspace.Gravity = 93.75 -- Schwerkraft des Browser-Spiels (1500 Einheiten/s² bei 16 Einheiten je Stud)
@@ -50,6 +52,9 @@ local Z = {
 	wartet = false, phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
 	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
+	teamRest = { 0, 0 }, -- Abschüsse von Kämpfern, die ihr Team verlassen haben (die Punkte bleiben am Team)
+	zmBoss = nil :: any, bossOffen = false,
+	untaetig = {} :: { [Player]: any }, -- wartet in der Lobby, weil er im Match nichts tat: { werte = gemerkter Stand, pos, blick, ab }
 }
 
 local function teamModus(): boolean
@@ -68,12 +73,20 @@ local function menschen(): { any }
 	return l
 end
 
+-- Punkte eines Teams: Abschüsse aller, die da sind, und derer, die gegangen sind. teamAbzug: Abschüsse, die ein Rückkehrer aus der
+-- Lobby mitbringt – sie zählen schon in teamRest (vielleicht sogar beim anderen Team).
 local function teamPunkte(t: number): number
-	local s = 0
+	local s: number = Z.teamRest[t + 1]
 	for _, k in Kampf.liste do
-		if k.team == t and not k.zombie then s += k.k end
+		if k.team == t and not k.zombie then s += k.k - (k.teamAbzug or 0) end
 	end
 	return s
+end
+
+-- Ein Kämpfer verlässt das laufende Match (Spieler geht, Bot macht Platz): Seine Abschüsse bleiben beim Team
+local function kaempferWeg(k: any)
+	if teamModus() and k.team ~= nil and not k.zombie then Z.teamRest[k.team + 1] += k.k - (k.teamAbzug or 0) end
+	Kampf.entfernen(k)
 end
 
 local function tafel()
@@ -107,12 +120,14 @@ local function senden(nur: Player?)
 		version = VERSION, phase = Z.phase, modus = Z.modus, modusName = MODI[Z.modus].n, modusText = MODI[Z.modus].d, karte = karte().n,
 		wartet = Z.wartet and Z.phase == "pause", rest = if Z.wartet and Z.phase == "pause" then 0 else math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0 and Z.modus ~= "kl", ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
 		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam,
+		boss = if Z.zmBoss then { name = Z.zmBoss.name, leben = math.max(0, math.ceil(Z.zmBoss.hp)), max = math.ceil(Z.zmBoss.maxHp) } else nil,
 		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
 	}
 	-- Klassik: Jeder sieht nur sein eigenes Angebot an Fähigkeiten und seine eigenen Stufen
 	local function eigenes(sp: Player)
 		s.ergebnis = Z.ergebnis[sp]
 		s.meineStimme = Z.stimmen[sp]
+		s.untaetig = if Z.untaetig[sp] then true else nil
 		s.klWahl, s.ups, s.rk = nil, nil, nil
 		local k = Kampf.von(sp)
 		if Z.modus == "rk" and Z.phase ~= "pause" and Raketen.seiten[1] then s.rk = Raketen.stand(k) end
@@ -188,19 +203,25 @@ local function hinstellen(k: any)
 	Kampf.aufstellen(k, if Z.modus == "rk" then Raketen.startpunkt(k) else Karten.startpunkt(if Z.modus == "tdm" then k.team else nil, positionen()))
 end
 
-local function spielerDazu(sp: Player)
+local function spielerDazu(sp: Player, werte: any?)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
 	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then kleineresTeam() else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
+	if werte then
+		-- zurück aus der Lobby: der Stand von vorher gilt weiter, die Wartezeit zählt nicht als Spielzeit
+		for name, w in werte.felder do k[name] = w end
+		k.start = os.clock() - werte.dauer
+		k.teamAbzug = k.k
+	end
 	if Z.modus == "kl" and Z.runde > 0 then
 		-- Klassik: Wer mitten in einer Runde dazukommt, steigt mit der nächsten ein
 		Meldung:FireClient(sp, "Du steigst mit der nächsten Runde ein.", true)
 		return
 	end
 	if Z.modus == "zm" then
-		k.punkte = 500
+		if not werte then k.punkte = 500 end
 		if Z.runde > 1 then
 			-- Wer mitten in einer Welle dazukommt, steigt mit der nächsten ein
 			Meldung:FireClient(sp, "Du steigst mit der nächsten Welle ein.", true)
@@ -224,10 +245,19 @@ local function botDazu(team: number?)
 	for i, w in D.WAFFEN do
 		if not w.gg and w.id ~= "sniper" then table.insert(wahl, i) end
 	end
-	local stufen = { "leicht", "normal", "normal", "schwer" }
+	-- Stärke: passend zu den Spielern (siehe Kampf.koennen), dazu eine eigene Neigung. „stufe“ steuert nur noch, wie klug der Bot im
+	-- Raketenkrieg einkauft – nach dem Mittel aller Spieler.
+	local neigung = (math.random() - 0.5) * 0.5
+	local summe, zahl = 0, 0
+	for _, m in menschen() do
+		summe += Kampf.koennen(m.spieler)
+		zahl += 1
+	end
+	local mittel = (if zahl > 0 then summe / zahl else 1) + neigung
 	local skin = D.SKINS[math.random(2, 40)]
 	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = if skin and skin.c1 and not skin.bp then Bau.farbe(skin.c1) else Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]),
-		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = stufen[math.random(1, #stufen)], botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = if mittel < 0.5 then "leicht" elseif mittel < 1.5 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+	k.neigung = neigung
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	hinstellen(k)
@@ -255,7 +285,7 @@ local function botsAnpassen()
 				end
 			end
 		end
-		Kampf.entfernen(table.remove(bots, i))
+		kaempferWeg(table.remove(bots, i))
 	end
 	while #bots < soll do
 		botDazu(if teamModus() then kleineresTeam() else nil)
@@ -272,10 +302,55 @@ local function zmWelle()
 	Z.zmLeben = (75 + r * 50 + math.max(0, r - 9) ^ 2 * 6) * math.min(1, 0.62 + r * 0.04) * (1 + 0.3 * (np - 1))
 	Z.zmTempo = math.min(17, 10.5 + r * 0.45)
 	Z.zmHieb = math.min(34, 14 + r * 1.2)
+	Z.bossOffen = r % ZM_BOSS_WELLE == 0
+	if Z.bossOffen then Z.zmOffen = math.floor(Z.zmOffen * 0.5) end -- Boss-Welle: halb so viele andere Zombies
 	for _, k in menschen() do
 		if not k.lebt then hinstellen(k) end
-		if k.spieler then Meldung:FireClient(k.spieler, "Welle " .. r, true) end
+		if k.spieler then Meldung:FireClient(k.spieler, if Z.bossOffen then "Welle " .. r .. " – der Schrottkönig kommt!" else "Welle " .. r, true) end
 	end
+end
+
+local function zmDazu(art: any, pos: Vector3): any
+	local a = Kampf.zombieArt(art)
+	local k = Kampf.neu({ name = a.n, zombie = true, art = art, farbe = Color3.fromRGB(96 + math.random(0, 30), 104 + math.random(0, 20), 70 + math.random(0, 20)) })
+	k.maxHp = math.max(20, Z.zmLeben * a.hp)
+	k.tempo = Z.zmTempo * (if art == "boss" then a.tempo elseif art == 2 then 1.25 elseif art == 3 then 0.75 else 1)
+	k.hieb = Z.zmHieb
+	Kampf.aufstellen(k, pos)
+	return k
+end
+
+-- Lebensbalken des Bosses: Angaben am Workspace (BossName, BossLeben, BossMax), nur bei Änderung gesetzt
+local function bossAngaben()
+	local b = Z.zmBoss
+	workspace:SetAttribute("BossName", if b then b.name else nil)
+	workspace:SetAttribute("BossMax", if b then math.ceil(b.maxHp) else nil)
+	workspace:SetAttribute("BossLeben", if b then math.max(0, math.ceil(b.hp)) else nil)
+end
+
+-- Der Boss ruft: kleine Krabbler tauchen rund um ihn auf (nie mehr als 22 Zombies auf einmal)
+Kampf.beiRuf = function(boss: any, anzahl: number)
+	if Z.phase ~= "spiel" or Z.modus ~= "zm" or not boss.wurzel then return end
+	local lebend = 0
+	for _, k in Kampf.liste do
+		if k.zombie and k.lebt then lebend += 1 end
+	end
+	local mitte: Vector3 = boss.wurzel.Position
+	for i = 1, math.min(anzahl, 22 - lebend) do
+		local w = i / anzahl * math.pi * 2 + math.random()
+		local ort = Karten.endpunkt(mitte + Vector3.new(math.cos(w) * 7, 0, math.sin(w) * 7))
+		if ort then zmDazu(2, Vector3.new(ort.X, 3.4, ort.Z)) end
+	end
+end
+
+-- Boss besiegt: Belohnung für alle, die mitspielen (auch wer gerade am Boden liegt)
+local function bossBesiegt()
+	for _, k in menschen() do
+		k.punkte += Kampf.BOSS.belohnung
+		Meldung:FireClient(k.spieler, "Schrottkönig besiegt: +" .. Kampf.BOSS.belohnung .. " Punkte für alle!", true)
+	end
+	Z.zmBoss = nil
+	bossAngaben()
 end
 
 local function zmSchritt(): string?
@@ -287,6 +362,13 @@ local function zmSchritt(): string?
 	end
 	if #menschen() == 0 then return "ende" end
 	if mitspieler == 0 and Z.runde > 0 then return "ende" end
+	if Z.zmBoss then bossAngaben() end
+	if Z.bossOffen then
+		Z.bossOffen = false
+		Z.zmBoss = zmDazu("boss", Karten.randpunkt())
+		bossAngaben()
+		return nil
+	end
 	if Z.zmOffen == 0 and lebend == 0 then
 		if Z.zmPause == 0 then
 			Z.zmPause = jetzt + (if Z.runde == 0 then 3 else 7)
@@ -300,13 +382,7 @@ local function zmSchritt(): string?
 		Z.zmOffen -= 1
 		local r = Z.runde
 		local w = math.random()
-		local art = if r >= 6 and w < 0.06 then 3 elseif r >= 4 and w < 0.16 then 4 elseif r >= 2 and w < 0.4 then 2 else 1
-		local a = D.ZOMBIE[art]
-		local k = Kampf.neu({ name = a.n, zombie = true, art = art, farbe = Color3.fromRGB(96 + math.random(0, 30), 104 + math.random(0, 20), 70 + math.random(0, 20)) })
-		k.maxHp = math.max(20, Z.zmLeben * a.hp)
-		k.tempo = Z.zmTempo * (if art == 2 then 1.25 elseif art == 3 then 0.75 else 1)
-		k.hieb = Z.zmHieb
-		Kampf.aufstellen(k, Karten.randpunkt())
+		zmDazu(if r >= 6 and w < 0.06 then 3 elseif r >= 4 and w < 0.16 then 4 elseif r >= 2 and w < 0.4 then 2 else 1, Karten.randpunkt())
 	end
 	return nil
 end
@@ -421,6 +497,75 @@ local function klSchritt(): string?
 	return nil
 end
 
+-- ---------- Untätige ----------
+-- Wer im Match 2 Minuten lang nichts tut (nicht laufen, umsehen, schießen, drücken), wartet in der Lobby; ein Bot übernimmt seinen Platz.
+-- Sobald er sich dort bewegt, spielt er mit seinem alten Stand weiter. Er wird nie vom Server geworfen.
+local MERKEN = { "k", "t", "d", "hs", "bs", "punkte", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm" }
+local function wartendHinstellen(sp: Player)
+	Lobby.bauen()
+	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
+	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut)
+	local u = Z.untaetig[sp]
+	u.figur = nil
+end
+
+local function insWarten(k: any)
+	local sp: Player = k.spieler
+	local felder = {}
+	for _, name in MERKEN do felder[name] = k[name] end
+	Z.untaetig[sp] = { werte = { felder = felder, dauer = os.clock() - k.start, id = k.id, team = k.team } }
+	kaempferWeg(k)
+	wartendHinstellen(sp)
+	Meldung:FireClient(sp, "Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit.", false)
+	botsAnpassen()
+	senden(sp)
+end
+
+-- Er ist wieder da: zurück ins Match (oder, wenn gerade keins läuft, einfach nicht mehr untätig)
+local function wiederDa(sp: Player)
+	local u = Z.untaetig[sp]
+	if not u then return end
+	Z.untaetig[sp] = nil
+	if Z.phase == "spiel" and sp.Parent then
+		Lobby.weg(sp)
+		spielerDazu(sp, u.werte)
+		botsAnpassen()
+		if next(Z.untaetig) == nil then Lobby.abbauen() end
+	end
+	senden(sp)
+end
+
+local function untaetigePruefen()
+	if Z.phase == "spiel" then
+		for _, k in menschen() do
+			local still = k.stillSek or 0
+			if still >= STILL_SEK then
+				insWarten(k)
+			elseif still >= STILL_SEK - 20 and not k.stillGewarnt then
+				k.stillGewarnt = true
+				Meldung:FireClient(k.spieler, "Bist du noch da? In 20 Sekunden wartest du in der Lobby.", false)
+			elseif still < 1 then
+				k.stillGewarnt = nil
+			end
+		end
+	end
+	if Z.phase == "spiel" and next(Z.untaetig) == nil and Lobby.da() then Lobby.abbauen() end -- der Letzte, der dort wartete, ist gegangen
+	for sp, u in table.clone(Z.untaetig) do
+		local f = sp.Character
+		local w = f and f.PrimaryPart
+		if f and w then
+			if u.figur ~= f then
+				-- gerade hingestellt: 1,5 s warten, bis die Figur ruhig steht
+				u.figur, u.ab = f, os.clock() + 1.5
+			elseif os.clock() < u.ab or not u.pos then
+				u.pos, u.blick = w.Position, w.CFrame.LookVector
+			elseif (w.Position - u.pos).Magnitude > 1.5 or w.CFrame.LookVector:Dot(u.blick) < 0.9986 then
+				wiederDa(sp)
+			end
+		end
+	end
+end
+
 -- ---------- Match ----------
 local function mischen(l: any)
 	for i = #l, 2, -1 do
@@ -458,12 +603,22 @@ local function wahlBauen()
 end
 
 local function matchStart(wahl: any)
-	Lobby.abbauen()
+	if next(Z.untaetig) == nil then
+		Lobby.abbauen()
+	else
+		-- Jemand ist noch untätig: Er bleibt in der Lobby, alle anderen spielen
+		for _, sp in Players:GetPlayers() do
+			if not Z.untaetig[sp] then Lobby.weg(sp) end
+		end
+	end
 	Z.wartet = false
 	Z.modus = wahl.modus
 	Z.karte = wahl.karte
 	Z.sieger, Z.siegerId, Z.siegerTeam, Z.ergebnis = nil, nil, nil, {}
 	Z.runde, Z.zmOffen, Z.zmPause = 0, 0, 0
+	Z.teamRest = { 0, 0 }
+	Z.zmBoss, Z.bossOffen = nil, false
+	bossAngaben()
 	Kampf.alleWeg()
 	Kampf.modus = Z.modus
 	Raketen.abbauen()
@@ -483,7 +638,7 @@ local function matchStart(wahl: any)
 	if Z.modus == "rk" then Raketen.aufbauen(3, Z.bis, MODI.rk.sek) end
 	Kampf.laeuft = true
 	for _, sp in Players:GetPlayers() do
-		if Spielstand.von(sp) then spielerDazu(sp) end
+		if Spielstand.von(sp) and not Z.untaetig[sp] then spielerDazu(sp) end
 	end
 	botsAnpassen()
 	if Z.modus == "kl" then
@@ -497,6 +652,8 @@ end
 local function matchEnde()
 	Kampf.laeuft = false
 	Kampf.minenWeg()
+	Z.zmBoss, Z.bossOffen = nil, false
+	bossAngaben()
 	if Z.modus == "rk" then
 		if not Raketen.vorbei then Raketen.zeitUm() end
 		Raketen.an = false
@@ -515,14 +672,25 @@ local function matchEnde()
 	elseif not Z.sieger then
 		Z.sieger, Z.siegerId = t[1] and t[1].name or "Niemand", t[1] and t[1].id
 	end
-	for _, k in menschen() do
+	-- Wer untätig in der Lobby wartet, bekommt, was er bis dahin geleistet hat – einen Sieg aber nicht
+	local wertung: { any } = menschen()
+	local online = #wertung >= 2
+	for sp, u in Z.untaetig do
+		if u.werte then
+			local q = table.clone(u.werte.felder)
+			q.spieler, q.wartet, q.start = sp, true, os.clock() - u.werte.dauer
+			table.insert(wertung, q)
+			u.werte = nil
+		end
+	end
+	for _, k in wertung do
 		local sp = k.spieler
 		local p = Spielstand.von(sp)
 		if p then
-			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
+			local sieg = if k.wartet then false elseif teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
 			local runden = math.max(0, Z.runde - 1)
 			local abrOk, erg = pcall(Spielstand.abrechnen, sp, {
-				modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
+				modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = online,
 				r = if Z.modus == "zm" then runden elseif Z.modus == "kl" then k.punkte else 0,
 				rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
 			})
@@ -557,6 +725,7 @@ end
 Kampf.beiTod = function(opfer: any, _taeter: any)
 	if opfer.zombie then
 		Kampf.entfernen(opfer)
+		if opfer == Z.zmBoss then bossBesiegt() end
 		return
 	end
 	if Z.modus == "rk" then Raketen.tod(opfer, _taeter) end
@@ -596,6 +765,10 @@ end
 Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any, b: any)
 	if type(was) ~= "string" then return end
 	if not aktionErlaubt(sp) then return end
+	if was ~= "stand" then -- „stand“ schickt das Spiel von selbst
+		Kampf.aktiv(sp)
+		if Z.untaetig[sp] then task.defer(wiederDa, sp) end
+	end
 	if was == "stimme" then
 		if Z.phase == "pause" and type(a) == "number" and Z.wahl[a] and Z.stimmen[sp] ~= a then
 			Z.stimmen[sp] = a
@@ -644,8 +817,9 @@ end)
 
 Players.PlayerRemoving:Connect(function(sp: any)
 	Lobby.weg(sp)
+	Z.untaetig[sp] = nil
 	local k = Kampf.von(sp)
-	if k then Kampf.entfernen(k) end
+	if k then kaempferWeg(k) end
 	Z.stimmen[sp] = nil
 	Z.ergebnis[sp] = nil
 	task.defer(botsAnpassen)
@@ -685,6 +859,7 @@ task.spawn(function()
 		task.wait(0.25)
 		local jetzt = os.clock()
 		local ok, f = pcall(function()
+			untaetigePruefen()
 			if Z.phase == "pause" then
 				if Lobby.pruefen(Z.stimmen, #Z.wahl) then senden() end
 				if Z.wartet and next(Z.stimmen) ~= nil then
@@ -696,6 +871,7 @@ task.spawn(function()
 					-- haben alle Menschen abgestimmt, geht es früher los
 					local alle, n = true, 0
 					for _, sp in Players:GetPlayers() do
+						if Z.untaetig[sp] then continue end -- wer nicht da ist, hält die anderen nicht auf
 						n += 1
 						if Z.stimmen[sp] == nil then alle = false end
 					end
