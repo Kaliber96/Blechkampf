@@ -69,6 +69,7 @@ Leistung.geaendert = function()
 	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.", true)
 end
 Leistung.start()
+Einstieg.belegt = function(): boolean return Ansage.rang ~= nil end
 Einstieg.start(Gui)
 Ton.start()
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)

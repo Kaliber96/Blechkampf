@@ -4156,6 +4156,14 @@ do
 	Lohn.tempo = 0.25
 	Lohn.stand(spiel, ende)
 	local schau = Lohn.schau
+	-- Hier läuft keine Rangliste (die kommt nur im echten Ablauf): Die Belohnung wartet erst und kommt nach 9 s trotzdem
+	local gewartet = not schau.Visible
+	for _ = 1, 47 do
+		if schau.Visible then break end
+		M.lauf(0.2)
+		Gui.stand = ende
+	end
+	pruefe("Lohn: Ohne Meldung der Rangliste kommt die Belohnung nach höchstens 9 s trotzdem", gewartet and schau.Visible)
 	local da = schau.Visible
 	local gesehen: { [string]: boolean } = {}
 	for _ = 1, 160 do

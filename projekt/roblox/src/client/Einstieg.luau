@@ -120,8 +120,10 @@ E.gezeigt = {} :: { string } -- letzte Einblendungen (für die Prüfungen)
 
 local ZU, AUF = UDim2.new(0.5, 0, 0, 30), UDim2.new(0.5, 0, 0, 50) -- unter den Meldungen, über dem Fadenkreuz (auch am Handy)
 local ZU_KAMPF, AUF_KAMPF = UDim2.new(-0.4, 0, 0, 166), UDim2.new(0, 16, 0, 166) -- unter der Aufgaben-Meldung (Lohn.luau)
+E.belegt = nil :: (() -> boolean)? -- sagt, ob die Rangliste am Matchende gerade den Bildschirm hat (setzt Main.client.luau)
 local function filmOffen(): boolean
 	if not Gui then return false end
+	if E.belegt and E.belegt() then return true end
 	return Gui.filmOffen == true or (Gui.lohn ~= nil and Gui.lohn.schau ~= nil and Gui.lohn.schau.Visible == true)
 end
 local function weiter()
@@ -193,7 +195,7 @@ end
 function E.start(gui: any)
 	Gui = gui
 	local sg: ScreenGui = neu("ScreenGui", { Name = "Einstieg", ResetOnSpawn = false, DisplayOrder = 20 }, (Players.LocalPlayer :: any):WaitForChild("PlayerGui"))
-	-- Kisten-Film und Belohnung am Matchende haben den ganzen Bildschirm für sich
+	-- Kisten-Film, Rangliste und Belohnung am Matchende haben den ganzen Bildschirm für sich
 	task.spawn(function()
 		while sg.Parent do
 			sg.Enabled = not filmOffen()

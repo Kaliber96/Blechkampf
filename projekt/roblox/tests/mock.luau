@@ -228,6 +228,7 @@ local function inst(klasse: string, name: string?)
 end
 M.inst = inst
 I.__index = function(s, k)
+	if k == "IsLoaded" and s._c ~= "Sound" then return function() return true end end -- game:IsLoaded(); bei einem Ton ist es eine Eigenschaft (unten)
 	if METH[k] then return METH[k] end
 	if k == "Parent" then return rawget(s, "_par") end
 	if k == "ClassName" then return s._c end
@@ -446,7 +447,6 @@ function METH.Stop() end
 M.coreGui = {} :: { [string]: boolean }
 function METH.SetCoreGuiEnabled(_, art, an) M.coreGui[art.Name] = an end
 function METH.RemoveDefaultLoadingScreen() M.ladebildWeg = true end
-function METH.IsLoaded() return true end
 -- Teilchen: nur mitzählen, je Name des Strahlers
 M.teilchen = {} :: { [string]: number }
 function METH.Emit(s, n) M.teilchen[s._p.Name] = (M.teilchen[s._p.Name] or 0) + (n or 16) end
