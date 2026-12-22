@@ -14,6 +14,7 @@ local Spielstand = require(script.Parent.Spielstand)
 local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
 local Lobby = require(script.Parent.Lobby)
+local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
 local VERSION = "R-1.1 (nach Blechduell 0.53.0-beta)"
@@ -157,6 +158,7 @@ local function lobbyAnzeigen()
 	for _, i in Z.stimmen do
 		if zaehl[i] then zaehl[i] += 1 end
 	end
+	for sp in Z.stimmen do Spielstand.ereignis(sp, "stimme") end -- erster Schritt für neue Spieler
 	Lobby.anzeigen(Z.wahl, zaehl, math.max(0, math.ceil(Z.bis - os.clock())), Z.wartet)
 end
 local function lobbyStart()
@@ -494,6 +496,22 @@ local function matchStart(wahl: any)
 	senden()
 end
 
+-- Was ein Spieler in diesem Match geleistet hat, gutschreiben
+local function abrechnen(k: any, sieg: boolean): any
+	return Spielstand.abrechnen(k.spieler, {
+		modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
+		r = if Z.modus == "zm" then math.max(0, Z.runde - 1) elseif Z.modus == "kl" then k.punkte else 0,
+		rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
+	})
+end
+-- Wer mitten im Match geht (oder der Server schließt), bekommt das Erspielte noch – ohne Sieg, genau einmal
+Spielstand.vorGehen = function(sp: Player)
+	local k = Kampf.von(sp)
+	if not k or Z.phase ~= "spiel" or k.abgerechnet then return end
+	k.abgerechnet = true
+	abrechnen(k, false)
+end
+
 local function matchEnde()
 	Kampf.laeuft = false
 	Kampf.minenWeg()
@@ -520,12 +538,7 @@ local function matchEnde()
 		local p = Spielstand.von(sp)
 		if p then
 			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
-			local runden = math.max(0, Z.runde - 1)
-			local abrOk, erg = pcall(Spielstand.abrechnen, sp, {
-				modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
-				r = if Z.modus == "zm" then runden elseif Z.modus == "kl" then k.punkte else 0,
-				rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
-			})
+			local abrOk, erg = pcall(abrechnen, k, sieg)
 			if not abrOk then
 				warn("[Blechduell] Abrechnung fehlgeschlagen:", erg)
 				erg = nil
@@ -555,6 +568,7 @@ Kampf.wiederSek = function(): number?
 	return if Z.modus == "bz" then 1.1 elseif Z.modus == "rk" then RD.WIEDER else 3
 end
 Kampf.beiTod = function(opfer: any, _taeter: any)
+	if _taeter and _taeter.spieler and _taeter ~= opfer then Spielstand.ereignis(_taeter.spieler, "abschuss") end
 	if opfer.zombie then
 		Kampf.entfernen(opfer)
 		return
@@ -643,6 +657,9 @@ Players.PlayerAdded:Connect(function(sp: any)
 end)
 
 Players.PlayerRemoving:Connect(function(sp: any)
+	-- zuerst der Lohn, dann erst die Figur weg (Spielstand ruft dasselbe vor dem Speichern; die Reihenfolge der beiden ist bei Roblox nicht sicher)
+	local gutOk, gutFehler = pcall(Spielstand.vorGehen :: any, sp)
+	if not gutOk then warn("[Blechduell] Gutschrift beim Gehen fehlgeschlagen:", gutFehler) end
 	Lobby.weg(sp)
 	local k = Kampf.von(sp)
 	if k then Kampf.entfernen(k) end
@@ -654,6 +671,7 @@ end)
 Spielstand.start()
 Kampf.start()
 Raketen.start()
+Bestenliste.start()
 -- Spieler, die schon vor dem Start da sind (Studio): laden, senden und in die Lobby stellen wie bei PlayerAdded
 for _, sp in Players:GetPlayers() do
 	task.spawn(function()

@@ -288,9 +288,11 @@ function F.kistenPreis(art: any, anzahl: number): number?
 	return if anzahl == 1 then einzel else nil
 end
 -- Glücksteil: ein episches oder legendäres Teil, das der Spieler noch nicht hat (30 % legendär, wenn es beides noch gibt)
--- Tagesgeschenk (seit R-1.1): jeden Tag eine Kiste gratis. Wer Tag für Tag wiederkommt, klettert die Serie hoch –
--- am 7. Tag gibt es die Mega-Kiste, danach beginnt die Serie von vorn. Ein ausgelassener Tag setzt sie auf Tag 1.
+-- Tages-Serie (Tagesgeschenk seit R-1.1): jeden Tag eine Kiste und Coins gratis. Wer Tag für Tag wiederkommt, klettert die Serie hoch –
+-- am 7. Tag gibt es die Mega-Kiste, danach beginnt die Serie von vorn. Jeder ausgelassene Tag kostet nur eine Stufe (nicht die ganze Serie);
+-- nach einem vollen Durchgang geht es immer bei Tag 1 weiter (sonst gäbe es mit Absicht-Pausen jeden zweiten Tag eine Mega-Kiste).
 F.TAGESKISTE = { "b", "b", "g", "b", "b", "g", "m" }
+F.SERIE_COINS = { 50, 75, 100, 150, 200, 250, 400 }
 -- letzter = Tag der letzten Abholung (-1 = noch nie), serie = zuletzt abgeholter Serientag (0–7), heute = heutige Tagesnummer
 -- Ergebnis: da (heute noch nichts abgeholt), tag (1–7: heute fälliger bzw. heute schon abgeholter Serientag), art (Kiste dieses Tages)
 function F.tagesKiste(letzter: number, serie: number, heute: number): { da: boolean, tag: number, art: string }
@@ -300,7 +302,8 @@ function F.tagesKiste(letzter: number, serie: number, heute: number): { da: bool
 		local tag = math.max(1, serie)
 		return { da = false, tag = tag, art = F.TAGESKISTE[tag] }
 	end
-	local tag = if letzter == heute - 1 then serie % n + 1 else 1
+	local verpasst = heute - letzter - 1
+	local tag = if letzter < 0 or serie >= n then 1 else math.max(1, serie + 1 - verpasst)
 	return { da = true, tag = tag, art = F.TAGESKISTE[tag] }
 end
 
@@ -440,5 +443,50 @@ function F.prestigeLohn(k: number): any
 	local P = FD.PRESTIGE
 	return { g = if k >= P.max then P.juwelenMax else P.juwelen, b = P.kiste, skin = F.prestigeSkin(k) }
 end
+
+-- ---------- Einstieg und tägliche Anreize (nur in der Roblox-Fassung) ----------
+-- Erster gewerteter Sieg des Tages: so viel XP (und damit Pass-Punkte) gibt es zusätzlich
+F.ERSTER_SIEG = 0.5
+
+-- Erste Schritte: jeder genau einmal, die Reihenfolge ist nur die der Anzeige. n = Ziel, t = wie es geht, c = Coins, b = Kiste.
+-- Zusammen mit den 500 Start-Coins reichen die Belohnungen nach drei Matches für die erste Waffe (Glock, 2.500 Coins).
+F.SCHRITTE = {
+	{ id = "stimme", n = "Wähle dein erstes Match", t = "Tritt in der Halle auf ein leuchtendes Portal.", c = 50 },
+	{ id = "abschuss", n = "Zerstöre deinen ersten Gegner", t = "Zielen und schießen – Kopftreffer zählen mehr.", c = 100 },
+	{ id = "match", n = "Spiele ein Match zu Ende", t = "Am Ende gibt es XP und Coins.", c = 200 },
+	{ id = "geschenk", n = "Hol dein Tagesgeschenk ab", t = "Es wartet jeden Tag im Menü unter „Kisten“.", c = 100 },
+	{ id = "kiste", n = "Öffne eine Kiste", t = "Menü „Kisten“ – mit Glück steckt ein Skin darin.", c = 150 },
+	{ id = "aussehen", n = "Lege einen Skin oder Hut an", t = "Menü „Skins“ – den ersten gibt es schon für 150 Coins.", c = 200 },
+	{ id = "level", n = "Erreiche Level 3", t = "Abschüsse, Treffer und Spielzeit bringen XP.", c = 500 },
+	{ id = "matches", n = "Spiele 3 Matches", t = "Jede Spielart zählt.", c = 800 },
+	{ id = "waffe", n = "Kaufe deine erste Waffe", t = "Menü „Arsenal“ – die Glock gibt es ab Level 3 für 2.500 Coins.", c = 200, b = "b" },
+} :: { any }
+-- Ist der Schritt laut Spielstand schon geschafft? level = Gesamtlevel
+function F.schrittGeschafft(id: string, p: any, level: number): boolean
+	local st = p.st
+	if id == "stimme" or id == "match" then return st.matches >= 1 end
+	if id == "abschuss" then return st.kills >= 1 end
+	if id == "geschenk" then return p.gt.d >= 0 end
+	if id == "kiste" then return (st.kisten or 0) >= 1 or p.kg > 0 end
+	if id == "aussehen" then return p.skin ~= 0 or p.hut ~= 0 end
+	if id == "level" then return level >= 3 end
+	if id == "matches" then return st.matches >= 3 end
+	if id == "waffe" then
+		local n = 0
+		for _ in p.wf do n += 1 end
+		return n >= 2
+	end
+	return false
+end
+
+-- Kurz-Aufgaben: ab dem 4. Match läuft immer genau eine, geschafft in ein bis zwei Matches; danach kommt die nächste, bis zu KURZ_MAX am Tag
+F.KURZ_AB, F.KURZ_MAX, F.KURZ_PUNKTE = 3, 6, 150
+F.KURZ = {
+	{ k = "kills", v = 8, n = "Zerstöre 8 Gegner", c = 80 },
+	{ k = "dmg", v = 1500, n = "Mache 1.500 Schaden", c = 80 },
+	{ k = "matches", v = 2, n = "Spiele 2 Matches", c = 80 },
+	{ k = "hs", v = 2, n = "Lande 2 Kopfschüsse", c = 100 },
+	{ k = "kills", v = 15, n = "Zerstöre 15 Gegner", c = 120 },
+} :: { any }
 
 return F

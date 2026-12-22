@@ -34,10 +34,10 @@ sh.Parent = RS
 for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Lobby" } do modul("server/" .. n, sv) end
+for _, n in { "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Gui", "Waffe" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Gui", "Waffe", "Einstieg" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -85,6 +85,8 @@ fehlerZeigen("Spieler dazu")
 local Kampf, Spielstand, Karten = geladen["server/Kampf"], geladen["server/Spielstand"], geladen["server/Karten"]
 M.karte = function() return Karten.ordner end -- die Blöcke der Karte sind in der Nachbildung feste Wände
 pruefe("Spielstand des Spielers geladen", Spielstand.von(ich) ~= nil)
+-- Die ersten Schritte haben ihre eigene Prüfung (3b2); hier gelten sie als geschafft, damit ihre Coins nicht in die Preis-Prüfungen fallen
+for _, s in geladen["shared/Fortschritt"].SCHRITTE do Spielstand.von(ich).ew[s.id] = true end
 
 -- 2) Spieler-Teil starten
 local standLetzt: any, profilLetzt: any = nil, nil
@@ -3790,8 +3792,9 @@ do
 	local TAG = 86400
 	local function tu(...) Aktion:FireServer(...) end
 	local a, b, c, d, e, f = FF.tagesKiste(-1, 0, 100), FF.tagesKiste(100, 1, 100), FF.tagesKiste(100, 1, 101), FF.tagesKiste(100, 6, 101), FF.tagesKiste(100, 7, 101), FF.tagesKiste(100, 5, 103)
-	pruefe("Tagesgeschenk-Regeln: erster Tag Blechkiste, am selben Tag nichts mehr, Folgetag zählt weiter, Tag 7 Mega-Kiste, danach und nach einer Pause wieder Tag 1",
-		a.da and a.tag == 1 and a.art == "b" and not b.da and b.tag == 1 and c.da and c.tag == 2 and d.da and d.tag == 7 and d.art == "m" and e.da and e.tag == 1 and f.da and f.tag == 1
+	pruefe("Tagesgeschenk-Regeln: erster Tag Blechkiste, am selben Tag nichts mehr, Folgetag zählt weiter, Tag 7 Mega-Kiste, danach wieder Tag 1, jeder verpasste Tag kostet eine Stufe",
+		a.da and a.tag == 1 and a.art == "b" and not b.da and b.tag == 1 and c.da and c.tag == 2 and d.da and d.tag == 7 and d.art == "m" and e.da and e.tag == 1 and f.da and f.tag == 4
+		and FF.tagesKiste(100, 5, 102).tag == 5 and FF.tagesKiste(100, 5, 120).tag == 1 and FF.tagesKiste(100, 7, 102).tag == 1
 		and not FF.tagesKiste(105, 3, 100).da and FF.tagesKiste(100, 0 / 0, 101).tag == 1,
 		a.tag .. "/" .. b.tag .. "/" .. c.tag .. "/" .. d.tag .. d.art .. "/" .. e.tag .. "/" .. f.tag)
 	local zeitAlt = M.zeitPlus or 0
@@ -3881,7 +3884,7 @@ do
 	M.zeitPlus = zeitAlt + 6 * TAG
 	tu("geschenk")
 	M.lauf(0.02)
-	local pause = p.boxes.b == 4 and p.gt.s == 1
+	local pause = p.boxes.b == 3 and p.boxes.g == 1 and p.gt.s == 3 -- Stufe 5 wäre dran gewesen, zwei Tage verpasst
 	M.zeitPlus = zeitAlt
 	p.boxes.b, p.boxes.g, p.boxes.m = 0, 0, 0
 	-- Sammler-Stufen: Regeln, dann am echten Spielstand – ohne genug Skins nichts, mit genug genau einmal je Stufe, der Reihe nach
@@ -3958,7 +3961,7 @@ do
 		felder == #FF.TAGESKISTE and vorher and nachher and einmal, felder .. " Felder, vorher " .. tostring(vorher) .. ", nachher " .. tostring(nachher) .. ", einmal " .. tostring(einmal))
 	pruefe("Kisten-Seite: Die Sammlung zeigt je Seltenheit, wie viele Skins und Hüte man hat – die Summe stimmt mit dem Besitz überein",
 		sammlFelder == 5 and sammlHat == echtHat and sammlAlle == echtAlle and echtAlle > 0, sammlFelder .. " Felder, " .. sammlHat .. " von " .. sammlAlle .. " (Besitz " .. echtHat .. " von " .. echtAlle .. ")")
-	pruefe("Tagesgeschenk-Serie auf dem Server: Tag 2 zählt weiter, Tag 7 gibt die Mega-Kiste, danach Tag 1, nach drei Tagen Pause wieder Tag 1",
+	pruefe("Tagesgeschenk-Serie auf dem Server: Tag 2 zählt weiter, Tag 7 gibt die Mega-Kiste, danach Tag 1, zwei verpasste Tage kosten zwei Stufen",
 		zweiterTag and siebter and neuRunde and pause, tostring(zweiterTag) .. " " .. tostring(siebter) .. " " .. tostring(neuRunde) .. " " .. tostring(pause))
 end
 

@@ -31,7 +31,7 @@ local function neu()
 		auf = {}, -- gekaufte Aufsätze: auf[Waffen-id][Platz] = {Stufe=true}
 		wp = { 1, 0, 0, 0, 0, 0, 0 }, -- gewählt: Waffe, Visier, Lauf, Magazin, Griff, Weste, Helm
 		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
-		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0 },
+		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0 },
@@ -42,12 +42,15 @@ local function neu()
 		kg = 0, -- Glücksleiste der Kisten (seit R-1.1)
 		gt = { d = -1, s = 0 }, -- Tagesgeschenk (seit R-1.1): Tag der letzten Abholung, Serientag
 		sm = 0, -- Sammler-Stufen (seit R-1.1): so viele sind schon abgeholt
+		-- seit R-1.2: Tag des letzten „ersten Siegs“, geschaffte erste Schritte, Kurz-Aufgabe (Tag, Nummer, heute geschafft, Zählerstand am Anfang), Abschüsse der Woche
+		es = -1, ew = {}, ka = { d = -1, nr = 1, n = 0, b = 0 }, wk = { w = -1, k = 0 },
 	}
 end
 
 local function flicken(p: any)
 	local n: any = neu()
 	if type(p) ~= "table" then return n end
+	local ohneSchritte = type(p.ew) ~= "table" -- Stand aus der Zeit vor den ersten Schritten
 	for k, v in n do
 		if p[k] == nil or type(p[k]) ~= type(v) then p[k] = v end
 	end
@@ -55,7 +58,7 @@ local function flicken(p: any)
 		if type(p.st[k]) ~= "number" then p.st[k] = v end
 	end
 	-- verschachtelte Felder: fehlt etwas oder hat es die falsche Art, gilt der Startwert
-	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt" } do
+	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk" } do
 		for k, v in n[feld] do
 			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
 		end
@@ -77,6 +80,11 @@ local function flicken(p: any)
 		end
 	end
 	zahlen(p.st)
+	zahlen(p.ka)
+	zahlen(p.wk)
+	p.es = if p.es == p.es and math.abs(p.es) ~= math.huge then math.floor(p.es) else -1
+	p.ka.nr = math.clamp(math.floor(p.ka.nr), 1, #F.KURZ)
+	p.wk.k = math.max(0, math.floor(p.wk.k))
 	for _, feld in { "bpq", "bpw" } do
 		local q = p[feld]
 		zahlen(q.b)
@@ -96,6 +104,12 @@ local function flicken(p: any)
 	if type(p.wp[1]) ~= "number" or not D.WAFFEN[p.wp[1]] or D.WAFFEN[p.wp[1]].gg then p.wp = n.wp end
 	for i = 1, 7 do
 		if type(p.wp[i]) ~= "number" then p.wp[i] = if i == 1 then 1 else 0 end
+	end
+	-- Wer schon früher gespielt hat, bekommt für längst Geschafftes keine Belohnungs-Flut; was noch fehlt, bleibt als Ziel offen
+	if ohneSchritte and p.st.matches > 0 then
+		for _, s in F.SCHRITTE do
+			if F.schrittGeschafft(s.id, p, p.pr * 100 + (R.level(p.xp))) then p.ew[s.id] = true end
+		end
 	end
 	return p
 end
@@ -122,36 +136,103 @@ local function fremd(alt: any): boolean
 	return alt.sitz.id ~= SITZ and os.time() - (tonumber(alt.sitz.t) or 0) < S.SPERRE.alt
 end
 
+-- Ein Ladeversuch: trägt diesen Server ein und holt den Stand. Ergebnis: "ok" mit dem Stand, "besetzt" (ein anderer Server hält ihn) oder "fehler".
+-- übernehmen = auch dann nehmen, wenn ein anderer Server eingetragen ist
+local function versuchLaden(sp: Player, uebernehmen: boolean): (string, any)
+	local besetzt, nr = false, 0
+	local ok, erg = pcall(function()
+		return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
+			-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab)
+			if fremd(alt) and not uebernehmen then
+				besetzt = true
+				return nil
+			end
+			besetzt = false
+			local n: any = if type(alt) == "table" then alt else {}
+			n.sitz = { id = SITZ, t = os.time() }
+			nr = (tonumber(n.sn) or 0) + 1
+			if nr ~= nr or nr > 9e15 then nr = 1 end
+			n.sn = nr
+			return n
+		end)
+	end)
+	if not ok then return "fehler", erg end
+	if besetzt then return "besetzt", nil end
+	geladen[sp] = true
+	sitzNr[sp] = nr
+	return "ok", erg
+end
+-- Eintrag wieder freigeben (der Spieler ist gegangen, bevor sein Stand da war), sonst müsste der nächste Server darauf warten
+local function freigeben(sp: Player)
+	local nr = sitzNr[sp]
+	if geladen[sp] and lager then
+		pcall(function()
+			(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
+				if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ or (tonumber(alt.sn) or 0) ~= nr then return nil end
+				alt.sitz = nil
+				return alt
+			end)
+		end)
+	end
+	geladen[sp] = nil
+	sitzNr[sp] = nil
+end
+
+-- Laden misslungen: Der Spieler spielt mit einem leeren Stand, der nie gespeichert wird. Seine Matches werden mitgeschrieben, das Laden wird
+-- später wiederholt – klappt es, gilt wieder der echte Stand und die Matches dieser Zeit werden darauf nachgetragen.
+S.NACHLADEN = { 20, 40, 60, 120 } -- Sekunden bis zum nächsten Versuch (danach immer der letzte Wert)
+local spaeter: { [Player]: { matches: { any }, laeuft: boolean } } = {}
+local function einholen(sp: Player): boolean
+	local e = spaeter[sp]
+	if not e or e.laeuft then return false end
+	e.laeuft = true
+	local wie, erg = versuchLaden(sp, false)
+	e.laeuft = false
+	if wie ~= "ok" then return false end
+	if spaeter[sp] ~= e then -- inzwischen gegangen
+		freigeben(sp)
+		return false
+	end
+	spaeter[sp] = nil
+	staende[sp] = flicken(erg)
+	for _, m in e.matches do S.abrechnen(sp, m) end
+	return true
+end
+local function nachladen(sp: Player)
+	local e = spaeter[sp]
+	local i = 0
+	while true do
+		i += 1
+		task.wait(S.NACHLADEN[math.min(i, #S.NACHLADEN)])
+		if not sp.Parent or spaeter[sp] ~= e then return end
+		local zahl = #e.matches
+		if einholen(sp) then
+			Netz.holen("Meldung"):FireClient(sp, if zahl > 0 then "Dein Spielstand ist wieder da – deine Matches von eben sind eingetragen." else "Dein Spielstand ist wieder da – ab jetzt wird gespeichert.", true)
+			S.senden(sp)
+			S.speichern(sp)
+			return
+		end
+	end
+end
+
+-- So viele Abschiede (letztes Speichern) laufen je Spieler gerade: Kommt jemand sofort auf denselben Server zurück, wartet das Laden darauf.
+-- Sonst läse es den älteren Stand und das noch laufende Speichern würde verworfen (das letzte Match wäre weg).
+local abschied: { [number]: number } = {}
+
 function S.laden(sp: Player)
-	local daten = nil
+	local warteBis = os.clock() + 20
+	while (abschied[sp.UserId] or 0) > 0 and os.clock() < warteBis and sp.Parent do task.wait(0.1) end
+	local daten, wiederholen = nil, false
 	if lager then
 		local fehler, belegt = 0, 0
-		while fehler < 3 do
-			local besetzt = false
-			local nr = 0
-			local ok, erg = pcall(function()
-				return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
-					-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab); nach der Wartezeit wird übernommen
-					if fremd(alt) and belegt < S.SPERRE.versuche then
-						besetzt = true
-						return nil
-					end
-					besetzt = false
-					local n: any = if type(alt) == "table" then alt else {}
-					n.sitz = { id = SITZ, t = os.time() }
-					nr = (tonumber(n.sn) or 0) + 1
-					if nr ~= nr or nr > 9e15 then nr = 1 end
-					n.sn = nr
-					return n
-				end)
-			end)
-			if ok and not besetzt then
+		wiederholen = true
+		while true do
+			-- nach der Wartezeit wird ein Eintrag eines anderen Servers übernommen
+			local wie, erg = versuchLaden(sp, belegt >= S.SPERRE.versuche)
+			if wie == "ok" then
 				daten = erg
-				geladen[sp] = true
-				sitzNr[sp] = nr
 				break
-			end
-			if ok then
+			elseif wie == "besetzt" then
 				belegt += 1
 				task.wait(S.SPERRE.warten)
 			else
@@ -159,28 +240,26 @@ function S.laden(sp: Player)
 				warn("[Blechduell] Laden fehlgeschlagen (Versuch " .. fehler .. "):", erg)
 				-- In Studio ohne freigegebenen API-Zugriff hilft Wiederholen nicht: nicht 5 Sekunden Ladezeit verschwenden
 				local meldung = string.lower(tostring(erg))
-				if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) then break end
-				task.wait(1.5)
+				if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) then
+					wiederholen = false
+					break
+				end
+				if fehler >= 3 then break end
+				task.wait(1.5 * fehler)
 			end
 			if not sp.Parent then break end
 		end
 	end
 	if not sp.Parent then
-		-- schon wieder gegangen, bevor der Stand da war: Eintrag freigeben, sonst müsste der nächste Server darauf warten
-		if geladen[sp] and lager then
-			pcall(function()
-				(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
-					if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ or (tonumber(alt.sn) or 0) ~= sitzNr[sp] then return nil end
-					alt.sitz = nil
-					return alt
-				end)
-			end)
-		end
-		geladen[sp] = nil
-		sitzNr[sp] = nil
+		freigeben(sp) -- schon wieder gegangen, bevor der Stand da war
 		return
 	end
 	staende[sp] = flicken(daten)
+	if wiederholen and not geladen[sp] then
+		spaeter[sp] = { matches = {}, laeuft = false }
+		Netz.holen("Meldung"):FireClient(sp, "Dein Spielstand lädt gerade nicht. Spiel ruhig los – deine Matches werden nachgetragen, sobald es klappt.", false)
+		task.spawn(nachladen, sp)
+	end
 	S.senden(sp)
 end
 
@@ -196,8 +275,9 @@ function S.speichern(sp: Player, frei: boolean?)
 	local nr = sitzNr[sp] or 0
 	unterwegs += 1
 	local fertig, verloren = false, false
-	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei)
-	for versuch = 1, 3 do
+	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei), beim Abschied fünfmal: danach gibt es keine zweite Gelegenheit
+	local versuche = if frei then 5 else 3
+	for versuch = 1, versuche do
 		if not frei and gehend[sp] then break end
 		local ok, f = pcall(function()
 			(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
@@ -218,7 +298,7 @@ function S.speichern(sp: Player, frei: boolean?)
 			break
 		end
 		warn("[Blechduell] Speichern fehlgeschlagen (Versuch " .. versuch .. "):", f)
-		if versuch < 3 then task.wait(2) end
+		if versuch < versuche then task.wait(1 + versuch) end
 	end
 	unterwegs -= 1
 	if fertig and verloren then
@@ -234,6 +314,42 @@ end
 
 function S.von(sp: Player)
 	return staende[sp]
+end
+
+-- Gehört der Stand diesem Server und wird gespeichert? (nur dann zählt er für die Bestenliste)
+function S.gespeichert(sp: Player): boolean
+	return lager ~= nil and geladen[sp] == true
+end
+
+-- Wird vor dem letzten Speichern gerufen (Main: das Erspielte eines laufenden Matches gutschreiben)
+S.vorGehen = nil :: ((Player) -> ())?
+S.nachGehen = nil :: ((Player, any) -> ())? -- nach dem letzten Speichern (Bestenliste: letzte Werte eintragen)
+-- Der Spieler geht oder der Server schließt: Lohn gutschreiben, notfalls den Stand doch noch holen, speichern und freigeben
+function S.verabschieden(sp: Player, schluss: boolean?)
+	local id = sp.UserId
+	abschied[id] = (abschied[id] or 0) + 1
+	local vor = S.vorGehen
+	if vor then
+		local ok, f = pcall(vor, sp)
+		if not ok then warn("[Blechduell] Gutschrift beim Gehen fehlgeschlagen:", f) end
+	end
+	local e = spaeter[sp]
+	if e and #e.matches > 0 then
+		unterwegs += 1
+		if not e.laeuft then einholen(sp) end
+		local bis = os.clock() + 10
+		while e.laeuft and os.clock() < bis do task.wait(0.1) end
+		unterwegs -= 1
+	end
+	S.speichern(sp, true)
+	abschied[id] -= 1
+	if abschied[id] <= 0 then abschied[id] = nil end
+	local nach, p = S.nachGehen, staende[sp]
+	if nach and p and geladen[sp] and not schluss then
+		unterwegs += 1
+		pcall(nach, sp, p)
+		unterwegs -= 1
+	end
 end
 
 -- Gesamtlevel = Prestige × 100 + Level: daran hängen Rang und Daily-Code (wie im Browser-Spiel)
@@ -295,6 +411,18 @@ local function aufgaben(p: any)
 		for _, q in FD.WOCHEN do b[q.k] = p.st[q.k] or 0 end
 		p.bpw = { w = w, ids = spielbar(F.wochenAufgaben(w), FD.WOCHEN), b = b, done = {} }
 	end
+	if p.wk.w ~= w then p.wk = { w = w, k = 0 } end
+	-- Kurz-Aufgabe: jeden Tag wieder sechs, eine nach der anderen
+	if p.st.matches >= F.KURZ_AB and p.ka.d ~= tag then
+		local nr = tag % #F.KURZ + 1
+		p.ka = { d = tag, nr = nr, n = 0, b = p.st[F.KURZ[nr].k] or 0 }
+	end
+end
+-- Die laufende Kurz-Aufgabe (nil: noch keine oder für heute alle geschafft) und wie weit sie ist
+local function kurz(p: any): (any, number)
+	if p.st.matches < F.KURZ_AB or p.ka.d < 0 or p.ka.n >= F.KURZ_MAX then return nil, 0 end
+	local q = F.KURZ[p.ka.nr]
+	return q, math.clamp((p.st[q.k] or 0) - p.ka.b, 0, q.v)
 end
 local function aufgabeStand(p: any, Q: any, q: any): number
 	return math.clamp((p.st[q.k] or 0) - (Q.b[q.k] or 0), 0, q.v)
@@ -343,7 +471,62 @@ local function aufgabenPruefen(p: any): { string }
 			end
 		end
 	end
+	local q, ist = kurz(p)
+	if q and ist >= q.v then
+		p.coins += q.c
+		passPunkte(p, F.KURZ_PUNKTE)
+		p.ka.n += 1
+		p.ka.nr = p.ka.nr % #F.KURZ + 1
+		p.ka.b = p.st[F.KURZ[p.ka.nr].k] or 0
+		table.insert(fertig, q.n .. "  (+" .. aufgabenLohn(q) .. ")")
+	end
 	return fertig
+end
+
+-- Erste Schritte: Geschafftes genau einmal belohnen. Die Einblendung beim Spieler entsteht aus dem Profil (S.senden), nicht aus einer Meldung.
+local function schrittGeben(p: any, s: any)
+	if p.ew[s.id] then return end
+	p.ew[s.id] = true
+	p.coins += s.c
+	if s.b then p.boxes[s.b] += 1 end
+end
+local function schrittePruefen(p: any)
+	for _, s in F.SCHRITTE do
+		if not p.ew[s.id] and F.schrittGeschafft(s.id, p, gesamtLevel(p)) then schrittGeben(p, s) end
+	end
+end
+-- Etwas ist mitten im Spiel passiert ("stimme", "abschuss"): Der Schritt zählt sofort, nicht erst am Matchende
+function S.ereignis(sp: Player, id: string)
+	local p = staende[sp]
+	if not p or p.ew[id] then return end
+	for _, s in F.SCHRITTE do
+		if s.id == id then
+			schrittGeben(p, s)
+			S.senden(sp)
+			return
+		end
+	end
+end
+
+-- Merkmale am Spieler (Anzeige am Namen und in der Punktetafel) und „leaderstats“ für die Spielerliste von Roblox
+local function merkmale(sp: Player, p: any, level: number, rang: any)
+	for k, v in { Level = level, Prestige = p.pr, Rang = rang.n, RangFarbe = rang.c } :: { [string]: any } do
+		if sp:GetAttribute(k) ~= v then sp:SetAttribute(k, v) end
+	end
+	local da = sp:FindFirstChild("leaderstats")
+	local ls: Instance = da or Instance.new("Folder")
+	if not da then
+		ls.Name = "leaderstats"
+		for _, n in { "Level", "Abschüsse" } do
+			local w = Instance.new("IntValue")
+			w.Name = n
+			w.Parent = ls
+		end
+		ls.Parent = sp
+	end
+	local a, b = ls:FindFirstChild("Level") :: IntValue?, ls:FindFirstChild("Abschüsse") :: IntValue?
+	if a and a.Value ~= level then a.Value = level end
+	if b and b.Value ~= p.st.kills then b.Value = p.st.kills end
 end
 
 -- Sicht des Spielers auf seinen Stand (alles, was das Menü braucht)
@@ -369,7 +552,21 @@ function S.senden(sp: Player)
 	local jetzt = os.time()
 	local gs = F.tagesKiste(p.gt.d, p.gt.s, R.tagNr(jetzt))
 	local geschenk = { da = gs.da, tag = gs.tag, art = gs.art, rest = 86400 - jetzt % 86400 }
+	merkmale(sp, p, l, R.rang(gl))
+	-- Einstieg: erste Schritte mit dem nächsten Ziel, danach die Kurz-Aufgabe
+	local schritte, erledigt, naechster = {}, 0, nil :: number?
+	for i, s in F.SCHRITTE do
+		local fertig = p.ew[s.id] == true
+		if fertig then erledigt += 1 elseif not naechster then naechster = i end
+		schritte[i] = { id = s.id, n = s.n, t = s.t, lohn = aufgabenLohn(s), fertig = fertig }
+	end
+	local q, ist = kurz(p)
 	Netz.holen("Profil"):FireClient(sp, {
+		serie = { tag = gs.tag, stufe = p.gt.s, geholt = not gs.da, coins = F.SERIE_COINS[gs.tag] },
+		ersterSieg = { offen = p.es ~= tag, bonus = F.ERSTER_SIEG },
+		einsteiger = { schritte = schritte, erledigt = erledigt, naechster = naechster },
+		kurz = if q then { n = q.n, v = q.v, ist = ist, lohn = aufgabenLohn(q), geschafft = p.ka.n, max = F.KURZ_MAX } else nil,
+		nachladen = spaeter[sp] ~= nil,
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
@@ -406,10 +603,28 @@ local SPIELART = { dm = "dm", tdm = "tdm", gg = "gg", bz = "bz", kl = "rounds", 
 function S.abrechnen(sp: Player, e: any): any
 	local p = staende[sp]
 	if not p then return nil end
+	local w = spaeter[sp]
+	if w then table.insert(w.matches, e) end -- Stand noch nicht geladen: später auf den echten Stand nachtragen
 	aufgaben(p)
 	local zm = e.modus == "zm"
 	local gk = SPIELART[e.modus] or "dm"
 	local b = F.belohnung(e)
+	-- Erster Sieg des Tages: 50 % mehr XP (die Pass-Punkte wachsen mit, die Coins nicht)
+	local heute = R.tagNr(os.time())
+	if e.sieg and b.zaehlt and p.es ~= heute then
+		p.es = heute
+		local plus = math.floor(b.xp * F.ERSTER_SIEG + 0.5)
+		b.xp += plus
+		b.punkte = math.floor(b.xp * FD.PASS.anteil + 0.5)
+		table.insert(b.teile, { "Erster Sieg des Tages", plus })
+	end
+	-- Das allererste gewertete Match führt immer auf Level 2, auch wenn es schlecht lief
+	local fehlt = R.xpBedarf(1) - p.xp - b.xp
+	if b.zaehlt and p.st.matches == 0 and p.pr == 0 and fehlt > 0 then
+		b.xp += fehlt
+		b.punkte = math.floor(b.xp * FD.PASS.anteil + 0.5)
+		table.insert(b.teile, { "Einsteiger-Bonus", fehlt })
+	end
 	local rangVor, levelVor = F.rangNr(gesamtLevel(p)), (R.level(p.xp))
 	local ueber = math.max(0, b.xp - math.max(0, R.xpMax() - p.xp))
 	p.xp = math.min(R.xpMax(), p.xp + b.xp)
@@ -441,6 +656,7 @@ function S.abrechnen(sp: Player, e: any): any
 	if b.zaehlt then zaehl(p, "matches", 1) end
 	zaehl(p, "tode", e.tode or 0)
 	zaehl(p, "kills", e.k or 0)
+	p.wk.k += e.k or 0
 	zaehl(p, "dmg", math.floor((e.d or 0) + 0.5))
 	zaehl(p, "hs", e.hs or 0)
 	p.st.bestS = math.max(p.st.bestS or 0, e.bs or 0)
@@ -466,6 +682,7 @@ function S.abrechnen(sp: Player, e: any): any
 		if kiste then p.boxes[kiste] += 1 end
 	end
 	S.erfolge(sp)
+	schrittePruefen(p)
 	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
 	return { teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
 		kiste = kiste, aufgaben = erledigt, extras = extras, levelVor = levelVor, levelNach = levelNach }
@@ -585,6 +802,7 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	if not T then return end
 	if (p.boxes[art] or 0) < 1 then return sagen(sp, "Du hast keine " .. T.n .. ".", false) end
 	p.boxes[art] -= 1
+	zaehl(p, "kisten", 1)
 	-- seit 20.12. stecken auch Hüte in den Kisten (nur solche, die man noch nicht hat)
 	local function hatHut(i: number): boolean return p.huete[tostring(i)] == true end
 	local inhalt = F.kiste(art, hatSkin(p), nil, hatHut)
@@ -616,7 +834,8 @@ function AKTION.geschenk(sp: any, p: any)
 	if not g.da then return sagen(sp, "Das Tagesgeschenk hast du heute schon abgeholt.", false) end
 	p.gt.d, p.gt.s = heute, g.tag
 	p.boxes[g.art] += 1
-	sagen(sp, "Tagesgeschenk: " .. FD.KISTEN[g.art].n .. "   ·   Tag " .. g.tag .. " von " .. #F.TAGESKISTE)
+	p.coins += F.SERIE_COINS[g.tag]
+	sagen(sp, "Tagesgeschenk: " .. FD.KISTEN[g.art].n .. " + " .. F.SERIE_COINS[g.tag] .. " Coins   ·   Tag " .. g.tag .. " von " .. #F.TAGESKISTE)
 end
 
 -- Sammler-Stufe: Kiste als Belohnung für eine gefüllte Sammlung (jede Stufe genau einmal, der Reihe nach)
@@ -805,14 +1024,16 @@ function S.aktion(sp: Player, was: string, a: any, b: any): boolean
 	-- Ein Fehler in einer Aktion darf die Antwort an den Spieler nicht verhindern
 	local ok, fehler = pcall(f, sp, p, a, b)
 	if not ok then warn("[Blechduell] Fehler in Aktion " .. was .. ":", fehler) end
+	schrittePruefen(p)
 	S.senden(sp)
 	return true
 end
 
 function S.start()
 	Players.PlayerRemoving:Connect(function(sp: any)
-		S.speichern(sp, true)
+		S.verabschieden(sp)
 		staende[sp] = nil
+		spaeter[sp] = nil
 		geladen[sp] = nil
 		sitzNr[sp] = nil
 		gehend[sp] = nil
@@ -823,7 +1044,7 @@ function S.start()
 		for _, sp in Players:GetPlayers() do
 			offen += 1
 			task.spawn(function()
-				S.speichern(sp, true)
+				S.verabschieden(sp, true)
 				offen -= 1
 			end)
 		end
