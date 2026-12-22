@@ -596,6 +596,17 @@ do
 	SB.anziehen(ohneTeam, 7, 3).bild(9, 0)
 	pruefe("Skins: Im Team-Modus bleiben Lack und Leuchten in der Teamfarbe", team.PanzerL.Color:ToHex() == C(230, 40, 40):ToHex() and team.Brustlicht.Color:ToHex() == C(230, 40, 40):ToHex() and ohneTeam.PanzerL.Color:ToHex() ~= C(230, 40, 40):ToHex())
 
+	local teamFalsch = ""
+	for i = 1, #D.SKINS - 1 do
+		local f = Bau.roboter({ name = "x", farbe = C(230, 40, 40), akzent = C(230, 40, 40), skin = i, team = true })
+		SB.anziehen(f, i, 3).bild(4, 6)
+		for _, t in { f.BrustL, f.PanzerL, f.SchieneR } do
+			local mat = t.Material
+			if t.Color:ToHex() ~= C(230, 40, 40):ToHex() or t.Reflectance > 0.16 or mat ~= M.Enum.Material.SmoothPlastic and mat ~= M.Enum.Material.Metal and mat ~= M.Enum.Material.Foil then teamFalsch ..= D.SKINS[i + 1].n .. " " break end
+		end
+	end
+	pruefe("Skins: Kein Skin verschluckt im Team die Teamfarbe (glatter Lack, wenig Spiegelglanz)", teamFalsch == "", teamFalsch)
+
 	-- SkinLeben: nur nah, begrenzte Anzahl, folgt der Grafikstufe, nie vor der eigenen Ich-Sicht
 	local stufe0 = Leistung.stufe
 	Leistung.stufe = 3

@@ -641,9 +641,15 @@ function B.roboter(o: RoboterWahl): Model
 		local fein = not o.schlicht
 		local ohneHut = (o.hut or 0) == 0
 		if o.skin and not o.team and grund.ak then ak = grund.ak end
+		-- Im Team zählt zuerst die Teamfarbe: Stoffe mit eigener kräftiger Zeichnung (Gras, Lava, Holz …) würden sie verschlucken, starker Spiegelglanz auch
+		local stoff, glanz = grund.mat, grund.glanz
+		if o.team then
+			if stoff ~= Enum.Material.Metal and stoff ~= Enum.Material.Foil then stoff = Enum.Material.SmoothPlastic end
+			glanz = math.min(glanz, 0.16)
+		end
 		local function lack(p: Part): Part
-			p.Material = grund.mat
-			p.Reflectance = grund.glanz
+			p.Material = stoff
+			p.Reflectance = glanz
 			p.Transparency = grund.durch
 			return p
 		end
