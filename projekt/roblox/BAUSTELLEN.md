@@ -6,7 +6,7 @@ Die Schwächen stammen aus dem Code (22.12.) – vor dem Bauen kurz nachprüfen.
 | Nr. | Bereich | Stand | Größte Schwäche | Nächster Schritt | Zuletzt |
 |---|---|---|---|---|---|
 | 1 | Erster Eindruck | Lobby mit Portalen, kurze Begrüßung | Kein Countdown, keine Ansage von Spielart und Ziel | Ansage und Countdown beim Matchstart | – |
-| 2 | Grafik | Leuchtteile, Bloom, Grafik-Stufen | Roboter ganz starr; Explosion und Mündungsfeuer sind Leuchtkugeln ohne Rauch | Roboter bewegen | – |
+| 2 | Grafik | Licht in echtem Studio abgestimmt: Neon glüht, Nachtkarten erkennbar, Metall spiegelt | Roboter ganz starr; Explosion und Mündungsfeuer sind Leuchtkugeln ohne Rauch | Roboter bewegen | R-1.1 |
 | 3 | Karten | 20 Karten und Raketenfeld, 43.697 Teile zusammen | Überall dieselben Kisten; Häuser massiv; Boden flach | Eigene Dinge je Welt | R25 (Bots) |
 | 4 | Waffen, Bewegung | 11 Waffen, Rückstoß, Zielen | Nachladen kippt nur; keine Hülsen; Rutschen unsichtbar | Nachlade-Bewegung, Hülsen | – |
 | 5 | Ton | 35 echte Töne in der Zip, Töne mit Richtung | Mit Ersatztönen klingen alle Waffen fast gleich; keine Musik, keine Laufgeräusche | Ersatztöne schichten, Surren beim Laufen | – |

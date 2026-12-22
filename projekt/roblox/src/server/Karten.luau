@@ -586,7 +586,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	local function nachtfarbe(f: Color3, mindest: number): Color3
 		if not th.night then return f end
 		local h, s, v = f:ToHSV()
-		return if v >= mindest then f else Color3.fromHSV(h, s * 0.5, mindest)
+		return if v >= mindest then f else Color3.fromHSV(h, s * 0.4, mindest)
 	end
 	local bodenfarbe = nachtfarbe(Bau.farbe(fc[1]), 0.5)
 	block(ord, "Boden", Vector3.new(W + 60, 4, H + 60), Vector3.new(0, -2, 0), bodenfarbe, st[1])

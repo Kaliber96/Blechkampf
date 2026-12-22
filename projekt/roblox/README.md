@@ -1,11 +1,11 @@
-# Blechduell für Roblox (Fassung R-1.0)
+# Blechduell für Roblox (Fassung R-1.1)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 
-**Wichtig:** Diese Fassung wurde noch **nie in Roblox selbst gestartet** – das geht nur in Roblox Studio auf einem
-PC oder Mac. Geprüft wurde der Code außerhalb von Roblox (siehe unten). Beim ersten Start in Roblox Studio können
-deshalb Fehler auftauchen; die Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
+**Stand der Prüfung:** Seit dem 22.12. läuft das Spiel in echtem Roblox Studio (Windows): Es startete ohne rote Zeile,
+Lobby und Match liefen mit 60 Bildern pro Sekunde (GeForce RTX 3060). Noch nicht geprüft: Handy, Controller, mehrere echte
+Spieler, Speichern im veröffentlichten Spiel. Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
 ## So startest du es
 

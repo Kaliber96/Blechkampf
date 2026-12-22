@@ -7,15 +7,21 @@ cd "$(dirname "$0")/.." || exit 1
 BIN=${BIN:-.}; DEFS=${DEFS:-globalTypes.d.luau}
 "$BIN/rojo" sourcemap default.project.json -o sourcemap.json || exit 1
 "$BIN/luau-lsp" analyze --sourcemap sourcemap.json --definitions "@roblox=$DEFS" --ignore "src/shared/Daten.luau" src; rc=$?
-# Rote Prüfungen (✗) werden einzeln gezeigt; schlägt ein Test fehl, endet dieses Skript mit Fehler
+# Rote Prüfungen (✗) werden einzeln gezeigt; schlägt ein Test fehl, endet dieses Skript mit Fehler. Alle drei laufen gleichzeitig.
+P=$(mktemp -d)
+for t in lauf werkbank spiel; do (LUAU="$BIN/luau" sh tests/$t.sh > "$P/$t" 2>&1; echo $? > "$P/$t.rc") & done
+wait
 for t in lauf werkbank spiel; do
-  A=$(LUAU="$BIN/luau" sh tests/$t.sh 2>&1) || rc=1
-  echo "$A" | grep "✗"
-  echo "$A" | tail -1
+  [ "$(cat "$P/$t.rc")" = 0 ] || rc=1
+  grep "✗" "$P/$t"
+  tail -1 "$P/$t"
 done
+rm -rf "$P"
 # Töne: Die Namen in der Zip müssen genau die Namen sein, die das Spiel kennt (ERSATZ in src/client/Waffe.luau)
-python3 - <<'PY' || rc=1
+# Windows: „python3“ ist dort oft nur ein Verweis auf den Laden – mit PY=/pfad/zu/python.exe ein echtes angeben
+"${PY:-python3}" - <<'PY' || rc=1
 import re, zipfile, sys
+sys.stdout.reconfigure(encoding='utf-8')
 t = open('src/client/Waffe.luau', encoding='utf-8').read()
 block = t[t.index('local ERSATZ'):t.index('W.TON_NAMEN')]
 spiel = set(re.findall(r'(\w+) = \{ "', block))
