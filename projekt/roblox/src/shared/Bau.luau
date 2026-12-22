@@ -5,6 +5,7 @@ local D: any = require(script.Parent.Daten)
 local MD = require(script.Parent.ModellDaten)
 local WB = require(script.Parent.WaffenBau)
 local SkinBild = require(script.Parent.SkinBild)
+local HutBau = require(script.Parent.HutBau)
 
 local B = {}
 
@@ -32,14 +33,6 @@ local function teil(model: Instance, name: string, size: Vector3, farbe: Color3,
 	p.Anchored = false
 	p.Parent = model
 	return p
-end
-
-local function schweissen(wurzel: BasePart, p: BasePart, cf: CFrame)
-	p.CFrame = wurzel.CFrame * cf
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = wurzel
-	w.Part1 = p
-	w.Parent = p
 end
 
 -- ---------- Modelle aus Blender (R-0.7) ----------
@@ -173,75 +166,6 @@ B.ZOMBIE_BEIN = { 0.34, 0.5, 0.6, 0.42, boss = 0.62 } :: { [number | string]: nu
 
 export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean?, skin: number?, team: boolean?, art: (number | string)? }
 
--- Hüte, deren Ersatz-Grundformen aus dem Browser-Modell zu grob wären (gleiche Schreibweise wie MD.HUT_FORMEN).
--- Krone: Reif, Samt, sechs Zacken (auf die Spitze gestellte Platten) mit Edelsteinen. Sie sitzt um die Kopfkuppel statt darüber zu schweben.
-local HUT_EIGEN: { [number]: { any } } = {}
-do
-	local krone: { any } = {
-		{ a = "z", c = { 0, -0.12, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0 }, s = { 0.3, 1.34, 1.34 }, f = "#ffa411" },
-		{ a = "z", c = { 0, 0.0, 0, 0, 0, 1, 1, 0, 0, 0, 1, 0 }, s = { 0.14, 1.2, 1.2 }, f = "#8c1026" },
-	}
-	for i = 0, 5 do
-		local w = i * math.pi / 3
-		local si, co = math.sin(w), math.cos(w)
-		local q = math.sqrt(0.5)
-		-- Achsen der Platte: zwei Diagonalen in der Tangentialebene, Dicke nach außen
-		table.insert(krone, { a = "b", c = { si * 0.62, 0.08, -co * 0.62, co * q, -co * q, si, q, q, 0, si * q, -si * q, -co }, s = { 0.44, 0.44, 0.1 }, f = "#ffb52e" })
-		table.insert(krone, { a = "k", c = { si * 0.62, 0.42, -co * 0.62, 1, 0, 0, 0, 1, 0, 0, 0, 1 }, s = { 0.15, 0.15, 0.15 }, f = "#ff0b24", n = true })
-	end
-	HUT_EIGEN[7] = krone
-	-- Ringförmig verteilte Teile: Lage c für einen Punkt im Winkel w, um `kipp` nach außen geneigt, in der Ebene um `roll` gedreht
-	local function rundum(w: number, r: number, y: number, kipp: number, roll: number): { number }
-		local cf = CFrame.Angles(0, -w, 0) * CFrame.new(0, y, -r) * CFrame.Angles(-kipp, 0, 0) * CFrame.Angles(0, 0, roll)
-		local p, a, b, c = cf.Position, cf.RightVector, cf.UpVector, -cf.LookVector
-		return { p.X, p.Y, p.Z, a.X, b.X, c.X, a.Y, b.Y, c.Y, a.Z, b.Z, c.Z }
-	end
-	local LIEGT = { 0, 0, 1, 1, 0, 0, 0, 1, 0 } -- Drehung für stehende Walzen
-	local function scheibe(y: number, h: number, d: number, f: string, n: boolean?): any
-		return { a = "z", c = { 0, y, 0, table.unpack(LIEGT) }, s = { h, d, d }, f = f, n = n }
-	end
-	-- Hasenohren: zwei hohe Ohren mit runder Spitze und rosa Innenseite
-	local hase: { any } = {}
-	for _, x in { -1, 1 } do
-		local function ohr(y: number, z: number, walze: boolean?): { number }
-			local cf = CFrame.new(0.26 * x, -0.12, 0) * CFrame.Angles(0, 0, -0.16 * x) * CFrame.new(0, y, z) * (if walze then CFrame.Angles(0, math.pi / 2, 0) else CFrame.new())
-			local p, a, b, c = cf.Position, cf.RightVector, cf.UpVector, -cf.LookVector
-			return { p.X, p.Y, p.Z, a.X, b.X, c.X, a.Y, b.Y, c.Y, a.Z, b.Z, c.Z }
-		end
-		table.insert(hase, { a = "b", c = ohr(0.55, 0), s = { 0.34, 1.0, 0.14 }, f = "#f5f5eb" })
-		table.insert(hase, { a = "z", c = ohr(1.05, 0, true), s = { 0.14, 0.34, 0.34 }, f = "#f5f5eb" })
-		table.insert(hase, { a = "b", c = ohr(0.58, -0.05), s = { 0.17, 0.8, 0.08 }, f = "#ff3677" })
-		table.insert(hase, { a = "z", c = ohr(0.98, -0.05, true), s = { 0.08, 0.17, 0.17 }, f = "#ff3677" })
-	end
-	HUT_EIGEN[4] = hase
-	-- Flammenkrone: Goldreif, darüber Flammenzacken in zwei Höhen
-	local flamme: { any } = { scheibe(-0.12, 0.28, 1.36, "#ff9f11"), scheibe(0, 0.12, 1.2, "#7a1206") }
-	for i = 0, 7 do
-		local g = if i % 2 == 0 then 0.5 else 0.36
-		table.insert(flamme, { a = "b", c = rundum(i * math.pi / 4, 0.62, if i % 2 == 0 then 0.16 else 0.06, 0.12, math.pi / 4), s = { g, g, 0.1 }, f = if i % 2 == 0 then "#ff1a00" else "#ff7a12", n = true })
-	end
-	HUT_EIGEN[20] = flamme
-	-- Piratenhut: Krempe, Kopf, vorn und hinten hochgeschlagen mit Goldkante, Totenkopf mit Knochen
-	HUT_EIGEN[23] = {
-		scheibe(-0.12, 0.1, 1.9, "#101014"), scheibe(0.12, 0.45, 1.15, "#101014"),
-		{ a = "b", c = rundum(0, 0.66, 0.2, 0.3, 0), s = { 1.7, 0.66, 0.1 }, f = "#101014" }, { a = "b", c = rundum(math.pi, 0.66, 0.2, 0.3, 0), s = { 1.7, 0.66, 0.1 }, f = "#101014" },
-		{ a = "b", c = rundum(0, 0.77, 0.53, 0.3, 0), s = { 1.74, 0.08, 0.14 }, f = "#ff9f11" }, { a = "b", c = rundum(math.pi, 0.77, 0.53, 0.3, 0), s = { 1.74, 0.08, 0.14 }, f = "#ff9f11" },
-		{ a = "k", c = rundum(0, 0.75, 0.27, 0, 0), s = { 0.32, 0.32, 0.32 }, f = "#f5f5eb" },
-		{ a = "b", c = rundum(0, 0.73, 0.18, 0.3, 0.6), s = { 0.72, 0.09, 0.09 }, f = "#f5f5eb" }, { a = "b", c = rundum(0, 0.73, 0.18, 0.3, -0.6), s = { 0.72, 0.09, 0.09 }, f = "#f5f5eb" },
-	}
-	-- Stachelkrone: schwarzer Reif, acht schräge Stacheln mit glühenden Spitzen
-	local stachel: { any } = { scheibe(-0.12, 0.32, 1.38, "#101016") }
-	for i = 0, 7 do
-		table.insert(stachel, { a = "b", c = rundum(i * math.pi / 4, 0.72, 0.28, 0.3, 0), s = { 0.15, 0.7, 0.15 }, f = "#101016" })
-		table.insert(stachel, { a = "k", c = rundum(i * math.pi / 4, 0.84, 0.66, 0, 0), s = { 0.2, 0.2, 0.2 }, f = "#ff0a05", n = true })
-	end
-	HUT_EIGEN[26] = stachel
-end
--- Grundformen eines Huts (eigene oder die aus dem Browser-Modell)
-function B.hutFormen(nr: number): { any }
-	return HUT_EIGEN[nr] or MD.HUT_FORMEN[nr] or {}
-end
-
 -- Hut (1–27) auf eine Figur setzen; 0 oder nil nimmt ihn ab. Ursprung des Huts = Scheitel des Kopfes.
 function B.hut(figur: Model, nr: number?, akzent: Color3?, mass: number?)
 	local alt = figur:FindFirstChild("Hut")
@@ -253,6 +177,7 @@ function B.hut(figur: Model, nr: number?, akzent: Color3?, mass: number?)
 		local t = figur:FindFirstChild(n)
 		if t and t:IsA("BasePart") and not figur:FindFirstChild(n .. "Blender") then t.Transparency = if h then 1 else 0 end
 	end
+	figur:SetAttribute("HutNr", nil)
 	if not basis or not h then return end
 	-- Der Hut hängt an der Kopfkuppel und nickt mit ihr mit
 	local wurzel = (figur:FindFirstChild("Kuppel") or basis) :: BasePart
@@ -279,18 +204,11 @@ function B.hut(figur: Model, nr: number?, akzent: Color3?, mass: number?)
 			return
 		end
 	end
-	local m = Instance.new("Model")
-	m.Name = "Hut"
-	for i, e in B.hutFormen(nr :: number) do
-		local c = e.c
-		local form = if e.a == "z" then Enum.PartType.Cylinder elseif e.a == "k" then Enum.PartType.Ball else Enum.PartType.Block
-		local p = teil(m, "Teil" .. i, v3(e.s) * s, Color3.new(), nil, form)
-		faerben(p, e)
-		p.CanQuery = false
-		p.CanTouch = false
-		schweissen(wurzel, p, CFrame.new(0, hoch * s, 0) * CFrame.new(c[1] * s, c[2] * s, c[3] * s, c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12]))
-	end
-	m.Parent = figur
+	-- Sonst aus runden Grundformen (HutBau.luau); die beweglichen Teile bekommen Gelenke, die beim Spieler schwingen
+	local hut = HutBau.bauen(wurzel, CFrame.new(0, hoch * s, 0), nr :: number, ak, s)
+	if not hut then return end
+	hut.Parent = figur
+	figur:SetAttribute("HutNr", nr) -- daran erkennt SkinLeben.luau beim Spieler, dass hier etwas schwingt (Blender-Hüte stehen still)
 end
 
 -- Waffe an die rechte Hand hängen. Das Gelenkteil des Arms ist die Schulterkugel; der Versatz steht fest in der Schweißung
@@ -585,7 +503,7 @@ function B.roboter(o: RoboterWahl): Model
 			zier(bauch, "Kernring", Vector3.new(0.16, 0.98, 0.98), DUNKEL, ort(0, 0.24, -0.82) * VORN, METALL, ZYL)
 			zier(bauch, "Glut", Vector3.new(0.18, 0.72, 0.72), Color3.fromRGB(255, 110, 20), ort(0, 0.24, -0.84) * VORN, NEON, ZYL)
 			zier(bauch, "PlatteL", Vector3.new(0.6, 0.7, 0.08), ROST, ort(-0.72, 0.28, -0.6) * dreh(0.1, 0.9, 0.35), BLECH)
-			rohr(schaedel, "Zuendschnur", Vector3.new(0.05, 1.95, 0.1), Vector3.new(0.24, 2.42, 0.2), 0.1, Color3.fromRGB(196, 178, 140), Enum.Material.Fabric)
+			rohr(schaedel, "Zuendschnur", Vector3.new(0.05, 1.95, 0.1), Vector3.new(0.24, 2.42, 0.2), 0.1, Color3.fromRGB(196, 178, 140), Enum.Material.Carpet)
 			zier(schaedel, "Zuendfunke", Vector3.new(0.26, 0.26, 0.26), Color3.fromRGB(255, 190, 60), ort(0.26, 2.48, 0.21), NEON, BALL)
 			if fein then
 				for i = -1, 1 do zier(bauch, "Stange", Vector3.new(0.95, 0.28, 0.28), Color3.fromRGB(178, 40, 30), ort(0.3 * i, 0.3, 1.0 - 0.06 * i * i) * STEHT, LACK, ZYL) end

@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.2)
+# Blechduell für Roblox (Fassung R-2.3)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -29,7 +29,8 @@ Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fen
 
 ## Blender-Modelle einfügen (seit R-0.7)
 
-Ohne diesen Schritt läuft das Spiel auch – dann sind Roboter, Waffen und Hüte aus einfachen Klötzen gebaut.
+Ohne diesen Schritt läuft das Spiel auch: Roboter, Waffen und Hüte sind seit R-1.7 und R-2.3 im Spiel selbst fein gebaut und bewegen sich.
+Ein eingefügtes Blender-Modell ersetzt sein eingebautes Gegenstück (ein Blender-Hut steht still).
 Mit den Modellen sehen sie aus wie im Browser-Spiel. Du musst nichts programmieren: Das Spiel erkennt jedes Modell
 am **Namen**, stellt Größe, Lage und Farben selbst ein und nimmt für alles, was fehlt, weiter die Klötze.
 
@@ -66,6 +67,12 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.3 (23.12.)
+
+- **27 neue Hüte** (`src/shared/HutBau.luau`): rund statt aus Klötzen, bis zu 14 Teile, und sie leben: Der Propeller dreht im Lauf schneller, Zipfel und Ohren federn nach, aus dem Zylinder schaut ab und zu ein Kaninchen, der Kopfhörer wippt im Takt, die Teufelshörner sprühen Funken. Zerfällt ein Roboter, fliegt sein Hut davon.
+- **Menü „Skins“:** Hut antippen fährt die Kamera an den Kopf. Die Kacheln zeigen jetzt den echten Roboter mit allen Einzelheiten (auf „Niedrig“ die einfache Figur). Der große Roboter schwenkt vor einem hin und her und zeigt nicht mehr den Rücken.
+- **Farben stimmen:** Das Stoff-Muster von Roblox (`Fabric`) macht jede Farbe fast schwarz. Markisen, Fahnen, Wimpel, Segel, Luftschiff, Sandsäcke, Banner und Hüte benutzen jetzt helle Muster (`Leather`, `Carpet`), und das Laub ist aufgehellt (`N.farbe` in `Natur.luau`).
 
 ## Neu in R-2.2 (22.12.)
 
@@ -317,8 +324,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Aufgaben mit „Bots auf Schwer“ gibt es nicht (die Bots haben hier keine wählbare Stärke); dafür rückt die nächste Aufgabe derselben Stufe nach.
   Der Tagesshop mit einzelnen Teilen fehlt. Die Kisten-Animation (siehe unten) ist einfach: gezeichnete Kiste aus Flächen, kein 3D-Modell.
 - Die Blender-Modelle sind nicht in der Spieldatei: Sie müssen in Roblox Studio von Hand eingefügt werden (Anleitung oben).
-  Karten, Kisten und Raketen gibt es nicht als Modell. Der Körper des Roboters (Kugel mit Gesicht) bleibt eine einfache Kugel,
-  die gemalten Muster der Skins und Hüte (Streifen, Sterne, Punkte) fehlen. Hüte bewegen sich nicht (kein drehender Propeller).
+  Karten, Kisten und Raketen gibt es nicht als Modell. Nur die eingebauten Hüte bewegen sich,
+  ein Hut aus Blender steht still.
 - **Berge hinter den Mauern (Fehler behoben, R-1.0):** Die Bergrücken waren zuerst falsch gedreht (wie ein schräger Speer statt als Dreieck im Boden) und konnten ins Feld ragen.
   Jetzt liegen sie parallel zur nächsten Mauer, rücken um ihre Höhe nach außen, und eine Prüfung im Ablauf-Test stellt sicher, dass kein Fuß ins Spielfeld reicht (353 Berge auf allen Karten).
   Außerdem: Kisten-Animation mit gesperrter Maus bedienbar (Modal-Knopf), schließt mit dem Menü; die Gewinn-Karten wachsen in einer eigenen Zelle auf.

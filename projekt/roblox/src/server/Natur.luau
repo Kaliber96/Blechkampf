@@ -36,6 +36,15 @@ end
 function N.abweichung(f: Color3): Color3
 	return f:Lerp(if ton > 0 then WEISS else SCHWARZ, math.abs(ton))
 end
+-- Roblox-Muster färben mit: „LeafyGrass“ macht jede Farbe gut ein Drittel dunkler (in Studio an weißen Platten verglichen). Damit Blätter so
+-- frisch aussehen wie gewollt, bekommen sie die hellere Farbe. „Fabric“ schluckt noch mehr und wird im ganzen Spiel nicht benutzt (Stoff = Leather,
+-- grobes Gewebe und Fell = Carpet).
+local LAUB_HELL = 1.6
+function N.farbe(f: Color3, mat: Enum.Material): Color3
+	if ton ~= 0 and mat ~= M.Neon then f = N.abweichung(f) end
+	if mat ~= M.LeafyGrass then return f end
+	return Color3.new(math.min(1, f.R * LAUB_HELL), math.min(1, f.G * LAUB_HELL), math.min(1, f.B * LAUB_HELL))
+end
 -- Mischfarbe zwischen zwei Tönen, für jedes Teil neu gewürfelt
 function N.zwischen(a: Color3, b: Color3, z: Zufall): Color3
 	return a:Lerp(b, z())
@@ -52,7 +61,7 @@ function N.teil(name: string, form: Enum.PartType?, size: Vector3, cf: CFrame, f
 	if form then p.Shape = form end
 	p.Size = size
 	p.CFrame = cf
-	p.Color = if ton == 0 or mat == M.Neon then farbe else N.abweichung(farbe)
+	p.Color = N.farbe(farbe, mat)
 	p.Material = mat
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
@@ -154,8 +163,8 @@ function N.laubbaum(x: number, zz: number, h: number, stamm: Color3, laub: { Col
 	local kopf = Vector3.new(x + math.cos(wd + 1) * h * 0.1, y0 + h * 0.72, zz + math.sin(wd + 1) * h * 0.1)
 	stab("Stamm", Vector3.new(x, y0, zz), knick, h * 0.1, stamm, M.Wood)
 	stab("Stamm", knick, kopf, h * 0.075, stamm, M.Wood)
-	-- Das Laub-Muster von Roblox ist grün: rosa Kirschblüten würden darin grau-lila. Sie bekommen das feine, helle Schnee-Muster.
-	local blatt = if laub[1].R > laub[1].G + 0.1 then M.Snow else M.LeafyGrass
+	-- Das Laub-Muster von Roblox ist grün: rosa und weiße Blüten würden darin grau-lila. Sie bekommen das feine, helle Schnee-Muster.
+	local blatt = if laub[1].G > laub[1].R then M.LeafyGrass else M.Snow
 	kugel("Krone", h * 0.46, kopf + Vector3.new(0, h * 0.1, 0), laub[1]:Lerp(laub[2], 0.5), blatt)
 	for i = 1, n do
 		local w = wd + i / n * PI * 2 + (z() - 0.5) * 0.7

@@ -22,7 +22,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - Wer etwas drosselt, lässt Abschuss und Kopfschuss immer durch und prüft die Drossel im dichtesten Gefecht, nicht in Ruhe.
 - Vor einer Änderung an einer gemeinsamen Stelle mit `grep` alle Aufrufer auflisten und jeden Fall durchdenken (Turm, Mine, Gift, Zombies, Läufer ohne Fühler). Das ging viermal schief.
 - Wer ein Verhalten ändert, misst auch das Gegenteil (zappeln ↔ stehen, zu laut ↔ stumm).
-- Wer etwas geheim hält (Ort des Gegners), sucht alle Meldungen, die dasselbe verraten.
+- Das Muster eines Roblox-Materials färbt mit (`Fabric` macht fast schwarz, `LeafyGrass` dunkel): Neues erst an weißen Platten in Studio vergleichen. Die Lichtart darf kein Skript setzen (steht in `default.project.json`), und ein `pcall` darum verschweigt das.
 
 ## Fallen beim Prüfen
 

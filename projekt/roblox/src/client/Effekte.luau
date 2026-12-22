@@ -316,7 +316,7 @@ end
 local ART: { [string]: string } = {
 	Metal = "metall", DiamondPlate = "metall", CorrodedMetal = "metall", Foil = "metall", Neon = "metall",
 	Wood = "holz", WoodPlanks = "holz", Snow = "schnee", Ice = "schnee", Glacier = "schnee", Glass = "glas",
-	Grass = "erde", LeafyGrass = "erde", Ground = "erde", Mud = "erde", Sand = "sand", Fabric = "sand",
+	Grass = "erde", LeafyGrass = "erde", Ground = "erde", Mud = "erde", Sand = "sand", Leather = "sand", Carpet = "sand",
 }
 function E.materialArt(m: any): string
 	return ART[if m then m.Name else ""] or "stein"

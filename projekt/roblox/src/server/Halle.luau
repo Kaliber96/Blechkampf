@@ -287,7 +287,7 @@ end
 
 -- Aufgabenbrett: Kork, Zettel, Fäden, ein großer Haken; davor ein Schreibtisch
 local function brett(b: CFrame)
-	kasten(b, 19, 9.6, 0.3, 0, 10.6, 0.1, c(176, 126, 78), M.Fabric)
+	kasten(b, 19, 9.6, 0.3, 0, 10.6, 0.1, c(176, 126, 78), M.Leather)
 	for _, s in { -1, 1 } do
 		kasten(b, 20, 0.6, 0.6, 0, 10.6 + s * 4.9, 0.2, HOLZ2, M.Wood)
 		kasten(b, 0.6, 10.4, 0.6, s * 9.7, 10.6, 0.2, HOLZ2, M.Wood)
@@ -308,7 +308,7 @@ local function brett(b: CFrame)
 		kugel(z, 0.34, 0, 1.3, 0.14, if i % 2 == 0 then c(226, 58, 52) else c(52, 116, 226), M.SmoothPlastic)
 		table.insert(nadeln, (z * CFrame.new(0, 1.3, 0.2)).Position)
 	end
-	for _, p in { { 1, 8 }, { 8, 3 }, { 3, 10 }, { 10, 5 }, { 5, 12 } } do stab(nadeln[p[1]], nadeln[p[2]], 0.07, c(226, 58, 52), M.Fabric) end
+	for _, p in { { 1, 8 }, { 8, 3 }, { 3, 10 }, { 10, 5 }, { 5, 12 } } do stab(nadeln[p[1]], nadeln[p[2]], 0.07, c(226, 58, 52), M.Leather) end
 	-- Schreibtisch mit Lampe, Akten, Becher
 	kasten(b, 12, 0.4, 3.4, 0, 3.6, 3.4, HOLZ, M.WoodPlanks)
 	for _, x in { -4.6, 4.6 } do kasten(b, 2.4, 3, 3, x, 2, 3.4, STAHL, M.Metal) end
@@ -352,8 +352,8 @@ local function treppe(b: CFrame)
 		elseif i == 1 then
 			kiste(s, 0.58, BLECH, false)
 		elseif i == 2 then -- Zylinderhut
-			walze(s, 0.2, 2.5, 0, 0.5, 0, c(40, 34, 60), M.Fabric)
-			walze(s, 1.7, 1.6, 0, 1.4, 0, c(40, 34, 60), M.Fabric)
+			walze(s, 0.2, 2.5, 0, 0.5, 0, c(40, 34, 60), M.Leather)
+			walze(s, 1.7, 1.6, 0, 1.4, 0, c(40, 34, 60), M.Leather)
 			walze(s, 0.4, 1.7, 0, 0.85, 0, MAGENTA, M.Neon)
 		elseif i == 3 then
 			for k, f in { CYAN, MAGENTA, GRUEN } do
@@ -386,9 +386,9 @@ local function trophaeen(b: CFrame)
 			if k ~= 2 then
 				if (k + i) % 2 == 0 then pokal(b * CFrame.new(x, y + 0.2, 1.3), 0.95, f) else
 					-- Medaille am Band auf einem Ständer
-					kasten(b, 1.9, 2.8, 0.2, x, y + 1.6, 1, DUNKEL, M.Fabric, -0.12)
-					kasten(b, 0.3, 1.1, 0.12, x - 0.2, y + 2.3, 1.25, c(214, 58, 62), M.Fabric, -0.12, nil, 0.3)
-					kasten(b, 0.3, 1.1, 0.12, x + 0.2, y + 2.3, 1.25, c(52, 104, 214), M.Fabric, -0.12, nil, -0.3)
+					kasten(b, 1.9, 2.8, 0.2, x, y + 1.6, 1, DUNKEL, M.Leather, -0.12)
+					kasten(b, 0.3, 1.1, 0.12, x - 0.2, y + 2.3, 1.25, c(214, 58, 62), M.Leather, -0.12, nil, 0.3)
+					kasten(b, 0.3, 1.1, 0.12, x + 0.2, y + 2.3, 1.25, c(52, 104, 214), M.Leather, -0.12, nil, -0.3)
 					rad(b, 0.16, 1.2, x, y + 1.3, 1.35, f, M.Metal)
 					rad(b, 0.2, 0.7, x, y + 1.3, 1.36, heller(f, 0.35), M.Metal)
 				end
@@ -482,7 +482,7 @@ local function oelbar(b: CFrame)
 	kasten(b, 18, 0.14, 0.14, 0, 3.4, 5.6, MAGENTA, M.Neon)
 	for i, x in { -7.4, -4.6, 4.6, 7.4 } do -- die Mitte bleibt frei für den Namen
 		walze(b, 2.2, 0.3, x, 1.2, 7.4, HELL, M.Metal)
-		walze(b, 0.4, 1.7, x, 2.5, 7.4, if i % 2 == 0 then c(214, 60, 70) else CYAN:Lerp(SCHWARZ, 0.35), M.Fabric)
+		walze(b, 0.4, 1.7, x, 2.5, 7.4, if i % 2 == 0 then c(214, 60, 70) else CYAN:Lerp(SCHWARZ, 0.35), M.Leather)
 		walze(b, 0.16, 1.3, x, 0.12, 7.4, STAHL2, M.Metal)
 	end
 	kasten(b, 18.4, 10.6, 0.4, 0, 5.3, -2, c(46, 34, 40), M.WoodPlanks) -- Rückwand unter der Bestenliste
@@ -545,7 +545,7 @@ local function kette(a: Vector3, b: Vector3, hang: number, nr: number)
 	for i = 1, n do
 		local t = i / n
 		local p = a:Lerp(b, t) - Vector3.new(0, 4 * hang * t * (1 - t), 0)
-		stab(vor, p, 0.12, DUNKEL, M.Fabric)
+		stab(vor, p, 0.12, DUNKEL, M.Leather)
 		if i < n then
 			neu("Detail", KUGEL, Vector3.new(0.8, 0.8, 0.8), CFrame.new(p - Vector3.new(0, 0.55, 0)), BUNT[1 + (i + nr) % #BUNT], M.Neon)
 			neu("Detail", nil, Vector3.new(0.3, 0.36, 0.3), CFrame.new(p - Vector3.new(0, 0.1, 0)), DUNKEL, M.Metal)

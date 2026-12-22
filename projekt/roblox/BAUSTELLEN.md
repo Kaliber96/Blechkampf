@@ -6,7 +6,7 @@ Die Schwächen stammen aus dem Code (22.12.) – vor dem Bauen kurz nachprüfen.
 | Nr. | Bereich | Stand | Größte Schwäche | Nächster Schritt | Zuletzt |
 |---|---|---|---|---|---|
 | 1 | Erster Eindruck | Ladebild, erste Schritte, 3-2-1, Karte mit Spielart und Ziel, Blick beim Einstieg geradeaus ins Freie | Noch kein echter Neuling hat zugesehen | Beim ersten Test zuschauen, wo jemand hängen bleibt | R-2.2 |
-| 2 | Grafik | Natürliches Licht mit Wolken, Nachthimmel glüht am Horizont, Metall spiegelt; schlanke Roboter mit Gesten und natürlichem Gang, 53 eigene Skins mit Licht und Bewegung | Einige Hüte bleiben stufig; Trefferzone etwas breiter als das Bild | Hüte runder bauen; Laufen am Bildschirm mit eigenen Augen prüfen | R-1.9 |
+| 2 | Grafik | Natürliches Licht mit Wolken, Nachthimmel glüht am Horizont, Metall spiegelt; schlanke Roboter mit Gesten und natürlichem Gang, 53 eigene Skins und 27 runde Hüte mit Licht und Bewegung, Stoffe in echten Farben | Trefferzone etwas breiter als das Bild | Laufen am Bildschirm mit eigenen Augen prüfen | R-2.3 |
 | 3 | Karten, Lobby | 20 Karten mit Horizont je Welt, Tribünen, Tafel, Pflanzen und Kleinkram, eingerichtete Lobby mit Kojen | Große Häuser bleiben massiv; Kristalle der Kristallhöhle sehr hell | Häuser begehbar machen | R-2.2 |
 | 4 | Waffen, Bewegung | 11 eigene Modelle mit Armen, weiche Federn, Rückstoß je Waffe, Mündungsfeuer, Leuchtspur, Aufblitzen des Getroffenen, Kugeln zischen vorbei | Wie sich der Rückstoß in der Hand anfühlt, sagt kein Test | Rückmeldung von Kaliber96 abwarten | R-2.1 |
 | 5 | Ton | 60 echte Töne und Musik aus dem Creator Store, Klang je Karte, Schritte, Regler | Lautstärken nur gemessen, nicht mit Ohren abgestimmt | Rückmeldung von Kaliber96 abwarten | R-1.2 |

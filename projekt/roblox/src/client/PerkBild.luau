@@ -664,9 +664,9 @@ T[43] = function(t: Bau) -- Leichtgriff: Gerippe mit Blitz
 end
 -- Westen: gleicher Schnitt, je Stufe mehr Panzer
 local function weste(t: Bau, stoff: Color3, platte: Color3, mat: Enum.Material?)
-	t.q(2.6, 2.7, 1.1, 0, -0.35, 0, stoff, Enum.Material.Fabric)
+	t.q(2.6, 2.7, 1.1, 0, -0.35, 0, stoff, Enum.Material.Leather)
 	for _, s in { -1, 1 } do
-		t.q(0.75, 1, 1.12, 0.92 * s, 1.35, 0, stoff:Lerp(SCHWARZ, 0.3), Enum.Material.Fabric)
+		t.q(0.75, 1, 1.12, 0.92 * s, 1.35, 0, stoff:Lerp(SCHWARZ, 0.3), Enum.Material.Leather)
 		t.q(0.3, 2, 1.16, 1.32 * s, -0.5, 0, stoff:Lerp(SCHWARZ, 0.45))
 	end
 	t.q(1.9, 1.25, 0.36, 0, 0.25, 0.6, platte, mat)
@@ -675,7 +675,7 @@ local function weste(t: Bau, stoff: Color3, platte: Color3, mat: Enum.Material?)
 end
 T[51] = function(t: Bau) -- Leichte Weste: Stoff mit Taschen
 	weste(t, C(104, 128, 92), C(128, 152, 112))
-	for i = -1, 1 do t.q(0.7, 0.72, 0.36, i * 0.82, -0.85, 0.68, C(84, 106, 74), Enum.Material.Fabric) end
+	for i = -1, 1 do t.q(0.7, 0.72, 0.36, i * 0.82, -0.85, 0.68, C(84, 106, 74), Enum.Material.Leather) end
 end
 T[52] = function(t: Bau) -- Schwere Weste: Stahlplatten
 	weste(t, C(70, 90, 132), HELL, METALL)

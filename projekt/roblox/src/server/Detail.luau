@@ -142,9 +142,9 @@ local function trommel(b: CFrame, z: Zufall)
 end
 local function saecke(b: CFrame, z: Zufall)
 	local f = wahl({ c(40, 44, 52), c(64, 70, 60), c(58, 62, 84) }, z)
-	kugel(b, 1.2, -0.6, 0.45, 0.65, f, M.Fabric)
-	kugel(b, 1.05, 0.4, 0.4, 0.7, dunkler(f, 0.15), M.Fabric)
-	kugel(b, 0.9, -0.05, 1.05, 0.5, heller(f, 0.08), M.Fabric)
+	kugel(b, 1.2, -0.6, 0.45, 0.65, f, M.Leather)
+	kugel(b, 1.05, 0.4, 0.4, 0.7, dunkler(f, 0.15), M.Leather)
+	kugel(b, 0.9, -0.05, 1.05, 0.5, heller(f, 0.08), M.Leather)
 end
 local function loescher(b: CFrame, _z: Zufall)
 	kasten(b, 0.9, 1.7, 0.08, 0, 1.7, 0.05, c(236, 236, 230), M.SmoothPlastic)
@@ -307,8 +307,8 @@ end
 local function gewuerze(b: CFrame, z: Zufall)
 	for i = -1, 1 do
 		local f = ({ c(222, 120, 34), c(190, 44, 36), c(226, 186, 52) })[i + 2]
-		walze(b, 0.75, 1, i * 1.02, 0.38, 0.66, SAND, M.Fabric)
-		walze(b, 0.14, 1.08, i * 1.02, 0.74, 0.66, heller(SAND, 0.25), M.Fabric)
+		walze(b, 0.75, 1, i * 1.02, 0.38, 0.66, SAND, M.Carpet)
+		walze(b, 0.14, 1.08, i * 1.02, 0.74, 0.66, heller(SAND, 0.25), M.Carpet)
 		kugel(b, 0.82, i * 1.02, 0.66 + z() * 0.08, 0.66, f, M.Sand)
 	end
 end
@@ -316,10 +316,10 @@ local function teppiche(b: CFrame, z: Zufall)
 	for i = 0, 3 do
 		local f = wahl({ c(166, 40, 44), c(40, 86, 130), c(206, 150, 60), c(96, 48, 96) }, z)
 		local h = 2.2 + z() * 0.8
-		neu("Detail", WALZE, Vector3.new(h, 0.42, 0.42), b * CFrame.new(-0.75 + i * 0.5, h / 2, 0.42) * CFrame.Angles(-0.14, 0, PI / 2), f, M.Fabric)
+		neu("Detail", WALZE, Vector3.new(h, 0.42, 0.42), b * CFrame.new(-0.75 + i * 0.5, h / 2, 0.42) * CFrame.Angles(-0.14, 0, PI / 2), f, M.Leather)
 	end
-	kasten(b, 1.6, 0.18, 0.9, 0.2, 0.09, 0.85, c(166, 40, 44), M.Fabric)
-	kasten(b, 1.2, 0.2, 0.6, 0.2, 0.12, 0.85, c(226, 186, 92), M.Fabric)
+	kasten(b, 1.6, 0.18, 0.9, 0.2, 0.09, 0.85, c(166, 40, 44), M.Leather)
+	kasten(b, 1.2, 0.2, 0.6, 0.2, 0.12, 0.85, c(226, 186, 92), M.Leather)
 end
 local function kaktus(b: CFrame, z: Zufall)
 	local h = 2 + z() * 1
@@ -344,9 +344,9 @@ local function schneemann(b: CFrame, z: Zufall)
 	kugel(b, 0.74, 0, 2.15, 0.7, SCHNEE, M.Snow)
 	for _, x in { -0.14, 0.14 } do kugel(b, 0.12, x, 2.25, 1.04, SCHWARZ, M.SmoothPlastic) end
 	kasten(b, 0.12, 0.12, 0.42, 0, 2.12, 1.16, c(240, 130, 40), M.SmoothPlastic)
-	walze(b, 0.16, 0.82, 0, 1.86, 0.7, wahl({ ROT, BLAU, GRUEN }, z), M.Fabric)
-	walze(b, 0.08, 0.95, 0, 2.5, 0.7, DUNKEL, M.Fabric)
-	walze(b, 0.55, 0.6, 0, 2.8, 0.7, DUNKEL, M.Fabric)
+	walze(b, 0.16, 0.82, 0, 1.86, 0.7, wahl({ ROT, BLAU, GRUEN }, z), M.Leather)
+	walze(b, 0.08, 0.95, 0, 2.5, 0.7, DUNKEL, M.Leather)
+	walze(b, 0.55, 0.6, 0, 2.8, 0.7, DUNKEL, M.Leather)
 end
 local function schlitten(b: CFrame, z: Zufall)
 	for _, x in { -0.45, 0.45 } do
@@ -374,7 +374,7 @@ end
 local function poller(b: CFrame, z: Zufall)
 	walze(b, 0.9, 0.8, -0.6, 0.45, 0.7, DUNKEL, M.Metal)
 	walze(b, 0.24, 1.05, -0.6, 1, 0.7, DUNKEL, M.Metal)
-	for i = 0, 2 do walze(b, 0.16, 1.05 - i * 0.16, 0.65, 0.13 + i * 0.16, 0.7, c(206, 178, 124), M.Fabric) end
+	for i = 0, 2 do walze(b, 0.16, 1.05 - i * 0.16, 0.65, 0.13 + i * 0.16, 0.7, c(206, 178, 124), M.Carpet) end
 	walze(b, 0.5, 0.36, 0.65, 0.3, 0.7, dunkler(HOLZ2, z() * 0.2), M.Wood)
 end
 local function fischkisten(b: CFrame, z: Zufall)
@@ -412,8 +412,8 @@ local function klima(b: CFrame, _z: Zufall)
 end
 local function liegestuhl(b: CFrame, z: Zufall)
 	local f = wahl({ c(240, 120, 60), BLAU, c(90, 190, 120) }, z)
-	kasten(b, 2, 0.12, 0.95, 0.2, 0.7, 0.7, f, M.Fabric)
-	kasten(b, 1.3, 0.12, 0.95, -1.15, 1.15, 0.7, f, M.Fabric, nil, nil, -0.8)
+	kasten(b, 2, 0.12, 0.95, 0.2, 0.7, 0.7, f, M.Leather)
+	kasten(b, 1.3, 0.12, 0.95, -1.15, 1.15, 0.7, f, M.Leather, nil, nil, -0.8)
 	for _, x in { -0.7, 1.1 } do kasten(b, 0.12, 0.7, 0.95, x, 0.35, 0.7, HOLZ, M.Wood) end
 end
 
@@ -431,8 +431,8 @@ local function wimpel(farben: { Color3 }): (Vector3, Vector3, number, Zufall) ->
 		local f = farben[1 + i % #farben]
 		local flach = Vector3.new(r.X, 0, r.Z).Unit
 		local b = CFrame.lookAt(ort - Vector3.new(0, 0.62, 0), ort - Vector3.new(0, 0.62, 0) + flach)
-		neu("Detail", KEIL, Vector3.new(0.06, 1.15, 0.5), b * CFrame.new(0, 0, -0.25) * CFrame.Angles(PI, PI, 0), f, M.Fabric)
-		neu("Detail", KEIL, Vector3.new(0.06, 1.15, 0.5), b * CFrame.new(0, 0, 0.25) * CFrame.Angles(PI, 0, 0), f, M.Fabric)
+		neu("Detail", KEIL, Vector3.new(0.06, 1.15, 0.5), b * CFrame.new(0, 0, -0.25) * CFrame.Angles(PI, PI, 0), f, M.Leather)
+		neu("Detail", KEIL, Vector3.new(0.06, 1.15, 0.5), b * CFrame.new(0, 0, 0.25) * CFrame.Angles(PI, 0, 0), f, M.Leather)
 	end
 end
 local function lampion(ort: Vector3, _r: Vector3, i: number, _z: Zufall)
@@ -441,7 +441,7 @@ local function lampion(ort: Vector3, _r: Vector3, i: number, _z: Zufall)
 	neu("Detail", KUGEL, Vector3.new(1.3, 1.3, 1.3), b, f, M.Neon)
 	walze(b, 0.16, 0.7, 0, 0.66, 0, DUNKEL, M.Wood)
 	walze(b, 0.16, 0.7, 0, -0.66, 0, DUNKEL, M.Wood)
-	kasten(b, 0.1, 0.5, 0.1, 0, -0.95, 0, GELB, M.Fabric)
+	kasten(b, 0.1, 0.5, 0.1, 0, -0.95, 0, GELB, M.Leather)
 end
 local function ranke(ort: Vector3, _r: Vector3, i: number, z: Zufall)
 	local l = 0.8 + z() * 1.4
@@ -454,7 +454,7 @@ end
 local function tuch(ort: Vector3, r: Vector3, i: number, _z: Zufall)
 	local flach = Vector3.new(r.X, 0, r.Z).Unit
 	local b = CFrame.lookAt(ort - Vector3.new(0, 0.95, 0), ort - Vector3.new(0, 0.95, 0) + flach)
-	kasten(b, 0.06, 1.7, 1.5, 0, 0, 0, ({ c(166, 40, 44), c(40, 110, 140), c(222, 170, 70), c(232, 222, 200) })[1 + i % 4], M.Fabric, 0, 0, 0.05)
+	kasten(b, 0.06, 1.7, 1.5, 0, 0, 0, ({ c(166, 40, 44), c(40, 110, 140), c(222, 170, 70), c(232, 222, 200) })[1 + i % 4], M.Leather, 0, 0, 0.05)
 end
 local function neonschild(ort: Vector3, r: Vector3, i: number, _z: Zufall)
 	local flach = Vector3.new(r.X, 0, r.Z).Unit
@@ -483,15 +483,15 @@ end
 local LEINEN: { [string]: { Leine } } = {
 	hall = { { d = 0.14, f = GUMMI, m = M.Rubber, abstand = 3.4, haengt = birne }, { d = 0.2, f = GUMMI, m = M.Rubber, abstand = 0 } },
 	neon = { { d = 0.14, f = GUMMI, m = M.Rubber, abstand = 5, haengt = neonschild }, { d = 0.16, f = PINK, m = M.Neon, abstand = 0 }, { d = 0.16, f = CYAN, m = M.Neon, abstand = 0 } },
-	temple = { { d = 0.3, f = c(92, 82, 48), m = M.Wood, abstand = 1.5, haengt = ranke }, { d = 0.12, f = c(206, 178, 124), m = M.Fabric, abstand = 1.7, haengt = wimpel({ c(214, 82, 52), c(236, 190, 70), c(232, 226, 206) }) } },
+	temple = { { d = 0.3, f = c(92, 82, 48), m = M.Wood, abstand = 1.5, haengt = ranke }, { d = 0.12, f = c(206, 178, 124), m = M.Carpet, abstand = 1.7, haengt = wimpel({ c(214, 82, 52), c(236, 190, 70), c(232, 226, 206) }) } },
 	moon = { { d = 0.18, f = c(210, 216, 226), m = M.SmoothPlastic, abstand = 4, haengt = warnlampe } },
-	ice = { { d = 0.16, f = c(120, 96, 72), m = M.Fabric, abstand = 1.1, haengt = zapfen }, { d = 0.12, f = c(120, 96, 72), m = M.Fabric, abstand = 1.7, haengt = wimpel({ ROT, WEISS, BLAU }) } },
-	desert = { { d = 0.12, f = c(150, 118, 80), m = M.Fabric, abstand = 2, haengt = tuch }, { d = 0.12, f = c(150, 118, 80), m = M.Fabric, abstand = 3.4, haengt = birne } },
+	ice = { { d = 0.16, f = c(120, 96, 72), m = M.Carpet, abstand = 1.1, haengt = zapfen }, { d = 0.12, f = c(120, 96, 72), m = M.Carpet, abstand = 1.7, haengt = wimpel({ ROT, WEISS, BLAU }) } },
+	desert = { { d = 0.12, f = c(150, 118, 80), m = M.Carpet, abstand = 2, haengt = tuch }, { d = 0.12, f = c(150, 118, 80), m = M.Carpet, abstand = 3.4, haengt = birne } },
 	lava = { { d = 0.26, f = DUNKEL, m = M.Metal, abstand = 5.5, haengt = kettenlicht }, { d = 0.3, f = DUNKEL, m = M.Metal, abstand = 0 } },
-	port = { { d = 0.14, f = GUMMI, m = M.Rubber, abstand = 3.4, haengt = birne }, { d = 0.12, f = WEISS, m = M.Fabric, abstand = 1.7, haengt = wimpel({ ROT, WEISS, BLAU, GELB }) } },
-	sakura = { { d = 0.12, f = DUNKEL, m = M.Fabric, abstand = 4, haengt = lampion } },
-	cave = { { d = 0.2, f = c(96, 74, 52), m = M.Wood, abstand = 3, haengt = kristallleuchte }, { d = 0.12, f = c(96, 74, 52), m = M.Fabric, abstand = 3.6, haengt = birne } },
-	roof = { { d = 0.12, f = GUMMI, m = M.Rubber, abstand = 2.6, haengt = birne }, { d = 0.12, f = WEISS, m = M.Fabric, abstand = 2, haengt = tuch } },
+	port = { { d = 0.14, f = GUMMI, m = M.Rubber, abstand = 3.4, haengt = birne }, { d = 0.12, f = WEISS, m = M.Leather, abstand = 1.7, haengt = wimpel({ ROT, WEISS, BLAU, GELB }) } },
+	sakura = { { d = 0.12, f = DUNKEL, m = M.Leather, abstand = 4, haengt = lampion } },
+	cave = { { d = 0.2, f = c(96, 74, 52), m = M.Wood, abstand = 3, haengt = kristallleuchte }, { d = 0.12, f = c(96, 74, 52), m = M.Carpet, abstand = 3.6, haengt = birne } },
+	roof = { { d = 0.12, f = GUMMI, m = M.Rubber, abstand = 2.6, haengt = birne }, { d = 0.12, f = WEISS, m = M.Leather, abstand = 2, haengt = tuch } },
 	zmb = { { d = 0.2, f = GUMMI, m = M.Rubber, abstand = 0 } },
 }
 
@@ -549,7 +549,7 @@ local function fahne(farbe: () -> Color3): Dach
 		local f = farbe()
 		local dreh = b * CFrame.Angles(0, z() * PI * 2, 0)
 		for i = 0, 3 do
-			neu("Bahn" .. i, nil, Vector3.new(0.86, 1.9, 0.08), dreh * CFrame.new(0.52 + i * 0.84, h - 1.1, 0), if i % 2 == 0 then f else heller(f, 0.12), M.Fabric, m)
+			neu("Bahn" .. i, nil, Vector3.new(0.86, 1.9, 0.08), dreh * CFrame.new(0.52 + i * 0.84, h - 1.1, 0), if i % 2 == 0 then f else heller(f, 0.12), M.Leather, m)
 		end
 		m.Parent = ziel
 	end
@@ -602,7 +602,7 @@ end
 local function schirm(b: CFrame, _g: number, z: Zufall)
 	local f = wahl({ ROT, c(240, 150, 50), c(60, 150, 170) }, z)
 	walze(b, 3, 0.2, 0, 1.5, 0, HOLZ2, M.Wood)
-	for i = 0, 2 do walze(b, 0.18, 3.6 - i * 1.1, 0, 2.9 + i * 0.2, 0, if i % 2 == 0 then f else c(244, 238, 226), M.Fabric) end
+	for i = 0, 2 do walze(b, 0.18, 3.6 - i * 1.1, 0, 2.9 + i * 0.2, 0, if i % 2 == 0 then f else c(244, 238, 226), M.Leather) end
 end
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -625,7 +625,7 @@ local function fan(b: CFrame, z: Zufall, team: Color3?, wink: boolean)
 	t("ArmR", nil, 0.24, 1, 0.26, 0.82, 1.5, 0, dunkler(f, 0.35), M.SmoothPlastic, -0.45)
 	if wink then -- ein Fähnchen in der Hand
 		t("Stock", nil, 0.1, 1.9, 0.1, 1.05, 2.5, 0, c(214, 204, 184), M.Wood)
-		t("Tuch", nil, 1.1, 0.75, 0.06, 1.6, 3, 0, team or akzent, M.Fabric)
+		t("Tuch", nil, 1.1, 0.75, 0.06, 1.6, 3, 0, team or akzent, M.Leather)
 	end
 	m.Parent = ziel
 end
@@ -650,7 +650,7 @@ local function tribuene(b: CFrame, welt: string, lang: number, farbe: Color3, z:
 	kasten(b, lang + 2, 0.4, 0.3, 0, 26.2, -0.3, farbe, M.Neon)
 	for _, x in { -0.46, 0, 0.46 } do kasten(b, 0.5, 9, 0.5, x * lang, 21.4, -5.6, dunkler(f, 0.5), M.Metal) end
 	-- Banner an der Rückwand
-	for _, x in { -0.3, 0, 0.3 } do kasten(b, lang * 0.2, 2.6, 0.1, x * lang, 22, -8.55, if x == 0 then farbe else dunkler(farbe, 0.35), M.Fabric) end
+	for _, x in { -0.3, 0, 0.3 } do kasten(b, lang * 0.2, 2.6, 0.1, x * lang, 22, -8.55, if x == 0 then farbe else dunkler(farbe, 0.35), M.Leather) end
 	local n = math.floor((lang - 1.5) / 3)
 	local da = 0
 	for i = 0, 1 do

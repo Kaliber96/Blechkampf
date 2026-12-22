@@ -34,7 +34,7 @@ gr("Neon", M.SmoothPlastic, 0.1, CYAN)
 gr("Lava", M.CrackedLava, 0, ORANGE)
 gr("Gold", M.Foil, 0.28, GELB)
 gr("Chrom", M.Metal, 0.55, EIS)
-gr("Tarnfleck", M.Fabric, 0, C(170, 255, 90))
+gr("Tarnfleck", M.Leather, 0, C(170, 255, 90))
 gr("Zebra", M.SmoothPlastic, 0.04, WEISS)
 gr("Wassermelone", M.SmoothPlastic, 0.1, C(255, 80, 100))
 gr("Feuer", M.SmoothPlastic, 0.06, ORANGE)
@@ -423,13 +423,13 @@ BAU["Chrom"] = function(w: Bauer)
 	flecken(w, 8, "q", V(0.4, 0.04, 0.05), WEISS, M.Neon, function() return 0.5 end)
 end
 BAU["Tarnfleck"] = function(w: Bauer)
-	flecken(w, 16, "e", V(0.42, 0.26, 0.05), { C(66, 82, 38), C(150, 138, 84), C(46, 54, 30) }, M.Fabric, function(i) return zuf(i) * 3 end)
+	flecken(w, 16, "e", V(0.42, 0.26, 0.05), { C(66, 82, 38), C(150, 138, 84), C(46, 54, 30) }, M.Leather, function(i) return zuf(i) * 3 end)
 	for i = 1, 8 do wippen(w, if i % 2 == 0 then "PanzerL" else "PanzerR", "e", V(0.4, 0.06, 0.16), CF(0, 0.32, 0) * W(0, i * 0.9, 0.5) * CF(0.2, 0, 0), wert({ C(90, 130, 50), C(120, 150, 60) }, floor(i / 2)), M.LeafyGrass) end
 end
 BAU["Zebra"] = function(w: Bauer)
 	flecken(w, 17, "e", V(0.62, 0.1, 0.05), WEISS, nil, function(i) return if i % 2 == 0 then 0.45 else -0.45 end)
 	flecken(w, 7, "e", V(0.5, 0.09, 0.05), WEISS, nil, function(i) return if i % 2 == 0 then 0.45 else -0.45 end, V(0, 0.17, 0))
-	if not w.hut then for i = 0, 5 do wippen(w, "Kuppel", "q", V(0.14, 0.34, 0.2), CF(0, 0.8, 0) * W(-0.7 + i * 0.32, 0, 0) * CF(0, 0, 0) * CF(0, 0.02 - i * i * 0.028, -0.1 + i * 0.12), if i % 2 == 0 then WEISS else SCHWARZ, M.Fabric) end end
+	if not w.hut then for i = 0, 5 do wippen(w, "Kuppel", "q", V(0.14, 0.34, 0.2), CF(0, 0.8, 0) * W(-0.7 + i * 0.32, 0, 0) * CF(0, 0, 0) * CF(0, 0.02 - i * i * 0.028, -0.1 + i * 0.12), if i % 2 == 0 then WEISS else SCHWARZ, M.Leather) end end
 end
 BAU["Wassermelone"] = function(w: Bauer)
 	flecken(w, 14, "e", V(0.12, 0.56, 0.05), C(22, 88, 40), nil, function(i) return zuf(i) * 0.7 - 0.35 end, nil, 2)

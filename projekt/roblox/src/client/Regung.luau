@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
 local Leistung = require(script.Parent.Leistung)
+local SkinLeben = require(script.Parent.SkinLeben)
 local Waffe = require(script.Parent.Waffe)
 local Effekte = require(script.Parent.Effekte)
 
@@ -110,7 +111,7 @@ local function anmelden(figur: Model, frisch: boolean): boolean -- frisch: gerad
 	local g: { [string]: Motor6D } = {}
 	local n = 0
 	for _, t in figur:GetDescendants() do
-		if t:IsA("Motor6D") and t.Name ~= "SkinZug" and t.Part0 and t.Part1 then
+		if t:IsA("Motor6D") and t.Name ~= "SkinZug" and t.Name ~= "HutZug" and t.Part0 and t.Part1 then
 			g[t.Name] = t
 			n += 1
 		end
@@ -957,6 +958,11 @@ function G.zerfall(e: any): boolean
 		if weg.Magnitude > 0.5 then richtung = weg.Unit end
 	end
 	local anzahl = 0
+	-- Der Hut fliegt als Ganzes davon
+	local hutNr, kopfTeil, auge = best.figur:GetAttribute("HutNr"), best.brocken[1], best.augen[1]
+	if type(hutNr) == "number" and kopfTeil and auge then
+		SkinLeben.hutFliegt(hutNr, kopfTeil.CFrame, auge.Color, best.s, best.v * 0.35 + Vector3.new((math.random() - 0.5) * 12, if e.kopf then 44 else 32, (math.random() - 0.5) * 12))
+	end
 	for i, q in best.brocken do
 		if anzahl >= hoechstens then break end
 		local w = wrackTeil(t)

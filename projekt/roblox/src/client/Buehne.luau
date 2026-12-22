@@ -9,6 +9,7 @@ local F = require(RS.Shared.Fortschritt)
 local Bau = require(RS.Shared.Bau)
 local SkinBild = require(RS.Shared.SkinBild)
 local Lack = require(RS.Shared.Lack)
+local HutBau = require(RS.Shared.HutBau)
 local Leistung = require(script.Parent.Leistung)
 local W = require(script.Parent.Werk)
 local neu = W.neu
@@ -50,7 +51,7 @@ local function zierteil(m: Instance, name: string, size: Vector3, ort: CFrame, f
 	return t
 end
 
--- Kleiner Roboter für die Skin-Kacheln: dieselbe Gestalt wie der echte, aber nur 27 Teile (der echte hat rund hundert) – dazu Muster und Anbauten des Skins
+-- Kleiner Roboter für die Skin-Kacheln auf „Niedrig“: dieselbe Gestalt wie der echte, aber nur 27 Teile (der echte hat rund hundert) – dazu Muster und Anbauten des Skins
 local function kleinerRoboter(i: number): Model
 	local farbe, arm = skinFarben(i)
 	local grund = SkinBild.grund(i)
@@ -89,14 +90,29 @@ local function kleinerRoboter(i: number): Model
 	SkinBild.anziehen(m, i, 2, true)
 	return m
 end
--- Kopf mit Hut für die Hut-Kacheln
+-- Kopf mit Hut für die Hut-Kacheln und den Kisten-Film: der Helm in echten Maßen (Bau.luau), in ruhigem Grau, damit der Hut die Farbe hat
+local SCHEITEL = 4.3
+local GRAU = Color3.fromRGB(104, 112, 134)
 local function hutKopf(i: number): Model
 	local m = Instance.new("Model")
 	local wurzel = zierteil(m, "HumanoidRootPart", Vector3.new(1, 1, 1), CFrame.new(0, 2.3, 0), DUNKEL)
 	wurzel.Transparency = 1
 	m.PrimaryPart = wurzel
-	zierteil(m, "Kuppel", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 3.68, 0), STAHL, nil, Enum.PartType.Ball)
-	zierteil(m, "Visier", Vector3.new(0.9, 0.32, 0.2), CFrame.new(0, 3.75, -0.64), CYAN, Enum.Material.Neon)
+	local ZYL, LACK, vorn, steht = Enum.PartType.Cylinder, Enum.Material.SmoothPlastic, CFrame.Angles(0, math.pi / 2, 0), CFrame.Angles(0, 0, math.pi / 2)
+	local e = Instance.new("SpecialMesh")
+	e.MeshType, e.Scale = Enum.MeshType.Sphere, Vector3.new(0.86, 0.96, 0.92)
+	e.Parent = zierteil(m, "Kuppel", Vector3.new(1.4, 1.4, 1.4), CFrame.new(0, 3.68, 0), DUNKEL, nil, Enum.PartType.Ball)
+	zierteil(m, "Helmkamm", Vector3.new(0.3, 1.42, 1.42), CFrame.new(0, 3.68, 0.03), GRAU, LACK, ZYL)
+	zierteil(m, "Gesicht", Vector3.new(1, 0.58, 0.58), CFrame.new(0, 3.72, -0.41), Color3.fromRGB(12, 14, 20), LACK, ZYL)
+	zierteil(m, "Stirn", Vector3.new(0.86, 0.16, 0.34), CFrame.new(0, 4.08, -0.47) * CFrame.Angles(-0.42, 0, 0), GRAU, LACK)
+	zierteil(m, "Kinn", Vector3.new(0.5, 0.2, 0.3), CFrame.new(0, 3.35, -0.5) * CFrame.Angles(0.25, 0, 0), GRAU, LACK)
+	zierteil(m, "Hals", Vector3.new(0.34, 0.6, 0.6), CFrame.new(0, 3.1, 0) * steht, STAHL, nil, ZYL)
+	zierteil(m, "Kragen", Vector3.new(0.2, 1.1, 1.1), CFrame.new(0, 2.94, 0) * steht, GRAU, LACK, ZYL)
+	for _, x in { -1, 1 } do
+		zierteil(m, "Auge", Vector3.new(0.1, 0.29, 0.29), CFrame.new(0.24 * x, 3.74, -0.68) * vorn, CYAN, Enum.Material.Neon, ZYL)
+		zierteil(m, "Wange", Vector3.new(0.13, 0.46, 0.56), CFrame.new(0.55 * x, 3.54, -0.24) * CFrame.Angles(0, 0.22 * x, 0), GRAU, LACK)
+		zierteil(m, "Ohr", Vector3.new(0.16, 0.44, 0.44), CFrame.new(0.64 * x, 3.76, 0.06), STAHL, nil, ZYL)
+	end
 	Bau.hut(m, i, CYAN, 1)
 	return m
 end
@@ -142,14 +158,22 @@ function B.kiste3D(eltern: Instance, farbe: Color3, innen: Color3): ((CFrame, nu
 end
 
 -- Was die Kamera ansieht: Mitte, Abstand, Grundwinkel (0 = von vorn), Höhe
-type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number, kleid: any? }
+type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number, kleid: any?, hut: HutBau.Leben? }
+-- So nah heran, dass Hut und Augen das Bild füllen; unter = wie viel vom Kopf unter dem Scheitel noch zu sehen ist
+local function hutBlick(nr: number, unter: number, winkel: number): Blick
+	local oben, unten, weit = HutBau.masse(nr)
+	oben = math.max(oben, 0.15)
+	unten = math.min(unten, -unter)
+	local halb = math.max((oben - unten) / 2, math.max(weit, 0.8) * 0.94)
+	return { mitte = Vector3.new(0, SCHEITEL + (oben + unten) / 2, 0), weit = halb / math.tan(math.rad(13)) * 1.04 + 0.6, winkel = winkel, hoch = 1.1 }
+end
 local function umkreisen(kam: Camera, b: Blick, dreh: number)
 	local w = b.winkel + dreh
 	-- „von vorn“ heißt: die Kamera steht vor dem Visier (−Z)
 	kam.CFrame = CFrame.lookAt(b.mitte + Vector3.new(math.sin(w) * b.weit, b.hoch, -math.cos(w) * b.weit), b.mitte)
 end
 -- art: "w" Waffe (wahl = {lack}), "l" Waffe mit Lack für Kacheln (i = Waffe × 10 + Stufe, ohne Kleinteile), "s" Skin, "h" Hut,
---      "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe, lack}), "p" Aufsatz, Weste, Helm, Münzen (Nummern in PerkBild.TEILE)
+--      "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe, lack, nah}; nah = Kamera am Kopf), "p" Aufsatz, Weste, Helm, Münzen (Nummern in PerkBild.TEILE)
 B.teil = nil :: ((any, number) -> any)? -- trägt PerkBild.luau ein
 local KISTEN = { "b", "g", "m", "t" }
 function B.kistenNr(art: string): number return table.find(KISTEN, art) or 1 end
@@ -165,7 +189,7 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 		if b then return b end
 	elseif art == "h" then
 		hutKopf(i).Parent = vp
-		return { mitte = Vector3.new(0, 4.25, 0), weit = 7.6, winkel = 0.5, hoch = 1.2 }
+		return hutBlick(i, 0.95, 0.5)
 	elseif art == "k" then
 		local c = Bau.farbe(F.D.KISTEN[KISTEN[i] or "b"].c1)
 		local lage = B.kiste3D(vp, c, c)
@@ -179,16 +203,29 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 		if h then h:Destroy() end -- nur ein Bild: keine Figur-Rechnung
 		Lack.auf(m:FindFirstChild("Waffe"), tonumber(o.lack) or 0)
 		m.Parent = vp
-		return { mitte = Vector3.new(0, 2.6, 0), weit = 13.6, winkel = 0.45, hoch = 1.6, kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true) }
+		local b: Blick = if o.nah then hutBlick(o.hut or 0, 1.35, 0.4) else { mitte = Vector3.new(0, 2.6, 0), weit = 13.6, winkel = 0.45, hoch = 1.6 }
+		b.kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true)
+		return b
 	end
-	kleinerRoboter(i).Parent = vp
-	return { mitte = Vector3.new(0, 2.35, 0), weit = 11, winkel = 0.45, hoch = 1.2 }
+	if Leistung.stufe <= 1 then
+		kleinerRoboter(i).Parent = vp
+		return { mitte = Vector3.new(0, 2.35, 0), weit = 11, winkel = 0.45, hoch = 1.2 }
+	end
+	-- der echte Roboter, ohne die feinsten Teile (in Studio 2,5 ms je Bild, höchstens zwei Bilder auf einmal), von den Knien aufwärts: So erkennt man Muster und Gesicht
+	local farbe, arm = skinFarben(i)
+	local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, skin = i, schlicht = true })
+	local h = m:FindFirstChildOfClass("Humanoid")
+	if h then h:Destroy() end
+	SkinBild.anziehen(m, i, 2, true)
+	m.Parent = vp
+	return { mitte = Vector3.new(0, 3.05, 0), weit = 8.6, winkel = 0.45, hoch = 1.1 }
 end
 
 -- ---------- Drehbare Bühne ----------
 -- setze(art, i, wahl) tauscht den Inhalt (nur wenn er sich ändert); Ziehen dreht, sonst dreht sie sich langsam selbst.
 export type Buehne = { rahmen: any, setze: (string, number, any?) -> (), winkel: () -> number, schluessel: () -> string }
 B.dauer = true -- langsames Drehen (auf „Niedrig“ steht das Bild)
+B.SCHWENK = { weit = 0.95, tempo = 0.6, ruhe = 2.5 } -- der Roboter im Menü dreht sich nicht im Kreis, sondern schwenkt vor einem hin und her: Man sieht ihn immer von vorn
 function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 	local vp, kam = viewport(eltern, z)
 	vp.Name = "Buehne3D"
@@ -197,9 +234,25 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 	local blick: Blick = { mitte = Vector3.new(0, 2.5, 0), weit = 14, winkel = 0, hoch = 1 }
 	local dreh = 0
 	local zieht, letztX = false, 0
+	local losgelassen, takt = -9, 0
+	-- Kamerafahrt zum Kopf und zurück: ab hier, seit wann
+	local von: Blick?, vonDreh, zielDreh, seit = nil, 0, 0, 0
+	local function stellen()
+		local a = von
+		if not a then
+			umkreisen(kam, blick, dreh)
+			return
+		end
+		local k = math.clamp((os.clock() - seit) / 0.45, 0, 1)
+		if k >= 1 then von = nil end
+		k = k * k * (3 - 2 * k)
+		dreh = vonDreh + (zielDreh - vonDreh) * k
+		umkreisen(kam, { mitte = a.mitte:Lerp(blick.mitte, k), weit = a.weit + (blick.weit - a.weit) * k, winkel = a.winkel + (blick.winkel - a.winkel) * k, hoch = a.hoch + (blick.hoch - a.hoch) * k }, dreh)
+	end
 	vp.InputBegan:Connect(function(ein: InputObject)
 		if ein.UserInputType == Enum.UserInputType.MouseButton1 or ein.UserInputType == Enum.UserInputType.Touch then
 			zieht = true
+			von = nil
 			letztX = ein.Position.X
 		end
 	end)
@@ -208,11 +261,14 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		if zieht and (ein.UserInputType == Enum.UserInputType.MouseMovement or ein.UserInputType == Enum.UserInputType.Touch) then
 			dreh += (ein.Position.X - letztX) * 0.012
 			letztX = ein.Position.X
-			umkreisen(kam, blick, dreh)
+			stellen()
 		end
 	end)
 	local v2 = UIS.InputEnded:Connect(function(ein: InputObject)
-		if ein.UserInputType == Enum.UserInputType.MouseButton1 or ein.UserInputType == Enum.UserInputType.Touch then zieht = false end
+		if ein.UserInputType == Enum.UserInputType.MouseButton1 or ein.UserInputType == Enum.UserInputType.Touch then
+			if zieht then losgelassen = os.clock() end
+			zieht = false
+		end
 	end)
 	vp.Destroying:Connect(function()
 		v1:Disconnect()
@@ -231,29 +287,56 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		if laeuft then return end
 		laeuft = true
 		task.spawn(function()
-			local vorher = os.clock()
+			local vorher, drehVor = os.clock(), dreh
 			while vp.Parent and key ~= "" and sichtbar() do
 				local jetzt = os.clock()
-				if not zieht and B.dauer and Leistung.stufe > 1 then
-					dreh += (jetzt - vorher) * (tempo or 0.45)
-					umkreisen(kam, blick, dreh)
+				if von then
+					stellen()
+				elseif not zieht and B.dauer and Leistung.stufe > 1 then
+					local dt = jetzt - vorher
+					if tempo or string.sub(key, 1, 1) ~= "r" then
+						dreh += dt * (tempo or 0.45)
+					elseif jetzt - losgelassen > B.SCHWENK.ruhe then -- wer selbst gedreht hat, darf erst in Ruhe schauen
+						takt += dt * B.SCHWENK.tempo
+						local voll = math.floor((dreh + blick.winkel) / (2 * math.pi) + 0.5) * 2 * math.pi
+						dreh += (voll - blick.winkel + B.SCHWENK.weit * math.sin(takt) - dreh) * (1 - math.exp(-dt * 2.5))
+					end
+					stellen()
 				end
-				if blick.kleid and Leistung.stufe > 1 then blick.kleid.bild(jetzt, 0) end -- der Skin lebt auch im Menü
-				vorher = jetzt
+				if Leistung.stufe > 1 then
+					-- Skin und Hut leben auch im Menü; wer am Bild dreht, bringt den Hut ins Schwingen
+					if blick.kleid then blick.kleid.bild(jetzt, 0) end
+					local h = blick.hut
+					if h then h.bild(jetzt, jetzt - vorher, Vector3.zero, (dreh - drehVor) / math.max(jetzt - vorher, 1e-3)) end
+				end
+				vorher, drehVor = jetzt, dreh
 				task.wait()
 			end
 			laeuft = false
 		end)
 	end
 	local function setze(art: string, i: number, wahl: any?)
-		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") else "")
+		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") .. (if wahl.nah then "|nah" else "") else "")
 		if k ~= key then
+			local fahren = wahl ~= nil and string.sub(key, 1, 1) == art -- derselbe Roboter: hinfahren statt springen
+			local alt = blick
 			key = k
 			for _, c in vp:GetChildren() do
 				if c:IsA("Model") then c:Destroy() end
 			end
-			if art ~= "" then blick = bauen(vp, art, i, wahl) end
-			umkreisen(kam, blick, dreh)
+			von = nil
+			if art ~= "" then
+				blick = bauen(vp, art, i, wahl)
+				for _, c in vp:GetChildren() do
+					if c:IsA("Model") then blick.hut = HutBau.leben(c:FindFirstChild("Hut"), true) end
+				end
+				if fahren and (alt.mitte - blick.mitte).Magnitude > 0.01 then
+					-- nur der Weg zum Kopf dreht den Roboter nach vorn; von Hut zu Hut bleibt der Winkel
+					local voll = math.floor(dreh / (2 * math.pi) + 0.5) * 2 * math.pi
+					von, vonDreh, zielDreh, seit = alt, dreh, if wahl.nah and alt.weit > 10 then voll else dreh, os.clock()
+				end
+			end
+			stellen()
 		end
 		if key ~= "" then drehen() end
 	end

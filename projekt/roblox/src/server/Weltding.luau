@@ -146,7 +146,7 @@ end
 -- b: Mitte am Boden, X = lange Seite; L, B, h: Maße des festen Körpers; k: der feste Körper (bekommt Farbe und Baustoff)
 
 local function anstrich(k: Part, f: Color3, m: Enum.Material, spiegel: number?)
-	k.Color, k.Material = N.abweichung(f), m
+	k.Color, k.Material = N.farbe(f, m), m
 	if spiegel then k.Reflectance = spiegel end
 end
 
@@ -197,9 +197,9 @@ local KISTE: { [string]: Deckung } = {
 	desert = function(b, L, h, B, k, z)
 		anstrich(k, c(166, 116, 66), M.WoodPlanks)
 		local f = wahl({ c(196, 68, 48), c(40, 128, 140), c(222, 160, 48), c(140, 66, 120) }, z)
-		kasten(b, "Tuch", L + 0.14, 0.14, B + 0.14, 0, h + 0.05, 0, f, M.Fabric)
-		kasten(b, "Tuchbahn", L * 0.62, h * 0.45, B + 0.2, 0, h * 0.78, 0, f, M.Fabric)
-		if not knapp then kasten(b, "Tuchborte", L * 0.62, 0.2, B + 0.26, 0, h * 0.56, 0, c(244, 220, 160), M.Fabric) end
+		kasten(b, "Tuch", L + 0.14, 0.14, B + 0.14, 0, h + 0.05, 0, f, M.Leather)
+		kasten(b, "Tuchbahn", L * 0.62, h * 0.45, B + 0.2, 0, h * 0.78, 0, f, M.Leather)
+		if not knapp then kasten(b, "Tuchborte", L * 0.62, 0.2, B + 0.26, 0, h * 0.56, 0, c(244, 220, 160), M.Carpet) end
 		if not knapp and z() < 0.5 then walze(b, "Tonkrug", 0.9, 0.9, L * 0.2, h + 0.5, 0, c(178, 94, 58), M.Slate) end
 	end,
 	-- Obsidian mit glühenden Rissen
@@ -216,8 +216,8 @@ local KISTE: { [string]: Deckung } = {
 	port = function(b, L, h, B, k, z)
 		anstrich(k, wahl({ c(58, 122, 176), c(226, 120, 52), c(224, 226, 220) }, z), M.SmoothPlastic)
 		for _, y in { 0.36, 0.7 } do kasten(b, "Kistenfuge", L + 0.1, 0.16, B + 0.1, 0, h * y, 0, c(36, 48, 62), M.SmoothPlastic) end
-		kasten(b, "Netz", L * 0.75, 0.3, B + 0.3, 0, h + 0.08, 0, c(62, 106, 92), M.Fabric)
-		kasten(b, "Netz", L * 0.5, h * 0.5, B + 0.24, L * 0.05, h * 0.75, 0, c(62, 106, 92), M.Fabric)
+		kasten(b, "Netz", L * 0.75, 0.3, B + 0.3, 0, h + 0.08, 0, c(62, 106, 92), M.Carpet)
+		kasten(b, "Netz", L * 0.5, h * 0.5, B + 0.24, L * 0.05, h * 0.75, 0, c(62, 106, 92), M.Carpet)
 		kugel(b, "Schwimmer", 0.7, -L * 0.25, h + 0.4, B * 0.2, c(240, 112, 40), M.SmoothPlastic)
 	end,
 	-- Geschnittene Hecke mit Blüten
@@ -301,8 +301,8 @@ local SPERRE: { [string]: Deckung } = {
 	-- Sandsäcke
 	desert = function(b, L, h, B, k, _z)
 		anstrich(k, c(206, 164, 108), M.Sand)
-		for i = 1, 3 do liegend(b, "Sandsack", L / 3 - 0.15, 1.1, (i - 2) * L / 3, h - 0.05, 0, c(222, 184, 128), M.Fabric) end
-		for _, y in { 0.33, 0.66 } do kasten(b, "Sackfuge", L + 0.06, 0.12, B + 0.06, 0, h * y, 0, c(150, 112, 70), M.Fabric) end
+		for i = 1, 3 do liegend(b, "Sandsack", L / 3 - 0.15, 1.1, (i - 2) * L / 3, h - 0.05, 0, c(222, 184, 128), M.Carpet) end
+		for _, y in { 0.33, 0.66 } do kasten(b, "Sackfuge", L + 0.06, 0.12, B + 0.06, 0, h * y, 0, c(150, 112, 70), M.Carpet) end
 	end,
 	-- Basaltriegel mit Kette
 	lava = function(b, L, h, B, k, z)
@@ -314,7 +314,7 @@ local SPERRE: { [string]: Deckung } = {
 	-- Kaimauer mit Tau und Bojen
 	port = function(b, L, h, B, k, z)
 		anstrich(k, c(142, 148, 150), M.Concrete)
-		for _, y in { 0.55, 0.75 } do kasten(b, "Tau", L + 0.12, 0.22, B + 0.2, 0, h * y, 0, c(204, 168, 104), M.Fabric) end
+		for _, y in { 0.55, 0.75 } do kasten(b, "Tau", L + 0.12, 0.22, B + 0.2, 0, h * y, 0, c(204, 168, 104), M.Carpet) end
 		for _, s in { -1, 1 } do
 			walze(b, "Poller", 0.9, 0.9, s * L * 0.36, h + 0.3, 0, c(52, 56, 66), M.Metal)
 		end
@@ -411,7 +411,7 @@ local BLOCK: { [string]: Deckung } = {
 		anstrich(k, c(158, 108, 62), M.WoodPlanks)
 		raeder(b, L, B, 1.8, c(92, 62, 40))
 		local f = wahl({ c(200, 66, 48), c(38, 124, 138), c(214, 140, 40) }, z)
-		for i = 1, 5 do kasten(b, "Markise", L / 5, 0.7, B + 0.3, (i - 3) * L / 5, h - 0.2, 0, if i % 2 == 1 then f else c(248, 234, 204), M.Fabric) end
+		for i = 1, 5 do kasten(b, "Markise", L / 5, 0.7, B + 0.3, (i - 3) * L / 5, h - 0.2, 0, if i % 2 == 1 then f else c(248, 234, 204), M.Leather) end
 		for i = 1, 2 do walze(b, "Tonkrug", 1, 1, (i - 1.5) * L * 0.4, h + 0.6, 0, c(182, 96, 58), M.Slate) end
 	end,
 	-- Schmelzbecken
@@ -542,7 +542,7 @@ local FASS: { [string]: Deckung } = {
 			kugel(b, "Bojenlicht", 0.6, 0, h + 0.95, 0, c(255, 220, 90), M.Neon)
 		else
 			anstrich(k, c(126, 96, 70), M.Wood)
-			walze(b, "Tau", 0.7, L + 0.24, 0, h * 0.7, 0, c(210, 176, 112), M.Fabric)
+			walze(b, "Tau", 0.7, L + 0.24, 0, h * 0.7, 0, c(210, 176, 112), M.Carpet)
 			kugel(b, "Moewe", 0.8, 0, h + 0.45, 0, c(246, 246, 246), M.SmoothPlastic)
 			kasten(b, "Moewenfluegel", 0.5, 0.14, 1.3, -0.1, h + 0.6, 0, c(150, 158, 170), M.SmoothPlastic)
 			kasten(b, "Moewenschnabel", 0.4, 0.14, 0.14, 0.5, h + 0.5, 0, c(244, 170, 40), M.SmoothPlastic)
@@ -829,7 +829,7 @@ local ZUSATZ: { [string]: (b: CFrame, L: number, B: number, h: number, klein: bo
 	desert = function(b, L, B, h, _klein, z)
 		-- Markise über der Tür, Balkenköpfe, Krüge auf dem Dach
 		local f = wahl({ c(204, 66, 48), c(38, 124, 138), c(222, 150, 44) }, z)
-		for i = -2, 2 do kasten(b, "Markise", 0.9, 0.12, 2, i * 0.9, 4.3, B / 2 + 0.9, if i % 2 == 0 then f else c(250, 238, 210), M.Fabric, 0.3) end
+		for i = -2, 2 do kasten(b, "Markise", 0.9, 0.12, 2, i * 0.9, 4.3, B / 2 + 0.9, if i % 2 == 0 then f else c(250, 238, 210), M.Leather, 0.3) end
 		for i = -2, 2 do liegend(b, "Balkenkopf", B + 1.1, 0.42, i * L * 0.2, h - 0.9, 0, c(116, 78, 48), M.Wood, PI / 2) end
 		for i = 1, 2 do walze(b, "Tonkrug", 1.3, 1.1, L * (0.12 + i * 0.12), h + 1.1, -B * 0.2, c(186, 98, 60), M.Slate) end
 	end,
@@ -843,7 +843,7 @@ local ZUSATZ: { [string]: (b: CFrame, L: number, B: number, h: number, klein: bo
 		-- Rettungsring, Netz an der Wand, Möwe auf dem First
 		neu("Rettungsring", Enum.PartType.Cylinder, Vector3.new(0.24, 1.6, 1.6), b * CFrame.new(-1.9, 2.6, B / 2 + 0.16) * CFrame.Angles(0, PI / 2, 0), c(236, 96, 48), M.SmoothPlastic)
 		neu("Rettungsring", Enum.PartType.Cylinder, Vector3.new(0.28, 0.8, 0.8), b * CFrame.new(-1.9, 2.6, B / 2 + 0.17) * CFrame.Angles(0, PI / 2, 0), c(240, 240, 232), M.SmoothPlastic)
-		kasten(b, "Netz", L * 0.4, h * 0.45, 0.16, L * 0.1, h * 0.62, -B / 2 - 0.12, c(62, 106, 92), M.Fabric)
+		kasten(b, "Netz", L * 0.4, h * 0.45, 0.16, L * 0.1, h * 0.62, -B / 2 - 0.12, c(62, 106, 92), M.Carpet)
 		local x = (z() - 0.5) * L * 0.6
 		kugel(b, "Moewe", 0.9, x, h + B * 0.32 + 0.4, 0, c(246, 246, 246), M.SmoothPlastic)
 		kasten(b, "Moewenfluegel", 0.5, 0.14, 1.5, x - 0.1, h + B * 0.32 + 0.6, 0, c(150, 158, 170), M.SmoothPlastic)
@@ -854,7 +854,7 @@ local ZUSATZ: { [string]: (b: CFrame, L: number, B: number, h: number, klein: bo
 			walze(b, "Papierlaterne", 1, 0.9, s * L * 0.36, h - 1.3, B / 2 + 0.95, c(232, 66, 52), M.Neon)
 			walze(b, "Laternenkappe", 0.16, 0.6, s * L * 0.36, h - 0.74, B / 2 + 0.95, c(50, 40, 40), M.Wood)
 		end
-		for i = -1, 1 do kasten(b, "Tuervorhang", 0.7, 1, 0.1, i * 0.74, 3.3, B / 2 + 0.5, c(58, 74, 128), M.Fabric) end
+		for i = -1, 1 do kasten(b, "Tuervorhang", 0.7, 1, 0.1, i * 0.74, 3.3, B / 2 + 0.5, c(58, 74, 128), M.Leather) end
 	end,
 	cave = function(b, L, B, h, _klein, z)
 		kasten(b, "Dachbrocken", 2.2, 1.4, 1.8, -L * 0.2, h + B * 0.22, B * 0.12, c(98, 82, 116), M.Rock, 0.3, 0.6, 0.2)
@@ -870,7 +870,7 @@ local ZUSATZ: { [string]: (b: CFrame, L: number, B: number, h: number, klein: bo
 		if not klein then
 			for _, s in { -1, 1 } do kasten(b, "Leinenpfahl", 0.2, 3, 0.2, s * L * 0.3, h + 1.8, B * 0.12, c(130, 96, 68), M.Wood) end
 			kasten(b, "Waescheleine", L * 0.6, 0.06, 0.06, 0, h + 3.1, B * 0.12, c(230, 230, 224), M.SmoothPlastic)
-			for i = 1, 4 do kasten(b, "Waesche", 1.1, 1.4, 0.08, (i - 2.5) * L * 0.14, h + 2.4, B * 0.12, BUNT[(i - 1) % 5 + 1]:Lerp(WEISS, 0.3), M.Fabric) end
+			for i = 1, 4 do kasten(b, "Waesche", 1.1, 1.4, 0.08, (i - 2.5) * L * 0.14, h + 2.4, B * 0.12, BUNT[(i - 1) % 5 + 1]:Lerp(WEISS, 0.3), M.Leather) end
 		end
 	end,
 }
@@ -992,14 +992,14 @@ function WD.teedach(b: CFrame, L: number, B: number, h0: number, h1: number, k: 
 	dach("pagode", b, L, B, h1, c(64, 84, 92), M.RoofShingles, false)
 	-- (über Weg und Wegrand hinweg)
 	local w = math.atan2(-b.RightVector.Z, b.RightVector.X)
-	lege("Matte", false, L - 2.4, B - 2.4, b.Position.X, b.Position.Z, w, c(206, 196, 134), M.Fabric, 0.17)
+	lege("Matte", false, L - 2.4, B - 2.4, b.Position.X, b.Position.Z, w, c(206, 196, 134), M.Carpet, 0.17)
 	for i = -1, 1 do
 		local o = b * Vector3.new(i * L * 0.28, 0, 0)
-		lege("Mattensaum", false, 0.3, B - 2.4, o.X, o.Z, w, c(72, 104, 74), M.Fabric, 0.2)
+		lege("Mattensaum", false, 0.3, B - 2.4, o.X, o.Z, w, c(72, 104, 74), M.Carpet, 0.2)
 	end
 	for _, s in { -1, 1 } do
 		walze(b, "Papierlaterne", 1, 0.9, s * L * 0.26, h0 - 0.7, 0, WARM, M.Neon)
-		kasten(b, "Tuervorhang", 5.8, 1, 0.12, 0, h0 - 0.5, s * (B / 2 - 0.5), c(176, 48, 52), M.Fabric)
+		kasten(b, "Tuervorhang", 5.8, 1, 0.12, 0, h0 - 0.5, s * (B / 2 - 0.5), c(176, 48, 52), M.Leather)
 		for _, t in { -1, 1 } do walze(b, "Papierlaterne", 1, 0.9, t * 3.6, h0 - 0.9, s * (B / 2 + 0.9), c(232, 66, 52), M.Neon) end
 	end
 end
@@ -1108,7 +1108,7 @@ function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color
 		q("Musterband", L, 0.5, 0.12, 0, h1 - 1.7, c(44, 128, 138), M.Slate)
 		for i = 1, n do
 			q("Balkenkopf", 0.5, 0.5, 0.4, feld(i) - mb * 0.3, h1 - 0.95, c(112, 74, 46), M.Wood)
-			if z() < (if knapp then 0.15 else 0.4) then q("Wandteppich", 1.8, math.min(3, hoch * 0.45), 0.14, feld(i), ym - 0.2, wahl({ c(196, 64, 48), c(214, 146, 44), c(120, 58, 110) }, z), M.Fabric) end
+			if z() < (if knapp then 0.15 else 0.4) then q("Wandteppich", 1.8, math.min(3, hoch * 0.45), 0.14, feld(i), ym - 0.2, wahl({ c(196, 64, 48), c(214, 146, 44), c(120, 58, 110) }, z), M.Carpet) end
 		end
 	elseif welt == "lava" then
 		q("Sockel", L, 1, 0.4, 0, h0 + 0.5, d, M.Rock)
@@ -1387,7 +1387,7 @@ local function fleck(x: number, z: number, boden: Color3, zu: Zufall)
 		elseif r < 0.6 then
 			for _, s in { -1, 1 } do stueck("Stellplatz", false, 6, 0.3, 0, s * 1.6, c(236, 200, 60), M.SmoothPlastic) end
 		elseif r < 0.8 then
-			ader("Seil", x, z, 5 + zu() * 4, 5, 0.2, c(206, 170, 106), M.Fabric, zu)
+			ader("Seil", x, z, 5 + zu() * 4, 5, 0.2, c(206, 170, 106), M.Carpet, zu)
 		else
 			ader("Asphaltriss", x, z, 4 + zu() * 5, 4, 0.14, riss, M.SmoothPlastic, zu)
 		end
@@ -1556,7 +1556,7 @@ local GRUPPE: { [string]: (o: Stelle, r: number, zu: Zufall) -> () } = {
 		if r < 0.35 then
 			-- aufgeschossenes Tau
 			local x, z = o(0.4, 0.8)
-			for i = 0, 2 do walze(NULL, "Tauring", 0.24, 1.3 - i * 0.24, x, 0.12 + i * 0.2, z, dunkler(c(212, 176, 112), (i % 2) * 0.1), M.Fabric) end
+			for i = 0, 2 do walze(NULL, "Tauring", 0.24, 1.3 - i * 0.24, x, 0.12 + i * 0.2, z, dunkler(c(212, 176, 112), (i % 2) * 0.1), M.Carpet) end
 		elseif r < 0.7 then
 			for i = 0, 2 do
 				local x, z = o(zu() * 2 - 0.8, 0.4 + zu() * 0.7)
@@ -1573,8 +1573,8 @@ local GRUPPE: { [string]: (o: Stelle, r: number, zu: Zufall) -> () } = {
 				-- pralle Säcke, breit aufgesessen; der Zipfel hängt zur Seite
 				local d = 1.9 - i * 0.4 + zu() * 0.2
 				local f = N.zwischen(c(70, 64, 92), c(58, 78, 88), zu)
-				kugel(NULL, "Muellsack", d, x, d * 0.18, z, f, M.Fabric)
-				keil(CFrame.new(x, d * 0.68, z) * CFrame.Angles(0, zu() * PI * 2, 0) * CFrame.Angles(0.7, 0, 0), "Sackzipfel", 0.36, 0.5, 0.3, 0, 0.1, 0, heller(f, 0.12), M.Fabric)
+				kugel(NULL, "Muellsack", d, x, d * 0.18, z, f, M.Leather)
+				keil(CFrame.new(x, d * 0.68, z) * CFrame.Angles(0, zu() * PI * 2, 0) * CFrame.Angles(0.7, 0, 0), "Sackzipfel", 0.36, 0.5, 0.3, 0, 0.1, 0, heller(f, 0.12), M.Leather)
 			end
 		else
 			for i = 0, 2 do
@@ -1701,8 +1701,8 @@ function WD.mauerfeld(b: CFrame, mb: number, i: number, team: Color3?, z: Zufall
 		kasten(b, "Mauerlinie", mb - 1, 0.14, 0.2, 0, 3, 0.1, akzent, M.Neon)
 	elseif welt == "port" then
 		for k = -1, 1 do liegend(b, "Reifenfender", 0.6, 2.2, k * mb * 0.3, 2.6, 0.35, c(40, 42, 50), M.SmoothPlastic, PI / 2) end
-		liegend(b, "Tau", mb, 0.3, 0, 4.4, 0.3, c(206, 170, 106), M.Fabric)
-		kasten(b, "Netz", mb * 0.4, 4, 0.2, 0, 8, 0.12, c(62, 106, 92), M.Fabric)
+		liegend(b, "Tau", mb, 0.3, 0, 4.4, 0.3, c(206, 170, 106), M.Carpet)
+		kasten(b, "Netz", mb * 0.4, 4, 0.2, 0, 8, 0.12, c(62, 106, 92), M.Carpet)
 	elseif welt == "sakura" then
 		kasten(b, "Laternenpfosten", 0.5, 7, 0.5, 0, 3.5, 0.6, ROT_S, M.Wood)
 		kasten(b, "Laternenarm", 2.6, 0.3, 0.4, 0, 6.8, 0.6, dunkler(ROT_S, 0.2), M.Wood)
@@ -1744,7 +1744,7 @@ function WD.mauerfeld(b: CFrame, mb: number, i: number, team: Color3?, z: Zufall
 	end
 	-- Fahne in der Farbe der Seite
 	if i % 2 == 1 and welt ~= "neon" then
-		kasten(b, "Teamfahne", 2, 4.6, 0.12, -mb * 0.42, 8.4, 0.12, fahne, M.Fabric)
+		kasten(b, "Teamfahne", 2, 4.6, 0.12, -mb * 0.42, 8.4, 0.12, fahne, M.Leather)
 	end
 	N.toenen()
 end
@@ -1822,9 +1822,9 @@ local MITTE: { [string]: (H: number) -> () } = {
 			for _, u in { -1, 1 } do walze(NULL, "Segelmast", 32, 1.4, u * 13, 15, t * s / 2, c(116, 78, 48), M.Wood) end
 		end
 		for i = 1, 5 do
-			kasten(NULL, "Sonnensegel", 22 - (i % 2) * 5, 0.2, s / 5 - 2, 0, 27 + (i % 2) * 2, (i - 3) * s / 5, if i % 2 == 1 then c(214, 84, 54) else c(250, 230, 190), M.Fabric, (i % 2 - 0.5) * 0.2, nil, (i - 3) * 0.05)
+			kasten(NULL, "Sonnensegel", 22 - (i % 2) * 5, 0.2, s / 5 - 2, 0, 27 + (i % 2) * 2, (i - 3) * s / 5, if i % 2 == 1 then c(214, 84, 54) else c(250, 230, 190), M.Leather, (i % 2 - 0.5) * 0.2, nil, (i - 3) * 0.05)
 		end
-		for _, u in { -1, 1 } do kasten(NULL, "Segelseil", 0.3, 0.3, s, u * 12, 30, 0, c(210, 176, 112), M.Fabric) end
+		for _, u in { -1, 1 } do kasten(NULL, "Segelseil", 0.3, 0.3, s, u * 12, 30, 0, c(210, 176, 112), M.Carpet) end
 	end,
 	-- Schmelztiegel an Ketten
 	lava = function(H)
@@ -1865,8 +1865,8 @@ local MITTE: { [string]: (H: number) -> () } = {
 		kasten(NULL, "Toriidach", 6.4, 1.4, s + 6, 0, 41.4, 0, c(48, 44, 48), M.Wood)
 		kasten(NULL, "Torii", 3.4, 3, s + 8, 0, 31, 0, ROT_S, M.Wood)
 		kasten(NULL, "Toriitafel", 4, 6, 5, 0, 35.2, 0, c(236, 186, 74), M.Metal)
-		liegend(NULL, "Strohseil", s * 0.5, 1.6, 0, 28.4, 0, c(226, 200, 138), M.Fabric, PI / 2)
-		for i = -2, 2 do kasten(NULL, "Papierstreifen", 0.2, 3.4, 1.4, 0, 25.8, i * s * 0.1, c(252, 250, 244), M.Fabric) end
+		liegend(NULL, "Strohseil", s * 0.5, 1.6, 0, 28.4, 0, c(226, 200, 138), M.Carpet, PI / 2)
+		for i = -2, 2 do kasten(NULL, "Papierstreifen", 0.2, 3.4, 1.4, 0, 25.8, i * s * 0.1, c(252, 250, 244), M.Leather) end
 	end,
 	-- Deckenfels mit hängenden Kristallen
 	cave = function(_H)
@@ -1881,10 +1881,10 @@ local MITTE: { [string]: (H: number) -> () } = {
 	-- Luftschiff
 	roof = function(_H)
 		local b = CFrame.new(0, 44, 0) * CFrame.Angles(0, 0.5, 0)
-		liegend(b, "Luftschiff", 22, 12, 0, 0, 0, c(244, 240, 230), M.Fabric)
-		for _, s in { -1, 1 } do kugel(b, "Luftschiff", 12, s * 11, 0, 0, if s == 1 then c(228, 96, 70) else c(244, 240, 230), M.Fabric) end
-		liegend(b, "Luftschiffband", 5, 12.3, 0, 0, 0, c(228, 96, 70), M.Fabric)
-		for i = 0, 3 do kasten(b * CFrame.Angles(i * PI / 2, 0, 0), "Leitwerk", 5, 5, 0.6, -14.5, 5.5, 0, c(58, 112, 98), M.Fabric) end
+		liegend(b, "Luftschiff", 22, 12, 0, 0, 0, c(244, 240, 230), M.Leather)
+		for _, s in { -1, 1 } do kugel(b, "Luftschiff", 12, s * 11, 0, 0, if s == 1 then c(228, 96, 70) else c(244, 240, 230), M.Leather) end
+		liegend(b, "Luftschiffband", 5, 12.3, 0, 0, 0, c(228, 96, 70), M.Leather)
+		for i = 0, 3 do kasten(b * CFrame.Angles(i * PI / 2, 0, 0), "Leitwerk", 5, 5, 0.6, -14.5, 5.5, 0, c(58, 112, 98), M.Leather) end
 		kasten(b, "Gondel", 8, 2.6, 3.4, 0, -7, 0, c(150, 104, 68), M.WoodPlanks)
 		kasten(b, "Gondelfenster", 7, 0.8, 3.6, 0, -6.7, 0, c(255, 226, 150), M.Neon)
 	end,
