@@ -93,7 +93,20 @@ F.__index = F
 local function farbe(r, g, b) return setmetatable({ R = r, G = g, B = b, _t = "Color3" }, F) end
 function F.Lerp(a, b, t) return farbe(a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t) end
 function F.ToHex(a) return string.format("%02x%02x%02x", math.floor(a.R * 255 + 0.5), math.floor(a.G * 255 + 0.5), math.floor(a.B * 255 + 0.5)) end
+function F.ToHSV(a)
+	local v, k = math.max(a.R, a.G, a.B), math.min(a.R, a.G, a.B)
+	local d = v - k
+	local h = if d == 0 then 0 elseif v == a.R then ((a.G - a.B) / d) % 6 elseif v == a.G then (a.B - a.R) / d + 2 else (a.R - a.G) / d + 4
+	return h / 6, if v == 0 then 0 else d / v, v
+end
 M.Color3 = {
+	fromHSV = function(h, s, v)
+		local function f(n)
+			local k = (n + h * 6) % 6
+			return v - v * s * math.max(0, math.min(k, 4 - k, 1))
+		end
+		return farbe(f(5), f(3), f(1))
+	end,
 	new = function(r, g, b) return farbe(r or 0, g or 0, b or 0) end,
 	fromRGB = function(r, g, b) return farbe(r / 255, g / 255, b / 255) end,
 	fromHex = function(h)

@@ -71,18 +71,18 @@ end
 -- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
 -- und was durch die Luft treibt (Farbe, Menge je Sekunde, Fallgeschwindigkeit, Größe).
 local STIMMUNG: { [string]: any } = {
-	hall = { zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 1.0, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
-	neon = { zeit = 0, ton = "#e6d8ff", satt = 0.25, kontrast = 0.15, bloom = 2.12, strahlen = 0, luft = { "#ff5cf0", 8, -0.8, 0.14 } },
-	temple = { zeit = 16.5, ton = "#ffe9c4", satt = 0.08, kontrast = 0.1, bloom = 1.0, strahlen = 0.12, luft = { "#ffe2a0", 12, 0.5, 0.12 } },
-	moon = { zeit = 0, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 1.16, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
-	ice = { zeit = 10.5, ton = "#dff2ff", satt = -0.1, kontrast = 0.05, bloom = 1.32, strahlen = 0.05, luft = { "#ffffff", 70, 6, 0.22 } },
-	desert = { zeit = 13, ton = "#ffe6b8", satt = 0.1, kontrast = 0.1, bloom = 1.0, strahlen = 0.16, luft = { "#e8c98a", 22, 1.2, 0.16 } },
-	lava = { zeit = 19.2, ton = "#ffc9a8", satt = 0.2, kontrast = 0.2, bloom = 1.8, strahlen = 0.04, luft = { "#ff7a2a", 30, -3, 0.18 } },
-	port = { zeit = 7.2, ton = "#dfe9f0", satt = -0.12, kontrast = 0.06, bloom = 0.84, strahlen = 0.1, luft = { "#cfd8e0", 8, 0.8, 0.12 } },
-	sakura = { zeit = 15.5, ton = "#ffe4ee", satt = 0.15, kontrast = 0.04, bloom = 1.16, strahlen = 0.1, luft = { "#ffb7d2", 40, 2.2, 0.26 } },
-	cave = { zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 1.48, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
-	roof = { zeit = 18.4, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 1.16, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
-	zmb = { zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 1.0, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
+	hall = { zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 0.71, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
+	neon = { zeit = 0, ton = "#e6d8ff", satt = 0.25, kontrast = 0.15, bloom = 1.02, strahlen = 0, luft = { "#ff5cf0", 8, -0.8, 0.14 } },
+	temple = { zeit = 16.5, ton = "#ffe9c4", satt = 0.08, kontrast = 0.1, bloom = 0.71, strahlen = 0.12, luft = { "#ffe2a0", 12, 0.5, 0.12 } },
+	moon = { zeit = 0, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 0.76, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
+	ice = { zeit = 10.5, ton = "#dff2ff", satt = -0.1, kontrast = 0.05, bloom = 0.80, strahlen = 0.05, luft = { "#ffffff", 70, 6, 0.22 } },
+	desert = { zeit = 13, ton = "#ffe6b8", satt = 0.1, kontrast = 0.1, bloom = 0.71, strahlen = 0.16, luft = { "#e8c98a", 22, 1.2, 0.16 } },
+	lava = { zeit = 19.2, ton = "#ffc9a8", satt = 0.2, kontrast = 0.2, bloom = 0.94, strahlen = 0.04, luft = { "#ff7a2a", 30, -3, 0.18 } },
+	port = { zeit = 7.2, ton = "#dfe9f0", satt = -0.12, kontrast = 0.06, bloom = 0.66, strahlen = 0.1, luft = { "#cfd8e0", 8, 0.8, 0.12 } },
+	sakura = { zeit = 15.5, ton = "#ffe4ee", satt = 0.15, kontrast = 0.04, bloom = 0.76, strahlen = 0.1, luft = { "#ffb7d2", 40, 2.2, 0.26 } },
+	cave = { zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 0.85, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
+	roof = { zeit = 18.4, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 0.76, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
+	zmb = { zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 0.71, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
 }
 K.STIMMUNG = STIMMUNG
 
@@ -95,16 +95,20 @@ end
 local function licht(th: any, welt: string?)
 	local hemi = Bau.farbe(th.hemi[1])
 	local sm = STIMMUNG[welt or "hall"] or STIMMUNG.hall
-	Lighting.ClockTime = if th.night then 0 else if sm.zeit == 0 then 14 else sm.zeit
+	-- In echtem Studio abgestimmt (22.12.): Die Sonne steht immer über dem Horizont (ab 18 Uhr ist sie weg und alles wird schwarz),
+	-- Metall spiegelt den Himmel (Environment…), nachts hellt die Belichtung auf.
+	Lighting.ClockTime = if th.night then 0 else if sm.zeit == 0 then 14 else math.clamp(sm.zeit, 6.6, 17.7)
 	Lighting.GeographicLatitude = 35
-	Lighting.Brightness = if th.night then 1.2 else 2.4
-	Lighting.Ambient = hemi:Lerp(Color3.new(0, 0, 0), if th.night then 0.35 else 0.5)
-	Lighting.OutdoorAmbient = hemi:Lerp(Color3.new(0, 0, 0), if th.night then 0.3 else 0.45)
+	Lighting.Brightness = if th.night then 2 else 3
+	Lighting.Ambient = if th.night then hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6) else hemi:Lerp(Color3.new(0, 0, 0), 0.5)
+	Lighting.OutdoorAmbient = if th.night then Lighting.Ambient else hemi:Lerp(Color3.new(0, 0, 0), 0.4)
+	Lighting.EnvironmentDiffuseScale = if th.night then 0.1 else 0.7 -- nachts ist der Himmel schwarz und nähme nur Licht weg
+	Lighting.EnvironmentSpecularScale = 1
 	Lighting.ColorShift_Top = Bau.farbe(th.sun[1])
 	Lighting.FogColor = Bau.farbe(th.fog)
 	Lighting.FogStart = th.fn[1] * 8
 	Lighting.FogEnd = th.fn[2] * 10
-	Lighting.ExposureCompensation = if th.night then 0.35 else 0
+	Lighting.ExposureCompensation = if th.night then 0.85 else 0.25
 	local at: Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	at.Parent = Lighting
 	at.Density = 0.28
@@ -119,9 +123,11 @@ local function licht(th: any, welt: string?)
 	cc.Contrast = sm.kontrast
 	cc.Brightness = 0
 	local bl: BloomEffect = effekt("BloomEffect")
+	-- Die Schwelle 1,6 lässt nur Leuchtteile glühen – mit 0,9 überstrahlen auch helle Wände und Roboter (in Studio verglichen).
+	-- Achtung beim Ansehen: Die ersten Sekunden zeigt Roblox eine niedrige Grafikstufe ganz ohne Schein, im Bearbeiten-Modus auch später.
 	bl.Intensity = sm.bloom
-	bl.Size = 40
-	bl.Threshold = 0.9
+	bl.Size = 28
+	bl.Threshold = 1.6
 	local sr: SunRaysEffect = effekt("SunRaysEffect")
 	sr.Intensity = if th.night then 0 else sm.strahlen
 	sr.Spread = 0.6
@@ -184,6 +190,7 @@ local function wandSchmuck(eltern: Instance, p: { number }, farbe: Color3, mat: 
 			-- Sockel und Kopfleiste
 			seitenteil(eltern, "Sockel", basis, 0, h0 + 0.5, L, 1, 0.3, 0, dunkel, mat)
 			seitenteil(eltern, "Kopfleiste", basis, 0, h1 - 0.25, L, 0.5, 0.4, 0, dunkel, mat)
+			seitenteil(eltern, "Leuchtlinie", basis, 0, h1 - 0.7, L, 0.12, 0.1, 0, akz, Enum.Material.Neon)
 			if tech then
 				-- Warnstreifen auf dem Sockel
 				local zahl = math.min(math.floor(L / 4), 6)
@@ -191,7 +198,7 @@ local function wandSchmuck(eltern: Instance, p: { number }, farbe: Color3, mat: 
 				for k = 1, zahl do
 					seitenteil(eltern, "Warnstreifen", basis, -L / 2 + (k - 0.5) * schritt, h0 + 0.5, schritt * 0.45, 0.7, 0.08, 0.3, gelb, Enum.Material.SmoothPlastic)
 				end
-				seitenteil(eltern, "Leuchtlinie", basis, 0, h1 - 0.7, L, 0.1, 0.06, 0, akz, Enum.Material.Neon)
+
 				-- Felder: Platte, Fugen, abwechselnd Lüfter und Kreuzstrebe
 				local ph = math.max(1.5, hoch - 3.6)
 				local py = h0 + 1.3 + ph / 2
@@ -575,7 +582,14 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	local W, H = m.w, m.h
 	local fc, wc = th.fc, th.wc
 
-	block(ord, "Boden", Vector3.new(W + 60, 4, H + 60), Vector3.new(0, -2, 0), Bau.farbe(fc[1]), st[1])
+	-- Nachts verschluckt eine dunkle Farbe jedes Licht (in Studio gesehen: schwarzer Boden) – Boden und Mauer bekommen eine Mindesthelligkeit
+	local function nachtfarbe(f: Color3, mindest: number): Color3
+		if not th.night then return f end
+		local h, s, v = f:ToHSV()
+		return if v >= mindest then f else Color3.fromHSV(h, s * 0.5, mindest)
+	end
+	local bodenfarbe = nachtfarbe(Bau.farbe(fc[1]), 0.5)
+	block(ord, "Boden", Vector3.new(W + 60, 4, H + 60), Vector3.new(0, -2, 0), bodenfarbe, st[1])
 	-- Leuchtstreifen am Rand und in der Mitte (Akzentfarbe der Welt)
 	local akz = Bau.farbe(fc[3])
 	for _, z in { -H / 2 + 0.5, 0, H / 2 - 0.5 } do
@@ -588,12 +602,12 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	local deko = Instance.new("Model")
 	deko.Name = "Zierde"
 	deko.Parent = ord
-	local fuge = Bau.farbe(fc[1]):Lerp(Color3.new(0, 0, 0), 0.35)
+	local fuge = bodenfarbe:Lerp(Color3.new(0, 0, 0), 0.35)
 	local abst = math.max(20, math.ceil(math.max(W, H) / 24))
 	for x = -W / 2 + abst, W / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(0.25, 0.06, H), Vector3.new(x, 0.02, 0), fuge, Enum.Material.SmoothPlastic) end
 	for z = -H / 2 + abst, H / 2 - 1, abst do zier(deko, "Fuge", Vector3.new(W, 0.06, 0.25), Vector3.new(0, 0.02, z), fuge, Enum.Material.SmoothPlastic) end
 	-- Außenmauer und unsichtbare Sperre darüber (niemand springt hinaus)
-	local mauer = Bau.farbe(wc[1]):Lerp(Color3.new(0, 0, 0), 0.25)
+	local mauer = nachtfarbe(Bau.farbe(wc[1]):Lerp(Color3.new(0, 0, 0), 0.25), 0.48)
 	for _, r in { { 0, -H / 2 - 1.5, W + 6, 3 }, { 0, H / 2 + 1.5, W + 6, 3 }, { -W / 2 - 1.5, 0, 3, H }, { W / 2 + 1.5, 0, 3, H } } do
 		block(ord, "Mauer", Vector3.new(r[3], 14, r[4]), Vector3.new(r[1], 7, r[2]), mauer, st[2])
 		local sp = block(ord, "Sperre", Vector3.new(r[3], 60, r[4]), Vector3.new(r[1], 44, r[2]), mauer, Enum.Material.SmoothPlastic)
@@ -631,11 +645,13 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 			local b = block(ord, if kiste then "Kiste" else "Wand", Vector3.new(p[3], hoch, p[4]),
 				Vector3.new(p[1] + p[3] / 2 - W / 2, (h0 + h1) / 2, p[2] + p[4] / 2 - H / 2), farbe, if kiste then st[3] else st[2])
 			if not kiste and h0 == 0 and hoch > 6 then
-				-- Leuchtkante oben auf jeder Wand
-				local k = block(ord, "Kante", Vector3.new(p[3] + 0.1, 0.25, p[4] + 0.1), b.Position + Vector3.new(0, hoch / 2 + 0.12, 0), akz, Enum.Material.Neon)
+				-- Deckplatte: schmale Mauern leuchten ganz, breite nur an der Kante (Leuchtlinie im Wandschmuck) – große Leuchtflächen blenden
+				local breit = p[3] > 3 and p[4] > 3
+				local k = block(ord, "Kante", Vector3.new(p[3] + 0.1, 0.25, p[4] + 0.1), b.Position + Vector3.new(0, hoch / 2 + 0.12, 0),
+					if breit then akz:Lerp(Color3.fromRGB(40, 44, 54), 0.75) else akz, if breit then Enum.Material.Metal else Enum.Material.Neon)
 				k.CanCollide = false
 				k.CanQuery = false
-				Ku.hof(deko, k, 0.35, 0.9)
+				if not breit then Ku.hof(deko, k, 0.35, 0.9) end
 			end
 			if not kiste and h0 == 0 and hoch > 3 then
 				wandSchmuck(deko, p, farbe, st[2], akz, TECHWELT[m.th] == true, W, H)

@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 625 Einträge aus Blechduell.html (I18N_EN), 292 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 617 Einträge aus Blechduell.html (I18N_EN), 292 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",

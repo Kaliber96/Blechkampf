@@ -445,6 +445,16 @@ local function wahlBauen()
 		until not ((m == "zm" or m == "kl") and D.KARTEN[karte].big) and not (m == "bz" and not D.KARTEN[karte].big)
 		Z.wahl[i] = { modus = m, modusName = MODI[m].n, text = MODI[m].d, karte = karte, karteName = if m == "rk" then D.RAKETENKARTE.n else D.KARTEN[karte].n }
 	end
+	-- Nur in Roblox Studio: Mit den Merkmalen „TestModus“ (z. B. „zm“) und „TestKarte“ (Nummer) am Workspace führt jedes Portal zu genau diesem Match.
+	-- Im veröffentlichten Spiel wirkt das nie.
+	local tm, tk = workspace:GetAttribute("TestModus"), tonumber(workspace:GetAttribute("TestKarte"))
+	if (tm or tk) and game:GetService("RunService"):IsStudio() then
+		for _, w in Z.wahl do
+			if MODI[tm] then w.modus, w.modusName, w.text = tm, MODI[tm].n, MODI[tm].d end
+			if tk and D.KARTEN[tk] then w.karte = tk end
+			w.karteName = if w.modus == "rk" then D.RAKETENKARTE.n else D.KARTEN[w.karte].n
+		end
+	end
 end
 
 local function matchStart(wahl: any)

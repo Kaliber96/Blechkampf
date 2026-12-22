@@ -5,6 +5,7 @@ im Roblox-Code vorkommt) und tools/sprache-roblox.json (Texte, die es nur in Rob
   cd projekt && node roblox/tools/sprache-export.js <en.json> && python3 roblox/tools/sprache.py <en.json> [--offen]
 --offen zeigt Texte aus dem Code, die auf Englisch unverändert blieben (zum Nachtragen)."""
 import json, re, sys, os, glob
+sys.stdout.reconfigure(encoding='utf-8')  # Windows schreibt sonst keine Pfeile und Umlaute
 HIER = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HIER, '..', 'src')
 ZIEL = os.path.join(SRC, 'shared', 'SprachDaten.luau')
 
@@ -41,7 +42,7 @@ def main():
     en = {k: v for k, v in spiel.items() if k and isinstance(v, str) and (k in alles or k.replace('\n', '\\n') in alles)}
     aus_spiel = len(en)
     en.update(eigen)
-    with open(ZIEL, 'w', encoding='utf-8') as f:
+    with open(ZIEL, 'w', encoding='utf-8', newline='\n') as f:
         f.write('--!strict\n-- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.\n'
                 '-- Deutsch → Englisch: %d Einträge aus Blechduell.html (I18N_EN), %d nur für Roblox (tools/sprache-roblox.json).\n'
                 'local M = {}\nM.EN = {\n' % (aus_spiel, len(eigen)))

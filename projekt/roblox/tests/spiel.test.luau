@@ -3483,6 +3483,12 @@ for i = 1, #D.KARTEN do
 			assert(nEff == 1, k .. " " .. nEff .. "-mal auf Karte " .. m.n)
 		end
 		assert(L:FindFirstChildOfClass("BloomEffect").Intensity == sm.bloom and L:FindFirstChildOfClass("ColorCorrectionEffect").Saturation == sm.satt, "Stimmung nicht gesetzt: " .. m.n)
+		-- In echtem Studio gesehen (22.12.): ab 18 Uhr ist die Sonne weg (alles schwarz), und unter Schwelle 1,2 überstrahlen helle Wände
+		assert(L:FindFirstChildOfClass("BloomEffect").Threshold >= 1.2, "helle Wände überstrahlen auf " .. m.n)
+		assert(D.WELTEN[m.th].night or (L.ClockTime > 6.3 and L.ClockTime < 17.9), "Sonne unter dem Horizont (" .. tostring(L.ClockTime) .. " Uhr) auf " .. m.n)
+		assert((L.EnvironmentSpecularScale or 0) > 0.5, "Metall spiegelt nicht auf " .. m.n)
+		local boden = Karten.nurKarte()[1]:FindFirstChild("Boden").Color
+		assert(not D.WELTEN[m.th].night or math.max(boden.R, boden.G, boden.B) >= 0.45, "Boden nachts zu dunkel auf " .. m.n)
 		local z = Karten.nurKarte()[1]:FindFirstChild("Zierde")
 		assert(z and z:FindFirstChild("Luft") and z.Luft:FindFirstChild("Treiben"), "Zierde fehlt: " .. m.n)
 		for _, t in z:GetDescendants() do
