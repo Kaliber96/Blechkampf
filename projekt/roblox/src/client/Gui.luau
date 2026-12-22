@@ -13,6 +13,7 @@ local F = require(RS.Shared.Fortschritt)
 local MD = require(RS.Shared.ModellDaten)
 local Text = require(script.Parent.Text)
 local Leistung = require(script.Parent.Leistung)
+local Hud = require(script.Parent.Hud) -- Bausteine der Anzeige im Match (Leben, Munition, Punkteband, Abschüsse) und ihre Anordnung
 local Sprache = require(RS.Shared.Sprache)
 local FD: any = F.D
 
@@ -111,7 +112,7 @@ for i, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
 		Size = if v[1] == 0 then UDim2.fromOffset(2, 9) else UDim2.fromOffset(9, 2), Position = UDim2.new(0.5, v[1] * 12, 0.5, v[2] * 12) }, kreuz)
 end
 neu("Frame", { BackgroundColor3 = WEISS, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(2, 2), Position = UDim2.fromScale(0.5, 0.5) }, kreuz)
-local marker: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "✕", TextSize = 30, Font = FETT, TextColor3 = WEISS, TextTransparency = 1,
+local marker: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "×", TextSize = 40, Font = FETT, TextColor3 = WEISS, TextTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(40, 40) }, hud)
 
 local STRICH_RICHTUNG = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }
@@ -131,20 +132,14 @@ local function setze(l: TextLabel, t: string)
 	if l.Text == t or l:GetAttribute("TextDe") == t then return end
 	l.Text = t
 end
-
--- Leben
-local lebenKasten: Frame = neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -24), Size = UDim2.fromOffset(280, 30) }, hud)
-rund(lebenKasten, 6)
-local lebenBalken: Frame = neu("Frame", { BackgroundColor3 = GRUEN, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, lebenKasten)
-rund(lebenBalken, 6)
-local lebenText: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "100", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5 }, lebenKasten)
-glas(lebenKasten, GRUEN, 0.45)
-neu("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 170, 150)), Rotation = 90 }, lebenBalken)
-for _, f in { 0.25, 0.5, 0.75 } do
-	neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(f, 0), Size = UDim2.new(0, 2, 1, 0), ZIndex = 2 }, lebenKasten)
+-- Schrift, die kleiner wird, wenn der Platz (Handy) nicht reicht
+local function passend(l: TextLabel, gross: number)
+	l.TextScaled = true
+	neu("UITextSizeConstraint", { MaxTextSize = gross, MinTextSize = 9 }, l)
 end
-neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 0), Size = UDim2.new(0, 22, 1, 0), Text = "♥", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextTransparency = 0.15, TextStrokeTransparency = 0.6, ZIndex = 3 }, lebenKasten)
-lebenText.ZIndex = 3
+
+-- Leben, Munition, Punkteband, Abschuss-Liste, Schadensrichtung
+Hud.bauen(hud)
 
 -- Wenig Leben (ein Viertel oder weniger): Das ganze Bild pulsiert leicht rot, bis man wieder mehr hat oder zerstört ist –
 -- der Balken unten links allein geht im Gefecht unter.
@@ -174,27 +169,12 @@ function G.leben(hp: number, max: number)
 	lebenHp, lebenMax, lebenPhase = hp, max, phase
 	local f = math.clamp(hp / math.max(1, max), 0, 1)
 	knapp(f > 0 and f <= 0.25 and phase == "spiel") -- nur im laufenden Match, nicht in Lobby oder Ergebnis-Bild
-	lebenBalken.Size = UDim2.fromScale(f, 1)
-	lebenBalken.BackgroundColor3 = if f > 0.5 then GRUEN elseif f > 0.25 then GELB else ROT
-	lebenText.Text = tostring(math.ceil(hp))
+	Hud.leben(hp, max)
 end
 
--- Munition und Waffe
-local muniKarte: Frame = neu("Frame", { Name = "MunitionKarte", BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -14),
-	Size = UDim2.fromOffset(250, 90), ZIndex = 0 }, hud)
-rund(muniKarte, 10)
-glas(muniKarte, GELB, 0.55)
-neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 12), Size = UDim2.fromOffset(4, 66) }, muniKarte)
-local ladeBalken: Frame = neu("Frame", { BackgroundColor3 = BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -8), Size = UDim2.new(1, -24, 0, 4), Visible = false }, muniKarte)
-local ladeFuellung: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(0, 1) }, ladeBalken)
-rund(ladeBalken, 2)
-rund(ladeFuellung, 2)
-local muni: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -44), Size = UDim2.fromOffset(300, 48),
-	Text = "", TextSize = 44, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.6 }, hud)
-local waffenName: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -22), Size = UDim2.fromOffset(400, 22),
-	Text = "", TextSize = 16, Font = FETT, TextColor3 = GELB, TextXAlignment = Enum.TextXAlignment.Right, TextStrokeTransparency = 0.6 }, hud)
 local hinweis: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 70), Size = UDim2.fromOffset(400, 26),
 	Text = "", TextSize = 18, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.5 }, hud)
+passend(hinweis, 18)
 
 -- Ohne Figur (zerstört): Lebensanzeige leer und ein Hinweis, damit es nicht wie ein Hänger wirkt
 G.touch = false -- Handy/Tablet ohne Maus: Hinweise nennen Knöpfe statt Tasten
@@ -251,67 +231,31 @@ function G.tot()
 end
 
 local ladeStart = 0
-local muniAmmo, muniMag = -1, -1
 function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?)
-	muniKarte.Visible = true
-	if ammo ~= muniAmmo or mag ~= muniMag then -- läuft jedes Bild: Text nur neu bauen, wenn sich die Zahl ändert
-		muniAmmo, muniMag = ammo, mag
-		muni.Text = ammo .. " / " .. mag
-		muni.TextColor3 = if ammo == 0 then ROT else WEISS
-	end
-	ladeBalken.Visible = laedt
+	Hud.munition(ammo, mag, name .. (if zusatz then "   " .. zusatz else ""))
 	if laedt then
 		if ladeStart == 0 then ladeStart = os.clock() end
-		ladeFuellung.Size = UDim2.fromScale(math.clamp((os.clock() - ladeStart) / math.max(0.3, G.ladezeit or 2), 0, 1), 1)
+		Hud.laden((os.clock() - ladeStart) / math.max(0.3, G.ladezeit or 2))
 	else
 		ladeStart = 0
+		Hud.laden(nil)
 	end
-	setze(waffenName, name .. (if zusatz then "   " .. zusatz else ""))
 	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else "")
 end
 
 -- Keine Waffe (Lobby, nach dem Match): Munitionskarte und Nachladebalken verschwinden
 function G.keineWaffe()
-	muniKarte.Visible = false
-	ladeBalken.Visible = false
+	Hud.keineWaffe()
 	ladeStart = 0
-	muniAmmo, muniMag = -1, -1
-	muni.Text = ""
-	waffenName.Text = ""
 	hinweis.Text = ""
 end
-
--- Oben: Spielart, Uhr, Punkte
-local oben: Frame = neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.3, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(420, 52) }, hud)
-rund(oben, 12)
-glas(oben, GELB, 0.6)
-local obenUhr: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), Text = "", TextSize = 22, Font = FETT, TextColor3 = WEISS }, oben)
-local obenZeile: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 22), Text = "", TextSize = 15, Font = FETT, TextColor3 = GELB, RichText = true, TextTruncate = Enum.TextTruncate.AtEnd }, oben)
-
--- Abschuss-Liste
-local feed: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 16), Size = UDim2.fromOffset(380, 200) }, hud)
-neu("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Right }, feed)
-local feedNr = 0
 
 local function hex(c: Color3?): string
 	return "#" .. (c or WEISS):ToHex()
 end
 
-function G.abschuss(e: any)
-	feedNr += 1
-	local t = if e.taeter then string.format('<font color="%s">%s</font>  %s  <font color="%s">%s</font>', hex(e.tf), e.taeter, if e.kopf then "◎" else "▸", hex(e.of), e.opfer)
-		else string.format('<font color="%s">%s</font> ist zerstört', hex(e.of), e.opfer)
-	local z: TextLabel = neu("TextLabel", { BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, RichText = true,
-		Text = "  " .. t .. "  ", TextSize = 15, Font = FETT, TextColor3 = WEISS, LayoutOrder = feedNr }, feed)
-	rund(z, 5)
-	neu("UIStroke", { Color = if e.taeter and e.kopf then GELB else WEISS, Thickness = 1.2, Transparency = if e.kopf then 0.35 else 0.78, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, z)
-	task.delay(5, function() z:Destroy() end)
-	local kinder = feed:GetChildren()
-	if #kinder > 7 then
-		for _, k in kinder do
-			if k:IsA("TextLabel") and k.LayoutOrder <= feedNr - 6 then k:Destroy() end
-		end
-	end
+function G.abschuss(e: any, ich: number?)
+	Hud.abschuss(e, ich or 0)
 end
 
 -- Meldungen (Mitte oben)
@@ -337,6 +281,8 @@ local summe: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "
 -- Große Meldung unter dem Fadenkreuz: „KOPFSCHUSS“, „… zerstört“
 local banner: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 26, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.3, TextTransparency = 1,
 	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.5, 96), Size = UDim2.fromOffset(600, 32) }, hud)
+passend(banner, 26)
+local bannerGross: UIScale = neu("UIScale", { Scale = 1 }, banner)
 local summeWert, summeBis, summeKrit, bannerNr = 0, 0, false, 0
 G.summeText = summe
 G.bannerText = banner
@@ -353,8 +299,8 @@ function G.banner(t: string, farbe: Color3?)
 	banner.Text = t
 	banner.TextColor3 = farbe or GELB
 	banner.TextTransparency = 0
-	banner.TextSize = 32
-	TweenService:Create(banner, TweenInfo.new(0.18), { TextSize = 26 }):Play()
+	bannerGross.Scale = 1.3
+	TweenService:Create(bannerGross, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	task.delay(1.1, function()
 		if nr == bannerNr then
 			bannerAus = TweenService:Create(banner, TweenInfo.new(0.4), { TextTransparency = 1 })
@@ -368,7 +314,7 @@ function G.treffer(e: any, dicht: boolean?)
 	if not dicht then
 		marker.TextColor3 = if e.tot then ROT elseif e.kopf then GELB else WEISS
 		marker.TextTransparency = 0
-		marker.TextSize = if e.tot then 40 else 30
+		marker.TextSize = if e.tot then 54 else 40
 		TweenService:Create(marker, TweenInfo.new(0.18), { TextTransparency = 1 }):Play()
 	end
 	local jetzt = os.clock()
@@ -432,6 +378,18 @@ G.schrottText = schrott
 local eHinweis: TextLabel = neu("TextLabel", { Name = "Hinweis", BackgroundTransparency = 1, Text = "", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.3,
 	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -120), Size = UDim2.fromOffset(520, 26) }, hud)
 G.hinweisText = eHinweis
+passend(eHinweis, 18)
+passend(schrott, 18)
+passend(zustand, 15)
+-- Hud.anordnen verschiebt auch diese Teile (Handy, kleines Fenster, Tablet, PC)
+for name, o in { meldungen = meldungen, hinweis = hinweis, banner = banner, zustand = zustand, eigene = eigene, schrott = schrott, eHinweis = eHinweis } :: { [string]: any } do
+	Hud.teile[name] = o
+end
+function G.anordnen()
+	local c = workspace.CurrentCamera
+	local v = c and c.ViewportSize
+	if v and v.X > 1 then Hud.anordnen(v.X, v.Y, G.touch) else Hud.anordnen(1280, 720, G.touch) end
+end
 function G.rkHinweis(t: string)
 	if eHinweis.Text ~= t then eHinweis.Text = t end
 end
@@ -445,19 +403,14 @@ local wahlReihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = U
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, wahlReihe)
 
 local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2, Active = false }, gui)
--- Richtungsanzeige: roter Strich am Kreis um die Bildmitte zeigt, woher der Treffer kam
-local woher: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(240, 240), Rotation = 0 }, hud)
-local woherStrich: Frame = neu("Frame", { BackgroundColor3 = ROT, BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(46, 7) }, woher)
-rund(woherStrich, 3)
-G.woher = woher
 -- winkel: Grad im Uhrzeigersinn von „vorne“ (0 = von vorn, 90 = von rechts); nil = Richtung unbekannt
+G.woher = Hud.woher
 function G.schaden(winkel: number?)
 	rotBild.BackgroundTransparency = 0.72
 	TweenService:Create(rotBild, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
 	if winkel then
-		woher.Rotation = winkel
-		woherStrich.BackgroundTransparency = 0.1
-		TweenService:Create(woherStrich, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+		Hud.richtung(winkel)
+		G.woher = Hud.woher
 	end
 end
 
@@ -499,7 +452,8 @@ function G.zielfernrohr(an: boolean)
 end
 
 -- Punktetafel (Tab)
-local tafel: Frame = neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.12, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(460, 360), Visible = false, ZIndex = 8 }, gui)
+local tafel: Frame = neu("Frame", { BackgroundColor3 = BG, BackgroundTransparency = 0.12, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.8), Visible = false, ZIndex = 8 }, gui)
+neu("UISizeConstraint", { MaxSize = Vector2.new(460, 360) }, tafel)
 rund(tafel)
 glas(tafel, GELB, 0.5)
 neu("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, tafel)
@@ -522,6 +476,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 	end
 end
 
+G.tafel = tafel
 function G.tafelZeigen(an: boolean)
 	tafel.Visible = an and G.stand ~= nil and not G.menuOffen
 end
@@ -1562,10 +1517,38 @@ function G.sprache(s: string, merken: boolean?)
 end
 Text.beobachten(gui)
 Text.beobachtenKind(workspace, "Lobby") -- Schilder gibt es nur in der Lobby; schwebende Wörter im Match übersetzt Waffe.luau selbst
-local zu = knopf(leiste, "✕ (M)", BG2, function() G.menu(false) end)
+local zu = knopf(leiste, "× (M)", BG2, function() G.menu(false) end)
 zu.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
 zu.LayoutOrder = 99
 zu.ZIndex = 12
+
+-- Das Menü gleitet von unten ins Bild (auch nach der Rangliste am Matchende)
+local menuGross: UIScale = neu("UIScale", { Scale = 1 }, menu)
+function G.menuGleiten()
+	menu.Position = UDim2.new(0.5, 0, 0.5, 58)
+	menuGross.Scale = 0.95
+	TweenService:Create(menu, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0.5, 18) }):Play()
+	TweenService:Create(menuGross, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+end
+-- Controller: Öffnet sich ein Fenster, ist sein erster Knopf schon gewählt; beim Schließen ist die Auswahl weg
+local GuiService = game:GetService("GuiService")
+function G.padWahl(fenster: Instance?, zuerst: GuiObject?)
+	if not fenster then
+		GuiService.SelectedObject = nil
+		return
+	end
+	if G.eingabe() ~= "pad" then return end
+	local ziel: any = zuerst
+	if not ziel then
+		for _, o in fenster:GetDescendants() do
+			if o:IsA("TextButton") and o.Name ~= "MausFrei" then
+				ziel = o
+				break
+			end
+		end
+	end
+	GuiService.SelectedObject = ziel
+end
 
 function G.menu(an: boolean, reiter: string?)
 	-- Nach dem Match bleibt das Ergebnis-Menü offen; in der Lobby (Pause) darf man es schließen und herumlaufen
@@ -1573,9 +1556,18 @@ function G.menu(an: boolean, reiter: string?)
 	G.menuOffen = an
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
+	local neuAuf = an and not menu.Visible
 	menu.Visible = an
 	hud.Visible = not an
+	Hud.chat("menue", an == true)
 	if an then zeichnen() end
+	if neuAuf then G.menuGleiten() end
+	if neuAuf or not an then G.padWahl(if an then menu else nil, reiterKnopf[G.reiter]) end
+end
+
+-- Der Knopf, der im Menü zuerst gewählt sein soll (Controller)
+function G.ersterKnopf(): GuiObject?
+	return reiterKnopf[G.reiter]
 end
 
 function G.profilNeu(p: any)
@@ -1627,6 +1619,7 @@ function G.schluss(vor: any, s: any): string?
 	if b <= 10 and b >= 1 then return "tick" end
 	return nil
 end
+local obenUhr: TextLabel = Hud.uhr
 G.uhrText = obenUhr
 local letztePhase = ""
 function G.standNeu(s: any)
@@ -1648,29 +1641,11 @@ function G.standNeu(s: any)
 	end
 	schrott.Text = ""
 	if s.modus == "rk" and s.phase == "spiel" and s.rk and s.rk.seiten[1] then
-		local a, b = s.rk.seiten[1], s.rk.seiten[2]
-		local function basis(x: any): string
-			return zahl(x.hp) .. (if x.sh > 0 then " +" .. zahl(x.sh) else "") .. (if x.emp > 0 then " ⚡" else "")
-		end
-		obenZeile.Text = string.format('<font color="%s">Rot %s</font>   –   <font color="%s">Blau %s</font>%s', D.TEAMFARBEN[1][1], basis(a), D.TEAMFARBEN[2][1], basis(b),
-			(if s.rk.endspurt then "   ·   ENDSPURT" else "") .. (if s.rk.funk and s.rk.funk.o >= 0 then "   ·   Funkturm: " .. (if s.rk.funk.o == 0 then "Rot" else "Blau") else ""))
 		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  %s</font>', zahl(s.rk.schrott), s.rk.plus, ({ tastatur = "B = Basis", pad = "Steuerkreuz runter = Basis", touch = "Knopf BASIS" })[G.eingabe()])
-	elseif s.modus == "tdm" then
-		obenZeile.Text = string.format('<font color="%s">Rot %d</font>   –   <font color="%s">Blau %d</font>   (bis %d)', D.TEAMFARBEN[1][1], s.teams[1], D.TEAMFARBEN[2][1], s.teams[2], s.ziel)
-	elseif s.modus == "zm" then
-		obenZeile.Text = "Zombies übrig: " .. s.zombies
-	elseif s.modus == "kl" and s.tafel[1] then
-		local e = s.tafel[1]
-		obenZeile.Text = "Runde " .. s.runde .. "  ·  " .. e.name .. " führt: " .. e.punkte .. " / " .. s.ziel .. (if s.klPhase == "wahl" then "  ·  Fähigkeit wählen" else "")
-	elseif s.tafel[1] then
-		local e = s.tafel[1]
-		obenZeile.Text = if s.modus == "gg" then e.name .. " führt: Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "bz" then e.name .. " führt: " .. e.punkte .. " / " .. s.ziel .. "  ·  ein Treffer reicht" else e.name .. " führt: " .. e.k .. " / " .. s.ziel
-	else
-		obenZeile.Text = s.modusName
 	end
+	Hud.band(s, spieler.UserId)
 	if s.phase == "pause" then
 		obenUhr.Text = if s.wartet then "LOBBY" else "Start in " .. zeit(s.rest)
-		obenZeile.Text = "Tritt auf ein Portal und stimm ab"
 	end
 	for i, b in G.rkKnoepfe do
 		-- 1 = BASIS (im Raketenkrieg) bzw. SHOP (Zombies), 2 = NUTZEN (nur Raketenkrieg)
@@ -1707,6 +1682,7 @@ local wahlKarten: { TextButton } = {}
 local wahlSchluessel = ""
 function G.klWahl(liste: any, rest: number?)
 	if not liste then
+		if wahl.Visible then G.padWahl(nil) end
 		wahl.Visible = false
 		wahlSchluessel = ""
 		return
@@ -1731,9 +1707,11 @@ function G.klWahl(liste: any, rest: number?)
 		b.Activated:Connect(function()
 			Netz.holen("Aktion"):FireServer("perk", i)
 			wahl.Visible = false
+			G.padWahl(nil)
 		end)
 		wahlKarten[i] = b
 	end
+	if wahl.Visible then G.padWahl(wahl, wahlKarten[1]) end
 end
 G.wahlFenster = wahl
 G.wahlKarten = function(): { TextButton }
@@ -1744,57 +1722,69 @@ function G.tafelNeu()
 	if G.stand then tafelFuellen(tafel, G.stand) end
 end
 
--- Knöpfe für Handy und Tablet
-function G.touchKnoepfe(feuer: (boolean) -> (), zielen: () -> (), laden: () -> (), menue: () -> (), ducken: (() -> ())?, basis: (() -> ())?, nutzen: (() -> ())?)
+-- Knöpfe für Handy und Tablet (Orte und Größen: Hud.anordnen)
+export type TouchTaten = { feuer: (boolean) -> (), ziehen: (number, number) -> (), zielen: () -> (), laden: () -> (), ducken: () -> (), sprint: () -> boolean, tafel: () -> (), menue: () -> (), basis: () -> (), nutzen: () -> () }
+function G.touchKnoepfe(tu: TouchTaten)
 	G.touch = true
-	local function rundKnopf(t: string, pos: UDim2, groesse: number): TextButton
-		local b: TextButton = neu("TextButton", { Text = t, TextSize = 15, Font = FETT, TextColor3 = WEISS, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1),
-			Position = pos, Size = UDim2.fromOffset(groesse, groesse) }, hud)
-		rund(b, groesse)
+	local function rundKnopf(name: string, t: string, klick: (() -> ())?): TextButton
+		local b: TextButton = neu("TextButton", { Name = "Touch_" .. name, Text = t, Font = FETT, TextColor3 = WEISS, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1) }, hud)
+		neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, b)
 		neu("UIStroke", { Color = WEISS, Transparency = 0.5, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+		neu("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) }, b)
+		b.TextScaled = true
+		b.TextWrapped = false
+		neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 8 }, b)
+		if klick then
+			local k = klick
+			b.Activated:Connect(function() k() end)
+		end
+		Hud.teile[name] = b
 		return b
 	end
-	local f = rundKnopf("FEUER", UDim2.new(1, -150, 1, -90), 92)
+	-- FEUER: halten schießt, und wer den Finger dabei zieht, zielt weiter. Roblox dreht die Kamera nur mit Fingern, die neben einem Knopf
+	-- aufsetzen – deshalb wird genau dieser eine Finger hier verfolgt, auch wenn er den Knopf verlässt.
+	local f = rundKnopf("feuer", "FEUER")
+	f.BackgroundColor3 = ROT:Lerp(BG, 0.45)
+	local finger: InputObject? = nil
+	local fx, fy = 0, 0
 	f.InputBegan:Connect(function(i: InputObject)
-		if i.UserInputType == Enum.UserInputType.Touch then feuer(true) end
+		if i.UserInputType ~= Enum.UserInputType.Touch or finger then return end
+		finger, fx, fy = i, i.Position.X, i.Position.Y
+		tu.feuer(true)
 	end)
-	f.InputEnded:Connect(function(i: InputObject)
-		if i.UserInputType == Enum.UserInputType.Touch then feuer(false) end
+	UIS.InputChanged:Connect(function(i: InputObject)
+		if i ~= finger then return end
+		local dx, dy = i.Position.X - fx, i.Position.Y - fy
+		fx, fy = i.Position.X, i.Position.Y
+		tu.ziehen(dx, dy)
 	end)
-	rundKnopf("ZIELEN", UDim2.new(1, -250, 1, -150), 64).Activated:Connect(function()
-		zielen()
+	UIS.InputEnded:Connect(function(i: InputObject)
+		if i ~= finger then return end
+		finger = nil
+		tu.feuer(false)
 	end)
-	rundKnopf("LADEN", UDim2.new(1, -250, 1, -70), 64).Activated:Connect(function()
-		laden()
+	rundKnopf("zielen", "ZIELEN", tu.zielen)
+	rundKnopf("laden", "LADEN", tu.laden)
+	rundKnopf("ducken", "DUCKEN", tu.ducken)
+	local sprint: TextButton
+	sprint = rundKnopf("sprint", "SPRINT", function()
+		sprint.BackgroundColor3 = if tu.sprint() then GRUEN:Lerp(BG, 0.4) else BG
 	end)
-	if ducken then
-		local d = ducken
-		rundKnopf("DUCKEN", UDim2.new(1, -330, 1, -70), 64).Activated:Connect(function()
-			d()
-		end)
-	end
-	if basis and nutzen then
-		-- Raketenkrieg: Basis-Menü und „Benutzen“ (Waffe kaufen, heilen) – nur dort zu sehen
-		local b1, n1 = basis, nutzen
-		local kb = rundKnopf("BASIS", UDim2.new(1, -16, 0, 216), 56)
-		kb.Activated:Connect(function() b1() end)
-		local kn = rundKnopf("NUTZEN", UDim2.new(1, -150, 1, -190), 64)
-		kn.Activated:Connect(function() n1() end)
-		kb.Visible, kn.Visible = false, false
-		G.rkKnoepfe = { kb, kn }
-	end
-	local m = rundKnopf("MENÜ", UDim2.new(1, -16, 0, 150), 56)
-	m.Activated:Connect(function()
-		menue()
-	end)
-	-- links von der Knopfspalte (MENÜ/BASIS sind 56 px breit bei -16), sonst liegen sie auf kleinen Bildschirmen über der Munition
-	muni.Position = UDim2.new(1, -88, 1, -250)
-	waffenName.Position = UDim2.new(1, -88, 1, -228)
-	muniKarte.Position = UDim2.new(1, -80, 1, -220)
+	-- Raketenkrieg: Basis-Menü und „Benutzen“ (Waffe kaufen, heilen) – nur dort zu sehen
+	local kb, kn = rundKnopf("basis", "BASIS", tu.basis), rundKnopf("nutzen", "NUTZEN", tu.nutzen)
+	kb.Visible, kn.Visible = false, false
+	G.rkKnoepfe = { kb, kn }
+	rundKnopf("tafel", "TAFEL", tu.tafel)
+	rundKnopf("menue", "MENÜ", tu.menue)
+	G.anordnen()
 end
 
 function G.start()
 	gui.Parent = spieler:WaitForChild("PlayerGui")
+	G.anordnen()
+	local c = workspace.CurrentCamera
+	if c then c:GetPropertyChangedSignal("ViewportSize"):Connect(function() G.anordnen() end) end
+	Hud.chatRichten()
 	G.menu(true, "spielen")
 end
 

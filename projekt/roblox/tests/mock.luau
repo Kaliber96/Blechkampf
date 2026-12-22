@@ -116,7 +116,9 @@ M.Color3 = {
 	end,
 }
 local function wert(t) return function(...) return { _t = t, a = { ... } } end end
-M.UDim2 = { new = wert("UDim2"), fromScale = wert("UDim2"), fromOffset = wert("UDim2") }
+-- UDim2 mit X und Y (Scale, Offset) wie in Roblox; „a“ sind die Zahlen, wie sie im Code stehen
+local function udim2(a, xs, xo, ys, yo) return { _t = "UDim2", a = a, X = { Scale = xs or 0, Offset = xo or 0 }, Y = { Scale = ys or 0, Offset = yo or 0 } } end
+M.UDim2 = { new = function(a, b, c, d) return udim2({ a, b, c, d }, a, b, c, d) end, fromScale = function(x, y) return udim2({ x, y }, x, 0, y, 0) end, fromOffset = function(x, y) return udim2({ x, y }, 0, x, 0, y) end }
 M.UDim = { new = wert("UDim") }
 M.Vector2 = { new = function(x, y) return { X = x or 0, Y = y or 0, _t = "Vector2" } end, zero = { X = 0, Y = 0, _t = "Vector2" } }
 M.TweenInfo = { new = wert("TweenInfo") }
@@ -185,7 +187,7 @@ local function signal()
 	return s
 end
 local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
+	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, InputChanged = true, RenderStepped = true, Heartbeat = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
 
 -- ---------- Instanzen ----------
@@ -415,7 +417,11 @@ function METH.GetPropertyChangedSignal(s, k)
 	return ps[k]
 end
 function METH.Stop() end
-function METH.SetCoreGuiEnabled() end
+-- Welche Roblox-Anzeigen sind gerade an (z. B. „Chat“)?
+M.coreGui = {} :: { [string]: boolean }
+function METH.SetCoreGuiEnabled(_, art, an) M.coreGui[art.Name] = an end
+function METH.RemoveDefaultLoadingScreen() M.ladebildWeg = true end
+function METH.IsLoaded() return true end
 function METH.GetFocusedTextBox() return nil end
 function METH.IsServer() return true end
 function METH.PlayLocalSound() end

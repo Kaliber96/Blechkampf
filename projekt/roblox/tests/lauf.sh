@@ -3,6 +3,11 @@
 # Aufruf:  LUAU=/pfad/zu/luau sh tests/lauf.sh
 cd "$(dirname "$0")/.." || exit 1
 T=$(mktemp -d); L=${LUAU:-luau}
+# Zeichen, die in den Roblox-Schriften fehlen (leeres Kästchen: ▸ ✕ ⟳) oder auf Dunkel unlesbar sind (✔ ✖), dürfen in keinem Text stehen.
+# Geprüft in echtem Studio am 22.12.; Kommentare zählen nicht.
+SCHLECHT=$(grep -rnE '▸|✕|⟳|✔|✖' src --include='*.luau' | grep -vE '^[^:]*:[0-9]+:[[:space:]]*--' | grep -E '"[^"]*(▸|✕|⟳|✔|✖)')
+if [ -n "$SCHLECHT" ]; then echo "  ✗ Zeichen, die Roblox nicht zeigen kann:"; echo "$SCHLECHT"; rm -rf "$T"; exit 1; fi
+echo "  ✓ Kein Text enthält Zeichen, die in den Roblox-Schriften fehlen"
 sed 's/^local D = {}/local D = {}/' src/shared/Daten.luau > "$T/Daten.luau"
 cp src/shared/PerkDaten.luau "$T/PerkDaten.luau"
 cp src/shared/RaketenDaten.luau "$T/RaketenDaten.luau"

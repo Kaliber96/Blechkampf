@@ -14,7 +14,7 @@ cp tests/mock.luau "$T/mock.luau"
   echo "print('Startwert des Zufalls: $S  (noch einmal genau so: SAAT=$S sh tests/spiel.sh)')"
   echo 'local M = require("./mock")'
   echo 'local MOD = {}'
-  for f in src/shared/*.luau src/server/*.luau src/client/*.luau; do
+  for f in src/shared/*.luau src/server/*.luau src/client/*.luau src/first/*.luau; do
     n=$(echo "$f" | sed 's#^src/##; s#\.server\.luau$##; s#\.client\.luau$##; s#\.luau$##')
     echo "MOD[\"$n\"] = function()"
     cat "$f"
