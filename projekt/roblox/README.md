@@ -372,6 +372,10 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   vor dem Schrotthaufen ein neues Streifziel und zappelte davor. Gemessen in der Nachbildung über je 8 Läufe: vorher 24 Hänge-Fälle in 17.704 Lauf-Sekunden, nach (1)–(3) 2 in 14.844, mit allen vier 1 in 12.946.
   Neue Prüfung „Kein Start- oder Randpunkt liegt in einer abgeschlossenen Ecke“ (8.000 Punkte auf 20 Karten; alter Stand: 1–3 abgeschnitten). Ob man als Spieler in diese Häuser hineinkommt
   (Fenster), ist nicht geprüft – Bots kommen nicht hinein. Mit `FEST_SPUR=1 sh tests/spiel.sh` schreibt der Test zu jedem hängenden Bot eine Spur (Ort, Richtung, Ziel) ins Protokoll.
+- **Offene Hänger-Stellen (Stand 22.12., noch nicht untersucht):** Aus den Ablauf-Läufen, jeweils „Bot hängt fest“ an diesem Ort: Raketenfeld am Funkturm 7/-9 (3 Läufe – also ein echter Fehler),
+  Raketenfeld an den Basen 180/87 und -177/-83, Raketenfeld -49/5, Neonkreuzung 72/39 (je 1 Lauf, alle mit älteren Ständen vom 20.12. – ob spätere Runden sie mit behoben haben, ist offen)
+  und neu Kirschgarten -73/-55 (Team-Deathmatch, Startwert 22802 mit dem Stand nach Runde 25: 1 Fall in 1.168 Lauf-Sekunden, kein Hindernis in der Nähe gemeldet).
+  Vorgehen: mit `FEST_SPUR=1` und dem Startwert nachstellen, dann an der Werkbank von jedem Ort der Spur aus starten (so gefunden: Runde 22 und 25).
 
 ## Was geprüft wurde – und was nicht
 
@@ -443,6 +447,13 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 - Datei für Roblox Studio neu bauen: `rojo build default.project.json -o Blechduell-Roblox.rbxlx`
 - Prüfen: `BIN=<Ordner mit rojo, luau-lsp, luau> DEFS=<globalTypes.d.luau> sh tools/pruefen.sh`
   (Programme: github.com/rojo-rbx/rojo, github.com/JohnnyMorganz/luau-lsp, github.com/luau-lang/luau)
+- Viele Läufe am Stück („Jagd“, seit 22.12. im Projekt): `LUAU=<luau> sh tests/jagd.sh <erster Startwert> [Anzahl] [gleichzeitig] [Ordner]` lässt den Ablauf-Test mit festen
+  Startwerten laufen (Vorgabe 8 Läufe, 4 zugleich, Protokolle in `/tmp/blechduell-jagd`) und zeigt je Lauf eine Zeile: grün oder rot, Zahl der Prüfungen, hängende Bots,
+  Warnungen – dazu jede Meldung „fest:“. Alle Zeilen lesen, nicht nur die roten: Derselbe Ort in zwei Läufen ist ein echter Fehler.
+- Bilder ohne Roblox (Näherung in Blender, seit 22.12. im Projekt, `tools/bilder/`): `LUAU=<luau> sh tools/bilder/teile.sh <karten|lobby|roboter|waffen|alles> teile.txt` schreibt alle Teile,
+  die der Code baut, als Liste (in der Nachbildung); `blender -b -P tools/bilder/bild.py -- teile.txt <Ordner> m1:uebersicht m1:auge r2:vorn w6:seite` rechnet daraus Bilder
+  (Karten `m1`–`m20`, Raketenfeld `m99`, Lobby `m100`, Roboter `r1`–`r6`, Waffen `w1`–`w11`; ein Roboter oder eine Waffe braucht rund 10 s, eine Karte rund eine Minute).
+  Man sieht Lage, Größe, Form und Farbe der Teile – **nicht** das Licht, die Schatten und die Oberflächen von Roblox. Braucht Blender (geprüft mit 4.0, `apt-get install -y blender`).
 - Maßstab: 16 Einheiten im Browser-Spiel = 1 Roblox-Stud.
 - Treffer: Der Spieler meldet, was er getroffen hat; der Server prüft Feuerrate, Magazin, Reichweite, freie Schussbahn
   und Abstand zum Ziel und rechnet den Schaden selbst aus.
