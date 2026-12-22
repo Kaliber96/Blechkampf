@@ -3421,7 +3421,7 @@ do
 	local l = {}
 	for t, z in insz.sagen do table.insert(l, t .. " " .. z) end
 	table.sort(l)
-	pruefe("Matchstart: jedes Match zeigt 3-2-1, „LOS!“ und die Startkarte mit Spielart und Ziel", insz.karten >= matches and insz.los == insz.karten and insz.falsch == "" and (insz.zahlen["1"] or 0) >= matches - 1 and (insz.zahlen["3"] or 0) >= matches - 1,
+	pruefe("Matchstart: jedes Match zeigt 3-2-1, „LOS!“ und die Startkarte mit Spielart und Ziel", insz.karten >= matches and insz.los == insz.karten and insz.falsch == "" and (insz.zahlen["1"] or 0) >= matches and (insz.zahlen["2"] or 0) >= matches and (insz.zahlen["3"] or 0) >= matches,
 		matches .. " Matches, " .. insz.karten .. " Karten, " .. insz.los .. "× LOS!, 3/2/1: " .. (insz.zahlen["3"] or 0) .. "/" .. (insz.zahlen["2"] or 0) .. "/" .. (insz.zahlen["1"] or 0) .. ", falsch: '" .. insz.falsch .. "'")
 	pruefe("Matchende: jedes Match zeigt die Rangliste (Chat dabei weg), danach kommt genau einmal die Belohnung dran", insz.rang >= matches and insz.rangChat == insz.rang and insz.danach == insz.rang - (if AnsageC.rang then 1 else 0),
 		insz.rang .. " Ranglisten, " .. insz.danach .. "× danach")

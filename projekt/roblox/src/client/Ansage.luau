@@ -412,6 +412,23 @@ function A.rangliste(s: any, uid: number)
 end
 A.waehlen = nil :: ((GuiObject) -> ())? -- Controller: diesen Knopf vorwählen
 
+-- 3 – 2 – 1 läuft hier selbst weiter: Der Stand kommt nur etwa jede Sekunde, manchmal überspringt er eine Zahl.
+-- „3“ heißt: noch 2 bis 3 Sekunden. Darum etwas schneller als im Sekundentakt, dann ist die 1 sicher vor dem Start zu sehen.
+local zaehlNr, zaehlt = 0, false
+local function herunterzaehlen(von: number)
+	zaehlNr += 1
+	local nr = zaehlNr
+	task.spawn(function()
+		for i = von, 1, -1 do
+			A.zahl(tostring(i), GELB)
+			ton("zaehler", 1, 0.5)
+			task.wait(if i > 1 then 0.9 else 0.3)
+			if nr ~= zaehlNr then return end
+		end
+		A.zu(0.5) -- dahinter wechselt der Server die Welt
+	end)
+end
+
 -- ---------- Einhängepunkt: jeder neue Stand vom Server ----------
 function A.stand(vor: any, s: any)
 	if type(s) ~= "table" or type(s.tafel) ~= "table" then return end
@@ -424,6 +441,8 @@ function A.stand(vor: any, s: any)
 	end
 	local neueSek = vor ~= nil and phaseVor == s.phase and vor.rest ~= s.rest
 	if s.phase ~= phaseVor then
+		zaehlNr += 1
+		zaehlt = false
 		if s.phase == "spiel" then
 			fuehrt, letzteStufe, folge, fuehrungZeit = false, false, 0, -99
 			table.clear(schlange)
@@ -448,13 +467,17 @@ function A.stand(vor: any, s: any)
 	end
 	if s.phase == "spiel" then
 		vergleichen(vor, s, uid)
-	elseif neueSek and not s.wartet and type(s.rest) == "number" then
-		if s.phase == "pause" and s.rest >= 1 and s.rest <= 3 then
-			A.zahl(tostring(s.rest), GELB)
-			ton("zaehler", 1, 0.5)
+	elseif s.phase == "pause" then
+		local r = tonumber(s.rest) or 99
+		if s.wartet or r > 3 then
+			zaehlNr += 1 -- doch noch Zeit: ein laufender Countdown endet
+			zaehlt = false
+		elseif not zaehlt and r >= 1 then
+			zaehlt = true
+			herunterzaehlen(r)
 		end
-		-- In der letzten Sekunde zieht die Blende zu, dahinter wechselt der Server die Welt
-		if s.rest == 1 then A.zu(0.7) end
+	elseif neueSek and s.rest == 1 then
+		A.zu(0.7) -- Matchende: in der letzten Sekunde zieht die Blende zu, dahinter wechselt der Server die Welt
 	end
 end
 
