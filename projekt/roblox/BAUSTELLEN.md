@@ -5,15 +5,15 @@ Die Schwächen stammen aus dem Code (22.12.) – vor dem Bauen kurz nachprüfen.
 
 | Nr. | Bereich | Stand | Größte Schwäche | Nächster Schritt | Zuletzt |
 |---|---|---|---|---|---|
-| 1 | Erster Eindruck | Ladebild, erste Schritte, 3-2-1 und Karte mit Spielart und Ziel | Noch kein echter Neuling hat zugesehen | Beim ersten Test zuschauen, wo jemand hängen bleibt | R-1.6 |
+| 1 | Erster Eindruck | Ladebild, erste Schritte, 3-2-1, Karte mit Spielart und Ziel, Blick beim Einstieg geradeaus ins Freie | Noch kein echter Neuling hat zugesehen | Beim ersten Test zuschauen, wo jemand hängen bleibt | R-2.2 |
 | 2 | Grafik | Natürliches Licht mit Wolken, Nachthimmel glüht am Horizont, Metall spiegelt; schlanke Roboter mit Gesten und natürlichem Gang, 53 eigene Skins mit Licht und Bewegung | Einige Hüte bleiben stufig; Trefferzone etwas breiter als das Bild | Hüte runder bauen; Laufen am Bildschirm mit eigenen Augen prüfen | R-1.9 |
-| 3 | Karten, Lobby | 20 Karten mit Tribünen, Tafel, Fahnen und Kleinkram je Welt (72.286 Teile zusammen), eingerichtete Lobby mit Kojen | Große Häuser bleiben massiv; Berge im Hintergrund blockig | Hintergrund und Pflanzen natürlicher, Häuser begehbar machen | R-2.0 |
+| 3 | Karten, Lobby | 20 Karten mit Horizont je Welt, Tribünen, Tafel, Pflanzen und Kleinkram, eingerichtete Lobby mit Kojen | Große Häuser bleiben massiv; Kristalle der Kristallhöhle sehr hell | Häuser begehbar machen | R-2.2 |
 | 4 | Waffen, Bewegung | 11 eigene Modelle mit Armen, weiche Federn, Rückstoß je Waffe, Mündungsfeuer, Leuchtspur, Aufblitzen des Getroffenen, Kugeln zischen vorbei | Wie sich der Rückstoß in der Hand anfühlt, sagt kein Test | Rückmeldung von Kaliber96 abwarten | R-2.1 |
 | 5 | Ton | 60 echte Töne und Musik aus dem Creator Store, Klang je Karte, Schritte, Regler | Lautstärken nur gemessen, nicht mit Ohren abgestimmt | Rückmeldung von Kaliber96 abwarten | R-1.2 |
 | 6 | Anzeige, Bedienung | Menü mit 3D-Bildern, Rangliste mit Podest, Handy: Zielen beim Feuern | Handy und Controller nie auf echtem Gerät geprüft | Test am Handy | R-1.3 |
-| 7 | Spielarten | 7 Spielarten, Punkte bleiben am Team, Zuschauen in Klassik und Zombies, 3D-Bild für alle 44 Fähigkeiten, 23 davon sieht man am Roboter | Noch nie mit 8 echten Spielern je Spielart gespielt | Nach dem ersten Test Regeln nachstellen | R-1.4 |
-| 8 | Bots, Zombies | Wege, Wachen, Stärke nach Können des Spielers, Boss alle 5 Wellen | Ob die Stärke passt, zeigt erst ein echtes Match | Nach dem ersten Test `K.KOENNEN` in `Kampf.luau` nachstellen | R-1.6 |
-| 9 | Fortschritt, Kisten | XP sofort im Match, Belohnungstafel, Chancen in Prozent, 3D-Vorschau, neuer Film, Pass als Bilderleiste | Ob das Tempo beim Aufsteigen passt, weiß nur, wer länger spielt | Nach dem ersten Test nachstellen | R-1.5 |
+| 7 | Spielarten | 7 Spielarten mit Siegerehrung am Ende, Zuschauen in Klassik und Zombies, 3D-Bild für alle 44 Fähigkeiten | Noch nie mit 8 echten Spielern je Spielart gespielt | Nach dem ersten Test Regeln nachstellen | R-2.2 |
+| 8 | Bots, Zombies | Wege, Wachen, Stärke nach Können des Spielers; Zombies mit eigener Gestalt und eigenem Gang, Boss alle 5 Wellen | Ob die Stärke passt, zeigt erst ein echtes Match | Nach dem ersten Test `K.KOENNEN` in `Kampf.luau` nachstellen | R-2.2 |
+| 9 | Fortschritt, Kisten | XP sofort im Match, Belohnungstafel mit nächsten Zielen, Level-Straße, 6 Lacke je Waffe, Pech-Schutz, Chancen in Prozent | Ob das Tempo beim Aufsteigen passt, weiß nur, wer länger spielt | Nach dem ersten Test nachstellen (`tools/fortschritt-rechnen.luau`) | R-2.2 |
 | 10 | Technik | Spielstand lädt nach und wird nie überschrieben; Schummel-Schutz für Laufen, Fliegen und Feuerrate | Dicht über dem Boden bleiben rund 3 s je Sprung ungeprüft | Mit echter Leitung messen | R-1.4 |
 | 11 | Echte Spieler | Lohn beim Verlassen, Bestenliste, Texte für die Roblox-Seite, Untätige warten in der Lobby | Kein Test mit 8 echten Spielern | Test nach ROBLOX-SEITE.md | R-1.4 |
 

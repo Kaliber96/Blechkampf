@@ -3687,6 +3687,7 @@ for _ = 1, 20 do
 		Aktion:FireServer("stimme", nr)
 	end
 	sicher = 0
+	workspace.CurrentCamera.CFrame = M.CFrame.lookAt(M.Vector3.new(4000, 14, 9), M.Vector3.new(4000, 2, 0)) -- in der Halle schaut man schräg nach unten
 	while standLetzt.phase ~= "spiel" and sicher < 60 do
 		M.lauf(1)
 		sicher += 1
@@ -3700,6 +3701,18 @@ for _ = 1, 20 do
 	M.lauf(0.3)
 	pruefe("Match: wieder Sicht aus den Augen (Kamera sitzt im Kopf, Mausrad ohne Wirkung)",
 		ich.CameraMode == M.Enum.CameraMode.LockFirstPerson and ich.CameraMinZoomDistance == 0.5 and ich.CameraMaxZoomDistance == 0.5, tostring(ich.CameraMode))
+	do -- Einstieg: Blick waagerecht und ins Freie, nicht auf den Boden oder an eine Wand
+		local cam, karte = workspace.CurrentCamera, workspace:FindFirstChild("Karte")
+		local v = cam.CFrame.LookVector
+		local par = { FilterType = M.Enum.RaycastFilterType.Include, FilterDescendantsInstances = { karte } }
+		local function frei(r: any): number
+			local t = workspace:Raycast(ich.Character.PrimaryPart.Position + M.Vector3.new(0, 1.5, 0), r * 80, par)
+			return if t then t.Distance else 80
+		end
+		local meins, bestes = frei(M.Vector3.new(v.X, 0, v.Z).Unit), 0
+		for i = 0, 15 do bestes = math.max(bestes, frei(M.Vector3.new(math.cos(i / 8 * math.pi), 0, math.sin(i / 8 * math.pi)))) end
+		pruefe("Match: Beim Einstieg schaut man geradeaus ins Freie (nicht auf den Boden, nicht an die Wand)", math.abs(v.Y) < 0.12 and meins >= bestes * 0.3, string.format("Neigung %.2f, frei %.0f von höchstens %.0f Studs", v.Y, meins, bestes))
+	end
 	-- Dauerfeuer, zwischendurch Zielen, Sprinten, Nachladen, Tafel, Zombie-Laden
 	taste(true, M.Enum.UserInputType.MouseButton1)
 	local t0, xpVor, matchesVor = M.jetzt(), p.xp, p.st.matches

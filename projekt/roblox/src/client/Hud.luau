@@ -118,7 +118,8 @@ function Hud.bauen(hud: Frame)
 	rund(karte, 8)
 	T.muni = karte
 	rahmen(karte, "Streifen", GELB, 0, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 8), Size = UDim2.new(0, 3, 1, -16) })
-	muniName = schrift(karte, "Name", 13, GELB, RECHTS, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -11, 0, 3), Size = UDim2.new(1, -16, 0, 15), TextTruncate = Enum.TextTruncate.AtEnd })
+	muniName = schrift(karte, "Name", 13, GELB, RECHTS, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -11, 0, 3), Size = UDim2.new(1, -16, 0, 15), TextScaled = true })
+	neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }, muniName) -- „Scharfschützengewehr“ passt sonst nicht hinein
 	muni = schrift(karte, "Zahl", 34, WEISS, RECHTS, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -52, 1, -2), Size = UDim2.new(1, -56, 1, -18) })
 	muniVon = schrift(karte, "Von", 15, GRAU, LINKS, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -6), Size = UDim2.fromOffset(41, 18) })
 

@@ -6,12 +6,13 @@ local L = {}
 local NEON = Enum.Material.Neon
 local rgb = Color3.fromRGB
 
+-- Gold spiegelt kaum und ist warm: Mit blauem Himmel darin sah es im Schatten olivgrün aus
 export type Ton = { farbe: Color3, dunkel: Color3, hell: Color3, glanz: number, holz: boolean, glut: Color3? }
 -- farbe = Schrift und Ränder in der Anzeige · holz = färbt auch Holz um · glut = Rillen und Schlitze leuchten
 L.TOENE = {
 	{ farbe = rgb(224, 146, 86), dunkel = rgb(104, 58, 30), hell = rgb(222, 146, 84), glanz = 0.06, holz = false },
 	{ farbe = rgb(212, 222, 236), dunkel = rgb(112, 120, 136), hell = rgb(236, 241, 248), glanz = 0.14, holz = false },
-	{ farbe = rgb(255, 206, 70), dunkel = rgb(158, 104, 18), hell = rgb(255, 216, 92), glanz = 0.14, holz = true },
+	{ farbe = rgb(255, 206, 70), dunkel = rgb(178, 98, 10), hell = rgb(255, 190, 54), glanz = 0.03, holz = true },
 	{ farbe = rgb(255, 84, 122), dunkel = rgb(104, 8, 34), hell = rgb(242, 54, 96), glanz = 0.12, holz = true },
 	{ farbe = rgb(178, 122, 255), dunkel = rgb(14, 12, 22), hell = rgb(66, 54, 92), glanz = 0.2, holz = true, glut = rgb(150, 70, 255) },
 	{ farbe = rgb(84, 232, 255), dunkel = rgb(20, 62, 128), hell = rgb(150, 214, 255), glanz = 0.16, holz = true, glut = rgb(60, 240, 255) },

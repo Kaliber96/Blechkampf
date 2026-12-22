@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.1)
+# Blechduell für Roblox (Fassung R-2.2)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -66,6 +66,16 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.2 (22.12.)
+
+- **Siegerehrung** (`src/client/Sieger.luau`): Nach jedem Match stehen die drei Besten mit Skin, Hut und Waffe auf dem Treppchen, der Sieger tanzt, Konfetti fliegt. Klick, Leertaste oder A überspringt; die Pause dauert so lang wie vorher.
+- **Waffen-Lacke** (`src/shared/Lack.luau`): Jede Waffe zählt ihre Abschüsse. Sechs Lacke von Bronze (5) bis Plasma (1.000), sichtbar für alle, dazu einmalig Coins, ab Gold eine Kiste. Nur Aussehen, die Werte der Waffen bleiben gleich.
+- **Level-Straße** im Profil: Was die nächsten Level bringen, jedes mit eigenem 3D-Bild (Waffen, Visiere, Läufe, Magazine, Griffe, Westen, Helm, Münzen – `PerkBild.TEILE`). Dieselben Bilder stehen im Arsenal und beim Aufstieg.
+- **Nächste Ziele** nach dem Match: drei Karten zeigen, was man als Nächstes schafft; antippen führt zur Seite. **Pech-Schutz:** Nach drei Kisten ohne Skin oder Hut steckt in der nächsten sicher einer.
+- **Echter Horizont** (`src/server/Horizont.luau`, `Natur.luau`): Berge, Dünen, Skyline, Fuji oder Pyramiden statt grauer Klötze, dazu Gras, Pilze, Laub und Pfützen am Boden, Vögel am Himmel.
+- **Zombies neu gebaut:** Rost, Klauen, loser Kiefer, eigener Gang je Art, sie graben sich aus dem Boden. Der Boss springt im Bogen zum Warnkreis.
+- **Behoben:** Beim Einstieg ins Match schaute man auf den Boden oder an eine Wand (die Kamera behielt den Blick aus der Halle). Jetzt geht der Blick geradeaus dorthin, wo am meisten frei ist (`blickFrei` in `Main.client.luau`). Flache Teile am Boden flackern nicht mehr.
 
 ## Neu in R-2.1 (22.12.)
 
