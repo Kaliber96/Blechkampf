@@ -1,5 +1,5 @@
 --!strict
--- Inszenierung des Ablaufs: Countdown und Startkarte, Ansagen im Match, Rangliste mit Podest am Ende, Blende zwischen Lobby und Match.
+-- Inszenierung des Ablaufs: Countdown und Startkarte, Ansagen im Match, Siegerehrung (Sieger.luau) und Rangliste mit Podest am Ende, Blende zwischen Lobby und Match.
 -- Rein für das Auge: Alles wird aus dem Stand abgelesen, den der Server ohnehin schickt – nichts hier verzögert oder entscheidet etwas.
 -- Der Countdown 3-2-1 zählt die letzten Sekunden der Lobby-Pause; mit dem Matchstart kommt „LOS!“.
 local Players = game:GetService("Players")
@@ -16,6 +16,12 @@ local GOLD, SILBER, BRONZE = Color3.fromRGB(255, 205, 70), Color3.fromRGB(205, 2
 A.ton = nil :: ((string, number?, number?) -> any)? -- Main.client hängt hier die Töne ein
 A.leise = nil :: (() -> boolean)? -- true = gerade keine Ansagen (Menü offen)
 A.RANG_SEK = 5.5 -- so lange steht die Rangliste (das Match-Ende dauert 12 s: danach bleibt Zeit für die Belohnung)
+-- Siegerehrung vor der Rangliste (Sieger.luau, hängt Main.client.luau ein). Sie nimmt sich ihre Zeit aus denselben 12 s: Nach einer ganzen Ehrung steht
+-- die Rangliste nur bis RANG_BIS (Sekunden ab Matchende; auf sie wartet Lohn.luau höchstens 9 s). Wer die Ehrung überspringt, behält die vollen 5,5 s.
+A.RANG_BIS = 8.6
+A.ehrung = nil :: ((any) -> boolean)? -- startet die Ehrung; false = es gibt keine
+A.ehrungZu = nil :: (() -> ())? -- räumt sie sofort ab
+A.verdeckt = nil :: (() -> boolean)? -- true = die Belohnung füllt den Bildschirm: dann braucht der Wechsel in die Lobby keine Blende
 local function ton(name: string, tempo: number?, laut: number?)
 	if A.ton then A.ton(name, tempo, laut) end
 end
@@ -317,6 +323,7 @@ end
 
 A.rang = nil :: Frame? -- die gerade sichtbare Rangliste
 local rangStand: any = nil
+local rangEnde: number? = nil -- nach einer Siegerehrung: dann muss die Rangliste fertig sein
 local function rangZu(sofort: boolean?)
 	local r = A.rang
 	if not r then return end
@@ -406,11 +413,30 @@ function A.rangliste(s: any, uid: number)
 	Hud.chat("rangliste", true)
 	tween(r, 0.45, { BackgroundTransparency = 0.12 })
 	if A.waehlen then A.waehlen(weiter) end
-	task.delay(A.RANG_SEK, function()
+	task.delay(if rangEnde then math.clamp(rangEnde - seit, 2.3, A.RANG_SEK) else A.RANG_SEK, function()
 		if A.rang == r then rangZu() end
 	end)
 end
 A.waehlen = nil :: ((GuiObject) -> ())? -- Controller: diesen Knopf vorwählen
+
+-- Match vorbei: erst die Siegerehrung, dann die Rangliste. Ohne Angaben vom Server (oder wenn etwas fehlt) kommt gleich die Rangliste.
+local function vorbei(s: any, uid: number)
+	local ab = os.clock()
+	local ehrung = A.ehrung
+	if ehrung and type(s.podest) == "table" then
+		local laeuft = ehrung({
+			podest = s.podest, tafel = s.tafel, uid = uid, modus = s.modus, ende = A.endeBild(s, uid), leistung = function(e: any): string return leistung(s, e) end,
+			zu = A.zu, auf = A.auf, ton = A.ton,
+			danach = function()
+				rangEnde = ab + A.RANG_BIS
+				A.rangliste(s, uid)
+				rangEnde = nil
+			end,
+		})
+		if laeuft then return end
+	end
+	A.rangliste(s, uid)
+end
 
 -- 3 – 2 – 1 läuft hier selbst weiter: Der Stand kommt nur etwa jede Sekunde, manchmal überspringt er eine Zahl.
 -- „3“ heißt: noch 2 bis 3 Sekunden. Darum etwas schneller als im Sekundentakt, dann ist die 1 sicher vor dem Start zu sehen.
@@ -443,6 +469,7 @@ function A.stand(vor: any, s: any)
 	if s.phase ~= phaseVor then
 		zaehlNr += 1
 		zaehlt = false
+		if s.phase ~= "ende" and A.ehrungZu then A.ehrungZu() end
 		if s.phase == "spiel" then
 			fuehrt, letzteStufe, folge, fuehrungZeit = false, false, 0, -99
 			table.clear(schlange)
@@ -456,12 +483,14 @@ function A.stand(vor: any, s: any)
 			karteWeg()
 			table.clear(schlange)
 			slot.Visible = false
-			if phaseVor == "spiel" then A.rangliste(s, uid) end
+			if phaseVor == "spiel" then vorbei(s, uid) end
 		elseif s.phase == "pause" and phaseVor then
 			karteWeg()
 			rangZu(true)
-			A.zu(0)
-			A.auf(0.6, 0.3)
+			if not (A.verdeckt and A.verdeckt()) then
+				A.zu(0)
+				A.auf(0.6, 0.3)
+			end
 		end
 		return
 	end
@@ -476,7 +505,7 @@ function A.stand(vor: any, s: any)
 			zaehlt = true
 			herunterzaehlen(r)
 		end
-	elseif neueSek and s.rest == 1 then
+	elseif neueSek and s.rest == 1 and not (A.verdeckt and A.verdeckt()) then
 		A.zu(0.7) -- Matchende: in der letzten Sekunde zieht die Blende zu, dahinter wechselt der Server die Welt
 	end
 end

@@ -29,7 +29,7 @@ local function lagen(f: any): ({ [any]: any }, number)
 		if lage[p] then doppelt += 1 return end
 		lage[p] = c
 		for _, j in kinder[p] or {} do
-			local q = c * (ruhe[j] or j.C0)
+			local q = c * (ruhe[j] or j.C0 or M.CFrame.new()) -- die Züge der Skins (SkinZug) haben keinen Versatz
 			if j.Transform then q = q * j.Transform end
 			if j.C1 then q = q * j.C1:Inverse() end
 			rein(j.Part1, q)
@@ -1172,6 +1172,313 @@ do
 	hum:Move(V(0, 0, 0))
 	pruefe("Gesten: winken, kratzen, strecken, Waffe prüfen, jubeln, tanzen laufen durch; Loslaufen bricht ab; Unbekanntes tut nichts", ok and ab and Regung.geste(f, "quatsch") == false, text)
 	f:Destroy()
+end
+
+-- 10) Siegerehrung am Matchende (Sieger.luau, angestoßen von Ansage.luau): Treppchen, Skins, Gesten, Kamera, Überspringen, Aufräumen
+do
+	local A, S, SL = holen("client/Ansage"), holen("client/Sieger"), holen("client/SkinLeben")
+	local UIS, Dienst = game:GetService("UserInputService"), game:GetService("RunService")
+	local pg = ich:WaitForChild("PlayerGui")
+	local menue = M.inst("ScreenGui", "Blechduell")
+	menue.Enabled = true
+	menue.Parent = pg
+	local stufe0 = Leistung.stufe
+	cam.ViewportSize = M.Vector2.new(1280, 720)
+	A.ehrung, A.ehrungZu = S.start, S.zu
+	-- wie in Main.client: erst der gewöhnliche Ablauf (hier: kreisende Kamera), dann die Ehrung
+	local gehoert = false
+	Dienst:BindToRenderStep("Ehrung", 1, function(dt: number)
+		cam.CameraType, cam.FieldOfView = M.Enum.CameraType.Custom, 80
+		cam.CFrame = M.CFrame.lookAt(V(40, 50, 40), V(0, 4, 0))
+		gehoert = S.bild(cam, dt)
+	end)
+	local fertig = 0 -- so oft kam die Belohnung an die Reihe
+	A.nachRangliste(function() fertig += 1 end)
+	local AUSSEHEN = { { 12, 7, 5 }, { 9, 12, 7 }, { 26, 16, 3 }, { 3, 0, 1 }, { 20, 21, 9 }, { 30, 27, 6 }, { 14, 3, 2 }, { 7, 5, 8 } } -- Skin, Hut, Waffe
+	local function endstand(modus: string, anzahl: number, podest: number, eigener: number, mehr: { [string]: any }?): any
+		local s: any = { phase = "ende", modus = modus, modusName = modus, tafel = {}, podest = {}, sieger = "Bot1", runde = 7, stufen = 11, teams = { 3, 2 }, rest = 12 }
+		for i = 1, anzahl do
+			s.tafel[i] = { id = 100 + i, name = "Bot" .. i, k = 20 - i, t = 3, punkte = 100 - i, stufe = 4, farbe = C(255, 90, 80), uid = if i == eigener then 1 else nil }
+		end
+		for i = 1, podest do
+			local a = AUSSEHEN[i]
+			s.podest[i] = { id = 100 + i, farbe = C(60 + i * 20, 90, 200), arm = C(90, 90, 100), skin = a[1], hut = a[2], wi = a[3] }
+		end
+		for k, v in mehr or {} do s[k] = v end
+		return s
+	end
+	local function los(s: any) A.stand({ phase = "spiel", modus = s.modus, tafel = s.tafel, rest = 0 }, s) end
+	local function helden(): { any }
+		local l = {}
+		for _, m in workspace:GetChildren() do
+			if m.ClassName == "Model" and m.Name == "Sieger" then table.insert(l, m) end
+		end
+		return l
+	end
+	local function buehne(): any return workspace:FindFirstChild("Siegerbuehne") end
+	local function bild(): any
+		local g = pg:FindFirstChild("BlechduellSieger")
+		return if g then g:FindFirstChild("Ehrung") else nil
+	end
+	local function sauber(): string
+		local t = ""
+		if buehne() then t ..= "Bühne " end
+		if #helden() > 0 then t ..= #helden() .. " Roboter " end
+		if bild() then t ..= "Bild " end
+		if not menue.Enabled then t ..= "Menü weg " end
+		if S.laeuft() or gehoert then t ..= "Kamera " end
+		if M.coreGui.Chat == false and not A.rang then t ..= "Chat " end
+		return t
+	end
+	-- Punkt im Bild? (−1 bis 1 = sichtbar)
+	local function imBild(p: any): (number, number)
+		local r = cam.CFrame:PointToObjectSpace(p)
+		local h = math.tan(math.rad(cam.FieldOfView) / 2)
+		if r.Z >= -0.5 then return 9, 9 end
+		return r.X / -r.Z / h / (cam.ViewportSize.X / cam.ViewportSize.Y), r.Y / -r.Z / h
+	end
+	local hoerer0 = #UIS.InputBegan.h
+
+	-- a) ganze Ehrung in Jeder gegen jeden
+	Leistung.stufe = 3
+	local konfetti0 = M.teilchen.Konfetti or 0
+	local ab = M.jetzt()
+	los(endstand("dm", 8, 3, 2))
+	M.lauf(0.2)
+	pruefe("Siegerehrung: Am Matchende verschwinden Menü und Anzeige sofort, die Kamera bleibt noch auf dem Feld, bis die Blende zu ist", not menue.Enabled and S.laeuft() and not gehoert and A.rang == nil and M.coreGui.Chat == false)
+	M.lauf(0.57)
+	local b = buehne()
+	local stufen, falsch = {} :: { number }, ""
+	local l = helden()
+	table.sort(l, function(x: any, y: any) return x.PrimaryPart.Position.Y > y.PrimaryPart.Position.Y end)
+	for i, f in l do
+		local a = AUSSEHEN[i]
+		local w = f.PrimaryPart
+		local tritt = b:FindFirstChild("Tritt" .. i)
+		local oben = tritt.Position.Y + tritt.Size.Y / 2
+		local lage = lagen(f)
+		stufen[i] = oben
+		if f:GetAttribute("Skin") ~= a[1] or not f:FindFirstChild("SkinBild") then falsch ..= i .. " ohne Skin " end
+		if not f:FindFirstChild("Hut") then falsch ..= i .. " ohne Hut " end
+		if not f:FindFirstChild("Waffe") or f.Waffe:GetAttribute("Nr") ~= nil and f.Waffe:GetAttribute("Nr") ~= a[3] then falsch ..= i .. " ohne Waffe " end
+		if f:FindFirstChildOfClass("Humanoid") or not w.Anchored then falsch ..= i .. " mit Physik " end
+		for _, t in f:GetDescendants() do
+			if t:IsA("BasePart") and (t.CanCollide or t.CanTouch) then falsch ..= t.Name .. " stößt an " break end
+		end
+		if math.abs(w.Position.X - tritt.Position.X) > 0.01 or math.abs(math.min(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y) - oben) > 0.12 then falsch ..= i .. string.format(" steht falsch (%.2f statt %.2f) ", math.min(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y), oben) end
+		if w.CFrame.LookVector.Z > -0.9 then falsch ..= i .. " schaut weg " end
+	end
+	pruefe("Siegerehrung: drei Roboter mit eigenem Skin, Hut und Waffe stehen auf Gold, Silber und Bronze – fertig angezogen, bevor das Bild aufgeht", #l == 3 and falsch == "" and stufen[1] > stufen[2] + 0.5 and stufen[2] > stufen[3] + 0.3
+		and l[2].PrimaryPart.Position.X > l[1].PrimaryPart.Position.X and l[3].PrimaryPart.Position.X < l[1].PrimaryPart.Position.X and not bild().Visible, falsch)
+	local Lob = holen("server/Lobby")
+	pruefe("Siegerehrung: Die Halle steht weit weg von Karte und Lobby", S.ORT.Magnitude > 2000 and (S.ORT - Lob.MITTE).Magnitude > 2000)
+	-- Fahrt mitschreiben: ruhig, alle im Bild, jeder tut etwas, der Sieger springt
+	local ruck, draussen, vorher, schrittVor = 0, "", nil :: any, nil :: any
+	local gesten: { { [string]: boolean } } = { {}, {}, {} }
+	local hoch, durch, schilder, offen, wurzelWeg = 0, 0, 0, 0, 0
+	local stand = {}
+	for i, f in l do stand[i] = f.PrimaryPart.Position end
+	local rangAb = nil :: number?
+	while M.jetzt() - ab < 7.5 and not rangAb do
+		M.lauf(0.03)
+		if A.rang then rangAb = M.jetzt() - ab break end
+		if not gehoert then draussen ..= "Kamera weg " break end
+		local p = cam.CFrame.Position
+		if vorher then
+			local schritt = p - vorher
+			if schrittVor then ruck = math.max(ruck, (schritt - schrittVor).Magnitude) end
+			schrittVor = schritt
+		end
+		vorher = p
+		local bi = bild()
+		if bi and bi.Visible then
+			offen += 1
+			local alle = 0
+			for i, f in l do
+				local w = f.PrimaryPart
+				for _, dy in { -2.2, 3 } do
+					local x, y = imBild(stand[i] + V(0, dy, 0))
+					if math.abs(x) > 0.97 or y > 0.68 or y < -1 then draussen ..= string.format("%d bei %.1f s (%.2f %.2f) ", i, M.jetzt() - ab, x, y) end
+				end
+				local r = Regung.von(f)
+				if r and r.geste then gesten[i][r.geste] = true end
+				if i == 1 then hoch = math.max(hoch, w.Position.Y - stand[1].Y) end
+				wurzelWeg = math.max(wurzelWeg, math.abs(w.Position.X - stand[i].X))
+				local lage = lagen(f)
+				durch = math.max(durch, stufen[i] - math.min(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y))
+			end
+			for _, t in b:GetChildren() do
+				local sch = if t.Name == "Namensort" then t:FindFirstChild("Schild") else nil
+				if sch and sch.Enabled then alle += 1 end
+			end
+			schilder = math.max(schilder, alle)
+		end
+	end
+	pruefe("Siegerehrung: Die Kamera fährt ruhig und hat die ganze Zeit alle drei vom Fuß bis zum Hut im Bild", offen > 150 and draussen == "" and ruck < 0.02, string.format("%d Bilder, größter Tempowechsel %.4f Studs je Bild %s", offen, ruck, string.sub(draussen, 1, 200)))
+	pruefe("Siegerehrung: Der Sieger springt vor Freude und tanzt, die anderen jubeln, winken und tanzen; niemand sinkt in die Stufe ein", hoch > 1.3 and hoch < 2 and gesten[1].jubel and gesten[1].tanz and gesten[2].winken and gesten[2].tanz and gesten[3].jubel and gesten[3].winken and durch < 0.12 and wurzelWeg < 0.01,
+		string.format("Sprung %.2f Studs, Sohle höchstens %.2f in der Stufe", hoch, durch))
+	pruefe("Siegerehrung: Namen und Punkte aller drei erscheinen, das Konfetti fliegt", schilder == 3 and (M.teilchen.Konfetti or 0) - konfetti0 >= 100, schilder .. " Schilder, " .. ((M.teilchen.Konfetti or 0) - konfetti0) .. " Blättchen")
+	pruefe("Siegerehrung: Danach kommt von selbst die Rangliste, dahinter wird abgeräumt", rangAb ~= nil and rangAb > 5.7 and rangAb < 6.1, string.format("Rangliste nach %.2f s", rangAb or -1))
+	M.lauf(0.7)
+	local rest = sauber()
+	pruefe("Siegerehrung: Nichts bleibt übrig – Bühne, Roboter, Bild und Tastenabfrage sind weg, Menü und Kamera zurück", rest == "" and A.rang ~= nil and #UIS.InputBegan.h == hoerer0, rest)
+	while A.rang and M.jetzt() - ab < 12 do M.lauf(0.03) end
+	local zuNach = M.jetzt() - ab
+	pruefe("Siegerehrung: Die Rangliste endet so, dass die Belohnung vor ihrer Notbremse (9 s) und vor der Lobby (12 s) drankommt – genau einmal", fertig == 1 and zuNach > 8 and zuNach < 9, string.format("nach %.2f s", zuNach))
+
+	-- b) Überspringen: ein Klick aus dem Gefecht zählt nicht, danach reicht Taste, Controller oder Tippen; die Rangliste bleibt dann so lange wie sonst
+	local wege, zeit = "", 0
+	for _, weg in { "taste", "knopf", "pad" } do
+		los(endstand("dm", 6, 3, 1))
+		M.lauf(1)
+		local function druecken()
+			if weg == "knopf" then
+				local bi = bild()
+				if bi then bi.Weiter.Activated:Fire() end
+			else
+				UIS.InputBegan:Fire({ KeyCode = if weg == "taste" then M.Enum.KeyCode.Space else M.Enum.KeyCode.ButtonA, UserInputType = M.Enum.UserInputType.Keyboard }, weg == "pad")
+			end
+		end
+		druecken()
+		M.lauf(0.1)
+		if A.rang then wege ..= weg .. " zu früh " end
+		M.lauf(0.8)
+		UIS.InputBegan:Fire({ KeyCode = M.Enum.KeyCode.W, UserInputType = M.Enum.UserInputType.Keyboard }, false)
+		M.lauf(0.03)
+		if A.rang then wege ..= "W überspringt " end
+		druecken()
+		M.lauf(0.03)
+		if not A.rang then wege ..= weg .. " tut nichts " end
+		local t0 = M.jetzt()
+		M.lauf(0.7)
+		wege ..= sauber()
+		while A.rang and M.jetzt() - t0 < 9 do M.lauf(0.03) end
+		zeit = M.jetzt() - t0
+		if math.abs(zeit - A.RANG_SEK) > 0.2 then wege ..= string.format("Rangliste %.1f s ", zeit) end
+	end
+	pruefe("Siegerehrung: Überspringen mit Leertaste, Tippen und Controller; Laufen (W) und ein Klick aus dem Gefecht zählen nicht; die Rangliste bleibt dann volle 5,5 s", wege == "" and fertig == 4, wege)
+
+	-- c) Abbruch zu jedem Zeitpunkt: Lobby oder nächstes Match räumen sofort alles weg, nichts kommt nach
+	local reste = ""
+	for _, nach in { 0, 0.05, 0.12, 0.45, 0.79, 1.5, 4, 5.97 } do
+		for _, phase in { "spiel", "pause" } do
+			local s = endstand("dm", 4, 3, 1)
+			los(s)
+			if nach > 0 then M.lauf(nach) end
+			local neu = { phase = phase, modus = "dm", modusName = "x", karte = "Arena", tafel = s.tafel, ziel = 20, rest = 60, wartet = true, teams = { 0, 0 } }
+			A.stand(s, neu)
+			M.lauf(0.03)
+			local r = sauber()
+			M.lauf(1)
+			r ..= sauber()
+			if A.blende.BackgroundTransparency < 1 then r ..= "Bildschirm bleibt dunkel " end
+			if r ~= "" or A.rang then reste ..= string.format("%s nach %.2f s: %s%s", phase, nach, r, if A.rang then "Rangliste " else "") end
+		end
+	end
+	pruefe("Siegerehrung: Beginnt mittendrin das nächste Match oder die Lobby, ist sofort alles weg und kommt nicht wieder", reste == "" and #UIS.InputBegan.h == hoerer0, reste)
+
+	-- d) Zombies: die ganze Gruppe; Grafikstufen begrenzen sie, man selbst ist immer dabei
+	local gruppe, wieviele = "", ""
+	for stufe = 1, 3 do
+		Leistung.stufe = stufe
+		los(endstand("zm", 8, 8, 7))
+		M.lauf(2.6)
+		local r = helden()
+		local ichDabei, sichtbar = false, 0
+		for _, f in r do
+			local x, y = imBild(f.PrimaryPart.Position)
+			if math.abs(x) < 0.9 and math.abs(y) < 0.75 then sichtbar += 1 end
+		end
+		local licht, kegel, regen, teileZahl = 0, 0, 0, 0
+		for _, t in buehne():GetDescendants() do
+			if t.ClassName == "SpotLight" and t.Enabled and t.Shadows then licht += 1 end
+			if t.ClassName == "Beam" then kegel += 1 end
+			if t.ClassName == "ParticleEmitter" and t.Enabled then regen += 1 end
+			if t:IsA("BasePart") then
+				teileZahl += 1
+				if t.CanCollide or t.CanQuery or t.CanTouch or not t.Anchored then gruppe ..= t.Name .. " ist nicht nur Zierde " end
+			end
+			if t.Name == "Wer" and string.find(t.Text, "Bot7 (du)", 1, true) then ichDabei = true end
+		end
+		local soll = ({ 4, 6, 8 })[stufe]
+		if #r ~= soll or sichtbar ~= soll or not ichDabei then gruppe ..= string.format("Stufe %d: %d Roboter, %d sichtbar, ich %s ", stufe, #r, sichtbar, tostring(ichDabei)) end
+		if (licht > 0) ~= (stufe == 3) or kegel ~= ({ 0, 4, 6 })[stufe] or (regen > 0) ~= (stufe > 1) or teileZahl > 75 then gruppe ..= string.format("Stufe %d: Schatten %d, Kegel %d, Regen %d, Teile %d ", stufe, licht, kegel, regen, teileZahl) end
+		wieviele ..= #r .. "/" .. teileZahl .. " "
+		A.stand({ phase = "ende", tafel = {}, rest = 5 }, { phase = "pause", wartet = true, rest = 0, tafel = {} })
+		M.lauf(0.03)
+	end
+	pruefe("Siegerehrung bei Zombies: die Gruppe steht zusammen (Niedrig 4, Mittel 6, Hoch 8), man selbst ist immer dabei; Schatten, Lichtkegel und Konfettiregen nach Grafikstufe", gruppe == "" and sauber() == "", if gruppe == "" then "Roboter/Bühnenteile " .. wieviele else gruppe)
+
+	-- e) Handy quer, Tablet, hochkant: alle bleiben im Bild
+	local eng = ""
+	Leistung.stufe = 2
+	for _, vp in { { 812, 375 }, { 1024, 768 }, { 390, 844 } } do
+		cam.ViewportSize = M.Vector2.new(vp[1], vp[2])
+		los(endstand("dm", 4, 3, 1))
+		M.lauf(5.6)
+		for _, f in helden() do
+			local x, y = imBild(f.PrimaryPart.Position)
+			if math.abs(x) > 0.95 or math.abs(y) > 0.8 then eng ..= string.format("%dx%d (%.2f %.2f) ", vp[1], vp[2], x, y) end
+		end
+		if #helden() ~= 3 then eng ..= "keine Roboter " end
+		S.zu()
+	end
+	cam.ViewportSize = M.Vector2.new(1280, 720)
+	pruefe("Siegerehrung: Auf Handy quer, Tablet und hochkant passen alle drei ins Bild", eng == "", eng)
+
+	-- f) Team, wenige Spieler, keine Angaben, Fehler beim Bauen
+	Leistung.stufe = 3
+	los(endstand("tdm", 6, 3, 5, { siegerTeam = 0, sieger = "Team Rot" }))
+	M.lauf(1)
+	local team = #helden() == 3
+	for _, f in helden() do
+		if f:GetAttribute("SkinTeam") ~= true then team = false end
+	end
+	S.zu()
+	los(endstand("dm", 2, 2, 1))
+	M.lauf(1)
+	local zwei = #helden() == 2 and buehne():FindFirstChild("Stufe2") ~= nil and buehne():FindFirstChild("Stufe3") == nil
+	S.zu()
+	pruefe("Siegerehrung: Im Team tragen alle Teamfarben; bei zwei Spielern gibt es keine leere dritte Stufe", team and zwei)
+	M.lauf(1)
+	los(endstand("dm", 4, 0, 1, { podest = false }))
+	local ohne = A.rang ~= nil and not S.laeuft()
+	A.rangZu(true)
+	los(endstand("dm", 4, 0, 1))
+	ohne = ohne and A.rang ~= nil and not S.laeuft()
+	A.rangZu(true)
+	local echt, warnVor = Bau.roboter, #M.warnungen
+	Bau.roboter = function(): any error("Probe") end
+	los(endstand("dm", 4, 3, 1))
+	M.lauf(0.8)
+	Bau.roboter = echt
+	local rest2 = sauber()
+	pruefe("Siegerehrung: Ohne Angaben vom Server oder bei einem Fehler kommt gleich die Rangliste, nichts bleibt hängen", ohne and A.rang ~= nil and rest2 == "" and #M.warnungen == warnVor + 1 and A.blende.BackgroundTransparency == 1, rest2)
+	A.rangZu(true)
+	-- g) Weil die Belohnung jetzt später kommt, läuft sie über den Wechsel in die Lobby hinweg: Füllt sie den Bildschirm, schiebt sich keine Blende davor
+	local blenden = {}
+	for _, voll in { true, false } do
+		A.verdeckt = function(): boolean return voll end
+		A.auf(0)
+		A.stand({ phase = "ende", tafel = {}, rest = 2 }, { phase = "ende", tafel = {}, rest = 1 })
+		table.insert(blenden, A.blende.BackgroundTransparency)
+		A.auf(0)
+		local zu0, mal = A.zu, 0
+		A.zu = function(sek: number)
+			mal += 1
+			zu0(sek)
+		end
+		A.stand({ phase = "ende", tafel = {}, rest = 1 }, { phase = "pause", wartet = true, rest = 0, tafel = {} })
+		A.zu = zu0
+		table.insert(blenden, mal)
+	end
+	A.verdeckt = nil
+	pruefe("Belohnung über den Wechsel in die Lobby: keine Blende davor, solange sie den Bildschirm füllt; sonst blendet es wie gewohnt", blenden[1] == 1 and blenden[2] == 0 and blenden[3] == 0 and blenden[4] == 1, table.concat(blenden, " / "))
+	Dienst:BindToRenderStep("Ehrung", 1, function() end)
+	menue:Destroy()
+	Leistung.stufe = stufe0
+	M.lauf(1.5)
+	pruefe("Siegerehrung: Auch Bewegung und Skins haben die Sieger vergessen", #SL.liste == 0 and Regung.gerechnet == 0, #SL.liste .. " Skins, " .. Regung.gerechnet .. " Figuren")
 end
 
 if #M.fehler > 0 then

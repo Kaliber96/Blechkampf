@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 486 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 489 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -136,6 +136,7 @@ M.EN = {
 	["8 % Chance, einem Treffer auszuweichen"] = "8 % chance to dodge a hit",
 	["8 Schrotkugeln in enger Garbe. Aus nächster Nähe verheerend, mit jedem Meter schwächer."] = "8 pellets in a tight spread. Devastating at point-blank range, weaker with every metre.",
 	[": Skin „"] = ": skin “",
+	["A: weiter"] = "A: continue",
 	["ABSCHÜSSE"] = "KILLS",
 	["AN"] = "ON",
 	["ARSENAL"] = "ARMORY",
@@ -528,6 +529,7 @@ M.EN = {
 	["Kleiner"] = "Smaller",
 	["Kleiner und 20 % schneller, −20 Lebenspunkte"] = "Smaller and 20 % faster, −20 health",
 	["Klick oder Leertaste: nächster"] = "Click or Space: next",
+	["Klick oder Leertaste: weiter"] = "Click or Space: continue",
 	["Knopf BASIS"] = "BASE button",
 	["Kochmütze"] = "Chef's hat",
 	["Koloss"] = "Colossus",
@@ -907,6 +909,7 @@ M.EN = {
 	["Tipp: Kopftreffer machen mehr Schaden."] = "Tip: Headshots deal more damage.",
 	["Tipp: Wer geduckt ist, ist schwerer zu treffen."] = "Tip: You are harder to hit while crouching.",
 	["Tippen: nächster"] = "Tap: next",
+	["Tippen: weiter"] = "Tap: continue",
 	["Titan-Kiste"] = "Titan Box",
 	["Titan-Kiste gekauft."] = "Titan Box bought.",
 	["Titan-Kiste kaufen"] = "Buy Titan Box",
