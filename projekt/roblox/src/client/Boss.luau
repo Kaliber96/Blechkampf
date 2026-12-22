@@ -1,11 +1,12 @@
 --!strict
 -- Boss der Zombies: Lebensbalken oben und Warnkreis am Boden. Leben und Name liest er am Workspace ab (BossName, BossLeben, BossMax),
--- den Warnkreis meldet der Server als Effekt „warnkreis“. Setzt jemand B.balkenAn auf false, zeichnet die Anzeige den Balken selbst.
+-- den Warnkreis meldet der Server als Effekt „warnkreis“. Liegt er weiter weg, springt der Boss dorthin (Regung.sprung zeigt den Bogen). Setzt jemand B.balkenAn auf false, zeichnet die Anzeige den Balken selbst.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Netz = require(RS.Shared.Netz)
 local Text = require(script.Parent.Text)
+local Regung = require(script.Parent.Regung)
 
 local B = {}
 B.balkenAn = true
@@ -111,7 +112,11 @@ end
 
 function B.start()
 	Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
-		if art == "warnkreis" and typeof(e.pos) == "Vector3" then B.warnen(e.pos, tonumber(e.r) or 15, math.clamp(tonumber(e.sek) or 1.4, 0.2, 5)) end
+		if art == "warnkreis" and typeof(e.pos) == "Vector3" then
+			local sek = math.clamp(tonumber(e.sek) or 1.4, 0.2, 5)
+			B.warnen(e.pos, tonumber(e.r) or 15, sek)
+			Regung.sprung(e.pos, sek)
+		end
 	end)
 	RunService:BindToRenderStep("BlechduellBoss", Enum.RenderPriority.Last.Value, bild)
 end
