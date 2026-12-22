@@ -157,6 +157,41 @@ boden.Size, boden.CFrame, boden.CanCollide = V(4000, 2, 4000), M.CFrame.new(V(0,
 boden.Parent = karte
 M.karte = function() return karte end
 local ich = M.spieler("Ich", 1, true)
+-- Fähigkeiten am Roboter (Aufsatz.luau): sichtbar, aber nie im Weg einer Kugel; auf „Mittel“ höchstens drei, auf „Niedrig“ keine
+do
+	local AU, PD, Lei = holen("client/Aufsatz"), holen("shared/PerkDaten"), holen("client/Leistung")
+	local function neuer(): any return Bau.roboter({ name = "x", farbe = C(200, 60, 60), hut = 0 }) end
+	local stufe0, falsch, meiste = Lei.stufe, "", 0
+	Lei.stufe = 3
+	for _, e in AU.LISTE do
+		local f = neuer()
+		f:SetAttribute("Schild", true)
+		local n = AU.anbauen(f, e.id .. "1")
+		local ordner = f:FindFirstChild("Aufsatz")
+		local l = if ordner then ordner:GetChildren() else {}
+		meiste = math.max(meiste, #l)
+		local ok = n == 1 and #l >= 1 and PD.VON[e.id] ~= nil
+		for _, t in l do
+			local w = t:FindFirstChildOfClass("Weld")
+			if t.CanQuery ~= false or t.CanCollide ~= false or not w or not w.Part0 or t.Transparency >= 1 then ok = false end
+		end
+		if not ok then falsch ..= e.id .. " " end
+	end
+	pruefe("Fähigkeiten am Roboter: " .. #AU.LISTE .. " sind zu sehen, jede hängt fest, keine fängt Kugeln ab", falsch == "" and #AU.LISTE >= 20 and meiste <= 14, "höchstens " .. meiste .. " Teile" .. (if falsch ~= "" then ", falsch: " .. falsch else ""))
+	local f = neuer()
+	local ALLES = "boots2,chain1,dbomb1,hp4,phoenix1,shield1,slow1,thorns2,tank1,crit1,spd2,gren1"
+	local hoch = AU.anbauen(f, ALLES)
+	f:SetAttribute("Schild", true)
+	local da = f:FindFirstChild("Aufsatz"):FindFirstChild("Aufsatz_shield").Transparency
+	f:SetAttribute("Schild", false)
+	local weg = f:FindFirstChild("Aufsatz"):FindFirstChild("Aufsatz_shield").Transparency
+	Lei.stufe = 2
+	local mittel = AU.anbauen(f, ALLES)
+	Lei.stufe = 1
+	local niedrig = AU.anbauen(f, ALLES)
+	Lei.stufe = stufe0
+	pruefe("Fähigkeiten am Roboter: Hoch höchstens 6, Mittel 3, Niedrig keine; das Energieschild ist nur geladen zu sehen", hoch == 6 and mittel == 3 and niedrig == 0 and f:FindFirstChild("Aufsatz") == nil and da < 1 and weg == 1, hoch .. "/" .. mittel .. "/" .. niedrig .. ", Schild " .. da .. "/" .. weg)
+end
 local Regung = holen("client/Regung")
 local Leistung = holen("client/Leistung")
 Regung.start()

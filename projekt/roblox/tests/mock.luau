@@ -394,7 +394,10 @@ function METH.PivotTo(s, c)
 end
 function METH.SetAttribute(s: any, n: string, v: any)
 	s._a = s._a or {}
+	local alt = s._a[n]
 	s._a[n] = v
+	local as = rawget(s, "_as")
+	if as and as[n] and alt ~= v then as[n]:Fire() end
 end
 function METH.GetAttribute(s: any, n: string): any
 	return s._a and s._a[n]
@@ -432,6 +435,15 @@ end
 M.gespielt = {} :: { any }
 function METH.Play(s)
 	if s._c == "Sound" then table.insert(M.gespielt, { name = s._p.Name, id = s._p.SoundId, tempo = s._p.PlaybackSpeed, laut = s._p.Volume }) end
+end
+function METH.GetAttributeChangedSignal(s, k)
+	local as = rawget(s, "_as")
+	if not as then
+		as = {}
+		rawset(s, "_as", as)
+	end
+	as[k] = as[k] or signal()
+	return as[k]
 end
 function METH.GetPropertyChangedSignal(s, k)
 	local ps = rawget(s, "_ps")

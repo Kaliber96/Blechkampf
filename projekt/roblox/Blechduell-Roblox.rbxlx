@@ -2184,11 +2184,19 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?,
 		end
 		if #topf > 0 then table.insert(teile, topf[math.floor(z() * #topf) + 1]) end
 	end
+	-- Das sichere Teil gilt für die übrigen Plätze schon als eingesammelt
+	local fest = teile[1]
+	local function hatS(i: number): boolean
+		return hat(i) or (fest ~= nil and fest.t == "s" and fest.i == i)
+	end
+	local hatH: ((number) -> boolean)? = if hatHut then function(i: number): boolean
+		return (hatHut :: any)(i) or (fest ~= nil and fest.t == "h" and fest.i == i)
+	end else nil
 	for _ = 1, T.drops do
 		local r = z()
 		local fertig = false
 		if r < T.item then
-			local x = teil(art, hat, z, hatHut)
+			local x = teil(art, hatS, z, hatH)
 			local doppelt = false
 			if x then
 				for _, o in teile do
@@ -3110,7 +3118,7 @@ return R
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 460 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 478 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -3135,6 +3143,7 @@ M.EN = {
 	[" Pass-Punkte bis Stufe "] = " pass points to tier ",
 	[" Plätze, "] = " slots, ",
 	[" Punkte  ·  "] = " points  ·  ",
+	[" Punkte für alle!"] = " points for everyone!",
 	[" Punkte – ein Treffer reicht"] = " points – one hit is enough",
 	[" Runde  ·  "] = " round  ·  ",
 	[" Runden  ·  "] = " rounds  ·  ",
@@ -3171,6 +3180,7 @@ M.EN = {
 	[" gekauft."] = " bought.",
 	[" gekauft: "] = " bought: ",
 	[" geschafft!"] = " reached!",
+	[" geöffnet – der Inhalt steht im Menü unter Kisten."] = " opened – see what you got in the menu under Crates.",
 	[" gibt es ab Level "] = " is available from level ",
 	[" hält den Funkturm"] = " holds the radio tower",
 	[" im Anflug!"] = " incoming!",
@@ -3192,6 +3202,7 @@ M.EN = {
 	[" · ausgewählt"] = " · selected",
 	[" · geduckt"] = " · crouched",
 	[" · gehört dir"] = " · owned",
+	[" – der Schrottkönig kommt!"] = " – the Scrap King is coming!",
 	["(bis "] = "(to ",
 	["(du)"] = "(you)",
 	["(nach Blechduell "] = "(based on Blechduell ",
@@ -3315,6 +3326,7 @@ M.EN = {
 	["Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld."] = "You only pay with coins and gems earned in the game – never with real money.",
 	["Billig und schnell"] = "Cheap and fast",
 	["Bis zur Blechkiste fehlen noch Coins: "] = "Coins still missing for a Tin Box: ",
+	["Bist du noch da? In 20 Sekunden wartest du in der Lobby."] = "Are you still there? In 20 seconds you will wait in the lobby.",
 	["Blau"] = "Blue",
 	["Blech-Pass"] = "Tin Pass",
 	["Blechbüchse"] = "Tin Can",
@@ -3342,6 +3354,7 @@ M.EN = {
 	["DREIFACHSCHLAG"] = "TRIPLE KILL",
 	["DU"] = "YOU",
 	["DU FÜHRST"] = "YOU ARE LEADING",
+	["DU SCHAUST ZU"] = "SPECTATING",
 	["DUCKEN"] = "CROUCH",
 	["Dachgarten"] = "Roof Garden",
 	["Dafür fehlen noch "] = "You still need ",
@@ -3401,8 +3414,10 @@ M.EN = {
 	["Dreifachsprung"] = "Triple Jump",
 	["Du"] = "You",
 	["Du hast"] = "You have",
+	["Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit."] = "You did nothing for 2 minutes and are now waiting in the lobby. Move and you are back in the match.",
 	["Du hast die höchste Prestige-Stufe erreicht."] = "You have reached the highest prestige tier.",
 	["Du hast keine "] = "You have no ",
+	["Du hast schon die höchste Pass-Stufe."] = "You already have the highest pass tier.",
 	["Du hast schon die höchste Stufe."] = "You already have the highest tier.",
 	["Du nimmst 10 % weniger Schaden"] = "You take 10 % less damage",
 	["Du steigst mit der nächsten Runde ein."] = "You join with the next round.",
@@ -3624,6 +3639,7 @@ M.EN = {
 	["Klein"] = "Small",
 	["Kleiner"] = "Smaller",
 	["Kleiner und 20 % schneller, −20 Lebenspunkte"] = "Smaller and 20 % faster, −20 health",
+	["Klick oder Leertaste: nächster"] = "Click or Space: next",
 	["Knopf BASIS"] = "BASE button",
 	["Kochmütze"] = "Chef's hat",
 	["Koloss"] = "Colossus",
@@ -3649,7 +3665,8 @@ M.EN = {
 	["Kugeln prallen 2× öfter von Wänden ab"] = "Bullets bounce off walls 2× more",
 	["Kugeln zerplatzen beim Aufprall in Splitter"] = "Bullets burst into shards on impact",
 	["Kupfer"] = "Copper",
-	["Kurz-Aufgabe "] = "Quick task ",
+	["Kurz-Aufgabe"] = "Quick challenge",
+	["Kurz-Aufgabe "] = "Quick challenge ",
 	["Kätzchen"] = "Kitten",
 	["LADEN"] = "RELOAD",
 	["LEGENDÄR"] = "LEGENDARY",
@@ -3765,6 +3782,7 @@ M.EN = {
 	["Nächstes Match"] = "Next match",
 	["Nächstes Match in "] = "Next match in ",
 	["Nächstes Ziel: "] = "Next goal: ",
+	["Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe."] = "Free row on top, Pass+ below. Scroll sideways for more; the last tier is always on the far right.",
 	["Ohne"] = "None",
 	["Ohne Hut"] = "No hat",
 	["Ozean"] = "Ocean",
@@ -3797,6 +3815,7 @@ M.EN = {
 	["Punkt"] = "Dot",
 	["Punkte"] = "Points",
 	["Quanten-Kommandant"] = "Quantum Commander",
+	["R1 / L1: nächster / voriger"] = "R1 / L1: next / previous",
 	["RACHE – "] = "REVENGE – ",
 	["ROT"] = "RED",
 	["RUNDE"] = "ROUND",
@@ -3888,6 +3907,7 @@ M.EN = {
 	["Schrotflinte"] = "Shotgun",
 	["Schrott"] = "scrap",
 	["Schrottkönig"] = "Scrap King",
+	["Schrottkönig besiegt: +"] = "Scrap King defeated: +",
 	["Schrottplatz"] = "Scrapyard",
 	["Schrottpresse"] = "Scrap Press",
 	["Schuss/s"] = "shots/s",
@@ -3997,6 +4017,7 @@ M.EN = {
 	["Tipp: Kommst du neu ins Match, schützt dich kurz ein Schild. Es endet, sobald du schießt."] = "Tip: A shield protects you briefly after you respawn. It ends when you shoot.",
 	["Tipp: Kopftreffer machen mehr Schaden."] = "Tip: Headshots deal more damage.",
 	["Tipp: Wer geduckt ist, ist schwerer zu treffen."] = "Tip: You are harder to hit while crouching.",
+	["Tippen: nächster"] = "Tap: next",
 	["Titan-Kiste"] = "Titan Box",
 	["Titan-Kiste gekauft."] = "Titan Box bought.",
 	["Titan-Kiste kaufen"] = "Buy Titan Box",
@@ -4116,6 +4137,7 @@ M.EN = {
 	["Zylinder"] = "Top Hat",
 	["Zünder"] = "Detonator",
 	["ab Level"] = "from level",
+	["ab Stufe "] = "from tier ",
 	["abgefangen"] = "intercepted",
 	["aktiv"] = "active",
 	["am"] = "on",
@@ -4142,6 +4164,7 @@ M.EN = {
 	["kaufen"] = "buy",
 	["kein Platz"] = "no room",
 	["keine"] = "none",
+	["mit Pass+"] = "with Pass+",
 	["nehmen"] = "take",
 	["noch"] = "",
 	["noch keine Stimme"] = "no votes yet",
@@ -4149,6 +4172,7 @@ M.EN = {
 	["oder"] = "or",
 	["schaltet "] = "unlocks ",
 	["schenkt dir einen Skin"] = "gives you a skin",
+	["unentschieden"] = "draw",
 	["voll"] = "full",
 	["von"] = "of",
 	["vor"] = "",
@@ -4180,6 +4204,7 @@ M.EN = {
 	["−60 % Streuung, +25 % Reichweite, etwas langsamer"] = "−60 % spread, +25 % range, a bit slower",
 	["► Kopf ►"] = "► headshot ►",
 	["✓ erledigt"] = "✓ done",
+	["✓ geholt"] = "✓ claimed",
 } :: { [string]: string }
 return M
 ]]></string>
@@ -5068,6 +5093,9 @@ function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -
 	for i, ra in MD.HUT_SELTEN do
 		if MD.HUETE[i] and not (hatHut and hatHut(i)) then frei[ra] = (frei[ra] or 0) + 1 end
 	end
+	-- Titan-Kiste: Das sichere legendäre Teil ist schon vergeben, wenn die übrigen Plätze gewürfelt werden
+	local sicher: string? = if art == "t" and (frei.l or 0) > 0 then "l" else nil
+	if sicher then frei.l -= 1 end
 	local teil: { [string]: number } = { c = 0, u = 0, r = 0, e = 0, l = 0 }
 	local alle = { "l", "e", "r", "u", "c" }
 	local irgendeins = false
@@ -5087,7 +5115,6 @@ function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -
 			end
 		end
 	end
-	local sicher: string? = if art == "t" and (frei.l or 0) > 0 then "l" else nil
 	local mindestens = if sicher then 100 elseif irgendeins then (1 - (1 - T.item) ^ T.drops) * 100 else 0
 	return { teil = teil, platz = T.item * 100, plaetze = T.drops, mindestens = mindestens, sicher = sicher }
 end
@@ -5232,7 +5259,11 @@ end
 -- Tages- und Wochenaufgaben, dazu die laufende Kurz-Aufgabe (p.kurz), falls der Server eine schickt
 function Z.alleAufgaben(p: any): { any }
 	local l = table.clone(p.aufgaben or {})
-	if type(p.kurz) == "table" and type(p.kurz.v) == "number" and type(p.kurz.ist) == "number" then table.insert(l, p.kurz) end
+	if type(p.kurz) == "table" and type(p.kurz.v) == "number" and type(p.kurz.ist) == "number" then
+		local k = table.clone(p.kurz)
+		k.kurz = true
+		table.insert(l, k)
+	end
 	return l
 end
 -- Die Aufgabe, die am nächsten an der Belohnung ist
@@ -5243,7 +5274,7 @@ function Z.aufgabe(p: any): Ziel?
 		if not a.fertig and anteil > ba then best, ba = a, anteil end
 	end
 	if not best then return nil end
-	return { art = if best.woche then "woche" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist) }
+	return { art = if best.woche then "woche" elseif best.kurz then "kurz" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist) }
 end
 -- Belohnungen, die nur noch abgeholt oder geöffnet werden müssen
 function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sammler: boolean, alle: number }
@@ -5378,7 +5409,8 @@ local function anfrage<T>(id: string, f: (OrderedDataStore) -> T): T?
 	end)
 	if ok then return erg end
 	local meldung = string.lower(tostring(erg))
-	if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) or string.find(meldung, "publish", 1, true) then
+	local studio = game:GetService("RunService"):IsStudio() and (string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true))
+	if studio or string.find(meldung, "publish", 1, true) then
 		ohneSpeicher = true -- in Studio ohne API-Zugriff oder in einem nie veröffentlichten Spiel hilft Wiederholen nicht
 	else
 		warn("[Blechduell] Bestenliste:", erg)
@@ -5636,6 +5668,64 @@ local vonSpieler: { [Player]: any } = {}
 local Effekt = Netz.holen("Effekt")
 local WaffeEv = Netz.holen("Waffe")
 
+-- Werte einer Zombie-Art. „boss“ gibt es nur in Roblox (nicht im Browser-Spiel), darum steht er hier und nicht in den erzeugten Daten.
+K.BOSS = { hp = 12, dmg = 1.7, sc = 2.4, pts = 400, n = "Schrottkönig", breite = 3.2, tempo = 0.62, reich = 1.7,
+	stampfRadius = 15, stampfSchaden = 45, stampfWarn = 1.4, stampfPause = 6, sprungPause = 14, rufPause = 12, rufAnzahl = 3, belohnung = 1000 }
+local function zombieArt(art: any): any
+	return if art == "boss" then K.BOSS else (D.ZOMBIE[art or 1] or D.ZOMBIE[1])
+end
+K.zombieArt = zombieArt
+-- Der Boss ruft kleine Zombies (Main.server stellt sie auf)
+K.beiRuf = function(_k: any, _anzahl: number) end :: any
+
+-- ---------- Stärke der Bots ----------
+-- Jeder Spieler hat ein „Können“ von 0 (Bots „leicht“) über 1 („normal“) bis 2 („schwer“). Zerstört er einen Bot, steigt es, zerstört ihn
+-- einer, sinkt es – über alle Matches auf diesem Server hinweg. Wer 1,5-mal so oft zerstört, wie er zerstört wird, bleibt, wo er ist.
+-- Ein Bot kämpft gegen jeden Spieler mit der Stärke, die zu diesem passt (dazu eine kleine eigene Neigung): So haben in einem Match
+-- Anfänger und Könner zugleich passende Gegner. Bis Level 3 sind Bots höchstens etwas stärker als „leicht“.
+K.KOENNEN = { hoch = 0.06, runter = 0.09, anfang = 0.1, anfaengerMax = 0.4, anfaengerLevel = 3 }
+local koennen: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+function K.koennen(sp: Player): number
+	local level = Spielstand.level(sp)
+	local w = koennen[sp]
+	if not w then w = if level <= K.KOENNEN.anfaengerLevel then K.KOENNEN.anfang else math.clamp(0.6 + level * 0.01, 0.6, 1.2) end
+	local v: number = w :: number
+	return if level <= K.KOENNEN.anfaengerLevel then math.min(v, K.KOENNEN.anfaengerMax) else v
+end
+function K.koennenSetzen(sp: Player, wert: number)
+	koennen[sp] = math.clamp(wert, 0, 2)
+end
+-- 21 Stufen vorab gerechnet (0, 0,1 … 2,0): Bots fragen bei jedem Denkschritt
+local STUFEN: { any } = {}
+for i = 0, 20 do
+	local s = i / 10
+	local a, b, t = D.BOTSTUFE.leicht, D.BOTSTUFE.normal, s
+	if s > 1 then a, b, t = D.BOTSTUFE.normal, D.BOTSTUFE.schwer, s - 1 end
+	local w = {}
+	for name, v in a do w[name] = v + (b[name] - v) * t end
+	STUFEN[i + 1] = w
+end
+-- Werte eines Bots gegen dieses Ziel. Ohne „neigung“ (feste Stufe) gelten die Werte seiner Stufe.
+function K.botWerte(k: any, ziel: any?): any
+	if not k.neigung then return D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal end
+	local s = k.neigung + (if ziel and ziel.spieler then K.koennen(ziel.spieler) else 1)
+	return STUFEN[math.clamp(math.floor(s * 10 + 0.5), 0, 20) + 1]
+end
+local function koennenRechnen(opfer: any, taeter: any)
+	if not taeter or K.modus == "zm" then return end
+	if taeter.spieler and opfer.bot then
+		K.koennenSetzen(taeter.spieler, K.koennen(taeter.spieler) + K.KOENNEN.hoch)
+	elseif opfer.spieler and taeter.bot then
+		K.koennenSetzen(opfer.spieler, K.koennen(opfer.spieler) - K.KOENNEN.runter)
+	end
+end
+
+-- Untätige Spieler: Sekunden ohne Bewegung, Umsehen, Schuss oder Knopfdruck (gezählt nur, solange die Figur lebt und gekämpft wird)
+function K.aktiv(sp: Player)
+	local k = vonSpieler[sp]
+	if k then k.stillSek = 0 end
+end
+
 function K.von(sp: Player)
 	return vonSpieler[sp]
 end
@@ -5803,9 +5893,18 @@ function K.alleWeg()
 end
 
 -- Figur bauen und an den Startpunkt stellen
+-- Wer zuletzt (höchstens 6 s her) getroffen hat, bekommt den Abschuss, wenn jemand sich zurücksetzt oder abstürzt – sonst könnte man ihn so wegnehmen
+local function letzterFeind(k: any): any
+	local best, wannBest = nil, os.clock() - 6
+	for h, wann in k.helfer or {} do
+		if wann > wannBest and table.find(K.liste, h) and K.feind(h, k) then best, wannBest = h, wann end
+	end
+	return best
+end
+
 function K.aufstellen(k: any, pos: Vector3)
 	K.figurWeg(k)
-	local mass = if k.zombie then (D.ZOMBIE[k.art or 1].sc) else 1
+	local mass = if k.zombie then zombieArt(k.art).sc else 1
 	if K.modus == "kl" and not k.zombie then
 		-- Klassik: Leben und Größe kommen aus den Fähigkeiten (Koloss, Winzling, Panzerplatten …)
 		local w = R.perkWerte(k.ups or {})
@@ -5816,7 +5915,14 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
-	local figur = Bau.roboter({ name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, art = k.art })
+	-- art = "boss": Bau.luau darf dafür eine eigene Gestalt bauen; kennt es die Art nicht, wird es ein vergrößerter Zombie
+	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, art = k.art }
+	local figur = Bau.roboter(gestalt)
+	if k.art == "boss" and figur.PrimaryPart then
+		-- Nur der unsichtbare Kern stößt an Wände. Schmal gemacht passt der Boss durch dieselben Lücken wie ein Koloss (Höhe bleibt, sonst sänke er ein).
+		local kern = figur.PrimaryPart
+		kern.Size = Vector3.new(K.BOSS.breite, kern.Size.Y, K.BOSS.breite)
+	end
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
 	if k.zombie then figur:SetAttribute("Zombie", true) end -- Ton.luau: Zombies stöhnen und schlurfen
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -5828,7 +5934,15 @@ function K.aufstellen(k: any, pos: Vector3)
 	k.lebt = true
 	local schutzSek = if K.modus == "bz" then K.SCHUTZ_BLITZ else K.SCHUTZ_SEK
 	k.schutzBis = os.clock() + (if k.zombie then 0 else schutzSek)
+	if K.modus == "kl" and k.ups and next(k.ups) then
+		-- Aufsatz.luau zeigt den anderen, welche Fähigkeiten dieser Roboter hat
+		local l = {}
+		for id, n in k.ups do table.insert(l, id .. n) end
+		table.sort(l)
+		figur:SetAttribute("Ups", table.concat(l, ","))
+	end
 	if not k.zombie then
+		figur:SetAttribute("Nr", k.id) -- daran erkennt das Zuschauen die Roboter (Zombies haben keine)
 		-- Startschutz sichtbar machen: Schutzschild um die Figur, bis der Schutz endet oder die Figur schießt
 		local schild = Instance.new("ForceField")
 		schild.Name = "Startschutz"
@@ -5876,7 +5990,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		hum.WalkSpeed = k.tempo or 12
 	end
 	hum.Died:Connect(function()
-		if k.figur == figur and k.lebt then K.tot(k, nil, false) end
+		if k.figur == figur and k.lebt then K.tot(k, letzterFeind(k), false) end
 	end)
 end
 
@@ -5909,6 +6023,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 		end
 		taeter.punkte += if kopfgeld then 2 else 1
 	end
+	koennenRechnen(opfer, taeter)
 	if taeter and taeter ~= opfer then
 		taeter.k += 1
 		-- Serie = Abschüsse ohne eigenen Tod: Was nach dem eigenen Tod noch trifft (Mine, Turm, Brandfeld, Letzter Knall), zählt
@@ -6071,7 +6186,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 		end
 	end
 	if ziel.hp <= 0 then
-		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (D.ZOMBIE[ziel.art or 1].pts or 0) end
+		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (zombieArt(ziel.art).pts or 0) end
 		K.tot(ziel, von, kopf, o ~= nil and (o.fx == true or o.nah == true or o.gezielt == true))
 		if von and von.lebt and K.modus == "gg" and not ziel.zombie then
 			von.ggStufe += 1
@@ -6154,12 +6269,13 @@ local function sicht(von: Vector3, nach: Vector3): boolean
 end
 K.sicht = sicht
 
--- Magazin: Nachladen läuft über die Uhr des Servers
-local function magazin(k: any): boolean
+-- Magazin: Nachladen läuft über die Uhr des Servers (vorlauf: so viel früher darf der erste Schuss danach ankommen – siehe SCHUTZ.eimer)
+local function magazin(k: any, vorlauf: number?): boolean
 	local jetzt = os.clock()
 	if k.ladenBis > 0 then
-		if jetzt < k.ladenBis then return false end
+		if jetzt < k.ladenBis - (vorlauf or 0) then return false end
 		k.ammo = k.werte.mag
+		k.ladenEnde = k.ladenBis
 		k.ladenBis = 0
 	end
 	return k.ammo > 0
@@ -6167,7 +6283,12 @@ end
 
 function K.nachladen(k: any)
 	if not k.lebt or k.ladenBis > 0 or k.ammo >= k.werte.mag then return end
-	k.ladenBis = os.clock() + k.werte.reload * 0.92
+	if k.spieler then
+		-- volle Ladezeit, gerechnet ab dem letzten Schuss, den der Eimer schon vorgezogen hat; Schwankungen der Leitung fängt der Eimer ab
+		k.ladenBis = math.max(os.clock(), k.letzterSchuss) + k.werte.reload
+	else
+		k.ladenBis = os.clock() + k.werte.reload * 0.92
+	end
 end
 
 -- Schuss eines Spielers: Der Spieler meldet, was er getroffen hat – der Server prüft Takt, Magazin, Reichweite und freie Schussbahn.
@@ -6184,7 +6305,13 @@ end
 --     Ein einzelner Ausreißer geht durch (blitzschnelle Drehung, Verzögerung im Netz), der nächste binnen 2 s nicht.
 --  3. Garbe: Alle Kugeln eines Schusses liegen in einem Kegel, so weit die Waffe streut. Kugeln außerhalb zählen nicht.
 -- Nah am Schützen schwanken die Winkel (der Server sieht die Figur leicht verspätet) – darum der Zuschlag „versatz“.
-K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0 } }
+--  4. Feuerrate (Eimer): „letzterSchuss“ ist bei Spielern die Zeit, zu der dieser Schuss nach dem Takt der Waffe frühestens fällig war.
+--     Jeder Schuss schiebt sie um einen vollen Takt weiter; er zählt, solange er höchstens „eimer“ Sekunden vor seiner Zeit ankommt.
+--     Kommen Schüsse durch eine schwankende Leitung in Klumpen an, zählen darum alle. Auf Dauer schießt aber niemand schneller als seine
+--     Waffe (vorher galt nur ein Mindestabstand von 60 % des Takts: 67 % schneller war erlaubt, und Klumpen verloren Schüsse).
+--  5. Fliegen: Wer länger ohne Boden ist, als Sprünge und Fall es erlauben, kommt zurück an die letzte Stelle mit Boden (siehe flugPruefen).
+K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, stau = 0.3, flugLuft = 0.5, flugHoch = 3,
+	zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0, takt = 0, flug = 0 } }
 local SCHUTZ = K.SCHUTZ
 
 local function tempoMax(k: any): number
@@ -6236,16 +6363,102 @@ local function bewegungPruefen(k: any)
 	end
 end
 
+-- Steht die Figur auf etwas (Boden, Kiste, Mauer, anderer Roboter)? Mitte und vier Ecken: An einer Kante hängt die Mitte schon in der Luft.
+-- (Andere Roboter trifft der Strahl nur an Rumpf und Kopf, die selbst nirgends anstoßen – darum zählt hier jedes Teil, nicht nur feste.)
+local bodenStrahl = RaycastParams.new()
+bodenStrahl.FilterType = Enum.RaycastFilterType.Exclude
+local function aufBoden(k: any): boolean
+	local w: BasePart = k.wurzel
+	local effekte = workspace:FindFirstChild("Effekte")
+	bodenStrahl.FilterDescendantsInstances = if effekte then { k.figur, effekte } else { k.figur }
+	local runter = Vector3.new(0, -(w.Size.Y / 2 + k.hum.HipHeight + 1.8), 0)
+	local pos = w.Position
+	if workspace:Raycast(pos, runter, bodenStrahl) then return true end
+	local r = w.Size.X / 2 + 0.3
+	for _, e in { { r, r }, { r, -r }, { -r, r }, { -r, -r } } do
+		if workspace:Raycast(pos + Vector3.new(e[1], 0, e[2]), runter, bodenStrahl) then return true end
+	end
+	return false
+end
+
+-- Fliegen und Schweben: Ohne Boden unter sich darf eine Figur nur so hoch und so lange in der Luft sein, wie ihre Sprünge es hergeben, danach
+-- muss sie fallen. Erlaubt ist die Höhe über dem letzten Boden: Sprunghöhe mal Sprünge plus 3 Studs, und wenn alle Sprünge vorbei sind
+-- (plus 0,5 s Luft), davon abgezogen der freie Fall. Steht die Figur für den Server ganz still in der Luft, stockt meist nur die Leitung:
+-- Diese Zeit zählt nicht, höchstens 2,5 s. Erst zwei Verstöße hintereinander stellen sie zurück.
+-- Dicht über dem Boden (nicht höher, als ihre Sprünge reichen) gilt statt der 0,5 s je Sprung 3 s: Wer ständig hüpft, berührt den Boden
+-- jedes Mal nur für ein, zwei Bilder – bei schwankender Leitung sieht der Server manche Landung nicht.
+local function flugPruefen(k: any)
+	if not SCHUTZ.an or not k.hum then return end
+	local jetzt = os.clock()
+	local pos: Vector3 = k.wurzel.Position
+	local dt = math.clamp(jetzt - (k.flugZeit or jetzt), 0, 1)
+	local neu = k.flugFigur ~= k.figur or jetzt - (k.flugZeit or -100) > 1
+	k.flugZeit = jetzt
+	if neu or jetzt < (k.stossBis or 0) or aufBoden(k) then
+		k.flugFigur, k.flugBoden, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = k.figur, pos, nil, 0, 0, pos
+		return
+	end
+	if not k.flugSeit then k.flugSeit = jetzt - dt end
+	if (pos - k.flugLetzte).Magnitude < 0.01 and k.flugStill < SCHUTZ.nachholen then
+		k.flugStill += dt
+		k.flugSeit += dt
+	end
+	k.flugLetzte = pos
+	local g = workspace.Gravity
+	local spruenge = math.max(1, if k.werte then k.werte.spruenge or 1 else 1)
+	local ab = math.sqrt(2 * g * k.hum.JumpHeight) -- Absprung-Tempo
+	local stand = k.wurzel.Size.Y / 2 + k.hum.HipHeight
+	local tief = workspace:Raycast(pos, Vector3.new(0, -(stand + k.hum.JumpHeight * spruenge + 1.5), 0), bodenStrahl) ~= nil
+	local fall = math.max(0, jetzt - k.flugSeit - spruenge * 2 * ab / g - (if tief then 3 * spruenge else SCHUTZ.flugLuft))
+	local erlaubt = k.hum.JumpHeight * spruenge + SCHUTZ.flugHoch - g / 2 * fall * fall
+	if pos.Y - k.flugBoden.Y <= erlaubt then
+		k.flugFehl = 0
+		return
+	end
+	k.flugFehl += 1
+	if k.flugFehl < 2 then return end
+	SCHUTZ.zaehler.flug += 1
+	k.schussSperre = jetzt + SCHUTZ.sperre
+	local ziel: Vector3 = k.flugBoden
+	k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
+	k.wurzel.AssemblyLinearVelocity = Vector3.zero
+	k.pruefPos, k.gutPos, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = ziel, ziel, nil, 0, 0, ziel
+end
+
+-- Untätig? Bewegen (3 Studs) oder Umsehen (3°) stellt die Zeit auf 0; Schüsse und Knöpfe melden sich über K.aktiv.
+local function stillPruefen(k: any)
+	local jetzt = os.clock()
+	local dt = math.clamp(jetzt - (k.stillZeit or jetzt), 0, 0.5)
+	k.stillZeit = jetzt
+	k.stillSek = (k.stillSek or 0) + dt
+	local pos: Vector3, blick: Vector3 = k.wurzel.Position, k.wurzel.CFrame.LookVector
+	if k.stillFigur ~= k.figur then
+		-- neue Figur: neuer Ort und neue Richtung kommen vom Server, das ist noch keine Bewegung
+		k.stillFigur, k.stillPos, k.stillBlick, k.stillAb = k.figur, pos, blick, jetzt + 1
+	elseif jetzt < k.stillAb then
+		k.stillPos, k.stillBlick = pos, blick
+	elseif (pos - k.stillPos).Magnitude > 3 or blick:Dot(k.stillBlick) < 0.9986 then
+		k.stillPos, k.stillBlick, k.stillSek = pos, blick, 0
+	end
+end
+
 local function schussVomSpieler(sp: Player, treffer: any)
 	local k = vonSpieler[sp]
 	if not k or not k.lebt or not K.laeuft or not k.wurzel or type(treffer) ~= "table" then return end
 	local jetzt = os.clock()
-	if not magazin(k) then return end
+	k.stillSek = 0
+	if not magazin(k, SCHUTZ.eimer) then return end
 	if jetzt < (k.stunBis or 0) then return end
 	if jetzt < (k.schussSperre or 0) then return end -- Schummel-Schutz: Figur war eben schneller, als sie laufen kann
-	if jetzt - k.letzterSchuss < 0.6 / (k.werte.rate * feuerF(k)) then return end
+	-- Adrenalin: Der Spieler hört vom Ende etwas später – 0,5 s lang gilt der schnelle Takt noch
+	local schnell = if jetzt < (k.adrenBis or 0) + 0.5 and k.werte.p and k.werte.p.adren > 0 then 1.3 else 1
+	local faellig = math.max(k.letzterSchuss + 1 / (k.werte.rate * schnell), jetzt - SCHUTZ.stau, k.ladenEnde or 0)
+	if faellig > jetzt + SCHUTZ.eimer + 0.001 then
+		SCHUTZ.zaehler.takt += 1
+		return
+	end
 	k.ammo -= 1
-	k.letzterSchuss = jetzt
+	k.letzterSchuss = faellig
 	schutzWeg(k)
 	local nr, mal = salve(k)
 	local von = auge(k)
@@ -6297,9 +6510,9 @@ local function schussVomSpieler(sp: Player, treffer: any)
 				table.insert(enden, pos)
 				if frei then
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
-					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1) + 2 and sicht(pos, ziel.wurzel.Position) then
+					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then zombieArt(ziel.art).sc else 1) + 2 and sicht(pos, ziel.wurzel.Position) then
 						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich in Kopfhöhe liegt
-						local sc = if ziel.zombie then D.ZOMBIE[ziel.art or 1].sc else 1
+						local sc = if ziel.zombie then zombieArt(ziel.art).sc else 1
 						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc
 						if k.werte.ex <= 0 then
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
@@ -6340,7 +6553,7 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 	local tast = math.clamp(weit or 5, 2, 5)
 	wunsch = wunsch.Unit
 	local p = Karten.strahlKarte()
-	local unten = wurzel.Position + Vector3.new(0, -1.2, 0)
+	local unten = wurzel.Position + Vector3.new(0, if k.art == "boss" then -1.2 * K.BOSS.sc else -1.2, 0)
 	local oben = wurzel.Position + Vector3.new(0, 3.6, 0)
 	local dir = wunsch
 	for _, w in { 0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6 } do
@@ -6391,7 +6604,7 @@ local function naechsterFeind(k: any, mitSicht: boolean)
 end
 
 local function botSchuss(k: any, ziel: any, abstand: number)
-	local st = D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal
+	local st = K.botWerte(k, ziel)
 	local jetzt = os.clock()
 	if not magazin(k) then
 		if k.ladenBis == 0 then K.nachladen(k) end
@@ -6454,7 +6667,6 @@ local function drehen(k: any, richtung: Vector3, weich: boolean?)
 end
 
 local function botDenken(k: any)
-	local st = D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal
 	local jetzt = os.clock()
 	if jetzt < (k.stunBis or 0) then
 		k.hum:Move(Vector3.zero)
@@ -6462,6 +6674,7 @@ local function botDenken(k: any)
 	end
 	local ki = k.ki
 	local ziel, abstand = naechsterFeind(k, true)
+	local st = K.botWerte(k, ziel)
 	-- Der Gegner, dem der Bot zuletzt nachlief, ist gefallen, während der Bot einen anderen im Blick hatte: vergessen. Sonst liefe der Bot
 	-- geradewegs auf sein nächstes Leben zu, wenn der gleich wieder auftaucht (Blitz: nach 1,1 s).
 	if ziel and ki.blickWer and not ki.blickWer.lebt then ki.blickWer, ki.blickWeg, ki.nachBis, ki.wp = nil, nil, nil, nil end
@@ -6489,8 +6702,18 @@ local function botDenken(k: any)
 		if not Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position + lauf.Unit * 3.5) then
 			local w = wegZu(k, ziel.wurzel.Position)
 			w = Vector3.new(w.X, 0, w.Z)
-			lauf = if abstand > wunschAbstand and w.Magnitude > 0.1 then w.Unit else -quer
-			ki.seite = -ki.seite
+			local hier: Vector3 = k.wurzel.Position
+			if abstand > wunschAbstand and w.Magnitude > 0.1 then
+				lauf = w.Unit
+				ki.seite = -ki.seite
+			elseif Karten.geradeFrei(hier, hier - quer * 3.5) then
+				lauf = -quer
+				ki.seite = -ki.seite
+			else
+				-- Zu beiden Seiten ist kein Platz (enger Gang zwischen niedrigen Kisten): stehen und schießen, zu nah am Gegner rückwärts.
+				-- Früher kippte die Laufrichtung hier bei jedem Denkschritt um (89-mal in 12 s).
+				lauf = if abstand < wunschAbstand - 4 and Karten.geradeFrei(hier, hier - flach.Unit * 3.5) then -flach.Unit else Vector3.zero
+			end
 		end
 		-- Nicht hinter die Deckung zurücklaufen: Sah der Bot den Gegner eben noch nicht (Sichtkante an einer Mauer), pendelte er sonst
 		-- auf der Stelle – ausweichen, Sicht weg, zurücklaufen, Sicht da, ausweichen … Zwei Regeln dagegen:
@@ -6607,11 +6830,11 @@ local function zombieDenken(k: any)
 		k.hum:Move(Vector3.zero)
 		return
 	end
-	local art = D.ZOMBIE[k.art or 1]
+	local art = zombieArt(k.art)
 	local jetzt = os.clock()
 	local hin = wegZu(k, ziel.wurzel.Position)
 	steuern(k, hin, Vector3.new(hin.X, 0, hin.Z).Magnitude)
-	if abstand < 3.6 * art.sc + 1.6 and jetzt - k.ki.hieb > 1 then
+	if abstand < 3.6 * (art.reich or art.sc) + 1.6 and jetzt - k.ki.hieb > 1 then
 		k.ki.hieb = jetzt
 		if k.art == 4 then
 			-- Zünder: sprengt sich neben dem Spieler
@@ -6625,6 +6848,77 @@ local function zombieDenken(k: any)
 			K.schaden(ziel, (k.hieb or 16) * art.dmg * ziel.werte.ruestung, k, false, ziel.wurzel.Position, { nah = true })
 		end
 	end
+end
+
+-- ---------- Boss (Zombies, jede 5. Welle) ----------
+-- Er läuft langsam auf den nächsten Spieler zu. Steht einer nah genug, stampft er: 1,4 s vorher erscheint ein Warnkreis, dann bekommt
+-- jeder darin Schaden (hinter einer Wand nicht). Ist der Spieler weit weg oder kommt der Boss nicht weiter, springt er: Der Warnkreis
+-- liegt dann dort, wo er landet. Ab und zu ruft er kleine Zombies.
+local function bossEinschlag(k: any, pos: Vector3)
+	local B = K.BOSS
+	Effekt:FireAllClients("explosion", { pos = pos + Vector3.new(0, 0.5, 0), r = B.stampfRadius })
+	local nurKarte = Karten.strahlKarte()
+	local von = pos + Vector3.new(0, 2.5, 0)
+	for _, z in table.clone(K.liste) do
+		if z.lebt and not z.zombie and z.wurzel then
+			local v = z.wurzel.Position - pos
+			if Vector3.new(v.X, 0, v.Z).Magnitude <= B.stampfRadius and v.Y > -4 and v.Y < 9 and not workspace:Raycast(von, z.wurzel.Position - von, nurKarte) then
+				K.schaden(z, B.stampfSchaden * z.werte.ruestung, k, false, z.wurzel.Position, { quelle = pos })
+			end
+		end
+	end
+end
+
+local function bossDenken(k: any)
+	local B = K.BOSS
+	local jetzt = os.clock()
+	local b = k.boss
+	local fuss = k.wurzel.Position.Y - 2.3 * B.sc -- Höhe des Bodens unter ihm
+	if not b then
+		b = { stampfAb = jetzt + 3, sprungAb = jetzt + 8, rufAb = jetzt + 6, wegPos = k.wurzel.Position, wegZeit = jetzt }
+		k.boss = b
+	end
+	local s = b.schlag
+	if s then
+		-- holt aus: steht still, bis der Warnkreis voll ist
+		k.hum:Move(Vector3.zero)
+		if jetzt < s.bis then return end
+		b.schlag = nil
+		if s.sprung then k.figur:PivotTo(CFrame.new(s.pos + Vector3.new(0, 2.3 * B.sc + 0.2, 0)) * k.wurzel.CFrame.Rotation) end
+		b.wegPos, b.wegZeit = k.wurzel.Position, jetzt
+		bossEinschlag(k, s.pos)
+		return
+	end
+	local ziel, abstand = naechsterFeind(k, false)
+	if ziel then
+		local ort: Vector3? = nil
+		local sprung = false
+		if abstand < B.stampfRadius and jetzt >= b.stampfAb then
+			ort = Vector3.new(k.wurzel.Position.X, fuss, k.wurzel.Position.Z)
+		else
+			if (k.wurzel.Position - b.wegPos).Magnitude > 2 then b.wegPos, b.wegZeit = k.wurzel.Position, jetzt end
+			local haengt = jetzt - b.wegZeit > 4 and abstand > 8
+			if haengt or (abstand > 35 and jetzt >= b.sprungAb) then
+				local p = Karten.endpunkt(ziel.wurzel.Position)
+				if p and Karten.erreichbar(p.X, p.Z) then
+					ort, sprung = Vector3.new(p.X, 0, p.Z), true
+				end
+			end
+		end
+		if ort then
+			b.schlag = { bis = jetzt + B.stampfWarn, pos = ort, sprung = sprung }
+			b.stampfAb = jetzt + B.stampfPause
+			if sprung then b.sprungAb = jetzt + B.sprungPause end
+			Effekt:FireAllClients("warnkreis", { pos = ort, r = B.stampfRadius, sek = B.stampfWarn })
+			k.hum:Move(Vector3.zero)
+			return
+		end
+		if jetzt >= b.rufAb then
+			b.rufAb = jetzt + B.rufPause
+			K.beiRuf(k, B.rufAnzahl)
+		end
+	end
+	zombieDenken(k)
 end
 
 -- Zombie-Shop: Waffen gegen Punkte
@@ -6771,16 +7065,19 @@ function K.start()
 	local function figurSchritt(k: any)
 		if k.lebt and k.wurzel and k.figur and k.figur.Parent then
 			if k.wurzel.Position.Y < -30 then
-				K.tot(k, nil, false)
+				K.tot(k, letzterFeind(k), false)
 			elseif k.zombie then
-				local ok, f = pcall(zombieDenken, k)
+				local ok, f = pcall(if k.art == "boss" then bossDenken else zombieDenken, k)
 				if not ok then warn("[Blechduell] Zombie:", f) end
 			elseif k.bot then
 				local ok, f = pcall(botDenken, k)
 				if not ok then warn("[Blechduell] Bot:", f) end
 				if K.modus == "kl" and k.lebt and k.hum then pflege(k) end
 			else
-				if k.spieler then bewegungPruefen(k) end
+				if k.spieler then
+					bewegungPruefen(k)
+					stillPruefen(k)
+				end
 				if K.modus == "kl" then
 					pflege(k)
 				elseif K.modus == "zm" and k.hp < k.maxHp and os.clock() - (k.letzterSchaden or 0) > 5 then
@@ -6805,6 +7102,11 @@ function K.start()
 				local nr = 0
 				for _, k in table.clone(K.liste) do
 					nr += 1
+					if k.spieler and k.lebt and k.wurzel and k.figur and k.figur.Parent then
+						-- jedes Mal, nicht nur im Viertel-Takt: Eine Landung dauert oft nur ein, zwei Bilder (höchstens 8 Spieler, je 1 bis 6 Strahlen)
+						local gut, was = pcall(flugPruefen, k)
+						if not gut then warn("[Blechduell] Figur:", was) end
+					end
 					if nr % 4 ~= scheibe then continue end
 					local ok, f = pcall(figurSchritt, k)
 					if not ok then warn("[Blechduell] Figur:", f) end
@@ -8910,7 +9212,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-1.3 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-1.4 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -8927,6 +9229,8 @@ local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
 local KL_RUNDE_SEK = 150 -- Klassik: längste Dauer einer Runde
 local KL_WAHL_SEK = 30 -- so lange darf man eine Fähigkeit aussuchen
 local KL_NACH_SEK = 1.9 -- Pause nach dem Ende einer Runde
+local ZM_BOSS_WELLE = 5 -- jede 5. Welle bringt einen Boss
+local STILL_SEK = tonumber(workspace:GetAttribute("StillSek")) or 120 -- so lange darf man im Match nichts tun, dann wartet man in der Lobby (Tests stellen es über das Attribut ein)
 
 Players.CharacterAutoLoads = false
 workspace.Gravity = 93.75 -- Schwerkraft des Browser-Spiels (1500 Einheiten/s² bei 16 Einheiten je Stud)
@@ -8944,6 +9248,9 @@ local Z = {
 	wartet = false, phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
 	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
+	teamRest = { 0, 0 }, -- Abschüsse von Kämpfern, die ihr Team verlassen haben (die Punkte bleiben am Team)
+	zmBoss = nil :: any, bossOffen = false,
+	untaetig = {} :: { [Player]: any }, -- wartet in der Lobby, weil er im Match nichts tat: { werte = gemerkter Stand, pos, blick, ab }
 }
 
 local function teamModus(): boolean
@@ -8962,19 +9269,27 @@ local function menschen(): { any }
 	return l
 end
 
+-- Punkte eines Teams: Abschüsse aller, die da sind, und derer, die gegangen sind. teamAbzug: Abschüsse, die ein Rückkehrer aus der
+-- Lobby mitbringt – sie zählen schon in teamRest (vielleicht sogar beim anderen Team).
 local function teamPunkte(t: number): number
-	local s = 0
+	local s: number = Z.teamRest[t + 1]
 	for _, k in Kampf.liste do
-		if k.team == t and not k.zombie then s += k.k end
+		if k.team == t and not k.zombie then s += k.k - (k.teamAbzug or 0) end
 	end
 	return s
+end
+
+-- Ein Kämpfer verlässt das laufende Match (Spieler geht, Bot macht Platz): Seine Abschüsse bleiben beim Team
+local function kaempferWeg(k: any)
+	if teamModus() and k.team ~= nil and not k.zombie then Z.teamRest[k.team + 1] += k.k - (k.teamAbzug or 0) end
+	Kampf.entfernen(k)
 end
 
 local function tafel()
 	local l = {}
 	for _, k in Kampf.liste do
 		if not k.zombie then
-			table.insert(l, { id = k.id, name = k.name, k = k.k, t = k.t, team = k.team, farbe = Kampf.akzent(k), bot = k.bot, stufe = k.ggStufe, punkte = k.punkte, lebt = k.lebt, uid = k.spieler and k.spieler.UserId })
+			table.insert(l, { id = k.id, name = k.name, k = k.k, t = k.t, team = k.team, farbe = Kampf.akzent(k), bot = k.bot, stufe = k.ggStufe, punkte = k.punkte, lebt = k.lebt, uid = k.spieler and k.spieler.UserId, wellen = if k.spieler and Z.modus == "zm" then k.wellen or 0 else nil })
 		end
 	end
 	table.sort(l, function(a: any, b: any)
@@ -9001,12 +9316,14 @@ local function senden(nur: Player?)
 		version = VERSION, phase = Z.phase, modus = Z.modus, modusName = MODI[Z.modus].n, modusText = MODI[Z.modus].d, karte = karte().n,
 		wartet = Z.wartet and Z.phase == "pause", rest = if Z.wartet and Z.phase == "pause" then 0 else math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0 and Z.modus ~= "kl", ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
 		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam,
+		boss = if Z.zmBoss then { name = Z.zmBoss.name, leben = math.max(0, math.ceil(Z.zmBoss.hp)), max = math.ceil(Z.zmBoss.maxHp) } else nil,
 		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
 	}
 	-- Klassik: Jeder sieht nur sein eigenes Angebot an Fähigkeiten und seine eigenen Stufen
 	local function eigenes(sp: Player)
 		s.ergebnis = Z.ergebnis[sp]
 		s.meineStimme = Z.stimmen[sp]
+		s.untaetig = if Z.untaetig[sp] then true else nil
 		s.klWahl, s.ups, s.rk = nil, nil, nil
 		local k = Kampf.von(sp)
 		if Z.modus == "rk" and Z.phase ~= "pause" and Raketen.seiten[1] then s.rk = Raketen.stand(k) end
@@ -9083,19 +9400,26 @@ local function hinstellen(k: any)
 	Kampf.aufstellen(k, if Z.modus == "rk" then Raketen.startpunkt(k) else Karten.startpunkt(if Z.modus == "tdm" then k.team else nil, positionen()))
 end
 
-local function spielerDazu(sp: Player)
+local function spielerDazu(sp: Player, werte: any?)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then kleineresTeam() else nil })
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else kleineresTeam()) else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
+	if Z.modus == "rk" and werte and werte.alt then Raketen.uebergeben(werte.alt, k) end
+	if werte then
+		-- zurück aus der Lobby: der Stand von vorher gilt weiter, die Wartezeit zählt nicht als Spielzeit
+		for name, w in werte.felder do k[name] = w end
+		k.start = os.clock() - werte.dauer
+		k.teamAbzug = k.k
+	end
 	if Z.modus == "kl" and Z.runde > 0 then
 		-- Klassik: Wer mitten in einer Runde dazukommt, steigt mit der nächsten ein
 		Meldung:FireClient(sp, "Du steigst mit der nächsten Runde ein.", true)
 		return
 	end
 	if Z.modus == "zm" then
-		k.punkte = 500
+		if not werte then k.punkte = 500 end
 		if Z.runde > 1 then
 			-- Wer mitten in einer Welle dazukommt, steigt mit der nächsten ein
 			Meldung:FireClient(sp, "Du steigst mit der nächsten Welle ein.", true)
@@ -9119,10 +9443,19 @@ local function botDazu(team: number?)
 	for i, w in D.WAFFEN do
 		if not w.gg and w.id ~= "sniper" then table.insert(wahl, i) end
 	end
-	local stufen = { "leicht", "normal", "normal", "schwer" }
+	-- Stärke: passend zu den Spielern (siehe Kampf.koennen), dazu eine eigene Neigung. „stufe“ steuert nur noch, wie klug der Bot im
+	-- Raketenkrieg einkauft – nach dem Mittel aller Spieler.
+	local neigung = (math.random() - 0.5) * 0.5
+	local summe, zahl = 0, 0
+	for _, m in menschen() do
+		summe += Kampf.koennen(m.spieler)
+		zahl += 1
+	end
+	local mittel = (if zahl > 0 then summe / zahl else 1) + neigung
 	local skin = D.SKINS[math.random(2, 40)]
 	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = if skin and skin.c1 and not skin.bp then Bau.farbe(skin.c1) else Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]),
-		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = stufen[math.random(1, #stufen)], botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = if mittel < 0.5 then "leicht" elseif mittel < 1.5 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+	k.neigung = neigung
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	hinstellen(k)
@@ -9150,7 +9483,7 @@ local function botsAnpassen()
 				end
 			end
 		end
-		Kampf.entfernen(table.remove(bots, i))
+		kaempferWeg(table.remove(bots, i))
 	end
 	while #bots < soll do
 		botDazu(if teamModus() then kleineresTeam() else nil)
@@ -9160,6 +9493,11 @@ end
 
 -- ---------- Zombies ----------
 local function zmWelle()
+	-- Geschafft hat eine Welle nur, wer von Anfang an dabei war: Gehen und Wiederkommen zählt dieselbe Welle nicht noch einmal
+	for _, k in menschen() do
+		if k.zmDabei then k.wellen = (k.wellen or 0) + 1 end
+		k.zmDabei = true
+	end
 	Z.runde += 1
 	local r = Z.runde
 	local np = math.max(1, #menschen())
@@ -9167,10 +9505,55 @@ local function zmWelle()
 	Z.zmLeben = (75 + r * 50 + math.max(0, r - 9) ^ 2 * 6) * math.min(1, 0.62 + r * 0.04) * (1 + 0.3 * (np - 1))
 	Z.zmTempo = math.min(17, 10.5 + r * 0.45)
 	Z.zmHieb = math.min(34, 14 + r * 1.2)
+	Z.bossOffen = r % ZM_BOSS_WELLE == 0
+	if Z.bossOffen then Z.zmOffen = math.floor(Z.zmOffen * 0.5) end -- Boss-Welle: halb so viele andere Zombies
 	for _, k in menschen() do
 		if not k.lebt then hinstellen(k) end
-		if k.spieler then Meldung:FireClient(k.spieler, "Welle " .. r, true) end
+		if k.spieler then Meldung:FireClient(k.spieler, if Z.bossOffen then "Welle " .. r .. " – der Schrottkönig kommt!" else "Welle " .. r, true) end
 	end
+end
+
+local function zmDazu(art: any, pos: Vector3): any
+	local a = Kampf.zombieArt(art)
+	local k = Kampf.neu({ name = a.n, zombie = true, art = art, farbe = Color3.fromRGB(96 + math.random(0, 30), 104 + math.random(0, 20), 70 + math.random(0, 20)) })
+	k.maxHp = math.max(20, Z.zmLeben * a.hp)
+	k.tempo = Z.zmTempo * (if art == "boss" then a.tempo elseif art == 2 then 1.25 elseif art == 3 then 0.75 else 1)
+	k.hieb = Z.zmHieb
+	Kampf.aufstellen(k, pos)
+	return k
+end
+
+-- Lebensbalken des Bosses: Angaben am Workspace (BossName, BossLeben, BossMax), nur bei Änderung gesetzt
+local function bossAngaben()
+	local b = Z.zmBoss
+	workspace:SetAttribute("BossName", if b then b.name else nil)
+	workspace:SetAttribute("BossMax", if b then math.ceil(b.maxHp) else nil)
+	workspace:SetAttribute("BossLeben", if b then math.max(0, math.ceil(b.hp)) else nil)
+end
+
+-- Der Boss ruft: kleine Krabbler tauchen rund um ihn auf (nie mehr als 22 Zombies auf einmal)
+Kampf.beiRuf = function(boss: any, anzahl: number)
+	if Z.phase ~= "spiel" or Z.modus ~= "zm" or not boss.wurzel then return end
+	local lebend = 0
+	for _, k in Kampf.liste do
+		if k.zombie and k.lebt then lebend += 1 end
+	end
+	local mitte: Vector3 = boss.wurzel.Position
+	for i = 1, math.min(anzahl, 22 - lebend) do
+		local w = i / anzahl * math.pi * 2 + math.random()
+		local ort = Karten.endpunkt(mitte + Vector3.new(math.cos(w) * 7, 0, math.sin(w) * 7))
+		if ort then zmDazu(2, Vector3.new(ort.X, 3.4, ort.Z)) end
+	end
+end
+
+-- Boss besiegt: Belohnung für alle, die mitspielen (auch wer gerade am Boden liegt)
+local function bossBesiegt()
+	for _, k in menschen() do
+		k.punkte += Kampf.BOSS.belohnung
+		Meldung:FireClient(k.spieler, "Schrottkönig besiegt: +" .. Kampf.BOSS.belohnung .. " Punkte für alle!", true)
+	end
+	Z.zmBoss = nil
+	bossAngaben()
 end
 
 local function zmSchritt(): string?
@@ -9182,6 +9565,13 @@ local function zmSchritt(): string?
 	end
 	if #menschen() == 0 then return "ende" end
 	if mitspieler == 0 and Z.runde > 0 then return "ende" end
+	if Z.zmBoss then bossAngaben() end
+	if Z.bossOffen then
+		Z.bossOffen = false
+		Z.zmBoss = zmDazu("boss", Karten.randpunkt())
+		bossAngaben()
+		return nil
+	end
 	if Z.zmOffen == 0 and lebend == 0 then
 		if Z.zmPause == 0 then
 			Z.zmPause = jetzt + (if Z.runde == 0 then 3 else 7)
@@ -9195,13 +9585,7 @@ local function zmSchritt(): string?
 		Z.zmOffen -= 1
 		local r = Z.runde
 		local w = math.random()
-		local art = if r >= 6 and w < 0.06 then 3 elseif r >= 4 and w < 0.16 then 4 elseif r >= 2 and w < 0.4 then 2 else 1
-		local a = D.ZOMBIE[art]
-		local k = Kampf.neu({ name = a.n, zombie = true, art = art, farbe = Color3.fromRGB(96 + math.random(0, 30), 104 + math.random(0, 20), 70 + math.random(0, 20)) })
-		k.maxHp = math.max(20, Z.zmLeben * a.hp)
-		k.tempo = Z.zmTempo * (if art == 2 then 1.25 elseif art == 3 then 0.75 else 1)
-		k.hieb = Z.zmHieb
-		Kampf.aufstellen(k, Karten.randpunkt())
+		zmDazu(if r >= 6 and w < 0.06 then 3 elseif r >= 4 and w < 0.16 then 4 elseif r >= 2 and w < 0.4 then 2 else 1, Karten.randpunkt())
 	end
 	return nil
 end
@@ -9316,6 +9700,75 @@ local function klSchritt(): string?
 	return nil
 end
 
+-- ---------- Untätige ----------
+-- Wer im Match 2 Minuten lang nichts tut (nicht laufen, umsehen, schießen, drücken), wartet in der Lobby; ein Bot übernimmt seinen Platz.
+-- Sobald er sich dort bewegt, spielt er mit seinem alten Stand weiter. Er wird nie vom Server geworfen.
+local MERKEN = { "wellen", "k", "t", "d", "hs", "bs", "punkte", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm" }
+local function wartendHinstellen(sp: Player)
+	Lobby.bauen()
+	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
+	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut)
+	local u = Z.untaetig[sp]
+	u.figur = nil
+end
+
+local function insWarten(k: any)
+	local sp: Player = k.spieler
+	local felder = {}
+	for _, name in MERKEN do felder[name] = k[name] end
+	Z.untaetig[sp] = { werte = { felder = felder, dauer = os.clock() - k.start, id = k.id, team = k.team, alt = k } }
+	kaempferWeg(k)
+	wartendHinstellen(sp)
+	Meldung:FireClient(sp, "Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit.", false)
+	botsAnpassen()
+	senden(sp)
+end
+
+-- Er ist wieder da: zurück ins Match (oder, wenn gerade keins läuft, einfach nicht mehr untätig)
+local function wiederDa(sp: Player)
+	local u = Z.untaetig[sp]
+	if not u then return end
+	Z.untaetig[sp] = nil
+	if Z.phase == "spiel" and sp.Parent then
+		Lobby.weg(sp)
+		spielerDazu(sp, u.werte)
+		botsAnpassen()
+		if next(Z.untaetig) == nil then Lobby.abbauen() end
+	end
+	senden(sp)
+end
+
+local function untaetigePruefen()
+	if Z.phase == "spiel" then
+		for _, k in menschen() do
+			local still = k.stillSek or 0
+			if still >= STILL_SEK then
+				insWarten(k)
+			elseif still >= STILL_SEK - 20 and not k.stillGewarnt then
+				k.stillGewarnt = true
+				Meldung:FireClient(k.spieler, "Bist du noch da? In 20 Sekunden wartest du in der Lobby.", false)
+			elseif still < 1 then
+				k.stillGewarnt = nil
+			end
+		end
+	end
+	if Z.phase == "spiel" and next(Z.untaetig) == nil and Lobby.da() then Lobby.abbauen() end -- der Letzte, der dort wartete, ist gegangen
+	for sp, u in table.clone(Z.untaetig) do
+		local f = sp.Character
+		local w = f and f.PrimaryPart
+		if f and w then
+			if u.figur ~= f then
+				-- gerade hingestellt: 1,5 s warten, bis die Figur ruhig steht
+				u.figur, u.ab = f, os.clock() + 1.5
+			elseif os.clock() < u.ab or not u.pos then
+				u.pos, u.blick = w.Position, w.CFrame.LookVector
+			elseif (w.Position - u.pos).Magnitude > 1.5 or w.CFrame.LookVector:Dot(u.blick) < 0.9986 then
+				wiederDa(sp)
+			end
+		end
+	end
+end
+
 -- ---------- Match ----------
 local function mischen(l: any)
 	for i = #l, 2, -1 do
@@ -9353,12 +9806,22 @@ local function wahlBauen()
 end
 
 local function matchStart(wahl: any)
-	Lobby.abbauen()
+	if next(Z.untaetig) == nil then
+		Lobby.abbauen()
+	else
+		-- Jemand ist noch untätig: Er bleibt in der Lobby, alle anderen spielen
+		for _, sp in Players:GetPlayers() do
+			if not Z.untaetig[sp] then Lobby.weg(sp) end
+		end
+	end
 	Z.wartet = false
 	Z.modus = wahl.modus
 	Z.karte = wahl.karte
 	Z.sieger, Z.siegerId, Z.siegerTeam, Z.ergebnis = nil, nil, nil, {}
 	Z.runde, Z.zmOffen, Z.zmPause = 0, 0, 0
+	Z.teamRest = { 0, 0 }
+	Z.zmBoss, Z.bossOffen = nil, false
+	bossAngaben()
 	Kampf.alleWeg()
 	Kampf.modus = Z.modus
 	Raketen.abbauen()
@@ -9378,7 +9841,7 @@ local function matchStart(wahl: any)
 	if Z.modus == "rk" then Raketen.aufbauen(3, Z.bis, MODI.rk.sek) end
 	Kampf.laeuft = true
 	for _, sp in Players:GetPlayers() do
-		if Spielstand.von(sp) then spielerDazu(sp) end
+		if Spielstand.von(sp) and not Z.untaetig[sp] then spielerDazu(sp) end
 	end
 	botsAnpassen()
 	if Z.modus == "kl" then
@@ -9393,13 +9856,22 @@ end
 local function abrechnen(k: any, sieg: boolean): any
 	return Spielstand.abrechnen(k.spieler, {
 		modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
-		r = if Z.modus == "zm" then math.max(0, Z.runde - 1) elseif Z.modus == "kl" then k.punkte else 0,
+		r = if Z.modus == "zm" then k.wellen or 0 elseif Z.modus == "kl" then k.punkte else 0,
 		rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
 	})
 end
 -- Wer mitten im Match geht (oder der Server schließt), bekommt das Erspielte noch – ohne Sieg, genau einmal
 Spielstand.vorGehen = function(sp: Player)
 	local k = Kampf.von(sp)
+	local u = Z.untaetig[sp]
+	if not k and Z.phase == "spiel" and u and u.werte then
+		-- wartet gerade untätig in der Lobby: Was er vorher geleistet hat, zählt trotzdem
+		local q = table.clone(u.werte.felder)
+		q.spieler, q.wartet, q.start = sp, true, os.clock() - u.werte.dauer
+		u.werte = nil
+		abrechnen(q, false)
+		return
+	end
 	if not k or Z.phase ~= "spiel" or k.abgerechnet then return end
 	k.abgerechnet = true
 	abrechnen(k, false)
@@ -9408,6 +9880,8 @@ end
 local function matchEnde()
 	Kampf.laeuft = false
 	Kampf.minenWeg()
+	Z.zmBoss, Z.bossOffen = nil, false
+	bossAngaben()
 	if Z.modus == "rk" then
 		if not Raketen.vorbei then Raketen.zeitUm() end
 		Raketen.an = false
@@ -9426,11 +9900,23 @@ local function matchEnde()
 	elseif not Z.sieger then
 		Z.sieger, Z.siegerId = t[1] and t[1].name or "Niemand", t[1] and t[1].id
 	end
-	for _, k in menschen() do
+	-- Wer untätig in der Lobby wartet, bekommt, was er bis dahin geleistet hat – einen Sieg aber nicht
+	local wertung: { any } = menschen()
+	for sp, u in Z.untaetig do
+		if u.werte then
+			local q = table.clone(u.werte.felder)
+			q.spieler, q.wartet, q.start = sp, true, os.clock() - u.werte.dauer
+			table.insert(wertung, q)
+			u.werte = nil
+		end
+	end
+	for _, k in wertung do
+		if k.abgerechnet then continue end -- schon beim Gehen gutgeschrieben
+		k.abgerechnet = true
 		local sp = k.spieler
 		local p = Spielstand.von(sp)
 		if p then
-			local sieg = if teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
+			local sieg = if k.wartet then false elseif teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
 			local abrOk, erg = pcall(abrechnen, k, sieg)
 			if not abrOk then
 				warn("[Blechduell] Abrechnung fehlgeschlagen:", erg)
@@ -9464,6 +9950,7 @@ Kampf.beiTod = function(opfer: any, _taeter: any)
 	if _taeter and _taeter.spieler and _taeter ~= opfer then Spielstand.ereignis(_taeter.spieler, "abschuss") end
 	if opfer.zombie then
 		Kampf.entfernen(opfer)
+		if opfer == Z.zmBoss then bossBesiegt() end
 		return
 	end
 	if Z.modus == "rk" then Raketen.tod(opfer, _taeter) end
@@ -9503,6 +9990,10 @@ end
 Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any, b: any)
 	if type(was) ~= "string" then return end
 	if not aktionErlaubt(sp) then return end
+	if was ~= "stand" then -- „stand“ schickt das Spiel von selbst
+		Kampf.aktiv(sp)
+		if Z.untaetig[sp] then task.defer(wiederDa, sp) end
+	end
 	if was == "stimme" then
 		if Z.phase == "pause" and type(a) == "number" and Z.wahl[a] and Z.stimmen[sp] ~= a then
 			Z.stimmen[sp] = a
@@ -9554,8 +10045,9 @@ Players.PlayerRemoving:Connect(function(sp: any)
 	local gutOk, gutFehler = pcall(Spielstand.vorGehen :: any, sp)
 	if not gutOk then warn("[Blechduell] Gutschrift beim Gehen fehlgeschlagen:", gutFehler) end
 	Lobby.weg(sp)
+	Z.untaetig[sp] = nil
 	local k = Kampf.von(sp)
-	if k then Kampf.entfernen(k) end
+	if k then kaempferWeg(k) end
 	Z.stimmen[sp] = nil
 	Z.ergebnis[sp] = nil
 	task.defer(botsAnpassen)
@@ -9592,10 +10084,12 @@ if MIT_WARTEN then Z.bis = os.clock() + 1e6 end
 lobbyStart()
 task.spawn(function()
 	local letzte = 0
+	local tagLetzt = R.tagNr(os.time())
 	while true do
 		task.wait(0.25)
 		local jetzt = os.clock()
 		local ok, f = pcall(function()
+			untaetigePruefen()
 			if Z.phase == "pause" then
 				if Lobby.pruefen(Z.stimmen, #Z.wahl) then senden() end
 				if Z.wartet and next(Z.stimmen) ~= nil then
@@ -9607,6 +10101,7 @@ task.spawn(function()
 					-- haben alle Menschen abgestimmt, geht es früher los
 					local alle, n = true, 0
 					for _, sp in Players:GetPlayers() do
+						if Z.untaetig[sp] then continue end -- wer nicht da ist, hält die anderen nicht auf
 						n += 1
 						if Z.stimmen[sp] == nil then alle = false end
 					end
@@ -9680,6 +10175,12 @@ task.spawn(function()
 			letzte = jetzt
 			if Z.phase == "pause" then lobbyAnzeigen() end
 			senden()
+			-- Mitternacht (Weltzeit): Tagesgeschenk, Aufgaben und Angebote gelten neu – allen gleich schicken
+			local tag = R.tagNr(os.time())
+			if tag ~= tagLetzt then
+				tagLetzt = tag
+				for _, sp in Players:GetPlayers() do Spielstand.senden(sp) end
+			end
 		end
 	end
 end)
@@ -9792,11 +10293,17 @@ local function zahlen(k: any, n: number): boolean
 	return true
 end
 
+local function jemandVon(s: any, lieber: any): any
+	if lieber and table.find(Kampf.liste, lieber) then return lieber end
+	return leute(s)[1]
+end
+
+-- Schrottpressen zahlen ihrem Erbauer; ist er weg, dem Ersten im Team
 local function pressen(k: any): number
 	local n = 0
 	for _, s in RK.seiten do
 		for _, q in s.slots do
-			if q.b and q.b.art == 4 and q.b.eigner == k then n += RD.PRESSE[stufe(s, 4)] end
+			if q.b and q.b.art == 4 and jemandVon(s, q.b.eigner) == k then n += RD.PRESSE[stufe(s, 4)] end
 		end
 	end
 	return n
@@ -9958,12 +10465,16 @@ local function knall(pos: Vector3, radius: number, schaden: number, von: any)
 	end
 end
 
--- ---------- Raketen ----------
-local function jemandVon(s: any, lieber: any): any
-	if lieber and table.find(Kampf.liste, lieber) then return lieber end
-	return leute(s)[1]
+-- Wer untätig war und wiederkommt, ist ein neuer Kämpfer: Seine Bauten gehören ihm weiter
+function RK.uebergeben(alt: any, neu: any)
+	for _, s in RK.seiten do
+		for _, q in s.slots do
+			if q.b and q.b.eigner == alt then q.b.eigner = neu end
+		end
+	end
 end
 
+-- ---------- Raketen ----------
 local function raketeOrt(r: any): (Vector3, number)
 	return R.rkOrt(r.p0, r.p1, r.T, r.t, RD.RAKETEN[r.art].lo)
 end
@@ -10410,6 +10921,19 @@ local function imFeuer(p: Vector3, my: any, rand: number): boolean
 end
 RK.imFeuer = imFeuer
 
+-- Führt der gerade Weg von a nach b durch ein Brandfeld des Gegners, das höchstens 12 Studs entfernt beginnt? (Weiter weg lohnt das Warten nicht.)
+local function feuerImWeg(a: Vector3, b: Vector3, my: any): boolean
+	local v = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	local l2 = math.max(v.X * v.X + v.Z * v.Z, 1e-6)
+	for _, z in RK.feuer do
+		if z.von ~= my.i and flach(a, z.pos) < z.r + 12 then
+			local t = math.clamp(((z.pos.X - a.X) * v.X + (z.pos.Z - a.Z) * v.Z) / l2, 0, 1)
+			if flach(a + v * t, z.pos) < z.r + 2.5 then return true end
+		end
+	end
+	return false
+end
+
 -- Wohin läuft ein Bot, wenn er gerade keinen Gegner sieht? Antwort: { ziel = Bauwerk/Kern zum Beschießen, abstand } oder { wp = Wegpunkt }
 local function botPlan(k: any): any
 	local my = seiteVon(k)
@@ -10462,6 +10986,8 @@ local function botPlan(k: any): any
 	-- Ziel erst einmal von ihm wegführt (um eine Mauer herum): Der Bot lief dann an der Grenze hin und her.
 	if gefahr and (b.rolle == "def" or dHeim < 1500 * E or jetzt < (b.gefahrBis or 0)) then
 		if dHeim < 1500 * E then b.gefahrBis = jetzt + 3 end
+		-- Steht der Eindringling im Feuer oder dahinter, wartet er davor, bis es aus ist (10 s). Sonst lief er hinein, floh, lief wieder hinein.
+		if feuerImWeg(hier, gefahr.wurzel.Position, my) then return { wp = Vector3.new(hier.X, 0, hier.Z) } end
 		return { wp = gefahr.wurzel.Position }
 	end
 	-- Schrott in der Nähe einsammeln: Der einmal gewählte Haufen bleibt das Ziel, bis er weg ist oder deutlich zu weit (1,6-fache Grenze)
@@ -11182,7 +11708,7 @@ function S.laden(sp: Player)
 				warn("[Blechduell] Laden fehlgeschlagen (Versuch " .. fehler .. "):", erg)
 				-- In Studio ohne freigegebenen API-Zugriff hilft Wiederholen nicht: nicht 5 Sekunden Ladezeit verschwenden
 				local meldung = string.lower(tostring(erg))
-				if string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true) then
+				if game:GetService("RunService"):IsStudio() and (string.find(meldung, "studio", 1, true) or string.find(meldung, "api services", 1, true)) then
 					wiederholen = false
 					break
 				end
@@ -14223,6 +14749,358 @@ return A
         </Item>
         <Item class="ModuleScript" referent="40">
           <Properties>
+            <string name="Name">Aufsatz</string>
+            <string name="Source"><![CDATA[--!strict
+-- Klassik: Man sieht den anderen Robotern an, welche Fähigkeiten sie haben – Raketendüsen an den Stiefeln, Stacheln, Flügel, Bombe auf dem Rücken.
+-- Der Server schreibt sie als Merkmal „Ups“ an die Figur („boots2,thorns1“); gebaut wird nur auf dem eigenen Rechner. Alles ist Zierde: Kugeln gehen
+-- hindurch (CanQuery aus), die Trefferzonen bleiben, wie sie sind. Eigene Figur: nichts (man sieht sie nicht).
+local Players = game:GetService("Players")
+local Leistung = require(script.Parent.Leistung)
+
+local A = {}
+local C = Color3.fromRGB
+local ROT, GRUEN, GELB, CYAN, GOLD, ORANGE = C(232, 70, 58), C(84, 220, 104), C(255, 200, 60), C(60, 232, 255), C(226, 168, 58), C(255, 134, 34)
+local STAHL, HELL, DUNKEL, SCHWARZ, WEISS, EIS = C(150, 162, 186), C(206, 216, 232), C(62, 71, 94), C(28, 31, 42), C(244, 247, 255), C(150, 226, 255)
+local NEON, METALL, GLATT = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.SmoothPlastic
+
+-- Baut an ein Roboterteil an: q Quader, k Kugel, z Walze (Achse x), w Keil. Maße und Lage in Studs bei Größe 1, vom Mittelpunkt des Teils aus;
+-- vorn ist −z, hinten +z. dreh in Grad.
+type Dreh = { number }?
+type Werkzeug = (an: string, form: string, groesse: Vector3, ort: Vector3, farbe: Color3, mat: Enum.Material?, dreh: Dreh, durch: number?) -> ()
+local V = Vector3.new
+local HOCH, VORN = { 0, 0, 90 }, { 0, 90, 0 } -- Walze stehend bzw. nach vorn zeigend
+
+type Art = { platz: string, f: (Werkzeug) -> () }
+-- Reihenfolge = Wichtigkeit; je Platz am Körper nur eins
+local LISTE: { { id: string, a: Art } } = {}
+local function neu(id: string, platz: string, f: (Werkzeug) -> ()) table.insert(LISTE, { id = id, a = { platz = platz, f = f } }) end
+
+neu("shield", "huelle", function(b) -- Kugel um die Figur, solange das Schild geladen ist
+	b("Bauch", "k", V(5.6, 5.6, 5.6), V(0, 0, 0), CYAN, Enum.Material.ForceField, nil, 0.35)
+end)
+neu("boots", "fuss", function(b)
+	for _, st in { "StiefelL", "StiefelR" } do
+		b(st, "z", V(0.8, 0.42, 0.42), V(0, 0.22, 0.62), HELL, METALL, HOCH)
+		b(st, "k", V(0.42, 0.42, 0.42), V(0, 0.64, 0.62), ROT, METALL)
+		b(st, "k", V(0.44, 0.44, 0.44), V(0, -0.26, 0.64), ORANGE, NEON)
+		b(st, "k", V(0.28, 0.28, 0.28), V(0, -0.5, 0.68), GELB, NEON)
+	end
+end)
+neu("phoenix", "ruecken", function(b)
+	for _, s in { -1, 1 } do
+		for i, f in { ROT, ORANGE, GELB } do b("Bauch", "q", V(0.42, 2.3 - 0.35 * i, 0.12), V((0.7 + 0.5 * i) * s, 0.75 + 0.2 * i, 1.35), f, NEON, { 0, 0, -(28 + 13 * i) * s }) end
+	end
+end)
+neu("thorns", "schulter", function(b)
+	for _, s in { -1, 1 } do
+		local an = if s < 0 then "SchulterL" else "SchulterR"
+		for i = -1, 1 do
+			b(an, "q", V(0.34, 0.34, 0.34), V(0.36 * s, 0.5, 0.36 * i), STAHL, METALL, { 0, 45, -34 * s })
+			b(an, "q", V(0.18, 0.6, 0.18), V(0.56 * s, 0.8, 0.42 * i), HELL, METALL, { 22 * i, 0, -34 * s })
+		end
+	end
+end)
+neu("dbomb", "ruecken", function(b)
+	b("Bauch", "k", V(1.5, 1.5, 1.5), V(0, 0.4, 1.75), SCHWARZ, GLATT)
+	b("Bauch", "z", V(0.3, 0.55, 0.55), V(0, 1.2, 1.75), DUNKEL, METALL, HOCH)
+	b("Bauch", "q", V(0.1, 0.45, 0.1), V(0.1, 1.5, 1.75), C(150, 98, 58), GLATT, { 0, 0, -24 })
+	b("Bauch", "k", V(0.32, 0.32, 0.32), V(0.2, 1.76, 1.75), ORANGE, NEON)
+end)
+neu("knock", "hand", function(b)
+	for _, h in { "HandL" } do
+		b(h, "k", V(1.15, 1.15, 1.15), V(0, 0, -0.12), ROT, GLATT)
+		b(h, "z", V(0.22, 0.95, 0.95), V(0, 0, 0.42), WEISS, GLATT, VORN)
+	end
+end)
+neu("leech", "ruecken", function(b)
+	for _, s in { -1, 1 } do
+		b("Bauch", "q", V(1.8, 0.16, 0.12), V(1.35 * s, 1.35, 1.35), SCHWARZ, GLATT, { 0, 0, 26 * s })
+		for i = 0, 2 do b("Bauch", "q", V(0.55, 1.3 - 0.3 * i, 0.07), V((0.85 + 0.55 * i) * s, 0.65 + 0.32 * i, 1.35), C(120, 24, 48), GLATT, { 0, 0, 8 * s }) end
+	end
+end)
+neu("mines", "ruecken", function(b)
+	b("Bauch", "z", V(0.36, 1.7, 1.7), V(0, 0.35, 1.75), DUNKEL, METALL, VORN)
+	b("Bauch", "z", V(0.42, 1.1, 1.1), V(0, 0.35, 1.8), STAHL, METALL, VORN)
+	b("Bauch", "k", V(0.46, 0.46, 0.46), V(0, 0.35, 2.02), ROT, NEON)
+	for i = 0, 3 do b("Bauch", "q", V(0.3, 0.3, 0.38), V(math.cos(i * math.pi / 2 + 0.78) * 0.72, 0.35 + math.sin(i * math.pi / 2 + 0.78) * 0.72, 1.76), GELB, GLATT, { 0, 0, 45 }) end
+end)
+neu("medkit", "ruecken", function(b)
+	b("Bauch", "q", V(1.5, 1.2, 0.5), V(0, 0.4, 1.8), WEISS, GLATT)
+	b("Bauch", "q", V(0.8, 0.26, 0.1), V(0, 0.4, 2.08), GRUEN, NEON)
+	b("Bauch", "q", V(0.26, 0.8, 0.1), V(0, 0.4, 2.08), GRUEN, NEON)
+end)
+neu("poison", "ruecken", function(b)
+	for _, s in { -1, 1 } do
+		b("Bauch", "z", V(1.3, 0.6, 0.6), V(0.42 * s, 0.5, 1.75), C(110, 235, 60), NEON, HOCH)
+		b("Bauch", "z", V(0.18, 0.68, 0.68), V(0.42 * s, 1.18, 1.75), STAHL, METALL, HOCH)
+		b("Bauch", "z", V(0.18, 0.68, 0.68), V(0.42 * s, -0.18, 1.75), STAHL, METALL, HOCH)
+	end
+end)
+neu("chain", "kopf", function(b)
+	b("Kuppel", "q", V(0.14, 0.6, 0.14), V(-0.42, 0.9, 0), GELB, NEON, { 0, 0, -24 })
+	b("Kuppel", "q", V(0.44, 0.14, 0.14), V(-0.42, 1.12, 0), GELB, NEON)
+	b("Kuppel", "q", V(0.14, 0.6, 0.14), V(-0.36, 1.36, 0), GELB, NEON, { 0, 0, -24 })
+end)
+neu("slow", "schulter", function(b)
+	for _, s in { -1, 1 } do
+		local an = if s < 0 then "SchulterL" else "SchulterR"
+		b(an, "q", V(0.26, 1, 0.26), V(0.3 * s, 0.75, 0), EIS, GLATT, { 0, 45, -20 * s }, 0.15)
+		b(an, "q", V(0.2, 0.7, 0.2), V(0.55 * s, 0.6, 0.26), WEISS, GLATT, { 24, 45, -40 * s }, 0.1)
+		b(an, "q", V(0.2, 0.6, 0.2), V(0.1 * s, 0.66, -0.26), CYAN, NEON, { -20, 45, 0 })
+	end
+end)
+neu("tank", "schulter", function(b)
+	for _, s in { -1, 1 } do
+		local an = if s < 0 then "SchulterL" else "SchulterR"
+		b(an, "q", V(0.24, 1.5, 1.5), V(0.5 * s, 0.05, 0), HELL, METALL, { 0, 0, 12 * s })
+		b(an, "q", V(0.08, 1.1, 0.24), V(0.65 * s, 0.05, 0), GOLD, METALL, { 0, 0, 12 * s })
+	end
+end)
+neu("hp", "brust", function(b)
+	b("Bauch", "q", V(1.7, 0.8, 0.22), V(0, -0.35, -1.36), STAHL, METALL, { 12, 0, 0 })
+	b("Bauch", "q", V(0.5, 0.16, 0.08), V(0, -0.35, -1.5), GRUEN, NEON, { 12, 0, 0 })
+	b("Bauch", "q", V(0.16, 0.5, 0.08), V(0, -0.35, -1.5), GRUEN, NEON, { 12, 0, 0 })
+end)
+neu("lastst", "stirn", function(b)
+	b("Kuppel", "z", V(0.2, 1.52, 1.52), V(0, 0.42, 0), ROT, GLATT, HOCH)
+	b("Kuppel", "q", V(0.16, 0.8, 0.05), V(0.14, 0.1, 0.86), ROT, GLATT, { 16, 0, 14 })
+	b("Kuppel", "q", V(0.16, 0.65, 0.05), V(-0.12, 0.14, 0.84), ROT, GLATT, { 20, 0, -12 })
+end)
+neu("crit", "stirn", function(b)
+	b("Kuppel", "z", V(0.12, 0.52, 0.52), V(0.27, 0.05, -0.82), SCHWARZ, METALL, VORN)
+	b("Kuppel", "z", V(0.14, 0.3, 0.3), V(0.27, 0.05, -0.84), ROT, NEON, VORN)
+end)
+neu("dodge", "kopf", function(b)
+	b("Kuppel", "q", V(0.1, 0.62, 0.62), V(-0.8, 0.3, 0), C(28, 120, 76), GLATT)
+	b("Kuppel", "q", V(0.12, 0.26, 0.26), V(-0.84, 0.3, 0), CYAN, NEON)
+end)
+neu("spd", "fuss", function(b)
+	for _, st in { "StiefelL", "StiefelR" } do
+		for _, s in { -1, 1 } do b(st, "w", V(0.1, 0.5, 0.7), V(0.42 * s, 0.3, 0.3), CYAN, NEON) end
+	end
+end)
+neu("jump", "fuss", function(b)
+	for _, st in { "StiefelL", "StiefelR" } do
+		for i = 0, 2 do b(st, "z", V(0.08, 0.84, 0.84), V(0, 0.28 + 0.2 * i, 0.1), if i == 1 then GELB else GOLD, METALL, { 0, 0, 90 + (if i % 2 == 0 then 9 else -9) }) end
+	end
+end)
+neu("mag", "gurt", function(b)
+	for i = -2, 2 do b("Bauch", "z", V(0.42, 0.2, 0.2), V(0.42 * i, 0.32 * i + 0.1, -1.36 + 0.09 * math.abs(i)), GOLD, METALL, { 0, 0, -50 }) end
+end)
+neu("gren", "gurt", function(b)
+	for _, s in { -1, 1 } do
+		b("Bauch", "k", V(0.52, 0.52, 0.52), V(1.18 * s, -0.55, 0.45), C(72, 128, 62), GLATT)
+		b("Bauch", "z", V(0.16, 0.24, 0.24), V(1.18 * s, -0.24, 0.45), HELL, METALL, HOCH)
+	end
+end)
+neu("glass", "brust", function(b)
+	for _, x in { { 0.35, 0.55, 35 }, { 0.6, 0.2, -30 }, { 0.42, -0.1, 40 } } do b("Bauch", "q", V(0.07, 0.5, 0.06), V(x[1], x[2], -1.3 + 0.12 * x[1]), WEISS, NEON, { 0, 0, x[3] }) end
+end)
+neu("regen", "antenne", function(b)
+	b("Kuppel", "q", V(0.5, 0.16, 0.12), V(0.35, 1.62, 0), GRUEN, NEON)
+	b("Kuppel", "q", V(0.16, 0.5, 0.12), V(0.35, 1.62, 0), GRUEN, NEON)
+end)
+A.LISTE = LISTE
+
+local FORM: { [string]: Enum.PartType } = { q = Enum.PartType.Block, k = Enum.PartType.Ball, z = Enum.PartType.Cylinder }
+-- Hängt die Aufsätze an die Figur; gibt zurück, wie viele Fähigkeiten man jetzt sieht (für die Prüfungen)
+function A.anbauen(figur: Model, ups: string): number
+	local alt = figur:FindFirstChild("Aufsatz")
+	if alt then alt:Destroy() end
+	local hoechstens = if Leistung.stufe >= 3 then 6 elseif Leistung.stufe == 2 then 3 else 0
+	if hoechstens == 0 or ups == "" then return 0 end
+	local hat: { [string]: boolean } = {}
+	for id in string.gmatch(ups, "(%a+)%d") do hat[id] = true end
+	local ordner = Instance.new("Folder")
+	ordner.Name = "Aufsatz"
+	local mass = figur:GetAttribute("Mass")
+	local s: number = if type(mass) == "number" then mass else 1
+	local belegt: { [string]: boolean } = {}
+	local n = 0
+	for _, e in LISTE do
+		if n >= hoechstens then break end
+		if not hat[e.id] or belegt[e.a.platz] then continue end
+		belegt[e.a.platz] = true
+		n += 1
+		e.a.f(function(anName: string, form: string, groesse: Vector3, ort: Vector3, farbe: Color3, mat: Enum.Material?, dreh: Dreh, durch: number?)
+			local an = figur:FindFirstChild(anName)
+			if not an or not an:IsA("BasePart") then return end
+			local p: any = Instance.new(if form == "w" then "WedgePart" else "Part")
+			if FORM[form] then p.Shape = FORM[form] end
+			p.Name = "Aufsatz_" .. e.id
+			p.Size, p.Color, p.Material, p.Transparency = groesse * s, farbe, mat or GLATT, durch or 0
+			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
+			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			local d = dreh or { 0, 0, 0 }
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1 = an, p
+			w.C0 = CFrame.new(ort * s) * CFrame.Angles(math.rad(d[1]), math.rad(d[2]), math.rad(d[3]))
+			w.Parent = p
+			p.CFrame = an.CFrame * w.C0
+			p.Parent = ordner
+		end)
+	end
+	ordner.Parent = figur
+	-- Energieschild: nur zu sehen, solange es geladen ist
+	local huelle = ordner:FindFirstChild("Aufsatz_shield")
+	if huelle and huelle:IsA("BasePart") then
+		local function zeigen() huelle.Transparency = if figur:GetAttribute("Schild") == true then 0.35 else 1 end
+		zeigen()
+		figur:GetAttributeChangedSignal("Schild"):Connect(zeigen)
+	end
+	return n
+end
+
+local function gekommen(figur: Instance)
+	if not figur:IsA("Model") then return end
+	task.spawn(function()
+		-- die Teile einer Figur können einen Augenblick nach ihr ankommen
+		for _ = 1, 8 do
+			task.wait(0.25)
+			if not figur.Parent then return end
+			if figur:FindFirstChild("Bauch") and figur:FindFirstChild("StiefelR") and figur:FindFirstChild("Kuppel") then break end
+		end
+		local ups = figur:GetAttribute("Ups")
+		local ich = Players.LocalPlayer
+		if type(ups) == "string" and not (ich and ich.Character == figur) then A.anbauen(figur, ups) end
+	end)
+end
+function A.start()
+	for _, kind in workspace:GetChildren() do gekommen(kind) end
+	workspace.ChildAdded:Connect(gekommen)
+end
+
+return A
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="41">
+          <Properties>
+            <string name="Name">Boss</string>
+            <string name="Source"><![CDATA[--!strict
+-- Boss der Zombies: Lebensbalken oben und Warnkreis am Boden. Leben und Name liest er am Workspace ab (BossName, BossLeben, BossMax),
+-- den Warnkreis meldet der Server als Effekt „warnkreis“. Setzt jemand B.balkenAn auf false, zeichnet die Anzeige den Balken selbst.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local Netz = require(RS.Shared.Netz)
+local Text = require(script.Parent.Text)
+
+local B = {}
+B.balkenAn = true
+local ROT = Color3.fromRGB(255, 72, 56)
+
+local gui: ScreenGui? = nil
+local fuell: Frame
+local spur: Frame
+local nameL: TextLabel
+local zahlL: TextLabel
+local anteilSpur = 1
+local letzter = -1
+
+local function neu(klasse: string, e: { [string]: any }, eltern: Instance?): any
+	local i: any = Instance.new(klasse)
+	for k, v in e do i[k] = v end
+	if eltern then i.Parent = eltern end
+	return i
+end
+
+local function aufbauen(): ScreenGui
+	local g: ScreenGui = neu("ScreenGui", { Name = "Boss", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 4, Enabled = false })
+	-- unter der Anzeige oben (die reicht bis 64 Pixel) und schmal genug fürs Handy
+	local k: Frame = neu("Frame", { Name = "Karte", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 68), Size = UDim2.new(0.46, 0, 0, 36) }, g)
+	neu("UISizeConstraint", { MaxSize = Vector2.new(520, 36), MinSize = Vector2.new(240, 36) }, k)
+	nameL = neu("TextLabel", { Name = "Wer", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "", TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = ROT, TextStrokeTransparency = 0.4 }, k)
+	local rahmen: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(18, 23, 34), BackgroundTransparency = 0.2, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 19), Size = UDim2.new(1, 0, 0, 16) }, k)
+	neu("UICorner", { CornerRadius = UDim.new(0, 6) }, rahmen)
+	neu("UIStroke", { Color = ROT, Thickness = 1.4, Transparency = 0.3 }, rahmen)
+	spur = neu("Frame", { Name = "Spur", BackgroundColor3 = Color3.fromRGB(255, 214, 140), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, rahmen)
+	neu("UICorner", { CornerRadius = UDim.new(0, 6) }, spur)
+	fuell = neu("Frame", { Name = "Leben", BackgroundColor3 = ROT, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2 }, rahmen)
+	neu("UICorner", { CornerRadius = UDim.new(0, 6) }, fuell)
+	zahlL = neu("TextLabel", { Name = "Zahl", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.5, ZIndex = 3 }, rahmen)
+	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	Text.beobachten(g)
+	return g
+end
+
+-- Warnkreise: zwei aus dem Vorrat (Scheibe am Boden, darin eine zweite, die bis zum Einschlag wächst)
+type Kreis = { rand: Part, kern: Part, von: number, bis: number, pos: Vector3, r: number }
+local kreise: { Kreis } = {}
+local kreisNr = 0
+local WEG = CFrame.new(0, -500, 0)
+local LIEGEND = CFrame.Angles(0, 0, math.pi / 2)
+local function scheibe(name: string, durchsicht: number): Part
+	return neu("Part", { Name = name, Shape = Enum.PartType.Cylinder, Material = Enum.Material.Neon, Color = ROT, Transparency = durchsicht, Anchored = true, CanCollide = false,
+		CanQuery = false, CanTouch = false, CastShadow = false, Size = Vector3.new(0.1, 1, 1), CFrame = WEG }, workspace:FindFirstChild("Effekte") or workspace)
+end
+
+function B.warnen(pos: Vector3, r: number, sek: number)
+	kreisNr = kreisNr % 2 + 1
+	local k = kreise[kreisNr]
+	if not k or not k.rand.Parent or not k.kern.Parent then
+		k = { rand = scheibe("Warnkreis", 0.75), kern = scheibe("Warnkern", 0.5), von = 0, bis = 0, pos = pos, r = r }
+		kreise[kreisNr] = k
+	end
+	k.von, k.bis, k.pos, k.r = os.clock(), os.clock() + sek, pos, r
+	k.rand.Size = Vector3.new(0.1, r * 2, r * 2)
+	k.rand.CFrame = CFrame.new(pos + Vector3.new(0, 0.12, 0)) * LIEGEND
+end
+
+local function bild(dt: number)
+	local jetzt = os.clock()
+	for _, k in kreise do
+		if k.bis > 0 then
+			if jetzt >= k.bis then
+				k.bis = 0
+				k.rand.CFrame, k.kern.CFrame = WEG, WEG
+			else
+				local t = math.clamp((jetzt - k.von) / (k.bis - k.von), 0.02, 1)
+				k.kern.Size = Vector3.new(0.12, k.r * 2 * t, k.r * 2 * t)
+				k.kern.CFrame = CFrame.new(k.pos + Vector3.new(0, 0.18, 0)) * LIEGEND
+			end
+		end
+	end
+	local name, leben, max = workspace:GetAttribute("BossName"), workspace:GetAttribute("BossLeben"), workspace:GetAttribute("BossMax")
+	if type(name) ~= "string" or type(leben) ~= "number" or type(max) ~= "number" or not B.balkenAn then
+		if gui and gui.Enabled then gui.Enabled = false end
+		letzter = -1
+		return
+	end
+	if not gui then gui = aufbauen() end
+	if gui and not gui.Enabled then
+		gui.Enabled = true
+		anteilSpur = 1
+		nameL.Text = name
+	end
+	local anteil = math.clamp(leben / math.max(1, max), 0, 1)
+	if leben ~= letzter then
+		letzter = leben
+		fuell.Size = UDim2.fromScale(anteil, 1)
+		zahlL.Text = math.ceil(leben) .. " / " .. math.ceil(max)
+	end
+	if anteilSpur > anteil then
+		-- helle Spur: zeigt kurz, wie viel der letzte Treffer gekostet hat
+		anteilSpur = math.max(anteil, anteilSpur - dt * 0.35)
+		spur.Size = UDim2.fromScale(anteilSpur, 1)
+	elseif anteilSpur < anteil then
+		anteilSpur = anteil
+	end
+end
+
+function B.start()
+	Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
+		if art == "warnkreis" and typeof(e.pos) == "Vector3" then B.warnen(e.pos, tonumber(e.r) or 15, math.clamp(tonumber(e.sek) or 1.4, 0.2, 5)) end
+	end)
+	RunService:BindToRenderStep("BlechduellBoss", Enum.RenderPriority.Last.Value, bild)
+end
+
+return B
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="42">
+          <Properties>
             <string name="Name">Buehne</string>
             <string name="Source"><![CDATA[--!strict
 -- 3D-Bilder im Menü: die drehbare Bühne (eigener Roboter, Waffe) und kleine Bilder für Kacheln (Waffen, Skins, Hüte, Kisten).
@@ -14355,6 +15233,7 @@ local function umkreisen(kam: Camera, b: Blick, dreh: number)
 end
 -- art: "w" Waffe, "s" Skin, "h" Hut, "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe})
 local KISTEN = { "b", "g", "m", "t" }
+function B.kistenNr(art: string): number return table.find(KISTEN, art) or 1 end
 local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 	if art == "w" then
 		local m = Bau.waffe(i, W.GELB, false)
@@ -14496,7 +15375,8 @@ local function imBlick(b: Bild, rand: number): boolean
 	local k = b.kasten
 	if not f or not k.AbsolutePosition or not f.AbsolutePosition or not f.AbsoluteSize then return true end
 	local y, h = k.AbsolutePosition.Y - f.AbsolutePosition.Y, k.AbsoluteSize.Y
-	return y + h > -rand and y < f.AbsoluteSize.Y + rand
+	local x, b0 = k.AbsolutePosition.X - f.AbsolutePosition.X, k.AbsoluteSize.X
+	return y + h > -rand and y < f.AbsoluteSize.Y + rand and x + b0 > -rand and x < f.AbsoluteSize.X + rand
 end
 local function anzeigen(b: Bild): boolean
 	local alt = vorrat[b.key]
@@ -14553,8 +15433,12 @@ function B.bild(kasten: any, art: string, i: number, fenster: any?)
 end
 -- Vor dem Neuzeichnen einer Seite: Bilder retten, statt sie mit den Kacheln zu zerstören
 function B.retten()
-	for _, b in bilder do weglegen(b) end
-	table.clear(bilder)
+	for n = #bilder, 1, -1 do
+		if bilder[n].fenster ~= nil then -- Bilder im Kisten-Film und in der Belohnung bleiben stehen
+			weglegen(bilder[n])
+			table.remove(bilder, n)
+		end
+	end
 end
 -- Menü zu: alles weg
 function B.abraeumen()
@@ -14568,7 +15452,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Effekte</string>
             <string name="Source"><![CDATA[--!strict
@@ -15238,7 +16122,7 @@ return E
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Einstieg</string>
             <string name="Source"><![CDATA[--!strict
@@ -15477,7 +16361,7 @@ return E
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -15485,6 +16369,7 @@ return E
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local GuiService = game:GetService("GuiService")
 local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local Bau = require(RS.Shared.Bau)
@@ -15503,6 +16388,7 @@ local Seiten = require(script.Parent.Seiten)
 local Lohn = require(script.Parent.Lohn)
 local Kiste = require(script.Parent.Kiste)
 local Rang = require(script.Parent.Rang)
+local PerkBild = require(script.Parent.PerkBild)
 local FD: any = F.D
 
 local G = {}
@@ -15739,7 +16625,7 @@ function G.keineWaffe()
 end
 
 local function hex(c: Color3?): string
-	return "#" .. (c or WEISS):ToHex()
+	return "#" .. Hud.lesbar(c):ToHex()
 end
 
 function G.abschuss(e: any, ich: number?)
@@ -15855,6 +16741,40 @@ end
 local eigene: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = "", TextSize = 13, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.5, TextWrapped = true,
 	TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -86), Size = UDim2.new(0.34, 0, 0, 80) }, hud)
 G.eigeneText = eigene
+-- darunter dieselben Fähigkeiten als kleine Bilder (Zahl = Stufe); neu gebaut nur, wenn eine dazukommt
+local eigeneReihe: Frame = neu("Frame", { Name = "EigeneBilder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 30) }, eigene)
+neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, eigeneReihe)
+local eigenePolster: UIPadding = neu("UIPadding", {}, eigene)
+local eigeneSchluessel = ""
+function G.eigeneBilder(ups: any)
+	local liste, schluessel = {}, ""
+	if ups and Leistung.stufe > 1 then
+		for _, u in P.LISTE do
+			local n = ups[u.id]
+			if n and #liste < 8 then
+				table.insert(liste, { u = u, n = n })
+				schluessel ..= u.id .. n .. ","
+			end
+		end
+	end
+	if schluessel == eigeneSchluessel then return end
+	eigeneSchluessel = schluessel
+	for _, k in eigeneReihe:GetChildren() do
+		if k:IsA("Frame") then k:Destroy() end
+	end
+	-- der Text rückt über die Bilder
+	eigenePolster.PaddingBottom = UDim.new(0, if #liste > 0 then 33 else 0)
+	eigeneReihe.Position = UDim2.new(0, 0, 1, if #liste > 0 then 33 else 0)
+	for i, e in liste do
+		local k: Frame = neu("Frame", { Name = "Eigen_" .. e.u.id, BackgroundColor3 = BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromOffset(30, 30), LayoutOrder = i, ZIndex = 3 }, eigeneReihe)
+		rund(k, 7)
+		neu("UIStroke", { Color = Bau.farbe(P.SELTEN[e.u.r].farbe), Thickness = 1.4, Transparency = 0.2 }, k)
+		PerkBild.bild(k, e.u.id)
+		if e.n > 1 then
+			neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, 0), Size = UDim2.fromOffset(12, 13), Text = tostring(e.n), TextSize = 12, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.2, ZIndex = 5 }, k)
+		end
+	end
+end
 -- Raketenkrieg: eigener Schrott (unten links über dem Leben) und der Hinweis zur Taste E (Mitte unten)
 local schrott: TextLabel = neu("TextLabel", { Name = "Schrott", BackgroundTransparency = 1, Text = "", TextSize = 20, Font = FETT, TextColor3 = GELB, TextStrokeTransparency = 0.4, RichText = true,
 	TextXAlignment = Enum.TextXAlignment.Left, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -62), Size = UDim2.fromOffset(420, 26) }, hud)
@@ -16198,21 +17118,13 @@ function seiten.pass()
 	local nr = 3
 	if #bereit > 0 then
 		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
-		for i, x in bereit do
-			if i > 12 then break end
-			nr += 1
-			local r = F.passLohn(x[1], x[2])
-			eintrag(nr, "Stufe " .. x[2] .. (if x[1] == "p" then " · Pass+" else " · Frei"), F.lohnText(r), "Abholen", GRUEN, function() Aktion:FireServer("pass", x[1], x[2]) end)
-		end
 	else
 		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
 	end
 	nr += 1
-	ueberschrift(nr, "Die nächsten Stufen")
-	for n = B.stufe + 1, math.min(P0.stufen, B.stufe + 8) do
-		nr += 1
-		eintrag(nr, "Stufe " .. n, "Frei: " .. F.lohnText(F.passLohn("f", n)) .. "   ·   Pass+: " .. F.lohnText(F.passLohn("p", n)), nil)
-	end
+	bilderSeiten.passSchiene(nr) -- alle nächsten Stufen als Bilder; Bereites holt man dort mit einem Klick ab
+	nr += 1
+	absatz(nr, "Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe.")
 	nr += 1
 	ueberschrift(nr, "Schneller voran")
 	if not B.own then
@@ -16360,10 +17272,16 @@ Werk.ton = function(name: string, tempo: number?, laut: number?): any
 	return if G.ton then G.ton(name, tempo, laut) else nil
 end
 local film: Frame, kisteFilm: (any) -> (), filmZu: () -> () = Kiste.bauen(G, gui, knopf, function(...: any) Aktion:FireServer(...) end)
+G.filmOffen = G.filmOffen == true
 G.kistenFilm = film
 G.kistenTempo = 1 -- nur für Tests: kleiner = schneller
 function G.kisteNeu(k: any)
 	G.kisteLetzte = k
+	if not G.menuOffen and G.stand and G.stand.phase == "spiel" then
+		-- das Match läuft schon: kein Film mitten im Kampf
+		G.meldung(tostring(k.name) .. " geöffnet – der Inhalt steht im Menü unter Kisten.", true)
+		return
+	end
 	if G.menuOffen then zeichnen() end
 	kisteFilm(k)
 end
@@ -16372,7 +17290,7 @@ function seiten.code()
 	local p = G.profil
 	if not p then return end
 	ueberschrift(1, "Daily-Code")
-	if p.level < R.DAILY_LEVEL then
+	if (tonumber(p.gesamt) or p.level) < R.DAILY_LEVEL then
 		absatz(2, "Den Daily-Code gibt es ab Level " .. R.DAILY_LEVEL .. ". Er bringt jeden Tag " .. zahl(R.DAILY_COINS) .. " Coins.")
 		return
 	end
@@ -16533,6 +17451,8 @@ zeichnen = function()
 	end
 	local y = if letzteSeite == G.reiter then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter
+	local gewaehlt = GuiService.SelectedObject
+	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(inhalt)
 	bilderSeiten.vorher(G.reiter)
 	for _, k in inhalt:GetChildren() do
 		if k:IsA("GuiObject") then k:Destroy() end
@@ -16544,6 +17464,7 @@ zeichnen = function()
 	inhalt.CanvasPosition = y
 	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" elseif G.reiter == "rkshop" then "BASIS-MENÜ (B)" else "BLECHDUELL"
 	reiterMarke()
+	if warGewaehlt then GuiService.SelectedObject = reiterKnopf[G.reiter] end -- der gewählte Knopf ist neu gebaut: Auswahl nicht verlieren
 end
 
 for i, r in REITER do
@@ -16595,7 +17516,6 @@ function G.menuGleiten()
 	TweenService:Create(menuGross, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 -- Controller: Öffnet sich ein Fenster, ist sein erster Knopf schon gewählt; beim Schließen ist die Auswahl weg
-local GuiService = game:GetService("GuiService")
 function G.padWahl(fenster: Instance?, zuerst: GuiObject?)
 	if not fenster then
 		GuiService.SelectedObject = nil
@@ -16618,6 +17538,7 @@ function G.menu(an: boolean, reiter: string?)
 	-- Nach dem Match bleibt das Ergebnis-Menü offen; in der Lobby (Pause) darf man es schließen und herumlaufen
 	if not an and G.stand and G.stand.phase == "ende" then an = true end
 	G.menuOffen = an
+	if not an then G.lohn.zu() end -- sonst bliebe die Belohnung ohne Mauszeiger stehen
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
 	local neuAuf = an and not menu.Visible
@@ -16693,7 +17614,7 @@ function G.standNeu(s: any)
 	G.stand = s
 	G.lohn.stand(vorher, s)
 	-- Anzeige oben
-	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "" else zeit(s.rest)) else ""
+	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "Pause" else zeit(s.rest)) else ""
 	-- die letzten 10 Sekunden: Uhr in Rot
 	obenUhr.TextColor3 = if s.phase == "spiel" and not s.ohneUhr and type(s.rest) == "number" and s.rest <= 10 then ROT else WEISS
 	G.klWahl(if s.phase == "spiel" then s.klWahl else nil, s.rest)
@@ -16706,6 +17627,7 @@ function G.standNeu(s: any)
 		end
 		eigene.Text = table.concat(l, "  ·  ")
 	end
+	G.eigeneBilder(if eigene.Text ~= "" then s.ups else nil)
 	schrott.Text = ""
 	if s.modus == "rk" and s.phase == "spiel" and s.rk and s.rk.seiten[1] then
 		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  %s</font>', zahl(s.rk.schrott), s.rk.plus, ({ tastatur = "B = Basis", pad = "Steuerkreuz runter = Basis", touch = "Knopf BASIS" })[G.eingabe()])
@@ -16722,6 +17644,8 @@ function G.standNeu(s: any)
 	if tafel.Visible then tafelFuellen(tafel, s) end
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
+		tafel.Visible = false -- am Handy ist TAFEL ein Umschalter: nie ins nächste Match mitnehmen
+		if s.phase == "ende" then filmZu() end -- die Belohnung kommt gleich
 		if s.phase == "spiel" then
 			G.menu(false)
 		elseif s.phase == "pause" and vorher == nil then
@@ -16731,7 +17655,7 @@ function G.standNeu(s: any)
 				G.meldung(if G.touch then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins" else "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü", true)
 			end)
 		else
-			G.menu(true, "spielen")
+			G.menu(true, if s.phase == "pause" and G.filmOffen then nil else "spielen")
 		end
 	elseif G.menuOffen and (G.reiter == "spielen" or G.reiter == "zmshop" or G.reiter == "rkshop") and (not vorher or s.phase ~= "spiel" or G.reiter == "zmshop" or G.reiter == "rkshop") then
 		local k = menuSchluessel(s, G.reiter)
@@ -16754,11 +17678,15 @@ function G.klWahl(liste: any, rest: number?)
 		wahlSchluessel = ""
 		return
 	end
+	local warDa = wahl.Visible
 	wahl.Visible = not G.menuOffen -- das Menü liegt sonst unter dem Fähigkeiten-Fenster und lässt sich am Handy nicht schließen
 	wahlTitel.Text = "WÄHLE EINE FÄHIGKEIT  ·  noch " .. tostring(rest or 0) .. " s"
 	local schluessel = ""
 	for _, u in liste do schluessel ..= u.id .. "," end
-	if schluessel == wahlSchluessel then return end
+	if schluessel == wahlSchluessel then
+		if wahl.Visible and not warDa then G.padWahl(wahl, wahlKarten[1]) end
+		return
+	end
 	wahlSchluessel = schluessel
 	for _, b in wahlKarten do b:Destroy() end
 	wahlKarten = {}
@@ -16768,8 +17696,14 @@ function G.klWahl(liste: any, rest: number?)
 		rund(b, 10)
 		neu("UIStroke", { Color = farbe, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = SELTEN_GROSS[u.selten] or string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
-		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 30), Size = UDim2.new(1, -16, 0, 44), Text = u.n, TextSize = 19, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
-		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 78), Size = UDim2.new(1, -16, 1, -110), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
+		-- Bild: heller Kreis in der Farbe der Seltenheit, davor das kleine 3D-Modell der Fähigkeit
+		local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(84, 84), ZIndex = 22 }, b)
+		local schein: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.78, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), ZIndex = 21 }, bild)
+		neu("UICorner", { CornerRadius = UDim.new(1, 0) }, schein)
+		PerkBild.bild(bild, u.id, true)
+		Werk.plopp(bild, 0.25 + 0.07 * i, 0.4)
+		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0, 104), Size = UDim2.new(1, -12, 0, 24), Text = u.n, TextSize = 18, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
+		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 129), Size = UDim2.new(1, -16, 1, -155), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = GELB, ZIndex = 22 }, b)
 		b.Activated:Connect(function()
 			Netz.holen("Aktion"):FireServer("perk", i)
@@ -16860,7 +17794,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">Haltung</string>
             <string name="Source"><![CDATA[--!strict
@@ -17206,13 +18140,14 @@ function H.ruhe()
 		f.v = Vector3.zero
 	end
 	sprintT, rutschT, duckT = 0, 0, 0
+	if os.clock() - schussZeit > schussTakt then ausgeworfen = true end -- keine verspätete Hülse
 end
 
 return H
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!strict
@@ -17242,6 +18177,13 @@ function Hud.neu(klasse: string, eigenschaften: { [string]: any }, eltern: Insta
 	return i
 end
 local neu = Hud.neu
+
+-- Namen stehen in der Farbe des Roboters auf dunklem Grund: dunkle Farben so weit aufhellen, dass man sie lesen kann
+function Hud.lesbar(c: Color3?): Color3
+	if not c then return WEISS end
+	local hell = 0.3 * c.R + 0.59 * c.G + 0.11 * c.B
+	return if hell >= 0.55 then c else c:Lerp(WEISS, math.min(1, (0.55 - hell) / (0.95 - hell)))
+end
 
 function Hud.rund(i: Instance, r: number?)
 	neu("UICorner", { CornerRadius = UDim.new(0, r or 8) }, i)
@@ -17540,7 +18482,7 @@ function Hud.band(s: any, uid: number)
 			setze(x.name, b.name)
 			setze(x.wert, b.wert)
 			x.strich.Color = b.farbe
-			x.name.TextColor3 = b.farbe:Lerp(WEISS, 0.35)
+			x.name.TextColor3 = Hud.lesbar(b.farbe)
 			x.balken.BackgroundColor3 = b.farbe
 			x.balken.Size = UDim2.new(math.clamp(b.anteil, 0, 1), 0, 0, 4)
 		end
@@ -17550,7 +18492,7 @@ end
 
 -- ---------- Abschuss-Liste ----------
 local feedNr = 0
-local function hex(c: Color3?): string return "#" .. (c or WEISS):ToHex() end
+local function hex(c: Color3?): string return "#" .. Hud.lesbar(c):ToHex() end
 -- „<“ und „&“ in Namen dürfen die farbige Schrift nicht zerlegen
 local function sauber(t: any): string
 	return (string.gsub(string.gsub(tostring(t), "&", "&amp;"), "<", "&lt;"))
@@ -17642,6 +18584,13 @@ function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 	local mb, lb = if klein then 128 else 164, if klein then 170 else 236
 	setzen("muni", UDim2.new(1, rand, 1, -12), UDim2.fromOffset(mb, if klein then 42 else 58))
 	setzen("leben", if touch then UDim2.new(1, rand - mb - 8 - lb, 1, -12) else UDim2.new(0, 16, 1, -12), UDim2.fromOffset(lb, if klein then 42 else 46))
+	-- XP-Balken: am PC unten in der Mitte; am Handy nur als schmaler Strich unter Leben und Munition (Rahmen ragt absichtlich über den Rand)
+	setzen("xp", if touch then UDim2.new(1, rand - (mb + 8 + lb) / 2, 1, 6) else UDim2.new(0.5, 0, 1, -4), if touch then UDim2.fromOffset(mb + 8 + lb, 34) else UDim2.new(0.24, 0, 0, 34))
+	if T.xp then
+		for _, o in T.xp:GetChildren() do
+			if o:IsA("TextLabel") then o.Visible = not touch end
+		end
+	end
 	lebenVon.Visible = not klein -- dort steht die Weste
 	muni.TextSize = if klein then 24 else 36
 	muniName.TextSize = if klein then 11 else 13
@@ -17742,7 +18691,7 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="46">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Kiste</string>
             <string name="Source"><![CDATA[--!strict
@@ -17768,11 +18717,13 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 	G.filmOffen = false
 	local skip = false
 	local function zu()
+		local lief = G.filmOffen
 		filmNr += 1
 		film.Visible = false
 		G.filmOffen = false
 		W.chat("kiste", false)
 		for _, c in film:GetChildren() do c:Destroy() end
+		if lief and G.menuOffen then G.padWahl(film.Parent, G.ersterKnopf()) end -- Controller: Auswahl zurück ins Menü
 	end
 	local function warte(sek: number, nr: number): boolean
 		local bis = os.clock() + sek * G.kistenTempo
@@ -17794,6 +18745,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		W.chat("kiste", true)
 		local tipp: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false, Modal = true }, film)
 		tipp.Activated:Connect(function() skip = true end)
+		G.padWahl(film, tipp)
 		local T = FD.KISTEN[k.art]
 		local cam = workspace.CurrentCamera
 		local vs: Vector2 = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
@@ -18017,6 +18969,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				b.Position = UDim2.new(0.5, links, 0.96, 0)
 				b.Size = UDim2.fromOffset(x[4], 34)
 				b.ZIndex = 50
+				if x[1] == "Weiter" then G.padWahl(film, b) end
 				links += x[4] + 10
 			end
 		end)
@@ -18028,7 +18981,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Leistung</string>
             <string name="Source"><![CDATA[--!strict
@@ -18076,6 +19029,7 @@ local function imRevier(t: Instance): boolean
 end
 
 local wartend: { Instance } = {}
+local verdeckt: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- nur unsichtbar gestellt; „Hoch“ zeigt sie wieder
 local function pruefen(t: Instance)
 	if L.stufe >= 3 then return end
 	if t:IsA("ParticleEmitter") then
@@ -18085,7 +19039,7 @@ local function pruefen(t: Instance)
 	if istZier(t) and ueberfluessig(t :: BasePart) then
 		local teil = t :: BasePart
 		-- Feste Teile ganz weg (spart auch Speicher); bewegliche nur unsichtbar, sonst fiele ab, was an ihnen hängt
-		if teil.Anchored then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1 end
+		if teil.Anchored then table.insert(wartend, teil) else teil.LocalTransparencyModifier = 1; verdeckt[teil] = true end
 	end
 end
 
@@ -18118,7 +19072,17 @@ local function setzen(stufe: number)
 	local runter = stufe < L.stufe
 	L.stufe = stufe
 	licht()
-	if runter then allesPruefen() end
+	if runter then
+		allesPruefen()
+	else
+		local ich = game:GetService("Players").LocalPlayer
+		local figur = ich and ich.Character
+		for teil in verdeckt do
+			if teil.Parent and not (figur and teil:IsDescendantOf(figur)) and not ueberfluessig(teil) then teil.LocalTransparencyModifier = 0 end
+		end
+		table.clear(verdeckt)
+		if stufe < 3 then allesPruefen() end
+	end
 end
 
 function L.name(): string
@@ -18131,7 +19095,7 @@ function L.weiter()
 	local reihe = { "auto", "hoch", "mittel", "niedrig" }
 	L.wahl = reihe[(table.find(reihe, L.wahl) or 1) % #reihe + 1]
 	if L.wahl == "auto" then
-		setzen(math.min(L.stufe, if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3))
+		setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3) -- der Wächter stellt auf schwachen Geräten von selbst wieder herunter
 	else
 		setzen(if L.wahl == "hoch" then 3 elseif L.wahl == "mittel" then 2 else 1)
 	end
@@ -18180,7 +19144,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Lohn</string>
             <string name="Source"><![CDATA[--!strict
@@ -18195,6 +19159,7 @@ local F = require(RS.Shared.Fortschritt)
 local Z = require(RS.Shared.Ziele)
 local W = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
+local Hud: any = require(script.Parent.Hud)
 local FD: any = F.D
 local neu, rund, text = W.neu, W.rund, W.text
 local ich = Players.LocalPlayer
@@ -18225,6 +19190,8 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	W.kreis(vorschau)
 	local xpText = text(leiste, "", UDim2.new(0, 28, 0, 0), UDim2.new(1, -56, 0, 15), 13, W.WEISS, 5)
 	xpText.TextStrokeTransparency = 0.5
+	L.zuschauen = false -- Zuschauen.luau: solange liegt dessen Karte unten in der Mitte
+	Hud.teile.xp = leiste
 	L.leiste, L.xpText, L.vorschau, L.lvLinks = leiste, xpText, vorschau, lvLinks
 
 	-- ---------- Sofort-Punkte neben dem Fadenkreuz: fünf feste Zeilen, die neueste unten ----------
@@ -18318,7 +19285,12 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 
 	-- ---------- Vorschau der XP im laufenden Match ----------
 	local function stand(l: any): any
-		return { modus = l.modus, k = l.k, hs = l.hs, d = l.d, bs = l.bs, r = l.r, t = os.clock() - l.seit, online = #Players:GetPlayers() >= 2 }
+		-- Bonus für echte Mitspieler: gezählt wie auf dem Server (nur wer wirklich mitspielt)
+		local echte = 0
+		for _, t in (G.stand and G.stand.tafel) or {} do
+			if t.uid then echte += 1 end
+		end
+		return { modus = l.modus, k = l.k, hs = l.hs, d = l.d, bs = l.bs, r = l.r, t = os.clock() - l.seit, online = echte >= 2 }
 	end
 	function L.vorschauXp(): number
 		return if L.live then F.belohnung(stand(L.live)).xp else 0
@@ -18328,7 +19300,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	local function balkenNeu()
 		local p = G.profil
 		local da = p ~= nil and type(p.xp) == "number"
-		leiste.Visible = da and G.stand ~= nil and G.stand.phase ~= "pause" -- in der Lobby steht unten schon anderes; dort zeigt die Ziel-Karte die XP
+		leiste.Visible = da and not L.zuschauen and G.stand ~= nil and G.stand.phase ~= "pause" -- in der Lobby steht unten schon anderes; dort zeigt die Ziel-Karte die XP
 		if not da then return end
 		local plus = L.vorschauXp()
 		local lv, cur, need = R.level(math.min(R.xpMax(), p.xp + plus))
@@ -18353,7 +19325,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		if not l or not p then return end
 		for _, a in Z.alleAufgaben(p) do
 			local z = Z.aufgabeZaehler(a.n, a.woche)
-			local plus = if z == "kills" then l.k elseif z == "dmg" then l.d elseif z == "zmK" and l.modus == "zm" then l.k elseif z == "rw" and l.modus == "kl" then l.r else 0
+			local plus = if z == "kills" then l.k elseif z == "dmg" then l.d elseif z == "hs" then l.hs elseif z == "zmK" and l.modus == "zm" then l.k elseif z == "rw" and l.modus == "kl" then l.r else 0
 			if not a.fertig and plus > 0 then
 				local ist = math.min(a.v, a.ist + plus)
 				-- kurze Aufgaben melden jeden Schritt, lange nur jedes Viertel
@@ -18362,7 +19334,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				local vor = gemeldet[a.n] or math.floor(a.ist / a.v * schritte + 1e-6)
 				if stufe > vor then
 					gemeldet[a.n] = stufe
-					einblenden((if a.woche then "Wochenaufgabe " else "Tagesaufgabe ") .. F.punkte(math.floor(ist)) .. "/" .. F.punkte(a.v), if ist >= a.v then "Geschafft! " .. tostring(a.lohn) .. " am Matchende" else a.n, ist / a.v, if ist >= a.v then W.GRUEN else W.BLAU, if ist >= a.v then "aufgabe" else nil)
+					einblenden((if a.woche then "Wochenaufgabe " elseif a.kurz then "Kurz-Aufgabe " else "Tagesaufgabe ") .. F.punkte(math.floor(ist)) .. "/" .. F.punkte(a.v), if ist >= a.v then "Geschafft! " .. tostring(a.lohn) .. " am Matchende" else a.n, ist / a.v, if ist >= a.v then W.GRUEN else W.BLAU, if ist >= a.v then "aufgabe" else nil)
 				end
 			end
 		end
@@ -18484,6 +19456,10 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		return true
 	end
 
+	-- Controller: Ist die Tafel zu, ist im Menü dahinter wieder etwas gewählt
+	local function padMenue()
+		if G.menuOffen then G.padWahl(schau.Parent, G.ersterKnopf()) else G.padWahl(nil) end
+	end
 	function L.zeigen(e: any)
 		L.zu()
 		local p = G.profil
@@ -18495,10 +19471,11 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		W.chat("belohnung", true)
 		local tipp: TextButton = neu("TextButton", { Name = "BelohnungTipp", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), AutoButtonColor = false, Modal = true, ZIndex = 30 }, schau)
 		tipp.Activated:Connect(function() skip = true end)
+		G.padWahl(schau, tipp)
 		-- Karte: unter der Roblox-Leiste, links Medaille und Summen, rechts die Posten, unten Balken, Ziel und Knöpfe
 		local karte = neu("Frame", { Name = "Karte", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 26), Size = UDim2.new(0.94, 0, 1, -72), ZIndex = 31 }, schau)
 		neu("UISizeConstraint", { MaxSize = Vector2.new(780, 540) }, karte)
-		local kopf = text(karte, if e.sieg then "SIEG!" else "Match geschafft!", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12), 40, if e.sieg then W.GELB else W.WEISS, 32)
+		local kopf = text(karte, if e.sieg then "SIEG!" elseif e.zaehlt then "Match geschafft!" else "Match vorbei", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12), 40, if e.sieg then W.GELB else W.WEISS, 32)
 		kopf.Font = W.TITEL
 		W.plopp(kopf, 0.3)
 		local links = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.13), Size = UDim2.fromScale(0.34, 0.5), ZIndex = 31 }, karte)
@@ -18596,6 +19573,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			if e.kiste then table.insert(mehr, "🎁 " .. FD.KISTEN[e.kiste].n) end
 			for _, x in e.aufgaben or {} do table.insert(mehr, "✓ " .. x) end
 			for _, x in e.extras or {} do table.insert(mehr, "★ " .. x) end
+			local ohne = not e.zaehlt and #mehr == 0
 			if not e.zaehlt then table.insert(mehr, "Zu kurz oder ohne Beteiligung: dafür gibt es keine Coins.") end
 			local B = p.pass
 			if type(B) == "table" then
@@ -18605,7 +19583,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				W.tween(pf, 0.5, { Size = UDim2.fromScale(rest, 1) })
 			end
 			if #mehr > 0 then
-				local l = text(karte, table.concat(mehr, "   ·   "), UDim2.fromScale(0, 0.768), UDim2.fromScale(1, 0.05), 15, W.GRUEN, 32)
+				local l = text(karte, table.concat(mehr, "   ·   "), UDim2.fromScale(0, 0.768), UDim2.fromScale(1, 0.05), 15, if ohne then W.GRAU else W.GRUEN, 32)
 				l.Name = "Mehr"
 				if #(e.aufgaben or {}) > 0 then W.klang("aufgabe") end
 			end
@@ -18619,6 +19597,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 					W.klang("klick")
 					L.zu()
 					G.menu(true, ziel)
+					padMenue()
 				end)
 				b.Name = name
 				b.AnchorPoint = Vector2.new(0.5, 1)
@@ -18629,9 +19608,11 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			end
 			if offen.kisten > 0 or offen.geschenk then
 				unten("ZuKisten", "Kiste öffnen", W.BG2, 0.29, 0.34, "kisten")
-				W.puls(unten("Weiter", "Nächstes Match", W.GELB, 0.71, 0.34, "spielen"))
+				local w = unten("Weiter", "Nächstes Match", W.GELB, 0.71, 0.34, "spielen")
+				W.puls(w)
+				G.padWahl(schau, w)
 			else
-				unten("Weiter", "Nächstes Match", W.GELB, 0.5, 0.4, "spielen")
+				G.padWahl(schau, unten("Weiter", "Nächstes Match", W.GELB, 0.5, 0.4, "spielen"))
 			end
 			L.fertig = true
 			-- Nie die Abstimmung verdecken: In der Pause geht die Tafel von selbst zu
@@ -18640,6 +19621,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				local s = G.stand
 				if os.clock() > bis or (s and s.phase == "pause" and os.clock() > bis - 9) then
 					L.zu()
+					padMenue()
 					return
 				end
 				task.wait(0.25)
@@ -18689,7 +19671,9 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				-- Rundensieg (Klassik) bzw. überstandene Welle (Zombies): der Server zählt, hier wird nur gemeldet
 				local r = l.r
 				if s.modus == "zm" then
-					r = math.max(0, (tonumber(s.runde) or 1) - 1)
+					for _, t in s.tafel or {} do -- nur Wellen, bei denen man von Anfang an dabei war
+						if t.uid == ich.UserId then r = tonumber(t.wellen) or r end
+					end
 				elseif s.modus == "kl" then
 					for _, t in s.tafel or {} do
 						if t.uid == ich.UserId then r = tonumber(t.punkte) or r end
@@ -18723,7 +19707,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="49">
+        <Item class="LocalScript" referent="51">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -18747,6 +19731,9 @@ local Ton = require(script.Parent.Ton)
 local Hud = require(script.Parent.Hud)
 local Ansage = require(script.Parent.Ansage)
 local Regung = require(script.Parent.Regung)
+local Aufsatz = require(script.Parent.Aufsatz)
+local Zuschauen = require(script.Parent.Zuschauen)
+local Boss = require(script.Parent.Boss)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -18800,7 +19787,9 @@ Leistung.start()
 Einstieg.belegt = function(): boolean return Ansage.rang ~= nil end
 Einstieg.start(Gui)
 Ton.start()
+Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
+Boss.start()
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()
@@ -18812,7 +19801,7 @@ pcall(function()
 end)
 
 local function imSpiel(): boolean
-	return not Gui.menuOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel"
+	return not Gui.menuOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel" and not Gui.stand.untaetig
 end
 
 Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
@@ -18821,7 +19810,8 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	if type(s) == "table" then
 		if s.phase == "spiel" and (not vor or vor.phase ~= "spiel") then Waffe.ton("los", 1, 0.5) end
 		-- Match zu Ende: Waffe, Munitionsanzeige und Lobby-Tempo gehören nicht mehr in die Lobby
-		if vor and vor.phase == "spiel" and s.phase ~= "spiel" then
+		-- (ebenso, wenn man nach 2 Minuten Nichtstun in der Lobby wartet)
+		if vor and vor.phase == "spiel" and (s.phase ~= "spiel" or (s.untaetig and not vor.untaetig)) then
 			Waffe.aus()
 			Gui.racheMerken(nil, nil) -- Rache gilt nur im selben Match (Bots heißen im nächsten wieder gleich)
 		end
@@ -19240,6 +20230,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		if not Gui.stand or Gui.stand.modus ~= "rk" or Gui.stand.phase == "pause" then Waffe.raketenWeg() end
 	end
 	if c and hum then
+		Zuschauen.aus()
 		if c ~= letzteFigur then
 			letzteFigur = c
 			totBlick = nil
@@ -19346,7 +20337,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			totBlick = nil
 			tb = nil
 		end
-		if not (tb and totKamera(cam, dt, tb)) then
+		-- Klassik und Zombies: bis zur nächsten Runde oder Welle den anderen zusehen
+		if not (tb and totKamera(cam, dt, tb)) and not Zuschauen.bild(cam, dt, s) then
 			local breite = if s then math.max(s.mitte[1], s.mitte[2]) else 100
 			local radius = breite * 0.55
 			cam.CameraType = Enum.CameraType.Scriptable
@@ -19360,7 +20352,605 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="52">
+          <Properties>
+            <string name="Name">PerkBild</string>
+            <string name="Source"><![CDATA[--!strict
+-- Kleine 3D-Bilder für die Fähigkeiten (Klassik): Jede hat ihr eigenes Modell aus Grundformen – der Winzling ist ein winziger Roboter neben einer
+-- großen Schraube, die Raketenstiefel haben Düsen mit Flammen. PB.bild(kasten, id) legt es in einen Kasten; große Bilder schwenken leicht hin und her.
+-- Achsen: x nach rechts, y nach oben, z zum Betrachter. Jedes Modell passt etwa in einen Würfel von 4,6 Studs um den Nullpunkt.
+local RunService = game:GetService("RunService")
+local Buehne = require(script.Parent.Buehne)
+local Leistung = require(script.Parent.Leistung)
+
+local PB = {}
+local C = Color3.fromRGB
+local ROT, BLAU, GRUEN, GELB, CYAN, GOLD = C(232, 70, 58), C(62, 140, 238), C(84, 220, 104), C(255, 200, 60), C(60, 232, 255), C(226, 168, 58)
+local STAHL, HELL, DUNKEL, SCHWARZ, WEISS = C(150, 162, 186), C(206, 216, 232), C(62, 71, 94), C(28, 31, 42), C(244, 247, 255)
+local ORANGE, LILA, HOLZ = C(255, 134, 34), C(172, 96, 255), C(150, 98, 58)
+local NEON, METALL, GLATT = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.SmoothPlastic
+
+export type Bau = { m: Model, q: any, k: any, z: any, w: any, kreuz: any, blitz: any, pfeil: any, robo: any, patrone: any, flamme: any, strich: any }
+
+local function grad(x: number?, y: number?, z: number?): CFrame
+	return CFrame.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0))
+end
+local function werkzeug(m: Model): Bau
+	local t: any = { m = m }
+	local function teil(klasse: string, form: Enum.PartType?, gr: Vector3, ort: CFrame, farbe: Color3, mat: Enum.Material?, durch: number?): any
+		local p: any = Instance.new(klasse)
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		if form then p.Shape = form end
+		p.Size, p.Color, p.Material, p.Transparency, p.CFrame = gr, farbe, mat or GLATT, durch or 0, ort
+		p.Parent = m
+		return p
+	end
+	-- q Quader, k Kugel, z Zylinder (achse „x“, „y“ oder „z“), w Keil; r = zusätzliche Drehung
+	function t.q(a: number, b: number, c: number, x: number, y: number, z: number, farbe: Color3, mat: Enum.Material?, r: CFrame?, durch: number?)
+		return teil("Part", Enum.PartType.Block, Vector3.new(a, b, c), CFrame.new(x, y, z) * (r or CFrame.new()), farbe, mat, durch)
+	end
+	function t.k(d: number, x: number, y: number, z: number, farbe: Color3, mat: Enum.Material?, durch: number?)
+		return teil("Part", Enum.PartType.Ball, Vector3.new(d, d, d), CFrame.new(x, y, z), farbe, mat, durch)
+	end
+	function t.z(d: number, l: number, x: number, y: number, z: number, farbe: Color3, achse: string?, mat: Enum.Material?, r: CFrame?, durch: number?)
+		local a = if achse == "x" then CFrame.new() elseif achse == "z" then grad(0, 90, 0) else grad(0, 0, 90)
+		return teil("Part", Enum.PartType.Cylinder, Vector3.new(l, d, d), CFrame.new(x, y, z) * (r or CFrame.new()) * a, farbe, mat, durch)
+	end
+	function t.w(a: number, b: number, c: number, x: number, y: number, z: number, farbe: Color3, mat: Enum.Material?, r: CFrame?)
+		return teil("WedgePart", nil, Vector3.new(a, b, c), CFrame.new(x, y, z) * (r or CFrame.new()), farbe, mat)
+	end
+	function t.kreuz(x: number, y: number, z: number, g: number, farbe: Color3)
+		t.q(g, g * 0.32, 0.3, x, y, z, farbe, NEON)
+		t.q(g * 0.32, g, 0.3, x, y, z, farbe, NEON)
+	end
+	function t.blitz(x: number, y: number, z: number, g: number, farbe: Color3, dreh: number?)
+		local o = CFrame.new(x, y, z) * grad(0, 0, dreh or 0)
+		for _, e: any in { { -0.05, 0.24, -24 }, { 0, 0.01, 90 }, { 0.05, -0.22, -24 } } do
+			local lang = if e[3] == 90 then 0.44 else 0.6
+			teil("Part", Enum.PartType.Block, Vector3.new(0.17 * g, lang * g, 0.25), o * CFrame.new(e[1] * g, e[2] * g, 0) * grad(0, 0, e[3]), farbe, NEON)
+		end
+	end
+	function t.pfeil(x: number, y: number, z: number, g: number, farbe: Color3)
+		for _, s in { -1, 1 } do t.q(g, g * 0.3, 0.4, x + 0.32 * g * s, y, z, farbe, NEON, grad(0, 0, -42 * s)) end
+	end
+	function t.strich(l: number, x: number, y: number, z: number, farbe: Color3)
+		t.q(l, 0.16, 0.16, x, y, z, farbe, NEON)
+	end
+	-- Patrone; ohne Drehung zeigt sie nach oben
+	function t.patrone(x: number, y: number, z: number, g: number, spitze: Color3, r: CFrame?)
+		local o = CFrame.new(x, y, z) * (r or CFrame.new())
+		local function an(d: number, l: number, hoch: number, f: Color3) teil("Part", Enum.PartType.Cylinder, Vector3.new(l * g, d * g, d * g), o * CFrame.new(0, hoch * g, 0) * grad(0, 0, 90), f, METALL) end
+		an(1.12, 0.2, -1, GOLD)
+		an(1, 1.3, -0.3, GELB)
+		an(0.86, 0.5, 0.55, spitze)
+		teil("Part", Enum.PartType.Ball, Vector3.new(0.86, 0.86, 0.86) * g, o * CFrame.new(0, 0.8 * g, 0), spitze, METALL)
+	end
+	function t.flamme(x: number, y: number, z: number, g: number, r: CFrame?)
+		local o = CFrame.new(x, y, z) * (r or CFrame.new())
+		for i, e: any in { { 0.8, ORANGE }, { 0.62, GELB }, { 0.4, WEISS } } do
+			teil("Part", Enum.PartType.Ball, Vector3.new(e[1], e[1], e[1]) * g, o * CFrame.new(0, -0.1 * i * g, 0.12 * i), e[2], NEON)
+		end
+		teil("Part", Enum.PartType.Block, Vector3.new(0.4, 0.4, 0.3) * g, o * CFrame.new(0, -0.62 * g, 0) * grad(0, 0, 45), ORANGE, NEON)
+		teil("Part", Enum.PartType.Block, Vector3.new(0.22, 0.22, 0.2) * g, o * CFrame.new(0, -0.95 * g, 0) * grad(0, 0, 45), ROT, NEON)
+	end
+	-- Roboter: y = Boden. o.dick = breiter, o.zu = Augen zu, o.augen = Augenfarbe, o.arm = Winkel des rechten Arms (180 = hoch)
+	function t.robo(x: number, y: number, z: number, g: number, farbe: Color3, o0: any?)
+		local o = o0 or {}
+		local b = if o.dick then 1.3 else 1
+		local function p(gr: Vector3, ort: CFrame, f: Color3, mat: Enum.Material?, form: Enum.PartType?)
+			teil("Part", form or Enum.PartType.Block, gr * g, CFrame.new(x, y, z) * CFrame.new(ort.Position * g) * ort.Rotation, f, mat)
+		end
+		local K, Y = Enum.PartType.Ball, Enum.PartType.Cylinder
+		p(Vector3.new(2.3, 2.3, 2.3) * b, CFrame.new(0, 1.75 * b, 0), farbe, o.mat, K)
+		p(Vector3.new(0.34, 2.4 * b, 2.4 * b), CFrame.new(0, 1.5 * b, 0) * grad(0, 0, 90), SCHWARZ, nil, Y)
+		p(Vector3.new(0.3, 0.62 * b, 0.62 * b), CFrame.new(0, 1.95 * b, 1.06 * b) * grad(0, 90, 0), o.augen or CYAN, NEON, Y)
+		local kopf = 2.95 * b
+		p(Vector3.new(1.5, 1.5, 1.5), CFrame.new(0, kopf, 0), farbe:Lerp(SCHWARZ, 0.25), o.mat, K)
+		p(Vector3.new(1.16, 0.56, 0.5), CFrame.new(0, kopf + 0.08, 0.5), SCHWARZ)
+		for _, s in { -1, 1 } do
+			p(if o.zu then Vector3.new(0.38, 0.09, 0.12) else Vector3.new(0.34, 0.34, 0.14), CFrame.new(0.28 * s, kopf + 0.08, 0.76), o.augen or CYAN, NEON)
+			p(Vector3.new(0.72, 0.72, 0.72) * b, CFrame.new(1.28 * s * b, 2.1 * b, 0), farbe:Lerp(WEISS, 0.2), o.mat, K)
+			local hoch = if s == 1 and o.arm then o.arm else 12
+			local schulter = CFrame.new(1.38 * s * b, 2.05 * b, 0) * grad(0, 0, hoch * s)
+			p(Vector3.new(0.46, 1.2, 0.46) * b, schulter * CFrame.new(0, -0.62 * b, 0), DUNKEL)
+			p(Vector3.new(0.66, 0.66, 0.66) * b, schulter * CFrame.new(0, -1.25 * b, 0), farbe, o.mat, K)
+			p(Vector3.new(0.5 * b, 0.7, 0.5 * b), CFrame.new(0.58 * s * b, 0.5, 0), DUNKEL)
+			p(Vector3.new(0.86 * b, 0.42, 1.2 * b), CFrame.new(0.6 * s * b, 0.2, 0.2), farbe:Lerp(SCHWARZ, 0.15), o.mat)
+		end
+		p(Vector3.new(0.1, 0.6, 0.1), CFrame.new(0.3, kopf + 0.95, 0), STAHL)
+		p(Vector3.new(0.26, 0.26, 0.26), CFrame.new(0.3, kopf + 1.3, 0), o.augen or CYAN, NEON, K)
+	end
+	return t
+end
+
+-- Ring aus kleinen Klötzen in der Bildebene; von/bis in Grad
+local function ring(t: Bau, r: number, von: number, bis: number, dick: number, farbe: Color3, z: number?)
+	local n = math.max(3, math.floor((bis - von) / 24))
+	for i = 0, n do
+		local w = math.rad(von + (bis - von) * i / n)
+		t.q(dick, r * math.rad((bis - von) / n) * 1.12, 0.3, math.cos(w) * r, math.sin(w) * r, z or 0, farbe, NEON, CFrame.Angles(0, 0, w))
+	end
+end
+local function herz(t: Bau, x: number, y: number, z: number, g: number, farbe: Color3)
+	for _, s in { -1, 1 } do t.z(1.3 * g, 0.8, x + 0.46 * g * s, y + 0.36 * g, z, farbe, "z") end
+	t.q(1.3 * g, 1.3 * g, 0.8, x, y - 0.1 * g, z, farbe, nil, grad(0, 0, 45))
+end
+local function magazin(t: Bau, x: number, y: number, g: number)
+	t.q(1.5 * g, 2.5 * g, 1.1 * g, x, y - 0.3 * g, 0, DUNKEL, METALL, grad(0, 0, 6))
+	t.q(1.7 * g, 0.3 * g, 1.3 * g, x + 0.14 * g, y - 1.6 * g, 0, ROT, nil, grad(0, 0, 6))
+	for i = 0, 2 do t.q(1.1 * g, 0.16 * g, 0.1, x + 0.05 * i, y + (0.3 - 0.55 * i) * g, 0.58 * g, GELB, NEON, grad(0, 0, 6)) end
+	t.patrone(x - 0.12 * g, y + 1.35 * g, 0.1, 0.62 * g, ORANGE, grad(0, 0, 90))
+end
+local function stiefel(t: Bau, x: number, z: number, farbe: Color3)
+	t.z(1.15, 1.7, x, 0.75, z - 0.35, farbe, "y")
+	t.z(1.35, 0.35, x, 1.65, z - 0.35, WEISS, "y")
+	t.q(1.2, 0.8, 2, x, -0.35, z + 0.1, farbe)
+	t.k(1.16, x, -0.32, z + 1, farbe)
+	t.q(1.3, 0.24, 2.6, x, -0.82, z + 0.25, SCHWARZ)
+	t.q(1.22, 0.2, 0.3, x, 0.35, z + 0.2, GELB, NEON)
+end
+local function sternspitzen(t: Bau, n: number, r: number, g: number, farbe: Color3, z: number?)
+	for i = 1, n do
+		local w = i / n * math.pi * 2
+		t.q(g, g, 0.5, math.cos(w) * r, math.sin(w) * r, z or 0, farbe, NEON, CFrame.Angles(0, 0, w + math.pi / 4))
+	end
+end
+
+-- ---------- Die Modelle ----------
+local M: { [string]: (Bau) -> () } = {}
+PB.MODELLE = M
+function M.hp(t) -- Panzerplatten
+	t.q(3, 2.6, 0.5, 0, 0.4, -0.3, STAHL, METALL)
+	t.q(2.3, 1.2, 0.5, 0, -1.3, -0.1, STAHL, METALL)
+	t.q(2.4, 1.9, 0.4, 0, 0.45, 0.15, HELL, METALL)
+	for _, s in { -1, 1 } do
+		t.q(1, 1, 0.9, 1.65 * s, 1.45, -0.2, ROT, METALL, grad(0, 0, -18 * s))
+		for _, y in { -0.35, 1.25 } do t.k(0.34, 1 * s, y, 0.38, GOLD, METALL) end
+	end
+	t.kreuz(0, 0.45, 0.45, 1.25, GRUEN)
+end
+function M.rate(t) -- Schnellfeuer: drei Geschosse hintereinander
+	for i, y in { 1.3, 0, -1.3 } do
+		local x = 0.7 - (i % 2) * 0.7
+		t.patrone(x + 0.6, y, 0, 0.88, ORANGE, grad(0, 0, -90))
+		for j = 0, 1 do t.strich(1.3 - 0.4 * j, x - 1.6 - 0.2 * j, y + 0.25 - 0.5 * j, 0, GELB) end
+	end
+end
+function M.dmg(t) -- Großkaliber: riesige neben kleiner Patrone
+	t.patrone(0.55, -0.2, 0, 1.95, ROT)
+	t.patrone(-1.6, -1.35, 0.5, 0.75, ORANGE)
+end
+function M.spd(t) -- Turbobeine
+	for i, s in { 1, -1 } do
+		local z, f = 0.6 * s, if i == 1 then BLAU else BLAU:Lerp(SCHWARZ, 0.25)
+		t.k(1, 0.1, 1.5, z, HELL, METALL)
+		t.q(0.7, 1.6, 0.7, 0.1 + 0.55 * s, 0.75, z, f, nil, grad(0, 0, 38 * s))
+		t.k(0.8, 0.1 + 1.05 * s, 0.05, z, HELL, METALL)
+		t.q(0.6, 1.5, 0.6, if s == 1 then 0.95 else -1.5, if s == 1 then -0.75 else -0.25, z, f, nil, grad(0, 0, if s == 1 then -14 else -66))
+		t.q(1.3, 0.45, 0.8, if s == 1 then 1.05 else -2.05, if s == 1 then -1.55 else -0.25, z, ROT, nil, grad(0, 0, if s == 1 then 0 else -66))
+	end
+	for i = 0, 2 do t.strich(1.5 - 0.3 * i, -1.6, 1.7 - 0.55 * i, 0.4, CYAN) end
+end
+function M.bspd(t) -- Hochdrucklauf mit Druckanzeige
+	t.z(1.1, 3.6, 0.1, -0.7, 0, STAHL, "x", METALL)
+	for i = 0, 3 do t.z(1.4, 0.25, -1.3 + i * 0.8, -0.7, 0, DUNKEL, "x") end
+	t.z(1.5, 0.6, 2, -0.7, 0, ROT, "x")
+	t.z(0.4, 0.9, -0.3, 0.1, 0, GOLD, "y", METALL)
+	t.z(1.9, 0.4, -0.3, 1.1, 0.1, GOLD, "z", METALL)
+	t.z(1.6, 0.44, -0.3, 1.1, 0.12, WEISS, "z")
+	t.q(0.16, 0.8, 0.1, -0.08, 1.3, 0.4, ROT, NEON, grad(0, 0, -45))
+	for i, g in { 0.7, 0.5, 0.35 } do t.k(g, 2.3 + i * 0.05, -0.1 + i * 0.5, 0, CYAN, NEON) end
+end
+local function schluessel(t: Bau, x: number, y: number, dreh: number)
+	local o = grad(0, 0, dreh)
+	local function an(a: number, b: number, dx: number, dy: number, r: number?)
+		local p = o * Vector3.new(dx, dy, 0)
+		t.q(a, b, 0.45, x + p.X, y + p.Y, 0, HELL, METALL, o * grad(0, 0, r or 0))
+	end
+	an(0.62, 2.7, 0, -0.5)
+	an(1.3, 0.6, 0, 0.95)
+	an(0.45, 1, -0.5, 1.5, 8)
+	an(0.45, 1, 0.5, 1.5, -8)
+	an(0.95, 0.7, 0, -1.8)
+end
+function M.regen(t) -- Selbstreparatur
+	schluessel(t, 0.5, 0.1, -40)
+	t.kreuz(-1.05, 0.95, 0.5, 1.7, GRUEN)
+end
+function M.knock(t) -- Rückstoß: Boxhandschuh
+	t.k(2.5, 0.5, 0.2, 0, ROT)
+	t.k(1.5, 1.15, -0.35, 0.3, ROT)
+	t.k(1.15, 0.2, 0.75, 1.05, ROT:Lerp(WEISS, 0.12))
+	t.z(1.7, 0.9, -1.15, -0.1, 0, WEISS, "x")
+	t.z(1.75, 0.22, -1.15, -0.1, 0, GOLD, "x")
+	for i = -1, 1 do t.q(0.95, 0.2, 0.2, 2.2, 0.2 + i * 1.05, 0.2, GELB, NEON, grad(0, 0, i * 32)) end
+end
+function M.mag(t) -- Großes Magazin
+	magazin(t, -0.4, 0, 1.15)
+	t.kreuz(1.6, 0.9, 0.4, 1.3, GRUEN)
+end
+function M.rel(t) -- Schnelllader: Magazin im Kreispfeil
+	magazin(t, 0, 0, 0.72)
+	ring(t, 1.95, 35, 320, 0.32, CYAN, -0.2)
+	t.pfeil(1.72, 1.25, -0.2, 0.75, CYAN)
+end
+function M.jump(t) -- Sprungfedern unter einem Stiefel
+	for i = 0, 5 do t.z(1.7 - 0.05 * i, 0.2, 0, -2 + i * 0.38, 0, if i % 2 == 0 then GOLD else GELB, "y", METALL, grad(0, 0, if i % 2 == 0 then 9 else -9)) end
+	t.z(2.1, 0.3, 0, 0.35, 0, DUNKEL, "y")
+	t.q(1.1, 0.8, 1.9, 0, 0.95, 0.2, GRUEN)
+	t.z(1.05, 1.1, 0, 1.6, -0.25, GRUEN, "y")
+	t.z(1.2, 0.28, 0, 2.1, -0.25, WEISS, "y")
+	for _, s in { -1, 1 } do t.pfeil(1.65 * s, 0.7, 0, 0.7, CYAN) end
+end
+function M.multi(t) -- Doppellauf
+	for _, s in { -1, 1 } do
+		t.z(1.6, 2.6, 0.88 * s, 0.5, 0.3, STAHL, "z", METALL)
+		t.z(1.75, 0.4, 0.88 * s, 0.5, 1.5, HELL, "z", METALL)
+		t.z(1.05, 0.12, 0.88 * s, 0.5, 1.72, SCHWARZ, "z")
+		t.k(0.62, 0.88 * s, 0.5, 1.75, ORANGE, NEON)
+	end
+	t.q(3.5, 0.7, 2.2, 0, -0.55, -0.1, ROT)
+	t.q(0.9, 1.5, 0.9, 0, -1.5, -0.7, DUNKEL, nil, grad(16))
+end
+function M.bounce(t) -- Abpraller
+	t.q(0.4, 4.2, 1.6, 2, 0, 0, STAHL, METALL)
+	t.k(1, -1.3, -1.3, 0.2, ORANGE, NEON)
+	for i = 0, 3 do t.k(0.34, -0.4 + i * 0.6, -0.75 + i * 0.3, 0.2, GELB, NEON) end
+	for i = 0, 3 do t.k(0.4 + 0.05 * i, 1.2 - i * 0.7, 0.55 + i * 0.4, 0.2, GELB, NEON) end
+end
+function M.leech(t) -- Vampirkern: Fledermausflügel, Augen, Zähne
+	t.k(2.3, 0, 0, 0, C(150, 18, 40))
+	t.z(1.1, 0.3, 0, -0.35, 1.02, ROT, "z", NEON)
+	for _, s in { -1, 1 } do
+		t.q(0.5, 0.22, 0.2, 0.45 * s, 0.5, 1.05, GELB, NEON, grad(0, 0, 22 * s))
+		t.q(0.26, 0.55, 0.2, 0.28 * s, -0.8, 1.16, WEISS)
+		t.q(1.7, 0.3, 0.2, 1.7 * s, 1, -0.2, SCHWARZ, nil, grad(0, 0, 24 * s))
+		for i = 0, 2 do t.q(0.62, 1.5 - 0.3 * i, 0.12, (1.2 + 0.55 * i) * s, 0.25 + 0.3 * i, -0.2, C(74, 24, 48), nil, grad(0, 0, 10 * s)) end
+		t.w(0.4, 0.7, 0.6, 0.6 * s, 1.25, 0, SCHWARZ, nil, grad(0, 90 * s, 0))
+	end
+end
+function M.dodge(t) -- Ausweichchip
+	t.q(3.1, 3.1, 0.3, 0, 0, 0, C(28, 120, 76))
+	t.q(1.8, 1.8, 0.36, 0, 0, 0.2, SCHWARZ)
+	t.q(1.1, 1.1, 0.12, 0, 0, 0.44, CYAN, NEON)
+	for i = -2, 2 do
+		for _, s in { -1, 1 } do
+			t.q(0.26, 0.5, 0.2, i * 0.58, 1.75 * s, 0, GOLD, METALL)
+			t.q(0.5, 0.26, 0.2, 1.75 * s, i * 0.58, 0, GOLD, METALL)
+		end
+	end
+end
+function M.shield(t) -- Energieschild: Roboter in der Kugel
+	t.robo(0, -1.75, 0, 0.82, BLAU)
+	t.k(4.4, 0, -0.1, 0, CYAN, GLATT, 0.68)
+	ring(t, 2.15, 0, 336, 0.12, CYAN, 0)
+end
+function M.crit(t) -- Schwachstelle: Zielscheibe mit Treffer
+	for i, e: any in { { 3.9, ROT }, { 2.9, WEISS }, { 1.9, ROT }, { 0.95, GELB } } do t.z(e[1], 0.25, 0, 0, i * 0.12, e[2], "z", if i == 4 then NEON else nil) end
+	t.patrone(1.1, 0.95, 1.3, 0.72, ORANGE, grad(0, 0, 130) * grad(0, 40, 0))
+	t.q(0.8, 0.16, 0.2, -0.75, 0.5, 0.7, GELB, NEON, grad(0, 0, -35))
+	t.q(0.8, 0.16, 0.2, 0.4, -0.85, 0.7, GELB, NEON, grad(0, 0, -65))
+end
+function M.slow(t) -- Frostmunition: Schneeflocke
+	for i = 0, 5 do
+		local w = math.rad(i * 60 + 30)
+		local o = CFrame.Angles(0, 0, w)
+		local function an(l: number, d: number, hin: number, quer: number, dreh: number, f: Color3)
+			local p = o * Vector3.new(hin, quer, 0)
+			t.q(l, d, d, p.X, p.Y, 0, f, NEON, o * grad(0, 0, dreh))
+		end
+		an(1.9, 0.3, 1.05, 0, 0, HELL)
+		for _, s in { -1, 1 } do
+			an(0.8, 0.22, 1.55, 0.26 * s, 45 * s, CYAN)
+			an(0.5, 0.2, 0.95, 0.18 * s, 45 * s, CYAN)
+		end
+	end
+	t.k(0.85, 0, 0, 0.1, WEISS, NEON)
+end
+function M.poison(t) -- Säurekugeln: Kolben mit grüner Brühe
+	t.k(2.9, 0, -0.65, 0, C(110, 235, 60))
+	t.k(3.1, 0, -0.65, 0, HELL, GLATT, 0.75)
+	t.z(0.95, 1.5, 0, 1.2, 0, HELL, "y", GLATT, nil, 0.45)
+	t.z(1.3, 0.3, 0, 1.95, 0, HOLZ, "y")
+	for i, e: any in { { -0.5, -0.2, 0.5 }, { 0.5, -0.9, 0.4 }, { 0.1, 0.2, 0.32 }, { -0.4, -1.2, 0.3 } } do t.k(e[3], e[1], e[2], 1.3, C(200, 255, 130), NEON) end
+	t.k(0.5, 1.3, 1.5, 0, GRUEN, NEON)
+	t.k(0.34, 1.65, 2, 0, GRUEN, NEON)
+end
+function M.dbomb(t) -- Letzter Knall: Bombe mit Gesicht und Lunte
+	t.k(3.1, 0, -0.5, 0, SCHWARZ)
+	t.z(1, 0.5, 0.45, 1, 0, DUNKEL, "y", METALL, grad(0, 0, -22))
+	for i = 0, 2 do t.q(0.2, 0.5, 0.2, 0.75 + 0.25 * i, 1.4 + 0.22 * i, 0, HOLZ, nil, grad(0, 0, -30 - 18 * i)) end
+	sternspitzen(t, 4, 0.36, 0.42, ORANGE, 0)
+	for _, c in t.m:GetChildren() do if (c :: any).Color == ORANGE then (c :: any).CFrame += Vector3.new(1.65, 2, 0) end end
+	t.k(0.6, 1.65, 2, 0.1, GELB, NEON)
+	for _, s in { -1, 1 } do t.q(0.75, 0.3, 0.2, 0.55 * s, -0.2, 1.48, ROT, NEON, grad(0, 0, 20 * s)) end
+	for i = -2, 2 do t.q(0.26, 0.3, 0.2, i * 0.34, -1.05 + 0.06 * math.abs(i), 1.36, WEISS) end
+end
+function M.glass(t) -- Glaskanone mit Rissen
+	local r = grad(0, 0, 18)
+	t.z(1.7, 3.1, 0.2, 0.5, 0, C(150, 222, 255), "x", GLATT, r, 0.35)
+	t.z(2, 0.4, 1.7, 1, 0, C(200, 240, 255), "x", GLATT, r, 0.15)
+	t.k(1.8, -1.3, 0, 0, C(150, 222, 255), GLATT, 0.35)
+	t.k(0.9, 0, 0.45, 0, ORANGE, NEON)
+	for i, e: any in { { 0.7, 0.7, 40 }, { 0.95, 0.3, -30 }, { 0.6, -0.05, 35 } } do t.q(0.1, 0.65, 0.1, e[1], e[2] + 0.1, 0.9, WEISS, NEON, grad(0, 0, e[3])) end
+	for _, z in { -0.9, 0.9 } do
+		t.z(1.9, 0.3, -0.5, -1.1, z, HOLZ, "z")
+		t.z(0.6, 0.4, -0.5, -1.1, z, GOLD, "z", METALL)
+	end
+end
+function M.giant(t) -- Koloss: dicker Riese, daneben ein kleiner
+	t.robo(0.2, -2.2, -0.4, 0.96, ROT, { dick = true, augen = GELB })
+	t.robo(-2, -2.2, 1.1, 0.34, BLAU)
+end
+function M.tiny(t) -- Winzling: kleiner Roboter neben einer riesigen Schraube
+	t.z(1.25, 3.2, 1.1, 0, -0.6, STAHL, "y", METALL)
+	for i = 0, 5 do t.z(1.5, 0.16, 1.1, -1.4 + i * 0.42, -0.6, HELL, "y", METALL, grad(0, 0, 7)) end
+	t.z(2.5, 0.8, 1.1, 1.75, -0.6, STAHL, "y", METALL)
+	t.q(1.5, 0.2, 0.35, 1.1, 2.16, -0.6, SCHWARZ)
+	t.robo(-1.05, -1.8, 0.7, 0.62, GRUEN)
+	t.strich(0.8, -2.2, -0.6, 0.4, CYAN)
+	t.strich(0.6, -2.3, -1, 0.4, CYAN)
+end
+function M.boom(t) -- Sprenggeschosse
+	sternspitzen(t, 9, 1.55, 1.05, ROT, -0.3)
+	sternspitzen(t, 8, 1.05, 0.95, ORANGE, 0)
+	t.k(2, 0, 0, 0.1, GELB, NEON)
+	t.k(1.1, 0, 0, 0.8, WEISS, NEON)
+	t.patrone(-1.5, 1.45, 1.1, 0.7, DUNKEL, grad(0, 0, -135))
+end
+function M.home(t) -- Zielsuchkopf
+	local r = grad(0, 0, 25)
+	t.z(1.2, 2.4, -0.4, -0.2, 0, WEISS, "x", nil, r)
+	t.k(1.2, 0.7, 0.3, 0, ROT)
+	for _, s in { -1, 1 } do t.q(0.8, 0.9, 0.2, -1.4 - 0.3 * s, -0.7 + 0.75 * s, 0, ROT, nil, r) end
+	t.k(0.7, -1.9, -0.95, 0, ORANGE, NEON)
+	ring(t, 1.05, 0, 336, 0.2, CYAN, 0.7)
+	for _, c in t.m:GetChildren() do if (c :: any).Color == CYAN then (c :: any).CFrame += Vector3.new(0.95, 0.75, 0) end end
+	t.strich(0.7, 2.1, 0.75, 0.7, CYAN)
+	t.strich(0.7, -0.2, 0.75, 0.9, CYAN)
+end
+function M.ghost(t) -- Geisterkugeln
+	t.k(2.7, 0, 0.6, 0, WEISS, GLATT, 0.15)
+	t.z(2.7, 1.7, 0, -0.3, 0, WEISS, "y", GLATT, nil, 0.15)
+	for i = -1, 1 do t.k(0.9, 0.9 * i, -1.2, 0.2, WEISS, GLATT, 0.15) end
+	for _, s in { -1, 1 } do t.k(0.62, 0.5 * s, 0.75, 1.15, SCHWARZ) end
+	t.k(0.5, 0, 0, 1.3, SCHWARZ)
+	for i = 0, 2 do t.strich(0.8, -2, 1 - 0.7 * i, 0, LILA) end
+end
+function M.split(t) -- Splitter
+	t.k(1.5, 0, 0, 0, ORANGE, NEON)
+	for i = 0, 6 do
+		local w = i / 7 * math.pi * 2
+		t.w(0.35, 0.6, 1.2, math.cos(w) * 1.6, math.sin(w) * 1.6, 0.1, if i % 2 == 0 then HELL else GELB, METALL, CFrame.Angles(0, 0, w - math.pi / 2) * grad(-90, 0, 0))
+	end
+end
+function M.gren(t) -- Granatwerfer: Handgranate
+	t.k(2.7, 0, -0.7, 0, C(72, 128, 62))
+	for i = -1, 1 do t.z(2.72 - 0.5 * math.abs(i), 0.14, 0, -0.7 + 0.75 * i, 0, C(38, 74, 36), "y") end
+	for i = 0, 2 do t.q(0.14, 2.3, 2.62, 0, -0.7, 0, C(38, 74, 36), nil, grad(0, i * 60, 0)) end
+	t.z(1.1, 0.6, 0, 0.85, 0, STAHL, "y", METALL)
+	t.q(1.7, 0.26, 0.5, 0.45, 1.25, 0, HELL, METALL, grad(0, 0, -8))
+	t.q(0.26, 1.7, 0.5, 1.4, 0.45, 0, HELL, METALL, grad(0, 0, 14))
+	ring(t, 0.5, 0, 336, 0.14, GELB, 0)
+	for _, c in t.m:GetChildren() do if (c :: any).Color == GELB then (c :: any).CFrame += Vector3.new(-1.05, 1.3, 0) end end
+end
+function M.orbit(t) -- Kreiselklingen
+	t.robo(0, -1.4, 0, 0.62, LILA)
+	for i = 0, 2 do
+		local w = math.rad(i * 120 + 90)
+		t.w(0.2, 0.9, 1.5, math.cos(w) * 1.7, math.sin(w) * 1.7, 0.4, HELL, METALL, CFrame.Angles(0, 0, w) * grad(0, 90, 0))
+	end
+	ring(t, 1.7, 0, 336, 0.08, CYAN, 0)
+end
+function M.shotgun(t) -- Schrotflinte: rote Hülse, fünf Kugeln im Fächer
+	local r = grad(0, 0, -90)
+	t.z(1.5, 2, -1.1, 0, 0, ROT, "x")
+	t.z(1.6, 0.6, -2.1, 0, 0, GOLD, "x", METALL)
+	for i = 0, 1 do t.z(1.54, 0.12, -0.9 + i * 0.5, 0, 0, ROT:Lerp(SCHWARZ, 0.4), "x") end
+	for i = -2, 2 do
+		local w = math.rad(i * 22)
+		t.k(0.62, 0.35 + math.cos(w) * 1.5, math.sin(w) * 2.3, 0.2, HELL, METALL)
+		t.q(0.7, 0.12, 0.12, 0.2 + math.cos(w) * 0.75, math.sin(w) * 1.3, 0.2, GELB, NEON, CFrame.Angles(0, 0, w))
+	end
+	local _ = r
+end
+function M.sniper(t) -- Scharfschütze: Fernrohr mit Fadenkreuz
+	t.z(3.6, 0.7, 0, 0, 0, SCHWARZ, "z")
+	t.z(3, 0.76, 0, 0, 0, C(120, 196, 232), "z")
+	t.z(3.9, 0.3, 0, 0, -0.3, DUNKEL, "z", METALL)
+	for _, s in { -1, 1 } do
+		t.q(1.15, 0.12, 0.1, 0.9 * s, 0, 0.44, SCHWARZ)
+		t.q(0.12, 1.15, 0.1, 0, 0.9 * s, 0.44, SCHWARZ)
+	end
+	t.k(0.34, 0, 0, 0.45, ROT, NEON)
+	t.q(0.9, 0.7, 0.8, 0, 2.05, -0.1, DUNKEL, METALL)
+	t.q(0.7, 0.9, 0.8, 2.05, 0, -0.1, DUNKEL, METALL)
+end
+function M.adren(t) -- Adrenalin: Herz unter Strom
+	herz(t, 0, 0, 0, 1.75, ROT)
+	t.k(0.5, -1.05, 1, 0.5, C(255, 170, 160))
+	t.blitz(0.1, -0.1, 0.65, 2.9, GELB)
+	t.strich(0.8, -2.2, 1.4, 0, CYAN)
+	t.strich(0.6, -2.3, 0.9, 0, CYAN)
+end
+function M.thorns(t) -- Stachelpanzer
+	t.k(2.5, 0, 0, 0, C(96, 74, 140), METALL)
+	for i = 0, 7 do
+		local w = i / 8 * math.pi * 2
+		local o = CFrame.Angles(0, 0, w - math.pi / 2)
+		for n, d in { 0.62, 0.42, 0.22 } do
+			local p = o * Vector3.new(0, 1 + n * 0.36, 0)
+			t.q(d, 0.4, d, p.X, p.Y, 0, HELL, METALL, o)
+		end
+	end
+	for _, e: any in { { 0, 0 }, { -0.6, 0.55 }, { 0.6, 0.55 }, { -0.6, -0.55 }, { 0.6, -0.55 } } do
+		t.z(0.5, 0.5, e[1], e[2], 1.15, HELL, "z", METALL)
+		t.k(0.3, e[1], e[2], 1.5, WEISS, METALL)
+	end
+end
+function M.lastst(t) -- Letztes Aufbäumen: angeschlagen, Faust hoch, Lebensbalken fast leer
+	t.robo(0, -2.2, 0, 0.92, C(150, 70, 60), { augen = ROT, arm = 172 })
+	t.q(0.12, 0.8, 0.1, -0.5, -0.2, 1.1, SCHWARZ, nil, grad(0, 0, 30))
+	t.q(0.12, 0.6, 0.1, -0.3, -0.7, 1.05, SCHWARZ, nil, grad(0, 0, -35))
+	t.q(1.7, 0.36, 0.2, -1.2, 1.95, 0.3, SCHWARZ)
+	t.q(0.42, 0.24, 0.26, -1.78, 1.95, 0.32, ROT, NEON)
+	for _, s in { -1, 0, 1 } do t.q(0.14, 0.6, 0.14, 1.35 + 0.55 * s, 2.25 - 0.12 * math.abs(s), 0, GELB, NEON, grad(0, 0, -30 * s)) end
+end
+function M.pierce(t) -- Durchschlag: Kugel durch die Platte
+	t.q(0.4, 3.9, 2.4, 0, 0, 0, STAHL, METALL)
+	for i = 0, 5 do
+		local w = i / 6 * math.pi * 2
+		t.q(0.5, 0.45, 0.45, 0.35, math.sin(w) * 0.75, math.cos(w) * 0.75, HELL, METALL, grad(20, 0, 25))
+	end
+	t.patrone(1.3, 0, 0, 1.05, ORANGE, grad(0, 0, -90))
+	for i = -1, 1 do t.strich(1.4, -1.3, 0.4 * i, 0.2, GELB) end
+end
+function M.stun(t) -- Schockkugeln
+	t.k(2.1, 0, 0, 0, C(48, 96, 220))
+	t.k(2.5, 0, 0, 0, CYAN, GLATT, 0.75)
+	for i = 0, 3 do
+		local w = math.rad(45 + i * 90)
+		t.blitz(math.cos(w) * 1.7, math.sin(w) * 1.7, 0.3, 1.5, GELB, i * 90 - 45)
+	end
+	t.blitz(0, 0, 1.15, 1.5, WEISS)
+end
+function M.medkit(t) -- Sanitäter: Koffer
+	t.q(3.6, 2.6, 1.3, 0, -0.4, 0, WEISS)
+	t.q(3.7, 0.16, 1.4, 0, 0.25, 0, STAHL, METALL)
+	for _, s in { -1, 1 } do
+		t.q(0.3, 0.7, 0.4, 0.75 * s, 1.2, 0, DUNKEL)
+		t.q(0.4, 0.5, 0.2, 1.2 * s, 0.25, 0.68, GOLD, METALL)
+	end
+	t.q(1.8, 0.3, 0.4, 0, 1.55, 0, DUNKEL)
+	t.kreuz(0, -0.5, 0.72, 1.7, GRUEN)
+end
+function M.boots(t) -- Raketenstiefel: Düsen an der Ferse, Flammen nach unten
+	for i, x in { -1.05, 1.05 } do
+		stiefel(t, x, 0.1, ROT)
+		for _, s in { -1, 1 } do
+			t.z(0.5, 1.5, x + 0.72 * s, 0.2, -0.65, HELL, "y", METALL)
+			t.k(0.5, x + 0.72 * s, 0.98, -0.65, ORANGE)
+			t.z(0.66, 0.3, x + 0.72 * s, -0.65, -0.65, DUNKEL, "y", METALL)
+		end
+		t.flamme(x, -1.3, 0.3, 1)
+		t.flamme(x + 0.72 * (if i == 1 then -1 else 1), -1.15, -0.65, 0.75)
+	end
+end
+function M.triple(t) -- Dreifachsprung
+	t.robo(0.2, 0.1, 0, 0.55, ORANGE, { arm = 165 })
+	for i = 0, 2 do t.pfeil(0.2 - 0.0 * i, -0.45 - i * 0.68, 0, 1.25 - 0.2 * i, ({ CYAN, BLAU, LILA })[i + 1]) end
+end
+function M.tank(t) -- Stahlhaut: Roboter ganz aus Stahl mit Schild
+	t.robo(-0.4, -2.1, -0.4, 0.95, HELL, { mat = METALL, augen = GELB })
+	t.q(1.9, 1.9, 0.35, 1, -0.45, 1.1, STAHL, METALL)
+	t.q(1.34, 1.34, 0.34, 1, -1.35, 1.1, STAHL, METALL, grad(0, 0, 45))
+	t.q(0.3, 2.4, 0.2, 1, -0.75, 1.32, GOLD, METALL)
+	t.q(1.7, 0.3, 0.2, 1, -0.3, 1.32, GOLD, METALL)
+end
+function M.chain(t) -- Kettenblitz zwischen zwei Robotern
+	t.robo(-1.55, -1.7, 0, 0.55, ROT)
+	t.robo(1.55, -1.7, 0, 0.55, LILA)
+	local alt = Vector3.new(-1.4, 0.7, 0.4)
+	for i, p in { Vector3.new(-0.7, 1.6, 0.4), Vector3.new(-0.25, 0.6, 0.4), Vector3.new(0.35, 1.7, 0.4), Vector3.new(0.75, 0.7, 0.4), Vector3.new(1.4, 1.1, 0.4) } do
+		local d = p - alt
+		local mitte = (p + alt) / 2
+		t.q(d.Magnitude + 0.12, 0.24, 0.24, mitte.X, mitte.Y, mitte.Z, if i % 2 == 0 then WEISS else GELB, NEON, CFrame.Angles(0, 0, math.atan2(d.Y, d.X)))
+		alt = p
+	end
+end
+function M.mines(t) -- Minenleger
+	t.z(3.6, 0.7, 0, -1, 0, DUNKEL, "y", METALL)
+	t.z(2.6, 0.5, 0, -0.5, 0, STAHL, "y", METALL)
+	t.z(1.2, 0.5, 0, -0.1, 0, SCHWARZ, "y")
+	t.k(0.95, 0, 0.25, 0, ROT, NEON)
+	for i = 0, 7 do
+		local w = i / 8 * math.pi * 2
+		t.q(0.4, 0.3, 0.5, math.cos(w) * 1.72, -0.75, math.sin(w) * 1.72, GELB, nil, CFrame.Angles(0, -w, 0))
+	end
+	for i = 1, 2 do ring(t, 0.7 + 0.5 * i, 50, 130, 0.16, ROT, 0) end
+	for _, c in t.m:GetChildren() do if (c :: any).Color == ROT and (c :: any).Shape == Enum.PartType.Block then (c :: any).CFrame += Vector3.new(0, 0.3, 0) end end
+end
+function M.camper(t) -- Ruhepuls: schlafender Roboter auf dem Kissen
+	t.q(3.3, 0.6, 2, -0.3, -1.9, 0, LILA)
+	for _, s in { -1, 1 } do t.z(0.6, 2, -0.3 + 1.65 * s, -1.9, 0, LILA, "z") end
+	t.robo(-0.4, -1.65, 0, 0.72, BLAU, { zu = true, augen = GRUEN })
+	for i, e: any in { { 1.05, 0.7, 0.55 }, { 1.6, 1.4, 0.75 } } do
+		local x, y, g = e[1], e[2], e[3]
+		t.q(g, 0.15, 0.2, x, y + g / 2, 0.3, WEISS, NEON)
+		t.q(g, 0.15, 0.2, x, y - g / 2, 0.3, WEISS, NEON)
+		t.q(g * 1.3, 0.15, 0.2, x, y, 0.3, WEISS, NEON, grad(0, 0, 45))
+	end
+	t.kreuz(1.75, -0.6, 0.6, 0.9, GRUEN)
+end
+function M.bigshot(t) -- Kanonenkugel mit Schweif
+	t.k(2.7, 0.75, 0.45, 0, SCHWARZ, METALL)
+	t.k(0.6, 1.2, 1.15, 0.95, HELL)
+	for i, e: any in { { 2, ROT }, { 1.6, ORANGE }, { 1.15, GELB }, { 0.75, WEISS } } do
+		local weg = ({ 1.35, 1.05, 0.95, 0.75 })[i]
+		t.k(e[1] :: number, 0.75 - weg, 0.45 - weg * 0.75, -0.35 + 0.25 * i, e[2] :: Color3, NEON)
+	end
+	for i, e: any in { { -1.7, -0.6 }, { -0.9, -1.6 }, { -1.75, -1.55 } } do t.q(1, 0.24, 0.24, e[1], e[2], 0, if i == 3 then GELB else ORANGE, NEON, grad(0, 0, 38)) end
+end
+function M.phoenix(t) -- Phönix: Feuervogel
+	t.k(1.5, 0, 0, 0, ORANGE)
+	t.k(1, 0, 1.05, 0.15, ORANGE)
+	t.w(0.4, 0.4, 0.6, 0, 1, 0.8, GELB, nil, grad(0, 180, 0))
+	for _, s in { -1, 1 } do
+		t.k(0.24, 0.25 * s, 1.2, 0.56, SCHWARZ)
+		for i = 0, 3 do t.q(0.46, 1.9 - 0.3 * i, 0.2, (0.85 + 0.45 * i) * s, 0.55 + 0.22 * i, -0.1, ({ ROT, ORANGE, GELB, GELB })[i + 1], NEON, grad(0, 0, -24 * s - 9 * i * s)) end
+		t.q(0.4, 1.5, 0.2, 0.4 * s, -1.35, -0.1, ROT, NEON, grad(0, 0, 18 * s))
+	end
+	t.q(0.4, 1.9, 0.2, 0, -1.4, 0, GELB, NEON)
+	for i = -1, 1 do t.q(0.16, 0.6, 0.16, 0.2 * i, 1.75 - 0.08 * math.abs(i), 0, GELB, NEON, grad(0, 0, -22 * i)) end
+end
+
+-- ---------- Ins Bild bringen ----------
+local WEIT, HOCH, WINKEL = 12, 2.6, 0.38
+type Lage = { kam: Camera, vp: any, ab: number }
+local schwenkt: { Lage } = {}
+local lauf: RBXScriptConnection? = nil
+local function kamera(kam: Camera, winkel: number)
+	kam.CFrame = CFrame.lookAt(Vector3.new(math.sin(winkel) * WEIT, HOCH, math.cos(winkel) * WEIT), Vector3.zero)
+end
+local function schwenken()
+	local jetzt = os.clock()
+	for i = #schwenkt, 1, -1 do
+		local l = schwenkt[i]
+		if not l.vp.Parent or not l.vp:IsDescendantOf(game) then
+			table.remove(schwenkt, i)
+		else
+			kamera(l.kam, WINKEL * math.cos((jetzt - l.ab) * 1.3))
+		end
+	end
+	if #schwenkt == 0 and lauf then
+		lauf:Disconnect()
+		lauf = nil
+	end
+end
+-- Legt das Bild der Fähigkeit in den Kasten. bewegt = leicht hin und her schwenken (nicht auf „Niedrig“). Unbekannte Fähigkeit: kein Bild.
+function PB.bild(kasten: any, id: string, bewegt: boolean?): any
+	local bauen = M[id]
+	if not bauen then return nil end
+	local vp, kam = Buehne.viewport(nil, kasten.ZIndex)
+	vp.Name = "PerkBild"
+	local m = Instance.new("Model")
+	bauen(werkzeug(m))
+	m.Parent = vp
+	kamera(kam, WINKEL)
+	vp.Parent = kasten
+	if bewegt and Leistung.stufe > 1 then
+		table.insert(schwenkt, { kam = kam, vp = vp, ab = os.clock() })
+		if not lauf then lauf = RunService.RenderStepped:Connect(schwenken) end
+	end
+	return vp
+end
+
+return PB
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Rang</string>
             <string name="Source"><![CDATA[--!strict
@@ -19440,7 +21030,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Regung</string>
             <string name="Source"><![CDATA[--!strict
@@ -19483,7 +21073,7 @@ local offen: { { figur: Model, bis: number } } = {}
 type Gang = { roll: number, nick: number, humpel: number, arm: number, kopf: number, schritt: number, zittern: number }
 local GANG: { [number | string]: Gang } = {
 	{ roll = 0.17, nick = -0.12, humpel = 0.45, arm = 0.28, kopf = 0.2, schritt = 1, zittern = 0 },
-	{ roll = 0.09, nick = -0.26, humpel = 0.9, arm = -0.3, kopf = 0.12, schritt = 0.75, zittern = 0 },
+	{ roll = 0.09, nick = -0.14, humpel = 0.9, arm = -0.3, kopf = 0.12, schritt = 0.75, zittern = 0 },
 	{ roll = 0.13, nick = -0.07, humpel = 0.8, arm = 0.12, kopf = 0.06, schritt = 1.2, zittern = 0 },
 	{ roll = 0.12, nick = -0.08, humpel = 0.6, arm = 0.3, kopf = 0.14, schritt = 0.9, zittern = 0.025 },
 	boss = { roll = 0.11, nick = -0.1, humpel = 0.85, arm = 0.18, kopf = 0.05, schritt = 1.25, zittern = 0 },
@@ -19573,9 +21163,10 @@ local function roboterStellen(r: Rec, t: number, lx: number, lz: number, tempo: 
 	local ruhe = 1 - geh
 	local atem = sin(t * 1.9 + r.saat) * ruhe
 	local rutsch = r.rutsch
+	-- Nur so weit neigen, dass der sichtbare Kopf in seiner Trefferzone bleibt.
 	-- Rumpf: neigt sich in die Laufrichtung, wippt zweimal je Doppelschritt, dreht gegen die Beine
-	local nick = clamp(lz * 0.011, -0.26, 0.2) * (1 - rutsch) + rutsch * 0.34 - r.tief * 0.22 * (1 - rutsch) + r.zuckX
-	local roll = clamp(-lx * 0.01, -0.2, 0.2) + r.zuckZ + clamp(r.drehTempo * 0.012, -0.08, 0.08)
+	local nick = clamp(lz * 0.007, -0.14, 0.12) * (1 - rutsch) + rutsch * 0.16 - r.tief * 0.22 * (1 - rutsch) + r.zuckX
+	local roll = clamp(-lx * 0.007, -0.13, 0.13) + r.zuckZ + clamp(r.drehTempo * 0.012, -0.08, 0.08)
 	local hoch = cos(ph * 2) * 0.055 * geh + atem * 0.035 + r.stauch - r.tief * 0.12
 	if r.art == "schweber" then hoch += sin(t * 2.3 + r.saat) * 0.05 end
 	local rumpf = g.G_Rumpf
@@ -19955,7 +21546,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Seiten</string>
             <string name="Source"><![CDATA[--!strict
@@ -19978,6 +21569,8 @@ S.waffe = nil :: number? -- gerade angesehen (nil = das Ausgerüstete)
 S.skin = nil :: number?
 S.hut = nil :: number?
 S.zuletzt = "s"
+S.passVon = nil :: number?
+S.passX = 0
 
 -- K: Bausteine des Menüs aus Gui.luau
 export type Kasten = {
@@ -20318,7 +21911,7 @@ function S.bauen(K: Kasten): any
 		local frei = Z.freischaltung(p)
 		if frei then karte(1, "Als Nächstes", frei, W.GELB, if frei.art == "prestige" then "fortschritt" else "arsenal", if frei.art == "w" then { "w", frei.i } else nil) end
 		local a = Z.aufgabe(p)
-		if a then karte(2, if a.art == "woche" then "Wochenaufgabe" else "Tagesaufgabe", a, W.BLAU, "aufgaben") end
+		if a then karte(2, if a.art == "woche" then "Wochenaufgabe" elseif a.art == "kurz" then "Kurz-Aufgabe" else "Tagesaufgabe", a, W.BLAU, "aufgaben") end
 		local da = Z.bereit(p)
 		local kauf = Z.kauf(p)
 		if da.alle > 0 then
@@ -20332,6 +21925,75 @@ function S.bauen(K: Kasten): any
 		elseif kauf then
 			karte(3, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", if kauf.art == "w" then { "w", kauf.i } else nil)
 		end
+	end
+
+	-- ---------- Blech-Pass: Schiene mit Bildern ----------
+	-- Oben die freie Reihe, unten Pass+, dazwischen die Linie mit den Stufen. Gezeigt wird ab dem, was noch offen ist; ganz rechts steht immer die letzte Stufe.
+	local BREIT, SCHAU = 92, 16
+	function seiten.passSchiene(nr: number)
+		local p = G.profil
+		if not p or not p.pass then return end
+		local B = p.pass
+		local P0 = F.D.PASS
+		local function offen(spur: string, n: number): boolean
+			return n <= B.stufe and (if spur == "f" then not B.cf[tostring(n)] else B.own and not B.cp[tostring(n)]) :: boolean
+		end
+		local von = math.max(1, B.stufe - 1)
+		for n = B.stufe, 1, -1 do
+			if offen("f", n) or offen("p", n) then von = math.min(von, n) end
+		end
+		von = math.max(1, math.min(von, P0.stufen - SCHAU, S.passVon or von)) -- beim Abholen rutscht nichts weg, solange das Menü offen ist
+		local stufen: { number } = {}
+		for n = von, math.min(P0.stufen, von + SCHAU - 1) do table.insert(stufen, n) end
+		if stufen[#stufen] ~= P0.stufen then table.insert(stufen, P0.stufen) end
+		local rolle = neu("ScrollingFrame", { Name = "PassSchiene", BackgroundColor3 = W.BG2, BackgroundTransparency = 0.5, BorderSizePixel = 0, LayoutOrder = nr, Size = UDim2.new(1, 0, 0, 204), CanvasSize = UDim2.fromOffset(#stufen * BREIT + 8, 0),
+			ScrollBarThickness = 6, ScrollingDirection = Enum.ScrollingDirection.X, ZIndex = 11 }, inhalt)
+		rund(rolle, 10)
+		-- Linie: gefüllt bis zum eigenen Stand (von Kreis zu Kreis eine Stufe)
+		local rest = if B.stufe >= P0.stufen then 0 else (B.tok % P0.punkte) / P0.punkte
+		local strecke = neu("Frame", { Name = "Strecke", BackgroundColor3 = W.BG, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 95), Size = UDim2.fromOffset(#stufen * BREIT, 6), ZIndex = 12 }, rolle)
+		neu("Frame", { Name = "Fuellung", BackgroundColor3 = W.GELB, BorderSizePixel = 0, Size = UDim2.new(0, math.clamp((B.stufe - von + 0.5 + rest) * BREIT, 0, #stufen * BREIT), 1, 0), ZIndex = 13 }, strecke)
+		local function belohnung(spur: string, n: number, x: number, y: number)
+			local l = F.passLohn(spur, n)
+			if not l then return end
+			local bereit = offen(spur, n)
+			local geholt = (if spur == "f" then B.cf else B.cp)[tostring(n)] ~= nil
+			local zu = spur == "p" and not B.own
+			local farbe = if l.k == "gem" then W.BLAU elseif l.k == "box" then W.seltenFarbe("e") else W.GELB
+			local b = neu("TextButton", { Name = "Lohn_" .. spur .. n, Text = "", AutoButtonColor = bereit, BackgroundColor3 = if bereit then W.GRUEN:Lerp(W.BG, 0.6) else farbe:Lerp(W.BG, 0.82), BorderSizePixel = 0, Position = UDim2.fromOffset(x + 4, y), Size = UDim2.fromOffset(BREIT - 8, 80), ZIndex = 12 }, rolle)
+			rund(b, 8)
+			W.strich(b, if bereit then W.GRUEN else farbe, if bereit then 2.6 else 1.2, if bereit then 0 elseif geholt then 0.75 else 0.45)
+			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0, 46), ZIndex = 12 }, b)
+			if l.k == "box" then
+				Buehne.bild(bild, "k", Buehne.kistenNr(l.b), rolle)
+			else
+				text(bild, if l.k == "gem" then "◆" else "●", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), 40, farbe, 13):SetAttribute("Fest", true)
+			end
+			text(b, if l.k == "c" then K.zahl(l.v) .. " Coins" else F.lohnText(l), UDim2.fromOffset(3, 48), UDim2.new(1, -6, 0, 15), 13, W.WEISS, 14)
+			text(b, if bereit then "Abholen" elseif geholt then "✓ geholt" elseif zu then "mit Pass+" else "ab Stufe " .. n, UDim2.fromOffset(3, 63), UDim2.new(1, -6, 0, 13), 11, if bereit then W.GRUEN elseif geholt then W.GRUEN:Lerp(W.GRAU, 0.5) else W.GRAU, 14)
+			if geholt then neu("UICorner", { CornerRadius = UDim.new(0, 8) }, neu("Frame", { BackgroundColor3 = W.BG, BackgroundTransparency = 0.5, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 13 }, b)) end
+			if bereit then
+				b.Activated:Connect(function()
+					W.klang("kauf")
+					K.senden("pass", spur, n)
+				end)
+			end
+		end
+		for i, n in stufen do
+			local x = 4 + (i - 1) * BREIT
+			belohnung("f", n, x, 6)
+			belohnung("p", n, x, 110)
+			local da = n <= B.stufe
+			local k = text(rolle, tostring(n), UDim2.fromOffset(x + BREIT / 2 - 13, 85), UDim2.fromOffset(26, 26), 14, if da then W.BG else W.WEISS, 15)
+			k.BackgroundTransparency = 0
+			k.BackgroundColor3 = if da then W.GELB else W.BG2
+			k:SetAttribute("Fest", true)
+			W.kreis(k)
+			W.strich(k, if n == B.stufe + 1 then W.GELB else W.GRAU, 1.6, if n == B.stufe + 1 then 0 else 0.5)
+		end
+		-- Beim Neuzeichnen (nach dem Abholen) bleibt die Schiene, wo man sie hingeschoben hat
+		if S.passVon == von then rolle.CanvasPosition = Vector2.new(S.passX, 0) else S.passVon, S.passX = von, 0 end
+		rolle:GetPropertyChangedSignal("CanvasPosition"):Connect(function() S.passX = rolle.CanvasPosition.X end)
 	end
 
 	-- ---------- Chancen einer Kiste ----------
@@ -20356,6 +22018,7 @@ function S.bauen(K: Kasten): any
 
 	-- Vor jedem Neuzeichnen: Fläche links nur auf Start, Arsenal und Skins; sonst gehört die ganze Breite der Liste
 	function seiten.vorher(reiter: string)
+		if reiter ~= "pass" then S.passVon = nil end -- beim nächsten Öffnen beginnt die Pass-Leiste wieder beim ersten Offenen
 		Buehne.retten()
 		local mit = MIT[reiter] == true and G.profil ~= nil
 		tafel.Visible = mit
@@ -20366,6 +22029,7 @@ function S.bauen(K: Kasten): any
 	end
 	function seiten.zu()
 		S.waffe, S.skin, S.hut = nil, nil, nil
+		S.passVon = nil
 		buehne.setze("", 0)
 		Buehne.abraeumen()
 	end
@@ -20378,7 +22042,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="56">
           <Properties>
             <string name="Name">Text</string>
             <string name="Source"><![CDATA[--!strict
@@ -20466,7 +22130,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Ton</string>
             <string name="Source"><![CDATA[--!strict
@@ -20741,7 +22405,16 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 		l *= 2 -- die Dateien sind leiser ausgesteuert als die Roblox-Standardtöne
 		quelle = s.SoundId
 	else
-		s = if T.echteAn then bereit[e.id[(nr - 1) % #e.id + 1]] else nil
+		if T.echteAn then
+			-- die nächste Aufnahme, die schon geladen ist; der Ersatzton nur, wenn noch keine da ist
+			for i = 0, #e.id - 1 do
+				local b = bereit[e.id[(nr - 1 + i) % #e.id + 1]]
+				if b then
+					s = b
+					break
+				end
+			end
+		end
 		if s then
 			t = (e.hoehe or 1) * (tempo or 1)
 			l *= e.laut or 1
@@ -21051,7 +22724,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -21402,7 +23075,7 @@ function W.name(): string
 end
 
 function W.nachladen()
-	if not W.w or W.laedt or W.ammo >= W.w.mag then return end
+	if not W.w or W.laedt or W.ammo >= W.w.mag or not W.figur() then return end
 	W.laedt = true
 	W.zielt = false
 	ladenBis = os.clock() + W.w.reload
@@ -21539,7 +23212,10 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 		return
 	end
 	local c, h, r = figur()
-	if W.laedt and os.clock() >= ladenBis then
+	if W.laedt and not c then
+		W.laedt = false -- zerstört: kein Nachladen auf dem Todesbild
+		Haltung.ladenEnde()
+	elseif W.laedt and os.clock() >= ladenBis then
 		W.laedt = false
 		W.ammo = w.mag
 		Haltung.ladenEnde()
@@ -21597,6 +23273,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 	local m = W.modell
 	if m and (not zeigen or alt) then
 		verstecken()
+		if not zeigen then Haltung.ruhe() end -- im Fernrohr staut sich nichts auf: das Fadenkreuz stimmt, beim Absetzen schlägt nichts aus
 	elseif m and m.PrimaryPart then
 		if armC ~= c then faerben(c) end
 		if m.Parent ~= cam then m.Parent = cam end
@@ -21720,7 +23397,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Werk</string>
             <string name="Source"><![CDATA[--!strict
@@ -21885,7 +23562,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Zielbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -22116,6 +23793,187 @@ function Z.bild(tempo: number)
 		windAn = lebt
 	end
 end
+
+return Z
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="61">
+          <Properties>
+            <string name="Name">Zuschauen</string>
+            <string name="Source"><![CDATA[--!strict
+-- Zuschauen: Wer in Klassik (bis zur nächsten Runde) oder bei Zombies (bis zur nächsten Welle) raus ist, sieht den anderen zu.
+-- Die Kamera folgt einem lebenden Roboter; Klick, Tippen oder eine Taste wechselt zum nächsten. Nur Anzeige – der Server merkt davon nichts.
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local Text = require(script.Parent.Text)
+local Gui: any = require(script.Parent.Gui)
+local Hud: any = require(script.Parent.Hud)
+
+local Z = {}
+Z.aktiv = false
+Z.nr = nil :: number? -- Nummer des Roboters, dem man zusieht (Merkmal „Nr“ an der Figur)
+Z.name = ""
+
+local ABSTAND, HOCH = 10, 4.2 -- so weit hinter und über dem Roboter
+local GELB = Color3.fromRGB(255, 194, 58)
+local WEISS = Color3.fromRGB(240, 244, 252)
+
+local gui: ScreenGui? = nil
+local nameL: TextLabel
+local tippL: TextLabel
+local balken: Frame
+local blick: Vector3? = nil
+local suchAb = 0
+type Eintrag = { nr: number, m: Model, w: BasePart, h: Humanoid }
+local liste: { Eintrag } = {}
+local params = RaycastParams.new()
+params.FilterType = Enum.RaycastFilterType.Include
+
+local function neu(klasse: string, e: { [string]: any }, eltern: Instance?): any
+	local i: any = Instance.new(klasse)
+	for k, v in e do i[k] = v end
+	if eltern then i.Parent = eltern end
+	return i
+end
+
+local function aufbauen(): ScreenGui
+	local g: ScreenGui = neu("ScreenGui", { Name = "Zuschauen", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 4, Enabled = false })
+	local k: Frame = neu("Frame", { Name = "Karte", BackgroundColor3 = Color3.fromRGB(18, 23, 34), BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(320, 74) }, g)
+	neu("UICorner", { CornerRadius = UDim.new(0, 10) }, k)
+	neu("UIStroke", { Color = GELB, Thickness = 1.4, Transparency = 0.4 }, k)
+	neu("TextLabel", { Name = "Kopf", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 0, 14), Text = "DU SCHAUST ZU", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = GELB }, k)
+	nameL = neu("TextLabel", { Name = "Wer", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 19), Size = UDim2.new(1, -20, 0, 24), Text = "", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = WEISS }, k)
+	nameL:SetAttribute("Fest", true) -- Namen werden nie übersetzt
+	local rahmen: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(32, 40, 58), BorderSizePixel = 0, Position = UDim2.fromOffset(40, 46), Size = UDim2.new(1, -80, 0, 5) }, k)
+	balken = neu("Frame", { Name = "Leben", BackgroundColor3 = Color3.fromRGB(110, 226, 110), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, rahmen)
+	tippL = neu("TextLabel", { Name = "Tipp", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 54), Size = UDim2.new(1, -12, 0, 15), Text = "", TextScaled = true, Font = Enum.Font.GothamMedium, TextColor3 = Color3.fromRGB(154, 166, 191) }, k)
+	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	Text.beobachten(g)
+	return g
+end
+
+-- Wem kann man zusehen? Alle lebenden Roboter mit Nummer (Zombies haben keine), nach Nummer sortiert
+local function suchen()
+	table.clear(liste)
+	for _, m in workspace:GetChildren() do
+		if m:IsA("Model") then
+			local nr = m:GetAttribute("Nr")
+			local h = if type(nr) == "number" then m:FindFirstChildOfClass("Humanoid") else nil
+			local w = if h then m:FindFirstChild("HumanoidRootPart") else nil
+			if type(nr) == "number" and h and h.Health > 0 and w and w:IsA("BasePart") and m ~= Players.LocalPlayer.Character then
+				table.insert(liste, { nr = nr, m = m, w = w, h = h })
+			end
+		end
+	end
+	table.sort(liste, function(a: Eintrag, b: Eintrag): boolean return a.nr < b.nr end)
+end
+
+-- Zum nächsten (1) oder vorigen (-1) Roboter wechseln
+function Z.wechseln(richtung: number)
+	suchen()
+	if #liste == 0 then return end
+	local i = 0
+	for j, e in liste do
+		if e.nr == Z.nr then i = j end
+	end
+	if i == 0 then i = if richtung > 0 then 0 else 1 end
+	Z.nr = liste[(i - 1 + richtung) % #liste + 1].nr
+	blick = nil -- hart umschalten statt quer über die Karte zu fliegen
+end
+
+-- Beim Zuschauen steht unten die Karte „Du schaust zu“ – dort sind sonst der XP-Balken und (am Handy) Leben und Munition
+local function xpLeiste(da: boolean)
+	if Hud.teile.leben then Hud.teile.leben.Visible = da end
+	if not da and Hud.teile.muni then Hud.teile.muni.Visible = false end -- mit der nächsten Waffe zeigt Hud.munition sie wieder
+	local l = Gui.lohn
+	if not l or not l.leiste then return end
+	l.zuschauen = not da
+	l.leiste.Visible = da and Gui.stand ~= nil and Gui.stand.phase ~= "pause"
+end
+
+function Z.aus()
+	if not Z.aktiv then return end
+	Z.aktiv = false
+	Z.nr = nil
+	blick = nil
+	if gui then gui.Enabled = false end
+	xpLeiste(true)
+end
+
+-- Jedes Bild, solange man keinen eigenen Roboter hat. Gibt zurück, ob die Kamera jemandem folgt.
+function Z.bild(cam: Camera, dt: number, stand: any): boolean
+	if not stand or stand.phase ~= "spiel" or stand.untaetig or not (stand.modus == "zm" or (stand.modus == "kl" and stand.klPhase == "kampf")) then
+		Z.aus()
+		return false
+	end
+	local jetzt = os.clock()
+	local gefunden: Eintrag? = nil
+	for _, e in liste do
+		if e.nr == Z.nr and e.m.Parent ~= nil and e.h.Health > 0 then gefunden = e end
+	end
+	if not gefunden then
+		if jetzt < suchAb and Z.aktiv == false then return false end
+		suchAb = jetzt + 0.3
+		Z.wechseln(1) -- der Bisherige ist gefallen: der Nächste
+		for _, e in liste do
+			if e.nr == Z.nr then gefunden = e end
+		end
+		if not gefunden then
+			Z.aus()
+			return false
+		end
+	end
+	local ziel: Eintrag = gefunden :: Eintrag
+	if not gui then gui = aufbauen() end
+	if not Z.aktiv then
+		Z.aktiv = true
+		if gui then gui.Enabled = true end
+		xpLeiste(false)
+	end
+	-- Anzeige (nur bei Änderung setzen: sonst übersetzt sie jedes Bild neu)
+	local name = if ziel.h.DisplayName ~= nil and ziel.h.DisplayName ~= "" then ziel.h.DisplayName else ziel.m.Name
+	if Z.name ~= name then
+		Z.name = name
+		nameL.Text = name
+	end
+	local eingabe = Gui.eingabe()
+	local tipp = if eingabe == "touch" then "Tippen: nächster" elseif eingabe == "pad" then "R1 / L1: nächster / voriger" else "Klick oder Leertaste: nächster"
+	if tippL.Text ~= tipp and tippL:GetAttribute("TextDe") ~= tipp then tippL.Text = tipp end
+	balken.Size = UDim2.fromScale(math.clamp(ziel.h.Health / math.max(1, ziel.h.MaxHealth), 0, 1), 1)
+	-- Kamera schräg hinter dem Roboter; vor Wänden bleibt sie stehen
+	local v = ziel.w.CFrame.LookVector
+	v = Vector3.new(v.X, 0, v.Z)
+	v = if v.Magnitude > 0.05 then v.Unit else Vector3.new(0, 0, -1)
+	local hart = blick == nil
+	local b: Vector3 = if blick then (blick :: Vector3):Lerp(v, 1 - math.exp(-dt * 4)) else v
+	if b.Magnitude < 0.05 then b = v end
+	blick = b.Unit
+	local mitte = ziel.w.Position + Vector3.new(0, 1.8, 0)
+	local weg = (blick :: Vector3) * -ABSTAND + Vector3.new(0, HOCH, 0)
+	local karte = workspace:FindFirstChild("Karte")
+	if karte then
+		params.FilterDescendantsInstances = { karte }
+		local t = workspace:Raycast(mitte, weg, params)
+		if t then weg = weg.Unit * math.max(0.5, (t.Position - mitte).Magnitude - 0.8) end
+	end
+	local soll = CFrame.lookAt(mitte + weg, mitte + (blick :: Vector3) * 6)
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.FieldOfView = 80
+	cam.CFrame = if hart then soll else cam.CFrame:Lerp(soll, 1 - math.exp(-dt * 10))
+	return true
+end
+
+UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
+	if not Z.aktiv or verarbeitet or Gui.menuOffen then return end
+	local t, k = ein.UserInputType, ein.KeyCode
+	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch or k == Enum.KeyCode.Space or k == Enum.KeyCode.Right or k == Enum.KeyCode.ButtonR1 or k == Enum.KeyCode.ButtonA then
+		Z.wechseln(1)
+	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.Left or k == Enum.KeyCode.ButtonL1 then
+		Z.wechseln(-1)
+	end
+end)
 
 return Z
 ]]></string>

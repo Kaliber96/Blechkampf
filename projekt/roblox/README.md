@@ -70,6 +70,7 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
 ## Neu in R-1.4 (22.12.)
 
 - **Bilder für alle 44 Fähigkeiten** (`src/client/PerkBild.luau`): kleine 3D-Modelle aus Grundformen auf den Karten in Klassik, dazu kleine Bilder über dem Leben für alles, was man schon hat. Wer eine Fähigkeit ergänzt, braucht dort ein Modell mit demselben Kürzel – der Test meldet, wenn eins fehlt.
+- **Fähigkeiten am Roboter:** In Klassik sieht man den anderen 23 ihrer Fähigkeiten an (`src/client/Aufsatz.luau`): Raketendüsen, Stacheln, Flügel, Bombe auf dem Rücken. Reine Zierde, keine fängt Kugeln ab; auf „Hoch“ höchstens 6 je Roboter, auf „Mittel“ 3, auf „Niedrig“ keine.
 - **Blech-Pass als Leiste:** Belohnungen als Bilder zum Antippen (`Seiten.luau`, `seiten.passSchiene`), die letzte Stufe ist immer zu sehen.
 - **Untätige** warten nach 2 Minuten in der Lobby und spielen weiter, sobald sie sich bewegen. Ihr Stand und ihr Team bleiben, ein Bot hilft so lange aus.
 - **Zombies:** Alle 5 Wellen kommt ein Boss mit Lebensbalken und Warnkreis (`Boss.luau`). Eine Welle zählt nur für den, der von Anfang an dabei war.

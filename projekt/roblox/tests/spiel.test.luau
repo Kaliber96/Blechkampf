@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Weltding", "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Zuschauen", "Boss" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -1695,8 +1695,8 @@ local function klassik(k: any)
 		Netz.holen("Stand").OnClientEvent:Fire(s3)
 		local text3 = Gui.uhrText.Text
 		Netz.holen("Stand").OnClientEvent:Fire(echt)
-		pruefe("Klassik: Die Uhr oben zeigt die Zeit der Runde (nicht „Welle“), rot in den letzten 10 Sekunden, leer während der Wahl",
-			text1 == "1:35" and farbe2 ~= farbe1 and text3 == "" and Gui.schluss(s1, s2) == nil and standLetzt == echt,
+		pruefe("Klassik: Die Uhr oben zeigt die Zeit der Runde (nicht „Welle“), rot in den letzten 10 Sekunden, „Pause“ während der Wahl",
+			text1 == "1:35" and farbe2 ~= farbe1 and text3 == "Pause" and Gui.schluss(s1, s2) == nil and standLetzt == echt,
 			text1 .. " | rot " .. tostring(farbe2 ~= farbe1) .. " | Wahl '" .. text3 .. "' | echter Stand zurück " .. tostring(standLetzt == echt))
 	end
 	local gross = false
@@ -3742,6 +3742,9 @@ for _ = 1, 20 do
 		if s.klPhase == "wahl" and s.klWahl and kl.wahlOffen and f then
 			kl.wahlOffen = false
 			kl.wahlen += 1
+			for _, q in Kampf.liste do
+				if q.figur and q.figur:GetAttribute("Ups") then kl.ups = q.figur:GetAttribute("Ups") end
+			end
 			-- Sieger der Runde: 3 Karten, sonst 4
 			local soll = if f.punkte > kl.meinePunkte then 3 else 4
 			kl.meinePunkte = f.punkte
@@ -3854,12 +3857,13 @@ for _ = 1, 20 do
 			pruefe("Klassik: endet, sobald jemand 5 Runden gewonnen hat", beste == 5 and standLetzt.sieger == bester, tostring(bester) .. " mit " .. beste .. " nach " .. kl.letzteRunde .. " Runden, " .. math.floor(dauer) .. " s")
 			local zs = extra.zuschauen or {}
 			pruefe("Klassik: Wer raus ist, sieht einem lebenden Roboter zu (Kamera folgt, Name steht da), Klick wechselt, Rechtsklick zurück", zs.erster and zs.wechsel, zs.text)
+			pruefe("Klassik: Die Fähigkeiten stehen als Merkmal an der Figur (für die Aufsätze)", kl.wahlen < 2 or (type(kl.ups) == "string" and string.find(kl.ups, "%a+%d") ~= nil), kl.ups)
 			pruefe("Klassik: mit dem eigenen Roboter endet das Zuschauen", not zs.haengt and not geladen["client/Zuschauen"].aktiv)
 			pruefe("Klassik: in einer Runde steht niemand wieder auf", kl.mehr == 0, kl.mehr)
 			pruefe("Klassik: jede Runde eine andere, normal große Karte", kl.gleicheKarte == 0 and kl.grossKarte == 0 and kl.letzteRunde >= 5, kl.letzteRunde .. " Runden")
 			pruefe("Klassik: nach jeder Runde Karten zur Wahl – 3 für den Sieger, 4 für die anderen", kl.wahlen >= kl.letzteRunde - 1 and kl.wahlen >= 4 and kl.falschAnzahl == 0, kl.wahlen .. " Wahlen, " .. kl.falschAnzahl .. " falsch")
 			local e1 = kl.erste
-			pruefe("Klassik: Karten erscheinen auf dem Bildschirm und lassen sich antippen", e1 ~= nil and e1.sichtbar and e1.karten >= 3 and e1.titel == e1.name and kk ~= nil and (kk.ups[e1.id] or 0) >= 1, e1 and (e1.name .. " sichtbar=" .. tostring(e1.sichtbar) .. " karten=" .. e1.karten .. " titel=" .. tostring(e1.titel) .. " stufe=" .. tostring(kk and kk.ups[e1.id])))
+			pruefe("Klassik: Karten erscheinen auf dem Bildschirm und lassen sich antippen", e1 ~= nil and e1.sichtbar and e1.karten >= 3 and e1.titel == e1.name and kk ~= nil and (kk.ups[e1.id] or 0) >= 1 and e1.bild, e1 and (e1.name .. " sichtbar=" .. tostring(e1.sichtbar) .. " karten=" .. e1.karten .. " titel=" .. tostring(e1.titel) .. " stufe=" .. tostring(kk and kk.ups[e1.id])))
 			local summe, passt = 0, true
 			for _, f in Kampf.liste do
 				local n = 0

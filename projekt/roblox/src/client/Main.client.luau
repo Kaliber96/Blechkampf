@@ -19,6 +19,7 @@ local Ton = require(script.Parent.Ton)
 local Hud = require(script.Parent.Hud)
 local Ansage = require(script.Parent.Ansage)
 local Regung = require(script.Parent.Regung)
+local Aufsatz = require(script.Parent.Aufsatz)
 local Zuschauen = require(script.Parent.Zuschauen)
 local Boss = require(script.Parent.Boss)
 
@@ -74,6 +75,7 @@ Leistung.start()
 Einstieg.belegt = function(): boolean return Ansage.rang ~= nil end
 Einstieg.start(Gui)
 Ton.start()
+Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
 Boss.start()
 

@@ -302,6 +302,13 @@ function K.aufstellen(k: any, pos: Vector3)
 	k.lebt = true
 	local schutzSek = if K.modus == "bz" then K.SCHUTZ_BLITZ else K.SCHUTZ_SEK
 	k.schutzBis = os.clock() + (if k.zombie then 0 else schutzSek)
+	if K.modus == "kl" and k.ups and next(k.ups) then
+		-- Aufsatz.luau zeigt den anderen, welche Fähigkeiten dieser Roboter hat
+		local l = {}
+		for id, n in k.ups do table.insert(l, id .. n) end
+		table.sort(l)
+		figur:SetAttribute("Ups", table.concat(l, ","))
+	end
 	if not k.zombie then
 		figur:SetAttribute("Nr", k.id) -- daran erkennt das Zuschauen die Roboter (Zombies haben keine)
 		-- Startschutz sichtbar machen: Schutzschild um die Figur, bis der Schutz endet oder die Figur schießt
