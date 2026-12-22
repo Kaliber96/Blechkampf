@@ -442,7 +442,7 @@ local function statuen(o: Model)
 		if ok and f then
 			local hum = f:FindFirstChildOfClass("Humanoid")
 			if hum then hum:Destroy() end
-			f:PivotTo(CFrame.lookAt(p3(m.X, 2.4 + 2.3 * 1.6 + 1.2, m.Z), p3(0, 2.4 + 2.3 * 1.6 + 1.2, 0)))
+			f:PivotTo(CFrame.lookAt(p3(m.X, 2.4 + 2.3 * 1.6, m.Z), p3(0, 2.4 + 2.3 * 1.6, 0))) -- steht mit den Stiefeln auf dem Podest
 			for _, d in f:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.Anchored = true

@@ -56,6 +56,15 @@ C.__mul = function(a, b)
 end
 C.__add = function(a, v) return cf(a.p + v, a.r, a.u, a.b) end
 function C.Lerp(a, b, t) return cf(a.p:Lerp(b.p, t), b.r, b.u, b.b) end
+function C.Inverse(a)
+	local r, u, b = vec(a.r.X, a.u.X, a.b.X), vec(a.r.Y, a.u.Y, a.b.Y), vec(a.r.Z, a.u.Z, a.b.Z)
+	return cf(-(r * a.p.X + u * a.p.Y + b * a.p.Z), r, u, b)
+end
+function C.PointToObjectSpace(a, v)
+	local d = v - a.p
+	return vec(d:Dot(a.r), d:Dot(a.u), d:Dot(a.b))
+end
+function C.VectorToObjectSpace(a, d) return vec(d:Dot(a.r), d:Dot(a.u), d:Dot(a.b)) end
 M.CFrame = {
 	new = function(x, y, z, ...)
 		if select("#", ...) == 9 then
@@ -185,7 +194,7 @@ local function signal()
 	return s
 end
 local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true }
+	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, RenderStepped = true, Heartbeat = true, PreSimulation = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject" }
 
 -- ---------- Instanzen ----------
@@ -372,12 +381,10 @@ function METH.PivotTo(s, c)
 		end
 		return
 	end
-	local alt = w._p.CFrame
+	-- wie in Roblox: alle Teile behalten Lage und Drehung zum Hauptteil
+	local weg = c * w._p.CFrame:Inverse()
 	for _, t in METH.GetDescendants(s) do
-		if t._p.CFrame and t ~= w then
-			local rel = t._p.CFrame.p - alt.p
-			t._p.CFrame = cf(c.p + rel, c.r, c.u, c.b)
-		end
+		if t._p.CFrame and t ~= w then t._p.CFrame = weg * t._p.CFrame end
 	end
 	w._p.CFrame = c
 end
@@ -653,6 +660,8 @@ function M.lauf(sek: number, jeBild: (() -> ())?)
 		for _, a in faellig do weiter(a.co, table.unpack(a.args)) end
 		if jeBild then jeBild() end
 		if M.ichSicht then M.ichSicht() end
+		local rs = M.dienste.RunService
+		if rs and rs._s.PreSimulation then rs.PreSimulation:Fire(0.03) end -- Gelenke der Figuren (Motor6D.Transform) stellt das Spiel vor jedem Physik-Schritt
 		for _, f in M.renderSchritte do
 			local ok, e = pcall(f, 0.03)
 			if not ok then table.insert(M.fehler, "Bild-Schritt: " .. tostring(e)) end

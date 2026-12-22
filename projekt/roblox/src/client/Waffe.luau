@@ -503,11 +503,12 @@ end
 -- Trümmer, wenn ein Roboter zerstört wird
 local truemmerDa = 0 -- so viele Brocken liegen gerade herum (jeder rechnet 2,5 s lang Physik mit)
 local TRUEMMER_MAX = 18
-function W.truemmer(pos: Vector3, farbe: Color3?)
+function W.truemmer(pos: Vector3, farbe: Color3?, ohneBrocken: boolean?) -- ohneBrocken: Der Roboter zerfällt schon in seine eigenen Teile (Regung.luau)
 	W.funken(pos, Color3.fromRGB(255, 190, 80), 2.2)
 	W.ring(pos - Vector3.new(0, 1.8, 0), farbe)
 	W.splitter(pos, farbe, 6)
 	W.blitzlicht(pos, Color3.fromRGB(255, 200, 120), 22, 0.25)
+	if ohneBrocken then return end
 	for _ = 1, if Leistung.stufe >= 3 then 7 elseif Leistung.stufe == 2 then 4 else 2 do
 		if truemmerDa >= TRUEMMER_MAX then break end -- Mehrfach-Abschüsse: nicht noch mehr Brocken auf einmal
 		truemmerDa += 1
