@@ -3,7 +3,6 @@
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
@@ -12,6 +11,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local Netz = require(RS.Shared.Netz)
 local Sprache = require(RS.Shared.Sprache)
 local Leistung = require(script.Parent.Leistung)
+local Ton = require(script.Parent.Ton)
 
 local W = {}
 local spieler = Players.LocalPlayer
@@ -36,160 +36,16 @@ local ladenBis = 0
 local letzterSchuss = 0
 local wackeln = 0
 
--- Töne: Roblox bringt ein paar einfache Geräusche mit. Sie sind Platzhalter – eigene Töne lädt man später in Roblox Studio hoch.
--- Töne (seit R-0.8): Liegt in ReplicatedStorage/Toene ein Sound mit dem passenden Namen (Dateien aus toene/Blechduell-Toene.zip,
--- die echten Geräusche des Browser-Spiels), wird er gespielt. Sonst der Ersatz: ein Roblox-Standardton in passender Tonhöhe.
-local TON: { [string]: string } = {
-	schuss = "rbxasset://sounds/snap.mp3", schwer = "rbxasset://sounds/collide.wav", laden = "rbxasset://sounds/switch.wav", leer = "rbxasset://sounds/clickfast.wav",
-	treffer = "rbxasset://sounds/electronicpingshort.wav", knall = "rbxasset://sounds/Rocket shot.wav", tot = "rbxasset://sounds/uuhhh.mp3", knopf = "rbxasset://sounds/button.wav",
-}
--- Name → { Ersatzton, Tonhöhe, Lautstärke-Faktor }
-local ERSATZ: { [string]: { any } } = {
-	schuss_blaster = { "schuss", 1.5 }, schuss_pistol = { "schuss", 1.25 }, schuss_smg = { "schuss", 1.6 }, schuss_shotgun = { "schwer", 0.6 }, schuss_rifle = { "schuss", 0.95 },
-	schuss_m4 = { "schuss", 1.1 }, schuss_deagle = { "schwer", 0.75 }, schuss_sniper = { "schwer", 0.5 }, schuss_lmg = { "schuss", 0.9 }, schuss_rpg = { "schwer", 0.5 },
-	treffer = { "treffer", 1.2 }, kopftreffer = { "treffer", 1.6 }, abschuss = { "treffer", 0.7 }, zerstoert = { "tot", 0.8 }, schaden = { "schwer", 1.4, 0.6 },
-	knall = { "knall", 0.8 }, laden = { "laden", 0.8 }, geladen = { "laden", 1.3 }, leer = { "leer", 1 }, knopf = { "knopf", 1.2 },
-	sieg = { "knopf", 1.6 }, niederlage = { "tot", 0.6 }, zaehler = { "knopf", 0.9 }, los = { "knopf", 1.8 }, coin = { "knopf", 1.5 }, level = { "knopf", 1.7 },
-	kiste = { "knall", 1.4, 0.6 }, einschlag = { "leer", 0.7 }, sprung = { "laden", 1.6, 0.5 }, landung = { "schwer", 1.2, 0.4 }, schild = { "treffer", 0.6 },
-	rk_einschlag = { "knall", 0.6 }, rk_alarm = { "treffer", 0.5 }, rk_bau = { "laden", 0.6 }, zombie_tot = { "tot", 1.2 },
-}
-W.TON_NAMEN = ERSATZ
+-- Töne: Tabelle, Stimmen, Musik und Schritte stehen in Ton.luau; hier nur die gewohnten Namen dafür
+W.TON_NAMEN = Ton.TON_NAMEN
+W.tonEcht = Ton.eigener
+W.tonZahl = Ton.zahl
+W.TON_WEIT = Ton.TON_WEIT
+W.EINSCHLAG_WEIT = Ton.EINSCHLAG_WEIT
+W.SCHILD_WEIT = Ton.SCHILD_WEIT
+W.ton = Ton.ton
 -- Waffenmodell → Schussgeräusch (wie im Browser-Spiel: AK klingt wie „rifle“, Jagdgewehr wie „sniper“)
 local SCHUSS: { [string]: string } = { blaster = "blaster", pistol = "pistol", smg = "smg", shotgun = "shotgun", ak = "rifle", m4 = "m4", deagle = "deagle", sniper = "sniper", lmg = "lmg", rpg = "rpg", jagd = "sniper" }
-local toene: { [string]: Sound } = {}
-for name, id in TON do
-	local s = Instance.new("Sound")
-	s.Name = name
-	s.SoundId = id
-	s.Volume = 0.5
-	s.Parent = SoundService
-	toene[name] = s
-end
-
--- Sucht den hochgeladenen Ton (in jedem Ordner „Toene“ in ReplicatedStorage; ohne Ton-Nummer zählt er nicht)
-local gefunden: { [string]: Sound } = {} -- einmal gefunden, gemerkt (sonst liefe jeder Ton über alle Ordner)
-local function echt(name: string): Sound?
-	local g = gefunden[name]
-	if g and g.Parent then return g end
-	for _, o in RS:GetChildren() do
-		if o.Name == "Toene" then
-			local s = o:FindFirstChild(name)
-			if s and s:IsA("Sound") and s.SoundId ~= "" then
-				gefunden[name] = s
-				return s
-			end
-		end
-	end
-	return nil
-end
-W.tonEcht = echt
-
--- name: einer aus ERSATZ. tempo wirkt nur auf den Ersatzton (echte Töne haben ihre Tonhöhe schon). Gibt zurück, was gespielt wurde (für Tests).
-local laufend = 0 -- Töne, die gerade klingen
-function W.tonZahl(): number return laufend end -- für die Prüfungen
--- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
--- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
-local stimmen: { [string]: { quelle: Sound, liste: { Sound }, nr: number } } = {}
--- Töne mit Ort (Schüsse und Explosionen der anderen): Jede Stimme hängt an einem eigenen Ankerpunkt in der Welt. Roblox macht den Ton
--- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
--- Alle Ankerpunkte sitzen an einem einzigen unsichtbaren Klotz im Nullpunkt (ein Punkt ist viel billiger als ein eigener Klotz je Ton).
-W.TON_WEIT = 140 -- so weit hört man einen Schuss (Studs)
-local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true }
-W.EINSCHLAG_WEIT = 40 -- so weit hört man eine Kugel einschlagen
-W.SCHILD_WEIT = 100 -- so weit hört man das Schild eines anderen zerspringen
-local tonKlotz: Part? = nil
-local function tonAnker(): Attachment
-	local k = tonKlotz
-	if not k or not k.Parent then
-		local neu = Instance.new("Part")
-		neu.Name = "TonAnker"
-		neu.Anchored, neu.CanCollide, neu.CanQuery, neu.CanTouch = true, false, false, false
-		neu.Transparency = 1
-		neu.Size = Vector3.new(1, 1, 1)
-		neu.CFrame = CFrame.new(0, 0, 0)
-		neu.Parent = workspace:FindFirstChild("Effekte") or workspace
-		tonKlotz = neu
-		k = neu
-	end
-	local a = Instance.new("Attachment")
-	a.Name = "Ton"
-	a.Parent = k
-	return a
-end
--- ort: Stelle in der Welt, von der der Ton kommt; weit: so weit ist er zu hören (sonst W.TON_WEIT). Ohne ort klingt er überall gleich (eigene Töne).
-function W.ton(name: string, tempo: number?, laut: number?, ort: Vector3?, weit: number?): Sound?
-	local schuss = string.sub(name, 1, 7) == "schuss_"
-	-- Wie laut kommt er beim Spieler an? (Mit Ort rechnet Roblox das beim Abspielen selbst; hier nur, um unhörbare Töne zu sparen.)
-	local hoerbar = laut or 0.5
-	local reich = weit or W.TON_WEIT
-	if ort then
-		local cam = workspace.CurrentCamera
-		local nah = if cam then math.clamp(1 - (cam.CFrame.Position - ort).Magnitude / reich, 0, 1) else 0.5
-		if nah <= 0.05 then return nil end
-		hoerbar *= nah
-	end
-	-- Im dichten Gefecht (viele Schüsse gleichzeitig) fallen leise (ferne) Schüsse weg: man hört sie ohnehin nicht, sie kosten aber Leistung
-	-- (Schwelle 0,15: Schüsse der anderen kommen mit 0,35 an – nahe bleiben also hörbar, erst ab etwa 80 Studs fallen sie weg.)
-	if schuss and laufend >= 16 and hoerbar < 0.15 then return nil end
-	local s = echt(name)
-	local t, l = 1, laut or 0.5
-	if s then
-		l *= 2 -- die Dateien sind leiser ausgesteuert als die Roblox-Standardtöne
-	else
-		local e = ERSATZ[name]
-		s = toene[if e then e[1] else name]
-		if not s then return nil end
-		t = (if e then e[2] else 1) * (tempo or 1)
-		l *= if e and e[3] then e[3] else 1
-	end
-	local quelle = s :: Sound
-	local fach = if ort then name .. "@" else name -- Töne mit Ort haben eigene Stimmen (sie hängen an Ankerpunkten, die anderen am Tondienst)
-	local v = stimmen[fach]
-	if not v or v.quelle ~= quelle then
-		-- anderer Ursprung (z. B. ein hochgeladener Ton ist dazugekommen): alte Stimmen weg
-		if v then
-			for _, alt in v.liste do
-				local anker = alt.Parent
-				alt:Destroy()
-				if anker and anker:IsA("Attachment") then anker:Destroy() end
-			end
-		end
-		v = { quelle = quelle, liste = {}, nr = 0 }
-		stimmen[fach] = v
-	end
-	local v1 = v :: { quelle: Sound, liste: { Sound }, nr: number }
-	local hoechstens = if schuss then 8 else 4
-	v1.nr = v1.nr % hoechstens + 1
-	local k = v1.liste[v1.nr]
-	if not k or not k.Parent or (ort ~= nil and not k.Parent.Parent) then
-		if k then k:Destroy() end
-		k = quelle:Clone()
-		k.Name = name
-		if ort then
-			k.RollOffMode = Enum.RollOffMode.Linear -- gleichmäßig leiser bis zur Hörweite, wie bisher von Hand gerechnet
-			k.RollOffMinDistance = 6
-			k.Parent = tonAnker()
-		else
-			k.Parent = SoundService
-		end
-		v1.liste[v1.nr] = k
-	end
-	if ort then
-		local anker = k.Parent
-		if anker and anker:IsA("Attachment") then anker.Position = ort end -- der Klotz liegt im Nullpunkt: Lage am Klotz = Lage in der Welt
-		k.RollOffMaxDistance = reich
-	end
-	k.PlaybackSpeed = t
-	k.Volume = math.clamp(l, 0, 3)
-	k.TimePosition = 0
-	k:Play()
-	-- Wie lange zählt der Ton als „läuft“? Kurze Klicks (Treffer, Einschlag) nur kurz – sonst hielten sie den Zähler im Gefecht
-	-- dauernd über der Grenze, und genau dann fielen die fernen Schüsse weg.
-	local dauer = if schuss then 1.6 elseif KURZ[name] then 0.6 else 4
-	laufend += 1
-	task.delay(dauer, function() laufend -= 1 end)
-	return k
-end
 
 -- Schuss der Waffe Nr. wi (eigener oder fremder)
 function W.schussTon(wi: number?, laut: number, ort: Vector3?): Sound?

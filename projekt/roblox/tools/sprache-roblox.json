@@ -323,5 +323,10 @@
  "VORLAGE – ": "ASSIST – ",
  "SERIE BEENDET – ": "STREAK ENDED – ",
  "SERIE ×": "STREAK ×",
- "NOCH 1 MINUTE": "1 MINUTE LEFT"
+ "NOCH 1 MINUTE": "1 MINUTE LEFT",
+ "Musik: ": "Music: ",
+ "Effekte: ": "Effects: ",
+ "Aus": "Off",
+ "Musik in Lobby und Match. Jeder Tipp stellt sie leiser, nach „Aus“ geht es wieder oben los.": "Music in the lobby and in matches. Each tap turns it down; after “Off” it starts again at the top.",
+ "Schüsse, Schritte, Knöpfe und Umgebung.": "Shots, footsteps, buttons and surroundings."
 }

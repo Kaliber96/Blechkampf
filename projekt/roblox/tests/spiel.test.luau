@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Kulisse", "Karten", "Spielstand", "Kampf", "Raketen", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Gui", "Waffe" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Ton", "Gui", "Waffe" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -73,7 +73,7 @@ local function fehlerZeigen(wo: string)
 end
 
 -- 1) Server starten, Spieler kommt dazu
-M.workspace:SetAttribute("PauseStart", 60) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 38 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
+M.workspace:SetAttribute("PauseStart", 80) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 61 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
 skript("server/Main", sv)
 fehlerZeigen("Server-Start")
 local ich = M.spieler("Tester", 1001, true)
@@ -877,7 +877,9 @@ local function enBericht(name: string)
 end
 do
 	local zeit0 = M.jetzt()
-	-- Töne: jeder Name spielt einen Ersatzton, solange nichts hochgeladen ist
+	-- Töne: jeder Name hat einen Ersatzton, der spielt, solange die echten nicht geladen sind (hier: echte ausgeschaltet)
+	local Ton = geladen["client/Ton"]
+	Ton.echteAn = false
 	local namen, stumm = 0, {}
 	for name in WaffeC.TON_NAMEN do
 		namen += 1
@@ -910,6 +912,7 @@ do
 	local s1, s2, s3 = WaffeC.schussTon(sniper, 0.5), WaffeC.ton("treffer"), WaffeC.schussTon(1, 0.5)
 	pruefe("Ton: hochgeladener Ton wird benutzt (Tempo 1), Ton ohne Nummer nicht", s1 and s1.SoundId == "rbxassetid://123" and s1.PlaybackSpeed == 1 and s2 and string.sub(s2.SoundId, 1, 11) == "rbxasset://" and s3 and string.sub(s3.SoundId, 1, 11) == "rbxasset://",
 		s1 and s1.SoundId)
+	Ton.echteAn = true
 	-- Ereignisse lösen den passenden Ton aus
 	local Effekt = Netz.holen("Effekt")
 	local function tonBei(f: () -> ()): string
@@ -1241,7 +1244,204 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 60 s Pause", M.jetzt() - zeit0, M.jetzt()))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 80 s Pause", M.jetzt() - zeit0, M.jetzt()))
+end
+-- 3e) Ton.luau: echte Töne aus dem Creator Store, Musik je Lage, Schritte, Knöpfe, Regler
+do
+	local Ton = geladen["client/Ton"]
+	local cam = workspace.CurrentCamera
+	local Tondienst = game:GetService("SoundService")
+	local function gezaehlt(name: string, ab: number): number
+		local z = 0
+		for i = ab + 1, #M.gespielt do
+			if M.gespielt[i].name == name then z += 1 end
+		end
+		return z
+	end
+	-- Jeder Name spielt seinen echten Ton (geladen beim Start), auch die Zweitnamen
+	-- (Schritte, Hover und Zombies zuerst: ab 16 Tönen zugleich fallen sie mit Absicht weg)
+	M.lauf(1)
+	local anzahl, falsch = 0, {}
+	local neben = { schritt = Ton.NEU.schritt, hover = Ton.NEU.hover, zombie_laut = Ton.NEU.zombie_laut }
+	for _, liste in { neben, Ton.TON_NAMEN, Ton.NEU } do
+		for name, e in liste do
+			if liste ~= neben and neben[name] then continue end
+			anzahl += 1
+			local s = Ton.ton(name)
+			local nr = s and tonumber(string.match(s.SoundId, "^rbxassetid://(%d+)$"))
+			if not nr or not table.find(e.id, nr) or not e.ersatz[1] then table.insert(falsch, name) end
+		end
+	end
+	local gedraenge = Ton.zahl() >= 16 and Ton.ton("schritt") == nil and Ton.ton("treffer") ~= nil
+	pruefe("Ton.luau: im Gedränge (ab 16 Tönen) fallen Schritte weg, Treffer nicht", gedraenge, Ton.zahl())
+	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 49 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
+	local fehlt = {}
+	M.lauf(4.1) -- ausklingen lassen
+	for _, name in { "klick", "hover", "kauf", "levelauf", "aufgabe", "countdown", "los", "sieg", "niederlage", "kisteWackeln", "kisteAuf", "selten1", "selten2", "selten3", "selten4", "selten5", "serie", "medaille" } do
+		M.lauf(0.03)
+		if not Ton.spiele(name) then table.insert(fehlt, name) end
+	end
+	pruefe("Ton.luau: Ton.spiele kennt alle zugesagten Namen", #fehlt == 0 and Ton.spiele("quatsch") == nil, table.concat(fehlt, ", "))
+	-- Lädt eine Nummer nicht, spielt der Ersatz; kommt sie doch noch, spielt sie
+	Ton.NEU.probe = { id = { 111 }, ersatz = { "knopf", 1 } }
+	M.tonKaputt["rbxassetid://111"] = true
+	local f1, f2, s1, s2 = 0, 0, "", ""
+	M.task.spawn(function()
+		f1 = Ton.vorladen({ 111 })
+		s1 = Ton.ton("probe").SoundId
+		M.tonKaputt["rbxassetid://111"] = nil
+		f2 = Ton.vorladen({ 111 })
+		s2 = Ton.ton("probe").SoundId
+	end)
+	M.lauf(0.3)
+	Ton.NEU.probe = nil
+	pruefe("Ton.luau: Ein Ton, der nicht lädt, wird ersetzt – lädt er später doch, gilt er", f1 == 1 and s1 == "rbxasset://sounds/button.wav" and f2 == 0 and s2 == "rbxassetid://111", s1 .. " → " .. s2)
+	-- Welche Musik, welche Umgebung?
+	local function lage(s: any): string
+		local a, b = Ton.lageAus(s)
+		return a .. "/" .. b
+	end
+	local soll = {
+		{ { phase = "pause" }, "lobby/lobby" },
+		{ { phase = "spiel", modus = "dm", karte = "Lavagrube", rest = 200 }, "match/lava" },
+		{ { phase = "spiel", modus = "tdm", karte = "Containerhafen", rest = 30 }, "endspurt/port" },
+		{ { phase = "spiel", modus = "gg", karte = "Gletscher", rest = 0, ohneUhr = true }, "match/ice" },
+		{ { phase = "spiel", modus = "kl", karte = "Mondbasis", rest = 12 }, "match/moon" },
+		{ { phase = "spiel", modus = "zm", karte = "Werkhalle", rest = 0, zombies = 4, ohneUhr = true }, "zombie/zmb" },
+		{ { phase = "spiel", modus = "zm", karte = "Werkhalle", rest = 0, zombies = 0, ohneUhr = true }, "zombieruhe/zmb" },
+		{ { phase = "ende", modus = "dm", karte = "Dachgarten", ergebnis = { sieg = true } }, "sieg/roof" },
+		{ { phase = "ende", modus = "dm", karte = "Dachgarten", ergebnis = { sieg = false } }, "niederlage/roof" },
+	}
+	local daneben = {}
+	for _, x in soll do
+		if lage(x[1]) ~= x[2] then table.insert(daneben, x[2] .. " statt " .. lage(x[1])) end
+	end
+	local ohneKlang = {}
+	for _, k in D.KARTEN do
+		if not Ton.UMGEBUNG[k.th] then table.insert(ohneKlang, k.n) end
+	end
+	pruefe("Ton.luau: Musik und Umgebungsklang passen zur Lage, jede Kartenwelt hat ihren Klang", #daneben == 0 and #ohneKlang == 0, table.concat(daneben, "; ") .. table.concat(ohneKlang, ", "))
+	-- Überblenden: beim Wechsel läuft das alte Stück aus, danach bleibt genau eines übrig
+	local function stuecke(gruppe: string): number
+		local z = 0
+		for _, s in Tondienst:GetChildren() do
+			if s:IsA("Sound") and s.SoundGroup and s.SoundGroup.Name == gruppe and (gruppe == "Musik" or s.Looped) then z += 1 end
+		end
+		return z
+	end
+	local m1 = Ton.musikJetzt()
+	Ton.stand({ phase = "spiel", modus = "dm", karte = "Lavagrube", rest = 200, wartet = false })
+	local m2, sm = Ton.musikJetzt()
+	local u2 = Ton.umgebungJetzt()
+	local beide = stuecke("Musik")
+	Ton.stand(standLetzt)
+	local m3 = Ton.musikJetzt()
+	M.lauf(3.2)
+	pruefe("Ton.luau: Musik wechselt mit weichem Übergang, danach spielt genau ein Stück (und ein Umgebungsklang)", m1 == "lobby" and m2 == "match" and u2 == "lava" and sm.Looped and beide == 2 and m3 == "lobby" and stuecke("Musik") == 1 and stuecke("Effekte") == 1,
+		string.format("%s → %s (%s) → %s, beim Wechsel %d, danach %d + %d", tostring(m1), tostring(m2), tostring(u2), tostring(m3), beide, stuecke("Musik"), stuecke("Effekte")))
+	local summen = 0
+	local halle = workspace:FindFirstChild("Lobby")
+	for _, s in halle:GetDescendants() do
+		if s:IsA("Sound") and s.Name == "PortalSummen" then summen += 1 end
+	end
+	pruefe("Ton.luau: die drei Portale der Lobby summen", summen == 3, summen)
+	-- Schritte: im Stehen keine, beim Gehen etwa drei je Sekunde, im Sprint mehr; andere hört man von ihrer Stelle
+	local figur, camAlt = ich.Character, cam.CFrame
+	local hum = figur:FindFirstChildOfClass("Humanoid")
+	local wAlt = hum.WalkSpeed
+	M.lauf(0.6)
+	local ab = #M.gespielt
+	M.lauf(0.6)
+	local stehend = gezaehlt("schritt", ab)
+	local wurzel = figur.PrimaryPart
+	local function gehen(tempo: number): number
+		wurzel.CFrame = M.CFrame.new(LobbyM.MITTE + M.Vector3.new(-12, 3, 0))
+		M.lauf(0.1)
+		hum.WalkSpeed = tempo
+		hum:Move(M.Vector3.new(1, 0, 0))
+		local a0 = #M.gespielt
+		M.lauf(1)
+		hum:Move(M.Vector3.new(0, 0, 0))
+		return gezaehlt("schritt", a0)
+	end
+	local geht, rennt = gehen(16.9), gehen(23)
+	hum.WalkSpeed = wAlt
+	local fremd = zweiter.Character.PrimaryPart
+	cam.CFrame = M.CFrame.new(fremd.Position + M.Vector3.new(0, 0, 15))
+	local fremdTon: any = nil
+	do
+		local h2 = zweiter.Character:FindFirstChildOfClass("Humanoid")
+		h2:Move(M.Vector3.new(0, 0, 1))
+		M.lauf(0.6, function() cam.CFrame = M.CFrame.new(fremd.Position + M.Vector3.new(0, 0, 15)) end)
+		h2:Move(M.Vector3.new(0, 0, 0))
+		local klotz = (workspace:FindFirstChild("Effekte") or workspace):FindFirstChild("TonAnker")
+		for _, a in klotz:GetChildren() do
+			local s = a:FindFirstChildOfClass("Sound")
+			if s and s.Name == "schritt" and (a.WorldPosition - fremd.Position).Magnitude < 12 then fremdTon = s end
+		end
+	end
+	cam.CFrame = camAlt
+	pruefe("Ton.luau: Schritte – im Stehen still, gehend etwa 3 je Sekunde, im Sprint mehr, fremde von ihrer Stelle", stehend == 0 and geht >= 2 and geht <= 3 and rennt > geht and fremdTon ~= nil and fremdTon.RollOffMaxDistance == Ton.SCHRITT_WEIT,
+		string.format("%d / %d / %d, fremd %s", stehend, geht, rennt, tostring(fremdTon ~= nil)))
+	-- Knöpfe klicken von selbst, die Kampf-Knöpfe unter „Hud“ und die Mausfreigabe nicht
+	local function klicks(b: any): number
+		local a0 = #M.gespielt
+		b.Activated:Fire()
+		return gezaehlt("knopf", a0)
+	end
+	local schirm = pg:FindFirstChild("Blechduell")
+	local function neuerKnopf(eltern: any, modal: boolean?): any
+		local b = M.inst("TextButton", "Probe")
+		b.Modal = modal == true
+		b.Parent = eltern
+		return b
+	end
+	local b1, b2, b3 = neuerKnopf(schirm), neuerKnopf(schirm:FindFirstChild("Hud")), neuerKnopf(schirm, true)
+	local k1, k2, k3 = klicks(b1), klicks(b2), klicks(b3)
+	local h0 = #M.gespielt
+	b1.MouseEnter:Fire()
+	local hoverN = gezaehlt("hover", h0)
+	b1:Destroy() b2:Destroy() b3:Destroy()
+	pruefe("Ton.luau: neue Menü-Knöpfe klicken von selbst, Kampf-Knöpfe und unsichtbare Flächen nicht", k1 == 1 and k2 == 0 and k3 == 0 and hoverN == 1, k1 .. " / " .. k2 .. " / " .. k3 .. ", Hover " .. hoverN)
+	-- Kasse nur, wenn Coins weniger werden
+	local Profil = Netz.holen("Profil")
+	local a0 = #M.gespielt
+	local mehr, weniger = table.clone(profilLetzt), table.clone(profilLetzt)
+	local echtesProfil = profilLetzt
+	mehr.coins += 100
+	Profil.OnClientEvent:Fire(mehr)
+	local beiMehr = gezaehlt("kauf", a0)
+	Profil.OnClientEvent:Fire(weniger)
+	local beiWeniger = gezaehlt("kauf", a0)
+	Profil.OnClientEvent:Fire(echtesProfil)
+	pruefe("Ton.luau: die Kasse klingelt beim Ausgeben, nicht beim Verdienen", beiMehr == 0 and beiWeniger == 1, beiMehr .. " / " .. beiWeniger)
+	-- Regler im Menü unter „Profil“
+	Ton.musikLaut(1)
+	Ton.effektLaut(0.25)
+	Gui.menu(true, "fortschritt")
+	local function druecken(anfang: string)
+		for _, x in pg:GetDescendants() do
+			if x.ClassName == "TextLabel" and string.sub(x.Text, 1, #anfang) == anfang then
+				for _, y in x.Parent:GetDescendants() do
+					if y.ClassName == "TextButton" then
+						Gui.klickZeit = -1
+						y.Activated:Fire()
+						return
+					end
+				end
+			end
+		end
+	end
+	druecken("Musik: ")
+	druecken("Effekte: ")
+	local mv, ev = Ton.musikLaut(), Ton.effektLaut()
+	pruefe("Ton.luau: Regler im Menü stellen Musik und Effekte getrennt (100 → 75 %, 25 % → Aus → 100 %)", mv == 0.75 and ev == 0 and Tondienst:FindFirstChild("Musik").Volume == 0.75 and Tondienst:FindFirstChild("Effekte").Volume == 0
+		and Ton.prozent(ev) == "Aus" and Ton.leiser(0) == 1 and Ton.leiser(0.5) == 0.25, mv .. " / " .. ev)
+	Ton.musikLaut(0.5)
+	Ton.effektLaut(1)
+	Gui.menu(true, "code")
+	fehlerZeigen("Ton.luau")
+	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 80 s Pause", M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "fr" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do

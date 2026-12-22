@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 617 Einträge aus Blechduell.html (I18N_EN), 292 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 617 Einträge aus Blechduell.html (I18N_EN), 297 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -241,6 +241,7 @@ M.EN = {
 	["E: Heilen – "] = "E: Heal – ",
 	["EMP trifft: Abwehr lahmgelegt"] = "EMP hit: defences disabled",
 	["EPISCH"] = "EPIC",
+	["Effekte: "] = "Effects: ",
 	["Eigene"] = "Own",
 	["Ein Treffer reicht – für alle. Jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). Wer zuerst 25 hat, gewinnt."] = "One hit is enough – for everyone. Every life with a random weapon. Take down the leader to collect the bounty (+2). First to 25 wins.",
 	["Ein Treffer, fast ein Kill. Riesige Reichweite, aber langsam. Punktgenau nur beim Zielen."] = "One hit, almost a kill. Huge range, but slow. Pinpoint only when aiming.",
@@ -517,6 +518,8 @@ M.EN = {
 	["Mondbasis"] = "Moon Base",
 	["Morgen gibt es einen neuen."] = "New one tomorrow.",
 	["Morgen gratis: "] = "Free tomorrow: ",
+	["Musik in Lobby und Match. Jeder Tipp stellt sie leiser, nach „Aus“ geht es wieder oben los."] = "Music in the lobby and in matches. Each tap turns it down; after “Off” it starts again at the top.",
+	["Musik: "] = "Music: ",
 	["Münz-Sack"] = "Coin Sack",
 	["Münzen"] = "Coins",
 	["NOCH 1 MINUTE"] = "1 MINUTE LEFT",
@@ -670,6 +673,7 @@ M.EN = {
 	["Schwer"] = "Hard",
 	["Schwere Weste"] = "Heavy vest",
 	["Schwerer Sprengkopf"] = "Heavy warhead",
+	["Schüsse, Schritte, Knöpfe und Umgebung."] = "Shots, footsteps, buttons and surroundings.",
 	["Selbstreparatur"] = "Self-Repair",
 	["Selten"] = "Rare",
 	["Seriensieger"] = "Serial Winner",

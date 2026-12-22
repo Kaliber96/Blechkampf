@@ -13,6 +13,7 @@ local F = require(RS.Shared.Fortschritt)
 local MD = require(RS.Shared.ModellDaten)
 local Text = require(script.Parent.Text)
 local Leistung = require(script.Parent.Leistung)
+local Ton = require(script.Parent.Ton)
 local Sprache = require(RS.Shared.Sprache)
 local FD: any = F.D
 
@@ -846,12 +847,20 @@ function seiten.fortschritt()
 		Leistung.weiter()
 		zeichnen()
 	end)
-	ueberschrift(6, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
+	eintrag(6, "Musik: " .. Ton.prozent(Ton.musikLaut()), "Musik in Lobby und Match. Jeder Tipp stellt sie leiser, nach „Aus“ geht es wieder oben los.", "Ändern", BG2, function()
+		Ton.musikLaut(Ton.leiser(Ton.musikLaut()))
+		zeichnen()
+	end)
+	eintrag(7, "Effekte: " .. Ton.prozent(Ton.effektLaut()), "Schüsse, Schritte, Knöpfe und Umgebung.", "Ändern", BG2, function()
+		Ton.effektLaut(Ton.leiser(Ton.effektLaut()))
+		zeichnen()
+	end)
+	ueberschrift(8, "Erfolge  " .. fertig .. " / " .. #D.ERFOLGE)
 	local wert = { lvl = p.gesamt or p.level }
 	for i, a in D.ERFOLGE do
 		local hat = p.ach[a.id] == true
 		local ist = wert[a.k] or st[a.k] or 0
-		eintrag(6 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
+		eintrag(8 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
 	end
 end
 
