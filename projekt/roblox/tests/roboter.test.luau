@@ -99,13 +99,15 @@ do
 			if n > groesst then groesst, wer = n, "Hut " .. hut .. ", Waffe " .. w end
 		end
 	end
-	local zmax = 0
+	-- Zombies haben seit R-1.9 Knie, Ellbogen und Kiefer. Sind mehr als 8 Figuren da, baut der Server sie schlicht: 24 davon zusammen haben dann etwa so viele Teile wie 8 Roboter.
+	local zmax, zschlicht, zboss = 0, 0, 0
 	for _, a in ARTEN do
 		local n = einer(Bau.roboter({ name = "x", farbe = C(110, 114, 80), zombie = true, art = a }), "Zombie " .. tostring(a))
-		zmax = math.max(zmax, n)
-		table.insert(zombies, tostring(a) .. ":" .. n)
+		local n2 = einer(Bau.roboter({ name = "x", farbe = C(110, 114, 80), zombie = true, art = a, schlicht = true }), "Zombie schlicht " .. tostring(a))
+		if a == "boss" then zboss = math.max(n, n2) else zmax, zschlicht = math.max(zmax, n), math.max(zschlicht, n2) end
+		table.insert(zombies, tostring(a) .. ":" .. n .. "/" .. n2)
 	end
-	pruefe("Teilezahl: Roboter mit Hut und Waffe höchstens 130, Zombie höchstens 32", groesst <= 130 and zmax <= 32, "Roboter höchstens " .. groesst .. " (" .. wer .. "), Zombies " .. table.concat(zombies, " "))
+	pruefe("Teilezahl: Roboter mit Hut und Waffe höchstens 130, Zombie höchstens 52, im Gedränge 42, Boss 68", groesst <= 130 and zmax <= 52 and zschlicht <= 42 and zboss <= 68, "Roboter höchstens " .. groesst .. " (" .. wer .. "), Zombies " .. table.concat(zombies, " "))
 	pruefe("Zierteile: kein Anstoßen, kein Schatten (außer Rumpf und Kopf)", stoert == "", string.sub(stoert, 1, 200))
 	pruefe("Jedes Teil hängt genau einmal an der Figur", lose == "", string.sub(lose, 1, 200))
 	pruefe("Grundstellung: Gelenke und Schweißungen ergeben genau die gebaute Lage (so sieht sie der Server)", schief == "", string.sub(schief, 1, 200))
@@ -195,6 +197,7 @@ end
 local Regung = holen("client/Regung")
 local Leistung = holen("client/Leistung")
 Regung.standgesten = false -- hier braucht jede Messung eine ruhige Figur
+Regung.aufstehen = false -- und die Zombies stehen gleich (das Aufstehen hat seine eigene Prüfung)
 Regung.start()
 local cam = workspace.CurrentCamera
 local function stelle(o: any, pos: any): (any, any, any)
@@ -400,60 +403,350 @@ do
 		string.format("je 20 Bilder: nah %d, mittel %d, fern %d, hinten %d, Ich-Sicht %d, eigener von außen %d", nah, mittel, fern, hinten, innen, aussen))
 	f:Destroy()
 end
--- Zombies humpeln und strecken die Arme aus
+-- ---------- Zombies ----------
+local TEMPO = { [1] = 12, [2] = 15, [3] = 9, [4] = 12, boss = 7.5 } :: { [any]: number } -- so schnell schiebt sie der Server ungefähr
+local MASS = { [1] = 1, [2] = 0.68, [3] = 1.5, [4] = 1, boss = 2.4 } :: { [any]: number }
+local function zombie(a: any, pos: any?): (any, any, any)
+	local s = MASS[a]
+	local f, h, w = stelle({ name = "Z", farbe = C(110, 114, 80), zombie = true, art = a, mass = s }, (pos or V(0, 0, 0)) + V(0, 2.3 * s, 0))
+	h.WalkSpeed = TEMPO[a]
+	return f, h, w
+end
+-- tiefster Punkt eines Blocks
+local function unten(lage: any, t: any): number
+	local c, g = lage[t], t.Size
+	return c.p.Y - (math.abs(c.r.Y) * g.X + math.abs(c.u.Y) * g.Y + math.abs(c.b.Y) * g.Z) / 2
+end
+-- größte Drehung eines Gelenks von einem Bild zum nächsten
+local function dreher(f: any): () -> (number, string)
+	local vor: { [any]: any } = {}
+	return function()
+		local groesst, wer = 0, ""
+		for _, j in f:GetDescendants() do
+			if j.ClassName == "Motor6D" then
+				local a, b = j.Transform, vor[j]
+				if b then
+					local w = math.acos(math.clamp((a.r:Dot(b.r) + a.u:Dot(b.u) + a.b:Dot(b.b) - 1) / 2, -1, 1))
+					if w > groesst then groesst, wer = w, j.Name end
+				end
+				vor[j] = a
+			end
+		end
+		return groesst, wer
+	end
+end
+-- Jede Art geht anders: Füße rutschen nicht und versinken nicht, der sichtbare Kopf bleibt in seiner Trefferzone, nichts springt
 do
-	local text, ok = "", true
+	local text, ok, takte, gleich = "", true, {}, false
+	local schlurft, hebt = 0, 0
 	for _, a in ARTEN do
-		local f, h, w = stelle({ name = "Z", farbe = C(110, 114, 80), zombie = true, art = a }, V(0, 2.3 * (if a == "boss" then 2.2 else 1), 0))
-		local s = f:GetAttribute("Mass")
-		h.WalkSpeed = 9
+		local f, h, w = zombie(a)
+		local s = MASS[a]
 		h:Move(V(0, 0, -1))
-		local wl, wr, tief, zone, armVorn = 0, 0, 9, 0, 9
+		M.lauf(1.5, function() kamera(w, V(-9, 3, -9) * s) end)
+		local r = Regung.von(f)
+		local lang, aR, aL = Regung.zombieGang(a, TEMPO[a] / s)
+		local rutscht, steht, tief, zone, kopf, sprung, wo = 0, 0, 9, 0, 0, 0, ""
+		local hochR, hochL = 0, 0
+		local alt: any = nil
+		local messe = dreher(f)
+		local phase0, zeit0 = r.phase, M.jetzt()
 		M.lauf(4, function()
 			kamera(w, V(-9, 3, -9) * s)
 			local lage = lagen(f)
 			local b = w.CFrame:Inverse()
-			local function vor(n: string): number return (b * lage[f[n]]).p.Z / s end
-			wl, wr = math.max(wl, math.abs(vor("FussL") + 0.15)), math.max(wr, math.abs(vor("FussR") + 0.15))
-			tief = math.min(tief, (lage[f.FussL].p.Y - f.FussL.Size.Y / 2) / s, (lage[f.FussR].p.Y - f.FussR.Size.Y / 2) / s)
+			local u = r.phase / (2 * math.pi) % 1
+			local jetzt: any = { zeit = M.jetzt(), R = lage[f.FussR].p, L = lage[f.FussL].p, uR = u, uL = u }
+			-- Der Fuß steht (Aufsetzen und Abstoßen, wo er abrollt, zählen nicht mit): Er darf sich in der Welt kaum bewegen
+			local vers = if a == 1 then 0.44 elseif a == 4 then 0.48 else 0.5
+			jetzt.uL = (u + vers) % 1
+			for _, n in { "R", "L" } do
+				local anteil = if n == "R" then aR else aL
+				local x = jetzt["u" .. n]
+				if alt and x < anteil * 0.72 and alt["u" .. n] > anteil * 0.12 and alt["u" .. n] < x then
+					local d = jetzt[n] - alt[n]
+					rutscht += V(d.X, 0, d.Z).Magnitude / (jetzt.zeit - alt.zeit)
+					steht += 1
+				end
+				tief = math.min(tief, unten(lage, f["Fuss" .. n]) / s)
+			end
+			hochR, hochL = math.max(hochR, unten(lage, f.FussR) / s), math.max(hochL, unten(lage, f.FussL) / s)
+			alt = jetzt
 			zone = math.max(zone, ((b * lage[f.Head]).p - V(0, 1.5, 0) * s).Magnitude, (b * lage[f.Rumpf]).p.Magnitude)
-			armVorn = math.min(armVorn, -vor("HandL"), -vor("HandR"))
+			local k = lage[f.Head]:PointToObjectSpace(lage[f.Schaedel].p)
+			kopf = math.max(kopf, math.abs(k.X) / (0.75 * s), math.abs(k.Y) / (0.5 * s), math.abs(k.Z) / (0.7 * s))
+			local d, n = messe()
+			if d > sprung then sprung, wo = d, n end
 		end)
-		if not (wl > 0.3 and wr < wl * 0.97 and tief > -0.15 and zone < 1e-6 and armVorn > 0.55) then ok = false end
-		text ..= string.format("%s %.2f/%.2f tief %.2f Arme %.1f · ", tostring(a), wl, wr, tief, armVorn)
+		local takt = (r.phase - phase0) / (2 * math.pi) / (M.jetzt() - zeit0)
+		for _, t in takte do if math.abs(t - takt) < 0.02 then gleich = true end end
+		table.insert(takte, takt)
+		if a == 1 then schlurft, hebt = hochR, hochL end
+		local m = if steht > 0 then rutscht / steht else 99
+		if m > TEMPO[a] * 0.12 or steht < 5 or tief < -0.13 or zone > 1e-6 or kopf > 0.85 or sprung > 1.2 then ok = false end
+		text ..= string.format("%s: rutscht %.1f/%d tief %.2f Kopf %.2f Takt %.1f Dreh %.2f %s · ", tostring(a), m, steht, tief, kopf, takt, sprung, wo)
 		f:Destroy()
 	end
-	pruefe("Zombies: humpeln (rechtes Bein kürzerer Schritt), Arme nach vorn, Trefferzonen fest", ok, text)
+	pruefe("Zombies gehen: Der stehende Fuß rutscht nicht und versinkt nicht, der Kopf bleibt in seiner Trefferzone, kein Gelenk springt, jede Art hat ihren eigenen Takt", ok and not gleich, text)
+	pruefe("Schlurfer: Das kaputte rechte Bein schleift am Boden nach, das linke hebt er", schlurft < 0.12 and hebt > schlurft + 0.1, string.format("Sohle rechts höchstens %.2f, links %.2f Studs hoch", schlurft, hebt))
 end
--- Zombie schlägt: Arme hoch, dann herunter, danach wieder wie vorher; der Boss hält sie oben, solange der Warnkreis läuft
+-- Wer nah ist, wird angestarrt und gegriffen
+do
+	local f, _, w = zombie(1)
+	local function hand(): (number, number, number) -- Mittel über 2 s: Die Arme wippen dabei auf und ab
+		local y, z, g, n = 0, 0, 0, 0
+		M.lauf(1.5, function() kamera(w, V(-9, 3, -9)) end)
+		M.lauf(2, function()
+			kamera(w, V(-9, 3, -9))
+			local lage = lagen(f)
+			local b = w.CFrame:Inverse()
+			local p = (b * lage[f.HandL]).p
+			y, z, g, n = y + p.Y, z + p.Z, g - (b * lage[f.Schaedel]).b.X, n + 1
+		end)
+		return y / n, z / n, g / n
+	end
+	local y0, z0, g0 = hand()
+	local gegner = stelle(WAHL, V(-5, 2.3, -5))
+	local y1, z1, g1 = hand()
+	gegner:Destroy()
+	local y2 = hand()
+	pruefe("Zombie: Wer nah ist, wird angestarrt und bekommt die Arme entgegengestreckt; ist er weg, hängen sie wieder", y1 > y0 + 0.2 and z1 < -0.8 and math.abs(g1) > math.abs(g0) + 0.25 and y2 < y1 - 0.2,
+		string.format("Hand %.2f → %.2f → %.2f, vorn %.2f → %.2f, Blick zur Seite %.2f → %.2f", y0, y1, y2, z0, z1, g0, g1))
+	f:Destroy()
+end
+-- Zombie schlägt: Arme hoch, dann vor dem Körper herunter, danach wieder wie vorher; der Boss hält sie oben, solange der Warnkreis läuft
 do
 	local f, h, w = stelle({ name = "Z", farbe = C(110, 114, 80), zombie = true, art = 1 }, V(0, 2.3, 0))
 	h:Move(V(0, 0, 0))
+	local vorn, maul = 0, 0
 	local function lauf(sek: number): (number, number, number)
 		local hoch, tief, zone = -9, 9, 0
 		M.lauf(sek, function()
 			kamera(w, V(-9, 3, -9))
 			local lage = lagen(f)
 			local b = w.CFrame:Inverse()
-			local y = (b * lage[f.HandR]).p.Y
-			hoch, tief = math.max(hoch, y), math.min(tief, y)
+			local p = (b * lage[f.HandL]).p
+			if p.Y < tief then vorn = p.Z end
+			hoch, tief = math.max(hoch, p.Y), math.min(tief, p.Y)
+			local k = f.Kiefer.G_Kiefer.Transform
+			if k then maul = math.max(maul, -k.u.Z) end
 			zone = math.max(zone, ((b * lage[f.Head]).p - V(0, 1.5, 0)).Magnitude)
 		end)
 		return hoch, tief, zone
 	end
 	lauf(0.5)
+	maul = 0
 	local h0, t0 = lauf(2)
+	local maul0 = maul
 	f:SetAttribute("Schlag", 1)
 	local h1, t1, z1 = lauf(0.6)
+	local vorn1, maul1 = vorn, maul
 	lauf(0.3)
 	local h2, t2 = lauf(1)
 	f:SetAttribute("Holt", true)
 	lauf(0.8)
 	local _, t3 = lauf(0.4)
 	f:SetAttribute("Holt", nil)
-	pruefe("Zombie-Schlag: Arme fliegen hoch und hauen herunter, danach wieder normal; Ausholen hält sie oben; Trefferzonen fest",
-		h1 > h0 + 0.3 and t1 < t0 - 0.3 and h2 < h0 + 0.15 and t2 > t0 - 0.15 and t3 > h0 + 0.5 and z1 < 1e-6,
-		string.format("Ruhe %.2f bis %.2f, Schlag %.2f bis %.2f, danach %.2f bis %.2f, Ausholen ab %.2f", t0, h0, t1, h1, t2, h2, t3))
+	pruefe("Zombie-Schlag: Arme fliegen hoch und hauen vor dem Körper herunter, das Maul geht auf, danach wieder normal; Ausholen hält sie oben; Trefferzonen fest",
+		h1 > h0 + 1 and t1 < t0 - 0.5 and vorn1 < -0.35 and maul1 > maul0 + 0.1 and h2 < h0 + 0.25 and t2 > t0 - 0.25 and t3 > h0 + 0.5 and z1 < 1e-6,
+		string.format("Ruhe %.2f bis %.2f, Schlag %.2f bis %.2f (vorn %.2f, Maul %.2f → %.2f), danach %.2f bis %.2f, Ausholen ab %.2f", t0, h0, t1, h1, vorn1, maul0, maul1, t2, h2, t3))
+	f:Destroy()
+end
+-- Neue Zombies graben sich aus dem Boden; wer schon da war (oder beim Beitreten da ist), steht einfach
+do
+	Regung.aufstehen = true
+	local text, ok = "", true
+	for _, a in ARTEN do
+		local f, _, w = zombie(a)
+		local s = MASS[a]
+		local anfang, groesst, zone = nil :: number?, 0, 0
+		local vor: number? = nil
+		local fuesse = 0
+		M.lauf(2.2, function()
+			kamera(w, V(-9, 3, -9) * s)
+			if not Regung.von(f) then return end
+			local lage = lagen(f)
+			local y = lage[f.Schaedel].p.Y / s
+			anfang = anfang or y
+			if vor then groesst = math.max(groesst, math.abs(y - vor)) end
+			vor = y
+			fuesse = unten(lage, f.FussL) / s
+			zone = math.max(zone, ((w.CFrame:Inverse() * lage[f.Head]).p - V(0, 1.5, 0) * s).Magnitude)
+		end)
+		if not (anfang and anfang < 0.6 and vor and vor > 3 and groesst < 0.45 and math.abs(fuesse) < 0.13 and zone < 1e-6) then ok = false end
+		text ..= string.format("%s %.1f → %.1f (Schritt %.2f, Fuß %.2f) · ", tostring(a), anfang or 0, vor or 0, groesst, fuesse)
+		f:Destroy()
+	end
+	Regung.aufstehen = false
+	local f, _, w = zombie(1)
+	M.lauf(0.1, function() kamera(w, V(-9, 3, -9)) end)
+	local steht = lagen(f)[f.Schaedel].p.Y
+	f:Destroy()
+	pruefe("Zombies graben sich aus dem Boden: erst unter der Erde, nach spätestens 2 s stehen sie, ohne Sprung; die Trefferzone steht die ganze Zeit oben", ok and steht > 3, text .. string.format("ohne: %.1f", steht))
+end
+-- Treffer: Der Körper federt von der Kugel weg, weich und in die richtige Richtung
+do
+	local text, ok = "", true
+	for _, fall in { { "Zombie", 1, V(0, 3, -30), "z", 1 }, { "Zombie", 1, V(-30, 3, 0), "x", 1 }, { "Zombie", 1, V(30, 3, 0), "x", -1 }, { "Boss", "boss", V(0, 3, -30), "z", 1 }, { "Roboter", 0, V(-30, 3, 0), "x", 1 }, { "Roboter", 0, V(0, 3, 30), "z", -1 } } :: { any } do
+		local f, h, w
+		if fall[2] == 0 then f, h, w = stelle(WAHL, V(0, 2.3, 0)) else f, h, w = zombie(fall[2]) end
+		local s = f:GetAttribute("Mass") or 1
+		M.lauf(0.6, function() kamera(w, V(-9, 3, -9) * s) end)
+		local r = Regung.von(f)
+		Regung.schuss(fall[3], { w.Position + V(0, 0.8, 0) })
+		h.Health -= 30
+		local aus, sprung, vor = 0, 0, 0
+		M.lauf(0.3, function()
+			kamera(w, V(-9, 3, -9) * s)
+			local x = (if fall[4] == "z" then r.zuckX else -r.zuckZ) * fall[5]
+			aus = math.max(aus, x)
+			sprung = math.max(sprung, math.abs(x - vor))
+			vor = x
+		end)
+		M.lauf(1.2, function() kamera(w, V(-9, 3, -9) * s) end)
+		local rest = math.abs(r.zuckX) + math.abs(r.zuckZ) + math.abs(r.zuckY)
+		if not (aus > (if fall[2] == "boss" then 0.02 else 0.08) and aus < 0.42 and sprung < 0.25 and rest < 0.02) then ok = false end
+		text ..= string.format("%s %s%d %.2f (je Bild %.2f, Rest %.3f) · ", fall[1], fall[4], fall[5], aus, sprung, rest)
+		f:Destroy()
+	end
+	pruefe("Treffer: Zombie und Roboter federn von der Kugel weg (von vorn nach hinten, von links nach rechts), ohne Sprung, der Boss kaum; danach stehen sie wieder", ok, text)
+end
+-- Schwerer Tritt: Beim Boss bebt es im Takt seiner Schritte, beim Schlurfer nie
+do
+	local Effekte = holen("client/Effekte")
+	local text, werte = "", {}
+	local echt = Effekte.landung
+	for _, a in { "boss", 3, 1 } :: { any } do
+		local f, h, w = zombie(a)
+		h:Move(V(0, 0, -1))
+		M.lauf(1, function() kamera(w, V(-9, 3, -9) * MASS[a]) end)
+		local staub, stark = 0, 0
+		Effekte.landung = function(pos: any, st: number)
+			staub += 1
+			if pos.Y > 0.3 then staub += 100 end -- Staub gehört an den Fuß
+			echt(pos, st)
+		end
+		Effekte.beben = 0
+		M.lauf(3, function()
+			kamera(w, V(-9, 3, -9) * MASS[a])
+			stark = math.max(stark, Effekte.beben)
+			Effekte.beben = 0
+		end)
+		Effekte.landung = echt
+		table.insert(werte, { staub, stark })
+		text ..= string.format("%s: %d Tritte in 3 s, Beben %.2f · ", tostring(a), staub, stark)
+		f:Destroy()
+	end
+	pruefe("Aufstampfen: Beim Boss spritzt Staub und das Bild bebt bei jedem Tritt, beim Koloss weniger, beim Schlurfer nie", werte[1][1] >= 4 and werte[1][1] <= 9 and werte[1][2] > 0.1 and werte[1][2] <= 0.25 and werte[2][1] >= 5 and werte[2][1] <= 16 and werte[2][2] > 0.01 and werte[2][2] < werte[1][2] and werte[3][1] == 0 and werte[3][2] == 0, text)
+end
+-- Boss springt: Das Bild fliegt den Bogen, die Trefferzonen bleiben, wo der Server ihn hat; nach dem Versetzen steht er genau dort
+do
+	local Boss, Netz = holen("client/Boss"), holen("shared/Netz")
+	if not Boss.laeuft then
+		Boss.start()
+		Boss.laeuft = true
+	end
+	local f, h, w = zombie("boss")
+	h:Move(V(0, 0, 0))
+	local von = w.Position
+	local ziel = V(0, 0, -40)
+	local function seh() kamera(w, V(-40, 12, 10)) end
+	M.lauf(1, seh)
+	f:SetAttribute("Holt", true)
+	Netz.holen("Effekt").OnClientEvent:Fire("warnkreis", { pos = ziel, r = 15, sek = 1.4 })
+	M.lauf(0.7, seh)
+	local hoch, zone, weit, sprung = 0, 0, 0, 0
+	local vor: any = nil
+	local bauch = 0.3 * 2.4 + von.Y -- so hoch hängt der Bauch im Stand etwa
+	local function schau()
+		seh()
+		local lage = lagen(f)
+		local p = lage[f.Bauch].p
+		if vor then sprung = math.max(sprung, (p - vor).Magnitude) end
+		vor = p
+		hoch, weit = math.max(hoch, p.Y - bauch), math.max(weit, von.Z - p.Z)
+		zone = math.max(zone, ((w.CFrame:Inverse() * lage[f.Head]).p - V(0, 1.5, 0) * 2.4).Magnitude)
+	end
+	M.lauf(0.7, schau)
+	-- jetzt versetzt ihn der Server (mit etwas Verzögerung)
+	M.lauf(0.1, schau)
+	f:PivotTo(M.CFrame.new(ziel + V(0, 2.3 * 2.4 + 0.2, 0)))
+	Regung.vorBild() -- läuft im Spiel vor jedem Zeichnen
+	f:SetAttribute("Holt", nil)
+	f:SetAttribute("Schlag", 5)
+	M.lauf(0.12, schau)
+	local da = (lagen(f)[f.Bauch].p - w.Position).Magnitude / 2.4
+	M.lauf(1, seh)
+	local frei = Regung.von(f).sprungNach == nil
+	-- Kreis unter den eigenen Füßen: Er bleibt stehen
+	Netz.holen("Effekt").OnClientEvent:Fire("warnkreis", { pos = w.Position - V(0, 5.5, 0), r = 15, sek = 1.4 })
+	local bleibt = Regung.von(f).sprungNach == nil
+	pruefe("Boss springt: im Bogen zum Warnkreis, ohne Sprung im Bild, die Trefferzonen bleiben bis zum Versetzen; beim Stampfen bleibt er stehen", hoch > 5 and weit > 34 and sprung < 5 and zone < 1e-6 and da < 1.2 and frei and bleibt,
+		string.format("%.1f Studs hoch, %.0f weit, größter Schritt je Bild %.1f, danach %.2f neben der Wurzel", hoch, weit, sprung, da))
+	f:Destroy()
+	M.lauf(0.5)
+end
+-- Kampfroboter: Übergänge ohne Sprünge. Die Nachbildung dreht bei Lerp nicht mit (tests/mock.luau), hier schon – sonst wäre jede Geste ein Sprung.
+do
+	local CF = getmetatable(M.CFrame.new(V(0, 0, 0)))
+	local lerp0 = CF.Lerp
+	CF.Lerp = function(a: any, b: any, t: number): any
+		local d = a:Inverse() * b
+		local w = math.acos(math.clamp((d.r.X + d.u.Y + d.b.Z - 1) / 2, -1, 1))
+		local achse = V(d.u.Z - d.b.Y, d.b.X - d.r.Z, d.r.Y - d.u.X)
+		if w < 1e-5 or achse.Magnitude < 1e-6 then return if t < 0.5 then a else b end
+		local n = achse.Unit
+		local c, s, k = math.cos(w * t), math.sin(w * t), 1 - math.cos(w * t)
+		local function spalte(v: any): any return v * c + n:Cross(v) * s + n * (n:Dot(v) * k) end
+		local o = a.p:Lerp(b.p, t)
+		local r, u, z = spalte(V(1, 0, 0)), spalte(V(0, 1, 0)), spalte(V(0, 0, 1))
+		return a.Rotation * M.CFrame.new(0, 0, 0, r.X, u.X, z.X, r.Y, u.Y, z.Y, r.Z, u.Z, z.Z) + o
+	end
+	local f, h, w = stelle(WAHL, V(0, 2.3, 0))
+	h.WalkSpeed = 16.9
+	M.lauf(1, function() kamera(w) end)
+	local messe = dreher(f)
+	local text, ok = "", true
+	local function teil(name: string, sek: number, grenze: number, je: (() -> ())?)
+		local groesst, wer = 0, ""
+		M.lauf(sek, function()
+			if je then je() end
+			kamera(w)
+			local d, n = messe()
+			if d > groesst then groesst, wer = d, n end
+		end)
+		if groesst > grenze then ok = false end
+		text ..= string.format("%s %.2f %s · ", name, groesst, wer)
+	end
+	teil("steht", 0.5, 0.05)
+	h:Move(V(0, 0, -1))
+	teil("läuft an", 0.5, 0.9)
+	h:Move(V(0, 0, 0))
+	teil("hält an", 0.7, 0.8)
+	h:Move(V(1, 0, 0))
+	teil("nach rechts", 0.5, 1.0)
+	h:Move(V(0, 0, 0))
+	teil("hält an", 0.7, 0.8)
+	local vy, y = 50, 2.3
+	local function flug()
+		vy -= 196 * 0.03
+		y = math.max(2.3, y + vy * 0.03)
+		w.Position = V(w.Position.X, y, w.Position.Z)
+	end
+	teil("springt", 0.4, 0.55, flug)
+	teil("landet", 0.7, 0.4, flug)
+	Regung.geste(f, "winken")
+	teil("winkt", 0.8, 0.3)
+	Regung.geste(f, "jubel")
+	teil("jubelt mittendrin", 1.6, 0.6)
+	Regung.geste(f, "tanz")
+	teil("tanzt", 0.9, 0.3)
+	h:Move(V(0, 0, -1))
+	teil("läuft aus dem Tanz los", 0.5, 0.9)
+	h:Move(V(0, 0, 0))
+	M.lauf(0.8, function() kamera(w) end)
+	CF.Lerp = lerp0
+	pruefe("Übergänge des Kampfroboters: Anlaufen, Anhalten, Springen, Landen und Gesten gehen fließend ineinander über (größte Drehung eines Gelenks je Bild)", ok, text)
 	f:Destroy()
 end
 -- Besucher der Lobby (Besucher.luau): laufen auf freien Bahnen, stoßen nirgends an, verschwinden mit der Halle
@@ -599,6 +892,77 @@ do
 	Regung.schuss(nil, nil)
 	Regung.schuss(V(0, 0, 0), {})
 	pruefe("Unsinnige Meldungen ändern nichts", weit == false)
+end
+
+-- Die Teile fliegen vom Schützen weg, oben schneller als unten; beim ersten harten Aufprall schlagen sie Funken – jedes nur einmal, auf „Niedrig“ gar nicht
+do
+	local function neue(vorher: { [any]: any }): { any }
+		local l = {}
+		for _, w in Regung.vorrat do
+			if not w.frei and w.start ~= vorher[w] then table.insert(l, w.teil) end
+		end
+		return l
+	end
+	local function fall(e: any, schuetze: any?, art: any?): (any, number, number, number)
+		local vor: { [any]: any } = {}
+		for _, w in Regung.vorrat do vor[w] = w.start end
+		local g = if schuetze then (stelle({ name = "Schuetze", farbe = C(60, 90, 220) }, schuetze)) else nil
+		local f, _, w = stelle({ name = "Opfer", farbe = C(110, 114, 80), zombie = art ~= nil, art = art }, V(0, 2.3, 0))
+		M.lauf(0.3, function() kamera(w) end)
+		e.pos, e.opfer = w.Position, "Opfer"
+		if e.kugel then Regung.schuss(e.kugel, { w.Position }) end
+		Regung.zerfall(e)
+		local mittel, n, oben, unten2, no, nu, kopf = V(0, 0, 0), 0, 0, 0, 0, 0, 0
+		for _, t in neue(vor) do
+			local v = t.AssemblyLinearVelocity
+			mittel += v
+			n += 1
+			if t.Position.Y > 2.6 then oben, no = oben + v.X, no + 1 elseif t.Position.Y < 1.6 then unten2, nu = unten2 + v.X, nu + 1 end
+			kopf = math.max(kopf, v.Y)
+		end
+		f:Destroy()
+		if g then g:Destroy() end
+		M.lauf(3.5)
+		return mittel / math.max(1, n), oben / math.max(1, no), unten2 / math.max(1, nu), kopf
+	end
+	local m1, o1, u1, k1 = fall({ taeter = "Schuetze", zombie = true }, V(-20, 2.3, 0), 1)
+	local m2 = fall({ taeter = "Schuetze", kopf = true }, V(20, 2.3, 0), nil)
+	local m3 = fall({ kugel = V(-20, 3, 0) }, nil, 1) -- Schütze nicht zu sehen: Die letzte Kugel zählt
+	local m4 = fall({}, nil, 1)
+	local _, _, _, k5 = fall({ taeter = "Schuetze", zombie = true, kopf = true }, V(-20, 2.3, 0), 1)
+	pruefe("Zerfallen: Die Teile fliegen vom Schützen weg, oben schneller als unten; nach einem Kopftreffer fliegt der Kopf höher; ohne Schützen rundum", m1.X > 5 and m2.X < -5 and m3.X > 5 and math.abs(m4.X) < 5 and o1 > u1 + 3 and k5 > k1 + 4,
+		string.format("%.1f / %.1f / %.1f / ohne %.1f Studs/s, oben %.1f, unten %.1f, Kopf %.0f → %.0f", m1.X, m2.X, m3.X, m4.X, o1, u1, k1, k5))
+	local Effekte = holen("client/Effekte")
+	local echt, funken = Effekte.treffer, 0
+	Effekte.treffer = function(...) funken += 1 return echt(...) end
+	local function aufprall(): number
+		local f, _, w = stelle(WAHL, V(0, 2.3, 0))
+		M.lauf(0.2, function() kamera(w) end)
+		Regung.zerfall({ pos = w.Position, opfer = "A" })
+		f:Destroy()
+		M.lauf(0.2)
+		funken = 0
+		-- die Nachbildung hat keine Physik: Fallen und Aufprallen von Hand, zweimal, die Teile nacheinander
+		for _ = 1, 2 do
+			for _, q in Regung.vorrat do
+				if not q.frei then
+					q.teil.AssemblyLinearVelocity = V(3, -20, 0)
+					M.lauf(0.03)
+					q.teil.AssemblyLinearVelocity = V(3, 4, 0)
+					M.lauf(0.06)
+				end
+			end
+		end
+		local n = funken
+		M.lauf(3.5)
+		return n
+	end
+	local hoch = aufprall()
+	Leistung.stufe = 1
+	local niedrig = aufprall()
+	Leistung.stufe = 3
+	Effekte.treffer = echt
+	pruefe("Zerfallen: Beim ersten harten Aufprall sprühen Funken, jedes Teil nur einmal, auf „Niedrig“ keine", hoch >= 6 and hoch <= 12 and niedrig == 0, hoch .. " / " .. niedrig)
 end
 
 -- 7) Rechenlast: 8 Roboter und 20 Zombies nah vor der Kamera (Zeit in der Nachbildung, nicht in Roblox)
