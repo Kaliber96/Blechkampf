@@ -3208,8 +3208,8 @@ local function gefuehl(k: any)
 	-- 7) Schummel-Schutz: Tempo, Blickrichtung und Garbe prüft der Server nach
 	k = Kampf.von(ich)
 	local Z = Kampf.SCHUTZ.zaehler
-	pruefe("Schummel-Schutz: im bisherigen Ablauf (Laufen, Sprinten, Rutschen, Schießen) kein Fehlalarm", Z.tempo == 0 and Z.zurueck == 0 and Z.blick == 0 and Z.garbe == 0,
-		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe")
+	pruefe("Schummel-Schutz: im bisherigen Ablauf (Laufen, Sprinten, Rutschen, Schießen) kein Fehlalarm", Z.tempo == 0 and Z.zurueck == 0 and Z.blick == 0 and Z.garbe == 0 and Z.flug == 0,
+		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe, " .. Z.flug .. " Flug, " .. Z.takt .. " Schüsse vor der Zeit")
 	if k.lebt then
 		local V3 = M.Vector3
 		k.schutzBis = 0
@@ -4366,7 +4366,8 @@ do
 	pruefe("Lohn: Klänge für Medaille und Aufstieg wurden verlangt", (Werk.gespielt.medaille or 0) >= 1 and (Werk.gespielt.levelauf or 0) >= 1)
 	local w = hat(schau, "Nächstes Match")
 	if w then druecke(w) end
-	pruefe("Lohn: „Nächstes Match“ schließt die Tafel und zeigt die Abstimmung", not schau.Visible and Gui.menuOffen and Gui.reiter == "spielen" and Werk.chatAn == false)
+	pruefe("Lohn: „Nächstes Match“ schließt die Tafel und zeigt die Abstimmung", not schau.Visible and Gui.menuOffen and Gui.reiter == "spielen" and M.coreGui.Chat == false,
+		tostring(schau.Visible) .. " / " .. tostring(Gui.menuOffen) .. " / " .. tostring(Gui.reiter) .. " / Chat " .. tostring(M.coreGui.Chat))
 	-- Überspringen und Aufräumen
 	Lohn.tempo = 1
 	Gui.stand = ende
