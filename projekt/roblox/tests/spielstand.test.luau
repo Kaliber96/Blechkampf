@@ -22,6 +22,54 @@ local function altStand(): any
 end
 local MATCH = { modus = "dm", k = 6, d = 700, hs = 1, bs = 2, t = 240, tode = 3, sieg = false, online = false, r = 0 }
 
+-- Neu in R-2.8: Erfolge auf der Belohnungstafel, Ersatz für geschenkte Skins, Bonus-Kisten, Portale
+do
+	local s = kommt("Erfolg", 1201)
+	local p = Spielstand.von(s)
+	local e: any = nil
+	for _, x in D.ERFOLGE do
+		if x.g > 0 and x.k == "kills" and not e then e = x end
+	end
+	for _, x in D.ERFOLGE do p.ach[x.id] = x ~= e end
+	p.ach[e.id] = nil
+	p.st.kills = e.v
+	local g0 = p.gems
+	local a = Spielstand.abrechnen(s, table.clone(MATCH))
+	local da = false
+	for _, t in a.extras do
+		if string.find(t, e.n, 1, true) and string.find(t, " + " .. e.g .. " Juwelen", 1, true) then da = true end
+	end
+	pruefe("Erfolg am Matchende: steht mit Coins und Juwelen auf der Belohnungstafel", da and p.gems >= g0 + e.g, table.concat(a.extras, " / "))
+	-- alle Skins gesammelt: Level 5 bringt 15 Juwelen statt nichts
+	for i = 1, #D.SKINS do p.skins[tostring(i - 1)] = true end
+	p.xp = 0
+	for l = 1, 4 do p.xp += R.xpBedarf(l) end
+	p.xp -= 1
+	local g1 = p.gems
+	local b = Spielstand.abrechnen(s, table.clone(MATCH))
+	pruefe("Alle Skins gesammelt: Das Fünfer-Level bringt 15 Juwelen", b.levelVor == 4 and b.levelNach >= 5 and p.gems >= g1 + F.SKIN_ERSATZ and b.lohn.g == F.SKIN_ERSATZ and string.find(table.concat(b.extras, " / "), "15 Juwelen (du hast schon alle Skins)", 1, true) ~= nil, table.concat(b.extras, " / "))
+	-- Pass voll: je 1.000 Punkte eine Blechkiste
+	p.bp.tok = 50 * 1000 + 990
+	local k0 = p.boxes.b + p.boxes.g + p.boxes.m
+	local c = Spielstand.abrechnen(s, table.clone(MATCH))
+	local bonus = false
+	for _, t in c.extras do
+		if string.find(t, "Bonus-Kiste", 1, true) then bonus = true end
+	end
+	pruefe("Blech-Pass voll: Bonus-Kiste nach 1.000 weiteren Punkten, mit Zeile auf der Tafel", bonus and p.bp.tok > 51000 and p.boxes.b + p.boxes.g + p.boxes.m > k0, p.bp.tok)
+	-- offene Aufgaben je Spielart
+	local arten = Spielstand.aufgabenArten(s)
+	local recht = true
+	for art, w in arten do
+		if (w ~= 1 and w ~= 2) or not table.find({ "dm", "tdm", "gg", "bz", "kl", "zm" }, art) then recht = false end
+	end
+	for _, i in p.bpq.ids do p.bpq.done[tostring(i)] = true end
+	for _, i in p.bpw.ids do p.bpw.done[tostring(i)] = true end
+	pruefe("Offene Aufgaben je Spielart: nur echte Spielarten, Erledigtes zählt nicht", recht and next(Spielstand.aufgabenArten(s)) == nil)
+	geht(s)
+	fehlerZeigen("Neues im Fortschritt")
+end
+
 -- A) Laden misslingt: spielen geht, der echte Stand bleibt unberührt, später wird nachgeladen und das Gespielte nachgetragen
 do
 	local nachAlt = Spielstand.NACHLADEN

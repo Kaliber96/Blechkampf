@@ -93,9 +93,17 @@ local standLetzt: any, profilLetzt: any = nil, nil
 local Netz = geladen["shared/Netz"]
 local kameraWert = "" -- was die Probe gesehen hat
 local kameraProbe = false -- eigene Figur während der Siegerehrung (Match „dm“)
+local portalePassen: any = nil -- prüft, ob die Portale zu den Aufgaben passen
+local portalFehler, portalZahl, phaseVorher = {} :: { string }, 0, ""
 local endeStand: any, endeZahl, endeAb = nil, 0, 0 -- Endmeldung mit dem Treppchen (Siegerehrung), wie oft und wann sie kam
 Netz.holen("Stand").OnClientEvent:Connect(function(s)
 	standLetzt = s
+	if portalePassen and s.phase == "pause" and phaseVorher == "ende" then
+		portalZahl += 1
+		local gut, text = portalePassen(s)
+		if not gut then table.insert(portalFehler, text) end
+	end
+	phaseVorher = s.phase
 	if s.podest then endeStand, endeZahl, endeAb = s, endeZahl + 1, M.jetzt() end
 end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p) profilLetzt = p end)
@@ -136,6 +144,24 @@ fehlerZeigen("Spieler-Teil erste Sekunde")
 M.lauf(1.5)
 pruefe("Ladebild: geht, sobald der Spieler-Teil bereit ist", ich:GetAttribute("Bereit") == true and ich:WaitForChild("PlayerGui"):FindFirstChild("Ladebild") == nil)
 pruefe("Spieler-Teil bekommt Spielstand und Profil", standLetzt ~= nil and profilLetzt ~= nil)
+do
+	-- Eine Spielart mit offener Aufgabe (heute vor Woche) steht auf einem der drei Portale; geprüft gleich nach dem Beitritt und nach jedem Match
+	local function passt(s: any): (boolean, string)
+		local arten = Spielstand.aufgabenArten(ich)
+		local best = 0
+		for _, w in arten do best = math.max(best, w) end
+		local da = best == 0
+		local t = {}
+		for _, w in s.wahl do
+			table.insert(t, w.modus)
+			if best > 0 and arten[w.modus] == best then da = true end
+		end
+		return da, table.concat(t, ", ")
+	end
+	local gut, text = passt(standLetzt)
+	pruefe("Portale: Eine Spielart mit offener Aufgabe ist dabei (nach dem Beitritt)", gut, text)
+	portalePassen = passt
+end
 pruefe("Phase am Anfang: Pause mit 3 Vorschlägen", standLetzt and standLetzt.phase == "pause" and #standLetzt.wahl == 3, standLetzt and standLetzt.phase)
 
 -- 2b) Lobby: Spieler steht in der Halle, Abstimmen per Portal, Zeit läuft erst nach der ersten Stimme (im echten Spiel; hier gilt PauseStart)
@@ -308,7 +334,7 @@ do
 	pruefe("Pass: ohne Geld kein Kauf", p.bp.tok == 0 and p.bp.own == false and p.coins == 100)
 	p.coins = P0.stufePreis + P0.preis + 500
 	tu("passStufe", "coin")
-	pruefe("Pass: Stufe kaufen kostet 15.000 Coins", F.passStufe(p.bp.tok) == 1 and p.coins == P0.preis + 500, p.coins)
+	pruefe("Pass: Stufe kaufen kostet 6.000 Coins", P0.stufePreis == 6000 and F.passStufe(p.bp.tok) == 1 and p.coins == P0.preis + 500, p.coins)
 	tu("pass", "f", 2)
 	tu("pass", "p", 1)
 	pruefe("Pass: Stufe 2 und die Pass+-Reihe sind noch zu", leer(p.bp.cf) and leer(p.bp.cp) and p.coins == P0.preis + 500)
@@ -326,6 +352,9 @@ do
 	p.gems = P0.stufeJuwelen
 	tu("passStufe", "gem")
 	pruefe("Pass: Stufe kaufen kostet 30 Juwelen", F.passStufe(p.bp.tok) == 2 and p.gems == 0)
+	p.bp.tok, p.gems = 3 * P0.punkte + 950, P0.stufeJuwelen
+	tu("passStufe", "gem")
+	pruefe("Pass: Beim Kauf einer Stufe bleiben die schon gesammelten Punkte", p.bp.tok == 4 * P0.punkte + 950, p.bp.tok)
 	p.bp.tok = 5 * P0.punkte + 400
 	Spielstand.senden(ich)
 	pruefe("Pass: Stand beim Spieler (Stufe 5, Pass+)", profilLetzt.pass.stufe == 5 and profilLetzt.pass.own == true and profilLetzt.pass.tok == 5400)
@@ -349,8 +378,25 @@ do
 	p.coins = P0.stufePreis
 	tu("passStufe", "coin")
 	pruefe("Pass: über Stufe 50 geht nichts", p.coins == P0.stufePreis and F.passStufe(p.bp.tok + 5000) == 50)
+	-- Neuer Monat: Was in beiden Reihen noch offen war, wird gutgeschrieben (hier alles außer Stufe 1 frei)
+	local soll = { c = 0, g = 0, k = 0 }
+	for n = 1, P0.stufen do
+		for _, spur in { "f", "p" } do
+			local r = F.passLohn(spur, n)
+			if spur == "f" and n == 1 then continue end
+			if r.k == "c" then soll.c += r.v elseif r.k == "gem" then soll.g += r.v elseif r.k == "box" then soll.k += (r.n or 1) end
+		end
+	end
+	p.bp.own, p.bp.cf, p.bp.cp = true, { ["1"] = true }, {}
+	p.coins, p.gems = 10, 5
+	local kV0 = p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t
 	M.zeitPlus = 31 * TAG
 	Spielstand.senden(ich)
+	pruefe("Neue Saison: Offene Pass-Belohnungen werden gutgeschrieben und gemeldet", p.coins == 10 + soll.c and p.gems == 5 + soll.g and p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t == kV0 + soll.k and type(profilLetzt.neuSaison) == "string",
+		(p.coins - 10) .. " von " .. soll.c .. " Coins, " .. (p.gems - 5) .. " von " .. soll.g .. " Juwelen, Kisten " .. (p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t - kV0) .. " von " .. soll.k)
+	local cN = p.coins
+	Spielstand.senden(ich)
+	pruefe("Neue Saison: genau einmal", p.coins == cN)
 	pruefe("Neue Saison (neuer Monat): Pass beginnt bei 0, Pass+ ist weg", p.bp.tok == 0 and p.bp.own == false and leer(p.bp.cf) and profilLetzt.pass.s == "2027-01", profilLetzt.pass.s)
 	M.zeitPlus = 0
 	Spielstand.senden(ich)
@@ -1416,6 +1462,11 @@ do
 	for _, o in pg:GetDescendants() do
 		if o.ClassName == "TextLabel" and not rawget(o, "_weg") and string.find(o.Text, "Daily code today", 1, true) then zeile = o.Text end
 	end
+	local feldText = nil
+	for _, o in pg:GetDescendants() do
+		if o.ClassName == "TextBox" and not rawget(o, "_weg") then feldText = o.Text end
+	end
+	pruefe("Daily-Code: steht schon im Feld, ein Tipp auf „Einlösen“ reicht", feldText == wort, feldText)
 	pruefe("Sprache: Daily-Code-Zeile ist englisch, das Code-Wort bleibt unverändert", zeile ~= nil and string.find(zeile, wort, 1, true) ~= nil and not deutschIn((string.gsub(zeile :: string, wort, "", 1))), zeile)
 	-- Knopf im Menü schaltet um und merkt die Wahl auf dem Server
 	local knopfS = nil
@@ -5516,6 +5567,8 @@ do
 	end
 	pruefe("Bots und Zombies denken im ganzen Ablauf ohne Laufzeitfehler", denkFehler == 0, if denkFehler > 0 then denkFehler .. " Fehler, der erste: " .. erster else "0 Fehler")
 end
+
+pruefe("Portale: Nach jedem Match ist eine Spielart mit offener Aufgabe dabei", portalZahl > 0 and #portalFehler == 0, portalZahl .. " Abstimmungen" .. (if #portalFehler > 0 then ", falsch: " .. table.concat(portalFehler, " | ") else ""))
 
 if #M.warnungen > 0 then
 	print("  Warnungen des Spiels: " .. #M.warnungen)

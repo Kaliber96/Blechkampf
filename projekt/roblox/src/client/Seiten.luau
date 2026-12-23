@@ -441,8 +441,9 @@ function S.bauen(K: Kasten): any
 			if da.kisten > 0 then table.insert(was, "Kisten: " .. da.kisten) end
 			if da.pass > 0 then table.insert(was, "Blech-Pass: " .. da.pass) end
 			if da.sammler then table.insert(was, "Sammler-Belohnung") end
-			local nurPass = da.pass > 0 and da.pass == da.alle
-			karte(3, "Liegt für dich bereit", { titel = was[1], text = table.concat(was, "  ·  ", 2), anteil = 1, jetzt = true }, W.GRUEN, if nurPass then "pass" else "kisten", if nurPass then nil else { "k", 1 })
+			if da.code then table.insert(was, "Daily-Code: +" .. F.punkte(R.DAILY_COINS) .. " Coins") end
+			local nurPass, nurCode = da.pass > 0 and da.pass == da.alle, da.code and da.alle == 1
+			karte(3, "Liegt für dich bereit", { titel = was[1], text = table.concat(was, "  ·  ", 2), anteil = 1, jetzt = true }, W.GRUEN, if nurPass then "pass" elseif nurCode then "code" else "kisten", if nurPass then nil elseif nurCode then { "p", Z.MUENZEN } else { "k", 1 })
 		elseif kauf then
 			karte(3, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", kauf.bild)
 		end

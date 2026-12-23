@@ -147,12 +147,18 @@ end
 function Z.bild(x: Neu): { any }
 	return if x.art == "w" then { "w", x.i } else { "p", Z.bildNr(x.art, x.i, x.platz) }
 end
+-- Hat dieser Spieler schon jeden Skin, den es geschenkt geben kann? Dann bringen die Fünfer-Level Juwelen (F.SKIN_ERSATZ)
+function Z.alleSkins(p: any): boolean
+	return type(p.skins) == "table" and F.geschenk(function(i: number) return p.skins[tostring(i)] == true end, 0) == nil
+end
 -- Was bringt dieses Level? (kurzer Text für „Noch 120 XP bis Level 8 – …“)
 function Z.levelBringt(p: any, lv: number): string
 	local neu = if (tonumber(p.pr) or 0) > 0 then {} else Z.neuAb(lv - 1, lv)
 	if neu[1] then return "schaltet " .. neu[1].n .. " frei" end
 	local l = F.levelLohn(lv, FD.ALLEIN)
-	if l.b then return "bringt: " .. FD.KISTEN[l.b].n .. (if l.skin then " + Skin" else "") end
+	local voll = l.skin and Z.alleSkins(p)
+	if l.b then return "bringt: " .. FD.KISTEN[l.b].n .. (if voll then " + " .. F.SKIN_ERSATZ .. " Juwelen" elseif l.skin then " + Skin" else "") end
+	if voll then return "bringt " .. F.SKIN_ERSATZ .. " Juwelen" end
 	return if l.skin then "schenkt dir einen Skin" else "bringt " .. F.punkte(l.c) .. " Coins"
 end
 
@@ -165,7 +171,8 @@ function Z.levelPreise(p: any, lv: number): { Preis }
 	end
 	local lohn = F.levelLohn(lv, FD.ALLEIN)
 	if lohn.b then table.insert(l, { art = "kiste", n = FD.KISTEN[lohn.b].n, bild = { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } }) end
-	if lohn.skin then table.insert(l, { art = "skin", n = "Skin geschenkt", bild = { "p", Z.GESCHENK } }) end
+	if lohn.skin then table.insert(l, { art = "skin", n = if Z.alleSkins(p) then F.SKIN_ERSATZ .. " Juwelen" else "Skin geschenkt", bild = { "p", Z.GESCHENK } }) end
+	if lv == R.DAILY_LEVEL and (tonumber(p.pr) or 0) == 0 then table.insert(l, { art = "code", n = "Daily-Code", bild = { "p", Z.MUENZEN } }) end
 	table.insert(l, { art = "coins", n = F.punkte(lohn.c) .. " Coins", bild = { "p", Z.MUENZEN } })
 	return l
 end
@@ -234,8 +241,8 @@ function Z.aufgabe(p: any): Ziel?
 	return { art = if best.woche then "woche" elseif best.kurz then "kurz" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist), zaehler = Z.aufgabeZaehler(best.n, best.woche) }
 end
 -- Belohnungen, die nur noch abgeholt oder geöffnet werden müssen
-function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sammler: boolean, alle: number }
-	local b = { pass = 0, kisten = 0, geschenk = false, sammler = false, alle = 0 }
+function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sammler: boolean, code: boolean, alle: number }
+	local b = { pass = 0, kisten = 0, geschenk = false, sammler = false, code = p.daily ~= nil and p.dailyDa ~= true, alle = 0 }
 	local B = p.pass
 	if type(B) == "table" then
 		for n = 1, tonumber(B.stufe) or 0 do
@@ -251,7 +258,7 @@ function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sa
 		local st = F.sammlerStufe(hat, alle, p.sammler)
 		b.sammler = st ~= nil and st.da
 	end
-	b.alle = b.pass + b.kisten + (if b.geschenk then 1 else 0) + (if b.sammler then 1 else 0)
+	b.alle = b.pass + b.kisten + (if b.geschenk then 1 else 0) + (if b.sammler then 1 else 0) + (if b.code then 1 else 0)
 	return b
 end
 -- „Fast geschafft“: das Ziel, das prozentual am nächsten ist – mit ehrlicher Zahl, was noch fehlt
@@ -269,7 +276,10 @@ function Z.fast(p: any): (string, number)
 	local a = Z.aufgabe(p)
 	if a then versuch("Fast geschafft: " .. a.titel .. "  (" .. a.text .. ")", a.anteil) end
 	local B = p.pass
-	if type(B) == "table" and B.stufe < FD.PASS.stufen then
+	if type(B) == "table" and B.stufe >= FD.PASS.stufen then
+		local rest = B.tok % FD.PASS.punkte
+		versuch("Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte bis zur Bonus-Kiste", rest / FD.PASS.punkte)
+	elseif type(B) == "table" then
 		local rest = B.tok % FD.PASS.punkte
 		versuch("Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1) .. ": " .. F.lohnText(F.passLohn("f", B.stufe + 1)), rest / FD.PASS.punkte)
 	end
@@ -312,6 +322,10 @@ function Z.nahe(p: any, e: any): { Nah }
 		local lohn = F.passLohn("f", B.stufe + 1)
 		dazu({ art = "pass", titel = "Blech-Pass Stufe " .. (B.stufe + 1), text = "Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte · " .. F.lohnText(lohn), anteil = rest / FD.PASS.punkte, matches = (FD.PASS.punkte - rest) / e.punkte,
 			bild = if lohn.k == "box" then { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } else nil, wohin = "pass" })
+	end
+	if type(B) == "table" and B.stufe >= FD.PASS.stufen and (tonumber(e.punkte) or 0) > 0 then
+		local rest = B.tok % FD.PASS.punkte
+		dazu({ art = "pass", titel = "Bonus-Kiste", text = "Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte · " .. FD.KISTEN[F.PASS_BONUS].n, anteil = rest / FD.PASS.punkte, matches = (FD.PASS.punkte - rest) / e.punkte, bild = { "k", 1 }, wohin = "pass" })
 	end
 	-- Große Kiste bei jedem 10. gewerteten Match
 	if type(p.st) == "table" and type(p.st.matches) == "number" and e.zaehlt then

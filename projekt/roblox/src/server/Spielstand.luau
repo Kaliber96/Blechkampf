@@ -385,16 +385,44 @@ local function zaehl(p: any, k: string, v: number)
 	p.st[k] = (p.st[k] or 0) + v
 end
 
--- Blech-Pass: jede Saison (Kalendermonat) beginnt bei 0
+-- Blech-Pass: jede Saison (Kalendermonat) beginnt bei 0. Was vom alten Pass noch nicht abgeholt war, wird dabei gutgeschrieben –
+-- niemand verliert Erspieltes, nur weil er am Monatsletzten nicht mehr auf „Alles abholen“ gedrückt hat.
+local geben: (p: any, r: any) -> ()
+local saisonText: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any -- was gutgeschrieben wurde: steht bis zum Verlassen im Profil (Meldung und Pass-Seite)
 local function pass(p: any): any
 	local s = F.saison(os.time())
-	if p.bp.s ~= s then p.bp = { s = s, own = false, tok = 0, cf = {}, cp = {} } end
+	if p.bp.s ~= s then
+		local alt = p.bp
+		p.bp = { s = s, own = false, tok = 0, cf = {}, cp = {} }
+		local vorC, vorG, vorK, n = p.coins, p.gems, p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t, 0
+		for stufe = 1, F.passStufe(tonumber(alt.tok) or 0) do
+			for _, spur in { "f", "p" } do
+				if spur == "p" and not alt.own then continue end
+				local weg = if spur == "f" then alt.cf else alt.cp
+				local r = F.passLohn(spur, stufe)
+				if r and not (weg and weg[tostring(stufe)]) then
+					geben(p, r)
+					n += 1
+				end
+			end
+		end
+		if n > 0 then
+			local was: { string } = {}
+			if p.coins > vorC then table.insert(was, "+" .. F.punkte(p.coins - vorC) .. " Coins") end
+			if p.gems > vorG then table.insert(was, "+" .. F.punkte(p.gems - vorG) .. " Juwelen") end
+			local k = p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t - vorK
+			if k > 0 then table.insert(was, "Kisten: " .. k) end
+			saisonText[p] = "Neue Saison! Offene Pass-Belohnungen gutgeschrieben: " .. table.concat(was, " · ")
+		end
+	end
 	return p.bp
 end
+-- Über Stufe 50 bringt jede volle Stufe eine Blechkiste (F.passBonus)
 local function passPunkte(p: any, v: number): number
 	local B = pass(p)
-	local vor = F.passStufe(B.tok)
+	local vor, bonus = F.passStufe(B.tok), F.passBonus(B.tok)
 	B.tok += math.max(0, math.floor(v))
+	p.boxes[F.PASS_BONUS] += F.passBonus(B.tok) - bonus
 	return F.passStufe(B.tok) - vor
 end
 
@@ -449,7 +477,7 @@ local function hatSkin(p: any): (number) -> boolean
 	end
 end
 -- Eine Belohnung gutschreiben (Coins, Juwelen, Pass-Punkte, Kiste, Skin)
-local function geben(p: any, r: any)
+function geben(p: any, r: any)
 	if r.k == "c" then
 		p.coins += r.v
 	elseif r.k == "gem" then
@@ -557,7 +585,7 @@ function S.senden(sp: Player)
 	for _, x in { { p.bpq, FD.TAGES, false }, { p.bpw, FD.WOCHEN, true } } do
 		for _, i in x[1].ids do
 			local q = x[2][i + 1]
-			if q then table.insert(liste, { n = q.n, v = q.v, ist = aufgabeStand(p, x[1], q), fertig = x[1].done[tostring(i)] == true, lohn = aufgabenLohn(q), punkte = q.tk, woche = x[3], stufe = q.t }) end
+			if q then table.insert(liste, { n = q.n, v = q.v, ist = aufgabeStand(p, x[1], q), fertig = x[1].done[tostring(i)] == true, lohn = aufgabenLohn(q), punkte = q.tk, woche = x[3], stufe = q.t, modus = F.AUFGABE_ART[q.k] }) end
 		end
 	end
 	local tag = R.tagNr(os.time())
@@ -587,6 +615,7 @@ function S.senden(sp: Player)
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, ein = p.ein, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		mw = p.mw, ml = p.ml, pech = p.pk, boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
+		neuSaison = saisonText[p],
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()) }, aufgaben = liste, angebote = angebote,
 	})
 end
@@ -595,10 +624,27 @@ local function sagen(sp: Player, text: string, gut: boolean?)
 	Netz.holen("Meldung"):FireClient(sp, text, gut ~= false)
 end
 
--- Erfolge prüfen: jeder genau einmal
-function S.erfolge(sp: Player)
+-- Für welche Spielarten dieser Spieler noch offene Aufgaben hat: 2 = von heute, 1 = von dieser Woche (die Portale richten sich danach)
+function S.aufgabenArten(sp: Player): { [string]: number }
 	local p = staende[sp]
-	if not p then return end
+	local l: { [string]: number } = {}
+	if not p then return l end
+	aufgaben(p)
+	for _, x in { { p.bpw, FD.WOCHEN, 1 }, { p.bpq, FD.TAGES, 2 } } do
+		for _, i in x[1].ids do
+			local q = x[2][i + 1]
+			local art = q and F.AUFGABE_ART[q.k]
+			if art and not x[1].done[tostring(i)] then l[art] = x[3] end
+		end
+	end
+	return l
+end
+
+-- Erfolge prüfen: jeder genau einmal. Gibt die neuen als Zeilen für die Belohnungstafel zurück
+function S.erfolge(sp: Player): { string }
+	local p = staende[sp]
+	local neue: { string } = {}
+	if not p then return neue end
 	local l = (p.pr or 0) * 100 + (R.level(p.xp))
 	for _, a in D.ERFOLGE do
 		if not p.ach[a.id] then
@@ -607,10 +653,13 @@ function S.erfolge(sp: Player)
 				p.ach[a.id] = true
 				p.coins += a.c
 				p.gems += a.g
-				sagen(sp, "Erfolg: " .. a.n .. "  (+" .. a.c .. " Coins)")
+				-- Die Meldung sieht man, wenn Matches nach einer Störung nachgetragen werden; sonst steht der Erfolg auf der Belohnungstafel
+				sagen(sp, "Erfolg: " .. a.n)
+				table.insert(neue, "Erfolg: " .. a.n .. "  (+" .. F.punkte(a.c) .. " Coins" .. (if a.g > 0 then " + " .. a.g .. " Juwelen" else "") .. ")")
 			end
 		end
 	end
+	return neue
 end
 
 -- Matchende: XP, Coins, Medaille, Level-Aufstiege mit Meilensteinen, Rang, Pass-Punkte, Aufgaben, Kiste – alles wie awardMatch im Browser-Spiel.
@@ -669,8 +718,13 @@ function S.abrechnen(sp: Player, e: any): any
 				p.skins[tostring(g)] = true
 				table.insert(lohn.skins, g)
 				table.insert(extras, "Level " .. l .. ": Skin „" .. D.SKINS[g + 1].n .. "“ geschenkt")
+			else
+				p.gems += F.SKIN_ERSATZ
+				lohn.g += F.SKIN_ERSATZ
+				table.insert(extras, "Level " .. l .. ": " .. F.SKIN_ERSATZ .. " Juwelen (du hast schon alle Skins)")
 			end
 		end
+		if l == R.DAILY_LEVEL and p.pr == 0 then table.insert(extras, "Level " .. l .. ": Daily-Code – jeden Tag " .. F.punkte(R.DAILY_COINS) .. " Coins") end
 	end
 	-- Waffen-Meisterschaft: Abschüsse je Waffe dazuzählen, jede neue Stufe einmal belohnen
 	local waffen: { any } = {}
@@ -716,14 +770,17 @@ function S.abrechnen(sp: Player, e: any): any
 		zaehl(p, "md_" .. b.medaille, 1)
 	end
 	p.coins += coins
+	local bonusVor = F.passBonus(pass(p).tok)
 	local stufen = passPunkte(p, b.punkte)
 	local erledigt = aufgabenPruefen(p)
+	local bonus = F.passBonus(p.bp.tok) - bonusVor
+	if bonus > 0 then table.insert(extras, "Blech-Pass voll: Bonus-Kiste" .. (if bonus > 1 then " × " .. bonus else "")) end
 	local kiste: string? = nil
 	if b.zaehlt then
 		kiste = F.matchKiste(e.online == true, e.sieg == true, p.st.matches, math.random())
 		if kiste then p.boxes[kiste] += 1 end
 	end
-	S.erfolge(sp)
+	for _, x in S.erfolge(sp) do table.insert(extras, x) end
 	schrittePruefen(p)
 	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
 	return { teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
@@ -1057,7 +1114,7 @@ function AKTION.passStufe(sp: any, p: any, wie: any)
 	else
 		return
 	end
-	B.tok = (F.passStufe(B.tok) + 1) * FD.PASS.punkte
+	passPunkte(p, FD.PASS.punkte) -- wie beim Pass-Booster: die schon gesammelten Punkte der laufenden Stufe bleiben
 	sagen(sp, "Blech-Pass: Stufe " .. F.passStufe(B.tok) .. " erreicht.")
 end
 

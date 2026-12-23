@@ -192,6 +192,36 @@ local function pilleNeu()
 	end
 end
 
+-- Portale, deren Spielart zu einer eigenen offenen Aufgabe passt, tragen ein Schild – nur beim eigenen Spieler
+local schilder: { [Instance]: BillboardGui } = {}
+function E.portalSchilder(s: any)
+	local lobby = if type(s) == "table" and s.phase == "pause" then workspace:FindFirstChild("Lobby") else nil
+	for feld, b in schilder do
+		if not lobby or not feld:IsDescendantOf(lobby) then
+			b:Destroy()
+			schilder[feld] = nil
+		end
+	end
+	if not lobby then return end
+	for _, feld in lobby:GetChildren() do
+		local nr = if feld.Name == "PortalFeld" then feld:GetAttribute("Nr") else nil
+		if type(nr) ~= "number" then continue end
+		local w = (s.wahl or {})[nr]
+		local passt = w ~= nil and Gui.passtZurAufgabe(w.modus)
+		local b = schilder[feld]
+		if passt and not b then
+			b = neu("BillboardGui", { Name = "PasstZurAufgabe", Size = UDim2.fromScale(17, 2.6), StudsOffsetWorldSpace = Vector3.new(0, 19.5, 0), MaxDistance = 160, LightInfluence = 0 }, feld)
+			local t = neu("TextLabel", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "★ Passt zu deiner Aufgabe", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = BG }, b)
+			neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, t)
+			neu("UIPadding", { PaddingTop = UDim.new(0.16, 0), PaddingBottom = UDim.new(0.16, 0), PaddingLeft = UDim.new(0.05, 0), PaddingRight = UDim.new(0.05, 0) }, t)
+			Text.beobachten(b)
+			schilder[feld] = b
+		elseif b then
+			b.Enabled = passt
+		end
+	end
+end
+
 function E.start(gui: any)
 	Gui = gui
 	local sg: ScreenGui = neu("ScreenGui", { Name = "Einstieg", ResetOnSpawn = false, DisplayOrder = 20 }, (Players.LocalPlayer :: any):WaitForChild("PlayerGui"))
@@ -219,6 +249,9 @@ function E.start(gui: any)
 	pille = { rahmen = q, text = t }
 	Text.beobachten(sg)
 	Gui.startKarte = E.karte
+	Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
+		E.portalSchilder(s)
+	end)
 	Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 		E.neuesProfil(p)
 	end)

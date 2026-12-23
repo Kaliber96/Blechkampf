@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.7)
+# Blechduell für Roblox (Fassung R-2.8)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -67,6 +67,18 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.8 (23.12.)
+
+Alles aus einer unabhängigen Durchsicht des Fortschritts:
+
+- **Nichts verfällt mehr am Monatsende.** Offene Belohnungen im Blech-Pass werden beim Saisonwechsel von selbst gutgeschrieben und gemeldet. In den letzten 7 Tagen steht am Pass+, wie lange er noch gilt.
+- **Faire Angebote.** Mega-Deal, Juwelen-Truhe und Kisten-Paket kosteten drei- bis fünfmal so viel wie derselbe Inhalt einzeln. Jetzt ist jedes Angebot günstiger (nur der Münz-Sack ist ein Tausch zum selben Wert),
+  und die Ersparnis auf dem Schild ist ausgerechnet. Eine Pass-Stufe kostet 6.000 statt 15.000 Coins, und die schon gesammelten Punkte bleiben erhalten.
+- **Nach Pass-Stufe 50 geht es weiter:** je 1.000 Punkte eine Bonus-Kiste.
+- **Daily-Code sichtbar:** Er steht auf der Level-Straße, unter „Liegt für dich bereit“ und als Marke am Reiter. Das Wort steht schon im Feld, ein Tipp reicht.
+- **Portale passen zu den Aufgaben:** Eine Spielart, für die jemand eine Aufgabe offen hat, ist immer dabei. Darüber schwebt „★ Passt zu deiner Aufgabe“.
+- **Erfolge** stehen mit Coins und Juwelen auf der Belohnungstafel. Wer schon alle Skins hat, bekommt auf jedem 5. Level 15 Juwelen statt nichts.
 
 ## Neu in R-2.7 (23.12.)
 
@@ -288,9 +300,9 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
     Rundensiege, Zombie-Runden, Raketenkrieg-Ziele, Serie und Sieg; mit mindestens zwei Menschen auf dem Server ×1,3 XP und volle Coins, allein halbe Coins;
     Medaille Bronze bis Platin nach Leistung je Minute (mehr Coins).
   - **Tagesaufgaben** (3 am Tag aus 20, Wechsel um 0 Uhr Weltzeit) und **Wochenaufgaben** (3 pro Woche aus 18, Wechsel am Montag) – dieselbe Auswahl wie im Browser-Spiel am selben Tag.
-  - **Blech-Pass:** 50 Stufen je Kalendermonat, 1.000 Pass-Punkte je Stufe, freie Reihe und Pass+ (129.000 Coins oder 169 Juwelen), Stufe kaufen (15.000 Coins oder 30 Juwelen).
+  - **Blech-Pass:** 50 Stufen je Kalendermonat, 1.000 Pass-Punkte je Stufe, freie Reihe und Pass+ (129.000 Coins oder 169 Juwelen), Stufe kaufen (6.000 Coins oder 30 Juwelen), danach Bonus-Kisten. Was am Monatsende offen ist, wird gutgeschrieben.
   - **Kisten:** Blechkiste, Große Kiste, Mega-Kiste, Titan-Kiste mit den Chancen aus dem Spiel; am Matchende, im Pass, für Aufgaben und bei Level 10, 20, 25 … 100. Titan-Kiste für 250 Juwelen oder 60.000 Coins.
-  - **Angebote des Tages:** 3 von 6, jedes einmal am Tag.
+  - **Angebote des Tages:** 3 von 6, jedes einmal am Tag. Preise für Roblox stehen in `Fortschritt.luau` (`ANGEBOT_PREIS`), die Ersparnis wird ausgerechnet.
   - **Prestige:** auf Level 100 freiwillig zurück auf Level 1, bis Stufe 10; je Stufe 50 Juwelen (Stufe 10: 200), eine Mega-Kiste und ein eigener Skin – jede Belohnung genau einmal. Rang, Waffen-Sperren und Daily-Code hängen am Gesamtlevel.
   - **Bezahlt wird nur mit Coins und Juwelen aus dem Spiel. Es gibt keinen Kauf mit echtem Geld (Robux).**
 - **54 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige)

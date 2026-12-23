@@ -456,6 +456,35 @@ do
 	local t = F.sicherTeil("b", keiner, keiner)
 	ok(t ~= nil and t.k == "i" and F.sicherTeil("b", alleS, alleS) == nil, "Pech-Schutz: ein sicheres Teil, solange noch eins fehlt")
 end
+-- Angebote des Tages: nie teurer als der Inhalt einzeln, und die Ersparnis auf dem Schild stimmt
+do
+	local teurer, falsch = {}, {}
+	for _, o in FD.ANGEBOTE do
+		local einzeln = F.angebotWert(o) / (if o.cost[1] == "gem" then F.JUWEL_WERT else 1)
+		if o.cost[2] > einzeln then table.insert(teurer, o.n) end
+		local pro = tonumber(string.match(o.tag, "(%d+) %%"))
+		if pro and (o.old == nil or math.abs((1 - o.cost[2] / o.old) * 100 - pro) > 3) or not pro and (o.old ~= nil or o.tag ~= "TAUSCH") then table.insert(falsch, o.n .. " " .. o.tag) end
+	end
+	ok(#FD.ANGEBOTE == 6 and #teurer == 0, "Angebote: keins kostet mehr als sein Inhalt einzeln", table.concat(teurer, ", "))
+	ok(#falsch == 0, "Angebote: Ersparnis auf dem Schild ist nachgerechnet", table.concat(falsch, ", "))
+	ok(FD.PASS.stufePreis == FD.PASS.stufeJuwelen * F.JUWEL_WERT, "Pass-Stufe: in Coins so teuer wie in Juwelen", FD.PASS.stufePreis)
+	ok(F.passBonus(50999) == 0 and F.passBonus(51000) == 1 and F.passBonus(53400) == 3 and F.passBonus(0) == 0, "Blech-Pass: Bonus-Kiste je 1.000 Punkte über Stufe 50")
+	local alle: any = {}
+	for i = 1, #D.SKINS do alle[tostring(i - 1)] = true end
+	ok(Z.alleSkins({ skins = alle }) and not Z.alleSkins({ skins = { ["1"] = true } }) and not Z.alleSkins({}), "Alle Skins gesammelt wird erkannt")
+	ok(Z.levelBringt({ pr = 1, skins = alle }, 35) == "bringt: " .. FD.KISTEN.g.n .. " + 15 Juwelen" and Z.levelPreise({ pr = 1, skins = alle }, 35)[2].n == "15 Juwelen" and Z.levelPreise({ pr = 1, skins = {} }, 35)[2].n == "Skin geschenkt",
+		"Mit voller Sammlung verspricht das Level Juwelen statt Skin", Z.levelBringt({ pr = 1, skins = alle }, 35))
+	local tag = false
+	for _, x in Z.levelPreise({ pr = 0 }, R.DAILY_LEVEL) do tag = tag or x.art == "code" end
+	ok(tag and Z.bereit({ daily = "X", dailyDa = false }).code and Z.bereit({ daily = "X", dailyDa = false }).alle == 1 and not Z.bereit({ daily = "X", dailyDa = true }).code and not Z.bereit({}).code, "Daily-Code: steht auf der Level-Straße und unter „Liegt bereit“")
+	local fremd = {}
+	for _, l in { FD.TAGES, FD.WOCHEN } do
+		for _, q in l do
+			if string.find(q.k, "^[mw]_") and not F.AUFGABE_ART[q.k] then table.insert(fremd, q.k) end
+		end
+	end
+	ok(#fremd == 0, "Jede Aufgabe für eine Spielart kennt ihr Portal", table.concat(fremd, ", "))
+end
 -- Pass
 ok(F.passStufe(0) == 0 and F.passStufe(999) == 0 and F.passStufe(1000) == 1 and F.passStufe(1e9) == 50, "Blech-Pass: 1.000 Punkte je Stufe, 50 Stufen")
 ok(F.passLohn("f", 1).v == 120 and F.passLohn("f", 5).b == "b" and F.passLohn("f", 10).b == "g" and F.passLohn("f", 50).b == "m" and F.passLohn("f", 7).k == "gem" and F.passLohn("p", 6).v == 15 and F.passLohn("p", 15).b == "m" and F.passLohn("p", 2).v == 1700, "Blech-Pass: Belohnungen der Stufen wie im Spiel")

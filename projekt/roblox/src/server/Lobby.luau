@@ -263,6 +263,7 @@ local function portal(o: Model, nr: number, grad: number)
 	zyl(o, "PortalScheibe", 16, 0.6, pos + Vector3.new(0, 0.32, 0), STAHL2, Enum.Material.Metal)
 	local feld = zyl(o, "PortalFeld", 13, 0.12, pos + Vector3.new(0, 0.66, 0), farbe, Enum.Material.Neon)
 	feld.Transparency = 0.45
+	feld:SetAttribute("Nr", nr) -- der Spieler-Teil hängt hier „Passt zu deiner Aufgabe“ an (Einstieg)
 	local strahl = zyl(o, "PortalStrahl", 11, 30, pos + Vector3.new(0, 15, 0), farbe, Enum.Material.Neon)
 	strahl.Transparency = 0.93
 	licht(feld, farbe, 34, 1.3)

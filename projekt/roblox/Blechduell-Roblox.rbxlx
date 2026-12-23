@@ -2479,6 +2479,11 @@ end
 function F.passStufe(punkte: number): number
 	return math.min(FD.PASS.stufen, math.floor(punkte / FD.PASS.punkte))
 end
+-- Über der letzten Stufe geht es weiter: Je 1.000 Punkte gibt es eine Blechkiste. So viele waren es bisher.
+F.PASS_BONUS = "b"
+function F.passBonus(punkte: number): number
+	return math.max(0, math.floor(punkte / FD.PASS.punkte) - FD.PASS.stufen)
+end
 -- Belohnung einer Stufe. spur "f" = frei, "p" = Pass+. Teile, die es in der Roblox-Fassung nicht gibt (Waffenskins, Spuren, Tänze),
 -- werden wie im Spiel bei einem fehlenden Teil zu 2.000 Coins.
 function F.passLohn(spur: string, n: number): any
@@ -2506,6 +2511,36 @@ function F.saisonTage(unix: number): number
 	return n
 end
 
+-- Preise, die in der Roblox-Fassung anders sind als im Browser-Spiel (FortschrittDaten wird erzeugt, darum hier): Dort kosteten der
+-- Mega-Deal und die Juwelen-Truhe mehr als das Drei- bis Vierfache derselben Ware auf derselben Seite. Jetzt ist jedes Angebot höchstens
+-- so teuer wie sein Inhalt einzeln, und die Ersparnis auf dem Schild ist ausgerechnet, nicht behauptet.
+F.JUWEL_WERT = 200 -- so viele Coins ist ein Juwel wert (Münz-Sack: 60 Juwelen für 12.000 Coins; eine Pass-Stufe: 30 Juwelen oder 6.000 Coins)
+FD.PASS.stufePreis = 6000
+local ANGEBOT_PREIS: { [string]: number } = { kp = 14, md = 10000, ms = 60, pb = 14400, jb = 13500, sb = 20 }
+-- Was der Inhalt eines Angebots einzeln kostet, in Coins
+function F.angebotWert(o: any): number
+	local w = 0
+	for _, g in o.give do
+		if g[1] == "box" then
+			w += F.KISTEN_PREIS[g[2]] * g[3]
+		elseif g[1] == "gem" then
+			w += g[2] * F.JUWEL_WERT
+		elseif g[1] == "coin" then
+			w += g[2]
+		elseif g[1] == "tier" then
+			w += g[2] * FD.PASS.stufePreis
+		end
+	end
+	return w
+end
+for _, o in FD.ANGEBOTE do
+	o.cost[2] = ANGEBOT_PREIS[o.id] or o.cost[2]
+	local einzeln = F.angebotWert(o) / (if o.cost[1] == "gem" then F.JUWEL_WERT else 1)
+	local spart = math.floor((1 - o.cost[2] / einzeln) * 100 + 0.5)
+	o.old = if spart >= 5 then math.floor(einzeln + 0.5) else nil
+	o.tag = if spart >= 5 then "−" .. spart .. " %" else "TAUSCH"
+end
+
 -- ---------- Angebote des Tages: 3 von 6, jeden Tag andere (im Spiel hängt die Auswahl am Datum als Text, hier an der Tagesnummer) ----------
 function F.angebote(tag: number): { any }
 	local r = zufallAus(streu("offer" .. string.format("%d", tag)))
@@ -2516,6 +2551,10 @@ function F.angebote(tag: number): { any }
 	end
 	return aus
 end
+-- Zu welcher Spielart eine Aufgabe gehört (nil: geht in jeder)
+F.AUFGABE_ART = { m_dm = "dm", w_dm = "dm", m_tdm = "tdm", w_tdm = "tdm", m_gg = "gg", w_gg = "gg", m_bz = "bz", w_bz = "bz", m_rounds = "kl", w_rounds = "kl", rw = "kl",
+	m_zm = "zm", zmK = "zm", zm8 = "zm" } :: { [string]: string }
+F.SKIN_ERSATZ = 15 -- Juwelen statt des geschenkten Skins, wenn man schon alle hat
 -- Geschenk bei jedem 5. Level: einer der drei billigsten Skins, die man noch nicht hat
 function F.geschenk(hat: (number) -> boolean, zufall: number): number?
 	local c: { number } = {}
@@ -5261,7 +5300,7 @@ return S
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 615 Einträge aus Blechduell.html (I18N_EN), 522 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 613 Einträge aus Blechduell.html (I18N_EN), 539 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -5286,8 +5325,11 @@ M.EN = {
 	[" Coins, +"] = " coins, +",
 	[" Coins."] = " coins.",
 	[" ERREICHT"] = " REACHED",
+	[" Juwelen (du hast schon alle Skins)"] = " gems (you already own all skins)",
 	[" Kisten ohne Skin oder Hut steckt in der nächsten sicher einer. Dein Stand: "] = " boxes without any skins or hats, the next one is sure to hold one. Your count: ",
 	[" Pass-Punkte bis Stufe "] = " pass points to tier ",
+	[" Pass-Punkte bis zur Bonus-Kiste"] = " pass points to the bonus box",
+	[" Pass-Punkte eine Blechkiste."] = " pass points give you a Tin Box.",
 	[" Plätze, "] = " slots, ",
 	[" Punkte  ·  "] = " points  ·  ",
 	[" Punkte für alle!"] = " points for everyone!",
@@ -5305,6 +5347,7 @@ M.EN = {
 	[" Stimme"] = " vote",
 	[" Stimmen"] = " votes",
 	[" Stufen abgeholt"] = " tiers claimed",
+	[" Tage!"] = " more days!",
 	[" Tagen"] = " days",
 	[" Teile bis zur Belohnung ("] = " more items for the reward (",
 	[" Teile gesammelt"] = " items collected",
@@ -5408,6 +5451,7 @@ M.EN = {
 	["8 % Chance, Gegner kurz zu lähmen"] = "8 % chance to stun enemies briefly",
 	["8 % Chance, einem Treffer auszuweichen"] = "8 % chance to dodge a hit",
 	["8 Schrotkugeln in enger Garbe. Aus nächster Nähe verheerend, mit jedem Meter schwächer."] = "8 pellets in a tight spread. Devastating at point-blank range, weaker with every metre.",
+	[": Daily-Code – jeden Tag "] = ": Daily code – every day ",
 	[": Skin „"] = ": skin “",
 	["A: weiter"] = "A: continue",
 	["ABSCHÜSSE"] = "KILLS",
@@ -5425,6 +5469,8 @@ M.EN = {
 	["Abschüsse ×"] = "Kills ×",
 	["Abschüsse, Treffer und Spielzeit bringen XP."] = "Kills, hits and play time give XP.",
 	["Abstand"] = "Gap",
+	["Achtung: gilt nur noch "] = "Careful: only valid for ",
+	["Achtung: gilt nur noch heute!"] = "Careful: only valid today!",
 	["Adrenalin"] = "Adrenaline",
 	["Aktualisieren"] = "Refresh",
 	["Alle Aufgaben erledigt!"] = "All quests done!",
@@ -5489,6 +5535,7 @@ M.EN = {
 	["Bist du noch da? In 20 Sekunden wartest du in der Lobby."] = "Are you still there? In 20 seconds you will wait in the lobby.",
 	["Blau"] = "Blue",
 	["Blech-Pass"] = "Tin Pass",
+	["Blech-Pass voll: Bonus-Kiste"] = "Tin Pass full: Bonus box",
 	["Blechbüchse"] = "Tin Can",
 	["Blechgott"] = "Tin God",
 	["Blechkiste"] = "Tin Box",
@@ -5496,6 +5543,8 @@ M.EN = {
 	["Blockt einen Treffer und lädt sich wieder auf"] = "Blocks a hit and recharges",
 	["Blume"] = "Flower",
 	["Bonbon"] = "Candy",
+	["Bonus-Kiste"] = "Bonus box",
+	["Bonus-Kiste: "] = "Bonus box: ",
 	["Bonus: mit echten Mitspielern"] = "Bonus: with real players",
 	["Bot"] = "Bot",
 	["Bronze"] = "Bronze",
@@ -5522,6 +5571,7 @@ M.EN = {
 	["Daily-Code eingelöst ✓"] = "Daily code redeemed ✓",
 	["Daily-Code eingelöst: +"] = "Daily code redeemed: +",
 	["Daily-Code heute:"] = "Daily code today:",
+	["Daily-Code: +"] = "Daily code: +",
 	["Dampfhammer"] = "Steam Hammer",
 	["Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel"] = "The match is running. Close the menu with M or the button below.\nControls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard",
 	["Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "The match is running. Close the menu with the button below.\nControls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
@@ -5750,8 +5800,6 @@ M.EN = {
 	["Honigwabe"] = "Honeycomb",
 	["Hut abnehmen"] = "Take off hat",
 	["Hut „"] = "Hat “",
-	["Höchste Stufe"] = "Top tier",
-	["Höchste Stufe erreicht"] = "Highest tier reached",
 	["Höchstes Level"] = "Highest level",
 	["Hüte"] = "Hats",
 	["Hüte – die anderen sehen sie im Match"] = "Hats – everyone sees them in the match",
@@ -5939,6 +5987,7 @@ M.EN = {
 	["Neon-Nomade"] = "Neon Nomad",
 	["Neonkreuzung"] = "Neon Crossing",
 	["Neu im Arsenal:"] = "New in the arsenal:",
+	["Neue Saison! Offene Pass-Belohnungen gutgeschrieben: "] = "New season! Open pass rewards credited: ",
 	["Neuer Rang:"] = "New rank:",
 	["Niedrig"] = "Low",
 	["Niemand"] = "Nobody",
@@ -5967,6 +6016,7 @@ M.EN = {
 	["Panzer"] = "Armor",
 	["Panzerplatten"] = "Armor Plates",
 	["Partyhut"] = "Party Hat",
+	["Pass geschafft! Ab jetzt bringen je "] = "Pass complete! From now on, every ",
 	["Pass+ freigeschaltet – die zweite Reihe gehört jetzt dir."] = "Pass+ unlocked – the second row is yours now.",
 	["Pass+ freischalten"] = "Unlock Pass+",
 	["Pass-Booster"] = "Pass Booster",
@@ -6174,6 +6224,7 @@ M.EN = {
 	["Supernova-Wächter"] = "Supernova Warden",
 	["Säurekugeln"] = "Acid Bullets",
 	["TAFEL"] = "SCORES",
+	["TAUSCH"] = "SWAP",
 	["Tag"] = "day",
 	["Tage"] = "days",
 	["Tages-Serie – Tag "] = "Daily streak – day ",
@@ -6250,6 +6301,7 @@ M.EN = {
 	["Waffen – antippen zum Ansehen und Vergleichen"] = "Weapons – tap to view and compare",
 	["Waffenskin"] = "Weapon skin",
 	["Waffenskins"] = "Weapon skins",
+	["Was am Saisonende noch offen ist, bekommst du von selbst. Danach beginnt der Pass von vorn."] = "Whatever is still open at the end of the season is given to you automatically. Then the pass starts over.",
 	["Wassermelone"] = "Watermelon",
 	["Weihnachtsmütze"] = "Santa hat",
 	["Weit"] = "Wide",
@@ -6390,6 +6442,8 @@ M.EN = {
 	["−40 % Streuung"] = "−40 % spread",
 	["−60 % Streuung, +25 % Reichweite, etwas langsamer"] = "−60 % spread, +25 % range, a bit slower",
 	["► Kopf ►"] = "► headshot ►",
+	["★ Passt zu deiner Aufgabe"] = "★ Fits your task",
+	["★ Passt zu deiner Aufgabe · "] = "★ Fits your task · ",
 	["✓ erledigt"] = "✓ done",
 	["✓ geholt"] = "✓ claimed",
 } :: { [string]: string }
@@ -7398,12 +7452,18 @@ end
 function Z.bild(x: Neu): { any }
 	return if x.art == "w" then { "w", x.i } else { "p", Z.bildNr(x.art, x.i, x.platz) }
 end
+-- Hat dieser Spieler schon jeden Skin, den es geschenkt geben kann? Dann bringen die Fünfer-Level Juwelen (F.SKIN_ERSATZ)
+function Z.alleSkins(p: any): boolean
+	return type(p.skins) == "table" and F.geschenk(function(i: number) return p.skins[tostring(i)] == true end, 0) == nil
+end
 -- Was bringt dieses Level? (kurzer Text für „Noch 120 XP bis Level 8 – …“)
 function Z.levelBringt(p: any, lv: number): string
 	local neu = if (tonumber(p.pr) or 0) > 0 then {} else Z.neuAb(lv - 1, lv)
 	if neu[1] then return "schaltet " .. neu[1].n .. " frei" end
 	local l = F.levelLohn(lv, FD.ALLEIN)
-	if l.b then return "bringt: " .. FD.KISTEN[l.b].n .. (if l.skin then " + Skin" else "") end
+	local voll = l.skin and Z.alleSkins(p)
+	if l.b then return "bringt: " .. FD.KISTEN[l.b].n .. (if voll then " + " .. F.SKIN_ERSATZ .. " Juwelen" elseif l.skin then " + Skin" else "") end
+	if voll then return "bringt " .. F.SKIN_ERSATZ .. " Juwelen" end
 	return if l.skin then "schenkt dir einen Skin" else "bringt " .. F.punkte(l.c) .. " Coins"
 end
 
@@ -7416,7 +7476,8 @@ function Z.levelPreise(p: any, lv: number): { Preis }
 	end
 	local lohn = F.levelLohn(lv, FD.ALLEIN)
 	if lohn.b then table.insert(l, { art = "kiste", n = FD.KISTEN[lohn.b].n, bild = { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } }) end
-	if lohn.skin then table.insert(l, { art = "skin", n = "Skin geschenkt", bild = { "p", Z.GESCHENK } }) end
+	if lohn.skin then table.insert(l, { art = "skin", n = if Z.alleSkins(p) then F.SKIN_ERSATZ .. " Juwelen" else "Skin geschenkt", bild = { "p", Z.GESCHENK } }) end
+	if lv == R.DAILY_LEVEL and (tonumber(p.pr) or 0) == 0 then table.insert(l, { art = "code", n = "Daily-Code", bild = { "p", Z.MUENZEN } }) end
 	table.insert(l, { art = "coins", n = F.punkte(lohn.c) .. " Coins", bild = { "p", Z.MUENZEN } })
 	return l
 end
@@ -7485,8 +7546,8 @@ function Z.aufgabe(p: any): Ziel?
 	return { art = if best.woche then "woche" elseif best.kurz then "kurz" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist), zaehler = Z.aufgabeZaehler(best.n, best.woche) }
 end
 -- Belohnungen, die nur noch abgeholt oder geöffnet werden müssen
-function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sammler: boolean, alle: number }
-	local b = { pass = 0, kisten = 0, geschenk = false, sammler = false, alle = 0 }
+function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sammler: boolean, code: boolean, alle: number }
+	local b = { pass = 0, kisten = 0, geschenk = false, sammler = false, code = p.daily ~= nil and p.dailyDa ~= true, alle = 0 }
 	local B = p.pass
 	if type(B) == "table" then
 		for n = 1, tonumber(B.stufe) or 0 do
@@ -7502,7 +7563,7 @@ function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sa
 		local st = F.sammlerStufe(hat, alle, p.sammler)
 		b.sammler = st ~= nil and st.da
 	end
-	b.alle = b.pass + b.kisten + (if b.geschenk then 1 else 0) + (if b.sammler then 1 else 0)
+	b.alle = b.pass + b.kisten + (if b.geschenk then 1 else 0) + (if b.sammler then 1 else 0) + (if b.code then 1 else 0)
 	return b
 end
 -- „Fast geschafft“: das Ziel, das prozentual am nächsten ist – mit ehrlicher Zahl, was noch fehlt
@@ -7520,7 +7581,10 @@ function Z.fast(p: any): (string, number)
 	local a = Z.aufgabe(p)
 	if a then versuch("Fast geschafft: " .. a.titel .. "  (" .. a.text .. ")", a.anteil) end
 	local B = p.pass
-	if type(B) == "table" and B.stufe < FD.PASS.stufen then
+	if type(B) == "table" and B.stufe >= FD.PASS.stufen then
+		local rest = B.tok % FD.PASS.punkte
+		versuch("Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte bis zur Bonus-Kiste", rest / FD.PASS.punkte)
+	elseif type(B) == "table" then
 		local rest = B.tok % FD.PASS.punkte
 		versuch("Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1) .. ": " .. F.lohnText(F.passLohn("f", B.stufe + 1)), rest / FD.PASS.punkte)
 	end
@@ -7563,6 +7627,10 @@ function Z.nahe(p: any, e: any): { Nah }
 		local lohn = F.passLohn("f", B.stufe + 1)
 		dazu({ art = "pass", titel = "Blech-Pass Stufe " .. (B.stufe + 1), text = "Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte · " .. F.lohnText(lohn), anteil = rest / FD.PASS.punkte, matches = (FD.PASS.punkte - rest) / e.punkte,
 			bild = if lohn.k == "box" then { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } else nil, wohin = "pass" })
+	end
+	if type(B) == "table" and B.stufe >= FD.PASS.stufen and (tonumber(e.punkte) or 0) > 0 then
+		local rest = B.tok % FD.PASS.punkte
+		dazu({ art = "pass", titel = "Bonus-Kiste", text = "Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte · " .. FD.KISTEN[F.PASS_BONUS].n, anteil = rest / FD.PASS.punkte, matches = (FD.PASS.punkte - rest) / e.punkte, bild = { "k", 1 }, wohin = "pass" })
 	end
 	-- Große Kiste bei jedem 10. gewerteten Match
 	if type(p.st) == "table" and type(p.st.matches) == "number" and e.zaehlt then
@@ -14108,6 +14176,7 @@ local function portal(o: Model, nr: number, grad: number)
 	zyl(o, "PortalScheibe", 16, 0.6, pos + Vector3.new(0, 0.32, 0), STAHL2, Enum.Material.Metal)
 	local feld = zyl(o, "PortalFeld", 13, 0.12, pos + Vector3.new(0, 0.66, 0), farbe, Enum.Material.Neon)
 	feld.Transparency = 0.45
+	feld:SetAttribute("Nr", nr) -- der Spieler-Teil hängt hier „Passt zu deiner Aufgabe“ an (Einstieg)
 	local strahl = zyl(o, "PortalStrahl", 11, 30, pos + Vector3.new(0, 15, 0), farbe, Enum.Material.Neon)
 	strahl.Transparency = 0.93
 	licht(feld, farbe, 34, 1.3)
@@ -14512,7 +14581,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-2.7 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-2.8 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -15118,6 +15187,19 @@ local function wahlBauen()
 	Z.wahl = {}
 	Z.stimmen = {}
 	local modi = mischen(table.clone(MODUS_LISTE))
+	-- Eine Spielart, für die jemand hier noch eine Aufgabe offen hat, ist immer dabei (Aufgaben von heute zuerst). Sonst stünde da
+	-- „Spiele ein Match Gun Game“, und kein Portal führte hin. Die anderen zwei bleiben Zufall.
+	local gesucht: { [number]: { string } } = { {}, {} }
+	for _, sp in Players:GetPlayers() do
+		if Z.untaetig[sp] then continue end
+		for art, wichtig in Spielstand.aufgabenArten(sp) do table.insert(gesucht[wichtig], art) end
+	end
+	local topf = if #gesucht[2] > 0 then gesucht[2] else gesucht[1]
+	local stelle = if #topf > 0 then table.find(modi, topf[math.random(1, #topf)]) else nil
+	if stelle and stelle > 3 then
+		local platz = math.random(1, 3)
+		modi[platz], modi[stelle] = modi[stelle], modi[platz]
+	end
 	for i = 1, 3 do
 		local m = modi[i]
 		local karte
@@ -15372,9 +15454,19 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	end
 end)
 
+-- Der Erste auf dem Server: Die Portale wurden gewürfelt, bevor seine Aufgaben bekannt waren – noch einmal, solange niemand gestimmt hat
+local function portaleNeu(sp: Player)
+	if Z.phase ~= "pause" or not Z.wartet or next(Z.stimmen) ~= nil then return end
+	for _, x in Players:GetPlayers() do
+		if x ~= sp and Spielstand.von(x) then return end
+	end
+	wahlBauen()
+end
+
 Players.PlayerAdded:Connect(function(sp: any)
 	Spielstand.laden(sp)
 	if not sp.Parent then return end
+	portaleNeu(sp)
 	senden(sp)
 	spielerDazu(sp)
 	lobbyDazu(sp)
@@ -15403,6 +15495,7 @@ for _, sp in Players:GetPlayers() do
 	task.spawn(function()
 		Spielstand.laden(sp)
 		if sp.Parent and Spielstand.von(sp) then
+			portaleNeu(sp)
 			senden(sp)
 			spielerDazu(sp)
 			lobbyDazu(sp)
@@ -17575,16 +17668,44 @@ local function zaehl(p: any, k: string, v: number)
 	p.st[k] = (p.st[k] or 0) + v
 end
 
--- Blech-Pass: jede Saison (Kalendermonat) beginnt bei 0
+-- Blech-Pass: jede Saison (Kalendermonat) beginnt bei 0. Was vom alten Pass noch nicht abgeholt war, wird dabei gutgeschrieben –
+-- niemand verliert Erspieltes, nur weil er am Monatsletzten nicht mehr auf „Alles abholen“ gedrückt hat.
+local geben: (p: any, r: any) -> ()
+local saisonText: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any -- was gutgeschrieben wurde: steht bis zum Verlassen im Profil (Meldung und Pass-Seite)
 local function pass(p: any): any
 	local s = F.saison(os.time())
-	if p.bp.s ~= s then p.bp = { s = s, own = false, tok = 0, cf = {}, cp = {} } end
+	if p.bp.s ~= s then
+		local alt = p.bp
+		p.bp = { s = s, own = false, tok = 0, cf = {}, cp = {} }
+		local vorC, vorG, vorK, n = p.coins, p.gems, p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t, 0
+		for stufe = 1, F.passStufe(tonumber(alt.tok) or 0) do
+			for _, spur in { "f", "p" } do
+				if spur == "p" and not alt.own then continue end
+				local weg = if spur == "f" then alt.cf else alt.cp
+				local r = F.passLohn(spur, stufe)
+				if r and not (weg and weg[tostring(stufe)]) then
+					geben(p, r)
+					n += 1
+				end
+			end
+		end
+		if n > 0 then
+			local was: { string } = {}
+			if p.coins > vorC then table.insert(was, "+" .. F.punkte(p.coins - vorC) .. " Coins") end
+			if p.gems > vorG then table.insert(was, "+" .. F.punkte(p.gems - vorG) .. " Juwelen") end
+			local k = p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t - vorK
+			if k > 0 then table.insert(was, "Kisten: " .. k) end
+			saisonText[p] = "Neue Saison! Offene Pass-Belohnungen gutgeschrieben: " .. table.concat(was, " · ")
+		end
+	end
 	return p.bp
 end
+-- Über Stufe 50 bringt jede volle Stufe eine Blechkiste (F.passBonus)
 local function passPunkte(p: any, v: number): number
 	local B = pass(p)
-	local vor = F.passStufe(B.tok)
+	local vor, bonus = F.passStufe(B.tok), F.passBonus(B.tok)
 	B.tok += math.max(0, math.floor(v))
+	p.boxes[F.PASS_BONUS] += F.passBonus(B.tok) - bonus
 	return F.passStufe(B.tok) - vor
 end
 
@@ -17639,7 +17760,7 @@ local function hatSkin(p: any): (number) -> boolean
 	end
 end
 -- Eine Belohnung gutschreiben (Coins, Juwelen, Pass-Punkte, Kiste, Skin)
-local function geben(p: any, r: any)
+function geben(p: any, r: any)
 	if r.k == "c" then
 		p.coins += r.v
 	elseif r.k == "gem" then
@@ -17747,7 +17868,7 @@ function S.senden(sp: Player)
 	for _, x in { { p.bpq, FD.TAGES, false }, { p.bpw, FD.WOCHEN, true } } do
 		for _, i in x[1].ids do
 			local q = x[2][i + 1]
-			if q then table.insert(liste, { n = q.n, v = q.v, ist = aufgabeStand(p, x[1], q), fertig = x[1].done[tostring(i)] == true, lohn = aufgabenLohn(q), punkte = q.tk, woche = x[3], stufe = q.t }) end
+			if q then table.insert(liste, { n = q.n, v = q.v, ist = aufgabeStand(p, x[1], q), fertig = x[1].done[tostring(i)] == true, lohn = aufgabenLohn(q), punkte = q.tk, woche = x[3], stufe = q.t, modus = F.AUFGABE_ART[q.k] }) end
 		end
 	end
 	local tag = R.tagNr(os.time())
@@ -17777,6 +17898,7 @@ function S.senden(sp: Player)
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, ein = p.ein, st = p.st, ach = p.ach,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		mw = p.mw, ml = p.ml, pech = p.pk, boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
+		neuSaison = saisonText[p],
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()) }, aufgaben = liste, angebote = angebote,
 	})
 end
@@ -17785,10 +17907,27 @@ local function sagen(sp: Player, text: string, gut: boolean?)
 	Netz.holen("Meldung"):FireClient(sp, text, gut ~= false)
 end
 
--- Erfolge prüfen: jeder genau einmal
-function S.erfolge(sp: Player)
+-- Für welche Spielarten dieser Spieler noch offene Aufgaben hat: 2 = von heute, 1 = von dieser Woche (die Portale richten sich danach)
+function S.aufgabenArten(sp: Player): { [string]: number }
 	local p = staende[sp]
-	if not p then return end
+	local l: { [string]: number } = {}
+	if not p then return l end
+	aufgaben(p)
+	for _, x in { { p.bpw, FD.WOCHEN, 1 }, { p.bpq, FD.TAGES, 2 } } do
+		for _, i in x[1].ids do
+			local q = x[2][i + 1]
+			local art = q and F.AUFGABE_ART[q.k]
+			if art and not x[1].done[tostring(i)] then l[art] = x[3] end
+		end
+	end
+	return l
+end
+
+-- Erfolge prüfen: jeder genau einmal. Gibt die neuen als Zeilen für die Belohnungstafel zurück
+function S.erfolge(sp: Player): { string }
+	local p = staende[sp]
+	local neue: { string } = {}
+	if not p then return neue end
 	local l = (p.pr or 0) * 100 + (R.level(p.xp))
 	for _, a in D.ERFOLGE do
 		if not p.ach[a.id] then
@@ -17797,10 +17936,13 @@ function S.erfolge(sp: Player)
 				p.ach[a.id] = true
 				p.coins += a.c
 				p.gems += a.g
-				sagen(sp, "Erfolg: " .. a.n .. "  (+" .. a.c .. " Coins)")
+				-- Die Meldung sieht man, wenn Matches nach einer Störung nachgetragen werden; sonst steht der Erfolg auf der Belohnungstafel
+				sagen(sp, "Erfolg: " .. a.n)
+				table.insert(neue, "Erfolg: " .. a.n .. "  (+" .. F.punkte(a.c) .. " Coins" .. (if a.g > 0 then " + " .. a.g .. " Juwelen" else "") .. ")")
 			end
 		end
 	end
+	return neue
 end
 
 -- Matchende: XP, Coins, Medaille, Level-Aufstiege mit Meilensteinen, Rang, Pass-Punkte, Aufgaben, Kiste – alles wie awardMatch im Browser-Spiel.
@@ -17859,8 +18001,13 @@ function S.abrechnen(sp: Player, e: any): any
 				p.skins[tostring(g)] = true
 				table.insert(lohn.skins, g)
 				table.insert(extras, "Level " .. l .. ": Skin „" .. D.SKINS[g + 1].n .. "“ geschenkt")
+			else
+				p.gems += F.SKIN_ERSATZ
+				lohn.g += F.SKIN_ERSATZ
+				table.insert(extras, "Level " .. l .. ": " .. F.SKIN_ERSATZ .. " Juwelen (du hast schon alle Skins)")
 			end
 		end
+		if l == R.DAILY_LEVEL and p.pr == 0 then table.insert(extras, "Level " .. l .. ": Daily-Code – jeden Tag " .. F.punkte(R.DAILY_COINS) .. " Coins") end
 	end
 	-- Waffen-Meisterschaft: Abschüsse je Waffe dazuzählen, jede neue Stufe einmal belohnen
 	local waffen: { any } = {}
@@ -17906,14 +18053,17 @@ function S.abrechnen(sp: Player, e: any): any
 		zaehl(p, "md_" .. b.medaille, 1)
 	end
 	p.coins += coins
+	local bonusVor = F.passBonus(pass(p).tok)
 	local stufen = passPunkte(p, b.punkte)
 	local erledigt = aufgabenPruefen(p)
+	local bonus = F.passBonus(p.bp.tok) - bonusVor
+	if bonus > 0 then table.insert(extras, "Blech-Pass voll: Bonus-Kiste" .. (if bonus > 1 then " × " .. bonus else "")) end
 	local kiste: string? = nil
 	if b.zaehlt then
 		kiste = F.matchKiste(e.online == true, e.sieg == true, p.st.matches, math.random())
 		if kiste then p.boxes[kiste] += 1 end
 	end
-	S.erfolge(sp)
+	for _, x in S.erfolge(sp) do table.insert(extras, x) end
 	schrittePruefen(p)
 	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
 	return { teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
@@ -18247,7 +18397,7 @@ function AKTION.passStufe(sp: any, p: any, wie: any)
 	else
 		return
 	end
-	B.tok = (F.passStufe(B.tok) + 1) * FD.PASS.punkte
+	passPunkte(p, FD.PASS.punkte) -- wie beim Pass-Booster: die schon gesammelten Punkte der laufenden Stufe bleiben
 	sagen(sp, "Blech-Pass: Stufe " .. F.passStufe(B.tok) .. " erreicht.")
 end
 
@@ -23158,6 +23308,36 @@ local function pilleNeu()
 	end
 end
 
+-- Portale, deren Spielart zu einer eigenen offenen Aufgabe passt, tragen ein Schild – nur beim eigenen Spieler
+local schilder: { [Instance]: BillboardGui } = {}
+function E.portalSchilder(s: any)
+	local lobby = if type(s) == "table" and s.phase == "pause" then workspace:FindFirstChild("Lobby") else nil
+	for feld, b in schilder do
+		if not lobby or not feld:IsDescendantOf(lobby) then
+			b:Destroy()
+			schilder[feld] = nil
+		end
+	end
+	if not lobby then return end
+	for _, feld in lobby:GetChildren() do
+		local nr = if feld.Name == "PortalFeld" then feld:GetAttribute("Nr") else nil
+		if type(nr) ~= "number" then continue end
+		local w = (s.wahl or {})[nr]
+		local passt = w ~= nil and Gui.passtZurAufgabe(w.modus)
+		local b = schilder[feld]
+		if passt and not b then
+			b = neu("BillboardGui", { Name = "PasstZurAufgabe", Size = UDim2.fromScale(17, 2.6), StudsOffsetWorldSpace = Vector3.new(0, 19.5, 0), MaxDistance = 160, LightInfluence = 0 }, feld)
+			local t = neu("TextLabel", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "★ Passt zu deiner Aufgabe", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = BG }, b)
+			neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, t)
+			neu("UIPadding", { PaddingTop = UDim.new(0.16, 0), PaddingBottom = UDim.new(0.16, 0), PaddingLeft = UDim.new(0.05, 0), PaddingRight = UDim.new(0.05, 0) }, t)
+			Text.beobachten(b)
+			schilder[feld] = b
+		elseif b then
+			b.Enabled = passt
+		end
+	end
+end
+
 function E.start(gui: any)
 	Gui = gui
 	local sg: ScreenGui = neu("ScreenGui", { Name = "Einstieg", ResetOnSpawn = false, DisplayOrder = 20 }, (Players.LocalPlayer :: any):WaitForChild("PlayerGui"))
@@ -23185,6 +23365,9 @@ function E.start(gui: any)
 	pille = { rahmen = q, text = t }
 	Text.beobachten(sg)
 	Gui.startKarte = E.karte
+	Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
+		E.portalSchilder(s)
+	end)
 	Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 		E.neuesProfil(p)
 	end)
@@ -23347,6 +23530,13 @@ G.waffe = nil :: any
 G.menuOffen = true
 G.ladezeit = 2 :: number? -- Dauer des Nachladens der gehaltenen Waffe (für den Balken)
 G.rkKnoepfe = {} :: { TextButton }
+-- Gibt es eine offene Aufgabe für genau diese Spielart? (Abstimmung im Menü und Schild am Portal)
+function G.passtZurAufgabe(modus: any): boolean
+	for _, a in (G.profil and G.profil.aufgaben) or {} do
+		if a.modus ~= nil and a.modus == modus and not a.fertig then return true end
+	end
+	return false
+end
 G.startKarte = nil :: ((Instance, number) -> ())? -- Karte „Serie & erste Schritte“ (Einstieg.luau hängt sie ein)
 G.reiter = "spielen"
 
@@ -23587,7 +23777,7 @@ function G.meldung(t: string, gut: boolean?)
 	-- nie breiter als der Bildschirm (lange Texte auf kleinen Handys)
 	local cam = workspace.CurrentCamera
 	neu("UISizeConstraint", { MaxSize = Vector2.new(if cam and cam.ViewportSize then math.max(280, cam.ViewportSize.X - 40) else 600, 32) }, z)
-	task.delay(3.5, function() z:Destroy() end)
+	task.delay(math.clamp(#t * 0.065, 3.5, 8), function() z:Destroy() end) -- lange Texte brauchen länger zum Lesen
 end
 
 -- Treffer und Schaden
@@ -23974,7 +24164,7 @@ function seiten.spielen()
 		live.pause = ueberschrift(6, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
 		for i, w in s.wahl do
 			local meine = s.meineStimme == i
-			eintrag(6 + i, w.modusName .. " · " .. w.karteName, w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
+			eintrag(6 + i, w.modusName .. " · " .. w.karteName, (if G.passtZurAufgabe(w.modus) then "★ Passt zu deiner Aufgabe · " else "") .. w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
 				Aktion:FireServer("stimme", i)
 			end)
 		end
@@ -24041,7 +24231,7 @@ function seiten.fortschritt()
 	for i, a in D.ERFOLGE do
 		local hat = p.ach[a.id] == true
 		local ist = wert[a.k] or st[a.k] or 0
-		eintrag(8 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
+		eintrag(8 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins" .. (if a.g > 0 then " + " .. a.g .. " Juwelen" else ""), if hat then GRUEN else BG, nil)
 	end
 end
 
@@ -24073,10 +24263,10 @@ function seiten.pass()
 	local P0 = FD.PASS
 	ueberschrift(1, "Blech-Pass · Stufe " .. B.stufe .. " von " .. P0.stufen .. (if not B.tage then "" elseif B.tage <= 1 then " · letzter Tag der Saison" else " · Saison endet in " .. B.tage .. " Tagen"))
 	local z = zeile(2, 26)
-	local anteil = if B.stufe >= P0.stufen then 1 else (B.tok % P0.punkte) / P0.punkte
+	local anteil = (B.tok % P0.punkte) / P0.punkte -- nach der letzten Stufe: der Weg zur nächsten Bonus-Kiste
 	local balken: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(anteil, 1), ZIndex = 12 }, z)
 	rund(balken, 6)
-	neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if B.stufe >= P0.stufen then "Höchste Stufe erreicht" else zahl(B.tok % P0.punkte) .. " / " .. zahl(P0.punkte) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1),
+	neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if B.stufe >= P0.stufen then "Bonus-Kiste: " .. zahl(B.tok % P0.punkte) .. " / " .. zahl(P0.punkte) .. " Pass-Punkte" else zahl(B.tok % P0.punkte) .. " / " .. zahl(P0.punkte) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1),
 		TextSize = 14, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.4, ZIndex = 13 }, z)
 	-- was bereitliegt
 	local bereit = {}
@@ -24085,6 +24275,10 @@ function seiten.pass()
 		if B.own and not B.cp[tostring(n)] then table.insert(bereit, { "p", n }) end
 	end
 	local nr = 3
+	if type(p.neuSaison) == "string" then
+		absatz(nr, p.neuSaison, GRUEN)
+		nr += 1
+	end
 	if #bereit > 0 then
 		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
 	end
@@ -24094,15 +24288,17 @@ function seiten.pass()
 	absatz(nr, "Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe.")
 	nr += 1
 	if #bereit > 0 then
-		-- Am Monatsende verfällt, was man nicht abgeholt hat
-		absatz(nr, "Hol deine Belohnungen vor dem Saisonende ab, danach beginnt der Pass von vorn.", if B.tage and B.tage <= 7 then GELB else nil)
+		absatz(nr, "Was am Saisonende noch offen ist, bekommst du von selbst. Danach beginnt der Pass von vorn.")
+	elseif B.stufe >= P0.stufen then
+		absatz(nr, "Pass geschafft! Ab jetzt bringen je " .. zahl(P0.punkte) .. " Pass-Punkte eine Blechkiste.", GRUEN)
 	else
 		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
 	end
 	nr += 1
 	ueberschrift(nr, "Schneller voran")
 	if not B.own then
-		eintrag(nr + 1, "Pass+ freischalten", "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", zahl(P0.preis) .. " Coins", GELB, function() Aktion:FireServer("passPlus", "coin") end)
+		local kurz = if B.tage and B.tage <= 1 then "Achtung: gilt nur noch heute!" elseif B.tage and B.tage <= 7 then "Achtung: gilt nur noch " .. B.tage .. " Tage!" else nil
+		eintrag(nr + 1, "Pass+ freischalten", kurz or "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", zahl(P0.preis) .. " Coins", GELB, function() Aktion:FireServer("passPlus", "coin") end)
 		eintrag(nr + 2, "Pass+ freischalten", "Dasselbe mit Juwelen bezahlen", zahl(P0.juwelen) .. " Juwelen", GELB, function() Aktion:FireServer("passPlus", "gem") end)
 	else
 		eintrag(nr + 1, "Pass+", "Für diese Saison freigeschaltet", "✓ aktiv", GRUEN, nil)
@@ -24280,8 +24476,9 @@ function seiten.code()
 	zeileCode:SetAttribute("Fest", true)
 	zeileCode.Text = Sprache.t("Daily-Code heute: ") .. tostring(p.daily) .. Sprache.t("   (einmal pro Tag, " .. zahl(R.DAILY_COINS) .. " Coins)")
 	local z = zeile(3, 48)
-	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = "", PlaceholderText = Sprache.t("Code eingeben"), TextSize = 17, Font = FETT,
+	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = tostring(p.daily), PlaceholderText = Sprache.t("Code eingeben"), TextSize = 17, Font = FETT,
 		TextColor3 = WEISS, ClearTextOnFocus = false, ZIndex = 13 }, z)
+	feld:SetAttribute("Fest", true) -- das Wort steht schon da: ein Tipp auf „Einlösen“ reicht
 	rund(feld, 6)
 	local b = knopf(z, "Einlösen", GELB, function() Aktion:FireServer("code", feld.Text) end)
 	b.AnchorPoint = Vector2.new(1, 0)
@@ -24352,6 +24549,14 @@ function seiten.zmshop()
 end
 
 local letzteSeite = ""
+-- Monatswechsel: Offene Pass-Belohnungen hat der Server gutgeschrieben. Einmal melden, sobald man in der Lobby steht und das Ladebild weg ist.
+local saisonGesagt: string? = nil
+local function saisonMelden()
+	local t = G.profil and G.profil.neuSaison
+	if type(t) ~= "string" or t == saisonGesagt or not G.stand or G.stand.phase ~= "pause" or G.filmOffen then return end
+	saisonGesagt = t
+	task.delay(6, function() G.meldung(t, true) end)
+end
 -- Pulsierende Marke an einem Reiter: hier wartet etwas (Pass-Belohnungen, Waffe zum Leisten)
 local function marke(reiter: string, t: string)
 	local b = reiterKnopf[reiter]
@@ -24372,7 +24577,9 @@ end
 -- Kleine Marke am Reiter „Kisten“: so viele Kisten warten ungeöffnet (damit man nach dem Match sieht, dass etwas zu holen ist)
 local function reiterMarke()
 	if G.profil then
-		local pass = Z.bereit(G.profil).pass
+		local da = Z.bereit(G.profil)
+		local pass = da.pass
+		marke("code", if da.code then "!" else "")
 		marke("pass", if pass > 99 then "99+" elseif pass > 0 then tostring(pass) else "")
 		local kauf = Z.kauf(G.profil)
 		marke("arsenal", if kauf and kauf.jetzt then "!" else "")
@@ -24635,6 +24842,7 @@ function G.standNeu(s: any)
 		if i == 1 then b.Text = if s.modus == "zm" then "SHOP" else "BASIS" end
 	end
 	if tafel.Visible then tafelFuellen(tafel, s) end
+	saisonMelden()
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
 		tafel.Visible = false -- am Handy ist TAFEL ein Umschalter: nie ins nächste Match mitnehmen
@@ -27096,6 +27304,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		if type(lohn) == "table" then
 			for _, i in lohn.skins or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Skin „" .. F.teilName({ t = "s", i = i }) .. "“", bild = { "s", i }, farbe = W.seltenFarbe(F.skinSelten(i)) }) end
 			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe("e") }) end
+			if (tonumber(lohn.g) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 3), { n = lohn.g .. " Juwelen", zeichen = "◆", farbe = W.BLAU }) end
 			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", zeichen = "●", farbe = Color3.fromRGB(255, 220, 130) }) end
 		end
 		text(feld, if #neues > 0 then "Neu im Arsenal:" elseif #kacheln > 0 then "Deine Belohnung:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
@@ -27112,7 +27321,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				if x.bild then
 					Buehne.bild(bild, x.bild[1], x.bild[2])
 				else
-					if x.zeichen == "●" then W.wert(bild, "c", 37) else text(bild, x.zeichen or "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, W.BLAU, 37):SetAttribute("Fest", true) end
+					if x.zeichen == "●" then W.wert(bild, "c", 37) elseif x.zeichen == "◆" then W.wert(bild, "gem", 37) else text(bild, x.zeichen or "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, W.BLAU, 37):SetAttribute("Fest", true) end
 				end
 				text(k, x.n, UDim2.fromScale(0.04, 0.68), UDim2.fromScale(0.92, 0.26), 17, W.WEISS, 37)
 				W.plopp(k, 0.3 + i * 0.08)
@@ -30601,8 +30810,9 @@ function S.bauen(K: Kasten): any
 			if da.kisten > 0 then table.insert(was, "Kisten: " .. da.kisten) end
 			if da.pass > 0 then table.insert(was, "Blech-Pass: " .. da.pass) end
 			if da.sammler then table.insert(was, "Sammler-Belohnung") end
-			local nurPass = da.pass > 0 and da.pass == da.alle
-			karte(3, "Liegt für dich bereit", { titel = was[1], text = table.concat(was, "  ·  ", 2), anteil = 1, jetzt = true }, W.GRUEN, if nurPass then "pass" else "kisten", if nurPass then nil else { "k", 1 })
+			if da.code then table.insert(was, "Daily-Code: +" .. F.punkte(R.DAILY_COINS) .. " Coins") end
+			local nurPass, nurCode = da.pass > 0 and da.pass == da.alle, da.code and da.alle == 1
+			karte(3, "Liegt für dich bereit", { titel = was[1], text = table.concat(was, "  ·  ", 2), anteil = 1, jetzt = true }, W.GRUEN, if nurPass then "pass" elseif nurCode then "code" else "kisten", if nurPass then nil elseif nurCode then { "p", Z.MUENZEN } else { "k", 1 })
 		elseif kauf then
 			karte(3, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", kauf.bild)
 		end

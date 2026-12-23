@@ -452,6 +452,11 @@ end
 function F.passStufe(punkte: number): number
 	return math.min(FD.PASS.stufen, math.floor(punkte / FD.PASS.punkte))
 end
+-- Über der letzten Stufe geht es weiter: Je 1.000 Punkte gibt es eine Blechkiste. So viele waren es bisher.
+F.PASS_BONUS = "b"
+function F.passBonus(punkte: number): number
+	return math.max(0, math.floor(punkte / FD.PASS.punkte) - FD.PASS.stufen)
+end
 -- Belohnung einer Stufe. spur "f" = frei, "p" = Pass+. Teile, die es in der Roblox-Fassung nicht gibt (Waffenskins, Spuren, Tänze),
 -- werden wie im Spiel bei einem fehlenden Teil zu 2.000 Coins.
 function F.passLohn(spur: string, n: number): any
@@ -479,6 +484,36 @@ function F.saisonTage(unix: number): number
 	return n
 end
 
+-- Preise, die in der Roblox-Fassung anders sind als im Browser-Spiel (FortschrittDaten wird erzeugt, darum hier): Dort kosteten der
+-- Mega-Deal und die Juwelen-Truhe mehr als das Drei- bis Vierfache derselben Ware auf derselben Seite. Jetzt ist jedes Angebot höchstens
+-- so teuer wie sein Inhalt einzeln, und die Ersparnis auf dem Schild ist ausgerechnet, nicht behauptet.
+F.JUWEL_WERT = 200 -- so viele Coins ist ein Juwel wert (Münz-Sack: 60 Juwelen für 12.000 Coins; eine Pass-Stufe: 30 Juwelen oder 6.000 Coins)
+FD.PASS.stufePreis = 6000
+local ANGEBOT_PREIS: { [string]: number } = { kp = 14, md = 10000, ms = 60, pb = 14400, jb = 13500, sb = 20 }
+-- Was der Inhalt eines Angebots einzeln kostet, in Coins
+function F.angebotWert(o: any): number
+	local w = 0
+	for _, g in o.give do
+		if g[1] == "box" then
+			w += F.KISTEN_PREIS[g[2]] * g[3]
+		elseif g[1] == "gem" then
+			w += g[2] * F.JUWEL_WERT
+		elseif g[1] == "coin" then
+			w += g[2]
+		elseif g[1] == "tier" then
+			w += g[2] * FD.PASS.stufePreis
+		end
+	end
+	return w
+end
+for _, o in FD.ANGEBOTE do
+	o.cost[2] = ANGEBOT_PREIS[o.id] or o.cost[2]
+	local einzeln = F.angebotWert(o) / (if o.cost[1] == "gem" then F.JUWEL_WERT else 1)
+	local spart = math.floor((1 - o.cost[2] / einzeln) * 100 + 0.5)
+	o.old = if spart >= 5 then math.floor(einzeln + 0.5) else nil
+	o.tag = if spart >= 5 then "−" .. spart .. " %" else "TAUSCH"
+end
+
 -- ---------- Angebote des Tages: 3 von 6, jeden Tag andere (im Spiel hängt die Auswahl am Datum als Text, hier an der Tagesnummer) ----------
 function F.angebote(tag: number): { any }
 	local r = zufallAus(streu("offer" .. string.format("%d", tag)))
@@ -489,6 +524,10 @@ function F.angebote(tag: number): { any }
 	end
 	return aus
 end
+-- Zu welcher Spielart eine Aufgabe gehört (nil: geht in jeder)
+F.AUFGABE_ART = { m_dm = "dm", w_dm = "dm", m_tdm = "tdm", w_tdm = "tdm", m_gg = "gg", w_gg = "gg", m_bz = "bz", w_bz = "bz", m_rounds = "kl", w_rounds = "kl", rw = "kl",
+	m_zm = "zm", zmK = "zm", zm8 = "zm" } :: { [string]: string }
+F.SKIN_ERSATZ = 15 -- Juwelen statt des geschenkten Skins, wenn man schon alle hat
 -- Geschenk bei jedem 5. Level: einer der drei billigsten Skins, die man noch nicht hat
 function F.geschenk(hat: (number) -> boolean, zufall: number): number?
 	local c: { number } = {}

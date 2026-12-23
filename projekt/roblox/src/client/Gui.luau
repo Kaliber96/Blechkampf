@@ -52,6 +52,13 @@ G.waffe = nil :: any
 G.menuOffen = true
 G.ladezeit = 2 :: number? -- Dauer des Nachladens der gehaltenen Waffe (für den Balken)
 G.rkKnoepfe = {} :: { TextButton }
+-- Gibt es eine offene Aufgabe für genau diese Spielart? (Abstimmung im Menü und Schild am Portal)
+function G.passtZurAufgabe(modus: any): boolean
+	for _, a in (G.profil and G.profil.aufgaben) or {} do
+		if a.modus ~= nil and a.modus == modus and not a.fertig then return true end
+	end
+	return false
+end
 G.startKarte = nil :: ((Instance, number) -> ())? -- Karte „Serie & erste Schritte“ (Einstieg.luau hängt sie ein)
 G.reiter = "spielen"
 
@@ -292,7 +299,7 @@ function G.meldung(t: string, gut: boolean?)
 	-- nie breiter als der Bildschirm (lange Texte auf kleinen Handys)
 	local cam = workspace.CurrentCamera
 	neu("UISizeConstraint", { MaxSize = Vector2.new(if cam and cam.ViewportSize then math.max(280, cam.ViewportSize.X - 40) else 600, 32) }, z)
-	task.delay(3.5, function() z:Destroy() end)
+	task.delay(math.clamp(#t * 0.065, 3.5, 8), function() z:Destroy() end) -- lange Texte brauchen länger zum Lesen
 end
 
 -- Treffer und Schaden
@@ -679,7 +686,7 @@ function seiten.spielen()
 		live.pause = ueberschrift(6, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
 		for i, w in s.wahl do
 			local meine = s.meineStimme == i
-			eintrag(6 + i, w.modusName .. " · " .. w.karteName, w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
+			eintrag(6 + i, w.modusName .. " · " .. w.karteName, (if G.passtZurAufgabe(w.modus) then "★ Passt zu deiner Aufgabe · " else "") .. w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
 				Aktion:FireServer("stimme", i)
 			end)
 		end
@@ -746,7 +753,7 @@ function seiten.fortschritt()
 	for i, a in D.ERFOLGE do
 		local hat = p.ach[a.id] == true
 		local ist = wert[a.k] or st[a.k] or 0
-		eintrag(8 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins", if hat then GRUEN else BG, nil)
+		eintrag(8 + i, a.n, a.d .. "   (" .. zahl(math.min(ist, a.v)) .. " / " .. zahl(a.v) .. ")", if hat then "✓ geschafft" else "+" .. zahl(a.c) .. " Coins" .. (if a.g > 0 then " + " .. a.g .. " Juwelen" else ""), if hat then GRUEN else BG, nil)
 	end
 end
 
@@ -778,10 +785,10 @@ function seiten.pass()
 	local P0 = FD.PASS
 	ueberschrift(1, "Blech-Pass · Stufe " .. B.stufe .. " von " .. P0.stufen .. (if not B.tage then "" elseif B.tage <= 1 then " · letzter Tag der Saison" else " · Saison endet in " .. B.tage .. " Tagen"))
 	local z = zeile(2, 26)
-	local anteil = if B.stufe >= P0.stufen then 1 else (B.tok % P0.punkte) / P0.punkte
+	local anteil = (B.tok % P0.punkte) / P0.punkte -- nach der letzten Stufe: der Weg zur nächsten Bonus-Kiste
 	local balken: Frame = neu("Frame", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(anteil, 1), ZIndex = 12 }, z)
 	rund(balken, 6)
-	neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if B.stufe >= P0.stufen then "Höchste Stufe erreicht" else zahl(B.tok % P0.punkte) .. " / " .. zahl(P0.punkte) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1),
+	neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = if B.stufe >= P0.stufen then "Bonus-Kiste: " .. zahl(B.tok % P0.punkte) .. " / " .. zahl(P0.punkte) .. " Pass-Punkte" else zahl(B.tok % P0.punkte) .. " / " .. zahl(P0.punkte) .. " Pass-Punkte bis Stufe " .. (B.stufe + 1),
 		TextSize = 14, Font = FETT, TextColor3 = WEISS, TextStrokeTransparency = 0.4, ZIndex = 13 }, z)
 	-- was bereitliegt
 	local bereit = {}
@@ -790,6 +797,10 @@ function seiten.pass()
 		if B.own and not B.cp[tostring(n)] then table.insert(bereit, { "p", n }) end
 	end
 	local nr = 3
+	if type(p.neuSaison) == "string" then
+		absatz(nr, p.neuSaison, GRUEN)
+		nr += 1
+	end
 	if #bereit > 0 then
 		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
 	end
@@ -799,15 +810,17 @@ function seiten.pass()
 	absatz(nr, "Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe.")
 	nr += 1
 	if #bereit > 0 then
-		-- Am Monatsende verfällt, was man nicht abgeholt hat
-		absatz(nr, "Hol deine Belohnungen vor dem Saisonende ab, danach beginnt der Pass von vorn.", if B.tage and B.tage <= 7 then GELB else nil)
+		absatz(nr, "Was am Saisonende noch offen ist, bekommst du von selbst. Danach beginnt der Pass von vorn.")
+	elseif B.stufe >= P0.stufen then
+		absatz(nr, "Pass geschafft! Ab jetzt bringen je " .. zahl(P0.punkte) .. " Pass-Punkte eine Blechkiste.", GRUEN)
 	else
 		absatz(nr, "Gerade liegt nichts bereit. Spiel Matches und erledige Aufgaben, um aufzusteigen.")
 	end
 	nr += 1
 	ueberschrift(nr, "Schneller voran")
 	if not B.own then
-		eintrag(nr + 1, "Pass+ freischalten", "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", zahl(P0.preis) .. " Coins", GELB, function() Aktion:FireServer("passPlus", "coin") end)
+		local kurz = if B.tage and B.tage <= 1 then "Achtung: gilt nur noch heute!" elseif B.tage and B.tage <= 7 then "Achtung: gilt nur noch " .. B.tage .. " Tage!" else nil
+		eintrag(nr + 1, "Pass+ freischalten", kurz or "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", zahl(P0.preis) .. " Coins", GELB, function() Aktion:FireServer("passPlus", "coin") end)
 		eintrag(nr + 2, "Pass+ freischalten", "Dasselbe mit Juwelen bezahlen", zahl(P0.juwelen) .. " Juwelen", GELB, function() Aktion:FireServer("passPlus", "gem") end)
 	else
 		eintrag(nr + 1, "Pass+", "Für diese Saison freigeschaltet", "✓ aktiv", GRUEN, nil)
@@ -985,8 +998,9 @@ function seiten.code()
 	zeileCode:SetAttribute("Fest", true)
 	zeileCode.Text = Sprache.t("Daily-Code heute: ") .. tostring(p.daily) .. Sprache.t("   (einmal pro Tag, " .. zahl(R.DAILY_COINS) .. " Coins)")
 	local z = zeile(3, 48)
-	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = "", PlaceholderText = Sprache.t("Code eingeben"), TextSize = 17, Font = FETT,
+	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = tostring(p.daily), PlaceholderText = Sprache.t("Code eingeben"), TextSize = 17, Font = FETT,
 		TextColor3 = WEISS, ClearTextOnFocus = false, ZIndex = 13 }, z)
+	feld:SetAttribute("Fest", true) -- das Wort steht schon da: ein Tipp auf „Einlösen“ reicht
 	rund(feld, 6)
 	local b = knopf(z, "Einlösen", GELB, function() Aktion:FireServer("code", feld.Text) end)
 	b.AnchorPoint = Vector2.new(1, 0)
@@ -1057,6 +1071,14 @@ function seiten.zmshop()
 end
 
 local letzteSeite = ""
+-- Monatswechsel: Offene Pass-Belohnungen hat der Server gutgeschrieben. Einmal melden, sobald man in der Lobby steht und das Ladebild weg ist.
+local saisonGesagt: string? = nil
+local function saisonMelden()
+	local t = G.profil and G.profil.neuSaison
+	if type(t) ~= "string" or t == saisonGesagt or not G.stand or G.stand.phase ~= "pause" or G.filmOffen then return end
+	saisonGesagt = t
+	task.delay(6, function() G.meldung(t, true) end)
+end
 -- Pulsierende Marke an einem Reiter: hier wartet etwas (Pass-Belohnungen, Waffe zum Leisten)
 local function marke(reiter: string, t: string)
 	local b = reiterKnopf[reiter]
@@ -1077,7 +1099,9 @@ end
 -- Kleine Marke am Reiter „Kisten“: so viele Kisten warten ungeöffnet (damit man nach dem Match sieht, dass etwas zu holen ist)
 local function reiterMarke()
 	if G.profil then
-		local pass = Z.bereit(G.profil).pass
+		local da = Z.bereit(G.profil)
+		local pass = da.pass
+		marke("code", if da.code then "!" else "")
 		marke("pass", if pass > 99 then "99+" elseif pass > 0 then tostring(pass) else "")
 		local kauf = Z.kauf(G.profil)
 		marke("arsenal", if kauf and kauf.jetzt then "!" else "")
@@ -1340,6 +1364,7 @@ function G.standNeu(s: any)
 		if i == 1 then b.Text = if s.modus == "zm" then "SHOP" else "BASIS" end
 	end
 	if tafel.Visible then tafelFuellen(tafel, s) end
+	saisonMelden()
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
 		tafel.Visible = false -- am Handy ist TAFEL ein Umschalter: nie ins nächste Match mitnehmen

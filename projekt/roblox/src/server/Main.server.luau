@@ -18,7 +18,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-2.7 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-2.8 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -624,6 +624,19 @@ local function wahlBauen()
 	Z.wahl = {}
 	Z.stimmen = {}
 	local modi = mischen(table.clone(MODUS_LISTE))
+	-- Eine Spielart, für die jemand hier noch eine Aufgabe offen hat, ist immer dabei (Aufgaben von heute zuerst). Sonst stünde da
+	-- „Spiele ein Match Gun Game“, und kein Portal führte hin. Die anderen zwei bleiben Zufall.
+	local gesucht: { [number]: { string } } = { {}, {} }
+	for _, sp in Players:GetPlayers() do
+		if Z.untaetig[sp] then continue end
+		for art, wichtig in Spielstand.aufgabenArten(sp) do table.insert(gesucht[wichtig], art) end
+	end
+	local topf = if #gesucht[2] > 0 then gesucht[2] else gesucht[1]
+	local stelle = if #topf > 0 then table.find(modi, topf[math.random(1, #topf)]) else nil
+	if stelle and stelle > 3 then
+		local platz = math.random(1, 3)
+		modi[platz], modi[stelle] = modi[stelle], modi[platz]
+	end
 	for i = 1, 3 do
 		local m = modi[i]
 		local karte
@@ -878,9 +891,19 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	end
 end)
 
+-- Der Erste auf dem Server: Die Portale wurden gewürfelt, bevor seine Aufgaben bekannt waren – noch einmal, solange niemand gestimmt hat
+local function portaleNeu(sp: Player)
+	if Z.phase ~= "pause" or not Z.wartet or next(Z.stimmen) ~= nil then return end
+	for _, x in Players:GetPlayers() do
+		if x ~= sp and Spielstand.von(x) then return end
+	end
+	wahlBauen()
+end
+
 Players.PlayerAdded:Connect(function(sp: any)
 	Spielstand.laden(sp)
 	if not sp.Parent then return end
+	portaleNeu(sp)
 	senden(sp)
 	spielerDazu(sp)
 	lobbyDazu(sp)
@@ -909,6 +932,7 @@ for _, sp in Players:GetPlayers() do
 	task.spawn(function()
 		Spielstand.laden(sp)
 		if sp.Parent and Spielstand.von(sp) then
+			portaleNeu(sp)
 			senden(sp)
 			spielerDazu(sp)
 			lobbyDazu(sp)
