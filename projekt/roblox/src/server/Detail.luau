@@ -816,6 +816,13 @@ local FUSS: { [string]: { Bau } } = {
 	roof = { blumenkasten, klima, liegestuhl, blumenkasten, bonsai, klima },
 	zmb = { saecke, reifen, paletten, brocken },
 }
+-- In den offenen Hallen steht nur, was in ein Haus gehört
+local INNEN: { [string]: { Bau } } = {
+	hall = { werkzeugwagen, reifen, schaltkasten, paletten }, neon = { automat, sitzwuerfel, automat, schaltkasten }, moon = { sauerstoff, schaltkasten, koffer, flaschen },
+	cave = { hacke, kristalle, laterne, pilze }, lava = { hacke, feuerschale, laterne, brocken }, temple = { amphoren, saeulenstumpf, feuerschale, amphoren },
+	ice = { holzstapel, schlitten, holzstapel, saecke }, desert = { kruege, teppiche, gewuerze, laterne }, port = { fischkisten, rettungsring, trommel, paletten },
+	roof = { liegestuhl, bonsai, blumenkasten, klima }, zmb = { saecke, paletten, reifen, trommel },
+}
 local DACH: { [string]: { Dach } } = {
 	hall = { luefter, tank, mast, luefter }, neon = { luefter, mast, schuessel }, moon = { schuessel, solar, mast }, cave = { kristallkrone, kristallkrone, schale },
 	lava = { schale, schale, kristallkrone }, temple = { schale, nest, bunteFahne, garten }, sakura = { garten, bunteFahne, nest }, desert = { bunteFahne, schirm, nest, schirm },
@@ -824,7 +831,7 @@ local DACH: { [string]: { Dach } } = {
 
 -- Bauteile eines Dings begrenzen den Platz: höchstens so viele Teile je Karte (Leinen, Fuß, Dach zusammen)
 DT.MAX = 600
-DT.MAX_GROSS = 800
+DT.MAX_GROSS = 770
 DT.MAX_FELD = 420 -- Raketenfeld
 
 -- Alles aufbauen. deko: Zierde-Modell der Karte, m: Karte mit Teilen, welt: Name der Kartenwelt, team: Farben { links, rechts }
@@ -938,6 +945,19 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 			local v = (b * CFrame.new(0, 0, 0.8)).Position
 			local weg = (b * CFrame.new(0, 0, 3.6)).Position
 			if z() < 0.85 and hoehe(v.X, v.Z, 1.6) == 0 and hoehe(weg.X, weg.Z, 1.2) == 0 then setzen(b, v) end
+		end
+	end
+	local drinnen = 0
+	-- in den offenen Hallen: an der Innenseite jedes Wandstücks neben den Türen
+	for _, p in parts do
+		if p[7] == "hallenwand" and p[8] == "arm" then
+			local quer = p[3] < p[4]
+			local mitte = CFrame.new(p[1] + p[3] / 2 - W / 2, 0, p[2] + p[4] / 2 - H / 2) * CFrame.Angles(0, (if quer then PI / 2 else 0) + (if p[9] > 0 then 0 else PI), 0)
+			local b = mitte * CFrame.new(0, 0.2, math.min(p[3], p[4]) / 2 + 0.2)
+			table.insert(plaetze, (b * CFrame.new(0, 0, 0.8)).Position)
+			drinnen += 1
+			local wahlen = INNEN[welt] or INNEN.hall
+			wahlen[1 + drinnen % #wahlen](b, z)
 		end
 	end
 	for _ = 1, 900 do

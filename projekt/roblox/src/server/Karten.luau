@@ -640,6 +640,10 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 		pl.Parent = kopf
 	end
 	schmuckZahl, schmuckMax = 0, if m.rk then 780 elseif m.big then 1150 else 900
+	WD.hallen = 0
+	for _, p in m.parts do
+		if p[7] == "hallendach" then WD.hallen += 1 end
+	end
 	for i, p in m.parts do
 		local h0, h1 = p[5], p[6]
 		local hoch = h1 - h0

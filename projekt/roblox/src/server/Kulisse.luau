@@ -16,9 +16,12 @@ Ku.FAKTOR_NORMAL = 1.8
 Ku.FAKTOR_GROSS = 1.28
 Ku.DATEN_GROSS = 1.25 -- so viel größer sind die Teile der großen Karten als ihr Feld in Daten.luau (siehe vergroessern)
 
--- Begehbare Teehalle im Kirschgarten: Wandstärke und Türbreite (ein Läufer braucht 3,2 Studs plus ein Feld des Wegenetzes)
+-- Begehbare Hallen (Teehallen im Kirschgarten, seit R-2.7 auf jeder Karte ein Häuserpaar, auf großen Karten zwei):
+-- Wandstärke, Türbreite (ein Läufer braucht 3,2 Studs plus ein Feld des Wegenetzes), Türhöhe und die Schießfenster in den kurzen Seiten
 Ku.HALLENWAND = 1
 Ku.HALLENTUER = 6
+Ku.HALLENSTURZ = 6.4
+Ku.FENSTER = { 3.1, 5.9 }
 
 -- Zufallsfolge, die bei gleicher Saat immer gleich ist (jede Karte sieht bei jedem Aufbau gleich aus)
 local function folge(saat: number): () -> number
@@ -187,7 +190,13 @@ function Ku.vergroessern(m: any, f: number): any
 		end
 		return false
 	end
-	local erstesHaus: { number } = {} -- linke Kanten des ersten Häuserpaars
+	local offen: { [number]: number } = {} -- linke Kanten der Häuser, die zu offenen Hallen werden → Nummer des Paars
+	local paare = 0
+	local function merken()
+		paare += 1
+		if paare > (if m.big then 2 else 1) then return end
+		offen[neu[#neu - 1][1]], offen[neu[#neu][1]] = paare, paare
+	end
 	local zahlGross = math.clamp(math.floor(flaeche / 14000), 1, 4)
 	local zahlKlein = math.clamp(math.floor(flaeche / 8500), 2, 7)
 	local zahlRund = math.clamp(math.floor(flaeche / 12000), 1, 5)
@@ -196,12 +205,10 @@ function Ku.vergroessern(m: any, f: number): any
 	for _ = 1, zahlGross do
 		local lang = zufall() < 0.5
 		local a1, b1 = 15 + zufall() * 5, 10 + zufall() * 3
-		if bauPaar("haus", if lang then a1 else b1, if lang then b1 else a1, 9 + zufall() * 2.5, suchen, if m.big then 6 else 8) and #erstesHaus == 0 then
-			erstesHaus = { neu[#neu - 1][1], neu[#neu][1] }
-		end
+		if bauPaar("haus", if lang then a1 else b1, if lang then b1 else a1, 9 + zufall() * 2.5, suchen, if m.big then 6 else 8) then merken() end
 	end
 	-- Fand gar kein großes Haus Platz (Wüstenfort: Mauern im Weg), eines mit mehr Geduld und etwas weniger Abstand suchen
-	if #neu == n and not bauPaar("haus", 13, 10, 10, 400, 6) then bauPaar("haus", 10, 12, 10, 400, 5) end
+	if #neu == n and (bauPaar("haus", 13, 10, 10, 400, 6) or bauPaar("haus", 10, 12, 10, 400, 5)) then merken() end
 	for _ = 1, zahlKlein do
 		local lang = zufall() < 0.5
 		local a1, b1 = 7.5 + zufall() * 2.5, 6 + zufall() * 1.5
@@ -278,31 +285,45 @@ function Ku.vergroessern(m: any, f: number): any
 			end
 		end
 	end
-	-- Kirschgarten: Das erste Häuserpaar wird zu zwei offenen Teehallen – man läuft durch zwei gegenüberliegende Türen hindurch.
-	-- Wände und Dach stehen einzeln in den Kartenteilen (wie Häuser mit Fenstern im Kartenplan), das Wegenetz führt die Bots hinein.
-	if m.n == "Kirschgarten" then
-		for i = #neu, 1, -1 do
-			local p = neu[i]
-			if p[7] == "haus" and (p[1] == erstesHaus[1] or p[1] == erstesHaus[2]) then
-				local x, y, bw, bh, h1 = p[1], p[2], p[3], p[4], p[6]
-				local d = Ku.HALLENWAND
-				local dach = h1 - 0.9 -- Unterkante des Dachs, mindestens 8,1 über dem Boden
-				table.remove(neu, i)
-				local lang = bw >= bh
-				local arm = ((if lang then bw else bh) - Ku.HALLENTUER) / 2
-				for _, s in { 0, 1 } do
-					if lang then
-						table.insert(neu, { x, y + s * (bh - d), arm, d, 0, dach, "teewand" })
-						table.insert(neu, { x + bw - arm, y + s * (bh - d), arm, d, 0, dach, "teewand" })
-						table.insert(neu, { x + s * (bw - d), y + d, d, bh - 2 * d, 0, dach, "teewand" })
-					else
-						table.insert(neu, { x + s * (bw - d), y, d, arm, 0, dach, "teewand" })
-						table.insert(neu, { x + s * (bw - d), y + bh - arm, d, arm, 0, dach, "teewand" })
-						table.insert(neu, { x + d, y + s * (bh - d), bw - 2 * d, d, 0, dach, "teewand" })
-					end
-				end
-				table.insert(neu, { x, y, bw, bh, dach, h1, "teedach" })
+	-- Offene Hallen: Man läuft durch zwei gegenüberliegende Türen hindurch und schießt aus den Fenstern der kurzen Seiten (im Kirschgarten: Teehallen ohne Fenster).
+	-- Wände, Türstürze und Dach stehen einzeln in den Kartenteilen (wie Häuser mit Fenstern im Kartenplan), das Wegenetz führt die Bots hinein.
+	-- Eintrag 8 = Teil der Wand, 9 = Richtung nach innen (1 oder -1), 10 = Nummer des Paars (gleiche Nummer = gleiche Farbe)
+	local tee = m.n == "Kirschgarten"
+	local wand, deckel = if tee then "teewand" else "hallenwand", if tee then "teedach" else "hallendach"
+	for i = #neu, 1, -1 do
+		local p = neu[i]
+		local nr = offen[p[1]]
+		if p[7] == "haus" and nr then
+			local x, y, bw, bh, h1 = p[1], p[2], p[3], p[4], p[6]
+			local d = Ku.HALLENWAND
+			local dach = h1 - 0.9 -- Unterkante des Dachs, mindestens 8,1 über dem Boden
+			table.remove(neu, i)
+			local lang = bw >= bh
+			local arm = ((if lang then bw else bh) - Ku.HALLENTUER) / 2
+			local function teil(px: number, py: number, w: number, h: number, u: number, o: number, was: string, innen: number)
+				table.insert(neu, { px, py, w, h, u, o, wand, was, innen, nr })
 			end
+			for _, s in { 0, 1 } do
+				local innen = if s == 0 then 1 else -1
+				if lang then
+					teil(x, y + s * (bh - d), arm, d, 0, dach, "arm", innen)
+					teil(x + bw - arm, y + s * (bh - d), arm, d, 0, dach, "arm", innen)
+				else
+					teil(x + s * (bw - d), y, d, arm, 0, dach, "arm", innen)
+					teil(x + s * (bw - d), y + bh - arm, d, arm, 0, dach, "arm", innen)
+				end
+				local kx, ky = if lang then x + s * (bw - d) else x + d, if lang then y + d else y + s * (bh - d)
+				local kw, kh = if lang then d else bw - 2 * d, if lang then bh - 2 * d else d
+				if tee then
+					teil(kx, ky, kw, kh, 0, dach, "arm", innen)
+				else
+					teil(kx, ky, kw, kh, 0, Ku.FENSTER[1], "unten", innen)
+					teil(kx, ky, kw, kh, Ku.FENSTER[2], dach, "oben", innen)
+					if lang then teil(x + arm, y + s * (bh - d), Ku.HALLENTUER, d, Ku.HALLENSTURZ, dach, "sturz", innen)
+					else teil(x + s * (bw - d), y + arm, d, Ku.HALLENTUER, Ku.HALLENSTURZ, dach, "sturz", innen) end
+				end
+			end
+			table.insert(neu, { x, y, bw, bh, dach, h1, deckel, "dach", 0, nr })
 		end
 	end
 	local res: any = {}
@@ -346,6 +367,12 @@ function Ku.form(ord: Instance, p: { any }, W: number, H: number, zufall: () -> 
 		local basis = CFrame.new(cx, 0, cz) * (if p[3] >= p[4] then CFrame.new() else CFrame.Angles(0, PI / 2, 0))
 		local L, B = math.max(p[3], p[4]), math.min(p[3], p[4])
 		if art == "teewand" then WD.teewand(basis, L, B, hoch, k) else WD.teedach(basis, L, B, p[5], p[6], k) end
+	elseif art == "hallenwand" or art == "hallendach" then
+		local k = fest(zier(ord, "Wand", Vector3.new(p[3], hoch, p[4]), Vector3.new(cx, (p[5] + p[6]) / 2, cz), grau, Enum.Material.Concrete))
+		local quer = p[3] < p[4]
+		local basis = CFrame.new(cx, 0, cz) * (if quer then CFrame.Angles(0, PI / 2, 0) else CFrame.new())
+		local L, B = math.max(p[3], p[4]), math.min(p[3], p[4])
+		if art == "hallenwand" then WD.hallenwand(basis, L, B, p[5], p[6], k, p[8], p[10], Ku.FENSTER[1]) else WD.hallendach(basis, L, B, p[5], p[6], k, p[10]) end
 	elseif art == "rund" then
 		local d = math.min(p[3], p[4])
 		WD.rundturm(cx, cz, d, hoch, fest(saeule(ord, "Wand", hoch, d, Vector3.new(cx, hoch / 2, cz), grau, Enum.Material.Concrete)), zufall)

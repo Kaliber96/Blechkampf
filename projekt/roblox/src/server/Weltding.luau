@@ -26,6 +26,7 @@ local lampen: { Vector3 } = {}
 local flach: { { number } } = {} -- was schon flach auf dem Boden liegt: x, z, halbe Maße, Drehung, Oberkante
 
 WD.LAMPENMAX = 12 -- zusätzliche PointLights je Nachtkarte
+WD.hallen = 0 -- so viele Lampen bleiben für die offenen Hallen der Karte frei (setzt Karten.bauen)
 WD.TEAM = { c(255, 90, 78), c(77, 141, 255) } -- links Rot, rechts Blau (wie D.TEAMFARBEN)
 
 -- sparsam: riesige Karte (Raketenfeld) – kleine Zugaben weglassen, damit die Teilezahl nicht steigt
@@ -111,17 +112,18 @@ local function lege(n: string, rund: boolean, lx: number, lz: number, x: number,
 end
 
 -- Kleine Lichtquelle: nur nachts, höchstens LAMPENMAX je Karte, mindestens 26 Studs auseinander, nie mit Schatten
-local function lampe(teil: Part, farbe: Color3, reichweite: number?)
-	if not nacht or #lampen >= WD.LAMPENMAX then return end
+local function lampe(teil: Part, farbe: Color3, reichweite: number?, vorrang: boolean?)
+	if not nacht or #lampen >= WD.LAMPENMAX - (if vorrang then 0 else WD.hallen) then return end
+	if vorrang then WD.hallen = math.max(0, WD.hallen - 1) end
 	for _, v in lampen do
-		if (v - teil.Position).Magnitude < 26 then return end
+		if not vorrang and (v - teil.Position).Magnitude < 26 then return end
 	end
 	table.insert(lampen, teil.Position)
 	local l = Instance.new("PointLight")
 	l.Name = "Weltlampe"
 	l.Color = farbe
 	l.Range = reichweite or 18
-	l.Brightness = 1.1
+	l.Brightness = if vorrang then 0.45 else 1.1 -- drinnen hängt die Lampe dicht über dem Boden
 	l.Shadows = false
 	l.Parent = teil
 end
@@ -1002,6 +1004,60 @@ function WD.teedach(b: CFrame, L: number, B: number, h0: number, h1: number, k: 
 		kasten(b, "Tuervorhang", 5.8, 1, 0.12, 0, h0 - 0.5, s * (B / 2 - 0.5), c(176, 48, 52), M.Leather)
 		for _, t in { -1, 1 } do walze(b, "Papierlaterne", 1, 0.9, t * 3.6, h0 - 0.9, s * (B / 2 + 0.9), c(232, 66, 52), M.Neon) end
 	end
+end
+
+-- Begehbare Halle (alle anderen Welten): Aussehen wie die Häuser der Welt, aber offen.
+-- Ein Wandstück: "arm" neben der Tür, "unten" und "oben" am Schießfenster der kurzen Seite, "sturz" über der Tür. fu: Unterkante des Fensters
+function WD.hallenwand(b: CFrame, L: number, B: number, h0: number, h1: number, k: Part, was: string, paar: number, fu: number)
+	local s = HAUS[welt] or HAUS.hall
+	anstrich(k, s.farben[1 + (paar - 1) % #s.farben], s.mat)
+	local e = s.ecke or { s.rahmen, s.mat }
+	local h = h1 - h0
+	if was == "arm" or was == "unten" then kasten(b, "Haussockel", L + 0.1, 0.9, B + 0.36, 0, 0.45, 0, s.sockel[1], s.sockel[2]) end
+	if was == "arm" then
+		for _, t in { -1, 1 } do kasten(b, "Eckleiste", 0.5, h, B + 0.26, t * (L / 2 - 0.175), h / 2, 0, e[1], e[2]) end -- 0,175: wie bei der Teehalle, sonst flackert die Stirnseite
+		if L >= 4 then
+			local w = b * CFrame.new(0, 4.5, 0)
+			local an = s.leucht > 0.3
+			local f, mat = if an then s.glas[1] else s.glas[2], if an then M.Neon else M.SmoothPlastic
+			if s.rund then
+				neu("Fensterrahmen", Enum.PartType.Cylinder, Vector3.new(B + 0.2, s.fb + 0.5, s.fb + 0.5), w * CFrame.Angles(0, PI / 2, 0), s.rahmen, M.Metal)
+				neu("Fenster", Enum.PartType.Cylinder, Vector3.new(B + 0.32, s.fb, s.fb), w * CFrame.Angles(0, PI / 2, 0), f, mat)
+			else
+				kasten(w, "Fensterrahmen", s.fb + 0.4, s.fh + 0.4, B + 0.2, 0, 0, 0, s.rahmen, s.mat)
+				kasten(w, "Fenster", s.fb, s.fh, B + 0.32, 0, 0, 0, f, mat)
+			end
+		end
+	elseif was == "unten" then
+		kasten(b, "Fensterbank", L - 0.06, 0.3, B + 0.7, 0, h1 - 0.09, 0, s.rahmen, s.mat)
+	elseif was == "oben" then
+		kasten(b, "Fenstersturz", L - 0.06, 0.32, B + 0.44, 0, h0 + 0.1, 0, s.rahmen, s.mat)
+		local n = math.max(1, math.floor(L / 2.8))
+		for i = 1, n do kasten(b, "Fensterkreuz", 0.18, h0 - fu + 0.1, 0.24, (i / (n + 1) - 0.5) * L, (h0 + fu) / 2, 0, s.rahmen, s.mat) end
+	else
+		kasten(b, "Tuerrahmen", L + 0.3, 0.4, B + 0.44, 0, h0 + 0.1, 0, s.rahmen, s.mat)
+		kasten(b, "Tuerlampe", 1.6, 0.3, B + 0.5, 0, h0 + 0.75, 0, if welt == "neon" or welt == "moon" then akzent elseif welt == "lava" then GLUT else WARM, M.Neon)
+	end
+end
+
+local HALLENBODEN: { [string]: { any } } = {
+	hall = { c(92, 98, 112), M.DiamondPlate }, neon = { c(48, 40, 84), M.SmoothPlastic }, temple = { c(196, 184, 150), M.Limestone }, moon = { c(150, 158, 174), M.DiamondPlate },
+	ice = { c(142, 104, 74), M.WoodPlanks }, desert = { c(214, 176, 124), M.Limestone }, lava = { c(84, 76, 82), M.DiamondPlate }, port = { c(150, 120, 88), M.WoodPlanks },
+	cave = { c(120, 90, 66), M.WoodPlanks }, roof = { c(170, 124, 84), M.WoodPlanks },
+}
+-- … und das Dach mit Balken, Deckenlampe, Boden und Läufer von Tür zu Tür
+function WD.hallendach(b: CFrame, L: number, B: number, h0: number, h1: number, k: Part, paar: number)
+	local s = HAUS[welt] or HAUS.hall
+	anstrich(k, s.sockel[1], s.sockel[2])
+	dach(if s.dach == "tonne" then "flach" else s.dach, b, L, B, h1, s.dachfarben[1 + (paar - 1) % #s.dachfarben], s.dachmat, true) -- die Tonne hinge in den Raum
+	local e = s.ecke or { s.rahmen, s.mat }
+	for i = -1, 1, 2 do kasten(b, "Deckenbalken", 0.5, 0.5, B - 2.02, i * L * 0.3, h0 - 0.2, 0, e[1], e[2]) end
+	local licht = if welt == "neon" or welt == "moon" then akzent elseif welt == "lava" then GLUT else WARM
+	lampe(kasten(b, "Hallenlampe", L * 0.36, 0.2, 0.5, 0, h0 - 0.08, 0, licht, M.Neon), licht, nil, true)
+	local w = math.atan2(-b.RightVector.Z, b.RightVector.X)
+	local bo = HALLENBODEN[welt] or HALLENBODEN.hall
+	lege("Hallenboden", false, L - 2.2, B - 2.2, b.Position.X, b.Position.Z, w, bo[1], bo[2], 0.17)
+	lege("Laeufer", false, 3.6, B - 2.4, b.Position.X, b.Position.Z, w, s.tuer[1], if welt == "hall" or welt == "moon" or welt == "lava" or welt == "zmb" then M.SmoothPlastic else M.Carpet, 0.2)
 end
 
 -- ---------------------------------------------------------------------------------------------------------

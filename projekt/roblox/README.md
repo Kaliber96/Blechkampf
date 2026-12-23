@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.6)
+# Blechduell für Roblox (Fassung R-2.7)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -67,6 +67,12 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.7 (23.12.)
+
+- **Häuser zum Hineingehen auf jeder Karte.** Bisher waren nur die zwei Teehallen im Kirschgarten offen. Jetzt stehen auf jeder normalen Karte zwei offene Häuser und auf jeder großen Karte vier:
+  vorn und hinten eine Tür, in den kurzen Seiten breite Fenster, aus denen man schießen kann (die Brüstung schützt die Beine). Innen gibt es Boden, Läufer, Deckenlampe und Einrichtung,
+  je Welt anders: Werkzeugwagen, Getränkeautomaten, Holzstapel, Krüge, Kristalle. Die Bots kennen die Häuser und laufen hindurch.
 
 ## Neu in R-2.6 (23.12.)
 

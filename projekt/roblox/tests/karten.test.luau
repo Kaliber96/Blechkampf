@@ -2,26 +2,26 @@
 -- Festgehalten ist der Stand vom 22.12. VOR dem Umbau: Teile, Lichter, Zahl und Prüfsumme aller festen Körper (Form, Ort, Maße).
 -- Ändert jemand die Körper mit Absicht (neue Deckung, andere Kartengröße), müssen Zahl und Prüfsumme hier neu eingetragen werden.
 local VORHER: { [string]: { number } } = {
-	["Werkhalle"] = { 1839, 9, 80, 389263380 },
-	["Neonkreuzung"] = { 2017, 10, 83, 869064582 },
-	["Tempelhof"] = { 1654, 10, 87, 799088661 },
-	["Mondbasis"] = { 1863, 10, 85, 17067948 },
-	["Gletscher"] = { 1607, 6, 83, 913417966 },
-	["Wüstenfort"] = { 1256, 6, 83, 645215700 },
-	["Lavagrube"] = { 1559, 10, 83, 434083208 },
-	["Dachgarten"] = { 1867, 6, 75, 980988608 },
-	["Containerhafen"] = { 1811, 5, 74, 256859937 },
+	["Werkhalle"] = { 1839, 9, 100, 672865057 },
+	["Neonkreuzung"] = { 2017, 10, 103, 54655544 },
+	["Tempelhof"] = { 1654, 10, 107, 235964305 },
+	["Mondbasis"] = { 1863, 10, 105, 425318446 },
+	["Gletscher"] = { 1607, 6, 103, 119481132 },
+	["Wüstenfort"] = { 1256, 6, 103, 258844568 },
+	["Lavagrube"] = { 1559, 10, 103, 279769493 },
+	["Dachgarten"] = { 1867, 6, 95, 729743167 },
+	["Containerhafen"] = { 1811, 5, 94, 396363847 },
 	["Kirschgarten"] = { 1598, 9, 98, 616467819 },
-	["Kristallhöhle"] = { 1597, 10, 84, 801168765 },
-	["Turmarena"] = { 2157, 12, 88, 560620258 },
-	["Polarstation"] = { 1559, 6, 79, 675557034 },
-	["Schrottplatz"] = { 1934, 11, 84, 453171949 },
-	["Großstadt"] = { 3428, 21, 246, 548852711 },
-	["Neon-Distrikt"] = { 3772, 19, 240, 181074441 },
-	["Tempelruinen"] = { 2926, 27, 230, 586273027 },
-	["Frostfestung"] = { 2987, 12, 250, 937235476 },
-	["Vulkankrater"] = { 3063, 25, 202, 435573944 },
-	["Atomsiedlung"] = { 1600, 11, 90, 452137355 },
+	["Kristallhöhle"] = { 1597, 10, 104, 219159127 },
+	["Turmarena"] = { 2157, 12, 108, 370624007 },
+	["Polarstation"] = { 1559, 6, 99, 194650789 },
+	["Schrottplatz"] = { 1934, 11, 104, 840910556 },
+	["Großstadt"] = { 3428, 21, 286, 180802785 },
+	["Neon-Distrikt"] = { 3772, 19, 280, 188809282 },
+	["Tempelruinen"] = { 2926, 27, 270, 624998471 },
+	["Frostfestung"] = { 2987, 12, 290, 437915880 },
+	["Vulkankrater"] = { 3063, 25, 242, 203578777 },
+	["Atomsiedlung"] = { 1600, 11, 110, 950951119 },
 	["Raketenfeld"] = { 2099, 49, 246, 479142641 },
 }
 -- (Wüstenfort: 1069 plus das Häuserpaar, das seit R-2.5 dort steht.)
@@ -169,7 +169,7 @@ do
 				end
 			end
 		end
-		-- 1. feste Körper genau wie vorher (nur der Kirschgarten hat statt des ersten Häuserpaars zwei begehbare Teehallen)
+		-- 1. feste Körper genau wie vorher (seit R-2.7 sind auf jeder Karte ein, auf großen Karten zwei Häuserpaare offene Hallen)
 		if SUMMEN then print(string.format("SUMME %s %d %d", a.n, #koerper, summe(koerper))) end
 		if a.n ~= "Kirschgarten" and (#koerper ~= alt[3] or summe(koerper) ~= alt[4]) then table.insert(koerperAnders, a.n) end
 		-- 2. Teile: höchstens ein Viertel mehr als heute, nie über 4.200
@@ -486,6 +486,64 @@ do
 	end
 	pruefe("Kirschgarten: Bots laufen in beide Teehallen hinein und wieder hinaus (je 12 Wege in höchstens 16 s)", #hallen == 2 and frei == 2 and faelle == 24 and daneben == 0,
 		#hallen .. " Hallen, " .. faelle .. " Wege, nicht angekommen: " .. daneben .. erster)
+end
+
+-- Offene Hallen auf allen anderen Karten (R-2.7): Mitte frei und erreichbar, durch das Schießfenster geht ein Strahl, darunter nicht, und Bots laufen hinein und hinaus
+do
+	local ohne, zu, blind, wege, daneben, erster = {}, {}, {}, 0, 0, ""
+	for nr = 1, #D.KARTEN do
+		local name = D.KARTEN[nr].n
+		if name ~= "Kirschgarten" then
+			karteBauen(name)
+			local m = Karten.aktuell
+			local hallen = {}
+			for _, p in m.parts do
+				if p[7] == "hallendach" then table.insert(hallen, p) end
+			end
+			if #hallen ~= (if m.big then 4 else 2) then table.insert(ohne, name .. " " .. #hallen) end
+			for h, p in hallen do
+				local mitte = M.Vector3.new(p[1] + p[3] / 2 - m.w / 2, 3.2, p[2] + p[4] / 2 - m.h / 2)
+				if not (Karten.frei(mitte.X, mitte.Z, 1.5) and Karten.erreichbar(mitte.X, mitte.Z)) then table.insert(zu, name) end
+				-- Fenster in beiden kurzen Seiten: in Augenhöhe frei, an der Brüstung nicht
+				local laengs = if p[3] >= p[4] then M.Vector3.new(1, 0, 0) else M.Vector3.new(0, 0, 1)
+				local halb = math.max(p[3], p[4]) / 2
+				for _, s in { -1, 1 } do
+					local par = Karten.strahlKarte()
+					local oben = M.workspace:Raycast(M.Vector3.new(mitte.X, 4.5, mitte.Z), laengs * (s * (halb + 0.6)), par)
+					local unten = M.workspace:Raycast(M.Vector3.new(mitte.X, 1.5, mitte.Z), laengs * (s * (halb + 0.6)), par)
+					if oben or not unten then table.insert(blind, name) end
+				end
+				if h <= 2 then
+					for w = 1, 2 do
+						local aussen = Karten.startpunkt()
+						for _ = 1, 100 do
+							local d = (aussen - mitte).Magnitude
+							if d > 20 and d < 70 then break end
+							aussen = Karten.startpunkt()
+						end
+						local start, ziel = aussen, mitte
+						if w == 2 then start, ziel = mitte, aussen end
+						wege += 1
+						local k = Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 2 })
+						k.ups = {}
+						Kampf.aufstellen(k, start)
+						Kampf.botPlan = function() return { wp = ziel } end
+						M.lauf(16)
+						local q = k.wurzel.Position
+						local rest = M.Vector3.new(q.X - ziel.X, 0, q.Z - ziel.Z).Magnitude
+						if rest > 3 then
+							daneben += 1
+							if erster == "" then erster = string.format(" – %s von %.0f/%.0f nach %.0f/%.0f: noch %.1f Studs", name, start.X, start.Z, ziel.X, ziel.Z, rest) end
+						end
+						aufraeumen()
+					end
+				end
+			end
+		end
+	end
+	pruefe("Offene Hallen: zwei auf jeder normalen, vier auf jeder großen Karte, die Mitte ist frei und erreichbar", #ohne == 0 and #zu == 0, table.concat(ohne, ", ") .. " " .. table.concat(zu, ", "))
+	pruefe("Offene Hallen: Durch die Fenster der kurzen Seiten kann man schießen, die Brüstung schützt", #blind == 0, table.concat(blind, ", "))
+	pruefe("Offene Hallen: Bots laufen hinein und wieder hinaus (höchstens 16 s)", wege == 76 and daneben == 0, wege .. " Wege, nicht angekommen: " .. daneben .. erster)
 end
 
 -- Ferne in Bewegung (Fernleben.luau): Vögel kreisen, Windräder drehen sich – nur ab „Mittel“, höchstens 18 Teile je Bild, nichts bleibt hängen, wenn die Karte geht

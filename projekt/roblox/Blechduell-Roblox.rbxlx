@@ -8714,6 +8714,13 @@ local FUSS: { [string]: { Bau } } = {
 	roof = { blumenkasten, klima, liegestuhl, blumenkasten, bonsai, klima },
 	zmb = { saecke, reifen, paletten, brocken },
 }
+-- In den offenen Hallen steht nur, was in ein Haus gehört
+local INNEN: { [string]: { Bau } } = {
+	hall = { werkzeugwagen, reifen, schaltkasten, paletten }, neon = { automat, sitzwuerfel, automat, schaltkasten }, moon = { sauerstoff, schaltkasten, koffer, flaschen },
+	cave = { hacke, kristalle, laterne, pilze }, lava = { hacke, feuerschale, laterne, brocken }, temple = { amphoren, saeulenstumpf, feuerschale, amphoren },
+	ice = { holzstapel, schlitten, holzstapel, saecke }, desert = { kruege, teppiche, gewuerze, laterne }, port = { fischkisten, rettungsring, trommel, paletten },
+	roof = { liegestuhl, bonsai, blumenkasten, klima }, zmb = { saecke, paletten, reifen, trommel },
+}
 local DACH: { [string]: { Dach } } = {
 	hall = { luefter, tank, mast, luefter }, neon = { luefter, mast, schuessel }, moon = { schuessel, solar, mast }, cave = { kristallkrone, kristallkrone, schale },
 	lava = { schale, schale, kristallkrone }, temple = { schale, nest, bunteFahne, garten }, sakura = { garten, bunteFahne, nest }, desert = { bunteFahne, schirm, nest, schirm },
@@ -8722,7 +8729,7 @@ local DACH: { [string]: { Dach } } = {
 
 -- Bauteile eines Dings begrenzen den Platz: höchstens so viele Teile je Karte (Leinen, Fuß, Dach zusammen)
 DT.MAX = 600
-DT.MAX_GROSS = 800
+DT.MAX_GROSS = 770
 DT.MAX_FELD = 420 -- Raketenfeld
 
 -- Alles aufbauen. deko: Zierde-Modell der Karte, m: Karte mit Teilen, welt: Name der Kartenwelt, team: Farben { links, rechts }
@@ -8836,6 +8843,19 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 			local v = (b * CFrame.new(0, 0, 0.8)).Position
 			local weg = (b * CFrame.new(0, 0, 3.6)).Position
 			if z() < 0.85 and hoehe(v.X, v.Z, 1.6) == 0 and hoehe(weg.X, weg.Z, 1.2) == 0 then setzen(b, v) end
+		end
+	end
+	local drinnen = 0
+	-- in den offenen Hallen: an der Innenseite jedes Wandstücks neben den Türen
+	for _, p in parts do
+		if p[7] == "hallenwand" and p[8] == "arm" then
+			local quer = p[3] < p[4]
+			local mitte = CFrame.new(p[1] + p[3] / 2 - W / 2, 0, p[2] + p[4] / 2 - H / 2) * CFrame.Angles(0, (if quer then PI / 2 else 0) + (if p[9] > 0 then 0 else PI), 0)
+			local b = mitte * CFrame.new(0, 0.2, math.min(p[3], p[4]) / 2 + 0.2)
+			table.insert(plaetze, (b * CFrame.new(0, 0, 0.8)).Position)
+			drinnen += 1
+			local wahlen = INNEN[welt] or INNEN.hall
+			wahlen[1 + drinnen % #wahlen](b, z)
 		end
 	end
 	for _ = 1, 900 do
@@ -13207,6 +13227,10 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 		pl.Parent = kopf
 	end
 	schmuckZahl, schmuckMax = 0, if m.rk then 780 elseif m.big then 1150 else 900
+	WD.hallen = 0
+	for _, p in m.parts do
+		if p[7] == "hallendach" then WD.hallen += 1 end
+	end
 	for i, p in m.parts do
 		local h0, h1 = p[5], p[6]
 		local hoch = h1 - h0
@@ -13386,9 +13410,12 @@ Ku.FAKTOR_NORMAL = 1.8
 Ku.FAKTOR_GROSS = 1.28
 Ku.DATEN_GROSS = 1.25 -- so viel größer sind die Teile der großen Karten als ihr Feld in Daten.luau (siehe vergroessern)
 
--- Begehbare Teehalle im Kirschgarten: Wandstärke und Türbreite (ein Läufer braucht 3,2 Studs plus ein Feld des Wegenetzes)
+-- Begehbare Hallen (Teehallen im Kirschgarten, seit R-2.7 auf jeder Karte ein Häuserpaar, auf großen Karten zwei):
+-- Wandstärke, Türbreite (ein Läufer braucht 3,2 Studs plus ein Feld des Wegenetzes), Türhöhe und die Schießfenster in den kurzen Seiten
 Ku.HALLENWAND = 1
 Ku.HALLENTUER = 6
+Ku.HALLENSTURZ = 6.4
+Ku.FENSTER = { 3.1, 5.9 }
 
 -- Zufallsfolge, die bei gleicher Saat immer gleich ist (jede Karte sieht bei jedem Aufbau gleich aus)
 local function folge(saat: number): () -> number
@@ -13557,7 +13584,13 @@ function Ku.vergroessern(m: any, f: number): any
 		end
 		return false
 	end
-	local erstesHaus: { number } = {} -- linke Kanten des ersten Häuserpaars
+	local offen: { [number]: number } = {} -- linke Kanten der Häuser, die zu offenen Hallen werden → Nummer des Paars
+	local paare = 0
+	local function merken()
+		paare += 1
+		if paare > (if m.big then 2 else 1) then return end
+		offen[neu[#neu - 1][1]], offen[neu[#neu][1]] = paare, paare
+	end
 	local zahlGross = math.clamp(math.floor(flaeche / 14000), 1, 4)
 	local zahlKlein = math.clamp(math.floor(flaeche / 8500), 2, 7)
 	local zahlRund = math.clamp(math.floor(flaeche / 12000), 1, 5)
@@ -13566,12 +13599,10 @@ function Ku.vergroessern(m: any, f: number): any
 	for _ = 1, zahlGross do
 		local lang = zufall() < 0.5
 		local a1, b1 = 15 + zufall() * 5, 10 + zufall() * 3
-		if bauPaar("haus", if lang then a1 else b1, if lang then b1 else a1, 9 + zufall() * 2.5, suchen, if m.big then 6 else 8) and #erstesHaus == 0 then
-			erstesHaus = { neu[#neu - 1][1], neu[#neu][1] }
-		end
+		if bauPaar("haus", if lang then a1 else b1, if lang then b1 else a1, 9 + zufall() * 2.5, suchen, if m.big then 6 else 8) then merken() end
 	end
 	-- Fand gar kein großes Haus Platz (Wüstenfort: Mauern im Weg), eines mit mehr Geduld und etwas weniger Abstand suchen
-	if #neu == n and not bauPaar("haus", 13, 10, 10, 400, 6) then bauPaar("haus", 10, 12, 10, 400, 5) end
+	if #neu == n and (bauPaar("haus", 13, 10, 10, 400, 6) or bauPaar("haus", 10, 12, 10, 400, 5)) then merken() end
 	for _ = 1, zahlKlein do
 		local lang = zufall() < 0.5
 		local a1, b1 = 7.5 + zufall() * 2.5, 6 + zufall() * 1.5
@@ -13648,31 +13679,45 @@ function Ku.vergroessern(m: any, f: number): any
 			end
 		end
 	end
-	-- Kirschgarten: Das erste Häuserpaar wird zu zwei offenen Teehallen – man läuft durch zwei gegenüberliegende Türen hindurch.
-	-- Wände und Dach stehen einzeln in den Kartenteilen (wie Häuser mit Fenstern im Kartenplan), das Wegenetz führt die Bots hinein.
-	if m.n == "Kirschgarten" then
-		for i = #neu, 1, -1 do
-			local p = neu[i]
-			if p[7] == "haus" and (p[1] == erstesHaus[1] or p[1] == erstesHaus[2]) then
-				local x, y, bw, bh, h1 = p[1], p[2], p[3], p[4], p[6]
-				local d = Ku.HALLENWAND
-				local dach = h1 - 0.9 -- Unterkante des Dachs, mindestens 8,1 über dem Boden
-				table.remove(neu, i)
-				local lang = bw >= bh
-				local arm = ((if lang then bw else bh) - Ku.HALLENTUER) / 2
-				for _, s in { 0, 1 } do
-					if lang then
-						table.insert(neu, { x, y + s * (bh - d), arm, d, 0, dach, "teewand" })
-						table.insert(neu, { x + bw - arm, y + s * (bh - d), arm, d, 0, dach, "teewand" })
-						table.insert(neu, { x + s * (bw - d), y + d, d, bh - 2 * d, 0, dach, "teewand" })
-					else
-						table.insert(neu, { x + s * (bw - d), y, d, arm, 0, dach, "teewand" })
-						table.insert(neu, { x + s * (bw - d), y + bh - arm, d, arm, 0, dach, "teewand" })
-						table.insert(neu, { x + d, y + s * (bh - d), bw - 2 * d, d, 0, dach, "teewand" })
-					end
-				end
-				table.insert(neu, { x, y, bw, bh, dach, h1, "teedach" })
+	-- Offene Hallen: Man läuft durch zwei gegenüberliegende Türen hindurch und schießt aus den Fenstern der kurzen Seiten (im Kirschgarten: Teehallen ohne Fenster).
+	-- Wände, Türstürze und Dach stehen einzeln in den Kartenteilen (wie Häuser mit Fenstern im Kartenplan), das Wegenetz führt die Bots hinein.
+	-- Eintrag 8 = Teil der Wand, 9 = Richtung nach innen (1 oder -1), 10 = Nummer des Paars (gleiche Nummer = gleiche Farbe)
+	local tee = m.n == "Kirschgarten"
+	local wand, deckel = if tee then "teewand" else "hallenwand", if tee then "teedach" else "hallendach"
+	for i = #neu, 1, -1 do
+		local p = neu[i]
+		local nr = offen[p[1]]
+		if p[7] == "haus" and nr then
+			local x, y, bw, bh, h1 = p[1], p[2], p[3], p[4], p[6]
+			local d = Ku.HALLENWAND
+			local dach = h1 - 0.9 -- Unterkante des Dachs, mindestens 8,1 über dem Boden
+			table.remove(neu, i)
+			local lang = bw >= bh
+			local arm = ((if lang then bw else bh) - Ku.HALLENTUER) / 2
+			local function teil(px: number, py: number, w: number, h: number, u: number, o: number, was: string, innen: number)
+				table.insert(neu, { px, py, w, h, u, o, wand, was, innen, nr })
 			end
+			for _, s in { 0, 1 } do
+				local innen = if s == 0 then 1 else -1
+				if lang then
+					teil(x, y + s * (bh - d), arm, d, 0, dach, "arm", innen)
+					teil(x + bw - arm, y + s * (bh - d), arm, d, 0, dach, "arm", innen)
+				else
+					teil(x + s * (bw - d), y, d, arm, 0, dach, "arm", innen)
+					teil(x + s * (bw - d), y + bh - arm, d, arm, 0, dach, "arm", innen)
+				end
+				local kx, ky = if lang then x + s * (bw - d) else x + d, if lang then y + d else y + s * (bh - d)
+				local kw, kh = if lang then d else bw - 2 * d, if lang then bh - 2 * d else d
+				if tee then
+					teil(kx, ky, kw, kh, 0, dach, "arm", innen)
+				else
+					teil(kx, ky, kw, kh, 0, Ku.FENSTER[1], "unten", innen)
+					teil(kx, ky, kw, kh, Ku.FENSTER[2], dach, "oben", innen)
+					if lang then teil(x + arm, y + s * (bh - d), Ku.HALLENTUER, d, Ku.HALLENSTURZ, dach, "sturz", innen)
+					else teil(x + s * (bw - d), y + arm, d, Ku.HALLENTUER, Ku.HALLENSTURZ, dach, "sturz", innen) end
+				end
+			end
+			table.insert(neu, { x, y, bw, bh, dach, h1, deckel, "dach", 0, nr })
 		end
 	end
 	local res: any = {}
@@ -13716,6 +13761,12 @@ function Ku.form(ord: Instance, p: { any }, W: number, H: number, zufall: () -> 
 		local basis = CFrame.new(cx, 0, cz) * (if p[3] >= p[4] then CFrame.new() else CFrame.Angles(0, PI / 2, 0))
 		local L, B = math.max(p[3], p[4]), math.min(p[3], p[4])
 		if art == "teewand" then WD.teewand(basis, L, B, hoch, k) else WD.teedach(basis, L, B, p[5], p[6], k) end
+	elseif art == "hallenwand" or art == "hallendach" then
+		local k = fest(zier(ord, "Wand", Vector3.new(p[3], hoch, p[4]), Vector3.new(cx, (p[5] + p[6]) / 2, cz), grau, Enum.Material.Concrete))
+		local quer = p[3] < p[4]
+		local basis = CFrame.new(cx, 0, cz) * (if quer then CFrame.Angles(0, PI / 2, 0) else CFrame.new())
+		local L, B = math.max(p[3], p[4]), math.min(p[3], p[4])
+		if art == "hallenwand" then WD.hallenwand(basis, L, B, p[5], p[6], k, p[8], p[10], Ku.FENSTER[1]) else WD.hallendach(basis, L, B, p[5], p[6], k, p[10]) end
 	elseif art == "rund" then
 		local d = math.min(p[3], p[4])
 		WD.rundturm(cx, cz, d, hoch, fest(saeule(ord, "Wand", hoch, d, Vector3.new(cx, hoch / 2, cz), grau, Enum.Material.Concrete)), zufall)
@@ -14461,7 +14512,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-2.6 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-2.7 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -18322,6 +18373,7 @@ local lampen: { Vector3 } = {}
 local flach: { { number } } = {} -- was schon flach auf dem Boden liegt: x, z, halbe Maße, Drehung, Oberkante
 
 WD.LAMPENMAX = 12 -- zusätzliche PointLights je Nachtkarte
+WD.hallen = 0 -- so viele Lampen bleiben für die offenen Hallen der Karte frei (setzt Karten.bauen)
 WD.TEAM = { c(255, 90, 78), c(77, 141, 255) } -- links Rot, rechts Blau (wie D.TEAMFARBEN)
 
 -- sparsam: riesige Karte (Raketenfeld) – kleine Zugaben weglassen, damit die Teilezahl nicht steigt
@@ -18407,17 +18459,18 @@ local function lege(n: string, rund: boolean, lx: number, lz: number, x: number,
 end
 
 -- Kleine Lichtquelle: nur nachts, höchstens LAMPENMAX je Karte, mindestens 26 Studs auseinander, nie mit Schatten
-local function lampe(teil: Part, farbe: Color3, reichweite: number?)
-	if not nacht or #lampen >= WD.LAMPENMAX then return end
+local function lampe(teil: Part, farbe: Color3, reichweite: number?, vorrang: boolean?)
+	if not nacht or #lampen >= WD.LAMPENMAX - (if vorrang then 0 else WD.hallen) then return end
+	if vorrang then WD.hallen = math.max(0, WD.hallen - 1) end
 	for _, v in lampen do
-		if (v - teil.Position).Magnitude < 26 then return end
+		if not vorrang and (v - teil.Position).Magnitude < 26 then return end
 	end
 	table.insert(lampen, teil.Position)
 	local l = Instance.new("PointLight")
 	l.Name = "Weltlampe"
 	l.Color = farbe
 	l.Range = reichweite or 18
-	l.Brightness = 1.1
+	l.Brightness = if vorrang then 0.45 else 1.1 -- drinnen hängt die Lampe dicht über dem Boden
 	l.Shadows = false
 	l.Parent = teil
 end
@@ -19298,6 +19351,60 @@ function WD.teedach(b: CFrame, L: number, B: number, h0: number, h1: number, k: 
 		kasten(b, "Tuervorhang", 5.8, 1, 0.12, 0, h0 - 0.5, s * (B / 2 - 0.5), c(176, 48, 52), M.Leather)
 		for _, t in { -1, 1 } do walze(b, "Papierlaterne", 1, 0.9, t * 3.6, h0 - 0.9, s * (B / 2 + 0.9), c(232, 66, 52), M.Neon) end
 	end
+end
+
+-- Begehbare Halle (alle anderen Welten): Aussehen wie die Häuser der Welt, aber offen.
+-- Ein Wandstück: "arm" neben der Tür, "unten" und "oben" am Schießfenster der kurzen Seite, "sturz" über der Tür. fu: Unterkante des Fensters
+function WD.hallenwand(b: CFrame, L: number, B: number, h0: number, h1: number, k: Part, was: string, paar: number, fu: number)
+	local s = HAUS[welt] or HAUS.hall
+	anstrich(k, s.farben[1 + (paar - 1) % #s.farben], s.mat)
+	local e = s.ecke or { s.rahmen, s.mat }
+	local h = h1 - h0
+	if was == "arm" or was == "unten" then kasten(b, "Haussockel", L + 0.1, 0.9, B + 0.36, 0, 0.45, 0, s.sockel[1], s.sockel[2]) end
+	if was == "arm" then
+		for _, t in { -1, 1 } do kasten(b, "Eckleiste", 0.5, h, B + 0.26, t * (L / 2 - 0.175), h / 2, 0, e[1], e[2]) end -- 0,175: wie bei der Teehalle, sonst flackert die Stirnseite
+		if L >= 4 then
+			local w = b * CFrame.new(0, 4.5, 0)
+			local an = s.leucht > 0.3
+			local f, mat = if an then s.glas[1] else s.glas[2], if an then M.Neon else M.SmoothPlastic
+			if s.rund then
+				neu("Fensterrahmen", Enum.PartType.Cylinder, Vector3.new(B + 0.2, s.fb + 0.5, s.fb + 0.5), w * CFrame.Angles(0, PI / 2, 0), s.rahmen, M.Metal)
+				neu("Fenster", Enum.PartType.Cylinder, Vector3.new(B + 0.32, s.fb, s.fb), w * CFrame.Angles(0, PI / 2, 0), f, mat)
+			else
+				kasten(w, "Fensterrahmen", s.fb + 0.4, s.fh + 0.4, B + 0.2, 0, 0, 0, s.rahmen, s.mat)
+				kasten(w, "Fenster", s.fb, s.fh, B + 0.32, 0, 0, 0, f, mat)
+			end
+		end
+	elseif was == "unten" then
+		kasten(b, "Fensterbank", L - 0.06, 0.3, B + 0.7, 0, h1 - 0.09, 0, s.rahmen, s.mat)
+	elseif was == "oben" then
+		kasten(b, "Fenstersturz", L - 0.06, 0.32, B + 0.44, 0, h0 + 0.1, 0, s.rahmen, s.mat)
+		local n = math.max(1, math.floor(L / 2.8))
+		for i = 1, n do kasten(b, "Fensterkreuz", 0.18, h0 - fu + 0.1, 0.24, (i / (n + 1) - 0.5) * L, (h0 + fu) / 2, 0, s.rahmen, s.mat) end
+	else
+		kasten(b, "Tuerrahmen", L + 0.3, 0.4, B + 0.44, 0, h0 + 0.1, 0, s.rahmen, s.mat)
+		kasten(b, "Tuerlampe", 1.6, 0.3, B + 0.5, 0, h0 + 0.75, 0, if welt == "neon" or welt == "moon" then akzent elseif welt == "lava" then GLUT else WARM, M.Neon)
+	end
+end
+
+local HALLENBODEN: { [string]: { any } } = {
+	hall = { c(92, 98, 112), M.DiamondPlate }, neon = { c(48, 40, 84), M.SmoothPlastic }, temple = { c(196, 184, 150), M.Limestone }, moon = { c(150, 158, 174), M.DiamondPlate },
+	ice = { c(142, 104, 74), M.WoodPlanks }, desert = { c(214, 176, 124), M.Limestone }, lava = { c(84, 76, 82), M.DiamondPlate }, port = { c(150, 120, 88), M.WoodPlanks },
+	cave = { c(120, 90, 66), M.WoodPlanks }, roof = { c(170, 124, 84), M.WoodPlanks },
+}
+-- … und das Dach mit Balken, Deckenlampe, Boden und Läufer von Tür zu Tür
+function WD.hallendach(b: CFrame, L: number, B: number, h0: number, h1: number, k: Part, paar: number)
+	local s = HAUS[welt] or HAUS.hall
+	anstrich(k, s.sockel[1], s.sockel[2])
+	dach(if s.dach == "tonne" then "flach" else s.dach, b, L, B, h1, s.dachfarben[1 + (paar - 1) % #s.dachfarben], s.dachmat, true) -- die Tonne hinge in den Raum
+	local e = s.ecke or { s.rahmen, s.mat }
+	for i = -1, 1, 2 do kasten(b, "Deckenbalken", 0.5, 0.5, B - 2.02, i * L * 0.3, h0 - 0.2, 0, e[1], e[2]) end
+	local licht = if welt == "neon" or welt == "moon" then akzent elseif welt == "lava" then GLUT else WARM
+	lampe(kasten(b, "Hallenlampe", L * 0.36, 0.2, 0.5, 0, h0 - 0.08, 0, licht, M.Neon), licht, nil, true)
+	local w = math.atan2(-b.RightVector.Z, b.RightVector.X)
+	local bo = HALLENBODEN[welt] or HALLENBODEN.hall
+	lege("Hallenboden", false, L - 2.2, B - 2.2, b.Position.X, b.Position.Z, w, bo[1], bo[2], 0.17)
+	lege("Laeufer", false, 3.6, B - 2.4, b.Position.X, b.Position.Z, w, s.tuer[1], if welt == "hall" or welt == "moon" or welt == "lava" or welt == "zmb" then M.SmoothPlastic else M.Carpet, 0.2)
 end
 
 -- ---------------------------------------------------------------------------------------------------------
