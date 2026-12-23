@@ -76,6 +76,9 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
 - **Eigene Geste auf dem Siegertreppchen.** Die zuletzt in der Lobby benutzte Geste machst du auch, wenn du unter den besten drei bist. Bots zeigen dort auch Gesten, die man erst freispielen muss.
 - Besucher und Laufsteg-Roboter in der Lobby führen die Gesten vor.
 - **Siegertreppchen:** Die drei tragen ihren Skin sicher, bevor das Bild aufgeht. Vorher hing es am Zufall, ob der dritte rechtzeitig fertig war.
+- **Treffer auf laufende Bots zählen.** In echtem Studio verwarf der Server beim Zielen auf den Kopf 30 von 70 ehrlichen Treffern (seit R-2.5), jetzt 0 von 63.
+  Grund: Nicht der Server bewegte die Bots, sondern der Rechner des nächsten Spielers, und der sah sie rund 3 Studs weiter vorn. Jetzt sieht der Server jede Sekunde nach, dass er selbst sie bewegt.
+- **Kopf über der Deckung:** Schaut ein Kopf über eine dünne Mauer, zählt der Treffer auch, wenn die Schussbahn für den Server die Kante streift.
 - **Treffer an Deckungen:** Sprintet jemand eng um eine Ecke, zählt dein Treffer jetzt auch, wenn der Server ihn schon hinter der Mauer sieht. Das kam selten vor, fühlte sich aber unfair an.
 - **Schummel-Schutz:** Niemand kann sich mehr in einer Wand einrichten, senkrecht auf einen Turm springen oder durch dünne Wände treffen. Wer aus einer Wand zurückgestellt wird, bekommt dafür nicht noch einen zweiten Verstoß.
 - **Wände:** Kein Bildplatz bleibt mehr leer. Vorher fehlte auf 8 Karten nach dem siebten Schild etwas (Großstadt: 97 statt 76 große Wände mit Bild).
@@ -560,7 +563,8 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   (Fenster), ist nicht geprüft – Bots kommen nicht hinein. Mit `FEST_SPUR=1 sh tests/spiel.sh` schreibt der Test zu jedem hängenden Bot eine Spur (Ort, Richtung, Ziel) ins Protokoll.
 - **Offene Hänger-Stellen (Stand 22.12., noch nicht untersucht):** Aus den Ablauf-Läufen, jeweils „Bot hängt fest“ an diesem Ort: Raketenfeld am Funkturm 7/-9 (3 Läufe – also ein echter Fehler),
   Raketenfeld an den Basen 180/87 und -177/-83, Raketenfeld -49/5, Neonkreuzung 72/39 (je 1 Lauf, alle mit älteren Ständen vom 20.12. – ob spätere Runden sie mit behoben haben, ist offen)
-  und neu Kirschgarten -73/-55 (Team-Deathmatch, Startwert 22802 mit dem Stand nach Runde 25: 1 Fall in 1.168 Lauf-Sekunden, kein Hindernis in der Nähe gemeldet).
+  23.12. (R-3.1, 8 Läufe, zusammen 3 Fälle in rund 53.000 Lauf-Sekunden, je 1 Lauf): Raketenfeld -180/-96 (nah an der alten Stelle -177/-83) und 14/-87, Dachgarten 67/29 (Team-Deathmatch, an einer Kiste).
+  Älter: Kirschgarten -73/-55 (Team-Deathmatch, Startwert 22802 mit dem Stand nach Runde 25: 1 Fall in 1.168 Lauf-Sekunden, kein Hindernis in der Nähe gemeldet).
   Vorgehen: mit `FEST_SPUR=1` und dem Startwert nachstellen, dann an der Werkbank von jedem Ort der Spur aus starten (so gefunden: Runde 22 und 25).
 
 ## Was geprüft wurde – und was nicht

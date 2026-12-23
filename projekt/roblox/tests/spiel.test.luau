@@ -49,6 +49,7 @@ end
 local ok, n = true, 0
 local function pruefe(name: string, b: any, mehr: any?)
 	n += 1
+	LETZTE_PRUEFUNG = name
 	if not b then
 		ok = false
 		print("  ✗ " .. name .. (if mehr ~= nil then "  → " .. tostring(mehr) else ""))
@@ -1816,9 +1817,18 @@ do
 		local inHalle, sicht = GL.inLobby(), knopf ~= nil and knopf.Visible
 		GL.zeigen(true)
 		local offen = GL.offen
+		local function bilderDrin(): number
+			local n = 0
+			for _, x in pg.Gesten:GetDescendants() do if x.ClassName == "ViewportFrame" then n += 1 end end
+			return n
+		end
+		M.lauf(0.6)
+		local bilderAuf = bilderDrin()
 		Gui.menu(true)
 		M.lauf(0.5)
 		local zu, weg = not GL.offen, knopf ~= nil and not knopf.Visible
+		local bilderZu = bilderDrin()
+		pruefe("Gesten: Jede Kachel zeigt ihren Roboter, bei geschlossener Leiste bleibt keiner im Speicher", bilderAuf == 8 and bilderZu == 0, bilderAuf .. " offen, " .. bilderZu .. " zu")
 		Gui.menu(menuVor)
 		Gui.filmOffen = filmVor
 		pruefe("Gesten: Knopf und Leiste gibt es in der Lobby, das Menü schließt beide", inHalle and sicht and offen and zu and weg, tostring(inHalle) .. tostring(sicht) .. tostring(offen) .. tostring(zu) .. tostring(weg))
@@ -3891,6 +3901,17 @@ local function gefuehl(k: any)
 		k.ammo = k.werte.mag
 	end
 	SCHUTZ_NACH = { Z.tempo, Z.zurueck, Z.blick, Z.garbe, Z.flug }
+	-- Ab hier wäre jeder Alarm ein Fehlalarm: gleich festhalten, wo, wann und nach welcher Prüfung (derselbe Startwert spielt nicht immer genau denselben Lauf ab)
+	SCHUTZ_ALARME = ""
+	Kampf.SCHUTZ.zaehler = setmetatable({}, { __index = Z, __newindex = function(_: any, art: any, wert: any)
+		Z[art] = wert
+		if art == "takt" or #SCHUTZ_ALARME > 3000 then return end
+		local k: any = Kampf.von(ich)
+		local function ort(p: any): string return if p then string.format("(%.1f %.1f %.1f)", p.X, p.Y, p.Z) else "–" end
+		SCHUTZ_ALARME ..= "\n      " .. art .. " bei " .. string.format("%.2f", M.jetzt()) .. " s nach „" .. string.sub(tostring(LETZTE_PRUEFUNG), 1, 60) .. "“, Spielart " .. tostring(Kampf.modus)
+			.. (if k and k.wurzel then ", Stelle " .. ort(k.wurzel.Position) .. ", gut " .. ort(k.gutPos) .. ", Boden " .. ort(k.flugBoden) .. ", aufgestellt " .. ort(k.startOrt) .. string.format(" vor %.2f s", M.jetzt() - (k.startZeit or 0)) else "")
+			.. " | " .. string.gsub(debug.traceback(), "%s+", " ")
+	end }) :: any
 	fehlerZeigen("Schummel-Schutz")
 end
 -- Team-Punkte bleiben am Team, Untätige warten in der Lobby (im Team-Deathmatch, zu Beginn)
@@ -5653,7 +5674,7 @@ do
 	local Z = Kampf.SCHUTZ.zaehler
 	pruefe("Schummel-Schutz: auch im restlichen Ablauf (alle Spielarten) kein Fehlalarm",
 		SCHUTZ_NACH ~= nil and Z.ort == 0 and Z.tempo == SCHUTZ_NACH[1] and Z.zurueck == SCHUTZ_NACH[2] and Z.blick == SCHUTZ_NACH[3] and Z.garbe == SCHUTZ_NACH[4] and Z.flug == SCHUTZ_NACH[5],
-		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe, " .. Z.flug .. " Flug, " .. Z.ort .. " Treffer daneben (Schüsse vor der Zeit: " .. Z.takt .. ")")
+		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe, " .. Z.flug .. " Flug, " .. Z.ort .. " Treffer daneben (Schüsse vor der Zeit: " .. Z.takt .. ")" .. SCHUTZ_ALARME)
 end
 
 -- Anzeige und Inszenierung (Hud.luau, Ansage.luau): Rechnungen, Aufbau, Zeichen und Anordnung am Handy
@@ -6061,4 +6082,7 @@ if #M.warnungen > 0 then
 	end
 end
 print(if ok then "Alle " .. n .. " Ablauf-Prüfungen bestanden (simulierte Spielzeit " .. math.floor(M.jetzt()) .. " s)" else "FEHLER im Ablauf-Test")
-if not ok then error("Ablauf-Test fehlgeschlagen") end
+if not ok then
+	print(string.rep(" ", 9000)) -- sonst gehen beim Abbruch die letzten Zeilen verloren (sie stehen noch im Zwischenspeicher)
+	error("Ablauf-Test fehlgeschlagen")
+end

@@ -587,6 +587,25 @@ do
 	M.lauf(1)
 	local p = z.wurzel.Position
 	local drueber = math.max(schuss(p + V3.new(0, 5, 0), "Head"), schuss(p + V3.new(-3, 5.6, 0), "Rumpf"), schuss(p + V3.new(0, 4.2, 3), "Rumpf"))
+	-- dünne Deckung (0,8 Studs) dicht vor dem Ziel, der Kopf schaut heraus. Der Schütze sprang auf seinem Bildschirm gerade (Auge höher), für den Server
+	-- streift die Bahn die Oberkante: Der Kopftreffer zählt trotzdem. Hinter einer hohen dünnen Wand zählt nichts – an ihr, in ihr und an der Figur dahinter.
+	leereKarte({ { 108, 40, 0.8, 40, 0, 4.5 } })
+	Kampf.aufstellen(k, V3.new(-10, 3.2, 0))
+	Kampf.aufstellen(z, V3.new(10, 3.2, 0))
+	Kampf.waffeSetzen(k, 5)
+	M.lauf(1)
+	local ortVor = Kampf.SCHUTZ.zaehler.ort
+	local gestreift = schuss(V3.new(9.3, z.wurzel.Position.Y + 1.27, 0), "Head")
+	local daneben = Kampf.SCHUTZ.zaehler.ort - ortVor
+	leereKarte({ { 108, 40, 0.8, 40, 0, 12 } })
+	Kampf.aufstellen(k, V3.new(-10, 3.2, 0))
+	Kampf.aufstellen(z, V3.new(10, 3.2, 0))
+	Kampf.waffeSetzen(k, 5)
+	M.lauf(1)
+	local durch = 0
+	for _, x in { 8.02, 8.1, 8.4, 8.75, 8.9, 9.2 } do
+		for _, y in { 0, 0.8, 1.5 } do durch += schuss(V3.new(x, z.wurzel.Position.Y + y, 0), if y > 1 then "Head" else "Rumpf") end
+	end
 	-- freie Sicht: ehrliche Treffer an Kopf und Rumpf, stehend und in Bewegung mit Verzögerung
 	leereKarte({})
 	Kampf.aufstellen(k, V3.new(-10, 3.2, 0))
@@ -614,7 +633,31 @@ do
 	pruefe("Treffer: Ein Punkt über der Mauer trifft niemanden dahinter", drueber == 0, drueber .. " Schaden")
 	pruefe("Treffer: Ehrliche Schüsse zählen alle – stehend, auf den Kopf und auf ein sprintendes Ziel mit 250 ms Verzögerung", rumpf > 0 and kopf > rumpf * 1.2 and n > 50 and fehl == 0,
 		string.format("Rumpf %.1f, Kopf %.1f, im Sprint %d von %d", rumpf, kopf, n - fehl, n))
+	pruefe("Treffer: Schaut der Kopf über eine dünne Deckung, zählt der Kopftreffer auch, wenn die Bahn für den Server die Kante streift", gestreift > rumpf * 1.2 and daneben == 0, string.format("%.1f, %d-mal „daneben“", gestreift, daneben))
+	pruefe("Treffer: Hinter einer hohen dünnen Wand zählt kein gemeldeter Punkt – davor, darin oder dahinter", durch == 0, durch .. " Schaden aus 18 Schüssen")
 	pruefe("Treffer: „Kopf“ gilt nur, wenn der Punkt am Kopf liegt", kopfSchwindel > 0 and kopfSchwindel < kopf * 0.9, string.format("%.1f statt %.1f", kopfSchwindel, kopf))
+	aufraeumen()
+end
+
+-- 6a) Bots bewegt der Server: In Roblox geht die Festlegung beim Aufstellen verloren (danach werden Waffe und Hut angebaut). Dann rechnet der Rechner des
+--     nächsten Spielers den Bot, sieht ihn 3 Studs weiter vorn als der Server, und ehrliche Treffer gelten als „daneben“.
+do
+	leereKarte({})
+	local b = Kampf.neu({ name = "Blechbot", bot = true })
+	b.ups = {}
+	Kampf.aufstellen(b, V3.new(20, 3.2, 0))
+	rawset(b.wurzel, "_besitz", nil)
+	M.lauf(0.5)
+	local gleich = not b.wurzel:GetNetworkOwnershipAuto()
+	M.lauf(1)
+	rawset(b.wurzel, "_besitz", nil) -- später noch einmal verloren (Waffenwechsel im Gun Game)
+	M.lauf(2)
+	local spaeter = not b.wurzel:GetNetworkOwnershipAuto()
+	local k, sp = spielerDa("Mensch", 5071, V3.new(-20, 3.2, 0))
+	M.lauf(2)
+	local mensch = rawget(k.wurzel, "_besitz")
+	pruefe("Bots: Der Server bewegt sie – auch wenn Roblox die Festlegung beim Aufstellen oder später verwirft; Spieler steuern sich selbst",
+		gleich and spaeter and mensch ~= nil and mensch[1] == sp, string.format("gleich %s, später %s", tostring(gleich), tostring(spaeter)))
 	aufraeumen()
 end
 

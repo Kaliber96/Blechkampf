@@ -428,7 +428,9 @@ end
 function METH.GetAttribute(s: any, n: string): any
 	return s._a and s._a[n]
 end
-function METH.SetNetworkOwner() end
+-- Wer bewegt dieses Teil? Ohne Festlegung verteilt Roblox selbst (auto).
+function METH.SetNetworkOwner(s: any, wer: any) rawset(s, "_besitz", { wer }) end
+function METH.GetNetworkOwnershipAuto(s: any): boolean return rawget(s, "_besitz") == nil end
 function METH.SetStateEnabled() end
 function METH.FindFirstAncestor(s, n)
 	local e = rawget(s, "_par")

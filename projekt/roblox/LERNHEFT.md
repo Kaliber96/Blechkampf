@@ -13,7 +13,7 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - Während die Läufe rechnen, die nächste Runde als Skript mit genauen Ersetzungen vorbereiten (jede muss genau einmal treffen, nie nach Zeilennummer) – nicht im Arbeitsordner.
 - Prüfer ohne Begründung lesen lassen, aufgeteilt nach Blickwinkeln, und jeden Fund von einem Gegenprüfer widerlegen lassen. Das fand Fehler, die alle eigenen Tests übersahen.
 - Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
-- In echtem Studio ansehen: Karte bauen mit `require(Karten).bauen(nr)` auf dem Server, die ersten ~8 s abwarten (vorher niedrige Grafikstufe ohne Leuchten), Klicks 58 Punkte höher setzen als im Bild.
+- Wer eine Figur bewegt (`SetNetworkOwner`) und ob Treffer zählen, zeigt nur echtes Studio: im Match schießen und auf dem Server angenommene und verworfene Treffer zählen. Karte ansehen: bauen mit `require(Karten).bauen(nr)` auf dem Server, die ersten ~8 s abwarten (vorher niedrige Grafikstufe ohne Leuchten), Klicks 58 Punkte höher setzen als im Bild.
 - Bei ▸ ✕ ⟳ zeigt Roblox ein leeres Kästchen, Emojis wie 🏆 🎁 gehen. Dunkle Farben (Helligkeit unter 0,45) bleiben nachts trotz Lampen schwarz.
 
 ## Fallen beim Bauen

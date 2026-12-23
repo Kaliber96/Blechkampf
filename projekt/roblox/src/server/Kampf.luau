@@ -723,6 +723,7 @@ end
 --  5. Fliegen: Wer länger ohne Boden ist, als Sprünge und Fall es erlauben, kommt zurück an die letzte Stelle mit Boden (siehe flugPruefen).
 K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, flugLuft = 0.5, flugHoch = 3,
 	ort = 3.2, kopf = 1.7, -- so weit darf ein gemeldeter Treffer von Rumpf- und Kopfmitte liegen (mal Größe)
+	kante = 0.4, -- schneidet die Schussbahn weniger Studs Wand an, ist das nur eine Kante
 	zaehler = { tempo = 0, zurueck = 0, mauer = 0, blick = 0, garbe = 0, takt = 0, flug = 0, ort = 0 } }
 local SCHUTZ = K.SCHUTZ
 
@@ -1025,9 +1026,10 @@ local function schussVomSpieler(sp: Player, treffer: any)
 					frei = not wand2 or (wand2.Position - tiefer).Magnitude >= weg2.Magnitude - 1.5
 					if frei then davor, bahn = wand2, weg2 end
 				end
-				-- Liegt der gemeldete Punkt in oder kurz hinter einer Wand, gilt die Stelle davor: Von dort wird die Sicht zum Gegner geprüft und dort
-				-- geht eine Rakete hoch. Sonst reichten die 1,5 Studs Spielraum bis auf die andere Seite einer dünnen Wand (ein Strahl, der in einem Teil beginnt, trifft es nicht).
-				if davor then pos = davor.Position - (if frei then bahn.Unit * 0.05 else Vector3.zero) end
+				if not frei and wand then pos = wand.Position end
+				-- Liegt der gemeldete Punkt in oder kurz hinter einer Wand, reichten die 1,5 Studs Spielraum bis auf die andere Seite einer dünnen Wand (ein
+				-- Strahl, der in einem Teil beginnt, trifft es nicht). Dann zählt für die Sicht und für eine Explosion die Stelle vor der Wand.
+				local vorn = if davor and frei then davor.Position - bahn.Unit * 0.05 else pos
 				table.insert(enden, pos)
 				if frei then
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
@@ -1035,7 +1037,18 @@ local function schussVomSpieler(sp: Player, treffer: any)
 					local da = ziel ~= nil and ziel.lebt and ziel.wurzel ~= nil and K.feind(k, ziel)
 					if da then
 						local stelle = stelleVon(ziel, pos)
-						da = sicht(pos, stelle) or sicht(pos, ziel.wurzel.Position)
+						if davor then
+							-- Ein Kopf hinter der Deckung, die der Server knapp streift, ist ein ehrlicher Treffer: Der Schütze sieht dann Kopf oder Mitte
+							-- (von sich aus oder dicht vor der Deckung), oder die Bahn schneidet nur eine Kante an.
+							local kopfHoch = stelle + Vector3.new(0, 1.5 * sc, 0)
+							da = sicht(vorn, stelle) or sicht(vorn, kopfHoch) or sicht(von, stelle) or sicht(von, kopfHoch) or sicht(tiefer, stelle)
+							if not da then
+								local hinten = workspace:Raycast(pos, davor.Position - pos, p)
+								da = hinten ~= nil and (hinten.Position - davor.Position).Magnitude < SCHUTZ.kante and sicht(pos, stelle)
+							end
+						else
+							da = sicht(pos, stelle) or sicht(pos, ziel.wurzel.Position)
+						end
 					end
 					if da and SCHUTZ.an and not amZiel(ziel, pos, 0, SCHUTZ.ort * sc) then
 						da = false
@@ -1048,7 +1061,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
 						end
 					else
-						ziel = nil
+						ziel, pos = nil, vorn
 						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, pos, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t) end
 					end
 					nachTreffer(k, ziel, pos, mal)
@@ -1595,12 +1608,25 @@ local function pflege(k: any)
 	end
 end
 
+-- Bots und Zombies bewegt der Server selbst. Der Befehl in K.aufstellen wirkt nicht immer: Er kommt im selben Augenblick wie die Figur, danach werden noch
+-- Waffe und Hut angebaut, und Roblox verteilt neu. Bis R-3.0 rechnete darum der Rechner des nächsten Spielers die Bots – er sah sie rund 3 Studs weiter vorn als
+-- der Server, und ehrliche Treffer auf laufende Bots galten als „daneben“. Darum gleich nach dem Aufstellen und dann jede Sekunde nachsehen.
+local function selbstBewegen(k: any)
+	local jetzt = os.clock()
+	if k.besitzFigur == k.figur and jetzt < (k.besitzAb or 0) then return end
+	k.besitzFigur, k.besitzAb = k.figur, jetzt + 1
+	pcall(function()
+		if k.wurzel:GetNetworkOwnershipAuto() then k.wurzel:SetNetworkOwner(nil) end
+	end)
+end
+
 function K.start()
 	Netz.holen("Schuss").OnServerEvent:Connect(schussVomSpieler)
 	local scheibe = 0
 	local function figurSchritt(k: any)
 		if k.lebt and k.wurzel and k.figur and k.figur.Parent then
 			spurMerken(k)
+			if not k.spieler then selbstBewegen(k) end
 			if k.wurzel.Position.Y < -30 then
 				K.tot(k, letzterFeind(k), false)
 			elseif k.zombie then

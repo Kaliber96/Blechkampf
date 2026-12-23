@@ -27,7 +27,7 @@ local KACHEL, HOCH = 74, 84
 L.offen = false
 local knopf: TextButton
 local leiste: Frame
-local kacheln: { { b: TextButton, name: TextLabel, schloss: TextLabel, rand: UIStroke } } = {}
+local kacheln: { { b: TextButton, name: TextLabel, schloss: TextLabel, rand: UIStroke, bild: Frame? } } = {}
 local zuletzt = -9
 local erklaert = false -- einmal je Besuch sagen, dass die Geste auch auf dem Siegertreppchen kommt
 
@@ -94,6 +94,16 @@ function L.zeigen(an: boolean)
 	if an == L.offen then return end
 	L.offen = an
 	leiste.Visible = an
+	-- Die kleinen Roboter gibt es nur, solange die Leiste offen ist: Sonst nähmen sie dem Menü dauernd Plätze für seine 3D-Bilder weg (Buehne.luau)
+	for i, k in kacheln do
+		if k.bild then k.bild:Destroy() end
+		k.bild = nil
+		if an then
+			local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 12), Size = UDim2.new(1, -12, 0, 48), ZIndex = 4 }, k.b)
+			k.bild = bild
+			Buehne.bild(bild, "p", Gesten.BILD + i)
+		end
+	end
 	if an then
 		farben()
 		if Gui.eingabe() == "pad" then GuiService.SelectedObject = kacheln[1].b end
@@ -120,8 +130,6 @@ function L.start(gui: any)
 		local b: TextButton = neu("TextButton", { Name = "Geste" .. i, Text = "", BackgroundColor3 = BG2, BorderSizePixel = 0, Position = UDim2.fromOffset(8 + (i - 1) * (KACHEL + 4), 7), Size = UDim2.fromOffset(KACHEL, HOCH), ZIndex = 3 }, leiste)
 		neu("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
 		local rand: UIStroke = neu("UIStroke", { Color = GELB, Thickness = 1.2, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-		local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 12), Size = UDim2.new(1, -12, 0, 48), ZIndex = 4 }, b)
-		Buehne.bild(bild, "p", Gesten.BILD + i)
 		local z = schrift(b, tostring(i), UDim2.fromOffset(4, 3), UDim2.fromOffset(14, 14), 12, GELB, 6)
 		z:SetAttribute("Fest", true)
 		local name = schrift(b, g.n, UDim2.fromOffset(3, 60), UDim2.new(1, -6, 0, 20), 12, WEISS, 6)
