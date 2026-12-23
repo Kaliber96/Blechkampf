@@ -147,9 +147,15 @@ pruefe("Spieler-Teil bekommt Spielstand und Profil", standLetzt ~= nil and profi
 do
 	-- Eine Spielart mit offener Aufgabe (heute vor Woche) steht auf einem der drei Portale; geprüft gleich nach dem Beitritt und nach jedem Match
 	local function passt(s: any): (boolean, string)
-		local arten = Spielstand.aufgabenArten(ich)
+		-- Es zählen die Aufgaben aller, die da sind: Das Portal passt zu einem von ihnen, nicht unbedingt zum ersten
+		local arten: { [string]: number } = {}
 		local best = 0
-		for _, w in arten do best = math.max(best, w) end
+		for _, sp in game:GetService("Players"):GetPlayers() do
+			for a, w in Spielstand.aufgabenArten(sp) do
+				arten[a] = math.max(arten[a] or 0, w)
+				best = math.max(best, w)
+			end
+		end
 		local da = best == 0
 		local t = {}
 		for _, w in s.wahl do
