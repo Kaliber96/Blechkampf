@@ -328,6 +328,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	if k.zombie then figur:SetAttribute("Zombie", true) end -- Ton.luau: Zombies stöhnen und schlurfen
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
+	k.groesse, k.spur = mass, nil
 	vonFigur[figur] = k
 	k.hp = k.maxHp
 	hum.MaxHealth = k.maxHp
@@ -718,13 +719,46 @@ end
 --     Waffe (vorher galt nur ein Mindestabstand von 60 % des Takts: 67 % schneller war erlaubt, und Klumpen verloren Schüsse).
 --  5. Fliegen: Wer länger ohne Boden ist, als Sprünge und Fall es erlauben, kommt zurück an die letzte Stelle mit Boden (siehe flugPruefen).
 K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, flugLuft = 0.5, flugHoch = 3,
-	zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0, takt = 0, flug = 0 } }
+	ort = 3.2, kopf = 1.7, -- so weit darf ein gemeldeter Treffer von Rumpf- und Kopfmitte liegen (mal Größe)
+	zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0, takt = 0, flug = 0, ort = 0 } }
 local SCHUTZ = K.SCHUTZ
 
 local function tempoMax(k: any): number
 	local p = k.werte and k.werte.p
 	local stiefel = if p then (p.boots or 0) else 0
 	return 16.9 * (if k.werte then k.werte.spd else 1) * math.max(1.6, 1.3 + stiefel) * math.max(1, k.tempoF or 1) * SCHUTZ.luft + SCHUTZ.fest
+end
+
+-- Wo eine Figur in den letzten 0,7 s war: Der Schütze sieht sie wegen der Leitung etwas später als der Server.
+local SPUR_SEK = 0.7
+local function spurMerken(k: any)
+	local jetzt = os.clock()
+	local s = k.spur
+	if not s or k.spurFigur ~= k.figur then
+		s = {}
+		k.spur, k.spurFigur = s, k.figur
+	end
+	if #s > 0 and jetzt - s[#s].t < 0.06 then return end
+	table.insert(s, { t = jetzt, p = k.wurzel.Position })
+	while s[2] and jetzt - s[2].t > SPUR_SEK do table.remove(s, 1) end
+end
+-- Lag dieser Punkt wirklich an der Figur (jetzt oder eben noch)? hoch = Höhe über der Figurmitte. Ohne diese Prüfung ließ sich ein Punkt
+-- über einer Mauer melden und so jemand dahinter treffen.
+local function amZiel(ziel: any, pos: Vector3, hoch: number, weit: number): boolean
+	local plus = Vector3.new(0, hoch, 0)
+	local b: Vector3 = ziel.wurzel.Position + plus
+	if (pos - b).Magnitude <= weit then return true end
+	local s = ziel.spur
+	if not s or ziel.spurFigur ~= ziel.figur then return false end
+	for i = #s, 1, -1 do
+		local a: Vector3 = s[i].p + plus
+		local ab = b - a
+		local l = ab:Dot(ab)
+		local t = if l > 1e-6 then math.clamp((pos - a):Dot(ab) / l, 0, 1) else 0
+		if (a + ab * t - pos).Magnitude <= weit then return true end
+		b = a
+	end
+	return false
 end
 
 local function winkel(a: Vector3, b: Vector3): number
@@ -917,10 +951,15 @@ local function schussVomSpieler(sp: Player, treffer: any)
 				table.insert(enden, pos)
 				if frei then
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
-					if ziel and ziel.lebt and ziel.wurzel and K.feind(k, ziel) and (ziel.wurzel.Position - pos).Magnitude < 6 * (if ziel.zombie then zombieArt(ziel.art).sc else 1) + 2 and sicht(pos, ziel.wurzel.Position) then
-						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich in Kopfhöhe liegt
-						local sc = if ziel.zombie then zombieArt(ziel.art).sc else 1
-						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc
+					local sc = if ziel then (ziel.groesse or 1) else 1
+					local da = ziel ~= nil and ziel.lebt and ziel.wurzel ~= nil and K.feind(k, ziel) and sicht(pos, ziel.wurzel.Position)
+					if da and SCHUTZ.an and not amZiel(ziel, pos, 0, SCHUTZ.ort * sc) then
+						da = false
+						SCHUTZ.zaehler.ort += 1
+					end
+					if da then
+						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich am Kopf liegt
+						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc and (not SCHUTZ.an or amZiel(ziel, pos, 1.5 * sc, SCHUTZ.kopf * sc))
 						if k.werte.ex <= 0 then
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
 						end
@@ -1475,6 +1514,7 @@ function K.start()
 	local scheibe = 0
 	local function figurSchritt(k: any)
 		if k.lebt and k.wurzel and k.figur and k.figur.Parent then
+			spurMerken(k)
 			if k.wurzel.Position.Y < -30 then
 				K.tot(k, letzterFeind(k), false)
 			elseif k.zombie then

@@ -21,7 +21,8 @@ r2=lambda x:round(x/SC,2)
 maps=[]
 for m in d['MAPS']:
     if m['lobby'] or m['zmap'] or m['rmap']: continue
-    w,h=(d['BW'],d['BH']) if m['big'] else (d['W'],d['H'])
+    # Große Karten: Das Spiel rechnet BW*MSC und BH*MSC (MSC = 1,25), die Teile sind schon vergrößert
+    w,h=(d['BW']*1.25,d['BH']*1.25) if m['big'] else (d['W'],d['H'])
     maps.append({'n':m['n'],'th':m['th'],'big':bool(m['big']),'w':r2(w),'h':r2(h),
       'parts':[[r2(p[0]),r2(p[1]),r2(p[2]),r2(p[3]),r2(p[4]),r2(p[5])] for p in m['parts']]})
 hexes=lambda s:re.findall(r'#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b',s)

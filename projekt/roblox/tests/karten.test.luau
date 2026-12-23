@@ -2,37 +2,39 @@
 -- Festgehalten ist der Stand vom 22.12. VOR dem Umbau: Teile, Lichter, Zahl und Prüfsumme aller festen Körper (Form, Ort, Maße).
 -- Ändert jemand die Körper mit Absicht (neue Deckung, andere Kartengröße), müssen Zahl und Prüfsumme hier neu eingetragen werden.
 local VORHER: { [string]: { number } } = {
-	["Werkhalle"] = { 1839, 9, 80, 793671028 },
-	["Neonkreuzung"] = { 2017, 10, 83, 915681433 },
-	["Tempelhof"] = { 1654, 10, 87, 16738316 },
-	["Mondbasis"] = { 1863, 10, 85, 409593425 },
-	["Gletscher"] = { 1607, 6, 83, 475509005 },
-	["Wüstenfort"] = { 1256, 6, 77, 614183974 },
-	["Lavagrube"] = { 1559, 10, 83, 558219911 },
-	["Dachgarten"] = { 1867, 6, 75, 753020676 },
-	["Containerhafen"] = { 1811, 5, 74, 49358838 },
-	["Kirschgarten"] = { 1598, 9, 86, 549315468 },
-	["Kristallhöhle"] = { 1597, 10, 84, 270564247 },
-	["Turmarena"] = { 2157, 12, 88, 267926455 },
-	["Polarstation"] = { 1559, 6, 79, 991835736 },
-	["Schrottplatz"] = { 1934, 11, 84, 462975748 },
-	["Großstadt"] = { 3428, 21, 250, 420907453 },
-	["Neon-Distrikt"] = { 3772, 19, 230, 874701564 },
-	["Tempelruinen"] = { 2926, 27, 220, 189587380 },
-	["Frostfestung"] = { 2987, 12, 250, 63610215 },
-	["Vulkankrater"] = { 3063, 25, 200, 986843031 },
-	["Atomsiedlung"] = { 1600, 11, 90, 876910276 },
+	["Werkhalle"] = { 1839, 9, 80, 389263380 },
+	["Neonkreuzung"] = { 2017, 10, 83, 869064582 },
+	["Tempelhof"] = { 1654, 10, 87, 799088661 },
+	["Mondbasis"] = { 1863, 10, 85, 17067948 },
+	["Gletscher"] = { 1607, 6, 83, 913417966 },
+	["Wüstenfort"] = { 1256, 6, 83, 645215700 },
+	["Lavagrube"] = { 1559, 10, 83, 434083208 },
+	["Dachgarten"] = { 1867, 6, 75, 980988608 },
+	["Containerhafen"] = { 1811, 5, 74, 256859937 },
+	["Kirschgarten"] = { 1598, 9, 98, 616467819 },
+	["Kristallhöhle"] = { 1597, 10, 84, 801168765 },
+	["Turmarena"] = { 2157, 12, 88, 560620258 },
+	["Polarstation"] = { 1559, 6, 79, 675557034 },
+	["Schrottplatz"] = { 1934, 11, 84, 453171949 },
+	["Großstadt"] = { 3428, 21, 246, 548852711 },
+	["Neon-Distrikt"] = { 3772, 19, 240, 181074441 },
+	["Tempelruinen"] = { 2926, 27, 230, 586273027 },
+	["Frostfestung"] = { 2987, 12, 250, 937235476 },
+	["Vulkankrater"] = { 3063, 25, 202, 435573944 },
+	["Atomsiedlung"] = { 1600, 11, 90, 452137355 },
 	["Raketenfeld"] = { 2099, 49, 246, 479142641 },
 }
+-- (Wüstenfort: 1069 plus das Häuserpaar, das seit R-2.5 dort steht.)
 -- Bauteile am Morgen des 22.12., bevor Horizont und Bodenleben dazukamen (Paket 6). Daraus folgt der Haushalt: je Karte höchstens ein Viertel mehr, nie über 4.200.
 local HEUTE: { [string]: number } = {
-	["Werkhalle"] = 1362, ["Neonkreuzung"] = 1559, ["Tempelhof"] = 1300, ["Mondbasis"] = 1184, ["Gletscher"] = 1282, ["Wüstenfort"] = 1069, ["Lavagrube"] = 1252,
+	["Werkhalle"] = 1362, ["Neonkreuzung"] = 1559, ["Tempelhof"] = 1300, ["Mondbasis"] = 1184, ["Gletscher"] = 1282, ["Wüstenfort"] = 1190, ["Lavagrube"] = 1252,
 	["Dachgarten"] = 1273, ["Containerhafen"] = 1465, ["Kirschgarten"] = 1611, ["Kristallhöhle"] = 1301, ["Turmarena"] = 1607, ["Polarstation"] = 1251, ["Schrottplatz"] = 1424,
 	["Großstadt"] = 3140, ["Neon-Distrikt"] = 3147, ["Tempelruinen"] = 2567, ["Frostfestung"] = 2904, ["Vulkankrater"] = 2662, ["Atomsiedlung"] = 1409, ["Raketenfeld"] = 2055,
 }
 local LAMPENMAX = 12
 local DETAILMAX = 2600 -- seit R-2.0: dazu so viele Teile der Details (server/Detail.luau) je Karte; mit ihnen in Studio gemessen: 60 Bilder je Sekunde
 local DETAIL = false -- true: lange Fehlerlisten zeigen
+local SUMMEN = false -- true: Zahl und Prüfsumme der festen Körper ausgeben (zum Eintragen in VORHER)
 do
 	local koerperAnders, zuViele, lichtZuViel, schatten, leuchtGross, imWeg, ungleich = {}, {}, {}, {}, {}, {}, {}
 	local rein, flackert, leer, staffel, matten, efeuZahl, kahl, einerlei = {}, {}, {}, {}, {}, 0, {}, {}
@@ -139,6 +141,8 @@ do
 		return summe(l)
 	end
 	local DT = holen("server/Detail")
+	local Ho = holen("server/Horizont")
+	local ineinander, insgesamtIneinander, rand, randText, durchwuchs = {}, 0, {}, {}, {}
 	local detailMeist, detailWo = 0, ""
 	for i = 1, #D.KARTEN + 1 do
 		DT.merken = {}
@@ -166,9 +170,11 @@ do
 			end
 		end
 		-- 1. feste Körper genau wie vorher (nur der Kirschgarten hat statt des ersten Häuserpaars zwei begehbare Teehallen)
+		if SUMMEN then print(string.format("SUMME %s %d %d", a.n, #koerper, summe(koerper))) end
 		if a.n ~= "Kirschgarten" and (#koerper ~= alt[3] or summe(koerper) ~= alt[4]) then table.insert(koerperAnders, a.n) end
 		-- 2. Teile: höchstens ein Viertel mehr als heute, nie über 4.200
-		if teile > math.min(4200, HEUTE[a.n] * 1.25) then table.insert(zuViele, a.n .. " " .. HEUTE[a.n] .. " → " .. teile) end
+		--    (große Karten seit R-2.5: überall gleich viele Häuser, deshalb bis 3.600 – Großstadt und Neon-Distrikt liegen schon länger darüber)
+		if teile > math.min(4200, math.max(HEUTE[a.n] * 1.25, if a.big then 3600 else 0)) then table.insert(zuViele, a.n .. " " .. HEUTE[a.n] .. " → " .. teile) end
 		summeVor += HEUTE[a.n]
 		summeNach += teile
 		-- 3. Lichter: am Tag keine neuen, nachts höchstens 12
@@ -357,6 +363,47 @@ do
 			end
 			if kisten >= 8 and zahl < kisten * 0.5 then table.insert(einerlei, a.n .. " " .. zahl .. " Farben für " .. kisten) end
 		end
+		-- 5e. (seit R-2.5) Zwei gleich hohe Körper liegen nie ineinander – ihre Oberseiten flackerten gegeneinander. Kein Baum wächst durch eine Tribüne.
+		--     Große Karten: Kein Teil wurde an den Rand gequetscht (rechts und unten kleben nicht mehr Teile als links und oben).
+		do
+			local ps = a.parts
+			for j = 1, #ps do
+				for k = j + 1, #ps do
+					local p, q = ps[j], ps[k]
+					local u, v = math.min(p[1] + p[3], q[1] + q[3]) - math.max(p[1], q[1]), math.min(p[2] + p[4], q[2] + q[4]) - math.max(p[2], q[2])
+					if u > 0.05 and v > 0.05 and math.abs(p[6] - q[6]) < 0.02 and p[5] < q[6] and q[5] < p[6] then
+						insgesamtIneinander += 1
+						table.insert(ineinander, string.format("%s bei %.0f/%.0f", a.n, p[1] - a.w / 2, p[2] - a.h / 2))
+					end
+				end
+			end
+			if a.big then
+				local lo, ru = 0, 0
+				for _, p in ps do
+					if p[1] < 0.3 then lo += 1 end
+					if p[2] < 0.3 then lo += 1 end
+					if p[1] + p[3] > a.w - 0.3 then ru += 1 end
+					if p[2] + p[4] > a.h - 0.3 then ru += 1 end
+				end
+				table.insert(randText, a.n .. " " .. lo .. "/" .. ru)
+				if ru > lo + 3 then table.insert(rand, a.n .. " " .. lo .. "/" .. ru) end
+			end
+			local reihe, lang = Ho.tribuenen(a.w, a.rk)
+			for _, t in alle do
+				if not istDetail[t] and not string.find(t.Name, "uegel") and not string.find(t.Name, "berg") and (t.Material == M.Enum.Material.LeafyGrass or t.Material == M.Enum.Material.Grass or t.Name == "Schnee" or t.Material == M.Enum.Material.Wood) then
+					local p, x, y, z = box(t)
+					local hinten = math.abs(p.Z) - a.h / 2
+					if hinten + z > 2 and hinten - z < 10.5 and p.Y + y > 15.5 and p.Y - y < 26 and hinten > 0 then
+						for _, tx in reihe do
+							if math.abs(p.X - tx) < lang / 2 + x - 0.5 then
+								table.insert(durchwuchs, a.n .. ": " .. t.Name)
+								break
+							end
+						end
+					end
+				end
+			end
+		end
 		-- 6. gleiche Karte = gleiches Bild
 		local eins = abdruck()
 		bauen(i)
@@ -366,7 +413,7 @@ do
 		return if #l == 0 then "keine" else #l .. ": " .. table.concat(l, ", ", 1, math.min(if DETAIL then 40 else 4, #l))
 	end
 	pruefe("Karten: feste Körper (Form, Ort, Maße) auf 19 Karten und dem Raketenfeld genau wie vor dem Umbau", #koerperAnders == 0, "anders: " .. text(koerperAnders))
-	pruefe("Karten: Teile je Karte höchstens ein Viertel mehr als vor Horizont und Bodenleben, nie über 4.200", #zuViele == 0, "zusammen " .. summeVor .. " → " .. summeNach .. ", zu viele: " .. text(zuViele))
+	pruefe("Karten: Teile je Karte höchstens ein Viertel mehr als vor Horizont und Bodenleben (große Karten bis 3.600), nie über 4.200", #zuViele == 0, "zusammen " .. summeVor .. " → " .. summeNach .. ", zu viele: " .. text(zuViele))
 	pruefe("Karten: Details bringen höchstens " .. DETAILMAX .. " Teile je Karte dazu", detailMeist > 0 and detailMeist <= DETAILMAX, detailMeist .. " (" .. detailWo .. ")")
 	pruefe("Karten: am Tag keine neuen Lichter, nachts höchstens 12 mehr, keins wirft Schatten", #lichtZuViel == 0 and #schatten == 0, "zu viele: " .. text(lichtZuViel))
 	pruefe("Karten: keine freie Leuchtfläche über 3 × 3 Studs", #leuchtGross == 0, text(leuchtGross))
@@ -378,6 +425,9 @@ do
 	pruefe("Karten: Bewuchs aus runden Polstern statt Matten, liegt an Wand und Kiste an (höchstens 0,42 Studs davor)", #matten == 0 and efeuZahl > 600, efeuZahl .. " Polster; " .. text(matten))
 	pruefe("Karten: Bodenleben auf jeder Karte, an langen Wänden vor allem an den Enden statt gleichmäßig verteilt", #kahl == 0 and langAlle > 100 and langEnde > langAlle * 0.6, langEnde .. " von " .. langAlle .. " an den Enden; zu kahl: " .. text(kahl))
 	pruefe("Karten: jede Kiste hat ihren eigenen Farbton (mindestens die Hälfte verschieden)", #einerlei == 0, text(einerlei))
+	pruefe("Karten: keine zwei gleich hohen Körper liegen ineinander (sonst flackern ihre Oberseiten)", #ineinander == 0, text(ineinander))
+	pruefe("Große Karten: rechts und unten kleben nicht mehr Teile am Rand als links und oben", #rand == 0 and #randText >= 5, table.concat(randText, ", "))
+	pruefe("Karten: kein Baum wächst durch eine Tribüne", #durchwuchs == 0, text(durchwuchs))
 	pruefe("Karten: zweimal gebaut ergibt dasselbe Bild", #ungleich == 0, "verschieden: " .. text(ungleich))
 	-- 7. Jede Welt hat ihr eigenes Gesicht: Zwei Welten teilen höchstens 45 % ihrer Zierteil-Arten
 	local groesste, paar, welten = 0, "", {}

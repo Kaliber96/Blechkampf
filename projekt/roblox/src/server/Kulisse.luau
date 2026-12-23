@@ -13,7 +13,8 @@ local PI = math.pi
 
 -- Faktor, um den die Karten größer werden (Maße aus Blechduell × Faktor)
 Ku.FAKTOR_NORMAL = 1.8
-Ku.FAKTOR_GROSS = 1.6
+Ku.FAKTOR_GROSS = 1.28
+Ku.DATEN_GROSS = 1.25 -- so viel größer sind die Teile der großen Karten als ihr Feld in Daten.luau (siehe vergroessern)
 
 -- Begehbare Teehalle im Kirschgarten: Wandstärke und Türbreite (ein Läufer braucht 3,2 Studs plus ein Feld des Wegenetzes)
 Ku.HALLENWAND = 1
@@ -90,9 +91,17 @@ local TECH = { hall = true, neon = true, moon = true, port = true, zmb = true, r
 -- am Rand anliegende Teile bleiben am Rand. Danach Deckung in den neuen Platz, spiegelverkehrt (fair für beide Seiten).
 function Ku.vergroessern(m: any, f: number): any
 	if cache[m] then return cache[m] end
-	local W, H = m.w * f, m.h * f
 	local teile: { { number } } = m.parts
 	local n = #teile
+	-- Die großen Karten sind im Browser-Spiel um 1,25 vergrößert. In den Daten galt das nur für die Teile, nicht für das Feld: Rechts und unten
+	-- ragten 20 bis 35 Teile je Karte hinaus und wurden an den Rand geschoben, ineinander. Ist das Feld zu klein, gilt es hier mit 1,25.
+	local mw, mh = m.w :: number, m.h :: number
+	if m.big then
+		local weit = 0
+		for _, p in teile do weit = math.max(weit, p[1] + p[3]) end
+		if weit > mw + 1 then mw, mh = mw * Ku.DATEN_GROSS, mh * Ku.DATEN_GROSS end
+	end
+	local W, H = mw * f, mh * f
 	local gr: { number } = {}
 	for i = 1, n do gr[i] = i end
 	local function wurzel(i: number): number
@@ -134,7 +143,7 @@ function Ku.vergroessern(m: any, f: number): any
 			if lo <= 0.01 then nlo = 0 elseif hi >= gesamt - 0.01 then nlo = neu - breite end
 			return math.clamp(nlo, 0, neu - breite) - lo
 		end
-		schub[r] = { ort(b[1], b[3], m.w, W), ort(b[2], b[4], m.h, H) }
+		schub[r] = { ort(b[1], b[3], mw, W), ort(b[2], b[4], mh, H) }
 	end
 	local neu: { { any } } = {}
 	for i = 1, n do
@@ -183,27 +192,30 @@ function Ku.vergroessern(m: any, f: number): any
 	local zahlKlein = math.clamp(math.floor(flaeche / 8500), 2, 7)
 	local zahlRund = math.clamp(math.floor(flaeche / 12000), 1, 5)
 	local zahlWinkel = math.clamp(math.floor(flaeche / 6500), 2, 8)
+	local suchen = if m.big then 260 else 30 -- große Karten sind gleichmäßig bebaut: dort braucht ein Haus mehr Versuche, bis es eine Lücke findet
 	for _ = 1, zahlGross do
 		local lang = zufall() < 0.5
 		local a1, b1 = 15 + zufall() * 5, 10 + zufall() * 3
-		if bauPaar("haus", if lang then a1 else b1, if lang then b1 else a1, 9 + zufall() * 2.5, 30, 8) and #erstesHaus == 0 then
+		if bauPaar("haus", if lang then a1 else b1, if lang then b1 else a1, 9 + zufall() * 2.5, suchen, if m.big then 6 else 8) and #erstesHaus == 0 then
 			erstesHaus = { neu[#neu - 1][1], neu[#neu][1] }
 		end
 	end
+	-- Fand gar kein großes Haus Platz (Wüstenfort: Mauern im Weg), eines mit mehr Geduld und etwas weniger Abstand suchen
+	if #neu == n and not bauPaar("haus", 13, 10, 10, 400, 6) then bauPaar("haus", 10, 12, 10, 400, 5) end
 	for _ = 1, zahlKlein do
 		local lang = zufall() < 0.5
 		local a1, b1 = 7.5 + zufall() * 2.5, 6 + zufall() * 1.5
-		bauPaar("huette", if lang then a1 else b1, if lang then b1 else a1, 5.4 + zufall() * 0.8, 30, 6)
+		bauPaar("huette", if lang then a1 else b1, if lang then b1 else a1, 5.4 + zufall() * 0.8, suchen, 6)
 	end
 	for _ = 1, zahlRund do
 		local d = 4.6 + zufall() * 1.6
-		bauPaar("rund", d, d, 11 + zufall() * 4, 30, 6)
+		bauPaar("rund", d, d, 11 + zufall() * 4, suchen, 6)
 	end
 	-- Winkelmauern: zwei Teile bilden ein L (Höhe 5,5 – man muss herumlaufen)
 	for _ = 1, zahlWinkel do
 		local arm = 7 + zufall() * 4
 		local dick = 1.5
-		for _ = 1, 24 do
+		for _ = 1, if m.big then 120 else 24 do
 			local x = 12 + zufall() * (W / 2 - 26 - arm)
 			local y = 12 + zufall() * (H - 24 - arm)
 			local sx = W - x - arm
@@ -212,14 +224,16 @@ function Ku.vergroessern(m: any, f: number): any
 			local oy = if flip then y + arm - dick else y
 			if frei(x, y, arm, arm, 5) and frei(sx, y, arm, arm, 5) then
 				table.insert(neu, { x, oy, arm, dick, 0, 5.5 })
-				table.insert(neu, { x, y, dick, arm, 0, 5.5 })
+				-- Der senkrechte Arm endet am waagerechten: Lägen beide im Eckstück, flackerten dort zwei Farben gegeneinander
+				local vy = if flip then y else y + dick
+				table.insert(neu, { x, vy, dick, arm - dick, 0, 5.5 })
 				table.insert(neu, { sx, oy, arm, dick, 0, 5.5 })
-				table.insert(neu, { sx + arm - dick, y, dick, arm, 0, 5.5 })
+				table.insert(neu, { sx + arm - dick, vy, dick, arm - dick, 0, 5.5 })
 				break
 			end
 		end
 	end
-	local wunsch = math.floor((W * H - m.w * m.h) / 650)
+	local wunsch = math.floor((W * H - mw * mh) / (if m.big then 420 else 650)) -- große Karten: gleich viel Deckung je Fläche wie vorher
 	local versuche = 0
 	local gesetzt = 0
 	while gesetzt < wunsch and versuche < wunsch * 14 do
@@ -398,7 +412,7 @@ function Ku.zierde(deko: Instance, ord: Instance, m: any, th: any, welt: string,
 	WD.boden(W, H, boden, zufall, platz, m.parts)
 	wandzeug(W, H, zufall)
 	WD.wahrzeichen(W, H, m.n, not m.rk)
-	Ho.bauen(deko, welt, W, H, zufall)
+	Ho.bauen(deko, welt, W, H, zufall, m.rk)
 end
 
 return Ku

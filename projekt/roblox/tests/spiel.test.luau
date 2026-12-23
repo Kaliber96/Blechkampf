@@ -3376,8 +3376,8 @@ local function gefuehl(k: any)
 	-- 7) Schummel-Schutz: Tempo, Blickrichtung und Garbe prüft der Server nach
 	k = Kampf.von(ich)
 	local Z = Kampf.SCHUTZ.zaehler
-	pruefe("Schummel-Schutz: im bisherigen Ablauf (Laufen, Sprinten, Rutschen, Schießen) kein Fehlalarm", Z.tempo == 0 and Z.zurueck == 0 and Z.blick == 0 and Z.garbe == 0 and Z.flug == 0,
-		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe, " .. Z.flug .. " Flug, " .. Z.takt .. " Schüsse vor der Zeit")
+	pruefe("Schummel-Schutz: im bisherigen Ablauf (Laufen, Sprinten, Rutschen, Schießen) kein Fehlalarm", Z.ort == 0 and Z.tempo == 0 and Z.zurueck == 0 and Z.blick == 0 and Z.garbe == 0 and Z.flug == 0,
+		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe, " .. Z.flug .. " Flug, " .. Z.ort .. " Treffer daneben, " .. Z.takt .. " Schüsse vor der Zeit")
 	if k.lebt then
 		local V3 = M.Vector3
 		k.schutzBis = 0
@@ -5184,8 +5184,8 @@ end
 do
 	local Z = Kampf.SCHUTZ.zaehler
 	pruefe("Schummel-Schutz: auch im restlichen Ablauf (alle Spielarten) kein Fehlalarm",
-		SCHUTZ_NACH ~= nil and Z.tempo == SCHUTZ_NACH[1] and Z.zurueck == SCHUTZ_NACH[2] and Z.blick == SCHUTZ_NACH[3] and Z.garbe == SCHUTZ_NACH[4] and Z.flug == SCHUTZ_NACH[5],
-		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe, " .. Z.flug .. " Flug (Schüsse vor der Zeit: " .. Z.takt .. ")")
+		SCHUTZ_NACH ~= nil and Z.ort == 0 and Z.tempo == SCHUTZ_NACH[1] and Z.zurueck == SCHUTZ_NACH[2] and Z.blick == SCHUTZ_NACH[3] and Z.garbe == SCHUTZ_NACH[4] and Z.flug == SCHUTZ_NACH[5],
+		Z.tempo .. " Tempo, " .. Z.zurueck .. " zurückgestellt, " .. Z.blick .. " Blick, " .. Z.garbe .. " Garbe, " .. Z.flug .. " Flug, " .. Z.ort .. " Treffer daneben (Schüsse vor der Zeit: " .. Z.takt .. ")")
 end
 
 -- Anzeige und Inszenierung (Hud.luau, Ansage.luau): Rechnungen, Aufbau, Zeichen und Anordnung am Handy

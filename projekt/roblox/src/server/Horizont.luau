@@ -19,6 +19,16 @@ local GRUND = -0.8 -- Oberkante des Geländes hinter der Mauer
 local dunst = WEISS
 local z: Zufall = function() return 0.5 end
 local gross = false
+local rk = false
+
+-- Wo über den langen Mauern Tribünen stehen (Mitten entlang x) und wie lang sie sind – Detail.luau baut sie dort, der Horizont lässt den Platz frei
+function Ho.tribuenen(breite: number, raketen: boolean?): ({ number }, number)
+	local orte = if not raketen and breite > 190 then { -0.4, -0.2, 0.2, 0.4 } else { -0.27, 0.27 }
+	local lang = math.clamp(breite * (if #orte > 2 then 0.15 else 0.2), 16, 30)
+	local l = {}
+	for i, u in orte do l[i] = math.sign(u) * math.max(math.abs(u) * breite, lang / 2 + 37) end
+	return l, lang
+end
 
 local function dunkler(f: Color3, t: number): Color3
 	return f:Lerp(SCHWARZ, t)
@@ -48,6 +58,17 @@ local function kranz(n: number, d: number, streu: number, ab: number, f: (x: num
 		local a = ab + (i + (z() - 0.5) * 0.75) / n * PI * 2
 		local dd = d + z() * streu
 		local x, zz, nx, nz = ort(a, dd)
+		-- Hinter einer Tribüne Abstand halten: Sonst wachsen Kronen durch die Stufen und verdecken die Zuschauer
+		if nz ~= 0 and dd < 28 then
+			local reihe, lang = Ho.tribuenen(W, rk)
+			for _, tx in reihe do
+				if math.abs(x - tx) < lang / 2 + 9 then
+					dd = 28 + dd * 0.4
+					zz = nz * (H / 2 + dd)
+					break
+				end
+			end
+		end
 		f(x, zz, nx, nz, dd, i)
 	end
 end
@@ -728,7 +749,8 @@ local function himmel(welt: string)
 	end
 end
 
-function Ho.bauen(deko: Instance, welt: string, breite: number, tiefe: number, zufall: Zufall)
+function Ho.bauen(deko: Instance, welt: string, breite: number, tiefe: number, zufall: Zufall, raketen: boolean?)
+	rk = raketen == true
 	W, H, z = breite, tiefe, zufall
 	gross = breite > 300
 	local w = WELT[welt] or WELT.zmb

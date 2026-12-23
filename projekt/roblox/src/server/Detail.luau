@@ -7,6 +7,8 @@
 -- Alles ist Zierde: Nichts stößt an, keine Kugel und kein Bot bemerkt es. Am Boden ragt nichts weiter als 1,4 Studs aus der Wand,
 -- frei über dem Spielfeld hängt nichts tiefer als 8 Studs. Was sich bewegt (Attribut „Leben“), bewegt nur der eigene Rechner (client/Leben.luau).
 -- Gleiche Karte = gleiche Details (der Zufall kommt aus Ku.zufallFuer).
+local Ho = require(script.Parent.Horizont)
+
 local DT = {}
 
 local PI = math.pi
@@ -223,7 +225,7 @@ local function hacke(b: CFrame, _z: Zufall)
 	for i = 0, 2 do kugel(b, 0.42, 0.62 + i * 0.18, 0.86, 0.5 + (i % 2) * 0.2, KRISTALL[1 + i], M.Neon) end
 end
 local function laterne(b: CFrame, _z: Zufall)
-	kasten(b, 0.7, 0.2, 0.7, 0, 0.11, 0.6, DUNKEL, M.Metal)
+	kasten(b, 0.7, 0.28, 0.7, 0, 0.14, 0.6, DUNKEL, M.Metal) -- höher als jeder Bodenfleck (0,2), sonst flackert es
 	kasten(b, 0.46, 0.7, 0.46, 0, 0.5, 0.6, GELB, M.Neon)
 	kasten(b, 0.74, 0.14, 0.74, 0, 0.92, 0.6, DUNKEL, M.Metal)
 	for _, x in { -0.28, 0.28 } do
@@ -235,7 +237,7 @@ local function brocken(b: CFrame, z: Zufall)
 		local g = 0.6 + z() * 0.7
 		kasten(b, g * 1.2, g, g, (i - 2) * 0.85, g * 0.35, 0.6, c(44, 34, 38), M.Basalt, z() * 0.6, z() * PI, z() * 0.6)
 	end
-	kasten(b, 1.6, 0.2, 0.16, 0, 0.11, 1.1, GLUT, M.Neon, nil, 0.3)
+	kasten(b, 1.6, 0.34, 0.16, 0, 0.17, 1.1, GLUT, M.Neon, nil, 0.3)
 end
 local function feuerschale(b: CFrame, _z: Zufall)
 	walze(b, 0.3, 1.1, 0, 0.15, 0.7, STEIN2, M.Slate)
@@ -970,13 +972,11 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 	end
 
 	-- 4. Das Stadion: an jeder langen Mauer eine Tafel (neben der Mitte: dort stehen die Wahrzeichen) und Tribünen (links Rot, rechts Blau), kleine Gruppen auf den kurzen Mauern
-	local orte = if m.rk then { -0.27, 0.27 } elseif W > 190 then { -0.4, -0.2, 0.2, 0.4 } else { -0.27, 0.27 }
-	local lang = math.clamp(W * (if #orte > 2 then 0.15 else 0.2), 16, 30)
+	local orte, lang = Ho.tribuenen(W, m.rk)
 	for _, k in { { -H / 2 - 1.5, 0 }, { H / 2 + 1.5, PI } } do
 		local basis = CFrame.new(0, 0, k[1]) * CFrame.Angles(0, k[2], 0)
 		tafel(basis * CFrame.new(25.5, 0, -2.4) * CFrame.Angles(0, -0.28, 0) * CFrame.new(0, 0, 2.4), welt, akz) -- leicht zur Mitte gedreht
-		for _, u in orte do
-			local x = (if u < 0 then -1 else 1) * math.max(math.abs(u) * W, lang / 2 + 37)
+		for _, x in orte do
 			local b = basis * CFrame.new(x, 0, 0)
 			stand.fans += tribuene(b, welt, lang, if b.Position.X < 0 then team[1] else team[2], z)
 		end

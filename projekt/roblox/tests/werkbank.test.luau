@@ -543,6 +543,78 @@ do
 	aufraeumen()
 end
 
+-- 6a) Treffer hinter Deckung (seit R-2.5): Der gemeldete Punkt muss wirklich an der Figur liegen – da, wo sie ist oder in den letzten 0,7 s war
+do
+	-- so weit ragen die Trefferflächen aller Gestalten vom Rumpf weg (mal Größe)
+	local weitest, wo, kopfWeit = 0, "", 0
+	for _, g in { { "Roboter", 1, {} }, { "Koloss", 1.5, { mass = 1.5 } }, { "Winzling", 0.7, { mass = 0.7 } }, { "Zombie", 1, { zombie = true, art = 1 } }, { "Läufer", 1, { zombie = true, art = 2 } }, { "Brecher", 1, { zombie = true, art = 3 } }, { "Boss", 1, { zombie = true, art = "boss" } } } do
+		local o: any = { name = g[1], farbe = M.Color3.fromRGB(200, 90, 60), arm = M.Color3.fromRGB(90, 90, 90), akzent = M.Color3.fromRGB(90, 200, 255), hut = 7, waffe = 5 }
+		for n, v in g[3] do o[n] = v end
+		if o.zombie then o.mass = Kampf.zombieArt(o.art).sc end
+		local f = holen("shared/Bau").roboter(o)
+		local sc, mitte = o.mass or 1, f.PrimaryPart.CFrame
+		for _, t in f:GetDescendants() do
+			if t:IsA("BasePart") and t.CanQuery ~= false and t ~= f.PrimaryPart then
+				for e = 0, 7 do
+					local ecke = (t.CFrame * M.CFrame.new((e % 2 - 0.5) * t.Size.X, (math.floor(e / 2) % 2 - 0.5) * t.Size.Y, (math.floor(e / 4) - 0.5) * t.Size.Z)).Position
+					local d = (ecke - mitte.Position).Magnitude / sc
+					if d > weitest then weitest, wo = d, g[1] .. " " .. t.Name end
+					if t.Name == "Head" or t.Name == "Visier" then kopfWeit = math.max(kopfWeit, (ecke - mitte.Position - V3.new(0, 1.5 * sc, 0)).Magnitude / sc) end
+				end
+			end
+		end
+		f:Destroy()
+	end
+	local S = Kampf.SCHUTZ
+	pruefe("Treffer: Die Grenze liegt außerhalb aller Trefferflächen (Roboter, Koloss, Winzling, Zombies, Boss)", weitest > 1.5 and weitest <= (S.ort or 99) and kopfWeit <= (S.kopf or 99), string.format("am weitesten %.2f (%s), Kopf %.2f", weitest, wo, kopfWeit))
+
+	-- Mauer (5 hoch) zwischen Schütze und Ziel
+	leereKarte({ { 99, 40, 2, 40, 0, 5.5 } })
+	local Schuss = holen("shared/Netz").holen("Schuss")
+	local k, sp = spielerDa("Schütze", 5061, V3.new(-10, 3.2, 0))
+	local z = spielerDa("Ziel", 5062, V3.new(10, 3.2, 0))
+	local function schuss(pos: any, teil: string): number
+		z.hp, z.maxHp, z.schutzBis = 1e6, 1e6, 0
+		k.ammo, k.letzterSchuss, k.stunBis, k.schussSperre, k.ladenBis, k.ladenEnde, k.blickGut = 5, 0, 0, 0, 0, 0, 0
+		Kampf.laeuft = true
+		Schuss.OnServerEvent:Fire(sp, { { pos = pos, teil = z.figur:FindFirstChild(teil) } })
+		return 1e6 - z.hp
+	end
+	Kampf.waffeSetzen(k, 5)
+	M.lauf(1)
+	local p = z.wurzel.Position
+	local drueber = math.max(schuss(p + V3.new(0, 5, 0), "Head"), schuss(p + V3.new(-3, 5.6, 0), "Rumpf"), schuss(p + V3.new(0, 4.2, 3), "Rumpf"))
+	-- freie Sicht: ehrliche Treffer an Kopf und Rumpf, stehend und in Bewegung mit Verzögerung
+	leereKarte({})
+	Kampf.aufstellen(k, V3.new(-10, 3.2, 0))
+	Kampf.aufstellen(z, V3.new(10, 3.2, 0))
+	Kampf.waffeSetzen(k, 5)
+	M.lauf(1)
+	p = z.wurzel.Position
+	local rumpf, kopf = schuss(p + V3.new(-1.3, 0.2, 0), "Rumpf"), schuss(p + V3.new(-0.7, 1.7, 0.3), "Head")
+	local kopfSchwindel = schuss(p + V3.new(-0.9, 0.95, 2.2), "Head") -- „Kopf“ gemeldet, der Punkt liegt weit neben dem Kopf
+	local fehl, n = 0, 0
+	local spur = {}
+	local start = M.jetzt()
+	M.lauf(4, function()
+		-- 31 Studs je Sekunde quer (schnellster Sprint), Richtung wechselt; der Schütze sieht das Ziel 250 ms verspätet
+		local t = M.jetzt() - start
+		z.wurzel.CFrame = M.CFrame.new(10, 3.2, math.abs((t * 31) % 60 - 30) - 15)
+		z.pruefFigur, z.flugFigur = nil, nil
+		table.insert(spur, { t, z.wurzel.Position })
+		while spur[2] and spur[2][1] <= t - 0.25 do table.remove(spur, 1) end
+		if t > 0.6 and #spur > 3 then
+			n += 1
+			if schuss(spur[1][2] + V3.new(-1.2, 0.3, 0.4), "Rumpf") <= 0 then fehl += 1 end
+		end
+	end)
+	pruefe("Treffer: Ein Punkt über der Mauer trifft niemanden dahinter", drueber == 0, drueber .. " Schaden")
+	pruefe("Treffer: Ehrliche Schüsse zählen alle – stehend, auf den Kopf und auf ein sprintendes Ziel mit 250 ms Verzögerung", rumpf > 0 and kopf > rumpf * 1.2 and n > 50 and fehl == 0,
+		string.format("Rumpf %.1f, Kopf %.1f, im Sprint %d von %d", rumpf, kopf, n - fehl, n))
+	pruefe("Treffer: „Kopf“ gilt nur, wenn der Punkt am Kopf liegt", kopfSchwindel > 0 and kopfSchwindel < kopf * 0.9, string.format("%.1f statt %.1f", kopfSchwindel, kopf))
+	aufraeumen()
+end
+
 -- 6b) Untätig: Die Zeit läuft, solange die Figur lebt und nichts tut; Umsehen, Laufen und Schüsse stellen sie auf 0
 do
 	leereKarte({})

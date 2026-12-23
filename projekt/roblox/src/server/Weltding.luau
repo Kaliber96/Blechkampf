@@ -1630,8 +1630,14 @@ function WD.boden(W: number, H: number, boden: Color3, zu: Zufall, platz: (numbe
 	end
 	local gruppe = GRUPPE[welt] or GRUPPE.hall
 	-- eine Gruppe an der Stelle x/z; nx/nz zeigt von der Wand weg
+	local stellen: { { number } } = {}
 	local function setzen(x: number, z: number, nx: number, nz: number): boolean
 		if not platz(x + nx * 0.8, z + nz * 0.8, 0.2) then return false end
+		-- nie zwei Gruppen ineinander (zwei aneinanderstoßende Wände teilen sich eine Ecke)
+		for _, s in stellen do
+			if math.abs(s[1] - x) < 2.8 and math.abs(s[2] - z) < 2.8 then return false end
+		end
+		table.insert(stellen, { x, z })
 		N.toenen(x, z)
 		gruppe(function(u, v) return x - nz * u + nx * v, z + nx * u + nz * v end, zu(), zu)
 		return true

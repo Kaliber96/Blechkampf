@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.4)
+# Blechduell für Roblox (Fassung R-2.5)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -67,6 +67,15 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.5 (23.12.)
+
+- **Die fünf großen Karten sind aufgeräumt.** Großstadt, Neon-Distrikt, Tempelruinen, Frostfestung und Vulkankrater rechneten mit einem zu kleinen Feld: 18 bis 35 Teile je Karte
+  klebten am rechten und unteren Rand, zum Teil ineinander. Jetzt sind sie gleichmäßig bebaut, mit 6 bis 8 großen Häusern je Karte. Auch das Wüstenfort hat endlich ein großes Häuserpaar.
+- **Nichts flackert mehr an den Ecken der Winkelmauern** (178 Stellen auf 18 Karten), und keine Bäume wachsen mehr durch die Tribünen.
+- **Treffer sind genauer.** Der Server merkt sich, wo jeder Roboter in den letzten 0,7 Sekunden war. Wer auf ein schnell laufendes Ziel richtig zielt, trifft jetzt auch bei langsamer
+  Leitung (in der Nachbildung mit 250 ms Verzögerung: vorher 31 von 115 Treffern, jetzt alle). Und wer schummelt und einen Punkt über einer Mauer meldet, trifft niemanden mehr dahinter.
+  „Kopf“ gilt nur noch, wenn der Punkt wirklich am Kopf liegt.
 
 ## Neu in R-2.4 (23.12.)
 
@@ -275,7 +284,7 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **54 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige)
 - Lobby-Halle zwischen den Matches (eigene Halle fern der Karten, aus Klötzen gebaut): Abstimmen durch Betreten eines Portals, sechs Geräte für die Menü-Reiter, Anzeigetafel; Bots drehen sich weich (AlignOrientation) und rechnen versetzt in vier Scheiben statt alle im selben Bild,
 - Roboter auf Beinen (seit R-1.3): Knie, Stiefel, Schulterplatten, Hände mit Fingern, dunkles Gesicht mit zwei Leuchtaugen, Brustlampe und Tornister – 63 bis 93 Teile je Roboter, 28 bis 32 je Zombie; bei mehr als 10 Figuren lässt `schlicht` die feinsten Teile weg
-- Karten größer (Faktor 1,8, große Karten 1,6) mit festen Bauten: große Häuser (Satteldach, Giebel, Schornstein, Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe; in Technikwelten Flachdach mit Lüftern, Mast und Leuchtstreifen), kleine Häuser, Rundtürme und Winkelmauern – alle stehen in `m.parts`, Bots und Wegenetz kennen sie
+- Karten größer (Faktor 1,8, große Karten 1,28 – mit den 1,25 aus dem Browser-Spiel zusammen 1,6) mit festen Bauten: große Häuser (Satteldach, Giebel, Schornstein, Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe; in Technikwelten Flachdach mit Lüftern, Mast und Leuchtstreifen), kleine Häuser, Rundtürme und Winkelmauern – alle stehen in `m.parts`, Bots und Wegenetz kennen sie
 - Zielen über das Visier: jede Waffe ohne Fernrohr trägt ein Rotpunktvisier (Anhang `Ziel` liegt im Punkt), beim Zielen rückt die Waffe weich vor die Kamera, bis der Punkt genau in der Bildmitte liegt; Zoom je Waffenart, Scharfschützen- und Jagdgewehr mit rundem Fernrohr-Fenster
 - Ich-Sicht: Roboter-Hände und Unterarme (rechte Hand am Griff, linke unter dem Lauf, gelbe Manschetten) halten die Waffe; reine Optik ohne Einfluss auf Treffer – wie sie in Roblox wirklich aussehen, ist nicht geprüft
 - Kamera: Atmung im Fernrohr, Rückstoß und Rütteln liegen nur für ein Bild auf der Kamera und werden vor dem Kamera-Skript von Roblox zurückgenommen (sonst würden sie sich von Bild zu Bild aufsummieren) – das Verhalten der Roblox-Kamera dazu ist aus dem Code abgeleitet, nicht in Roblox geprüft
