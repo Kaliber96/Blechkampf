@@ -37,7 +37,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Natur", "Horizont", "Weltding", "Kulisse", "Fassade", "Detail", "Halle", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Leben", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss", "Fernleben", "Sieger" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Leben", "Ton", "Klang", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss", "Fernleben", "Sieger" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -73,7 +73,7 @@ local function fehlerZeigen(wo: string)
 end
 
 -- 1) Server starten, Spieler kommt dazu
-M.workspace:SetAttribute("PauseStart", 80) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 61 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
+M.workspace:SetAttribute("PauseStart", 95) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 81 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
 skript("server/Main", sv)
 fehlerZeigen("Server-Start")
 local ich = M.spieler("Tester", 1001, true)
@@ -1514,7 +1514,7 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 80 s Pause", M.jetzt() - zeit0, M.jetzt()))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 95 s Pause", M.jetzt() - zeit0, M.jetzt()))
 end
 -- 3e) Ton.luau: echte Töne aus dem Creator Store, Musik je Lage, Schritte, Knöpfe, Regler
 do
@@ -1678,6 +1678,91 @@ do
 	local hoverN = gezaehlt("hover", h0)
 	b1:Destroy() b2:Destroy() b3:Destroy()
 	pruefe("Ton.luau: neue Menü-Knöpfe klicken von selbst, Kampf-Knöpfe und unsichtbare Flächen nicht", k1 == 1 and k2 == 0 and k3 == 0 and k4 == 1 and hoverN == 1, k1 .. " / " .. k2 .. " / " .. k3 .. ", Hover " .. hoverN)
+	-- Klang.luau: Nachhall je Karte, Publikum, Herzschlag, Schritte je Boden
+	do
+		local Klang, LebenM = geladen["client/Klang"], geladen["client/Leben"]
+		local ohneRaum = {}
+		for _, k in D.KARTEN do
+			if not Klang.RAUM[k.th] then table.insert(ohneRaum, k.n) end
+		end
+		local gEffekte = Tondienst:FindFirstChild("Effekte")
+		local gKampf = gEffekte:FindFirstChild("Kampf")
+		local eHall, eRegler = 0, 0
+		for _, x in gKampf:GetChildren() do
+			if x.ClassName == "ReverbSoundEffect" then eHall += 1 elseif x.ClassName == "EqualizerSoundEffect" then eRegler += 1 end
+		end
+		local tSchuss, tKnopf = WaffeC.schussTon(1, 0.5), Ton.spiele("klick")
+		pruefe("Klang: Jede Kartenwelt hat ihren Nachhall, die Höhle den längsten – er liegt nur auf den Tönen der Arena, nicht auf den Knöpfen",
+			#ohneRaum == 0 and Klang.RAUM.cave[1] > Klang.RAUM.roof[1] * 3 and eHall == 1 and eRegler == 1 and tSchuss.SoundGroup == gKampf and tKnopf.SoundGroup == gEffekte,
+			table.concat(ohneRaum, ", ") .. eHall .. " Hall, " .. eRegler .. " Regler")
+		local echte = LebenM.dinge
+		local dmStand = { phase = "spiel", modus = "dm", karte = "Lavagrube", rest = 200 }
+		-- ohne Zuschauer bleibt es still
+		LebenM.dinge = {}
+		Klang.stand(nil, dmStand)
+		M.lauf(0.3)
+		local leer = Klang.menge or Klang.abschuss(true)
+		for i = 1, 10 do
+			table.insert(LebenM.dinge, { art = "fan", basis = M.CFrame.new(cam.CFrame.Position + M.Vector3.new(40 + i, 5, 0)), teile = {}, lage = {}, ph = 0, tempo = 1 })
+		end
+		Klang.stand(nil, dmStand)
+		M.lauf(0.3)
+		local da = Klang.menge
+		local j0 = #M.gespielt
+		local erster, nochmal, fremder = Klang.abschuss(true), Klang.abschuss(true), Klang.abschuss(false)
+		local klingt = gezaehlt("Jubel", j0)
+		local ort: any = nil
+		for _, a in (workspace:FindFirstChild("Effekte") or workspace):FindFirstChild("TonAnker"):GetChildren() do
+			if a.Name == "Jubel" then ort = a.WorldPosition end
+		end
+		local wild = Klang.erregung
+		M.lauf(4)
+		local ruhig = Klang.erregung
+		pruefe("Klang: Das Publikum jubelt beim eigenen Abschuss von der nächsten Tribüne, einmal statt dauernd, und beruhigt sich wieder; ohne Zuschauer bleibt es still",
+			not leer and da and erster and not nochmal and not fremder and klingt == 1 and ort ~= nil and (ort - cam.CFrame.Position).Magnitude < 45 and wild > 0.9 and ruhig < 0.2,
+			string.format("%d Jubel, Stimmung %.2f → %.2f", klingt, wild, ruhig))
+		-- (der echte Server meldet nebenher weiter „Pause“: der gestellte Stand gilt nur bis zur nächsten Meldung)
+		Klang.stand(nil, dmStand)
+		M.lauf(0.15, function() Klang.stand(nil, dmStand) end)
+		local e0 = #M.gespielt
+		Klang.stand(dmStand, { phase = "ende", modus = "dm", karte = "Lavagrube", ergebnis = { sieg = true } })
+		local amEnde = gezaehlt("Jubel", e0)
+		Klang.stand(nil, { phase = "spiel", modus = "zm", karte = "Lavagrube", zombies = 3 })
+		M.lauf(0.3)
+		local beiZombies = Klang.menge or Klang.abschuss(true)
+		pruefe("Klang: Am Ende eines Matches jubelt die Menge einmal, bei Zombies ist niemand auf den Rängen", amEnde == 1 and not beiZombies, amEnde .. " / " .. tostring(beiZombies))
+		-- Herzschlag: erst unter 30 % Leben, nie in der Lobby
+		local regler = gKampf:FindFirstChildOfClass("EqualizerSoundEffect")
+		local hpAlt = hum.Health
+		hum.Health = hum.MaxHealth * 0.5
+		M.lauf(0.6, function() Klang.welt = "lava" end)
+		local halb = Klang.herz
+		hum.Health = hum.MaxHealth * 0.1
+		M.lauf(0.6, function() Klang.welt = "lava" end)
+		local knapp, dumpf = Klang.herz, regler.Enabled and regler.HighGain or 0
+		Klang.stand(nil, standLetzt)
+		M.lauf(1.2)
+		local inLobby = Klang.herz
+		hum.Health = hpAlt
+		LebenM.dinge = echte
+		pruefe("Klang: Unter 30 % Leben pocht das Herz und die Arena klingt dumpf, bei halbem Leben und in der Lobby nicht",
+			halb < 0.01 and knapp > 0.6 and dumpf < -8 and inLobby < 0.05, string.format("%.2f / %.2f (%.0f dB) / %.2f", halb, knapp, dumpf, inLobby))
+		-- Der Tritt klingt je Boden anders (die Nachbildung kennt nur Plastik: dem geben wir die Werte des Bodens)
+		local plastik = M.Enum.Material.Plastic
+		local function tritt(b: any): (number, number)
+			Ton.BODEN[plastik] = b
+			M.lauf(0.7)
+			Ton.tritt(17)
+			Ton.BODEN[plastik] = nil
+			local g = M.gespielt[#M.gespielt]
+			return g.tempo, g.laut
+		end
+		local tSchnee, lSchnee = tritt(Ton.BODEN[M.Enum.Material.Snow])
+		local tBlech, lBlech = tritt(Ton.BODEN[M.Enum.Material.DiamondPlate])
+		pruefe("Klang: Schritte klingen auf Blech heller und lauter als auf Schnee, Sand und Gras", tBlech > tSchnee * 1.3 and lBlech > lSchnee and Ton.BODEN[M.Enum.Material.Sand][1] < 1 and Ton.BODEN[M.Enum.Material.Grass][1] < 1,
+			string.format("Tonhöhe %.2f / %.2f", tSchnee, tBlech))
+		fehlerZeigen("Klang")
+	end
 	-- Kasse nur, wenn Coins weniger werden
 	local Profil = Netz.holen("Profil")
 	local a0 = #M.gespielt
@@ -1717,7 +1802,7 @@ do
 	Gui.menu(true, "code")
 	table.clear(M.gespielt) -- die Probe-Töne sollen in den Match-Zählungen unten nicht mitzählen
 	fehlerZeigen("Ton.luau")
-	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 80 s Pause", M.jetzt()))
+	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 95 s Pause", M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "fr" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
@@ -3533,8 +3618,9 @@ local function gefuehl(k: any)
 		Schuss:FireServer({ { pos = k.wurzel.Position + V3.new(0, 1.45, -30) } })
 		local weit = (k.wurzel.Position - start).Magnitude
 		pruefe("Schummel-Schutz: zu schnelle Figur wird zurückgestellt und schießt 1 s lang nicht (im Stehen kein Alarm)",
-			ohne == 0 and Z.tempo >= 3 and Z.zurueck >= 1 and gesperrt and k.ammo == mun and weit < 260,
-			Z.tempo .. " Verstöße, " .. Z.zurueck .. "-mal zurückgestellt, " .. math.floor(weit) .. " statt 416 Studs weit")
+			-- (steht auf dem Weg ein Haus, stellt ihn schon der Mauer-Schutz zurück)
+			ohne == 0 and Z.tempo + Z.mauer >= 3 and Z.zurueck >= 1 and gesperrt and k.ammo == mun and weit < 260,
+			Z.tempo .. " Verstöße, " .. Z.mauer .. "-mal in einer Mauer, " .. Z.zurueck .. "-mal zurückgestellt, " .. math.floor(weit) .. " statt 416 Studs weit")
 		-- Sprung quer über die Karte (Teleport): sofort zurück
 		k.wurzel.Position = start
 		k.pruefFigur = nil

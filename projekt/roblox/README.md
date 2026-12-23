@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.9)
+# Blechduell für Roblox (Fassung R-3.0)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -67,6 +67,18 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-3.0 (23.12.)
+
+Die Arena klingt jetzt wie ein Ort (neue Datei `src/client/Klang.luau`):
+
+- **Nachhall je Karte.** In der Kristallhöhle hallt ein Schuss lange nach, auf dem Dachgarten fast gar nicht. Unter einem Dach klingt es kurz und dicht.
+- **Publikum.** Die Zuschauer auf den Tribünen murmeln, jubeln bei Abschüssen (bei deinen lauter als bei fremden) und feiern am Ende einen Sieg. Der Jubel kommt aus der Richtung der nächsten Tribüne. Bei Zombies ist es still.
+- **Wenig Leben hört man.** Unter 30 % Leben pocht das Herz, und die Arena klingt dumpf.
+- **Schritte je Boden.** Auf Blech klingen sie heller, auf Sand und Schnee weicher.
+- **Zeile unter der Punkte-Anzeige** hat einen dunklen Grund. Vor hellem Himmel und Schildern war sie schlecht zu lesen.
+
+Der Hall ist auf Grafik „Niedrig“ aus. Alles hängt am Regler „Effekte“. Die Lautstärken sind gemessen, nicht mit Ohren abgestimmt.
 
 ## Neu in R-2.9 (23.12.)
 

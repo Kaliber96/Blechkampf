@@ -14718,7 +14718,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-2.9 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.0 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -26008,6 +26008,15 @@ function Hud.bauen(hud: Frame)
 	uhr = schrift(kapsel, "Uhr", 21, WEISS, MITTE, { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 	unten = schrift(band, "Unten", 13, GELB, MITTE, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 16), TextStrokeTransparency = 0.4 })
 	passend(unten, 13, 9)
+	-- Dunkler Grund hinter der Zeile, genau so breit wie der Text: Sonst liest man sie vor Schildern und hellem Himmel nicht
+	local grund = rahmen(band, "UntenGrund", BG, 0.4, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(0, 20), ZIndex = unten.ZIndex - 1, Visible = false })
+	rund(grund, 6)
+	local function breite()
+		local b = unten.TextBounds.X / math.max(0.1, unten.AbsoluteSize.Y / 16) -- Bildpunkte zurück in Maße dieser Anzeige (sie wird je Bildschirm vergrößert)
+		grund.Visible = unten.Text ~= "" and b > 0
+		grund.Size = UDim2.fromOffset(b + 18, 20)
+	end
+	pcall(function() unten:GetPropertyChangedSignal("TextBounds"):Connect(breite) end)
 	for i = 1, 2 do
 		local links = i == 1
 		local f = rahmen(band, if links then "Links" else "Rechts", BG, 0.3, { AnchorPoint = Vector2.new(if links then 0 else 1, 0), Position = UDim2.fromScale(if links then 0 else 1, 0), ClipsDescendants = true })
@@ -26707,6 +26716,230 @@ return K
         </Item>
         <Item class="ModuleScript" referent="59">
           <Properties>
+            <string name="Name">Klang</string>
+            <string name="Source"><![CDATA[--!strict
+-- Raumklang und Publikum: Jede Kartenwelt hallt anders (Höhle lang, Dachgarten fast gar nicht, in einem Haus kurz und dicht), die Menge auf
+-- den Tribünen murmelt und jubelt, bei wenig Leben pocht das Herz und die Welt klingt dumpf. Alles nur auf dem eigenen Rechner.
+-- Kosten: ein Hall und ein Klangregler für alle Kampf-Töne zusammen, ein Strahl nach oben alle 0,4 s. Auf „Niedrig“ ist der Hall aus.
+-- Die Töne: kostenlos aus dem Roblox Creator Store (ProSoundEffects, APMOfficial), in echtem Studio geladen und gemessen.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local Ton = require(script.Parent.Ton)
+local Leben = require(script.Parent.Leben)
+local Leistung = require(script.Parent.Leistung)
+
+local K = {}
+K.MURMELN = { 9119562311, 9119562843 } -- die Menge zwischen den Abschüssen
+K.JUBEL = { 9120974507, 9120974515, 9120974708, 9120974700 }
+K.GROSS = { 9120975130 } -- Ende eines gewonnenen Matches
+K.HERZ = { 9043365727 }
+-- Nachhall je Kartenwelt: { Dauer in s, Lautstärke des Halls in dB }. Der Ton selbst bleibt überall gleich laut.
+K.RAUM = {
+	hall = { 1.9, -9 }, neon = { 1.6, -13 }, temple = { 2.6, -9 }, moon = { 1.2, -16 }, ice = { 1.5, -14 }, desert = { 0.8, -20 },
+	lava = { 2.4, -10 }, port = { 1.3, -14 }, sakura = { 0.9, -19 }, cave = { 3.4, -6 }, roof = { 0.7, -20 }, zmb = { 1.8, -11 }, lobby = { 1.4, -13 },
+} :: { [string]: { number } }
+K.INNEN = { 0.9, -6 } -- unter einem Dach: kurz und dicht
+K.FANS = 8 -- weniger Zuschauer als das: keine Menge zu hören
+K.HERZ_AB = 0.3 -- unter diesem Anteil Leben pocht das Herz
+
+K.welt = "lobby"
+K.erregung = 0 -- 0 = ruhig, 1 = die Menge tobt; klingt in ein paar Sekunden ab
+K.menge = false -- hört man gerade Publikum?
+K.innen = 0 -- 0 = draußen, 1 = unter einem Dach
+K.herz = 0
+local hall: ReverbSoundEffect? = nil
+local regler: EqualizerSoundEffect? = nil
+local murmeln: Sound? = nil
+local herz: Sound? = nil
+local laufen = false -- läuft ein Match (oder sein Ende) mit Publikum?
+local zuletzt, nr = -99, 0
+local taktAb, letzter, dachAb, zaehlAb = 0, 0, 0, 0
+local dachZiel = 0
+local strahl = RaycastParams.new()
+strahl.FilterType = Enum.RaycastFilterType.Exclude
+
+local function schleife(name: string, id: number): Sound
+	local s = Instance.new("Sound")
+	s.Name = name
+	s.SoundId = "rbxassetid://" .. id
+	s.Looped = true
+	s.Volume = 0
+	s.SoundGroup = Ton.effekte
+	s.Parent = SoundService
+	return s
+end
+
+-- Die Tribüne, die dem Spieler am nächsten steht: Von dort kommt der Jubel
+function K.tribuene(ohr: Vector3): (Vector3?, number)
+	local ort: Vector3?, nah, zahl = nil, math.huge, 0
+	for _, d in Leben.dinge do
+		if d.art == "fan" then
+			zahl += 1
+			local p = d.basis.Position
+			local weg = (p - ohr).Magnitude
+			if weg < nah then ort, nah = p, weg end
+		end
+	end
+	return ort, zahl
+end
+
+-- Ein Jubel von der nächsten Tribüne. ab: so weit springt die Aufnahme vor (sie schwellen erst nach einer halben Sekunde an).
+local function rufen(ids: { number }, laut: number, ab: number): boolean
+	local cam = workspace.CurrentCamera
+	if not cam then return false end
+	local ort = K.tribuene(cam.CFrame.Position)
+	if not ort then return false end
+	nr += 1
+	local anker = Ton.anker()
+	anker.Name = "Jubel"
+	anker.Position = ort
+	local s = Instance.new("Sound")
+	s.Name = "Jubel"
+	s.SoundId = "rbxassetid://" .. ids[(nr - 1) % #ids + 1]
+	s.SoundGroup = Ton.effekte
+	s.RollOffMode = Enum.RollOffMode.Linear
+	s.RollOffMinDistance = 70 -- in der ganzen Arena gut zu hören, aber aus der richtigen Richtung
+	s.RollOffMaxDistance = 420
+	s.PlaybackSpeed = 0.96 + math.random() * 0.08
+	s.Volume = 0
+	s.TimePosition = ab
+	s.Parent = anker
+	s:Play()
+	TweenService:Create(s, TweenInfo.new(0.15), { Volume = laut }):Play()
+	task.delay(13, function() anker:Destroy() end) -- der Ton hängt daran und geht mit
+	return true
+end
+
+-- Ein Abschuss auf der Karte. eigen: vom Spieler selbst; gross: Kopfschuss, Rache oder Serie. Gibt zurück, ob gejubelt wurde.
+function K.abschuss(eigen: boolean, gross: boolean?): boolean
+	if not K.menge then return false end
+	K.erregung = math.min(1, K.erregung + (if eigen then (if gross then 0.8 else 0.55) else 0.18))
+	local jetzt = os.clock()
+	-- eigene Abschüsse fast immer, fremde nur ab und zu: Sonst wird aus dem Jubel ein Dauerrauschen
+	if jetzt - zuletzt < (if eigen then 1.5 else 7) then return false end
+	zuletzt = jetzt
+	return rufen(K.JUBEL, if eigen then (if gross then 0.55 else 0.4) else 0.14, 0.3)
+end
+
+-- Neuer Stand vom Server
+function K.stand(vor: any, s: any)
+	if type(s) ~= "table" then return end
+	local _, welt = Ton.lageAus(s)
+	K.welt = welt
+	-- Bei Zombies ist niemand mehr auf den Rängen, der jubelt
+	laufen = (s.phase == "spiel" or s.phase == "ende") and s.modus ~= "zm"
+	zaehlAb = 0
+	if s.phase == "ende" and vor and vor.phase == "spiel" and K.menge then
+		K.erregung = 1
+		zuletzt = os.clock() + 6
+		if s.ergebnis and s.ergebnis.sieg then rufen(K.GROSS, 0.6, 0) else rufen(K.JUBEL, 0.3, 0.3) end
+	end
+end
+
+local function naeher(ist: number, ziel: number, t: number): number
+	return ist + (ziel - ist) * math.clamp(t, 0, 1)
+end
+
+-- Zehnmal je Sekunde: Lautstärken und Hall nachführen
+function K.takt()
+	local jetzt = os.clock()
+	if jetzt < taktAb then return end
+	local dt = math.clamp(jetzt - letzter, 0.05, 0.5)
+	letzter = jetzt
+	taktAb = jetzt + 0.1
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	-- Publikum
+	if jetzt >= zaehlAb then
+		zaehlAb = jetzt + 2
+		local _, zahl = K.tribuene(cam.CFrame.Position)
+		K.menge = laufen and zahl >= K.FANS
+	end
+	K.erregung = math.max(0, K.erregung - dt * (0.1 + K.erregung * 0.25))
+	local soll = if K.menge then 0.1 + K.erregung * 0.28 else 0
+	local m = murmeln
+	if not m and soll > 0 then
+		m = schleife("Publikum", K.MURMELN[math.random(#K.MURMELN)])
+		m:Play()
+		murmeln = m
+	end
+	if m then
+		m.Volume = naeher(m.Volume, soll, dt * (if soll > m.Volume then 5 else 1.2))
+		if soll == 0 and m.Volume < 0.005 then
+			m:Destroy()
+			murmeln = nil
+		end
+	end
+	-- Drinnen oder draußen?
+	if jetzt >= dachAb then
+		dachAb = jetzt + 0.4
+		local ich = Players.LocalPlayer.Character
+		strahl.FilterDescendantsInstances = if ich then { ich, cam } else { cam }
+		dachZiel = if workspace:Raycast(cam.CFrame.Position, Vector3.new(0, 16, 0), strahl) then 1 else 0
+	end
+	K.innen = naeher(K.innen, dachZiel, dt * 4)
+	local h = hall
+	if h then
+		local r = K.RAUM[K.welt] or K.RAUM.hall
+		h.Enabled = Leistung.stufe >= 2
+		h.DecayTime = naeher(h.DecayTime, r[1] + (K.INNEN[1] - r[1]) * K.innen, dt * 4)
+		h.WetLevel = naeher(h.WetLevel, r[2] + (K.INNEN[2] - r[2]) * K.innen, dt * 4)
+	end
+	-- Wenig Leben: Das Herz pocht, alles andere klingt dumpf
+	local figur = Players.LocalPlayer.Character
+	local hum = figur and figur:FindFirstChildOfClass("Humanoid")
+	local anteil = if hum and hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
+	local not_ = if cam.CameraType ~= Enum.CameraType.Scriptable and K.welt ~= "lobby" and anteil > 0 and anteil < K.HERZ_AB then 1 - anteil / K.HERZ_AB else 0
+	K.herz = naeher(K.herz, if not_ > 0 then 0.35 + 0.65 * not_ else 0, dt * 5)
+	local z = herz
+	if not z and not_ > 0 then
+		z = schleife("Herz", K.HERZ[1])
+		z:Play()
+		herz = z
+	end
+	if z then
+		z.Volume = K.herz * 0.55
+		z.PlaybackSpeed = 1 + K.herz * 0.25
+		if not_ == 0 and K.herz < 0.02 then
+			z:Destroy()
+			herz = nil
+		end
+	end
+	local e = regler
+	if e then
+		e.HighGain, e.MidGain = -16 * K.herz, -5 * K.herz
+		e.Enabled = K.herz > 0.01
+	end
+end
+
+function K.start()
+	local h = Instance.new("ReverbSoundEffect")
+	h.DryLevel = 0
+	h.WetLevel = -13
+	h.DecayTime = 1.4
+	h.Parent = Ton.kampf
+	hall = h
+	local e = Instance.new("EqualizerSoundEffect")
+	e.LowGain, e.MidGain, e.HighGain = 0, 0, 0 -- Roblox stellt neue Regler sonst auf 0 / −10 / −20
+	e.Enabled = false
+	e.Parent = Ton.kampf
+	regler = e
+	task.spawn(function()
+		Ton.vorladen(K.MURMELN) -- sonst bleibt die Menge die ersten Sekunden stumm
+		Ton.vorladen(K.JUBEL)
+		Ton.vorladen(K.GROSS)
+	end)
+	RunService:BindToRenderStep("BlechduellKlang", Enum.RenderPriority.Last.Value, K.takt)
+end
+
+return K
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="60">
+          <Properties>
             <string name="Name">Leben</string>
             <string name="Source"><![CDATA[--!strict
 -- Leben auf den Karten: Zuschauer hüpfen und jubeln, Fahnen wehen, Lüfter drehen sich, Vögel und Drohnen kreisen.
@@ -27021,7 +27254,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Leistung</string>
             <string name="Source"><![CDATA[--!strict
@@ -27233,7 +27466,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Lohn</string>
             <string name="Source"><![CDATA[--!strict
@@ -27866,7 +28099,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="62">
+        <Item class="LocalScript" referent="63">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -27887,6 +28120,7 @@ local Zielbild = require(script.Parent.Zielbild)
 local Leistung = require(script.Parent.Leistung)
 local Einstieg = require(script.Parent.Einstieg)
 local Ton = require(script.Parent.Ton)
+local Klang = require(script.Parent.Klang)
 local Hud = require(script.Parent.Hud)
 local Ansage = require(script.Parent.Ansage)
 local Regung = require(script.Parent.Regung)
@@ -27953,6 +28187,7 @@ Leistung.start()
 Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft() end
 Einstieg.start(Gui)
 Ton.start()
+Klang.start() -- Nachhall je Karte, Publikum, Herzschlag
 Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
 Leben.start() -- Zuschauer, Fahnen, Vögel
@@ -28031,6 +28266,7 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	Gui.standNeu(s)
 	Ansage.stand(vor, s)
 	Leben.tafelNeu(s)
+	Klang.stand(vor, s)
 	if type(s) == "table" and s.phase == "ende" and vor and vor.phase == "spiel" then Leben.jubel(8, 1.2) end
 	if not spieler:GetAttribute("Bereit") then spieler:SetAttribute("Bereit", true) end -- das Ladebild (src/first) darf gehen
 end)
@@ -28104,6 +28340,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
 		if e.kopf and not e.zombie and type(e.taeter) == "string" then Leben.tafelMeldung(e.taeter .. "\n" .. Sprache.t("KOPFSCHUSS!"), 2.5) end
+		if not ichTaeter then Klang.abschuss(false) end
 		Gui.abschuss(e, if ichOpfer and not e.zombie then -1 elseif ichTaeter then 1 else 0)
 		if ichOpfer and not e.zombie then Ansage.gestorben() elseif ichTaeter and not e.zombie then Ansage.abschuss() end
 		if ichOpfer and not e.zombie then
@@ -28127,6 +28364,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			local ausserBlitz = not e.zombie and e.modus ~= "bz"
 			local beendet = ausserBlitz and (tonumber(e.ende) or 0) >= 3
 			local meilenstein = ausserBlitz and (serie == 3 or serie == 5 or serie == 8 or serie == 12)
+			Klang.abschuss(true, e.kopf == true or rache or beendet or meilenstein)
 			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 elseif beendet or meilenstein then 1.12 else 1, 0.5) end
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")
@@ -28628,7 +28866,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">PerkBild</string>
             <string name="Source"><![CDATA[--!strict
@@ -29408,7 +29646,7 @@ return PB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">Rang</string>
             <string name="Source"><![CDATA[--!strict
@@ -29488,7 +29726,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">Regung</string>
             <string name="Source"><![CDATA[--!strict
@@ -30640,7 +30878,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Seiten</string>
             <string name="Source"><![CDATA[--!strict
@@ -31265,7 +31503,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Sieger</string>
             <string name="Source"><![CDATA[--!strict
@@ -31752,7 +31990,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">SkinLeben</string>
             <string name="Source"><![CDATA[--!strict
@@ -31981,7 +32219,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Text</string>
             <string name="Source"><![CDATA[--!strict
@@ -32069,7 +32307,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">Ton</string>
             <string name="Source"><![CDATA[--!strict
@@ -32202,6 +32440,11 @@ local function gruppe(name: string, laut: number): SoundGroup
 end
 local musikGruppe = gruppe("Musik", 0.5)
 local effektGruppe = gruppe("Effekte", 1)
+-- Alles, was in der Arena selbst klingt (Schüsse, Einschläge, Schritte, die eigene Waffe): Diese Gruppe bekommt den Nachhall der Karte (Klang.luau).
+-- Meldungen und Knöpfe bleiben trocken. Sie hängt in „Effekte“, der Regler im Menü gilt also auch für sie.
+local kampfGruppe = gruppe("Kampf", 1)
+kampfGruppe.Parent = effektGruppe
+T.effekte, T.kampf = effektGruppe, kampfGruppe
 -- Ohne Angabe: nur lesen. Mit Angabe (0 … 1): einstellen.
 function T.musikLaut(v: number?): number
 	if v then musikGruppe.Volume = math.clamp(v, 0, 1) end
@@ -32293,6 +32536,10 @@ local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = 
 local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true }
 -- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
 local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true, patrone = true }
+local IN_DER_ARENA: { [string]: boolean } = {
+	knall = true, zerstoert = true, einschlag = true, rk_einschlag = true, schild = true, laden = true, geladen = true, leer = true, sprung = true, landung = true,
+	schritt = true, rutschen = true, magRein = true, durchladen = true, patrone = true, pumpe = true, zombie_tot = true, zombie_laut = true, vorbei = true,
+}
 local schrittPause = 0
 -- Töne mit Ort (Schüsse und Explosionen der anderen): Jede Stimme hängt an einem eigenen Ankerpunkt in der Welt. Roblox macht den Ton
 -- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
@@ -32316,6 +32563,8 @@ local function tonAnker(): Attachment
 	a.Parent = k
 	return a
 end
+
+T.anker = tonAnker
 
 -- name: aus TOENE, NEU oder ALIAS. tempo wirkt nicht auf eigene Töne des Besitzers (sie haben ihre Tonhöhe schon).
 -- ort: Stelle in der Welt, von der der Ton kommt; weit: so weit ist er zu hören (sonst T.TON_WEIT). Ohne ort klingt er überall gleich (eigene Töne).
@@ -32392,7 +32641,7 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 		if k then k:Destroy() end
 		k = (s :: Sound):Clone()
 		k.Name = name
-		k.SoundGroup = effektGruppe
+		k.SoundGroup = if ort or schuss or IN_DER_ARENA[name] then kampfGruppe else effektGruppe
 		if ort then
 			k.RollOffMode = Enum.RollOffMode.Linear -- gleichmäßig leiser bis zur Hörweite, wie bisher von Hand gerechnet
 			k.RollOffMinDistance = 6
@@ -32540,10 +32789,19 @@ end
 type Laeufer = { figur: Model, wurzel: BasePart, hum: Humanoid, zombie: boolean, ort: Vector3, weg: number, laut: number }
 local laeufer: { [Model]: Laeufer } = {}
 local suchAb, taktAb, letzterTakt = 0, 0, 0
+-- Auf Blech klingt derselbe Tritt heller, auf Schnee, Sand und Gras dumpfer und leiser: { Tonhöhe, Lautstärke }
+local WEICH, BLECH, HOLZ = { 0.76, 0.75 }, { 1.2, 1.05 }, { 0.9, 1.1 }
+T.BODEN = {
+	[Enum.Material.Snow] = WEICH, [Enum.Material.Sand] = WEICH, [Enum.Material.Grass] = WEICH, [Enum.Material.LeafyGrass] = WEICH, [Enum.Material.Ground] = WEICH,
+	[Enum.Material.Mud] = WEICH, [Enum.Material.Fabric] = WEICH, [Enum.Material.Carpet] = WEICH,
+	[Enum.Material.Metal] = BLECH, [Enum.Material.DiamondPlate] = BLECH, [Enum.Material.CorrodedMetal] = BLECH, [Enum.Material.Foil] = BLECH,
+	[Enum.Material.Wood] = HOLZ, [Enum.Material.WoodPlanks] = HOLZ,
+} :: { [Enum.Material]: { number } }
+local boden = { 1, 1 } -- worauf der Spieler gerade steht; die anderen laufen fast immer auf demselben Boden
 local SCHRITT = 5.6 -- Studs je Schritt: 3 je Sekunde beim Gehen, 4 im Sprint
 local function eigenerSchritt(tempo: number)
 	if os.clock() < schrittPause then return end
-	T.ton("schritt", 0.94 + math.random() * 0.12, 0.12 * (if tempo < 11 then 0.4 else 1)) -- geduckt schleicht man
+	T.ton("schritt", boden[1] * (0.94 + math.random() * 0.12), 0.12 * boden[2] * (if tempo < 11 then 0.4 else 1)) -- geduckt schleicht man
 end
 -- Mit der Waffe in der Hand gibt sie den Takt vor (Haltung.luau): Der Schritt klingt genau dann, wenn sie im Bild absinkt.
 -- Solange zählt dieses Modul die eigenen Schritte nicht selbst.
@@ -32593,6 +32851,7 @@ local function schritte()
 		if not eigen and (p - ohr).Magnitude > T.SCHRITT_WEIT then continue end
 		local flach = Vector3.new(d.X, 0, d.Z).Magnitude
 		local tempo = flach / dt
+		if eigen and f.hum.FloorMaterial ~= Enum.Material.Air then boden = T.BODEN[f.hum.FloorMaterial] or { 1, 1 } end
 		local amBoden = if eigen then f.hum.FloorMaterial ~= Enum.Material.Air else math.abs(d.Y) / dt < 8
 		-- flach > 8: versetzt (Neustart), kein Schritt
 		if tempo > 3 and flach < 8 and amBoden and f.hum.Health > 0 then
@@ -32602,8 +32861,8 @@ local function schritte()
 				if eigen then
 					if jetzt >= taktBis then eigenerSchritt(tempo) end
 				else
-					local hoehe = (if f.zombie then 0.75 else 1) * (0.94 + math.random() * 0.12)
-					T.ton("schritt", hoehe, 0.4 * (if tempo < 11 then 0.4 else 1), p - Vector3.new(0, 2, 0), T.SCHRITT_WEIT)
+					local hoehe = boden[1] * (if f.zombie then 0.75 else 1) * (0.94 + math.random() * 0.12)
+					T.ton("schritt", hoehe, 0.4 * boden[2] * (if tempo < 11 then 0.4 else 1), p - Vector3.new(0, 2, 0), T.SCHRITT_WEIT)
 				end
 			end
 		end
@@ -32678,7 +32937,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -33425,7 +33684,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Werk</string>
             <string name="Source"><![CDATA[--!strict
@@ -33634,7 +33893,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Zielbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -33870,7 +34129,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Zuschauen</string>
             <string name="Source"><![CDATA[--!strict

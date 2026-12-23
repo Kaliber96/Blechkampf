@@ -128,6 +128,11 @@ local function gruppe(name: string, laut: number): SoundGroup
 end
 local musikGruppe = gruppe("Musik", 0.5)
 local effektGruppe = gruppe("Effekte", 1)
+-- Alles, was in der Arena selbst klingt (Schüsse, Einschläge, Schritte, die eigene Waffe): Diese Gruppe bekommt den Nachhall der Karte (Klang.luau).
+-- Meldungen und Knöpfe bleiben trocken. Sie hängt in „Effekte“, der Regler im Menü gilt also auch für sie.
+local kampfGruppe = gruppe("Kampf", 1)
+kampfGruppe.Parent = effektGruppe
+T.effekte, T.kampf = effektGruppe, kampfGruppe
 -- Ohne Angabe: nur lesen. Mit Angabe (0 … 1): einstellen.
 function T.musikLaut(v: number?): number
 	if v then musikGruppe.Volume = math.clamp(v, 0, 1) end
@@ -219,6 +224,10 @@ local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = 
 local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true }
 -- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
 local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true, patrone = true }
+local IN_DER_ARENA: { [string]: boolean } = {
+	knall = true, zerstoert = true, einschlag = true, rk_einschlag = true, schild = true, laden = true, geladen = true, leer = true, sprung = true, landung = true,
+	schritt = true, rutschen = true, magRein = true, durchladen = true, patrone = true, pumpe = true, zombie_tot = true, zombie_laut = true, vorbei = true,
+}
 local schrittPause = 0
 -- Töne mit Ort (Schüsse und Explosionen der anderen): Jede Stimme hängt an einem eigenen Ankerpunkt in der Welt. Roblox macht den Ton
 -- dann von selbst leiser, je weiter er weg ist, und legt ihn auf das richtige Ohr – man hört, woher geschossen wird.
@@ -242,6 +251,8 @@ local function tonAnker(): Attachment
 	a.Parent = k
 	return a
 end
+
+T.anker = tonAnker
 
 -- name: aus TOENE, NEU oder ALIAS. tempo wirkt nicht auf eigene Töne des Besitzers (sie haben ihre Tonhöhe schon).
 -- ort: Stelle in der Welt, von der der Ton kommt; weit: so weit ist er zu hören (sonst T.TON_WEIT). Ohne ort klingt er überall gleich (eigene Töne).
@@ -318,7 +329,7 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 		if k then k:Destroy() end
 		k = (s :: Sound):Clone()
 		k.Name = name
-		k.SoundGroup = effektGruppe
+		k.SoundGroup = if ort or schuss or IN_DER_ARENA[name] then kampfGruppe else effektGruppe
 		if ort then
 			k.RollOffMode = Enum.RollOffMode.Linear -- gleichmäßig leiser bis zur Hörweite, wie bisher von Hand gerechnet
 			k.RollOffMinDistance = 6
@@ -466,10 +477,19 @@ end
 type Laeufer = { figur: Model, wurzel: BasePart, hum: Humanoid, zombie: boolean, ort: Vector3, weg: number, laut: number }
 local laeufer: { [Model]: Laeufer } = {}
 local suchAb, taktAb, letzterTakt = 0, 0, 0
+-- Auf Blech klingt derselbe Tritt heller, auf Schnee, Sand und Gras dumpfer und leiser: { Tonhöhe, Lautstärke }
+local WEICH, BLECH, HOLZ = { 0.76, 0.75 }, { 1.2, 1.05 }, { 0.9, 1.1 }
+T.BODEN = {
+	[Enum.Material.Snow] = WEICH, [Enum.Material.Sand] = WEICH, [Enum.Material.Grass] = WEICH, [Enum.Material.LeafyGrass] = WEICH, [Enum.Material.Ground] = WEICH,
+	[Enum.Material.Mud] = WEICH, [Enum.Material.Fabric] = WEICH, [Enum.Material.Carpet] = WEICH,
+	[Enum.Material.Metal] = BLECH, [Enum.Material.DiamondPlate] = BLECH, [Enum.Material.CorrodedMetal] = BLECH, [Enum.Material.Foil] = BLECH,
+	[Enum.Material.Wood] = HOLZ, [Enum.Material.WoodPlanks] = HOLZ,
+} :: { [Enum.Material]: { number } }
+local boden = { 1, 1 } -- worauf der Spieler gerade steht; die anderen laufen fast immer auf demselben Boden
 local SCHRITT = 5.6 -- Studs je Schritt: 3 je Sekunde beim Gehen, 4 im Sprint
 local function eigenerSchritt(tempo: number)
 	if os.clock() < schrittPause then return end
-	T.ton("schritt", 0.94 + math.random() * 0.12, 0.12 * (if tempo < 11 then 0.4 else 1)) -- geduckt schleicht man
+	T.ton("schritt", boden[1] * (0.94 + math.random() * 0.12), 0.12 * boden[2] * (if tempo < 11 then 0.4 else 1)) -- geduckt schleicht man
 end
 -- Mit der Waffe in der Hand gibt sie den Takt vor (Haltung.luau): Der Schritt klingt genau dann, wenn sie im Bild absinkt.
 -- Solange zählt dieses Modul die eigenen Schritte nicht selbst.
@@ -519,6 +539,7 @@ local function schritte()
 		if not eigen and (p - ohr).Magnitude > T.SCHRITT_WEIT then continue end
 		local flach = Vector3.new(d.X, 0, d.Z).Magnitude
 		local tempo = flach / dt
+		if eigen and f.hum.FloorMaterial ~= Enum.Material.Air then boden = T.BODEN[f.hum.FloorMaterial] or { 1, 1 } end
 		local amBoden = if eigen then f.hum.FloorMaterial ~= Enum.Material.Air else math.abs(d.Y) / dt < 8
 		-- flach > 8: versetzt (Neustart), kein Schritt
 		if tempo > 3 and flach < 8 and amBoden and f.hum.Health > 0 then
@@ -528,8 +549,8 @@ local function schritte()
 				if eigen then
 					if jetzt >= taktBis then eigenerSchritt(tempo) end
 				else
-					local hoehe = (if f.zombie then 0.75 else 1) * (0.94 + math.random() * 0.12)
-					T.ton("schritt", hoehe, 0.4 * (if tempo < 11 then 0.4 else 1), p - Vector3.new(0, 2, 0), T.SCHRITT_WEIT)
+					local hoehe = boden[1] * (if f.zombie then 0.75 else 1) * (0.94 + math.random() * 0.12)
+					T.ton("schritt", hoehe, 0.4 * boden[2] * (if tempo < 11 then 0.4 else 1), p - Vector3.new(0, 2, 0), T.SCHRITT_WEIT)
 				end
 			end
 		end

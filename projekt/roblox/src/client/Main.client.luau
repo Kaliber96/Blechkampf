@@ -16,6 +16,7 @@ local Zielbild = require(script.Parent.Zielbild)
 local Leistung = require(script.Parent.Leistung)
 local Einstieg = require(script.Parent.Einstieg)
 local Ton = require(script.Parent.Ton)
+local Klang = require(script.Parent.Klang)
 local Hud = require(script.Parent.Hud)
 local Ansage = require(script.Parent.Ansage)
 local Regung = require(script.Parent.Regung)
@@ -82,6 +83,7 @@ Leistung.start()
 Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft() end
 Einstieg.start(Gui)
 Ton.start()
+Klang.start() -- Nachhall je Karte, Publikum, Herzschlag
 Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
 Leben.start() -- Zuschauer, Fahnen, Vögel
@@ -160,6 +162,7 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	Gui.standNeu(s)
 	Ansage.stand(vor, s)
 	Leben.tafelNeu(s)
+	Klang.stand(vor, s)
 	if type(s) == "table" and s.phase == "ende" and vor and vor.phase == "spiel" then Leben.jubel(8, 1.2) end
 	if not spieler:GetAttribute("Bereit") then spieler:SetAttribute("Bereit", true) end -- das Ladebild (src/first) darf gehen
 end)
@@ -233,6 +236,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
 		if e.kopf and not e.zombie and type(e.taeter) == "string" then Leben.tafelMeldung(e.taeter .. "\n" .. Sprache.t("KOPFSCHUSS!"), 2.5) end
+		if not ichTaeter then Klang.abschuss(false) end
 		Gui.abschuss(e, if ichOpfer and not e.zombie then -1 elseif ichTaeter then 1 else 0)
 		if ichOpfer and not e.zombie then Ansage.gestorben() elseif ichTaeter and not e.zombie then Ansage.abschuss() end
 		if ichOpfer and not e.zombie then
@@ -256,6 +260,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			local ausserBlitz = not e.zombie and e.modus ~= "bz"
 			local beendet = ausserBlitz and (tonumber(e.ende) or 0) >= 3
 			local meilenstein = ausserBlitz and (serie == 3 or serie == 5 or serie == 8 or serie == 12)
+			Klang.abschuss(true, e.kopf == true or rache or beendet or meilenstein)
 			if not e.zombie then Waffe.ton("abschuss", if rache then 1.25 elseif beendet or meilenstein then 1.12 else 1, 0.5) end
 			if e.modus == "bz" and e.kopfgeld then
 				Gui.banner("KOPFGELD +2")

@@ -139,6 +139,15 @@ function Hud.bauen(hud: Frame)
 	uhr = schrift(kapsel, "Uhr", 21, WEISS, MITTE, { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 	unten = schrift(band, "Unten", 13, GELB, MITTE, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, 16), TextStrokeTransparency = 0.4 })
 	passend(unten, 13, 9)
+	-- Dunkler Grund hinter der Zeile, genau so breit wie der Text: Sonst liest man sie vor Schildern und hellem Himmel nicht
+	local grund = rahmen(band, "UntenGrund", BG, 0.4, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(0, 20), ZIndex = unten.ZIndex - 1, Visible = false })
+	rund(grund, 6)
+	local function breite()
+		local b = unten.TextBounds.X / math.max(0.1, unten.AbsoluteSize.Y / 16) -- Bildpunkte zurück in Maße dieser Anzeige (sie wird je Bildschirm vergrößert)
+		grund.Visible = unten.Text ~= "" and b > 0
+		grund.Size = UDim2.fromOffset(b + 18, 20)
+	end
+	pcall(function() unten:GetPropertyChangedSignal("TextBounds"):Connect(breite) end)
 	for i = 1, 2 do
 		local links = i == 1
 		local f = rahmen(band, if links then "Links" else "Rechts", BG, 0.3, { AnchorPoint = Vector2.new(if links then 0 else 1, 0), Position = UDim2.fromScale(if links then 0 else 1, 0), ClipsDescendants = true })
