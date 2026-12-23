@@ -34,7 +34,7 @@ sh.Parent = RS
 for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "WaffenBau", "Lack", "SkinBild", "HutBau", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Natur", "Horizont", "Weltding", "Kulisse", "Detail", "Halle", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
+for _, n in { "Natur", "Horizont", "Weltding", "Kulisse", "Fassade", "Detail", "Halle", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
 for _, n in { "Text", "Leistung", "Leben", "Ton", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss", "Fernleben", "Sieger" } do modul("client/" .. n, cl) end

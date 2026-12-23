@@ -3,11 +3,13 @@
 --   1. Dinge am Fuß der Wände (Reifen, Krüge, Kristalle …)       2. Leinen über den Köpfen (Kabel, Wimpel, Lampions, Ranken …)
 --   3. Aufbauten auf hohen Dächern (Lüfter, Tanks, Schalen …)
 --   4. Das Stadion: Tribünen voller Zuschauer-Roboter hinter der Mauer, zwei große Anzeigetafeln mit dem Spielstand, Masten in den Ecken
+--   (dazwischen: Fassaden auf den großen Wänden, siehe Fassade.luau)
 --   5. Fliegendes (Vögel, Drohnen, Fledermäuse)
 -- Alles ist Zierde: Nichts stößt an, keine Kugel und kein Bot bemerkt es. Am Boden ragt nichts weiter als 1,4 Studs aus der Wand,
 -- frei über dem Spielfeld hängt nichts tiefer als 8 Studs. Was sich bewegt (Attribut „Leben“), bewegt nur der eigene Rechner (client/Leben.luau).
 -- Gleiche Karte = gleiche Details (der Zufall kommt aus Ku.zufallFuer).
 local Ho = require(script.Parent.Horizont)
+local FA = require(script.Parent.Fassade)
 
 local DT = {}
 
@@ -23,7 +25,7 @@ DT.UNTEN = 8 -- tiefste Stelle von allem, was frei über dem Feld hängt
 DT.MAUER = 14.8 -- Oberkante der Mauerkrone (Karten.luau)
 
 DT.merken = nil :: { BasePart }? -- nur für die Prüfung: alle Teile der zuletzt gebauten Karte
-DT.stand = { fuss = 0, leinen = 0, dach = 0, fans = 0, flieger = 0 }
+DT.stand = { fuss = 0, leinen = 0, dach = 0, fans = 0, flieger = 0, waende = 0, fassaden = 0 }
 
 local ziel: Instance = nil :: any
 local akzent = WEISS
@@ -108,7 +110,7 @@ local STEIN, STEIN2 = c(168, 166, 156), c(120, 118, 112)
 local CYAN, PINK, GELB, GLUT = c(80, 220, 255), c(255, 70, 230), c(255, 206, 84), c(255, 110, 34)
 local ROT, BLAU = c(214, 64, 52), c(58, 116, 206)
 local BUNT = { c(222, 72, 60), c(56, 132, 216), c(246, 188, 58), c(74, 172, 96), c(236, 236, 230), c(176, 92, 208) }
-local KRISTALL = { c(176, 104, 255), c(70, 236, 255), c(255, 110, 210) }
+local KRISTALL = { c(116, 46, 214), c(20, 150, 178), c(196, 40, 140) } -- kräftig und dunkel: Hellere Farben brennen als Leuchtstoff weiß aus
 
 -- ---------------------------------------------------------------------------------------------------------
 -- 1. Dinge am Wandfuß. b: am Boden an der Wand, +Z zeigt ins Feld. Höchstens DT.TIEFE tief und 3,4 breit.
@@ -829,7 +831,7 @@ DT.MAX_FELD = 420 -- Raketenfeld
 function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Color3, z: Zufall, team: { Color3 })
 	bunt = 0 -- gleiche Karte = gleiche Fahnen
 	ziel, akzent, dampfZahl = deko, akz, 0
-	local stand = { fuss = 0, leinen = 0, dach = 0, fans = 0, flieger = 0 }
+	local stand = { fuss = 0, leinen = 0, dach = 0, fans = 0, flieger = 0, waende = 0, fassaden = 0 }
 	DT.stand = stand
 	local W, H = m.w :: number, m.h :: number
 	local parts: { { any } } = m.parts
@@ -970,6 +972,9 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 			end
 		end
 	end
+
+	-- 1b. Fassaden: Fenster, Tore, Masken, Schilder auf den großen Wandflächen (Fassade.luau)
+	stand.waende, stand.fassaden = FA.bauen(neu, m, welt, akz, z, hoehe, plaetze)
 
 	-- 4. Das Stadion: an jeder langen Mauer eine Tafel (neben der Mitte: dort stehen die Wahrzeichen) und Tribünen (links Rot, rechts Blau), kleine Gruppen auf den kurzen Mauern
 	local orte, lang = Ho.tribuenen(W, m.rk)

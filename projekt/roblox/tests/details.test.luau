@@ -33,6 +33,7 @@ local function melde(s: string) if #fehler < 12 then table.insert(fehler, s) end
 local summe, vorherSumme = 0, 0
 local zahlen: { string } = {}
 local wenig: { string } = {}
+local waende: { string }, kahl: { string } = {}, {}
 local gleich = true
 for nr = 1, #D.KARTEN do
 	DT.merken = {}
@@ -47,6 +48,8 @@ for nr = 1, #D.KARTEN do
 	vorherSumme += alle
 	local s = DT.stand
 	table.insert(zahlen, string.format("%s %d/%d (%d Fuß, %d Leinen, %d Dach, %d Fans, %d Flieger)", m.n, #neu, alle, s.fuss, s.leinen, s.dach, s.fans, s.flieger))
+	table.insert(waende, string.format("%s %d/%d", m.n, s.fassaden or 0, s.waende or 0))
+	if (s.fassaden or 0) < math.max(1, s.waende or 1) * 0.6 then table.insert(kahl, m.n .. " " .. (s.fassaden or 0) .. "/" .. (s.waende or 0)) end
 	if s.fuss < 8 or s.leinen < 3 or s.fans < 16 or s.flieger < 4 then table.insert(wenig, m.n .. " " .. s.fuss .. "/" .. s.leinen .. "/" .. s.dach .. "/" .. s.fans) end
 	for _, t in neu do
 		if t.CanCollide or t.CanQuery or t.CanTouch or t.CastShadow or not t.Anchored then melde("stört auf " .. m.n) end
@@ -81,6 +84,7 @@ DT.merken = nil
 for _, zeile in zahlen do print("      " .. zeile) end
 pruefe("Details: nichts stößt an, nichts ragt weiter als erlaubt ins Feld, frei hängt nichts unter 8 Studs", #fehler == 0, if #fehler == 0 then summe .. " Teile auf 20 Karten, zusammen " .. vorherSumme else table.concat(fehler, "\n        "))
 pruefe("Details: jede Karte hat Dinge am Wandfuß, Leinen, Zuschauer und Fliegendes", #wenig == 0, table.concat(wenig, ", "))
+pruefe("Fassaden: Auf jeder Karte trägt mindestens 60 % der großen Wandflächen ein Bild (Fenster, Tor, Maske, Schild …)", #kahl == 0, if #kahl == 0 then table.concat(waende, ", ") else "zu kahl: " .. table.concat(kahl, ", "))
 pruefe("Details: dieselbe Karte sieht beim nächsten Mal gleich aus", gleich)
 
 -- Leben beim Spieler

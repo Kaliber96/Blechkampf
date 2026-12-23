@@ -74,12 +74,13 @@ end
 
 -- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
 -- und was durch die Luft treibt (Farbe, Menge je Sekunde, Fallgeschwindigkeit, Größe). wolken = { wie viel Himmel sie bedecken, wie dicht }, dunst = Schleier in der Ferne.
+-- hell, umgebung (nur Nachtwelten): Belichtung und Grundlicht, wo die üblichen Werte überstrahlen (weiße Wände der Mondbasis).
 -- glut (nur Nachtwelten) = Lichtschein am Horizont { unten, oben, Stärke }: davor stehen Berge und Stadt als Umriss.
 local STIMMUNG: { [string]: any } = {
 	hall = { glut = { "#d07a34", "#3a4a9a", 0.7 }, zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 0.71, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
 	neon = { glut = { "#d23cc8", "#3c28be", 0.8 }, zeit = 0, ton = "#e6d8ff", satt = 0.25, kontrast = 0.15, bloom = 1.02, strahlen = 0, luft = { "#ff5cf0", 8, -0.8, 0.14 } },
 	temple = { zeit = 16.2, wolken = { 0.55, 0.6 }, dunst = 1.3, ton = "#ffe9c4", satt = 0.08, kontrast = 0.1, bloom = 0.71, strahlen = 0.12, luft = { "#ffe2a0", 12, 0.5, 0.12 } },
-	moon = { glut = { "#4a78d8", "#3a2a86", 0.55 }, zeit = 0, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 0.76, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
+	moon = { glut = { "#4a78d8", "#3a2a86", 0.55 }, zeit = 0, hell = 0.2, umgebung = 0.6, ton = "#d6e2ff", satt = -0.2, kontrast = 0.18, bloom = 0.76, strahlen = 0, luft = { "#e8eeff", 5, 0.2, 0.1 } },
 	ice = { zeit = 10.5, wolken = { 0.62, 0.7 }, dunst = 1.6, ton = "#dff2ff", satt = -0.1, kontrast = 0.05, bloom = 0.80, strahlen = 0.05, luft = { "#ffffff", 70, 6, 0.22 } },
 	desert = { zeit = 14.6, wolken = { 0.4, 0.3 }, dunst = 2, ton = "#ffe6b8", satt = 0.1, kontrast = 0.1, bloom = 0.71, strahlen = 0.16, luft = { "#e8c98a", 22, 1.2, 0.16 } },
 	lava = { glut = { "#ff5a1e", "#7a1410", 0.8 }, zeit = 19.2, ton = "#ffc9a8", satt = 0.2, kontrast = 0.2, bloom = 0.94, strahlen = 0.04, luft = { "#ff7a2a", 30, -3, 0.18 } },
@@ -115,7 +116,7 @@ local function licht(th: any, welt: string?)
 	Lighting.GeographicLatitude = 35
 	Lighting.Brightness = if th.night then 2.6 else 3
 	Lighting.ShadowSoftness = if th.night then 0.3 else 0.18
-	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, 0.8) else matt(hemi, 0.6, 0.34)
+	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, sm.umgebung or 0.8) else matt(hemi, 0.6, 0.34)
 	-- Nacht 0,8: Mit der Lichtart „Realistic“ (default.project.json) wären große Karten mit wenigen Lampen sonst zu dunkel zum Spielen (Großstadt, Vulkankrater)
 	Lighting.OutdoorAmbient = if th.night then Lighting.Ambient else matt(hemi, 0.6, 0.56)
 	Lighting.EnvironmentDiffuseScale = if th.night then 0.2 else 1 -- nachts ist der Himmel schwarz und nähme nur Licht weg
@@ -124,7 +125,7 @@ local function licht(th: any, welt: string?)
 	Lighting.FogColor = Bau.farbe(th.fog)
 	Lighting.FogStart = th.fn[1] * 8
 	Lighting.FogEnd = th.fn[2] * 10
-	Lighting.ExposureCompensation = if th.night then 0.7 else 0.1
+	Lighting.ExposureCompensation = if th.night then sm.hell or 0.7 else 0.1
 	local at: Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	at.Parent = Lighting
 	at.Density = if th.night then 0.2 else 0.28 -- nachts dünner, sonst verschluckt die Luft den Schein am Horizont

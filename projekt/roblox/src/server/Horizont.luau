@@ -607,7 +607,7 @@ WELT.cave = { dunst = c(52, 36, 86), bau = function()
 	local fels: Fels = { f = { c(92, 74, 118), c(114, 92, 140) }, m = M.Rock }
 	kette(15, 230, 60, 90, 140, { f = { c(78, 60, 106), c(94, 76, 124) }, m = M.Rock }, 0)
 	kette(13, 88, 40, 40, 70, fels, 1)
-	local KRISTALL = { c(176, 104, 255), c(70, 236, 255), c(255, 110, 210) }
+	local KRISTALL = { c(116, 46, 214), c(20, 150, 178), c(196, 40, 140) } -- kräftig und dunkel: Hellere Farben brennen als Leuchtstoff weiß aus
 	-- Tropfsteine: nach oben immer dünner
 	kranz(12, 24, 40, 0.3, function(x, zz, _a, _b, d)
 		local h = 28 + z() * 26

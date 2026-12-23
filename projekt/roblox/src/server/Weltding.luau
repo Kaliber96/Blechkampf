@@ -134,7 +134,7 @@ local EFEU: { [string]: { Color3 } } = { temple = { c(58, 98, 44), c(124, 158, 7
 local STEIN_T, PUTZ_S, HOLZ_S = c(196, 178, 134), c(240, 232, 216), c(92, 58, 44)
 local ROT_S, ZIEGEL_S = c(196, 52, 44), c(72, 78, 92)
 local BUNT = { c(196, 62, 48), c(44, 120, 140), c(214, 156, 46), c(66, 98, 168), c(92, 136, 78), c(208, 206, 196) }
-local KRISTALL = { c(176, 104, 255), c(70, 236, 255), c(255, 110, 210) }
+local KRISTALL = { c(116, 46, 214), c(20, 150, 178), c(196, 40, 140) } -- kräftig und dunkel: Hellere Farben brennen als Leuchtstoff weiß aus
 
 local function wahl(liste: { any }, z: Zufall): any
 	return liste[math.min(#liste, 1 + math.floor(z() * #liste))]

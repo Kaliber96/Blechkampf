@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.5)
+# Blechduell für Roblox (Fassung R-2.6)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -67,6 +67,12 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.6 (23.12.)
+
+- **Fassaden:** Große Wände sind nicht mehr kahl. Jede Welt hat eigenen Schmuck, zusammen 47 Arten: Fabrikfenster, Rolltore und Leitern in der Werkhalle, Leuchtschilder und Neonbilder in der Neonstadt, Steinmasken und Nischen im Tempel, Bullaugen und Luftschleusen auf dem Mond, Eisblöcke und Hüttenfenster im Eis, Erker und bunte Kacheln in der Wüste, Fratzen und Ofentore in der Lava, Rollbilder und Fächer im Kirschgarten, Stollen und Erzadern in der Höhle, Wandbilder und Feuertreppen auf dem Dach, Rettungsringe und Containertüren im Hafen. Reine Zierde: Nichts davon hält Spieler oder Kugeln auf.
+- **Mondbasis** überstrahlt nicht mehr: Man sieht Fenster, Leuchtstreifen und Schatten statt nur Weiß.
+- **Kristallhöhle:** Die Kristalle leuchten lila, türkis und pink statt weiß.
 
 ## Neu in R-2.5 (23.12.)
 
