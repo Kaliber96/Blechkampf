@@ -67,15 +67,13 @@ function K.tribuene(ohr: Vector3): (Vector3?, number)
 end
 
 -- Ein Jubel von der nächsten Tribüne. ab: so weit springt die Aufnahme vor (sie schwellen erst nach einer halben Sekunde an).
-local function rufen(ids: { number }, laut: number, ab: number): boolean
+-- ueberall: ohne Ort – am Matchende springt die Kamera zur Siegerehrung, 4000 Studs weg von jeder Tribüne. Verklingt nach 8 s, vor der Lobby.
+local function rufen(ids: { number }, laut: number, ab: number, ueberall: boolean?): boolean
 	local cam = workspace.CurrentCamera
 	if not cam then return false end
 	local ort = K.tribuene(cam.CFrame.Position)
 	if not ort then return false end
 	nr += 1
-	local anker = Ton.anker()
-	anker.Name = "Jubel"
-	anker.Position = ort
 	local s = Instance.new("Sound")
 	s.Name = "Jubel"
 	s.SoundId = "rbxassetid://" .. ids[(nr - 1) % #ids + 1]
@@ -86,10 +84,19 @@ local function rufen(ids: { number }, laut: number, ab: number): boolean
 	s.PlaybackSpeed = 0.96 + math.random() * 0.08
 	s.Volume = 0
 	s.TimePosition = ab
-	s.Parent = anker
+	if ueberall then
+		s.Parent = SoundService
+		task.delay(8, function() TweenService:Create(s, TweenInfo.new(1), { Volume = 0 }):Play() end)
+		task.delay(9.2, function() s:Destroy() end)
+	else
+		local anker = Ton.anker()
+		anker.Name = "Jubel"
+		anker.Position = ort
+		s.Parent = anker
+		task.delay(13, function() anker:Destroy() end) -- der Ton hängt daran und geht mit
+	end
 	s:Play()
 	TweenService:Create(s, TweenInfo.new(0.15), { Volume = laut }):Play()
-	task.delay(13, function() anker:Destroy() end) -- der Ton hängt daran und geht mit
 	return true
 end
 
@@ -115,7 +122,7 @@ function K.stand(vor: any, s: any)
 	if s.phase == "ende" and vor and vor.phase == "spiel" and K.menge then
 		K.erregung = 1
 		zuletzt = os.clock() + 6
-		if s.ergebnis and s.ergebnis.sieg then rufen(K.GROSS, 0.6, 0) else rufen(K.JUBEL, 0.3, 0.3) end
+		if s.ergebnis and s.ergebnis.sieg then rufen(K.GROSS, 0.5, 0, true) else rufen(K.JUBEL, 0.25, 0.3, true) end
 	end
 end
 

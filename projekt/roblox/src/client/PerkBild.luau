@@ -562,6 +562,88 @@ local function schiene(t: Bau, y: number, zahn: number)
 end
 local T: { [number]: (Bau) -> () } = {}
 PB.TEILE = T
+-- Gesten (81 bis 88, Reihenfolge wie shared/Gesten.luau): kleiner Roboter von vorn. Winkel in Grad: Arme 0 = hängt, 90 = zur Seite, 180 = hoch;
+-- unterarm = Knick im Ellbogen; bein = Spreizung; kipp = der ganze Kerl gedreht; r = Größe
+local function kerl(t: Bau, o: any)
+	local r = o.r or 1
+	local ganz = CFrame.new(o.x or 0, o.y or 0, 0) * grad(0, 0, o.kipp or 0)
+	local function an(cf: CFrame): (number, number, number, CFrame)
+		local w = ganz * cf
+		return w.X, w.Y, w.Z, w.Rotation
+	end
+	local function quader(a: number, b: number, c: number, cf: CFrame, farbe: Color3, mat: Enum.Material?)
+		local x, y, z, d = an(cf)
+		t.q(a * r, b * r, c * r, x, y, z, farbe, mat, d)
+	end
+	local function kugel(d: number, cf: CFrame, farbe: Color3, mat: Enum.Material?)
+		local x, y, z = an(cf)
+		t.k(d * r, x, y, z, farbe, mat)
+	end
+	local function ort(x: number, y: number, z: number): CFrame return CFrame.new(x * r, y * r, z * r) end
+	local neig = grad(0, 0, o.neig or 0) -- Oberkörper kippt zur Seite
+	local rumpf = ort(0, -0.25, 0) * neig
+	quader(1, 1.05, 0.7, rumpf * ort(0, 0.35, 0), o.farbe or CYAN)
+	kugel(0.3, rumpf * ort(0, 0.42, 0.36), GELB, NEON)
+	local kopf = rumpf * ort(0, 1.3, 0) * grad(0, 0, o.kopf or 0)
+	quader(0.95, 0.72, 0.75, kopf, WEISS)
+	quader(0.76, 0.34, 0.1, kopf * ort(0, 0, 0.38), DUNKEL)
+	for _, s in { -1, 1 } do kugel(0.2, kopf * ort(0.19 * s, 0, 0.44), CYAN, NEON) end
+	quader(0.07, 0.36, 0.07, kopf * ort(0.26, 0.5, 0), STAHL)
+	kugel(0.2, kopf * ort(0.26, 0.72, 0), ORANGE, NEON)
+	for i, s in { -1, 1 } do
+		local arm = (o.arm or { 20, 20 })[i]
+		local knick = (o.unterarm or { 0, 0 })[i]
+		local schulter = rumpf * ort(0.62 * s, 0.72, 0) * grad(0, 0, arm * s)
+		quader(0.26, 0.7, 0.26, schulter * ort(0, -0.35, 0), STAHL, METALL)
+		local ell = schulter * ort(0, -0.68, 0) * grad(0, 0, knick * s)
+		quader(0.3, 0.6, 0.3, ell * ort(0, -0.28, 0.02), o.farbe or CYAN)
+		kugel(0.36, ell * ort(0, -0.62, 0.02), WEISS)
+		local huefte = ort(0.28 * s, -0.42, 0) * grad(0, 0, (o.bein or { 6, 6 })[i] * s)
+		quader(0.3, 0.72, 0.3, huefte * ort(0, -0.36, 0), STAHL, METALL)
+		local knie = huefte * ort(0, -0.72, 0) * grad(0, 0, -(o.knie or { 6, 6 })[i] * s)
+		quader(0.36, 0.62, 0.36, knie * ort(0, -0.26, 0), o.farbe or CYAN)
+		quader(0.42, 0.2, 0.6, knie * ort(0, -0.62, 0.1), DUNKEL)
+	end
+end
+T[81] = function(t: Bau) -- Winken
+	kerl(t, { arm = { 15, 150 }, unterarm = { 0, 25 }, neig = 4, kopf = 8, y = 0.05 })
+	for i = 0, 1 do t.q(0.12, 0.55, 0.12, 1.95 + 0.3 * i, 1.55 - 0.1 * i, 0, GELB, NEON, grad(0, 0, -24)) end
+end
+T[82] = function(t: Bau) -- Tanzen
+	kerl(t, { arm = { 125, 60 }, unterarm = { 40, -70 }, neig = -12, kopf = 14, bein = { 24, 4 }, knie = { 30, 4 }, farbe = LILA })
+	for _, n: any in { { -1.9, -0.4, GELB }, { 1.85, 1.2, CYAN } } do
+		t.k(0.34, n[1], n[2], 0, n[3], NEON)
+		t.q(0.1, 0.8, 0.1, n[1] + 0.14, n[2] + 0.4, 0, n[3], NEON)
+	end
+end
+T[83] = function(t: Bau) -- Jubeln
+	kerl(t, { arm = { 155, 155 }, bein = { 20, 20 }, knie = { 10, 10 }, farbe = GRUEN, y = 0.1 })
+	for i, p: any in { { -1.7, 1.7 }, { 1.7, 1.75 }, { -1.9, 0.6 }, { 1.95, 0.55 }, { 0, 2.35 } } do t.q(0.22, 0.22, 0.1, p[1], p[2], 0, ({ GELB, ROT, CYAN, ORANGE, LILA })[i], NEON, grad(0, 0, i * 25)) end
+end
+T[84] = function(t: Bau) -- Verbeugen
+	kerl(t, { neig = -52, kopf = -14, arm = { 60, -20 }, unterarm = { 0, -60 }, x = -0.35, y = 0.1, farbe = GOLD })
+end
+T[85] = function(t: Bau) -- Roboter-Tanz: alles im rechten Winkel
+	kerl(t, { arm = { 90, 90 }, unterarm = { 90, -90 }, bein = { 14, 14 }, knie = { 14, 14 }, farbe = STAHL })
+	for _, s in { -1, 1 } do t.q(0.12, 0.7, 0.12, 2.05 * s, 0.35, 0, ORANGE, NEON) end
+end
+T[86] = function(t: Bau) -- Wirbelwind: Arme zur Seite, Ringe ringsum
+	kerl(t, { arm = { 90, 90 }, bein = { 2, 2 }, knie = { 2, 2 }, farbe = CYAN, r = 0.9 })
+	ring(t, 2, 200, 340, 0.16, CYAN, 0.5)
+	ring(t, 1.55, 215, 325, 0.12, WEISS, 0.6)
+	ring(t, 2, 20, 160, 0.16, CYAN, -0.6)
+end
+T[87] = function(t: Bau) -- Luftgitarre
+	kerl(t, { arm = { 78, 28 }, unterarm = { 40, -75 }, neig = 10, kopf = -16, bein = { 22, 16 }, knie = { 14, 6 }, farbe = ROT })
+	t.q(2.5, 0.2, 0.14, -0.55, 0.2, 0.6, GELB, NEON, grad(0, 0, -24), 0.35)
+	t.k(0.95, 0.5, -0.3, 0.55, ORANGE, NEON, 0.45)
+end
+T[88] = function(t: Bau) -- Rückwärts-Salto: kopfüber in der Luft
+	kerl(t, { kipp = 155, arm = { 60, 60 }, unterarm = { 40, 40 }, bein = { 40, 40 }, knie = { 80, 80 }, farbe = ORANGE, r = 0.85, y = 0.5 })
+	ring(t, 2, 250, 420, 0.16, GELB, -0.5)
+	t.pfeil(1.05, 1.75, -0.4, 0.7, GELB)
+	t.q(2.6, 0.12, 0.3, 0, -2.1, 0, STAHL)
+end
 T[10] = function(t: Bau) -- Kimme und Korn
 	schiene(t, -1, -0.26)
 	t.q(0.3, 1.5, 0.3, 1.45, -0.1, 0, STAHL, METALL)

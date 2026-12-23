@@ -16,6 +16,9 @@ local PI = math.pi
 G.BAHNEN = { 17.5, 32.7 }
 G.HOCH = 2.4 -- so hoch steht die Mitte der Figur über dem Boden
 local TEMPO = 7 -- Studs je Sekunde
+-- Was Besucher und die Figuren auf dem Laufsteg vorführen: So sieht man, welche Gesten es noch zu holen gibt
+local KUNST = { "tanz", "tanz", "robo", "gitarre", "wirbel", "salto", "verbeugen" }
+local SCHAU = { "winken", "tanz", "robo", "gitarre", "verbeugen" }
 
 -- nur Skins mit kräftigen Farben: fast weißes Blech überstrahlt im Licht der Halle
 G.SKINS = {} :: { any }
@@ -82,7 +85,7 @@ local function schritt(g: Gast, dt: number)
 			g.bis = t + (if g.tut == "huepft" then 1.8 else 2 + math.random() * 5)
 			g.soll = (if math.random() < 0.5 then -g.w + PI else -g.w) + (math.random() - 0.5) * 0.9
 			g.start = t
-			if zufall > 0.62 then Regung.geste(g.figur, "tanz") -- einer tanzt …
+			if zufall > 0.62 then Regung.geste(g.figur, KUNST[math.random(#KUNST)]) -- einer tanzt oder zeigt, was er kann …
 			elseif zufall > 0.4 then Regung.geste(g.figur, "winken") end -- … oder winkt
 		else
 			g.tut = "geht"
@@ -136,7 +139,7 @@ local function schauBild(dt: number, t: number)
 		if t >= s.bis then
 			s.figur:Destroy()
 			G.schau[i] = schauNeu(s.sockel, s.dreh, 0)
-			Regung.geste(G.schau[i].figur, if math.random() < 0.5 then "winken" else "tanz")
+			Regung.geste(G.schau[i].figur, SCHAU[math.random(#SCHAU)])
 		else
 			s.dreh += dt * 0.55
 			s.wurzel.CFrame = CFrame.new(s.sockel.Position + Vector3.new(0, 0.08 + 2.3 * s.mass, 0)) * CFrame.Angles(0, s.dreh, 0)

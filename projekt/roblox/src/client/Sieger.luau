@@ -16,6 +16,7 @@ local Hud = require(script.Parent.Hud)
 local W = require(script.Parent.Werk)
 local Leistung = require(script.Parent.Leistung)
 local Regung = require(script.Parent.Regung)
+local SkinLeben = require(script.Parent.SkinLeben)
 
 local S = {}
 local PI = math.pi
@@ -37,7 +38,7 @@ local SPRUNG_HOCH, SPRUNG_SEK = 1.7, 0.6
 type Zug = { ab: number, geste: string, sprung: boolean }
 type Held = { figur: Model, wurzel: BasePart, stand: CFrame, licht: SpotLight?, schild: BillboardGui, ab: number, da: boolean, zuege: { Zug }, nr: number, sprungAb: number, hoch: boolean }
 type Strahl = { ende: Attachment, fuss: Vector3, saat: number }
--- podest: aus der Endmeldung { id, farbe, arm, skin, hut, wi }; tafel: Zeilen der Punktetafel; ende: Überschrift; leistung: Punktetext zu einer Zeile
+-- podest: aus der Endmeldung { id, farbe, arm, skin, hut, wi, g (Geste) }; tafel: Zeilen der Punktetafel; ende: Überschrift; leistung: Punktetext zu einer Zeile
 export type Wahl = { podest: { any }, tafel: { any }, uid: number, modus: string, ende: { titel: string, unter: string, farbe: Color3 }, leistung: (any) -> string,
 	zu: (number) -> (), auf: (number, number?) -> (), ton: ((string, number?, number?) -> any)?, danach: () -> () }
 type Lauf = { o: Wahl, seit: number, buehne: Folder?, bild: Frame?, helden: { Held }, strahlen: { Strahl }, regen: { ParticleEmitter }, kanonen: { ParticleEmitter }, kamera: boolean, offenAb: number, halb: number, blick: number, fern: number,
@@ -327,11 +328,16 @@ local TASTEN: { [Enum.KeyCode]: boolean } = { [Enum.KeyCode.Space] = true, [Enum
 local function zug(ab: number, geste: string, sprung: boolean?): Zug
 	return { ab = ab, geste = geste, sprung = sprung == true }
 end
--- Wann tut wer was? Zeiten ab dem eigenen Auftritt. Der Sieger springt zweimal und tanzt, die anderen winken und jubeln dazwischen.
-local function zuege(i: number): { Zug }
-	if i == 1 then return { zug(0, "jubel", true), zug(1.25, "jubel", true), zug(2.5, "tanz"), zug(5.5, "jubel") } end
-	if i % 2 == 0 then return { zug(0, "winken"), zug(2.2, "tanz"), zug(5.2, "winken") } end
-	return { zug(0, "jubel", true), zug(1.3, "winken"), zug(3.5, "jubel", true), zug(4.7, "tanz") }
+-- Wann tut wer was? Zeiten ab dem eigenen Auftritt (den Sieger sieht man danach rund 4 s, die anderen etwas länger). Der Sieger springt vor Freude, dann kommt seine Geste.
+-- g: die zuletzt in der Lobby benutzte Geste (shared/Gesten.luau); kurze macht der Sieger zweimal.
+local function zuege(i: number, g: any): { Zug }
+	local eigen = if type(g) == "string" and Regung.GESTEN[g] then g else "tanz"
+	local dauer = Regung.GESTEN[eigen]
+	if i == 1 then
+		return { zug(0, "jubel", true), zug(1.25, eigen), zug(1.35 + dauer, if dauer < 1.7 then eigen else "jubel") }
+	end
+	if i % 2 == 0 then return { zug(0, "winken"), zug(1.9, eigen), zug(2.1 + dauer, "winken") } end
+	return { zug(0, "jubel", true), zug(1.4, eigen), zug(1.6 + dauer, "winken") }
 end
 
 local function aufbauen(b: Lauf)
@@ -355,7 +361,7 @@ local function aufbauen(b: Lauf)
 		local ort = S.ORT + fuss + V(0, FUSS, 0)
 		-- leicht zur Mitte vor der Bühne gedreht, dort ist die Kamera
 		local stand = CFrame.lookAt(ort, V(S.ORT.X + fuss.X * 0.45, ort.Y, S.ORT.Z - 15))
-		held(b, w.e, w.zeile, stand, gruppe and #wer > 4 and i <= 4, if gruppe then 0.2 + i * 0.13 else 0.25 + (math.min(3, #wer) - i) * 0.42, zuege(i))
+		held(b, w.e, w.zeile, stand, gruppe and #wer > 4 and i <= 4, if gruppe then 0.2 + i * 0.13 else 0.25 + (math.min(3, #wer) - i) * 0.42, zuege(i, w.e.g))
 	end
 end
 
@@ -387,6 +393,8 @@ function S.start(o: Wahl): boolean
 		end
 		if not bis(S.DUNKEL) then return end
 		b.kamera = true
+		task.wait()
+		SkinLeben.eilt()
 		if not bis(S.AUF) then return end
 		b.offenAb = os.clock()
 		if b.bild then b.bild.Visible = true end
@@ -427,7 +435,7 @@ local function bewegen(b: Lauf, h: Held, i: number, seit: number, t: number)
 		h.nr += 1
 		Regung.geste(h.figur, z.geste)
 		if z.sprung then h.sprungAb = t + 0.1 end
-		if i == 1 and z.geste == "tanz" then salve(b, 10) end -- zum Tanz knallt es noch einmal
+		if i == 1 and h.nr == 3 then salve(b, 10) end -- zu seiner eigenen Geste knallt es noch einmal
 	end
 	-- Freudensprung: Die Figur ist verankert, darum sagt die Ehrung der Bewegung (Regung.luau) selbst, wann die Füße in der Luft sind
 	local k = (t - h.sprungAb) / SPRUNG_SEK

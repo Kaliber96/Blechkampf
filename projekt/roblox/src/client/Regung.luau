@@ -34,7 +34,7 @@ type Rec = {
 	stauch: number, stauchV: number, stoss: number, zuckX: number, zuckZ: number, zuckY: number, zuckXV: number, zuckZV: number, zuckYV: number, hp: number,
 	ziel: number, nick: number, zielBis: number, blinkAb: number, blinkt: boolean,
 	rest: number, neu: boolean, wegSeit: number?, zerfallen: boolean, pruefAb: number,
-	schlag: any, schlagSeit: number, hebt: number, bildAb: number, geste: string?, gesteSeit: number, gesteAb: number,
+	schlag: any, schlagSeit: number, hebt: number, bildAb: number, geste: string?, gesteSeit: number, gesteAb: number, ganz: CFrame?, anzug: number, gelandet: boolean,
 	vl: Vector3, psi: number, zurueck: boolean, um: number, ax: number, axV: number, az: number, azV: number, rx: number, rz: number,
 	schussVon: Vector3?, schussSeit: number, schlagAus: number, schlagHand: number,
 	gegner: Rec?, gegnerAb: number, nahe: number, blickG: number, blickN: number, lang: number, steigt: number, staub: number, glut: BasePart?, puls: number,
@@ -138,7 +138,7 @@ local function anmelden(figur: Model, frisch: boolean): boolean -- frisch: gerad
 		stauch = 0, stauchV = 0, stoss = 0, zuckX = 0, zuckZ = 0, zuckY = 0, zuckXV = 0, zuckZV = 0, zuckYV = 0, hp = if hum then hum.Health else 0,
 		ziel = 0, nick = 0, zielBis = 0, blinkAb = os.clock() + 1 + math.random() * 4, blinkt = false,
 		rest = 0, neu = true, wegSeit = nil, zerfallen = false, pruefAb = 0,
-		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0, geste = nil, gesteSeit = 0, gesteAb = os.clock() + 2 + math.random() * 7,
+		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0, geste = nil, gesteSeit = 0, gesteAb = os.clock() + 2 + math.random() * 7, ganz = nil, anzug = 0, gelandet = false,
 		vl = Vector3.zero, psi = 0, zurueck = false, um = 0, ax = 0, axV = 0, az = 0, azV = 0, rx = 0, rz = -1,
 		schussVon = nil, schussSeit = -9, schlagAus = 1, schlagHand = if math.random() < 0.5 then 1 else -1,
 		gegner = nil, gegnerAb = 0, nahe = 0, blickG = 0, blickN = 0, lang = 3, steigt = if frisch and G.aufstehen then os.clock() else -9, staub = 0, glut = figur:FindFirstChild("Glut") :: BasePart?, puls = 0,
@@ -233,7 +233,12 @@ G.fussWeg = fussWeg
 -- ---------- Gesten ----------
 -- Im Stand kratzt sich ein Roboter am Kopf, streckt sich, prüft seine Waffe oder winkt; nach einem Abschuss reißt er die Faust hoch; in der Lobby wird getanzt.
 -- Eine Geste legt sich über die Grundhaltung und blendet weich ein und aus. Wer losläuft oder zielt, bricht sie ab (der Jubel läuft weiter).
-local GESTEN: { [string]: number } = { winken = 2.2, kratzen = 1.8, strecken = 2.0, pruefen = 2.4, jubel = 1.2, tanz = 3.0 }
+local GESTEN: { [string]: number } = { winken = 2.2, kratzen = 1.8, strecken = 2.0, pruefen = 2.4, jubel = 1.2, tanz = 3.0,
+	-- aus der Gesten-Leiste der Lobby (shared/Gesten.luau)
+	verbeugen = 2.0, robo = 4.0, wirbel = 1.9, gitarre = 3.6, salto = 1.5 }
+-- Roboter-Tanz: vier Haltungen, zwischen denen er ruckt { linker Arm hoch, linker Ellbogen, rechter Arm hoch, Kopf dreht, Rumpf dreht, Rumpf kippt }
+local ROBO = { { 2.5, 0.2, 0, 0.7, 0.4, 0.08 }, { 1.5, -0.1, 1.5, -0.7, -0.5, 0 }, { 0, 0.9, 2.4, 0.7, 0.5, -0.12 }, { 1.4, 0.9, 1.4, 0, 0, 0 } }
+local SALTO_AB, SALTO_AUF, SALTO_HOCH = 0.26, 1.06, 3.6 -- Absprung und Landung in Sekunden, Höhe in Studs
 local STANDGESTEN = { "winken", "kratzen", "strecken", "pruefen" }
 G.GESTEN = GESTEN
 G.standgesten = true -- aus für Prüfungen, die eine ruhige Figur brauchen
@@ -246,6 +251,8 @@ local function gesteSetzen(r: Rec, name: string, t: number)
 	end
 	r.geste, r.gesteSeit, r.gesteWeg, r.gesteNach = name, t, nil, nil
 	r.gesteAb = t + GESTEN[name] + 4 + math.random() * 9
+	if name == "salto" then r.stauchV -= 6 end -- in die Knie, dann ab
+	r.gelandet = false
 end
 function G.geste(figur: Model, name: string): boolean
 	for _, r in liste do
@@ -311,6 +318,70 @@ local function gestikulieren(r: Rec, t: number, nick: number, roll: number, hoch
 		beuge(0.3 + cos(takt) * 0.35)
 		re.Transform = re.Transform:Lerp(winkelCF(1.3 - sin(takt * 0.5) * 0.9, 0, 0.5), a)
 		kopf.Transform *= winkelCF(sin(takt) * 0.12 * a, -sin(takt * 0.5) * 0.3 * a, 0)
+	elseif name == "verbeugen" then
+		-- Hand vor den Bauch, die andere zur Seite, tief nach vorn
+		rumpf.Transform *= winkelCF(-0.85 * a, 0, 0)
+		kopf.Transform *= winkelCF(-0.3 * a, 0, 0)
+		li.Transform = li.Transform:Lerp(winkelCF(0.3, -0.75, 0), a)
+		beuge(0.55)
+		re.Transform = re.Transform:Lerp(winkelCF(-0.5, 0, 0.75), a)
+	elseif name == "robo" then
+		-- ruckt von Haltung zu Haltung: schnell hin, kurz stehen
+		local takt = k * GESTEN.robo * 2.6
+		local n = math.floor(takt)
+		local u = weich((takt - n) * 3.2)
+		local v, w = ROBO[n % 4 + 1], ROBO[(n + 1) % 4 + 1]
+		local function z(i: number): number return v[i] + (w[i] - v[i]) * u end
+		li.Transform = li.Transform:Lerp(winkelCF(z(1), 0, -0.1), a)
+		beuge(z(2))
+		re.Transform = re.Transform:Lerp(winkelCF(z(3), 0, 0.1), a)
+		kopf.Transform *= winkelCF(0, z(4) * a, 0)
+		rumpf.Transform *= winkelCF(0, z(5) * a, z(6) * a)
+	elseif name == "wirbel" then
+		-- dreht sich um sich selbst: langsam an, schnell, langsam aus; Arme zur Seite
+		local w = weich(k) * ZWEIPI * 4
+		if weg then w += (math.floor(w / ZWEIPI + 0.5) * ZWEIPI - w) * weich(ab) end -- abgebrochen: auf kürzestem Weg wieder nach vorn
+		r.ganz = winkelCF(0, w, 0)
+		li.Transform = li.Transform:Lerp(winkelCF(0.5, 0, -1.35), a)
+		beuge(0)
+		re.Transform = re.Transform:Lerp(winkelCF(0.5, 0, 1.35), a)
+		kopf.Transform *= winkelCF(0.12 * a, 0, 0)
+	elseif name == "gitarre" then
+		-- linke Hand am Hals der Gitarre, die rechte schlägt an; der Kopf nickt im Takt
+		local takt = t * 7.5
+		rumpf.Transform *= winkelCF((0.2 + sin(takt) * 0.1) * a, sin(takt * 0.5) * 0.18 * a, -0.14 * a)
+		li.Transform = li.Transform:Lerp(winkelCF(0.75, 0.25, -0.85 + sin(takt * 0.5) * 0.12), a)
+		beuge(0.75)
+		re.Transform = re.Transform:Lerp(winkelCF(-0.15 + sin(takt * 3) * 0.28, 0.65, 0.05), a)
+		kopf.Transform *= winkelCF((-0.05 - math.abs(sin(takt * 0.5)) * 0.38) * a, 0, 0)
+	elseif name == "salto" then
+		local sek = t - r.gesteSeit
+		local u = clamp((sek - SALTO_AB) / (SALTO_AUF - SALTO_AB), 0, 1)
+		local w = weich(u) * ZWEIPI -- rückwärts: das Gesicht geht zuerst nach oben
+		local h = 4 * u * (1 - u) * SALTO_HOCH
+		if weg then
+			w += (math.floor(w / ZWEIPI + 0.5) * ZWEIPI - w) * weich(ab)
+			h *= 1 - weich(ab)
+		end
+		r.ganz = neuCF(0, h * s, 0) * winkelCF(w, 0, 0)
+		r.anzug = sin(PI * u) * (if weg then 1 - weich(ab) else 1)
+		-- Arme schwingen hoch und gehen beim Drehen an die Knie
+		local schwung = if sek < SALTO_AB then -0.7 * weich(sek / SALTO_AB) else 2.3 * weich(u * 5) * (1 - weich((u - 0.2) * 3)) + 0.7 * r.anzug
+		li.Transform = li.Transform:Lerp(winkelCF(schwung, 0, -0.15), a)
+		re.Transform = re.Transform:Lerp(winkelCF(schwung, 0, 0.15), a)
+		beuge(0.1)
+		if u >= 1 and not r.gelandet then
+			r.gelandet = true
+			r.stauchV -= 7
+		end
+	end
+end
+-- Der ganze Körper dreht sich oder hebt ab (Wirbel, Salto): Rumpf und Hüfte hängen einzeln an der Wurzel, beide bekommen dieselbe Bewegung.
+-- Die Wurzel selbst bleibt stehen, und mit ihr die Trefferzonen.
+local function allesDrehen(g: { [string]: Motor6D }, wie: CFrame)
+	for _, name in { "G_Rumpf", "G_Becken" } do
+		local j = g[name]
+		if j then j.Transform = j.C0:Inverse() * wie * j.C0 * j.Transform end
 	end
 end
 
@@ -389,7 +460,9 @@ local function roboterStellen(r: Rec, t: number, lx: number, ly: number, lz: num
 	if ell then
 		ell.Transform = winkelCF((-0.8 + 0.85 * lauf + 0.15 * geh) * (1 - r.luft) * (1 - rutsch) + (cos(ph - 0.55) * -rz * 0.28 + 0.05) * geh + atem * 0.03, 0, 0)
 	end
+	r.ganz, r.anzug = nil, 0
 	if r.geste then gestikulieren(r, t, nick, roll, hoch) end
+	local anzug = r.anzug
 
 	-- Beine: Die Füße gehen ihren Weg im Raum der Wurzel, die Hüfte darüber bewegt sich frei – das Knie gleicht aus
 	local zurueckB = becken:Inverse()
@@ -425,9 +498,16 @@ local function roboterStellen(r: Rec, t: number, lx: number, ly: number, lz: num
 			fz += ((if i == 1 then -0.8 else -0.25) - fz) * rutsch
 			kippF += (-0.5 - kippF) * rutsch
 		end
+		if anzug > 0.01 then
+			-- Salto: Knie an die Brust
+			fy += (-0.5 - fy) * anzug
+			fz += (-0.35 - fz) * anzug
+			kippF += (0.5 - kippF) * anzug
+		end
 		local p = zurueckB * Vector3.new(fx, fy, fz)
 		bein(g, if i == 1 then "R" else "L", p.X - x * BEIN.x, -p.Y, p.Z, kippF)
 	end
+	if r.ganz then allesDrehen(g, r.ganz) end
 end
 
 -- ---------- Zombies ----------

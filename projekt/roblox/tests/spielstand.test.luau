@@ -48,6 +48,40 @@ do
 	local g1 = p.gems
 	local b = Spielstand.abrechnen(s, table.clone(MATCH))
 	pruefe("Alle Skins gesammelt: Das Fünfer-Level bringt 15 Juwelen", b.levelVor == 4 and b.levelNach >= 5 and p.gems >= g1 + F.SKIN_ERSATZ and b.lohn.g == F.SKIN_ERSATZ and string.find(table.concat(b.extras, " / "), "15 Juwelen (du hast schon alle Skins)", 1, true) ~= nil, table.concat(b.extras, " / "))
+	-- R-3.1: Zwei Ränge in einem Match – beide zahlen (Level 4 → über Level 10 hinaus)
+	do
+		local s2 = kommt("Rang", 1203)
+		local p2 = Spielstand.von(s2)
+		p2.xp = 0
+		for l = 1, 9 do p2.xp += R.xpBedarf(l) end
+		local ziel = p2.xp
+		p2.xp = 700
+		for _, x in D.ERFOLGE do p2.ach[x.id] = true end
+		local g2 = p2.gems
+		local m2 = table.clone(MATCH)
+		m2.modus, m2.k, m2.d, m2.sieg, m2.online = "dm", 60, 7000, true, true
+		local e2 = Spielstand.abrechnen(s2, m2)
+		local r0, r1, zeilen = F.rangNr(e2.levelVor), F.rangNr(e2.levelNach), 0
+		for _, t in e2.extras do
+			if string.find(t, "Neuer Rang: ", 1, true) then zeilen += 1 end
+		end
+		pruefe("Zwei Ränge in einem Match: Beide stehen auf der Tafel und zahlen je 25 Juwelen", r1 - r0 >= 2 and zeilen == r1 - r0 and p2.gems - g2 >= zeilen * F.D.RANG_JUWELEN,
+			string.format("Rang %d → %d, %d Zeilen, +%d Juwelen, XP %d (Level 10 ab %d)", r0, r1, zeilen, p2.gems - g2, p2.xp, ziel))
+		-- Pass-Booster (3 Stufen): auf Stufe 48 passen keine drei mehr – kein Kauf, auf Stufe 47 schon
+		local angebote0 = F.angebote
+		F.angebote = function() return { { id = "pb", n = "Pass-Booster", d = "3 Pass-Stufen sofort", give = { { "tier", 3 } }, cost = { "coin", 14400 } } } end
+		local function kauf(stufe: number): (number, number)
+			p2.coins, p2.bp.tok, p2.offB = 20000, stufe * F.D.PASS.punkte + 300, { d = -1, l = {} }
+			tu(s2, "angebot", "pb")
+			return 20000 - p2.coins, F.passStufe(p2.bp.tok)
+		end
+		local c48, st48 = kauf(48)
+		local c47, st47 = kauf(47)
+		F.angebote = angebote0
+		pruefe("Pass-Booster: Fehlen weniger als drei Stufen, wird nichts abgebucht; auf Stufe 47 kommen alle drei an", c48 == 0 and st48 == 48 and c47 == 14400 and st47 == 50, c48 .. " / " .. st48 .. " / " .. c47 .. " / " .. st47)
+		p2.xp, p2.st = 0, {} -- sonst steht er unten in der Bestenliste
+		geht(s2)
+	end
 	-- Pass voll: je 1.000 Punkte eine Blechkiste
 	p.bp.tok = 50 * 1000 + 990
 	local k0 = p.boxes.b + p.boxes.g + p.boxes.m

@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.0)
+# Blechduell für Roblox (Fassung R-3.1)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -68,6 +68,20 @@ Was die Namen bedeuten:
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
 
+## Neu in R-3.1 (23.12.)
+
+- **Gesten in der Lobby.** Tasten 1 bis 8, oder die Leiste mit Taste G (Handy: Knopf „Gesten“, Controller: Steuerkreuz unten). Winken, Tanzen und Jubeln hat jeder.
+  Verbeugen (Level 2), Roboter-Tanz (13), Wirbelwind (17), Luftgitarre (23) und Salto (28) sind Belohnungen auf Leveln, die bisher nur Coins brachten. Nach einem Prestige bleiben sie offen.
+  Der Server prüft Level und Ort, die anderen in der Lobby sehen die Geste. Liste: `src/shared/Gesten.luau`, Bewegung: `src/client/Regung.luau`.
+- **Eigene Geste auf dem Siegertreppchen.** Die zuletzt in der Lobby benutzte Geste machst du auch, wenn du unter den besten drei bist. Bots zeigen dort auch Gesten, die man erst freispielen muss.
+- Besucher und Laufsteg-Roboter in der Lobby führen die Gesten vor.
+- **Siegertreppchen:** Die drei tragen ihren Skin sicher, bevor das Bild aufgeht. Vorher hing es am Zufall, ob der dritte rechtzeitig fertig war.
+- **Treffer an Deckungen:** Sprintet jemand eng um eine Ecke, zählt dein Treffer jetzt auch, wenn der Server ihn schon hinter der Mauer sieht. Das kam selten vor, fühlte sich aber unfair an.
+- **Schummel-Schutz:** Niemand kann sich mehr in einer Wand einrichten, senkrecht auf einen Turm springen oder durch dünne Wände treffen. Wer aus einer Wand zurückgestellt wird, bekommt dafür nicht noch einen zweiten Verstoß.
+- **Wände:** Kein Bildplatz bleibt mehr leer. Vorher fehlte auf 8 Karten nach dem siebten Schild etwas (Großstadt: 97 statt 76 große Wände mit Bild).
+- **Jubel am Matchende** ist jetzt auch während der Siegerehrung zu hören.
+- **Belohnungen:** Zwei Ränge in einem Match zahlen beide. Der Pass-Booster lässt sich nicht mehr kaufen, wenn weniger als drei Stufen fehlen. Auf Englisch heißt es im Pass jetzt richtig „Rewards waiting“.
+
 ## Neu in R-3.0 (23.12.)
 
 Die Arena klingt jetzt wie ein Ort (neue Datei `src/client/Klang.luau`):
@@ -91,7 +105,7 @@ Funde einer unabhängigen Durchsicht von Kampf, Karten und Bedienung:
 - **Controller:** Die Texte nennen seine Tasten, B schließt das Menü, der linke Stick gedrückt schaltet Sprinten ein. Im Chat öffnet „m“ nicht mehr das Menü.
 - **Handy:** Kampfknöpfe nur noch im Match, Fähigkeiten-Karten passen auf kleine Bilder.
 - **Karten:** Schmuck an den Wänden schwebt nicht mehr und führt nicht mehr in die Irre (Leitern ohne Funktion sind weg, Stollen sind vernagelt).
-  Hinter den Bildern steckt keine alte Tafel oder Papierwand mehr: 1.472 Teile sind weg, dafür hängen mehr Bilder, und ein einzelnes sitzt in der Mitte der Wand.
+  Hinter den Bildern steckt keine alte Tafel oder Papierwand mehr: rund 1.470 Teile sind weg, dafür hängen mehr Bilder, und ein einzelnes sitzt in der Mitte der Wand.
 - **Warmes Licht bei Nacht:** Fenster und Lampen auf den Nachtkarten leuchten golden statt grellweiß.
 - **Das Schild „Passt zu deiner Aufgabe“** hängt jetzt über dem Portal. In R-2.8 lag es daneben am Boden.
 

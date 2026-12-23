@@ -1171,6 +1171,36 @@ do
 	local ab = Regung.von(f).geste == nil
 	hum:Move(V(0, 0, 0))
 	pruefe("Gesten: winken, kratzen, strecken, Waffe prüfen, jubeln, tanzen laufen durch; Loslaufen bricht ab; Unbekanntes tut nichts", ok and ab and Regung.geste(f, "quatsch") == false, text)
+	-- Salto: Der ganze Körper hebt ab und steht einmal kopf, die Wurzel (und mit ihr die Trefferzonen) bleibt stehen; danach stehen beide Füße wieder am Boden
+	M.lauf(1.5, function() kamera(w) end)
+	local w0 = w.CFrame
+	kopf0 = lagen(f)[f.Head].p
+	local fuss0 = lagen(f)[f.StiefelL].p.Y
+	Regung.geste(f, "salto")
+	local fussHoch, kopfUnten, zone, letzt, sprung = -9, false, 0, nil :: any, 0
+	M.lauf(1.45, function()
+		kamera(w)
+		local lage = lagen(f)
+		local fuss, kopf = lage[f.StiefelL].p, lage[f.Kuppel].p
+		fussHoch = math.max(fussHoch, fuss.Y - fuss0)
+		if kopf.Y < fuss.Y - 0.8 then kopfUnten = true end
+		zone = math.max(zone, (lage[f.Head].p - kopf0).Magnitude)
+		if letzt then sprung = math.max(sprung, (kopf - letzt).Magnitude) end
+		letzt = kopf
+	end)
+	M.lauf(1, function() kamera(w) end)
+	local fussDanach = lagen(f)[f.StiefelL].p.Y - fuss0
+	pruefe("Geste Salto: Der Roboter hebt ab, steht einmal kopf und landet wieder auf den Füßen; Wurzel und Trefferzonen bleiben stehen, kein Ruck", fussHoch > 3 and kopfUnten and math.abs(fussDanach) < 0.08 and zone < 1e-6 and (w.CFrame.Position - w0.Position).Magnitude < 1e-6 and sprung < 1.3,
+		string.format("Fuß %.2f hoch, kopfüber %s, danach %.3f, größter Schritt des Kopfs je Bild %.2f", fussHoch, tostring(kopfUnten), fussDanach, sprung))
+	-- Mitten im Wirbel loslaufen: Er schaut danach wieder nach vorn
+	Regung.geste(f, "wirbel")
+	M.lauf(0.9, function() kamera(w) end)
+	hum:Move(V(1, 0, 0))
+	M.lauf(0.7, function() kamera(w) end)
+	hum:Move(V(0, 0, 0))
+	M.lauf(1, function() kamera(w) end)
+	local r9 = Regung.von(f)
+	pruefe("Geste Wirbelwind: Loslaufen beendet das Drehen, nichts bleibt verdreht", r9.geste == nil and r9.ganz == nil and r9.anzug == 0, tostring(r9.geste))
 	f:Destroy()
 end
 
@@ -1230,6 +1260,39 @@ do
 		if M.coreGui.Chat == false and not A.rang then t ..= "Chat " end
 		return t
 	end
+	-- eigene Gesten auf dem Treppchen (R-3.1): Der Sieger macht den Salto zweimal, landet immer wieder auf seiner Stufe, die anderen zeigen ihre
+	local function eigeneGesten()
+		local s = endstand("dm", 6, 3, 1)
+		s.podest[1].g, s.podest[2].g, s.podest[3].g = "salto", "verbeugen", "quatsch"
+		los(s)
+		M.lauf(1.0)
+		local l = helden()
+		table.sort(l, function(x, y) return x.PrimaryPart.Position.Y > y.PrimaryPart.Position.Y end)
+		local war: { { [string]: boolean } } = { {}, {}, {} }
+		local kopfueber, unten, saltos, inSalto = false, 0, 0, false
+		local stufe = l[1] and l[1].PrimaryPart.Position.Y or 0
+		local tief0 = l[1] and math.min(sohle(lagen(l[1]), l[1], "L").Y, sohle(lagen(l[1]), l[1], "R").Y) or 0
+		while S.laeuft() and not A.rang do
+			M.lauf(0.03)
+			for i, f in helden() do
+				local r = Regung.von(f)
+				local platz = table.find(l, f)
+				if r and r.geste and platz then war[platz][r.geste] = true end
+				if platz == 1 and r then
+					local lage = lagen(f)
+					if r.geste == "salto" and not inSalto then saltos += 1 end
+					inSalto = r.geste == "salto"
+					if lage[f.Head].p.Y < math.max(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y) then kopfueber = true end
+					unten = math.max(unten, tief0 - math.min(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y))
+				end
+			end
+		end
+		pruefe("Siegerehrung: Jeder zeigt seine eigene Geste (Salto zweimal, kopfüber, wieder auf der Stufe), Unbekanntes wird zum Tanz",
+			#l == 3 and saltos == 2 and kopfueber and unten < 0.35 and war[2].verbeugen and war[3].tanz and not war[1].tanz, string.format("%d Saltos, kopfüber %s, höchstens %.2f in der Stufe (Wurzel %.1f)", saltos, tostring(kopfueber), unten, stufe))
+		A.stand({ phase = "ende", modus = "dm" }, { phase = "pause", modus = "dm", tafel = {} })
+		S.zu()
+		M.lauf(0.6)
+	end
 	-- Punkt im Bild? (−1 bis 1 = sichtbar)
 	local function imBild(p: any): (number, number)
 		local r = cam.CFrame:PointToObjectSpace(p)
@@ -1239,6 +1302,8 @@ do
 	end
 	local hoerer0 = #UIS.InputBegan.h
 
+	eigeneGesten()
+	fertig = 0
 	-- a) ganze Ehrung in Jeder gegen jeden
 	Leistung.stufe = 3
 	local konfetti0 = M.teilchen.Konfetti or 0

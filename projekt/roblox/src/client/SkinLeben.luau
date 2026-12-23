@@ -169,6 +169,8 @@ local function flugBild(t: number)
 end
 
 L.bewegt, L.huete = 0, 0 -- so viele Figuren und Hüte im letzten Bild (für die Prüfung)
+-- Gleich im nächsten Bild nachsehen, wer einen Skin braucht (die Siegerehrung zeigt ihre drei nach einer halben Sekunde)
+function L.eilt() ordnenAb = 0 end
 function L.bild(_dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end

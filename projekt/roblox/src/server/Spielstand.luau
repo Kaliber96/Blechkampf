@@ -10,6 +10,7 @@ local F = require(RS.Shared.Fortschritt)
 local MD = require(RS.Shared.ModellDaten)
 local FD: any = F.D
 local Netz = require(RS.Shared.Netz)
+local Gesten = require(RS.Shared.Gesten)
 
 local S = {}
 local NAME = "Blechduell_v1"
@@ -34,7 +35,7 @@ local function neu()
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
 		kn = -1, -- Können gegen Bots, 0 bis 2 (siehe Kampf.koennen); −1 = noch unbekannt
-		ein = { mu = 2, ef = 4, gr = 0 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig)
+		ein = { mu = 2, ef = 4, gr = 0, geste = 2 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig), Geste fürs Siegertreppchen
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0 },
 		bp = { s = "", own = false, tok = 0, cf = {}, cp = {} },
@@ -51,7 +52,7 @@ local function neu()
 	}
 end
 
-local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3 } -- größter erlaubter Wert
+local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3, geste = #Gesten.LISTE } -- größter erlaubter Wert
 local function flicken(p: any)
 	local n: any = neu()
 	if type(p) ~= "table" then return n end
@@ -380,6 +381,17 @@ function S.level(sp: Player): number
 end
 
 S.gesamtLevel = gesamtLevel
+
+-- Die zuletzt in der Lobby benutzte Geste macht man auch auf dem Siegertreppchen (nur, was das Level hergibt)
+function S.gesteMerken(sp: Player, nr: number)
+	local p = staende[sp]
+	if p then p.ein.geste = nr end
+end
+function S.geste(sp: Player): string
+	local p = staende[sp]
+	local nr = if p then math.floor(p.ein.geste) else 2
+	return Gesten.LISTE[if p and nr >= 1 and Gesten.offen(nr, gesamtLevel(p)) then nr else 2].id
+end
 
 local function zaehl(p: any, k: string, v: number)
 	p.st[k] = (p.st[k] or 0) + v
@@ -744,10 +756,11 @@ function S.abrechnen(sp: Player, e: any): any
 	end
 	table.sort(waffen, function(x: any, y: any) return if x.n == y.n then x.i < y.i else x.n > y.n end)
 	local rangNach = F.rangNr(gesamtLevel(p))
-	if rangNach > rangVor then
-		coins += FD.RANG_COINS[rangNach - 1] or 0
+	for r = rangVor + 1, rangNach do -- ein starkes Match überspringt am Anfang auch einmal einen Rang: Beide zahlen
+		local c = FD.RANG_COINS[r - 1] or 0
+		coins += c
 		p.gems += FD.RANG_JUWELEN
-		table.insert(extras, "Neuer Rang: " .. D.RAENGE[rangNach].n .. "  (+" .. (FD.RANG_COINS[rangNach - 1] or 0) .. " Coins, +" .. FD.RANG_JUWELEN .. " Juwelen)")
+		table.insert(extras, "Neuer Rang: " .. D.RAENGE[r].n .. "  (+" .. c .. " Coins, +" .. FD.RANG_JUWELEN .. " Juwelen)")
 	end
 	if b.zaehlt then zaehl(p, "matches", 1) end
 	zaehl(p, "tode", e.tode or 0)
@@ -1038,6 +1051,7 @@ function AKTION.angebot(sp: any, p: any, id: any)
 	if p.offB.l[o.id] then return sagen(sp, "Dieses Angebot hast du heute schon gekauft.", false) end
 	for _, g in o.give do
 		if g[1] == "tier" and F.passStufe(pass(p).tok) >= FD.PASS.stufen then return sagen(sp, "Du hast schon die höchste Pass-Stufe.", false) end
+		if g[1] == "tier" and F.passStufe(pass(p).tok) + g[2] > FD.PASS.stufen then return sagen(sp, "So viele Pass-Stufen fehlen dir nicht mehr. Kauf die letzten einzeln im Blech-Pass.", false) end
 	end
 	local feld = if o.cost[1] == "gem" then "gems" else "coins"
 	if p[feld] < o.cost[2] then return sagen(sp, "Zu wenig " .. (if feld == "gems" then "Juwelen" else "Coins") .. " (" .. o.cost[2] .. " nötig).", false) end

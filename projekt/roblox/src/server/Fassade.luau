@@ -10,7 +10,7 @@ local M = Enum.Material
 local c = Color3.fromRGB
 type Zufall = () -> number
 type Bau = (name: string, form: Enum.PartType?, size: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material, eltern: Instance?) -> Part
-type Bild = { f: (b: CFrame, h: number, z: Zufall) -> (), breit: number, hoch: number, boden: boolean?, ganz: boolean? }
+type Bild = { f: (b: CFrame, h: number, z: Zufall) -> (), breit: number, hoch: number, boden: boolean?, ganz: boolean?, schrift: boolean? }
 
 FA.SCHILDER = 7 -- so viele Schriften je Karte (jede ist eine eigene Fläche für den Bildschirm)
 
@@ -469,24 +469,25 @@ local function schiffslampe(b: CFrame, h: number, _z: Zufall)
 	for _, k in { 0.55, -0.55 } do rohr(b, 0.2, 1.1, 0, y + k, 0.75, c(168, 124, 60), M.Metal) end
 end
 
--- Je Welt eine Liste. breit: so viel Wand braucht es, hoch: ab dieser Wandhöhe, boden: steht unten (davor muss Platz sein), ganz: geht über die ganze Wandhöhe
+-- Je Welt eine Liste. breit: so viel Wand braucht es, hoch: ab dieser Wandhöhe, boden: steht unten (davor muss Platz sein), ganz: geht über die ganze Wandhöhe, schrift: nichts als Schrift (gibt es nur FA.SCHILDER-mal je Karte)
 local BILDER: { [string]: { Bild } } = {
-	hall = { { f = fabrikfenster, breit = 5.8, hoch = 7 }, { f = rolltor, breit = 5.8, hoch = 5.2, boden = true }, { f = rohrbuendel, breit = 3.2, hoch = 5, boden = true, ganz = true }, { f = nummer, breit = 5, hoch = 5 } },
-	neon = { { f = leuchtschild, breit = 1.6, hoch = 6 }, { f = neonbild, breit = 4, hoch = 5 }, { f = neonwort, breit = 5.4, hoch = 6 }, { f = klimageraete, breit = 4, hoch = 6 } },
-	moon = { { f = bullauge, breit = 3.6, hoch = 5 }, { f = luftschleuse, breit = 5.6, hoch = 5, boden = true }, { f = sonnensegel, breit = 5, hoch = 6 }, { f = mondnummer, breit = 5, hoch = 5 } },
+	hall = { { f = fabrikfenster, breit = 5.8, hoch = 7 }, { f = rolltor, breit = 5.8, hoch = 5.2, boden = true }, { f = rohrbuendel, breit = 3.2, hoch = 5, boden = true, ganz = true }, { f = nummer, schrift = true, breit = 5, hoch = 5 } },
+	neon = { { f = leuchtschild, breit = 1.6, hoch = 6 }, { f = neonbild, breit = 4, hoch = 5 }, { f = neonwort, schrift = true, breit = 5.4, hoch = 6 }, { f = klimageraete, breit = 4, hoch = 6 } },
+	moon = { { f = bullauge, breit = 3.6, hoch = 5 }, { f = luftschleuse, breit = 5.6, hoch = 5, boden = true }, { f = sonnensegel, breit = 5, hoch = 6 }, { f = mondnummer, schrift = true, breit = 5, hoch = 5 } },
 	ice = { { f = eisbloecke, breit = 6.2, hoch = 4.5 }, { f = huettenfenster, breit = 3.8, hoch = 5 }, { f = eisbloecke, breit = 6.2, hoch = 4.5 }, { f = eisfahne, breit = 3, hoch = 7 }, { f = ski, breit = 3, hoch = 5.4, boden = true } },
 	temple = { { f = maske, breit = 5, hoch = 7.5 }, { f = nische, breit = 4.4, hoch = 5.4, boden = true }, { f = schild, breit = 4, hoch = 6 }, { f = glyphen, breit = 2.4, hoch = 5 } },
 	desert = { { f = erker, breit = 3.8, hoch = 8 }, { f = bogentuer, breit = 4, hoch = 6.4, boden = true }, { f = kacheln, breit = 5.4, hoch = 4.5 }, { f = balkon, breit = 4.8, hoch = 9 }, { f = markise, breit = 5.4, hoch = 6.4, boden = true } },
 	lava = { { f = fratze, breit = 5, hoch = 7.5 }, { f = ofentor, breit = 4.6, hoch = 5, boden = true }, { f = eisenplatte, breit = 4.4, hoch = 4.5 }, { f = glutrohr, breit = 3, hoch = 6, boden = true, ganz = true }, { f = haken, breit = 4, hoch = 6, ganz = true } },
 	sakura = { { f = mondfenster, breit = 4, hoch = 5 }, { f = rollbild, breit = 2.8, hoch = 5 }, { f = faecher, breit = 4.6, hoch = 6 }, { f = laternenpaar, breit = 4.6, hoch = 6 } },
 	cave = { { f = stollen, breit = 5, hoch = 5.2, boden = true }, { f = erzader, breit = 6, hoch = 4.5 }, { f = pilzbank, breit = 3.4, hoch = 5 } },
-	roof = { { f = blumenfenster, breit = 5.2, hoch = 5.4 }, { f = feuertreppe, breit = 5.6, hoch = 9 }, { f = wandbild, breit = 5.6, hoch = 6 }, { f = reklame, breit = 6.4, hoch = 7 }, { f = klimageraete, breit = 4, hoch = 6 } },
-	port = { { f = containertuer, breit = 5.2, hoch = 5, boden = true }, { f = hafennummer, breit = 5.8, hoch = 5 }, { f = rettungsring, breit = 3.2, hoch = 5 }, { f = schiffslampe, breit = 2, hoch = 5 } },
+	roof = { { f = blumenfenster, breit = 5.2, hoch = 5.4 }, { f = feuertreppe, breit = 5.6, hoch = 9 }, { f = wandbild, breit = 5.6, hoch = 6 }, { f = reklame, schrift = true, breit = 6.4, hoch = 7 }, { f = klimageraete, breit = 4, hoch = 6 } },
+	port = { { f = containertuer, breit = 5.2, hoch = 5, boden = true }, { f = hafennummer, schrift = true, breit = 5.8, hoch = 5 }, { f = rettungsring, breit = 3.2, hoch = 5 }, { f = schiffslampe, breit = 2, hoch = 5 } },
 }
 BILDER.zmb = BILDER.hall
 FA.BILDER = BILDER
 
 FA.stellen = {} :: { { b: CFrame, breit: number, von: number, bis: number, steht: boolean } } -- wo beim letzten Bauen Bilder hinkamen (Detail nimmt dort alte Fenster weg)
+FA.leer = 0 -- Plätze der letzten Karte, an denen trotz Bild nichts hängt (muss 0 sein)
 FA.PLAETZE = 8 -- höchstens so viele Bilder auf einer Wandfläche
 FA.GROSS = 40 -- ab so vielen Quadrat-Studs gilt eine Wandfläche als groß (für die Zählung)
 FA.MAX = 600 -- seit R-2.9 mehr: Hinter den Bildern verschwindet alter Wandschmuck (Detail.dahinterWeg), die Karte bleibt gleich groß
@@ -498,6 +499,7 @@ type Flaeche = { b: CFrame, L: number, h: number, i: number, p: any }
 -- parts: Kartenteile; frei(x, z, rand, ausser): Höhe des höchsten Teils an dieser Stelle; stehen: Orte der Dinge am Wandfuß. Gibt die Zahl der großen Flächen zurück und wie viele davon ein Bild tragen.
 function FA.bauen(neu: Bau, m: any, welt: string, akz: Color3, z: Zufall, hoehe: (x: number, zz: number, r: number, ausser: any?) -> number, stehen: { Vector3 }): (number, number)
 	bau, akzent, schilder = neu, akz, 0
+	FA.leer = 0
 	FA.stellen = {}
 	local liste = BILDER[welt] or BILDER.hall
 	local W, H = m.w :: number, m.h :: number
@@ -566,11 +568,13 @@ function FA.bauen(neu: Bau, m: any, welt: string, akz: Color3, z: Zufall, hoehe:
 			local b = fl.b * CFrame.new(((spalte + 0.5) / spalten - 0.5) * fl.L, 0, 0)
 			for versuch = 1, #liste do
 				local bild = liste[1 + (nr + versuch) % #liste]
+				if bild.schrift and schilder >= FA.SCHILDER then continue end -- sonst bliebe der Platz leer
 				local h = if bild.ganz then fl.h else hoch
 				if bild.breit <= breit and bild.hoch <= h and not (ebene > 0 and (bild.boden or bild.ganz)) and not (bild.ganz and stock > 1 and runde == 1 and spalten == 1) then
 					if platz(b, bild, ebene * hoch, fl.p) then
 						teile = {}
 						bild.f(b * CFrame.new(0, ebene * hoch, 0), h, z)
+						if #teile == 0 then FA.leer += 1 end
 						local stelle = { b = b, breit = bild.breit, von = ebene * hoch, bis = ebene * hoch + h, steht = (bild.boden or bild.ganz) == true }
 						table.insert(FA.stellen, stelle)
 						local reihe = reihen[fl.i * 8 + ebene] or {}

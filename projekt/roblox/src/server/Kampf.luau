@@ -329,6 +329,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
 	k.groesse, k.spur = mass, nil
+	k.startOrt, k.startZeit = k.wurzel.Position, os.clock() -- hier hat der Server die Figur hingestellt: Von hier rechnet der Schummel-Schutz
 	vonFigur[figur] = k
 	k.hp = k.maxHp
 	hum.MaxHealth = k.maxHp
@@ -775,6 +776,24 @@ local function amZiel(ziel: any, pos: Vector3, hoch: number, weit: number, minde
 	return false
 end
 
+-- Die Stelle der Spur, die dem gemeldeten Punkt am nächsten liegt: Dort stand die Figur, als der Schütze sie traf. Von dort wird die freie
+-- Sicht geprüft – bis der Schuss beim Server ankommt, ist sie oft schon 3 bis 5 Studs weiter hinter einer Deckung.
+local function stelleVon(ziel: any, pos: Vector3): Vector3
+	local b: Vector3 = ziel.wurzel.Position
+	local best, nah = b, (pos - b).Magnitude
+	local s = ziel.spur
+	if not s or ziel.spurFigur ~= ziel.figur then return best end
+	for i = #s, 1, -1 do
+		local a: Vector3 = s[i].p
+		local ab = b - a
+		local l = ab:Dot(ab)
+		local q = a + ab * (if l > 1e-6 then math.clamp((pos - a):Dot(ab) / l, 0, 1) else 0)
+		if (q - pos).Magnitude < nah then best, nah = q, (q - pos).Magnitude end
+		b = a
+	end
+	return best
+end
+
 local function winkel(a: Vector3, b: Vector3): number
 	return math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1))
 end
@@ -789,8 +808,12 @@ local function bewegungPruefen(k: any)
 		-- zwischen zwei Runden – der Sieger läuft mit derselben Figur weiter und wurde sonst beim Rundenstart zurückgestellt).
 		local dieselbe = k.pruefFigur == k.figur
 		k.pruefFigur, k.pruefPos, k.pruefZeit, k.wegGut = k.figur, pos, jetzt, max
-		if not dieselbe or not k.gutPos or not Karten.imMauerwerk(pos) then k.gutPos = pos end
-		return
+		if dieselbe or not k.startOrt or jetzt - k.startZeit > 1 then
+			if not k.gutPos or not Karten.imMauerwerk(pos) then k.gutPos, k.gutKarte = pos, Karten.ordner end
+			return
+		end
+		-- Frisch aufgestellt: Schon die erste Meldung zählt ab dem Startpunkt des Servers (sonst durfte sie auch mitten in einer Wand liegen)
+		k.pruefPos, k.pruefZeit, k.gutPos, k.gutKarte = k.startOrt, k.startZeit, k.startOrt, Karten.ordner
 	end
 	local dt = math.clamp(jetzt - k.pruefZeit, 0, 1)
 	local alt: Vector3 = k.pruefPos
@@ -798,24 +821,30 @@ local function bewegungPruefen(k: any)
 	local weg = Vector3.new(pos.X - alt.X, 0, pos.Z - alt.Z).Magnitude
 	if jetzt < (k.stossBis or 0) then weg = 0 end -- gerade weggestoßen (Rückstoß-Fähigkeit eines Gegners)
 	k.wegGut = math.min(max * SCHUTZ.nachholen, k.wegGut + tempoSchnitt(k) * dt) - weg
-	if Karten.imMauerwerk(pos) and Karten.imMauerwerk(k.gutPos) then
-		-- Auch die letzte gute Stelle liegt in einer Wand: Die Karte ist gerade eine andere geworden. Dafür kann niemand etwas – dorthin zurück hieße, ihn einzumauern.
-		k.gutPos = pos
-		return
+	local inWand = Karten.imMauerwerk(pos)
+	if inWand and k.gutKarte ~= Karten.ordner then
+		-- Die Karte ist gerade eine andere geworden, die letzte gute Stelle gehört zur alten. Dafür kann niemand etwas: 3 s Zeit, dann geht es an einen freien Startpunkt.
+		if k.wandKarte ~= Karten.ordner then k.wandKarte, k.wandBis = Karten.ordner, jetzt + 3 end
+		if jetzt < k.wandBis then
+			k.wegGut = math.max(0, k.wegGut)
+			return
+		end
 	end
-	if Karten.imMauerwerk(pos) then
+	if inWand then
 		-- in einer Wand: zurück an die letzte freie Stelle
 		SCHUTZ.zaehler.mauer += 1
 		SCHUTZ.zaehler.zurueck += 1
+		k.wegGut = math.max(0, k.wegGut) -- der Weg ist zurückgenommen: Er zählt nicht noch einmal als „zu schnell“
 		k.schussSperre = jetzt + SCHUTZ.sperre
 		local ziel: Vector3 = k.gutPos
+		if Karten.imMauerwerk(ziel) then ziel = Karten.startpunkt() end
 		k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
 		k.wurzel.AssemblyLinearVelocity = Vector3.zero
-		k.pruefPos = ziel
+		k.pruefPos, k.gutPos, k.gutKarte = ziel, ziel, Karten.ordner
 		return
 	end
 	if k.wegGut >= 0 then
-		k.gutPos = pos
+		k.gutPos, k.gutKarte = pos, Karten.ordner
 		return
 	end
 	-- Weiter gekommen, als die Figur laufen kann
@@ -867,7 +896,13 @@ local function flugPruefen(k: any)
 	local dt = math.clamp(jetzt - (k.flugZeit or jetzt), 0, 1)
 	local neu = k.flugFigur ~= k.figur or jetzt - (k.flugZeit or -100) > 1
 	k.flugZeit = jetzt
-	if neu or jetzt < (k.stossBis or 0) or aufBoden(k) then
+	-- Steht er wieder, aber viel höher als zuletzt (doppelte Sprunghöhe plus 3 Studs), war das kein Sprung: So kam man senkrecht auf jeden Turm,
+	-- wo in Zombies niemand herankommt. Bis dahin bleibt Luft für eine Kistentreppe, die bei stockender Leitung in einem Stück ankommt.
+	local gestossen = jetzt < (k.stossBis or 0)
+	local steht = neu or gestossen or aufBoden(k)
+	local zuHoch = steht and not neu and not gestossen
+		and pos.Y - k.flugBoden.Y > k.hum.JumpHeight * 2 * math.max(1, if k.werte then k.werte.spruenge or 1 else 1) + SCHUTZ.flugHoch
+	if steht and not zuHoch then
 		k.flugFigur, k.flugBoden, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = k.figur, pos, nil, 0, 0, pos
 		return
 	end
@@ -884,7 +919,7 @@ local function flugPruefen(k: any)
 	local tief = workspace:Raycast(pos, Vector3.new(0, -(stand + k.hum.JumpHeight * spruenge + 1.5), 0), bodenStrahl) ~= nil
 	local fall = math.max(0, jetzt - k.flugSeit - spruenge * 2 * ab / g - (if tief then 3 * spruenge else SCHUTZ.flugLuft))
 	local erlaubt = k.hum.JumpHeight * spruenge + SCHUTZ.flugHoch - g / 2 * fall * fall
-	if pos.Y - k.flugBoden.Y <= erlaubt then
+	if not zuHoch and pos.Y - k.flugBoden.Y <= erlaubt then
 		k.flugFehl = 0
 		return
 	end
@@ -893,9 +928,10 @@ local function flugPruefen(k: any)
 	SCHUTZ.zaehler.flug += 1
 	k.schussSperre = jetzt + SCHUTZ.sperre
 	local ziel: Vector3 = k.flugBoden
+	if Karten.imMauerwerk(ziel) then ziel = if k.gutPos and not Karten.imMauerwerk(k.gutPos) then k.gutPos else Karten.startpunkt() end -- auch in einem Haus ist „Boden“
 	k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
 	k.wurzel.AssemblyLinearVelocity = Vector3.zero
-	k.pruefPos, k.gutPos, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = ziel, ziel, nil, 0, 0, ziel
+	k.pruefPos, k.gutPos, k.flugBoden, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = ziel, ziel, ziel, nil, 0, 0, ziel
 end
 
 -- Untätig? Bewegen (3 Studs) oder Umsehen (3°) stellt die Zeit auf 0; Schüsse und Knöpfe melden sich über K.aktiv.
@@ -981,18 +1017,26 @@ local function schussVomSpieler(sp: Player, treffer: any)
 			if gilt then
 				local p = Karten.strahlKarte()
 				local wand = workspace:Raycast(von, weg, p)
+				local davor, bahn = wand, weg
 				local frei = not wand or (wand.Position - von).Magnitude >= weg.Magnitude - 1.5
 				if not frei then
 					local weg2 = pos - tiefer
 					local wand2 = workspace:Raycast(tiefer, weg2, p)
 					frei = not wand2 or (wand2.Position - tiefer).Magnitude >= weg2.Magnitude - 1.5
+					if frei then davor, bahn = wand2, weg2 end
 				end
-				if not frei and wand then pos = wand.Position end
+				-- Liegt der gemeldete Punkt in oder kurz hinter einer Wand, gilt die Stelle davor: Von dort wird die Sicht zum Gegner geprüft und dort
+				-- geht eine Rakete hoch. Sonst reichten die 1,5 Studs Spielraum bis auf die andere Seite einer dünnen Wand (ein Strahl, der in einem Teil beginnt, trifft es nicht).
+				if davor then pos = davor.Position - (if frei then bahn.Unit * 0.05 else Vector3.zero) end
 				table.insert(enden, pos)
 				if frei then
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
 					local sc = if ziel then (ziel.groesse or 1) else 1
-					local da = ziel ~= nil and ziel.lebt and ziel.wurzel ~= nil and K.feind(k, ziel) and sicht(pos, ziel.wurzel.Position)
+					local da = ziel ~= nil and ziel.lebt and ziel.wurzel ~= nil and K.feind(k, ziel)
+					if da then
+						local stelle = stelleVon(ziel, pos)
+						da = sicht(pos, stelle) or sicht(pos, ziel.wurzel.Position)
+					end
 					if da and SCHUTZ.an and not amZiel(ziel, pos, 0, SCHUTZ.ort * sc) then
 						da = false
 						SCHUTZ.zaehler.ort += 1

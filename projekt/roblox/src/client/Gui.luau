@@ -815,7 +815,7 @@ function seiten.pass()
 		nr += 1
 	end
 	if #bereit > 0 then
-		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
+		eintrag(nr, "Belohnungen liegen bereit: " .. #bereit, "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
 	end
 	nr += 1
 	bilderSeiten.passSchiene(nr) -- alle nächsten Stufen als Bilder; Bereites holt man dort mit einem Klick ab

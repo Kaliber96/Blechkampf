@@ -5,6 +5,7 @@
 local D: any = require(script.Parent.Daten)
 local R = require(script.Parent.Regeln)
 local F = require(script.Parent.Fortschritt)
+local Gesten = require(script.Parent.Gesten)
 local FD: any = F.D
 local MD: any = F.MD
 
@@ -159,6 +160,8 @@ function Z.levelBringt(p: any, lv: number): string
 	local voll = l.skin and Z.alleSkins(p)
 	if l.b then return "bringt: " .. FD.KISTEN[l.b].n .. (if voll then " + " .. F.SKIN_ERSATZ .. " Juwelen" elseif l.skin then " + Skin" else "") end
 	if voll then return "bringt " .. F.SKIN_ERSATZ .. " Juwelen" end
+	local geste = if (tonumber(p.pr) or 0) == 0 then Gesten.beiLevel(lv) else nil
+	if geste and not l.skin then return "bringt die Geste „" .. Gesten.LISTE[geste].n .. "“" end
 	return if l.skin then "schenkt dir einen Skin" else "bringt " .. F.punkte(l.c) .. " Coins"
 end
 
@@ -168,6 +171,8 @@ function Z.levelPreise(p: any, lv: number): { Preis }
 	local l: { Preis } = {}
 	if (tonumber(p.pr) or 0) == 0 then
 		for _, x in Z.neuAb(lv - 1, lv) do table.insert(l, { art = x.art, n = x.n, i = x.i, bild = Z.bild(x) }) end
+		local geste = Gesten.beiLevel(lv)
+		if geste then table.insert(l, { art = "geste", n = "Geste: " .. Gesten.LISTE[geste].n, bild = { "p", Gesten.BILD + geste } }) end
 	end
 	local lohn = F.levelLohn(lv, FD.ALLEIN)
 	if lohn.b then table.insert(l, { art = "kiste", n = FD.KISTEN[lohn.b].n, bild = { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } }) end

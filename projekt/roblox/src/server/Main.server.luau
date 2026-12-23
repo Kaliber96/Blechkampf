@@ -17,8 +17,9 @@ local Raketen = require(script.Parent.Raketen)
 local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
+local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.0 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.1 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -117,6 +118,7 @@ local function podest(t: { any }): { any }
 		for _, k in Kampf.liste do
 			if k.id == e.id then
 				local b = { id = k.id, farbe = if teamModus() then Kampf.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, arm = k.arm, skin = k.skin, hut = k.hut, wi = k.wi,
+					g = if k.spieler then Spielstand.geste(k.spieler) else Gesten.LISTE[math.random(2, #Gesten.LISTE)].id, -- Bots zeigen auch, was man noch nicht hat
 					lack = if k.spieler then Spielstand.lack(k.spieler, D.WAFFEN[k.wi].id) else nil } -- die Abschüsse dieses Matches sind hier schon gutgeschrieben
 				-- Trafen zwei zugleich das Ziel, steht oben, wen auch die Überschrift nennt
 				if k.id == Z.siegerId then table.insert(l, 1, b) else table.insert(l, b) end
@@ -883,6 +885,7 @@ end
 -- ---------- Spieler ----------
 local RK_GRUND: { [string]: string } = { geld = "Zu wenig Schrott", voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", hast = "Diese Waffe hast du schon" }
 local standLetzt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+local gesteLetzt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 -- Schutz vor Anfrage-Fluten: Jeder Spieler hat einen Vorrat von 40 Aktionen, der mit 20 je Sekunde nachläuft
 -- (ein Mensch schafft nie so viele Klicks; zu viele gehen einfach verloren)
 local aktionsVorrat: { [Player]: { n: number, t: number } } = setmetatable({}, { __mode = "k" }) :: any
@@ -927,6 +930,15 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	elseif was == "laden" then
 		local k = Kampf.von(sp)
 		if k then Kampf.nachladen(k) end
+	elseif was == "geste" then
+		-- Nur in der Lobby und nur, was das Level schon hergibt
+		local g = if type(a) == "number" and a == a then Gesten.LISTE[math.floor(a)] else nil
+		local jetzt = os.clock()
+		if g and Lobby.hat(sp) and Spielstand.level(sp) >= g.lv and jetzt - (gesteLetzt[sp] or -9) >= Gesten.PAUSE then
+			gesteLetzt[sp] = jetzt
+			Spielstand.gesteMerken(sp, math.floor(a))
+			Netz.holen("Effekt"):FireAllClients("geste", { u = sp.UserId, g = g.id })
+		end
 	elseif was == "zmKauf" then
 		if type(a) == "number" then Kampf.zmKauf(sp, math.floor(a)) end
 	elseif was == "stand" then

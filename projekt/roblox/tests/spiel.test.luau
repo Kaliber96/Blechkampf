@@ -31,13 +31,13 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Ziele", "WaffenBau", "Lack", "SkinBild", "HutBau", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinBild", "HutBau", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Natur", "Horizont", "Weltding", "Kulisse", "Fassade", "Detail", "Halle", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Leben", "Ton", "Klang", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss", "Fernleben", "Sieger" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Leben", "Ton", "Klang", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Gui", "Effekte", "Haltung", "Zielbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "Zuschauen", "Boss", "Fernleben", "Sieger", "GestenLeiste" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -73,7 +73,7 @@ local function fehlerZeigen(wo: string)
 end
 
 -- 1) Server starten, Spieler kommt dazu
-M.workspace:SetAttribute("PauseStart", 95) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 81 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
+M.workspace:SetAttribute("PauseStart", 105) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 91 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
 skript("server/Main", sv)
 fehlerZeigen("Server-Start")
 local ich = M.spieler("Tester", 1001, true)
@@ -1514,7 +1514,7 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 95 s Pause", M.jetzt() - zeit0, M.jetzt()))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 105 s Pause", M.jetzt() - zeit0, M.jetzt()))
 end
 -- 3e) Ton.luau: echte Töne aus dem Creator Store, Musik je Lage, Schritte, Knöpfe, Regler
 do
@@ -1727,10 +1727,11 @@ do
 		local e0 = #M.gespielt
 		Klang.stand(dmStand, { phase = "ende", modus = "dm", karte = "Lavagrube", ergebnis = { sieg = true } })
 		local amEnde = gezaehlt("Jubel", e0)
+		local ueberall = game:GetService("SoundService"):FindFirstChild("Jubel") ~= nil -- die Kamera springt gleich zur Siegerehrung: Ein Jubel an der Tribüne wäre dort nicht zu hören
 		Klang.stand(nil, { phase = "spiel", modus = "zm", karte = "Lavagrube", zombies = 3 })
 		M.lauf(0.3)
 		local beiZombies = Klang.menge or Klang.abschuss(true)
-		pruefe("Klang: Am Ende eines Matches jubelt die Menge einmal, bei Zombies ist niemand auf den Rängen", amEnde == 1 and not beiZombies, amEnde .. " / " .. tostring(beiZombies))
+		pruefe("Klang: Am Ende eines Matches jubelt die Menge einmal und ist auch bei der Siegerehrung zu hören, bei Zombies ist niemand auf den Rängen", amEnde == 1 and ueberall and not beiZombies, amEnde .. " / " .. tostring(beiZombies))
 		-- Herzschlag: erst unter 30 % Leben, nie in der Lobby
 		local regler = gKampf:FindFirstChildOfClass("EqualizerSoundEffect")
 		local hpAlt = hum.Health
@@ -1762,6 +1763,67 @@ do
 		pruefe("Klang: Schritte klingen auf Blech heller und lauter als auf Schnee, Sand und Gras", tBlech > tSchnee * 1.3 and lBlech > lSchnee and Ton.BODEN[M.Enum.Material.Sand][1] < 1 and Ton.BODEN[M.Enum.Material.Grass][1] < 1,
 			string.format("Tonhöhe %.2f / %.2f", tSchnee, tBlech))
 		fehlerZeigen("Klang")
+	end
+	-- Gesten in der Lobby: Der Server lässt nur durch, was das Level hergibt, nur in der Lobby und nicht im Dauerfeuer
+	do
+		local Gesten, GL, Lob = geladen["shared/Gesten"], geladen["client/GestenLeiste"], geladen["server/Lobby"]
+		local da: { string } = {}
+		local lausch = Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any) if art == "geste" then table.insert(da, tostring(e.g)) end end)
+		local sp = Spielstand.von(ich)
+		local xp0, pr0 = sp.xp, sp.pr
+		local function schick(nr: any): number
+			local n = #da
+			M.lauf(0.7)
+			Aktion:FireServer("geste", nr)
+			M.lauf(0.05)
+			return #da - n
+		end
+		local lobby = Lob.hat(ich)
+		sp.xp, sp.pr = 0, 0
+		local winkt, zuFrueh = schick(1), schick(8)
+		local murks = schick(0) + schick(99) + schick(-1) + schick("salto") + schick(0 / 0) + schick(nil)
+		sp.pr = 1
+		local nachPrestige = schick(8)
+		M.lauf(0.7)
+		local n0 = #da
+		for _ = 1, 10 do Aktion:FireServer("geste", 1) end
+		M.lauf(0.05)
+		local flut = #da - n0
+		local hat0 = Lob.hat
+		Lob.hat = function() return false end
+		local imMatch = schick(1)
+		Lob.hat = hat0
+		pruefe("Gesten: In der Lobby sehen alle die Geste; zu hohes Level, Unsinn, Dauerfeuer und das Match bleiben ohne Wirkung; nach dem Prestige ist alles offen",
+			lobby and winkt == 1 and zuFrueh == 0 and murks == 0 and nachPrestige == 1 and flut == 1 and imMatch == 0 and da[1] == "winken" and da[2] == "salto",
+			string.format("Lobby %s, %d/%d/%d/%d/%d/%d", tostring(lobby), winkt, zuFrueh, murks, nachPrestige, flut, imMatch))
+		-- Siegertreppchen: Es gilt die letzte Geste, aber nur, was das Level hergibt
+		sp.pr = 1
+		schick(8)
+		local gemerkt = Spielstand.geste(ich)
+		sp.pr = 0
+		local zuHoch = Spielstand.geste(ich)
+		Aktion:FireServer("einstellung", "geste", 0.5)
+		local krumm = Spielstand.geste(ich)
+		pruefe("Gesten: Die letzte kommt auch aufs Siegertreppchen; was das Level nicht hergibt oder keinen Sinn ergibt, wird zum Tanz", gemerkt == "salto" and zuHoch == "tanz" and krumm == "tanz", gemerkt .. " / " .. zuHoch .. " / " .. krumm)
+		sp.xp, sp.pr = xp0, pr0
+		-- Leiste: Knopf nur in der Lobby und nicht über dem Menü
+		local knopf = pg:FindFirstChild("Gesten") and pg.Gesten:FindFirstChild("GestenKnopf")
+		local menuVor, filmVor = Gui.menuOffen, Gui.filmOffen
+		Gui.menu(false)
+		Gui.filmOffen = false
+		if Gui.lohn and Gui.lohn.schau then Gui.lohn.schau.Visible = false end
+		M.lauf(0.5)
+		local inHalle, sicht = GL.inLobby(), knopf ~= nil and knopf.Visible
+		GL.zeigen(true)
+		local offen = GL.offen
+		Gui.menu(true)
+		M.lauf(0.5)
+		local zu, weg = not GL.offen, knopf ~= nil and not knopf.Visible
+		Gui.menu(menuVor)
+		Gui.filmOffen = filmVor
+		pruefe("Gesten: Knopf und Leiste gibt es in der Lobby, das Menü schließt beide", inHalle and sicht and offen and zu and weg, tostring(inHalle) .. tostring(sicht) .. tostring(offen) .. tostring(zu) .. tostring(weg))
+		lausch:Disconnect()
+		fehlerZeigen("Gesten")
 	end
 	-- Kasse nur, wenn Coins weniger werden
 	local Profil = Netz.holen("Profil")
@@ -1802,7 +1864,7 @@ do
 	Gui.menu(true, "code")
 	table.clear(M.gespielt) -- die Probe-Töne sollen in den Match-Zählungen unten nicht mitzählen
 	fehlerZeigen("Ton.luau")
-	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 95 s Pause", M.jetzt()))
+	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 105 s Pause", M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "fr" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
@@ -3667,13 +3729,39 @@ local function gefuehl(k: any)
 			local zurueck = (k.wurzel.Position - start).Magnitude
 			pruefe("Schummel-Schutz: Wer im festen Mauerwerk steht, ist sofort wieder draußen und schießt 1 s lang nicht", Z.mauer > mVor and zurueck < 1 and k.schussSperre > M.jetzt(), string.format("Haus %.0f Studs weg, danach %.1f Studs vom Start", nah, zurueck))
 			-- Die Karte wechselt, und auch die letzte gute Stelle liegt jetzt in einer Wand: niemand wird dort eingemauert, er darf heraus
-			k.wurzel.Position, k.gutPos, k.pruefPos = haus, haus, haus
+			k.wurzel.Position, k.gutPos, k.pruefPos, k.gutKarte = haus, haus, haus, nil
 			local mVor2 = Z.mauer
 			M.lauf(0.4)
 			local stille = Z.mauer == mVor2
 			k.wurzel.Position, k.pruefPos = start, start
 			M.lauf(0.12)
 			pruefe("Schummel-Schutz: Liegt nach einem Kartenwechsel auch die letzte gute Stelle in einer Wand, wird niemand eingemauert", stille and Z.mauer == mVor2 and (k.wurzel.Position - start).Magnitude < 1, (Z.mauer - mVor2) .. " Rücksetzungen")
+			-- R-3.1: Ohne Kartenwechsel gilt das nicht. Wer sich in der Wand einrichten will (gleich nach dem Aufstellen, oder über den Flug-Schutz,
+			-- für den auch der Boden im Haus „Boden“ ist), kommt an eine freie Stelle.
+			local function inWand(): boolean return Karten.imMauerwerk(k.wurzel.Position) end
+			k.pruefFigur, k.startOrt, k.startZeit = nil, start, M.jetzt()
+			k.wurzel.Position = haus
+			M.lauf(0.2)
+			local gleich = not inWand() and (k.wurzel.Position - start).Magnitude < 1
+			k.wurzel.Position, k.gutPos, k.pruefPos, k.gutKarte = haus, haus, haus, Karten.ordner
+			M.lauf(0.2)
+			local beide = not inWand() and not Karten.imMauerwerk(k.gutPos)
+			k.wurzel.Position, k.pruefPos, k.gutPos, k.gutKarte = start, start, start, Karten.ordner
+			M.lauf(0.12)
+			local fVor = Z.flug
+			k.flugFigur, k.flugBoden = k.figur, haus
+			for _ = 1, 12 do
+				k.wurzel.Position = start + V3.new(0, 40, 0)
+				k.flugBoden = if Z.flug == fVor then haus else k.flugBoden
+				M.lauf(0.03)
+				if Z.flug > fVor then break end
+			end
+			local geflogen = Z.flug > fVor and not inWand() and not Karten.imMauerwerk(k.gutPos)
+			pruefe("Schummel-Schutz: Niemand richtet sich in einer Wand ein – nicht gleich nach dem Aufstellen, nicht mit einer Stelle in der Wand als letzter guter, nicht über den Flug-Schutz", gleich and beide and geflogen, tostring(gleich) .. " " .. tostring(beide) .. " " .. tostring(geflogen))
+			k.startOrt = nil
+			k.wurzel.Position, k.pruefPos, k.gutPos = start, start, start
+			k.pruefFigur, k.flugFigur = nil, nil
+			M.lauf(0.3)
 			-- Dauertempo: Sprinten und Rutschen im Wechsel (1,46-fach) bleibt frei, das 2-Fache fällt auf. Vorher füllte sich der Vorrat mit dem Höchsttempo: 2,3-fach fiel nie auf
 			local function laufen(faktor: number): number
 				-- im Kreis mit 5 Studs Radius auf einem freien Platz
@@ -3759,6 +3847,31 @@ local function gefuehl(k: any)
 			kante.Parent = leer
 			schuss(V3.new(stelle.X, hoehe + auge, stelle.Z), kopfTeil)
 			pruefe("Augenhöhe: Ein Schuss knapp über die Deckung zählt wie auf dem Bildschirm, einer durch die Deckung nicht", ueber == 1 and #rufe == 0, ueber .. " / " .. #rufe .. string.format(" (Auge %.2f über der Mitte)", auge))
+			-- R-3.1: Dünne Wand (1 Stud): Ein Treffpunkt auf der anderen Seite zählt nicht, obwohl er nur 1,2 Studs hinter ihrer Vorderseite liegt
+			local function wandHin(gr: any, pos: any) -- (die Nachbildung merkt sich Wände beim Einhängen)
+				kante.Parent = nil
+				kante.Size, kante.Position = gr, pos
+				kante.Parent = leer
+			end
+			wandHin(V3.new(8, 12, 1), V3.new(stelle.X, hoehe, stelle.Z + 1.7))
+			ziel.wurzel.Position = stelle
+			schuss(stelle + V3.new(0, 0, 1), ziel.figur:FindFirstChild("Torso") or kopfTeil)
+			local durch = #rufe
+			schuss(stelle + V3.new(0, 0, 2.1), ziel.figur:FindFirstChild("Torso") or kopfTeil) -- 0,1 Studs tief in der Wand: Von dort träfe ein Strahl die Wand nicht mehr
+			durch += #rufe
+			-- Ehrlicher Treffer: Der Gegner stand eben noch frei, jetzt ist er 4 Studs weiter hinter der Deckung
+			wandHin(V3.new(1, 12, 6), V3.new(stelle.X + 2, hoehe, stelle.Z))
+			ziel.spur, ziel.spurFigur = { { t = M.jetzt() - 0.2, p = stelle }, { t = M.jetzt() - 0.02, p = stelle + V3.new(3.6, 0, 0) } }, ziel.figur
+			ziel.wurzel.Position = stelle + V3.new(4, 0, 0)
+			schuss(stelle + V3.new(0, 0, 0.6), ziel.figur:FindFirstChild("Torso") or kopfTeil)
+			local ehrlich2 = #rufe
+			-- Gegenprobe: Dieselbe Deckung, aber er war nie davor
+			ziel.spur = { { t = M.jetzt() - 0.2, p = stelle + V3.new(4, 0, 0) } }
+			schuss(stelle + V3.new(1, 0, 0.6), ziel.figur:FindFirstChild("Torso") or kopfTeil)
+			pruefe("Treffer: Durch eine dünne Wand zählt keiner; wer eben noch frei stand und jetzt hinter der Deckung ist, wird getroffen, wer nie davor war, nicht",
+				durch == 0 and ehrlich2 == 1 and #rufe == 0, durch .. " / " .. ehrlich2 .. " / " .. #rufe)
+			ziel.spur = nil
+			ziel.wurzel.Position = stelle
 			kante:Destroy()
 			-- Gun Game: Nach dem Abschuss hält man schon die Panzerfaust – der Schuss war aber noch mit der alten Waffe
 			Kampf.schaden = function() Kampf.waffeSetzen(k, 10) end
@@ -3978,7 +4091,9 @@ local function festPruefen()
 				wacheGesehen += 1
 				-- (Wird gerade auf dem Punkt gebaut, darf er einen Augenblick lang verbaut sein: Es zählt erst, wenn derselbe Punkt beim nächsten Nachsehen noch gilt.)
 				local e = Karten.endpunkt(f.rk.wp)
-				if not e or M.Vector3.new(e.X - f.rk.wp.X, 0, e.Z - f.rk.wp.Z).Magnitude > 1.2 then
+				-- (Steht er schon genau dort, ist es kein Weg mehr: Brennt die Basis, wartet er, wo er ist, auch dicht an einer Wand.)
+				local da = M.Vector3.new(f.wurzel.Position.X - f.rk.wp.X, 0, f.wurzel.Position.Z - f.rk.wp.Z).Magnitude < 0.5
+				if not da and (not e or M.Vector3.new(e.X - f.rk.wp.X, 0, e.Z - f.rk.wp.Z).Magnitude > 1.2) then
 					if wacheMerk[f] == f.rk.wp then
 						wacheImBlock += 1
 						print(string.format("      Wachpunkt im Hindernis: Bot bei %.1f / %.1f, Punkt %.1f / %.1f", f.wurzel.Position.X, f.wurzel.Position.Z, f.rk.wp.X, f.rk.wp.Z))
@@ -4420,6 +4535,13 @@ for _ = 1, 20 do
 		local soll: { any } = {}
 		for _, z in if e then e.tafel else {} do
 			if #soll < (if echt == "zm" then 8 else 3) and (not team or e.siegerTeam == nil or z.team == e.siegerTeam) then table.insert(soll, z) end
+		end
+		if e then
+			for _, z in e.podest do
+				local da = false
+				for _, g in geladen["shared/Gesten"].LISTE do da = da or g.id == z.g end
+				if not da then falsch ..= "ohne Geste " end
+			end
 		end
 		if e and #e.podest ~= #soll then falsch ..= #e.podest .. " statt " .. #soll .. " " end
 		if e and not team and echt ~= "zm" and e.podest[1] and soll[1] then

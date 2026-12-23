@@ -2826,6 +2826,46 @@ return F
       </Item>
       <Item class="ModuleScript" referent="15">
         <Properties>
+          <string name="Name">Gesten</string>
+          <string name="Source"><![CDATA[--!strict
+-- Gesten für die Lobby (seit R-3.1): Tasten 1 bis 8 oder die Leiste (Taste G). Drei hat jeder, die übrigen kommen mit dem Level.
+-- Nur Bewegung auf den Bildschirmen, keine Wirkung im Kampf. Der Server prüft Level und Ort, bevor die anderen sie sehen (Main.server.luau),
+-- die Bewegung selbst steht in client/Regung.luau. lv = Gesamtlevel (bleibt nach einem Prestige offen).
+local G = {}
+
+export type Geste = { id: string, n: string, lv: number }
+G.LISTE = {
+	{ id = "winken", n = "Winken", lv = 1 },
+	{ id = "tanz", n = "Tanzen", lv = 1 },
+	{ id = "jubel", n = "Jubeln", lv = 1 },
+	{ id = "verbeugen", n = "Verbeugen", lv = 2 },
+	{ id = "robo", n = "Roboter-Tanz", lv = 13 },
+	{ id = "wirbel", n = "Wirbelwind", lv = 17 },
+	{ id = "gitarre", n = "Luftgitarre", lv = 23 },
+	{ id = "salto", n = "Salto", lv = 28 },
+} :: { Geste }
+G.BILD = 80 -- Bild einer Geste = 80 + Nummer (PerkBild.TEILE)
+G.PAUSE = 0.6 -- so lange wartet der Server zwischen zwei Gesten eines Spielers (Sekunden)
+
+function G.offen(nr: number, level: number): boolean
+	local g = G.LISTE[nr]
+	return g ~= nil and level >= g.lv
+end
+-- Welche Geste bringt genau dieses Level?
+function G.beiLevel(lv: number): number?
+	if lv <= 1 then return nil end
+	for i, g in G.LISTE do
+		if g.lv == lv then return i end
+	end
+	return nil
+end
+
+return G
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="16">
+        <Properties>
           <string name="Name">HutBau</string>
           <string name="Source"><![CDATA[--!strict
 -- Die Hüte: Bauplan und Bewegung (Nummern, Namen, Preise: ModellDaten.luau). Aufgesetzt werden sie von Bau.hut, auf dem Server und im Menü.
@@ -3746,7 +3786,7 @@ return HB
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">Lack</string>
           <string name="Source"><![CDATA[--!strict
@@ -3840,7 +3880,7 @@ return L
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">ModellDaten</string>
           <string name="Source"><![CDATA[--!strict
@@ -3941,7 +3981,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Netz</string>
           <string name="Source"><![CDATA[-- Leitungen zwischen Server und Spielern. Der Server legt sie an, die Spieler warten darauf.
@@ -3978,7 +4018,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">PerkDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/perks.py aus Blechduell.html – nicht von Hand ändern.
@@ -4039,7 +4079,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">RaketenDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/raketen.py aus Blechduell.html – nicht von Hand ändern. Längen in Spiel-Einheiten (16 = 1 Stud).
@@ -4097,7 +4137,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Regeln</string>
           <string name="Source"><![CDATA[-- Spielregeln ohne Roblox-Befehle: Level, Rang, Daily-Code, Waffenwerte, Belohnung.
@@ -4312,7 +4352,7 @@ return R
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">SkinBild</string>
           <string name="Source"><![CDATA[--!strict
@@ -5295,12 +5335,12 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 613 Einträge aus Blechduell.html (I18N_EN), 549 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 613 Einträge aus Blechduell.html (I18N_EN), 565 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -5399,6 +5439,7 @@ M.EN = {
 	[" · gehört dir"] = " · owned",
 	[" · letzter Tag der Saison"] = " · last day of the season",
 	[" – der Schrottkönig kommt!"] = " – the Scrap King is coming!",
+	[" – noch "] = " – another ",
 	["(bis "] = "(to ",
 	["(du)"] = "(you)",
 	["(nach Blechduell "] = "(based on Blechduell ",
@@ -5607,6 +5648,7 @@ M.EN = {
 	["Deine Coins reichen für: "] = "Your coins are enough for: ",
 	["Deine Coins reichen!"] = "You have enough coins!",
 	["Deine Kisten"] = "Your boxes",
+	["Deine letzte Geste machst du auch auf dem Siegertreppchen."] = "You also do your last emote on the winners' podium.",
 	["Den Daily-Code gibt es ab Level "] = "The daily code is available from level ",
 	["Den Daily-Code hast du heute schon eingelöst."] = "You have already redeemed the daily code today.",
 	["Den Pass+ hast du in dieser Saison schon."] = "You already have Pass+ this season.",
@@ -5735,6 +5777,9 @@ M.EN = {
 	["Geschenk"] = "Gift",
 	["Geschützt"] = "Protected",
 	["Geschützturm"] = "Turret",
+	["Geste „"] = "Emote “",
+	["Geste: "] = "Emote: ",
+	["Gesten"] = "Emotes",
 	["Gewinne"] = "Win",
 	["Gewinne 10 Matches"] = "Win 10 matches",
 	["Gewinne 20 Matches"] = "Win 20 matches",
@@ -5825,6 +5870,7 @@ M.EN = {
 	["Jeder gegen jeden"] = "Free for all",
 	["Jeder gegen jeden. Wer zuerst 20 Abschüsse hat, gewinnt."] = "Free for all. First to 20 kills wins.",
 	["Jetzt!"] = "Now!",
+	["Jubeln"] = "Cheer",
 	["Juwelen"] = "Gems",
 	["Juwelen-Truhe"] = "Gem Chest",
 	["KERN VON TEAM "] = "CORE OF TEAM ",
@@ -5936,6 +5982,7 @@ M.EN = {
 	["Liegt für dich bereit"] = "Ready for you",
 	["Links"] = "Left",
 	["Lobby"] = "Lobby",
+	["Luftgitarre"] = "Air guitar",
 	["MATCH VORBEI"] = "MATCH OVER",
 	["MENÜ"] = "MENU",
 	["Mache 1.500 Schaden"] = "Deal 1,500 damage",
@@ -6077,6 +6124,7 @@ M.EN = {
 	["Roboter"] = "Robot",
 	["Roboter-Skins (Farbe deines Roboters)"] = "Robot skins (colour of your robot)",
 	["Roboter-Skins – antippen zum Anprobieren"] = "Robot skins – tap to try on",
+	["Roboter-Tanz"] = "Robot dance",
 	["Rot"] = "Red",
 	["Rot gegen Blau"] = "Red vs. Blue",
 	["Rot gegen Blau, jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss."] = "Red against Blue, each team has a base. Earn scrap, build defences (key B) and fire rockets at the enemy core. When a core falls, it is over.",
@@ -6103,6 +6151,7 @@ M.EN = {
 	["STARTSCHUTZ – endet beim ersten Schuss"] = "SPAWN PROTECTION – ends with your first shot",
 	["Saison"] = "Season",
 	["Saison-Gold"] = "Season Gold",
+	["Salto"] = "Backflip",
 	["Sammler"] = "Collector",
 	["Sammler-Belohnung"] = "Collector reward",
 	["Sammler-Belohnung: "] = "Collector reward: ",
@@ -6170,6 +6219,7 @@ M.EN = {
 	["Skins und Hüte stecken auch in den Kisten. Im Team-Deathmatch trägt jeder zusätzlich seine Teamfarbe."] = "Skins and hats are also in the boxes. In Team Deathmatch everyone also wears their team colour.",
 	["Smaragd"] = "Emerald",
 	["Smaragdgarde"] = "Emerald Guard",
+	["So viele Pass-Stufen fehlen dir nicht mehr. Kauf die letzten einzeln im Blech-Pass."] = "You have fewer tiers left than that. Buy the last ones one by one in the Tin Pass.",
 	["Spatz"] = "Sparrow",
 	["Speichern"] = "Save",
 	["Speichern hat gerade nicht geklappt – das Spiel versucht es gleich noch einmal."] = "Saving just failed – the game will try again shortly.",
@@ -6243,6 +6293,7 @@ M.EN = {
 	["Tagesgeschenk"] = "Daily gift",
 	["Tagesgeschenk – Tag "] = "Daily gift – day ",
 	["Tagesgeschenk: "] = "Daily gift: ",
+	["Tanzen"] = "Dance",
 	["Tarnfleck"] = "Camo",
 	["Tarnkappe"] = "Stealth",
 	["Team Blau"] = "Team Blue",
@@ -6294,6 +6345,7 @@ M.EN = {
 	["VIERFACHSCHLAG"] = "QUADRUPLE KILL",
 	["VORLAGE – "] = "ASSIST – ",
 	["Vampirkern"] = "Vampire Core",
+	["Verbeugen"] = "Bow",
 	["Verbinde mit dem Server …"] = "Connecting to the server …",
 	["Verteidigung"] = "Defense",
 	["Verteile"] = "Deal",
@@ -6326,7 +6378,9 @@ M.EN = {
 	["Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü"] = "Welcome to the lobby! Step on a portal to vote · M opens the menu",
 	["Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins"] = "Welcome to the lobby! Step on a portal to vote · MENU for armory and skins",
 	["Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · Steuerkreuz hoch öffnet das Menü"] = "Welcome to the lobby! Step on a portal to vote · D-pad up opens the menu",
+	["Winken"] = "Wave",
 	["Winzling"] = "Tiny",
+	["Wirbelwind"] = "Whirlwind",
 	["Wirft 20 % des erlittenen Schadens zurück"] = "Reflects 20 % of damage taken",
 	["Wirft automatisch Granaten auf Gegner"] = "Automatically throws grenades at enemies",
 	["Wirklich? Nochmal"] = "Really? Again",
@@ -6391,6 +6445,7 @@ M.EN = {
 	["bereit"] = "ready",
 	["bringt "] = "gives you ",
 	["bringt Coins"] = "gives you coins",
+	["bringt die Geste „"] = "gives the emote “",
 	["bringt: "] = "gives you: ",
 	["danach: Prestige"] = "then: prestige",
 	["die besten Spieler aller Zeiten"] = "the best players of all time",
@@ -6445,6 +6500,7 @@ M.EN = {
 	["“ gekauft."] = "” bought.",
 	["“ geschenkt"] = "” as a gift",
 	["“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil."] = "” so the game runs smoother. Change it: Menu → Profile.",
+	["“ gibt es ab Level "] = "” unlocks at level ",
 	["„"] = "“",
 	["−20 % Streuung"] = "−20 % spread",
 	["−30 % Streuung"] = "−30 % spread",
@@ -6461,7 +6517,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Sprache</string>
           <string name="Source"><![CDATA[--!strict
@@ -6607,7 +6663,7 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">WaffenBau</string>
           <string name="Source"><![CDATA[--!strict
@@ -7310,7 +7366,7 @@ return WB
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Ziele</string>
           <string name="Source"><![CDATA[--!strict
@@ -7320,6 +7376,7 @@ return WB
 local D: any = require(script.Parent.Daten)
 local R = require(script.Parent.Regeln)
 local F = require(script.Parent.Fortschritt)
+local Gesten = require(script.Parent.Gesten)
 local FD: any = F.D
 local MD: any = F.MD
 
@@ -7474,6 +7531,8 @@ function Z.levelBringt(p: any, lv: number): string
 	local voll = l.skin and Z.alleSkins(p)
 	if l.b then return "bringt: " .. FD.KISTEN[l.b].n .. (if voll then " + " .. F.SKIN_ERSATZ .. " Juwelen" elseif l.skin then " + Skin" else "") end
 	if voll then return "bringt " .. F.SKIN_ERSATZ .. " Juwelen" end
+	local geste = if (tonumber(p.pr) or 0) == 0 then Gesten.beiLevel(lv) else nil
+	if geste and not l.skin then return "bringt die Geste „" .. Gesten.LISTE[geste].n .. "“" end
 	return if l.skin then "schenkt dir einen Skin" else "bringt " .. F.punkte(l.c) .. " Coins"
 end
 
@@ -7483,6 +7542,8 @@ function Z.levelPreise(p: any, lv: number): { Preis }
 	local l: { Preis } = {}
 	if (tonumber(p.pr) or 0) == 0 then
 		for _, x in Z.neuAb(lv - 1, lv) do table.insert(l, { art = x.art, n = x.n, i = x.i, bild = Z.bild(x) }) end
+		local geste = Gesten.beiLevel(lv)
+		if geste then table.insert(l, { art = "geste", n = "Geste: " .. Gesten.LISTE[geste].n, bild = { "p", Gesten.BILD + geste } }) end
 	end
 	local lohn = F.levelLohn(lv, FD.ALLEIN)
 	if lohn.b then table.insert(l, { art = "kiste", n = FD.KISTEN[lohn.b].n, bild = { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } }) end
@@ -7664,21 +7725,21 @@ return Z
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="27">
+    <Item class="Folder" referent="28">
       <Properties>
         <string name="Name">Toene</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="28">
+  <Item class="ServerScriptService" referent="29">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="29">
+    <Item class="Folder" referent="30">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Bestenliste</string>
           <string name="Source"><![CDATA[--!strict
@@ -7971,7 +8032,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Detail</string>
           <string name="Source"><![CDATA[--!strict
@@ -9055,7 +9116,7 @@ return DT
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">Fassade</string>
           <string name="Source"><![CDATA[--!strict
@@ -9070,7 +9131,7 @@ local M = Enum.Material
 local c = Color3.fromRGB
 type Zufall = () -> number
 type Bau = (name: string, form: Enum.PartType?, size: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material, eltern: Instance?) -> Part
-type Bild = { f: (b: CFrame, h: number, z: Zufall) -> (), breit: number, hoch: number, boden: boolean?, ganz: boolean? }
+type Bild = { f: (b: CFrame, h: number, z: Zufall) -> (), breit: number, hoch: number, boden: boolean?, ganz: boolean?, schrift: boolean? }
 
 FA.SCHILDER = 7 -- so viele Schriften je Karte (jede ist eine eigene Fläche für den Bildschirm)
 
@@ -9529,24 +9590,25 @@ local function schiffslampe(b: CFrame, h: number, _z: Zufall)
 	for _, k in { 0.55, -0.55 } do rohr(b, 0.2, 1.1, 0, y + k, 0.75, c(168, 124, 60), M.Metal) end
 end
 
--- Je Welt eine Liste. breit: so viel Wand braucht es, hoch: ab dieser Wandhöhe, boden: steht unten (davor muss Platz sein), ganz: geht über die ganze Wandhöhe
+-- Je Welt eine Liste. breit: so viel Wand braucht es, hoch: ab dieser Wandhöhe, boden: steht unten (davor muss Platz sein), ganz: geht über die ganze Wandhöhe, schrift: nichts als Schrift (gibt es nur FA.SCHILDER-mal je Karte)
 local BILDER: { [string]: { Bild } } = {
-	hall = { { f = fabrikfenster, breit = 5.8, hoch = 7 }, { f = rolltor, breit = 5.8, hoch = 5.2, boden = true }, { f = rohrbuendel, breit = 3.2, hoch = 5, boden = true, ganz = true }, { f = nummer, breit = 5, hoch = 5 } },
-	neon = { { f = leuchtschild, breit = 1.6, hoch = 6 }, { f = neonbild, breit = 4, hoch = 5 }, { f = neonwort, breit = 5.4, hoch = 6 }, { f = klimageraete, breit = 4, hoch = 6 } },
-	moon = { { f = bullauge, breit = 3.6, hoch = 5 }, { f = luftschleuse, breit = 5.6, hoch = 5, boden = true }, { f = sonnensegel, breit = 5, hoch = 6 }, { f = mondnummer, breit = 5, hoch = 5 } },
+	hall = { { f = fabrikfenster, breit = 5.8, hoch = 7 }, { f = rolltor, breit = 5.8, hoch = 5.2, boden = true }, { f = rohrbuendel, breit = 3.2, hoch = 5, boden = true, ganz = true }, { f = nummer, schrift = true, breit = 5, hoch = 5 } },
+	neon = { { f = leuchtschild, breit = 1.6, hoch = 6 }, { f = neonbild, breit = 4, hoch = 5 }, { f = neonwort, schrift = true, breit = 5.4, hoch = 6 }, { f = klimageraete, breit = 4, hoch = 6 } },
+	moon = { { f = bullauge, breit = 3.6, hoch = 5 }, { f = luftschleuse, breit = 5.6, hoch = 5, boden = true }, { f = sonnensegel, breit = 5, hoch = 6 }, { f = mondnummer, schrift = true, breit = 5, hoch = 5 } },
 	ice = { { f = eisbloecke, breit = 6.2, hoch = 4.5 }, { f = huettenfenster, breit = 3.8, hoch = 5 }, { f = eisbloecke, breit = 6.2, hoch = 4.5 }, { f = eisfahne, breit = 3, hoch = 7 }, { f = ski, breit = 3, hoch = 5.4, boden = true } },
 	temple = { { f = maske, breit = 5, hoch = 7.5 }, { f = nische, breit = 4.4, hoch = 5.4, boden = true }, { f = schild, breit = 4, hoch = 6 }, { f = glyphen, breit = 2.4, hoch = 5 } },
 	desert = { { f = erker, breit = 3.8, hoch = 8 }, { f = bogentuer, breit = 4, hoch = 6.4, boden = true }, { f = kacheln, breit = 5.4, hoch = 4.5 }, { f = balkon, breit = 4.8, hoch = 9 }, { f = markise, breit = 5.4, hoch = 6.4, boden = true } },
 	lava = { { f = fratze, breit = 5, hoch = 7.5 }, { f = ofentor, breit = 4.6, hoch = 5, boden = true }, { f = eisenplatte, breit = 4.4, hoch = 4.5 }, { f = glutrohr, breit = 3, hoch = 6, boden = true, ganz = true }, { f = haken, breit = 4, hoch = 6, ganz = true } },
 	sakura = { { f = mondfenster, breit = 4, hoch = 5 }, { f = rollbild, breit = 2.8, hoch = 5 }, { f = faecher, breit = 4.6, hoch = 6 }, { f = laternenpaar, breit = 4.6, hoch = 6 } },
 	cave = { { f = stollen, breit = 5, hoch = 5.2, boden = true }, { f = erzader, breit = 6, hoch = 4.5 }, { f = pilzbank, breit = 3.4, hoch = 5 } },
-	roof = { { f = blumenfenster, breit = 5.2, hoch = 5.4 }, { f = feuertreppe, breit = 5.6, hoch = 9 }, { f = wandbild, breit = 5.6, hoch = 6 }, { f = reklame, breit = 6.4, hoch = 7 }, { f = klimageraete, breit = 4, hoch = 6 } },
-	port = { { f = containertuer, breit = 5.2, hoch = 5, boden = true }, { f = hafennummer, breit = 5.8, hoch = 5 }, { f = rettungsring, breit = 3.2, hoch = 5 }, { f = schiffslampe, breit = 2, hoch = 5 } },
+	roof = { { f = blumenfenster, breit = 5.2, hoch = 5.4 }, { f = feuertreppe, breit = 5.6, hoch = 9 }, { f = wandbild, breit = 5.6, hoch = 6 }, { f = reklame, schrift = true, breit = 6.4, hoch = 7 }, { f = klimageraete, breit = 4, hoch = 6 } },
+	port = { { f = containertuer, breit = 5.2, hoch = 5, boden = true }, { f = hafennummer, schrift = true, breit = 5.8, hoch = 5 }, { f = rettungsring, breit = 3.2, hoch = 5 }, { f = schiffslampe, breit = 2, hoch = 5 } },
 }
 BILDER.zmb = BILDER.hall
 FA.BILDER = BILDER
 
 FA.stellen = {} :: { { b: CFrame, breit: number, von: number, bis: number, steht: boolean } } -- wo beim letzten Bauen Bilder hinkamen (Detail nimmt dort alte Fenster weg)
+FA.leer = 0 -- Plätze der letzten Karte, an denen trotz Bild nichts hängt (muss 0 sein)
 FA.PLAETZE = 8 -- höchstens so viele Bilder auf einer Wandfläche
 FA.GROSS = 40 -- ab so vielen Quadrat-Studs gilt eine Wandfläche als groß (für die Zählung)
 FA.MAX = 600 -- seit R-2.9 mehr: Hinter den Bildern verschwindet alter Wandschmuck (Detail.dahinterWeg), die Karte bleibt gleich groß
@@ -9558,6 +9620,7 @@ type Flaeche = { b: CFrame, L: number, h: number, i: number, p: any }
 -- parts: Kartenteile; frei(x, z, rand, ausser): Höhe des höchsten Teils an dieser Stelle; stehen: Orte der Dinge am Wandfuß. Gibt die Zahl der großen Flächen zurück und wie viele davon ein Bild tragen.
 function FA.bauen(neu: Bau, m: any, welt: string, akz: Color3, z: Zufall, hoehe: (x: number, zz: number, r: number, ausser: any?) -> number, stehen: { Vector3 }): (number, number)
 	bau, akzent, schilder = neu, akz, 0
+	FA.leer = 0
 	FA.stellen = {}
 	local liste = BILDER[welt] or BILDER.hall
 	local W, H = m.w :: number, m.h :: number
@@ -9626,11 +9689,13 @@ function FA.bauen(neu: Bau, m: any, welt: string, akz: Color3, z: Zufall, hoehe:
 			local b = fl.b * CFrame.new(((spalte + 0.5) / spalten - 0.5) * fl.L, 0, 0)
 			for versuch = 1, #liste do
 				local bild = liste[1 + (nr + versuch) % #liste]
+				if bild.schrift and schilder >= FA.SCHILDER then continue end -- sonst bliebe der Platz leer
 				local h = if bild.ganz then fl.h else hoch
 				if bild.breit <= breit and bild.hoch <= h and not (ebene > 0 and (bild.boden or bild.ganz)) and not (bild.ganz and stock > 1 and runde == 1 and spalten == 1) then
 					if platz(b, bild, ebene * hoch, fl.p) then
 						teile = {}
 						bild.f(b * CFrame.new(0, ebene * hoch, 0), h, z)
+						if #teile == 0 then FA.leer += 1 end
 						local stelle = { b = b, breit = bild.breit, von = ebene * hoch, bis = ebene * hoch + h, steht = (bild.boden or bild.ganz) == true }
 						table.insert(FA.stellen, stelle)
 						local reihe = reihen[fl.i * 8 + ebene] or {}
@@ -9672,7 +9737,7 @@ return FA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Halle</string>
           <string name="Source"><![CDATA[--!strict
@@ -10370,7 +10435,7 @@ return H
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">Horizont</string>
           <string name="Source"><![CDATA[--!strict
@@ -11142,7 +11207,7 @@ return Ho
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">Kampf</string>
           <string name="Source"><![CDATA[--!strict
@@ -11476,6 +11541,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
 	k.groesse, k.spur = mass, nil
+	k.startOrt, k.startZeit = k.wurzel.Position, os.clock() -- hier hat der Server die Figur hingestellt: Von hier rechnet der Schummel-Schutz
 	vonFigur[figur] = k
 	k.hp = k.maxHp
 	hum.MaxHealth = k.maxHp
@@ -11922,6 +11988,24 @@ local function amZiel(ziel: any, pos: Vector3, hoch: number, weit: number, minde
 	return false
 end
 
+-- Die Stelle der Spur, die dem gemeldeten Punkt am nächsten liegt: Dort stand die Figur, als der Schütze sie traf. Von dort wird die freie
+-- Sicht geprüft – bis der Schuss beim Server ankommt, ist sie oft schon 3 bis 5 Studs weiter hinter einer Deckung.
+local function stelleVon(ziel: any, pos: Vector3): Vector3
+	local b: Vector3 = ziel.wurzel.Position
+	local best, nah = b, (pos - b).Magnitude
+	local s = ziel.spur
+	if not s or ziel.spurFigur ~= ziel.figur then return best end
+	for i = #s, 1, -1 do
+		local a: Vector3 = s[i].p
+		local ab = b - a
+		local l = ab:Dot(ab)
+		local q = a + ab * (if l > 1e-6 then math.clamp((pos - a):Dot(ab) / l, 0, 1) else 0)
+		if (q - pos).Magnitude < nah then best, nah = q, (q - pos).Magnitude end
+		b = a
+	end
+	return best
+end
+
 local function winkel(a: Vector3, b: Vector3): number
 	return math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1))
 end
@@ -11936,8 +12020,12 @@ local function bewegungPruefen(k: any)
 		-- zwischen zwei Runden – der Sieger läuft mit derselben Figur weiter und wurde sonst beim Rundenstart zurückgestellt).
 		local dieselbe = k.pruefFigur == k.figur
 		k.pruefFigur, k.pruefPos, k.pruefZeit, k.wegGut = k.figur, pos, jetzt, max
-		if not dieselbe or not k.gutPos or not Karten.imMauerwerk(pos) then k.gutPos = pos end
-		return
+		if dieselbe or not k.startOrt or jetzt - k.startZeit > 1 then
+			if not k.gutPos or not Karten.imMauerwerk(pos) then k.gutPos, k.gutKarte = pos, Karten.ordner end
+			return
+		end
+		-- Frisch aufgestellt: Schon die erste Meldung zählt ab dem Startpunkt des Servers (sonst durfte sie auch mitten in einer Wand liegen)
+		k.pruefPos, k.pruefZeit, k.gutPos, k.gutKarte = k.startOrt, k.startZeit, k.startOrt, Karten.ordner
 	end
 	local dt = math.clamp(jetzt - k.pruefZeit, 0, 1)
 	local alt: Vector3 = k.pruefPos
@@ -11945,24 +12033,30 @@ local function bewegungPruefen(k: any)
 	local weg = Vector3.new(pos.X - alt.X, 0, pos.Z - alt.Z).Magnitude
 	if jetzt < (k.stossBis or 0) then weg = 0 end -- gerade weggestoßen (Rückstoß-Fähigkeit eines Gegners)
 	k.wegGut = math.min(max * SCHUTZ.nachholen, k.wegGut + tempoSchnitt(k) * dt) - weg
-	if Karten.imMauerwerk(pos) and Karten.imMauerwerk(k.gutPos) then
-		-- Auch die letzte gute Stelle liegt in einer Wand: Die Karte ist gerade eine andere geworden. Dafür kann niemand etwas – dorthin zurück hieße, ihn einzumauern.
-		k.gutPos = pos
-		return
+	local inWand = Karten.imMauerwerk(pos)
+	if inWand and k.gutKarte ~= Karten.ordner then
+		-- Die Karte ist gerade eine andere geworden, die letzte gute Stelle gehört zur alten. Dafür kann niemand etwas: 3 s Zeit, dann geht es an einen freien Startpunkt.
+		if k.wandKarte ~= Karten.ordner then k.wandKarte, k.wandBis = Karten.ordner, jetzt + 3 end
+		if jetzt < k.wandBis then
+			k.wegGut = math.max(0, k.wegGut)
+			return
+		end
 	end
-	if Karten.imMauerwerk(pos) then
+	if inWand then
 		-- in einer Wand: zurück an die letzte freie Stelle
 		SCHUTZ.zaehler.mauer += 1
 		SCHUTZ.zaehler.zurueck += 1
+		k.wegGut = math.max(0, k.wegGut) -- der Weg ist zurückgenommen: Er zählt nicht noch einmal als „zu schnell“
 		k.schussSperre = jetzt + SCHUTZ.sperre
 		local ziel: Vector3 = k.gutPos
+		if Karten.imMauerwerk(ziel) then ziel = Karten.startpunkt() end
 		k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
 		k.wurzel.AssemblyLinearVelocity = Vector3.zero
-		k.pruefPos = ziel
+		k.pruefPos, k.gutPos, k.gutKarte = ziel, ziel, Karten.ordner
 		return
 	end
 	if k.wegGut >= 0 then
-		k.gutPos = pos
+		k.gutPos, k.gutKarte = pos, Karten.ordner
 		return
 	end
 	-- Weiter gekommen, als die Figur laufen kann
@@ -12014,7 +12108,13 @@ local function flugPruefen(k: any)
 	local dt = math.clamp(jetzt - (k.flugZeit or jetzt), 0, 1)
 	local neu = k.flugFigur ~= k.figur or jetzt - (k.flugZeit or -100) > 1
 	k.flugZeit = jetzt
-	if neu or jetzt < (k.stossBis or 0) or aufBoden(k) then
+	-- Steht er wieder, aber viel höher als zuletzt (doppelte Sprunghöhe plus 3 Studs), war das kein Sprung: So kam man senkrecht auf jeden Turm,
+	-- wo in Zombies niemand herankommt. Bis dahin bleibt Luft für eine Kistentreppe, die bei stockender Leitung in einem Stück ankommt.
+	local gestossen = jetzt < (k.stossBis or 0)
+	local steht = neu or gestossen or aufBoden(k)
+	local zuHoch = steht and not neu and not gestossen
+		and pos.Y - k.flugBoden.Y > k.hum.JumpHeight * 2 * math.max(1, if k.werte then k.werte.spruenge or 1 else 1) + SCHUTZ.flugHoch
+	if steht and not zuHoch then
 		k.flugFigur, k.flugBoden, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = k.figur, pos, nil, 0, 0, pos
 		return
 	end
@@ -12031,7 +12131,7 @@ local function flugPruefen(k: any)
 	local tief = workspace:Raycast(pos, Vector3.new(0, -(stand + k.hum.JumpHeight * spruenge + 1.5), 0), bodenStrahl) ~= nil
 	local fall = math.max(0, jetzt - k.flugSeit - spruenge * 2 * ab / g - (if tief then 3 * spruenge else SCHUTZ.flugLuft))
 	local erlaubt = k.hum.JumpHeight * spruenge + SCHUTZ.flugHoch - g / 2 * fall * fall
-	if pos.Y - k.flugBoden.Y <= erlaubt then
+	if not zuHoch and pos.Y - k.flugBoden.Y <= erlaubt then
 		k.flugFehl = 0
 		return
 	end
@@ -12040,9 +12140,10 @@ local function flugPruefen(k: any)
 	SCHUTZ.zaehler.flug += 1
 	k.schussSperre = jetzt + SCHUTZ.sperre
 	local ziel: Vector3 = k.flugBoden
+	if Karten.imMauerwerk(ziel) then ziel = if k.gutPos and not Karten.imMauerwerk(k.gutPos) then k.gutPos else Karten.startpunkt() end -- auch in einem Haus ist „Boden“
 	k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
 	k.wurzel.AssemblyLinearVelocity = Vector3.zero
-	k.pruefPos, k.gutPos, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = ziel, ziel, nil, 0, 0, ziel
+	k.pruefPos, k.gutPos, k.flugBoden, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = ziel, ziel, ziel, nil, 0, 0, ziel
 end
 
 -- Untätig? Bewegen (3 Studs) oder Umsehen (3°) stellt die Zeit auf 0; Schüsse und Knöpfe melden sich über K.aktiv.
@@ -12128,18 +12229,26 @@ local function schussVomSpieler(sp: Player, treffer: any)
 			if gilt then
 				local p = Karten.strahlKarte()
 				local wand = workspace:Raycast(von, weg, p)
+				local davor, bahn = wand, weg
 				local frei = not wand or (wand.Position - von).Magnitude >= weg.Magnitude - 1.5
 				if not frei then
 					local weg2 = pos - tiefer
 					local wand2 = workspace:Raycast(tiefer, weg2, p)
 					frei = not wand2 or (wand2.Position - tiefer).Magnitude >= weg2.Magnitude - 1.5
+					if frei then davor, bahn = wand2, weg2 end
 				end
-				if not frei and wand then pos = wand.Position end
+				-- Liegt der gemeldete Punkt in oder kurz hinter einer Wand, gilt die Stelle davor: Von dort wird die Sicht zum Gegner geprüft und dort
+				-- geht eine Rakete hoch. Sonst reichten die 1,5 Studs Spielraum bis auf die andere Seite einer dünnen Wand (ein Strahl, der in einem Teil beginnt, trifft es nicht).
+				if davor then pos = davor.Position - (if frei then bahn.Unit * 0.05 else Vector3.zero) end
 				table.insert(enden, pos)
 				if frei then
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
 					local sc = if ziel then (ziel.groesse or 1) else 1
-					local da = ziel ~= nil and ziel.lebt and ziel.wurzel ~= nil and K.feind(k, ziel) and sicht(pos, ziel.wurzel.Position)
+					local da = ziel ~= nil and ziel.lebt and ziel.wurzel ~= nil and K.feind(k, ziel)
+					if da then
+						local stelle = stelleVon(ziel, pos)
+						da = sicht(pos, stelle) or sicht(pos, ziel.wurzel.Position)
+					end
 					if da and SCHUTZ.an and not amZiel(ziel, pos, 0, SCHUTZ.ort * sc) then
 						da = false
 						SCHUTZ.zaehler.ort += 1
@@ -12764,7 +12873,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Karten</string>
           <string name="Source"><![CDATA[-- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
@@ -13592,7 +13701,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Kulisse</string>
           <string name="Source"><![CDATA[-- Kulisse (seit R-1.0): größere Karten, mehr Deckung, Bodenzeichen, Rohre und Lampen an den Mauern und eine Landschaft hinter der Mauer.
@@ -14043,7 +14152,7 @@ return Ku
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Lobby</string>
           <string name="Source"><![CDATA[-- Lobby (seit R-1.1): Eine Halle, in der man zwischen den Matches steht, herumläuft, Abstimmungs-Portale betritt und an Geräten
@@ -14694,7 +14803,7 @@ return L
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="39">
+      <Item class="Script" referent="40">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -14717,8 +14826,9 @@ local Raketen = require(script.Parent.Raketen)
 local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
+local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.0 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.1 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -14817,6 +14927,7 @@ local function podest(t: { any }): { any }
 		for _, k in Kampf.liste do
 			if k.id == e.id then
 				local b = { id = k.id, farbe = if teamModus() then Kampf.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, arm = k.arm, skin = k.skin, hut = k.hut, wi = k.wi,
+					g = if k.spieler then Spielstand.geste(k.spieler) else Gesten.LISTE[math.random(2, #Gesten.LISTE)].id, -- Bots zeigen auch, was man noch nicht hat
 					lack = if k.spieler then Spielstand.lack(k.spieler, D.WAFFEN[k.wi].id) else nil } -- die Abschüsse dieses Matches sind hier schon gutgeschrieben
 				-- Trafen zwei zugleich das Ziel, steht oben, wen auch die Überschrift nennt
 				if k.id == Z.siegerId then table.insert(l, 1, b) else table.insert(l, b) end
@@ -15583,6 +15694,7 @@ end
 -- ---------- Spieler ----------
 local RK_GRUND: { [string]: string } = { geld = "Zu wenig Schrott", voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", hast = "Diese Waffe hast du schon" }
 local standLetzt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+local gesteLetzt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 -- Schutz vor Anfrage-Fluten: Jeder Spieler hat einen Vorrat von 40 Aktionen, der mit 20 je Sekunde nachläuft
 -- (ein Mensch schafft nie so viele Klicks; zu viele gehen einfach verloren)
 local aktionsVorrat: { [Player]: { n: number, t: number } } = setmetatable({}, { __mode = "k" }) :: any
@@ -15627,6 +15739,15 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	elseif was == "laden" then
 		local k = Kampf.von(sp)
 		if k then Kampf.nachladen(k) end
+	elseif was == "geste" then
+		-- Nur in der Lobby und nur, was das Level schon hergibt
+		local g = if type(a) == "number" and a == a then Gesten.LISTE[math.floor(a)] else nil
+		local jetzt = os.clock()
+		if g and Lobby.hat(sp) and Spielstand.level(sp) >= g.lv and jetzt - (gesteLetzt[sp] or -9) >= Gesten.PAUSE then
+			gesteLetzt[sp] = jetzt
+			Spielstand.gesteMerken(sp, math.floor(a))
+			Netz.holen("Effekt"):FireAllClients("geste", { u = sp.UserId, g = g.id })
+		end
 	elseif was == "zmKauf" then
 		if type(a) == "number" then Kampf.zmKauf(sp, math.floor(a)) end
 	elseif was == "stand" then
@@ -15815,7 +15936,7 @@ print("[Blechduell] Server gestartet – " .. VERSION)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">Natur</string>
           <string name="Source"><![CDATA[--!strict
@@ -16196,7 +16317,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Raketen</string>
           <string name="Source"><![CDATA[--!strict
@@ -17470,7 +17591,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">Spielstand</string>
           <string name="Source"><![CDATA[--!nolint ImplicitReturn
@@ -17485,6 +17606,7 @@ local F = require(RS.Shared.Fortschritt)
 local MD = require(RS.Shared.ModellDaten)
 local FD: any = F.D
 local Netz = require(RS.Shared.Netz)
+local Gesten = require(RS.Shared.Gesten)
 
 local S = {}
 local NAME = "Blechduell_v1"
@@ -17509,7 +17631,7 @@ local function neu()
 		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
 		kn = -1, -- Können gegen Bots, 0 bis 2 (siehe Kampf.koennen); −1 = noch unbekannt
-		ein = { mu = 2, ef = 4, gr = 0 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig)
+		ein = { mu = 2, ef = 4, gr = 0, geste = 2 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig), Geste fürs Siegertreppchen
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0 },
 		bp = { s = "", own = false, tok = 0, cf = {}, cp = {} },
@@ -17526,7 +17648,7 @@ local function neu()
 	}
 end
 
-local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3 } -- größter erlaubter Wert
+local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3, geste = #Gesten.LISTE } -- größter erlaubter Wert
 local function flicken(p: any)
 	local n: any = neu()
 	if type(p) ~= "table" then return n end
@@ -17855,6 +17977,17 @@ function S.level(sp: Player): number
 end
 
 S.gesamtLevel = gesamtLevel
+
+-- Die zuletzt in der Lobby benutzte Geste macht man auch auf dem Siegertreppchen (nur, was das Level hergibt)
+function S.gesteMerken(sp: Player, nr: number)
+	local p = staende[sp]
+	if p then p.ein.geste = nr end
+end
+function S.geste(sp: Player): string
+	local p = staende[sp]
+	local nr = if p then math.floor(p.ein.geste) else 2
+	return Gesten.LISTE[if p and nr >= 1 and Gesten.offen(nr, gesamtLevel(p)) then nr else 2].id
+end
 
 local function zaehl(p: any, k: string, v: number)
 	p.st[k] = (p.st[k] or 0) + v
@@ -18219,10 +18352,11 @@ function S.abrechnen(sp: Player, e: any): any
 	end
 	table.sort(waffen, function(x: any, y: any) return if x.n == y.n then x.i < y.i else x.n > y.n end)
 	local rangNach = F.rangNr(gesamtLevel(p))
-	if rangNach > rangVor then
-		coins += FD.RANG_COINS[rangNach - 1] or 0
+	for r = rangVor + 1, rangNach do -- ein starkes Match überspringt am Anfang auch einmal einen Rang: Beide zahlen
+		local c = FD.RANG_COINS[r - 1] or 0
+		coins += c
 		p.gems += FD.RANG_JUWELEN
-		table.insert(extras, "Neuer Rang: " .. D.RAENGE[rangNach].n .. "  (+" .. (FD.RANG_COINS[rangNach - 1] or 0) .. " Coins, +" .. FD.RANG_JUWELEN .. " Juwelen)")
+		table.insert(extras, "Neuer Rang: " .. D.RAENGE[r].n .. "  (+" .. c .. " Coins, +" .. FD.RANG_JUWELEN .. " Juwelen)")
 	end
 	if b.zaehlt then zaehl(p, "matches", 1) end
 	zaehl(p, "tode", e.tode or 0)
@@ -18513,6 +18647,7 @@ function AKTION.angebot(sp: any, p: any, id: any)
 	if p.offB.l[o.id] then return sagen(sp, "Dieses Angebot hast du heute schon gekauft.", false) end
 	for _, g in o.give do
 		if g[1] == "tier" and F.passStufe(pass(p).tok) >= FD.PASS.stufen then return sagen(sp, "Du hast schon die höchste Pass-Stufe.", false) end
+		if g[1] == "tier" and F.passStufe(pass(p).tok) + g[2] > FD.PASS.stufen then return sagen(sp, "So viele Pass-Stufen fehlen dir nicht mehr. Kauf die letzten einzeln im Blech-Pass.", false) end
 	end
 	local feld = if o.cost[1] == "gem" then "gems" else "coins"
 	if p[feld] < o.cost[2] then return sagen(sp, "Zu wenig " .. (if feld == "gems" then "Juwelen" else "Coins") .. " (" .. o.cost[2] .. " nötig).", false) end
@@ -18684,7 +18819,7 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="44">
         <Properties>
           <string name="Name">Weltding</string>
           <string name="Source"><![CDATA[--!strict
@@ -20792,22 +20927,22 @@ return WD
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="44">
+  <Item class="StarterPlayer" referent="45">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
       <token name="CameraMode">1</token>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="45">
+    <Item class="StarterPlayerScripts" referent="46">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="46">
+      <Item class="Folder" referent="47">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="47">
+        <Item class="ModuleScript" referent="48">
           <Properties>
             <string name="Name">Ansage</string>
             <string name="Source"><![CDATA[--!strict
@@ -21336,7 +21471,7 @@ return A
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="48">
+        <Item class="ModuleScript" referent="49">
           <Properties>
             <string name="Name">Aufsatz</string>
             <string name="Source"><![CDATA[--!strict
@@ -21593,7 +21728,7 @@ return A
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="49">
+        <Item class="ModuleScript" referent="50">
           <Properties>
             <string name="Name">Besucher</string>
             <string name="Source"><![CDATA[--!strict
@@ -21614,6 +21749,9 @@ local PI = math.pi
 G.BAHNEN = { 17.5, 32.7 }
 G.HOCH = 2.4 -- so hoch steht die Mitte der Figur über dem Boden
 local TEMPO = 7 -- Studs je Sekunde
+-- Was Besucher und die Figuren auf dem Laufsteg vorführen: So sieht man, welche Gesten es noch zu holen gibt
+local KUNST = { "tanz", "tanz", "robo", "gitarre", "wirbel", "salto", "verbeugen" }
+local SCHAU = { "winken", "tanz", "robo", "gitarre", "verbeugen" }
 
 -- nur Skins mit kräftigen Farben: fast weißes Blech überstrahlt im Licht der Halle
 G.SKINS = {} :: { any }
@@ -21680,7 +21818,7 @@ local function schritt(g: Gast, dt: number)
 			g.bis = t + (if g.tut == "huepft" then 1.8 else 2 + math.random() * 5)
 			g.soll = (if math.random() < 0.5 then -g.w + PI else -g.w) + (math.random() - 0.5) * 0.9
 			g.start = t
-			if zufall > 0.62 then Regung.geste(g.figur, "tanz") -- einer tanzt …
+			if zufall > 0.62 then Regung.geste(g.figur, KUNST[math.random(#KUNST)]) -- einer tanzt oder zeigt, was er kann …
 			elseif zufall > 0.4 then Regung.geste(g.figur, "winken") end -- … oder winkt
 		else
 			g.tut = "geht"
@@ -21734,7 +21872,7 @@ local function schauBild(dt: number, t: number)
 		if t >= s.bis then
 			s.figur:Destroy()
 			G.schau[i] = schauNeu(s.sockel, s.dreh, 0)
-			Regung.geste(G.schau[i].figur, if math.random() < 0.5 then "winken" else "tanz")
+			Regung.geste(G.schau[i].figur, SCHAU[math.random(#SCHAU)])
 		else
 			s.dreh += dt * 0.55
 			s.wurzel.CFrame = CFrame.new(s.sockel.Position + Vector3.new(0, 0.08 + 2.3 * s.mass, 0)) * CFrame.Angles(0, s.dreh, 0)
@@ -21795,7 +21933,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="51">
           <Properties>
             <string name="Name">Boss</string>
             <string name="Source"><![CDATA[--!strict
@@ -21925,7 +22063,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="52">
           <Properties>
             <string name="Name">Buehne</string>
             <string name="Source"><![CDATA[--!strict
@@ -22435,7 +22573,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="53">
           <Properties>
             <string name="Name">Effekte</string>
             <string name="Source"><![CDATA[--!strict
@@ -23308,7 +23446,7 @@ return E
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="54">
           <Properties>
             <string name="Name">Einstieg</string>
             <string name="Source"><![CDATA[--!strict
@@ -23583,7 +23721,7 @@ return E
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="55">
           <Properties>
             <string name="Name">Fernleben</string>
             <string name="Source"><![CDATA[--!strict
@@ -23673,7 +23811,178 @@ return F
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="56">
+          <Properties>
+            <string name="Name">GestenLeiste</string>
+            <string name="Source"><![CDATA[--!strict
+-- Gesten-Leiste in der Lobby: Taste G (Controller: Steuerkreuz unten, Handy: Knopf) öffnet acht Kacheln, die Tasten 1 bis 8 gehen auch ohne sie.
+-- Die eigene Figur bewegt sich sofort; für die anderen fragt sie den Server (er prüft Level und Ort).
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+local Gesten = require(RS.Shared.Gesten)
+local Netz = require(RS.Shared.Netz)
+local Ziele = require(RS.Shared.Ziele)
+local Buehne = require(script.Parent.Buehne)
+local Regung = require(script.Parent.Regung)
+local Text = require(script.Parent.Text)
+
+local L = {}
+local BG, BG2 = Color3.fromRGB(18, 23, 34), Color3.fromRGB(32, 40, 58)
+local GELB, WEISS, GRAU = Color3.fromRGB(255, 194, 58), Color3.fromRGB(240, 244, 252), Color3.fromRGB(154, 166, 191)
+local FETT = Enum.Font.GothamBold
+local spieler = Players.LocalPlayer
+local Gui: any = nil
+local TASTEN: { [Enum.KeyCode]: number } = {
+	[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4,
+	[Enum.KeyCode.Five] = 5, [Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8,
+}
+local KACHEL, HOCH = 74, 84
+
+L.offen = false
+local knopf: TextButton
+local leiste: Frame
+local kacheln: { { b: TextButton, name: TextLabel, schloss: TextLabel, rand: UIStroke } } = {}
+local zuletzt = -9
+local erklaert = false -- einmal je Besuch sagen, dass die Geste auch auf dem Siegertreppchen kommt
+
+local function neu(klasse: string, eig: { [string]: any }, eltern: Instance?): any
+	local i: any = Instance.new(klasse)
+	for k, v in eig do i[k] = v end
+	if eltern then i.Parent = eltern end
+	return i
+end
+local function schrift(eltern: Instance, t: string, pos: UDim2, gr: UDim2, hoch: number, farbe: Color3, z: number): TextLabel
+	local l: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = t, Position = pos, Size = gr, TextScaled = true, Font = FETT, TextColor3 = farbe, ZIndex = z }, eltern)
+	neu("UITextSizeConstraint", { MaxTextSize = hoch, MinTextSize = 8 }, l)
+	return l
+end
+
+local function level(): number
+	return if Gui and Gui.profil then Ziele.gesamt(Gui.profil) else 1
+end
+-- Steht die eigene Figur in der Lobby? (Dort wartet auch, wer mitten in einem Match dazukommt.)
+function L.inLobby(): boolean
+	local lobby = workspace:FindFirstChild("Lobby")
+	local boden = lobby and lobby:FindFirstChild("Boden")
+	local figur = spieler.Character
+	local w = figur and figur.PrimaryPart
+	if not boden or not boden:IsA("BasePart") or not w then return false end
+	return (w.Position - boden.Position).Magnitude < 180
+end
+local function frei(): boolean
+	return L.inLobby() and not Gui.menuOffen and not Gui.filmOffen and not (Gui.lohn and Gui.lohn.schau and Gui.lohn.schau.Visible)
+end
+
+function L.machen(nr: number): boolean
+	local g = Gesten.LISTE[nr]
+	local figur = spieler.Character
+	if not g or not figur or not frei() then return false end
+	if not Gesten.offen(nr, level()) then
+		Gui.meldung("Geste „" .. g.n .. "“ gibt es ab Level " .. g.lv, false)
+		return false
+	end
+	local t = os.clock()
+	if t - zuletzt < Gesten.PAUSE + 0.05 then return false end -- etwas langsamer als der Server: sonst sähen die anderen nicht alles
+	zuletzt = t
+	Regung.geste(figur, g.id)
+	Netz.holen("Aktion"):FireServer("geste", nr)
+	if not erklaert then
+		erklaert = true
+		Gui.meldung("Deine letzte Geste machst du auch auf dem Siegertreppchen.", true)
+	end
+	return true
+end
+
+local function farben()
+	local lv = level()
+	for i, k in kacheln do
+		local auf = Gesten.offen(i, lv)
+		k.name.TextColor3 = if auf then WEISS else GRAU
+		k.schloss.Visible = not auf
+		k.rand.Color = if auf then GELB else GRAU
+		k.b.BackgroundTransparency = if auf then 0.05 else 0.35
+	end
+end
+function L.zeigen(an: boolean)
+	an = an and frei()
+	if an == L.offen then return end
+	L.offen = an
+	leiste.Visible = an
+	if an then
+		farben()
+		if Gui.eingabe() == "pad" then GuiService.SelectedObject = kacheln[1].b end
+	elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(leiste) then
+		GuiService.SelectedObject = nil
+	end
+end
+
+function L.start(gui: any)
+	Gui = gui
+	local sg: ScreenGui = neu("ScreenGui", { Name = "Gesten", ResetOnSpawn = false, DisplayOrder = 15 }, (spieler :: any):WaitForChild("PlayerGui"))
+	-- Beide sitzen über der Zeile „Nächstes Ziel“ (Einstieg.luau)
+	knopf = neu("TextButton", { Name = "GestenKnopf", Visible = false, Text = "", BackgroundColor3 = BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.fromOffset(112, 30) }, sg)
+	neu("UICorner", { CornerRadius = UDim.new(0, 15) }, knopf)
+	neu("UIStroke", { Color = GELB, Thickness = 1.4, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, knopf)
+	local kt = schrift(knopf, "Gesten", UDim2.fromOffset(34, 5), UDim2.new(1, -44, 1, -10), 15, WEISS, 2)
+	local taste = schrift(knopf, "G", UDim2.fromOffset(7, 5), UDim2.fromOffset(20, 20), 14, BG, 2)
+	taste.BackgroundTransparency, taste.BackgroundColor3 = 0, GELB
+	neu("UICorner", { CornerRadius = UDim.new(0, 5) }, taste)
+	leiste = neu("Frame", { Name = "GestenLeiste", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.12, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -84), Size = UDim2.fromOffset(#Gesten.LISTE * (KACHEL + 4) + 12, HOCH + 14) }, sg)
+	neu("UICorner", { CornerRadius = UDim.new(0, 12) }, leiste)
+	neu("UIStroke", { Color = GELB, Thickness = 1.4, Transparency = 0.4 }, leiste)
+	for i, g in Gesten.LISTE do
+		local b: TextButton = neu("TextButton", { Name = "Geste" .. i, Text = "", BackgroundColor3 = BG2, BorderSizePixel = 0, Position = UDim2.fromOffset(8 + (i - 1) * (KACHEL + 4), 7), Size = UDim2.fromOffset(KACHEL, HOCH), ZIndex = 3 }, leiste)
+		neu("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
+		local rand: UIStroke = neu("UIStroke", { Color = GELB, Thickness = 1.2, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+		local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 12), Size = UDim2.new(1, -12, 0, 48), ZIndex = 4 }, b)
+		Buehne.bild(bild, "p", Gesten.BILD + i)
+		local z = schrift(b, tostring(i), UDim2.fromOffset(4, 3), UDim2.fromOffset(14, 14), 12, GELB, 6)
+		z:SetAttribute("Fest", true)
+		local name = schrift(b, g.n, UDim2.fromOffset(3, 60), UDim2.new(1, -6, 0, 20), 12, WEISS, 6)
+		local schloss = schrift(b, "Level " .. g.lv, UDim2.fromOffset(22, 3), UDim2.new(1, -26, 0, 14), 11, BG, 7)
+		schloss.BackgroundTransparency, schloss.BackgroundColor3 = 0.05, GELB
+		neu("UICorner", { CornerRadius = UDim.new(0, 5) }, schloss)
+		b.Activated:Connect(function()
+			if L.machen(i) then L.zeigen(false) end
+		end)
+		kacheln[i] = { b = b, name = name, schloss = schloss, rand = rand }
+	end
+	-- Schmale und niedrige Bilder (Handy): Leiste passend verkleinern, sonst verdeckt sie die eigene Figur
+	local mass: UIScale = neu("UIScale", { Scale = 1 }, leiste)
+	knopf.Activated:Connect(function() L.zeigen(not L.offen) end)
+	Text.beobachten(sg)
+	UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
+		if verarbeitet or UIS:GetFocusedTextBox() then return end
+		local k = ein.KeyCode
+		if k == Enum.KeyCode.G or k == Enum.KeyCode.DPadDown then
+			if L.inLobby() then L.zeigen(not L.offen) end
+		elseif TASTEN[k] then
+			if L.inLobby() then L.machen(TASTEN[k]) end
+		end
+	end)
+	task.spawn(function()
+		while sg.Parent do
+			local an = frei()
+			if knopf.Visible ~= an then knopf.Visible = an end
+			if not an and L.offen then L.zeigen(false) end
+			local bild: Vector2? = (sg :: any).AbsoluteSize
+			if bild and bild.X > 0 then mass.Scale = math.clamp(math.min((bild.X - 16) / (#Gesten.LISTE * (KACHEL + 4) + 12), math.max(0.76, bild.Y / 560)), 0.4, 1) end
+			taste.Visible = Gui.eingabe() == "tastatur"
+			kt.Position = if taste.Visible then UDim2.fromOffset(34, 5) else UDim2.fromOffset(10, 5)
+			kt.Size = if taste.Visible then UDim2.new(1, -44, 1, -10) else UDim2.new(1, -20, 1, -10)
+			if L.offen then farben() end
+			task.wait(0.25)
+		end
+	end)
+end
+
+return L
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="57">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -24493,7 +24802,7 @@ function seiten.pass()
 		nr += 1
 	end
 	if #bereit > 0 then
-		eintrag(nr, #bereit .. " Belohnungen liegen bereit", "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
+		eintrag(nr, "Belohnungen liegen bereit: " .. #bereit, "Mit einem Klick alles abholen", "Alles abholen", GELB, function() Aktion:FireServer("pass", "f", 0) end)
 	end
 	nr += 1
 	bilderSeiten.passSchiene(nr) -- alle nächsten Stufen als Bilder; Bereites holt man dort mit einem Klick ab
@@ -25236,7 +25545,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="58">
           <Properties>
             <string name="Name">Haltung</string>
             <string name="Source"><![CDATA[--!strict
@@ -25864,7 +26173,7 @@ return H
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="59">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!strict
@@ -26418,7 +26727,7 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Kiste</string>
             <string name="Source"><![CDATA[--!strict
@@ -26714,7 +27023,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">Klang</string>
             <string name="Source"><![CDATA[--!strict
@@ -26786,15 +27095,13 @@ function K.tribuene(ohr: Vector3): (Vector3?, number)
 end
 
 -- Ein Jubel von der nächsten Tribüne. ab: so weit springt die Aufnahme vor (sie schwellen erst nach einer halben Sekunde an).
-local function rufen(ids: { number }, laut: number, ab: number): boolean
+-- ueberall: ohne Ort – am Matchende springt die Kamera zur Siegerehrung, 4000 Studs weg von jeder Tribüne. Verklingt nach 8 s, vor der Lobby.
+local function rufen(ids: { number }, laut: number, ab: number, ueberall: boolean?): boolean
 	local cam = workspace.CurrentCamera
 	if not cam then return false end
 	local ort = K.tribuene(cam.CFrame.Position)
 	if not ort then return false end
 	nr += 1
-	local anker = Ton.anker()
-	anker.Name = "Jubel"
-	anker.Position = ort
 	local s = Instance.new("Sound")
 	s.Name = "Jubel"
 	s.SoundId = "rbxassetid://" .. ids[(nr - 1) % #ids + 1]
@@ -26805,10 +27112,19 @@ local function rufen(ids: { number }, laut: number, ab: number): boolean
 	s.PlaybackSpeed = 0.96 + math.random() * 0.08
 	s.Volume = 0
 	s.TimePosition = ab
-	s.Parent = anker
+	if ueberall then
+		s.Parent = SoundService
+		task.delay(8, function() TweenService:Create(s, TweenInfo.new(1), { Volume = 0 }):Play() end)
+		task.delay(9.2, function() s:Destroy() end)
+	else
+		local anker = Ton.anker()
+		anker.Name = "Jubel"
+		anker.Position = ort
+		s.Parent = anker
+		task.delay(13, function() anker:Destroy() end) -- der Ton hängt daran und geht mit
+	end
 	s:Play()
 	TweenService:Create(s, TweenInfo.new(0.15), { Volume = laut }):Play()
-	task.delay(13, function() anker:Destroy() end) -- der Ton hängt daran und geht mit
 	return true
 end
 
@@ -26834,7 +27150,7 @@ function K.stand(vor: any, s: any)
 	if s.phase == "ende" and vor and vor.phase == "spiel" and K.menge then
 		K.erregung = 1
 		zuletzt = os.clock() + 6
-		if s.ergebnis and s.ergebnis.sieg then rufen(K.GROSS, 0.6, 0) else rufen(K.JUBEL, 0.3, 0.3) end
+		if s.ergebnis and s.ergebnis.sieg then rufen(K.GROSS, 0.5, 0, true) else rufen(K.JUBEL, 0.25, 0.3, true) end
 	end
 end
 
@@ -26938,7 +27254,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">Leben</string>
             <string name="Source"><![CDATA[--!strict
@@ -27254,7 +27570,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">Leistung</string>
             <string name="Source"><![CDATA[--!strict
@@ -27466,7 +27782,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">Lohn</string>
             <string name="Source"><![CDATA[--!strict
@@ -28099,7 +28415,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="63">
+        <Item class="LocalScript" referent="65">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -28119,6 +28435,7 @@ local Waffe = require(script.Parent.Waffe)
 local Zielbild = require(script.Parent.Zielbild)
 local Leistung = require(script.Parent.Leistung)
 local Einstieg = require(script.Parent.Einstieg)
+local GestenLeiste = require(script.Parent.GestenLeiste)
 local Ton = require(script.Parent.Ton)
 local Klang = require(script.Parent.Klang)
 local Hud = require(script.Parent.Hud)
@@ -28188,6 +28505,7 @@ Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft
 Einstieg.start(Gui)
 Ton.start()
 Klang.start() -- Nachhall je Karte, Publikum, Herzschlag
+GestenLeiste.start(Gui) -- Lobby: Tasten 1 bis 8, Leiste mit G
 Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
 Leben.start() -- Zuschauer, Fahnen, Vögel
@@ -28376,6 +28694,12 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 				Gui.banner((if rache then "RACHE – " elseif beendet then "SERIE BEENDET – " elseif meilenstein then "SERIE ×" .. serie .. " – " elseif e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört",
 					if rache then Color3.fromRGB(255, 120, 90) elseif beendet then Color3.fromRGB(255, 176, 64) elseif meilenstein or e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
+		end
+	elseif art == "geste" then
+		-- Jemand in der Lobby macht eine Geste (die eigene läuft schon, siehe GestenLeiste.luau)
+		if e.u ~= spieler.UserId then
+			local wer = Players:GetPlayerByUserId(tonumber(e.u) or 0)
+			if wer and wer.Character then Regung.geste(wer.Character, tostring(e.g)) end
 		end
 	elseif art == "lack" then
 		-- Meisterschaft: Dieser Abschuss hat die nächste Stufe voll gemacht – die Waffe in der Hand bekommt sofort ihren Lack
@@ -28866,7 +29190,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">PerkBild</string>
             <string name="Source"><![CDATA[--!strict
@@ -29433,6 +29757,88 @@ local function schiene(t: Bau, y: number, zahn: number)
 end
 local T: { [number]: (Bau) -> () } = {}
 PB.TEILE = T
+-- Gesten (81 bis 88, Reihenfolge wie shared/Gesten.luau): kleiner Roboter von vorn. Winkel in Grad: Arme 0 = hängt, 90 = zur Seite, 180 = hoch;
+-- unterarm = Knick im Ellbogen; bein = Spreizung; kipp = der ganze Kerl gedreht; r = Größe
+local function kerl(t: Bau, o: any)
+	local r = o.r or 1
+	local ganz = CFrame.new(o.x or 0, o.y or 0, 0) * grad(0, 0, o.kipp or 0)
+	local function an(cf: CFrame): (number, number, number, CFrame)
+		local w = ganz * cf
+		return w.X, w.Y, w.Z, w.Rotation
+	end
+	local function quader(a: number, b: number, c: number, cf: CFrame, farbe: Color3, mat: Enum.Material?)
+		local x, y, z, d = an(cf)
+		t.q(a * r, b * r, c * r, x, y, z, farbe, mat, d)
+	end
+	local function kugel(d: number, cf: CFrame, farbe: Color3, mat: Enum.Material?)
+		local x, y, z = an(cf)
+		t.k(d * r, x, y, z, farbe, mat)
+	end
+	local function ort(x: number, y: number, z: number): CFrame return CFrame.new(x * r, y * r, z * r) end
+	local neig = grad(0, 0, o.neig or 0) -- Oberkörper kippt zur Seite
+	local rumpf = ort(0, -0.25, 0) * neig
+	quader(1, 1.05, 0.7, rumpf * ort(0, 0.35, 0), o.farbe or CYAN)
+	kugel(0.3, rumpf * ort(0, 0.42, 0.36), GELB, NEON)
+	local kopf = rumpf * ort(0, 1.3, 0) * grad(0, 0, o.kopf or 0)
+	quader(0.95, 0.72, 0.75, kopf, WEISS)
+	quader(0.76, 0.34, 0.1, kopf * ort(0, 0, 0.38), DUNKEL)
+	for _, s in { -1, 1 } do kugel(0.2, kopf * ort(0.19 * s, 0, 0.44), CYAN, NEON) end
+	quader(0.07, 0.36, 0.07, kopf * ort(0.26, 0.5, 0), STAHL)
+	kugel(0.2, kopf * ort(0.26, 0.72, 0), ORANGE, NEON)
+	for i, s in { -1, 1 } do
+		local arm = (o.arm or { 20, 20 })[i]
+		local knick = (o.unterarm or { 0, 0 })[i]
+		local schulter = rumpf * ort(0.62 * s, 0.72, 0) * grad(0, 0, arm * s)
+		quader(0.26, 0.7, 0.26, schulter * ort(0, -0.35, 0), STAHL, METALL)
+		local ell = schulter * ort(0, -0.68, 0) * grad(0, 0, knick * s)
+		quader(0.3, 0.6, 0.3, ell * ort(0, -0.28, 0.02), o.farbe or CYAN)
+		kugel(0.36, ell * ort(0, -0.62, 0.02), WEISS)
+		local huefte = ort(0.28 * s, -0.42, 0) * grad(0, 0, (o.bein or { 6, 6 })[i] * s)
+		quader(0.3, 0.72, 0.3, huefte * ort(0, -0.36, 0), STAHL, METALL)
+		local knie = huefte * ort(0, -0.72, 0) * grad(0, 0, -(o.knie or { 6, 6 })[i] * s)
+		quader(0.36, 0.62, 0.36, knie * ort(0, -0.26, 0), o.farbe or CYAN)
+		quader(0.42, 0.2, 0.6, knie * ort(0, -0.62, 0.1), DUNKEL)
+	end
+end
+T[81] = function(t: Bau) -- Winken
+	kerl(t, { arm = { 15, 150 }, unterarm = { 0, 25 }, neig = 4, kopf = 8, y = 0.05 })
+	for i = 0, 1 do t.q(0.12, 0.55, 0.12, 1.95 + 0.3 * i, 1.55 - 0.1 * i, 0, GELB, NEON, grad(0, 0, -24)) end
+end
+T[82] = function(t: Bau) -- Tanzen
+	kerl(t, { arm = { 125, 60 }, unterarm = { 40, -70 }, neig = -12, kopf = 14, bein = { 24, 4 }, knie = { 30, 4 }, farbe = LILA })
+	for _, n: any in { { -1.9, -0.4, GELB }, { 1.85, 1.2, CYAN } } do
+		t.k(0.34, n[1], n[2], 0, n[3], NEON)
+		t.q(0.1, 0.8, 0.1, n[1] + 0.14, n[2] + 0.4, 0, n[3], NEON)
+	end
+end
+T[83] = function(t: Bau) -- Jubeln
+	kerl(t, { arm = { 155, 155 }, bein = { 20, 20 }, knie = { 10, 10 }, farbe = GRUEN, y = 0.1 })
+	for i, p: any in { { -1.7, 1.7 }, { 1.7, 1.75 }, { -1.9, 0.6 }, { 1.95, 0.55 }, { 0, 2.35 } } do t.q(0.22, 0.22, 0.1, p[1], p[2], 0, ({ GELB, ROT, CYAN, ORANGE, LILA })[i], NEON, grad(0, 0, i * 25)) end
+end
+T[84] = function(t: Bau) -- Verbeugen
+	kerl(t, { neig = -52, kopf = -14, arm = { 60, -20 }, unterarm = { 0, -60 }, x = -0.35, y = 0.1, farbe = GOLD })
+end
+T[85] = function(t: Bau) -- Roboter-Tanz: alles im rechten Winkel
+	kerl(t, { arm = { 90, 90 }, unterarm = { 90, -90 }, bein = { 14, 14 }, knie = { 14, 14 }, farbe = STAHL })
+	for _, s in { -1, 1 } do t.q(0.12, 0.7, 0.12, 2.05 * s, 0.35, 0, ORANGE, NEON) end
+end
+T[86] = function(t: Bau) -- Wirbelwind: Arme zur Seite, Ringe ringsum
+	kerl(t, { arm = { 90, 90 }, bein = { 2, 2 }, knie = { 2, 2 }, farbe = CYAN, r = 0.9 })
+	ring(t, 2, 200, 340, 0.16, CYAN, 0.5)
+	ring(t, 1.55, 215, 325, 0.12, WEISS, 0.6)
+	ring(t, 2, 20, 160, 0.16, CYAN, -0.6)
+end
+T[87] = function(t: Bau) -- Luftgitarre
+	kerl(t, { arm = { 78, 28 }, unterarm = { 40, -75 }, neig = 10, kopf = -16, bein = { 22, 16 }, knie = { 14, 6 }, farbe = ROT })
+	t.q(2.5, 0.2, 0.14, -0.55, 0.2, 0.6, GELB, NEON, grad(0, 0, -24), 0.35)
+	t.k(0.95, 0.5, -0.3, 0.55, ORANGE, NEON, 0.45)
+end
+T[88] = function(t: Bau) -- Rückwärts-Salto: kopfüber in der Luft
+	kerl(t, { kipp = 155, arm = { 60, 60 }, unterarm = { 40, 40 }, bein = { 40, 40 }, knie = { 80, 80 }, farbe = ORANGE, r = 0.85, y = 0.5 })
+	ring(t, 2, 250, 420, 0.16, GELB, -0.5)
+	t.pfeil(1.05, 1.75, -0.4, 0.7, GELB)
+	t.q(2.6, 0.12, 0.3, 0, -2.1, 0, STAHL)
+end
 T[10] = function(t: Bau) -- Kimme und Korn
 	schiene(t, -1, -0.26)
 	t.q(0.3, 1.5, 0.3, 1.45, -0.1, 0, STAHL, METALL)
@@ -29646,7 +30052,7 @@ return PB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">Rang</string>
             <string name="Source"><![CDATA[--!strict
@@ -29726,7 +30132,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">Regung</string>
             <string name="Source"><![CDATA[--!strict
@@ -29765,7 +30171,7 @@ type Rec = {
 	stauch: number, stauchV: number, stoss: number, zuckX: number, zuckZ: number, zuckY: number, zuckXV: number, zuckZV: number, zuckYV: number, hp: number,
 	ziel: number, nick: number, zielBis: number, blinkAb: number, blinkt: boolean,
 	rest: number, neu: boolean, wegSeit: number?, zerfallen: boolean, pruefAb: number,
-	schlag: any, schlagSeit: number, hebt: number, bildAb: number, geste: string?, gesteSeit: number, gesteAb: number,
+	schlag: any, schlagSeit: number, hebt: number, bildAb: number, geste: string?, gesteSeit: number, gesteAb: number, ganz: CFrame?, anzug: number, gelandet: boolean,
 	vl: Vector3, psi: number, zurueck: boolean, um: number, ax: number, axV: number, az: number, azV: number, rx: number, rz: number,
 	schussVon: Vector3?, schussSeit: number, schlagAus: number, schlagHand: number,
 	gegner: Rec?, gegnerAb: number, nahe: number, blickG: number, blickN: number, lang: number, steigt: number, staub: number, glut: BasePart?, puls: number,
@@ -29869,7 +30275,7 @@ local function anmelden(figur: Model, frisch: boolean): boolean -- frisch: gerad
 		stauch = 0, stauchV = 0, stoss = 0, zuckX = 0, zuckZ = 0, zuckY = 0, zuckXV = 0, zuckZV = 0, zuckYV = 0, hp = if hum then hum.Health else 0,
 		ziel = 0, nick = 0, zielBis = 0, blinkAb = os.clock() + 1 + math.random() * 4, blinkt = false,
 		rest = 0, neu = true, wegSeit = nil, zerfallen = false, pruefAb = 0,
-		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0, geste = nil, gesteSeit = 0, gesteAb = os.clock() + 2 + math.random() * 7,
+		schlag = figur:GetAttribute("Schlag"), schlagSeit = -9, hebt = 0, bildAb = 0, geste = nil, gesteSeit = 0, gesteAb = os.clock() + 2 + math.random() * 7, ganz = nil, anzug = 0, gelandet = false,
 		vl = Vector3.zero, psi = 0, zurueck = false, um = 0, ax = 0, axV = 0, az = 0, azV = 0, rx = 0, rz = -1,
 		schussVon = nil, schussSeit = -9, schlagAus = 1, schlagHand = if math.random() < 0.5 then 1 else -1,
 		gegner = nil, gegnerAb = 0, nahe = 0, blickG = 0, blickN = 0, lang = 3, steigt = if frisch and G.aufstehen then os.clock() else -9, staub = 0, glut = figur:FindFirstChild("Glut") :: BasePart?, puls = 0,
@@ -29964,7 +30370,12 @@ G.fussWeg = fussWeg
 -- ---------- Gesten ----------
 -- Im Stand kratzt sich ein Roboter am Kopf, streckt sich, prüft seine Waffe oder winkt; nach einem Abschuss reißt er die Faust hoch; in der Lobby wird getanzt.
 -- Eine Geste legt sich über die Grundhaltung und blendet weich ein und aus. Wer losläuft oder zielt, bricht sie ab (der Jubel läuft weiter).
-local GESTEN: { [string]: number } = { winken = 2.2, kratzen = 1.8, strecken = 2.0, pruefen = 2.4, jubel = 1.2, tanz = 3.0 }
+local GESTEN: { [string]: number } = { winken = 2.2, kratzen = 1.8, strecken = 2.0, pruefen = 2.4, jubel = 1.2, tanz = 3.0,
+	-- aus der Gesten-Leiste der Lobby (shared/Gesten.luau)
+	verbeugen = 2.0, robo = 4.0, wirbel = 1.9, gitarre = 3.6, salto = 1.5 }
+-- Roboter-Tanz: vier Haltungen, zwischen denen er ruckt { linker Arm hoch, linker Ellbogen, rechter Arm hoch, Kopf dreht, Rumpf dreht, Rumpf kippt }
+local ROBO = { { 2.5, 0.2, 0, 0.7, 0.4, 0.08 }, { 1.5, -0.1, 1.5, -0.7, -0.5, 0 }, { 0, 0.9, 2.4, 0.7, 0.5, -0.12 }, { 1.4, 0.9, 1.4, 0, 0, 0 } }
+local SALTO_AB, SALTO_AUF, SALTO_HOCH = 0.26, 1.06, 3.6 -- Absprung und Landung in Sekunden, Höhe in Studs
 local STANDGESTEN = { "winken", "kratzen", "strecken", "pruefen" }
 G.GESTEN = GESTEN
 G.standgesten = true -- aus für Prüfungen, die eine ruhige Figur brauchen
@@ -29977,6 +30388,8 @@ local function gesteSetzen(r: Rec, name: string, t: number)
 	end
 	r.geste, r.gesteSeit, r.gesteWeg, r.gesteNach = name, t, nil, nil
 	r.gesteAb = t + GESTEN[name] + 4 + math.random() * 9
+	if name == "salto" then r.stauchV -= 6 end -- in die Knie, dann ab
+	r.gelandet = false
 end
 function G.geste(figur: Model, name: string): boolean
 	for _, r in liste do
@@ -30042,6 +30455,70 @@ local function gestikulieren(r: Rec, t: number, nick: number, roll: number, hoch
 		beuge(0.3 + cos(takt) * 0.35)
 		re.Transform = re.Transform:Lerp(winkelCF(1.3 - sin(takt * 0.5) * 0.9, 0, 0.5), a)
 		kopf.Transform *= winkelCF(sin(takt) * 0.12 * a, -sin(takt * 0.5) * 0.3 * a, 0)
+	elseif name == "verbeugen" then
+		-- Hand vor den Bauch, die andere zur Seite, tief nach vorn
+		rumpf.Transform *= winkelCF(-0.85 * a, 0, 0)
+		kopf.Transform *= winkelCF(-0.3 * a, 0, 0)
+		li.Transform = li.Transform:Lerp(winkelCF(0.3, -0.75, 0), a)
+		beuge(0.55)
+		re.Transform = re.Transform:Lerp(winkelCF(-0.5, 0, 0.75), a)
+	elseif name == "robo" then
+		-- ruckt von Haltung zu Haltung: schnell hin, kurz stehen
+		local takt = k * GESTEN.robo * 2.6
+		local n = math.floor(takt)
+		local u = weich((takt - n) * 3.2)
+		local v, w = ROBO[n % 4 + 1], ROBO[(n + 1) % 4 + 1]
+		local function z(i: number): number return v[i] + (w[i] - v[i]) * u end
+		li.Transform = li.Transform:Lerp(winkelCF(z(1), 0, -0.1), a)
+		beuge(z(2))
+		re.Transform = re.Transform:Lerp(winkelCF(z(3), 0, 0.1), a)
+		kopf.Transform *= winkelCF(0, z(4) * a, 0)
+		rumpf.Transform *= winkelCF(0, z(5) * a, z(6) * a)
+	elseif name == "wirbel" then
+		-- dreht sich um sich selbst: langsam an, schnell, langsam aus; Arme zur Seite
+		local w = weich(k) * ZWEIPI * 4
+		if weg then w += (math.floor(w / ZWEIPI + 0.5) * ZWEIPI - w) * weich(ab) end -- abgebrochen: auf kürzestem Weg wieder nach vorn
+		r.ganz = winkelCF(0, w, 0)
+		li.Transform = li.Transform:Lerp(winkelCF(0.5, 0, -1.35), a)
+		beuge(0)
+		re.Transform = re.Transform:Lerp(winkelCF(0.5, 0, 1.35), a)
+		kopf.Transform *= winkelCF(0.12 * a, 0, 0)
+	elseif name == "gitarre" then
+		-- linke Hand am Hals der Gitarre, die rechte schlägt an; der Kopf nickt im Takt
+		local takt = t * 7.5
+		rumpf.Transform *= winkelCF((0.2 + sin(takt) * 0.1) * a, sin(takt * 0.5) * 0.18 * a, -0.14 * a)
+		li.Transform = li.Transform:Lerp(winkelCF(0.75, 0.25, -0.85 + sin(takt * 0.5) * 0.12), a)
+		beuge(0.75)
+		re.Transform = re.Transform:Lerp(winkelCF(-0.15 + sin(takt * 3) * 0.28, 0.65, 0.05), a)
+		kopf.Transform *= winkelCF((-0.05 - math.abs(sin(takt * 0.5)) * 0.38) * a, 0, 0)
+	elseif name == "salto" then
+		local sek = t - r.gesteSeit
+		local u = clamp((sek - SALTO_AB) / (SALTO_AUF - SALTO_AB), 0, 1)
+		local w = weich(u) * ZWEIPI -- rückwärts: das Gesicht geht zuerst nach oben
+		local h = 4 * u * (1 - u) * SALTO_HOCH
+		if weg then
+			w += (math.floor(w / ZWEIPI + 0.5) * ZWEIPI - w) * weich(ab)
+			h *= 1 - weich(ab)
+		end
+		r.ganz = neuCF(0, h * s, 0) * winkelCF(w, 0, 0)
+		r.anzug = sin(PI * u) * (if weg then 1 - weich(ab) else 1)
+		-- Arme schwingen hoch und gehen beim Drehen an die Knie
+		local schwung = if sek < SALTO_AB then -0.7 * weich(sek / SALTO_AB) else 2.3 * weich(u * 5) * (1 - weich((u - 0.2) * 3)) + 0.7 * r.anzug
+		li.Transform = li.Transform:Lerp(winkelCF(schwung, 0, -0.15), a)
+		re.Transform = re.Transform:Lerp(winkelCF(schwung, 0, 0.15), a)
+		beuge(0.1)
+		if u >= 1 and not r.gelandet then
+			r.gelandet = true
+			r.stauchV -= 7
+		end
+	end
+end
+-- Der ganze Körper dreht sich oder hebt ab (Wirbel, Salto): Rumpf und Hüfte hängen einzeln an der Wurzel, beide bekommen dieselbe Bewegung.
+-- Die Wurzel selbst bleibt stehen, und mit ihr die Trefferzonen.
+local function allesDrehen(g: { [string]: Motor6D }, wie: CFrame)
+	for _, name in { "G_Rumpf", "G_Becken" } do
+		local j = g[name]
+		if j then j.Transform = j.C0:Inverse() * wie * j.C0 * j.Transform end
 	end
 end
 
@@ -30120,7 +30597,9 @@ local function roboterStellen(r: Rec, t: number, lx: number, ly: number, lz: num
 	if ell then
 		ell.Transform = winkelCF((-0.8 + 0.85 * lauf + 0.15 * geh) * (1 - r.luft) * (1 - rutsch) + (cos(ph - 0.55) * -rz * 0.28 + 0.05) * geh + atem * 0.03, 0, 0)
 	end
+	r.ganz, r.anzug = nil, 0
 	if r.geste then gestikulieren(r, t, nick, roll, hoch) end
+	local anzug = r.anzug
 
 	-- Beine: Die Füße gehen ihren Weg im Raum der Wurzel, die Hüfte darüber bewegt sich frei – das Knie gleicht aus
 	local zurueckB = becken:Inverse()
@@ -30156,9 +30635,16 @@ local function roboterStellen(r: Rec, t: number, lx: number, ly: number, lz: num
 			fz += ((if i == 1 then -0.8 else -0.25) - fz) * rutsch
 			kippF += (-0.5 - kippF) * rutsch
 		end
+		if anzug > 0.01 then
+			-- Salto: Knie an die Brust
+			fy += (-0.5 - fy) * anzug
+			fz += (-0.35 - fz) * anzug
+			kippF += (0.5 - kippF) * anzug
+		end
 		local p = zurueckB * Vector3.new(fx, fy, fz)
 		bein(g, if i == 1 then "R" else "L", p.X - x * BEIN.x, -p.Y, p.Z, kippF)
 	end
+	if r.ganz then allesDrehen(g, r.ganz) end
 end
 
 -- ---------- Zombies ----------
@@ -30878,7 +31364,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">Seiten</string>
             <string name="Source"><![CDATA[--!strict
@@ -31503,7 +31989,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">Sieger</string>
             <string name="Source"><![CDATA[--!strict
@@ -31524,6 +32010,7 @@ local Hud = require(script.Parent.Hud)
 local W = require(script.Parent.Werk)
 local Leistung = require(script.Parent.Leistung)
 local Regung = require(script.Parent.Regung)
+local SkinLeben = require(script.Parent.SkinLeben)
 
 local S = {}
 local PI = math.pi
@@ -31545,7 +32032,7 @@ local SPRUNG_HOCH, SPRUNG_SEK = 1.7, 0.6
 type Zug = { ab: number, geste: string, sprung: boolean }
 type Held = { figur: Model, wurzel: BasePart, stand: CFrame, licht: SpotLight?, schild: BillboardGui, ab: number, da: boolean, zuege: { Zug }, nr: number, sprungAb: number, hoch: boolean }
 type Strahl = { ende: Attachment, fuss: Vector3, saat: number }
--- podest: aus der Endmeldung { id, farbe, arm, skin, hut, wi }; tafel: Zeilen der Punktetafel; ende: Überschrift; leistung: Punktetext zu einer Zeile
+-- podest: aus der Endmeldung { id, farbe, arm, skin, hut, wi, g (Geste) }; tafel: Zeilen der Punktetafel; ende: Überschrift; leistung: Punktetext zu einer Zeile
 export type Wahl = { podest: { any }, tafel: { any }, uid: number, modus: string, ende: { titel: string, unter: string, farbe: Color3 }, leistung: (any) -> string,
 	zu: (number) -> (), auf: (number, number?) -> (), ton: ((string, number?, number?) -> any)?, danach: () -> () }
 type Lauf = { o: Wahl, seit: number, buehne: Folder?, bild: Frame?, helden: { Held }, strahlen: { Strahl }, regen: { ParticleEmitter }, kanonen: { ParticleEmitter }, kamera: boolean, offenAb: number, halb: number, blick: number, fern: number,
@@ -31835,11 +32322,16 @@ local TASTEN: { [Enum.KeyCode]: boolean } = { [Enum.KeyCode.Space] = true, [Enum
 local function zug(ab: number, geste: string, sprung: boolean?): Zug
 	return { ab = ab, geste = geste, sprung = sprung == true }
 end
--- Wann tut wer was? Zeiten ab dem eigenen Auftritt. Der Sieger springt zweimal und tanzt, die anderen winken und jubeln dazwischen.
-local function zuege(i: number): { Zug }
-	if i == 1 then return { zug(0, "jubel", true), zug(1.25, "jubel", true), zug(2.5, "tanz"), zug(5.5, "jubel") } end
-	if i % 2 == 0 then return { zug(0, "winken"), zug(2.2, "tanz"), zug(5.2, "winken") } end
-	return { zug(0, "jubel", true), zug(1.3, "winken"), zug(3.5, "jubel", true), zug(4.7, "tanz") }
+-- Wann tut wer was? Zeiten ab dem eigenen Auftritt (den Sieger sieht man danach rund 4 s, die anderen etwas länger). Der Sieger springt vor Freude, dann kommt seine Geste.
+-- g: die zuletzt in der Lobby benutzte Geste (shared/Gesten.luau); kurze macht der Sieger zweimal.
+local function zuege(i: number, g: any): { Zug }
+	local eigen = if type(g) == "string" and Regung.GESTEN[g] then g else "tanz"
+	local dauer = Regung.GESTEN[eigen]
+	if i == 1 then
+		return { zug(0, "jubel", true), zug(1.25, eigen), zug(1.35 + dauer, if dauer < 1.7 then eigen else "jubel") }
+	end
+	if i % 2 == 0 then return { zug(0, "winken"), zug(1.9, eigen), zug(2.1 + dauer, "winken") } end
+	return { zug(0, "jubel", true), zug(1.4, eigen), zug(1.6 + dauer, "winken") }
 end
 
 local function aufbauen(b: Lauf)
@@ -31863,7 +32355,7 @@ local function aufbauen(b: Lauf)
 		local ort = S.ORT + fuss + V(0, FUSS, 0)
 		-- leicht zur Mitte vor der Bühne gedreht, dort ist die Kamera
 		local stand = CFrame.lookAt(ort, V(S.ORT.X + fuss.X * 0.45, ort.Y, S.ORT.Z - 15))
-		held(b, w.e, w.zeile, stand, gruppe and #wer > 4 and i <= 4, if gruppe then 0.2 + i * 0.13 else 0.25 + (math.min(3, #wer) - i) * 0.42, zuege(i))
+		held(b, w.e, w.zeile, stand, gruppe and #wer > 4 and i <= 4, if gruppe then 0.2 + i * 0.13 else 0.25 + (math.min(3, #wer) - i) * 0.42, zuege(i, w.e.g))
 	end
 end
 
@@ -31895,6 +32387,8 @@ function S.start(o: Wahl): boolean
 		end
 		if not bis(S.DUNKEL) then return end
 		b.kamera = true
+		task.wait()
+		SkinLeben.eilt()
 		if not bis(S.AUF) then return end
 		b.offenAb = os.clock()
 		if b.bild then b.bild.Visible = true end
@@ -31935,7 +32429,7 @@ local function bewegen(b: Lauf, h: Held, i: number, seit: number, t: number)
 		h.nr += 1
 		Regung.geste(h.figur, z.geste)
 		if z.sprung then h.sprungAb = t + 0.1 end
-		if i == 1 and z.geste == "tanz" then salve(b, 10) end -- zum Tanz knallt es noch einmal
+		if i == 1 and h.nr == 3 then salve(b, 10) end -- zu seiner eigenen Geste knallt es noch einmal
 	end
 	-- Freudensprung: Die Figur ist verankert, darum sagt die Ehrung der Bewegung (Regung.luau) selbst, wann die Füße in der Luft sind
 	local k = (t - h.sprungAb) / SPRUNG_SEK
@@ -31990,7 +32484,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">SkinLeben</string>
             <string name="Source"><![CDATA[--!strict
@@ -32164,6 +32658,8 @@ local function flugBild(t: number)
 end
 
 L.bewegt, L.huete = 0, 0 -- so viele Figuren und Hüte im letzten Bild (für die Prüfung)
+-- Gleich im nächsten Bild nachsehen, wer einen Skin braucht (die Siegerehrung zeigt ihre drei nach einer halben Sekunde)
+function L.eilt() ordnenAb = 0 end
 function L.bild(_dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
@@ -32219,7 +32715,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">Text</string>
             <string name="Source"><![CDATA[--!strict
@@ -32307,7 +32803,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="71">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">Ton</string>
             <string name="Source"><![CDATA[--!strict
@@ -32937,7 +33433,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="72">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -33684,7 +34180,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="73">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">Werk</string>
             <string name="Source"><![CDATA[--!strict
@@ -33893,7 +34389,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="74">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">Zielbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -34129,7 +34625,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="75">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">Zuschauen</string>
             <string name="Source"><![CDATA[--!strict

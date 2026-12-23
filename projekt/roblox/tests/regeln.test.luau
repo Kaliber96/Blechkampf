@@ -384,7 +384,7 @@ do
 	local p: any = { level = 1, gesamt = 1, xp = 100, cur = 100, need = 120, pr = 0, coins = 1000, wf = { blaster = true }, weste = {}, helm = {}, aufgaben = { { n = "A", v = 10, ist = 9, lohn = "35 Coins" }, { n = "B", v = 10, ist = 10, fertig = true, lohn = "" } } }
 	local f1 = Z.freischaltung(p)
 	ok(f1 ~= nil and f1.titel == "Glock" and f1.lv == 3 and f1.fehlt == 180 and Z.xpFuer(3) == 280, "Nächste Freischaltung am Anfang: Glock ab Level 3, noch 180 XP", f1 and f1.text)
-	ok(Z.levelBringt(p, 3) == "schaltet Glock frei" and Z.levelBringt(p, 4) == "schaltet Erweitertes Magazin frei" and Z.levelBringt(p, 13) == "bringt 378 Coins", "Was bringt das nächste Level?", Z.levelBringt(p, 8))
+	ok(Z.levelBringt(p, 3) == "schaltet Glock frei" and Z.levelBringt(p, 4) == "schaltet Erweitertes Magazin frei" and Z.levelBringt(p, 16) == "bringt " .. F.punkte(F.levelLohn(16, F.D.ALLEIN).c) .. " Coins", "Was bringt das nächste Level?", Z.levelBringt(p, 16))
 	local t1, a1 = Z.fast(p)
 	ok(string.find(t1, "Fast geschafft: A", 1, true) ~= nil and a1 == 0.9, "„Fast geschafft“ nennt das naheste Ziel (Aufgabe 9 von 10)", t1)
 	p.level, p.gesamt, p.xp, p.coins, p.aufgaben = 3, 3, 280, 2500, {}
@@ -431,9 +431,9 @@ do
 	-- Was die nächsten Level bringen
 	local p: any = { level = 7, gesamt = 7, xp = 0, cur = 90, need = 360, pr = 0, coins = 3000, wf = { blaster = true, glock = true }, weste = {}, helm = {}, aufgaben = {}, st = { matches = 8 }, pass = { stufe = 0, tok = 900 } }
 	local l8, l5, l13 = Z.levelPreise(p, 8), Z.levelPreise(p, 5), Z.levelPreise(p, 13)
-	ok(l8[1].art == "w" and l8[1].n == "MP5" and l8[#l8].art == "coins" and l5[1].art ~= "coins" and #l5 >= 3 and #l13 == 1 and l13[1].n == "378 Coins", "Level-Straße: Waffe zuerst, Coins zuletzt", l8[1].n .. " / " .. l5[1].n .. " / " .. l13[1].n)
+	ok(l8[1].art == "w" and l8[1].n == "MP5" and l8[#l8].art == "coins" and l5[1].art ~= "coins" and #l5 >= 3 and #l13 == 2 and l13[1].n == "Geste: Roboter-Tanz" and l13[2].n == "378 Coins" and Z.levelBringt(p, 13) == "bringt die Geste „Roboter-Tanz“", "Level-Straße: Waffe zuerst, dann Geste, Coins zuletzt", l8[1].n .. " / " .. l5[1].n .. " / " .. l13[1].n)
 	p.pr = 1
-	ok(Z.levelPreise(p, 8)[1].art == "coins", "Level-Straße nach dem Prestige: Waffen gelten schon als offen")
+	ok(Z.levelPreise(p, 8)[1].art == "coins" and Z.levelPreise(p, 13)[1].art == "coins", "Level-Straße nach dem Prestige: Waffen und Gesten gelten schon als offen")
 	p.pr = 0
 	ok(Z.levelBringt(p, 10) == "schaltet " .. Z.neuAb(9, 10)[1].n .. " frei" and Z.levelBringt(p, 35) == "bringt: " .. FD.KISTEN.g.n .. " + Skin", "Was bringt Level 35?", Z.levelBringt(p, 35))
 	-- Nach dem Match: die nächsten Ziele

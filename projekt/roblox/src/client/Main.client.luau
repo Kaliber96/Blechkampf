@@ -15,6 +15,7 @@ local Waffe = require(script.Parent.Waffe)
 local Zielbild = require(script.Parent.Zielbild)
 local Leistung = require(script.Parent.Leistung)
 local Einstieg = require(script.Parent.Einstieg)
+local GestenLeiste = require(script.Parent.GestenLeiste)
 local Ton = require(script.Parent.Ton)
 local Klang = require(script.Parent.Klang)
 local Hud = require(script.Parent.Hud)
@@ -84,6 +85,7 @@ Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft
 Einstieg.start(Gui)
 Ton.start()
 Klang.start() -- Nachhall je Karte, Publikum, Herzschlag
+GestenLeiste.start(Gui) -- Lobby: Tasten 1 bis 8, Leiste mit G
 Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
 Leben.start() -- Zuschauer, Fahnen, Vögel
@@ -272,6 +274,12 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 				Gui.banner((if rache then "RACHE – " elseif beendet then "SERIE BEENDET – " elseif meilenstein then "SERIE ×" .. serie .. " – " elseif e.kopf then "KOPFSCHUSS – " else "") .. tostring(e.opfer) .. " zerstört",
 					if rache then Color3.fromRGB(255, 120, 90) elseif beendet then Color3.fromRGB(255, 176, 64) elseif meilenstein or e.kopf then nil else Color3.fromRGB(240, 244, 252))
 			end
+		end
+	elseif art == "geste" then
+		-- Jemand in der Lobby macht eine Geste (die eigene läuft schon, siehe GestenLeiste.luau)
+		if e.u ~= spieler.UserId then
+			local wer = Players:GetPlayerByUserId(tonumber(e.u) or 0)
+			if wer and wer.Character then Regung.geste(wer.Character, tostring(e.g)) end
 		end
 	elseif art == "lack" then
 		-- Meisterschaft: Dieser Abschuss hat die nächste Stufe voll gemacht – die Waffe in der Hand bekommt sofort ihren Lack

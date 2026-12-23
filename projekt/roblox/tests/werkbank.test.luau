@@ -538,6 +538,9 @@ do
 	local steigt = erwischt(function(t) return V3.new(-60, 2.3 + t * 5, 0) end)
 	local gleitet = erwischt(function(t) return V3.new(6 + 5 * t, math.max(2.3, 32.3 - t * 4), 0) end)
 	local still = bahn(7, function(t) return V3.new(-60, if t > 0.2 then 14 else 2.3, 0) end) >= 1
+	-- R-3.1: senkrecht auf ein 15 Studs hohes Haus (der Turm der Probekarte ist höher als jeder Sprung) – dort oben steht er fest, geflogen ist er also nicht
+	local aufsDach = erwischt(function(t) return V3.new(if t > 0.2 then 0 else 8, if t > 0.2 then 32.3 else 2.3, 0) end)
+	pruefe("Fliegen: Ein Sprung senkrecht auf einen Turm wird zurückgestellt, auch wenn man dort oben fest steht", aufsDach, tostring(aufsDach))
 	pruefe("Fliegen: Schweben, Aufsteigen, langsames Gleiten und regloses Stehen in der Luft werden erkannt", schwebt and steigt and gleitet and still,
 		"schweben " .. tostring(schwebt) .. ", steigen " .. tostring(steigt) .. ", gleiten " .. tostring(gleitet) .. ", reglos " .. tostring(still))
 	aufraeumen()
