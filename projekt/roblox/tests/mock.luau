@@ -212,7 +212,7 @@ local function signal()
 	return s
 end
 local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true }
+	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true, PromptTriggered = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", WedgePart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject", ViewportFrame = "GuiObject" }
 
 -- ---------- Instanzen ----------
