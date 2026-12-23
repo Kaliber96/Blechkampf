@@ -97,6 +97,12 @@ pcall(function()
 		local r = prompt:GetAttribute("Reiter")
 		if type(r) == "string" then Gui.menu(true, r) end
 	end)
+	-- Der Hinweis „Öffnen“ kommt vom Server und ist deutsch: beim Erscheinen in die Sprache des Spielers setzen
+	PPS.PromptShown:Connect(function(prompt: ProximityPrompt)
+		local aktion, ding = prompt:GetAttribute("AktionDe"), prompt:GetAttribute("DingDe")
+		if type(aktion) == "string" then prompt.ActionText = Sprache.t(aktion) end
+		if type(ding) == "string" then prompt.ObjectText = Sprache.t(ding) end
+	end)
 end)
 
 -- Sicht: In der Lobby sieht man den eigenen Roboter von hinten (Mausrad: näher und weiter weg), im Match schaut man durch seine Augen.
@@ -379,21 +385,36 @@ local function duckenAn(an: boolean)
 end
 
 local zielTaste, duckTaste = false, false -- gerade gehalten (Maus, Tastatur, Controller; am Handy sind es Umschalter)
+-- Controller: Der linke Stick lässt sich beim Laufen kaum gedrückt halten – einmal drücken sprintet, bis man stehen bleibt oder noch einmal drückt
+local padSprint, padStill = false, 0
+-- Maus im Zielfernrohr langsamer, passend zur Vergrößerung (am Handy macht das ziehenAnwenden). Sonst springt das Bild 4-mal so weit wie ohne.
+local mausTempo = 1
+local function mausSetzen(tempo: number)
+	if math.abs(tempo - mausTempo) < 0.005 then return end
+	mausTempo = tempo
+	UIS.MouseDeltaSensitivity = tempo
+end
 UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	local t, k = ein.UserInputType, ein.KeyCode
-	if k == Enum.KeyCode.M or (k == Enum.KeyCode.DPadUp and not verarbeitet) then -- Steuerkreuz hoch: im Menü wählt es einen Knopf (verarbeitet), im Spiel öffnet es das Menü
+	-- „verarbeitet“ ist auch jede Taste, die im Chat landet: Ein „m“ im Satz soll kein Menü öffnen
+	if (k == Enum.KeyCode.M or k == Enum.KeyCode.DPadUp) and not verarbeitet then -- Steuerkreuz hoch: im Menü wählt es einen Knopf (verarbeitet), im Spiel öffnet es das Menü
 		if not UIS:GetFocusedTextBox() then menueUmschalten() end
 		return
 	end
-	if k == Enum.KeyCode.Tab or (k == Enum.KeyCode.DPadLeft and not verarbeitet) then -- Controller: Steuerkreuz links halten
+	if (k == Enum.KeyCode.Tab or k == Enum.KeyCode.DPadLeft) and not verarbeitet and not UIS:GetFocusedTextBox() then -- Controller: Steuerkreuz links halten
 		Gui.tafelZeigen(true)
 		Gui.tafelNeu()
+		return
+	end
+	-- Controller: B schließt das Menü, wie in jedem anderen Spiel (nicht über einem Kisten-Film oder der Belohnung – die haben ihren eigenen Knopf)
+	if k == Enum.KeyCode.ButtonB and Gui.menuOffen then
+		if not Gui.filmOffen and not (Gui.lohn and Gui.lohn.schau and Gui.lohn.schau.Visible) then Gui.menu(false) end
 		return
 	end
 	if verarbeitet or UIS:GetFocusedTextBox() then return end
 	if k == Enum.KeyCode.B or k == Enum.KeyCode.DPadDown then
 		if Gui.stand and Gui.stand.modus == "zm" and Gui.stand.phase == "spiel" then
-			Gui.menu(true, "zmshop")
+			Gui.menu(not (Gui.menuOffen and Gui.reiter == "zmshop"), "zmshop") -- dieselbe Taste schließt den Shop auch wieder
 			Waffe.feuert = false
 		elseif Gui.stand and Gui.stand.modus == "rk" and Gui.stand.phase == "spiel" then
 			-- Raketenkrieg: Basis-Menü auf und zu
@@ -410,8 +431,12 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	-- Nur Feuern nicht: Sonst verlöre man beim Wiederkommen ungewollt den Startschutz.
 	if t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
 		zielTaste = true
-	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
+	elseif k == Enum.KeyCode.LeftShift then
 		sprint = true
+	elseif k == Enum.KeyCode.ButtonL3 then
+		padSprint = not padSprint
+		padStill = os.clock()
+		sprint = padSprint
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
 		duckTaste = true
 	end
@@ -434,7 +459,7 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
 		zielTaste = false
 		Waffe.zielt = false
-	elseif k == Enum.KeyCode.LeftShift or k == Enum.KeyCode.ButtonL3 then
+	elseif k == Enum.KeyCode.LeftShift then
 		sprint = false
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
 		duckTaste = false
@@ -506,7 +531,7 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 		menue = menueUmschalten,
 		basis = function()
 			if Gui.stand and Gui.stand.modus == "zm" then
-				Gui.menu(true, "zmshop") -- Zombies: Waffen kaufen
+				Gui.menu(not (Gui.menuOffen and Gui.reiter == "zmshop"), "zmshop") -- Zombies: Waffen kaufen
 			else
 				Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
 			end
@@ -634,7 +659,12 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			local geduckt = ducken and aktiv
 			Waffe.duckt = geduckt and not rutscht
 			Waffe.rutscht = rutscht and aktiv
+			if padSprint then
+				if hum.MoveDirection.Magnitude > 0.1 then padStill = jetzt end
+				if jetzt - padStill > 0.35 then padSprint, sprint = false, false end
+			end
 			Waffe.sprintet = sprint
+			mausSetzen(if aktiv and art ~= nil and (art.m == "sniper" or art.m == "jagd") then math.clamp(cam.FieldOfView / SICHT, 0.2, 1) else 1)
 			-- Klassik: Raketenstiefel machen den Sprint schneller; Frost, Adrenalin und Lähmung meldet der Server an der Figur ("Tempo")
 			local stiefel = if w.p then w.p.boots else 0
 			local tempo = if rutscht then 1.6 elseif geduckt then 0.55 elseif Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 + stiefel else 1
@@ -668,6 +698,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		if not w then
 			-- keine Waffe (Lobby): Anzeige weg, Sichtfeld zurück auf Normal
 			Gui.keineWaffe()
+			mausSetzen(1)
 			cam.FieldOfView += ((if vonAussen then SICHT_HALLE else SICHT) - cam.FieldOfView) * math.min(1, dt * 10)
 		end
 		-- Fadenkreuz nur, wenn man auch schießen kann (nicht in der Lobby, nicht im Menü)
@@ -691,6 +722,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	else
 		-- Kein Roboter (Pause, zerstört): Die Kamera kreist über der Karte
 		letzteFigur = nil
+		mausSetzen(1)
+		if padSprint then padSprint, sprint = false, false end
 		if UIS.TouchEnabled and not UIS.MouseEnabled then ducken = false end -- das neue Leben beginnt nicht geduckt
 		Gui.tot()
 		Waffe.bild(dt, false, false)

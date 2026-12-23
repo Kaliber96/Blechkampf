@@ -25,7 +25,7 @@ DT.UNTEN = 8 -- tiefste Stelle von allem, was frei über dem Feld hängt
 DT.MAUER = 14.8 -- Oberkante der Mauerkrone (Karten.luau)
 
 DT.merken = nil :: { BasePart }? -- nur für die Prüfung: alle Teile der zuletzt gebauten Karte
-DT.stand = { fuss = 0, leinen = 0, dach = 0, fans = 0, flieger = 0, waende = 0, fassaden = 0 }
+DT.stand = { fuss = 0, leinen = 0, dach = 0, fans = 0, flieger = 0, waende = 0, fassaden = 0, dahinter = 0 }
 
 local ziel: Instance = nil :: any
 local akzent = WEISS
@@ -835,10 +835,51 @@ DT.MAX_GROSS = 770
 DT.MAX_FELD = 420 -- Raketenfeld
 
 -- Alles aufbauen. deko: Zierde-Modell der Karte, m: Karte mit Teilen, welt: Name der Kartenwelt, team: Farben { links, rechts }
+-- Alter Wandschmuck, der einem neuen Bild (Fassade) weicht
+DT.WEICHT = {
+	Fenster = true, Fensterrahmen = true, Papierwand = true, Papiergitter = true, Werbetafel = true, Tafelrahmen = true, Tafelschrift = true,
+	Eisplatte = true, Wandteppich = true, Glutriss = true, Wandkristall = true, Farbfeld = true,
+}
+
+-- Wo jetzt ein Bild hängt, verschwindet der alte Schmuck dahinter – sonst schaute ein halbes Fenster oder eine halbe Tafel daneben heraus.
+-- Verschwindet ein großes Stück (Tafel), geht auch mit, was darauf sitzt (Schrift, Gitter). Gibt die Zahl der entfernten Teile zurück.
+function DT.dahinterWeg(ziel: Instance): number
+	local offen: { BasePart } = {}
+	for _, t in ziel:GetChildren() do
+		if DT.WEICHT[t.Name] and t:IsA("BasePart") then table.insert(offen, t) end
+	end
+	local flaechen: { { b: CFrame, breit: number, von: number, bis: number } } = {}
+	for _, s in FA.stellen do table.insert(flaechen, { b = s.b, breit = s.breit, von = s.von, bis = s.bis }) end
+	local weg = 0
+	for _ = 1, 2 do
+		local neue = {}
+		for i = #offen, 1, -1 do
+			local t = offen[i]
+			for _, s in flaechen do
+				local ort = s.b:PointToObjectSpace(t.Position)
+				if math.abs(ort.Z) > 0.5 then continue end
+				local r, u, v = s.b:VectorToObjectSpace(t.CFrame.RightVector), s.b:VectorToObjectSpace(t.CFrame.UpVector), s.b:VectorToObjectSpace(t.CFrame.LookVector)
+				local hx = (math.abs(r.X) * t.Size.X + math.abs(u.X) * t.Size.Y + math.abs(v.X) * t.Size.Z) / 2
+				local hy = (math.abs(r.Y) * t.Size.X + math.abs(u.Y) * t.Size.Y + math.abs(v.Y) * t.Size.Z) / 2
+				local x, y = ort.X, ort.Y
+				if math.abs(x) < s.breit / 2 + hx - 0.1 and y + hy > s.von + 0.1 and y - hy < s.bis - 0.1 then
+					table.insert(neue, { b = s.b * CFrame.new(x, 0, 0), breit = hx * 2, von = y - hy, bis = y + hy })
+					table.remove(offen, i)
+					t:Destroy()
+					weg += 1
+					break
+				end
+			end
+		end
+		flaechen = neue
+	end
+	return weg
+end
+
 function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Color3, z: Zufall, team: { Color3 })
 	bunt = 0 -- gleiche Karte = gleiche Fahnen
 	ziel, akzent, dampfZahl = deko, akz, 0
-	local stand = { fuss = 0, leinen = 0, dach = 0, fans = 0, flieger = 0, waende = 0, fassaden = 0 }
+	local stand = { fuss = 0, leinen = 0, dach = 0, fans = 0, flieger = 0, waende = 0, fassaden = 0, dahinter = 0 }
 	DT.stand = stand
 	local W, H = m.w :: number, m.h :: number
 	local parts: { { any } } = m.parts
@@ -884,17 +925,21 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 	end
 	local leinen = LEINEN[welt] or LEINEN.hall
 	local gespannt = 0
+	local paare: { [number]: boolean } = {}
 	local soll = if m.rk then 6 elseif m.big then 16 else 10
 	for versuch = 1, 160 do
 		if gespannt >= soll or zahl() - anfang >= max * 0.72 then break end
 		local a, b = punkte[1 + math.floor(z() * #punkte)], punkte[1 + math.floor(z() * #punkte)]
 		if a and b and a ~= b and a.n < 2 and b.n < 2 and (a.p or b.p or versuch > 60) then
 			local va, vb = Vector3.new(a.x, a.h, a.z), Vector3.new(b.x, b.h, b.z)
+			local ia, ib = table.find(punkte, a) :: number, table.find(punkte, b) :: number
+			local paar = math.min(ia, ib) * 1000 + math.max(ia, ib)
 			local weit = (vb - va).Magnitude
 			local eben = Vector3.new(vb.X - va.X, 0, vb.Z - va.Z)
 			if weit > 13 and weit < 46 and eben.Magnitude > 10 then
 				-- Ansatz an die Außenseite des Turms rücken, damit die Leine nicht in der Wand beginnt
 				local hang = math.min(weit * 0.09, (math.min(va.Y, vb.Y) - DT.UNTEN - 2) * 0.9)
+				if paare[paar] then hang *= 0.5 end -- zweite Leine zwischen denselben Punkten: flacher, sonst lägen beide ineinander
 				local frei = hang > 0.5
 				local stuecke = math.clamp(math.ceil(weit / 5), 4, 9)
 				local function ort(t: number): Vector3
@@ -920,6 +965,7 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 					a.n += 1
 					b.n += 1
 					gespannt += 1
+					paare[paar] = true
 					stand.leinen = gespannt
 				end
 			end
@@ -995,6 +1041,7 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 
 	-- 1b. Fassaden: Fenster, Tore, Masken, Schilder auf den großen Wandflächen (Fassade.luau)
 	stand.waende, stand.fassaden = FA.bauen(neu, m, welt, akz, z, hoehe, plaetze)
+	stand.dahinter = DT.dahinterWeg(ziel)
 
 	-- 4. Das Stadion: an jeder langen Mauer eine Tafel (neben der Mitte: dort stehen die Wahrzeichen) und Tribünen (links Rot, rechts Blau), kleine Gruppen auf den kurzen Mauern
 	local orte, lang = Ho.tribuenen(W, m.rk)

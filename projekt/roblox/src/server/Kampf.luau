@@ -717,16 +717,26 @@ end
 --     Jeder Schuss schiebt sie um einen vollen Takt weiter; er zählt, solange er höchstens „eimer“ Sekunden vor seiner Zeit ankommt.
 --     Kommen Schüsse durch eine schwankende Leitung in Klumpen an, zählen darum alle. Auf Dauer schießt aber niemand schneller als seine
 --     Waffe (vorher galt nur ein Mindestabstand von 60 % des Takts: 67 % schneller war erlaubt, und Klumpen verloren Schüsse).
+--  6. Mauern: Die Mitte der Figur darf nie in einem festen Teil der Karte liegen (Karten.imMauerwerk). Wer durch eine Wand geht, kommt zurück
+--     an die letzte freie Stelle und schießt 1 s lang nicht – sonst träfe man aus einem Haus heraus alle und wäre selbst unverwundbar.
 --  5. Fliegen: Wer länger ohne Boden ist, als Sprünge und Fall es erlauben, kommt zurück an die letzte Stelle mit Boden (siehe flugPruefen).
 K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, flugLuft = 0.5, flugHoch = 3,
 	ort = 3.2, kopf = 1.7, -- so weit darf ein gemeldeter Treffer von Rumpf- und Kopfmitte liegen (mal Größe)
-	zaehler = { tempo = 0, zurueck = 0, blick = 0, garbe = 0, takt = 0, flug = 0, ort = 0 } }
+	zaehler = { tempo = 0, zurueck = 0, mauer = 0, blick = 0, garbe = 0, takt = 0, flug = 0, ort = 0 } }
 local SCHUTZ = K.SCHUTZ
 
 local function tempoMax(k: any): number
 	local p = k.werte and k.werte.p
 	local stiefel = if p then (p.boots or 0) else 0
 	return 16.9 * (if k.werte then k.werte.spd else 1) * math.max(1.6, 1.3 + stiefel) * math.max(1, k.tempoF or 1) * SCHUTZ.luft + SCHUTZ.fest
+end
+
+-- So schnell kommt man auf Dauer voran (Rutschen gilt nur etwa die halbe Zeit, dazu ein Zehntel Luft). Damit füllt sich der Weg-Vorrat;
+-- wie viel er höchstens fasst, bestimmt weiter tempoMax. Vorher füllte er sich mit dem Höchsttempo: 39 statt 22 Studs je Sekunde fielen nie auf.
+local function tempoSchnitt(k: any): number
+	local p = k.werte and k.werte.p
+	local stiefel = if p then (p.boots or 0) else 0
+	return 16.9 * (if k.werte then k.werte.spd else 1) * math.max(1.46, 1.3 + stiefel) * math.max(1, k.tempoF or 1) * 1.1 + 2
 end
 
 -- Wo eine Figur in den letzten 0,7 s war: Der Schütze sieht sie wegen der Leitung etwas später als der Server.
@@ -744,10 +754,13 @@ local function spurMerken(k: any)
 end
 -- Lag dieser Punkt wirklich an der Figur (jetzt oder eben noch)? hoch = Höhe über der Figurmitte. Ohne diese Prüfung ließ sich ein Punkt
 -- über einer Mauer melden und so jemand dahinter treffen.
-local function amZiel(ziel: any, pos: Vector3, hoch: number, weit: number): boolean
+-- mindest: So hoch über der Figurmitte muss der Punkt liegen – an derselben Stelle der Spur (Kopf). Mit der Höhe von jetzt verglichen, zählten
+-- Kopftreffer auf Springende oft nur als Körper: Bis der Schuss ankommt, sind sie 2 bis 3 Studs höher.
+local function amZiel(ziel: any, pos: Vector3, hoch: number, weit: number, mindest: number?): boolean
 	local plus = Vector3.new(0, hoch, 0)
+	local unten = if mindest then mindest - hoch else -1e9
 	local b: Vector3 = ziel.wurzel.Position + plus
-	if (pos - b).Magnitude <= weit then return true end
+	if (pos - b).Magnitude <= weit and pos.Y >= b.Y + unten then return true end
 	local s = ziel.spur
 	if not s or ziel.spurFigur ~= ziel.figur then return false end
 	for i = #s, 1, -1 do
@@ -755,7 +768,8 @@ local function amZiel(ziel: any, pos: Vector3, hoch: number, weit: number): bool
 		local ab = b - a
 		local l = ab:Dot(ab)
 		local t = if l > 1e-6 then math.clamp((pos - a):Dot(ab) / l, 0, 1) else 0
-		if (a + ab * t - pos).Magnitude <= weit then return true end
+		local q = a + ab * t
+		if (q - pos).Magnitude <= weit and pos.Y >= q.Y + unten then return true end
 		b = a
 	end
 	return false
@@ -773,7 +787,9 @@ local function bewegungPruefen(k: any)
 	if k.pruefFigur ~= k.figur or jetzt - (k.pruefZeit or jetzt) > 1 then
 		-- neue Figur (Start, Wiedereinstieg): von vorn rechnen. Ebenso, wenn die Prüfung länger als 1 s geruht hat (Klassik: Pause
 		-- zwischen zwei Runden – der Sieger läuft mit derselben Figur weiter und wurde sonst beim Rundenstart zurückgestellt).
-		k.pruefFigur, k.pruefPos, k.pruefZeit, k.gutPos, k.wegGut = k.figur, pos, jetzt, pos, max
+		local dieselbe = k.pruefFigur == k.figur
+		k.pruefFigur, k.pruefPos, k.pruefZeit, k.wegGut = k.figur, pos, jetzt, max
+		if not dieselbe or not k.gutPos or not Karten.imMauerwerk(pos) then k.gutPos = pos end
 		return
 	end
 	local dt = math.clamp(jetzt - k.pruefZeit, 0, 1)
@@ -781,7 +797,23 @@ local function bewegungPruefen(k: any)
 	k.pruefPos, k.pruefZeit = pos, jetzt
 	local weg = Vector3.new(pos.X - alt.X, 0, pos.Z - alt.Z).Magnitude
 	if jetzt < (k.stossBis or 0) then weg = 0 end -- gerade weggestoßen (Rückstoß-Fähigkeit eines Gegners)
-	k.wegGut = math.min(max * SCHUTZ.nachholen, k.wegGut + max * dt) - weg
+	k.wegGut = math.min(max * SCHUTZ.nachholen, k.wegGut + tempoSchnitt(k) * dt) - weg
+	if Karten.imMauerwerk(pos) and Karten.imMauerwerk(k.gutPos) then
+		-- Auch die letzte gute Stelle liegt in einer Wand: Die Karte ist gerade eine andere geworden. Dafür kann niemand etwas – dorthin zurück hieße, ihn einzumauern.
+		k.gutPos = pos
+		return
+	end
+	if Karten.imMauerwerk(pos) then
+		-- in einer Wand: zurück an die letzte freie Stelle
+		SCHUTZ.zaehler.mauer += 1
+		SCHUTZ.zaehler.zurueck += 1
+		k.schussSperre = jetzt + SCHUTZ.sperre
+		local ziel: Vector3 = k.gutPos
+		k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
+		k.wurzel.AssemblyLinearVelocity = Vector3.zero
+		k.pruefPos = ziel
+		return
+	end
 	if k.wegGut >= 0 then
 		k.gutPos = pos
 		return
@@ -902,7 +934,10 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	k.letzterSchuss = faellig
 	schutzWeg(k)
 	local nr, mal = salve(k)
-	local von = auge(k)
+	-- Auge wie im Kameraskript von Roblox (hängt an der Größe der Figur). Vorher lag es 0,35 Studs tiefer: Schüsse knapp über eine Deckung
+	-- trafen auf dem Bildschirm, aber für den Server die Kante. Ist die Bahn von dort versperrt, zählt auch die vom tieferen Auge (geduckt).
+	local von = k.wurzel.Position + Vector3.new(0, 1.5 + (k.wurzel.Size.Y - 2) / 2, 0)
+	local tiefer = auge(k)
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
 	local n = 0
@@ -947,6 +982,11 @@ local function schussVomSpieler(sp: Player, treffer: any)
 				local p = Karten.strahlKarte()
 				local wand = workspace:Raycast(von, weg, p)
 				local frei = not wand or (wand.Position - von).Magnitude >= weg.Magnitude - 1.5
+				if not frei then
+					local weg2 = pos - tiefer
+					local wand2 = workspace:Raycast(tiefer, weg2, p)
+					frei = not wand2 or (wand2.Position - tiefer).Magnitude >= weg2.Magnitude - 1.5
+				end
 				if not frei and wand then pos = wand.Position end
 				table.insert(enden, pos)
 				if frei then
@@ -959,7 +999,7 @@ local function schussVomSpieler(sp: Player, treffer: any)
 					end
 					if da then
 						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich am Kopf liegt
-						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc and (not SCHUTZ.an or amZiel(ziel, pos, 1.5 * sc, SCHUTZ.kopf * sc))
+						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and (if SCHUTZ.an then amZiel(ziel, pos, 1.5 * sc, SCHUTZ.kopf * sc, 0.7 * sc) else pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc)
 						if k.werte.ex <= 0 then
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
 						end
@@ -968,7 +1008,8 @@ local function schussVomSpieler(sp: Player, treffer: any)
 						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, pos, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t) end
 					end
 					nachTreffer(k, ziel, pos, mal)
-					if k.werte.ex > 0 then K.explosion(pos, k.werte.ex, k.werte.dmg, k, ziel) end
+					-- w0, nicht k.werte: Im Gun Game hat der Schütze nach einem Abschuss hier schon die nächste Waffe in der Hand
+					if w0.ex > 0 then K.explosion(pos, w0.ex, w0.dmg, k, ziel) end
 				end
 			end
 		end
@@ -1064,6 +1105,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 	k.letzterSchuss = if jetzt - k.letzterSchuss < takt * 2 then k.letzterSchuss + takt else jetzt
 	schutzWeg(k)
 	local nr, mal = salve(k)
+	local w0 = k.werte -- die Waffe dieses Schusses (siehe schussVomSpieler)
 	local faecher = k.werte.faecher
 	local von = auge(k)
 	local enden = {}
@@ -1096,7 +1138,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 			end
 			if not z and k.werte.ex <= 0 then K.beiTeil(k, hit.Instance, ende, R.schaden(k.werte, (ende - von).Magnitude, false, 1, 1) * st.dm * mal, nil) end
 			nachTreffer(k, z, ende, mal * st.dm)
-			if k.werte.ex > 0 then K.explosion(ende, k.werte.ex, k.werte.dmg * st.dm, k, z) end
+			if w0.ex > 0 then K.explosion(ende, w0.ex, w0.dmg * st.dm, k, z) end
 		end
 	end
 	Effekt:FireAllClients("spur", { von = start, nach = enden, wi = k.wi })

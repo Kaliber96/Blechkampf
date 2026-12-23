@@ -334,6 +334,8 @@ local function geraet(o: Model, nr: number, grad: number)
 	local pr = Instance.new("ProximityPrompt")
 	pr.ActionText = "Öffnen"
 	pr.ObjectText = g.name
+	pr:SetAttribute("AktionDe", pr.ActionText) -- der Spieler-Teil übersetzt beide, sobald der Hinweis erscheint
+	pr:SetAttribute("DingDe", g.name)
 	pr.HoldDuration = 0
 	pr.MaxActivationDistance = 14
 	pr.RequiresLineOfSight = false

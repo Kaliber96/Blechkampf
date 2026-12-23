@@ -146,11 +146,11 @@ pruefe("Ladebild: geht, sobald der Spieler-Teil bereit ist", ich:GetAttribute("B
 pruefe("Spieler-Teil bekommt Spielstand und Profil", standLetzt ~= nil and profilLetzt ~= nil)
 do
 	-- Eine Spielart mit offener Aufgabe (heute vor Woche) steht auf einem der drei Portale; geprüft gleich nach dem Beitritt und nach jedem Match
-	local function passt(s: any): (boolean, string)
+	local function passt(s: any, wer: { any }?): (boolean, string)
 		-- Es zählen die Aufgaben aller, die da sind: Das Portal passt zu einem von ihnen, nicht unbedingt zum ersten
 		local arten: { [string]: number } = {}
 		local best = 0
-		for _, sp in game:GetService("Players"):GetPlayers() do
+		for _, sp in wer or game:GetService("Players"):GetPlayers() do
 			for a, w in Spielstand.aufgabenArten(sp) do
 				arten[a] = math.max(arten[a] or 0, w)
 				best = math.max(best, w)
@@ -164,9 +164,21 @@ do
 		end
 		return da, table.concat(t, ", ")
 	end
-	local gut, text = passt(standLetzt)
+	local gut, text = passt(standLetzt, { ich }) -- gewürfelt wurde, als er allein da war; der zweite zählt ab dem nächsten Match
 	pruefe("Portale: Eine Spielart mit offener Aufgabe ist dabei (nach dem Beitritt)", gut, text)
 	portalePassen = passt
+	-- Das Schild dazu schwebt über der Mitte des Portals (die Scheibe ist gekippt: ein einfacher Versatz landete daneben am Boden)
+	local da, schief = 0, ""
+	for _, feld in M.workspace:FindFirstChild("Lobby"):GetChildren() do
+		local b = if feld.Name == "PortalFeld" then feld:FindFirstChild("PasstZurAufgabe") else nil
+		if b and b.Enabled ~= false then
+			da += 1
+			local o = (feld.CFrame * M.CFrame.new(b.Adornee.Position)).Position - feld.Position
+			if math.abs(o.X) > 0.5 or math.abs(o.Z) > 0.5 or o.Y < 15 or o.Y > 24 then schief = string.format("%.1f/%.1f/%.1f", o.X, o.Y, o.Z) end
+		end
+	end
+	local braucht = next(Spielstand.aufgabenArten(ich)) ~= nil
+	pruefe("Portale: Das Schild „Passt zu deiner Aufgabe“ schwebt über der Mitte des passenden Portals", schief == "" and (da > 0 or not braucht), da .. " Schilder " .. schief)
 end
 pruefe("Phase am Anfang: Pause mit 3 Vorschlägen", standLetzt and standLetzt.phase == "pause" and #standLetzt.wahl == 3, standLetzt and standLetzt.phase)
 
@@ -1906,6 +1918,29 @@ local function klassik(k: any)
 		pruefe("Klassik: drei Bots da", false)
 		return
 	end
+	-- R-2.9: Wer später dazukommt, bekommt so viele Fähigkeiten wie die anderen im Mittel haben (vorher keine: 100 Leben gegen voll Ausgebaute)
+	do
+		local Sp = game:GetService("Players")
+		local alte = {}
+		for i, f in Kampf.liste do
+			alte[f] = f.ups
+			f.ups = { [P.LISTE[1].id] = 1, [P.LISTE[2].id] = 1, [P.LISTE[3].id] = if i % 2 == 0 then 1 else 2 } -- 3 oder 4 je Kopf
+		end
+		local spaet = M.spieler("Nachzuegler", 1060)
+		local text = nil
+		local merk = Netz.holen("Meldung").OnClientEvent:Connect(function(t) if string.find(tostring(t), "Aufholen", 1, true) then text = t end end)
+		Sp.PlayerAdded:Fire(spaet)
+		M.lauf(0.1)
+		local n = Kampf.von(spaet)
+		local summe = 0
+		for _, x in n and n.ups or {} do summe += x end
+		merk:Disconnect()
+		Sp.PlayerRemoving:Fire(spaet)
+		spaet.Parent = nil
+		M.lauf(0.1)
+		for f, u in alte do f.ups = u end
+		pruefe("Klassik: Wer mitten im Match dazukommt, holt mit so vielen Fähigkeiten auf, wie die anderen im Mittel haben", summe == 3, summe .. " Fähigkeiten, Meldung: " .. tostring(text))
+	end
 	-- Niemand soll dazwischenfunken: alle gelähmt (gelähmte Bots denken und schießen nicht)
 	local function ruhe()
 		for _, f in Kampf.liste do f.stunBis = M.jetzt() + 999 end
@@ -3517,7 +3552,12 @@ local function gefuehl(k: any)
 		local tVor, zVor2, lief = Z.tempo, Z.zurueck, Kampf.laeuft
 		Kampf.laeuft = false
 		M.lauf(3)
-		local fern = start + V3.new(0, 0, 200)
+		local fern = Karten.startpunkt() -- irgendwo weit weg, aber auf der Karte
+		for _ = 1, 200 do
+			if (fern - start).Magnitude > 60 then break end
+			fern = Karten.startpunkt()
+		end
+		fern = V3.new(fern.X, start.Y, fern.Z)
 		k.wurzel.Position = fern
 		Kampf.laeuft = lief
 		M.lauf(0.5)
@@ -3527,6 +3567,127 @@ local function gefuehl(k: any)
 		k.pruefFigur = nil
 		M.lauf(0.3)
 		k.schussSperre, k.verstoesse = 0, 0
+		-- R-2.9: Durch die Wand ins massive Haus (von dort träfe man alle und wäre selbst nicht zu treffen) – sofort zurück, 1 s Schießsperre
+		do
+			local m = Karten.aktuell
+			local haus: any, nah = nil, 1e9
+			for _, p in m.parts do
+				local mitte = V3.new(p[1] + p[3] / 2 - m.w / 2, start.Y, p[2] + p[4] / 2 - m.h / 2)
+				if not p[7] and p[5] == 0 and p[6] > 6 and math.min(p[3], p[4]) > 4 and (mitte - start).Magnitude < nah then haus, nah = mitte, (mitte - start).Magnitude end
+			end
+			local mVor, zVor3 = Z.mauer, Z.zurueck
+			k.wurzel.Position = haus
+			M.lauf(0.12)
+			local zurueck = (k.wurzel.Position - start).Magnitude
+			pruefe("Schummel-Schutz: Wer im festen Mauerwerk steht, ist sofort wieder draußen und schießt 1 s lang nicht", Z.mauer > mVor and zurueck < 1 and k.schussSperre > M.jetzt(), string.format("Haus %.0f Studs weg, danach %.1f Studs vom Start", nah, zurueck))
+			-- Die Karte wechselt, und auch die letzte gute Stelle liegt jetzt in einer Wand: niemand wird dort eingemauert, er darf heraus
+			k.wurzel.Position, k.gutPos, k.pruefPos = haus, haus, haus
+			local mVor2 = Z.mauer
+			M.lauf(0.4)
+			local stille = Z.mauer == mVor2
+			k.wurzel.Position, k.pruefPos = start, start
+			M.lauf(0.12)
+			pruefe("Schummel-Schutz: Liegt nach einem Kartenwechsel auch die letzte gute Stelle in einer Wand, wird niemand eingemauert", stille and Z.mauer == mVor2 and (k.wurzel.Position - start).Magnitude < 1, (Z.mauer - mVor2) .. " Rücksetzungen")
+			-- Dauertempo: Sprinten und Rutschen im Wechsel (1,46-fach) bleibt frei, das 2-Fache fällt auf. Vorher füllte sich der Vorrat mit dem Höchsttempo: 2,3-fach fiel nie auf
+			local function laufen(faktor: number): number
+				-- im Kreis mit 5 Studs Radius auf einem freien Platz
+				local m2 = Karten.startpunkt()
+				for _ = 1, 400 do
+					if Karten.frei(m2.X, m2.Z, 7) then break end
+					m2 = Karten.startpunkt()
+				end
+				k.wurzel.Position = V3.new(m2.X + 5, start.Y, m2.Z)
+				k.pruefFigur = nil
+				k.schussSperre, k.verstoesse = 0, 0
+				M.lauf(0.3)
+				local t0, z0 = M.jetzt(), Z.tempo
+				M.lauf(20, function()
+					k.hp = 1e6
+					local w = (M.jetzt() - t0) * 16.9 * k.werte.spd * faktor / 5
+					if k.wurzel then k.wurzel.Position = V3.new(m2.X + math.cos(w) * 5, start.Y, m2.Z + math.sin(w) * 5) end
+				end)
+				return Z.tempo - z0
+			end
+			local ehrlich, schnell = laufen(1.46), laufen(2.3)
+			pruefe("Schummel-Schutz: 20 s Sprinten und Rutschen im Wechsel lösen nichts aus, dauerhaft 2,3-faches Tempo schon", ehrlich == 0 and schnell > 0, ehrlich .. " / " .. schnell .. " Verstöße")
+			k.wurzel.Position = start
+			k.pruefFigur = nil
+			M.lauf(0.3)
+			k.schussSperre, k.verstoesse = 0, 0
+		end
+		-- R-2.9: Kopftreffer auf Springende, Augenhöhe, Waffenwechsel mitten im Schuss (Gun Game)
+		do
+			local ziel: any = nil
+			for _, f in Kampf.liste do
+				if f ~= k and f.bot and f.lebt and Kampf.feind(k, f) then ziel = f end
+			end
+			local schaden0, expl0 = Kampf.schaden, Kampf.explosion
+			local rufe, explosionen = {}, 0
+			Kampf.schaden = function(z: any, d: number, von: any, kopf: any, ...) table.insert(rufe, { z = z, kopf = kopf }) end
+			Kampf.explosion = function() explosionen += 1 end
+			local wAlt2 = k.wi
+			Kampf.waffeSetzen(k, 1)
+			local stelle = k.wurzel.Position + V3.new(0, 0, -10)
+			local hoehe = k.wurzel.Position.Y
+			ziel.stunBis = M.jetzt() + 99
+			-- alle Kartenteile zwischen den beiden zählen hier nicht: eigener, leerer Strahl-Ordner
+			local ord0, strahl0 = Karten.ordner, Karten.strahlKarte
+			local leer = M.Instance.new("Model")
+			leer.Parent = M.workspace
+			local par = M.RaycastParams.new()
+			par.FilterType = M.Enum.RaycastFilterType.Include
+			par.FilterDescendantsInstances = { leer }
+			Karten.strahlKarte = function() return par end
+			local karte0 = M.karte
+			M.karte = function() return leer end -- die Wände der Nachbildung kommen so lange nur aus diesem Ordner
+			local function schuss(pos: any, teil: any)
+				table.clear(rufe)
+				k.hp, k.ammo, k.letzterSchuss, k.stunBis, k.schussSperre, k.ladenBis = 1e6, 5, 0, 0, 0, 0
+				local a = k.wurzel.Position
+				k.wurzel.CFrame = M.CFrame.lookAt(a, V3.new(pos.X, a.Y, pos.Z))
+				Schuss:FireServer({ { pos = pos, teil = teil } })
+			end
+			local kopfTeil = ziel.figur:FindFirstChild("Head")
+			-- Der Schütze sah ihn am Boden, für den Server ist er schon 1,6 Studs höher (Sprung)
+			ziel.spur, ziel.spurFigur = { { t = M.jetzt() - 0.12, p = stelle }, { t = M.jetzt() - 0.05, p = stelle + V3.new(0, 0.8, 0) } }, ziel.figur
+			ziel.wurzel.Position = stelle + V3.new(0, 1.6, 0)
+			schuss(stelle + V3.new(0, 1.5, 0), kopfTeil)
+			local sprung = rufe[1] and rufe[1].kopf
+			-- Gegenprobe: in den Bauch, als „Kopf“ gemeldet
+			schuss(stelle + V3.new(0, 0.3, 0), kopfTeil)
+			local bauch = rufe[1] and rufe[1].kopf
+			pruefe("Kopftreffer: zählt auch bei einem Springenden, den der Server schon höher sieht – ein Bauchtreffer nie", sprung == true and bauch == false, tostring(sprung) .. " / " .. tostring(bauch))
+			-- Deckung knapp unter Augenhöhe
+			ziel.spur = nil
+			ziel.wurzel.Position = stelle
+			local kante = M.Instance.new("Part")
+			kante.Size = V3.new(4, 4, 0.5)
+			kante.CanCollide, kante.CanQuery, kante.Anchored = true, true, true
+			local auge = 1.5 + (k.wurzel.Size.Y - 2) / 2
+			kante.Position = V3.new(stelle.X, hoehe + (auge + 1.45) / 2 - 0.02 - 2, stelle.Z + 5)
+			kante.Parent = leer
+			schuss(V3.new(stelle.X, hoehe + auge, stelle.Z), kopfTeil)
+			local ueber = #rufe
+			kante.Parent = nil
+			kante.Position += V3.new(0, 0.6, 0)
+			kante.Parent = leer
+			schuss(V3.new(stelle.X, hoehe + auge, stelle.Z), kopfTeil)
+			pruefe("Augenhöhe: Ein Schuss knapp über die Deckung zählt wie auf dem Bildschirm, einer durch die Deckung nicht", ueber == 1 and #rufe == 0, ueber .. " / " .. #rufe .. string.format(" (Auge %.2f über der Mitte)", auge))
+			kante:Destroy()
+			-- Gun Game: Nach dem Abschuss hält man schon die Panzerfaust – der Schuss war aber noch mit der alten Waffe
+			Kampf.schaden = function() Kampf.waffeSetzen(k, 10) end
+			schuss(stelle, ziel.figur:FindFirstChild("Torso") or kopfTeil)
+			local gewechselt = k.wi == 10
+			pruefe("Gun Game: Der Waffenwechsel nach dem Abschuss löst keine Explosion der neuen Waffe aus", gewechselt and explosionen == 0, tostring(gewechselt) .. ", " .. explosionen .. " Explosionen")
+			Kampf.schaden, Kampf.explosion = schaden0, expl0
+			Karten.strahlKarte, M.karte = strahl0, karte0
+			leer:Destroy()
+			ziel.stunBis = 0
+			Kampf.waffeSetzen(k, wAlt2)
+		end
+		k.pruefFigur = nil
+		M.lauf(0.3)
+		k.schussSperre, k.verstoesse, k.blickFehlZeit = 0, 0, nil
 		k.hp = k.maxHp
 		k.ammo = k.werte.mag
 	end
@@ -3559,6 +3720,48 @@ local function teamUndUntaetige()
 	dritter.Parent = nil
 	ruhe(1.1)
 	pruefe("Team-Deathmatch: Geht ein Spieler, bleiben seine Abschüsse beim Team", vorher >= 4 and standLetzt.teams[team + 1] == vorher, vorher .. " → " .. standLetzt.teams[team + 1])
+	-- R-2.9: Acht Menschen, dann gehen drei aus demselben Team: Bots gleichen aus. Vorher spielten 4 gegen 2, denn aufgefüllt wurde nur bis 6 Kämpfer
+	do
+		local gaeste = {}
+		for i = 1, 6 do
+			local g = M.spieler("Gast" .. i, 1040 + i)
+			Sp.PlayerAdded:Fire(g)
+			table.insert(gaeste, g)
+		end
+		ruhe(1.1)
+		local function zaehlen(): (number, number, number, number)
+			local m0, m1, a0, a1 = 0, 0, 0, 0
+			for _, f in Kampf.liste do
+				if f.team == 0 then a0 += 1 else a1 += 1 end
+				if f.spieler then
+					if f.team == 0 then m0 += 1 else m1 += 1 end
+				end
+			end
+			return m0, m1, a0, a1
+		end
+		local m0, m1, a0, a1 = zaehlen()
+		local voll = m0 == 4 and m1 == 4 and a0 == 4 and a1 == 4
+		local weg = 0
+		for _, g in gaeste do
+			local f = Kampf.von(g)
+			if f and f.team == 0 and weg < 3 then
+				weg += 1
+				Sp.PlayerRemoving:Fire(g)
+				g.Parent = nil
+			end
+		end
+		ruhe(1.1)
+		local n0, n1, b0, b1 = zaehlen()
+		pruefe("Teams: Acht Menschen verteilen sich 4 gegen 4; gehen drei aus einem Team, füllen Bots es wieder auf", voll and weg == 3 and n0 == 1 and n1 == 4 and b0 == 4 and b1 == 4,
+			string.format("%d:%d Menschen, %d:%d Kämpfer → %d:%d Menschen, %d:%d Kämpfer", m0, m1, a0, a1, n0, n1, b0, b1))
+		for _, g in gaeste do
+			if g.Parent then
+				Sp.PlayerRemoving:Fire(g)
+				g.Parent = nil
+			end
+		end
+		ruhe(1.1)
+	end
 	-- Untätig: Der Gast tut 2 Minuten nichts (die Zeit davor wird vorgestellt)
 	GAST_STILL = true
 	local g = Kampf.von(zweiter)
@@ -5502,8 +5705,71 @@ do
 	local nochAn = gefeuert
 	UIS.InputEnded:Fire(f1, false)
 	pruefe("Handy: Der Feuerknopf schießt beim Halten, Ziehen zielt weiter, ein zweiter Finger beendet das Feuer nicht", an == true and gezogen == 30 and nochAn == true and gefeuert == false, tostring(gezogen))
+	-- R-2.9: In der Lobby keine Kampfknöpfe und kein Lebensbalken, im Match schon
+	do
+		local echt = standLetzt
+		local lob = table.clone(echt)
+		lob.phase, lob.wahl, lob.stimmen, lob.ergebnis, lob.podest, lob.untaetig = "pause", lob.wahl or {}, lob.stimmen or {}, nil, nil, nil
+		Gui.standNeu(lob)
+		local weg = not HudC.teile.feuer.Visible and not HudC.teile.sprint.Visible and HudC.teile.menue.Visible and not HudC.teile.leben.Visible
+		local sp = table.clone(lob)
+		sp.phase, sp.modus = "spiel", "zm"
+		sp.tafel = { { uid = ich.UserId, name = "Ich", punkte = 1250, k = 0, t = 0, d = 0 } }
+		sp.runde, sp.zombies, sp.ziel, sp.teams, sp.rk = 1, 3, 0, { 0, 0 }, nil
+		Gui.standNeu(sp)
+		local da = HudC.teile.feuer.Visible and HudC.teile.sprint.Visible and HudC.teile.leben.Visible
+		local shop = HudC.teile.schrott.Text
+		pruefe("Handy: Kampfknöpfe und Lebensbalken nur im Match, in der Lobby ist das Bild frei", weg and da, tostring(weg) .. " / " .. tostring(da))
+		pruefe("Zombies: Die eigenen Punkte und der Weg zum Shop stehen links in der Anzeige", string.find(shop, "1.250 Punkte", 1, true) ~= nil and string.find(shop, "Knopf SHOP", 1, true) ~= nil, shop)
+		Gui.standNeu(lob)
+		Gui.menu(false)
+		-- Klassik-Karten auf kleinem Bild: kleineres Bild, Texte passen sich an
+		local klein0 = HudC.klein
+		HudC.klein = true
+		Gui.klWahl({ { id = R.PERKS.LISTE[1].id, n = "Name", d = "Text", farbe = "#ffffff", selten = "Selten", stufe = 1, max = 3 } }, 20)
+		local karte = Gui.wahlKarten()[1]
+		local bild, titel = karte and karte:FindFirstChild("Bild"), karte and karte:FindFirstChild("Titel")
+		pruefe("Klassik-Karten am Handy: kleineres Bild, Name und Text schrumpfen statt abgeschnitten zu werden", bild ~= nil and bild.Size.a[2] == 56 and titel.TextScaled == true and karte:FindFirstChild("Text").TextScaled == true, bild and tostring(bild.Size.a[2]))
+		Gui.klWahl(nil)
+		HudC.klein = klein0
+		Gui.standNeu(echt)
+		Gui.menu(false)
+	end
 	Gui.touch = false
 	for _, k in KNOEPFE do HudC.teile[k].Visible = false end
+	-- R-2.9: Tasten, die im Chat landen („verarbeitet“), öffnen weder Menü noch Punktetafel; am Controller schließt B das Menü
+	do
+		local K = M.Enum.KeyCode
+		local function druck(key: any, verarbeitet: boolean)
+			UIS.InputBegan:Fire({ UserInputType = M.Enum.UserInputType.Keyboard, KeyCode = key }, verarbeitet)
+			UIS.InputEnded:Fire({ UserInputType = M.Enum.UserInputType.Keyboard, KeyCode = key }, verarbeitet)
+		end
+		Gui.menu(false)
+		local frei = Gui.menuOffen == false
+		druck(K.M, true)
+		local chatZu = not Gui.menuOffen
+		UIS.InputBegan:Fire({ UserInputType = M.Enum.UserInputType.Keyboard, KeyCode = K.Tab }, true)
+		local tafelZu = not Gui.tafel.Visible
+		druck(K.M, false)
+		local auf = Gui.menuOffen
+		druck(K.ButtonB, false)
+		local bZu = not Gui.menuOffen
+		pruefe("Tasten: Ein „m“ oder Tab im Chat öffnet nichts, M sonst schon; am Controller schließt B das Menü", frei and chatZu and tafelZu and auf and bZu, tostring(frei) .. " " .. tostring(chatZu) .. " " .. tostring(tafelZu) .. " " .. tostring(auf) .. " " .. tostring(bZu))
+		-- Der Hinweis an den Geräten der Lobby kommt vom Server und ist deutsch
+		local S = geladen["shared/Sprache"]
+		local pr = M.Instance.new("ProximityPrompt")
+		pr.ActionText, pr.ObjectText = "Öffnen", "ARSENAL"
+		pr:SetAttribute("AktionDe", "Öffnen")
+		pr:SetAttribute("DingDe", "ARSENAL")
+		local s0 = S.sprache
+		S.setzen("en")
+		game:GetService("ProximityPromptService").PromptShown:Fire(pr)
+		local en = pr.ActionText .. " " .. pr.ObjectText
+		S.setzen("de")
+		game:GetService("ProximityPromptService").PromptShown:Fire(pr)
+		pruefe("Lobby-Geräte: Der Hinweis „Öffnen“ erscheint in der Sprache des Spielers", en == "Open ARMORY" and pr.ActionText .. " " .. pr.ObjectText == "Öffnen ARSENAL", en)
+		S.setzen(s0)
+	end
 	-- Controller: beim Öffnen des Menüs ist der Reiter gewählt, beim Schließen nichts
 	UIS.GetLastInputType = nil
 	local GS = game:GetService("GuiService")

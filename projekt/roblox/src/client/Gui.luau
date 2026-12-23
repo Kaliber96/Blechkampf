@@ -211,6 +211,7 @@ function G.eingabe(): string
 	if G.touch then return "touch" end
 	local ok, art = pcall(function() return UIS:GetLastInputType().Name end)
 	if ok and type(art) == "string" and string.find(art, "Gamepad", 1, true) then return "pad" end
+	if UIS.GamepadEnabled and not UIS.KeyboardEnabled then return "pad" end -- Konsole: noch nichts gedrückt
 	return "tastatur"
 end
 G.figurZeit = 0 -- wann der Spieler zuletzt eine Figur hatte (Main.client setzt es jedes Bild)
@@ -267,7 +268,7 @@ function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zus
 		ladeStart = 0
 		Hud.laden(nil)
 	end
-	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then (if G.touch then "Leer – LADEN tippen" else "Leer – R zum Nachladen") else "")
+	setze(hinweis, if laedt then "Nachladen …" elseif ammo == 0 then ({ touch = "Leer – LADEN tippen", pad = "Leer – X zum Nachladen", tastatur = "Leer – R zum Nachladen" })[G.eingabe()] else "")
 end
 
 -- Keine Waffe (Lobby, nach dem Match): Munitionskarte und Nachladebalken verschwinden
@@ -298,7 +299,16 @@ function G.meldung(t: string, gut: boolean?)
 	neu("UIStroke", { Color = if gut == false then Color3.fromRGB(255, 120, 110) else GELB, Thickness = 1.4, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, z)
 	-- nie breiter als der Bildschirm (lange Texte auf kleinen Handys)
 	local cam = workspace.CurrentCamera
-	neu("UISizeConstraint", { MaxSize = Vector2.new(if cam and cam.ViewportSize then math.max(280, cam.ViewportSize.X - 40) else 600, 32) }, z)
+	-- Auf kleinen Bildern dürfen lange Texte zwei Zeilen haben, statt winzig zu werden
+	local platz = if cam and cam.ViewportSize then math.max(280, cam.ViewportSize.X - 40) else 600
+	if Hud.klein and #t * 9.4 + 40 > platz then
+		z.AutomaticSize = Enum.AutomaticSize.None
+		z.Size = UDim2.fromOffset(platz, 48)
+		z.TextWrapped = true
+		z.TextScaled = true
+		neu("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 12 }, z)
+	end
+	neu("UISizeConstraint", { MaxSize = Vector2.new(platz, if z.TextWrapped then 48 else 32) }, z)
 	task.delay(math.clamp(#t * 0.065, 3.5, 8), function() z:Destroy() end) -- lange Texte brauchen länger zum Lesen
 end
 
@@ -618,6 +628,7 @@ end
 local seiten: { [string]: () -> () } = {}
 
 local bilderSeiten: any -- Seiten mit Bildern (Seiten.luau)
+local PAD_TASTEN = "Steuerung: linker Stick laufen · rechter Stick umsehen · RT schießen · LT zielen · X nachladen · A springen · linken Stick drücken sprinten · B ducken · Steuerkreuz links: Punktetafel"
 function seiten.spielen()
 	local s = G.stand
 	if not s then
@@ -629,6 +640,7 @@ function seiten.spielen()
 		ueberschrift(1, s.modusName .. " auf " .. s.karte)
 		absatz(2, s.modusText)
 		absatz(3, if G.touch then "Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten" .. (if s.modus == "zm" then " · SHOP: Waffen kaufen" else "")
+			elseif G.eingabe() == "pad" then "Das Match läuft. Schließe das Menü mit B oder dem Knopf unten.\n" .. PAD_TASTEN .. (if s.modus == "zm" then " · Steuerkreuz runter: Waffen kaufen" else "")
 			else "Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel" .. (if s.modus == "zm" then " · B Waffen kaufen" else ""), WEISS)
 		local z = zeile(4, 46)
 		local b = knopf(z, "Zurück ins Match", GELB, function() G.menu(false) end)
@@ -695,6 +707,7 @@ function seiten.spielen()
 	end
 	if G.startKarte then G.startKarte(inhalt, 10) end
 	absatz(19, if G.touch then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"
+		elseif G.eingabe() == "pad" then PAD_TASTEN .. " · Steuerkreuz hoch: Menü"
 		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü", WEISS)
 	absatz(20, s.version, GRAU)
 end
@@ -1265,6 +1278,11 @@ function G.menu(an: boolean, reiter: string?)
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
 	local neuAuf = an and not menu.Visible
 	menu.Visible = an
+	if neuAuf then
+		local ein = G.eingabe()
+		zu.Text = if ein == "pad" then "× (B)" elseif ein == "touch" then "×" else "× (M)"
+		if ein == "pad" then G.klickZeit = os.clock() end -- dieselbe Taste, die das Menü öffnet, drückt nicht gleich den ersten Knopf
+	end
 	hud.Visible = not an
 	Hud.chat("menue", an == true)
 	if an then zeichnen() else bilderSeiten.zu() end
@@ -1354,7 +1372,22 @@ function G.standNeu(s: any)
 	if s.modus == "rk" and s.phase == "spiel" and s.rk and s.rk.seiten[1] then
 		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  %s</font>', zahl(s.rk.schrott), s.rk.plus, ({ tastatur = "B = Basis", pad = "Steuerkreuz runter = Basis", touch = "Knopf BASIS" })[G.eingabe()])
 	end
+	if s.modus == "zm" and s.phase == "spiel" then
+		-- Zombies: eigene Punkte und die Taste zum Shop – beides stand nur auf der Punktetafel und im Menü
+		local _, ich = Hud.platz(s, spieler.UserId)
+		if ich then
+			schrott.Text = string.format('%s Punkte <font color="#f0f4fc"> ·  %s</font>', zahl(ich.punkte or 0), ({ tastatur = "B = Shop", pad = "Steuerkreuz runter = Shop", touch = "Knopf SHOP" })[G.eingabe()])
+		end
+	end
 	Hud.band(s, spieler.UserId)
+	-- Handy: Kampfknöpfe nur, wo sie etwas tun (in der Lobby verdecken sie sonst nur die Halle)
+	if G.touch then
+		local kampf = s.phase == "spiel" and not s.untaetig
+		for _, name in { "feuer", "zielen", "laden", "ducken", "sprint" } do
+			local b = Hud.teile[name]
+			if b and b.Visible ~= kampf then b.Visible = kampf end
+		end
+	end
 	if s.phase == "pause" then
 		obenUhr.Text = if s.wartet then "LOBBY" else "Start in " .. zeit(s.rest)
 	end
@@ -1367,6 +1400,7 @@ function G.standNeu(s: any)
 	saisonMelden()
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
+		if Hud.teile.leben then Hud.teile.leben.Visible = s.phase ~= "pause" end -- in der Lobby gibt es nichts zu verlieren (beim Zuschauen blendet Zuschauen.luau es aus)
 		tafel.Visible = false -- am Handy ist TAFEL ein Umschalter: nie ins nächste Match mitnehmen
 		if s.phase == "ende" then filmZu() end -- die Belohnung kommt gleich
 		if s.phase == "spiel" then
@@ -1375,7 +1409,7 @@ function G.standNeu(s: any)
 			-- erster Blick in die Lobby: nicht mit einem Fenster zudecken, sondern kurz erklären
 			G.menu(false)
 			task.delay(1.5, function()
-				G.meldung(if G.touch then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins" else "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü", true)
+				G.meldung(if G.touch then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins" elseif G.eingabe() == "pad" then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · Steuerkreuz hoch öffnet das Menü" else "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü", true)
 			end)
 		else
 			-- Zur Pause nichts wegreißen: den laufenden Kisten-Film nicht und auch keine Seite, die man gerade ansieht
@@ -1417,6 +1451,7 @@ function G.klWahl(liste: any, rest: number?)
 	wahlSchluessel = schluessel
 	for _, b in wahlKarten do b:Destroy() end
 	wahlKarten = {}
+	local bildB = if Hud.klein then 56 else 84 -- am Handy sind die Karten schmal: kleineres Bild, dafür Platz für den Text
 	for i, u in liste do
 		local farbe = Color3.fromHex(u.farbe)
 		local b: TextButton = neu("TextButton", { Name = "Karte" .. i, Text = "", BackgroundColor3 = BG2, BorderSizePixel = 0, Size = UDim2.new(1 / #liste, -10, 1, 0), LayoutOrder = i, AutoButtonColor = true, ZIndex = 21 }, wahlReihe)
@@ -1424,13 +1459,15 @@ function G.klWahl(liste: any, rest: number?)
 		neu("UIStroke", { Color = farbe, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = SELTEN_GROSS[u.selten] or string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
 		-- Bild: heller Kreis in der Farbe der Seltenheit, davor das kleine 3D-Modell der Fähigkeit
-		local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 22), Size = UDim2.fromOffset(84, 84), ZIndex = 22 }, b)
+		local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(bildB, bildB), ZIndex = 22 }, b)
 		local schein: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.78, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), ZIndex = 21 }, bild)
 		neu("UICorner", { CornerRadius = UDim.new(1, 0) }, schein)
 		PerkBild.bild(bild, u.id, true)
 		Werk.plopp(bild, 0.25 + 0.07 * i, 0.4)
-		neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0, 104), Size = UDim2.new(1, -12, 0, 24), Text = u.n, TextSize = 18, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
-		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 129), Size = UDim2.new(1, -16, 1, -155), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
+		local titel: TextLabel = neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0, bildB + 20), Size = UDim2.new(1, -12, 0, 24), Text = u.n, TextSize = 18, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
+		passend(titel, 18)
+		local text: TextLabel = neu("TextLabel", { Name = "Text", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, bildB + 45), Size = UDim2.new(1, -16, 1, -bildB - 71), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
+		passend(text, 14)
 		neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = GELB, ZIndex = 22 }, b)
 		b.Activated:Connect(function()
 			Netz.holen("Aktion"):FireServer("perk", i)

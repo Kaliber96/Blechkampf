@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-2.8)
+# Blechduell für Roblox (Fassung R-2.9)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -67,6 +67,21 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-2.9 (23.12.)
+
+Funde einer unabhängigen Durchsicht von Kampf, Karten und Bedienung:
+
+- **Treffer zählen, wie man sie sieht.** Kopftreffer auf Springende kamen beim Server oft als Körpertreffer an, und Schüsse knapp über eine Deckung blieben an der Kante hängen. Beides ist behoben. Im Waffenrennen löst der Waffenwechsel keine Explosion mehr aus.
+- **Schummel-Schutz:** Wer durch Mauern läuft oder dauerhaft zu schnell ist, wird zurückgesetzt. Sprinten und Rutschen lösen nichts aus.
+- **Faire Teams:** Mit mehreren echten Spielern sind die Teams gleich groß. Wer in Klassik später kommt, bekommt so viele Fähigkeiten, wie die anderen im Schnitt haben. Ein Untätiger hält die Wahl nicht mehr auf.
+- **Zielfernrohr:** Die Maus wird beim Zielen mit Sniper und Jagdgewehr langsamer.
+- **Controller:** Die Texte nennen seine Tasten, B schließt das Menü, der linke Stick gedrückt schaltet Sprinten ein. Im Chat öffnet „m“ nicht mehr das Menü.
+- **Handy:** Kampfknöpfe nur noch im Match, Fähigkeiten-Karten passen auf kleine Bilder.
+- **Karten:** Schmuck an den Wänden schwebt nicht mehr und führt nicht mehr in die Irre (Leitern ohne Funktion sind weg, Stollen sind vernagelt).
+  Hinter den Bildern steckt keine alte Tafel oder Papierwand mehr: 1.472 Teile sind weg, dafür hängen mehr Bilder, und ein einzelnes sitzt in der Mitte der Wand.
+- **Warmes Licht bei Nacht:** Fenster und Lampen auf den Nachtkarten leuchten golden statt grellweiß.
+- **Das Schild „Passt zu deiner Aufgabe“** hängt jetzt über dem Portal. In R-2.8 lag es daneben am Boden.
 
 ## Neu in R-2.8 (23.12.)
 

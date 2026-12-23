@@ -46,7 +46,8 @@ local function ueberfluessig(t: BasePart): boolean
 	local g = t.Size
 	local eltern = t.Parent
 	if L.stufe <= 1 and eltern and (eltern.Name == "Zuschauer" or eltern.Name == "Flieger") then return true end -- sonst schwebten nur ihre Augen herum
-	if L.stufe >= 2 then return t.Name == "Detail" and math.max(g.X, g.Y, g.Z) < 0.75 end -- winzige Einzelheiten der Karten-Details (Schrauben, Lämpchen, Griffe) sieht am Handy niemand
+	if L.stufe <= 1 and t.Name == "Fassade" then return true end -- Bilder an den Wänden: ganz oder gar nicht (ohne kleine und mit leuchtenden Teilen blieben halbe übrig)
+	if L.stufe >= 2 then return (t.Name == "Detail" or t.Name == "Fassade") and math.max(g.X, g.Y, g.Z) < 0.75 end -- winzige Einzelheiten der Karten-Details (Schrauben, Lämpchen, Griffe) sieht am Handy niemand
 	if t.Name == "SkinTeil" then return false end -- davon gibt es auf „Niedrig“ nur sechs je Roboter, die sollen auch zu sehen sein
 	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
 	local hutTeil = t.Parent and t.Parent.Name == "Hut" and tonumber(string.match(t.Name, "^Teil(%d+)$"))
@@ -66,7 +67,9 @@ local function imRevier(t: Instance): boolean
 end
 
 local wartend: { Instance } = {}
-local verdeckt: { [BasePart]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- nur unsichtbar gestellt; „Hoch“ zeigt sie wieder
+-- nur unsichtbar gestellt; „Hoch“ zeigt sie wieder. Keine schwache Tabelle: Roblox vergisst darin auch Teile, die es noch gibt –
+-- sie blieben dann bis zur nächsten Karte unsichtbar. Verschwundene räumt der 4-Sekunden-Takt aus.
+local verdeckt: { [BasePart]: boolean } = {}
 local function pruefen(t: Instance)
 	if L.stufe >= 3 then return end
 	if t:IsA("ParticleEmitter") then
@@ -163,7 +166,7 @@ function L.start()
 	workspace.DescendantAdded:Connect(function(t: Instance)
 		if L.stufe >= 3 then return end
 		-- Auf „Mittel“ (Standard am Handy) geht es nur um Lichthöfe und Luft-Partikel: alles andere gar nicht erst nachschlagen
-		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "PortalStrahl" and t.Name ~= "Treiben" and t.Name ~= "Dampf" and t.Name ~= "Detail" then return end
+		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "PortalStrahl" and t.Name ~= "Treiben" and t.Name ~= "Dampf" and t.Name ~= "Detail" and t.Name ~= "Fassade" then return end
 		if (t:IsA("BasePart") or t:IsA("ParticleEmitter")) and imRevier(t) then pruefen(t) end
 	end)
 	-- Aufräumen in kleinen Happen (höchstens 150 Teile je Bild), damit das Entfernen selbst nicht ruckelt
@@ -181,6 +184,9 @@ function L.start()
 		L.bilder = bilder / zeit
 		zeit, bilder = 0, 0
 		licht() -- der Server setzt das Licht bei jeder neuen Karte neu: eigene Stufe wieder drüberlegen
+		for t in verdeckt do
+			if not t:IsDescendantOf(workspace) then verdeckt[t] = nil end
+		end
 		if ruhe > 0 then
 			ruhe -= 4 -- die ersten Sekunden (Laden) zählen nicht
 			return

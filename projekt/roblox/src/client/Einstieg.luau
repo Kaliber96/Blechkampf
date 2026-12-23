@@ -210,7 +210,10 @@ function E.portalSchilder(s: any)
 		local passt = w ~= nil and Gui.passtZurAufgabe(w.modus)
 		local b = schilder[feld]
 		if passt and not b then
-			b = neu("BillboardGui", { Name = "PasstZurAufgabe", Size = UDim2.fromScale(17, 2.6), StudsOffsetWorldSpace = Vector3.new(0, 19.5, 0), MaxDistance = 160, LightInfluence = 0 }, feld)
+			-- Die Portal-Scheibe ist eine gekippte Walze, und jeder Versatz eines Schilds dreht sich mit ihr. Darum hängt es an einem eigenen Punkt darüber.
+			local scheibe = feld :: BasePart
+			local punkt = neu("Attachment", { Name = "AufgabePunkt", Position = scheibe.CFrame:PointToObjectSpace(scheibe.Position + Vector3.new(0, 20, 0)) }, scheibe)
+			b = neu("BillboardGui", { Name = "PasstZurAufgabe", Adornee = punkt, Size = UDim2.fromScale(17, 2.6), MaxDistance = 160, LightInfluence = 0 }, scheibe)
 			local t = neu("TextLabel", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "★ Passt zu deiner Aufgabe", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = BG }, b)
 			neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, t)
 			neu("UIPadding", { PaddingTop = UDim.new(0.16, 0), PaddingBottom = UDim.new(0.16, 0), PaddingLeft = UDim.new(0.05, 0), PaddingRight = UDim.new(0.05, 0) }, t)

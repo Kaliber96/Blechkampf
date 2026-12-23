@@ -18,7 +18,7 @@ local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 
-local VERSION = "R-2.8 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-2.9 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -52,7 +52,7 @@ local Stand = Netz.holen("Stand")
 local Meldung = Netz.holen("Meldung")
 local Z = {
 	wartet = false, phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
-	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
+	kl = { phase = "kampf", bis = 0, wahlSeit = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
 	teamRest = { 0, 0 }, -- Abschüsse von Kämpfern, die ihr Team verlassen haben (die Punkte bleiben am Team)
 	zmBoss = nil :: any, bossOffen = false, podest = nil :: { any }?,
@@ -228,6 +228,43 @@ local function kleineresTeam(): number
 	return if a <= b then 0 else 1
 end
 
+-- Menschen in Team 0 und Team 1
+local function menschenJeTeam(): (number, number)
+	local a, b = 0, 0
+	for _, k in Kampf.liste do
+		if k.spieler then
+			if k.team == 0 then a += 1 elseif k.team == 1 then b += 1 end
+		end
+	end
+	return a, b
+end
+-- Team für einen neuen Menschen: dorthin, wo weniger Menschen sind; sonst ins kleinere Team. Bots machen danach Platz.
+local function teamFuerMensch(): number
+	local a, b = menschenJeTeam()
+	return if a < b then 0 elseif b < a then 1 else kleineresTeam()
+end
+
+-- Klassik: Wer später dazukommt, bekommt so viele zufällige Fähigkeiten, wie die anderen im Mittel haben – sonst stünde er mit 100 Leben
+-- gegen voll ausgebaute Gegner. Gibt die Anzahl zurück.
+local function klAufholen(k: any): number
+	local summe, zahl = 0, 0
+	for _, a in Kampf.liste do
+		if a ~= k and a.ups then
+			for _, n in a.ups do summe += n end
+			zahl += 1
+		end
+	end
+	local da = 0
+	for _ = 1, if zahl > 0 then math.floor(summe / zahl) else 0 do
+		local a = R.perkAngebot(k.ups, 3)
+		if #a == 0 then break end
+		local id = a[math.random(1, #a)]
+		k.ups[id] = math.min(P.VON[id].max, (k.ups[id] or 0) + 1)
+		da += 1
+	end
+	return da
+end
+
 local function positionen(): { Vector3 }
 	local l = {}
 	for _, k in Kampf.liste do
@@ -243,7 +280,7 @@ end
 local function spielerDazu(sp: Player, werte: any?)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = (Spielstand.von(sp) or {} :: any).skin, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else kleineresTeam()) else nil })
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = (Spielstand.von(sp) or {} :: any).skin, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else teamFuerMensch()) else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	if Z.modus == "rk" and werte and werte.alt then Raketen.uebergeben(werte.alt, k) end
@@ -255,7 +292,8 @@ local function spielerDazu(sp: Player, werte: any?)
 	end
 	if Z.modus == "kl" and Z.runde > 0 then
 		-- Klassik: Wer mitten in einer Runde dazukommt, steigt mit der nächsten ein
-		Meldung:FireClient(sp, "Du steigst mit der nächsten Runde ein.", true)
+		local da = if werte then 0 else klAufholen(k)
+		Meldung:FireClient(sp, if da > 0 then "Du steigst mit der nächsten Runde ein. Fähigkeiten zum Aufholen: " .. da else "Du steigst mit der nächsten Runde ein.", true)
 		return
 	end
 	if Z.modus == "zm" then
@@ -299,6 +337,7 @@ local function botDazu(team: number?)
 		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = if mittel < 0.5 then "leicht" elseif mittel < 1.5 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
 	k.neigung = neigung
 	k.ups = {}
+	if Z.modus == "kl" then klAufholen(k) end -- vor dem Hinstellen: Leben und Größe hängen daran
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	hinstellen(k)
 end
@@ -313,6 +352,11 @@ local function botsAnpassen()
 	end
 	local soll = math.max(0, FUELLEN - m)
 	if m > 0 and soll == 0 and not teamModus() and m < 2 then soll = 1 end
+	if teamModus() then
+		-- Gehen Menschen aus einem Team, springen Bots ein, bis beide gleich stark sind (auch bei vollem Server)
+		local a, b = menschenJeTeam()
+		soll = math.max(soll, math.abs(a - b))
+	end
 	while #bots > soll do
 		-- In Team-Spielarten geht der Bot aus dem größeren Team
 		local i = #bots
@@ -501,6 +545,7 @@ local function klSchritt(): string?
 		-- Fähigkeiten-Wahl: Der Sieger der Runde bekommt 3 zur Auswahl, alle anderen 4
 		kl.phase = "wahl"
 		kl.bis = jetzt + KL_WAHL_SEK
+		kl.wahlSeit = jetzt
 		kl.angebot = {}
 		Kampf.minenWeg()
 		for _, k in table.clone(Kampf.liste) do
@@ -522,10 +567,20 @@ local function klSchritt(): string?
 		end
 		senden()
 	elseif kl.phase == "wahl" then
-		local offen = false
+		local offen, warten = false, 0
 		for k in kl.angebot do
-			if table.find(Kampf.liste, k) then offen = true else kl.angebot[k] = nil end
+			if table.find(Kampf.liste, k) then
+				offen = true
+				if k.spieler then
+					warten += 1
+					k.stillSek = (k.stillSek or 0) + 0.25 -- die Untätig-Uhr läuft auch hier: Wer weg ist, hält nicht jede Runde alle auf
+				end
+			else
+				kl.angebot[k] = nil
+			end
 		end
+		-- Hat mindestens die Hälfte gewählt, bleiben den anderen noch 8 s (insgesamt aber mindestens 15)
+		if warten > 0 and warten * 2 <= #menschen() then kl.bis = math.min(kl.bis, math.max(jetzt + 8, kl.wahlSeit + 15)) end
 		if offen and jetzt < kl.bis then return nil end
 		for k in table.clone(kl.angebot) do klNehmen(k, 1) end -- Zeit um: die erste Karte
 		-- Jede Runde eine andere der normal großen Karten
@@ -702,7 +757,7 @@ local function matchStart(wahl: any)
 	if Z.modus == "kl" then
 		Kampf.minenWeg()
 		Z.runde = 1
-		Z.kl = { phase = "kampf", bis = os.clock() + KL_RUNDE_SEK, angebot = {}, sieger = nil, umbau = false }
+		Z.kl = { phase = "kampf", bis = os.clock() + KL_RUNDE_SEK, wahlSeit = 0, angebot = {}, sieger = nil, umbau = false }
 	end
 	senden()
 end
@@ -893,7 +948,7 @@ end)
 
 -- Der Erste auf dem Server: Die Portale wurden gewürfelt, bevor seine Aufgaben bekannt waren – noch einmal, solange niemand gestimmt hat
 local function portaleNeu(sp: Player)
-	if Z.phase ~= "pause" or not Z.wartet or next(Z.stimmen) ~= nil then return end
+	if Z.phase ~= "pause" or next(Z.stimmen) ~= nil then return end
 	for _, x in Players:GetPlayers() do
 		if x ~= sp and Spielstand.von(x) then return end
 	end

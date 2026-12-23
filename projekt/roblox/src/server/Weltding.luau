@@ -49,7 +49,12 @@ local function heller(f: Color3, t: number): Color3
 	return f:Lerp(WEISS, t)
 end
 
-local neu = N.teil -- legt ein Zierteil an (mit der leichten Farbabweichung des Dings, zu dem es gehört)
+-- Warmes Licht in Fenstern und Lampen. Nachts überstrahlt Neon: Derselbe Ton brannte reinweiß aus, der dunklere leuchtet warm.
+local WARM_TAG, WARM_NACHT = c(255, 208, 120), c(190, 128, 76)
+-- legt ein Zierteil an (mit der leichten Farbabweichung des Dings, zu dem es gehört)
+local function neu(name: string, form: Enum.PartType?, size: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material): Part
+	return N.teil(name, form, size, cf, if nacht and mat == Enum.Material.Neon and farbe == WARM_TAG then WARM_NACHT else farbe, mat)
+end
 local blatt = N.blatt
 
 -- Baukasten in einer Grundlage b: Kasten, stehende Walze, liegende Walze (entlang X; ry dreht), Kugel, Keil (hohe Seite zeigt nach +Z; ry dreht)
@@ -130,7 +135,7 @@ end
 
 -- Farben, die mehrfach vorkommen
 local SCHNEE, MOOS = c(240, 247, 252), c(84, 122, 58)
-local WARM, GLUT, CYAN, PINK = c(255, 208, 120), c(255, 104, 30), c(80, 220, 255), c(255, 70, 230)
+local WARM, GLUT, CYAN, PINK = WARM_TAG, c(255, 104, 30), c(80, 220, 255), c(255, 70, 230)
 local FEUER = c(255, 150, 40)
 local EFEU: { [string]: { Color3 } } = { temple = { c(58, 98, 44), c(124, 158, 72) }, roof = { c(54, 108, 52), c(126, 170, 80) } } -- dunkle und helle Blätter
 local STEIN_T, PUTZ_S, HOLZ_S = c(196, 178, 134), c(240, 232, 216), c(92, 58, 44)
@@ -845,7 +850,7 @@ local ZUSATZ: { [string]: (b: CFrame, L: number, B: number, h: number, klein: bo
 		-- Rettungsring, Netz an der Wand, Möwe auf dem First
 		neu("Rettungsring", Enum.PartType.Cylinder, Vector3.new(0.24, 1.6, 1.6), b * CFrame.new(-1.9, 2.6, B / 2 + 0.16) * CFrame.Angles(0, PI / 2, 0), c(236, 96, 48), M.SmoothPlastic)
 		neu("Rettungsring", Enum.PartType.Cylinder, Vector3.new(0.28, 0.8, 0.8), b * CFrame.new(-1.9, 2.6, B / 2 + 0.17) * CFrame.Angles(0, PI / 2, 0), c(240, 240, 232), M.SmoothPlastic)
-		kasten(b, "Netz", L * 0.4, h * 0.45, 0.16, L * 0.1, h * 0.62, -B / 2 - 0.12, c(62, 106, 92), M.Carpet)
+		kasten(b, "Netz", L * 0.4, h * 0.45, 0.16, L * 0.1, h * 0.62, -B / 2 - 0.2, c(62, 106, 92), M.Carpet)
 		local x = (z() - 0.5) * L * 0.6
 		kugel(b, "Moewe", 0.9, x, h + B * 0.32 + 0.4, 0, c(246, 246, 246), M.SmoothPlastic)
 		kasten(b, "Moewenfluegel", 0.5, 0.14, 1.5, x - 0.1, h + B * 0.32 + 0.6, 0, c(150, 158, 170), M.SmoothPlastic)
@@ -968,7 +973,7 @@ function WD.haus(b: CFrame, L: number, B: number, h: number, klein: boolean, k: 
 		fenster(-L / 2, -zz, -PI / 2)
 	end
 	-- Tür mit Rahmen, Schwelle und Lampe
-	kasten(b, "Tuerrahmen", 2.5, 3.8, 0.3, 0, 1.9, B / 2 + 0.1, s.rahmen, s.mat)
+	kasten(b, "Tuerrahmen", 2.5, 3.8, 0.44, 0, 1.9, B / 2 + 0.1, s.rahmen, s.mat)
 	kasten(b, "Tuer", 2, 3.4, 0.2, 0, 1.7, B / 2 + 0.26, s.tuer[1], s.tuer[2])
 	kasten(b, "Schwelle", 3, 0.24, 1, 0, 0.12, B / 2 + 0.6, s.sockel[1], s.sockel[2])
 	local l = kasten(b, "Tuerlampe", 0.4, 0.5, 0.3, 1.7, 3.3, B / 2 + 0.25, if welt == "neon" or welt == "moon" then akzent elseif welt == "lava" then GLUT else WARM, M.Neon)
@@ -1122,7 +1127,7 @@ function WD.wandseite(b: CFrame, L: number, h0: number, h1: number, farbe: Color
 	if welt == "neon" then
 		q("Sockel", L, 0.8, 0.3, 0, h0 + 0.4, d, mat)
 		q("Leuchtlinie", L, 0.14, 0.14, 0, h1 - 0.7, PINK, M.Neon)
-		q("Leuchtlinie", L, 0.14, 0.34, 0, h0 + 0.9, CYAN, M.Neon)
+		q("Leuchtlinie", L, 0.14, 0.4, 0, h0 + 0.9, CYAN, M.Neon)
 		for i = 1, n do
 			local f = wahl({ c(255, 92, 210), c(70, 196, 255), c(255, 190, 70), c(130, 96, 255) }, z)
 			local bb, bh = mb * (0.4 + z() * 0.3), math.max(1.4, hoch * (0.3 + z() * 0.2))

@@ -546,6 +546,63 @@ do
 	pruefe("Offene Hallen: Bots laufen hinein und wieder hinaus (höchstens 16 s)", wege == 76 and daneben == 0, wege .. " Wege, nicht angekommen: " .. daneben .. erster)
 end
 
+-- Mauerwerk (Schummel-Schutz, R-2.9): Kein Ort, an dem ein ehrlicher Roboter stehen kann, gilt als „in der Wand“ – auch nicht dicht an der Wand
+-- und mitten in den offenen Hallen. Die Mitte jedes festen Hauses schon.
+do
+	local FA, DTw = holen("server/Fassade"), holen("server/Detail")
+	local dahinter, geraeumt = {}, 0
+	local falsch, durch, orte, haeuser, schweben = {}, {}, 0, 0, {}
+	for nr = 1, #D.KARTEN do
+		local name = D.KARTEN[nr].n
+		karteBauen(name)
+		local m = Karten.aktuell
+		for _ = 1, 60 do
+			orte += 1
+			local s = Karten.startpunkt()
+			if Karten.imMauerwerk(M.Vector3.new(s.X, 3, s.Z)) then table.insert(falsch, name) end
+		end
+		for _, p in m.parts do
+			local mx, mz = p[1] + p[3] / 2 - m.w / 2, p[2] + p[4] / 2 - m.h / 2
+			local y = (p[5] + p[6]) / 2
+			if p[7] == "hallendach" then
+				orte += 1
+				if Karten.imMauerwerk(M.Vector3.new(mx, 3, mz)) then table.insert(falsch, name .. " (Halle)") end
+			end
+			if p[6] - p[5] > 2 and math.min(p[3], p[4]) > 2.5 then
+				haeuser += 1
+				if not Karten.imMauerwerk(M.Vector3.new(mx, y, mz)) then table.insert(durch, name) end
+			end
+			-- dicht an der Wand: die Mitte des schmalsten Roboters bleibt 0,5 davor
+			if p[5] == 0 then
+				orte += 1
+				local dicht = M.Vector3.new(mx, 3, mz + p[4] / 2 + 0.5)
+				local anders = false
+				for _, q in m.parts do
+					if q ~= p and dicht.X + m.w / 2 > q[1] and dicht.X + m.w / 2 < q[1] + q[3] and dicht.Z + m.h / 2 > q[2] and dicht.Z + m.h / 2 < q[2] + q[4] then anders = true end
+				end
+				if not anders and dicht.Z < m.h / 2 and Karten.imMauerwerk(dicht) then table.insert(falsch, name .. " (dicht davor)") end
+			end
+		end
+		if not (Karten.imMauerwerk(M.Vector3.new(m.w / 2 + 3, 3, 0)) and Karten.imMauerwerk(M.Vector3.new(0, 3, -m.h / 2 - 3))) then table.insert(durch, name .. " (Außenmauer)") end
+		for _, s in FA.stellen do
+			if s.steht and s.von > 0 then table.insert(schweben, name) end
+		end
+		-- Kein alter Wandschmuck (Tafel, Papierwand, Eisplatte …) schaut hinter einem neuen Bild hervor
+		geraeumt += DTw.stand.dahinter
+		for _, t in Karten.ordner:GetDescendants() do
+			if not DTw.WEICHT[t.Name] or not t:IsA("BasePart") then continue end
+			for _, s in FA.stellen do
+				local o = s.b:PointToObjectSpace(t.Position)
+				if math.abs(o.Z) < 0.5 and math.abs(o.X) < s.breit / 2 and o.Y > s.von and o.Y < s.bis then table.insert(dahinter, name .. ": " .. t.Name) end
+			end
+		end
+	end
+	pruefe("Mauerwerk: Freie Orte, offene Hallen und der Platz dicht vor jeder Wand gelten nie als Wand", #falsch == 0, orte .. " Orte" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ", 1, math.min(8, #falsch)) else ""))
+	pruefe("Mauerwerk: Die Mitte jedes festen Hauses und alles hinter der Außenmauer gilt als Wand", #durch == 0 and haeuser > 200, haeuser .. " Häuser" .. (if #durch > 0 then ", durchlässig: " .. table.concat(durch, ", ", 1, math.min(8, #durch)) else ""))
+	pruefe("Fassaden: Hinter keinem Bild steckt noch alter Wandschmuck", #dahinter == 0 and geraeumt > 300, geraeumt .. " Teile weggeräumt" .. (if #dahinter > 0 then ", noch da: " .. table.concat(dahinter, ", ", 1, math.min(6, #dahinter)) else ""))
+	pruefe("Fassaden: Rohre, Ketten und Tore stehen immer auf dem Boden, keines hängt in der Luft", #schweben == 0, table.concat(schweben, ", "))
+end
+
 -- Ferne in Bewegung (Fernleben.luau): Vögel kreisen, Windräder drehen sich – nur ab „Mittel“, höchstens 18 Teile je Bild, nichts bleibt hängen, wenn die Karte geht
 do
 	local Fern, Lei = holen("client/Fernleben"), holen("client/Leistung")

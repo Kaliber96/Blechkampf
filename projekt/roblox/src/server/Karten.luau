@@ -762,6 +762,27 @@ function K.frei(x: number, z: number, rand: number): boolean
 	return K.erreichbar(x, z)
 end
 
+-- Liegt dieser Punkt mitten in einem festen Teil der Karte oder jenseits der Außenmauer? Gerechnet aus dem Kartenplan (nicht aus den
+-- Roblox-Teilen: deren Kästen ragen bei Türmen und Fässern über die Rundung hinaus). Eine ehrliche Figur kommt nie dorthin – ihre Mitte
+-- bleibt mindestens eine halbe Körperbreite vor jeder Wand. Für den Schummel-Schutz (Kampf.luau).
+function K.imMauerwerk(pos: Vector3): boolean
+	local m = K.aktuell
+	if not m then return false end
+	local px, pz = pos.X + m.w / 2, pos.Z + m.h / 2
+	if px < -0.5 or pz < -0.5 or px > m.w + 0.5 or pz > m.h + 0.5 then return true end
+	for _, p in m.parts do
+		if pos.Y > p[5] + 0.3 and pos.Y < p[6] - 0.3 then
+			if p[7] == "rund" or p[7] == "fass" then
+				local r = math.min(p[3], p[4]) / 2 - 0.3
+				if r > 0 and (px - p[1] - p[3] / 2) ^ 2 + (pz - p[2] - p[4] / 2) ^ 2 < r * r then return true end
+			elseif px > p[1] + 0.5 and px < p[1] + p[3] - 0.5 and pz > p[2] + 0.5 and pz < p[2] + p[4] - 0.5 then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 -- Startpunkt: frei und möglichst weit weg von den Punkten in „meiden“. seite: 0 links, 1 rechts, nil überall
 function K.startpunkt(seite: number?, meiden: { Vector3 }?): Vector3
 	local m = K.aktuell

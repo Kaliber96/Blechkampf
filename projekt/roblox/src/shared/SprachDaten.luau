@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 613 Einträge aus Blechduell.html (I18N_EN), 539 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 613 Einträge aus Blechduell.html (I18N_EN), 549 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -92,6 +92,8 @@ M.EN = {
 	[" · SHOP: Waffen kaufen"] = " · SHOP: buy weapons",
 	[" · Saison endet in "] = " · season ends in ",
 	[" · Schild "] = " · Shield ",
+	[" · Steuerkreuz hoch: Menü"] = " · D-pad up: menu",
+	[" · Steuerkreuz runter: Waffen kaufen"] = " · D-pad down: buy weapons",
 	[" · ausgewählt"] = " · selected",
 	[" · geduckt"] = " · crouched",
 	[" · gehört dir"] = " · owned",
@@ -208,6 +210,7 @@ M.EN = {
 	["Ausweichchip"] = "Dodge Chip",
 	["Auswählen"] = "Select",
 	["B = Basis"] = "B = base",
+	["B = Shop"] = "B = shop",
 	["BASIS"] = "BASE",
 	["BASIS-MENÜ (B)"] = "BASE MENU (B)",
 	["BELIEBT"] = "POPULAR",
@@ -273,6 +276,7 @@ M.EN = {
 	["Daily-Code heute:"] = "Daily code today:",
 	["Daily-Code: +"] = "Daily code: +",
 	["Dampfhammer"] = "Steam Hammer",
+	["Das Match läuft. Schließe das Menü mit B oder dem Knopf unten."] = "The match is running. Close the menu with B or the button below.",
 	["Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel"] = "The match is running. Close the menu with M or the button below.\nControls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard",
 	["Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "The match is running. Close the menu with the button below.\nControls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
 	["Das Tagesgeschenk hast du heute schon abgeholt."] = "You already claimed today's gift.",
@@ -335,6 +339,7 @@ M.EN = {
 	["Du hast schon die höchste Stufe."] = "You already have the highest tier.",
 	["Du nimmst 10 % weniger Schaden"] = "You take 10 % less damage",
 	["Du steigst mit der nächsten Runde ein."] = "You join with the next round.",
+	["Du steigst mit der nächsten Runde ein. Fähigkeiten zum Aufholen: "] = "You join with the next round. Perks to catch up: ",
 	["Du steigst mit der nächsten Welle ein."] = "You join with the next wave.",
 	["Ducken"] = "Crouch",
 	["Durchschlag"] = "Pierce",
@@ -564,6 +569,7 @@ M.EN = {
 	["Klick oder Leertaste: nächster"] = "Click or Space: next",
 	["Klick oder Leertaste: weiter"] = "Click or Space: continue",
 	["Knopf BASIS"] = "BASE button",
+	["Knopf SHOP"] = "SHOP button",
 	["Kochmütze"] = "Chef's hat",
 	["Koloss"] = "Colossus",
 	["Kompensator"] = "Compensator",
@@ -610,6 +616,7 @@ M.EN = {
 	["Leben"] = "Health",
 	["Leer – LADEN tippen"] = "Empty – tap RELOAD",
 	["Leer – R zum Nachladen"] = "Empty – R to reload",
+	["Leer – X zum Nachladen"] = "Empty – X to reload",
 	["Leertaste"] = "Space",
 	["Lege einen Skin oder Hut an"] = "Put on a skin or hat",
 	["Legendär"] = "Legendary",
@@ -912,9 +919,11 @@ M.EN = {
 	["Starter-Bündel"] = "Starter Bundle",
 	["Sternbild"] = "Constellation",
 	["Steuerkreuz runter = Basis"] = "D-pad down = base",
+	["Steuerkreuz runter = Shop"] = "D-pad down = shop",
 	["Steuerung"] = "Controls",
 	["Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü"] = "Controls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard · M menu",
 	["Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "Controls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
+	["Steuerung: linker Stick laufen · rechter Stick umsehen · RT schießen · LT zielen · X nachladen · A springen · linken Stick drücken sprinten · B ducken · Steuerkreuz links: Punktetafel"] = "Controls: left stick move · right stick look · RT shoot · LT aim · X reload · A jump · press left stick to sprint · B crouch · D-pad left: scoreboard",
 	["Stimm ab"] = "Vote",
 	["Stimm ab – kurz nach der ersten Stimme startet das Match:"] = "Vote – the match starts shortly after the first vote:",
 	["Stirnband"] = "Headband",
@@ -1016,6 +1025,7 @@ M.EN = {
 	["Wikingerhelm"] = "Viking Helmet",
 	["Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü"] = "Welcome to the lobby! Step on a portal to vote · M opens the menu",
 	["Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins"] = "Welcome to the lobby! Step on a portal to vote · MENU for armory and skins",
+	["Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · Steuerkreuz hoch öffnet das Menü"] = "Welcome to the lobby! Step on a portal to vote · D-pad up opens the menu",
 	["Winzling"] = "Tiny",
 	["Wirft 20 % des erlittenen Schadens zurück"] = "Reflects 20 % of damage taken",
 	["Wirft automatisch Granaten auf Gegner"] = "Automatically throws grenades at enemies",

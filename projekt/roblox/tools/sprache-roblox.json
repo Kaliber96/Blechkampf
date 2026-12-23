@@ -577,5 +577,15 @@
  "Neue Saison! Offene Pass-Belohnungen gutgeschrieben: ": "New season! Open pass rewards credited: ",
  ": Daily-Code – jeden Tag ": ": Daily code – every day ",
  " Juwelen (du hast schon alle Skins)": " gems (you already own all skins)",
- "Daily-Code: +": "Daily code: +"
+ "Daily-Code: +": "Daily code: +",
+ "Leer – X zum Nachladen": "Empty – X to reload",
+ "Das Match läuft. Schließe das Menü mit B oder dem Knopf unten.": "The match is running. Close the menu with B or the button below.",
+ "Steuerung: linker Stick laufen · rechter Stick umsehen · RT schießen · LT zielen · X nachladen · A springen · linken Stick drücken sprinten · B ducken · Steuerkreuz links: Punktetafel": "Controls: left stick move · right stick look · RT shoot · LT aim · X reload · A jump · press left stick to sprint · B crouch · D-pad left: scoreboard",
+ " · Steuerkreuz runter: Waffen kaufen": " · D-pad down: buy weapons",
+ " · Steuerkreuz hoch: Menü": " · D-pad up: menu",
+ "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · Steuerkreuz hoch öffnet das Menü": "Welcome to the lobby! Step on a portal to vote · D-pad up opens the menu",
+ "B = Shop": "B = shop",
+ "Steuerkreuz runter = Shop": "D-pad down = shop",
+ "Knopf SHOP": "SHOP button",
+ "Du steigst mit der nächsten Runde ein. Fähigkeiten zum Aufholen: ": "You join with the next round. Perks to catch up: "
 }

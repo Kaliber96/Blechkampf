@@ -20,21 +20,21 @@ local schilder = 0
 
 -- Platte auf der Wand: Breite, Höhe, Ort, von Tiefe v bis Tiefe n
 local function pl(b: CFrame, sx: number, sy: number, x: number, y: number, v: number, n: number, f: Color3, m: Enum.Material, rz: number?): Part
-	return bau("Detail", nil, Vector3.new(sx, sy, n - v), b * CFrame.new(x, y, (v + n) / 2) * CFrame.Angles(0, 0, rz or 0), f, m)
+	return bau("Fassade", nil, Vector3.new(sx, sy, n - v), b * CFrame.new(x, y, (v + n) / 2) * CFrame.Angles(0, 0, rz or 0), f, m)
 end
 -- Scheibe, die aus der Wand schaut
 local function rund(b: CFrame, d: number, x: number, y: number, v: number, n: number, f: Color3, m: Enum.Material): Part
-	return bau("Detail", Enum.PartType.Cylinder, Vector3.new(n - v, d, d), b * CFrame.new(x, y, (v + n) / 2) * CFrame.Angles(0, PI / 2, 0), f, m)
+	return bau("Fassade", Enum.PartType.Cylinder, Vector3.new(n - v, d, d), b * CFrame.new(x, y, (v + n) / 2) * CFrame.Angles(0, PI / 2, 0), f, m)
 end
 -- stehendes und liegendes Rohr vor der Wand
 local function rohr(b: CFrame, l: number, d: number, x: number, y: number, z: number, f: Color3, m: Enum.Material): Part
-	return bau("Detail", Enum.PartType.Cylinder, Vector3.new(l, d, d), b * CFrame.new(x, y, z) * CFrame.Angles(0, 0, PI / 2), f, m)
+	return bau("Fassade", Enum.PartType.Cylinder, Vector3.new(l, d, d), b * CFrame.new(x, y, z) * CFrame.Angles(0, 0, PI / 2), f, m)
 end
 local function quer(b: CFrame, l: number, d: number, x: number, y: number, z: number, f: Color3, m: Enum.Material): Part
-	return bau("Detail", Enum.PartType.Cylinder, Vector3.new(l, d, d), b * CFrame.new(x, y, z), f, m)
+	return bau("Fassade", Enum.PartType.Cylinder, Vector3.new(l, d, d), b * CFrame.new(x, y, z), f, m)
 end
 local function ball(b: CFrame, d: number, x: number, y: number, z: number, f: Color3, m: Enum.Material): Part
-	return bau("Detail", Enum.PartType.Ball, Vector3.new(d, d, d), b * CFrame.new(x, y, z), f, m)
+	return bau("Fassade", Enum.PartType.Ball, Vector3.new(d, d, d), b * CFrame.new(x, y, z), f, m)
 end
 local function wahl(l: { any }, z: Zufall): any
 	return l[1 + math.floor(z() * #l) % #l]
@@ -43,7 +43,7 @@ end
 local function schrift(b: CFrame, text: string, sx: number, sy: number, y: number, tief: number, f: Color3, hell: boolean?)
 	if schilder >= FA.SCHILDER then return end
 	schilder += 1
-	local p = bau("Detail", nil, Vector3.new(sx, sy, 0.05), b * CFrame.new(0, y, tief), f, M.SmoothPlastic)
+	local p = bau("Fassade", nil, Vector3.new(sx, sy, 0.05), b * CFrame.new(0, y, tief), f, M.SmoothPlastic)
 	p.Transparency = 1
 	local g = Instance.new("SurfaceGui")
 	g.Name = "Wandschrift"
@@ -64,12 +64,6 @@ local function schrift(b: CFrame, text: string, sx: number, sy: number, y: numbe
 	t:SetAttribute("Fest", true) -- nie übersetzen
 	t.Parent = g
 	g.Parent = p
-end
-local function leiter(b: CFrame, h: number, f: Color3, m: Enum.Material)
-	for _, x in { -0.7, 0.7 } do pl(b, 0.16, h - 0.4, x, (h - 0.4) / 2, 0.75, 0.93, f, m) end
-	local n = math.min(9, math.floor((h - 1) / 1.1))
-	for i = 1, n do pl(b, 1.4, 0.14, 0, i * (h - 0.8) / (n + 0.4), 0.78, 0.92, f, m) end
-	for _, y in { h * 0.25, h * 0.85 } do pl(b, 1.7, 0.2, 0, y, 0, 0.76, f, m) end
 end
 
 local STAHL, DUNKEL, HELL = c(112, 120, 136), c(36, 40, 50), c(196, 202, 212)
@@ -105,9 +99,6 @@ local function rohrbuendel(b: CFrame, h: number, z: Zufall)
 	rund(b, 1.3, 0, y, 1, 1.16, ROT, M.Metal)
 	rund(b, 0.5, 0, y, 1.1, 1.26, DUNKEL, M.Metal)
 end
-local function stahlleiter(b: CFrame, h: number, _z: Zufall)
-	leiter(b, h, GELB, M.Metal)
-end
 local function nummer(b: CFrame, h: number, z: Zufall)
 	schrift(b, wahl({ "07", "12", "A3", "B7", "04", "C9" }, z), 4.6, math.min(3.6, h * 0.5), h * 0.55, 0.5, if z() < 0.5 then GELB else c(232, 236, 244))
 end
@@ -119,7 +110,7 @@ local function leuchtschild(b: CFrame, h: number, z: Zufall)
 	local y, l = h * 0.6, math.min(5, h * 0.6)
 	pl(b, 0.5, l, 0, y, 0.3, 1.3, c(28, 24, 50), M.Metal)
 	for _, x in { -0.29, 0.29 } do pl(b, 0.08, l - 0.3, x, y, 0.42, 1.18, f, M.Neon) end
-	for i = 1, 3 do pl(b, 0.66, 0.22, 0, y + (i - 2) * l * 0.27, 0.55, 1.05, g, M.Neon) end
+	for i = 1, 3 do pl(b, 0.76, 0.22, 0, y + (i - 2) * l * 0.27, 0.55, 1.05, g, M.Neon) end
 	for _, s in { -1, 1 } do pl(b, 0.3, 0.2, 0, y + s * l * 0.36, 0, 0.4, STAHL, M.Metal) end
 end
 local function neonbild(b: CFrame, h: number, z: Zufall)
@@ -392,6 +383,8 @@ local function stollen(b: CFrame, _h: number, _z: Zufall)
 	pl(b, 4.6, 0.7, 0, 4.3, 0, 1.1, c(140, 102, 70), M.Wood)
 	pl(b, 1.6, 0.6, 0, 3.4, 0.5, 0.62, c(176, 134, 90), M.WoodPlanks, 0.08)
 	pl(b, 0.5, 0.6, 1.2, 3.55, 0.6, 1.05, c(230, 160, 66), M.Neon)
+	-- mit Brettern vernagelt: Man sieht von Weitem, dass es hier nicht weitergeht
+	for _, s in { -1, 1 } do pl(b, 4, 0.5, 0, 1.8, 0.5, 0.58 + s * 0.05, c(140, 102, 70), M.WoodPlanks, s * 0.7) end
 end
 local function erzader(b: CFrame, h: number, z: Zufall)
 	-- eine Ader im Zickzack mit eckigen Klumpen an den Knicken
@@ -411,9 +404,6 @@ local function pilzbank(b: CFrame, h: number, z: Zufall)
 		local y = 1.2 + (i - 1) * math.min(1.1, (h - 2) / 5)
 		rohr(b, 0.22, 1.1 + z() * 0.9, (i % 2 - 0.5) * 1.6 + z() * 0.4, y, 0.42, if i % 2 == 0 then c(66, 176, 168) else c(168, 88, 176), if i % 3 == 0 then M.Neon else M.SmoothPlastic)
 	end
-end
-local function holzleiter(b: CFrame, h: number, _z: Zufall)
-	leiter(b, math.min(h, 9), c(150, 108, 72), M.Wood)
 end
 
 -- ---------- Dachgarten ----------
@@ -481,7 +471,7 @@ end
 
 -- Je Welt eine Liste. breit: so viel Wand braucht es, hoch: ab dieser Wandhöhe, boden: steht unten (davor muss Platz sein), ganz: geht über die ganze Wandhöhe
 local BILDER: { [string]: { Bild } } = {
-	hall = { { f = fabrikfenster, breit = 5.8, hoch = 7 }, { f = rolltor, breit = 5.8, hoch = 5.2, boden = true }, { f = rohrbuendel, breit = 3.2, hoch = 5, boden = true, ganz = true }, { f = nummer, breit = 5, hoch = 5 }, { f = stahlleiter, breit = 2.4, hoch = 8, boden = true, ganz = true } },
+	hall = { { f = fabrikfenster, breit = 5.8, hoch = 7 }, { f = rolltor, breit = 5.8, hoch = 5.2, boden = true }, { f = rohrbuendel, breit = 3.2, hoch = 5, boden = true, ganz = true }, { f = nummer, breit = 5, hoch = 5 } },
 	neon = { { f = leuchtschild, breit = 1.6, hoch = 6 }, { f = neonbild, breit = 4, hoch = 5 }, { f = neonwort, breit = 5.4, hoch = 6 }, { f = klimageraete, breit = 4, hoch = 6 } },
 	moon = { { f = bullauge, breit = 3.6, hoch = 5 }, { f = luftschleuse, breit = 5.6, hoch = 5, boden = true }, { f = sonnensegel, breit = 5, hoch = 6 }, { f = mondnummer, breit = 5, hoch = 5 } },
 	ice = { { f = eisbloecke, breit = 6.2, hoch = 4.5 }, { f = huettenfenster, breit = 3.8, hoch = 5 }, { f = eisbloecke, breit = 6.2, hoch = 4.5 }, { f = eisfahne, breit = 3, hoch = 7 }, { f = ski, breit = 3, hoch = 5.4, boden = true } },
@@ -489,16 +479,17 @@ local BILDER: { [string]: { Bild } } = {
 	desert = { { f = erker, breit = 3.8, hoch = 8 }, { f = bogentuer, breit = 4, hoch = 6.4, boden = true }, { f = kacheln, breit = 5.4, hoch = 4.5 }, { f = balkon, breit = 4.8, hoch = 9 }, { f = markise, breit = 5.4, hoch = 6.4, boden = true } },
 	lava = { { f = fratze, breit = 5, hoch = 7.5 }, { f = ofentor, breit = 4.6, hoch = 5, boden = true }, { f = eisenplatte, breit = 4.4, hoch = 4.5 }, { f = glutrohr, breit = 3, hoch = 6, boden = true, ganz = true }, { f = haken, breit = 4, hoch = 6, ganz = true } },
 	sakura = { { f = mondfenster, breit = 4, hoch = 5 }, { f = rollbild, breit = 2.8, hoch = 5 }, { f = faecher, breit = 4.6, hoch = 6 }, { f = laternenpaar, breit = 4.6, hoch = 6 } },
-	cave = { { f = stollen, breit = 5, hoch = 5.2, boden = true }, { f = erzader, breit = 6, hoch = 4.5 }, { f = pilzbank, breit = 3.4, hoch = 5 }, { f = holzleiter, breit = 2.4, hoch = 7, boden = true } },
+	cave = { { f = stollen, breit = 5, hoch = 5.2, boden = true }, { f = erzader, breit = 6, hoch = 4.5 }, { f = pilzbank, breit = 3.4, hoch = 5 } },
 	roof = { { f = blumenfenster, breit = 5.2, hoch = 5.4 }, { f = feuertreppe, breit = 5.6, hoch = 9 }, { f = wandbild, breit = 5.6, hoch = 6 }, { f = reklame, breit = 6.4, hoch = 7 }, { f = klimageraete, breit = 4, hoch = 6 } },
-	port = { { f = containertuer, breit = 5.2, hoch = 5, boden = true }, { f = hafennummer, breit = 5.8, hoch = 5 }, { f = rettungsring, breit = 3.2, hoch = 5 }, { f = schiffslampe, breit = 2, hoch = 5 }, { f = stahlleiter, breit = 2.4, hoch = 8, boden = true, ganz = true } },
+	port = { { f = containertuer, breit = 5.2, hoch = 5, boden = true }, { f = hafennummer, breit = 5.8, hoch = 5 }, { f = rettungsring, breit = 3.2, hoch = 5 }, { f = schiffslampe, breit = 2, hoch = 5 } },
 }
 BILDER.zmb = BILDER.hall
 FA.BILDER = BILDER
 
+FA.stellen = {} :: { { b: CFrame, breit: number, von: number, bis: number, steht: boolean } } -- wo beim letzten Bauen Bilder hinkamen (Detail nimmt dort alte Fenster weg)
 FA.PLAETZE = 8 -- höchstens so viele Bilder auf einer Wandfläche
 FA.GROSS = 40 -- ab so vielen Quadrat-Studs gilt eine Wandfläche als groß (für die Zählung)
-FA.MAX = 520
+FA.MAX = 600 -- seit R-2.9 mehr: Hinter den Bildern verschwindet alter Wandschmuck (Detail.dahinterWeg), die Karte bleibt gleich groß
 FA.MAX_GROSS = 770
 FA.MAX_FELD = 260
 
@@ -507,12 +498,16 @@ type Flaeche = { b: CFrame, L: number, h: number, i: number, p: any }
 -- parts: Kartenteile; frei(x, z, rand, ausser): Höhe des höchsten Teils an dieser Stelle; stehen: Orte der Dinge am Wandfuß. Gibt die Zahl der großen Flächen zurück und wie viele davon ein Bild tragen.
 function FA.bauen(neu: Bau, m: any, welt: string, akz: Color3, z: Zufall, hoehe: (x: number, zz: number, r: number, ausser: any?) -> number, stehen: { Vector3 }): (number, number)
 	bau, akzent, schilder = neu, akz, 0
+	FA.stellen = {}
 	local liste = BILDER[welt] or BILDER.hall
 	local W, H = m.w :: number, m.h :: number
 	local zahl = 0
+	local teile: { Part } = {} -- die Teile des Bildes, das gerade entsteht
 	bau = function(name, form, size, cf, farbe, mat, eltern)
 		zahl += 1
-		return neu(name, form, size, cf, farbe, mat, eltern)
+		local t = neu(name, form, size, cf, farbe, mat, eltern)
+		table.insert(teile, t)
+		return t
 	end
 	local max = if m.rk then FA.MAX_FELD elseif m.big then FA.MAX_GROSS else FA.MAX
 	-- Alle Seiten der glatten Wände, große zuerst (dort sieht man die Leere am meisten)
@@ -540,6 +535,22 @@ function FA.bauen(neu: Bau, m: any, welt: string, akz: Color3, z: Zufall, hoehe:
 	local da = 0
 	local nr = math.floor(z() * #liste)
 	-- Jede Fläche hat Plätze: nebeneinander je 6,4 Studs, übereinander je 7,5. In der ersten Runde bekommt jede Fläche ein Bild, dann die großen noch mehr.
+	-- Ist an dieser Stelle der Wand Platz? Nichts davor, und was unten steht, kommt keinem Ding am Wandfuß in die Quere
+	local function platz(b: CFrame, bild: Bild, unten: number, p: any): boolean
+		for _, x in { -bild.breit / 2 + 0.4, 0, bild.breit / 2 - 0.4 } do
+			local v = (b * CFrame.new(x, 0, 0.7)).Position
+			local w = (b * CFrame.new(x, 0, 2.4)).Position
+			if hoehe(v.X, v.Z, 0.1, p) > unten or (bild.boden and hoehe(w.X, w.Z, 0.6, p) > 0) then return false end
+		end
+		if bild.boden then
+			local v = (b * CFrame.new(0, 0, 0.8)).Position
+			for _, s in stehen do
+				if (s - v).Magnitude < bild.breit / 2 + 1.7 then return false end
+			end
+		end
+		return true
+	end
+	local reihen: { [number]: { any } } = {} -- je Wandfläche und Ebene die Bilder, die dort hängen
 	local belegt: { [number]: boolean } = {} -- Spalten, in denen etwas über die ganze Höhe geht (Rohre, Leitern)
 	for runde = 1, FA.PLAETZE do
 		for _, fl in flaechen do
@@ -556,24 +567,15 @@ function FA.bauen(neu: Bau, m: any, welt: string, akz: Color3, z: Zufall, hoehe:
 			for versuch = 1, #liste do
 				local bild = liste[1 + (nr + versuch) % #liste]
 				local h = if bild.ganz then fl.h else hoch
-				if bild.breit <= breit and bild.hoch <= h and not (ebene > 0 and bild.boden) and not (bild.ganz and stock > 1 and runde == 1 and spalten == 1) then
-					local ok = true
-					for _, x in { -bild.breit / 2 + 0.4, 0, bild.breit / 2 - 0.4 } do
-						local v = (b * CFrame.new(x, 0, 0.7)).Position
-						local w = (b * CFrame.new(x, 0, 2.4)).Position
-						if hoehe(v.X, v.Z, 0.1, fl.p) > ebene * hoch or (bild.boden and hoehe(w.X, w.Z, 0.6, fl.p) > 0) then ok = false end
-					end
-					if ok and bild.boden then
-						local v = (b * CFrame.new(0, 0, 0.8)).Position
-						for _, s in stehen do
-							if (s - v).Magnitude < bild.breit / 2 + 1.7 then
-								ok = false
-								break
-							end
-						end
-					end
-					if ok then
+				if bild.breit <= breit and bild.hoch <= h and not (ebene > 0 and (bild.boden or bild.ganz)) and not (bild.ganz and stock > 1 and runde == 1 and spalten == 1) then
+					if platz(b, bild, ebene * hoch, fl.p) then
+						teile = {}
 						bild.f(b * CFrame.new(0, ebene * hoch, 0), h, z)
+						local stelle = { b = b, breit = bild.breit, von = ebene * hoch, bis = ebene * hoch + h, steht = (bild.boden or bild.ganz) == true }
+						table.insert(FA.stellen, stelle)
+						local reihe = reihen[fl.i * 8 + ebene] or {}
+						reihen[fl.i * 8 + ebene] = reihe
+						table.insert(reihe, { fl = fl, bild = bild, stelle = stelle, teile = teile })
 						nr += versuch
 						if bild.ganz then belegt[fl.i * 8 + spalte] = true end
 						if fl.L * fl.h >= FA.GROSS and not geschmueckt[fl.i] then
@@ -584,6 +586,19 @@ function FA.bauen(neu: Bau, m: any, welt: string, akz: Color3, z: Zufall, hoehe:
 					end
 				end
 			end
+		end
+	end
+	-- Hängt in einer Reihe nur ein Bild, rückt es in die Mitte der Wand (die Plätze daneben blieben leer, es hinge sonst schief)
+	for _, reihe in reihen do
+		local e = reihe[1]
+		if #reihe > 1 or e.bild.ganz then continue end
+		local imWeg = false -- ein Rohr oder eine Kette über die ganze Höhe bliebe sonst im Weg
+		for s = 0, 3 do imWeg = imWeg or belegt[e.fl.i * 8 + s] == true end
+		if imWeg then continue end
+		local weg = e.fl.b.Position - e.stelle.b.Position
+		if weg.Magnitude > 0.05 and platz(e.fl.b, e.bild, e.stelle.von, e.fl.p) then
+			for _, t in e.teile do t.CFrame += weg end
+			e.stelle.b = e.fl.b
 		end
 	end
 	local grosse = 0
