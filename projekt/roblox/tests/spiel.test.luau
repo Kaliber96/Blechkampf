@@ -4229,6 +4229,20 @@ for _ = 1, 20 do
 	local echt = standLetzt.modus
 	gespielt[echt] = true
 	local k = Kampf.von(ich)
+	do
+		-- Umfallen, Klettern, Schwimmen …: Der Server schaltet es beim Bauen ab (1-mal), das gilt aber nicht auf dem Rechner des Spielers. Er muss es selbst tun (2-mal).
+		M.lauf(0.1)
+		local h: any = ich.Character and ich.Character:FindFirstChildOfClass("Humanoid")
+		local z, oft, an = 0, 99, false
+		for _, e in (h and rawget(h, "_zust") or {}) do
+			z += 1
+			oft = math.min(oft, e.n)
+			if e.an then an = true end
+		end
+		if matches == 1 or oft < 2 then
+			pruefe("Die eigene Figur kann nicht umfallen, klettern oder schwimmen (vom eigenen Rechner abgeschaltet)", z == 6 and oft >= 2 and not an, z .. " Zustände, " .. oft .. "-mal eingestellt")
+		end
+	end
 	pruefe("Match läuft (" .. tostring(echt) .. "), Spieler hat einen Roboter", standLetzt.phase == "spiel" and k ~= nil and ich.Character ~= nil, #Kampf.liste .. " Kämpfer")
 	pruefe("Lobby: mit Matchstart abgebaut (Halle weg, Spieler nicht mehr dort)", not LobbyM.da() and not LobbyM.hat(ich) and not LobbyM.hat(zweiter))
 	M.lauf(0.3)
@@ -5765,6 +5779,11 @@ do
 	local schonOffen = A.rang ~= nil
 	A.rangZu()
 	M.lauf(0.5)
+	-- … und auch, wenn es genau in dieser halben Sekunde endet (Startwert 961: zwei Belohnungen statt einer gezählt)
+	if A.rang then
+		schonOffen = true
+		A.rangZu()
+	end
 	local dran = insz.danach
 	A.rangliste(tafelMit({ 20, 12, 9, 7, 6, 5, 4, 1 }, 7, { phase = "ende", sieger = "Bot1" }), ich.UserId)
 	local blatt = A.rang and A.rang:FindFirstChild("Blatt")

@@ -9,6 +9,7 @@ RS:WaitForChild("Shared") -- die Ordner kommen beim Start nicht alle gleichzeiti
 local Netz = require(RS.Shared.Netz)
 local D: any = require(RS.Shared.Daten)
 local RD: any = require(RS.Shared.RaketenDaten)
+local Bau = require(RS.Shared.Bau)
 local Gui = require(script.Parent.Gui)
 local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
@@ -647,6 +648,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			letzteFigur = c
 			totBlick = nil
 			Waffe.ruhe() -- kein Rückstoß aus dem letzten Leben
+			Bau.zustaende(hum) -- nicht umfallen, nicht klettern: gilt nur, wenn es der eigene Rechner einstellt
 			cam.CameraType = Enum.CameraType.Custom
 			cam.CameraSubject = hum
 			if wurzel0 and (wurzel0.Position - HALLE).Magnitude >= 400 then blickFrei(cam, wurzel0) end

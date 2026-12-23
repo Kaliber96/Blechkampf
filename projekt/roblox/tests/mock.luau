@@ -431,7 +431,12 @@ end
 -- Wer bewegt dieses Teil? Ohne Festlegung verteilt Roblox selbst (auto).
 function METH.SetNetworkOwner(s: any, wer: any) rawset(s, "_besitz", { wer }) end
 function METH.GetNetworkOwnershipAuto(s: any): boolean return rawget(s, "_besitz") == nil end
-function METH.SetStateEnabled() end
+-- zählt mit, wie oft ein Zustand eingestellt wurde (Server und Spieler stellen ihn jeder für sich ein)
+function METH.SetStateEnabled(s: any, z: any, an: boolean)
+	local t = rawget(s, "_zust") or {}
+	rawset(s, "_zust", t)
+	t[z] = { an = an, n = (t[z] and t[z].n or 0) + 1 }
+end
 function METH.FindFirstAncestor(s, n)
 	local e = rawget(s, "_par")
 	while e do
@@ -637,24 +642,44 @@ function M.schritt(pos: any, dx: number, dz: number, imSprung: boolean?): any
 	if dz ~= 0 and not M.blockiert(pos.X, pos.Z + dz, imSprung) then return vec(pos.X, pos.Y, pos.Z + dz) end
 	return pos
 end
+-- Erste Wand auf einem Strahl. Wie in Roblox (in Studio nachgemessen): Ein Teil, in dem oder auf dessen Fläche der Strahl beginnt, trifft er nicht.
+-- (Bis R-3.1 traf er es hier doch: Darum fiel nie auf, dass man in echt mit dem Auge in einer Wand durch sie hindurch schoss.)
+local AUF = 1e-6
 local function wandTreffer(von: any, r: any, l: number): (number?, any)
 	local best, wer = nil, nil
+	local ox, oy, oz, rx, ry, rz = von.X, von.Y, von.Z, r.X, r.Y, r.Z
 	for _, w in M.waende() do
-		if w.sicht then
-			local t0, t1 = 0, l
-			local ok = true
-			for _, a in { { von.X, r.X, w.x0, w.x1 }, { von.Y, r.Y, w.y0, w.y1 }, { von.Z, r.Z, w.z0, w.z1 } } do
-				if math.abs(a[2]) < 1e-9 then
-					if a[1] < a[3] or a[1] > a[4] then ok = false break end
-				else
-					local ta, tb = (a[3] - a[1]) / a[2], (a[4] - a[1]) / a[2]
-					if ta > tb then ta, tb = tb, ta end
-					t0, t1 = math.max(t0, ta), math.min(t1, tb)
-					if t0 > t1 then ok = false break end
-				end
-			end
-			if ok and (best == nil or t0 < best) then best, wer = t0, w.i end
+		if not w.sicht then continue end
+		local t0, t1 = 0, best or l
+		if rx > -1e-9 and rx < 1e-9 then
+			if ox < w.x0 or ox > w.x1 then continue end
+		else
+			local ta, tb = (w.x0 - ox) / rx, (w.x1 - ox) / rx
+			if ta > tb then ta, tb = tb, ta end
+			if ta > t0 then t0 = ta end
+			if tb < t1 then t1 = tb end
+			if t0 > t1 then continue end
 		end
+		if rz > -1e-9 and rz < 1e-9 then
+			if oz < w.z0 or oz > w.z1 then continue end
+		else
+			local ta, tb = (w.z0 - oz) / rz, (w.z1 - oz) / rz
+			if ta > tb then ta, tb = tb, ta end
+			if ta > t0 then t0 = ta end
+			if tb < t1 then t1 = tb end
+			if t0 > t1 then continue end
+		end
+		if ry > -1e-9 and ry < 1e-9 then
+			if oy < w.y0 or oy > w.y1 then continue end
+		else
+			local ta, tb = (w.y0 - oy) / ry, (w.y1 - oy) / ry
+			if ta > tb then ta, tb = tb, ta end
+			if ta > t0 then t0 = ta end
+			if tb < t1 then t1 = tb end
+			if t0 > t1 then continue end
+		end
+		if t0 <= AUF and ox >= w.x0 - AUF and ox <= w.x1 + AUF and oy >= w.y0 - AUF and oy <= w.y1 + AUF and oz >= w.z0 - AUF and oz <= w.z1 + AUF then continue end
+		if best == nil or t0 < best then best, wer = t0, w.i end
 	end
 	return best, wer
 end
@@ -690,6 +715,36 @@ function METH.Raycast(s, von, weg, params)
 		return nil
 	end
 	return { Instance = METH.FindFirstChild(best, M.zielTeil or "Rumpf"), Position = von + r * bt, Normal = -r, Distance = bt }
+end
+
+-- Einen Kasten (nur um die Hochachse gedreht) senkrecht nach unten schieben, mehr braucht das Spiel nicht: das Nächste, was darunter liegt.
+-- Wie in Roblox trifft er nichts, worin er schon beginnt. Wände genau (Trennachsen), Roboter als Kugel um die Wurzel wie beim Strahl.
+function METH.Blockcast(s, cf, gr, weg, params)
+	assert(math.abs(weg.X) < 1e-6 and math.abs(weg.Z) < 1e-6 and weg.Y < 0 and math.abs(cf.u.Y) > 0.9999, "Blockcast: nachgebildet ist nur ein aufrechter Kasten, der nach unten geht")
+	local c, a, b, hx, hy, hz, l = cf.p, cf.r, cf.b, gr.X / 2, gr.Y / 2, gr.Z / 2, -weg.Y
+	local best, wer = nil, nil
+	for _, w in M.waende() do
+		if not w.sicht then continue end
+		local mx, mz, wx, wz = (w.x0 + w.x1) / 2 - c.X, (w.z0 + w.z1) / 2 - c.Z, (w.x1 - w.x0) / 2, (w.z1 - w.z0) / 2
+		if math.abs(mx) > wx + math.abs(a.X) * hx + math.abs(b.X) * hz or math.abs(mz) > wz + math.abs(a.Z) * hx + math.abs(b.Z) * hz then continue end
+		if math.abs(mx * a.X + mz * a.Z) > hx + wx * math.abs(a.X) + wz * math.abs(a.Z) then continue end
+		if math.abs(mx * b.X + mz * b.Z) > hz + wx * math.abs(b.X) + wz * math.abs(b.Z) then continue end
+		local t = c.Y - hy - w.y1
+		if t >= 0 and t <= l and (not best or t < best) then best, wer = t, w.i end
+	end
+	if params.FilterType ~= M.Enum.RaycastFilterType.Include then
+		for _, m in s._k do
+			local w = m._c == "Model" and METH.FindFirstChild(m, "HumanoidRootPart")
+			if w and not table.find(params.FilterDescendantsInstances, m) then
+				local o = w.Position - c
+				local u, v = math.max(math.abs(o.X * a.X + o.Z * a.Z) - hx, 0), math.max(math.abs(o.X * b.X + o.Z * b.Z) - hz, 0)
+				local d2 = u * u + v * v
+				local t = if d2 < 1.7 * 1.7 then -o.Y - hy - math.sqrt(1.7 * 1.7 - d2) else -1
+				if t >= 0 and t <= l and (not best or t < best) then best, wer = t, METH.FindFirstChild(m, "Rumpf") end
+			end
+		end
+	end
+	return if best then { Instance = wer, Position = vec(c.X, c.Y - hy - best, c.Z), Normal = vec(0, 1, 0), Distance = best } else nil
 end
 
 M.Instance = { new = function(k) return inst(k) end }

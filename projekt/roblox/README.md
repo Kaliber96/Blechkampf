@@ -1,11 +1,12 @@
-# Blechduell für Roblox (Fassung R-3.1)
+# Blechduell für Roblox (Fassung R-3.2)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 
 **Stand der Prüfung:** Seit dem 22.12. läuft das Spiel in echtem Roblox Studio (Windows): Es startete ohne rote Zeile,
-Lobby und Match liefen mit 60 Bildern pro Sekunde (GeForce RTX 3060). Noch nicht geprüft: Handy, Controller, mehrere echte
-Spieler, Speichern im veröffentlichten Spiel. Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
+Lobby und Match liefen mit 60 Bildern pro Sekunde (GeForce RTX 3060). Zwei Spieler auf einem lokalen Server sind geprüft
+(R-3.2, auf einem Mac). Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel.
+Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
 ## So startest du es
 
@@ -67,6 +68,17 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-3.2 (23.12.)
+
+- **Niemand trifft mehr durch Wände.** Vier Löcher sind zu: Raketen von Bots, die genau an der Wand einschlagen (in echtem Studio ging die Explosion bei 209 von 400 Einschlägen durch die Wand hindurch, jetzt bei 0),
+  Explosionen dicht unter einer Decke, Schüsse aus einer Wand heraus und Raketen, die mitten in der Luft hochgehen sollten. Grund: Ein Strahl, der in einem Teil oder genau auf seiner Fläche beginnt, trifft dieses Teil in Roblox nicht.
+- **Kein Fehlalarm mehr am Rand.** Wer ganz am Ende einer schmalen Sperre oder am Rand eines Fasses stand, galt nach rund 6 Sekunden als „fliegend“, wurde zurückgestellt und konnte 1 Sekunde nicht schießen.
+  In echtem Studio hielt der Schutz 147 von 809 solchen Stellen für „in der Luft“, jetzt 0. Ein Roboter bleibt dort wirklich stehen, auch wenn seine Mitte bis zu 0,9 Studs über das Ende hinausragt.
+- **Zwei Spieler in echtem Studio geprüft.** Treffer auf den anderen Menschen: 555 von 557 angenommen, mit der Verzögerung einer 4G-Leitung 807 von 808. Gesten, Skins, Hüte und das Siegertreppchen sieht der andere richtig.
+- **Sehr langsame Leitung** (3G, rund 380 ms, ein Spieler gegen Bots): In gut 2 Minuten kein Fehlalarm bei Tempo, Mauern und Fliegen. 132 von 143 Treffern zählten; die meisten übrigen fielen weg, weil sich der Schütze blitzschnell umgedreht hatte.
+- **Bots nach einem Waffenwechsel** (Gun Game) bewegt der Server nach höchstens 0,14 Sekunden wieder selbst (in Studio gemessen), vorher erst nach bis zu einer Sekunde.
+- Die eigene Figur kann nicht mehr umfallen. Das war bisher nur bei Bots abgeschaltet.
 
 ## Neu in R-3.1 (23.12.)
 

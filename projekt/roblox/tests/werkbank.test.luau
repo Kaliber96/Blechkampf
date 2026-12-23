@@ -546,6 +546,94 @@ do
 	aufraeumen()
 end
 
+-- 6a) Ganz am Rand stehen (R-3.2): Am Ende einer schmalen Sperre und am Rand eines Fasses hängt die Mitte der Figur in der Luft, ihr Kern liegt aber auf.
+--     Bis R-3.1 suchte der Schutz den Boden mit fünf Strahlen, die dort alle danebengingen: nach 6,5 s „Fliegen“, zurückgestellt, 1 s Schießsperre.
+--     24 Spieler, jeder an seiner eigenen Sperre oder seinem Fass (Maße wie auf den Karten), zufällig gedreht, die Hälfte als Koloss.
+do
+	local teile = {}
+	for i = 0, 23 do
+		local x, z = 14 + (i % 8) * 24, 20 + (i // 8) * 40
+		teile[i + 1] = if i % 3 == 0 then { x - 1.15, z - 1.15, 2.3, 2.3, 0, 3.4 } elseif i % 3 == 1 then { x - 4, z - 0.85, 8, 1.7, 0, 3 } else { x - 0.85, z - 4, 1.7, 8, 0, 3 }
+	end
+	leereKarte(teile)
+	Kampf.modus = "kl" -- nur in Klassik zählen Fähigkeiten: „Koloss“ macht die Figur größer
+	local leute = {}
+	for i, p in teile do
+		local sp = M.spieler("Rand" .. i, 5200 + i)
+		local k = Kampf.neu({ name = "Rand" .. i, spieler = sp })
+		k.ups = if i % 2 == 0 then { giant = 1 } else {}
+		Kampf.aufstellen(k, V3.new(p[1] + p[3] / 2 - 100, 3.2, p[2] + p[4] / 2 - 60))
+		leute[i] = { k = k, p = p, halb = k.wurzel.Size.X / 2 }
+	end
+	Kampf.modus = "dm"
+	-- Wie weit überdecken sich Kern (Quadrat, gedreht um w) und Oberseite (Rechteck)? Kleinster Überstand auf allen vier Trennachsen, negativ = Lücke
+	local function deckung(l: any, x: number, z: number, w: number): number
+		local hx, hz = l.p[3] / 2, l.p[4] / 2
+		local dx, dz = x - (l.p[1] + hx - 100), z - (l.p[2] + hz - 60)
+		local c, s = math.abs(math.cos(w)), math.abs(math.sin(w))
+		return math.min(hx + l.halb * (c + s) - math.abs(dx), hz + l.halb * (c + s) - math.abs(dz),
+			l.halb + hx * c + hz * s - math.abs(dx * math.cos(w) - dz * math.sin(w)), l.halb + hx * s + hz * c - math.abs(dx * math.sin(w) + dz * math.cos(w)))
+	end
+	-- Jeder sucht sich eine Stelle: „drauf“ = Mitte über der Kante, Kern liegt 0,1 bis 1 Studs auf; „daneben“ = 0,6 bis 1,2 Studs Lücke, also in der Luft
+	local Z = Kampf.SCHUTZ.zaehler
+	local function runde(drauf: boolean): (number, number)
+		for _, l in leute do
+			local mx, mz = l.p[1] + l.p[3] / 2 - 100, l.p[2] + l.p[4] / 2 - 60
+			for _ = 1, 100000 do
+				local x, z, w = mx + (math.random() - 0.5) * 16, mz + (math.random() - 0.5) * 16, math.random() * math.pi * 2
+				local d = deckung(l, x, z, w)
+				local mitteAuf = math.abs(x - mx) < l.p[3] / 2 and math.abs(z - mz) < l.p[4] / 2
+				if not mitteAuf and (if drauf then d > 0.1 and d < 1 else d < -0.6 and d > -1.2) then
+					l.o = M.CFrame.new(V3.new(x, l.p[6] + l.k.wurzel.Size.Y / 2 + l.k.hum.HipHeight, z)) * M.CFrame.Angles(0, w, 0)
+					break
+				end
+			end
+			-- erst mitten auf der Oberseite stehen, dann an den Rand
+			l.k.wurzel.CFrame = M.CFrame.new(V3.new(mx, l.o.Position.Y, mz))
+			l.k.pruefFigur, l.k.flugFigur, l.k.startOrt = nil, nil, nil
+			l.k.hp, l.k.gemeldet = 1e6, false
+		end
+		M.lauf(0.3)
+		local vor, wer = Z.flug, 0
+		M.lauf(9, function()
+			for _, l in leute do
+				if (l.k.schussSperre or 0) > M.jetzt() and not l.k.gemeldet then
+					l.k.gemeldet = true
+					wer += 1
+				end
+				l.k.wurzel.CFrame = l.o + V3.new(math.sin(M.jetzt() * 7) * 0.03, 0, 0) -- er wippt ein wenig, also stockt nicht nur die Leitung
+			end
+		end)
+		for _, l in leute do l.k.schussSperre = 0 end
+		return wer, Z.flug - vor
+	end
+	local falsch, richtig = 0, 0
+	for _ = 1, 3 do
+		falsch += runde(true)
+		richtig += runde(false)
+	end
+	pruefe("Fliegen: Wer am Ende einer Sperre oder am Rand eines Fasses steht, fliegt nicht – wer daneben in der Luft steht, schon", falsch == 0 and richtig == 72,
+		string.format("am Rand %d von 72 beschuldigt, daneben %d von 72 erwischt", falsch, richtig))
+	aufraeumen()
+end
+
+-- 6a) Die Karte wechselt im selben Augenblick, in dem jemand aufgestellt wird: Sein Startpunkt gehört noch zur alten Karte. Steht dort jetzt eine Wand, kann er nichts
+--     dafür – kein Verstoß, keine Schießsperre. (Bis R-3.1 hielt der Schutz den Startpunkt für einen der neuen Karte.)
+do
+	leereKarte({})
+	local k = spielerDa("Wechsel", 5060, V3.new(20, 3.2, 10))
+	local Z = Kampf.SCHUTZ.zaehler
+	local vor = Z.mauer
+	leereKarte({ { 110, 60, 20, 20, 0, 12 } }) -- jetzt steht hier ein Haus
+	k.wurzel.CFrame = M.CFrame.new(V3.new(20, 3.2, 10))
+	M.lauf(1)
+	local still = Z.mauer - vor
+	M.lauf(4) -- nach 3 s muss er trotzdem heraus sein
+	pruefe("Schummel-Schutz: Wechselt die Karte im selben Augenblick, in dem man aufgestellt wird, gilt man nicht als „in der Wand“ und kommt nach 3 s frei",
+		still == 0 and not Karten.imMauerwerk(k.wurzel.Position), string.format("%d Verstöße, danach frei: %s", still, tostring(not Karten.imMauerwerk(k.wurzel.Position))))
+	aufraeumen()
+end
+
 -- 6a) Treffer hinter Deckung (seit R-2.5): Der gemeldete Punkt muss wirklich an der Figur liegen – da, wo sie ist oder in den letzten 0,7 s war
 do
 	-- so weit ragen die Trefferflächen aller Gestalten vom Rumpf weg (mal Größe)
@@ -639,6 +727,119 @@ do
 	aufraeumen()
 end
 
+-- 6a) Durch Wände (R-3.2): In Roblox trifft ein Strahl das Teil nicht, in dem oder auf dessen Fläche er beginnt. Darum schoss man bis R-3.1 mit dem Auge
+--     ein Stück in einer Wand durch sie hindurch (445 von 1.080 erfundenen Punkten zählten), und jede zweite Bot-Rakete schadete auch hinter der Wand.
+do
+	local Schuss = holen("shared/Netz").holen("Schuss")
+	leereKarte({})
+	local k, sp = spielerDa("Schütze", 5063, V3.new(-10, 2.3, 0))
+	local a = spielerDa("Vorn", 5064, V3.new(10, 2.3, 0))
+	local b = spielerDa("Hinten", 5065, V3.new(20, 2.3, 0))
+	-- neue Karte, alle an ihren Platz, Waffe wi; die Spur (wo jeder eben noch war) beginnt neu
+	local function lage(teile: any, wi: number, orte: any)
+		leereKarte(teile)
+		for i, x in { k, a, b } do
+			Kampf.aufstellen(x, orte[i])
+			x.wurzel.CFrame = M.CFrame.new(orte[i])
+			x.spur, x.spurFigur = { { t = M.jetzt() - 0.6, p = orte[i] }, { t = M.jetzt(), p = orte[i] } }, x.figur
+		end
+		Kampf.waffeSetzen(k, wi)
+	end
+	local function schuss(ziel: any, pos: any, teil: string): (number, number)
+		for _, x in { k, a, b } do x.hp, x.maxHp, x.schutzBis = 1e6, 1e6, 0 end
+		k.ammo, k.letzterSchuss, k.stunBis, k.schussSperre, k.ladenBis, k.ladenEnde, k.blickGut = 5, -100, 0, 0, 0, 0, 0
+		Kampf.laeuft = true
+		Schuss.OnServerEvent:Fire(sp, { { pos = pos, teil = if teil == "" then nil else ziel.figur:FindFirstChild(teil) } })
+		return 1e6 - a.hp, 1e6 - b.hp
+	end
+	-- 1) Mitte der Figur 0,2 oder 0,45 Studs in der Wand (so tief lässt es Karten.imMauerwerk zu), Ziel dahinter
+	local ausWand, n1 = 0, 0
+	for _, dick in { 1, 4, 20 } do
+		for _, tief in { 0.2, 0.45 } do
+			lage({ { 100, 20, dick, 80, 0, 14 } }, 5, { V3.new(tief, 2.3, 0), V3.new(dick + 12, 2.3, 3), V3.new(-60, 2.3, 40) })
+			for _, d in { V3.new(-0.7, 0.2, 0), V3.new(-0.7, 1.6, 0), V3.new(-1.2, 0.2, -0.5) } do
+				n1 += 1
+				ausWand += schuss(a, a.wurzel.Position + d, if d.Y > 1 then "Head" else "Rumpf")
+			end
+		end
+	end
+	-- 2) Der Punkt liegt im Boden hinter der Wand (die Bahn verlässt die Wand durch ihren Fuß)
+	local ausBoden, n2 = 0, 0
+	for _, dick in { 0.5, 1, 1.5 } do
+		lage({ { 100, 30, dick, 60, 0, 12 } }, 5, { V3.new(-20, 2.3, 0), V3.new(dick + 1.35, 2.3, 0), V3.new(-60, 2.3, 40) })
+		local von = k.wurzel.Position + V3.new(0, 1.8, 0)
+		for h = 0.01, 0.31, 0.05 do
+			for l = 0.6, 1.45, 0.17 do
+				local ein = V3.new(0, h, 0)
+				n2 += 1
+				ausBoden += schuss(a, ein + (ein - von).Unit * l, "Rumpf")
+			end
+		end
+	end
+	-- 3) Zwei Mauern bilden einen Winkel, das Ziel steht in der inneren Ecke: Die Bahn schneidet die erste nur kurz an und endet in der zweiten
+	local ausWinkel, n3 = 0, 0
+	lage({ { 100, 60, 10, 1.5, 0, 5.5 }, { 100, 61.5, 1.5, 8.5, 0, 5.5 } }, 5, { V3.new(-20, 2.3, -14), V3.new(2.85, 2.3, 2.85), V3.new(-60, 2.3, 40) })
+	for h = 1.5, 1.2, -0.03 do
+		for l = 1, 1.45, 0.09 do
+			local ein = V3.new(0, 2.6, h)
+			n3 += 1
+			ausWinkel += schuss(a, ein + (ein - k.wurzel.Position - V3.new(0, 1.8, 0)).Unit * l, "Rumpf")
+		end
+	end
+	pruefe("Durch Wände: Mit dem Auge in der Wand, über den Boden dahinter und über eine Mauerecke trifft man niemanden", ausWand == 0 and ausBoden == 0 and ausWinkel == 0,
+		string.format("Schaden %.0f aus der Wand (%d Schüsse), %.0f über den Boden (%d), %.0f über die Ecke (%d)", ausWand, n1, ausBoden, n2, ausWinkel, n3))
+
+	-- 4) Raketen: A steht vor der Wand, B dahinter. Der Spieler meldet A, der Punkt liegt in oder hinter der Wand; oder einen Punkt in der Luft hinter der Ecke
+	local rakB, rakA, luft, n4 = 0, 0, 0, 0
+	for _, dick in { 1, 3 } do
+		lage({ { 100, 20, dick, 80, 0, 14 } }, 10, { V3.new(-20, 2.3, 0), V3.new(-1.4, 2.3, 0), V3.new(dick + 1.4, 2.3, 0) })
+		local von = k.wurzel.Position + V3.new(0, 1.8, 0)
+		for _, y in { 1, 2.4, 3.5 } do
+			for l = 0.1, 1.45, 0.27 do
+				local ein = V3.new(0, y, 0.5)
+				n4 += 1
+				local sa, sb = schuss(a, ein + (ein - von).Unit * l, "Rumpf")
+				rakA, rakB = math.max(rakA, sa), rakB + sb
+			end
+		end
+	end
+	lage({ { 100, 0, 3, 60, 0, 14 } }, 10, { V3.new(-20, 2.3, -5), V3.new(80, 2.3, 50), V3.new(8, 2.3, -6) })
+	for _, p in { V3.new(7, 2.5, 2), V3.new(8, 2.5, 1), V3.new(6, 2.5, 1) } do
+		local _, sb = schuss(a, p, "")
+		luft += sb
+	end
+	-- 5) Bot-Raketen auf A dicht vor der Wand; B dahinter bekommt nichts ab, A schon
+	local botA, botB = 0, 0
+	lage({ { 100, 20, 1, 80, 0, 14 } }, 10, { V3.new(-60, 2.3, 40), V3.new(-1.6, 2.3, 0), V3.new(2.4, 2.3, 0) })
+	local bot = Kampf.neu({ name = "Blechbot", bot = true, stufe = "leicht", botWaffe = 10 }) -- zielt ungenau: Viele Raketen gehen neben A in die Wand
+	bot.ups = {}
+	Kampf.aufstellen(bot, V3.new(-56, 2.3, 0))
+	Kampf.waffeSetzen(bot, 10)
+	k.lebt = false
+	b.schutzBis, a.schutzBis = 0, 0
+	for _ = 1, 30 do
+		a.hp, a.maxHp, b.hp, b.maxHp, bot.hp, bot.maxHp, bot.ammo, bot.letzterSchuss, bot.ladenBis, bot.stunBis = 1e6, 1e6, 1e6, 1e6, 1e6, 1e6, 5, -100, 0, 0
+		a.wurzel.CFrame, b.wurzel.CFrame, bot.wurzel.CFrame = M.CFrame.new(-1.6, 2.3, 0), M.CFrame.new(2.4, 2.3, 0), M.CFrame.new(-56, 2.3, 0)
+		Kampf.laeuft = true
+		M.lauf(0.2)
+		botA, botB = botA + 1e6 - a.hp, botB + 1e6 - b.hp
+	end
+	k.lebt = true
+	pruefe("Durch Wände: Raketen schaden hinter einer Wand niemandem – die eines Spielers (auch mitten in der Luft gezündet) und die der Bots; davor schon", rakB == 0 and luft == 0 and botB == 0 and rakA > 20 and botA > 100,
+		string.format("Spieler: davor bis %.0f, dahinter %.0f (%d Raketen), in der Luft %.0f | Bot: davor %.0f, dahinter %.0f", rakA, rakB, n4, luft, botA, botB))
+
+	-- 6) Ehrlich und weiter gültig: Sprung in einer Tür (das Auge steckt im Türsturz), Rakete an den Kopf über einer dünnen Deckung, unter einem Dach
+	lage({ { 99, 40, 2, 40, 5.8, 9 } }, 5, { V3.new(0, 4.5, 0), V3.new(18, 2.3, 0), V3.new(-60, 2.3, 40) })
+	local tuer = schuss(a, V3.new(17.3, 3.9, 0), "Head")
+	lage({ { 108, 40, 0.8, 40, 0, 4.5 } }, 10, { V3.new(-10, 2.3, 0), V3.new(10, 3.2, 0), V3.new(-60, 2.3, 40) })
+	local kopfRak = schuss(a, V3.new(9.3, a.wurzel.Position.Y + 1.5, 0), "Head")
+	lage({ { 95, 50, 20, 20, 8, 9 } }, 10, { V3.new(-20, 2.3, 0), V3.new(5, 2.3, 0), V3.new(5, 11.3, 0) })
+	local unterDach, aufDach = schuss(a, V3.new(5, 7.99, 0), "")
+	pruefe("Durch Wände: Ehrliche Schüsse zählen weiter – im Sprung unter dem Türsturz und mit der Rakete an den Kopf über der Deckung; ein Dach schützt den, der darauf steht",
+		tuer > 0 and kopfRak > 20 and unterDach > 0 and aufDach == 0, string.format("Tür %.0f, Rakete an den Kopf %.0f, unter dem Dach %.0f, darauf %.0f", tuer, kopfRak, unterDach, aufDach))
+	aufraeumen()
+end
+
 -- 6a) Bots bewegt der Server: In Roblox geht die Festlegung beim Aufstellen verloren (danach werden Waffe und Hut angebaut). Dann rechnet der Rechner des
 --     nächsten Spielers den Bot, sieht ihn 3 Studs weiter vorn als der Server, und ehrliche Treffer gelten als „daneben“.
 do
@@ -653,11 +854,36 @@ do
 	rawset(b.wurzel, "_besitz", nil) -- später noch einmal verloren (Waffenwechsel im Gun Game)
 	M.lauf(2)
 	local spaeter = not b.wurzel:GetNetworkOwnershipAuto()
+	-- Waffenwechsel: Es darf keine Sekunde dauern, bis der Server ihn wieder hat (bis R-3.1 im Schnitt 0,5 s, längstens 1,1 s)
+	local laengste = 0
+	for i = 1, 12 do
+		M.lauf(0.3 + (i % 4) * 0.25)
+		Kampf.waffeSetzen(b, i % 7 + 1)
+		rawset(b.wurzel, "_besitz", nil)
+		local seit = M.jetzt()
+		while b.wurzel:GetNetworkOwnershipAuto() and M.jetzt() - seit < 3 do M.lauf(0.03) end
+		laengste = math.max(laengste, M.jetzt() - seit)
+	end
+	-- Zombie und Boss auch, der Mensch nie
+	Kampf.entfernen(b) -- er erschösse den Zombie
+	local kAlt = Kampf.modus
+	Kampf.modus = "zm"
+	local z = Kampf.neu({ name = "Zombie", zombie = true, art = 1 })
+	local g = Kampf.neu({ name = "Boss", zombie = true, art = "boss" })
+	Kampf.aufstellen(z, V3.new(40, 3.2, 20))
+	Kampf.aufstellen(g, V3.new(40, 3.2, -20))
 	local k, sp = spielerDa("Mensch", 5071, V3.new(-20, 3.2, 0))
+	for _, x in { z, g } do rawset(x.wurzel, "_besitz", nil) end
 	M.lauf(2)
 	local mensch = rawget(k.wurzel, "_besitz")
-	pruefe("Bots: Der Server bewegt sie – auch wenn Roblox die Festlegung beim Aufstellen oder später verwirft; Spieler steuern sich selbst",
-		gleich and spaeter and mensch ~= nil and mensch[1] == sp, string.format("gleich %s, später %s", tostring(gleich), tostring(spaeter)))
+	rawset(k.wurzel, "_besitz", nil)
+	M.lauf(2)
+	local bleibt = k.wurzel:GetNetworkOwnershipAuto() -- die eigene Figur nimmt der Server nie
+	local untote = not z.wurzel:GetNetworkOwnershipAuto() and not g.wurzel:GetNetworkOwnershipAuto()
+	Kampf.modus = kAlt
+	pruefe("Bots, Zombies und Boss: Der Server bewegt sie – auch wenn Roblox die Festlegung beim Aufstellen, später oder beim Waffenwechsel verwirft; Spieler steuern sich selbst",
+		gleich and spaeter and laengste < 0.2 and untote and bleibt and mensch ~= nil and mensch[1] == sp,
+		string.format("gleich %s, später %s, nach Waffenwechsel längstens %.2f s, Zombie und Boss %s, Mensch bleibt frei %s", tostring(gleich), tostring(spaeter), laengste, tostring(untote), tostring(bleibt)))
 	aufraeumen()
 end
 

@@ -12,12 +12,12 @@ Lehren aus den Arbeitssitzungen. Vor jeder Sitzung zuerst lesen. Höchstens 40 Z
 - Strenge Prüfung und Lauf mit `&&` verketten und den Rückgabewert lesen, nicht nur nach ✗ suchen (ein Absturz zeigt keins). Höchstens halb so viele Läufe gleichzeitig wie Rechenkerne.
 - Während die Läufe rechnen, die nächste Runde als Skript mit genauen Ersetzungen vorbereiten (jede muss genau einmal treffen, nie nach Zeilennummer) – nicht im Arbeitsordner.
 - Prüfer ohne Begründung lesen lassen, aufgeteilt nach Blickwinkeln, und jeden Fund von einem Gegenprüfer widerlegen lassen. Das fand Fehler, die alle eigenen Tests übersahen.
-- Ob hochgeladen ist, zeigt nur `git ls-remote origin v22`.
 - Wer eine Figur bewegt (`SetNetworkOwner`) und ob Treffer zählen, zeigt nur echtes Studio: im Match schießen und auf dem Server angenommene und verworfene Treffer zählen. Karte ansehen: bauen mit `require(Karten).bauen(nr)` auf dem Server, die ersten ~8 s abwarten (vorher niedrige Grafikstufe ohne Leuchten), Klicks 58 Punkte höher setzen als im Bild.
 - Bei ▸ ✕ ⟳ zeigt Roblox ein leeres Kästchen, Emojis wie 🏆 🎁 gehen. Dunkle Farben (Helligkeit unter 0,45) bleiben nachts trotz Lampen schwarz.
 
 ## Fallen beim Bauen
 
+- Ein Strahl, der in einem Teil oder genau auf seiner Fläche beginnt, trifft dieses Teil nicht. Einschläge darum 0,05 Studs vor die Wand legen und freie Sicht in beide Richtungen prüfen.
 - Häufige Effekte (Funken, Zahlen, Töne) aus einem Vorrat nehmen statt neu bauen – und eine Prüfung dazu schreiben.
 - Wer etwas drosselt, lässt Abschuss und Kopfschuss immer durch und prüft die Drossel im dichtesten Gefecht, nicht in Ruhe.
 - Vor einer Änderung an einer gemeinsamen Stelle mit `grep` alle Aufrufer auflisten und jeden Fall durchdenken (Turm, Mine, Gift, Zombies, Läufer ohne Fühler). Das ging viermal schief.

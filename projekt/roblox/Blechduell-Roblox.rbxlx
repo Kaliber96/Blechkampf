@@ -294,6 +294,14 @@ function B.waffe(wi: number, akzent: Color3?, einfach: boolean?): Model
 end
 
 local KOPF_MITTE = 1.38 -- Mitte der Kopfkuppel über der Wurzel
+
+-- Zustände, die ein Roboter nie braucht (sie kosten sonst laufend Prüfungen: Klettern und Schwimmen tasten die Umgebung ab). Wer eine Figur bewegt, muss sie
+-- selbst abschalten: Was der Server hier einstellt, gilt nicht auf dem Rechner des Spielers. Bis R-3.1 konnte man darum umfallen, ein Bot nicht.
+local NIE = { Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.Swimming, Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.PlatformStanding }
+function B.zustaende(h: Humanoid)
+	for _, z in NIE do h:SetStateEnabled(z, false) end
+end
+
 -- Beine der Kampfroboter (Studs bei Größe 1, vom Mittelpunkt der Wurzel): seitlicher Abstand, Höhe der Hüfte, Länge von Ober- und Unterschenkel
 B.BEIN = { x = 0.37, huefte = -0.78, l = 0.58 }
 -- Zombies haben gleich lange Beine, stehen aber je Art verschieden breit
@@ -846,10 +854,7 @@ function B.roboter(o: RoboterWahl): Model
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	h.NameDisplayDistance = if o.zombie then 0 else 70
 	h.NameOcclusion = Enum.NameOcclusion.OccludeAll
-	-- Zustände, die ein Roboter nie braucht, kosten sonst laufend Prüfungen (Klettern und Schwimmen tasten die Umgebung ab)
-	for _, z in { Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.Swimming, Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.PlatformStanding } do
-		h:SetStateEnabled(z, false)
-	end
+	B.zustaende(h)
 	h.MaxHealth = 100
 	h.Health = 100
 	h.WalkSpeed = 16.9
@@ -11346,6 +11351,7 @@ local function waffeZeigen(k: any)
 	if not k.figur then return end
 	Bau.waffeTauschen(k.figur, k.wi, K.akzent(k))
 	Lack.auf(k.figur:FindFirstChild("Waffe"), lack(k))
+	k.besitzAb = 0 -- Anbauen verteilt neu, wer die Figur bewegt: gleich beim nächsten Schritt nachsehen (selbstBewegen), nicht erst nach einer Sekunde
 end
 -- Abschuss für die Meisterschaft der Waffe zählen. Ergebnis: Stand dieser Waffe (gespeichert + dieses Match) für die Anzeige beim Spieler
 local function meister(k: any, opfer: any): number
@@ -11541,7 +11547,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
 	k.groesse, k.spur = mass, nil
-	k.startOrt, k.startZeit = k.wurzel.Position, os.clock() -- hier hat der Server die Figur hingestellt: Von hier rechnet der Schummel-Schutz
+	k.startOrt, k.startZeit, k.startKarte = k.wurzel.Position, os.clock(), Karten.ordner -- hier hat der Server die Figur hingestellt: Von hier rechnet der Schummel-Schutz
 	vonFigur[figur] = k
 	k.hp = k.maxHp
 	hum.MaxHealth = k.maxHp
@@ -11862,10 +11868,13 @@ function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, di
 	Effekt:FireAllClients("explosion", { pos = pos, r = radius })
 	K.beiExplosion(pos, radius, schaden, von)
 	local nurKarte = Karten.strahlKarte()
+	-- Die Sicht beginnt etwas über dem Einschlag (sonst schützte schon der Boden) – außer dicht unter einer Decke, dort steckte sie in ihr
+	local hoch = Vector3.new(0, 0.5, 0)
+	local mitte = if workspace:Raycast(pos, hoch, nurKarte) then pos else pos + hoch
 	for _, z in table.clone(K.liste) do
 		if z.lebt and z.wurzel and (z == von or K.feind(von, z)) then
 			local v = z.wurzel.Position - pos
-			if v.Magnitude <= radius and not workspace:Raycast(pos + Vector3.new(0, 0.5, 0), v, nurKarte) then
+			if v.Magnitude <= radius and not workspace:Raycast(mitte, v, nurKarte) then
 				local f = 1 - 0.75 * (v.Magnitude / radius)
 				if z == von then
 					-- Eigene Rakete: halber Schaden (Schutz gegen Selbstabschuss aus Versehen bleibt spürbar)
@@ -11889,6 +11898,30 @@ local function sicht(von: Vector3, nach: Vector3): boolean
 	return workspace:Raycast(von, nach - von, p) == nil
 end
 K.sicht = sicht
+
+-- Wie „sicht“, aber hin und zurück geprüft – für alles, was ein Spieler selbst meldet. In Roblox trifft ein Strahl das Teil nicht, in dem oder auf
+-- dessen Fläche er beginnt (in Studio nachgemessen). Nur hin geprüft, schösse man mit dem Auge in einer Wand durch sie hindurch, und ein Punkt
+-- im Boden hinter einer Mauer gälte als freie Stelle.
+local function linieFrei(a: Vector3, b: Vector3): boolean
+	return sicht(a, b) and sicht(b, a)
+end
+
+-- Auge der Figur, „hoch“ Studs über ihrer Mitte. Springt sie in einer Tür, steckt es im Sturz: Dann zählt die Stelle dicht darunter.
+local function augeBei(k: any, hoch: number): Vector3
+	local mitte: Vector3 = k.wurzel.Position
+	local decke = workspace:Raycast(mitte, Vector3.new(0, hoch, 0), Karten.strahlKarte())
+	return if decke then decke.Position - Vector3.new(0, 0.05, 0) else mitte + Vector3.new(0, hoch, 0)
+end
+
+-- Bahn einer Kugel vom Auge zum gemeldeten Punkt: frei? Dazu die Wand kurz vor dem Punkt (1,5 Studs Spielraum, der Server sieht alles leicht versetzt)
+-- und die Stelle, an der die Kugel ankommt. Vor einer Wand liegt sie 0,05 Studs davor: Genau auf der Fläche ginge eine Explosion durch die Wand.
+local VOR_WAND = 0.05
+local function bahnPruefen(von: Vector3, pos: Vector3): (boolean, RaycastResult?, Vector3)
+	local weg = pos - von
+	local wand = workspace:Raycast(von, weg, Karten.strahlKarte())
+	local vorn = if wand then wand.Position - weg.Unit * VOR_WAND else pos
+	return (not wand or (wand.Position - von).Magnitude >= weg.Magnitude - 1.5) and sicht(vorn, von), wand, vorn
+end
 
 -- Magazin: Nachladen läuft über die Uhr des Servers (vorlauf: so viel früher darf der erste Schuss danach ankommen – siehe SCHUTZ.eimer)
 local function magazin(k: any, vorlauf: number?): boolean
@@ -12026,7 +12059,8 @@ local function bewegungPruefen(k: any)
 			return
 		end
 		-- Frisch aufgestellt: Schon die erste Meldung zählt ab dem Startpunkt des Servers (sonst durfte sie auch mitten in einer Wand liegen)
-		k.pruefPos, k.pruefZeit, k.gutPos, k.gutKarte = k.startOrt, k.startZeit, k.startOrt, Karten.ordner
+		-- (startKarte: Wechselt die Karte noch vor der ersten Meldung, gehört der Startpunkt zur alten – sonst gälte er auf der neuen als „in der Wand“)
+		k.pruefPos, k.pruefZeit, k.gutPos, k.gutKarte = k.startOrt, k.startZeit, k.startOrt, k.startKarte
 	end
 	local dt = math.clamp(jetzt - k.pruefZeit, 0, 1)
 	local alt: Vector3 = k.pruefPos
@@ -12078,7 +12112,9 @@ local function bewegungPruefen(k: any)
 	end
 end
 
--- Steht die Figur auf etwas (Boden, Kiste, Mauer, anderer Roboter)? Mitte und vier Ecken: An einer Kante hängt die Mitte schon in der Luft.
+-- Steht die Figur auf etwas (Boden, Kiste, Mauer, anderer Roboter)? An einer Kante hängt die Mitte schon in der Luft: Dann eine Platte nach unten
+-- schieben, so groß wie der Kern der Figur und genauso gedreht, mit 0,3 Studs Rand. Bis R-3.1 waren es vier Strahlen an den Ecken. Die gingen am Ende
+-- einer schmalen Sperre und am Rand eines Fasses daneben: Wer dort stand, „flog“ nach 6,5 s, wurde zurückgestellt und konnte 1 s nicht schießen.
 -- (Andere Roboter trifft der Strahl nur an Rumpf und Kopf, die selbst nirgends anstoßen – darum zählt hier jedes Teil, nicht nur feste.)
 local bodenStrahl = RaycastParams.new()
 bodenStrahl.FilterType = Enum.RaycastFilterType.Exclude
@@ -12087,13 +12123,10 @@ local function aufBoden(k: any): boolean
 	local effekte = workspace:FindFirstChild("Effekte")
 	bodenStrahl.FilterDescendantsInstances = if effekte then { k.figur, effekte } else { k.figur }
 	local runter = Vector3.new(0, -(w.Size.Y / 2 + k.hum.HipHeight + 1.8), 0)
-	local pos = w.Position
-	if workspace:Raycast(pos, runter, bodenStrahl) then return true end
-	local r = w.Size.X / 2 + 0.3
-	for _, e in { { r, r }, { r, -r }, { -r, r }, { -r, -r } } do
-		if workspace:Raycast(pos + Vector3.new(e[1], 0, e[2]), runter, bodenStrahl) then return true end
-	end
-	return false
+	if workspace:Raycast(w.Position, runter, bodenStrahl) then return true end
+	local blick = w.CFrame.LookVector
+	local platte = CFrame.new(w.Position) * CFrame.Angles(0, math.atan2(-blick.X, -blick.Z), 0) -- nur waagerecht gedreht: Wer sich kippt, reicht damit nicht tiefer
+	return workspace:Blockcast(platte, Vector3.new(w.Size.X + 0.6, 0.2, w.Size.Z + 0.6), runter, bodenStrahl) ~= nil
 end
 
 -- Fliegen und Schweben: Ohne Boden unter sich darf eine Figur nur so hoch und so lange in der Luft sein, wie ihre Sprünge es hergeben, danach
@@ -12185,8 +12218,8 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	local nr, mal = salve(k)
 	-- Auge wie im Kameraskript von Roblox (hängt an der Größe der Figur). Vorher lag es 0,35 Studs tiefer: Schüsse knapp über eine Deckung
 	-- trafen auf dem Bildschirm, aber für den Server die Kante. Ist die Bahn von dort versperrt, zählt auch die vom tieferen Auge (geduckt).
-	local von = k.wurzel.Position + Vector3.new(0, 1.5 + (k.wurzel.Size.Y - 2) / 2, 0)
-	local tiefer = auge(k)
+	local von = augeBei(k, 1.5 + (k.wurzel.Size.Y - 2) / 2)
+	local tiefer = augeBei(k, 1.45)
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
 	local n = 0
@@ -12228,39 +12261,40 @@ local function schussVomSpieler(sp: Player, treffer: any)
 				if gilt and not erste then erste = weg end
 			end
 			if gilt then
-				local p = Karten.strahlKarte()
-				local wand = workspace:Raycast(von, weg, p)
-				local davor, bahn = wand, weg
-				local frei = not wand or (wand.Position - von).Magnitude >= weg.Magnitude - 1.5
+				local ab = von -- von diesem Auge aus ist die Bahn frei
+				local frei, davor, vorn = bahnPruefen(von, pos)
 				if not frei then
-					local weg2 = pos - tiefer
-					local wand2 = workspace:Raycast(tiefer, weg2, p)
-					frei = not wand2 or (wand2.Position - tiefer).Magnitude >= weg2.Magnitude - 1.5
-					if frei then davor, bahn = wand2, weg2 end
+					local frei2, davor2, vorn2 = bahnPruefen(tiefer, pos)
+					if frei2 then
+						frei, davor, vorn, ab = true, davor2, vorn2, tiefer
+					elseif davor then
+						pos = davor.Position
+					end
 				end
-				if not frei and wand then pos = wand.Position end
-				-- Liegt der gemeldete Punkt in oder kurz hinter einer Wand, reichten die 1,5 Studs Spielraum bis auf die andere Seite einer dünnen Wand (ein
-				-- Strahl, der in einem Teil beginnt, trifft es nicht). Dann zählt für die Sicht und für eine Explosion die Stelle vor der Wand.
-				local vorn = if davor and frei then davor.Position - bahn.Unit * 0.05 else pos
 				table.insert(enden, pos)
 				if frei then
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
+					local figurDa = ziel ~= nil and ziel.wurzel ~= nil
 					local sc = if ziel then (ziel.groesse or 1) else 1
-					local da = ziel ~= nil and ziel.lebt and ziel.wurzel ~= nil and K.feind(k, ziel)
+					local da = figurDa and ziel.lebt and K.feind(k, ziel)
+					local knall = vorn -- hier geht eine Rakete hoch
 					if da then
 						local stelle = stelleVon(ziel, pos)
+						-- Liegt der gemeldete Punkt frei, vom Ziel aus gesehen? (nicht in einer Wand, nicht auf ihrer anderen Seite)
+						local offen = linieFrei(pos, stelle) or linieFrei(pos, ziel.wurzel.Position)
 						if davor then
-							-- Ein Kopf hinter der Deckung, die der Server knapp streift, ist ein ehrlicher Treffer: Der Schütze sieht dann Kopf oder Mitte
-							-- (von sich aus oder dicht vor der Deckung), oder die Bahn schneidet nur eine Kante an.
+							-- Die Bahn endet kurz vor dem Punkt an einer Wand. Ein Kopf hinter der Deckung, die der Server knapp streift, ist ein ehrlicher Treffer:
+							-- Der Schütze sieht dann Kopf oder Mitte (von sich aus oder dicht vor der Deckung), oder die Bahn schneidet nur eine Kante an.
 							local kopfHoch = stelle + Vector3.new(0, 1.5 * sc, 0)
-							da = sicht(vorn, stelle) or sicht(vorn, kopfHoch) or sicht(von, stelle) or sicht(von, kopfHoch) or sicht(tiefer, stelle)
-							if not da then
-								local hinten = workspace:Raycast(pos, davor.Position - pos, p)
-								da = hinten ~= nil and (hinten.Position - davor.Position).Magnitude < SCHUTZ.kante and sicht(pos, stelle)
+							da = linieFrei(vorn, stelle) or linieFrei(vorn, kopfHoch) or linieFrei(von, stelle) or linieFrei(von, kopfHoch) or linieFrei(tiefer, stelle)
+							if not da and offen then
+								local hinten = workspace:Raycast(pos, davor.Position - pos, Karten.strahlKarte())
+								da = hinten ~= nil and (hinten.Position - davor.Position).Magnitude < SCHUTZ.kante
 							end
 						else
-							da = sicht(pos, stelle) or sicht(pos, ziel.wurzel.Position)
+							da = offen
 						end
+						if da and offen then knall = pos end
 					end
 					if da and SCHUTZ.an and not amZiel(ziel, pos, 0, SCHUTZ.ort * sc) then
 						da = false
@@ -12273,12 +12307,21 @@ local function schussVomSpieler(sp: Player, treffer: any)
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
 						end
 					else
-						ziel, pos = nil, vorn
-						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, pos, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t) end
+						-- Kein Gegner, keine Wand: Eine Rakete geht nicht mitten in der Luft hoch, sie fliegt bis zur nächsten Wand (sonst ließe sie sich hinter
+						-- jeder Ecke zünden). Trifft sie eine Figur, die hier nicht zählt (Mitspieler), bleibt der Punkt.
+						if not davor and weg.Magnitude > 0.05 and not (figurDa and amZiel(ziel, pos, 0, SCHUTZ.ort * sc)) then
+							local bahn = (pos - ab).Unit
+							local weiter = workspace:Raycast(ab, bahn * w0.reichweite, Karten.strahlKarte())
+							knall = if weiter then weiter.Position - bahn * VOR_WAND else ab + bahn * w0.reichweite
+						else
+							knall = vorn
+						end
+						ziel = nil
+						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, vorn, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t) end
 					end
-					nachTreffer(k, ziel, pos, mal)
+					nachTreffer(k, ziel, knall, mal)
 					-- w0, nicht k.werte: Im Gun Game hat der Schütze nach einem Abschuss hier schon die nächste Waffe in der Hand
-					if w0.ex > 0 then K.explosion(pos, w0.ex, w0.dmg, k, ziel) end
+					if w0.ex > 0 then K.explosion(knall, w0.ex, w0.dmg, k, ziel) end
 				end
 			end
 		end
@@ -12406,8 +12449,10 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 				K.schaden(z, R.schaden(k.werte, (ende - von).Magnitude, kopf, z.werte.kopf, z.werte.ruestung) * st.dm * mal, k, kopf, ende, { fx = true, salve = nr })
 			end
 			if not z and k.werte.ex <= 0 then K.beiTeil(k, hit.Instance, ende, R.schaden(k.werte, (ende - von).Magnitude, false, 1, 1) * st.dm * mal, nil) end
-			nachTreffer(k, z, ende, mal * st.dm)
-			if w0.ex > 0 then K.explosion(ende, w0.ex, w0.dmg * st.dm, k, z) end
+			-- Es knallt dicht vor der Wand, nicht genau auf ihr: Sonst traf jede zweite Bot-Rakete auch, wer sicher dahinter stand (siehe bahnPruefen)
+			local knall = ende - r * VOR_WAND
+			nachTreffer(k, z, knall, mal * st.dm)
+			if w0.ex > 0 then K.explosion(knall, w0.ex, w0.dmg * st.dm, k, z) end
 		end
 	end
 	Effekt:FireAllClients("spur", { von = start, nach = enden, wi = k.wi })
@@ -14854,7 +14899,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.1 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.2 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -28463,6 +28508,7 @@ RS:WaitForChild("Shared") -- die Ordner kommen beim Start nicht alle gleichzeiti
 local Netz = require(RS.Shared.Netz)
 local D: any = require(RS.Shared.Daten)
 local RD: any = require(RS.Shared.RaketenDaten)
+local Bau = require(RS.Shared.Bau)
 local Gui = require(script.Parent.Gui)
 local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
@@ -29101,6 +29147,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			letzteFigur = c
 			totBlick = nil
 			Waffe.ruhe() -- kein Rückstoß aus dem letzten Leben
+			Bau.zustaende(hum) -- nicht umfallen, nicht klettern: gilt nur, wenn es der eigene Rechner einstellt
 			cam.CameraType = Enum.CameraType.Custom
 			cam.CameraSubject = hum
 			if wurzel0 and (wurzel0.Position - HALLE).Magnitude >= 400 then blickFrei(cam, wurzel0) end

@@ -159,6 +159,14 @@ function B.waffe(wi: number, akzent: Color3?, einfach: boolean?): Model
 end
 
 local KOPF_MITTE = 1.38 -- Mitte der Kopfkuppel über der Wurzel
+
+-- Zustände, die ein Roboter nie braucht (sie kosten sonst laufend Prüfungen: Klettern und Schwimmen tasten die Umgebung ab). Wer eine Figur bewegt, muss sie
+-- selbst abschalten: Was der Server hier einstellt, gilt nicht auf dem Rechner des Spielers. Bis R-3.1 konnte man darum umfallen, ein Bot nicht.
+local NIE = { Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.Swimming, Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.PlatformStanding }
+function B.zustaende(h: Humanoid)
+	for _, z in NIE do h:SetStateEnabled(z, false) end
+end
+
 -- Beine der Kampfroboter (Studs bei Größe 1, vom Mittelpunkt der Wurzel): seitlicher Abstand, Höhe der Hüfte, Länge von Ober- und Unterschenkel
 B.BEIN = { x = 0.37, huefte = -0.78, l = 0.58 }
 -- Zombies haben gleich lange Beine, stehen aber je Art verschieden breit
@@ -711,10 +719,7 @@ function B.roboter(o: RoboterWahl): Model
 	h.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	h.NameDisplayDistance = if o.zombie then 0 else 70
 	h.NameOcclusion = Enum.NameOcclusion.OccludeAll
-	-- Zustände, die ein Roboter nie braucht, kosten sonst laufend Prüfungen (Klettern und Schwimmen tasten die Umgebung ab)
-	for _, z in { Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.Swimming, Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.PlatformStanding } do
-		h:SetStateEnabled(z, false)
-	end
+	B.zustaende(h)
 	h.MaxHealth = 100
 	h.Health = 100
 	h.WalkSpeed = 16.9
