@@ -4,50 +4,153 @@ Zum Kopieren. Das Spiel öffentlich stellen macht Kaliber96 selbst.
 
 ## Name (höchstens 50 Zeichen)
 
-- Deutsch: `BLECHDUELL – Roboter-Arena`
-- Englisch: `BLECHDUELL – Robot Arena Shooter`
+- Englisch (Hauptname): `SCRAP DUEL ⚔️ Robot Arena Shooter`
+- Deutsch: `SCRAP DUEL ⚔️ Roboter-Arena`
 
-## Beschreibung (Deutsch)
+Im Spiel selbst steht noch „Blechduell“ (Lobby, Schilder, echte Bildschirmfotos).
 
-> Kleine Roboter, große Funken! Wähle deine Waffe, stimm am Portal für die Spielart ab und kämpfe mit bis zu 8 Spielern.
->
-> 🤖 7 Spielarten: Jeder gegen jeden, Teams, Gun Game, Blitz, Klassik, Zombies und Raketenkrieg
-> 🗺️ 20 Karten – von der Neonkreuzung bis zum Kirschgarten
-> 🔫 11 Waffen mit Aufsätzen
-> 🎁 Kisten nur mit Spielgeld – die Chancen stehen dabei
-> 🎩 53 Skins, 27 Hüte, 36 Auren und 21 Schussfarben, Blech-Pass, tägliche Aufgaben
-> 🌍 In 22 Sprachen
->
-> Freie Plätze füllen Bots: Du kannst sofort losspielen, auch allein.
-> Steuerung: WASD, Maus, R nachladen, Umschalt sprinten, M Menü. Handy und Controller gehen auch.
+## Kurzer Werbetext („Promotional Text“, falls das Feld da ist)
 
-## Beschreibung (Englisch)
+`7 modes, 20 maps, zero mercy. Jump in now!`
 
-> Small robots, big sparks! Pick your weapon, vote at a portal and fight with up to 8 players.
->
-> 🤖 7 modes: free for all, teams, gun game, blitz, classic, zombies and rocket war
-> 🗺️ 20 maps – from the neon crossing to the cherry garden
-> 🔫 11 weapons with attachments
-> 🎁 Crates use in-game coins only – odds are shown
-> 🎩 53 skins, 27 hats, 36 auras and 21 shot colors, Tin Pass, daily quests
-> 🌍 Playable in 22 languages
->
-> Bots fill empty slots, so you can play right away, even alone.
-> Controls: WASD, mouse, R reload, Shift sprint, M menu. Mobile and controller supported.
+## Genre
+
+Genre **Shooter**, Untergenre **Deathmatch Shooter**.
+
+## Beschreibung (Englisch, 830 Zeichen)
+
+```text
+⚔️ Fast robot arena shooter: grab a gun, pick a side and blast rival bots to scrap!
+
+Vote at the portals, jump in and battle with up to 8 players. Empty slots are filled by bots, so the action starts right away, even if you play alone.
+
+🤖 7 MODES: Free For All, Team Deathmatch, Gun Game, Blitz, Classic, Zombies, Rocket War
+🗺️ 20 MAPS, from a neon crossing to a cherry garden
+🔫 11 WEAPONS with scopes and attachments
+🧟 Survive zombie waves and take down the giant boss
+🚀 Launch rockets at the enemy core in Rocket War
+🎩 53 skins, 27 hats, 36 auras and 21 shot colors to collect
+🎁 Tin Pass, daily quests and crates (odds shown in game)
+🌍 Playable in 22 languages
+
+CONTROLS
+WASD move, mouse aim and shoot, R reload, Shift sprint, M menu
+Works on PC, phone, tablet and controller.
+
+👍 Like and favorite to support new maps and modes!
+```
+
+## Beschreibung (Deutsch, 862 Zeichen)
+
+```text
+⚔️ Schneller Roboter-Shooter: Schnapp dir eine Waffe, wähl deine Seite und mach aus Gegnern Schrott!
+
+Stimm am Portal ab und kämpfe mit bis zu 8 Spielern. Freie Plätze füllen Bots: Es geht sofort los, auch wenn du allein spielst.
+
+🤖 7 SPIELARTEN: Jeder gegen jeden, Teams, Gun Game, Blitz, Klassik, Zombies, Raketenkrieg
+🗺️ 20 KARTEN, von der Neonkreuzung bis zum Kirschgarten
+🔫 11 WAFFEN mit Visieren und Aufsätzen
+🧟 Überlebe Zombie-Wellen und besiege den Riesen-Boss
+🚀 Feuere im Raketenkrieg Raketen auf den gegnerischen Kern
+🎩 53 Skins, 27 Hüte, 36 Auren und 21 Schussfarben zum Sammeln
+🎁 Blech-Pass, tägliche Aufgaben und Kisten (Chancen stehen im Spiel)
+🌍 In 22 Sprachen
+
+STEUERUNG
+WASD laufen, Maus zielen und schießen, R nachladen, Umschalt sprinten, M Menü
+Läuft auf PC, Handy, Tablet und mit Controller.
+
+👍 Ein Like hilft für neue Karten und Spielarten!
+```
 
 ## Bilder
 
-Fertig im Ordner `bilder-roblox-seite/` (im Spiel aufgenommen, für die Aufnahme aufgestellt, ohne Spielernamen):
+Alles im Ordner `bilder-roblox-seite/`. Erlaubt sind höchstens 10 Bilder und Videos zusammen. Vorschlag für die Reihenfolge:
 
-- Symbol (512 × 512): `symbol.jpg`.
-- Vorschaubilder (1920 × 1080), in dieser Reihenfolge: `1-kampf`, `2-helden`, `3-zombies`, `4-kiste`, `5-siegerehrung`, `6-lobby`, `7-kirschgarten`.
-- Hochladen: create.roblox.com → dein Spiel → „Grundlegende Einstellungen“ (Symbol) und „Vorschaubilder“. Bilder sind kostenlos, Videos nicht.
+1. `w0-titelbild` (Titelbild)
+2. `w1-teams`
+3. `1-kampf` (echt)
+4. `w2-zombies`
+5. `w4-raketen`
+6. `w3-skins`
+7. `2-helden` (echt)
+8. `w5-waffen`
+9. `7-kirschgarten` (echt)
+10. Platz für das Video
+
+- `w0` bis `w5` sind Werbebilder: Roboter und Waffen stammen aus dem Spiel, Licht und Stadt sind gestellt. `1` bis `7` sind im Spiel aufgenommen. Beides mischen, damit die Seite ehrlich bleibt.
+- Symbol (512 × 512): `symbol-scrap-duel.png`.
+- Hochladen: create.roblox.com → dein Spiel → **Places** → Place mit dem Stern → **Thumbnails** und **Icon**.
+
+## Video
+
+Roblox nimmt nur echte Spielaufnahmen: keine gerenderten Filme, keine Sprecherstimme, keine Musik mit Gesang, wenig Schrift. Drei Uploads im Monat sind frei, abgelehnte zählen mit.
+
+Im Spiel gibt es dafür seit R-3.6 **Film drehen** (Menü → Profil → Besitzer-Menü; nur der Besitzer sieht es, in Studio jeder):
+
+1. In der Lobby „Teams“ oder „Klassik“ antippen, dann das Menü schließen. Die Bots kämpfen allein, alle Anzeigen sind weg.
+2. Klick = nächster Roboter, Rechtsklick = voriger, M = Menü.
+3. Bildschirm aufnehmen (Windows: Windows-Taste + Alt + R), 1 bis 2 Minuten reichen.
+4. „Aus“ antippen oder das Match zu Ende laufen lassen.
+
+## Pass gegen Robux (Blech-Pass+)
+
+**Noch nicht verkaufen.** Im Spiel fehlt die Verbindung: Wer jetzt kauft, bekäme nichts.
+
+- Bild (512 × 512): `pass-plus.png`
+- Name: `Tin Pass+ Forever`
+- Preis: 399 Robux (Vorschlag)
+- Beschreibung (315 Zeichen):
+
+```text
+Unlocks the Pass+ reward row of the Tin Pass every season, forever. Seasons last one calendar month.
+
+- 50 extra tiers per season with coins, gems, crates and skins
+- One purchase, no subscription
+- Rewards are earned by playing and leveling up the pass
+
+Crates contain random items; all odds are shown in the game.
+```
+
+Anlegen: Spiel veröffentlichen → create.roblox.com → dein Spiel → **Monetization** → **Passes** → **Create a pass** → Bild, Name, Beschreibung eintragen. Verkauf aus lassen. Danach **⋯** → **Copy Asset ID**: Diese Nummer braucht das Spiel.
+
+Was vor dem Verkauf ins Spiel muss: Kaufknopf, Prüfung durch den Server, Freischaltung in jeder Saison. In der Pass+-Reihe liegen Kisten mit Zufall. Damit gelten sie bei Roblox als bezahlter Zufall: Die Chancen müssen sichtbar sein, und in manchen Ländern darf der Pass so nicht angeboten werden. Der Satz „nie mit echtem Geld“ im Spiel muss dann weg.
 
 ## Einstellungen beim Veröffentlichen
 
 - Spieler je Server: **8**. Geräte: Computer, Handy, Tablet, Konsole.
-- Alters-Fragebogen ehrlich ausfüllen: Roboter schießen aufeinander, kein Blut, Kisten mit Zufall gegen Spielgeld (nicht gegen Robux).
 - Speichern einschalten: Spiel-Einstellungen → Sicherheit → „Studio-Zugriff auf API-Dienste“ (nur zum Testen in Studio nötig).
+
+## Wer darf spielen? (Regeln von Roblox, Stand 24.12.)
+
+Freigeben: **Publish settings** → **Manage Audience** → **Manage access** → Reiter **Public**.
+
+**Ab 16 Jahren** – das geht zuerst:
+
+- Konto mindestens 2 Tage alt
+- Alter bei Roblox geprüft (Gesicht oder Ausweis)
+- erste Frage im Alters-Fragebogen beantwortet
+
+**Alle Altersgruppen** – zusätzlich:
+
+- Konto bestätigt (unter 18 mit Gesicht, ab 18 mit Ausweis) und Anmeldung in zwei Schritten eingeschaltet
+- entweder 2 Monate Roblox Plus oder Premium, oder einmalig 1.000 Robux. Die gibt es zurück, wenn das Spiel 60 Tage lang 25 sehr aktive Spieler hält
+- ganzer Fragebogen ausgefüllt, Einstufung höchstens „Moderate“, dazu die Prüfung durch Roblox
+
+Ehrliche Antworten im Fragebogen:
+
+| Frage | Antwort |
+|---|---|
+| Art der App | Spiel |
+| Gewalt | ja, häufig |
+| gegen wen | Roboter (keine Menschen) |
+| Stil | erfunden und bunt, nicht realistisch |
+| Blut | nein |
+| Gruseliges | Zombie-Roboter, mild |
+| Glücksspiel | nein |
+| Zufallskisten | ja, gegen Spielgeld. Sobald der Pass verkauft wird: auch über Robux |
+
+Ändert sich etwas davon, muss der Fragebogen neu ausgefüllt werden.
 
 ## Sprachen einstellen (einmal, seit R-3.3)
 

@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.5)
+# Blechduell für Roblox (Fassung R-3.6)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -71,6 +71,12 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-3.6 (25.12.)
+
+- **Film drehen** (Besitzer-Menü): Bots kämpfen allein in Teams, Klassik oder Jeder gegen jeden. Die Kamera folgt ihnen, alle Anzeigen sind weg.
+  Klick wechselt den Roboter, M öffnet das Menü. Nach dem Match ist es von selbst aus. Geprüft in der Nachbildung (`tests/film.sh`), noch nicht im echten Roblox.
+- **Roblox-Seite:** neuer Name SCRAP DUEL, Beschreibungen, Werbebilder, Pass-Bild und Regeln zur Freigabe in `ROBLOX-SEITE.md`.
 
 ## Neu in R-3.5 (24.12.)
 
@@ -715,7 +721,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.5.** `tools/pruefen.sh` lässt 23 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-3.6.** `tools/pruefen.sh` lässt 24 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|

@@ -806,7 +806,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		Gui.zielfernrohr(false)
 		Zielbild.fernrohr(false, dt, cam.CFrame)
 		Zielbild.bild(0)
-		UIS.MouseIconEnabled = true
+		UIS.MouseIconEnabled = not Zuschauen.filmt
 		drehung += dt * 0.12
 		local s = Gui.stand
 		local tb = totBlick
@@ -823,6 +823,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			cam.CFrame = CFrame.lookAt(Vector3.new(math.cos(drehung) * radius, breite * 0.42 + 12, math.sin(drehung) * radius), Vector3.new(0, 4, 0))
 		end
 	end
+	Zuschauen.film(Gui.stand)
 	-- Siegerehrung am Matchende: Solange sie läuft, gilt ihre Kamera. Danach stellt der Ablauf oben sie im nächsten Bild wieder auf die eigene Figur (falls es eine gibt).
 	local jetztEhrung = Sieger.bild(cam, dt)
 	if jetztEhrung then Basenbild.fallAus() elseif Basenbild.kamera(cam) then jetztEhrung = true end

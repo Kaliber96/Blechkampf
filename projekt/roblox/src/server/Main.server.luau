@@ -13,6 +13,7 @@ local Netz = require(RS.Shared.Netz)
 Netz.anlegen()
 local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
+local Besitzer = require(script.Parent.Besitzer)
 local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
 local Lobby = require(script.Parent.Lobby)
@@ -20,7 +21,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.5 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.6 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -76,6 +77,23 @@ local function menschen(): { any }
 		if k.spieler then table.insert(l, k) end
 	end
 	return l
+end
+
+-- Der Besitzer filmt (Besitzer-Menü): kein eigener Roboter, aber das Match läuft für ihn weiter
+local function filmt(sp: Player): boolean
+	return sp:GetAttribute("Film") == true
+end
+local function filmAus()
+	for _, sp in Players:GetPlayers() do
+		if filmt(sp) then sp:SetAttribute("Film", nil) end
+	end
+end
+local function niemandDa(): boolean
+	if #menschen() > 0 then return false end
+	for _, sp in Players:GetPlayers() do
+		if filmt(sp) then return false end
+	end
+	return true
 end
 
 -- Punkte eines Teams: Abschüsse aller, die da sind, und derer, die gegangen sind. teamAbzug: Abschüsse, die ein Rückkehrer aus der
@@ -324,7 +342,7 @@ local function hinstellen(k: any)
 end
 
 local function spielerDazu(sp: Player, werte: any?)
-	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
+	if Kampf.von(sp) or Z.phase ~= "spiel" or filmt(sp) then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
 	local aura, schuss = zierde(sp)
 	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = (Spielstand.von(sp) or {} :: any).skin, hut = (Spielstand.von(sp) or {} :: any).hut, aura = aura, schuss = schuss, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else teamFuerMensch()) else nil })
@@ -602,7 +620,7 @@ end
 local function klSchritt(): string?
 	local jetzt = os.clock()
 	local kl = Z.kl
-	if #menschen() == 0 then return "ende" end
+	if niemandDa() then return "ende" end
 	if kl.phase == "kampf" then
 		local lebend = {}
 		for _, k in Kampf.liste do
@@ -796,6 +814,7 @@ local function matchStart(wahl: any)
 	end
 	Z.wartet = false
 	Z.modus = wahl.modus
+	if Z.modus == "zm" or Z.modus == "rk" then filmAus() end -- dort ist ohne Mitspieler sofort Schluss
 	Z.karte = wahl.karte
 	Z.sieger, Z.siegerId, Z.siegerTeam, Z.ergebnis = nil, nil, nil, {}
 	Z.runde, Z.zmOffen, Z.zmPause = 0, 0, 0
@@ -1052,6 +1071,34 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	end
 end)
 
+-- Film drehen (Besitzer-Menü). Allein auf dem Server startet das gewünschte Match sofort; sind andere da, sieht der Besitzer nur ihrem zu.
+local filmStart: string? = nil
+Besitzer.filmen = function(sp: any, modus: string?): string
+	if not modus then
+		filmStart = nil
+		if not filmt(sp) then return "Es läuft gerade kein Film." end
+		sp:SetAttribute("Film", nil)
+		spielerDazu(sp)
+		botsAnpassen()
+		senden(sp)
+		return "Film aus. Du spielst wieder mit."
+	end
+	if Z.phase == "spiel" and (Z.modus == "zm" or Z.modus == "rk") then return "In dieser Spielart geht das nicht. Warte auf das Ende oder starte es in der Lobby." end
+	sp:SetAttribute("Film", true)
+	local k = Kampf.von(sp)
+	if k then
+		if Spielstand.vorGehen then pcall(Spielstand.vorGehen :: any, sp) end -- was er bis hierher geleistet hat, behält er
+		kaempferWeg(k)
+		botsAnpassen()
+	end
+	if Z.phase == "pause" and #Players:GetPlayers() == 1 then
+		filmStart = modus
+		return "Film ab! Schließ das Menü, gleich geht es los."
+	end
+	senden()
+	return "Film ab! Schließ das Menü, du siehst den anderen zu."
+end
+
 -- Der Erste auf dem Server: Die Portale wurden gewürfelt, bevor seine Aufgaben bekannt waren – noch einmal, solange niemand gestimmt hat
 local function portaleNeu(sp: Player)
 	if Z.phase ~= "pause" or next(Z.stimmen) ~= nil then return end
@@ -1122,7 +1169,13 @@ task.spawn(function()
 		local jetzt = os.clock()
 		local ok, f = pcall(function()
 			untaetigePruefen()
-			if Z.phase == "pause" then
+			if Z.phase == "pause" and filmStart then
+				local m = filmStart
+				filmStart = nil
+				local nr
+				repeat nr = math.random(1, #D.KARTEN) until not D.KARTEN[nr].big
+				matchStart({ modus = m, karte = nr })
+			elseif Z.phase == "pause" then
 				if Lobby.pruefen(Z.stimmen, #Z.wahl) or stimmeNeu then
 					stimmeNeu = false
 					senden()
@@ -1175,7 +1228,7 @@ task.spawn(function()
 				elseif Z.modus == "rk" then
 					aus = (Raketen.vorbei and jetzt - Raketen.vorbeiAb >= Raketen.NACHSPIEL) or #menschen() == 0 or (not Raketen.vorbei and jetzt >= Z.bis) -- fällt ein Kern kurz vor Schluss, sehen ihn trotzdem alle ganz explodieren
 				else
-					if #menschen() == 0 then aus = true end
+					if niemandDa() then aus = true end
 					if Z.modus == "dm" then
 						for _, k in Kampf.liste do
 							if k.k >= MODI.dm.ziel then
@@ -1198,6 +1251,7 @@ task.spawn(function()
 				if aus and Z.phase == "spiel" then matchEnde() end
 			elseif Z.phase == "ende" then
 				if jetzt >= Z.bis then
+					filmAus() -- ein Film dauert ein Match
 					Kampf.alleWeg()
 					Raketen.abbauen()
 					Karten.abbauen()

@@ -8,6 +8,7 @@ local Gui: any = require(script.Parent.Gui)
 local Hud: any = require(script.Parent.Hud)
 local Glas = require(script.Parent.Glas)
 local Leistung = require(script.Parent.Leistung)
+local Werk: any = require(script.Parent.Werk)
 
 local Z = {}
 Z.aktiv = false
@@ -102,9 +103,37 @@ function Z.aus()
 	xpLeiste(true)
 end
 
+-- Film drehen (Besitzer-Menü): Solange das Match läuft und kein Menü offen ist, sind alle Anzeigen und der Mauszeiger weg.
+Z.filmt = false
+local versteckt: { [ScreenGui]: boolean } = {}
+function Z.film(stand: any): boolean
+	local ich = Players.LocalPlayer
+	local an = ich:GetAttribute("Film") == true and stand ~= nil and stand.phase == "spiel" and not Gui.menuOffen
+	if an then
+		local pg = ich:FindFirstChild("PlayerGui")
+		for _, g in if pg then pg:GetChildren() else {} do
+			if g:IsA("ScreenGui") and g.Enabled then
+				versteckt[g] = true
+				g.Enabled = false
+			end
+		end
+	end
+	if an ~= Z.filmt then
+		Z.filmt = an
+		Werk.chat("film", an)
+		if not an then
+			for g in versteckt do
+				if g.Parent ~= nil and (g ~= gui or Z.aktiv) then g.Enabled = true end
+			end
+			table.clear(versteckt)
+		end
+	end
+	return an
+end
+
 -- Jedes Bild, solange man keinen eigenen Roboter hat. Gibt zurück, ob die Kamera jemandem folgt.
 function Z.bild(cam: Camera, dt: number, stand: any): boolean
-	if not stand or stand.phase ~= "spiel" or stand.untaetig or not (stand.modus == "zm" or (stand.modus == "kl" and stand.klPhase == "kampf")) then
+	if not stand or stand.phase ~= "spiel" or stand.untaetig or not (stand.modus == "zm" or (stand.modus == "kl" and stand.klPhase == "kampf") or Players.LocalPlayer:GetAttribute("Film") == true) then
 		Z.aus()
 		return false
 	end

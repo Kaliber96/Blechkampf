@@ -5,6 +5,7 @@
 local M = {}
 
 local ZEILEN: { { was: string, kopf: string, unter: string, werte: { { t: string, w: any } } } } = {
+	{ was = "film", kopf = "Film drehen", unter = "Bots kämpfen allein, du filmst: Klick = nächster Roboter, M = Menü", werte = { { t = "Teams", w = "tdm" }, { t = "Klassik", w = "kl" }, { t = "Jeder gegen jeden", w = "dm" }, { t = "Aus", w = "aus" } } },
 	{ was = "coins", kopf = "Coins", unter = "Coins dazugeben", werte = { { t = "+10.000", w = 10000 }, { t = "+100.000", w = 100000 }, { t = "+1.000.000", w = 1000000 } } },
 	{ was = "juwelen", kopf = "Juwelen", unter = "Juwelen dazugeben", werte = { { t = "+100", w = 100 }, { t = "+1.000", w = 1000 }, { t = "+10.000", w = 10000 } } },
 	{ was = "level", kopf = "Level", unter = "auf dieses Level setzen, auch nach unten", werte = { { t = "1", w = 1 }, { t = "25", w = 25 }, { t = "50", w = 50 }, { t = "100", w = 100 } } },
