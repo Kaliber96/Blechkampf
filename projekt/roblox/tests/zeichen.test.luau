@@ -47,6 +47,16 @@ if TEIL ~= 2 then
 		end
 		return l
 	end
+	-- „Schrift“, Schilder und Warnstreifen aus geraden Balken sahen nach einfacher Programmierung aus: Es sind jetzt Hiebe, Klingen, Augen und Zähne (Keile)
+	local SCHRIFT = {}
+	for _, n in { "Tafelschrift", "Dachschrift", "Laufschrift", "Reklameschrift", "Frachtschild", "Containerschild", "Warnstreifen", "Wandteppich" } do SCHRIFT[n] = true end
+	local balken: { string }, hiebe = {}, 0
+	local function balkenSuchen(wurzel: any, wo: string)
+		for _, t in wurzel:GetDescendants() do
+			if not SCHRIFT[t.Name] then continue end
+			if t.Shape == M.Enum.PartType.Wedge then hiebe += 1 else table.insert(balken, wo .. ": " .. t.Name) end
+		end
+	end
 	local funde: { string }, karten, teile = {}, 0, 0
 	for nr = 1, 20 do
 		if not gewaehlt(nr) then continue end
@@ -54,6 +64,7 @@ if TEIL ~= 2 then
 		karten += 1
 		teile += #Karten.ordner:GetDescendants()
 		for _, s in altesZeichen(Karten.ordner, m.n) do table.insert(funde, s) end
+		balkenSuchen(Karten.ordner, m.n)
 		Karten.abbauen()
 	end
 	feldBauen()
@@ -61,6 +72,38 @@ if TEIL ~= 2 then
 	holen("server/Lobby").bauen()
 	local lobby = workspace.Lobby
 	for _, s in altesZeichen(lobby, "Lobby") do table.insert(funde, s) end
+	balkenSuchen(lobby, "Lobby")
+	pruefe("Keine Schilder aus schlichten Balken mehr: Was auf Tafeln, Dächern, Kisten und Containern steht, ist ein Hieb, ein Auge oder ein Zahn", #balken == 0 and (hiebe > 0 or NUR_KARTEN ~= ""), if #balken > 0 then kurz(balken) else hiebe .. " Hiebe, Augen und Zähne")
+	-- Die schwarze Tafel der Neonwelt: Früher lagen darauf fünf gelbe Balken, jetzt lauert dort ein Gesicht (gleich viele Teile, gleich viele Würfe)
+	do
+		local FA = holen("server/Fassade")
+		local alle = FA.BILDER.neon
+		local nurdas = table.clone(alle[3])
+		nurdas.tief, nurdas.breit = nil, 6
+		FA.BILDER.neon = { nurdas }
+		local keile, gelb, stueck, wuerfe, schlecht = 0, 0, 0, 0, ""
+		for v = 1, 4 do
+			local k, n = 0, 0
+			local s = v * 104729
+			local function z() s = (s * 16807) % 2147483647 wuerfe += 1 return s / 2147483647 end
+			FA.bauen(function(name: string, form: any, size: any, cf: any, farbe: any, mat: any, eltern: any): any
+				local p = M.inst("Part", name)
+				if form then p.Shape = form end
+				p.Size, p.CFrame, p.Color, p.Material = size, cf, farbe, mat
+				n += 1
+				if mat == M.Enum.Material.Neon then
+					if form == M.Enum.PartType.Wedge then k += 1 end
+					if farbe.R > 0.9 and farbe.G > 0.6 and farbe.B < 0.5 then gelb += 1 end
+				end
+				return p
+			end, { w = 40, h = 40, parts = { { 16, 19, 8, 1, 0, 6 } } }, "neon", M.Color3.fromRGB(255, 60, 60), z, function() return 0 end, {})
+			if k < 4 then schlecht ..= v .. " " end
+			keile += k
+			stueck += n
+		end
+		FA.BILDER.neon = alle
+		pruefe("Neonwelt, schwarze Tafel: ein Gesicht aus Augen und Reißzähnen statt gelber Balken, nicht teurer als vorher", schlecht == "" and gelb == 0 and stueck <= 48, keile .. " Zacken, " .. gelb .. " gelbe Teile, " .. stueck .. " Teile, " .. wuerfe .. " Würfe")
+	end
 	pruefe("Kein Pfeil, kein Blitz, kein Herz, keine Nummer und keine Zielscheibe mehr: alle Karten, Raketenfeld und Lobby", #funde == 0, if #funde > 0 then kurz(funde) else karten .. " Karten, " .. teile .. " Teile durchgesehen")
 	-- Gegenprobe: Ein altes Teil, eine Nummer und ein Bildzeichen fallen auf
 	local p = M.inst("Part", "Leitpfeil") p.Parent = lobby
@@ -81,6 +124,7 @@ if TEIL ~= 1 then
 		-- Jede Taste: eine Zeichnung aus vielen Teilen, mit Aussparungen in der Gegenfarbe. Die alten Zeichen (Pfeil, Winkel, Haus, Punkt im Kreis) hatten zwei bis fünf Balken in einer Farbe
 		local arm: { string }, flau: { string }, gleich: { string }, zahl = {}, {}, {}, 0
 		local muster: { [string]: string } = {}
+		local flach: { string } = {}
 		for art in Glas.ZEICHEN do
 			local s = Glas.symbol(gui, art, 40, WEISS, 3)
 			local n, loecher, spitzen, l = 0, 0, 0, {}
@@ -92,6 +136,13 @@ if TEIL ~= 1 then
 				table.insert(l, string.format("%.2f/%.2f/%.2f/%.2f", f.Position.X.Scale, f.Position.Y.Scale, f.Size.X.Scale, f.Size.Y.Scale))
 			end
 			zahl += 1
+			-- Tiefe: Hauptteile haben Licht und eine Umrisslinie; dazu eine Schattenseite oder Glut. Glut bleibt auch auf der weißen Taste glühend
+			local licht, ton = 0, 0
+			for _, f in s:GetDescendants() do
+				if f.Name == "Umriss" and f.Parent:FindFirstChildOfClass("UIGradient") then licht += 1 end
+				if f.Name == "Glut" or f.Name == "Schatten" then ton += 1 end
+			end
+			if ton == 0 or licht == 0 and art ~= "zielen" or n > 40 then table.insert(flach, art) end
 			if art ~= "welt" and (n < 8 or loecher + spitzen == 0) then table.insert(arm, art .. " (" .. n .. " Teile)") end
 			local m = table.concat(l, " ")
 			if muster[m] then table.insert(gleich, art .. " = " .. muster[m]) end
@@ -112,6 +163,25 @@ if TEIL ~= 1 then
 		pruefe("Handy-Tasten: Jedes Zeichen ist eine richtige Zeichnung (mindestens 8 Teile, Aussparungen oder Spitzen), keines doppelt", zahl >= 12 and #arm == 0 and #gleich == 0,
 			zahl .. " Zeichen" .. (if #arm > 0 then ", zu schlicht: " .. table.concat(arm, ", ") else "") .. (if #gleich > 0 then ", gleich: " .. table.concat(gleich, ", ") else ""))
 		pruefe("Handy-Tasten: Auf der eingeschalteten, weißen Taste ist die Zeichnung dunkel und ihre Aussparungen sind hell", #flau == 0, table.concat(flau, ", "))
+
+		pruefe("Handy-Tasten: Jedes Zeichen hat Tiefe (Licht von oben links, Umrisslinie, Schattenseite oder Glut) und bleibt sparsam (höchstens 40 Rahmen)", #flach == 0, table.concat(flach, ", "))
+		do
+			local b = M.inst("TextButton", "Probe") b.Parent = gui
+			Glas.taste(b, "laden", "LADEN")
+			Glas.groesse(b, 40)
+			local s = b:FindFirstChild("Symbol")
+			local g = if s then s.Size.X.Offset else 0
+			pruefe("Handy-Tasten: Das Zeichen füllt auch die kleine Taste (40 Punkte) mindestens zur Hälfte", g >= 20, g .. " von 40")
+			b:Destroy()
+		end
+		-- Kein Auge aus zwei gekreuzten Strichen mehr, auch nicht beim zerstörten Kopf
+		do
+			local kreuze = 0
+			for _, a in Glas.ZEICHEN.kopf do for _, b in Glas.ZEICHEN.kopf do
+				if a ~= b and a[1] == "x" and b[1] == "x" and a[2] == b[2] and a[3] == b[3] and math.abs((a[6] or 0) - (b[6] or 0)) == 90 then kreuze += 1 end
+			end end
+			pruefe("Lebensanzeige: Der kaputte Kopf hat kein Auge aus einem Kreuz, sondern hängende Lider und abgeplatztes Blech", kreuze == 0, kreuze // 2 .. " Kreuze")
+		end
 
 		-- Das Gesicht neben dem Lebensbalken nimmt Schaden
 		local hud = M.inst("Frame", "Anzeige")
@@ -155,6 +225,46 @@ if TEIL ~= 1 then
 		end
 		pruefe("Belohnungen: Münze, Juwel, Erkennungsmarke, Schloss, Panzerkiste, Blechschädel und Steckbrief sind gezeichnet, keines ist ein Schriftzeichen", #schrift == 0 and #duenn == 0,
 			"Schrift: " .. table.concat(schrift, ", ") .. " | zu dünn: " .. table.concat(duenn, ", "))
+		-- Juwel mit Schliff, Schloss mit Glut im Schlüsselloch, Ziel der Schuss-Vorschau ist ein Schädel statt einer Scheibe mit Punkt
+		do
+			local function zahl(art: string): number
+				local n = 0
+				for _, x in W.wert(gui, art, 3, 0.8):GetDescendants() do if x.ClassName == "Frame" then n += 1 end end
+				return n
+			end
+			local feld = M.inst("Frame", "Feld") feld.Parent = gui
+			W.schuss(feld, { WEISS }, nil, 3, true)
+			local ziel = nil
+			for _, x in feld:GetDescendants() do if x.Name == "Scheibe" then ziel = x end end
+			local gem, schloss = zahl("gem"), zahl("schloss")
+			pruefe("Belohnungen: Juwel und Schloss haben Einzelheiten, die Schuss-Vorschau zielt auf einen Blechschädel", gem >= 12 and schloss >= 14 and ziel ~= nil and ziel:FindFirstChild("Wert_schaedel") ~= nil,
+				"Juwel " .. gem .. ", Schloss " .. schloss .. " Flächen, Ziel " .. (if ziel and ziel:FindFirstChild("Wert_schaedel") then "Schädel" else "Scheibe"))
+		end
+		-- Juwel: groß mit vielen Schliff-Flächen in vielen Tönen, klein (Preise, Pass) sparsam; nichts ragt aus dem Kasten, keine Fläche liegt über der Beschriftung
+		do
+			local function juwel(b: number, h: number): (number, number, number, number)
+				local kasten = M.inst("Frame", "Kasten") kasten.Size = M.UDim2.fromOffset(b, h) kasten.Parent = gui
+				local n, hoch, raus, toene, anzahl = 0, 0, 0, {} :: { [string]: boolean }, 0
+				for _, x in W.wert(kasten, "gem", 3, 1):GetDescendants() do
+					if x.ClassName == "Frame" and x.Name ~= "Schein" then
+						n += 1
+						hoch = math.max(hoch, x.ZIndex - 3)
+						local w, p, g = math.rad(x.Rotation), x.Position, x.Size
+						local hb = (math.abs(math.cos(w)) * g.X.Scale + math.abs(math.sin(w)) * g.Y.Scale) / 2
+						if p.X.Scale - hb < -0.12 or p.X.Scale + hb > 1.12 then raus += 1 end
+						local c = x.BackgroundColor3
+						local k = string.format("%.2f %.2f %.2f", c.R, c.G, c.B)
+						if not toene[k] then toene[k] = true anzahl += 1 end
+					end
+				end
+				return n, hoch, raus, anzahl
+			end
+			local gross, hoch, raus, toene = juwel(120, 120)
+			local klein = juwel(24, 24)
+			local pass = juwel(90, 34)
+			pruefe("Juwel: groß mindestens 60 Flächen in 20 Farbtönen, klein höchstens 45, nichts ragt weit heraus oder über die Beschriftung", gross >= 60 and toene >= 20 and klein <= 45 and klein >= 25 and pass == klein and hoch <= 3 and raus == 0,
+				string.format("groß %d, Töne %d, klein %d, Pass %d, Ebene %d, draußen %d", gross, toene, klein, pass, hoch, raus))
+		end
 		gui:Destroy()
 	end)() end
 	-- ---------- 2. Die Bestien ----------

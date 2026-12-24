@@ -25,7 +25,7 @@ local GLATT, NEON, METALL, HOLZ = Enum.Material.SmoothPlastic, Enum.Material.Neo
 local c = Color3.fromRGB
 local WEISS, SCHWARZ = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local STAHL, DUNKEL, HELL = c(112, 120, 136), c(34, 38, 48), c(196, 202, 212)
-local GELB, ROT, KUPFER, ROST = c(236, 186, 48), c(196, 52, 44), c(206, 118, 52), c(132, 74, 42)
+local ROT, KUPFER, ROST = c(196, 52, 44), c(206, 118, 52), c(132, 74, 42)
 local BRAUN, BRAUN2, SEIL = c(112, 76, 48), c(74, 50, 34), c(196, 168, 118)
 local CYAN, PINK, VIOLETT, GLUT = c(60, 214, 255), c(255, 70, 214), c(150, 96, 255), c(255, 112, 28)
 
@@ -348,8 +348,8 @@ local function luke(x: number, y: number, _b: number, _h: number)
 	k(x, y, 2.8, 3.2, 0.12, dunkler(STAHL, 0.45), METALL)
 	k(x, y, 2.36, 2.76, 0.22, STAHL, METALL)
 	for i = -1, 1, 2 do
-		k(x, y + i * 1.5, 2.8, 0.26, 0.16, GELB, GLATT)
-		for j = -2, 2 do k(x + j * 0.55, y + i * 1.5, 0.16, 0.34, 0.165, DUNKEL, GLATT, 0.7) end
+		k(x, y + i * 1.5, 2.8, 0.26, 0.16, ROT, GLATT)
+		for j = -2, 2 do k(x + j * 0.55, y + i * 1.5, 0.2, 0.2, 0.18, HELL, METALL, PI / 4) end
 		k(x - 1.24, y + i * 0.85, 0.26, 0.5, 0.3, DUNKEL, METALL)
 	end
 	ring(x + 0.1, y, 0.52, 0.11, 0.08, HELL, 8, METALL, 0.24)

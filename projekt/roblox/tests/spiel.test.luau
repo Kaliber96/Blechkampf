@@ -41,10 +41,10 @@ for pfad in MOD do
 end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
+for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Besitzer", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Sprachwahl", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -7203,13 +7203,13 @@ do
 		pruefe("Zombies: Die eigenen Punkte und der Weg zum Shop stehen links in der Anzeige", string.find(shop, "1.250 Punkte", 1, true) ~= nil and string.find(shop, "Knopf SHOP", 1, true) ~= nil, shop)
 		Gui.standNeu(lob)
 		Gui.menu(false)
-		-- Klassik-Karten auf kleinem Bild: kleineres Bild, Texte passen sich an
+		-- Klassik-Karten auf kleinem Bild: 92 statt 150 px (Größen und Überlappung: tests/faehigkeiten.sh), Texte passen sich an
 		local klein0 = HudC.klein
 		HudC.klein = true
 		Gui.klWahl({ { id = R.PERKS.LISTE[1].id, n = "Name", d = "Text", farbe = "#ffffff", selten = "Selten", stufe = 1, max = 3 } }, 20)
 		local karte = Gui.wahlKarten()[1]
 		local bild, titel = karte and karte:FindFirstChild("Bild"), karte and karte:FindFirstChild("Titel")
-		pruefe("Klassik-Karten am Handy: kleineres Bild, Name und Text schrumpfen statt abgeschnitten zu werden", bild ~= nil and bild.Size.a[2] == 56 and titel.TextScaled == true and karte:FindFirstChild("Text").TextScaled == true, bild and tostring(bild.Size.a[2]))
+		pruefe("Klassik-Karten am Handy: kleineres Bild, Name und Text schrumpfen statt abgeschnitten zu werden", bild ~= nil and bild.Size.a[2] == 92 and titel.TextScaled == true and karte:FindFirstChild("Text").TextScaled == true, bild and tostring(bild.Size.a[2]))
 		Gui.klWahl(nil)
 		HudC.klein = klein0
 		Gui.standNeu(echt)

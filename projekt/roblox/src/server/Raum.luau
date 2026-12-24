@@ -282,6 +282,12 @@ end
 local function B(d: number, x: number, y: number, z: number, f: Color3, m: Enum.Material?): Part
 	return neu(KUGEL, Vector3.new(d, d, d), g * CFrame.new(x, y, z), f, m or M.SmoothPlastic)
 end
+-- Dreieck auf der Wand (Hieb, Auge, Zahn, Klinge): Winkel bei (x, y), l lang in Richtung w spitz zu, q breit nach links davon (q < 0: nach rechts), MITTE z, Dicke t
+local function D(x: number, y: number, w: number, l: number, q: number, z: number, t: number, f: Color3, m: Enum.Material?): Part
+	local a, s = Vector3.new(math.cos(w), math.sin(w), 0), if q < 0 then -1 else 1
+	local e = Vector3.new(-a.Y * s, a.X * s, 0)
+	return neu(KEIL, Vector3.new(t, math.abs(q), l), g * CFrame.fromMatrix(Vector3.new(x, y, z) + a * (l / 2) + e * (math.abs(q) / 2), a:Cross(e), e, -a), f, m or M.SmoothPlastic)
+end
 -- Keil: Maße, Mitte x, UNTERKANTE y, Mitte z; die hohe Seite zeigt nach hinten (+Z = in den Raum), ry dreht
 local function V(sx: number, sy: number, sz: number, x: number, y: number, z: number, f: Color3, m: Enum.Material?, ry: number?, rz: number?): Part
 	return neu(KEIL, Vector3.new(sx, sy, sz), g * CFrame.new(x, y + sy / 2, z) * CFrame.Angles(0, ry or 0, rz or 0), f, m or M.SmoothPlastic)
@@ -696,10 +702,13 @@ end
 
 -- ---------- Tempel: Schatzkammer ----------
 E.schatz = function()
-	-- goldene Sonne an der Wand
-	R(0.2, 2.2, 0, 5, 0.12, GOLD, METALL)
-	R(0.3, 1.1, 0, 5, 0.17, ORANGE)
-	for i = 0, 3 do K(3.3, 0.24, 0.12, 0, 4.88, 0.1, GOLD, METALL, nil, nil, i * PI / 4) end
+	-- goldene Totenmaske an der Wand: glühende Augen, zwei Reißzähne, roter Stein in der Stirn
+	R(0.2, 2.6, 0, 5, 0.12, GOLD, METALL)
+	R(0.3, 0.44, 0, 5.82, 0.17, ROT)
+	for _, v in { -1, 1 } do
+		D(v * 1.02, 5.02, if v > 0 then PI + 0.34 else -0.34, 0.95, -v * 0.44, 0.24, 0.1, ROT, NEON)
+		D(v * 0.5, 4.6, -PI / 2 - v * 0.1, 0.95, -v * 0.34, 0.24, 0.1, WEISS)
+	end
 	-- offene Truhe, aus der das Gold quillt
 	K(3, 1.4, 1.9, 0, 0, 1.9, c(166, 92, 48), HOLZ_M)
 	for i = -1, 1 do K(0.3, 1.46, 2, i * 1.2, 0, 1.9, GOLD, METALL) end
@@ -760,7 +769,7 @@ E.himmelskugel = function()
 	R(0.16, 2.5, 0, 2.7, 1.2, GOLD, METALL)
 	K(2.4, 0.16, 0.3, 0, 2.62, 2.1, GOLD, METALL, nil, nil, 0.4)
 	K(2.6, 1.6, 0.1, 0, 4.6, 0.1, c(250, 230, 180))
-	for i = 0, 3 do K(0.3, 0.3, 0.06, -0.8 + i * 0.52, 5.2 + (i % 2) * 0.35, 0.18, ROT, nil, nil, nil, PI / 4) end
+	for i = 0, 3 do D(-0.5 + i * 0.5, 6 - (i % 3) * 0.12, -PI / 2 - 0.4, 1.2 - (i % 3) * 0.2, 0.2, 0.18, 0.06, ROT) end
 end
 
 -- ---------- Tempel: Gemach mit Harfe ----------
@@ -791,7 +800,7 @@ E.obst = function()
 	S(0.4, 1.6, 0, 1.74, 1.3, GOLD, METALL)
 	for i = 0, 4 do B(0.6, math.cos(i * 1.26) * 0.42, 2.3, 1.3 + math.sin(i * 1.26) * 0.42, ({ ROT, GRUEN, ORANGE, LILA, GELB })[i + 1]) end
 	K(2.4, 2.4, 0.1, 0, 3.6, 0.1, TUERKIS, M.Carpet)
-	K(1.2, 1.2, 0.06, 0, 4.2, 0.18, GOLD, M.Carpet, nil, nil, PI / 4)
+	D(0.8, 5.7, -PI / 2 - 0.62, 2.3, 0.5, 0.18, 0.06, GOLD, M.Carpet)
 end
 
 -- ---------- Mond: Labor ----------
@@ -1028,11 +1037,11 @@ E.bett = function()
 	B(0.8, 0.9, 1.95, 1.4, c(196, 132, 76))
 	B(0.62, 0.9, 2.55, 1.4, c(196, 132, 76))
 	for _, v in { -1, 1 } do B(0.24, 0.9 + v * 0.26, 2.85, 1.4, c(196, 132, 76)) end
-	-- Bild: Mond und Sterne
+	-- Bild: Blutmond, von drei Krallen zerrissen
 	K(3.4, 1.9, 0.12, -0.2, 3.7, 0.08, WEISS)
 	K(3.1, 1.6, 0.06, -0.2, 3.85, 0.16, c(44, 58, 130))
-	R(0.08, 1, -0.9, 4.7, 0.2, GELB)
-	for i = 0, 2 do K(0.24, 0.24, 0.06, 0.1 + i * 0.5, 4.3 + (i % 2) * 0.6, 0.2, WEISS, nil, nil, nil, PI / 4) end
+	R(0.08, 1.1, -0.9, 4.7, 0.2, ROT)
+	for i = 0, 2 do D(-0.2 + i * 0.52, 5.35 - (i % 2) * 0.02, -PI / 2 - 0.45, 1.45 - math.abs(i - 1) * 0.25, 0.2, 0.22, 0.06, WEISS) end
 end
 E.huettenbett = function()
 	bett(c(206, 58, 54), WEISS, HOLZH)
@@ -1097,11 +1106,11 @@ end
 
 -- ---------- Wüste: Teezimmer ----------
 E.teezimmer = function()
-	-- Wandteppich mit Rauten
+	-- Wandteppich mit drei Dolchen
 	K(4.4, 2.8, 0.1, 0, 3.2, 0.08, c(190, 54, 60), M.Carpet)
 	K(4.5, 0.3, 0.16, 0, 3.15, 0.1, GOLD, M.Carpet)
 	K(4.5, 0.3, 0.16, 0, 5.75, 0.1, GOLD, M.Carpet)
-	for i = -1, 1 do K(0.9, 0.9, 0.08, i * 1.4, 4.15, 0.16, if i == 0 then GOLD else TUERKIS, M.Carpet, nil, nil, PI / 4) end
+	for i = -1, 1 do D(i * 1.4 - 0.35, 5.55, -PI / 2, if i == 0 then 2 else 1.6, 0.7, 0.16, 0.08, if i == 0 then GOLD else TUERKIS, M.Carpet) end
 	-- Polsterbank mit Kissen
 	K(5.8, 0.8, 1.9, 0, 0, 1.1, TUERKIS, LEDER)
 	for i = 0, 3 do K(1.25, 1.15, 0.4, -2.1 + i * 1.4, 0.85, 0.6, ({ ORANGE, LILA, GELB, ROSA })[i + 1], LEDER, -0.25) end
@@ -1290,8 +1299,8 @@ E.wasserfass = function()
 	for i = 0, 1 do S(0.2, 1.78, -0.6, 0.35 + i * 1.1, 1.1, STAHL, METALL) end
 	S(0.1, 1.45, -0.6, 1.98, 1.1, c(70, 160, 230))
 	R(0.24, 1.9, 0.2, 4.6, 0.2, ROT, METALL) -- Schild
-	R(0.34, 1.2, 0.2, 4.6, 0.2, GOLD, METALL)
-	R(0.4, 0.5, 0.2, 4.6, 0.24, ROT, METALL)
+	R(0.34, 1.6, 0.2, 4.6, 0.2, c(96, 24, 26), METALL)
+	D(0.72, 5.2, -PI / 2 - 0.62, 1.7, 0.28, 0.36, 0.1, STAHL, METALL) -- zerkratzt
 	K(1.1, 0.9, 1.1, 1.1, 0, 0.9, DUNKEL)
 	B(0.8, 1.1, 1, 0.9, glut(ORANGE), NEON)
 end
@@ -1365,7 +1374,7 @@ E.waffenstaender = function()
 	K(3.2, 0.3, 0.6, 0, 3.4, 0.5, HOLZ, HOLZ_M)
 	for i = 0, 2 do
 		K(0.18, 5, 0.18, -1.1 + i * 1.1, 0.2, 0.9, HOLZH, HOLZ_M)
-		K(0.6, 0.6, 0.12, -1.1 + i * 1.1, 5, 0.9, c(220, 228, 240), METALL, nil, nil, PI / 4)
+		D(-0.86 + i * 1.1, 5.1, PI / 2, 1.1, 0.48, 0.9, 0.12, c(220, 228, 240), METALL)
 	end
 	K(2.6, 1.3, 1.1, 0, 0, 2, c(170, 60, 56), HOLZ_M)
 	K(2.7, 0.3, 1.2, 0, 1.2, 2, GOLD, METALL)
@@ -1583,9 +1592,9 @@ E.kristalle = function()
 		K(0.55, 1.5, 0.55, x - 0.42, h + 0.1, 1.4, heller(glut(f), 0.25), NEON, nil, 0.3, 0.4)
 		K(0.5, 1.2, 0.5, x + 0.45, h + 0.1, 1.4, dunkler(f, 0.2), NEON, nil, 0.9, -0.45)
 	end
-	-- Wandteppich mit Kristallzeichen
+	-- Wandteppich mit drei Kristallscherben
 	K(5.4, 1.4, 0.1, 0, 5, 0.1, c(96, 60, 150), M.Carpet)
-	for i = -1, 1 do K(0.7, 0.7, 0.06, i * 1.6, 5.35, 0.18, GOLD, M.Carpet, nil, nil, PI / 4) end
+	for i = -1, 1 do D(i * 1.5 + 0.3, 5.12, PI / 2 - i * 0.3, 1.2 - math.abs(i) * 0.25, 0.56, 0.18, 0.06, if i == 0 then c(255, 120, 230) else c(150, 230, 255), M.Carpet) end
 end
 E.lupe = function()
 	-- Forschertisch mit großer Lupe
@@ -1613,14 +1622,13 @@ E.barrikade = function()
 	K(3, 5.6, 0.16, 0, 0, 0.1, c(110, 150, 150), HOLZ_M)
 	K(3.4, 0.3, 0.3, 0, 5.6, 0.15, HOLZD, HOLZ_M)
 	for i = 0, 3 do K(4.6, 0.7, 0.2, 0, 0.8 + i * 1.3, 0.36 + (i % 2) * 0.12, if i % 2 == 0 then HOLZH else HOLZ, HOLZ_M, nil, nil, ({ 0.14, -0.2, 0.1, -0.12 })[i + 1]) end
-	-- umgestürzter Tisch, Kiste, Warnzeichen
+	-- umgestürzter Tisch, Kiste; durch den Spalt zwischen den Brettern starrt etwas
 	K(3.4, 2.2, 0.24, -1, 0, 1.7, HOLZ, HOLZ_M, -0.3)
 	for _, v in { -1, 1 } do K(0.24, 0.24, 1.6, -1 + v * 1.4, 1.7, 2.4, HOLZD, HOLZ_M) end
 	K(1.5, 1.4, 1.4, 1.9, 0, 1.6, c(226, 176, 60), HOLZ_M)
 	K(1.2, 1.1, 1.1, 1.9, 1.4, 1.6, c(206, 84, 60), HOLZ_M, nil, 0.4)
-	K(1.2, 1.2, 0.08, 2.15, 4.2, 0.1, GELB, nil, nil, nil, PI / 4)
-	K(0.2, 0.75, 0.08, 2.15, 4.55, 0.18, DUNKEL)
-	K(0.2, 0.2, 0.08, 2.15, 4.25, 0.18, DUNKEL)
+	for _, v in { -1, 1 } do D(v * 1.1, 4.6, if v > 0 then PI + 0.26 else -0.26, 0.9, -v * 0.36, 0.22, 0.08, ROT, NEON) end
+	K(2.9, 0.7, 0.06, 0, 4.1, 0.19, DUNKEL)
 end
 E.notlager = function()
 	-- Matratze, Konserven, Funkgerät

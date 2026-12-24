@@ -208,290 +208,754 @@ local function stiefel(t: Bau, x: number, z: number, farbe: Color3)
 	t.q(1.22, 0.2, 0.3, x, 0.35, z + 0.2, AKZENT, NEON)
 end
 
--- ---------- Die Modelle ----------
-local M: { [string]: (Bau) -> () } = {}
-PB.MODELLE = M
-function M.hp(t) -- Panzerplatten: geschichteter Brustpanzer mit glühendem Kern und Dornen auf den Schultern
-	t.q(3.1, 2.3, 0.6, 0, 0.6, -0.35, DUNKEL, METALL)
-	for _, s in { -1, 1 } do
-		t.q(1.5, 1.35, 0.5, 0.8 * s, 0.95, 0.02, HELL, METALL, grad(0, 10 * s, -7 * s))
-		t.k(1.3, 1.8 * s, 1.3, -0.15, ROT, METALL)
-		t.zacke(0.6, 0.95, 0.5, 1.95 * s, 1.65, -0.15, HELL, METALL, grad(0, 0, -30 * s))
-		for _, y in { 0.5, 1.45 } do t.k(0.26, 1.3 * s, y, 0.28, GOLD, METALL) end
-	end
-	for i = 0, 2 do t.q(2.5 - 0.42 * i, 0.56, 0.5, 0, -0.2 - 0.62 * i, 0.02, if i % 2 == 0 then STAHL else HELL, METALL) end
-	t.zacke(1.1, 0.75, 0.4, 0, -1.75, 0, STAHL, METALL, grad(0, 0, 180))
-	t.z(1.3, 0.4, 0, 0.85, 0.3, DUNKEL, "z", METALL)
-	t.z(0.94, 0.46, 0, 0.85, 0.32, GRUEN, "z", NEON)
-	t.z(0.42, 0.52, 0, 0.85, 0.34, WEISS, "z", NEON)
-	for i = 0, 2 do t.q(0.07, 0.95 - 0.14 * i, 0.06, -1.1 + 0.2 * i, 0.98, 0.33, SCHWARZ, nil, grad(0, 0, -26)) end
-end
-function M.rate(t) -- Schnellfeuer: drei Geschosse hintereinander, jedes zieht Glut nach
-	for i, y in { 1.4, 0, -1.4 } do
-		local x = 1.35 - (i % 2) * 0.75
-		t.geschoss(x, y, 0, 1.05, ORANGE)
-		t.schweif(x - 0.9, y, 0, 2.6 - 0.75 * (1 - i % 2), 0.7, GLUT)
-		t.schweif(x - 0.9, y, 0.22, 1.5, 0.36, AKZENT)
-	end
-end
-function M.dmg(t) -- Großkaliber: riesige neben kleiner Patrone
-	t.patrone(0.55, -0.2, 0, 1.95, ROT)
-	t.patrone(-1.6, -1.35, 0.5, 0.75, ORANGE)
-end
-function M.spd(t) -- Turbobeine
-	for i, s in { 1, -1 } do
-		local z, f = 0.6 * s, if i == 1 then BLAU else BLAU:Lerp(SCHWARZ, 0.25)
-		t.k(1, 0.1, 1.5, z, HELL, METALL)
-		t.q(0.7, 1.6, 0.7, 0.1 + 0.55 * s, 0.75, z, f, nil, grad(0, 0, 38 * s))
-		t.k(0.8, 0.1 + 1.05 * s, 0.05, z, HELL, METALL)
-		t.q(0.6, 1.5, 0.6, if s == 1 then 0.95 else -1.5, if s == 1 then -0.75 else -0.25, z, f, nil, grad(0, 0, if s == 1 then -14 else -66))
-		t.q(1.3, 0.45, 0.8, if s == 1 then 1.05 else -2.05, if s == 1 then -1.55 else -0.25, z, ROT, nil, grad(0, 0, if s == 1 then 0 else -66))
-	end
-	for i = 0, 2 do t.schweif(-0.55 - 0.1 * i, 1.75 - 0.6 * i, 0.3, 2.2 - 0.35 * i, 0.3, CYAN) end
-	t.flamme(-2.3, -0.7, -0.6, 0.62, grad(0, 0, -66))
-end
-function M.bspd(t) -- Hochdrucklauf mit Druckanzeige: aus der Mündung schlägt Feuer, davor stehen Druckwellen
-	t.z(1.1, 3.2, -0.75, -0.7, 0, STAHL, "x", METALL)
-	for i = 0, 3 do t.z(1.4, 0.25, -2 + i * 0.75, -0.7, 0, DUNKEL, "x", METALL) end
-	t.z(1.5, 0.6, 0.95, -0.7, 0, ROT, "x", METALL)
-	t.z(0.4, 0.9, -0.8, 0.1, 0, GOLD, "y", METALL)
-	t.z(1.9, 0.4, -0.8, 1.1, 0.1, GOLD, "z", METALL)
-	t.z(1.6, 0.44, -0.8, 1.1, 0.12, WEISS, "z")
-	for i = 0, 6 do
-		local w = math.rad(210 - i * 40)
-		t.q(0.2, 0.07, 0.06, -0.8 + math.cos(w) * 0.62, 1.1 + math.sin(w) * 0.62, 0.36, if i > 4 then ROT else SCHWARZ, nil, CFrame.Angles(0, 0, w))
-	end
-	t.q(0.13, 0.8, 0.1, -0.56, 1.28, 0.4, ROT, NEON, grad(0, 0, -52))
-	t.zacke(1.25, 1.6, 0.9, 1.25, -0.7, 0, GLUT, NEON, grad(0, 0, -90), 0.3)
-	t.zacke(0.8, 1.15, 0.7, 1.25, -0.7, 0.3, AKZENT, NEON, grad(0, 0, -90))
-	t.reif(CFrame.new(1.75, -0.7, 0) * grad(0, 90, 0), 1.05, 0.1, CYAN, 0.25, 14)
-	t.reif(CFrame.new(2.4, -0.7, 0) * grad(0, 90, 0), 0.7, 0.08, CYAN, 0.5, 12)
-end
-function M.regen(t) -- Selbstreparatur: Ein Greifarm schweißt den Riss in der Panzerplatte zu
-	t.q(3.9, 2.5, 0.4, -0.3, -0.95, -0.1, STAHL, METALL, grad(0, 0, 3))
-	for _, e in { { -2, 0 }, { 1.4, 0.18 }, { -1.9, -2 }, { 1.5, -1.8 } } do t.k(0.3, e[1], e[2], 0.14, GOLD, METALL) end
-	t.riss({ { 0.35, -0.95 }, { 0.75, -1.35 }, { 1, -1.2 }, { 1.45, -1.75 } }, 0.12, 0.13, SCHWARZ, GLATT) -- noch offen
-	t.riss({ { -1.9, -0.55 }, { -1.45, -0.95 }, { -1.1, -0.62 }, { -0.7, -1.05 } }, 0.14, 0.2, ROT) -- kühlt schon ab
-	t.riss({ { -0.7, -1.05 }, { -0.35, -0.72 }, { 0, -1.02 }, { 0.35, -0.95 } }, 0.16, 0.24, ORANGE)
-	t.k(0.9, 0.35, -0.95, 0.25, CYAN, NEON, 0.5)
-	t.k(0.42, 0.35, -0.95, 0.4, WEISS, NEON)
-	-- der Arm
-	local spitze, hand, knie, schulter = Vector3.new(0.42, -0.72, 0.5), Vector3.new(0.75, 0.15, 0.6), Vector3.new(0.35, 1.55, 0.4), Vector3.new(2.2, 2.1, 0)
-	t.stab(spitze, hand, 0.24, HELL, METALL, nil, true)
-	t.stab(hand, knie, 0.52, AKZENT, METALL)
-	t.stab(knie, schulter, 0.62, AKZENT, METALL)
-	t.stab(hand + Vector3.new(0.34, 0.1, 0), knie + Vector3.new(0.42, -0.1, 0), 0.16, HELL, METALL, nil, true)
-	for i, p in { hand, knie, schulter } do t.k(({ 0.62, 0.86, 1 })[i], p.X, p.Y, p.Z, DUNKEL, METALL) end
-	-- Funken
-	for i, w in { 100, 128, 152, 176, 60, 30, 8 } do
-		local v = CFrame.Angles(0, 0, math.rad(w)) * Vector3.xAxis
-		local p = Vector3.new(0.35, -0.95, 0.6) + v * (0.65 + 0.12 * (i % 3))
-		t.stab(p, p + v * (0.34 + 0.14 * (i % 2)), 0.09, if i % 2 == 0 then AKZENT else WEISS, NEON)
-	end
-end
-function M.knock(t) -- Rückstoß: Stahlfaust mit Dornen, aus dem Handgelenk schlägt Feuer, davor stehen Druckwellen
-	t.q(1.4, 1.8, 1.4, 0, 0, 0, STAHL, METALL)
-	for i = 0, 3 do
-		local y = 0.68 - 0.45 * i
-		t.q(0.95, 0.4, 1.5, 0.95, y, 0, HELL, METALL)
-		t.zacke(0.36, 0.72, 0.36, 1.4, y, 0.2, WEISS, METALL, grad(0, 0, -90))
-	end
-	t.q(1.3, 0.46, 0.5, 0.55, -0.12, 0.98, HELL, METALL, grad(0, 0, 16))
-	t.z(1.45, 0.4, -0.85, 0, 0, ROT, "x", METALL)
-	t.z(1.15, 1, -1.35, 0, 0, DUNKEL, "x", METALL)
-	for _, s in { -1, 1 } do t.z(0.26, 1.2, -1.3, 0.5 * s, 0.45, GOLD, "x", METALL) end
-	t.flamme(-1.95, 0, 0, 1, grad(0, 0, -90))
-	t.reif(CFrame.new(2.1, 0, 0) * grad(0, 90, 0), 1.75, 0.13, CYAN, 0.15, 18)
-	t.reif(CFrame.new(2.6, 0, 0) * grad(0, 90, 0), 1.15, 0.1, WEISS, 0.45, 14)
-end
-function M.mag(t) -- Großes Magazin: oben läuft ein ganzer Gurt Patronen heraus
-	magazin(t, -1.05, -0.3, 1.2)
-	local alt: Vector3? = nil
-	for i, e: any in { { 0.02, 1.62, 6 }, { 0.68, 1.55, -20 }, { 1.2, 1.12, -52 }, { 1.44, 0.48, -78 }, { 1.48, -0.2, -90 }, { 1.44, -0.88, -96 }, { 1.3, -1.54, -102 } } do
-		t.patrone(e[1], e[2], 0.15, 0.56, if i % 2 == 0 then ROT else ORANGE, grad(0, 0, e[3]))
-		local hier = Vector3.new(e[1], e[2], 0.1)
-		if alt then t.stab(alt, hier, 0.3, DUNKEL, METALL) end
-		alt = hier
-	end
-end
-function M.rel(t) -- Schnelllader: Das Magazin schlägt von unten in die Waffe, seine Nachbilder hängen noch in der Luft
-	t.q(4.2, 1.05, 1, 0.1, 1.5, 0, DUNKEL, METALL)
-	t.q(3.2, 0.3, 0.9, 0.3, 2.1, 0, STAHL, METALL)
-	t.z(0.5, 1, 2.3, 1.55, 0, STAHL, "x", METALL)
-	for i = 0, 3 do t.q(0.1, 0.6, 1.06, -1.6 + 0.24 * i, 1.6, 0, SCHWARZ) end
-	t.q(1.7, 0.5, 1.2, 0.2, 0.92, 0, SCHWARZ, METALL)
-	t.q(1.76, 0.12, 1.26, 0.2, 0.66, 0, CYAN, NEON)
-	t.q(1.15, 1.9, 0.85, 0.2, -0.32, 0, STAHL, METALL)
-	for i = 0, 2 do t.q(0.8, 0.14, 0.1, 0.2, 0.2 - 0.42 * i, 0.44, AKZENT, NEON) end
-	t.q(1.35, 0.26, 1.02, 0.2, -1.36, 0, ROT, METALL)
-	for i, e: any in { { -0.12, -1.1, -7, 0.45 }, { -0.5, -1.7, -15, 0.66 } } do
-		t.q(1.15, 1.9, 0.8, e[1], e[2], -0.2 * i, CYAN, NEON, grad(0, 0, e[3]), e[4])
-	end
-	for _, x in { -0.62, 1.02 } do t.schweif(x, 0.2, 0.1, 2.4, 0.2, CYAN, grad(0, 0, 90)) end
-	for i, w in { 200, 222, 318, 340 } do
-		local v = CFrame.Angles(0, 0, math.rad(w)) * Vector3.xAxis
-		local p = Vector3.new(if i <= 2 then -0.7 else 1.1, 0.7, 0.5)
-		t.stab(p, p + v * 0.6, 0.09, AKZENT, NEON)
-	end
-end
-function M.jump(t) -- Sprungfedern unter einem Stiefel
-	for i = 0, 5 do t.z(1.7 - 0.05 * i, 0.2, 0, -2 + i * 0.38, 0, if i % 2 == 0 then GOLD else AKZENT, "y", METALL, grad(0, 0, if i % 2 == 0 then 9 else -9)) end
-	t.z(2.1, 0.3, 0, 0.35, 0, DUNKEL, "y")
-	t.q(1.1, 0.8, 1.9, 0, 0.95, 0.2, GRUEN)
-	t.z(1.05, 1.1, 0, 1.6, -0.25, GRUEN, "y")
-	t.z(1.2, 0.28, 0, 2.1, -0.25, WEISS, "y")
-	-- der Boden bricht auf: Druckwelle und Brocken
-	t.reif(CFrame.new(0, -2.1, 0) * grad(90, 0, 0), 2, 0.17, CYAN, 0.1, 18)
-	t.reif(CFrame.new(0, -1.75, 0) * grad(90, 0, 0), 1.45, 0.1, WEISS, 0.5, 14)
-	for i, e in { { -1.75, -1.15 }, { 1.7, -1 }, { -2.15, -0.35 }, { 2.2, -0.2 }, { -1.35, 0.1 } } do t.q(0.42 - 0.04 * i, 0.3, 0.34, e[1], e[2], 0.3, STAHL, nil, grad(31 * i, 47 * i, 23 * i)) end
-end
-function M.multi(t) -- Doppellauf
-	for _, s in { -1, 1 } do
-		t.z(1.6, 2.6, 0.88 * s, 0.5, 0.3, STAHL, "z", METALL)
-		t.z(1.75, 0.4, 0.88 * s, 0.5, 1.5, HELL, "z", METALL)
-		t.z(1.05, 0.12, 0.88 * s, 0.5, 1.72, SCHWARZ, "z")
-		t.k(0.62, 0.88 * s, 0.5, 1.75, ORANGE, NEON)
-	end
-	t.q(3.5, 0.7, 2.2, 0, -0.55, -0.1, ROT)
-	t.q(0.9, 1.5, 0.9, 0, -1.5, -0.7, DUNKEL, nil, grad(16))
-end
-function M.bounce(t) -- Abpraller: Das Geschoss kommt von oben, hinterlässt eine glühende Delle und schießt nach unten weg
-	t.q(0.4, 4.4, 1.9, 2, 0, 0, STAHL, METALL)
-	for _, e in { { 1.9, 0.7 }, { 1.9, -0.7 }, { -1.9, 0.7 }, { -1.9, -0.7 } } do t.k(0.26, 1.78, e[1], e[2], GOLD, METALL) end
-	t.z(1.15, 0.12, 1.76, 0, 0.25, GLUT, "x", NEON)
-	t.z(0.6, 0.18, 1.74, 0, 0.25, AKZENT, "x", NEON)
-	t.schweif(1.6, 0.1, 0.25, 4.2, 0.42, GLUT, grad(0, 0, -34))
-	t.geschoss(-1, -1.7, 0.25, 1.05, ORANGE, grad(0, 0, 213))
-	t.schweif(-0.25, -1.2, 0.25, 2.1, 0.55, GLUT, grad(0, 0, 213))
-	t.schweif(-0.25, -1.2, 0.45, 1.3, 0.3, AKZENT, grad(0, 0, 213))
-	for i, w in { 100, 125, 170, 192, 240, 262 } do
-		local v = CFrame.Angles(0, 0, math.rad(w)) * Vector3.xAxis
-		local p = Vector3.new(1.6, 0, 0.5) + v * 0.3
-		t.stab(p, p + v * (0.4 + 0.2 * (i % 2)), 0.1, if i % 2 == 0 then WEISS else AKZENT, NEON)
-	end
-end
-function M.leech(t) -- Vampirkern: Fledermausflügel, Augen, Zähne
-	t.k(2.3, 0, 0, 0, C(150, 18, 40))
-	t.z(1.1, 0.3, 0, -0.35, 1.02, ROT, "z", NEON)
-	for _, s in { -1, 1 } do
-		t.q(0.5, 0.22, 0.2, 0.45 * s, 0.5, 1.05, AKZENT, NEON, grad(0, 0, 22 * s))
-		t.q(0.26, 0.55, 0.2, 0.28 * s, -0.8, 1.16, WEISS)
-		t.q(1.7, 0.3, 0.2, 1.7 * s, 1, -0.2, SCHWARZ, nil, grad(0, 0, 24 * s))
-		for i = 0, 2 do t.q(0.62, 1.5 - 0.3 * i, 0.12, (1.2 + 0.55 * i) * s, 0.25 + 0.3 * i, -0.2, C(74, 24, 48), nil, grad(0, 0, 10 * s)) end
-		t.w(0.4, 0.7, 0.6, 0.6 * s, 1.25, 0, SCHWARZ, nil, grad(0, 90 * s, 0))
-	end
-end
-function M.dodge(t) -- Ausweichchip
-	t.q(3.1, 3.1, 0.3, 0, 0, 0, C(28, 120, 76))
-	t.q(1.8, 1.8, 0.36, 0, 0, 0.2, SCHWARZ)
-	t.q(1.1, 1.1, 0.12, 0, 0, 0.44, CYAN, NEON)
-	for i = -2, 2 do
-		for _, s in { -1, 1 } do
-			t.q(0.26, 0.5, 0.2, i * 0.58, 1.75 * s, 0, GOLD, METALL)
-			t.q(0.5, 0.26, 0.2, 1.75 * s, i * 0.58, 0, GOLD, METALL)
+-- ---------- Baukasten für große, kantige Bilder ----------
+-- alles, was „bauen“ anlegt, wird um o verschoben und gedreht (und mit g vergrößert): so lässt sich ein Stück gerade bauen und dann schräg stellen
+local function unter(t: Bau, o: CFrame, bauen: () -> (), g: number?)
+	local vorher = #t.m:GetChildren()
+	bauen()
+	local mass = g or 1
+	for i, c: any in t.m:GetChildren() do
+		if i > vorher then
+			local hier: CFrame = c.CFrame
+			if mass ~= 1 then c.Size *= mass end
+			c.CFrame = o * (CFrame.new(hier.Position * mass) * hier.Rotation)
 		end
 	end
 end
-function M.shield(t) -- Energieschild: Roboter in der Kugel
-	t.robo(0, -1.75, 0, 0.82, BLAU)
-	t.k(4.4, 0, -0.1, 0, CYAN, GLATT, 0.68)
-	ring(t, 2.15, 0, 336, 0.12, CYAN, 0)
-end
-function M.crit(t) -- Schwachstelle: Blechschädel mit Einschlag in der Stirn, die Risse glühen
-	t.schaedel(-0.15, -0.25, 0, 1.55, STAHL, ROT)
-	local ort = Vector3.new(0.32, 1.32, 1.42)
-	t.riss({ { 0.32, 1.32 }, { -0.2, 1.42 }, { -0.5, 1.2 }, { -1, 1.45 } }, 1.32, 0.1, GLUT)
-	t.riss({ { 0.32, 1.32 }, { 0.15, 1.75 }, { 0.4, 2.05 } }, 1.02, 0.1, GLUT)
-	t.riss({ { 0.32, 1.32 }, { 0.85, 1.12 }, { 1.15, 1.3 } }, 1.18, 0.1, GLUT)
-	t.k(0.95, ort.X, ort.Y, ort.Z - 0.15, GLUT, NEON, 0.45)
-	t.geschoss(ort.X + 0.75, ort.Y + 0.55, ort.Z + 0.55, 0.95, ORANGE, grad(0, 28, 0) * grad(0, 0, 216))
-	for i, w in { 18, 62, 95, 130, 330 } do
-		local v = CFrame.Angles(0, 0, math.rad(w)) * Vector3.xAxis
-		t.stab(ort + v * 0.5, ort + v * (0.85 + 0.2 * (i % 2)), 0.09, AKZENT, NEON)
+-- Platte mit freiem Umriss: Punkte { x, y } reihum, vom ersten aus gefächert (jedes Dreieck = zwei Keile); z = Tiefe
+local function platte(t: Bau, punkte: { { number } }, z: number, dick: number, farbe: Color3, mat: Enum.Material?, durch: number?)
+	for i = 2, #punkte - 1 do
+		local e = { Vector3.new(punkte[1][1], punkte[1][2], z), Vector3.new(punkte[i][1], punkte[i][2], z), Vector3.new(punkte[i + 1][1], punkte[i + 1][2], z) }
+		local n = 1 -- gegenüber der längsten Seite liegt die Spitze
+		for k = 2, 3 do
+			if (e[k % 3 + 1] - e[(k + 1) % 3 + 1]).Magnitude > (e[n % 3 + 1] - e[(n + 1) % 3 + 1]).Magnitude then n = k end
+		end
+		local r, p, q = e[n], e[n % 3 + 1], e[(n + 1) % 3 + 1]
+		local weg = (q - p).Unit
+		local fuss = p + weg * (r - p):Dot(weg)
+		local hoch = r - fuss
+		for _, ende in { p, q } do
+			local l = (fuss - ende).Magnitude
+			if l > 0.02 and hoch.Magnitude > 0.02 then
+				local hin, auf = (fuss - ende).Unit, hoch.Unit
+				local k = t.w(dick, hoch.Magnitude, l, 0, 0, 0, farbe, mat)
+				k.CFrame = CFrame.fromMatrix((ende + r) / 2, auf:Cross(hin), auf, hin)
+				k.Transparency = durch or 0
+			end
+		end
 	end
 end
-function M.slow(t) -- Frostmunition: Das Geschoss steckt in einem Klumpen aus spitzem Eis
-	t.geschoss(0, 0, 0.1, 1.5, BLAU, grad(0, 0, 35))
-	t.k(2.3, 0, 0, 0, EIS, GLATT, 0.6)
-	for i, e in { { 4, 1.9, 0.95 }, { 42, 1.3, 0.7 }, { 74, 1.75, 0.85 }, { 116, 1.35, 0.8 }, { 152, 1.8, 0.9 }, { 196, 1.45, 0.8 }, { 232, 1.8, 0.95 }, { 276, 1.3, 0.7 }, { 318, 1.6, 0.85 } } do
-		local o = grad(0, 0, e[1])
-		local p = o * Vector3.new(0, 0.68, 0)
-		t.zacke(e[3], e[2], 0.62, p.X, p.Y, -0.12 + 0.1 * (i % 3), if i % 2 == 0 then EIS else HELL, GLATT, o, 0.12)
-		t.zacke(e[3] * 0.4, e[2] * 0.8, 0.1, p.X, p.Y, 0.32 + 0.1 * (i % 3), WEISS, NEON, o, 0.25)
-	end
-	for _, s in { -1, 1 } do t.zacke(0.6, 1.1, 0.6, 0.55 * s, -0.3 * s, 0.85, EIS, GLATT, grad(62, 0, -24 * s), 0.15) end
-end
-function M.poison(t) -- Säurekugeln: Glasgeschoss voll Säure, sie tropft heraus und frisst Löcher in den Stahl
-	local saeure, hell = C(120, 240, 50), C(214, 255, 130)
-	t.q(4.4, 0.45, 2.6, 0, -2.05, 0, STAHL, METALL)
-	for _, e in { { -0.85, 0.3, 1.7 }, { 0.75, 0.55, 1.15 }, { 1.55, -0.45, 0.8 } } do
-		t.z(e[3], 0.1, e[1], -1.84, e[2], C(46, 78, 20), "y")
-		t.z(e[3] * 0.78, 0.14, e[1], -1.84, e[2], saeure, "y", NEON)
-	end
-	for _, x in { -1.35, -0.6 } do t.zacke(0.42, 0.85, 0.3, x, -2.25, 1.1, saeure, NEON, grad(0, 0, 180)) end
-	local r = grad(0, 0, 212) -- fliegt nach links unten
-	local function an(d: number, l: number, hin: number, farbe: Color3, mat: Enum.Material, durch: number?)
-		local p = r * Vector3.new(hin, 0, 0)
-		t.z(d, l, 0.55 + p.X, 0.95 + p.Y, 0, farbe, "x", mat, r, durch)
-	end
-	an(1.5, 0.5, -1.25, GOLD, METALL)
-	an(1.62, 0.18, -0.95, DUNKEL, METALL)
-	an(1.2, 1.7, 0, saeure, NEON)
-	an(1.55, 1.75, 0, EIS, GLATT, 0.68)
-	an(1.62, 0.16, 0.85, DUNKEL, METALL)
-	local kopf = r * Vector3.new(0.95, 0, 0)
-	t.k(1.45, 0.55 + kopf.X, 0.95 + kopf.Y, 0, GOLD, METALL)
-	for _, e in { { 0.35, 1.35, 0.3 }, { 0.75, 0.75, 0.22 }, { 1, 1.35, 0.26 }, { 0.2, 0.75, 0.16 } } do t.k(e[3], e[1], e[2], 0.72, hell, NEON) end
-	for _, e in { { -0.95, -0.75, 0.42 }, { 0.15, -0.95, 0.32 }, { -0.55, -1.35, 0.26 } } do
-		t.k(e[3], e[1], e[2], 0.35, saeure, NEON)
-		t.zacke(e[3] * 0.92, e[3] * 1.3, e[3] * 0.6, e[1], e[2] + 0.02, 0.35, saeure, NEON)
-	end
-	for _, e in { { -1.75, -1.1, 0.7, 0.55 }, { -1.5, -0.45, 0.9, 0.75 }, { 1.45, -1.05, 0.6, 0.6 } } do t.k(e[3], e[1], e[2], 0.1, hell, GLATT, e[4]) end
-end
-function M.dbomb(t) -- Letzter Knall: Bombe mit Glutaugen und Reißzähnen, die Lunte sprüht
-	t.k(3.1, 0, -0.5, 0, SCHWARZ, METALL)
-	t.z(3.16, 0.3, 0, -0.5, 0, DUNKEL, "y", METALL, grad(14, 0, 10))
-	t.z(1, 0.5, 0.45, 1, 0, DUNKEL, "y", METALL, grad(0, 0, -22))
-	for i = 0, 2 do t.q(0.2, 0.5, 0.2, 0.75 + 0.25 * i, 1.4 + 0.22 * i, 0, HOLZ, nil, grad(0, 0, -30 - 18 * i)) end
-	t.k(0.95, 1.65, 2, 0, GLUT, NEON, 0.45)
-	t.k(0.5, 1.65, 2, 0.15, AKZENT, NEON)
-	for i = 0, 7 do
-		local v = CFrame.Angles(0, 0, i * 0.785 + 0.3) * Vector3.xAxis
-		local p = Vector3.new(1.65, 2, 0.1) + v * 0.4
-		t.stab(p, p + v * (0.28 + 0.2 * (i % 2)), 0.09, if i % 2 == 0 then WEISS else AKZENT, NEON)
-	end
+-- Klinge mit Grat: wie t.zacke, aber eine Hälfte hell und eine dunkel – das gibt auch in 46 Bildpunkten eine Kante
+local function grat(t: Bau, b: number, h: number, dick: number, x: number, y: number, z: number, hell: Color3, dunkel: Color3, r: CFrame?, mat: Enum.Material?, durch: number?)
+	local o = CFrame.new(x, y, z) * (r or CFrame.new())
 	for _, s in { -1, 1 } do
-		t.q(0.92, 0.42, 0.2, 0.58 * s, -0.12, 1.42, C(70, 8, 10), nil, grad(0, 0, 22 * s))
-		t.q(0.7, 0.2, 0.2, 0.58 * s, -0.14, 1.52, GLUT, NEON, grad(0, 0, 22 * s))
-	end
-	t.q(1.9, 0.66, 0.2, 0, -1.02, 1.3, C(96, 10, 12))
-	for i = -2, 2 do t.zacke(0.36, 0.44, 0.16, i * 0.36, -0.72, 1.42, WEISS, nil, grad(0, 0, 180)) end
-	for i = -1, 2 do t.zacke(0.34, 0.4, 0.16, i * 0.36 - 0.18, -1.32, 1.38, WEISS) end
-end
-function M.glass(t) -- Glaskanone mit Rissen
-	local r = grad(0, 0, 18)
-	t.z(1.7, 3.1, 0.2, 0.5, 0, C(150, 222, 255), "x", GLATT, r, 0.35)
-	t.z(2, 0.4, 1.7, 1, 0, C(200, 240, 255), "x", GLATT, r, 0.15)
-	t.k(1.8, -1.3, 0, 0, C(150, 222, 255), GLATT, 0.35)
-	t.k(0.9, 0, 0.45, 0, ORANGE, NEON)
-	for i, e: any in { { 0.7, 0.7, 40 }, { 0.95, 0.3, -30 }, { 0.6, -0.05, 35 } } do t.q(0.1, 0.65, 0.1, e[1], e[2] + 0.1, 0.9, WEISS, NEON, grad(0, 0, e[3])) end
-	for _, z in { -0.9, 0.9 } do
-		t.z(1.9, 0.3, -0.5, -1.1, z, HOLZ, "z")
-		t.z(0.6, 0.4, -0.5, -1.1, z, GOLD, "z", METALL)
+		local k = t.w(dick, h, b / 2, 0, 0, 0, if s < 0 then hell else dunkel, mat or METALL)
+		k.CFrame = o * CFrame.new(b / 4 * s, h / 2, 0) * grad(0, -90 * s, 0)
+		k.Transparency = durch or 0
 	end
 end
-function M.giant(t) -- Koloss: dicker Riese, daneben ein kleiner
-	t.robo(0.2, -2.2, -0.4, 0.96, ROT, { dick = true, augen = AKZENT })
-	t.robo(-2, -2.2, 1.1, 0.34, BLAU)
+-- Schein: Leuchten um eine Stelle, zwei durchscheinende Kugeln
+local function schein(t: Bau, x: number, y: number, z: number, d: number, farbe: Color3)
+	t.k(d, x, y, z, farbe, NEON, 0.84)
+	t.k(d * 0.66, x, y, z, farbe, NEON, 0.68)
 end
-function M.tiny(t) -- Winzling: kleiner Roboter neben einer riesigen Schraube
-	t.z(1.25, 3.2, 1.1, 0, -0.6, STAHL, "y", METALL)
-	for i = 0, 5 do t.z(1.5, 0.16, 1.1, -1.4 + i * 0.42, -0.6, HELL, "y", METALL, grad(0, 0, 7)) end
-	t.z(2.5, 0.8, 1.1, 1.75, -0.6, STAHL, "y", METALL)
-	t.q(1.5, 0.2, 0.35, 1.1, 2.16, -0.6, SCHWARZ)
-	t.robo(-1.05, -1.8, 0.7, 0.62, GRUEN)
-	t.schweif(-1.75, -0.35, 0.4, 1.3, 0.22, CYAN)
-	t.schweif(-1.6, -0.95, 0.4, 1.5, 0.22, CYAN)
+-- Funken: kurze Glutstriche im Kreis; ab/bis = Winkel in Grad, r = innen
+local function funken(t: Bau, x: number, y: number, z: number, r: number, l: number, zahl: number, ab: number, bis: number, dick: number?)
+	for i = 0, zahl - 1 do
+		local v = CFrame.Angles(0, 0, math.rad(ab + (bis - ab) * i / math.max(1, zahl - 1) + 7 * (i % 3 - 1))) * Vector3.xAxis
+		local a = Vector3.new(x, y, z) + v * r * (1 + 0.25 * (i % 2))
+		t.stab(a, a + v * l * (0.6 + 0.4 * ((i * 2) % 3) / 2), dick or 0.12, if i % 3 == 0 then WEISS elseif i % 3 == 1 then AKZENT else ORANGE, NEON)
+	end
+end
+-- Feuer: zerfranste Zungen, außen dunkelrot, innen weiß; ohne Drehung brennt es nach oben. b, h = Breite und Höhe
+local BLUT = C(190, 28, 22)
+local function feuer(t: Bau, x: number, y: number, z: number, b: number, h: number, r: CFrame?, kalt: boolean?)
+	local f = if kalt then { C(30, 92, 236), C(44, 168, 255), CYAN, WEISS } else { BLUT, GLUT, ORANGE, C(255, 236, 150) }
+	unter(t, CFrame.new(x, y, z) * (r or CFrame.new()), function()
+		for _, e in { { -0.3, 0.62, 0.5, 17 }, { 0.32, 0.72, 0.5, -15 }, { 0, 1, 0.7, 0 } } do t.zacke(b * e[3], h * e[2], 0.16, b * e[1], 0, 0, f[1], NEON, grad(0, 0, e[4])) end
+		for _, e in { { -0.17, 0.55, 0.42, 10 }, { 0.15, 0.74, 0.46, -5 } } do t.zacke(b * e[3], h * e[2], 0.16, b * e[1], 0, 0.14, f[2], NEON, grad(0, 0, e[4])) end
+		t.zacke(b * 0.44, h * 0.54, 0.16, 0, 0, 0.28, f[3], NEON)
+		t.zacke(b * 0.24, h * 0.34, 0.16, 0, 0, 0.42, f[4], NEON)
+	end)
+end
+local TIEF, MESSING, NACHT = C(38, 44, 62), C(236, 176, 58), C(14, 16, 24)
+local BLANK = C(232, 240, 252)
+-- ---------- Die Modelle ----------
+local M: { [string]: (Bau) -> () } = {}
+PB.MODELLE = M
+function M.hp(t) -- Panzerplatten: kantiger Brustpanzer, Dornen auf den Schultern, im Brustbein glüht der grüne Kern
+	local HE, MI, DU = BLANK, C(158, 172, 202), C(98, 112, 146)
+	platte(t, { { 0, 1.95 }, { -1.9, 2.05 }, { -2.3, 0.4 }, { -1.5, -1.6 }, { 0, -2.6 }, { 1.5, -1.6 }, { 2.3, 0.4 }, { 1.9, 2.05 } }, -0.35, 0.5, C(30, 36, 54))
+	for _, s in { -1, 1 } do
+		-- Brustplatte: oben hell, unten im Schatten, an der Fase eine Lichtkante
+		platte(t, { { 0.1 * s, 1.8 }, { 1.85 * s, 1.9 }, { 2.15 * s, 0.6 }, { 0.6 * s, 0.6 } }, 0.05, 0.5, HE, METALL)
+		platte(t, { { 0.6 * s, 0.6 }, { 2.15 * s, 0.6 }, { 1.75 * s, -0.55 }, { 0.1 * s, -0.75 } }, 0.05, 0.44, if s < 0 then MI else DU, METALL)
+		t.q(1.45, 0.13, 0.3, 1.36 * s, 0.6, 0.22, GRUEN, NEON)
+		-- Bauchringe
+		for i = 0, 2 do
+			t.q(1.62 - 0.36 * i, 0.44, 0.5, (0.84 - 0.18 * i) * s, -0.94 - 0.5 * i, 0.1 - 0.05 * i, if s < 0 then HE else MI, METALL, grad(-8, 0, 11 * s))
+			t.q(0.34, 0.16, 0.1, (1.2 - 0.32 * i) * s, -0.87 - 0.5 * i, 0.4 - 0.05 * i, GRUEN, NEON, grad(-8, 0, 11 * s))
+		end
+		-- Schulter: Kugelpanzer mit Rand und Dornen
+		t.k(1.5, 2.15 * s, 1.55, 0, C(255, 74, 58), METALL)
+		t.z(1.62, 0.26, 2.12 * s, 1.36, 0.03, C(120, 22, 28), "y", METALL, grad(10, 0, -24 * s))
+		grat(t, 0.66, 1.2, 0.5, 2.25 * s, 1.95, 0.05, HE, MI, grad(0, 0, -18 * s))
+		grat(t, 0.52, 0.8, 0.45, 2.55 * s, 1.5, 0.2, HE, MI, grad(0, 0, -68 * s))
+		for _, e in { { 1.72, 0.25 }, { 0.4, 1.5 } } do t.k(0.26, e[1] * s, e[2], 0.32, MESSING, METALL) end
+	end
+	-- Kern
+	t.z(1.6, 0.44, 0, 0.62, 0.3, TIEF, "z", METALL)
+	for i = 0, 5 do t.q(0.32, 0.42, 0.5, math.cos(i * 1.047) * 0.78, 0.62 + math.sin(i * 1.047) * 0.78, 0.36, MESSING, METALL, grad(0, 0, i * 60 + 90)) end
+	t.z(1.16, 0.5, 0, 0.62, 0.34, GRUEN, "z", NEON)
+	t.z(0.66, 0.56, 0, 0.62, 0.36, C(224, 255, 214), "z", NEON)
+	grat(t, 0.95, 0.8, 0.4, 0, -2.25, 0.1, HE, DU, grad(0, 0, 180))
+	for i = 0, 2 do t.q(0.09, 0.8 - 0.16 * i, 0.06, -1.36 + 0.24 * i, 1.32, 0.31, C(70, 80, 108), nil, grad(0, 0, -28)) end
+end
+function M.rate(t) -- Schnellfeuer: Drehrohrwaffe von vorn, sechs glühende Läufe, rundum schlägt das Mündungsfeuer heraus
+	unter(t, CFrame.new(0, 0, 0) * grad(12, -14, 0), function()
+		-- Feuerkranz hinter den Läufen: breite Zungen, dicht an dicht
+		for i = 0, 9 do
+			local r = grad(0, 0, i * 36 + 9)
+			local p = r * Vector3.new(0, 1.5, 0)
+			t.zacke(1.3, if i % 2 == 0 then 1.55 else 1.15, 0.2, p.X, p.Y, -0.1, if i % 2 == 0 then GLUT else C(214, 40, 26), NEON, r)
+			t.zacke(0.8, if i % 2 == 0 then 1.1 else 0.85, 0.2, p.X, p.Y, 0.08, if i % 2 == 0 then AKZENT else ORANGE, NEON, r)
+		end
+		t.z(3.3, 0.5, 0, 0, 0.1, C(52, 60, 84), "z", METALL)
+		t.z(2.9, 0.54, 0, 0, 0.16, C(128, 140, 170), "z", METALL)
+		for i = 0, 5 do
+			local w = math.rad(i * 60 + 30)
+			local x, y = math.cos(w) * 1.12, math.sin(w) * 1.12
+			t.z(1.02, 1.5, x, y, 0.9, C(150, 162, 192), "z", METALL)
+			t.z(1.14, 0.36, x, y, 1.6, C(255, 122, 40), "z", NEON) -- glühende Mündung
+			t.z(0.8, 0.42, x, y, 1.6, NACHT, "z")
+			t.z(0.38, 0.46, x, y, 1.6, AKZENT, "z", NEON)
+		end
+		t.z(0.95, 1.5, 0, 0, 1.05, MESSING, "z", METALL)
+		t.k(0.8, 0, 0, 1.8, BLANK, METALL)
+		t.z(3, 0.2, 0, 0, 1.05, C(52, 60, 84), "z", METALL)
+	end)
+end
+function M.dmg(t) -- Großkaliber: riesige Patrone mit Haifischmaul, daneben zum Vergleich eine gewöhnliche
+	local HE, DU = C(255, 212, 100), C(178, 116, 34)
+	unter(t, CFrame.new(0.35, -0.1, 0) * grad(0, 0, -13), function()
+		t.z(3, 0.42, 0, -2.3, 0, HE, "y", METALL)
+		t.z(2.4, 0.24, 0, -2, 0, C(110, 66, 20), "y", METALL)
+		t.z(2.8, 1.5, 0, -1.2, 0, MESSING, "y", METALL)
+		for _, y in { -1.7, -0.62 } do t.z(2.88, 0.15, 0, y, 0, HE, "y", METALL) end
+		t.z(2.6, 0.2, 0, -0.38, 0, DU, "y", METALL)
+		-- Geschoss: ineinandergesteckte Kugeln laufen spitz zu
+		t.z(2.5, 0.7, 0, 0.02, 0, C(236, 52, 42), "y", METALL)
+		for _, e in { { 2.5, 0.38 }, { 2.16, 0.86 }, { 1.72, 1.28 }, { 1.24, 1.66 } } do t.k(e[1], 0, e[2], 0, C(236, 52, 42), METALL) end
+		t.k(0.92, 0, 1.92, 0, BLANK, METALL)
+		-- Augen und Maul
+		for _, s in { -1, 1 } do
+			t.q(1.05, 0.5, 0.3, 0.56 * s, 0.86, 0.93, NACHT, nil, grad(-12, 24 * s, 24 * s))
+			t.q(0.72, 0.24, 0.3, 0.56 * s, 0.83, 1.02, AKZENT, NEON, grad(-12, 24 * s, 24 * s))
+		end
+		t.q(1.95, 0.95, 0.3, 0, -0.22, 1.2, C(84, 6, 12))
+		t.q(1.45, 0.24, 0.3, 0, -0.34, 1.26, GLUT, NEON)
+		for i = -2, 2 do t.zacke(0.46, 0.58, 0.18, i * 0.4, 0.25, 1.4 - 0.06 * math.abs(i), WEISS, nil, grad(0, 0, 180)) end
+		for i = -1, 2 do t.zacke(0.42, 0.46, 0.18, i * 0.4 - 0.2, -0.72, 1.4 - 0.05 * math.abs(i), WEISS) end
+		t.q(0.2, 1.1, 0.1, -0.9, -1.2, 1.06, C(255, 240, 190), NEON)
+		for i = 0, 1 do t.q(0.1, 0.7 - 0.2 * i, 0.08, 0.62 + 0.24 * i, -1.25, 1.27 - 0.08 * i, DU, nil, grad(0, 0, 24)) end
+	end)
+	t.patrone(-1.95, -1.65, 0.9, 0.82, ORANGE, grad(0, 0, 14))
+	t.k(0.2, -2.12, -1.18, 1.28, WEISS, NEON)
+	t.k(0.2, -1.8, -1.12, 1.28, WEISS, NEON)
+end
+function M.spd(t) -- Turbobeine: ein Raubtierbein aus Stahl im Sprung, an der Wade brennt die Turbine
+	local HE, MI = C(120, 196, 255), C(36, 112, 240)
+	-- das hintere Bein, dunkel
+	platte(t, { { -0.9, 1.9 }, { 0.2, 1.7 }, { -0.95, -0.1 }, { -1.75, 0.3 } }, -0.95, 0.6, C(36, 52, 100), METALL)
+	platte(t, { { -1.75, 0.3 }, { -1, -0.15 }, { -1.9, -1.5 }, { -2.5, -1.2 } }, -0.95, 0.5, C(50, 70, 126), METALL)
+	-- Oberschenkel, Schienbein, Lauf: blaue Panzerung mit heller Oberseite und weißem Schienbein
+	platte(t, { { -1.3, 2.35 }, { 0.6, 2.5 }, { 2.1, 0.95 }, { 1.05, 0.1 } }, 0, 0.95, MI, METALL)
+	platte(t, { { -0.6, 2.2 }, { 0.6, 2.42 }, { 2, 0.98 }, { 1.62, 0.95 } }, 0.42, 0.34, HE, METALL)
+	platte(t, { { 2, 0.7 }, { 1.05, -0.1 }, { -0.85, -1.05 }, { -0.3, -0.15 } }, 0.05, 0.8, BLANK, METALL)
+	platte(t, { { 1.5, 0.28 }, { 1.05, -0.1 }, { -0.85, -1.05 }, { -0.55, -0.6 } }, 0.44, 0.2, STAHL, METALL)
+	platte(t, { { -1, -0.45 }, { -0.1, -0.85 }, { 1.4, -1.95 }, { 0.6, -2.3 } }, 0, 0.7, MI, METALL)
+	platte(t, { { -0.5, -0.55 }, { -0.1, -0.8 }, { 1.36, -1.95 }, { 0.95, -1.95 } }, 0.32, 0.24, HE, METALL)
+	-- Gelenke
+	for _, e in { { 1.55, 0.45, 1.35 }, { -0.55, -0.72, 1.1 } } do
+		t.z(e[3], 1.2, e[1], e[2], 0, C(52, 60, 84), "z", METALL)
+		t.z(e[3] * 0.66, 1.3, e[1], e[2], 0, CYAN, "z", NEON)
+		t.z(e[3] * 0.34, 1.36, e[1], e[2], 0, WEISS, "z", NEON)
+	end
+	t.z(1.25, 1.1, -0.85, 1.85, 0.1, C(52, 60, 84), "z", METALL)
+	t.z(0.8, 1.2, -0.85, 1.85, 0.1, MESSING, "z", METALL)
+	-- Krallenfuß
+	t.k(1, 1.05, -2.1, 0, C(52, 60, 84), METALL)
+	for i = -1, 1 do grat(t, 0.72, 1.6, 0.44, 1.05, -2.12 - 0.06 * i, 0.44 * i, BLANK, STAHL, grad(0, -18 * i, -98)) end
+	grat(t, 0.56, 0.95, 0.4, 0.95, -2.2, 0, BLANK, STAHL, grad(0, 0, 118))
+	-- Turbine mit Flamme nach hinten
+	unter(t, CFrame.new(-0.5, 0.6, 0.35) * grad(0, 0, 26), function()
+		t.z(1.3, 1.2, 0, 0, 0, C(112, 126, 160), "x", METALL)
+		t.z(1.46, 0.3, 0.45, 0, 0, MESSING, "x", METALL)
+		t.z(1.5, 0.26, -0.6, 0, 0, C(52, 60, 84), "x", METALL)
+		feuer(t, -0.7, 0, 0, 1.6, 2, grad(0, 0, 90), true)
+	end)
+end
+function M.bspd(t) -- Hochdrucklauf: Die Nadel steht im Roten, aus der Mündung bricht der Druck
+	unter(t, CFrame.new(0, -1, 0) * grad(0, 0, 9), function()
+		t.z(1.5, 3.6, -0.75, 0, 0, C(96, 108, 138), "x", METALL)
+		for i = 0, 4 do
+			t.z(1.86, 0.3, -2.35 + i * 0.7, 0, 0, if i % 2 == 0 then MESSING else TIEF, "x", METALL)
+			if i < 4 then t.z(1.58, 0.14, -2 + i * 0.7, 0, 0, CYAN, "x", NEON) end
+		end
+		t.z(1.95, 0.75, 0.95, 0, 0, C(200, 42, 38), "x", METALL)
+		t.z(2.05, 0.2, 1.35, 0, 0, HELL, "x", METALL)
+		t.z(1.3, 0.12, 1.42, 0, 0, WEISS, "x", NEON)
+		-- Druckstrahl
+		for i, e in { { 0, 1.55, 0.95 }, { 24, 1.25, 0.6 }, { -24, 1.25, 0.6 }, { 48, 0.95, 0.5 }, { -48, 0.95, 0.5 } } do
+			t.zacke(e[3], e[2], 0.25, 1.42, 0.35 * math.sign(e[1]), 0, if i == 1 then CYAN else C(40, 146, 255), NEON, grad(0, 0, -90 + e[1]))
+		end
+		t.zacke(0.62, 1.05, 0.3, 1.42, 0, 0.25, WEISS, NEON, grad(0, 0, -90))
+	end)
+	-- Rohr hinauf zur Uhr
+	t.z(0.62, 0.9, -0.55, 0.05, 0, MESSING, "y", METALL)
+	t.z(0.9, 0.24, -0.55, -0.1, 0, TIEF, "y", METALL)
+	unter(t, CFrame.new(-0.55, 1.15, 0.25), function()
+		t.z(3, 0.5, 0, 0, 0, MESSING, "z", METALL)
+		t.z(2.66, 0.56, 0, 0, 0, C(120, 72, 20), "z", METALL)
+		t.z(2.46, 0.6, 0, 0, 0, C(236, 228, 204), "z", NEON)
+		for i = 0, 7 do -- Skala, ab der Mitte rot
+			local w = math.rad(205 - i * 33)
+			t.q(0.42, if i > 4 then 0.4 else 0.13, 0.1, math.cos(w) * 0.94, math.sin(w) * 0.94, 0.3, if i > 4 then C(226, 30, 30) else NACHT, if i > 4 then NEON else nil, CFrame.Angles(0, 0, w))
+		end
+		t.zacke(0.34, 1.12, 0.1, 0, 0, 0.42, NACHT, nil, grad(0, 0, -84))
+		t.zacke(0.2, 1, 0.1, 0, 0, 0.46, C(236, 34, 30), NEON, grad(0, 0, -84))
+		t.z(0.46, 0.3, 0, 0, 0.42, TIEF, "z", METALL)
+		-- gesprungenes Glas
+		t.riss({ { 0.35, 0.35 }, { 0.62, 0.62 }, { 0.5, 0.95 }, { 0.8, 1.15 } }, 0.4, 0.06, C(120, 130, 150), GLATT)
+		funken(t, 1.35, 0.2, 0.3, 0.25, 0.55, 5, -50, 60, 0.11)
+	end)
+end
+function M.regen(t) -- Selbstreparatur: Eine stählerne Spinne schweißt den Riss im Panzer zu
+	-- gewölbte Platte mit glühender Naht
+	platte(t, { { -2.45, -0.55 }, { -2, -2.35 }, { 2.1, -2.5 }, { 2.5, -0.7 }, { 1.4, 0.15 }, { -1.5, 0.3 } }, -0.75, 0.5, C(88, 100, 134), METALL)
+	platte(t, { { -2.1, -0.75 }, { -1.8, -2.05 }, { 1.85, -2.2 }, { 2.15, -0.85 } }, -0.48, 0.14, C(124, 138, 172), METALL)
+	local naht = { { -2, -1.85 }, { -1.45, -1.45 }, { -1, -1.85 }, { -0.45, -1.4 }, { 0, -1.7 } }
+	t.riss(naht, -0.36, 0.36, C(22, 150, 64), NEON)
+	t.riss(naht, -0.24, 0.18, C(190, 255, 180), NEON)
+	t.riss({ { 0, -1.7 }, { 0.6, -1.35 }, { 1.1, -1.8 }, { 1.9, -1.4 } }, -0.38, 0.24, NACHT, GLATT)
+	-- Beine: Knie hoch, Spitzen auf der Platte
+	for _, s in { -1, 1 } do
+		for i, e in { { 1.2, 2.05, 2.45, 0.15 }, { 1.9, 1.35, 2.65, -1 }, { 1.5, 0.35, 1.75, -1.75 } } do
+			local huefte, knie = Vector3.new(0.6 * s, 0.85 - 0.25 * i, 0.1 * i), Vector3.new(e[1] * s, e[2], 0.35 * i - 0.2)
+			t.stab(huefte, knie, 0.4, C(128, 142, 176), METALL)
+			t.k(0.54, knie.X, knie.Y, knie.Z, GRUEN, NEON)
+			local weg = Vector3.new(e[3] * s, e[4], 0.3 * i - 0.2) - knie
+			grat(t, 0.54, weg.Magnitude, 0.4, knie.X, knie.Y, knie.Z, BLANK, STAHL, grad(0, 0, math.deg(math.atan2(weg.Y, weg.X)) - 90))
+		end
+	end
+	-- Leib und Kopf
+	t.k(2.1, 0, 1.3, -0.55, C(84, 98, 134), METALL)
+	for i = -1, 1 do t.q(0.22, 1.05, 0.3, i * 0.46, 1.75, 0.3, AKZENT, METALL, grad(-40, 0, -14 * i)) end
+	t.k(1.9, 0, 0.4, 0.35, C(160, 174, 206), METALL)
+	t.z(1.24, 0.3, 0, 0.46, 1.2, NACHT, "z", METALL)
+	t.z(0.94, 0.36, 0, 0.46, 1.22, GRUEN, "z", NEON)
+	t.k(0.5, 0, 0.46, 1.42, WEISS, NEON)
+	for _, s in { -1, 1 } do t.q(0.6, 0.2, 0.3, 0.62 * s, 1.08, 1.02, C(52, 60, 84), METALL, grad(0, 0, 24 * s)) end
+	-- Schweißdüse und Lichtbogen
+	t.z(0.4, 0.7, 0, -0.55, 0.55, MESSING, "y", METALL, grad(20))
+	grat(t, 0.38, 0.5, 0.3, 0, -0.8, 0.45, HELL, STAHL, grad(200))
+	t.k(0.72, 0, -1.5, 0.15, WEISS, NEON)
+	schein(t, 0, -1.5, 0.1, 1.7, C(120, 255, 170))
+	funken(t, 0, -1.5, 0.3, 0.45, 0.8, 9, -40, 250, 0.13)
+end
+function M.knock(t) -- Rückstoß: Stahlfaust mit Dornen schlägt dem Betrachter entgegen, dahinter reißt die Luft auf
+	for i = 0, 11 do
+		local r = grad(0, 0, i * 30 + 6)
+		local p = r * Vector3.new(0, 1.7, 0)
+		t.zacke(1.05, if i % 3 == 0 then 1.35 elseif i % 3 == 1 then 0.8 else 1.1, 0.16, p.X, p.Y, -1.4, if i % 2 == 0 then ORANGE else GLUT, NEON, r)
+	end
+	t.z(4, 0.2, 0, 0, -1.5, C(190, 34, 26), "z", NEON)
+	unter(t, CFrame.new(0, -0.05, 0) * grad(14, 8, -8), function()
+		t.z(2.4, 1.2, 0, -0.1, -1, ROT, "z", METALL)
+		t.q(3.3, 2.7, 1, 0, 0, -0.1, C(52, 60, 84), METALL)
+		t.q(3.3, 0.3, 0.4, 0, 0.62, 0.72, C(196, 134, 40), METALL)
+		for i = 0, 3 do
+			local x = -1.29 + 0.86 * i
+			local y = if i == 0 or i == 3 then -0.12 else 0.04 -- die mittleren Finger stehen vor
+			t.q(0.76, 1, 1.2, x, 0.92 + y, 0.2, C(172, 186, 214), METALL, grad(-14)) -- Knöchel
+			t.q(0.76, 1.3, 0.6, x, -0.18 + y, 0.8, BLANK, METALL)
+			t.q(0.7, 0.62, 0.7, x, -1.1 + y, 0.55, C(120, 134, 168), METALL, grad(18))
+			t.q(0.78, 0.14, 0.62, x, -0.42 + y, 0.82, ROT, METALL)
+			-- Schlagring mit Dornen
+			t.z(0.94, 0.3, x, 0.62 + y, 1.02, C(255, 200, 70), "z", METALL)
+			t.z(0.5, 0.34, x, 0.62 + y, 1.04, C(120, 70, 20), "z", METALL)
+			grat(t, 0.62, 1.3, 0.5, x, 0.95 + y, 1.1, WEISS, C(150, 164, 196), grad(-14, 0, 4 - 5 * (i - 1.5)))
+		end
+		-- Daumen quer davor
+		t.q(1.9, 0.78, 0.7, -0.35, -0.92, 1.3, C(206, 218, 240), METALL, grad(0, 0, 12))
+		t.k(0.92, 0.7, -0.68, 1.25, C(150, 164, 196), METALL)
+		t.q(0.12, 0.6, 0.1, -0.35, -0.92, 1.68, C(70, 82, 112), nil, grad(0, 0, 12))
+	end)
+end
+function M.mag(t) -- Großes Magazin: gebogener Stahlkasten, durch die Fenster glühen die Patronen
+	local KA, RA = C(66, 78, 110), C(150, 164, 196)
+	local x, y, w = -0.75, 1.15, 0
+	for i = 1, 5 do
+		unter(t, CFrame.new(x, y, 0) * grad(0, 0, w), function()
+			t.q(2.45, 0.86, 1.5, 0, 0, 0, KA, METALL)
+			t.q(2.62, 0.16, 1.62, 0, 0.4, 0, RA, METALL)
+			for _, s in { -1, 1 } do t.q(0.24, 0.88, 1.6, 1.16 * s, 0, 0, if s < 0 then RA else C(104, 118, 150), METALL) end
+			if i < 5 then
+				t.q(1.85, 0.52, 0.2, 0, -0.04, 0.72, NACHT)
+				t.z(0.42, 1.05, -0.32, -0.04, 0.78, C(255, 206, 84), "x", METALL)
+				t.z(0.38, 0.42, 0.42, -0.04, 0.78, C(255, 92, 40), "x", NEON)
+				t.k(0.38, 0.64, -0.04, 0.78, C(255, 92, 40), NEON)
+			end
+		end)
+		w += 11
+		x, y = x + math.sin(math.rad(w - 4)) * 0.84, y - math.cos(math.rad(w - 4)) * 0.84
+	end
+	-- Boden
+	unter(t, CFrame.new(x - 0.06, y + 0.38, 0) * grad(0, 0, w - 7), function()
+		t.q(2.95, 0.42, 1.85, 0, 0, 0, ROT, METALL)
+		t.q(2.2, 0.14, 0.1, 0, 0, 0.95, AKZENT, NEON)
+	end)
+	-- Lippen und die obersten Patronen
+	for _, s in { -1, 1 } do t.q(0.95, 0.5, 0.22, -0.75, 1.72, 0.62 * s, RA, METALL) end
+	for i, e in { { -0.72, 2, 4, 0.98 }, { -0.35, 2.75, 16, 0.9 } } do t.patrone(e[1], e[2], 0.12 * (i - 1), e[4], if i == 1 then ROT else ORANGE, grad(0, 0, -90 + e[3])) end
+end
+function M.rel(t) -- Schnelllader: Sechs Patronen rasten auf einen Schlag in die Trommel, sie dreht sich noch
+	-- Drall: Sicheln rundum
+	for i = 0, 2 do
+		for n = 0, 4 do
+			local w = i * 120 + n * 15
+			local r = grad(0, 0, w)
+			local p = r * Vector3.new(0, 2.42 + 0.02 * n, 0)
+			t.q(0.78, 0.16 + 0.1 * n, 0.2, p.X, p.Y, -0.2, if n > 2 then CYAN else C(32, 130, 236), NEON, r)
+		end
+		local r = grad(0, 0, i * 120 + 64)
+		local p = r * Vector3.new(0, 2.44, 0)
+		t.zacke(0.95, 0.7, 0.2, p.X, p.Y, -0.18, WEISS, NEON, r * grad(0, 0, 82))
+	end
+	unter(t, grad(10, -16, 14), function()
+		t.z(4.3, 1.1, 0, 0, -0.3, C(120, 134, 168), "z", METALL)
+		t.z(4.36, 0.3, 0, 0, 0.05, C(62, 72, 100), "z", METALL)
+		t.z(4.05, 0.3, 0, 0, 0.2, C(186, 198, 224), "z", METALL)
+		for i = 0, 5 do
+			local w = math.rad(i * 60 + 90)
+			local x, y = math.cos(w) * 1.3, math.sin(w) * 1.3
+			t.z(1.34, 0.36, x, y, 0.2, NACHT, "z")
+			-- die Patronen stecken bis zum Rand, Boden zum Betrachter
+			t.z(1.02, 0.9, x, y, 0.4, C(202, 142, 44), "z", METALL)
+			t.z(1.2, 0.24, x, y, 0.88, C(255, 208, 92), "z", METALL)
+			t.z(0.56, 0.28, x, y, 0.9, C(140, 84, 24), "z", METALL)
+			t.z(0.3, 0.32, x, y, 0.92, ORANGE, "z", NEON)
+			-- Kerbe im Rand
+			local u = math.rad(i * 60 + 60)
+			t.z(0.72, 0.5, math.cos(u) * 2.16, math.sin(u) * 2.16, 0.18, C(40, 48, 70), "z", METALL)
+		end
+		t.z(1.2, 0.95, 0, 0, 0.5, ROT, "z", METALL)
+		for i = 0, 2 do t.q(1.26, 0.2, 0.2, 0, 0, 1, C(120, 20, 26), METALL, grad(0, 0, i * 60)) end
+		t.z(0.56, 1.14, 0, 0, 0.56, CYAN, "z", NEON)
+	end)
+end
+function M.jump(t) -- Sprungfedern: gespannte Stahlfeder unter dem Stiefel, der Boden bricht auf
+	local vor: Vector3? = nil
+	for i = 0, 26 do
+		local w = i / 26 * math.pi * 2 * 2.75 + 0.6
+		local r = 1.3 - 0.12 * i / 26
+		local p = Vector3.new(math.cos(w) * r, -1.9 + 1.95 * i / 26, math.sin(w) * r)
+		if vor then
+			t.stab(vor, p, 0.36, if math.sin(w - 0.2) > 0 then C(255, 214, 90) else C(172, 104, 24), METALL, nil, true)
+		end
+		vor = p
+	end
+	t.z(2.9, 0.3, 0, -2.1, 0, C(74, 86, 116), "y", METALL)
+	t.z(2.75, 0.34, 0, 0.2, 0, C(74, 86, 116), "y", METALL)
+	t.z(2.8, 0.14, 0, 0.34, 0, GRUEN, "y", NEON)
+	-- Stiefel, schaut nach rechts vorn
+	unter(t, CFrame.new(0, 0.2, 0) * grad(0, 24, 0), function()
+		local HE, MI = C(112, 240, 128), C(44, 170, 74)
+		t.q(3.1, 0.34, 1.5, 0.3, 0.42, 0, NACHT, METALL)
+		platte(t, { { -1.2, 0.6 }, { 1.85, 0.6 }, { 1.7, 1.15 }, { 0.5, 1.6 }, { -1.2, 1.5 } }, 0, 1.4, MI, METALL)
+		platte(t, { { 0.3, 1.1 }, { 1.85, 0.75 }, { 1.7, 1.2 }, { 0.5, 1.65 } }, 0, 1.5, BLANK, METALL)
+		platte(t, { { -1.25, 1.4 }, { 0.5, 1.5 }, { 0.6, 2.7 }, { -1.35, 2.7 } }, 0, 1.3, HE, METALL)
+		t.q(2.2, 0.36, 1.6, -0.38, 2.62, 0, C(56, 66, 94), METALL)
+		for i = 0, 1 do t.q(1.75, 0.2, 1.5, -0.32, 1.72 + 0.42 * i, 0, AKZENT, METALL, grad(0, 0, 4)) end
+		for i = 0, 3 do t.zacke(0.42, 0.3, 1.2, -0.85 + 0.75 * i, 0.3, 0, STAHL, METALL, grad(0, 0, 180)) end
+		t.z(0.6, 1.5, -0.8, 1.05, 0, AKZENT, "z", METALL)
+	end)
+	-- Brocken und Druckwelle
+	t.reif(CFrame.new(0, -2.2, 0) * grad(90, 0, 0), 2.25, 0.2, CYAN, 0, 14)
+	for i, e in { { -2.1, -1.1, 0.6 }, { 2.15, -0.85, 0.55 }, { -2.3, 0.1, 0.42 }, { 2.35, 0.3, 0.36 } } do grat(t, e[3], e[3] * 1.4, e[3], e[1], e[2], 0.3, C(170, 184, 212), C(84, 96, 126), grad(20 * i, 40 * i, 50 * i)) end
+end
+function M.multi(t) -- Doppellauf: zwei schwarze Mündungen starren einen an, in der Tiefe glüht schon der Schuss
+	unter(t, grad(6, -10, 0), function()
+		for _, s in { -1, 1 } do
+			local x = 1.18 * s
+			t.z(2.2, 2.6, x, 0.55, -0.6, C(96, 110, 144), "z", METALL)
+			t.z(2.42, 0.5, x, 0.55, 0.85, C(206, 218, 240), "z", METALL)
+			t.z(2.5, 0.16, x, 0.55, 0.62, C(255, 120, 40), "z", NEON)
+			t.z(1.86, 0.54, x, 0.55, 0.86, C(110, 124, 158), "z", METALL)
+			t.z(1.62, 0.58, x, 0.55, 0.88, NACHT, "z")
+			-- Züge im Lauf, dann die Glut
+			for i = 0, 5 do
+				local r = grad(0, 0, i * 60 + 12)
+				local p = r * Vector3.new(0, 0.68, 0)
+				t.q(0.2, 0.34, 0.1, x + p.X, 0.55 + p.Y, 1.18, C(78, 90, 120), METALL, r * grad(0, 0, 20))
+			end
+			t.z(1, 0.1, x, 0.55, 1.17, C(206, 40, 22), "z", NEON)
+			t.z(0.72, 0.12, x, 0.55, 1.19, ORANGE, "z", NEON)
+			t.z(0.36, 0.14, x, 0.55, 1.21, C(255, 244, 190), "z", NEON)
+			t.k(0.3, 2.06 * s, 1.52, 0.8, MESSING, METALL)
+		end
+		-- Schiene mit Korn, darunter Vorderschaft und Bajonett
+		t.q(0.62, 0.5, 2.6, 0, 1.4, -0.4, C(62, 72, 100), METALL)
+		grat(t, 0.5, 0.62, 0.4, 0, 1.62, 0.7, ROT, C(150, 26, 26))
+		t.q(3.5, 0.75, 2.2, 0, -0.78, -0.35, C(158, 88, 44), Enum.Material.Wood)
+		for i = -3, 3 do t.q(0.16, 0.6, 0.1, i * 0.46, -0.8, 0.78, C(92, 48, 22), nil, grad(0, 0, 12)) end
+		t.q(3.6, 0.2, 2.3, 0, -0.42, -0.33, MESSING, METALL)
+		t.q(1.1, 0.4, 0.8, 0, -1.2, 0.4, C(62, 72, 100), METALL)
+		grat(t, 1.15, 1.5, 0.4, 0, -1.3, 0.6, BLANK, C(126, 140, 172), grad(0, 0, 180))
+	end)
+end
+function M.bounce(t) -- Abpraller: Das Geschoss prallt von der Stahlwand ab, an der Stelle schmilzt sie
+	unter(t, CFrame.new(1.55, 0.2, -0.7) * grad(0, -42, 0), function() -- Vorderseite = z
+		t.q(2.6, 5, 0.7, 0, 0, -0.35, C(88, 102, 136), METALL)
+		t.q(2.3, 4.7, 0.2, 0, 0, 0.06, C(158, 172, 204), METALL)
+		for _, x in { -0.95, 0.95 } do for _, y in { 2.1, 0.95, -0.95, -2.1 } do if y > 0 or x > 0 then t.k(0.34, x, y, 0.16, MESSING, METALL) end end end
+		-- Krater: aufgeworfener Rand, Schmelze, Weißglut
+		for i = 0, 6 do
+			local r = grad(0, 0, i * 51.4)
+			local p = r * Vector3.new(0, 0.72, 0)
+			grat(t, 0.8, 0.75, 0.3, p.X - 0.1, p.Y, 0.25, ORANGE, C(206, 44, 24), r, NEON)
+		end
+		t.z(1.7, 0.2, -0.1, 0, 0.3, GLUT, "z", NEON)
+		t.z(1.05, 0.26, -0.1, 0, 0.32, C(255, 236, 150), "z", NEON)
+		t.riss({ { -0.2, -0.8 }, { 0.1, -1.4 }, { -0.25, -1.75 }, { 0.1, -2.3 } }, 0.2, 0.12, GLUT)
+	end)
+	-- Weg: herein von oben, hinaus nach unten
+	t.schweif(1.2, 0.45, 0.1, 4.3, 0.75, GLUT, grad(0, 0, -30))
+	t.schweif(1.2, 0.45, 0.35, 2.8, 0.36, AKZENT, grad(0, 0, -30))
+	funken(t, 1, 0.3, 0.6, 0.75, 0.9, 8, 60, 285, 0.13)
+	unter(t, CFrame.new(-1.05, -1.2, 0.6) * grad(0, 0, 217), function()
+		t.geschoss(0, 0, 0, 1.85, ROT)
+		t.q(1.1, 0.14, 0.1, 0.1, -0.35, 0.85, C(255, 240, 200), NEON)
+		for _, s in { -1, 0, 1 } do t.zacke(0.6, 1.4 - 0.4 * math.abs(s), 0.2, -1.1, 0.42 * s, -0.1, if s == 0 then AKZENT else GLUT, NEON, grad(0, 0, 90)) end
+	end)
+end
+function M.leech(t) -- Vampirkern: blutroter Kern mit Fledermausschwingen, aus den Fängen tropft es
+	local HAUT, HAUT2, KNOCHEN = C(150, 22, 52), C(96, 14, 44), C(58, 50, 74)
+	for _, s in { -1, 1 } do
+		unter(t, grad(0, -14 * s, 0), function()
+			local p = { { 0.5, 0.2 }, { 1.45, 2.2 }, { 2.85, 1.7 }, { 2.65, -0.35 }, { 2.05, 0.1 }, { 1.75, -1.25 }, { 1.2, -0.45 }, { 0.75, -1.35 } }
+			for i = 2, #p - 1 do platte(t, { { p[1][1] * s, p[1][2] }, { p[i][1] * s, p[i][2] }, { p[i + 1][1] * s, p[i + 1][2] } }, -0.35, 0.14, if i % 2 == 0 then HAUT else HAUT2) end
+			local function punkt(i: number): Vector3 return Vector3.new(p[i][1] * s, p[i][2], -0.22) end
+			t.stab(punkt(1), punkt(2), 0.3, KNOCHEN, METALL)
+			for _, i in { 3, 4, 6 } do t.stab(punkt(2), punkt(i), 0.18, KNOCHEN, METALL) end
+			grat(t, 0.42, 0.75, 0.3, 1.45 * s, 2.1, -0.2, BLANK, STAHL, grad(0, 0, -8 * s))
+		end)
+		-- Ohren
+		grat(t, 0.85, 1.25, 0.6, 0.72 * s, 0.85, 0, C(120, 16, 40), C(70, 10, 28), grad(0, 0, -20 * s))
+	end
+	t.k(2.7, 0, -0.1, 0, C(196, 20, 46), METALL)
+	-- Glut in der Brust hinter dem offenen Maul
+	t.q(1.75, 0.95, 0.4, 0, -0.62, 1.1, C(50, 2, 10), nil, grad(14))
+	t.q(1.3, 0.34, 0.4, 0, -0.78, 1.16, GLUT, NEON, grad(14))
+	for _, s in { -1, 1 } do
+		t.q(0.95, 0.42, 0.4, 0.56 * s, 0.32, 1.1, C(50, 2, 10), nil, grad(-10, 20 * s, 24 * s))
+		t.q(0.74, 0.24, 0.4, 0.56 * s, 0.3, 1.18, C(255, 224, 70), NEON, grad(-10, 20 * s, 24 * s))
+		t.q(0.1, 0.24, 0.1, 0.52 * s, 0.3, 1.42, NACHT, nil, grad(-10, 20 * s, 24 * s))
+		grat(t, 0.46, 1.15, 0.34, 0.6 * s, -0.25, 1.38, WEISS, C(196, 206, 226), grad(0, 0, 180), GLATT)
+		t.zacke(0.3, 0.5, 0.2, 0.2 * s, -0.22, 1.42, WEISS, nil, grad(0, 0, 180))
+		-- Tropfen
+		t.k(0.34, 0.6 * s, -1.75 - 0.25 * s, 1.35, C(255, 40, 56), NEON)
+		t.zacke(0.3, 0.42, 0.2, 0.6 * s, -1.72 - 0.25 * s, 1.35, C(255, 40, 56), NEON)
+	end
+	t.q(0.2, 0.75, 0.2, 0, 0.8, 1.1, C(255, 110, 110), NEON, grad(-34))
+end
+function M.dodge(t) -- Ausweichchip: Das Auge im Chip sieht die Kugel kommen, sein Nachbild steht noch dort, wo sie einschlagen sollte
+	local PLATINE, HELLG = C(18, 116, 92), C(60, 255, 190)
+	for i = 1, 2 do t.q(3.2, 3.2, 0.2, -0.55 * i, 0.42 * i, -0.5 - 0.3 * i, C(40, 210, 255), NEON, grad(0, 18, 12), 0.45 + 0.2 * i) end
+	unter(t, CFrame.new(0.15, -0.15, 0) * grad(-6, 18, 12), function()
+		for i = -2, 2 do
+			for _, s in { -1, 1 } do
+				t.q(0.36, 0.75, 0.24, i * 0.68, 1.95 * s, -0.05, C(255, 204, 84), METALL)
+				t.q(0.75, 0.36, 0.24, 1.95 * s, i * 0.68, -0.05, C(255, 204, 84), METALL)
+			end
+		end
+		t.q(3.6, 3.6, 0.46, 0, 0, 0, PLATINE, METALL)
+		t.q(3.25, 3.25, 0.1, 0, 0, 0.24, C(30, 160, 122), METALL)
+		-- Leiterbahnen
+		for i = 0, 3 do
+			unter(t, grad(0, 0, i * 90), function()
+				t.q(0.12, 0.75, 0.08, -0.5, 1.25, 0.32, HELLG, NEON)
+				t.q(0.7, 0.12, 0.08, 1.25, 0.95, 0.32, HELLG, NEON)
+				t.z(0.28, 0.1, 1.3, 1.3, 0.32, C(255, 204, 84), "z", METALL)
+			end)
+		end
+		-- Kern mit Auge
+		t.q(2.3, 2.3, 0.4, 0, 0, 0.4, C(44, 52, 74), METALL, grad(0, 0, 45))
+		t.q(2.0, 2.0, 0.5, 0, 0, 0.44, NACHT, METALL, grad(0, 0, 45))
+		t.zacke(1.3, 1.15, 0.14, 0, 0, 0.72, CYAN, NEON, grad(0, 0, 90))
+		t.zacke(1.3, 1.15, 0.14, 0, 0, 0.72, CYAN, NEON, grad(0, 0, -90))
+		t.z(0.95, 0.12, 0, 0, 0.78, WEISS, "z", NEON)
+		t.zacke(0.3, 0.42, 0.12, 0, 0, 0.88, NACHT, nil)
+		t.zacke(0.3, 0.42, 0.12, 0, 0, 0.88, NACHT, nil, grad(0, 0, 180))
+	end)
+	-- die Kugel geht haarscharf vorbei
+	unter(t, CFrame.new(1.35, 1.75, 1.25) * grad(0, 0, 28), function()
+		t.geschoss(0, 0, 0, 1.05, ROT)
+		t.schweif(-0.8, 0, 0, 3.4, 0.62, GLUT)
+		t.schweif(-0.8, 0, 0.2, 2.2, 0.3, AKZENT)
+	end)
+end
+function M.shield(t) -- Energieschild: Stahlklammern spannen das Feld auf, eine Kugel zerplatzt daran, dahinter schaut der Roboter hervor
+	-- Kopf im Schatten
+	t.k(2.1, 0, 0.35, -1, C(70, 84, 122), METALL)
+	t.q(1.9, 0.8, 0.6, 0, 0.55, -0.2, NACHT)
+	for _, s in { -1, 1 } do t.q(0.62, 0.32, 0.2, 0.42 * s, 0.55, 0.2, WEISS, NEON, grad(0, 0, 16 * s)) end
+	local p = { { 0, 2.45 }, { 1.95, 1.95 }, { 2.25, 0.2 }, { 1.3, -1.6 }, { 0, -2.6 }, { -1.3, -1.6 }, { -2.25, 0.2 }, { -1.95, 1.95 } }
+	local m = { 0, -0.1 }
+	for i = 1, 8 do
+		local a, b = p[i], p[i % 8 + 1]
+		platte(t, { m, a, b }, 0.45, 0.1, if i % 2 == 0 then C(30, 120, 255) else C(60, 220, 255), GLATT, if i % 2 == 0 then 0.34 else 0.5)
+		t.stab(Vector3.new(a[1], a[2], 0.5), Vector3.new(b[1], b[2], 0.5), 0.26, C(150, 246, 255), NEON)
+	end
+	for _, i in { 2, 4, 6, 8 } do t.stab(Vector3.new(m[1], m[2], 0.5), Vector3.new(p[i][1], p[i][2], 0.5), 0.09, C(150, 246, 255), NEON) end
+	-- Klammern an den Ecken
+	for _, i in { 1, 2, 3, 5, 7, 8 } do
+		local r = grad(0, 0, math.deg(math.atan2(p[i][2], p[i][1])) - 90)
+		local o = CFrame.new(p[i][1], p[i][2], 0.5) * r
+		unter(t, o, function()
+			t.q(0.95, 0.5, 0.75, 0, -0.02, 0, C(196, 208, 232), METALL)
+			t.q(0.5, 0.16, 0.8, 0, -0.06, 0, AKZENT, NEON)
+			grat(t, 0.8, 0.5, 0.6, 0, 0.06, 0, BLANK, C(110, 124, 158))
+		end)
+	end
+	-- Einschlag
+	t.z(1.7, 0.06, 1, -0.85, 0.62, C(150, 246, 255), "z", NEON, nil, 0.35)
+	t.z(1.15, 0.08, 1, -0.85, 0.66, WEISS, "z", NEON)
+	for i = 0, 5 do
+		local r = grad(0, 0, i * 60 + 20)
+		local q = r * Vector3.new(0, 0.42, 0)
+		t.zacke(0.4, if i % 2 == 0 then 0.95 else 0.6, 0.1, 1 + q.X, -0.85 + q.Y, 0.72, if i % 2 == 0 then WEISS else ORANGE, NEON, r)
+	end
+	t.geschoss(1.5, -1.1, 1.35, 0.95, ORANGE, grad(0, 48, 0) * grad(0, 0, 152))
+end
+function M.crit(t) -- Schwachstelle: Blechschädel, in der Stirn steckt der Treffer, von dort springt er glühend auf
+	local HE, MI, DU = C(226, 234, 248), C(160, 174, 206), C(80, 92, 124)
+	t.k(3.7, 0, 0.55, -0.2, HE, METALL)
+	t.q(3.4, 1.3, 2.4, 0, -0.55, 0.15, MI, METALL)
+	t.q(2, 1.15, 1.8, 0, -1.75, 0.35, DU, METALL)
+	for _, s in { -1, 1 } do
+		-- Augenhöhle, Glut, Brauenplatte, Wange
+		t.q(1.24, 0.95, 0.5, 0.76 * s, 0.02, 1.26, NACHT, nil, grad(0, 8 * s, 17 * s))
+		t.q(0.86, 0.34, 0.5, 0.76 * s, -0.04, 1.36, C(255, 46, 34), NEON, grad(0, 8 * s, 17 * s))
+		t.q(0.4, 0.2, 0.5, 0.62 * s, -0.08, 1.42, C(255, 214, 120), NEON, grad(0, 8 * s, 17 * s))
+		t.q(1.5, 0.36, 0.8, 0.8 * s, 0.62, 1.32, WEISS, METALL, grad(-10, 8 * s, 19 * s))
+		grat(t, 0.8, 0.85, 0.6, 1.4 * s, -0.75, 1.05, HE, DU, grad(0, 0, 180 + 14 * s))
+		t.z(0.8, 0.5, 1.72 * s, 0.05, 0, DU, "x", METALL)
+		t.q(0.24, 0.6, 0.3, 0.16 * s, -0.68, 1.3, NACHT, nil, grad(0, 0, 22 * s))
+	end
+	-- Zähne
+	t.q(1.9, 0.86, 0.3, 0, -1.72, 1.2, NACHT)
+	for i = -2, 2 do
+		t.q(0.32, 0.44, 0.3, i * 0.37, -1.45, 1.3, WEISS, nil)
+		t.q(0.32, 0.36, 0.3, i * 0.37, -1.98, 1.28, C(196, 206, 226), nil)
+	end
+	-- Einschlag mit Rissen, das Geschoss steckt noch
+	local x, y, z = 0.42, 1.52, 1.26
+	t.riss({ { x, y }, { 0, 1.8 }, { -0.4, 1.4 }, { -0.85, 1.75 }, { -1.3, 1.5 } }, z + 0.05, 0.24, C(255, 92, 30))
+	t.riss({ { x, y }, { 0.45, 2 }, { 0.75, 2.25 } }, z - 0.35, 0.2, C(255, 92, 30))
+	t.riss({ { x, y }, { 1.15, 1.3 }, { 1.4, 0.95 } }, z - 0.05, 0.18, C(255, 92, 30))
+	t.z(1.25, 0.3, x, y, z, C(150, 20, 14), "z", NEON, grad(-24, 14, 0))
+	t.z(0.9, 0.36, x, y, z, ORANGE, "z", NEON, grad(-24, 14, 0))
+	unter(t, CFrame.new(x + 0.62, y + 0.42, z + 0.5) * grad(0, 30, 0) * grad(0, 0, 212), function() t.geschoss(0, 0, 0, 0.95, ORANGE) end)
+	funken(t, x, y, z + 0.35, 0.72, 0.6, 7, 70, 380, 0.12)
+end
+function M.slow(t) -- Frostmunition: Aus dem Geschoss brechen Eisspieße, die Spitze ist schon zugefroren
+	local E1, E2, E3 = C(236, 250, 255), C(96, 190, 255), C(44, 120, 232)
+	for i, e in { { 0, 2.1, 1.05 }, { 33, 1.5, 0.8 }, { 62, 2.05, 1 }, { 98, 1.45, 0.85 }, { 130, 2.1, 1.05 }, { 166, 1.5, 0.85 }, { 198, 2.05, 1 }, { 231, 1.45, 0.8 }, { 262, 1.95, 0.95 }, { 297, 1.5, 0.85 }, { 328, 1.85, 0.95 } } do
+		local r = grad(0, 0, e[1] - 12)
+		local p = r * Vector3.new(0, 0.75, 0)
+		grat(t, e[3], e[2], 0.7, p.X, p.Y, -0.5 + 0.16 * (i % 3), if i % 2 == 0 then E1 else EIS, if i % 2 == 0 then E2 else E3, r, GLATT)
+	end
+	unter(t, CFrame.new(0, 0, 0.45) * grad(0, -24, 0) * grad(0, 0, 38), function()
+		t.geschoss(0, 0, 0, 1.75, C(40, 120, 255))
+		t.k(1.5, 1.05, 0, 0, C(190, 236, 255), GLATT, 0.35)
+	end)
+	-- Spieße davor, halb durchsichtig
+	for i, e in { { 0.75, -0.55, 200, 1.35, 0.7 }, { -0.6, 0.55, 22, 1.35, 0.72 }, { -0.95, -0.55, 118, 1.2, 0.62 }, { 0.6, 0.75, -52, 1.15, 0.6 } } do
+		grat(t, e[5], e[4], 0.4, e[1], e[2], 1.05 + 0.05 * i, C(250, 254, 255), C(130, 208, 255), grad(0, 0, e[3]), GLATT, 0.12)
+	end
+	for _, e in { { -2.3, 1.05 }, { 2.35, -0.75 }, { 1.1, 2.4 }, { -1.05, -2.45 } } do t.q(0.24, 0.24, 0.24, e[1], e[2], 0.3, WEISS, NEON, grad(35, 20, 45)) end
+	schein(t, 0, 0, -0.6, 4.6, C(60, 160, 255))
+end
+function M.poison(t) -- Säurekugeln: gläsernes Geschoss voll Säure, es tropft aus der Spitze und frisst sich durch den Stahl
+	local S1, S2, S3 = C(150, 255, 40), C(226, 255, 130), C(52, 150, 16)
+	-- zerfressene Platte
+	platte(t, { { -2.5, -1.75 }, { 2.45, -1.75 }, { 2.2, -2.35 }, { 0.9, -2.15 }, { 0.4, -2.6 }, { -0.6, -2.15 }, { -1.5, -2.55 } }, 0.6, 0.5, C(96, 110, 142), METALL)
+	t.q(4.9, 0.22, 2.2, 0, -1.72, -0.2, C(156, 170, 202), METALL)
+	t.z(3, 0.12, -0.1, -1.6, 0, C(40, 74, 18), "y")
+	t.z(2.5, 0.18, -0.1, -1.6, 0, S1, "y", NEON)
+	t.z(1.3, 0.24, 0, -1.6, 0.1, S2, "y", NEON)
+	for i, x in { -0.95, -0.15, 0.62 } do t.zacke(0.5, 0.7 + 0.25 * (i % 2), 0.2, x, -1.68, 0.95, S1, NEON, grad(0, 0, 180)) end
+	unter(t, CFrame.new(0.1, 0.85, 0) * grad(0, 0, -16), function()
+		-- Messingboden oben
+		t.z(2.5, 0.34, 0, 1.65, 0, C(255, 212, 100), "y", METALL)
+		t.z(2.05, 0.2, 0, 1.4, 0, C(120, 72, 20), "y", METALL)
+		t.z(2.4, 0.4, 0, 1.12, 0, MESSING, "y", METALL)
+		-- Säure hinter Glas, Blasen, Stahlkäfig
+		t.z(1.9, 1.9, 0, 0, 0, S1, "y", NEON)
+		t.z(1.92, 0.3, 0, 0.8, 0, S3, "y", NEON)
+		for _, e in { { -0.4, 0.35, 0.42 }, { 0.3, -0.1, 0.55 }, { -0.2, -0.55, 0.34 }, { 0.5, 0.5, 0.3 }, { -0.6, -0.15, 0.26 } } do t.k(e[3], e[1], e[2], 0.88, S2, NEON) end
+		t.z(2.25, 1.95, 0, 0, 0, C(200, 255, 220), "y", GLATT, nil, 0.72)
+		t.q(0.2, 1.5, 0.1, -0.62, 0.05, 0.98, WEISS, NEON, nil, 0.15)
+		for _, w in { -62, 0, 62, 180 } do
+			local r = grad(0, w, 0)
+			local p = r * Vector3.new(0, 0, 1.12)
+			t.q(0.24, 2.1, 0.2, p.X, 0, p.Z, C(196, 208, 232), METALL, r)
+		end
+		t.z(2.42, 0.34, 0, -1.02, 0, C(74, 86, 116), "y", METALL)
+		-- aufgeplatzte Spitze
+		for i = 0, 5 do
+			unter(t, grad(0, i * 60, 0) * CFrame.new(0, -1.1, 0.92) * grad(-16), function() grat(t, 0.95, 0.95, 0.24, 0, 0, 0, C(196, 208, 232), C(110, 124, 158), grad(180)) end)
+		end
+		t.k(1.25, 0, -1.3, 0, S1, NEON)
+	end)
+	for _, e in { { -0.35, -0.95, 0.42 }, { -1.15, -0.6, 0.32 }, { 0.6, -1, 0.28 } } do
+		t.k(e[3], e[1], e[2], 0.6, S1, NEON)
+		t.zacke(e[3] * 0.94, e[3] * 1.5, e[3] * 0.6, e[1], e[2] + 0.02, 0.6, S1, NEON)
+	end
+	for _, e in { { -1.9, -0.7, 1.1 }, { -2.05, 0.15, 0.8 }, { 1.95, -0.85, 1 }, { 2.1, 0, 0.7 } } do t.k(e[3], e[1], e[2], -0.3, S1, GLATT, 0.72) end
+end
+function M.dbomb(t) -- Letzter Knall: Bombe mit Glutaugen und Reißzähnen, sie platzt schon an allen Nähten
+	local EISEN = C(66, 72, 98)
+	t.k(4, 0, -0.45, 0, EISEN, METALL)
+	t.z(4.08, 0.34, 0, -0.45, 0, C(110, 122, 156), "y", METALL, grad(-24, 0, 12))
+	for i = 0, 5 do
+		local r = grad(-24, 0, 12) * grad(0, i * 40 - 82, 0)
+		local p = r * Vector3.new(0, 0, 2.03)
+		t.k(0.28, p.X, p.Y - 0.45, p.Z, MESSING, METALL)
+	end
+	-- Glut in den Rissen
+	t.riss({ { -1.45, 0.45 }, { -1.05, 0.75 }, { -0.75, 0.6 }, { -0.35, 1.05 } }, 1.32, 0.17, C(255, 112, 32))
+	t.riss({ { 1.55, -0.75 }, { 1.25, -1.05 }, { 1.4, -1.5 } }, 1.08, 0.16, C(255, 112, 32))
+	t.riss({ { -1.6, -1.05 }, { -1.3, -1.35 }, { -1.3, -1.75 } }, 0.98, 0.16, C(255, 112, 32))
+	-- Augen
+	for _, s in { -1, 1 } do
+		t.q(1.25, 0.6, 0.4, 0.78 * s, 0.05, 1.62, NACHT, nil, grad(0, 14 * s, 24 * s))
+		t.q(0.95, 0.3, 0.4, 0.78 * s, 0.02, 1.72, C(255, 176, 40), NEON, grad(0, 14 * s, 24 * s))
+		t.q(0.22, 0.32, 0.3, 0.66 * s, -0.02, 1.86, WEISS, NEON, grad(0, 14 * s, 24 * s))
+	end
+	-- Maul: innen Feuer
+	t.q(2.6, 1.05, 0.4, 0, -1.28, 1.58, C(70, 4, 8), nil, grad(10))
+	t.q(2, 0.36, 0.4, 0, -1.4, 1.66, GLUT, NEON, grad(10))
+	t.q(1.2, 0.18, 0.4, 0, -1.42, 1.72, AKZENT, NEON, grad(10))
+	for i = -2, 2 do t.zacke(0.52, 0.66, 0.2, i * 0.5, -0.78, 1.86 - 0.07 * math.abs(i), WEISS, nil, grad(0, 0, 180)) end
+	for i = -1, 2 do t.zacke(0.5, 0.6, 0.2, i * 0.5 - 0.25, -1.86, 1.8 - 0.06 * math.abs(i), C(226, 232, 246)) end
+	-- Hals, Lunte, Feuer
+	unter(t, CFrame.new(0.55, 1.45, 0) * grad(0, 0, -20), function()
+		t.z(1.35, 0.55, 0, 0, 0, C(110, 122, 156), "y", METALL)
+		t.z(1.5, 0.2, 0, 0.24, 0, C(52, 58, 80), "y", METALL)
+	end)
+	for i, e in { { 0.75, 1.85, 0.98, 2.2 }, { 0.98, 2.2, 1.4, 2.35 } } do t.stab(Vector3.new(e[1], e[2], 0), Vector3.new(e[3], e[4], 0.1 * i), 0.3, HOLZ:Lerp(WEISS, 0.3), nil, nil, true) end
+	for i = 0, 6 do
+		local r = grad(0, 0, i * 51.4 + 10)
+		local p = r * Vector3.new(0, 0.2, 0)
+		t.zacke(0.5, if i % 2 == 0 then 0.85 else 0.55, 0.14, 1.6 + p.X, 2.25 + p.Y, 0.25, if i % 2 == 0 then AKZENT else GLUT, NEON, r)
+	end
+	t.k(0.6, 1.6, 2.25, 0.3, WEISS, NEON)
+end
+function M.glass(t) -- Glaskanone: Durch das gesprungene Rohr sieht man die Ladung brennen, vorn splittert es schon
+	local G1, G2 = C(120, 214, 255), C(222, 246, 255)
+	unter(t, CFrame.new(0.05, 0.35, 0) * grad(0, 0, 24), function()
+		-- Ladung und Strahl im Rohr
+		t.k(1.35, -1.35, 0, 0, GLUT, NEON)
+		t.k(0.95, -1.2, 0.05, 0.3, C(255, 206, 80), NEON)
+		t.z(0.66, 2.2, 0.1, 0, 0, ORANGE, "x", NEON)
+		t.z(0.3, 2.9, 0.35, 0, 0.25, C(255, 240, 180), "x", NEON)
+		-- Rohr aus Glas mit hellen Reifen
+		t.z(2, 3.1, -0.1, 0, 0, G1, "x", GLATT, nil, 0.52)
+		t.k(2.2, -1.55, 0, 0, G1, GLATT, 0.52)
+		for i, e in { { -1.45, 2.24, 0.26 }, { -0.35, 2.14, 0.2 }, { 0.75, 2.14, 0.2 } } do t.z(e[2], e[3], e[1], 0, 0, if i == 1 then MESSING else G2, "x", if i == 1 then METALL else GLATT, nil, if i == 1 then 0 else 0.1) end
+		t.z(2.55, 0.45, 1.55, 0, 0, G2, "x", GLATT, nil, 0.12)
+		t.z(1.7, 0.1, 1.8, 0, 0, C(34, 74, 130), "x")
+		t.z(1.2, 0.14, 1.82, 0, 0, ORANGE, "x", NEON)
+		t.k(0.62, -2.75, 0, 0, MESSING, METALL)
+		-- Lichtkante und Sprünge
+		t.q(2.7, 0.16, 0.1, -0.2, 0.62, 0.85, WEISS, NEON)
+		t.riss({ { 1.35, 0.35 }, { 0.95, 0.05 }, { 1.1, -0.3 }, { 0.5, -0.45 }, { 0.3, -0.05 }, { -0.2, -0.25 } }, 1.06, 0.12, WEISS)
+		t.riss({ { 0.5, -0.45 }, { 0.35, -0.85 } }, 1, 0.1, WEISS)
+		-- Splitter fliegen aus der Mündung
+		for i, e in { { 2.15, 1.05, 62, 1 }, { 2.45, 0.35, -78, 0.85 }, { 2.3, -0.5, -110, 0.95 }, { 1.75, -1.2, -160, 0.7 }, { 1.55, 1.55, 20, 0.7 } } do
+			grat(t, 0.55, e[4], 0.16, e[1], e[2], 0.3 * (i % 3), WEISS, G1, grad(0, 0, e[3]), GLATT)
+		end
+	end)
+	-- Lafette und Räder
+	t.stab(Vector3.new(-0.5, -0.8, 0), Vector3.new(-2.5, -2.2, 0), 0.6, C(150, 84, 44), Enum.Material.Wood)
+	for _, z in { -0.95, 1 } do
+		t.z(2.6, 0.32, -0.15, -1.25, z, if z > 0 then MESSING else C(150, 96, 30), "z", METALL)
+		if z > 0 then
+			t.z(2.05, 0.36, -0.15, -1.25, z, C(74, 38, 20), "z")
+			for i = 0, 3 do t.q(2.1, 0.26, 0.4, -0.15, -1.25, z, C(216, 140, 70), Enum.Material.Wood, grad(0, 0, i * 45 + 10)) end
+			t.z(0.8, 0.6, -0.15, -1.25, z, C(255, 212, 100), "z", METALL)
+			t.z(0.36, 0.7, -0.15, -1.25, z, C(120, 72, 20), "z", METALL)
+		end
+	end
+end
+function M.giant(t) -- Koloss: ein Berg aus Stahl, die Fäuste so groß wie der ganze blaue Roboter vor ihm
+	local HE, MI, DU, GR = C(255, 104, 78), C(214, 48, 42), C(128, 24, 32), C(74, 84, 112)
+	-- Beine
+	for _, s in { -1, 1 } do
+		t.q(1.05, 1.3, 1, 0.72 * s, -1.6, -0.2, GR, METALL)
+		t.q(1.35, 0.55, 1.5, 0.8 * s, -2.3, 0, DU, METALL)
+	end
+	-- Rumpf
+	platte(t, { { 0, -1.35 }, { -1.05, -1.2 }, { -1.9, 0.9 }, { -1.5, 1.85 }, { 1.5, 1.85 }, { 1.9, 0.9 }, { 1.05, -1.2 } }, 0, 1.6, DU, METALL)
+	for _, s in { -1, 1 } do
+		platte(t, { { 0.08 * s, 1.7 }, { 1.5 * s, 1.75 }, { 1.75 * s, 0.75 }, { 0.08 * s, 0.25 } }, 0.82, 0.3, if s < 0 then HE else MI, METALL)
+		for i = 0, 1 do t.q(0.9 - 0.12 * i, 0.4, 0.3, 0.5 * s, -0.25 - 0.5 * i, 0.85, if i == 0 then GR else C(104, 118, 150), METALL, grad(0, 0, 10 * s)) end
+		-- Schulter, Arm, Faust
+		t.k(2, 2.05 * s, 1.35, -0.1, MI, METALL)
+		t.q(1.5, 0.3, 1.9, 2.15 * s, 1.75, -0.05, C(255, 200, 70), METALL, grad(0, 0, -24 * s))
+		grat(t, 0.6, 0.85, 0.5, 2.3 * s, 2, 0.1, BLANK, STAHL, grad(0, 0, -20 * s))
+		t.q(0.9, 1.4, 0.95, 2.3 * s, 0.05, 0.2, GR, METALL, grad(0, 0, 6 * s))
+		t.q(1.45, 1.35, 1.5, 2.25 * s, -1.05, 0.5, if s < 0 then HE else MI, METALL)
+		for i = 0, 2 do t.q(0.4, 0.62, 0.3, (2.25 + (i - 1) * 0.46) * s, -1.32, 1.3, BLANK, METALL) end
+		t.q(1.5, 0.2, 1.55, 2.25 * s, -0.5, 0.5, C(255, 200, 70), METALL)
+		-- Schlote
+		t.z(0.5, 1, 0.95 * s, 2.35, -0.75, C(104, 118, 150), "y", METALL, grad(0, 0, -8 * s))
+		t.k(0.44, 1.02 * s, 2.86, -0.75, ORANGE, NEON)
+	end
+	-- kleiner Kopf, tief zwischen den Schultern
+	t.q(1.15, 0.85, 1, 0, 2.05, 0.45, GR, METALL)
+	t.q(1, 0.4, 0.3, 0, 2.02, 0.92, NACHT)
+	for _, s in { -1, 1 } do t.q(0.34, 0.2, 0.2, 0.24 * s, 2.02, 1.04, C(255, 220, 70), NEON, grad(0, 0, 18 * s)) end
+	-- Ofen in der Brust
+	t.z(1.15, 0.3, 0, 0.75, 0.95, C(58, 20, 26), "z", METALL)
+	t.z(0.86, 0.36, 0, 0.75, 0.97, ORANGE, "z", NEON)
+	for i = -1, 1 do t.q(0.12, 0.95, 0.1, i * 0.27, 0.75, 1.2, C(58, 20, 26), METALL) end
+	-- der Kleine
+	t.k(0.62, 0, -1.95, 1.5, BLAU, METALL)
+	t.k(0.44, 0, -1.52, 1.5, C(120, 190, 255), METALL)
+	t.q(0.34, 0.13, 0.1, 0, -1.5, 1.72, CYAN, NEON)
+	for _, s in { -1, 1 } do t.q(0.2, 0.3, 0.26, 0.17 * s, -2.38, 1.5, C(40, 90, 180)) end
+end
+function M.tiny(t) -- Winzling: Er flitzt durch eine Schraubenmutter, die für ihn ein Tor ist
+	local HE, MI, DU = C(206, 218, 240), C(140, 154, 188), C(78, 90, 122)
+	unter(t, CFrame.new(0, 0, -0.3) * grad(0, -10, 0), function()
+		-- Mutter: sechs Flanken, Fase vorn, Gewinde innen
+		for i = 0, 5 do
+			unter(t, grad(0, 0, i * 60 + 6), function()
+				t.q(3.02, 0.85, 1.7, 0, 2.05, 0, MI, METALL)
+				t.q(2.7, 0.5, 0.2, 0, 2.05, 0.88, HE, METALL)
+				t.q(1.95, 0.24, 1.5, 0, 1.58, 0, DU, METALL)
+				t.q(1.7, 0.12, 0.2, 0, 1.5, 0.62, C(255, 178, 60), METALL)
+			end)
+		end
+		for i = 0, 2 do t.q(0.12, 0.7, 0.1, 1.6 + 0.24 * i, 1.35 - 0.1 * i, 1, DU, nil, grad(0, 0, -34)) end
+	end)
+	-- Tempo: Glutspuren in Türkis aus dem Loch heraus
+	for i, e in { { -0.75, 0.75, 2.2 }, { -0.95, 0, 2.4 }, { -0.7, -0.8, 2 } } do t.schweif(e[1], e[2], 0.75 + 0.1 * i, e[3], 0.26, CYAN, grad(0, 24, 0)) end
+	unter(t, CFrame.new(0.1, 0, 0.8) * grad(6, 6, -12), function() t.robo(0, -1.5, 0, 0.78, C(70, 232, 96), { arm = 118 }) end)
+	schein(t, 0, 0, -0.9, 3, CYAN)
 end
 function M.boom(t) -- Sprenggeschosse: Feuerball mit Rauch, Panzersplitter fliegen heraus
 	for _, e in { { -1.25, 0.75, 1.5 }, { 1.25, 0.85, 1.5 }, { 0.1, 1.45, 1.4 }, { -1.05, -1, 1.4 }, { 1.05, -0.95, 1.5 }, { 0, -1.4, 1.2 } } do t.k(e[3], e[1], e[2], -0.8, RAUCH) end
@@ -815,15 +1279,16 @@ end
 
 -- ---------- Aufsätze, Rüstung, Münzen und Geschenk: Bilder für Level-Straße, Belohnung und Arsenal ----------
 -- Jedes hat eine Nummer für Buehne.bild(kasten, "p", nr): Aufsatz = Platz × 10 + Stufe, Weste 50 + Stufe, Helm 60 + Stufe (Ziele.bildNr)
-local SCHIENE = C(44, 50, 66)
+local SCHIENE, STAHLBLAU = C(74, 84, 110), C(50, 58, 80)
 -- Lauf schräg im Bild: jedes Stück = { Ort auf der Achse, Dicke, Länge, Farbe, Material }
 local function rohr(t: Bau, stuecke: { any })
 	local w = math.rad(24)
 	for _, s in stuecke do t.z(s[2], s[3], math.cos(w) * s[1], math.sin(w) * s[1], 0, s[4], "x", s[5] or METALL, grad(0, 0, 24)) end
 end
 local function schiene(t: Bau, y: number, zahn: number)
-	t.q(3.6, 0.36, 1, 0, y, 0, SCHIENE, METALL)
-	for i = -2, 2 do t.q(0.34, 0.22, 1.1, i * 0.74, y + zahn, 0, STAHL, METALL) end
+	t.q(4, 0.4, 1.1, 0, y, 0, SCHIENE, METALL)
+	t.q(4.04, 0.1, 1.14, 0, y - zahn * 0.5, 0, GLUT, NEON) -- glühende Fuge
+	for i = -2, 2 do t.q(0.42, 0.26, 1.2, i * 0.82, y + zahn, 0, HELL, METALL) end
 end
 local T: { [number]: (Bau) -> () } = {}
 PB.TEILE = T
@@ -852,13 +1317,16 @@ local function kerl(t: Bau, o: any)
 	local kopf = rumpf * ort(0, 1.3, 0) * grad(0, 0, o.kopf or 0)
 	quader(0.95, 0.72, 0.75, kopf, WEISS)
 	quader(0.76, 0.34, 0.1, kopf * ort(0, 0, 0.38), DUNKEL)
-	for _, s in { -1, 1 } do kugel(0.2, kopf * ort(0.19 * s, 0, 0.44), CYAN, NEON) end
+	for _, s in { -1, 1 } do quader(0.27, 0.13, 0.08, kopf * ort(0.19 * s, 0.01, 0.44) * grad(0, 0, 20 * s), GLUT, NEON) end -- böser Blick
+	quader(0.62, 0.16, 0.12, kopf * ort(0, -0.35, 0.36), STAHL, METALL)
+	for i = -1, 1 do quader(0.06, 0.16, 0.04, kopf * ort(0.17 * i, -0.35, 0.43), DUNKEL) end
 	quader(0.07, 0.36, 0.07, kopf * ort(0.26, 0.5, 0), STAHL)
 	kugel(0.2, kopf * ort(0.26, 0.72, 0), ORANGE, NEON)
 	for i, s in { -1, 1 } do
 		local arm = (o.arm or { 20, 20 })[i]
 		local knick = (o.unterarm or { 0, 0 })[i]
 		local schulter = rumpf * ort(0.62 * s, 0.72, 0) * grad(0, 0, arm * s)
+		quader(0.46, 0.34, 0.56, schulter * ort(0, 0, 0), ((o.farbe or CYAN) :: Color3):Lerp(SCHWARZ, 0.35), METALL)
 		quader(0.26, 0.7, 0.26, schulter * ort(0, -0.35, 0), STAHL, METALL)
 		local ell = schulter * ort(0, -0.68, 0) * grad(0, 0, knick * s)
 		quader(0.3, 0.6, 0.3, ell * ort(0, -0.28, 0.02), o.farbe or CYAN)
@@ -897,6 +1365,12 @@ T[83] = function(t: Bau) -- Jubeln
 end
 T[84] = function(t: Bau) -- Verbeugen
 	kerl(t, { neig = -52, kopf = -14, arm = { 60, -20 }, unterarm = { 0, -60 }, x = -0.35, y = 0.1, farbe = GOLD })
+	-- den Zylinder in der Hand, im Licht zweier Scheinwerfer
+	t.z(1.15, 0.12, -1.72, 1.4, 0.1, SCHWARZ, "y", METALL, grad(0, 0, 30))
+	t.z(0.76, 0.8, -1.92, 1.76, 0.1, SCHWARZ, "y", METALL, grad(0, 0, 30))
+	t.z(0.8, 0.16, -1.8, 1.54, 0.1, ROT, "y", NEON, grad(0, 0, 30))
+	t.z(3.6, 0.16, -0.2, -2.1, 0, STAHLBLAU, "y", METALL)
+	t.reif(CFrame.new(-0.2, -2.02, 0) * grad(90, 0, 0), 1.7, 0.1, ROT, 0.1, 14)
 end
 T[85] = function(t: Bau) -- Roboter-Tanz: alles im rechten Winkel, an den Gelenken glühen die Servos
 	kerl(t, { arm = { 90, 90 }, unterarm = { 90, -90 }, bein = { 14, 14 }, knie = { 14, 14 }, farbe = STAHL })
@@ -904,7 +1378,10 @@ T[85] = function(t: Bau) -- Roboter-Tanz: alles im rechten Winkel, an den Gelenk
 		t.z(0.44, 0.44, 1.3 * s, 0.47, 0.02, ORANGE, "z", NEON)
 		t.z(0.4, 0.5, 0.62 * s, 0.47, 0.02, ORANGE, "z", NEON)
 		t.z(0.36, 0.48, 0.46 * s, -1.1, 0.02, ORANGE, "z", NEON)
+		for i, e in { { 28, 1.1 }, { 58, 0.8 }, { 96, 1 }, { 132, 0.7 } } do t.zacke(0.2, e[2], 0.12, (1.55 + 0.1 * (i % 2)) * s, 0.5, 0, if i % 2 == 0 then AKZENT else ORANGE, NEON, grad(0, 0, -e[1] * s)) end -- Funken sprühen aus den Gelenken
 	end
+	t.z(2.8, 0.16, 0, -2, 0, STAHLBLAU, "y", METALL)
+	t.reif(CFrame.new(0, -1.92, 0) * grad(90, 0, 0), 1.3, 0.1, ORANGE, 0.1, 12)
 end
 T[86] = function(t: Bau) -- Wirbelwind: Er dreht sich in einem Trichter aus Luftringen
 	kerl(t, { arm = { 90, 90 }, bein = { 2, 2 }, knie = { 2, 2 }, farbe = CYAN, r = 0.9 })
@@ -927,23 +1404,34 @@ T[88] = function(t: Bau) -- Rückwärts-Salto: kopfüber in der Luft, die Flugba
 	t.z(2.4, 0.16, 0.1, -2.25, 0, STAHL, "y", METALL)
 	t.reif(CFrame.new(0.1, -2.1, 0) * grad(90, 0, 0), 1, 0.08, AKZENT, 0.35, 12)
 end
-T[10] = function(t: Bau) -- Kimme und Korn
-	schiene(t, -1, -0.26)
-	t.q(0.3, 1.5, 0.3, 1.45, -0.1, 0, STAHL, METALL)
-	t.k(0.42, 1.45, 0.75, 0, GRUEN, NEON)
-	for _, z in { -0.42, 0.42 } do
-		t.q(0.34, 1.2, 0.3, -1.45, -0.25, z, STAHL, METALL)
-		t.k(0.32, -1.45, 0.45, z, GRUEN, NEON)
+T[10] = function(t: Bau) -- Kimme und Korn: schwere Klötze mit Leuchtpunkten
+	schiene(t, -1.4, -0.28)
+	t.q(1, 0.7, 1, 1.35, -0.9, 0, STAHLBLAU, METALL)
+	t.zacke(0.8, 2.3, 0.34, 1.35, -0.6, 0, HELL, METALL)
+	t.k(0.56, 1.35, 1.05, 0.1, ROT, NEON)
+	for _, z in { -0.6, 0.6 } do t.q(0.7, 1.5, 0.16, 1.35, 0, z, STAHL, METALL, grad(0, 0, -8)) end
+	t.q(1.1, 0.9, 1.7, -1.25, -0.8, 0, STAHLBLAU, METALL)
+	for _, z in { -0.58, 0.58 } do
+		t.q(0.8, 1.5, 0.5, -1.25, 0.3, z, STAHL, METALL)
+		t.q(0.84, 0.16, 0.54, -1.25, 1.06, z, HELL, METALL)
+		t.k(0.44, -1.25, 0.6, z + 0.2, ROT, NEON)
 	end
 end
-T[11] = function(t: Bau) -- Rotpunkt
-	schiene(t, -1.75, -0.24)
-	t.q(2.4, 0.5, 1.2, 0, -1.35, 0, DUNKEL, METALL)
-	for _, s in { -1, 1 } do t.q(0.3, 2.4, 0.9, 1.1 * s, 0, 0, SCHWARZ, METALL) end
-	t.q(2.5, 0.3, 0.9, 0, 1.25, 0, SCHWARZ, METALL)
-	t.q(1.9, 2.2, 0.08, 0, 0, 0, CYAN, GLATT, nil, 0.62)
-	t.k(0.5, 0, 0, 0.2, ROT, NEON)
-	t.z(0.6, 0.4, 1.4, -1.2, 0, STAHL, "x", METALL)
+T[11] = function(t: Bau) -- Rotpunkt: gepanzertes Fenster, darin glüht der Punkt
+	schiene(t, -1.95, -0.24)
+	t.q(2.9, 0.6, 1.4, 0, -1.45, 0, STAHLBLAU, METALL)
+	for _, s in { -1, 1 } do
+		t.q(0.4, 2.7, 1.1, 1.3 * s, 0, 0, C(58, 66, 90), METALL)
+		t.q(0.7, 0.4, 1.1, 1.1 * s, 1.2, 0, C(58, 66, 90), METALL, grad(0, 0, -45 * s))
+		t.k(0.26, 1.3 * s, -0.95, 0.58, HELL, METALL)
+	end
+	t.q(2.1, 0.4, 1.1, 0, 1.45, 0, C(58, 66, 90), METALL)
+	t.q(1.7, 0.12, 1.14, 0, 1.45, 0, GLUT, NEON)
+	t.q(2.3, 2.6, 0.08, 0, 0, 0, CYAN, GLATT, nil, 0.6)
+	t.z(0.95, 0.06, 0, 0.05, 0.16, ROT, "z", NEON, nil, 0.55)
+	t.k(0.56, 0, 0.05, 0.24, ROT, NEON)
+	t.k(0.24, 0, 0.05, 0.46, WEISS, NEON)
+	t.z(0.8, 0.5, 1.75, -1.3, 0, HELL, "x", METALL)
 end
 T[12] = function(t: Bau) -- Holo-Visier: Ring mit Punkt im großen Fenster
 	schiene(t, -1.85, -0.2)
@@ -966,8 +1454,10 @@ T[13] = function(t: Bau) -- Zielfernrohr
 	t.z(0.66, 0.6, 0, 0.2, 0.75, STAHL, "z", METALL)
 	t.z(1.79, 0.14, 1.45, 0.2, 0, GOLD, "x", METALL)
 end
-T[20] = function(t: Bau) -- kurzer Lauf
-	rohr(t, { { 0, 0.62, 2.2, STAHL }, { -1.2, 1.15, 0.8, DUNKEL }, { 1.05, 0.8, 0.4, DUNKEL }, { -0.3, 0.74, 0.18, SCHWARZ }, { 0.3, 0.74, 0.18, SCHWARZ } })
+T[20] = function(t: Bau) -- kurzer Lauf: bulliger Stummel, an der Mündung glüht es
+	rohr(t, { { -0.1, 1.05, 2.8, STAHL }, { -1.6, 1.7, 1, STAHLBLAU }, { -1.02, 1.76, 0.14, HELL }, { 1.4, 1.5, 0.9, STAHLBLAU }, { 1.24, 1.56, 0.14, GLUT, NEON }, { 1.6, 1.56, 0.14, GLUT, NEON }, { 1.86, 0.86, 0.08, SCHWARZ },
+		{ -0.55, 1.2, 0.2, SCHWARZ }, { -0.1, 1.2, 0.2, SCHWARZ }, { 0.35, 1.2, 0.2, SCHWARZ } })
+	t.zacke(0.4, 0.55, 0.2, 1.05, 1.18, 0, HELL, METALL, grad(0, 0, 24))
 end
 T[21] = function(t: Bau) -- Langer Lauf: Kühlrippen über die ganze Länge, vorn eine Mündungsbremse
 	rohr(t, { { 0.1, 0.6, 4.2, STAHL }, { -1.95, 1.15, 0.8, DUNKEL }, { 2, 0.95, 0.75, DUNKEL }, { 1.86, 1, 0.12, GLUT, NEON }, { 2.14, 1, 0.12, GLUT, NEON }, { 2.4, 0.5, 0.06, SCHWARZ } })
@@ -977,10 +1467,15 @@ end
 T[22] = function(t: Bau) -- Kompensator: Schlitze, aus denen es glüht
 	rohr(t, { { -1, 0.6, 2.2, STAHL }, { -1.95, 1.1, 0.6, DUNKEL }, { 1, 1.35, 2, DUNKEL }, { 0.45, 1.4, 0.2, ORANGE, NEON }, { 1, 1.4, 0.2, ORANGE, NEON }, { 1.55, 1.4, 0.2, ORANGE, NEON }, { 2.02, 0.8, 0.1, SCHWARZ } })
 end
-T[23] = function(t: Bau) -- Schalldämpfer
-	rohr(t, { { -1.6, 0.6, 1.3, STAHL }, { 0.55, 1.45, 3, SCHWARZ, GLATT }, { -0.95, 1.5, 0.22, STAHL }, { 2.05, 1.2, 0.2, DUNKEL }, { 0.1, 1.49, 0.12, DUNKEL }, { 1.2, 1.49, 0.12, DUNKEL }, { 2.12, 0.55, 0.16, CYAN, NEON } })
+T[23] = function(t: Bau) -- Schalldämpfer: dickes Rohr mit Riffeln, zwei roten Ringen und dunkler Mündung
+	rohr(t, { { -1.95, 0.75, 1.1, STAHL }, { 0.45, 1.7, 3.5, C(44, 50, 70), METALL }, { -1.36, 1.8, 0.26, HELL }, { 2.25, 1.8, 0.26, HELL }, { -0.7, 1.76, 0.14, GLUT, NEON }, { 1.55, 1.76, 0.14, GLUT, NEON },
+		{ -0.15, 1.78, 0.12, STAHL }, { 0.25, 1.78, 0.12, STAHL }, { 0.65, 1.78, 0.12, STAHL }, { 1.05, 1.78, 0.12, STAHL }, { 2.4, 0.8, 0.06, SCHWARZ } })
 end
-T[30] = function(t: Bau) magazin(t, 0, 0.1, 0.95) end
+T[30] = function(t: Bau) -- Magazin, davor zwei lose Patronen
+	magazin(t, -0.35, 0, 1.25)
+	t.patrone(1.35, -1.15, 0.5, 0.72, ORANGE, grad(0, 0, -10))
+	t.patrone(1.95, -1.5, 0.9, 0.6, ORANGE, grad(0, 0, -68))
+end
 T[31] = function(t: Bau) -- Erweitertes Magazin: lang und gebogen, durch die Schlitze sieht man die Patronen
 	local x, y = -0.75, 1.35
 	for i = 0, 4 do
@@ -1010,22 +1505,40 @@ T[33] = function(t: Bau) -- Trommelmagazin
 	t.z(0.7, 1.36, 0, -0.45, 0, ROT, "z")
 	t.patrone(0, 2.15, 0, 0.5, ORANGE, grad(0, 0, 90))
 end
-T[40] = function(t: Bau) schiene(t, 0, -0.28) end
-T[41] = function(t: Bau) -- Vordergriff
-	schiene(t, 1.55, -0.26)
-	t.q(1.4, 0.5, 1.2, 0, 1.05, 0, DUNKEL, METALL)
-	t.z(1.05, 2.4, 0, -0.35, 0, SCHWARZ, "y")
-	t.k(1.12, 0, -1.55, 0, SCHWARZ)
-	for i = 0, 2 do t.z(1.18, 0.18, 0, 0.35 - i * 0.6, 0, STAHL, "y", METALL) end
+T[40] = function(t: Bau) -- blanke Schiene: zwei Lagen Stahl, von vier Bolzen gehalten
+	t.q(4.4, 0.5, 1.5, 0, 0.55, 0, STAHLBLAU, METALL)
+	t.q(3.6, 0.3, 1.7, 0, 0.95, 0, SCHIENE, METALL)
+	t.q(4.44, 0.14, 1.54, 0, 0.32, 0, GLUT, NEON)
+	for i = -2, 2 do
+		t.q(0.52, 0.5, 1.5, i * 0.92, 0, 0, HELL, METALL)
+		t.q(0.52, 0.2, 1.7, i * 0.92, -0.3, 0, STAHL, METALL)
+	end
+	for _, s in { -1, 1 } do
+		t.z(0.5, 0.2, 1.2 * s, 0.95, 0.86, HELL, "z", METALL)
+		t.z(0.24, 0.24, 1.2 * s, 0.95, 0.88, SCHWARZ, "z", METALL)
+	end
 end
-T[42] = function(t: Bau) -- Laser
-	schiene(t, 1.05, 0.24)
-	t.q(2.1, 1.1, 1.1, -0.9, 0.3, 0, DUNKEL, METALL)
-	t.z(0.62, 0.36, 0.25, 0.3, 0, STAHL, "x", METALL)
-	t.z(0.16, 1.9, 1.3, 0.3, 0, ROT, "x", NEON)
-	t.k(0.56, 2.2, 0.3, 0, ROT, NEON)
-	t.k(0.26, 2.2, 0.3, 0.24, WEISS, NEON)
-	t.q(0.5, 0.26, 0.12, -1.3, 0.3, 0.58, GRUEN, NEON)
+T[41] = function(t: Bau) -- Vordergriff: Rillen für die Finger, unten ein Dorn
+	schiene(t, 1.65, -0.28)
+	t.q(1.8, 0.6, 1.3, 0, 1.1, 0, STAHLBLAU, METALL)
+	t.z(1.25, 2.4, 0, -0.25, 0, C(52, 58, 80), "y")
+	for i = 0, 3 do t.z(1.42, 0.24, 0, 0.6 - i * 0.56, 0, if i % 2 == 0 then STAHL else ROT, "y", METALL) end
+	t.z(1.5, 0.34, 0, -1.5, 0, STAHLBLAU, "y", METALL)
+	t.zacke(0.9, 0.85, 0.5, 0, -1.66, 0, HELL, METALL, grad(0, 0, 180))
+	for _, s in { -1, 1 } do t.k(0.26, 0.6 * s, 1.1, 0.68, HELL, METALL) end
+end
+T[42] = function(t: Bau) -- Laser: brennt ein Loch in die Luft
+	schiene(t, 1.25, 0.26)
+	t.q(2.4, 1.4, 1.3, -1, 0.3, 0, STAHLBLAU, METALL)
+	t.q(1.5, 0.16, 1.34, -1.2, 0.72, 0, GLUT, NEON)
+	for i = 0, 2 do t.q(0.16, 0.7, 0.1, -1.7 + i * 0.32, 0.1, 0.66, SCHWARZ) end
+	t.z(0.94, 0.5, 0.4, 0.3, 0, HELL, "x", METALL)
+	t.z(0.56, 1.8, 1.35, 0.3, 0, ROT, "x", NEON, nil, 0.6)
+	t.z(0.24, 1.8, 1.35, 0.3, 0.1, WEISS, "x", NEON)
+	t.k(1, 2.1, 0.3, 0, ROT, NEON, 0.35)
+	t.k(0.5, 2.1, 0.3, 0.3, WEISS, NEON)
+	for i, e in { { 40, 0.95 }, { 118, 0.75 }, { 200, 0.9 }, { 262, 0.65 }, { -28, 0.8 } } do t.zacke(0.3, e[2], 0.12, 2.1, 0.3, 0.05, if i % 2 == 0 then ORANGE else ROT, NEON, grad(0, 0, e[1])) end
+	t.q(0.4, 0.3, 0.12, -0.3, 0.1, 0.67, GRUEN, NEON)
 end
 T[43] = function(t: Bau) -- Leichtgriff: Gerippe aus Streben, innen leuchtet der Kern
 	schiene(t, 1.6, -0.26)
@@ -1046,15 +1559,23 @@ local function weste(t: Bau, stoff: Color3, platte: Color3, mat: Enum.Material?)
 	t.q(2.7, 0.3, 1.2, 0, -1.5, 0, SCHWARZ)
 	t.q(0.5, 0.4, 0.2, 0, -1.5, 0.62, GOLD, METALL)
 end
-T[51] = function(t: Bau) -- Leichte Weste: Stoff mit Taschen
-	weste(t, C(104, 128, 92), C(128, 152, 112))
-	for i = -1, 1 do t.q(0.7, 0.72, 0.36, i * 0.82, -0.85, 0.68, C(84, 106, 74), Enum.Material.Leather) end
+T[51] = function(t: Bau) -- Leichte Weste: Stoff mit Taschen voller Patronen, Kratzer quer über die Brust
+	weste(t, C(104, 128, 92), C(140, 166, 122))
+	for i = -1, 1 do
+		t.q(0.76, 0.72, 0.4, i * 0.84, -0.9, 0.7, C(74, 94, 64), Enum.Material.Leather)
+		t.patrone(i * 0.84, -0.42, 0.72, 0.42, ORANGE)
+		t.zacke(0.16, 1.05, 0.08, i * 0.4 + 0.24, 0.84, 0.8, SCHWARZ, nil, grad(0, 0, 155))
+	end
 end
 T[52] = function(t: Bau) -- Schwere Weste: Stahlplatten
 	weste(t, C(70, 90, 132), HELL, METALL)
 	for _, s in { -1, 1 } do t.q(1.15, 0.8, 0.4, 0.62 * s, -0.85, 0.66, STAHL, METALL) end
 	for _, x in { -0.75, 0.75 } do for _, y in { -0.15, 0.65 } do t.k(0.24, x, y, 0.8, GOLD, METALL) end end
-	t.q(1.1, 0.2, 0.1, 0, 0.25, 0.82, CYAN, NEON)
+	for _, s in { -1, 1 } do -- Schulterplatten mit Dorn, auf der Brust ein kalter Blick
+		t.q(1.15, 0.42, 1.4, 1.2 * s, 1.72, 0, STAHL, METALL, grad(0, 0, -18 * s))
+		t.zacke(0.42, 0.8, 0.4, 1.4 * s, 1.84, 0, HELL, METALL, grad(0, 0, -28 * s))
+		t.q(0.62, 0.2, 0.1, 0.36 * s, 0.25, 0.82, CYAN, NEON, grad(0, 0, 20 * s))
+	end
 end
 T[53] = function(t: Bau) -- Kampfpanzer: Schulterpanzer, Kern
 	weste(t, C(96, 40, 44), C(196, 58, 54), METALL)
@@ -1076,29 +1597,33 @@ T[61] = function(t: Bau) -- Gefechtshelm mit Visier
 	t.z(0.5, 0.6, 1.25, 0.95, 0.9, HELL, "z", METALL)
 	t.z(0.4, 0.1, 1.25, 0.95, 1.22, AKZENT, "z", NEON)
 end
-T[70] = function(t: Bau) -- Münzen
+T[70] = function(t: Bau) -- Münzen: knallgelb mit orangem Rand
+	local AKZENT, GOLD = C(255, 214, 0), C(255, 132, 0)
 	for i = 0, 3 do t.z(2, 0.34, -0.75 + (i % 2) * 0.12, -1.7 + i * 0.4, 0, if i % 2 == 0 then GOLD else AKZENT, "y", METALL) end
 	t.z(1.7, 0.34, 1, -1.7, 0.7, AKZENT, "y", METALL)
 	t.z(2.5, 0.36, 0.55, 0.65, 0.3, GOLD, "z", METALL)
 	t.z(2, 0.42, 0.55, 0.65, 0.3, AKZENT, "z", METALL)
-	-- eingeprägtes Robotergesicht
-	t.q(1.1, 0.8, 0.16, 0.55, 0.6, 0.5, GOLD:Lerp(SCHWARZ, 0.42), METALL)
-	for _, s in { -1, 1 } do
-		t.z(0.26, 0.2, 0.55 + 0.26 * s, 0.66, 0.52, WEISS, "z", NEON)
-		t.q(0.36, 0.1, 0.18, 0.55 + 0.27 * s, 0.86, 0.54, AKZENT, METALL, grad(0, 0, 14 * s))
-	end
-	for i = -1, 1 do t.q(0.1, 0.2, 0.18, 0.55 + 0.22 * i, 0.32, 0.52, AKZENT, METALL) end
+	t.schaedel(0.55, 0.62, 0.34, 0.6, GOLD, ROT) -- der Schädel von der Münze (wie in Werk.wert)
 end
-T[71] = function(t: Bau) -- Geschenk: Skin in der Schachtel
-	t.q(2.8, 2, 2.4, 0, -1, 0, LILA)
-	t.q(3.1, 0.6, 2.7, 0, 0.25, 0, C(196, 130, 255))
-	t.q(0.6, 2.04, 2.5, 0, -1, 0, AKZENT)
-	t.q(0.64, 0.66, 2.8, 0, 0.25, 0, AKZENT)
-	for _, s in { -1, 1 } do t.q(1.1, 0.7, 0.5, 0.62 * s, 0.95, 0, AKZENT, nil, grad(0, 0, 28 * s)) end
-	t.k(0.6, 0, 0.75, 0, GOLD)
-	t.k(0.5, 1.7, 1.7, 0, CYAN, NEON)
-	t.k(0.34, -1.7, 1.4, 0.3, ROT, NEON)
-	t.k(0.3, 0.1, 2, 0, GRUEN, NEON)
+T[71] = function(t: Bau) -- Geschenk: Die Panzerkiste beißt – Deckel mit Zähnen, darin glüht es und lauert
+	local kante = C(38, 26, 62)
+	t.q(3.2, 1.7, 2.4, 0, -1.2, 0, C(112, 62, 190), METALL)
+	t.q(3, 0.5, 2.2, 0, -0.2, 0, GLUT, NEON)
+	t.q(3.4, 0.24, 2.6, 0, -0.42, 0, kante, METALL)
+	t.q(3.4, 0.24, 2.6, 0, -2, 0, kante, METALL)
+	for _, s in { -1, 1 } do
+		t.q(0.5, 1.8, 2.6, 1.05 * s, -1.2, 0, ROT, METALL)
+		t.q(0.56, 1.0, 2.7, 1.05 * s, 0.98 + 0.1 * s, -0.1, ROT, METALL, grad(-10, 0, 5))
+		t.q(0.62, 0.26, 0.1, 0.42 * s, 0.98, 1.2, AKZENT, NEON, grad(-10, 0, 5 + 20 * s)) -- Augen
+		t.zacke(0.62, 1, 0.3, 0.42 * s, 1.5, 0, ROT, METALL, grad(0, 0, -34 * s)) -- Schleife aus Klingen
+	end
+	t.q(3.4, 0.9, 2.5, 0, 0.98, -0.1, C(146, 88, 232), METALL, grad(-10, 0, 5))
+	for i = -2, 2 do
+		t.zacke(0.42, 0.52, 0.2, i * 0.6, 0.5 + i * 0.05, 1.06, WEISS, nil, grad(0, 0, 180))
+		if i % 2 == 0 then t.zacke(0.36, 0.4, 0.2, i * 0.6 + 0.3, -0.36, 1.16, WEISS) end
+	end
+	t.z(0.7, 0.3, 0, -1.1, 1.26, GOLD, "z", METALL)
+	t.z(0.3, 0.36, 0, -1.1, 1.28, SCHWARZ, "z", METALL)
 end
 T[72] = function(t: Bau) -- Abzeichen: neuer Rang (Schädel aus Stahl auf goldenem Zackenrad, am Band)
 	for _, s in { -1, 1 } do t.q(0.95, 2.2, 0.3, 0.55 * s, 1.25, -0.25, if s < 0 then ROT else C(38, 42, 58), nil, grad(0, 0, 24 * s)) end
@@ -1125,12 +1650,62 @@ end
 
 -- ---------- Ins Bild bringen ----------
 local WEIT, HOCH, WINKEL = 12, 2.6, 0.38
-type Lage = { kam: Camera, vp: any, ab: number }
+type Sicht = { ziel: Vector3, fov: number }
+type Lage = { kam: Camera, vp: any, ab: number, ziel: Vector3 }
 local schwenkt: { Lage } = {}
 local lauf: RBXScriptConnection? = nil
-local function kamera(kam: Camera, winkel: number)
-	kam.CFrame = CFrame.lookAt(Vector3.new(math.sin(winkel) * WEIT, HOCH, math.cos(winkel) * WEIT), Vector3.zero)
+local function blick(winkel: number, ziel: Vector3): CFrame
+	return CFrame.lookAt(ziel + Vector3.new(math.sin(winkel) * WEIT, HOCH, math.cos(winkel) * WEIT), ziel)
 end
+local function kamera(kam: Camera, winkel: number, ziel: Vector3)
+	kam.CFrame = blick(winkel, ziel)
+end
+-- Einpassen: Die Kamera rückt und zoomt, bis das Modell den Kasten zu gut neun Zehnteln füllt (früher blieb oft die Hälfte leer).
+-- Schein und Rauch (durchscheinend) dürfen über den Rand laufen. Bei schwenkenden Bildern zählen beide Enden des Schwenks mit.
+PB.FUELLT = 0.92
+local function einpassen(m: Model, winkel: { number }): Sicht
+	local punkte: { Vector3 } = {}
+	for _, p: any in m:GetChildren() do
+		if p.Transparency >= 0.5 then continue end
+		local g: Vector3 = p.Size / 2
+		if p:IsA("WedgePart") or p.Shape == Enum.PartType.Block then
+			for i = 0, 7 do
+				local y, z = if i % 4 < 2 then -1 else 1, if i < 4 then -1 else 1
+				if not (y == 1 and z == -1 and p:IsA("WedgePart")) then table.insert(punkte, p.CFrame * Vector3.new(if i % 2 == 0 then -g.X else g.X, g.Y * y, g.Z * z)) end
+			end
+		else -- Kugel oder Walze: acht Punkte auf dem Rand je Ende
+			local rund = p.Shape == Enum.PartType.Ball
+			for i = 0, 7 do
+				local y, z = math.cos(i * math.pi / 4) * g.Y, math.sin(i * math.pi / 4) * g.Z
+				if rund then
+					table.insert(punkte, p.Position + Vector3.new(y, z, 0))
+				else
+					for _, x in { -g.X, g.X } do table.insert(punkte, p.CFrame * Vector3.new(x, y, z)) end
+				end
+			end
+		end
+	end
+	local ziel, fov = Vector3.zero, 26
+	if #punkte == 0 then return { ziel = ziel, fov = fov } end
+	for _ = 1, 3 do
+		local x0, x1, y0, y1 = math.huge, -math.huge, math.huge, -math.huge
+		for _, w in winkel do
+			local kam = blick(w, ziel):Inverse()
+			for _, p in punkte do
+				local s = kam * p
+				local x, y = s.X / -s.Z, s.Y / -s.Z
+				x0, x1, y0, y1 = math.min(x0, x), math.max(x1, x), math.min(y0, y), math.max(y1, y)
+			end
+		end
+		local mitte = blick(if #winkel > 1 then 0 else winkel[1], ziel)
+		ziel += (mitte.RightVector * (x0 + x1) + mitte.UpVector * (y0 + y1)) / 2 * WEIT
+		fov = math.clamp(math.deg(2 * math.atan(math.max(x1 - x0, y1 - y0) / 2 / PB.FUELLT)), 14, 34)
+	end
+	return { ziel = ziel, fov = fov }
+end
+-- Jedes Bild wird nur einmal gerechnet und danach kopiert: Karte, Anzeige und Menü bauen dasselbe Modell sonst jedes Mal neu
+type Fertig = { m: Model, ruhig: Sicht?, bewegt: Sicht? }
+local fertig: { [string]: Fertig } = {}
 local function schwenken()
 	local jetzt = os.clock()
 	for i = #schwenkt, 1, -1 do
@@ -1138,7 +1713,7 @@ local function schwenken()
 		if not l.vp.Parent or not l.vp:IsDescendantOf(game) then
 			table.remove(schwenkt, i)
 		else
-			kamera(l.kam, WINKEL * math.cos((jetzt - l.ab) * 1.3))
+			kamera(l.kam, WINKEL * math.cos((jetzt - l.ab) * 1.3), l.ziel)
 		end
 	end
 	if #schwenkt == 0 and lauf then
@@ -1152,13 +1727,25 @@ function PB.bild(kasten: any, id: string, bewegt: boolean?): any
 	if not bauen then return nil end
 	local vp, kam = Buehne.viewport(nil, kasten.ZIndex)
 	vp.Name = "PerkBild"
-	local m = Instance.new("Model")
-	bauen(werkzeug(m))
-	m.Parent = vp
-	kamera(kam, WINKEL)
+	-- weniger Grundlicht als im Menü und das Licht von links vorn: helle Vorderseiten, dunkle Flanken, die Kanten stehen heraus
+	vp.Ambient, vp.LightColor, vp.LightDirection = C(120, 128, 152), C(255, 246, 228), Vector3.new(0.5, -0.8, -1)
+	local f: Fertig = fertig[id]
+	if not f then
+		local m = Instance.new("Model")
+		bauen(werkzeug(m))
+		local neues: Fertig = { m = m, ruhig = nil, bewegt = nil }
+		fertig[id] = neues
+		f = neues
+	end
+	f.m:Clone().Parent = vp
+	local lebt = bewegt == true and Leistung.stufe > 1
+	local sicht = if lebt then f.bewegt or einpassen(f.m, { -WINKEL, 0, WINKEL }) else f.ruhig or einpassen(f.m, { WINKEL })
+	if lebt then f.bewegt = sicht else f.ruhig = sicht end
+	kam.FieldOfView = sicht.fov
+	kamera(kam, WINKEL, sicht.ziel)
 	vp.Parent = kasten
-	if bewegt and Leistung.stufe > 1 then
-		table.insert(schwenkt, { kam = kam, vp = vp, ab = os.clock() })
+	if lebt then
+		table.insert(schwenkt, { kam = kam, vp = vp, ab = os.clock(), ziel = sicht.ziel })
 		if not lauf then lauf = RunService.RenderStepped:Connect(schwenken) end
 	end
 	return vp

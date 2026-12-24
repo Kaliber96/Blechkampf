@@ -474,9 +474,11 @@ local function neonschild(ort: Vector3, r: Vector3, i: number, _z: Zufall)
 	local b = CFrame.lookAt(ort - Vector3.new(0, 1, 0), ort - Vector3.new(0, 1, 0) + flach)
 	local f = if i % 2 == 0 then PINK else CYAN
 	kasten(b, 0.16, 1.5, 1.7, 0, 0, 0, c(24, 18, 46), M.SmoothPlastic)
-	kasten(b, 0.2, 0.12, 1.5, 0, 0.55, 0, f, M.Neon)
-	kasten(b, 0.2, 0.12, 1.1, 0, 0.1, -0.2, heller(f, 0.4), M.Neon)
-	kasten(b, 0.2, 0.12, 1.5, 0, -0.55, 0, f, M.Neon)
+	-- drei Krallenhiebe aus Licht, von beiden Seiten zu sehen
+	for k = -1, 1 do
+		local l = 1.25 - math.abs(k) * 0.2
+		neu("Detail", KEIL, Vector3.new(0.2, 0.26, l), b * CFrame.new(0, 0.04 - k * 0.04, k * 0.42) * CFrame.Angles(PI / 2 + 0.32, 0, 0), if k == 0 then heller(f, 0.4) else f, M.Neon)
+	end
 end
 local function warnlampe(ort: Vector3, _r: Vector3, i: number, _z: Zufall)
 	neu("Detail", nil, Vector3.new(0.44, 0.34, 0.44), CFrame.new(ort - Vector3.new(0, 0.2, 0)), DUNKEL, M.Metal)

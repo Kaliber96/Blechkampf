@@ -13,6 +13,7 @@ local Netz = require(RS.Shared.Netz)
 local Gesten = require(RS.Shared.Gesten)
 local Zier = require(RS.Shared.Zier)
 local Sprache = require(RS.Shared.Sprache)
+local Besitzer = require(script.Parent.Besitzer)
 
 local S = {}
 local NAME = "Blechduell_v1"
@@ -55,6 +56,7 @@ local function neu()
 		zsa = "", -- zuletzt gespielte Spielart (dazu passt die getauschte Tagesaufgabe)
 		ev = 1, -- Fassung der Erfolgs-Stufen (1 = mit den feinen Stufen aus F.ERFOLGE)
 		sa = {}, -- Meisterschaft je Spielart: Punkte (dm, tdm, gg, bz, kl, rk, zm)
+		bs = false, -- Besitzer-Menü benutzt (Besitzer.luau): Der echte Stand liegt in bsv, dieser hier zählt für keine Bestenliste
 		auren = {}, aura = 0, schuesse = {}, schuss = 0, -- Zierde aus Zier.luau: gekaufte Auren und Schussfarben ({["3"]=true}), dazu die getragene Nummer (0 = keine)
 	}
 end
@@ -123,6 +125,8 @@ local function flicken(p: any)
 	end
 	p.wf.blaster = true
 	p.skins["0"] = true
+	if type(p.bsv) ~= "table" then p.bsv = nil end
+	p.bs = p.bsv ~= nil
 	if p.skin ~= 0 and not p.skins[tostring(p.skin)] then p.skin = 0 end
 	if p.sprache ~= "auto" and not Sprache.gibt(p.sprache) then p.sprache = "" end -- leer = nie gewählt; zählt wie „auto“
 	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
@@ -678,6 +682,7 @@ function S.senden(sp: Player)
 		kurz = if q then { n = q.n, v = q.v, ist = ist, lohn = aufgabenLohn({ c = kurzC }), punkte = kurzP, geschafft = p.ka.n, max = F.KURZ_MAX } else nil,
 		fl = p.fl,
 		nachladen = spaeter[sp] ~= nil,
+		besitzer = if Besitzer.ist(sp) then true else nil, besitzerAktiv = if Besitzer.ist(sp) then p.bs else nil,
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, ein = p.ein, st = p.st, ach = p.ach,
 		auren = p.auren, aura = p.aura, schuesse = p.schuesse, schuss = p.schuss,
@@ -1329,6 +1334,14 @@ function AKTION.prestige(sp: any, p: any)
 		p.gems += FD.RANG_JUWELEN
 	end
 	sagen(sp, text)
+end
+
+-- Besitzer-Menü: nur für das Konto, dem das Spiel gehört. Alle anderen bekommen keine Antwort, auch keine Ablehnung.
+function AKTION.besitzer(sp: any, p: any, was: any, wert: any)
+	if not Besitzer.ist(sp) then return end
+	if spaeter[sp] then return sagen(sp, "Dein Spielstand lädt noch – versuch es gleich noch einmal.", false) end -- sonst läge ein leerer Stand als „echter“ beiseite
+	local satz, gut = Besitzer.befehl(p, was, wert, neu, flicken)
+	if satz then sagen(sp, satz, gut) end
 end
 
 function AKTION.code(sp: any, p: any, text: any)

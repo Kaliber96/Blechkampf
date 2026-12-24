@@ -400,7 +400,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe("e") }) end
 			for _, i in lohn.huete or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Hut „" .. F.teilName({ t = "h", i = i }) .. "“", bild = { "h", i }, farbe = W.seltenFarbe(F.teilSelten({ t = "h", i = i })) }) end
 			if (tonumber(lohn.g) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 3), { n = lohn.g .. " Juwelen", wert = "gem", farbe = W.BLAU }) end
-			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", wert = "c", farbe = Color3.fromRGB(255, 220, 130) }) end
+			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", wert = "c", farbe = W.COIN }) end
 		end
 		for _, g in neueGesten(e, p) do table.insert(kacheln, 1 + math.min(1, #kacheln), { n = "Geste: " .. Gesten.LISTE[g].n, bild = { "p", Gesten.BILD + g }, farbe = W.BLAU }) end
 		text(feld, if #neues > 0 then "Neu im Arsenal:" elseif #kacheln > 0 then "Deine Belohnung:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
@@ -493,7 +493,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		neu("UIAspectRatioConstraint", { AspectRatio = 1 }, medaille)
 		local xpZahl = text(links, "+0 XP", UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.21), 34, W.WEISS, 32)
 		W.wert(neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.02, 0.8), Size = UDim2.fromScale(0.2, 0.19), ZIndex = 32 }, links), "c", 32, 1)
-		local coinZahl = text(links, "0 Coins", UDim2.fromScale(0.2, 0.81), UDim2.fromScale(0.78, 0.17), 24, Color3.fromRGB(255, 220, 130), 32)
+		local coinZahl = text(links, "0 Coins", UDim2.fromScale(0.2, 0.81), UDim2.fromScale(0.78, 0.17), 24, W.COIN, 32)
 		-- XP-Balken mit beiden Leveln
 		local startXp = if p.xp >= R.xpMax() then (if vorAbrechnung then vorAbrechnung.xp else p.xp) else math.max(0, p.xp - e.xp)
 		vorAbrechnung = nil

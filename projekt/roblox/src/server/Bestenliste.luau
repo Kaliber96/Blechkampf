@@ -77,7 +77,7 @@ end
 
 -- Werte eines Spielers eintragen, soweit sie sich geändert haben. Wer seinen Stand nicht laden konnte, wird nicht eingetragen.
 function B.schreiben(sp: Player, p: any)
-	if ohneSpeicher or not Spielstand.gespeichert(sp) then return end
+	if ohneSpeicher or p.bs or not Spielstand.gespeichert(sp) then return end -- p.bs: Stand aus dem Besitzer-Menü
 	local w = werte(p)
 	for _, id in { "woche", "kills", "level" } do
 		local schluessel = lagerName(id) .. "/" .. sp.UserId
@@ -115,7 +115,7 @@ function B.liste(id: string): { Zeile }
 	end
 	for _, sp in Players:GetPlayers() do
 		local p = Spielstand.von(sp)
-		if p and (ohneSpeicher or id == "server" or Spielstand.gespeichert(sp)) then
+		if p and not p.bs and (ohneSpeicher or id == "server" or Spielstand.gespeichert(sp)) then
 			je[sp.UserId] = werte(p)[id]
 			namen[sp.UserId] = sp.Name
 		end

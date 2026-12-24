@@ -97,7 +97,10 @@ local function fenster(w: CFrame, b: number, h: number, rund: boolean, an: boole
 		-- Jalousie: Streifen über der ganzen Scheibe, mal weiter, mal enger
 		local n = if knapp then 2 else s.lamellen
 		local d = h / (n * (1.7 + zufall() * 0.7))
-		for i = 1, n do teil(w, b, d, 0.04, 0, h / 2 - (i - 0.5) * h / n, 0.06, s.rahmen) end
+		for i = 1, n do -- nach dem Krieg: Die mittlere hängt schief und ist abgebrochen
+			local kaputt = i == 2
+			teil(w, if kaputt then b * 0.72 else b, d, 0.04, if kaputt then -b * 0.13 else 0, h / 2 - (i - 0.5) * h / n, 0.06, s.rahmen, GLATT, if kaputt then 0.12 else 0)
+		end
 	end
 	if not an and not knapp and not rund then
 		-- zwei schräge Glanzstreifen auf dem dunklen Glas

@@ -517,6 +517,7 @@ end
 -- Handy quer (812×375), kleines Fenster (810×444), Tablet, PC. Die Laufzone (links unten) und der Sprungknopf (rechts unten) gehören am Handy Roblox:
 -- Sprungknopf bis 500 px Höhe 70 px groß bei x −95 … −25, y −90 … −20, darüber 120 px bei x −170 … −50, y −210 … −90.
 Hud.klein = false
+Hud.perkB = 48 -- Kantenlänge der eigenen Fähigkeiten im Kampf
 -- Meldungen stehen unter dem Platz der Ansagen; solange die (höhere) Startkarte da ist, rutschen sie darunter
 local karteDa = false
 Hud.bossDa = false -- Zombies: Der Lebensbalken des Bosses steht direkt unter dem Punkteband, Ansagen und Meldungen rücken darunter
@@ -594,7 +595,9 @@ function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 	-- Schrott und eigene Fähigkeiten: über dem Leben; am Handy auf halber Höhe links (unten liegt der Daumen)
 	local links = if touch then UDim2.new(0, 18, 0.5, 24) else UDim2.new(0, 18, 1, if klein then -84 else -64)
 	setzen("schrott", links, UDim2.fromOffset(if klein then 240 else 420, if klein then 22 else 26))
-	setzen("eigene", links, UDim2.new(0.3, 0, 0, 80))
+	-- Fähigkeiten in Klassik: große Bilder, höchstens zwei Reihen (Gui.eigeneBilder), darüber ihre Namen
+	Hud.perkB = if klein then 38 else 48
+	setzen("eigene", links, UDim2.new(0.3, 0, 0, if klein then 126 else 160))
 	if tablet then
 		setzen("feuer", UDim2.new(1, -190, 1, -80), UDim2.fromOffset(104, 104))
 		setzen("zielen", UDim2.new(1, -76, 1, -222), UDim2.fromOffset(70, 70))

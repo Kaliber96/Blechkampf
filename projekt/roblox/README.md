@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.3)
+# Blechduell für Roblox (Fassung R-3.4)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (24.12.): alle 18 Prüfreihen grün. Vier lange Testspiele (Startwerte 1068 bis 1071): drei grün, in 1069 schlug eine Prüfung zur Blende falsch an, sie ist korrigiert.
+Letzte volle Prüfung in der Nachbildung (24.12., R-3.4): alle 20 Prüfreihen grün. Die 8 langen Testspiele liefen zuletzt mit R-3.3 (alle grün), mit R-3.4 noch nicht.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,19 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-3.4 (24.12., Zwischenfassung)
+
+- **Fähigkeiten-Wahl als klares Glas** wie auf dem iPhone statt grauem Kasten. Das Spiel dahinter wird weich; kämpfen die anderen noch, bleibt es scharf.
+  Am Handy verschwinden Feuer, Zielen und Co., solange man wählt.
+- **22 Fähigkeiten-Bilder neu gezeichnet**, größer und mit mehr Einzelheiten (die zweite Hälfte folgt). Im Kampf stehen die eigenen Fähigkeiten als Bilder in der Anzeige.
+- **Juwel** mit echtem Schliff (27 Farbtöne, Lichtkanten, Schein), **Coins** knallig gelb mit Blechschädel. Kleine Bilder bekommen weniger Teile.
+- **Übrige Symbole** (Handy-Tasten, Schloss, Panzerkiste, Zeichen an Häusern und in der Lobby) neu gezeichnet.
+- **Besitzer-Menü** (Menü → Profil → „Besitzer-Menü öffnen“): Coins, Juwelen, Level, Kisten, alles freischalten, als Neuling testen. Es gibt keinen Code:
+  Der Server lässt nur das Konto hinein, dem das Spiel gehört (in Studio jeden, zum Testen). Beim ersten Benutzen wird der echte Stand gesichert und lässt sich zurückholen;
+  bis dahin steht das Konto in keiner Bestenliste. Gehört das Spiel einer Gruppe, bleibt das Menü zu.
+
+Geprüft in der Nachbildung; in echtem Studio ist diese Zwischenfassung noch nicht angesehen.
 
 ## Neu in R-3.3 (24.12.)
 
@@ -667,7 +680,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.3.** `tools/pruefen.sh` lässt 18 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-3.4.** `tools/pruefen.sh` lässt 20 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|

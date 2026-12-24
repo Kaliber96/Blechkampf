@@ -102,45 +102,64 @@ function Glas.ring(f: Frame, dicke: number, farbe: Color3): (UIStroke, UIGradien
 end
 
 -- ---------- Symbole ----------
--- Kleine Zeichnungen statt schlichter Zeichen (Wunsch von Kaliber96: keine Pfeile, kein Herz): Magazin, geduckter Roboter, Stiefel mit Düse …
+-- Kleine Zeichnungen statt schlichter Zeichen (Wunsch von Kaliber96: keine Pfeile, kein Herz): Bananenmagazin, geduckter Roboter, Stiefel mit Düse …
 -- Jede besteht aus wenigen Flächen, Maße in Anteilen des Quadrats: Art ("b" Fläche, "x" Aussparung in der Gegenfarbe, "r" Ring, "s" Spitze nach oben),
 -- x, y, Breite, Höhe, Drehung, Rundung (Anteil der kürzeren Seite) und Rundung unten, wenn sie anders ist. ab/bis: nur in diesen Stufen zu sehen (Glas.stufe)
+-- ton: "n" Schattenseite, "g" Glut (bleibt auch auf der weißen Taste orange), "x" Gegenfarbe; k: Hauptteil mit Licht und Umrisslinie; d: Dicke eines Rings
 type Teil = { [any]: any }
 local ZEICHEN: { [string]: { Teil } } = {
-	feuer = { { "b", 0.5, 0.17, 0.34, 0.42, 0, 0.5 }, { "b", 0.5, 0.42, 0.34, 0.32, 0, 0.06 }, { "x", 0.5, 0.3, 0.34, 0.045 }, { "b", 0.5, 0.61, 0.42, 0.09, 0, 0.3 }, -- Geschoss mit Feuerschweif
-		{ "s", 0.5, 0.86, 0.2, 0.36, 180 }, { "s", 0.35, 0.79, 0.13, 0.22, 180 }, { "s", 0.65, 0.79, 0.13, 0.22, 180 }, dreh = 45 } :: any,
-	zielen = { { "r", 0.5, 0.5, 0.72, 0.72 }, { "s", 0.5, 0.16, 0.15, 0.36, 180 }, { "s", 0.5, 0.84, 0.15, 0.36, 0 }, { "s", 0.16, 0.5, 0.15, 0.36, 90 }, { "s", 0.84, 0.5, 0.15, 0.36, -90 }, { "b", 0.5, 0.5, 0.12, 0.12, 0, 0.5 } }, -- vier Dornen auf den Punkt
-	laden = { { "b", 0.5, 0.66, 0.48, 0.6, 0, 0.12 }, { "b", 0.5, 0.95, 0.62, 0.1, 0, 0.4 }, { "x", 0.5, 0.55, 0.28, 0.065, 0, 0.5 }, { "x", 0.5, 0.69, 0.28, 0.065, 0, 0.5 }, { "x", 0.5, 0.83, 0.28, 0.065, 0, 0.5 }, -- Magazin mit zwei Patronen
-		{ "b", 0.42, 0.27, 0.36, 0.14, 0, 0.15 }, { "b", 0.65, 0.27, 0.26, 0.14, 0, 0.5 }, { "x", 0.59, 0.27, 0.035, 0.14 }, { "b", 0.42, 0.08, 0.36, 0.14, 0, 0.15 }, { "b", 0.65, 0.08, 0.26, 0.14, 0, 0.5 }, { "x", 0.59, 0.08, 0.035, 0.14 }, dreh = 12 } :: any,
-	ducken = { { "b", 0.5, 0.17, 0.055, 0.2 }, { "b", 0.5, 0.08, 0.14, 0.14, 0, 0.5 }, { "b", 0.5, 0.42, 0.62, 0.38, 0, 0.3 }, { "x", 0.36, 0.41, 0.17, 0.12, 16, 0.3 }, { "x", 0.64, 0.41, 0.17, 0.12, -16, 0.3 }, -- Roboter, flach an den Boden gedrückt
-		{ "b", 0.5, 0.75, 0.9, 0.22, 0, 0.45 }, { "x", 0.5, 0.74, 0.3, 0.06, 0, 0.5 }, { "b", 0.5, 0.95, 1, 0.075, 0, 0.5 } },
-	sprint = { { "b", 0.64, 0.05, 0.42, 0.1, 0, 0.4 }, { "b", 0.64, 0.32, 0.32, 0.5, 0, 0.1 }, { "b", 0.72, 0.63, 0.52, 0.28, 0, 0.45, 0.1 }, { "b", 0.7, 0.83, 0.62, 0.1, 0, 0.4 }, { "x", 0.64, 0.22, 0.32, 0.05 }, { "x", 0.64, 0.34, 0.32, 0.05 }, -- Stiefel mit Düse
-		{ "s", 0.23, 0.63, 0.26, 0.46, -90 }, { "s", 0.31, 0.45, 0.14, 0.28, -90 }, { "s", 0.31, 0.81, 0.14, 0.28, -90 } },
-	springen = { { "b", 0.5, 0.17, 0.36, 0.27, 0, 0.3 }, { "x", 0.41, 0.17, 0.1, 0.08, 14, 0.3 }, { "x", 0.59, 0.17, 0.1, 0.08, -14, 0.3 }, { "b", 0.5, 0.46, 0.38, 0.27, 0, 0.2 }, { "x", 0.5, 0.45, 0.12, 0.12, 0, 0.5 }, -- Roboter mit Rückstoß unter den Füßen
-		{ "b", 0.2, 0.32, 0.12, 0.38, -24, 0.5 }, { "b", 0.8, 0.32, 0.12, 0.38, 24, 0.5 }, { "b", 0.4, 0.64, 0.18, 0.09, 0, 0.3 }, { "b", 0.6, 0.64, 0.18, 0.09, 0, 0.3 }, { "s", 0.4, 0.84, 0.18, 0.32, 180 }, { "s", 0.6, 0.84, 0.18, 0.32, 180 } },
-	nutzen = { { "b", 0.5, 0.94, 0.5, 0.11, 0, 0.3 }, { "b", 0.5, 0.77, 0.18, 0.28, 0, 0.15 }, { "b", 0.5, 0.59, 0.44, 0.17, 0, 0.5 }, { "x", 0.5, 0.59, 0.08, 0.08, 0, 0.5 }, { "b", 0.23, 0.44, 0.14, 0.38, -22, 0.5 }, { "b", 0.77, 0.44, 0.14, 0.38, 22, 0.5 }, -- Greifer
-		{ "s", 0.27, 0.15, 0.17, 0.36, 24 }, { "s", 0.73, 0.15, 0.17, 0.36, -24 }, { "b", 0.5, 0.28, 0.19, 0.19, 45, 0.12 } },
-	basis = { { "s", 0.5, 0.1, 0.3, 0.22 }, { "b", 0.5, 0.41, 0.3, 0.44, 0, 0.06 }, { "x", 0.5, 0.31, 0.14, 0.14, 0, 0.5 }, { "x", 0.5, 0.49, 0.3, 0.05 }, { "s", 0.28, 0.56, 0.2, 0.34, 14 }, { "s", 0.72, 0.56, 0.2, 0.34, -14 }, { "b", 0.5, 0.67, 0.22, 0.08, 0, 0.2 }, -- Rakete über der Rampe
-		{ "s", 0.5, 0.84, 0.22, 0.26, 180 }, { "b", 0.17, 0.95, 0.34, 0.09, 0, 0.3 }, { "b", 0.83, 0.95, 0.34, 0.09, 0, 0.3 } },
-	shop = { { "b", 0.46, 0.35, 0.84, 0.22, 0, 0.14 }, { "b", 0.82, 0.22, 0.05, 0.07 }, { "b", 0.38, 0.5, 0.56, 0.12, 0, 0.2 }, { "b", 0.17, 0.7, 0.23, 0.48, 14, 0.15 }, { "r", 0.45, 0.63, 0.22, 0.2 }, { "b", 0.43, 0.59, 0.05, 0.14, -14 }, -- Pistole
-		{ "x", 0.12, 0.35, 0.03, 0.13 }, { "x", 0.19, 0.35, 0.03, 0.13 }, { "x", 0.26, 0.35, 0.03, 0.13 }, { "x", 0.5, 0.31, 0.2, 0.06, 0, 0.3 }, { "s", 0.95, 0.35, 0.16, 0.14, 90 } },
-	tafel = { { "b", 0.5, 0.07, 0.66, 0.1, 0, 0.4 }, { "b", 0.5, 0.31, 0.54, 0.46, 0, 0.06, 0.5 }, { "r", 0.17, 0.25, 0.24, 0.28 }, { "r", 0.83, 0.25, 0.24, 0.28 }, { "x", 0.4, 0.27, 0.15, 0.1, 16, 0.3 }, { "x", 0.6, 0.27, 0.15, 0.1, -16, 0.3 }, -- Pokal mit finsterem Blick
-		{ "b", 0.5, 0.63, 0.13, 0.22 }, { "b", 0.5, 0.78, 0.36, 0.1, 0, 0.3 }, { "b", 0.5, 0.92, 0.6, 0.13, 0, 0.25 } },
-	menue = { { "b", 0.38, 0.17, 0.5, 0.2, 0, 0.12 }, { "b", 0.74, 0.17, 0.4, 0.2, 0, 0.5 }, { "b", 0.09, 0.17, 0.07, 0.25, 0, 0.3 }, { "x", 0.63, 0.17, 0.04, 0.2 }, -- drei Patronen im Gurt
-		{ "b", 0.38, 0.5, 0.5, 0.2, 0, 0.12 }, { "b", 0.74, 0.5, 0.4, 0.2, 0, 0.5 }, { "b", 0.09, 0.5, 0.07, 0.25, 0, 0.3 }, { "x", 0.63, 0.5, 0.04, 0.2 },
-		{ "b", 0.38, 0.83, 0.5, 0.2, 0, 0.12 }, { "b", 0.74, 0.83, 0.4, 0.2, 0, 0.5 }, { "b", 0.09, 0.83, 0.07, 0.25, 0, 0.3 }, { "x", 0.63, 0.83, 0.04, 0.2 } },
-	welt = { { "r", 0.5, 0.5, 0.88, 0.88 }, { "r", 0.5, 0.5, 0.38, 0.88 }, { "b", 0.5, 0.5, 0.88, 0.07 }, { "b", 0.5, 0.27, 0.7, 0.06 }, { "b", 0.5, 0.73, 0.7, 0.06 } }, -- Weltkugel (Sprache wählen)
-	-- Der eigene Roboter neben dem Lebensbalken: Er nimmt sichtbar Schaden. Stufe 0 heil, 1 angeschlagen (Riss), 2 schwer beschädigt (ein Auge aus), 3 zerstört
-	kopf = { { "b", 0.5, 0.12, 0.08, 0.2 }, { "b", 0.5, 0.06, 0.17, 0.17, 0, 0.5, bis = 2 }, { "b", 0.03, 0.57, 0.1, 0.3, 0, 0.4 }, { "b", 0.97, 0.57, 0.1, 0.3, 0, 0.4 }, { "b", 0.5, 0.59, 0.86, 0.72, 0, 0.22 },
-		{ "x", 0.3, 0.52, 0.27, 0.19, 14, 0.25, bis = 2 }, { "x", 0.7, 0.52, 0.27, 0.19, -14, 0.25, bis = 1 }, { "x", 0.5, 0.81, 0.5, 0.11, 0, 0.3 }, { "b", 0.4, 0.81, 0.04, 0.11 }, { "b", 0.5, 0.81, 0.04, 0.11 }, { "b", 0.6, 0.81, 0.04, 0.11 },
-		{ "x", 0.57, 0.28, 0.06, 0.15, 28, ab = 1 }, { "x", 0.57, 0.39, 0.06, 0.14, -34, ab = 1 }, { "x", 0.62, 0.48, 0.05, 0.1, 20, ab = 1, bis = 1 },
-		{ "x", 0.7, 0.52, 0.32, 0.075, 45, ab = 2 }, { "x", 0.7, 0.52, 0.32, 0.075, -45, ab = 2 }, { "x", 0.13, 0.76, 0.2, 0.06, -30, ab = 2 }, { "x", 0.22, 0.69, 0.12, 0.06, 40, ab = 2 },
-		{ "x", 0.3, 0.52, 0.32, 0.075, 45, ab = 3 }, { "x", 0.3, 0.52, 0.32, 0.075, -45, ab = 3 } } :: any,
+	feuer = { { "s", 0.5, 0.86, 0.36, 0.36, 180, ton = "g" }, { "s", 0.31, 0.79, 0.19, 0.3, 194, ton = "g" }, { "s", 0.69, 0.79, 0.19, 0.3, 166, ton = "g" }, { "s", 0.5, 0.79, 0.17, 0.24, 180 }, -- Geschoss mit Haifischgesicht und Feuerschweif
+		{ "b", 0.5, 0.31, 0.48, 0.66, 0, 0.5, 0.08, k = true }, { "b", 0.65, 0.4, 0.1, 0.4, 0, 0.5, ton = "n" }, { "x", 0.39, 0.25, 0.17, 0.095, 24, 0.3 }, { "x", 0.61, 0.25, 0.17, 0.095, -24, 0.3 },
+		{ "x", 0.5, 0.42, 0.34, 0.11, 0, 0.3 }, { "s", 0.42, 0.405, 0.09, 0.08, 180 }, { "s", 0.5, 0.405, 0.09, 0.08, 180 }, { "s", 0.58, 0.405, 0.09, 0.08, 180 }, { "b", 0.5, 0.64, 0.58, 0.11, 0, 0.3, k = true }, dreh = 45 } :: any,
+	zielen = { { "r", 0.5, 0.5, 0.8, 0.8, d = 0.1 }, { "r", 0.5, 0.5, 0.42, 0.42, ton = "n", d = 0.035 }, { "s", 0.5, 0.17, 0.2, 0.4, 180 }, { "s", 0.5, 0.83, 0.2, 0.4, 0 }, { "s", 0.17, 0.5, 0.2, 0.4, 90 }, { "s", 0.83, 0.5, 0.2, 0.4, -90 }, -- vier Dornen, in der Mitte glüht das Ziel
+		{ "x", 0.5, 0.02, 0.05, 0.12 }, { "x", 0.5, 0.98, 0.05, 0.12 }, { "x", 0.02, 0.5, 0.12, 0.05 }, { "x", 0.98, 0.5, 0.12, 0.05 }, { "b", 0.5, 0.5, 0.17, 0.17, 0, 0.5, ton = "g" } },
+	laden = { { "b", 0.52, 0.09, 0.34, 0.15, 0, 0.15 }, { "s", 0.8, 0.09, 0.15, 0.22, 90, ton = "g" }, { "b", 0.3, 0.09, 0.07, 0.19, 0, 0.2 }, { "b", 0.52, 0.27, 0.34, 0.15, 0, 0.15 }, { "s", 0.8, 0.27, 0.15, 0.22, 90, ton = "g" }, { "b", 0.3, 0.27, 0.07, 0.19, 0, 0.2 }, -- Bananenmagazin mit zwei Patronen
+		{ "b", 0.33, 0.91, 0.54, 0.16, 22, 0.25, k = true }, { "b", 0.42, 0.75, 0.46, 0.26, 13, 0.1, k = true }, { "b", 0.5, 0.52, 0.46, 0.32, 0, 0.1, k = true },
+		{ "x", 0.45, 0.47, 0.24, 0.06, 0, 0.5 }, { "x", 0.45, 0.6, 0.24, 0.06, 2, 0.5 }, { "x", 0.38, 0.75, 0.24, 0.06, 13, 0.5 }, { "b", 0.67, 0.52, 0.07, 0.28, 0, 0.3, ton = "n" } },
+	ducken = { { "b", 0.55, 0.13, 0.05, 0.17, 14 }, { "b", 0.57, 0.05, 0.13, 0.13, 0, 0.5, ton = "g" }, { "b", 0.08, 0.68, 0.18, 0.34, 12, 0.4, k = true }, { "b", 0.92, 0.68, 0.18, 0.34, -12, 0.4, k = true }, -- Roboter, flach an den Boden gedrückt
+		{ "b", 0.5, 0.76, 0.72, 0.26, 0, 0.35, k = true }, { "b", 0.5, 0.41, 0.72, 0.46, 0, 0.3, k = true }, { "b", 0.5, 0.24, 0.5, 0.06, 0, 0.5, ton = "n" }, { "x", 0.32, 0.41, 0.25, 0.17, 18, 0.3 }, { "x", 0.68, 0.41, 0.25, 0.17, -18, 0.3 },
+		{ "b", 0.34, 0.43, 0.1, 0.08, 18, 0.5, ton = "g" }, { "b", 0.66, 0.43, 0.1, 0.08, -18, 0.5, ton = "g" }, { "x", 0.5, 0.77, 0.36, 0.07, 0, 0.4 }, { "b", 0.5, 0.96, 1, 0.08, 0, 0.5 } },
+	sprint = { { "s", 0.18, 0.62, 0.32, 0.46, -90, ton = "g" }, { "s", 0.24, 0.41, 0.17, 0.32, -84, ton = "g" }, { "s", 0.24, 0.83, 0.17, 0.32, -96, ton = "g" }, { "s", 0.26, 0.62, 0.15, 0.28, -90 }, -- Stiefel mit Düse und Stollen
+		{ "s", 0.5, 0.94, 0.13, 0.14, 180 }, { "s", 0.68, 0.94, 0.13, 0.14, 180 }, { "s", 0.86, 0.94, 0.13, 0.14, 180 },
+		{ "b", 0.72, 0.65, 0.56, 0.32, 0, 0.45, 0.1, k = true }, { "b", 0.59, 0.33, 0.38, 0.56, 0, 0.1, k = true }, { "b", 0.59, 0.07, 0.5, 0.14, 0, 0.4, k = true }, { "b", 0.7, 0.83, 0.64, 0.12, 0, 0.3, k = true },
+		{ "x", 0.59, 0.24, 0.38, 0.055 }, { "x", 0.59, 0.38, 0.38, 0.055 }, { "x", 0.63, 0.55, 0.3, 0.055, 24 }, { "b", 0.86, 0.63, 0.17, 0.1, 16, 0.5, ton = "n" } },
+	springen = { { "s", 0.37, 0.86, 0.22, 0.34, 180, ton = "g" }, { "s", 0.63, 0.86, 0.22, 0.34, 180, ton = "g" }, { "s", 0.37, 0.79, 0.1, 0.18, 180 }, { "s", 0.63, 0.79, 0.1, 0.18, 180 }, -- Roboter mit Rückstoß unter den Füßen
+		{ "b", 0.15, 0.36, 0.16, 0.42, -26, 0.45, k = true }, { "b", 0.85, 0.36, 0.16, 0.42, 26, 0.45, k = true }, { "b", 0.37, 0.67, 0.21, 0.13, 0, 0.3, k = true }, { "b", 0.63, 0.67, 0.21, 0.13, 0, 0.3, k = true },
+		{ "b", 0.5, 0.49, 0.46, 0.3, 0, 0.2, k = true }, { "b", 0.5, 0.18, 0.5, 0.34, 0, 0.3, k = true }, { "x", 0.38, 0.18, 0.16, 0.12, 18, 0.3 }, { "x", 0.62, 0.18, 0.16, 0.12, -18, 0.3 }, { "x", 0.5, 0.49, 0.18, 0.18, 0, 0.5 }, { "b", 0.5, 0.49, 0.1, 0.1, 0, 0.5, ton = "g" } },
+	nutzen = { { "b", 0.5, 0.94, 0.62, 0.13, 0, 0.3, k = true }, { "b", 0.5, 0.79, 0.24, 0.24, 0, 0.15, k = true }, { "s", 0.24, 0.15, 0.24, 0.42, 30 }, { "s", 0.76, 0.15, 0.24, 0.42, -30 }, { "s", 0.35, 0.28, 0.1, 0.18, 130, ton = "n" }, { "s", 0.65, 0.28, 0.1, 0.18, -130, ton = "n" }, -- Greifklaue
+		{ "b", 0.18, 0.44, 0.19, 0.4, -20, 0.45, k = true }, { "b", 0.82, 0.44, 0.19, 0.4, 20, 0.45, k = true }, { "b", 0.5, 0.64, 0.62, 0.2, 0, 0.5, k = true }, { "x", 0.5, 0.64, 0.12, 0.12, 0, 0.5 }, { "x", 0.25, 0.63, 0.06, 0.06, 0, 0.5 }, { "x", 0.75, 0.63, 0.06, 0.06, 0, 0.5 },
+		{ "b", 0.5, 0.33, 0.21, 0.21, 0, 0.5, ton = "g" }, { "b", 0.46, 0.29, 0.07, 0.07, 0, 0.5 } },
+	basis = { { "s", 0.5, 0.85, 0.3, 0.32, 180, ton = "g" }, { "s", 0.5, 0.79, 0.14, 0.2, 180 }, { "s", 0.23, 0.58, 0.28, 0.42, 16 }, { "s", 0.77, 0.58, 0.28, 0.42, -16 }, { "x", 0.33, 0.6, 0.03, 0.2 }, { "x", 0.67, 0.6, 0.03, 0.2 }, -- Rakete mit bösem Blick über der Rampe
+		{ "b", 0.5, 0.36, 0.38, 0.68, 0, 0.5, 0.1, k = true }, { "b", 0.62, 0.44, 0.08, 0.4, 0, 0.5, ton = "n" }, { "x", 0.42, 0.29, 0.13, 0.09, 24, 0.3 }, { "x", 0.58, 0.29, 0.13, 0.09, -24, 0.3 }, { "x", 0.5, 0.42, 0.24, 0.05, 0, 0.4 }, { "x", 0.5, 0.56, 0.38, 0.045 },
+		{ "b", 0.16, 0.94, 0.34, 0.12, 0, 0.3, k = true }, { "b", 0.84, 0.94, 0.34, 0.12, 0, 0.3, k = true } },
+	shop = { { "s", 0.98, 0.31, 0.26, 0.2, 90, ton = "g" }, { "b", 0.19, 0.72, 0.27, 0.52, 15, 0.15, k = true }, { "r", 0.47, 0.62, 0.24, 0.22, d = 0.07 }, { "b", 0.44, 0.58, 0.06, 0.16, -14 }, { "b", 0.41, 0.47, 0.64, 0.15, 0, 0.2, k = true }, -- schwere Pistole mit Mündungsfeuer
+		{ "b", 0.45, 0.31, 0.88, 0.26, 0, 0.12, k = true }, { "b", 0.8, 0.15, 0.06, 0.08 }, { "b", 0.07, 0.15, 0.08, 0.08 }, { "x", 0.1, 0.31, 0.035, 0.16, 10 }, { "x", 0.17, 0.31, 0.035, 0.16, 10 }, { "x", 0.24, 0.31, 0.035, 0.16, 10 }, { "x", 0.55, 0.27, 0.24, 0.08, 0, 0.3 }, { "b", 0.52, 0.39, 0.7, 0.04, 0, 0.5, ton = "n" },
+		{ "x", 0.16, 0.7, 0.16, 0.035, 15 }, { "x", 0.14, 0.78, 0.16, 0.035, 15 }, { "x", 0.12, 0.86, 0.16, 0.035, 15 } },
+	tafel = { { "s", 0.33, 0.06, 0.15, 0.18 }, { "s", 0.5, 0.03, 0.17, 0.22 }, { "s", 0.67, 0.06, 0.15, 0.18 }, { "r", 0.15, 0.32, 0.26, 0.3, d = 0.075 }, { "r", 0.85, 0.32, 0.26, 0.3, d = 0.075 }, { "b", 0.5, 0.71, 0.16, 0.24, k = true }, -- Pokal mit Zackenkrone und finsterem Blick
+		{ "b", 0.5, 0.37, 0.62, 0.5, 0, 0.08, 0.5, k = true }, { "b", 0.5, 0.17, 0.72, 0.11, 0, 0.4, k = true }, { "x", 0.37, 0.35, 0.2, 0.13, 20, 0.3 }, { "x", 0.63, 0.35, 0.2, 0.13, -20, 0.3 }, { "b", 0.385, 0.36, 0.08, 0.065, 20, 0.5, ton = "g" }, { "b", 0.615, 0.36, 0.08, 0.065, -20, 0.5, ton = "g" }, { "x", 0.5, 0.5, 0.24, 0.05, 0, 0.4 },
+		{ "b", 0.5, 0.81, 0.42, 0.1, 0, 0.3, k = true }, { "b", 0.5, 0.93, 0.7, 0.15, 0, 0.25, k = true } },
+	menue = { { "b", 0.5, 0.5, 0.22, 1, 0, 0.18 }, { "b", 0.5, 0.5, 0.22, 1, 45, 0.18 }, { "b", 0.5, 0.5, 0.22, 1, 90, 0.18 }, { "b", 0.5, 0.5, 0.22, 1, 135, 0.18 }, { "b", 0.5, 0.5, 0.78, 0.78, 0, 0.5, k = true }, { "x", 0.5, 0.5, 0.56, 0.56, 0, 0.5 }, -- schweres Zahnrad, in dem jemand wohnt
+		{ "s", 0.38, 0.45, 0.13, 0.2, 116, ton = "g" }, { "s", 0.62, 0.45, 0.13, 0.2, -116, ton = "g" }, { "b", 0.5, 0.63, 0.26, 0.07, 0, 0.3 }, { "x", 0.44, 0.63, 0.025, 0.07 }, { "x", 0.5, 0.63, 0.025, 0.07 }, { "x", 0.56, 0.63, 0.025, 0.07 } },
+	welt = { { "x", 0.5, 0.5, 0.92, 0.92, 0, 0.5 }, { "b", 0.31, 0.29, 0.34, 0.21, -26, 0.45, k = true }, { "b", 0.25, 0.42, 0.17, 0.2, 14, 0.45 }, { "b", 0.37, 0.67, 0.18, 0.34, -14, 0.5, k = true }, { "b", 0.62, 0.21, 0.24, 0.13, 14, 0.5 }, { "b", 0.68, 0.42, 0.34, 0.25, 10, 0.45, k = true }, -- Weltkugel mit Kontinenten (Sprache wählen)
+		{ "b", 0.64, 0.61, 0.17, 0.28, 14, 0.5, k = true }, { "b", 0.83, 0.68, 0.1, 0.13, -20, 0.5, ton = "n" }, { "b", 0.5, 0.88, 0.3, 0.06, 0, 0.5, ton = "n" }, { "r", 0.5, 0.5, 0.92, 0.92, d = 0.07 } },
+	-- Der eigene Roboter neben dem Lebensbalken: Er nimmt sichtbar Schaden. Stufe 0 heil, 1 angeschlagen (Risse), 2 schwer beschädigt (ein Auge erloschen, Blech abgeplatzt), 3 zerstört (beide aus, Kiefer hängt)
+	kopf = { { "b", 0.5, 0.13, 0.08, 0.18, bis = 2 }, { "b", 0.5, 0.06, 0.17, 0.17, 0, 0.5, bis = 2 }, { "b", 0.6, 0.15, 0.08, 0.16, 62, ab = 3 }, { "b", 0.05, 0.55, 0.13, 0.34, 0, 0.35, k = true }, { "b", 0.95, 0.55, 0.13, 0.34, 0, 0.35, k = true },
+		{ "b", 0.5, 0.82, 0.62, 0.3, 0, 0.2, k = true, bis = 2 }, { "b", 0.47, 0.88, 0.62, 0.26, 10, 0.2, k = true, ab = 3 }, { "b", 0.5, 0.49, 0.84, 0.56, 0, 0.26, k = true }, { "b", 0.5, 0.26, 0.5, 0.055, 0, 0.5, ton = "n", bis = 0 },
+		{ "x", 0.29, 0.5, 0.32, 0.22, 16, 0.25 }, { "x", 0.71, 0.5, 0.32, 0.22, -16, 0.25 }, { "b", 0.31, 0.52, 0.13, 0.11, 16, 0.4, ton = "g", bis = 2 }, { "b", 0.69, 0.52, 0.13, 0.11, -16, 0.4, ton = "g", bis = 1 },
+		{ "x", 0.5, 0.84, 0.48, 0.13, 0, 0.3, bis = 2 }, { "x", 0.46, 0.9, 0.48, 0.14, 10, 0.3, ab = 3 }, { "b", 0.39, 0.84, 0.045, 0.13 }, { "b", 0.5, 0.84, 0.045, 0.13, bis = 1 }, { "b", 0.61, 0.84, 0.045, 0.13, bis = 2 },
+		{ "x", 0.56, 0.27, 0.05, 0.16, 28, ab = 1 }, { "x", 0.56, 0.38, 0.05, 0.13, -34, ab = 1 }, { "x", 0.17, 0.72, 0.05, 0.16, 58, ab = 1 }, -- Risse
+		{ "s", 0.76, 0.32, 0.17, 0.2, 225, ton = "x", ab = 2 }, { "x", 0.86, 0.68, 0.05, 0.18, -32, ab = 2 }, { "b", 0.71, 0.46, 0.34, 0.07, 6, 0.3, ab = 2 }, -- Ecke weggesprengt, das Lid fällt zu
+		{ "b", 0.29, 0.46, 0.34, 0.07, -6, 0.3, ab = 3 }, { "s", 0.26, 0.3, 0.14, 0.17, 135, ton = "x", ab = 3 } } :: any,
 }
 Glas.ZEICHEN = ZEICHEN
 -- Aussparungen leuchten in der Gegenfarbe: dunkel auf heller Zeichnung, hell auf dunkler
 local function gegen(farbe: Color3): Color3
 	return if farbe.R + farbe.G + farbe.B > 1.5 then TINTE else WEISS
+end
+-- Die vier Töne einer Zeichnung, erkannt am Namen des Teils: „Loch“ Aussparung, „Schatten“ abgewandte Seite, „Glut“ bleibt immer glühend, alles andere die Farbe selbst
+local GLUT = Color3.fromRGB(255, 92, 26)
+local function tonVon(name: string, farbe: Color3): Color3
+	return if name == "Loch" then gegen(farbe) elseif name == "Schatten" then farbe:Lerp(gegen(farbe), 0.36) elseif name == "Glut" then GLUT else farbe
 end
 
 -- Symbol in die Mitte eines Kastens zeichnen; seite = Kantenlänge in Bildpunkten
@@ -150,16 +169,19 @@ function Glas.symbol(eltern: Instance, art: string, seite: number, farbe: Color3
 	local k: Frame = neu("Frame", { Name = "Symbol", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(seite, seite), Rotation = teile.dreh or 0, ZIndex = z or 2 }, eltern)
 	k:SetAttribute("Art", art)
 	for _, t in ipairs(teile) do
-		local ring, spitze, loch = t[1] == "r", t[1] == "s", t[1] == "x"
-		local f: Frame = neu("Frame", { Name = if ring then "Ring" elseif loch then "Loch" elseif spitze then "Spitze" else "Balken", BackgroundColor3 = if loch then gegen(c) else c, BackgroundTransparency = if ring or spitze then 1 else 0, BorderSizePixel = 0,
+		local ring, spitze = t[1] == "r", t[1] == "s"
+		local name = if t[1] == "x" or t.ton == "x" then "Loch" elseif t.ton == "n" then "Schatten" elseif t.ton == "g" then "Glut" elseif ring then "Ring" else "Balken"
+		local farbton = tonVon(name, c)
+		local f: Frame = neu("Frame", { Name = if spitze and name == "Balken" then "Spitze" else name, BackgroundColor3 = farbton, BackgroundTransparency = if ring or spitze then 1 else 0, BorderSizePixel = 0,
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(t[2], t[3]), Size = UDim2.fromScale(t[4], t[5]), Rotation = t[6] or 0, ZIndex = z or 2 }, k)
 		if ring then
-			Glas.ring(f, math.max(1.5, seite * 0.09), c)
+			f:SetAttribute("Dicke", t.d or 0.09)
+			Glas.ring(f, math.max(1.2, seite * (t.d or 0.09)), farbton)
 		elseif spitze then
 			-- gleichschenkliges Dreieck aus zwei halben Flächen: Ein harter Verlauf schneidet jede schräg ab
 			local w = math.deg(math.atan2(t[4] * 0.52, t[5]))
 			for s = 0, 1 do
-				local h = neu("Frame", { Name = "Balken", BackgroundColor3 = c, BorderSizePixel = 0, Position = UDim2.fromScale(s * 0.48, 0), Size = UDim2.fromScale(0.52, 1), ZIndex = z or 2 }, f) -- in der Mitte überlappen sie, sonst bliebe dort ein Spalt
+				local h = neu("Frame", { Name = name, BackgroundColor3 = farbton, BorderSizePixel = 0, Position = UDim2.fromScale(s * 0.48, 0), Size = UDim2.fromScale(0.52, 1), ZIndex = z or 2 }, f) -- in der Mitte überlappen sie, sonst bliebe dort ein Spalt
 				neu("UIGradient", { Rotation = if s == 0 then w else 180 - w, Transparency = kurve(0, 1, 0.49, 1, 0.51, 0, 1, 0) }, h)
 			end
 		elseif t[7] then
@@ -167,6 +189,11 @@ function Glas.symbol(eltern: Instance, art: string, seite: number, farbe: Color3
 			if t[8] then
 				pcall(function() ecke.BottomLeftRadius, ecke.BottomRightRadius = UDim.new(t[8], 0), UDim.new(t[8], 0) end)
 			end
+		end
+		if t.k then -- Hauptteil: Licht von oben links, dunkle Umrisslinie
+			neu("UIGradient", { Rotation = 60 - (t[6] or 0) - (teile.dreh or 0), Color = ColorSequence.new(WEISS, Color3.fromRGB(186, 194, 214)) }, f)
+			f:SetAttribute("Dicke", 0.032)
+			neu("UIStroke", { Name = "Umriss", Color = gegen(c), Transparency = 0.12, Thickness = math.max(0.8, seite * 0.032), ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
 		end
 		local ab: number, bis: number = tonumber(t.ab) or 0, tonumber(t.bis) or 9
 		if ab > 0 or bis < 9 then
@@ -180,9 +207,9 @@ end
 function Glas.faerben(symbol: Instance, farbe: Color3)
 	for _, f in symbol:GetDescendants() do
 		if f:IsA("Frame") then
-			f.BackgroundColor3 = if f.Name == "Loch" then gegen(farbe) else farbe
+			f.BackgroundColor3 = tonVon(f.Name, farbe)
 			local s = f:FindFirstChildOfClass("UIStroke")
-			if s then s.Color = farbe end
+			if s then s.Color = if s.Name == "Umriss" then gegen(farbe) else tonVon(f.Name, farbe) end
 		end
 	end
 end
@@ -212,12 +239,12 @@ end
 local function einpassen(t: Taste)
 	local s = t.b:FindFirstChild("Symbol")
 	if not s then return end
-	local kante = math.floor(t.seite * (if woerterAn then 0.4 else 0.46))
+	local kante = math.floor(t.seite * (if woerterAn then 0.5 else 0.6))
 	s.Size = UDim2.fromOffset(kante, kante)
 	s.Position = UDim2.new(0.5, 0, 0.5, if woerterAn then -math.floor(t.seite * 0.09) else 0)
 	for _, f in s:GetChildren() do
 		local r = f:FindFirstChildOfClass("UIStroke")
-		if r then r.Thickness = math.max(1.5, kante * 0.09) end
+		if r then r.Thickness = math.max(0.8, kante * (tonumber(f:GetAttribute("Dicke")) or 0.09)) end
 	end
 	t.wort.Visible = woerterAn
 end

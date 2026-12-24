@@ -281,7 +281,7 @@ function S.bauen(K: Kasten): any
 				local lack = lackVon(p, i)
 				kachel(g, i, { name = x.n, art = if lack > 0 then "l" else "w", i = if lack > 0 then i * 10 + lack else i, farbe = if hat then W.GRUEN elseif zu then W.GRAU else W.AKZENT, gewaehlt = i == (S.waffe or wi), zu = zu and not hat, ausgeruestet = i == wi,
 					unten = if i == wi then "Ausgerüstet" elseif hat then "gehört dir" elseif zu then "ab Level " .. x.lv else K.zahl(x.p) .. " Coins",
-					untenFarbe = if hat then W.GRUEN elseif zu then W.GRAU else W.WEISS, klick = function()
+					untenFarbe = if hat then W.GRUEN elseif zu then W.GRAU else W.COIN, klick = function()
 						S.waffe, S.lack = i, nil
 						if G.profil then waffenInfo(G.profil) end
 					end })
@@ -420,7 +420,7 @@ function S.bauen(K: Kasten): any
 			-- Reihenfolge: nach Preis (häufig → legendär), Prestige-Skins am Ende
 			kachel(g, if s.bp then 900000 + i else F.skinPreis(i) * 10 + i0, { name = s.n, art = "s", i = i, farbe = W.seltenFarbe(if s.bp then "p" else ra), selten = if s.bp then "p" else ra, gewaehlt = i == (S.skin or p.skin), zu = s.bp and not hat, ausgeruestet = p.skin == i,
 				unten = if p.skin == i then "Ausgewählt" elseif hat then "gehört dir" elseif s.bp then "Prestige " .. prestigeNr(i) else K.zahl(F.skinPreis(i)) .. " Coins",
-				untenFarbe = if hat then W.GRUEN elseif s.bp then W.GRAU else W.WEISS, klick = function()
+				untenFarbe = if hat then W.GRUEN elseif s.bp then W.GRAU else W.COIN, klick = function()
 					S.skin, S.zuletzt = i, "s"
 					if G.profil then skinInfo(G.profil) end
 				end })
@@ -435,7 +435,7 @@ function S.bauen(K: Kasten): any
 		for i, h in MD.HUETE do
 			local hat = type(p.huete) == "table" and p.huete[tostring(i)] == true
 			kachel(g2, MD.HUT_PREIS[i] * 10 + i, { name = h.n, art = "h", i = i, farbe = W.seltenFarbe(MD.HUT_SELTEN[i]), selten = MD.HUT_SELTEN[i], gewaehlt = i == (S.hut or hut), ausgeruestet = hut == i,
-				unten = if hut == i then "Ausgewählt" elseif hat then "gehört dir" else K.zahl(MD.HUT_PREIS[i]) .. " Coins", untenFarbe = if hat then W.GRUEN else W.WEISS, klick = function()
+				unten = if hut == i then "Ausgewählt" elseif hat then "gehört dir" else K.zahl(MD.HUT_PREIS[i]) .. " Coins", untenFarbe = if hat then W.GRUEN else W.COIN, klick = function()
 					S.hut, S.zuletzt = i, "h"
 					if G.profil then skinInfo(G.profil) end
 				end })
@@ -545,7 +545,7 @@ function S.bauen(K: Kasten): any
 			local hat = Zier.hat(p, sorte, nr)
 			-- Reihenfolge: nach Seltenheit, darin nach Preis
 			kachel(g, (table.find(W.SELTEN, st.r) or 1) * 1000000 + st.p * 10 + nr, { name = st.n, art = "a", i = nr, farbe = W.seltenFarbe(st.r), selten = st.r, gewaehlt = zeigt == nr, ausgeruestet = an == nr,
-				unten = if an == nr then "Ausgewählt" elseif hat then "gehört dir" else K.zahl(st.p) .. " Coins", untenFarbe = if hat then W.GRUEN else W.WEISS, klick = klick(nr),
+				unten = if an == nr then "Ausgewählt" elseif hat then "gehört dir" else K.zahl(st.p) .. " Coins", untenFarbe = if hat then W.GRUEN else W.COIN, klick = klick(nr),
 				malen = function(bild: any)
 					if sorte == "s" then
 						W.schuss(bild, st.f, st.art, 12)
@@ -955,7 +955,7 @@ function S.bauen(K: Kasten): any
 			else
 				W.wert(bild, l.k, 13, 0.8)
 			end
-			text(b, if l.k == "c" then K.zahl(l.v) .. " Coins" else F.lohnText(l), UDim2.fromOffset(3, 48), UDim2.new(1, -6, 0, 15), 13, W.WEISS, 14)
+			text(b, if l.k == "c" then K.zahl(l.v) .. " Coins" else F.lohnText(l), UDim2.fromOffset(3, 48), UDim2.new(1, -6, 0, 15), 13, if l.k == "c" then W.COIN else W.WEISS, 14)
 			text(b, if bereit then "Abholen" elseif geholt then "Geholt" elseif zu then "mit Pass+" else "ab Stufe " .. n, UDim2.fromOffset(3, 63), UDim2.new(1, -6, 0, 13), 11, if bereit then W.GRUEN elseif geholt then W.GRUEN:Lerp(W.GRAU, 0.5) else W.GRAU, 14)
 			if geholt then neu("UICorner", { CornerRadius = UDim.new(0, 8) }, neu("Frame", { BackgroundColor3 = W.BG, BackgroundTransparency = 0.5, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 13 }, b)) end
 			if bereit then

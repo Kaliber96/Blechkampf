@@ -220,7 +220,11 @@ function L.haengen(p: BasePart, nr: number, eltern: Instance, seite: Enum.Normal
 		local x0, x1 = h * 1.24, if ganz then b - h * 0.95 else b - h * 0.14
 		w = wort(e, text, (x0 + x1) / 2, h * 0.5, x1 - x0, min(h * 0.66, 118), a, 8)
 		if ganz then
-			for i = 1, 4 do laufende[i] = flaeche(e, b - h * (0.98 - i * 0.18), h * 0.5, h * 0.075, h * 0.6, z, 8, 0.75, 20) end
+			for i = 1, 4 do -- vier Krallenhiebe: oben breit, unten spitz (ein harter Verlauf schneidet sie schräg ab)
+				local lang = h * ({ 0.6, 0.86, 0.78, 0.52 })[i]
+				laufende[i] = flaeche(e, b - h * (0.98 - i * 0.18), h * 0.5, h * 0.12, lang, z, 8, 0.75, 200)
+				neu("UIGradient", { Rotation = math.deg(math.atan2(h * 0.12, lang)), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.49, 1), NumberSequenceKeypoint.new(0.51, 0), NumberSequenceKeypoint.new(1, 0) }) }, laufende[i])
+			end
 		end
 	else
 		band = flaeche(e, b / 2, h * 0.8, b * 1.02, h * 0.25, NACHT, 7, 0.12, -4)

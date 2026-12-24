@@ -448,38 +448,123 @@ local eigene: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = 
 neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 8 }, eigene)
 eigene.TextScaled = true -- viele Fähigkeiten oder lange Wörter: lieber kleinere Schrift als abgeschnittene Zeilen
 G.eigeneText = eigene
--- darunter dieselben Fähigkeiten als kleine Bilder (Zahl = Stufe); neu gebaut nur, wenn eine dazukommt
-local eigeneReihe: Frame = neu("Frame", { Name = "EigeneBilder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 30) }, eigene)
-neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, eigeneReihe)
-local eigenePolster: UIPadding = neu("UIPadding", {}, eigene)
-local eigeneSchluessel = ""
-function G.eigeneBilder(ups: any)
-	local liste, schluessel = {}, ""
-	if ups and Leistung.stufe > 1 then
-		for _, u in P.LISTE do
-			local n = ups[u.id]
-			if n and #liste < 8 then
-				table.insert(liste, { u = u, n = n })
-				schluessel ..= u.id .. n .. ","
+-- Bühne für das Bild einer Fähigkeit (Wahl-Karte und Anzeige im Kampf): fast schwarzer Grund mit einem Hauch der Seltenheit, dahinter ihr Schein.
+-- gross = Karte: dazu Lichtkegel von oben, leuchtender Boden, Lichtkante innen und vier Nieten im Rahmen
+local NACHT = Color3.fromRGB(9, 11, 19)
+local function buehne(f: Frame, farbe: Color3, z: number, gross: boolean)
+	f.BackgroundColor3, f.BackgroundTransparency, f.BorderSizePixel = WEISS, if gross then 0.62 else 0.5, 0 -- getöntes, klares Glas
+	rund(f, if gross then 10 else 9)
+	neu("UIGradient", { Rotation = 90, Color = ColorSequence.new(farbe:Lerp(NACHT, 0.25), farbe:Lerp(NACHT, 0.72)) }, f)
+	-- der Rahmen in der vollen Farbe sitzt auf einem eigenen Feld über dem Bild, sonst dunkelte ihn der Verlauf des Grunds ab
+	local rahmen: Frame = neu("Frame", { Name = "Rahmen", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z + 2 }, f)
+	rund(rahmen, if gross then 10 else 9)
+	local kante: UIStroke = neu("UIStroke", { Color = farbe, Thickness = if gross then 1.8 else 2.4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, rahmen)
+	if gross then neu("UIGradient", { Rotation = 65, Transparency = Glas.kurve(0, 0, 0.45, 0.5, 1, 0.1) }, kante) end -- Licht läuft über die Kante
+	if gross then
+		-- Lichtkegel: zwei Dreiecke ineinander, jedes aus zwei Hälften mit hartem Verlauf (wie die Spitzen in Glas.symbol)
+		for _, e in { { 0.86, 0.88 }, { 0.5, 0.84 } } do
+			for s = 0, 1 do
+				local h: Frame = neu("Frame", { Name = "Kegel", BackgroundColor3 = farbe:Lerp(WEISS, 0.35), BorderSizePixel = 0, Position = UDim2.new(0.5 - e[1] / 2 * (1 - s), 0, 0, 3), Size = UDim2.new(e[1] / 2, 0, 0.88, -3), ZIndex = z }, f)
+				neu("UIGradient", { Name = "Verlauf", Transparency = Glas.kurve(0, 1, 0.49, 1, 0.51, e[2], 1, e[2] + 0.06) }, h)
 			end
 		end
+		for _, e in { { 0.78, 16, 0.72 }, { 0.5, 9, 0.3 } } do -- hier steht das Modell im Licht
+			local boden: Frame = neu("Frame", { Name = "Boden", BackgroundColor3 = farbe:Lerp(WEISS, if e[2] < 10 then 0.4 else 0), BackgroundTransparency = e[3], BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 1, -13), Size = UDim2.new(e[1], 0, 0, e[2]), ZIndex = z }, f)
+			neu("UICorner", { CornerRadius = UDim.new(1, 0) }, boden)
+		end
 	end
+	Werk.licht(f, { farbe:Lerp(WEISS, 0.3), farbe }, UDim2.fromScale(0.5, if gross then 0.56 else 0.5), if gross then UDim2.fromScale(0.72, 0.68) else UDim2.fromScale(0.7, 0.7), z, if gross then 0.4 else 0.35)
+end
+-- darunter dieselben Fähigkeiten als Bilder (Zahl = Stufe). Gebaut wird nur, was neu ist: Die übrigen Bilder bleiben stehen (weniger Ruckeln).
+-- Auch auf „Niedrig“: Die Bilder stehen still und kosten dann nichts.
+local EIGENE = 8 -- so viele passen in zwei Reihen; hat man mehr, fallen die gewöhnlichsten weg
+local eigeneReihe: Frame = neu("Frame", { Name = "EigeneBilder", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 30) }, eigene)
+local eigenePolster: UIPadding = neu("UIPadding", {}, eigene)
+local eigeneSchluessel = ""
+local eigeneKacheln: { [string]: { f: Frame, kern: Frame, n: number, stufe: TextLabel } } = {}
+-- Neu bekommen: Das Bild springt groß herein, blitzt weiß auf und wirft einen Ring in der Farbe der Seltenheit (eine halbe Sekunde)
+local function eigenAuftritt(kern: Frame, farbe: Color3)
+	local alt = kern:FindFirstChildOfClass("UIScale")
+	if alt then alt:Destroy() end
+	Werk.plopp(kern, 0.5, 2.4)
+	local blitz: Frame = neu("Frame", { Name = "Blitz", BackgroundColor3 = WEISS, BackgroundTransparency = 0.05, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 8 }, kern)
+	rund(blitz, 9)
+	Werk.tween(blitz, 0.4, { BackgroundTransparency = 1 })
+	local ring: Frame = neu("Frame", { Name = "Stoss", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.9, 0.9), ZIndex = 7 }, kern)
+	rund(ring, 14)
+	local rand: UIStroke = neu("UIStroke", { Color = farbe:Lerp(WEISS, 0.3), Thickness = 5 }, ring)
+	Werk.tween(ring, 0.55, { Size = UDim2.fromScale(1.7, 1.7) })
+	Werk.tween(rand, 0.55, { Transparency = 1, Thickness = 1 })
+	task.delay(0.6, function()
+		blitz:Destroy()
+		ring:Destroy()
+	end)
+end
+function G.eigeneBilder(ups: any)
+	local liste: { any }, schluessel = {}, ""
+	if ups then
+		for _, u in P.LISTE do
+			local n = ups[u.id]
+			if n then table.insert(liste, { u = u, n = n, nr = #liste }) end
+		end
+		if #liste > EIGENE then
+			table.sort(liste, function(a: any, b: any): boolean
+				local wa, wb = P.SELTEN[a.u.r].w, P.SELTEN[b.u.r].w
+				return if wa ~= wb then wa < wb else a.nr < b.nr
+			end)
+			for i = #liste, EIGENE + 1, -1 do table.remove(liste, i) end
+			table.sort(liste, function(a: any, b: any): boolean return a.nr < b.nr end)
+		end
+	end
+	local b = Hud.perkB
+	local kam = workspace.CurrentCamera
+	local breit = (if kam and kam.ViewportSize and kam.ViewportSize.X > 1 then kam.ViewportSize.X else 1280) * 0.3
+	local spalten = math.max(4, math.floor((breit + 7) / (b + 7)))
+	for _, e in liste do schluessel ..= e.u.id .. e.n .. "," end
+	schluessel ..= b .. "/" .. spalten
 	if schluessel == eigeneSchluessel then return end
 	eigeneSchluessel = schluessel
-	for _, k in eigeneReihe:GetChildren() do
-		if k:IsA("Frame") then k:Destroy() end
+	local da: { [string]: boolean } = {}
+	for _, e in liste do da[e.u.id] = true end
+	for id, k in eigeneKacheln do
+		if not da[id] then
+			k.f:Destroy()
+			eigeneKacheln[id] = nil
+		end
 	end
 	-- der Text rückt über die Bilder
-	eigenePolster.PaddingBottom = UDim.new(0, if #liste > 0 then 33 else 0)
-	eigeneReihe.Position = UDim2.new(0, 0, 1, if #liste > 0 then 33 else 0)
+	local reihen = math.ceil(#liste / spalten)
+	local hoch = if reihen > 0 then reihen * (b + 7) + 3 else 0
+	eigenePolster.PaddingBottom = UDim.new(0, hoch)
+	eigeneReihe.Position = UDim2.new(0, 0, 1, hoch)
+	eigeneReihe.Size = UDim2.new(1, 0, 0, math.max(0, hoch - 3))
+	local neue: { { kern: Frame, farbe: Color3 } } = {}
 	for i, e in liste do
-		local k: Frame = neu("Frame", { Name = "Eigen_" .. e.u.id, BackgroundColor3 = BG, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.fromOffset(30, 30), LayoutOrder = i, ZIndex = 3 }, eigeneReihe)
-		rund(k, 7)
-		neu("UIStroke", { Color = Bau.farbe(P.SELTEN[e.u.r].farbe), Thickness = 1.4, Transparency = 0.2 }, k)
-		PerkBild.bild(k, e.u.id)
-		if e.n > 1 then
-			neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -2, 1, 0), Size = UDim2.fromOffset(12, 13), Text = tostring(e.n), TextSize = 12, Font = FETT, TextColor3 = AKZENT, TextStrokeTransparency = 0.2, ZIndex = 5 }, k)
+		local farbe = Bau.farbe(P.SELTEN[e.u.r].farbe)
+		local k = eigeneKacheln[e.u.id]
+		if not k then
+			local f: Frame = neu("Frame", { Name = "Eigen_" .. e.u.id, BackgroundTransparency = 1, ZIndex = 3 }, eigeneReihe)
+			local kern: Frame = neu("Frame", { Name = "Kern", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 1), ZIndex = 3 }, f)
+			buehne(kern, farbe, 3, false)
+			PerkBild.bild(neu("Frame", { Name = "Bild", BackgroundTransparency = 1, Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2), ZIndex = 4 }, kern), e.u.id)
+			-- Stufe: dunkles Schild unten rechts, ragt etwas über den Rahmen
+			local schild: TextLabel = neu("TextLabel", { Name = "Stufe", Visible = false, BackgroundColor3 = NACHT, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 3, 1, 3), Size = UDim2.fromOffset(18, 18), Text = "", TextSize = 14, Font = FETT, TextColor3 = WEISS, ZIndex = 6 }, kern)
+			rund(schild, 6)
+			neu("UIStroke", { Color = farbe, Thickness = 1.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, schild)
+			k = { f = f, kern = kern, n = 0, stufe = schild }
+			eigeneKacheln[e.u.id] = k
 		end
+		k.f.Size = UDim2.fromOffset(b, b)
+		k.f.Position = UDim2.fromOffset((i - 1) % spalten * (b + 7), (i - 1) // spalten * (b + 7))
+		if k.n ~= e.n then
+			if k.n < e.n then table.insert(neue, { kern = k.kern, farbe = farbe }) end
+			k.n = e.n
+			k.stufe.Text, k.stufe.Visible = tostring(e.n), e.n > 1
+		end
+	end
+	-- Mitten im Match dazugekommen: Dann sind alle auf einmal „neu“, und keine springt
+	if #neue <= 2 then
+		for _, x in neue do eigenAuftritt(x.kern, x.farbe) end
 	end
 end
 -- Raketenkrieg: eigener Schrott (unten links über dem Leben) und der Hinweis zur Taste E (Mitte unten)
@@ -507,12 +592,82 @@ function G.rkHinweis(t: string)
 end
 local wahl: Frame = neu("Frame", { Name = "Wahl", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.08, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
 	Size = UDim2.new(0.92, 0, 0, 250), ZIndex = 20 }, gui)
-neu("UISizeConstraint", { MaxSize = Vector2.new(820, 250) }, wahl)
-Glas.tafel(wahl, 18, AKZENT, 0.3)
+local wahlMass: UISizeConstraint = neu("UISizeConstraint", { MaxSize = Vector2.new(920, 400) }, wahl)
+Glas.tafel(wahl, 20, WEISS, 0.86)
+-- Klares Glas wie auf dem iPhone: ein heller Schleier statt der dunklen Tafel, oben ein Glanz. Lesbar bleibt es durch das weiche Bild dahinter
+-- (nur wenn das Fenster in der Mitte steht – kämpfen die anderen noch, soll man ihnen scharf zusehen) und dunkle Umrisse an der Schrift.
+wahl.BackgroundColor3 = WEISS
+do
+	local v = wahl:FindFirstChild("Verlauf") :: UIGradient?
+	if v then
+		v.Color = ColorSequence.new(WEISS, Color3.fromRGB(206, 222, 255))
+		v.Transparency = Glas.kurve(0, 0, 0.18, 0.35, 0.7, 0.5, 1, 0.2)
+	end
+	local sprungWeg: GuiObject? = nil
+	local function weich()
+		Glas.unscharf("wahl", wahl.Visible and wahl.AnchorPoint.Y < 0.9)
+		-- Handy: Durch klares Glas schienen Feuer, Zielen und Co. mitten in die Karten. Solange man wählt, braucht sie niemand
+		for _, n in { "feuer", "zielen", "laden", "ducken", "sprint", "tafel" } do
+			local k = Hud.teile[n]
+			if k then k.Visible = not wahl.Visible end
+		end
+		local j: GuiObject? = G.sprungKnopf
+		if wahl.Visible and j and j.Visible then
+			sprungWeg, j.Visible = j, false
+		elseif not wahl.Visible and sprungWeg then
+			sprungWeg.Visible = true
+			sprungWeg = nil
+		end
+	end
+	wahl:GetPropertyChangedSignal("Visible"):Connect(weich)
+	wahl:GetPropertyChangedSignal("AnchorPoint"):Connect(weich)
+end
 neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20, AutoButtonColor = false }, wahl)
-local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, Font = FETT, TextColor3 = AKZENT, TextStrokeColor3 = BG, TextStrokeTransparency = 0.3, ZIndex = 21 }, wahl)
+local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, ZIndex = 21 }, wahl)
 local wahlReihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 1, -54), ZIndex = 21 }, wahl)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, wahlReihe)
+-- Das Bild ist die Hauptsache der Karte (am PC 150, am Handy 92 Bildpunkte); wie viel davon bleibt, hängt an Höhe und Breite des Fensters.
+-- Oben der Name der Seltenheit, dann die Bühne mit dem Bild, darunter Name, Text (mindestens drei Zeilen) und Stufe.
+local function kartenLegen()
+	local kl = Hud.klein
+	local kam = workspace.CurrentCamera
+	local v = kam and kam.ViewportSize
+	local vb, vh = if v and v.X > 1 then v.X else 1280, if v and v.X > 1 then v.Y else 720
+	-- Steht das Fenster unten am Rand (die anderen kämpfen noch), bleibt oben Platz zum Zuschauen; zusammengefaltet (42 hoch) bleibt es, wie es ist
+	local soll = if wahl.Size.Y.Offset < 100 then 0
+		elseif wahl.AnchorPoint.Y > 0.9 then (if kl then math.min(236, vh - 101) else math.clamp(vh / 2 - 60, 250, 356))
+		else (if kl then math.min(300, vh - 16) else 356)
+	if wahlMass.MinSize.Y ~= soll then wahlMass.MinSize = Vector2.new(0, soll) end
+	local hoch = math.max(soll, wahl.Size.Y.Offset) - 54
+	local karten: { any } = {}
+	for _, b in wahlReihe:GetChildren() do
+		if b:IsA("TextButton") then table.insert(karten, b) end
+	end
+	local breit = (math.min(920, vb * 0.92) - 24) / math.max(1, #karten) - 10
+	-- eng (0) bis bequem (1): Zeilen und Abstände schrumpfen mit, das Bild bekommt den Rest
+	local t = math.clamp((hoch - 180) / 120, 0, 1)
+	local kopf, name, stufe = math.round(15 + 7 * t), math.round(20 + 6 * t), math.round(14 + 6 * t)
+	local bildB = math.floor(math.min(math.clamp(hoch - kopf - name - stufe - (38 + 18 * t) - (if breit < 150 then 30 else 20), 44, if kl then 92 else 150), breit - 20))
+	-- Die Kegel laufen genau auf die Ecken zu: Der Winkel ihres harten Verlaufs hängt an der Größe der Bühne
+	local hw, hh = breit - 18, (bildB + 6) * 0.88 - 3
+	for _, b in karten do
+		for _, k: any in b.Buehne:GetChildren() do
+			if k.Name == "Kegel" then
+				local w = math.deg(math.atan2(k.Size.X.Scale * hw, hh))
+				k.Verlauf.Rotation = if k.Position.X.Scale < 0.49 then w else 180 - w
+			end
+		end
+		b.Selten.Position, b.Selten.Size = UDim2.fromOffset(6, 4), UDim2.new(1, -12, 0, kopf - 4)
+		b.Buehne.Position, b.Buehne.Size = UDim2.fromOffset(9, kopf + 2), UDim2.new(1, -18, 0, bildB + 6)
+		b.Bild.Position, b.Bild.Size = UDim2.new(0.5, 0, 0, kopf + 5), UDim2.fromOffset(bildB, bildB)
+		b.Titel.Position, b.Titel.Size = UDim2.fromOffset(6, kopf + bildB + 12), UDim2.new(1, -12, 0, name)
+		local text: any = b:FindFirstChild("Text") -- b.Text wäre die Beschriftung des Knopfs
+		text.Position, text.Size = UDim2.fromOffset(4, kopf + bildB + name + 14), UDim2.new(1, -8, 1, -(kopf + bildB + name + stufe + 20))
+		b.Stufe.Size = UDim2.new(1, -16, 0, stufe - 2)
+	end
+end
+for _, e in { "Size", "AnchorPoint" } do wahl:GetPropertyChangedSignal(e):Connect(kartenLegen) end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(kartenLegen) end) -- Handy gedreht (nach Hud.anordnen)
 
 local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = false }, gui) -- hinter den Anzeigen
 nurRand(rotBild)
@@ -587,7 +742,7 @@ local titel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position
 local geld = neu("Frame", { Name = "Geld", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 10), Size = UDim2.fromOffset(420, 34), ZIndex = 11 }, menu)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, geld)
 local geldTeile: { [string]: TextLabel } = {}
-for i, e in { { "level", "", WEISS }, { "coins", "c", WEISS }, { "gems", "gem", Color3.fromRGB(61, 252, 255) } } :: { { any } } do
+for i, e in { { "level", "", WEISS }, { "coins", "c", Werk.COIN }, { "gems", "gem", Color3.fromRGB(61, 252, 255) } } :: { { any } } do
 	if e[2] ~= "" then Werk.wert(neu("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(24, 24), LayoutOrder = i * 2, ZIndex = 11 }, geld), e[2], 11, 1) end
 	geldTeile[e[1]] = neu("TextLabel", { Name = "Geld_" .. e[1], BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, Text = "", TextSize = 17, Font = FETT, TextColor3 = e[3], LayoutOrder = i * 2 + 1, ZIndex = 11 }, geld)
 	neu("UIPadding", { PaddingRight = UDim.new(0, 8) }, geldTeile[e[1]])
@@ -796,6 +951,20 @@ end
 function seiten.fortschritt()
 	local p = G.profil
 	if not p then return end
+	if p.besitzer then
+		-- ganz oben, nur beim Besitzer; fester Text, den außer ihm niemand liest
+		local z = zeile(-1, 50)
+		z.Name = "BesitzerZeile"
+		local b = knopf(z, "", AKZENT, function()
+			G.reiter = "besitzer"
+			zeichnen()
+		end)
+		b:SetAttribute("Fest", true)
+		b.Text = "Besitzer-Menü öffnen"
+		b.Position = UDim2.fromOffset(10, 8)
+		b.Size = UDim2.new(1, -20, 0, 34)
+		b.ZIndex = 13
+	end
 	ueberschrift(0, "Level " .. p.level .. " · " .. p.rang)
 	local z = zeile(1, 26)
 	local f = if p.need > 0 then math.clamp(p.cur / p.need, 0, 1) else 1
@@ -1105,6 +1274,12 @@ function G.kisteNeu(k: any)
 	kisteFilm(k)
 end
 
+-- Besitzer-Menü (nur mit dem Merkmal vom Server, siehe Besitzermenue.luau)
+function seiten.besitzer()
+	require(script.Parent.Besitzermenue).seite({ G = G, neu = neu, zeile = zeile, knopf = knopf, senden = function(...: any) Aktion:FireServer(...) end,
+		WEISS = WEISS, GRAU = GRAU, AKZENT = AKZENT, BG2 = BG2, FETT = FETT, NORMAL = NORMAL })
+end
+
 function seiten.code()
 	local p = G.profil
 	if not p then return end
@@ -1307,7 +1482,7 @@ local function knoepfeIn(o: Instance): { any }
 end
 -- „Auren“ und „Schüsse“ haben keinen eigenen Reiter: Sie gehören zu „Skins“ (dort sitzt der Umschalter)
 function G.oben(seite: string): string
-	return if seite == "auren" or seite == "schuesse" then "skins" else seite
+	return if seite == "auren" or seite == "schuesse" then "skins" elseif seite == "besitzer" then "fortschritt" else seite
 end
 zeichnen = function()
 	local p = G.profil
@@ -1331,7 +1506,7 @@ zeichnen = function()
 	local gleich = letzteSeite == G.reiter
 	local y = if gleich then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter
-	if not gleich then G.geschenkVorn, G.kistenVorn, G.prestigeFrage = nil, nil, false end
+	if not gleich then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.besitzerFrage = nil, nil, false, nil end
 	local gewaehlt = GuiService.SelectedObject
 	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(menu)
 	local stelle = if warGewaehlt and gleich then table.find(knoepfeIn(inhalt), gewaehlt) else nil
@@ -1444,7 +1619,7 @@ function G.menu(an: boolean, reiter: string?)
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
 	local neuAuf = an and not menuAuf
 	menuAuf = an
-	if neuAuf then G.geschenkVorn, G.kistenVorn, G.prestigeFrage = nil, nil, false end -- auch die Rückfrage zum Prestige gilt nur, solange die Seite offen ist
+	if neuAuf then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.besitzerFrage = nil, nil, false, nil end -- auch die Rückfrage zum Prestige gilt nur, solange die Seite offen ist
 	menuBild()
 	if neuAuf then
 		local ein = G.eingabe()
@@ -1635,21 +1810,24 @@ function G.klWahl(liste: any, rest: number?)
 	local bildB = if Hud.klein then 56 else 84 -- am Handy sind die Karten schmal: kleineres Bild, dafür Platz für den Text
 	for i, u in liste do
 		local farbe = Color3.fromHex(u.farbe)
-		local b: TextButton = neu("TextButton", { Name = "Karte" .. i, Text = "", BackgroundColor3 = WEISS, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(1 / #liste, -10, 1, 0), LayoutOrder = i, AutoButtonColor = true, ZIndex = 21 }, wahlReihe)
-		rund(b, 10)
-		neu("UIStroke", { Color = farbe, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-		neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, 8), Size = UDim2.new(1, -16, 0, 18), Text = SELTEN_GROSS[u.selten] or string.upper(u.selten), TextSize = 13, Font = FETT, TextColor3 = farbe, ZIndex = 22 }, b)
-		-- Bild: heller Kreis in der Farbe der Seltenheit, davor das kleine 3D-Modell der Fähigkeit
-		local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 24), Size = UDim2.fromOffset(bildB, bildB), ZIndex = 22 }, b)
-		local schein: Frame = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = 0.78, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.86, 0.86), ZIndex = 21 }, bild)
-		neu("UICorner", { CornerRadius = UDim.new(1, 0) }, schein)
-		PerkBild.bild(bild, u.id, true)
+		local b: TextButton = neu("TextButton", { Name = "Karte" .. i, Text = "", BackgroundColor3 = WEISS, BackgroundTransparency = 0.9, BorderSizePixel = 0, Size = UDim2.new(1 / #liste, -10, 1, 0), LayoutOrder = i, AutoButtonColor = true, ZIndex = 21 }, wahlReihe)
+		rund(b, 16)
+		neu("UIGradient", { Name = "Glanz", Rotation = 90, Transparency = Glas.kurve(0, 0, 0.3, 0.45, 0.75, 0.6, 1, 0.1) }, b)
+		neu("UIGradient", { Rotation = 70, Transparency = Glas.kurve(0, 0.05, 0.4, 0.6, 0.75, 0.75, 1, 0.25) }, neu("UIStroke", { Color = farbe:Lerp(WEISS, 0.45), Thickness = 1.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b))
+		local selten: TextLabel = neu("TextLabel", { Name = "Selten", BackgroundTransparency = 1, Text = SELTEN_GROSS[u.selten] or string.upper(u.selten), TextSize = 14, Font = FETT, TextColor3 = farbe:Lerp(WEISS, 0.15), TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, ZIndex = 22 }, b)
+		passend(selten, 14)
+		buehne(neu("Frame", { Name = "Buehne", ZIndex = 21 }, b), farbe, 21, true)
+		local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(bildB, bildB), ZIndex = 23 }, b)
+		-- je Bild (45 bis 78 Teile) ein eigener Augenblick: vier auf einmal wären ein Ruckler
+		local function malen() if b.Parent then PerkBild.bild(bild, u.id, true) end end
+		if i == 1 then malen() else task.delay(0.03 * (i - 1), malen) end
 		Werk.plopp(bild, 0.25 + 0.07 * i, 0.4)
-		local titel: TextLabel = neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0, bildB + 20), Size = UDim2.new(1, -12, 0, 24), Text = u.n, TextSize = 18, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
-		passend(titel, 18)
-		local text: TextLabel = neu("TextLabel", { Name = "Text", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 0, bildB + 45), Size = UDim2.new(1, -16, 1, -bildB - 71), Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
+		local titel: TextLabel = neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, TextStrokeColor3 = BG, TextStrokeTransparency = 0.5, Text = u.n, TextSize = 18, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
+		passend(titel, if Hud.klein then 16 else 19)
+		local text: TextLabel = neu("TextLabel", { Name = "Text", BackgroundTransparency = 1, TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
 		passend(text, 14)
-		neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = WEISS, ZIndex = 22 }, b)
+		local stufe: TextLabel = neu("TextLabel", { Name = "Stufe", BackgroundTransparency = 1, TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -4), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = WEISS, ZIndex = 22 }, b)
+		passend(stufe, 13)
 		b.Activated:Connect(function()
 			if os.clock() - wahlSeit < 0.6 then return end -- wer gerade noch springt (A), lädt oder schießt, wählt nicht aus Versehen
 			Netz.holen("Aktion"):FireServer("perk", i)
@@ -1658,6 +1836,7 @@ function G.klWahl(liste: any, rest: number?)
 		end)
 		wahlKarten[i] = b
 	end
+	kartenLegen()
 	if wahl.Visible then G.padWahl(wahl, wahlKarten[1]) end
 end
 G.wahlFenster = wahl
@@ -1720,6 +1899,7 @@ function G.touchKnoepfe(tu: TouchTaten)
 	local function sprung(j: Instance)
 		if j.Name ~= "JumpButton" or not j:IsA("ImageButton") or j:FindFirstChild("Symbol") then return end
 		j.ImageTransparency = 1
+		G.sprungKnopf = j
 		Glas.taste(j, "springen", "SPRUNG")
 		Text.beobachten(j) -- er liegt nicht unter unserer Anzeige, übersetzt würde er sonst nie
 		local function mass() Glas.groesse(j, j.AbsoluteSize.X) end

@@ -94,7 +94,7 @@ local function schrift(b: CFrame, text: string, sx: number, sy: number, y: numbe
 end
 
 local STAHL, DUNKEL, HELL = c(112, 120, 136), c(36, 40, 50), c(196, 202, 212)
-local WARM, GELB, ROT = c(226, 160, 84), c(236, 186, 48), c(196, 52, 44)
+local WARM, ROT = c(226, 160, 84), c(196, 52, 44)
 local HOLZ, HOLZ2, GOLD = c(120, 80, 50), c(86, 58, 40), c(228, 176, 62)
 local STEIN, STEIN2, SCHNEE = c(196, 186, 156), c(120, 114, 96), c(240, 246, 252)
 local GLUT, TUERKIS, SAND = c(255, 112, 28), c(40, 150, 158), c(224, 188, 134)
@@ -162,8 +162,8 @@ local function rolltor(b: CFrame, _h: number, _z: Zufall)
 	pl(b, 4.8, 4, 0, 2, 0, 0.5, c(126, 134, 150), M.Metal)
 	for i = 1, 4 do pl(b, 4.8, 0.09, 0, i * 0.8, 0.4, 0.55, DUNKEL, M.Metal) end
 	pl(b, 5.4, 0.7, 0, 4.2, 0, 0.6, STAHL, M.Metal)
-	for _, x in { -2.55, 2.55 } do pl(b, 0.34, 4, x, 2, 0, 0.58, GELB, M.Metal) end
-	pl(b, 4.8, 0.34, 0, 0.2, 0.4, 0.57, GELB, M.SmoothPlastic)
+	for _, x in { -2.55, 2.55 } do pl(b, 0.34, 4, x, 2, 0, 0.58, ROT, M.Metal) end
+	pl(b, 4.8, 0.34, 0, 0.2, 0.4, 0.57, ROT, M.SmoothPlastic)
 	pl(b, 0.9, 0.24, 0, 4.7, 0, 0.6, c(255, 214, 140), M.Neon)
 end
 local function rohrbuendel(b: CFrame, h: number, z: Zufall)
@@ -175,23 +175,26 @@ local function rohrbuendel(b: CFrame, h: number, z: Zufall)
 end
 
 -- ---------- Neon ----------
-local NEONFARBEN = { c(255, 70, 210), c(60, 210, 255), c(255, 176, 60), c(140, 96, 255) }
+local NEONFARBEN = { c(255, 70, 210), c(60, 210, 255), c(255, 48, 58), c(140, 96, 255) }
 local function leuchtschild(b: CFrame, h: number, z: Zufall)
 	local f, g = wahl(NEONFARBEN, z), wahl(NEONFARBEN, z)
 	local y, l = h * 0.6, math.min(5, h * 0.6)
 	pl(b, 0.5, l, 0, y, 0.3, 1.3, c(28, 24, 50), M.Metal)
 	for _, x in { -0.29, 0.29 } do pl(b, 0.08, l - 0.3, x, y, 0.42, 1.18, f, M.Neon) end
-	for i = 1, 3 do pl(b, 0.76, 0.22, 0, y + (i - 2) * l * 0.27, 0.55, 1.05, g, M.Neon) end
+	-- drei Reißzähne aus Licht quer durch das Schild, von der Straße aus zu sehen
+	for i = 1, 3 do eck(b * CFrame.new(0, 0, 0.44) * CFrame.Angles(0, -PI / 2, 0), 0, y + (i - 2) * l * 0.27 + 0.4, -PI / 2, l * 0.22, 0.72, -0.38, 0.38, g, M.Neon) end
 	for _, s in { -1, 1 } do pl(b, 0.3, 0.2, 0, y + s * l * 0.36, 0, 0.4, STAHL, M.Metal) end
 end
--- Kiemen: schräge, immer längere Schlitze in einer dunklen Platte, dahinter glüht die Maschine
+-- Lauernde Fratze aus Neonröhren auf einer dunklen Tafel: böse Augen, schiefes Grinsen, zwei Fangzähne (je nach n fehlt etwas davon)
 local function kiemen(b: CFrame, h: number, z: Zufall)
 	local f, y = wahl(NEONFARBEN, z), h * (0.52 + z() * 0.1)
 	local s = if z() < 0.5 then -1 else 1
 	local n = 3 + math.floor(z() * 3)
-	pl(b, 3.8, 2.1, 0, y, 0, 0.46, c(24, 20, 44), M.Metal)
-	for i = 1, n do pl(b, 0.2, 0.7 + i * 0.95 / n, s * (i - (n + 1) / 2) * 2.8 / n, y - 0.1, 0.42, 0.54, f, M.Neon, -s * 0.5) end
-	pl(b, 4, 0.18, 0, y - 1.12, 0, 0.58, STAHL, M.Metal)
+	pl(b, 4, 2.5, 0, y, 0, 0.46, c(16, 13, 30), M.Metal)
+	for _, k in { -1, 1 } do eck(b, k * 1.72, y + 0.22, if k > 0 then PI + 0.3 else -0.3, 1.5, -k * 0.66, 0.42, 0.56, f, M.Neon) end
+	if n ~= 4 then eck(b, -s * 1.5, y - 0.72, s * 0.12 + (if s > 0 then 0 else PI), 2.9, s * 0.3, 0.42, 0.54, f, M.Neon) end
+	for _, k in if n > 3 then { -1, 1 } else {} do eck(b, k * 0.62, y - 0.34 - (if n > 4 then 0.12 else 0), -PI / 2 - k * 0.12, 0.8, -k * 0.34, 0.42, 0.57, f:Lerp(c(255, 255, 255), 0.55), M.Neon) end
+	pl(b, 4.2, 0.18, 0, y - 1.28, 0, 0.58, STAHL, M.Metal)
 end
 -- Kabelstrang: dicke Leitungen laufen in einen Kasten mit Warnlicht
 local function kabel(b: CFrame, h: number, z: Zufall)
@@ -199,7 +202,7 @@ local function kabel(b: CFrame, h: number, z: Zufall)
 	local x = if z() < 0.5 then -0.9 else 0.9
 	for i = 1, 3 do quer(b, 4, 0.16 + (i % 2) * 0.12, 0, y + (i - 2) * 0.44, 0.3, if i == 2 then f else c(44, 40, 66), M.SmoothPlastic) end
 	pl(b, 1.2, 1.9, x, y, 0, 0.56, c(108, 112, 140), M.Metal)
-	pl(b, 0.8, 0.16, x, y + 0.5, 0.5, 0.6, c(255, 60, 50), M.Neon, 0.35)
+	eck(b, x - 0.5, y + 0.3, 0.3, 1.1, 0.24, 0.5, 0.6, c(255, 60, 50), M.Neon) -- Warnlicht wie ein halb zugekniffenes Auge
 	pl(b, 0.24, 1.5, -x * 1.5, y, 0, 0.5, STAHL, M.Metal)
 end
 -- Platz für ein gesprühtes Wandbild: Hier hängt nur ein unsichtbarer Halter, damit nichts anderes diese Wand nimmt. Ganz am Ende des Kartenbaus
@@ -225,15 +228,16 @@ local function bullauge(b: CFrame, h: number, z: Zufall)
 	local y = h * 0.58
 	rund(b, 3.2, 0, y, 0, 0.54, c(120, 130, 152), M.Metal)
 	rund(b, 2.4, 0, y, 0.4, 0.57, if z() < 0.6 then c(78, 170, 214) else c(24, 40, 78), if z() < 0.6 then M.Neon else M.SmoothPlastic)
-	for i = 0, 3 do
-		local a = PI / 4 + i * PI / 2
-		rund(b, 0.34, math.cos(a) * 1.42, y + math.sin(a) * 1.42, 0.5, 0.6, c(232, 236, 244), M.Metal)
+	-- von innen drückt sich etwas an die Scheibe: glühende Augen und zwei Reißzähne
+	for _, k in { -1, 1 } do
+		eck(b, k * 1.02, y + 0.06, if k > 0 then PI + 0.34 else -0.34, 0.98, -k * 0.52, 0.5, 0.6, c(255, 44, 40), M.Neon)
+		eck(b, k * 0.56, y - 0.42, -PI / 2 - k * 0.1, 0.66, -k * 0.32, 0.5, 0.59, c(240, 244, 250), M.Metal)
 	end
 end
 local function luftschleuse(b: CFrame, _h: number, _z: Zufall)
 	pl(b, 4, 4.3, 0, 2.15, 0, 0.5, c(112, 122, 144), M.Metal)
 	for _, s in { -1, 1 } do pl(b, 1.44, 3.6, s * 0.75, 1.85, 0.4, 0.54, c(196, 202, 216), M.Metal) end
-	for _, s in { -1, 1 } do pl(b, 1.44, 0.3, s * 0.75, 1.1, 0.5, 0.59, c(236, 130, 48), M.SmoothPlastic) end
+	for _, s in { -1, 1 } do eck(b, s * 1.46, 2.5, if s > 0 then PI + 0.3 else -0.3, 1.42, -s * 0.7, 0.5, 0.59, c(214, 44, 40), M.SmoothPlastic) end -- aufgemalter böser Blick
 	pl(b, 0.09, 3.6, 0, 1.85, 0.5, 0.565, akzent, M.Neon)
 	pl(b, 2.8, 0.2, 0, 3.95, 0.4, 0.57, akzent, M.Neon)
 	pl(b, 0.5, 0.8, 2.4, 2, 0, 0.5, DUNKEL, M.Metal)
@@ -268,12 +272,13 @@ local function huettenfenster(b: CFrame, h: number, z: Zufall)
 	pl(b, 3.5, 0.45, 0, y + 1.45, 0, 0.6, SCHNEE, M.Snow)
 	for i = 1, 3 do pl(b, 0.16, 0.5 + z() * 0.6, i - 2, y + 1, 0.5, 0.585, c(214, 240, 252), M.Ice) end
 end
+-- Zwei schwere Eispickel, über Kreuz an die Wand gehängt
 local function ski(b: CFrame, _h: number, _z: Zufall)
 	for _, s in { -1, 1 } do
-		pl(b, 0.34, 4.2, s * 0.25, 2.2, 0.48 + s * 0.04, 0.55 + s * 0.04, if s < 0 then ROT else c(236, 186, 48), M.SmoothPlastic, s * 0.16)
-		pl(b, 0.1, 3.4, s * 1.2, 1.8, 0.5, 0.6, DUNKEL, M.Metal, s * -0.1)
+		pl(b, 0.26, 4.4, 0, 2.5, 0.48 + s * 0.03, 0.54 + s * 0.03, HOLZ2, M.Wood, s * 0.42)
+		eck(b, -s * 0.22, 4.86, if s > 0 then PI + 0.3 else -0.3, 1.3, s * 0.6, 0.46, 0.58 + s * 0.02, c(196, 210, 226), M.Metal)
 	end
-	pl(b, 1.4, 1.1, 0, 4.4, 0, 0.46, c(108, 70, 48), M.Wood)
+	pl(b, 0.9, 0.62, 0, 2.5, 0.4, 0.6, ROT, M.Leather, 0.08)
 end
 -- Kriegsbanner: unten zerfetzt, quer darüber ein Krallenhieb. Auf „Hoch“ und „Mittel“ sprüht jeder Rechner noch den Wolf darauf (Attribut „Wappen“, client/Zierwerk.luau)
 local function banner(b: CFrame, h: number, z: Zufall)
@@ -423,11 +428,14 @@ local function ofentor(b: CFrame, _h: number, _z: Zufall)
 	for _, s in { -1, 1 } do rund(b, 0.4, s * 1.7, 3.6, 0.45, 0.59, c(150, 132, 128), M.Metal) end
 end
 local function eisenplatte(b: CFrame, h: number, z: Zufall)
-	-- genietete Platte, unter der die Glut durchscheint
+	-- gehörnte Eisenmaske, hinter der die Glut steht
 	local y, l = h * 0.52, math.min(3.4, h - 1.6)
 	pl(b, 4, l, 0, y, 0, 0.5, c(74, 66, 70), M.Metal)
-	for _, s in { -1, 1 } do rund(b, 0.36, s * 1.6, y + s * (l / 2 - 0.4), 0.45, 0.6, c(150, 132, 128), M.Metal) end
-	for i = -1, 1 do pl(b, 0.26, l * (0.45 + z() * 0.25), i * 0.85, y, 0.4, 0.58, GLUT, M.Neon, 0.35) end
+	for _, s in { -1, 1 } do eck(b, s * 1.86, y + l * 0.3, PI / 2 - s * 0.16, l * 0.2 + 0.62, s * 0.8, 0.3, 0.6, c(132, 112, 108), M.Metal) end
+	for i = -1, 1 do
+		local g = 0.9 + z() * 0.2
+		if i ~= 0 then eck(b, i * 1.6, y + l * 0.1, if i > 0 then PI + 0.36 else -0.36, 1.45 * g, -i * l * 0.24, 0.4, 0.58, GLUT, M.Neon) else eck(b, -1.35, y - l * 0.2, -0.1, 2.75, -l * 0.17 * g, 0.4, 0.58, GLUT, M.Neon) end
+	end
 end
 local function glutrohr(b: CFrame, h: number, _z: Zufall)
 	for _, s in { -1, 1 } do
@@ -440,7 +448,7 @@ local function haken(b: CFrame, h: number, z: Zufall)
 	for i = -1, 1 do
 		local l = h * (0.35 + z() * 0.25)
 		pl(b, 0.22, l, i * 1.1, h - 0.6 - l / 2, 0.46, 0.56, c(130, 122, 124), M.Metal)
-		pl(b, 0.7, 0.24, i * 1.1 + 0.2, h - 0.7 - l, 0.46, 0.59, c(130, 122, 124), M.Metal, 0.5)
+		eck(b, i * 1.1 - 0.16, h - 0.82 - l, 0.85, 1.25, 0.42, 0.46, 0.59, GLUT, M.Neon) -- die Spitze glüht noch
 	end
 	quer(b, 3.4, 0.3, 0, h - 0.8, 0.44, c(60, 50, 52), M.Metal)
 end
@@ -485,13 +493,12 @@ local function stollen(b: CFrame, _h: number, _z: Zufall)
 	pl(b, 3.2, 3.9, 0, 1.95, 0, 0.48, c(20, 16, 26), M.Slate)
 	for _, s in { -1, 1 } do pl(b, 0.6, 4.2, s * 1.8, 2.1, 0, 0.58, c(128, 92, 62), M.Wood, s * 0.05) end
 	pl(b, 4.6, 0.7, 0, 4.3, 0, 0.6, c(140, 102, 70), M.Wood)
-	pl(b, 1.6, 0.6, 0, 3.4, 0.4, 0.59, c(176, 134, 90), M.WoodPlanks, 0.08)
-	pl(b, 0.5, 0.58, 1.2, 3.55, 0.4, 0.6, c(230, 160, 66), M.Neon)
+	for _, s in { -1, 1 } do eck(b, s * 1.2, 2.75, if s > 0 then PI + 0.32 else -0.32, 1.05, -s * 0.46, 0.4, 0.52, c(255, 60, 44), M.Neon) end -- im Dunkeln wartet etwas
 	-- mit Brettern vernagelt: Man sieht von Weitem, dass es hier nicht weitergeht
-	for _, s in { -1, 1 } do pl(b, 4, 0.5, 0, 1.8, 0.45, 0.535 + s * 0.02, c(140, 102, 70), M.WoodPlanks, s * 0.7) end
+	for _, s in { -1, 1 } do pl(b, 3.9, 0.52, 0, 1.35 + s * 0.62 - (if s > 0 then 0 else 0.1), 0.45, 0.535 + s * 0.02, c(140, 102, 70), M.WoodPlanks, 0.06 + s * 0.13) end
 end
 local function erzader(b: CFrame, h: number, z: Zufall)
-	-- eine Ader im Zickzack mit eckigen Klumpen an den Knicken
+	-- eine Ader, aus der an jedem Knick eine scharfe Scherbe bricht
 	local f = wahl({ GOLD, c(112, 206, 222), c(214, 128, 236) }, z)
 	local x, y = -2.5, h * (0.3 + z() * 0.15)
 	for i = 1, 5 do
@@ -499,7 +506,8 @@ local function erzader(b: CFrame, h: number, z: Zufall)
 		local dx, dy = nx - x, ny - y
 		pl(b, math.sqrt(dx * dx + dy * dy) + 0.1, 0.24 + z() * 0.16, (x + nx) / 2, (y + ny) / 2, 0, 0.48, f:Lerp(c(30, 24, 40), 0.35), M.Metal, math.atan2(dy, dx))
 		local g = 0.35 + z() * 0.45
-		pl(b, g, g * (0.7 + z() * 0.5), nx + (z() - 0.5) * 0.3, ny + (z() - 0.5) * 0.3, 0, 0.5 + z() * 0.1, f, M.Metal, z() * PI)
+		local dick, sx, sy, tief = g * (0.7 + z() * 0.5), nx + (z() - 0.5) * 0.3, ny + (z() - 0.5) * 0.3, 0.5 + z() * 0.1
+		eck(b, sx, sy - 0.2, PI * 0.5 + (z() - 0.5) * 1.4 + (if i == 5 then 0.4 else 0), 0.7 + g * 0.8, if i % 2 == 0 then dick else -dick, 0, tief, f, M.Metal)
 		x, y = nx, ny
 	end
 end
@@ -546,7 +554,7 @@ local function containertuer(b: CFrame, h: number, _z: Zufall)
 		for _, k in { 0.65, 1.7 } do rohr(b, hh, 0.16, s * k, 0.7 + hh / 2, 0.5, HELL, M.Metal) end
 		pl(b, 0.8, 0.14, s * 0.9, 2.4, 0.5, 0.6, HELL, M.Metal, s * 0.2)
 	end
-	pl(b, 0.9, 0.6, 1.2, 0.7 + hh * 0.8, 0.4, 0.55, GELB, M.SmoothPlastic)
+	eck(b, 2.2, 0.7 + hh * 0.9, -PI / 2 - 0.42, math.min(hh * 0.62, 3.6), 0.42, 0.4, 0.56, c(20, 24, 32), M.SmoothPlastic) -- aufgeschlitzt
 end
 -- Gebiss eines Riesenhais als Trophäe: zwei Kieferbögen voller Zähne
 local function haigebiss(b: CFrame, h: number, z: Zufall)
