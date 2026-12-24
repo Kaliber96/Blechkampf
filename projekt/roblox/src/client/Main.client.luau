@@ -35,6 +35,7 @@ local Boss = require(script.Parent.Boss)
 local Fernleben = require(script.Parent.Fernleben)
 local Ferne = require(script.Parent.Ferne)
 local Zierwerk = require(script.Parent.Zierwerk)
+local Portalbild = require(script.Parent.Portalbild)
 local Wappen = require(script.Parent.Wappen)
 local Mauerwerk = require(script.Parent.Mauerwerk)
 local Basenbild = require(script.Parent.Basenbild)
@@ -102,6 +103,7 @@ Boss.start()
 Fernleben.start() -- Vögel und Windräder in der Ferne
 Ferne.start() -- Berge, Wälder und Lichter hinter den Mauern
 Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, gesprühte Bestien
+Portalbild.start() -- Energie-Strudel in den Portalen der Lobby
 Wappen.start() -- Banner der Lobby
 Mauerwerk.start() -- Fugen, Rohre, Risse, Ventilatoren an großen leeren Wänden
 Basenbild.start() -- Raketenkrieg: Festung, Türme, Startschacht und Lager
@@ -186,6 +188,7 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	Gui.standNeu(s)
 	Ansage.stand(vor, s)
 	Leben.tafelNeu(s)
+	Portalbild.stand(s)
 	Klang.stand(vor, s)
 	if type(s) == "table" and s.phase == "ende" and vor and vor.phase == "spiel" then Leben.jubel(8, 1.2) end
 	if not spieler:GetAttribute("Bereit") then spieler:SetAttribute("Bereit", true) end -- das Ladebild (src/first) darf gehen
@@ -681,7 +684,9 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	blickBasis = nil
 	local c, hum, wurzel0 = Waffe.figur()
 	local aktiv = imSpiel() and not Basenbild.faehrt() -- Ein Kern fällt: Die Kamera zeigt ihn, geschossen wird nicht mehr
-	Waffe.raketenBild(if Gui.stand and Gui.stand.rk then Gui.stand.rk.team else nil)
+	local rk = Gui.stand and Gui.stand.rk
+	local meine = if rk and rk.team ~= nil then rk.seiten[rk.team + 1] else nil
+	Waffe.raketenBild(if rk then rk.team else nil, meine ~= nil and meine.bau[2].n > 0 and meine.bau[2].lv >= 3) -- Radar: Raketenabwehr auf Stufe 3
 	if os.clock() >= hinweisAb then
 		hinweisAb = os.clock() + 0.3
 		Gui.rkHinweis(if aktiv then rkHinweis(wurzel0) else "")

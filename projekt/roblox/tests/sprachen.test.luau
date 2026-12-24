@@ -213,8 +213,8 @@ do
 	falsch = {}
 	soll("Skins · Hüte", P("Skins") .. " · " .. P("Hüte"))
 	soll('<font color="#ff0000">Skins</font>  Hüte', '<font color="#ff0000">' .. P("Skins") .. "</font>  " .. P("Hüte"))
-	soll("★ Skins", "★ " .. P("Skins"))
-	soll("Skins ✓", P("Skins") .. " ✓")
+	soll("+ Skins", "+ " .. P("Skins"))
+	soll("– Skins", "– " .. P("Skins"))
 	soll("Skins\nHüte", P("Skins") .. "\n" .. P("Hüte"))
 	soll("Skins (Hüte)", P("Skins") .. " (" .. P("Hüte") .. ")")
 	soll("Skins 3", P("Skins") .. " 3")
@@ -222,7 +222,7 @@ do
 	soll("Skins + Hüte", P("Skins") .. " + " .. P("Hüte"))
 	soll(" Skins ", " " .. P("Skins") .. " ")
 	soll("12.500", "12.500")
-	soll("★ 12 · 3", "★ 12 · 3")
+	soll("+ 12 · 3", "+ 12 · 3")
 	soll("AK-47", "AK-47")
 	soll("Glock · 1.500 Coins", "Glock · " .. u("1.500 Coins"))
 	pruefe("Übersetzer: Zusammengesetzte Texte werden Stück für Stück übersetzt; Farbmarken, Trenner und Zeichen bleiben an ihrem Platz", #falsch == 0, if #falsch > 0 then table.concat(falsch, " | ") else nil)
@@ -730,7 +730,7 @@ end
 do
 	local K1 = M.Enum.KeyCode
 	local bild0 = cam.ViewportSize
-	-- Die Beschreibung einer Spielart passt mit „★ Passt zu deiner Aufgabe“ am Handy nicht in zwei Zeilen, auch auf Deutsch nicht: Dort sind es drei
+	-- Die Beschreibung einer Spielart passt mit „Passt zu deiner Aufgabe“ am Handy nicht in zwei Zeilen, auch auf Deutsch nicht: Dort sind es drei
 	local function masse(b: number, h: number): (string, boolean)
 		cam.ViewportSize = M.Vector2.new(b, h)
 		Gui.menu(false)
@@ -740,7 +740,7 @@ do
 		for _, w in Gui.stand.wahl or {} do
 			for _, o in beschriftungen(pg) do
 				local z = o.Parent
-				if o.Text == w.text or o.Text == "★ Passt zu deiner Aufgabe · " .. w.text then
+				if o.Text == w.text or o.Text == "Passt zu deiner Aufgabe · " .. w.text then
 					if z.Size.Y.Offset ~= 52 and z.Size.Y.Offset ~= 66 then continue end -- dieselben Worte stehen auch auf den Tafeln der Lobby
 					table.insert(l, o.Size.Y.Offset .. " in " .. z.Size.Y.Offset)
 					if o.Position.Y.Offset + o.Size.Y.Offset > z.Size.Y.Offset then passt = false end
@@ -752,7 +752,7 @@ do
 	local handy, p1 = masse(667, 375)
 	local pc, p2 = masse(1280, 720)
 	cam.ViewportSize = bild0
-	pruefe("Abstimmung: Am Handy hat die Beschreibung jeder Spielart Platz für drei Zeilen, am PC bleibt es bei einer flachen Zeile", handy == "38 in 66, 38 in 66, 38 in 66" and pc == "20 in 52, 20 in 52, 20 in 52" and p1 and p2, "Handy " .. handy .. " | PC " .. pc)
+	pruefe("Abstimmung: Am Handy und am PC hat die Beschreibung jeder Spielart Platz für drei Zeilen", handy == "38 in 66, 38 in 66, 38 in 66" and pc == "38 in 66, 38 in 66, 38 in 66" and p1 and p2, "Handy " .. handy .. " | PC " .. pc)
 	-- Französische Tastatur: Roblox nennt Tasten nach ihrem Platz auf der englischen. Die Taste mit dem Aufdruck M heißt dort „Semikolon“
 	local function tippe(k: any): boolean
 		UIS.InputBegan:Fire({ UserInputType = M.Enum.UserInputType.Keyboard, KeyCode = k }, false)
@@ -770,6 +770,412 @@ do
 	pruefe("Taste M: Auch auf einer französischen Tastatur öffnet und schließt die Taste mit dem Aufdruck M das Menü, andere Tasten nicht", not vorher and auf and not zu and not andere and platz,
 		tostring(vorher) .. " / " .. tostring(auf) .. " / " .. tostring(zu) .. " / " .. tostring(andere) .. " / " .. tostring(platz))
 	fehlerZeigen("Abstimmung am Handy, Taste M")
+end
+
+-- ---------- 7c. Bedienung: Controller, Handy, Meldungen, Uhren ----------
+do
+	local mb: any = finde(pg, "Menue")
+	local seiteB: any = mb:FindFirstChildOfClass("ScrollingFrame")
+	local bildB0, eingabeB0 = cam.ViewportSize, Gui.eingabe
+	local function geraetB(b: number, h: number)
+		cam.ViewportSize = M.Vector2.new(b, h)
+		M.lauf(0.05)
+	end
+	local function matchB(modus: string, mehr: any?): any -- ein eigener Stand mitten im Match (der Server ist noch in der Pause)
+		local s = table.clone(standLetzt)
+		s.phase, s.modus, s.modusName, s.modusText, s.karte, s.wartet, s.rest, s.ziel, s.ergebnis, s.podest, s.sieger, s.untaetig = "spiel", modus, modus, "", "Werkhalle", false, 100, 20, nil, nil, nil, nil
+		s.tafel = { { id = 1, uid = ich.UserId, name = "Tester", k = 3, t = 1, team = 0, farbe = M.Color3.new(1, 1, 1), lebt = true, stufe = 1, punkte = 1250, serie = 0, lv = 12 } }
+		s.teams, s.runde, s.zombies, s.stufen = { 0, 0 }, 1, 3, 12
+		for k, v in mehr or {} do s[k] = v end
+		return s
+	end
+	local function knoepfeB(): { any }
+		local l = {}
+		for _, o in seiteB:GetDescendants() do
+			if o.ClassName == "TextButton" and not rawget(o, "_weg") then table.insert(l, o) end
+		end
+		return l
+	end
+	local function basisB(rep: number): any
+		local function seite(): any
+			return { hp = 900, mhp = 2000, sh = 0, emp = 0, rep = rep, bau = { { n = 1, lv = 1 }, { n = 0, lv = 1 }, { n = 0, lv = 1 }, { n = 0, lv = 1 } }, raus = false }
+		end
+		local warum = {}
+		for was = 0, 23 do warum[tostring(was)] = "" end
+		return { seiten = { seite(), seite() }, team = 0, schrott = 1234, plus = 14, endspurt = false, funk = { o = 0, c = 1, p = 60 }, raketen = 0, warum = warum, heilen = "", heilPreis = 45 }
+	end
+	do -- bedienung-1
+		local p = Spielstand.von(ich)
+		local coins0 = p.coins
+		p.coins = 50000
+		Spielstand.senden(ich)
+		M.lauf(0.05)
+		Gui.eingabe = function() return "pad" end
+		Gui.menu(false)
+		Gui.menu(true, "skins")
+		M.lauf(0.05)
+		local vorschau: any = mb:FindFirstChild("Vorschau")
+		local kacheln = {}
+		for _, o in seiteB:GetDescendants() do if o.Name == "Kachel" then table.insert(kacheln, o) end end
+		druck(kacheln[4])
+		local kaufen = finde(vorschau, "Kaufen")
+		GuiService.SelectedObject = kaufen
+		local vorher = kaufen.Text
+		druck(kaufen)
+		M.lauf(0.3)
+		local jetzt: any = GuiService.SelectedObject
+		pruefe("Controller: Nach „Kaufen“ in der Vorschau bleibt der Knopf dort gewählt und springt nicht hinauf zum Reiter", jetzt ~= nil and jetzt ~= kaufen and not rawget(jetzt, "_weg") and jetzt:IsDescendantOf(vorschau),
+			vorher .. " → " .. tostring(jetzt and jetzt.Text))
+		p.coins = coins0
+		Spielstand.senden(ich)
+		M.lauf(0.05)
+		Gui.menu(false)
+		Gui.eingabe = eingabeB0
+	end
+	do -- bedienung-2
+		local stand0 = Gui.stand
+		Gui.eingabe = function() return "pad" end
+		Gui.menu(false)
+		Gui.standNeu(matchB("zm"))
+		Gui.menu(true, "zmshop")
+		local shop: any = GuiService.SelectedObject
+		local shopGut = shop ~= nil and shop:IsDescendantOf(seiteB)
+		Gui.menu(false)
+		Gui.standNeu(matchB("rk", { rk = basisB(0) }))
+		Gui.menu(true, "rkshop")
+		local basis: any = GuiService.SelectedObject
+		local basisGut = basis ~= nil and basis:IsDescendantOf(seiteB)
+		Gui.menu(false)
+		Gui.standNeu(stand0)
+		Gui.menu(false)
+		Gui.eingabe = eingabeB0
+		pruefe("Controller: Zombie-Shop und Basis-Menü gehen mit dem ersten Kauf gewählt auf, nicht mit einem Reiter des Hauptmenüs", shopGut and basisGut, tostring(shop and shop.Text) .. " / " .. tostring(basis and basis.Text))
+	end
+	do -- bedienung-3
+		local GL = geladen["client/GestenLeiste"]
+		local lobby0 = GL.inLobby
+		GL.inLobby = function(): boolean return true end
+		Gui.menu(false)
+		Gui.eingabe = function() return "pad" end
+		GL.zeigen(true)
+		local auf = GL.offen
+		taste(M.Enum.KeyCode.ButtonB)
+		local zu = not GL.offen
+		GL.zeigen(false)
+		GL.inLobby = lobby0
+		Gui.menu(false)
+		Gui.eingabe = eingabeB0
+		pruefe("Controller: B schließt die Gesten-Leiste (das Steuerkreuz wählt darin nur die Kacheln)", auf and zu, tostring(auf) .. " / " .. tostring(zu))
+	end
+	do -- bedienung-4
+		Gui.zustand(false, true, true)
+		local vor = Gui.zustandText.Text
+		Gui.tot()
+		local tot = Gui.zustandText.Text
+		Gui.zustand(true, false)
+		Gui.keineWaffe()
+		local lobby = Gui.zustandText.Text
+		pruefe("Anzeige: Nach dem Tod und in der Lobby steht unter dem Fadenkreuz nicht mehr „geduckt“, „Schild bereit“ oder „STARTSCHUTZ“", vor ~= "" and tot == "" and lobby == "", "„" .. vor .. "“ → „" .. tot .. "“ / „" .. lobby .. "“")
+	end
+	do -- bedienung-6
+		local stand0 = Gui.stand
+		local s = matchB("zm")
+		s.tafel[1].name, s.tafel[1].punkte = "MaximilianDerGrosse1", 12345
+		s.tafel[2] = table.clone(s.tafel[1])
+		s.tafel[2].uid, s.tafel[2].id, s.tafel[2].name, s.tafel[2].punkte = 77, 2, "Rosti", 40
+		Gui.standNeu(s)
+		Gui.tafelZeigen(true)
+		Gui.tafelNeu()
+		local lang, kurz = nil :: any, nil :: any
+		for _, o in beschriftungen(Gui.tafel) do
+			if string.find(o.Text, "MaximilianDerGrosse1", 1, true) then lang = o elseif string.find(o.Text, "Rosti", 1, true) then kurz = o end
+		end
+		pruefe("Punktetafel: Langer Name und langer Wert in einer Zeile werden kleiner geschrieben, kurze Zeilen bleiben groß", lang ~= nil and kurz ~= nil and lang.TextSize == 13 and kurz.TextSize > 13, tostring(lang and lang.TextSize) .. " / " .. tostring(kurz and kurz.TextSize))
+		Gui.tafelZeigen(false)
+		Gui.standNeu(stand0)
+		Gui.menu(false)
+	end
+	do -- bedienung-7
+		local stand0 = Gui.stand
+		local geldB: any = mb:FindFirstChild("Geld")
+		local function shop(): boolean
+			Gui.menu(false)
+			Gui.standNeu(matchB("zm"))
+			Gui.menu(true, "zmshop")
+			return geldB.Visible
+		end
+		geraetB(667, 375)
+		local handyShop = shop()
+		Gui.menu(true, "spielen")
+		local handyMenue, gross = geldB.Visible, 0
+		for _, o in beschriftungen(mb) do if o.Text == "BLECHDUELL" then gross = o.TextSize end end
+		Gui.menu(false)
+		geraetB(1280, 720)
+		local pcShop = shop()
+		Gui.menu(false)
+		Gui.standNeu(stand0)
+		Gui.menu(false)
+		cam.ViewportSize = bildB0
+		M.lauf(0.05)
+		pruefe("Handy: Im Zombie-Shop und im Basis-Menü steht der lange Titel allein, sonst liefe er über Level und Coins; am kleinen Handy ist „BLECHDUELL“ 24 statt 28 hoch", not handyShop and handyMenue and pcShop and gross == 24,
+			tostring(handyShop) .. " / " .. tostring(handyMenue) .. " / " .. tostring(pcShop) .. " / " .. gross)
+	end
+	do -- bedienung-8
+		local l = {}
+		for _, g in { { 667, 375 }, { 1280, 720 } } do
+			geraetB(g[1], g[2])
+			for _, code in { "ru", "de" } do
+				Gui.sprache(code)
+				M.lauf(0.05)
+				table.insert(l, knopfS.Text)
+			end
+		end
+		cam.ViewportSize = bildB0
+		M.lauf(0.05)
+		local s = table.concat(l, " / ")
+		pruefe("Sprachknopf: Am Handy steht neben der Weltkugel das Kürzel (der Name bräche mitten im Wort um), sonst der Name", s == "RU / DE / Русский / Deutsch", s)
+	end
+	do -- jede Sprache hat am Handy ihr eigenes Kürzel
+		geraetB(667, 375)
+		local vor, wer, doppelt = Sprache.sprache, {}, {}
+		for _, x in Sprache.LISTE do
+			Gui.sprache(x.code)
+			M.lauf(0.02)
+			if wer[knopfS.Text] then table.insert(doppelt, wer[knopfS.Text] .. " und " .. x.code .. ": " .. knopfS.Text) end
+			wer[knopfS.Text] = x.code
+		end
+		Gui.sprache(vor)
+		cam.ViewportSize = bildB0
+		M.lauf(0.05)
+		pruefe("Sprachknopf: Am Handy hat jede Sprache ihr eigenes Kürzel (auch die beiden chinesischen Schriften)", #doppelt == 0, table.concat(doppelt, " | "))
+	end
+	do -- bedienung-9
+		local l, gut = {}, true
+		for _, g in { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 1080, 810 } } do
+			geraetB(g[1], g[2])
+			Gui.menu(false)
+			Gui.menu(true, "kisten")
+			M.lauf(0.05)
+			local y = Hud.teile.meldungen.Position.Y.Offset
+			local hoch = math.min(mb:FindFirstChildOfClass("UISizeConstraint").MaxSize.Y, mb.Size.Y.Scale * g[2] + mb.Size.Y.Offset)
+			local reiter = math.floor(g[2] / 2 + mb.Position.Y.Offset - hoch / 2 + 52) -- eine Meldung ist 34 hoch, die Reiter beginnen 52 unter dem Rand des Menüs
+			if y + 34 > reiter then gut = false end
+			table.insert(l, g[1] .. "×" .. g[2] .. ": Meldung bis " .. y + 34 .. ", Reiter ab " .. reiter)
+		end
+		Gui.menu(false)
+		cam.ViewportSize = bildB0
+		M.lauf(0.05)
+		pruefe("Meldungen: Bei offenem Menü liegen sie auch am PC und Tablet über den Reitern, nicht darauf", gut, table.concat(l, " | "))
+	end
+	do -- bedienung-10
+		local E = geladen["client/Einstieg"]
+		local rahmen: any = finde(pg, "SchrittGeschafft")
+		local function mit(fertig: boolean): any
+			local p = table.clone(Gui.profil)
+			p.einsteiger = table.clone(p.einsteiger)
+			p.einsteiger.schritte = table.clone(p.einsteiger.schritte)
+			p.einsteiger.schritte[4] = table.clone(p.einsteiger.schritte[4])
+			p.einsteiger.schritte[4].fertig = fertig
+			return p
+		end
+		Gui.menu(false)
+		Gui.menu(true, "kisten")
+		M.lauf(8)
+		E.neuesProfil(mit(false))
+		E.neuesProfil(mit(true))
+		M.lauf(0.8)
+		local da, y = rahmen.Visible, rahmen.Position.Y
+		E.neuesProfil(Gui.profil)
+		M.lauf(6)
+		Gui.menu(false)
+		pruefe("„Schritt geschafft“: Bei offenem Menü erscheint es am unteren Rand und nicht auf den Reitern", da and y.Scale == 1 and y.Offset + 48 <= 0, tostring(da) .. " / " .. tostring(y.Scale) .. " / " .. tostring(y.Offset))
+	end
+	do -- bedienung-11
+		local stand0 = Gui.stand
+		Gui.menu(false)
+		Gui.standNeu(matchB("rk", { rk = basisB(30) }))
+		Gui.menu(true, "rkshop")
+		Gui.standNeu(matchB("rk", { rk = basisB(30) }))
+		local function uhr(): string
+			for _, o in beschriftungen(seiteB) do
+				local t = string.match(o.Text, "wieder in (%d+) s")
+				if t then return t end
+			end
+			return "?"
+		end
+		local a = uhr()
+		Gui.standNeu(matchB("rk", { rk = basisB(12) }))
+		local b = uhr()
+		Gui.menu(false)
+		Gui.standNeu(stand0)
+		Gui.menu(false)
+		pruefe("Basis-Menü: „Reparatur (wieder in … s)“ zählt mit, solange das Menü offen ist", a == "30" and b == "12", a .. " → " .. b)
+	end
+	do -- bedienung-12
+		local p0 = Gui.profil
+		local p = table.clone(p0)
+		p.geschenk = table.clone(p.geschenk)
+		p.geschenk.da, p.geschenk.rest = false, 7200
+		Gui.menu(false)
+		Gui.profilNeu(p)
+		p.geschenk.seit = M.jetzt() - 3600 -- das Profil kam vor einer Stunde
+		Gui.menu(true, "kisten")
+		local t = string.match(alleTexte(seiteB), "Nächstes Geschenk in ([^\n]+)")
+		Gui.menu(false)
+		Gui.profilNeu(p0)
+		pruefe("Tagesgeschenk: „Nächstes Geschenk in …“ läuft weiter, auch wenn kein neuer Spielstand kommt (wie die Uhr des Tagesshops)", t == "0 h 59 min" or t == "1 h 0 min", tostring(t))
+	end
+	do -- bedienung-13
+		local p0 = Gui.profil
+		local function rote(coins: number, gems: number): number
+			local p = table.clone(p0)
+			p.coins, p.gems = coins, gems
+			Gui.profilNeu(p)
+			local n = 0
+			for _, s in { "pass", "kisten" } do
+				Gui.menu(false)
+				Gui.menu(true, s)
+				for _, b in knoepfeB() do
+					if (string.find(b.Text, "%d Coins$") or string.find(b.Text, "%d Juwelen$")) and b.BackgroundTransparency < 0.5 and b.BackgroundColor3.R > 0.9 and b.BackgroundColor3.G < 0.3 then n += 1 end
+				end
+			end
+			Gui.menu(false)
+			return n
+		end
+		local arm, reichB = rote(0, 0), rote(1e6, 1e4)
+		Gui.profilNeu(p0)
+		pruefe("Menü: Ein Kaufknopf leuchtet nur rot, wenn man ihn bezahlen kann (Pass+, Titan-Kiste und Angebote wie alle anderen)", arm == 0 and reichB >= 10, "ohne Geld " .. arm .. ", reich " .. reichB)
+	end
+	do -- bedienung-14
+		local p0 = Gui.profil
+		local l, gut = {}, true
+		for _, da in { false, true } do
+			for _, g in { { 667, 375 }, { 1280, 720 } } do
+				local p = table.clone(p0)
+				p.boxes = { b = 1, g = 0, m = 0, t = 0 }
+				p.geschenk = table.clone(p.geschenk)
+				p.geschenk.da = da
+				geraetB(g[1], g[2])
+				Gui.menu(false)
+				Gui.profilNeu(p)
+				Gui.menu(true, "kisten")
+				local shop, kiste, geschenk = finde(seiteB, "ShopKopf").LayoutOrder, 999, finde(seiteB, "GeschenkZeile").LayoutOrder
+				for _, b in knoepfeB() do if b.Text == "Öffnen" then kiste = b.Parent.LayoutOrder end end
+				if kiste > shop or (da and geschenk > kiste) then gut = false end
+				table.insert(l, geschenk .. "/" .. kiste .. "/" .. shop)
+			end
+		end
+		Gui.menu(false)
+		Gui.profilNeu(p0)
+		cam.ViewportSize = bildB0
+		M.lauf(0.05)
+		pruefe("Seite „Kisten“: Eine Kiste, die bereitliegt, steht über dem Tagesshop (und ein wartendes Geschenk darüber)", gut, "Plätze Geschenk/Kiste/Shop: " .. table.concat(l, "  "))
+	end
+	do -- bedienung-15
+		local gesendet = {}
+		local altS, altC = M.meta.METH.FireServer, M.meta.METH.FireClient
+		M.meta.METH.FireServer = function(s: any, was: any, ...: any)
+			if was == "perk" then table.insert(gesendet, (...)) return end
+			return altS(s, was, ...)
+		end
+		M.meta.METH.FireClient = function(s: any, ...: any) -- der Server ist in der Pause: Sein Stand nähme die Karten gleich wieder weg
+			if s.Name == "Stand" then return end
+			return altC(s, ...)
+		end
+		Gui.menu(false)
+		local karten = {}
+		for i = 1, 2 do karten[i] = { id = geladen["shared/PerkDaten"].LISTE[i].id, n = "Name", d = "Text", farbe = "#ffffff", selten = "Selten", stufe = 1, max = 3 } end
+		Gui.klWahl(karten, 20)
+		Gui.wahlKarten()[1].Activated:Fire()
+		local sofort, offen = #gesendet, Gui.wahlFenster.Visible
+		M.lauf(0.7)
+		Gui.wahlKarten()[2].Activated:Fire()
+		Gui.klWahl(nil)
+		M.meta.METH.FireServer, M.meta.METH.FireClient = altS, altC
+		Gui.menu(false)
+		Gui.klWahl(karten, 20)
+		local vorMenue = Gui.wahlFenster.Visible
+		Gui.menu(true)
+		pruefe("Fähigkeiten-Wahl: Geht das Menü auf, sind die Karten sofort weg und liegen nicht noch bis zu eine Sekunde darüber", vorMenue and not Gui.wahlFenster.Visible, tostring(vorMenue) .. " / " .. tostring(Gui.wahlFenster.Visible))
+		Gui.klWahl(nil)
+		Gui.menu(false)
+		pruefe("Fähigkeiten-Wahl: Wer gerade noch springt, lädt oder schießt, wählt nicht aus Versehen – die Karten nehmen erst nach 0,6 s einen Druck an", sofort == 0 and offen and #gesendet == 1 and gesendet[1] == 2,
+			"sofort " .. sofort .. ", danach Karte " .. tostring(gesendet[#gesendet]))
+	end
+	do -- bedienung-16
+		local Zi = geladen["shared/Ziele"]
+		local alt = Zi.bereit
+		Zi.bereit = function(_: any): any return { geschenk = true, kisten = 3, pass = 2, sammler = true, code = true, alle = 8 } end
+		Gui.menu(false)
+		Gui.menu(true, "spielen")
+		local karte = finde(seiteB, "Ziel3")
+		local t = ""
+		for _, o in beschriftungen(karte) do if string.find(o.Text, "Kisten: 3", 1, true) then t = o.Text end end
+		Zi.bereit = alt
+		Gui.menu(false)
+		local _, n = string.gsub(t, "·", "")
+		pruefe("Karte „Liegt für dich bereit“: Unter dem ersten stehen höchstens zwei weitere Dinge, sonst wird die Schrift 7 Bildpunkte klein", n == 1, t)
+	end
+	do -- bedienung-17
+		local E = geladen["client/Einstieg"]
+		local zeileZ: any = finde(finde(pg, "NaechstesZiel"), "TextLabel")
+		local function zeigt(stimme: boolean): string
+			local p = table.clone(Gui.profil)
+			p.serie = table.clone(p.serie)
+			p.serie.geholt = false
+			p.einsteiger = table.clone(p.einsteiger)
+			p.einsteiger.naechster = if stimme then 2 else 1
+			E.neuesProfil(p)
+			M.lauf(0.6)
+			return zeileZ.Text
+		end
+		Gui.menu(false)
+		local neuling, danach = zeigt(false), zeigt(true)
+		E.neuesProfil(Gui.profil)
+		pruefe("Lobby: Wer noch nie abgestimmt hat, liest unten zuerst „Wähle dein erstes Match“, erst danach „Dein Tagesgeschenk wartet“", string.find(neuling, "Nächstes Ziel: ", 1, true) == 1 and string.find(danach, "Dein Tagesgeschenk wartet", 1, true) == 1, neuling .. " → " .. danach)
+	end
+	do -- bedienung-18
+		local p = Spielstand.von(ich)
+		local coins0 = p.coins
+		local function kaufe(coins: number, welche: number): number -- so oft kommt der Kauf-Ton
+			p.coins = coins
+			Spielstand.senden(ich)
+			M.lauf(0.3)
+			Gui.menu(false)
+			Gui.menu(true, "skins")
+			M.lauf(0.05)
+			local kacheln = {}
+			for _, o in seiteB:GetDescendants() do if o.Name == "Kachel" then table.insert(kacheln, o) end end
+			druck(kacheln[welche])
+			M.lauf(0.5)
+			local ab, n = #M.gespielt, 0
+			druck(finde(mb:FindFirstChild("Vorschau"), "Kaufen"))
+			M.lauf(0.6)
+			for i = ab + 1, #M.gespielt do if M.gespielt[i].name == "kauf" then n += 1 end end
+			return n
+		end
+		local genug, zuWenig = kaufe(50000, 7), kaufe(5, 8)
+		p.coins = coins0
+		Spielstand.senden(ich)
+		M.lauf(0.05)
+		Gui.menu(false)
+		pruefe("Ton: Ein Kauf klingt genau einmal – und gar nicht, wenn die Coins nicht reichen", genug == 1 and zuWenig == 0, "genug Coins " .. genug .. "-mal, zu wenig " .. zuWenig .. "-mal")
+	end
+	do -- bedienung-19
+		local lebenZ: any, muniZ: any = finde(Hud.teile.leben, "Zahl"), finde(Hud.teile.muni, "Zahl")
+		local muniDa = Hud.teile.muni.Visible
+		local function umriss(): string return string.format("%.1f %.1f", lebenZ.TextStrokeTransparency, muniZ.TextStrokeTransparency) end
+		Hud.leben(20, 100)
+		Hud.munition(0, 30, "Blaster")
+		local rot = umriss()
+		Hud.leben(100, 100)
+		Hud.munition(30, 30, "Blaster")
+		local weiss = umriss()
+		Hud.teile.muni.Visible = muniDa
+		local rang = geladen["client/Werk"].umriss(M.Color3.fromRGB(255, 90, 78)) -- „Titanenbrecher“, Level 40 bis 49
+		pruefe("Rote Zahl bei wenig Leben und leerem Magazin: dunkler Umriss wie bei aller roten Schrift auf Glas, weiße Zahlen bleiben zart", rot == "0.3 0.3" and weiss == "0.8 0.8" and rang == 0.3, rot .. " / " .. weiss .. " / Rang " .. rang)
+	end
+	fehlerZeigen("Bedienung")
 end
 
 -- ---------- 8. Speichern auf dem Server ----------
@@ -900,7 +1306,7 @@ do
 	for i, de in K.TEXTE do
 		if not istMuster[i] then
 			table.insert(texte, de)
-			table.insert(texte, "★ " .. de .. " · 1.500 Coins")
+			table.insert(texte, "+ " .. de .. " · 1.500 Coins")
 			table.insert(texte, '<font color="#ffc23a">' .. de .. "</font>  ►  Rosti")
 		end
 	end

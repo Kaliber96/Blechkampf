@@ -800,6 +800,15 @@ do
 	bilder(0.6)
 	local n = teile(W.modell)
 	pruefe("Grafik „Niedrig“: Waffe samt Armen höchstens 45 Teile, Rotpunkt trotzdem da", n <= 45 and W.modell:FindFirstChild("Rotpunkt") ~= nil, n)
+	W.aus()
+	geben(nr("rpg"))
+	bilder(0.6)
+	W.zielt = true
+	bilder(1.6)
+	local punkt = W.modell:FindFirstChild("Rotpunkt")
+	local o = if punkt then cam.CFrame:PointToObjectSpace(punkt.Position) else V3(9, 9, -1)
+	W.zielt = false
+	pruefe("Grafik „Niedrig“: Auch der Raketenwerfer hat beim Zielen einen Punkt genau in der Bildmitte", punkt ~= nil and math.deg(math.atan2(math.max(math.abs(o.X), math.abs(o.Y)), -o.Z)) < 0.3 and teile(W.modell) <= 45, teile(W.modell) .. " Teile")
 	W.feuert = true
 	bilder(0.8)
 	W.feuert = false
@@ -810,6 +819,26 @@ do
 	for _, z in M.teilchen do summe += z end
 	pruefe("Grafik „Niedrig“: Explosion mit Feuer und Funken, aber ohne Rauch und mit höchstens 25 Teilchen", (M.teilchen.Feuer or 0) >= 2 and (M.teilchen.Funken or 0) > 2 and not M.teilchen.Rauch and not M.teilchen.Schwaden and summe <= 25, summe)
 	L.stufe = 3
+end
+
+-- Jeder Schuss nennt dem Server die Waffe, mit der er abgegeben wurde: Was beim Wechsel noch unterwegs ist (Gun Game, Einkauf), zählt so nicht für die nächste.
+do
+	local nummern: { string } = {}
+	local echt = M.meta.METH.FireServer
+	M.meta.METH.FireServer = function(s: any, liste: any, wi: any, ...)
+		if type(liste) == "table" then table.insert(nummern, tostring(wi)) end
+		return echt(s, liste, wi, ...)
+	end
+	W.zielt, W.sprintet, W.rutscht = false, false, false
+	for _, i in { 5, 3 } do
+		geben(i)
+		bilder(1.2)
+		W.feuert = true
+		W.bild(0.03, true, true, cam.CFrame)
+		W.feuert = false
+	end
+	M.meta.METH.FireServer = echt
+	pruefe("Schuss: Der Server erfährt, mit welcher Waffe geschossen wurde", table.concat(nummern, " ") == "5 3", table.concat(nummern, " "))
 end
 
 -- 12) Gefühl der Waffe in der Hand – mit eigener Uhr, damit jede Bildrate geprüft werden kann

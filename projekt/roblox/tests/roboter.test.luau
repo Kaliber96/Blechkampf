@@ -1038,6 +1038,30 @@ do
 	end
 	pruefe("Skins: Alle " .. (#D.SKINS - 1) .. " haben eigene Muster und Anbauten, keine zwei gleich, nichts davon ist treffbar oder lose", falsch == "", string.sub(falsch, 1, 300))
 	pruefe("Skins: höchstens 6 Teile auf Niedrig, 14 auf Mittel, 30 auf Hoch", meiste[1] <= 6 and meiste[2] <= 14 and meiste[3] <= 30, table.concat(meiste, "/"))
+	do -- Flügel: auf jeder Grafikstufe links so viele Federn wie rechts
+		local SBx, einseitig, mit = holen("shared/SkinBild"), "", 0
+		for _, stufe in { 1, 2, 3 } do
+			for i = 2, #D.SKINS do
+				local f = Bau.roboter({ name = "Flügel", farbe = M.Color3.new(1, 0, 0), akzent = M.Color3.new(0, 1, 0), skin = i - 1 })
+				f.Parent = workspace
+				local a = SBx.anziehen(f, i - 1, stufe)
+				local l, r = 0, 0
+				if a then
+					a.bild(5, 0)
+					for _, t in a.ordner:GetChildren() do
+						local g = t:FindFirstChildOfClass("Motor6D")
+						if g and g.Part0.Name == "Bauch" and math.abs(t.Size.Y - 0.34) < 1e-3 and math.abs(t.Size.Z - 0.07) < 1e-3 then
+							if g.Transform.Position.X < 0 then l += 1 else r += 1 end
+						end
+					end
+				end
+				if l + r > 0 then mit += 1 end
+				if l ~= r then einseitig ..= string.format("%s Stufe %d: %d/%d; ", D.SKINS[i].n, stufe, l, r) end
+				f:Destroy()
+			end
+		end
+		pruefe("Skins: Flügel haben auf jeder Grafikstufe links so viele Federn wie rechts", einseitig == "" and mit >= 9, einseitig .. mit .. " Fälle")
+	end
 	pruefe("Skins: Jeder bewegt sich oder leuchtet im Wechsel", bewegt == #D.SKINS - 1, bewegt .. " von " .. (#D.SKINS - 1) .. (if starr ~= "" then ", starr: " .. starr else ""))
 	-- Mannschaft: Der Lack behält die Teamfarbe, auch bei Skins, die sonst die Farbe wechseln
 	local team = Bau.roboter({ name = "x", farbe = C(230, 40, 40), akzent = C(230, 40, 40), skin = 7, team = true })

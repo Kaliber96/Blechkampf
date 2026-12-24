@@ -917,6 +917,10 @@ I.__index = function(s, k)
 		return s._s[k]
 	end
 	if k == "Position" and s._p.CFrame then return s._p.CFrame.p end
+	if (k == "Orientation" or k == "Rotation") and s._p.CFrame and s._p.CFrame._t == "CFrame" then
+		local x, y, z = s._p.CFrame:ToEulerAnglesYXZ()
+		return vec(math.deg(x), math.deg(y), math.deg(z))
+	end
 	if k == "WorldPosition" then
 		local e = rawget(s, "_par")
 		return if e and e._p.CFrame then e._p.CFrame * s._p.Position else s._p.Position
@@ -979,6 +983,11 @@ I.__newindex = function(s, k, v)
 	elseif k == "Position" and s._p.CFrame then
 		local c = s._p.CFrame
 		s._p.CFrame = cf(v, c.r, c.u, c.b)
+	elseif (k == "Orientation" or k == "Rotation") and type(v) == "table" and v._t == "Vector3" then
+		-- Dreht das Teil wie in Roblox: Winkel in Grad, erst Y, dann X, dann Z. (Bis zum 24.12. geschah hier nichts, und der Startschacht lag in den Prüfungen quer)
+		local ort = if s._p.CFrame then s._p.CFrame.p else s.Position
+		s._p.CFrame = cf(ort) * M.CFrame.Angles(0, math.rad(v.Y), 0) * M.CFrame.Angles(math.rad(v.X), 0, 0) * M.CFrame.Angles(0, 0, math.rad(v.Z))
+		if s._c == "Part" and rawget(s, "_par") then M.waendeAlt(rawget(s, "_par"), nil) end
 	elseif k == "Health" and s._c == "Humanoid" then
 		local vorher = s._p.Health
 		s._p.Health = math.clamp(v, 0, s._p.MaxHealth)

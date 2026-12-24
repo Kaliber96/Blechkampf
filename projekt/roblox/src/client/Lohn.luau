@@ -176,7 +176,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		if key == gezeigt then return end
 		gezeigt = key
 		local auf = lv > p.level
-		lvLinks.Text, lvRechts.Text = tostring(lv), if need > 0 then tostring(lv + 1) else "★"
+		lvLinks.Text, lvRechts.Text = tostring(lv), if need > 0 then tostring(lv + 1) else "MAX"
 		fest.Size = UDim2.fromScale(if auf then 0 elseif p.need > 0 then math.clamp(p.cur / p.need, 0, 1) else 1, 1)
 		W.tween(vorschau, 0.3, { Size = UDim2.fromScale(if need > 0 then cur / need else 1, 1) })
 		xpText.Text = if L.live then "+" .. F.punkte(plus) .. " XP in diesem Match" elseif need > 0 then F.punkte(cur) .. " / " .. F.punkte(need) .. " XP" else "Höchstes Level"
@@ -289,8 +289,8 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		return l
 	end
 	local function neuesDazu(mehr: { string }, e: any, p: any)
-		if (tonumber(e.passStufen) or 0) > 0 then table.insert(mehr, "★ Blech-Pass: Stufe " .. tostring(e.passStufe) .. " erreicht") end
-		for _, g in neueGesten(e, p) do table.insert(mehr, "★ Neue Geste: " .. Gesten.LISTE[g].n) end
+		if (tonumber(e.passStufen) or 0) > 0 then table.insert(mehr, "Blech-Pass: Stufe " .. tostring(e.passStufe) .. " erreicht") end
+		for _, g in neueGesten(e, p) do table.insert(mehr, "Neue Geste: " .. Gesten.LISTE[g].n) end
 	end
 	-- Der Vorschuss auf das nächste Level (steckt schon in den Coins oben)
 	local function vorschussZeile(mehr: { string }, e: any)
@@ -392,15 +392,15 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		local vor = (tonumber(p.pr) or 0) * 100
 		local neues = if vor > 0 then {} else Z.neuAb(e.levelVor, e.levelNach)
 		-- Kacheln: zuerst Neues im Arsenal, dann Kisten, Skins und Coins dieses Aufstiegs (alles schon gutgeschrieben)
-		local kacheln: { { n: string, bild: { any }?, zeichen: string?, farbe: Color3 } } = {}
+		local kacheln: { { n: string, bild: { any }?, wert: string?, farbe: Color3 } } = {}
 		for _, x in neues do table.insert(kacheln, { n = x.n, bild = Z.bild(x), farbe = W.AKZENT }) end
 		local lohn = e.lohn
 		if type(lohn) == "table" then
 			for _, i in lohn.skins or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Skin „" .. F.teilName({ t = "s", i = i }) .. "“", bild = { "s", i }, farbe = W.seltenFarbe(F.skinSelten(i)) }) end
 			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe("e") }) end
 			for _, i in lohn.huete or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Hut „" .. F.teilName({ t = "h", i = i }) .. "“", bild = { "h", i }, farbe = W.seltenFarbe(F.teilSelten({ t = "h", i = i })) }) end
-			if (tonumber(lohn.g) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 3), { n = lohn.g .. " Juwelen", zeichen = "◆", farbe = W.BLAU }) end
-			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", zeichen = "●", farbe = Color3.fromRGB(255, 220, 130) }) end
+			if (tonumber(lohn.g) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 3), { n = lohn.g .. " Juwelen", wert = "gem", farbe = W.BLAU }) end
+			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", wert = "c", farbe = Color3.fromRGB(255, 220, 130) }) end
 		end
 		for _, g in neueGesten(e, p) do table.insert(kacheln, 1 + math.min(1, #kacheln), { n = "Geste: " .. Gesten.LISTE[g].n, bild = { "p", Gesten.BILD + g }, farbe = W.BLAU }) end
 		text(feld, if #neues > 0 then "Neu im Arsenal:" elseif #kacheln > 0 then "Deine Belohnung:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
@@ -417,7 +417,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				if x.bild then
 					Buehne.bild(bild, x.bild[1], x.bild[2])
 				else
-					if x.zeichen == "●" then W.wert(bild, "c", 37) elseif x.zeichen == "◆" then W.wert(bild, "gem", 37) else text(bild, x.zeichen or "★", UDim2.fromScale(0.2, 0.1), UDim2.fromScale(0.6, 0.8), 54, W.BLAU, 37):SetAttribute("Fest", true) end
+					W.wert(bild, x.wert or "paket", 37)
 				end
 				text(k, x.n, UDim2.fromScale(0.04, 0.68), UDim2.fromScale(0.92, 0.26), 17, W.WEISS, 37)
 				W.plopp(k, 0.3 + i * 0.08)
@@ -446,7 +446,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			if n.bild then
 				Buehne.bild(bild, n.bild[1], n.bild[2])
 			else
-				if n.art == "kauf" or n.art == "pass" then W.wert(bild, if n.art == "pass" then "tok" else "c", 33, 0.9) else text(bild, if n.art == "aufgabe" then "✓" elseif n.art == "level" or n.art == "erfolg" then "★" else "◆", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.8, 0.8), 40, farbe, 33):SetAttribute("Fest", true) end
+				W.wert(bild, if n.art == "kauf" then "c" elseif n.art == "pass" then "tok" elseif n.art == "aufgabe" then "auftrag" else "schaedel", 33, 0.9, farbe)
 			end
 			text(b, n.titel, UDim2.fromScale(0.2, 0.06), UDim2.fromScale(if gleich then 0.5 else 0.78, 0.36), 17, W.WEISS, 33, true)
 			if gleich then
@@ -504,7 +504,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		bText.TextStrokeTransparency = 0.3
 		local function xpZeigen(x: number)
 			local lv, cur, need = R.level(math.min(R.xpMax(), x))
-			l1.Text, l2.Text = "Level " .. lv, if need > 0 then "Level " .. (lv + 1) else "★"
+			l1.Text, l2.Text = "Level " .. lv, if need > 0 then "Level " .. (lv + 1) else "MAX"
 			bf.Size = UDim2.fromScale(if need > 0 then cur / need else 1, 1)
 			bText.Text = if need > 0 then F.punkte(math.floor(cur)) .. " / " .. F.punkte(need) .. " XP" else "Höchstes Level"
 		end
@@ -544,7 +544,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				W.kreis(scheibe)
 				W.strich(scheibe, farbe:Lerp(Color3.new(1, 1, 1), 0.5), 4)
 				neu("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 165)), Rotation = 55 }, scheibe)
-				text(scheibe, "★", UDim2.fromScale(0.15, 0.12), UDim2.fromScale(0.7, 0.72), 90, farbe:Lerp(Color3.new(0, 0, 0), 0.35), 34):SetAttribute("Fest", true)
+				W.wert(scheibe, "schaedel", 34, 0.7, farbe:Lerp(Color3.new(0, 0, 0), 0.12)) -- geprägter Blechschädel
 				text(medaille, FD.MEDAILLE.name[m], UDim2.fromScale(0, 0.84), UDim2.fromScale(1, 0.18), 20, farbe, 34)
 				local s = neu("UIScale", { Scale = 3 }, scheibe)
 				W.tween(s, 0.28, { Scale = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -579,14 +579,14 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			end
 			-- 6) Pass, Kiste, Aufgaben, Geschenke
 			local mehr: { string } = {}
-			if e.kiste then table.insert(mehr, "◆ " .. FD.KISTEN[e.kiste].n) end
+			if e.kiste then table.insert(mehr, "+ " .. FD.KISTEN[e.kiste].n) end
 			neuesDazu(mehr, e, p)
-			for _, x in e.aufgaben or {} do table.insert(mehr, "✓ " .. x) end
-			for _, x in e.extras or {} do table.insert(mehr, "★ " .. x) end
+			for _, x in e.aufgaben or {} do table.insert(mehr, "Aufgabe erledigt: " .. x) end
+			for _, x in e.extras or {} do table.insert(mehr, x) end
 			vorschussZeile(mehr, e)
 			-- Meisterschaft der Spielart: neue Stufen in eigenen Zeilen über den übrigen Meldungen
 			local stufen: { string } = {}
-			for _, x in (if type(e.spielart) == "table" then e.spielart.zeilen else nil) or {} do table.insert(stufen, "◆ " .. x) end
+			for _, x in (if type(e.spielart) == "table" then e.spielart.zeilen else nil) or {} do table.insert(stufen, x) end
 			local ohne = not e.zaehlt and #mehr == 0
 			if not e.zaehlt then table.insert(mehr, 1, "Zu kurz oder ohne Beteiligung: dafür gibt es keine Coins.") end
 			local B = p.pass

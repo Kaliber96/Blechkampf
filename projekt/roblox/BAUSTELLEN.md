@@ -5,7 +5,7 @@ Die Schwächen stammen aus dem Code (24.12.) – vor dem Bauen kurz nachprüfen.
 
 | Nr. | Bereich | Stand | Größte Schwäche | Nächster Schritt | Zuletzt |
 |---|---|---|---|---|---|
-| 1 | Erster Eindruck | Ladebild in 22 Sprachen, erste Schritte, 3-2-1, Karte mit Spielart und Ziel, Blick beim Einstieg geradeaus ins Freie, Gesten in der Lobby | Noch kein echter Neuling hat zugesehen | Beim ersten Test zuschauen, wo jemand hängen bleibt | R-3.3 |
+| 1 | Erster Eindruck | Ladebild in 22 Sprachen, erste Schritte, 3-2-1, Karte mit Spielart und Ziel, Blick beim Einstieg geradeaus ins Freie, Gesten in der Lobby, neue Portale | Noch kein echter Neuling hat zugesehen | Beim ersten Test zuschauen, wo jemand hängen bleibt | R-3.3 |
 | 2 | Grafik | Schlanke Roboter mit Gesten und natürlichem Gang, 53 Skins, 27 Hüte, 36 Auren, 21 Schussfarben, runde Arme mit Handschuhen; gesprühte Motive statt einfacher Symbole | Vieles nur im eigenen Malprogramm gesehen, noch nicht in echtem Roblox | Jede Karte in Studio ansehen | R-3.3 |
 | 3 | Karten, Lobby | 20 Karten mit Landschaft bis zum Horizont, 140 eingerichteten Zimmern hinter Fenstern, verputzten und zerschossenen Mauern; alles Sichtbare hält auf (4.500 Hüllen) | Kein Haus hat ein Obergeschoss | Eine Karte mit begehbarem Obergeschoss ausprobieren | R-3.3 |
 | 4 | Waffen, Bewegung | 11 eigene Modelle, weiche Federn, Rückstoß je Waffe, spitzes Mündungsfeuer, Leuchtspur in 21 Farben; Kopftreffer zählen bis zum Kinn | Wie sich der Rückstoß in der Hand anfühlt, sagt kein Test | Rückmeldung von Kaliber96 abwarten | R-3.3 |

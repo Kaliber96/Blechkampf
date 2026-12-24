@@ -390,7 +390,8 @@ function W.setzen(daten: any)
 	griff.Anchored = true
 	waffenArt = if art0 then art0.m else "blaster"
 	local za = griff:FindFirstChild("Ziel")
-	if einfach and za and za:IsA("Attachment") and za:GetAttribute("Art") == 1 then WB.visier(m, griff, za.Position) end -- ohne Punkt könnte man nicht zielen
+	local zielArt = if za then za:GetAttribute("Art") else nil
+	if einfach and za and za:IsA("Attachment") and (zielArt == 1 or zielArt == 3) then WB.visier(m, griff, za.Position, zielArt == 3) end -- ohne Punkt könnte man nicht zielen
 	WB.arme(waffenArt, m, griff, HAUT, GELENK, GOLD, einfach)
 	table.clear(goldTeile)
 	for _, t in m:GetDescendants() do
@@ -543,7 +544,7 @@ local function schiessen(blick: CFrame)
 			end
 		end
 	end
-	Schuss:FireServer(treffer)
+	Schuss:FireServer(treffer, W.wi)
 	W.schussTon(W.wi, if w.sil then 0.2 else 0.55)
 	W.rueckstoss = math.min(1, W.rueckstoss + 0.35 * w.rec)
 	W.kick += 0.012 * w.rec * (if W.zielt then 0.6 else 1) * (if W.duckt then 0.8 else 1)

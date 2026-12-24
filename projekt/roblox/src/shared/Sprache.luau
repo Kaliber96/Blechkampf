@@ -177,7 +177,7 @@ local function wortVor(s: string, i: number): boolean
 	return buchstabeAb(s, a)
 end
 
--- Steht ein Wort darin? (Farbmarken, Ziffern und Zeichen wie „★ 12 · 3“ zählen nicht)
+-- Steht ein Wort darin? (Farbmarken, Ziffern und Zeichen wie „12 · 3“ zählen nicht)
 local function hatWort(s: string): boolean
 	if string.find(s, "<", 1, true) then s = string.gsub(s, "<[^<>]*>", "") end
 	return string.find(s, "%a") ~= nil or string.find(s, "[\196-\201]") ~= nil or string.find(s, "\195[\128-\150\152-\182\184-\191]") ~= nil
@@ -351,10 +351,8 @@ local TEAMS: { [string]: boolean } = { ["Team Rot"] = true, ["Team Blau"] = true
 function S.figur(name: string): boolean
 	return FIGUREN[name] == true
 end
--- Zeichen, die vor oder hinter einem Text stehen und dort bleiben
-local VORN: { [string]: boolean } = {}
-for _, z in { "•", "★", "◆", "✓", "⚙", "●", "○", "◇", "–", "+", " ", "\n" } do VORN[z] = true end
-local HINTEN: { [string]: boolean } = { ["✓"] = true, ["★"] = true, ["◆"] = true }
+-- Zeichen, die vor einem Text stehen und dort bleiben (Sterne, Rauten und Haken gibt es im Spiel nicht mehr: tests/zeichen.sh)
+local VORN: { [string]: boolean } = { ["–"] = true, ["+"] = true, [" "] = true, ["\n"] = true }
 local TRENNER = { " + ", ", ", ": ", " – " }
 -- Diese Sprachen haben für Aufzählungen („Große Kiste, Skin geschenkt“) ein eigenes Komma
 local KOMMA: { [string]: string } = { ja = "、", ["zh-hans"] = "、", ["zh-hant"] = "、", ar = "، " }
@@ -451,7 +449,7 @@ stueck = function(t: Tafel, s: string, streng: boolean, tiefe: number): string?
 	-- 2. Satzmuster, vor dem Zerlegen: Sie wissen, welche Zeichen zum Satz gehören
 	r = mitMuster(t, s, tiefe)
 	if r then return r end
-	-- 3. Zeichen vorn und hinten
+	-- 3. Zeichen vorn
 	if not string.find(s, "^%+%d") and not string.find(s, "^–%d") then
 		local i = 1
 		while true do
@@ -463,15 +461,6 @@ stueck = function(t: Tafel, s: string, streng: boolean, tiefe: number): string?
 		if i > 1 then
 			r = stueck(t, string.sub(s, i), streng, tiefe + 1)
 			return if r then string.sub(s, 1, i - 1) .. r else nil
-		end
-	end
-	do
-		local i = #s
-		while HINTEN[string.sub(s, i - 2, i)] do i -= 3 end -- alle drei sind drei Bytes lang
-		if i < #s then
-			while string.byte(s, i) == 32 or string.byte(s, i) == 10 do i -= 1 end
-			r = stueck(t, string.sub(s, 1, i), streng, tiefe + 1)
-			return if r then r .. string.sub(s, i + 1) else nil
 		end
 	end
 	-- 4. Harte Trenner: Dazwischen steht immer etwas Eigenes

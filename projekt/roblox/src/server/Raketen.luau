@@ -282,6 +282,7 @@ local function kernFaellt(s: any, von: any)
 	end
 	-- Es gibt genau zwei Seiten: Fällt ein Kern, hat die andere gewonnen
 	RK.vorbei, RK.vorbeiAb = true, os.clock()
+	Kampf.laeuft = false -- entschieden: Solange die Kamera den Kern zeigt, kann niemand etwas tun – also schießt und trifft auch niemand mehr
 	RK.siegerTeam = 1 - s.i
 end
 
@@ -359,6 +360,19 @@ end
 -- Vom Kauf bis zum Abheben: Die Luke klappt auf, der Dampf geht ab, das Triebwerk zündet. Die Flugzeit bleibt, wie sie ist.
 RK.VORLAUF = 0.8
 
+local function startBrief(r: any): any
+	local Rk = RD.RAKETEN[r.art]
+	return { id = r.id, art = r.art, p0 = r.p0, p1 = r.p1, T = r.T, t = r.t, von = r.von, nach = r.nach, tarn = Rk.st ~= nil, flach = Rk.lo, i = r.i, vor = RK.VORLAUF }
+end
+-- Wer mitten im Match dazukommt, hat diese Nachrichten verpasst: Er bekommt alles, was gerade fliegt und brennt, mit dem Stand von jetzt
+function RK.nachreichen(sp: Player)
+	if not RK.an or RK.vorbei then return end
+	for _, r in RK.raketen do
+		if not r.tot then Effekt:FireClient(sp, "rkStart", startBrief(r)) end
+	end
+	for _, z in RK.feuer do Effekt:FireClient(sp, "rkFeuer", { pos = z.pos, r = z.r, sek = z.T - z.t }) end
+end
+
 local function starten(k: any, s: any, ziel: any, art: number)
 	local Rk = RD.RAKETEN[art]
 	k.rkGestartet = (k.rkGestartet or 0) + 1
@@ -373,16 +387,16 @@ local function starten(k: any, s: any, ziel: any, art: number)
 		local d = math.sqrt(w) * streu
 		nr += 1
 		local r = { id = nr, art = art, von = s.i, nach = ziel.i, eigner = k, p0 = s.silo, p1 = ziel.pos + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d),
-			T = Rk.T + (if Rk.abst then 0 else i * abstand), t = -RK.VORLAUF - i * abstand, hp = Rk.hp, tot = false, salve = salve }
+			T = Rk.T + (if Rk.abst then 0 else i * abstand), t = -RK.VORLAUF - i * abstand, hp = Rk.hp, tot = false, salve = salve, i = i }
 		table.insert(RK.raketen, r)
-		Effekt:FireAllClients("rkStart", { id = r.id, art = art, p0 = r.p0, p1 = r.p1, T = r.T, t = r.t, von = s.i, nach = ziel.i, tarn = Rk.st ~= nil, flach = Rk.lo, i = i, vor = RK.VORLAUF })
+		Effekt:FireAllClients("rkStart", startBrief(r))
 	end
 	for _, q in Kampf.liste do
 		if q.spieler then
 			if q.team == ziel.i and not Rk.st then
-				Meldung:FireClient(q.spieler, "ALARM! " .. Rk.n .. " im Anflug!", true)
+				Meldung:FireClient(q.spieler, "ALARM! " .. Rk.n .. " im Anflug!", false)
 			elseif q.team == s.i then
-				Meldung:FireClient(q.spieler, Rk.n .. " gestartet! Ziel: Team " .. RK.NAMEN[ziel.i + 1], false)
+				Meldung:FireClient(q.spieler, Rk.n .. " gestartet! Ziel: Team " .. RK.NAMEN[ziel.i + 1], true)
 			end
 		end
 	end
@@ -397,7 +411,7 @@ local function melden(r: any, schaden: number?)
 	if a.offen > 0 or not r.eigner or not r.eigner.spieler then return end
 	local text = if a.abgefangen >= a.zahl then Rk.n .. " abgefangen!" else Rk.n .. " trifft: " .. a.schaden .. " Schaden"
 	if a.abgefangen > 0 and a.abgefangen < a.zahl then text ..= " (" .. a.abgefangen .. " von " .. a.zahl .. " abgefangen)" end
-	Meldung:FireClient(r.eigner.spieler, text, false)
+	Meldung:FireClient(r.eigner.spieler, text, a.schaden > 0) -- rot nur, wenn gar nichts ankam
 end
 
 local function abgefangen(r: any, von: any)
@@ -437,7 +451,7 @@ local function einschlag(r: any)
 				n += 1
 			end
 		end
-		if r.eigner and r.eigner.spieler then Meldung:FireClient(r.eigner.spieler, if n > 0 then "EMP trifft: Abwehr lahmgelegt" else "EMP verfehlt", false) end
+		if r.eigner and r.eigner.spieler then Meldung:FireClient(r.eigner.spieler, if n > 0 then "EMP trifft: Abwehr lahmgelegt" else "EMP verfehlt", n > 0) end
 		return
 	end
 	local vorher = summe(r.von)
@@ -1194,7 +1208,7 @@ local function funkSchritt(dt: number)
 							RK.geben(k, RD.FUNKTURM.bonus, k.wurzel.Position)
 							k.punkte += 2
 						end
-						if k.spieler then Meldung:FireClient(k.spieler, "Team " .. RK.NAMEN[si + 1] .. " hält den Funkturm", false) end
+						if k.spieler then Meldung:FireClient(k.spieler, "Team " .. RK.NAMEN[si + 1] .. " hält den Funkturm", k.team == si) end
 					end
 				end
 			end

@@ -16,9 +16,17 @@ cd "${PROJEKT:-$HIER}" || exit 1
 # Emojis und Bildzeichen aus Schriften gehören nirgends mehr ins Spiel (Kommentare zählen nicht): Was ein Zeichen braucht, wird gezeichnet
 EMOJI=0
 if [ "$TEIL" = 1 ]; then
-  E=$(printf '\360\237'); LISTE=$(LC_ALL=C grep -rn -e "$E" -e '❄' -e '♥' -e '♡' -e '❤' -e '⚡' -e '►' -e '▶' -e '➤' -e '➜' -e '☯' -e '۞' -e '♪' -e '♫' -e '♬' -e '♩' -e '☠' -e '⚠' -e '☢' -e '☣' -e '✦' -e '▲' -e '▼' -e '⬆' -e '⬇' src --include='*.luau' | LC_ALL=C grep -v ':[[:space:]]*--')
-  if [ -z "$LISTE" ]; then echo "  ✓ Quelltext: kein Emoji und kein Bildzeichen aus Schriften (Herz, Blitz, Pfeil, Note, Schneeflocke, Warnzeichen)"
+  E=$(printf '\360\237')
+  printf '%s\n' "$E" ❄ ♥ ♡ ❤ ⚡ ► ▶ ◄ ➤ ➜ → ← ↑ ↓ ☯ ۞ ♪ ♫ ♬ ♩ ☠ ⚠ ☢ ☣ ✦ ▲ ▼ ⬆ ⬇ ★ ☆ ◆ ◇ ✓ ✔ ✗ ✖ ● ○ • ⚙ ✚ > "$T/bildzeichen"
+  LISTE=$(LC_ALL=C grep -rnF -f "$T/bildzeichen" src --include='*.luau' | LC_ALL=C grep -v ':[[:space:]]*--' | LC_ALL=C sed 's/[[:space:]]--[[:space:]].*$//' | LC_ALL=C grep -F -f "$T/bildzeichen")
+  if [ -z "$LISTE" ]; then echo "  ✓ Quelltext: kein Emoji und kein Bildzeichen aus Schriften (Stern, Raute, Haken, Punkt, Zahnrad, Herz, Blitz, Pfeil, Note, Schneeflocke, Warnzeichen)"
   else EMOJI=1; echo "  ✗ Quelltext: Emojis oder Bildzeichen aus Schriften: $(echo "$LISTE" | wc -l | tr -d ' ') Zeilen, z. B. $(echo "$LISTE" | cut -d: -f1,2 | head -4 | tr '\n' ' ')"; fi
+fi
+# Die kleinen 3D-Bilder (Fähigkeiten, Aufsätze, Gesten) und die Tasten sind Zeichnungen: Die Bausteine der alten Zeichen gibt es nicht mehr
+if [ "$TEIL" = 1 ]; then
+  ALT=$(grep -nE '\bt\.(kreuz|blitz|pfeil|strich)\b|local function (herz|sternspitzen|schluessel)\(|^[[:space:]]+(herz|pfeil|blitz) = \{ \{' src/client/PerkBild.luau src/client/Glas.luau | cut -d: -f1,2 | head -4 | tr '\n' ' ')
+  if [ -z "$ALT" ]; then echo "  ✓ Kleine Bilder und Tasten: kein Kreuz, Blitz, Pfeil, Herz oder Stern als Baustein"
+  else EMOJI=1; echo "  ✗ Kleine Bilder und Tasten: alte Zeichen sind noch da, z. B. $ALT"; fi
 fi
 ZEILE=$(grep -n '^-- 1) Server starten' tests/spiel.test.luau | cut -d: -f1)
 [ -n "$ZEILE" ] || { echo "✗ Zeichen-Prüfung: Marke „-- 1) Server starten“ fehlt in tests/spiel.test.luau"; exit 1; }

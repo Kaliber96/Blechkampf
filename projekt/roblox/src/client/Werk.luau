@@ -40,7 +40,7 @@ function W.strich(i: Instance, farbe: Color3, dicke: number?, durch: number?): a
 end
 -- Rote Schrift (Hausfarbe, Rubin-Lack, Mythisch) verschwimmt mit hellem Grund hinter dem Glas: Sie bekommt einen dunklen Umriss
 function W.umriss(farbe: Color3?): number
-	return if farbe and farbe.R > 0.9 and farbe.G < 0.35 and farbe.B < 0.5 then 0.3 else 1
+	return if farbe and farbe.R > 0.9 and farbe.G < 0.4 and farbe.B < 0.5 then 0.3 else 1 -- 0,4: auch das Rot des Rangs „Titanenbrecher“ (Level 40 bis 49)
 end
 -- Beschriftung, die sich in ihren Kasten einpasst (Handy!): gross = größte Schriftgröße
 function W.text(eltern: Instance, t: string, pos: UDim2, groesse: UDim2, gross: number, farbe: Color3?, z: number?, links: boolean?): any
@@ -50,15 +50,17 @@ function W.text(eltern: Instance, t: string, pos: UDim2, groesse: UDim2, gross: 
 	neu("UITextSizeConstraint", { MaxTextSize = gross, MinTextSize = 7 }, l)
 	return l
 end
--- Bild einer Belohnung, aus einfachen Flächen gezeichnet: "c" Coin (Blechmünze mit Robotergesicht), "gem" Juwel, "tok" Pass-Punkte, "schloss" Vorhängeschloss (gesperrt), "paket" Panzerkiste (Überraschung).
+-- Bild einer Belohnung, aus einfachen Flächen gezeichnet: "c" Coin (Blechmünze mit Robotergesicht), "gem" Juwel, "tok" Pass-Punkte (Erkennungsmarke mit Blechschädel), "schloss" Vorhängeschloss (gesperrt), "paket" Panzerkiste (Überraschung),
+-- "schaedel" geprägter Blechschädel in einer Farbe (Medaille, Meisterschaft, Erfolg), "auftrag" Steckbrief mit Einschüssen (Aufgabe).
 -- Es passt sich mittig in den Kasten ein (anteil = Höhe im Verhältnis zum Kasten).
 local GOLD, GOLD_HELL, GOLD_TIEF = Color3.fromRGB(255, 194, 58), Color3.fromRGB(255, 236, 150), Color3.fromRGB(176, 104, 20)
-function W.wert(eltern: Instance, art: string, z: number, anteil: number?): any
+function W.wert(eltern: Instance, art: string, z: number, anteil: number?, ton: Color3?): any
 	local g = anteil or 0.72
 	local k = neu("Frame", { Name = "Wert_" .. art, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(g, g), ZIndex = z }, eltern)
 	neu("UIAspectRatioConstraint", { AspectRatio = 1 }, k)
+	local wo = k
 	local function flaeche(x: number, y: number, b: number, h: number, farbe: Color3, oben: number, ecke: number?, drehen: number?, durch: number?): any
-		local f = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = durch or 0, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(b, h), Rotation = drehen or 0, ZIndex = z + oben }, k)
+		local f = neu("Frame", { BackgroundColor3 = farbe, BackgroundTransparency = durch or 0, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(b, h), Rotation = drehen or 0, ZIndex = z + oben }, wo)
 		if ecke then neu("UICorner", { CornerRadius = UDim.new(ecke, 0) }, f) end
 		return f
 	end
@@ -66,7 +68,58 @@ function W.wert(eltern: Instance, art: string, z: number, anteil: number?): any
 		f.BackgroundColor3 = Color3.new(1, 1, 1)
 		neu("UIGradient", { Color = ColorSequence.new(hell, tief), Rotation = winkel }, f)
 	end
-	if art == "gem" then
+	-- Blechschädel: Schädeldach, Jochbein, Kiefer mit Zähnen, schräge Augenhöhlen mit Glut. x, y = Mitte, g = Größe
+	local function schaedel(x: number, y: number, g: number, oben: number, hell: Color3, mittel: Color3, tief: Color3, loch: Color3, glut: Color3)
+		local function f(dx: number, dy: number, b: number, h: number, farbe: Color3, hoch: number, ecke: number?, drehen: number?): any
+			return flaeche(x + dx * g, y + dy * g, b * g, h * g, farbe, oben + hoch, ecke, drehen)
+		end
+		f(0, -0.12, 0.96, 0.78, tief, 0, 0.5) -- Kante ringsum
+		f(0, 0.34, 0.6, 0.38, tief, 0, 0.2)
+		verlauf(f(0, -0.13, 0.86, 0.68, mittel, 1, 0.5), hell, mittel, 75)
+		f(0, 0.12, 0.74, 0.26, mittel, 1, 0.4)
+		verlauf(f(0, 0.34, 0.5, 0.3, mittel, 1, 0.18), mittel, tief, 90)
+		for _, s in { -1, 1 } do
+			f(0.2 * s, 0.02, 0.29, 0.22, loch, 2, 0.35, -16 * s)
+			f(0.18 * s, 0.04, 0.11, 0.1, glut, 3, 1)
+			f(0.21 * s, -0.1, 0.36, 0.09, tief, 3, 0.4, -20 * s) -- Brauen aus Blech
+			f(0.045 * s, 0.2, 0.06, 0.13, loch, 2, 0.4, 18 * s)
+		end
+		for i = -1, 1 do f(0.12 * i, 0.39, 0.035, 0.19, loch, 2, 0.4) end
+		f(0, 0.33, 0.44, 0.03, loch, 2)
+		f(-0.2, -0.36, 0.03, 0.17, tief, 2, 0.5, 24) -- Riss im Dach
+		f(-0.17, -0.25, 0.03, 0.12, tief, 2, 0.5, -32)
+		f(0.26, -0.3, 0.07, 0.07, tief, 2, 1) -- Niete
+	end
+	if art == "schaedel" then
+		local c = ton or Color3.fromRGB(196, 206, 224)
+		schaedel(0.5, 0.5, 1, 0, c:Lerp(Color3.new(1, 1, 1), 0.6), c, c:Lerp(Color3.new(0, 0, 0), 0.5), Color3.fromRGB(16, 18, 28), Color3.fromRGB(255, 96, 40))
+	elseif art == "auftrag" then
+		-- Steckbrief: vergilbtes Papier, schief angenagelt, der Kopf des Ziels und drei Einschüsse
+		local TINTE, PAPIER = Color3.fromRGB(70, 44, 26), Color3.fromRGB(236, 216, 168)
+		wo = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Rotation = -6, ZIndex = z }, k)
+		flaeche(0.54, 0.54, 0.76, 0.96, Color3.fromRGB(6, 8, 14), 0, 0.03, 0, 0.5)
+		verlauf(flaeche(0.5, 0.5, 0.76, 0.96, PAPIER, 1, 0.03), PAPIER, Color3.fromRGB(188, 150, 94), 65)
+		flaeche(0.5, 0.15, 0.5, 0.1, TINTE, 2, 0.15)
+		schaedel(0.5, 0.49, 0.5, 2, Color3.fromRGB(150, 112, 74), Color3.fromRGB(122, 86, 54), TINTE, Color3.fromRGB(38, 22, 14), W.AKZENT)
+		flaeche(0.5, 0.82, 0.54, 0.07, TINTE, 2, 0.2)
+		flaeche(0.5, 0.91, 0.34, 0.045, TINTE, 2, 0.2)
+		for _, e in { { 0.78, 0.26, 0.11 }, { 0.22, 0.66, 0.1 }, { 0.8, 0.7, 0.085 } } do
+			flaeche(e[1], e[2], e[3] * 1.7, e[3] * 1.7, Color3.fromRGB(150, 112, 66), 3, 1, 0, 0.35)
+			flaeche(e[1], e[2], e[3], e[3], Color3.fromRGB(12, 10, 14), 4, 1)
+		end
+		verlauf(flaeche(0.5, 0.045, 0.1, 0.1, W.WEISS, 5, 1), Color3.fromRGB(240, 246, 255), Color3.fromRGB(90, 100, 124), 60)
+	elseif art == "tok" then
+		-- Erkennungsmarke aus grünem Blech an der Kugelkette
+		local HELL, MITTE, TIEF = Color3.fromRGB(196, 255, 182), W.GRUEN, Color3.fromRGB(24, 104, 52)
+		for i, e in { { 0.62, 0.1 }, { 0.72, 0.045 }, { 0.83, 0.03 }, { 0.93, 0.06 } } do flaeche(e[1], e[2], 0.075, 0.075, if i % 2 == 0 then Color3.fromRGB(214, 224, 240) else Color3.fromRGB(140, 150, 172), 0, 1) end
+		wo = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Rotation = 8, ZIndex = z }, k)
+		flaeche(0.5, 0.55, 0.74, 0.9, TIEF, 0, 0.3)
+		verlauf(flaeche(0.5, 0.53, 0.7, 0.86, MITTE, 1, 0.3), HELL, MITTE, 60)
+		flaeche(0.5, 0.54, 0.58, 0.74, TIEF, 2, 0.26, 0, 0.55)
+		verlauf(flaeche(0.5, 0.55, 0.55, 0.71, MITTE, 2, 0.25), MITTE, HELL, 60)
+		flaeche(0.5, 0.17, 0.1, 0.1, Color3.fromRGB(16, 40, 24), 3, 1)
+		schaedel(0.5, 0.58, 0.46, 3, HELL, MITTE, TIEF, Color3.fromRGB(10, 44, 22), W.WEISS)
+	elseif art == "gem" then
 		-- auf der Spitze stehendes Quadrat mit vier Schliff-Flächen
 		verlauf(flaeche(0.5, 0.5, 0.7, 0.7, W.BLAU, 0, 0.08, 45), Color3.fromRGB(150, 240, 255), Color3.fromRGB(18, 96, 220), 45)
 		verlauf(flaeche(0.5, 0.5, 0.44, 0.44, W.BLAU, 1, 0.06, 45), Color3.fromRGB(214, 252, 255), Color3.fromRGB(46, 168, 255), 90)
@@ -99,24 +152,31 @@ function W.wert(eltern: Instance, art: string, z: number, anteil: number?): any
 		verlauf(flaeche(0.5, 0.56, 0.2, 0.22, GOLD, 3, 0.2), GOLD_HELL, GOLD_TIEF, 70)
 		flaeche(0.5, 0.56, 0.06, 0.1, Color3.fromRGB(60, 30, 4), 4, 0.4)
 	else
-		local tok = art == "tok"
-		local hell, mittel, tief = if tok then Color3.fromRGB(190, 255, 176) else GOLD_HELL, if tok then W.GRUEN else GOLD, if tok then Color3.fromRGB(24, 104, 52) else GOLD_TIEF
-		flaeche(0.5, 0.54, 0.96, 0.96, tief, 0, 1) -- dicker Rand
-		verlauf(flaeche(0.5, 0.48, 0.96, 0.96, mittel, 0, 1), hell, mittel, 60)
-		flaeche(0.5, 0.48, 0.76, 0.76, tief, 1, 1, nil, 0.35)
-		verlauf(flaeche(0.5, 0.49, 0.71, 0.71, mittel, 1, 1), mittel, hell, 60)
-		if tok then
-			W.text(k, "★", UDim2.fromScale(0.2, 0.16), UDim2.fromScale(0.6, 0.62), 90, tief, z + 2):SetAttribute("Fest", true)
-		else
-			-- eingeprägtes Robotergesicht: Fühler, Kopf, zwei Augen
-			flaeche(0.5, 0.29, 0.05, 0.14, tief, 2)
-			flaeche(0.5, 0.23, 0.1, 0.1, tief, 2, 1)
-			flaeche(0.5, 0.51, 0.46, 0.34, tief, 2, 0.24)
-			flaeche(0.4, 0.5, 0.12, 0.12, hell, 3, 1)
-			flaeche(0.6, 0.5, 0.12, 0.12, hell, 3, 1)
-		end
+		flaeche(0.5, 0.54, 0.96, 0.96, GOLD_TIEF, 0, 1) -- dicker Rand
+		verlauf(flaeche(0.5, 0.48, 0.96, 0.96, GOLD, 0, 1), GOLD_HELL, GOLD, 60)
+		flaeche(0.5, 0.48, 0.76, 0.76, GOLD_TIEF, 1, 1, nil, 0.35)
+		verlauf(flaeche(0.5, 0.49, 0.71, 0.71, GOLD, 1, 1), GOLD, GOLD_HELL, 60)
+		-- eingeprägtes Robotergesicht: Fühler, Kopf, zwei Augen
+		flaeche(0.5, 0.29, 0.05, 0.14, GOLD_TIEF, 2)
+		flaeche(0.5, 0.23, 0.1, 0.1, GOLD_TIEF, 2, 1)
+		flaeche(0.5, 0.51, 0.46, 0.34, GOLD_TIEF, 2, 0.24)
+		flaeche(0.4, 0.5, 0.12, 0.12, GOLD_HELL, 3, 1)
+		flaeche(0.6, 0.5, 0.12, 0.12, GOLD_HELL, 3, 1)
 		flaeche(0.24, 0.22, 0.2, 0.07, W.WEISS, 2, 0.5, -42, 0.2) -- Glanz am Rand
 	end
+	return k
+end
+-- Kontrolllampe: leuchtet, wo etwas erledigt, angelegt oder gewählt ist (Fassung aus Stahl, gewölbtes Glas, Schein ringsum)
+function W.lampe(eltern: Instance, pos: UDim2, seite: number, farbe: Color3, z: number): any
+	local k = neu("Frame", { Name = "Lampe", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.fromOffset(seite, seite), ZIndex = z }, eltern)
+	W.kreis(k)
+	neu("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(210, 220, 238), Color3.fromRGB(58, 66, 86)), Rotation = 60 }, k)
+	W.strich(k, farbe, 2.5, 0.55)
+	local glas = neu("Frame", { Name = "Glas", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.74, 0.74), ZIndex = z + 1 }, k)
+	W.kreis(glas)
+	neu("UIGradient", { Color = ColorSequence.new(farbe:Lerp(Color3.new(1, 1, 1), 0.45), farbe:Lerp(Color3.new(0, 0, 0), 0.25)), Rotation = 70 }, glas)
+	local schein = neu("Frame", { BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.36, 0.28), Size = UDim2.fromScale(0.34, 0.2), Rotation = -28, ZIndex = z + 2 }, glas)
+	W.kreis(schein)
 	return k
 end
 -- Balken; gibt den Kasten und die Füllung zurück

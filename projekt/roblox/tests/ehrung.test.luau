@@ -317,6 +317,43 @@ do
 	pruefe("Siegerehrung bei Zombies am kleinen Handy: Die Punkte auf den Schildern sind lesbar (die Abschüsse stehen dort nur am PC)", klein >= 10 and klein < 99 and not string.find(einer or "·", "·", 1, true) and string.find(gross, "Absch", 1, true) ~= nil,
 		string.format("kleinste Schrift %.1f Bildpunkte, Handy „%s“, PC „%s“", klein, tostring(einer), gross))
 end
+-- Siegerkrone und Kopfschmuck des Skins (ohne Hut): keine zweite Krone, sonst schwebt sie darüber
+do
+	local D, SB = holen("shared/Daten"), holen("shared/SkinBild")
+	local function skin(n: string): number
+		for i, x in D.SKINS do if x.n == n then return i - 1 end end
+		return 0
+	end
+	local text = ""
+	for _, e in { { "Rubinfürst", false }, { "Frostkaiser", false }, { "Goldritter", true }, { "Bonbon", true } } do
+		local s = endstand("dm", 6, 3, 1)
+		s.podest[1].hut, s.podest[1].skin = 0, skin(e[1])
+		los(s)
+		M.lauf(1)
+		if (buehne():FindFirstChild("Siegerkrone") ~= nil) ~= e[2] then text ..= e[1] .. " falsch " end
+		fertigmachen()
+	end
+	local wieHoch = SB.kroneHoch or HB.kroneHoch
+	local hoch = wieHoch(0, skin("Goldritter")) or 0
+	pruefe("Siegerehrung: Trägt der Skin selbst eine Krone, kommt keine zweite; über einem Strahlenkranz schwebt sie", text == "" and hoch - 0.13 > 2.47 and wieHoch(12, skin("Goldritter")) == HB.kroneHoch(12), text .. string.format("%.2f", hoch))
+end
+-- „3 – 2 – 1“: Ton.stand und Ansage.stand bekommen denselben Stand wie im Spiel – je Zahl genau ein Klick
+do
+	local T = holen("client/Ton")
+	local n, ton0, ansage0 = 0, T.ton, A.ton
+	T.ton = function(name: string, ...) if name == "zaehler" or name == "countdown" then n += 1 end return ton0(name, ...) end
+	A.ton = function(...) return T.ton(...) end
+	local vor: any = nil
+	for rest = 5, 1, -1 do
+		local s = { phase = "pause", modus = "dm", tafel = {}, rest = rest, wartet = false, karte = "Halle" }
+		A.stand(vor, s)
+		T.stand(s)
+		vor = s
+		M.lauf(1)
+	end
+	T.ton, A.ton = ton0, ansage0
+	pruefe("Countdown: 3 – 2 – 1 klickt dreimal, nicht doppelt", n == 3, n .. " Klicks")
+end
 if #M.fehler > 0 then pruefe("Keine Fehler beim Ablauf", false, table.concat(M.fehler, " | ")) end
 pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
 print(gut .. " Ehrungs-Prüfungen bestanden, " .. schlecht .. " fehlgeschlagen")

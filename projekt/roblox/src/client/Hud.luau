@@ -96,6 +96,7 @@ local T = Hud.teile
 -- ---------- Aufbau ----------
 local lebenLang: Frame, lebenNach: Frame, lebenZahl: TextLabel, lebenVon: TextLabel, ruestText: TextLabel
 local herzMasse: UIScale
+local gesicht: Frame
 local ruestStufen: { Frame } = {}
 local muni: TextLabel, muniVon: TextLabel, muniName: TextLabel
 -- Magazin als Reihe kleiner Striche: bis 30 Schuss ein Strich je Schuss, darüber steht jeder Strich für mehrere
@@ -114,16 +115,16 @@ local pfeile: { { f: Frame, s: UIStroke } } = {}
 local HELL_DUNKEL = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 178)) -- Glanz auf farbigen Balken
 
 function Hud.bauen(hud: Frame)
-	-- Leben: Herz im roten Kreis, große Zahl, darunter der Balken als Glasröhre. Der helle Teil dahinter zieht bei Schaden langsam nach; rechts die Weste
+	-- Leben: das Gesicht des eigenen Roboters im roten Kreis (es nimmt sichtbar Schaden), große Zahl, darunter der Balken als Glasröhre. Der helle Teil dahinter zieht bei Schaden langsam nach; rechts die Weste
 	local leben = rahmen(hud, "Leben", BG, 0, { AnchorPoint = Vector2.new(0, 1) })
 	Glas.tafel(leben, 15)
 	T.leben = leben
-	local herz = rahmen(leben, "Herz", ROT, 0, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 23, 0.5, 0), Size = UDim2.fromOffset(28, 28), ZIndex = 2 })
+	local herz = rahmen(leben, "Kopf", ROT, 0, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 23, 0.5, 0), Size = UDim2.fromOffset(28, 28), ZIndex = 2 })
 	rund(herz, 14)
 	neu("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 120, 130)) }, herz)
 	neu("UIStroke", { Color = WEISS, Thickness = 1, Transparency = 0.65 }, herz)
 	herzMasse = neu("UIScale", { Scale = 1 }, herz)
-	Glas.symbol(herz, "herz", 17, WEISS, 3)
+	gesicht = Glas.symbol(herz, "kopf", 19, WEISS, 3)
 	lebenZahl = schrift(leben, "Zahl", 22, WEISS, LINKS, { Text = "100", Font = ZAHL, Position = UDim2.fromOffset(43, 4), Size = UDim2.fromOffset(56, 22), TextStrokeTransparency = 0.8 })
 	lebenVon = schrift(leben, "Von", 12, GRAU, LINKS, { Text = "", Position = UDim2.fromOffset(92, 9), Size = UDim2.fromOffset(40, 15), TextStrokeTransparency = 1 })
 	ruestText = schrift(leben, "Ruestung", 11, BLAU, RECHTS, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -13, 0, 5), Size = UDim2.fromOffset(88, 12), TextStrokeTransparency = 1 })
@@ -233,7 +234,7 @@ Hud.woher = nil :: any -- der zuletzt benutzte Bogen
 local lebenF = 1
 local nachTween: Tween? = nil
 local herzTween: Tween? = nil
--- Bei wenig Leben klopft das Herz
+-- Bei wenig Leben bebt der Kreis mit dem Gesicht
 local function herzKlopft(an: boolean)
 	if an == (herzTween ~= nil) then return end
 	if herzTween then
@@ -252,6 +253,7 @@ function Hud.leben(hp: number, max: number)
 	lebenLang.Size = UDim2.fromScale(f, 1)
 	lebenLang.BackgroundColor3 = farbe
 	lebenZahl.TextColor3 = if f > 0.5 then WEISS else farbe
+	lebenZahl.TextStrokeTransparency = if f > 0.25 then 0.8 else 0.3 -- Rot verschwimmt mit hellem Grund hinter dem Glas: dunkler Umriss
 	setze(lebenZahl, tostring(math.ceil(hp)))
 	setze(lebenVon, if max > 1 then "/ " .. math.floor(max + 0.5) else "")
 	if nachTween then
@@ -267,6 +269,7 @@ function Hud.leben(hp: number, max: number)
 		lebenNach.Size = UDim2.fromScale(f, 1)
 	end
 	lebenF = f
+	Glas.stufe(gesicht, if f <= 0 then 3 elseif f <= 0.25 then 2 elseif f <= 0.6 then 1 else 0)
 	herzKlopft(f > 0 and f <= 0.25)
 end
 
@@ -322,6 +325,7 @@ function Hud.munition(ammo: number, mag: number, name: string)
 		muniVon.Text = "/ " .. mag
 		local farbe = if ammo == 0 then ROT elseif ammo <= mag * 0.25 then Glas.ACHTUNG else WEISS
 		muni.TextColor3 = farbe
+		muni.TextStrokeTransparency = if ammo == 0 then 0.3 else 0.8
 		striche(ammo, mag, farbe)
 	end
 	setze(muniName, name)
@@ -517,8 +521,10 @@ Hud.klein = false
 local karteDa = false
 Hud.bossDa = false -- Zombies: Der Lebensbalken des Bosses steht direkt unter dem Punkteband, Ansagen und Meldungen rücken darunter
 Hud.menuAuf = false -- Gui.menu
+local bildHoch = 720 -- Höhe des Bildschirms (Hud.anordnen)
 local function toastOben(): number
 	if Hud.klein and Hud.menuAuf then return 6 end -- über der Titelzeile des Menüs, nicht über der Abstimmung
+	if Hud.menuAuf then return math.max(6, math.floor(bildHoch / 2 + 18 - math.min(560, bildHoch * 0.86 - 12) / 2) - 40) end -- PC, Tablet: über dem Menü (Gui.menuPlatz), nicht auf seinen Reitern
 	return (if Hud.klein then (if karteDa then 168 else 112) else (if karteDa then 242 else 158)) + (if Hud.bossDa then 44 else 0)
 end
 function Hud.toasts(tief: boolean?)
@@ -528,6 +534,7 @@ end
 function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 	local klein = hoehe < 560 or breite < 900
 	Hud.klein = klein
+	bildHoch = hoehe
 	local tablet = touch and math.min(breite, hoehe) > 500
 	local function setzen(name: string, pos: UDim2, groesse: UDim2?, schriftGr: number?)
 		local o = T[name]

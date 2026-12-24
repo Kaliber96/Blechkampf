@@ -532,6 +532,7 @@ WELT.neon = { dunst = c(64, 30, 104), bau = function()
 		lichter(b, breit, tief, h * 0.55, wahl(FARBEN), if i % 2 == 0 then 2 else 1, 1.4)
 	end)
 	kranz(17, 24, 46, 0.15, function(x, zz, nx, nz, d, i)
+		if nx ~= 0 and math.abs(zz) < 26 then x = nx * (W / 2 + math.max(d, 54)) end -- dort steht der Wolkenkratzer mit dem großen Tier des Teams (Weltding.wahrzeichen): kein Haus davor oder darin
 		local b = basis(x, zz, nx, nz, (z() - 0.5) * 0.4)
 		local breit, tief, h = 17 + z() * 11, 15 + z() * 5, 48 + z() * 46
 		local f = fern(N.zwischen(c(86, 72, 138), c(62, 68, 126), z), d)

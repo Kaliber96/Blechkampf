@@ -646,7 +646,7 @@ local function schildwerk(b: any)
 	local z, T, TD = b.z, b.team, b.teamDunkel
 	z.k(5, 0.4, 5, 0, 0.2, 0, BETON2, STEIN)
 	z.k(4.3, 2.3, 4.3, 0, 1.5, 0, STAHL, METALL)
-	z.k(4.45, 0.2, 4.45, 0, 2.55, 0, T, NEON)
+	z.k(4.45, 0.2, 4.45, 0, 2.5, 0, T, NEON) -- endet unter der Oberkante des Klotzes (2,65): Gleich hoch flackerten Stahl und Leuchtfarbe
 	z.w(2.5, 3, 0, 4.1, 0, DUNKEL, METALL)
 	for i = 0, if b.stufe >= 3 then 3 elseif b.stufe == 2 then 2 else 1 do
 		z.w(3.3, 0.34, 0, 3.15 + i * 0.68, 0, KUPFER, METALL)
@@ -663,6 +663,7 @@ local function schildwerk(b: any)
 		z.k(0.24, 2.6, 0.1, 0, 4.6, -3.1, EISBLAU, NEON, { ab = 3 })
 		z.vor = CFrame.Angles(0, i * PI / 2, 0)
 		z.k(2.6, 1.5, 0.16, 0, 1.5, -2.2, TD, METALL, { ab = 2 })
+		z.k(2.9, 4, 0.1, 0, 4.66, -2.12, rgb(206, 232, 244), GLAS, { t = 0.8, g = 0.08, n = "Scheibe" }) -- Panzerglas zwischen den Klauen: Hier ist der Klotz fest
 		z.l(1, 0.24, 0, 1.5, -2.25, SCHWARZ, METALL, { ab = 3 })
 		z.l(0.6, 0.3, 0, 1.5, -2.27, EISBLAU, NEON, { ab = 3 })
 		warnstreifen(z, 4.2, 0.36, 0, 0.6, -2.18, 5)
@@ -1111,11 +1112,11 @@ local function mast(b: any)
 end
 
 -- ---------- 8. Raketenlager ----------
--- Klotz 12,6 × 8,2 × 5,2, vorn offen: Regal mit Raketen in echter Bemalung, Laufkran, Fässer, Lampen
+-- Klotz 12,6 × 8,2 × 5,2, vorn Panzerglas: dahinter das Regal mit Raketen in echter Bemalung, Fässer und Lampen, davor ein Laufkran
 local function lager(b: any)
 	local z, T = b.z, b.team
 	z.k(13, 0.3, 5.8, 0, 0.15, -0.2, BETON2, STEIN)
-	z.k(12.6, 7.6, 0.5, 0, 3.9, 2.35, BETON2, STEIN)
+	z.k(11.2, 7.6, 0.5, 0, 3.9, 2.35, BETON2, STEIN) -- genau zwischen die Seitenwände (innen bei 5,6): Lief sie bis nach außen durch, flackerten beide Farben auf derselben Fläche
 	z.k(13.1, 0.6, 5.8, 0, 7.9, -0.1, DUNKEL, METALL)
 	z.k(13.1, 0.3, 0.12, 0, 7.95, -3.04, T, NEON)
 	for _, s in BEIDE do
@@ -1132,6 +1133,11 @@ local function lager(b: any)
 		z.k(10.2, 0.3, 0.4, 0, y, -2.1, rgb(226, 128, 40), METALL)
 		z.k(10.2, 0.3, 0.4, 0, y, 0.3, rgb(226, 128, 40), METALL, { ab = 2 })
 		for k = -1, 1 do z.k(0.4, 0.4, 2.8, k * 2.6 - 0.8, y + 0.3, -0.9, SCHWARZ, METALL, { ab = if i == 1 then 2 else 3 }) end
+	end
+	-- Panzerglas mit Klammern: Der Klotz ist fest, also muss man auch sehen, woran man anstößt
+	z.k(11.24, 7.3, 0.1, 0, 3.95, -2.5, rgb(206, 232, 244), GLAS, { t = 0.8, g = 0.08, n = "Scheibe" })
+	for _, s in BEIDE do
+		for _, y in { 0.75, 3.95, 7.1 } do z.k(0.5, 0.7, 0.24, s * 5.4, y, -2.5, SCHWARZ, METALL, { ab = 2 }) end
 	end
 	-- Raketen liegen quer im Regal, Spitze nach links
 	b.lager = {}
@@ -1156,14 +1162,14 @@ local function lager(b: any)
 		for _, y in { 0.85, 1.75 } do z.w(1.33, 0.14, 4.2, y, -1.6 + k * 1.5, SCHWARZ, METALL, { ab = 3 }) end
 	end
 	-- Laufkran an der Dachkante
-	z.k(11, 0.3, 0.3, 0, 7.4, -2.75, GELB, METALL, { ab = 2 })
+	z.k(11, 0.3, 0.3, 0, 7.4, -2.8, GELB, METALL, { ab = 2 })
 	if b.guete >= 2 then
-		local g = gruppe(b, CFrame.new(0, 7.2, -2.75))
-		g.k(1.3, 0.5, 0.6, 0, 0, 0, SCHWARZ, METALL)
+		local g = gruppe(b, CFrame.new(0, 7.2, -2.88))
+		g.k(1.3, 0.5, 0.5, 0, 0, 0, SCHWARZ, METALL)
 		g.w(0.12, 0.9, 0, -0.6, 0, HELL, METALL)
 		g.k(0.5, 0.3, 0.3, 0, -1.1, 0, GELB, METALL)
 		g.k(0.14, 0.4, 0.2, 0.18, -1.35, 0, GELB, METALL)
-		b.takt = function(dt: number, jetzt: number) g.setzen(CFrame.new(math.sin(jetzt * 0.35) * 4.4, 7.2, -2.75)) end
+		b.takt = function(dt: number, jetzt: number) g.setzen(CFrame.new(math.sin(jetzt * 0.35) * 4.4, 7.2, -2.88)) end
 	end
 	if b.guete >= 3 then b.leuchte = lampe(ort(b, 0, 6.6, -2.2), WARM, 13, 1.3) end
 end

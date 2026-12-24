@@ -3174,13 +3174,15 @@ local function auftritt(w: Bauer, hell: Color3, rot: Color3)
 	local saeule = w.strahl({ b = "schein", f = { hell, rot }, breit = { 3.4, 1.4 }, h = 2, d = { 0 }, rang = 2 })
 	local kern = w.strahl({ b = "schein", f = { WEISS, hell }, breit = { 1.1, 0.3 }, h = 3, d = { 0 }, z = 0.1, rang = 3 })
 	local ring = welle(w, { WEISS, rot }, 1, 11, 0, 0.7, 1.8)
-	local start, letzte = -9, -9
+	-- Nur ganz am Anfang (Bild 1 ist das Probebild beim Bauen, Bild 2 das erste echte). Eine Pause heißt bloß, dass man gerade nicht hinsah:
+	-- Sonst fiele die Säule bei jedem Umdrehen neu vom Himmel
+	local start, bilder = -9, 0
 	w.immer(function(t)
-		if abs(t - letzte) > 0.6 then
+		if bilder < 2 then
+			bilder += 1
 			start = t
-			w.stoss(ring, 1)
+			if bilder == 2 then w.stoss(ring, 1) end
 		end
-		letzte = t
 		local u = (t - start) / 0.75
 		local k = if u < 1 then (1 - u) ^ 1.6 else 0
 		w.stark(saeule, k)

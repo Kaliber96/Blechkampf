@@ -337,6 +337,9 @@ function S.speichern(sp: Player, frei: boolean?)
 					return nil
 				end
 				verloren = false
+				-- Der Spieler ist inzwischen gegangen: Dieses Zwischenspeichern kam zu spät (Roblox liest und schreibt nacheinander, der Abschied
+				-- kann es überholen). Schriebe es noch, stünde die Sperre wieder da und der nächste Server wartete 18 s auf niemanden.
+				if not frei and (gehend[sp] or staende[sp] ~= p) then return nil end
 				p.sitz = if frei then nil else { id = SITZ, t = os.time() }
 				p.sn = nr
 				return p

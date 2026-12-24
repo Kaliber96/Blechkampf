@@ -158,7 +158,7 @@ end
 
 -- Waffe eines Kämpfers setzen (Werte, volles Magazin) und dem Spieler mitteilen
 function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, helm: number?)
-	k.wi = wi
+	k.wi, k.waffeSeit = wi, os.clock()
 	k.werte = R.waffe(wi, att, weste, helm)
 	k.ammo = k.werte.mag
 	k.ladenBis = 0
@@ -965,7 +965,26 @@ end
 function K.versetzen(k: any, ort: Vector3)
 	k.wurzel.CFrame = CFrame.new(ort) * k.wurzel.CFrame.Rotation
 	k.wurzel.AssemblyLinearVelocity = Vector3.zero
-	k.pruefPos, k.gutPos, k.gutKarte = ort, ort, Karten.ordner
+	k.pruefPos, k.gutPos, k.gutKarte, k.wegSeit = ort, ort, Karten.ordner, os.clock()
+end
+
+-- Sprung durch eine Wand? Der Weg-Vorrat reicht für 2,5 s stockende Leitung, also für rund 100 Studs am Stück: So sprang man bis 80 Studs weit zum Gegner
+-- hinter der Mauer, schoss und war wieder weg. Darum zählt auch der gerade Weg: Steht eine Mauer zwischen hier und einer Stelle der letzten 0,7 s, darf sie
+-- nicht weiter weg sein, als die Figur seither laufen konnte (dazu 0,35 s Stocken: zusammen rund 14 bis 19 Studs). Gemessen wird 2,5 Studs über der
+-- niedrigeren Mitte: Was dort nicht hinaufreicht, darüber kann man springen.
+local function durchWand(k: any): boolean
+	if k.spurFigur ~= k.figur then return false end
+	local jetzt, max = os.clock(), tempoMax(k)
+	local seit = math.max(k.stossBis or 0, k.wegSeit or 0) -- davor hat ihn der Server versetzt oder ein Gegner weggestoßen
+	local pos: Vector3 = k.wurzel.Position
+	for _, s in k.spur do
+		local alt: Vector3 = s.p
+		if s.t > seit and Vector3.new(pos.X - alt.X, 0, pos.Z - alt.Z).Magnitude > max * (jetzt - s.t + 0.35) then
+			local hoch = math.min(pos.Y, alt.Y) + 2.5
+			if mauerAuf(Vector3.new(alt.X, hoch, alt.Z), Vector3.new(pos.X, hoch, pos.Z)) then return true end
+		end
+	end
+	return false
 end
 
 local function bewegungPruefen(k: any)
@@ -977,7 +996,7 @@ local function bewegungPruefen(k: any)
 		-- neue Figur (Start, Wiedereinstieg): von vorn rechnen. Ebenso, wenn die Prüfung länger als 1 s geruht hat (Klassik: Pause
 		-- zwischen zwei Runden – der Sieger läuft mit derselben Figur weiter und wurde sonst beim Rundenstart zurückgestellt).
 		local dieselbe = k.pruefFigur == k.figur
-		k.pruefFigur, k.pruefPos, k.pruefZeit, k.wegGut = k.figur, pos, jetzt, max
+		k.pruefFigur, k.pruefPos, k.pruefZeit, k.wegGut, k.wegSeit = k.figur, pos, jetzt, max, jetzt
 		if dieselbe or not k.startOrt or jetzt - k.startZeit > 1 then
 			if not k.gutPos or not imFesten(pos) then k.gutPos, k.gutKarte = pos, Karten.ordner end
 			return
@@ -1020,13 +1039,14 @@ local function bewegungPruefen(k: any)
 		K.versetzen(k, if imFesten(k.gutPos) then freierStart() else k.gutPos)
 		return
 	end
-	if k.wegGut >= 0 then
-		k.gutPos, k.gutKarte = pos, Karten.ordner
+	if k.wegGut >= 0 and not durchWand(k) then
+		-- Solange er gesperrt ist, gilt keine neue Stelle: Sonst führte das Zurückstellen neben den Gegner
+		if jetzt >= (k.schussSperre or 0) then k.gutPos, k.gutKarte = pos, Karten.ordner end
 		return
 	end
 	-- Weiter gekommen, als die Figur laufen kann
 	local sprung = weg > max * SCHUTZ.nachholen + 20
-	k.wegGut = 0
+	k.wegGut, k.wegSeit = 0, jetzt -- wegSeit: Derselbe Sprung zählt nur einmal
 	k.schussSperre = jetzt + SCHUTZ.sperre
 	if jetzt - (k.verstossZeit or -100) > 10 then k.verstoesse = 0 end
 	k.verstossZeit = jetzt
@@ -1108,6 +1128,7 @@ local function flugPruefen(k: any)
 	k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
 	k.wurzel.AssemblyLinearVelocity = Vector3.zero
 	k.pruefPos, k.gutPos, k.flugBoden, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = ziel, ziel, ziel, nil, 0, 0, ziel
+	k.wegSeit = jetzt -- vom Server versetzt: Sonst zählte dieselbe Rückstellung gleich noch einmal als zu schnell
 end
 
 -- Untätig? Bewegen (3 Studs) oder Umsehen (3°) stellt die Zeit auf 0; Schüsse und Knöpfe melden sich über K.aktiv.
@@ -1127,10 +1148,13 @@ local function stillPruefen(k: any)
 	end
 end
 
-local function schussVomSpieler(sp: Player, treffer: any)
+-- wi: die Waffe, mit der er schoss. Gibt es die nächste (Gun Game, Einkauf), sind bei langsamer Leitung noch Schüsse der alten unterwegs: Sie gelten nicht
+-- mehr. Sonst zählten sie mit den Werten der neuen und nähmen ihr eine Kugel, die der Spieler auf seinem Bildschirm noch hat.
+local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 	local k = vonSpieler[sp]
 	if not k or not k.lebt or not K.laeuft or not k.wurzel or type(treffer) ~= "table" then return end
 	local jetzt = os.clock()
+	if type(wi) == "number" and wi ~= k.wi and jetzt - (k.waffeSeit or 0) < 1 then return end
 	k.stillSek = 0
 	if not magazin(k, SCHUTZ.eimer) then return end
 	if jetzt < (k.stunBis or 0) then return end
@@ -1566,21 +1590,28 @@ local function botDenken(k: any)
 	end
 end
 
--- Aus dem Sprung trifft ein Zombie bis rund 9 Studs über sich. Seit Huelle.luau steht man auf Dächern, Pagoden und Kristallen bis 20 Studs hoch: Dort
--- käme keiner heran. Steht das Ziel 4 s lang so hoch über ihm (oder er auf einem Dach über dem Ziel), springt er hin, wie der Boss: auf den höchsten
--- Boden gleich neben dem Ziel, je Spieler höchstens einer alle 1,5 s. Zuschlagen kann er frühestens 1 s nach der Landung.
+-- Seit Huelle.luau steht man auf Dächern, Pagoden und Kristallen bis 20 Studs hoch: Dort käme kein Zombie heran. Steht das Ziel 4 s lang mehr als 9 Studs
+-- über ihm (oder er auf einem Dach über dem Ziel), springt er hin, wie der Boss: auf den höchsten Boden gleich neben dem Ziel, je Spieler höchstens einer
+-- alle 1,5 s. Zuschlagen kann er frühestens 1 s nach der Landung. Unter 9 Studs kommt es auf die Breite an: Mitten auf einem 8 Studs hohen Dach reicht auch aus
+-- dem Sprung kein Hieb hin. Dort springt er, wenn er am Ende seines Wegs steht und das Ziel seit 4 s niemand traf.
 local function hinspringen(k: any, ziel: any, sc: number)
 	local jetzt, ki = os.clock(), k.ki
 	local mitte: Vector3 = ziel.wurzel.Position
 	local v = mitte - k.wurzel.Position
 	local hoch = v.Y + 2.3 * (sc - 1) -- so weit stehen die Füße des Ziels über seinen
-	if (hoch < 9 and hoch > -6) or Vector3.new(v.X, 0, v.Z).Magnitude > 20 then
-		ki.fernSeit = nil
+	local amEnde = false
+	if hoch > 2 and hoch < 9 then
+		local e = Karten.endpunkt(mitte)
+		amEnde = e ~= nil and Vector3.new(e.X - k.wurzel.Position.X, 0, e.Z - k.wurzel.Position.Z).Magnitude < 3
+	end
+	if (hoch < 9 and hoch > -6 and not amEnde) or Vector3.new(v.X, 0, v.Z).Magnitude > 20 then
+		if k.hum.FloorMaterial ~= Enum.Material.Air then ki.fernSeit = nil end -- mitten im Sprung stimmt die Höhe nicht: Die 4 s laufen weiter
 		return
 	end
 	local seit: number = ki.fernSeit or jetzt
 	ki.fernSeit = seit
 	if jetzt - math.max(seit, ki.hieb) < 4 or jetzt < (ziel.zombieAb or 0) then return end
+	if amEnde and jetzt - (ziel.letzterSchaden or 0) < 4 then return end -- andere erreichen ihn von unten
 	ziel.zombieAb = jetzt + 1.5
 	local karte, m = Karten.strahlKarte(), Karten.aktuell
 	local breit: number = k.wurzel.Size.X / 2
@@ -1621,7 +1652,7 @@ local function zombieDenken(k: any)
 	hinspringen(k, ziel, art.sc)
 	local hin: Vector3 = ziel.wurzel.Position - k.wurzel.Position
 	-- Oben neben dem Ziel geht es geradeaus: Das Wegenetz kennt nur den Boden und führte ihn gleich wieder vom Dach
-	if k.wurzel.Position.Y - 2.3 * art.sc < 5 or math.abs(hin.Y) > 9 or Vector3.new(hin.X, 0, hin.Z).Magnitude > 8 then hin = wegZu(k, ziel.wurzel.Position) end
+	if k.wurzel.Position.Y - 2.3 * art.sc < 4 or math.abs(hin.Y) > 9 or Vector3.new(hin.X, 0, hin.Z).Magnitude > 8 then hin = wegZu(k, ziel.wurzel.Position) end
 	steuern(k, hin, Vector3.new(hin.X, 0, hin.Z).Magnitude)
 	if abstand < 3.6 * (art.reich or art.sc) + 1.6 and jetzt - k.ki.hieb > 1 and not hinterWand(k.wurzel.Position, k.groesse or 1, ziel) then
 		k.ki.hieb = jetzt
@@ -1721,6 +1752,11 @@ function K.zmKauf(sp: Player, wi: number)
 	if not k or not W or K.modus ~= "zm" or not k.lebt then return end
 	local preis: number? = K.ZM_PREIS[W.id]
 	if not preis then return end
+	if k.wi == wi then
+		-- Noch einmal bringt nichts (Munition ist unbegrenzt); die eigene Startwaffe verlöre dabei sogar ihre Aufsätze
+		Netz.holen("Meldung"):FireClient(sp, "Diese Waffe hast du schon", false)
+		return
+	end
 	if k.punkte < preis then
 		Netz.holen("Meldung"):FireClient(sp, "Zu wenig Punkte (" .. preis .. " nötig).", false)
 		return
@@ -1866,7 +1902,7 @@ end
 
 function K.start()
 	Netz.holen("Schuss").OnServerEvent:Connect(schussVomSpieler)
-	local scheibe = 0
+	local scheibe, lief = 0, false
 	local function figurSchritt(k: any)
 		if k.lebt and k.wurzel and k.figur and k.figur.Parent then
 			spurMerken(k)
@@ -1921,6 +1957,14 @@ function K.start()
 				if K.modus == "kl" and scheibe == 0 then
 					local ok, f = pcall(minenPruefen)
 					if not ok then warn("[Blechduell] Minen:", f) end
+				end
+				lief = true
+			elseif lief then
+				-- Entschieden (Kern gefallen, Match oder Runde aus): Bots und Zombies bleiben stehen. Ein Laufbefehl gilt, bis der nächste kommt – sonst rennen sie
+				-- geradeaus gegen die nächste Wand, während alle zusehen
+				lief = false
+				for _, k in K.liste do
+					if not k.spieler and k.hum then k.hum:Move(Vector3.zero) end
 				end
 			end
 		end

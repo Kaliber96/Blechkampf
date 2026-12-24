@@ -1030,7 +1030,7 @@ local function ziegelwand()
 	linie(true, u + h / 2, h, 0.02, dunkler(F.farbe, 0.2))
 	linie(true, u + h + 0.08, 0.16, 0.08, heller(F.farbe, 0.3), Enum.Material.Concrete)
 	if F.y1 > 9 then
-		linie(true, 7.3, 0.34, 0.12, heller(F.farbe, 0.3), Enum.Material.Concrete)
+		linie(true, 7.3, 0.34, 0.07, heller(F.farbe, 0.3), Enum.Material.Concrete) -- flacher als die Platte eines Lüfters (0,1): Gleich dick flackerte das Band quer darüber
 		linie(true, 7.02, 0.2, 0.07, dunkler(F.farbe, 0.25))
 	end
 end
@@ -1146,7 +1146,7 @@ local FENSTER: { [string]: boolean } = { Fenster = true, Fensterrahmen = true, P
 local SCHEIN: { [string]: boolean } = { Lichthof = true, PortalStrahl = true, Luft = true, Sperre = true, Huelle = true }
 local function merken(t: BasePart)
 	if SCHEIN[t.Name] then return end
-	local da = t.Transparency < 1 or t:GetAttribute("Graffiti") ~= nil
+	local da = t.Transparency < 1 or (t:GetAttribute("Graffiti") ~= nil and (not Zierwerk.fertig or t:FindFirstChild("Graffiti") ~= nil)) -- auf „Mittel“ bleibt mancher Platz ohne Wandbild: dort kommt Mauerwerk hin
 	if not da and not (t.CanCollide and t.Name == "Wand") then return end
 	local o, g = t.CFrame, t.Size
 	local hx, _, hz = halb(o, g)

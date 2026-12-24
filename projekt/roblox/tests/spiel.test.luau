@@ -44,7 +44,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Leben", "Ton", "Klang", "Glas", "Vollbild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Sprachwahl", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Sprachwahl", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -95,7 +95,7 @@ local function fehlerZeigen(wo: string)
 end
 
 -- 1) Server starten, Spieler kommt dazu
-M.workspace:SetAttribute("PauseStart", 105) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 91 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
+M.workspace:SetAttribute("PauseStart", 130) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 108 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
 skript("server/Main", sv)
 fehlerZeigen("Server-Start")
 local ich = M.spieler("Tester", 1001, true)
@@ -639,6 +639,36 @@ do
 	p.xp = R.xpMax()
 	tu("prestige")
 	pruefe("Prestige: nach Stufe 10 ist Schluss", p.pr == 10 and p.xp == R.xpMax() and profilLetzt.prestigeGeht == false)
+	-- Die Rückfrage gilt nur, solange die Seite offen ist: Wer einmal tippt, weggeht und wiederkommt, wird wieder zuerst gefragt
+	do
+		local function prestigeKnopf(): any
+			for _, o in ich:WaitForChild("PlayerGui"):GetDescendants() do
+				if o:IsA("TextButton") and (o.Text == "Prestige starten" or o.Text == "Wirklich? Nochmal") then return o end
+			end
+			return nil
+		end
+		for _, weg in { "Menü zu", "andere Seite" } do
+			p.pr, p.xp = 0, R.xpMax()
+			Spielstand.senden(ich)
+			Gui.menu(true, "fortschritt")
+			M.lauf(0.4)
+			prestigeKnopf().Activated:Fire()
+			M.lauf(0.4)
+			local gefragt = prestigeKnopf().Text == "Wirklich? Nochmal"
+			if weg == "Menü zu" then Gui.menu(false) else Gui.menu(true, "spielen") end
+			M.lauf(0.4)
+			Gui.menu(true, "fortschritt")
+			M.lauf(0.4)
+			local wieder = prestigeKnopf().Text
+			prestigeKnopf().Activated:Fire()
+			M.lauf(0.4)
+			pruefe("Prestige-Rückfrage verfällt: " .. weg, gefragt and wieder == "Prestige starten" and p.pr == 0, wieder .. ", Prestige " .. p.pr)
+			Gui.menu(false)
+			M.lauf(0.4)
+		end
+		p.pr, p.xp = 10, R.xpMax()
+		Spielstand.senden(ich)
+	end
 	-- XP über Level 100 werden zu Coins
 	local cV2 = p.coins
 	local b5 = F.belohnung({ modus = "dm", k = 4, d = 400, t = 200, sieg = true, online = false })
@@ -697,7 +727,7 @@ do
 		Gui.klickZeit = -1
 		such("Lohn_f3").Activated:Fire()
 		M.lauf(0.1)
-		local geholt = p.bp.cf["3"] ~= nil and p.coins > c0 and sagt(such("Lohn_f3"), "✓ geholt")
+		local geholt = p.bp.cf["3"] ~= nil and p.coins > c0 and sagt(such("Lohn_f3"), "Geholt")
 		local c1 = p.coins
 		such("Lohn_f8").Activated:Fire()
 		such("Lohn_p5").Activated:Fire()
@@ -1639,7 +1669,7 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 105 s Pause", M.jetzt() - zeit0, M.jetzt()))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 130 s Pause", M.jetzt() - zeit0, M.jetzt()))
 end
 -- 3e) Ton.luau: echte Töne aus dem Creator Store, Musik je Lage, Schritte, Knöpfe, Regler
 do
@@ -1829,6 +1859,29 @@ do
 	local hoverN = gezaehlt("hover", h0)
 	b1:Destroy() b2:Destroy() b3:Destroy()
 	pruefe("Ton.luau: neue Menü-Knöpfe klicken von selbst, Kampf-Knöpfe und unsichtbare Flächen nicht", k1 == 1 and k2 == 0 and k3 == 0 and k4 == 1 and hoverN == 1, k1 .. " / " .. k2 .. " / " .. k3 .. ", Hover " .. hoverN)
+	-- Echte Menü-Knöpfe rufen in ihrer Aktion selbst W.klang("klick"): Zusammen mit dem Knopf-Ton von Ton.luau darf es trotzdem nur einmal klicken
+	do
+		local doppelt, geprueft = "", 0
+		for _, art in { "Maus", "Tastatur" } do
+			for _, name in { "Sprache", "Zu" } do -- „Zu“ gehört zum Fenster, das „Sprache“ öffnet
+				local b: any = nil
+				for _, o in pg:GetDescendants() do
+					if o.ClassName == "TextButton" and o.Name == name and (name == "Sprache" or o:FindFirstAncestor("Sprachwahl")) then b = o end
+				end
+				if not b then continue end
+				M.lauf(0.4)
+				geladen["client/Gui"].klickZeit = -1
+				local ab0 = #M.gespielt
+				if art == "Maus" then b.MouseButton1Up:Fire() end
+				b.Activated:Fire()
+				local kl = gezaehlt("knopf", ab0)
+				geprueft += 1
+				if kl ~= 1 then doppelt ..= art .. " " .. name .. ": " .. kl .. " Klicks; " end
+			end
+		end
+		pruefe("Ton.luau: Ein Druck auf einen echten Menü-Knopf klickt genau einmal", doppelt == "" and geprueft == 4, doppelt .. geprueft .. " geprüft")
+		M.lauf(0.1)
+	end
 	-- Klang.luau: Nachhall je Karte, Publikum, Herzschlag, Schritte je Boden
 	do
 		local Klang, LebenM = geladen["client/Klang"], geladen["client/Leben"]
@@ -2024,7 +2077,7 @@ do
 	Gui.menu(true, "code")
 	table.clear(M.gespielt) -- die Probe-Töne sollen in den Match-Zählungen unten nicht mitzählen
 	fehlerZeigen("Ton.luau")
-	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 105 s Pause", M.jetzt()))
+	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 130 s Pause", M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
 for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "xx" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
@@ -3543,6 +3596,87 @@ local function raketen(k: any): boolean
 	RKs.vorbei, RKs.siegerTeam = false, nil
 	pruefe("Zeit um: mehr Leben im Kern gewinnt, Gleichstand ist unentschieden", s1 == 0 and s2 == nil)
 	fehlerZeigen("Raketenkrieg-Regeln")
+	-- ---------- Raketenkrieg: Beitritt, Farben der Meldungen, Reparatur-Uhr ----------
+	do
+		landen()
+		RKs.aufbauen(3, RKs.bis, RKs.zeit) -- Kerne ganz, Bauplätze leer
+		my, es = RKs.seiten[k.team + 1], RKs.seiten[2 - k.team]
+		RD.ABWEHR_TREFFER = { 0, 0, 0 }
+		-- Beitritt mitten im Match: Wer mit „stand“ nachfragt, bekommt nachgereicht, was gerade fliegt und brennt
+		feind.schrott = 5000
+		RKs.kaufen(feind, 12) -- Inferno: 8 s Flug, danach 10 s Brand
+		M.lauf(5)
+		RKs.kaufen(feind, 9) -- Titan: 13 s Flug
+		M.lauf(5)
+		local titan = RKs.raketen[1]
+		local post = {}
+		local horcher = Netz.holen("Effekt").OnClientEvent:Connect(function(art, e)
+			if art == "rkStart" or art == "rkFeuer" then post[art] = e end
+		end)
+		Aktion:FireServer("stand")
+		M.lauf(0.05)
+		horcher:Disconnect()
+		local flug, brand = post.rkStart, post.rkFeuer
+		pruefe("Beitritt im Raketenkrieg: Was gerade fliegt und brennt, wird nachgereicht (Titan mit seinem Flugstand, Brandfeld mit dem Rest seiner Zeit)",
+			titan ~= nil and #RKs.feuer == 1 and flug ~= nil and flug.id == titan.id and math.abs(flug.t - 4.2) < 0.3 and brand ~= nil and brand.sek > 6 and brand.sek < 9.5,
+			"Rakete " .. (if flug then string.format("bei %.1f von %.0f s", flug.t, flug.T) else "fehlt") .. ", Brandfeld " .. (if brand then string.format("noch %.1f s", brand.sek) else "fehlt"))
+		landen()
+		my.hp = 7500
+		-- Farbe und Ton der Meldungen: Was gut für mich ist, ist golden, Gefahr ist rot
+		local farbe: { [string]: boolean } = {}
+		local h2 = Netz.holen("Meldung").OnClientEvent:Connect(function(t, gut) farbe[t] = gut ~= false end)
+		es.sh = 0
+		k.schrott = 5000
+		RKs.kaufen(k, 6) -- Hammer
+		RKs.kaufen(k, 8) -- EMP
+		RKs.kaufen(feind, 6)
+		landen()
+		h2:Disconnect()
+		local falsch, gesehen = {}, 0
+		for t, gut in farbe do
+			local soll = if string.find(t, "gestartet!", 1, true) or string.find(t, " trifft: ", 1, true) then true elseif string.find(t, "ALARM", 1, true) then false else nil
+			if soll ~= nil then
+				gesehen += 1
+				if soll ~= gut then table.insert(falsch, t .. (if gut then " (golden)" else " (rot)")) end
+			end
+		end
+		pruefe("Meldungen im Raketenkrieg: eigener Start und eigener Treffer golden, Raketen-Alarm rot", gesehen >= 5 and #falsch == 0, gesehen .. " Meldungen; falsch: " .. table.concat(falsch, ", "))
+		-- Sperrzeit der Reparatur: Die Uhr im Basis-Menü läuft mit
+		my.hp, my.rep = 7500, 30
+		Gui.menu(true, "rkshop")
+		M.lauf(1.2)
+		local function uhr(): number?
+			for _, x in pg:GetDescendants() do
+				if x.ClassName == "TextLabel" and not rawget(x, "_weg") and type(x.Text) == "string" then
+					local n = string.match(x.Text, "wieder in (%d+) s")
+					if n then return tonumber(n) end
+				end
+			end
+			return nil
+		end
+		local u1 = uhr()
+		M.lauf(10)
+		local u2 = uhr()
+		pruefe("Basis-Menü: „Reparatur (wieder in … s)“ zählt mit", u1 ~= nil and u2 ~= nil and u1 - u2 >= 9 and u1 - u2 <= 11 and math.abs(u2 - my.rep) <= 2, tostring(u1) .. " → " .. tostring(u2) .. " s, auf dem Server noch " .. math.ceil(my.rep) .. " s")
+		Gui.menu(nil)
+		my.rep = 0
+		-- Kein Zeichen statt eines Worts: weder in der Schrott-Anzeige noch auf den Preisschildern der Waffenständer
+		cam.CFrame = M.CFrame.lookAt(RKs.staender[1].pos + V3.new(9, 6, 9), RKs.staender[1].pos)
+		for _ = 1, 40 do
+			geladen["client/Basenbild"].bild(0.03)
+			M.lauf(0.03)
+		end
+		local raeder, schilder = 0, 0
+		for _, wurzel in { pg, workspace } do
+			for _, x in wurzel:GetDescendants() do
+				if x.ClassName == "TextLabel" and type(x.Text) == "string" then
+					if string.find(x.Text, "⚙", 1, true) then raeder += 1 end
+					if x.Parent and x.Parent.Name == "Preisschild" then schilder += 1 end
+				end
+			end
+		end
+		pruefe("Raketenkrieg: nirgends ein Zahnrad-Zeichen (Schrott-Anzeige, Preisschilder der Waffenständer)", raeder == 0 and schilder >= 2, raeder .. " Zahnräder, " .. schilder .. " Zeilen auf Preisschildern")
+	end
 	-- Aufräumen: Basen neu, alle zurück an den Start
 	RKs.aufbauen(3, bisAlt, RKs.zeit)
 	for _, f in table.clone(Kampf.liste) do
@@ -4761,7 +4895,8 @@ for _ = 1, 20 do
 			end
 		end
 		if zs and zs.fertig and f and f.lebt and Zu.aktiv then zs.haengt = true end
-		if s.klPhase == "wahl" and s.klWahl and kl.wahlOffen and f then
+		if s.klPhase ~= "wahl" then kl.wahlSeit = M.jetzt() end -- die Karten nehmen erst 0,6 s nach dem Aufgehen einen Druck an
+		if s.klPhase == "wahl" and s.klWahl and kl.wahlOffen and f and M.jetzt() - kl.wahlSeit > 0.7 then
 			kl.wahlOffen = false
 			kl.wahlen += 1
 			-- Sieger der Runde: 3 Karten, sonst 4
@@ -5879,6 +6014,58 @@ do
 	Gui.menu(true, "spielen")
 end
 
+-- Kaufknöpfe: Rot leuchtet nur, was man bezahlen kann. Und kein Text verspricht etwas, das es nicht gibt (Fund der Durchsicht „Wirtschaft“)
+do
+	local We = geladen["client/Werk"]
+	local pg: any = game:GetService("Players").LocalPlayer.PlayerGui
+	local pAlt = Gui.profil
+	local pz = table.clone(pAlt)
+	pz.level, pz.gesamt, pz.wp, pz.wf, pz.auf, pz.weste, pz.helm = 60, 60, { 2, 0, 0, 0, 0, 0, 0 }, table.clone(pAlt.wf), {}, {}, {}
+	pz.wf.glock = true
+	local function zahlAus(t: string): (number?, string?)
+		local n, was = string.match(t, "^([%d%.]+) (%a+)$")
+		if not n or (was ~= "Coins" and was ~= "Juwelen") then return nil, nil end
+		return tonumber((string.gsub(n, "%.", ""))), was
+	end
+	local function lauf(coins: number, gems: number): (number, number, string, string)
+		pz.coins, pz.gems = coins, gems
+		local rot, grau, falsch, texte = 0, 0, "", ""
+		for _, r in { "arsenal", "kisten" } do
+			Gui.menu(false)
+			Gui.profil = pz
+			Gui.menu(true, r)
+			for _, x in pg:GetDescendants() do
+				if (x.ClassName == "TextButton" or x.ClassName == "TextLabel") and not rawget(x, "_weg") then
+					local t = x:GetAttribute("TextDe") or x.Text
+					texte ..= t .. "|"
+					local n, was = zahlAus(t)
+					if n and x.ClassName == "TextButton" and x.BackgroundTransparency < 1 then
+						local c = x.BackgroundColor3
+						local an = math.abs(c.R - We.AKZENT.R) + math.abs(c.G - We.AKZENT.G) + math.abs(c.B - We.AKZENT.B) < 1e-6
+						if an then rot += 1 else grau += 1 end
+						if an ~= ((if was == "Coins" then coins else gems) >= n) then falsch ..= t .. " " end
+					end
+				end
+			end
+		end
+		return rot, grau, falsch, texte
+	end
+	local r1, g1, f1, t1 = lauf(5200, 100)
+	local r2, g2, f2 = lauf(9000000, 9000)
+	pruefe("Kaufknöpfe in Arsenal und Kisten: rot, wenn das Geld reicht, sonst grau (mit 5.200 Coins und mit 9 Millionen)",
+		f1 == "" and f2 == "" and r1 > 0 and g1 >= 14 and r2 >= 20 and g2 == 0, r1 .. " rot, " .. g1 .. " grau / " .. r2 .. " rot, " .. g2 .. " grau " .. string.sub(f1 .. f2, 1, 200))
+	-- Sammlung voll: Die Titan-Kiste gibt dann kein legendäres Teil mehr
+	pz.skins, pz.huete = {}, {}
+	for i = 0, 120 do pz.skins[tostring(i)], pz.huete[tostring(i)] = true, true end
+	local _, _, _, tVoll = lauf(5200, 100)
+	pruefe("Texte versprechen nur, was es gibt: keine Minikarte, kein Laserpunkt; bei voller Sammlung kein „legendäres Teil“ in der Titan-Kiste",
+		string.find(t1, "Schalldämpfer") ~= nil and string.find(t1, "inikarte") == nil and string.find(t1, "aserpunkt") == nil and string.find(t1, "ein legendäres Teil und Juwelen sicher") ~= nil
+			and string.find(tVoll, "ein legendäres Teil und Juwelen sicher") == nil and string.find(tVoll, "10 Plätze: Coins, Pass-Punkte und viele Juwelen", 1, true) ~= nil, tostring(string.find(tVoll, "Sammlung vollständig") ~= nil))
+	Gui.menu(false)
+	Gui.profil = pAlt
+	fehlerZeigen("Kaufknöpfe")
+end
+
 -- Auren und Schussfarben im Menü (Seiten, Buehne, Werk): Umschalter, Kacheln nach Seltenheit, Anprobieren, Knöpfe, Vorschau, nichts läuft nach dem Schließen weiter
 do
 (function() -- eigene Funktion: Eine Luau-Funktion darf höchstens 200 locals haben
@@ -6417,7 +6604,7 @@ do
 	local sAlle = p.sm == #FF.SAMMLER and p.boxes.b == 1 and p.boxes.g == 1 and p.boxes.m == 2 and p.boxes.t == 1 and ab2 > ab1
 	Gui.menu(true, "kisten")
 	local knS3 = knopfIn(teil("SammlerZeile"))
-	local sFertig = knS3 ~= nil and knS3.Active == false and (knS3:GetAttribute("TextDe") or knS3.Text) == "Fertig ✓"
+	local sFertig = knS3 ~= nil and knS3.Active == false and (knS3:GetAttribute("TextDe") or knS3.Text) == "Fertig"
 	table.clear(p.skins)
 	for k, v in skinsAlt do p.skins[k] = v end
 	table.clear(p.huete)
@@ -6446,9 +6633,17 @@ end
 do
 	-- Der Server räumt beim Wechsel in die Pause selbst die Karte weg; passiert das mitten im Versuch, wird er wiederholt
 	-- was gibt es wie oft (Name des Elternteils, Name, Klasse)? Damit eine Abweichung auch sagt, was zu viel ist
+	-- Läuft gerade ein Raketenkrieg, bauen dessen Bots in diesen 2,5 s weiter (Ordner „Basen“): Das gehört zum Match, nicht zur Karte (Startwert 1063)
+	local function teile(k: any): { any }
+		local l, basen = {}, k:FindFirstChild("Basen")
+		for _, d in k:GetDescendants() do
+			if not basen or (d ~= basen and not d:IsDescendantOf(basen)) then table.insert(l, d) end
+		end
+		return l
+	end
 	local function bestand(k: any): { [string]: number }
 		local l = {}
-		for _, d in k:GetDescendants() do
+		for _, d in teile(k) do
 			local s = d.Parent.Name .. "/" .. d.Name .. " (" .. d.ClassName .. ")"
 			l[s] = (l[s] or 0) + 1
 		end
@@ -6462,20 +6657,20 @@ do
 	end
 	local function versuch(): (boolean?, string)
 		Karten.bauen(2)
-		local ganz = #Karten.nurKarte()[1]:GetDescendants()
+		local ganz = #teile(Karten.nurKarte()[1])
 		local ganzWas = bestand(Karten.nurKarte()[1])
 		local zierGanz = #Karten.nurKarte()[1]:FindFirstChild("Zierde"):GetChildren()
 		Karten.bauen(2, nil, true)
 		local k = Karten.nurKarte()[1]
 		local zier = k:FindFirstChild("Zierde")
-		local sofort, zierSofort = #k:GetDescendants(), #zier:GetChildren()
+		local sofort, zierSofort = #teile(k), #zier:GetChildren()
 		local waende = k:FindFirstChild("Boden") ~= nil and k:FindFirstChild("Mauer") ~= nil and k:FindFirstChild("Wand") ~= nil
 		local punkt = Karten.startpunkt() -- Startpunkte und Wegenetz gehen sofort
 		M.lauf(0.1)
 		local mitte = #zier:GetChildren()
 		M.lauf(2.4)
 		if Karten.nurKarte()[1] ~= k then return nil, "" end
-		local danach, zierDanach = #k:GetDescendants(), #zier:GetChildren()
+		local danach, zierDanach = #teile(k), #zier:GetChildren()
 		local anders = unterschied(ganzWas, bestand(k))
 		-- mitten im Nachladen abbauen und neu bauen: nichts bleibt hängen, die neue Karte wird trotzdem ganz
 		Karten.bauen(3, nil, true)
@@ -6559,17 +6754,17 @@ do
 	local blende = geladen["client/Ansage"].blende
 	local saum = blende:FindFirstChild("Saum")
 	local vorher = blende.BackgroundTransparency
-	local gleich = saum ~= nil
 	for _, d in { 0.6, 0, 1 } do
 		blende.BackgroundTransparency = d
 		M.lauf(0.05)
-		gleich = gleich and saum.Transparency == d
+		-- (verglichen wird mit dem, was die Fläche jetzt zeigt: Wechselt das Spiel gerade die Karte, blendet es selbst dazwischen – Startwert 1069)
+		if not saum or saum.Transparency ~= blende.BackgroundTransparency then table.insert(luecke, string.format("Saum %s statt %s", tostring(saum and saum.Transparency), tostring(blende.BackgroundTransparency))) end
 	end
 	blende.BackgroundTransparency = vorher
 	for _, n in { "Blechduell", "BlechduellBlende" } do
 		if pgui:FindFirstChild(n).ClipToDeviceSafeArea ~= false then table.insert(luecke, n .. " wird am sicheren Bereich abgeschnitten") end
 	end
-	pruefe("Handy mit Aussparung: Rote Ränder und Abblenden reichen bis an den Rand des Geräts, der Saum blendet mit", #luecke == 0 and gleich and saum.Thickness >= 60 and #alle("WenigLeben") == 1, table.concat(luecke, "; "))
+	pruefe("Handy mit Aussparung: Rote Ränder und Abblenden reichen bis an den Rand des Geräts, der Saum blendet mit", #luecke == 0 and saum ~= nil and saum.Thickness >= 60 and #alle("WenigLeben") == 1, #alle("WenigLeben") .. " roter Rand; " .. table.concat(luecke, "; "))
 	fehlerZeigen("Vollbild")
 end
 -- Anzeige und Inszenierung (Hud.luau, Ansage.luau): Rechnungen, Aufbau, Zeichen und Anordnung am Handy

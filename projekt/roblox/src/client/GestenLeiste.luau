@@ -147,8 +147,13 @@ function L.start(gui: any)
 	knopf.Activated:Connect(function() L.zeigen(not L.offen) end)
 	Text.beobachten(sg)
 	UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
-		if verarbeitet or UIS:GetFocusedTextBox() then return end
 		local k = ein.KeyCode
+		-- Controller: B schließt die Leiste. Das Steuerkreuz wählt darin die Kacheln und gilt darum als „verarbeitet“ – so käme man sonst nur mit einer Geste heraus
+		if L.offen and k == Enum.KeyCode.ButtonB then
+			L.zeigen(false)
+			return
+		end
+		if verarbeitet or UIS:GetFocusedTextBox() then return end
 		if k == Enum.KeyCode.G or k == Enum.KeyCode.DPadDown then
 			if L.inLobby() then L.zeigen(not L.offen) end
 		elseif TASTEN[k] then

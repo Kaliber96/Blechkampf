@@ -270,6 +270,36 @@ do
 				end
 			end
 		end
+		-- 5b3. Auch senkrecht flackert nichts, was ineinander steckt: Marktkarren (Tuch, Kasten, Rad), Eisbogen, Kristalle am Mauerfuß
+		for _, gruppe in { { Markise = true, Kiste = true, Rad = true }, { Eisbogen = true }, { Kristall = true } } :: { { [string]: boolean } } do
+			local l = {}
+			for _, t in alle do if gruppe[t.Name] then table.insert(l, t) end end
+			for j, p in l do
+				for k = j + 1, #l do
+					local q = l[k]
+					local d = q.Position - p.Position
+					if p.Color:ToHex() == q.Color:ToHex() or d.Magnitude > (p.Size.Magnitude + q.Size.Magnitude) / 2 then continue end
+					for _, x in { "X", "Z" } do
+						for _, y in { "X", "Z" } do
+							local n = if x == "X" then p.CFrame.RightVector else p.CFrame.LookVector
+							local m = if y == "X" then q.CFrame.RightVector else q.CFrame.LookVector
+							if math.abs(n:Dot(m)) < 0.9999 or math.abs(math.abs(d:Dot(n)) - math.abs(p.Size[x] - q.Size[y]) / 2) > 0.01 then continue end
+							-- Punkte der kleineren Fläche, die auch auf der größeren liegen
+							local kl, gr, kx = p, q, x
+							if p.Size.Magnitude > q.Size.Magnitude then kl, gr, kx = q, p, y end
+							local breit, auf = if kx == "X" then kl.Size.Z else kl.Size.X, 0
+							for u = -2, 2 do
+								for v = -2, 2 do
+									local o = gr.CFrame:PointToObjectSpace((kl.CFrame * (if kx == "X" then M.CFrame.new(0, v / 5 * kl.Size.Y, u / 5 * breit) else M.CFrame.new(u / 5 * breit, v / 5 * kl.Size.Y, 0))).Position)
+									if math.abs(o.X) < gr.Size.X / 2 + 0.01 and math.abs(o.Y) < gr.Size.Y / 2 and math.abs(o.Z) < gr.Size.Z / 2 + 0.01 then auf += 1 end
+								end
+							end
+							if auf / 25 * breit * kl.Size.Y > 0.2 then table.insert(flackert, string.format("%s: Seiten von %s und %s bei %.0f/%.0f/%.0f", a.n, p.Name, q.Name, kl.Position.X, kl.Position.Y, kl.Position.Z)) end
+						end
+					end
+				end
+			end
+		end
 		-- 5b2. Mauerkronen flackern nicht: Kein Leistenring endet auf derselben Höhe wie die Wand, um die er läuft, und wo sich zwei Leisten verschiedener Wände überdecken, meist auch nicht
 		do
 			local waende, leisten = {}, {}

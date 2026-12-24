@@ -805,7 +805,8 @@ function K.imMauerwerk(pos: Vector3): boolean
 	local m = K.aktuell
 	if not m then return false end
 	local px, pz = pos.X + m.w / 2, pos.Z + m.h / 2
-	if px < -0.5 or pz < -0.5 or px > m.w + 0.5 or pz > m.h + 0.5 then return true end
+	-- (pos.Y < 0: Die Mitte liegt unter dem Boden. Dort stehen keine Mauern im Weg – so ging es unter jeder hindurch bis zum Gegner)
+	if pos.Y < 0 or px < -0.5 or pz < -0.5 or px > m.w + 0.5 or pz > m.h + 0.5 then return true end
 	for _, p in m.parts do
 		if pos.Y > p[5] + 0.3 and pos.Y < p[6] - 0.3 then
 			if p[7] == "rund" or p[7] == "fass" then

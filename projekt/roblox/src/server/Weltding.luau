@@ -439,7 +439,7 @@ local BLOCK: { [string]: Deckung } = {
 		anstrich(k, c(158, 108, 62), M.WoodPlanks)
 		raeder(b, L, B, 1.8, c(92, 62, 40))
 		local f = wahl({ c(200, 66, 48), c(38, 124, 138), c(214, 140, 40) }, z)
-		for i = 1, 5 do kasten(b, "Markise", L / 5, 0.7, B + 0.3, (i - 3) * L / 5, h - 0.2, 0, if i % 2 == 1 then f else c(248, 234, 204), M.Leather) end
+		for i = 1, 5 do kasten(b, "Markise", (L + 0.1) / 5, 0.7, B + 0.4, (i - 3) * (L + 0.1) / 5, h - 0.2, 0, if i % 2 == 1 then f else c(248, 234, 204), M.Leather) end
 		for i = 1, 2 do walze(b, "Tonkrug", 1, 1, (i - 1.5) * L * 0.4, h + 0.6, 0, c(182, 96, 58), M.Slate) end
 	end,
 	-- Schmelzbecken
@@ -1858,7 +1858,7 @@ function WD.mauerfeld(b: CFrame, mb: number, i: number, team: Color3?, z: Zufall
 		kasten(b, "Lavafall", 0.9, 9, 0.3, 0, 5.4, 0.1, GLUT, M.Neon)
 		kasten(b, "Lavabecken", 2.6, 1, 0.58, 0, 0.5, 0.29, c(86, 72, 72), M.Rock)
 	elseif welt == "cave" then
-		for k = 0, 2 do kasten(b, "Kristall", 0.9 - k * 0.15, 4.5 - k * 1.2, 0.8, (k - 1) * 0.9, 1.8 - k * 0.3, 0.18, KRISTALL[(i + k) % 3 + 1], M.Neon, nil, nil, (1 - k) * 0.35) end
+		for k = 0, 2 do kasten(b, "Kristall", 0.9 - k * 0.15, 4.5 - k * 1.2, 0.8 - k * 0.08, (k - 1) * 0.9, 1.8 - k * 0.3, 0.18, KRISTALL[(i + k) % 3 + 1], M.Neon, nil, nil, (1 - k) * 0.35) end
 		kasten(b, "Stuetzbalken", 0.8, 13, 0.58, mb * 0.5, 6.5, 0.29, c(112, 82, 60), M.Wood)
 		kasten(b, "Querbalken", mb, 0.8, 0.54, 0, 12.4, 0.27, c(104, 76, 56), M.Wood)
 	elseif welt == "roof" then
@@ -1975,7 +1975,7 @@ local MITTE: { [string]: (H: number) -> () } = {
 			kasten(NULL, "Eisbogen", 8, 32, 8, 0, 14, t * s / 2, c(150, 208, 242), M.Ice, t * -0.08)
 			kasten(NULL, "Eisbogen", 7, 6, s * 0.4, 0, 35, t * s * 0.33, c(168, 218, 246), M.Ice, t * 0.24)
 		end
-		kasten(NULL, "Eisbogen", 7, 5.6, s * 0.36, 0, 40.4, 0, c(186, 226, 248), M.Ice)
+		kasten(NULL, "Eisbogen", 7.4, 5.6, s * 0.36, 0, 40.4, 0, c(186, 226, 248), M.Ice)
 		kasten(NULL, "Bogenschnee", 7.6, 1.2, s * 0.38, 0, 43.4, 0, SCHNEE, M.Snow)
 		for i = -3, 3 do kasten(NULL, "Riesenzapfen", 1.3, 7 - math.abs(i), 1.3, (i % 2) * 2, 35 + math.abs(i) * 0.4, i * s * 0.048, c(214, 240, 252), M.Ice, nil, 0.6) end
 	end,

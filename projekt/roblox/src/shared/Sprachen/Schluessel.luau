@@ -9,7 +9,7 @@ M.LUECKEN = { "ZZZZ", "Z", "ZZZ", "ZT", "Z", "ZT", "Z", "T", "T", "Z", "ZZ", "Z"
 -- Einzelne Wörter, die als letzter Ausweg auch mitten in unbekannten Texten ersetzt werden (Stellen in TEXTE)
 M.WOERTER = { 1240, 1245, 1239, 1241, 1238, 1242, 1244, 1243 } :: { number }
 -- in jeder Sprache gleich
-M.GLEICH = { "Blaster", "Glock", "MP5", "AK-47", "M4A1", "Desert Eagle", "LMG", "BLECHDUELL", "E", "Y" } :: { string }
+M.GLEICH = { "Blaster", "Glock", "MP5", "AK-47", "M4A1", "Desert Eagle", "LMG", "BLECHDUELL", "MAX", "E", "Y" } :: { string }
 M.TEXTE = {
 	"Tipp: Kopftreffer machen mehr Schaden.",
 	"Tipp: Wer geduckt ist, ist schwerer zu treffen.",
@@ -260,7 +260,7 @@ M.TEXTE = {
 	"Nächstes Match",
 	"Abholen",
 	"Alles abholen",
-	"Abgeholt ✓",
+	"Abgeholt",
 	"Morgen wieder",
 	"Als Nächstes",
 	"Dein nächster Kauf",
@@ -278,10 +278,10 @@ M.TEXTE = {
 	"Schwer",
 	"Tauschen",
 	"TAUSCH",
-	"erledigt",
-	"geschafft",
-	"geholt",
-	"aktiv",
+	"Erledigt",
+	"Geschafft",
+	"Geholt",
+	"Aktiv",
 	"Alle ersten Schritte geschafft!",
 	"Spiel ein Match – danach gibt es neue Ziele.",
 	"Im nächsten Match",
@@ -289,7 +289,7 @@ M.TEXTE = {
 	"Deine Coins reichen!",
 	"Dein Tagesgeschenk wartet: Menü öffnen und abholen",
 	"Erster Sieg heute: +50 % XP",
-	"Erster Sieg heute: geschafft ✓",
+	"Erster Sieg heute: geschafft",
 	"schenkt dir einen Hut",
 	"schenkt dir einen Skin",
 	"Skin geschenkt",
@@ -297,7 +297,7 @@ M.TEXTE = {
 	"Skin",
 	"danach: Prestige",
 	"Meisterschaft je Spielart",
-	"Punkte je Match: Bronze 1, Silber 2, Gold 3, Platin 4, bei einem Sieg 2 dazu – mal die gespielten Minuten. Deine höchste Stufe sehen andere als ◆ an deinem Namen.",
+	"Punkte je Match: Bronze 1, Silber 2, Gold 3, Platin 4, bei einem Sieg 2 dazu – mal die gespielten Minuten. Deine höchste Stufe sehen andere als Blechschädel über deinem Namen.",
 	"Alle Stufen geschafft!",
 	"Erfolge – immer die nächste Stufe",
 	"Prestige starten",
@@ -359,13 +359,13 @@ M.TEXTE = {
 	"Dasselbe mit Coins bezahlen",
 	"Dasselbe mit Juwelen bezahlen",
 	"Angebote heute – jedes einmal pro Tag",
-	"Gekauft ✓",
+	"Gekauft",
 	"Zu den Kisten",
 	"In den Kisten stecken Skins und Hüte, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.",
 	"Du hast schon alle Skins und Hüte: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen.",
 	"Sammler-Belohnungen",
 	"Sammler-Belohnung",
-	"Fertig ✓",
+	"Fertig",
 	"Noch nicht",
 	"Ein legendäres Teil ist sicher. Jedes weitere Teil ist zu:",
 	"Pech-Schutz: In der nächsten Kiste steckt sicher ein Skin oder Hut, und zwar zu:",
@@ -394,7 +394,7 @@ M.TEXTE = {
 	"Daily-Code heute:",
 	"Code eingeben",
 	"Einlösen",
-	"Daily-Code eingelöst ✓",
+	"Daily-Code eingelöst",
 	"Morgen gibt es einen neuen.",
 	"Basis-Menü",
 	"Nur im Raketenkrieg.",
@@ -1257,5 +1257,7 @@ M.TEXTE = {
 	"Welle",
 	"Belohnung",
 	"Automatisch (wie in Roblox eingestellt)",
+	"Gegner hören deine Schüsse nicht, kein Mündungsfeuer, −8 % Schaden",
+	"10 Plätze: Coins, Pass-Punkte und viele Juwelen",
 } :: { string }
 return M

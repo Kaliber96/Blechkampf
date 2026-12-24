@@ -1585,14 +1585,14 @@ do
 		return ist == 19 + a.spielart.plus and M.lager["u1307"].sa.dm == ist, "19 + " .. a.spielart.plus .. " = " .. tostring(ist)
 	end)
 
-	probe("Abzeichen: Die höchste Stufe steht als ◆ am Schild über dem Kopf, ohne Stufe steht dort nichts", function()
+	probe("Abzeichen: Die höchste Stufe schwebt als Blechschädel mit Zahl über dem Namen, ohne Stufe ist dort nichts", function()
 		local s = stand(1308)
 		local p = Spielstand.von(s)
 		local ohne = s:GetAttribute("Meister")
 		p.sa = { dm = 80, zm = 21 }
 		Spielstand.senden(s)
 		local mit = s:GetAttribute("Meister")
-		local t, tVor = "", ""
+		local t, zahl, schaedel, weg = "", "", false, false
 		local figur = M.inst("Model", "Stufe1308")
 		M.inst("Part", "HumanoidRootPart").Parent = figur
 		M.inst("Humanoid", "Humanoid").Parent = figur
@@ -1600,14 +1600,16 @@ do
 		s.Character = figur
 		M.lauf(1.2)
 		local b = figur:FindFirstChild("Rangschild")
+		local k = b and b:FindFirstChild("Meister")
 		if b then t = b.Rang.Text end
+		if k then zahl, schaedel = k.Zahl.Text, k:FindFirstChild("Wert_schaedel", true) ~= nil end
 		s:SetAttribute("Meister", 0)
 		M.lauf(1.2)
-		if b then tVor = b.Rang.Text end
+		if b then weg = b:FindFirstChild("Meister") == nil end
 		s.Character = nil
 		figur:Destroy()
 		geht(s)
-		return ohne == 0 and mit == 4 and Rang ~= nil and string.find(t, "◆ 4", 1, true) ~= nil and tVor ~= "" and string.find(tVor, "◆", 1, true) == nil, tostring(ohne) .. " → " .. tostring(mit) .. ", Schild „" .. t .. "“"
+		return ohne == 0 and mit == 4 and Rang ~= nil and string.sub(t, 1, 3) == "Lv " and zahl == "4" and schaedel and weg, tostring(ohne) .. " → " .. tostring(mit) .. ", Schild „" .. t .. "“, Stufe „" .. zahl .. "“"
 	end)
 
 	-- ---------- Anzeige ----------
@@ -1677,7 +1679,7 @@ do
 		local tk, th = texte(finde(block, "Weg_kills")[1]), texte(finde(block, "Weg_hs")[1])
 		local z = finde(pg, "ErfolgeZahl")[1]
 		local zt = z:GetAttribute("TextDe") or z.Text
-		return zahl == #F.ERFOLG_FAMILIE and letzteId == "hs" and string.find(tk, "Abschüsse | Stufe 6 von 12 | 250 Abschüsse | 120 / 250 | +120 Coins", 1, true) ~= nil and string.find(th, "✓ geschafft", 1, true) ~= nil
+		return zahl == #F.ERFOLG_FAMILIE and letzteId == "hs" and string.find(tk, "Abschüsse | Stufe 6 von 12 | 250 Abschüsse | 120 / 250 | +120 Coins", 1, true) ~= nil and string.find(th, "Geschafft", 1, true) ~= nil
 			and zt == "Geschafft: " .. (5 + #F.ERFOLG_STUFEN.hs) .. " von " .. #F.ALLE_ERFOLGE .. " Erfolgen", tk .. " // " .. zt
 	end)
 	-- Belohnungstafel und Ziele
@@ -1755,7 +1757,7 @@ do
 		local alle = 15 + gesten
 		local a = mehrZeile(extrem({}))
 		local rest = tonumber(string.match(a, "%+ (%d+) mehr$"))
-		local gut = not string.find(a, "\n", 1, true) and string.find(a, "^◆ Große Kiste   ·   ★ Blech%-Pass: Stufe 12 erreicht   ·   ") ~= nil and rest ~= nil and dinge(a) <= 5 and dinge(a) - 1 + rest == alle
+		local gut = not string.find(a, "\n", 1, true) and string.find(a, "^%+ Große Kiste   ·   Blech%-Pass: Stufe 12 erreicht   ·   ") ~= nil and rest ~= nil and dinge(a) <= 5 and dinge(a) - 1 + rest == alle
 		local l: { string } = {}
 		for i = 1, 4 do l[i] = "Team-Deathmatch: Stufe " .. i .. " erreicht  (+80 Coins + Blechkiste)" end
 		local b = mehrZeile(extrem(l))
@@ -1766,7 +1768,7 @@ do
 		return gut and gut2 and za <= 155 and zb <= 155, za .. " und " .. zb .. " Zeichen: " .. a .. " // " .. b
 	end)
 	probe("Englisch: In den neuen Blöcken und Meldungen bleibt kein deutsches Wort stehen", function()
-		local l = { "Deathmatch: Stufe 3 erreicht  (+60 Coins)", "Klassik: Stufe 8 erreicht  (+400 Coins + Große Kiste)", "Raketenkrieg: Stufe 4", "Noch 1 Punkt in Gun Game · 60 Coins", "Noch 12 Punkte in Klassik · 80 Coins + Blechkiste", "★ 5 Erfolge geschafft  (+640 Coins + 10 Juwelen)   ·   + 3 mehr", "Noch 90 XP – bringt 546 Coins (180 schon da)", "Noch 1 Punkt bis Stufe 3", "Alle Stufen geschafft!",
+		local l = { "Deathmatch: Stufe 3 erreicht  (+60 Coins)", "Klassik: Stufe 8 erreicht  (+400 Coins + Große Kiste)", "Raketenkrieg: Stufe 4", "Noch 1 Punkt in Gun Game · 60 Coins", "Noch 12 Punkte in Klassik · 80 Coins + Blechkiste", "5 Erfolge geschafft  (+640 Coins + 10 Juwelen)   ·   + 3 mehr", "Noch 90 XP – bringt 546 Coins (180 schon da)", "Noch 1 Punkt bis Stufe 3", "Alle Stufen geschafft!",
 			"10 Abschüsse – zählt am Ende des nächsten Matches", "Erfolge: Abschüsse Stufe 3, Matches Stufe 2, Schrottpresse  (+140 Coins)" }
 		for _, a in F.ALLE_ERFOLGE do
 			table.insert(l, "Erfolg: " .. a.n .. "  (+" .. F.erfolgLohn(a.c, a.g) .. ")")
@@ -1869,7 +1871,7 @@ do
 	geht(s)
 	-- 3) Anzeige auf der Seite „Kisten“
 	local ichP = Spielstand.von(ich)
-	local alt = { coins = ichP.coins, skins = ichP.skins, skin = ichP.skin, huete = ichP.huete, hut = ichP.hut, gt = ichP.gt, ew = ichP.ew }
+	local alt = { coins = ichP.coins, skins = ichP.skins, skin = ichP.skin, huete = ichP.huete, hut = ichP.hut, gt = ichP.gt, ew = ichP.ew, boxes = ichP.boxes }
 	ichP.ew = {}
 	for _, x in F.SCHRITTE do ichP.ew[x.id] = true end
 	ichP.coins, ichP.skins, ichP.skin, ichP.huete, ichP.hut = 50000, { ["0"] = true }, 0, {}, 0
@@ -1925,8 +1927,9 @@ do
 		return table.concat(namen, " ")
 	end
 	local SHOP, GESCHENK = "ShopKopf Tagesshop", "Geschenk GeschenkZeile"
+	ichP.boxes = { b = 0, g = 0, m = 0, t = 0 } -- ohne wartende Kisten (sonst stehen sie und das Geschenk ganz oben: sprachen.test.luau, 7c)
 	local handyDa, gleich, handyWeg, pcDa = folge(667, 375, true), folge(667, 375, false, true), folge(667, 375, false), folge(1280, 720, true)
-	ichP.gt = alt.gt
+	ichP.gt, ichP.boxes = alt.gt, alt.boxes
 	cam.ViewportSize = bild0
 	Spielstand.senden(ich)
 	M.lauf(0.1)
@@ -2434,6 +2437,221 @@ do (function()
 	workspace:SetAttribute("TestModus", modus0)
 	geht(gast)
 	fehlerZeigen("Zombies am Ende")
+end)() end
+
+-- Laufendes Match beenden und bis zur nächsten Abstimmung vorspulen
+M.bis = function(f: () -> boolean, sek: number)
+	local s = 0
+	while not f() and s < sek do M.lauf(0.12) s += 0.12 end
+end
+M.zurPause = function()
+	if standLetzt.phase == "spiel" then
+		for _, k in table.clone(Kampf.liste) do
+			if standLetzt.modus == "zm" and k.spieler and k.lebt then Kampf.tot(k, nil) end
+			k.k, k.punkte = 40, 40
+		end
+		if standLetzt.modus == "rk" then geladen["server/Raketen"].vorbei = true end
+		if standLetzt.modus == "gg" then Kampf.beiGGSieg(Kampf.liste[1]) end
+		M.bis(function() return standLetzt.phase ~= "spiel" end, 60)
+	end
+	M.bis(function() return standLetzt.phase == "pause" end, 20)
+	M.lauf(1)
+end
+
+-- Kisten-Film: Wer ihn antippt, um ihn zu überspringen, und gleich noch einmal tippt, trifft „Noch eine“ – das darf keine Kiste kaufen
+do (function()
+	local pi = Spielstand.von(ich)
+	local alt = { coins = pi.coins, boxes = pi.boxes, tempo = Gui.kistenTempo }
+	local function druecke(name: string): boolean
+		for _, o in ich:WaitForChild("PlayerGui"):GetDescendants() do
+			if o.ClassName == "TextButton" and o.Name == name and not rawget(o, "_weg") then
+				Gui.klickZeit = -1
+				o.Activated:Fire()
+				M.lauf(0.1)
+				return true
+			end
+		end
+		return false
+	end
+	pi.coins, pi.boxes, Gui.kistenTempo = 50000, { b = 0, g = 0, m = 0, t = 0 }, 1
+	Netz.holen("Aktion"):FireServer("kisteJetzt", "m")
+	M.lauf(0.6)
+	local vor = pi.st.kisten
+	local da = druecke("Ueberspringen")
+	M.lauf(0.1)
+	da = druecke("Nochmal") and da
+	local doppelt = pi.st.kisten - vor
+	M.lauf(0.8)
+	da = druecke("Nochmal") and da
+	pruefe("Kisten-Film: Ein Doppeltipp zum Überspringen kauft keine zweite Kiste, ein Tipp nach 0,6 s Ruhe schon", da and doppelt == 0 and pi.st.kisten - vor == 1, doppelt .. " durch den Doppeltipp, danach " .. (pi.st.kisten - vor))
+	M.lauf(1)
+	druecke("Ueberspringen")
+	M.lauf(0.3)
+	druecke("Weiter")
+	pi.coins, pi.boxes, Gui.kistenTempo = alt.coins, alt.boxes, alt.tempo
+	Spielstand.senden(ich)
+	fehlerZeigen("Doppeltipp im Kisten-Film")
+end)() end
+
+-- Lobby: Wer im Portal steht und im Menü anders abstimmt, behält die Stimme aus dem Menü; ein anderes Portal zählt wieder
+do (function()
+	M.zurPause()
+	local Lob = geladen["server/Lobby"]
+	local function stimme(portal: number): number?
+		ich.Character:PivotTo(M.CFrame.new(Lob.portal(portal)))
+		M.lauf(0.6)
+		return standLetzt.meineStimme
+	end
+	local a = stimme(2)
+	Netz.holen("Aktion"):FireServer("stimme", 1)
+	M.lauf(1.2)
+	local b = standLetzt.meineStimme
+	local c = stimme(3)
+	pruefe("Lobby: Im Portal 2 stehen und im Menü für 1 stimmen: Die Stimme bleibt bei 1; Portal 3 betreten zählt wieder", a == 2 and b == 1 and c == 3, tostring(a) .. " → " .. tostring(b) .. " → " .. tostring(c))
+	fehlerZeigen("Stimme im Menü")
+end)() end
+
+-- Zombie-Shop: Die Waffe, die man schon trägt, kostet nicht noch einmal Punkte, und die eigene Startwaffe behält ihre Aufsätze
+do (function()
+	local s = kommt("Kaeufer", 990013, 1)
+	local p, modus0 = Spielstand.von(s), Kampf.modus
+	local glock, ak = 0, 0
+	for i, w in D.WAFFEN do if w.id == "glock" then glock = i elseif w.id == "ak47" then ak = i end end
+	local alt = Kampf.von(s)
+	if alt then Kampf.entfernen(alt) end
+	p.wf.ak47, p.auf.ak47, p.wp = true, { l = { ["2"] = true } }, { ak, 2, 2, 2, 2, 0, 0 }
+	Kampf.modus = "zm"
+	local k = Kampf.neu({ name = "Kaeufer", spieler = s })
+	Kampf.aufstellen(k, Karten.startpunkt())
+	k.punkte = 9000
+	local streuung = k.werte.inacc
+	Kampf.zmKauf(s, ak)
+	local nachher = k.werte.inacc
+	local eigene = k.punkte == 9000 and nachher == streuung
+	Kampf.zmKauf(s, glock)
+	local einmal = k.punkte
+	Kampf.zmKauf(s, glock)
+	Kampf.zmKauf(s, glock)
+	pruefe("Zombie-Shop: Die Waffe in der Hand kostet nicht noch einmal Punkte, die eigene Startwaffe behält ihre Aufsätze", eigene and einmal == 9000 - Kampf.ZM_PREIS.glock and k.punkte == einmal,
+		string.format("eigene AK-47: Streuung %.3f → %.3f; Glock einmal %d, dreimal %d Punkte übrig", streuung, nachher, einmal, k.punkte))
+	Kampf.entfernen(k)
+	Kampf.modus = modus0
+	geht(s)
+	fehlerZeigen("Zombie-Shop doppelt")
+end)() end
+
+-- Sitzungssperre: Ist beim Gehen noch ein Zwischenspeichern unterwegs (Matchende, alle 2 min), darf es die Sperre nicht wieder eintragen
+do (function()
+	local s = kommt("Wechsler", 990014, 1)
+	Spielstand.von(s).coins = 777
+	M.lagerWarten = { u990014 = 0.6 } -- dieses Zwischenspeichern ist langsam …
+	M.task.spawn(Spielstand.speichern, s)
+	M.lagerWarten = { u990014 = 0.1 } -- … und der Abschied überholt es
+	geht(s, 2)
+	M.lagerWarten = nil
+	local l = M.lager["u990014"]
+	pruefe("Sperre: Ein verspätetes Zwischenspeichern trägt den Server nach dem Gehen nicht wieder ein", l ~= nil and l.coins == 777 and l.sitz == nil, "Coins " .. tostring(l and l.coins) .. ", Sperre " .. (if l and l.sitz then "steht noch" else "frei"))
+	fehlerZeigen("Sperre nach dem Gehen")
+end)() end
+
+-- Abstimmen zählt erst, wenn der eigene Spielstand da ist: Sonst begänne allein ein Match ohne Kämpfer, das sofort vorbei ist
+do (function()
+	M.zurPause()
+	M.lagerWarten = { u990011 = 4 }
+	local s = M.spieler("Langsam", 990011)
+	Sp.PlayerAdded:Fire(s)
+	M.lauf(0.3)
+	local function stimmen(): number
+		Netz.holen("Aktion").OnServerEvent:Fire(s, "stimme", 1)
+		M.lauf(1.2)
+		return standLetzt.stimmen[1]
+	end
+	local vor = standLetzt.stimmen[1]
+	local ohne = stimmen()
+	M.lauf(4)
+	local mit = stimmen()
+	M.lagerWarten = nil
+	pruefe("Abstimmen: zählt erst, wenn der Spielstand geladen ist", standLetzt.phase == "pause" and ohne == vor and mit == vor + 1, vor .. " → " .. ohne .. " → " .. mit)
+	geht(s)
+	fehlerZeigen("Abstimmen ohne Spielstand")
+end)() end
+
+-- „Wer zuerst … hat, gewinnt“: auch wenn der Zweite im selben Augenblick ankommt und in der Liste weiter unten steht
+do (function()
+	for modus, ziel in { dm = 20, bz = 25, tdm = 30 } do
+		for _ = 1, 4 do
+			M.zurPause()
+			for _, w in standLetzt.wahl do w.modus = modus end -- (in der Nachbildung dieselbe Tabelle wie auf dem Server)
+			M.bis(function() return standLetzt.phase == "spiel" end, 130)
+			if standLetzt.modus == modus then break end
+		end
+		M.lauf(1.5)
+		local gut, info = false, "kein Match " .. modus
+		if standLetzt.phase == "spiel" and standLetzt.modus == modus then
+			local a, b, opfer = Kampf.liste[1], nil :: any, {} :: { any }
+			for _, k in Kampf.liste do
+				k.k, k.punkte, k.schutzBis = 0, 0, 0
+				if not b and Kampf.feind(a, k) then b = k end
+			end
+			a.k, a.punkte, b.k, b.punkte = ziel - 1, ziel - 1, ziel - 1, ziel - 1
+			for _, wer in { a, b } do
+				for _, k in Kampf.liste do
+					if k ~= a and k ~= b and not table.find(opfer, k) and Kampf.feind(wer, k) then table.insert(opfer, k) break end
+				end
+			end
+			for _, k in opfer do if not k.lebt then Kampf.aufstellen(k, Karten.startpunkt()) end end
+			Kampf.tot(opfer[1], a, false)
+			Kampf.tot(opfer[2], b, false)
+			M.lauf(0.6)
+			local soll = if modus == "tdm" then (if a.team == 0 then "Team Rot" else "Team Blau") else a.name
+			gut = standLetzt.phase == "ende" and standLetzt.sieger == soll
+			info = string.format("Phase %s, zuerst am Ziel: %s, Sieger laut Spiel: %s", standLetzt.phase, soll, tostring(standLetzt.sieger))
+		end
+		pruefe("Sieg " .. modus .. ": Wer zuerst " .. ziel .. " hat, gewinnt – auch wenn einen Augenblick später noch einer ankommt", gut, info)
+	end
+	fehlerZeigen("Zwei zugleich am Ziel")
+end)() end
+
+-- Abstimmung: Wer ständig umstimmt, löst nicht jedes Mal eine Nachricht an alle aus (bis R-3.3 bis zu 17 je Sekunde an jeden)
+do (function()
+	local Aktion, Stand = geladen["shared/Netz"].holen("Aktion"), geladen["shared/Netz"].holen("Stand")
+	local zappler, dritter = kommt("Zappler", 990011, 1), kommt("Dritter", 990012, 1)
+	for _ = 1, 60 do
+		if standLetzt.phase == "pause" and standLetzt.rest > 8 then break end
+		if standLetzt.phase == "spiel" then
+			for _, k in table.clone(Kampf.liste) do
+				k.k, k.punkte = 40, 40
+				if k.spieler and k.lebt and standLetzt.modus == "zm" then Kampf.tot(k, nil) end
+			end
+			if standLetzt.modus == "gg" and Kampf.liste[1] then Kampf.beiGGSieg(Kampf.liste[1]) end
+			if standLetzt.modus == "rk" then geladen["server/Raketen"].vorbei = true end
+		end
+		M.lauf(2)
+	end
+	local echt = M.meta.METH.FireClient
+	local anIhn, anDritten, letzte = 0, 0, {} :: any
+	M.meta.METH.FireClient = function(s: any, an: any, a: any, ...)
+		if s == Stand then
+			if an == zappler then anIhn += 1 elseif an == dritter then
+				anDritten += 1
+				letzte = a.stimmen
+			end
+		end
+		return echt(s, an, a, ...)
+	end
+	local pause, schritt = standLetzt.phase == "pause", 0
+	M.lauf(5, function()
+		schritt += 1
+		if schritt % 2 == 0 then Aktion.OnServerEvent:Fire(zappler, "stimme", schritt // 2 % 2 + 1) end
+	end)
+	Aktion.OnServerEvent:Fire(zappler, "stimme", 3)
+	M.lauf(0.3)
+	M.meta.METH.FireClient = echt
+	pruefe("Abstimmung: Stimmt jemand 5 s lang ständig um, bekommen die anderen höchstens 5 Nachrichten je Sekunde; die letzte Stimme kommt bei ihnen an", pause and anDritten >= 5 and anDritten <= 27 and anIhn > 60 and letzte[3] == 1 and letzte[1] + letzte[2] == 0,
+		string.format("%d Nachrichten an die anderen, %d an ihn selbst", anDritten, anIhn))
+	geht(zappler)
+	geht(dritter)
+	fehlerZeigen("Umstimmen")
 end)() end
 
 print(if ok then "Alle " .. n .. " Spielstand-Prüfungen bestanden" else "FEHLER in den Spielstand-Prüfungen")

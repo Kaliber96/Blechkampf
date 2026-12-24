@@ -4,6 +4,13 @@ local D: any = require(script.Parent.Daten)
 local P: any = require(script.Parent.PerkDaten)
 local RK: any = require(script.Parent.RaketenDaten)
 
+-- Zwei Aufsatz-Texte aus Blechduell versprechen Dinge, die es hier nicht gibt (Minikarte, Laserpunkt). Hier steht, was sie wirklich tun; die Werte bleiben.
+for platz, neu in { barrel = { "Schalldämpfer", "Gegner hören deine Schüsse nicht, kein Mündungsfeuer, −8 % Schaden" }, grip = { "Laser", "−30 % Streuung" } } :: { [string]: { string } } do
+	for _, a in D.AUFSATZ[platz] do
+		if a.n == neu[1] then a.d = neu[2] end
+	end
+end
+
 local R = {}
 R.PERKS = P
 R.MAXLEVEL = 100

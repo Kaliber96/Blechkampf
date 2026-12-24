@@ -66,6 +66,7 @@ end
 G.startKarte = nil :: ((Instance, number) -> ())? -- Karte „Serie & erste Schritte“ (Einstieg.luau hängt sie ein)
 G.reiter = "spielen"
 G.geschenkVorn = nil :: boolean? -- Seite „Kisten“: steht das Tagesgeschenk über dem Shop? (gilt, bis man die Seite neu öffnet)
+G.kistenVorn = nil :: { [string]: boolean }? -- ebenso: Diese Kisten lagen beim Öffnen der Seite bereit und stehen über dem Shop
 
 local function neu(klasse: string, eigenschaften: { [string]: any }, eltern: Instance?): any
 	local i: any = Instance.new(klasse)
@@ -258,6 +259,7 @@ end
 function G.tot()
 	-- zerstört: kein rotes Pulsieren mehr; die Anzeige rechnet beim nächsten Leben neu
 	knapp(false)
+	G.zustand(false, false) -- „geduckt“ und „Schild bereit“ gehören zur Figur: Ohne sie bliebe die Zeile bis zum nächsten Leben stehen
 	local s = G.stand
 	if not s or s.phase ~= "spiel" or (s.modus == "kl" and s.klPhase ~= "kampf") then
 		lebenHp = -1
@@ -311,6 +313,7 @@ function G.keineWaffe()
 	ladeStart = 0
 	hinweis.Text = ""
 	todZeigen("")
+	G.zustand(false, false)
 end
 
 local function hex(c: Color3?): string
@@ -561,6 +564,8 @@ local function tafelFuellen(ziel: Frame, s: any)
 		end
 		local r: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = rechts, TextSize = 16, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 9 }, z)
 		r.TextTransparency = if e.lebt or s.phase ~= "spiel" then 0 else 0.5
+		-- Langer Name und langer Wert (Zombies, Klassik) in einer Zeile: kleinere Schrift, sonst laufen sie ineinander
+		if Sprache.breite(e.name .. Sprache.t(rechts)) + (if e.uid == spieler.UserId then 9 else 0) > 48 then z.TextSize, r.TextSize = 13, 13 end
 	end
 end
 
@@ -598,9 +603,11 @@ function G.menuPlatz()
 	local cam = workspace.CurrentCamera
 	local breit = if cam and cam.ViewportSize then cam.ViewportSize.X else 1280
 	local links = if Hud.klein and G.touch then math.max(20, 124 - math.floor((breit - math.min(860, breit * 0.96)) / 2)) else 20
+	titel.TextSize = if Hud.klein and breit < 700 then 24 else 28 -- kleines Handy: „Prestige 3 · Level 59“ und die Coins stehen daneben
 	titel.Position = UDim2.fromOffset(links, 10)
 	titel.Size = UDim2.new(1, -links - 20, 0, 34)
 	if G.sprachwahl.offen then G.sprachwahl.platz() end -- Handy gedreht
+	G.sprachwahl.schild()
 end
 local leiste: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 52), Size = UDim2.new(1, -32, 0, 36), ZIndex = 11 }, menu)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, leiste)
@@ -642,7 +649,8 @@ local function schrumpft(l: TextLabel | TextButton, gross: number, klein: number
 end
 local function eintrag(nr: number, kopf: string, unter: string, knopfText: string?, farbe: Color3?, klick: (() -> ())?, punkt: Color3?, bild: number?, lang: boolean?): Frame
 	-- Schmaler Bildschirm (Handy): Zeilen mit Bild und lange Beschreibungen bekommen drei Textzeilen und einen kürzeren Knopf, sonst fehlte bei Aufsätzen der Nachteil
-	local eng = (bild ~= nil or lang == true) and G.schmal()
+	-- Die Spielarten in der Abstimmung (lang) bekommen den Platz auf jedem Bildschirm: In einer Zeile blieben ihnen auf PC und Tablet nur 9 Bildpunkte Schrift
+	local eng = lang == true or (bild ~= nil and G.schmal())
 	local breit = if eng then 112 else 160
 	local z = zeile(nr, if eng then 66 else nil)
 	local x = 12
@@ -769,9 +777,11 @@ function seiten.spielen()
 		live.pause = ueberschrift(6, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
 		for i, w in s.wahl do
 			local meine = s.meineStimme == i
-			eintrag(6 + i, w.modusName .. " · " .. w.karteName, (if G.passtZurAufgabe(w.modus) then "★ Passt zu deiner Aufgabe · " else "") .. w.text, (if meine then "✓ " else "") .. (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
+			local z = eintrag(6 + i, w.modusName .. " · " .. w.karteName, (if G.passtZurAufgabe(w.modus) then "Passt zu deiner Aufgabe · " else "") .. w.text, (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
 				Aktion:FireServer("stimme", i)
 			end, nil, nil, true)
+			local b = if meine then z:FindFirstChildWhichIsA("TextButton") else nil
+			if b then Werk.lampe(b, UDim2.fromOffset(4, 4), 14, WEISS, 15) end -- hier leuchtet die eigene Stimme
 		end
 	else
 		absatz(6, "Gleich geht es weiter mit der Abstimmung …")
@@ -866,7 +876,7 @@ function seiten.aufgaben()
 				nr += 1
 				if G.tauschZeile(nr, a, STUFE[(a.stufe or 0) + 1]) then continue end
 				eintrag(nr, a.n, STUFE[(a.stufe or 0) + 1] .. "  ·  Belohnung: " .. a.lohn .. " + " .. zahl(a.punkte) .. " Pass-Punkte",
-					if a.fertig then "✓ erledigt" else zahl(a.ist) .. " / " .. zahl(a.v), if a.fertig then GRUEN else BG, nil)
+					if a.fertig then "Erledigt" else zahl(a.ist) .. " / " .. zahl(a.v), if a.fertig then GRUEN else BG, nil)
 			end
 		end
 		nr += 1
@@ -917,10 +927,10 @@ function seiten.pass()
 	ueberschrift(nr, "Schneller voran")
 	if not B.own then
 		local kurz = if B.tage and B.tage <= 1 then "Achtung: gilt nur noch heute!" elseif B.tage and B.tage <= 7 then "Achtung: gilt nur noch " .. B.tage .. " Tage!" else nil
-		eintrag(nr + 1, "Pass+ freischalten", kurz or "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", zahl(P0.preis) .. " Coins", AKZENT, function() Aktion:FireServer("passPlus", "coin") end)
-		eintrag(nr + 2, "Pass+ freischalten", "Dasselbe mit Juwelen bezahlen", zahl(P0.juwelen) .. " Juwelen", AKZENT, function() Aktion:FireServer("passPlus", "gem") end)
+		eintrag(nr + 1, "Pass+ freischalten", kurz or "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", zahl(P0.preis) .. " Coins", if p.coins >= P0.preis then AKZENT else BG, function() Aktion:FireServer("passPlus", "coin") end)
+		eintrag(nr + 2, "Pass+ freischalten", "Dasselbe mit Juwelen bezahlen", zahl(P0.juwelen) .. " Juwelen", if p.gems >= P0.juwelen then AKZENT else BG, function() Aktion:FireServer("passPlus", "gem") end)
 	else
-		eintrag(nr + 1, "Pass+", "Für diese Saison freigeschaltet", "✓ aktiv", GRUEN, nil)
+		eintrag(nr + 1, "Pass+", "Für diese Saison freigeschaltet", "Aktiv", GRUEN, nil)
 	end
 	if B.stufe < P0.stufen then
 		eintrag(nr + 3, "Eine Stufe kaufen", "Springt sofort auf Stufe " .. (B.stufe + 1), zahl(P0.stufePreis) .. " Coins", BG, function() Aktion:FireServer("passStufe", "coin") end)
@@ -936,11 +946,17 @@ function seiten.kisten()
 	local gs = p.geschenk
 	-- Am Handy steht das Geschenk über dem Shop, solange es wartet – sonst rutscht „Abholen“ aus dem Bild
 	-- Die Reihenfolge bleibt, bis man die Seite neu öffnet: Sonst läge nach „Abholen“ ein Kaufknopf des Shops unter dem Finger
-	if G.geschenkVorn == nil then G.geschenkVorn = type(gs) == "table" and gs.da == true and G.schmal() end
+	-- Ebenso Kisten, die schon da sind: Der Reiter zählt sie, weiter unten müsste man sie erst suchen (am Handy zwei Bildschirme tiefer)
+	local da: { [string]: boolean } = G.kistenVorn or {}
+	if not G.kistenVorn then
+		for art, n in p.boxes do if n > 0 then da[art] = true end end
+		G.kistenVorn = da
+	end
+	if G.geschenkVorn == nil then G.geschenkVorn = type(gs) == "table" and gs.da == true and (G.schmal() or next(da) ~= nil) end
 	local vorn = G.geschenkVorn == true
-	local g0 = if vorn then -8 else -5
+	local g0 = if vorn then -48 else -5
 	bilderSeiten.tagesShop(if vorn then -5 else -8) -- ganz oben: vier Einzelteile des Tages
-	-- Tagesgeschenk: sieben Felder (eine Serie), das heutige ist hervorgehoben, abgeholte tragen einen Haken
+	-- Tagesgeschenk: sieben Felder (eine Serie), das heutige ist hervorgehoben, bei abgeholten leuchtet die Lampe
 	if type(gs) == "table" and type(gs.tag) == "number" then
 		local tage = #F.TAGESKISTE
 		local tag = math.clamp(gs.tag, 1, tage)
@@ -957,8 +973,11 @@ function seiten.kisten()
 				Size = UDim2.new(1 / tage, -6, 1, 0), LayoutOrder = i, ZIndex = 12 }, reihe)
 			rund(feld, 6)
 			if heute then neu("UIStroke", { Color = AKZENT, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, feld) end
-			neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 16), Text = if fertig then "✓" else tostring(i), TextSize = 13, Font = FETT,
-				TextColor3 = if fertig then GRUEN else WEISS, ZIndex = 13 }, feld):SetAttribute("Fest", true)
+			if fertig then
+				Werk.lampe(feld, UDim2.new(0.5, 0, 0, 11), 13, GRUEN, 13)
+			else
+				neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 3), Size = UDim2.new(1, 0, 0, 16), Text = tostring(i), TextSize = 13, Font = FETT, TextColor3 = WEISS, ZIndex = 13 }, feld):SetAttribute("Fest", true)
+			end
 			local nameL: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 3, 0, 20), Size = UDim2.new(1, -6, 1, -24), Text = T.n, TextScaled = true, Font = FETT,
 				TextColor3 = if fertig then GRAU else WEISS, TextTransparency = if fertig then 0.3 else 0, ZIndex = 13 }, feld)
 			neu("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 7 }, nameL)
@@ -969,8 +988,8 @@ function seiten.kisten()
 			zeileG = eintrag(g0 + 2, "Heute gratis: " .. FD.KISTEN[F.TAGESKISTE[tag]].n, regel, "Abholen", AKZENT, function() Aktion:FireServer("geschenk") end, Bau.farbe(FD.KISTEN[F.TAGESKISTE[tag]].c1))
 		else
 			local morgen = F.TAGESKISTE[tag % tage + 1]
-			local rest = math.max(0, tonumber(gs.rest) or 0)
-			zeileG = eintrag(g0 + 2, "Morgen gratis: " .. FD.KISTEN[morgen].n, "Nächstes Geschenk in " .. math.floor(rest / 3600) .. " h " .. math.floor(rest % 3600 / 60) .. " min", "Abgeholt ✓", GRUEN, nil, Bau.farbe(FD.KISTEN[morgen].c1))
+			local rest = math.max(0, (tonumber(gs.rest) or 0) - (os.clock() - (gs.seit or os.clock()))) -- läuft weiter, auch ohne neues Profil
+			zeileG = eintrag(g0 + 2, "Morgen gratis: " .. FD.KISTEN[morgen].n, "Nächstes Geschenk in " .. math.floor(rest / 3600) .. " h " .. math.floor(rest % 3600 / 60) .. " min", "Abgeholt", GRUEN, nil, Bau.farbe(FD.KISTEN[morgen].c1))
 		end
 		zeileG.Name = "GeschenkZeile"
 	end
@@ -1003,7 +1022,7 @@ function seiten.kisten()
 		local st = F.sammlerStufe(hatAlle, alleAlle, tonumber(p.sammler) or 0)
 		local zeileS: Frame
 		if not st then
-			zeileS = eintrag(0, "Sammler-Belohnungen", #F.SAMMLER .. " von " .. #F.SAMMLER .. " Stufen abgeholt", "Fertig ✓", GRUEN, nil)
+			zeileS = eintrag(0, "Sammler-Belohnungen", #F.SAMMLER .. " von " .. #F.SAMMLER .. " Stufen abgeholt", "Fertig", GRUEN, nil)
 		elseif st.da then
 			zeileS = eintrag(0, "Sammler-Stufe " .. st.nr .. " von " .. #F.SAMMLER .. ": " .. FD.KISTEN[st.art].n, st.ab .. " Teile gesammelt – die Belohnung wartet", "Abholen", AKZENT, function() Aktion:FireServer("sammler") end, Bau.farbe(FD.KISTEN[st.art].c1))
 		else
@@ -1019,16 +1038,17 @@ function seiten.kisten()
 	rund(balken, 6)
 	absatz(3, if voll then "Du hast schon alle Skins und Hüte: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen." else "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach " .. F.PECH .. " Kisten ohne Skin oder Hut steckt in der nächsten sicher einer. Dein Stand: "
 		.. math.clamp(tonumber(p.pech) or 0, 0, F.PECH) .. " / " .. F.PECH, WEISS)
-	ueberschrift(4, "Deine Kisten")
-	local nr = 4
+	if next(da) then ueberschrift(-40, "Liegt für dich bereit") end
+	if not (da.b and da.g and da.m and da.t) then ueberschrift(4, "Deine Kisten") end
+	local nr, oben = 4, -40
 	for _, art in { "b", "g", "m", "t" } do
-		nr += 1
 		local T = FD.KISTEN[art]
 		local n = p.boxes[art] or 0
-		eintrag(nr, T.n, "Du hast " .. n .. "   ·   " .. T.drops .. " Plätze, " .. math.floor(T.item * 100 + 0.5) .. " % Chance auf ein Teil je Platz", if n > 0 then "Öffnen" else "Keine da", if n > 0 then AKZENT else BG,
+		local platz = if da[art] then oben + 1 else nr + 1
+		eintrag(platz, T.n, "Du hast " .. n .. "   ·   " .. T.drops .. " Plätze, " .. math.floor(T.item * 100 + 0.5) .. " % Chance auf ein Teil je Platz", if n > 0 then "Öffnen" else "Keine da", if n > 0 then AKZENT else BG,
 			if n > 0 then function() Aktion:FireServer("kiste", art) end else nil, Bau.farbe(T.c1))
-		nr += 1
-		bilderSeiten.chancen(nr, art) -- die Chancen stehen immer schon vor dem Öffnen da
+		bilderSeiten.chancen(platz + 1, art) -- die Chancen stehen immer schon vor dem Öffnen da
+		if da[art] then oben += 2 else nr += 2 end
 	end
 	nr += 1
 	ueberschrift(nr, "Kisten kaufen – mit Coins aus deinen Matches")
@@ -1042,8 +1062,9 @@ function seiten.kisten()
 		eintrag(nr, F.PACK.n .. " × " .. T.n, "Fünferpack: " .. math.floor(F.PACK.rabatt * 100 + 0.5) .. " % billiger (statt " .. zahl(einzel * F.PACK.n) .. ")", zahl(pack) .. " Coins", if p.coins >= pack then AKZENT else BG,
 			function() Aktion:FireServer("kisteKauf", art, F.PACK.n) end, Bau.farbe(T.c1))
 	end
-	eintrag(nr + 1, FD.KISTEN.t.n, "10 Plätze, ein legendäres Teil und Juwelen sicher", zahl(FD.TITAN.gem) .. " Juwelen", AKZENT, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1))
-	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", zahl(FD.TITAN.coin) .. " Coins", AKZENT, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1))
+	-- Wer schon alles hat, bekommt kein legendäres Teil mehr: Dann verspricht der Text auch keines
+	eintrag(nr + 1, FD.KISTEN.t.n, if voll then "10 Plätze: Coins, Pass-Punkte und viele Juwelen" else "10 Plätze, ein legendäres Teil und Juwelen sicher", zahl(FD.TITAN.gem) .. " Juwelen", if p.gems >= FD.TITAN.gem then AKZENT else BG, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1))
+	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", zahl(FD.TITAN.coin) .. " Coins", if p.coins >= FD.TITAN.coin then AKZENT else BG, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1))
 	nr += 3
 	local K = G.kisteLetzte
 	if K then
@@ -1051,7 +1072,7 @@ function seiten.kisten()
 		for _, x in K.inhalt do
 			nr += 1
 			local selten = P.SELTEN[x.selten]
-			absatz(nr, "•  " .. x.text .. (if selten and x.selten ~= "c" then "   (" .. selten.n .. ")" else ""), if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else WEISS)
+			absatz(nr, x.text .. (if selten and x.selten ~= "c" then "   (" .. selten.n .. ")" else ""), if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else WEISS)
 		end
 		nr += 1
 	end
@@ -1059,7 +1080,7 @@ function seiten.kisten()
 	for _, o in p.angebote or {} do
 		nr += 1
 		local preis = zahl(o.cost[2]) .. (if o.cost[1] == "gem" then " Juwelen" else " Coins")
-		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft ✓" else preis, if o.gekauft then GRUEN else AKZENT,
+		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft" else preis, if o.gekauft then GRUEN elseif (if o.cost[1] == "gem" then p.gems else p.coins) >= o.cost[2] then AKZENT else BG,
 			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
 	end
 	absatz(nr + 1, "In den Kisten stecken Skins und Hüte, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
@@ -1093,7 +1114,7 @@ function seiten.code()
 		return
 	end
 	if p.dailyDa then
-		absatz(2, "Daily-Code eingelöst ✓  Morgen gibt es einen neuen.", GRUEN)
+		absatz(2, "Daily-Code eingelöst  ·  Morgen gibt es einen neuen.", GRUEN)
 		return
 	end
 	-- Das Code-Wort selbst darf nie übersetzt werden (man tippt es ab): fester Text, nur der Rest in der gewählten Sprache
@@ -1126,10 +1147,10 @@ function seiten.rkshop()
 	live.rk1 = ueberschrift(1, "Deine Basis – " .. zahl(rk.schrott) .. " Schrott (+" .. rk.plus .. " pro Sekunde)" .. (if rk.endspurt then " · ENDSPURT: doppelter Schrott" else ""))
 	live.rk2 = absatz(2, "Kern: " .. zahl(my.hp) .. " / " .. zahl(my.mhp) .. (if my.sh > 0 then " · Schild " .. zahl(my.sh) else "") .. (if my.emp > 0 then " · EMP! Abwehr liegt " .. my.emp .. " s lahm" else ""))
 	local nr = 2
-	local function zeileKauf(was: number, kopf: string, unter: string, preis: number, bild: number?)
+	local function zeileKauf(was: number, kopf: string, unter: string, preis: number, bild: number?): Frame
 		nr += 1
 		local grund = rk.warum[tostring(was)] or "aus"
-		eintrag(nr, kopf, unter, if grund == "" or grund == "geld" then zahl(preis) .. " Schrott" else RK_GRUND[grund] or grund, if grund == "" then AKZENT else BG, function()
+		return eintrag(nr, kopf, unter, if grund == "" or grund == "geld" then zahl(preis) .. " Schrott" else RK_GRUND[grund] or grund, if grund == "" then AKZENT else BG, function()
 			Aktion:FireServer("rkKauf", was)
 		end, nil, bild)
 	end
@@ -1140,7 +1161,7 @@ function seiten.rkshop()
 		zeileKauf(i - 1, B.n .. "  (" .. my.bau[i].n .. " von " .. B.max .. ", Stufe " .. my.bau[i].lv .. ")", B.d, B.p)
 		if my.bau[i].n > 0 and my.bau[i].lv < 3 then zeileKauf(19 + i, "      " .. B.n .. " auf Stufe " .. (my.bau[i].lv + 1), "Gilt für alle Bauwerke dieser Art, auch für später gebaute.", RD.STUFEN[i].p[my.bau[i].lv]) end
 	end
-	zeileKauf(4, RD.BAUWERKE[5].n .. (if my.rep > 0 then "  (wieder in " .. my.rep .. " s)" else ""), RD.BAUWERKE[5].d, RD.BAUWERKE[5].p)
+	live.rkRep = zeileKauf(4, RD.BAUWERKE[5].n .. (if my.rep > 0 then "  (wieder in " .. my.rep .. " s)" else ""), RD.BAUWERKE[5].d, RD.BAUWERKE[5].p):FindFirstChildOfClass("TextLabel") :: TextLabel -- die Überschrift der Zeile
 	nr += 1
 	ueberschrift(nr, "Raketen – Ziel: Basis von Team " .. (if rk.team == 0 then "Blau" else "Rot"))
 	local reihe: { number } = {}
@@ -1310,7 +1331,7 @@ zeichnen = function()
 	local gleich = letzteSeite == G.reiter
 	local y = if gleich then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter
-	if not gleich then G.geschenkVorn = nil end
+	if not gleich then G.geschenkVorn, G.kistenVorn, G.prestigeFrage = nil, nil, false end
 	local gewaehlt = GuiService.SelectedObject
 	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(menu)
 	local stelle = if warGewaehlt and gleich then table.find(knoepfeIn(inhalt), gewaehlt) else nil
@@ -1324,12 +1345,15 @@ zeichnen = function()
 	if f then f() end
 	inhalt.CanvasPosition = y
 	titel.Text = if G.reiter == "zmshop" then "ZOMBIE-SHOP" elseif G.reiter == "rkshop" then "BASIS-MENÜ (B)" else "BLECHDUELL"
+	geld.Visible = not (Hud.klein and (G.reiter == "zmshop" or G.reiter == "rkshop")) -- Handy: Dort zählen Punkte und Schrott, und der lange Titel braucht den Platz
 	reiterMarke()
 	-- Controller: Wurde der gewählte Knopf neu gebaut, geht die Auswahl nicht verloren – gleiche Stelle auf der Seite, sonst der Reiter
 	-- (Zombie-Shop und Basis-Menü haben keinen Reiter: dort der erste Knopf)
 	if warGewaehlt and gewaehlt and not gewaehlt:IsDescendantOf(menu) then
 		local da = knoepfeIn(inhalt)
-		GuiService.SelectedObject = if stelle and #da > 0 then da[math.min(stelle, #da)] else (reiterKnopf[oben] or da[1])
+		-- „Kaufen“, „Ausrüsten“ und „Anlegen“ sitzen links in der Vorschau, nicht in der Liste: Dort bleibt der neue Knopf an derselben Stelle gewählt
+		local links = if gleich and not stelle and gewaehlt.Name == "Kaufen" then bilderSeiten.tafel:FindFirstChild("Kaufen", true) else nil
+		GuiService.SelectedObject = if stelle and #da > 0 then da[math.min(stelle, #da)] else (links or reiterKnopf[oben] or da[1])
 	end
 end
 
@@ -1409,12 +1433,13 @@ function G.menu(an: boolean, reiter: string?)
 	if not an and G.stand and G.stand.phase == "ende" then an = true end
 	G.menuOffen = an
 	if not an then G.lohn.zu() end -- sonst bliebe die Belohnung ohne Mauszeiger stehen
+	if an then wahl.Visible = false end -- die Fähigkeiten-Karten lägen sonst bis zum nächsten Stand (bis zu 1 s) über dem Menü; danach kommen sie von selbst wieder
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	G.sprachwahl.zu() -- ebenso das Fenster mit den Sprachen
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
 	local neuAuf = an and not menuAuf
 	menuAuf = an
-	if neuAuf then G.geschenkVorn = nil end
+	if neuAuf then G.geschenkVorn, G.kistenVorn, G.prestigeFrage = nil, nil, false end -- auch die Rückfrage zum Prestige gilt nur, solange die Seite offen ist
 	menuBild()
 	if neuAuf then
 		local ein = G.eingabe()
@@ -1427,18 +1452,19 @@ function G.menu(an: boolean, reiter: string?)
 	Hud.chat("menue", an == true)
 	if an then zeichnen() else bilderSeiten.zu() end
 	if neuAuf then G.menuGleiten() end
-	if neuAuf or not an then G.padWahl(if an then menu else nil, reiterKnopf[G.oben(G.reiter)]) end
+	if neuAuf or not an then G.padWahl(if an then menu else nil, G.ersterKnopf()) end
 end
 
--- Der Knopf, der im Menü zuerst gewählt sein soll (Controller)
+-- Der Knopf, der im Menü zuerst gewählt sein soll (Controller): der Reiter; Zombie-Shop und Basis-Menü haben keinen, dort der erste Kauf
 function G.ersterKnopf(): GuiObject?
-	return reiterKnopf[G.oben(G.reiter)]
+	return reiterKnopf[G.oben(G.reiter)] or knoepfeIn(inhalt)[1]
 end
 
 function G.profilNeu(p: any)
 	local alt = G.profil
 	G.profil = p
 	if p.shop then p.shop.seit = os.clock() end -- ab hier läuft die Restzeit des Tagesshops
+	if p.geschenk then p.geschenk.seit = os.clock() end -- und die bis zum nächsten Tagesgeschenk
 	G.lohn.profil(alt, p)
 	if G.menuOffen then zeichnen() else reiterMarke() end
 end
@@ -1468,6 +1494,7 @@ local function liveAktualisieren(s: any)
 	if live.rk1 and rk and rk.seiten and rk.team then
 		local my = rk.seiten[rk.team + 1]
 		live.rk1.Text = "Deine Basis – " .. zahl(rk.schrott) .. " Schrott (+" .. rk.plus .. " pro Sekunde)" .. (if rk.endspurt then " · ENDSPURT: doppelter Schrott" else "")
+		if live.rkRep then live.rkRep.Text = RD.BAUWERKE[5].n .. (if my.rep > 0 then "  (wieder in " .. my.rep .. " s)" else "") end
 		if live.rk2 then live.rk2.Text = "Kern: " .. zahl(my.hp) .. " / " .. zahl(my.mhp) .. (if my.sh > 0 then " · Schild " .. zahl(my.sh) else "") .. (if my.emp > 0 then " · EMP! Abwehr liegt " .. my.emp .. " s lahm" else "") end
 	end
 	if live.zm1 then
@@ -1511,7 +1538,7 @@ function G.standNeu(s: any)
 	G.eigeneBilder(if eigene.Text ~= "" then s.ups else nil)
 	schrott.Text = ""
 	if s.modus == "rk" and s.phase == "spiel" and s.rk and s.rk.seiten[1] then
-		schrott.Text = string.format('⚙ %s Schrott  <font color="#f0f4fc">+%d/s  ·  %s</font>', zahl(s.rk.schrott), s.rk.plus, ({ tastatur = "B = Basis", pad = "Steuerkreuz runter = Basis", touch = "Knopf BASIS" })[G.eingabe()])
+		schrott.Text = string.format('%s Schrott  <font color="#f0f4fc">+%d/s  ·  %s</font>', zahl(s.rk.schrott), s.rk.plus, ({ tastatur = "B = Basis", pad = "Steuerkreuz runter = Basis", touch = "Knopf BASIS" })[G.eingabe()])
 	end
 	if s.modus == "zm" and s.phase == "spiel" then
 		-- Zombies: eigene Punkte und die Taste zum Shop – beides stand nur auf der Punktetafel und im Menü
@@ -1577,6 +1604,7 @@ end
 -- Klassik: Karten mit den angebotenen Fähigkeiten (3 für den Sieger der Runde, 4 für alle anderen)
 local wahlKarten: { TextButton } = {}
 local wahlSchluessel = ""
+local wahlSeit = 0 -- wann die Karten aufgegangen sind
 function G.klWahl(liste: any, rest: number?)
 	if not liste then
 		if wahl.Visible then G.padWahl(nil) end
@@ -1588,6 +1616,7 @@ function G.klWahl(liste: any, rest: number?)
 	end
 	local warDa = wahl.Visible
 	wahl.Visible = not G.menuOffen -- das Menü liegt sonst unter dem Fähigkeiten-Fenster und lässt sich am Handy nicht schließen
+	if wahl.Visible and not warDa then wahlSeit = os.clock() end
 	wahlTitel.Text = "WÄHLE EINE FÄHIGKEIT  ·  noch " .. tostring(rest or 0) .. " s"
 	local schluessel = ""
 	for _, u in liste do schluessel ..= u.id .. "," end
@@ -1617,6 +1646,7 @@ function G.klWahl(liste: any, rest: number?)
 		passend(text, 14)
 		neu("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 18), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = WEISS, ZIndex = 22 }, b)
 		b.Activated:Connect(function()
+			if os.clock() - wahlSeit < 0.6 then return end -- wer gerade noch springt (A), lädt oder schießt, wählt nicht aus Versehen
 			Netz.holen("Aktion"):FireServer("perk", i)
 			wahl.Visible = false
 			G.padWahl(nil)

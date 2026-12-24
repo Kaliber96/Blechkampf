@@ -32,7 +32,7 @@ if TEIL ~= 2 then
 	-- … und das stand an den Wänden. Eine nackte Nummer (auch zwei Ziffern wie die einer bekannten Hassgruppe) hängt nirgends mehr
 	local WORTE = {}
 	for _, n in { "24H", "GO!", "ARENA", "BAR", "ROBO", "MAX", "LUNA", "BLECH-COLA", "ROBO-PIZZA", "BLD 12", "DOCK 3", "PIER 9", "M-1", "M-4", "A3", "B7", "C9", "HERZ", "VOLT" } do WORTE[n] = true end
-	local BILDZEICHEN = { "►", "→", "➜", "↑", "↓", "▲", "▼", "◄", "⚡", "♥", "❤", "★", "✚", "☢", "☠", "🔋", "⚠" }
+	local BILDZEICHEN = { "►", "→", "➜", "↑", "↓", "▲", "▼", "◄", "⚡", "♥", "❤", "★", "◆", "✓", "●", "⚙", "✚", "☢", "☠", "🔋", "⚠" }
 	local function altesZeichen(wurzel: any, wo: string): { string }
 		local l = {}
 		for _, t in wurzel:GetDescendants() do
@@ -71,6 +71,92 @@ if TEIL ~= 2 then
 end
 
 if TEIL ~= 1 then
+	-- ---------- Tasten, Lebensanzeige und Belohnungen sind Zeichnungen ----------
+	do (function()
+		if not game:GetService("Players").LocalPlayer then M.spieler("Probe", 1, true) end
+		local Glas: any, W: any, Hud: any = holen("client/Glas"), holen("client/Werk"), holen("client/Hud")
+		local gui = M.inst("ScreenGui", "Zeichenprobe")
+		gui.Parent = workspace
+		local WEISS, TINTE = M.Color3.new(1, 1, 1), M.Color3.fromRGB(20, 26, 40)
+		-- Jede Taste: eine Zeichnung aus vielen Teilen, mit Aussparungen in der Gegenfarbe. Die alten Zeichen (Pfeil, Winkel, Haus, Punkt im Kreis) hatten zwei bis fünf Balken in einer Farbe
+		local arm: { string }, flau: { string }, gleich: { string }, zahl = {}, {}, {}, 0
+		local muster: { [string]: string } = {}
+		for art in Glas.ZEICHEN do
+			local s = Glas.symbol(gui, art, 40, WEISS, 3)
+			local n, loecher, spitzen, l = 0, 0, 0, {}
+			for _, f in s:GetDescendants() do
+				if f.ClassName ~= "Frame" then continue end
+				n += 1
+				if f.Name == "Loch" then loecher += 1 end
+				if f.Name == "Spitze" then spitzen += 1 end
+				table.insert(l, string.format("%.2f/%.2f/%.2f/%.2f", f.Position.X.Scale, f.Position.Y.Scale, f.Size.X.Scale, f.Size.Y.Scale))
+			end
+			zahl += 1
+			if art ~= "welt" and (n < 8 or loecher + spitzen == 0) then table.insert(arm, art .. " (" .. n .. " Teile)") end
+			local m = table.concat(l, " ")
+			if muster[m] then table.insert(gleich, art .. " = " .. muster[m]) end
+			muster[m] = art
+			-- eingeschaltet (weiße Taste): Die Zeichnung wird dunkel, ihre Aussparungen hell
+			Glas.faerben(s, TINTE)
+			for _, f in s:GetDescendants() do
+				if f.ClassName == "Frame" and f.BackgroundTransparency < 1 then
+					local c = f.BackgroundColor3
+					local hell = c.R + c.G + c.B > 1.5
+					if hell ~= (f.Name == "Loch") then
+						table.insert(flau, art)
+						break
+					end
+				end
+			end
+		end
+		pruefe("Handy-Tasten: Jedes Zeichen ist eine richtige Zeichnung (mindestens 8 Teile, Aussparungen oder Spitzen), keines doppelt", zahl >= 12 and #arm == 0 and #gleich == 0,
+			zahl .. " Zeichen" .. (if #arm > 0 then ", zu schlicht: " .. table.concat(arm, ", ") else "") .. (if #gleich > 0 then ", gleich: " .. table.concat(gleich, ", ") else ""))
+		pruefe("Handy-Tasten: Auf der eingeschalteten, weißen Taste ist die Zeichnung dunkel und ihre Aussparungen sind hell", #flau == 0, table.concat(flau, ", "))
+
+		-- Das Gesicht neben dem Lebensbalken nimmt Schaden
+		local hud = M.inst("Frame", "Anzeige")
+		hud.Size = M.UDim2.fromScale(1, 1)
+		hud.Parent = gui
+		local ging = pcall(Hud.bauen, hud)
+		local s: any = nil
+		for _, f in hud:GetDescendants() do
+			if f.Name == "Symbol" and f:GetAttribute("Art") == "kopf" then s = f end
+		end
+		local function bild(hp: number): (number?, number, string)
+			Hud.leben(hp, 100)
+			local n, l = 0, {}
+			for _, f in if s then s:GetChildren() else {} do
+				if f.Name == "Loch" and f.Visible then
+					n += 1
+					table.insert(l, string.format("%.2f/%.2f/%.0f", f.Position.X.Scale, f.Position.Y.Scale, f.Rotation))
+				end
+			end
+			return if s then s:GetAttribute("Stufe") else nil, n, table.concat(l, " ")
+		end
+		local a, na, ba = bild(100)
+		local b, nb, bb = bild(50)
+		local c, nc, bc = bild(20)
+		local d, nd, bd = bild(0)
+		local e, _, be = bild(100)
+		pruefe("Lebensanzeige: Statt eines Herzens schaut der eigene Roboter heraus und nimmt sichtbar Schaden (Riss, ein Auge aus, zerstört), nach dem Heilen ist er wieder heil",
+			ging and s ~= nil and a == 0 and b == 1 and c == 2 and d == 3 and e == 0 and na < nb and ba ~= bb and bb ~= bc and bc ~= bd and be == ba,
+			string.format("Stufen %s %s %s %s %s, Aussparungen %d %d %d %d", tostring(a), tostring(b), tostring(c), tostring(d), tostring(e), na, nb, nc, nd))
+
+		-- Belohnungsbilder: gezeichnet, ohne einen einzigen Buchstaben
+		local schrift: { string }, duenn: { string } = {}, {}
+		for _, art in { "c", "gem", "tok", "schloss", "paket", "schaedel", "auftrag" } do
+			local k = W.wert(gui, art, 3, 0.8)
+			local n = 0
+			for _, x in k:GetDescendants() do
+				if x.ClassName == "TextLabel" then table.insert(schrift, art) end
+				if x.ClassName == "Frame" then n += 1 end
+			end
+			if n < (if art == "gem" then 5 else 9) then table.insert(duenn, art .. " (" .. n .. ")") end
+		end
+		pruefe("Belohnungen: Münze, Juwel, Erkennungsmarke, Schloss, Panzerkiste, Blechschädel und Steckbrief sind gezeichnet, keines ist ein Schriftzeichen", #schrift == 0 and #duenn == 0,
+			"Schrift: " .. table.concat(schrift, ", ") .. " | zu dünn: " .. table.concat(duenn, ", "))
+		gui:Destroy()
+	end)() end
 	-- ---------- 2. Die Bestien ----------
 	local Lei = holen("client/Leistung")
 	local Zier = holen("client/Zierwerk")
@@ -180,6 +266,14 @@ if TEIL ~= 1 then
 			-- Das Bild muss zur Arena zeigen, sonst sieht es niemand
 			local vor = (t.CFrame * M.CFrame.new(t.Size.X / 2 + 1, 0, 0)).Position
 			if g.Face ~= M.Enum.NormalId.Right or math.abs(vor.X) > math.abs(t.Position.X) then table.insert(riesen, m.n .. ": Bild zeigt von der Arena weg") end
+			-- … und es darf kein anderes Hochhaus davor oder darin stehen
+			for _, h in o:GetDescendants() do
+				if h.Name ~= "Hochhaus" then continue end
+				local l = t.CFrame:PointToObjectSpace(h.Position)
+				local r = h.Size.X / 2 + h.Size.Z / 2 -- grob: gedreht
+				local vorn = l.X + math.min(h.Size.X, h.Size.Z) / 2
+				if vorn > t.Size.X / 2 and l.X < 30 and math.abs(l.Z) < t.Size.Z / 2 + r * 0.5 and math.abs(l.Y) < (t.Size.Y + h.Size.Y) / 2 then table.insert(riesen, m.n .. ": ein Haus steht vor dem Tier") break end
+			end
 		end
 		-- Mittel: weniger Banner. Niedrig: gar nichts. Danach Hoch: alles wieder da, nichts doppelt
 		Lei.stufe = 2

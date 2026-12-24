@@ -131,7 +131,7 @@ local function stand(b: any)
 	local art = D.WAFFEN[b.nr]
 	local g = schild(WZ.ort(b, 0, 4.7, 0), 5, 1.7, if b.guete == 1 then 45 else 72)
 	zeile(g, Sprache.t(art.n), 0, 0.46, WEISS)
-	zeile(g, tostring(k:GetAttribute("Preis") or 0) .. " ⚙", 0.48, 0.52, F:Lerp(WEISS, 0.25))
+	zeile(g, Sprache.t(tostring(k:GetAttribute("Preis") or 0) .. " Schrott"), 0.48, 0.52, F:Lerp(WEISS, 0.25))
 	b.takt = function(_dt: number, jetzt: number)
 		local cam = workspace.CurrentCamera
 		if b.guete >= 3 and cam then

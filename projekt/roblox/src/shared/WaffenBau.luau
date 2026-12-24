@@ -569,8 +569,10 @@ function WB.bauen(art: string, m: Model, griff: BasePart, ak: Color3, einfach: b
 end
 
 -- Einfaches Rotpunktvisier aus fünf Teilen (für Blender-Waffen und die eigene Waffe auf „Niedrig“). punkt = Ort des roten Punkts am Griff
-function WB.visier(m: Model, griff: BasePart, punkt: Vector3)
+-- hoch: Das Visier sitzt frei über der Waffe (Raketenwerfer) und bekommt eine Stütze
+function WB.visier(m: Model, griff: BasePart, punkt: Vector3, hoch: boolean?)
 	for _, t in {
+		if hoch then { "RotpunktFuss", Vector3.new(0.05, 0.26, 0.1), Vector3.new(0, -0.245, 0.06) } else nil,
 		{ "RotpunktFuss", Vector3.new(0.16, 0.04, 0.3), Vector3.new(0, -0.105, 0.06) }, { "RotpunktPfosten", Vector3.new(0.02, 0.17, 0.06), Vector3.new(0.08, -0.01, 0) },
 		{ "RotpunktPfosten", Vector3.new(0.02, 0.17, 0.06), Vector3.new(-0.08, -0.01, 0) }, { "RotpunktDach", Vector3.new(0.18, 0.02, 0.09), Vector3.new(0, 0.085, 0) },
 		{ "Rotpunkt", Vector3.new(0.016, 0.016, 0.016), Vector3.zero },

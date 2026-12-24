@@ -48,8 +48,15 @@ local function marke(b: TextButton, gewaehlt: boolean, zeigt: boolean)
 		s.Thickness = if gewaehlt or zeigt then 2.2 else 1.4
 	end
 end
+-- Handy: Neben der Weltkugel sind nur 24 bis 37 Bildpunkte frei. Der Name bräche dort mitten im Wort um („Deuts/ch“), darum steht nur das Kürzel da („DE“)
+function W.schild()
+	if not oeffner then return end
+	local code = Text.welche()
+	local kurz = if code == "zh-hans" then "简" elseif code == "zh-hant" then "繁" else string.upper(string.match(code, "^%a+") or "") -- beide chinesischen Schriften hießen sonst „ZH“
+	oeffner.Text = if Hud.klein then kurz else Sprache.name(code)
+end
 local function marken()
-	oeffner.Text = Sprache.name(Text.welche())
+	W.schild()
 	marke(auto, W.wahl == "auto", false)
 	for _, f in felder do marke(f.knopf, f.code == W.wahl, f.code == Text.welche()) end
 end

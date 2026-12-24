@@ -1,6 +1,18 @@
 {
  "hinweis": "Von Hand gepflegt. gleich = Wörter, die in jeder Sprache gleich bleiben. texte = Nachgetragenes, das nicht in schluessel.json steht (Deutsch → je Sprache). Hat der Text Lücken wie {1}, gehört dazu ihre Art: \"luecken\": [\"Zahl\"] (Zahl, 1, Prozentzahl, Uhrzeit, Spielername, Spielername oder Team, sonst Text).",
- "gleich": ["Blaster", "Glock", "MP5", "AK-47", "M4A1", "Desert Eagle", "LMG", "BLECHDUELL", "E", "Y"],
+ "gleich": [
+  "Blaster",
+  "Glock",
+  "MP5",
+  "AK-47",
+  "M4A1",
+  "Desert Eagle",
+  "LMG",
+  "BLECHDUELL",
+  "MAX",
+  "E",
+  "Y"
+ ],
  "texte": {
   "Automatisch (wie in Roblox eingestellt)": {
    "en": "Automatic (same as Roblox)",
@@ -24,6 +36,52 @@
    "zh-hant": "自動（依照 Roblox 設定）",
    "ar": "تلقائي (حسب إعدادات Roblox)",
    "hi": "स्वचालित (Roblox की सेटिंग के अनुसार)"
+  },
+  "Gegner hören deine Schüsse nicht, kein Mündungsfeuer, −8 % Schaden": {
+   "en": "Enemies can't hear your shots, no muzzle flash, −8 % damage",
+   "es": "Los enemigos no oyen tus disparos, sin fogonazo, −8 % de daño",
+   "pt": "Inimigos não ouvem seus tiros, sem clarão, −8% de dano",
+   "fr": "Les ennemis n'entendent pas tes tirs, pas de flamme, −8 % de dégâts",
+   "it": "I nemici non sentono i tuoi colpi, nessuna vampata, −8% danni",
+   "nl": "Vijanden horen je schoten niet, geen mondingsvuur, −8% schade",
+   "pl": "Wrogowie nie słyszą twoich strzałów, bez błysku, −8% obrażeń",
+   "ru": "Враги не слышат твоих выстрелов, без вспышки, −8% урона",
+   "uk": "Вороги не чують твоїх пострілів, без спалаху, −8% шкоди",
+   "tr": "Düşmanlar atışlarını duymaz, namlu alevi yok, −%8 hasar",
+   "id": "Musuh tidak mendengar tembakanmu, tanpa kilatan, −8% damage",
+   "ms": "Musuh tak dengar tembakan kamu, tiada kilatan, −8% damage",
+   "vi": "Địch không nghe thấy tiếng súng, không chớp lửa, −8% sát thương",
+   "th": "ศัตรูไม่ได้ยินเสียงปืนคุณ ไม่มีไฟปากกระบอก ดาเมจ −8%",
+   "fil": "Di naririnig ng kalaban ang putok mo, walang muzzle flash, −8% damage",
+   "ja": "敵に銃声が聞こえず、発砲炎も出ない、ダメージ −8%",
+   "ko": "적이 총소리를 못 듣고 총구 화염도 없음, 피해량 −8%",
+   "zh-hans": "敌人听不到你的枪声，没有枪口火光，伤害 −8%",
+   "zh-hant": "敵人聽不到你的槍聲，沒有槍口火光，傷害 −8%",
+   "ar": "الأعداء لا يسمعون طلقاتك، بلا وميض، الضرر −8%",
+   "hi": "दुश्मन तुम्हारी गोलियाँ नहीं सुनते, कोई चमक नहीं, −8% डैमेज"
+  },
+  "10 Plätze: Coins, Pass-Punkte und viele Juwelen": {
+   "en": "10 slots: coins, pass points and lots of gems",
+   "es": "10 premios: monedas, puntos de pase y muchas gemas",
+   "pt": "10 prêmios: moedas, pontos de passe e muitas gemas",
+   "fr": "10 lots : pièces, points de pass et beaucoup de gemmes",
+   "it": "10 premi: monete, punti pass e tante gemme",
+   "nl": "10 plekken: munten, paspunten en veel edelstenen",
+   "pl": "10 nagród: monety, punkty karnetu i dużo klejnotów",
+   "ru": "10 призов: монеты, очки пропуска и много кристаллов",
+   "uk": "10 призів: монети, очки перепустки й багато самоцвітів",
+   "tr": "10 ödül: jeton, bilet puanı ve bol mücevher",
+   "id": "10 slot: koin, Poin Pass, dan banyak permata",
+   "ms": "10 slot: syiling, Mata Pas dan banyak permata",
+   "vi": "10 ô: xu, điểm Pass và nhiều ngọc",
+   "th": "10 ช่อง: เหรียญ แต้มพาส และอัญมณีจำนวนมาก",
+   "fil": "10 slots: coins, pass points at maraming gems",
+   "ja": "10枠：コイン、パスポイント、たくさんのジェム",
+   "ko": "10칸: 코인, 패스 포인트, 많은 보석",
+   "zh-hans": "10格：金币、通行证点数和大量宝石",
+   "zh-hant": "10格：金幣、通行證點數和大量寶石",
+   "ar": "10 خانات: عملات ونقاط البطاقة والكثير من الجواهر",
+   "hi": "10 स्लॉट: कॉइन, पास पॉइंट और ढेर सारे जेम"
   }
  }
 }

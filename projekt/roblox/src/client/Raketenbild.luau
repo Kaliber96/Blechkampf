@@ -700,6 +700,7 @@ function RB.start(e: any)
 	r.hub = math.clamp(oben.Y - e.p0.Y, 0, 20)
 	local k = T * RD.FLUG.steig
 	r.knick = { t = k, a = R.rkOrt(e.p0, e.p1, T, k - WEICH, r.flach), b = R.rkOrt(e.p0, e.p1, T, k, r.flach), c = R.rkOrt(e.p0, e.p1, T, k + WEICH, r.flach) }
+	RB.weg(e.id) -- kommt dieselbe noch einmal (beim Beitritt nachgereicht), gilt die neue Nachricht
 	RB.raketen[e.id] = r
 end
 
@@ -843,7 +844,7 @@ local function flakBild(jetzt: number)
 end
 
 -- Jedes Bild: Raketen entlang ihrer Bahn bewegen. meinTeam: Tarnkappen auf die eigene Basis sieht man erst im letzten Fünftel
-function RB.bild(meinTeam: number?)
+function RB.bild(meinTeam: number?, radar: boolean?)
 	local jetzt = os.clock()
 	if #flaks > 0 then flakBild(jetzt) end
 	pfeifen, pfiffe = pfiffe, 0
@@ -858,7 +859,7 @@ function RB.bild(meinTeam: number?)
 		elseif t >= 0 then
 			local a: Art = r.art
 			local pos, q = bahn(r, t)
-			local versteckt = r.tarn and r.nach == meinTeam and q < RD.TARN_AB[1]
+			local versteckt = r.tarn and r.nach == meinTeam and q < RD.TARN_AB[if radar then 2 else 1] -- mit Radar früher, genau wie die Abwehr auf dem Server
 			if not r.los then
 				r.los = true
 				if t < 0.6 and not versteckt then abheben(r) end -- wer erst mitten im Match dazukommt, hört nicht alle Starts auf einmal; die Tarnkappe des Gegners startet still

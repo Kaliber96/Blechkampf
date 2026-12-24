@@ -102,25 +102,46 @@ function Glas.ring(f: Frame, dicke: number, farbe: Color3): (UIStroke, UIGradien
 end
 
 -- ---------- Symbole ----------
--- Jedes Symbol besteht aus wenigen Flächen, Maße in Anteilen des Quadrats: Art ("b" Balken, "r" Ring), x, y, Breite, Höhe, Drehung,
--- Rundung (Anteil der kürzeren Seite) und Rundung unten, wenn sie anders ist
-type Teil = { any }
+-- Kleine Zeichnungen statt schlichter Zeichen (Wunsch von Kaliber96: keine Pfeile, kein Herz): Magazin, geduckter Roboter, Stiefel mit Düse …
+-- Jede besteht aus wenigen Flächen, Maße in Anteilen des Quadrats: Art ("b" Fläche, "x" Aussparung in der Gegenfarbe, "r" Ring, "s" Spitze nach oben),
+-- x, y, Breite, Höhe, Drehung, Rundung (Anteil der kürzeren Seite) und Rundung unten, wenn sie anders ist. ab/bis: nur in diesen Stufen zu sehen (Glas.stufe)
+type Teil = { [any]: any }
 local ZEICHEN: { [string]: { Teil } } = {
-	feuer = { { "b", 0.5, 0.37, 0.32, 0.5, 0, 0.5, 0.06 }, { "b", 0.5, 0.76, 0.32, 0.15, 0, 0.2 }, dreh = 38 } :: any, -- Patrone
-	zielen = { { "r", 0.5, 0.5, 0.6, 0.6 }, { "b", 0.5, 0.13, 0.08, 0.22, 0, 0.5 }, { "b", 0.5, 0.87, 0.08, 0.22, 0, 0.5 }, { "b", 0.13, 0.5, 0.22, 0.08, 0, 0.5 }, { "b", 0.87, 0.5, 0.22, 0.08, 0, 0.5 }, { "b", 0.5, 0.5, 0.12, 0.12, 0, 0.5 } },
-	laden = { { "o", 0.5, 0.52, 0.66, 0.66 }, { "b", 0.735, 0.17, 0.3, 0.1, 8, 0.5 }, { "b", 0.83, 0.3, 0.1, 0.3, 8, 0.5 } }, -- Kreispfeil
-	ducken = { { "b", 0.35, 0.33, 0.44, 0.12, 35, 0.5 }, { "b", 0.65, 0.33, 0.44, 0.12, -35, 0.5 }, { "b", 0.35, 0.66, 0.44, 0.12, 35, 0.5 }, { "b", 0.65, 0.66, 0.44, 0.12, -35, 0.5 } },
-	sprint = { { "b", 0.33, 0.36, 0.42, 0.12, 45, 0.5 }, { "b", 0.33, 0.64, 0.42, 0.12, -45, 0.5 }, { "b", 0.66, 0.36, 0.42, 0.12, 45, 0.5 }, { "b", 0.66, 0.64, 0.42, 0.12, -45, 0.5 } },
-	springen = { { "b", 0.355, 0.33, 0.46, 0.13, -42, 0.5 }, { "b", 0.645, 0.33, 0.46, 0.13, 42, 0.5 }, { "b", 0.5, 0.54, 0.13, 0.66, 0, 0.5 } },
-	nutzen = { { "r", 0.5, 0.5, 0.66, 0.66 }, { "b", 0.5, 0.5, 0.3, 0.3, 0, 0.5 } },
-	basis = { { "b", 0.31, 0.3, 0.52, 0.11, -38, 0.5 }, { "b", 0.69, 0.3, 0.52, 0.11, 38, 0.5 }, { "b", 0.5, 0.64, 0.5, 0.42, 0, 0.12 } },
-	shop = { { "r", 0.5, 0.34, 0.3, 0.36 }, { "b", 0.5, 0.62, 0.66, 0.5, 0, 0.16 } },
-	tafel = { { "b", 0.22, 0.65, 0.2, 0.42, 0, 0.25 }, { "b", 0.5, 0.52, 0.2, 0.68, 0, 0.25 }, { "b", 0.78, 0.71, 0.2, 0.3, 0, 0.25 } },
-	menue = { { "b", 0.5, 0.26, 0.7, 0.11, 0, 0.5 }, { "b", 0.5, 0.5, 0.7, 0.11, 0, 0.5 }, { "b", 0.5, 0.74, 0.7, 0.11, 0, 0.5 } },
+	feuer = { { "b", 0.5, 0.17, 0.34, 0.42, 0, 0.5 }, { "b", 0.5, 0.42, 0.34, 0.32, 0, 0.06 }, { "x", 0.5, 0.3, 0.34, 0.045 }, { "b", 0.5, 0.61, 0.42, 0.09, 0, 0.3 }, -- Geschoss mit Feuerschweif
+		{ "s", 0.5, 0.86, 0.2, 0.36, 180 }, { "s", 0.35, 0.79, 0.13, 0.22, 180 }, { "s", 0.65, 0.79, 0.13, 0.22, 180 }, dreh = 45 } :: any,
+	zielen = { { "r", 0.5, 0.5, 0.72, 0.72 }, { "s", 0.5, 0.16, 0.15, 0.36, 180 }, { "s", 0.5, 0.84, 0.15, 0.36, 0 }, { "s", 0.16, 0.5, 0.15, 0.36, 90 }, { "s", 0.84, 0.5, 0.15, 0.36, -90 }, { "b", 0.5, 0.5, 0.12, 0.12, 0, 0.5 } }, -- vier Dornen auf den Punkt
+	laden = { { "b", 0.5, 0.66, 0.48, 0.6, 0, 0.12 }, { "b", 0.5, 0.95, 0.62, 0.1, 0, 0.4 }, { "x", 0.5, 0.55, 0.28, 0.065, 0, 0.5 }, { "x", 0.5, 0.69, 0.28, 0.065, 0, 0.5 }, { "x", 0.5, 0.83, 0.28, 0.065, 0, 0.5 }, -- Magazin mit zwei Patronen
+		{ "b", 0.42, 0.27, 0.36, 0.14, 0, 0.15 }, { "b", 0.65, 0.27, 0.26, 0.14, 0, 0.5 }, { "x", 0.59, 0.27, 0.035, 0.14 }, { "b", 0.42, 0.08, 0.36, 0.14, 0, 0.15 }, { "b", 0.65, 0.08, 0.26, 0.14, 0, 0.5 }, { "x", 0.59, 0.08, 0.035, 0.14 }, dreh = 12 } :: any,
+	ducken = { { "b", 0.5, 0.17, 0.055, 0.2 }, { "b", 0.5, 0.08, 0.14, 0.14, 0, 0.5 }, { "b", 0.5, 0.42, 0.62, 0.38, 0, 0.3 }, { "x", 0.36, 0.41, 0.17, 0.12, 16, 0.3 }, { "x", 0.64, 0.41, 0.17, 0.12, -16, 0.3 }, -- Roboter, flach an den Boden gedrückt
+		{ "b", 0.5, 0.75, 0.9, 0.22, 0, 0.45 }, { "x", 0.5, 0.74, 0.3, 0.06, 0, 0.5 }, { "b", 0.5, 0.95, 1, 0.075, 0, 0.5 } },
+	sprint = { { "b", 0.64, 0.05, 0.42, 0.1, 0, 0.4 }, { "b", 0.64, 0.32, 0.32, 0.5, 0, 0.1 }, { "b", 0.72, 0.63, 0.52, 0.28, 0, 0.45, 0.1 }, { "b", 0.7, 0.83, 0.62, 0.1, 0, 0.4 }, { "x", 0.64, 0.22, 0.32, 0.05 }, { "x", 0.64, 0.34, 0.32, 0.05 }, -- Stiefel mit Düse
+		{ "s", 0.23, 0.63, 0.26, 0.46, -90 }, { "s", 0.31, 0.45, 0.14, 0.28, -90 }, { "s", 0.31, 0.81, 0.14, 0.28, -90 } },
+	springen = { { "b", 0.5, 0.17, 0.36, 0.27, 0, 0.3 }, { "x", 0.41, 0.17, 0.1, 0.08, 14, 0.3 }, { "x", 0.59, 0.17, 0.1, 0.08, -14, 0.3 }, { "b", 0.5, 0.46, 0.38, 0.27, 0, 0.2 }, { "x", 0.5, 0.45, 0.12, 0.12, 0, 0.5 }, -- Roboter mit Rückstoß unter den Füßen
+		{ "b", 0.2, 0.32, 0.12, 0.38, -24, 0.5 }, { "b", 0.8, 0.32, 0.12, 0.38, 24, 0.5 }, { "b", 0.4, 0.64, 0.18, 0.09, 0, 0.3 }, { "b", 0.6, 0.64, 0.18, 0.09, 0, 0.3 }, { "s", 0.4, 0.84, 0.18, 0.32, 180 }, { "s", 0.6, 0.84, 0.18, 0.32, 180 } },
+	nutzen = { { "b", 0.5, 0.94, 0.5, 0.11, 0, 0.3 }, { "b", 0.5, 0.77, 0.18, 0.28, 0, 0.15 }, { "b", 0.5, 0.59, 0.44, 0.17, 0, 0.5 }, { "x", 0.5, 0.59, 0.08, 0.08, 0, 0.5 }, { "b", 0.23, 0.44, 0.14, 0.38, -22, 0.5 }, { "b", 0.77, 0.44, 0.14, 0.38, 22, 0.5 }, -- Greifer
+		{ "s", 0.27, 0.15, 0.17, 0.36, 24 }, { "s", 0.73, 0.15, 0.17, 0.36, -24 }, { "b", 0.5, 0.28, 0.19, 0.19, 45, 0.12 } },
+	basis = { { "s", 0.5, 0.1, 0.3, 0.22 }, { "b", 0.5, 0.41, 0.3, 0.44, 0, 0.06 }, { "x", 0.5, 0.31, 0.14, 0.14, 0, 0.5 }, { "x", 0.5, 0.49, 0.3, 0.05 }, { "s", 0.28, 0.56, 0.2, 0.34, 14 }, { "s", 0.72, 0.56, 0.2, 0.34, -14 }, { "b", 0.5, 0.67, 0.22, 0.08, 0, 0.2 }, -- Rakete über der Rampe
+		{ "s", 0.5, 0.84, 0.22, 0.26, 180 }, { "b", 0.17, 0.95, 0.34, 0.09, 0, 0.3 }, { "b", 0.83, 0.95, 0.34, 0.09, 0, 0.3 } },
+	shop = { { "b", 0.46, 0.35, 0.84, 0.22, 0, 0.14 }, { "b", 0.82, 0.22, 0.05, 0.07 }, { "b", 0.38, 0.5, 0.56, 0.12, 0, 0.2 }, { "b", 0.17, 0.7, 0.23, 0.48, 14, 0.15 }, { "r", 0.45, 0.63, 0.22, 0.2 }, { "b", 0.43, 0.59, 0.05, 0.14, -14 }, -- Pistole
+		{ "x", 0.12, 0.35, 0.03, 0.13 }, { "x", 0.19, 0.35, 0.03, 0.13 }, { "x", 0.26, 0.35, 0.03, 0.13 }, { "x", 0.5, 0.31, 0.2, 0.06, 0, 0.3 }, { "s", 0.95, 0.35, 0.16, 0.14, 90 } },
+	tafel = { { "b", 0.5, 0.07, 0.66, 0.1, 0, 0.4 }, { "b", 0.5, 0.31, 0.54, 0.46, 0, 0.06, 0.5 }, { "r", 0.17, 0.25, 0.24, 0.28 }, { "r", 0.83, 0.25, 0.24, 0.28 }, { "x", 0.4, 0.27, 0.15, 0.1, 16, 0.3 }, { "x", 0.6, 0.27, 0.15, 0.1, -16, 0.3 }, -- Pokal mit finsterem Blick
+		{ "b", 0.5, 0.63, 0.13, 0.22 }, { "b", 0.5, 0.78, 0.36, 0.1, 0, 0.3 }, { "b", 0.5, 0.92, 0.6, 0.13, 0, 0.25 } },
+	menue = { { "b", 0.38, 0.17, 0.5, 0.2, 0, 0.12 }, { "b", 0.74, 0.17, 0.4, 0.2, 0, 0.5 }, { "b", 0.09, 0.17, 0.07, 0.25, 0, 0.3 }, { "x", 0.63, 0.17, 0.04, 0.2 }, -- drei Patronen im Gurt
+		{ "b", 0.38, 0.5, 0.5, 0.2, 0, 0.12 }, { "b", 0.74, 0.5, 0.4, 0.2, 0, 0.5 }, { "b", 0.09, 0.5, 0.07, 0.25, 0, 0.3 }, { "x", 0.63, 0.5, 0.04, 0.2 },
+		{ "b", 0.38, 0.83, 0.5, 0.2, 0, 0.12 }, { "b", 0.74, 0.83, 0.4, 0.2, 0, 0.5 }, { "b", 0.09, 0.83, 0.07, 0.25, 0, 0.3 }, { "x", 0.63, 0.83, 0.04, 0.2 } },
 	welt = { { "r", 0.5, 0.5, 0.88, 0.88 }, { "r", 0.5, 0.5, 0.38, 0.88 }, { "b", 0.5, 0.5, 0.88, 0.07 }, { "b", 0.5, 0.27, 0.7, 0.06 }, { "b", 0.5, 0.73, 0.7, 0.06 } }, -- Weltkugel (Sprache wählen)
-	herz = { { "b", 0.351, 0.4, 0.42, 0.42, 0, 0.5 }, { "b", 0.649, 0.4, 0.42, 0.42, 0, 0.5 }, { "b", 0.5, 0.55, 0.42, 0.42, 45, 0.08 } },
+	-- Der eigene Roboter neben dem Lebensbalken: Er nimmt sichtbar Schaden. Stufe 0 heil, 1 angeschlagen (Riss), 2 schwer beschädigt (ein Auge aus), 3 zerstört
+	kopf = { { "b", 0.5, 0.12, 0.08, 0.2 }, { "b", 0.5, 0.06, 0.17, 0.17, 0, 0.5, bis = 2 }, { "b", 0.03, 0.57, 0.1, 0.3, 0, 0.4 }, { "b", 0.97, 0.57, 0.1, 0.3, 0, 0.4 }, { "b", 0.5, 0.59, 0.86, 0.72, 0, 0.22 },
+		{ "x", 0.3, 0.52, 0.27, 0.19, 14, 0.25, bis = 2 }, { "x", 0.7, 0.52, 0.27, 0.19, -14, 0.25, bis = 1 }, { "x", 0.5, 0.81, 0.5, 0.11, 0, 0.3 }, { "b", 0.4, 0.81, 0.04, 0.11 }, { "b", 0.5, 0.81, 0.04, 0.11 }, { "b", 0.6, 0.81, 0.04, 0.11 },
+		{ "x", 0.57, 0.28, 0.06, 0.15, 28, ab = 1 }, { "x", 0.57, 0.39, 0.06, 0.14, -34, ab = 1 }, { "x", 0.62, 0.48, 0.05, 0.1, 20, ab = 1, bis = 1 },
+		{ "x", 0.7, 0.52, 0.32, 0.075, 45, ab = 2 }, { "x", 0.7, 0.52, 0.32, 0.075, -45, ab = 2 }, { "x", 0.13, 0.76, 0.2, 0.06, -30, ab = 2 }, { "x", 0.22, 0.69, 0.12, 0.06, 40, ab = 2 },
+		{ "x", 0.3, 0.52, 0.32, 0.075, 45, ab = 3 }, { "x", 0.3, 0.52, 0.32, 0.075, -45, ab = 3 } } :: any,
 }
 Glas.ZEICHEN = ZEICHEN
+-- Aussparungen leuchten in der Gegenfarbe: dunkel auf heller Zeichnung, hell auf dunkler
+local function gegen(farbe: Color3): Color3
+	return if farbe.R + farbe.G + farbe.B > 1.5 then TINTE else WEISS
+end
 
 -- Symbol in die Mitte eines Kastens zeichnen; seite = Kantenlänge in Bildpunkten
 function Glas.symbol(eltern: Instance, art: string, seite: number, farbe: Color3?, z: number?): Frame
@@ -129,16 +150,17 @@ function Glas.symbol(eltern: Instance, art: string, seite: number, farbe: Color3
 	local k: Frame = neu("Frame", { Name = "Symbol", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(seite, seite), Rotation = teile.dreh or 0, ZIndex = z or 2 }, eltern)
 	k:SetAttribute("Art", art)
 	for _, t in ipairs(teile) do
-		local ring = t[1] ~= "b"
-		local f: Frame = neu("Frame", { Name = if ring then "Ring" else "Balken", BackgroundColor3 = c, BackgroundTransparency = if ring then 1 else 0, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(t[2], t[3]), Size = UDim2.fromScale(t[4], t[5]), Rotation = t[6] or 0, ZIndex = z or 2 }, k)
+		local ring, spitze, loch = t[1] == "r", t[1] == "s", t[1] == "x"
+		local f: Frame = neu("Frame", { Name = if ring then "Ring" elseif loch then "Loch" elseif spitze then "Spitze" else "Balken", BackgroundColor3 = if loch then gegen(c) else c, BackgroundTransparency = if ring or spitze then 1 else 0, BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(t[2], t[3]), Size = UDim2.fromScale(t[4], t[5]), Rotation = t[6] or 0, ZIndex = z or 2 }, k)
 		if ring then
-			local s, g = Glas.ring(f, math.max(1.5, seite * 0.09), c)
-			s:SetAttribute("Dicke", 0.09)
-			-- „o“ = offener Ring für den Kreispfeil: rechts oben fehlt ein Stück
-			if t[1] == "o" and g then
-				g.Rotation = -90
-				g.Transparency = kurve(0, 1, 0.12, 1, 0.121, 0, 1, 0)
+			Glas.ring(f, math.max(1.5, seite * 0.09), c)
+		elseif spitze then
+			-- gleichschenkliges Dreieck aus zwei halben Flächen: Ein harter Verlauf schneidet jede schräg ab
+			local w = math.deg(math.atan2(t[4] * 0.52, t[5]))
+			for s = 0, 1 do
+				local h = neu("Frame", { Name = "Balken", BackgroundColor3 = c, BorderSizePixel = 0, Position = UDim2.fromScale(s * 0.48, 0), Size = UDim2.fromScale(0.52, 1), ZIndex = z or 2 }, f) -- in der Mitte überlappen sie, sonst bliebe dort ein Spalt
+				neu("UIGradient", { Rotation = if s == 0 then w else 180 - w, Transparency = kurve(0, 1, 0.49, 1, 0.51, 0, 1, 0) }, h)
 			end
 		elseif t[7] then
 			local ecke: any = neu("UICorner", { CornerRadius = UDim.new(t[7], 0) }, f)
@@ -146,16 +168,31 @@ function Glas.symbol(eltern: Instance, art: string, seite: number, farbe: Color3
 				pcall(function() ecke.BottomLeftRadius, ecke.BottomRightRadius = UDim.new(t[8], 0), UDim.new(t[8], 0) end)
 			end
 		end
+		local ab: number, bis: number = tonumber(t.ab) or 0, tonumber(t.bis) or 9
+		if ab > 0 or bis < 9 then
+			f:SetAttribute("Ab", ab)
+			f:SetAttribute("Bis", bis)
+			f.Visible = ab == 0
+		end
 	end
 	return k
 end
 function Glas.faerben(symbol: Instance, farbe: Color3)
-	for _, f in symbol:GetChildren() do
+	for _, f in symbol:GetDescendants() do
 		if f:IsA("Frame") then
-			f.BackgroundColor3 = farbe
+			f.BackgroundColor3 = if f.Name == "Loch" then gegen(farbe) else farbe
 			local s = f:FindFirstChildOfClass("UIStroke")
 			if s then s.Color = farbe end
 		end
+	end
+end
+-- Zeichnung mit Stufen (Robotergesicht): zeigt nur die Teile dieser Stufe
+function Glas.stufe(symbol: Instance, n: number)
+	if symbol:GetAttribute("Stufe") == n then return end
+	symbol:SetAttribute("Stufe", n)
+	for _, f in symbol:GetChildren() do
+		local ab, bis = tonumber(f:GetAttribute("Ab")), tonumber(f:GetAttribute("Bis"))
+		if ab and bis then (f :: any).Visible = n >= ab and n <= bis end
 	end
 end
 

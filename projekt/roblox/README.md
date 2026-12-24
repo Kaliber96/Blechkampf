@@ -5,7 +5,9 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 
 **Stand der Prüfung:** Seit dem 22.12. läuft das Spiel in echtem Roblox Studio (Windows, seit R-3.2 auch auf einem MacBook): Es startet ohne rote Zeile,
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
-Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf, nicht das Aussehen).
+Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
+Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
+Letzte volle Prüfung in der Nachbildung (24.12.): alle 18 Prüfreihen grün. Vier lange Testspiele (Startwerte 1068 bis 1071): drei grün, in 1069 schlug eine Prüfung zur Blende falsch an, sie ist korrigiert.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -97,6 +99,11 @@ Die größte Fassung bisher: Karten, Raketenkrieg, Siegerehrung, Auren, Menüs u
 - **Mauern aus der Nähe** (`Mauerwerk.luau`): Ziegel, Fugen, Platten, Einschusslöcher und Ruß. Dazu weiche Schatten am Boden, Pfützen, Efeu, Seile und bewegte Leuchttafeln (`Zierwerk.luau`, `Bodenlicht.luau`, `Leuchttafel.luau`).
 - **Kein Stocken beim Kartenstart:** Alles Neue baut der Rechner in kleinen Häppchen. Die Grafikstufe „Auto“ fängt sich wieder, pendelt nicht mehr und kommt mit Bildschirmen zurecht, die nur 30 Bilder zeigen.
 
+**Lobby**
+
+- **Neue Portale** (`src/client/Portalbild.luau`): ein Energie-Strudel mit Tiefe statt vierzig kreisender Klötze. Lichtarme und Ringe werden hineingezogen, am Rand umschlingen sich Plasma-Fäden, am Boden laufen Wellen.
+  Gehst du vorbei, wandert die Tiefe mit. Kommst du näher, dreht er schneller. Stimmst du ab, schlägt eine Druckwelle heraus. Jeder Rechner bewegt ihn selbst in jedem Bild, darum läuft er weich; auf „Niedrig“ steht er still.
+
 **Siegerehrung**
 
 - Eine Bühne mit drei Podesten, Feuerwerk und Nebel, die drei Besten kommen nacheinander an. Danach zeigt eine Rangliste Platz 1 bis 3 als große Karten mit Roboter, Medaille und Leistung.
@@ -108,6 +115,10 @@ Die größte Fassung bisher: Karten, Raketenkrieg, Siegerehrung, Auren, Menüs u
 - **Runde Arme** mit Handschuhen und Panzerschale in der Ich-Sicht, spitzes Mündungsfeuer.
 - **„Zerstört von …“** steht auf einer Glastafel, ein Balken darunter läuft ab, bis du wieder da bist. Vorher war es blanke rote Schrift ohne Hintergrund.
 - Handys mit Aussparung: Das Fadenkreuz stand rund 10 Bildpunkte neben der Schusslinie, jetzt genau darauf.
+- **Alle Symbole neu oder weg.** 45 kleine 3D-Bilder (Fähigkeiten, Aufsätze, Coins, Gesten) sind neu gebaut, ohne Kreuze, Herzen, Blitze und Pfeile. Die Handy-Knöpfe zeigen kleine Zeichnungen: Geschoss mit Feuerschweif,
+  Visier mit Dornen, Magazin, Stiefel mit Düse. Das Herz am Lebensbalken ist jetzt ein Roboter-Gesicht, das mit jedem Schaden mehr kaputtgeht. In den Menüs stehen Münze, Edelstein, Steckbrief und Kiste gezeichnet statt als Schriftzeichen (`src/client/Glas.luau`, `Werk.luau`).
+- **Namensschild:** „Lv 12“ und der Rang, bei Abschüssen in Folge ein Blechschädel mit der Zahl.
+- **Panzerglas im Raketenlager und am Schildgenerator.** Dort hielt vorher eine unsichtbare Wand auf, bis zu 7 Studs vor dem, was man sah.
 
 **22 Sprachen** statt zwei, siehe „Sprachen“ weiter unten.
 
@@ -120,6 +131,22 @@ Die größte Fassung bisher: Karten, Raketenkrieg, Siegerehrung, Auren, Menüs u
 - Zombies schlagen nicht mehr durch dünne Wände. Wer auf ein hohes Dach klettert, ist vor ihnen nicht mehr sicher: Nach 4 Sekunden springen sie hinauf.
 - Entsteht im Raketenkrieg ein Bauwerk, wo gerade jemand steht, kommt er daneben ins Freie statt festzustecken.
 - Lädt ein Spielstand verspätet, zieht sich die Figur danach richtig um (Skin, Hut, Aura, Schussfarbe).
+- Wer mit einem Satz durch eine Wand springt und schießt, trifft nichts mehr (vorher zählten 104 von 375 solcher Schüsse, jetzt 0). Wer wirklich kurz ruckelt (bis 0,5 Sekunden), verliert keinen Treffer.
+- Wer unter dem Boden hindurch zum Gegner läuft und schießt, trifft nichts mehr (vorher zählten 24 von 24 solcher Schüsse, jetzt 0).
+- Wechselt die Waffe mitten im Dauerfeuer (Gun Game, Waffenständer, Zombie-Laden), zählt kein Schuss mehr für die falsche Waffe.
+
+**Behoben (Ablauf, Raketenkrieg, Bedienung)**
+
+- Ein schneller zweiter Tipp im Kisten-Film kauft keine zweite Kiste mehr. Im Zombie-Laden bezahlt man die Waffe, die man schon trägt, nicht noch einmal.
+- Eine Stimme aus dem Menü bleibt gültig, auch wenn man noch im Portal steht. Kommen zwei zugleich ans Ziel, gewinnt, wer zuerst da war.
+- Wer in den Raketenkrieg dazukommt, sieht fliegende Raketen und Feuer. Die Tarnkappe taucht erst spät auf dem Radar auf. Wer das Match gewonnen hat und während der Explosion geht, behält seinen Sieg.
+- Meldungen verdecken im Menü keine Reiter mehr, wartende Kisten und das Geschenk stehen auf der Kisten-Seite ganz oben, Fähigkeiten-Karten nehmen in den ersten 0,6 Sekunden keinen Klick an (sonst wählte man aus Versehen).
+- Kaufknöpfe leuchten nur rot, wenn das Geld reicht. Zwei Aufsätze versprachen Dinge, die es nicht gibt (Minikarte, Laserpunkt), und die Titan-Kiste bei voller Sammlung ein legendäres Teil: Die Texte stimmen jetzt.
+- Fällt im Raketenkrieg ein Kern, bleiben die Bots stehen. Vorher rannten 30 von 40 noch 2,8 Sekunden geradeaus weiter.
+- „3 – 2 – 1“ und die Menü-Knöpfe klickten doppelt. Die Siegerkrone steckte bei 13 Skins in deren eigener Krone, Ohren oder Flammen. Rote Auren spielten ihren Auftritt bei jedem Umdrehen neu.
+- Auf „Niedrig“ hatte der Raketenwerfer beim Zielen kein Visier, und drei Skins hatten zwei ungleiche Flügel.
+- Die Rückfrage vor dem Prestige blieb scharf: Wer einmal tippte und später wiederkam, startete mit einem einzigen Tipp. Jetzt wird wieder zuerst gefragt.
+- Im Neon-Distrikt standen Häuser im Hochhaus, an Dachtafeln hingen Leuchtstriche hinter der Tafel, einige Flächen flackerten.
 
 ## Neu in R-3.2 (23.12.)
 
@@ -637,18 +664,19 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.3.** `tools/pruefen.sh` lässt 17 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-3.3.** `tools/pruefen.sh` lässt 18 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
 | `lauf` | Zahlen und Regeln aus Blechduell: XP, Preise, Belohnung, Fähigkeiten, Raketen |
 | `spiel` | ganze Matches in allen Spielarten, Menüs, Handy, Controller, hängende Bots (3 bis 7 Minuten) |
 | `spielstand` | Speichern, Nachladen, Doppelklick, kaputte Stände, Kaufen mit zu wenig Coins |
-| `werkbank` | einzelne Bots, Zombies und Treffer auf einer leeren Karte, Schüsse durch Wände |
+| `werkbank` | einzelne Bots, Zombies und Treffer auf einer leeren Karte, Schüsse durch Wände, Umweg unter dem Boden |
 | `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
+| `rkende` | Ende des Raketenkriegs: wer während der Explosion geht oder kommt |
 | `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |
 | `raum` | Zimmer hinter den Fenstern: nichts schwebt, nichts steckt ineinander |
-| `zierwerk`, `mauerwerk`, `graffiti` | Wandschmuck, Mauern, gesprühte Motive: Lage, Zahl der Teile, Bauzeit in Häppchen |
+| `zierwerk`, `mauerwerk`, `graffiti` | Wandschmuck, Portale, Mauern, gesprühte Motive: Lage, Zahl der Teile, Bauzeit in Häppchen |
 | `zeichen` | keine Pfeile, Herzen, Blitze oder Emojis auf Karten, in der Lobby und im Quelltext |
 | `roboter`, `auren`, `waffen`, `details`, `ehrung` | Figuren, Auren, Waffen, Zierde, Siegerehrung |
 | `sprachen` | 22 Sprachen vollständig, gleiche Lücken, Wechsel im laufenden Spiel |
@@ -710,7 +738,7 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 - **Neue Dateien seit R-3.3.** Karten (Server): `Huelle.luau` (unsichtbare feste Hüllen), `Raum.luau` (Zimmer), `Spruehwand.luau` (Plätze für Wandbilder).
   Karten (nur auf dem Gerät des Spielers, abhängig von der Grafikstufe): `Gelaende.luau` und `Ferne.luau` (Landschaft), `Zierwerk.luau` mit `Bodenlicht.luau`, `Leuchttafel.luau` und `Mittelbild.luau`, `Mauerwerk.luau`,
   `Wappen.luau` (Bestien der Teams), `Graffiti*.luau` (17 Motive, Schrift, Pinsel). Raketenkrieg: `Basenbild.luau`, `Feldbild.luau`, `Raketenbild.luau`. Zierde der Figur: `Zier.luau`, `AuraBau.luau`, `AuraBild.luau`, `AuraLeben.luau`.
-  Oberfläche: `Glas.luau`, `Vollbild.luau` (Handys mit Aussparung), `Sprachwahl.luau`. Grundformen aus Roblox-Netzen: `Form.luau`.
+  Oberfläche: `Glas.luau`, `Vollbild.luau` (Handys mit Aussparung), `Sprachwahl.luau`. Grundformen aus Roblox-Netzen: `Form.luau`. Lobby: `Portalbild.luau`.
 - **Zeit je Bild:** Was der Rechner des Spielers selbst baut, läuft über `Leistung.bauzeit(gilt)` – ein gemeinsames Zeitkonto je Bild. Nach jedem Stück `weiter()` fragen, sonst ruckelt der Kartenstart.
 - **Gesprühte Motive** bestehen aus einfachen Flächen und Linien. Durchsichtige Linien (`Path2D`) brauchen einen `UIGradient` als Kind: `Path2D.Transparency` darf ein Skript in Roblox nicht setzen.
 - **Liste der Roblox-Klassen auffrischen** (nach einem Roblox-Update oder wenn die Prüfung „unbekannte Klasse“ meldet): `tools/roblox-klassen.luau` in Studio in die Befehlszeile einfügen, Datei speichern, dann

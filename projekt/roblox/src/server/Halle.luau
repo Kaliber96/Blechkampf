@@ -2,7 +2,7 @@
 -- Ausstattung der Lobby-Halle (R-2.0): alles, was die Halle bewohnt aussehen lässt. Lobby.luau baut Boden, Wand, Portale und Geräte;
 -- hier kommen dazu: der Boden aus Platten und runden Lichtringen, hinter jedem Gerät eine eingerichtete Koje (Waffenwand, Laufsteg,
 -- Kistenlager, Aufgabenbrett, Pokaltreppe, Trophäen), Werkstatt, Ölbar und Spielautomaten an den übrigen Wänden,
--- Lichterketten unter dem Dach, das große Hologramm über der Mitte, Wirbel in den Portalen und kreisende Drohnen.
+-- Lichterketten unter dem Dach, das große Hologramm über der Mitte, die Scheiben der Portale und kreisende Drohnen.
 -- Die Teile selbst sind Zierde (kein Stoß, keine Kugel); was man erreicht und mehr als 0,6 Studs vorsteht, macht Lobby.luau mit Huelle.luau fest.
 -- Was sich bewegt, liegt im Ordner „Leben“ und wird nur auf dem eigenen Rechner bewegt (client/Leben.luau) – das bleibt durchlässig.
 local RS = game:GetService("ReplicatedStorage")
@@ -556,7 +556,7 @@ local function spielautomat(b: CFrame, f: Color3, nr: number)
 end
 
 -- ---------------------------------------------------------------------------------------------------------
--- Oben: Lichterketten, Träger; Mitte: Hologramm; Portale: Wirbel; Luft: Drohnen
+-- Oben: Lichterketten, Träger; Mitte: Hologramm; Portale: Scheiben; Luft: Drohnen
 -- ---------------------------------------------------------------------------------------------------------
 local BUNT = { c(255, 210, 120), c(255, 120, 110), c(120, 220, 255), c(170, 255, 150), c(230, 150, 255) }
 local function kette(a: Vector3, b: Vector3, hang: number, nr: number)
@@ -630,38 +630,15 @@ local function hologramm(leben: Instance)
 	end
 end
 
-local function portalwirbel(leben: Instance, grad: number, f: Color3)
-	local b = platz(grad, 50) * CFrame.new(0, 12, -6)
-	local m = lebend("wirbel", 0.9, leben)
-	neu("Nabe", nil, Vector3.new(0.2, 0.2, 0.2), b, STAHL, M.SmoothPlastic, m).Transparency = 1
-	-- fünf geschwungene Arme; jedes Stück verbindet zwei Punkte der Spirale, so entsteht ein durchgehender Bogen
-	for arm = 0, 4 do
-		local vor: Vector3? = nil
-		for k = 0, 8 do
-			local r, w = 0.7 + k * 1.02, arm * 2 * PI / 5 + k * 0.36
-			local p = Vector3.new(math.cos(w) * r, math.sin(w) * r, 0)
-			if vor then
-				local d = p - vor
-				local s = neu("Arm", nil, Vector3.new(d.Magnitude * 1.08, 0.75 - k * 0.065, 0.14), b * CFrame.new((p + vor) / 2) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)), f:Lerp(WEISS, math.max(0, 0.6 - k * 0.09)), M.Neon, m)
-				s.Transparency = 0.05 + k * 0.095
-			end
-			vor = p
-		end
-	end
-	local e = Instance.new("ParticleEmitter")
-	e.Name = "Treiben"
-	e.Color = ColorSequence.new(f)
-	e.LightEmission = 0.9
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
-	e.Rate, e.Lifetime, e.Speed = 10, NumberRange.new(1.6, 2.6), NumberRange.new(1, 4)
-	e.SpreadAngle = Vector2.new(40, 40)
-	e.EmissionDirection = Enum.NormalId.Back
-	local quelle = neu("Funken", nil, Vector3.new(15, 18, 0.4), b, STAHL, M.SmoothPlastic)
-	quelle.Transparency = 1
-	e.Parent = quelle
-	-- dunkle, leuchtende Tiefe hinter dem Wirbel
-	local tief = neu("Portaltiefe", nil, Vector3.new(18.4, 22.6, 0.3), b * CFrame.new(0, -0.6, -0.6), f:Lerp(SCHWARZ, 0.86), M.SmoothPlastic)
-	tief.Transparency = 0.12
+-- Portale: Der Server stellt nur die dunkle, ovale Scheibe in den Rahmen. Den Strudel darin zeichnet jeder Rechner selbst (client/Portalbild.luau)
+local function portaltiefe(leben: Instance, nr: number, grad: number, f: Color3)
+	-- platz schaut nach außen, die Scheibe schaut mit +Z zur Mitte der Halle
+	local tief = neu("Portaltiefe", nil, Vector3.new(16.4, 21.8, 0.3), platz(grad, 50) * CFrame.new(0, 12, -6.6), f:Lerp(SCHWARZ, 0.9), M.SmoothPlastic, leben)
+	local oval = Instance.new("SpecialMesh")
+	oval.MeshType = Enum.MeshType.Sphere
+	oval.Parent = tief
+	tief:SetAttribute("Nr", nr)
+	tief:SetAttribute("Farbe", f)
 end
 
 local function drohne(leben: Instance, i: number)
@@ -698,7 +675,7 @@ function H.bauen(o: Instance, m: Vector3)
 	local leben = Instance.new("Folder")
 	leben.Name = "Leben"
 	hologramm(leben)
-	for i, g in { -48, 0, 48 } do portalwirbel(leben, g, ({ GRUEN, CYAN, ROT })[i]) end
+	for i, g in { -48, 0, 48 } do portaltiefe(leben, i, g, ({ GRUEN, CYAN, ROT })[i]) end
 	for i = 1, 3 do drohne(leben, i) end
 	leben.Parent = o
 end

@@ -513,6 +513,45 @@ do -- „Niedrig“ blendet winzige Zierteile an Robotern aus. Aura-Teile bleibe
 	Lei.stufe = vor
 	M.lauf(0.3)
 end
+-- Auftritt der roten Auren: Die Lichtsäule kommt beim Anlegen, nicht noch einmal, nur weil man sich umdreht
+do
+	local vor = Lei.stufe
+	Lei.stufe = 3
+	M.lauf(0.3)
+	local anfang, wieder = 0, 0
+	for nr, x in Zi.AUREN do
+		if x.r ~= "m" then continue end
+		local f = roboter(nr, V3(0, 2.3, -20))
+		f.Parent = workspace
+		local n, an = 0, false
+		local function schauen(sek: number, ziel: number)
+			cam.CFrame = CFr.lookAt(V3(0, 5, 0), V3(0, 3, ziel))
+			M.lauf(sek, function()
+				local hell = false
+				local o = f:FindFirstChild("AuraBild")
+				for _, b in if o then o:GetDescendants() else {} do
+					if b.ClassName == "Beam" and b.Enabled ~= false and (b.Brightness or 0) > 0.1 and b.Attachment0.Position.Y - b.Attachment1.Position.Y > 14 then hell = true end
+				end
+				if hell and not an then n += 1 end
+				an = hell
+			end)
+		end
+		schauen(2, -20)
+		anfang += n
+		n = 0
+		for _ = 1, 3 do
+			schauen(0.8, 20)
+			schauen(1.2, -20)
+		end
+		wieder += n
+		f:Destroy()
+		M.lauf(0.4)
+	end
+	pruefe("Rote Auren: Die Lichtsäule des Auftritts kommt beim Anlegen, aber nicht bei jedem Umdrehen", anfang >= 5 and wieder == 0, anfang .. " beim Anlegen, " .. wieder .. " beim Umdrehen")
+	Lei.stufe = vor
+	kamera(20)
+	M.lauf(0.3)
+end
 pruefe("Kein Laufzeitfehler", #M.fehler == 0, if #M.fehler > 0 then string.sub(M.fehler[1], 1, 300) else "")
 pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
 print(gut .. " Auren-Prüfungen bestanden, " .. schlecht .. " rot")

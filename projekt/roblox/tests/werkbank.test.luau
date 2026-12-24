@@ -1042,6 +1042,143 @@ do
 	aufraeumen()
 end
 
+-- 6d2) Derselbe Sprung aus der Nähe: Der Weg-Vorrat reicht für 2,5 s stockende Leitung (rund 100 Studs). Bis R-3.3 traf man darum aus 20 bis 80 Studs durch die Mauer
+--      jedes Mal, und das Zurückstellen setzte einen danach neben den Gegner. Ehrliche, die mit stockender Leitung um eine Mauer laufen, verlieren nichts.
+do
+	local Schuss = holen("shared/Netz").holen("Schuss")
+	local gleich, spaeter, neben, los, text = 0, 0, 0, 0, ""
+	for i, weit in { 20, 45, 60, 80 } do
+		leereKarte({ { 99, 20, 2, 80, 0, 14 } })
+		local k, sp = spielerDa("Nah" .. i, 5300 + i, V3.new(8 - weit, 3.2, 0))
+		local z = spielerDa("Nahziel" .. i, 5310 + i, V3.new(13, 3.2, 0))
+		Kampf.waffeSetzen(k, 8)
+		M.lauf(2)
+		local heim, fern = k.wurzel.Position, z.wurzel.Position
+		local da = 0
+		for n = 1, 6 do
+			k.wurzel.CFrame = M.CFrame.lookAt(heim, V3.new(fern.X, heim.Y, fern.Z))
+			k.ammo, k.ladenBis = 4, 0
+			M.lauf(3.5)
+			k.wurzel.CFrame = M.CFrame.lookAt(fern + V3.new(-5, 0, 0), fern)
+			if n > 3 then M.lauf(0.6) end -- erst eine Weile neben ihm stehen, dann schießen
+			k.wurzel.CFrame = M.CFrame.lookAt(k.wurzel.Position, V3.new(fern.X, k.wurzel.Position.Y, fern.Z))
+			z.hp, z.maxHp, z.schutzBis = 1e6, 1e6, 0
+			los += 1
+			Schuss.OnServerEvent:Fire(sp, { { pos = fern + V3.new(-0.7, 1.6, 0), teil = z.figur:FindFirstChild("Head") } })
+			if z.hp < 1e6 then
+				da += 1
+				if n > 3 then spaeter += 1 else gleich += 1 end
+			end
+			M.lauf(0.09)
+			-- wieder zurück und auch dort ein Schuss: Die Stelle, an die der Server ihn zurückstellt, darf nicht beim Gegner liegen
+			k.wurzel.CFrame = M.CFrame.lookAt(heim, V3.new(fern.X, heim.Y, fern.Z))
+			k.letzterSchuss = 0
+			Schuss.OnServerEvent:Fire(sp, { { pos = V3.new(-1, 3.2, 0) } })
+			M.lauf(0.09)
+			if (k.gutPos - fern).Magnitude < 10 then neben += 1 end
+		end
+		text ..= weit .. " Studs: " .. da .. " von 6, "
+		aufraeumen()
+	end
+	pruefe("Schummel-Schutz: Wer nur 20 bis 80 Studs weit durch eine Mauer zum Gegner springt, trifft weder sofort noch 0,6 s später und wird nicht neben den Gegner zurückgestellt",
+		gleich + spaeter == 0 and neben == 0 and los == 24, text .. gleich .. " sofort, " .. spaeter .. " später; letzte gute Stelle " .. neben .. "-mal beim Gegner")
+	-- Ehrlich: immer rund um eine 40 Studs lange, 14 hohe Mauer sprinten und rutschen, dabei Dauerfeuer; die Leitung stockt immer wieder bis zu 0,5 s
+	leereKarte({ { 80, 59, 40, 2, 0, 14 } })
+	local k, sp = spielerDa("Umrunder", 5320, V3.new(0, 3.2, 6))
+	Kampf.waffeSetzen(k, 3)
+	M.lauf(2)
+	local hoehe = k.wurzel.Position.Y
+	local rand = { V3.new(-23, 0, 3), V3.new(23, 0, 3), V3.new(23, 0, -3), V3.new(-23, 0, -3) } -- eng um beide Enden herum
+	local ort, naechst, ecke = V3.new(0, hoehe, 3), M.jetzt() + 0.3, 2
+	local stockBis, schuesse, gesperrt, runden = 0, 0, 0, 0
+	local post: { any } = {}
+	local start = M.jetzt()
+	M.lauf(60, function()
+		local t = M.jetzt()
+		k.hp = 1e6
+		local rest = 16.9 * k.werte.spd * (if (t - start) % 1.15 < 0.6 then 1.6 else 1.3) * 0.03
+		local blick = V3.new(1, 0, 0)
+		while rest > 0 do
+			local zu = V3.new(rand[ecke].X - ort.X, 0, rand[ecke].Z - ort.Z)
+			local w = math.min(rest, zu.Magnitude)
+			if zu.Magnitude > 0.001 then
+				ort += zu.Unit * w
+				blick = zu.Unit
+			end
+			rest -= w
+			if zu.Magnitude - w < 0.001 then
+				ecke = ecke % 4 + 1
+				if ecke == 1 then runden += 1 end
+			end
+		end
+		if t > stockBis and math.random() < 0.02 then stockBis = t + math.random() * 0.5 end
+		local an = math.max(t + 0.05, stockBis + 0.05)
+		table.insert(post, { an, M.CFrame.lookAt(ort, ort + blick) })
+		if t >= naechst then
+			naechst += 1 / k.werte.rate
+			table.insert(post, { an, nil, ort + blick * 3 })
+		end
+		while post[1] and post[1][1] <= t do
+			local m = table.remove(post, 1)
+			if m[2] then
+				k.wurzel.CFrame = m[2]
+			else
+				k.ammo, k.ladenBis = 25, 0
+				schuesse += 1
+				Schuss.OnServerEvent:Fire(sp, { { pos = m[3] } })
+				if (k.schussSperre or 0) > t then gesperrt += 1 end
+			end
+		end
+	end)
+	pruefe("Schummel-Schutz: Wer ehrlich im Sprint eng um eine Mauer läuft und dabei feuert, wird nicht gesperrt, auch wenn die Leitung bis 0,5 s stockt", schuesse > 400 and runden > 8 and gesperrt == 0,
+		string.format("%d Runden um die Mauer, %d Schüsse, %d gesperrt", runden, schuesse, gesperrt))
+	aufraeumen()
+end
+
+-- 6d3) Derselbe Sprung mit einem Umweg unter dem Boden: Dort stehen keine Mauern im Weg. Bis R-3.3 trafen so 24 von 24 Schüssen auf 12 Karten.
+do
+	local Schuss = holen("shared/Netz").holen("Schuss")
+	local schwere = workspace.Gravity
+	workspace.Gravity = 93.75
+	local getroffen, los = 0, 0
+	for i, tief in { -0.5, -3.2, -6 } do
+		leereKarte({ { 99, 20, 2, 80, 0, 14 } })
+		local k, sp = spielerDa("Keller" .. i, 5340 + i, V3.new(-40, 3.2, 0))
+		local z = spielerDa("Kellerziel" .. i, 5350 + i, V3.new(20, 3.2, 0))
+		Kampf.waffeSetzen(k, 8)
+		M.lauf(3.5)
+		z.hp, z.maxHp, z.schutzBis = 1e6, 1e6, 0
+		local fern = z.wurzel.Position
+		k.wurzel.CFrame = M.CFrame.new(15, tief, 0)
+		M.lauf(0.9)
+		k.wurzel.CFrame = M.CFrame.lookAt(V3.new(15, fern.Y, 0), fern)
+		los += 1
+		Schuss.OnServerEvent:Fire(sp, { { pos = fern + V3.new(-0.7, 0, 0), teil = z.figur:FindFirstChild("Rumpf") } }, 8)
+		if z.hp < 1e6 then getroffen += 1 end
+		aufraeumen()
+	end
+	pruefe("Schummel-Schutz: Auch unter dem Boden hindurch kommt niemand hinter die Mauer zum Schuss", getroffen == 0 and los == 3, getroffen .. " von " .. los .. " trafen")
+	workspace.Gravity = schwere
+end
+-- 6d4) Das Zurückstellen nach dem Fliegen ist der Server, kein zweiter Verstoß
+do
+	local schwere = workspace.Gravity
+	workspace.Gravity = 93.75
+	leereKarte({ { 99, 20, 2, 80, 0, 9 } })
+	local k = spielerDa("Schweber", 5360, V3.new(-12, 3.2, 0))
+	Kampf.waffeSetzen(k, 1)
+	M.lauf(2)
+	local Z = Kampf.SCHUTZ.zaehler
+	local tempo, flug, start = Z.tempo, Z.flug, M.jetzt()
+	M.lauf(4, function()
+		if Z.flug > flug then return end
+		local t = M.jetzt() - start
+		k.wurzel.CFrame = M.CFrame.new(-12 + math.min(t * 20, 30), 2.3 + math.min(6.5, t * 25), 0)
+	end)
+	pruefe("Schummel-Schutz: Das Zurückstellen nach dem Fliegen zählt nur einmal, nicht noch einmal als zu schnell", Z.flug == flug + 1 and Z.tempo == tempo, (Z.flug - flug) .. " Flug, " .. (Z.tempo - tempo) .. " Tempo")
+	aufraeumen()
+	workspace.Gravity = schwere
+end
 -- 6e) Raketenwerfer: Fällt das Ziel, während die Meldung unterwegs ist, geht die Rakete dort hoch, wo es eben noch stand – nicht irgendwo dahinter.
 do
 	local Schuss = holen("shared/Netz").holen("Schuss")
@@ -1122,6 +1259,43 @@ do
 	Kampf.modus, Kampf.ggFolge = "dm", {}
 end
 
+-- 6f2) Gun Game: Schüsse, die noch mit der vorigen Waffe abgegeben wurden, kommen bei langsamer Leitung erst nach dem Wechsel an. Sie gelten nicht mehr:
+--      Sonst zählten sie mit den Werten der neuen Waffe und nähmen ihr eine Kugel, die der Spieler auf seinem Bildschirm noch hat.
+do
+	local Schuss = holen("shared/Netz").holen("Schuss")
+	leereKarte({})
+	Kampf.modus, Kampf.ggFolge = "gg", { 5, 6, 3 }
+	local k, sp = spielerDa("Schütze", 5340, V3.new(-8, 2.3, 0))
+	local a = spielerDa("Vorn", 5341, V3.new(4, 2.3, 0))
+	local b = spielerDa("Daneben", 5342, V3.new(4, 2.3, 3))
+	k.ggStufe, k.k = 1, 0
+	Kampf.ausruestung(k)
+	M.lauf(1.2)
+	k.wurzel.CFrame = M.CFrame.lookAt(k.wurzel.Position, a.wurzel.Position)
+	for _, x in { a, b } do x.maxHp, x.schutzBis, x.hp = 1000, 0, 1000 end
+	a.hp = 1
+	local function feuern(z: any, wi: number?): (number, number)
+		local hp, ammo = z.hp, k.ammo
+		Schuss.OnServerEvent:Fire(sp, { { pos = z.wurzel.Position + V3.new(-1.2, 0, 0), teil = z.figur:FindFirstChild("Rumpf") } }, wi)
+		return hp - z.hp, ammo - k.ammo
+	end
+	Schuss.OnServerEvent:Fire(sp, { { pos = a.wurzel.Position + V3.new(-1.2, 0, 0), teil = a.figur:FindFirstChild("Rumpf") } }, 5)
+	local neu, voll = k.wi, k.ammo
+	M.lauf(0.18)
+	local dAlt, kAlt = feuern(b, 5) -- unterwegs gewesen: noch mit der AK-47
+	M.lauf(0.18)
+	local dNeu, kNeu = feuern(b, 6)
+	M.lauf(0.18)
+	local dOhne, kOhne = feuern(b, nil) -- ohne Angabe zählt der Schuss wie bisher
+	M.lauf(1.2)
+	local dSpaet, kSpaet = feuern(b, 5) -- lange nach dem Wechsel hilft eine falsche Nummer niemandem: es zählt immer die Waffe, die der Server kennt
+	pruefe("Gun Game: Ein Schuss, der noch mit der vorigen Waffe unterwegs war, zählt nicht mit der neuen und kostet sie keine Kugel; die eigenen Schüsse der neuen Waffe zählen alle",
+		neu == 6 and voll == 25 and dAlt == 0 and kAlt == 0 and dNeu > 5 and kNeu == 1 and dOhne == dNeu and kOhne == 1 and dSpaet == dNeu and kSpaet == 1,
+		string.format("neue Waffe %d; alter Schuss: %.0f Schaden, %d Kugeln; neue: %.0f, %d; ohne Nummer: %.0f, %d; später: %.0f, %d", neu, dAlt, kAlt, dNeu, kNeu, dOhne, kOhne, dSpaet, kSpaet))
+	aufraeumen()
+	Kampf.modus, Kampf.ggFolge = "dm", {}
+end
+
 -- 6g) Zombies: Eine Wand dazwischen schützt vor Hieb und Zünder; die Kante der Kiste, auf der man steht, nicht.
 do
 	local function schaden(teile: any, art: number, ich: any, er: any, sek: number): number
@@ -1150,6 +1324,72 @@ do
 	local kiste = schaden({ { 96, 56, 4, 8, 0, 3 } }, 1, V3.new(-1.2, 5.3, 0), V3.new(1.6, 2.3, 0), 6)
 	pruefe("Zombies: Hieb und Zünder treffen niemanden hinter einer Wand, im Freien und auf einer Kiste schon", hiebWand == 0 and zuendWand == 0 and hiebFrei > 20 and zuendFrei > 20 and kiste > 20,
 		string.format("Hieb: Wand %.0f, frei %.0f, auf der Kiste %.0f; Zünder: Wand %.0f, frei %.0f", hiebWand, hiebFrei, kiste, zuendWand, zuendFrei))
+	Kampf.modus = "dm"
+end
+
+-- 6h) Zombies: Mitten auf einem 8 Studs hohen, 10 Studs breiten Dach reicht vom Boden aus kein Hieb hin, auch nicht aus dem Sprung. Bis R-3.3 sprang erst ab 9 Studs Höhe einer hinauf:
+--     An 18 Orten auf 7 Karten stand man in Zombies völlig sicher. Auf einer Kiste, an die sie heranreichen, springt weiter keiner hinauf.
+do
+	local function belagert(hoch: number, breit: number, sek: number): (number, number)
+		leereKarte({ { 100 - breit / 2, 60 - breit / 2, breit, breit, 0, hoch } })
+		Kampf.modus = "zm"
+		local k = spielerDa("Mensch", 5330, V3.new(0, hoch + 2.3, 0))
+		k.wurzel.CFrame = M.CFrame.new(0, hoch + 2.3, 0)
+		local rudel = {}
+		for i = 1, 3 do
+			local z = Kampf.neu({ name = "Zombie", zombie = true, art = 1 })
+			Kampf.aufstellen(z, V3.new(20 + i * 3, 2.3, 10 * i - 20))
+			table.insert(rudel, z)
+		end
+		k.hp, k.maxHp, k.schutzBis = 1e6, 1e6, 0
+		local hiebe, hp, oben = 0, 1e6, 0
+		M.lauf(sek, function()
+			k.wurzel.CFrame = M.CFrame.new(0, hoch + 2.3, 0)
+			k.pruefFigur, k.flugFigur = nil, nil
+			if k.hp < hp then hiebe += 1 end
+			hp = k.hp
+			local n = 0
+			for _, z in rudel do if z.wurzel and z.wurzel.Position.Y > hoch + 1.5 then n += 1 end end
+			oben = math.max(oben, n)
+		end)
+		aufraeumen()
+		return hiebe, oben
+	end
+	local dachHiebe, dachOben = belagert(8.1, 10, 20)
+	local kisteHiebe, kisteOben = belagert(3, 4, 20)
+	pruefe("Zombies: Auch mitten auf einem 8 Studs hohen Dach ist niemand sicher – nach einigen Sekunden springt einer hinauf; auf eine Kiste, an die sie heranreichen, springt keiner",
+		dachHiebe > 0 and dachOben >= 1 and kisteHiebe > 5 and kisteOben == 0, string.format("Dach: %d Hiebe, %d oben; Kiste: %d Hiebe, %d oben", dachHiebe, dachOben, kisteHiebe, kisteOben))
+	Kampf.modus = "dm"
+end
+
+-- 6i) Zombie-Laden: Wer die Waffe schon in der Hand hat, zahlt nicht noch einmal und behält seine Aufsätze. (Bis R-3.3 kostete die eigene AK-47 mit Aufsätzen dort
+--     1.750 Punkte, und man hatte danach eine ohne: 25 statt 43 Schuss.)
+do
+	local Meldung = holen("shared/Netz").holen("Meldung")
+	leereKarte({})
+	Kampf.modus = "zm"
+	local k, sp = spielerDa("Kunde", 5345, V3.new(0, 2.3, 0))
+	local echt = M.meta.METH.FireClient
+	local gesagt: { string } = {}
+	M.meta.METH.FireClient = function(s: any, an: any, text: any, ...)
+		if s == Meldung and an == sp then table.insert(gesagt, tostring(text)) end
+		return echt(s, an, text, ...)
+	end
+	k.punkte, k.ausgegeben = 8000, 0
+	Kampf.waffeSetzen(k, 5, { 3, 3, 3, 3 })
+	local magEigen = k.werte.mag
+	k.ammo = 7
+	Kampf.zmKauf(sp, 5)
+	local nach1, mag1, ammo1 = k.punkte, k.werte.mag, k.ammo
+	Kampf.zmKauf(sp, 6)
+	local nach2, wi2 = k.punkte, k.wi
+	Kampf.zmKauf(sp, 6)
+	local nach3 = k.punkte
+	M.meta.METH.FireClient = echt
+	pruefe("Zombie-Laden: Die Waffe, die man schon in der Hand hat, kostet nichts und behält ihre Aufsätze, mit einer Meldung, warum; eine andere kauft man wie immer",
+		nach1 == 8000 and mag1 == magEigen and ammo1 == 7 and gesagt[1] == "Diese Waffe hast du schon" and nach2 == 6000 and wi2 == 6 and nach3 == 6000 and k.ausgegeben == 2000,
+		string.format("8000 → %d (Magazin %d statt %d) → %d → %d Punkte, Meldung „%s“", nach1, mag1, magEigen, nach2, nach3, tostring(gesagt[1])))
+	aufraeumen()
 	Kampf.modus = "dm"
 end
 

@@ -266,7 +266,7 @@ local function portal(o: Model, nr: number, grad: number)
 	hof(o, rand, 0.7, 0.88)
 	zyl(o, "PortalScheibe", 16, 0.6, pos + Vector3.new(0, 0.2, 0), STAHL2, Enum.Material.Metal)
 	local feld = zyl(o, "PortalFeld", 13, 0.12, pos + Vector3.new(0, 0.54, 0), farbe, Enum.Material.Neon)
-	feld.Transparency = 0.45
+	feld.Transparency = 0.85 -- fast klar: Darüber laufen die Lichtwellen (client/Portalbild.luau)
 	feld:SetAttribute("Nr", nr) -- der Spieler-Teil hängt hier „Passt zu deiner Aufgabe“ an (Einstieg)
 	local strahl = zyl(o, "PortalStrahl", 11, 30, pos + Vector3.new(0, 15, 0), farbe, Enum.Material.Neon)
 	strahl.Transparency = 0.93
@@ -472,6 +472,7 @@ local function festmachen(o: Instance, schritt: number)
 end
 
 local kleid: { [Player]: { any } } = {} -- Farben, Hut, Skin und Aura der Lobby-Figur
+local steht: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any -- in diesem Portal steht er gerade (0 = in keinem)
 local HAPPEN = 60 -- Zierteile je Bild
 L.sofort = false -- nur für Tests: alles in einem Rutsch
 function L.bauen()
@@ -558,6 +559,7 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: num
 	local pos = L.startpunkt()
 	f:PivotTo(wo or CFrame.lookAt(pos, p3(0, pos.Y - L.MITTE.Y, 0)))
 	figuren[sp] = f
+	if not wo then steht[sp] = nil end -- frisch hingestellt (nicht nur umgezogen)
 	kleid[sp] = { farbe, arm, hut, skin, aura }
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum then
@@ -643,9 +645,15 @@ function L.pruefen(stimmen: { [Player]: number }, anzahl: number): boolean
 				local pos = L.startpunkt()
 				f:PivotTo(CFrame.new(pos))
 			else
+				-- Es zählt das Betreten, nicht das Stehen: Sonst wäre eine Stimme im Menü gleich wieder weg, solange man im Portal steht
+				local drin = 0
 				for i, p in portale do
-					if i <= anzahl and (lokal.X - p.x) ^ 2 + (lokal.Z - p.z) ^ 2 < 8.2 ^ 2 and lokal.Y < 9 and stimmen[sp] ~= i then
-						stimmen[sp] = i
+					if i <= anzahl and (lokal.X - p.x) ^ 2 + (lokal.Z - p.z) ^ 2 < 8.2 ^ 2 and lokal.Y < 9 then drin = i end
+				end
+				if drin ~= (steht[sp] or 0) then
+					steht[sp] = drin
+					if drin > 0 and stimmen[sp] ~= drin then
+						stimmen[sp] = drin
 						geaendert = true
 					end
 				end
@@ -664,7 +672,7 @@ function L.anzeigen(wahl: { any }, zaehl: { number }, rest: number?, wartet: boo
 			if p.karte then p.karte.Text = tostring(w.karteName) end
 			local n = zaehl[i] or 0
 			if p.stimmen then p.stimmen.Text = if n == 0 then "noch keine Stimme" elseif n == 1 then "1 Stimme" else n .. " Stimmen" end
-			if p.feld then p.feld.Transparency = if n > 0 then 0.2 else 0.5 end
+			if p.feld then p.feld.Transparency = if n > 0 then 0.6 else 0.85 end
 		end
 	end
 	if anzeige.zeit then anzeige.zeit.Text = if wartet then "Stimm ab" else "Start in " .. tostring(rest or 0) .. " s" end

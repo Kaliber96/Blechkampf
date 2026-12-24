@@ -214,10 +214,10 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			local raster = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, rasterY, 0), Size = UDim2.new(0.94, 0, 0, zeilen * (zellH + 8)), ZIndex = 43 }, film)
 			raster:SetAttribute("Spalten", spalten)
 			neu("UIGridLayout", { CellSize = UDim2.fromOffset(zellB, zellH), CellPadding = UDim2.fromOffset(8, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, raster)
-			local ZEICHEN: { [string]: { any } } = { c = { "●", W.GOLD }, gem = { "◆", W.BLAU }, tok = { "★", W.GRUEN } }
+			local FARBE: { [string]: Color3 } = { c = W.GOLD, gem = W.BLAU, tok = W.GRUEN }
 			for i, x in k.inhalt do
 				local selten = PD.SELTEN[x.selten]
-				local c = if x.art == "i" then W.seltenFarbe(x.selten) elseif ZEICHEN[x.art] then ZEICHEN[x.art][2] else W.GRAU
+				local c = if x.art == "i" then W.seltenFarbe(x.selten) else FARBE[x.art] or W.GRAU
 				local edel = x.art == "i" and (Z.RANG[x.selten] or 0) >= 4
 				-- Das Gitter bestimmt die Größe seiner Kinder – darum wächst die Karte in einer eigenen Zelle
 				local zelle = neu("Frame", { Name = "Zelle", BackgroundTransparency = 1, Size = UDim2.fromOffset(zellB, zellH), LayoutOrder = i, ZIndex = 43 }, raster)
@@ -229,12 +229,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				if teil then
 					Buehne.bild(bild, teil.t, teil.i)
 				else
-					local e = ZEICHEN[x.art] or { "★", W.AKZENT }
-					if ZEICHEN[x.art] then
-						W.wert(bild, x.art, 45)
-					else
-						W.text(bild, e[1], UDim2.fromScale(0.1, 0.12), UDim2.fromScale(0.8, 0.76), math.max(40, math.floor(zellH * 0.75)), e[2], 45):SetAttribute("Fest", true)
-					end
+					W.wert(bild, if FARBE[x.art] then x.art else "paket", 45)
 				end
 				local zusatz = if x.bonus then "Glücksbonus" elseif tonumber(x.doppelt) then "Doppelt: +" .. G.zahl(x.doppelt) .. " Coins" elseif x.art == "i" and selten then selten.n else nil
 				local zweiZeilen = zusatz ~= nil and zellH >= 40
@@ -272,7 +267,16 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			if uebrig > 0 then
 				table.insert(knoepfe, { "Nochmal", "Nochmal öffnen (" .. uebrig .. ")", W.AKZENT, 200, function() senden("kiste", k.art) end })
 			elseif preis and coins >= preis then
-				table.insert(knoepfe, { "Nochmal", "Noch eine · " .. G.zahl(preis) .. " Coins", W.AKZENT, 200, function() senden("kisteJetzt", k.art) end })
+				-- Wer tippt, um den Film zu überspringen (oder schnell alle seine Kisten öffnet), tippt oft gleich weiter – genau dorthin, wo
+				-- jetzt „Noch eine“ steht. Darum kauft der Knopf erst, wenn 0,6 s lang niemand auf ihn getippt hat.
+				local frei = os.clock() + 0.6
+				table.insert(knoepfe, { "Nochmal", "Noch eine · " .. G.zahl(preis) .. " Coins", W.AKZENT, 200, function()
+					if os.clock() < frei then
+						frei = os.clock() + 0.6
+						return
+					end
+					senden("kisteJetzt", k.art)
+				end })
 			end
 			table.insert(knoepfe, { "Weiter", "Weiter", if #knoepfe == 0 then W.AKZENT else W.BG2, 130, zu })
 			local breit = -10

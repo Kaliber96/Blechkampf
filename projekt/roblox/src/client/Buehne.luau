@@ -187,9 +187,9 @@ local function hutBlick(nr: number, unter: number, winkel: number): Blick
 	return { mitte = Vector3.new(0, SCHEITEL + (oben + unten) / 2, 0), weit = halb / math.tan(math.rad(13)) * 1.04 + 0.6, winkel = winkel, hoch = 1.1 }
 end
 -- Karten der Rangliste: von den Knien aufwärts, beim Ersten passt die Krone noch mit hinein, bei hohen Hüten geht die Kamera zurück
-local function kartenBlick(krone: boolean, hut: number, aura: boolean): Blick
+local function kartenBlick(krone: boolean, hut: number, skin: number, aura: boolean): Blick
 	local oben = SCHEITEL + (if hut > 0 then math.max(0.4, HutBau.masse(hut) + 0.2) else 1.05) -- ohne Hut ragt die Antenne heraus
-	if krone then oben = math.max(oben, 2.3 + (HutBau.kroneHoch(hut) or 1.9) + 0.75) end
+	if krone then oben = math.max(oben, 2.3 + (SkinBild.kroneHoch(hut, skin) or 1.9) + 0.75) end
 	local unten = 1.5
 	if aura then oben, unten = oben + 0.7, unten - 0.5 end -- etwas weiter weg, damit man sie auch sieht
 	return { mitte = Vector3.new(0, (oben + unten) / 2, 0), weit = (oben - unten) / 2 / math.tan(math.rad(13)) * 1.05 + 0.6, winkel = 0.25, hoch = 0.5, schwenk = 0.3 }
@@ -313,11 +313,11 @@ local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, 
 		end
 		m.Parent = welt
 		local b: Blick = if o.nah then hutBlick(o.hut or 0, 1.35, 0.4) else { mitte = Vector3.new(0, 2.6, 0), weit = if o.schau then 11.6 else 13.6, winkel = 0.45, hoch = 1.6 }
-		if o.karte then b = kartenBlick(o.krone == true, o.hut or 0, (tonumber(o.aura) or 0) > 0) end
+		if o.karte then b = kartenBlick(o.krone == true, o.hut or 0, o.skin or 0, (tonumber(o.aura) or 0) > 0) end
 		menueLack(m)
 		b.kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true, puppe ~= nil)
 		b.puppe = if puppe then puppe(m, not o.karte) else nil
-		local kroneHoch = if o.krone then HutBau.kroneHoch(o.hut or 0) else nil
+		local kroneHoch = if o.krone then SkinBild.kroneHoch(o.hut or 0, o.skin) else nil
 		if kroneHoch then
 			local kern = HutBau.krone(Leistung.stufe > 1)
 			kern.CFrame = CFrame.new(0, 2.3 + kroneHoch, 0)

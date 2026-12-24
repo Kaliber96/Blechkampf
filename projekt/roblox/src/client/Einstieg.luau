@@ -9,6 +9,7 @@ local Ziele = require(RS.Shared.Ziele)
 local Netz = require(RS.Shared.Netz)
 local Text = require(script.Parent.Text)
 local Glas = require(script.Parent.Glas)
+local W = require(script.Parent.Werk)
 
 local E = {}
 
@@ -71,7 +72,7 @@ function E.karte(eltern: Instance, nr: number)
 	-- Serie
 	zeile(k, "Tages-Serie – Tag " .. se.tag .. " von " .. #F.SERIE_COINS, UDim2.fromOffset(12, 6), UDim2.new(0.6, -12, 0, 20), 16, AKZENT, 13)
 	local sieg = type(p.ersterSieg) == "table" and p.ersterSieg.offen
-	local rechts = zeile(k, if sieg then "Erster Sieg heute: +50 % XP" else "Erster Sieg heute: geschafft ✓", UDim2.new(0.6, 0, 0, 7), UDim2.new(0.4, -12, 0, 18), 13, if sieg then WEISS else GRUEN, 13)
+	local rechts = zeile(k, if sieg then "Erster Sieg heute: +50 % XP" else "Erster Sieg heute: geschafft", UDim2.new(0.6, 0, 0, 7), UDim2.new(0.4, -12, 0, 18), 13, if sieg then WEISS else GRUEN, 13)
 	rechts.TextXAlignment = Enum.TextXAlignment.Right
 	local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -154, 0, 36), ZIndex = 12 }, k)
 	neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
@@ -81,9 +82,13 @@ function E.karte(eltern: Instance, nr: number)
 		local f: Frame = neu("Frame", { BackgroundColor3 = if heute then AKZENT elseif fertig then GRUEN else WEISS, BackgroundTransparency = if heute then 0.05 elseif fertig then 0.72 else 0.9,
 			BorderSizePixel = 0, Size = UDim2.new(1 / #F.SERIE_COINS, -5, 1, 0), LayoutOrder = i, ZIndex = 12 }, reihe)
 		rund(f, 6)
-		local l = zeile(f, if fertig then "✓" else "+" .. coins, UDim2.fromOffset(2, 4), UDim2.new(1, -4, 1, -8), 15, if heute then WEISS elseif fertig then GRUEN else GRAU, 13)
-		l.TextXAlignment = Enum.TextXAlignment.Center
-		l:SetAttribute("Fest", true)
+		if fertig then
+			W.wert(f, "c", 13, 0.74) -- schon eingesammelt: Die Münze liegt drin
+		else
+			local l = zeile(f, "+" .. coins, UDim2.fromOffset(2, 4), UDim2.new(1, -4, 1, -8), 15, if heute then WEISS else GRAU, 13)
+			l.TextXAlignment = Enum.TextXAlignment.Center
+			l:SetAttribute("Fest", true)
+		end
 	end
 	local b: TextButton = neu("TextButton", { Name = "SerieHolen", Text = if se.geholt then "Morgen wieder" else "Abholen", TextScaled = true, Font = FETT, TextColor3 = if se.geholt then GRAU else WEISS,
 		BackgroundColor3 = if se.geholt then BG else AKZENT, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 30), Size = UDim2.fromOffset(120, 36), ZIndex = 13,
@@ -125,6 +130,7 @@ E.gezeigt = {} :: { string } -- letzte Einblendungen (für die Prüfungen)
 
 local ZU, AUF = UDim2.new(0.5, 0, 0, 30), UDim2.new(0.5, 0, 0, 50) -- unter den Meldungen, über dem Fadenkreuz (auch am Handy)
 local ZU_KAMPF, AUF_KAMPF = UDim2.new(-0.4, 0, 0, 166), UDim2.new(0, 16, 0, 166) -- unter der Aufgaben-Meldung (Lohn.luau)
+local ZU_MENUE, AUF_MENUE = UDim2.new(0.5, 0, 1, -30), UDim2.new(0.5, 0, 1, -54) -- offenes Menü: am unteren Rand, sonst sind Reiter und „×“ so lange verdeckt
 E.belegt = nil :: (() -> boolean)? -- sagt, ob die Rangliste am Matchende gerade den Bildschirm hat (setzt Main.client.luau)
 local function filmOffen(): boolean
 	if not Gui then return false end
@@ -142,8 +148,9 @@ local function weiter()
 			ruf.unter.Text = x.unter
 			-- Im Kampf klein am linken Rand, damit das Fadenkreuz frei bleibt
 			local s = Gui and Gui.stand
-			local kampf = s ~= nil and s.phase ~= "pause" and s.phase ~= "ende"
-			local zu, auf = if kampf then ZU_KAMPF else ZU, if kampf then AUF_KAMPF else AUF
+			local menue = Gui ~= nil and Gui.menuOffen == true
+			local kampf = not menue and s ~= nil and s.phase ~= "pause" and s.phase ~= "ende"
+			local zu, auf = if menue then ZU_MENUE elseif kampf then ZU_KAMPF else ZU, if menue then AUF_MENUE elseif kampf then AUF_KAMPF else AUF
 			ruf.rahmen.AnchorPoint = Vector2.new(if kampf then 0 else 0.5, 0)
 			ruf.rahmen.Size = UDim2.new(if kampf then 0.36 else 0.62, 0, 0, 48)
 			ruf.rahmen.Position = zu
@@ -182,7 +189,7 @@ local function pilleNeu()
 	if an then
 		if profil.nachladen then
 			t, farbe = "Spielstand lädt noch nicht – deine Matches werden später nachgetragen", ROT
-		elseif profil.serie and not profil.serie.geholt then
+		elseif profil.serie and not profil.serie.geholt and not (profil.einsteiger and profil.einsteiger.naechster == 1) then -- Neulinge zuerst ins Match („Wähle dein erstes Match“), nicht ins Menü
 			t = "Dein Tagesgeschenk wartet: Menü öffnen und abholen"
 		else
 			local ziel, _, lohn, ist, von = E.ziel(profil)
@@ -219,7 +226,7 @@ function E.portalSchilder(s: any)
 			local scheibe = feld :: BasePart
 			local punkt = neu("Attachment", { Name = "AufgabePunkt", Position = scheibe.CFrame:PointToObjectSpace(scheibe.Position + Vector3.new(0, 20, 0)) }, scheibe)
 			b = neu("BillboardGui", { AutoLocalize = false, Name = "PasstZurAufgabe", Adornee = punkt, Size = UDim2.fromScale(17, 2.6), MaxDistance = 160, LightInfluence = 0 }, scheibe)
-			local t = neu("TextLabel", { BackgroundColor3 = AKZENT, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "★ Passt zu deiner Aufgabe", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = WEISS }, b)
+			local t = neu("TextLabel", { BackgroundColor3 = AKZENT, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "Passt zu deiner Aufgabe", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = WEISS }, b)
 			neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, t)
 			neu("UIPadding", { PaddingTop = UDim.new(0.16, 0), PaddingBottom = UDim.new(0.16, 0), PaddingLeft = UDim.new(0.05, 0), PaddingRight = UDim.new(0.05, 0) }, t)
 			Text.beobachten(b)

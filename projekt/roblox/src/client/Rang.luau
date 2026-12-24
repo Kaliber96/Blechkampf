@@ -35,6 +35,22 @@ function M.zusatz(uid: any): string
 	end
 	return ""
 end
+local HOCH = 24
+-- Höchste Stufe der Spielart-Meisterschaft (1 bis 10): ein Blechschädel, je zwei Stufen Bronze, Silber, Gold, Platin und zuletzt Rot, daneben die Stufe
+local function meisterZeigen(b: any, stufe: number)
+	local k = b:FindFirstChild("Meister")
+	if k and k:GetAttribute("Stufe") == stufe then return end
+	if k then k:Destroy() end
+	if stufe <= 0 then return end
+	local farbe = W.MEDAILLE[math.ceil(stufe / 2)] or W.AKZENT
+	k = W.neu("Frame", { Name = "Meister", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(46, HOCH - 2) }, b)
+	k:SetAttribute("Stufe", stufe)
+	W.wert(W.neu("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, HOCH - 2, 1, 0) }, k), "schaedel", 1, 1, farbe)
+	local z = W.text(k, tostring(stufe), UDim2.fromOffset(HOCH + 1, 2), UDim2.new(1, -HOCH - 1, 1, -4), 17, farbe, 1, true)
+	z.Name = "Zahl"
+	z.TextStrokeTransparency = 0.3
+	z:SetAttribute("Fest", true)
+end
 local function schild(sp: Player)
 	local figur = sp.Character
 	local wurzel = figur and figur:FindFirstChild("HumanoidRootPart")
@@ -44,20 +60,20 @@ local function schild(sp: Player)
 	if not lv then return end
 	local b: any = figur:FindFirstChild("Rangschild")
 	if not b then
-		b = W.neu("BillboardGui", { AutoLocalize = false, Name = "Rangschild", Adornee = wurzel, Size = UDim2.fromOffset(170, 38), StudsOffset = Vector3.new(0, 3.7, 0), MaxDistance = 70, AlwaysOnTop = false, LightInfluence = 0 }, figur)
-		local n = W.text(b, sp.DisplayName, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.52), 17, W.WEISS, 1)
+		-- unten Name und Rang (38 hoch, Mitte 3,7 Studs über der Figur), darüber der Blechschädel der Meisterschaft
+		b = W.neu("BillboardGui", { AutoLocalize = false, Name = "Rangschild", Adornee = wurzel, Size = UDim2.fromOffset(170, 38 + HOCH), SizeOffset = Vector2.new(0, HOCH / 2 / (38 + HOCH)), StudsOffset = Vector3.new(0, 3.7, 0), MaxDistance = 70, AlwaysOnTop = false, LightInfluence = 0 }, figur)
+		local n = W.text(b, sp.DisplayName, UDim2.fromOffset(0, HOCH), UDim2.new(1, 0, 0, 20), 17, W.WEISS, 1)
 		n.Name = "Wer"
 		n.TextStrokeTransparency = 0.4
 		n:SetAttribute("Fest", true)
-		local r = W.text(b, "", UDim2.fromScale(0, 0.52), UDim2.fromScale(1, 0.44), 14, W.WEISS, 1)
+		local r = W.text(b, "", UDim2.fromOffset(0, HOCH + 20), UDim2.new(1, 0, 0, 17), 14, W.WEISS, 1)
 		r.Name = "Rang"
 		r.TextStrokeTransparency = 0.4
 		r:SetAttribute("Fest", true)
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None -- der gewöhnliche Name stünde sonst doppelt da
 	end
-	local t = "★ " .. lv .. "  " .. Sprache.t(rang.n)
-	local meister = tonumber(sp:GetAttribute("Meister")) or 0 -- höchste Stufe der Spielart-Meisterschaft
-	if meister > 0 then t ..= "  ◆ " .. meister end
+	local t = "Lv " .. lv .. "  " .. Sprache.t(rang.n)
+	meisterZeigen(b, math.floor(tonumber(sp:GetAttribute("Meister")) or 0))
 	if b.Rang.Text ~= t then
 		b.Rang.Text = t
 		b.Rang.TextColor3 = Bau.farbe(rang.c)

@@ -184,6 +184,16 @@ do
 	local _, eigen = los(NR.tarn)
 	M.lauf(1.5, bild(0))
 	pruefe("Tarnkappe: Das eigene Team sieht sie die ganze Zeit", eigen.teil ~= nil)
+	-- Radar: Mit einer Raketenabwehr auf Stufe 3 sieht das Team die Tarnkappe, sobald die Abwehr auf sie schießt (RD.TARN_AB, zweite Zahl)
+	RB.alleWeg()
+	local _, mitRadar = los(NR.tarn)
+	local ab = 0
+	for _ = 1, math.floor(RD.RAKETEN[NR.tarn].T / 0.03) - 2 do
+		M.lauf(0.03, function() RB.bild(1, true) end)
+		local _, q = R.rkOrt(mitRadar.p0, mitRadar.p1, mitRadar.T, M.jetzt() - mitRadar.start, mitRadar.flach)
+		if mitRadar.teil and ab == 0 then ab = q end
+	end
+	pruefe("Tarnkappe: Mit Radar (Raketenabwehr Stufe 3) sieht das Team am Ziel sie schon ab 60 % der Bahn – ab da schießt auch die Abwehr", math.abs(ab - RD.TARN_AB[2]) < 0.04, string.format("zu sehen ab %.0f %%", ab * 100))
 	RB.alleWeg()
 end
 
@@ -376,6 +386,101 @@ do
 		-- a) Zu jedem Klotz ein Modell, genau so groß wie der Klotz
 		local fehlt, zuViel, raus, offen, zahlen, sichtbar = {}, {}, {}, {}, {}, {}
 		local HOECHSTENS = { 380, 900, 1500 }
+		-- Strahl von p in Richtung d (Länge 1): nach wie vielen Studs trifft er das Teil? (Klotz, Walze, Kugel; Keile gelten als Klotz)
+		local function trifft(t, p, d): number?
+			local o, v, h = t.CFrame:PointToObjectSpace(p), t.CFrame:VectorToObjectSpace(d), t.Size / 2
+			local form = t.ClassName == "Part" and t._p.Shape
+			local ab, bis = 0, 1e9
+			local function platte(x, r, g)
+				if math.abs(r) < 1e-9 then if math.abs(x) > g then bis = -1 end return end
+				local a, e = (-g - x) / r, (g - x) / r
+				ab, bis = math.max(ab, math.min(a, e)), math.min(bis, math.max(a, e))
+			end
+			local function rund(a, b2, c, r)
+				if a < 1e-12 then if c > r * r then bis = -1 end return end
+				local w = b2 * b2 - a * (c - r * r)
+				if w < 0 then bis = -1 return end
+				ab, bis = math.max(ab, (-b2 - math.sqrt(w)) / a), math.min(bis, (-b2 + math.sqrt(w)) / a)
+			end
+			if form == M.Enum.PartType.Ball then
+				rund(1, o:Dot(v), o:Dot(o), math.min(h.X, h.Y, h.Z))
+			else
+				platte(o.X, v.X, h.X)
+				if form == M.Enum.PartType.Cylinder then
+					rund(v.Y * v.Y + v.Z * v.Z, o.Y * v.Y + o.Z * v.Z, o.Y * o.Y + o.Z * o.Z, math.min(h.Y, h.Z))
+				else
+					platte(o.Y, v.Y, h.Y)
+					platte(o.Z, v.Z, h.Z)
+				end
+			end
+			return if ab <= bis then ab else nil
+		end
+		-- Aus 72 Richtungen in Körperhöhe auf den Klotz zu: So weit steht die feste Fläche höchstens vor dem, was man sieht. Es zählt erst, was
+		-- drei Richtungen nebeneinander trifft (rund ein Stud breit); durch einen schmaleren Spalt passt ohnehin niemand
+		local unsichtbarFest, weitest = {}, 0
+		local function luftDavor(k, art, stufe, teile)
+			local meist, wo = 0, ""
+			for _, y in { 1.5, 2.5, 3.5, 4.5 } do
+				local luft = table.create(72, 0)
+				for i = 0, 71 do
+					local w = i / 36 * math.pi
+					local d = V3.new(-math.cos(w), 0, -math.sin(w))
+					local p = V3.new(k.Position.X, y, k.Position.Z) - d * 30
+					local fest = trifft(k, p, d)
+					if not fest then continue end
+					local bild = 99
+					for _, t in teile do bild = math.min(bild, trifft(t, p, d) or 99) end
+					luft[i + 1] = bild - fest
+				end
+				for i = 0, 71 do
+					local x = math.min(luft[(i - 1) % 72 + 1], luft[i + 1], luft[(i + 1) % 72 + 1])
+					if x > meist then meist, wo = x, string.format("Höhe %.1f, Richtung %d°", y, i * 5) end
+				end
+			end
+			weitest = math.max(weitest, meist)
+			if meist > 0.75 then table.insert(unsichtbarFest, string.format("%s auf Stufe %d: %.2f (%s)", art, stufe, meist, wo)) end
+		end
+		-- Flackern: zwei Klötze, verschieden gefärbt, mit einer Seite auf genau derselben Ebene. Gezählt wird nur, was kein dritter Klotz verdeckt
+		local flackern = {}
+		local function flackert(k, art, stufe, teile)
+			local fl = {}
+			for _, t in teile do
+				if t.ClassName ~= "Part" or t._p.Shape == M.Enum.PartType.Ball or t._p.Shape == M.Enum.PartType.Cylinder or t:FindFirstChildOfClass("SpecialMesh") then continue end
+				local c, g = t.CFrame, t.Size
+				local r, u, l = c.RightVector, c.UpVector, c.LookVector
+				for _, x in { { r, g.X, u, g.Y, l, g.Z }, { u, g.Y, r, g.X, l, g.Z }, { l, g.Z, r, g.X, u, g.Y } } do
+					for _, v in { -1, 1 } do
+						if x[4] * x[6] > 0.5 then table.insert(fl, { t = t, n = x[1] * v, m = c.Position + x[1] * (v * x[2] / 2), u = x[3], hu = x[4] / 2, w = x[5], hw = x[6] / 2 }) end
+					end
+				end
+			end
+			for i, a in fl do
+				for j = i + 1, #fl do
+					local b = fl[j]
+					if a.t == b.t or a.n:Dot(b.n) < 0.9999 or math.abs((b.m - a.m):Dot(a.n)) > 0.012 or a.t.Color:ToHex() == b.t.Color:ToHex() then continue end
+					local kl, gr = a, b
+					if a.hu * a.hw > b.hu * b.hw then kl, gr = b, a end
+					local n = 0
+					for iu = 0, 11 do
+						for iw = 0, 11 do
+							local p = kl.m + kl.u * (((iu + 0.5) / 6 - 1) * kl.hu) + kl.w * (((iw + 0.5) / 6 - 1) * kl.hw)
+							local e, vorn = p - gr.m, p + a.n * 0.06
+							if math.abs(e:Dot(gr.u)) >= gr.hu or math.abs(e:Dot(gr.w)) >= gr.hw then continue end
+							local frei = vorn.Y > 0.02
+							for _, q in teile do
+								if not frei then break end
+								if q == a.t or q == b.t or q.Transparency > 0.1 then continue end
+								local o, h = q.CFrame:PointToObjectSpace(vorn), q.Size / 2
+								if math.abs(o.X) < h.X and math.abs(o.Y) < h.Y and math.abs(o.Z) < h.Z then frei = false end
+							end
+							if frei then n += 1 end
+						end
+					end
+					local q = n / 144 * kl.hu * kl.hw * 4
+					if q > 1 then table.insert(flackern, string.format("%s auf Stufe %d: %.1f Quadratstuds", art, stufe, q)) end
+				end
+			end
+		end
 		for stufe = 3, 1, -1 do
 			Lei.stufe = stufe
 			lauf(2.6)
@@ -393,8 +498,10 @@ do
 				if k.LocalTransparencyModifier < 1 then table.insert(sichtbar, art) end
 				local rund = art == "silo"
 				local rx, rz = (if rund then k.Size.Y else k.Size.X) / 2, k.Size.Z / 2
+				local teile = {}
 				for _, p in b.modell:GetDescendants() do
 					if not p:IsA("BasePart") then continue end
+					if p.Transparency < 0.9 then table.insert(teile, p) end
 					if p.CanCollide or p.CanQuery or p.CanTouch then table.insert(offen, art .. ": " .. p.Name .. " stößt an") end
 					if p.Name ~= "Basis" or p.Transparency >= 1 then continue end
 					local lo, hi = kasten(p)
@@ -407,6 +514,8 @@ do
 					-- Die Arme des Turms greifen in die Lücke zum Schacht: Dort passt niemand durch
 					if x > (if art == "mast" then 1.4 else 0.5) then table.insert(raus, string.format("%s %.2f", art, x)) end
 				end
+				luftDavor(k, art, stufe, teile)
+				flackert(k, art, stufe, teile)
 			end
 			for art, n in { kern = 2, silo = 2, mast = 2, lager = 2, tur = 1, flak = 1, shd = 1, mine = 1 } do
 				if da[art] ~= n then table.insert(fehlt, art .. " " .. tostring(da[art]) .. " statt " .. n) end
@@ -417,6 +526,8 @@ do
 		pruefe("Basen: Zu jedem Klotz des Servers steht auf allen drei Grafik-Stufen ein Modell (Kern, Schacht, Turm, Lager je zweimal, dazu die Bauwerke), der Klotz selbst ist unsichtbar", #fehlt == 0 and #sichtbar == 0, liste(fehlt) .. liste(sichtbar))
 		pruefe("Basen: höchstens 1.500 / 900 / 380 Teile für beide zusammen mit vier Bauwerken (Hoch / Mittel / Niedrig)", #zuViel == 0, if #zuViel > 0 then liste(zuViel) else table.concat(zahlen, " / ", 1, 3) .. " (Niedrig / Mittel / Hoch)")
 		pruefe("Basen: Was man in Körperhöhe sieht, ist auch fest – kein Teil ragt mehr als einen halben Stud aus seinem Klotz", #raus == 0, liste(raus))
+		pruefe("Basen: Was in Körperhöhe fest ist, sieht man auch – nirgends steht eine unsichtbare Wand mehr als 0,75 Studs davor (Raketenlager und Schildgenerator: Panzerglas)", #unsichtbarFest == 0, if #unsichtbarFest > 0 then liste(unsichtbarFest) else string.format("höchstens %.2f", weitest))
+		pruefe("Basen: Nirgends liegen zwei verschieden gefärbte Klötze mit mehr als einem Quadratstud auf derselben Ebene (das flackert)", #flackern == 0, liste(flackern))
 		pruefe("Basen: Der Klotz ist fest, das Modell selbst stößt nirgends an und fängt keine Kugel ab", #offen == 0, liste(offen))
 		pruefe("Basen: Zwischen Turm und Schacht passt kein Roboter (Lücke unter 1,5 Studs)", RKs.STARTTURM.weg - RKs.STARTTURM.b / 2 - RKs.SCHACHT.d / 2 < 1.5)
 
@@ -941,7 +1052,7 @@ do
 			local texte = {}
 			for _, l in b.modell:GetDescendants() do if l:IsA("TextLabel") then table.insert(texte, l.Text) end end
 			local soll = holen("shared/Sprache").t(name)
-			if b.nr ~= q.wi or texte[1] ~= soll or texte[2] ~= q.p .. " ⚙" then table.insert(falsch, string.format("%s für %d: zeigt Waffe %d, „%s“", name, q.p, b.nr, table.concat(texte, " / "))) end
+			if b.nr ~= q.wi or texte[1] ~= soll or texte[2] ~= q.p .. " Schrott" then table.insert(falsch, string.format("%s für %d: zeigt Waffe %d, „%s“", name, q.p, b.nr, table.concat(texte, " / "))) end
 			local w = b.waffe
 			local gier, tief, hoch, weg = nil, 99, 0, 0
 			lauf(1, function()
@@ -1312,6 +1423,39 @@ do
 		end
 		pruefe("Bauen: Wer gerade auf dem Bauplatz steht, kommt daneben ins Freie – kein Alarm, keine Sperre, höchstens 8 Studs weit", faelle >= 100 and steckt == 0 and wand == 0 and gesperrt == 0 and alarme() == vorAlarm and weit < 8,
 			string.format("%d Fälle, %d stecken, %d in einer Wand, %d gesperrt, %d Alarme, weitester Weg %.1f", faelle, steckt, wand, gesperrt, alarme() - vorAlarm, weit))
+		-- Kern gefallen: Bis zur Siegerehrung zeigt die Kamera ihn, niemand kann sich wehren – also wird auch niemand mehr getroffen
+		if not k.lebt then Kampf.aufstellen(k, RKs.startpunkt(k)) end
+		Kampf.laeuft = true
+		k.schutzBis, k.hp = 0, k.maxHp
+		Kampf.schaden(k, 20, g)
+		local vorFall = k.maxHp - k.hp
+		k.hp = k.maxHp
+		RKs.kernSchaden(es, 1e9, k)
+		Kampf.schaden(k, 20, g)
+		pruefe("Kern gefallen: Bis zur Siegerehrung nimmt niemand mehr Schaden", vorFall > 0 and RKs.vorbei and k.hp == k.maxHp, string.format("vorher %.0f, danach %.0f", vorFall, k.maxHp - k.hp))
+		-- … und die Bots bleiben stehen: Ein Laufbefehl gilt, bis der nächste kommt. Bis R-3.3 liefen 30 von 40 die ganzen 2,8 s geradeaus weiter, bis 44 Studs weit.
+		do
+			local rennt, wach = 0, {}
+			Kampf.laeuft = true
+			M.lauf(0.2)
+			for i = 1, 4 do
+				local b = Kampf.neu({ name = "Läufer" .. i, bot = true, team = i % 2, stufe = "normal" })
+				b.ups = {}
+				RKs.dazu(b)
+				Kampf.aufstellen(b, RKs.startpunkt(b))
+				b.stunBis = 1e9 -- er denkt nicht selbst: Der Laufbefehl unten ist sein letzter
+				table.insert(wach, b)
+			end
+			M.lauf(0.2)
+			Kampf.laeuft = false
+			for _, b in wach do b.hum:Move(V3.new(1, 0, 0)) end
+			M.lauf(0.1)
+			local ab = {}
+			for _, b in wach do ab[b] = b.wurzel.Position end
+			M.lauf(1)
+			for _, b in wach do if (b.wurzel.Position - ab[b]).Magnitude > 1 then rennt += 1 end end
+			pruefe("Kern gefallen: Auch die Bots bleiben stehen, statt mit dem letzten Laufbefehl weiterzurennen", rennt == 0, rennt .. " von " .. #wach .. " laufen weiter")
+		end
 		Kampf.laeuft = false
 		for i = #Kampf.liste, 1, -1 do
 			Kampf.figurWeg(Kampf.liste[i])

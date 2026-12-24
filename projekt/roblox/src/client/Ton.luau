@@ -421,7 +421,14 @@ function T.anTeil(name: string, teil: Instance, laut: number, weit: number, schl
 end
 
 -- Einfacher Aufruf für alle anderen Teile des Spiels: Ton.spiele("kauf"), Ton.spiele("medaille"), Ton.spiele("kisteAuf", ort)
+-- Fast jeder Menü-Knopf meldet seinen Klick doppelt: hier von selbst (knopfTon) und noch einmal in seiner Aktion (W.klang). Zu hören ist nur der erste.
+local klickAb = -1
 function T.spiele(name: string, wo: (Vector3 | BasePart)?): Sound?
+	if name == "klick" then
+		local jetzt = os.clock()
+		if jetzt - klickAb < 0.05 then return nil end
+		klickAb = jetzt
+	end
 	local ort: Vector3? = nil
 	if typeof(wo) == "Vector3" then ort = wo :: Vector3 elseif wo then ort = (wo :: BasePart).Position end
 	return T.ton(name, 1, LAUT[name] or 0.5, ort)
@@ -523,7 +530,6 @@ local function portaleSummen(an: boolean)
 	end
 end
 
-local letzterRest = -1
 local rkGeladen = false
 function T.stand(s: any)
 	if type(s) ~= "table" then return end
@@ -546,9 +552,7 @@ function T.stand(s: any)
 	wechseln(musik, m)
 	wechseln(umgebung, u)
 	portaleSummen(s.phase == "pause")
-	-- Die letzten drei Sekunden vor dem Match ticken
-	if s.phase == "pause" and not s.wartet and s.rest ~= letzterRest and s.rest >= 1 and s.rest <= 3 then T.spiele("countdown") end
-	letzterRest = s.rest
+	-- (Die Klicks zu „3 – 2 – 1“ kommen aus Ansage.herunterzaehlen, zusammen mit der Zahl: hier noch einmal klänge jeder doppelt)
 end
 
 -- ---------- Schritte ----------

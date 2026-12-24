@@ -216,7 +216,7 @@ local function allePapierwaende(liste: { BasePart }, weiter: () -> boolean)
 end
 
 -- ---------- Leuchttafeln ----------
-type Tafel = { p: BasePart, seite: Enum.NormalId, vorn: Vector3, nr: number, striche: { BasePart }, gui: SurfaceGui?, takt: ((number) -> ())?, an: boolean, weit: number }
+type Tafel = { p: BasePart, seite: Enum.NormalId, vorn: Vector3, nr: number, striche: { BasePart }, gui: SurfaceGui?, takt: ((number) -> ())?, an: boolean, weit: number, andere: Tafel? }
 local tafeln: { Tafel } = {}
 local function tafelAn(t: Tafel, an: boolean)
 	if t.an == an then return end
@@ -224,7 +224,8 @@ local function tafelAn(t: Tafel, an: boolean)
 	if an and not t.gui then t.gui, t.takt = Leuchttafel.haengen(t.p, t.nr, t.p, t.seite) end
 	if t.gui then t.gui.Enabled = an end
 	-- Die einfachen Leuchtstriche davor gehören zur Tafel ohne Bild
-	for _, s in t.striche do s.LocalTransparencyModifier = if an then 1 else 0 end
+	local rueck = t.andere -- am Dachbild ragen sie aus beiden Seiten: weg, solange eine davon leuchtet
+	for _, s in t.striche do s.LocalTransparencyModifier = if an or (rueck and rueck.an) then 1 else 0 end
 end
 local function alleTafeln(bretter: { BasePart }, striche: { BasePart }, weiter: () -> boolean)
 	for i, p in bretter do
@@ -236,9 +237,12 @@ local function alleTafeln(bretter: { BasePart }, striche: { BasePart }, weiter: 
 			if math.abs(o.X) < g.X / 2 and math.abs(o.Y) < g.Y / 2 and math.abs(o.Z) < 0.6 then table.insert(eigene, s) end
 		end
 		local nr = 1 + i * 3 + math.floor(math.abs(p.Position.X + p.Position.Z * 3))
-		table.insert(tafeln, { p = p, seite = Enum.NormalId.Back, vorn = -p.CFrame.LookVector, nr = nr, striche = eigene, gui = nil, takt = nil, an = false, weit = 0 })
+		local vorne: Tafel = { p = p, seite = Enum.NormalId.Back, vorn = -p.CFrame.LookVector, nr = nr, striche = eigene, gui = nil, takt = nil, an = false, weit = 0 }
+		table.insert(tafeln, vorne)
 		if p.Name == "Dachbild" then -- steht frei auf dem Dach: zwei Seiten
-			table.insert(tafeln, { p = p, seite = Enum.NormalId.Front, vorn = p.CFrame.LookVector, nr = nr + 1, striche = {}, gui = nil, takt = nil, an = false, weit = 0 })
+			local hinten: Tafel = { p = p, seite = Enum.NormalId.Front, vorn = p.CFrame.LookVector, nr = nr + 1, striche = eigene, gui = nil, takt = nil, an = false, weit = 0, andere = vorne }
+			vorne.andere = hinten
+			table.insert(tafeln, hinten)
 		end
 		if i % 10 == 0 and not weiter() then return end
 	end

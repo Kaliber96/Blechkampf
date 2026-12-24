@@ -12,6 +12,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
 local HutBau = require(RS.Shared.HutBau)
 local Lack = require(RS.Shared.Lack)
+local SkinBild = require(RS.Shared.SkinBild)
 local Sprache = require(RS.Shared.Sprache)
 local Text = require(script.Parent.Text)
 local Hud = require(script.Parent.Hud)
@@ -368,8 +369,8 @@ local function gruppenBuehne(f: Folder, anzahl: number, ton: Color3)
 end
 
 -- Die Krone des Siegers (HutBau.krone) wartet unter dem Boden; S.bild lässt sie fallen. Wer schon eine Krone als Hut trägt, bekommt keine zweite, nur das Funkeln.
-local function krone(b: Lauf, f: Folder, hut: number, kopf: BasePart?)
-	local hoch = HutBau.kroneHoch(hut)
+local function krone(b: Lauf, f: Folder, hut: number, skin: number, kopf: BasePart?)
+	local hoch = SkinBild.kroneHoch(hut, skin)
 	local an: BasePart? = kopf
 	if hoch then
 		local kern = HutBau.krone(Leistung.stufe >= 2)
@@ -629,7 +630,7 @@ local function aufbauen(b: Lauf)
 	end
 	if not gruppe then
 		local erstem = b.helden[1].figur
-		krone(b, f, tonumber(wer[1].e.hut) or 0, erstem:FindFirstChild("Kuppel") :: BasePart?)
+		krone(b, f, tonumber(wer[1].e.hut) or 0, tonumber(wer[1].e.skin) or 0, erstem:FindFirstChild("Kuppel") :: BasePart?)
 		-- schwebt sie über einem hohen Hut, geht die Kamera zurück und schaut höher: sonst läge sie hinter der Überschrift
 		b.turm = math.max(0, b.kroneHoch - 2.6)
 		b.blick, b.fern = b.blick + b.turm * 0.45, b.turm * 0.85

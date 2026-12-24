@@ -4,6 +4,7 @@
 -- Rechner, der es zeigt (SkinLeben.luau im Match und in der Lobby, Buehne.luau im Menü). Alles ist Zierde: Kugeln gehen hindurch, Trefferzonen bleiben gleich.
 -- Neuer Skin: eine Zeile in GRUND und eine Funktion in BAU, beide mit dem Namen aus D.SKINS.
 local D: any = require(script.Parent.Daten)
+local HutBau = require(script.Parent.HutBau)
 
 local S = {}
 local C, V, CF, W = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
@@ -82,6 +83,19 @@ end
 function S.grund(nr: number?): Grund
 	local n = name(nr)
 	return if n then GRUND[n] or STANDARD else STANDARD
+end
+-- Siegerkrone: Was ein Skin ohne Hut auf dem Kopf trägt. 0 = eine eigene Krone (eine zweite sähe albern aus), sonst die höchste Stelle über der Mitte des Roboters
+-- (Ohren, Blätter, Flammen, Strahlenkranz): Darüber schwebt die Krone dann, statt darin zu stecken
+local KOPFSCHMUCK: { [string]: number } = {
+	Schachbrett = 0, Bronzeveteran = 0, ["Rubinfürst"] = 0, Frostkaiser = 0,
+	Goldritter = 2.47, ["Ewige Legende"] = 2.47, Erdbeere = 2.22, Panda = 2.17, Feuer = 2.51, Gewitter = 2.26, Honigwabe = 2, Tiger = 2.15, Holzkiste = 2.73,
+}
+-- So hoch über der Mitte schwebt sie bei diesem Hut und Skin; nil = keine zweite Krone
+function S.kroneHoch(hut: number, nr: number?): number?
+	local n = name(nr)
+	local hoch = if hut <= 0 and n then KOPFSCHMUCK[n] else nil
+	if not hoch then return HutBau.kroneHoch(hut) end
+	return if hoch > 0 then hoch + 0.34 else nil
 end
 -- Farben eines Skins: Lack und Arme (nil = Standard-Skin, dann gilt die Spielerfarbe)
 function S.farben(nr: number?): (Color3?, Color3?)
@@ -214,9 +228,13 @@ local function umhang(w: Bauer, farbe: Color3, saum: Color3)
 end
 -- Flügel: je Seite n Federn, schlagen langsam
 local function fluegel(w: Bauer, n: number, lang: number, farben: any, mat: Enum.Material?, tempo: number, durch: number?)
+	-- Feder für Feder links und rechts im Wechsel: Reicht die Höchstzahl der Grafikstufe nicht für alle, werden beide Flügel gleich kleiner
+	local federn: { [number]: { any } } = { [-1] = {}, [1] = {} }
+	for i = 1, n do
+		for _, s in { -1, 1 } do table.insert(federn[s], w.z("Bauch", "e", V(lang * (1.05 - i * 0.12), 0.34, 0.07), CF(), wert(farben, i), mat, durch)) end
+	end
 	for _, s in { -1, 1 } do
-		local z = {}
-		for i = 1, n do table.insert(z, w.z("Bauch", "e", V(lang * (1.05 - i * 0.12), 0.34, 0.07), CF(), wert(farben, i), mat, durch)) end
+		local z = federn[s]
 		w.immer(function(t, v)
 			local schlag = sin(t * (tempo + v * 0.12)) * 0.3
 			for i, x in z do

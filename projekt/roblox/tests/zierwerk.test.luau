@@ -547,6 +547,112 @@ if TEIL ~= 1 then -- UHR_SCHRITT: siehe Kopf der Datei
 	M.Instance.new = neuAlt
 	pruefe("In keinem Bild entstehen mehr als 350 Instanzen auf einmal (Bäume, Mittelbild)", meist <= 350, meist .. " (" .. wo .. ")")
 end
+if TEIL ~= 1 then -- Dachtafeln der Neonstadt stehen frei: Von beiden Seiten leuchtet das Bild, ohne die einfachen Leuchtstriche davor
+	Lei.stufe = 3
+	Karten.bauen(2)
+	Zier.pruefen()
+	fertig()
+	local bretter, striche = {}, {}
+	for _, t in Karten.ordner:GetDescendants() do
+		if t.Name == "Dachbild" then table.insert(bretter, t) elseif t.Name == "Dachschrift" then table.insert(striche, t) end
+	end
+	local an, davor = 0, 0
+	for _, p in bretter do
+		for _, s in { 1, -1, 1 } do -- einmal herum und zurück
+			cam.CFrame = M.CFrame.lookAt((p.CFrame * M.CFrame.new(0, 1, s * 14)).Position, p.Position)
+			for _ = 1, 40 do RunService.Heartbeat:Fire(0.4) end
+			local seite = if s > 0 then M.Enum.NormalId.Back else M.Enum.NormalId.Front
+			local g = nil
+			for _, k in p:GetChildren() do if k.ClassName == "SurfaceGui" and k.Face == seite and k.Enabled ~= false then g = k end end
+			if g then an += 1 end
+			for _, x in striche do
+				local o = p.CFrame:PointToObjectSpace(x.Position)
+				if g and math.abs(o.X) < p.Size.X / 2 and math.abs(o.Y) < p.Size.Y / 2 and math.abs(o.Z) < 0.6 and x.LocalTransparencyModifier < 1 then davor += 1 end
+			end
+		end
+	end
+	pruefe("Leuchttafeln auf den Dächern: Von beiden Seiten hängt kein einfacher Leuchtstrich vor dem Bild", #bretter >= 6 and an == #bretter * 3 and davor == 0, #bretter .. " Tafeln, " .. an .. " Blicke, " .. davor .. " Striche davor")
+end
+if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.luau)
+	local PO, Lob = holen("client/Portalbild"), holen("server/Lobby")
+	Karten.abbauen()
+	Lei.stufe = 3
+	Lob.bauen()
+	M.lauf(3)
+	local lobby = workspace:FindFirstChild("Lobby")
+	local function bild(): any return workspace:FindFirstChild("Portalbild") end
+	local function zaehlen(klasse: string): number
+		local n = 0
+		for _, d in if bild() then bild():GetDescendants() else {} do if d.ClassName == klasse then n += 1 end end
+		return n
+	end
+	local bahnen, fest = {}, 0
+	for _, s in { 1, 2, 3 } do
+		Lei.stufe = s
+		PO.pruefen()
+		bahnen[s] = zaehlen("Beam")
+		for _, d in bild():GetDescendants() do if d.ClassName == "Part" and (d.CanCollide or d.CanQuery or d.CanTouch) then fest += 1 end end
+	end
+	pruefe("Portale: In allen dreien dreht sich ein Strudel, je Portal höchstens 90 Lichtbahnen, auf „Mittel“ und „Niedrig“ weniger; niemand stößt daran", #PO.portale == 3 and bahnen[3] <= 270 and bahnen[2] < bahnen[3] and bahnen[1] < bahnen[2] and bahnen[1] > 0 and fest == 0,
+		bahnen[1] .. "/" .. bahnen[2] .. "/" .. bahnen[3] .. " Bahnen, " .. fest .. " feste Teile")
+	-- Weich: Kein Punkt springt, auch nicht nach einem Hänger von drei Sekunden; nichts ragt in den Rahmen (innen 17,4 x 23,5)
+	local p = PO.portale[2]
+	local function orte(): { any }
+		local l = {}
+		for _, a in p.arme do for _, q in a.punkte do table.insert(l, q.a.Position) end end
+		for _, r in p.rand do for _, q in r.punkte do table.insert(l, q.a.Position) end end
+		return l
+	end
+	local ruck, draussen, mitten = 0, 0, {}
+	for nr, lage in { M.Vector3.new(-30, 2, 14), M.Vector3.new(30, 2, 14), M.Vector3.new(0, -8, 5), M.Vector3.new(60, 20, 2) } do
+		local auge = p.basis * lage
+		for i = 1, 200 do PO.bewegen(p, 1 / 60, auge, p.basis * M.Vector3.new(0, -9, 6)) end
+		local vor = orte()
+		for i = 1, 240 do
+			if i == 120 then PO.schlag(2) end
+			PO.bewegen(p, if i == 60 then 3 else 1 / 60, auge, p.basis * M.Vector3.new(0, -9, 6))
+			local jetzt = orte()
+			for k, o in jetzt do
+				if i ~= 60 then ruck = math.max(ruck, (o - vor[k]).Magnitude) elseif (o - vor[k]).Magnitude > 2.5 then ruck = 99 end
+				if math.abs(o.X) > 8.7 or math.abs(o.Y) > 11.75 then draussen += 1 end
+			end
+			vor = jetzt
+		end
+		mitten[nr] = p.kernbild.Position.X.Scale
+	end
+	pruefe("Portale: Der Strudel läuft weich (je Bild höchstens 1 Stud, auch nach einem Hänger kein Sprung) und bleibt im Rahmen", ruck <= 1 and draussen == 0, string.format("größter Schritt %.2f Studs, %d Punkte draußen", ruck, draussen))
+	pruefe("Portale: Die Tiefe wandert mit dem Betrachter – von links und von rechts gesehen liegt die Mitte auf verschiedenen Seiten", (mitten[1] - 0.5) * (mitten[2] - 0.5) < 0 and math.abs(mitten[1] - mitten[2]) > 0.2 and math.abs(mitten[4] - 0.5) < 0.4,
+		string.format("%.2f und %.2f", mitten[1], mitten[2]))
+	-- Druckwelle nur bei einer neuen eigenen Stimme
+	local wellen = {}
+	for i, q in PO.portale do q.schub = 0 end
+	local function stand(phase: string, stimme: number?): string
+		for _, q in PO.portale do q.schub = 0 end
+		PO.stand({ phase = phase, meineStimme = stimme })
+		local t = ""
+		for _, q in PO.portale do if q.schub > 0 then t ..= q.nr end end
+		return if t == "" then "-" else t
+	end
+	for _, w in { { "pause", nil }, { "pause", 3 }, { "pause", 3 }, { "pause", 1 }, { "spiel", 1 }, { "pause", 1 } } do table.insert(wellen, stand(w[1] :: any, w[2] :: any)) end
+	pruefe("Portale: Die Druckwelle kommt genau einmal je neuer eigener Stimme, und nur im gewählten Portal", table.concat(wellen, " ") == "- 3 - 1 - 1", table.concat(wellen, " "))
+	-- „Niedrig“ steht still; ist die Lobby weg, ist auch der Strudel weg
+	PO.start()
+	local function bilder60() for _ = 1, 60 do RunService.RenderStepped:Fire(1 / 60) end end -- eine Sekunde
+	cam.CFrame = M.CFrame.lookAt(p.basis * M.Vector3.new(0, 0, 40), p.basis.Position)
+	Lei.stufe = 1
+	bilder60()
+	local vorher = PO.schritte
+	bilder60()
+	local still = PO.schritte - vorher
+	Lei.stufe = 3
+	bilder60()
+	vorher = PO.schritte
+	bilder60()
+	local laeuft = PO.schritte - vorher
+	lobby:Destroy()
+	bilder60()
+	pruefe("Portale: Auf „Niedrig“ bewegt sich nichts, auf „Hoch“ jedes Bild; ohne Lobby bleibt nichts liegen", still == 0 and laeuft >= 60 and bild() == nil and #PO.portale == 0, still .. " / " .. laeuft .. " Schritte, danach " .. #PO.portale .. " Portale")
+end
 pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
 print(gut .. " Zierwerk-Prüfungen bestanden, " .. schlecht .. " fehlgeschlagen")
 if schlecht > 0 then error("FEHLER in der Zierwerk-Prüfung") end

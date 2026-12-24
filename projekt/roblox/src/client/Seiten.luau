@@ -123,18 +123,14 @@ function S.bauen(K: Kasten): any
 		elseif o.i >= 0 then
 			Buehne.bild(bild, o.art, o.i, inhalt)
 		else
-			text(bild, "×", UDim2.fromScale(0.2, 0.15), UDim2.fromScale(0.6, 0.7), 44, W.GRAU, 13):SetAttribute("Fest", true)
+			Glas.symbol(bild, "kopf", 34, W.GRAU, 13) -- „ohne“: der nackte Roboter
 		end
 		if o.zu then
 			rund(neu("Frame", { BackgroundColor3 = W.BG, BackgroundTransparency = 0.55, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 14 }, bild), 7)
 			W.wert(bild, "schloss", 15, 0.5)
 		end
 		if o.ausgeruestet then
-			local h = text(b, "✓", UDim2.new(1, -24, 0, 4), UDim2.fromOffset(20, 20), 15, W.BG, 16)
-			h.BackgroundTransparency = 0
-			h.BackgroundColor3 = W.GRUEN
-			h:SetAttribute("Fest", true)
-			W.kreis(h)
+			W.lampe(b, UDim2.new(1, -14, 0, 14), 18, W.GRUEN, 16)
 		end
 		text(b, o.name, UDim2.new(0, 4, 1, -36), UDim2.new(1, -8, 0, 17), 14, W.WEISS, 13)
 		text(b, o.unten, UDim2.new(0, 4, 1, -19), UDim2.new(1, -8, 0, 15), 12, o.untenFarbe, 13)
@@ -205,7 +201,7 @@ function S.bauen(K: Kasten): any
 				rund(neu("Frame", { BackgroundColor3 = ton, BorderSizePixel = 0, Position = UDim2.fromScale(0.15, 0.2), Size = UDim2.fromScale(0.7, 0.6), ZIndex = 12 }, bild), 5)
 			end
 			text(b, if stufe == 0 then "Original" else F.MEISTER[stufe].n, UDim2.new(0, 2, 1, -29), UDim2.new(1, -4, 0, 14), 12, if hat then W.WEISS else W.GRAU, 13)
-			text(b, if stufe == an then "✓" elseif hat then "wählen" else "ab " .. K.zahl(F.MEISTER[stufe].ab), UDim2.new(0, 2, 1, -15), UDim2.new(1, -4, 0, 13), 11, if stufe == an then W.GRUEN elseif hat then W.WEISS else W.GRAU, 13)
+			text(b, if stufe == an then "Aktiv" elseif hat then "wählen" else "ab " .. K.zahl(F.MEISTER[stufe].ab), UDim2.new(0, 2, 1, -15), UDim2.new(1, -4, 0, 13), 11, if stufe == an then W.GRUEN elseif hat then W.WEISS else W.GRAU, 13)
 			b.Activated:Connect(function()
 				W.klang("klick")
 				if hat then
@@ -262,7 +258,7 @@ function S.bauen(K: Kasten): any
 			infoKnopf("ab Level " .. x.lv .. " – noch " .. K.zahl(math.max(0, Z.xpFuer(x.lv) - (tonumber(p.xp) or 0))) .. " XP", W.BG, nil)
 		else
 			infoKnopf(K.zahl(x.p) .. " Coins", if p.coins >= x.p then W.AKZENT else W.BG, function()
-				W.klang(if p.coins >= x.p then "kauf" else "klick")
+				W.klang("klick") -- den Kauf-Ton spielt Ton.luau, sobald der Server gebucht hat: nie doppelt und nie bei „Zu wenig Coins“
 				if p.coins >= x.p then S.waffe = nil end
 				K.senden("waffeKaufen", wi)
 			end)
@@ -309,7 +305,8 @@ function S.bauen(K: Kasten): any
 					elseif gl < (a.lv or 0) then
 						K.eintrag(nr, a.n, a.d, "ab Level " .. a.lv, W.BG, nil, nil, bild)
 					else
-						K.eintrag(nr, a.n, a.d, K.zahl(R.aufsatzPreis(wi, platz, stufe)) .. " Coins", W.AKZENT, los, nil, bild)
+						local preis = R.aufsatzPreis(wi, platz, stufe)
+						K.eintrag(nr, a.n, a.d, K.zahl(preis) .. " Coins", if p.coins >= preis then W.AKZENT else W.BG, los, nil, bild)
 					end
 				end
 			end
@@ -333,7 +330,7 @@ function S.bauen(K: Kasten): any
 				elseif gl < (v.lv or 0) then
 					K.eintrag(nr, v.n, v.d, "ab Level " .. v.lv, W.BG, nil, nil, bild)
 				else
-					K.eintrag(nr, v.n, v.d, K.zahl(v.p) .. " Coins", W.AKZENT, los, nil, bild)
+					K.eintrag(nr, v.n, v.d, K.zahl(v.p) .. " Coins", if p.coins >= v.p then W.AKZENT else W.BG, los, nil, bild)
 				end
 			end
 		end
@@ -376,7 +373,7 @@ function S.bauen(K: Kasten): any
 			else
 				local preis = if hat then 0 else MD.HUT_PREIS[hi]
 				infoKnopf(if hat then (if hi == 0 then "Hut abnehmen" else "Anlegen") else K.zahl(preis) .. " Coins", if p.coins >= preis then W.AKZENT else W.BG, function()
-					W.klang(if hat then "klick" else "kauf")
+					W.klang("klick")
 					K.senden("hut", hi)
 				end)
 				if not hat then shopHinweis(p, f, "h", hi) end
@@ -390,7 +387,7 @@ function S.bauen(K: Kasten): any
 			else
 				local preis = if hat then 0 else F.skinPreis(si)
 				infoKnopf(if hat then "Anlegen" else K.zahl(preis) .. " Coins", if p.coins >= preis then W.AKZENT else W.BG, function()
-					W.klang(if hat then "klick" else "kauf")
+					W.klang("klick")
 					K.senden("skin", si)
 				end)
 				if not hat then shopHinweis(p, f, "s", si) end
@@ -520,7 +517,7 @@ function S.bauen(K: Kasten): any
 			end)
 		elseif st and p.coins >= st.p then
 			infoKnopf("Kaufen · " .. K.zahl(st.p) .. " Coins", W.AKZENT, function()
-				W.klang("kauf")
+				W.klang("klick")
 				K.senden("zier", sorte, nr)
 			end)
 		elseif st then
@@ -728,7 +725,7 @@ function S.bauen(K: Kasten): any
 			alt.RichText = true
 			local b: any = K.knopf(k, if hat then "gehört dir" else K.zahl(x.neu) .. " Coins", if hat then W.GRUEN elseif p.coins >= x.neu then W.AKZENT else W.BG, function()
 				if hat then return end
-				W.klang(if p.coins >= x.neu then "kauf" else "klick")
+				W.klang("klick")
 				K.senden("shop", n, s.tag)
 			end)
 			b.Name = "Kaufen"
@@ -784,7 +781,8 @@ function S.bauen(K: Kasten): any
 			if da.sammler then table.insert(was, "Sammler-Belohnung") end
 			if da.code then table.insert(was, "Daily-Code: +" .. F.punkte(R.DAILY_COINS) .. " Coins") end
 			local nurPass, nurCode = da.pass > 0 and da.pass == da.alle, da.code and da.alle == 1
-			karte(3, "Liegt für dich bereit", { titel = was[1], text = table.concat(was, "  ·  ", 2), anteil = 1, jetzt = true }, W.GRUEN, if nurPass then "pass" elseif nurCode then "code" else "kisten", if nurPass then nil elseif nurCode then { "p", Z.MUENZEN } else { "k", 1 })
+			-- Darunter höchstens zwei weitere Dinge: Mit allen fünf wäre die Schrift nur noch 7 Bildpunkte hoch (die Marken an den Reitern zeigen alles)
+			karte(3, "Liegt für dich bereit", { titel = was[1], text = table.concat(was, "  ·  ", 2, math.min(3, #was)), anteil = 1, jetzt = true }, W.GRUEN, if nurPass then "pass" elseif nurCode then "code" else "kisten", if nurPass then nil elseif nurCode then { "p", Z.MUENZEN } else { "k", 1 })
 		elseif kauf then
 			karte(3, "Dein nächster Kauf", kauf, W.GRUEN, "arsenal", kauf.bild)
 		end
@@ -820,10 +818,8 @@ function S.bauen(K: Kasten): any
 			else
 				if not gross then
 					W.wert(bild, "c", 13, 0.86)
-				elseif bestes.art == "skin" then
-					W.wert(bild, "paket", 13, 0.92)
 				else
-					text(bild, "★", UDim2.fromScale(0, 0.05), UDim2.fromScale(1, 0.9), 40, farbe, 13):SetAttribute("Fest", true)
+					W.wert(bild, "paket", 13, 0.92)
 				end
 			end
 			text(b, bestes.n, UDim2.fromOffset(3, 54), UDim2.new(1, -6, 0, 24), 13, if gross then W.WEISS else W.GRAU, 14)
@@ -876,7 +872,7 @@ function S.bauen(K: Kasten): any
 		if not p then return end
 		local sa: any = if type(p.sa) == "table" then p.sa else {}
 		K.ueberschrift(nr, "Meisterschaft je Spielart")
-		K.absatz(nr + 1, "Punkte je Match: Bronze 1, Silber 2, Gold 3, Platin 4, bei einem Sieg 2 dazu – mal die gespielten Minuten. Deine höchste Stufe sehen andere als ◆ an deinem Namen.")
+		K.absatz(nr + 1, "Punkte je Match: Bronze 1, Silber 2, Gold 3, Platin 4, bei einem Sieg 2 dazu – mal die gespielten Minuten. Deine höchste Stufe sehen andere als Blechschädel über deinem Namen.")
 		local g = wegGitter(nr + 2, "Spielarten", math.ceil(#F.SPIELARTEN / 2))
 		for i, x in F.SPIELARTEN do
 			local punkte = tonumber(sa[x.id]) or 0
@@ -908,7 +904,7 @@ function S.bauen(K: Kasten): any
 					stand = K.zahl(math.min(ist, a.v)) .. " / " .. K.zahl(a.v), lohn = "+" .. F.erfolgLohn(a.c, a.g), fertig = false })
 			else
 				-- ganze Familie geschafft: ans Ende
-				wegKarte(g, 100 + i, fam.k, { name = fam.n, stufe = "✓ geschafft", ziel = "Alle Stufen geschafft!", anteil = 1, stand = K.zahl(ist), lohn = "", fertig = true })
+				wegKarte(g, 100 + i, fam.k, { name = fam.n, stufe = "Geschafft", ziel = "Alle Stufen geschafft!", anteil = 1, stand = K.zahl(ist), lohn = "", fertig = true })
 			end
 		end
 		K.absatz(nr + 2, "Geschafft: " .. fertig .. " von " .. #F.ALLE_ERFOLGE .. " Erfolgen", if fertig == #F.ALLE_ERFOLGE then W.GRUEN else nil).Name = "ErfolgeZahl"
@@ -960,7 +956,7 @@ function S.bauen(K: Kasten): any
 				W.wert(bild, l.k, 13, 0.8)
 			end
 			text(b, if l.k == "c" then K.zahl(l.v) .. " Coins" else F.lohnText(l), UDim2.fromOffset(3, 48), UDim2.new(1, -6, 0, 15), 13, W.WEISS, 14)
-			text(b, if bereit then "Abholen" elseif geholt then "✓ geholt" elseif zu then "mit Pass+" else "ab Stufe " .. n, UDim2.fromOffset(3, 63), UDim2.new(1, -6, 0, 13), 11, if bereit then W.GRUEN elseif geholt then W.GRUEN:Lerp(W.GRAU, 0.5) else W.GRAU, 14)
+			text(b, if bereit then "Abholen" elseif geholt then "Geholt" elseif zu then "mit Pass+" else "ab Stufe " .. n, UDim2.fromOffset(3, 63), UDim2.new(1, -6, 0, 13), 11, if bereit then W.GRUEN elseif geholt then W.GRUEN:Lerp(W.GRAU, 0.5) else W.GRAU, 14)
 			if geholt then neu("UICorner", { CornerRadius = UDim.new(0, 8) }, neu("Frame", { BackgroundColor3 = W.BG, BackgroundTransparency = 0.5, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 13 }, b)) end
 			if bereit then
 				b.Activated:Connect(function()

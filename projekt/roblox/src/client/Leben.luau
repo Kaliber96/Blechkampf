@@ -10,7 +10,7 @@ local Text = require(script.Parent.Text)
 
 local G = {}
 local PI = math.pi
-G.WEIT = { fan = 130, fahne = 170, dreh = 90, flamme = 130, vogel = 1e9, drohne = 1e9, ring = 140, wirbel = 110, holo = 140 } :: { [string]: number } -- weiter weg steht es still
+G.WEIT = { fan = 130, fahne = 170, dreh = 90, flamme = 130, vogel = 1e9, drohne = 1e9, ring = 140, holo = 140 } :: { [string]: number } -- weiter weg steht es still
 G.HOECHSTENS = 240 -- so viele Teile bewegt ein Bild höchstens (nahe Dinge zuerst dran, reihum)
 
 type Ding = { tempo: number, art: string, basis: CFrame, teile: { BasePart }, lage: { CFrame }, ph: number, bahn: { number }?, modell: Model }
@@ -147,13 +147,9 @@ function BEWEGEN.dreh(d: Ding, t: number, cf: { CFrame })
 	for i = 1, #d.teile do cf[#cf + 1] = k * (d.basis * d.lage[i]) end
 end
 
--- Lobby: Lichtringe drehen sich waagrecht, Portal-Wirbel um ihre Nabe, das Hologramm schwebt und dreht sich
+-- Lobby: Lichtringe drehen sich waagrecht, das Hologramm schwebt und dreht sich
 function BEWEGEN.ring(d: Ding, t: number, cf: { CFrame })
 	local k = d.basis * CFrame.new(0, math.sin(t * 0.9 + d.ph) * 0.35, 0) * CFrame.Angles(0, t * d.tempo, 0)
-	for i = 1, #d.teile do cf[#cf + 1] = k * d.lage[i] end
-end
-function BEWEGEN.wirbel(d: Ding, t: number, cf: { CFrame })
-	local k = d.basis * CFrame.Angles(0, 0, -t * d.tempo) -- die Arme ziehen nach innen
 	for i = 1, #d.teile do cf[#cf + 1] = k * d.lage[i] end
 end
 function BEWEGEN.holo(d: Ding, t: number, cf: { CFrame })

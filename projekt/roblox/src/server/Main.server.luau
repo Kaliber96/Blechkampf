@@ -822,7 +822,7 @@ Spielstand.vorGehen = function(sp: Player)
 	end
 	if not k or Z.phase ~= "spiel" or k.abgerechnet then return end
 	k.abgerechnet = true
-	abrechnen(k, false)
+	abrechnen(k, Z.modus == "rk" and Raketen.vorbei and Raketen.siegerTeam == k.team) -- Kern schon gefallen: Der Sieg steht fest, auch wenn er vor der Siegerehrung geht
 end
 
 local function matchEnde()
@@ -900,6 +900,15 @@ Kampf.wiederSek = function(): number?
 end
 Kampf.beiTod = function(opfer: any, _taeter: any)
 	if _taeter and _taeter.spieler and _taeter ~= opfer then Spielstand.ereignis(_taeter.spieler, "abschuss") end
+	-- Ziel erreicht: Das Match endet mit genau diesem Abschuss (wie beim Gun Game). Sonst entschiede erst der Blick alle 0,25 s – und
+	-- erreichen zwei das Ziel kurz hintereinander, gewänne der Letzte in der Liste statt dem, der zuerst dort war
+	if _taeter and _taeter ~= opfer and Z.phase == "spiel" and table.find(Kampf.liste, _taeter) then
+		if (Z.modus == "dm" and _taeter.k >= MODI.dm.ziel) or (Z.modus == "bz" and _taeter.punkte >= MODI.bz.ziel) then
+			Kampf.beiGGSieg(_taeter)
+		elseif Z.modus == "tdm" and teamPunkte(_taeter.team) >= MODI.tdm.ziel then
+			matchEnde()
+		end
+	end
 	if opfer.zombie then
 		Kampf.entfernen(opfer)
 		if opfer == Z.zmBoss then bossBesiegt() end
@@ -923,6 +932,7 @@ end
 -- ---------- Spieler ----------
 local RK_GRUND: { [string]: string } = { geld = "Zu wenig Schrott", voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", hast = "Diese Waffe hast du schon" }
 local standLetzt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+local stimmeNeu = false -- jemand hat gestimmt oder umgestimmt: Alle erfahren es im nächsten Takt (alle 0,25 s)
 local gesteLetzt: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 -- Schutz vor Anfrage-Fluten: Jeder Spieler hat einen Vorrat von 40 Aktionen, der mit 20 je Sekunde nachläuft
 -- (ein Mensch schafft nie so viele Klicks; zu viele gehen einfach verloren)
@@ -948,9 +958,12 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 		if Z.untaetig[sp] then task.defer(wiederDa, sp) end
 	end
 	if was == "stimme" then
-		if Z.phase == "pause" and type(a) == "number" and Z.wahl[a] and Z.stimmen[sp] ~= a then
+		-- (erst, wenn sein Stand da ist: Sonst begänne ein Match, in dem er noch gar nicht mitspielen kann – allein wäre es sofort vorbei)
+		if Z.phase == "pause" and type(a) == "number" and Z.wahl[a] and Z.stimmen[sp] ~= a and Spielstand.von(sp) then
 			Z.stimmen[sp] = a
-			senden()
+			-- Er selbst sieht es sofort, die anderen gleich danach gesammelt: Wer ständig umstimmte, löste sonst bei allen 17 Nachrichten je Sekunde aus
+			senden(sp)
+			stimmeNeu = true
 		end
 	elseif was == "perk" then
 		local k = Kampf.von(sp)
@@ -988,6 +1001,7 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 		Spielstand.senden(sp)
 		local k = Kampf.von(sp)
 		if k and k.lebt then Kampf.waffeSenden(k) end
+		if Z.phase == "spiel" and Z.modus == "rk" then Raketen.nachreichen(sp) end -- was gerade fliegt und brennt
 	else
 		local p = Spielstand.von(sp)
 		local skin, hut = p and p.skin, p and p.hut
@@ -1072,7 +1086,10 @@ task.spawn(function()
 		local ok, f = pcall(function()
 			untaetigePruefen()
 			if Z.phase == "pause" then
-				if Lobby.pruefen(Z.stimmen, #Z.wahl) then senden() end
+				if Lobby.pruefen(Z.stimmen, #Z.wahl) or stimmeNeu then
+					stimmeNeu = false
+					senden()
+				end
 				if Z.wartet and next(Z.stimmen) ~= nil then
 					-- erste Stimme da: der Start läuft herunter
 					Z.wartet = false
@@ -1113,7 +1130,7 @@ task.spawn(function()
 				elseif Z.modus == "kl" then
 					aus = klSchritt() == "ende"
 				elseif Z.modus == "rk" then
-					aus = (Raketen.vorbei and jetzt - Raketen.vorbeiAb >= Raketen.NACHSPIEL) or #menschen() == 0 or jetzt >= Z.bis
+					aus = (Raketen.vorbei and jetzt - Raketen.vorbeiAb >= Raketen.NACHSPIEL) or #menschen() == 0 or (not Raketen.vorbei and jetzt >= Z.bis) -- fällt ein Kern kurz vor Schluss, sehen ihn trotzdem alle ganz explodieren
 				else
 					if #menschen() == 0 then aus = true end
 					if Z.modus == "dm" then
