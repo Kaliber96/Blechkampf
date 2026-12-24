@@ -204,7 +204,7 @@ end
 B.NAH = 70 -- weiter weg sieht man ihn nicht
 local SEITE = 200
 local fuss: Part? = nil
-local flecken: { { f: Frame, s: any } } = {}
+local flecken: { { f: Frame, s: any, x: number, z: number, b: number, d: number } } = {} -- x, z, b, d: zuletzt gesetzt (Ort und Breite in Punkten, Durchsicht)
 local figuren: { { w: BasePart, h: Humanoid } } = {}
 local bodenfarbe = Color3.fromRGB(12, 14, 22)
 
@@ -242,7 +242,7 @@ local function fuesse()
 			local f, s = fleck(g, true, bodenfarbe, 1, 1.1, 0.35)
 			f.Visible = false
 			f.Size = UDim2.fromOffset(1.5 * B.PUNKTE, 1.5 * B.PUNKTE)
-			flecken[i] = { f = f, s = s }
+			flecken[i] = { f = f, s = s, x = -1, z = -1, b = -1, d = -1 }
 		end
 	end
 	local platte = p :: Part
@@ -262,10 +262,23 @@ local function fuesse()
 		local e = flecken[n]
 		local hoch = math.max(0, o.Y - w.Size.Y / 2 - k.h.HipHeight)
 		local breit = (1.3 + math.min(1.6, hoch * 0.12)) * math.max(1, w.Size.X / 2) * B.PUNKTE
-		e.f.Position = UDim2.fromOffset((o.X - ox + SEITE / 2) * B.PUNKTE, (o.Z - oz + SEITE / 2) * B.PUNKTE)
-		e.f.Size = UDim2.fromOffset(breit, breit)
-		e.f.Visible = true
-		if e.s then e.s.Transparency = math.min(1, grund + hoch * 0.07) end
+		-- Nur setzen, was sich ändert: Jede Änderung lässt Roblox die ganze Fläche neu rechnen
+		local x, z = math.round((o.X - ox + SEITE / 2) * B.PUNKTE), math.round((o.Z - oz + SEITE / 2) * B.PUNKTE)
+		if x ~= e.x or z ~= e.z then
+			e.x, e.z = x, z
+			e.f.Position = UDim2.fromOffset(x, z)
+		end
+		breit = math.round(breit)
+		if breit ~= e.b then
+			e.b = breit
+			e.f.Size = UDim2.fromOffset(breit, breit)
+		end
+		if not e.f.Visible then e.f.Visible = true end
+		local durch = math.round(math.min(1, grund + hoch * 0.07) * 50) / 50
+		if e.s and durch ~= e.d then
+			e.d = durch
+			e.s.Transparency = durch
+		end
 	end
 	for i = n + 1, #flecken do
 		if flecken[i].f.Visible then flecken[i].f.Visible = false end

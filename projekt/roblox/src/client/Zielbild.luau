@@ -127,21 +127,31 @@ function Z.fernrohr(an: boolean, dt: number, blick: CFrame)
 end
 
 -- ---------- Trefferzeichen ----------
--- Vier schräge Striche springen nach außen: weiß = Treffer, gold = Kopf, rot und größer mit Ring = zerstört
+-- Vier Klingen springen nach außen: weiß = Treffer; orange mit vier Splittern dahinter = Kopf; rot, größer, mit Ring und Splittern in alle acht
+-- Richtungen = zerstört. Die Mitte bleibt frei, und die drei sind auch ohne Farbe zu unterscheiden
 local zeichen = rahmen("Trefferzeichen", UDim2.fromOffset(80, 80), HALB, WEISS, 1, 6, gui)
-local balken: { Frame } = {}
-for i = 1, 4 do
+local balken: { Frame }, splitter: { Frame }, raender: { UIStroke } = {}, {}, {}
+for i, w in { 45, -45, -135, 135 } do -- jede zeigt nach außen
 	local b = rahmen("Strich", UDim2.fromOffset(14, 3), HALB, WEISS, 1, 6, zeichen)
-	b.Rotation = if i % 2 == 1 then 45 else -45
-	local s = rand(b, SCHWARZ, 1, 1)
-	s.Name = "Rand"
+	b.Rotation = w
+	raender[i] = rand(b, SCHWARZ, 1, 1)
+	raender[i].Name = "Rand"
 	balken[i] = b
+	-- innen läuft sie wie ein Messer schräg zu, links und rechts gespiegelt
+	pcall(function()
+		local c: any = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 0)
+		c[if i % 2 == 1 then "TopLeftRadius" else "BottomLeftRadius"] = UDim.new(1, 0)
+		c.Parent = b
+	end)
+	splitter[i] = rahmen("Splitter", UDim2.fromOffset(6, 3), HALB, WEISS, 1, 6, zeichen)
 end
 local ECKEN = { { 1, 1 }, { 1, -1 }, { -1, -1 }, { -1, 1 } }
+local ACHSEN = { { 1, 0 }, { 0, -1 }, { -1, 0 }, { 0, 1 } }
 local ring = rahmen("Ring", UDim2.fromOffset(30, 30), HALB, WEISS, 1, 6, zeichen)
 rund(ring)
 local ringRand = rand(ring, ROT, 3, 1)
-local zAb, zDauer, zKraft, zTot = -9, 0.2, 1, false
+local zAb, zDauer, zKraft, zTot, zSplitter = -9, 0.2, 1, false, false
 Z.zeichenArt = "" -- zuletzt gezeigt: "treffer" | "kopf" | "tot" (für die Prüfungen)
 function Z.treffer(kopf: boolean, tot: boolean)
 	local jetzt = os.clock()
@@ -151,7 +161,19 @@ function Z.treffer(kopf: boolean, tot: boolean)
 	zKraft = if tot then 1.55 elseif kopf then 1.25 else 1
 	Z.zeichenArt = if tot then "tot" elseif kopf then "kopf" else "treffer"
 	local farbe = if tot then ROT elseif kopf then GELB else WEISS
-	for _, b in balken do b.BackgroundColor3 = farbe end
+	zSplitter = tot or kopf
+	for i, b in balken do
+		b.BackgroundColor3 = farbe
+		b.Size = UDim2.fromOffset(14 * zKraft, 4.5 * math.min(zKraft, 1.3))
+		local s = splitter[i]
+		if zSplitter then
+			s.BackgroundColor3 = if tot and kopf then GELB else farbe
+			s.Rotation = b.Rotation + (if tot then -45 else 0)
+			s.Size = if tot then UDim2.fromOffset(10, 3) else UDim2.fromOffset(5, 5)
+		else
+			s.BackgroundTransparency = 1
+		end
+	end
 	ringRand.Color = if kopf then GELB else ROT
 end
 
@@ -172,13 +194,20 @@ function Z.bild(tempo: number)
 	local p = (jetzt - zAb) / zDauer
 	if p < 1 then
 		local raus = 1 - (1 - math.min(1, p * 2.2)) ^ 2
-		local d = (8 + 7 * raus) * zKraft
+		local d = (9 + 7 * raus) * zKraft
+		local durch = math.max(0, p * 1.6 - 0.6)
 		for i, b in balken do
 			b.Position = UDim2.new(0.5, ECKEN[i][1] * d, 0.5, ECKEN[i][2] * d)
-			b.Size = UDim2.fromOffset(13 * zKraft, 3 * math.min(zKraft, 1.3))
-			b.BackgroundTransparency = math.max(0, p * 1.6 - 0.6)
-			local s = b:FindFirstChild("Rand") :: UIStroke
-			s.Transparency = 0.4 + 0.6 * p
+			b.BackgroundTransparency = durch
+			raender[i].Transparency = 0.4 + 0.6 * p
+		end
+		if zSplitter then
+			local wo = if zTot then ACHSEN else ECKEN
+			local w = if zTot then 20 + 26 * raus else d + 11 -- beim Abschuss fliegen sie weiter hinaus
+			for i, s in splitter do
+				s.Position = UDim2.new(0.5, wo[i][1] * w, 0.5, wo[i][2] * w)
+				s.BackgroundTransparency = durch
+			end
 		end
 		if zTot then
 			local g = 26 + 40 * raus
@@ -188,9 +217,9 @@ function Z.bild(tempo: number)
 	elseif zAb > 0 then
 		zAb = -9
 		zTot = false
-		for _, b in balken do
-			b.BackgroundTransparency = 1;
-			(b:FindFirstChild("Rand") :: UIStroke).Transparency = 1
+		for i, b in balken do
+			b.BackgroundTransparency, splitter[i].BackgroundTransparency = 1, 1
+			raender[i].Transparency = 1
 		end
 		ringRand.Transparency = 1
 	end

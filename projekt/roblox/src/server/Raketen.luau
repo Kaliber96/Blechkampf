@@ -286,6 +286,7 @@ local function kernFaellt(s: any, von: any)
 	RK.siegerTeam = 1 - s.i
 end
 
+RK.KUGELN_AM_KERN = 0.4 -- Kugeln kratzen am Kern nur: Fallen soll er durch Raketen (gegen Kämpfer zählt der volle Schaden)
 function RK.kernSchaden(s: any, betrag: number, von: any)
 	if not s or s.raus or betrag <= 0 or RK.vorbei or not RK.an then return end
 	if schildAn(s) and s.sh > 0 then
@@ -699,6 +700,7 @@ function RK.treffer(k: any, teil: Instance?, pos: Vector3, betrag: number, meldu
 		if auge and teil and teil:IsA("BasePart") and not bahnTrifft(auge, meldung.pos, teil) then return end
 		if e.kern then
 			if gegner(k, e.kern) then
+				betrag *= RK.KUGELN_AM_KERN
 				RK.kernSchaden(e.kern, betrag, k)
 				if k.spieler then Effekt:FireClient(k.spieler, "treffer", { dmg = betrag, kopf = false, krit = false, tot = false, pos = pos, ziel = "kern" }) end
 			end
@@ -715,7 +717,12 @@ function RK.treffer(k: any, teil: Instance?, pos: Vector3, betrag: number, meldu
 				local p = raketeOrt(r)
 				-- Die Rakete fliegt schnell: großzügig prüfen, aber nur tief fliegende zählen
 				if p.Y <= 950 * E and daneben(r, pos) < 16 then
+					-- Ein Schuss nimmt einer Rakete höchstens ein Leben: Sonst holte eine Schrotladung (8 Kugeln) den Titan auf einmal herunter
+					if r.schuetze == k and r.schuss == k.letzterSchuss then return end
+					r.schuetze, r.schuss = k, k.letzterSchuss
 					r.hp -= 1
+					-- Hält die Rakete mehr aus, meldet sich der Treffer trotzdem (Zeichen, Zahl und Ton wie bei Bauwerken)
+					if r.hp > 0 and k.spieler then Effekt:FireClient(k.spieler, "treffer", { dmg = 1, kopf = false, krit = false, tot = false, pos = pos, ziel = "bau" }) end
 					if r.hp <= 0 then
 						abgefangen(r, k) -- zählt rkAbgefangen selbst
 						RK.geben(k, RD.RAKETEN[r.art].lohn or RD.ABFANGEN, p)
@@ -1035,9 +1042,21 @@ end
 RK.botPlan = botPlan
 
 -- ---------- Ablauf ----------
+-- Start-Schrott: Wer spät dazukommt, bekommt 2 je vergangener Sekunde dazu (höchstens 1.200). Je Spieler und Match nur beim ersten Mal,
+-- sonst lohnte es sich, zu gehen und wiederzukommen.
+RK.SPAET = { je = 2, max = 1200 }
+local schonDa: { [number]: boolean } = {} -- wer in diesem Match schon Start-Schrott bekam (UserId)
+local function startSchrott(k: any): number
+	if not k.spieler then return RD.START end
+	local id: number = k.spieler.UserId
+	if schonDa[id] then return RD.START end
+	schonDa[id] = true
+	return math.max(RD.START, math.min(RK.SPAET.max, math.floor(RD.START + RK.SPAET.je * RK.t)))
+end
+
 -- Neuer Kämpfer (Spieler oder Bot): Start-Schrott und Zähler
 function RK.dazu(k: any)
-	k.schrott, k.schrottRest = RD.START, 0
+	k.schrott, k.schrottRest = startSchrott(k), 0
 	k.rkGestartet, k.rkAbgefangen, k.rkSchaden, k.rkPunkte, k.rkBauten, k.rkTurm = 0, 0, 0, 0, 0, 0
 	k.rkWaffe, k.rkHeilAb = nil, 0
 	k.rk = { rolle = "def", rolleBis = 0, kaufAb = os.clock() + 2 + math.random() * 2, wp = nil, wunsch = nil, wunschSeit = 0, danach = nil }
@@ -1121,6 +1140,7 @@ end
 -- Nach Karten.bauen aufrufen: Kerne, Waffenständer und Funkturm hinstellen. teamGroesse: 2 oder 3 (Leben des Kerns)
 function RK.aufbauen(teamGroesse: number, bis: number, zeit: number)
 	RK.abbauen()
+	schonDa = {}
 	RK.vorbei, RK.siegerTeam, RK.t, RK.bis, RK.zeit = false, nil, 0, bis, zeit
 	haufenAb, kaufAb = 4, 0.5
 	local mhp = R.rkKern(teamGroesse)

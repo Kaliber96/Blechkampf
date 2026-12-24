@@ -50,6 +50,7 @@ G.lohn = nil :: any -- Belohnungs-Anzeigen (Lohn.luau), am Ende dieser Datei ein
 G.klickZeit = -1 -- wann zuletzt ein Menü-Knopf gedrückt wurde (Schutz gegen Doppeltipps)
 G.kisteLetzte = nil :: any
 G.prestigeFrage = false :: boolean
+G.kaufFrage = nil :: string? -- bei diesem teuren Kauf steht gerade „Wirklich? Nochmal“ (teuer in Gui.luau)
 G.stand = nil :: any
 G.waffe = nil :: any
 G.menuOffen = true
@@ -135,7 +136,9 @@ local gui: ScreenGui = neu("ScreenGui", { AutoLocalize = false, Name = "Blechdue
 local hud: Frame = neu("Frame", { Name = "Hud", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, gui)
 
 -- Fadenkreuz
-local kreuz: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(60, 60) }, hud)
+-- Es hat eine eigene Oberfläche: Beim Schießen bewegt es sich in jedem Bild, und Roblox rechnet dann immer die ganze Oberfläche neu, in der es liegt
+local kreuzGui: ScreenGui = neu("ScreenGui", { AutoLocalize = false, Name = "BlechduellKreuz", ResetOnSpawn = false, IgnoreGuiInset = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 5 })
+local kreuz: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(60, 60) }, kreuzGui)
 Vollbild.mitte(kreuz)
 local striche: { Frame } = {}
 for i, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
@@ -144,6 +147,14 @@ for i, v in { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } } do
 	neu("UIStroke", { Color = Color3.new(0, 0, 0), Thickness = 1, Transparency = 0.45 }, striche[i]) -- dunkler Rand: auch vor weißen Wänden zu sehen
 end
 neu("Frame", { BackgroundColor3 = WEISS, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(2, 2), Position = UDim2.fromScale(0.5, 0.5) }, kreuz)
+
+-- Graue Striche: Der Gegner im Fadenkreuz ist außer Reichweite der Waffe (Waffe.zuFern)
+local kreuzGrau = false
+function G.kreuzFern(fern: boolean)
+	if fern == kreuzGrau then return end
+	kreuzGrau = fern
+	for _, s in striche do s.BackgroundColor3 = if fern then Color3.fromRGB(128, 134, 144) else WEISS end
+end
 
 local STRICH_RICHTUNG = { { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }
 local strichZuletzt = -1
@@ -234,6 +245,8 @@ local function todZeigen(t: string, rest: number?)
 end
 
 -- Ohne Figur (zerstört): Lebensanzeige leer und ein Hinweis, damit es nicht wie ein Hänger wirkt
+G.bildHoch = 720 -- Höhe des Bildschirms (G.anordnen)
+G.waffeWi = nil :: number? -- Nummer der Waffe in der Hand (setzt Main.client)
 G.touch = false -- Handy/Tablet ohne Maus: Hinweise nennen Knöpfe statt Tasten
 local UIS = game:GetService("UserInputService")
 -- Womit spielt man gerade? „tastatur“, „pad“ (Controller) oder „touch“ – Hinweise nennen die passende Taste
@@ -270,13 +283,17 @@ function G.tot()
 		end
 		return
 	end
-	if os.clock() - G.figurZeit > 12 then
+	if os.clock() - G.figurZeit > math.max(12, (totBis or 0) - totSeit + 2) then -- bei Zombies läuft der Countdown 30 s
 		lebenHp = -1
 		return
 	end
 	G.leben(0, 1) -- läuft jedes Bild, setzt die Anzeige aber nur beim ersten Mal (danach ist der Stand schon „0 von 1“)
 	totGezeigt = true
 	setze(hinweis, "") -- „Nachladen …“ gehört zum alten Leben
+	if (G :: any).wahlFenster.Visible and G.bildHoch < 900 then
+		todZeigen("") -- Klassik: Hier liegen schon die Karten zur Wahl darüber
+		return
+	end
 	-- Gehört die letzte Abschuss-Meldung zu diesem Tod? (Sie kommt im selben Augenblick wie das Verschwinden der Figur, höchstens ein paar Bilder davor.)
 	-- Sonst – z. B. gerade erst beigetreten – der allgemeine Hinweis. Die Regel hängt an figurZeit, das sich bis zur neuen Figur nicht ändert: kein Umkippen.
 	if totSeit < G.figurZeit - 1.5 then
@@ -294,9 +311,9 @@ function G.tot()
 end
 
 local ladeStart = 0
-function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?)
+function G.munition(ammo: number, mag: number, laedt: boolean, name: string, zusatz: string?, art: string?)
 	todZeigen("")
-	Hud.munition(ammo, mag, name .. (if zusatz then "   " .. zusatz else ""))
+	Hud.munition(ammo, mag, name .. (if zusatz then "   " .. zusatz else ""), art)
 	if laedt then
 		if ladeStart == 0 then ladeStart = os.clock() end
 		Hud.laden((os.clock() - ladeStart) / math.max(0.3, G.ladezeit or 2))
@@ -585,6 +602,7 @@ function G.anordnen()
 	local c = workspace.CurrentCamera
 	local v = c and c.ViewportSize
 	if v and v.X > 1 then Hud.anordnen(v.X, v.Y, G.touch) else Hud.anordnen(1280, 720, G.touch) end
+	G.bildHoch = if v and v.X > 1 then v.Y else 720
 	G.menuPlatz()
 end
 function G.rkHinweis(t: string)
@@ -687,7 +705,8 @@ end
 -- Zielbild.luau) zeigt das Ziel. bereit = false: Man kann gerade nicht schießen (Lobby, Menü, zerstört) – dann gibt es keins.
 G.kreuz = kreuz
 function G.zielen(t: number, fernrohr: boolean, bereit: boolean?)
-	kreuz.Visible = bereit ~= false and not fernrohr and t < 0.3
+	local da = bereit ~= false and not fernrohr and t < 0.3
+	if kreuz.Visible ~= da then kreuz.Visible = da end -- läuft jedes Bild
 end
 function G.zielfernrohr(an: boolean)
 	G.zielen(if an then 1 else 0, an, false)
@@ -840,6 +859,21 @@ local function eintrag(nr: number, kopf: string, unter: string, knopfText: strin
 		end
 	end
 	return z
+end
+
+-- Teure Käufe (Titan-Kiste, Pass+, Pass-Stufe) brauchen zwei Tipps, wie das Prestige: Der erste fragt nach, erst der zweite kauft. Gibt die letzten
+-- Angaben für eintrag() zurück. Reicht das Geld nicht, fragt niemand nach: Der Server sagt gleich, was fehlt.
+local function teuer(wofuer: string, preis: string, reicht: boolean, farbe: Color3, kauf: () -> (), punkt: Color3?): (string, Color3, () -> (), Color3?)
+	local gefragt = reicht and G.kaufFrage == wofuer
+	return if gefragt then "Wirklich? Nochmal" else preis, if gefragt then AKZENT else farbe, function()
+		if reicht and not gefragt then
+			G.kaufFrage = wofuer
+		else
+			G.kaufFrage = nil
+			kauf()
+		end
+		zeichnen()
+	end, punkt
 end
 
 local function ueberschrift(nr: number, t: string): TextLabel
@@ -1050,7 +1084,7 @@ function seiten.aufgaben()
 		end
 		nr += 1
 	end
-	absatz(nr + 1, "Gezählt wird am Ende eines Matches. Ein Match zählt ab " .. FD.MIN_SEK .. " Sekunden Spielzeit mit Beteiligung.")
+	absatz(nr + 1, "Gezählt wird am Ende eines Matches. Ein Match zählt ab " .. F.MIN_SEK_ENDE .. " Sekunden Spielzeit mit Beteiligung.")
 end
 
 -- Blech-Pass: 50 Stufen je Saison (Kalendermonat), 1.000 Pass-Punkte je Stufe. Pass-Punkte gibt es für XP, Aufgaben und aus Kisten.
@@ -1096,14 +1130,14 @@ function seiten.pass()
 	ueberschrift(nr, "Schneller voran")
 	if not B.own then
 		local kurz = if B.tage and B.tage <= 1 then "Achtung: gilt nur noch heute!" elseif B.tage and B.tage <= 7 then "Achtung: gilt nur noch " .. B.tage .. " Tage!" else nil
-		eintrag(nr + 1, "Pass+ freischalten", kurz or "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", zahl(P0.preis) .. " Coins", if p.coins >= P0.preis then AKZENT else BG, function() Aktion:FireServer("passPlus", "coin") end)
-		eintrag(nr + 2, "Pass+ freischalten", "Dasselbe mit Juwelen bezahlen", zahl(P0.juwelen) .. " Juwelen", if p.gems >= P0.juwelen then AKZENT else BG, function() Aktion:FireServer("passPlus", "gem") end)
+		eintrag(nr + 1, "Pass+ freischalten", kurz or "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", teuer("plusCoins", zahl(P0.preis) .. " Coins", p.coins >= P0.preis, if p.coins >= P0.preis then AKZENT else BG, function() Aktion:FireServer("passPlus", "coin") end))
+		eintrag(nr + 2, "Pass+ freischalten", "Dasselbe mit Juwelen bezahlen", teuer("plusJuwelen", zahl(P0.juwelen) .. " Juwelen", p.gems >= P0.juwelen, if p.gems >= P0.juwelen then AKZENT else BG, function() Aktion:FireServer("passPlus", "gem") end))
 	else
 		eintrag(nr + 1, "Pass+", "Für diese Saison freigeschaltet", "Aktiv", GRUEN, nil)
 	end
 	if B.stufe < P0.stufen then
-		eintrag(nr + 3, "Eine Stufe kaufen", "Springt sofort auf Stufe " .. (B.stufe + 1), zahl(P0.stufePreis) .. " Coins", BG, function() Aktion:FireServer("passStufe", "coin") end)
-		eintrag(nr + 4, "Eine Stufe kaufen", "Dasselbe mit Juwelen bezahlen", zahl(P0.stufeJuwelen) .. " Juwelen", BG, function() Aktion:FireServer("passStufe", "gem") end)
+		eintrag(nr + 3, "Eine Stufe kaufen", "Springt sofort auf Stufe " .. (B.stufe + 1), teuer("stufeCoins", zahl(P0.stufePreis) .. " Coins", p.coins >= P0.stufePreis, BG, function() Aktion:FireServer("passStufe", "coin") end))
+		eintrag(nr + 4, "Eine Stufe kaufen", "Dasselbe mit Juwelen bezahlen", teuer("stufeJuwelen", zahl(P0.stufeJuwelen) .. " Juwelen", p.gems >= P0.stufeJuwelen, BG, function() Aktion:FireServer("passStufe", "gem") end))
 	end
 	absatz(nr + 5, "Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld.")
 end
@@ -1232,8 +1266,8 @@ function seiten.kisten()
 			function() Aktion:FireServer("kisteKauf", art, F.PACK.n) end, Bau.farbe(T.c1))
 	end
 	-- Wer schon alles hat, bekommt kein legendäres Teil mehr: Dann verspricht der Text auch keines
-	eintrag(nr + 1, FD.KISTEN.t.n, if voll then "10 Plätze: Coins, Pass-Punkte und viele Juwelen" else "10 Plätze, ein legendäres Teil und Juwelen sicher", zahl(FD.TITAN.gem) .. " Juwelen", if p.gems >= FD.TITAN.gem then AKZENT else BG, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1))
-	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", zahl(FD.TITAN.coin) .. " Coins", if p.coins >= FD.TITAN.coin then AKZENT else BG, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1))
+	eintrag(nr + 1, FD.KISTEN.t.n, if voll then "10 Plätze: Coins, Pass-Punkte und viele Juwelen" else "10 Plätze, ein legendäres Teil und Juwelen sicher", teuer("titanJuwelen", zahl(FD.TITAN.gem) .. " Juwelen", p.gems >= FD.TITAN.gem, if p.gems >= FD.TITAN.gem then AKZENT else BG, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1)))
+	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", teuer("titanCoins", zahl(FD.TITAN.coin) .. " Coins", p.coins >= FD.TITAN.coin, if p.coins >= FD.TITAN.coin then AKZENT else BG, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1)))
 	nr += 3
 	local K = G.kisteLetzte
 	if K then
@@ -1364,11 +1398,13 @@ function seiten.zmshop()
 	end
 	live.zm1 = ueberschrift(1, "Waffen kaufen – du hast " .. zahl(punkte) .. " Punkte")
 	absatz(2, "Treffer geben 10 Punkte, Abschüsse 60 (Kopfschuss 100).")
-	local preise = { glock = 500, mp5 = 1000, pump = 1250, deagle = 1500, ak47 = 1750, m4 = 2000, sniper = 2750, jagd = 3000, lmg = 3500, rpg = 5000 }
 	local nr = 2
 	for i, x in D.WAFFEN do
-		local preis = preise[x.id]
-		if preis then
+		local preis = R.ZM_PREIS[x.id]
+		if preis and i == G.waffeWi then
+			nr += 1
+			eintrag(nr, x.n, x.info, "Ausgerüstet", GRUEN) -- die Waffe in der Hand: nichts zu kaufen
+		elseif preis then
 			nr += 1
 			eintrag(nr, x.n, x.info, zahl(preis) .. " Punkte", if punkte >= preis then AKZENT else BG, function()
 				Aktion:FireServer("zmKauf", i)
@@ -1506,7 +1542,7 @@ zeichnen = function()
 	local gleich = letzteSeite == G.reiter
 	local y = if gleich then inhalt.CanvasPosition else Vector2.zero
 	letzteSeite = G.reiter
-	if not gleich then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.besitzerFrage = nil, nil, false, nil end
+	if not gleich then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.kaufFrage, G.besitzerFrage = nil, nil, false, nil, nil end
 	local gewaehlt = GuiService.SelectedObject
 	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(menu)
 	local stelle = if warGewaehlt and gleich then table.find(knoepfeIn(inhalt), gewaehlt) else nil
@@ -1612,14 +1648,14 @@ function G.menu(an: boolean, reiter: string?)
 	if an then
 		wahl.Visible = false
 	elseif G.stand and G.stand.phase == "spiel" and G.stand.klWahl then
-		(G :: any).klWahl(G.stand.klWahl, G.stand.rest)
+		(G :: any).klWahl(G.stand.klWahl, if G.stand.klPhase == "wahl" then G.stand.rest else nil)
 	end
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	G.sprachwahl.zu() -- ebenso das Fenster mit den Sprachen
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end
 	local neuAuf = an and not menuAuf
 	menuAuf = an
-	if neuAuf then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.besitzerFrage = nil, nil, false, nil end -- auch die Rückfrage zum Prestige gilt nur, solange die Seite offen ist
+	if neuAuf then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.kaufFrage, G.besitzerFrage = nil, nil, false, nil, nil end -- auch die Rückfragen gelten nur, solange die Seite offen ist
 	menuBild()
 	if neuAuf then
 		local ein = G.eingabe()
@@ -1627,12 +1663,18 @@ function G.menu(an: boolean, reiter: string?)
 		if ein == "pad" then G.klickZeit = os.clock() end -- dieselbe Taste, die das Menü öffnet, drückt nicht gleich den ersten Knopf
 	end
 	hud.Visible = not an
+	kreuzGui.Enabled = not an
 	Hud.menuAuf = an
 	Hud.toasts()
 	Hud.chat("menue", an == true)
 	if an then zeichnen() else bilderSeiten.zu() end
 	if neuAuf then G.menuGleiten() end
-	if neuAuf or not an then G.padWahl(if an then menu else nil, G.ersterKnopf()) end
+	if neuAuf then
+		G.padWahl(menu, G.ersterKnopf())
+	elseif not an then
+		G.padWahl(nil)
+		if wahl.Visible then G.padWahl(wahl, G.wahlKarten()[1]) end -- die Fähigkeiten-Karten sind noch offen: wieder die erste wählen
+	end
 end
 
 -- Der Knopf, der im Menü zuerst gewählt sein soll (Controller): der Reiter; Zombie-Shop und Basis-Menü haben keinen, dort der erste Kauf
@@ -1656,8 +1698,10 @@ local function menuSchluessel(s: any, reiter: string): string
 		for i, w in s.wahl or {} do table.insert(t, w.modusName .. w.karteName .. (s.stimmen[i] or 0)) end
 	elseif reiter == "zmshop" then
 		for _, e in s.tafel do
-			if e.uid == spieler.UserId then table.insert(t, tostring(e.punkte >= 500) .. tostring(e.punkte >= 1000) .. tostring(e.punkte >= 1250) .. tostring(e.punkte >= 1500) .. tostring(e.punkte >= 1750) .. tostring(e.punkte >= 2000) .. tostring(e.punkte >= 2750) .. tostring(e.punkte >= 3000) .. tostring(e.punkte >= 3500) .. tostring(e.punkte >= 5000)) end
+			if e.uid ~= spieler.UserId then continue end
+			for id, preis in R.ZM_PREIS do table.insert(t, id .. tostring(e.punkte >= preis)) end
 		end
+		table.insert(t, "waffe" .. tostring(G.waffeWi))
 	elseif reiter == "rkshop" and s.rk and s.rk.seiten and s.rk.team then
 		local my = s.rk.seiten[s.rk.team + 1]
 		for k, v in s.rk.warum do table.insert(t, k .. v) end
@@ -1705,7 +1749,7 @@ function G.standNeu(s: any)
 	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "Pause" else zeit(s.rest)) else ""
 	-- die letzten 10 Sekunden: Uhr in Rot
 	obenUhr.TextColor3 = if s.phase == "spiel" and not s.ohneUhr and type(s.rest) == "number" and s.rest <= 10 then ROT else WEISS
-	G.klWahl(if s.phase == "spiel" then s.klWahl else nil, s.rest)
+	G.klWahl(if s.phase == "spiel" then s.klWahl else nil, if s.klPhase == "wahl" then s.rest else nil) -- in der Runde läuft die Uhr der Runde, nicht die der Wahl
 	eigene.Text = ""
 	if s.modus == "kl" and s.phase == "spiel" and s.ups then
 		local l = {}
@@ -1733,7 +1777,7 @@ function G.standNeu(s: any)
 		-- Die Symbole erklären sich nach ein paar Matches von selbst: Das Wort darunter steht nur in den ersten drei
 		local st = G.profil and G.profil.st
 		if st then Glas.woerter((st.matches or 0) < 3) end
-		local kampf = s.phase == "spiel" and not s.untaetig
+		local kampf = s.phase == "spiel" and not s.untaetig and not wahl.Visible -- während der Fähigkeiten-Wahl keine Kampf-Knöpfe hinter den Karten
 		for _, name in { "feuer", "zielen", "laden", "ducken", "sprint" } do
 			local b = Hud.teile[name]
 			if b and b.Visible ~= kampf then b.Visible = kampf end
@@ -1785,6 +1829,27 @@ end
 local wahlKarten: { TextButton } = {}
 local wahlSchluessel = ""
 local wahlSeit = 0 -- wann die Karten aufgegangen sind
+local wahlSperre = 0.6 -- so lange nehmen frische Karten keinen Druck an
+-- imKampf: Die anderen kämpfen noch. Dann stehen die Karten unten, damit man beim Zuschauen etwas sieht, und lassen die Karte „Du schaust zu“ frei
+-- (dort wechselt ein Tipp zum nächsten Roboter). zu: Auf kleinen Bildschirmen bleibt nur die Überschrift stehen, ein Tipp darauf holt die Karten zurück.
+local wahlKampf, wahlZu = false, false
+local wahlAuf: TextButton = neu("TextButton", { Name = "Auf", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 23 }, wahl)
+local function wahlOrt(imKampf: boolean, zu: boolean)
+	wahlKampf, wahlZu = imKampf, zu
+	wahl.AnchorPoint = Vector2.new(0.5, if imKampf then 1 else 0.5)
+	wahl.Position = if imKampf then UDim2.new(0.5, 0, 1, -97) else UDim2.fromScale(0.5, 0.5)
+	wahl.Size = if zu then UDim2.fromOffset(330, 42) else UDim2.new(0.92, 0, 0, if imKampf and Hud.klein then 224 else 250)
+	wahlReihe.Visible = not zu
+	wahlAuf.Visible = zu
+end
+wahlAuf.Activated:Connect(function()
+	wahlSeit = os.clock()
+	wahlOrt(wahlKampf, false)
+end)
+-- Zuschauen: Er wechselt zum nächsten Roboter, will also etwas sehen
+function G.wahlFalten()
+	if wahl.Visible and wahlKampf and not wahlZu and Hud.klein then wahlOrt(true, true) end
+end
 function G.klWahl(liste: any, rest: number?)
 	if not liste then
 		if wahl.Visible then G.padWahl(nil) end
@@ -1796,8 +1861,15 @@ function G.klWahl(liste: any, rest: number?)
 	end
 	local warDa = wahl.Visible
 	wahl.Visible = not G.menuOffen -- das Menü liegt sonst unter dem Fähigkeiten-Fenster und lässt sich am Handy nicht schließen
-	if wahl.Visible and not warDa then wahlSeit = os.clock() end
-	wahlTitel.Text = "WÄHLE EINE FÄHIGKEIT  ·  noch " .. tostring(rest or 0) .. " s"
+	if wahl.Visible and not warDa then
+		wahlSeit = os.clock()
+		wahlSperre = if rest then 0.6 else 1 -- eben noch gekämpft: Der Finger liegt noch am Abzug
+		wahlOrt(rest == nil, false) -- nur beim Aufgehen: Endet die Runde, rückt nichts unter der Maus weg
+	elseif rest and wahlZu then
+		wahlSeit = os.clock()
+		wahlOrt(false, false) -- die Runde ist vorbei: Jetzt läuft die Uhr der Wahl
+	end
+	wahlTitel.Text = if rest then "WÄHLE EINE FÄHIGKEIT  ·  noch " .. tostring(rest) .. " s" else "WÄHLE EINE FÄHIGKEIT"
 	local schluessel = ""
 	for _, u in liste do schluessel ..= u.id .. "," end
 	if schluessel == wahlSchluessel then
@@ -1807,7 +1879,7 @@ function G.klWahl(liste: any, rest: number?)
 	wahlSchluessel = schluessel
 	for _, b in wahlKarten do b:Destroy() end
 	wahlKarten = {}
-	local bildB = if Hud.klein then 56 else 84 -- am Handy sind die Karten schmal: kleineres Bild, dafür Platz für den Text
+	local bildB = if Hud.klein then (if rest then 56 else 44) else 84 -- am Handy sind die Karten schmal: kleineres Bild, dafür Platz für den Text
 	for i, u in liste do
 		local farbe = Color3.fromHex(u.farbe)
 		local b: TextButton = neu("TextButton", { Name = "Karte" .. i, Text = "", BackgroundColor3 = WEISS, BackgroundTransparency = 0.9, BorderSizePixel = 0, Size = UDim2.new(1 / #liste, -10, 1, 0), LayoutOrder = i, AutoButtonColor = true, ZIndex = 21 }, wahlReihe)
@@ -1829,7 +1901,7 @@ function G.klWahl(liste: any, rest: number?)
 		local stufe: TextLabel = neu("TextLabel", { Name = "Stufe", BackgroundTransparency = 1, TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -4), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = WEISS, ZIndex = 22 }, b)
 		passend(stufe, 13)
 		b.Activated:Connect(function()
-			if os.clock() - wahlSeit < 0.6 then return end -- wer gerade noch springt (A), lädt oder schießt, wählt nicht aus Versehen
+			if os.clock() - wahlSeit < wahlSperre then return end -- wer gerade noch springt (A), lädt oder schießt, wählt nicht aus Versehen
 			Netz.holen("Aktion"):FireServer("perk", i)
 			wahl.Visible = false
 			G.padWahl(nil)
@@ -1929,6 +2001,8 @@ end
 
 function G.start()
 	gui.Parent = spieler:WaitForChild("PlayerGui")
+	kreuzGui.Parent = gui.Parent
+	gui:GetPropertyChangedSignal("Enabled"):Connect(function() kreuzGui.Enabled = gui.Enabled and hud.Visible end) -- Siegerehrung: Sieger.luau schaltet die Anzeige ab
 	G.anordnen()
 	local c = workspace.CurrentCamera
 	if c then c:GetPropertyChangedSignal("ViewportSize"):Connect(function() G.anordnen() end) end

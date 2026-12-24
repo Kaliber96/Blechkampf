@@ -219,12 +219,32 @@ local function allePapierwaende(liste: { BasePart }, weiter: () -> boolean)
 end
 
 -- ---------- Leuchttafeln ----------
-type Tafel = { p: BasePart, seite: Enum.NormalId, vorn: Vector3, nr: number, striche: { BasePart }, gui: SurfaceGui?, takt: ((number) -> ())?, an: boolean, weit: number, andere: Tafel? }
+type Tafel = { p: BasePart, seite: Enum.NormalId, vorn: Vector3, nr: number, striche: { BasePart }, gui: SurfaceGui?, takt: ((number) -> ())?, an: boolean, weit: number, andere: Tafel?, ab: number, malt: boolean? }
 local tafeln: { Tafel } = {}
-local function tafelAn(t: Tafel, an: boolean)
+local tafelAn: (t: Tafel, an: boolean) -> ()
+function tafelAn(t: Tafel, an: boolean)
 	if t.an == an then return end
 	t.an = an
-	if an and not t.gui then t.gui, t.takt = Leuchttafel.haengen(t.p, t.nr, t.p, t.seite) end
+	if an and not t.gui then
+		if t.malt then return end
+		-- Eine Tafel zu malen dauert so lange wie ein halbes Bild: in Häppchen, solange bleiben die einfachen Striche stehen
+		t.malt = true
+		local meiner = lauf
+		task.spawn(function()
+			local zeit = Leistung.bauzeit(function(): boolean return lauf == meiner and t.p.Parent ~= nil end)
+			local g, takt = Leuchttafel.haengen(t.p, t.nr, t.p, t.seite, zeit.weiter)
+			t.malt = false
+			if lauf ~= meiner or not t.p.Parent then
+				g:Destroy()
+				return
+			end
+			t.gui, t.takt = g, takt
+			local soll = t.an
+			t.an = not soll
+			tafelAn(t, soll)
+		end)
+		return
+	end
 	if t.gui then t.gui.Enabled = an end
 	-- Die einfachen Leuchtstriche davor gehören zur Tafel ohne Bild
 	local rueck = t.andere -- am Dachbild ragen sie aus beiden Seiten: weg, solange eine davon leuchtet
@@ -240,20 +260,20 @@ local function alleTafeln(bretter: { BasePart }, striche: { BasePart }, weiter: 
 			if math.abs(o.X) < g.X / 2 and math.abs(o.Y) < g.Y / 2 and math.abs(o.Z) < 0.6 then table.insert(eigene, s) end
 		end
 		local nr = 1 + i * 3 + math.floor(math.abs(p.Position.X + p.Position.Z * 3))
-		local vorne: Tafel = { p = p, seite = Enum.NormalId.Back, vorn = -p.CFrame.LookVector, nr = nr, striche = eigene, gui = nil, takt = nil, an = false, weit = 0 }
+		local vorne: Tafel = { p = p, seite = Enum.NormalId.Back, vorn = -p.CFrame.LookVector, nr = nr, striche = eigene, gui = nil, takt = nil, an = false, weit = 0, ab = 0 }
 		table.insert(tafeln, vorne)
 		if p.Name == "Dachbild" then -- steht frei auf dem Dach: zwei Seiten
-			local hinten: Tafel = { p = p, seite = Enum.NormalId.Front, vorn = p.CFrame.LookVector, nr = nr + 1, striche = eigene, gui = nil, takt = nil, an = false, weit = 0, andere = vorne }
+			local hinten: Tafel = { p = p, seite = Enum.NormalId.Front, vorn = p.CFrame.LookVector, nr = nr + 1, striche = eigene, gui = nil, takt = nil, an = false, weit = 0, andere = vorne, ab = 0 }
 			vorne.andere = hinten
 			table.insert(tafeln, hinten)
 		end
 		if i % 10 == 0 and not weiter() then return end
 	end
 end
--- Welche sind gerade an? Höchstens zwei neue je Durchgang, damit das Malen nicht ruckelt
-local function tafelWahl()
+-- Welche sind gerade an? Höchstens eine neue je Durchgang, damit das Malen nicht ruckelt (warten weitere, kommt der nächste Durchgang bald)
+local function tafelWahl(): boolean -- true = es warten noch neue
 	local cam = workspace.CurrentCamera
-	if not cam or #tafeln == 0 then return end
+	if not cam or #tafeln == 0 then return false end
 	local o = cam.CFrame.Position
 	for _, t in tafeln do
 		local d = o - t.p.Position
@@ -261,27 +281,70 @@ local function tafelWahl()
 	end
 	table.sort(tafeln, function(a: Tafel, b: Tafel) return a.weit < b.weit end)
 	local grenze = Z.TAFELN[math.clamp(stufe, 1, 3)]
-	local neue = 0
+	local sparsam = math.ceil(grenze * Leistung.je(1, 0.75, 0.55, 0.4))
+	local neue, warten = 0, false
 	for i, t in tafeln do
 		local an = i <= grenze and t.weit < Leuchttafel.WEIT
-		if an and not t.gui then
-			if neue >= 2 then continue end
+		if an and i > sparsam then an = t.an and select(2, cam:WorldToViewportPoint(t.p.Position)) end -- „Auto“ entlastet: Wer gerade zu sehen ist, geht nicht vor den Augen aus
+		if t.malt then
+			neue += 1 -- wird gerade gemalt
+		elseif an and not t.gui then
+			if neue >= 1 then
+				warten = true
+				continue
+			end
 			neue += 1
 		end
 		tafelAn(t, an)
 	end
+	return warten
 end
+-- Weiche Entlastung für „Auto“: Wandbilder und Banner haben zusammen Tausende kleiner Stücke – sie hören etwas früher auf. Umgestellt wird ein Bild nur,
+-- solange es nicht im Blick ist: Es verschwindet nie vor den Augen.
+local weitVoll: { [SurfaceGui]: number } = {}
+function Z.weiten()
+	local f = Leistung.je(1, 0.85, 0.72, 0.6)
+	local cam = workspace.CurrentCamera
+	if not cam or f == 1 and next(weitVoll) == nil then return end
+	for _, liste in { Graffiti.haengt, gemalt } do
+		for _, g in liste do
+			local voll = weitVoll[g] or g.MaxDistance
+			if voll <= 0 then continue end
+			local soll = voll * f
+			if math.abs(g.MaxDistance - soll) < 0.01 then continue end
+			local p = g.Adornee
+			if p and p:IsA("BasePart") then
+				local _, sichtbar = cam:WorldToViewportPoint(p.Position)
+				local d = (p.Position - cam.CFrame.Position).Magnitude
+				if sichtbar and d > math.min(soll, g.MaxDistance) - 6 and d < voll + 10 then continue end
+			end
+			weitVoll[g] = if f == 1 then nil else voll
+			g.MaxDistance = soll
+		end
+	end
+end
+-- Jedes Bild ein paar: Früher liefen alle neun im selben Bild (20-mal je Sekunde ein kurzer Stocker). Jede hat ihren eigenen Zeitpunkt, die nahen 20-mal
+-- je Sekunde, die fernen 10-mal. „Auto“ entlastet: weniger Tafeln, seltener
+Z.JE_BILD = 3
 local function tafelTakt()
 	local cam = workspace.CurrentCamera
 	if not cam then return end
-	local zeit, n = os.clock(), 0
+	local zeit, n, dran = os.clock(), 0, 0
+	local bewegt = Leistung.je(Z.BEWEGT, 6, 4, 3)
+	local langsamer = Leistung.je(1, 1, 1.5, 2)
 	for _, t in tafeln do
-		if n >= Z.BEWEGT or t.weit > 80 then break end -- der Reihe nach: die nächsten zuerst
+		if n >= bewegt or dran >= Z.JE_BILD or t.weit > 80 then break end -- der Reihe nach: die nächsten zuerst
 		local f = t.takt
 		if t.an and f then
+			if zeit < t.ab then
+				n += 1 -- war eben erst dran
+				continue
+			end
 			local _, sichtbar = cam:WorldToViewportPoint(t.p.Position)
 			if sichtbar then
 				n += 1
+				dran += 1
+				t.ab = zeit + (if t.weit < 40 then 0.05 else 0.1) * langsamer
 				f(zeit)
 			end
 		end
@@ -296,6 +359,7 @@ local function abbauen()
 	Graffiti.weg()
 	for _, g in gemalt do g:Destroy() end
 	table.clear(gemalt)
+	table.clear(weitVoll)
 	for _, t in tafeln do
 		tafelAn(t, false)
 		if t.gui then t.gui:Destroy() end
@@ -441,23 +505,19 @@ end
 
 function Z.start()
 	Bodenlicht.start()
-	local zeit, wahl, takt = 0, 0, 0
+	local zeit, wahl = 0, 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		zeit += dt
 		wahl += dt
-		takt += dt
 		if zeit > 0.25 then
 			zeit = 0
 			Z.pruefen()
 		end
 		if wahl > 0.35 then
-			wahl = 0
-			tafelWahl()
+			wahl = if tafelWahl() then 0.25 else 0
+			Z.weiten()
 		end
-		if takt > 1 / 20 then
-			takt = 0
-			tafelTakt()
-		end
+		tafelTakt()
 	end)
 end
 

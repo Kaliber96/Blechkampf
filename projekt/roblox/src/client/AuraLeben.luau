@@ -96,7 +96,7 @@ local function ordnen(t: number, cam: Camera)
 		local mass = r.figur:GetAttribute("Mass")
 		local gross = if type(mass) == "number" then mass else 1
 		-- Ich-Sicht: Die Kamera sitzt im eigenen Kopf, bei einem großen Roboter entsprechend höher über der Mitte
-		local soll = r.nr > 0 and lebt and r.wurzel ~= nil and r.weit < L.WEIT[stufe] * (if r.aura then 1.15 else 1) and traegt < L.HOECHSTENS[stufe] and not (r.ich and r.weit < 3 * math.max(1, gross)) and t >= r.fertigAb
+		local soll = r.nr > 0 and lebt and r.wurzel ~= nil and r.weit < L.WEIT[stufe] * (if r.aura then 1.15 else 1) and traegt < math.ceil(L.HOECHSTENS[stufe] * Leistung.je(1, 1, 0.8, 0.6)) and not (r.ich and r.weit < 3 * math.max(1, gross)) and t >= r.fertigAb
 		if soll then traegt += 1 end
 		if r.aura and (not soll or r.stufe ~= stufe or r.gross ~= gross or not r.aura.ordner.Parent) then ablegen(r) end
 		if soll and not r.aura and gebaut < 1 then
@@ -105,7 +105,7 @@ local function ordnen(t: number, cam: Camera)
 			local gut, a = pcall(AuraBild.anziehen, r.figur, r.nr, stufe)
 			if gut and a then r.aura = a :: AuraBild.Aura elseif gut then r.fertigAb = math.huge else aufgeben(r, a) end -- nil = unbekannte Nummer
 		end
-		r.nah = r.weit < (if stufe >= 3 then 40 else 22)
+		r.nah = r.weit < (if stufe >= 3 then Leistung.je(40, 32, 26, 20) else 22)
 		local a = r.aura
 		if a then
 			local an = r.weit < (if stufe >= 3 then 70 else 40)
@@ -115,7 +115,7 @@ local function ordnen(t: number, cam: Camera)
 			end
 			for _, l in a.licht do
 				lichter += 1
-				l.Enabled = lichter <= L.LICHTER and r.weit < 45
+				l.Enabled = lichter <= Leistung.je(L.LICHTER, 2, 1, 0) and r.weit < 45
 			end
 		end
 	end

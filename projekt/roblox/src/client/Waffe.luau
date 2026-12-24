@@ -2,7 +2,6 @@
 -- Waffe in der Ich-Sicht: Modell vor der Kamera, Schießen, Zielen, Nachladen, Leuchtspuren, Mündungsfeuer, Töne.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
-local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
@@ -124,34 +123,54 @@ function W.zahl(pos: Vector3, schaden: number, krit: boolean)
 end
 
 -- Schwebendes Wort am Treffpunkt (Ausgewichen, Schild, Phönix, Gelähmt)
+-- Auch sie kommen aus einem Vorrat: Im Raketenkrieg steht bei jedem Stück Schrott eines da
+local WORT_VORRAT = 10
+local wortFrei: { { anker: Part, schild: BillboardGui, text: TextLabel } } = {}
 function W.wort(pos: Vector3, was: string, farbe: Color3?)
-	local anker = Instance.new("Part")
-	anker.Anchored = true
-	anker.CanCollide = false
-	anker.CanQuery = false
-	anker.Transparency = 1
-	anker.Size = Vector3.new(0.2, 0.2, 0.2)
+	local w1 = table.remove(wortFrei)
+	if not w1 or not w1.anker.Parent then
+		local anker = Instance.new("Part")
+		anker.Name = "Wort"
+		anker.Anchored = true
+		anker.CanCollide = false
+		anker.CanQuery = false
+		anker.CanTouch = false
+		anker.Transparency = 1
+		anker.Size = Vector3.new(0.2, 0.2, 0.2)
+		local b = Instance.new("BillboardGui")
+		b.AutoLocalize = false
+		b.Size = UDim2.fromOffset(200, 36)
+		b.AlwaysOnTop = true
+		b.LightInfluence = 0
+		b.MaxDistance = 220
+		b.Parent = anker
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.Font = Enum.Font.GothamBold
+		t.TextSize = 20
+		t.Parent = b
+		anker.Parent = effekte()
+		w1 = { anker = anker, schild = b, text = t }
+	end
+	local wort: { anker: Part, schild: BillboardGui, text: TextLabel } = w1 :: any
+	local anker, t = wort.anker, wort.text
 	anker.Position = pos + Vector3.new(0, 2.6, 0)
-	local b = Instance.new("BillboardGui")
-	b.AutoLocalize = false
-	b.Size = UDim2.fromOffset(200, 36)
-	b.AlwaysOnTop = true
-	b.LightInfluence = 0
-	b.MaxDistance = 220
-	b.Parent = anker
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(1, 1)
-	t.Font = Enum.Font.GothamBold
 	t.Text = Sprache.t(was)
-	t.TextSize = 20
 	t.TextColor3 = farbe or Color3.new(1, 1, 1)
-	t.TextStrokeTransparency = 0.3
-	t.Parent = b
-	anker.Parent = effekte()
+	t.TextTransparency, t.TextStrokeTransparency = 0, 0.3
+	wort.schild.Enabled = true
 	TweenService:Create(anker, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = anker.Position + Vector3.new(0, 2, 0) }):Play()
 	TweenService:Create(t, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-	Debris:AddItem(anker, 1)
+	task.delay(1, function()
+		if not anker.Parent then return end
+		if #wortFrei < WORT_VORRAT then
+			wort.schild.Enabled = false
+			table.insert(wortFrei, wort)
+		else
+			anker:Destroy()
+		end
+	end)
 end
 
 -- Granate des Granatwerfers: fliegt im Bogen zum Ziel (die Explosion meldet der Server danach)
@@ -286,6 +305,9 @@ function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: bo
 end
 
 local modellWi: number? = nil -- für diese Waffe ist das Modell in der Hand gebaut
+local modellAtt = "" -- mit diesen Aufsätzen (leer = keine zu sehen)
+local blassTeile: { BasePart } = {} -- Rohr des Zielfernrohrs: verblasst beim Zielen, sonst sähe man nichts
+local blassWert = 0
 -- Verstecken (Zielfernrohr, Menü, zerstört): Die Waffe wird nicht mehr aus der Welt genommen und später wieder eingehängt
 -- (rund 110 Teile, die Roblox jedes Mal neu anmelden musste), sondern einmal weit nach oben geparkt – dort wird sie nicht gezeichnet.
 local sichtbar = false
@@ -368,7 +390,11 @@ function W.setzen(daten: any)
 	W.zusatz = if daten.modus == "gg" then "Stufe " .. daten.stufe .. "/" .. daten.stufen else nil
 	-- Dieselbe Waffe wie im letzten Leben: Das Modell in der Hand bleibt (rund 110 Teile, die sonst bei jedem Wiedereinstieg
 	-- neu gebaut würden – im selben Augenblick wie der eigene Roboter)
-	if W.modell and modellWi == daten.wi and W.modell.PrimaryPart then
+	-- Gekaufte Aufsätze sieht man nur auf „Hoch“ und nur an der eigenen Waffe
+	local att: { number }? = if Leistung.stufe >= 3 and type(daten.att) == "table" then daten.att else nil
+	local attNeu = if att then table.concat({ att[1] or 0, att[2] or 0, att[3] or 0, att[4] or 0 }) else ""
+	if attNeu == "0000" then att, attNeu = nil, "" end
+	if W.modell and modellWi == daten.wi and modellAtt == attNeu and W.modell.PrimaryPart then
 		if (tonumber(daten.lack) or 0) ~= W.lack then W.lackieren(daten.lack) end
 		return
 	end
@@ -381,7 +407,7 @@ function W.setzen(daten: any)
 	else
 		modellWeg()
 	end
-	modellWi = daten.wi
+	modellWi, modellAtt = daten.wi, attNeu
 	-- Auf „Niedrig“ ohne Kleinteile (Schienenzähne, Rillen, Schrauben): nur ein Sechstel der Teile, die jedes Bild mitbewegt werden
 	local einfach = Leistung.stufe <= 1
 	local m = Bau.waffe(W.wi, GOLD, einfach)
@@ -392,6 +418,7 @@ function W.setzen(daten: any)
 	local za = griff:FindFirstChild("Ziel")
 	local zielArt = if za then za:GetAttribute("Art") else nil
 	if einfach and za and za:IsA("Attachment") and (zielArt == 1 or zielArt == 3) then WB.visier(m, griff, za.Position, zielArt == 3) end -- ohne Punkt könnte man nicht zielen
+	blassTeile, blassWert = if att then WB.aufsaetze(waffenArt, m, griff, att, GOLD) else {}, 0
 	WB.arme(waffenArt, m, griff, HAUT, GELENK, GOLD, einfach)
 	table.clear(goldTeile)
 	for _, t in m:GetDescendants() do
@@ -478,6 +505,9 @@ function W.streuung(): number
 	return s
 end
 
+local schussStrahl = RaycastParams.new()
+schussStrahl.FilterType = Enum.RaycastFilterType.Exclude
+local schussOhne: { Instance } = {}
 -- blick: Kamera ohne Rückstoß und Rütteln – die Kugel fliegt dorthin, wo das Fadenkreuz ohne das Wackeln steht
 local function schiessen(blick: CFrame)
 	local w = W.w
@@ -488,20 +518,27 @@ local function schiessen(blick: CFrame)
 	local c0: any = c
 	local feuer = tonumber(c0:GetAttribute("Feuer")) or 1 -- Adrenalin: 1,3-fach
 	if (tonumber(c0:GetAttribute("Tempo")) or 1) <= 0 then return end -- gelähmt
-	if jetzt - letzterSchuss < 1 / (w.rate * feuer) then return end
+	local takt = 1 / (w.rate * feuer)
+	if jetzt - letzterSchuss < takt then return end
 	if W.ammo <= 0 then
 		leerKlick()
 		if not W.laedt and jetzt - letzterSchuss > 0.4 then W.nachladen() end
 		return
 	end
 	if W.laedt then return end
-	letzterSchuss = jetzt
+	-- Der Rest des Bildes zählt zum nächsten Takt (sonst schießen schnelle Waffen langsamer, als in der Tabelle steht: LMG 8,6 statt 9,5 je Sekunde bei 60 Bildern).
+	-- Nur bis 0,05 s: Nach einer Pause sammelt sich nichts an, und der Server nimmt jeden Schuss an
+	letzterSchuss = if jetzt - letzterSchuss < takt + 0.05 then letzterSchuss + takt else jetzt
 	geklickt = false
 	W.ammo -= 1
-	local p = RaycastParams.new()
-	p.FilterType = Enum.RaycastFilterType.Exclude
-	local ohne: { Instance } = { c, effekte(), cam }
-	p.FilterDescendantsInstances = ohne
+	local fx = effekte()
+	local ohne = schussOhne
+	if ohne[1] ~= c or ohne[2] ~= fx or ohne[3] ~= cam then -- nur neu, wenn sich etwas geändert hat (neues Leben), nicht bei jedem Schuss
+		ohne = { c, fx, cam }
+		schussOhne = ohne
+		schussStrahl.FilterDescendantsInstances = ohne
+	end
+	local p = schussStrahl
 	local von = blick.Position
 	local streu = W.streuung()
 	local treffer = {}
@@ -555,7 +592,36 @@ local function schiessen(blick: CFrame)
 		Effekte.muendung(w.rec, w.sil, W.adsT > 0.6, farbe)
 		if not w.sil then Effekte.blitzlicht(muendung, Effekte.lichtFarbe(farbe)) end
 	end
-	if W.ammo <= 0 then task.delay(0.25, W.nachladen) end
+	if W.ammo <= 0 then
+		task.delay(0.25, function()
+			if W.w == w then W.nachladen() end -- inzwischen eine andere Waffe (Gun Game, Wechsel): Deren volles Magazin wird nicht nachgeladen
+		end)
+	end
+end
+
+-- Steht ein Gegner im Fadenkreuz, aber weiter weg, als die Waffe reicht? Dann wird das Fadenkreuz grau (Gui.kreuzFern). Die Reichweite ist die des
+-- Servers samt Aufsätzen (w.reichweite). Höchstens ein Strahl je Zehntelsekunde, keiner beim Zielen (da ist kein Fadenkreuz) und keiner,
+-- wenn die Waffe ohnehin so weit reicht wie der Strahl.
+W.zuFern = false
+W.BLICKWEIT = 250
+local fernAb = 0
+local blickStrahl = RaycastParams.new()
+blickStrahl.FilterType = Enum.RaycastFilterType.Exclude
+local function fernPruefen(c: Model, cam: Camera, blick: CFrame, jetzt: number)
+	local w = W.w
+	if not w then return end
+	if jetzt < fernAb then return end
+	fernAb = jetzt + 0.1
+	W.zuFern = false
+	if W.adsT >= 0.3 or w.reichweite >= W.BLICKWEIT then return end
+	blickStrahl.FilterDescendantsInstances = { c, effekte(), cam }
+	local hit = workspace:Raycast(blick.Position, blick.LookVector * W.BLICKWEIT, blickStrahl)
+	if not hit or (hit.Position - blick.Position).Magnitude <= w.reichweite then return end
+	local ziel = hit.Instance:FindFirstAncestorOfClass("Model")
+	local hum = ziel and ziel:FindFirstChildOfClass("Humanoid")
+	if not ziel or not hum or hum.Health <= 0 then return end
+	local seite = ziel:GetAttribute("Seite")
+	W.zuFern = seite == nil or seite ~= c:GetAttribute("Seite") -- beim eigenen Team bleibt es weiß
 end
 
 local luftSeit = 0 -- seit wann in der Luft (0 = am Boden)
@@ -586,6 +652,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 	local w = W.w
 	if not cam or not w then
 		if W.sichtPlus ~= 0 then W.sichtPlus = 0 end
+		W.zuFern = false
 		Effekte.rutschen(nil)
 		return
 	end
@@ -605,6 +672,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 		Haltung.ruhe()
 		Effekte.rutschen(nil)
 		W.sichtPlus = 0
+		W.zuFern = false
 		W.feuert = false
 		W.adsT, ads.p, ads.v = 0, Vector3.zero, Vector3.zero
 		luftSeit = 0
@@ -617,6 +685,7 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 	Haltung.schritt(ads, Vector3.new(zielWert, 0, 0), dt)
 	if math.abs(zielWert - ads.p.X) < 0.004 then ads.p, ads.v = Vector3.new(zielWert, 0, 0), Vector3.zero end
 	W.adsT = math.clamp(ads.p.X, 0, 1)
+	fernPruefen(c, cam, blick or cam.CFrame, os.clock())
 	-- Bewegung der Figur: Tempo, Sprung und Landung
 	local v = if r then r.AssemblyLinearVelocity else Vector3.zero
 	local tempo = Vector3.new(v.X, 0, v.Z).Magnitude
@@ -669,6 +738,13 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 			sprint = rennt, rutscht = W.rutscht, duckt = W.duckt, leer = W.ammo <= 0, fern = W.fern,
 		})
 		m:PivotTo(cam.CFrame * lage)
+		if blassTeile[1] then
+			local f = math.floor(math.clamp(W.adsT / 0.4, 0, 1) * 10 + 0.5) / 10
+			if f ~= blassWert then
+				blassWert = f
+				for _, t in blassTeile do t.LocalTransparencyModifier = f end
+			end
+		end
 	end
 end
 

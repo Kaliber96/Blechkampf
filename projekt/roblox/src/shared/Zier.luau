@@ -45,7 +45,7 @@ Z.AUREN = {
 	{ n = "Rubinsplitter", r = "m", p = 32000, f = { C(255, 40, 66), C(255, 140, 150), C(120, 0, 24) }, d = "Rubine kreisen als Schild und schießen auseinander." },
 	{ n = "Roter Blitz", r = "m", p = 38000, f = { C(255, 40, 50), C(255, 190, 170), C(160, 0, 30) }, d = "Drei Kugelblitze rasen um dich, Blitze schlagen nach oben." },
 	{ n = "Vulkan", r = "m", p = 42000, f = { C(255, 70, 24), C(255, 190, 70), C(120, 10, 6) }, d = "Unter dir reißt der Boden auf, Lava fliegt im Bogen." },
-	{ n = "Blutmond", r = "m", p = 46000, f = { C(255, 46, 40), C(255, 170, 130), C(90, 0, 14) }, d = "Ein roter Mond geht hinter dir auf, Fledermäuse kreisen." },
+	{ n = "Blutmond", r = "m", p = 46000, f = { C(255, 46, 40), C(255, 170, 130), C(90, 0, 14) }, d = "Unter dir glüht ein roter Mond, der sich verfinstert. Fledermäuse kreisen." },
 	{ n = "Dämonenschwingen", r = "m", p = 50000, f = { C(255, 30, 36), C(255, 130, 70), C(70, 0, 10) }, d = "Zwei riesige Flügel schlagen hinter dir." },
 } :: { Stueck }
 

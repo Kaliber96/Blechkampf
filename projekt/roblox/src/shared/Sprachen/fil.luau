@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Umiikot ang mga ruby na parang shield, saka tumitilapon palayo.",
 	"Tatlong bolang kidlat ang humaharurot sa paligid mo, may kidlat na tumatama pataas.",
 	"Nabibiyak ang lupa sa ilalim mo at tumitilapon ang lava.",
-	"Sumisikat ang pulang buwan sa likod mo habang umiikot ang mga paniki.",
+	"Nagniningning ang pulang buwan sa ilalim mo at unti-unting nag-eeklipse. Umiikot ang mga paniki.",
 	"Dalawang higanteng pakpak ang pumapagaspas sa likod mo.",
 	"Pulang Cherry",
 	"Sky Blue",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Awtomatiko (ayon sa Roblox)",
 	"Di naririnig ng kalaban ang putok mo, walang muzzle flash, −8% damage",
 	"10 slots: coins, pass points at maraming gems",
+	"Pula laban sa Asul. Panalo ang unang team na maka-50 kills.",
+	"Gamit ang armas mo sa Deathmatch, Team Deathmatch at Zombies. Ang vest at helmet, pati sa Rocket War.",
+	"Pula laban sa Asul, Blaster ang gamit ng lahat. Tig-isang base. Mag-ipon ng scrap, magtayo ng depensa (key B), at magpalipad ng rockets sa core ng kalaban. Core wasak, tapos na.",
 }
 return T

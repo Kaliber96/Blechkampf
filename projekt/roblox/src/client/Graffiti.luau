@@ -323,6 +323,7 @@ function G.zuordnen(traeger: { BasePart }, welt: string, motive: { Motiv }?): { 
 end
 
 local haengt: { SurfaceGui } = {}
+G.haengt = haengt
 -- Alle Wandbilder abnehmen (neue Karte, andere Grafikstufe)
 function G.weg()
 	for _, g in haengt do g:Destroy() end

@@ -5,6 +5,7 @@
 --   1 „Niedrig“ – zusätzlich kein Leuchten (Bloom), kleine Zierteile an Karte, Lobby und Robotern entfernt
 -- „Auto“ (Standard) fängt am Handy bei Mittel, sonst bei Hoch an und schaltet herunter, wenn dauerhaft zu wenige Bilder pro Sekunde kommen.
 -- Läuft es danach eine Weile ganz flüssig, versucht Auto es mit der nächsten Karte eine Stufe höher (nie höher als am Anfang).
+-- Dazwischen gibt es für „Auto“ die weiche Entlastung (L.sparen 0 bis 3): Ruckelt „Hoch“ nur ein wenig, bewegt sich erst weniger, was kaum auffällt.
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -14,6 +15,12 @@ L.wahl = "auto" -- "auto" | "hoch" | "mittel" | "niedrig"
 L.stufe = 3
 L.bilder = 60 -- zuletzt gemessene Bilder pro Sekunde
 L.geaendert = nil :: ((number) -> ())? -- Rückruf, wenn Auto die Stufe senkt
+L.sparen = 0 -- weiche Entlastung zwischen „Hoch“ und „Mittel“, nur bei „Auto“: 0 keine … 3 am meisten (siehe Wächter)
+-- Wert je nach Entlastung: ohne, wenig, mehr, am meisten
+function L.je(ohne: number, wenig: number, mehr: number, viel: number): number
+	local s = L.sparen
+	return if s <= 0 then ohne elseif s == 1 then wenig elseif s == 2 then mehr else viel
+end
 
 local KLEIN = 3.2 -- feste Zierteile (Karte, Lobby), deren längste Seite kürzer ist, fallen auf „Niedrig“ weg
 local RAUM = 0.9 -- Möbel in den eingerichteten Räumen hinter den Fenstern (Raum.luau): Mit KLEIN schwebten dort Tischplatten ohne Beine
@@ -95,6 +102,7 @@ local wartend: { Instance } = {}
 -- nur unsichtbar gestellt; „Hoch“ zeigt sie wieder. Keine schwache Tabelle: Roblox vergisst darin auch Teile, die es noch gibt –
 -- sie blieben dann bis zur nächsten Karte unsichtbar. Verschwundene räumt der 4-Sekunden-Takt aus.
 local verdeckt: { [BasePart]: boolean } = {}
+function L.verborgen(t: BasePart): boolean return verdeckt[t] == true end -- hat „Mittel“ es unsichtbar gestellt? (für Kleinkram.luau)
 local function pruefen(t: Instance)
 	if L.stufe >= 3 then return end
 	if t:IsA("ParticleEmitter") then
@@ -141,6 +149,7 @@ local happenNeu: () -> () -- weiter unten
 local function setzen(stufe: number)
 	local runter = stufe < L.stufe
 	L.stufe = stufe
+	if stufe < 3 or L.wahl ~= "auto" then L.sparen = 0 end -- von Hand gewählt bleibt „Hoch“ ganz „Hoch“
 	happenNeu()
 	licht()
 	if runter then
@@ -184,6 +193,7 @@ function happenNeu()
 	voll = L.HAPPEN[math.clamp(L.stufe, 1, 3)]
 	happen, zuLang, knapp = voll, 1 / 40, 0
 end
+local FEIN = 1 / 52
 local function happenPassen(dt: number)
 	bildNr += 1
 	bauende = 0
@@ -191,8 +201,10 @@ local function happenPassen(dt: number)
 		if bildNr - n > 2 then bauer[b] = nil else bauende += 1 end
 	end
 	if L.bau <= 0 then return end
-	if dt < zuLang then
+	if dt < (if zuLang > 1 / 39 then zuLang else FEIN) then
 		happen, knapp = math.min(voll, happen * 1.01), 0
+	elseif dt < zuLang then -- noch nicht langsam, aber auch nicht mehr flüssig: etwas kleinere Häppchen, der Bau dauert dafür länger
+		happen, knapp = math.max(math.min(voll, 0.002), happen * 0.9), 0
 	else
 		happen, knapp = math.max(0.0012, happen * 0.7), knapp + 1
 		if knapp > 150 then voll, happen, zuLang, knapp = 0.009, 0.009, 0.045, 0 end
@@ -244,19 +256,71 @@ local probe = 0 -- Restzeit des Versuchs
 local takt = 0 -- gezählte Fenster von 4 Sekunden
 local gesenkt: { [number]: number } = {} -- in welchem Fenster es zuletzt von dieser Stufe hinunterging
 local imHintergrund = false
+-- Weiche Entlastung: Unter rund 52 Bildern, oder wenn viele Bilder länger als 1/45 Sekunde brauchen, geht es in kleinen Schritten hinunter (L.sparen) –
+-- hinauf nur mit einer neuen Karte, wenn es lange ganz flüssig lief. So springt im Match nichts hin und her.
+local UNRUHIG = 1 / 45
+L.FLUESSIG = 52
+L.ZAEH = 45 -- hilft auch die größte Entlastung nicht über so viele Bilder, kommt nach 20 Sekunden doch „Mittel“
+local unruhig, im50er, bauBilder = 0, 0, 0 -- Bilder dieses Fensters: zu lang; im Takt eines 50-Hz-Bildschirms; mit Bauarbeit
+local holprig, zaeh = 0, 0 -- so viele Fenster hintereinander
+local sparMin = 0 -- weniger Entlastung versucht Auto nicht mehr
+local sparProbe = 0 -- Restzeit des Versuchs mit weniger
+local gespart: { [number]: number } = {} -- in welchem Fenster dieser Schritt zuletzt nötig wurde
+local function mehrSparen(bis: number)
+	if L.sparen >= bis then return end
+	local vorher = gespart[L.sparen]
+	gespart[L.sparen] = takt
+	if sparProbe > 0 or vorher and (takt - vorher) * 4 < L.MERKEN then sparMin = math.max(sparMin, L.sparen + 1) end
+	L.sparen, sparProbe = bis, 0
+end
+local function sparenNeu()
+	L.sparen, holprig, zaeh, sparMin, sparProbe = 0, 0, 0, 0, 0
+	table.clear(gespart)
+end
+-- Gibt true zurück, wenn auch die größte Entlastung nicht reicht
+local function entlasten(traege: number, gleich: boolean): boolean
+	if sparProbe > 0 then sparProbe -= 4 end
+	if traege > 0.5 then
+		mehrSparen(3) -- sehr langsam: gleich alles; bleibt es im nächsten Fenster dabei, kommt „Mittel“
+		return false
+	end
+	local n = math.max(1, bilder)
+	-- Bildschirm mit festem Takt (30 oder 50 Hz) oder noch im Bau: sagt nichts über das Spiel
+	if (fest30 and gleich) or im50er / n > 0.9 or bauBilder / n > 0.25 then
+		holprig, zaeh = 0, 0
+		return false
+	end
+	local schwer = unruhig / n > 0.25
+	holprig = if schwer then holprig + 2 elseif L.bilder < L.FLUESSIG or unruhig / n > 0.1 then holprig + 1 else 0
+	if L.sparen >= 3 then
+		zaeh = if L.bilder < L.ZAEH then zaeh + 1 else 0
+		return zaeh >= 5
+	end
+	if holprig >= 2 then
+		mehrSparen(L.sparen + 1)
+		holprig, ruhe = 0, math.max(ruhe, 4) -- erst wirken lassen
+	end
+	return false
+end
 local function anfang(): number
 	return if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3
 end
 local function waechterNeu()
 	schlecht, gut, ruhe, probe, decke = 0, 0, math.max(ruhe, 8), 0, anfang()
 	gesenktIm30er, fest30 = false, false
+	sparenNeu()
 end
 local function neueKarte()
 	ruhe = math.max(ruhe, L.RUHE_KARTE)
 	happenNeu()
+	holprig, zaeh = 0, 0
 	if L.wahl == "auto" and L.stufe < decke and gut >= L.GUT then
 		gut, schlecht, probe = 0, 0, L.PROBE
 		setzen(L.stufe + 1)
+		if L.stufe >= 3 then L.sparen = 3 end -- vorsichtig zurück nach „Hoch“
+	elseif L.sparen > sparMin and gut >= L.GUT then
+		gut, sparProbe = 0, L.PROBE
+		L.sparen -= 1
 	end
 end
 local function fenster()
@@ -281,7 +345,8 @@ local function fenster()
 	end
 	-- Zwei Fenster hintereinander: eine Stufe runter
 	schlecht = if traege > 0.5 then schlecht + 1 else 0
-	if schlecht < 2 then return end
+	local reichtNicht = L.stufe >= 3 and entlasten(traege, gleich)
+	if schlecht < 2 and not reichtNicht then return end
 	local vorher = gesenkt[L.stufe]
 	gesenkt[L.stufe] = takt
 	if probe > 0 or vorher and (takt - vorher) * 4 < L.MERKEN then decke = L.stufe - 1 end -- der Versuch ist gescheitert
@@ -340,12 +405,16 @@ function L.start()
 		bilder += 1
 		if math.abs(dt - 1 / 30) < 0.003 then im30er += 1 end
 		if dt - L.bau > LANGSAM then langsam += 1 end
+		if dt - L.bau > UNRUHIG then unruhig += 1 end
+		if math.abs(dt - 1 / 50) < 0.0012 then im50er += 1 end
+		if L.bau > 0 then bauBilder += 1 end
 		happenPassen(dt)
 		L.bau = 0
 		if zeit < 4 then return end
 		L.bilder = bilder / zeit
 		fenster()
 		zeit, bilder, langsam, im30er = 0, 0, 0, 0
+		unruhig, im50er, bauBilder = 0, 0, 0
 		licht() -- der Server setzt das Licht bei jeder neuen Karte neu: eigene Stufe wieder drüberlegen
 		for t in verdeckt do
 			if not t:IsDescendantOf(workspace) then verdeckt[t] = nil end

@@ -295,13 +295,14 @@ end
 -- Hauptgebiet: das größte zusammenhängende Stück freier Felder. Manche Karten haben abgeschlossene Ecken (ein Haus ohne Tür, in das
 -- man nur durchs Fenster springt): Wer dort als Bot startet, findet nie heraus und läuft an der Wand hin und her. Startpunkte,
 -- Streifziele und Fundstellen liegen deshalb nur im Hauptgebiet. Wird beim ersten Gebrauch gerechnet und gilt, bis sich das Netz ändert.
-local function hauptgebiet(n: any): { boolean }
-	if n.haupt then return n.haupt end
+-- pause: wird alle paar hundert Felder gerufen und darf warten (Rechnen in Portionen, siehe K.takt)
+local function hauptRechnen(n: any, pause: ((number) -> ())?): { boolean }
 	local nx: number, nz: number, zu: { boolean } = n.nx, n.nz, n.zu
 	local marke: { number } = table.create(nx * nz, 0)
 	local schlange: { number } = table.create(256, 0)
 	local bestNr, bestZahl, nr = 0, 0, 0
 	for start = 1, nx * nz do
+		if pause and start % 4000 == 0 then pause(500) end
 		if not zu[start] and marke[start] == 0 then
 			nr += 1
 			marke[start] = nr
@@ -310,6 +311,7 @@ local function hauptgebiet(n: any): { boolean }
 			while kopf <= ende do
 				local c = schlange[kopf]
 				kopf += 1
+				if pause and kopf % 500 == 0 then pause(500) end
 				local ix = (c - 1) % nx
 				if ix > 0 and marke[c - 1] == 0 and not zu[c - 1] then
 					marke[c - 1] = nr
@@ -339,8 +341,58 @@ local function hauptgebiet(n: any): { boolean }
 	for c = 1, nx * nz do
 		if marke[c] == bestNr and bestNr > 0 then haupt[c] = true end
 	end
-	n.haupt = haupt
 	return haupt
+end
+
+-- ---------- Rechnen in Portionen ----------
+-- Auf dem Raketenfeld (53.000 Felder) dauern ein ganzes Abstandsfeld und das Hauptgebiet je rund 5 bis 12 Tausendstel. Fiel beides in denselben Takt, stockte
+-- der Server (und beim Testen im Studio auch das Bild). Läuft ein Match, ruft Kampf.luau darum in jedem Takt K.takt: Mehr als K.JE_TAKT Felder rechnet
+-- die Wegsuche dann nie auf einmal. Wer auf seinen Weg wartet (höchstens ein paar Takte), läuft solange weiter wie bisher.
+K.JE_TAKT = 8000
+local uebrig, taktZeit = 0, -1e9 -- Felder, die dieser Takt noch rechnen darf; wann der letzte Takt war
+local offen: { any } = {} -- Abstandsfelder, auf die jemand wartet
+local feldBis: (n: any, f: any, c: number?, hoechstens: number?) -> ()
+local function getaktet(): boolean return os.clock() - taktZeit < 0.5 end
+local function netzGeaendert(n: any)
+	n.felder, n.zahl = {}, 0
+	n.hauptAlt = n.haupt or n.hauptAlt
+	n.haupt, n.hauptLauf = nil, nil
+	table.clear(offen)
+end
+local function hauptgebiet(n: any): { boolean }
+	if n.haupt then return n.haupt end
+	if n.hauptAlt and getaktet() then return n.hauptAlt end -- das neue kommt in ein paar Takten; bis dahin gilt das alte
+	n.haupt = hauptRechnen(n)
+	n.hauptAlt, n.hauptLauf = nil, nil
+	return n.haupt
+end
+function K.takt()
+	taktZeit = os.clock()
+	uebrig = K.JE_TAKT
+	local n = K.netz
+	if not n then return end
+	while uebrig > 0 and #offen > 0 do -- zuerst die Wege: Darauf wartet jemand
+		local f = table.remove(offen, 1) :: any -- erst herausnehmen: Ginge beim Rechnen etwas schief, hielte der Eintrag sonst alle anderen auf
+		feldBis(n, f, f.bis, uebrig)
+		if f.d[f.bis] < 0 and f.kopf <= f.ende then table.insert(offen, 1, f) end
+	end
+	if uebrig > 0 and not n.haupt and n.hauptAlt then
+		local lauf = n.hauptLauf
+		if not lauf then
+			lauf = coroutine.create(function() return hauptRechnen(n, function(zahl: number)
+				uebrig -= zahl
+				K.gerechnet += zahl
+				if uebrig <= 0 then coroutine.yield() end
+			end) end)
+			n.hauptLauf = lauf
+		end
+		local ok, haupt = coroutine.resume(lauf)
+		if not ok then warn("[Blechduell] Hauptgebiet:", haupt) end
+		if coroutine.status(lauf) == "dead" then
+			n.hauptLauf, n.hauptAlt = nil, nil
+			if ok then n.haupt = haupt end
+		end
+	end
 end
 
 -- Feld-Nummer zu einem Punkt (Kartenmitte = 0/0); liegt der Punkt in einem Hindernis, das nächste freie Feld im Umkreis
@@ -437,8 +489,7 @@ function K.sperren(x0: number, x1: number, z0: number, z1: number): any
 	end
 	local h = { x0 - RAND, x1 + RAND, z0 - RAND, z1 + RAND }
 	table.insert(n.hind, h)
-	n.felder, n.zahl = {}, 0
-	n.haupt = nil
+	netzGeaendert(n)
 	return { zellen = zellen, h = h, netz = n }
 end
 
@@ -448,8 +499,7 @@ function K.freigeben(s: any)
 	for _, c in s.zellen do n.zu[c] = false end
 	local i = table.find(n.hind, s.h)
 	if i then table.remove(n.hind, i) end
-	n.felder, n.zahl = {}, 0
-	n.haupt = nil
+	netzGeaendert(n)
 end
 
 -- Liegt der Punkt (Kartenmitte = 0/0) im Hauptgebiet der Karte – kommt ein Läufer von dort also überallhin?
@@ -470,8 +520,49 @@ function K.endpunkt(ziel: Vector3): Vector3?
 	return if c then feldMitte(n, c) else nil
 end
 
--- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben.
-function K.feld(ziel: Vector3): any
+-- Vom Ziel aus weiterrechnen, bis Feld c erreicht ist (ohne c: die ganze Karte). Gerechnet wird Ring um Ring; ist c erreicht, stimmen auch alle Felder
+-- davor. Meist ist der Läufer nah am Ziel – die ganze Karte in einem Zug durchzurechnen, gab auf dem Raketenfeld (53.000 Felder) jedes Mal einen Hänger.
+-- hoechstens: so viele Felder in diesem Aufruf
+function feldBis(n: any, f: any, c: number?, hoechstens: number?)
+	local nx: number, nz: number, zu: { boolean } = n.nx, n.nz, n.zu
+	local d: { number }, schlange: { number } = f.d, f.schlange
+	local kopf: number, ende: number = f.kopf, f.ende
+	local schluss = if hoechstens then kopf + hoechstens else math.huge
+	while kopf <= ende and kopf < schluss and not (c and d[c] >= 0) do
+		local h = schlange[kopf]
+		kopf += 1
+		local dc = d[h] + 1
+		local ix = (h - 1) % nx
+		if ix > 0 and d[h - 1] < 0 and not zu[h - 1] then
+			d[h - 1] = dc
+			ende += 1
+			schlange[ende] = h - 1
+		end
+		if ix < nx - 1 and d[h + 1] < 0 and not zu[h + 1] then
+			d[h + 1] = dc
+			ende += 1
+			schlange[ende] = h + 1
+		end
+		if h > nx and d[h - nx] < 0 and not zu[h - nx] then
+			d[h - nx] = dc
+			ende += 1
+			schlange[ende] = h - nx
+		end
+		if h <= nx * (nz - 1) and d[h + nx] < 0 and not zu[h + nx] then
+			d[h + nx] = dc
+			ende += 1
+			schlange[ende] = h + nx
+		end
+	end
+	K.gerechnet += kopf - f.kopf
+	uebrig -= kopf - f.kopf
+	f.kopf, f.ende = kopf, ende
+end
+K.gerechnet = 0 -- so viele Felder insgesamt (für die Prüfung)
+
+-- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben. von: Nur so weit rechnen, wie es für einen Läufer dort
+-- nötig ist (K.wegpunkt rechnet bei Bedarf weiter); ohne von die ganze Karte.
+function K.feld(ziel: Vector3, von: Vector3?): any
 	local n = K.netz
 	if not n then return nil end
 	local start = feldNr(n, ziel)
@@ -480,7 +571,10 @@ function K.feld(ziel: Vector3): any
 	local alt = n.felder[start]
 	-- Das Feld zu genau diesem Zielfeld stimmt, solange sich die Karte nicht ändert (K.sperren/K.freigeben leeren den Vorrat):
 	-- 30 s behalten statt alle 4 s die ganze Karte neu durchzurechnen (auf dem Raketenfeld 53.000 Felder je Rechnung)
-	if alt and jetzt - alt.zeit < 30 then return alt end
+	if alt and jetzt - alt.zeit < 30 then
+		if not von then feldBis(n, alt) end
+		return alt
+	end
 	-- Hat sich das Ziel nur ein, zwei Felder weit bewegt, reicht das Feld vom Nachbarn noch ein Weilchen (spart die Neuberechnung bei jedem Schritt)
 	local nxz = n.nx
 	local sx = (start - 1) % nxz
@@ -488,42 +582,17 @@ function K.feld(ziel: Vector3): any
 		for dx = -2, 2 do
 			if sx + dx >= 0 and sx + dx < nxz then
 				local nb = n.felder[start + dz * nxz + dx]
-				if nb and jetzt - nb.zeit < 1.5 then return nb end
+				if nb and jetzt - nb.zeit < 1.5 then
+					if not von then feldBis(n, nb) end
+					return nb
+				end
 			end
 		end
 	end
-	local nx: number, nz: number, zu: { boolean } = n.nx, n.nz, n.zu
-	local d: { number } = table.create(nx * nz, -1)
+	local d: { number } = table.create(n.nx * n.nz, -1)
 	local schlange: { number } = table.create(256, 0)
 	d[start] = 0
 	schlange[1] = start
-	local kopf, ende = 1, 1
-	while kopf <= ende do
-		local c = schlange[kopf]
-		kopf += 1
-		local dc = d[c] + 1
-		local ix = (c - 1) % nx
-		if ix > 0 and d[c - 1] < 0 and not zu[c - 1] then
-			d[c - 1] = dc
-			ende += 1
-			schlange[ende] = c - 1
-		end
-		if ix < nx - 1 and d[c + 1] < 0 and not zu[c + 1] then
-			d[c + 1] = dc
-			ende += 1
-			schlange[ende] = c + 1
-		end
-		if c > nx and d[c - nx] < 0 and not zu[c - nx] then
-			d[c - nx] = dc
-			ende += 1
-			schlange[ende] = c - nx
-		end
-		if c <= nx * (nz - 1) and d[c + nx] < 0 and not zu[c + nx] then
-			d[c + nx] = dc
-			ende += 1
-			schlange[ende] = c + nx
-		end
-	end
 	-- Höchstens 24 Felder aufheben (die ältesten fliegen raus)
 	if n.zahl >= 24 then
 		for k, f in n.felder do
@@ -537,7 +606,8 @@ function K.feld(ziel: Vector3): any
 			n.zahl = 0
 		end
 	end
-	local f = { d = d, zeit = jetzt, ziel = start }
+	local f: any = { d = d, zeit = jetzt, ziel = start, schlange = schlange, kopf = 1, ende = 1 }
+	if not von then feldBis(n, f) end
 	if n.felder[start] == nil then n.zahl += 1 end -- zählt nur, was wirklich neu dazukommt (das Aufräumen oben kann den alten Eintrag schon entfernt haben)
 	n.felder[start] = f
 	return f
@@ -545,11 +615,22 @@ end
 
 -- Nächster Punkt auf dem Weg zum Ziel des Feldes: so weit voraus wie die gerade Linie frei ist.
 -- Gibt nil zurück, wenn es keinen Weg gibt; gibt am Ziel den Zielpunkt zurück. Zweiter Wert: Weglänge in Studs.
-function K.wegpunkt(f: any, von: Vector3, halb: number?): (Vector3?, number)
+-- geduldig (Bots im Match): Ist für diesen Takt genug gerechnet, kommt nil und −1 zurück – der Weg ist ein paar Takte später fertig.
+function K.wegpunkt(f: any, von: Vector3, halb: number?, geduldig: boolean?): (Vector3?, number)
 	local n = K.netz
 	if not n or not f then return nil, 0 end
 	local c = feldNr(n, von)
-	if not c or f.d[c] < 0 then return nil, 0 end
+	if not c then return nil, 0 end
+	if f.d[c] < 0 then
+		local warten = geduldig and getaktet()
+		feldBis(n, f, c, if warten then math.max(0, uebrig) else nil)
+		if warten and f.d[c] < 0 and f.kopf <= f.ende then
+			f.bis = c
+			if not table.find(offen, f) then table.insert(offen, f) end
+			return nil, -1
+		end
+	end
+	if f.d[c] < 0 then return nil, 0 end
 	local nx, nz, d = n.nx, n.nz, f.d
 	local laenge = d[c] * ZELLE
 	local best = if n.zu[math.clamp(math.floor((von.Z + n.h / 2) / ZELLE), 0, nz - 1) * nx + math.clamp(math.floor((von.X + n.w / 2) / ZELLE), 0, nx - 1) + 1] then feldMitte(n, c) else nil
@@ -764,6 +845,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	K.ordner = ord
 	K.aktuell = m
 	netzBauen(m)
+	table.clear(offen) -- Wege, auf die am Ende der alten Karte noch jemand wartete, passen nicht zum neuen Netz
 	if lager then
 		local l = lager
 		task.spawn(function()

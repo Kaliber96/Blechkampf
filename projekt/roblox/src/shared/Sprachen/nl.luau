@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Robijnen cirkelen als een schild en schieten uit elkaar.",
 	"Drie bolbliksems razen om je heen, flitsen slaan omhoog.",
 	"Onder je scheurt de grond open en vliegt lava in bogen rond.",
-	"Achter je komt een rode maan op, vleermuizen cirkelen rond.",
+	"Onder je gloeit een rode maan die verduistert. Vleermuizen cirkelen rond.",
 	"Achter je slaan twee reusachtige vleugels.",
 	"Kersenrood",
 	"Hemelsblauw",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Automatisch (zoals in Roblox)",
 	"Vijanden horen je schoten niet, geen mondingsvuur, −8% schade",
 	"10 plekken: munten, paspunten en veel edelstenen",
+	"Rood tegen Blauw. Het team met 50 kills wint.",
+	"Je wapen telt in Deathmatch, Team Deathmatch en Zombies. Vest en helm ook in Raketoorlog.",
+	"Rood tegen Blauw, iedereen met de Blaster. Elk team heeft een basis. Verdien schroot, bouw je verdediging (toets B) en schiet raketten op de kern van de tegenstander. Valt er een kern, dan is het voorbij.",
 }
 return T

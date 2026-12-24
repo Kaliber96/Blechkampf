@@ -1199,7 +1199,7 @@ M.TEXTE = {
 	"Rubine kreisen als Schild und schießen auseinander.",
 	"Drei Kugelblitze rasen um dich, Blitze schlagen nach oben.",
 	"Unter dir reißt der Boden auf, Lava fliegt im Bogen.",
-	"Ein roter Mond geht hinter dir auf, Fledermäuse kreisen.",
+	"Unter dir glüht ein roter Mond, der sich verfinstert. Fledermäuse kreisen.",
 	"Zwei riesige Flügel schlagen hinter dir.",
 	"Kirschrot",
 	"Himmelblau",
@@ -1259,5 +1259,8 @@ M.TEXTE = {
 	"Automatisch (wie in Roblox eingestellt)",
 	"Gegner hören deine Schüsse nicht, kein Mündungsfeuer, −8 % Schaden",
 	"10 Plätze: Coins, Pass-Punkte und viele Juwelen",
+	"Rot gegen Blau. Das Team mit 50 Abschüssen gewinnt.",
+	"Deine Waffe zählt in Deathmatch, Team-Deathmatch und Zombies. Weste und Helm auch im Raketenkrieg.",
+	"Rot gegen Blau, alle mit dem Blaster. Jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss.",
 } :: { string }
 return M

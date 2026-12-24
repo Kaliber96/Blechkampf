@@ -222,6 +222,40 @@ do
 	pruefe("Einschusslöcher verschwinden nach 14 Sekunden", E.lochZahl() == 0, E.lochZahl())
 end
 
+-- Feuerrate: Bei gehaltenem Abzug kommen so viele Schüsse heraus, wie in der Tabelle stehen (die Nachbildung rechnet hier 33 Bilder je Sekunde,
+-- also den schweren Fall; andere Bildraten nur von Hand gemessen)
+do
+	local zeiten = {} :: { number }
+	local horcher = holen("shared/Netz").holen("Schuss").OnServerEvent:Connect(function() table.insert(zeiten, M.jetzt()) end)
+	local falsch, zahlen = {}, {}
+	for wi, x in D.WAFFEN do
+		local w = R.waffe(wi)
+		w.mag = 1e6
+		W.setzen({ wi = wi, w = w, ammo = w.mag })
+		W.feuert = false
+		bilder(1)
+		table.clear(zeiten)
+		W.feuert = true
+		bilder(20)
+		W.feuert = false
+		local rate = if #zeiten > 1 then (#zeiten - 1) / (zeiten[#zeiten] - zeiten[1]) else 0
+		if math.abs(rate / x.d.rate - 1) > 0.015 then table.insert(falsch, string.format("%s %.2f statt %.2f", x.n, rate, x.d.rate)) end
+		if x.m == "lmg" then table.insert(zahlen, string.format("%.2f", rate)) end
+	end
+	-- Nach einer Pause sammelt sich nichts an: die ersten zwei Schüsse liegen einen ganzen Takt auseinander
+	geben(nr("lmg"))
+	bilder(1)
+	table.clear(zeiten)
+	W.feuert = true
+	bilder(1)
+	W.feuert = false
+	local erst = if #zeiten > 1 then zeiten[2] - zeiten[1] else 0
+	horcher:Disconnect()
+	pruefe("Feuerrate: Jede Waffe schießt so schnell, wie in der Tabelle steht; nach einer Pause kommt kein Schuss zu früh",
+		#falsch == 0 and erst >= 1 / R.waffe(nr("lmg")).rate - 0.001, table.concat(falsch, " | ") .. " / LMG " .. table.concat(zahlen, " ") .. " / " .. string.format("%.3f", erst))
+	geben(nr("lmg"))
+end
+
 -- 6) Einschlag je Material
 do
 	local function probe(mat: string): any
@@ -790,6 +824,25 @@ do
 	Z.bild(1)
 	Z.treffer(true, false)
 	pruefe("Trefferzeichen: Kopftreffer hat ein eigenes Zeichen", Z.zeichenArt == "kopf")
+	-- auch ohne Farbe zu unterscheiden: Splitter nur bei Kopftreffer und Abschuss, dort an anderer Stelle; die Bildmitte bleibt frei
+	local zeichen = Z.fernrohrRahmen.Parent:FindFirstChild("Trefferzeichen")
+	local arten, naechste = {}, 99
+	for _, a in { { false, false }, { true, false }, { false, true } } do
+		M.lauf(0.6)
+		Z.bild(0)
+		Z.treffer(a[1], a[2])
+		Z.bild(0)
+		local form = ""
+		for _, f in zeichen:GetChildren() do
+			if f.ClassName == "Frame" and f.Name ~= "Ring" and f.BackgroundTransparency < 1 then
+				local x, y = f.Position.X.Offset, f.Position.Y.Offset
+				naechste = math.min(naechste, math.sqrt(x * x + y * y) - f.Size.X.Offset / 2)
+				form ..= f.Name .. (if x == 0 or y == 0 then "+" else "x")
+			end
+		end
+		table.insert(arten, form)
+	end
+	pruefe("Trefferzeichen: Treffer, Kopftreffer und Abschuss haben verschiedene Formen, und die Bildmitte bleibt frei", string.find(arten[1], "Splitter", 1, true) == nil and string.find(arten[2], "Splitterx", 1, true) ~= nil and string.find(arten[3], "Splitter+", 1, true) ~= nil and naechste >= 5, string.format("%.1f px", naechste))
 end
 
 -- 11) „Niedrig“: wenig Teile, aber Zielen geht; keine Hülsen und Löcher
@@ -819,6 +872,178 @@ do
 	for _, z in M.teilchen do summe += z end
 	pruefe("Grafik „Niedrig“: Explosion mit Feuer und Funken, aber ohne Rauch und mit höchstens 25 Teilchen", (M.teilchen.Feuer or 0) >= 2 and (M.teilchen.Funken or 0) > 2 and not M.teilchen.Rauch and not M.teilchen.Schwaden and summe <= 25, summe)
 	L.stufe = 3
+end
+
+-- Gekaufte Aufsätze an der eigenen Waffe: nur auf „Hoch“, wenige Teile, Mündung und Zielpunkt bleiben, beim Zielen ist die Mitte frei
+do
+	local function geben4(wi: number, att: any)
+		W.setzen({ wi = wi, w = R.waffe(wi), ammo = 5, stufe = 1, stufen = 1, modus = "dm", lack = nil, att = att })
+	end
+	local function zahl(): number
+		local z = 0
+		for _, t in W.modell:GetDescendants() do
+			if t:IsA("BasePart") and string.sub(t.Name, 1, 7) == "Aufsatz" then z += 1 end
+		end
+		return z
+	end
+	local function punkte(): string
+		local a, b = anhang(W.modell, "Muendung").Position, anhang(W.modell, "Ziel").Position
+		return string.format("%.4f %.4f %.4f %.4f %.4f %.4f", a.X, a.Y, a.Z, b.X, b.Y, b.Z)
+	end
+	-- Was liegt auf dem Weg vom Auge zum roten Punkt und durch die Öffnung des Visiers? (die Teile sind für echte Strahlen unsichtbar, darum gerechnet)
+	local function verdeckt(): string
+		local liste = {}
+		for _, t in W.modell:GetDescendants() do
+			if t:IsA("BasePart") and string.sub(t.Name, 1, 7) == "Aufsatz" and t.LocalTransparencyModifier < 1 then
+				for _, wx in { -0.045, 0, 0.045 } do
+					for _, wy in { -0.03, 0, 0.045 } do
+						local von, weg = t.CFrame:PointToObjectSpace(cam.CFrame.Position), t.CFrame:VectorToObjectSpace(cam.CFrame:VectorToWorldSpace(V3(wx, wy, -1) * 6))
+						local lo, hi = 0, 1
+						for _, ac in { "X", "Y", "Z" } do
+							local h, o, d = t.Size[ac] / 2, von[ac], weg[ac]
+							if math.abs(d) < 1e-9 then
+								if math.abs(o) > h then hi = -1 end
+							else
+								local p, q = (-h - o) / d, (h - o) / d
+								lo, hi = math.max(lo, math.min(p, q)), math.min(hi, math.max(p, q))
+							end
+						end
+						if lo <= hi and not table.find(liste, t.Name) then table.insert(liste, t.Name) end
+					end
+				end
+			end
+		end
+		return table.concat(liste, ",")
+	end
+	W.zielt, W.sprintet, W.rutscht, W.feuert = false, false, false, false
+	L.stufe = 3
+	local falschZahl, bewegt, imWeg, stoert, meist, minde = "", "", "", "", 0, 99
+	for wi = 1, 9 do
+		W.aus()
+		geben4(wi, { 0, 0, 0, 0 })
+		local ohne, orte = teile(W.modell), punkte()
+		for platz = 1, 4 do
+			for stufe = 1, 3 do
+				local att = { 0, 0, 0, 0 }
+				att[platz] = stufe
+				geben4(wi, att)
+				local z = zahl()
+				meist, minde = math.max(meist, z), math.min(minde, z)
+				if z < 1 or z > 5 or teile(W.modell) ~= ohne + z then falschZahl ..= wi .. "/" .. platz .. "/" .. stufe .. ":" .. z .. " " end
+				if punkte() ~= orte then bewegt ..= wi .. "/" .. platz .. "/" .. stufe .. " " end
+			end
+		end
+		for stufe = 1, 3 do
+			W.aus()
+			geben4(wi, { stufe, stufe, stufe, stufe })
+			for _, t in W.modell:GetDescendants() do
+				if t:IsA("BasePart") and (t.CanCollide or t.CanQuery or t.CanTouch or t.CastShadow or not t.Massless) then stoert ..= t.Name .. " " end
+			end
+			if not W.fern then -- mit Zielfernrohr-Waffen sieht man beim Zielen nur das Fernrohr-Bild, die Waffe ist weg
+				bilder(0.5)
+				W.zielt = true
+				bilder(1.5)
+				local v = verdeckt()
+				if v ~= "" then imWeg ..= wi .. "/" .. stufe .. ":" .. v .. " " end
+				W.zielt = false
+				bilder(1.5)
+				if stufe == 3 and W.modell:FindFirstChild("AufsatzFernrohr") and W.modell.AufsatzFernrohr.LocalTransparencyModifier ~= 0 then imWeg ..= wi .. ": Rohr bleibt weg " end
+			end
+		end
+	end
+	pruefe("Aufsätze an der eigenen Waffe („Hoch“): jeder der 12 ist an allen neun Waffen zu sehen, mit 1 bis 5 Teilen", falschZahl == "" and minde >= 1 and meist <= 5, falschZahl .. minde .. "–" .. meist .. " Teile")
+	pruefe("Aufsätze: Mündung und Zielpunkt bleiben genau, wo sie sind, und kein Teil stößt an oder fängt Strahlen", bewegt == "" and stoert == "" and minde >= 1 and minde < 99, bewegt .. stoert)
+	pruefe("Aufsätze: Beim Zielen ist die Öffnung des Visiers frei, das Rohr des Zielfernrohrs kommt danach wieder", imWeg == "" and minde >= 1, imWeg)
+	-- Magazin geht beim Nachladen mit
+	W.aus()
+	geben4(5, { 0, 0, 3, 0 })
+	bilder(0.5)
+	local trommel, fuss = W.modell:FindFirstChild("AufsatzTrommel"), W.modell:FindFirstChild("Magazinfuss")
+	local gruppe = false
+	for _, w in (if trommel then trommel:GetChildren() else {}) do
+		if w:IsA("WeldConstraint") and w.Part0:FindFirstChild("Gelenk") and w.Part0.Gelenk:GetAttribute("Gruppe") == "Magazin" then gruppe = true end
+	end
+	pruefe("Aufsätze: Die Trommel hängt am Magazin und geht beim Nachladen mit", gruppe and fuss ~= nil)
+	-- Dieselben Aufsätze: kein neues Modell; andere: neu; Mittel und Niedrig: keine
+	local m1 = W.modell
+	geben4(5, { 0, 0, 3, 0 })
+	local gleich = W.modell == m1
+	geben4(5, { 1, 0, 3, 0 })
+	local anders = W.modell ~= m1 and zahl() == 5
+	geben4(5, nil)
+	local weg = zahl()
+	local wenig = 0
+	for _, st in { 2, 1 } do
+		L.stufe = st
+		W.aus()
+		geben4(5, { 3, 3, 3, 3 })
+		wenig += zahl()
+	end
+	L.stufe = 3
+	W.aus()
+	geben4(5, { 3, 3, 3, 3 })
+	local voll = zahl()
+	pruefe("Aufsätze: gleiche Ausrüstung baut nichts neu, andere schon; auf „Mittel“ und „Niedrig“ kommt kein Teil dazu", gleich and anders and weg == 0 and wenig == 0 and voll == 12, tostring(gleich) .. " " .. tostring(anders) .. ", ohne " .. weg .. ", Mittel/Niedrig " .. wenig .. ", Hoch " .. voll)
+	W.aus()
+	geben4(1, nil)
+	bilder(0.5)
+end
+
+-- Fadenkreuz: grau, wenn der Gegner darin weiter weg ist, als die Waffe reicht
+do
+	local gegner = Bau.roboter({ name = "Ziel", farbe = M.Color3.fromRGB(200, 60, 60), akzent = M.Color3.fromRGB(255, 0, 0) })
+	gegner.Parent = workspace
+	local hum2 = gegner:FindFirstChildOfClass("Humanoid")
+	local camAlt = cam.CFrame
+	mauer.Parent = nil
+	cam.CFrame = CF(0, 0, 0)
+	local function stand(wi: number, att: any, weit: number, seite: any, eigen2: any): any
+		W.aus()
+		W.setzen({ wi = wi, w = R.waffe(wi, att), ammo = 5, modus = "dm" })
+		gegner:PivotTo(CF(0, 0, -weit))
+		gegner:SetAttribute("Seite", seite)
+		figur:SetAttribute("Seite", eigen2)
+		bilder(0.4)
+		return W.zuFern
+	end
+	local nah, fern = stand(1, nil, 45), stand(1, nil, 56) -- Blaster reicht 49,5 Studs
+	local lang = stand(1, { 0, 1, 0, 0 }, 56) -- mit langem Lauf 68,3
+	local freund, feind = stand(1, nil, 56, 0, 0), stand(1, nil, 56, 1, 0)
+	local davor = block("Davor", V3(20, 20, 1), V3(0, 0, -52), M.Enum.Material.Concrete)
+	local wand = stand(1, nil, 56)
+	davor.Parent = nil
+	hum2.Health = 0
+	local hin = stand(1, nil, 56)
+	hum2.Health = hum2.MaxHealth
+	stand(1, nil, 56)
+	local strahlen, echt = 0, M.meta.METH.Raycast
+	M.meta.METH.Raycast = function(s: any, von: any, w: any, ...)
+		if math.abs(w.Magnitude - 250) < 1 then strahlen += 1 end
+		return echt(s, von, w, ...)
+	end
+	bilder(2)
+	local jeSek = strahlen / 2
+	strahlen = 0
+	W.zielt = true
+	bilder(0.5)
+	strahlen = 0
+	bilder(1)
+	local zielend = strahlen
+	W.zielt = false
+	bilder(1)
+	M.meta.METH.Raycast = echt
+	local vorAus = W.zuFern
+	W.bild(DT, false, false)
+	local aus = W.zuFern
+	pruefe("Fadenkreuz: grau nur, wenn ein lebender Gegner darin außer Reichweite ist – Aufsätze zählen mit, Wand davor, eigenes Team und Zerstörte nicht",
+		nah == false and fern == true and lang == false and freund == false and feind == true and wand == false and hin == false and vorAus == true and aus == false,
+		string.format("45 Studs %s, 56 Studs %s, langer Lauf %s, Team %s, Gegner %s, Wand %s, zerstört %s, Menü %s", tostring(nah), tostring(fern), tostring(lang), tostring(freund), tostring(feind), tostring(wand), tostring(hin), tostring(aus)))
+	pruefe("Fadenkreuz: höchstens zehn Strahlen je Sekunde, beim Zielen keiner", jeSek > 5 and jeSek <= 10.5 and zielend == 0, jeSek .. " je Sekunde, beim Zielen " .. zielend)
+	figur:SetAttribute("Seite", nil)
+	gegner:Destroy()
+	mauer.Parent, cam.CFrame = karte, camAlt
+	W.aus()
+	geben(1)
 end
 
 -- Jeder Schuss nennt dem Server die Waffe, mit der er abgegeben wurde: Was beim Wechsel noch unterwegs ist (Gun Game, Einkauf), zählt so nicht für die nächste.

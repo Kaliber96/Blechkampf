@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Rubiny krążą jak tarcza i rozpryskują się na boki.",
 	"Trzy pioruny kuliste pędzą wokół ciebie, a błyskawice strzelają w górę.",
 	"Ziemia pęka pod tobą, a lawa tryska łukiem.",
-	"Za tobą wschodzi czerwony księżyc, krążą nietoperze.",
+	"Pod tobą żarzy się czerwony księżyc, który się zaćmiewa. Krążą nietoperze.",
 	"Za tobą łopoczą dwa ogromne skrzydła.",
 	"Wiśniowy",
 	"Błękitny",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Automatycznie (tak jak w Roblox)",
 	"Wrogowie nie słyszą twoich strzałów, bez błysku, −8% obrażeń",
 	"10 nagród: monety, punkty karnetu i dużo klejnotów",
+	"Czerwoni kontra Niebiescy. Wygrywa drużyna, która zdobędzie 50 eliminacji.",
+	"Twoja broń działa w trybach Deathmatch, Drużynowy deathmatch i Zombie. Kamizelka i hełm także w trybie Bitwa na rakiety.",
+	"Czerwoni kontra Niebiescy, wszyscy używają Blastera. Każda drużyna ma bazę. Zdobywaj złom, buduj obronę (klawisz B) i strzelaj rakietami w rdzeń przeciwnika. Gdy rdzeń padnie, koniec gry.",
 }
 return T

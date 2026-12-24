@@ -4,6 +4,7 @@ M.studio = true
 workspace:SetAttribute("TestModus", "rk")
 workspace:SetAttribute("PauseStart", 3)
 local RD = holen("shared/RaketenDaten")
+holen("shared/Regeln") -- setzt die Spielzeit auf 6 Minuten; erst danach gilt die kurze
 RD.ZEIT = 25 -- nur hier: ein kurzes Match
 local Sp = game:GetService("Players")
 skript("server/Main", sv)

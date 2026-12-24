@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Des rubis tournent comme un bouclier, puis jaillissent de tous côtés.",
 	"Trois boules de foudre filent autour de toi et lancent des éclairs vers le haut.",
 	"Le sol s'ouvre sous tes pieds et la lave jaillit.",
-	"Une lune rouge se lève derrière toi, des chauves-souris tournent.",
+	"Une lune rouge luit sous tes pieds et s'éclipse. Des chauves-souris tournent.",
 	"Deux ailes immenses battent derrière toi.",
 	"Rouge cerise",
 	"Bleu ciel",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Automatique (comme dans Roblox)",
 	"Les ennemis n'entendent pas tes tirs, pas de flamme, −8 % de dégâts",
 	"10 lots : pièces, points de pass et beaucoup de gemmes",
+	"Rouge contre Bleu. L'équipe qui atteint 50 éliminations gagne.",
+	"Ton arme compte en Mêlée générale, Mêlée en équipe et Zombies. Gilet et casque aussi en Guerre des fusées.",
+	"Rouge contre Bleu, tous au Blaster. Chaque équipe a une base. Gagne de la ferraille, construis des défenses (touche B) et tire des fusées sur le noyau ennemi. Si un noyau tombe, c'est fini.",
 }
 return T

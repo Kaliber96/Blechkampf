@@ -1437,7 +1437,7 @@ do
 		return e
 	end
 
-	probe("Feine Erfolgs-Stufen: alle 40 alten unverändert, 31 neue dazwischen, je Familie steigen Ziel und Lohn, kein Name doppelt", function()
+	probe("Feine Erfolgs-Stufen: alle 40 alten mit Kennung und Lohn (nur drei Zombie-Ziele niedriger: 12, 15, 20), 31 neue dazwischen, je Familie steigen Ziel und Lohn, kein Name doppelt", function()
 		local da, namen, gut = {}, {}, #F.ALLE_ERFOLGE == #D.ERFOLGE + 31
 		for _, fam in F.ERFOLG_FAMILIE do
 			local vor: any = nil
@@ -1448,7 +1448,8 @@ do
 		end
 		for _, a in D.ERFOLGE do
 			local b = da[a.id]
-			if not b or b.v ~= a.v or b.c ~= a.c or b.g ~= a.g or b.k ~= a.k then gut = false end
+			local ziel = ({ zmBest_15 = 12, zmBest_20 = 15, zmBest_30 = 20 } :: any)[a.id] or a.v
+			if not b or b.v ~= ziel or b.c ~= a.c or b.g ~= a.g or b.k ~= a.k then gut = false end
 		end
 		return gut and anz(da) == #F.ALLE_ERFOLGE, #F.ALLE_ERFOLGE
 	end)
@@ -2578,7 +2579,7 @@ end)() end
 
 -- „Wer zuerst … hat, gewinnt“: auch wenn der Zweite im selben Augenblick ankommt und in der Liste weiter unten steht
 do (function()
-	for modus, ziel in { dm = 20, bz = 25, tdm = 30 } do
+	for modus, ziel in { dm = 20, bz = 25, tdm = 50 } do
 		for _ = 1, 4 do
 			M.zurPause()
 			for _, w in standLetzt.wahl do w.modus = modus end -- (in der Nachbildung dieselbe Tabelle wie auf dem Server)

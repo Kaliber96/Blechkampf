@@ -1390,7 +1390,7 @@ end
 
 -- Jedes Bild: Die nächsten Ventilatoren drehen sich, Lämpchen blinken
 local nah: { Dreher } = {}
-local suche, uhr = 0, 0
+local suche, uhr, bildNr = 0, 0, 0
 function MW.bild(dt: number)
 	uhr += dt
 	suche -= dt
@@ -1403,7 +1403,7 @@ function MW.bild(dt: number)
 			if (d.ort - auge).Magnitude < 90 then table.insert(nah, d) end
 		end
 		table.sort(nah, function(a: Dreher, b: Dreher) return (a.ort - auge).Magnitude < (b.ort - auge).Magnitude end)
-		for i = #nah, MW.DREHT[math.clamp(stufe, 1, 3)] + 1, -1 do nah[i] = nil end
+		for i = #nah, math.ceil(MW.DREHT[math.clamp(stufe, 1, 3)] * Leistung.je(1, 0.75, 0.5, 0.35)) + 1, -1 do nah[i] = nil end
 		for _, a in lampen do
 			local hell = (uhr / a.takt) % 2 < 1
 			if hell ~= a.hell then
@@ -1412,8 +1412,13 @@ function MW.bild(dt: number)
 			end
 		end
 	end
-	for _, d in nah do
+	local blick = if cam then cam.CFrame else CFrame.identity
+	bildNr += 1
+	for nr, d in nah do
 		d.winkel = (d.winkel + d.tempo * dt) % (2 * PI)
+		-- hinter der Kamera dreht er sich nur im Kopf weiter; über 45 Studs weg reicht jedes zweite Bild
+		local vorn = -blick:PointToObjectSpace(d.ort).Z
+		if vorn < -4 or vorn > 45 and (bildNr + nr) % 2 == 0 then continue end
 		local m = d.mitte * CFrame.Angles(0, 0, d.winkel)
 		for i, p in d.teile do p.CFrame = m * d.lage[i] end
 	end

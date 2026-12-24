@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Los rubíes giran como un escudo y salen disparados.",
 	"Tres centellas corren a tu alrededor y lanzan rayos hacia arriba.",
 	"El suelo se abre bajo tus pies y la lava sale volando.",
-	"Una luna roja sale a tu espalda y los murciélagos dan vueltas.",
+	"Bajo tus pies brilla una luna roja que se eclipsa. Los murciélagos dan vueltas.",
 	"Dos alas enormes se baten a tu espalda.",
 	"Rojo cereza",
 	"Azul cielo",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Automático (como en Roblox)",
 	"Los enemigos no oyen tus disparos, sin fogonazo, −8 % de daño",
 	"10 premios: monedas, puntos de pase y muchas gemas",
+	"Rojo contra Azul. Gana el equipo que llegue a 50 eliminaciones.",
+	"Tu arma cuenta en Todos contra todos, Duelo por equipos y Zombis. Chaleco y casco, también en Guerra de cohetes.",
+	"Rojo contra Azul, todos con el Blaster. Cada equipo tiene una base. Gana chatarra, construye defensas (tecla B) y lanza cohetes al núcleo enemigo. Si cae un núcleo, se acabó.",
 }
 return T

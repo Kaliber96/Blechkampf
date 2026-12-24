@@ -96,7 +96,7 @@ function S.bauen(K: Kasten): any
 	end
 
 	-- Kachel: Bild, Name, Zustand. Seltenheit bzw. Zustand als Randfarbe.
-	type Kachel = { name: string, art: string, i: number, farbe: Color3, unten: string, untenFarbe: Color3, gewaehlt: boolean, zu: boolean?, ausgeruestet: boolean?, selten: string?, klick: () -> (), malen: ((any) -> ())? }
+	type Kachel = { name: string, art: string, i: number, farbe: Color3, unten: string, untenFarbe: Color3, gewaehlt: boolean, zu: boolean?, ausgeruestet: boolean?, selten: string?, tief: number?, klick: () -> (), malen: ((any) -> ())? }
 	local function kachel(eltern: Instance, nr: number, o: Kachel): any
 		local b = neu("TextButton", { Name = "Kachel", Text = "", BackgroundColor3 = o.farbe, BackgroundTransparency = Glas.TON, BorderSizePixel = 0, LayoutOrder = nr, AutoButtonColor = true, ZIndex = 12 }, eltern)
 		rund(b, 8)
@@ -113,9 +113,10 @@ function S.bauen(K: Kasten): any
 			W.laufrand(rand, not o.gewaehlt)
 			W.glanz(b, 13)
 		end
-		local bild = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, if o.selten then -53 else -38), ZIndex = 12 }, b)
+		local tief = o.tief or 0 -- so viel mehr Platz bekommt die unterste Zeile (zwei Zeilen am Handy)
+		local bild = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, (if o.selten then -53 else -38) - tief), ZIndex = 12 }, b)
 		if o.selten then
-			local schild = W.seltenSchild(b, o.selten, UDim2.new(0, 5, 1, -51), UDim2.new(1, -10, 0, 14), 10, 13)
+			local schild = W.seltenSchild(b, o.selten, UDim2.new(0, 5, 1, -51 - tief), UDim2.new(1, -10, 0, 14), 10, 13)
 			neu("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3), PaddingTop = UDim.new(0, 1), PaddingBottom = UDim.new(0, 1) }, schild)
 		end
 		if o.malen then
@@ -132,8 +133,8 @@ function S.bauen(K: Kasten): any
 		if o.ausgeruestet then
 			W.lampe(b, UDim2.new(1, -14, 0, 14), 18, W.GRUEN, 16)
 		end
-		text(b, o.name, UDim2.new(0, 4, 1, -36), UDim2.new(1, -8, 0, 17), 14, W.WEISS, 13)
-		text(b, o.unten, UDim2.new(0, 4, 1, -19), UDim2.new(1, -8, 0, 15), 12, o.untenFarbe, 13)
+		text(b, o.name, UDim2.new(0, 4, 1, -36 - tief), UDim2.new(1, -8, 0, 17), 14, W.WEISS, 13)
+		text(b, o.unten, UDim2.new(0, 4, 1, -19 - tief), UDim2.new(1, -8, 0, 15 + tief), 12, o.untenFarbe, 13)
 		b.Activated:Connect(function()
 			W.klang("klick")
 			for _, k in eltern:GetChildren() do
@@ -166,6 +167,10 @@ function S.bauen(K: Kasten): any
 	end
 	local meister: any = nil -- Kasten der Meisterschaft über den Kacheln
 	local waffenInfo: (any) -> ()
+	-- Gesperrtes zeigt neben dem Level auch den Preis: Dann weiß man, worauf man spart
+	local function gesperrt(lv: number, preis: number, trenner: string?): string
+		return "ab Level " .. lv .. (trenner or " · ") .. K.zahl(preis) .. " Coins"
+	end
 	-- Meisterschaft der angesehenen Waffe: Weg zur nächsten Stufe und alle Lacke zum Ansehen – auch die, die man noch nicht hat
 	local function meisterNeu(p: any, wi: number)
 		local x = D.WAFFEN[wi]
@@ -229,7 +234,14 @@ function S.bauen(K: Kasten): any
 		local v = kam and kam.ViewportSize
 		local niedrig = v ~= nil and v.Y < 410
 		local f = infoNeu(if niedrig then 56 else 142)
-		text(f, x.n, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 20), 18, W.AKZENT, 13)
+		local ra = R.SELTEN[x.id]
+		if ra then -- Seltenheit wie bei den Skins: Rand und Grund der Tafel, das Wort über dem Namen
+			tafelRand.Color, tafelRand.Thickness, tafelRand.Transparency = W.seltenFarbe(ra), 2.4, 0
+			tafel.BackgroundColor3, tafel.BackgroundTransparency = W.seltenFarbe(ra), 0.72
+			local schild = W.seltenSchild(f, ra, UDim2.new(0.5, -52, 0, -17), UDim2.fromOffset(104, 15), 11, 13)
+			neu("UIPadding", { PaddingTop = UDim.new(0, 1), PaddingBottom = UDim.new(0, 1) }, schild)
+		end
+		text(f, x.n, UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 20), 18, if ra then W.WEISS else W.AKZENT, 13)
 		local jetzt = R.waffe(an, { p.wp[2], p.wp[3], p.wp[4], p.wp[5] }, p.wp[6], p.wp[7])
 		-- Vorschau ohne Aufsätze (die gehören zur einzelnen Waffe), mit derselben Weste – so ist das Tempo vergleichbar
 		local neuW = if wi == an then jetzt else R.waffe(wi, nil, p.wp[6], p.wp[7])
@@ -255,13 +267,33 @@ function S.bauen(K: Kasten): any
 				K.senden("waffeNehmen", wi)
 			end)
 		elseif Z.gesamt(p) < x.lv then
-			infoKnopf("ab Level " .. x.lv .. " – noch " .. K.zahl(math.max(0, Z.xpFuer(x.lv) - (tonumber(p.xp) or 0))) .. " XP", W.BG, nil)
+			infoKnopf(gesperrt(x.lv, x.p), W.BG, nil)
 		else
 			infoKnopf(K.zahl(x.p) .. " Coins", if p.coins >= x.p then W.AKZENT else W.BG, function()
 				W.klang("klick") -- den Kauf-Ton spielt Ton.luau, sobald der Server gebucht hat: nie doppelt und nie bei „Zu wenig Coins“
 				if p.coins >= x.p then S.waffe = nil end
 				K.senden("waffeKaufen", wi)
 			end)
+		end
+	end
+	-- Zeile eines Aufsatzes, einer Weste oder des Helms: Bild in der Farbe der Seltenheit, das Wort als Schild darunter
+	local function seltenZeile(nr: number, ra: string?)
+		if not ra then return end
+		for _, z in inhalt:GetChildren() do
+			local bild = z:IsA("Frame") and z.LayoutOrder == nr and z:FindFirstChild("Bild") :: any
+			if not bild then continue end
+			z.Size = UDim2.new(1, 0, 0, 68)
+			for _, l in z:GetChildren() do -- das Schild braucht mehr Breite als das Bild: Text ein Stück nach rechts
+				if l:IsA("TextLabel") then
+					l.Position += UDim2.fromOffset(12, 0)
+					l.Size += UDim2.fromOffset(-12, 0)
+				end
+			end
+			bild.Position, bild.Size = UDim2.fromOffset(10, 5), UDim2.fromOffset(70, 42)
+			W.seltenGrund(bild, ra)
+			W.strich(bild, W.seltenFarbe(ra), 1.6, 0)
+			local schild = W.seltenSchild(z, ra, UDim2.fromOffset(9, 49), UDim2.fromOffset(72, 14), 10, 13)
+			neu("UIPadding", { PaddingLeft = UDim.new(0, 3), PaddingRight = UDim.new(0, 3), PaddingTop = UDim.new(0, 1), PaddingBottom = UDim.new(0, 1) }, schild)
 		end
 	end
 	local seiten: any = {}
@@ -274,20 +306,23 @@ function S.bauen(K: Kasten): any
 		meister.Name = "Meister"
 		waffenInfo(p)
 		K.ueberschrift(1, "Waffen – antippen zum Ansehen und Vergleichen")
-		local g = gitter(2)
+		K.absatz(2, "Deine Waffe zählt in Deathmatch, Team-Deathmatch und Zombies. Weste und Helm auch im Raketenkrieg.")
+		local schmal = G.schmal() -- am Handy ist eine Kachel zu schmal für Level und Preis nebeneinander
+		local g = gitter(3, if schmal then 134 else 122)
 		for i, x in D.WAFFEN do
 			if not x.gg then
 				local hat, zu = p.wf[x.id] == true, gl < x.lv
 				local lack = lackVon(p, i)
-				kachel(g, i, { name = x.n, art = if lack > 0 then "l" else "w", i = if lack > 0 then i * 10 + lack else i, farbe = if hat then W.GRUEN elseif zu then W.GRAU else W.AKZENT, gewaehlt = i == (S.waffe or wi), zu = zu and not hat, ausgeruestet = i == wi,
-					unten = if i == wi then "Ausgerüstet" elseif hat then "gehört dir" elseif zu then "ab Level " .. x.lv else K.zahl(x.p) .. " Coins",
+				local ra = R.SELTEN[x.id]
+				kachel(g, i, { name = x.n, art = if lack > 0 then "l" else "w", i = if lack > 0 then i * 10 + lack else i, farbe = W.seltenFarbe(ra), selten = ra, tief = if schmal then 11 else 0, gewaehlt = i == (S.waffe or wi), zu = zu and not hat, ausgeruestet = i == wi,
+					unten = if i == wi then "Ausgerüstet" elseif hat then "gehört dir" elseif zu then gesperrt(x.lv, x.p, if schmal then "\n" else nil) else K.zahl(x.p) .. " Coins",
 					untenFarbe = if hat then W.GRUEN elseif zu then W.GRAU else W.COIN, klick = function()
 						S.waffe, S.lack = i, nil
 						if G.profil then waffenInfo(G.profil) end
 					end })
 			end
 		end
-		local nr = 2
+		local nr = 3
 		if Wa.m ~= "blaster" then
 			for pn, platz in D.AUFSATZ_PLATZ do
 				nr += 1
@@ -303,11 +338,12 @@ function S.bauen(K: Kasten): any
 					elseif hat then
 						K.eintrag(nr, a.n, a.d, "Anlegen", W.BG, los, nil, bild)
 					elseif gl < (a.lv or 0) then
-						K.eintrag(nr, a.n, a.d, "ab Level " .. a.lv, W.BG, nil, nil, bild)
+						K.eintrag(nr, a.n, a.d, gesperrt(a.lv, R.aufsatzPreis(wi, platz, stufe), "\n"), W.BG, nil, nil, bild)
 					else
 						local preis = R.aufsatzPreis(wi, platz, stufe)
 						K.eintrag(nr, a.n, a.d, K.zahl(preis) .. " Coins", if p.coins >= preis then W.AKZENT else W.BG, los, nil, bild)
 					end
+					seltenZeile(nr, R.seltenStufe(platz, stufe))
 				end
 			end
 		else
@@ -328,10 +364,11 @@ function S.bauen(K: Kasten): any
 				elseif hat then
 					K.eintrag(nr, v.n, v.d, "Anlegen", W.BG, los, nil, bild)
 				elseif gl < (v.lv or 0) then
-					K.eintrag(nr, v.n, v.d, "ab Level " .. v.lv, W.BG, nil, nil, bild)
+					K.eintrag(nr, v.n, v.d, gesperrt(v.lv, v.p, "\n"), W.BG, nil, nil, bild)
 				else
 					K.eintrag(nr, v.n, v.d, K.zahl(v.p) .. " Coins", if p.coins >= v.p then W.AKZENT else W.BG, los, nil, bild)
 				end
+				seltenZeile(nr, R.seltenStufe(art[3], stufe))
 			end
 		end
 		nr += 1

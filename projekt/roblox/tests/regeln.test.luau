@@ -26,6 +26,13 @@ ok(R.codeNorm(" anker-1500 ") == "ANKER1500", "Eingabe wird bereinigt")
 local b = R.waffe(1)
 ok(b.dmg == 18 and b.mag == 10 and math.abs(b.reichweite - 720 * 1.1 / 16) < 1e-6, "Blaster: Schaden 18, Magazin 10, Reichweite 49,5 Studs", b.reichweite)
 local a = R.waffe(5, { 3, 1, 3, 3 }, 3, 1)
+do -- Seltenheit wie bei den Skins: Stufen c, u, r, e, l; jede Waffe, die man kaufen kann, hat eine
+	local fehlt = ""
+	for _, w in D.WAFFEN do
+		if not w.gg and not (R.SELTEN and R.SELTEN[w.id]) then fehlt ..= w.id .. " " end
+	end
+	ok(fehlt == "" and R.seltenStufe("weste", 3) == "e" and R.seltenStufe("helm", 1) == "r" and R.seltenStufe("sight", 1) == "c" and R.seltenStufe("grip", 3) == "r" and R.seltenStufe("weste", 0) == nil, "Seltenheit für Waffen, Aufsätze, Westen und Helm", fehlt)
+end
 ok(a.mag == 43 and math.abs(a.inacc - 0.05 * 0.4) < 1e-9 and math.abs(a.ruestung - 0.74) < 1e-9 and a.kopf == 1.1, "AK-47 mit Aufsätzen, Kampfpanzer, Helm", a.mag .. " Schuss")
 ok(R.aufsatzPreis(1, "sight", 1) == 4000 and R.aufsatzPreis(5, "sight", 1) == 7200, "Aufsatz-Preise wie im Spiel", R.aufsatzPreis(5, "sight", 1))
 local p = R.waffe(4)
@@ -38,14 +45,14 @@ ok(#D.KARTEN == 20 and #D.WAFFEN == 11 and #D.DAILY == 31, "20 Karten, 11 Waffen
 local P = R.PERKS
 local aktiv = 0
 for _, u in P.LISTE do if not u.aus then aktiv += 1 end end
-ok(#P.LISTE == 44 and aktiv == 38, "44 Fähigkeiten übernommen, 38 davon in Roblox aktiv", aktiv)
+ok(#P.LISTE == 44 and aktiv == 37 and P.VON.sniper.aus == true, "44 Fähigkeiten übernommen, 37 davon in Roblox aktiv (ohne „Scharfschütze“, der schwächer machte)", aktiv)
 local g = R.perkWerte({})
 ok(g.dmg == b.dmg and g.rate == b.rate and g.mag == b.mag and g.reichweite == b.reichweite and g.maxHp == 100 and g.spruenge == 1 and g.faecher == 0 and g.mass == 1, "Ohne Fähigkeiten: genau der Blaster, 100 Leben")
 ok(R.perkWerte({ hp = 4 }).maxHp == 200 and R.perkWerte({ hp = 9 }).maxHp == 200, "Panzerplatten: +25 je Stufe, höchstens 4 Stufen")
 local gl = R.perkWerte({ glass = 1 })
 ok(math.abs(gl.dmg - 18 * 1.4) < 1e-9 and gl.maxHp == 65, "Glaskanone: +40 % Schaden, 65 Leben", gl.dmg)
 local sf = R.perkWerte({ shotgun = 1 })
-ok(sf.mag == 6 and sf.count == 4 and math.abs(sf.faecher - 0.39 * 3) < 1e-9 and math.abs(sf.dmg - 12.6) < 1e-9 and math.abs(sf.reichweite - 720 * 0.66 / 16) < 1e-9, "Schrotflinte: 4 Kugeln im Fächer, Magazin 6, Schaden 12,6", sf.faecher)
+ok(sf.mag == 6 and sf.count == 4 and math.abs(sf.faecher - 0.25) < 1e-9 and math.abs(sf.dmg - 12.6) < 1e-9 and math.abs(sf.reichweite - 720 * 0.66 / 16) < 1e-9, "Schrotflinte: 4 Kugeln im Fächer, Magazin 6, Schaden 12,6", sf.faecher)
 ok(math.abs(R.perkWerte({ tank = 2 }).ruestung - 0.81) < 1e-9, "Stahlhaut zweimal: 19 % weniger Schaden")
 local ko = R.perkWerte({ giant = 1 })
 ok(ko.maxHp == 155 and math.abs(ko.mass - 29 / 22) < 1e-9 and math.abs(ko.spd - 0.88) < 1e-9, "Koloss: 155 Leben, größer, 12 % langsamer", ko.mass)
@@ -53,6 +60,7 @@ local sp = R.perkWerte({ jump = 1, triple = 1 })
 ok(sp.spruenge == 3 and math.abs(sp.sprung - (1.15 * 1.05) ^ 2) < 1e-9, "Sprungfedern + Dreifachsprung: 3 Sprünge", sp.sprung)
 local mu = R.perkWerte({ multi = 2, rate = 3, rel = 1, mag = 3 })
 ok(mu.count == 3 and math.abs(mu.dmg - 18 * 0.75 * 0.75) < 1e-9 and math.abs(mu.rate - 3.2 * 1.18 ^ 3) < 1e-9 and mu.mag == 25 and math.abs(mu.reload - 1.05) < 1e-9, "Doppellauf, Schnellfeuer, Schnelllader, Großes Magazin rechnen wie im Spiel")
+ok(math.abs(R.perkWerte({ multi = 1 }).faecher - 0.056) < 1e-9 and math.abs(R.perkWerte({ multi = 2 }).faecher - 0.112) < 1e-9 and math.abs(sf.dmg - 12.6) < 1e-9, "Doppellauf: enger Fächer (3 und 6 Grad), der Schaden je Kugel bleibt", R.perkWerte({ multi = 2 }).faecher)
 -- Angebot
 local falsch, doppelt, zaehl = 0, 0, {}
 for _ = 1, 3000 do
@@ -83,7 +91,26 @@ end
 -- Raketenkrieg
 local RK = R.RAK
 ok(#RK.RAKETEN == 10 and #RK.BAUWERKE == 5 and #RK.BASEN == 4 and #RK.STAENDER == 16 and #RK.SCHROTT == 44, "Raketenkrieg: 10 Raketen, 5 Bauwerke, 4 Basen, 16 Waffenständer, 44 Schrott-Stellen")
-ok(RK.RAKETEN[1].p == 150 and RK.RAKETEN[1].dmg == 260 and RK.START == 300 and RK.EINKOMMEN == 5 and RK.ZEIT == 720, "Raketenkrieg: Spatz 150 Schrott / 260 Schaden, Start 300, 5 pro Sekunde, 12 Minuten")
+ok(RK.RAKETEN[1].p == 150 and RK.RAKETEN[1].dmg == 260 and RK.START == 300 and RK.EINKOMMEN == 5 and RK.ZEIT == 360, "Raketenkrieg: Spatz 150 Schrott / 260 Schaden, Start 300, 5 pro Sekunde, 6 Minuten")
+ok(R.rkEndspurt(120, RK.ZEIT) and not R.rkEndspurt(121, RK.ZEIT), "Raketenkrieg: Der Endspurt beginnt nach 4 der 6 Minuten")
+do
+	local P0 = R.ZM_PREIS or {}
+	local teuer = true
+	for id, preis in P0 do if id ~= "lmg" and preis > (P0.lmg or 0) then teuer = false end end
+	ok(P0.rpg == 3000 and P0.lmg == 3500 and teuer, "Zombie-Shop: Raketenwerfer 3.000 Punkte, das LMG bleibt das Teuerste", P0.rpg)
+end
+do
+	-- Endet das Match von selbst, zählt es ab 20 s; wer selbst geht, braucht weiter 60 s
+	local function b(t: number, ende: boolean?): any return F.belohnung({ modus = "gg", k = 11, d = 1200, hs = 2, bs = 5, t = t, sieg = true, online = true, ende = ende }) end
+	ok(b(42, true).coins > 0 and b(42, true).zaehlt and b(42, true).medaille > 0 and b(20, true).zaehlt and not b(19.9, true).zaehlt, "Kurzes Match zu Ende gespielt: Sieg, Coins und Medaille ab 20 Sekunden", b(42, true).coins)
+	ok(b(42).coins == 0 and b(59.9).coins == 0 and b(60).coins > 0, "Wer selbst geht, braucht weiter 60 Sekunden", b(42).coins)
+	ok(F.belohnung({ modus = "gg", k = 0, d = 0, t = 300, ende = true }).coins == 0, "Nur zusehen zählt auch am Matchende nicht")
+end
+do
+	local v = {}
+	for _, a in F.ERFOLG_STUFEN.zmBest do table.insert(v, a.id .. "=" .. a.v .. (if string.find(a.d, " " .. a.v .. " ", 1, true) then "" else " Text falsch")) end
+	ok(table.concat(v, " ") == "zmBest_3=3 zmBest_5=5 zmBest_7=7 zmBest_10=10 zmBest_15=12 zmBest_20=15 zmBest_30=20", "Zombie-Erfolge: 3, 5, 7, 10, 12, 15 und 20 Runden, die Kennungen bleiben", table.concat(v, " "))
+end
 ok(R.rkKern(3) == 7500 and R.rkKern(2) == 5000, "Raketenkrieg: Kern 2.500 Leben je Teammitglied", R.rkKern(3))
 ok(R.rkEndspurt(240, 720) and not R.rkEndspurt(241, 720) and R.rkEndspurt(100, 300) and not R.rkEndspurt(101, 300), "Endspurt: letzte 4 Minuten, höchstens ein Drittel der Spielzeit")
 ok(R.rkHeilPreis(60) == 60 and R.rkHeilPreis(5) == 20 and R.rkHeilPreis(0.4) == 20, "Heilen: 1 Schrott je Lebenspunkt, mindestens 20")

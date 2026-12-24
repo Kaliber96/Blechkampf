@@ -86,6 +86,7 @@ function F.medaille(modus: string, leistung: number): number
 	local T = if modus == "zm" then M.grenzeZm elseif modus == "rk" then M.grenzeRk else M.grenze
 	return if leistung >= T[3] then 4 elseif leistung >= T[2] then 3 elseif leistung >= T[1] then 2 else 1
 end
+F.MIN_SEK_ENDE = 20 -- endet das Match von selbst (st.ende), zählt es schon ab hier; wer selbst geht, braucht FD.MIN_SEK
 -- st = { modus, k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, r Zombie-Runden bzw. Rundensiege (Klassik),
 --        online (ein zweiter echter Spieler war dabei), rk = { rl gestartet, rs abgefangen, cd Basis-Schaden, bk Bauwerke, tw Sekunden am Funkturm } }
 function F.belohnung(st: any): any
@@ -94,7 +95,7 @@ function F.belohnung(st: any): any
 	local sek = math.max(0, st.t or 0)
 	local min = sek / 60
 	local ziel = if rk then (rk.rl or 0) + (rk.rs or 0) + (rk.bk or 0) + (if (rk.cd or 0) >= 50 then 1 else 0) else 0
-	local zaehlt = sek >= FD.MIN_SEK and (k > 0 or d >= 100 or ziel > 0 or (zm and r > 0))
+	local zaehlt = sek >= (if st.ende then F.MIN_SEK_ENDE else FD.MIN_SEK) and (k > 0 or d >= 100 or ziel > 0 or (zm and r > 0))
 	local mult, cf = if st.online then 1.3 else 1, if st.online then 1 else FD.ALLEIN
 	local teile: { { any } } = {}
 	local zeitXp = if zaehlt then runden(math.min(20, min) * 12) else 0
@@ -735,6 +736,8 @@ F.ERFOLGE = {
 	{ id = "kisten_25", d = "Öffne 25 Kisten", k = "kisten", v = 25, c = 100, g = 0 },
 	{ id = "kisten_75", d = "Öffne 75 Kisten", k = "kisten", v = 75, c = 300, g = 0 },
 } :: { any }
+-- Andere Ziele als im Browser-Spiel: Mehr als 20 Wellen schafft in einer Partie kaum jemand (Kennung und Lohn bleiben, wer den Erfolg hat, behält ihn)
+F.ERFOLG_ZIEL = { zmBest_15 = 12, zmBest_20 = 15, zmBest_30 = 20 } :: { [string]: number }
 F.ALLE_ERFOLGE = {} :: { any }
 F.ERFOLG_STUFEN = {} :: { [string]: { any } }
 for _, fam in F.ERFOLG_FAMILIE do
@@ -743,6 +746,10 @@ for _, fam in F.ERFOLG_FAMILIE do
 		for _, a in quelle do
 			if a.k == fam.k then table.insert(l, table.clone(a)) end
 		end
+	end
+	for _, a in l do
+		local v = F.ERFOLG_ZIEL[a.id]
+		if v then a.d, a.v = string.gsub(a.d, "%d+", tostring(v), 1), v end
 	end
 	table.sort(l, function(x: any, y: any) return x.v < y.v end)
 	for nr, a in l do

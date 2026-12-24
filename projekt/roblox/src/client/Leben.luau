@@ -65,6 +65,7 @@ function G.gefieder(leib: BasePart, fluegel: { { teil: BasePart, seite: number }
 	end
 end
 
+local ferngrenze = 55 -- weiter weg bewegen sich Zuschauer, Fahnen und Flammen nur jedes zweite Bild, ab der doppelten Weite jedes dritte: Das sieht dort niemand
 local function aufnehmen(m: Model)
 	local art = m:GetAttribute("Leben")
 	if type(art) ~= "string" then return end
@@ -246,13 +247,19 @@ function G.tafelNeu(s: any)
 	letzterStand = s
 	local r = nil
 	local frei = os.clock() >= meldungBis
+	local function setze(l: TextLabel, was: string)
+		if l.Text ~= was then l.Text = was end
+	end
 	for l, t in tafeln do
 		if l.Parent then
 			r = r or G.tafelTexte(s)
-			t.kopf.Text, t.uhr.Text = r.kopf, r.uhr
-			t.gross.Text, t.links.Text, t.rechts.Text = if frei then r.gross else "", if frei then r.links else "", if frei then r.rechts else ""
-			for i, z in t.zeilen do z.Text = if frei then r.zeilen[i] or "" else "" end
-			if frei then t.meldung.Text = "" end
+			setze(t.kopf, r.kopf)
+			setze(t.uhr, r.uhr)
+			setze(t.gross, if frei then r.gross else "")
+			setze(t.links, if frei then r.links else "")
+			setze(t.rechts, if frei then r.rechts else "")
+			for i, z in t.zeilen do setze(z, if frei then r.zeilen[i] or "" else "") end
+			if frei then setze(t.meldung, "") end
 		end
 	end
 end
@@ -301,7 +308,9 @@ local anzahl: { [string]: number } = {}
 local bahnlobby: Instance? = nil
 local bahnzahl = 0
 -- Neue Karte oder Lobby? Dann ihre lebenden Dinge einsammeln (die Zierde einer Karte kommt nach und nach an)
-function G.suchen()
+local versucht: { [Instance]: boolean } = {} -- in diesem Durchgang schon angesehen
+-- happen: höchstens so viele neue auf einmal (ohne Angabe alle)
+function G.suchen(happen: number?)
 	local lobby = workspace:FindFirstChild("Lobby")
 	local da = if lobby then #lobby:GetChildren() else 0
 	if lobby ~= bahnlobby or da ~= bahnzahl then
@@ -322,7 +331,10 @@ function G.suchen()
 			neu = true
 		end
 	end
-	if not neu then return end
+	if not neu and not G.offen then return end
+	G.offen = false
+	if neu then table.clear(versucht) end
+	local neue = 0
 	table.clear(G.dinge)
 	-- Was zu einer abgebauten Karte oder Lobby gehörte, sofort vergessen (die Liste hielte es sonst für immer im Speicher)
 	for _, liste in { G.alt, tafeln :: any, birnen :: any } do
@@ -338,7 +350,13 @@ function G.suchen()
 			elseif k:IsA("Model") and k:GetAttribute("Leben") then
 				-- Grundstellung merken: Ein schon bewegtes Modell behält die alte
 				local alt = G.alt[k]
-				if alt then table.insert(G.dinge, alt) else
+				if alt then table.insert(G.dinge, alt) elseif versucht[k] then
+					continue -- war schon dran und hat nichts zu bewegen: nicht in jedem Bild von vorn
+				elseif happen and neue >= happen then
+					G.offen = true -- der Rest kommt im nächsten Bild
+				else
+					neue += 1
+					versucht[k] = true
 					aufnehmen(k)
 					local d = G.dinge[#G.dinge]
 					if d and d.modell == k then G.alt[k] = d end
@@ -351,6 +369,8 @@ function G.suchen()
 	end
 end
 G.alt = {} :: any -- Modell → Ding (aufgeräumt wird in suchen)
+G.NEUE = 24 -- so viele neue Dinge nimmt ein Durchgang höchstens auf: Eine Tribüne voller Zuschauer auf einmal gab einen Hänger
+G.offen = false -- sind noch welche übrig? Dann geht es im nächsten Bild weiter
 
 local reihe, bild = 1, 0
 local teileListe: { BasePart }, orte: { CFrame } = {}, {}
@@ -359,6 +379,7 @@ function G.schritt(t: number)
 	if Leistung.stufe <= 1 then return end
 	bild += 1
 	if Leistung.stufe == 2 and bild % 2 == 0 then return end
+	local lauf = if Leistung.stufe == 2 then bild // 2 else bild
 	local cam = workspace.CurrentCamera
 	local n = #G.dinge
 	if not cam or n == 0 then return end
@@ -366,7 +387,9 @@ function G.schritt(t: number)
 	table.clear(orte)
 	local auge, blick = cam.CFrame.Position, cam.CFrame.LookVector
 	local gesehen = 0
-	while gesehen < n and #teileListe < G.HOECHSTENS do
+	local hoechstens = G.HOECHSTENS * Leistung.je(1, 0.7, 0.5, 0.35) -- „Auto“ entlastet: weniger auf einmal, reihum
+	local enger = Leistung.je(1, 1, 0.8, 0.65)
+	while gesehen < n and #teileListe < hoechstens do
 		if reihe > n then reihe = 1 end
 		local d = G.dinge[reihe]
 		reihe += 1
@@ -374,7 +397,9 @@ function G.schritt(t: number)
 		local r = (if d.bahn then G.flug(d.bahn, t).Position else d.basis.Position) - auge
 		local weit = r.Magnitude
 		-- nah genug und nicht hinter dem Rücken (ganz Nahes immer)
-		if weit < (G.WEIT[d.art] or 100) and (weit < 12 or r:Dot(blick) > weit * 0.35) and d.teile[1].Parent then
+		local jedes = if d.bahn or weit < ferngrenze then 1 elseif weit < 2 * ferngrenze then 2 else 3
+		if jedes > 1 and (lauf + reihe) % jedes ~= 0 then continue end
+		if weit < (G.WEIT[d.art] or 100) * (if d.bahn then 1 else enger) and (weit < 12 or r:Dot(blick) > weit * 0.35) and d.teile[1].Parent then
 			for _, teil in d.teile do teileListe[#teileListe + 1] = teil end
 			BEWEGEN[d.art](d, t, orte)
 		end
@@ -391,9 +416,9 @@ function G.start()
 	local wieder = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		wieder -= dt
-		if wieder <= 0 then
-			wieder = 1.5
-			G.suchen()
+		if wieder <= 0 or G.offen then
+			if wieder <= 0 then wieder = 1.5 end
+			G.suchen(G.NEUE)
 		end
 		if meldungBis > 0 and os.clock() >= meldungBis then -- Meldung vorbei: wieder der Spielstand
 			meldungBis = 0

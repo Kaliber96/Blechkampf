@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 598 Einträge aus Blechduell.html (I18N_EN), 776 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 598 Einträge aus Blechduell.html (I18N_EN), 780 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -346,6 +346,7 @@ M.EN = {
 	["Deine Coins reichen für: "] = "Your coins are enough for: ",
 	["Deine Coins reichen!"] = "You have enough coins!",
 	["Deine Kisten"] = "Your boxes",
+	["Deine Waffe zählt in Deathmatch, Team-Deathmatch und Zombies. Weste und Helm auch im Raketenkrieg."] = "Your weapon counts in Deathmatch, Team Deathmatch and Zombies. Vest and helmet also in Rocket War.",
 	["Deine letzte Geste machst du auch auf dem Siegertreppchen."] = "You also do your last emote on the winners' podium.",
 	["Den Daily-Code gibt es ab Level "] = "The daily code is available from level ",
 	["Den Daily-Code hast du heute schon eingelöst."] = "You have already redeemed the daily code today.",
@@ -412,7 +413,6 @@ M.EN = {
 	["Ein kleiner Sandwirbel tanzt um deine Füße."] = "A little sand whirl dances around your feet.",
 	["Ein langer, glühender Schweif mit Funken."] = "A long, glowing tail with sparks.",
 	["Ein legendäres Teil ist sicher. Jedes weitere Teil ist zu:"] = "One legendary item is guaranteed. Every further item is:",
-	["Ein roter Mond geht hinter dir auf, Fledermäuse kreisen."] = "A red moon rises behind you while bats circle.",
 	["Ein schwarzer Strahl mit violettem Rand."] = "A black beam with a violet edge.",
 	["Ein zusätzlicher Sprung in der Luft"] = "One extra jump in the air",
 	["Eine Gewitterwolke wirft Blitze neben dich."] = "A storm cloud hurls lightning next to you.",
@@ -930,8 +930,10 @@ M.EN = {
 	["Rosenregen"] = "Rose Rain",
 	["Rot"] = "Red",
 	["Rot gegen Blau"] = "Red vs. Blue",
+	["Rot gegen Blau, alle mit dem Blaster. Jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss."] = "Red against Blue, everyone with the Blaster. Each team has a base. Earn scrap, build defences (key B) and fire rockets at the enemy core. When a core falls, it is over.",
 	["Rot gegen Blau, jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss."] = "Red against Blue, each team has a base. Earn scrap, build defences (key B) and fire rockets at the enemy core. When a core falls, it is over.",
 	["Rot gegen Blau. Das Team mit 30 Abschüssen gewinnt."] = "Red against Blue. The team with 30 kills wins.",
+	["Rot gegen Blau. Das Team mit 50 Abschüssen gewinnt."] = "Red against Blue. The team with 50 kills wins.",
 	["Rote Rosen kreisen um dich und verlieren ihre Blätter."] = "Red roses circle you and shed their petals.",
 	["Roter Blitz"] = "Red Lightning",
 	["Rotpunkt"] = "Red dot",
@@ -1179,6 +1181,7 @@ M.EN = {
 	["Ungeöffnete Kisten: "] = "Unopened boxes: ",
 	["Unsichtbar"] = "Invisible",
 	["Unter 30 % Leben machst du 35 % mehr Schaden"] = "Below 30 % health you deal 35 % more damage",
+	["Unter dir glüht ein roter Mond, der sich verfinstert. Fledermäuse kreisen."] = "A red moon glows beneath you and slowly eclipses while bats circle.",
 	["Unter dir reißt der Boden auf, Lava fliegt im Bogen."] = "The ground cracks beneath you and lava flies in arcs.",
 	["Unterwegs zu Level "] = "On the way to level ",
 	["VIERFACHSCHLAG"] = "QUADRUPLE KILL",
@@ -1242,6 +1245,7 @@ M.EN = {
 	["Wochenaufgaben"] = "Weekly quests",
 	["Wochenaufgaben – neue am Montag"] = "Weekly quests – new ones on Monday",
 	["Wolken"] = "Clouds",
+	["WÄHLE EINE FÄHIGKEIT"] = "CHOOSE AN ABILITY",
 	["WÄHLE EINE FÄHIGKEIT  ·  noch "] = "CHOOSE AN ABILITY  ·  ",
 	["Wähle dein erstes Match"] = "Choose your first match",
 	["Wüstenfort"] = "Desert Fort",

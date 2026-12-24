@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.4)
+# Blechduell für Roblox (Fassung R-3.5)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (24.12., R-3.4): alle 20 Prüfreihen grün. Die 8 langen Testspiele liefen zuletzt mit R-3.3 (alle grün), mit R-3.4 noch nicht.
+Letzte volle Prüfung in der Nachbildung (24.12.): alle 24 Prüfreihen grün. Acht lange Testspiele (Startwerte 1105 und 1113 bis 1119): sieben gleich grün. In 1113 schlugen zwei Prüfungen falsch an, weil sie mitten in einer Fähigkeiten-Wahl begannen; sie sind korrigiert, die Wiederholung ist grün. 0 hängende Bots. In echtem Studio ist diese Fassung noch nicht gelaufen.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,40 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-3.5 (24.12.)
+
+**Was du siehst**
+
+- **Anzeige im Kampf neu** (`src/client/HudBild.luau`): Kopf des eigenen Roboters mit sichtbaren Schäden, Waffe von der Seite mit Rückstoß, einzelne Patronen,
+  hervorgehobene Führung, Schlussuhr. In der Abschuss-Liste steht die Waffe zwischen den Namen, bei Kopfschuss ein Schädel.
+- **Portale neu:** ein Schlund mit Tiefe, laufende Zähne und zuschlagende Klauen am Rahmen, eigene Teilchen für jede der 7 Spielarten.
+  Höchstens 390, 177 oder 56 Teilchen gleichzeitig (Hoch, Mittel, Niedrig).
+- **Alle 44 Fähigkeiten-Bilder** sind jetzt neu gezeichnet.
+- **Aura „Blutmond“:** Der Mond liegt jetzt groß am Boden und verfinstert sich. **Aura „Vulkan“** neu bewegt.
+- Aufsätze sind an der Waffe zu sehen, Waffen tragen die Farbe ihrer Seltenheit, zu weite Ziele zeigt das Fadenkreuz an.
+
+**Spielregeln (Vorschläge aus dem Prüfbericht)**
+
+- Klassik: Wer gefallen ist, wählt seine Fähigkeit schon, während die anderen noch kämpfen. „Scharfschütze“ ist abgeschaltet, sie machte schwächer.
+- Team-Deathmatch geht bis 50 Abschüsse, Raketenkrieg dauert 6 statt 12 Minuten. Ein bis zum Ende gespieltes Match zählt ab 20 Sekunden.
+- Kugeln schaden dem Raketenkern nur noch zu 40 %, damit Raketen das Match entscheiden.
+
+**Flüssiger**
+
+- „Auto“ entlastet jetzt in drei kleinen Schritten, bevor es auf „Mittel“ schaltet. Leuchttafeln, Zuschauer und ferne Zierde bauen sich in Häppchen auf.
+- Die Wegsuche der Bots ist verteilt: Der längste Servertakt im Raketenkrieg sank in der Nachbildung von 22 auf 5,4 Millisekunden.
+- Ob es im echten Spiel spürbar flüssiger läuft, ist noch nicht gemessen.
+
+**Behoben (unabhängige Durchsicht)**
+
+- Gun Game: Nach einem Abschuss mit der letzten Kugel lud die neue, volle Waffe sofort nach. Jetzt schießt sie weiter.
+- Bots zögerten, wenn zwei Gegner etwa gleich weit weg standen: In der Nachbildung 7 statt 71 Schüsse, jetzt 67.
+- Klassik: Wer untätig in der Lobby stand, bekommt verpasste Fähigkeiten nach. Am Handy liegen während der Wahl keine Kampf-Knöpfe mehr hinter den Karten, am Controller bleibt eine Karte gewählt.
+- Lobby: Geht der Einzige, der gewählt hatte, wartet sie wieder auf eine Stimme, statt ein gewürfeltes Match zu starten.
+- Ein Fehler in der Wegsuche kann die Bots nicht mehr alle anhalten.
+
+Geprüft in der Nachbildung; in echtem Studio ist diese Fassung noch nicht angesehen.
 
 ## Neu in R-3.4 (24.12., Zwischenfassung)
 
@@ -429,15 +463,16 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
   Rückkehr nach 1,1 s, 25 Punkte oder 3 Minuten, nur auf den 5 großen Karten)
 - **Klassik (seit R-0.4):** Alle tragen den Blaster. Wer als Letzter steht, gewinnt die Runde (niemand kommt in der Runde zurück).
   Nach jeder Runde wählt jeder eine Fähigkeit: der Sieger aus 3 Karten, alle anderen aus 4, 30 Sekunden Zeit (sonst gilt die erste Karte).
+  Wer gefallen ist, wählt schon, während die anderen noch kämpfen; hat die Hälfte gewählt, bleiben dem Rest höchstens 8 Sekunden.
   Jede Runde eine andere der 15 normal großen Karten. Wer zuerst 5 Runden gewinnt, gewinnt das Match.
-  38 der 44 Fähigkeiten des Browser-Spiels sind dabei, mit denselben Zahlen, Seltenheiten und Höchststufen
+  37 der 44 Fähigkeiten des Browser-Spiels sind dabei („Scharfschütze“ ist abgeschaltet, sie machte schwächer), mit denselben Zahlen, Seltenheiten und Höchststufen
   (`src/shared/PerkDaten.luau`, erzeugt aus `Blechduell.html`). **Nicht dabei** sind sechs, die fliegende Kugeln brauchen –
   in Roblox trifft ein Schuss sofort: Abpraller, Zielsuchkopf, Geisterkugeln, Splitter, Durchschlag, Kreiselklingen.
   **Abweichungen vom Browser-Spiel:** Eine Runde dauert höchstens 150 Sekunden (dann gewinnt, wer anteilig am meisten Leben hat);
   die Zufalls-Ereignisse zwischen den Runden gibt es nicht; ein Schild sieht nur der Träger selbst (Text „Schild bereit“).
-- **Raketenkrieg (seit R-0.5):** 3 gegen 3 auf der Karte „Raketenfeld“ (237 Bauteile, 1,75-mal so groß wie im Kartenplan), 12 Minuten.
+- **Raketenkrieg (seit R-0.5):** 3 gegen 3 auf der Karte „Raketenfeld“ (237 Bauteile, 1,75-mal so groß wie im Kartenplan), 6 Minuten.
   Jedes Team hat eine Basis mit einem Kern (7.500 Leben). Alle starten mit dem Blaster und 300 Schrott, dazu kommen 5 Schrott pro Sekunde
-  (in den letzten 4 Minuten das Doppelte). Mit **B** öffnet man das Basis-Menü: 4 Bauwerke (Geschützturm 250, Raketenabwehr 300,
+  (in den letzten 2 Minuten das Doppelte). Mit **B** öffnet man das Basis-Menü: 4 Bauwerke (Geschützturm 250, Raketenabwehr 300,
   Schildgenerator 450, Schrottpresse 250; 6 Bauplätze, je 2 Ausbaustufen), Reparatur des Kerns (350, +500 Leben, alle 30 s) und
   9 Raketen (Spatz 150 bis Titan 1.500; Heuler, Schwarm, EMP, Tarnkappe, Inferno mit Brandfeld, Schrott-Magnet). Raketen steigen am eigenen Silo
   auf und fliegen im Bogen zum Kern des Gegners; tief fliegende kann man abschießen (+40 Schrott). Mit **E** kauft man an den 16 Waffenständern
@@ -454,7 +489,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
   sichtbarer Startschutz (Schild, 1,6 s oder bis zum ersten eigenen Schuss)
 - **Fortschritt:** Level 1–100 mit derselben XP-Tabelle, Ränge, Coins, 71 Erfolge in 10 Reihen, Daily-Code (1.500 Coins ab Level 25)
 - **Fortschritt wie im Browser-Spiel (seit R-0.6)** – Menü-Reiter „Aufgaben“, „Pass“, „Kisten“, „Profil“:
-  - **Belohnung am Matchende** nach denselben Regeln: Ein Match zählt ab 60 Sekunden mit Beteiligung; XP für Zeit, Abschüsse, Kopfschüsse, Schaden,
+  - **Belohnung am Matchende** nach denselben Regeln: Ein Match zählt ab 60 Sekunden mit Beteiligung (bis zum Ende gespielt ab 20); XP für Zeit, Abschüsse, Kopfschüsse, Schaden,
     Rundensiege, Zombie-Runden, Raketenkrieg-Ziele, Serie und Sieg; mit mindestens zwei Menschen auf dem Server ×1,3 XP und volle Coins, allein halbe Coins;
     Medaille Bronze bis Platin nach Leistung je Minute (mehr Coins).
   - **Tagesaufgaben** (3 am Tag aus 20, Wechsel um 0 Uhr Weltzeit) und **Wochenaufgaben** (3 pro Woche aus 18, Wechsel am Montag) – dieselbe Auswahl wie im Browser-Spiel am selben Tag.
@@ -680,7 +715,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.4.** `tools/pruefen.sh` lässt 20 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-3.5.** `tools/pruefen.sh` lässt 23 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -690,6 +725,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `werkbank` | einzelne Bots, Zombies und Treffer auf einer leeren Karte, Schüsse durch Wände, Umweg unter dem Boden |
 | `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
 | `rkende` | Ende des Raketenkriegs: wer während der Explosion geht oder kommt |
+| `modi` | Regeln der Spielarten mit mehreren Menschen: Klassik-Wahl während der Runde, Team-Deathmatch bis 50, Blitz, kurze Matches, Raketenkrieg, Zombies |
 | `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |
 | `raum` | Zimmer hinter den Fenstern: nichts schwebt, nichts steckt ineinander |
 | `zierwerk`, `mauerwerk`, `graffiti` | Wandschmuck, Portale, Mauern, gesprühte Motive: Lage, Zahl der Teile, Bauzeit in Häppchen |

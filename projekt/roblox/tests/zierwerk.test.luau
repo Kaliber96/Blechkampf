@@ -635,6 +635,265 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 	end
 	for _, w in { { "pause", nil }, { "pause", 3 }, { "pause", 3 }, { "pause", 1 }, { "spiel", 1 }, { "pause", 1 } } do table.insert(wellen, stand(w[1] :: any, w[2] :: any)) end
 	pruefe("Portale: Die Druckwelle kommt genau einmal je neuer eigener Stimme, und nur im gewählten Portal", table.concat(wellen, " ") == "- 3 - 1 - 1", table.concat(wellen, " "))
+	-- ---- Zweite Fassung (24.12. abends): Teilchen je Spielart, Klauen und Zahnkette, Antwort auf Stimmen, Führung, Hineinlaufen und Matchstart ----
+	local MODI7 = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
+	local vorn = p.basis * M.Vector3.new(0, -4, 28)
+	local function lage(modus: string?, st: { number }?, mein: number?, rest: number?): any
+		return { phase = "pause", wartet = rest == nil, rest = rest or 0, stimmen = st or { 0, 0, 0 }, meineStimme = mein, wahl = if modus then { { modus = modus }, { modus = modus }, { modus = modus } } else {} }
+	end
+	local function laufen(sek: number, figur: any?, jeBild: (() -> ())?)
+		for _ = 1, math.ceil(sek * 60) do
+			if PO.takt then PO.takt(1 / 60, vorn, nil, figur) end
+			for _, q in PO.portale do PO.bewegen(q, 1 / 60, vorn, figur) end
+			if jeBild then jeBild() end
+		end
+	end
+	-- Teilchen, die der Dauerlauf in der Luft hält
+	local function fliegt(): number
+		local n = 0
+		for _, e in bild():GetDescendants() do if e.ClassName == "ParticleEmitter" and e.Enabled then n += e.Rate * (e.Lifetime.a[1] + (e.Lifetime.a[2] or e.Lifetime.a[1])) / 2 end end
+		return n
+	end
+	local emit, schwaelle, zeitpunkt = M.meta.METH.Emit, {} :: { any }, 0
+	M.meta.METH.Emit = function(e: any, n: number?) table.insert(schwaelle, { e = e, n = n or 16, t = zeitpunkt }) end
+	local spitzen, ruhig, arten, fremdBild, hoch = { 0, 0, 0 }, { 1e9, 1e9, 1e9 }, {} :: { [string]: string }, 0, -99
+	for s = 1, 3 do
+		Lei.stufe = s
+		PO.pruefen()
+		for _, m in MODI7 do
+			PO.stand(lage(m))
+			laufen(0.6)
+			ruhig[s] = math.min(ruhig[s], fliegt())
+			-- Stimmenregen: jede Zehntelsekunde eine neue Stimme, dazu läuft die eigene Figur ein und aus
+			local n, da = { 0, 0, 0 }, 0
+			table.clear(schwaelle)
+			for i = 1, 40 do
+				n[i % 3 + 1] += 1
+				PO.stand(lage(m, table.clone(n), i // 8 % 3 + 1))
+				laufen(0.1, PO.portale[i // 10 % 3 + 1].basis * M.Vector3.new(if i % 10 < 5 then 0 else 25, -9, 6.6), function() zeitpunkt += 1 / 60 end)
+				da = fliegt()
+				for _, w in schwaelle do if zeitpunkt - w.t < (w.e.Lifetime.a[2] or w.e.Lifetime.a[1]) then da += w.n end end
+				spitzen[s] = math.max(spitzen[s], da)
+			end
+			if s == 3 then
+				local z = {}
+				for _, w in PO.portale[2].stoffe or {} do
+					local e = w.e
+					table.insert(z, e.Name)
+					if not string.find(e.Texture, "^rbxasset://textures/particles/") then fremdBild += 1 end
+					-- höchster Punkt über dem Boden der Halle, im ungünstigsten Fall gerade noch schräg nach oben geworfen
+					local t = e.Parent
+					local y = if t.ClassName == "Attachment" then (t.Parent.CFrame * t.CFrame).p.Y else t.Position.Y + t.Size.Y / 2
+					local v = (e.Speed.a[2] or e.Speed.a[1]) * math.sin(math.rad(e.SpreadAngle.Y))
+					for _ = 1, math.ceil((e.Lifetime.a[2] or e.Lifetime.a[1]) * 60) do
+						v = (v + e.Acceleration.Y / 60) * 0.5 ^ ((e.Drag or 0) / 60)
+						y += v / 60
+						hoch = math.max(hoch, y - (PO.portale[2].basis.Position.Y - 12))
+					end
+				end
+				table.sort(z)
+				arten[m] = table.concat(z, "+")
+			end
+		end
+	end
+	M.meta.METH.Emit = emit
+	pruefe("Portale: Gleichzeitig fliegen über alle drei höchstens 450 Teilchen („Hoch“), 200 („Mittel“), 60 („Niedrig“) – auch wenn alle auf einmal abstimmen; in Ruhe sind es überall einige", spitzen[1] <= 60 and spitzen[2] <= 200 and spitzen[3] <= 450 and ruhig[1] >= 20 and ruhig[2] >= 80 and ruhig[3] >= 200,
+		string.format("Spitze %.0f/%.0f/%.0f, Ruhe %.0f/%.0f/%.0f", spitzen[1], spitzen[2], spitzen[3], ruhig[1], ruhig[2], ruhig[3]))
+	local gleich, zeug = 0, {}
+	for _, m in MODI7 do
+		local a = arten[m] or ""
+		if a == "" or zeug[a] then gleich += 1 end
+		zeug[a] = true
+	end
+	pruefe("Portale: Jede der sieben Spielarten wirft ihr eigenes Zeug heraus, nur mit Bildern, die Roblox mitbringt", gleich == 0 and fremdBild == 0, gleich .. " ohne eigenes, " .. (arten.dm or "-") .. " | " .. (arten.zm or "-"))
+	pruefe("Portale: Nichts davon fliegt vor das Schild mit Spielart, Karte und Stimmen (ab 26,7 Studs)", hoch > 0 and hoch < 26.7, string.format("höchstens %.1f Studs", hoch))
+	-- Wer führt? Wo kommt eine Stimme dazu? Was passiert vor dem Start und beim Hineinlaufen?
+	Lei.stufe = 3
+	PO.stand({ phase = "spiel" })
+	PO.pruefen()
+	PO.stand(lage("dm"))
+	laufen(1)
+	local q1, q2, q3 = PO.portale[1], PO.portale[2], PO.portale[3]
+	for _, q in PO.portale do q.schub = 0 end
+	PO.stand(lage("dm", { 0, 0, 1 }))
+	local fremd = q1.schub == 0 and q2.schub == 0 and q3.schub > 0.3 and q3.schub < 1
+	laufen(3)
+	local fuehrt = (q3.fuehrung or 0) > 0.9 and (q1.fuehrung or 1) < 0.1
+	PO.stand(lage("dm", { 0, 0, 1 }, nil, 2))
+	laufen(0.9)
+	PO.stand(lage("dm", { 0, 0, 1 }, nil, 1))
+	local flamme = q3.schub
+	laufen(0.5)
+	local start = flamme == 1 and (q3.laden or 0) > 0.5 and (q1.ruhe or 0) > 0.5 and (q1.ruhe or 0) > (q3.ruhe or 0) + 0.4
+	PO.stand(lage("dm", { 0, 0, 0 }))
+	laufen(4)
+	local risse, draussenVor = 0, 0
+	M.meta.METH.Emit = function(e: any) if e.Name == "Riss" then risse += 1 end end
+	laufen(1, q2.basis * M.Vector3.new(0, -9, 25))
+	draussenVor = risse
+	laufen(2, q2.basis * M.Vector3.new(0, -9, 12)) -- hinein und stehen bleiben
+	M.meta.METH.Emit = emit
+	pruefe("Portale: Eine fremde Stimme schlägt nur in ihrem Portal und schwächer als die eigene; wer führt, glüht; kurz vor dem Start flammt es auf und die anderen treten zurück; Hineinlaufen zählt genau einmal", fremd and fuehrt and start and draussenVor == 0 and risse == 1,
+		"fremd " .. tostring(fremd) .. ", führt " .. tostring(fuehrt) .. ", Start " .. tostring(start) .. ", Durchgang " .. draussenVor .. "/" .. risse)
+	-- Kein Flackern: Egal in welchem Takt Stimmen ankommen, das Licht wechselt höchstens dreimal je Sekunde zwischen hell und dunkel (gefährlich ist nicht der Dauerregen, sondern etwa jede halbe Sekunde)
+	local wechselMax, beiTakt, n = 0, 0, 0
+	for _, ab in { 0.05, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8 } do
+		PO.stand(lage("dm", { 0, n, 0 }))
+		laufen(3)
+		local kurve = {}
+		for i = 1, math.ceil(5 / ab) do
+			n += 1
+			PO.stand(lage("dm", { 0, n, 0 }, 1))
+			PO.stand(lage("dm", { 0, n, 0 }, 2))
+			laufen(ab, nil, function() table.insert(kurve, q2.blitz.Brightness) end)
+		end
+		local wechsel, hell, dunkel, rauf = 0, kurve[1], kurve[1], true
+		for _, h in kurve do
+			if rauf then
+				hell = math.max(hell, h)
+				if h < hell * 0.85 then rauf, dunkel, wechsel = false, h, wechsel + 1 end
+			else
+				dunkel = math.min(dunkel, h)
+				if h > dunkel * 1.15 then rauf, hell, wechsel = true, h, wechsel + 1 end
+			end
+		end
+		local je = wechsel / (#kurve / 60)
+		if je > wechselMax then wechselMax, beiTakt = je, ab end
+	end
+	pruefe("Portale: In keinem Takt der Stimmen flackert es (höchstens 3 Wechsel je Sekunde)", wechselMax > 0 and wechselMax <= 3, string.format("schlimmstens %.1f je Sekunde, bei einer Stimme alle %.2f s", wechselMax, beiTakt))
+	-- Weich: Keine Schicht springt sichtbar an den Anfang zurück, kein Zahn und keine Klaue macht einen Satz; Verläufe bleiben unberührt, und es wird wenig gesetzt
+	local alt: any, gesetzt, verlauf = M.meta.I.__newindex, 0, 0
+	M.meta.I.__newindex = function(s: any, k: any, v: any)
+		gesetzt += 1
+		if type(v) == "table" and (v._t == "ColorSequence" or v._t == "NumberSequence") then verlauf += 1 end
+		return alt(s, k, v)
+	end
+	laufen(10)
+	M.meta.I.__newindex = alt
+	local jeBild = gesetzt / 600
+	local vorB, vorT, sprung, satz, neustart, zugeschlagen = {}, {}, 0, 0, 0, 0
+	local eisen = {}
+	for _, t in bild():GetDescendants() do if t.ClassName == "Part" and t.Transparency < 1 then table.insert(eisen, t) end end
+	for i = 1, 1200 do
+		if i == 500 then PO.schlag(2) end
+		PO.bewegen(q2, if i == 700 then 3 else 1 / 60, vorn, nil)
+		for _, s in q2.schichten or {} do
+			local g, d = s.bild.Size.X.Scale, s.bild.ImageTransparency
+			local a = vorB[s]
+			if a and g > a[1] * 1.2 then
+				neustart += 1
+				if a[2] < 0.85 or d < 0.85 then sprung += 1 end
+			end
+			vorB[s] = { g, d }
+		end
+		for _, t in eisen do
+			local o = t.Position
+			if vorT[t] then satz = math.max(satz, (o - vorT[t]).Magnitude * (if i == 700 then 0.4 else 1)) end -- Bild 700: Hänger von drei Sekunden
+			vorT[t] = o
+		end
+		for _, k in q2.klauen or {} do if k.hub <= -0.2 then zugeschlagen += 1 end end
+	end
+	pruefe("Portale: Die Schleife hat keine sichtbare Naht, Zähne und Klauen bewegen sich ohne Satz, und die Klauen schlagen wirklich zu", neustart > 10 and sprung == 0 and satz < 1.2 and satz > 0.02 and zugeschlagen > 0, neustart .. " Neuanfänge, " .. sprung .. " sichtbar, größter Schritt " .. string.format("%.2f", satz))
+	pruefe("Portale: Je Bild werden für alle drei zusammen höchstens 600 Eigenschaften gesetzt, nie ein Farb- oder Größenverlauf", jeBild <= 600 and verlauf == 0, string.format("%.0f je Bild, %d Verläufe", jeBild, verlauf))
+	-- Jede Lichtbahn fängt ihr Bild von vorn an. Passt nicht genau eine ganze Zahl Bilder hinein, reißt die Flamme an der Nahtstelle zur nächsten Bahn hart ab.
+	local rest, flammen = 0, 0
+	for _ = 1, 40 do
+		PO.bewegen(q2, 0.1, vorn, q2.basis * M.Vector3.new(0, -9, 12))
+		for _, d in q2.ordner:GetDescendants() do
+			if d.ClassName ~= "Beam" or not string.find(d.Texture or "", "fire_main", 1, true) then continue end
+			local a, b, lang = d.Attachment0.CFrame, d.Attachment1.CFrame, 0
+			local vor = a.Position
+			for i = 1, d.Segments do -- so lang, wie Roblox die Bahn aus geraden Stücken legt
+				local u = i / d.Segments
+				local o = a.Position * (1 - u) ^ 3 + (a.Position + a.RightVector * d.CurveSize0) * (3 * u * (1 - u) ^ 2) + (b.Position - b.RightVector * d.CurveSize1) * (3 * u * u * (1 - u)) + b.Position * u ^ 3
+				lang += (o - vor).Magnitude
+				vor = o
+			end
+			local bilder = if d.TextureMode == M.Enum.TextureMode.Stretch then d.TextureLength else lang / d.TextureLength
+			flammen += 1
+			rest = math.max(rest, math.abs(bilder - math.round(bilder)))
+		end
+	end
+	pruefe("Portale: Die Flammen laufen ohne harte Kante von einer Lichtbahn in die nächste", flammen > 0 and rest < 0.02, string.format("%d Bahnen, größter Versatz %.2f Bildlängen", flammen, rest))
+	-- Schichten: Was tiefer steckt (kleiner ist), liegt gleich nach dem Bauen über dem Größeren. Auf „Niedrig“ bleibt dieses Bild stehen
+	local paare, verkehrt = 0, 0
+	for s = 1, 3 do
+		Lei.stufe = s
+		PO.pruefen()
+		for _, q in PO.portale do
+			for _, a in q.schichten or {} do
+				for _, b in q.schichten do
+					if a.bild.Size.X.Scale < b.bild.Size.X.Scale * 0.95 then
+						paare += 1
+						if a.bild.ZIndex <= b.bild.ZIndex then verkehrt += 1 end
+					end
+				end
+			end
+		end
+	end
+	pruefe("Portale: Im Schlund liegt von Anfang an das Tiefe über dem Vorderen, auf jeder Stufe", paare > 0 and verkehrt == 0, paare .. " Paare, " .. verkehrt .. " verkehrt")
+	-- Nachgezählt: jedes Teilchen einzeln von der Geburt bis zum Ende. Heikel sind die letzten Sekunden vor dem Start – die Portale fahren herunter, das Alte fliegt noch,
+	-- und zugleich kommen überall noch Stimmen an
+	local voll = { 0, 0, 0 }
+	for s = 1, 3 do
+		Lei.stufe = s
+		PO.stand({ phase = "pause", stimmen = { 0, 0, 0 } })
+		PO.pruefen()
+		for nr = 1, 7 do
+			local bild30, ende, da, uebrig = 0, {} :: { [number]: number }, 0, {} :: { [any]: number }
+			local function geburt(e: any, n: number)
+				local von, bis = e.Lifetime.a[1], e.Lifetime.a[2] or e.Lifetime.a[1]
+				for k = 1, n do
+					local t = bild30 + math.max(1, math.ceil((von + (bis - von) * (k - 0.5) / n) * 30))
+					ende[t] = (ende[t] or 0) + 1
+				end
+				da += n
+			end
+			M.meta.METH.Emit = function(e: any, n: number?) geburt(e, n or 16) end
+			local n = { 0, 0, 0 }
+			for i = 1, 12 * 30 do
+				bild30 = i
+				da -= ende[i] or 0
+				local sek = i / 30
+				if i % 8 == 1 then -- der Server prüft alle Viertelsekunde
+					if sek > 4 then for _ = 1, 2 do local k = math.random(1, 3) n[k] += 1 end end -- die Führung springt hin und her
+					PO.stand(lage(MODI7[nr], table.clone(n), if sek > 4 then math.random(1, 3) else nil, if sek > 4 then math.max(0, math.ceil(12 - sek)) else nil))
+				end
+				if PO.takt then PO.takt(1 / 30, vorn, nil, nil) end
+				local figur = PO.portale[i // 40 % 3 + 1].basis * M.Vector3.new(if i % 40 < 20 then 0 else 25, -9, 6.6) -- läuft überall ein und aus
+				for _, q in PO.portale do
+					if s > 1 then PO.bewegen(q, 1 / 30, vorn, figur) end
+					for _, l in { q.quellen or {}, q.stoffe or {} } do
+						for _, w in l do
+							local neu = (uebrig[w] or 0.5) + w.e.Rate / 30
+							uebrig[w] = neu % 1
+							for _ = 1, math.floor(neu) do
+								local von, bis = w.e.Lifetime.a[1], w.e.Lifetime.a[2] or w.e.Lifetime.a[1]
+								local t = i + math.max(1, math.ceil((von + (bis - von) * math.random()) * 30))
+								ende[t] = (ende[t] or 0) + 1
+								da += 1
+							end
+						end
+					end
+				end
+				voll[s] = math.max(voll[s], da)
+			end
+		end
+	end
+	M.meta.METH.Emit = emit
+	PO.stand({ phase = "pause", stimmen = { 0, 0, 0 } })
+	pruefe("Portale: Einzeln nachgezählt bleibt es auch in den letzten Sekunden vor dem Start mit Luft unter 450/200/60 Teilchen (hier höchstens 405/190/60)", voll[1] > 20 and voll[1] <= 60 and voll[2] > 80 and voll[2] <= 190 and voll[3] > 200 and voll[3] <= 405, string.format("Spitze %d/%d/%d", voll[1], voll[2], voll[3]))
+	laufen(4)
+	-- Sparen: weit weg und hinter dem Rücken weniger Teilchen, außer Sicht gar keine; kommt man zurück, sind alle wieder da
+	local menge = {}
+	for i, w in { { 45, -1 }, { 100, -1 }, { 45, 1 }, { 400, -1 }, { 45, -1 } } do
+		local auge = PO.portale[2].basis * M.Vector3.new(0, 0, w[1])
+		if PO.takt then PO.takt(0.3, auge, PO.portale[2].basis:VectorToWorldSpace(M.Vector3.new(0, 0, w[2])), nil) end
+		menge[i] = fliegt()
+	end
+	pruefe("Portale: Fern und hinter dem Rücken fliegen weniger Teilchen, ganz weit weg keine, danach wieder alle", menge[2] < menge[1] * 0.85 and menge[3] < menge[1] * 0.5 and menge[4] == 0 and menge[5] == menge[1] and menge[1] > 200,
+		string.format("nah %.0f, fern %.0f, im Rücken %.0f, weit weg %.0f, zurück %.0f", menge[1], menge[2], menge[3], menge[4], menge[5]))
+	PO.stand({ phase = "pause", stimmen = { 0, 0, 0 } })
 	-- „Niedrig“ steht still; ist die Lobby weg, ist auch der Strudel weg
 	PO.start()
 	local function bilder60() for _ = 1, 60 do RunService.RenderStepped:Fire(1 / 60) end end -- eine Sekunde
@@ -650,7 +909,10 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 	bilder60()
 	local laeuft = PO.schritte - vorher
 	lobby:Destroy()
+	PO.stand({ phase = "spiel" }) -- Matchstart
+	local gleichWeg = bild() == nil
 	bilder60()
+	pruefe("Portale: Mit dem Matchstart ist im selben Augenblick alles abgeräumt", gleichWeg)
 	pruefe("Portale: Auf „Niedrig“ bewegt sich nichts, auf „Hoch“ jedes Bild; ohne Lobby bleibt nichts liegen", still == 0 and laeuft >= 60 and bild() == nil and #PO.portale == 0, still .. " / " .. laeuft .. " Schritte, danach " .. #PO.portale .. " Portale")
 end
 pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")

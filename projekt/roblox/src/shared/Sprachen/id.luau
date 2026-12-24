@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Rubi mengelilingimu seperti perisai lalu melesat ke segala arah.",
 	"Tiga bola petir melesat mengelilingimu, petir menyambar ke atas.",
 	"Tanah di bawahmu retak dan lava beterbangan.",
-	"Bulan merah terbit di belakangmu, kelelawar beterbangan.",
+	"Bulan merah menyala di bawahmu lalu mengalami gerhana. Kelelawar beterbangan.",
 	"Dua sayap raksasa mengepak di belakangmu.",
 	"Merah Ceri",
 	"Biru Langit",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Otomatis (sesuai Roblox)",
 	"Musuh tidak mendengar tembakanmu, tanpa kilatan, −8% damage",
 	"10 slot: koin, Poin Pass, dan banyak permata",
+	"Merah lawan Biru. Tim yang dapat 50 kill menang.",
+	"Senjatamu berlaku di Deathmatch, Team Deathmatch, dan Zombie. Rompi dan helm juga di Perang Roket.",
+	"Merah lawan Biru, semua pakai Blaster. Tiap tim punya markas. Cari rongsok, bangun pertahanan (tombol B), tembakkan roket ke inti musuh. Satu inti hancur, selesai.",
 }
 return T

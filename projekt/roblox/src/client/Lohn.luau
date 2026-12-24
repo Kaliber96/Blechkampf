@@ -15,6 +15,8 @@ local W = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
 local Hud: any = require(script.Parent.Hud)
 local Glas = require(script.Parent.Glas)
+local HudBild = require(script.Parent.HudBild) -- Rangabzeichen
+local Leistung = require(script.Parent.Leistung)
 local Vollbild = require(script.Parent.Vollbild)
 local FD: any = F.D
 local neu, rund, text = W.neu, W.rund, W.text
@@ -31,18 +33,34 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	-- ---------- XP-Balken unten ----------
 	local leiste = neu("Frame", { Name = "XPLeiste", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(0.24, 0, 0, 34), Visible = false }, hud)
 	neu("UISizeConstraint", { MaxSize = Vector2.new(440, 34) }, leiste)
-	local function abzeichen(x: number, farbe: Color3): any
-		local a = text(leiste, "", UDim2.new(x, if x == 0 then 0 else -30, 1, -23), UDim2.fromOffset(30, 20), 13, if x == 0 then W.BG else W.WEISS, 6)
-		a:SetAttribute("Fest", true)
-		Glas.tafel(a, nil, farbe, if x == 0 then 0 else 0.3)
-		if x == 0 then a.BackgroundColor3 = farbe end
-		return a
+	-- links das eigene Level, rechts das nächste: Rangabzeichen in der Farbe des Rangs, den man dort trägt
+	local function abzeichen(x: number): (any, any)
+		local a = HudBild.abzeichen(leiste, 6, x == 0)
+		a.k.Position = UDim2.new(x, if x == 0 then 15 else -15, 1, -13)
+		local l = text(a.k, "", UDim2.fromOffset(0, 2), UDim2.fromOffset(40, 20), 13, W.WEISS, 7)
+		l.TextStrokeTransparency = 0.35
+		l:SetAttribute("Fest", true)
+		return l, a
 	end
-	local lvLinks, lvRechts = abzeichen(0, W.AKZENT), abzeichen(1, W.GRAU)
+	local lvLinks, abLinks = abzeichen(0)
+	local lvRechts, abRechts = abzeichen(1)
 	local kasten, fest = W.balken(leiste, UDim2.new(0, 36, 1, -16), UDim2.new(1, -72, 0, 6), 0, W.AKZENT, 4)
 	-- heller Teil = in diesem Match gesammelt, noch nicht gutgeschrieben
 	local vorschau = neu("Frame", { Name = "Vorschau", BackgroundColor3 = Color3.fromRGB(255, 240, 190), BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 4 }, kasten)
 	W.kreis(vorschau)
+	for i = 1, 3 do -- Viertel
+		neu("Frame", { Name = "Marke", BackgroundColor3 = W.BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.new(i / 4, -1, 0, 0), Size = UDim2.new(0, 2, 1, 0), ZIndex = 6 }, kasten)
+	end
+	-- ein heller Schein läuft einmal über den Balken, wenn XP dazukommen
+	local licht = neu("Frame", { Name = "Licht", BackgroundColor3 = W.WEISS, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(0.16, 1), ZIndex = 7 }, kasten)
+	neu("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.6, 0), NumberSequenceKeypoint.new(1, 1) }) }, licht)
+	local lichtAb = 0
+	local function schein(anteil: number)
+		if Leistung.stufe < 2 or os.clock() < lichtAb or anteil < 0.2 then return end -- höchstens alle 2 Sekunden, nie auf „Niedrig“
+		lichtAb = os.clock() + 2
+		licht.Position, licht.BackgroundTransparency = UDim2.new(), 0
+		W.tween(licht, 0.7, { Position = UDim2.fromScale(anteil - 0.16, 0), BackgroundTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
 	local xpText = text(leiste, "", UDim2.new(0, 36, 0, 0), UDim2.new(1, -72, 0, 15), 13, W.WEISS, 5)
 	xpText.TextStrokeTransparency = 0.5
 	L.zuschauen = false -- Zuschauen.luau: solange liegt dessen Karte unten in der Mitte
@@ -99,6 +117,9 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		table.insert(wartend, { kopf, was, anteil, farbe, klang })
 		if laeuft then return end
 		laeuft = true
+		-- Am Handy liegen dort in Klassik die eigenen Fähigkeiten: Sie machen so lange Platz
+		local eigene: any = if Hud.klein and G.touch then Hud.teile.eigene else nil
+		if eigene then eigene.Visible = false end
 		task.spawn(function()
 			while #wartend > 0 do
 				local x = table.remove(wartend, 1) :: { any }
@@ -114,6 +135,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				task.wait(0.3)
 			end
 			tafel.Visible = false
+			if eigene then eigene.Visible = true end
 			laeuft = false
 		end)
 	end
@@ -163,7 +185,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	function L.vorschauXp(): number
 		return if L.live then F.belohnung(stand(L.live)).xp else 0
 	end
-	local gezeigt = ""
+	local gezeigt, lvGezeigt, plusVor = "", -1, 0
 	local liveLevel = 0
 	local function balkenNeu()
 		local p = G.profil
@@ -177,6 +199,13 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		gezeigt = key
 		local auf = lv > p.level
 		lvLinks.Text, lvRechts.Text = tostring(lv), if need > 0 then tostring(lv + 1) else "MAX"
+		if lv ~= lvGezeigt then
+			lvGezeigt = lv
+			HudBild.abzeichenFarbe(abLinks, Color3.fromHex(R.rang(lv).c))
+			HudBild.abzeichenFarbe(abRechts, Color3.fromHex(R.rang(lv + 1).c))
+		end
+		if plus > plusVor then schein(if need > 0 then cur / need else 1) end
+		plusVor = plus
 		fest.Size = UDim2.fromScale(if auf then 0 elseif p.need > 0 then math.clamp(p.cur / p.need, 0, 1) else 1, 1)
 		W.tween(vorschau, 0.3, { Size = UDim2.fromScale(if need > 0 then cur / need else 1, 1) })
 		xpText.Text = if L.live then "+" .. F.punkte(plus) .. " XP in diesem Match" elseif need > 0 then F.punkte(cur) .. " / " .. F.punkte(need) .. " XP" else "Höchstes Level"

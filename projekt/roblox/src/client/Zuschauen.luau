@@ -170,8 +170,10 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	local t, k = ein.UserInputType, ein.KeyCode
 	if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch or k == Enum.KeyCode.Space or k == Enum.KeyCode.Right or k == Enum.KeyCode.ButtonR1 or k == Enum.KeyCode.ButtonA then
 		Z.wechseln(1)
+		Gui.wahlFalten() -- kleiner Bildschirm: Die Karten zur Wahl lagen vor dem Roboter
 	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.Left or k == Enum.KeyCode.ButtonL1 then
 		Z.wechseln(-1)
+		Gui.wahlFalten()
 	end
 end)
 

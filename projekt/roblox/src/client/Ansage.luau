@@ -59,6 +59,12 @@ A.countdownText = gross
 local slot: Frame = neu("Frame", { Name = "Ansage", BackgroundColor3 = BG, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Visible = false }, gui)
 -- der dunkle Streifen läuft zu beiden Seiten weich aus
 neu("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.1), NumberSequenceKeypoint.new(0.75, 0.1), NumberSequenceKeypoint.new(1, 1) }) }, slot)
+-- oben und unten eine Lichtkante in der Farbe der Meldung
+local kanten: { Frame } = {}
+for i = 0, 1 do
+	kanten[i + 1] = neu("Frame", { Name = "Kante", BackgroundColor3 = AKZENT, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, i), Position = UDim2.fromScale(0.5, i), Size = UDim2.new(0.8, 0, 0, 2) }, slot)
+	neu("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) }) }, kanten[i + 1])
+end
 local slotMass: UIScale = neu("UIScale", { Scale = 1 }, slot)
 local slotTitel: TextLabel = schrift(slot, "Titel", 30, AKZENT, { Font = TITEL, Size = UDim2.new(1, 0, 0.62, 0) })
 local slotUnter: TextLabel = schrift(slot, "Unter", 14, WEISS, { Position = UDim2.fromScale(0, 0.62), Size = UDim2.new(1, 0, 0.32, 0) })
@@ -149,6 +155,7 @@ local function abspielen()
 				if os.clock() - m.ab < 6 and not (leise and leise()) then -- Altes nicht nachreichen
 					slotTitel.Text, slotUnter.Text = m.t, m.u or ""
 					slotTitel.TextColor3 = m.farbe
+					for _, k in kanten do k.BackgroundColor3 = m.farbe end
 					slot.Visible = true
 					slotMass.Scale = 1.35
 					tween(slotMass, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)

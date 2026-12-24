@@ -20,17 +20,17 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.4 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.5 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
 local MODI = {
 	dm = { n = "Deathmatch", d = "Jeder gegen jeden. Wer zuerst 20 Abschüsse hat, gewinnt.", ziel = 20, sek = 360 },
-	tdm = { n = "Team-Deathmatch", d = "Rot gegen Blau. Das Team mit 30 Abschüssen gewinnt.", ziel = 30, sek = 420 },
+	tdm = { n = "Team-Deathmatch", d = "Rot gegen Blau. Das Team mit 50 Abschüssen gewinnt.", ziel = 50, sek = 420 },
 	gg = { n = "Gun Game", d = "Jeder Abschuss gibt die nächste Waffe. Wer alle Stufen schafft, gewinnt.", ziel = 0, sek = 480 },
 	bz = { n = "Blitz", d = "Ein Treffer reicht – für alle. Jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). Wer zuerst 25 hat, gewinnt.", ziel = 25, sek = 180 },
 	kl = { n = "Klassik", d = "Alle mit dem Blaster. Wer als Letzter steht, gewinnt die Runde. Nach jeder Runde wählt jeder eine Fähigkeit. 5 Rundensiege gewinnen.", ziel = 5, sek = 0 },
-	rk = { n = "Raketenkrieg", d = "Rot gegen Blau, jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss.", ziel = 0, sek = RD.ZEIT },
+	rk = { n = "Raketenkrieg", d = "Rot gegen Blau, alle mit dem Blaster. Jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss.", ziel = 0, sek = RD.ZEIT },
 	zm = { n = "Zombies", d = "Gemeinsam gegen Wellen von Schrott-Zombies. Punkte geben neue Waffen (Taste B).", ziel = 0, sek = 0 },
 }
 local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
@@ -38,6 +38,7 @@ local KL_RUNDE_SEK = 150 -- Klassik: längste Dauer einer Runde
 local KL_WAHL_SEK = 30 -- so lange darf man eine Fähigkeit aussuchen
 local KL_NACH_SEK = 1.9 -- Pause nach dem Ende einer Runde
 local ZM_BOSS_WELLE = 5 -- jede 5. Welle bringt einen Boss
+local ZM_WIEDER_SEK = 30 -- Zombies: Wer gefallen ist oder mitten in einer Welle dazukommt, steht spätestens nach dieser Zeit auf dem Feld
 local STILL_SEK = tonumber(workspace:GetAttribute("StillSek")) or 120 -- so lange darf man im Match nichts tun, dann wartet man in der Lobby (Tests stellen es über das Attribut ein)
 
 Players.CharacterAutoLoads = false
@@ -54,7 +55,7 @@ local Stand = Netz.holen("Stand")
 local Meldung = Netz.holen("Meldung")
 local Z = {
 	wartet = false, phase = "pause", modus = "dm", karte = 1, bis = 0, start = 0, wahl = {} :: { any }, stimmen = {} :: { [Player]: number },
-	kl = { phase = "kampf", bis = 0, wahlSeit = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
+	kl = { phase = "kampf", bis = 0, angebot = {} :: { [any]: { string } }, dran = {} :: { [any]: boolean }, neu = {} :: { [any]: boolean }, sieger = nil :: any, umbau = false },
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
 	teamRest = { 0, 0 }, -- Abschüsse von Kämpfern, die ihr Team verlassen haben (die Punkte bleiben am Team)
 	zmBoss = nil :: any, bossOffen = false, podest = nil :: { any }?, top = nil :: { any }?,
@@ -90,6 +91,7 @@ end
 -- Ein Kämpfer verlässt das laufende Match (Spieler geht, Bot macht Platz): Seine Abschüsse bleiben beim Team
 local function kaempferWeg(k: any)
 	if teamModus() and k.team ~= nil and not k.zombie then Z.teamRest[k.team + 1] += k.k - (k.teamAbzug or 0) end
+	Z.kl.angebot[k] = nil -- Klassik: Auf seine Wahl wartet niemand mehr
 	Kampf.entfernen(k)
 end
 
@@ -176,7 +178,7 @@ local function senden(nur: Player?)
 		if Z.modus == "rk" and Z.phase ~= "pause" and Raketen.seiten[1] then s.rk = Raketen.stand(k) end
 		if Z.modus == "kl" and k then
 			s.ups = k.ups
-			local a = Z.kl.phase == "wahl" and Z.kl.angebot[k]
+			local a = Z.phase == "spiel" and Z.kl.angebot[k] -- auch mitten in der Runde: Wer gefallen ist, wählt schon
 			if a then
 				local l = {}
 				for i, id in a do
@@ -288,11 +290,18 @@ local function klAufholen(k: any): number
 	for _, a in Kampf.liste do
 		if a ~= k and a.ups then
 			for _, n in a.ups do summe += n end
+			if Z.kl.phase == "wahl" then
+				if Z.kl.angebot[a] then summe += 1 end -- überlegt noch, bekommt aber sicher eine; der Neue hat in dieser Wahl keine Karten
+			elseif Z.kl.neu[a] then
+				summe -= 1 -- in dieser Runde schon gewählt: Der Neue wählt nach der Runde selbst noch
+			end
 			zahl += 1
 		end
 	end
 	local da = 0
-	for _ = 1, if zahl > 0 then math.floor(summe / zahl) else 0 do
+	local eigen = 0 -- wer aus der Lobby zurückkommt, hat schon welche: nur bis zum Mittel auffüllen
+	for _, n in k.ups do eigen += n end
+	for _ = 1, if zahl > 0 then math.floor(summe / zahl) - eigen else 0 do
 		local a = R.perkAngebot(k.ups, 3)
 		if #a == 0 then break end
 		local id = a[math.random(1, #a)]
@@ -330,15 +339,23 @@ local function spielerDazu(sp: Player, werte: any?)
 	end
 	if Z.modus == "kl" and Z.runde > 0 then
 		-- Klassik: Wer mitten in einer Runde dazukommt, steigt mit der nächsten ein
-		local da = if werte then 0 else klAufholen(k)
+		local da = klAufholen(k)
 		Meldung:FireClient(sp, if da > 0 then "Du steigst mit der nächsten Runde ein. Fähigkeiten zum Aufholen: " .. da else "Du steigst mit der nächsten Runde ein.", true)
 		return
 	end
 	if Z.modus == "zm" then
-		if not werte then k.punkte = 500 end
+		if not werte then
+			-- je geschaffter Welle 300 Punkte mehr zum Einkaufen; „ausgegeben“ zieht sie am Ende wieder ab, dort zählt nur die Leistung
+			local mehr = 300 * math.max(0, Z.runde - 1)
+			k.punkte, k.ausgegeben = 500 + mehr, -mehr
+		end
 		if Z.runde > 1 then
-			-- Wer mitten in einer Welle dazukommt, steigt mit der nächsten ein
+			-- Wer mitten in einer Welle dazukommt, steigt mit der nächsten ein, spätestens nach 30 s
 			Meldung:FireClient(sp, "Du steigst mit der nächsten Welle ein.", true)
+			local tode = k.t
+			task.delay(ZM_WIEDER_SEK, function()
+				if Z.phase == "spiel" and table.find(Kampf.liste, k) and not k.lebt and k.t == tode then hinstellen(k) end
+			end)
 			return
 		end
 	end
@@ -388,7 +405,7 @@ local function botsAnpassen()
 	for _, k in Kampf.liste do
 		if k.spieler then m += 1 elseif k.bot then table.insert(bots, k) end
 	end
-	local soll = math.max(0, FUELLEN - m)
+	local soll = math.max(0, (if Z.modus == "bz" then 8 else FUELLEN) - m) -- Blitz: große Karten, darum acht Kämpfer
 	if m > 0 and soll == 0 and not teamModus() and m < 2 then soll = 1 end
 	if teamModus() then
 		-- Gehen Menschen aus einem Team, springen Bots ein, bis beide gleich stark sind (auch bei vollem Server)
@@ -426,8 +443,8 @@ local function zmWelle()
 	local r = Z.runde
 	local np = math.max(1, #menschen())
 	Z.zmOffen = math.min(120, math.floor((4 + r * 2.6) * (1 + 0.55 * (np - 1)) + 0.5))
-	Z.zmLeben = (75 + r * 50 + math.max(0, r - 9) ^ 2 * 6) * math.min(1, 0.62 + r * 0.04) * (1 + 0.3 * (np - 1))
-	Z.zmTempo = math.min(17, 10.5 + r * 0.45)
+	Z.zmLeben = (75 + r * 40 + math.max(0, r - 9) ^ 2 * 2) * math.min(1, 0.62 + r * 0.04) * (1 + 0.15 * (np - 1))
+	Z.zmTempo = math.min(14, 10.5 + r * 0.25) -- ein Spieler läuft 16,9, mit schwerer Weste und LMG deutlich weniger
 	Z.zmHieb = math.min(34, 14 + r * 1.2)
 	Z.bossOffen = r % ZM_BOSS_WELLE == 0
 	if Z.bossOffen then Z.zmOffen = math.floor(Z.zmOffen * 0.5) end -- Boss-Welle: halb so viele andere Zombies
@@ -455,7 +472,12 @@ local function bossAngaben()
 	workspace:SetAttribute("BossLeben", if b then math.max(0, math.ceil(b.hp)) else nil)
 end
 
--- Der Boss ruft: kleine Krabbler tauchen rund um ihn auf (nie mehr als 22 Zombies auf einmal)
+-- So viele Zombies sind höchstens zugleich da: allein 12, zu zweit 16, zu dritt 20, ab vier Spielern 22
+local function zmHoechstens(): number
+	return math.min(22, 8 + 4 * #menschen())
+end
+
+-- Der Boss ruft: kleine Krabbler tauchen rund um ihn auf (nie mehr Zombies als zmHoechstens)
 Kampf.beiRuf = function(boss: any, anzahl: number)
 	if Z.phase ~= "spiel" or Z.modus ~= "zm" or not boss.wurzel then return end
 	local lebend = 0
@@ -463,7 +485,8 @@ Kampf.beiRuf = function(boss: any, anzahl: number)
 		if k.zombie and k.lebt then lebend += 1 end
 	end
 	local mitte: Vector3 = boss.wurzel.Position
-	for i = 1, math.min(anzahl, 22 - lebend) do
+	anzahl = math.min(anzahl, math.max(1, #menschen())) -- allein ruft er einen Krabbler, zu zweit zwei, ab drei Spielern drei
+	for i = 1, math.min(anzahl, zmHoechstens() - lebend) do
 		local w = i / anzahl * math.pi * 2 + math.random()
 		local ort = Karten.endpunkt(mitte + Vector3.new(math.cos(w) * 7, 0, math.sin(w) * 7))
 		if ort then zmDazu(2, Vector3.new(ort.X, 3.4, ort.Z)) end
@@ -505,7 +528,7 @@ local function zmSchritt(): string?
 		end
 		return nil
 	end
-	if Z.zmOffen > 0 and lebend < 22 then
+	if Z.zmOffen > 0 and lebend < zmHoechstens() then
 		Z.zmOffen -= 1
 		local r = Z.runde
 		local w = math.random()
@@ -526,7 +549,28 @@ local function klNehmen(k: any, nr: number)
 	Z.kl.angebot[k] = nil
 	if not id then return end
 	k.ups[id] = math.min(P.VON[id].max, (k.ups[id] or 0) + 1)
+	Z.kl.neu[k] = true
 	if k.spieler then Meldung:FireClient(k.spieler, P.VON[id].n .. " (Stufe " .. k.ups[id] .. ")", true) end
+end
+
+-- Einem Kämpfer seine Karten geben, je Runde einmal: gleich nach dem eigenen Tod (die anderen kämpfen noch) oder nach dem Ende der Runde.
+-- „dran“ gilt je Spieler, nicht je Kämpfer: Wer zwischendurch in der Lobby wartete, wählt nicht zweimal. Bots nehmen sofort.
+local function klAnbieten(k: any, zahl: number)
+	local wer: any = k.spieler or k
+	if Z.kl.dran[wer] then return end
+	Z.kl.dran[wer] = true
+	local a = R.perkAngebot(k.ups, zahl)
+	if #a == 0 then return end
+	Z.kl.angebot[k] = a
+	if k.bot then
+		-- Bots nehmen meist das Seltenste (Gewicht der Seltenheit plus Zufall −4 bis 4, das kleinste gewinnt)
+		local nr, bw = 1, 1e9
+		for i, id in a do
+			local w = P.SELTEN[P.VON[id].r].w + (math.random() * 8 - 4)
+			if w < bw then nr, bw = i, w end
+		end
+		klNehmen(k, nr)
+	end
 end
 
 local function klRundeStart()
@@ -534,7 +578,7 @@ local function klRundeStart()
 	Z.kl.phase = "kampf"
 	Z.kl.bis = os.clock() + KL_RUNDE_SEK
 	Z.kl.sieger = nil
-	Z.kl.angebot = {}
+	Z.kl.angebot, Z.kl.dran, Z.kl.neu = {}, {}, {}
 	Kampf.minenWeg()
 	Kampf.laeuft = true
 	for _, k in table.clone(Kampf.liste) do
@@ -551,6 +595,7 @@ local function klRundeAus(sieger: any)
 		if k.bot and k.hum then k.hum:Move(Vector3.zero) end -- Bots bleiben stehen, statt bis zur Wahl weiterzulaufen
 	end
 	if sieger then sieger.punkte += 1 end
+	if sieger and sieger.punkte >= MODI.kl.ziel then Z.kl.angebot = {} end -- das Match ist entschieden: Offene Karten zählen nicht mehr
 	klMelden(if sieger then "Runde " .. Z.runde .. ": " .. sieger.name .. " gewinnt (" .. sieger.punkte .. "/" .. MODI.kl.ziel .. ")" else "Runde " .. Z.runde .. ": unentschieden")
 end
 
@@ -580,28 +625,14 @@ local function klSchritt(): string?
 			Z.sieger, Z.siegerId = kl.sieger.name, kl.sieger.id
 			return "ende"
 		end
-		-- Fähigkeiten-Wahl: Der Sieger der Runde bekommt 3 zur Auswahl, alle anderen 4
+		-- Fähigkeiten-Wahl: Der Sieger der Runde bekommt 3 zur Auswahl, alle anderen 4. Wer gefallen ist, hat seine Karten schon seit seinem Tod
 		kl.phase = "wahl"
 		kl.bis = jetzt + KL_WAHL_SEK
-		kl.wahlSeit = jetzt
-		kl.angebot = {}
 		Kampf.minenWeg()
 		for _, k in table.clone(Kampf.liste) do
 			Kampf.figurWeg(k)
 			k.lebt = false
-			local a = R.perkAngebot(k.ups, if k == kl.sieger then 3 else 4)
-			if #a > 0 then
-				kl.angebot[k] = a
-				if k.bot then
-					-- Bots nehmen meist das Seltenste (Gewicht der Seltenheit plus Zufall −4 bis 4, das kleinste gewinnt)
-					local nr, bw = 1, 1e9
-					for i, id in a do
-						local w = P.SELTEN[P.VON[id].r].w + (math.random() * 8 - 4)
-						if w < bw then nr, bw = i, w end
-					end
-					klNehmen(k, nr)
-				end
-			end
+			klAnbieten(k, if k == kl.sieger then 3 else 4)
 		end
 		senden()
 	elseif kl.phase == "wahl" then
@@ -617,8 +648,8 @@ local function klSchritt(): string?
 				kl.angebot[k] = nil
 			end
 		end
-		-- Hat mindestens die Hälfte gewählt, bleiben den anderen noch 8 s (insgesamt aber mindestens 15)
-		if warten > 0 and warten * 2 <= #menschen() then kl.bis = math.min(kl.bis, math.max(jetzt + 8, kl.wahlSeit + 15)) end
+		-- Hat mindestens die Hälfte gewählt, bleiben den anderen noch 8 s
+		if warten > 0 and warten * 2 <= #menschen() then kl.bis = math.min(kl.bis, jetzt + 8) end
 		if offen and jetzt < kl.bis then return nil end
 		for k in table.clone(kl.angebot) do klNehmen(k, 1) end -- Zeit um: die erste Karte
 		-- Jede Runde eine andere der normal großen Karten
@@ -649,6 +680,7 @@ end
 
 local function insWarten(k: any)
 	local sp: Player = k.spieler
+	if Z.modus == "kl" and Z.kl.angebot and Z.kl.angebot[k] then klNehmen(k, 1) end -- offene Karten verfallen nicht: wie am Ende der Wahlzeit die erste
 	local felder = {}
 	for _, name in MERKEN do felder[name] = k[name] end
 	Z.untaetig[sp] = { werte = { felder = felder, dauer = os.clock() - k.start, id = k.id, team = k.team, alt = k } }
@@ -795,14 +827,16 @@ local function matchStart(wahl: any)
 	if Z.modus == "kl" then
 		Kampf.minenWeg()
 		Z.runde = 1
-		Z.kl = { phase = "kampf", bis = os.clock() + KL_RUNDE_SEK, wahlSeit = 0, angebot = {}, sieger = nil, umbau = false }
+		Z.kl = { phase = "kampf", bis = os.clock() + KL_RUNDE_SEK, angebot = {}, dran = {}, neu = {}, sieger = nil, umbau = false }
 	end
 	senden()
 end
 
 -- Was ein Spieler in diesem Match geleistet hat, gutschreiben
-local function abrechnen(k: any, sieg: boolean): any
+-- ende: Das Match ist von selbst zu Ende (nicht: der Spieler geht)
+local function abrechnen(k: any, sieg: boolean, ende: boolean?): any
 	return Spielstand.abrechnen(k.spieler, {
+		ende = ende == true,
 		modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
 		r = if Z.modus == "zm" then k.wellen or 0 elseif Z.modus == "kl" then k.punkte else 0, jeWaffe = k.jeWaffe,
 		rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
@@ -865,7 +899,7 @@ local function matchEnde()
 		local p = Spielstand.von(sp)
 		if p then
 			local sieg = if k.wartet then false elseif teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
-			local abrOk, erg = pcall(abrechnen, k, sieg)
+			local abrOk, erg = pcall(abrechnen, k, sieg, true)
 			if not abrOk then
 				warn("[Blechduell] Abrechnung fehlgeschlagen:", erg)
 				erg = nil
@@ -895,7 +929,8 @@ end
 
 -- So lange wartet man nach dem eigenen Abschuss (dieselbe Zahl zeigt der Spieler-Teil als Countdown)
 Kampf.wiederSek = function(): number?
-	if Z.modus == "zm" or Z.modus == "kl" then return nil end
+	if Z.modus == "kl" then return nil end
+	if Z.modus == "zm" then return if #menschen() > 1 then ZM_WIEDER_SEK else nil end -- nur, solange noch jemand kämpft (sonst ist das Match aus)
 	return if Z.modus == "bz" then 1.1 elseif Z.modus == "rk" then RD.WIEDER else 3
 end
 Kampf.beiTod = function(opfer: any, _taeter: any)
@@ -915,10 +950,12 @@ Kampf.beiTod = function(opfer: any, _taeter: any)
 		return
 	end
 	if Z.modus == "rk" then Raketen.tod(opfer, _taeter) end
+	if Z.modus == "kl" and Z.phase == "spiel" and Z.kl.phase == "kampf" then klAnbieten(opfer, 4) end -- wählt schon, während die anderen kämpfen
 	local sek = Kampf.wiederSek()
-	if not sek then return end -- Zombies: erst mit der nächsten Welle wieder dabei; Klassik: erst in der nächsten Runde
+	if not sek then return end -- Klassik: erst in der nächsten Runde wieder dabei; Zombies allein: Das Match ist aus
+	local tode = opfer.t -- bei Zombies kann die nächste Welle schneller sein: Es muss noch derselbe Tod sein
 	task.delay(sek, function()
-		if Z.phase == "spiel" and table.find(Kampf.liste, opfer) and not opfer.lebt then hinstellen(opfer) end
+		if Z.phase == "spiel" and table.find(Kampf.liste, opfer) and not opfer.lebt and opfer.t == tode then hinstellen(opfer) end
 	end)
 end
 
@@ -967,7 +1004,7 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 		end
 	elseif was == "perk" then
 		local k = Kampf.von(sp)
-		if k and Z.phase == "spiel" and Z.modus == "kl" and Z.kl.phase == "wahl" and type(a) == "number" and a == a and Z.kl.angebot[k] then
+		if k and Z.phase == "spiel" and Z.modus == "kl" and type(a) == "number" and a == a and Z.kl.angebot[k] then
 			klNehmen(k, a)
 			senden(sp)
 		end
@@ -1088,6 +1125,12 @@ task.spawn(function()
 			if Z.phase == "pause" then
 				if Lobby.pruefen(Z.stimmen, #Z.wahl) or stimmeNeu then
 					stimmeNeu = false
+					senden()
+				end
+				if MIT_WARTEN and not Z.wartet and next(Z.stimmen) == nil then
+					-- der Einzige, der gewählt hatte, ist gegangen: wieder auf die erste Stimme warten
+					Z.wartet = true
+					Z.bis = jetzt + 1e6
 					senden()
 				end
 				if Z.wartet and next(Z.stimmen) ~= nil then

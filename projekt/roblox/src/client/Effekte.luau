@@ -29,7 +29,7 @@ end
 
 -- so viele Teilchen auf dieser Grafik-Stufe
 local function menge(n: number): number
-	return if Leistung.stufe >= 3 then n elseif Leistung.stufe == 2 then math.ceil(n * 0.55) else math.ceil(n * 0.25)
+	return if Leistung.stufe >= 3 then math.ceil(n * Leistung.je(1, 0.85, 0.7, 0.6)) elseif Leistung.stufe == 2 then math.ceil(n * 0.55) else math.ceil(n * 0.25)
 end
 
 local function zahl(...: number): NumberSequence

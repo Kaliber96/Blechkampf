@@ -62,7 +62,7 @@ local function ordnen(t: number, cam: Camera)
 		-- In der Ich-Sicht sieht man sich selbst nicht: kein Muster vor der Kamera. Bei großen Robotern (Koloss) sitzt sie weiter weg von der Körpermitte
 		local mass = r.figur:GetAttribute("Mass")
 		local ichSicht = r.ich and r.weit < 3 * math.max(1, if type(mass) == "number" then mass else 1)
-		local soll = r.weit < L.WEIT[stufe] * (if r.kleid then 1.15 else 1) and traegt < L.HOECHSTENS[stufe] and not ichSicht and t >= r.fertigAb
+		local soll = r.weit < L.WEIT[stufe] * (if r.kleid then 1.15 else 1) and traegt < math.ceil(L.HOECHSTENS[stufe] * Leistung.je(1, 1, 0.8, 0.6)) and not ichSicht and t >= r.fertigAb
 		if soll then traegt += 1 end
 		if r.kleid and (not soll or r.stufe ~= stufe) then ausziehen(r) end
 		if soll and not r.kleid and gebaut < 1 and r.figur:FindFirstChild("Bauch") and r.figur:FindFirstChild("SchieneR") and r.figur:FindFirstChild("Kuppel") then
@@ -71,7 +71,7 @@ local function ordnen(t: number, cam: Camera)
 			r.kleid = SkinBild.anziehen(r.figur, r.nr, stufe)
 			if not r.kleid then r.fertigAb = math.huge end -- dieser Skin hat keine Anbauten
 		end
-		r.nah = r.weit < (if stufe >= 3 then 45 else 25)
+		r.nah = r.weit < (if stufe >= 3 then Leistung.je(45, 36, 28, 22) else 25)
 		local k = r.kleid
 		if k then
 			local an = r.weit < 60
@@ -81,7 +81,7 @@ local function ordnen(t: number, cam: Camera)
 			end
 			for _, l in k.licht do
 				lichter += 1
-				l.Enabled = lichter <= L.LICHTER and r.weit < 50
+				l.Enabled = lichter <= Leistung.je(L.LICHTER, 2, 1, 0) and r.weit < 50
 			end
 		end
 		r.hutAn = r.weit < L.HUT_WEIT[stufe] and huete < L.HUT_ZAHL[stufe] and not ichSicht and t >= r.hutAb
@@ -186,7 +186,7 @@ function L.bild(_dt: number)
 	local t = os.clock()
 	bildNr += 1
 	if t >= ordnenAb then
-		ordnenAb = t + 0.15
+		ordnenAb = t + (if ordnenAb == 0 then 0.075 else 0.15) -- um einen halben Takt versetzt zu AuraLeben.luau: nicht beide im selben Bild
 		ordnen(t, cam)
 	end
 	flugBild(t)

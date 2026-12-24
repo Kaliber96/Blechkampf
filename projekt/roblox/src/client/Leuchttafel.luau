@@ -5,6 +5,7 @@
 -- Bilder aus dem Netz. Die Wörter sind in jeder Sprache gleich und werden nie übersetzt (Merkmal „Fest“).
 local Werk = require(script.Parent.Werk)
 local Graffiti = require(script.Parent.Graffiti)
+local Leistung = require(script.Parent.Leistung)
 
 local L = {}
 
@@ -108,7 +109,7 @@ local function kern(plan: any): any
 	return q
 end
 -- ein Doppelgänger in einer Farbe, nur die größten Stücke
-local function geist(plan: any, f: Color3, px: number): Frame?
+local function geist(plan: any, f: Color3, px: number, weiter: (() -> boolean)?): Frame?
 	local gross: { any } = {}
 	for _, t in plan.teile do
 		if t.st == 1 and t.a == "k" and not t.was and t.d == 0 and t.f ~= "kontur" then table.insert(gross, t) end
@@ -121,7 +122,7 @@ local function geist(plan: any, f: Color3, px: number): Frame?
 		l[i] = t
 	end
 	local einfarbig = { haupt = f, neben = f, glut = f, kontur = f, licht = f, nebel = f, schatten = f, wand = f }
-	return (Graffiti.malen({ teile = l, motiv = plan.motiv, zahl = {}, bausteine = {} }, einfarbig, 1, px))
+	return (Graffiti.malen({ teile = l, motiv = plan.motiv, zahl = {}, bausteine = {} }, einfarbig, 1, px, weiter))
 end
 
 -- Nur Satzzeichen und feste Fehlerzahlen: Aus gewürfelten Buchstaben und Ziffern könnten sonst durch Zufall üble Kürzel werden
@@ -160,7 +161,8 @@ local function wort(e: any, t: string, x: number, y: number, b: number, h: numbe
 end
 
 -- Tafel Nr. nr an ein Teil hängen. seite: auf welcher Fläche; gibt das Bild und seinen Takt zurück (Uhrzeit in Sekunden)
-function L.haengen(p: BasePart, nr: number, eltern: Instance, seite: Enum.NormalId?): (SurfaceGui, Takt)
+-- weiter: darf beim Malen auf das nächste Bild warten; ohne sie wird alles auf einmal gemalt
+function L.haengen(p: BasePart, nr: number, eltern: Instance, seite: Enum.NormalId?, weiter: (() -> boolean)?): (SurfaceGui, Takt)
 	local s = L.LISTE[(nr - 1) % #L.LISTE + 1]
 	local a: Color3, z: Color3 = s[2], s[3]
 	local b, h = p.Size.X * L.PUNKTE, p.Size.Y * L.PUNKTE
@@ -186,16 +188,36 @@ function L.haengen(p: BasePart, nr: number, eltern: Instance, seite: Enum.Normal
 		plan = Graffiti.geplant(m)
 		if plan then
 			px = min(bb / m.b, bh / m.h) * max(m.b, m.h)
-			local bild = Graffiti.malen(kern(plan), holo(a, z), 1, px)
+			local bild = Graffiti.malen(kern(plan), holo(a, z), 1, px, weiter)
+			if weiter then weiter() end
 			if bild then bild.Parent = halter end
 		end
 	end
 	local geister: { any }? = nil -- erst, wenn die Tafel zum ersten Mal aufreißt: Die meisten stehen still
+	local geistBaut = weiter ~= nil -- solange die Tafel selbst noch entsteht, auch keine Doppelgänger
 	local function doppelt(an: boolean, weg: number)
 		if not plan then return end
 		local q = geister
 		if not q then
-			if not an then return end
+			if not an or geistBaut then return end
+			if weiter then -- im Match: in Häppchen; dieses eine Mal reißt die Tafel noch ohne Doppelgänger auf
+				geistBaut = true
+				task.spawn(function()
+					local bau = Leistung.bauzeit(function(): boolean return g.Parent ~= nil end)
+					if not bau.weiter() then return end
+					local fertige: { any } = {}
+					for i, f in { c(255, 24, 56), c(24, 200, 255) } do
+						local o = geist(plan, f, px, bau.weiter)
+						if not o then return end
+						local k = flaeche(e, bx, by, bb, bh, NACHT, 3, 1)
+						k.Visible = false
+						o.Parent = k
+						fertige[i] = k
+					end
+					geister, geistBaut = fertige, false
+				end)
+				return
+			end
 			local neue: { any } = {}
 			for i, f in { c(255, 24, 56), c(24, 200, 255) } do
 				local k = flaeche(e, bx, by, bb, bh, NACHT, 3, 1)
@@ -233,6 +255,7 @@ function L.haengen(p: BasePart, nr: number, eltern: Instance, seite: Enum.Normal
 		w = wort(band, text, b * 0.51, h * 0.125, b * 0.86, h * 0.23, a, 2)
 	end
 
+	if weiter then weiter() end
 	-- Bildschirm: Zeilen, ein wandernder heller Balken, Winkel in zwei Ecken, eine Fehlerzahl
 	local zeilen = {}
 	for i = 0, 16 do zeilen[i + 1] = NumberSequenceKeypoint.new(i / 16, if i % 2 == 0 then 1 else 0.5) end
@@ -240,7 +263,15 @@ function L.haengen(p: BasePart, nr: number, eltern: Instance, seite: Enum.Normal
 		local f = flaeche(e, b / 2, h * (i + 0.5) / 3, b, h / 3, NACHT, 12)
 		neu("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(zeilen) }, f)
 	end
-	local balken = flaeche(e, b / 2, 0, b, h * 0.16, a:Lerp(WEISS, 0.5), 13)
+	-- Der Balken wandert ständig. Roblox rechnet eine Oberfläche ganz neu, sobald sich darin etwas bewegt – darum liegt er auf einer eigenen, und das Bild
+	-- darunter mit seinen vielen Teilen darf stillstehen
+	local davor: SurfaceGui = neu("SurfaceGui", {
+		AutoLocalize = false, Name = "Leuchtbalken", Face = g.Face, SizingMode = g.SizingMode, PixelsPerStud = L.PUNKTE, LightInfluence = 0, Brightness = 1.5, MaxDistance = min(85, L.WEIT),
+		ClipsDescendants = true, Adornee = p, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, ZOffset = 1,
+	})
+	g:GetPropertyChangedSignal("Enabled"):Connect(function() davor.Enabled = g.Enabled end)
+	g.Destroying:Connect(function() davor:Destroy() end)
+	local balken = flaeche(davor, b / 2, 0, b, h * 0.16, a:Lerp(WEISS, 0.5), 13)
 	neu("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.85, 0.72), NumberSequenceKeypoint.new(1, 1) }) }, balken)
 	local r, lang, dick = h * 0.05, h * 0.17, max(2, h * 0.016)
 	for _, k in { { r + lang / 2, r, lang, dick }, { r, r + lang / 2, dick, lang }, { b - r - lang / 2, h - r, lang, dick }, { b - r, h - r - lang / 2, dick, lang } } do flaeche(e, k[1], k[2], k[3], k[4], a, 14) end
@@ -254,9 +285,11 @@ function L.haengen(p: BasePart, nr: number, eltern: Instance, seite: Enum.Normal
 		risse[i] = f
 	end
 	g.Parent = eltern
+	davor.Parent = eltern
 
 	local versatz = nr * 1.37
 	local gestoert, sitzt = true, -1
+	local lief = -2 -- welcher der laufenden Schläge gerade hell ist
 	local function takt(zeit: number)
 		local t = zeit + versatz
 		local k = floor(t * 20) -- Zwanzigstelsekunden
@@ -295,10 +328,14 @@ function L.haengen(p: BasePart, nr: number, eltern: Instance, seite: Enum.Normal
 		balken.Position = UDim2.fromOffset(b / 2, (t * 0.3 % 1.3 - 0.15) * h)
 		if ganz then
 			local an = floor(t * 6) % 6
-			for i, f in laufende do f.BackgroundTransparency = if i == an then 0 elseif i == an - 1 then 0.4 else 0.78 end
+			if an ~= lief then
+				lief = an
+				for i, f in laufende do f.BackgroundTransparency = if i == an then 0 elseif i == an - 1 then 0.4 else 0.78 end
+			end
 		end
 	end
 	takt(0)
+	geistBaut = false
 	return g, takt
 end
 

@@ -159,6 +159,7 @@ end
 -- Waffe eines Kämpfers setzen (Werte, volles Magazin) und dem Spieler mitteilen
 function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, helm: number?)
 	k.wi, k.waffeSeit = wi, os.clock()
+	k.att = att -- die Aufsätze zeigt der Spieler an seiner Waffe (WaffenBau.aufsaetze)
 	k.werte = R.waffe(wi, att, weste, helm)
 	k.ammo = k.werte.mag
 	k.ladenBis = 0
@@ -169,7 +170,7 @@ end
 
 -- Waffe dem Spieler (erneut) mitteilen – auch wenn er mitten im Match dazukommt und sein Skript beim ersten Mal noch nicht lauschte
 function K.waffeSenden(k: any)
-	if k.spieler and k.werte then WaffeEv:FireClient(k.spieler, { wi = k.wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus, lack = lack(k) }) end
+	if k.spieler and k.werte then WaffeEv:FireClient(k.spieler, { wi = k.wi, w = k.werte, ammo = k.ammo, stufe = k.ggStufe, stufen = #K.ggFolge, modus = K.modus, lack = lack(k), att = k.att }) end
 end
 
 -- Tempo und Feuerrate eines Kämpfers nach seinem Zustand: gebremst 0,6-fach, Adrenalin 1,3-fach, gelähmt 0.
@@ -201,7 +202,7 @@ end
 
 -- Klassik: alle tragen den Blaster, die Werte kommen aus den gewählten Fähigkeiten
 function K.klWaffe(k: any)
-	k.wi = 1
+	k.wi, k.att = 1, nil
 	k.werte = R.perkWerte(k.ups or {})
 	k.ammo = k.werte.mag
 	k.ladenBis = 0
@@ -215,8 +216,9 @@ function K.klWaffe(k: any)
 	if k.spieler then WaffeEv:FireClient(k.spieler, { wi = 1, w = k.werte, ammo = k.ammo, stufe = 1, stufen = 0, modus = K.modus, ups = k.ups, lack = lack(k) }) end
 end
 
--- Blitz: jedes Leben eine zufällige Waffe (nie zweimal dieselbe hintereinander, kein Blaster), Aufsätze zufällig (je Platz 40 %)
-K.BZ_WAFFEN = { 2, 3, 4, 5, 6, 7, 8, 9 }
+-- Blitz: jedes Leben eine zufällige Waffe (nie zweimal dieselbe hintereinander, kein Blaster, weder Schrotflinte noch Scharfschützengewehr), Aufsätze
+-- zufällig (je Platz 40 %)
+K.BZ_WAFFEN = { 2, 3, 5, 6, 7, 9 }
 function K.bzWaffe(k: any)
 	local l = K.BZ_WAFFEN
 	local i = math.random(1, #l)
@@ -366,6 +368,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		kern.Size = Vector3.new(K.BOSS.breite, kern.Size.Y, K.BOSS.breite)
 	end
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
+	if teams() then figur:SetAttribute("Seite", k.team) elseif K.modus == "zm" then figur:SetAttribute("Seite", if k.zombie then 1 else 0) end -- wer zusammengehört: Das Fadenkreuz wird nur bei Gegnern grau (Waffe.luau)
 	if k.zombie then figur:SetAttribute("Zombie", true) end -- Ton.luau: Zombies stöhnen und schlurfen
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
 	k.figur, k.hum, k.wurzel = figur, hum, figur.PrimaryPart
@@ -632,7 +635,10 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 		Effekt:FireClient(ziel.spieler, "schaden", { von = woher, dmg = betrag })
 	end
 	if vp and opt.fx and von ~= ziel and ziel.hp > 0 then
-		if vp.poison > 0 then ziel.gift = { bis = jetzt + 3, d = vp.poison, von = von, ab = jetzt + 0.5 } end
+		if vp.poison > 0 then
+			local g = ziel.gift -- ätzt er schon, läuft der Takt weiter: Sonst verschöbe jeder neue Treffer den nächsten Schaden
+			ziel.gift = { bis = jetzt + 3, d = vp.poison, von = von, ab = if g and jetzt < g.bis then g.ab else jetzt + 0.5 }
+		end
 		if vp.slow > 0 then
 			ziel.langsamBis = jetzt + 1.5
 			K.tempo(ziel)
@@ -1347,18 +1353,30 @@ end
 local function wegZu(k: any, ziel: Vector3): Vector3
 	local von = k.wurzel.Position
 	if Karten.geradeFrei(von, ziel) then return ziel - von end
-	local punkt = Karten.wegpunkt(Karten.feld(ziel), von, k.wurzel.Size.X / 2)
-	return if punkt then punkt - von else ziel - von
+	local punkt, laenge = Karten.wegpunkt(Karten.feld(ziel, von), von, k.wurzel.Size.X / 2, true)
+	local ki = k.ki
+	if punkt then
+		if ki then ki.wegAlt, ki.wegZeit = punkt, os.clock() end
+		return punkt - von
+	end
+	-- Der Weg wird noch gerechnet (ein paar Takte): so lange weiter zum letzten Wegpunkt
+	if laenge < 0 and ki and ki.wegAlt and os.clock() - ki.wegZeit < 1 and (ki.wegAlt - von).Magnitude > 1 then return ki.wegAlt - von end
+	return ziel - von
 end
 K.wegZu = wegZu
 
+-- Der nächste Gegner. Mit Sicht gilt das bisherige Ziel als ein Viertel näher: Stehen zwei etwa gleich weit weg, spränge das Ziel sonst
+-- hin und her, und jeder Wechsel kostet den Bot seine Reaktionszeit – er schoss dann kaum. Nur in Schussweite: Sonst liefe er einem
+-- Fliehenden hinterher und ließe den in Ruhe, der vor ihm steht
 local function naechsterFeind(k: any, mitSicht: boolean)
-	local best, bd = nil, 1e9
+	local best, bd, bw = nil, 1e9, 1e9
+	local bisher = if mitSicht and k.ki then k.ki.ziel else nil
 	for _, z in K.liste do
 		if z.lebt and z.wurzel and K.feind(k, z) then
 			local d = (z.wurzel.Position - k.wurzel.Position).Magnitude
-			if d < bd and (not mitSicht or (d < 160 and sicht(auge(k), auge(z)))) then
-				best, bd = z, d
+			local wert = if z == bisher and d <= k.werte.reichweite then d * 0.75 else d
+			if wert < bw and (not mitSicht or (d < 160 and sicht(auge(k), auge(z)))) then
+				best, bd, bw = z, d, wert
 			end
 		end
 	end
@@ -1754,7 +1772,7 @@ local function bossDenken(k: any)
 end
 
 -- Zombie-Shop: Waffen gegen Punkte
-K.ZM_PREIS = { glock = 500, mp5 = 1000, pump = 1250, deagle = 1500, ak47 = 1750, m4 = 2000, jagd = 3000, sniper = 2750, lmg = 3500, rpg = 5000 }
+K.ZM_PREIS = R.ZM_PREIS
 function K.zmKauf(sp: Player, wi: number)
 	local k = vonSpieler[sp]
 	local W = D.WAFFEN[wi]
@@ -1951,6 +1969,9 @@ function K.start()
 			task.wait(0.03)
 			scheibe = (scheibe + 1) % 4
 			if K.laeuft then
+				-- Die Wegsuche rechnet in jedem Takt nur ein Stück. Ein Fehler darin darf diese Schleife nie beenden: An ihr hängen alle Bots und Zombies
+				local wegOk, wegFehler = pcall(Karten.takt)
+				if not wegOk then warn("[Blechduell] Wegsuche:", wegFehler) end
 				local nr = 0
 				for _, k in table.clone(K.liste) do
 					nr += 1

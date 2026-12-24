@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Yakutlar kalkan gibi döner ve dört yana saçılır.",
 	"Üç yıldırım topu etrafında hızla döner, şimşekler yukarı çakar.",
 	"Altında yer yarılır, lavlar havaya fışkırır.",
-	"Arkanda kızıl bir ay doğar, yarasalar uçuşur.",
+	"Altında kızıl bir ay parlar ve tutulur. Yarasalar uçuşur.",
 	"Arkanda iki dev kanat çırpar.",
 	"Kiraz Kırmızısı",
 	"Gök Mavisi",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Otomatik (Roblox'taki gibi)",
 	"Düşmanlar atışlarını duymaz, namlu alevi yok, −%8 hasar",
 	"10 ödül: jeton, bilet puanı ve bol mücevher",
+	"Kırmızı, Mavi’ye karşı. 50 eleme yapan takım kazanır.",
+	"Silahın Deathmatch, Takımlı Deathmatch ve Zombiler’de geçerli. Yelek ve kask Roket Savaşı’nda da geçerli.",
+	"Kırmızı, Mavi’ye karşı; herkeste Blaster var. Her takımın bir üssü var. Hurda kazan, savunma kur (B tuşu) ve rakibin çekirdeğine roket at. Bir çekirdek düşünce oyun biter.",
 }
 return T

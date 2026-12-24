@@ -323,17 +323,41 @@ do
 					if not r.teil or p.Y > 950 / D.MASS then continue end
 					for _, z in { -0.45, 0, 0.45 } do -- Spitze, Mitte, Heck
 						local vor = s.hp
+						k.letzterSchuss = (k.letzterSchuss or 0) + 1 -- jeder Treffer ein eigener Schuss
 						RKs.treffer(k, nil, (r.teil.CFrame * M.CFrame.new(0, 0, z * r.teil.Size.Z)).Position, 20, { rak = e.id })
 						gezaehlt += 1
 						if s.hp == vor then table.insert(daneben, string.format("%s %s bei %.2f, %.2f s spät", Rk.id, if z < 0 then "Spitze" elseif z > 0 then "Heck" else "Mitte", q, spaet)) end
 					end
 					local vor = s.hp
+					k.letzterSchuss = (k.letzterSchuss or 0) + 1
 					RKs.treffer(k, nil, r.teil.Position + V3.new(0, 0, 34), 20, { rak = e.id })
 					if s.hp ~= vor then fremd += 1 end
 				end
 				RB.weg(e.id)
 			end
 		end
+	end
+	-- Raketen mit mehreren Leben: Jeder Treffer meldet sich beim Schützen (Zeichen, Zahl, Ton), der letzte zählt als Abschuss
+	do
+		local ich: any = game:GetService("Players").LocalPlayer or M.spieler("Schuetze", 7001, true)
+		local gemeldet, echt = {}, M.meta.METH.FireClient
+		M.meta.METH.FireClient = function(s: any, wer: any, art: any, e: any, ...)
+			if art == "treffer" and wer == ich then table.insert(gemeldet, e) end
+			return echt(s, wer, art, e, ...)
+		end
+		local e = los(NR.titan)
+		local s: any = { id = e.id, art = NR.titan, von = 0, nach = 1, p0 = e.p0, p1 = e.p1, T = e.T, t = e.T * 0.97, hp = 3, tot = false, salve = { zahl = 1, offen = 1, schaden = 0, abgefangen = 0 } }
+		RKs.raketen = { s }
+		local schuetze: any = { team = 1, schrott = 0, punkte = 0, spieler = ich }
+		local ort = R.rkOrt(s.p0, s.p1, s.T, s.t, RD.RAKETEN[NR.titan].lo)
+		RKs.treffer(schuetze, nil, ort, 20, { rak = e.id })
+		RKs.treffer({ team = 1, schrott = 0, punkte = 0 }, nil, ort, 20, { rak = e.id }) -- ein Bot bekommt keine Nachricht
+		RKs.treffer({ team = 0, schrott = 0, punkte = 0, spieler = ich }, nil, ort, 20, { rak = e.id }) -- die eigene Rakete zählt nicht
+		M.meta.METH.FireClient = echt
+		local g: any = gemeldet[1]
+		pruefe("Rakete mit mehreren Leben: Der Treffer meldet sich beim Schützen, bei Bots und eigenen Raketen nicht", #gemeldet == 1 and s.hp == 1 and g.dmg == 1 and g.tot == false and g.pos == ort, #gemeldet .. " Meldungen, Leben 3 → " .. s.hp)
+		RKs.raketen = {}
+		RB.weg(e.id)
 	end
 	RKs.raketen = {}
 	pruefe("Abschießen: Wer die sichtbare Rakete trifft (Spitze, Mitte oder Heck), trifft auch auf dem Server – bis zum Einschlag und mit bis zu 0,25 s Verzögerung", #daneben == 0 and gezaehlt > 2000, if #daneben > 0 then #daneben .. " von " .. gezaehlt .. " daneben, z. B. " .. table.concat(daneben, "; ", 1, math.min(4, #daneben)) else gezaehlt .. " Treffer")

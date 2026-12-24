@@ -1,4 +1,8 @@
 {
+"WÄHLE EINE FÄHIGKEIT": "CHOOSE AN ABILITY",
+"Rot gegen Blau. Das Team mit 50 Abschüssen gewinnt.": "Red against Blue. The team with 50 kills wins.",
+"Deine Waffe zählt in Deathmatch, Team-Deathmatch und Zombies. Weste und Helm auch im Raketenkrieg.": "Your weapon counts in Deathmatch, Team Deathmatch and Zombies. Vest and helmet also in Rocket War.",
+"Rot gegen Blau, alle mit dem Blaster. Jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss.": "Red against Blue, everyone with the Blaster. Each team has a base. Earn scrap, build defences (key B) and fire rockets at the enemy core. When a core falls, it is over.",
 "Gegner hören deine Schüsse nicht, kein Mündungsfeuer, −8 % Schaden": "Enemies can't hear your shots, no muzzle flash, −8 % damage",
 "10 Plätze: Coins, Pass-Punkte und viele Juwelen": "10 slots: coins, pass points and lots of gems",
 "Abgeholt": "Claimed",
@@ -27,7 +31,7 @@
 "Rubine kreisen als Schild und schießen auseinander.": "Rubies circle you like a shield and burst apart.",
 "Drei Kugelblitze rasen um dich, Blitze schlagen nach oben.": "Three ball lightnings race around you, bolts strike upwards.",
 "Unter dir reißt der Boden auf, Lava fliegt im Bogen.": "The ground cracks beneath you and lava flies in arcs.",
-"Ein roter Mond geht hinter dir auf, Fledermäuse kreisen.": "A red moon rises behind you while bats circle.",
+"Unter dir glüht ein roter Mond, der sich verfinstert. Fledermäuse kreisen.": "A red moon glows beneath you and slowly eclipses while bats circle.",
 "Zwei riesige Flügel schlagen hinter dir.": "Two huge wings beat behind you.",
 "Mythisch": "Mythic",
 "Vier Zahnräder aus Licht drehen sich ineinander.": "Four cogwheels of light turn into each other.",

@@ -351,6 +351,54 @@ local function stiftAuf(flaeche: Instance, px: number, farbe: Color3, blick: num
 		g.Color, g.Transparency = folge(f), werte(d, 1)
 		if quer then g.Rotation = -quer else pcall(function() g.Type = (Enum :: any).GradientType.Radial end) end -- runder Verlauf: gibt es erst seit 2026
 	end
+	-- Runder Schatten, der über eine Scheibe zieht: Bewegt wird nur der Verlauf, darum bleibt er genau in der Scheibe. schieb(x, y): 0 = deckt alles, ab Abstand 1 ist er weg
+	st.schatten = function(r: number, f: Color3): (number, number) -> ()
+		local k = neu("Frame", 0, 0, r * 2 * px, r * 2 * px, 0)
+		k.BackgroundColor3, k.Visible = f, false
+		Instance.new("UICorner", k).CornerRadius = UDim.new(1, 0)
+		local g: any = Instance.new("UIGradient", k)
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.04), NumberSequenceKeypoint.new(0.86, 0.06), NumberSequenceKeypoint.new(0.97, 0.7), NumberSequenceKeypoint.new(1, 1) })
+		if not pcall(function() g.Type = (Enum :: any).GradientType.Radial end) then return function() end end
+		local ax, ay = 9, 9
+		return function(x: number, y: number)
+			if abs(x - ax) + abs(y - ay) < 0.003 then return end
+			ax, ay = x, y
+			local da = x * x + y * y < 0.98
+			if k.Visible ~= da then k.Visible = da end
+			if da then g.Offset = Vector2.new(x, -y) end
+		end
+	end
+	-- Ring, der in der Zeichnung wächst: setz(Radius, durchsichtig 0 … 1)
+	st.laufring = function(dick: number, f: Color3): (number, number) -> ()
+		local k = neu("Frame", 0, 0, 2, 2, 0)
+		k.BackgroundTransparency, k.Visible = 1, false
+		Instance.new("UICorner", k).CornerRadius = UDim.new(1, 0)
+		local u = Instance.new("UIStroke", k)
+		u.Color, u.Thickness = f, max(1, dick * px)
+		return function(r: number, durch: number)
+			local da = durch < 0.97
+			if k.Visible ~= da then k.Visible = da end
+			if not da then return end
+			k.Size = UDim2.fromOffset(r * 2 * px, r * 2 * px)
+			u.Transparency = durch
+		end
+	end
+	-- Weiche Lichtwelle, die sich in einer runden Fläche ausbreitet: setz(Anteil 0 … 1 = so weit ist sie, durchsichtig 0 … 1). Bewegt wird nur die Größe des Verlaufs
+	st.lichtwelle = function(r: number, f: Color3, weich0: number?): (number, number) -> ()
+		local k = neu("Frame", 0, 0, r * 2 * px, r * 2 * px, 0)
+		k.BackgroundColor3, k.Visible = f, false
+		Instance.new("UICorner", k).CornerRadius = UDim.new(1, 0)
+		local g: any = Instance.new("UIGradient", k)
+		local b = clamp(weich0 or 0.4, 0.05, 0.9)
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1 - b, 1), NumberSequenceKeypoint.new(1 - b * 0.3, 0.1), NumberSequenceKeypoint.new(1, 1) })
+		if not pcall(function() g.Type = (Enum :: any).GradientType.Radial end) then return function() end end
+		return function(u: number, durch: number)
+			local da = durch < 0.97 and u > 0.01
+			if k.Visible ~= da then k.Visible = da end
+			if not da then return end
+			g.Scale, k.BackgroundTransparency = u, durch
+		end
+	end
 	return st
 end
 
@@ -1283,6 +1331,9 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 				setze(i, px, py, gr * halb * k * 1.6, gr * halb * k * 1.6, 0, d, tief > 0.2)
 			end)
 		end
+		-- im Menü liegt der Boden als schmaler Streifen da: Schatten und Laufringe sähe man nicht, sie kosteten nur Bilder
+		st.schatten = function(): (number, number) -> () return function() end end
+		st.laufring, st.lichtwelle = st.schatten :: any, st.schatten :: any
 		o.malen(st)
 		return kr
 	end

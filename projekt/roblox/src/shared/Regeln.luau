@@ -11,6 +11,8 @@ for platz, neu in { barrel = { "Schalldämpfer", "Gegner hören deine Schüsse n
 	end
 end
 
+P.VON.sniper.aus = true -- „Scharfschütze“ machte schwächer: nicht mehr im Angebot
+
 local R = {}
 R.PERKS = P
 R.MAXLEVEL = 100
@@ -69,6 +71,15 @@ end
 
 function R.codeNorm(s: string): string
 	return (string.gsub(string.upper(s), "[^%w]", ""))
+end
+
+-- Seltenheit der Ausrüstung: nur Farbe und Wort im Arsenal, wie bei den Skins (Kennungen aus PerkDaten.SELTEN). Kein Wert hängt daran.
+R.SELTEN = { blaster = "c", glock = "c", mp5 = "u", pump = "u", ak47 = "r", m4 = "r", deagle = "e", sniper = "e", lmg = "l" } :: { [string]: string }
+R.SELTEN_STUFE = { weste = { "u", "r", "e" }, helm = { "r" } } :: { [string]: { string } }
+local AUFSATZ_SELTEN = { "c", "u", "r" }
+-- art: „weste“, „helm“ oder Platz eines Aufsatzes („sight“, „barrel“, „mag“, „grip“); Stufe 0 (nichts angelegt) hat keine
+function R.seltenStufe(art: string, stufe: number): string?
+	return (R.SELTEN_STUFE[art] or AUFSATZ_SELTEN)[stufe]
 end
 
 -- Werte einer Waffe mit Aufsätzen (wie applyLoadout im Spiel). att = {Visier, Lauf, Magazin, Griff}, jeweils 0–3.
@@ -158,8 +169,8 @@ function R.perkWerte(ups: { [string]: number }): Werte
 	s.mass = st.radius / 22
 	s.sprung = (st.jumpV / 430) ^ 2 -- Sprunghöhe wächst mit dem Quadrat des Absprungtempos
 	s.spruenge = st.jumps
-	-- Mehrere Kugeln fliegen als Fächer (im Spiel: Bogen = Streuung × (Kugeln − 1), höchstens 1,25)
-	s.faecher = if st.count > 1 then math.min(1.25, st.spread * (st.count - 1)) else 0
+	-- Mehrere Kugeln fliegen als Fächer: enger als im Browser-Spiel (dort Streuung × (Kugeln − 1), höchstens 1,25), sonst ging fast jede vorbei
+	s.faecher = if st.count > 1 then math.min(0.25, st.spread * (st.count - 1) * 0.4) else 0
 	s.reichweite = s.bspd * s.range / D.MASS
 	s.p = st
 	return s
@@ -183,7 +194,12 @@ function R.schaden(s: Werte, abstand: number, kopf: boolean, kopfFaktor: number,
 	return dm * ruestung
 end
 
+-- ---------- Zombies ----------
+-- Preise im Zombie-Shop (Kennung der Waffe → Punkte); Server, Shop und Anzeige lesen alle diese Liste
+R.ZM_PREIS = { glock = 500, mp5 = 1000, pump = 1250, deagle = 1500, ak47 = 1750, m4 = 2000, sniper = 2750, jagd = 3000, rpg = 3000, lmg = 3500 } :: { [string]: number }
+
 -- ---------- Raketenkrieg ----------
+RK.ZEIT = 360 -- Spielzeit 6 Minuten (im Browser-Spiel 12): So kommt der Endspurt, bevor ein Kern fällt
 R.RAK = RK
 -- Leben des Kerns: Teams zu zweit 5.000, zu dritt 7.500
 function R.rkKern(teamGroesse: number): number
@@ -204,7 +220,7 @@ function R.rkOrt(p0: Vector3, p1: Vector3, T: number, t: number, flach: number?)
 	local bogen = math.clamp(weit * F.bogen, F.bogenMin, F.bogenMax) * (flach or 1) / D.MASS
 	return Vector3.new(p0.X + (p1.X - p0.X) * q, p0.Y + (1 - q) * hoch + 4 * bogen * q * (1 - q), p0.Z + (p1.Z - p0.Z) * q), q
 end
--- Endspurt: in den letzten 4 Minuten (höchstens ein Drittel der Spielzeit) gibt es doppelt so viel Schrott
+-- Endspurt: in den letzten 4 Minuten (höchstens ein Drittel der Spielzeit, bei 6 Minuten also 2) gibt es doppelt so viel Schrott
 function R.rkEndspurt(rest: number, zeit: number): boolean
 	return zeit > 0 and rest <= math.min(RK.ENDSPURT, zeit / 3)
 end

@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Hồng ngọc xoay quanh như khiên rồi bắn tung ra.",
 	"Ba quả cầu sét lao vòng quanh bạn, sét đánh ngược lên trời.",
 	"Mặt đất dưới chân bạn nứt ra, dung nham bắn vọt lên.",
-	"Mặt trăng đỏ mọc sau lưng bạn, đàn dơi bay lượn.",
+	"Mặt trăng đỏ rực sáng dưới chân bạn rồi dần bị che khuất. Đàn dơi bay lượn.",
 	"Đôi cánh khổng lồ vỗ sau lưng bạn.",
 	"Đỏ Anh Đào",
 	"Xanh Da Trời",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Tự động (theo cài đặt Roblox)",
 	"Địch không nghe thấy tiếng súng, không chớp lửa, −8% sát thương",
 	"10 ô: xu, điểm Pass và nhiều ngọc",
+	"Đỏ đấu với Xanh. Đội đạt 50 hạ gục trước sẽ thắng.",
+	"Vũ khí của bạn dùng trong Deathmatch, Team Deathmatch và Zombie. Áo giáp và mũ giáp dùng cả trong Đại Chiến Tên Lửa.",
+	"Đỏ đấu với Xanh, tất cả dùng Blaster. Mỗi đội có một căn cứ. Kiếm sắt vụn, xây phòng thủ (phím B) và bắn tên lửa vào lõi của địch. Một lõi bị phá là hết trận.",
 }
 return T

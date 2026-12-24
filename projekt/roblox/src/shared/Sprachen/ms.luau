@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Batu delima mengelilingi kamu macam perisai, lalu meluru ke semua arah.",
 	"Tiga bola kilat meluncur mengelilingi kamu, kilat menyambar ke atas.",
 	"Tanah di bawah kamu merekah dan lava berterbangan.",
-	"Bulan merah terbit di belakang kamu, kelawar berterbangan.",
+	"Bulan merah menyala di bawah kamu lalu mengalami gerhana. Kelawar berterbangan.",
 	"Dua sayap gergasi mengibas di belakang kamu.",
 	"Merah Ceri",
 	"Biru Langit",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Automatik (ikut tetapan Roblox)",
 	"Musuh tak dengar tembakan kamu, tiada kilatan, −8% damage",
 	"10 slot: syiling, Mata Pas dan banyak permata",
+	"Merah lawan Biru. Pasukan yang dapat 50 kill menang.",
+	"Senjata kamu digunakan dalam Deathmatch, Team Deathmatch dan Zombi. Ves dan helmet juga dalam Perang Roket.",
+	"Merah lawan Biru, semua guna Blaster. Tiap pasukan ada markas. Kumpul skrap, bina pertahanan (kekunci B), lancarkan roket ke teras musuh. Teras musnah, tamat.",
 }
 return T

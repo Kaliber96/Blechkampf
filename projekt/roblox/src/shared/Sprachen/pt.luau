@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Rubis giram como um escudo e disparam para todos os lados.",
 	"Três raios-bola correm ao seu redor e soltam raios para cima.",
 	"O chão se abre embaixo de você e a lava sai voando.",
-	"Uma lua vermelha nasce atrás de você e morcegos voam em círculo.",
+	"Uma lua vermelha brilha sob você e entra em eclipse. Morcegos voam em círculo.",
 	"Duas asas enormes batem atrás de você.",
 	"Vermelho-cereja",
 	"Azul-celeste",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Automático (como no Roblox)",
 	"Inimigos não ouvem seus tiros, sem clarão, −8% de dano",
 	"10 prêmios: moedas, pontos de passe e muitas gemas",
+	"Vermelho contra Azul. Vence o time que chegar a 50 eliminações.",
+	"Sua arma vale em Mata-mata, Mata-mata em equipe e Zumbis. Colete e capacete também na Guerra de foguetes.",
+	"Vermelho contra Azul, todos com o Blaster. Cada time tem uma base. Ganhe sucata, construa defesas (tecla B) e lance foguetes no núcleo inimigo. Se um núcleo cair, acabou.",
 }
 return T

@@ -1190,7 +1190,7 @@ local T: { string } = {
 	"Rubini girano come uno scudo e schizzano in ogni direzione.",
 	"Tre fulmini globulari sfrecciano intorno a te e lanciano saette verso l'alto.",
 	"Il suolo si apre sotto di te e la lava schizza fuori.",
-	"Una luna rossa sorge dietro di te e i pipistrelli volano in cerchio.",
+	"Sotto di te brilla una luna rossa che si eclissa. I pipistrelli volano in cerchio.",
 	"Due ali enormi battono dietro di te.",
 	"Rosso ciliegia",
 	"Azzurro cielo",
@@ -1250,5 +1250,8 @@ local T: { string } = {
 	"Automatico (come in Roblox)",
 	"I nemici non sentono i tuoi colpi, nessuna vampata, −8% danni",
 	"10 premi: monete, punti pass e tante gemme",
+	"Rossi contro Blu. Vince la squadra che arriva a 50 eliminazioni.",
+	"La tua arma conta in Deathmatch, Deathmatch a squadre e Zombie. Giubbotto e casco anche nella Guerra dei razzi.",
+	"Rossi contro Blu, tutti con il Blaster. Ogni squadra ha una base. Guadagna rottami, costruisci difese (tasto B) e lancia razzi sul nucleo nemico. Se un nucleo cade, è finita.",
 }
 return T

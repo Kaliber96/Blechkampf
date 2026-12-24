@@ -38,6 +38,7 @@ local Zierwerk = require(script.Parent.Zierwerk)
 local Portalbild = require(script.Parent.Portalbild)
 local Wappen = require(script.Parent.Wappen)
 local Mauerwerk = require(script.Parent.Mauerwerk)
+local Kleinkram = require(script.Parent.Kleinkram)
 local Basenbild = require(script.Parent.Basenbild)
 local Feldbild = require(script.Parent.Feldbild)
 
@@ -106,6 +107,7 @@ Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, ges
 Portalbild.start() -- Energie-Strudel in den Portalen der Lobby
 Wappen.start() -- Banner der Lobby
 Mauerwerk.start() -- Fugen, Rohre, Risse, Ventilatoren an großen leeren Wänden
+Kleinkram.start() -- „Auto“ entlastet: winzige Zierde in der Ferne ausblenden
 Basenbild.start() -- Raketenkrieg: Festung, Türme, Startschacht und Lager
 Feldbild.start() -- Raketenkrieg: Waffenständer, Funkturm, Schrott
 
@@ -324,7 +326,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	elseif art == "blick" then
 		-- Nur an den Zerstörten selbst, nur bei einem gezielten Treffer: von wo er kam
 		if typeof(e.ort) == "Vector3" and typeof(e.von) == "Vector3" then
-			totBlick = { ort = e.ort, taeter = e.von, bis = os.clock() + math.clamp(tonumber(e.sek) or 3, 1, 6) + 0.5 }
+			totBlick = { ort = e.ort, taeter = e.von, bis = os.clock() + math.clamp(if (tonumber(e.sek) or 99) > 10 then 3 else e.sek, 1, 6) + 0.5 } -- lange Wartezeit (Zombies): danach den anderen zusehen
 		end
 	elseif art == "treffer" then
 		-- Schrot und Fächer melden jede Kugel einzeln, alle im selben Augenblick: Die Summe zählt jede mit,
@@ -660,6 +662,8 @@ local function rkHinweis(wurzel: BasePart?): string
 		local pos = Vector3.new(q.x / D.MASS - m.w / 2, 0, q.y / D.MASS - m.h / 2)
 		if Vector3.new(wurzel.Position.X - pos.X, 0, wurzel.Position.Z - pos.Z).Magnitude < nah then
 			local W = RD.STAENDER_WAFFEN[q.k + 1]
+			if Waffe.wi == W.wi + 1 then return "Diese Waffe hast du schon" end
+			if (tonumber(s.rk.schrott) or 0) < W.p then return "Zu wenig Schrott" end
 			return taste .. ": " .. D.WAFFEN[W.wi + 1].n .. " kaufen – " .. W.p .. " Schrott"
 		end
 	end
@@ -715,7 +719,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 				if art.m == "sniper" then zoom = 22 elseif art.m == "jagd" then zoom = 30 elseif art.m == "lmg" or art.m == "ak" or art.m == "m4" then zoom = 52 elseif art.m == "pistol" or art.m == "deagle" or art.m == "shotgun" then zoom = 60 end
 			end
 			local ziel = SICHT + Waffe.sichtPlus + (zoom - SICHT - Waffe.sichtPlus) * Waffe.adsT -- Sprint und Rutschen: etwas weiter
-			cam.FieldOfView += (ziel - cam.FieldOfView) * (1 - math.exp(-16 * dt))
+			local offen = ziel - cam.FieldOfView
+			if math.abs(offen) > 0.02 then cam.FieldOfView += offen * (1 - math.exp(-16 * dt)) elseif offen ~= 0 then cam.FieldOfView = ziel end -- sonst schliche es sich ewig heran und änderte sich in jedem Bild
 			-- Tempo: Zielen 0,6-fach, Sprint 1,3-fach, geduckt 0,55-fach, Rutschen 1,6-fach
 			local jetzt = os.clock()
 			local rutscht = jetzt < rutschBis
@@ -734,7 +739,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			local stiefel = if w.p then w.p.boots else 0
 			local tempo = if rutscht then 1.6 elseif geduckt then 0.55 elseif Waffe.zielt then 0.6 elseif sprint and not Waffe.feuert then 1.3 + stiefel else 1
 			local c1: any = c
-			hum.WalkSpeed = 16.9 * w.spd * tempo * (tonumber(c1:GetAttribute("Tempo")) or 1)
+			local gehen = 16.9 * w.spd * tempo * (tonumber(c1:GetAttribute("Tempo")) or 1)
+			if math.abs(hum.WalkSpeed - gehen) > 0.001 then hum.WalkSpeed = gehen end
 			if hum.FloorMaterial ~= Enum.Material.Air then
 				if inLuft and jetzt - bodenZeit > 0.3 then Waffe.ton("landung", 1, 0.35) end
 				inLuft = false
@@ -750,15 +756,17 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			if type(grA) ~= "number" then c:SetAttribute("HuefteS", gr) end
 			local ziehHuefte = (if geduckt then HUEFTE_GEDUCKT else HUEFTE) * gr
 			if math.abs(hum.HipHeight - ziehHuefte) > 0.005 then hum.HipHeight += (ziehHuefte - hum.HipHeight) * math.min(1, dt * 12) end
-			kameraTief += ((if geduckt then -0.9 else 0) - kameraTief) * math.min(1, dt * 12)
-			hum.CameraOffset = Vector3.new(0, kameraTief, 0)
+			local tief0, tiefZiel = kameraTief, if geduckt then -0.9 else 0
+			kameraTief = if math.abs(tiefZiel - kameraTief) < 0.002 then tiefZiel else kameraTief + (tiefZiel - kameraTief) * math.min(1, dt * 12)
+			if kameraTief ~= tief0 or hum.CameraOffset.Y ~= kameraTief then hum.CameraOffset = Vector3.new(0, kameraTief, 0) end
 			local c2: any = c
 			Gui.figurZeit = os.clock()
 			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
 			if Gui.touch then Gui.touchStand(Waffe.zielt, geduckt) end
 			Gui.ladezeit = w.reload
-			Hud.ruestung(w.ruestung)
-			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
+			Gui.waffeWi = Waffe.wi -- Zombie-Shop: Diese Waffe hat man schon
+			Hud.ruestung(w.ruestung, w.kopf)
+			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz, art and art.m)
 			Gui.streuung(math.clamp(Waffe.streuung() * 220, 2, 60) + Waffe.rueckstoss * 14) -- springt bei jedem Schuss auf und zieht sich gleich wieder zusammen
 		end
 		if not w then
@@ -770,7 +778,8 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		-- Fadenkreuz nur, wenn man auch schießen kann (nicht in der Lobby, nicht im Menü)
 		Gui.zielen(Waffe.adsT, fernrohr and aktiv, aktiv and w ~= nil)
 		Gui.leben(hum.Health, hum.MaxHealth)
-		UIS.MouseIconEnabled = Gui.menuOffen or vonAussen == true
+		local zeiger = Gui.menuOffen or vonAussen == true
+		if UIS.MouseIconEnabled ~= zeiger then UIS.MouseIconEnabled = zeiger end
 		blickBasis = cam.CFrame
 		-- Durchs Fernrohr: sanftes Schwanken, damit das Bild nicht wie festgeschraubt wirkt (Ducken beruhigt)
 		if fernrohr then
@@ -783,6 +792,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		blickEnde = cam.CFrame
 		-- Erst jetzt die Waffe: Sie hängt an der Kamera, wie sie in diesem Bild wirklich steht (das Visier bleibt so in der Bildmitte)
 		Waffe.bild(dt, aktiv, not fernrohr, schussBlick)
+		Gui.kreuzFern(Waffe.zuFern)
 		Zielbild.fernrohr(fernrohr and aktiv, dt, schussBlick)
 		Zielbild.bild(if not aktiv or not w then 0 elseif Waffe.rutscht then 1.6 elseif Waffe.sichtPlus > 3 then 1 else 0)
 	else

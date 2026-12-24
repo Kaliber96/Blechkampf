@@ -593,6 +593,156 @@ function WB.visier(m: Model, griff: BasePart, punkt: Vector3, hoch: boolean?)
 	end
 end
 
+-- ---------- Gekaufte Aufsätze an der eigenen Waffe (nur Grafik „Hoch“, siehe Waffe.setzen) ----------
+-- att = Stufe je Platz (Visier, Lauf, Magazin, Griff; 0 = Standard). Ein bis fünf Teile je Aufsatz. „Muendung“ und „Ziel“ bleiben, wo sie sind, und beim
+-- Zielen ist die Öffnung des Visiers frei. Zurück kommen die Teile, die beim Zielen verblassen (Rohr des Zielfernrohrs).
+local DICKE: { [string]: number } = { pistol = 0.15, deagle = 0.19, smg = 0.19, shotgun = 0.2, ak = 0.2, m4 = 0.19, sniper = 0.23, lmg = 0.25 } -- Hülse um die Mündung
+-- Unterkante und Ort (z) vor der linken Hand, dazu halbe Breite: dort sitzt der Griff-Aufsatz
+local VORN: { [string]: Vector3 } = {
+	blaster = Vector3.new(0.115, 0.41, -1.38), pistol = Vector3.new(0.105, 0.26, -0.58), deagle = Vector3.new(0.105, 0.44, -1.0), smg = Vector3.new(0.135, 0.38, -1.25), shotgun = Vector3.new(0.075, 0.37, -1.98),
+	ak = Vector3.new(0.135, 0.36, -1.66), m4 = Vector3.new(0.15, 0.48, -1.86), sniper = Vector3.new(0.12, 0.3, -1.62), lmg = Vector3.new(0.13, 0.38, -2.06),
+}
+function WB.aufsaetze(art: string, m: Model, griff: BasePart, att: { number }, ak: Color3): { BasePart }
+	local blass: { BasePart } = {}
+	local function teil(name: string, groesse: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material?, an: BasePart?): BasePart
+		local p = Instance.new("Part")
+		p.Name = "Aufsatz" .. name
+		p.Size = groesse
+		p.Color = farbe
+		p.Material = mat or LACK
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
+		p.CFrame = griff.CFrame * cf
+		p.Parent = m
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = an or griff
+		w.Part1 = p
+		w.Parent = p
+		return p
+	end
+	-- Walze quer durch die Waffe (Trommel)
+	local function quer(name: string, groesse: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material?, an: BasePart?)
+		local p = teil(name, groesse, cf, farbe, mat, an) :: Part
+		p.Shape = ZYL
+	end
+	-- Walze längs zum Lauf
+	local function rohr(name: string, d: number, l: number, x: number, y: number, z: number, farbe: Color3, mat: Enum.Material?): BasePart
+		local p = teil(name, Vector3.new(l, d, d), CFrame.new(x, y, z) * QUER, farbe, mat) :: Part
+		p.Shape = ZYL
+		return p
+	end
+	local function ort(name: string): Vector3?
+		local a = griff:FindFirstChild(name)
+		return if a and a:IsA("Attachment") then a.Position else nil
+	end
+	local ziel, muend = ort("Ziel"), ort("Muendung")
+
+	-- Visier
+	local s = att[1] or 0
+	if ziel and s > 0 then
+		local linse = m:FindFirstChild("Linse")
+		if (griff:FindFirstChild("Ziel") :: Instance):GetAttribute("Art") == 2 then
+			-- Die Waffe hat schon ein Fernrohr: Sonnenblende davor, mit jeder Stufe länger, dazu ein Ring in der Leuchtfarbe
+			if linse and linse:IsA("BasePart") then
+				local o = (griff.CFrame:Inverse() * linse.CFrame).Position
+				local l = 0.1 + s * 0.08
+				rohr("Blende", linse.Size.Y * 1.3, l, 0, o.Y, o.Z - l / 2, GUMMI)
+				rohr("Blendenring", linse.Size.Y * 1.36, 0.025, 0, o.Y, o.Z - l + 0.04, ak, NEON)
+				if s >= 2 then teil("Libelle", Vector3.new(0.05, 0.05, 0.16), CFrame.new(-linse.Size.Y * 0.62, o.Y + 0.02, o.Z + 0.42), GUSS) end
+			end
+		elseif s == 1 then
+			for _, x in { -1, 1 } do teil("Backe", Vector3.new(0.022, 0.15, 0.17), CFrame.new(ziel + Vector3.new(0.104 * x, -0.02, 0.02)), GUSS, METALL) end
+			teil("Drehknopf", Vector3.new(0.045, 0.035, 0.035), CFrame.new(ziel + Vector3.new(-0.137, -0.03, 0.03)), ak, NEON)
+		else
+			-- Holo: breiter Rahmen rund um das Glas
+			for _, x in { -1, 1 } do teil("Rahmen", Vector3.new(0.03, 0.25, 0.2), CFrame.new(ziel + Vector3.new(0.11 * x, 0, 0.01)), GUSS, METALL) end
+			teil("Rahmen", Vector3.new(0.25, 0.03, 0.2), CFrame.new(ziel + Vector3.new(0, 0.125, 0.01)), GUSS, METALL)
+			if s == 2 then
+				teil("Kasten", Vector3.new(0.25, 0.05, 0.36), CFrame.new(ziel + Vector3.new(0, -0.115, 0.06)), GUMMI)
+				teil("Licht", Vector3.new(0.02, 0.025, 0.12), CFrame.new(ziel + Vector3.new(-0.128, -0.1, 0.06)), ak, NEON)
+			else
+				-- Zielfernrohr: Das Rohr verdeckt aus der Hüfte das Glas. Beim Zielen verblasst es, dann bleibt der Rahmen mit dem roten Punkt.
+				table.insert(blass, rohr("Fernrohr", 0.2, 0.62, 0, ziel.Y, ziel.Z - 0.02, GUMMI))
+				table.insert(blass, rohr("Glocke", 0.27, 0.2, 0, ziel.Y, ziel.Z - 0.38, GUMMI))
+			end
+		end
+	end
+
+	-- Lauf
+	s = att[2] or 0
+	if muend and s > 0 then
+		local d = DICKE[art] or 0.23
+		local y, z = muend.Y, muend.Z
+		if s == 1 then
+			rohr("Lauf", d, 0.4, 0, y, z + 0.1, GRAU, METALL) -- ragt nur ein Stück über die Mündung: Das Feuer kommt weiter von dort
+			rohr("Laufring", d + 0.03, 0.05, 0, y, z - 0.06, SCHWARZ, METALL)
+		elseif s == 2 then
+			teil("Kompensator", Vector3.new(d + 0.02, d + 0.02, 0.26), CFrame.new(0, y, z + 0.07), GUSS, METALL)
+			for i = 0, 1 do teil("Schlitz", Vector3.new(d + 0.03, d * 0.45, 0.035), CFrame.new(0, y + 0.02, z + 0.02 + i * 0.09), SCHWARZ) end
+		else
+			rohr("Daempfer", d + 0.05, 0.66, 0, y, z - 0.18, GUMMI)
+			rohr("Daempferring", d + 0.065, 0.05, 0, y, z + 0.1, GUSS, METALL)
+			rohr("Daempferring", d + 0.065, 0.05, 0, y, z - 0.44, GUSS, METALL)
+		end
+	end
+
+	-- Magazin: hängt an der Gruppe „Magazin“ und geht beim Nachladen mit. Die Flinte hat keine, dort sitzt es am Rohr
+	s = att[3] or 0
+	if s > 0 and art == "shotgun" then
+		if s == 1 then
+			rohr("Rohr", 0.15, 0.3, 0, 0.44, -2.41, GUSS, METALL)
+			rohr("Rohrkappe", 0.18, 0.05, 0, 0.44, -2.56, SCHWARZ)
+		elseif s == 2 then
+			for i = 0, 1 do rohr("Ladering", 0.19, 0.06, 0, 0.44, -1.72 - i * 0.12, if i == 0 then ak else GUSS, if i == 0 then NEON else METALL) end
+		else
+			quer("Trommel", Vector3.new(0.24, 0.42, 0.42), CFrame.new(0, 0.13, -0.6), GUSS, METALL)
+			quer("Trommeldeckel", Vector3.new(0.27, 0.24, 0.24), CFrame.new(0, 0.13, -0.6), GUMMI)
+		end
+	elseif s > 0 then
+		local stamm: BasePart? = nil
+		for _, t in m:GetChildren() do
+			local g = t:FindFirstChild("Gelenk")
+			if t:IsA("BasePart") and g and g:GetAttribute("Gruppe") == "Magazin" then stamm = t end
+		end
+		local fuss = m:FindFirstChild("Magazinfuss") or stamm
+		if stamm and fuss and fuss:IsA("BasePart") then
+			local cf, g = griff.CFrame:Inverse() * fuss.CFrame, fuss.Size
+			local unten = -g.Y / 2
+			if s == 1 then
+				teil("Magazin", Vector3.new(g.X * 0.9, 0.17, g.Z * 0.9), cf * CFrame.new(0, unten - 0.085, 0), GUSS, METALL, stamm)
+				teil("Magazinfuss", Vector3.new(g.X * 1.04, 0.045, g.Z), cf * CFrame.new(0, unten - 0.19, 0), GUMMI, nil, stamm)
+			elseif s == 2 then
+				-- Lasche zum Herausreißen
+				for _, x in { -1, 1 } do teil("Lasche", Vector3.new(0.025, 0.13, 0.09), cf * CFrame.new(x * g.X * 0.36, unten - 0.065, 0), GUMMI, nil, stamm) end
+				teil("Lasche", Vector3.new(g.X * 0.72 + 0.025, 0.03, 0.09), cf * CFrame.new(0, unten - 0.14, 0), ak, NEON, stamm)
+			else
+				quer("Trommel", Vector3.new(math.max(0.22, g.X * 0.95), 0.5, 0.5), cf * CFrame.new(0, unten - 0.12, 0), GUSS, METALL, stamm)
+				quer("Trommeldeckel", Vector3.new(math.max(0.25, g.X * 1.05), 0.28, 0.28), cf * CFrame.new(0, unten - 0.12, 0), GUMMI, nil, stamm)
+			end
+		end
+	end
+
+	-- Griff
+	s = att[4] or 0
+	local v = VORN[art]
+	if v and s > 0 then
+		local kurz = if art == "pistol" or art == "deagle" then 0.6 else 1
+		if s == 1 then
+			teil("Vordergriff", Vector3.new(0.11, 0.34 * kurz, 0.13), CFrame.new(0, v.Y - 0.17 * kurz, v.Z), GUMMI)
+			teil("Griffkappe", Vector3.new(0.13, 0.035, 0.15), CFrame.new(0, v.Y - 0.34 * kurz, v.Z), GUSS, METALL)
+		elseif s == 2 then
+			-- Laser links am Vorderschaft: dort sieht man ihn aus der Ich-Sicht
+			teil("Laser", Vector3.new(0.08, 0.09, 0.24), CFrame.new(-v.X - 0.04, v.Y + 0.1, v.Z), GUMMI)
+			teil("Laserlicht", Vector3.new(0.035, 0.035, 0.02), CFrame.new(-v.X - 0.04, v.Y + 0.1, v.Z - 0.125), rgb(255, 60, 50), NEON)
+			teil("Laserlicht", Vector3.new(0.03, 0.02, 0.05), CFrame.new(-v.X - 0.04, v.Y + 0.15, v.Z + 0.06), rgb(255, 60, 50), NEON)
+		else
+			-- Leichtgriff: schräge Strebe mit offenem Dreieck
+			teil("Strebe", Vector3.new(0.07, 0.05, 0.34 * kurz), CFrame.new(0, v.Y - 0.1 * kurz, v.Z) * CFrame.Angles(-0.6, 0, 0), HELL, METALL)
+			teil("Strebe", Vector3.new(0.07, 0.2 * kurz, 0.05), CFrame.new(0, v.Y - 0.1 * kurz, v.Z + 0.14 * kurz), HELL, METALL)
+		end
+	end
+	return blass
+end
+
 -- ---------- Blender-Waffe: Anhänge und Rotpunktvisier ----------
 -- md = Maße aus ModellDaten. Das Modell selbst steht schon am Griff; bewegliche Gruppen hat es nicht (die Ich-Sicht bewegt dann die ganze Waffe).
 function WB.blender(art: string, m: Model, griff: BasePart, md: any, einfach: boolean?)

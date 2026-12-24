@@ -44,7 +44,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Besitzer", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -96,8 +96,17 @@ end
 
 -- 1) Server starten, Spieler kommt dazu
 M.workspace:SetAttribute("PauseStart", 130) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 108 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
+-- Der Raketenkrieg dauert 6 Minuten (tests/modi.test.luau prüft das am laufenden Match). Hier bekommt er 12: Die Einzelprüfungen brauchen allein
+-- fast 6 Minuten Spielzeit, danach sollen noch die Bots bauen und schießen.
+local rkEcht
+do
+	local Re = req(sh:FindFirstChild("Regeln"))
+	rkEcht = Re.RAK.ZEIT
+	Re.RAK.ZEIT = 720
+end
 skript("server/Main", sv)
 fehlerZeigen("Server-Start")
+pruefe("Raketenkrieg: Die Spielzeit steht auf 6 Minuten", rkEcht == 360, rkEcht)
 local ich = M.spieler("Tester", 1001, true)
 game:GetService("Players").PlayerAdded:Fire(ich)
 local zweiter = M.spieler("Gast", 1002)
@@ -698,6 +707,14 @@ do
 			Gui.klickZeit = -1 -- Doppeltipp-Schutz des Menüs (0,3 s) hier aussetzen, sonst dauert der Durchgang länger als die Pause
 			ziel.Activated:Fire()
 			M.lauf(0.06) -- ein Mensch klickt nicht schneller (der Server begrenzt Aktionen auf 20 je Sekunde)
+			if Gui.kaufFrage then -- teurer Kauf: Der zweite Tipp bestätigt
+				for _, k in pg:GetDescendants() do
+					if k.ClassName == "TextButton" and not rawget(k, "_weg") and k.Text == "Wirklich? Nochmal" then ziel = k end
+				end
+				Gui.klickZeit = -1
+				ziel.Activated:Fire()
+				M.lauf(0.06)
+			end
 			dr += 1
 		end
 		fehlerZeigen("Knöpfe im Reiter " .. r .. " (voller Stand)")
@@ -930,6 +947,81 @@ do
 	Gui.menu(true, "code")
 	fehlerZeigen("Fortschritt-Prüfungen Ende")
 	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 30 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+	-- Teure Käufe fragen nach wie das Prestige: Titan-Kiste, Pass+, Pass-Stufe – zwei Tipps, eine Kiste
+	do
+		local vor = { pr = p.pr, xp = p.xp, coins = p.coins, gems = p.gems, t = p.boxes.t, tok = p.bp.tok, own = p.bp.own }
+		local function knopf(t: string): any
+			for _, o in ich:WaitForChild("PlayerGui"):GetDescendants() do
+				if o:IsA("TextButton") and not rawget(o, "_weg") and (o:GetAttribute("TextDe") or o.Text) == t then return o end
+			end
+			return nil
+		end
+		local function tippe(o: any)
+			Gui.klickZeit = -1
+			if o then o.Activated:Fire() end
+			M.lauf(0.06)
+		end
+		local FRAGE, PP = "Wirklich? Nochmal", FD.PASS
+		local schlecht = ""
+		for _, k in {
+			{ "Titan-Kiste, Juwelen", "kisten", FD.TITAN.gem .. " Juwelen", function() return p.boxes.t end, "gems", FD.TITAN.gem },
+			{ "Titan-Kiste, Coins", "kisten", Gui.zahl(FD.TITAN.coin) .. " Coins", function() return p.boxes.t end, "coins", FD.TITAN.coin },
+			{ "Pass-Stufe, Coins", "pass", Gui.zahl(PP.stufePreis) .. " Coins", function() return F.passStufe(p.bp.tok) end, "coins", PP.stufePreis },
+			{ "Pass-Stufe, Juwelen", "pass", PP.stufeJuwelen .. " Juwelen", function() return F.passStufe(p.bp.tok) end, "gems", PP.stufeJuwelen },
+			{ "Pass+, Coins", "pass", Gui.zahl(PP.preis) .. " Coins", function() return if p.bp.own then 1 else 0 end, "coins", PP.preis },
+			{ "Pass+, Juwelen", "pass", PP.juwelen .. " Juwelen", function() return if p.bp.own then 1 else 0 end, "gems", PP.juwelen },
+		} :: { any } do
+			local name, seite, preis, ist, geld, was = table.unpack(k)
+			p.coins, p.gems, p.boxes.t, p.bp.tok, p.bp.own = 500000, 5000, 0, 0, false
+			Spielstand.senden(ich)
+			Gui.menu(true, seite)
+			M.lauf(0.06)
+			local g0 = p[geld]
+			tippe(knopf(preis))
+			local nachEins, gefragt = ist(), knopf(FRAGE) ~= nil
+			-- Seite wechseln: Die Rückfrage verfällt, der nächste Tipp fragt wieder
+			Gui.menu(true, "spielen")
+			M.lauf(0.06)
+			Gui.menu(true, seite)
+			M.lauf(0.06)
+			local verfallen = knopf(FRAGE) == nil
+			tippe(knopf(preis))
+			local nochNicht = ist()
+			tippe(knopf(FRAGE))
+			local nachZwei, weg = ist(), g0 - p[geld]
+			if not (nachEins == 0 and gefragt and verfallen and nochNicht == 0 and nachZwei == 1 and weg == was and knopf(FRAGE) == nil) then
+				schlecht ..= string.format("%s: nach 1 Tipp %d, gefragt %s, verfallen %s, am Ende %d, %d bezahlt; ", name, nachEins, tostring(gefragt), tostring(verfallen), nachZwei, weg)
+			end
+		end
+		pruefe("Teure Käufe: Titan-Kiste, Pass+ und Pass-Stufe fragen erst nach, der zweite Tipp kauft genau einmal, beim Seitenwechsel verfällt die Frage", schlecht == "", schlecht)
+		-- Fadenkreuz: Gegner außer Reichweite färbt alle vier Striche grau, danach wieder weiß
+		local function striche(): string
+			local l = {}
+			for _, f in ich:WaitForChild("PlayerGui"):GetDescendants() do
+				if f.ClassName == "Frame" and f.Size.X.Scale == 0 and f.Size.Y.Scale == 0 and f.Size.X.Offset + f.Size.Y.Offset == 11 and f.Size.X.Offset * f.Size.Y.Offset == 18 then table.insert(l, tostring(math.floor(f.BackgroundColor3.R * 255 + 0.5))) end
+			end
+			return table.concat(l, " ")
+		end
+		local weiss, grau = striche(), ""
+		if Gui.kreuzFern then
+			Gui.kreuzFern(true)
+			grau = striche()
+			Gui.kreuzFern(false)
+		end
+		pruefe("Fadenkreuz: Alle vier Striche werden grau und wieder weiß", grau == "128 128 128 128" and weiss == striche() and weiss ~= grau, weiss .. " → " .. grau)
+		-- Zu wenig Geld: keine Rückfrage, der Server sagt gleich, was fehlt
+		p.coins, p.gems, p.boxes.t = 10, 1, 0
+		Spielstand.senden(ich)
+		Gui.menu(true, "kisten")
+		M.lauf(0.06)
+		local meldVor = M.gesendet.Meldung or 0
+		tippe(knopf(FD.TITAN.gem .. " Juwelen"))
+		pruefe("Teure Käufe: Reicht das Geld nicht, kommt gleich die Meldung statt einer Rückfrage", knopf(FRAGE) == nil and p.boxes.t == 0 and (M.gesendet.Meldung or 0) > meldVor)
+		Gui.menu(true, "code")
+		p.pr, p.xp, p.coins, p.gems, p.boxes.t, p.bp.tok, p.bp.own = vor.pr, vor.xp, vor.coins, vor.gems, vor.t, vor.tok, vor.own
+		Spielstand.senden(ich)
+		M.lauf(0.06)
+	end
 end
 -- 3c) Aussehen (R-0.7): Blender-Modelle, Hüte, Rückfall auf Klötze – verbraucht keine Spielzeit
 do
@@ -1909,8 +2001,8 @@ do
 		for i = 1, 10 do
 			table.insert(LebenM.dinge, { art = "fan", basis = M.CFrame.new(cam.CFrame.Position + M.Vector3.new(40 + i, 5, 0)), teile = {}, lage = {}, ph = 0, tempo = 1 })
 		end
-		Klang.stand(nil, dmStand)
-		M.lauf(0.3)
+		-- Der echte Server meldet nebenher weiter „Pause“; fällt das genau in diese 0,3 s, wäre das Publikum weg. Darum den gestellten Stand halten.
+		M.lauf(0.3, function() Klang.stand(nil, dmStand) end)
 		local da = Klang.menge
 		local j0 = #M.gespielt
 		local erster, nochmal, fremder = Klang.abschuss(true), Klang.abschuss(true), Klang.abschuss(false)
@@ -2172,7 +2264,7 @@ local function blitz(k: any)
 	end
 	local arten = 0
 	for _ in gesehen do arten += 1 end
-	pruefe("Blitz: jedes Leben eine Zufallswaffe (8 Waffen, kein Blaster, nie zweimal dieselbe)", falsch == 0 and doppelt == 0 and arten == 8, arten .. " Waffen in 160 Leben, " .. doppelt .. " doppelt")
+	pruefe("Blitz: jedes Leben eine Zufallswaffe (6 Waffen, kein Blaster, nie zweimal dieselbe)", falsch == 0 and doppelt == 0 and arten == 6, arten .. " Waffen in 160 Leben, " .. doppelt .. " doppelt")
 	pruefe("Blitz: Waffen kommen oft mit zufälligen Aufsätzen", mitAufsatz >= 60, mitAufsatz .. " von 160")
 	pruefe("Blitz: Startschutz 1,3 s", math.abs((k.schutzBis - M.jetzt()) - 1.3) < 0.05, k.schutzBis - M.jetzt())
 	M.lauf(0.1)
@@ -2648,6 +2740,26 @@ local function klassik(k: any)
 	Waffe.w = nil
 	Aktion:FireServer("stand")
 	pruefe("Beitritt im Match: \"stand\" schickt die Waffe erneut, Schießen geht sofort", (M.gesendet["Waffe"] or 0) == wVor + 1 and Waffe.w ~= nil and Waffe.w.mag == k.werte.mag, tostring(M.gesendet["Waffe"]))
+	-- Der Server schickt die Aufsätze mit; in Klassik und nach einer Waffe ohne Aufsätze bleibt kein alter Stand liegen
+	do
+		local post: { any }, echtF = {}, M.meta.METH.FireClient
+		M.meta.METH.FireClient = function(s: any, wer: any, d: any, ...)
+			if wer == ich and type(d) == "table" and d.wi and d.w then table.insert(post, d) end
+			return echtF(s, wer, d, ...)
+		end
+		local wiAlt, attAlt, werteAlt, ammoAlt = k.wi, k.att, k.werte, k.ammo
+		Kampf.waffeSetzen(k, 5, { 1, 0, 3, 2 })
+		Kampf.waffeSetzen(k, 1)
+		local mit3, ohne3 = post[1] and post[1].att, post[2] and post[2].att
+		k.att = { 1, 1, 1, 1 }
+		Kampf.klWaffe(k)
+		local klassik, wert = k.att, post[3]
+		Kampf.waffeSetzen(k, wiAlt, attAlt)
+		k.werte, k.ammo = werteAlt, ammoAlt
+		Kampf.waffeSenden(k)
+		M.meta.METH.FireClient = echtF
+		pruefe("Aufsätze: Der Server schickt sie mit der Waffe; ohne Aufsätze und in Klassik ist nichts dabei", mit3 ~= nil and table.concat(mit3, " ") == "1 0 3 2" and ohne3 == nil and klassik == nil and wert ~= nil and wert.att == nil, if mit3 then table.concat(mit3, " ") else "nichts geschickt")
+	end
 	-- Menü bleibt unberührt, solange sich nur die Restzeit ändert (der Server schickt jede Sekunde einen Stand)
 	local st = Gui.stand
 	if st then
@@ -2702,6 +2814,7 @@ local function klassik(k: any)
 	-- Aufräumen: alle wieder ohne Fähigkeiten und mit vollem Leben, Minen weg
 	Kampf.minenWeg()
 	for _, f in table.clone(Kampf.liste) do
+		f.wahlFort = if f.bot and f.t > 0 then true else nil -- ein Bot, der bei den Proben fiel, hat für diese Runde schon gewählt
 		f.ups = {}
 		Kampf.aufstellen(f, (f.wurzel and f.wurzel.Position) or f.totPos or M.Vector3.new(0, 3, 0))
 		f.k, f.d, f.t, f.serie, f.bs = 0, 0, 0, 0, 0
@@ -2744,7 +2857,7 @@ local function raketen(k: any): boolean
 	end
 	if not feind or not freund then return false end
 	pruefe("Raketenkrieg: Karte Raketenfeld, 3 gegen 3, alle mit dem Blaster und 300 Schrott", standLetzt.karte == "Raketenfeld" and teamA == 3 and teamB == 3 and nurBlaster and start300 and bots == 4, teamA .. " gegen " .. teamB .. " auf " .. tostring(standLetzt.karte) .. ", Bots " .. bots .. ", Blaster " .. tostring(nurBlaster) .. ", Schrott " .. k.schrott .. "/" .. feind.schrott)
-	pruefe("Raketenkrieg: zwei Kerne mit je 7.500 Leben, Spielzeit 12 Minuten", my and es and my.hp == 7500 and es.hp == 7500 and standLetzt.rest > 700 and standLetzt.rest <= 721, standLetzt.rest) -- die Uhr rundet auf: 720,0000001 s zeigt einen Augenblick lang 721
+	pruefe("Raketenkrieg: zwei Kerne mit je 7.500 Leben, Spielzeit wie eingestellt (hier 12 Minuten)", my and es and my.hp == 7500 and es.hp == 7500 and standLetzt.rest > 700 and standLetzt.rest <= 721, standLetzt.rest) -- die Uhr rundet auf: 720,0000001 s zeigt einen Augenblick lang 721
 	if not my or not es or not feind or not freund then return false end
 	local hier = k.wurzel.Position
 	pruefe("Raketenkrieg: Start in der eigenen Basis", V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude < 18 and M.blockiert(hier.X, hier.Z) == false, math.floor(V3.new(hier.X - my.pos.X, 0, hier.Z - my.pos.Z).Magnitude) .. " Studs vom Kern")
@@ -3029,10 +3142,12 @@ local function raketen(k: any): boolean
 				local hoehe = R.rkOrt(r.p0, r.p1, r.T, r.t)
 				local tAlt = r.t
 				if hoehe.Y > 950 * E then r.t = 0.3 end -- tief genug zum Treffen
+				k.letzterSchuss += 1 -- jeder Treffer ein eigener Schuss
 				RKs.treffer(k, nil, R.rkOrt(r.p0, r.p1, r.T, r.t), 20, { rak = r.id })
 				if r.tot then weg += 1 else r.t = tAlt end
 			end
 		end
+		pruefe("Raketenkrieg: Der Text der Spielart sagt, dass alle mit dem Blaster kämpfen", string.find(Gui.stand.modusText or "", "alle mit dem Blaster", 1, true) ~= nil, Gui.stand.modusText)
 		pruefe("Heuler abschießen: 5 Schrott je Stück, für Aufgaben zählt je Salve nur einer", weg == 3 and k.schrott - sVor3 == 15 and (k.rkAbgefangen or 0) - zaehlVor == 1, string.format("%d abgeschossen, %d Schrott, gezählt %d", weg, k.schrott - sVor3, (k.rkAbgefangen or 0) - zaehlVor))
 		landen()
 		my.hp = 7500
@@ -3251,7 +3366,8 @@ local function raketen(k: any): boolean
 		if es.hp < 7500 then break end
 		schiessenAuf(es)
 	end
-	pruefe("Blaster auf den Kern des Gegners: voller Waffenschaden (18 je Schuss)", es.hp < 7500 and (7500 - es.hp) % 18 == 0, 7500 - es.hp)
+	local kratzer = (7500 - es.hp) / (18 * 0.4)
+	pruefe("Blaster auf den Kern des Gegners: 40 % vom Waffenschaden (7,2 je Schuss)", es.hp < 7500 and math.abs(kratzer - math.floor(kratzer + 0.5)) < 0.001, 7500 - es.hp)
 	my.hp, my.sh, my.shPause = 7500, 0, 99
 	schiessenAuf(my)
 	pruefe("Der eigene Kern nimmt keinen Schaden", my.hp == 7500, my.hp)
@@ -3548,10 +3664,10 @@ local function raketen(k: any): boolean
 	end
 	-- Endspurt
 	local bisAlt = RKs.bis
-	RKs.bis = M.jetzt() + 200
+	RKs.bis = M.jetzt() + 100
 	local s4 = freund.schrott
 	M.lauf(5)
-	pruefe("Endspurt (letzte 4 Minuten): doppelter Schrott", RKs.endspurt() and math.abs((freund.schrott - s4) - 80) <= 6, freund.schrott - s4)
+	pruefe("Endspurt (letztes Drittel): doppelter Schrott", RKs.endspurt() and math.abs((freund.schrott - s4) - 80) <= 6, freund.schrott - s4)
 	RKs.bis = bisAlt
 	pruefe("Vor dem Endspurt: einfacher Schrott", RKs.endspurt() == false)
 	-- Schrotthaufen
@@ -4804,7 +4920,7 @@ for _ = 1, 20 do
 		if RKs.vorbei and standLetzt.modus == "rk" and (RKs.seiten[1].raus or RKs.seiten[2].raus) then
 			local f = rk.fall
 			if not f then
-				f = { ab = M.jetzt(), bilder = 0, sieht = 0, stuecke = 0, ruinen = 0, schuesse = 0 }
+				f = { ab = RKs.vorbeiAb, bilder = 0, sieht = 0, stuecke = 0, ruinen = 0, schuesse = 0 }
 				rk.fall = f
 			end
 			if standLetzt.phase == "spiel" then
@@ -4858,6 +4974,15 @@ for _ = 1, 20 do
 				if kk.n == s.karte and kk.big then kl.grossKarte += 1 end
 			end
 			kl.wahlOffen = true
+			local selbst = Kampf.von(ich)
+			kl.meinePunkte = if selbst then selbst.punkte else 0 -- Rundensiege vor dieser Runde
+		end
+		if s.klPhase == "vorbei" then
+			-- wer am Ende der Runde noch steht: Ist die Zeit um, sind das mehrere – in der letzten Runde bekommen sie keine Karten mehr
+			kl.stehen = {}
+			for _, f in Kampf.liste do
+				if f.lebt then kl.stehen[f] = true end
+			end
 		end
 		if s.klPhase == "kampf" then
 			local n = 0
@@ -4898,13 +5023,14 @@ for _ = 1, 20 do
 			end
 		end
 		if zs and zs.fertig and f and f.lebt and Zu.aktiv then zs.haengt = true end
-		if s.klPhase ~= "wahl" then kl.wahlSeit = M.jetzt() end -- die Karten nehmen erst 0,6 s nach dem Aufgehen einen Druck an
-		if s.klPhase == "wahl" and s.klWahl and kl.wahlOffen and f and M.jetzt() - kl.wahlSeit > 0.7 then
+		if not s.klWahl or not kl.wahlSeit then kl.wahlSeit = M.jetzt() end -- die Karten nehmen erst 1 s nach dem Aufgehen einen Druck an (mitten in der Runde; sonst nach 0,6 s)
+		if s.klWahl and kl.wahlOffen and f and M.jetzt() - kl.wahlSeit > 1.2 then
 			kl.wahlOffen = false
 			kl.wahlen += 1
-			-- Sieger der Runde: 3 Karten, sonst 4
-			local soll = if f.punkte > kl.meinePunkte then 3 else 4
-			kl.meinePunkte = f.punkte
+			if s.klPhase == "kampf" then kl.frueh = (kl.frueh or 0) + 1 end
+			-- Sieger der Runde: 3 Karten nach dem Ende der Runde, sonst 4. Wer mitten in der Runde gefallen ist, hat seine 4 schon – auch wenn er danach noch
+			-- gewinnt (das gibt es nur hier: Eine Prüfung in Runde 1 lässt den Test-Spieler fallen und stellt ihn wieder auf)
+			local soll = if s.klPhase == "wahl" and f.punkte > kl.meinePunkte then 3 else 4
 			if #s.klWahl ~= soll then kl.falschAnzahl += 1 end
 			if not kl.erste then
 				-- beim ersten Mal über die Karte auf dem Bildschirm wählen
@@ -5035,18 +5161,25 @@ for _ = 1, 20 do
 			pruefe("Klassik: mit dem eigenen Roboter endet das Zuschauen", not zs.haengt and not geladen["client/Zuschauen"].aktiv)
 			pruefe("Klassik: in einer Runde steht niemand wieder auf", kl.mehr == 0, kl.mehr)
 			pruefe("Klassik: jede Runde eine andere, normal große Karte", kl.gleicheKarte == 0 and kl.grossKarte == 0 and kl.letzteRunde >= 5, kl.letzteRunde .. " Runden")
-			pruefe("Klassik: nach jeder Runde Karten zur Wahl – 3 für den Sieger, 4 für die anderen", kl.wahlen >= kl.letzteRunde - 1 and kl.wahlen >= 4 and kl.falschAnzahl == 0, kl.wahlen .. " Wahlen, " .. kl.falschAnzahl .. " falsch")
+			pruefe("Klassik: nach jeder Runde Karten zur Wahl – 3 für den Sieger, 4 für die anderen", kl.wahlen >= kl.letzteRunde - 1 and kl.wahlen >= 4 and kl.falschAnzahl == 0 and (kl.frueh or 0) >= 1, kl.wahlen .. " Wahlen, davon " .. (kl.frueh or 0) .. " noch während der Runde, " .. kl.falschAnzahl .. " falsch")
 			local e1 = kl.erste
 			pruefe("Klassik: Karten erscheinen auf dem Bildschirm und lassen sich antippen", e1 ~= nil and e1.sichtbar and e1.karten >= 3 and e1.titel == e1.name and kk ~= nil and (kk.ups[e1.id] or 0) >= 1 and e1.bild, e1 and (e1.name .. " sichtbar=" .. tostring(e1.sichtbar) .. " karten=" .. e1.karten .. " titel=" .. tostring(e1.titel) .. " stufe=" .. tostring(kk and kk.ups[e1.id])))
-			local summe, passt = 0, true
+			local summe, passt, wer = 0, true, ""
 			for _, f in Kampf.liste do
 				local n = 0
 				for _, st in f.ups do n += st end
 				if f == kk then summe = n end
-				-- jeder hat je gespielter Wahl genau eine Fähigkeit bekommen (auch Bots und der Gast, der nie tippt)
-				if n ~= kl.wahlen then passt = false end
+				-- jeder hat je Runde vor der letzten genau eine Fähigkeit bekommen (auch der Gast, der nie tippt). In der letzten wählen nur noch die
+				-- Gefallenen: Bots immer, der Test-Spieler, wenn seine Zeit reichte, der Gast nie, der Sieger auch nicht
+				local vorher = kl.letzteRunde - 1
+				local soll = if f == kk then kl.wahlen elseif f.bot and not (kl.stehen or {})[f] then vorher + 1 else vorher
+				if f.wahlFort then soll -= 1 end -- in Runde 1 schon gewählt, beim Aufräumen nach den Proben geleert
+				if n ~= soll or kl.wahlen < vorher then
+					passt = false
+					wer = wer .. " · " .. f.name .. " hat " .. n .. " statt " .. soll
+				end
 			end
-			pruefe("Klassik: jeder bekommt je Runde eine Fähigkeit (Bots wählen selbst, ohne Tippen gilt nach 30 s die erste Karte)", passt and summe == kl.wahlen, summe .. " Fähigkeiten nach " .. kl.wahlen .. " Wahlen")
+			pruefe("Klassik: jeder bekommt je Runde eine Fähigkeit (Bots wählen selbst, ohne Tippen gilt nach 30 s die erste Karte)", passt and summe == kl.wahlen, summe .. " Fähigkeiten nach " .. kl.wahlen .. " Wahlen" .. wer)
 			pruefe("Klassik: eigene Fähigkeiten stehen in der Anzeige", e1 ~= nil and string.find(kl.anzeige or "", e1.name, 1, true) ~= nil, kl.anzeige)
 		end
 		if echt == "rk" then
@@ -5078,14 +5211,14 @@ for _ = 1, 20 do
 	abschuesse += if kk then kk.k else 0
 	schadenSumme += if kk then kk.d else 0
 	pruefe("Match endet von selbst", standLetzt.phase == "ende", standLetzt.phase)
-	-- Gewertet wird wie im Browser-Spiel erst ab 60 s Spielzeit mit Beteiligung (ohne Wände enden Matches hier manchmal früher)
+	-- Gewertet wird wie im Browser-Spiel erst ab 60 s Spielzeit mit Beteiligung, ein zu Ende gespieltes Match schon ab 20 s (ohne Wände enden Matches hier manchmal früher)
 	-- (im Raketenkrieg zählt auch ein Ziel der Spielart: Rakete gestartet oder abgefangen, Bauwerk zerstört, 50 Schaden am Kern –
 	-- sonst wurde diese Prüfung rot, wenn der Spieler dort ohne Abschuss und mit wenig Schaden blieb)
 	local rkZiel = kk ~= nil and echt == "rk" and ((kk.rkGestartet or 0) + (kk.rkAbgefangen or 0) + (kk.rkBauten or 0) > 0 or (kk.rkSchaden or 0) >= 50)
 	local mitgemacht = kk ~= nil and (kk.k > 0 or kk.d >= 100 or rkZiel or (echt == "zm" and (standLetzt.runde or 0) > 1))
-	local soll = if not mitgemacht or dauer < 58 then 0 elseif dauer > 64 then 1 else nil
+	local soll = if not mitgemacht or dauer < 18 then 0 elseif dauer > 24 then 1 else nil
 	pruefe("Ergebnis: XP passen zur Leistung", (p.xp > xpVor) == (kk ~= nil and (kk.k > 0 or kk.d >= 6 or (echt == "zm" and (standLetzt.runde or 0) > 1))), "+" .. (p.xp - xpVor) .. " XP")
-	pruefe("Match zählt nur ab 60 s mit Beteiligung", soll == nil or p.st.matches == matchesVor + soll, "Dauer " .. math.floor(dauer) .. " s, gezählt: " .. (p.st.matches - matchesVor))
+	pruefe("Match zählt nur ab 20 s (zu Ende gespielt) mit Beteiligung", soll == nil or p.st.matches == matchesVor + soll, "Dauer " .. math.floor(dauer) .. " s, gezählt: " .. (p.st.matches - matchesVor))
 	-- Siegerehrung: Die Endmeldung – und nur sie – nennt Aussehen und Waffe derer, die auf dem Treppchen stehen
 	do
 		local e = endeStand
@@ -5627,7 +5760,7 @@ do
 	local reich = hinweis(1500, 0)
 	local function marke(): string
 		for _, d in pg:GetDescendants() do
-			if d.Name == "Marke" and d.Visible and not rawget(d, "_weg") then return d.Text end
+			if d.Name == "Marke" and d.ClassName == "TextLabel" and d.Visible and not rawget(d, "_weg") then return d.Text end
 		end
 		return ""
 	end
@@ -5840,6 +5973,62 @@ do
 	M.lauf(0.05)
 	pruefe("Menü: Arsenal zeigt je Waffe eine Kachel mit 3D-Bild, gesperrte mit „ab Level 8“", kacheln == waffen and bilder >= waffen + 1 and gesperrt, kacheln .. " Kacheln, " .. bilder .. " Bilder")
 	pruefe("Menü: Kachel antippen zeigt nur die Vorschau mit Vergleichsbalken, erst der Knopf kauft", nurSchau and ps.wf.glock == true and ps.coins == 100000 - 2500, tostring(nurSchau) .. ", Coins " .. ps.coins)
+	-- Seltenheit, Preis und Hinweis im Arsenal
+	do
+		local FARB, NAMEN = geladen["client/Werk"].seltenFarbe, geladen["client/Werk"].seltenName
+		local SOLL = { blaster = "c", glock = "c", mp5 = "u", pump = "u", ak47 = "r", m4 = "r", deagle = "e", sniper = "e", lmg = "l" }
+		local auf0 = ps.auf
+		ps.auf = {}
+		ps.wf, ps.xp = { blaster = true, glock = true }, RR.xpBedarf(1)
+		Spielstand.senden(ich)
+		local falsch, ohnePreis, gezaehlt = "", "", 0
+		for _, touch in { false, true } do
+			local touch0 = Gui.touch
+			Gui.touch = touch
+			Gui.menu(true, "arsenal")
+			M.lauf(0.4)
+			for _, x in D.WAFFEN do
+				local k = kachel(x.n)
+				if not k then continue end
+				local ra = SOLL[x.id]
+				local schild, f = hat(k, NAMEN(ra)), k:GetAttribute("Farbe")
+				if not schild or not f or f.R ~= FARB(ra).R or f.G ~= FARB(ra).G or f.B ~= FARB(ra).B then falsch ..= x.id .. " " end
+				if x.lv > 2 and not ps.wf[x.id] then
+					gezaehlt += 1
+					if not hat(k, "ab Level " .. x.lv) or not hat(k, Gui.zahl(x.p) .. " Coins") then ohnePreis ..= x.id .. " " end
+				end
+			end
+			Gui.touch = touch0
+		end
+		druecke(kachel("AK-47"))
+		local tafelGut = hat(tafel, NAMEN("r")) ~= nil and hat(tafel, "ab Level 18 · " .. Gui.zahl(D.WAFFEN[5].p) .. " Coins") ~= nil
+		pruefe("Seltenheit: Jede Waffe trägt Farbe und Wort wie bei den Skins (Kachel und Vorschau)", falsch == "" and hat(tafel, NAMEN("r")) ~= nil, falsch)
+		pruefe("Arsenal: Gesperrte Waffen nennen Level und Preis (Kachel und Vorschau)", ohnePreis == "" and gezaehlt >= 7 and tafelGut, ohnePreis .. gezaehlt)
+		-- Aufsätze, Westen, Helm: Zeile mit Bild, Wort und bei Gesperrtem dem Preis
+		local function zeile(name: string): any
+			for _, l in alle(pg, nil, "TextLabel") do
+				if (l:GetAttribute("TextDe") or l.Text) == name and l.Parent and l.Parent:IsA("Frame") then return l.Parent end
+			end
+			return nil
+		end
+		local schlecht = ""
+		local function pruef(name: string, ra: string, lv: number, preis: number)
+			local z = zeile(name)
+			if not z or not hat(z, NAMEN(ra)) then
+				schlecht ..= name .. " ohne " .. NAMEN(ra) .. "; "
+			elseif lv > 2 and not (hat(z, "ab Level " .. lv) and hat(z, Gui.zahl(preis) .. " Coins")) then
+				schlecht ..= name .. " ohne Preis; "
+			end
+		end
+		for _, platz in D.AUFSATZ_PLATZ do
+			for i = 1, 3 do pruef(D.AUFSATZ[platz][i + 1].n, ({ "c", "u", "r" })[i], D.AUFSATZ[platz][i + 1].lv, RR.aufsatzPreis(ps.wp[1], platz, i)) end
+		end
+		for i = 1, 3 do pruef(D.WESTE[i + 1].n, ({ "u", "r", "e" })[i], D.WESTE[i + 1].lv, D.WESTE[i + 1].p) end
+		pruef(D.HELM[2].n, "r", D.HELM[2].lv, D.HELM[2].p)
+		pruefe("Seltenheit und Preis auch bei allen 12 Aufsätzen, 3 Westen und dem Helm", schlecht == "", schlecht)
+		pruefe("Arsenal: Eine Zeile sagt, wo die eigene Waffe zählt", hat(pg, "Deine Waffe zählt in Deathmatch, Team-Deathmatch und Zombies. Weste und Helm auch im Raketenkrieg.") ~= nil and #alle(pg, "Kachel") == waffen)
+		ps.auf = auf0
+	end
 	Gui.menu(true, "skins")
 	M.lauf(1.2)
 	fehlerZeigen("Skins mit Bildern")
@@ -6498,7 +6687,7 @@ do
 	end
 	local function marke(): string
 		for _, x in pg:GetDescendants() do
-			if x.Name == "Marke" and x.Visible and not rawget(x, "_weg") then return x.Text end
+			if x.Name == "Marke" and x.ClassName == "TextLabel" and x.Visible and not rawget(x, "_weg") then return x.Text end
 		end
 		return ""
 	end
@@ -6740,7 +6929,7 @@ do
 		return V.links + f.Position.X.Scale * gb + f.Position.X.Offset, V.oben + f.Position.Y.Scale * gh + f.Position.Y.Offset
 	end
 	local kreuz = nil
-	for _, o in pgui.Blechduell.Hud:GetChildren() do
+	for _, o in pgui.BlechduellKreuz:GetChildren() do -- eigene Oberfläche: Das Fadenkreuz bewegt sich beim Schießen in jedem Bild
 		if o.ClassName == "Frame" and o.Size.X.Offset == 60 and o.Size.Y.Offset == 60 and o.Name ~= "NachladeRing" then kreuz = o end
 	end
 	local daneben, luecke = {}, {}
@@ -7085,7 +7274,9 @@ do
 		local zeile = ""
 		for _, q in HudC.feedZeilen() do if string.find(q.Text, "Schraub", 1, true) then zeile = q.Text end end
 		local nackt = string.gsub(zeile, "<[^>]+>", "")
-		local breit, platz = (utf8.len(nackt) :: number) * 6.4 + 20, HudC.teile.feed.Size.X.Offset
+		-- zwischen den Namen halten Leerzeichen (2,8 px in Größe 12) den Platz für das Waffenbild frei
+		local ohneLuecke, luecke = string.gsub(nackt, " ", "")
+		local breit, platz = (utf8.len(ohneLuecke) :: number) * 6.4 + luecke * 2.8 + 20, HudC.teile.feed.Size.X.Offset
 		pruefe("Kleines Handy: In der Abschuss-Liste stehen immer beide Namen", breit <= platz and string.find(nackt, "Schraub", 1, true) ~= nil and string.find(nackt, "Donner", 1, true) ~= nil, nackt .. " = " .. math.floor(breit) .. " von " .. platz .. " px")
 		-- Punkteband: für den Namen des Gegners bleiben mindestens 50 px in einer Zeile
 		HudC.band(tafelMit({ 9, 7, 2 }, 2), ich.UserId)
@@ -7196,11 +7387,20 @@ do
 		sp.phase, sp.modus = "spiel", "zm"
 		sp.tafel = { { uid = ich.UserId, name = "Ich", punkte = 1250, k = 0, t = 0, d = 0 } }
 		sp.runde, sp.zombies, sp.ziel, sp.teams, sp.rk = 1, 3, 0, { 0, 0 }, nil
+		sp.klWahl, sp.klPhase = nil, nil -- der echte Stand kann mitten in einer Klassik-Wahl stehen; dort fehlen die Knöpfe mit Absicht (Prüfung unten)
 		Gui.standNeu(sp)
 		local da = HudC.teile.feuer.Visible and HudC.teile.sprint.Visible and HudC.teile.leben.Visible
 		local shop = HudC.teile.schrott.Text
 		pruefe("Handy: Kampfknöpfe und Lebensbalken nur im Match, in der Lobby ist das Bild frei", weg and da, tostring(weg) .. " / " .. tostring(da))
 		pruefe("Zombies: Die eigenen Punkte und der Weg zum Shop stehen links in der Anzeige", string.find(shop, "1.250 Punkte", 1, true) ~= nil and string.find(shop, "Knopf SHOP", 1, true) ~= nil, shop)
+		-- Klassik mit offenen Karten: keine Kampfknöpfe dahinter; ohne Karten sind sie wieder da
+		local mitKarten = table.clone(sp)
+		mitKarten.modus, mitKarten.klPhase = "kl", "kampf"
+		mitKarten.klWahl = { { id = R.PERKS.LISTE[1].id, n = "Name", d = "Text", farbe = "#ffffff", selten = "Selten", stufe = 1, max = 3 } }
+		Gui.standNeu(mitKarten)
+		local hinter = Gui.wahlFenster.Visible and not HudC.teile.feuer.Visible and not HudC.teile.sprint.Visible
+		Gui.standNeu(sp)
+		pruefe("Klassik am Handy: Solange die Fähigkeiten-Karten offen sind, liegen keine Kampfknöpfe dahinter", hinter and not Gui.wahlFenster.Visible and HudC.teile.feuer.Visible, tostring(hinter) .. " / " .. tostring(HudC.teile.feuer.Visible))
 		Gui.standNeu(lob)
 		Gui.menu(false)
 		-- Klassik-Karten auf kleinem Bild: 92 statt 150 px (Größen und Überlappung: tests/faehigkeiten.sh), Texte passen sich an
@@ -7255,11 +7455,24 @@ do
 	local GS = game:GetService("GuiService")
 	local eingabe0 = Gui.eingabe
 	Gui.eingabe = function() return "pad" end
+	local wahlVorher, phaseVorher = Gui.stand.klWahl, Gui.stand.phase
+	Gui.stand.klWahl = nil -- offene Klassik-Karten würden nach dem Schließen mit Absicht wieder gewählt (nächste Prüfung)
+	Gui.klWahl(nil)
 	Gui.menu(false)
 	Gui.menu(true, "arsenal")
 	local gewaehlt = GS.SelectedObject
 	Gui.menu(false)
 	local danachLeer = GS.SelectedObject == nil
+	if phaseVorher ~= "ende" then
+		Gui.stand.phase = "spiel"
+		Gui.stand.klWahl = { { id = R.PERKS.LISTE[1].id, n = "Name", d = "Text", farbe = "#ffffff", selten = "Selten", stufe = 1, max = 3 } }
+		Gui.menu(true, "arsenal")
+		local verdeckt = not Gui.wahlFenster.Visible
+		Gui.menu(false)
+		pruefe("Controller: Sind noch Fähigkeiten-Karten offen, ist nach dem Schließen des Menüs wieder die erste Karte gewählt", verdeckt and Gui.wahlFenster.Visible and GS.SelectedObject ~= nil and GS.SelectedObject == Gui.wahlKarten()[1], tostring(verdeckt) .. " / " .. tostring(GS.SelectedObject and GS.SelectedObject.Name))
+		Gui.klWahl(nil)
+	end
+	Gui.stand.klWahl, Gui.stand.phase = wahlVorher, phaseVorher
 	Gui.eingabe = eingabe0
 	pruefe("Controller: Im geöffneten Menü ist gleich der offene Reiter gewählt, beim Schließen ist die Auswahl weg", gewaehlt ~= nil and gewaehlt == Gui.ersterKnopf() and (danachLeer or Gui.menuOffen), tostring(gewaehlt and gewaehlt.Text))
 	-- Controller: Die Seite wird neu gezeichnet (neuer Kontostand), während ein Knopf darauf gewählt ist: Gewählt bleibt der Knopf an derselben Stelle.
@@ -7305,6 +7518,188 @@ do
 			"Knopf " .. nr .. " von " .. #vor .. ": " .. tostring(neuGebaut) .. " / " .. tostring(gleich) .. " / " .. tostring(reiterBleibt) .. " / " .. tostring(shopBleibt))
 	end
 	fehlerZeigen("Anzeige und Inszenierung")
+	-- Lebendige Anzeige: Kopf des eigenen Roboters, Waffenbild und Patronen, Führung und Schlussuhr, Bilder in der Abschuss-Liste
+	;(function() -- eigene Funktion: Eine Luau-Funktion darf höchstens 200 locals haben
+		local Lei, Tw = geladen["client/Leistung"], game:GetService("TweenService")
+		local stufeVor = Lei.stufe
+		Lei.stufe = 3
+		HudC.anordnen(1280, 720, false)
+		local function rahmen(eltern: any, name: string): { any }
+			local l = {}
+			for _, o in eltern and eltern:GetDescendants() or {} do
+				if o.Name == name then table.insert(l, o) end
+			end
+			return l
+		end
+		-- zählt, was die Anzeige in dieser Zeit setzt, bewegt und neu anlegt
+		local meta: any = getmetatable(leben)
+		local function zaehlen(tun: () -> ()): (number, number, number, number)
+			local setzt, bewegt, endlos, neu = 0, 0, 0, 0
+			local altSetzen, altTween, altNeu = meta.__newindex, Tw.Create, M.Instance.new
+			meta.__newindex = function(o: any, k: any, v: any)
+				setzt += 1
+				altSetzen(o, k, v)
+			end
+			rawset(Tw, "Create", function(t: any, o: any, info: any, ziel: any)
+				bewegt += 1
+				if (info.a[4] or 0) < 0 then endlos += 1 end
+				return altTween(t, o, info, ziel)
+			end)
+			local vor = 0
+			for _, n in M.zaehler do vor += n end
+			local gut, was = pcall(tun)
+			for _, n in M.zaehler do neu += n end
+			neu -= vor
+			meta.__newindex = altSetzen
+			rawset(Tw, "Create", nil)
+			if not gut then error(was) end
+			return setzt, bewegt, endlos, neu
+		end
+		-- Kopf
+		local kopf = leben:FindFirstChild("Kopf"):FindFirstChild("Symbol")
+		local function huelle(): string
+			local t = ""
+			for _, f in kopf:GetChildren() do if f.ClassName == "Frame" then t ..= f.BackgroundColor3:ToHex() .. (if f.Visible then "+" else "-") end end
+			return t
+		end
+		HudC.ruestung(1)
+		HudC.leben(100, 100)
+		HudC.band(tafelMit({ 3, 2 }, 1), ich.UserId)
+		local a = huelle()
+		local blau = tafelMit({ 3, 2 }, 1)
+		blau.tafel[1].farbe = M.Color3.fromRGB(40, 90, 255)
+		HudC.band(blau, ich.UserId)
+		local b = huelle()
+		HudC.ruestung(1, R.KOPF - 0.4)
+		local c = huelle()
+		HudC.ruestung(1, R.KOPF)
+		pruefe("Kopf neben dem Lebensbalken: hat die Farbe des eigenen Roboters und trägt einen Helm, wenn man einen trägt", a ~= b and b ~= c and huelle() == b)
+		local rand = leben:FindFirstChildOfClass("UIStroke")
+		local dickVoll = rand.Thickness
+		local _, _, endlos = zaehlen(function() HudC.leben(18, 100) end)
+		local _, bewegtRuhig = zaehlen(function() for _ = 1, 60 do HudC.leben(18, 100) end end)
+		pruefe("Wenig Leben: dicker Rand (auch ohne Farbe zu sehen), danach steht alles still – keine Bewegung ohne Ende", rand.Thickness > dickVoll and endlos == 0 and bewegtRuhig == 0, endlos .. " endlose Bewegungen")
+		HudC.leben(100, 100)
+		-- Waffe und Patronen
+		local karte = such("MunitionKarte")
+		local formen, mangel, wenigste = {}, "", 99
+		for _, w in D.WAFFEN do
+			HudC.munition(w.d.mag, w.d.mag, w.n, w.m)
+			local bild = karte:FindFirstChild("Waffe")
+			local form, zahl = "", 0
+			for _, t in bild and bild.Visible and bild:GetChildren() or {} do
+				if t.Visible then
+					zahl += 1
+					form ..= string.format("%.1f/%.1f/%.1f;", t.Position.X.Offset, t.Position.Y.Offset, t.Size.X.Offset)
+					if math.abs(t.Position.X.Offset) > bild.Size.X.Offset / 2 or math.abs(t.Position.Y.Offset) > bild.Size.Y.Offset / 2 then mangel ..= w.n .. " ragt hinaus " end
+				end
+			end
+			if zahl < 7 or formen[form] then mangel ..= w.n .. " " end
+			formen[form] = true
+			wenigste = math.min(wenigste, zahl)
+		end
+		pruefe("Munition: Jede der elf Waffen hat ihr eigenes gezeichnetes Bild in der Tafel", mangel == "", wenigste .. " Teile und mehr " .. mangel)
+		local w1 = D.WAFFEN[1]
+		local kRand = karte:FindFirstChildOfClass("UIStroke")
+		HudC.munition(10, 10, w1.n, w1.m)
+		local dick10 = kRand.Thickness
+		HudC.munition(2, 10, w1.n, w1.m)
+		local dick2 = kRand.Thickness
+		HudC.munition(0, 10, w1.n, w1.m)
+		local leer = HudC.magazin()
+		HudC.laden(0.5)
+		local halb = HudC.magazin()
+		HudC.laden(nil)
+		pruefe("Munition: wenig ist auch ohne Farbe zu sehen, beim Nachladen füllen sich die Patronen mit", dick2 > dick10 and leer == 0 and halb == 5 and HudC.magazin() == leer, leer .. " → " .. halb)
+		HudC.munition(25, 25, "M4A1", "m4")
+		local proSchuss, _, _, neuSchuss = zaehlen(function() for i = 24, 15, -1 do HudC.munition(i, 25, "M4A1", "m4") end end)
+		local ruhe = zaehlen(function() for _ = 1, 60 do HudC.munition(15, 25, "M4A1", "m4") end end)
+		pruefe("Dauerfeuer: höchstens zehn Änderungen je Schuss und nichts Neues, ohne Schuss gar keine", proSchuss <= 100 and neuSchuss == 0 and ruhe == 0, proSchuss / 10 .. " je Schuss, " .. ruhe .. " in Ruhe")
+		-- Punkteband
+		local function vorn(): string
+			local t = ""
+			for _, n in { "Links", "Rechts" } do
+				local p = such(n):FindFirstChild("Vorn")
+				t ..= if not p then "?" elseif not p.Visible then "-" elseif p.BackgroundColor3 == HudC.AKZENT then "!" else "+"
+			end
+			return t
+		end
+		local folge = {}
+		for _, x in { { 3, 1 }, { 2, 2 }, { 1, 4 }, { 19, 18 }, { 20, 18 } } do
+			local s = tafelMit({ x[1], x[2] }, 1)
+			HudC.band(s, ich.UserId)
+			table.insert(folge, vorn())
+		end
+		pruefe("Punkteband: Wer führt, dessen Zahl steht auf einer Platte; fehlt nur noch ein Punkt, wird sie rot; bei Gleichstand keine", table.concat(folge, " ") == "+- -- -+ !- +-", table.concat(folge, " "))
+		local s0 = tafelMit({ 5, 3 }, 1)
+		HudC.band(s0, ich.UserId)
+		local still = zaehlen(function() for _ = 1, 20 do HudC.band(s0, ich.UserId) end end)
+		local uhren = {}
+		for _, r in { 200, 30, 12, 5 } do
+			s0.rest = r
+			HudC.band(s0, ich.UserId)
+			local k = such("Mitte")
+			local strich = k and k:FindFirstChild("Rest")
+			table.insert(uhren, if strich and strich.Visible then math.floor(strich.Size.X.Scale * 100 + 0.5) else 0)
+		end
+		s0.rest = 200
+		HudC.band(s0, ich.UserId)
+		pruefe("Punkteband: Kommt derselbe Stand noch einmal, wird nichts neu gesetzt", still == 0, still .. " Änderungen bei 20 Ständen")
+		pruefe("Schlussuhr: in den letzten 30 Sekunden brennt ein Strich unter der Uhr ab", uhren[1] == 0 and uhren[2] > uhren[3] and uhren[3] > uhren[4] and uhren[4] > 0, table.concat(uhren, " "))
+		-- Abschuss-Liste
+		local wieVielte = 0
+		local function melden(wi: number, kopf: boolean, ichWert: number): any
+			wieVielte += 1
+			HudC.abschuss({ taeter = "Nr" .. wieVielte .. "x", opfer = "Zwei", wi = wi, kopf = kopf }, ichWert)
+			for _, z in HudC.feedZeilen() do
+				if string.find(z.Text, "Nr" .. wieVielte .. "x", 1, true) then return z end
+			end
+			return nil
+		end
+		local r1 = melden(5, false, 0)
+		local bild1, k1 = rahmen(r1, "Waffe")[1], rahmen(r1, "Kopftreffer")[1]
+		local r2 = melden(8, true, 1)
+		local bild2, k2 = rahmen(r2, "Waffe")[1], rahmen(r2, "Kopftreffer")[1]
+		pruefe("Abschuss-Liste: zwischen den Namen das Bild der Waffe, bei Kopftreffern dazu ein durchschossener Kopf; der eigene Abschuss hat einen dicken Rand",
+			bild1 ~= nil and bild1.Visible and bild2 ~= nil and not (k1 and k1.Visible) and k2 ~= nil and k2.Visible and not string.find(r1.Text, "///", 1, true) and r2:FindFirstChildOfClass("UIStroke").Thickness > r1:FindFirstChildOfClass("UIStroke").Thickness)
+		for i = 1, 12 do melden(i % 11 + 1, true, 1) end
+		local _, _, _, neuListe = zaehlen(function() for i = 1, 12 do melden(i % 11 + 1, i % 2 == 0, 1) end end)
+		-- „Niedrig“: gleiche Zeichen, aber nichts springt
+		Lei.stufe = 1
+		local _, bewegt1 = zaehlen(function()
+			melden(3, true, 1)
+			HudC.munition(14, 25, "M4A1", "m4")
+			HudC.band(tafelMit({ 6, 3 }, 1, { rest = 9 }), ich.UserId)
+			HudC.band(tafelMit({ 7, 3 }, 1, { rest = 8 }), ich.UserId)
+		end)
+		Lei.stufe = 3
+		local _, bewegt3 = zaehlen(function() HudC.band(tafelMit({ 8, 3 }, 1, { rest = 7 }), ich.UserId) end)
+		pruefe("Anzeige: Abschuss-Meldungen legen nichts Neues an; auf „Niedrig“ springt und zuckt nichts, sonst schon", neuListe == 0 and bewegt1 == 0 and bewegt3 >= 2, neuListe .. " neu, Niedrig " .. bewegt1 .. ", sonst " .. bewegt3)
+		-- XP-Balken: Rangabzeichen in der Farbe des Rangs
+		local Lo, profilVor = Gui.lohn, Gui.profil
+		local ringe = {}
+		for _, lv in { 1, 22 } do
+			local xp = 0
+			for i = 1, lv - 1 do xp += R.xpBedarf(i) end
+			local p = {}
+			for k, v in profilVor do p[k] = v end
+			p.xp = math.ceil(xp)
+			p.level, p.cur, p.need = R.level(p.xp)
+			Gui.profil = p
+			Lo.profil(nil, p)
+			local platte = Lo.lvLinks.Parent:FindFirstChild("Platte")
+			table.insert(ringe, if platte then platte.BackgroundColor3:ToHex() else "fehlt")
+		end
+		Gui.profil = profilVor
+		Lo.profil(nil, profilVor)
+		pruefe("XP-Balken: Das Level steht in einem Abzeichen in der Farbe des Rangs", ringe[1] ~= "fehlt" and ringe[1] ~= ringe[2], table.concat(ringe, " / "))
+		-- schmalstes Handy: beide Tafeln unten ganz im Bild
+		HudC.anordnen(568, 320, true)
+		local l = eck("leben", 568, 320)
+		pruefe("Schmalstes Handy (568×320): Die Lebenstafel ragt links nicht hinaus", l[1] >= 0, math.floor(l[1]) .. " px")
+		HudC.anordnen(1280, 720, false)
+		Lei.stufe = stufeVor
+	end)()
 end
 
 -- 3D-Bilder im Menü (Buehne.luau): Nach der Belohnung schwenkt der Roboter auf der Startseite weiter; eine Aura mit Fehler fehlt nur selbst, das Menü läuft weiter
