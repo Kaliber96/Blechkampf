@@ -399,6 +399,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	k.ki.letztePos = nil
 	-- neues Leben: nichts vom alten Gefecht mitnehmen (sonst liefe ein Bot nach dem Wiederkommen erst zu der Stelle, an der er fiel)
 	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.blickWer, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil, nil
+	k.ki.fleck, k.ki.druckBis = nil, nil
 	k.ki.wp, k.ki.wpBis = nil, 0 -- auch der alte Wegpunkt (z. B. die Stelle des letzten Gefechts) gilt nach dem Wiederkommen nicht mehr
 	k.schutzWort = nil
 	k.imSchuss, k.waffeNeu = false, nil
@@ -813,7 +814,7 @@ local function schussAus(k: any)
 	k.imSchuss = false
 	if k.waffeNeu then
 		k.waffeNeu = nil
-		K.ausruestung(k)
+		if K.laeuft then K.ausruestung(k) end -- war es der Schuss zum Sieg, bleibt die Waffe, mit der man auf dem Treppchen steht
 	end
 end
 
@@ -1493,7 +1494,7 @@ local function botDenken(k: any)
 			lauf = if abstand > 8 and w.Magnitude > 0.1 then w.Unit else Vector3.zero
 		end
 		-- Regel 2 gilt auch für das Nachlaufen: Führt der Weg zum Gegner gleich wieder hinter eine Mauer, bleibt der Bot stehen und schießt.
-		if abstand <= k.werte.reichweite and lauf.Magnitude > 0.05
+		if abstand <= k.werte.reichweite and lauf.Magnitude > 0.05 and jetzt >= (ki.druckBis or 0)
 			and not (sicht(auge(k) + lauf.Unit * 1.2, augeZiel) and sicht(auge(k) + lauf.Unit * 3.5, augeZiel)) then
 			if not nachlauf and Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position - quer * 3.5)
 				and sicht(auge(k) - quer * 1.2, augeZiel) and sicht(auge(k) - quer * 3.5, augeZiel) then
@@ -1502,6 +1503,14 @@ local function botDenken(k: any)
 			else
 				lauf = Vector3.zero
 			end
+		end
+		-- Kommt er 1,2 s lang nicht weiter als 3 Studs vom Fleck (er steht, oder er zappelt an einer schmalen Sichtkante hin und her), geht er 1,5 s lang
+		-- auf dem Weg zum Gegner weiter, auch wenn die Sicht dabei kurz abreißt. Sonst standen sich zwei Bots bis zu 13 s lang so gegenüber.
+		if not ki.fleck or (k.wurzel.Position - ki.fleck).Magnitude > 3 then
+			ki.fleck, ki.fleckAb = k.wurzel.Position, jetzt
+		elseif jetzt - ki.fleckAb > 1.2 then
+			ki.fleck = nil
+			ki.nachBis, ki.druckBis = jetzt + 1.5, jetzt + 1.5
 		end
 		steuern(k, lauf, 3.5)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end

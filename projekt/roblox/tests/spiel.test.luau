@@ -2188,6 +2188,9 @@ local function blitz(k: any)
 		return
 	end
 	local function bereit(f: any)
+		-- Fiel er gerade erst, läuft seine echte Rückkehr noch: abwarten. Sonst käme sie mitten in die Messung unten (Startwert 1104: „nach 0,12 s wieder da“)
+		local geduld = M.jetzt() + 3
+		while not f.lebt and M.jetzt() < geduld do M.lauf(0.05) end
 		if not f.lebt then Kampf.aufstellen(f, M.Vector3.new(0, 3, 0)) end
 		f.schutzBis = 0
 	end
@@ -4946,6 +4949,7 @@ for _ = 1, 20 do
 					englischSehen("Match " .. tostring(echt) .. ", Menü " .. r)
 				end
 				Gui.menu(false)
+				kl.wahlSeit = M.jetzt() -- nach dem Menü nehmen die Karten wieder erst nach 0,6 s einen Druck an
 			end
 		end
 		schritt += 1
@@ -5220,6 +5224,7 @@ pruefe("Bots bleiben nicht grundlos stehen (kein Gegner im Blick, Wegpunkt noch 
 pruefe("Bots und Zombies hängen kaum fest (höchstens 1 Fall je 100 Lauf-Sekunden)", festFaelle <= math.max(2, laufSekunden / 100), festFaelle .. " Fälle in " .. math.floor(laufSekunden) .. " Lauf-Sekunden")
 
 -- 5) Aufräumen: keine Figuren-Leichen, Spieler geht, Spielstand wird gespeichert
+portalePassen = nil -- ab hier steht der Spieler nur noch da: In Matches nebenher gilt er als untätig, und dann zählen seine Aufgaben für die Portale nicht
 local schreibVor = M.lagerSchreiben or 0
 game:GetService("Players").PlayerRemoving:Fire(zweiter)
 zweiter.Parent = nil
@@ -6103,6 +6108,10 @@ do
 		return if b then b:GetAttribute("TextDe") or b.Text else "–"
 	end
 	-- Der Server spielt hier nicht mit: Was ein Knopf schickt, wird nur notiert, und kein Stand und kein Profil funkt dazwischen
+	-- Im Hintergrund läuft das Spiel weiter: Endet dort gerade ein Match, kommen Rangliste und Belohnung erst nach und nach – und liegen dann (wie gewollt)
+	-- über dem Menü, wo keine Bild-Schleife mehr läuft (Startwerte 1069, 1077, 1083, 1091). Also abwarten, bis wieder ein Match läuft, höchstens 60 s
+	local geduldA = M.jetzt() + 60
+	while standLetzt.phase ~= "spiel" and M.jetzt() < geduldA do M.lauf(0.5) end
 	local leitungen = { { Netz.holen("Aktion"), "OnServerEvent" }, { Netz.holen("Stand"), "OnClientEvent" }, { Netz.holen("Profil"), "OnClientEvent" } }
 	local vorher, gesendet = {}, {} :: { any }
 	for i, l in leitungen do
@@ -6110,6 +6119,12 @@ do
 		vorher[i] = s.h
 		s.h = if i == 1 then { function(_, ...) table.insert(gesendet, { ... }) end } else {}
 	end
+	-- Die Seiten sind die der Lobby, nicht die eines laufenden Matches
+	local lobA = table.clone(standLetzt)
+	lobA.phase, lobA.wahl, lobA.stimmen, lobA.ergebnis, lobA.podest, lobA.untaetig = "pause", lobA.wahl or {}, lobA.stimmen or {}, nil, nil, nil
+	AnsageC.rangZu()
+	Gui.lohn.zu()
+	Gui.standNeu(lobA)
 	local function zuletzt(): string
 		local e = gesendet[#gesendet]
 		return if e then tostring(e[1]) .. "/" .. tostring(e[2]) .. "/" .. tostring(e[3]) .. (if #e > 3 then "/mehr" else "") else "nichts"

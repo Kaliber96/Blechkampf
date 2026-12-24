@@ -1433,7 +1433,12 @@ function G.menu(an: boolean, reiter: string?)
 	if not an and G.stand and G.stand.phase == "ende" then an = true end
 	G.menuOffen = an
 	if not an then G.lohn.zu() end -- sonst bliebe die Belohnung ohne Mauszeiger stehen
-	if an then wahl.Visible = false end -- die Fähigkeiten-Karten lägen sonst bis zum nächsten Stand (bis zu 1 s) über dem Menü; danach kommen sie von selbst wieder
+	-- Fähigkeiten-Karten: Mit dem Menü gehen sie, ohne es sind sie sofort wieder da (nicht erst mit dem nächsten Stand, bis zu 1 s später)
+	if an then
+		wahl.Visible = false
+	elseif G.stand and G.stand.phase == "spiel" and G.stand.klWahl then
+		(G :: any).klWahl(G.stand.klWahl, G.stand.rest)
+	end
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	G.sprachwahl.zu() -- ebenso das Fenster mit den Sprachen
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end

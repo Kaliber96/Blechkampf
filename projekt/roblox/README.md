@@ -133,6 +133,9 @@ Die größte Fassung bisher: Karten, Raketenkrieg, Siegerehrung, Auren, Menüs u
 - Lädt ein Spielstand verspätet, zieht sich die Figur danach richtig um (Skin, Hut, Aura, Schussfarbe).
 - Wer mit einem Satz durch eine Wand springt und schießt, trifft nichts mehr (vorher zählten 104 von 375 solcher Schüsse, jetzt 0). Wer wirklich kurz ruckelt (bis 0,5 Sekunden), verliert keinen Treffer.
 - Wer unter dem Boden hindurch zum Gegner läuft und schießt, trifft nichts mehr (vorher zählten 24 von 24 solcher Schüsse, jetzt 0).
+- Bots bleiben im Kampf nicht mehr stehen, wenn sie den Gegner nur durch einen schmalen Spalt sehen (vorher bis zu 13 Sekunden, in 35 gleichen Matches 25-mal länger als 4 Sekunden, jetzt nie). Ihre Stärke bleibt gleich.
+- Schummel-Schutz: Auch wer knapp in den Boden sinkt, kommt nicht mehr unbemerkt durch eine Mauer.
+- Klassik: Schließt man das Menü während der Wahl, sind die Fähigkeiten-Karten sofort wieder da. Gun Game: Der Sieger steht mit der Waffe auf dem Treppchen, mit der er gewonnen hat.
 - Wechselt die Waffe mitten im Dauerfeuer (Gun Game, Waffenständer, Zombie-Laden), zählt kein Schuss mehr für die falsche Waffe.
 
 **Behoben (Ablauf, Raketenkrieg, Bedienung)**

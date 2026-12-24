@@ -971,6 +971,27 @@ do
 	b.hum.Health = 0
 	pruefe("Gun Game: selbst zerstört gibt keinen Aufstieg, ein gewöhnlicher Abschuss genau eine Stufe, der letzte Abschuss gewinnt auch durch Zurücksetzen genau einmal",
 		selbst and einmal == 2 and davor == 0 and siege == 1, tostring(selbst) .. ", Stufe " .. einmal .. ", Siege " .. siege)
+	-- Ein Schuss zerstört zwei: Der erste gibt die letzte Stufe (die Waffe wechselt erst nach dem Schuss), der zweite den Sieg. Auf dem Treppchen
+	-- steht dann die Waffe des Sieges, und dabei bleibt es (Startwert 1080)
+	aufraeumen()
+	leereKarte({})
+	local rpg = 0
+	for nr, w in holen("shared/Daten").WAFFEN do if w.id == "rpg" then rpg = nr end end
+	Kampf.modus, Kampf.ggFolge = "gg", { 2, rpg, 1 }
+	Kampf.botPlan = function() return nil end
+	local s, sp = spielerDa("Doppelt", 5013, V3.new(-30, 3.2, 0))
+	local o1, o2 = spielerDa("Opfer1", 5014, V3.new(10, 3.2, 0)), spielerDa("Opfer2", 5015, V3.new(11, 3.2, 3))
+	s.ggStufe = 2
+	Kampf.ausruestung(s)
+	M.lauf(3.5)
+	for _, o in { o1, o2 } do o.hp, o.schutzBis = 1, 0 end
+	local beimSieg, mal = 0, 0
+	Kampf.beiGGSieg = function(k) beimSieg, mal, Kampf.laeuft = k.wi, mal + 1, false end
+	s.wurzel.CFrame = M.CFrame.lookAt(s.wurzel.Position, o1.wurzel.Position)
+	holen("shared/Netz").holen("Schuss").OnServerEvent:Fire(sp, { { pos = o1.wurzel.Position + V3.new(-0.7, 0, 0), teil = o1.figur:FindFirstChild("Rumpf") } }, rpg)
+	M.lauf(0.5)
+	pruefe("Gun Game: Bringt ein Schuss mit zwei Abschüssen den Sieg, behält der Sieger die Waffe des Sieges", mal == 1 and beimSieg == rpg and s.wi == rpg, mal .. " Sieg, Waffe " .. beimSieg .. " → " .. s.wi)
+	Kampf.laeuft = true
 	Kampf.beiGGSieg = sieg0
 	aufraeumen()
 	Kampf.modus, Kampf.ggFolge = "dm", {}
@@ -1179,6 +1200,35 @@ do
 	aufraeumen()
 	workspace.Gravity = schwere
 end
+-- 6d5) In den Boden gesunken durch die Mauer gelaufen: Die Mauer zählt erst ab 0,3 Studs Höhe, darunter ging es langsam mitten hindurch
+do
+	local Schuss = holen("shared/Netz").holen("Schuss")
+	local schwere = workspace.Gravity
+	workspace.Gravity = 93.75
+	local getroffen, los = 0, 0
+	for i, tief in { -0.5, 0.1, 0.25 } do
+		leereKarte({ { 97, 20, 6, 80, 0, 14 } })
+		local k, sp = spielerDa("Sinker" .. i, 5370 + i, V3.new(-20, 3.2, 0))
+		local z = spielerDa("Sinkerziel" .. i, 5380 + i, V3.new(25, 3.2, 0))
+		Kampf.waffeSetzen(k, 8)
+		M.lauf(3.5)
+		z.hp, z.maxHp, z.schutzBis = 1e6, 1e6, 0
+		local fern, mauer, x = z.wurzel.Position, Kampf.SCHUTZ.zaehler.mauer, -20
+		M.lauf(3, function()
+			if Kampf.SCHUTZ.zaehler.mauer > mauer then return end
+			x = math.min(19, x + 0.45)
+			k.wurzel.CFrame = M.CFrame.lookAt(V3.new(x, tief, 0), V3.new(25, tief, 0))
+		end)
+		k.wurzel.CFrame = M.CFrame.lookAt(V3.new(k.wurzel.Position.X, fern.Y, 0), fern)
+		los += 1
+		Schuss.OnServerEvent:Fire(sp, { { pos = fern + V3.new(-0.7, 0, 0), teil = z.figur:FindFirstChild("Rumpf") } }, 8)
+		if z.hp < 1e6 then getroffen += 1 end
+		aufraeumen()
+	end
+	pruefe("Schummel-Schutz: Auch in den Boden gesunken läuft niemand durch eine Mauer", getroffen == 0 and los == 3, getroffen .. " von " .. los .. " trafen")
+	workspace.Gravity = schwere
+end
+
 -- 6e) Raketenwerfer: Fällt das Ziel, während die Meldung unterwegs ist, geht die Rakete dort hoch, wo es eben noch stand – nicht irgendwo dahinter.
 do
 	local Schuss = holen("shared/Netz").holen("Schuss")
@@ -1461,6 +1511,33 @@ do
 		aufraeumen()
 	end
 	pruefe("Bot im engen Gang mit Gegner im Blick zappelt nicht zwischen den Wänden (höchstens 12 Richtungswechsel in 12 s)", schlimm <= 12, "höchstens " .. schlimm .. " " .. welche)
+end
+
+-- 8b) Gegner nur durch eine schmale Lücke zu sehen: Der Bot darf dort nicht bis ans Ende des Kampfes stehen oder auf der Stelle zappeln.
+--     Bis zu dieser Änderung blieb er an der Sichtkante, bis einer von beiden fiel (im Match bis 13,2 s lang).
+do
+	local V3 = M.Vector3
+	local schlimm, welche = 0, ""
+	for _, luecke in { 1, 1.6, 2.4 } do
+		leereKarte({ { 95, 0, 10, 60 - luecke / 2, 0, 10 }, { 95, 60 + luecke / 2, 10, 60 - luecke / 2 - 14, 0, 10 } })
+		local z = Kampf.neu({ name = "Ziel", bot = false })
+		z.ups = {}
+		Kampf.aufstellen(z, V3.new(30, 3.2, 0))
+		local b = Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 6 })
+		b.ups = {}
+		Kampf.aufstellen(b, V3.new(-12, 3.2, 0))
+		local fleck, ab, lang = b.wurzel.Position, M.jetzt(), 0
+		for _ = 1, 100 do
+			M.lauf(0.12)
+			z.hp, z.schutzBis = 100, M.jetzt() + 9
+			local p = b.wurzel.Position
+			if (p - fleck).Magnitude > 3 then fleck, ab = p, M.jetzt() end
+			lang = math.max(lang, M.jetzt() - ab)
+		end
+		if lang > schlimm then schlimm, welche = lang, string.format("Lücke %.1f Studs", luecke) end
+		aufraeumen()
+	end
+	pruefe("Bot mit Gegner hinter einer schmalen Lücke steht oder zappelt dort nicht länger als 4 s auf der Stelle", schlimm <= 4, string.format("längstens %.1f s, %s", schlimm, welche))
 end
 
 -- 9) Boss: Warnkreis, Stampfer mit Flächenschaden, Wand schützt, Sprung zu weit entfernten Spielern, ruft Hilfe

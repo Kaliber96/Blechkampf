@@ -45852,6 +45852,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	k.ki.letztePos = nil
 	-- neues Leben: nichts vom alten Gefecht mitnehmen (sonst liefe ein Bot nach dem Wiederkommen erst zu der Stelle, an der er fiel)
 	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.blickWer, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil, nil
+	k.ki.fleck, k.ki.druckBis = nil, nil
 	k.ki.wp, k.ki.wpBis = nil, 0 -- auch der alte Wegpunkt (z. B. die Stelle des letzten Gefechts) gilt nach dem Wiederkommen nicht mehr
 	k.schutzWort = nil
 	k.imSchuss, k.waffeNeu = false, nil
@@ -46266,7 +46267,7 @@ local function schussAus(k: any)
 	k.imSchuss = false
 	if k.waffeNeu then
 		k.waffeNeu = nil
-		K.ausruestung(k)
+		if K.laeuft then K.ausruestung(k) end -- war es der Schuss zum Sieg, bleibt die Waffe, mit der man auf dem Treppchen steht
 	end
 end
 
@@ -46946,7 +46947,7 @@ local function botDenken(k: any)
 			lauf = if abstand > 8 and w.Magnitude > 0.1 then w.Unit else Vector3.zero
 		end
 		-- Regel 2 gilt auch für das Nachlaufen: Führt der Weg zum Gegner gleich wieder hinter eine Mauer, bleibt der Bot stehen und schießt.
-		if abstand <= k.werte.reichweite and lauf.Magnitude > 0.05
+		if abstand <= k.werte.reichweite and lauf.Magnitude > 0.05 and jetzt >= (ki.druckBis or 0)
 			and not (sicht(auge(k) + lauf.Unit * 1.2, augeZiel) and sicht(auge(k) + lauf.Unit * 3.5, augeZiel)) then
 			if not nachlauf and Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position - quer * 3.5)
 				and sicht(auge(k) - quer * 1.2, augeZiel) and sicht(auge(k) - quer * 3.5, augeZiel) then
@@ -46955,6 +46956,14 @@ local function botDenken(k: any)
 			else
 				lauf = Vector3.zero
 			end
+		end
+		-- Kommt er 1,2 s lang nicht weiter als 3 Studs vom Fleck (er steht, oder er zappelt an einer schmalen Sichtkante hin und her), geht er 1,5 s lang
+		-- auf dem Weg zum Gegner weiter, auch wenn die Sicht dabei kurz abreißt. Sonst standen sich zwei Bots bis zu 13 s lang so gegenüber.
+		if not ki.fleck or (k.wurzel.Position - ki.fleck).Magnitude > 3 then
+			ki.fleck, ki.fleckAb = k.wurzel.Position, jetzt
+		elseif jetzt - ki.fleckAb > 1.2 then
+			ki.fleck = nil
+			ki.nachBis, ki.druckBis = jetzt + 1.5, jetzt + 1.5
 		end
 		steuern(k, lauf, 3.5)
 		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
@@ -48238,8 +48247,8 @@ function K.imMauerwerk(pos: Vector3): boolean
 	local m = K.aktuell
 	if not m then return false end
 	local px, pz = pos.X + m.w / 2, pos.Z + m.h / 2
-	-- (pos.Y < 0: Die Mitte liegt unter dem Boden. Dort stehen keine Mauern im Weg – so ging es unter jeder hindurch bis zum Gegner)
-	if pos.Y < 0 or px < -0.5 or pz < -0.5 or px > m.w + 0.5 or pz > m.h + 0.5 then return true end
+	-- (pos.Y < 0.5: Die Mitte steckt im oder unter dem Boden – ehrlich liegt sie nie unter 1,1. Dort stehen keine Mauern im Weg, so ging es unter jeder hindurch bis zum Gegner)
+	if pos.Y < 0.5 or px < -0.5 or pz < -0.5 or px > m.w + 0.5 or pz > m.h + 0.5 then return true end
 	for _, p in m.parts do
 		if pos.Y > p[5] + 0.3 and pos.Y < p[6] - 0.3 then
 			if p[7] == "rund" or p[7] == "fass" then
@@ -73345,7 +73354,12 @@ function G.menu(an: boolean, reiter: string?)
 	if not an and G.stand and G.stand.phase == "ende" then an = true end
 	G.menuOffen = an
 	if not an then G.lohn.zu() end -- sonst bliebe die Belohnung ohne Mauszeiger stehen
-	if an then wahl.Visible = false end -- die Fähigkeiten-Karten lägen sonst bis zum nächsten Stand (bis zu 1 s) über dem Menü; danach kommen sie von selbst wieder
+	-- Fähigkeiten-Karten: Mit dem Menü gehen sie, ohne es sind sie sofort wieder da (nicht erst mit dem nächsten Stand, bis zu 1 s später)
+	if an then
+		wahl.Visible = false
+	elseif G.stand and G.stand.phase == "spiel" and G.stand.klWahl then
+		(G :: any).klWahl(G.stand.klWahl, G.stand.rest)
+	end
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	G.sprachwahl.zu() -- ebenso das Fenster mit den Sprachen
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" or G.reiter == "rkshop" then G.reiter = "spielen" end

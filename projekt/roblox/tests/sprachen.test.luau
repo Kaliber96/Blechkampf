@@ -1097,6 +1097,16 @@ do
 		local vorMenue = Gui.wahlFenster.Visible
 		Gui.menu(true)
 		pruefe("Fähigkeiten-Wahl: Geht das Menü auf, sind die Karten sofort weg und liegen nicht noch bis zu eine Sekunde darüber", vorMenue and not Gui.wahlFenster.Visible, tostring(vorMenue) .. " / " .. tostring(Gui.wahlFenster.Visible))
+		local standAlt = Gui.stand
+		Gui.stand = { phase = "spiel", modus = "kl", klPhase = "wahl", klWahl = karten, rest = 18 }
+		Gui.menu(false)
+		local wiederDa = Gui.wahlFenster.Visible
+		Gui.menu(true)
+		Gui.stand = { phase = "spiel", modus = "kl", klPhase = "kampf", rest = 80 }
+		Gui.klWahl(nil)
+		Gui.menu(false)
+		pruefe("Fähigkeiten-Wahl: Geht das Menü zu, sind die Karten sofort wieder da – ohne laufende Wahl kommt keine", wiederDa and not Gui.wahlFenster.Visible, tostring(wiederDa) .. " / " .. tostring(Gui.wahlFenster.Visible))
+		Gui.stand = standAlt
 		Gui.klWahl(nil)
 		Gui.menu(false)
 		pruefe("Fähigkeiten-Wahl: Wer gerade noch springt, lädt oder schießt, wählt nicht aus Versehen – die Karten nehmen erst nach 0,6 s einen Druck an", sofort == 0 and offen and #gesendet == 1 and gesendet[1] == 2,
