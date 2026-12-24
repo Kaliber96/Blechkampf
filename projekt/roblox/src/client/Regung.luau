@@ -111,7 +111,7 @@ local function anmelden(figur: Model, frisch: boolean): boolean -- frisch: gerad
 	local g: { [string]: Motor6D } = {}
 	local n = 0
 	for _, t in figur:GetDescendants() do
-		if t:IsA("Motor6D") and t.Name ~= "SkinZug" and t.Name ~= "HutZug" and t.Part0 and t.Part1 then
+		if t:IsA("Motor6D") and t.Name ~= "SkinZug" and t.Name ~= "HutZug" and t.Name ~= "AuraZug" and t.Part0 and t.Part1 then
 			g[t.Name] = t
 			n += 1
 		end
@@ -934,6 +934,37 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean, fern: number
 		for _, a in r.augen do a.Transparency = if r.blinkt then 1 else 0 end
 		r.blinkAb = t + (if r.blinkt then 0.1 elseif math.random() < 0.2 then 0.12 elseif zombie then 1 + math.random() * 3 else 2.2 + math.random() * 4)
 	end
+end
+
+-- ---------- Roboter in einem Bild ----------
+-- Menü und Rangliste: In einem WorldModel rechnet Roblox Gelenke auch in einem ViewportFrame. Der Roboter steht darin, atmet, blinzelt, sieht sich um und macht
+-- Gesten – mit derselben Rechnung wie im Spiel. bild(dt) bewegt ihn, geste(name) lässt ihn etwas tun; vonSelbst = im Stand auch einmal ohne Aufforderung winken.
+export type Puppe = { bild: (number) -> (), geste: (string) -> (), hoch: (number) -> (), krone: (number) -> CFrame }
+-- Wo schwebt die Siegerkrone? Lage im Raum der Wurzel; hoch = ihre Höhe über der Wurzel, wenn er gerade steht. Kleines Wiegen macht sie nicht mit,
+-- verbeugt er sich oder schlägt er einen Salto, bleibt sie auf dem Kopf.
+function G.krone(r: Rec, hoch: number): CFrame
+	local steht = CFrame.new(0, hoch, 0)
+	local rumpf, kopf = r.g.G_Rumpf, r.g.G_Kopf
+	if not rumpf or not kopf then return steht end
+	local still = CFrame.new()
+	local ruhe = rumpf.C0 * rumpf.C1:Inverse() * kopf.C0 * kopf.C1:Inverse()
+	local jetzt = rumpf.C0 * (rumpf.Transform or still) * rumpf.C1:Inverse() * kopf.C0 * (kopf.Transform or still) * kopf.C1:Inverse()
+	local sitzt = jetzt * ruhe:Inverse() * steht
+	return steht:Lerp(sitzt, weich(((sitzt.Position - steht.Position).Magnitude - 0.5) / 0.7))
+end
+function G.puppe(figur: Model, vonSelbst: boolean?): Puppe?
+	if not anmelden(figur, false) then return nil end
+	local r = table.remove(liste) :: Rec -- in der Liste der Mitspieler hat er nichts zu suchen
+	r.bodenAb = math.huge -- unter ihm ist kein Boden, den man suchen könnte
+	if not vonSelbst then r.gesteAb = math.huge end
+	return {
+		bild = function(dt: number) bewegen(r, clamp(dt, 1 / 240, 0.1), os.clock(), true, 0) end,
+		geste = function(name: string)
+			if GESTEN[name] then gesteSetzen(r, name, os.clock()) end
+		end,
+		hoch = function(stoss: number) r.stauchV += stoss end, -- federt in den Knien (−) oder reckt sich (+)
+		krone = function(hoch: number): CFrame return G.krone(r, hoch) end,
+	}
 end
 
 -- ---------- Schüsse der anderen ----------

@@ -7,15 +7,15 @@ local TweenService = game:GetService("TweenService")
 local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
 local Lack = require(RS.Shared.Lack)
-local R = require(RS.Shared.Regeln)
-local RD: any = require(RS.Shared.RaketenDaten)
 local Netz = require(RS.Shared.Netz)
 local Sprache = require(RS.Shared.Sprache)
 local Leistung = require(script.Parent.Leistung)
+local Glas = require(script.Parent.Glas)
 local Ton = require(script.Parent.Ton)
 local WB = require(RS.Shared.WaffenBau)
 local Effekte = require(script.Parent.Effekte)
 local Haltung = require(script.Parent.Haltung)
+local Raketenbild = require(script.Parent.Raketenbild)
 
 local W = {}
 local spieler = Players.LocalPlayer
@@ -39,6 +39,7 @@ W.sprintet = false -- Sprinttaste gehalten (setzt Main); die Waffe senkt sich, s
 W.rutscht = false
 W.sichtPlus = 0 -- so viel Grad geht das Sichtfeld beim Sprinten und Rutschen auf
 W.zusatz = nil :: string?
+W.schussFarbe = 0 -- Nummer aus Zier.SCHUESSE, 0 = ohne (setzt Main aus dem eigenen Spielstand)
 W.getroffen = nil :: Instance? -- Figur, die der letzte eigene Schuss auf diesem Rechner traf; sie leuchtet auf, sobald der Server den Treffer meldet
 local ladenBis = 0
 local letzterSchuss = 0
@@ -87,6 +88,7 @@ function W.zahl(pos: Vector3, schaden: number, krit: boolean)
 		anker.Transparency = 1
 		anker.Size = Vector3.new(0.2, 0.2, 0.2)
 		local b = Instance.new("BillboardGui")
+		b.AutoLocalize = false
 		b.Size = UDim2.fromOffset(110, 40)
 		b.AlwaysOnTop = true
 		b.LightInfluence = 0
@@ -104,7 +106,7 @@ function W.zahl(pos: Vector3, schaden: number, krit: boolean)
 	anker.Position = pos + Vector3.new((math.random() - 0.5) * 0.8, 1.6, (math.random() - 0.5) * 0.8)
 	t.Text = tostring(math.floor(schaden + 0.5)) .. (if krit then "!" else "")
 	t.TextSize = if krit then 30 else 23
-	t.TextColor3 = if krit then Color3.fromRGB(255, 194, 58) else Color3.new(1, 1, 1)
+	t.TextColor3 = if krit then Glas.AKZENT else Color3.new(1, 1, 1)
 	t.TextTransparency = 0
 	t.TextStrokeTransparency = 0.3
 	z1.schild.Enabled = true
@@ -131,6 +133,7 @@ function W.wort(pos: Vector3, was: string, farbe: Color3?)
 	anker.Size = Vector3.new(0.2, 0.2, 0.2)
 	anker.Position = pos + Vector3.new(0, 2.6, 0)
 	local b = Instance.new("BillboardGui")
+	b.AutoLocalize = false
 	b.Size = UDim2.fromOffset(200, 36)
 	b.AlwaysOnTop = true
 	b.LightInfluence = 0
@@ -181,18 +184,32 @@ end
 W.spur = Effekte.spur
 W.funken = Effekte.funken
 W.blitzlicht = Effekte.blitzlicht
+W.lichtFarbe = Effekte.lichtFarbe
 W.splitter = Effekte.splitter
 W.ring = Effekte.ring
 W.truemmer = Effekte.truemmer
 W.aufblitzen = Effekte.aufblitzen
 
-function W.explosion(pos: Vector3, radius: number)
-	Effekte.explosion(pos, radius)
+-- Ruck der eigenen Kamera bei einer Explosion, bis 120 Studs (hören kann man sie weiter)
+local function ruck(pos: Vector3)
 	local cam = workspace.CurrentCamera
 	local nah = if cam then math.clamp(1 - (cam.CFrame.Position - pos).Magnitude / 120, 0, 1) else 0.5
-	W.ton(if radius >= 12 then "rk_einschlag" else "knall", 1, 0.9, pos, if radius >= 12 then 260 else 160) -- kommt hörbar aus seiner Richtung
-	if W.figur() then W.kick = math.max(W.kick, math.min(0.15, W.kick + 0.05 * nah)) end -- nur mit eigener Figur (beim Zuschauen staute er sich auf) und nie mehr als ein kräftiger Stoß; Ruck nur bis 120 Studs (hören kann man Explosionen weiter: 160, Raketeneinschläge 260 Studs)
+	if W.figur() then W.kick = math.max(W.kick, math.min(0.15, W.kick + 0.05 * nah)) end -- nur mit eigener Figur (beim Zuschauen staute er sich auf) und nie mehr als ein kräftiger Stoß
 end
+function W.explosion(pos: Vector3, radius: number)
+	Effekte.explosion(pos, radius)
+	W.ton("knall", 0.94 + math.random() * 0.12, 0.9, pos, 160) -- kommt hörbar aus seiner Richtung
+	ruck(pos)
+end
+Raketenbild.stoss = function(pos: Vector3, _radius: number) ruck(pos) end
+
+-- Welche Schussfarbe bei dieser Waffe gilt; nil = keine. Raketen sehen immer gleich aus. sf kommt aus dem Netz: nur echte Zahlen zählen
+-- (ob es die Nummer gibt, prüft Zier.stueck in Effekte.luau)
+function W.farbeFuer(wi: number?, sf: any): number?
+	local w = D.WAFFEN[wi or 1]
+	return if type(sf) == "number" and sf > 0 and not (w and w.m == "rpg") then sf else nil
+end
+local FARBKUGELN = 3 -- Schrot: Schein, Funken und Schweif nur für die ersten drei Kugeln, die übrigen fliegen einfach in der Farbe
 
 -- Schuss eines anderen: Leuchtspuren, Mündungsfeuer und Einschläge – nur in der Nähe (55 Studs), ferne sieht man ohnehin nicht
 local fernStrahl = RaycastParams.new()
@@ -212,17 +229,40 @@ function W.vorbei(von: Vector3, nach: Vector3, auge: Vector3): Vector3?
 	local p = von + r * t
 	return if (auge - p).Magnitude <= W.VORBEI then p else nil
 end
-function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: boolean?)
+-- Der Kern eines Roboters (HumanoidRootPart) ist ein unsichtbarer Würfel um den runden Rumpf. Er stößt an, darum trifft ihn auch der Schuss, obwohl er
+-- CanQuery = false hat (das wirkt nur bei Teilen, die nicht anstoßen – in Studio nachgemessen). Seine Oberkante reicht über das untere Drittel des
+-- Kopfes: Dort zählte ein Kopfschuss als Körpertreffer. Darum: ohne den Kern noch einmal, und trifft das den Kopf derselben Figur, gilt der.
+local kopfStrahl = RaycastParams.new()
+kopfStrahl.FilterType = Enum.RaycastFilterType.Exclude
+function W.genauer(hit: RaycastResult?, von: Vector3, weg: Vector3, ohne: { Instance }): RaycastResult?
+	if not hit or hit.Instance.Name ~= "HumanoidRootPart" then return hit end
+	local liste = table.clone(ohne)
+	table.insert(liste, hit.Instance)
+	kopfStrahl.FilterDescendantsInstances = liste
+	local z = workspace:Raycast(von, weg, kopfStrahl)
+	return if z and (z.Instance.Name == "Head" or z.Instance.Name == "Visier") and z.Instance.Parent == hit.Instance.Parent then z else hit
+end
+-- Kein Einschussloch an Bewegtem und an unsichtbaren Körpern (Hüllen der Karte, Klötze der Raketenbasen): Es schwebte sonst vor dem, was man sieht
+local function ohneLoch(teil: BasePart): boolean
+	return not teil.Anchored or teil.Name == "Huelle" or teil.LocalTransparencyModifier >= 1
+end
+
+function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: boolean?, sf: any)
 	local w = D.WAFFEN[wi or 1]
 	local art = if w then w.m else "blaster"
 	local cam = workspace.CurrentCamera
 	local auge = if cam then cam.CFrame.Position else von
-	for _, ende in nach do
-		if art == "rpg" then Effekte.geschoss(von, ende) else Effekte.spur(von, ende, Color3.fromRGB(255, 150, 110)) end
+	local nr = W.farbeFuer(wi, sf)
+	for i, ende in nach do
+		-- Trifft die Kugel einen selbst oder fliegt sie dicht am Auge vorbei, bleibt nur der Kern: Schein, Blitz und Nachglühen füllten sonst das Bild
+		local weg = ende - von
+		local t = math.clamp((auge - von):Dot(weg) / math.max(0.01, weg:Dot(weg)), 0, 1)
+		local dicht = (auge - von - weg * t).Magnitude < 5
+		if art == "rpg" then Effekte.geschoss(von, ende) else Effekte.spur(von, ende, Color3.fromRGB(255, 150, 110), nr, i > FARBKUGELN or dicht) end
 	end
 	local erstes = nach[1]
 	if not erstes then return end
-	if not leise and (auge - von).Magnitude < 65 then Effekte.muendungFern(von, erstes) end
+	if not leise and (auge - von).Magnitude < 65 then Effekte.muendungFern(von, erstes, nr) end
 	local jetzt = os.clock()
 	if jetzt >= vorbeiAb and art ~= "rpg" then
 		local p = W.vorbei(von, erstes, auge)
@@ -238,7 +278,10 @@ function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: bo
 		local richtung = (erstes - von).Unit
 		fernStrahl.FilterDescendantsInstances = { karte }
 		local hit = workspace:Raycast(erstes - richtung * 0.6, richtung * 1.2, fernStrahl)
-		if hit then Effekte.einschlag(hit.Position, hit.Normal, hit.Material, hit.Instance.Color, not hit.Instance.Anchored, richtung) end
+		if hit then
+			local ort, stoff = Effekte.scheibe(hit)
+			Effekte.einschlag(ort, hit.Normal, stoff, hit.Instance.Color, ohneLoch(hit.Instance), richtung, nr)
+		end
 	end
 end
 
@@ -280,7 +323,7 @@ local function modellWeg()
 	end
 	modellWi = nil
 end
-local GOLD = Color3.fromRGB(255, 194, 58)
+local GOLD = Glas.AKZENT -- Leuchtteile der eigenen Waffe
 -- Waffe und Arme stehen dicht vor der Kamera im vollen Licht: In echtem Studio überstrahlten helle Farben und glühten wie Neon.
 -- Darum bekommen sie nur einen Teil ihrer Helligkeit (Leuchtteile bleiben, wie sie sind).
 local DAEMPF = 0.62
@@ -456,11 +499,13 @@ local function schiessen(blick: CFrame)
 	W.ammo -= 1
 	local p = RaycastParams.new()
 	p.FilterType = Enum.RaycastFilterType.Exclude
-	p.FilterDescendantsInstances = { c, effekte(), cam }
+	local ohne: { Instance } = { c, effekte(), cam }
+	p.FilterDescendantsInstances = ohne
 	local von = blick.Position
 	local streu = W.streuung()
 	local treffer = {}
 	W.getroffen = nil
+	local farbe = W.farbeFuer(W.wi, W.schussFarbe)
 	local muendung = von + blick.LookVector * 2
 	if mundung and sichtbar then muendung = mundung.WorldPosition end
 	for i = 1, w.count do
@@ -480,20 +525,21 @@ local function schiessen(blick: CFrame)
 			wx, wy = math.cos(ang) * rad, math.sin(ang) * rad
 		end
 		local richtung = (blick * CFrame.Angles(wy, wx, 0)).LookVector
-		local hit = workspace:Raycast(von, richtung * w.reichweite, p)
+		local hit = W.genauer(workspace:Raycast(von, richtung * w.reichweite, p), von, richtung * w.reichweite, ohne)
 		local ende = if hit then hit.Position else von + richtung * w.reichweite
 		-- Raketenkrieg: Die Raketen malt jeder Rechner selbst – der Server bekommt ihre Nummer statt des Teils
 		local rak = if hit then hit.Instance:GetAttribute("Rakete") else nil
 		table.insert(treffer, { teil = if hit and not rak then hit.Instance else nil, pos = ende, rak = rak })
-		if waffenArt == "rpg" then Effekte.geschoss(muendung, ende) else Effekte.spur(muendung, ende) end
+		if waffenArt == "rpg" then Effekte.geschoss(muendung, ende) else Effekte.spur(muendung, ende, nil, farbe, i > FARBKUGELN or not sichtbar) end -- im Fernrohr nur der Kern: Schein und Blitz lägen genau auf dem Ziel
 		if hit then
 			local ziel = hit.Instance
 			local figurZ = ziel:FindFirstAncestorOfClass("Model")
 			if figurZ and figurZ:FindFirstChildOfClass("Humanoid") then
-				Effekte.treffer(ende, hit.Normal, ziel.Name == "Head")
+				Effekte.treffer(ende, hit.Normal, ziel.Name == "Head", farbe)
 				W.getroffen = figurZ
 			elseif w.ex <= 0 then
-				Effekte.einschlag(ende, hit.Normal, hit.Material, ziel.Color, rak ~= nil or not ziel.Anchored, richtung)
+				local ort, stoff = Effekte.scheibe(hit)
+				Effekte.einschlag(ort, hit.Normal, stoff, ziel.Color, rak ~= nil or ohneLoch(ziel), richtung, farbe)
 			end
 		end
 	end
@@ -505,8 +551,8 @@ local function schiessen(blick: CFrame)
 	if w.rec > 1.4 then W.ruetteln = math.min(18, W.ruetteln + w.rec * 1.6) end
 	Haltung.schuss(1 / (w.rate * feuer), if W.duckt then 0.85 else 1)
 	if W.modell and sichtbar then
-		Effekte.muendung(w.rec, w.sil, W.adsT > 0.6)
-		if not w.sil then Effekte.blitzlicht(muendung) end
+		Effekte.muendung(w.rec, w.sil, W.adsT > 0.6, farbe)
+		if not w.sil then Effekte.blitzlicht(muendung, Effekte.lichtFarbe(farbe)) end
 	end
 	if W.ammo <= 0 then task.delay(0.25, W.nachladen) end
 end
@@ -626,101 +672,17 @@ function W.bild(dt: number, aktiv: boolean, zeigen: boolean, blick: CFrame?)
 end
 
 -- ---------- Raketenkrieg: Raketen, Brandfeld ----------
-W.raketen = {} :: { [number]: any }
-local RAKFARBE = { "#d8dde6", "#6f7d4a", "#c9ced6", "#57d0ff", "#3a3f4a", "#2a2d33", "#b46bff", "#ff7a2e", "#ffd23a" }
-
-local function raketenOrdner(): Instance
-	local o = workspace:FindFirstChild("Raketen")
-	if not o then
-		o = Instance.new("Folder")
-		o.Name = "Raketen"
-		o.Parent = workspace
-	end
-	return o :: Instance
-end
-
-function W.rakete(e: any)
-	local Rk = RD.RAKETEN[e.art]
-	if not Rk or typeof(e.p0) ~= "Vector3" or typeof(e.p1) ~= "Vector3" then return end
-	local gross = if Rk.id == "titan" then 2.2 elseif Rk.id == "hammer" or Rk.id == "inferno" then 1.5 elseif Rk.id == "schwarm" then 0.7 else 1
-	local p = Instance.new("Part")
-	p.Name = "Rakete"
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Material = Enum.Material.Metal
-	p.Color = Bau.farbe(RAKFARBE[e.art] or RAKFARBE[1])
-	p.Size = Vector3.new(1.2 * gross, 1.2 * gross, 5 * gross)
-	p.Position = e.p0
-	p:SetAttribute("Rakete", e.id)
-	local glut = Instance.new("PointLight")
-	glut.Color = Color3.fromRGB(255, 170, 80)
-	glut.Range = math.min(18 * gross, 14)
-	glut.Brightness = 3
-	glut.Shadows = false
-	-- Ein mitfliegendes Licht lässt die Grafik seine ganze Bahn entlang neu rechnen: nur auf „Hoch“, und nie für die sechs Raketen eines Schwarms
-	local hell = Leistung.stufe >= 3 and Rk.id ~= "schwarm"
-	glut.Enabled = hell
-	glut.Parent = p
-	local f = Instance.new("Fire")
-	f.Heat = 0
-	f.Size = 4 * gross
-	f.Parent = p
-	Effekte.schweif(p, gross)
-	p.Parent = raketenOrdner()
-	W.raketen[e.id] = { teil = p, p0 = e.p0, p1 = e.p1, T = tonumber(e.T) or 6, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, licht = glut, hell = hell, feuer = f }
-	W.ton("schuss_rpg", 1, 0.5)
-end
-
-function W.raketeWeg(id: any)
-	local r = W.raketen[id]
-	if r then
-		r.teil:Destroy()
-		W.raketen[id] = nil
-	end
-end
-
-function W.raketenWeg()
-	for id in W.raketen do W.raketeWeg(id) end
-end
-
--- Jedes Bild: Raketen entlang ihrer Bahn bewegen. meinTeam: Tarnkappen auf die eigene Basis sieht man erst im letzten Fünftel
-function W.raketenBild(meinTeam: number?)
-	local jetzt = os.clock()
-	for id, r in W.raketen do
-		local t = jetzt - r.start
-		if t > r.T + 1.5 then
-			W.raketeWeg(id)
-		elseif t >= 0 then
-			local pos, q = R.rkOrt(r.p0, r.p1, r.T, t, r.flach)
-			local vor = R.rkOrt(r.p0, r.p1, r.T, t + 0.05, r.flach)
-			r.teil.CFrame = if (vor - pos).Magnitude > 0.001 then CFrame.lookAt(pos, vor, if math.abs((vor - pos).Unit.Y) > 0.999 then Vector3.xAxis else Vector3.yAxis) else CFrame.new(pos)
-			local versteckt = r.tarn and r.nach == meinTeam and q < RD.TARN_AB[1]
-			r.teil.Transparency = if versteckt then 1 else 0
-			r.licht.Enabled = r.hell and not versteckt
-			r.feuer.Enabled = not versteckt
-		end
-	end
-end
-
-function W.brandfeld(pos: Vector3, radius: number, sek: number)
-	local p = Instance.new("Part")
-	p.Name = "Brandfeld"
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.CastShadow = false
-	p.Shape = Enum.PartType.Cylinder
-	p.Material = Enum.Material.Neon
-	p.Color = Color3.fromRGB(255, 110, 40)
-	p.Transparency = 0.65
-	p.Size = Vector3.new(0.3, radius * 2, radius * 2)
-	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-	p.Parent = effekte()
-	Debris:AddItem(p, sek)
-end
+-- Aussehen, Flug, Einschläge und Töne stehen in Raketenbild.luau; hier nur die gewohnten Namen dafür
+W.raketen = Raketenbild.raketen
+W.rakete = Raketenbild.start
+W.raketeWeg = Raketenbild.weg
+W.raketenWeg = Raketenbild.alleWeg
+W.raketenBild = Raketenbild.bild
+W.raketeEinschlag = Raketenbild.einschlag
+W.raketeAbgefangen = Raketenbild.abgefangen
+W.brandfeld = Raketenbild.brand
+W.flak = Raketenbild.flak
+W.kernFaellt = Raketenbild.kernFaellt
 
 -- Rückstoß und Rütteln auf null: neues Leben, Matchende
 function W.ruhe()

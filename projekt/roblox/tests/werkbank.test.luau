@@ -976,6 +976,183 @@ do
 	Kampf.modus, Kampf.ggFolge = "dm", {}
 end
 
+-- 6d) Sprung zum Gegner und zurück: Die Figur gehört dem Rechner des Spielers. Bis R-3.2 zählte ein Schuss, bevor der Server nach dem Ort sah (das tat er nur
+--     alle 0,12 s): Wer sich für ein, zwei Bilder neben den Gegner setzte, schoss und zurücksprang, traf quer über die Karte. Ehrliche verlieren dadurch nichts.
+do
+	local Schuss = holen("shared/Netz").holen("Schuss")
+	leereKarte({ { 99, 20, 2, 80, 0, 14 } })
+	local k, sp = spielerDa("Springer", 5081, V3.new(-80, 3.2, 0))
+	local z = spielerDa("Ziel", 5082, V3.new(80, 3.2, 0))
+	Kampf.waffeSetzen(k, 8)
+	M.lauf(2)
+	local heim, fern = k.wurzel.Position, z.wurzel.Position
+	local gezaehlt, los = 0, 0
+	for i = 1, 24 do
+		k.wurzel.CFrame = M.CFrame.lookAt(heim, V3.new(fern.X, heim.Y, fern.Z))
+		k.ammo, k.ladenBis = 4, 0
+		M.lauf(1.6)
+		k.schussSperre, z.hp, z.maxHp, z.schutzBis = 0, 1e6, 1e6, 0
+		k.wurzel.CFrame = M.CFrame.lookAt(fern + V3.new(-5, 0, 0), fern)
+		if i % 3 > 0 then M.lauf(0.03 * (i % 3)) end -- manchmal steht er dort schon ein oder zwei Bilder lang
+		los += 1
+		Schuss.OnServerEvent:Fire(sp, { { pos = fern + V3.new(-0.7, 1.6, 0), teil = z.figur:FindFirstChild("Head") } })
+		if z.hp < 1e6 then gezaehlt += 1 end
+	end
+	-- Ehrlich: sprinten, rutschen und dabei Dauerfeuer, die Leitung stockt immer wieder bis zu 0,4 s
+	leereKarte({})
+	Kampf.aufstellen(k, V3.new(0, 3.2, 40))
+	Kampf.waffeSetzen(k, 3)
+	M.lauf(2)
+	local Z = Kampf.SCHUTZ.zaehler
+	local tempoVor, zurueckVor, nrVor = Z.tempo, Z.zurueck, k.schussNr or 0
+	local start, weg, letzt, naechst, stockBis, schuesse, verworfen = M.jetzt(), 0, M.jetzt(), M.jetzt() + 0.3, 0, 0, 0
+	local hoehe = k.wurzel.Position.Y
+	local post: { any } = {}
+	M.lauf(45, function()
+		local t = M.jetzt()
+		k.hp = 1e6
+		local v = 16.9 * k.werte.spd * (if (t - start) % 1.15 < 0.6 then 1.6 else 1.3)
+		weg += v * (t - letzt)
+		letzt = t
+		local w = weg / 40
+		local ort, vor = V3.new(math.sin(w) * 40, hoehe, math.cos(w) * 40), V3.new(math.cos(w), 0, -math.sin(w))
+		if t > stockBis and math.random() < 0.02 then stockBis = t + math.random() * 0.4 end
+		local an = math.max(t + 0.05, stockBis + 0.05)
+		table.insert(post, { an, M.CFrame.lookAt(ort, ort + vor) })
+		if t >= naechst then
+			naechst += 1 / k.werte.rate
+			table.insert(post, { an, nil, ort + vor * 20 })
+		end
+		while post[1] and post[1][1] <= t do
+			local m = table.remove(post, 1)
+			if m[2] then
+				k.wurzel.CFrame = m[2]
+			else
+				k.ammo, k.ladenBis = 25, 0
+				schuesse += 1
+				if (k.schussSperre or 0) > t then verworfen += 1 end
+				Schuss.OnServerEvent:Fire(sp, { { pos = m[3] } })
+				if (k.schussSperre or 0) > t then verworfen += 1 end
+			end
+		end
+	end)
+	pruefe("Schummel-Schutz: Wer nur für den Schuss neben den Gegner springt und wieder zurück, trifft nicht (gleich, nach einem und nach zwei Bildern)", gezaehlt == 0, gezaehlt .. " von " .. los .. " gezählt")
+	pruefe("Schummel-Schutz: Wer sprintet, rutscht und dabei feuert, verliert keinen Schuss an diese Prüfung, auch wenn die Leitung stockt", schuesse > 200 and verworfen == 0 and Z.tempo == tempoVor and Z.zurueck == zurueckVor,
+		schuesse .. " Schüsse, " .. verworfen .. " gesperrt, " .. (k.schussNr or 0) - nrVor .. " gerechnet, Alarme " .. Z.tempo - tempoVor + Z.zurueck - zurueckVor)
+	aufraeumen()
+end
+
+-- 6e) Raketenwerfer: Fällt das Ziel, während die Meldung unterwegs ist, geht die Rakete dort hoch, wo es eben noch stand – nicht irgendwo dahinter.
+do
+	local Schuss = holen("shared/Netz").holen("Schuss")
+	leereKarte({})
+	local k, sp = spielerDa("Schütze", 5083, V3.new(-30, 2.3, 0))
+	local a = spielerDa("Vorderster", 5084, V3.new(10, 2.3, 0))
+	local neben = { (spielerDa("Links", 5085, V3.new(10, 2.3, 4))), (spielerDa("Rechts", 5086, V3.new(10, 2.3, -4))) }
+	local function rakete(pos: any, vorherWeg: number?): (number, number)
+		Kampf.aufstellen(k, V3.new(-30, 2.3, 0))
+		Kampf.aufstellen(a, V3.new(10, 2.3, 0))
+		for i, n in neben do Kampf.aufstellen(n, V3.new(10, 2.3, if i == 1 then 4 else -4)) end
+		Kampf.waffeSetzen(k, 10)
+		M.lauf(1)
+		for _, x in { a, neben[1], neben[2] } do x.hp, x.maxHp, x.schutzBis = 1000, 1000, 0 end
+		k.ammo, k.letzterSchuss, k.stunBis, k.schussSperre, k.ladenBis, k.ladenEnde = 1, -100, 0, 0, 0, 0
+		local ort = a.wurzel.Position
+		if vorherWeg then
+			Kampf.tot(a, neben[1])
+			Kampf.figurWeg(a)
+			M.lauf(vorherWeg)
+			for _, x in neben do x.hp = 1000 end
+		end
+		Schuss.OnServerEvent:Fire(sp, { { pos = ort + pos, teil = if a.figur then a.figur:FindFirstChild("Rumpf") else nil } })
+		return 1000 - neben[1].hp, 1000 - neben[2].hp
+	end
+	local l1, r1 = rakete(V3.new(-1.3, 0, 0))
+	local l2, r2 = rakete(V3.new(-1.3, 0, 0), 0.12)
+	local l3, r3 = rakete(V3.new(-1.3, 0, 0), 1.5) -- wer schon länger weg ist, zählt nicht mehr: sonst ließe sie sich überall in der Luft zünden
+	pruefe("Raketenwerfer: Fällt das Ziel 0,12 s vor der Meldung, trifft die Rakete trotzdem alle daneben – 1,5 s später nicht mehr", l1 > 20 and r1 > 20 and math.abs(l2 - l1) < 1 and math.abs(r2 - r1) < 1 and l3 == 0 and r3 == 0,
+		string.format("Ziel lebt: %.0f/%.0f, eben gefallen: %.0f/%.0f, lange weg: %.0f/%.0f", l1, r1, l2, r2, l3, r3))
+	aufraeumen()
+end
+
+-- 6f) Gun Game: Der ganze Schuss gilt für die Waffe, mit der er abgegeben wurde – auch wenn schon die erste Kugel jemanden zerstört und es die nächste Waffe gibt.
+do
+	local Netz = holen("shared/Netz")
+	local Schuss, Effekt = Netz.holen("Schuss"), Netz.holen("Effekt")
+	leereKarte({})
+	Kampf.modus = "gg"
+	local k, sp = spielerDa("Schütze", 5087, V3.new(-8, 2.3, 0))
+	local a = spielerDa("Vorn", 5088, V3.new(4, 2.3, 0))
+	local b = spielerDa("Daneben", 5089, V3.new(4, 2.3, 3))
+	local bot = Kampf.neu({ name = "Blechbot", bot = true, stufe = "normal" })
+	bot.ups = {}
+	local echt = M.meta.METH.FireClient
+	local spuren: { any } = {}
+	M.meta.METH.FireClient = function(s: any, an: any, art: any, e: any, ...)
+		if s == Effekt and art == "spur" then table.insert(spuren, e) end
+		return echt(s, an, art, e, ...)
+	end
+	local function schuss(folge: { number }, faellt: boolean): (number, number, number, number)
+		Kampf.ggFolge = folge
+		k.ggStufe, k.k = 1, 0
+		Kampf.aufstellen(k, V3.new(-8, 2.3, 0))
+		Kampf.aufstellen(a, V3.new(4, 2.3, 0))
+		Kampf.aufstellen(b, V3.new(4, 2.3, 3))
+		M.lauf(1)
+		k.wurzel.CFrame = M.CFrame.lookAt(k.wurzel.Position, a.wurzel.Position)
+		for _, x in { a, b } do x.maxHp, x.schutzBis, x.hp = 1000, 0, 1000 end
+		if faellt then a.hp = 1 end
+		k.letzterSchuss, k.stunBis, k.schussSperre, k.ladenBis, k.ladenEnde, k.blickGut = -100, 0, 0, 0, 0, 0
+		table.clear(spuren)
+		local l = { { pos = a.wurzel.Position + V3.new(-1.2, 0, 0), teil = a.figur:FindFirstChild("Rumpf") } }
+		for _ = 1, 7 do table.insert(l, { pos = b.wurzel.Position + V3.new(-1.2, 0, 0), teil = b.figur:FindFirstChild("Rumpf") }) end
+		Schuss.OnServerEvent:Fire(sp, l)
+		local e = spuren[1] or { wi = 0, nach = {} }
+		return 1000 - b.hp, e.wi, #e.nach, k.wi
+	end
+	local dLebt, _, _, wLebt = schuss({ 4, 3, 1 }, false)
+	local dFaellt, wBild, kugeln, wDanach = schuss({ 4, 3, 1 }, true)
+	local dSchummel, wBild2, kugeln2, wDanach2 = schuss({ 5, 4, 1 }, true) -- acht Treffer mit der AK-47 gemeldet (die hat eine Kugel), die nächste Waffe ist die Schrotflinte
+	M.meta.METH.FireClient = echt
+	pruefe("Gun Game: Zerstört die erste Schrotkugel einen Gegner, treffen die anderen sieben noch den daneben; die anderen sehen acht Kugeln der Schrotflinte, danach gibt es die nächste Waffe",
+		dLebt > 20 and math.abs(dFaellt - dLebt) < 0.01 and wBild == 4 and kugeln == 8 and wLebt == 4 and wDanach == 3, string.format("Schaden daneben %.0f und %.0f, Bild: Waffe %d mit %d Kugeln, danach Waffe %d", dLebt, dFaellt, wBild, kugeln, wDanach))
+	pruefe("Gun Game: Mit einer Waffe, die eine Kugel hat, zählen gemeldete Zusatzkugeln nie – auch nicht, wenn die nächste Waffe acht hat", dSchummel == 0 and wBild2 == 5 and kugeln2 == 1 and wDanach2 == 4,
+		string.format("Schaden daneben %.0f, Bild: Waffe %d mit %d Kugeln, danach Waffe %d", dSchummel, wBild2, kugeln2, wDanach2))
+	aufraeumen()
+	Kampf.modus, Kampf.ggFolge = "dm", {}
+end
+
+-- 6g) Zombies: Eine Wand dazwischen schützt vor Hieb und Zünder; die Kante der Kiste, auf der man steht, nicht.
+do
+	local function schaden(teile: any, art: number, ich: any, er: any, sek: number): number
+		leereKarte(teile)
+		Kampf.modus = "zm"
+		local k = spielerDa("Mensch", 5090, ich)
+		local z = Kampf.neu({ name = "Zombie", zombie = true, art = art })
+		Kampf.aufstellen(z, V3.new(60, 2.3, 40)) -- erst weit weg: Ein Zünder ginge sonst schon beim Aufstellen hoch
+		M.lauf(0.3)
+		k.hp, k.maxHp, k.schutzBis = 1e6, 1e6, 0
+		local hp = 1e6
+		local n = 0
+		M.lauf(sek, function()
+			if z.lebt and z.wurzel then z.wurzel.CFrame = M.CFrame.new(er) end
+			k.wurzel.CFrame = M.CFrame.new(ich)
+			k.pruefFigur, k.flugFigur = nil, nil
+			if k.hp < hp then n += hp - k.hp end
+			hp = k.hp
+		end)
+		aufraeumen()
+		return n
+	end
+	local WAND = { { 100, 20, 1, 80, 0, 14 } }
+	local hiebWand, hiebFrei = schaden(WAND, 1, V3.new(-1.4, 2.3, 0), V3.new(2.4, 2.3, 0), 6), schaden({}, 1, V3.new(-1.4, 2.3, 0), V3.new(2.4, 2.3, 0), 6)
+	local zuendWand, zuendFrei = schaden(WAND, 4, V3.new(-1.4, 2.3, 0), V3.new(2.4, 2.3, 0), 3), schaden({}, 4, V3.new(-1.4, 2.3, 0), V3.new(2.4, 2.3, 0), 3)
+	local kiste = schaden({ { 96, 56, 4, 8, 0, 3 } }, 1, V3.new(-1.2, 5.3, 0), V3.new(1.6, 2.3, 0), 6)
+	pruefe("Zombies: Hieb und Zünder treffen niemanden hinter einer Wand, im Freien und auf einer Kiste schon", hiebWand == 0 and zuendWand == 0 and hiebFrei > 20 and zuendFrei > 20 and kiste > 20,
+		string.format("Hieb: Wand %.0f, frei %.0f, auf der Kiste %.0f; Zünder: Wand %.0f, frei %.0f", hiebWand, hiebFrei, kiste, zuendWand, zuendFrei))
+	Kampf.modus = "dm"
+end
+
 -- 7) Stärke der Bots: richtet sich nach dem Spieler, bleibt in Grenzen, Anfänger bekommen leichte
 do
 	leereKarte({})
@@ -1088,6 +1265,135 @@ do
 	Kampf.modus = "dm"
 end
 
+-- 10) Die Hänger-Zählung des Ablauf-Tests (festBild) zählt nur, wer wirklich auf der Stelle bleibt. Bis 23.12. sah sie nur alle 2 s nach: Fiel ein
+--     Bot zwischen zwei Blicken und stand an fast derselben Stelle wieder auf, oder kämpfte er dazwischen, galt er als hängend (vermutlich auch
+--     Raketenfeld -185/-92, Startwert 1011: Von dort kommt er mit jeder Bebauung in 0,24 s weg).
+--     Hier führt die Prüfung die Figur selbst (Kampf.laeuft = false, niemand denkt), damit jeder Fall genau so eintritt.
+do
+	local standLetzt = { modus = "dm", karte = "Werkbank" }
+	-- HAENGER-ZAEHLUNG (hier fügt werkbank.sh den Abschnitt „Festhängen“ aus tests/spiel.test.luau ein)
+	FEST_ZEIGEN = false
+	leereKarte({ { 106, 40, 2, 40, 0, 12 } }) -- eine Wand bei x = 6 bis 8
+	Kampf.laeuft = false
+	local vorn, start = V3.new(1, 0, 0), V3.new(-4, 3.2, 0)
+	-- läuft sek Sekunden; je Bild führt „fuehren(k, t)“ die Figur. Alle 2 s (0,1 s nach dem Start zum ersten Mal) sieht auch festPruefen hin.
+	local function szene(sek: number, fuehren: (any, number) -> ()): number
+		local k = Kampf.neu({ name = "L", bot = true, stufe = "normal", botWaffe = 2 })
+		k.ups = {}
+		Kampf.aufstellen(k, start)
+		festFaelle, laufSekunden = 0, 0
+		local t0, naechste = M.jetzt(), M.jetzt() + 0.1
+		M.lauf(sek, function()
+			fuehren(k, M.jetzt() - t0)
+			festBild()
+			if M.jetzt() >= naechste then
+				naechste += 2
+				festPruefen()
+			end
+		end)
+		aufraeumen()
+		return festFaelle
+	end
+	-- a) hängt wirklich: läuft gegen die Wand, oder pendelt auf der Stelle (alle 0,1 s umgekehrt, höchstens 2 Studs)
+	local wand = szene(10, function(k) k.hum:Move(vorn) end)
+	local gelaufen = laufSekunden
+	local pendelt = szene(10, function(k, t) k.hum:Move(if t % 0.2 < 0.1 then vorn else -vorn) end)
+	-- b) hängt nicht: fällt nach 0,3 s und steht 5 s später am selben Startpunkt wieder auf (zweimal hintereinander)
+	local gefallen = szene(13, function(k, t)
+		local takt = t % 6
+		if k.lebt and takt > 0.3 and takt < 5.9 then
+			Kampf.tot(k, nil, false)
+		elseif not k.lebt and takt >= 5.9 then
+			Kampf.aufstellen(k, start)
+		end
+		if k.lebt then k.hum:Move(vorn) end
+	end)
+	-- c) hängt nicht: kämpft zwischen den Blicken, oder läuft 1 s weit weg und wieder zurück
+	local gegner = Kampf.neu({ name = "G", bot = false })
+	local kampf = szene(9, function(k, t)
+		k.ki.ziel = if (t + 0.1) % 2 < 0.3 then nil else gegner
+		k.hum:Move(if t % 0.2 < 0.1 then vorn else -vorn)
+	end)
+	local weg = szene(9, function(k, t) k.hum:Move(if t % 2 < 1 then -vorn else vorn) end)
+	pruefe("Hänger-Zählung: Wer gegen eine Wand läuft oder auf der Stelle pendelt, zählt genau einmal; wer fällt und am selben Ort wieder aufsteht, kämpft oder weg- und zurückläuft, nicht",
+		wand == 1 and pendelt == 1 and gefallen == 0 and kampf == 0 and weg == 0 and math.abs(gelaufen - 10) < 0.5,
+		string.format("Wand %d, pendelt %d | gefallen %d, Gefecht %d, weg und zurück %d | %.1f von 10 Lauf-Sekunden", wand, pendelt, gefallen, kampf, weg, gelaufen))
+	aufraeumen()
+end
+
+-- 11) Raketenkrieg an der eigenen Basis (Raketenfeld um -185/-92, zwischen Kern und Bauplätzen): 8 Verteidiger starten rund um die Stelle, die der Ablauf-Test
+--     dreimal gemeldet hatte. Bauwerke stehen jedes Mal anders, dazu Brandfelder und echte Wachpunkte. Keiner bleibt länger als 4 s auf 2,5 Studs, obwohl er laufen will.
+--     Ohne die Brandfeld-Regeln der Runden 23 und 24 in Raketen.luau (botPlan) hängen hier 6 bis 7 von 120.
+do
+	local RK = holen("server/Raketen")
+	RK.start()
+	Karten.bauen(1, D.RAKETENKARTE)
+	Kampf.modus, Kampf.laeuft = "rk", true
+	RK.aufbauen(3, M.jetzt() + 60000, 60000)
+	local s, bots = RK.seiten[1], {}
+	for i = 1, 8 do
+		bots[i] = Kampf.neu({ name = "V" .. i, bot = true, stufe = "normal", botWaffe = 2, team = 0 })
+		bots[i].ups = {}
+		RK.dazu(bots[i])
+	end
+	local starts, haengt, erster, stand = 0, 0, "", 0
+	for _ = 1, 15 do
+		for _, q in s.slots do
+			if q.b then RK.bauSchaden(q.b, 1e6, nil, false) end
+		end
+		for _ = 1, math.random(0, 6) do
+			bots[1].schrott = 5000
+			RK.kaufen(bots[1], math.random(0, 3))
+		end
+		table.clear(RK.feuer)
+		s.hp = s.mhp
+		local merk = {}
+		for _, k in bots do
+			for _ = 1, 400 do
+				local a, r = math.random() * math.pi * 2, math.sqrt(math.random()) * 12
+				local x, z = -183 + math.cos(a) * r, -91 + math.sin(a) * r
+				if not M.blockiert(x, z) and Karten.erreichbar(x, z) then
+					Kampf.aufstellen(k, V3.new(x, 3.2, z))
+					k.ki.wp, k.ki.planWp, k.ki.planBis = nil, nil, nil
+					k.rk.rolle, k.rk.rolleBis, k.rk.wp, k.rk.wacheBis, k.rk.haufen, k.rk.flucht = "def", M.jetzt() + 1e6, nil, nil, nil, nil
+					k.schrott = 0
+					merk[k] = { pos = k.wurzel.Position, seit = M.jetzt(), von = k.wurzel.Position }
+					starts += 1
+					break
+				end
+			end
+		end
+		local feuerAb = M.jetzt() + math.random() * 6
+		for _ = 1, 84 do
+			M.lauf(0.12)
+			local jetzt = M.jetzt()
+			if jetzt > feuerAb then
+				-- ein Inferno des Gegners (10 s Brand), bis 45 Studs neben dem Kern
+				feuerAb = jetzt + 5 + math.random() * 10
+				local a, r = math.random() * math.pi * 2, math.random() * 45
+				table.insert(RK.feuer, { pos = s.pos + V3.new(math.cos(a) * r, 0, math.sin(a) * r), r = 21.25, t = 0, T = 10, takt = 0.5, von = 1, eigner = nil })
+			end
+			for k, m in merk do
+				k.hp, s.hp = 100, s.mhp
+				local p, l = k.wurzel.Position, k.hum._p._lauf
+				if l.Magnitude <= 0.1 then stand += 0.12 end
+				if l.Magnitude <= 0.1 or V3.new(p.X - m.pos.X, 0, p.Z - m.pos.Z).Magnitude > 2.5 then
+					m.pos, m.seit = p, jetzt
+				elseif jetzt - m.seit > 4 then
+					haengt += 1
+					if erster == "" then erster = string.format(" – Start %.1f/%.1f, hängt bei %.1f/%.1f", m.von.X, m.von.Z, p.X, p.Z) end
+					merk[k] = nil
+				end
+			end
+		end
+	end
+	pruefe("Raketenkrieg: Verteidiger bleiben zwischen Kern und Bauwerken nicht hängen", starts >= 100 and haengt == 0,
+		string.format("%d Starte zu je 10 s, hängt: %d, davon ruhig auf Wache %.0f s%s", starts, haengt, stand, erster))
+	aufraeumen()
+	RK.abbauen()
+	Kampf.modus = "dm"
+end
+
 -- 12) Grafik-Stufen an der echten Lobby (Leistung.luau). Steht am Ende: „Niedrig“ nimmt der Halle Teile weg.
 do
 	local Lei, Lob = holen("client/Leistung"), holen("server/Lobby")
@@ -1149,9 +1455,10 @@ do
 	Lei.setze(3)
 	lauf(5)
 	local s1, g1 = zaehlen(schilder, zuSehen), zaehlen(glieder, zuSehen)
+	-- (Ein Teil mit dem Kennzeichen „Huelle“ bleibt: In ihm steckt ein fester Körper, sonst stieße man an Unsichtbares – huellen.test.luau)
 	local rest, restNamen = 0, {}
 	for _, t in halle:GetDescendants() do
-		if t:IsA("BasePart") and not schrift(t) and not inStatue(t) and t.CanCollide == false and t.CanQuery == false and t.Material ~= M.Enum.Material.Neon and math.max(t.Size.X, t.Size.Y, t.Size.Z) < 3.2 then
+		if t:IsA("BasePart") and not t:GetAttribute("Huelle") and not schrift(t) and not inStatue(t) and t.CanCollide == false and t.CanQuery == false and t.Material ~= M.Enum.Material.Neon and math.max(t.Size.X, t.Size.Y, t.Size.Z) < 3.2 then
 			rest += 1
 			if #restNamen < 4 then table.insert(restNamen, (t.Parent and t.Parent.Name or "?") .. "/" .. t.Name) end
 		end
@@ -1170,5 +1477,6 @@ for _, w in M.warnungen do
 		break
 	end
 end
+pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
 print(if schlecht == 0 then "Alle " .. gut .. " Werkbank-Prüfungen bestanden" else "FEHLER an der Werkbank")
 if schlecht > 0 then error("Werkbank fehlgeschlagen") end

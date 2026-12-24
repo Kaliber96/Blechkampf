@@ -6,6 +6,7 @@
 local RunService = game:GetService("RunService")
 local S = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Sprache"))
 local Leistung = require(script.Parent.Leistung)
+local Text = require(script.Parent.Text)
 
 local G = {}
 local PI = math.pi
@@ -22,6 +23,46 @@ local jubelStark = 0
 function G.jubel(sekunden: number, stark: number?)
 	jubelBis = math.max(jubelBis, os.clock() + sekunden)
 	jubelStark = stark or 1
+end
+
+-- Vögel: Der Server schickt nur drei Klötze (Leib und zwei Flügel). Hier werden daraus richtige Vögel – runder Leib, Kopf, Schnabel, Schwanz und spitze
+-- Flügelenden. Alles Neue hängt am Leib oder am Flügel und fliegt von selbst mit; bewegt werden weiter nur die drei. Auch für die Vögel in der Ferne (Fernleben.luau).
+function G.gefieder(leib: BasePart, fluegel: { { teil: BasePart, seite: number } })
+	if Leistung.stufe <= 1 or leib:FindFirstChild("Feder") then return end
+	local g = leib.Size.Z / 1.5
+	local f, mat = leib.Color, leib.Material
+	local _, _, hell = f:ToHSV()
+	local spitze = f:Lerp(Color3.new(0, 0, 0), if hell > 0.75 then 0.7 else 0.35) -- helle Vögel haben dunkle Flügelspitzen wie Möwen
+	local function feder(klasse: string, x: number, y: number, z: number, cf: CFrame, farbe: Color3, an: BasePart, rund: boolean?)
+		local p = Instance.new(klasse :: any) :: BasePart
+		p.Name = "Feder"
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, false, true
+		p.Size, p.Color, p.Material = Vector3.new(x, y, z) * g, farbe, mat
+		p.CFrame = an.CFrame * cf
+		if rund then
+			local k = Instance.new("SpecialMesh")
+			k.MeshType = Enum.MeshType.Sphere
+			k.Parent = p
+		end
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = an, p, cf
+		w.Parent = p
+		p.Parent = leib
+	end
+	local rumpf = Instance.new("SpecialMesh")
+	rumpf.MeshType = Enum.MeshType.Sphere
+	rumpf.Scale = Vector3.new(1.05, 1.15, 1.1)
+	rumpf.Parent = leib
+	feder("Part", 0.38, 0.38, 0.44, CFrame.new(0, 0.13 * g, -0.76 * g), f, leib, true)
+	feder("WedgePart", 0.12, 0.1, 0.34, CFrame.new(0, 0.1 * g, -1.08 * g), Color3.fromRGB(240, 160, 50), leib) -- läuft nach vorn spitz zu
+	for _, s in { -1, 1 } do -- Schwanz: zwei schmale Dreiecke, die nach hinten auseinandergehen
+		feder("WedgePart", 0.05, 0.3, 0.72, CFrame.new(s * 0.13 * g, 0.05 * g, 0.98 * g) * CFrame.Angles(0, s * 0.16, 0) * CFrame.fromMatrix(Vector3.zero, Vector3.new(0, s, 0), Vector3.new(-s, 0, 0), Vector3.new(0, 0, 1)), spitze, leib)
+	end
+	for _, k in fluegel do
+		local t, s = k.teil, k.seite
+		t.Size = Vector3.new(0.85 * g, 0.07 * g, 0.72 * g)
+		feder("WedgePart", 0.055, 0.72, 1.2, CFrame.new(s * 0.42 * g, 0, 0) * CFrame.Angles(0, 0, -s * 0.24) * CFrame.fromMatrix(Vector3.new(s * 0.6 * g, 0, 0), Vector3.new(0, s, 0), Vector3.new(0, 0, -1), Vector3.new(-s, 0, 0)), spitze, t)
+	end
 end
 
 local function aufnehmen(m: Model)
@@ -43,6 +84,13 @@ local function aufnehmen(m: Model)
 	if art == "vogel" or art == "drohne" then
 		bahn = {}
 		for i, n in { "BahnX", "BahnZ", "BahnR", "BahnS", "BahnY", "BahnT", "BahnW" } do (bahn :: { number })[i] = tonumber(m:GetAttribute(n)) or 1 end
+	end
+	if art == "vogel" then
+		local fluegel = {}
+		for _, t in teile do
+			if t.Name == "FluegelL" or t.Name == "FluegelR" then table.insert(fluegel, { teil = t, seite = if t.Name == "FluegelL" then -1 else 1 }) end
+		end
+		G.gefieder(erstes, fluegel)
 	end
 	local p = basis.Position
 	table.insert(G.dinge, { tempo = tonumber(m:GetAttribute("Tempo")) or 1, art = art, basis = basis, teile = teile, lage = lage, ph = (p.X * 0.37 + p.Z * 0.61) % (2 * PI), bahn = bahn, modell = m })
@@ -159,6 +207,7 @@ local function schild(sg: Instance, x: number, y: number, b: number, h: number, 
 end
 local function tafelBauen(l: BasePart)
 	local sg = Instance.new("SurfaceGui")
+	sg.AutoLocalize = false
 	sg.Face = Enum.NormalId.Front
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	sg.PixelsPerStud = 36
@@ -168,7 +217,7 @@ local function tafelBauen(l: BasePart)
 	local L, M, R = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
 	local t: Tafel = { kopf = schild(sg, 0.04, 0.05, 0.6, 0.13, GRAU, L), uhr = schild(sg, 0.66, 0.04, 0.3, 0.16, WEISS, R), gross = schild(sg, 0.06, 0.26, 0.88, 0.5, WEISS, M),
 		links = schild(sg, 0.05, 0.24, 0.4, 0.62, Color3.fromRGB(255, 100, 88), M), rechts = schild(sg, 0.55, 0.24, 0.4, 0.62, Color3.fromRGB(92, 152, 255), M),
-		zeilen = {}, meldung = schild(sg, 0.05, 0.3, 0.9, 0.42, Color3.fromRGB(255, 214, 90), M) }
+		zeilen = {}, meldung = schild(sg, 0.05, 0.3, 0.9, 0.42, Color3.fromRGB(255, 58, 64), M) }
 	for i = 1, 3 do table.insert(t.zeilen, schild(sg, 0.06, 0.06 + i * 0.22, 0.88, 0.19, WEISS, L)) end
 	sg.Parent = l
 	tafeln[l] = t
@@ -182,7 +231,8 @@ function G.tafelTexte(s: any): { kopf: string, uhr: string, gross: string, links
 		r.gross = "BLECHDUELL"
 		return r
 	end
-	r.kopf = string.upper(S.t(tostring(s.modusName or "")))
+	local modus = S.t(tostring(s.modusName or ""))
+	r.kopf = if S.sprache == "de" or S.sprache == "en" then string.upper(modus) else modus -- string.upper kennt nur A bis Z: „Ñ“ oder „ж“ blieben klein
 	local rest = tonumber(s.rest) or 0
 	r.uhr = if s.ohneUhr then S.t("Welle " .. tostring(s.runde)) elseif s.phase == "spiel" then string.format("%d:%02d", rest // 60, rest % 60) else ""
 	local l = if type(s.tafel) == "table" then s.tafel else {}
@@ -219,10 +269,53 @@ function G.tafelMeldung(text: string, sekunden: number)
 	G.tafelNeu(letzterStand)
 end
 
+-- Flackernde Birnen in den verbarrikadierten Zimmern (server/Raum.luau): Meistens leuchtet sie ruhig, ab und zu sackt sie kurz weg
+local birnen: { [PointLight]: { birne: BasePart, hell: number, farbe: Color3, stand: number, nr: number } } = {}
+G.birnen = birnen -- (für die Prüfung)
+function G.flackern(t: number)
+	for l, b in birnen do
+		local n = if Leistung.stufe <= 1 then 0 else math.noise(t * 2.6, b.nr * 7.3, 0.5)
+		local s = if n > 0.3 then 0.2 elseif n > 0.16 then 0.6 else 1
+		if b.stand ~= s then
+			b.stand = s
+			l.Brightness = b.hell * s
+			b.birne.Color = b.farbe:Lerp(Color3.new(), (1 - s) * 0.6)
+		end
+	end
+end
+
+-- Lichtbahnen der Lobby (server/Halle.luau): Ein heller Schein läuft über die Schwellen auf das Portal zu
+local schwellen: { [BasePart]: { nr: number, farbe: Color3, stand: number } } = {}
+G.schwellen = schwellen -- (für die Prüfung)
+function G.bahnen(t: number)
+	local kopf = (t * 0.8 % 1) * 9 - 1
+	for p, s in schwellen do
+		local weg = kopf - s.nr
+		local n = if Leistung.stufe <= 1 then 0.5 elseif weg < 0 then math.max(0, 1 + weg * 2) else math.max(0, 1 - weg / 2.6) -- vorn hart, hinten ein Schweif
+		n = math.floor(n * 8 + 0.5) / 8
+		if s.stand ~= n then
+			s.stand = n
+			p.Color = s.farbe:Lerp(Color3.new(), 0.72 * (1 - n))
+		end
+	end
+end
+
 local ordner: { [string]: Instance? } = {}
 local anzahl: { [string]: number } = {}
+local bahnlobby: Instance? = nil
+local bahnzahl = 0
 -- Neue Karte oder Lobby? Dann ihre lebenden Dinge einsammeln (die Zierde einer Karte kommt nach und nach an)
 function G.suchen()
+	local lobby = workspace:FindFirstChild("Lobby")
+	local da = if lobby then #lobby:GetChildren() else 0
+	if lobby ~= bahnlobby or da ~= bahnzahl then
+		bahnlobby, bahnzahl = lobby, da
+		table.clear(schwellen)
+		for _, p in if lobby then lobby:GetChildren() else {} do
+			local f = p.Name == "Lichtschwelle" and p:GetAttribute("Farbe")
+			if f and p:IsA("BasePart") then schwellen[p] = { nr = tonumber(p:GetAttribute("Nr")) or 0, farbe = f :: Color3, stand = -1 } end
+		end
+	end
 	local neu = false
 	for _, name in { "Karte", "Lobby" } do
 		local o = workspace:FindFirstChild(name)
@@ -236,7 +329,7 @@ function G.suchen()
 	if not neu then return end
 	table.clear(G.dinge)
 	-- Was zu einer abgebauten Karte oder Lobby gehörte, sofort vergessen (die Liste hielte es sonst für immer im Speicher)
-	for _, liste in { G.alt, tafeln :: any } do
+	for _, liste in { G.alt, tafeln :: any, birnen :: any } do
 		for i in liste do
 			if not i:IsDescendantOf(workspace) then liste[i] = nil end
 		end
@@ -254,6 +347,9 @@ function G.suchen()
 					local d = G.dinge[#G.dinge]
 					if d and d.modell == k then G.alt[k] = d end
 				end
+			elseif k.Name == "Raum" and k:IsA("BasePart") then
+				local l = k:FindFirstChild("Flackerlicht")
+				if l and l:IsA("PointLight") and not birnen[l] then birnen[l] = { birne = k, hell = l.Brightness, farbe = k.Color, stand = 1, nr = math.floor(k.Position.X + k.Position.Z) } end
 			end
 		end
 	end
@@ -292,6 +388,10 @@ function G.schritt(t: number)
 end
 
 function G.start()
+	Text.beiWechsel(function() -- andere Sprache: Die Tafeln in der Arena stehen nicht unter den Anzeigen, die Text.luau umstellt
+		meldungBis = 0
+		G.tafelNeu(letzterStand)
+	end)
 	local wieder = 0
 	RunService.RenderStepped:Connect(function(dt: number)
 		wieder -= dt
@@ -304,6 +404,8 @@ function G.start()
 			G.tafelNeu(letzterStand)
 		end
 		G.schritt(os.clock())
+		G.flackern(os.clock())
+		G.bahnen(os.clock())
 	end)
 end
 

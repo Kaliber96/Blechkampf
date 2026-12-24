@@ -5,6 +5,9 @@
 -- der Teilchen, „Niedrig“ ein Viertel, dazu kein Rauch, keine Löcher, kein Blitzlicht.
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
+local RS = game:GetService("ReplicatedStorage")
+local Form = require(RS.Shared.Form)
+local Zier = require(RS.Shared.Zier)
 local Leistung = require(script.Parent.Leistung)
 
 local E = {}
@@ -101,6 +104,30 @@ end
 local HOCH = CFrame.Angles(-math.pi / 2, 0, 0)
 local SEITE = CFrame.Angles(0, math.pi / 2, 0)
 
+-- ---------- Schussfarben ----------
+-- nr = Nummer aus Zier.SCHUESSE. nil, 0 und alles, was es nicht gibt, heißt „ohne“: Dann sieht der Schuss aus wie immer.
+-- Bei diesen Arten gibt die zweite Farbe den Ton an (die erste ist fast weiß, fast schwarz oder sieht aus wie ein Schuss ohne Farbe)
+local HAUPT: { [string]: number } = { verlauf = 2, dunkel = 2, komet = 2, zacken = 2 }
+local zuletzt: { [number]: Color3 } = {} -- bunte Arten: Farbe der letzten Kugel, damit Feuer und Funken dazu passen
+-- Farbe, in der Mündungsfeuer, Licht und Funken mitleuchten; nil = ohne
+local function tonVon(nr: number?): Color3?
+	local st = Zier.stueck("s", nr)
+	if not st then return nil end
+	return zuletzt[nr :: number] or st.f[HAUPT[st.art or ""] or 1]
+end
+local function mischen(grund: Color3, ton: Color3?, wieviel: number?): Color3
+	return if ton then grund:Lerp(ton, wieviel or 0.6) else grund
+end
+-- Funken verglühen von hell nach dunkel; das Ende braucht mehr Farbe, sonst mischt sich Orange mit Blau zu Grau
+local function funkenFarbe(ton: Color3?): ColorSequence
+	return ColorSequence.new(mischen(rgb(255, 240, 196), ton), mischen(rgb(255, 138, 48), ton, 0.85))
+end
+-- Farbe für E.blitzlicht; nil = wie immer
+function E.lichtFarbe(nr: number?): Color3?
+	local ton = tonVon(nr)
+	return if ton then mischen(rgb(255, 214, 140), ton) else nil
+end
+
 -- ---------- Blitzlicht ----------
 -- Vier Lampen reihum statt bei jedem Schuss eine neue: neue Lichter sind für die Grafik das Teuerste am Schuss
 local lampe = reihum(4, function(): Part
@@ -126,33 +153,35 @@ function E.blitzlicht(pos: Vector3, farbe: Color3?, weit: number?, dauer: number
 end
 
 -- ---------- Mündungsfeuer ----------
--- Eigene Waffe: drei gekreuzte Feuerzungen und ein heller Kern hängen fest am Lauf (sie wandern mit der Waffe mit) und bekommen bei jedem
--- Schuss eine andere Drehung und Länge; darum liegt ein weicher Schein, dazu Funken und Rauch. Alles verglüht in drei, vier Bildern, statt
--- an- und auszuspringen. Wird einmal je Waffenmodell gebaut.
-export type Muendung = { zungen: { { teil: Part, gelenk: Weld } }, ort: CFrame, bis: number, funken: ParticleEmitter, glut: ParticleEmitter, schein: ParticleEmitter, rauch: ParticleEmitter, fahne: ParticleEmitter, hitze: number }
+-- Eigene Waffe: eine Stichflamme nach vorn mit hellem Kern, vier kurze Flammen zur Seite und ein Lichtball. Alle sind spitz, hängen fest am Lauf
+-- (sie wandern mit der Waffe mit) und bekommen bei jedem Schuss eine andere Drehung und Länge; darum liegt ein weicher Schein, dazu Funken und
+-- Rauch. Alles verglüht in drei, vier Bildern, statt an- und auszuspringen. Wird einmal je Waffenmodell gebaut.
+type Zunge = { teil: Part, gelenk: Weld, netz: SpecialMesh?, durch: number } -- durch: so durchsichtig im Augenblick des Schusses
+export type Muendung = { zungen: { Zunge }, ort: CFrame, bis: number, funken: ParticleEmitter, glut: ParticleEmitter, schein: ParticleEmitter, rauch: ParticleEmitter, fahne: ParticleEmitter, hitze: number, ton: Color3? }
 local FEUER_DAUER = 0.07
+local KERN, ZUNGE = rgb(255, 250, 220), rgb(255, 196, 92)
+local ZUNGEN = { 0.3, 0.4, 0.4, 0.4, 0.4, 0.05, 0 } -- vorn, vier zur Seite, heller Kern der vorderen, Lichtball
+local VORN, ZU_KEGEL = CFrame.Angles(-math.pi / 2, 0, 0), Form.NETZE.kegel
 function E.muendungBauen(modell: Model, griff: BasePart, a: Attachment): Muendung
 	local ort = CFrame.new(a.Position)
-	local zungen = {}
-	for i = 1, 4 do
-		local p = teil("Feuerzunge", if i == 4 then Enum.PartType.Ball else nil, NEON)
+	local zungen: { Zunge } = {}
+	for i, durch in ZUNGEN do
+		local ball = i == #ZUNGEN
+		local p = teil("Feuerzunge", if ball then Enum.PartType.Ball else nil, NEON)
 		p.Anchored = false
 		p.Massless = true
 		p.Transparency = 1
-		p.Color = if i == 4 then rgb(255, 250, 220) else rgb(255, 196, 92)
+		p.Color = if i >= 6 then KERN else ZUNGE
+		p.Size = Vector3.new(0.2, 0.2, 0.2)
 		p.CFrame = griff.CFrame * ort
-		if i < 4 then
-			local rund = Instance.new("SpecialMesh") -- spitz zulaufende Flamme statt eckiger Stab
-			rund.MeshType = Enum.MeshType.Sphere
-			rund.Parent = p
-		end
+		local netz = if ball then nil else Form.netz(p, "kegel")
 		p.Parent = modell
 		local g = Instance.new("Weld")
 		g.Part0 = griff
 		g.Part1 = p
 		g.C0 = ort
 		g.Parent = p
-		zungen[i] = { teil = p, gelenk = g }
+		zungen[i] = { teil = p, gelenk = g, netz = netz, durch = durch }
 	end
 	-- Der Anhang zeigt mit „oben“ nach vorn aus dem Lauf
 	local vorn = Instance.new("Attachment")
@@ -171,35 +200,48 @@ function E.muendungBauen(modell: Model, griff: BasePart, a: Attachment): Muendun
 	-- Fahne: nach längerem Schießen raucht der Lauf nach
 	local fa = strahler(vorn, "Fahne", RAUCH, 1.1, 0.4, 20, zahl(0.05, 0.3), zahl(1, 0.45, 1), rgb(215, 218, 225), 0.1)
 	fa.Acceleration = Vector3.new(0, 2.2, 0)
-	return { zungen = zungen, ort = ort, bis = 0, funken = fu, glut = gl, schein = si, rauch = ra, fahne = fa, hitze = 0 }
+	return { zungen = zungen, ort = ort, bis = 0, funken = fu, glut = gl, schein = si, rauch = ra, fahne = fa, hitze = 0, ton = nil }
+end
+-- Mündungsfeuer in der Schussfarbe; stellt nur um, wenn sich die Farbe ändert
+local function feuerToenen(m: Muendung, ton: Color3?)
+	if m.ton == ton then return end
+	m.ton = ton
+	for i, z in m.zungen do z.teil.Color = mischen(if i >= 6 then KERN else ZUNGE, ton) end
+	m.funken.Color = funkenFarbe(ton)
+	m.schein.Color = ColorSequence.new(mischen(rgb(255, 164, 72), ton))
+	m.glut.Color = ColorSequence.new(mischen(rgb(255, 190, 90), ton))
 end
 local eigene: Muendung? = nil -- die Mündung der Waffe, die man gerade hält
 function E.muendungSetzen(m: Muendung?) eigene = m end
 
 -- stark: 1 = normale Waffe, 2 = Schrotflinte, Scharfschütze … ; leise = Schalldämpfer (nur etwas Rauch); gezielt = man schaut durchs
--- Visier: Dann liegt die Mündung genau vor dem Gegner, darum ohne Schein und mit kleinerer Flamme
-function E.muendung(stark: number, leise: boolean?, gezielt: boolean?)
+-- Visier: Dann liegt die Mündung genau vor dem Gegner, darum ohne Schein und mit kleinerer Flamme; nr = Schussfarbe
+function E.muendung(stark: number, leise: boolean?, gezielt: boolean?, nr: number?)
 	local m = eigene
 	if not m then return end
 	m.hitze = math.min(1, m.hitze + 0.16 * stark)
 	if Leistung.stufe >= 2 and (not gezielt or stark > 1.4) then m.rauch:Emit(menge(if stark > 1.4 and not gezielt then 4 else 1)) end
 	if leise then return end
+	feuerToenen(m, tonVon(nr))
 	local g = (0.75 + 0.45 * math.min(stark, 2.4)) * (if gezielt then 0.6 else 1)
-	local dreh = math.random() * math.pi
+	local dreh, weit = math.random() * math.pi, (0.65 + math.random() * 0.5) * g -- jedes Mal ein anderer Stern
 	for i, z in m.zungen do
-		if i == 4 then
+		local netz = z.netz
+		if not netz then
 			local d = (0.17 + math.random() * 0.08) * g
 			z.teil.Size = Vector3.new(d, d, d)
 			z.gelenk.C0 = m.ort * CFrame.new(0, 0, -0.04)
 		else
-			-- eine lange Zunge nach vorn, zwei kurze quer: zusammen ein Stern, jedes Mal anders
-			local lang = if i == 1 then (0.8 + math.random() * 0.6) * g else (0.5 + math.random() * 0.45) * g
-			local dick = if i == 1 then 0.15 * g else 0.1 * g
-			z.teil.Size = Vector3.new(dick, dick, lang)
-			z.gelenk.C0 = if i == 1 then m.ort * CFrame.new(0, 0, -lang / 2) * CFrame.Angles(0, 0, dreh)
-				else m.ort * CFrame.new(0, 0, -0.06) * CFrame.Angles(0, 0, dreh + i * (0.9 + math.random() * 0.5)) * CFrame.Angles(math.pi / 2, 0, 0)
+			-- Die Spitze der Kegel zeigt nach „oben“: nach vorn gekippt die Stichflamme samt Kern, rundum und schräg nach vorn die vier kurzen
+			local quer = i >= 2 and i <= 5
+			local lang = if i == 1 then weit elseif quer then (0.26 + math.random() * 0.26) * g else weit * 0.6
+			local dick = if i == 1 then 0.21 * g elseif quer then 0.1 * g else 0.12 * g
+			z.teil.Size = Vector3.new(dick, lang, dick)
+			netz.Scale = Vector3.new(dick / ZU_KEGEL.x, lang / ZU_KEGEL.y, dick / ZU_KEGEL.z)
+			z.gelenk.C0 = (if quer then m.ort * CFrame.new(0, 0, -0.03) * CFrame.Angles(0, 0, dreh + i * math.pi / 2 + (math.random() - 0.5) * 0.6) * CFrame.Angles(-0.55, 0, 0) else m.ort * VORN)
+				* CFrame.new(0, lang / 2, 0)
 		end
-		z.teil.Transparency = if i == 4 then 0 else 0.25
+		z.teil.Transparency = z.durch
 	end
 	m.bis = os.clock() + FEUER_DAUER
 	m.funken:Emit(menge(if stark > 1.4 then 9 else 4))
@@ -217,9 +259,15 @@ local fernFeuer = reihum(5, function(): Part
 	p.Parent = ordner()
 	return p
 end, da)
-function E.muendungFern(pos: Vector3, nach: Vector3)
+local fernTon: { [Part]: Color3? } = {} -- in dieser Farbe brennt es dort gerade (nichts eingetragen = wie immer)
+function E.muendungFern(pos: Vector3, nach: Vector3, nr: number?)
 	if (nach - pos).Magnitude < 0.5 then return end
 	local p = fernFeuer()
+	local ton = tonVon(nr)
+	if fernTon[p] ~= ton then
+		fernTon[p] = ton;
+		(p:FindFirstChild("Glut") :: ParticleEmitter).Color = ColorSequence.new(mischen(rgb(255, 196, 100), ton))
+	end
 	p.CFrame = anFlaeche(pos, (nach - pos).Unit) * HOCH;
 	(p:FindFirstChild("Glut") :: ParticleEmitter):Emit(menge(3))
 	if Leistung.stufe >= 3 then (p:FindFirstChild("Rauch") :: ParticleEmitter):Emit(1) end
@@ -227,8 +275,12 @@ end
 
 -- ---------- Leuchtspur ----------
 -- Ein heller Strich: Er wächst aus der Mündung, saust zum Einschlag und verschwindet darin. Auf langen Wegen ist er länger, und mit dem
--- Abstand zur Kamera wird er dicker – sonst wäre er nach wenigen Metern schmaler als ein Bildpunkt und nicht zu sehen
-type Spur = { teil: Part, bahn: CFrame, l: number, weg: number, v: number, fliegt: boolean, lang: number }
+-- Abstand zur Kamera wird er dicker – sonst wäre er nach wenigen Metern schmaler als ein Bildpunkt und nicht zu sehen.
+-- Mit Schussfarbe (Zier.SCHUESSE) kommen je nach art weitere Leuchtteile dazu; art, f, zus, takt, streu gehören nur dazu.
+type Spur = {
+	teil: Part, bahn: CFrame, l: number, weg: number, v: number, fliegt: boolean, lang: number, alter: number,
+	art: string?, f: { Color3 }, zus: { Part }, takt: number, matt: boolean, streu: Part?, gestreut: number,
+}
 local SPUR_KURZ, SPUR_LANG = 7, 20
 local spuren: { Spur } = {}
 local unterwegs = 0
@@ -245,47 +297,338 @@ local function freieSpur(): Spur
 		return p
 	end
 	if #spuren < SPUREN then
-		local s = { teil = neu(), bahn = CFrame.new(), l = 0, weg = 0, v = 0, fliegt = false, lang = SPUR_KURZ }
+		local s: Spur = { teil = neu(), bahn = CFrame.new(), l = 0, weg = 0, v = 0, fliegt = false, lang = SPUR_KURZ, alter = 0, art = nil, f = {}, zus = {}, takt = 0, matt = false, streu = nil, gestreut = 0 }
 		table.insert(spuren, s)
 		return s
 	end
 	spurNr = spurNr % SPUREN + 1
 	local s = spuren[spurNr]
-	if not s.teil.Parent then s.teil = neu() end
+	if not s.teil.Parent then
+		s.teil = neu()
+		s.matt = false
+	end
 	return s
+end
+
+-- Vorrat zum Ausleihen: Das erste Ergebnis nimmt ein freies Stück (nil, wenn alle unterwegs sind), das zweite legt es unsichtbar zurück
+local function leihe(anzahl: number, bauen: () -> Part): (() -> Part?, (Part) -> ())
+	local frei: { Part } = {}
+	local gebaut = 0
+	return function(): Part?
+		local p = table.remove(frei)
+		while p and not p.Parent do -- mit seinem Ordner verschwunden: Platz für ein neues
+			gebaut -= 1
+			p = table.remove(frei)
+		end
+		if p then return p end
+		if gebaut >= anzahl then return nil end
+		gebaut += 1
+		return bauen()
+	end, function(p: Part)
+		p.Transparency = 1
+		table.insert(frei, p)
+	end
+end
+-- Alle Zusätze zusammen: höchstens 80 Leuchtteile und 8 Funkensprüher. Ist nichts mehr frei, fliegt der Kern eben allein in seiner Farbe.
+E.ZUSATZ, E.SPRUEHER = 80, 8
+local zusatzNehmen, zusatzZurueck = leihe(E.ZUSATZ, function(): Part
+	local p = teil("SpurZusatz", nil, NEON)
+	p.Transparency = 1
+	p.Parent = ordner()
+	return p
+end)
+local sprueherNehmen, sprueherZurueck = leihe(E.SPRUEHER, function(): Part
+	local p = teil("SpurFunken")
+	p.Transparency = 1
+	local e = strahler(p, "Goldfunken", SCHEIN, 0.5, 11, 65, zahl(0.24, 0.05), zahl(0, 0.15, 1), WEISS, 1)
+	striche(e, 0.9)
+	e.Drag = 1.5
+	e.Acceleration = Vector3.new(0, -26, 0)
+	p.Parent = ordner()
+	return p
+end)
+
+local function strichDicke(ort: Vector3): number
+	local cam = workspace.CurrentCamera
+	return 0.045 + math.min(0.2, (if cam then (cam.CFrame.Position - ort).Magnitude else 0) * 0.0045)
 end
 local function spurStellen(s: Spur)
 	local vorn, hinten = math.min(s.l, s.weg), math.max(0, s.weg - s.lang)
 	local lang = math.max(0.1, vorn - hinten)
-	local cam = workspace.CurrentCamera
 	local mitte = s.bahn * CFrame.new(0, 0, -(hinten + lang / 2))
-	local dick = 0.045 + math.min(0.2, (if cam then (cam.CFrame.Position - mitte.Position).Magnitude else 0) * 0.0045)
+	local dick = strichDicke(mitte.Position)
 	s.teil.Size = Vector3.new(dick, dick, lang)
 	s.teil.CFrame = mitte
 	s.teil.Transparency = 0.05 + 0.3 * vorn / s.l
 end
-function E.spur(a: Vector3, b: Vector3, farbe: Color3?)
+
+-- Ein Stück der Bahn zeigen: von … bis in Studs ab der Mündung
+local function stueckStellen(p: Part, bahn: CFrame, von: number, bis: number, dick: number, durch: number)
+	local lang = math.max(0.05, bis - von)
+	p.Size = Vector3.new(dick, dick, lang)
+	p.CFrame = bahn * CFrame.new(0, 0, -(von + lang / 2))
+	p.Transparency = durch
+end
+-- Arten mit einem Schein um den Kern: Dicke von Kern und Schein (mal dem normalen Strich), Durchsichtigkeit des Scheins, wie stark er pulsiert.
+-- Nie dicker als mal zwei (Kern) und mal vier (Schein): Der Schuss darf keinen Gegner verdecken.
+local MANTEL: { [string]: { kern: number, dick: number, durch: number, puls: number } } = {
+	schein = { kern = 1.1, dick = 3.2, durch = 0.68, puls = 0 },
+	wechsel = { kern = 1.3, dick = 3.2, durch = 0.72, puls = 0 },
+	funken = { kern = 1.3, dick = 3.2, durch = 0.72, puls = 0 },
+	plasma = { kern = 1.4, dick = 3.2, durch = 0.66, puls = 1 },
+	dunkel = { kern = 1.7, dick = 4, durch = 0.58, puls = 0 }, -- der helle Rand macht den schwarzen Kern auch vor dunklen Wänden sichtbar
+}
+-- Komet: Kopf und drei Stücke Schweif. Ende des Stücks (Anteil der Länge ab der Spitze), Dicke, Durchsichtigkeit
+local KOMET = { { 0.2, 1.9, 0.02 }, { 0.45, 1.4, 0.2 }, { 0.72, 1, 0.38 }, { 1, 0.6, 0.55 } }
+local ZACK_DAUER, ZACK_SPRUNG = 0.12, 0.03
+-- Blitz: springt alle 0,03 s in eine neue Form; dazwischen bewegt sich nichts
+local function zackenStellen(s: Spur)
+	local n = #s.zus + 1
+	local takt = math.floor(s.alter / ZACK_SPRUNG)
+	if takt ~= s.takt then
+		s.takt = takt
+		local weit = math.clamp(s.l * 0.03, 0.25, 1.5)
+		local von = s.bahn.Position
+		for i = 1, n do
+			local t = if i == n then 1 elseif n == 2 then math.min(0.5, 14 / s.l) else (i + math.random() * 0.5 - 0.25) / n -- „Mittel“ hat nur zwei Stücke: das nahe kurz, sonst läge ein dicker Balken vor der Mündung
+			-- Anfang und Ende sitzen fest an Mündung und Einschlag; dicht vor dem Auge zackt er weniger, dort sähe er sonst riesig aus
+			local w = if i == n then 0 else weit * math.min(1, t * 3)
+			local seite = if i % 2 == 0 then 1 else -1
+			local nach = (s.bahn * CFrame.new(seite * w * (0.4 + math.random() * 0.6), (math.random() - 0.5) * 1.6 * w, -s.l * t)).Position
+			local l = (nach - von).Magnitude
+			local dick = strichDicke((von + nach) / 2) * 1.5
+			local p = if i == 1 then s.teil else s.zus[i - 1]
+			p.Color = s.f[(i + takt) % #s.f + 1]
+			p.Size = Vector3.new(dick, dick, l)
+			p.CFrame = CFrame.lookAt(von, nach) * CFrame.new(0, 0, -l / 2)
+			von = nach
+		end
+	end
+	local durch = 0.02 + 0.6 * math.clamp((s.alter - ZACK_DAUER / 2) / (ZACK_DAUER / 2), 0, 1)
+	s.teil.Transparency = durch
+	for _, p in s.zus do p.Transparency = durch end
+end
+local function farbigStellen(s: Spur)
+	local vorn, hinten = math.min(s.l, s.weg), math.max(0, s.weg - s.lang)
+	local lang = math.max(0.1, vorn - hinten)
+	local dick = strichDicke((s.bahn * CFrame.new(0, 0, -(hinten + lang / 2))).Position)
+	local blass = 0.3 * vorn / s.l
+	local art, zus = s.art or "", s.zus
+	local mantel = MANTEL[art]
+	if art == "zacken" then
+		zackenStellen(s)
+	elseif mantel then
+		stueckStellen(s.teil, s.bahn, hinten, vorn, dick * mantel.kern, if s.matt then 0 else 0.03 + blass)
+		local puls = if mantel.puls > 0 then math.sin(s.alter * 100) * mantel.puls else 0 -- rund 16-mal je Sekunde: Der Schuss fliegt nur ein, zwei Zehntel lang
+		stueckStellen(zus[1], s.bahn, hinten, vorn, dick * (mantel.dick + 0.8 * puls), math.min(0.95, mantel.durch - 0.12 * puls + blass * 0.4))
+	elseif art == "komet" then
+		local ab = 0
+		for i = 1, 4 do
+			local p = if i == 1 then s.teil else zus[i - 1]
+			if not p then break end
+			-- „Mittel“ hat nur ein Stück Schweif: das reicht dann bis ans Ende
+			local k = if i == 2 and #zus == 1 then KOMET[3] else KOMET[i]
+			local bis = if i == #zus + 1 then 1 else k[1]
+			stueckStellen(p, s.bahn, vorn - lang * bis, vorn - lang * ab, dick * k[2], math.min(0.95, k[3] + blass * 0.5))
+			ab = bis
+		end
+		if zus[4] then stueckStellen(zus[4], s.bahn, vorn - lang * 0.16, vorn, dick * 4, 0.7) end -- Glut um den Kopf
+	else
+		-- Verlauf und Regenbogen: gleich lange Stücke hintereinander; beim Regenbogen laufen die Farben durch
+		local n = #zus + 1
+		local lauf = if art == "regenbogen" then s.takt + math.floor(s.alter / 0.03) else 0
+		for i = 1, n do
+			local p = if i == 1 then s.teil else zus[i - 1]
+			if art == "regenbogen" then p.Color = s.f[(i - 1 + lauf) % #s.f + 1] end
+			stueckStellen(p, s.bahn, vorn - lang * i / n, vorn - lang * (i - 1) / n, dick * (if art == "regenbogen" then 1.6 else 1.4), 0.05 + blass)
+		end
+	end
+end
+
+-- Nachglühen (art „nach“): dünner Strich, der mit der Kugel wächst und danach 0,35 s lang verblasst
+type Linie = { teil: Part, bahn: CFrame, von: number, bis: number, weg: number, v: number, alter: number, dauer: number }
+local NACH = 0.35
+local linien: { Linie } = {}
+local function linieStellen(x: Linie)
+	local da = x.weg > x.von + 0.05
+	if da then
+		local mitte = (x.bahn * CFrame.new(0, 0, -(x.von + x.weg) / 2)).Position
+		stueckStellen(x.teil, x.bahn, x.von, x.weg, strichDicke(mitte) * 0.6, 0)
+	end
+	x.teil.Transparency = if da then math.min(1, 0.3 + 0.7 * x.alter / x.dauer) else 1
+end
+local function linienBild(dt: number)
+	for i = #linien, 1, -1 do
+		local x = linien[i]
+		x.alter += dt
+		if x.alter >= x.dauer then
+			zusatzZurueck(x.teil)
+			linien[i] = linien[#linien]
+			linien[#linien] = nil
+		elseif x.weg < x.bis then
+			x.weg = math.min(x.bis, x.weg + x.v * dt)
+			linieStellen(x)
+		else
+			x.teil.Transparency = math.min(1, 0.3 + 0.7 * x.alter / x.dauer) -- steht: nur noch verblassen
+		end
+	end
+end
+local function linie(s: Spur, von: number, bis: number, farbe: Color3): boolean
+	local p = zusatzNehmen()
+	if not p then return false end
+	p.Color = farbe
+	local x = { teil = p, bahn = s.bahn, von = von, bis = bis, weg = math.min(bis, s.weg), v = s.v, alter = 0, dauer = s.l / s.v + NACH }
+	table.insert(linien, x)
+	linieStellen(x)
+	return true
+end
+
+-- Funken unterwegs (alle 9 Studs einer) und ein Schwung beim Einschlag
+local FUNKEN_ABSTAND = 9
+local NACH_HINTEN = CFrame.Angles(math.pi / 2, 0, 0)
+local function streuen(s: Spur)
+	local p = s.streu
+	if not p then return end
+	local vorn = math.min(s.l, s.weg)
+	p.CFrame = s.bahn * CFrame.new(0, 0, -math.max(0, vorn - 0.3)) * NACH_HINTEN
+	local e = p:FindFirstChild("Goldfunken") :: ParticleEmitter
+	if s.weg >= s.l then
+		e:Emit(menge(8))
+		s.streu = nil
+		sprueherZurueck(p)
+	else
+		local n = math.floor((vorn - s.gestreut) / FUNKEN_ABSTAND)
+		if n > 0 then
+			s.gestreut += n * FUNKEN_ABSTAND
+			e:Emit(menge(math.min(n, 4)))
+		end
+	end
+end
+local function sprueher(s: Spur, hell: Color3, dunkel: Color3)
+	local p = sprueherNehmen()
+	if not p then return end
+	(p:FindFirstChild("Goldfunken") :: ParticleEmitter).Color = ColorSequence.new(hell, dunkel)
+	s.streu, s.gestreut = p, 0
+end
+
+-- ein weiteres Leuchtteil für diese Spur; false, wenn keins mehr frei ist
+local function dazu(s: Spur, farbe: Color3): boolean
+	local p = zusatzNehmen()
+	if not p then return false end
+	p.Color = farbe
+	table.insert(s.zus, p)
+	return true
+end
+-- alles Geliehene zurückgeben
+local function ablegen(s: Spur)
+	for i = #s.zus, 1, -1 do
+		zusatzZurueck(s.zus[i])
+		s.zus[i] = nil
+	end
+	if s.streu then
+		sprueherZurueck(s.streu)
+		s.streu = nil
+	end
+	s.art = nil
+end
+local reihe: { [number]: number } = {} -- bunte Arten: welche Farbe zuletzt dran war
+-- Einer Spur ihre Schussfarbe geben. Grafik „Niedrig“ und einfach (Schrot ab der vierten Kugel): nur der Kern; „Mittel“: höchstens ein Zusatz
+local function einkleiden(s: Spur, st: Zier.Stueck, nr: number, eigen: boolean, einfach: boolean?)
+	local f, art = st.f, st.art
+	local haupt = f[HAUPT[art or ""] or 1]
+	if math.max(haupt.R, haupt.G, haupt.B) < 0.7 then haupt = f[1] end -- allein, ohne Schein, wäre ein dunkler Strich im Kampf kaum zu sehen
+	if art == "wechsel" or art == "regenbogen" then
+		-- Eigene und fremde Schüsse zählen getrennt: Sonst sähe man bei zwei Schützen immer nur jede zweite Farbe
+		local wer = if eigen then nr else -nr
+		reihe[wer] = (reihe[wer] or 0) % #f + 1
+		haupt = f[reihe[wer]]
+		zuletzt[nr] = haupt
+		s.takt = reihe[wer] - 1
+	end
+	s.f = f
+	s.teil.Color = haupt
+	if not art or einfach or Leistung.stufe <= 1 then return end
+	local viel = Leistung.stufe >= 3
+	if art == "verlauf" then
+		if not dazu(s, f[2]) then return end
+		s.teil.Color = f[1]
+	elseif art == "nach" then
+		-- zwei Stücke: Das nahe ist dünner, sonst läge vor der Mündung ein dicker Balken im Bild
+		local teilung = math.min(s.l * 0.25, 14) -- auf „Mittel“ fehlt das nahe Stück ganz
+		if not linie(s, teilung, s.l, f[1]) then return end
+		if viel then linie(s, 0, teilung, f[1]) end
+		s.teil.Color = f[2]
+		return -- die Kugel selbst fliegt wie eine einfarbige; die Linien leben für sich
+	elseif art == "komet" then
+		if not dazu(s, f[2]) then return end
+		if viel then
+			local _ = dazu(s, f[2]:Lerp(Color3.new(0.25, 0, 0), 0.35)) and dazu(s, f[2]:Lerp(Color3.new(0.2, 0, 0), 0.5)) and dazu(s, f[2])
+			sprueher(s, f[1], f[2])
+		end
+		s.teil.Color = f[1]
+		s.lang = math.min(s.lang * 2, math.max(SPUR_KURZ, s.l)) -- doppelt so lang, aber nie länger als der Weg
+	elseif art == "regenbogen" or art == "zacken" then
+		local stuecke = if not viel then 2 elseif art == "zacken" then math.clamp(math.ceil(s.l / 8), 5, 8) else #f
+		for _ = 2, stuecke do
+			if not dazu(s, haupt) then break end
+		end
+		if #s.zus == 0 then return end
+		if art == "zacken" then s.takt = -1 end -- noch keine Form
+	elseif art == "funken" and not viel then
+		sprueher(s, f[2], f[1]) -- „Mittel“: lieber die Funken als der Schein
+		return
+	elseif MANTEL[art] then
+		if not dazu(s, if art == "plasma" or art == "dunkel" then f[2] else haupt) then return end
+		if art == "schein" then
+			s.teil.Color = haupt:Lerp(WEISS, 0.35) -- heller als der Schein, aber vor hellen Wänden noch farbig
+		elseif art == "funken" then
+			sprueher(s, f[2], f[1])
+		elseif art == "dunkel" then
+			s.teil.Color = f[1]
+			s.teil.Material = GLATT -- Schwarz leuchtet nicht
+			s.matt = true
+		end
+	else
+		return -- eine Art, die es hier noch nicht gibt: Kern in der Farbe
+	end
+	s.art = art
+end
+
+-- nr = Schussfarbe (Zier.SCHUESSE; nil = keine), einfach = nur der Kern in der Farbe
+function E.spur(a: Vector3, b: Vector3, farbe: Color3?, nr: number?, einfach: boolean?)
 	local l = (b - a).Magnitude
 	if l < 0.5 then return end
 	local s = freieSpur()
+	if s.fliegt then ablegen(s) else unterwegs += 1 end
 	s.bahn, s.l = CFrame.lookAt(a, b), l
 	s.lang = math.clamp(l * 0.35, SPUR_KURZ, SPUR_LANG)
 	s.v = l / math.clamp(l / 700, 0.05, 0.17)
 	s.weg = math.min(l, 3)
-	if not s.fliegt then unterwegs += 1 end
+	s.alter = 0
 	s.fliegt = true
-	s.teil.Color = farbe or rgb(255, 226, 140)
-	spurStellen(s)
+	if s.matt then
+		s.teil.Material = NEON
+		s.matt = false
+	end
+	local st = if nr then Zier.stueck("s", nr) else nil
+	if st then einkleiden(s, st, nr :: number, farbe == nil, einfach) else s.teil.Color = farbe or rgb(255, 226, 140) end
+	if s.art then farbigStellen(s) else spurStellen(s) end
 end
 function E.spurZahl(): number return unterwegs end -- fliegende Spuren, für die Prüfungen
 local function spurenBild(dt: number)
 	for _, s in spuren do
 		if s.fliegt then
 			s.weg += s.v * dt
-			if s.weg - s.lang >= s.l - 0.1 then
+			s.alter += dt
+			if s.streu then streuen(s) end
+			local vorbei = if s.art == "zacken" then s.alter >= ZACK_DAUER else s.weg - s.lang >= s.l - 0.1
+			if vorbei then
 				s.fliegt = false
 				s.teil.Transparency = 1
 				unterwegs -= 1
+				ablegen(s)
+			elseif s.art then
+				farbigStellen(s)
 			else
 				spurStellen(s)
 			end
@@ -350,6 +693,14 @@ local function ausstossen(p: Part, name: string, n: number, farbe: Color3?)
 	if farbe then e.Color = ColorSequence.new(farbe) end
 	e:Emit(menge(n))
 end
+-- Funken und Lichtpunkt des Einschlags in der Schussfarbe; die Orte sind für alle da, darum merkt sich jeder seine Farbe
+local ortTon: { [Part]: Color3? } = {}
+local function funkenToenen(p: Part, ton: Color3?)
+	if ortTon[p] == ton then return end
+	ortTon[p] = ton;
+	(p:FindFirstChild("Funken") :: ParticleEmitter).Color = funkenFarbe(ton);
+	(p:FindFirstChild("Punkt") :: ParticleEmitter).Color = ColorSequence.new(mischen(rgb(255, 222, 160), ton))
+end
 -- Einschusslöcher: dunkle Scheibchen auf der Wand, reihum; nach 14 Sekunden verschwinden sie
 local LOECHER = 26
 local loecher: { { teil: Part, bis: number } } = {}
@@ -371,11 +722,30 @@ local function loch(pos: Vector3, normale: Vector3, art: string)
 	x.teil.CFrame = anFlaeche(pos, normale) * SEITE
 	x.bis = os.clock() + 14
 end
--- Kugel trifft Wand oder Boden. farbe = Farbe der getroffenen Fläche; ohneLoch bei beweglichen Dingen;
--- flug = Richtung der Kugel: Schräg getroffen, spritzt es in Flugrichtung weiter statt gerade von der Wand weg
-function E.einschlag(pos: Vector3, normale: Vector3, material: any, farbe: Color3?, ohneLoch: boolean?, flug: Vector3?)
+-- Eingerichtete Räume (server/Raum.luau): Der Strahl trifft den unsichtbaren Körper des Hauses, zu sehen ist dort aber ein Fenster. Gibt Ort und Stoff
+-- des Einschlags zurück: in der Fensteröffnung Glas, und zwar 0,1 Studs tiefer auf der Scheibe (sonst schwebte das Loch davor)
+function E.scheibe(hit: RaycastResult): (Vector3, Enum.Material)
+	local p = hit.Position
+	if p.Y > 2.05 and p.Y < 5.8 and math.abs(hit.Normal.Y) < 0.5 then
+		local i = 1
+		local f = hit.Instance:GetAttribute("Fenster1")
+		while typeof(f) == "Vector3" do -- X und Z: Mitte des Fensters, Y: seine Breite
+			local dx, dz, halb = p.X - f.X, p.Z - f.Z, f.Y / 2 - 0.25
+			if dx * dx + dz * dz < halb * halb then return p - hit.Normal * 0.1, Enum.Material.Glass end
+			i += 1
+			f = hit.Instance:GetAttribute("Fenster" .. i)
+		end
+	end
+	return p, hit.Material
+end
+-- Kugel trifft Wand oder Boden. farbe = Farbe der getroffenen Fläche; ohneLoch bei beweglichen Dingen und bei Zierde (ihre Hülle liegt bis zu
+-- 0,25 Studs vor dem Sichtbaren, ein Loch darauf schwebte; Funken, Splitter und Staub passen auch so);
+-- flug = Richtung der Kugel: Schräg getroffen, spritzt es in Flugrichtung weiter statt gerade von der Wand weg; nr = Schussfarbe
+function E.einschlag(pos: Vector3, normale: Vector3, material: any, farbe: Color3?, ohneLoch: boolean?, flug: Vector3?, nr: number?)
 	local art = E.materialArt(material)
 	local p = einschlagOrt()
+	local ton = tonVon(nr)
+	funkenToenen(p, ton)
 	local weg = normale
 	if flug then
 		local mix = normale * 0.8 + (flug - normale * (2 * flug:Dot(normale))) * 0.45
@@ -407,15 +777,18 @@ function E.einschlag(pos: Vector3, normale: Vector3, material: any, farbe: Color
 		ausstossen(p, "Splitter", 4, f:Lerp(Color3.new(0, 0, 0), 0.25))
 		if math.random() < 0.4 then ausstossen(p, "Funken", 2) end
 	end
+	if ton and art ~= "metall" and art ~= "glas" then ausstossen(p, "Punkt", 1) end -- farbige Kugeln leuchten auch auf Stein und Rasen kurz auf
 	if not ohneLoch then loch(pos, normale, art) end
 end
--- Kugel trifft einen Roboter: Funken spritzen vom Blech, beim Kopftreffer mehr und goldener
-function E.treffer(pos: Vector3, normale: Vector3, kopf: boolean?)
+-- Kugel trifft einen Roboter: Funken spritzen vom Blech, beim Kopftreffer mehr und goldener (das Gold bleibt auch mit Schussfarbe: Man soll den Kopftreffer erkennen)
+function E.treffer(pos: Vector3, normale: Vector3, kopf: boolean?, nr: number?)
 	local p = einschlagOrt()
+	local ton = tonVon(nr)
+	funkenToenen(p, ton)
 	p.CFrame = anFlaeche(pos, normale) * HOCH
 	ausstossen(p, "Funken", if kopf then 16 else 10)
 	ausstossen(p, "Splitter", if kopf then 5 else 3, if kopf then rgb(255, 210, 90) else rgb(190, 198, 212))
-	E.funken(pos, if kopf then rgb(255, 214, 90) else rgb(255, 236, 200), if kopf then 0.5 else 0.3)
+	E.funken(pos, if kopf then rgb(255, 214, 90) else mischen(rgb(255, 236, 200), ton), if kopf then 0.5 else 0.3)
 end
 
 -- Der getroffene Roboter leuchtet kurz auf: weiß, bei Kopftreffern golden. Ein einziges Highlight wandert von Ziel zu Ziel und ist nur
@@ -616,6 +989,9 @@ local function knall(pos: Vector3, f: number, n: number): Part
 	ausstossen(k, "Glut", math.ceil(16 * n))
 	return k
 end
+-- Dieselben Bausteine für Raketenbild.luau (Raketenkrieg)
+E.bausteine = { ordner = ordner, menge = menge, zahl = zahl, teil = teil, strahler = strahler, striche = striche, reihum = reihum, da = da, ausstossen = ausstossen,
+	RAUCH = RAUCH, FEUER = FEUER, SCHEIN = SCHEIN, FEUERBALL = FEUERBALL, SPAN = SPAN, WELLE = WELLE }
 local brandStrahl = RaycastParams.new()
 brandStrahl.FilterType = Enum.RaycastFilterType.Include
 local schwadenAb = 0
@@ -642,7 +1018,7 @@ function E.explosion(pos: Vector3, radius: number)
 	end
 	if hit then
 		E.ring(hit.Position + Vector3.new(0, 0.12, 0), rgb(255, 238, 214), radius * 2.6, 0.38)
-		if Leistung.stufe >= 2 and hit.Instance.Anchored then brandfleck(hit.Position, hit.Normal, radius * 1.3) end
+		if Leistung.stufe >= 2 and hit.Instance.Anchored and hit.Instance.Name ~= "Huelle" then brandfleck(hit.Position, hit.Normal, radius * 1.3) end -- auf einer Baumkrone oder Laterne schwebte die Scheibe
 	else
 		E.ring(pos - Vector3.new(0, 0.6, 0), rgb(255, 238, 214), radius * 2.2, 0.35)
 	end
@@ -782,12 +1158,13 @@ function E.bild(dt: number)
 	local jetzt = os.clock()
 	E.beben = if E.beben > 0.002 then E.beben * math.exp(-5 * dt) else 0
 	if unterwegs > 0 then spurenBild(dt) end
+	if #linien > 0 then linienBild(dt) end
 	if blitzBis > 0 then blitzBild(jetzt) end
 	local m = eigene
 	if m then
 		if m.bis > 0 then
 			local rest = math.clamp((m.bis - jetzt) / FEUER_DAUER, 0, 1)
-			for i, z in m.zungen do z.teil.Transparency = 1 - (if i == 4 then 1 else 0.75) * rest end
+			for _, z in m.zungen do z.teil.Transparency = 1 - (1 - z.durch) * rest end
 			if rest == 0 then m.bis = 0 end
 		end
 		if m.hitze > 0 then

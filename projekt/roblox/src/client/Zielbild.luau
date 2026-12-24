@@ -7,12 +7,14 @@ local Leistung = require(script.Parent.Leistung)
 local Z = {}
 local MITTE = Vector2.new(0.5, 0.5)
 local SCHWARZ, WEISS = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
-local GELB, ROT = Color3.fromRGB(255, 206, 70), Color3.fromRGB(255, 70, 58)
+local GELB, ROT = Color3.fromRGB(255, 150, 44), Color3.fromRGB(255, 70, 58)
 
 local gui = Instance.new("ScreenGui")
+gui.AutoLocalize = false
 gui.Name = "Zielbild"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
+gui.ScreenInsets = Enum.ScreenInsets.None -- den ganzen Bildschirm, auch neben der Aussparung: Seine Mitte ist die Mitte der Kamera
 gui.DisplayOrder = 4 -- unter der Anzeige (5): Leben und Munition bleiben auch im Fernrohr lesbar
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
@@ -105,7 +107,7 @@ function Z.fernrohr(an: boolean, dt: number, blick: CFrame)
 		schubX, schubY = 0, 0
 		local cam = workspace.CurrentCamera
 		local vp: any = cam and cam.ViewportSize
-		maske.Thickness = if vp then math.ceil(vp.Y * 0.47) else 400 -- reicht auch beim kleinsten Bild (Anlegen) bis in die Ecken
+		maske.Thickness = if vp then math.ceil(vp.Y * 0.5) else 400 -- reicht auch beim kleinsten Bild (Anlegen) bis in die Ecken
 	end
 	if not an then return end
 	local v = blickVor

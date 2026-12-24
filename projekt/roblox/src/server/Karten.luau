@@ -5,7 +5,11 @@ local D: any = require(RS.Shared.Daten)
 local Bau = require(RS.Shared.Bau)
 local Ku = require(script.Parent.Kulisse)
 local WD = require(script.Parent.Weltding)
+local Ho = require(script.Parent.Horizont)
+local Ra = require(script.Parent.Raum)
 local DT = require(script.Parent.Detail)
+local HU = require(script.Parent.Huelle)
+local SW = require(script.Parent.Spruehwand)
 
 local K = {}
 K.aktuell = nil :: any
@@ -64,7 +68,14 @@ function K.strahlKarte(): RaycastParams
 	return p
 end
 
+-- Die unsichtbare Sperre über der Außenmauer (niemand springt hinaus). Sie steht bei den Effekten, nicht in der Karte: Was anstößt, trifft in Roblox
+-- auch jeder Strahl – CanQuery = false wirkt nur zusammen mit CanCollide = false (in Studio nachgemessen). In der Karte schlugen Schüsse über die
+-- Mauer mitten in der Luft ein, mit Funken und schwebendem Loch. Alle Strahlen im Spiel übergehen die Effekte.
+local sperren: { BasePart } = {}
+
 function K.abbauen()
+	for _, sp in sperren do sp:Destroy() end
+	table.clear(sperren)
 	if K.ordner then
 		K.ordner:Destroy()
 		K.ordner = nil
@@ -74,7 +85,7 @@ end
 
 -- Stimmung je Kartenwelt (R-0.7): Tageszeit, Farbstich, Sättigung, Kontrast, Leuchten (Bloom), Sonnenstrahlen
 -- und was durch die Luft treibt (Farbe, Menge je Sekunde, Fallgeschwindigkeit, Größe). wolken = { wie viel Himmel sie bedecken, wie dicht }, dunst = Schleier in der Ferne.
--- hell, umgebung (nur Nachtwelten): Belichtung und Grundlicht, wo die üblichen Werte überstrahlen (weiße Wände der Mondbasis).
+-- hell, umgebung, mond (nur Nachtwelten): Belichtung, Grundlicht und Mondlicht, wo die üblichen Werte überstrahlen (weiße Wände der Mondbasis).
 -- glut (nur Nachtwelten) = Lichtschein am Horizont { unten, oben, Stärke }: davor stehen Berge und Stadt als Umriss.
 local STIMMUNG: { [string]: any } = {
 	hall = { glut = { "#d07a34", "#3a4a9a", 0.7 }, zeit = 14, ton = "#e8eeff", satt = -0.05, kontrast = 0.08, bloom = 0.71, strahlen = 0.02, luft = { "#c8d4ee", 10, 0.6, 0.12 } },
@@ -112,14 +123,15 @@ local function licht(th: any, welt: string?)
 	local sm = STIMMUNG[welt or "hall"] or STIMMUNG.hall
 	-- In echtem Studio abgestimmt (22.12.): Die Sonne steht immer über dem Horizont (ab 18 Uhr ist sie weg und alles wird schwarz),
 	-- Metall spiegelt den Himmel (Environment…), nachts hellt die Belichtung auf.
-	Lighting.ClockTime = if th.night then 0 else if sm.zeit == 0 then 14 else math.clamp(sm.zeit, 6.6, 17.7)
+	-- Nachts um 3 steht der Mond schräg am Himmel: Er leuchtet Berge, Türme und Wände von der Seite an (um 0 Uhr steht er senkrecht, dann bleiben alle Wände schwarz)
+	Lighting.ClockTime = if th.night then 3 else if sm.zeit == 0 then 14 else math.clamp(sm.zeit, 6.6, 17.7)
 	Lighting.GeographicLatitude = 35
-	Lighting.Brightness = if th.night then 2.6 else 3
+	Lighting.Brightness = if th.night then sm.mond or 7 else 3
 	Lighting.ShadowSoftness = if th.night then 0.3 else 0.18
 	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, sm.umgebung or 0.8) else matt(hemi, 0.6, 0.34)
 	-- Nacht 0,8: Mit der Lichtart „Realistic“ (default.project.json) wären große Karten mit wenigen Lampen sonst zu dunkel zum Spielen (Großstadt, Vulkankrater)
 	Lighting.OutdoorAmbient = if th.night then Lighting.Ambient else matt(hemi, 0.6, 0.56)
-	Lighting.EnvironmentDiffuseScale = if th.night then 0.2 else 1 -- nachts ist der Himmel schwarz und nähme nur Licht weg
+	Lighting.EnvironmentDiffuseScale = if th.night then 0.6 else 1
 	Lighting.EnvironmentSpecularScale = 1
 	Lighting.ColorShift_Top = Bau.farbe(th.sun[1]):Lerp(Color3.new(0, 0, 0), if th.night then 0.93 else 0.9)
 	Lighting.FogColor = Bau.farbe(th.fog)
@@ -198,7 +210,7 @@ local function horizont(eltern: Instance, glut: { any })
 	a.Parent = eltern
 end
 
--- Zierde: nur zum Ansehen – niemand stößt daran, keine Kugel und kein Bot bemerkt sie
+-- Zierde: nur zum Ansehen. Was davon mehr als 0,6 Studs in den Raum ragt, bekommt am Ende von K.bauen feste Körper (Huelle.luau)
 local function zier(eltern: Instance, name: string, size: Vector3, pos: Vector3, farbe: Color3, mat: Enum.Material): Part
 	local p = Instance.new("Part")
 	p.Name = name
@@ -218,7 +230,7 @@ local function zier(eltern: Instance, name: string, size: Vector3, pos: Vector3,
 end
 
 -- Wandschmuck an den Seiten der hohen Wände (Aussehen je Welt in Weltding.wandseite).
--- Alles ist Zierde (nichts stößt an, keine Kugel und kein Bot bemerkt es) und ragt höchstens 0,4 Studs aus der Wand.
+-- Alles ist Zierde und ragt höchstens 0,4 Studs aus der Wand: Die Wand selbst fängt die Kugeln.
 local schmuckMax = 900 -- Teile je Karte, damit große Karten nicht ruckeln (große Karten 1150, Raketenfeld 780)
 local schmuckZahl = 0
 
@@ -259,21 +271,24 @@ local function netzBauen(m: any)
 			if cx < RAND or cz < RAND or cx > m.w - RAND or cz > m.h - RAND then zu[iz * nx + ix + 1] = true end
 		end
 	end
+	local function sperren(x: number, z: number, b: number, t: number)
+		local x0 = math.max(0, math.floor((x - RAND) / ZELLE - 0.5) + 1)
+		local x1 = math.min(nx - 1, math.ceil((x + b + RAND) / ZELLE - 0.5) - 1)
+		local z0 = math.max(0, math.floor((z - RAND) / ZELLE - 0.5) + 1)
+		local z1 = math.min(nz - 1, math.ceil((z + t + RAND) / ZELLE - 0.5) - 1)
+		for iz = z0, z1 do
+			for ix = x0, x1 do
+				zu[iz * nx + ix + 1] = true
+			end
+		end
+		table.insert(hind, { x - RAND - m.w / 2, x + b + RAND - m.w / 2, z - RAND - m.h / 2, z + t + RAND - m.h / 2 })
+	end
 	for _, p in m.parts do
 		-- Hindernis für Läufer: reicht in Körperhöhe (unter 5,2 Studs) und ist höher als eine Stufe
-		if p[5] < 5.2 and p[6] > 0.6 and p[6] - p[5] > 0.05 and p[3] > 0.05 and p[4] > 0.05 then
-			local x0 = math.max(0, math.floor((p[1] - RAND) / ZELLE - 0.5) + 1)
-			local x1 = math.min(nx - 1, math.ceil((p[1] + p[3] + RAND) / ZELLE - 0.5) - 1)
-			local z0 = math.max(0, math.floor((p[2] - RAND) / ZELLE - 0.5) + 1)
-			local z1 = math.min(nz - 1, math.ceil((p[2] + p[4] + RAND) / ZELLE - 0.5) - 1)
-			for iz = z0, z1 do
-				for ix = x0, x1 do
-					zu[iz * nx + ix + 1] = true
-				end
-			end
-			table.insert(hind, { p[1] - RAND - m.w / 2, p[1] + p[3] + RAND - m.w / 2, p[2] - RAND - m.h / 2, p[2] + p[4] + RAND - m.h / 2 })
-		end
+		if p[5] < 5.2 and p[6] > 0.6 and p[6] - p[5] > 0.05 and p[3] > 0.05 and p[4] > 0.05 then sperren(p[1], p[2], p[3], p[4]) end
 	end
+	-- … und was an Zierde fest ist (Huelle.luau): Laternen, Bäume, Automaten
+	for _, r in m.huellen or {} do sperren(r[1] + m.w / 2, r[3] + m.h / 2, r[2] - r[1], r[4] - r[3]) end
 	K.netz = { nx = nx, nz = nz, zu = zu, hind = hind, w = m.w, h = m.h, felder = {} :: { [number]: any }, zahl = 0 }
 end
 
@@ -369,7 +384,9 @@ function K.geradeFrei(a: Vector3, b: Vector3, schrumpf: number?): boolean
 	if math.abs(b.X) > gx or math.abs(b.Z) > gz then return false end
 	local ax, az = a.X, a.Z
 	local dx, dz = b.X - ax, b.Z - az
+	local kx, gx1, kz, gz1 = math.min(ax, b.X), math.max(ax, b.X), math.min(az, b.Z), math.max(az, b.Z)
 	for _, h in n.hind :: { { number } } do
+		if h[1] >= gx1 or h[2] <= kx or h[3] >= gz1 or h[4] <= kz then continue end -- weit weg: gleich weiter (seit den Hüllen gibt es viele Hindernisse)
 		local t0, t1 = 0, 1
 		local ok = true
 		local h1, h2, h3, h4 = h[1] + s, h[2] - s, h[3] + s, h[4] - s
@@ -582,6 +599,10 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	local ord = Instance.new("Model")
 	ord.Name = "Karte"
 	local W, H = m.w, m.h
+	-- daraus baut sich jeder Rechner die Landschaft hinter den Mauern (client/Ferne.luau)
+	ord:SetAttribute("Welt", m.th)
+	ord:SetAttribute("Breite", W)
+	ord:SetAttribute("Tiefe", H)
 	local fc, wc = th.fc, th.wc
 
 	-- Nachts verschluckt eine dunkle Farbe jedes Licht (in Studio gesehen: schwarzer Boden) – Boden und Mauer bekommen eine Mindesthelligkeit
@@ -590,8 +611,10 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 		local h, s, v = f:ToHSV()
 		return if v >= mindest then f else Color3.fromHSV(h, s * 0.4, mindest)
 	end
-	local bodenfarbe = nachtfarbe(WD.bodenfarbe(m.th, Bau.farbe(fc[1])), 0.5)
-	block(ord, "Boden", Vector3.new(W + 60, 4, H + 60), Vector3.new(0, -2, 0), bodenfarbe, st[1])
+	-- (die Neonstadt darf dunkel bleiben: Dort liegt der Schein der Leuchtstreifen auf dem nassen Boden, siehe client/Bodenlicht.luau)
+	local neon = m.th == "neon"
+	local bodenfarbe = nachtfarbe(WD.bodenfarbe(m.th, Bau.farbe(fc[1])), if neon then 0 else 0.5)
+	block(ord, "Boden", Vector3.new(W + 60, 4, H + 60), Vector3.new(0, -2, 0), bodenfarbe, st[1]).Reflectance = if neon then WD.NASS else 0
 	-- Leuchtstreifen am Rand und in der Mitte (Akzentfarbe der Welt)
 	local akz = Bau.farbe(fc[3])
 	for _, z in { -H / 2 + 0.5, 0, H / 2 - 0.5 } do
@@ -605,6 +628,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	deko.Name = "Zierde"
 	deko.Parent = ord
 	WD.beginn(deko, m.th, th.night == true, akz, m.rk == true)
+	Ra.beginn(m, m.th, th.night == true, ord, deko, Ku.zufallFuer(m.n, 7000), Ho.tribuenen(W, m.rk)) -- Räume hinter Fenstern (Raum.luau)
 	local fuge = bodenfarbe:Lerp(Color3.new(0, 0, 0), 0.35)
 	local abst = math.max(20, math.ceil(math.max(W, H) / 24))
 	-- Fugen nur dort, wo der Boden aus Platten besteht (nicht auf Gras, Sand, Eis und Fels)
@@ -614,11 +638,12 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	end
 	-- Außenmauer und unsichtbare Sperre darüber (niemand springt hinaus)
 	local mauer = nachtfarbe(WD.wandfarbe(Bau.farbe(wc[1])):Lerp(Color3.new(0, 0, 0), 0.25), 0.48)
-	for _, r in { { 0, -H / 2 - 1.5, W + 6, 3 }, { 0, H / 2 + 1.5, W + 6, 3 }, { -W / 2 - 1.5, 0, 3, H }, { W / 2 + 1.5, 0, 3, H } } do
-		block(ord, "Mauer", Vector3.new(r[3], 14, r[4]), Vector3.new(r[1], 7, r[2]), mauer, st[2])
-		local sp = block(ord, "Sperre", Vector3.new(r[3], 60, r[4]), Vector3.new(r[1], 44, r[2]), mauer, Enum.Material.SmoothPlastic)
+	for i, r in { { 0, -H / 2 - 1.5, W + 6, 3 }, { 0, H / 2 + 1.5, W + 6, 3 }, { -W / 2 - 1.5, 0, 3, H }, { W / 2 + 1.5, 0, 3, H } } do
+		Ra.mauer(i, block(ord, "Mauer", Vector3.new(r[3], 14, r[4]), Vector3.new(r[1], 7, r[2]), mauer, st[2]))
+		local sp = block(workspace:FindFirstChild("Effekte") or ord, "Sperre", Vector3.new(r[3], 60, r[4]), Vector3.new(r[1], 44, r[2]), mauer, Enum.Material.SmoothPlastic)
 		sp.Transparency = 1
-		sp.CanQuery = false
+		sp.CanTouch, sp.CastShadow = false, false
+		table.insert(sperren, sp)
 		-- Mauerkrone, Leuchtband und Sockel (ragen nur nach außen und oben, nie ins Spielfeld)
 		zier(deko, "Mauerkrone", Vector3.new(r[3] + 0.6, 0.8, r[4] + 0.6), Vector3.new(r[1], 14.4, r[2]), mauer:Lerp(Color3.new(0, 0, 0), 0.3), st[2])
 		local ml = zier(deko, "Mauerlicht", Vector3.new(r[3] + 0.1, 0.3, r[4] + 0.1), Vector3.new(r[1], 11, r[2]), if r[3] == 3 then WD.TEAM[if r[1] < 0 then 1 else 2] else akz, Enum.Material.Neon)
@@ -640,6 +665,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 		pl.Parent = kopf
 	end
 	schmuckZahl, schmuckMax = 0, if m.rk then 780 elseif m.big then 1150 else 900
+	HU.gassen(m)
 	WD.hallen = 0
 	for _, p in m.parts do
 		if p[7] == "hallendach" then WD.hallen += 1 end
@@ -666,11 +692,12 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 			end
 			if not kiste and h0 == 0 and hoch > 3 then
 				wandSchmuck(p, farbe, st[2], W, H, Ku.zufallFuer(m.n, i))
+				Ra.koerper(p, b)
 			end
 			if kiste then
 				WD.deckung("kiste", b.Position.X, b.Position.Z, p[3], hoch, p[4], b, Ku.zufallFuer(m.n, i))
 			elseif turm and h0 == 0 then
-				local l = zier(deko, "Turmlicht", Vector3.new(math.min(2, p[3]), 0.6, math.min(2, p[4])), b.Position + Vector3.new(0, hoch / 2 + 0.3, 0), akz, Enum.Material.Neon)
+				local l = zier(deko, "Turmlicht", Vector3.new(math.min(2, p[3]), 0.5, math.min(2, p[4])), b.Position + Vector3.new(0, hoch / 2 + 0.25, 0), akz, Enum.Material.Neon)
 				Ku.hof(deko, l, 1.2, 0.8)
 				Ku.hof(deko, l, 3, 0.93)
 				local pl = Instance.new("PointLight")
@@ -684,6 +711,11 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	end
 	Ku.zierde(deko, ord, m, th, m.th, akz, bodenfarbe)
 	DT.bauen(deko, m, m.th, th.night == true, akz, Ku.zufallFuer(m.n, 9001), WD.TEAM)
+	Ra.freiraeumen(deko)
+	SW.bauen(ord, deko, m, m.th, Ku.zufallFuer(m.n, 9600)) -- Plätze für gesprühte Wandbilder: Erst jetzt steht fest, wo noch Wand frei ist
+	-- Alles Sichtbare bekommt eine Hitbox. Die Hüllen stehen direkt in der Karte, also auch beim sanften Umbau sofort
+	m.formen = HU.bauen(ord, ord, { x = 0, z = 0, w = W, h = H, name = m.n })
+	m.huellen = HU.grundriss(m.formen)
 	-- Lampen, damit Nachtkarten spielbar hell sind
 	-- Nur bei Nacht nötig (am Tag reicht das Sonnenlicht) und weit gesetzt: jede Lampe kostet Rechenzeit auf jedem Teil in ihrer Reichweite
 	local nx, nz = math.max(2, math.floor(W / 80)), math.max(2, math.floor(H / 80))
@@ -721,6 +753,7 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	pe.Parent = luft
 	if th.night and sm.glut then horizont(deko, sm.glut) end
 	licht(th, m.th)
+	deko:SetAttribute("Zahl", #deko:GetChildren()) -- so viele kommen: Daran merken die Rechner der Spieler, ob bei der Übertragung noch etwas fehlt
 	local lager: Model? = nil
 	if sanft then
 		local l = Instance.new("Model")
@@ -758,6 +791,9 @@ function K.frei(x: number, z: number, rand: number): boolean
 	for _, p in m.parts do
 		if p[5] < 6 and px > p[1] - rand and px < p[1] + p[3] + rand and pz > p[2] - rand and pz < p[2] + p[4] + rand then return false end
 	end
+	for _, r in m.huellen or {} do
+		if x > r[1] - rand and x < r[2] + rand and z > r[3] - rand and z < r[4] + rand then return false end
+	end
 	-- nur, wo man auch wieder wegkommt (kein abgeschlossenes Haus)
 	return K.erreichbar(x, z)
 end
@@ -780,7 +816,7 @@ function K.imMauerwerk(pos: Vector3): boolean
 			end
 		end
 	end
-	return false
+	return HU.darin(m.formen or {}, pos)
 end
 
 -- Startpunkt: frei und möglichst weit weg von den Punkten in „meiden“. seite: 0 links, 1 rechts, nil überall

@@ -55,6 +55,7 @@ for nr = 1, #D.KARTEN do
 	if FAbau.leer > 0 then table.insert(leer, m.n .. " " .. FAbau.leer) end
 	if s.fuss < 8 or s.leinen < 3 or s.fans < 16 or s.flieger < 4 then table.insert(wenig, m.n .. " " .. s.fuss .. "/" .. s.leinen .. "/" .. s.dach .. "/" .. s.fans) end
 	for _, t in neu do
+		if not t.Parent then continue end -- Raum.luau hat es weggenommen, weil es vor einem Fenster lag
 		if t.CanCollide or t.CanQuery or t.CanTouch or t.CastShadow or not t.Anchored then melde("stört auf " .. m.n) end
 		local lebt = t.Parent ~= z
 		local hx, hy, hz = halb(t)
@@ -164,5 +165,6 @@ do
 	Leistung.stufe = 3
 	pruefe("Leben: auf „Niedrig“ steht alles still, auf „Mittel“ bewegt sich jedes zweite Bild", aus and n == 20, tostring(aus) .. ", " .. n .. " von 40")
 end
+pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
 print(gut .. " Karten-Prüfungen bestanden, " .. schlecht .. " fehlgeschlagen")
 if schlecht > 0 then error("FEHLER in der Karten-Prüfung") end

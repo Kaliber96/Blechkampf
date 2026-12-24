@@ -10,6 +10,7 @@ local Netz = require(RS.Shared.Netz)
 local D: any = require(RS.Shared.Daten)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Bau = require(RS.Shared.Bau)
+local Zier = require(RS.Shared.Zier)
 local Gui = require(script.Parent.Gui)
 local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
@@ -25,11 +26,19 @@ local Regung = require(script.Parent.Regung)
 local Aufsatz = require(script.Parent.Aufsatz)
 local Besucher = require(script.Parent.Besucher)
 local SkinLeben = require(script.Parent.SkinLeben)
+local AuraLeben = require(script.Parent.AuraLeben)
 local Leben = require(script.Parent.Leben)
 local Zuschauen = require(script.Parent.Zuschauen)
 local Sieger = require(script.Parent.Sieger)
+local Buehne = require(script.Parent.Buehne)
 local Boss = require(script.Parent.Boss)
 local Fernleben = require(script.Parent.Fernleben)
+local Ferne = require(script.Parent.Ferne)
+local Zierwerk = require(script.Parent.Zierwerk)
+local Wappen = require(script.Parent.Wappen)
+local Mauerwerk = require(script.Parent.Mauerwerk)
+local Basenbild = require(script.Parent.Basenbild)
+local Feldbild = require(script.Parent.Feldbild)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -42,13 +51,7 @@ local drehung = 0
 local luftSpruenge = 0 -- Klassik: schon verbrauchte Sprünge in der Luft (Sprungfedern, Dreifachsprung)
 local bodenZeit, luftZeit = 0, 0 -- zuletzt am Boden, letzter Sprung in der Luft
 
--- Sprache zum Start: nach der Roblox-Einstellung des Spielers (Deutsch nur bei deutscher Einstellung, sonst Englisch)
-do
-	local ok, gebiet = pcall(function()
-		return game:GetService("LocalizationService").RobloxLocaleId
-	end)
-	Gui.sprache(Sprache.ausGebiet(if ok then gebiet else nil))
-end
+Gui.sprache("auto") -- Sprache zum Start: nach der Roblox-Einstellung des Spielers; was er selbst gewählt hat, kommt mit dem Spielstand
 
 -- Roblox-eigene Anzeigen ausblenden (eigene Lebens- und Punkteanzeige)
 task.spawn(function()
@@ -64,6 +67,7 @@ task.spawn(function()
 	end
 end)
 
+Buehne.puppe = Regung.puppe -- der Roboter im Menü und auf den Rangkarten atmet, winkt und jubelt wie im Spiel
 Gui.start()
 Gui.ton = function(name: string, tempo: number?, laut: number?): any return Waffe.ton(name, tempo, laut) end
 Ansage.ton = Gui.ton
@@ -71,6 +75,7 @@ Ansage.leise = function(): boolean return Gui.menuOffen end
 Ansage.waehlen = function(k: GuiObject) Gui.padWahl(k.Parent, k) end
 Ansage.ehrung, Ansage.ehrungZu = Sieger.start, Sieger.zu -- Matchende: erst das Siegertreppchen, dann die Rangliste
 Ansage.verdeckt = function(): boolean return Gui.lohn.schau.Visible == true end
+Ansage.deckt = function(an: boolean) Gui.deckt("rangliste", an) end
 Ansage.nachRangliste(function() -- das Ergebnis-Menü gleitet nach der Rangliste ins Bild
 	if Gui.menuOffen then
 		Gui.menuGleiten()
@@ -79,7 +84,7 @@ Ansage.nachRangliste(function() -- das Ergebnis-Menü gleitet nach der Rangliste
 end)
 Ansage.los()
 Leistung.geaendert = function()
-	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü → Profil.", true)
+	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü / Profil.", true)
 end
 Leistung.start()
 Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft() end
@@ -91,9 +96,16 @@ Aufsatz.start() -- Klassik: Fähigkeiten an den anderen Robotern zeigen
 Besucher.start() -- vor Regung: erst laufen, dann die Beine dazu
 Leben.start() -- Zuschauer, Fahnen, Vögel
 SkinLeben.start() -- Skins: Muster, Flügel, Umlaufbahnen, Funken und Licht (SkinBild.luau)
+AuraLeben.start() -- Auren um die Roboter (AuraBild.luau)
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
 Boss.start()
 Fernleben.start() -- Vögel und Windräder in der Ferne
+Ferne.start() -- Berge, Wälder und Lichter hinter den Mauern
+Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, gesprühte Bestien
+Wappen.start() -- Banner der Lobby
+Mauerwerk.start() -- Fugen, Rohre, Risse, Ventilatoren an großen leeren Wänden
+Basenbild.start() -- Raketenkrieg: Festung, Türme, Startschacht und Lager
+Feldbild.start() -- Raketenkrieg: Waffenständer, Funkturm, Schrott
 
 -- Lobby: Geräte (Arsenal, Skins, Kisten …) öffnen das Menü an der richtigen Stelle
 pcall(function()
@@ -103,10 +115,19 @@ pcall(function()
 		if type(r) == "string" then Gui.menu(true, r) end
 	end)
 	-- Der Hinweis „Öffnen“ kommt vom Server und ist deutsch: beim Erscheinen in die Sprache des Spielers setzen
-	PPS.PromptShown:Connect(function(prompt: ProximityPrompt)
+	local zuSehen: { [ProximityPrompt]: boolean } = {}
+	local function uebersetzen(prompt: ProximityPrompt)
 		local aktion, ding = prompt:GetAttribute("AktionDe"), prompt:GetAttribute("DingDe")
 		if type(aktion) == "string" then prompt.ActionText = Sprache.t(aktion) end
 		if type(ding) == "string" then prompt.ObjectText = Sprache.t(ding) end
+	end
+	PPS.PromptShown:Connect(function(prompt: ProximityPrompt)
+		zuSehen[prompt] = true
+		uebersetzen(prompt)
+	end)
+	PPS.PromptHidden:Connect(function(prompt: ProximityPrompt) zuSehen[prompt] = nil end)
+	require(script.Parent.Text).beiWechsel(function()
+		for prompt in zuSehen do uebersetzen(prompt) end
 	end)
 end)
 
@@ -171,6 +192,7 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	local vor = Gui.profil
+	if type(p) == "table" then Waffe.schussFarbe = Zier.traegt(p, "s") end -- eigene Schüsse sofort in der gewählten Farbe
 	-- Sprache: die gespeicherte Wahl; ohne Wahl bleibt die Sprache aus der Roblox-Einstellung
 	-- Zum ersten Mal da – oder der echte Stand kam erst nach dem Ersatz-Stand an
 	local erst = type(p) == "table" and (not vor or (vor.ohneSpeicher == true and p.ohneSpeicher ~= true))
@@ -180,7 +202,7 @@ Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 		Ton.effektLaut((tonumber(p.ein.ef) or 4) / 4)
 		if p.ein.gr ~= Leistung.nummer() then Leistung.setze(tonumber(p.ein.gr) or 0) end
 	end
-	if erst and (p.sprache == "de" or p.sprache == "en") then Gui.sprache(p.sprache) end
+	if erst and type(p.sprache) == "string" then Gui.sprache(p.sprache) end -- leer oder unbekannt: ändert nichts
 	if type(p) == "table" and vor and (tonumber(p.gesamt) or 0) > (tonumber(vor.gesamt) or 0) then Waffe.ton("level", 1, 0.6) end
 	if type(p) == "table" and not vor and p.ohneSpeicher == true and not p.nachladen then
 		task.delay(2, function() Gui.meldung("Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert.", false) end)
@@ -210,14 +232,21 @@ local einschlagAb = 0 -- frühestens dann klingt der nächste Einschlag in der N
 local totBlick: { ort: Vector3, taeter: Vector3, bis: number }? = nil
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	if art == "spur" then
+		-- Ein Geschützturm (Raketenkrieg): Er dreht sich hin und schießt aus einem seiner Rohre; der Server kennt nur seinen Klotz
+		local turm = e.bau ~= nil
+		if turm then e.von = Basenbild.schuss(e.bau, e.nach[1]) or e.von end
 		Regung.schuss(e.von, e.nach)
-		Waffe.fremderSchuss(e.von, e.nach, tonumber(e.wi), e.sil == true or e.sil == 1)
+		local sf = Waffe.farbeFuer(tonumber(e.wi), e.sf) -- Schussfarbe des Schützen
+		Waffe.fremderSchuss(e.von, e.nach, tonumber(e.wi), e.sil == true or e.sil == 1, sf)
 		local cam = workspace.CurrentCamera
 		if cam and not e.sil then
 			local nah = math.clamp(1 - (cam.CFrame.Position - e.von).Magnitude / 140, 0, 1)
-			if nah > 0.05 then Waffe.schussTon(tonumber(e.wi), 0.35, e.von) end -- mit Ort: Roblox macht ihn nach Entfernung leiser und legt ihn aufs richtige Ohr
+			-- mit Ort: Roblox macht ihn nach Entfernung leiser und legt ihn aufs richtige Ohr
+			if nah > 0.05 then
+				if turm then Waffe.ton("rk_turm", 0.95 + math.random() * 0.1, 0.4, e.von) else Waffe.schussTon(tonumber(e.wi), 0.35, e.von) end
+			end
 			-- Mündungsfeuer der anderen (nur in der Nähe, damit es nicht zu viele Lichter werden)
-			if nah > 0.55 then Waffe.blitzlicht(e.von, nil, 10) end
+			if nah > 0.55 then Waffe.blitzlicht(e.von, Waffe.lichtFarbe(sf), 10) end
 		end
 		-- Einschlag in der Nähe (bis 40 Studs): Man hört, dass neben einem Kugeln einschlagen – auch bei Schalldämpfer.
 		-- Höchstens einer je Schuss (Schrot hat viele Enden): der nächste – und höchstens acht je Sekunde, egal wie viele schießen.
@@ -324,6 +353,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		Waffe.kick += 0.02
 	elseif art == "explosion" then
 		Waffe.explosion(e.pos, e.r)
+		if e.bau then Basenbild.zerstoert(e.bau) end -- Raketenkrieg: Hier stand ein Bauwerk
 	elseif art == "wort" then
 		if typeof(e.pos) == "Vector3" then
 			Waffe.wort(e.pos, tostring(e.t), e.farbe)
@@ -339,19 +369,17 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(159, 232, 255)) end
 	elseif art == "rkStart" then
 		Waffe.rakete(e)
-		-- Alarm, wenn die Rakete auf die eigene Seite fliegt
+		-- Alarm, wenn die Rakete auf die eigene Seite fliegt: einmal je Salve, und nie bei einer Tarnkappe (die soll man ja nicht bemerken)
 		local st = Gui.stand
-		if st and st.rk and st.rk.team ~= nil and tonumber(e.nach) == st.rk.team then Waffe.ton("rk_alarm", 1, 0.4) end
+		if st and st.rk and st.rk.team ~= nil and tonumber(e.nach) == st.rk.team and not e.tarn and (tonumber(e.i) or 0) == 0 then Waffe.ton("rk_alarm", 1, 0.4) end
 	elseif art == "rkWeg" then
-		Waffe.raketeWeg(e.id)
-		if typeof(e.pos) == "Vector3" then Waffe.explosion(e.pos, 6) end
+		Waffe.raketeAbgefangen(e)
 	elseif art == "rkEinschlag" then
-		Waffe.raketeWeg(e.id)
-		if typeof(e.pos) == "Vector3" then Waffe.explosion(e.pos, tonumber(e.r) or 15) end
+		Waffe.raketeEinschlag(e)
 	elseif art == "rkFeuer" then
 		if typeof(e.pos) == "Vector3" then Waffe.brandfeld(e.pos, tonumber(e.r) or 20, tonumber(e.sek) or 10) end
 	elseif art == "rkFlak" then
-		if typeof(e.von) == "Vector3" and typeof(e.nach) == "Vector3" then Waffe.spur(e.von, e.nach, Color3.fromRGB(255, 231, 160)) end
+		Waffe.flak(e)
 	elseif art == "rkBau" then
 		-- Ein Bauwerk steht: Wer es selbst gekauft hat, hört es immer (Bestätigung des Kaufs, auch vom Basis-Menü aus der Ferne);
 		-- alle anderen hören es von seiner Stelle (auch drüben beim Gegner – so merkt man in der Nähe, dass gebaut wird)
@@ -362,7 +390,13 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 		end
 	elseif art == "rkKern" then
 		Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
-		Waffe.ton("rk_einschlag", 1, 0.9)
+		if typeof(e.pos) == "Vector3" then
+			if Gui.menuOffen and Gui.reiter == "rkshop" then Gui.menu(false) end -- im Basis-Menü gibt es nichts mehr zu kaufen, und es läge vor der Explosion
+			Waffe.kernFaellt(e.pos)
+			Basenbild.kernfall(e.pos)
+		else
+			Waffe.ton("rk_einschlag", 1, 0.9)
+		end
 	elseif art == "schrott" then
 		if typeof(e.pos) == "Vector3" then Waffe.wort(e.pos, "+" .. tostring(e.n) .. " Schrott", Color3.fromRGB(255, 210, 58)) end
 	elseif art == "boss" then
@@ -410,8 +444,19 @@ local function mausSetzen(tempo: number)
 end
 UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	local t, k = ein.UserInputType, ein.KeyCode
+	-- Fenster „Sprache wählen“: B oder Esc schließt nur dieses Fenster, das Menü dahinter bleibt
+	if Gui.sprachwahl.offen and (k == Enum.KeyCode.ButtonB or k == Enum.KeyCode.Escape) then
+		Gui.sprachwahl.zu()
+		return
+	end
 	-- „verarbeitet“ ist auch jede Taste, die im Chat landet: Ein „m“ im Satz soll kein Menü öffnen
-	if (k == Enum.KeyCode.M or k == Enum.KeyCode.DPadUp) and not verarbeitet then -- Steuerkreuz hoch: im Menü wählt es einen Knopf (verarbeitet), im Spiel öffnet es das Menü
+	local menueTaste = k == Enum.KeyCode.M or k == Enum.KeyCode.DPadUp
+	if not menueTaste and not verarbeitet and t == Enum.UserInputType.Keyboard then
+		-- Roblox benennt Tasten nach ihrem Platz auf der englischen Tastatur. Auf einer französischen liegt das M woanders: Dort zählt, was auf der Taste steht
+		local da, aufdruck = pcall(function(): string return UIS:GetStringForKeyCode(k) end)
+		menueTaste = da and aufdruck == "M"
+	end
+	if menueTaste and not verarbeitet then -- Steuerkreuz hoch: im Menü wählt es einen Knopf (verarbeitet), im Spiel öffnet es das Menü
 		if not UIS:GetFocusedTextBox() then menueUmschalten() end
 		return
 	end
@@ -635,7 +680,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	if not cam then return end
 	blickBasis = nil
 	local c, hum, wurzel0 = Waffe.figur()
-	local aktiv = imSpiel()
+	local aktiv = imSpiel() and not Basenbild.faehrt() -- Ein Kern fällt: Die Kamera zeigt ihn, geschossen wird nicht mehr
 	Waffe.raketenBild(if Gui.stand and Gui.stand.rk then Gui.stand.rk.team else nil)
 	if os.clock() >= hinweisAb then
 		hinweisAb = os.clock() + 0.3
@@ -705,6 +750,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			local c2: any = c
 			Gui.figurZeit = os.clock()
 			Gui.zustand(c2:FindFirstChild("Startschutz") ~= nil, geduckt, c2:GetAttribute("Schild") == true)
+			if Gui.touch then Gui.touchStand(Waffe.zielt, geduckt) end
 			Gui.ladezeit = w.reload
 			Hud.ruestung(w.ruestung)
 			Gui.munition(Waffe.ammo, w.mag, Waffe.laedt, Waffe.name(), Waffe.zusatz)
@@ -764,6 +810,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	end
 	-- Siegerehrung am Matchende: Solange sie läuft, gilt ihre Kamera. Danach stellt der Ablauf oben sie im nächsten Bild wieder auf die eigene Figur (falls es eine gibt).
 	local jetztEhrung = Sieger.bild(cam, dt)
+	if jetztEhrung then Basenbild.fallAus() elseif Basenbild.kamera(cam) then jetztEhrung = true end
 	if ehrung and not jetztEhrung then letzteFigur = nil end
 	ehrung = jetztEhrung
 end)

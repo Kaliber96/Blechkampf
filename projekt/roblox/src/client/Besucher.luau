@@ -7,6 +7,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Bau = require(Shared:WaitForChild("Bau"))
 local D = require(Shared:WaitForChild("Daten"))
 local F = require(Shared:WaitForChild("Fortschritt"))
+local Zier = require(Shared:WaitForChild("Zier"))
 local Leistung = require(script.Parent.Leistung)
 local Regung = require(script.Parent.Regung)
 
@@ -103,7 +104,7 @@ local function schritt(g: Gast, dt: number)
 	g.wurzel.CFrame = CFrame.new(ort(g) + Vector3.new(0, hoch, 0)) * CFrame.Angles(0, g.blick, 0)
 end
 
--- Laufsteg in der Skin-Koje (Podeste „SchauSockel“ aus server/Halle.luau): drei Roboter drehen sich dort langsam und wechseln reihum ihren Skin
+-- Laufsteg in der Skin-Koje (Podeste „SchauSockel“ aus server/Halle.luau): drei Roboter drehen sich dort langsam und wechseln reihum ihren Skin und ihre Aura
 type Schau = { sockel: BasePart, figur: Model, wurzel: BasePart, bis: number, dreh: number, mass: number }
 G.schau = {} :: { Schau }
 G.SCHAUZEIT = 11 -- so lange zeigt ein Podest denselben Skin
@@ -121,8 +122,9 @@ local function schauNeu(sockel: BasePart, dreh: number, versatz: number): Schau
 	schauNr += 1
 	local nr = G.SCHAUSKINS[1 + (schauNr * 7) % #G.SCHAUSKINS]
 	local s: any = D.SKINS[nr + 1]
+	local aura = 1 + (schauNr * 7) % #Zier.AUREN -- in Siebenerschritten: Nebeneinander stehen so verschiedene Seltenheiten, und jede kommt einmal dran
 	local gross = if sockel:GetAttribute("Nr") == 2 then 1.35 else 1.15
-	local f = Bau.roboter({ name = "Besucher", farbe = Bau.farbe(s.c1), akzent = Color3.fromRGB(255, 90, 220), arm = Bau.farbe(s.arm or s.c2), skin = nr, mass = gross })
+	local f = Bau.roboter({ name = "Besucher", farbe = Bau.farbe(s.c1), akzent = Color3.fromRGB(255, 90, 220), arm = Bau.farbe(s.arm or s.c2), skin = nr, aura = aura, mass = gross })
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum then hum:Destroy() end
 	for _, t in f:GetDescendants() do

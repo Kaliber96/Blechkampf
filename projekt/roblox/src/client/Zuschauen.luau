@@ -6,6 +6,8 @@ local UIS = game:GetService("UserInputService")
 local Text = require(script.Parent.Text)
 local Gui: any = require(script.Parent.Gui)
 local Hud: any = require(script.Parent.Hud)
+local Glas = require(script.Parent.Glas)
+local Leistung = require(script.Parent.Leistung)
 
 local Z = {}
 Z.aktiv = false
@@ -13,7 +15,7 @@ Z.nr = nil :: number? -- Nummer des Roboters, dem man zusieht (Merkmal „Nr“ 
 Z.name = ""
 
 local ABSTAND, HOCH = 10, 4.2 -- so weit hinter und über dem Roboter
-local GELB = Color3.fromRGB(255, 194, 58)
+local AKZENT = Glas.AKZENT
 local WEISS = Color3.fromRGB(240, 244, 252)
 
 local gui: ScreenGui? = nil
@@ -35,16 +37,17 @@ local function neu(klasse: string, e: { [string]: any }, eltern: Instance?): any
 end
 
 local function aufbauen(): ScreenGui
-	local g: ScreenGui = neu("ScreenGui", { Name = "Zuschauen", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 4, Enabled = false })
+	local g: ScreenGui = neu("ScreenGui", { AutoLocalize = false, Name = "Zuschauen", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 4, Enabled = false })
 	local k: Frame = neu("Frame", { Name = "Karte", BackgroundColor3 = Color3.fromRGB(18, 23, 34), BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -18), Size = UDim2.fromOffset(320, 74) }, g)
-	neu("UICorner", { CornerRadius = UDim.new(0, 10) }, k)
-	neu("UIStroke", { Color = GELB, Thickness = 1.4, Transparency = 0.4 }, k)
-	neu("TextLabel", { Name = "Kopf", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 0, 14), Text = "DU SCHAUST ZU", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = GELB }, k)
+	Glas.tafel(k, 18, AKZENT, 0.26)
+	neu("TextLabel", { Name = "Kopf", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 5), Size = UDim2.new(1, -20, 0, 14), Text = "DU SCHAUST ZU", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = WEISS }, k)
 	nameL = neu("TextLabel", { Name = "Wer", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 19), Size = UDim2.new(1, -20, 0, 24), Text = "", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = WEISS }, k)
 	nameL:SetAttribute("Fest", true) -- Namen werden nie übersetzt
-	local rahmen: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(32, 40, 58), BorderSizePixel = 0, Position = UDim2.fromOffset(40, 46), Size = UDim2.new(1, -80, 0, 5) }, k)
+	local rahmen: Frame = neu("Frame", { BackgroundColor3 = WEISS, BackgroundTransparency = 0.84, BorderSizePixel = 0, Position = UDim2.fromOffset(40, 46), Size = UDim2.new(1, -80, 0, 5) }, k)
+	neu("UICorner", { CornerRadius = UDim.new(1, 0) }, rahmen)
 	balken = neu("Frame", { Name = "Leben", BackgroundColor3 = Color3.fromRGB(110, 226, 110), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, rahmen)
+	neu("UICorner", { CornerRadius = UDim.new(1, 0) }, balken)
 	tippL = neu("TextLabel", { Name = "Tipp", BackgroundTransparency = 1, Position = UDim2.fromOffset(6, 54), Size = UDim2.new(1, -12, 0, 15), Text = "", TextScaled = true, Font = Enum.Font.GothamMedium, TextColor3 = Color3.fromRGB(154, 166, 191) }, k)
 	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	Text.beobachten(g)
@@ -152,7 +155,7 @@ function Z.bild(cam: Camera, dt: number, stand: any): boolean
 	local karte = workspace:FindFirstChild("Karte")
 	if karte then
 		params.FilterDescendantsInstances = { karte }
-		local t = workspace:Raycast(mitte, weg, params)
+		local t = Leistung.mauer(mitte, weg, params)
 		if t then weg = weg.Unit * math.max(0.5, (t.Position - mitte).Magnitude - 0.8) end
 	end
 	local soll = CFrame.lookAt(mitte + weg, mitte + (blick :: Vector3) * 6)

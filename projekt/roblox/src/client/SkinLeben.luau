@@ -59,8 +59,10 @@ local function ordnen(t: number, cam: Camera)
 	table.sort(liste, function(a: Rec, b: Rec) return a.rang < b.rang end)
 	local gebaut, traegt, lichter, huete = 0, 0, 0, 0
 	for _, r in liste do
-		-- In der Ich-Sicht sieht man sich selbst nicht: kein Muster vor der Kamera
-		local soll = r.weit < L.WEIT[stufe] * (if r.kleid then 1.15 else 1) and traegt < L.HOECHSTENS[stufe] and not (r.ich and r.weit < 3) and t >= r.fertigAb
+		-- In der Ich-Sicht sieht man sich selbst nicht: kein Muster vor der Kamera. Bei großen Robotern (Koloss) sitzt sie weiter weg von der Körpermitte
+		local mass = r.figur:GetAttribute("Mass")
+		local ichSicht = r.ich and r.weit < 3 * math.max(1, if type(mass) == "number" then mass else 1)
+		local soll = r.weit < L.WEIT[stufe] * (if r.kleid then 1.15 else 1) and traegt < L.HOECHSTENS[stufe] and not ichSicht and t >= r.fertigAb
 		if soll then traegt += 1 end
 		if r.kleid and (not soll or r.stufe ~= stufe) then ausziehen(r) end
 		if soll and not r.kleid and gebaut < 1 and r.figur:FindFirstChild("Bauch") and r.figur:FindFirstChild("SchieneR") and r.figur:FindFirstChild("Kuppel") then
@@ -82,7 +84,7 @@ local function ordnen(t: number, cam: Camera)
 				l.Enabled = lichter <= L.LICHTER and r.weit < 50
 			end
 		end
-		r.hutAn = r.weit < L.HUT_WEIT[stufe] and huete < L.HUT_ZAHL[stufe] and not (r.ich and r.weit < 3) and t >= r.hutAb
+		r.hutAn = r.weit < L.HUT_WEIT[stufe] and huete < L.HUT_ZAHL[stufe] and not ichSicht and t >= r.hutAb
 		if r.hutAn then
 			local m = r.figur:FindFirstChild("Hut")
 			if not r.hut or r.hut.modell ~= m then
@@ -169,8 +171,15 @@ local function flugBild(t: number)
 end
 
 L.bewegt, L.huete = 0, 0 -- so viele Figuren und Hüte im letzten Bild (für die Prüfung)
--- Gleich im nächsten Bild nachsehen, wer einen Skin braucht (die Siegerehrung zeigt ihre drei nach einer halben Sekunde)
-function L.eilt() ordnenAb = 0 end
+-- Gleich im nächsten Bild nachsehen, wer einen Skin braucht. figur: Sie steht schon ganz da (die Siegerehrung baut ihre Roboter selbst) und muss nicht warten.
+function L.eilt(figur: Model?)
+	ordnenAb = 0
+	for _, r in liste do
+		if r.figur == figur then
+			r.fertigAb, r.hutAb = math.min(r.fertigAb, os.clock()), math.min(r.hutAb, os.clock())
+		end
+	end
+end
 function L.bild(_dt: number)
 	local cam = workspace.CurrentCamera
 	if not cam then return end

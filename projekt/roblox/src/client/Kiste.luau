@@ -10,6 +10,7 @@ local F = require(RS.Shared.Fortschritt)
 local Z = require(RS.Shared.Ziele)
 local W = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
+local Vollbild = require(script.Parent.Vollbild)
 local FD: any = F.D
 local neu, rund = W.neu, W.rund
 
@@ -17,6 +18,7 @@ local K = {}
 -- G = Gui-Modul, gui = ScreenGui, knopf = Knopf-Bauer des Menüs, senden = Aktion an den Server
 function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () -> ()) -> TextButton, senden: (...any) -> ())
 	local film = neu("Frame", { Name = "KistenFilm", BackgroundColor3 = Color3.fromRGB(6, 9, 18), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 40 }, gui)
+	Vollbild.saum(film)
 	local filmNr = 0
 	G.filmOffen = false
 	local skip = false
@@ -25,8 +27,11 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		filmNr += 1
 		film.Visible = false
 		G.filmOffen = false
+		G.deckt("kiste", false)
 		W.chat("kiste", false)
-		for _, c in film:GetChildren() do c:Destroy() end
+		for _, c in film:GetChildren() do
+			if c.Name ~= "Saum" then c:Destroy() end -- der Saum (Vollbild.saum) deckt den Rand neben der Aussparung und bleibt
+		end
 		if lief and G.menuOffen then G.padWahl(film.Parent, G.ersterKnopf()) end -- Controller: Auswahl zurück ins Menü
 	end
 	local function warte(sek: number, nr: number): boolean
@@ -44,8 +49,9 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		skip = false
 		film.Visible = true
 		G.filmOffen = true -- andere Einblendungen warten so lange
-		film.BackgroundTransparency = 0.5
-		W.tween(film, 0.2, { BackgroundTransparency = 0 }) -- das Menü dahinter verschwindet ganz
+		G.deckt("kiste", true) -- das Menü dahinter verschwindet ganz, die Lobby bleibt weich zu sehen
+		film.BackgroundTransparency = 1
+		W.tween(film, 0.2, { BackgroundTransparency = 0.35 })
 		W.chat("kiste", true)
 		local tipp: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false, Modal = true }, film)
 		tipp.Activated:Connect(function() skip = true end)
@@ -127,7 +133,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			local saeule = neu("Frame", { Name = "Lichtsaeule", BackgroundColor3 = if bester then bestFarbe else farbe, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = mitte, Size = UDim2.fromOffset(kante * 0.4, 0), ZIndex = 42 }, film)
 			neu("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) }), Rotation = 90 }, saeule)
 			W.tween(saeule, 0.35, { Size = UDim2.fromOffset(kante * 0.4, vs.Y * 0.6) })
-			W.konfetti(film, 0.5, 0.45, ({ [0] = 8, 14, 22, 34, 56, 90 })[rang] or 8, if bester then { bestFarbe, bestFarbe:Lerp(Color3.new(1, 1, 1), 0.5), farbe, W.GELB } else { farbe, W.WEISS }, 45)
+			W.konfetti(film, 0.5, 0.45, ({ [0] = 8, 14, 22, 34, 56, 90 })[rang] or 8, if bester then { bestFarbe, bestFarbe:Lerp(Color3.new(1, 1, 1), 0.5), farbe, W.AKZENT } else { farbe, W.WEISS }, 45)
 			if not warte(0.55, nr) then return end
 			W.tween(saeule, 0.3, { BackgroundTransparency = 1 })
 
@@ -152,10 +158,10 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				W.plopp(n1, 0.3)
 				W.text(schau, tostring(bester.text), UDim2.fromScale(0.1, 0.84), UDim2.fromScale(0.8, 0.07), 24, W.WEISS, 48)
 				local doppelt = tonumber(bester.doppelt)
-				local marke = W.text(schau, if doppelt then "Doppelt → +" .. G.zahl(doppelt) .. " Coins" else "NEU!", UDim2.fromScale(if doppelt then 0.58 else 0.64, 0.2), UDim2.fromScale(if doppelt then 0.3 else 0.16, 0.1), 34, W.BG, 48)
+				local marke = W.text(schau, if doppelt then "Doppelt: +" .. G.zahl(doppelt) .. " Coins" else "NEU!", UDim2.fromScale(if doppelt then 0.58 else 0.64, 0.2), UDim2.fromScale(if doppelt then 0.3 else 0.16, 0.1), 34, if doppelt then W.BG else W.WEISS, 48)
 				marke.Name = "Neu"
 				marke.BackgroundTransparency = 0
-				marke.BackgroundColor3 = if doppelt then W.GRAU else W.GELB
+				marke.BackgroundColor3 = if doppelt then W.GRAU else W.AKZENT
 				marke.Rotation = 8
 				rund(marke, 10)
 				W.plopp(marke, 0.4, 2.6)
@@ -163,7 +169,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				-- sehr seltene Funde: zweite Welle Konfetti, längeres Staunen
 				if rang >= 4 then
 					task.delay(0.6 * G.kistenTempo, function()
-						if nr == filmNr and schau and schau.Parent then W.konfetti(film, 0.3, 0.4, if rang >= 5 then 60 else 30, { bestFarbe, W.GELB, W.WEISS }, 45) end
+						if nr == filmNr and schau and schau.Parent then W.konfetti(film, 0.3, 0.4, if rang >= 5 then 60 else 30, { bestFarbe, W.AKZENT, W.WEISS }, 45) end
 					end)
 				end
 				if not warte(({ 1.3, 1.4, 1.7, 2.4, 3.2 })[rang] or 1.3, nr) then return end
@@ -208,14 +214,14 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			local raster = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, rasterY, 0), Size = UDim2.new(0.94, 0, 0, zeilen * (zellH + 8)), ZIndex = 43 }, film)
 			raster:SetAttribute("Spalten", spalten)
 			neu("UIGridLayout", { CellSize = UDim2.fromOffset(zellB, zellH), CellPadding = UDim2.fromOffset(8, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, raster)
-			local ZEICHEN: { [string]: { any } } = { c = { "●", W.GELB }, gem = { "◆", W.BLAU }, tok = { "★", W.GRUEN } }
+			local ZEICHEN: { [string]: { any } } = { c = { "●", W.GOLD }, gem = { "◆", W.BLAU }, tok = { "★", W.GRUEN } }
 			for i, x in k.inhalt do
 				local selten = PD.SELTEN[x.selten]
 				local c = if x.art == "i" then W.seltenFarbe(x.selten) elseif ZEICHEN[x.art] then ZEICHEN[x.art][2] else W.GRAU
 				local edel = x.art == "i" and (Z.RANG[x.selten] or 0) >= 4
 				-- Das Gitter bestimmt die Größe seiner Kinder – darum wächst die Karte in einer eigenen Zelle
 				local zelle = neu("Frame", { Name = "Zelle", BackgroundTransparency = 1, Size = UDim2.fromOffset(zellB, zellH), LayoutOrder = i, ZIndex = 43 }, raster)
-				local karte = neu("Frame", { Name = "Gewinn", BackgroundColor3 = if edel then c:Lerp(W.BG2, 0.72) else W.BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 43 }, zelle)
+				local karte = neu("Frame", { Name = "Gewinn", BackgroundColor3 = if x.art == "i" then c:Lerp(W.BG2, if edel then 0.45 else 0.6) else W.BG2, BackgroundTransparency = if x.art == "i" then 0.12 else 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 43 }, zelle)
 				rund(karte, 8)
 				W.strich(karte, c, if x.selten == "l" then 3.5 elseif x.selten == "e" then 3 else 2)
 				local bild = neu("Frame", { BackgroundColor3 = c, BackgroundTransparency = 0.82, BorderSizePixel = 0, Size = UDim2.new(0, zellH, 1, 0), ZIndex = 44 }, karte)
@@ -223,14 +229,14 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				if teil then
 					Buehne.bild(bild, teil.t, teil.i)
 				else
-					local e = ZEICHEN[x.art] or { "★", W.GELB }
+					local e = ZEICHEN[x.art] or { "★", W.AKZENT }
 					if ZEICHEN[x.art] then
 						W.wert(bild, x.art, 45)
 					else
 						W.text(bild, e[1], UDim2.fromScale(0.1, 0.12), UDim2.fromScale(0.8, 0.76), math.max(40, math.floor(zellH * 0.75)), e[2], 45):SetAttribute("Fest", true)
 					end
 				end
-				local zusatz = if x.bonus then "Glücksbonus" elseif tonumber(x.doppelt) then "Doppelt → +" .. G.zahl(x.doppelt) .. " Coins" elseif x.art == "i" and selten then selten.n else nil
+				local zusatz = if x.bonus then "Glücksbonus" elseif tonumber(x.doppelt) then "Doppelt: +" .. G.zahl(x.doppelt) .. " Coins" elseif x.art == "i" and selten then selten.n else nil
 				local zweiZeilen = zusatz ~= nil and zellH >= 40
 				W.text(karte, tostring(x.text), UDim2.new(0, zellH + 8, 0, 3), UDim2.new(1, -zellH - 14, if zweiZeilen then 0.6 else 1, -6), if gross then 24 else 16, W.WEISS, 45, true)
 				if zweiZeilen then W.text(karte, zusatz :: string, UDim2.new(0, zellH + 8, 0.6, 0), UDim2.new(1, -zellH - 14, 0.34, 0), if gross then 18 else 13, c, 45, true) end
@@ -244,10 +250,10 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			local voll = tonumber(k.glueckVoll) or 0
 			if voll > 0 then
 				local jetzt, vorher = tonumber(k.glueck) or 0, tonumber(k.glueckVor) or 0
-				local rahmen = neu("Frame", { Name = "Gluecksleiste", BackgroundColor3 = W.BG2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.96, -42), Size = UDim2.new(0.6, 0, 0, 18), ZIndex = 49 }, film)
+				local rahmen = neu("Frame", { Name = "Gluecksleiste", BackgroundColor3 = W.WEISS, BackgroundTransparency = 0.84, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.96, -42), Size = UDim2.new(0.6, 0, 0, 18), ZIndex = 49 }, film)
 				neu("UISizeConstraint", { MaxSize = Vector2.new(420, 18) }, rahmen)
 				W.kreis(rahmen)
-				local fuell = neu("Frame", { BackgroundColor3 = if k.bonus then W.GELB else W.seltenFarbe("e"), BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp(vorher / voll, 0, 1), 1), ZIndex = 49 }, rahmen)
+				local fuell = neu("Frame", { BackgroundColor3 = if k.bonus then W.AKZENT else W.seltenFarbe("e"), BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp(vorher / voll, 0, 1), 1), ZIndex = 49 }, rahmen)
 				W.kreis(fuell)
 				local l = W.text(rahmen, if k.bonus then "Glücksleiste voll – Bonus-Teil in dieser Kiste!" else "Glücksleiste " .. jetzt .. " / " .. voll, UDim2.fromOffset(6, 1), UDim2.new(1, -12, 1, -2), 13, W.WEISS, 50)
 				l.TextStrokeTransparency = 0.5
@@ -264,11 +270,11 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			end
 			local uebrig, preis, coins = tonumber(k.rest) or 0, tonumber(k.preis), tonumber(k.coins) or 0
 			if uebrig > 0 then
-				table.insert(knoepfe, { "Nochmal", "Nochmal öffnen (" .. uebrig .. ")", W.GELB, 200, function() senden("kiste", k.art) end })
+				table.insert(knoepfe, { "Nochmal", "Nochmal öffnen (" .. uebrig .. ")", W.AKZENT, 200, function() senden("kiste", k.art) end })
 			elseif preis and coins >= preis then
-				table.insert(knoepfe, { "Nochmal", "Noch eine · " .. G.zahl(preis) .. " Coins", W.GELB, 200, function() senden("kisteJetzt", k.art) end })
+				table.insert(knoepfe, { "Nochmal", "Noch eine · " .. G.zahl(preis) .. " Coins", W.AKZENT, 200, function() senden("kisteJetzt", k.art) end })
 			end
-			table.insert(knoepfe, { "Weiter", "Weiter", if #knoepfe == 0 then W.GELB else W.BG2, 130, zu })
+			table.insert(knoepfe, { "Weiter", "Weiter", if #knoepfe == 0 then W.AKZENT else W.BG2, 130, zu })
 			local breit = -10
 			for _, x in knoepfe do breit += x[4] + 10 end
 			local links = -breit / 2

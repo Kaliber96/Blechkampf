@@ -15,7 +15,8 @@ Zum Kopieren. Das Spiel öffentlich stellen macht Kaliber96 selbst.
 > 🗺️ 20 Karten – von der Neonkreuzung bis zum Kirschgarten
 > 🔫 11 Waffen mit Aufsätzen
 > 🎁 Kisten nur mit Spielgeld – die Chancen stehen dabei
-> 🎩 Skins und Hüte, Blech-Pass, tägliche Aufgaben
+> 🎩 53 Skins, 27 Hüte, 36 Auren und 21 Schussfarben, Blech-Pass, tägliche Aufgaben
+> 🌍 In 22 Sprachen
 >
 > Freie Plätze füllen Bots: Du kannst sofort losspielen, auch allein.
 > Steuerung: WASD, Maus, R nachladen, Umschalt sprinten, M Menü. Handy und Controller gehen auch.
@@ -28,7 +29,8 @@ Zum Kopieren. Das Spiel öffentlich stellen macht Kaliber96 selbst.
 > 🗺️ 20 maps – from the neon crossing to the cherry garden
 > 🔫 11 weapons with attachments
 > 🎁 Crates use in-game coins only – odds are shown
-> 🎩 Skins and hats, Tin Pass, daily quests
+> 🎩 53 skins, 27 hats, 36 auras and 21 shot colors, Tin Pass, daily quests
+> 🌍 Playable in 22 languages
 >
 > Bots fill empty slots, so you can play right away, even alone.
 > Controls: WASD, mouse, R reload, Shift sprint, M menu. Mobile and controller supported.
@@ -46,6 +48,15 @@ Fertig im Ordner `bilder-roblox-seite/` (im Spiel aufgenommen, für die Aufnahme
 - Spieler je Server: **8**. Geräte: Computer, Handy, Tablet, Konsole.
 - Alters-Fragebogen ehrlich ausfüllen: Roboter schießen aufeinander, kein Blut, Kisten mit Zufall gegen Spielgeld (nicht gegen Robux).
 - Speichern einschalten: Spiel-Einstellungen → Sicherheit → „Studio-Zugriff auf API-Dienste“ (nur zum Testen in Studio nötig).
+
+## Sprachen einstellen (einmal, seit R-3.3)
+
+Das Spiel bringt seine 22 Sprachen selbst mit, dafür musst du nichts tun. Zwei Einstellungen sorgen dafür, dass Roblox auch Name und Beschreibung richtig übersetzt:
+
+1. `create.roblox.com/dashboard/creations` öffnen → bei deinem Spiel auf **⋯** → **Configure Localization**.
+2. Reiter **Languages** → **Source Language** → **German** wählen → **Confirm**.
+3. Im selben Reiter je Sprache **Experience Information** einschalten (das sind Name und Beschreibung), **Experience Strings & Products** aus lassen (das sind die Texte im Spiel).
+4. Reiter **Settings**: **Capture text from experience UI while users play** aus lassen.
 
 ## Test mit 8 Leuten (etwa 20 Minuten)
 

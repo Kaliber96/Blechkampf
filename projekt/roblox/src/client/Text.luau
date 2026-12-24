@@ -1,12 +1,28 @@
 --!strict
 -- Stellt alle Texte auf die gewählte Sprache um (seit R-0.8) – wie im Browser-Spiel an einer Stelle statt an jedem Text:
 -- Jede Beschriftung (TextLabel, TextButton) unter den beobachteten Wurzeln wird übersetzt, sobald sie entsteht oder ihr Text sich ändert.
--- Der deutsche Text bleibt als Merkmal "TextDe" an der Beschriftung, damit das Zurückschalten klappt. Merkmal "Fest" = nie übersetzen.
+-- (Darum haben alle eigenen Anzeigen AutoLocalize = false: Sonst übersetzte Roblox noch einmal darüber.)
+-- Der deutsche Text bleibt als Merkmal "TextDe" an der Beschriftung: Daraus entsteht nach einem Wechsel jede andere Sprache, und das
+-- Zurückschalten auf Deutsch ergibt wieder genau den alten Text. Merkmal "Fest" = nie übersetzen (Namen, Zeichen).
+-- Setzt das Spiel einen Text selbst aus Übersetztem und Festem zusammen (ein Name und dahinter „(du)“), gehört er in T.fest().
+local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local S = require(RS.Shared.Sprache)
+local D: any = require(RS.Shared.Daten)
 
 local T = {}
 local wurzeln: { Instance } = {}
+local selbst: { [any]: { [string]: () -> string } } = {} -- Beschriftung → Eigenschaft → fertiger Text (T.fest)
+local danach: { () -> () } = {}
+
+-- Namen von Spielern und Bots werden nie übersetzt, auch wenn jemand „Welle“ oder „Krone“ heißt
+for _, n in D.BOTNAMEN do S.nameMerken(n) end
+local function spielerDa(p: Player)
+	S.nameMerken(p.DisplayName)
+	S.nameMerken(p.Name)
+end
+Players.PlayerAdded:Connect(spielerDa)
+for _, p in Players:GetPlayers() do spielerDa(p) end
 
 local function istText(o: Instance): boolean
 	return o:IsA("TextLabel") or o:IsA("TextButton")
@@ -66,6 +82,24 @@ function T.beobachtenKind(eltern: Instance, name: string)
 	for _, k in eltern:GetChildren() do pruefen(k) end
 end
 
+-- Fertiger Text: text() setzt ihn selbst zusammen und übersetzt dabei, was zu übersetzen ist. Nach einem Sprachwechsel wird text() noch einmal
+-- gerufen. feld = andere Eigenschaft als „Text“ (z. B. „PlaceholderText“ eines Eingabefelds).
+function T.fest(o: any, text: () -> string, feld: string?)
+	local f = feld or "Text"
+	if not selbst[o] then
+		selbst[o] = {}
+		o.Destroying:Connect(function() selbst[o] = nil end)
+	end
+	selbst[o][f] = text
+	if f == "Text" then o:SetAttribute("Fest", true) end
+	o[f] = text()
+end
+
+-- Nach jedem Sprachwechsel aufrufen (für Texte, die nicht an einer Beschriftung unter unseren Wurzeln stehen)
+function T.beiWechsel(f: () -> ())
+	table.insert(danach, f)
+end
+
 function T.sprache(sprache: string)
 	S.setzen(sprache)
 	for _, w in wurzeln do
@@ -73,6 +107,10 @@ function T.sprache(sprache: string)
 			if istText(o) then frisch(o) end
 		end
 	end
+	for o, felder in selbst do
+		for f, text in felder do o[f] = text() end
+	end
+	for _, f in danach do f() end
 end
 
 function T.welche(): string

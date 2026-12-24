@@ -3,7 +3,8 @@
 -- hier kommen dazu: der Boden aus Platten und runden Lichtringen, hinter jedem Gerät eine eingerichtete Koje (Waffenwand, Laufsteg,
 -- Kistenlager, Aufgabenbrett, Pokaltreppe, Trophäen), Werkstatt, Ölbar und Spielautomaten an den übrigen Wänden,
 -- Lichterketten unter dem Dach, das große Hologramm über der Mitte, Wirbel in den Portalen und kreisende Drohnen.
--- Alles ist Zierde (kein Stoß, keine Kugel). Was sich bewegt, liegt im Ordner „Leben“ und wird nur auf dem eigenen Rechner bewegt (client/Leben.luau).
+-- Die Teile selbst sind Zierde (kein Stoß, keine Kugel); was man erreicht und mehr als 0,6 Studs vorsteht, macht Lobby.luau mit Huelle.luau fest.
+-- Was sich bewegt, liegt im Ordner „Leben“ und wird nur auf dem eigenen Rechner bewegt (client/Leben.luau) – das bleibt durchlässig.
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
 local D = require(RS.Shared.Daten)
@@ -15,7 +16,7 @@ local M = Enum.Material
 local c = Color3.fromRGB
 local WALZE, KUGEL = Enum.PartType.Cylinder, Enum.PartType.Ball
 local SCHWARZ, WEISS = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
-local CYAN, ORANGE, GRUEN, MAGENTA = c(61, 252, 255), c(255, 160, 60), c(110, 255, 140), c(255, 90, 220)
+local CYAN, ROT, GRUEN, MAGENTA = c(61, 252, 255), c(255, 48, 54), c(110, 255, 140), c(255, 90, 220) -- Rot ist die Farbe des Spiels (Glas.AKZENT); bis R-3.2 war es ein Orange, das als Neon gelb aussah
 local STAHL, STAHL2, HELL, DUNKEL = c(44, 50, 66), c(30, 35, 48), c(120, 130, 150), c(18, 21, 30)
 local HOLZ, HOLZ2, GOLD, SILBER, BRONZE = c(150, 104, 62), c(108, 74, 46), c(255, 200, 74), c(196, 206, 222), c(196, 122, 66)
 local WARM = c(255, 226, 170)
@@ -83,6 +84,7 @@ local function text(p: Part, t: string, f: Color3, y: number, h: number)
 	local sg = p:FindFirstChildOfClass("SurfaceGui") :: SurfaceGui?
 	if not sg then
 		local s = Instance.new("SurfaceGui")
+		s.AutoLocalize = false
 		s.Face = Enum.NormalId.Back -- zeigt zur Mitte (+Z)
 		s.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		s.PixelsPerStud = 40
@@ -126,7 +128,7 @@ end
 -- ---------------------------------------------------------------------------------------------------------
 function H.boden(o: Instance, m: Vector3)
 	ziel, mitte = o, m
-	local RINGE = { { 22, 40, ORANGE }, { 36, 56, CYAN }, { 50, 72, ORANGE }, { 64, 88, CYAN } }
+	local RINGE = { { 22, 40, ROT }, { 36, 56, CYAN }, { 50, 72, ROT }, { 64, 88, CYAN } }
 	for _, r in RINGE do
 		local n = r[2] :: number
 		local lang = 2 * PI * (r[1] :: number) / n
@@ -148,13 +150,14 @@ function H.boden(o: Instance, m: Vector3)
 			neu("Platte", nil, Vector3.new(breit, 0.1, bis - von), platz(i * 360 / n, rm) * CFrame.new(0, 0.02 + (i % 2) * 0.03, 0), f, if (i + k) % 5 == 0 then M.DiamondPlate else M.Metal)
 		end
 	end
-	-- Leitpfeile zu den drei Portalen
+	-- Lichtbahnen zu den drei Portalen: zwei Schienen, dazwischen Schwellen. Auf jedem Rechner läuft ein Lichtschein über die Schwellen zum Portal (Leben.luau)
 	for nr, g in { -48, 0, 48 } do
-		for i = 0, 3 do
-			local b = platz(g, 24.5 + i * 3.4)
-			for _, s in { -1, 1 } do
-				neu("Leitpfeil", nil, Vector3.new(2.4, 0.08, 0.5), b * CFrame.new(s * 0.82, 0.14, 0) * CFrame.Angles(0, s * -0.75, 0), ({ GRUEN, CYAN, ORANGE })[nr]:Lerp(SCHWARZ, 0.35 - i * 0.1), M.Neon)
-			end
+		local f = ({ GRUEN, CYAN, ROT })[nr]
+		for _, s in { -1, 1 } do neu("Lichtschiene", nil, Vector3.new(0.16, 0.08, 13.2), platz(g, 29.8) * CFrame.new(s * 1.75, 0.14, 0), f:Lerp(SCHWARZ, 0.3), M.Neon) end
+		for i = 0, 5 do
+			local q = neu("Lichtschwelle", nil, Vector3.new(2.7, 0.08, 0.34), platz(g, 24 + i * 2.32) * CFrame.new(0, 0.14, 0), f:Lerp(SCHWARZ, 0.55), M.Neon)
+			q:SetAttribute("Nr", i)
+			q:SetAttribute("Farbe", f)
 		end
 	end
 end
@@ -162,8 +165,18 @@ end
 -- ---------------------------------------------------------------------------------------------------------
 -- Kojen: 24 Studs breite Nischen an der Wand. b: Mitte der Rückwand am Boden, +Z zeigt zur Halle
 -- ---------------------------------------------------------------------------------------------------------
-local function koje(grad: number, f: Color3, wand: Color3, stoff: Enum.Material, fertig: (b: CFrame) -> ())
-	local b = platz(grad, 74.4)
+local KOJEN = { 112, 138, 164, 196, 222, 248 } -- Richtung jeder Koje in Grad
+local NACH: { { number } } = {}
+for i, g in KOJEN do NACH[i] = { math.sin(math.rad(g)), -math.cos(math.rad(g)) } end
+-- Liegt dieser Ort (von der Mitte der Halle aus gemessen) hinter der Scheibe einer Koje? Dort kommt niemand hin.
+function H.hinterGlas(x: number, z: number): boolean
+	for _, n in NACH do
+		if x * n[1] + z * n[2] > 66.8 and math.abs(z * n[1] - x * n[2]) < 12 then return true end
+	end
+	return false
+end
+local function koje(nr: number, f: Color3, wand: Color3, stoff: Enum.Material, fertig: (b: CFrame) -> ())
+	local b = platz(KOJEN[nr], 74.4)
 	kasten(b, 23, 16.4, 0.6, 0, 8.2, -0.4, wand, stoff)
 	kasten(b, 24.4, 0.5, 8.4, 0, 0.25, 3.8, STAHL2, M.DiamondPlate)
 	kasten(b, 24.6, 0.16, 0.16, 0, 0.5, 8, f, M.Neon)
@@ -181,12 +194,13 @@ local function koje(grad: number, f: Color3, wand: Color3, stoff: Enum.Material,
 	l.Transparency = 1
 	licht(l, heller(f, 0.4), 24, 0.6)
 	-- Schaufenster: Man sieht hinein, läuft aber nicht hinein
-	local sperre = neu("Sperre", nil, Vector3.new(24.6, 12, 0.6), b * CFrame.new(0, 6, 7.6), STAHL, M.SmoothPlastic)
+	-- So hoch wie die Hallenwand: Über Geräte, Statuen und Kübel (fest seit Huelle.luau) kam man über 12 Studs hinein und nie wieder heraus
+	local sperre = neu("Sperre", nil, Vector3.new(24.6, 34, 0.6), b * CFrame.new(0, 17, 7.6), STAHL, M.SmoothPlastic)
 	sperre.Transparency = 1
 	sperre.CanCollide = true
 	-- auch seitlich zu: Zwischen zwei Kojen kam man sonst durch den Pfeiler hinein
 	for _, s in { -1, 1 } do
-		local seite = neu("Sperre", nil, Vector3.new(0.6, 12, 8), b * CFrame.new(s * 12, 6, 3.6), STAHL, M.SmoothPlastic)
+		local seite = neu("Sperre", nil, Vector3.new(0.6, 34, 8), b * CFrame.new(s * 12, 17, 3.6), STAHL, M.SmoothPlastic)
 		seite.Transparency = 1
 		seite.CanCollide = true
 	end
@@ -198,9 +212,9 @@ local function arsenal(b: CFrame)
 		local sp, ze = (i - 1) % 4, (i - 1) // 4
 		local x, y = -7.8 + sp * 5.2, 14.2 - ze * 3.2
 		kasten(b, 4.7, 2.7, 0.16, x, y, 0, STAHL, M.Metal)
-		kasten(b, 4.3, 0.12, 0.2, x, y - 1.25, 0.12, if ze % 2 == 0 then ORANGE else heller(ORANGE, 0.3), M.Neon)
+		kasten(b, 4.3, 0.12, 0.2, x, y - 1.25, 0.12, if ze % 2 == 0 then ROT else heller(ROT, 0.3), M.Neon)
 		for _, s in { -0.9, 0.9 } do kasten(b, 0.14, 0.14, 0.6, x + s, y - 0.2, 0.35, HELL, M.Metal) end
-		waffe(i, ORANGE, 4, b * CFrame.new(x, y + 0.1, 0.7) * CFrame.Angles(0, PI / 2, 0))
+		waffe(i, ROT, 4, b * CFrame.new(x, y + 0.1, 0.7) * CFrame.Angles(0, PI / 2, 0))
 	end
 	-- Werkbank mit Schraubstock, Patronen und Munitionskisten
 	kasten(b, 19, 0.4, 3, 0, 3.4, 2.4, HOLZ, M.WoodPlanks)
@@ -344,14 +358,14 @@ local function pokal(b: CFrame, g: number, f: Color3)
 	end
 end
 
--- Pass-Treppe: Stufen von links nach rechts, auf jeder eine Belohnung, dahinter ein steigender Lichtpfeil
+-- Pass-Treppe: Stufen von links nach rechts, auf jeder eine Belohnung, dahinter Lichtsäulen, die mit jeder Stufe höher werden (die letzte in Gold)
 local function treppe(b: CFrame)
 	for i = 0, 5 do
 		local x, h = -8.9 + i * 3.55, 1 + i * 1.15
 		kasten(b, 3.4, h, 4, x, 0.5 + h / 2, 2.6, if i == 5 then c(92, 74, 30) else STAHL, M.Metal)
-		kasten(b, 3.5, 0.16, 4.1, x, 0.5 + h, 2.6, if i == 5 then GOLD else ORANGE:Lerp(SCHWARZ, 0.5 - i * 0.1), M.Neon)
+		kasten(b, 3.5, 0.16, 4.1, x, 0.5 + h, 2.6, if i == 5 then GOLD else ROT:Lerp(SCHWARZ, 0.5 - i * 0.1), M.Neon)
 		local tafel = kasten(b, 2.2, math.min(h - 0.1, 1.5), 0.1, x, 0.5 + h * 0.5, 4.64, DUNKEL, M.SmoothPlastic)
-		text(tafel, tostring(i * 10 + (if i == 0 then 1 else 0)), if i == 5 then GOLD else ORANGE, 0.05, 0.9)
+		text(tafel, tostring(i * 10 + (if i == 0 then 1 else 0)), if i == 5 then GOLD else ROT, 0.05, 0.9)
 		local s = b * CFrame.new(x, 0.6 + h, 2.6)
 		if i == 0 then
 			for k = 0, 8 do walze(s, 0.2, 1.1, math.sin(k * 2.2) * 0.45, 0.12 + k * 0.17, math.cos(k * 2.2) * 0.35, GOLD, M.Metal) end
@@ -376,9 +390,9 @@ local function treppe(b: CFrame)
 				kugel(s, 0.36, math.sin(w) * 1.1, 2.6, math.cos(w) * 1.1, if k % 2 == 0 then c(255, 80, 90) else CYAN, M.Neon)
 			end
 		end
-		if i < 5 then stab((b * CFrame.new(x, 6.2 + i * 1.5, 0.2)).Position, (b * CFrame.new(x + 3.55, 7.7 + i * 1.5, 0.2)).Position, 0.34, ORANGE, M.Neon) end
+		local lang = 3.4 + i * 1.35
+		kasten(b, 0.42, lang, 0.3, x, 1.5 + h + lang / 2, 0.2, if i == 5 then GOLD else ROT:Lerp(SCHWARZ, 0.4 - i * 0.08), M.Neon)
 	end
-	for _, s in { -1, 1 } do kasten(b, 0.34, 1.7, 0.34, 8.75 + (if s > 0 then -0.1 else -0.75), if s > 0 then 12.9 else 13.45, 0.2, ORANGE, M.Neon, nil, nil, if s > 0 then 0 else -1.45) end
 end
 
 -- Trophäen: Regal mit Pokalen, Medaillen und Bildern
@@ -401,13 +415,13 @@ local function trophaeen(b: CFrame)
 			end
 		end
 	end
-	-- großer Pokal in der Mitte auf einem Sockel, mit Stern dahinter
+	-- großer Pokal in der Mitte auf einem Sockel, darüber ein gesprühter Schädel (client/Wappen.luau)
 	walze(b, 2.2, 4.4, 0, 1.6, 3.6, STAHL2, M.Metal)
 	walze(b, 0.14, 4.6, 0, 2.7, 3.6, GOLD, M.Neon)
 	pokal(b * CFrame.new(0, 2.8, 3.6), 1.9, GOLD)
-	local stern = kasten(b, 4.4, 4.4, 0.1, 0, 13.4, 0, DUNKEL, M.SmoothPlastic)
-	stern.Transparency = 1
-	text(stern, "★", GOLD, 0, 1)
+	local bild = kasten(b, 5, 5, 0.1, 0, 13.4, 0, DUNKEL, M.SmoothPlastic)
+	bild.Transparency = 1
+	bild:SetAttribute("Wappen", "Blechschaedel feuer 0 hinten")
 	-- gerahmte Bilder unten
 	for i, x in { -7.6, 7.6 } do
 		kasten(b, 5, 3.4, 0.2, x, 3, 0.1, HOLZ2, M.Wood)
@@ -424,10 +438,10 @@ end
 -- ---------------------------------------------------------------------------------------------------------
 local function werkstatt(b: CFrame)
 	-- Hebebühne mit halb fertigem Roboter, zwei Greifarme, Werkzeugwand
-	walze(b, 0.6, 8, 0, 0.3, 3, STAHL, M.DiamondPlate)
-	walze(b, 0.12, 8.2, 0, 0.62, 3, ORANGE, M.Neon)
+	walze(b, 0.5, 8, 0, 0.25, 3, STAHL, M.DiamondPlate)
+	walze(b, 0.12, 8.2, 0, 0.54, 3, ROT, M.Neon) -- oben bei 0,6: so hoch darf man noch darübergehen (Huelle.luau)
 	pcall(function()
-		local f = Bau.roboter({ name = "Statue", farbe = c(150, 156, 168), akzent = ORANGE, mass = 1.25, schlicht = true })
+		local f = Bau.roboter({ name = "Statue", farbe = c(150, 156, 168), akzent = ROT, mass = 1.25, schlicht = true })
 		local hum = f:FindFirstChildOfClass("Humanoid")
 		if hum then hum:Destroy() end
 		f:PivotTo(b * CFrame.new(0, 0.6 + 2.3 * 1.25, 3) * CFrame.Angles(0, PI, 0))
@@ -463,7 +477,7 @@ local function werkstatt(b: CFrame)
 	end
 	-- Lochwand mit Werkzeug (unter der Bestenliste)
 	kasten(b, 19, 5.6, 0.3, 0, 7.4, -4.4, c(58, 66, 86), M.Metal)
-	kasten(b, 19.2, 0.14, 0.2, 0, 10.2, -4.2, ORANGE, M.Neon)
+	kasten(b, 19.2, 0.14, 0.2, 0, 10.2, -4.2, ROT, M.Neon)
 	for i = 0, 8 do
 		local x = -8.2 + i * 2.05
 		local f = ({ c(196, 58, 46), HELL, c(46, 100, 180), c(206, 158, 50) })[1 + i % 4]
@@ -571,7 +585,7 @@ end
 
 local function hologramm(leben: Instance)
 	-- Ringe aus einzelnen Bögen drehen sich gegeneinander
-	for i, r in { { 6.6, 14, CYAN, 0.5 }, { 8.2, 18, ORANGE, -0.32 }, { 5, 10, CYAN, -0.75 } } do
+	for i, r in { { 6.6, 14, CYAN, 0.5 }, { 8.2, 18, ROT, -0.32 }, { 5, 10, CYAN, -0.75 } } do
 		local radius, n = r[1] :: number, r[2] :: number
 		local y = ({ 4.6, 15.5, 20.5 })[i]
 		local m = lebend("ring", r[4] :: number, leben)
@@ -656,7 +670,7 @@ local function drohne(leben: Instance, i: number)
 	local bahn: { [string]: number } = { BahnX = mitte.X, BahnZ = mitte.Z, BahnR = 24 + i * 9, BahnS = 0.9, BahnY = 19 + i * 2.4, BahnT = (if i % 2 == 0 then -0.2 else 0.24), BahnW = i * 2.1 }
 	for n, v in bahn do m:SetAttribute(n, v) end
 	local b = CFrame.new(mitte + Vector3.new(20, 20, i * 6))
-	local f = ({ ORANGE, CYAN, MAGENTA })[i]
+	local f = ({ ROT, CYAN, MAGENTA })[i]
 	neu("Leib", nil, Vector3.new(1.5, 0.5, 1.5), b, c(70, 78, 96), M.Metal, m)
 	neu("FluegelL", nil, Vector3.new(3.2, 0.12, 0.22), b, HELL, M.Metal, m)
 	neu("FluegelR", nil, Vector3.new(3.2, 0.12, 0.22), b, HELL, M.Metal, m)
@@ -666,12 +680,12 @@ end
 -- Alles aufbauen; o: das Lager, aus dem Lobby.luau die Teile in Häppchen in die Halle holt
 function H.bauen(o: Instance, m: Vector3)
 	ziel, mitte = o, m
-	koje(112, ORANGE, c(38, 42, 56), M.Metal, arsenal)
-	koje(138, MAGENTA, c(48, 34, 58), M.SmoothPlastic, skins)
-	koje(164, GRUEN, c(30, 46, 46), M.Metal, kistenlager)
-	koje(196, CYAN, c(52, 44, 42), M.WoodPlanks, brett)
-	koje(222, ORANGE, c(50, 42, 34), M.Metal, treppe)
-	koje(248, CYAN, c(40, 48, 66), M.WoodPlanks, trophaeen)
+	koje(1, ROT, c(38, 42, 56), M.Metal, arsenal)
+	koje(2, MAGENTA, c(48, 34, 58), M.SmoothPlastic, skins)
+	koje(3, GRUEN, c(30, 46, 46), M.Metal, kistenlager)
+	koje(4, CYAN, c(52, 44, 42), M.WoodPlanks, brett)
+	koje(5, ROT, c(50, 42, 34), M.Metal, treppe)
+	koje(6, CYAN, c(40, 48, 66), M.WoodPlanks, trophaeen)
 	werkstatt(platz(90, 70))
 	oelbar(platz(270, 70.5))
 	for i, g in { 23, 26.5, 30, -23, -26.5, -30 } do spielautomat(platz(g, 73.4), ({ MAGENTA, CYAN, GOLD })[1 + i % 3], i) end
@@ -684,7 +698,7 @@ function H.bauen(o: Instance, m: Vector3)
 	local leben = Instance.new("Folder")
 	leben.Name = "Leben"
 	hologramm(leben)
-	for i, g in { -48, 0, 48 } do portalwirbel(leben, g, ({ GRUEN, CYAN, ORANGE })[i]) end
+	for i, g in { -48, 0, 48 } do portalwirbel(leben, g, ({ GRUEN, CYAN, ROT })[i]) end
 	for i = 1, 3 do drohne(leben, i) end
 	leben.Parent = o
 end

@@ -20,6 +20,8 @@ block("Boden", V3(200, 1, 200), V3(0, -5, 0), M.Enum.Material.Concrete)
 local uhr0 = M.os.clock
 local eigen: number? = nil
 M.os.clock = function() return eigen or uhr0() end
+-- Zier.luau (Schussfarben) anmelden, falls die Liste am Anfang von spiel.test.luau es noch nicht kennt
+if not sh:FindFirstChild("Zier") then modul("shared/Zier", sh) end
 local D, Bau, R = holen("shared/Daten"), holen("shared/Bau"), holen("shared/Regeln")
 local L = holen("client/Leistung")
 local E, H, W, Z = holen("client/Effekte"), holen("client/Haltung"), holen("client/Waffe"), holen("client/Zielbild")
@@ -443,6 +445,335 @@ do
 	local dicht = W.vorbei(V3(-5, 5, 3), V3(60, 5, 3), auge)
 	local weg = W.vorbei(V3(5, 5, 2), V3(60, 5, 2), auge)
 	pruefe("Knapp vorbei: zischt bei 3 Studs genau am Kopf, nicht bei 9 Studs, nicht bei Treffern, nicht direkt an der Mündung", nahV ~= nil and (nahV - V3(0, 5, 3)).Magnitude < 0.01 and not weitV and not trifft and not dicht and not weg, tostring(nahV))
+end
+
+-- 9c) Schussfarben (Zier.SCHUESSE): jede Art in ihren Farben, danach alles wieder weg, Vorräte begrenzt, ohne Nummer wie immer
+do
+	local Zi = holen("shared/Zier")
+	local AKZENT, ORANGE = "ffe28c", "ff966e" -- eigener und fremder Schuss ohne Schussfarbe
+	local VON, NACH = V3(0, 2, -4), V3(0, 2, -64)
+	local function ruhe(sek: number) for _ = 1, math.ceil(sek * 60) do E.bild(1 / 60) end end
+	local function sichtbar(name: string?): { any }
+		local l = {}
+		for _, t in eff:GetChildren() do
+			if (t.Name == "Spur" or t.Name == "SpurZusatz") and t.Transparency < 1 and (not name or t.Name == name) then table.insert(l, t) end
+		end
+		return l
+	end
+	local function zahl(name: string): number
+		local z = 0
+		for _, t in eff:GetChildren() do if t.Name == name then z += 1 end end
+		return z
+	end
+	local function normal(ort: any): number return 0.045 + math.min(0.2, (cam.CFrame.Position - ort).Magnitude * 0.0045) end -- Strichdicke ohne Schussfarbe
+	local function mit(art: string): number
+		for i, st in Zi.SCHUESSE do if st.art == art then return i end end
+		return 0
+	end
+	-- schießt und lässt es ausfliegen; je(Teile, Sekunden) sieht jedes Bild
+	local function flug(nummer: any, je: (({ any }, number) -> ())?, einfach: boolean?)
+		E.spur(VON, NACH, nil, nummer, einfach)
+		for b = 0, 60 do
+			if je then je(sichtbar(), b / 60) end
+			E.bild(1 / 60)
+		end
+	end
+	L.stufe = 3
+	ruhe(1)
+
+	-- Jede der 21 Farben: alle ihre Farben sind zu sehen, nach einer Sekunde ist alles weg, nichts ist zu dick, etwas leuchtet immer hell
+	local fehlt, bleibt, dick, finster = "", "", "", ""
+	local heute: { [number]: number } = {} -- so dick ist der Strich ohne Schussfarbe in diesem Augenblick
+	flug(nil, function(l, t) if l[1] then heute[t] = l[1].Size.X end end)
+	for i, st in Zi.SCHUESSE do
+		local gesehen: { [string]: boolean } = {}
+		local hell = 0
+		for _ = 1, #st.f do
+			M.teilchen = {}
+			flug(i, function(l, zeit)
+				-- die zweite Farbe von „funken“ steckt in den Funken
+				for _, p in if M.teilchen.Goldfunken then eff:GetChildren() else {} do
+					if p.Name == "SpurFunken" then for _, c in p.Goldfunken.Color.a do gesehen[c:ToHex()] = true end end
+				end
+				for _, t in l do
+					gesehen[t.Color:ToHex()] = true
+					local mal = t.Size.X / math.max(heute[zeit] or 0, normal(t.Position))
+					if mal > 4.05 or (mal > 2.05 and t.Transparency < 0.5) then dick ..= string.format("%s %.1f/%.2f ", st.n, mal, t.Transparency) end
+					if t.Material == M.Enum.Material.Neon then hell = math.max(hell, (math.max(t.Color.R, t.Color.G, t.Color.B))) end
+				end
+			end)
+		end
+		for _, f in st.f do if not gesehen[f:ToHex()] then fehlt ..= st.n .. " " .. f:ToHex() .. " " end end
+		if #sichtbar() > 0 or E.spurZahl() > 0 then bleibt ..= st.n .. " " .. #sichtbar() .. " " end
+		if hell < 0.7 then finster ..= st.n .. " " end
+	end
+	pruefe("Schussfarben: Bei allen " .. #Zi.SCHUESSE .. " sieht man jede ihrer Farben, und nach einer Sekunde ist alles wieder weg", fehlt == "" and bleibt == "", "fehlt: " .. fehlt .. "| bleibt: " .. bleibt)
+	pruefe("Schussfarben: Kern höchstens doppelt, Schein höchstens viermal so dick wie bisher und durchsichtig; auch die dunklen haben etwas, das hell leuchtet", fehlt == "" and dick == "" and finster == "", string.sub(dick, 1, 200) .. "| " .. finster)
+
+	-- Ohne Nummer und mit Unsinn: ein einziger gelber Strich wie immer, auch gleich nach einer schwarzen Kugel; Nummer 1 daneben ist rot
+	do
+		local function erstes(nummer: any): string
+			flug(mit("dunkel"))
+			E.spur(VON, NACH, nil, nummer)
+			ruhe(0.05)
+			local l = sichtbar()
+			local t = l[1]
+			local text = if #l == 1 then string.format("%s %s %.5f %.3f %.3f %.4f", t.Color:ToHex(), t.Material.Name, t.Size.X, t.Size.Z, t.Position.Z, t.Transparency) else #l .. " Teile"
+			ruhe(1)
+			return text
+		end
+		local ohne = erstes(nil)
+		local anders = ""
+		for _, x in { 0, -1, 999, 1.5, 0 / 0, "kaputt", true } :: { any } do
+			if erstes(x) ~= ohne then anders ..= tostring(x) .. ": " .. erstes(x) .. " " end
+		end
+		local rot = erstes(1)
+		pruefe("Schussfarbe: ohne Nummer und bei Unsinn (−1, 999, NaN, Text) genau der alte gelbe Strich, mit Nummer 1 derselbe in Rot",
+			anders == "" and string.sub(ohne, 1, 11) == AKZENT .. " Neon" and rot == Zi.SCHUESSE[1].f[1]:ToHex() .. string.sub(ohne, 7), ohne .. " / " .. rot .. " / " .. anders)
+	end
+
+	-- Bewegungen der einzelnen Arten
+	do
+		local vornErste, zwei = true, 0
+		flug(mit("verlauf"), function(l)
+			if #l ~= 2 then return end
+			zwei += 1
+			local a, b = l[1], l[2]
+			if a.Name ~= "Spur" then a, b = b, a end
+			if a.Position.Z > b.Position.Z or a.Color:ToHex() ~= Zi.SCHUESSE[mit("verlauf")].f[1]:ToHex() then vornErste = false end
+		end)
+		pruefe("Schussfarbe „verlauf“: vorn die erste, hinten die zweite Farbe", vornErste and zwei > 3, zwei)
+		local puls: { [string]: boolean } = {}
+		local arten = 0
+		flug(mit("plasma"), function(l)
+			for _, t in l do
+				local s = string.format("%.1f", t.Size.X / normal(t.Position))
+				if t.Name == "SpurZusatz" and not puls[s] then puls[s] = true arten += 1 end
+			end
+		end)
+		pruefe("Schussfarbe „plasma“: Der Schein pulsiert", arten >= 4, arten .. " Dicken")
+		local lang, langN, dunkler, dahinter = 0, 0, false, true
+		flug(mit("komet"), function(l)
+			local a, e = -1e9, 1e9
+			for _, t in l do a, e = math.max(a, t.Position.Z + t.Size.Z / 2), math.min(e, t.Position.Z - t.Size.Z / 2) end
+			lang = math.max(lang, a - e)
+			local kopf = nil
+			for _, t in l do if t.Name == "Spur" then kopf = t end end
+			for _, t in l do
+				if t.Color.R < 0.75 then dunkler = true end
+				if kopf and t.Size.X < kopf.Size.X * 0.7 and t.Position.Z < kopf.Position.Z then dahinter = false end
+			end
+		end)
+		flug(nil, function(l) for _, t in l do langN = math.max(langN, t.Size.Z) end end)
+		pruefe("Schussfarbe „komet“: doppelt so langer Schweif, hinten dünner und dunkler", lang > langN * 1.9 and lang < langN * 2.1 and dunkler and dahinter, string.format("%.1f statt %.1f", lang, langN))
+		-- Funken unterwegs und beim Einschlag
+		M.teilchen = {}
+		E.spur(VON, NACH, nil, mit("funken"))
+		ruhe(0.05)
+		local weg = M.teilchen.Goldfunken or 0
+		ruhe(1)
+		local ganz = M.teilchen.Goldfunken or 0
+		pruefe("Schussfarbe „funken“: Es sprüht unterwegs und noch einmal beim Einschlag", weg >= 2 and ganz >= weg + 6 and ganz < 40, weg .. " / " .. ganz)
+		-- Nachglühen: Wenn die Kugel eingeschlagen ist, steht der dünne Strich noch auf der ganzen Bahn und verblasst
+		E.spur(VON, NACH, nil, mit("nach"))
+		while E.spurZahl() > 0 do E.bild(1 / 60) end
+		local a, e, durch, duenn = -1e9, 1e9, 0, true
+		for _, t in sichtbar() do
+			a, e = math.max(a, t.Position.Z + t.Size.Z / 2), math.min(e, t.Position.Z - t.Size.Z / 2)
+			durch = math.max(durch, t.Transparency)
+			if t.Size.X > normal(t.Position) then duenn = false end
+		end
+		ruhe(0.15)
+		local spaeter = if sichtbar()[1] then sichtbar()[1].Transparency else 1
+		ruhe(0.25)
+		pruefe("Schussfarbe „nach“: Die ganze Bahn bleibt als dünner Strich stehen, verblasst und ist nach 0,4 s weg", math.abs(a - VON.Z) < 0.1 and math.abs(e - NACH.Z) < 0.1 and duenn and durch < 0.8 and spaeter > durch and spaeter < 1 and #sichtbar() == 0,
+			string.format("%.1f bis %.1f, %.2f → %.2f, danach %d", a, e, durch, spaeter, #sichtbar()))
+		-- Blitz: 5 bis 8 Stücke, hängen aneinander von der Mündung bis zum Ziel, springen und sind nach 0,12 s weg
+		local wenig, viel, formen, letzte, luecke, bis, krumm = 99, 0, 0, "", 0, 0, 0
+		flug(mit("zacken"), function(l, t)
+			if #l == 0 then return end
+			bis = t
+			wenig, viel = math.min(wenig, #l), math.max(viel, #l)
+			table.sort(l, function(x, y) return x.Position.Z > y.Position.Z end)
+			local ende, form = VON, ""
+			for _, p in l do
+				local anfang = (p.CFrame * CF(0, 0, p.Size.Z / 2)).Position
+				luecke = math.max(luecke, (anfang - ende).Magnitude)
+				ende = (p.CFrame * CF(0, 0, -p.Size.Z / 2)).Position
+				krumm = math.max(krumm, math.abs(ende.X))
+				form ..= string.format("%.2f ", ende.X)
+			end
+			luecke = math.max(luecke, (ende - NACH).Magnitude)
+			if form ~= letzte then formen += 1 end
+			letzte = form
+		end)
+		pruefe("Schussfarbe „zacken“: gezackter Blitz aus 5 bis 8 Stücken ohne Lücke, springt mehrmals und ist nach 0,12 s weg", wenig >= 5 and viel <= 8 and luecke < 0.01 and krumm > 0.3 and krumm < 2 and formen >= 3 and formen <= 5 and bis > 0.08 and bis < 0.14,
+			string.format("%d–%d Stücke, %d Formen, Lücke %.3f, %.1f krumm, bis %.2f s", wenig, viel, formen, luecke, krumm, bis))
+		local stuecke = {}
+		for i, l in { 15, 150 } do
+			E.spur(VON, VON + V3(0, 0, -l), nil, mit("zacken"))
+			stuecke[i] = #sichtbar()
+			ruhe(1)
+		end
+		pruefe("Schussfarbe „zacken“: auf kurzen Wegen 5 Stücke, auf weiten 8", stuecke[1] == 5 and stuecke[2] == 8, stuecke[1] .. " / " .. stuecke[2])
+		-- Bunte Arten: Jede Kugel die nächste Farbe; ein zweiter Schütze bringt die eigene Reihe nicht durcheinander
+		local folge, fremd = {}, {}
+		local wn = mit("wechsel")
+		for _ = 1, 4 do
+			E.spur(VON, NACH, nil, wn)
+			folge[#folge + 1] = sichtbar("Spur")[1].Color:ToHex()
+			ruhe(1)
+			E.spur(VON, NACH, M.Color3.fromRGB(255, 150, 110), wn)
+			fremd[#fremd + 1] = sichtbar("Spur")[1].Color:ToHex()
+			ruhe(1)
+		end
+		pruefe("Schussfarbe „wechsel“: jede Kugel die nächste Farbe, eigene und fremde zählen getrennt", folge[1] ~= folge[2] and folge[1] == folge[3] and folge[2] == folge[4] and fremd[1] ~= fremd[2] and fremd[1] == fremd[3], table.concat(folge, " ") .. " / " .. table.concat(fremd, " "))
+	end
+
+	-- Grafik „Niedrig“: nur der Kern in der Farbe; „Mittel“: höchstens ein Zusatz je Schuss
+	do
+		local text = ""
+		for stufe = 1, 2 do
+			L.stufe = stufe
+			for i, st in Zi.SCHUESSE do
+				M.teilchen = {}
+				local zus, bunt = 0, false
+				flug(i, function(l)
+					zus = math.max(zus, #sichtbar("SpurZusatz"))
+					for _, t in l do
+						for _, f in st.f do if t.Color:ToHex() == f:ToHex() then bunt = true end end
+						if stufe == 1 and (t.Material ~= M.Enum.Material.Neon or math.max(t.Color.R, t.Color.G, t.Color.B) < 0.7) then text ..= st.n .. " zu dunkel " end
+					end
+				end)
+				if not bunt or zus > stufe - 1 or (stufe == 1 and M.teilchen.Goldfunken) or (stufe == 2 and zus > 0 and M.teilchen.Goldfunken) then text ..= stufe .. ": " .. st.n .. " " .. zus .. " " end
+			end
+		end
+		L.stufe = 3
+		pruefe("Schussfarben: auf „Niedrig“ nur der Kern in seiner Farbe, auf „Mittel“ höchstens ein Zusatz je Schuss", text == "", text)
+	end
+
+	-- Dauerfeuer von 8 Schützen (je 10 Schuss je Sekunde) quer durch alle Farben: Vorräte werden einmal gefüllt, dann entsteht nichts mehr
+	do
+		local function feuern(sek: number, schuetzen: number, was: (number) -> number): number
+			local meist, k = 0, 0
+			for b = 1, math.ceil(sek * 60) do
+				for s = 1, schuetzen do
+					if (b + s) % 6 == 0 then
+						k += 1
+						local w = s / schuetzen * math.pi * 2
+						E.spur(V3(math.cos(w) * 40, 2, math.sin(w) * 40), V3(math.sin(k) * 45, 3, math.cos(k) * 45), nil, was(k))
+					end
+				end
+				E.bild(1 / 60)
+				meist = math.max(meist, #sichtbar("SpurZusatz"))
+			end
+			return meist
+		end
+		local bunt = { mit("zacken"), mit("nach"), mit("komet") }
+		local viel = feuern(2, 24, function(k) return bunt[k % 3 + 1] end)
+		local zus, spr, kerne = zahl("SpurZusatz"), zahl("SpurFunken"), zahl("Spur")
+		local vorher = table.clone(M.zaehler)
+		feuern(5, 8, function(k) return (k - 1) % #Zi.SCHUESSE + 1 end)
+		local neu = 0
+		for klasse, z in M.zaehler do neu += z - (vorher[klasse] or 0) end
+		ruhe(1)
+		pruefe("Schussfarben im Dauerfeuer: höchstens 90 Zusatzteile für alle Schüsse zusammen, danach entsteht nichts Neues mehr, am Ende ist alles unsichtbar",
+			viel >= 60 and zus + spr <= 90 and spr >= 4 and kerne <= 40 and neu == 0 and #sichtbar() == 0, string.format("%d + %d Zusätze, %d Kerne, %d neu, %d übrig", zus, spr, kerne, neu, #sichtbar()))
+	end
+
+	-- Eigene Waffe: Strich, Mündungsfeuer, Licht und Einschlag nehmen die gewählte Farbe an und verlieren sie wieder
+	do
+		local BLAU = 2
+		local ton = Zi.SCHUESSE[BLAU].f[1]
+		local function lage(farbe: any, waffe: string): any
+			W.schussFarbe = farbe
+			geben(nr(waffe))
+			bilder(3) -- auch Schrotflinte und Raketenwerfer dürfen dann wieder schießen
+			ruhe(1)
+			for _, t in eff:GetChildren() do if t.Name == "Blitzlicht" then t.Licht.Color = M.Color3.new(0, 0, 0) end end -- Schwarz: seitdem nicht benutzt
+			local erg = { kerne = {}, zus = 0, feuer = "", licht = "", funken = "", geschoss = 0 }
+			local alt = E.spur
+			E.spur = function(...) -- gleich nach dem Abschuss zählen: Bei Schrot sind alle Kugeln noch unterwegs
+				alt(...)
+				table.clear(erg.kerne)
+				for _, t in sichtbar("Spur") do erg.kerne[#erg.kerne + 1] = t.Color:ToHex() end
+				erg.zus = #sichtbar("SpurZusatz")
+			end
+			-- der Einschlag nimmt reihum einen von zehn Plätzen: Der gebrauchte ist der, der danach an der Mauer steht
+			for _, t in eff:GetChildren() do if t.Name == "Einschlag" then t.CFrame = CF(0, 500, 0) end end
+			W.feuert = true
+			W.bild(0.03, true, true, cam.CFrame)
+			W.feuert = false
+			E.spur = alt
+			for _, t in W.modell:GetChildren() do if t.Name == "Feuerzunge" then erg.feuer = t.Color:ToHex() break end end
+			for _, t in eff:GetChildren() do
+				if t.Name == "Geschoss" and t.Transparency < 1 then erg.geschoss += 1 end
+				if t.Name == "Blitzlicht" and t.Licht.Color:ToHex() ~= "000000" then erg.licht = t.Licht.Color:ToHex() end
+				if t.Name == "Einschlag" and t.Position.Y < 400 then erg.funken = t.Funken.Color.a[1]:ToHex() .. "/" .. t.Punkt.Color.a[1]:ToHex() end
+			end
+			return erg
+		end
+		local function halb(r: number, g: number, b: number): string return M.Color3.fromRGB(r, g, b):Lerp(ton, 0.6):ToHex() end
+		local vorher = lage(0, "ak")
+		local blau = lage(BLAU, "ak")
+		local danach = lage(0, "ak")
+		pruefe("Eigener Schuss: in der gewählten Farbe, Mündungsfeuer, Licht und Funken am Einschlag zu 60 % eingefärbt",
+			#blau.kerne == 1 and blau.kerne[1] == ton:ToHex() and blau.feuer == halb(255, 196, 92) and blau.licht == halb(255, 214, 140) and blau.funken == halb(255, 240, 196) .. "/" .. halb(255, 222, 160),
+			string.format("%s, %s, %s, %s", tostring(blau.kerne[1]), blau.feuer, blau.licht, blau.funken))
+		pruefe("Eigener Schuss: farbig nur mit gewählter Farbe – abgelegt ist alles wieder genau wie vorher",
+			vorher.kerne[1] == AKZENT and danach.kerne[1] == AKZENT and blau.kerne[1] ~= AKZENT and vorher.feuer == "ffc45c" and danach.feuer == "ffc45c" and vorher.licht == "ffd68c" and danach.licht == "ffd68c" and vorher.funken == "fff0c4/ffdea0" and danach.funken == vorher.funken,
+			danach.kerne[1] .. ", " .. danach.feuer .. ", " .. danach.licht .. ", " .. danach.funken)
+		local schrot = lage(mit("schein"), "shotgun")
+		local farbig = 0
+		for _, h in schrot.kerne do if h ~= AKZENT then farbig += 1 end end
+		pruefe("Schrot: Alle Kugeln haben die Farbe, den Schein nur die ersten drei", #schrot.kerne >= 6 and farbig == #schrot.kerne and schrot.zus == 3, farbig .. " von " .. #schrot.kerne .. " farbig, " .. schrot.zus .. " mit Schein")
+		-- Raketenwerfer: Rakete, Feuer und Licht wie immer
+		local rakete = lage(BLAU, "rpg")
+		pruefe("Raketenwerfer: bleibt mit Schussfarbe wie immer, die Waffe daneben wird farbig", rakete.geschoss == 1 and #rakete.kerne == 0 and rakete.feuer == "ffc45c" and rakete.licht == "ffd68c" and blau.feuer ~= "ffc45c", rakete.geschoss .. " Rakete, " .. rakete.feuer .. " " .. rakete.licht)
+		W.schussFarbe = 0
+		geben(nr("ak"))
+		bilder(0.6)
+	end
+
+	-- Fremde Schüsse: sf aus dem Netz, auch wenn Unsinn darin steht
+	do
+		local function fremd(sf: any, wi: number?): string
+			ruhe(1)
+			for _, t in eff:GetChildren() do if t.Name == "FernFeuer" then t.CFrame = CF(0, 500, 0) end end
+			local gut = pcall(W.fremderSchuss, V3(-20, 2, -10), { V3(20, 2, -24) }, wi or 1, false, sf)
+			local text = if gut then "" else "Fehler "
+			for _, t in sichtbar() do text ..= t.Color:ToHex() .. " " end
+			for _, t in eff:GetChildren() do if t.Name == "FernFeuer" and t.Position.Y < 400 then text ..= "Feuer " .. t.Glut.Color.a[1]:ToHex() end end
+			return text
+		end
+		local ohne = fremd(nil)
+		local gruen = fremd(3)
+		local anders = ""
+		for _, x in { 0, -1, 999, 2.5, 0 / 0, math.huge, "3", true, {} } :: { any } do
+			for _ = 1, 5 do -- auch auf den Plätzen, die eben noch grün gebrannt haben
+				local t = fremd(x)
+				if t ~= ohne then anders ..= tostring(x) .. ": " .. t .. " " end
+			end
+		end
+		local soll = Zi.SCHUESSE[3].f[1]
+		pruefe("Fremder Schuss: in der Farbe des Schützen samt Mündungsfeuer; ohne oder mit ungültiger Nummer (Text, −1, 999, NaN) wie immer und ohne Fehler",
+			ohne == ORANGE .. " Feuer ffc464" and gruen == soll:ToHex() .. " Feuer " .. M.Color3.fromRGB(255, 196, 100):Lerp(soll, 0.6):ToHex() and anders == "" and fremd(3, nr("rpg")) == "Feuer ffc464", ohne .. " / " .. gruen .. " / " .. string.sub(anders, 1, 200))
+		ruhe(1)
+		-- Treffer am Roboter: Funken in der Farbe; das Gold des Kopftreffers bleibt
+		local function trifft(kopf: boolean, nummer: number?): string
+			for _, t in eff:GetChildren() do if t.Name == "Einschlag" or t.Name == "Lichtfleck" then t.CFrame = CF(0, 500, 0) end end
+			E.treffer(V3(0, 0, -20), V3(0, 0, 1), kopf, nummer)
+			local text = ""
+			for _, name in { "Einschlag", "Lichtfleck" } do
+				for _, t in eff:GetChildren() do
+					if t.Name == name and t.Position.Y < 400 then text ..= (if name == "Einschlag" then t.Funken else t.Schein).Color.a[1]:ToHex() .. " " end
+				end
+			end
+			return text
+		end
+		local leib, kopf = trifft(false, 2), trifft(true, 2)
+		pruefe("Treffer am Roboter: Funken in der Schussfarbe, das Gold des Kopftreffers bleibt", trifft(false) == "fff0c4 ffecc8 " and not string.find(leib, "fff0c4") and not string.find(leib, "ffecc8") and string.sub(kopf, 1, 6) == string.sub(leib, 1, 6) and string.sub(kopf, 8, 13) == "ffd65a", leib .. "/ " .. kopf)
+	end
 end
 
 -- 10) Zielbild: rundes Fernrohr, Trefferzeichen, Windlinien

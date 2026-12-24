@@ -8,6 +8,7 @@ local R = require(RS.Shared.Regeln)
 local Bau = require(RS.Shared.Bau)
 local Sprache = require(RS.Shared.Sprache)
 local W = require(script.Parent.Werk)
+local Text = require(script.Parent.Text)
 
 local M = {}
 M.eigen = nil :: any -- liefert das eigene Profil
@@ -43,7 +44,7 @@ local function schild(sp: Player)
 	if not lv then return end
 	local b: any = figur:FindFirstChild("Rangschild")
 	if not b then
-		b = W.neu("BillboardGui", { Name = "Rangschild", Adornee = wurzel, Size = UDim2.fromOffset(170, 38), StudsOffset = Vector3.new(0, 3.7, 0), MaxDistance = 70, AlwaysOnTop = false, LightInfluence = 0 }, figur)
+		b = W.neu("BillboardGui", { AutoLocalize = false, Name = "Rangschild", Adornee = wurzel, Size = UDim2.fromOffset(170, 38), StudsOffset = Vector3.new(0, 3.7, 0), MaxDistance = 70, AlwaysOnTop = false, LightInfluence = 0 }, figur)
 		local n = W.text(b, sp.DisplayName, UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.52), 17, W.WEISS, 1)
 		n.Name = "Wer"
 		n.TextStrokeTransparency = 0.4
@@ -55,17 +56,23 @@ local function schild(sp: Player)
 		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None -- der gewöhnliche Name stünde sonst doppelt da
 	end
 	local t = "★ " .. lv .. "  " .. Sprache.t(rang.n)
+	local meister = tonumber(sp:GetAttribute("Meister")) or 0 -- höchste Stufe der Spielart-Meisterschaft
+	if meister > 0 then t ..= "  ◆ " .. meister end
 	if b.Rang.Text ~= t then
 		b.Rang.Text = t
 		b.Rang.TextColor3 = Bau.farbe(rang.c)
 	end
 end
 function M.start()
+	local function alle()
+		for _, sp in Players:GetPlayers() do
+			if sp ~= Players.LocalPlayer then pcall(schild, sp) end
+		end
+	end
+	Text.beiWechsel(alle)
 	task.spawn(function()
 		while true do
-			for _, sp in Players:GetPlayers() do
-				if sp ~= Players.LocalPlayer then pcall(schild, sp) end
-			end
+			alle()
 			task.wait(1)
 		end
 	end)

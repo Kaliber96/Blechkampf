@@ -138,11 +138,25 @@ end
 -- Level ein Paket Coins dazu, und auch auf den Fünfer-Stufen ohne eigene Kiste liegt eine.
 F.LEVEL_PAKET = { fest = 100, je = 20 }
 F.LEVEL_MEHR = { [5] = "b", [15] = "b", [35] = "g", [45] = "g", [55] = "g", [65] = "g", [85] = "m", [95] = "m" } :: { [number]: string }
-export type LevelLohn = { c: number, b: string?, g: number?, skin: boolean }
+-- Auf diesen Leveln liegt ein geschenkter Hut: Sie brachten sonst nur Coins oder etwas, das man sich noch lange nicht leisten kann
+F.HUT_LEVEL = { [7] = true, [12] = true, [16] = true, [19] = true, [24] = true, [27] = true, [33] = true, [37] = true } :: { [number]: boolean }
+export type LevelLohn = { c: number, b: string?, g: number?, skin: boolean, hut: boolean }
 -- Alles, was dieses Level bringt (dieselbe Rechnung für Gutschrift und Anzeige): Coins, Kiste, Juwelen, Skin geschenkt
 function F.levelLohn(l: number, cf: number): LevelLohn
 	local m = FD.LEVEL_KISTE[l]
-	return { c = F.levelCoins(l, cf) + F.LEVEL_PAKET.fest + F.LEVEL_PAKET.je * l, b = if m then m.b else F.LEVEL_MEHR[l], g = if m then m.g else nil, skin = l % 5 == 0 }
+	return { c = F.levelCoins(l, cf) + F.LEVEL_PAKET.fest + F.LEVEL_PAKET.je * l, b = if m then m.b else F.LEVEL_MEHR[l], g = if m then m.g else nil, skin = l % 5 == 0, hut = F.HUT_LEVEL[l] == true }
+end
+-- Vorschuss: 40 % vom Paket des nächsten Levels fließen schon unterwegs, anteilig mit den XP nach jedem Match. Beim Aufstieg kommt der
+-- Rest (Paket minus Vorschuss, siehe p.fl im Spielstand) – die Summe je Level bleibt gleich.
+F.LEVEL_VORSCHUSS = 0.4
+-- l = das Level, auf das man gerade zugeht; anteil = Weg dorthin (0 bis 1). So viel Vorschuss ist bis dahin insgesamt geflossen.
+function F.levelVorschuss(l: number, anteil: number): number
+	if l > #D.XP or not (anteil > 0) then return 0 end -- auf dem Höchstlevel gibt es kein nächstes Paket
+	return math.floor((F.LEVEL_PAKET.fest + F.LEVEL_PAKET.je * l) * F.LEVEL_VORSCHUSS * math.min(1, anteil) + 1e-6)
+end
+-- Was in einem Match dazukommt: vom Weg `vor` bis zum Weg `nach` (beide im selben Level)
+function F.levelFluss(l: number, vor: number, nach: number): number
+	return math.max(0, F.levelVorschuss(l, nach) - F.levelVorschuss(l, vor))
 end
 
 -- ---------- Waffen-Meisterschaft (nur in der Roblox-Fassung) ----------
@@ -524,9 +538,54 @@ function F.angebote(tag: number): { any }
 	end
 	return aus
 end
+
+-- ---------- Tagesshop (nur in der Roblox-Fassung): vier einzelne Skins oder Hüte, für alle gleich, Wechsel um 0 Uhr Weltzeit, nur gegen Coins ----------
+-- Je Platz: welche Seltenheiten dort liegen und wie viel Prozent billiger als auf der Seite „Skins“
+F.SHOP = { { s = { "c", "u" }, r = 30 }, { s = { "u", "r" }, r = 25 }, { s = { "r", "e" }, r = 20 }, { s = { "e", "l" }, r = 20 } } :: { { s: { string }, r: number } }
+export type ShopTeil = { t: string, i: number, alt: number, neu: number, rabatt: number }
+-- Auf volle 5 Coins nach unten: Der Nachlass ist nie kleiner als angeschrieben
+function F.shopPreis(alt: number, rabatt: number): number
+	return math.floor(alt * (100 - rabatt) / 500) * 5
+end
+local shopTag, shopListe = nil :: number?, {} :: { ShopTeil }
+function F.tagesShop(tag: number): { ShopTeil }
+	if shopTag == tag then return shopListe end
+	-- zweimal gestreut: Die Startwerte benachbarter Tage liegen sonst so nah beieinander, dass teure Teile oft nach genau zwei Tagen wiederkamen
+	local z = zufallAus(streu("shop" .. string.format("%d", streu("shop" .. string.format("%d", tag)))))
+	local aus: { ShopTeil } = {}
+	for _, platz in F.SHOP do
+		local topf: { ShopTeil } = {}
+		local function dazu(t: string, i: number, ra: string, preis: number)
+			if preis <= 0 or not table.find(platz.s, ra) then return end
+			for _, x in aus do
+				if x.t == t and x.i == i then return end -- liegt heute schon auf einem anderen Platz
+			end
+			table.insert(topf, { t = t, i = i, alt = preis, neu = F.shopPreis(preis, platz.r), rabatt = platz.r })
+		end
+		for i0, s in D.SKINS do
+			if i0 > 1 and not s.bp then dazu("s", i0 - 1, F.skinSelten(i0 - 1), F.skinPreis(i0 - 1)) end
+		end
+		for i, ra in MD.HUT_SELTEN do
+			if MD.HUETE[i] then dazu("h", i, ra, MD.HUT_PREIS[i]) end
+		end
+		table.insert(aus, topf[math.floor(z() * #topf) + 1])
+	end
+	shopTag, shopListe = tag, aus
+	return aus
+end
+
 -- Zu welcher Spielart eine Aufgabe gehört (nil: geht in jeder)
 F.AUFGABE_ART = { m_dm = "dm", w_dm = "dm", m_tdm = "tdm", w_tdm = "tdm", m_gg = "gg", w_gg = "gg", m_bz = "bz", w_bz = "bz", m_rounds = "kl", w_rounds = "kl", rw = "kl",
 	m_zm = "zm", zmK = "zm", zm8 = "zm" } :: { [string]: string }
+-- Die Spielarten und wie sie in den Zählern des Spielstands heißen (m_dm, w_rounds …)
+F.ART_ZAEHLER = { dm = "dm", tdm = "tdm", gg = "gg", bz = "bz", kl = "rounds", rk = "rak", zm = "zm" } :: { [string]: string }
+-- Aufgaben, die in jeder Spielart vorankommen
+local UEBERALL: { [string]: boolean } = { matches = true, kills = true, dmg = true, wins = true }
+-- Kommt man mit dieser Aufgabe in dieser Spielart voran? (modus "" = noch keine gespielt: nur, was überall geht)
+function F.aufgabePasst(k: string, modus: string): boolean
+	if k == "wins" and modus == "zm" then return false end -- gegen Zombies gibt es keinen Sieg
+	return UEBERALL[k] == true or (modus ~= "" and F.AUFGABE_ART[k] == modus)
+end
 F.SKIN_ERSATZ = 15 -- Juwelen statt des geschenkten Skins, wenn man schon alle hat
 -- Geschenk bei jedem 5. Level: einer der drei billigsten Skins, die man noch nicht hat
 function F.geschenk(hat: (number) -> boolean, zufall: number): number?
@@ -541,6 +600,19 @@ function F.geschenk(hat: (number) -> boolean, zufall: number): number?
 		return if px == py then x < y else px < py
 	end)
 	return c[math.floor(zufall * math.min(3, #c)) + 1]
+end
+-- Geschenkter Hut (F.HUT_LEVEL): einer der drei billigsten, die man noch nicht hat. nil = man hat schon alle (dann F.SKIN_ERSATZ Juwelen)
+function F.geschenkHut(hatHut: (number) -> boolean, zufall: number): number?
+	local c: { number } = {}
+	for i in MD.HUETE do
+		if MD.HUT_PREIS[i] and not hatHut(i) then table.insert(c, i) end
+	end
+	if #c == 0 then return nil end
+	table.sort(c, function(x: number, y: number)
+		local px, py = MD.HUT_PREIS[x], MD.HUT_PREIS[y]
+		return if px == py then x < y else px < py
+	end)
+	return c[math.min(#c, math.floor(zufall * math.min(3, #c)) + 1)]
 end
 -- Rang als Nummer (1 = erster Rang) zum Gesamtlevel (Prestige × 100 + Level)
 function F.rangNr(gesamt: number): number
@@ -592,8 +664,14 @@ function F.schrittGeschafft(id: string, p: any, level: number): boolean
 	return false
 end
 
--- Kurz-Aufgaben: ab dem 4. Match läuft immer genau eine, geschafft in ein bis zwei Matches; danach kommt die nächste, bis zu KURZ_MAX am Tag
-F.KURZ_AB, F.KURZ_MAX, F.KURZ_PUNKTE = 3, 6, 150
+-- Kurz-Aufgaben: ab dem 2. Match läuft immer genau eine, geschafft in ein bis drei Matches; danach kommt die nächste. Die ersten KURZ_MAX
+-- am Tag zahlen voll, danach geht es als Zusatz-Aufgabe ohne Ende weiter: ein Drittel der Coins, keine Pass-Punkte.
+F.KURZ_AB, F.KURZ_MAX, F.KURZ_PUNKTE = 1, 6, 150
+-- Lohn der Kurz-Aufgabe q, wenn heute schon `geschafft` viele erledigt sind: Coins, Pass-Punkte
+function F.kurzLohn(q: any, geschafft: number): (number, number)
+	if geschafft < F.KURZ_MAX then return q.c, F.KURZ_PUNKTE end
+	return math.floor(q.c / 3), 0
+end
 F.KURZ = {
 	{ k = "kills", v = 8, n = "Zerstöre 8 Gegner", c = 80 },
 	{ k = "dmg", v = 1500, n = "Mache 1.500 Schaden", c = 80 },
@@ -607,6 +685,137 @@ function F.punkte(x: number): string
 	local s = string.format("%d", math.ceil(x - 1e-6))
 	local aus = string.reverse((string.gsub(string.reverse(s), "(%d%d%d)", "%1.")))
 	return (string.gsub(aus, "^%.", ""))
+end
+
+-- ---------- Erfolge in feinen Stufen (nur in der Roblox-Fassung) ----------
+-- Die 40 Erfolge aus dem Browser-Spiel (D.ERFOLGE) haben große Sprünge (1, 100, 500 Abschüsse …). F.ERFOLGE legt Stufen dazwischen und eine
+-- eigene Familie für geöffnete Kisten. Gezählt, ausgezahlt und angezeigt wird immer aus F.ALLE_ERFOLGE bzw. F.ERFOLG_STUFEN (je Zähler, nach Ziel sortiert).
+F.ERFOLG_FAMILIE = {
+	{ k = "kills", n = "Abschüsse" },
+	{ k = "wins", n = "Siege" },
+	{ k = "matches", n = "Matches" },
+	{ k = "hs", n = "Kopfschüsse" },
+	{ k = "dmg", n = "Schaden" },
+	{ k = "bestS", n = "Beste Serie" },
+	{ k = "zmBest", n = "Zombie-Runden" },
+	{ k = "zmK", n = "Zombie-Jäger" },
+	{ k = "kisten", n = "Geöffnete Kisten" },
+	{ k = "lvl", n = "Gesamtlevel" },
+} :: { { k: string, n: string } }
+F.ERFOLGE = {
+	{ id = "kills_10", d = "10 Abschüsse", k = "kills", v = 10, c = 30, g = 0 },
+	{ id = "kills_25", d = "25 Abschüsse", k = "kills", v = 25, c = 40, g = 0 },
+	{ id = "kills_50", d = "50 Abschüsse", k = "kills", v = 50, c = 50, g = 0 },
+	{ id = "kills_250", d = "250 Abschüsse", k = "kills", v = 250, c = 120, g = 0 },
+	{ id = "kills_1000", d = "1.000 Abschüsse", k = "kills", v = 1000, c = 400, g = 0 },
+	{ id = "hs_5", d = "5 Kopfschüsse", k = "hs", v = 5, c = 30, g = 0 },
+	{ id = "hs_10", d = "10 Kopfschüsse", k = "hs", v = 10, c = 50, g = 0 },
+	{ id = "hs_50", d = "50 Kopfschüsse", k = "hs", v = 50, c = 120, g = 0 },
+	{ id = "hs_100", d = "100 Kopfschüsse", k = "hs", v = 100, c = 200, g = 0 },
+	{ id = "matches_5", d = "Spiele 5 Matches", k = "matches", v = 5, c = 30, g = 0 },
+	{ id = "matches_25", d = "Spiele 25 Matches", k = "matches", v = 25, c = 60, g = 0 },
+	{ id = "matches_100", d = "Spiele 100 Matches", k = "matches", v = 100, c = 250, g = 0 },
+	{ id = "wins_3", d = "Gewinne 3 Matches", k = "wins", v = 3, c = 40, g = 0 },
+	{ id = "wins_5", d = "Gewinne 5 Matches", k = "wins", v = 5, c = 50, g = 0 },
+	{ id = "wins_25", d = "Gewinne 25 Matches", k = "wins", v = 25, c = 120, g = 0 },
+	{ id = "dmg_1000", d = "Verteile 1.000 Schaden", k = "dmg", v = 1000, c = 20, g = 0 },
+	{ id = "dmg_3000", d = "Verteile 3.000 Schaden", k = "dmg", v = 3000, c = 30, g = 0 },
+	{ id = "dmg_25000", d = "Verteile 25.000 Schaden", k = "dmg", v = 25000, c = 80, g = 0 },
+	{ id = "dmg_50000", d = "Verteile 50.000 Schaden", k = "dmg", v = 50000, c = 120, g = 0 },
+	{ id = "dmg_100000", d = "Verteile 100.000 Schaden", k = "dmg", v = 100000, c = 250, g = 0 },
+	{ id = "bestS_3", d = "3 Abschüsse in Folge, ohne selbst zu sterben", k = "bestS", v = 3, c = 40, g = 0 },
+	{ id = "bestS_7", d = "7 Abschüsse in Folge, ohne selbst zu sterben", k = "bestS", v = 7, c = 250, g = 0 },
+	{ id = "zmBest_3", d = "Überstehe 3 Zombie-Runden in einer Partie", k = "zmBest", v = 3, c = 40, g = 0 },
+	{ id = "zmBest_5", d = "Überstehe 5 Zombie-Runden in einer Partie", k = "zmBest", v = 5, c = 80, g = 0 },
+	{ id = "zmBest_7", d = "Überstehe 7 Zombie-Runden in einer Partie", k = "zmBest", v = 7, c = 150, g = 0 },
+	{ id = "zmK_50", d = "Erledige 50 Zombies", k = "zmK", v = 50, c = 40, g = 0 },
+	{ id = "zmK_150", d = "Erledige 150 Zombies", k = "zmK", v = 150, c = 80, g = 0 },
+	{ id = "zmK_1500", d = "Erledige 1.500 Zombies", k = "zmK", v = 1500, c = 500, g = 0 },
+	{ id = "kisten_5", d = "Öffne 5 Kisten", k = "kisten", v = 5, c = 40, g = 0 },
+	{ id = "kisten_25", d = "Öffne 25 Kisten", k = "kisten", v = 25, c = 100, g = 0 },
+	{ id = "kisten_75", d = "Öffne 75 Kisten", k = "kisten", v = 75, c = 300, g = 0 },
+} :: { any }
+F.ALLE_ERFOLGE = {} :: { any }
+F.ERFOLG_STUFEN = {} :: { [string]: { any } }
+for _, fam in F.ERFOLG_FAMILIE do
+	local l: { any } = {}
+	for _, quelle in { D.ERFOLGE, F.ERFOLGE } :: { any } do
+		for _, a in quelle do
+			if a.k == fam.k then table.insert(l, table.clone(a)) end
+		end
+	end
+	table.sort(l, function(x: any, y: any) return x.v < y.v end)
+	for nr, a in l do
+		a.nr = nr
+		-- Eigene Namen („Schrottpresse“) bleiben; „Abschüsse IV“ hieße jetzt falsch und zählt darum neu
+		if not a.n or string.find(a.n, " [IVX]+$") then a.n = fam.n .. " Stufe " .. nr end
+		table.insert(F.ALLE_ERFOLGE, a)
+	end
+	F.ERFOLG_STUFEN[fam.k] = l
+end
+-- Zählerstand hinter einem Erfolg; level = Gesamtlevel
+function F.erfolgWert(k: string, st: any, level: number): number
+	return if k == "lvl" then level else tonumber(st[k]) or 0
+end
+-- Nächste offene Stufe einer Familie; nil, wenn alle geschafft sind
+function F.erfolgOffen(k: string, ach: any): any?
+	for _, a in F.ERFOLG_STUFEN[k] do
+		if not ach[a.id] then return a end
+	end
+	return nil
+end
+function F.erfolgLohn(c: number, g: number): string
+	return F.punkte(c) .. " Coins" .. (if g > 0 then " + " .. g .. " Juwelen" else "")
+end
+
+-- ---------- Meisterschaft je Spielart (nur in der Roblox-Fassung) ----------
+-- Punkte je gewertetem Match: (Medaille 1 bis 4, dazu 2 für einen Sieg) mal gespielte Minuten. Die Minuten gleichen aus, dass Blitz 3 und
+-- Gun Game bis zu 8 Minuten dauert – sonst stiege man in Blitz doppelt so schnell auf. ab = Punkte insgesamt, jede Stufe zahlt genau einmal.
+F.SPIELARTEN = { { id = "dm", n = "Deathmatch" }, { id = "tdm", n = "Team-Deathmatch" }, { id = "gg", n = "Gun Game" }, { id = "bz", n = "Blitz" }, { id = "kl", n = "Klassik" }, { id = "rk", n = "Raketenkrieg" }, { id = "zm", n = "Zombies" } }
+F.SPIELART = {
+	{ ab = 3, c = 40 },
+	{ ab = 20, c = 50 },
+	{ ab = 40, c = 60 },
+	{ ab = 75, c = 80, b = "b" },
+	{ ab = 125, c = 120 },
+	{ ab = 200, c = 180 },
+	{ ab = 300, c = 260 },
+	{ ab = 450, c = 400, b = "g" },
+	{ ab = 650, c = 600 },
+	{ ab = 1000, c = 1000 },
+} :: { { ab: number, c: number, b: string? } }
+function F.spielartPunkte(medaille: number, sieg: boolean, sek: number): number
+	return (medaille + (if sieg then 2 else 0)) * math.clamp(runden(sek / 60), 1, 20) -- 20 min: derselbe Deckel wie bei der Einsatzzeit
+end
+-- Erreichte Stufe (0 = noch keine)
+function F.spielartStufe(punkte: number): number
+	local s = 0
+	for i, m in F.SPIELART do
+		if punkte >= m.ab then s = i end
+	end
+	return s
+end
+-- Der Weg zur nächsten Stufe; nil, wenn alle geschafft sind
+function F.spielartWeg(punkte: number): { nr: number, ab: number, fehlt: number, anteil: number }?
+	local nr = F.spielartStufe(punkte) + 1
+	local m = F.SPIELART[nr]
+	if not m then return nil end
+	return { nr = nr, ab = m.ab, fehlt = m.ab - punkte, anteil = math.clamp(punkte / m.ab, 0, 1) }
+end
+-- Coins einer Stufe. Auf dem Höchstlevel (hoechst) nur ein Drittel: Dort gibt es keine Level-Coins mehr, volle Stufen trieben den Lohn je Stunde zu hoch.
+function F.spielartCoins(nr: number, hoechst: boolean?): number
+	local c = F.SPIELART[nr].c
+	return if hoechst then math.floor(c / 3) else c
+end
+function F.spielartLohn(nr: number, hoechst: boolean?): string
+	local m = F.SPIELART[nr]
+	return F.punkte(F.spielartCoins(nr, hoechst)) .. " Coins" .. (if m.b then " + " .. FD.KISTEN[m.b].n else "")
+end
+-- Höchste eigene Stufe über die sieben Spielarten (Abzeichen am Namen); was sonst im Stand steht, zählt nicht
+function F.spielartBeste(sa: { [string]: number }): number
+	local s = 0
+	for _, x in F.SPIELARTEN do s = math.max(s, F.spielartStufe(tonumber(sa[x.id]) or 0)) end
+	return s
 end
 
 return F

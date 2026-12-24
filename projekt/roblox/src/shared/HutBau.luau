@@ -913,4 +913,52 @@ function HB.leben(hut: Instance?, still: boolean?): Leben?
 	return l
 end
 
+-- ---------- Siegerkrone ----------
+-- Für den Ersten auf dem Treppchen (Sieger.luau) und auf seiner Karte (Buehne.luau): Goldreif, sechs Zacken mit Perlen, rote und blaue Steine. Kein Hut zum Sammeln,
+-- sie schwebt über Kopf oder Hut. Alle Teile hängen am unsichtbaren Kern (seine Mitte liegt im Reif), bewegt wird nur er.
+function HB.krone(fein: boolean): Part
+	local GOLDEN = C(255, 190, 48)
+	local function stueck(name: string, g: Vector3, farbe: Color3, mat: Enum.Material, glanz: number, kugel: boolean?): Part
+		local t = Instance.new("Part")
+		t.Name = name
+		t.CanCollide, t.CanQuery, t.CanTouch, t.CastShadow, t.Massless = false, false, false, false, true
+		t.TopSurface, t.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		if kugel then t.Shape = Enum.PartType.Ball end
+		t.Size, t.Color, t.Material, t.Reflectance = g, farbe, mat, glanz
+		return t
+	end
+	local kern = stueck("Siegerkrone", V(0.2, 0.2, 0.2), GOLDEN, M.Metal, 0)
+	kern.Anchored, kern.Transparency = true, 1
+	local function dran(name: string, g: Vector3, c: CFrame, farbe: Color3, mat: Enum.Material, glanz: number, kugel: boolean?)
+		local t = stueck(name, g, farbe, mat, glanz, kugel)
+		t.CFrame = kern.CFrame * c
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = kern, t, c
+		w.Parent = t
+		t.Parent = kern
+	end
+	local r, n = 0.66, if fein then 12 else 6
+	local breit = 2 * r * math.tan(PI / n)
+	for i = 1, n do
+		local w = W(0, i * 2 * PI / n, 0)
+		dran("Reif", V(breit + 0.03, 0.26, 0.1), w * CF(0, 0, -r), GOLDEN, M.Metal, 0.25)
+		if fein then dran("Reif", V(breit + 0.05, 0.07, 0.15), w * CF(0, -0.13, -r), C(255, 222, 120), M.Metal, 0.3) end
+	end
+	for i = 1, 6 do
+		local w = W(0, (i + 0.5) * PI / 3, 0)
+		dran("Zacke", V(0.3, 0.3, 0.09), w * CF(0, 0.2, -r) * W(0, 0, PI / 4), GOLDEN, M.Metal, 0.25)
+		dran("Zacke", V(0.14, 0.34, 0.09), w * CF(0, 0.34, -r), C(255, 200, 66), M.Metal, 0.25)
+		dran("Perle", V(0.17, 0.17, 0.17), w * CF(0, 0.56, -r), C(255, 240, 190), M.Neon, 0, true)
+		dran("Stein", V(0.15, 0.15, 0.15), W(0, i * PI / 3, 0) * CF(0, 0.01, -r - 0.05), if i % 2 == 0 then C(255, 40, 60) else C(70, 190, 255), M.Neon, 0, true)
+	end
+	return kern
+end
+-- So hoch über der Mitte des Roboters schwebt sie (Studs bei Größe 1). nil: Er trägt schon eine Krone (Hut 7), eine zweite sähe albern aus.
+HB.KRONENHUT = 7
+function HB.kroneHoch(nr: number): number?
+	if nr == HB.KRONENHUT then return nil end
+	local oben = if nr > 0 then HB.masse(nr) else 0
+	return if oben > 0.1 then 2 + oben + 0.34 else 1.98
+end
+
 return HB

@@ -9,6 +9,33 @@
       "Toene": {
         "$className": "Folder"
       },
+      "Netz": {
+        "$className": "Folder",
+        "Schuss": {
+          "$className": "RemoteEvent"
+        },
+        "Aktion": {
+          "$className": "RemoteEvent"
+        },
+        "Effekt": {
+          "$className": "RemoteEvent"
+        },
+        "Stand": {
+          "$className": "RemoteEvent"
+        },
+        "Profil": {
+          "$className": "RemoteEvent"
+        },
+        "Waffe": {
+          "$className": "RemoteEvent"
+        },
+        "Meldung": {
+          "$className": "RemoteEvent"
+        },
+        "Kiste": {
+          "$className": "RemoteEvent"
+        }
+      },
       "Modelle": {
         "$className": "Folder",
         "Waffen": {

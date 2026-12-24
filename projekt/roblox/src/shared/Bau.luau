@@ -121,7 +121,7 @@ local HOLZ_AN: { [string]: boolean } = { shotgun = true, ak = true, jagd = true 
 -- `einfach` (Waffe in der Hand der anderen Roboter): ohne Kleinteile – aus der Entfernung sieht man sie nicht, sie kosten aber bei jeder Figur Leistung.
 function B.waffe(wi: number, akzent: Color3?, einfach: boolean?): Model
 	local W = D.WAFFEN[wi] or D.WAFFEN[1]
-	local ak = akzent or Color3.fromRGB(255, 194, 58)
+	local ak = akzent or Color3.fromRGB(255, 58, 64)
 	local m = Instance.new("Model")
 	m.Name = "Waffe"
 	local griff = teil(m, "Griff", Vector3.new(0.22, 0.6, 0.3), DUNKEL)
@@ -172,7 +172,7 @@ B.BEIN = { x = 0.37, huefte = -0.78, l = 0.58 }
 -- Zombies haben gleich lange Beine, stehen aber je Art verschieden breit
 B.ZOMBIE_BEIN = { 0.34, 0.5, 0.6, 0.42, boss = 0.62 } :: { [number | string]: number }
 
-export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean?, skin: number?, team: boolean?, art: (number | string)? }
+export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean?, skin: number?, team: boolean?, art: (number | string)?, aura: number? }
 
 -- Hut (1–27) auf eine Figur setzen; 0 oder nil nimmt ihn ab. Ursprung des Huts = Scheitel des Kopfes.
 function B.hut(figur: Model, nr: number?, akzent: Color3?, mass: number?)
@@ -683,6 +683,7 @@ function B.roboter(o: RoboterWahl): Model
 			m:SetAttribute("Skin", o.skin)
 			if o.team then m:SetAttribute("SkinTeam", true) end
 		end
+		if o.aura and o.aura > 0 then m:SetAttribute("Aura", o.aura) end -- Nummer aus Zier.luau; die Effekte legt der eigene Rechner an (client/AuraLeben.luau)
 		-- Kein eigenes Licht an der Figur: jedes bewegte Licht lässt die Beleuchtung ringsum neu rechnen; Leuchtteile und Bloom reichen
 		-- Roboterteile aus Blender ersetzen den gleichnamigen Klotz (der Klotz bleibt unsichtbar als Trefferzone)
 		local R_ROLLE: { [string]: Color3 } = { dk = DUNKEL, ac = ak, ar = o.arm or STAHL, st = STAHL, sk = o.farbe }

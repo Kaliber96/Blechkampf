@@ -1,11 +1,12 @@
 -- Kulisse (seit R-1.0): größere Karten, mehr Deckung, Bodenzeichen, Rohre und Lampen an den Mauern und eine Landschaft hinter der Mauer.
 -- Alles Neue, das man anfassen kann (Deckung), steht als Eintrag in den Kartenteilen (m.parts), damit Bots, Startpunkte und Wegenetz es kennen.
--- Alles andere ist Zierde: nichts stößt daran, keine Kugel und kein Bot bemerkt es.
+-- Alles andere ist Zierde. Was davon in den Raum ragt (Laternen, Bänke, Rohre), bekommt am Ende von Huelle.luau unsichtbare feste Körper.
 -- Wie Deckungen, Häuser, Wände und Boden je Welt aussehen, steht in Weltding.luau, die Landschaft hinter der Mauer in Horizont.luau.
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
 local WD = require(script.Parent.Weltding)
 local Ho = require(script.Parent.Horizont)
+local Ra = require(script.Parent.Raum)
 
 local Ku = {}
 
@@ -361,7 +362,8 @@ function Ku.form(ord: Instance, p: { any }, W: number, H: number, zufall: () -> 
 		local basis = CFrame.new(cx, 0, cz) * (if p[3] >= p[4] then CFrame.new() else CFrame.Angles(0, PI / 2, 0))
 		local koerper = zier(ord, "Wand", Vector3.new(L, hoch, B), Vector3.zero, grau, Enum.Material.Concrete)
 		koerper.CFrame = basis * CFrame.new(0, hoch / 2, 0)
-		WD.haus(basis, L, B, hoch, art == "huette", fest(koerper), zufall)
+		WD.haus(basis, L, B, hoch, art == "huette", fest(koerper), zufall, Ra.frage(p))
+		Ra.koerper(p, koerper)
 	elseif art == "teewand" or art == "teedach" then
 		local k = fest(zier(ord, "Wand", Vector3.new(p[3], hoch, p[4]), Vector3.new(cx, (p[5] + p[6]) / 2, cz), grau, Enum.Material.Concrete))
 		local basis = CFrame.new(cx, 0, cz) * (if p[3] >= p[4] then CFrame.new() else CFrame.Angles(0, PI / 2, 0))
@@ -411,7 +413,7 @@ end
 -- Schmuck an den Innenseiten der Außenmauern (ragt höchstens 0,95 Studs ins Feld). Fahnen tragen links Rot und rechts Blau.
 local function wandzeug(W: number, H: number, zufall: () -> number)
 	local waende = { { 0, -H / 2, W, 0 }, { 0, H / 2, W, PI }, { -W / 2, 0, H, PI / 2 }, { W / 2, 0, H, -PI / 2 } } -- Mitte x, Mitte z, Länge, Blickrichtung ins Feld
-	for _, w in waende do
+	for k, w in waende do
 		local basis = CFrame.new(w[1], 0, w[2]) * CFrame.Angles(0, w[4], 0)
 		local laenge = w[3] - 8
 		local anz = math.max(3, math.floor(laenge / 27))
@@ -419,7 +421,13 @@ local function wandzeug(W: number, H: number, zufall: () -> number)
 		for i = 1, anz do
 			local b = basis * CFrame.new(-laenge / 2 + (i - 0.5) * mb, 0, 0)
 			local x = b.Position.X
-			WD.mauerfeld(b, mb, i, if x < -W * 0.2 then WD.TEAM[1] elseif x > W * 0.2 then WD.TEAM[2] else nil, zufall)
+			local team = if x < -W * 0.2 then WD.TEAM[1] elseif x > W * 0.2 then WD.TEAM[2] else nil
+			local raum = Ra.mauerfeld(k, i) -- hier liegt ein Raum hinter Fenstern: Der Schmuck teilt sich auf links und rechts davon auf
+			if raum then
+				for _, s in { -1, 1 } do WD.mauerfeld(b * CFrame.new(s * (mb + raum) / 4, 0, 0), (mb - raum) / 2, if s > 0 then i + 1 else i, team, zufall) end
+			else
+				WD.mauerfeld(b, mb, i, team, zufall)
+			end
 		end
 	end
 end
@@ -436,10 +444,10 @@ function Ku.zierde(deko: Instance, ord: Instance, m: any, th: any, welt: string,
 		return true
 	end
 	gelaende(deko, welt, th)
-	WD.boden(W, H, boden, zufall, platz, m.parts)
+	WD.boden(W, H, boden, zufall, platz, m.parts, Ra.imWeg)
 	wandzeug(W, H, zufall)
 	WD.wahrzeichen(W, H, m.n, not m.rk)
-	Ho.bauen(deko, welt, W, H, zufall, m.rk)
+	Ho.bauen(deko, welt, W, H, zufall, m.rk, Ra.hinter)
 end
 
 return Ku

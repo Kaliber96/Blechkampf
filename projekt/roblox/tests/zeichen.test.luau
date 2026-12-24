@@ -1,0 +1,346 @@
+-- Zeichen-Prüfungen (Aufruf: tests/zeichen.sh)
+-- Teil 1 baut jede Karte, das Raketenfeld und die Lobby und sucht nach den schlichten Zeichen, die es bis zum 23.12. gab.
+-- Teil 2 prüft die gesprühten Bestien, die an ihre Stelle getreten sind: richtiges Tier beim richtigen Team, nichts verdeckt, je Grafikstufe die richtige Zahl, alles räumt sich weg.
+local gut, schlecht = 0, 0
+local function pruefe(n: string, ok: boolean, mehr: string?)
+	if ok then gut += 1 else schlecht += 1 end
+	print((if ok then "  ✓ " else "  ✗ ") .. n .. (if mehr and mehr ~= "" then "  (" .. mehr .. ")" else ""))
+end
+local function kurz(l: { string }): string
+	return #l .. ": " .. table.concat(l, "; ", 1, math.min(#l, 5))
+end
+local D = holen("shared/Daten")
+local Karten = holen("server/Karten")
+local RK = holen("server/Raketen")
+local function gewaehlt(nr: number): boolean
+	return NUR_KARTEN == "" or string.find("," .. NUR_KARTEN .. ",", "," .. nr .. ",", 1, true) ~= nil
+end
+local function feldBauen()
+	if not workspace:FindFirstChild("Effekte") then
+		local o = M.inst("Folder", "Effekte")
+		o.Parent = workspace
+	end
+	Karten.bauen(1, D.RAKETENKARTE)
+	RK.aufbauen(2, M.jetzt() + 700, 720)
+end
+
+if TEIL ~= 2 then
+	-- ---------- 1. Keine schlichten Zeichen mehr ----------
+	-- So hießen die Teile, aus denen sie gebaut waren …
+	local TEILE = {}
+	for _, n in { "Pfeil", "Pfeilkopf", "Leitpfeil", "Teamwinkel", "Zeichen", "Landezeichen", "Mittelstrahl", "Mittelscheibe", "Bluetenblatt", "Bluetenmitte", "Sonnenscheibe", "Bildschrift" } do TEILE[n] = true end
+	-- … und das stand an den Wänden. Eine nackte Nummer (auch zwei Ziffern wie die einer bekannten Hassgruppe) hängt nirgends mehr
+	local WORTE = {}
+	for _, n in { "24H", "GO!", "ARENA", "BAR", "ROBO", "MAX", "LUNA", "BLECH-COLA", "ROBO-PIZZA", "BLD 12", "DOCK 3", "PIER 9", "M-1", "M-4", "A3", "B7", "C9", "HERZ", "VOLT" } do WORTE[n] = true end
+	local BILDZEICHEN = { "►", "→", "➜", "↑", "↓", "▲", "▼", "◄", "⚡", "♥", "❤", "★", "✚", "☢", "☠", "🔋", "⚠" }
+	local function altesZeichen(wurzel: any, wo: string): { string }
+		local l = {}
+		for _, t in wurzel:GetDescendants() do
+			if TEILE[t.Name] then table.insert(l, wo .. ": " .. t.Name) end
+			if t.ClassName == "TextLabel" and type(t.Text) == "string" then
+				local s = t.Text
+				if WORTE[s] or string.match(s, "^%d%d+$") then table.insert(l, wo .. ": Schrift „" .. s .. "“") end
+				for _, z in BILDZEICHEN do
+					if string.find(s, z, 1, true) then table.insert(l, wo .. ": Zeichen " .. z .. " in „" .. s .. "“") end
+				end
+			end
+		end
+		return l
+	end
+	local funde: { string }, karten, teile = {}, 0, 0
+	for nr = 1, 20 do
+		if not gewaehlt(nr) then continue end
+		local m = Karten.bauen(nr)
+		karten += 1
+		teile += #Karten.ordner:GetDescendants()
+		for _, s in altesZeichen(Karten.ordner, m.n) do table.insert(funde, s) end
+		Karten.abbauen()
+	end
+	feldBauen()
+	for _, s in altesZeichen(Karten.ordner, "Raketenfeld") do table.insert(funde, s) end
+	holen("server/Lobby").bauen()
+	local lobby = workspace.Lobby
+	for _, s in altesZeichen(lobby, "Lobby") do table.insert(funde, s) end
+	pruefe("Kein Pfeil, kein Blitz, kein Herz, keine Nummer und keine Zielscheibe mehr: alle Karten, Raketenfeld und Lobby", #funde == 0, if #funde > 0 then kurz(funde) else karten .. " Karten, " .. teile .. " Teile durchgesehen")
+	-- Gegenprobe: Ein altes Teil, eine Nummer und ein Bildzeichen fallen auf
+	local p = M.inst("Part", "Leitpfeil") p.Parent = lobby
+	local q = M.inst("TextLabel", "Schrift") q.Text = "07" q.Parent = lobby
+	local r = M.inst("TextLabel", "Schrift") r.Text = "Los ►" r.Parent = lobby
+	local n = #altesZeichen(lobby, "Probe")
+	pruefe("Gegenprobe: ein untergeschobener Pfeil, eine Nummer und ein Bildzeichen werden gefunden", n == #altesZeichen(lobby, "Probe") and n >= 3, n .. " gefunden")
+end
+
+if TEIL ~= 1 then
+	-- ---------- 2. Die Bestien ----------
+	local Lei = holen("client/Leistung")
+	local Zier = holen("client/Zierwerk")
+	local da, Wappen = pcall(holen, "client/Wappen")
+	if not da or not Wappen.TEAM then
+		pruefe("Es gibt gesprühte Bestien für die Teams", false, "client/Wappen fehlt")
+		print(gut .. " Zeichen-Prüfungen bestanden, " .. schlecht .. " fehlgeschlagen")
+		error("FEHLER in der Zeichen-Prüfung")
+	end
+	local ROT, BLAU = "Drache rot", "Haimaul eis"
+	pruefe("Team Rot hat den Drachen, Team Blau den Hai", Wappen.TEAM[1].motiv .. " " .. Wappen.TEAM[1].farben == ROT and Wappen.TEAM[2].motiv .. " " .. Wappen.TEAM[2].farben == BLAU)
+	local cam = workspace.CurrentCamera
+	Lei.setze(1)
+	local function warte(f: () -> boolean, sek: number): boolean
+		for _ = 1, math.ceil(sek / 0.03) do
+			M.lauf(0.03)
+			if f() then return true end
+		end
+		return false
+	end
+	local function motive(wurzel: any): { any } -- alle gesprühten Wappen darunter
+		local l = {}
+		for _, g in wurzel:GetDescendants() do
+			if g.ClassName == "SurfaceGui" and g.Name == "Wappen" then table.insert(l, g) end
+		end
+		return l
+	end
+
+	-- Teamseiten: genau zwei Tiere, links das rote, rechts das blaue, flach über dem Boden, kaum etwas steht darauf
+	local seiten, banner, riesen, stufen, weg = {}, {}, {}, {}, {}
+	local zahl = { tiere = 0, banner = 0, riesen = 0, meist = 0 }
+	for _, nr in { 2, 5, 9, 16, 18, 20 } do
+		if not gewaehlt(nr) then continue end
+		local m = Karten.bauen(nr)
+		local o = Karten.ordner
+		local W, H = o:GetAttribute("Breite"), o:GetAttribute("Tiefe")
+		cam.CFrame = M.CFrame.new(0, 8, 0)
+		Lei.stufe = 3
+		Zier.pruefen()
+		if not warte(function() return Zier.fertig end, 40) then table.insert(seiten, m.n .. " wird nicht fertig") continue end
+		local ordner = workspace:FindFirstChild("Zierwerk")
+		local links, rechts = 0, 0
+		local fest = {}
+		for _, t in o:GetDescendants() do
+			if t:IsA("BasePart") and t.CanCollide ~= false and t.Name ~= "Boden" and t.Name ~= "Mauer" and t.Position.Y - t.Size.Y / 2 < 3 and t.Size.X < 60 and t.Size.Z < 60 then table.insert(fest, t) end
+		end
+		for _, t in ordner:GetDescendants() do
+			if t.Name ~= "Wappenboden" then continue end
+			local g = t:FindFirstChild("Wappen")
+			local p, s = t.Position, t.Size
+			local wo = string.format("%s bei %.0f/%.0f", m.n, p.X, p.Z)
+			if not g then table.insert(seiten, wo .. " ohne Bild") continue end
+			zahl.tiere += 1
+			local motiv = g:GetAttribute("Motiv")
+			if p.X < 0 then links += 1 else rechts += 1 end
+			if motiv ~= (if p.X < 0 then ROT else BLAU) then table.insert(seiten, wo .. " trägt „" .. tostring(motiv) .. "“") end
+			if math.abs(p.X) < W / 2 - 40 or math.abs(p.X) + s.X / 2 > W / 2 - 1 or math.abs(p.Z) + s.Z / 2 > H / 2 - 1 then table.insert(seiten, wo .. " liegt nicht vor der Mauer des Teams") end
+			if p.Y + s.Y / 2 < 0.2 or p.Y + s.Y / 2 > 0.3 then table.insert(seiten, string.format("%s liegt auf Höhe %.2f", wo, p.Y + s.Y / 2)) end
+			if t.CanCollide ~= false or t.CanQuery ~= false or t.Anchored ~= true or t.Transparency ~= 1 then table.insert(seiten, wo .. ": der Träger ist zu sehen oder zu spüren") end
+			-- unabhängig nachgemessen: 40 × 40 Punkte, darüber soll nichts Festes stehen (Wände, Kisten, Fässer, Baumstämme)
+			local nah = {}
+			for _, q in fest do
+				local w = q.Position - p
+				if math.sqrt(w.X * w.X + w.Z * w.Z) < s.Magnitude / 2 + q.Size.Magnitude / 2 then table.insert(nah, q) end
+			end
+			local zu, alle = 0, 0
+			for i = 1, 40 do
+				for k = 1, 40 do
+					local x, z = p.X + (i - 20.5) / 40 * s.X, p.Z + (k - 20.5) / 40 * s.Z
+					alle += 1
+					local belegt = false
+					for _, q in nah do
+						for _, y in { 0.6, 1.6, 2.6 } do
+							local v = q.CFrame:PointToObjectSpace(M.Vector3.new(x, y, z))
+							if math.abs(v.X) < q.Size.X / 2 and math.abs(v.Y) < q.Size.Y / 2 and math.abs(v.Z) < q.Size.Z / 2 then belegt = true break end
+						end
+						if belegt then break end
+					end
+					if belegt then zu += 1 end
+				end
+			end
+			zahl.meist = math.max(zahl.meist, zu / alle)
+			if zu / alle > 0.05 then table.insert(seiten, string.format("%s: %.0f %% verdeckt", wo, zu / alle * 100)) end
+		end
+		if links ~= 1 or rechts ~= 1 then table.insert(seiten, string.format("%s: %d links, %d rechts", m.n, links, rechts)) end
+		-- Kriegsbanner im Eis und Riesenbilder an den Hochhäusern der Neonstadt
+		local stoffe, tuerme = {}, {}
+		for _, t in o:GetDescendants() do
+			if t:IsA("BasePart") and t:GetAttribute("Wappen") then table.insert(stoffe, t) end
+			if t.Name == "Grossbild" then table.insert(tuerme, t) end
+		end
+		local function bemalt(l: { any }): number
+			local n = 0
+			for _, t in l do if t:FindFirstChild("Wappen") then n += 1 end end
+			return n
+		end
+		local nB = bemalt(stoffe)
+		zahl.banner += nB
+		if nB ~= math.min(#stoffe, Zier.BANNER[3]) then table.insert(banner, string.format("%s: %d von %d Bannern auf Hoch", m.n, nB, #stoffe)) end
+		if o:GetAttribute("Welt") == "ice" and #stoffe == 0 then table.insert(banner, m.n .. " ohne Kriegsbanner") end
+		if o:GetAttribute("Welt") == "neon" and #tuerme < 2 then table.insert(riesen, m.n .. ": " .. #tuerme .. " Hochhäuser mit Bild") end
+		for _, t in tuerme do
+			local g = t:FindFirstChild("Wappen")
+			zahl.riesen += 1
+			if not g then table.insert(riesen, m.n .. ": Hochhaus ohne Tier") continue end
+			if g:GetAttribute("Motiv") ~= (if t.Position.X < 0 then ROT else BLAU) then table.insert(riesen, m.n .. ": falsches Tier am Hochhaus „" .. tostring(g:GetAttribute("Motiv")) .. "“") end
+			-- Das Bild muss zur Arena zeigen, sonst sieht es niemand
+			local vor = (t.CFrame * M.CFrame.new(t.Size.X / 2 + 1, 0, 0)).Position
+			if g.Face ~= M.Enum.NormalId.Right or math.abs(vor.X) > math.abs(t.Position.X) then table.insert(riesen, m.n .. ": Bild zeigt von der Arena weg") end
+		end
+		-- Mittel: weniger Banner. Niedrig: gar nichts. Danach Hoch: alles wieder da, nichts doppelt
+		Lei.stufe = 2
+		Zier.pruefen()
+		warte(function() return Zier.fertig end, 40)
+		if bemalt(stoffe) ~= math.min(#stoffe, Zier.BANNER[2]) then table.insert(stufen, m.n .. ": " .. bemalt(stoffe) .. " Banner auf Mittel") end
+		Lei.stufe = 1
+		Zier.pruefen()
+		M.lauf(0.6)
+		local rest = #motive(workspace)
+		if rest > 0 then table.insert(stufen, m.n .. ": " .. rest .. " Bilder auf Niedrig") end
+		Lei.stufe = 3
+		Zier.pruefen()
+		warte(function() return Zier.fertig end, 40)
+		local soll = 2 + math.min(#stoffe, Zier.BANNER[3]) + #tuerme
+		if #motive(workspace) ~= soll then table.insert(stufen, string.format("%s: %d statt %d Bilder, zurück auf Hoch", m.n, #motive(workspace), soll)) end
+		Karten.abbauen()
+		Zier.pruefen()
+		M.lauf(1)
+		if #motive(workspace) > 0 then table.insert(weg, m.n .. ": " .. #motive(workspace) .. " Bilder nach dem Abbau") end
+	end
+	pruefe("Teamseiten: links liegt der rote Drache, rechts der blaue Hai, frei vor der eigenen Mauer", #seiten == 0 and zahl.tiere > 0, if #seiten > 0 then kurz(seiten) else string.format("%d Tiere, höchstens %.0f %% verdeckt", zahl.tiere, zahl.meist * 100))
+	pruefe("Eis: Auf den Kriegsbannern ist der Wolf", #banner == 0 and (zahl.banner > 0 or NUR_KARTEN ~= ""), if #banner > 0 then kurz(banner) else zahl.banner .. " Banner")
+	pruefe("Neonstadt: Die Hochhäuser zeigen das Tier ihres Teams, zur Arena hin", #riesen == 0 and (zahl.riesen > 0 or NUR_KARTEN ~= ""), if #riesen > 0 then kurz(riesen) else zahl.riesen .. " Hochhäuser")
+	pruefe("Je Grafikstufe die richtige Zahl, auf „Niedrig“ keins, beim Umschalten nichts doppelt", #stufen == 0, if #stufen > 0 then kurz(stufen) else "")
+	pruefe("Nach der Karte bleibt kein Bild liegen", #weg == 0, if #weg > 0 then kurz(weg) else "")
+
+	-- Lobby: sechs Banner und das Bild hinter dem Pokal. Der Server baut in Schritten, der Rechner des Spielers fängt schon an zu malen: Was später dazukommt, wird nachgeholt
+	Lei.stufe = 3
+	holen("server/Lobby").bauen()
+	local lobby = workspace.Lobby
+	local function traeger(): number
+		local n = 0
+		for _, t in lobby:GetDescendants() do if t:IsA("BasePart") and t:GetAttribute("Wappen") then n += 1 end end
+		return n
+	end
+	Wappen.pruefen()
+	local fertig = warte(function() return Wappen.fertig end, 30)
+	local zuerst = traeger()
+	M.lauf(4)
+	Wappen.pruefen()
+	fertig = fertig and warte(function() return Wappen.fertig end, 30)
+	local soll, tiere = 0, {}
+	for _, t in lobby:GetDescendants() do
+		local w = t:IsA("BasePart") and t:GetAttribute("Wappen")
+		if w then
+			soll += 1
+			local q = string.split(w, " ")
+			if not Wappen.finde(q[1]) then table.insert(tiere, "unbekanntes Tier „" .. w .. "“") end
+		end
+	end
+	local gemalt = motive(lobby)
+	for _, g in gemalt do
+		local q = string.split(g.Parent:GetAttribute("Wappen"), " ")
+		if g:GetAttribute("Motiv") ~= q[1] .. " " .. q[2] then table.insert(tiere, "falsches Tier „" .. tostring(g:GetAttribute("Motiv")) .. "“") end
+		if g.Face ~= (if q[4] == "hinten" then M.Enum.NormalId.Back else M.Enum.NormalId.Front) then table.insert(tiere, "falsche Seite bei „" .. q[1] .. "“") end
+	end
+	pruefe("Lobby: Auf jedem Banner ist ein Tier", fertig and soll >= 7 and #gemalt == soll and #tiere == 0, if #tiere > 0 then kurz(tiere) else string.format("%d von %d, davon %d erst später dazugekommen", #gemalt, soll, soll - zuerst))
+	Wappen.pruefen()
+	Lei.stufe = 1
+	Wappen.pruefen()
+	M.lauf(1)
+	local niedrig = #motive(lobby)
+	Lei.stufe = 2
+	Wappen.pruefen()
+	M.lauf(0.2) -- mitten im Malen umgeschaltet
+	Lei.stufe = 3
+	Wappen.pruefen()
+	warte(function() return Wappen.fertig end, 30)
+	pruefe("Lobby: auf „Niedrig“ kein Bild, beim Umschalten keins doppelt", niedrig == 0 and #motive(lobby) == soll, string.format("Niedrig %d, danach %d von %d", niedrig, #motive(lobby), soll))
+	Lei.stufe = 1
+	Wappen.pruefen()
+	Lei.stufe = 3
+
+	-- Raketenkrieg: Jede Basis trägt ihr Tier, der Funkturm das Tier des Teams, das ihn hält
+	local BB, FB = holen("client/Basenbild"), holen("client/Feldbild")
+	M.spieler("Ich", 1, true)
+	feldBauen()
+	for _ = 1, 4 do RK.schritt(0.1) end
+	local function bild() BB.bild(0.03) FB.bild(0.03) end
+	cam.CFrame = M.CFrame.new(-150, 20, -80)
+	M.lauf(5, bild)
+	local basen = workspace:FindFirstChild("Basenbild")
+	local basis: { string }, nR, nB2, nT = {}, 0, 0, 0
+	local turm: any = nil
+	for _, g in motive(basen) do
+		local t = g.Parent
+		local p, motiv = t.Position, g:GetAttribute("Motiv")
+		if math.abs(p.X) < 60 then
+			turm = t
+			nT += 1
+			if motiv ~= "Blechschaedel weiss" then table.insert(basis, "Funkturm ohne Besitzer zeigt „" .. tostring(motiv) .. "“") end
+		elseif motiv ~= (if p.X < 0 then ROT else BLAU) then table.insert(basis, string.format("Basis bei %.0f/%.0f zeigt „%s“", p.X, p.Z, tostring(motiv)))
+		elseif p.X < 0 then nR += 1 else nB2 += 1 end
+	end
+	pruefe("Raketenkrieg: vier Platten am Kern und das Tier auf dem Boden, je Basis das richtige", #basis == 0 and nR == 5 and nB2 == 5, if #basis > 0 then kurz(basis) else string.format("rot %d, blau %d", nR, nB2))
+	-- Der Turm wechselt den Besitzer
+	local klotz: any = nil
+	for _, t in Karten.ordner:GetDescendants() do if t:IsA("BasePart") and t:GetAttribute("Basis") == "funk" then klotz = t end end
+	local wechsel: { string } = {}
+	if not klotz then table.insert(wechsel, "kein Funkturm gefunden") else
+		for _, e in { { 0, ROT }, { 1, BLAU }, { -1, "Blechschaedel weiss" }, { 1, BLAU } } do
+			klotz:SetAttribute("Haelt", e[1])
+			M.lauf(4, bild)
+			local n, falsch = 0, 0
+			for _, g in motive(basen) do
+				if math.abs(g.Parent.Position.X) < 60 then
+					n += 1
+					if g:GetAttribute("Motiv") ~= e[2] then falsch += 1 end
+				end
+			end
+			if n ~= 4 or falsch > 0 then table.insert(wechsel, string.format("Besitzer %d: %d Banner, %d falsch", e[1], n, falsch)) end
+		end
+	end
+	pruefe("Funkturm: vier Banner, und sie wechseln mit dem Team, das ihn hält", nT == 4 and #wechsel == 0, if #wechsel > 0 then kurz(wechsel) else nT .. " Banner")
+
+	-- Viele Flächen wollen im selben Augenblick dasselbe Motiv, danach kommen mehr verschiedene, als liegen bleiben dürfen. Gemalt wird über mehrere Bilder.
+	-- Bis zum 24.12. stand das Motiv dann mehrfach in der Reihe, das Aufräumen griff ins Leere und die Fläche blieb leer (im echten Studio gesehen, hier nie:
+	-- Die Uhr der Nachbildung steht innerhalb eines Bildes, und jeder malte in einem Zug)
+	do
+		local echt, schritte = Lei.bauzeit, 0
+		Lei.bauzeit = function(gilt: () -> boolean): any
+			return { weiter = function(): boolean
+				schritte += 1
+				if schritte % 40 == 0 then M.task.wait() end
+				return gilt()
+			end, warten = function(g: () -> ()) g() end, sekunden = function(): number return 0 end }
+		end
+		local ordner = M.inst("Folder", "Tuchprobe") ordner.Parent = workspace
+		local alle: { any } = {}
+		local function tuch(motiv: string, farben: string)
+			local p = M.inst("Part", "Tuch")
+			p.Size, p.CFrame = M.Vector3.new(4, 9, 0.2), M.CFrame.new(-150 + #alle * 5, 10, -60)
+			p.Parent = ordner
+			table.insert(alle, p)
+			Wappen.spaeter(p, M.Enum.NormalId.Front, motiv, farben, 1)
+		end
+		local function leer(): number
+			local n = 0
+			for _, p in alle do if not p:FindFirstChild("Wappen") then n += 1 end end
+			return n
+		end
+		local vorher, fehler = Wappen.gemalt or 0, #M.fehler
+		for _ = 1, 8 do tuch("Rabe", "violett") end
+		warte(function() return leer() == 0 end, 20)
+		local einmal, leer1 = (Wappen.gemalt or 0) - vorher, leer()
+		for _, m in holen("client/Graffiti").motive() do tuch(m.n, "gift") tuch(m.n, "gift") end
+		warte(function() return leer() == 0 end, 40)
+		pruefe("Dasselbe Motiv an acht Flächen zugleich wird einmal gemalt und kommt überall an, auch wenn danach mehr Motive kommen, als liegen bleiben",
+			einmal == 1 and leer1 == 0 and leer() == 0 and #alle > 8 + Wappen.VORRAT and #M.fehler == fehler,
+			string.format("%d-mal gemalt, %d von %d Flächen leer, %d Fehler%s", einmal, leer(), #alle, #M.fehler - fehler, if #M.fehler > fehler then ": " .. string.sub(M.fehler[fehler + 1], 1, 160) else ""))
+		Lei.bauzeit = echt
+		ordner:Destroy()
+	end
+	if #M.fehler > 0 then
+		local l = {}
+		for i, x in M.fehler do if i <= 3 then table.insert(l, string.sub(x, 1, 200)) end end
+		pruefe("Kein Fehler in den Skripten", false, table.concat(l, " | "))
+	end
+end
+
+pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
+print(gut .. " Zeichen-Prüfungen bestanden, " .. schlecht .. " fehlgeschlagen")
+if schlecht > 0 then error("FEHLER in der Zeichen-Prüfung") end

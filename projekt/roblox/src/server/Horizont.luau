@@ -20,6 +20,7 @@ local dunst = WEISS
 local z: Zufall = function() return 0.5 end
 local gross = false
 local rk = false
+local meiden: ((x: number, zz: number) -> boolean)? = nil -- hier stehen Räume hinter der Mauer (Raum.luau)
 
 -- Wo über den langen Mauern Tribünen stehen (Mitten entlang x) und wie lang sie sind – Detail.luau baut sie dort, der Horizont lässt den Platz frei
 function Ho.tribuenen(breite: number, raketen: boolean?): ({ number }, number)
@@ -68,6 +69,11 @@ local function kranz(n: number, d: number, streu: number, ab: number, f: (x: num
 					break
 				end
 			end
+		end
+		local belegt = meiden
+		if belegt and belegt(x, zz) then
+			dd += 13
+			x, zz = x + nx * 13, zz + nz * 13
 		end
 		f(x, zz, nx, nz, dd, i)
 	end
@@ -749,8 +755,8 @@ local function himmel(welt: string)
 	end
 end
 
-function Ho.bauen(deko: Instance, welt: string, breite: number, tiefe: number, zufall: Zufall, raketen: boolean?)
-	rk = raketen == true
+function Ho.bauen(deko: Instance, welt: string, breite: number, tiefe: number, zufall: Zufall, raketen: boolean?, frei: ((x: number, zz: number) -> boolean)?)
+	rk, meiden = raketen == true, frei
 	W, H, z = breite, tiefe, zufall
 	gross = breite > 300
 	local w = WELT[welt] or WELT.zmb

@@ -1,0 +1,29 @@
+{
+ "hinweis": "Von Hand gepflegt. gleich = Wörter, die in jeder Sprache gleich bleiben. texte = Nachgetragenes, das nicht in schluessel.json steht (Deutsch → je Sprache). Hat der Text Lücken wie {1}, gehört dazu ihre Art: \"luecken\": [\"Zahl\"] (Zahl, 1, Prozentzahl, Uhrzeit, Spielername, Spielername oder Team, sonst Text).",
+ "gleich": ["Blaster", "Glock", "MP5", "AK-47", "M4A1", "Desert Eagle", "LMG", "BLECHDUELL", "E", "Y"],
+ "texte": {
+  "Automatisch (wie in Roblox eingestellt)": {
+   "en": "Automatic (same as Roblox)",
+   "es": "Automático (como en Roblox)",
+   "pt": "Automático (como no Roblox)",
+   "fr": "Automatique (comme dans Roblox)",
+   "it": "Automatico (come in Roblox)",
+   "nl": "Automatisch (zoals in Roblox)",
+   "pl": "Automatycznie (tak jak w Roblox)",
+   "ru": "Автоматически (как в Roblox)",
+   "uk": "Автоматично (як у Roblox)",
+   "tr": "Otomatik (Roblox'taki gibi)",
+   "id": "Otomatis (sesuai Roblox)",
+   "ms": "Automatik (ikut tetapan Roblox)",
+   "vi": "Tự động (theo cài đặt Roblox)",
+   "th": "อัตโนมัติ (ตามที่ตั้งไว้ใน Roblox)",
+   "fil": "Awtomatiko (ayon sa Roblox)",
+   "ja": "自動（Robloxの設定に合わせる）",
+   "ko": "자동 (Roblox 설정과 동일)",
+   "zh-hans": "自动（跟随 Roblox 设置）",
+   "zh-hant": "自動（依照 Roblox 設定）",
+   "ar": "تلقائي (حسب إعدادات Roblox)",
+   "hi": "स्वचालित (Roblox की सेटिंग के अनुसार)"
+  }
+ }
+}

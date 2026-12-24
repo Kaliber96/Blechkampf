@@ -10,9 +10,12 @@ local R = require(RS.Shared.Regeln)
 local F = require(RS.Shared.Fortschritt)
 local Z = require(RS.Shared.Ziele)
 local Lack = require(RS.Shared.Lack)
+local Gesten = require(RS.Shared.Gesten)
 local W = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
 local Hud: any = require(script.Parent.Hud)
+local Glas = require(script.Parent.Glas)
+local Vollbild = require(script.Parent.Vollbild)
 local FD: any = F.D
 local neu, rund, text = W.neu, W.rund, W.text
 local ich = Players.LocalPlayer
@@ -29,19 +32,18 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	local leiste = neu("Frame", { Name = "XPLeiste", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -4), Size = UDim2.new(0.24, 0, 0, 34), Visible = false }, hud)
 	neu("UISizeConstraint", { MaxSize = Vector2.new(440, 34) }, leiste)
 	local function abzeichen(x: number, farbe: Color3): any
-		local a = text(leiste, "", UDim2.new(x, if x == 0 then 0 else -24, 1, -22), UDim2.fromOffset(24, 20), 13, W.BG, 6)
-		a.BackgroundTransparency = 0
-		a.BackgroundColor3 = farbe
+		local a = text(leiste, "", UDim2.new(x, if x == 0 then 0 else -30, 1, -23), UDim2.fromOffset(30, 20), 13, if x == 0 then W.BG else W.WEISS, 6)
 		a:SetAttribute("Fest", true)
-		rund(a, 6)
+		Glas.tafel(a, nil, farbe, if x == 0 then 0 else 0.3)
+		if x == 0 then a.BackgroundColor3 = farbe end
 		return a
 	end
-	local lvLinks, lvRechts = abzeichen(0, W.GELB), abzeichen(1, W.GRAU)
-	local kasten, fest = W.balken(leiste, UDim2.new(0, 28, 1, -16), UDim2.new(1, -56, 0, 8), 0, W.GELB, 4)
+	local lvLinks, lvRechts = abzeichen(0, W.AKZENT), abzeichen(1, W.GRAU)
+	local kasten, fest = W.balken(leiste, UDim2.new(0, 36, 1, -16), UDim2.new(1, -72, 0, 6), 0, W.AKZENT, 4)
 	-- heller Teil = in diesem Match gesammelt, noch nicht gutgeschrieben
 	local vorschau = neu("Frame", { Name = "Vorschau", BackgroundColor3 = Color3.fromRGB(255, 240, 190), BorderSizePixel = 0, Size = UDim2.fromScale(0, 1), ZIndex = 4 }, kasten)
 	W.kreis(vorschau)
-	local xpText = text(leiste, "", UDim2.new(0, 28, 0, 0), UDim2.new(1, -56, 0, 15), 13, W.WEISS, 5)
+	local xpText = text(leiste, "", UDim2.new(0, 36, 0, 0), UDim2.new(1, -72, 0, 15), 13, W.WEISS, 5)
 	xpText.TextStrokeTransparency = 0.5
 	L.zuschauen = false -- Zuschauen.luau: solange liegt dessen Karte unten in der Mitte
 	Hud.teile.xp = leiste
@@ -51,7 +53,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	local ZEILEN = 5
 	local naechste = 0
 	for i = 1, ZEILEN do
-		local l = neu("TextLabel", { Name = "Punkte", BackgroundTransparency = 1, Text = "", TextSize = 17, Font = W.FETT, TextColor3 = W.GELB, TextTransparency = 1, TextStrokeTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
+		local l = neu("TextLabel", { Name = "Punkte", BackgroundTransparency = 1, Text = "", TextSize = 17, Font = W.FETT, TextColor3 = W.AKZENT, TextTransparency = 1, TextStrokeTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
 			AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0.5, 46, 0.5, -34), Size = UDim2.fromOffset(240, 20), ZIndex = 3 }, hud)
 		L.punkte[i] = { l = l, bis = 0, seit = 0 }
 	end
@@ -68,9 +70,13 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		W.tween(z.l, 0.16, { TextSize = 17 })
 		table.insert(L.letzte, z.l.Text)
 		if #L.letzte > 12 then table.remove(L.letzte, 1) end
-		-- alle sichtbaren Zeilen neu stapeln: die jüngste unten, ältere rücken hoch
+		-- alle sichtbaren Zeilen neu stapeln: die jüngste unten, ältere rücken hoch. Am Handy sind es höchstens drei, sonst liefen sie über das Punkteband
 		for n = 0, ZEILEN - 1 do
 			local e = L.punkte[(naechste - 1 - n) % ZEILEN + 1]
+			if n >= 3 and Hud.klein then
+				e.l.TextTransparency, e.l.TextStrokeTransparency = 1, 1
+				continue
+			end
 			if n == 0 then e.l.Position = UDim2.new(0.5, 46, 0.5, -34) else W.tween(e.l, 0.14, { Position = UDim2.new(0.5, 46, 0.5, -34 - n * 20) }) end
 		end
 		local meine = z.seit
@@ -80,12 +86,11 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	end
 
 	-- ---------- Einblendung links: Aufgaben und Level im laufenden Match ----------
-	local tafel = neu("Frame", { Name = "AufgabenTafel", BackgroundColor3 = W.BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.new(0, -260, 0, 112), Size = UDim2.fromOffset(236, 46), Visible = false, ZIndex = 5 }, hud)
-	rund(tafel, 8)
-	local tafelRand = W.strich(tafel, W.BLAU, 1.5, 0.3)
-	local tKopf = text(tafel, "", UDim2.fromOffset(8, 3), UDim2.new(1, -16, 0, 15), 13, W.BLAU, 6, true)
-	local tText = text(tafel, "", UDim2.fromOffset(8, 18), UDim2.new(1, -16, 0, 16), 13, W.WEISS, 6, true)
-	local _, tFuell = W.balken(tafel, UDim2.new(0, 8, 1, -10), UDim2.new(1, -16, 0, 6), 0, W.BLAU, 6)
+	local tafel = neu("Frame", { Name = "AufgabenTafel", BorderSizePixel = 0, Position = UDim2.new(0, -260, 0, 112), Size = UDim2.fromOffset(236, 48), Visible = false, ZIndex = 5 }, hud)
+	local tafelRand: any = Glas.tafel(tafel, 14, W.BLAU, 0.28)
+	local tKopf = text(tafel, "", UDim2.fromOffset(12, 4), UDim2.new(1, -24, 0, 15), 13, W.BLAU, 6, true)
+	local tText = text(tafel, "", UDim2.fromOffset(12, 19), UDim2.new(1, -24, 0, 15), 13, W.WEISS, 6, true)
+	local _, tFuell = W.balken(tafel, UDim2.new(0, 12, 1, -11), UDim2.new(1, -24, 0, 5), 0, W.BLAU, 6)
 	L.tafel, L.tafelKopf = tafel, tKopf
 	local wartend: { { any } } = {}
 	local laeuft = false
@@ -99,6 +104,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				local x = table.remove(wartend, 1) :: { any }
 				tKopf.Text, tText.Text = x[1], x[2]
 				tKopf.TextColor3, tafelRand.Color, tFuell.BackgroundColor3 = x[4], x[4], x[4]
+				tKopf.TextStrokeTransparency = W.umriss(x[4])
 				tFuell.Size = UDim2.fromScale(math.clamp(x[3], 0, 1), 1)
 				tafel.Visible = true
 				W.tween(tafel, 0.25, { Position = UDim2.new(0, 16, 0, 112) })
@@ -113,18 +119,24 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	end
 
 	-- ---------- „Als Nächstes“ in der Lobby (links, solange das Menü zu ist) ----------
-	local ziel = neu("Frame", { Name = "LobbyZiel", BackgroundColor3 = W.BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.new(0, 16, 0, 112), Size = UDim2.fromOffset(236, 92), Visible = false, ZIndex = 5 }, hud)
-	rund(ziel, 10)
-	W.strich(ziel, W.GELB, 1.5, 0.4)
-	local zKopf = text(ziel, "", UDim2.fromOffset(10, 5), UDim2.new(1, -20, 0, 17), 14, W.GELB, 6, true)
+	local ziel = neu("Frame", { Name = "LobbyZiel", BorderSizePixel = 0, Position = UDim2.new(0, 16, 0, 112), Size = UDim2.fromOffset(236, 92), Visible = false, ZIndex = 5 }, hud)
+	Glas.tafel(ziel, 15, W.AKZENT, 0.28)
+	local zKopf = text(ziel, "", UDim2.fromOffset(10, 5), UDim2.new(1, -20, 0, 17), 14, W.AKZENT, 6, true)
 	local zText = text(ziel, "", UDim2.fromOffset(10, 23), UDim2.new(1, -20, 0, 14), 12, W.WEISS, 6, true)
-	local _, zFuell = W.balken(ziel, UDim2.fromOffset(10, 40), UDim2.new(1, -20, 0, 7), 0, W.GELB, 6)
+	local _, zFuell = W.balken(ziel, UDim2.fromOffset(10, 40), UDim2.new(1, -20, 0, 7), 0, W.AKZENT, 6)
 	local zAufgabe = text(ziel, "", UDim2.fromOffset(10, 51), UDim2.new(1, -20, 0, 16), 12, W.BLAU, 6, true)
 	local zBereit = text(ziel, "", UDim2.fromOffset(10, 69), UDim2.new(1, -20, 0, 17), 13, W.GRUEN, 6, true)
 	L.ziel, L.zielKopf = ziel, zKopf
+	-- Am Handy liegen Meldungen und Gesten-Leiste an derselben Stelle: Solange eine da ist, macht die Karte Platz
+	local function verdeckt(): boolean
+		if not Hud.klein then return false end
+		if G.gestenOffen then return true end
+		local m = Hud.teile.meldungen
+		return m ~= nil and m:FindFirstChildOfClass("TextLabel") ~= nil
+	end
 	local function zielNeu()
 		local p, s = G.profil, G.stand
-		ziel.Visible = p ~= nil and s ~= nil and s.phase == "pause"
+		ziel.Visible = p ~= nil and s ~= nil and s.phase == "pause" and not verdeckt()
 		if not ziel.Visible then return end
 		local z = Z.freischaltung(p)
 		zKopf.Text = if z then "Als Nächstes: " .. z.titel else "Alles freigeschaltet!"
@@ -136,6 +148,8 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		zBereit.Text = if da > 0 then "Belohnungen liegen bereit: " .. da else ""
 	end
 
+	L.zielNeu = zielNeu
+
 	-- ---------- Vorschau der XP im laufenden Match ----------
 	local function stand(l: any): any
 		-- Bonus für echte Mitspieler: gezählt wie auf dem Server (nur wer wirklich mitspielt)
@@ -143,7 +157,8 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		for _, t in (G.stand and G.stand.tafel) or {} do
 			if t.uid then echte += 1 end
 		end
-		return { modus = l.modus, k = l.k, hs = l.hs, d = l.d, bs = l.bs, r = l.r, t = os.clock() - l.seit, online = echte >= 2 }
+		return { modus = l.modus, k = l.k, hs = l.hs, d = l.d, bs = l.bs, r = l.r, t = os.clock() - l.seit, online = echte >= 2,
+			rk = if l.modus == "rk" and l.dabei then { rs = 0.01 } else nil } -- „dabei“ im Raketenkrieg: Die Zeit zählt, ohne einen eigenen Posten dazuzugeben
 	end
 	function L.vorschauXp(): number
 		return if L.live then F.belohnung(stand(L.live)).xp else 0
@@ -167,7 +182,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		xpText.Text = if L.live then "+" .. F.punkte(plus) .. " XP in diesem Match" elseif need > 0 then F.punkte(cur) .. " / " .. F.punkte(need) .. " XP" else "Höchstes Level"
 		if L.live and auf and lv > liveLevel then
 			liveLevel = lv
-			einblenden("LEVEL " .. lv .. " geschafft!", "Gutgeschrieben am Matchende", 1, W.GELB, "aufgabe")
+			einblenden("LEVEL " .. lv .. " geschafft!", "Gutgeschrieben am Matchende", 1, W.AKZENT, "aufgabe")
 		end
 	end
 
@@ -187,7 +202,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				local vor = gemeldet[a.n] or math.floor(a.ist / a.v * schritte + 1e-6)
 				if stufe > vor then
 					gemeldet[a.n] = stufe
-					einblenden((if a.woche then "Wochenaufgabe " elseif a.kurz then "Kurz-Aufgabe " else "Tagesaufgabe ") .. F.punkte(math.floor(ist)) .. "/" .. F.punkte(a.v), if ist >= a.v then "Geschafft! " .. tostring(a.lohn) .. " am Matchende" else a.n, ist / a.v, if ist >= a.v then W.GRUEN else W.BLAU, if ist >= a.v then "aufgabe" else nil)
+					einblenden((if a.woche then "Wochenaufgabe " elseif a.kurz then (if (tonumber(a.geschafft) or 0) >= (tonumber(a.max) or math.huge) then "Zusatz-Aufgabe " else "Kurz-Aufgabe ") else "Tagesaufgabe ") .. F.punkte(math.floor(ist)) .. "/" .. F.punkte(a.v), if ist >= a.v then "Geschafft! " .. tostring(a.lohn) .. " am Matchende" else a.n, ist / a.v, if ist >= a.v then W.GRUEN else W.BLAU, if ist >= a.v then "aufgabe" else nil)
 				end
 			end
 		end
@@ -221,7 +236,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		punkte(w.k, if e.zombie then "Zombie" else "Abschuss", W.WEISS)
 		if e.kopf then
 			l.hs += 1
-			punkte(w.hs, "Kopfschuss", W.GELB)
+			punkte(w.hs, "Kopfschuss", W.AKZENT)
 		end
 		local serie = tonumber(e.serie) or 0
 		if serie > l.bs then
@@ -232,9 +247,76 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		aufgabenPruefen()
 		meister(e)
 	end
-	function L.treffer(schaden: number)
+	-- Zwischen den Abschüssen: je volle 100 Schaden und je volle Minute im Match eine leise Zeile. Nur Text – die XP stecken schon in der Abrechnung.
+	local function schadenZeile(l: any, vorher: number)
+		local n = math.floor(l.d / 100) - math.floor(vorher / 100)
+		if n > 0 then punkte(n * Z.schadenXp(l.modus), "Schaden", W.GRAU) end
+	end
+	local function einsatzZeile(l: any)
+		local minute = math.floor((os.clock() - l.seit) / 60)
+		local bis = l.minute or 0
+		if minute <= bis or not (l.dabei or F.belohnung(stand(l)).zaehlt) then return end -- ohne Beteiligung zählt die Zeit nicht; sie kommt mit dem ersten Treffer nach
+		local xp = 0
+		for m = bis + 1, minute do xp += Z.einsatzXp(m) end
+		l.minute = minute
+		punkte(xp, "Einsatz", W.BLAU)
+	end
+	function L.treffer(schaden: number, e: any)
 		-- Im Raketenkrieg meldet derselbe Treffer auch Schaden an Mauern und am Kern; der zählt anders – darum dort erst am Matchende
-		if L.live and L.live.modus ~= "rk" and schaden == schaden then L.live.d += math.max(0, schaden) end -- der Balken zieht beim nächsten Stand nach (jede Sekunde)
+		local l = L.live
+		-- Dabei ist man, sobald es auch der Server so sieht (F.belohnung): 50 Schaden am Kern, ein zerstörtes Bauwerk oder 100 Schaden an Robotern
+		if l and l.modus == "rk" and schaden > 0 and schaden < math.huge then
+			local wo = if type(e) == "table" and (e.ziel == "kern" or e.ziel == "bau") then e.ziel else "robo"
+			l.rkWo = l.rkWo or { kern = 0, bau = 0, robo = 0 }
+			l.rkWo[wo] += if wo ~= "bau" then schaden elseif e.tot then 1 else 0
+			if l.rkWo.kern >= 50 or l.rkWo.bau >= 1 or l.rkWo.robo >= 100 then l.dabei = true end
+		end
+		if l and l.modus ~= "rk" and schaden == schaden and schaden < math.huge then
+			local vorher = l.d
+			l.d += math.max(0, schaden) -- der Balken zieht beim nächsten Stand nach (jede Sekunde)
+			schadenZeile(l, vorher)
+		end
+	end
+
+	-- Was die Tafel sonst verschweigen würde: neue Stufen im Blech-Pass und neue Gesten (Gesten nur vor dem ersten Prestige, danach sind sie offen)
+	local function neueGesten(e: any, p: any): { number }
+		local l: { number } = {}
+		if (tonumber(p.pr) or 0) > 0 then return l end
+		for lv = (tonumber(e.levelVor) or 1) + 1, tonumber(e.levelNach) or 1 do
+			local g = Gesten.beiLevel(lv)
+			if g then table.insert(l, g) end
+		end
+		return l
+	end
+	local function neuesDazu(mehr: { string }, e: any, p: any)
+		if (tonumber(e.passStufen) or 0) > 0 then table.insert(mehr, "★ Blech-Pass: Stufe " .. tostring(e.passStufe) .. " erreicht") end
+		for _, g in neueGesten(e, p) do table.insert(mehr, "★ Neue Geste: " .. Gesten.LISTE[g].n) end
+	end
+	-- Der Vorschuss auf das nächste Level (steckt schon in den Coins oben)
+	local function vorschussZeile(mehr: { string }, e: any)
+		if (tonumber(e.fluss) or 0) > 0 then table.insert(mehr, "Unterwegs zu Level " .. (e.levelNach + 1) .. ": +" .. F.punkte(e.fluss) .. " Coins") end
+	end
+
+	-- Die grüne Zeile: höchstens vier Dinge und zusammen rund 150 Zeichen, sonst wird die Schrift am Handy winzig. Was nicht mehr passt, steht als
+	-- „+ 3 mehr“ dahinter. Von den Stufen der Spielart bekommen die zwei höchsten eine eigene Zeile darüber.
+	function L.mehrText(stufen: { string }, mehr: { string }): string
+		local zeilen: { string }, teile: { string } = {}, {}
+		local zeichen = 0
+		for i = math.max(1, #stufen - 1), #stufen do
+			table.insert(zeilen, stufen[i])
+			zeichen += utf8.len(stufen[i]) or 0
+		end
+		for _, x in mehr do
+			local n = 7 + (utf8.len(x) or 0) -- 7 = der Trenner
+			if #teile < 4 and (zeichen == 0 or zeichen + n <= 145) then
+				zeichen += n
+				table.insert(teile, x)
+			end
+		end
+		local rest = #stufen + #mehr - #zeilen - #teile
+		if rest > 0 then table.insert(teile, "+ " .. rest .. " mehr") end
+		if #teile > 0 then table.insert(zeilen, table.concat(teile, "   ·   ")) end
+		return table.concat(zeilen, "\n")
 	end
 
 	-- Profil vom Server: Sind XP dazugekommen, ist das Match abgerechnet – die Vorschau zählt ab jetzt nicht mehr dazu
@@ -255,13 +337,17 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	-- ---------- Belohnung am Matchende ----------
 	local buehneNr = 0
 	local skip = false
-	local schau = neu("Frame", { Name = "Belohnung", BackgroundColor3 = Color3.fromRGB(8, 11, 22), BackgroundTransparency = 0.04, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 30 }, gui)
+	local schau = neu("Frame", { Name = "Belohnung", BackgroundColor3 = Color3.fromRGB(8, 11, 22), BackgroundTransparency = 0.4, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 30 }, gui)
+	Vollbild.saum(schau)
 	L.schau = schau
 	function L.zu()
 		buehneNr += 1
 		schau.Visible = false
+		G.deckt("belohnung", false)
 		W.chat("belohnung", false)
-		for _, c in schau:GetChildren() do c:Destroy() end
+		for _, c in schau:GetChildren() do
+			if c.Name ~= "Saum" then c:Destroy() end -- der Saum (Vollbild.saum) deckt den Rand neben der Aussparung und bleibt
+		end
 	end
 	L.fertig = false
 	local function warte(sek: number, nr: number): boolean
@@ -292,11 +378,14 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 
 	-- Level-Aufstieg: Strahlen, Konfetti, große Zahl, das Neue mit Bild
 	local function aufstieg(nr: number, e: any, p: any): boolean
-		local feld = neu("Frame", { Name = "Aufstieg", BackgroundColor3 = Color3.fromRGB(10, 14, 30), BackgroundTransparency = 0.08, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 34 }, schau)
-		W.strahlen(feld, UDim2.fromScale(0.5, 0.38), W.GELB, 1500, 34, 0.8)
+		local feld = neu("Frame", { Name = "Aufstieg", BackgroundColor3 = Color3.fromRGB(10, 14, 30), BackgroundTransparency = 0.5, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 34 }, schau)
+		Vollbild.saum(feld)
+		local hinten = schau:FindFirstChild("Karte") :: any -- sie schiene durch das Glas
+		if hinten then hinten.Visible = false end
+		W.strahlen(feld, UDim2.fromScale(0.5, 0.38), W.AKZENT, 1500, 34, 0.8)
 		W.klang("levelauf")
-		W.konfetti(feld, 0.5, 0.4, 70, { W.GELB, W.BLAU, W.GRUEN, Color3.fromRGB(255, 110, 150) }, 37)
-		local gross = text(feld, "LEVEL " .. e.levelNach .. "!", UDim2.fromScale(0.1, 0.2), UDim2.fromScale(0.8, 0.24), 84, W.GELB, 36)
+		W.konfetti(feld, 0.5, 0.4, 70, { W.AKZENT, W.BLAU, W.GRUEN, Color3.fromRGB(255, 110, 150) }, 37)
+		local gross = text(feld, "LEVEL " .. e.levelNach .. "!", UDim2.fromScale(0.1, 0.2), UDim2.fromScale(0.8, 0.24), 84, W.AKZENT, 36)
 		gross.Font = W.TITEL
 		gross.TextStrokeTransparency = 0.5
 		W.plopp(gross, 0.45, 0.1)
@@ -304,14 +393,16 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		local neues = if vor > 0 then {} else Z.neuAb(e.levelVor, e.levelNach)
 		-- Kacheln: zuerst Neues im Arsenal, dann Kisten, Skins und Coins dieses Aufstiegs (alles schon gutgeschrieben)
 		local kacheln: { { n: string, bild: { any }?, zeichen: string?, farbe: Color3 } } = {}
-		for _, x in neues do table.insert(kacheln, { n = x.n, bild = Z.bild(x), farbe = W.GELB }) end
+		for _, x in neues do table.insert(kacheln, { n = x.n, bild = Z.bild(x), farbe = W.AKZENT }) end
 		local lohn = e.lohn
 		if type(lohn) == "table" then
 			for _, i in lohn.skins or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Skin „" .. F.teilName({ t = "s", i = i }) .. "“", bild = { "s", i }, farbe = W.seltenFarbe(F.skinSelten(i)) }) end
 			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe("e") }) end
+			for _, i in lohn.huete or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Hut „" .. F.teilName({ t = "h", i = i }) .. "“", bild = { "h", i }, farbe = W.seltenFarbe(F.teilSelten({ t = "h", i = i })) }) end
 			if (tonumber(lohn.g) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 3), { n = lohn.g .. " Juwelen", zeichen = "◆", farbe = W.BLAU }) end
 			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", zeichen = "●", farbe = Color3.fromRGB(255, 220, 130) }) end
 		end
+		for _, g in neueGesten(e, p) do table.insert(kacheln, 1 + math.min(1, #kacheln), { n = "Geste: " .. Gesten.LISTE[g].n, bild = { "p", Gesten.BILD + g }, farbe = W.BLAU }) end
 		text(feld, if #neues > 0 then "Neu im Arsenal:" elseif #kacheln > 0 then "Deine Belohnung:" else "Mehr Coins, mehr Ruhm – weiter so!", UDim2.fromScale(0.1, 0.48), UDim2.fromScale(0.8, 0.07), 22, W.WEISS, 36)
 		local n = math.min(4, #kacheln)
 		if n > 0 then
@@ -319,7 +410,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
 			for i = 1, n do
 				local x = kacheln[i]
-				local k = neu("Frame", { BackgroundColor3 = W.BG2, BorderSizePixel = 0, Size = UDim2.new(0, 158, 1, 0), LayoutOrder = i, ZIndex = 36 }, reihe)
+				local k = neu("Frame", { BackgroundColor3 = W.WEISS, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(0, 158, 1, 0), LayoutOrder = i, ZIndex = 36 }, reihe)
 				rund(k, 10)
 				W.strich(k, x.farbe, 2)
 				local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.05, 0.04), Size = UDim2.fromScale(0.9, 0.62), ZIndex = 36 }, k)
@@ -334,6 +425,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		end
 		if not warte(if n > 0 then 2.6 else 1.8, nr) then return false end
 		feld:Destroy()
+		if hinten then hinten.Visible = true end
 		return true
 	end
 
@@ -342,19 +434,19 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		for _, c in rechts:GetChildren() do
 			if c.Name == "Posten" then c:Destroy() end
 		end
-		local kopf = text(rechts, "Das schaffst du als Nächstes:", UDim2.fromScale(0.03, 0.02), UDim2.fromScale(0.94, 0.11), 17, W.GELB, 32, true)
+		local kopf = text(rechts, "Das schaffst du als Nächstes:", UDim2.fromScale(0.03, 0.02), UDim2.fromScale(0.94, 0.11), 17, W.AKZENT, 32, true)
 		kopf.Name = "Fast"
 		for i, n in l do
-			local farbe = if n.art == "meister" then Lack.farbe(n.stufe or 0) elseif n.art == "level" then W.GELB elseif n.art == "kauf" then W.GRUEN elseif n.art == "kiste" then W.seltenFarbe("e") else W.BLAU
+			local farbe = if n.art == "meister" then Lack.farbe(n.stufe or 0) elseif n.art == "level" then W.AKZENT elseif n.art == "kauf" then W.GRUEN elseif n.art == "kiste" then W.seltenFarbe("e") else W.BLAU
 			local gleich = n.matches <= 1
-			local b = neu("TextButton", { Name = "Nah" .. i, Text = "", BackgroundColor3 = farbe:Lerp(W.BG, 0.82), BorderSizePixel = 0, Position = UDim2.fromScale(0.02, 0.145 + (i - 1) * 0.285), Size = UDim2.fromScale(0.96, 0.255), ZIndex = 32 }, rechts)
+			local b = neu("TextButton", { Name = "Nah" .. i, Text = "", BackgroundColor3 = farbe, BackgroundTransparency = 0.8, BorderSizePixel = 0, Position = UDim2.fromScale(0.02, 0.145 + (i - 1) * 0.285), Size = UDim2.fromScale(0.96, 0.255), ZIndex = 32 }, rechts)
 			rund(b, 8)
 			W.strich(b, farbe, if gleich then 2.2 else 1.2, if gleich then 0 else 0.5)
 			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.01, 0.06), Size = UDim2.fromScale(0.17, 0.88), ZIndex = 32 }, b)
 			if n.bild then
 				Buehne.bild(bild, n.bild[1], n.bild[2])
 			else
-				if n.art == "kauf" or n.art == "pass" then W.wert(bild, if n.art == "pass" then "tok" else "c", 33, 0.9) else text(bild, if n.art == "aufgabe" then "✓" elseif n.art == "level" then "★" else "◆", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.8, 0.8), 40, farbe, 33):SetAttribute("Fest", true) end
+				if n.art == "kauf" or n.art == "pass" then W.wert(bild, if n.art == "pass" then "tok" else "c", 33, 0.9) else text(bild, if n.art == "aufgabe" then "✓" elseif n.art == "level" or n.art == "erfolg" then "★" else "◆", UDim2.fromScale(0.1, 0.1), UDim2.fromScale(0.8, 0.8), 40, farbe, 33):SetAttribute("Fest", true) end
 			end
 			text(b, n.titel, UDim2.fromScale(0.2, 0.06), UDim2.fromScale(if gleich then 0.5 else 0.78, 0.36), 17, W.WEISS, 33, true)
 			if gleich then
@@ -383,6 +475,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		skip = false
 		L.fertig = false
 		schau.Visible = true
+		G.deckt("belohnung", true)
 		W.chat("belohnung", true)
 		local tipp: TextButton = neu("TextButton", { Name = "BelohnungTipp", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), AutoButtonColor = false, Modal = true, ZIndex = 30 }, schau)
 		tipp.Activated:Connect(function() skip = true end)
@@ -390,23 +483,23 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		-- Karte: unter der Roblox-Leiste, links Medaille und Summen, rechts die Posten, unten Balken, Ziel und Knöpfe
 		local karte = neu("Frame", { Name = "Karte", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 26), Size = UDim2.new(0.94, 0, 1, -72), ZIndex = 31 }, schau)
 		neu("UISizeConstraint", { MaxSize = Vector2.new(780, 540) }, karte)
-		local kopf = text(karte, if e.sieg then "SIEG!" elseif e.zaehlt then "Match geschafft!" else "Match vorbei", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12), 40, if e.sieg then W.GELB else W.WEISS, 32)
+		local kopf = text(karte, if e.sieg then "SIEG!" elseif e.zaehlt then "Match geschafft!" else "Match vorbei", UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.12), 40, if e.sieg then W.AKZENT else W.WEISS, 32)
 		kopf.Font = W.TITEL
 		W.plopp(kopf, 0.3)
 		local links = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0.13), Size = UDim2.fromScale(0.34, 0.5), ZIndex = 31 }, karte)
-		local rechts = neu("Frame", { BackgroundColor3 = W.BG2, BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.fromScale(0.36, 0.13), Size = UDim2.fromScale(0.64, 0.5), ZIndex = 31 }, karte)
+		local rechts = neu("Frame", { BackgroundColor3 = W.WEISS, BackgroundTransparency = Glas.KARTE, BorderSizePixel = 0, Position = UDim2.fromScale(0.36, 0.13), Size = UDim2.fromScale(0.64, 0.5), ZIndex = 31 }, karte)
 		rund(rechts, 10)
 		local medaille = neu("Frame", { Name = "Medaille", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0.62, 0.58), ZIndex = 32 }, links)
 		neu("UIAspectRatioConstraint", { AspectRatio = 1 }, medaille)
-		local xpZahl = text(links, "+0 XP", UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.21), 34, W.GELB, 32)
+		local xpZahl = text(links, "+0 XP", UDim2.fromScale(0, 0.6), UDim2.fromScale(1, 0.21), 34, W.WEISS, 32)
 		W.wert(neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromScale(0.02, 0.8), Size = UDim2.fromScale(0.2, 0.19), ZIndex = 32 }, links), "c", 32, 1)
 		local coinZahl = text(links, "0 Coins", UDim2.fromScale(0.2, 0.81), UDim2.fromScale(0.78, 0.17), 24, Color3.fromRGB(255, 220, 130), 32)
 		-- XP-Balken mit beiden Leveln
 		local startXp = if p.xp >= R.xpMax() then (if vorAbrechnung then vorAbrechnung.xp else p.xp) else math.max(0, p.xp - e.xp)
 		vorAbrechnung = nil
-		local l1 = text(karte, "", UDim2.fromScale(0, 0.655), UDim2.fromScale(0.13, 0.075), 18, W.GELB, 32)
+		local l1 = text(karte, "", UDim2.fromScale(0, 0.655), UDim2.fromScale(0.13, 0.075), 18, W.WEISS, 32)
 		local l2 = text(karte, "", UDim2.fromScale(0.87, 0.655), UDim2.fromScale(0.13, 0.075), 18, W.GRAU, 32)
-		local bk, bf = W.balken(karte, UDim2.fromScale(0.14, 0.66), UDim2.fromScale(0.72, 0.06), 0, W.GELB, 32)
+		local bk, bf = W.balken(karte, UDim2.fromScale(0.14, 0.66), UDim2.fromScale(0.72, 0.06), 0, W.AKZENT, 32)
 		local bText = text(bk, "", UDim2.fromScale(0, 0.05), UDim2.fromScale(1, 0.9), 15, W.WEISS, 34)
 		bText.TextStrokeTransparency = 0.3
 		local function xpZeigen(x: number)
@@ -434,7 +527,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			for i, t in posten do
 				local z = neu("Frame", { Name = "Posten", BackgroundTransparency = 1, Position = UDim2.fromScale(0.06, (i - 1) * hoehe), Size = UDim2.fromScale(0.94, hoehe), ZIndex = 32 }, rechts)
 				text(z, tostring(t[1]), UDim2.fromScale(0.03, 0.08), UDim2.fromScale(0.68, 0.84), 17, W.WEISS, 32, true)
-				local v = text(z, "+" .. F.punkte(t[2]), UDim2.fromScale(0.72, 0.08), UDim2.fromScale(0.24, 0.84), 17, W.GELB, 32)
+				local v = text(z, "+" .. F.punkte(t[2]), UDim2.fromScale(0.72, 0.08), UDim2.fromScale(0.24, 0.84), 17, W.WEISS, 32)
 				v.TextXAlignment = Enum.TextXAlignment.Right
 				W.tween(z, 0.18, { Position = UDim2.fromScale(0, (i - 1) * hoehe) })
 				local vor = summe
@@ -446,7 +539,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			-- 2) Medaille prägt sich ein: groß heranfliegen, aufschlagen
 			local m = tonumber(e.medaille) or 0
 			if m > 0 then
-				local farbe = W.MEDAILLE[m] or W.GELB
+				local farbe = W.MEDAILLE[m] or W.AKZENT
 				local scheibe = neu("Frame", { Name = "Scheibe", BackgroundColor3 = farbe, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 33 }, medaille)
 				W.kreis(scheibe)
 				W.strich(scheibe, farbe:Lerp(Color3.new(1, 1, 1), 0.5), 4)
@@ -486,11 +579,16 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			end
 			-- 6) Pass, Kiste, Aufgaben, Geschenke
 			local mehr: { string } = {}
-			if e.kiste then table.insert(mehr, "🎁 " .. FD.KISTEN[e.kiste].n) end
+			if e.kiste then table.insert(mehr, "◆ " .. FD.KISTEN[e.kiste].n) end
+			neuesDazu(mehr, e, p)
 			for _, x in e.aufgaben or {} do table.insert(mehr, "✓ " .. x) end
 			for _, x in e.extras or {} do table.insert(mehr, "★ " .. x) end
+			vorschussZeile(mehr, e)
+			-- Meisterschaft der Spielart: neue Stufen in eigenen Zeilen über den übrigen Meldungen
+			local stufen: { string } = {}
+			for _, x in (if type(e.spielart) == "table" then e.spielart.zeilen else nil) or {} do table.insert(stufen, "◆ " .. x) end
 			local ohne = not e.zaehlt and #mehr == 0
-			if not e.zaehlt then table.insert(mehr, "Zu kurz oder ohne Beteiligung: dafür gibt es keine Coins.") end
+			if not e.zaehlt then table.insert(mehr, 1, "Zu kurz oder ohne Beteiligung: dafür gibt es keine Coins.") end
 			local B = p.pass
 			if type(B) == "table" then
 				local rest = if B.stufe >= FD.PASS.stufen then 1 else (B.tok % FD.PASS.punkte) / FD.PASS.punkte
@@ -499,8 +597,8 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				W.tween(pf, 0.5, { Size = UDim2.fromScale(rest, 1) })
 			end
 			local nah = Z.nahe(p, e)
-			if #mehr > 0 then
-				local l = text(karte, table.concat(mehr, "   ·   "), UDim2.fromScale(0, 0.768), UDim2.fromScale(1, if #nah > 0 then 0.105 else 0.05), 15, if ohne then W.GRAU else W.GRUEN, 32)
+			if #stufen + #mehr > 0 then
+				local l = text(karte, L.mehrText(stufen, mehr), UDim2.fromScale(0, 0.768), if #nah > 0 then UDim2.new(1, 0, 0.232, -36) else UDim2.fromScale(1, 0.05), 15, if ohne then W.GRAU else W.GRUEN, 32)
 				l.Name = "Mehr"
 				if #(e.aufgaben or {}) > 0 then W.klang("aufgabe") end
 			end
@@ -515,7 +613,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				if not warte(0.5, nr) then return end -- die Posten noch kurz lesen lassen
 				naechstes(rechts, nah, hin)
 			else
-				text(karte, Z.fast(p), UDim2.fromScale(0, 0.82), UDim2.fromScale(1, 0.06), 18, W.GELB, 32).Name = "Fast"
+				text(karte, Z.fast(p), UDim2.fromScale(0, 0.82), UDim2.fromScale(1, 0.06), 18, W.WEISS, 32).Name = "Fast"
 			end
 			local offen = Z.bereit(p)
 			local function unten(name: string, t: string, farbe: Color3, x: number, breit: number, ziel: string)
@@ -529,11 +627,16 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			end
 			if offen.kisten > 0 or offen.geschenk then
 				unten("ZuKisten", "Kiste öffnen", W.BG2, 0.29, 0.34, "kisten")
-				local w = unten("Weiter", "Nächstes Match", W.GELB, 0.71, 0.34, "spielen")
+				local w = unten("Weiter", "Nächstes Match", W.AKZENT, 0.71, 0.34, "spielen")
+				W.puls(w)
+				G.padWahl(schau, w)
+			elseif offen.pass > 0 then -- keine Kiste, aber im Blech-Pass liegt etwas bereit
+				unten("ZumPass", "Abholen", W.BG2, 0.29, 0.34, "pass")
+				local w = unten("Weiter", "Nächstes Match", W.AKZENT, 0.71, 0.34, "spielen")
 				W.puls(w)
 				G.padWahl(schau, w)
 			else
-				G.padWahl(schau, unten("Weiter", "Nächstes Match", W.GELB, 0.5, 0.4, "spielen"))
+				G.padWahl(schau, unten("Weiter", "Nächstes Match", W.AKZENT, 0.5, 0.4, "spielen"))
 			end
 			L.fertig = true
 			-- Nie die Abstimmung verdecken: In der Pause geht die Tafel von selbst zu
@@ -550,7 +653,8 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		end)
 	end
 
-	-- Erst die Rangliste (Modul Ansage, wenn vorhanden), dann die Belohnung. Meldet sich die Rangliste nicht, geht es nach 9 s trotzdem los.
+	-- Erst die Rangliste (Modul Ansage, wenn vorhanden), dann die Belohnung. Meldet sich die Rangliste nicht (sie endet spätestens nach 10,6 s), geht es trotzdem los.
+	L.NOTBREMSE = 11.5
 	local offen: any = nil -- Abrechnung, die noch gezeigt werden soll
 	local ansage: any = nil
 	local function los()
@@ -571,7 +675,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 			ansage = ok and type(A) == "table" and type(A.nachRangliste) == "function" and pcall(A.nachRangliste, los) -- läuft dort nach jeder Rangliste
 		end
 		if not ansage then return los() end
-		task.delay(9, function()
+		task.delay(L.NOTBREMSE, function()
 			if offen == e then los() end
 		end)
 	end
@@ -588,6 +692,11 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				table.clear(gemeldet)
 			end
 			local l = L.live
+			if l then -- wer untätig in der Lobby wartet, sammelt keine Zeit: Der Server hält seine Uhr an, also steht sie auch hier
+				local jetzt = os.clock()
+				if s.untaetig then l.seit += jetzt - (l.zuletzt or jetzt) end
+				l.zuletzt = jetzt
+			end
 			if l and ich then
 				-- Rundensieg (Klassik) bzw. überstandene Welle (Zombies): der Server zählt, hier wird nur gemeldet
 				local r = l.r
@@ -612,6 +721,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				end
 			end
 			aufgabenPruefen()
+			if l then einsatzZeile(l) end
 		else
 			L.live = nil
 			if s.ergebnis and not (vor and vor.ergebnis) and vor and vor.phase == "spiel" then

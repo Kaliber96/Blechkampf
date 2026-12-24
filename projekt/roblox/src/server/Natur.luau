@@ -1,7 +1,10 @@
 --!strict
 -- Natur (22.12.): gemeinsame Bausteine für alles Gewachsene und Verwitterte – Berge, Hügel, Bäume, Efeu, Gras, Steine, Risse.
 -- Benutzt von Weltding.luau (im Spielfeld) und Horizont.luau (Landschaft hinter der Mauer).
--- Alles ist reine Zierde: kein Stoß, keine Kugel, kein Schatten. Nichts davon bewegt sich oder kostet Rechenzeit je Bild.
+-- Die Teile selbst sind Zierde: kein Stoß, keine Kugel, kein Schatten. Nichts davon bewegt sich oder kostet Rechenzeit je Bild.
+-- Stämme, Kronen, Felsen und Kakteen im Spielfeld macht Huelle.luau danach fest; Gras, Blumen, Laub und einzelne Blätter bleiben durchlässig.
+local Form = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Form"))
+
 local N = {}
 
 local PI = math.pi
@@ -69,6 +72,17 @@ function N.teil(name: string, form: Enum.PartType?, size: Vector3, cf: CFrame, f
 	return p
 end
 local teil = N.teil
+
+-- Fertige Form (Form.luau): Wolke, Fels, Blattschopf, Stachelgruppe, Kegel. Die Größe ist die der Form.
+function N.form(name: string, art: Form.Art, size: Vector3, cf: CFrame, f: Color3, mat: Enum.Material?): Part
+	local p = teil(name, nil, size, cf, f, mat or M.SmoothPlastic)
+	Form.netz(p, art)
+	return p
+end
+-- Zieht n Zufallszahlen, die hier niemand mehr braucht: So würfelt alles danach dasselbe wie bisher, und jede Karte bleibt, wie sie war
+local function rest(z: Zufall, n: number)
+	for _ = 1, n do z() end
+end
 
 local function kugel(name: string, d: number, ort: Vector3, f: Color3, m: Enum.Material): Part
 	return teil(name, KUGEL, Vector3.new(d, d, d), CFrame.new(ort), f, m)
@@ -155,7 +169,7 @@ end
 -- 2. Bäume
 -- ---------------------------------------------------------------------------------------------------------
 
--- Laubbaum: gebogener Stamm, zwei Äste, Krone aus vielen Polstern (oben heller, unten dunkler). laub: dunkel, hell; n: Zahl der Polster
+-- Laubbaum: gebogener Stamm, eine große Krone aus einer Wolke, darum bis zu vier kleinere (oben heller, unten dunkler). laub: dunkel, hell
 function N.laubbaum(x: number, zz: number, h: number, stamm: Color3, laub: { Color3 }, n: number, z: Zufall)
 	local y0 = -1
 	local wd = z() * PI * 2
@@ -163,40 +177,43 @@ function N.laubbaum(x: number, zz: number, h: number, stamm: Color3, laub: { Col
 	local kopf = Vector3.new(x + math.cos(wd + 1) * h * 0.1, y0 + h * 0.72, zz + math.sin(wd + 1) * h * 0.1)
 	stab("Stamm", Vector3.new(x, y0, zz), knick, h * 0.1, stamm, M.Wood)
 	stab("Stamm", knick, kopf, h * 0.075, stamm, M.Wood)
-	-- Das Laub-Muster von Roblox ist grün: rosa und weiße Blüten würden darin grau-lila. Sie bekommen das feine, helle Schnee-Muster.
-	local blatt = if laub[1].G > laub[1].R then M.LeafyGrass else M.Snow
-	kugel("Krone", h * 0.46, kopf + Vector3.new(0, h * 0.1, 0), laub[1]:Lerp(laub[2], 0.5), blatt)
-	for i = 1, n do
-		local w = wd + i / n * PI * 2 + (z() - 0.5) * 0.7
-		local oben = i % 3 == 0
-		local d = h * (if oben then 0.26 else 0.3) * (0.85 + z() * 0.35)
-		local r = h * (if oben then 0.12 else 0.25) * (0.8 + z() * 0.4)
-		local ort = kopf + Vector3.new(math.cos(w) * r, if oben then h * (0.24 + z() * 0.08) else h * (z() * 0.16 - 0.02), math.sin(w) * r)
-		kugel("Krone", d, ort, laub[1]:Lerp(laub[2], if oben then 0.75 + z() * 0.25 else z() * 0.5), blatt)
-		if i == 1 then stab("Ast", knick, ort, h * 0.035, stamm, M.Wood) end
+	local function wolke(dx: number, dy: number, dz: number, breit: number, t: number, dreh: number)
+		local g = breit * h
+		N.form("Krone", "wolke", Vector3.new(g, g * 0.68, g * 0.86), CFrame.new(kopf + Vector3.new(dx, dy, dz) * h) * CFrame.Angles(0, dreh, 0), laub[1]:Lerp(laub[2], t))
 	end
-end
-
--- Tanne: Lagen aus Würfeln, die auf der Ecke stehen – die Äste hängen nach außen herunter, jede Lage ist anders gedreht.
--- schnee: Farbe der Schneehauben oder nil
-local LAGEN = { { 0.52, 0.25 }, { 0.71, 0.2 }, { 0.87, 0.145 }, { 1, 0.085 } } -- Spitze der Lage, Halbmesser (Anteil der Höhe)
-function N.tanne(x: number, zz: number, h: number, stamm: Color3, nadel: { Color3 }, schnee: Color3?, z: Zufall)
-	local y0 = -1
-	stab("Stamm", Vector3.new(x, y0, zz), Vector3.new(x, y0 + h * 0.3, zz), h * 0.06, stamm, M.Wood)
-	local dreh = z() * PI
-	for i, l in LAGEN do
-		local ht = l[2] * h * 0.72
-		local g = N.gipfel(x, zz, ht, dreh + i * 0.8, { 1 + z() * 0.25, 1, 1 + z() * 0.2 }, y0 + h * l[1] - ht)
-		local s = g.mass / 1.12
-		teil("Tannenlage", nil, s, CFrame.new(g.ort - g.lage * (s / 2)) * g.lage, nadel[1]:Lerp(nadel[2], z()), M.LeafyGrass)
-		if schnee and i ~= 2 then
-			local k = s * 0.55
-			teil("Tannenschnee", nil, k, CFrame.new(g.ort + g.lage * Vector3.new(0.12, 0.12, 0.12) - g.lage * (k / 2)) * g.lage, schnee, M.Snow)
+	wolke(0, 0.05, 0, 0.68, 0.22, wd)
+	for i = 1, n do
+		local a, b, k, d, e = z(), z(), z(), z(), z()
+		if i <= 4 then
+			local w = wd + i / math.min(n, 4) * PI * 2 + (a - 0.5) * 0.7
+			local oben = i % 2 == 0
+			local r = (if oben then 0.1 else 0.25) * (0.8 + k * 0.4)
+			wolke(math.cos(w) * r, if oben then 0.2 + d * 0.08 else d * 0.12 - 0.05, math.sin(w) * r, (if oben then 0.38 else 0.42) * (0.88 + b * 0.28), if oben then 0.65 + e * 0.35 else 0.1 + e * 0.4, w + a * 3)
+			if i == 1 then stab("Ast", knick, kopf + Vector3.new(math.cos(w) * r, 0, math.sin(w) * r) * h, h * 0.035, stamm, M.Wood) end
 		end
 	end
 end
 
--- Palme: geschwungener Stamm aus zwei Stücken, Wedel erst hoch, dann hängend
+-- Tanne: vier Kegel, die nach oben schmaler und heller werden, jeder leicht gekippt. schnee: Farbe der Schneehauben oder nil
+function N.tanne(x: number, zz: number, h: number, stamm: Color3, nadel: { Color3 }, schnee: Color3?, z: Zufall)
+	local y0 = -1
+	stab("Stamm", Vector3.new(x, y0, zz), Vector3.new(x, y0 + h * 0.24, zz), h * 0.06, stamm, M.Wood)
+	rest(z, 1)
+	for i = 0, 3 do
+		local a, b, k = z(), z(), z()
+		local t = i / 3
+		local breit, hoch = h * (0.45 - 0.25 * t) * (0.94 + a * 0.12), h * (0.4 - 0.11 * t)
+		local unten = y0 + h * (0.12 + 0.59 * t)
+		local g = CFrame.new(x, 0, zz) * CFrame.Angles((b - 0.5) * 0.05, i * 1.3, (a - 0.5) * 0.05)
+		N.form("Tannenlage", "kegel", Vector3.new(breit, hoch, breit), g * CFrame.new(0, unten + hoch / 2, 0), nadel[1]:Lerp(nadel[2], t * 0.8 + k * 0.2))
+		if schnee and i > 0 then
+			local s = 0.5 + 0.12 * t
+			N.form("Tannenschnee", "kegel", Vector3.new(breit * s * 1.04, hoch * s, breit * s * 1.04), g * CFrame.new(0, unten + hoch * (1.03 - s / 2), 0), schnee)
+		end
+	end
+end
+
+-- Palme: geschwungener Stamm aus zwei Stücken, zwei Blattschöpfe übereinander (der obere kleiner und heller), Kokosnüsse
 function N.palme(x: number, zz: number, h: number, wedel: number, stamm: Color3, blatt: { Color3 }, z: Zufall)
 	local y0 = -1
 	local wd = z() * PI * 2
@@ -205,17 +222,13 @@ function N.palme(x: number, zz: number, h: number, wedel: number, stamm: Color3,
 	local kopf = Vector3.new(x + dx * h * 0.17, y0 + h, zz + dz * h * 0.17)
 	stab("Palmstamm", Vector3.new(x, y0, zz), mitte, h * 0.065, stamm, M.Wood)
 	stab("Palmstamm", mitte, kopf, h * 0.05, dunkler(stamm, 0.08), M.Wood)
-	for i = 1, wedel do
-		local w = wd + i / wedel * PI * 2 + (z() - 0.5) * 0.4
-		local b = CFrame.new(kopf) * CFrame.Angles(0, w, 0)
-		local lang = h * (0.2 + z() * 0.05)
-		local f = N.zwischen(blatt[1], blatt[2], z)
-		local steig, fall = 0.3 + z() * 0.25, 0.55 + z() * 0.35
-		teil("Palmwedel", nil, Vector3.new(lang, 0.14, h * 0.075), b * CFrame.Angles(0, 0, steig) * CFrame.new(lang / 2, 0, 0), f, M.LeafyGrass)
-		local ende = b * Vector3.new(math.cos(steig) * lang * 0.97, math.sin(steig) * lang * 0.97, 0)
-		teil("Palmwedel", nil, Vector3.new(lang * 1.1, 0.12, h * 0.055), CFrame.new(ende) * CFrame.Angles(0, w, 0) * CFrame.Angles(0, 0, -fall) * CFrame.new(lang * 0.53, 0, 0), dunkler(f, 0.1), M.LeafyGrass)
-	end
-	kugel("Kokosnuss", h * 0.05, kopf + Vector3.new(0.4, -0.5, 0.3), c(104, 72, 44), M.Wood)
+	local a, b, k = z(), z(), z()
+	rest(z, wedel * 5 - 3)
+	local g = h * (0.78 + k * 0.12)
+	local o = CFrame.new(kopf) * CFrame.Angles((a - 0.5) * 0.24, wd, (b - 0.5) * 0.24)
+	N.form("Palmwedel", "blatt", Vector3.new(g, g * 0.36, g), o * CFrame.new(0, -g * 0.1, 0), blatt[1]:Lerp(blatt[2], 0.15))
+	N.form("Palmwedel", "blatt", Vector3.new(g * 0.66, g * 0.32, g * 0.66), o * CFrame.new(0, -g * 0.01, 0) * CFrame.Angles(0, 0.5, 0), blatt[1]:Lerp(blatt[2], 0.85))
+	for i = 0, 1 do kugel("Kokosnuss", h * 0.055, kopf + Vector3.new(math.cos(wd + i * 2) * h * 0.04, -h * 0.04, math.sin(wd + i * 2) * h * 0.04), c(104, 72, 44), M.Wood) end
 end
 
 -- Kahler Baum: Stamm und drei Äste
@@ -235,37 +248,38 @@ end
 -- 3. Kleines am Boden und an Mauern (b: Punkt am Boden oder an der Wand, y = 0 ist der Boden)
 -- ---------------------------------------------------------------------------------------------------------
 
--- Grasbüschel: breite Halme (Keile), die von einem Punkt aus nach außen kippen; die äußeren liegen flacher
+-- Grasbüschel: eine Gruppe spitzer Halme, dichte Büschel bekommen eine zweite daneben. Der Ring am Fuß der Form steckt im Boden.
+local function buesch(name: string, x: number, zz: number, breit: number, hoch: number, w: number, kipp: number, f: Color3, mat: Enum.Material?)
+	N.form(name, "stachel", Vector3.new(breit, hoch, breit), CFrame.new(x, hoch * 0.33 - 0.04, zz) * CFrame.Angles(0, w, 0) * CFrame.Angles(kipp, 0, 0), f, mat)
+end
 function N.gras(x: number, zz: number, h: number, n: number, farben: { Color3 }, z: Zufall)
-	local w0 = z() * PI * 2
-	for i = 1, n do
-		local w = w0 + i / n * PI * 2 + (z() - 0.5) * 0.7
-		local innen = i % 2 == 1
-		local hh = h * (if innen then 0.85 + z() * 0.3 else 0.6 + z() * 0.25)
-		teil("Halm", KEIL, Vector3.new(0.1, hh, 0.2 + h * 0.2), CFrame.new(x, -0.04, zz) * CFrame.Angles(0, w, 0) * CFrame.Angles(if innen then 0.12 + z() * 0.2 else 0.5 + z() * 0.3, 0, 0) * CFrame.new(0, hh / 2, 0.06), N.zwischen(farben[1], farben[2], z), M.Grass)
-	end
+	local w = z() * PI * 2
+	local a, b = z(), z()
+	rest(z, n * 4 - 2)
+	buesch("Halm", x, zz, h * 1.05, h * (1.15 + a * 0.4), w, 0, farben[1]:Lerp(farben[2], b))
+	if n >= 5 then buesch("Halm", x + math.cos(w) * h * 0.5, zz + math.sin(w) * h * 0.5, h * 0.7, h * (0.8 + b * 0.3), w + 1, 0.12, farben[1]:Lerp(farben[2], a)) end
 end
 
--- Farn: Wedel im Kreis, erst hoch, dann überhängend
+-- Farn: ein Blattschopf dicht am Boden, darin ein kleinerer, hellerer
 function N.farn(x: number, zz: number, r: number, n: number, farben: { Color3 }, z: Zufall)
-	local w0 = z() * PI * 2
-	for i = 1, n do
-		local b = CFrame.new(x, 0.02, zz) * CFrame.Angles(0, w0 + i / n * PI * 2 + (z() - 0.5) * 0.5, 0)
-		local lang = r * (0.8 + z() * 0.3)
-		local steil = 0.55 + z() * 0.35
-		teil("Farnwedel", nil, Vector3.new(lang, 0.06, r * 0.36), b * CFrame.Angles(0, 0, steil) * CFrame.new(lang / 2, 0, 0), N.zwischen(farben[1], farben[2], z), M.LeafyGrass)
-	end
+	local w = z() * PI * 2
+	local a = z()
+	rest(z, n * 4 - 1)
+	N.form("Farnwedel", "blatt", Vector3.new(r * 2, r * 0.8, r * 2), CFrame.new(x, r * 0.3, zz) * CFrame.Angles(0, w, 0), farben[1]:Lerp(farben[2], a * 0.4))
+	N.form("Farnwedel", "blatt", Vector3.new(r * 1.2, r * 0.8, r * 1.2), CFrame.new(x, r * 0.46, zz) * CFrame.Angles(0, w + 0.5, 0), farben[1]:Lerp(farben[2], 0.6 + a * 0.4))
 end
 
 function N.blume(x: number, zz: number, h: number, bluete: Color3, z: Zufall)
-	local kopf = Vector3.new(x + (z() - 0.5) * 0.24, h, zz + (z() - 0.5) * 0.24)
-	stab("Stiel", Vector3.new(x, -0.02, zz), kopf, 0.06, c(96, 146, 70), M.Grass)
-	kugel("Bluete", 0.22 + z() * 0.14, kopf, bluete, M.SmoothPlastic)
+	local a, b = z() - 0.5, z() - 0.5
+	local kopf = Vector3.new(x + a * 0.24, h, zz + b * 0.24)
+	stab("Stiel", Vector3.new(x, -0.02, zz), kopf, 0.07, c(96, 146, 70), M.Grass)
+	local d = 0.46 + z() * 0.26
+	N.form("Bluete", "kegel", Vector3.new(d, d * 0.42, d), CFrame.new(kopf) * CFrame.Angles(b * 0.9 + PI, a * 6, -a * 0.9), bluete) -- offener Kelch: ein Kegel auf der Spitze
 end
 
 -- Stein: schräg gedrehter Brocken, halb im Boden
-function N.stein(x: number, zz: number, d: number, f: Color3, m: Enum.Material, z: Zufall)
-	teil("Stein", nil, Vector3.new(d, d * (0.55 + z() * 0.3), d * (0.7 + z() * 0.3)), CFrame.new(x, d * 0.12, zz) * CFrame.Angles(z() * 0.9 - 0.45, z() * PI, z() * 0.9 - 0.45), dunkler(f, z() * 0.18), m)
+function N.stein(x: number, zz: number, d: number, f: Color3, _m: Enum.Material, z: Zufall)
+	N.form("Stein", "fels", Vector3.new(d, d * (0.6 + z() * 0.3), d * (0.74 + z() * 0.3)) * 1.12, CFrame.new(x, d * 0.14, zz) * CFrame.Angles(z() * 0.9 - 0.45, z() * PI, z() * 0.9 - 0.45), dunkler(f, z() * 0.18))
 end
 
 -- Einzelnes Blatt oder Blütenblatt am Boden: leicht verkantet, damit es nie bündig auf einer anderen Fläche liegt
@@ -273,13 +287,16 @@ function N.blatt(name: string, x: number, zz: number, f: Color3, z: Zufall)
 	teil(name, nil, Vector3.new(0.4 + z() * 0.14, 0.05, 0.26), CFrame.new(x, 0.13, zz) * CFrame.Angles(0, z() * PI * 2, 0) * CFrame.Angles(z() * 0.2 + 0.1, 0, z() * 0.3 - 0.15), dunkler(f, z() * 0.16), M.LeafyGrass)
 end
 
--- Splitter aus Eis, Kristall oder Obsidian: spitze Scherben, die aus einem Punkt schräg nach außen wachsen
+-- Splitter aus Eis, Kristall oder Obsidian: eine Gruppe spitzer Scherben, ab drei Scherben eine zweite, kleinere in der anderen Farbe daneben
 function N.splitter(name: string, x: number, zz: number, h: number, n: number, farben: { Color3 }, m: Enum.Material, z: Zufall)
-	local w0 = z() * PI * 2
-	for i = 1, n do
-		local hh = h * (1 - (i - 1) * 0.22) * (0.8 + z() * 0.3)
-		local d = 0.24 + hh * 0.16
-		teil(name, KEIL, Vector3.new(d, hh, d * 1.5), CFrame.new(x, -0.1, zz) * CFrame.Angles(0, w0 + i / n * PI * 2, 0) * CFrame.Angles(0.1 + z() * 0.35, 0, 0) * CFrame.new(0, hh / 2, d * 0.3), farben[1]:Lerp(farben[2], z() * 0.6), m)
+	local w = z() * PI * 2
+	local a, b, k = z(), z(), z()
+	rest(z, n * 3 - 3)
+	local hh = h * (1.05 + a * 0.25)
+	buesch(name, x, zz, hh * 0.62, hh, w, (b - 0.5) * 0.4, farben[1]:Lerp(farben[2], k * 0.25), m)
+	if n >= 3 then
+		local g = hh * (0.5 + k * 0.14)
+		buesch(name, x + math.cos(w) * hh * 0.28, zz + math.sin(w) * hh * 0.28, g * 0.66, g, w + 0.6, 0.22, farben[1]:Lerp(farben[2], 0.45 + b * 0.3), m)
 	end
 end
 
@@ -301,9 +318,13 @@ function N.kaktus(x: number, zz: number, h: number, w: number, farben: { Color3 
 	kugel("Kaktusbluete", 0.3, kopf + Vector3.new(0.1, 0.26, 0), bluete, M.SmoothPlastic)
 end
 
--- Wehe am Mauerfuß (Schnee, Sand, Asche): flache Kuppe
+-- Wehe am Mauerfuß: Schnee als weicher, buckliger Haufen, Sand und Asche als flache Kuppe (die Form zeigt kein Muster, Sand sähe darauf nach Plastik aus)
 function N.wehe(name: string, x: number, zz: number, hoehe: number, fuss: number, f: Color3, m: Enum.Material)
-	N.huegel(name, x, zz, hoehe, fuss, 0, f, m)
+	if m == M.Snow then
+		N.form(name, "wolke", Vector3.new(fuss * 2.16, hoehe * 1.9, fuss * 1.75), CFrame.new(x, hoehe * 0.05, zz) * CFrame.Angles(0, x * 1.7 + zz, 0), f)
+	else
+		N.huegel(name, x, zz, hoehe, fuss, 0, f, m)
+	end
 end
 
 -- Gezackte Linie flach auf dem Boden (Risse, Lavaadern, Kabel). y: Oberkante
@@ -322,13 +343,17 @@ end
 
 -- Efeu an einer Wand. b: Mitte der Wandseite an der Oberkante des Bewuchses, +Z zeigt heraus; wand: Länge der Seite, u: Stelle darauf;
 -- breit, hoch: Maß des Bewuchses; dick: Stärke der Wand.
--- Ein Laubteppich, der von der Mauerkrone herunterwächst: runde und verdrehte eckige Polster überlappen sich wie Schuppen, oben groß,
--- nach unten kleiner und dunkler, am Ende einzelne Ranken. Ragt höchstens 0,4 Studs heraus. Gibt die Zahl der Teile zurück.
-function N.efeu(b: CFrame, wand: number, u: number, breit: number, hoch: number, dick: number, farben: { Color3 }, polster: number, ranken: number, z: Zufall): number
+-- Ein Laubteppich, der von der Mauerkrone herunterwächst: flache Platten mit Laubmuster, jede anders gedreht und verschieden tief, so bekommt der Teppich
+-- einen gezackten Rand wie echter Efeu. Oben groß (dort liegen zwei übereinander, dazu ein Blattschopf), nach unten kleiner und dunkler, am Ende einzelne
+-- Ranken. Ragt höchstens 0,42 Studs heraus. Eine Platte hat 12 Dreiecke, ein Blattschopf 1.200 – darum davon nur einer je Teppich.
+-- Gibt die Zahl der Teile zurück.
+function N.efeu(b: CFrame, wand: number, u: number, breit: number, hoch: number, dick: number, farben: { Color3 }, polster: number, ranken: number, z: Zufall, name: string?): number
 	local x, y = u, 0
+	local n0 = name or "Efeu"
 	local seite = if z() < 0.5 then 1 else -1
 	-- so große Polster, dass die Kette von oben bis unten reicht
-	local d = math.min(breit, wand, hoch / (0.62 + 0.4 * (polster - 1) * 0.8))
+	local d = math.min(breit, wand * 0.71 + 0.4, hoch / (0.62 + 0.4 * (polster - 1) * 0.8))
+	local n = 0
 	for i = 1, polster do
 		local g = d * (1 - (i - 1) / polster * 0.5) * (0.88 + z() * 0.24)
 		if i == 1 then y = -g * 0.38 else
@@ -337,17 +362,23 @@ function N.efeu(b: CFrame, wand: number, u: number, breit: number, hoch: number,
 			seite = -seite
 			if z() < 0.25 then seite = -seite end
 		end
-		x = math.clamp(x, math.min(0, g / 2 - wand / 2), math.max(0, wand / 2 - g / 2)) -- nie über das Ende der Wand hinaus
-		local f = farben[1]:Lerp(farben[2], math.clamp(0.85 - i / polster * 0.6 + (z() - 0.5) * 0.5, 0, 1))
-		if g <= dick then
-			kugel("Efeu", g, (b * CFrame.new(x, y, 0.24 + z() * 0.14 - g / 2)).Position, f, M.LeafyGrass) -- steckt in der Wand: weiches Polster
-		else
-			local vor = 0.12 + ((i * 2) % 5) * 0.055 -- jedes Polster in eigener Tiefe
-			if i % 2 == 1 or i == polster then
-				teil("Efeu", WALZE, Vector3.new(vor, g, g), b * CFrame.new(x, y, vor / 2) * CFrame.Angles(0, PI / 2, 0), f, M.LeafyGrass)
-			else
-				teil("Efeu", nil, Vector3.new(g * 0.75, g * 0.75, vor), b * CFrame.new(x, y, vor / 2) * CFrame.Angles(0, 0, z() * PI), f, M.LeafyGrass)
-			end
+		x = math.clamp(x, math.min(0, g * 0.62 - 0.2 - wand / 2), math.max(0, wand / 2 + 0.2 - g * 0.62)) -- kaum über das Ende der Wand hinaus
+		local hell = math.clamp(0.85 - i / polster * 0.6 + (z() - 0.5) * 0.5, 0, 1)
+		local f = farben[1]:Lerp(farben[2], hell)
+		local wurf = if g <= dick or not (i % 2 == 1 or i == polster) then z() else (g * 7.3) % 1
+		local vor = 0.02 + ((i * 2) % 5) * 0.04 -- jede Platte in eigener Tiefe
+		local dreh = 0.3 + (i % 3) * 0.45 + wurf * 0.2 -- nie waagerecht, nie senkrecht: Eine gerade Kante sähe nach Matte aus
+		teil(n0, nil, Vector3.new(g * 0.92, g * 0.84, 0.3), b * CFrame.new(x, y, vor) * CFrame.Angles(0, 0, dreh), f, M.LeafyGrass)
+		n += 1
+		if i <= 2 then
+			local k = math.min(g, 3.6) -- bleibt unter 3,2 Studs: So lässt „Niedrig“ diese zweite Lage weg
+			teil(n0, nil, Vector3.new(k * 0.86, k * 0.78, 0.3), b * CFrame.new(x, y, vor - 0.02) * CFrame.Angles(0, 0, dreh + PI / 4 + 0.25), farben[1]:Lerp(farben[2], hell * 0.8), M.LeafyGrass)
+			n += 1
+		end
+		if i == 2 and polster >= 4 then
+			local r = math.min(g * 0.74, 3.1)
+			N.form(n0, "blatt", Vector3.new(r, 0.5, r), b * CFrame.new(x + seite * g * 0.14, y + g * 0.1, 0.16) * CFrame.Angles(PI / 2, 0, 0) * CFrame.Angles(0, wurf * 6, 0), farben[1]:Lerp(farben[2], 0.75))
+			n += 1
 		end
 	end
 	for i = 1, ranken do
@@ -355,18 +386,30 @@ function N.efeu(b: CFrame, wand: number, u: number, breit: number, hoch: number,
 		local o = b * CFrame.new(math.clamp(u + (if i % 2 == 0 then 1 else -1) * d * (0.12 + z() * 0.26), -wand / 2 + 0.3, wand / 2 - 0.3), -d * 0.5 - lang / 2, 0.07)
 		teil("Efeuranke", nil, Vector3.new(0.3, lang, 0.14), o * CFrame.Angles(0, 0, (z() - 0.5) * 0.2), dunkler(farben[1], 0.1), M.LeafyGrass)
 	end
-	return polster + ranken
+	return n + ranken
 end
 
--- Efeu an einem runden Turm (Mitte b am Boden, Durchmesser d): Eine Laubzunge windet sich von y1 herunter bis y0
+-- Efeu an einem runden Turm (Mitte b am Boden, Durchmesser d): Eine Laubzunge windet sich von y1 herunter bis y0. Die Platten sind so dick, dass
+-- auch ihre Ränder noch an der Rundung anliegen
 function N.efeuRund(b: CFrame, d: number, y0: number, y1: number, farben: { Color3 }, polster: number, z: Zufall)
 	local w, y = z() * PI * 2, y1
-	local gross = math.min((y1 - y0) / (0.4 * polster), d * 0.66)
+	local gross = math.min((y1 - y0) / (0.4 * polster), d * 0.48) -- größere Platten stünden mit den Ecken von der Rundung ab
 	local schritt = (y1 - y0 - gross * 0.5) / math.max(1, polster - 1)
 	for i = 1, polster do
 		local g = gross * (1 - (i - 1) / polster * 0.42) * (0.88 + z() * 0.24)
-		local r = d / 2 + 0.34 - g / 2
-		kugel("Efeu", g, (b * CFrame.new(math.cos(w) * r, y - g * 0.3, math.sin(w) * r)).Position, farben[1]:Lerp(farben[2], math.clamp(0.85 - i / polster * 0.6 + (z() - 0.5) * 0.5, 0, 1)), M.LeafyGrass)
+		local hell = math.clamp(0.85 - i / polster * 0.6 + (z() - 0.5) * 0.5, 0, 1)
+		local vorn = 0.12 + ((i * 2) % 5) * 0.03 -- so weit steht die Platte vor
+		local halb = math.min(g * 0.6, d * 0.45)
+		local dick = vorn + 0.04 + d / 2 - math.sqrt(d * d / 4 - halb * halb)
+		local o = b * CFrame.Angles(0, -w, 0) * CFrame.new(0, y - g * 0.3, 0) * CFrame.Angles(0, PI / 2, 0)
+		local dreh = 0.3 + (i % 3) * 0.45
+		teil("Efeu", nil, Vector3.new(g * 0.92, g * 0.86, dick), o * CFrame.new(0, 0, d / 2 + vorn - dick / 2) * CFrame.Angles(0, 0, dreh), farben[1]:Lerp(farben[2], hell), M.LeafyGrass)
+		if i <= 2 and polster >= 4 then
+			local k = math.min(g, 3.6)
+			teil("Efeu", nil, Vector3.new(k * 0.86, k * 0.8, dick), o * CFrame.new(0, 0, d / 2 + vorn - 0.02 - dick / 2) * CFrame.Angles(0, 0, dreh + PI / 4 + 0.25), farben[1]:Lerp(farben[2], hell * 0.8), M.LeafyGrass)
+			local r = math.min(g * 0.8, 3.1)
+			if i == 1 then N.form("Efeu", "blatt", Vector3.new(r, 0.5, r), o * CFrame.new(0, -g * 0.08, d / 2 + 0.16) * CFrame.Angles(PI / 2, 0, 0) * CFrame.Angles(0, w * 3, 0), farben[1]:Lerp(farben[2], 0.75)) end
+		end
 		y -= schritt
 		w += (0.1 + z() * 0.3) * (if z() < 0.75 then 1 else -1) * g / d * 2
 	end

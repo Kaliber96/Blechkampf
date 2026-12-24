@@ -11,10 +11,11 @@ local Ziele = require(RS.Shared.Ziele)
 local Buehne = require(script.Parent.Buehne)
 local Regung = require(script.Parent.Regung)
 local Text = require(script.Parent.Text)
+local Glas = require(script.Parent.Glas)
 
 local L = {}
-local BG, BG2 = Color3.fromRGB(18, 23, 34), Color3.fromRGB(32, 40, 58)
-local GELB, WEISS, GRAU = Color3.fromRGB(255, 194, 58), Color3.fromRGB(240, 244, 252), Color3.fromRGB(154, 166, 191)
+local BG = Color3.fromRGB(18, 23, 34)
+local AKZENT, WEISS, GRAU = Glas.AKZENT, Color3.fromRGB(240, 244, 252), Color3.fromRGB(154, 166, 191)
 local FETT = Enum.Font.GothamBold
 local spieler = Players.LocalPlayer
 local Gui: any = nil
@@ -39,7 +40,7 @@ local function neu(klasse: string, eig: { [string]: any }, eltern: Instance?): a
 end
 local function schrift(eltern: Instance, t: string, pos: UDim2, gr: UDim2, hoch: number, farbe: Color3, z: number): TextLabel
 	local l: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = t, Position = pos, Size = gr, TextScaled = true, Font = FETT, TextColor3 = farbe, ZIndex = z }, eltern)
-	neu("UITextSizeConstraint", { MaxTextSize = hoch, MinTextSize = 8 }, l)
+	neu("UITextSizeConstraint", { MaxTextSize = hoch, MinTextSize = 6 }, l) -- „Уровень 5“ ist doppelt so lang wie „Level 5“
 	return l
 end
 
@@ -85,8 +86,8 @@ local function farben()
 		local auf = Gesten.offen(i, lv)
 		k.name.TextColor3 = if auf then WEISS else GRAU
 		k.schloss.Visible = not auf
-		k.rand.Color = if auf then GELB else GRAU
-		k.b.BackgroundTransparency = if auf then 0.05 else 0.35
+		k.rand.Color = if auf then AKZENT else GRAU
+		k.b.BackgroundTransparency = if auf then 0.87 else 0.93 -- Glas wie beim Anlegen: Auf deckendem Weiß wäre die weiße Schrift weg
 	end
 end
 function L.zeigen(an: boolean)
@@ -94,6 +95,8 @@ function L.zeigen(an: boolean)
 	if an == L.offen then return end
 	L.offen = an
 	leiste.Visible = an
+	Gui.gestenOffen = an
+	if Gui.lohn then Gui.lohn.zielNeu() end -- am Handy macht die Karte „Als Nächstes“ Platz
 	-- Die kleinen Roboter gibt es nur, solange die Leiste offen ist: Sonst nähmen sie dem Menü dauernd Plätze für seine 3D-Bilder weg (Buehne.luau)
 	for i, k in kacheln do
 		if k.bild then k.bild:Destroy() end
@@ -114,27 +117,25 @@ end
 
 function L.start(gui: any)
 	Gui = gui
-	local sg: ScreenGui = neu("ScreenGui", { Name = "Gesten", ResetOnSpawn = false, DisplayOrder = 15 }, (spieler :: any):WaitForChild("PlayerGui"))
+	local sg: ScreenGui = neu("ScreenGui", { AutoLocalize = false, Name = "Gesten", ResetOnSpawn = false, DisplayOrder = 15 }, (spieler :: any):WaitForChild("PlayerGui"))
 	-- Beide sitzen über der Zeile „Nächstes Ziel“ (Einstieg.luau)
 	knopf = neu("TextButton", { Name = "GestenKnopf", Visible = false, Text = "", BackgroundColor3 = BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -48), Size = UDim2.fromOffset(112, 30) }, sg)
-	neu("UICorner", { CornerRadius = UDim.new(0, 15) }, knopf)
-	neu("UIStroke", { Color = GELB, Thickness = 1.4, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, knopf)
+	Glas.tafel(knopf, 15, AKZENT, 0.3)
 	local kt = schrift(knopf, "Gesten", UDim2.fromOffset(34, 5), UDim2.new(1, -44, 1, -10), 15, WEISS, 2)
-	local taste = schrift(knopf, "G", UDim2.fromOffset(7, 5), UDim2.fromOffset(20, 20), 14, BG, 2)
-	taste.BackgroundTransparency, taste.BackgroundColor3 = 0, GELB
+	local taste = schrift(knopf, "G", UDim2.fromOffset(7, 5), UDim2.fromOffset(20, 20), 14, WEISS, 2)
+	taste.BackgroundTransparency, taste.BackgroundColor3 = 0, AKZENT
 	neu("UICorner", { CornerRadius = UDim.new(0, 5) }, taste)
 	leiste = neu("Frame", { Name = "GestenLeiste", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.12, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -84), Size = UDim2.fromOffset(#Gesten.LISTE * (KACHEL + 4) + 12, HOCH + 14) }, sg)
-	neu("UICorner", { CornerRadius = UDim.new(0, 12) }, leiste)
-	neu("UIStroke", { Color = GELB, Thickness = 1.4, Transparency = 0.4 }, leiste)
+	Glas.tafel(leiste, 16, AKZENT, 0.2)
 	for i, g in Gesten.LISTE do
-		local b: TextButton = neu("TextButton", { Name = "Geste" .. i, Text = "", BackgroundColor3 = BG2, BorderSizePixel = 0, Position = UDim2.fromOffset(8 + (i - 1) * (KACHEL + 4), 7), Size = UDim2.fromOffset(KACHEL, HOCH), ZIndex = 3 }, leiste)
+		local b: TextButton = neu("TextButton", { Name = "Geste" .. i, Text = "", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.87, BorderSizePixel = 0, Position = UDim2.fromOffset(8 + (i - 1) * (KACHEL + 4), 7), Size = UDim2.fromOffset(KACHEL, HOCH), ZIndex = 3 }, leiste)
 		neu("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
-		local rand: UIStroke = neu("UIStroke", { Color = GELB, Thickness = 1.2, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-		local z = schrift(b, tostring(i), UDim2.fromOffset(4, 3), UDim2.fromOffset(14, 14), 12, GELB, 6)
+		local rand: UIStroke = neu("UIStroke", { Color = AKZENT, Thickness = 1.2, Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+		local z = schrift(b, tostring(i), UDim2.fromOffset(4, 3), UDim2.fromOffset(14, 14), 12, WEISS, 6)
 		z:SetAttribute("Fest", true)
 		local name = schrift(b, g.n, UDim2.fromOffset(3, 60), UDim2.new(1, -6, 0, 20), 12, WEISS, 6)
-		local schloss = schrift(b, "Level " .. g.lv, UDim2.fromOffset(22, 3), UDim2.new(1, -26, 0, 14), 11, BG, 7)
-		schloss.BackgroundTransparency, schloss.BackgroundColor3 = 0.05, GELB
+		local schloss = schrift(b, "Level " .. g.lv, UDim2.fromOffset(22, 3), UDim2.new(1, -26, 0, 14), 11, WEISS, 7)
+		schloss.BackgroundTransparency, schloss.BackgroundColor3 = 0.05, AKZENT
 		neu("UICorner", { CornerRadius = UDim.new(0, 5) }, schloss)
 		b.Activated:Connect(function()
 			if L.machen(i) then L.zeigen(false) end

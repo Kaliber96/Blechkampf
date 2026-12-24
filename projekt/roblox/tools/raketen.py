@@ -23,6 +23,11 @@ def zahl(name):
 def liste(name):
     m=re.search(name+r'=s=>(\[[\d.,]+\])\[',s);assert m,name;return lua(m.group(1))
 RKR=lua('['+stueck('const RKR=[','];')+']')
+# Raketen, die es nur in Roblox gibt (seit R-3.3), immer hinten anhängen: Die Kaufnummer ist 4 + Stelle in der Liste.
+# streu: so weit streut die Salve um den Kern · abst: Sekunden zwischen zwei Raketen · sp: Schaden an Robotern im Einschlag · lohn: Schrott fürs Abfangen
+# kl: kleine Rakete – die Abwehr nimmt sie erst aufs Korn, wenn keine große kommt, und je Salve zählt nur eine als abgefangen
+MEHR=['{id="heuler",n="Heuler",p=150,dmg=45,r=110,T=7,hp=1,k=8,streu=330,abst=0.3,sp=22,lohn=5,kl=1,d="8 kleine Pfeif-Raketen – wenig Schaden, viel Krach"}']
+RKR=RKR[:-1]+''.join(',  '+m for m in MEHR)+'}'
 RKB=lua('['+stueck('const RKB=[','];')+']')
 lv=stueck('const RKLV=[','];');lv=re.sub(r",d:\[[^\]]*\]",'',lv)
 RKLV=lua('['+lv+']')

@@ -7,6 +7,8 @@ local N = {}
 -- Effekt, Stand, Profil, Waffe, Meldung, Kiste (Inhalt einer geöffneten Kiste): Server → Spieler.
 N.NAMEN = { "Schuss", "Aktion", "Effekt", "Stand", "Profil", "Waffe", "Meldung", "Kiste" }
 
+-- Die Leitungen liegen fest in der Spieldatei (default.project.json): Entstanden sie erst beim Start, kam in Studio einmal eine davon beim Spieler
+-- nicht an – er wartete ewig darauf und sah ein Bild ganz ohne Anzeige. Hier werden nur noch fehlende ergänzt (Nachbildung, alte Dateien).
 function N.anlegen()
 	local f: Instance = RS:FindFirstChild("Netz") or Instance.new("Folder")
 	f.Name = "Netz"

@@ -243,7 +243,7 @@ function B.bauen(eltern: Instance, mitte: Vector3)
 		local vx = if nr == 1 then 1 else -1
 		local ort = mitte + Vector3.new(vx * 74, 20.5, 0)
 		local cf = CFrame.lookAt(ort, Vector3.new(mitte.X, ort.Y, mitte.Z)) -- −Z zeigt zur Mitte
-		local farbe = if nr == 1 then Color3.fromRGB(255, 194, 58) else Color3.fromRGB(61, 252, 255)
+		local farbe = if nr == 1 then Color3.fromRGB(255, 58, 64) else Color3.fromRGB(61, 252, 255)
 		teil(eltern, "BestenRahmen", Vector3.new(35.4, 18.4, 1.2), cf, STAHL2, Enum.Material.Metal)
 		teil(eltern, "BestenKante", Vector3.new(34.6, 17.6, 0.2), cf * CFrame.new(0, 0, -0.65), farbe, Enum.Material.Neon)
 		local bild = teil(eltern, "BestenTafel", Vector3.new(34, 17, 0.3), cf * CFrame.new(0, 0, -0.8), Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
@@ -251,6 +251,7 @@ function B.bauen(eltern: Instance, mitte: Vector3)
 			teil(eltern, "BestenPfosten", Vector3.new(1.4, 12, 1.4), cf * CFrame.new(x, -14.6, 0), STAHL2, Enum.Material.Metal)
 		end
 		local sg = Instance.new("SurfaceGui")
+		sg.AutoLocalize = false
 		sg.Face = Enum.NormalId.Front
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		sg.PixelsPerStud = 40

@@ -1,6 +1,6 @@
 -- Lobby (seit R-1.1): Eine Halle, in der man zwischen den Matches steht, herumläuft, Abstimmungs-Portale betritt und an Geräten
 -- Arsenal, Skins, Kisten, Aufgaben, Pass und Profil öffnet. Alles ist aus Roblox-Teilen gebaut (kein Hochladen von Modellen nötig),
--- liegt weit weg von den Karten und ist reine Zierde bis auf Boden, Wand und Stufen (Spieler kommen nicht hinaus).
+-- liegt weit weg von den Karten. Fest sind Boden, Wand und Stufen und – seit Huelle.luau – alles, was man in der Halle sieht und erreicht.
 -- Entworfen und in Blender angesehen (Nachbildung der Teile), nicht in Roblox Studio.
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
@@ -9,6 +9,7 @@ local F = require(RS.Shared.Fortschritt)
 local P = require(RS.Shared.PerkDaten)
 local Bestenliste = require(script.Parent.Bestenliste)
 local Halle = require(script.Parent.Halle)
+local Huelle = require(script.Parent.Huelle)
 
 local L = {}
 
@@ -17,13 +18,13 @@ L.RADIUS = 78 -- Innenseite der Wand
 local PI = math.pi
 
 local CYAN = Color3.fromRGB(61, 252, 255)
-local ORANGE = Color3.fromRGB(255, 160, 60)
+local ROT = Color3.fromRGB(255, 48, 54) -- wie in Halle.luau
 local GRUEN = Color3.fromRGB(110, 255, 140)
 local MAGENTA = Color3.fromRGB(255, 90, 220)
 local STAHL = Color3.fromRGB(44, 50, 66)
 local STAHL2 = Color3.fromRGB(30, 35, 48)
 local HELL = Color3.fromRGB(120, 130, 150)
-local PORTALFARBEN = { GRUEN, CYAN, ORANGE }
+local PORTALFARBEN = { GRUEN, CYAN, ROT }
 
 local ordner: Model? = nil
 local figuren: { [Player]: Model } = {}
@@ -34,7 +35,7 @@ local function p3(x: number, y: number, z: number): Vector3
 	return L.MITTE + Vector3.new(x, y, z)
 end
 
--- ein Teil, verankert; fest = man stößt daran, sonst reine Zierde
+-- ein Teil, verankert; fest = man stößt daran, sonst Zierde (was in den Raum ragt, bekommt in festmachen() eine Hülle)
 local function teil(eltern: Instance, name: string, size: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material, fest: boolean?, form: Enum.PartType?): Part
 	local p = Instance.new("Part")
 	p.Name = name
@@ -86,6 +87,7 @@ local function schrift(t: Part, text: string, groesse: number, farbe: Color3, ho
 	local sg = t:FindFirstChildOfClass("SurfaceGui") :: SurfaceGui?
 	if not sg then
 		local neu = Instance.new("SurfaceGui")
+		neu.AutoLocalize = false
 		neu.Face = Enum.NormalId.Front
 		neu.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		neu.PixelsPerStud = 40
@@ -115,6 +117,7 @@ local function schild(eltern: Instance, text: string, groesse: Vector2, pos: Vec
 	local a = teil(eltern, "SchildAnker", Vector3.new(0.2, 0.2, 0.2), CFrame.new(pos), STAHL, Enum.Material.SmoothPlastic, false)
 	a.Transparency = 1
 	local b = Instance.new("BillboardGui")
+	b.AutoLocalize = false
 	b.Size = UDim2.fromScale(groesse.X, groesse.Y)
 	b.AlwaysOnTop = false
 	b.LightInfluence = 0
@@ -160,14 +163,14 @@ local function wand(o: Model)
 		local i2 = winkelPos(w, L.RADIUS - 0.1)
 		teil(o, "Sockel", Vector3.new(seg, 5, 0.8), CFrame.lookAt(p3(i2.X, 2.5, i2.Z), p3(0, 2.5, 0)), STAHL2, Enum.Material.DiamondPlate)
 		teil(o, "Platte", Vector3.new(seg - 4, 9, 0.5), CFrame.lookAt(p3(i2.X, 12, i2.Z), p3(0, 12, 0)), Color3.fromRGB(52, 60, 80), Enum.Material.Metal)
-		local band = teil(o, "Leuchtband", Vector3.new(seg - 1.5, 0.6, 0.4), CFrame.lookAt(p3(i2.X, 19, i2.Z), p3(0, 19, 0)), if i % 2 == 0 then CYAN else ORANGE, Enum.Material.Neon)
+		local band = teil(o, "Leuchtband", Vector3.new(seg - 1.5, 0.6, 0.4), CFrame.lookAt(p3(i2.X, 19, i2.Z), p3(0, 19, 0)), if i % 2 == 0 then CYAN else ROT, Enum.Material.Neon)
 		hof(o, band, 0.5, 0.85)
 		teil(o, "Fenster", Vector3.new(seg - 6, 5, 0.4), CFrame.lookAt(p3(i2.X, 25, i2.Z), p3(0, 25, 0)), Color3.fromRGB(20, 40, 70), Enum.Material.Glass)
 		teil(o, "Gesims", Vector3.new(seg + 0.4, 1.2, 1.6), CFrame.lookAt(p3(i2.X, 33.6, i2.Z), p3(0, 33.6, 0)), STAHL2, Enum.Material.Metal)
 		-- Wandpfeiler zwischen den Teilen
 		local pf = winkelPos(w + 180 / n, L.RADIUS - 0.6)
 		local pfeiler = teil(o, "Pfeiler", Vector3.new(2.6, 34, 2.6), CFrame.lookAt(p3(pf.X, 17, pf.Z), p3(0, 17, 0)), STAHL2, Enum.Material.Metal)
-		local kopf = teil(o, "Pfeilerlicht", Vector3.new(1.4, 1.4, 1.4), CFrame.lookAt(p3(pf.X * 0.985, 31, pf.Z * 0.985), p3(0, 31, 0)), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
+		local kopf = teil(o, "Pfeilerlicht", Vector3.new(1.4, 1.4, 1.4), CFrame.lookAt(p3(pf.X * 0.985, 31, pf.Z * 0.985), p3(0, 31, 0)), if i % 2 == 0 then ROT else CYAN, Enum.Material.Neon)
 		hof(o, kopf, 1.2, 0.85)
 		if i % 4 == 0 then licht(kopf, kopf.Color, 40, 1.1) end -- jedes vierte leuchtet wirklich (die übrigen glühen nur): weniger Lichter für die Grafik
 		pfeiler.Name = "Pfeiler"
@@ -179,17 +182,17 @@ local function wand(o: Model)
 		s.Transparency = 1
 		s.CanQuery = false
 	end
-	-- Banner an der Wand (Stoff mit Leuchtkante und Zeichen)
+	-- Banner an der Wand: dunkler Stoff mit Leuchtkante. Die Bestie darauf malt jeder Rechner selbst (client/Wappen.luau): Motiv, Farbsatz, Drehung.
+	-- Drache und Hai hängen senkrecht und springen nach oben
+	local BESTIEN = { "Haimaul eis 90", "Kobra gift 0", "Drache rot -90", "Wolf eis 0", "Skorpion gift 0", "Oni rot 0" }
 	for i, w in { 30, 60, 180, 300, 330, 0 } do -- in der Mitte der Wandstücke, nicht vor den Pfeilern und nicht vor den Kojen
 		local m = winkelPos(w, L.RADIUS - 1.0)
-		local c = if i % 3 == 0 then Color3.fromRGB(150, 40, 70) elseif i % 3 == 1 then Color3.fromRGB(30, 80, 140) else Color3.fromRGB(40, 120, 90)
+		local c = if i % 3 == 0 then Color3.fromRGB(70, 16, 26) elseif i % 3 == 1 then Color3.fromRGB(14, 34, 70) else Color3.fromRGB(14, 48, 36)
 		local cf = CFrame.lookAt(p3(m.X, 14.5, m.Z), p3(0, 14.5, 0))
-		teil(o, "Banner", Vector3.new(6, 15, 0.35), cf, c, Enum.Material.Leather)
-		local kante = teil(o, "Bannerkante", Vector3.new(6.4, 0.5, 0.5), cf * CFrame.new(0, -7.6, 0), if i % 2 == 0 then CYAN else ORANGE, Enum.Material.Neon)
+		teil(o, "Banner", Vector3.new(6, 15, 0.35), cf, c, Enum.Material.Leather):SetAttribute("Wappen", BESTIEN[i])
+		local kante = teil(o, "Bannerkante", Vector3.new(6.4, 0.5, 0.5), cf * CFrame.new(0, -7.6, 0), if i % 2 == 0 then CYAN else ROT, Enum.Material.Neon)
 		hof(o, kante, 0.4, 0.88)
 		teil(o, "Bannerstange", Vector3.new(7, 0.6, 0.6), cf * CFrame.new(0, 7.8, 0), HELL, Enum.Material.Metal)
-		local zeichen = teil(o, "Zeichen", Vector3.new(2.6, 2.6, 0.2), cf * CFrame.new(0, 1.5, -0.25) * CFrame.Angles(0, 0, PI / 4), Color3.fromRGB(168, 176, 196), Enum.Material.SmoothPlastic)
-		zeichen.Name = "Zeichen"
 	end
 end
 
@@ -209,10 +212,10 @@ local function stadt(o: Model)
 		local cf = CFrame.lookAt(p3(m.X, h / 2, m.Z), p3(0, h / 2, 0))
 		local farbe = Color3.fromRGB(24 + zuf() * 20, 30 + zuf() * 24, 46 + zuf() * 30)
 		teil(o, "Hochhaus", Vector3.new(b, h, b), cf, farbe, Enum.Material.Concrete)
-		local akz = if zuf() < 0.5 then CYAN else (if zuf() < 0.5 then ORANGE else MAGENTA)
+		local akz = if zuf() < 0.5 then CYAN else (if zuf() < 0.5 then ROT else MAGENTA)
 		for k = 1, 3 do
 			local fy = h * (0.25 + 0.22 * k) + zuf() * 4
-			teil(o, "Fensterband", Vector3.new(b * 0.7, 1.6, 0.4), cf * CFrame.new(0, fy - h / 2, b / 2 + 0.2), akz, Enum.Material.Neon)
+			teil(o, "Fensterband", Vector3.new(b * 0.7, 1.6, 0.4), cf * CFrame.new(0, fy - h / 2, -b / 2 - 0.2), akz, Enum.Material.Neon) -- „−Z“ schaut zur Lobby (bis R-3.2 klebten sie hinten)
 			zuf() -- (früher: Durchsicht des Bandes; die Zufallsfolge bleibt gleich, damit die Stadt dieselbe ist)
 			-- nicht mehr durchsichtig: 144 halb durchsichtige Leuchtbänder musste die Grafik einzeln sortieren und übereinander malen
 		end
@@ -234,7 +237,7 @@ local function mitte(o: Model)
 	kern.Transparency = 1
 	licht(kern, CYAN, 70, 1.6)
 	-- Schriftzug über dem Platz, unter den Deckenträgern (Unterkante 36,2) – sonst verdecken sie ihn
-	schild(o, "BLECHDUELL", Vector2.new(42, 9), p3(0, 31.5, 0), Color3.fromRGB(235, 245, 255), 100)
+	schild(o, "BLECHDUELL", Vector2.new(42, 9), p3(0, 31.5, 0), Color3.fromRGB(255, 58, 64), 100)
 	-- Treibende Funken über der Halle
 	local luft = teil(o, "Funken", Vector3.new(120, 1, 120), CFrame.new(p3(0, 4, 0)), STAHL, Enum.Material.SmoothPlastic)
 	luft.Transparency = 1
@@ -258,10 +261,11 @@ local function portal(o: Model, nr: number, grad: number)
 	local pos = p3(m.X, 0, m.Z)
 	local cf = CFrame.lookAt(pos, p3(0, 0, 0)) -- −Z zeigt zur Mitte
 	local farbe = PORTALFARBEN[nr]
-	local rand = zyl(o, "PortalRand", 17.5, 0.5, pos + Vector3.new(0, 0.28, 0), farbe, Enum.Material.Neon)
+	-- höchstens 0,6 hoch: Darüber geht man hinweg, sonst bekäme die Scheibe einen festen Rand (Huelle.luau)
+	local rand = zyl(o, "PortalRand", 17.5, 0.5, pos + Vector3.new(0, 0.16, 0), farbe, Enum.Material.Neon)
 	hof(o, rand, 0.7, 0.88)
-	zyl(o, "PortalScheibe", 16, 0.6, pos + Vector3.new(0, 0.32, 0), STAHL2, Enum.Material.Metal)
-	local feld = zyl(o, "PortalFeld", 13, 0.12, pos + Vector3.new(0, 0.66, 0), farbe, Enum.Material.Neon)
+	zyl(o, "PortalScheibe", 16, 0.6, pos + Vector3.new(0, 0.2, 0), STAHL2, Enum.Material.Metal)
+	local feld = zyl(o, "PortalFeld", 13, 0.12, pos + Vector3.new(0, 0.54, 0), farbe, Enum.Material.Neon)
 	feld.Transparency = 0.45
 	feld:SetAttribute("Nr", nr) -- der Spieler-Teil hängt hier „Passt zu deiner Aufgabe“ an (Einstieg)
 	local strahl = zyl(o, "PortalStrahl", 11, 30, pos + Vector3.new(0, 15, 0), farbe, Enum.Material.Neon)
@@ -294,11 +298,11 @@ end
 
 -- Geräte: öffnen das Menü an der richtigen Stelle (der Spieler-Teil lauscht auf die Eingabeaufforderung, Attribut „Reiter“)
 local GERAETE: { { name: string, reiter: string, text: string, farbe: Color3 } } = {
-	{ name = "ARSENAL", reiter = "arsenal", text = "Waffen ausrüsten", farbe = ORANGE },
+	{ name = "ARSENAL", reiter = "arsenal", text = "Waffen ausrüsten", farbe = ROT },
 	{ name = "SKINS", reiter = "skins", text = "Aussehen ändern", farbe = MAGENTA },
 	{ name = "KISTEN", reiter = "kisten", text = "Kisten öffnen", farbe = GRUEN },
 	{ name = "AUFGABEN", reiter = "aufgaben", text = "Täglich neu", farbe = CYAN },
-	{ name = "BLECH-PASS", reiter = "pass", text = "Belohnungen", farbe = ORANGE },
+	{ name = "BLECH-PASS", reiter = "pass", text = "Belohnungen", farbe = ROT },
 	{ name = "PROFIL", reiter = "fortschritt", text = "Level und Erfolge", farbe = CYAN },
 }
 
@@ -332,6 +336,7 @@ local function geraet(o: Model, nr: number, grad: number)
 	schild(o, g.name, Vector2.new(15, 3.2), p3(wand.X, 19.4, wand.Z), farbe, 130) -- über der Koje, nicht davor
 	-- Eingabeaufforderung (E / Antippen)
 	local pr = Instance.new("ProximityPrompt")
+	pr.AutoLocalize = false
 	pr.ActionText = "Öffnen"
 	pr.ObjectText = g.name
 	pr:SetAttribute("AktionDe", pr.ActionText) -- der Spieler-Teil übersetzt beide, sobald der Hinweis erscheint
@@ -374,7 +379,7 @@ local function einrichtung(o: Model)
 		local m = winkelPos(w, 66)
 		zyl(o, "Lampenmast", 0.7, 10, p3(m.X, 5, m.Z), STAHL2, Enum.Material.Metal)
 		zyl(o, "Lampenfuss", 2.2, 0.8, p3(m.X, 0.4, m.Z), STAHL, Enum.Material.Metal)
-		local k = kugel(o, "Lampenkopf", 1.9, p3(m.X, 10.6, m.Z), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
+		local k = kugel(o, "Lampenkopf", 1.9, p3(m.X, 10.6, m.Z), if i % 2 == 0 then ROT else CYAN, Enum.Material.Neon)
 		hof(o, k, 1.3, 0.85)
 		if i % 2 == 0 then licht(k, k.Color, 34, 1.15) end -- jede zweite Lampe leuchtet wirklich, etwas heller und weiter
 	end
@@ -415,11 +420,11 @@ local function statuen(o: Model)
 	for i = 1, 4 do
 		local m = winkelPos(({ 72, 108, 252, 288 })[i], 26)
 		zyl(o, "StatuePodest", 9, 2.4, p3(m.X, 1.2, m.Z), STAHL2, Enum.Material.Metal, true)
-		local r = zyl(o, "StatuePodestRing", 9.6, 0.25, p3(m.X, 2.2, m.Z), if i % 2 == 0 then ORANGE else CYAN, Enum.Material.Neon)
+		local r = zyl(o, "StatuePodestRing", 9.6, 0.25, p3(m.X, 2.2, m.Z), if i % 2 == 0 then ROT else CYAN, Enum.Material.Neon)
 		hof(o, r, 0.6, 0.88)
 		local ok, f = pcall(function()
 			local s: any = D.SKINS[SKINS[i] + 1]
-			return Bau.roboter({ name = "Statue", farbe = Bau.farbe(s.c1), arm = Bau.farbe(s.arm or s.c2), skin = SKINS[i], akzent = if i % 2 == 0 then ORANGE else CYAN, waffe = ({ 2, 5, 6, 9 })[i], mass = 1.6 })
+			return Bau.roboter({ name = "Statue", farbe = Bau.farbe(s.c1), arm = Bau.farbe(s.arm or s.c2), skin = SKINS[i], akzent = if i % 2 == 0 then ROT else CYAN, waffe = ({ 2, 5, 6, 9 })[i], mass = 1.6 })
 		end)
 		if ok and f then
 			local hum = f:FindFirstChildOfClass("Humanoid")
@@ -456,7 +461,17 @@ local function anzeigeBauen(o: Model)
 	anzeige.hinweis = schrift(bild, "Tritt auf ein Portal oder öffne ein Gerät", 46, Color3.fromRGB(215, 224, 240), 0.3, 0.62)
 end
 
-local kleid: { [Player]: { any } } = {} -- Farben, Hut und Skin der Lobby-Figur
+-- Was man sieht, ist auch hier fest (Huelle.luau): Bänke, Töpfe, Lampen, Statuen, Automaten, Theke, Werkstatt …
+-- Hinter die Scheiben der Kojen und höher als 16,9 kommt niemand (höchster Stand 8,1 auf einem Gerät + Sprung 3,85 + Körper 4,6).
+local function erreichbar(x: number, y: number, z: number): boolean
+	local dx, dz = x - L.MITTE.X, z - L.MITTE.Z
+	return y < 16.9 and dx * dx + dz * dz < L.RADIUS * L.RADIUS and not Halle.hinterGlas(dx, dz)
+end
+local function festmachen(o: Instance, schritt: number)
+	Huelle.bauen(o, o, { x = L.MITTE.X, z = L.MITTE.Z, w = 2 * L.RADIUS, h = 2 * L.RADIUS, name = "Lobby " .. schritt, erreichbar = erreichbar })
+end
+
+local kleid: { [Player]: { any } } = {} -- Farben, Hut, Skin und Aura der Lobby-Figur
 local HAPPEN = 60 -- Zierteile je Bild
 L.sofort = false -- nur für Tests: alles in einem Rutsch
 function L.bauen()
@@ -471,24 +486,33 @@ function L.bauen()
 	for i, g in { 112, 138, 164, 196, 222, 248 } do geraet(o, i, g) end
 	anzeigeBauen(o)
 	Bestenliste.bauen(o, L.MITTE)
-	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Stadt, Einrichtung und Statuen (reine Zierde, der größte
-	-- Teil der Lobby) kommen in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
+	festmachen(o, 0)
+	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Stadt, Einrichtung und Statuen (der größte Teil der Lobby)
+	-- kommen in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
 	local lager = Instance.new("Model")
 	local schritte = { stadt, einrichtung, statuen, function(l: Model) Halle.bauen(l, L.MITTE) end }
 	o.Parent = workspace
 	ordner = o
 	if L.sofort then
-		for _, s in schritte do s(lager) end
-		for _, t in lager:GetChildren() do t.Parent = o end
+		for i, s in schritte do
+			s(lager)
+			if i > 1 then festmachen(lager, i) end -- (die Stadt steht draußen)
+			for _, t in lager:GetChildren() do t.Parent = o end
+		end
 		lager:Destroy()
 		return
 	end
 	task.spawn(function()
 		-- Auch das Erzeugen selbst ist verteilt (je Schritt ein eigenes Bild): Wer als Untätiger mitten im Kampf anderer in die Lobby kommt, bremst sie nicht
-		for _, s in schritte do
+		for nr, s in schritte do
 			task.wait()
 			if ordner ~= o then break end -- Lobby inzwischen wieder abgebaut: Rest wegwerfen
 			s(lager)
+			if nr > 1 then
+				task.wait() -- Die Hüllen werden nur beim ersten Mal gerechnet (Serverstart), danach sind sie gemerkt
+				if ordner ~= o then break end
+				festmachen(lager, nr) -- noch im Lager: Die Kennzeichen für „Niedrig“ müssen dran sein, bevor ein Spieler die Teile bekommt
+			end
 			local rest = lager:GetChildren()
 			local i = 1
 			while i <= #rest and ordner == o do
@@ -528,13 +552,13 @@ function L.startpunkt(): Vector3
 end
 
 -- Spieler stellt sich in die Lobby (als Roboter ohne Waffe)
-function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?, wo: CFrame?)
+function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?, aura: number?, wo: CFrame?)
 	if not ordner or figuren[sp] then return end
-	local f = Bau.roboter({ name = sp.DisplayName, farbe = farbe, akzent = CYAN, arm = arm, hut = hut, skin = skin })
+	local f = Bau.roboter({ name = sp.DisplayName, farbe = farbe, akzent = CYAN, arm = arm, hut = hut, skin = skin, aura = aura })
 	local pos = L.startpunkt()
 	f:PivotTo(wo or CFrame.lookAt(pos, p3(0, pos.Y - L.MITTE.Y, 0)))
 	figuren[sp] = f
-	kleid[sp] = { farbe, arm, hut, skin }
+	kleid[sp] = { farbe, arm, hut, skin, aura }
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.WalkSpeed = 22
@@ -546,7 +570,7 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: num
 				if figuren[sp] == f then
 					local k = kleid[sp]
 					L.weg(sp)
-					if sp.Parent then L.dazu(sp, k[1], k[2], k[3], k[4]) end
+					if sp.Parent then L.dazu(sp, k[1], k[2], k[3], k[4], k[5]) end
 				end
 			end)
 		end)
@@ -558,17 +582,24 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: num
 end
 
 -- Neuer Skin oder Hut: Figur an derselben Stelle in den neuen Sachen
-function L.umziehen(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?)
+function L.umziehen(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: number?, aura: number?)
 	local f = figuren[sp]
 	if not f or not ordner then return end
 	local hum = f:FindFirstChildOfClass("Humanoid")
 	if hum and hum.Health <= 0 then -- gerade „Reset“: Die nächste Figur kommt gleich in den neuen Sachen
-		kleid[sp] = { farbe, arm, hut, skin }
+		kleid[sp] = { farbe, arm, hut, skin, aura }
 		return
 	end
 	local wo = f.PrimaryPart and f.PrimaryPart.CFrame
 	L.weg(sp)
-	L.dazu(sp, farbe, arm, hut, skin, wo)
+	L.dazu(sp, farbe, arm, hut, skin, aura, wo)
+end
+
+-- Neue Aura (0 = keine): Dafür reicht das Attribut, die Figur bleibt dieselbe und niemand sieht sie flackern
+function L.aura(sp: Player, nr: number)
+	local f, k = figuren[sp], kleid[sp]
+	if k then k[5] = nr end -- auch die Figur nach dem nächsten „Reset“ trägt sie
+	if f then f:SetAttribute("Aura", if nr > 0 then nr else nil) end
 end
 
 function L.weg(sp: Player)

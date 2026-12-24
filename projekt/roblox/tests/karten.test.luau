@@ -33,12 +33,13 @@ local HEUTE: { [string]: number } = {
 }
 local LAMPENMAX = 12
 local DETAILMAX = 2600 -- seit R-2.0: dazu so viele Teile der Details (server/Detail.luau) je Karte; mit ihnen in Studio gemessen: 60 Bilder je Sekunde
+local RAUMTEILE, RAUMTEILE_GROSS, RAUMLAMPEN, RAUMLAMPEN_GROSS = 450, 750, 8, 12 -- die eingerichteten Räume hinter den Fenstern (server/Raum.luau) haben ihren eigenen Haushalt
 local DETAIL = false -- true: lange Fehlerlisten zeigen
 local SUMMEN = false -- true: Zahl und Prüfsumme der festen Körper ausgeben (zum Eintragen in VORHER)
 do
 	local koerperAnders, zuViele, lichtZuViel, schatten, leuchtGross, imWeg, ungleich = {}, {}, {}, {}, {}, {}, {}
 	local rein, flackert, leer, staffel, matten, efeuZahl, kahl, einerlei = {}, {}, {}, {}, {}, 0, {}, {}
-	local summeVor, summeNach, flachPaare = 0, 0, 0
+	local summeVor, summeNach, flachPaare, raumSumme = 0, 0, 0, 0
 	local kante, kronen, ecken, gleichhoch = {}, 0, 0, 0
 	local langAlle, langEnde = 0, 0
 	local KRONE: { [string]: boolean } = { Kopfleiste = true, Gesims = true, Ziegelkante = true, Schneekante = true }
@@ -51,6 +52,10 @@ do
 	-- Ausdehnung in Weltachsen
 	local function box(t: any): (any, number, number, number)
 		local cf, g = t.CFrame, t.Size
+		if t:FindFirstChildOfClass("SpecialMesh") then -- fertige Formen (shared/Form.luau) sind rundlich: Gedreht werden sie nicht breiter, wie es ein Kasten würde
+			local function halb(a: number, b: number, c: number): number return math.sqrt((a * g.X) ^ 2 + (b * g.Y) ^ 2 + (c * g.Z) ^ 2) / 2 end
+			return cf.p, halb(cf.r.X, cf.u.X, cf.b.X), halb(cf.r.Y, cf.u.Y, cf.b.Y), halb(cf.r.Z, cf.u.Z, cf.b.Z)
+		end
 		return cf.p, (math.abs(cf.r.X) * g.X + math.abs(cf.u.X) * g.Y + math.abs(cf.b.X) * g.Z) / 2, (math.abs(cf.r.Y) * g.X + math.abs(cf.u.Y) * g.Y + math.abs(cf.b.Y) * g.Z) / 2,
 			(math.abs(cf.r.Z) * g.X + math.abs(cf.u.Z) * g.Y + math.abs(cf.b.Z) * g.Z) / 2
 	end
@@ -155,17 +160,27 @@ do
 		local alt = VORHER[a.n]
 		local nacht = D.WELTEN[a.th].night == true
 		local teile, lichter, koerper, feste, alle = 0, 0, {}, {}, {}
+		local raumTeile, raumLichter = 0, 0
+		local function koerperZeile(t: any, trefferDurch: boolean?): string
+			local p, x, y, z = box(t)
+			return table.concat({ tostring(t._p.Shape or "Block"), tostring(t.CanCollide ~= false), tostring(t.CanQuery ~= false and not trefferDurch), f2(p.X), f2(p.Y), f2(p.Z), f2(x * 2), f2(y * 2), f2(z * 2) }, ",")
+		end
+		-- Die unsichtbaren Sperren über der Mauer stehen im Ordner „Effekte“, damit Schüsse hindurchfliegen (server/Karten.luau): Fest sind sie trotzdem
+		local effekte = workspace:FindFirstChild("Effekte")
+		for _, t in if effekte then effekte:GetChildren() else {} do
+			if t.Name == "Sperre" then table.insert(koerper, koerperZeile(t, true)) end
+		end
 		for _, t in Karten.ordner:GetDescendants() do
 			if t.ClassName == "PointLight" then
-				lichter += 1
+				if t.Name == "Raumlampe" or t.Name == "Flackerlicht" then raumLichter += 1 else lichter += 1 end
 				if t.Shadows ~= false then table.insert(schatten, a.n) end
-			elseif t:IsA("BasePart") then
-				if not istDetail[t] then teile += 1 end
+			elseif t:IsA("BasePart") and t.Name ~= "Huelle" then -- Hüllen sind unsichtbar, sie haben eigene Prüfungen und ein eigenes Budget (huellen.test.luau)
+				if t.Name == "Raum" or t.Name == "RaumHuelle" then raumTeile += 1 elseif not istDetail[t] then teile += 1 end
 				table.insert(alle, t)
 				if t.CanCollide ~= false or t.CanQuery ~= false then
 					local p, x, y, z = box(t)
-					table.insert(koerper, table.concat({ tostring(t.Shape or "Block"), tostring(t.CanCollide ~= false), tostring(t.CanQuery ~= false), f2(p.X), f2(p.Y), f2(p.Z), f2(x * 2), f2(y * 2), f2(z * 2) }, ","))
-					if t.CanCollide ~= false and t.Name ~= "Boden" and t.Name ~= "Sperre" then table.insert(feste, { p.X - x, p.X + x, p.Y - y, p.Y + y, p.Z - z, p.Z + z }) end
+					table.insert(koerper, koerperZeile(t, t.Name == "Sperre")) -- ohne den Ordner „Effekte“ stehen die Sperren doch bei der Karte
+					if t.CanCollide ~= false and t.Name ~= "Boden" and t.Name ~= "Sperre" then table.insert(feste, { p.X - x, p.X + x, p.Y - y, p.Y + y, p.Z - z, p.Z + z, if t.Shape == M.Enum.PartType.Cylinder and math.abs(t.CFrame.r.Y) > 0.99 then x else nil }) end
 				end
 			end
 		end
@@ -175,10 +190,13 @@ do
 		-- 2. Teile: höchstens ein Viertel mehr als heute, nie über 4.200
 		--    (große Karten seit R-2.5: überall gleich viele Häuser, deshalb bis 3.600 – Großstadt und Neon-Distrikt liegen schon länger darüber)
 		if teile > math.min(4200, math.max(HEUTE[a.n] * 1.25, if a.big then 3600 else 0)) then table.insert(zuViele, a.n .. " " .. HEUTE[a.n] .. " → " .. teile) end
+		if raumTeile > (if a.big then RAUMTEILE_GROSS else RAUMTEILE) then table.insert(zuViele, a.n .. " Räume " .. raumTeile) end
+		raumSumme += raumTeile
 		summeVor += HEUTE[a.n]
 		summeNach += teile
 		-- 3. Lichter: am Tag keine neuen, nachts höchstens 12
 		if lichter > alt[2] + (if nacht then LAMPENMAX else 0) then table.insert(lichtZuViel, a.n .. " " .. alt[2] .. " → " .. lichter) end
+		if raumLichter > (if a.big then RAUMLAMPEN_GROSS else RAUMLAMPEN) then table.insert(lichtZuViel, a.n .. " Räume " .. raumLichter) end
 		-- 4. keine großen Leuchtflächen (über 3 × 3 Studs), außer sie stecken als Leuchtrand in einem Teil
 		for _, t in alle do
 			if t.Material == M.Enum.Material.Neon then
@@ -301,25 +319,44 @@ do
 			if n < 12 then table.insert(leer, a.n .. " " .. n .. " von 12") end
 			if math.min(tiefe[1], tiefe[2], tiefe[3]) < 4 then table.insert(staffel, a.n .. " nah " .. tiefe[1] .. ", mittel " .. tiefe[2] .. ", fern " .. tiefe[3]) end
 		end
-		-- 5d. Bewuchs ist rund und liegt an: keine großen rechteckigen Matten mehr, Efeu ragt höchstens 0,42 Studs aus Wand oder Kiste
+		-- 5d. Bewuchs ist nie eine gerade Matte und liegt an: Jede Laubplatte ist schräg gedreht (oder rund, oder ein Blattschopf), Efeu ragt höchstens 0,42 Studs aus Wand
+		--     oder Kiste; an einer Säule steht auch die äußerste Ecke höchstens 0,6 Studs von der Rundung ab
 		do
 			local efeu, rund = 0, 0
 			for _, t in alle do
 				if t.Name == "Ranke" and math.max(t.Size.X, t.Size.Y) > 1.5 then table.insert(matten, a.n .. ": rechteckige Matte") end
 				if t.Name == "Efeu" then
 					efeu += 1
-					if t.Shape == M.Enum.PartType.Ball or t.Shape == M.Enum.PartType.Cylinder then rund += 1 end
+					local schief = math.abs(t.CFrame.r.Y)
+					if t.Shape == M.Enum.PartType.Ball or t.Shape == M.Enum.PartType.Cylinder or t:FindFirstChildOfClass("SpecialMesh") or (schief > 0.15 and schief < 0.988) then rund += 1 end
 					local p, x, _, z = box(t)
 					local an = math.max(math.abs(p.X) + x - a.w / 2, math.abs(p.Z) + z - a.h / 2) > -0.42 or math.max(math.abs(p.X) - a.w / 2, math.abs(p.Z) - a.h / 2) > -0.42
 					for _, b in feste do
 						if an then break end
-						an = (p.X - x > b[1] - 0.42 and p.X + x < b[2] + 0.42 and p.Z > b[5] - 0.42 and p.Z < b[6] + 0.42) or (p.Z - z > b[5] - 0.42 and p.Z + z < b[6] + 0.42 and p.X > b[1] - 0.42 and p.X < b[2] + 0.42)
+						if b[7] then -- Säule: jede Ecke der Platte messen
+							local mx, mz = (b[1] + b[2]) / 2, (b[5] + b[6]) / 2
+							if math.max(math.abs(p.X - mx), math.abs(p.Z - mz)) < b[7] + 1 then
+								local weit = 0
+								if t:FindFirstChildOfClass("SpecialMesh") then weit = math.sqrt((p.X - mx) ^ 2 + (p.Z - mz) ^ 2) + math.min(x, z) else
+									for _, sx in { -0.5, 0.5 } do
+										for _, sy in { -0.5, 0.5 } do
+											for _, sz in { -0.5, 0.5 } do
+												local e = t.CFrame * M.Vector3.new(t.Size.X * sx, t.Size.Y * sy, t.Size.Z * sz)
+												weit = math.max(weit, math.sqrt((e.X - mx) ^ 2 + (e.Z - mz) ^ 2))
+											end
+										end
+									end
+								end
+								an = weit < b[7] + 0.6
+							end
+						end
+						an = an or (p.X - x > b[1] - 0.42 and p.X + x < b[2] + 0.42 and p.Z > b[5] - 0.42 and p.Z < b[6] + 0.42) or (p.Z - z > b[5] - 0.42 and p.Z + z < b[6] + 0.42 and p.X > b[1] - 0.42 and p.X < b[2] + 0.42)
 					end
 					if not an then table.insert(matten, string.format("%s: Efeu steht ab bei %.0f/%.0f", a.n, p.X, p.Z)) end
 				end
 			end
 			efeuZahl += efeu
-			if efeu > 0 and rund < efeu * 0.6 then table.insert(matten, a.n .. ": nur " .. rund .. " von " .. efeu .. " Polstern rund") end
+			if rund < efeu then table.insert(matten, a.n .. ": nur " .. rund .. " von " .. efeu .. " Platten rund oder schräg") end
 			if (a.th == "temple" or a.th == "roof") and efeu < 80 then table.insert(matten, a.n .. ": nur " .. efeu .. " Polster") end
 		end
 		-- 5e. Bodenleben: genug davon auf jeder Karte; an langen Wänden im Feld (ab 16 Studs) sammelt es sich an den Enden, statt gleichmäßig verteilt zu sein; auch in den Ecken der Karte wächst oder liegt etwas
@@ -327,7 +364,8 @@ do
 			local n, eck = 0, {}
 			for _, t in alle do
 				if BODENLEBEN[t.Name] then
-					n += 1
+					local soviel = if t.Name == "Halm" or t.Name == "Farnwedel" then 3 else 1 -- ein fertiges Büschel zeigt so viel wie früher drei Halme oder Wedel
+					n += soviel
 					local p = t.CFrame.p
 					if a.w / 2 - math.abs(p.X) < 7 and a.h / 2 - math.abs(p.Z) < 7 then eck[(if p.X < 0 then 0 else 2) + (if p.Z < 0 then 0 else 1)] = true end
 					for _, b in feste do
@@ -337,8 +375,8 @@ do
 							if lx >= 16 and p.X > b[1] and p.X < b[2] and math.min(math.abs(p.Z - b[5]), math.abs(p.Z - b[6])) < 1.8 then u = (p.X - b[1]) / lx end
 							if lz >= 16 and p.Z > b[5] and p.Z < b[6] and math.min(math.abs(p.X - b[1]), math.abs(p.X - b[2])) < 1.8 then u = (p.Z - b[5]) / lz end
 							if u then
-								langAlle += 1
-								if math.min(u, 1 - u) < 0.2 then langEnde += 1 end
+								langAlle += soviel
+								if math.min(u, 1 - u) < 0.2 then langEnde += soviel end
 								break
 							end
 						end
@@ -413,7 +451,7 @@ do
 		return if #l == 0 then "keine" else #l .. ": " .. table.concat(l, ", ", 1, math.min(if DETAIL then 40 else 4, #l))
 	end
 	pruefe("Karten: feste Körper (Form, Ort, Maße) auf 19 Karten und dem Raketenfeld genau wie vor dem Umbau", #koerperAnders == 0, "anders: " .. text(koerperAnders))
-	pruefe("Karten: Teile je Karte höchstens ein Viertel mehr als vor Horizont und Bodenleben (große Karten bis 3.600), nie über 4.200", #zuViele == 0, "zusammen " .. summeVor .. " → " .. summeNach .. ", zu viele: " .. text(zuViele))
+	pruefe("Karten: Teile je Karte höchstens ein Viertel mehr als vor Horizont und Bodenleben (große Karten bis 3.600), nie über 4.200", #zuViele == 0, "zusammen " .. summeVor .. " → " .. summeNach .. ", dazu " .. raumSumme .. " in den Räumen; zu viele: " .. text(zuViele))
 	pruefe("Karten: Details bringen höchstens " .. DETAILMAX .. " Teile je Karte dazu", detailMeist > 0 and detailMeist <= DETAILMAX, detailMeist .. " (" .. detailWo .. ")")
 	pruefe("Karten: am Tag keine neuen Lichter, nachts höchstens 12 mehr, keins wirft Schatten", #lichtZuViel == 0 and #schatten == 0, "zu viele: " .. text(lichtZuViel))
 	pruefe("Karten: keine freie Leuchtfläche über 3 × 3 Studs", #leuchtGross == 0, text(leuchtGross))
@@ -422,7 +460,7 @@ do
 	pruefe("Karten: nichts Flaches am Boden flackert (überdeckende Flächen mindestens 0,03 Studs auseinander)", #flackert == 0 and flachPaare > 1000, flachPaare .. " Paare, zu dicht: " .. text(flackert))
 	pruefe("Karten: Mauerkronen flackern nicht (die Kopfleiste liegt über der Wand, Nachbarwände in anderer Höhe)", #kante == 0 and kronen > 300 and gleichhoch < ecken * 0.2, kronen .. " Leisten, " .. gleichhoch .. " von " .. ecken .. " Ecken gleich hoch; " .. text(kante))
 	pruefe("Karten: Horizont – in jeder der 12 Richtungen steht etwas über der Mauer, gestaffelt in nah, mittel und fern", #leer == 0 and #staffel == 0, "Lücken: " .. text(leer) .. "; Staffelung fehlt: " .. text(staffel))
-	pruefe("Karten: Bewuchs aus runden Polstern statt Matten, liegt an Wand und Kiste an (höchstens 0,42 Studs davor)", #matten == 0 and efeuZahl > 600, efeuZahl .. " Polster; " .. text(matten))
+	pruefe("Karten: Bewuchs aus runden oder schräg gedrehten Laubstücken statt gerader Matten, liegt an Wand und Kiste an (höchstens 0,42 Studs davor)", #matten == 0 and efeuZahl > 600, efeuZahl .. " Polster; " .. text(matten))
 	pruefe("Karten: Bodenleben auf jeder Karte, an langen Wänden vor allem an den Enden statt gleichmäßig verteilt", #kahl == 0 and langAlle > 100 and langEnde > langAlle * 0.6, langEnde .. " von " .. langAlle .. " an den Enden; zu kahl: " .. text(kahl))
 	pruefe("Karten: jede Kiste hat ihren eigenen Farbton (mindestens die Hälfte verschieden)", #einerlei == 0, text(einerlei))
 	pruefe("Karten: keine zwei gleich hohen Körper liegen ineinander (sonst flackern ihre Oberseiten)", #ineinander == 0, text(ineinander))
@@ -580,7 +618,8 @@ do
 				for _, q in m.parts do
 					if q ~= p and dicht.X + m.w / 2 > q[1] and dicht.X + m.w / 2 < q[1] + q[3] and dicht.Z + m.h / 2 > q[2] and dicht.Z + m.h / 2 < q[2] + q[4] then anders = true end
 				end
-				if not anders and dicht.Z < m.h / 2 and Karten.imMauerwerk(dicht) then table.insert(falsch, name .. " (dicht davor)") end
+				-- (steht dort eine Hülle – Automat, Rohr –, kommt niemand hin)
+				if not anders and dicht.Z < m.h / 2 and Karten.imMauerwerk(dicht) and not holen("server/Huelle").darin(m.formen, dicht) then table.insert(falsch, name .. " (dicht davor)") end
 			end
 		end
 		if not (Karten.imMauerwerk(M.Vector3.new(m.w / 2 + 3, 3, 0)) and Karten.imMauerwerk(M.Vector3.new(0, 3, -m.h / 2 - 3))) then table.insert(durch, name .. " (Außenmauer)") end

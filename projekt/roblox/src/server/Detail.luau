@@ -5,11 +5,14 @@
 --   4. Das Stadion: Tribünen voller Zuschauer-Roboter hinter der Mauer, zwei große Anzeigetafeln mit dem Spielstand, Masten in den Ecken
 --   (dazwischen: Fassaden auf den großen Wänden, siehe Fassade.luau)
 --   5. Fliegendes (Vögel, Drohnen, Fledermäuse)
--- Alles ist Zierde: Nichts stößt an, keine Kugel und kein Bot bemerkt es. Am Boden ragt nichts weiter als 1,4 Studs aus der Wand,
+-- Die Teile selbst sind Zierde (kein Stoß, keine Kugel); was mehr als 0,6 Studs vorsteht, macht Huelle.luau danach fest – auch für Kugeln und Bots.
+-- Darum fragt jedes Ding am Boden erst HU.gasse, ob davor noch 3,4 Studs Platz bleiben. Am Boden ragt nichts weiter als 1,4 Studs aus der Wand,
 -- frei über dem Spielfeld hängt nichts tiefer als 8 Studs. Was sich bewegt (Attribut „Leben“), bewegt nur der eigene Rechner (client/Leben.luau).
 -- Gleiche Karte = gleiche Details (der Zufall kommt aus Ku.zufallFuer).
 local Ho = require(script.Parent.Horizont)
+local Ra = require(script.Parent.Raum)
 local FA = require(script.Parent.Fassade)
+local HU = require(script.Parent.Huelle)
 
 local DT = {}
 
@@ -174,10 +177,11 @@ local function automat(b: CFrame, z: Zufall)
 	kasten(b, 1.7, 0.3, 0.08, 0, 3.12, 1.13, heller(f, 0.3), M.Neon)
 end
 local function schaltkasten(b: CFrame, z: Zufall)
-	kasten(b, 1.7, 2.3, 0.7, 0, 1.15, 0.38, c(92, 100, 116), M.Metal)
-	kasten(b, 0.05, 2.1, 0.03, 0, 1.15, 0.74, DUNKEL, M.Metal)
-	for i = 0, 2 do kasten(b, 0.16, 0.16, 0.05, -0.55 + i * 0.26, 1.95, 0.75, wahl({ c(90, 255, 120), GELB, c(255, 80, 70) }, z), M.Neon) end
-	kasten(b, 0.5, 0.42, 0.04, 0.42, 1.55, 0.75, GELB, M.SmoothPlastic, nil, nil, PI / 4)
+	-- so flach, dass er keine Hülle braucht: Man läuft an der Wand entlang, ohne hängen zu bleiben
+	kasten(b, 1.7, 2.3, 0.53, 0, 1.15, 0.285, c(92, 100, 116), M.Metal)
+	kasten(b, 0.05, 2.1, 0.03, 0, 1.15, 0.56, DUNKEL, M.Metal)
+	for i = 0, 2 do kasten(b, 0.16, 0.16, 0.05, -0.55 + i * 0.26, 1.95, 0.57, wahl({ c(90, 255, 120), GELB, c(255, 80, 70) }, z), M.Neon) end
+	for i = -1, 1 do kasten(b, 0.6, 0.07, 0.04, 0.42, 1.5 + i * 0.16, 0.57, DUNKEL, M.Metal) end -- Lüftungsschlitze
 	walze(b, 1.6, 0.18, 0.6, 3.1, 0.25, DUNKEL, M.Metal)
 end
 local function sitzwuerfel(b: CFrame, z: Zufall)
@@ -198,30 +202,31 @@ end
 local function koffer(b: CFrame, z: Zufall)
 	local f = wahl({ c(236, 150, 50), c(230, 234, 240), c(92, 120, 160) }, z)
 	kasten(b, 2, 1, 1.05, 0, 0.5, 0.66, f, M.SmoothPlastic)
-	kasten(b, 1.3, 0.75, 0.9, 0.15, 1.38, 0.6, dunkler(f, 0.2), M.SmoothPlastic, nil, 0.12)
+	kasten(b, 1.4, 0.75, 0.9, 0.15, 1.38, 0.6, dunkler(f, 0.2), M.SmoothPlastic, nil, 0.12)
 	for _, x in { -0.8, 0.8 } do kasten(b, 0.14, 1.04, 1.09, x, 0.5, 0.66, DUNKEL, M.Metal) end
 	kasten(b, 0.5, 0.12, 0.04, 0, 0.7, 1.2, CYAN, M.Neon)
 end
 local function kristalle(b: CFrame, z: Zufall)
 	local f = wahl(KRISTALL, z)
 	for i = 1, 4 do
-		local h = 0.9 + z() * 1.5
-		local n = (i - 2.5) * 0.28
+		local h = 1.2 + z() * 0.7
+		local n = (i - 2.5) * 0.22
 		kasten(b, 0.34, h, 0.34, (i - 2.5) * 0.5, h * 0.42, 0.55 + (z() - 0.5) * 0.4, if i % 2 == 0 then f else heller(f, 0.25), M.Neon, (z() - 0.5) * 0.4, z() * PI, -n)
 	end
 	kasten(b, 2, 0.4, 1, 0, 0.12, 0.55, c(70, 62, 96), M.Slate)
 end
 local function pilze(b: CFrame, z: Zufall)
 	local f = wahl({ c(90, 255, 190), c(120, 200, 255), c(255, 130, 220) }, z)
-	for i, h in { 1.5, 0.95, 0.6 } do
-		local x = ({ 0, 0.75, -0.7 })[i]
-		walze(b, h, 0.24, x, h / 2, 0.6 + i * 0.1, c(226, 222, 206), M.SmoothPlastic)
-		walze(b, 0.2, h * 0.85, x, h, 0.6 + i * 0.1, f, M.Neon)
-		walze(b, 0.18, h * 0.5, x, h + 0.17, 0.6 + i * 0.1, dunkler(f, 0.25), M.SmoothPlastic)
+	-- ein großer Pilz (sein Hut bekommt eine Hülle) und zwei kleine, die niedrig genug sind, um darüberzulaufen
+	for i, h in { 1.2, 0.34, 0.26 } do
+		local x, vor, hut = ({ 0, 0.8, -0.75 })[i], ({ 0.6, 0.75, 0.6 })[i], ({ 1.2, 0.66, 0.5 })[i]
+		walze(b, h + 0.06, 0.24, x, h / 2 + 0.03, vor, c(226, 222, 206), M.SmoothPlastic) -- reicht bis in den Hut
+		walze(b, 0.2, hut, x, h, vor, f, M.Neon)
+		walze(b, 0.18, hut * 0.6, x, h + 0.17, vor, dunkler(f, 0.25), M.SmoothPlastic)
 	end
 end
 local function hacke(b: CFrame, _z: Zufall)
-	stab((b * CFrame.new(-0.5, 0, 0.7)).Position, (b * CFrame.new(-0.3, 2.4, 0.12)).Position, 0.16, HOLZ, M.Wood)
+	stab((b * CFrame.new(-0.5, 0, 0.44)).Position, (b * CFrame.new(-0.3, 2.4, 0.12)).Position, 0.16, HOLZ, M.Wood)
 	kasten(b, 1.5, 0.22, 0.2, -0.3, 2.35, 0.16, STAHL, M.Metal, nil, nil, 0.12)
 	walze(b, 0.8, 0.9, 0.8, 0.4, 0.6, ROST, M.CorrodedMetal)
 	for i = 0, 2 do kugel(b, 0.42, 0.62 + i * 0.18, 0.86, 0.5 + (i % 2) * 0.2, KRISTALL[1 + i], M.Neon) end
@@ -274,17 +279,18 @@ local function farn(b: CFrame, z: Zufall)
 		local fuss = Vector3.new(0, 0.1, 0.7)
 		local spitze = Vector3.new(math.cos(w) * 0.75 * l, 0.8 + z() * 0.7, math.clamp(0.7 + math.sin(w) * 0.6, 0.1, 1.35))
 		local a, e = (b * CFrame.new(fuss)).Position, (b * CFrame.new(spitze)).Position
-		neu("Detail", nil, Vector3.new(0.34, 0.05, (e - a).Magnitude), CFrame.lookAt((a + e) / 2, e), if i % 2 == 0 then LAUB else GRUEN, M.Grass)
+		neu("Farnwedel", nil, Vector3.new(0.34, 0.05, (e - a).Magnitude), CFrame.lookAt((a + e) / 2, e), if i % 2 == 0 then LAUB else GRUEN, M.Grass)
 	end
 end
 local function bambus(b: CFrame, z: Zufall)
 	for i = 0, 4 do
 		local h = 3 + z() * 2.4
 		local x = (i - 2) * 0.42
-		walze(b, h, 0.22, x, h / 2, 0.45 + (i % 2) * 0.4, c(122, 168, 78), M.SmoothPlastic)
-		walze(b, 0.1, 0.28, x, h * 0.45, 0.45 + (i % 2) * 0.4, c(92, 132, 58), M.SmoothPlastic)
-		kasten(b, 0.9, 0.05, 0.24, x + 0.3, h * 0.8, 0.5 + (i % 2) * 0.4, GRUEN, M.Grass, 0.3, z() * 2, 0.4)
-		kasten(b, 0.8, 0.05, 0.22, x - 0.25, h * 0.95, 0.5 + (i % 2) * 0.4, LAUB, M.Grass, -0.3, z() * 2, -0.4)
+		local vor = 0.2 + (i % 2) * 0.25 -- dicht an der Wand: braucht keine Hülle (Huelle.luau)
+		walze(b, h, 0.22, x, h / 2, vor, c(122, 168, 78), M.SmoothPlastic)
+		walze(b, 0.1, 0.28, x, h * 0.45, vor, c(92, 132, 58), M.SmoothPlastic)
+		kasten(b, 0.9, 0.05, 0.24, x + 0.3, h * 0.8, vor + 0.1, GRUEN, M.Grass, 0.3, z() * 2, 0.4).Name = "Bambusblatt"
+		kasten(b, 0.8, 0.05, 0.22, x - 0.25, h * 0.95, vor + 0.1, LAUB, M.Grass, -0.3, z() * 2, -0.4).Name = "Bambusblatt"
 	end
 end
 local function steinlaterne(b: CFrame, _z: Zufall)
@@ -335,11 +341,12 @@ local function kaktus(b: CFrame, z: Zufall)
 	kugel(b, 0.7, -0.6, 0.2, 0.75, c(96, 146, 84), M.Grass)
 end
 local function schneehaufen(b: CFrame, z: Zufall)
-	kugel(b, 1.9, -0.5, 0.1, 0.45, SCHNEE, M.Snow)
-	kugel(b, 1.5, 0.7, 0.05, 0.5, SCHNEE, M.Snow)
-	if z() < 0.6 then -- Schaufel
-		stab((b * CFrame.new(0.2, 0.5, 0.7)).Position, (b * CFrame.new(0.45, 3, 0.2)).Position, 0.14, HOLZ, M.Wood)
-		kasten(b, 0.8, 0.8, 0.1, 0.15, 0.7, 0.82, ROT, M.Metal, -0.3)
+	-- schaut höchstens 0,6 heraus: Man läuft darüber hinweg, es braucht keine Hülle
+	kugel(b, 2.3, -0.5, -0.56, 0.45, SCHNEE, M.Snow)
+	kugel(b, 1.9, 0.8, -0.45, 0.5, SCHNEE, M.Snow)
+	if z() < 0.6 then -- Schaufel, lehnt dicht an der Wand
+		stab((b * CFrame.new(0.2, 0.3, 0.12)).Position, (b * CFrame.new(0.45, 3, -0.1)).Position, 0.14, HOLZ, M.Wood)
+		kasten(b, 0.8, 0.8, 0.1, 0.15, 0.7, 0.14, ROT, M.Metal, -0.1)
 	end
 end
 local function schneemann(b: CFrame, z: Zufall)
@@ -353,20 +360,22 @@ local function schneemann(b: CFrame, z: Zufall)
 	walze(b, 0.55, 0.6, 0, 2.8, 0.7, DUNKEL, M.Leather)
 end
 local function schlitten(b: CFrame, z: Zufall)
+	-- lehnt dicht an der Wand: An Häusern und in Hallen bleibt man nicht daran hängen und es braucht keine Hülle
 	for _, x in { -0.45, 0.45 } do
-		kasten(b, 0.12, 2.8, 0.14, x, 1.4, 0.42, wahl({ ROT, HOLZ2 }, z), M.Wood, -0.16)
+		kasten(b, 0.12, 2.8, 0.14, x, 1.4, 0.18, wahl({ ROT, HOLZ2 }, z), M.Wood, -0.07)
 	end
-	for i = 0, 3 do kasten(b, 1.15, 0.34, 0.08, 0, 0.7 + i * 0.5, 0.56 - i * 0.08, HOLZ, M.WoodPlanks, -0.16) end
-	kasten(b, 0.22, 3.4, 0.08, 1, 1.7, 0.36, c(60, 140, 220), M.SmoothPlastic, -0.14)
-	kasten(b, 0.22, 3.4, 0.08, 1.3, 1.7, 0.36, c(60, 140, 220), M.SmoothPlastic, -0.14)
+	for i = 0, 4 do kasten(b, 1.15, 0.34, 0.08, 0, 0.65 + i * 0.5, 0.33 - i * 0.035, HOLZ, M.WoodPlanks, -0.07) end
+	kasten(b, 0.22, 3.4, 0.08, 1, 1.7, 0.17, c(60, 140, 220), M.SmoothPlastic, -0.07)
+	kasten(b, 0.22, 3.4, 0.08, 1.3, 1.7, 0.17, c(60, 140, 220), M.SmoothPlastic, -0.07)
 end
 local function holzstapel(b: CFrame, z: Zufall)
+	-- drei Reihen zu drei Scheiten: ein Klotz, also eine Hülle
 	for i = 0, 2 do
-		for k = 0, 3 - i do
-			liegend(b, 1.2, 0.5, -0.8 + k * 0.52 + i * 0.26, 0.25 + i * 0.44, 0.65, if (i + k) % 2 == 0 then HOLZ else HOLZ2, M.Wood, PI / 2)
+		for k = -1, 1 do
+			liegend(b, 1.2, 0.5, k * 0.52, 0.25 + i * 0.48, 0.65, if (i + k) % 2 == 0 then HOLZ else HOLZ2, M.Wood, PI / 2)
 		end
 	end
-	kasten(b, 1.6, 0.1, 1.24, 0, 1.45, 0.65, SCHNEE, M.Snow, nil, z() * 0.1)
+	kasten(b, 1.6, 0.12, 1.24, 0, 1.5, 0.65, SCHNEE, M.Snow, nil, z() * 0.1)
 end
 local function eisgruppe(b: CFrame, z: Zufall)
 	for i = 1, 4 do
@@ -493,8 +502,8 @@ local LEINEN: { [string]: { Leine } } = {
 	desert = { { d = 0.12, f = c(150, 118, 80), m = M.Carpet, abstand = 2, haengt = tuch }, { d = 0.12, f = c(150, 118, 80), m = M.Carpet, abstand = 3.4, haengt = birne } },
 	lava = { { d = 0.26, f = DUNKEL, m = M.Metal, abstand = 5.5, haengt = kettenlicht }, { d = 0.3, f = DUNKEL, m = M.Metal, abstand = 0 } },
 	port = { { d = 0.14, f = GUMMI, m = M.Rubber, abstand = 3.4, haengt = birne }, { d = 0.12, f = WEISS, m = M.Leather, abstand = 1.7, haengt = wimpel({ ROT, WEISS, BLAU, GELB }) } },
-	sakura = { { d = 0.12, f = DUNKEL, m = M.Leather, abstand = 4, haengt = lampion } },
-	cave = { { d = 0.2, f = c(96, 74, 52), m = M.Wood, abstand = 3, haengt = kristallleuchte }, { d = 0.12, f = c(96, 74, 52), m = M.Carpet, abstand = 3.6, haengt = birne } },
+	sakura = { { d = 0.12, f = DUNKEL, m = M.Leather, abstand = 5, haengt = lampion } },
+	cave = { { d = 0.2, f = c(96, 74, 52), m = M.Wood, abstand = 4.5, haengt = kristallleuchte }, { d = 0.12, f = c(96, 74, 52), m = M.Carpet, abstand = 3.6, haengt = birne } },
 	roof = { { d = 0.12, f = GUMMI, m = M.Rubber, abstand = 2.6, haengt = birne }, { d = 0.12, f = WEISS, m = M.Leather, abstand = 2, haengt = tuch } },
 	zmb = { { d = 0.2, f = GUMMI, m = M.Rubber, abstand = 0 } },
 }
@@ -640,7 +649,7 @@ local TRIBUENE: { [string]: { any } } = {
 	cave = { c(86, 74, 112), M.Slate }, lava = { c(72, 54, 54), M.Basalt }, zmb = { c(92, 92, 88), M.Concrete },
 }
 -- Tribüne hinter der Mauer. b: Mauermitte am Boden, +Z zeigt ins Feld (die Mauer ist 14,8 hoch und 3 dick)
-local function tribuene(b: CFrame, welt: string, lang: number, farbe: Color3, z: Zufall): number
+local function tribuene(b: CFrame, welt: string, lang: number, farbe: Color3, z: Zufall, hoechst: number): number
 	local st = TRIBUENE[welt] or TRIBUENE.hall
 	local f: Color3, mat: Enum.Material = st[1], st[2]
 	for i = 0, 1 do
@@ -659,7 +668,7 @@ local function tribuene(b: CFrame, welt: string, lang: number, farbe: Color3, z:
 	local da = 0
 	for i = 0, 1 do
 		for k = 1, n do
-			if z() < 0.9 then
+			if z() < 0.9 and da < hoechst then
 				fan(b * CFrame.new((k - (n + 1) / 2) * 3 + (i - 0.5) * 1.5, 16.4 + i * 2.2, -3.5 - i * 3.3 + (z() - 0.5) * 0.6) * CFrame.Angles(0, (z() - 0.5) * 0.4, 0), z, farbe, da % 5 == 2)
 				da += 1
 			end
@@ -833,6 +842,7 @@ local DACH: { [string]: { Dach } } = {
 DT.MAX = 600
 DT.MAX_GROSS = 770
 DT.MAX_FELD = 420 -- Raketenfeld
+DT.FANS_GROSS = 138 -- so viele Zuschauer sitzen höchstens auf großen Karten (jeder hat neun Teile)
 
 -- Alles aufbauen. deko: Zierde-Modell der Karte, m: Karte mit Teilen, welt: Name der Kartenwelt, team: Farben { links, rechts }
 -- Alter Wandschmuck, der einem neuen Bild (Fassade) weicht
@@ -888,7 +898,7 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 	local max = if m.rk then DT.MAX_FELD elseif m.big then DT.MAX_GROSS else DT.MAX
 	-- Höchste Oberkante aller Teile, die an diesem Punkt (mit Rand r) stehen
 	local function hoehe(x: number, zz: number, r: number, ausser1: any?, ausser2: any?): number
-		local px, pz, h = x + W / 2, zz + H / 2, 0
+		local px, pz, h = x + W / 2, zz + H / 2, if Ra.imWeg(x, zz, r) then 5.4 else 0 -- vor den Fenstern der Räume steht und hängt nichts
 		for _, p in parts do
 			if p ~= ausser1 and p ~= ausser2 and px > p[1] - r and px < p[1] + p[3] + r and pz > p[2] - r and pz < p[2] + p[4] + r then h = math.max(h, p[6]) end
 		end
@@ -980,6 +990,7 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 		table.insert(plaetze, v)
 		gesetzt += 1
 		stand.fuss = gesetzt
+		HU.gasse(b, 3.4, DT.TIEFE, true)
 		fuesse[1 + gesetzt % #fuesse](b, z)
 	end
 	-- an der Arenamauer entlang (dort stehen schon Rohre und Geländer: ein kleines Stück davor)
@@ -990,7 +1001,7 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 			local b = basis * CFrame.new(((i - 0.5) / n - 0.5) * (k[3] - 16) + (z() - 0.5) * 5, 0, 0.4)
 			local v = (b * CFrame.new(0, 0, 0.8)).Position
 			local weg = (b * CFrame.new(0, 0, 3.6)).Position
-			if z() < 0.85 and hoehe(v.X, v.Z, 1.6) == 0 and hoehe(weg.X, weg.Z, 1.2) == 0 then setzen(b, v) end
+			if z() < 0.85 and hoehe(v.X, v.Z, 1.6) == 0 and hoehe(weg.X, weg.Z, 1.2) == 0 and HU.gasse(b, 3.4, DT.TIEFE) then setzen(b, v) end
 		end
 	end
 	local drinnen = 0
@@ -1032,9 +1043,7 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 						end
 					end
 				end
-				if ok then
-					setzen(b, v)
-				end
+				if ok and HU.gasse(b, 3.4, DT.TIEFE) then setzen(b, v) end
 			end
 		end
 	end
@@ -1045,12 +1054,13 @@ function DT.bauen(deko: Instance, m: any, welt: string, nacht: boolean, akz: Col
 
 	-- 4. Das Stadion: an jeder langen Mauer eine Tafel (neben der Mitte: dort stehen die Wahrzeichen) und Tribünen (links Rot, rechts Blau), kleine Gruppen auf den kurzen Mauern
 	local orte, lang = Ho.tribuenen(W, m.rk)
+	local jeTribuene = if m.big then (DT.FANS_GROSS - 16) // (2 * #orte) else 99 -- 16 stehen auf den kurzen Mauern
 	for _, k in { { -H / 2 - 1.5, 0 }, { H / 2 + 1.5, PI } } do
 		local basis = CFrame.new(0, 0, k[1]) * CFrame.Angles(0, k[2], 0)
 		tafel(basis * CFrame.new(25.5, 0, -2.4) * CFrame.Angles(0, -0.28, 0) * CFrame.new(0, 0, 2.4), welt, akz) -- leicht zur Mitte gedreht
 		for _, x in orte do
 			local b = basis * CFrame.new(x, 0, 0)
-			stand.fans += tribuene(b, welt, lang, if b.Position.X < 0 then team[1] else team[2], z)
+			stand.fans += tribuene(b, welt, lang, if b.Position.X < 0 then team[1] else team[2], z, jeTribuene)
 		end
 	end
 	for _, k in { { -W / 2 - 1.5, PI / 2 }, { W / 2 + 1.5, -PI / 2 } } do

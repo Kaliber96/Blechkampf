@@ -10,6 +10,9 @@ local Bau = require(RS.Shared.Bau)
 local SkinBild = require(RS.Shared.SkinBild)
 local Lack = require(RS.Shared.Lack)
 local HutBau = require(RS.Shared.HutBau)
+local AuraBau = require(RS.Shared.AuraBau)
+local AuraBild = require(RS.Shared.AuraBild)
+local Zier = require(RS.Shared.Zier)
 local Leistung = require(script.Parent.Leistung)
 local W = require(script.Parent.Werk)
 local neu = W.neu
@@ -65,8 +68,10 @@ end
 B.menueLack = menueLack
 
 -- Kleiner Roboter für die Skin-Kacheln auf „Niedrig“: dieselbe Gestalt wie der echte, aber nur 27 Teile (der echte hat rund hundert) – dazu Muster und Anbauten des Skins
-local function kleinerRoboter(i: number): Model
+-- (ton = andere Lackfarbe: in den Kacheln der Auren ein ruhiges Grau, damit die Aura die Farbe hat)
+local function kleinerRoboter(i: number, ton: Color3?): Model
 	local farbe, arm = skinFarben(i)
+	if ton then farbe, arm = ton, nil end
 	local grund = SkinBild.grund(i)
 	local m = Instance.new("Model")
 	local BALL, ZYL, NEON = Enum.PartType.Ball, Enum.PartType.Cylinder, Enum.Material.Neon
@@ -137,7 +142,7 @@ function B.kiste3D(eltern: Instance, farbe: Color3, innen: Color3): ((CFrame, nu
 	modell.Name = "Kiste"
 	local teile: { { teil: Part, ort: CFrame, deckel: boolean } } = {}
 	local BESCHLAG = Color3.fromRGB(74, 82, 102)
-	local GOLD = W.GELB:Lerp(Color3.new(0, 0, 0), 0.12)
+	local GOLD = W.GOLD:Lerp(Color3.new(0, 0, 0), 0.12)
 	local function kt(name: string, size: Vector3, ort: CFrame, f: Color3, mat: Enum.Material?, deckel: boolean?): Part
 		local t = zierteil(modell, name, size, ort, f, mat)
 		table.insert(teile, { teil = t, ort = ort, deckel = deckel == true })
@@ -161,7 +166,7 @@ function B.kiste3D(eltern: Instance, farbe: Color3, innen: Color3): ((CFrame, nu
 	kt("Deckelhaube", Vector3.new(3.7, 0.3, 2.6), CFrame.new(0, 2.15, 0), farbe:Lerp(Color3.new(1, 1, 1), 0.15), nil, true)
 	kt("Deckelkante", Vector3.new(4.3, 0.2, 3.3), CFrame.new(0, 1.35, 0), BESCHLAG, nil, true)
 	for _, x in { -1, 1 } do kt("Deckelband", Vector3.new(0.36, 1.04, 3.28), CFrame.new(1.05 * x, 1.72, 0), GOLD, nil, true) end
-	kt("Schloss", Vector3.new(0.7, 0.8, 0.3), CFrame.new(0, 1.1, 1.66), W.GELB, NEON, true)
+	kt("Schloss", Vector3.new(0.7, 0.8, 0.3), CFrame.new(0, 1.1, 1.66), W.GOLD, NEON, true)
 	modell.Parent = eltern
 	local SCHARNIER, ZURUECK = CFrame.new(0, 1.25, -1.6), CFrame.new(0, -1.25, 1.6)
 	return function(wurzel: CFrame, auf: number)
@@ -170,8 +175,9 @@ function B.kiste3D(eltern: Instance, farbe: Color3, innen: Color3): ((CFrame, nu
 	end, glut
 end
 
--- Was die Kamera ansieht: Mitte, Abstand, Grundwinkel (0 = von vorn), Höhe
-type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number, kleid: any?, hut: HutBau.Leben? }
+-- Was die Kamera ansieht: Mitte, Abstand, Grundwinkel (0 = von vorn), Höhe; breit = so weit muss man zur Seite sehen (Auren)
+-- puppe = der Roboter bewegt sich (Regung.luau), krone = Siegerkrone { Kern, Höhe }, schwenk = so weit schwenkt er hin und her
+type Blick = { mitte: Vector3, weit: number, winkel: number, hoch: number, kleid: any?, hut: HutBau.Leben?, aura: any?, auraNr: number?, breit: number?, puppe: any?, krone: { any }?, schwenk: number? }
 -- So nah heran, dass Hut und Augen das Bild füllen; unter = wie viel vom Kopf unter dem Scheitel noch zu sehen ist
 local function hutBlick(nr: number, unter: number, winkel: number): Blick
 	local oben, unten, weit = HutBau.masse(nr)
@@ -180,19 +186,101 @@ local function hutBlick(nr: number, unter: number, winkel: number): Blick
 	local halb = math.max((oben - unten) / 2, math.max(weit, 0.8) * 0.94)
 	return { mitte = Vector3.new(0, SCHEITEL + (oben + unten) / 2, 0), weit = halb / math.tan(math.rad(13)) * 1.04 + 0.6, winkel = winkel, hoch = 1.1 }
 end
-local function umkreisen(kam: Camera, b: Blick, dreh: number)
-	local w = b.winkel + dreh
+-- Karten der Rangliste: von den Knien aufwärts, beim Ersten passt die Krone noch mit hinein, bei hohen Hüten geht die Kamera zurück
+local function kartenBlick(krone: boolean, hut: number, aura: boolean): Blick
+	local oben = SCHEITEL + (if hut > 0 then math.max(0.4, HutBau.masse(hut) + 0.2) else 1.05) -- ohne Hut ragt die Antenne heraus
+	if krone then oben = math.max(oben, 2.3 + (HutBau.kroneHoch(hut) or 1.9) + 0.75) end
+	local unten = 1.5
+	if aura then oben, unten = oben + 0.7, unten - 0.5 end -- etwas weiter weg, damit man sie auch sieht
+	return { mitte = Vector3.new(0, (oben + unten) / 2, 0), weit = (oben - unten) / 2 / math.tan(math.rad(13)) * 1.05 + 0.6, winkel = 0.25, hoch = 0.5, schwenk = 0.3 }
+end
+local function umkreisen(kam: Camera, b: Blick, dreh: number, weit: number?)
+	local w, d = b.winkel + dreh, weit or b.weit
 	-- „von vorn“ heißt: die Kamera steht vor dem Visier (−Z)
-	kam.CFrame = CFrame.lookAt(b.mitte + Vector3.new(math.sin(w) * b.weit, b.hoch, -math.cos(w) * b.weit), b.mitte)
+	kam.CFrame = CFrame.lookAt(b.mitte + Vector3.new(math.sin(w) * d, b.hoch, -math.cos(w) * d), b.mitte)
+end
+-- Ist diese Anzeige gerade zu sehen (sie und alles darüber)? Danach richten sich die Bild-Schleifen: Sie enden, sobald man nichts mehr sieht
+function B.sichtbar(i: any): boolean
+	local e: any = i
+	while e and e:IsA("GuiObject") do
+		if e.Visible == false then return false end
+		e = e.Parent
+	end
+	return e ~= nil
+end
+B.schleifen = 0 -- so viele Bild-Schleifen laufen gerade (für die Prüfungen)
+-- Wie stark vergrößern UIScales über diesem Bild? AbsoluteSize zählt fertige Bildpunkte; was AuraBild hineinmalt, wird aber noch einmal vergrößert
+local function lupe(i: any): number
+	local k = 1
+	local e: any = i
+	while e and e:IsA("GuiBase2d") do
+		local s = e:FindFirstChildOfClass("UIScale")
+		if s then k *= math.max(0.01, s.Scale) end
+		e = e.Parent
+	end
+	return k
+end
+
+-- Aura im Menü: Ein ViewportFrame zeigt keine Teilchen und Strahlen. Darum malt AuraBild.luau dieselben Lichtschichten als Bilder auf zwei
+-- Flächen, eine hinter und eine vor dem Roboter; dazu fällt ein Hauch vom Licht der Aura auf den Roboter selbst.
+local AMBIENT, SONNE = Color3.fromRGB(190, 194, 208), Color3.fromRGB(255, 250, 240)
+local function flaechen(eltern: Instance, z: number): (any, any)
+	local function eine(name: string, zi: number): any
+		return neu("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = zi }, eltern)
+	end
+	return eine("AuraHinten", z - 1), eine("AuraVorn", z + 1)
+end
+local function anleuchten(vp: any, nr: number)
+	local st = Zier.stueck("a", nr)
+	vp.Ambient = if st then AMBIENT:Lerp(st.f[1], 0.3) else AMBIENT
+	vp.LightColor = if st then SONNE:Lerp(st.f[1], 0.35) else SONNE
+end
+-- Hohe Auren (Gewitterwolke, Krone) brauchen mehr Platz: So weit geht die Kamera zurück
+local function auraBlick(b: Blick, nr: number)
+	local st = Zier.stueck("a", nr)
+	local oben, seite = AuraBau.platz(if st then st.n else "")
+	b.mitte = Vector3.new(0, (oben - 0.3) / 2, 0)
+	b.weit = (oben + 0.9) / 2 / math.tan(math.rad(13))
+	b.breit = seite
+end
+-- Geht beim Malen oder Bewegen einer Aura etwas schief, fällt nur sie weg: Das Bild zeigt dann bloß den Roboter, und das Menü läuft weiter
+local gemeldet: { [number]: boolean } = {}
+local function melden(nr: number, warum: any)
+	if gemeldet[nr] then return end -- jede Aura höchstens einmal
+	gemeldet[nr] = true
+	warn("[Blechduell] Aura " .. nr .. " im Menü weggelassen: " .. tostring(warum))
+end
+local function malen(b: Blick, m: Model, hinten: any, vorn: any, nr: number, menge: number)
+	local gut, a = pcall(AuraBild.malen, m, hinten, vorn, nr, menge)
+	if gut then
+		b.aura, b.auraNr = a, nr
+		return
+	end
+	for _, f in { hinten, vorn } do
+		for _, k in f:GetChildren() do k:Destroy() end -- halb Gemaltes nicht stehen lassen
+	end
+	melden(nr, a)
+end
+-- Ein Bild weiter. false = Fehler, diese Aura ist weg
+local function bewegt(a: any, nr: number, t: number, dt: number, blick: CFrame, gross: Vector2): boolean
+	local gut, warum = pcall(a.bild, t, dt, blick, gross)
+	if not gut then
+		pcall(a.weg)
+		melden(nr, warum)
+	end
+	return gut
 end
 -- art: "w" Waffe (wahl = {lack}), "l" Waffe mit Lack für Kacheln (i = Waffe × 10 + Stufe, ohne Kleinteile), "s" Skin, "h" Hut,
---      "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe, lack, nah}; nah = Kamera am Kopf), "p" Aufsatz, Weste, Helm, Münzen (Nummern in PerkBild.TEILE)
+--      "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe, lack, nah, aura}; nah = Kamera am Kopf; für die Karten der Rangliste auch
+--      karte = Bild von den Knien aufwärts, krone = mit Siegerkrone, farbe, arm, akzent, team = Farben aus dem Match), "p" Aufsatz, Weste, Helm, Münzen (Nummern in PerkBild.TEILE),
+--      "a" kleiner grauer Roboter mit Aura (für Kacheln)
 B.teil = nil :: ((any, number) -> any)? -- trägt PerkBild.luau ein
+B.puppe = nil :: ((Model, boolean?) -> any)? -- trägt Main.client.luau ein: Regung.puppe. Damit atmet, winkt und jubelt der Roboter auch im Bild.
 local KISTEN = { "b", "g", "m", "t" }
 function B.kistenNr(art: string): number return table.find(KISTEN, art) or 1 end
-local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
+local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, vorn: any?): Blick
 	if art == "w" or art == "l" then
-		local m = Bau.waffe(if art == "l" then i // 10 else i, W.GELB, art == "l")
+		local m = Bau.waffe(if art == "l" then i // 10 else i, W.AKZENT, art == "l")
 		Lack.auf(m, if art == "l" then i % 10 else (wahl and tonumber(wahl.lack) or 0))
 		m.Parent = vp
 		local cf, g = m:GetBoundingBox()
@@ -211,14 +299,55 @@ local function bauen(vp: any, art: string, i: number, wahl: any?): Blick
 	elseif art == "r" then
 		local o = wahl or {}
 		local farbe, arm = skinFarben(o.skin or 0)
-		local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = CYAN, hut = o.hut, waffe = o.waffe, skin = o.skin, schlicht = Leistung.stufe <= 1 })
+		if o.farbe then farbe, arm = o.farbe, o.arm end
+		local m = Bau.roboter({ name = "Vorschau", farbe = farbe, arm = arm, akzent = o.akzent or CYAN, hut = o.hut, waffe = o.waffe, skin = o.skin, team = o.team, schlicht = Leistung.stufe <= 1 or o.karte and Leistung.stufe <= 2 })
 		local h = m:FindFirstChildOfClass("Humanoid")
 		if h then h:Destroy() end -- nur ein Bild: keine Figur-Rechnung
 		Lack.auf(m:FindFirstChild("Waffe"), tonumber(o.lack) or 0)
-		m.Parent = vp
+		-- In einem WorldModel rechnet Roblox die Gelenke: Der Roboter lebt. Auf „Niedrig“ steht er still wie bisher.
+		local puppe = if Leistung.stufe > 1 then B.puppe else nil
+		local welt: Instance = vp
+		if puppe then
+			welt = neu("WorldModel", { Name = "Welt" }, vp)
+			if m.PrimaryPart then m.PrimaryPart.Anchored = true end
+		end
+		m.Parent = welt
 		local b: Blick = if o.nah then hutBlick(o.hut or 0, 1.35, 0.4) else { mitte = Vector3.new(0, 2.6, 0), weit = if o.schau then 11.6 else 13.6, winkel = 0.45, hoch = 1.6 }
+		if o.karte then b = kartenBlick(o.krone == true, o.hut or 0, (tonumber(o.aura) or 0) > 0) end
 		menueLack(m)
-		b.kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true)
+		b.kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true, puppe ~= nil)
+		b.puppe = if puppe then puppe(m, not o.karte) else nil
+		local kroneHoch = if o.krone then HutBau.kroneHoch(o.hut or 0) else nil
+		if kroneHoch then
+			local kern = HutBau.krone(Leistung.stufe > 1)
+			kern.CFrame = CFrame.new(0, 2.3 + kroneHoch, 0)
+			for _, t in kern:GetChildren() do
+				local w = t:FindFirstChildOfClass("Weld")
+				if t:IsA("BasePart") and w then t.CFrame = kern.CFrame * w.C0 end
+			end
+			kern.Parent = welt
+			b.krone = { kern, kroneHoch }
+		end
+		local aura = tonumber(o.aura) or 0
+		anleuchten(vp, aura)
+		if aura > 0 and hinten and vorn then
+			if not o.karte then auraBlick(b, aura) end
+			malen(b, m, hinten, vorn, aura, if o.karte then 0.5 elseif Leistung.stufe >= 3 then 1 else 0.6)
+		end
+		return b
+	elseif art == "a" then
+		local m = kleinerRoboter(0, GRAU)
+		-- Die Aura braucht die Mitte des Körpers, genau wie beim echten Roboter
+		local wurzel = zierteil(m, "HumanoidRootPart", Vector3.new(1, 1, 1), CFrame.new(0, 2.3, 0), DUNKEL)
+		wurzel.Transparency = 1
+		m.PrimaryPart = wurzel
+		m.Parent = vp
+		anleuchten(vp, i)
+		local b: Blick = { mitte = Vector3.new(0, 3.1, 0), weit = 14.6, winkel = 0.45, hoch = 1.6 }
+		if hinten and vorn then
+			auraBlick(b, i)
+			malen(b, m, hinten, vorn, i, 0.5)
+		end
 		return b
 	end
 	if Leistung.stufe <= 1 then
@@ -238,7 +367,8 @@ end
 
 -- ---------- Drehbare Bühne ----------
 -- setze(art, i, wahl) tauscht den Inhalt (nur wenn er sich ändert); Ziehen dreht, sonst dreht sie sich langsam selbst.
-export type Buehne = { rahmen: any, setze: (string, number, any?) -> (), winkel: () -> number, schluessel: () -> string }
+-- geste(name) lässt den Roboter jubeln, winken … (nur, wenn er sich bewegen kann)
+export type Buehne = { rahmen: any, setze: (string, number, any?) -> (), winkel: () -> number, schluessel: () -> string, geste: (string) -> (), weiter: () -> () }
 B.dauer = true -- langsames Drehen (auf „Niedrig“ steht das Bild)
 B.SCHWENK = { weit = 0.95, tempo = 0.6, ruhe = 2.5 } -- der Roboter im Menü dreht sich nicht im Kreis, sondern schwenkt vor einem hin und her: Man sieht ihn immer von vorn
 function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
@@ -251,19 +381,26 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 	local zieht, letztX = false, 0
 	local losgelassen, takt = -9, 0
 	local wirbel = 0 -- Auftritt aus der Kiste: So weit ist der Roboter noch von vorn weggedreht
+	local hinten, vorn = flaechen(eltern, z) -- hier malt die Aura
+	-- Schmales Bild: Die Kamera geht noch weiter weg, bis auch die Seiten der Aura zu sehen sind
+	local function weite(b: Blick): number
+		local g = vp.AbsoluteSize
+		if not b.breit or not g or g.X < 1 or g.Y < 1 then return b.weit end
+		return math.max(b.weit, b.breit / math.tan(math.rad(13)) * g.Y / g.X)
+	end
 	-- Kamerafahrt zum Kopf und zurück: ab hier, seit wann
 	local von: Blick?, vonDreh, zielDreh, seit = nil, 0, 0, 0
 	local function stellen()
 		local a = von
 		if not a then
-			umkreisen(kam, blick, dreh + wirbel)
+			umkreisen(kam, blick, dreh + wirbel, weite(blick))
 			return
 		end
 		local k = math.clamp((os.clock() - seit) / 0.45, 0, 1)
 		if k >= 1 then von = nil end
 		k = k * k * (3 - 2 * k)
 		dreh = vonDreh + (zielDreh - vonDreh) * k
-		umkreisen(kam, { mitte = a.mitte:Lerp(blick.mitte, k), weit = a.weit + (blick.weit - a.weit) * k, winkel = a.winkel + (blick.winkel - a.winkel) * k, hoch = a.hoch + (blick.hoch - a.hoch) * k }, dreh)
+		umkreisen(kam, { mitte = a.mitte:Lerp(blick.mitte, k), weit = weite(a) + (weite(blick) - weite(a)) * k, winkel = a.winkel + (blick.winkel - a.winkel) * k, hoch = a.hoch + (blick.hoch - a.hoch) * k }, dreh)
 	end
 	vp.InputBegan:Connect(function(ein: InputObject)
 		if ein.UserInputType == Enum.UserInputType.MouseButton1 or ein.UserInputType == Enum.UserInputType.Touch then
@@ -287,25 +424,22 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 			zieht = false
 		end
 	end)
+	vp:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if blick.breit then stellen() end
+	end)
 	vp.Destroying:Connect(function()
 		v1:Disconnect()
 		v2:Disconnect()
 	end)
 	local laeuft = false
-	local function sichtbar(): boolean
-		local e: any = vp
-		while e and e:IsA("GuiObject") do
-			if e.Visible == false then return false end
-			e = e.Parent
-		end
-		return e ~= nil
-	end
 	local function drehen()
 		if laeuft then return end
 		laeuft = true
+		B.schleifen += 1
 		task.spawn(function()
 			local vorher, drehVor = os.clock(), dreh
-			while vp.Parent and key ~= "" and sichtbar() do
+			local auraVor = vorher
+			while vp.Parent and key ~= "" and B.sichtbar(vp) do
 				local jetzt = os.clock()
 				if von then
 					stellen()
@@ -317,37 +451,55 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 						takt += dt * B.SCHWENK.tempo
 						wirbel *= math.exp(-dt * 2.2)
 						local voll = math.floor((dreh + blick.winkel) / (2 * math.pi) + 0.5) * 2 * math.pi
-						dreh += (voll - blick.winkel + B.SCHWENK.weit * math.sin(takt) - dreh) * (1 - math.exp(-dt * 2.5))
+						dreh += (voll - blick.winkel + (blick.schwenk or B.SCHWENK.weit) * math.sin(takt) - dreh) * (1 - math.exp(-dt * 2.5))
 					end
 					stellen()
 				end
 				if Leistung.stufe > 1 then
 					-- Skin und Hut leben auch im Menü; wer am Bild dreht, bringt den Hut ins Schwingen
+					if blick.puppe then blick.puppe.bild(jetzt - vorher) end
 					if blick.kleid then blick.kleid.bild(jetzt, 0) end
+					local kr = blick.krone
+					if kr then
+						local hoch = kr[2] + 0.05 * math.sin(jetzt * 2.4)
+						kr[1].CFrame = CFrame.new(0, 2.3, 0) * (if blick.puppe then blick.puppe.krone(hoch) else CFrame.new(0, hoch, 0)) * CFrame.Angles(0, jetzt * 0.8, 0)
+					end
 					local h = blick.hut
 					if h then h.bild(jetzt, jetzt - vorher, Vector3.zero, (dreh - drehVor) / math.max(jetzt - vorher, 1e-3)) end
+				end
+				-- Die Aura bewegt sich auf jeder Stufe (sie ist ja die Ware), auf „Niedrig“ nur zehnmal je Sekunde
+				local a = blick.aura
+				if a and (Leistung.stufe > 1 or jetzt - auraVor >= 0.1) then
+					if not bewegt(a, blick.auraNr or 0, jetzt, jetzt - auraVor, kam.CFrame, vp.AbsoluteSize / lupe(vp)) then blick.aura = nil end
+					auraVor = jetzt
 				end
 				vorher, drehVor = jetzt, dreh
 				task.wait()
 			end
 			laeuft = false
+			B.schleifen -= 1
 		end)
 	end
 	local function setze(art: string, i: number, wahl: any?)
-		local k = art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") .. (if wahl.nah then "|nah" elseif wahl.schau then "|schau" else "") else "")
+		-- leere Bühne: leerer Schlüssel, sonst liefe die Bild-Schleife bei sichtbarer Fläche ohne Inhalt weiter (Seite „Schüsse“)
+		local k = if art == "" then "" else art .. i .. (if wahl then "|" .. tostring(wahl.skin) .. "|" .. tostring(wahl.hut) .. "|" .. tostring(wahl.waffe) .. (if (wahl.lack or 0) > 0 then "|l" .. wahl.lack else "") .. (if (wahl.aura or 0) > 0 then "|a" .. wahl.aura else "") .. (if wahl.nah then "|nah" elseif wahl.schau then "|schau" else "") else "")
 		if k ~= key then
 			local fahren = wahl ~= nil and string.sub(key, 1, 1) == art -- derselbe Roboter: hinfahren statt springen
 			local alt = blick
 			key = k
 			for _, c in vp:GetChildren() do
-				if c:IsA("Model") then c:Destroy() end
+				if c:IsA("Model") or c.Name == "Welt" or c.Name == "Siegerkrone" then c:Destroy() end
 			end
 			von = nil
+			if alt.aura then
+				alt.aura.weg()
+				alt.aura = nil
+			end
 			if art ~= "" then
-				blick = bauen(vp, art, i, wahl)
+				blick = bauen(vp, art, i, wahl, hinten, vorn)
 				wirbel = if wahl and wahl.schau and B.dauer and Leistung.stufe > 1 then -2 * math.pi else 0
-				for _, c in vp:GetChildren() do
-					if c:IsA("Model") then blick.hut = HutBau.leben(c:FindFirstChild("Hut"), true) end
+				for _, c in (vp:FindFirstChild("Welt") or vp):GetChildren() do
+					if c:IsA("Model") then blick.hut = HutBau.leben(c:FindFirstChild("Hut"), blick.puppe == nil) end
 				end
 				if fahren and (alt.mitte - blick.mitte).Magnitude > 0.01 then
 					-- nur der Weg zum Kopf dreht den Roboter nach vorn; von Hut zu Hut bleibt der Winkel
@@ -359,7 +511,11 @@ function B.buehne(eltern: Instance, z: number, tempo: number?): Buehne
 		end
 		if key ~= "" then drehen() end
 	end
-	return { rahmen = vp, setze = setze, winkel = function() return dreh + wirbel end, schluessel = function() return key end }
+	local function geste(name: string)
+		if blick.puppe then blick.puppe.geste(name) end
+	end
+	return { rahmen = vp, setze = setze, winkel = function() return dreh + wirbel end, schluessel = function() return key end, geste = geste,
+		weiter = function() if key ~= "" then drehen() end end } -- war das Bild eine Weile verdeckt, ist die Bild-Schleife zu Ende: wieder anstoßen
 end
 
 -- ---------- Kachelbilder ----------
@@ -368,6 +524,8 @@ local bilder: { Bild } = {}
 local vorrat: { [string]: any } = {}
 local folge: { string } = {} -- Reihenfolge im Vorrat (das Älteste zuerst)
 local wacht = false
+-- gemalte Auren in den Kacheln (Rahmen → Bild): Sie bewegen sich, solange man sie sieht
+local malereien: { [any]: { aura: AuraBild.Gemaelde, kam: Camera, vor: number } } = setmetatable({}, { __mode = "k" }) :: any
 B.gebaut = 0 -- so viele Bilder wurden insgesamt neu gebaut (für die Prüfungen)
 local function hoechstens(): number
 	return if Leistung.stufe >= 3 then 28 elseif Leistung.stufe == 2 then 18 else 10
@@ -417,12 +575,50 @@ local function anzeigen(b: Bild): boolean
 		alt.Parent = b.kasten
 		return false
 	end
-	local vp, kam = viewport(nil, b.kasten.ZIndex)
-	umkreisen(kam, bauen(vp, b.art, b.i), 0)
+	local vp: any, kam = viewport(nil, b.kasten.ZIndex)
+	if b.art == "a" then
+		-- Kachel mit Aura: der Roboter, dahinter und davor die Lichtschichten, alles in einem Rahmen
+		local rahmen = neu("Frame", { Name = "AuraKachel", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = b.kasten.ZIndex, ClipsDescendants = true })
+		local hinten, vorn = flaechen(rahmen, 2)
+		vp.ZIndex = 2
+		local blick = bauen(vp, b.art, b.i, nil, hinten, vorn)
+		umkreisen(kam, blick, 0)
+		vp.Parent = rahmen
+		if blick.aura then malereien[rahmen] = { aura = blick.aura, kam = kam, vor = 0 } end
+		vp = rahmen
+	else
+		umkreisen(kam, bauen(vp, b.art, b.i), 0)
+	end
 	vp.Parent = b.kasten
 	b.vp = vp
 	B.gebaut += 1
 	return true
+end
+-- Bewegt die Auren in den sichtbaren Kacheln, reihum: je Bild ein Drittel davon, auf schwachen Geräten weniger. Endet, sobald keine mehr zu sehen ist.
+local bewegen = false
+local function kachelnBewegen()
+	if bewegen then return end
+	bewegen = true
+	B.schleifen += 1
+	task.spawn(function()
+		local runde = 0
+		while true do
+			local jetzt, da = os.clock(), 0
+			local takt = if Leistung.stufe >= 3 then 3 elseif Leistung.stufe == 2 then 5 else 10
+			for _, b in bilder do
+				local g: any = b.vp and malereien[b.vp]
+				if not g or not b.kasten.Parent or not imBlick(b, 0) or not B.sichtbar(b.kasten) then continue end
+				da += 1
+				if g.vor > 0 and (runde + da) % takt ~= 0 then continue end
+				if bewegt(g.aura, b.i, jetzt + b.i * 1.37, if g.vor > 0 then math.min(jetzt - g.vor, 0.2) else 0, g.kam.CFrame, b.vp.AbsoluteSize / lupe(b.vp)) then g.vor = jetzt else malereien[b.vp] = nil end
+			end
+			runde += 1
+			if da == 0 then break end
+			task.wait()
+		end
+		bewegen = false
+		B.schleifen -= 1
+	end)
 end
 local function durchsehen()
 	local neuGebaut, aktiv = 0, 0
@@ -432,6 +628,7 @@ local function durchsehen()
 			table.remove(bilder, n) -- Kachel zerstört (ihr Bild mit ihr)
 		elseif b.vp then
 			if imBlick(b, 120) then aktiv += 1 else weglegen(b) end
+			if b.vp and malereien[b.vp] then kachelnBewegen() end
 		end
 	end
 	local jeBild = if Leistung.stufe >= 3 then 2 else 1

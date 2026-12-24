@@ -1,11 +1,12 @@
-# Blechduell für Roblox (Fassung R-3.2)
+# Blechduell für Roblox (Fassung R-3.3)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 
-**Stand der Prüfung:** Seit dem 22.12. läuft das Spiel in echtem Roblox Studio (Windows): Es startete ohne rote Zeile,
-Lobby und Match liefen mit 60 Bildern pro Sekunde (GeForce RTX 3060). Zwei Spieler auf einem lokalen Server sind geprüft
-(R-3.2, auf einem Mac). Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel.
+**Stand der Prüfung:** Seit dem 22.12. läuft das Spiel in echtem Roblox Studio (Windows, seit R-3.2 auch auf einem MacBook): Es startet ohne rote Zeile,
+Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
+Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf, nicht das Aussehen).
+Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
 ## So startest du es
@@ -68,6 +69,57 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-3.3 (24.12.)
+
+Die größte Fassung bisher: Karten, Raketenkrieg, Siegerehrung, Auren, Menüs und Sprachen sind neu. Schaden und Feuerrate der Waffen sind gleich geblieben.
+
+**Raketenkrieg**
+
+- **Neue Basen** (`src/client/Basenbild.luau`). Der Kern dreht sich in Ringen, der Geschützturm hat zwei, drei oder vier Rohre, die Abwehr lädt sichtbar nach, der Schildwerfer trägt eine Kuppel. Jede Stufe sieht anders aus.
+- **Startschacht aus Glas.** Du siehst die nächste Rakete darin stehen. Die Luke fährt auf, es dampft und zündet, die Rakete hebt genau dort ab, wo sie stand, danach hebt der Aufzug die nächste hoch.
+  Vom Kauf bis zum Abheben vergehen 0,8 Sekunden; die Flugzeit ist gleich geblieben.
+- **Schrottpresse.** Lose Teile kommen aus dem Schacht hoch, der Stempel fällt darauf und drückt immer langsamer, zwei Bänder halten den Ballen zusammen. Nichts steckt mehr ineinander.
+- **Waffenständer, Funkturm und Schrotthaufen** sind neu gebaut (`src/client/Feldbild.luau`). Der Kreis um den Funkturm füllt sich, während du ihn eroberst.
+- **Schaden sieht man.** Ab zwei Dritteln Leben raucht ein Bauwerk, ab einem Drittel brennt es. Wird es zerstört, fliegt es in Stücke.
+- **Fällt ein Kern,** zeigt die Kamera allen 2,8 Sekunden lang die Explosion und die brennende Ruine. Erst dann ist das Match zu Ende.
+- **Neun Raketen neu gebaut, dazu „Heuler“** (150 Schrott): acht kleine Raketen, die vor dem Einschlag pfeifen wie früher Fliegerbomben. 45 Schaden je Stück am Kern, 22 an Robotern. Zwei von acht fallen immer nah am Kern.
+- **25 neue Töne:** Luke, Dampf, Zündung, Grollen beim Steigen, Pfeifen, Einschlag je Größe, Donner aus der Ferne, Sirene, Flak, Presse, Turm.
+- Behoben: Jeder Einschlag wurde doppelt gezeichnet und klang doppelt. Der Alarm kam auch bei der Tarnkappe und bei jeder Rakete einer Salve einzeln. Treffer auf sichtbare Raketen kurz vor dem Einschlag zählten nicht.
+
+**Karten**
+
+- **Alles, was du siehst, hält auf.** Rund 4.500 unsichtbare Hüllen sitzen genau auf den Formen (`src/server/Huelle.luau`): Bäume, Statuen, Fahrzeuge, Kräne. Hindurch geht man nur, wo es Absicht ist: Gras, Blätter, Feuer, kleine bewegte Dinge und alles, was weniger als 0,6 Studs vorsteht.
+- **Eingerichtete Zimmer hinter den Fenstern** (`src/server/Raum.luau`): 140 Räume mit 38 Einrichtungen, zum Beispiel Wohnzimmer, Werkstatt, Teestube, Serverraum.
+- **Gesprühte Motive statt einfacher Symbole** (`src/client/Graffiti*.luau`, `Wappen.luau`, `Mittelbild.luau`): 17 Motive, zum Beispiel Drache, Haimaul, Sensenmann, Oni, Kobra und Krake. In der Mitte jeder Karte liegt eine Bestie,
+  Team Rot kämpft unter dem Drachen, Team Blau unter dem Haimaul. Pfeile, Herzen, Blitze, „24H“ und alle Emojis sind von Wänden, Böden und aus den Menüs verschwunden.
+- **Landschaft bis zum Horizont** (`Ferne.luau`, `Gelaende.luau`): Berge, Wasserfall, Vulkan, Straßen, Türme mit Licht in den Fenstern, Vögel.
+- **Mauern aus der Nähe** (`Mauerwerk.luau`): Ziegel, Fugen, Platten, Einschusslöcher und Ruß. Dazu weiche Schatten am Boden, Pfützen, Efeu, Seile und bewegte Leuchttafeln (`Zierwerk.luau`, `Bodenlicht.luau`, `Leuchttafel.luau`).
+- **Kein Stocken beim Kartenstart:** Alles Neue baut der Rechner in kleinen Häppchen. Die Grafikstufe „Auto“ fängt sich wieder, pendelt nicht mehr und kommt mit Bildschirmen zurecht, die nur 30 Bilder zeigen.
+
+**Siegerehrung**
+
+- Eine Bühne mit drei Podesten, Feuerwerk und Nebel, die drei Besten kommen nacheinander an. Danach zeigt eine Rangliste Platz 1 bis 3 als große Karten mit Roboter, Medaille und Leistung.
+
+**Auren, Schussfarben, Anzeige**
+
+- **36 Auren und 21 Schussfarben** zum Kaufen mit Coins (`src/shared/Zier.luau`, `AuraBau.luau`, `AuraBild.luau`). Die sechs roten sind „mythisch“, eine Stufe über legendär. Alles ist reine Zierde.
+- **Anzeige aus Glas:** Knöpfe, Tafeln und Fenster sind durchsichtig wie am iPhone, das frühere Gelb ist Rot. Jeder Skin zeigt seine Seltenheit durch Farbe und Schild.
+- **Runde Arme** mit Handschuhen und Panzerschale in der Ich-Sicht, spitzes Mündungsfeuer.
+- **„Zerstört von …“** steht auf einer Glastafel, ein Balken darunter läuft ab, bis du wieder da bist. Vorher war es blanke rote Schrift ohne Hintergrund.
+- Handys mit Aussparung: Das Fadenkreuz stand rund 10 Bildpunkte neben der Schusslinie, jetzt genau darauf.
+
+**22 Sprachen** statt zwei, siehe „Sprachen“ weiter unten.
+
+**Behoben (Fairness und Schummel-Schutz)**
+
+- Wer zum Gegner springt, schießt und zurückspringt, trifft nichts mehr. Wer in einem Kern, Bauwerk oder Turm steht, wird hinausgestellt und richtet von dort keinen Schaden an.
+- Treffer auf Kern und Bauwerke zählen nur, wenn der Schuss sie wirklich erreicht. Ehrliche Treffer zählen wie vorher (gemessen: 3.000 von 3.000 im Stand).
+- Der Raketenwerfer verletzt die Gruppe auch, wenn sein Ziel gerade gefallen ist. Im Gun Game gehört ein ganzer Schuss zu der Waffe, mit der er abgefeuert wurde.
+- Kopftreffer im unteren Drittel des Kopfes zählen als Kopftreffer. Schüsse über die Außenmauer platzen nicht mehr in der Luft.
+- Zombies schlagen nicht mehr durch dünne Wände. Wer auf ein hohes Dach klettert, ist vor ihnen nicht mehr sicher: Nach 4 Sekunden springen sie hinauf.
+- Entsteht im Raketenkrieg ein Bauwerk, wo gerade jemand steht, kommt er daneben ins Freie statt festzustecken.
+- Lädt ein Spielstand verspätet, zieht sich die Figur danach richtig um (Skin, Hut, Aura, Schussfarbe).
 
 ## Neu in R-3.2 (23.12.)
 
@@ -294,11 +346,19 @@ zuletzt `zaehler`, `einschlag`, `schild`, `rk_bau` (alle im Spiel benutzt).
 
 Klingt ein Ton zu laut, zu leise oder an der falschen Stelle: sag mir den Namen – die Lautstärken stehen in `src/client/Waffe.luau`.
 
-## Sprache (seit R-0.8)
+## Sprachen (seit R-0.8 Deutsch und Englisch, jetzt 22)
 
-Das Spiel gibt es auf Deutsch und Englisch. Beim ersten Besuch richtet es sich nach der Sprache, die der Spieler in Roblox eingestellt hat
-(Deutsch nur bei deutscher Einstellung, sonst Englisch). Im Menü steht oben rechts neben „✕“ ein Knopf **Deutsch / English** zum Umschalten;
-die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem Browser-Spiel (608 Einträge) plus 180 eigene (zusammen 780, weil 8 eigene einen Eintrag des Spiels ersetzen) für Texte, die es nur in Roblox gibt.
+Deutsch, Englisch, Spanisch, Portugiesisch, Französisch, Italienisch, Niederländisch, Polnisch, Russisch, Ukrainisch, Türkisch, Indonesisch, Malaiisch,
+Vietnamesisch, Thai, Filipino, Japanisch, Koreanisch, Chinesisch (vereinfacht und traditionell), Arabisch und Hindi.
+Ohne eigene Wahl richtet sich das Spiel nach der Sprache, die der Spieler in Roblox eingestellt hat (gibt es sie nicht, wird es Englisch). Im Menü steht oben rechts
+neben „×“ ein Knopf mit der Weltkugel und der eingestellten Sprache. Er öffnet ein Fenster mit allen Sprachen, jede in ihrem eigenen Namen, dazu
+„Automatisch (wie in Roblox eingestellt)“. Alles wechselt sofort; die Wahl wird mit dem Spielstand gespeichert. Auch das Ladebild gibt es in allen Sprachen
+(es richtet sich immer nach Roblox, weil der Spielstand dann noch nicht da ist).
+Zahlen stehen so da, wie man sie in der Sprache schreibt: 1.500 und 22,6 % (Deutsch, Spanisch …), 1 500 (Französisch, Polnisch …) oder 1,500 und 22.6 % (Englisch, Japanisch …).
+Das Prozentzeichen auch: „74 %“, „74%“ oder türkisch „%74“. Das Wort hinter einer Zahl passt zu ihr: russisch 1 монета, 3 монеты, 5 монет.
+Aufzählungen haben im Japanischen, Chinesischen und Arabischen ihr eigenes Komma. Roblox nennt Tasten nach ihrem Platz auf der englischen Tastatur; damit „M öffnet das Menü“
+auch auf einer französischen stimmt, zählt dort zusätzlich die Taste mit dem Aufdruck M.
+Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den Wänden werden nie übersetzt.
 
 ## Steuerung
 
@@ -336,21 +396,20 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   Jedes Team hat eine Basis mit einem Kern (7.500 Leben). Alle starten mit dem Blaster und 300 Schrott, dazu kommen 5 Schrott pro Sekunde
   (in den letzten 4 Minuten das Doppelte). Mit **B** öffnet man das Basis-Menü: 4 Bauwerke (Geschützturm 250, Raketenabwehr 300,
   Schildgenerator 450, Schrottpresse 250; 6 Bauplätze, je 2 Ausbaustufen), Reparatur des Kerns (350, +500 Leben, alle 30 s) und
-  8 Raketen (Spatz 150 bis Titan 1.500; Schwarm, EMP, Tarnkappe, Inferno mit Brandfeld, Schrott-Magnet). Raketen steigen am eigenen Silo
+  9 Raketen (Spatz 150 bis Titan 1.500; Heuler, Schwarm, EMP, Tarnkappe, Inferno mit Brandfeld, Schrott-Magnet). Raketen steigen am eigenen Silo
   auf und fliegen im Bogen zum Kern des Gegners; tief fliegende kann man abschießen (+40 Schrott). Mit **E** kauft man an den 16 Waffenständern
   eine Waffe (bis zum nächsten Tod) oder heilt sich am eigenen Kern (1 Schrott je Lebenspunkt, mindestens 20, alle 10 s).
   In der Kartenmitte steht der Funkturm (7 s allein im Kreis: 100 Schrott sofort, +3 pro Sekunde fürs Team), auf der Karte liegen Schrotthaufen.
   Wer den Kern des Gegners zerstört, gewinnt; ist die Zeit um, gewinnt die Basis mit mehr Leben. Alle Zahlen kommen aus `Blechduell.html`
   (`src/shared/RaketenDaten.luau`, erzeugt mit `tools/raketen.py`). Bots bauen Turm, Abwehr und Presse, sparen auf Raketen, verteidigen,
   greifen an oder besetzen den Funkturm. **Nicht dabei:** die Robo-Kapsel mit Kampfrobotern, der Versorgungsabwurf, Bots an Waffenständern,
-  die Varianten 1 gegen 1, „jeder gegen jeden“ und 6 Basen. **Abweichungen:** Der Geschützturm dreht sich sofort zum Ziel;
-  Raketen und Bauwerke sind einfache Blöcke.
+  die Varianten 1 gegen 1, „jeder gegen jeden“ und 6 Basen. **Abweichung:** Der Geschützturm dreht sich sofort zum Ziel.
 - **Bots** füllen das Feld auf 6 Kämpfer auf und suchen sich seit R-0.2 einen Weg um Hindernisse (Wegenetz je Karte)
 - **Spielgefühl wie im Browser-Spiel (seit R-0.2):** Ducken (langsamer, genauer, kleineres Ziel), Rutschen aus dem Sprint,
   Sprunghöhe und Schwerkraft nach den Zahlen aus Blechduell, Rückstoß mit Bildrütteln bei schweren Waffen,
   Schadenszahlen über dem Gegner, Treffer-Summe am Fadenkreuz, Meldung „KOPFSCHUSS“, Anzeige, woher man getroffen wird,
   sichtbarer Startschutz (Schild, 1,6 s oder bis zum ersten eigenen Schuss)
-- **Fortschritt:** Level 1–100 mit derselben XP-Tabelle, Ränge, Coins, 40 Erfolge, Daily-Code (1.500 Coins ab Level 25)
+- **Fortschritt:** Level 1–100 mit derselben XP-Tabelle, Ränge, Coins, 71 Erfolge in 10 Reihen, Daily-Code (1.500 Coins ab Level 25)
 - **Fortschritt wie im Browser-Spiel (seit R-0.6)** – Menü-Reiter „Aufgaben“, „Pass“, „Kisten“, „Profil“:
   - **Belohnung am Matchende** nach denselben Regeln: Ein Match zählt ab 60 Sekunden mit Beteiligung; XP für Zeit, Abschüsse, Kopfschüsse, Schaden,
     Rundensiege, Zombie-Runden, Raketenkrieg-Ziele, Serie und Sieg; mit mindestens zwei Menschen auf dem Server ×1,3 XP und volle Coins, allein halbe Coins;
@@ -366,16 +425,16 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - Roboter auf Beinen (seit R-1.3): Knie, Stiefel, Schulterplatten, Hände mit Fingern, dunkles Gesicht mit zwei Leuchtaugen, Brustlampe und Tornister – 63 bis 93 Teile je Roboter, 28 bis 32 je Zombie; bei mehr als 10 Figuren lässt `schlicht` die feinsten Teile weg
 - Karten größer (Faktor 1,8, große Karten 1,28 – mit den 1,25 aus dem Browser-Spiel zusammen 1,6) mit festen Bauten: große Häuser (Satteldach, Giebel, Schornstein, Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe; in Technikwelten Flachdach mit Lüftern, Mast und Leuchtstreifen), kleine Häuser, Rundtürme und Winkelmauern – alle stehen in `m.parts`, Bots und Wegenetz kennen sie
 - Zielen über das Visier: jede Waffe ohne Fernrohr trägt ein Rotpunktvisier (Anhang `Ziel` liegt im Punkt), beim Zielen rückt die Waffe weich vor die Kamera, bis der Punkt genau in der Bildmitte liegt; Zoom je Waffenart, Scharfschützen- und Jagdgewehr mit rundem Fernrohr-Fenster
-- Ich-Sicht: Roboter-Hände und Unterarme (rechte Hand am Griff, linke unter dem Lauf, gelbe Manschetten) halten die Waffe; reine Optik ohne Einfluss auf Treffer – wie sie in Roblox wirklich aussehen, ist nicht geprüft
+- Ich-Sicht: Roboter-Hände und Unterarme (rechte Hand am Griff, linke unter dem Lauf; seit R-3.3 rund, mit Handschuh und Panzerschale) halten die Waffe; reine Optik ohne Einfluss auf Treffer
 - Kamera: Atmung im Fernrohr, Rückstoß und Rütteln liegen nur für ein Bild auf der Kamera und werden vor dem Kamera-Skript von Roblox zurückgenommen (sonst würden sie sich von Bild zu Bild aufsummieren) – das Verhalten der Roblox-Kamera dazu ist aus dem Code abgeleitet, nicht in Roblox geprüft
 - Server (aus dem Prüfer-Bericht): Denk-Schleife der Bots/Zombies fängt Fehler je Figur ab (ein Fehler stoppt sie nicht mehr dauerhaft); Treffer zählen nur, wenn zwischen Trefferpunkt und Gegner keine Wand liegt; in der Pause steht nur die Lobby-Halle (keine Karte mehr dazu); Abstimmen nur in der Pause und nur bei echter Änderung; Zähler der Wegfelder korrigiert. Nicht behoben: Blickrichtung und Bewegung des Schützen werden nicht geprüft, Klassik baut die Karte je Runde in einem Rutsch
 - Oberfläche (aus dem Prüfer-Bericht): Basis-Menü im Raketenkrieg wird nicht mehr jede Sekunde neu gebaut (Klicks gingen verloren); Fähigkeiten-Fenster liegt nicht mehr über dem offenen Menü; Banner und Trefferzahl blenden nicht mehr zu früh aus. Offen: Kauf-Knöpfe ohne Entprellung, Übersetzung pro Bild bei Englisch (Leistung)
-- Leistung (R-1.1): Karten mit deutlich weniger Zierteilen und Lampen (normale Karten 1.200–2.157 statt bis 2.865 Teile, große 2.924–3.772 statt bis 5.663; 5–27 statt 15–55 Lampen je Karte; Raketenkarte 2.103 statt 3.633 Teile) – gezählt in der Nachbildung. Grafik-Stufen im Menü unter „Profil“ (`src/client/Leistung.luau`): Auto, Hoch, Mittel (ohne Schatten, Sonnenstrahlen, Lichthöfe, Schwebeteilchen), Niedrig (zusätzlich ohne Bloom und ohne kleine Zierteile); „Auto“ beginnt am Handy bei Mittel und schaltet eine Stufe herunter, wenn zweimal hintereinander unter 40 Bilder pro Sekunde gemessen werden. Wirkt nur auf dem eigenen Gerät. Ob es in Roblox wirklich flüssiger läuft, ist nicht gemessen.
+- Leistung (R-1.1): Karten mit deutlich weniger Zierteilen und Lampen (normale Karten 1.200–2.157 statt bis 2.865 Teile, große 2.924–3.772 statt bis 5.663; 5–27 statt 15–55 Lampen je Karte; Raketenkarte 2.103 statt 3.633 Teile) – gezählt in der Nachbildung. Grafik-Stufen im Menü unter „Profil“ (`src/client/Leistung.luau`): Auto, Hoch, Mittel (ohne Schatten, Sonnenstrahlen, Lichthöfe, Schwebeteilchen), Niedrig (zusätzlich ohne Bloom und ohne kleine Zierteile); „Auto“ beginnt am Handy bei Mittel und schaltet eine Stufe herunter, wenn zweimal hintereinander unter 40 Bilder pro Sekunde gemessen werden (seit R-3.3 auch wieder hinauf, sobald es lange genug flüssig läuft). Wirkt nur auf dem eigenen Gerät. Ob es in Roblox wirklich flüssiger läuft, ist nicht gemessen.
 - Kisten (R-1.1): Kisten gibt es jetzt auch für Coins aus den Matches – Blechkiste 400, Große Kiste 1.200, Mega-Kiste 3.500; der Knopf „kaufen und öffnen“ öffnet sofort, das Fünferpack ist 10 % billiger. Jede geöffnete Kiste füllt die **Glücksleiste** (Blechkiste +1, Große +3, Mega +8, Titan +12); bei 40 Punkten liegt ein episches oder legendäres Teil zusätzlich in der Kiste (hat man schon alle: 40 Juwelen). Neue Kisten-Öffnung: 3D-Kiste, die hereinfällt, wackelt und aufspringt, Strahlenkranz und Lichtsäule in der Farbe des besten Gewinns, bei einem Skin eine Gewinnleiste, die wie ein Glücksrad ausläuft, danach alle Gewinne als Karten, die Glücksleiste und „Nochmal öffnen“ bzw. „Noch eine“. Die Titan-Kiste bleibt wie sie war (60.000 Coins oder 250 Juwelen). Kein echtes Geld, keine Robux.
 - Ergebnis-Bildschirm (R-1.1): Nach dem Match steht unter der Belohnung, wofür die Coins gerade reichen („Deine Coins reichen für: Große Kiste“), wie viele Coins zur Blechkiste fehlen oder wie viele Kisten noch ungeöffnet sind – mit Stand der Glücksleiste und einem Knopf direkt zu den Kisten.
 - Klassik (R-1.1): Zwischen zwei Runden stehen Boden, Mauern und Wände der neuen Karte sofort, die Zierde (der größte Teil der Karte) kommt danach in Häppchen von 60 Teilen je Bild ins Spiel – die Geräte der Spieler müssen nicht mehr die ganze Karte in einem Augenblick laden.
 - Schummel-Schutz (R-1.1): Hat die Prüfung länger als 1 s geruht (Klassik: Pause zwischen zwei Runden, der Sieger läuft mit derselben Figur weiter), rechnet sie von vorn – sonst wurde der Sieger beim Rundenstart zurückgestellt. Der Server rechnet mit, wie weit eine Spielerfigur höchstens gekommen sein kann (Sprint, Rutschen, Stiefel, Adrenalin, dazu ein Viertel Luft; bei stockender Verbindung dürfen 2,5 s nachgeholt werden). Wer weiter kommt, schießt 1 s lang nicht; beim dritten Mal in 10 s oder bei einem Sprung quer über die Karte stellt der Server die Figur zurück. Schüsse, die mehr als 100° an der Blickrichtung der Figur vorbeigehen, zählen nicht (erst nachdem bei diesem Spieler fünf Schüsse zur Blickrichtung gepasst haben – als Sicherung, falls ein Gerät die Figur anders dreht; ein einzelner Ausreißer geht durch, weil der Server nach einer blitzschnellen Drehung die neue Blickrichtung manchmal noch nicht kennt – erst der nächste binnen 2 s zählt nicht); Kugeln außerhalb des Streukegels der Waffe zählen nicht. Schalter und Zähler: `K.SCHUTZ` in `src/server/Kampf.luau` (`an = false` schaltet alles ab).
-- Kleinere Entlastungen (R-1.1): Der Reiter „Kisten“ im Menü trägt eine gelbe Marke mit der Zahl der ungeöffneten Kisten (`reiterMarke` in `src/client/Gui.luau`). Der Server legt die Einstellungen für Sichtlinien auf die Karte nur noch einmal je Karte an (`Karten.strahlKarte()`), statt bei jedem Schuss und jeder Explosion neu. Schuss-Spuren, Funken, Einschlag-Splitter (Vorrat von 48 Teilen je Art) und Schadenszahlen (Vorrat von 24) werden wiederverwendet (`src/client/Waffe.luau`), statt für jede Kugel und jeden Treffer neue Teile zu bauen und wieder zu löschen.
+- Kleinere Entlastungen (R-1.1): Der Reiter „Kisten“ im Menü trägt eine rote Marke mit der Zahl der ungeöffneten Kisten (`reiterMarke` in `src/client/Gui.luau`). Der Server legt die Einstellungen für Sichtlinien auf die Karte nur noch einmal je Karte an (`Karten.strahlKarte()`), statt bei jedem Schuss und jeder Explosion neu. Schuss-Spuren, Funken, Einschlag-Splitter (Vorrat von 48 Teilen je Art) und Schadenszahlen (Vorrat von 24) werden wiederverwendet (`src/client/Waffe.luau`), statt für jede Kugel und jeden Treffer neue Teile zu bauen und wieder zu löschen.
 - Entlastungen aus der Code-Durchsicht (R-1.1): Töne werden nicht mehr bei jedem Abspielen kopiert, sondern laufen über Stimmen reihum (`stimmen` in `src/client/Waffe.luau`: je Name 8 für Schüsse, 4 für alles andere). Treffen mehrere Kugeln eines Schusses im selben Augenblick (Schrot, Fächer), zählt die Summe jede mit, Ton, Zahl und Aufblitzen gibt es aber nur einmal (`letzterTreffer` in `src/client/Main.client.luau`, `dicht` in `G.treffer`). Explosionen nehmen eine der vier Lampen aus dem Vorrat statt eines neuen Lichts; höchstens 18 Trümmerbrocken gleichzeitig (`TRUEMMER_MAX`). Raketen tragen ihr mitfliegendes Licht nur auf „Hoch“ und nie im Schwarm. Die Waffe in der Hand bleibt beim Wiedereinstieg stehen, wenn es dieselbe ist (`modellWi`). Auf „Niedrig“ wird sie ohne Kleinteile gebaut; das Glas des Rotpunkt-Visiers ist kein Glas-Material mehr. Auf „Mittel“ schlägt die Grafik-Automatik neue Teile nicht mehr einzeln nach (`src/client/Leistung.luau`). Der Server behält ein Wege-Feld zu einem festen Ziel 30 s statt 4 s (`K.feld` in `src/server/Karten.luau`). In der Lobby leuchten 20 Lampen weniger wirklich (jede zweite Steh- und Hängelampe, jedes vierte Pfeilerlicht – die übrigen glühen weiter), dafür etwas heller. Die 144 Fensterbänder der Lobby-Stadt sind nicht mehr halb durchsichtig; die drei Portal-Strahlen fallen ab „Mittel“ weg (wie die Lichthöfe). Feuerball und Ring einer Explosion kommen aus einem Vorrat von je acht Teilen (`W.explosion`, `W.ring`) statt jedes Mal neu gebaut zu werden. Die Waffe in der Hand wird beim Verstecken (Zielfernrohr, Menü, zerstört) nicht mehr aus der Welt genommen, sondern weit nach oben geparkt (`verstecken` in `src/client/Waffe.luau`).
 - Sanfter Aufbau (R-1.1): Auch beim Matchstart steht die Karte sofort (Boden, Mauern, Wände), die Zierde kommt in Häppchen von 60 Teilen je Bild nach (`Karten.bauen(…, true)`). Die Lobby macht es nach dem Match genauso: Boden, Wand, Portale, Geräte und Anzeige sofort, Stadt, Einrichtung und Statuen in Häppchen (`L.bauen` in `src/server/Lobby.luau`; `L.sofort = true` baut alles in einem Rutsch). Lebens- und Munitionsanzeige werden nur noch neu gesetzt, wenn sich die Zahl ändert.
 - Tagesgeschenk (R-1.1): Jeden Tag gibt es im Reiter „Kisten“ eine Kiste gratis. Sieben Felder zeigen die Serie: Tag 1, 2, 4 und 5 Blechkiste, Tag 3 und 6 Große Kiste, Tag 7 Mega-Kiste, danach beginnt sie von vorn; ein ausgelassener Tag kostet eine Stufe (seit R-1.2) (`F.TAGESKISTE` und `F.tagesKiste` in `src/shared/Fortschritt.luau`, Aktion `geschenk` und Speicherfeld `gt` in `src/server/Spielstand.luau`). Der Tag wechselt um 0 Uhr Weltzeit (1 Uhr deutscher Winterzeit). Wartet das Geschenk, zählt es in der Marke am Reiter mit, und der Ergebnis-Bildschirm bietet es zuerst an.
@@ -395,14 +454,14 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **Aussehen (seit R-0.7):** Hüte (alle 27, im Reiter „Skins“ mit Coins zu kaufen, Preise wie im Browser-Spiel; Bots tragen manchmal einen),
   mehr Einzelteile an Roboter und Waffen (Hals, Brustlicht, Tornister mit Düsen, Kimme und Korn, Zielfernrohr-Linse …),
   Licht und Stimmung je Kartenwelt (Tageszeit, Farbstich, Leuchten, Sonnenstrahlen, Schnee/Funken/Blüten/Staub in der Luft),
-  Zierde auf den Karten (Bodenfugen, Mauerkrone, Eckpfeiler mit Licht, Kistendeckel – nichts davon ist ein Hindernis),
+  Zierde auf den Karten (Bodenfugen, Mauerkrone, Eckpfeiler mit Licht, Kistendeckel; was mehr als 0,6 Studs vorsteht, hält seit R-3.3 auf),
   Effekte (Mündungsblitz mit Licht, Splitter am Einschlag, Leuchtring und Lichtblitz bei einer Zerstörung).
   Blender-Modelle werden benutzt, sobald sie im Ordner `Modelle` liegen (Anleitung oben).
 - **Wandschmuck (seit R-0.9, neu in R-1.3):** Platten, Fugen, Rohre, Gesims und Leuchtlinien baut `WD.wandseite` in `src/server/Weltding.luau`. Alles ist Zierde ohne Kollision.
 - **Größere Karten und Kulisse (seit R-1.0):** Alle Karten außer dem Raketenfeld sind größer (die 14 normalen und die Atomsiedlung 1,45-mal, die fünf großen 1,3-mal in jede Richtung;
   `Ku.vergroessern` in `src/server/Kulisse.luau` schiebt zusammenhängende Wandgruppen auseinander und füllt die neue Fläche mit gespiegelter Deckung).
   Neue feste Deckung: Kisten, Fässer, Betonsperren und Container (Zahl nach Fläche; Bauteile mit 7. Eintrag im Kartenplan, Form in `Ku.form`).
-  Neue Zierde (nichts davon ist ein Hindernis): Bodenzeichen (Mittelring, Warnstreifen, Flecken, Gullys, Risse, Pfeile), Rohre und Wandlampen bzw. Fackeln und Fahnen,
+  Neue Zierde (seit R-3.3 hält auch sie auf, siehe `Huelle.luau`): Boden (Warnstreifen, Flecken, Gullys, Risse; in der Mitte liegt seit R-3.3 eine gesprühte Bestie), Rohre und Wandlampen bzw. Fackeln und Fahnen,
   Gelände und Landschaft hinter den Mauern je Welt (Hochhäuser mit Fensterbändern und roten Warnlichtern, Mondkuppeln, Containerstapel und Kräne, Pyramiden, Eisberge, Vulkane, Kirschbäume, Kristalle),
   Lichthöfe (`Ku.hof`) um alle Leuchtteile und stärkeres Leuchten (Bloom-Werte ×1,6 + 0,2, Größe 40, Schwelle 0,9).
   Roboter runder: Kuppelkopf, Kugel-Schultern, liegender Rucksack-Zylinder (die Trefferzone „Head“ bleibt der alte Klotz, unsichtbar).
@@ -410,16 +469,13 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 - **Ton und Sprache (seit R-0.8):** 35 Geräusche aus dem Browser-Spiel als Dateien zum Hochladen (jede Waffenart mit eigenem Schuss, Treffer, Kopftreffer,
   Abschuss, eigene Zerstörung, Schaden, Explosion, Raketeneinschlag, Nachladen, Sieg, Niederlage, Start, Kiste, Level …) – bis sie hochgeladen sind,
   Ersatztöne. Neu zu hören: Schaden, Abschuss, Start des Matches, Sieg/Niederlage, Sprung und Landung, fertig geladen, Raketen-Alarm, Level-Aufstieg.
-  Englisch zusätzlich zu Deutsch, umschaltbar im Menü, gespeichert.
+  Sprachen: zuerst Deutsch und Englisch, seit R-3.3 22 (siehe „Sprachen“), umschaltbar im Menü, gespeichert.
 
 ## Was (noch) fehlt
 
 - Im Raketenkrieg: Robo-Kapsel, Versorgungsabwurf, weitere Team-Größen; in Klassik die sechs Fähigkeiten mit fliegenden Kugeln und die Zufalls-Ereignisse
-- Vom Fortschritt: Liga, Meisterschaft je Waffe und je Spielart, Erfolge in Stufen, Waffenskins, Spuren und Tänze. Deshalb gibt es in Kisten nur Roboter-Skins
-  (Hüte gibt es seit R-0.7 zu kaufen, seit 20.12. auch in den Kisten – noch nicht im Pass),
-  und 8 der 100 Pass-Belohnungen, die im Browser-Spiel ein solches Teil sind, geben hier 2.000 Coins (so wie das Spiel es bei einem fehlenden Teil macht).
+- Vom Fortschritt: die Liga. In Kisten gibt es nur Roboter-Skins und Hüte; 8 der 100 Pass-Belohnungen, die im Browser-Spiel ein Waffenskin oder eine Spur sind, geben hier 2.000 Coins.
   Aufgaben mit „Bots auf Schwer“ gibt es nicht (die Bots haben hier keine wählbare Stärke); dafür rückt die nächste Aufgabe derselben Stufe nach.
-  Der Tagesshop mit einzelnen Teilen fehlt. Die Kisten-Animation (siehe unten) ist einfach: gezeichnete Kiste aus Flächen, kein 3D-Modell.
 - Die Blender-Modelle sind nicht in der Spieldatei: Sie müssen in Roblox Studio von Hand eingefügt werden (Anleitung oben).
   Karten, Kisten und Raketen gibt es nicht als Modell. Nur die eingebauten Hüte bewegen sich,
   ein Hut aus Blender steht still.
@@ -449,13 +505,13 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
   wie die Bewegung in Roblox aussieht, ist nicht gesehen. Für den Test lässt sich die Startpause vor dem ersten Match über das Attribut `PauseStart` des Workspace dehnen
   (Standard 8 s) – der Ablauf-Test setzte sie vorher zu knapp und schlug gelegentlich fehl.
 - Zombie-Stöhnen fehlt. Die Lautstärken der Töne sind nur gemessen, nicht mit Ohren abgestimmt.
-- Englisch: Namen von Spielern bleiben, wie sie sind; heißt ein Spieler wie ein deutsches Wort aus dem Spiel (z. B. „Rot“), wird sein Name mit übersetzt.
-  Fehlermeldungen für Entwickler (Ausgabe-Fenster, `[Blechduell] …`) bleiben deutsch. Weitere Sprachen gibt es nicht.
+- Sprachen: Fehlermeldungen für Entwickler (Ausgabe-Fenster, `[Blechduell] …`) bleiben deutsch. Kommt ein neuer Text ins Spiel, muss er in allen Sprachen nachgetragen werden;
+  bis dahin steht er dort auf Englisch da. Wie Arabisch (von rechts nach links), Thai, Hindi und die Weltkugel in Roblox aussehen, ist nicht gesehen.
 - Admin-Menü (mit Absicht nicht übernommen)
 - Zusammenspiel mit der Browser-Fassung gibt es nicht: Roblox-Spiele können nur mit Roblox-Spielern spielen.
 - **Durchsicht Laufzeit (Figurengröße):** Hüfthöhe (Ducken) und Waffen-Platz richten sich jetzt nach dem Größenfaktor der Figur (Klassik-Fähigkeiten); Raketen, die senkrecht starten, drehen sich nicht mehr unsauber. Nur in der Nachbildung geprüft, nicht in Roblox.
 - **Ladefehler:** Klappt das Laden des Spielstands nicht (Dienst gestört, Studio ohne API-Zugriff), spielt man weiter, es wird nichts gespeichert (kein Überschreiben) und eine Meldung weist darauf hin.
-- **Durchsicht Handy-Oberfläche:** Munition/Waffenname rücken links von der Knopfspalte (MENÜ/BASIS), Meldungen sind nie breiter als der Bildschirm, die Oberzeile kürzt zu lange Texte. Nur gelesen und gerechnet, nicht auf echten Handys gesehen. Noch offen: Zeilen der Abschussliste können bei 640×360 durch die Munition laufen; Texte in der Mitte unten können von DUCKEN/LADEN verdeckt werden; kein Abstand zu Notch/Ecken (ScreenInsets); Zielfernrohr-Balken haben feste Breite.
+- **Durchsicht Handy-Oberfläche:** Munition/Waffenname rücken links von der Knopfspalte (MENÜ/BASIS), Meldungen sind nie breiter als der Bildschirm, die Oberzeile kürzt zu lange Texte. Seit R-3.3 behoben: Abschussliste am kleinen Handy, Texte in der Mitte unten, Aussparung und runde Ecken (`Vollbild.luau`), rundes Zielfernrohr. Gerechnet und im Geräte-Simulator von Studio gesehen, nicht auf echten Handys.
 - **Spielstand mit Sitzungssperre (20.12.):** Beim Laden trägt sich der Server in den Spielstand ein (`sitz` = Server-Kennung und Zeit, `UpdateAsync`), jedes Speichern frischt das auf, beim Verlassen wird es gelöscht.
   Hält noch ein anderer Server den Stand (jemand wechselt in Sekunden den Server), wartet das Laden bis zu sechsmal 3 s auf dessen letztes Speichern; ein Eintrag älter als 5 Minuten (abgestürzter Server) sperrt nicht.
   Ein Server, der die Sperre verloren hat, überschreibt nichts mehr. Zahlen in `Spielstand.SPERRE`.
@@ -581,7 +637,27 @@ die Wahl wird mit dem Spielstand gespeichert. Die Übersetzungen kommen aus dem 
 
 ## Was geprüft wurde – und was nicht
 
-Geprüft (außerhalb von Roblox, mit `tools/pruefen.sh`):
+**Stand R-3.3.** `tools/pruefen.sh` lässt 17 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+
+| Reihe (`tests/…sh`) | Was sie prüft |
+|---|---|
+| `lauf` | Zahlen und Regeln aus Blechduell: XP, Preise, Belohnung, Fähigkeiten, Raketen |
+| `spiel` | ganze Matches in allen Spielarten, Menüs, Handy, Controller, hängende Bots (3 bis 7 Minuten) |
+| `spielstand` | Speichern, Nachladen, Doppelklick, kaputte Stände, Kaufen mit zu wenig Coins |
+| `werkbank` | einzelne Bots, Zombies und Treffer auf einer leeren Karte, Schüsse durch Wände |
+| `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
+| `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |
+| `raum` | Zimmer hinter den Fenstern: nichts schwebt, nichts steckt ineinander |
+| `zierwerk`, `mauerwerk`, `graffiti` | Wandschmuck, Mauern, gesprühte Motive: Lage, Zahl der Teile, Bauzeit in Häppchen |
+| `zeichen` | keine Pfeile, Herzen, Blitze oder Emojis auf Karten, in der Lobby und im Quelltext |
+| `roboter`, `auren`, `waffen`, `details`, `ehrung` | Figuren, Auren, Waffen, Zierde, Siegerehrung |
+| `sprachen` | 22 Sprachen vollständig, gleiche Lücken, Wechsel im laufenden Spiel |
+
+**Die Nachbildung ist jetzt so streng wie Roblox.** In `tests/mock.luau` steht die Liste aller Klassen, Eigenschaften und Enums, die das Spiel benutzt, dazu ihre Grundwerte – ausgelesen aus echtem Studio
+(`tools/roblox-klassen.luau` und `.py`). Setzt das Spiel etwas, das echtes Roblox ablehnt, wird die Prüfung rot. Anlass: Eine Eigenschaft, die Skripte nicht setzen dürfen, ließ in Studio alle gesprühten Motive verschwinden,
+und keine Prüfung hatte es gemerkt.
+
+Was die Reihen im Einzelnen seit den ersten Fassungen prüfen (außerhalb von Roblox):
 
 1. **Schreibweise aller Roblox-Befehle:** Der ganze Code wird im strengen Modus gegen die Liste der echten
    Roblox-Befehle geprüft (Programm luau-lsp). Ergebnis: keine Meldung.
@@ -631,6 +707,15 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 ## Für Entwickler
 
 - Quelltext in `src/` (`shared` für beide Seiten, `server`, `client`), Aufbau in `default.project.json` (Rojo).
+- **Neue Dateien seit R-3.3.** Karten (Server): `Huelle.luau` (unsichtbare feste Hüllen), `Raum.luau` (Zimmer), `Spruehwand.luau` (Plätze für Wandbilder).
+  Karten (nur auf dem Gerät des Spielers, abhängig von der Grafikstufe): `Gelaende.luau` und `Ferne.luau` (Landschaft), `Zierwerk.luau` mit `Bodenlicht.luau`, `Leuchttafel.luau` und `Mittelbild.luau`, `Mauerwerk.luau`,
+  `Wappen.luau` (Bestien der Teams), `Graffiti*.luau` (17 Motive, Schrift, Pinsel). Raketenkrieg: `Basenbild.luau`, `Feldbild.luau`, `Raketenbild.luau`. Zierde der Figur: `Zier.luau`, `AuraBau.luau`, `AuraBild.luau`, `AuraLeben.luau`.
+  Oberfläche: `Glas.luau`, `Vollbild.luau` (Handys mit Aussparung), `Sprachwahl.luau`. Grundformen aus Roblox-Netzen: `Form.luau`.
+- **Zeit je Bild:** Was der Rechner des Spielers selbst baut, läuft über `Leistung.bauzeit(gilt)` – ein gemeinsames Zeitkonto je Bild. Nach jedem Stück `weiter()` fragen, sonst ruckelt der Kartenstart.
+- **Gesprühte Motive** bestehen aus einfachen Flächen und Linien. Durchsichtige Linien (`Path2D`) brauchen einen `UIGradient` als Kind: `Path2D.Transparency` darf ein Skript in Roblox nicht setzen.
+- **Liste der Roblox-Klassen auffrischen** (nach einem Roblox-Update oder wenn die Prüfung „unbekannte Klasse“ meldet): `tools/roblox-klassen.luau` in Studio in die Befehlszeile einfügen, Datei speichern, dann
+  `python3 tools/roblox-klassen.py <Datei.rbxlx>`. `--pruefen` sagt, ob die Liste noch alles enthält, was der Code benutzt.
+- **Einzelne Reihe an einem anderen Stand:** `PROJEKT=<Ordner> sh tests/zeichen.sh` (auch `graffiti`). `KARTEN=2,12` und `SAAT=7` schränken `zierwerk`, `mauerwerk`, `zeichen` und `graffiti` ein, `TEIL=1` oder `2` teilt lange Reihen.
 - `src/shared/Daten.luau` wird aus dem Browser-Spiel erzeugt, nicht von Hand ändern:
   `node tools/daten-export.js data.json`, dann `python3 tools/daten.py data.json <Version>`.
 - `src/shared/PerkDaten.luau` (Fähigkeiten für Klassik) wird ebenfalls erzeugt: `python3 tools/perks.py`.
@@ -644,8 +729,20 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
   bei jedem Lauf Byte für Byte gleich). Namen und Ersatztöne stehen in `src/client/Waffe.luau` (`ERSATZ`); `W.ton(name)` nimmt einen Sound aus `ReplicatedStorage/Toene`, sonst den Ersatz.
 - `src/shared/SprachDaten.luau` (Deutsch → Englisch) wird erzeugt: `cd projekt && node roblox/tools/sprache-export.js /tmp/en.json && python3 roblox/tools/sprache.py /tmp/en.json`
   (`--offen` zeigt Texte im Code, die auf Englisch unverändert blieben). Texte, die es nur in Roblox gibt, stehen in `tools/sprache-roblox.json` – **dort nachtragen, wenn ein neuer Text dazukommt**.
+  Ohne das Browser-Spiel: `python3 tools/sprache.py --eigene` arbeitet nur `tools/sprache-roblox.json` neu ein.
   Alle Texte im Code bleiben deutsch; `src/client/Text.luau` übersetzt jede Beschriftung beim Anzeigen (`src/shared/Sprache.luau`, längste Wendung zuerst, nur an Wortgrenzen).
-  Ein Text, der nie übersetzt werden darf (Code-Wort), bekommt das Merkmal `Fest`.
+  Ein Text, der nie übersetzt werden darf (Code-Wort), bekommt das Merkmal `Fest`. Setzt das Spiel einen Text selbst aus Übersetztem und Festem zusammen, gehört er in `Text.fest()`.
+  Jede neue eigene Anzeige (ScreenGui, SurfaceGui, BillboardGui) braucht `AutoLocalize = false`, sonst übersetzt Roblox noch einmal darüber.
+- Die übrigen 20 Sprachen stellen Sätze um, darum gibt es dort ganze Texte und Satzmuster mit Lücken („Noch {1} Punkte bis Stufe {2}“). Die Übersetzungen stehen in
+  `tools/sprachen/<Kürzel>.json` (Deutsch → Übersetzung), die Liste aller Texte in `tools/sprachen/schluessel.json`, Nachgetragenes in `tools/sprachen/zusatz.json`.
+  `python3 tools/sprache.py --sprachen` macht daraus `src/shared/Sprachen/<Kürzel>.luau`, die gemeinsame Schlüsselliste `Schluessel.luau` und `src/first/Ladetexte.luau`.
+  Fehlt irgendwo ein Text oder passen die Lücken nicht, schreibt es nichts und zeigt eine Liste. `--pruefen` meldet, ob die erzeugten Dateien noch zu den JSON-Dateien passen.
+  **Neuer Text im Spiel:** in allen Sprachen in `zusatz.json` eintragen (Beispiel steht dort; bei Lücken dazu `"luecken": ["Zahl"]`, Arten wie in `schluessel.json`), dann erzeugen.
+  **Mehrzahl:** In einer Übersetzung darf „{1} {1:moneda|monedas}“ stehen: Es kommt das Wort hin, das zur Zahl in Lücke 1 passt. Polnisch, Russisch und Ukrainisch brauchen drei Formen
+  („{1} {1:монета|монеты|монет}“ für 1, 2 bis 4 und ab 5), alle anderen zwei. Ohne diese Schreibweise steht der Satz einfach immer gleich da.
+  **Neue Sprache:** in `S.LISTE` in `src/shared/Sprache.luau` eintragen, `<Kürzel>.json` dazulegen, erzeugen.
+- Prüfungen dazu (Sekunden): `sh tests/sprachen.sh` – Tabellen vollständig, gleiche Lücken, Zahlen, Gebiete, Wechsel im laufenden Menü und zurück, Fenster „Sprache wählen“
+  (Maus, Handy, Controller), Speichern, Ladebild, Spielernamen, Zeit je Text. Läuft mit ausgedachten Sprachen, in denen jedes Wort rückwärts steht: Stehen gebliebenes Deutsch fällt so sofort auf.
 - Datei für Roblox Studio neu bauen: `rojo build default.project.json -o Blechduell-Roblox.rbxlx`
 - Prüfprogramme laden (rojo, luau-lsp, luau, globalTypes.d.luau – feste Fassungen, Linux): `sh tools/einrichten.sh [Ordner]`; die Zeile zum Prüfen steht am Ende der Ausgabe.
 - Prüfen: `BIN=<Ordner mit rojo, luau-lsp, luau> DEFS=<globalTypes.d.luau> sh tools/pruefen.sh`

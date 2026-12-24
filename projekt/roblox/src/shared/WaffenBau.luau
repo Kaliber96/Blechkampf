@@ -621,12 +621,16 @@ function WB.blender(art: string, m: Model, griff: BasePart, md: any, einfach: bo
 end
 
 -- ---------- Roboterarme der Ich-Sicht ----------
-local WEG: { [string]: boolean } = { Fingerkuppe = true, Handruecken = true, Gelenk = true, Armring = true, Plattenkante = true, Plattenschraube = true, Kolbenstange = true } -- fallen auf „Niedrig“ weg
+local WEG: { [string]: boolean } = { -- fallen auf „Niedrig“ weg
+	Fingerkuppe = true, Knoechel = true, Handruecken = true, Gelenk = true, Armring = true, Rippe = true, Schalenrand = true, Plattenkante = true, Plattenschraube = true, Kolben = true, Kolbenstange = true,
+}
+local HELLER: { [string]: boolean } = { Plattenkante = true, Schalenrand = true } -- Skinfarbe, ein Viertel heller
 -- Die Hände sind die Gruppen „HandL“ (greift beim Nachladen zum Magazin) und „HandR“ (zieht den Verschluss durch). haut = Farbe des eigenen Skins.
 function WB.arme(art: string, m: Model, griff: BasePart, haut: Color3, gelenk: Color3, ak: Color3, einfach: boolean?)
+	local hell = haut:Lerp(Color3.new(1, 1, 1), 0.25)
 	local function arm(seite: number, hand: Vector3, rueck: Vector3)
 		local basis: BasePart? = nil
-		local function teil(name: string, groesse: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material, form: Enum.PartType?)
+		local function teil(name: string, groesse: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material, form: Enum.PartType?, ei: boolean?)
 			if einfach and WEG[name] then return end
 			local p = Instance.new("Part")
 			p.Name = (if seite < 0 then "L" else "R") .. name
@@ -639,7 +643,12 @@ function WB.arme(art: string, m: Model, griff: BasePart, haut: Color3, gelenk: C
 			p.CanTouch = false
 			p.CastShadow = false
 			p.Massless = true
-			if farbe == haut then p:SetAttribute("Haut", 1) elseif name == "Plattenkante" then p:SetAttribute("Haut", 2) end
+			if ei then -- rundum gewölbt statt eckig
+				local n = Instance.new("SpecialMesh")
+				n.MeshType = Enum.MeshType.Sphere
+				n.Parent = p
+			end
+			if farbe == haut then p:SetAttribute("Haut", 1) elseif HELLER[name] then p:SetAttribute("Haut", 2) end
 			p.CFrame = griff.CFrame * cf
 			p.Parent = m
 			if basis == nil then
@@ -658,37 +667,53 @@ function WB.arme(art: string, m: Model, griff: BasePart, haut: Color3, gelenk: C
 				w.Parent = p
 			end
 		end
-		local ZYLC = CFrame.Angles(0, math.pi / 2, 0)
+		local HOCHKANT = CFrame.Angles(0, 0, math.pi / 2) -- Walze steht senkrecht
 		if seite > 0 then
-			-- rechte Hand umschließt den Griff: Handrücken hinten, Finger vorn herum, Daumen links
-			teil("Hand", Vector3.new(0.3, 0.42, 0.16), CFrame.new(hand + Vector3.new(0.03, 0, 0.2)) * CFrame.Angles(-0.24, 0, 0), haut, LACK)
+			-- rechte Hand umschließt den Griff: gewölbter Handrücken hinten, die Finger laufen rechts entlang und vorn herum, der Daumen liegt links
+			teil("Hand", Vector3.new(0.35, 0.54, 0.3), CFrame.new(hand + Vector3.new(0.035, 0, 0.19)) * CFrame.Angles(-0.24, 0, 0), haut, LACK, nil, true)
+			teil("Handruecken", Vector3.new(0.17, 0.26, 0.08), CFrame.new(hand + Vector3.new(0.045, 0.03, 0.325)) * CFrame.Angles(-0.24, 0, 0), gelenk, METALL)
 			for i = 0, 2 do
-				teil("Finger", Vector3.new(0.28, 0.105, 0.34), CFrame.new(hand + Vector3.new(0.02, 0.1 - i * 0.125, -0.02 + i * 0.03)), gelenk, METALL)
-				teil("Fingerkuppe", Vector3.new(0.1, 0.1, 0.13), CFrame.new(hand + Vector3.new(-0.12, 0.1 - i * 0.125, -0.13 + i * 0.03)), haut, LACK)
+				local y, vor = 0.1 - i * 0.125, i * 0.03
+				teil("Knoechel", Vector3.new(0.13, 0.13, 0.13), CFrame.new(hand + Vector3.new(0.165, y, 0.1 + vor)), haut, LACK, KUGEL)
+				teil("Finger", Vector3.new(0.27, 0.105, 0.105), CFrame.new(hand + Vector3.new(0.16, y, -0.04 + vor)) * QUER, gelenk, METALL, ZYL)
+				teil("Fingerkuppe", Vector3.new(0.3, 0.115, 0.115), CFrame.new(hand + Vector3.new(0.02, y, -0.175 + vor)), haut, LACK, ZYL)
 			end
-			teil("Daumen", Vector3.new(0.09, 0.1, 0.32), CFrame.new(hand + Vector3.new(-0.14, 0.2, 0.1)) * CFrame.Angles(0.1, -0.15, 0), haut, LACK)
+			teil("Daumen", Vector3.new(0.34, 0.12, 0.12), CFrame.new(hand + Vector3.new(-0.14, 0.2, 0.08)) * CFrame.Angles(0.1, -0.15, 0) * QUER, haut, LACK, ZYL)
+			teil("Knoechel", Vector3.new(0.12, 0.12, 0.12), CFrame.new(hand + Vector3.new(-0.115, 0.217, -0.088)), haut, LACK, KUGEL)
 		else
-			-- linke Hand liegt von unten am Vorderschaft: Handfläche unten, Finger rechts hoch, Daumen links hoch
-			teil("Hand", Vector3.new(0.34, 0.13, 0.42), CFrame.new(hand + Vector3.new(-0.02, -0.06, 0)), haut, LACK)
+			-- linke Hand trägt den Vorderschaft von unten: gewölbte Handfläche, drei Finger rechts und der Daumen links hoch, die Kuppen neigen sich zur Waffe
+			teil("Hand", Vector3.new(0.42, 0.24, 0.54), CFrame.new(hand + Vector3.new(-0.02, -0.08, 0.01)), haut, LACK, nil, true)
+			teil("Handruecken", Vector3.new(0.22, 0.06, 0.3), CFrame.new(hand + Vector3.new(-0.02, -0.185, 0)), gelenk, METALL)
 			for i = 0, 2 do
-				teil("Finger", Vector3.new(0.085, 0.26, 0.11), CFrame.new(hand + Vector3.new(0.17, 0.06, -0.14 + i * 0.13)) * CFrame.Angles(0, 0, 0.18), gelenk, METALL)
+				local vor = -0.14 + i * 0.13
+				teil("Finger", Vector3.new(0.2, 0.1, 0.1), CFrame.new(hand + Vector3.new(0.175, 0.02, vor)) * CFrame.Angles(0, 0, 0.12) * HOCHKANT, gelenk, METALL, ZYL)
+				teil("Fingerkuppe", Vector3.new(0.13, 0.11, 0.11), CFrame.new(hand + Vector3.new(0.155, 0.16, vor)) * CFrame.Angles(0, 0, 0.42) * HOCHKANT, haut, LACK, ZYL)
 			end
-			teil("Daumen", Vector3.new(0.085, 0.24, 0.12), CFrame.new(hand + Vector3.new(-0.19, 0.06, 0.08)) * CFrame.Angles(0, 0, -0.18), haut, LACK)
-			teil("Handruecken", Vector3.new(0.24, 0.05, 0.3), CFrame.new(hand + Vector3.new(-0.02, -0.14, 0)), gelenk, METALL)
+			teil("Daumen", Vector3.new(0.22, 0.125, 0.125), CFrame.new(hand + Vector3.new(-0.195, 0.03, 0.07)) * CFrame.Angles(0, 0, -0.14) * HOCHKANT, haut, LACK, ZYL)
+			teil("Knoechel", Vector3.new(0.13, 0.13, 0.13), CFrame.new(hand + Vector3.new(-0.18, 0.15, 0.07)), haut, LACK, KUGEL)
 		end
-		-- Unterarm: Gelenkkugel, Leuchtring, dunkles Rohr, Panzerplatte in Skinfarbe, Kolbenstange
+		-- Unterarm: Gelenkkugel, Leuchtring, Kühlrippen, runde Panzerschale in Skinfarbe mit Deckplatte und Leuchtlinie, daneben ein Kolben
 		local start = hand + (if seite > 0 then Vector3.new(0.05, -0.06, 0.3) else Vector3.new(-0.05, -0.12, 0.2))
 		local zu = start + rueck
-		local laenge = rueck.Magnitude
+		local L = rueck.Magnitude
 		local richt = CFrame.lookAt(start, zu) -- −Z zeigt zum Ellbogen
-		teil("Gelenk", Vector3.new(0.27, 0.27, 0.27), richt, gelenk, METALL, KUGEL)
-		teil("Manschette", Vector3.new(0.035, 0.3, 0.3), richt * CFrame.new(0, 0, -0.2) * ZYLC, ak, NEON, ZYL)
-		teil("Arm", Vector3.new(laenge, 0.24, 0.24), richt * CFrame.new(0, 0, -laenge / 2) * ZYLC, gelenk, METALL, ZYL)
-		teil("Armring", Vector3.new(0.1, 0.33, 0.33), richt * CFrame.new(0, 0, -0.28) * ZYLC, haut, LACK, ZYL)
-		teil("Armplatte", Vector3.new(0.34, 0.2, laenge * 0.62), richt * CFrame.new(0, 0.1, -laenge * 0.6), haut, LACK)
-		teil("Plattenkante", Vector3.new(0.22, 0.05, laenge * 0.5), richt * CFrame.new(0, 0.215, -laenge * 0.6), haut:Lerp(Color3.new(1, 1, 1), 0.25), LACK)
-		teil("Plattenschraube", Vector3.new(0.35, 0.07, 0.07), richt * CFrame.new(0, 0.1, -laenge * 0.36), HELL, METALL, ZYL)
-		teil("Kolbenstange", Vector3.new(laenge * 0.6, 0.06, 0.06), richt * CFrame.new(-0.15 * seite, -0.1, -laenge * 0.5) * ZYLC, HELL, METALL, ZYL)
+		local function ring(name: string, wo: number, lang: number, dick: number, farbe: Color3, mat: Enum.Material)
+			teil(name, Vector3.new(lang, dick, dick), richt * CFrame.new(0, 0, -wo) * QUER, farbe, mat, ZYL)
+		end
+		teil("Gelenk", Vector3.new(0.28, 0.28, 0.28), richt, gelenk, METALL, KUGEL)
+		ring("Manschette", 0.19, 0.045, 0.31, ak, NEON)
+		ring("Arm", L / 2, L, 0.23, gelenk, METALL)
+		ring("Armring", 0.27, 0.11, 0.35, haut, LACK)
+		for i = 0, 2 do ring("Rippe", 0.385 + i * 0.07, 0.035, 0.29, STAHL, METALL) end
+		ring("Armschale", L * 0.36 + L * 0.29, L * 0.58, 0.4, haut, LACK)
+		ring("Schalenrand", L * 0.36, 0.06, 0.435, hell, LACK)
+		ring("Schalenrand", L * 0.66, 0.05, 0.425, hell, LACK)
+		teil("Armplatte", Vector3.new(0.23, 0.08, L * 0.4), richt * CFrame.new(0, 0.2, -L * 0.6), haut, LACK)
+		teil("Plattenkante", Vector3.new(0.27, 0.05, 0.07), richt * CFrame.new(0, 0.225, -L * 0.4), hell, LACK)
+		teil("Leuchtlinie", Vector3.new(0.032, 0.03, L * 0.2), richt * CFrame.new(0, 0.24, -L * 0.56), ak, NEON)
+		for _, s in { -1, 1 } do teil("Plattenschraube", Vector3.new(0.03, 0.07, 0.07), richt * CFrame.new(s * 0.075, 0.242, -L * 0.75) * HOCHKANT, HELL, METALL, ZYL) end
+		teil("Kolbenstange", Vector3.new(L * 0.3, 0.05, 0.05), richt * CFrame.new(-0.2 * seite, -0.1, -L * 0.24) * QUER, HELL, METALL, ZYL)
+		teil("Kolben", Vector3.new(L * 0.3, 0.1, 0.1), richt * CFrame.new(-0.2 * seite, -0.1, -L * 0.52) * QUER, gelenk, METALL, ZYL)
 	end
 	arm(1, Vector3.new(0, -0.03, 0.05), Vector3.new(0.45, -0.85, 1.5))
 	arm(-1, LINKS[art] or LINKS.blaster, Vector3.new(-0.62, -0.95, 1.55))

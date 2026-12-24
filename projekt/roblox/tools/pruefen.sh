@@ -17,6 +17,10 @@ for t in $T; do
   tail -1 "$P/$t"
 done
 rm -rf "$P"
+# Sprachen: Passen die erzeugten Tabellen (src/shared/Sprachen, Ladetexte) noch zu tools/sprachen?
+"${PY:-python3}" tools/sprache.py --pruefen || rc=1
+# Kennt die Nachbildung jede Klasse und jedes Enum, das der Code benutzt? Sonst würde sie Falsches durchlassen (tools/roblox-klassen.luau)
+"${PY:-python3}" tools/roblox-klassen.py --pruefen || rc=1
 # Töne: Die Namen in der Zip müssen genau die 35 Namen sein, die das Spiel kennt (TOENE in src/client/Ton.luau) – sonst gälte ein
 # hochgeladener Ton des Besitzers nicht. Außerdem braucht jeder Ton eine Roblox-Nummer und einen Ersatz, der in STANDARD steht.
 # Windows: „python3“ ist dort oft nur ein Verweis auf den Laden – mit PY=/pfad/zu/python.exe ein echtes angeben

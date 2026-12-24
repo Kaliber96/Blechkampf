@@ -95,6 +95,14 @@ end
 function Z.serie(modus: string, vorher: number, nachher: number): number
 	return math.max(0, roh({ modus = modus, bs = nachher }) - roh({ modus = modus, bs = vorher }))
 end
+-- Zwischendurch, damit es im Match nie lange still ist: XP für je volle 100 Schaden und für jede volle Minute Einsatz (0, wo es nicht zählt)
+function Z.schadenXp(modus: string): number
+	if modus == "rk" or modus == "zm" then return 0 end -- dort hängt der Schaden an anderem (Mauern, Kern, Zahl der Zombies)
+	return roh({ modus = modus, d = 100 }) - roh({ modus = modus })
+end
+function Z.einsatzXp(minute: number): number
+	return roh({ modus = "dm", k = 1, t = minute * 60 }) - roh({ modus = "dm", k = 1, t = (minute - 1) * 60 })
+end
 -- Zähler (kills, dmg …) hinter einer Aufgabe, gefunden über ihren Namen
 function Z.aufgabeZaehler(name: any, woche: any): string?
 	for _, q in (if woche then FD.WOCHEN else FD.TAGES) do
@@ -141,7 +149,7 @@ function Z.neuAb(von: number, bis: number): { Neu }
 	return l
 end
 -- Nummer des kleinen Bildes für Aufsatz, Weste und Helm (PerkBild.TEILE); Waffen haben ihr eigenes
-Z.MUENZEN, Z.GESCHENK = 70, 71
+Z.MUENZEN, Z.GESCHENK, Z.ABZEICHEN = 70, 71, 72
 function Z.bildNr(art: string, stufe: number, platz: string?): number
 	return if art == "weste" then 50 + stufe elseif art == "helm" then 60 + stufe else (table.find(D.AUFSATZ_PLATZ, platz) or 0) * 10 + stufe
 end
@@ -151,6 +159,24 @@ end
 -- Hat dieser Spieler schon jeden Skin, den es geschenkt geben kann? Dann bringen die Fünfer-Level Juwelen (F.SKIN_ERSATZ)
 function Z.alleSkins(p: any): boolean
 	return type(p.skins) == "table" and F.geschenk(function(i: number) return p.skins[tostring(i)] == true end, 0) == nil
+end
+-- Dasselbe für die geschenkten Hüte (F.HUT_LEVEL)
+function Z.alleHuete(p: any): boolean
+	return type(p.huete) == "table" and F.geschenkHut(function(i: number) return p.huete[tostring(i)] == true end, 0) == nil
+end
+-- Coins dieses Levels, immer der volle Betrag – sonst schrumpft er von Match zu Match. Was beim nächsten Level davon schon als Vorschuss
+-- geflossen ist (p.fl), steht dahinter: „546 Coins (180 schon da)“.
+local function levelCoins(p: any, lv: number, c: number): string
+	local da = if lv == (tonumber(p.level) or -1) + 1 then tonumber(p.fl) or 0 else 0
+	return F.punkte(c) .. " Coins" .. (if da > 0 then " (" .. F.punkte(da) .. " schon da)" else "")
+end
+-- Neuer Rang genau auf diesem Level (Ränge hängen am Gesamtlevel)
+function Z.rangBeiLevel(p: any, lv: number): string?
+	local gl = (tonumber(p.pr) or 0) * 100 + lv
+	for i, x in D.RAENGE do
+		if i > 1 and x.l == gl then return x.n end
+	end
+	return nil
 end
 -- Was bringt dieses Level? (kurzer Text für „Noch 120 XP bis Level 8 – …“)
 function Z.levelBringt(p: any, lv: number): string
@@ -162,7 +188,10 @@ function Z.levelBringt(p: any, lv: number): string
 	if voll then return "bringt " .. F.SKIN_ERSATZ .. " Juwelen" end
 	local geste = if (tonumber(p.pr) or 0) == 0 then Gesten.beiLevel(lv) else nil
 	if geste and not l.skin then return "bringt die Geste „" .. Gesten.LISTE[geste].n .. "“" end
-	return if l.skin then "schenkt dir einen Skin" else "bringt " .. F.punkte(l.c) .. " Coins"
+	if l.hut then return if Z.alleHuete(p) then "bringt " .. F.SKIN_ERSATZ .. " Juwelen" else "schenkt dir einen Hut" end
+	local rang = if l.skin then nil else Z.rangBeiLevel(p, lv)
+	if rang then return "bringt den Rang „" .. rang .. "“" end
+	return if l.skin then "schenkt dir einen Skin" else "bringt " .. levelCoins(p, lv, l.c)
 end
 
 -- Alles, was ein Level bringt, das Beste zuerst: Waffe, Rüstung, Aufsatz, Kiste, Skin, Coins (für die Level-Straße)
@@ -177,8 +206,11 @@ function Z.levelPreise(p: any, lv: number): { Preis }
 	local lohn = F.levelLohn(lv, FD.ALLEIN)
 	if lohn.b then table.insert(l, { art = "kiste", n = FD.KISTEN[lohn.b].n, bild = { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } }) end
 	if lohn.skin then table.insert(l, { art = "skin", n = if Z.alleSkins(p) then F.SKIN_ERSATZ .. " Juwelen" else "Skin geschenkt", bild = { "p", Z.GESCHENK } }) end
+	if lohn.hut then table.insert(l, { art = "hut", n = if Z.alleHuete(p) then F.SKIN_ERSATZ .. " Juwelen" else "Hut geschenkt", bild = { "p", Z.GESCHENK } }) end
+	local rang = Z.rangBeiLevel(p, lv)
+	if rang then table.insert(l, { art = "rang", n = "Rang: " .. rang, bild = { "p", Z.ABZEICHEN } }) end
 	if lv == R.DAILY_LEVEL and (tonumber(p.pr) or 0) == 0 then table.insert(l, { art = "code", n = "Daily-Code", bild = { "p", Z.MUENZEN } }) end
-	table.insert(l, { art = "coins", n = F.punkte(lohn.c) .. " Coins", bild = { "p", Z.MUENZEN } })
+	table.insert(l, { art = "coins", n = levelCoins(p, lv, lohn.c), bild = { "p", Z.MUENZEN } })
 	return l
 end
 
@@ -235,6 +267,15 @@ function Z.alleAufgaben(p: any): { any }
 	end
 	return l
 end
+-- Die offene Tages- oder Wochenaufgabe, die am weitesten ist – ohne die Kurz-Aufgabe (Zeile aus p.aufgaben)
+function Z.offeneAufgabe(p: any): any
+	local best: any, ba = nil, -1
+	for _, a in p.aufgaben or {} do
+		local anteil = if a.v > 0 then a.ist / a.v else 0
+		if not a.fertig and anteil > ba then best, ba = a, anteil end
+	end
+	return best
+end
 -- Die Aufgabe, die am nächsten an der Belohnung ist
 function Z.aufgabe(p: any): Ziel?
 	local best: any, ba = nil, -1
@@ -244,6 +285,24 @@ function Z.aufgabe(p: any): Ziel?
 	end
 	if not best then return nil end
 	return { art = if best.woche then "woche" elseif best.kurz then "kurz" else "tag", titel = tostring(best.n), text = F.punkte(best.ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. tostring(best.lohn), anteil = math.clamp(ba, 0, 1), fehlt = math.max(0, best.v - best.ist), zaehler = Z.aufgabeZaehler(best.n, best.woche) }
+end
+-- Der Erfolg, der am nächsten ist: je Familie nur die nächste offene Stufe. Das Gesamtlevel zählt hier nicht mit (dafür gibt es das Level-Ziel),
+-- ebenso wenig, was schon voll ist und nur noch auf das Matchende wartet. je = Durchschnitt je Match (nil: eine Bestleistung, die sich nicht addiert)
+function Z.erfolg(p: any): (Ziel?, number?)
+	if type(p.ach) ~= "table" or type(p.st) ~= "table" then return nil, nil end
+	local best: any, ba = nil, -1
+	for _, fam in F.ERFOLG_FAMILIE do
+		local a = if fam.k == "lvl" then nil else F.erfolgOffen(fam.k, p.ach)
+		if a then
+			local anteil = F.erfolgWert(a.k, p.st, 0) / a.v
+			if anteil < 1 and anteil > ba then best, ba = a, anteil end
+		end
+	end
+	if not best then return nil, nil end
+	local ist = F.erfolgWert(best.k, p.st, 0)
+	local je = if best.k == "bestS" or best.k == "zmBest" then nil else ist / math.max(1, tonumber(p.st.matches) or 0)
+	local ziel: Ziel = { art = "erfolg", titel = tostring(best.d), text = F.punkte(ist) .. " / " .. F.punkte(best.v) .. "  ·  " .. F.erfolgLohn(best.c, best.g), anteil = ba, fehlt = best.v - ist, zaehler = tostring(best.k) }
+	return ziel, je
 end
 -- Belohnungen, die nur noch abgeholt oder geöffnet werden müssen
 function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sammler: boolean, code: boolean, alle: number }
@@ -280,6 +339,8 @@ function Z.fast(p: any): (string, number)
 	if k then versuch("Noch " .. F.punkte(k.fehlt) .. " Coins bis: " .. k.titel, k.anteil) end
 	local a = Z.aufgabe(p)
 	if a then versuch("Fast geschafft: " .. a.titel .. "  (" .. a.text .. ")", a.anteil) end
+	local erfolg = Z.erfolg(p)
+	if erfolg then versuch("Fast geschafft: " .. erfolg.titel .. "  (" .. erfolg.text .. ")", erfolg.anteil) end
 	local B = p.pass
 	if type(B) == "table" and B.stufe >= FD.PASS.stufen then
 		local rest = B.tok % FD.PASS.punkte
@@ -343,6 +404,17 @@ function Z.nahe(p: any, e: any): { Nah }
 	if a then
 		local jeMatch = if a.zaehler == "kills" then tonumber(e.k) or 0 elseif a.zaehler == "matches" then 1 else 0
 		dazu({ art = "aufgabe", titel = a.titel, text = a.text, anteil = a.anteil, matches = if jeMatch > 0 then a.fehlt / jeMatch else 1 + (1 - a.anteil) * 4, wohin = "aufgaben" })
+	end
+	-- Meisterschaft der gerade gespielten Spielart. Nie „Gleich geschafft!“: Das nächste Match ist meist eine andere Spielart.
+	local s = e.spielart
+	local sweg = type(s) == "table" and F.spielartWeg(tonumber(s.nach) or 0)
+	if sweg and (tonumber(s.plus) or 0) > 0 then
+		dazu({ art = "spielart", titel = tostring(s.n) .. ": Stufe " .. sweg.nr, text = "Noch " .. F.punkte(sweg.fehlt) .. (if sweg.fehlt == 1 then " Punkt in " else " Punkte in ") .. tostring(s.n) .. " · " .. F.spielartLohn(sweg.nr, (tonumber(p.level) or 0) >= R.MAXLEVEL), anteil = sweg.anteil, matches = math.max(1.5, sweg.fehlt / s.plus), wohin = "fortschritt" })
+	end
+	-- Erfolg: erst, wenn er zu drei Vierteln geschafft ist
+	local erfolg, je = Z.erfolg(p)
+	if erfolg and erfolg.anteil >= 0.75 then
+		dazu({ art = "erfolg", titel = "Erfolg: " .. erfolg.titel, text = erfolg.text, anteil = erfolg.anteil, matches = if je then erfolg.fehlt / je else 1 + (1 - erfolg.anteil) * 4, wohin = "fortschritt" })
 	end
 	table.sort(l, function(x: Nah, y: Nah) return if x.matches == y.matches then x.anteil > y.anteil else x.matches < y.matches end)
 	while #l > 3 do table.remove(l) end

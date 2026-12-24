@@ -4,6 +4,7 @@ local Gui, Einstieg, Bestenliste = geladen["client/Gui"], geladen["client/Einsti
 local Sprache = geladen["shared/Sprache"]
 local Sp = game:GetService("Players")
 local TAG = 86400
+local ERFOLGE = F.ALLE_ERFOLGE or D.ERFOLGE -- mit den feinen Stufen (R-3.3)
 local function kommt(name: string, id: number, warte: number?): any
 	local s = M.spieler(name, id)
 	Sp.PlayerAdded:Fire(s)
@@ -27,10 +28,10 @@ do
 	local s = kommt("Erfolg", 1201)
 	local p = Spielstand.von(s)
 	local e: any = nil
-	for _, x in D.ERFOLGE do
+	for _, x in ERFOLGE do
 		if x.g > 0 and x.k == "kills" and not e then e = x end
 	end
-	for _, x in D.ERFOLGE do p.ach[x.id] = x ~= e end
+	for _, x in ERFOLGE do p.ach[x.id] = x ~= e end
 	p.ach[e.id] = nil
 	p.st.kills = e.v
 	local g0 = p.gems
@@ -56,7 +57,7 @@ do
 		for l = 1, 9 do p2.xp += R.xpBedarf(l) end
 		local ziel = p2.xp
 		p2.xp = 700
-		for _, x in D.ERFOLGE do p2.ach[x.id] = true end
+		for _, x in ERFOLGE do p2.ach[x.id] = true end
 		local g2 = p2.gems
 		local m2 = table.clone(MATCH)
 		m2.modus, m2.k, m2.d, m2.sieg, m2.online = "dm", 60, 7000, true, true
@@ -172,6 +173,33 @@ do
 	fehlerZeigen("Laden und Speichern")
 end
 
+-- A2) Der echte Stand kommt verspätet: Bis dahin trägt die Figur, was im leeren Ersatz-Stand steht. Danach zieht sie sich um – in der Halle gleich,
+--     im laufenden Match gelten Aura und Schussfarbe sofort, Skin und Hut ab dem nächsten Leben (Teil F).
+local function schickerStand(nr: number)
+	local L = altStand()
+	L.skin, L.hut, L.huete, L.aura, L.auren, L.schuss, L.schuesse = 3, 7, { ["7"] = true }, 5, { ["5"] = true }, 4, { ["4"] = true }
+	M.lager["u" .. nr] = L
+end
+local function traegt(f: any): string
+	if not f then return "keine Figur" end
+	return string.format("Skin %d, Hut %d, Aura %d", f:GetAttribute("Skin") or 0, f:GetAttribute("HutNr") or 0, f:GetAttribute("Aura") or 0)
+end
+do
+	local nachAlt = Spielstand.NACHLADEN
+	Spielstand.NACHLADEN = { 1 }
+	schickerStand(1191)
+	M.ladenFehler = true
+	local a = kommt("Umzieher1", 1191, 5)
+	local vorher = traegt(a.Character)
+	M.ladenFehler = false
+	M.lauf(2)
+	local nachher = traegt(a.Character)
+	pruefe("Der echte Stand kommt verspätet: In der Halle zieht sich die Figur gleich um (Skin, Hut, Aura)", vorher == "Skin 0, Hut 0, Aura 0" and nachher == "Skin 3, Hut 7, Aura 5", vorher .. " → " .. nachher)
+	geht(a)
+	Spielstand.NACHLADEN = nachAlt
+	fehlerZeigen("Verspäteter Stand")
+end
+
 -- B) Alter Stand (vor R-1.2): nichts geht verloren, Geschafftes gilt ohne Belohnungs-Flut als erledigt, Fehlendes bleibt Ziel
 do
 	M.lager["u1110"] = altStand()
@@ -277,14 +305,14 @@ do
 	pruefe("Neuling: nach drei schwachen Matches reicht es für die erste Waffe, dann sind alle Schritte geschafft", coins >= 2500 and level >= 3 and p.wf.glock == true and alle, coins .. " Coins, Level " .. level)
 	pruefe("Merkmale am Spieler: Level, Rang, Prestige und leaderstats", a:GetAttribute("Level") == (R.level(p.xp)) and a:GetAttribute("Prestige") == 0 and a:GetAttribute("Rang") == R.rang(level).n
 		and a.leaderstats.Level.Value == (R.level(p.xp)) and a.leaderstats["Abschüsse"].Value == p.st.kills and p.st.kills == 9, tostring(a:GetAttribute("Rang")) .. ", " .. p.st.kills .. " Abschüsse")
-	-- Kurz-Aufgaben: ab jetzt läuft eine; geschafft zahlt sie einmal, höchstens sechs am Tag
+	-- Kurz-Aufgaben: ab jetzt läuft eine; geschafft zahlt sie einmal, die ersten sechs am Tag voll, danach ein Drittel
 	local nr, n0 = p.ka.nr, p.ka.n
 	local q = F.KURZ[nr]
 	local cV = p.coins
 	local e2 = Spielstand.abrechnen(a, { modus = "dm", k = 20, d = 2500, hs = 5, bs = 2, t = 300, tode = 6, sieg = false, online = false, r = 0 })
 	local mehr = p.ka.n == n0 + 1 or q.k == "matches"
 	-- genau nachgerechnet: Erfolge und Wochenaufgaben gelten als erledigt, dann bringt die Kurz-Aufgabe genau ihre Coins
-	for _, x in D.ERFOLGE or {} do p.ach[x.id] = true end
+	for _, x in ERFOLGE do p.ach[x.id] = true end
 	for _, id in p.bpw and p.bpw.ids or {} do p.bpw.done[tostring(id)] = true; p.bpw.done[id] = true end
 	p.ka.nr, p.ka.n, p.ka.b = 1, 5, p.st[({ kills = "kills" })[F.KURZ[1].k] or F.KURZ[1].k] or 0
 	local c0 = p.coins
@@ -292,12 +320,12 @@ do
 	local genau = e3 ~= nil and p.coins - c0 - e3.coins == F.KURZ[1].c
 	local genauText = e3 and (p.coins - c0 - e3.coins) .. " statt " .. F.KURZ[1].c or "keine Abrechnung"
 	for _ = 1, 20 do Spielstand.abrechnen(a, { modus = "dm", k = 20, d = 2500, hs = 5, bs = 2, t = 300, tode = 6, sieg = false, online = false, r = 0 }) end
-	local deckel = p.ka.n == F.KURZ_MAX
+	local weiter = p.ka.n > F.KURZ_MAX -- R-3.3: Nach der sechsten geht es weiter (ein Drittel der Coins, siehe unten)
 	M.zeitPlus = TAG
 	Spielstand.senden(a)
 	local morgen = p.ka.n == 0
 	M.zeitPlus = 0
-	pruefe("Kurz-Aufgaben: laufen ab dem 4. Match, zahlen beim Schaffen, höchstens sechs am Tag, am nächsten Tag neu", mehr and deckel and morgen and genau, q.n .. ", " .. p.ka.n .. ", " .. genauText)
+	pruefe("Kurz-Aufgaben: laufen ab dem 2. Match, zahlen beim Schaffen, gehen nach der sechsten weiter, am nächsten Tag von vorn", mehr and weiter and morgen and genau, q.n .. ", " .. p.ka.n .. ", " .. genauText)
 	-- erster Sieg des Tages
 	local sieg = { modus = "dm", k = 10, d = 1200, hs = 1, bs = 2, t = 300, tode = 2, sieg = true, online = false, r = 0 }
 	Spielstand.senden(a)
@@ -619,7 +647,7 @@ do
 	local str = alle(pg, "LevelStrasse")[1]
 	local lv = Gui.profil.level
 	pruefe("Profil: Level-Straße zeigt die nächsten Level mit Bild und Belohnung bis zum Höchstlevel", str ~= nil and lv == 3 and #alle(str, "Stufe4") == 1 and #alle(str, "Stufe8") == 1 and hat(alle(str, "Stufe8")[1], "MP5") and #alle(str, "Stufe100") == 1 and #alle(str, "Stufe3") == 0
-		and hat(alle(str, "Stufe5")[1], "Coins"), str and #str:GetChildren())
+		and hat(alle(str, "Stufe5")[1], "Skin geschenkt") and not hat(alle(str, "Stufe5")[1], "Coins") and hat(alle(str, "Stufe6")[1], "Coins"), str and #str:GetChildren())
 	aufEnglisch(function() englisch(str) end)
 	druecke(alle(str, "Stufe8")[1])
 	M.lauf(0.1)
@@ -745,6 +773,34 @@ do
 	local k, k2 = Kampf.von(a), Kampf.von(b)
 	pruefe("Match läuft mit beiden Spielern", k ~= nil and k2 ~= nil)
 	if k and k2 then
+		-- Der echte Stand kommt erst mitten im Match an (siehe A2)
+		do
+			local nachAlt = Spielstand.NACHLADEN
+			Spielstand.NACHLADEN = { 1 }
+			schickerStand(1192)
+			M.ladenFehler = true
+			local c = kommt("Umzieher2", 1192, 4.5)
+			for _ = 1, 30 do
+				if Kampf.von(c) then break end
+				M.lauf(0.1)
+			end
+			local kc = Kampf.von(c)
+			if kc and not kc.figur then Kampf.aufstellen(kc, geladen["server/Karten"].startpunkt()) end -- Klassik und Zombies stellen ihn erst zur nächsten Runde auf
+			local vorher = traegt(kc and kc.figur)
+			M.ladenFehler = false
+			M.lauf(2, function()
+				if kc then kc.hp, kc.maxHp = 1e6, 1e6 end -- kein Bot erwischt ihn dabei
+			end)
+			local gleich, schuss = traegt(kc and kc.figur), kc and kc.sf
+			if kc then
+				Kampf.aufstellen(kc, geladen["server/Karten"].startpunkt()) -- das nächste Leben
+			end
+			local danach = traegt(kc and kc.figur)
+			pruefe("Der echte Stand kommt mitten im Match: Aura und Schussfarbe gelten sofort, Skin und Hut ab dem nächsten Leben",
+				vorher == "Skin 0, Hut 0, Aura 0" and gleich == "Skin 0, Hut 0, Aura 5" and schuss == 4 and danach == "Skin 3, Hut 7, Aura 5", vorher .. " → " .. gleich .. ", Schuss " .. tostring(schuss) .. " → " .. danach)
+			geht(c)
+			Spielstand.NACHLADEN = nachAlt
+		end
 		-- Waffen-Meisterschaft im Kampf: Der Server zählt nur, was die Waffe selbst getroffen hat, und gibt den Lack sofort auf die Waffe
 		do
 			local WK, LackM = geladen["client/Waffe"], geladen["shared/Lack"]
@@ -826,6 +882,1559 @@ do
 	end
 	fehlerZeigen("Mitten im Match gehen")
 end
+
+-- G) R-3.3: Jedes Match und jedes Level bringt etwas, die Aufgaben gehen nicht aus
+do
+	local FD, MD, Z = F.D, F.MD, geladen["shared/Ziele"]
+	local Lohn = geladen["client/Lohn"]
+	-- Jede Prüfung für sich: Fehlt am alten Stand eine Funktion, ist nur diese eine rot
+	local function probe(name: string, f: () -> (boolean, any))
+		local lief, gut, text = pcall(f)
+		pruefe(name, lief and gut == true, if lief then tostring(text) else "Fehler: " .. tostring(gut))
+	end
+	local function still(p: any) -- Erfolge, erste Schritte, Tages- und Wochenaufgaben: alles schon erledigt, damit nur das Geprüfte zahlt
+		for _, s in F.SCHRITTE do p.ew[s.id] = true end
+		for _, x in ERFOLGE do p.ach[x.id] = true end
+		for _, Q in { p.bpq, p.bpw } do
+			for _, i in Q.ids do Q.done[tostring(i)] = true end
+		end
+	end
+	local function bisLevel(l: number): number
+		local x = 0
+		for i = 1, l - 1 do x += R.xpBedarf(i) end
+		return x
+	end
+	local function match(modus: string?, k: number?, d: number?): any
+		return { modus = modus or "dm", k = k or 5, d = d or 650, hs = 1, bs = 2, t = 300, tode = 7, sieg = false, online = false, r = 0 }
+	end
+	local function hutZahl(p: any): number
+		local n0 = 0
+		for _ in p.huete do n0 += 1 end
+		return n0
+	end
+
+	local a = kommt("Fluss", 1301)
+	local p = Spielstand.von(a)
+	probe("Vorschuss: Ein Match ohne Aufstieg bringt einen Teil vom Paket des nächsten Levels, beim Aufstieg kommt genau der Rest", function()
+		still(p)
+		p.xp = bisLevel(20)
+		local summe, ohne, kleinstes, letztes = 0, 0, math.huge, nil :: any
+		for _ = 1, 60 do
+			letztes = Spielstand.abrechnen(a, match())
+			if letztes.levelNach > letztes.levelVor then break end
+			summe += letztes.fluss
+			ohne += 1
+			kleinstes = math.min(kleinstes, letztes.fluss)
+		end
+		local soll = F.levelLohn(21, FD.ALLEIN).c
+		return ohne >= 2 and kleinstes > 0 and letztes.levelNach == 21 and summe + letztes.lohn.c == soll and summe <= (F.LEVEL_PAKET.fest + F.LEVEL_PAKET.je * 21) * 0.4 and p.fl == letztes.fluss,
+			ohne .. " Matches mit zusammen " .. summe .. " + Aufstieg " .. letztes.lohn.c .. " = " .. soll
+	end)
+	probe("Vorschuss und Hüte: Von Level 1 bis 100 ist die Summe der Pakete gleich, die Hüte kommen genau auf ihren Leveln", function()
+		still(p)
+		p.xp, p.fl, p.huete = 0, 0, {}
+		local summe, soll, falsch, spiele = 0, 0, "", 0
+		for l = 2, R.MAXLEVEL do soll += F.levelLohn(l, FD.ALLEIN).c end
+		while p.xp < R.xpMax() and spiele < 20000 do
+			spiele += 1
+			local h0 = hutZahl(p)
+			local e = Spielstand.abrechnen(a, match("dm", spiele % 13 + 5, spiele % 7 * 300 + 200))
+			summe += e.fluss + e.lohn.c
+			local h = 0
+			for l = e.levelVor + 1, e.levelNach do
+				if table.find({ 7, 12, 16, 19, 24, 27, 33, 37 }, l) then h += 1 end
+			end
+			if hutZahl(p) - h0 ~= h or #e.lohn.huete ~= h then falsch ..= " " .. e.levelNach end
+		end
+		local oben = Spielstand.abrechnen(a, match())
+		return summe == soll and falsch == "" and hutZahl(p) == 8 and p.fl == 0 and oben.fluss == 0, summe .. " von " .. soll .. " Coins, " .. hutZahl(p) .. " Hüte in " .. spiele .. " Matches" .. falsch
+	end)
+	probe("Geschenkter Hut: einer der drei billigsten, die man nicht hat; wer alle hat, bekommt 15 Juwelen", function()
+		still(p)
+		local preise = {}
+		for i in MD.HUETE do
+			if MD.HUT_PREIS[i] then table.insert(preise, MD.HUT_PREIS[i]) end
+		end
+		table.sort(preise)
+		p.huete, p.xp, p.fl = {}, bisLevel(7) - 1, 0
+		local e = Spielstand.abrechnen(a, match())
+		local hut = e.lohn.huete[1]
+		local gut = #e.lohn.huete == 1 and p.huete[tostring(hut)] == true and MD.HUT_PREIS[hut] <= preise[3]
+		for i in MD.HUETE do p.huete[tostring(i)] = true end
+		p.xp, p.fl = bisLevel(7) - 1, 0
+		local e2 = Spielstand.abrechnen(a, match())
+		return gut and #e2.lohn.huete == 0 and e2.lohn.g == 15, MD.HUETE[hut].n .. " für " .. MD.HUT_PREIS[hut] .. ", danach " .. e2.lohn.g .. " Juwelen"
+	end)
+	probe("Alter Stand ohne die neuen Felder: nichts geht verloren, nichts wird nachgezahlt; kaputte Werte werden begrenzt", function()
+		local alt = altStand()
+		alt.xp, alt.huete, alt.ew = bisLevel(30), { ["1"] = true }, {}
+		for _, s in F.SCHRITTE do alt.ew[s.id] = true end
+		M.lager["u1302"] = alt
+		local b = kommt("Alt", 1302)
+		local q = Spielstand.von(b)
+		local gut = q.fl == 0 and q.zsa == "" and q.coins == 5000 and q.gems == 4 and q.xp == bisLevel(30) and hutZahl(q) == 1
+		geht(b)
+		local kaputt = altStand()
+		kaputt.xp, kaputt.fl, kaputt.zsa = bisLevel(30), 1e12, "geld"
+		M.lager["u1303"] = kaputt
+		local c = kommt("Kaputt", 1303)
+		local w = Spielstand.von(c)
+		local gut2 = w.fl == math.floor((100 + 20 * 31) * 0.4) and w.zsa == ""
+		geht(c)
+		return gut and gut2, "fl " .. q.fl .. " / " .. w.fl
+	end)
+	probe("Kurz-Aufgaben: ab dem 2. Match; die siebte und alle weiteren zahlen ein Drittel und keine Pass-Punkte", function()
+		local b = kommt("Kurz", 1304)
+		local q = Spielstand.von(b)
+		Spielstand.senden(b)
+		local vorher = q.ka.d
+		Spielstand.abrechnen(b, match())
+		Spielstand.senden(b)
+		local ab2 = vorher == -1 and q.st.matches == 1 and q.ka.d == R.tagNr(M.os.time())
+		still(q)
+		local texte = {}
+		for _, fall in { { 5, 80, F.KURZ_PUNKTE }, { 6, 26, 0 }, { 40, 26, 0 } } do
+			q.ka.nr, q.ka.n, q.ka.b = 1, fall[1], q.st[F.KURZ[1].k] - 7
+			local c0, tok0 = q.coins, q.bp.tok
+			local e = Spielstand.abrechnen(b, match())
+			local c, t = q.coins - c0 - e.coins, q.bp.tok - tok0 - e.punkte
+			table.insert(texte, c .. " Coins/" .. t .. " Punkte")
+			if c ~= fall[2] or t ~= fall[3] or q.ka.n ~= fall[1] + 1 then ab2 = false end
+		end
+		geht(b)
+		return ab2, table.concat(texte, ", ")
+	end)
+	probe("Tausch: einmal am Tag eine offene Tagesaufgabe gegen eine, die zur gespielten Spielart passt – der Server entscheidet", function()
+		local b = kommt("Tausch", 1305)
+		local q = Spielstand.von(b)
+		q.st.matches = 5
+		Spielstand.abrechnen(b, match("bz"))
+		q.bpq.ids, q.bpq.done, q.bpq.t = { 1, 10, 18 }, {}, nil -- Zombies-Partie, 40 Zombies, 8 Zombie-Runden
+		for _, Q in FD.TAGES do q.bpq.b[Q.k] = q.st[Q.k] or 0 end
+		-- Unsinn vom Spielerrechner und eine erledigte Aufgabe ändern nichts
+		q.bpq.done["18"] = true
+		for _, x in { 0 / 0, 1e300, -1, 3.5, 2, 18, "1", {} } :: { any } do tu(b, "tausch", x) end
+		tu(b, "tausch")
+		local ruhe = table.concat(q.bpq.ids, ",") == "1,10,18" and not q.bpq.t
+		local c0 = q.coins
+		tu(b, "tausch", 1)
+		local neu1 = q.bpq.ids[1]
+		tu(b, "tausch", 10)
+		local x = FD.TAGES[neu1 + 1]
+		local einmal = q.bpq.ids[2] == 10 and q.bpq.ids[3] == 18 and neu1 ~= 1 and x.t == 0 and F.aufgabePasst(x.k, "bz") and q.coins == c0 and q.bpq.t == true
+		-- der Lohn der neuen Aufgabe kommt genau einmal
+		for _, y in D.ERFOLGE do q.ach[y.id] = true end
+		for _, s in F.SCHRITTE do q.ew[s.id] = true end
+		for _, i in q.bpw.ids do q.bpw.done[tostring(i)] = true end
+		q.ka.n, q.ka.b = 0, 1e9
+		q.bpq.b[x.k] = (q.st[x.k] or 0) - x.v
+		local c1 = q.coins
+		local e = Spielstand.abrechnen(b, match("bz", 0, 150))
+		local lohn = q.coins - c1 - e.coins
+		local c2 = q.coins
+		local e2 = Spielstand.abrechnen(b, match("bz", 0, 150))
+		local genau = lohn == x.c and lohn > 0 and q.coins - c2 == e2.coins
+		-- morgen ist der Tausch wieder frei
+		M.zeitPlus = TAG
+		Spielstand.senden(b)
+		local frei = q.bpq.t == nil
+		M.zeitPlus = 0
+		geht(b)
+		return ruhe and einmal and genau and frei, x.n .. ", Lohn " .. lohn .. " / " .. tostring(ruhe) .. tostring(einmal) .. tostring(genau) .. tostring(frei)
+	end)
+	probe("Tausch: In jeder Spielart gibt es für jede unpassende Aufgabe Ersatz, der dort auch zu schaffen ist", function()
+		local b = kommt("Tausch2", 1306)
+		local q = Spielstand.von(b)
+		q.st.matches = 5
+		local falsch, geprueft = "", 0
+		for _, modus in { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" } do
+			for i, alt in FD.TAGES do
+				if alt.k ~= "hardWins" and not F.aufgabePasst(alt.k, modus) then
+					q.zsa = modus
+					Spielstand.senden(b)
+					q.bpq.ids, q.bpq.done, q.bpq.t = { i - 1 }, {}, nil
+					for _, Q in FD.TAGES do q.bpq.b[Q.k] = q.st[Q.k] or 0 end
+					tu(b, "tausch", i - 1)
+					geprueft += 1
+					local x = FD.TAGES[q.bpq.ids[1] + 1]
+					local passt = x.k == "matches" or x.k == "kills" or x.k == "dmg" or (x.k == "wins" and modus ~= "zm") or F.AUFGABE_ART[x.k] == modus
+					if not passt or x.t ~= alt.t then falsch ..= " " .. modus .. ":" .. alt.k end
+				end
+			end
+		end
+		geht(b)
+		return falsch == "" and geprueft > 60, geprueft .. " Fälle" .. falsch
+	end)
+	geht(a)
+	fehlerZeigen("Vorschuss, Hüte, Aufgaben")
+
+	-- Anzeige
+	local pi = Spielstand.von(ich)
+	local alt = {}
+	for _, k in { "xp", "pr", "coins", "gems", "fl", "zsa", "huete", "skins", "boxes", "st", "ka", "bp", "bpq", "bpw", "ew", "ach", "gt", "sa" } do
+		local v = pi[k]
+		alt[k] = if type(v) == "table" then table.clone(v) else v
+	end
+	local function texte(wurzel: any, liste: any)
+		for _, d in wurzel:GetDescendants() do
+			if not rawget(d, "_weg") and (d.ClassName == "TextLabel" or d.ClassName == "TextButton") then
+				local t = d:GetAttribute("TextDe") or d.Text
+				if t ~= "" then liste[t] = true end
+			end
+		end
+	end
+	local function hat(liste: any, t: string): boolean
+		for x in liste do
+			if string.find(x, t, 1, true) then return true end
+		end
+		return false
+	end
+	local function name(wurzel: any, n0: string): any
+		for _, d in wurzel:GetDescendants() do
+			if d.Name == n0 and not rawget(d, "_weg") then return d end
+		end
+		return nil
+	end
+	local alleTexte: any = {}
+	local stand0, echt = Gui.stand, Lohn.stand
+	Lohn.stand = function() end -- der echte Server läuft weiter: hier gilt nur der gestellte Stand
+	local function tafel(e: any): any
+		local gesehen: any = {}
+		e.sieg, e.k, e.t = false, 2, 7
+		Gui.stand = { phase = "ende", modus = "dm", modusName = "Deathmatch", rest = 12, mitte = { 100, 100 }, tafel = {}, ergebnis = e }
+		local fest = Gui.stand
+		Lohn.tempo = 0.2
+		Lohn.zeigen(e)
+		for _ = 1, 300 do
+			M.lauf(0.03)
+			Gui.stand = fest
+			texte(Lohn.schau, gesehen)
+			if Lohn.fertig then break end
+		end
+		for t in gesehen do alleTexte[t] = true end
+		return gesehen
+	end
+	for _, s in F.SCHRITTE do pi.ew[s.id] = true end
+	probe("Tafel: meldet neue Blech-Pass-Stufe, neue Geste und Vorschuss; ohne Kiste führt der Knopf zur Pass-Belohnung", function()
+		still(pi)
+		pi.pr, pi.xp, pi.fl, pi.coins = 0, bisLevel(2) - 1, 0, 1000
+		pi.sa = { dm = 5000 } -- keine neue Stufe der Spielart: Mit ihr wäre die Zeile voll und der Vorschuss nur noch „+ 1 mehr“
+		pi.gt.d = R.tagNr(M.os.time())
+		pi.bp.tok, pi.bp.cf, pi.bp.cp = FD.PASS.punkte - 10, {}, {}
+		local e = Spielstand.abrechnen(ich, { modus = "dm", k = 2, d = 250, hs = 0, bs = 1, t = 300, tode = 7, sieg = false, online = false, r = 0 })
+		pi.boxes = { b = 0, g = 0, m = 0, t = 0 }
+		e.kiste = nil
+		Spielstand.senden(ich)
+		M.lauf(0.2)
+		local t = tafel(e)
+		local knopf = name(Lohn.schau, "ZumPass")
+		local da = { hat(t, "Blech-Pass: Stufe 1 erreicht"), hat(t, "Neue Geste: Verbeugen"), hat(t, "Geste: Verbeugen"), hat(t, "Unterwegs zu Level 3: +"), knopf ~= nil and hat(t, "Abholen") }
+		if knopf then
+			Gui.klickZeit = -1
+			knopf.Activated:Fire()
+			M.lauf(0.1)
+		end
+		local hin = Gui.reiter == "pass" and Gui.menuOffen
+		Gui.menu(false)
+		Lohn.zu()
+		-- Gegenprobe: ohne Aufstieg und ohne neue Stufe steht nichts davon da
+		pi.boxes = { b = 0, g = 0, m = 0, t = 0 }
+		pi.xp, pi.fl, pi.bp.cf["1"] = bisLevel(9), 0, true
+		local e2 = Spielstand.abrechnen(ich, match())
+		pi.boxes = { b = 0, g = 0, m = 0, t = 0 }
+		e2.kiste = nil
+		Spielstand.senden(ich)
+		M.lauf(0.2)
+		local t2 = tafel(e2)
+		local leer = not hat(t2, "Neue Geste") and not hat(t2, "erreicht") and hat(t2, "Unterwegs zu Level 10: +") and name(Lohn.schau, "ZumPass") == nil
+		Lohn.zu()
+		return da[1] and da[2] and da[3] and da[4] and da[5] and hin and leer, string.format("%s %s %s %s %s, Seite %s, sonst still: %s", tostring(da[1]), tostring(da[2]), tostring(da[3]), tostring(da[4]), tostring(da[5]), tostring(hin), tostring(leer))
+	end)
+	probe("Tafel: Der geschenkte Hut hat eine eigene Kachel", function()
+		pi.xp, pi.fl, pi.huete = bisLevel(7) - 1, 0, {}
+		local e = Spielstand.abrechnen(ich, match())
+		Spielstand.senden(ich)
+		M.lauf(0.2)
+		local hutName = "Hut „" .. MD.HUETE[e.lohn.huete[1]].n .. "“"
+		local t = tafel(e)
+		Lohn.zu()
+		return t[hutName] == true, hutName
+	end)
+	probe("Level-Straße: zeigt geschenkte Hüte und neue Ränge; das nächste Level nennt den vollen Betrag und dahinter den Vorschuss", function()
+		pi.xp, pi.fl, pi.huete = bisLevel(5), 0, {}
+		local e = Spielstand.abrechnen(ich, match())
+		Spielstand.senden(ich)
+		M.lauf(0.1)
+		Gui.menu(true, "fortschritt")
+		M.lauf(0.2)
+		local str = name(ich.PlayerGui, "LevelStrasse")
+		local s7, s22, s6 = {}, {}, {}
+		texte(name(str, "Stufe7"), s7)
+		texte(name(str, "Stufe6"), s6)
+		texte(str, alleTexte)
+		pi.xp = bisLevel(20)
+		Spielstand.senden(ich)
+		Gui.menu(true, "fortschritt")
+		M.lauf(0.2)
+		texte(name(ich.PlayerGui, "Stufe22"), s22)
+		local raenge, da = 0, 0
+		for i, x in D.RAENGE do
+			if i > 1 and x.l > 6 and x.l <= R.MAXLEVEL then
+				raenge += 1
+				for _, w in Z.levelPreise(Gui.profil, x.l) do
+					if w.art == "rang" and w.n == "Rang: " .. x.n then da += 1 end
+				end
+			end
+		end
+		Gui.menu(false)
+		local rest = F.punkte(F.levelLohn(6, FD.ALLEIN).c) .. " Coins (" .. e.fluss .. " schon da)"
+		return e.fluss > 0 and hat(s7, "Hut geschenkt") and hat(s22, "Rang: Laserlegende") and raenge > 3 and da == raenge and hat(s6, rest), da .. " von " .. raenge .. " Rängen, Level 6: " .. rest
+	end)
+	probe("Aufgaben-Seite: Die laufende Kurz-Aufgabe steht oben, der Tausch-Knopf tauscht genau einmal", function()
+		pi.zsa = "bz"
+		pi.st.matches = math.max(5, pi.st.matches)
+		pi.ka = { d = R.tagNr(M.os.time()), nr = 1, n = 6, b = pi.st[F.KURZ[1].k] - 2 }
+		pi.bpq.ids, pi.bpq.done, pi.bpq.t = { 1, 10, 18 }, {}, nil
+		for _, Q in FD.TAGES do pi.bpq.b[Q.k] = pi.st[Q.k] or 0 end
+		Spielstand.senden(ich)
+		M.lauf(0.1)
+		Gui.menu(true, "aufgaben")
+		M.lauf(0.2)
+		local kurz = name(ich.PlayerGui, "KurzZeile")
+		local vor = {}
+		texte(kurz, vor)
+		local erste = true
+		for _, z in kurz.Parent:GetChildren() do
+			if z ~= kurz and not rawget(z, "_weg") and type(z.LayoutOrder) == "number" and z.ClassName ~= "UIListLayout" and z.LayoutOrder < kurz.LayoutOrder then erste = false end
+		end
+		local zeile = name(ich.PlayerGui, "TauschZeile")
+		texte(kurz.Parent, alleTexte)
+		local HINWEIS = "Tagesaufgaben – neue um 0 Uhr (Weltzeit) · eine pro Tag darfst du gratis tauschen"
+		local hinweis = hat(alleTexte, HINWEIS)
+		local knopf: any = nil
+		for _, d in zeile:GetDescendants() do
+			if d.ClassName == "TextButton" then knopf = d end
+		end
+		for _ = 1, 2 do
+			Gui.klickZeit = -1
+			knopf.Activated:Fire()
+		end
+		M.lauf(0.2)
+		local geaendert = 0
+		for i, x in { 1, 10, 18 } do
+			if pi.bpq.ids[i] ~= x then geaendert += 1 end
+		end
+		local weg = name(ich.PlayerGui, "TauschZeile") == nil
+		-- Der Hinweis steht in der Überschrift, nicht auf dem Knopf – und nur, solange der Tausch frei ist
+		local danach = {}
+		texte(name(ich.PlayerGui, "KurzZeile").Parent, danach)
+		hinweis = hinweis and (knopf:GetAttribute("TextDe") or knopf.Text) == "Tauschen" and not hat(danach, "gratis tauschen") and hat(danach, "Tagesaufgaben – neue um 0 Uhr (Weltzeit)")
+		Gui.menu(false)
+		return hinweis and erste and hat(vor, "Zusatz-Aufgabe") and hat(vor, "26 Coins") and hat(vor, "2 / 8") and geaendert == 1 and weg, "Hinweis " .. tostring(hinweis) .. ", " .. tostring(erste) .. ", getauscht " .. geaendert .. ", Knopf weg " .. tostring(weg)
+	end)
+	probe("Start-Karte: Nach sechs Kurz-Aufgaben steht dort die offene Tages- oder Wochenaufgabe, nie „alles geschafft“", function()
+		local ziel, art = Einstieg.ziel(Gui.profil)
+		local offen = false
+		for _, x in Gui.profil.aufgaben do
+			if x.n == ziel and not x.fertig then offen = true end
+		end
+		local rahmen = M.inst("Frame", "Probe") -- nur die Karte: Je nach Zufall läuft auf dem Server gerade ein Match, dann steht sie nicht im Menü
+		Gui.startKarte(rahmen, 1)
+		local t = {}
+		texte(rahmen, t)
+		for x in t do alleTexte[x] = true end
+		-- alle Tages- und Wochenaufgaben geschafft: dann die Zusatz-Aufgabe
+		still(pi)
+		Spielstand.senden(ich)
+		M.lauf(0.1)
+		local z2, art2 = Einstieg.ziel(Gui.profil)
+		return offen and (art == "Tagesaufgabe" or art == "Wochenaufgabe") and hat(t, "Nächstes Ziel: " .. tostring(ziel)) and not hat(t, "alles geschafft") and z2 == F.KURZ[1].n and art2 == "Zusatz-Aufgabe", tostring(ziel) .. " (" .. tostring(art) .. "), danach " .. tostring(z2)
+	end)
+	probe("Im Match: je 100 Schaden und je Minute eine Zeile mit XP – nicht im Raketenkrieg und nicht gegen Zombies", function()
+		local function lauf(modus: string): string
+			echt({ phase = "pause", modus = modus, rest = 1, tafel = {} }, { phase = "pause", modus = modus, rest = 1, tafel = {} })
+			local st = { phase = "spiel", modus = modus, modusName = modus, runde = 0, rest = 100, tafel = {} }
+			echt({ phase = "pause", modus = modus, rest = 1, tafel = {} }, st)
+			table.clear(Lohn.letzte)
+			Lohn.live.seit -= 61
+			echt(st, st) -- noch ohne Beteiligung: keine Zeile
+			local ohne = #Lohn.letzte
+			for _, d in { 60, 30, 20, 0 / 0, -50, 250 } do Lohn.treffer(d) end
+			Lohn.live.k = 1
+			echt(st, st)
+			echt(st, st)
+			local s = ohne .. ": " .. table.concat(Lohn.letzte, ", ")
+			echt(st, { phase = "pause", modus = modus, rest = 1, tafel = {} })
+			return s
+		end
+		local dm, rk, zm = lauf("dm"), lauf("rk"), lauf("zm")
+		for _, t in { "+8 XP Schaden", "+12 XP Einsatz" } do alleTexte[t] = true end
+		return dm == "0: +8 XP Schaden, +16 XP Schaden, +12 XP Einsatz" and rk == "0: +12 XP Einsatz" and zm == "0: +12 XP Einsatz", dm .. " | " .. rk .. " | " .. zm
+	end)
+	probe("Im Match: Wer untätig in der Lobby wartet, sammelt keine Einsatzzeit; ist er zurück, läuft die Uhr dort weiter, wo sie stand", function()
+		local st = { phase = "spiel", modus = "dm", modusName = "dm", runde = 0, rest = 100, tafel = {} }
+		local weg: any = table.clone(st)
+		weg.untaetig = true
+		echt({ phase = "pause", modus = "dm", rest = 1, tafel = {} }, st)
+		table.clear(Lohn.letzte)
+		Lohn.live.k = 1
+		Lohn.live.seit -= 58.5
+		local l = Lohn.live
+		for _ = 1, 6 do -- 3 s in der Lobby: Mit der eigenen Uhr wären es 61,5 s
+			M.lauf(0.5)
+			Lohn.live = l -- ein Profil vom echten Server räumt das gestellte Match sonst weg
+			echt(st, weg)
+		end
+		local gewartet = #Lohn.letzte
+		for _ = 1, 2 do
+			M.lauf(0.5)
+			Lohn.live = l
+			echt(st, st)
+		end
+		local zuFrueh = #Lohn.letzte -- 59,5 s im Spiel
+		M.lauf(0.7)
+		Lohn.live = l
+		echt(st, st)
+		local danach = table.concat(Lohn.letzte, ", ")
+		echt(st, { phase = "pause", modus = "dm", rest = 1, tafel = {} })
+		return gewartet == 0 and zuFrueh == 0 and danach == "+12 XP Einsatz", gewartet .. " / " .. zuFrueh .. " / " .. danach
+	end)
+	probe("Im Match: Im Raketenkrieg reichen 50 Schaden am Kern für die Einsatzzeit – ein Abschuss muss nicht sein, und der XP-Balken zählt sie mit", function()
+		local st = { phase = "spiel", modus = "rk", modusName = "rk", runde = 0, rest = 100, tafel = {} }
+		echt({ phase = "pause", modus = "rk", rest = 1, tafel = {} }, st)
+		table.clear(Lohn.letzte)
+		Lohn.live.seit -= 61
+		Lohn.treffer(0)
+		Lohn.treffer(0 / 0)
+		echt(st, st)
+		local ohne = #Lohn.letzte
+		-- 40 Schaden am Kern und eine angekratzte Mauer wertet der Server noch nicht; ab 50 zählt die Zeit – in der Zeile und im XP-Balken
+		Lohn.treffer(40, { ziel = "kern" })
+		Lohn.treffer(300, { ziel = "bau", tot = false })
+		echt(st, st)
+		local wenig, balken0 = #Lohn.letzte, Lohn.vorschauXp()
+		Lohn.treffer(10, { ziel = "kern" })
+		echt(st, st)
+		echt(st, st)
+		local mit, xp, balken = table.concat(Lohn.letzte, ", "), Lohn.live.d, Lohn.vorschauXp()
+		echt(st, { phase = "pause", modus = "rk", rest = 1, tafel = {} })
+		return ohne == 0 and wenig == 0 and balken0 == 0 and mit == "+12 XP Einsatz" and balken >= 12 and xp == 0, ohne .. "/" .. wenig .. ": " .. mit .. ", Balken " .. balken0 .. " → " .. balken
+	end)
+	probe("Im Match: Ab der siebten heißt die kurze Aufgabe auch in der Einblendung „Zusatz-Aufgabe“", function()
+		local function kopf(geschafft: number): string
+			still(pi)
+			pi.st.matches = math.max(5, pi.st.matches)
+			pi.ka = { d = R.tagNr(M.os.time()), nr = 1, n = geschafft, b = pi.st[F.KURZ[1].k] - 2 }
+			Spielstand.senden(ich)
+			for _ = 1, 60 do -- erst die Einblendungen der Prüfungen davor zu Ende laufen lassen
+				M.lauf(0.2)
+				if not Lohn.tafel.Visible then break end
+			end
+			local st = { phase = "spiel", modus = "dm", modusName = "dm", runde = 0, rest = 100, tafel = {} }
+			echt({ phase = "pause", modus = "dm", rest = 1, tafel = {} }, st)
+			Lohn.live.k = 1
+			echt(st, st)
+			M.lauf(0.1)
+			local t = Lohn.tafelKopf:GetAttribute("TextDe") or Lohn.tafelKopf.Text
+			alleTexte[t] = true
+			echt(st, { phase = "pause", modus = "dm", rest = 1, tafel = {} })
+			return t
+		end
+		local a, b = kopf(5), kopf(6)
+		return a == "Kurz-Aufgabe 3/8" and b == "Zusatz-Aufgabe 3/8", a .. " / " .. b
+	end)
+	probe("Level-Straße: Der Betrag schrumpft nicht mit dem Vorschuss, und unter einem Level stehen höchstens drei weitere Dinge – die Coins fallen zuerst weg", function()
+		local q = { level = 20, pr = 0, fl = 0, skins = {}, huete = {} }
+		local ohne, bringt = Z.levelBringt(q, 21), {}
+		for _, fl in { 60, 180 } do
+			q.fl = fl
+			table.insert(bringt, Z.levelBringt(q, 21))
+		end
+		local karte = Z.levelPreise(q, 21)
+		local voll = ohne == "bringt 546 Coins" and bringt[1] == "bringt 546 Coins (60 schon da)" and bringt[2] == "bringt 546 Coins (180 schon da)" and karte[#karte].n == "546 Coins (180 schon da)" and Z.levelBringt(q, 22) == "bringt den Rang „Laserlegende“"
+		pi.xp, pi.pr, pi.fl = 0, 0, 0
+		Spielstand.senden(ich)
+		Gui.menu(true, "fortschritt")
+		M.lauf(0.2)
+		local str = name(ich.PlayerGui, "LevelStrasse")
+		local viele, falsch = 0, ""
+		for lv = 2, R.MAXLEVEL - 1 do
+			local stufe = name(str, "Stufe" .. lv)
+			local preise = Z.levelPreise(Gui.profil, lv)
+			if stufe and #preise > 4 then
+				local t = {}
+				texte(stufe, t)
+				viele += 1
+				for x in t do
+					if string.sub(x, 1, 2) == "+ " and (#string.split(x, ", ") > 3 or string.find(x, "Coins", 1, true)) then falsch ..= " " .. lv .. ": " .. x end
+				end
+			end
+		end
+		Gui.menu(false)
+		return voll and viele > 0 and falsch == "", tostring(voll) .. ", " .. viele .. " volle Level" .. falsch
+	end)
+	probe("Englisch: Von den neuen Texten bleibt nichts deutsch", function()
+		for _, t in { "Getauscht! Neue Aufgabe: " .. FD.TAGES[8].n, "Heute hast du schon getauscht. Morgen geht es wieder.", "Diese Aufgabe lässt sich nicht tauschen.", "Level 7: 15 Juwelen (du hast schon alle Hüte)", "schenkt dir einen Hut", "bringt den Rang „Laserlegende“",
+			"Spiel ein Match – danach gibt es neue Ziele.", "Level 7: Hut „" .. MD.HUETE[1].n .. "“ geschenkt" } do alleTexte[t] = true end
+		local vor = Sprache.sprache
+		Sprache.sprache = "en"
+		local zahl, fund = 0, ""
+		for t in alleTexte do
+			local en = Sprache.t(t)
+			zahl += 1
+			for w in string.gmatch(en, "[A-Za-z\128-\255]+") do
+				if string.find(w, "\195[\164\182\188\159\132\150\156]") or table.find({ "der", "die", "das", "und", "ist", "für", "von", "zu", "Aufgabe", "Stufe", "erreicht", "Geste", "Hut", "Rang", "Unterwegs", "Einsatz", "Schaden", "Tauschen", "Belohnung", "Kiste", "bringt", "geschenkt", "Abholen", "heute" }, w) then
+					fund ..= en .. " | "
+					break
+				end
+			end
+		end
+		Sprache.sprache = vor
+		return fund == "" and zahl > 60 and alleTexte["Tauschen"] == true, zahl .. " Texte  " .. fund
+	end)
+	Lohn.zu()
+	Lohn.tempo = 1
+	Lohn.stand = echt
+	Lohn.stand({ phase = "spiel", modus = "dm", rest = 1, tafel = {} }, { phase = "pause", modus = "dm", rest = 10, tafel = {} })
+	Gui.stand = stand0
+	Gui.menu(false)
+	for k, v in alt do pi[k] = v end
+	Spielstand.senden(ich)
+	fehlerZeigen("Anzeige der neuen Belohnungen")
+end
+
+-- G) Erfolge in feinen Stufen und Meisterschaft je Spielart: Der Server zählt und zahlt, jede Stufe genau einmal; alte Stände ohne Verlust und ohne Flut
+do
+	local Z, Lohn, Rang = geladen["shared/Ziele"], geladen["client/Lohn"], geladen["client/Rang"]
+	-- Am Stand vor dieser Neuerung fehlen die Tabellen: Dann ist die Prüfung rot, statt den ganzen Lauf abzubrechen
+	local function probe(name: string, f: () -> (any, any?))
+		local gut, b, mehr = pcall(f)
+		pruefe(name, gut and b, if gut then mehr else string.sub(tostring(b), -160))
+	end
+	local function anz(t: any): number
+		local z = 0
+		for _ in t do z += 1 end
+		return z
+	end
+	local function kisten(p: any): string return p.boxes.b .. "/" .. p.boxes.g .. "/" .. p.boxes.m .. "/" .. p.boxes.t end
+	local function stand(id: number, was: any?): any
+		local x = altStand()
+		for k, v in was or {} do x[k] = v end
+		M.lager["u" .. id] = x
+		return kommt("Stufe" .. id, id)
+	end
+	local function ruhig(p: any) -- alles, was am Matchende sonst noch zahlt, gilt als erledigt
+		for _, q in { p.bpq, p.bpw } do
+			for _, i in q.ids do q.done[tostring(i)] = true end
+		end
+		for _, s in F.SCHRITTE do p.ew[s.id] = true end
+		p.ka.n, p.ka.d, p.ka.b = F.KURZ_MAX, R.tagNr(M.os.time()), 1e9 -- auch die Zusatz-Aufgabe bleibt bei 0
+		p.es = R.tagNr(M.os.time())
+	end
+	local function match(was: any): any
+		local e = table.clone(MATCH)
+		for k, v in was do e[k] = v end
+		return e
+	end
+
+	probe("Feine Erfolgs-Stufen: alle 40 alten unverändert, 31 neue dazwischen, je Familie steigen Ziel und Lohn, kein Name doppelt", function()
+		local da, namen, gut = {}, {}, #F.ALLE_ERFOLGE == #D.ERFOLGE + 31
+		for _, fam in F.ERFOLG_FAMILIE do
+			local vor: any = nil
+			for _, a in F.ERFOLG_STUFEN[fam.k] do
+				if da[a.id] or namen[a.n] or (vor and (a.v <= vor.v or a.c < vor.c)) then gut = false end
+				da[a.id], namen[a.n], vor = a, true, a
+			end
+		end
+		for _, a in D.ERFOLGE do
+			local b = da[a.id]
+			if not b or b.v ~= a.v or b.c ~= a.c or b.g ~= a.g or b.k ~= a.k then gut = false end
+		end
+		return gut and anz(da) == #F.ALLE_ERFOLGE, #F.ALLE_ERFOLGE
+	end)
+
+	probe("Alter Stand: längst übertroffene neue Stufen sind abgehakt, ohne Coins; die nächste zahlt beim nächsten Match genau ihren Lohn, danach nie wieder", function()
+		local s = stand(1301) -- 40 Abschüsse, 2 Siege, 5 Matches, 1 Kopfschuss, 900 Schaden, Serie 3
+		local p = Spielstand.von(s)
+		local still = p.coins == 5000 and p.gems == 4 and p.xp == 1000 and p.ach.kills_10 and p.ach.kills_25 and p.ach.matches_5 and p.ach.bestS_3 and not p.ach.kills_50 and not p.ach.wins_3 and not p.ach.dmg_1000 and next(p.sa) == nil
+		ruhig(p)
+		local c0 = p.coins
+		local a = Spielstand.abrechnen(s, match({ k = 10, d = 50, hs = 0, bs = 1, jeWaffe = {} }))
+		local mehr = p.coins - c0 - a.coins
+		local zeile = table.find(a.extras, "Erfolg: " .. F.ERFOLG_STUFEN.kills[4].n .. "  (+50 Coins)") ~= nil
+		local c1 = p.coins
+		local b = Spielstand.abrechnen(s, match({ k = 1, d = 10, hs = 0, bs = 1, jeWaffe = {} }))
+		local rest = p.coins - c1 - b.coins
+		geht(s)
+		return still and mehr == 50 and zeile and rest == 0 and M.lager["u1301"].ach.kills_50 == true, tostring(still) .. " / +" .. mehr .. " / dann +" .. rest
+	end)
+
+	probe("Neuer Stand geladen: Eine erreichte, noch nicht bezahlte Stufe geht beim Laden nicht verloren; mehrere Erfolge stehen zusammen in einer Zeile mit der Summe", function()
+		local s = stand(1302, { ev = 1, sa = {} }) -- schon mit den feinen Stufen gespeichert: nichts wird still abgehakt
+		local p = Spielstand.von(s)
+		local offen = not p.ach.kills_10 and not p.ach.kills_25
+		ruhig(p)
+		local c0 = p.coins
+		local a = Spielstand.abrechnen(s, match({ k = 1, d = 10, hs = 0, bs = 1, jeWaffe = {} }))
+		local mehr, zeilen = p.coins - c0 - a.coins, 0
+		for _, t in a.extras do
+			if t == "4 Erfolge geschafft  (+140 Coins)" then zeilen += 1 end
+		end
+		geht(s)
+		-- 10 + 25 Abschüsse = 70, 5 Matches = 30, Serie 3 = 40: vier Stufen, mehr als zwei Namen – darum nur die Zahl
+		return offen and mehr == 140 and zeilen == 1, "+" .. mehr .. " Coins: " .. table.concat(a.extras, " | ")
+	end)
+
+	probe("Meisterschaft je Spielart: Ein Match zählt nach Medaille, Sieg und Minuten; Blitz und Gun Game steigen je Minute gleich schnell", function()
+		local gut = F.spielartPunkte(1, false, 180) == 3 and F.spielartPunkte(1, true, 180) == 9 and F.spielartPunkte(4, true, 480) == 48 and F.spielartPunkte(2, false, 180) / 3 == F.spielartPunkte(2, false, 480) / 8 and F.spielartPunkte(4, false, 9e9) == 80
+		local s = kommt("Punkte", 1303)
+		local p = Spielstand.von(s)
+		local a = Spielstand.abrechnen(s, match({ modus = "bz", t = 180, sieg = true }))
+		local soll = (a.medaille + 2) * 3
+		gut = gut and p.sa.bz == soll and anz(p.sa) == 1
+		-- zu kurz oder ohne Beteiligung: kein Punkt
+		Spielstand.abrechnen(s, match({ modus = "bz", t = 20 }))
+		Spielstand.abrechnen(s, match({ modus = "bz", k = 0, d = 0, hs = 0 }))
+		geht(s)
+		return gut and p.sa.bz == soll, p.sa.bz .. " Punkte"
+	end)
+
+	local function leiter(id: number, xp: number, soll: number, achte: string): (boolean, string)
+		local s = kommt("Leiter" .. id, id)
+		local p = Spielstand.von(s)
+		local vorKiste = F.matchKiste
+		F.matchKiste = function() return nil end
+		p.st.matches = 1
+		for _, x in ERFOLGE do p.ach[x.id] = true end
+		p.boxes = { b = 0, g = 0, m = 0, t = 0 }
+		local summe, zeilen, matches, kb, kg, richtig = 0, {}, 0, nil, nil, true
+		while (p.sa.gg or 0) < 1200 and matches < 200 do
+			ruhig(p)
+			p.xp = xp -- immer am selben Level: So zahlt hier kein Aufstieg mit
+			matches += 1
+			local c0 = p.coins
+			local a = Spielstand.abrechnen(s, match({ modus = "gg", t = 480, sieg = true, jeWaffe = {} }))
+			local grund = p.coins - c0
+			if a.spielart.c > 0 then
+				-- dasselbe Match ohne neue Stufe: Der Unterschied ist genau die Belohnung
+				local sa0, c1 = p.sa.gg, p.coins
+				p.sa.gg = 5000
+				p.xp = xp
+				Spielstand.abrechnen(s, match({ modus = "gg", t = 480, sieg = true, jeWaffe = {} }))
+				if grund - (p.coins - c1) ~= a.spielart.c then richtig = false end
+				p.sa.gg = sa0
+			end
+			summe += a.spielart.c
+			for _, z in a.spielart.zeilen do table.insert(zeilen, z) end
+			if p.boxes.b == 1 and not kb then kb = F.spielartStufe(p.sa.gg) end
+			if p.boxes.g == 1 and not kg then kg = F.spielartStufe(p.sa.gg) end
+		end
+		F.matchKiste = vorKiste
+		local kk = kisten(p)
+		geht(s)
+		return richtig and summe == soll and #zeilen == 10 and kk == "1/1/0/0" and kb == 4 and kg == 8 and string.find(zeilen[8], "Gun Game: Stufe 8 erreicht  (+" .. achte .. " Coins + Große Kiste)", 1, true) ~= nil,
+			summe .. " Coins, " .. #zeilen .. " Zeilen, Kisten " .. kk .. ", nach " .. matches .. " Matches, " .. tostring(richtig)
+	end
+	probe("Meisterschaft je Spielart: Von Stufe 0 bis 10 zahlt jede Stufe genau einmal – 2.790 Coins, eine Blechkiste (Stufe 4), eine Große Kiste (Stufe 8), keine Mega-Kiste", function()
+		return leiter(1304, R.xpMax() - 9000, 2790, "400") -- Level 99
+	end)
+	probe("Meisterschaft je Spielart: Auf dem Höchstlevel zahlt jede Stufe ein Drittel – zusammen 927 Coins, die Kisten bleiben", function()
+		return leiter(1311, R.xpMax(), 927, "133")
+	end)
+	probe("Abzeichen: Unbekannte Schlüssel im Stand zählen nicht, nur die sieben Spielarten", function()
+		local s = stand(1309, { sa = { dm = 80, zm = 21, geheim = 5000, DM = 900 } })
+		Spielstand.senden(s)
+		local m = s:GetAttribute("Meister")
+		geht(s)
+		return m == 4 and F.spielartBeste({ geheim = 1e9 }) == 0 and F.spielartBeste({ rk = 1000 }) == 10, "Stufe " .. tostring(m)
+	end)
+
+	probe("Meisterschaft je Spielart: steht im Spielstand, übersteht Prestige und Neuladen ohne zweite Belohnung; kaputte Werte werden repariert", function()
+		local s = stand(1305, { sa = { dm = 41, tdm = 0 / 0, gg = "viel", bz = -7, kl = 12.6, zm = math.huge } })
+		local p = Spielstand.von(s)
+		local ganz = p.sa.dm == 41 and p.sa.tdm == 0 and p.sa.gg == 0 and p.sa.bz == 0 and p.sa.kl == 12 and p.sa.zm == 0 and p.coins == 5000
+		p.xp = R.xpMax()
+		tu(s, "prestige")
+		local bleibt = p.pr == 1 and p.sa.dm == 41
+		geht(s)
+		local s2 = kommt("Stufe1305", 1305)
+		local p2 = Spielstand.von(s2)
+		local a = Spielstand.abrechnen(s2, match({ modus = "dm", t = 60, k = 1, d = 10 }))
+		geht(s2)
+		local kaputt = stand(1306, { sa = "nichts", ev = "x" })
+		local leer = type(Spielstand.von(kaputt).sa) == "table" and next(Spielstand.von(kaputt).sa) == nil
+		geht(kaputt)
+		return ganz and bleibt and a.spielart.vor == 41 and a.spielart.c == 0 and #a.spielart.zeilen == 0 and p2.sa.dm > 41 and leer, tostring(ganz) .. " / " .. tostring(bleibt) .. " / " .. tostring(leer)
+	end)
+
+	probe("Laden misslungen: Die Punkte der Spielart kommen beim Nachtragen genau einmal auf den echten Stand", function()
+		local nachAlt = Spielstand.NACHLADEN
+		Spielstand.NACHLADEN = { 1 }
+		local x = altStand()
+		x.sa = { dm = 19 }
+		M.lager["u1307"] = x
+		M.ladenFehler = true
+		local s = kommt("Spaet", 1307, 5)
+		local a = Spielstand.abrechnen(s, match({ t = 240 }))
+		M.ladenFehler = false
+		M.lauf(1.3)
+		local p = Spielstand.von(s)
+		local ist = p.sa.dm
+		geht(s)
+		Spielstand.NACHLADEN = nachAlt
+		return ist == 19 + a.spielart.plus and M.lager["u1307"].sa.dm == ist, "19 + " .. a.spielart.plus .. " = " .. tostring(ist)
+	end)
+
+	probe("Abzeichen: Die höchste Stufe steht als ◆ am Schild über dem Kopf, ohne Stufe steht dort nichts", function()
+		local s = stand(1308)
+		local p = Spielstand.von(s)
+		local ohne = s:GetAttribute("Meister")
+		p.sa = { dm = 80, zm = 21 }
+		Spielstand.senden(s)
+		local mit = s:GetAttribute("Meister")
+		local t, tVor = "", ""
+		local figur = M.inst("Model", "Stufe1308")
+		M.inst("Part", "HumanoidRootPart").Parent = figur
+		M.inst("Humanoid", "Humanoid").Parent = figur
+		figur.Parent = workspace
+		s.Character = figur
+		M.lauf(1.2)
+		local b = figur:FindFirstChild("Rangschild")
+		if b then t = b.Rang.Text end
+		s:SetAttribute("Meister", 0)
+		M.lauf(1.2)
+		if b then tVor = b.Rang.Text end
+		s.Character = nil
+		figur:Destroy()
+		geht(s)
+		return ohne == 0 and mit == 4 and Rang ~= nil and string.find(t, "◆ 4", 1, true) ~= nil and tVor ~= "" and string.find(tVor, "◆", 1, true) == nil, tostring(ohne) .. " → " .. tostring(mit) .. ", Schild „" .. t .. "“"
+	end)
+
+	-- ---------- Anzeige ----------
+	local p = Spielstand.von(ich)
+	local alt = { ach = p.ach, sa = p.sa, st = p.st, xp = p.xp, pr = p.pr }
+	local function finde(wurzel: any, name: string): { any }
+		local l = {}
+		for _, d in wurzel:GetDescendants() do
+			if d.Name == name and not rawget(d, "_weg") then table.insert(l, d) end
+		end
+		return l
+	end
+	local function texte(wurzel: any): string
+		local l = {}
+		for _, d in wurzel:GetDescendants() do
+			if not rawget(d, "_weg") and (d.ClassName == "TextLabel" or d.ClassName == "TextButton") then table.insert(l, d:GetAttribute("TextDe") or d.Text) end
+		end
+		return table.concat(l, " | ")
+	end
+	local pg = ich.PlayerGui
+	probe("Profil: sieben Spielarten mit Stufe, Balken und nächster Belohnung; volle Leiter ist grün abgehakt", function()
+		p.sa = { dm = 21, gg = 1000 }
+		Spielstand.senden(ich)
+		Gui.menu(true, "fortschritt")
+		M.lauf(0.2)
+		local block = finde(pg, "Spielarten")[1]
+		local zahl = 0
+		for _, x in F.SPIELARTEN do zahl += #finde(block, "Weg_" .. x.id) end
+		local dm, gg, tdm = finde(block, "Weg_dm")[1], finde(block, "Weg_gg")[1], finde(block, "Weg_tdm")[1]
+		local td, tg, tt = texte(dm), texte(gg), texte(tdm)
+		local f = finde(dm, "Fuellung")[1]
+		return zahl == 7 and string.find(td, "Deathmatch | Stufe 2 von 10 | Noch 19 Punkte bis Stufe 3 | 21 / 40 Punkte | +60 Coins", 1, true) ~= nil and math.abs(f.Size.X.Scale - 21 / 40) < 0.001
+			and string.find(tg, "Stufe 10 von 10 | Alle Stufen geschafft!", 1, true) ~= nil and string.find(tt, "Stufe 0 von 10", 1, true) ~= nil, zahl .. " Karten: " .. td
+	end)
+	probe("Höchstlevel: Die Karte im Profil, das Ziel am Matchende und die Gutschrift nennen dieselbe Zahl – ein Drittel", function()
+		p.xp, p.sa = R.xpMax(), { dm = 39 }
+		Spielstand.senden(ich)
+		Gui.menu(true, "fortschritt")
+		M.lauf(0.2)
+		local karte = texte(finde(finde(pg, "Spielarten")[1], "Weg_dm")[1])
+		local nah = ""
+		for _, x in Z.nahe({ level = R.MAXLEVEL, need = 0, cur = 0, pr = 5, coins = 0, aufgaben = {} }, { spielart = { id = "dm", n = "Deathmatch", plus = 10, vor = 29, nach = 39, c = 0, zeilen = {} } }) do nah = x.text end
+		local s = stand(1310, { sa = { dm = 39 }, xp = R.xpMax() })
+		local a = Spielstand.abrechnen(s, match({ t = 240 }))
+		geht(s)
+		return string.find(karte, "39 / 40 Punkte | +20 Coins", 1, true) ~= nil and nah == "Noch 1 Punkt in Deathmatch · 20 Coins" and a.spielart.c == 20 and a.spielart.zeilen[1] == "Deathmatch: Stufe 3 erreicht  (+20 Coins)",
+			karte .. " // " .. nah .. " // " .. tostring(a.spielart.zeilen[1])
+	end)
+	probe("Profil: Erfolge zeigen je Familie nur die nächste offene Stufe; ganze Familien stehen am Ende, darunter die Zahl der geschafften", function()
+		p.st = table.clone(p.st)
+		p.st.kills, p.st.matches, p.st.kisten = 120, 7, 3
+		p.ach = {}
+		for _, a in F.ERFOLG_STUFEN.kills do
+			if a.v <= 100 then p.ach[a.id] = true end
+		end
+		for _, a in F.ERFOLG_STUFEN.hs do p.ach[a.id] = true end
+		Spielstand.senden(ich)
+		Gui.menu(true, "fortschritt")
+		M.lauf(0.2)
+		local block = finde(pg, "Erfolge")[1]
+		local zahl, letzte, letzteId = 0, -1, ""
+		for _, fam in F.ERFOLG_FAMILIE do
+			local k = finde(block, "Weg_" .. fam.k)
+			zahl += #k
+			if k[1].LayoutOrder > letzte then letzte, letzteId = k[1].LayoutOrder, fam.k end
+		end
+		local tk, th = texte(finde(block, "Weg_kills")[1]), texte(finde(block, "Weg_hs")[1])
+		local z = finde(pg, "ErfolgeZahl")[1]
+		local zt = z:GetAttribute("TextDe") or z.Text
+		return zahl == #F.ERFOLG_FAMILIE and letzteId == "hs" and string.find(tk, "Abschüsse | Stufe 6 von 12 | 250 Abschüsse | 120 / 250 | +120 Coins", 1, true) ~= nil and string.find(th, "✓ geschafft", 1, true) ~= nil
+			and zt == "Geschafft: " .. (5 + #F.ERFOLG_STUFEN.hs) .. " von " .. #F.ALLE_ERFOLGE .. " Erfolgen", tk .. " // " .. zt
+	end)
+	-- Belohnungstafel und Ziele
+	local function lohnEnde(was: any): any
+		local e = { teile = { { "Abschüsse ×6", 150 } }, xp = 150, coins = 400, zaehlt = true, medaille = 2, punkte = 90, levelVor = 4, levelNach = 4, sieg = false, k = 6, t = 2, aufgaben = {}, extras = { "Glock: Bronze-Lack  (+150 Coins)" }, waffen = {} } :: any
+		for k, v in was do e[k] = v end
+		return e
+	end
+	local function kurzFamilie() -- Erfolg fast geschafft: 9 von 10 Kopfschüssen, alles andere weit weg
+		p.st = table.clone(p.st)
+		for _, fam in F.ERFOLG_FAMILIE do p.st[fam.k] = 0 end
+		p.st.hs, p.st.matches = 9, 6
+		p.ach = {}
+		for _, a in F.ALLE_ERFOLGE do
+			if a.k ~= "hs" or a.v < 10 then p.ach[a.id] = true end
+		end
+		p.xp, p.pr = 0, 0
+		Spielstand.senden(ich)
+		M.lauf(0.1)
+	end
+	probe("Ziele: Ein fast geschaffter Erfolg und die nächste Stufe der gespielten Spielart stehen unter „Das schaffst du als Nächstes“ – die Spielart mit Namen und nie als „Gleich geschafft!“; der Erfolg auch als „Fast geschafft“", function()
+		kurzFamilie()
+		local e = lohnEnde({ xp = 10, punkte = 1, coins = 1, k = 0, spielart = { id = "dm", n = "Deathmatch", plus = 10, vor = 25, nach = 35, c = 0, zeilen = {} } })
+		local da: any = {}
+		for _, x in Z.nahe(profilLetzt, e) do da[x.art] = x end
+		local fern = table.clone(profilLetzt)
+		fern.st = table.clone(fern.st)
+		fern.st.hs = 6 -- nur 60 %: noch kein Ziel am Matchende
+		local zuFrueh = false
+		for _, x in Z.nahe(fern, e) do
+			if x.art == "erfolg" then zuFrueh = true end
+		end
+		local fast = Z.fast(profilLetzt)
+		return da.erfolg and da.erfolg.titel == "Erfolg: 10 Kopfschüsse" and da.erfolg.wohin == "fortschritt" and da.spielart and da.spielart.titel == "Deathmatch: Stufe 3" and da.spielart.matches == 1.5 and da.spielart.text == "Noch 5 Punkte in Deathmatch · 60 Coins" and not zuFrueh and string.find(fast, "10 Kopfschüsse  (9 / 10", 1, true) ~= nil, tostring(fast) .. " / " .. tostring(da.spielart and da.spielart.text)
+	end)
+	local function mehrZeile(e: any): string
+		local gui0, echt = Gui.stand, Lohn.stand
+		Lohn.stand = function() end
+		local st = { phase = "ende", modus = "gg", modusName = "Gun Game", rest = 12, tafel = {}, mitte = { 100, 100 }, ergebnis = e }
+		Gui.stand, Lohn.tempo = st, 0.2
+		Lohn.zeigen(e)
+		for _ = 1, 200 do
+			M.lauf(0.02)
+			Gui.stand = st
+			if Lohn.fertig then break end
+		end
+		local m = finde(Lohn.schau, "Mehr")[1]
+		local t = m and (m:GetAttribute("TextDe") or m.Text) or ""
+		Lohn.zu()
+		Lohn.tempo, Lohn.stand, Gui.stand = 1, echt, gui0
+		return t
+	end
+	probe("Belohnungstafel: Neue Stufen der Spielart stehen in eigenen Zeilen über den übrigen Meldungen – höchstens zwei, die höchsten", function()
+		local e = lohnEnde({ spielart = { id = "gg", n = "Gun Game", plus = 40, vor = 0, nach = 40, c = 150, zeilen = { "Gun Game: Stufe 1 erreicht  (+40 Coins)", "Gun Game: Stufe 2 erreicht  (+50 Coins)", "Gun Game: Stufe 3 erreicht  (+60 Coins)" } } })
+		local zeilen = string.split(mehrZeile(e), "\n")
+		return #zeilen == 3 and string.find(zeilen[1], "Gun Game: Stufe 2 erreicht", 1, true) ~= nil and string.find(zeilen[2], "Stufe 3 erreicht", 1, true) ~= nil and string.find(zeilen[3], "Bronze-Lack", 1, true) ~= nil and string.find(zeilen[3], "+ 1 mehr", 1, true) ~= nil, #zeilen .. " Zeilen: " .. table.concat(zeilen, " / ")
+	end)
+	probe("Belohnungstafel: Auch nach einem extremen Match bleibt die grüne Zeile kurz genug fürs Handy – höchstens vier Dinge, der Rest als Zahl, zusammen rund 150 Zeichen", function()
+		local function extrem(stufen: { string }): any
+			local auf = {}
+			for i = 1, 7 do auf[i] = (if i > 4 then "Woche: " else "") .. "Gewinne " .. i .. " Matches in Team-Deathmatch  (+2500 Coins + 20 Juwelen)" end
+			return lohnEnde({ kiste = "g", passStufen = 2, passStufe = 12, levelVor = 1, levelNach = 4, lohn = {}, fluss = 212, aufgaben = auf,
+				extras = { "5 Erfolge geschafft  (+640 Coins + 10 Juwelen)", "Level 3: Skin „Zuckerwatte“ geschenkt", "Glock: Bronze-Lack  (+150 Coins)", "Neuer Rang: Schrottsammler  (+300 Coins, +25 Juwelen)", "Blech-Pass voll: Bonus-Kiste" },
+				spielart = { id = "tdm", n = "Team-Deathmatch", plus = 120, vor = 0, nach = 120, c = 0, zeilen = stufen } })
+		end
+		local function dinge(zeile: string): number return #string.split(zeile, "   ·   ") end
+		p.pr = 0
+		Spielstand.senden(ich)
+		M.lauf(0.1)
+		-- 1 Kiste, 1 Pass-Stufe, Gesten der Level 2 bis 4, 7 Aufgaben, 5 Extras, 1 Vorschuss
+		local gesten = 0
+		for lv = 2, 4 do
+			if geladen["shared/Gesten"].beiLevel(lv) then gesten += 1 end
+		end
+		local alle = 15 + gesten
+		local a = mehrZeile(extrem({}))
+		local rest = tonumber(string.match(a, "%+ (%d+) mehr$"))
+		local gut = not string.find(a, "\n", 1, true) and string.find(a, "^◆ Große Kiste   ·   ★ Blech%-Pass: Stufe 12 erreicht   ·   ") ~= nil and rest ~= nil and dinge(a) <= 5 and dinge(a) - 1 + rest == alle
+		local l: { string } = {}
+		for i = 1, 4 do l[i] = "Team-Deathmatch: Stufe " .. i .. " erreicht  (+80 Coins + Blechkiste)" end
+		local b = mehrZeile(extrem(l))
+		local z = string.split(b, "\n")
+		local rest2 = tonumber(string.match(b, "%+ (%d+) mehr$"))
+		local gut2 = #z == 3 and string.find(z[1], "Stufe 3 erreicht", 1, true) ~= nil and string.find(z[2], "Stufe 4 erreicht", 1, true) ~= nil and rest2 ~= nil and dinge(z[3]) - 1 + rest2 == alle + 2
+		local za, zb = utf8.len(a) or 0, utf8.len(b) or 0
+		return gut and gut2 and za <= 155 and zb <= 155, za .. " und " .. zb .. " Zeichen: " .. a .. " // " .. b
+	end)
+	probe("Englisch: In den neuen Blöcken und Meldungen bleibt kein deutsches Wort stehen", function()
+		local l = { "Deathmatch: Stufe 3 erreicht  (+60 Coins)", "Klassik: Stufe 8 erreicht  (+400 Coins + Große Kiste)", "Raketenkrieg: Stufe 4", "Noch 1 Punkt in Gun Game · 60 Coins", "Noch 12 Punkte in Klassik · 80 Coins + Blechkiste", "★ 5 Erfolge geschafft  (+640 Coins + 10 Juwelen)   ·   + 3 mehr", "Noch 90 XP – bringt 546 Coins (180 schon da)", "Noch 1 Punkt bis Stufe 3", "Alle Stufen geschafft!",
+			"10 Abschüsse – zählt am Ende des nächsten Matches", "Erfolge: Abschüsse Stufe 3, Matches Stufe 2, Schrottpresse  (+140 Coins)" }
+		for _, a in F.ALLE_ERFOLGE do
+			table.insert(l, "Erfolg: " .. a.n .. "  (+" .. F.erfolgLohn(a.c, a.g) .. ")")
+			table.insert(l, "Fast geschafft: " .. a.d .. "  (1 / 2  ·  " .. F.erfolgLohn(a.c, a.g) .. ")")
+		end
+		Gui.menu(true, "fortschritt")
+		M.lauf(0.2)
+		for _, block in { finde(pg, "Spielarten")[1], finde(pg, "Erfolge")[1] } do
+			for _, t in string.split(texte(block), " | ") do table.insert(l, t) end
+		end
+		for _, d in finde(pg, "Spielarten")[1].Parent:GetChildren() do
+			if d.ClassName == "TextLabel" and d.LayoutOrder >= 8 then table.insert(l, d:GetAttribute("TextDe") or d.Text) end
+		end
+		local fund = {}
+		local vor = Sprache.sprache
+		Sprache.sprache = "en"
+		for _, t in l do
+			local e = Sprache.t(t)
+			for w in string.gmatch(e, "[A-Za-z\128-\255]+") do
+				if string.find(w, "\195[\164\182\188\159\132\150\156]") or table.find({ "stufe", "von", "noch", "punkte", "punkt", "bis", "erreicht", "abschuss", "erfolg", "erfolge", "siege", "kiste", "kisten", "schaden", "verteile", "spiele", "gewinne", "erledige", "einer", "partie", "runden", "zombie-runden", "in folge", "ohne", "selbst", "mal", "die", "dazu", "bei", "am", "ende", "geschafft", "gesamtlevel", "erreiche", "klassik", "raketenkrieg", "juwelen", "immer", "beste", "serie", "ein", "einen", "match geschafft" }, string.lower(w)) then
+					table.insert(fund, e)
+					break
+				end
+			end
+		end
+		Sprache.sprache = vor
+		return #fund == 0 and #l > 150, #l .. " Texte  " .. table.concat(fund, " || ")
+	end)
+	Gui.menu(false)
+	for k, v in alt do p[k] = v end
+	Spielstand.senden(ich)
+	fehlerZeigen("Erfolge und Meisterschaft je Spielart")
+end
+
+-- Tagesshop: vier Einzelteile je Tag, für alle gleich, Kauf nur zum Tag, der gerade gilt
+do
+	local MD = geladen["shared/ModellDaten"]
+	local shop: (number) -> { any } = (F :: any).tagesShop or function() return {} end
+	local PLATZ: { any } = (F :: any).SHOP or {}
+	local function heute(): number return R.tagNr(M.os.time()) end
+	local zeitEcht = M.zeitPlus or 0
+	M.zeitPlus = zeitEcht + (TAG / 2 - M.os.time() % TAG) % TAG -- immer 12 Uhr Weltzeit: Die Prüfung hängt nicht davon ab, wann sie läuft
+	-- 1) Regeln über ein ganzes Jahr
+	local tage, doppelt, falsch, krumm, gesehen, verschieden = 0, 0, 0, 0, {} :: { [string]: boolean }, 0
+	for t = heute(), heute() + 364 do
+		local da: { [string]: boolean } = {}
+		local s = shop(t)
+		if #s == 4 then tage += 1 end
+		for n, x in s do
+			local k = x.t .. x.i
+			if da[k] then doppelt += 1 end
+			da[k] = true
+			if not gesehen[k] then verschieden += 1 end
+			gesehen[k] = true
+			if not table.find(PLATZ[n].s, F.teilSelten(x)) or (x.t == "s" and (x.i == 0 or D.SKINS[x.i + 1].bp)) then falsch += 1 end
+			local voll = if x.t == "h" then MD.HUT_PREIS[x.i] else F.skinPreis(x.i)
+			if x.alt ~= voll or x.neu ~= math.floor(x.neu) or x.neu <= 0 or x.neu * 100 > voll * (100 - PLATZ[n].r) then krumm += 1 end
+		end
+	end
+	pruefe("Tagesshop über 365 Tage: immer vier verschiedene Teile, jeder Platz mit seinen Seltenheiten, ganze Preise mit mindestens dem angeschriebenen Nachlass",
+		tage == 365 and doppelt == 0 and falsch == 0 and krumm == 0 and verschieden == 70, string.format("%d Tage, %d doppelt, %d falsche Seltenheit, %d krumme Preise, %d Teile", tage, doppelt, falsch, krumm, verschieden))
+	-- 2) Kauf auf dem Server
+	local s = kommt("Kauf", 1401)
+	local p = Spielstand.von(s)
+	for _, x in F.SCHRITTE do p.ew[x.id] = true end -- sonst zahlt der Schritt „Lege einen Skin oder Hut an“ mitten in die Rechnung
+	local function frisch(coins: number)
+		p.coins, p.skins, p.skin, p.huete, p.hut = coins, { ["0"] = true }, 0, {}, 0
+	end
+	local function hatTeil(x: any): boolean return (if x.t == "h" then p.huete else p.skins)[tostring(x.i)] == true end
+	local function an(x: any): boolean return (if x.t == "h" then p.hut else p.skin) == x.i end
+	local function leer(): boolean return next(p.huete) == nil and next(p.skins, "0") == nil and p.skin == 0 and p.hut == 0 end
+	local arten, gut, einmal = {} :: { [string]: boolean }, 0, 0
+	local zeit0 = M.zeitPlus or 0
+	for tag = 0, 5 do -- sechs Tage: Skins und Hüte
+		M.zeitPlus = zeit0 + tag * TAG
+		for n, x in shop(heute()) do
+			frisch(x.neu + 7)
+			tu(s, "shop", n, heute())
+			if p.coins == 7 and hatTeil(x) and an(x) then gut += 1 end
+			p.coins = 50000
+			tu(s, "shop", n, heute())
+			if p.coins == 50000 then einmal += 1 end
+			arten[x.t] = true
+		end
+	end
+	M.zeitPlus = zeit0
+	pruefe("Tagesshop: Skin und Hut kosten genau den Tagespreis, gehören einem und sind angelegt; ein zweiter Kauf nimmt nichts", gut == 24 and einmal == 24 and arten.s and arten.h, gut .. " / " .. einmal)
+	frisch(50000)
+	tu(s, "shop", 1, heute() - 1)
+	tu(s, "shop", 1, heute() + 1)
+	tu(s, "shop", 1)
+	tu(s, "shop", 1, tostring(heute()))
+	for _, unsinn in { 0, 5, -1, 0 / 0, math.huge, "1", {}, true } :: { any } do tu(s, "shop", unsinn, heute()) end
+	local nichts = p.coins == 50000 and leer()
+	local x1 = shop(heute())[1]
+	frisch(if x1 then x1.neu - 1 else 0)
+	local vor = p.coins
+	tu(s, "shop", 1, heute())
+	pruefe("Tagesshop: falscher Tag, falscher Platz, Unsinn oder ein Coin zu wenig – kein Kauf und nichts abgezogen", x1 ~= nil and nichts and p.coins == vor and leer(), tostring(nichts) .. " / " .. p.coins)
+	geht(s)
+	-- 3) Anzeige auf der Seite „Kisten“
+	local ichP = Spielstand.von(ich)
+	local alt = { coins = ichP.coins, skins = ichP.skins, skin = ichP.skin, huete = ichP.huete, hut = ichP.hut, gt = ichP.gt, ew = ichP.ew }
+	ichP.ew = {}
+	for _, x in F.SCHRITTE do ichP.ew[x.id] = true end
+	ichP.coins, ichP.skins, ichP.skin, ichP.huete, ichP.hut = 50000, { ["0"] = true }, 0, {}, 0
+	local pg = ich.PlayerGui
+	local function finde(wurzel: any, name: string): any
+		for _, d in (if wurzel then wurzel:GetDescendants() else {}) do
+			if d.Name == name and not rawget(d, "_weg") then return d end
+		end
+		return nil
+	end
+	local function t0(o: any): string return if o then o:GetAttribute("TextDe") or o.Text else "–" end
+	local cam = workspace.CurrentCamera
+	local bild0 = cam.ViewportSize
+	cam.ViewportSize = M.Vector2.new(1280, 720)
+	Spielstand.senden(ich)
+	Gui.menu(true, "kisten")
+	M.lauf(0.1)
+	local heuteTeile = shop(heute())
+	local stimmt = 0
+	for n, x in heuteTeile do
+		local k = finde(pg, "Shop" .. n)
+		if t0(finde(k, "Name")) == F.teilName(x) and t0(finde(k, "Alt")) == "<s>" .. F.punkte(x.alt) .. "</s>" and t0(finde(k, "Kaufen")) == F.punkte(x.neu) .. " Coins" and t0(finde(k, "Rabatt")) == "−" .. x.rabatt .. " %" then stimmt += 1 end
+	end
+	local rest = TAG - M.os.time() % TAG
+	local kopf = t0(finde(pg, "ShopKopf"))
+	local h, m = string.match(kopf, "^Tagesshop – neue Teile in (%d+) h (%d+) min$")
+	local uhr = h ~= nil and math.abs(tonumber(h) :: number * 3600 + (tonumber(m) :: number) * 60 - rest) <= 61
+	local breit = finde(pg, "Tagesshop")
+	local vier = breit ~= nil and breit:FindFirstChildOfClass("UIGridLayout").CellSize.X.Scale == 0.25
+	cam.ViewportSize = M.Vector2.new(667, 375)
+	Spielstand.senden(ich)
+	M.lauf(0.1)
+	local eng = finde(pg, "Tagesshop")
+	local zwei = eng ~= nil and eng:FindFirstChildOfClass("UIGridLayout").CellSize.X.Scale == 0.5
+	cam.ViewportSize = bild0
+	pruefe("Tagesshop im Menü: vier Kacheln mit Name, altem und neuem Preis und Restzeit; am Handy zwei Reihen zu zwei", stimmt == 4 and uhr and vier and zwei, stimmt .. " Kacheln, " .. kopf .. ", " .. tostring(vier) .. " / " .. tostring(zwei))
+	-- Am Handy: Solange das Tagesgeschenk wartet, steht es über dem Shop, sonst wäre „Abholen“ erst nach dem Schieben zu sehen
+	local function folge(breite: number, hoehe: number, da: boolean, bleiben: boolean?): string
+		cam.ViewportSize = M.Vector2.new(breite, hoehe)
+		ichP.gt = if da then { d = -1, s = 0 } else { d = heute(), s = 1 }
+		Spielstand.senden(ich)
+		if not bleiben then Gui.menu(false) end
+		Gui.menu(true, "kisten")
+		M.lauf(0.1)
+		local l = {}
+		for _, n in { "ShopKopf", "Tagesshop", "Geschenk", "GeschenkZeile", "Sammlung" } do
+			local d = finde(pg, n)
+			if d then table.insert(l, { n = n, o = d.LayoutOrder }) end
+		end
+		table.sort(l, function(x: any, y: any) return x.o < y.o end)
+		local namen: { string } = {}
+		for _, x in l do table.insert(namen, x.n) end
+		return table.concat(namen, " ")
+	end
+	local SHOP, GESCHENK = "ShopKopf Tagesshop", "Geschenk GeschenkZeile"
+	local handyDa, gleich, handyWeg, pcDa = folge(667, 375, true), folge(667, 375, false, true), folge(667, 375, false), folge(1280, 720, true)
+	ichP.gt = alt.gt
+	cam.ViewportSize = bild0
+	Spielstand.senden(ich)
+	M.lauf(0.1)
+	pruefe("Seite „Kisten“ am Handy: Solange das Tagesgeschenk wartet, steht es über dem Tagesshop; abgeholt oder am PC steht der Shop oben; nach dem Abholen verrutscht nichts, bis man die Seite neu öffnet",
+		gleich == handyDa and handyDa == GESCHENK .. " " .. SHOP .. " Sammlung" and handyWeg == SHOP .. " " .. GESCHENK .. " Sammlung" and pcDa == handyWeg, handyDa .. " | " .. handyWeg .. " | " .. pcDa)
+	-- Dasselbe Teil auf demselben Platz nach 1, 2 und 3 Tagen: nicht öfter, als es der Zufall täte (3 bis 4 %)
+	local oft, tabelle, jeTag = 0, {}, {}
+	for t = 1, 3653 do jeTag[t] = shop(20000 + t) end
+	for ab = 1, 3 do
+		for platz = 1, #PLATZ do
+			local g = 0
+			for t = 1, 3650 do
+				local x, y = jeTag[t][platz], jeTag[t + ab][platz]
+				if x.t == y.t and x.i == y.i then g += 1 end
+			end
+			oft = math.max(oft, g / 3650)
+			table.insert(tabelle, string.format("%.1f", g / 36.5))
+		end
+	end
+	pruefe("Tagesshop: Über zehn Jahre kommt ein Teil nach 1, 2 oder 3 Tagen nicht öfter wieder als zufällig (höchstens 5,5 %)", #PLATZ == 4 and oft > 0 and oft <= 0.055, table.concat(tabelle, " ") .. " %")
+	-- Englisch: kein deutsches Wort in Überschrift, Meldung und Hinweis
+	local en = Sprache.uebersetzen("Tagesshop – neue Teile in 5 h 3 min") .. " | " .. Sprache.uebersetzen("Heute im Tagesshop: Skin „Panda“ für 1.335 Coins – Menü „Kisten“") .. " | " .. Sprache.uebersetzen("Heute im Tagesshop: 335 Coins (Seite „Kisten“)")
+		.. " | " .. Sprache.uebersetzen("Der Tagesshop hat gerade gewechselt – schau dir die neuen Teile an.") .. " | " .. Sprache.uebersetzen("Das gehört dir schon.")
+	pruefe("Tagesshop auf Englisch", en == "Daily shop – new items in 5 h 3 min | In today's daily shop: Skin “Panda” for 1,335 coins – “Boxes” menu | In today's daily shop: 335 coins (“Boxes” page) | The daily shop has just changed – take a look at the new items. | You already own this.", en)
+	-- Kauf mit dem Knopf
+	Gui.klickZeit = -1
+	local kn = finde(finde(pg, "Shop1"), "Kaufen")
+	if kn then kn.Activated:Fire() end
+	M.lauf(0.1)
+	local kn2 = finde(finde(pg, "Shop1"), "Kaufen")
+	pruefe("Tagesshop: Der Knopf kauft, danach steht dort „gehört dir“", x1 ~= nil and ichP.coins == 50000 - heuteTeile[1].neu and t0(kn2) == "gehört dir" and kn2.Active == false and finde(finde(pg, "Shop1"), "Rabatt") == nil, ichP.coins .. " / " .. t0(kn2))
+	-- Seite „Skins“: Wer dort dasselbe Teil ansieht, erfährt vom Tagespreis
+	local x2 = heuteTeile[2]
+	local seiten: any = geladen["client/Seiten"]
+	if x2 then
+		if x2.t == "h" then seiten.hut, seiten.zuletzt = x2.i, "h" else seiten.skin, seiten.zuletzt = x2.i, "s" end
+	end
+	Gui.menu(true, "skins")
+	local hin = t0(finde(pg, "ShopHinweis"))
+	seiten.hut, seiten.skin, seiten.zuletzt = nil, nil, "s"
+	Gui.menu(true, "skins")
+	pruefe("Seite „Skins“: Beim Teil aus dem Tagesshop steht der Tagespreis, sonst nichts", x2 ~= nil and hin == "Heute im Tagesshop: " .. F.punkte(x2.neu) .. " Coins (Seite „Kisten“)" and finde(pg, "ShopHinweis") == nil, hin)
+	-- Mitternacht bei offenem Menü: Der alte Knopf kauft nichts, die Seite holt sich von selbst die neuen Teile
+	Gui.menu(true, "kisten")
+	local morgen = shop(heute() + 1)
+	M.zeitPlus = zeit0 + TAG - M.os.time() % TAG
+	local c0 = ichP.coins
+	Gui.klickZeit = -1
+	local kn3 = finde(finde(pg, "Shop2"), "Kaufen")
+	if kn3 then kn3.Activated:Fire() end
+	M.lauf(0.1)
+	local sicher = ichP.coins == c0 and x2 ~= nil and t0(finde(finde(pg, "Shop2"), "Name")) == F.teilName(morgen[2])
+	-- und ohne Klick: eine halbe Minute vor Mitternacht gezeichnet, dann nur gewartet
+	M.zeitPlus = (M.zeitPlus or 0) + TAG - M.os.time() % TAG - 5
+	Spielstand.senden(ich)
+	M.lauf(0.1)
+	local kurz = t0(finde(pg, "ShopKopf"))
+	M.lauf(8)
+	local dann = shop(heute())
+	pruefe("Tageswechsel bei offenem Menü: Der alte Knopf kauft nicht das neue Teil, und die Seite wechselt um 0 Uhr von selbst",
+		sicher and kurz == "Tagesshop – neue Teile in 1 min" and #dann == 4 and t0(finde(finde(pg, "Shop1"), "Name")) == F.teilName(dann[1]) and string.find(t0(finde(pg, "ShopKopf")), " 24 h 0 min", 1, true) ~= nil, tostring(sicher) .. ", " .. kurz .. " → " .. t0(finde(pg, "ShopKopf")))
+	-- Lobby: einmal am Tag ein Hinweis, solange das Tagesgeschenk wartet
+	local gesagt = {}
+	local meldung0 = Gui.meldung
+	Gui.meldung = function(t: string)
+		if string.find(t, "Tagesshop", 1, true) then table.insert(gesagt, t) end
+	end
+	-- Der echte Server meldet jede Sekunde seinen Stand: hier gilt nur die gestellte Pause
+	local stand0, echt = Gui.stand, Gui.standNeu
+	Gui.standNeu = function() end
+	Gui.menu(false)
+	ichP.st.matches = math.max(1, ichP.st.matches)
+	M.zeitPlus = (M.zeitPlus or 0) + TAG
+	ichP.gt = { d = -1, s = 0 }
+	Spielstand.senden(ich)
+	local pause = table.clone(stand0)
+	pause.phase, pause.rest, pause.wartet = "pause", 20, true
+	local spielt = table.clone(pause)
+	spielt.phase = "spiel"
+	echt(spielt) -- im Match kommt nichts
+	M.lauf(12)
+	local imMatch = #gesagt
+	echt(pause)
+	echt(pause)
+	M.lauf(12)
+	echt(pause)
+	M.lauf(12)
+	pruefe("Lobby: Der Tagesshop meldet sich einmal am Tag mit einem Teil, das man noch nicht hat", imMatch == 0 and #gesagt == 1 and string.find(gesagt[1], "^Heute im Tagesshop: .+ für [%d.]+ Coins – Menü „Kisten“$") ~= nil, #gesagt .. " " .. tostring(gesagt[1]))
+	-- Am nächsten Tag: Das Match beginnt, bevor die 9 s um sind – dann kommt der Hinweis erst in der nächsten Pause. Genannt wird, was dann noch fehlt.
+	table.clear(gesagt)
+	M.zeitPlus = (M.zeitPlus or 0) + TAG
+	Spielstand.senden(ich)
+	local teile = shop(heute())
+	echt(pause)
+	M.lauf(5)
+	echt(spielt)
+	M.lauf(12)
+	local mitten = #gesagt
+	echt(pause)
+	M.lauf(5)
+	Gui.filmOffen = true -- in der Wartezeit geht eine Kiste auf: auch dann nicht
+	M.lauf(6)
+	mitten += #gesagt
+	Gui.filmOffen = false
+	echt(pause)
+	M.lauf(5)
+	for _, x in { teile[1], teile[2] } do (if x.t == "h" then ichP.huete else ichP.skins)[tostring(x.i)] = true end -- in der Wartezeit gekauft
+	for _, x in { teile[3], teile[4] } do (if x.t == "h" then ichP.huete else ichP.skins)[tostring(x.i)] = nil end
+	Spielstand.senden(ich)
+	M.lauf(5)
+	echt(pause)
+	M.lauf(12)
+	pruefe("Lobby: Beginnt in der Wartezeit ein Match oder ein Kisten-Film, kommt der Hinweis später – mit einem Teil, das man dann noch nicht hat",
+		mitten == 0 and #gesagt == 1 and string.find(gesagt[1], "Heute im Tagesshop: " .. F.lohnText({ k = "i", t = teile[3].t, i = teile[3].i }) .. " für ", 1, true) == 1, mitten .. " / " .. #gesagt .. " " .. tostring(gesagt[1]))
+	Gui.meldung, Gui.standNeu, Gui.stand = meldung0, echt, stand0
+	M.zeitPlus = zeitEcht
+	for k, v in alt do ichP[k] = v end
+	Spielstand.senden(ich)
+	fehlerZeigen("Tagesshop")
+end
+
+-- Auren und Schussfarben (Zier.luau): kaufen, anlegen und ablegen nur mit Coins; gefälschte Aufrufe, alte und kaputte Stände, Prestige
+do
+	local Zi = req(sh:FindFirstChild("Zier"))
+	local pi = Spielstand.von(ich)
+	local alt = { coins = pi.coins, auren = pi.auren, aura = pi.aura, schuesse = pi.schuesse, schuss = pi.schuss }
+	local function leer(t: any): boolean return type(t) == "table" and next(t) == nil end
+	local function anzahl(t: any): number
+		local z = 0
+		for _ in if type(t) == "table" then t else {} do z += 1 end
+		return z
+	end
+	local gesagt: { string } = {}
+	local hoer = Netz.holen("Meldung").OnClientEvent:Connect(function(t, gut) table.insert(gesagt, (if gut then "+" else "-") .. tostring(t)) end)
+	local A, SF = Zi.AUREN, Zi.SCHUESSE
+	pi.auren, pi.aura, pi.schuesse, pi.schuss = {}, 0, {}, 0
+	for _, s in F.SCHRITTE do pi.ew[s.id] = true end -- ein noch offener erster Schritt zahlte sonst mitten in die Preis-Prüfung hinein
+	-- ein Coin zu wenig: nichts ändert sich, dieselbe Meldung wie beim Skin
+	pi.coins = A[3].p - 1
+	tu(ich, "zier", "a", 3)
+	local armA = pi.coins == A[3].p - 1 and leer(pi.auren) and pi.aura == 0 and gesagt[#gesagt] == "-Zu wenig Coins (" .. A[3].p .. " nötig)."
+	pi.coins = SF[17].p - 1
+	tu(ich, "zier", "s", 17)
+	local armS = pi.coins == SF[17].p - 1 and leer(pi.schuesse) and pi.schuss == 0 and gesagt[#gesagt] == "-Zu wenig Coins (" .. SF[17].p .. " nötig)."
+	pruefe("Zierde: Fehlt ein Coin, gibt es keine Aura und keine Schussfarbe, nur die Meldung mit dem Preis", armA and armS, tostring(armA) .. " / " .. tostring(armS) .. ", " .. table.concat(gesagt, " | "))
+	-- genau genug Coins: bezahlt, gekauft, gleich angelegt, und der Spieler sieht es in seinem Profil
+	pi.coins = A[3].p + SF[17].p
+	tu(ich, "zier", "a", 3)
+	local kaufA = pi.coins == SF[17].p and pi.auren["3"] == true and pi.aura == 3 and gesagt[#gesagt] == "+Aura „" .. A[3].n .. "“ gekauft."
+	tu(ich, "zier", "s", 17)
+	local kaufS = pi.coins == 0 and pi.schuesse["17"] == true and pi.schuss == 17 and gesagt[#gesagt] == "+Schussfarbe „" .. SF[17].n .. "“ gekauft."
+	local pl: any = profilLetzt
+	local imProfil = pl.aura == 3 and pl.schuss == 17 and type(pl.auren) == "table" and pl.auren["3"] == true and type(pl.schuesse) == "table" and pl.schuesse["17"] == true and pl.coins == 0
+	pruefe("Zierde: Kaufen kostet genau den Preis aus Zier.luau, das Stück ist gleich angelegt und steht im Profil", kaufA and kaufS and imProfil, tostring(kaufA) .. " / " .. tostring(kaufS) .. " / " .. tostring(imProfil))
+	-- ablegen, wieder anlegen, noch einmal „kaufen“: alles ohne Coins und ohne Kauf-Meldung
+	pi.coins = 50000
+	local vorher = #gesagt
+	tu(ich, "zier", "a", 0)
+	tu(ich, "zier", "s", 0)
+	local ab = pi.aura == 0 and pi.schuss == 0 and pi.auren["3"] == true and pi.schuesse["17"] == true
+	for _ = 1, 3 do
+		tu(ich, "zier", "a", 3)
+		tu(ich, "zier", "s", 17)
+	end
+	pruefe("Zierde: Ablegen und wieder Anlegen kosten nichts, doppelt kaufen geht nicht", ab and pi.aura == 3 and pi.schuss == 17 and pi.coins == 50000 and #gesagt == vorher and anzahl(pi.auren) == 1 and anzahl(pi.schuesse) == 1,
+		tostring(ab) .. ", noch " .. pi.coins .. " Coins, " .. (#gesagt - vorher) .. " Meldungen")
+	-- gefälschte Aufrufe: krumme, negative, riesige Nummern, Text statt Zahl, erfundene Sorten. Auch krumm heißt nein, nicht „abgerundet“
+	pi.coins = 1e6
+	local warn0, durch = #M.warnungen, ""
+	local faelle: { any } = { { "a", 2.9 }, { "a", 3.5 }, { "a", 0.4 }, { "a", -1 }, { "a", -3 }, { "a", #A + 1 }, { "a", 1e9 }, { "a", 1e300 }, { "a", 0 / 0 }, { "a", math.huge }, { "a", -math.huge }, { "a", "4" }, { "a", {} }, { "a", true }, { "a", nil },
+		{ "s", #SF + 1 }, { "s", 16.5 }, { "s", "2" }, { "s", { 2 } }, { "x", 1 }, { "A", 1 }, { "auren", 1 }, { "", 1 }, { 1, 1 }, { true, 1 }, { {}, 1 }, { 0 / 0, 1 }, { nil, 1 }, { nil, nil } }
+	for i, x in faelle do
+		tu(ich, "zier", x[1], x[2])
+		if pi.coins ~= 1e6 or pi.aura ~= 3 or pi.schuss ~= 17 or anzahl(pi.auren) ~= 1 or anzahl(pi.schuesse) ~= 1 then
+			durch ..= i .. " (" .. tostring(x[1]) .. ", " .. tostring(x[2]) .. ") "
+			pi.coins, pi.auren, pi.aura, pi.schuesse, pi.schuss = 1e6, { ["3"] = true }, 3, { ["17"] = true }, 17
+		end
+	end
+	-- (Damit diese Prüfung nicht auch dann grün ist, wenn es die Aktion gar nicht gibt: Der echte Aufruf dazwischen muss gehen)
+	tu(ich, "zier", "a", 1)
+	local echt = pi.aura == 1 and pi.coins == 1e6 - A[1].p
+	pruefe("Zierde: Gefälschte Aufrufe ändern nichts und werfen keinen Fehler", durch == "" and echt and #M.warnungen == warn0, #faelle .. " Fälle, durchgekommen: " .. (if durch == "" then "keiner" else durch) .. ", Warnungen " .. (#M.warnungen - warn0))
+	-- jedes Stück einmal: zusammen genau die Summe der Preise, beim zweiten Durchgang nichts mehr
+	local summe, falsch = 0, ""
+	for _, s in Zi.SORTEN do
+		for _, x in s.liste do summe += x.p end
+	end
+	pi.auren, pi.aura, pi.schuesse, pi.schuss, pi.coins = {}, 0, {}, 0, summe
+	for lauf = 1, 2 do
+		for sorte, s in Zi.SORTEN do
+			for nr, x in s.liste do
+				local c0 = pi.coins
+				tu(ich, "zier", sorte, nr)
+				if c0 - pi.coins ~= (if lauf == 1 then x.p else 0) or pi[s.wahl] ~= nr or Zi.traegt(pi, sorte) ~= nr then falsch ..= x.n .. " " end
+			end
+		end
+	end
+	pruefe("Zierde: Alle Auren und Schussfarben lassen sich kaufen, jede genau einmal zu ihrem Preis", falsch == "" and pi.coins == 0 and anzahl(pi.auren) == #A and anzahl(pi.schuesse) == #SF,
+		anzahl(pi.auren) .. " Auren, " .. anzahl(pi.schuesse) .. " Schussfarben, " .. summe .. " Coins " .. falsch)
+	hoer:Disconnect()
+	for k, v in alt do pi[k] = v end
+	Spielstand.senden(ich)
+
+	-- Laden: ein alter Stand ohne die Felder läuft weiter, ein kaputter wird gesäubert, ein guter bleibt, wie er ist
+	local function stand(id: number, felder: any): (any, any)
+		M.lager["u" .. id] = altStand()
+		for k, v in felder do M.lager["u" .. id][k] = v end
+		local s = kommt("Zier" .. id, id)
+		return s, Spielstand.von(s)
+	end
+	local s1, q1 = stand(1301, {})
+	local altGut = q1.coins == 5000 and q1.xp == 1000 and q1.skin == 3 and leer(q1.auren) and q1.aura == 0 and leer(q1.schuesse) and q1.schuss == 0
+	q1.coins = 9000
+	tu(s1, "zier", "a", 25)
+	tu(s1, "zier", "a", 20)
+	pruefe("Zierde: Ein alter Spielstand läuft weiter und kann gleich kaufen", altGut and q1.aura == 20 and q1.coins == 9000 - A[20].p, tostring(altGut) .. ", trägt " .. tostring(q1.aura))
+	-- gespeichert und nach dem Wiederkommen noch da
+	geht(s1)
+	local lager = M.lager["u1301"]
+	local s1b = kommt("Zier1301", 1301)
+	local q1b = Spielstand.von(s1b)
+	pruefe("Zierde: Gekauftes und Getragenes steht im Speicher und ist nach dem Wiederkommen noch da", type(lager.auren) == "table" and lager.auren["20"] == true and lager.aura == 20 and Zi.traegt(q1b, "a") == 20 and q1b.coins == 9000 - A[20].p, tostring(lager.aura) .. " / " .. tostring(q1b.aura))
+	geht(s1b)
+	local s2, q2 = stand(1302, { auren = "x", aura = {}, schuesse = 5, schuss = "2" })
+	local typen = leer(q2.auren) and q2.aura == 0 and leer(q2.schuesse) and q2.schuss == 0
+	geht(s2)
+	local s3, q3 = stand(1303, { auren = { ["3"] = true, ["37"] = true, ["0"] = true, ["-1"] = true, ["2.5"] = true, ["04"] = true, ["x"] = true, ["nan"] = true, ["inf"] = true, ["1e300"] = true, ["5"] = "ja", ["6"] = 1, ["7"] = false, [8] = true }, aura = 5,
+		schuesse = { ["21"] = true, ["22"] = true }, schuss = 21 })
+	local inhalt = anzahl(q3.auren) == 1 and q3.auren["3"] == true and q3.aura == 0 and anzahl(q3.schuesse) == 1 and q3.schuesse["21"] == true and q3.schuss == 21
+	geht(s3)
+	local nummern = ""
+	for i, x in { 0 / 0, 2.5, -2, 1e300, math.huge, 37, 4 } :: { any } do
+		local s, q = stand(1304, { auren = { ["2"] = true }, aura = x, schuesse = { ["2"] = true }, schuss = x })
+		if q.aura ~= 0 or q.schuss ~= 0 or q.auren["2"] ~= true then nummern ..= i .. " " end
+		geht(s)
+	end
+	pruefe("Zierde: Kaputte Stände werden beim Laden gesäubert – nur bekannte Nummern zählen, und getragen wird nur, was einem gehört", typen and inhalt and nummern == "", tostring(typen) .. " / " .. tostring(inhalt) .. " / " .. nummern)
+
+	-- Prestige setzt Level und XP zurück, die Zierde bleibt wie Skins und Hüte
+	local s5, q5 = stand(1305, { coins = 99999 })
+	for _, x in { { "a", 12 }, { "a", 28 }, { "s", 18 } } :: { any } do tu(s5, "zier", x[1], x[2]) end
+	q5.xp = R.xpMax()
+	tu(s5, "prestige")
+	pruefe("Zierde: Nach dem Prestige gehören einem Auren und Schussfarben noch", q5.pr == 1 and q5.xp == 0 and anzahl(q5.auren) == 2 and Zi.traegt(q5, "a") == 28 and anzahl(q5.schuesse) == 1 and Zi.traegt(q5, "s") == 18 and q5.skin == 3, "Prestige " .. q5.pr .. ", Aura " .. tostring(q5.aura))
+	q5.xp, q5.pr, q5.st = 0, 0, {} -- sonst steht er in der Bestenliste
+	geht(s5)
+	fehlerZeigen("Zierde kaufen und laden")
+end
+
+-- Auren und Schussfarben an der Figur: Lobby, Match (auch in jedem neuen Leben), Ereignis „spur“, Bots, Treppchen, Laufsteg
+do
+	local Zi, Lob, Kar = req(sh:FindFirstChild("Zier")), geladen["server/Lobby"], geladen["server/Karten"]
+	local V = M.Vector3.new
+	local pi = Spielstand.von(ich)
+	local alt = { coins = pi.coins, auren = pi.auren, aura = pi.aura, schuesse = pi.schuesse, schuss = pi.schuss, skin = pi.skin, hut = pi.hut, s5 = pi.skins["5"] }
+	local function aktion(sp: any, ...) Netz.holen("Aktion").OnServerEvent:Fire(sp, ...) end
+	local function aura(f: any): any return f and f:GetAttribute("Aura") end
+	local function warten(sek: number, bis: () -> boolean): boolean
+		for _ = 1, sek * 2 do
+			if bis() then return true end
+			M.lauf(0.5)
+		end
+		return bis()
+	end
+	-- Läuft noch ein Match, endet es hier; danach stehen alle wieder in der Halle
+	if Kampf.von(ich) then Kampf.beiGGSieg(Kampf.von(ich)) end
+	warten(40, function() return standLetzt.phase == "pause" and Lob.hat(ich) end)
+	pi.coins, pi.auren, pi.aura, pi.schuesse, pi.schuss = 99999, { ["27"] = true }, 0, {}, 0
+	-- a) Lobby: anlegen ändert nur das Attribut; ein neuer Skin baut die Figur neu, die Aura bleibt; ablegen nimmt sie weg; „Reset“ behält sie
+	local f0 = ich.Character
+	aktion(ich, "zier", "a", 27)
+	local sofort = aura(f0) == 27 and ich.Character == f0
+	M.lauf(0.6)
+	local ohneBau = ich.Character == f0 and aura(f0) == 27
+	aktion(ich, "skin", if pi.skin == 5 then 6 else 5)
+	aktion(ich, "zier", "a", 8)
+	local gleich8 = aura(ich.Character) == 8
+	M.lauf(0.6)
+	local f1 = ich.Character
+	local neuerSkin = f1 ~= f0 and aura(f1) == 8 and f1:GetAttribute("Skin") == pi.skin
+	f1:FindFirstChildOfClass("Humanoid").Died:Fire()
+	M.lauf(1.8)
+	local f2 = ich.Character
+	local reset = f2 ~= f1 and aura(f2) == 8
+	aktion(ich, "zier", "a", 0)
+	local ab = ich.Character == f2 and aura(f2) == nil
+	pruefe("Zierde in der Lobby: Die Aura sitzt sofort an der Figur (ohne neue Figur), bleibt bei neuem Skin und nach „Reset“ und geht beim Ablegen weg", sofort and ohneBau and gleich8 and neuerSkin and reset and ab,
+		table.concat({ tostring(sofort), tostring(ohneBau), tostring(gleich8), tostring(neuerSkin), tostring(reset), tostring(ab) }, " / "))
+	-- b) Laufsteg: reihum zeigt er jede Aura
+	do
+		local Be = geladen["client/Besucher"]
+		local zeit0, cam = Be.SCHAUZEIT, workspace.CurrentCamera
+		local cam0 = cam.CFrame
+		Be.SCHAUZEIT = 0.06
+		for _, s in Be.schau do s.bis = 0 end -- wer schon dort steht, soll nicht noch 11 s bleiben
+		cam.CFrame = M.CFrame.new(Lob.MITTE + V(0, 8, 0))
+		local gesehen, zahl, ohne = {} :: { [number]: boolean }, 0, 0
+		M.lauf(9, function()
+			cam.CFrame = M.CFrame.new(Lob.MITTE + V(0, 8, 0))
+			for _, s in Be.schau do
+				local nr = aura(s.figur)
+				if not nr then ohne += 1 elseif not gesehen[nr] and Zi.stueck("a", nr) then
+					gesehen[nr] = true
+					zahl += 1
+				end
+			end
+		end)
+		Be.SCHAUZEIT, cam.CFrame = zeit0, cam0
+		pruefe("Laufsteg in der Lobby: Die Schau-Roboter führen reihum alle Auren vor", zahl == #Zi.AUREN and ohne == 0, zahl .. " von " .. #Zi.AUREN .. ", ohne Aura " .. ohne)
+	end
+	-- c) Match: Deathmatch erzwingen, dazu Bots, die alle Aura 4 und Schussfarbe 6 würfeln
+	local wurf0 = Kampf.botZier
+	Kampf.botZier = function(sorte: string): number return if sorte == "a" then 4 else 6 end
+	aktion(ich, "zier", "a", 14)
+	aktion(ich, "zier", "s", 9)
+	for _, w in standLetzt.wahl do
+		w.modus = "dm"
+		if D.KARTEN[w.karte].big then w.karte = 1 end
+	end
+	M.lager["u1310"] = altStand()
+	local L = M.lager["u1310"]
+	L.auren, L.aura, L.schuesse, L.schuss = { ["25"] = true }, 25, { ["18"] = true }, 18
+	warten(130, function() return Kampf.laeuft and Kampf.von(ich) ~= nil end)
+	Kampf.botZier = wurf0
+	local i0 = Kampf.von(ich)
+	if not i0 or Kampf.modus ~= "dm" then
+		pruefe("Zierde im Match: Es läuft ein Deathmatch", false, Kampf.modus)
+	else
+		local start = aura(i0.figur) == 14 and i0.sf == 9
+		local bots, botGut = 0, true
+		for _, k in Kampf.liste do
+			if k.bot then
+				bots += 1
+				botGut = botGut and k.sf == 6 and aura(k.figur) == 4
+			end
+		end
+		pruefe("Zierde im Match: Der Spieler trägt seine Aura vom ersten Augenblick an, die Bots ihre gewürfelte", start and bots >= 3 and botGut, tostring(start) .. ", " .. bots .. " Bots " .. tostring(botGut))
+		Kampf.aufstellen(i0, i0.wurzel.Position)
+		local leben2 = aura(i0.figur) == 14
+		local fig = i0.figur
+		aktion(ich, "zier", "a", 27)
+		local mitten = i0.figur == fig and aura(fig) == 27
+		Kampf.aufstellen(i0, i0.wurzel.Position)
+		local leben3 = i0.figur ~= fig and aura(i0.figur) == 27
+		aktion(ich, "zier", "a", 0)
+		local weg = aura(i0.figur) == nil
+		Kampf.aufstellen(i0, i0.wurzel.Position)
+		pruefe("Zierde im Match: Jedes neue Leben trägt sie wieder; gewechselt oder abgelegt gilt es sofort, ohne neue Figur", leben2 and mitten and leben3 and weg and aura(i0.figur) == nil,
+			table.concat({ tostring(leben2), tostring(mitten), tostring(leben3), tostring(weg) }, " / "))
+		-- d) Schussfarbe im Ereignis „spur“: Die anderen sehen die Farbe des Schützen
+		local spuren: { any } = {}
+		local bot: any = nil
+		local hoer = Netz.holen("Effekt").OnClientEvent:Connect(function(art, d)
+			if art == "spur" then table.insert(spuren, { sf = d.sf, vomBot = bot ~= nil and bot.wurzel ~= nil and (d.von - bot.wurzel.Position).Magnitude < 1.5 }) end
+		end)
+		local s = kommt("Traeger", 1310)
+		local k = Kampf.von(s)
+		local dabei = k ~= nil and aura(k.figur) == 25
+		local function schuss(): any
+			table.clear(spuren)
+			k.ammo, k.letzterSchuss, k.ladenBis = 10, 0, 0
+			Netz.holen("Schuss").OnServerEvent:Fire(s, { { pos = k.wurzel.Position + V(0, 1.6, 0) + k.wurzel.CFrame.LookVector * 9 } })
+			return #spuren == 1 and spuren[1]
+		end
+		local bunt, schlicht = schuss(), nil :: any
+		aktion(s, "zier", "s", 0)
+		schlicht = schuss()
+		pruefe("Schussfarbe: Beim Schuss eines Spielers sehen die anderen seine Farbe; abgelegt fehlt das Feld", dabei and bunt and bunt.sf == 18 and schlicht and schlicht.sf == nil,
+			"dabei " .. tostring(dabei) .. ", " .. tostring(bunt and bunt.sf) .. " → " .. tostring(schlicht and schlicht.sf))
+		-- ein Bot mit Farbe 7, alle anderen ohne: Er sieht den Spieler und schießt
+		for _, x in Kampf.liste do x.sf = nil end
+		bot = Kampf.neu({ name = "Schuetze", bot = true, stufe = "schwer", botWaffe = 2, aura = 9, schuss = 7 })
+		bot.ups = {}
+		local a, b = nil :: any, nil :: any
+		for _ = 1, 400 do
+			local x, y = Kar.startpunkt(), Kar.startpunkt()
+			local d = (x - y).Magnitude
+			if d > 12 and d < 60 and Kampf.sicht(x + V(0, 1.5, 0), y + V(0, 1.5, 0)) then a, b = x, y break end
+		end
+		if a then Kampf.aufstellen(i0, a) end
+		Kampf.aufstellen(bot, b or i0.wurzel.Position + V(12, 0, 0))
+		local botAura = aura(bot.figur) == 9
+		table.clear(spuren)
+		local seine, fremde = 0, 0
+		warten(25, function()
+			seine, fremde = 0, 0
+			for _, x in spuren do
+				if x.sf == 7 and x.vomBot then seine += 1 elseif x.sf ~= nil then fremde += 1 end
+			end
+			return seine >= 3
+		end)
+		pruefe("Schussfarbe: Beim Schuss eines Bots steht seine Farbe im Ereignis, bei allen anderen fehlt sie", botAura and seine >= 1 and fremde == 0, seine .. " eigene, " .. fremde .. " falsche von " .. #spuren)
+		hoer:Disconnect()
+		-- e) Zombies tragen nie etwas, auch wenn jemand es ihnen mitgibt
+		local z = Kampf.neu({ name = "Rost", zombie = true, art = 1, aura = 9, schuss = 7 })
+		Kampf.aufstellen(z, i0.wurzel.Position + V(6, 0, 0))
+		local zombieOhne = aura(z.figur) == nil and z.figur:GetAttribute("Zombie") == true and Zi.stueck("a", 9) ~= nil
+		Kampf.entfernen(z)
+		-- f) Bots würfeln: rund 35 % Aura, rund 40 % Schussfarbe, Häufiges öfter als Legendäres
+		local text, gutVerteilt = "", type(wurf0) == "function"
+		for sorte, soll in { a = 0.35, s = 0.4 } do
+			local WUERFE, mit = 20000, 0
+			local je = { c = 0, u = 0, r = 0, e = 0, l = 0, m = 0 } :: { [string]: number }
+			for _ = 1, if gutVerteilt then WUERFE else 0 do
+				local nr = wurf0(sorte)
+				local x = Zi.stueck(sorte, nr)
+				if nr ~= 0 then
+					mit += 1
+					if x then je[x.r] += 1 else gutVerteilt = false end
+				end
+			end
+			if math.abs(mit / WUERFE - soll) > 0.02 or not (je.c > je.u and je.u > je.r and je.r > je.e and je.e > je.l and je.l > 0) or (sorte == "a") ~= (je.m > 0) or je.m >= je.l then gutVerteilt = false end
+			text ..= string.format("%s %.1f %% (%d/%d/%d/%d/%d/%d)  ", sorte, mit / WUERFE * 100, je.c, je.u, je.r, je.e, je.l, je.m)
+		end
+		pruefe("Bots tragen oft eine Aura (35 %) oder Schussfarbe (40 %), Häufiges öfter als Legendäres; Zombies tragen nie etwas", gutVerteilt and zombieOhne, text .. "Zombie ohne: " .. tostring(zombieOhne))
+		-- g) Treppchen: Die Endmeldung nennt die Auren der Sieger, und die Roboter dort tragen sie
+		aktion(ich, "zier", "a", 14)
+		i0.k, i0.d = 19, 5000
+		if k then k.k, k.d = 18, 4000 end
+		bot.k = 17
+		local endeVor = endeZahl
+		Kampf.beiGGSieg(i0)
+		local auf = if endeZahl > endeVor and endeStand then endeStand.podest else {}
+		local namen = {} :: { [any]: any }
+		for _, e in auf do namen[e.id] = e end
+		local meldung = #auf == 3 and namen[i0.id] and namen[i0.id].au == 14 and k and namen[k.id] and namen[k.id].au == 25 and namen[bot.id] and namen[bot.id].au == 9
+		local oben: { [number]: boolean } = {}
+		warten(6, function()
+			for _, f in workspace:GetChildren() do
+				if f.Name == "Sieger" and aura(f) then oben[aura(f)] = true end
+			end
+			return (oben[14] and oben[25] and oben[9]) == true
+		end)
+		pruefe("Treppchen: Die drei Sieger tragen dort ihre Auren", meldung == true and (oben[14] and oben[25] and oben[9]) == true, #auf .. " auf dem Treppchen, gemeldet " .. tostring(meldung) .. ", zu sehen " .. tostring(oben[14]) .. " " .. tostring(oben[25]) .. " " .. tostring(oben[9]))
+		geht(s)
+	end
+	Kampf.botZier = wurf0
+	for name, v in alt do
+		if name ~= "s5" then pi[name] = v end
+	end
+	pi.skins["5"] = alt.s5
+	Spielstand.senden(ich)
+	fehlerZeigen("Zierde an der Figur")
+end
+
+-- Belohnung und Kisten-Film leeren sich beim Schließen; der Saum (Hintergrund neben Aussparung und Home-Balken, Vollbild.luau) muss dabei stehen bleiben
+do (function()
+	local pg = ich:WaitForChild("PlayerGui")
+	local film: any = nil
+	for _, o in pg:GetDescendants() do if o.Name == "KistenFilm" then film = o end end
+	local lohn = geladen["client/Gui"].lohn
+	lohn.zu()
+	local a, b = lohn.schau:FindFirstChild("Saum"), film and film:FindFirstChild("Saum")
+	pruefe("Vollbild: Belohnung und Kisten-Film behalten den Saum neben der Aussparung, auch nach dem Schließen", a ~= nil and b ~= nil, tostring(a) .. " / " .. tostring(b))
+	fehlerZeigen("Saum")
+end)() end
+
+-- Zombies: Am Ende steht vorn, wer am meisten verdient hat. Was man für Waffen ausgibt, kostet keinen Platz (im Spiel zeigt die Tafel weiter das Geld für den Laden)
+do (function()
+	local studio0, modus0 = M.studio, workspace:GetAttribute("TestModus")
+	M.studio = true
+	workspace:SetAttribute("TestModus", "zm")
+	local gast = kommt("Zweiter", 990001, 3)
+	local function bis(f: () -> boolean, sek: number): boolean
+		local s = 0
+		while not f() and s < sek do M.lauf(0.12) s += 0.12 end
+		return f()
+	end
+	for _ = 1, 14 do
+		if standLetzt.phase == "spiel" and standLetzt.modus == "zm" then break end
+		if standLetzt.phase == "spiel" then
+			if standLetzt.modus == "kl" then for _, k in Kampf.liste do k.punkte = 4 end end
+			if standLetzt.modus == "rk" then geladen["server/Raketen"].vorbei = true end
+			local erster = Kampf.liste[1]
+			if erster then
+				erster.k, erster.punkte = 40, 40
+				if standLetzt.modus == "gg" then Kampf.beiGGSieg(erster) end
+			end
+			bis(function() return standLetzt.phase ~= "spiel" end, 60)
+		end
+		if standLetzt.phase == "ende" then bis(function() return standLetzt.phase == "pause" end, 20) end
+		if standLetzt.phase == "pause" then bis(function() return standLetzt.phase == "spiel" end, 130) end
+	end
+	M.lauf(3)
+	local a, b = Kampf.von(ich), Kampf.von(gast)
+	local imSpiel, info, gut = 0, string.format("kein Zombie-Match: %s %s, %s und %s", tostring(standLetzt.phase), tostring(standLetzt.modus), tostring(a ~= nil), tostring(b ~= nil)), false
+	if standLetzt.modus == "zm" and a and b then
+		a.k, a.punkte, b.k, b.punkte = 40, 4500, 12, 1700
+		local lmg = 0
+		for i, w in geladen["shared/Daten"].WAFFEN do if w.id == "lmg" then lmg = i end end
+		Kampf.zmKauf(ich, lmg)
+		M.lauf(1.5)
+		for _, z in standLetzt.tafel do if z.id == a.id then imSpiel = z.punkte end end
+		local alt = endeZahl
+		for _, k in table.clone(Kampf.liste) do if k.spieler and k.lebt then Kampf.tot(k, nil) end end
+		bis(function() return endeZahl > alt end, 12)
+		local l = if endeZahl > alt then endeStand.tafel else {}
+		if #l >= 2 then
+			gut = l[1].id == a.id and l[1].punkte >= 4500 and imSpiel < 4500 - 3000
+			info = string.format("am Ende %d vor %d, im Spiel nach dem Kauf %d", l[1].punkte, l[2].punkte, imSpiel)
+		end
+	end
+	pruefe("Zombies: Am Ende steht vorn, wer am meisten verdient hat – Waffenkäufe kosten keinen Platz; im Spiel zeigt die Tafel das Geld für den Laden", gut, info)
+	M.studio = studio0
+	workspace:SetAttribute("TestModus", modus0)
+	geht(gast)
+	fehlerZeigen("Zombies am Ende")
+end)() end
 
 print(if ok then "Alle " .. n .. " Spielstand-Prüfungen bestanden" else "FEHLER in den Spielstand-Prüfungen")
 if not ok then error("Spielstand-Prüfungen fehlgeschlagen") end

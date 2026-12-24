@@ -56,7 +56,7 @@ local TOENE: { [string]: Eintrag } = {
 	sprung = { id = { 9120708843 }, laut = 0.8, ersatz = { "laden", 1.6, 0.5 } },
 	landung = { id = { 9118240078 }, laut = 0.8, ersatz = { "schwer", 1.2, 0.4 } },
 	schild = { id = { 9119651814 }, ersatz = { "treffer", 0.6 } },
-	rk_einschlag = { id = { 9117876706 }, ersatz = { "knall", 0.6 } },
+	rk_einschlag = { id = { 9117876706, 9114224354, 9114224721 }, ersatz = { "knall", 0.6 } },
 	rk_alarm = { id = { 9119164838 }, ersatz = { "treffer", 0.5 } },
 	rk_bau = { id = { 9125672562 }, ersatz = { "laden", 0.6 } },
 	zombie_tot = { id = { 9113636491 }, ersatz = { "tot", 1.2 } },
@@ -86,6 +86,34 @@ local NEU: { [string]: Eintrag } = {
 	-- eine fremde Kugel zischt knapp am eigenen Kopf vorbei (Waffe.fremderSchuss)
 	vorbei = { id = { 9118168320, 9118168273, 9118168291, 9118168585 }, laut = 0.9, ersatz = { "treffer", 2.2, 0.3 } },
 	zombie_laut = { id = { 9113636490, 9113636681, 9114628818 }, ersatz = { "tot", 0.7, 0.6 } },
+	-- Raketenkrieg (seit R-3.3; Raketenbild.luau). In echtem Studio gemessen: Lautstärke über die Zeit, Tonhöhe, Anteil der Bässe.
+	-- Diese Töne lädt das Spiel erst, wenn ein Raketenkrieg beginnt (T.stand) – sonst zahlte jedes Handy dafür mit Datenvolumen.
+	rk_start = { id = { 9118592471, 9118591402, 9118592231 }, laut = 1.7, ersatz = { "knall", 0.9 } }, -- Fauchen, das in einer halben Sekunde anschwillt
+	rk_zisch = { id = { 9125698534 }, hoehe = 1.3, ersatz = { "knall", 1.5, 0.6 } }, -- kleine Raketen: kurz und hell
+	rk_flug = { id = { 9114554564 }, laut = 0.9, ersatz = { "knall", 0.5, 0.3 } }, -- gleichmäßiges Brausen, läuft als Schleife mit
+	rk_pfeifen = { id = { 9114447096, 9114447104 }, laut = 2.6, ersatz = { "treffer", 2, 0.3 } }, -- echter fallender Pfeifton: 3.500 auf 2.100 Hertz
+	rk_klein = { id = { 9114363540, 9114363084, 9114363424, 9114363076 }, laut = 1.7, ersatz = { "knall", 1.1 } },
+	rk_titan = { id = { 9126102254 }, laut = 1.3, ersatz = { "knall", 0.4 } },
+	rk_druck = { id = { 9120769331 }, laut = 1.3, ersatz = { "schwer", 0.4 } }, -- Druckwelle, fast nur Bass
+	rk_fern = { id = { 9125484511, 9125484367 }, laut = 1.3, ersatz = { "knall", 0.35, 0.5 } }, -- Donner aus der Ferne
+	rk_truemmer = { id = { 9114221264, 9114221862 }, laut = 2.2, ersatz = { "schwer", 0.8, 0.4 } },
+	rk_emp = { id = { 9117872331 }, laut = 2.6, ersatz = { "treffer", 0.4 } }, -- Strom geht aus
+	rk_blitz = { id = { 9114277740, 9116274992 }, laut = 1.4, ersatz = { "treffer", 0.7, 0.6 } },
+	rk_feuer = { id = { 9114554567 }, ersatz = { "knall", 0.7 } }, -- Stichflamme
+	rk_brand = { id = { 9114554564 }, hoehe = 0.8, laut = 0.8, ersatz = { "knall", 0.5, 0.3 } },
+	rk_abfang = { id = { 9116973348, 9116973607, 9116973852 }, laut = 1.4, ersatz = { "knall", 1.3 } },
+	rk_flak = { id = { 9116973350, 9116973593 }, laut = 1.1, ersatz = { "schwer", 1.1, 0.6 } },
+	rk_sirene = { id = { 9113073796, 9113073742 }, laut = 1.6, ersatz = { "treffer", 0.5, 0.4 } },
+	-- Startschacht und Basis (Basenbild.luau): Die Luke fährt auf, Dampf, Zündung, Grollen beim Steigen; danach hebt der Aufzug die nächste Rakete hoch, die Luke fällt zu
+	rk_luke = { id = { 9125925781, 9125925576 }, laut = 1.5, ersatz = { "laden", 0.5, 0.8 } }, -- schwere Servos, gut zwei Sekunden, drei Viertel Bass
+	rk_klack = { id = { 9116642648 }, laut = 1.3, ersatz = { "schwer", 0.7, 0.6 } }, -- Stahl auf Stahl
+	rk_dampf = { id = { 9119623306, 9119625292 }, ersatz = { "laden", 1.8, 0.4 } },
+	rk_lift = { id = { 9114584492 }, laut = 1.4, ersatz = { "laden", 0.4, 0.5 } }, -- Stahltor, das langsam läuft
+	rk_zuendung = { id = { 9120009189 }, laut = 1.5, ersatz = { "knall", 0.6, 0.8 } }, -- Schlag aus dem Bauch heraus: 90 Prozent Bass
+	rk_steigen = { id = { 9125975411 }, laut = 2.4, ersatz = { "knall", 0.4, 0.4 } }, -- acht Sekunden, wird immer leiser
+	rk_presse = { id = { 9125788339, 9125788063 }, laut = 1.2, ersatz = { "schwer", 0.6, 0.4 } },
+	rk_turm = { id = { 9116335315, 9116335036 }, hoehe = 0.72, laut = 1.2, ersatz = { "schwer", 1.2, 0.6 } },
+	rk_schrott = { id = { 9114221264, 9114221862 }, hoehe = 1.6, laut = 1.3, ersatz = { "laden", 1.5, 0.5 } }, -- eingesammelt: helles Scheppern
 }
 T.NEU = NEU
 -- Zweitnamen für dieselben Töne
@@ -223,7 +251,11 @@ function T.zahl(): number return laufend end -- für die Prüfungen
 local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = {}
 local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true }
 -- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
-local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true, patrone = true }
+local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true, patrone = true, rk_truemmer = true, rk_flak = true, rk_fern = true,
+	rk_presse = true, rk_dampf = true, rk_lift = true, rk_schrott = true }
+T.NEBEN = NEBEN -- für die Prüfungen
+-- So viele Stimmen statt der üblichen vier: Acht Heuler schlagen in zwei Sekunden ein, keiner soll den vorigen abschneiden
+local STIMMEN: { [string]: number } = { rk_klein = 8, rk_zisch = 8 }
 local IN_DER_ARENA: { [string]: boolean } = {
 	knall = true, zerstoert = true, einschlag = true, rk_einschlag = true, schild = true, laden = true, geladen = true, leer = true, sprung = true, landung = true,
 	schritt = true, rutschen = true, magRein = true, durchladen = true, patrone = true, pumpe = true, zombie_tot = true, zombie_laut = true, vorbei = true,
@@ -261,7 +293,7 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 	local name = ALIAS[name0] or name0
 	local e = TOENE[name] or NEU[name]
 	if not e then return nil end
-	local schuss = string.sub(name, 1, 7) == "schuss_"
+	local schuss = string.sub(name, 1, 7) == "schuss_" or name == "rk_turm"
 	local neben = NEBEN[name] == true
 	-- Wie laut kommt er beim Spieler an? (Mit Ort rechnet Roblox das beim Abspielen selbst; hier nur, um unhörbare Töne zu sparen.)
 	local hoerbar = laut or 0.5
@@ -278,7 +310,7 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 	if name == "rutschen" then schrittPause = os.clock() + 0.6 end
 
 	local fach = if ort then name .. "@" else name -- Töne mit Ort haben eigene Stimmen (sie hängen an Ankerpunkten, die anderen am Tondienst)
-	local hoechstens = if schuss then 8 else 4
+	local hoechstens = STIMMEN[name] or (if schuss then 8 else 4)
 	local v = stimmen[fach]
 	local nr = (if v then v.nr else 0) % hoechstens + 1
 	local s: Sound? = T.eigener(name)
@@ -356,6 +388,36 @@ function T.ton(name0: string, tempo: number?, laut: number?, ort: Vector3?, weit
 		task.delay(dauer, function() laufend -= 1 end)
 	end
 	return k
+end
+
+-- Ton an einem bewegten Teil (Rakete, Brandfeld): Er fliegt mit, wird mit der Entfernung leiser und verschwindet mit dem Teil. Kein Ersatzton –
+-- solange die Aufnahme noch lädt, bleibt es still (ein falscher Ton flöge sonst sekundenlang mit).
+-- Gibt den Ton zurück, dazu seine Grund-Tonhöhe und Grund-Lautstärke: Der Aufrufer darf beides laufend ändern (fallendes Pfeifen).
+function T.anTeil(name: string, teil: Instance, laut: number, weit: number, schleife: boolean?, tempo: number?): (Sound?, number, number)
+	local e = TOENE[name] or NEU[name]
+	local v: Sound? = if e then T.eigener(name) else nil
+	local t, l = 1, laut * 2
+	if e and not v and T.echteAn then
+		local ab = math.random(#e.id)
+		for i = 0, #e.id - 1 do
+			v = bereit[e.id[(ab + i - 1) % #e.id + 1]]
+			if v then break end
+		end
+		t, l = (e.hoehe or 1) * (tempo or 1), laut * (e.laut or 1)
+	end
+	if not v then return nil, 1, 0 end
+	local s = v:Clone()
+	s.Name = name
+	s.SoundGroup = kampfGruppe
+	s.RollOffMode = Enum.RollOffMode.Linear
+	s.RollOffMinDistance = 8
+	s.RollOffMaxDistance = weit
+	s.Looped = schleife == true
+	s.PlaybackSpeed = t
+	s.Volume = math.clamp(l, 0, 3)
+	s.Parent = teil
+	s:Play()
+	return s, t, l
 end
 
 -- Einfacher Aufruf für alle anderen Teile des Spiels: Ton.spiele("kauf"), Ton.spiele("medaille"), Ton.spiele("kisteAuf", ort)
@@ -462,8 +524,24 @@ local function portaleSummen(an: boolean)
 end
 
 local letzterRest = -1
+local rkGeladen = false
 function T.stand(s: any)
 	if type(s) ~= "table" then return end
+	if s.modus == "rk" and not rkGeladen then
+		rkGeladen = true
+		local ids: { number } = {}
+		for name, e in NEU do
+			if string.sub(name, 1, 3) == "rk_" then
+				for _, id in e.id do table.insert(ids, id) end
+			end
+		end
+		task.spawn(function()
+			for _ = 1, 3 do -- schlechtes Netz: noch zweimal versuchen
+				if T.vorladen(ids) == 0 then break end
+				task.wait(15)
+			end
+		end)
+	end
 	local m, u = T.lageAus(s)
 	wechseln(musik, m)
 	wechseln(umgebung, u)
@@ -595,7 +673,8 @@ function T.start()
 		for name, e in TOENE do
 			for _, id in e.id do table.insert(if string.sub(name, 1, 7) == "schuss_" or KURZ[name] then dran else danach, id) end
 		end
-		for _, e in NEU do
+		for name, e in NEU do
+			if string.sub(name, 1, 3) == "rk_" then continue end -- erst im Raketenkrieg (T.stand)
 			for _, id in e.id do table.insert(danach, id) end
 		end
 		local fehlt = T.vorladen(dran) + T.vorladen(danach)

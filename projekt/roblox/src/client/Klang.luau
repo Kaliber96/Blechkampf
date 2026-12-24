@@ -165,7 +165,7 @@ function K.takt()
 		dachAb = jetzt + 0.4
 		local ich = Players.LocalPlayer.Character
 		strahl.FilterDescendantsInstances = if ich then { ich, cam } else { cam }
-		dachZiel = if workspace:Raycast(cam.CFrame.Position, Vector3.new(0, 16, 0), strahl) then 1 else 0
+		dachZiel = if Leistung.mauer(cam.CFrame.Position, Vector3.new(0, 16, 0), strahl) then 1 else 0
 	end
 	K.innen = naeher(K.innen, dachZiel, dt * 4)
 	local h = hall

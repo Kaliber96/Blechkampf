@@ -7,7 +7,7 @@ local Leistung = require(script.Parent.Leistung)
 
 local A = {}
 local C = Color3.fromRGB
-local ROT, GRUEN, GELB, CYAN, GOLD, ORANGE = C(232, 70, 58), C(84, 220, 104), C(255, 200, 60), C(60, 232, 255), C(226, 168, 58), C(255, 134, 34)
+local ROT, GRUEN, AKZENT, CYAN, GOLD, ORANGE = C(232, 70, 58), C(84, 220, 104), C(255, 200, 60), C(60, 232, 255), C(226, 168, 58), C(255, 134, 34)
 local STAHL, HELL, DUNKEL, SCHWARZ, WEISS, EIS = C(150, 162, 186), C(206, 216, 232), C(62, 71, 94), C(28, 31, 42), C(244, 247, 255), C(150, 226, 255)
 local NEON, METALL, GLATT = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.SmoothPlastic
 
@@ -31,12 +31,12 @@ neu("boots", "fuss", function(b)
 		b(st, "z", V(0.8, 0.42, 0.42), V(0, 0.22, 0.62), HELL, METALL, HOCH)
 		b(st, "k", V(0.42, 0.42, 0.42), V(0, 0.64, 0.62), ROT, METALL)
 		b(st, "k", V(0.44, 0.44, 0.44), V(0, -0.26, 0.64), ORANGE, NEON)
-		b(st, "k", V(0.28, 0.28, 0.28), V(0, -0.5, 0.68), GELB, NEON)
+		b(st, "k", V(0.28, 0.28, 0.28), V(0, -0.5, 0.68), AKZENT, NEON)
 	end
 end)
 neu("phoenix", "ruecken", function(b)
 	for _, s in { -1, 1 } do
-		for i, f in { ROT, ORANGE, GELB } do b("Bauch", "q", V(0.42, 2.3 - 0.35 * i, 0.12), V((0.7 + 0.5 * i) * s, 0.75 + 0.2 * i, 1.35), f, NEON, { 0, 0, -(28 + 13 * i) * s }) end
+		for i, f in { ROT, ORANGE, AKZENT } do b("Bauch", "q", V(0.42, 2.3 - 0.35 * i, 0.12), V((0.7 + 0.5 * i) * s, 0.75 + 0.2 * i, 1.35), f, NEON, { 0, 0, -(28 + 13 * i) * s }) end
 	end
 end)
 neu("thorns", "schulter", function(b)
@@ -70,7 +70,7 @@ neu("mines", "ruecken", function(b)
 	b("Bauch", "z", V(0.36, 1.7, 1.7), V(0, 0.35, 1.75), DUNKEL, METALL, VORN)
 	b("Bauch", "z", V(0.42, 1.1, 1.1), V(0, 0.35, 1.8), STAHL, METALL, VORN)
 	b("Bauch", "k", V(0.46, 0.46, 0.46), V(0, 0.35, 2.02), ROT, NEON)
-	for i = 0, 3 do b("Bauch", "q", V(0.3, 0.3, 0.38), V(math.cos(i * math.pi / 2 + 0.78) * 0.72, 0.35 + math.sin(i * math.pi / 2 + 0.78) * 0.72, 1.76), GELB, GLATT, { 0, 0, 45 }) end
+	for i = 0, 3 do b("Bauch", "q", V(0.3, 0.3, 0.38), V(math.cos(i * math.pi / 2 + 0.78) * 0.72, 0.35 + math.sin(i * math.pi / 2 + 0.78) * 0.72, 1.76), AKZENT, GLATT, { 0, 0, 45 }) end
 end)
 neu("medkit", "ruecken", function(b)
 	b("Bauch", "q", V(1.5, 1.2, 0.5), V(0, 0.4, 1.8), WEISS, GLATT)
@@ -85,9 +85,9 @@ neu("poison", "ruecken", function(b)
 	end
 end)
 neu("chain", "kopf", function(b)
-	b("Kuppel", "q", V(0.14, 0.6, 0.14), V(-0.42, 0.9, 0), GELB, NEON, { 0, 0, -24 })
-	b("Kuppel", "q", V(0.44, 0.14, 0.14), V(-0.42, 1.12, 0), GELB, NEON)
-	b("Kuppel", "q", V(0.14, 0.6, 0.14), V(-0.36, 1.36, 0), GELB, NEON, { 0, 0, -24 })
+	b("Kuppel", "q", V(0.14, 0.6, 0.14), V(-0.42, 0.9, 0), AKZENT, NEON, { 0, 0, -24 })
+	b("Kuppel", "q", V(0.44, 0.14, 0.14), V(-0.42, 1.12, 0), AKZENT, NEON)
+	b("Kuppel", "q", V(0.14, 0.6, 0.14), V(-0.36, 1.36, 0), AKZENT, NEON, { 0, 0, -24 })
 end)
 neu("slow", "schulter", function(b)
 	for _, s in { -1, 1 } do
@@ -129,7 +129,7 @@ neu("spd", "fuss", function(b)
 end)
 neu("jump", "fuss", function(b)
 	for _, st in { "StiefelL", "StiefelR" } do
-		for i = 0, 2 do b(st, "z", V(0.08, 0.84, 0.84), V(0, 0.28 + 0.2 * i, 0.1), if i == 1 then GELB else GOLD, METALL, { 0, 0, 90 + (if i % 2 == 0 then 9 else -9) }) end
+		for i = 0, 2 do b(st, "z", V(0.08, 0.84, 0.84), V(0, 0.28 + 0.2 * i, 0.1), if i == 1 then AKZENT else GOLD, METALL, { 0, 0, 90 + (if i % 2 == 0 then 9 else -9) }) end
 	end
 end)
 neu("mag", "gurt", function(b)

@@ -1204,15 +1204,16 @@ do
 	f:Destroy()
 end
 
--- 10) Siegerehrung am Matchende (Sieger.luau, angestoßen von Ansage.luau): Treppchen, Skins, Gesten, Kamera, Überspringen, Aufräumen
-do
-	local A, S, SL = holen("client/Ansage"), holen("client/Sieger"), holen("client/SkinLeben")
-	local UIS, Dienst = game:GetService("UserInputService"), game:GetService("RunService")
+-- 10) Siegerehrung am Matchende (Sieger.luau, angestoßen von Ansage.luau): Hebebühnen, Sieger zuletzt, Krone, Kamera, Überspringen, Aufräumen; danach die Karten der Rangliste
+do (function()
+	local A, S, SL, HB, AB = holen("client/Ansage"), holen("client/Sieger"), holen("client/SkinLeben"), holen("shared/HutBau"), holen("client/Buehne")
+	local UIS, Dienst, GS = game:GetService("UserInputService"), game:GetService("RunService"), game:GetService("GuiService")
 	local pg = ich:WaitForChild("PlayerGui")
 	local menue = M.inst("ScreenGui", "Blechduell")
 	menue.Enabled = true
 	menue.Parent = pg
-	local stufe0 = Leistung.stufe
+	local stufe0, puppe0 = Leistung.stufe, AB.puppe
+	AB.puppe = Regung.puppe -- wie in Main.client: Die Roboter auf den Karten bewegen sich
 	cam.ViewportSize = M.Vector2.new(1280, 720)
 	A.ehrung, A.ehrungZu = S.start, S.zu
 	-- wie in Main.client: erst der gewöhnliche Ablauf (hier: kreisende Kamera), dann die Ehrung
@@ -1232,17 +1233,23 @@ do
 		end
 		for i = 1, podest do
 			local a = AUSSEHEN[i]
-			s.podest[i] = { id = 100 + i, farbe = C(60 + i * 20, 90, 200), arm = C(90, 90, 100), skin = a[1], hut = a[2], wi = a[3] }
+			s.podest[i] = { id = 100 + i, farbe = C(60 + i * 20, 90, 200), arm = C(90, 90, 100), skin = a[1], hut = a[2], wi = a[3], hs = i, d = 1000 * i + 0.4 }
 		end
 		for k, v in mehr or {} do s[k] = v end
 		return s
 	end
 	local function los(s: any) A.stand({ phase = "spiel", modus = s.modus, tafel = s.tafel, rest = 0 }, s) end
+	-- Platz nach der Lage im Raum: der Sieger in der Mitte, der Zweite im Bild links (+x), der Dritte rechts
+	local function platz(f: any): number
+		local x = f.PrimaryPart.Position.X - S.ORT.X
+		return if math.abs(x) < 1 then 1 elseif x > 0 then 2 else 3
+	end
 	local function helden(): { any }
 		local l = {}
 		for _, m in workspace:GetChildren() do
 			if m.ClassName == "Model" and m.Name == "Sieger" then table.insert(l, m) end
 		end
+		table.sort(l, function(x: any, y: any) return platz(x) < platz(y) end)
 		return l
 	end
 	local function buehne(): any return workspace:FindFirstChild("Siegerbuehne") end
@@ -1260,6 +1267,11 @@ do
 		if M.coreGui.Chat == false and not A.rang then t ..= "Chat " end
 		return t
 	end
+	-- So tief steckt die tiefere Sohle in ihrer Stufe (die Stufe fährt mit)
+	local function inStufe(f: any, i: number, lage: any): number
+		local tritt = buehne():FindFirstChild("Tritt" .. i)
+		return tritt.Position.Y + tritt.Size.Y / 2 - math.min(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y)
+	end
 	-- eigene Gesten auf dem Treppchen (R-3.1): Der Sieger macht den Salto zweimal, landet immer wieder auf seiner Stufe, die anderen zeigen ihre
 	local function eigeneGesten()
 		local s = endstand("dm", 6, 3, 1)
@@ -1267,28 +1279,24 @@ do
 		los(s)
 		M.lauf(1.0)
 		local l = helden()
-		table.sort(l, function(x, y) return x.PrimaryPart.Position.Y > y.PrimaryPart.Position.Y end)
 		local war: { { [string]: boolean } } = { {}, {}, {} }
 		local kopfueber, unten, saltos, inSalto = false, 0, 0, false
-		local stufe = l[1] and l[1].PrimaryPart.Position.Y or 0
-		local tief0 = l[1] and math.min(sohle(lagen(l[1]), l[1], "L").Y, sohle(lagen(l[1]), l[1], "R").Y) or 0
-		while S.laeuft() and not A.rang do
+		while S.laeuft() and not A.rang and #l == 3 do
 			M.lauf(0.03)
-			for i, f in helden() do
+			for i, f in if buehne() then l else {} do
 				local r = Regung.von(f)
-				local platz = table.find(l, f)
-				if r and r.geste and platz then war[platz][r.geste] = true end
-				if platz == 1 and r then
+				if r and r.geste then war[i][r.geste] = true end
+				if i == 1 and r then
 					local lage = lagen(f)
 					if r.geste == "salto" and not inSalto then saltos += 1 end
 					inSalto = r.geste == "salto"
 					if lage[f.Head].p.Y < math.max(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y) then kopfueber = true end
-					unten = math.max(unten, tief0 - math.min(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y))
+					unten = math.max(unten, inStufe(f, 1, lage))
 				end
 			end
 		end
 		pruefe("Siegerehrung: Jeder zeigt seine eigene Geste (Salto zweimal, kopfüber, wieder auf der Stufe), Unbekanntes wird zum Tanz",
-			#l == 3 and saltos == 2 and kopfueber and unten < 0.35 and war[2].verbeugen and war[3].tanz and not war[1].tanz, string.format("%d Saltos, kopfüber %s, höchstens %.2f in der Stufe (Wurzel %.1f)", saltos, tostring(kopfueber), unten, stufe))
+			#l == 3 and saltos == 2 and kopfueber and unten < 0.35 and war[2].verbeugen and war[3].tanz and not war[1].tanz, string.format("%d Saltos, kopfüber %s, höchstens %.2f in der Stufe", saltos, tostring(kopfueber), unten))
 		A.stand({ phase = "ende", modus = "dm" }, { phase = "pause", modus = "dm", tafel = {} })
 		S.zu()
 		M.lauf(0.6)
@@ -1300,53 +1308,69 @@ do
 		if r.Z >= -0.5 then return 9, 9 end
 		return r.X / -r.Z / h / (cam.ViewportSize.X / cam.ViewportSize.Y), r.Y / -r.Z / h
 	end
+	-- ganz im Bild, von den Füßen bis über den Hut, frei von Überschrift (oben) und Bildrand
+	local function ganz(fuss: any): (boolean, string)
+		for _, dy in { 0.1, 5.3 } do
+			local x, y = imBild(fuss + V(0, dy, 0))
+			if math.abs(x) > 0.97 or y > 0.7 or y < -1 then return false, string.format("(%.2f %.2f)", x, y) end
+		end
+		return true, ""
+	end
 	local hoerer0 = #UIS.InputBegan.h
+	local HOEHE, SEITE = { 3.7, 2.75, 2.15 }, { 0, 5.8, -5.8 } -- Stufen: Höhe und Lage
+	local function fuss(i: number): any return S.ORT + V(SEITE[i], HOEHE[i], 0) end
 
 	eigeneGesten()
 	fertig = 0
-	-- a) ganze Ehrung in Jeder gegen jeden
+	-- a) ganze Ehrung in Jeder gegen jeden. Der Zweite trägt keinen Hut, der Sieger einen hohen: Seine Krone schwebt darüber
 	Leistung.stufe = 3
-	local konfetti0 = M.teilchen.Konfetti or 0
+	local vorTeilchen = table.clone(M.teilchen)
+	local function flogen(name: string): number return (M.teilchen[name] or 0) - (vorTeilchen[name] or 0) end
 	local ab = M.jetzt()
-	los(endstand("dm", 8, 3, 2))
+	local HUT = { 12, 0, 16 }
+	do
+		local s = endstand("dm", 8, 3, 2)
+		for i, h in HUT do s.podest[i].hut = h end
+		los(s)
+	end
 	M.lauf(0.2)
 	pruefe("Siegerehrung: Am Matchende verschwinden Menü und Anzeige sofort, die Kamera bleibt noch auf dem Feld, bis die Blende zu ist", not menue.Enabled and S.laeuft() and not gehoert and A.rang == nil and M.coreGui.Chat == false)
 	M.lauf(0.54) -- kurz vor S.AUF (0,8 s); M.lauf rundet auf ganze Bilder auf
 	local b = buehne()
-	local stufen, falsch = {} :: { number }, ""
+	local falsch = ""
 	local l = helden()
-	table.sort(l, function(x: any, y: any) return x.PrimaryPart.Position.Y > y.PrimaryPart.Position.Y end)
 	for i, f in l do
 		local a = AUSSEHEN[i]
 		local w = f.PrimaryPart
-		local tritt = b:FindFirstChild("Tritt" .. i)
-		local oben = tritt.Position.Y + tritt.Size.Y / 2
-		local lage = lagen(f)
-		stufen[i] = oben
 		if f:GetAttribute("Skin") ~= a[1] or not f:FindFirstChild("SkinBild") then falsch ..= i .. " ohne Skin " end
-		if not f:FindFirstChild("Hut") then falsch ..= i .. " ohne Hut " end
+		if (f:FindFirstChild("Hut") ~= nil) ~= (HUT[i] > 0) then falsch ..= i .. " falscher Hut " end
 		if not f:FindFirstChild("Waffe") or f.Waffe:GetAttribute("Nr") ~= nil and f.Waffe:GetAttribute("Nr") ~= a[3] then falsch ..= i .. " ohne Waffe " end
 		if f:FindFirstChildOfClass("Humanoid") or not w.Anchored then falsch ..= i .. " mit Physik " end
 		for _, t in f:GetDescendants() do
 			if t:IsA("BasePart") and (t.CanCollide or t.CanTouch) then falsch ..= t.Name .. " stößt an " break end
 		end
-		if math.abs(w.Position.X - tritt.Position.X) > 0.01 or math.abs(math.min(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y) - oben) > 0.12 then falsch ..= i .. string.format(" steht falsch (%.2f statt %.2f) ", math.min(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y), oben) end
+		local steckt = inStufe(f, i, lagen(f))
+		if math.abs(w.Position.X - b:FindFirstChild("Tritt" .. i).Position.X) > 0.01 or math.abs(steckt) > 0.12 then falsch ..= i .. string.format(" steht nicht auf seiner Hebebühne (%.2f) ", steckt) end
+		if w.Position.Y + 3.2 > S.ORT.Y then falsch ..= i .. " ist schon zu sehen " end
 		if w.CFrame.LookVector.Z > -0.9 then falsch ..= i .. " schaut weg " end
 	end
-	pruefe("Siegerehrung: drei Roboter mit eigenem Skin, Hut und Waffe stehen auf Gold, Silber und Bronze – fertig angezogen, bevor das Bild aufgeht", #l == 3 and falsch == "" and stufen[1] > stufen[2] + 0.5 and stufen[2] > stufen[3] + 0.3
-		and l[2].PrimaryPart.Position.X > l[1].PrimaryPart.Position.X and l[3].PrimaryPart.Position.X < l[1].PrimaryPart.Position.X and not bild().Visible, falsch)
+	local krone = b:FindFirstChild("Siegerkrone")
+	pruefe("Siegerehrung: Drei Roboter mit eigenem Skin, Hut und Waffe warten fertig angezogen auf Hebebühnen unter dem Boden, bevor das Bild aufgeht", #l == 3 and falsch == "" and not bild().Visible and krone ~= nil and krone.Position.Y < S.ORT.Y - 20, falsch)
 	local Lob = holen("server/Lobby")
 	pruefe("Siegerehrung: Die Halle steht weit weg von Karte und Lobby", S.ORT.Magnitude > 2000 and (S.ORT - Lob.MITTE).Magnitude > 2000)
-	-- Fahrt mitschreiben: ruhig, alle im Bild, jeder tut etwas, der Sieger springt
+	-- alles mitschreiben: Wann kommt wer, was zeigt die Kamera, wer tut was
 	local ruck, draussen, vorher, schrittVor = 0, "", nil :: any, nil :: any
 	local gesten: { { [string]: boolean } } = { {}, {}, {} }
-	local hoch, durch, schilder, offen, wurzelWeg = 0, 0, 0, 0, 0
-	local stand = {}
-	for i, f in l do stand[i] = f.PrimaryPart.Position end
+	local hoch, durch, offen, seitlich = 0, 0, 0, 0
+	local da: { number? } = {}
+	local nah, naechste, weit = 0, 99, 0
+	local binde: { number } = {}
+	local blitz, lichter = 0, 0
 	local rangAb = nil :: number?
-	while M.jetzt() - ab < 7.5 and not rangAb do
+	while M.jetzt() - ab < 8 and not rangAb do
 		M.lauf(0.03)
-		if A.rang then rangAb = M.jetzt() - ab break end
+		local t = M.jetzt() - ab
+		if A.rang then rangAb = t break end
 		if not gehoert then draussen ..= "Kamera weg " break end
 		local p = cam.CFrame.Position
 		if vorher then
@@ -1358,38 +1382,70 @@ do
 		local bi = bild()
 		if bi and bi.Visible then
 			offen += 1
-			local alle = 0
 			for i, f in l do
 				local w = f.PrimaryPart
-				for _, dy in { -2.2, 3 } do
-					local x, y = imBild(stand[i] + V(0, dy, 0))
-					if math.abs(x) > 0.97 or y > 0.68 or y < -1 then draussen ..= string.format("%d bei %.1f s (%.2f %.2f) ", i, M.jetzt() - ab, x, y) end
+				local tafel = b:FindFirstChild("Stufe" .. i):FindFirstChild("Tafel")
+				if tafel.Enabled and not da[i] then
+					da[i] = t
+					-- im Augenblick des Auftritts ist er zu sehen, nicht irgendwo neben dem Bild
+					local x, y = imBild(w.Position + V(0, 1, 0))
+					if math.abs(x) > 0.97 or math.abs(y) > 0.97 then draussen ..= string.format("Auftritt von %d neben dem Bild (%.2f %.2f) ", i, x, y) end
 				end
 				local r = Regung.von(f)
 				if r and r.geste then gesten[i][r.geste] = true end
-				if i == 1 then hoch = math.max(hoch, w.Position.Y - stand[1].Y) end
-				wurzelWeg = math.max(wurzelWeg, math.abs(w.Position.X - stand[i].X))
 				local lage = lagen(f)
-				durch = math.max(durch, stufen[i] - math.min(sohle(lage, f, "L").Y, sohle(lage, f, "R").Y))
+				local steckt = inStufe(f, i, lage)
+				durch = math.max(durch, steckt)
+				if i == 1 then hoch = math.max(hoch, w.Position.Y - 2.3 - (b.Tritt1.Position.Y + b.Tritt1.Size.Y / 2)) end
+				seitlich = math.max(seitlich, math.abs(w.Position.X - S.ORT.X - SEITE[i]))
 			end
-			for _, t in b:GetChildren() do
-				local sch = if t.Name == "Namensort" then t:FindFirstChild("Schild") else nil
-				if sch and sch.Enabled then alle += 1 end
+			local d1 = da[1]
+			if d1 then
+				blitz = math.max(blitz, #b:GetDescendants() > 0 and 1 or 0)
+				if t > d1 + 0.6 and t < 0.8 + S.AB[1] + S.WEITER then
+					-- ganz nah: Kopf und Brust des Siegers groß in der Mitte
+					nah += 1
+					naechste = math.min(naechste, (p - fuss(1)).Magnitude)
+					local kx, ky = imBild(fuss(1) + V(0, 4.2, 0))
+					local bx, by = imBild(fuss(1) + V(0, 1.6, 0))
+					if math.abs(kx) > 0.6 or math.abs(bx) > 0.6 or ky > 0.72 or by < -0.95 or ky - by < 0.5 then draussen ..= string.format("Nahaufnahme bei %.1f s: Kopf (%.2f %.2f), Brust (%.2f %.2f) ", t, kx, ky, bx, by) end
+				elseif t > 0.8 + S.AB[1] + S.WEITER + 0.85 then
+					weit += 1
+					for i = 1, 3 do
+						local ok2, wo = ganz(fuss(i))
+						if not ok2 then draussen ..= string.format("%d bei %.1f s %s ", i, t, wo) end
+					end
+				end
 			end
-			schilder = math.max(schilder, alle)
+			local karte = bi:FindFirstChild("Bauchbinde")
+			if karte.Visible and karte.Position.X.Scale > 0 then table.insert(binde, t) end
 		end
 	end
-	pruefe("Siegerehrung: Die Kamera fährt ruhig und hat die ganze Zeit alle drei vom Fuß bis zum Hut im Bild", offen > 150 and draussen == "" and ruck < 0.02, string.format("%d Bilder, größter Tempowechsel %.4f Studs je Bild %s", offen, ruck, string.sub(draussen, 1, 200)))
-	pruefe("Siegerehrung: Der Sieger springt vor Freude und tanzt, die anderen jubeln, winken und tanzen; niemand sinkt in die Stufe ein", hoch > 1.3 and hoch < 2 and gesten[1].jubel and gesten[1].tanz and gesten[2].winken and gesten[2].tanz and gesten[3].jubel and gesten[3].winken and durch < 0.12 and wurzelWeg < 0.01,
+	local d1, d2, d3 = da[1] or 0, da[2] or 0, da[3] or 0
+	pruefe("Siegerehrung: Erst kommt der Dritte, dann der Zweite, zuletzt der Sieger – jeder ist dabei im Bild", d3 > 0.8 and d2 > d3 + 0.35 and d1 > d2 + 0.35 and d1 < 3, string.format("nach %.2f / %.2f / %.2f s", d3, d2, d1))
+	pruefe("Siegerehrung: Die Kamera gleitet ohne Sprung, ist ganz nah am Sieger und zeigt danach alle drei vom Fuß bis zum Hut", offen > 150 and draussen == "" and ruck < 0.2 and nah > 25 and naechste < 9.5 and weit > 40,
+		string.format("%d Bilder (%d nah, %d alle drei), größter Tempowechsel %.3f Studs je Bild, am nächsten %.1f Studs %s", offen, nah, weit, ruck, naechste, string.sub(draussen, 1, 300)))
+	pruefe("Siegerehrung: Der Sieger springt vor Freude und tanzt, die anderen jubeln, winken und tanzen; niemand sinkt in die Stufe ein", hoch > 1.3 and hoch < 2 and gesten[1].jubel and gesten[1].tanz and gesten[2].winken and gesten[2].tanz and gesten[3].jubel and gesten[3].tanz and durch < 0.12 and seitlich < 0.01,
 		string.format("Sprung %.2f Studs, Sohle höchstens %.2f in der Stufe", hoch, durch))
-	pruefe("Siegerehrung: Namen und Punkte aller drei erscheinen, das Konfetti fliegt", schilder == 3 and (M.teilchen.Konfetti or 0) - konfetti0 >= 100, schilder .. " Schilder, " .. ((M.teilchen.Konfetti or 0) - konfetti0) .. " Blättchen")
-	pruefe("Siegerehrung: Danach kommt von selbst die Rangliste, dahinter wird abgeräumt", rangAb ~= nil and rangAb > 5.7 and rangAb < 6.1, string.format("Rangliste nach %.2f s", rangAb or -1))
+	local tafeln = ""
+	for i = 1, 3 do
+		local t = b:FindFirstChild("Stufe" .. i).Tafel.Feld
+		tafeln ..= t.Nr.Text .. " " .. t.Wer.Text .. " " .. t.Punkte.Text .. " | "
+	end
+	pruefe("Siegerehrung: Leuchttafeln zeigen Platz, Name und Leistung; Konfetti, Feuerwerk, Fontänen und Druckwelle fliegen", string.find(tafeln, "1 Bot1 19", 1, true) ~= nil and string.find(tafeln, "2 Bot2 (du) 18", 1, true) ~= nil and string.find(tafeln, "3 Bot3 17", 1, true) ~= nil
+		and flogen("Konfetti") >= 150 and flogen("Rakete") >= 6 * 42 and flogen("Druckwelle") == 1 and flogen("Kronenglanz") > 0, tafeln .. flogen("Konfetti") .. " Blättchen, " .. flogen("Rakete") .. " Funken")
+	local kopf = l[1].PrimaryPart.Position
+	local ueber = krone.Position.Y - kopf.Y - HB.kroneHoch(HUT[1])
+	pruefe("Siegerehrung: Die Krone landet genau über dem Kopf des Siegers und bleibt dort", math.abs(krone.Position.X - kopf.X) < 0.01 and math.abs(krone.Position.Z - kopf.Z) < 0.01 and math.abs(ueber) < 0.12, string.format("%.2f Studs daneben", ueber))
+	pruefe("Siegerehrung: Name und Leistung des Siegers stehen nur während der Nahaufnahme unten links", #binde > 40 and binde[1] > d1 and binde[#binde] < 0.8 + S.AB[1] + S.WEITER + 0.4, string.format("%.2f bis %.2f s", binde[1] or -1, binde[#binde] or -1))
+	pruefe("Siegerehrung: Danach kommt von selbst die Rangliste, dahinter wird abgeräumt", rangAb ~= nil and math.abs(rangAb - S.SEK) < 0.15, string.format("Rangliste nach %.2f s", rangAb or -1))
 	M.lauf(0.7)
 	local rest = sauber()
 	pruefe("Siegerehrung: Nichts bleibt übrig – Bühne, Roboter, Bild und Tastenabfrage sind weg, Menü und Kamera zurück", rest == "" and A.rang ~= nil and #UIS.InputBegan.h == hoerer0, rest)
-	while A.rang and M.jetzt() - ab < 12 do M.lauf(0.03) end
+	while A.rang and M.jetzt() - ab < 14 do M.lauf(0.03) end
 	local zuNach = M.jetzt() - ab
-	pruefe("Siegerehrung: Die Rangliste endet so, dass die Belohnung vor ihrer Notbremse (9 s) und vor der Lobby (12 s) drankommt – genau einmal", fertig == 1 and zuNach > 8 and zuNach < 9, string.format("nach %.2f s", zuNach))
+	local NOT = holen("client/Lohn").NOTBREMSE or 11.5
+	pruefe("Siegerehrung: Die Rangliste endet so, dass die Belohnung vor ihrer Notbremse und vor der Lobby (12 s) drankommt – genau einmal", fertig == 1 and math.abs(zuNach - A.RANG_BIS) < 0.15 and zuNach < NOT - 0.5 and NOT < 12, string.format("nach %.2f s, Notbremse %.1f s", zuNach, NOT))
 
 	-- b) Überspringen: ein Klick aus dem Gefecht zählt nicht, danach reicht Taste, Controller oder Tippen; die Rangliste bleibt dann so lange wie sonst
 	local wege, zeit = "", 0
@@ -1425,7 +1481,7 @@ do
 
 	-- c) Abbruch zu jedem Zeitpunkt: Lobby oder nächstes Match räumen sofort alles weg, nichts kommt nach
 	local reste = ""
-	for _, nach in { 0, 0.05, 0.12, 0.45, 0.79, 1.5, 4, 5.97 } do
+	for _, nach in { 0, 0.05, 0.12, 0.45, 0.79, 1.1, 1.5, 2.2, 2.75, 4, 6.55 } do
 		for _, phase in { "spiel", "pause" } do
 			local s = endstand("dm", 4, 3, 1)
 			los(s)
@@ -1447,9 +1503,9 @@ do
 	for stufe = 1, 3 do
 		Leistung.stufe = stufe
 		los(endstand("zm", 8, 8, 7))
-		M.lauf(2.6)
+		M.lauf(3.4)
 		local r = helden()
-		local ichDabei, sichtbar = false, 0
+		local ichDabei, sichtbar, an = false, 0, 0
 		for _, f in r do
 			local x, y = imBild(f.PrimaryPart.Position)
 			if math.abs(x) < 0.9 and math.abs(y) < 0.75 then sichtbar += 1 end
@@ -1457,41 +1513,51 @@ do
 		local licht, kegel, regen, teileZahl = 0, 0, 0, 0
 		for _, t in buehne():GetDescendants() do
 			if t.ClassName == "SpotLight" and t.Enabled and t.Shadows then licht += 1 end
-			if t.ClassName == "Beam" then kegel += 1 end
-			if t.ClassName == "ParticleEmitter" and t.Enabled then regen += 1 end
+			if t.Name == "Lichtkegel" then kegel += 1 end
+			if t.Name == "Konfetti" and t.Enabled then regen += 1 end
+			if t.Name == "Schild" and t.Enabled then an += 1 end
+			if t.Name == "Siegerkrone" then gruppe ..= "Krone in der Gruppe " end
 			if t:IsA("BasePart") then
 				teileZahl += 1
-				if t.CanCollide or t.CanQuery or t.CanTouch or not t.Anchored then gruppe ..= t.Name .. " ist nicht nur Zierde " end
+				if t.CanCollide or t.CanQuery or t.CanTouch or not t.Anchored and not (t.Massless and t:FindFirstChildOfClass("Weld")) then gruppe ..= t.Name .. " ist nicht nur Zierde " end
 			end
 			if t.Name == "Wer" and string.find(t.Text, "Bot7 (du)", 1, true) then ichDabei = true end
 		end
 		local soll = ({ 4, 6, 8 })[stufe]
-		if #r ~= soll or sichtbar ~= soll or not ichDabei then gruppe ..= string.format("Stufe %d: %d Roboter, %d sichtbar, ich %s ", stufe, #r, sichtbar, tostring(ichDabei)) end
-		if (licht > 0) ~= (stufe == 3) or kegel ~= ({ 0, 4, 6 })[stufe] or (regen > 0) ~= (stufe > 1) or teileZahl > 75 then gruppe ..= string.format("Stufe %d: Schatten %d, Kegel %d, Regen %d, Teile %d ", stufe, licht, kegel, regen, teileZahl) end
+		if #r ~= soll or sichtbar ~= soll or an ~= soll or not ichDabei then gruppe ..= string.format("Stufe %d: %d Roboter, %d sichtbar, %d Schilder, ich %s ", stufe, #r, sichtbar, an, tostring(ichDabei)) end
+		if (licht > 0) ~= (stufe == 3) or kegel ~= ({ 0, 4, 10 })[stufe] or (regen > 0) ~= (stufe > 1) or teileZahl > ({ 75, 190, 260 })[stufe] then gruppe ..= string.format("Stufe %d: Schatten %d, Kegel %d, Regen %d, Teile %d ", stufe, licht, kegel, regen, teileZahl) end
 		wieviele ..= #r .. "/" .. teileZahl .. " "
 		A.stand({ phase = "ende", tafel = {}, rest = 5 }, { phase = "pause", wartet = true, rest = 0, tafel = {} })
 		M.lauf(0.03)
 	end
 	pruefe("Siegerehrung bei Zombies: die Gruppe steht zusammen (Niedrig 4, Mittel 6, Hoch 8), man selbst ist immer dabei; Schatten, Lichtkegel und Konfettiregen nach Grafikstufe", gruppe == "" and sauber() == "", if gruppe == "" then "Roboter/Bühnenteile " .. wieviele else gruppe)
 
-	-- e) Handy quer, Tablet, hochkant: alle bleiben im Bild
+	-- e) Handy quer, Tablet, hochkant: der Sieger nah, danach alle drei im Bild, auch mit hohem Hut und Krone
 	local eng = ""
 	Leistung.stufe = 2
 	for _, vp in { { 812, 375 }, { 1024, 768 }, { 390, 844 } } do
 		cam.ViewportSize = M.Vector2.new(vp[1], vp[2])
-		los(endstand("dm", 4, 3, 1))
-		M.lauf(5.6)
-		for _, f in helden() do
-			local x, y = imBild(f.PrimaryPart.Position)
-			if math.abs(x) > 0.95 or math.abs(y) > 0.8 then eng ..= string.format("%dx%d (%.2f %.2f) ", vp[1], vp[2], x, y) end
+		local s = endstand("dm", 4, 3, 1)
+		s.podest[1].hut = 12
+		los(s)
+		M.lauf(3.4)
+		local x, y = imBild(fuss(1) + V(0, 4.2, 0))
+		if math.abs(x) > 0.6 or y > 0.72 then eng ..= string.format("%dx%d nah (%.2f %.2f) ", vp[1], vp[2], x, y) end
+		M.lauf(2.4)
+		for i = 1, 3 do
+			local gut, wo = ganz(fuss(i))
+			if not gut then eng ..= string.format("%dx%d Platz %d %s ", vp[1], vp[2], i, wo) end
 		end
+		local kr = buehne():FindFirstChild("Siegerkrone")
+		local _, ky = imBild(kr.Position + V(0, 0.6, 0))
+		if ky > 0.8 then eng ..= string.format("%dx%d Krone hinter der Überschrift (%.2f) ", vp[1], vp[2], ky) end
 		if #helden() ~= 3 then eng ..= "keine Roboter " end
 		S.zu()
 	end
 	cam.ViewportSize = M.Vector2.new(1280, 720)
-	pruefe("Siegerehrung: Auf Handy quer, Tablet und hochkant passen alle drei ins Bild", eng == "", eng)
+	pruefe("Siegerehrung: Auf Handy quer, Tablet und hochkant ist der Sieger nah zu sehen, danach passen alle drei samt Krone ins Bild", eng == "", eng)
 
-	-- f) Team, wenige Spieler, keine Angaben, Fehler beim Bauen
+	-- f) Team, wenige Spieler, keine Angaben, Fehler beim Bauen, eigene Krone als Hut, „weniger Bewegung“
 	Leistung.stufe = 3
 	los(endstand("tdm", 6, 3, 5, { siegerTeam = 0, sieger = "Team Rot" }))
 	M.lauf(1)
@@ -1505,6 +1571,26 @@ do
 	local zwei = #helden() == 2 and buehne():FindFirstChild("Stufe2") ~= nil and buehne():FindFirstChild("Stufe3") == nil
 	S.zu()
 	pruefe("Siegerehrung: Im Team tragen alle Teamfarben; bei zwei Spielern gibt es keine leere dritte Stufe", team and zwei)
+	local ruhe = ""
+	for _, ruhig in { false, true } do
+		GS.ReducedMotionEnabled = ruhig
+		los(endstand("dm", 4, 3, 1)) -- der Sieger trägt hier die Krone als Hut (Nr. 7)
+		M.lauf(1)
+		if buehne():FindFirstChild("Siegerkrone") then ruhe ..= "zwei Kronen " end
+		local wackelt, hell, blick0 = 0, 1, nil :: any
+		M.lauf(2, function()
+			local bi = bild()
+			if bi and bi:FindFirstChild("Blitz") then hell = math.min(hell, bi.Blitz.BackgroundTransparency) end
+			local bl = cam.CFrame.LookVector
+			if blick0 then wackelt = math.max(wackelt, (bl - blick0).Magnitude) end
+			blick0 = bl
+		end)
+		ruhe ..= string.format("%s: Blick höchstens %.3f je Bild; ", if ruhig then "ruhig" else "normal", wackelt)
+		if ruhig and wackelt > 0.075 then ruhe ..= "wackelt trotzdem " end
+		S.zu()
+	end
+	GS.ReducedMotionEnabled = nil
+	pruefe("Siegerehrung: Wer schon eine Krone als Hut trägt, bekommt keine zweite; mit „weniger Bewegung“ wackelt das Bild beim Knall nicht", not string.find(ruhe, "zwei Kronen", 1, true) and not string.find(ruhe, "trotzdem", 1, true), ruhe)
 	M.lauf(1)
 	los(endstand("dm", 4, 0, 1, { podest = false }))
 	local ohne = A.rang ~= nil and not S.laeuft()
@@ -1518,7 +1604,8 @@ do
 	M.lauf(0.8)
 	Bau.roboter = echt
 	local rest2 = sauber()
-	pruefe("Siegerehrung: Ohne Angaben vom Server oder bei einem Fehler kommt gleich die Rangliste, nichts bleibt hängen", ohne and A.rang ~= nil and rest2 == "" and #M.warnungen == warnVor + 1 and A.blende.BackgroundTransparency == 1, rest2)
+	-- eine Warnung von der Ehrung, dazu je eine von den drei Bildern auf den Karten
+	pruefe("Siegerehrung: Ohne Angaben vom Server oder bei einem Fehler kommt gleich die Rangliste, nichts bleibt hängen", ohne and A.rang ~= nil and rest2 == "" and #M.warnungen >= warnVor + 1 and #M.warnungen <= warnVor + 4 and A.blende.BackgroundTransparency == 1, rest2 .. (#M.warnungen - warnVor) .. " Warnungen")
 	A.rangZu(true)
 	-- g) Weil die Belohnung jetzt später kommt, läuft sie über den Wechsel in die Lobby hinweg: Füllt sie den Bildschirm, schiebt sich keine Blende davor
 	local blenden = {}
@@ -1539,12 +1626,81 @@ do
 	end
 	A.verdeckt = nil
 	pruefe("Belohnung über den Wechsel in die Lobby: keine Blende davor, solange sie den Bildschirm füllt; sonst blendet es wie gewohnt", blenden[1] == 1 and blenden[2] == 0 and blenden[3] == 0 and blenden[4] == 1, table.concat(blenden, " / "))
+
+	-- h) Die Karten für Platz 1, 2 und 3: Roboter, Medaille, Zahlen, Krone; auf jedem Bildschirm liegt nichts übereinander
+	local function feld(f: any, eb: number, eh: number): { number }
+		local p, g, a = f.Position, f.Size, f.AnchorPoint or { X = 0, Y = 0 }
+		local fb, fh = g.X.Scale * eb + g.X.Offset, g.Y.Scale * eh + g.Y.Offset
+		local x, y = p.X.Scale * eb + p.X.Offset - a.X * fb, p.Y.Scale * eh + p.Y.Offset - a.Y * fh
+		return { x, y, x + fb, y + fh }
+	end
+	local function stoert(a: { number }, c: { number }, rand: number): boolean
+		return a[1] < c[3] - rand and c[1] < a[3] - rand and a[2] < c[4] - rand and c[2] < a[4] - rand
+	end
+	local karten = ""
+	for _, vp in { { 1280, 720 }, { 812, 375 }, { 667, 375 }, { 1024, 768 }, { 390, 844 }, { 1920, 1080 }, { 2560, 1080 } } do
+		cam.ViewportSize = M.Vector2.new(vp[1], vp[2])
+		for _, anzahl in { 1, 2, 3, 6, 8, 12 } do
+			local wo = string.format("%dx%d mit %d: ", vp[1], vp[2], anzahl)
+			A.rangliste(endstand("dm", anzahl, math.min(3, anzahl), anzahl), 1)
+			M.lauf(1)
+			local blatt = A.rang.Blatt
+			local bb, bh, gr = blatt.Size.X.Offset, blatt.Size.Y.Offset, blatt.Mass.Scale
+			if bb * gr > vp[1] + 0.5 or bh * gr > vp[2] + 0.5 then karten ..= wo .. "größer als der Bildschirm " end
+			local teile: { { any } } = { { "Titel", feld(blatt.Titel, bb, bh) }, { "Weiter", feld(blatt.Weiter, bb, bh) }, { "Zeile", feld(blatt.Zeile, bb, bh) } }
+			for i = 1, math.min(3, anzahl) do
+				local k = blatt:FindFirstChild("Podest" .. i)
+				if not k or not k.Visible then karten ..= wo .. "Karte " .. i .. " fehlt " continue end
+				table.insert(teile, { "Karte " .. i, feld(k, bb, bh) })
+				local welt = k.Bild:FindFirstChild("Welt", true)
+				if not welt or not welt:FindFirstChildOfClass("Model") then karten ..= wo .. "kein Roboter auf Karte " .. i .. " " end
+				if not k:FindFirstChild("Medaille") or k.Medaille.Nr.Text ~= tostring(i) then karten ..= wo .. "Medaille " .. i .. " " end
+			end
+			local eigene = anzahl <= 3
+			for i = 4, anzahl do
+				local z = blatt:FindFirstChild("Rang" .. i)
+				if z then
+					table.insert(teile, { "Zeile " .. i, feld(z, bb, bh) })
+					if z:FindFirstChildOfClass("UIStroke").Thickness == 2 then eigene = true end
+				end
+			end
+			if not eigene then karten ..= wo .. "der eigene Platz fehlt " end
+			for n, x in teile do
+				local q = x[2]
+				if q[1] < -1 or q[3] > bb + 1 or q[2] < -1 or q[4] > bh + 1 then karten ..= wo .. x[1] .. " ragt hinaus " end
+				for m = n + 1, #teile do
+					if stoert(q, teile[m][2], 1.5) then karten ..= wo .. x[1] .. " liegt auf " .. teile[m][1] .. " " end
+				end
+			end
+			A.rangZu(true)
+		end
+	end
+	cam.ViewportSize = M.Vector2.new(1280, 720)
+	pruefe("Rangkarten: Auf sieben Bildschirmgrößen und mit 1 bis 12 Spielern passt alles aufs Blatt, nichts liegt übereinander, der eigene Platz ist immer dabei", karten == "", string.sub(karten, 1, 400))
+	-- Reihenfolge, Zahlen, Krone, eigene Karte
+	local folge, zahlen = {}, ""
+	A.rangliste(endstand("dm", 6, 3, 2), 1)
+	M.lauf(2.2, function()
+		for i = 1, 3 do
+			local k = A.rang and A.rang.Blatt:FindFirstChild("Podest" .. i)
+			if k and k.Visible and not table.find(folge, i) then table.insert(folge, i) end
+		end
+	end)
+	for i = 1, 3 do
+		local k = A.rang.Blatt:FindFirstChild("Podest" .. i)
+		local pl = k.Platte
+		zahlen ..= string.format("%s %s %s %s %s %s%s | ", pl:FindFirstChild("Name").Text, pl.Leistung.Wert.Text, pl.Leistung.Einheit.Text, pl.Wieviel1.Text, pl.Wieviel2.Text, if k.Bild:FindFirstChild("Siegerkrone", true) then "Krone" else "", if k:FindFirstChild("Du") then "Du" else "")
+	end
+	A.rangZu(true)
+	M.lauf(0.1)
+	pruefe("Rangkarten: Die Karten fliegen in der Folge 3 – 2 – 1 herein, zählen auf die richtigen Zahlen hoch, nur die eigene trägt „DU“", table.concat(folge) == "321" and string.find(zahlen, "19 Abschüsse 1 1.000", 1, true) ~= nil and string.find(zahlen, "18 Abschüsse 2 2.000 Du", 1, true) ~= nil and string.find(zahlen, "17 Abschüsse 3 3.000", 1, true) ~= nil and select(2, string.gsub(zahlen, "Du", "")) == 1, table.concat(folge, "-") .. "  " .. zahlen)
 	Dienst:BindToRenderStep("Ehrung", 1, function() end)
 	menue:Destroy()
 	Leistung.stufe = stufe0
+	AB.puppe = puppe0
 	M.lauf(1.5)
 	pruefe("Siegerehrung: Auch Bewegung und Skins haben die Sieger vergessen", #SL.liste == 0 and Regung.gerechnet == 0, #SL.liste .. " Skins, " .. Regung.gerechnet .. " Figuren")
-end
+end)() end
 
 -- 11) Hüte (HutBau.luau): Bauplan, Sitz am Helm, freie Augen, Bewegung im Match und im Menü, Kosten, Davonfliegen
 do
@@ -1883,9 +2039,99 @@ do
 	Leistung.stufe = stufe0
 end
 
+-- 12) Auren am Rand anderer Module: Ihre Gelenke gehören nicht zur Figur (Regung), ihre Teile bleiben auf „Niedrig“ zu sehen (Leistung);
+--     ein Riese trägt in der Ich-Sicht nichts vor der Kamera (SkinLeben)
+do
+	local SL = holen("client/SkinLeben")
+	-- Eine Aura mit drei Gelenken, wie AuraBau.luau sie anhängt
+	local function mitAura(f: any): any
+		local o = M.inst("Folder", "AuraBild")
+		for i = 1, 3 do
+			local t, g = M.inst("Part", "AuraTeil"), M.inst("Motor6D", "AuraZug")
+			t.Size, t.Material = V(0.3, 0.3, 0.3), M.Enum.Material.Glass
+			t.CanCollide, t.CanQuery, t.CanTouch, t.Anchored = false, false, false, false
+			g.Part0, g.Part1, g.Parent = f.PrimaryPart, t, t
+			t.Parent = o
+		end
+		o.Parent = f
+		return o
+	end
+	-- Eine Figur kommt stückweise an: Die Aura hängt schon, das linke Bein bekommt seine Gelenke erst eine halbe Sekunde später
+	local BEIN = { "G_BeinL", "G_KnieL", "G_FussL" }
+	local f = Bau.roboter({ name = "A", farbe = WAHL.farbe, akzent = WAHL.akzent, waffe = 6 })
+	local spaet = {}
+	for _, name in BEIN do
+		local g = f:FindFirstChild(name, true)
+		table.insert(spaet, { g, g.Parent })
+		g.Parent = nil
+	end
+	mitAura(f)
+	f:PivotTo(M.CFrame.new(V(0, 2.3, 0)))
+	f.Parent = workspace
+	M.lauf(0.5)
+	local zuFrueh = Regung.von(f) ~= nil
+	for _, s in spaet do s[1].Parent = s[2] end
+	M.lauf(2)
+	local r = Regung.von(f)
+	local fehlt = ""
+	for _, name in BEIN do
+		if not r or not r.g[name] then fehlt ..= name .. " " end
+	end
+	pruefe("Regung: Gelenke der Aura zählen nicht als Gelenke der Figur – ein Bein, das nach ihr ankommt, bewegt sich trotzdem mit", not zuFrueh and r ~= nil and r.g.AuraZug == nil and fehlt == "",
+		(if zuFrueh then "zu früh angemeldet, " else "") .. (if fehlt == "" then "alle Gelenke da" else "es fehlen: " .. fehlt))
+	f:Destroy()
+
+	-- „Niedrig“: Eine Seifenblase (Glas, kein Neon) fängt winzig an und wächst; eine Niete gleicher Größe fällt weg
+	local stufe0 = Leistung.stufe
+	Leistung.setze(1)
+	local g = Bau.roboter({ name = "B", farbe = WAHL.farbe, akzent = WAHL.akzent, waffe = 6 })
+	local blasen = mitAura(g)
+	local niete = M.inst("Part", "Niete")
+	niete.Size, niete.Material = V(0.3, 0.3, 0.3), M.Enum.Material.Metal
+	niete.CanCollide, niete.CanQuery, niete.CanTouch, niete.Anchored = false, false, false, false
+	niete.Parent = g
+	g.Parent = workspace
+	M.lauf(0.3)
+	Leistung.setze(3)
+	M.lauf(0.3)
+	local zuSehen = 0
+	for _, t in blasen:GetChildren() do
+		if t.LocalTransparencyModifier ~= 1 then zuSehen += 1 end
+	end
+	pruefe("Grafik „Niedrig“: Kleine Teile einer Aura bleiben zu sehen, eine gleich kleine Niete nicht", zuSehen == 3 and niete.LocalTransparencyModifier == 1, zuSehen .. " von 3 Blasen, Niete " .. (if niete.LocalTransparencyModifier == 1 then "weg" else "da"))
+	g:Destroy()
+	Leistung.setze(1)
+	Leistung.stufe = 3
+
+	-- Klassik-Koloss (Radius 36 statt 22): Die Kamera sitzt im Kopf und ist weiter als 3 Studs von der Körpermitte weg
+	local s = 36 / 22
+	local riese = stelle({ name = "Riese", farbe = WAHL.farbe, akzent = WAHL.akzent, skin = 1, hut = 10, mass = s }, V(0, 2.3 * s, 0))
+	ich.Character = riese
+	local w = riese.PrimaryPart
+	local function sicht(weg: any): (boolean, number) -- trägt er Muster oder bewegten Hut?
+		cam.CFrame = M.CFrame.lookAt(w.Position + weg, w.Position + weg + V(0, -0.8, -0.6))
+		M.lauf(1.5)
+		local an = riese:FindFirstChild("SkinBild") ~= nil
+		for _, x in SL.liste do
+			if x.figur == riese and x.hutAn then an = true end
+		end
+		return an, weg.Magnitude
+	end
+	-- Roblox: Augen 1,5 + (Höhe der Wurzel − 2) / 2 über der Mitte, die Kamera einen halben Stud dahinter – hier schaut man schräg nach unten
+	local hoch = 1.5 + (w.Size.Y - 2) / 2
+	local innen, nah = sicht(V(0, hoch + 0.4, 0.3))
+	local aussen, fern = sicht(V(0, hoch, 9))
+	pruefe("Skins und Hüte: Auch ein Riese hat in der Ich-Sicht nichts vor der Kamera, von außen schon", not innen and aussen and nah > 3, string.format("Kamera %.2f Studs weg: %s, %.1f weg: %s", nah, if innen then "im Bild" else "frei", fern, if aussen then "zu sehen" else "fehlt"))
+	ich.Character = nil
+	riese:Destroy()
+	M.lauf(0.5)
+	Leistung.stufe = stufe0
+end
+
 if #M.fehler > 0 then
 	schlecht += 1
 	print("  ✗ Laufzeitfehler: " .. tostring(M.fehler[1]))
 end
+pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
 print(if schlecht == 0 then "Alle " .. gut .. " Roboter-Prüfungen bestanden" else "FEHLER bei den Robotern (" .. schlecht .. ")")
 if schlecht > 0 then error("Roboter-Prüfung fehlgeschlagen") end

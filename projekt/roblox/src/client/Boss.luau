@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Netz = require(RS.Shared.Netz)
 local Text = require(script.Parent.Text)
+local Glas = require(script.Parent.Glas)
 local Regung = require(script.Parent.Regung)
 
 local B = {}
@@ -28,18 +29,18 @@ local function neu(klasse: string, e: { [string]: any }, eltern: Instance?): any
 end
 
 local function aufbauen(): ScreenGui
-	local g: ScreenGui = neu("ScreenGui", { Name = "Boss", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 4, Enabled = false })
+	local g: ScreenGui = neu("ScreenGui", { AutoLocalize = false, Name = "Boss", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 4, Enabled = false })
 	-- unter der Anzeige oben (die reicht bis 64 Pixel) und schmal genug fürs Handy
 	local k: Frame = neu("Frame", { Name = "Karte", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 68), Size = UDim2.new(0.46, 0, 0, 36) }, g)
 	neu("UISizeConstraint", { MaxSize = Vector2.new(520, 36), MinSize = Vector2.new(240, 36) }, k)
 	nameL = neu("TextLabel", { Name = "Wer", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "", TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = ROT, TextStrokeTransparency = 0.4 }, k)
-	local rahmen: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(18, 23, 34), BackgroundTransparency = 0.2, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 19), Size = UDim2.new(1, 0, 0, 16) }, k)
-	neu("UICorner", { CornerRadius = UDim.new(0, 6) }, rahmen)
-	neu("UIStroke", { Color = ROT, Thickness = 1.4, Transparency = 0.3 }, rahmen)
+	local rahmen: Frame = neu("Frame", { BorderSizePixel = 0, Position = UDim2.fromOffset(0, 19), Size = UDim2.new(1, 0, 0, 16) }, k)
+	Glas.tafel(rahmen, 8, ROT, 0.25)
 	spur = neu("Frame", { Name = "Spur", BackgroundColor3 = Color3.fromRGB(255, 214, 140), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1) }, rahmen)
-	neu("UICorner", { CornerRadius = UDim.new(0, 6) }, spur)
+	neu("UICorner", { CornerRadius = UDim.new(0, 8) }, spur)
 	fuell = neu("Frame", { Name = "Leben", BackgroundColor3 = ROT, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 2 }, rahmen)
-	neu("UICorner", { CornerRadius = UDim.new(0, 6) }, fuell)
+	neu("UICorner", { CornerRadius = UDim.new(0, 8) }, fuell)
+	neu("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 120, 120)) }, fuell)
 	zahlL = neu("TextLabel", { Name = "Zahl", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.5, ZIndex = 3 }, rahmen)
 	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	Text.beobachten(g)

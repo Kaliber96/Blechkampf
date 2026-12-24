@@ -8,6 +8,7 @@ local F = require(RS.Shared.Fortschritt)
 local Bau = require(RS.Shared.Bau)
 local Lack = require(RS.Shared.Lack)
 local Netz = require(RS.Shared.Netz)
+local Zier = require(RS.Shared.Zier)
 local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 
@@ -21,9 +22,12 @@ K.beiTod = function(_opfer: any, _taeter: any) end :: any
 K.wiederSek = function(): number? return nil end :: any
 K.beiGGSieg = function(_k: any) end :: any
 -- Raketenkrieg: Treffer auf etwas anderes als einen Kämpfer (Kern, Bauwerk, Rakete), Explosionen, Plan der Bots
-K.beiTeil = function(_k: any, _teil: Instance?, _pos: Vector3, _betrag: number, _meldung: any) end :: any
+-- _meldung und _auge gibt es nur bei Spielern: was sie gemeldet haben und von wo aus die Bahn zu diesem Punkt frei ist
+K.beiTeil = function(_k: any, _teil: Instance?, _pos: Vector3, _betrag: number, _meldung: any, _auge: Vector3?) end :: any
 K.beiExplosion = function(_pos: Vector3, _radius: number, _schaden: number, _von: any) end :: any
 K.botPlan = function(_k: any): any return nil end :: any
+-- Raketenkrieg: Liegt der Punkt mitten in einem Kern oder Bauwerk? Zweiter Wert nur, wenn es eben erst dort entstand: die freie Stelle daneben
+K.inBauwerk = function(_pos: Vector3): (boolean, Vector3?) return false, nil end :: any
 
 local function teams(): boolean
 	return K.modus == "tdm" or K.modus == "rk"
@@ -34,6 +38,7 @@ local naechsteSalve = 0
 K.minen = {} :: { any }
 local vonFigur: { [Model]: any } = {}
 local vonSpieler: { [Player]: any } = {}
+local gefallen: { any } = {} -- wer in der letzten Sekunde gefallen ist: wo er stand und eben noch war, der Älteste zuerst (siehe ebenGefallen)
 
 local Effekt = Netz.holen("Effekt")
 local WaffeEv = Netz.holen("Waffe")
@@ -243,11 +248,38 @@ function K.ausruestung(k: any)
 	end
 end
 
+-- Nummer einer Aura (sorte „a“) oder Schussfarbe („s“); nil, wenn es sie nicht gibt oder nichts getragen wird
+local function zierNr(sorte: string, nr: any): number?
+	return if Zier.stueck(sorte, nr) then nr else nil
+end
+-- Was ein Bot trägt: Etwa jeder dritte zeigt eine Aura, vier von zehn eine Schussfarbe – so sieht man im Spiel, was es zu kaufen gibt.
+-- Erst wird die Seltenheit gewürfelt, dann ein Stück daraus: Legendäres bleibt etwas Besonderes, auch wenn die Listen wachsen.
+K.BOT_ZIER = { a = 0.35, s = 0.4 } :: { [string]: number }
+K.BOT_SELTEN = { { "c", 40 }, { "u", 28 }, { "r", 18 }, { "e", 10 }, { "l", 4 }, { "m", 2 } } :: { { any } }
+function K.botZier(sorte: string): number
+	if math.random() >= K.BOT_ZIER[sorte] then return 0 end
+	local summe = 0
+	for _, g in K.BOT_SELTEN do summe += g[2] end
+	local wurf = math.random() * summe
+	local selten = K.BOT_SELTEN[1][1]
+	for _, g in K.BOT_SELTEN do
+		selten = g[1]
+		wurf -= g[2]
+		if wurf < 0 then break end
+	end
+	local wahl = {}
+	for nr, x in Zier.SORTEN[sorte].liste do
+		if x.r == selten then table.insert(wahl, nr) end
+	end
+	return if #wahl > 0 then wahl[math.random(1, #wahl)] else 0
+end
+
 function K.neu(o: any)
 	naechsteId += 1
 	local k: any = {
 		id = naechsteId, name = o.name, spieler = o.spieler, bot = o.bot == true, zombie = o.zombie == true, team = o.team,
 		farbe = o.farbe or Color3.fromRGB(160, 170, 190), arm = o.arm, skin = o.skin, hut = o.hut, stufe = o.stufe or "normal", art = o.art,
+		aura = zierNr("a", o.aura), sf = zierNr("s", o.schuss), -- Aura und Schussfarbe (nil = keine); „sf“ heißt sie auch im Ereignis „spur“
 		jeWaffe = {}, -- Abschüsse je Waffe in diesem Match (Meisterschaft)
 		wi = 1, werte = R.waffe(1), ammo = 10, ladenBis = 0, letzterSchuss = 0, lebt = false, schutzBis = 0, hp = 100, maxHp = 100,
 		k = 0, t = 0, d = 0, hs = 0, serie = 0, bs = 0, ggStufe = 1, punkte = 0, start = os.clock(), totSeit = 0, botWaffe = o.botWaffe,
@@ -256,6 +288,14 @@ function K.neu(o: any)
 	table.insert(K.liste, k)
 	if k.spieler then vonSpieler[k.spieler] = k end
 	return k
+end
+
+-- Im laufenden Match gewechselt: gilt sofort. Die Figur bleibt dieselbe, nur ihr Attribut ändert sich.
+function K.zier(sp: Player, aura: number, schuss: number)
+	local k = vonSpieler[sp]
+	if not k then return end
+	k.aura, k.sf = zierNr("a", aura), zierNr("s", schuss)
+	if k.figur then k.figur:SetAttribute("Aura", k.aura) end
 end
 
 K.SCHUTZ_SEK = 1.6
@@ -318,7 +358,7 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
 	-- art = "boss": Bau.luau darf dafür eine eigene Gestalt bauen; kennt es die Art nicht, wird es ein vergrößerter Zombie
-	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, skin = k.skin, team = teams(), art = k.art }
+	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, skin = k.skin, team = teams(), art = k.art, aura = if k.zombie then nil else k.aura }
 	local figur = Bau.roboter(gestalt)
 	if k.art == "boss" and figur.PrimaryPart then
 		-- Nur der unsichtbare Kern stößt an Wände. Schmal gemacht passt der Boss durch dieselben Lücken wie ein Koloss (Höhe bleibt, sonst sänke er ein).
@@ -361,6 +401,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.blickWer, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil, nil
 	k.ki.wp, k.ki.wpBis = nil, 0 -- auch der alte Wegpunkt (z. B. die Stelle des letzten Gefechts) gilt nach dem Wiederkommen nicht mehr
 	k.schutzWort = nil
+	k.imSchuss, k.waffeNeu = false, nil
 	k.helfer = nil -- Treffer aus dem letzten Leben zählen nicht als Vorlage
 	if k.spieler then
 		k.spieler.Character = figur
@@ -465,6 +506,10 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	if direkt and opfer.spieler and taeter and taeter ~= opfer and taeter.wurzel then
 		Effekt:FireClient(opfer.spieler, "blick", { ort = pos, von = taeter.wurzel.Position, sek = K.wiederSek() })
 	end
+	if opfer.wurzel then
+		while gefallen[1] and opfer.totSeit - gefallen[1].t > 1 do table.remove(gefallen, 1) end
+		table.insert(gefallen, { t = opfer.totSeit, wurzel = { Position = pos }, groesse = opfer.groesse or 1, spur = if opfer.spurFigur == opfer.figur then opfer.spur else nil })
+	end
 	K.figurWeg(opfer)
 	local op = opfer.werte.p
 	if op and op.deathBomb > 0 and not opfer.zombie then
@@ -477,6 +522,8 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 		taeter.ggStufe += 1
 		if taeter.ggStufe > #K.ggFolge then
 			K.beiGGSieg(taeter)
+		elseif taeter.imSchuss then
+			taeter.waffeNeu = true -- erst, wenn der Schuss ganz verrechnet ist (siehe schussAus)
 		else
 			K.ausruestung(taeter)
 		end
@@ -643,12 +690,39 @@ local function salve(k: any): (number, number)
 	return naechsteSalve, if p and p.bigshot > 0 and k.schussNr % 6 == 0 then 3 else 1
 end
 
+local function mauerAuf(von: Vector3, nach: Vector3): RaycastResult? -- erste Mauer auf der Strecke, Hüllen zählen nicht
+	local p = Karten.strahlKarte()
+	local t = workspace:Raycast(von, nach - von, p)
+	for _ = 1, 8 do
+		if not t or t.Instance.Name ~= "Huelle" then break end
+		local ab = t.Position + (nach - von).Unit * 0.02 -- weiter im Inneren der Hülle: Ein Strahl trifft das Teil nicht, in dem er beginnt
+		t = workspace:Raycast(ab, nach - ab, p)
+	end
+	return t
+end
+
+-- Schützt etwas Festes vor einer Druckwelle, die von „mitte“ aus um v weit reicht? Mauern immer. Schmale Zierde (Laterne, Pfosten, Baumstamm – fest,
+-- seit es Huelle.luau gibt) hält sie nicht auf: Ist es anderthalb Studs daneben frei, geht sie vorbei. So bleibt der Schaden von Explosionen wie zuvor.
+local function gedeckt(mitte: Vector3, v: Vector3): boolean
+	local nurKarte = Karten.strahlKarte()
+	local wand = workspace:Raycast(mitte, v, nurKarte)
+	if not wand or wand.Instance.Name ~= "Huelle" then return wand ~= nil end
+	if mauerAuf(mitte, mitte + v) then return true end -- hinter der Hülle steht eine Mauer: Die schützt wie immer
+	local quer = Vector3.new(-v.Z, 0, v.X)
+	if quer.Magnitude < 0.05 then return true end
+	quer = quer.Unit * 1.5
+	for _, q in { quer, -quer } do
+		if not workspace:Raycast(mitte, q, nurKarte) and not workspace:Raycast(mitte + q, v - q, nurKarte) then return false end
+	end
+	return true
+end
+
 -- Explosion: voller Schaden in der Mitte, am Rand 25 %; Wände schützen
 -- direkt: wen der Schuss selbst getroffen hat (Volltreffer) – für ihn gilt die Explosion als gezielter Treffer
 -- gezielt: wen die Kugel davor schon getroffen hat (Sprenggeschosse) – gezielt für den Blick, aber ohne die Fähigkeiten noch einmal auszulösen
 -- fremd: Die Explosion kommt nicht vom Schützen her (Mine, Granate, Rakete) – der Richtungsstrich zeigt auf die Explosion, nicht auf den Besitzer
-function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, direkt: any?, gezielt: any?, fremd: boolean?)
-	Effekt:FireAllClients("explosion", { pos = pos, r = radius })
+function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, direkt: any?, gezielt: any?, fremd: boolean?, ohneBild: boolean?)
+	if not ohneBild then Effekt:FireAllClients("explosion", { pos = pos, r = radius }) end
 	K.beiExplosion(pos, radius, schaden, von)
 	local nurKarte = Karten.strahlKarte()
 	-- Die Sicht beginnt etwas über dem Einschlag (sonst schützte schon der Boden) – außer dicht unter einer Decke, dort steckte sie in ihr
@@ -657,7 +731,7 @@ function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, di
 	for _, z in table.clone(K.liste) do
 		if z.lebt and z.wurzel and (z == von or K.feind(von, z)) then
 			local v = z.wurzel.Position - pos
-			if v.Magnitude <= radius and not workspace:Raycast(mitte, v, nurKarte) then
+			if v.Magnitude <= radius and not gedeckt(mitte, v) then
 				local f = 1 - 0.75 * (v.Magnitude / radius)
 				if z == von then
 					-- Eigene Rakete: halber Schaden (Schutz gegen Selbstabschuss aus Versehen bleibt spürbar)
@@ -699,11 +773,48 @@ end
 -- Bahn einer Kugel vom Auge zum gemeldeten Punkt: frei? Dazu die Wand kurz vor dem Punkt (1,5 Studs Spielraum, der Server sieht alles leicht versetzt)
 -- und die Stelle, an der die Kugel ankommt. Vor einer Wand liegt sie 0,05 Studs davor: Genau auf der Fläche ginge eine Explosion durch die Wand.
 local VOR_WAND = 0.05
-local function bahnPruefen(von: Vector3, pos: Vector3): (boolean, RaycastResult?, Vector3)
+local function bahnVon(von: Vector3, pos: Vector3): (boolean, RaycastResult?, Vector3)
 	local weg = pos - von
 	local wand = workspace:Raycast(von, weg, Karten.strahlKarte())
 	local vorn = if wand then wand.Position - weg.Unit * VOR_WAND else pos
 	return (not wand or (wand.Position - von).Magnitude >= weg.Magnitude - 1.5) and sicht(vorn, von), wand, vorn
+end
+-- Seit auch Laternen, Bäume und Automaten fest sind (Huelle.luau), steht überall etwas Schmales im Feld. Der Server sieht den Schützen einen Augenblick
+-- später als er sich selbst, im Lauf ein bis zwei Studs versetzt: Eine Kugel, die am Bildschirm knapp an der Laterne vorbeiging, träfe sie hier.
+-- Stehen nur Hüllen im Weg, zählt darum auch die Bahn von ein oder zwei Studs daneben. Großzügiger als ohne Hüllen wird es dabei nie: Jede Mauer auf
+-- der geraden Bahn sperrt wie immer. Und wer ehrlich spielt, schießt durch keine Hülle: Seine Kugel endet schon auf dem eigenen Rechner an ihr.
+local DANEBEN = { 1, -1, 2, -2 }
+-- wie bahnVon; der vierte Wert ist das Auge, von dem aus die Bahn frei ist
+local function bahnPruefen(von: Vector3, pos: Vector3): (boolean, RaycastResult?, Vector3, Vector3)
+	local frei, wand, vorn = bahnVon(von, pos)
+	if not wand or wand.Instance.Name ~= "Huelle" or (wand.Position - pos).Magnitude <= 0.3 then return frei, wand, vorn, von end
+	local weg = pos - von
+	local quer = Vector3.new(-weg.Z, 0, weg.X)
+	local mauer = mauerAuf(von, pos)
+	local ende = if mauer then mauer.Position - weg.Unit * VOR_WAND else pos
+	if quer.Magnitude < 0.05 or (mauer and (mauer.Position - von).Magnitude < weg.Magnitude - 1.5) or mauerAuf(ende, von) then return frei, wand, vorn, von end
+	quer = quer.Unit
+	for _, s in DANEBEN do
+		local ab = von + quer * s
+		if linieFrei(von, ab) then
+			local frei2, wand2, vorn2 = bahnVon(ab, pos)
+			if frei2 and (not wand2 or wand2.Instance.Name ~= "Huelle" or (wand2.Position - pos).Magnitude <= 0.3) then
+				if mauer then return true, mauer, ende, von end
+				return true, wand2, vorn2, ab
+			end
+		end
+	end
+	return frei, wand, vorn, von
+end
+
+-- Der Schuss ist ganz verrechnet. Gun Game: Erst jetzt gibt es die nächste Waffe. Bis hierher gilt für alle seine Kugeln, für Bild und Ton bei den
+-- anderen und für jeden Abschuss die Waffe, mit der er abgegeben wurde.
+local function schussAus(k: any)
+	k.imSchuss = false
+	if k.waffeNeu then
+		k.waffeNeu = nil
+		K.ausruestung(k)
+	end
 end
 
 -- Magazin: Nachladen läuft über die Uhr des Servers (vorlauf: so viel früher darf der erste Schuss danach ankommen – siehe SCHUTZ.eimer)
@@ -746,8 +857,9 @@ end
 --     Jeder Schuss schiebt sie um einen vollen Takt weiter; er zählt, solange er höchstens „eimer“ Sekunden vor seiner Zeit ankommt.
 --     Kommen Schüsse durch eine schwankende Leitung in Klumpen an, zählen darum alle. Auf Dauer schießt aber niemand schneller als seine
 --     Waffe (vorher galt nur ein Mindestabstand von 60 % des Takts: 67 % schneller war erlaubt, und Klumpen verloren Schüsse).
---  6. Mauern: Die Mitte der Figur darf nie in einem festen Teil der Karte liegen (Karten.imMauerwerk). Wer durch eine Wand geht, kommt zurück
---     an die letzte freie Stelle und schießt 1 s lang nicht – sonst träfe man aus einem Haus heraus alle und wäre selbst unverwundbar.
+--  6. Mauern: Die Mitte der Figur darf nie in einem festen Teil der Karte liegen (Karten.imMauerwerk), auch nicht im Kern oder in einem Bauwerk
+--     (K.inBauwerk). Wer durch eine Wand geht, kommt zurück an die letzte freie Stelle und schießt 1 s lang nicht – sonst träfe man aus einem
+--     Haus heraus alle und wäre selbst unverwundbar.
 --  5. Fliegen: Wer länger ohne Boden ist, als Sprünge und Fall es erlauben, kommt zurück an die letzte Stelle mit Boden (siehe flugPruefen).
 K.SCHUTZ = { an = true, luft = 1.25, fest = 6, nachholen = 2.5, sperre = 1, blick = math.rad(100), blickFrist = 2, versatz = 4, eimer = 0.3, flugLuft = 0.5, flugHoch = 3,
 	ort = 3.2, kopf = 1.7, -- so weit darf ein gemeldeter Treffer von Rumpf- und Kopfmitte liegen (mal Größe)
@@ -805,6 +917,15 @@ local function amZiel(ziel: any, pos: Vector3, hoch: number, weit: number, minde
 	return false
 end
 
+-- Stand hier eben noch jemand, dessen Figur jetzt weg ist? Fällt das Ziel, während die Rakete zu ihm fliegt, kommt die Meldung ohne Ziel an.
+local function ebenGefallen(pos: Vector3): boolean
+	local jetzt = os.clock()
+	for _, g in gefallen do
+		if jetzt - g.t <= SPUR_SEK and amZiel(g, pos, 0, SCHUTZ.ort * g.groesse) then return true end
+	end
+	return false
+end
+
 -- Die Stelle der Spur, die dem gemeldeten Punkt am nächsten liegt: Dort stand die Figur, als der Schütze sie traf. Von dort wird die freie
 -- Sicht geprüft – bis der Schuss beim Server ankommt, ist sie oft schon 3 bis 5 Studs weiter hinter einer Deckung.
 local function stelleVon(ziel: any, pos: Vector3): Vector3
@@ -827,6 +948,26 @@ local function winkel(a: Vector3, b: Vector3): number
 	return math.acos(math.clamp(a.Unit:Dot(b.Unit), -1, 1))
 end
 
+-- In einer Mauer der Karte, im Kern oder in einem Bauwerk (die kennt der Kartenplan nicht)
+local function imFesten(pos: Vector3): boolean
+	return Karten.imMauerwerk(pos) or (K.inBauwerk(pos))
+end
+-- Startpunkt, an dem auch kein Kern oder Bauwerk steht
+local function freierStart(): Vector3
+	local p = Karten.startpunkt()
+	for _ = 1, 20 do
+		if not imFesten(p) then break end
+		p = Karten.startpunkt()
+	end
+	return p
+end
+-- Der Server setzt eine Figur an eine andere Stelle: Von dort rechnet der Schummel-Schutz weiter
+function K.versetzen(k: any, ort: Vector3)
+	k.wurzel.CFrame = CFrame.new(ort) * k.wurzel.CFrame.Rotation
+	k.wurzel.AssemblyLinearVelocity = Vector3.zero
+	k.pruefPos, k.gutPos, k.gutKarte = ort, ort, Karten.ordner
+end
+
 local function bewegungPruefen(k: any)
 	if not SCHUTZ.an then return end
 	local jetzt = os.clock()
@@ -838,7 +979,7 @@ local function bewegungPruefen(k: any)
 		local dieselbe = k.pruefFigur == k.figur
 		k.pruefFigur, k.pruefPos, k.pruefZeit, k.wegGut = k.figur, pos, jetzt, max
 		if dieselbe or not k.startOrt or jetzt - k.startZeit > 1 then
-			if not k.gutPos or not Karten.imMauerwerk(pos) then k.gutPos, k.gutKarte = pos, Karten.ordner end
+			if not k.gutPos or not imFesten(pos) then k.gutPos, k.gutKarte = pos, Karten.ordner end
 			return
 		end
 		-- Frisch aufgestellt: Schon die erste Meldung zählt ab dem Startpunkt des Servers (sonst durfte sie auch mitten in einer Wand liegen)
@@ -860,17 +1001,23 @@ local function bewegungPruefen(k: any)
 			return
 		end
 	end
+	if not inWand then
+		local daneben: Vector3? = nil
+		inWand, daneben = K.inBauwerk(pos)
+		if daneben then
+			-- Das Bauwerk entstand eben erst dort, wo er stand (oder sein Rechner weiß noch nicht, dass er schon daneben steht): kein Verstoß, nur heraus
+			k.wegGut = math.max(0, k.wegGut)
+			K.versetzen(k, daneben)
+			return
+		end
+	end
 	if inWand then
 		-- in einer Wand: zurück an die letzte freie Stelle
 		SCHUTZ.zaehler.mauer += 1
 		SCHUTZ.zaehler.zurueck += 1
 		k.wegGut = math.max(0, k.wegGut) -- der Weg ist zurückgenommen: Er zählt nicht noch einmal als „zu schnell“
 		k.schussSperre = jetzt + SCHUTZ.sperre
-		local ziel: Vector3 = k.gutPos
-		if Karten.imMauerwerk(ziel) then ziel = Karten.startpunkt() end
-		k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
-		k.wurzel.AssemblyLinearVelocity = Vector3.zero
-		k.pruefPos, k.gutPos, k.gutKarte = ziel, ziel, Karten.ordner
+		K.versetzen(k, if imFesten(k.gutPos) then freierStart() else k.gutPos)
 		return
 	end
 	if k.wegGut >= 0 then
@@ -957,7 +1104,7 @@ local function flugPruefen(k: any)
 	SCHUTZ.zaehler.flug += 1
 	k.schussSperre = jetzt + SCHUTZ.sperre
 	local ziel: Vector3 = k.flugBoden
-	if Karten.imMauerwerk(ziel) then ziel = if k.gutPos and not Karten.imMauerwerk(k.gutPos) then k.gutPos else Karten.startpunkt() end -- auch in einem Haus ist „Boden“
+	if imFesten(ziel) then ziel = if k.gutPos and not imFesten(k.gutPos) then k.gutPos else freierStart() end -- auch in einem Haus ist „Boden“
 	k.wurzel.CFrame = CFrame.new(ziel) * k.wurzel.CFrame.Rotation
 	k.wurzel.AssemblyLinearVelocity = Vector3.zero
 	k.pruefPos, k.gutPos, k.flugBoden, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = ziel, ziel, ziel, nil, 0, 0, ziel
@@ -995,14 +1142,20 @@ local function schussVomSpieler(sp: Player, treffer: any)
 		SCHUTZ.zaehler.takt += 1
 		return
 	end
+	-- Kann die Figur überhaupt hier sein? Die laufende Prüfung kommt nur alle 0,12 s: Dazwischen sprang man zum Gegner, schoss und war wieder weg.
+	-- Erst nach Takt und Magazin, so kostet ein Hagel von Meldungen nichts. Der Weg-Vorrat rechnet nach der Uhr, öfter nachsehen verbraucht ihn nicht.
+	bewegungPruefen(k)
+	if jetzt < (k.schussSperre or 0) then return end
 	k.ammo -= 1
 	k.letzterSchuss = faellig
+	k.imSchuss = true
 	schutzWeg(k)
 	local nr, mal = salve(k)
 	-- Auge wie im Kameraskript von Roblox (hängt an der Größe der Figur). Vorher lag es 0,35 Studs tiefer: Schüsse knapp über eine Deckung
 	-- trafen auf dem Bildschirm, aber für den Server die Kante. Ist die Bahn von dort versperrt, zählt auch die vom tieferen Auge (geduckt).
 	local von = augeBei(k, 1.5 + (k.wurzel.Size.Y - 2) / 2)
 	local tiefer = augeBei(k, 1.45)
+	local hocke = augeBei(k, 0.6 + (k.wurzel.Size.Y - 2) / 2) -- geduckt sitzt die Kamera 0,9 tiefer (Main.client): unter einem Schirm oder Vordach hindurch
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
 	local n = 0
@@ -1044,12 +1197,12 @@ local function schussVomSpieler(sp: Player, treffer: any)
 				if gilt and not erste then erste = weg end
 			end
 			if gilt then
-				local ab = von -- von diesem Auge aus ist die Bahn frei
-				local frei, davor, vorn = bahnPruefen(von, pos)
+				local frei, davor, vorn, ab = bahnPruefen(von, pos) -- ab: Von diesem Auge aus ist die Bahn frei
 				if not frei then
-					local frei2, davor2, vorn2 = bahnPruefen(tiefer, pos)
+					local frei2, davor2, vorn2, ab2 = bahnPruefen(tiefer, pos)
+					if not frei2 then frei2, davor2, vorn2, ab2 = bahnPruefen(hocke, pos) end
 					if frei2 then
-						frei, davor, vorn, ab = true, davor2, vorn2, tiefer
+						frei, davor, vorn, ab = true, davor2, vorn2, ab2
 					elseif davor then
 						pos = davor.Position
 					end
@@ -1064,12 +1217,14 @@ local function schussVomSpieler(sp: Player, treffer: any)
 					if da then
 						local stelle = stelleVon(ziel, pos)
 						-- Liegt der gemeldete Punkt frei, vom Ziel aus gesehen? (nicht in einer Wand, nicht auf ihrer anderen Seite)
-						local offen = linieFrei(pos, stelle) or linieFrei(pos, ziel.wurzel.Position)
+						-- Nur vom Ziel aus geprüft: Steckt seine Mitte in einer Kiste oder Hülle, trifft der Strahl von dort dieses Teil nicht, der Rückweg aber immer –
+						-- wer sich hineinstellt (Anstoßen abgeschaltet), wäre sonst zu sehen und unverwundbar. Ehrliche Mitten liegen vor jeder Wand.
+						local offen = sicht(stelle, pos) or sicht(ziel.wurzel.Position, pos)
 						if davor then
 							-- Die Bahn endet kurz vor dem Punkt an einer Wand. Ein Kopf hinter der Deckung, die der Server knapp streift, ist ein ehrlicher Treffer:
 							-- Der Schütze sieht dann Kopf oder Mitte (von sich aus oder dicht vor der Deckung), oder die Bahn schneidet nur eine Kante an.
 							local kopfHoch = stelle + Vector3.new(0, 1.5 * sc, 0)
-							da = linieFrei(vorn, stelle) or linieFrei(vorn, kopfHoch) or linieFrei(von, stelle) or linieFrei(von, kopfHoch) or linieFrei(tiefer, stelle)
+							da = sicht(stelle, vorn) or linieFrei(vorn, kopfHoch) or linieFrei(von, stelle) or linieFrei(von, kopfHoch) or linieFrei(tiefer, stelle)
 							if not da and offen then
 								local hinten = workspace:Raycast(pos, davor.Position - pos, Karten.strahlKarte())
 								da = hinten ~= nil and (hinten.Position - davor.Position).Magnitude < SCHUTZ.kante
@@ -1091,8 +1246,8 @@ local function schussVomSpieler(sp: Player, treffer: any)
 						end
 					else
 						-- Kein Gegner, keine Wand: Eine Rakete geht nicht mitten in der Luft hoch, sie fliegt bis zur nächsten Wand (sonst ließe sie sich hinter
-						-- jeder Ecke zünden). Trifft sie eine Figur, die hier nicht zählt (Mitspieler), bleibt der Punkt.
-						if not davor and weg.Magnitude > 0.05 and not (figurDa and amZiel(ziel, pos, 0, SCHUTZ.ort * sc)) then
+						-- jeder Ecke zünden). Trifft sie eine Figur, die hier nicht zählt (Mitspieler) oder eben erst gefallen ist, bleibt der Punkt.
+						if not davor and weg.Magnitude > 0.05 and not (figurDa and amZiel(ziel, pos, 0, SCHUTZ.ort * sc)) and not ebenGefallen(pos) then
 							local bahn = (pos - ab).Unit
 							local weiter = workspace:Raycast(ab, bahn * w0.reichweite, Karten.strahlKarte())
 							knall = if weiter then weiter.Position - bahn * VOR_WAND else ab + bahn * w0.reichweite
@@ -1100,10 +1255,9 @@ local function schussVomSpieler(sp: Player, treffer: any)
 							knall = vorn
 						end
 						ziel = nil
-						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, vorn, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t) end
+						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, vorn, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t, ab) end
 					end
 					nachTreffer(k, ziel, knall, mal)
-					-- w0, nicht k.werte: Im Gun Game hat der Schütze nach einem Abschuss hier schon die nächste Waffe in der Hand
 					if w0.ex > 0 then K.explosion(knall, w0.ex, w0.dmg, k, ziel) end
 				end
 			end
@@ -1111,8 +1265,9 @@ local function schussVomSpieler(sp: Player, treffer: any)
 	end
 	if blickFehl then k.blickFehlZeit = jetzt end
 	for _, anderer in Players:GetPlayers() do
-		if anderer ~= sp then Effekt:FireClient(anderer, "spur", { von = start, nach = enden, wi = k.wi, sil = k.werte.sil }) end
+		if anderer ~= sp then Effekt:FireClient(anderer, "spur", { von = start, nach = enden, wi = k.wi, sil = k.werte.sil, sf = k.sf }) end
 	end
+	schussAus(k)
 end
 
 K.salve = salve
@@ -1198,9 +1353,10 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 	k.ammo -= 1
 	-- Takt mit Aufholen: Bots denken nur alle ~0,13 s, der Abstand darf nicht jedes Mal aufgerundet werden
 	k.letzterSchuss = if jetzt - k.letzterSchuss < takt * 2 then k.letzterSchuss + takt else jetzt
+	k.imSchuss = true
 	schutzWeg(k)
 	local nr, mal = salve(k)
-	local w0 = k.werte -- die Waffe dieses Schusses (siehe schussVomSpieler)
+	local w0 = k.werte
 	local faecher = k.werte.faecher
 	local von = auge(k)
 	local enden = {}
@@ -1238,7 +1394,8 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 			if w0.ex > 0 then K.explosion(knall, w0.ex, w0.dmg * st.dm, k, z) end
 		end
 	end
-	Effekt:FireAllClients("spur", { von = start, nach = enden, wi = k.wi })
+	Effekt:FireAllClients("spur", { von = start, nach = enden, wi = k.wi, sf = k.sf })
+	schussAus(k)
 end
 
 -- Bot dreht sich weich: eine Ausrichtungs-Kraft (AlignOrientation) statt den Körper bei jedem Denkschritt ruckartig zu versetzen
@@ -1409,6 +1566,50 @@ local function botDenken(k: any)
 	end
 end
 
+-- Aus dem Sprung trifft ein Zombie bis rund 9 Studs über sich. Seit Huelle.luau steht man auf Dächern, Pagoden und Kristallen bis 20 Studs hoch: Dort
+-- käme keiner heran. Steht das Ziel 4 s lang so hoch über ihm (oder er auf einem Dach über dem Ziel), springt er hin, wie der Boss: auf den höchsten
+-- Boden gleich neben dem Ziel, je Spieler höchstens einer alle 1,5 s. Zuschlagen kann er frühestens 1 s nach der Landung.
+local function hinspringen(k: any, ziel: any, sc: number)
+	local jetzt, ki = os.clock(), k.ki
+	local mitte: Vector3 = ziel.wurzel.Position
+	local v = mitte - k.wurzel.Position
+	local hoch = v.Y + 2.3 * (sc - 1) -- so weit stehen die Füße des Ziels über seinen
+	if (hoch < 9 and hoch > -6) or Vector3.new(v.X, 0, v.Z).Magnitude > 20 then
+		ki.fernSeit = nil
+		return
+	end
+	local seit: number = ki.fernSeit or jetzt
+	ki.fernSeit = seit
+	if jetzt - math.max(seit, ki.hieb) < 4 or jetzt < (ziel.zombieAb or 0) then return end
+	ziel.zombieAb = jetzt + 1.5
+	local karte, m = Karten.strahlKarte(), Karten.aktuell
+	local breit: number = k.wurzel.Size.X / 2
+	local ort: Vector3? = nil
+	for i = 0, 7 do
+		local r = schwenk(Vector3.xAxis, i * math.pi / 4 + jetzt)
+		local p = mitte + r * (2 + 1.42 * breit) -- so weit, dass sich die beiden Figuren nicht berühren
+		-- im Feld, bis dorthin frei, darunter Boden, darüber Platz
+		if m and math.abs(p.X) < m.w / 2 - breit and math.abs(p.Z) < m.h / 2 - breit and not workspace:Raycast(mitte, r * (2 + 2.42 * breit), karte) then
+			local boden = workspace:Raycast(p, Vector3.new(0, -10, 0), karte)
+			if boden and (not ort or boden.Position.Y > (ort :: Vector3).Y) and not workspace:Raycast(boden.Position + Vector3.new(0, 0.1, 0), Vector3.new(0, 3.7 * sc, 0), karte) then
+				ort = boden.Position
+			end
+		end
+	end
+	if not ort and k.art ~= "boss" then ort = mitte + Vector3.new(0, 1.4, 0) end -- daneben geht es überall tief hinunter: auf seinen Kopf
+	if not ort then return end
+	k.figur:PivotTo(CFrame.new((ort :: Vector3) + Vector3.new(0, 2.3 * sc + 0.2, 0)) * k.wurzel.CFrame.Rotation)
+	k.wurzel.AssemblyLinearVelocity = Vector3.zero
+	ki.fernSeit, ki.hieb = nil, jetzt
+end
+
+-- Eine Wand dazwischen schützt vor Hieb und Zünder. Zwei Linien, Mitte zu Mitte und Kopf zu Kopf: Nur wenn beide auf eine Wand treffen, hält sie den
+-- Hieb ab – mit einer Linie schützte schon die Kante der Kiste, auf der man steht.
+local function hinterWand(von: Vector3, groesse: number, z: any): boolean
+	local hin: Vector3 = z.wurzel.Position
+	return not sicht(von, hin) and not sicht(von + Vector3.new(0, 1.5 * groesse, 0), hin + Vector3.new(0, 1.5 * (z.groesse or 1), 0))
+end
+
 local function zombieDenken(k: any)
 	local ziel, abstand = naechsterFeind(k, false)
 	if not ziel then
@@ -1417,17 +1618,20 @@ local function zombieDenken(k: any)
 	end
 	local art = zombieArt(k.art)
 	local jetzt = os.clock()
-	local hin = wegZu(k, ziel.wurzel.Position)
+	hinspringen(k, ziel, art.sc)
+	local hin: Vector3 = ziel.wurzel.Position - k.wurzel.Position
+	-- Oben neben dem Ziel geht es geradeaus: Das Wegenetz kennt nur den Boden und führte ihn gleich wieder vom Dach
+	if k.wurzel.Position.Y - 2.3 * art.sc < 5 or math.abs(hin.Y) > 9 or Vector3.new(hin.X, 0, hin.Z).Magnitude > 8 then hin = wegZu(k, ziel.wurzel.Position) end
 	steuern(k, hin, Vector3.new(hin.X, 0, hin.Z).Magnitude)
-	if abstand < 3.6 * (art.reich or art.sc) + 1.6 and jetzt - k.ki.hieb > 1 then
+	if abstand < 3.6 * (art.reich or art.sc) + 1.6 and jetzt - k.ki.hieb > 1 and not hinterWand(k.wurzel.Position, k.groesse or 1, ziel) then
 		k.ki.hieb = jetzt
 		if k.art == 4 then
 			-- Zünder: sprengt sich neben dem Spieler
-			local pos = k.wurzel.Position
+			local pos: Vector3, groesse: number = k.wurzel.Position, k.groesse or 1
 			K.tot(k, nil, false)
 			Effekt:FireAllClients("explosion", { pos = pos, r = 9 })
 			for _, z in table.clone(K.liste) do
-				if z.lebt and not z.zombie and z.wurzel and (z.wurzel.Position - pos).Magnitude < 9 then K.schaden(z, 32 * z.werte.ruestung, k, false, pos) end
+				if z.lebt and not z.zombie and z.wurzel and (z.wurzel.Position - pos).Magnitude < 9 and not hinterWand(pos, groesse, z) then K.schaden(z, 32 * z.werte.ruestung, k, false, pos) end
 			end
 		else
 			k.figur:SetAttribute("Schlag", jetzt) -- Regung.luau: Die Arme hauen herunter
@@ -1443,12 +1647,11 @@ end
 local function bossEinschlag(k: any, pos: Vector3)
 	local B = K.BOSS
 	Effekt:FireAllClients("explosion", { pos = pos + Vector3.new(0, 0.5, 0), r = B.stampfRadius })
-	local nurKarte = Karten.strahlKarte()
 	local von = pos + Vector3.new(0, 2.5, 0)
 	for _, z in table.clone(K.liste) do
 		if z.lebt and not z.zombie and z.wurzel then
 			local v = z.wurzel.Position - pos
-			if Vector3.new(v.X, 0, v.Z).Magnitude <= B.stampfRadius and v.Y > -4 and v.Y < 9 and not workspace:Raycast(von, z.wurzel.Position - von, nurKarte) then
+			if Vector3.new(v.X, 0, v.Z).Magnitude <= B.stampfRadius and v.Y > -4 and v.Y < 9 and not gedeckt(von, z.wurzel.Position - von) then
 				K.schaden(z, B.stampfSchaden * z.werte.ruestung, k, false, z.wurzel.Position, { quelle = pos })
 			end
 		end
@@ -1523,6 +1726,7 @@ function K.zmKauf(sp: Player, wi: number)
 		return
 	end
 	k.punkte -= preis
+	k.ausgegeben = (k.ausgegeben or 0) + preis -- am Ende zählt, was er verdient hat, nicht was übrig ist
 	k.zmWaffe = wi
 	local st = Spielstand.von(sp)
 	local wp = (st and st.wp) or { 1, 0, 0, 0, 0, 0, 0 }

@@ -8,6 +8,7 @@ local R = require(RS.Shared.Regeln)
 local P: any = require(RS.Shared.PerkDaten)
 local Bau = require(RS.Shared.Bau)
 local SkinBild = require(RS.Shared.SkinBild)
+local Zier = require(RS.Shared.Zier)
 local Netz = require(RS.Shared.Netz)
 Netz.anlegen()
 local Karten = require(script.Parent.Karten)
@@ -19,7 +20,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.2 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.3 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -56,7 +57,7 @@ local Z = {
 	kl = { phase = "kampf", bis = 0, wahlSeit = 0, angebot = {} :: { [any]: { string } }, sieger = nil :: any, umbau = false },
 	sieger = nil :: string?, siegerId = nil :: any, siegerTeam = nil :: number?, runde = 0, zmOffen = 0, zmLeben = 0, zmTempo = 12, zmHieb = 16, zmPause = 0, ergebnis = {} :: { [Player]: any },
 	teamRest = { 0, 0 }, -- Abschüsse von Kämpfern, die ihr Team verlassen haben (die Punkte bleiben am Team)
-	zmBoss = nil :: any, bossOffen = false, podest = nil :: { any }?,
+	zmBoss = nil :: any, bossOffen = false, podest = nil :: { any }?, top = nil :: { any }?,
 	untaetig = {} :: { [Player]: any }, -- wartet in der Lobby, weil er im Match nichts tat: { werte = gemerkter Stand, pos, blick, ab }
 }
 
@@ -96,10 +97,13 @@ local function tafel()
 	local l = {}
 	for _, k in Kampf.liste do
 		if not k.zombie then
-			table.insert(l, { id = k.id, name = k.name, k = k.k, t = k.t, team = k.team, farbe = Kampf.akzent(k), bot = k.bot, stufe = k.ggStufe, punkte = k.punkte, lebt = k.lebt, uid = k.spieler and k.spieler.UserId, wellen = if k.spieler and Z.modus == "zm" then k.wellen or 0 else nil })
+			local punkte = k.punkte + (if Z.modus == "zm" and Z.phase == "ende" then k.ausgegeben or 0 else 0) -- im Spiel ist es das Geld für den Laden, am Ende die Leistung
+			table.insert(l, { id = k.id, name = k.name, k = k.k, t = k.t, team = k.team, farbe = Kampf.akzent(k), bot = k.bot, stufe = k.ggStufe, punkte = punkte, lebt = k.lebt, uid = k.spieler and k.spieler.UserId, wellen = if k.spieler and Z.modus == "zm" then k.wellen or 0 else nil })
 		end
 	end
 	table.sort(l, function(a: any, b: any)
+		-- Trafen zwei zugleich das Ziel: Oben steht am Ende, wen auch Überschrift und Treppchen nennen
+		if Z.phase == "ende" and Z.siegerId ~= nil and (a.id == Z.siegerId) ~= (b.id == Z.siegerId) then return a.id == Z.siegerId end
 		if Z.modus == "gg" and a.stufe ~= b.stufe then return a.stufe > b.stufe end
 		if (Z.modus == "zm" or Z.modus == "bz" or Z.modus == "kl" or Z.modus == "rk") and a.punkte ~= b.punkte then return a.punkte > b.punkte end
 		if a.k ~= b.k then return a.k > b.k end
@@ -108,20 +112,34 @@ local function tafel()
 	return l
 end
 
--- Siegerehrung (nur in der Endmeldung): Wer steht auf dem Treppchen, und wie sieht er aus? Namen und Punkte stehen schon in der Tafel, darum
--- reicht die Nummer. Teamspiele: die drei Besten des Siegerteams (unentschieden: aller); Zombies: die ganze Gruppe.
+-- Wie sieht ein Kämpfer aus, und was hat er geleistet? Namen und Punkte stehen schon in der Tafel, darum reicht dafür die Nummer.
+local function aussehen(k: any): any
+	return { id = k.id, farbe = if teamModus() then Kampf.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, arm = k.arm, skin = k.skin, hut = k.hut, au = k.aura, wi = k.wi, hs = k.hs, d = math.floor(k.d + 0.5),
+		g = if k.spieler then Spielstand.geste(k.spieler) else Gesten.LISTE[math.random(2, #Gesten.LISTE)].id, -- Bots zeigen auch, was man noch nicht hat
+		lack = if k.spieler then Spielstand.lack(k.spieler, D.WAFFEN[k.wi].id) else nil } -- die Abschüsse dieses Matches sind hier schon gutgeschrieben
+end
+-- Siegerehrung und Rangkarten (nur in der Endmeldung). Treppchen: in Teamspielen die drei Besten des Siegerteams (unentschieden: aller), bei Zombies
+-- die ganze Gruppe. Karten: die ersten drei der Tafel, gleich aus welchem Team.
 local TREPPCHEN, GRUPPE = 3, 8
+local function karten(t: { any }): { any }
+	local l: { any } = {}
+	for i = 1, math.min(3, #t) do
+		for _, k in Kampf.liste do
+			if k.id == t[i].id then
+				table.insert(l, aussehen(k))
+				break
+			end
+		end
+	end
+	return l
+end
 local function podest(t: { any }): { any }
 	local l: { any } = {}
 	for _, e in t do
 		if teamModus() and Z.siegerTeam ~= nil and e.team ~= Z.siegerTeam then continue end
 		for _, k in Kampf.liste do
 			if k.id == e.id then
-				local b = { id = k.id, farbe = if teamModus() then Kampf.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, arm = k.arm, skin = k.skin, hut = k.hut, wi = k.wi,
-					g = if k.spieler then Spielstand.geste(k.spieler) else Gesten.LISTE[math.random(2, #Gesten.LISTE)].id, -- Bots zeigen auch, was man noch nicht hat
-					lack = if k.spieler then Spielstand.lack(k.spieler, D.WAFFEN[k.wi].id) else nil } -- die Abschüsse dieses Matches sind hier schon gutgeschrieben
-				-- Trafen zwei zugleich das Ziel, steht oben, wen auch die Überschrift nennt
-				if k.id == Z.siegerId then table.insert(l, 1, b) else table.insert(l, b) end
+				table.insert(l, aussehen(k))
 				break
 			end
 		end
@@ -144,7 +162,7 @@ local function senden(nur: Player?)
 	local s: any = {
 		version = VERSION, phase = Z.phase, modus = Z.modus, modusName = MODI[Z.modus].n, modusText = MODI[Z.modus].d, karte = karte().n,
 		wartet = Z.wartet and Z.phase == "pause", rest = if Z.wartet and Z.phase == "pause" then 0 else math.max(0, math.ceil((if Z.modus == "kl" and Z.phase == "spiel" then Z.kl.bis else Z.bis) - os.clock())), klPhase = if Z.modus == "kl" then Z.kl.phase else nil, ohneUhr = Z.phase == "spiel" and MODI[Z.modus].sek == 0 and Z.modus ~= "kl", ziel = MODI[Z.modus].ziel, stufen = #Kampf.ggFolge,
-		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam, podest = Z.podest,
+		tafel = tafel(), teams = { teamPunkte(0), teamPunkte(1) }, wahl = Z.wahl, stimmen = zaehl, sieger = Z.sieger, siegerTeam = Z.siegerTeam, podest = Z.podest, top = Z.top,
 		boss = if Z.zmBoss then { name = Z.zmBoss.name, leben = math.max(0, math.ceil(Z.zmBoss.hp)), max = math.ceil(Z.zmBoss.maxHp) } else nil,
 		runde = Z.runde, zombies = zomb + Z.zmOffen, mitte = if Karten.aktuell then { Karten.aktuell.w, Karten.aktuell.h } else { 100, 60 },
 	}
@@ -184,12 +202,18 @@ local function skinFarben(sp: Player, nr: number): (Color3, Color3?)
 	return Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]), nil
 end
 
+-- Aura und Schussfarbe, die dieser Spieler gerade trägt (0 = keine)
+local function zierde(sp: Player): (number, number)
+	local p = Spielstand.von(sp)
+	return Zier.traegt(p, "a"), Zier.traegt(p, "s")
+end
+
 -- Lobby: In der Pause stehen alle Spieler in der Halle (statt ohne Figur vor einem Menü)
 local LOBBY_SEK = 20 -- so lange läuft der Start herunter, nachdem die erste Stimme da ist
 local function lobbyDazu(sp: Player)
 	if Z.phase ~= "pause" or not Spielstand.von(sp) or Kampf.von(sp) then return end
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin)
+	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin, (zierde(sp)))
 end
 -- Neuer Skin oder Hut in der Lobby: Die eigene Figur zieht sich gleich um. Höchstens alle 0,4 s, denn jede Figur hat rund 110 Teile.
 local umzug: { [Player]: boolean } = {}
@@ -201,8 +225,19 @@ local function umziehen(sp: Player)
 		local p = Spielstand.von(sp)
 		if not sp.Parent or not p or Z.phase ~= "pause" or not Lobby.hat(sp) then return end
 		local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-		Lobby.umziehen(sp, farbe, arm, p.hut, p.skin)
+		Lobby.umziehen(sp, farbe, arm, p.hut, p.skin, (zierde(sp)))
 	end)
+end
+-- Der echte Stand kam verspätet: Bis hierher trug die Figur, was im leeren Ersatz-Stand stand. Aura und Schussfarbe gelten sofort,
+-- Skin und Hut in der Lobby gleich, im laufenden Match ab dem nächsten Leben (samt Körperfarbe, die gehört zum Skin).
+Spielstand.nachgeholt = function(sp: Player)
+	umziehen(sp)
+	Kampf.zier(sp, zierde(sp))
+	local k, p = Kampf.von(sp), Spielstand.von(sp)
+	if k and p then
+		if p.skin ~= (k.skin or 0) then k.farbe, k.arm = skinFarben(sp, k.id) end
+		k.skin, k.hut = p.skin, p.hut
+	end
 end
 local function lobbyAnzeigen()
 	local zaehl = {}
@@ -282,7 +317,8 @@ end
 local function spielerDazu(sp: Player, werte: any?)
 	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = (Spielstand.von(sp) or {} :: any).skin, hut = (Spielstand.von(sp) or {} :: any).hut, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else teamFuerMensch()) else nil })
+	local aura, schuss = zierde(sp)
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = (Spielstand.von(sp) or {} :: any).skin, hut = (Spielstand.von(sp) or {} :: any).hut, aura = aura, schuss = schuss, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else teamFuerMensch()) else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	if Z.modus == "rk" and werte and werte.alt then Raketen.uebergeben(werte.alt, k) end
@@ -336,7 +372,7 @@ local function botDazu(team: number?)
 	local skinNr = math.random(1, 43)
 	local skinFarbe, skinArm = SkinBild.farben(skinNr)
 	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = skinFarbe or Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]), arm = skinArm, skin = skinNr,
-		hut = if math.random() < 0.4 then math.random(1, 27) else 0, stufe = if mittel < 0.5 then "leicht" elseif mittel < 1.5 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
+		hut = if math.random() < 0.4 then math.random(1, 27) else 0, aura = Kampf.botZier("a"), schuss = Kampf.botZier("s"), stufe = if mittel < 0.5 then "leicht" elseif mittel < 1.5 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
 	k.neigung = neigung
 	k.ups = {}
 	if Z.modus == "kl" then klAufholen(k) end -- vor dem Hinstellen: Leben und Größe hängen daran
@@ -602,11 +638,11 @@ end
 -- ---------- Untätige ----------
 -- Wer im Match 2 Minuten lang nichts tut (nicht laufen, umsehen, schießen, drücken), wartet in der Lobby; ein Bot übernimmt seinen Platz.
 -- Sobald er sich dort bewegt, spielt er mit seinem alten Stand weiter. Er wird nie vom Server geworfen.
-local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm" }
+local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ausgegeben", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm" }
 local function wartendHinstellen(sp: Player)
 	Lobby.bauen()
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin)
+	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin, (zierde(sp)))
 	local u = Z.untaetig[sp]
 	u.figur = nil
 end
@@ -842,9 +878,11 @@ local function matchEnde()
 			task.spawn(Spielstand.speichern, sp)
 		end
 	end
+	t = tafel() -- jetzt steht der Sieger fest
 	Z.podest = podest(t)
+	Z.top = if teamModus() then karten(t) else nil -- sonst stehen auf dem Treppchen genau die ersten drei der Tafel
 	senden()
-	Z.podest = nil -- nur einmal mitschicken, nicht jede Sekunde
+	Z.podest, Z.top = nil, nil -- nur einmal mitschicken, nicht jede Sekunde
 	task.delay(1.5, function()
 		if Z.phase == "ende" then
 			for _, k in table.clone(Kampf.liste) do
@@ -953,8 +991,13 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	else
 		local p = Spielstand.von(sp)
 		local skin, hut = p and p.skin, p and p.hut
+		local aura, schuss = zierde(sp)
 		Spielstand.aktion(sp, was, a, b)
 		if p and (p.skin ~= skin or p.hut ~= hut) then umziehen(sp) end
+		-- Aura und Schussfarbe brauchen keine neue Figur: Sie gelten sofort, in der Lobby und mitten im Match
+		local auraNeu, schussNeu = zierde(sp)
+		if auraNeu ~= aura then Lobby.aura(sp, auraNeu) end
+		if auraNeu ~= aura or schussNeu ~= schuss then Kampf.zier(sp, auraNeu, schussNeu) end
 	end
 end)
 
@@ -1070,7 +1113,7 @@ task.spawn(function()
 				elseif Z.modus == "kl" then
 					aus = klSchritt() == "ende"
 				elseif Z.modus == "rk" then
-					aus = Raketen.vorbei or #menschen() == 0 or jetzt >= Z.bis
+					aus = (Raketen.vorbei and jetzt - Raketen.vorbeiAb >= Raketen.NACHSPIEL) or #menschen() == 0 or jetzt >= Z.bis
 				else
 					if #menschen() == 0 then aus = true end
 					if Z.modus == "dm" then

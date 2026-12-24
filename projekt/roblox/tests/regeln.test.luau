@@ -82,7 +82,7 @@ do
 end
 -- Raketenkrieg
 local RK = R.RAK
-ok(#RK.RAKETEN == 9 and #RK.BAUWERKE == 5 and #RK.BASEN == 4 and #RK.STAENDER == 16 and #RK.SCHROTT == 44, "Raketenkrieg: 9 Raketen, 5 Bauwerke, 4 Basen, 16 Waffenständer, 44 Schrott-Stellen")
+ok(#RK.RAKETEN == 10 and #RK.BAUWERKE == 5 and #RK.BASEN == 4 and #RK.STAENDER == 16 and #RK.SCHROTT == 44, "Raketenkrieg: 10 Raketen, 5 Bauwerke, 4 Basen, 16 Waffenständer, 44 Schrott-Stellen")
 ok(RK.RAKETEN[1].p == 150 and RK.RAKETEN[1].dmg == 260 and RK.START == 300 and RK.EINKOMMEN == 5 and RK.ZEIT == 720, "Raketenkrieg: Spatz 150 Schrott / 260 Schaden, Start 300, 5 pro Sekunde, 12 Minuten")
 ok(R.rkKern(3) == 7500 and R.rkKern(2) == 5000, "Raketenkrieg: Kern 2.500 Leben je Teammitglied", R.rkKern(3))
 ok(R.rkEndspurt(240, 720) and not R.rkEndspurt(241, 720) and R.rkEndspurt(100, 300) and not R.rkEndspurt(101, 300), "Endspurt: letzte 4 Minuten, höchstens ein Drittel der Spielzeit")
@@ -384,7 +384,7 @@ do
 	local p: any = { level = 1, gesamt = 1, xp = 100, cur = 100, need = 120, pr = 0, coins = 1000, wf = { blaster = true }, weste = {}, helm = {}, aufgaben = { { n = "A", v = 10, ist = 9, lohn = "35 Coins" }, { n = "B", v = 10, ist = 10, fertig = true, lohn = "" } } }
 	local f1 = Z.freischaltung(p)
 	ok(f1 ~= nil and f1.titel == "Glock" and f1.lv == 3 and f1.fehlt == 180 and Z.xpFuer(3) == 280, "Nächste Freischaltung am Anfang: Glock ab Level 3, noch 180 XP", f1 and f1.text)
-	ok(Z.levelBringt(p, 3) == "schaltet Glock frei" and Z.levelBringt(p, 4) == "schaltet Erweitertes Magazin frei" and Z.levelBringt(p, 16) == "bringt " .. F.punkte(F.levelLohn(16, F.D.ALLEIN).c) .. " Coins", "Was bringt das nächste Level?", Z.levelBringt(p, 16))
+	ok(Z.levelBringt(p, 3) == "schaltet Glock frei" and Z.levelBringt(p, 4) == "schaltet Erweitertes Magazin frei" and Z.levelBringt(p, 16) == "schenkt dir einen Hut" and Z.levelBringt(p, 21) == "bringt " .. F.punkte(F.levelLohn(21, F.D.ALLEIN).c) .. " Coins", "Was bringt das nächste Level?", Z.levelBringt(p, 16))
 	local t1, a1 = Z.fast(p)
 	ok(string.find(t1, "Fast geschafft: A", 1, true) ~= nil and a1 == 0.9, "„Fast geschafft“ nennt das naheste Ziel (Aufgabe 9 von 10)", t1)
 	p.level, p.gesamt, p.xp, p.coins, p.aufgaben = 3, 3, 280, 2500, {}

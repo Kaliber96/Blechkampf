@@ -5,10 +5,11 @@
 local RunService = game:GetService("RunService")
 local Buehne = require(script.Parent.Buehne)
 local Leistung = require(script.Parent.Leistung)
+local Raketenbild = require(script.Parent.Raketenbild)
 
 local PB = {}
 local C = Color3.fromRGB
-local ROT, BLAU, GRUEN, GELB, CYAN, GOLD = C(232, 70, 58), C(62, 140, 238), C(84, 220, 104), C(255, 200, 60), C(60, 232, 255), C(226, 168, 58)
+local ROT, BLAU, GRUEN, AKZENT, CYAN, GOLD = C(232, 70, 58), C(62, 140, 238), C(84, 220, 104), C(255, 200, 60), C(60, 232, 255), C(226, 168, 58)
 local STAHL, HELL, DUNKEL, SCHWARZ, WEISS = C(150, 162, 186), C(206, 216, 232), C(62, 71, 94), C(28, 31, 42), C(244, 247, 255)
 local ORANGE, LILA, HOLZ = C(255, 134, 34), C(172, 96, 255), C(150, 98, 58)
 local NEON, METALL, GLATT = Enum.Material.Neon, Enum.Material.Metal, Enum.Material.SmoothPlastic
@@ -65,13 +66,13 @@ local function werkzeug(m: Model): Bau
 		local o = CFrame.new(x, y, z) * (r or CFrame.new())
 		local function an(d: number, l: number, hoch: number, f: Color3) teil("Part", Enum.PartType.Cylinder, Vector3.new(l * g, d * g, d * g), o * CFrame.new(0, hoch * g, 0) * grad(0, 0, 90), f, METALL) end
 		an(1.12, 0.2, -1, GOLD)
-		an(1, 1.3, -0.3, GELB)
+		an(1, 1.3, -0.3, AKZENT)
 		an(0.86, 0.5, 0.55, spitze)
 		teil("Part", Enum.PartType.Ball, Vector3.new(0.86, 0.86, 0.86) * g, o * CFrame.new(0, 0.8 * g, 0), spitze, METALL)
 	end
 	function t.flamme(x: number, y: number, z: number, g: number, r: CFrame?)
 		local o = CFrame.new(x, y, z) * (r or CFrame.new())
-		for i, e: any in { { 0.8, ORANGE }, { 0.62, GELB }, { 0.4, WEISS } } do
+		for i, e: any in { { 0.8, ORANGE }, { 0.62, AKZENT }, { 0.4, WEISS } } do
 			teil("Part", Enum.PartType.Ball, Vector3.new(e[1], e[1], e[1]) * g, o * CFrame.new(0, -0.1 * i * g, 0.12 * i), e[2], NEON)
 		end
 		teil("Part", Enum.PartType.Block, Vector3.new(0.4, 0.4, 0.3) * g, o * CFrame.new(0, -0.62 * g, 0) * grad(0, 0, 45), ORANGE, NEON)
@@ -122,7 +123,7 @@ end
 local function magazin(t: Bau, x: number, y: number, g: number)
 	t.q(1.5 * g, 2.5 * g, 1.1 * g, x, y - 0.3 * g, 0, DUNKEL, METALL, grad(0, 0, 6))
 	t.q(1.7 * g, 0.3 * g, 1.3 * g, x + 0.14 * g, y - 1.6 * g, 0, ROT, nil, grad(0, 0, 6))
-	for i = 0, 2 do t.q(1.1 * g, 0.16 * g, 0.1, x + 0.05 * i, y + (0.3 - 0.55 * i) * g, 0.58 * g, GELB, NEON, grad(0, 0, 6)) end
+	for i = 0, 2 do t.q(1.1 * g, 0.16 * g, 0.1, x + 0.05 * i, y + (0.3 - 0.55 * i) * g, 0.58 * g, AKZENT, NEON, grad(0, 0, 6)) end
 	t.patrone(x - 0.12 * g, y + 1.35 * g, 0.1, 0.62 * g, ORANGE, grad(0, 0, 90))
 end
 local function stiefel(t: Bau, x: number, z: number, farbe: Color3)
@@ -131,7 +132,7 @@ local function stiefel(t: Bau, x: number, z: number, farbe: Color3)
 	t.q(1.2, 0.8, 2, x, -0.35, z + 0.1, farbe)
 	t.k(1.16, x, -0.32, z + 1, farbe)
 	t.q(1.3, 0.24, 2.6, x, -0.82, z + 0.25, SCHWARZ)
-	t.q(1.22, 0.2, 0.3, x, 0.35, z + 0.2, GELB, NEON)
+	t.q(1.22, 0.2, 0.3, x, 0.35, z + 0.2, AKZENT, NEON)
 end
 local function sternspitzen(t: Bau, n: number, r: number, g: number, farbe: Color3, z: number?)
 	for i = 1, n do
@@ -157,7 +158,7 @@ function M.rate(t) -- Schnellfeuer: drei Geschosse hintereinander
 	for i, y in { 1.3, 0, -1.3 } do
 		local x = 0.7 - (i % 2) * 0.7
 		t.patrone(x + 0.6, y, 0, 0.88, ORANGE, grad(0, 0, -90))
-		for j = 0, 1 do t.strich(1.3 - 0.4 * j, x - 1.6 - 0.2 * j, y + 0.25 - 0.5 * j, 0, GELB) end
+		for j = 0, 1 do t.strich(1.3 - 0.4 * j, x - 1.6 - 0.2 * j, y + 0.25 - 0.5 * j, 0, AKZENT) end
 	end
 end
 function M.dmg(t) -- Großkaliber: riesige neben kleiner Patrone
@@ -207,7 +208,7 @@ function M.knock(t) -- Rückstoß: Boxhandschuh
 	t.k(1.15, 0.2, 0.75, 1.05, ROT:Lerp(WEISS, 0.12))
 	t.z(1.7, 0.9, -1.15, -0.1, 0, WEISS, "x")
 	t.z(1.75, 0.22, -1.15, -0.1, 0, GOLD, "x")
-	for i = -1, 1 do t.q(0.95, 0.2, 0.2, 2.2, 0.2 + i * 1.05, 0.2, GELB, NEON, grad(0, 0, i * 32)) end
+	for i = -1, 1 do t.q(0.95, 0.2, 0.2, 2.2, 0.2 + i * 1.05, 0.2, AKZENT, NEON, grad(0, 0, i * 32)) end
 end
 function M.mag(t) -- Großes Magazin
 	magazin(t, -0.4, 0, 1.15)
@@ -219,7 +220,7 @@ function M.rel(t) -- Schnelllader: Magazin im Kreispfeil
 	t.pfeil(1.72, 1.25, -0.2, 0.75, CYAN)
 end
 function M.jump(t) -- Sprungfedern unter einem Stiefel
-	for i = 0, 5 do t.z(1.7 - 0.05 * i, 0.2, 0, -2 + i * 0.38, 0, if i % 2 == 0 then GOLD else GELB, "y", METALL, grad(0, 0, if i % 2 == 0 then 9 else -9)) end
+	for i = 0, 5 do t.z(1.7 - 0.05 * i, 0.2, 0, -2 + i * 0.38, 0, if i % 2 == 0 then GOLD else AKZENT, "y", METALL, grad(0, 0, if i % 2 == 0 then 9 else -9)) end
 	t.z(2.1, 0.3, 0, 0.35, 0, DUNKEL, "y")
 	t.q(1.1, 0.8, 1.9, 0, 0.95, 0.2, GRUEN)
 	t.z(1.05, 1.1, 0, 1.6, -0.25, GRUEN, "y")
@@ -239,14 +240,14 @@ end
 function M.bounce(t) -- Abpraller
 	t.q(0.4, 4.2, 1.6, 2, 0, 0, STAHL, METALL)
 	t.k(1, -1.3, -1.3, 0.2, ORANGE, NEON)
-	for i = 0, 3 do t.k(0.34, -0.4 + i * 0.6, -0.75 + i * 0.3, 0.2, GELB, NEON) end
-	for i = 0, 3 do t.k(0.4 + 0.05 * i, 1.2 - i * 0.7, 0.55 + i * 0.4, 0.2, GELB, NEON) end
+	for i = 0, 3 do t.k(0.34, -0.4 + i * 0.6, -0.75 + i * 0.3, 0.2, AKZENT, NEON) end
+	for i = 0, 3 do t.k(0.4 + 0.05 * i, 1.2 - i * 0.7, 0.55 + i * 0.4, 0.2, AKZENT, NEON) end
 end
 function M.leech(t) -- Vampirkern: Fledermausflügel, Augen, Zähne
 	t.k(2.3, 0, 0, 0, C(150, 18, 40))
 	t.z(1.1, 0.3, 0, -0.35, 1.02, ROT, "z", NEON)
 	for _, s in { -1, 1 } do
-		t.q(0.5, 0.22, 0.2, 0.45 * s, 0.5, 1.05, GELB, NEON, grad(0, 0, 22 * s))
+		t.q(0.5, 0.22, 0.2, 0.45 * s, 0.5, 1.05, AKZENT, NEON, grad(0, 0, 22 * s))
 		t.q(0.26, 0.55, 0.2, 0.28 * s, -0.8, 1.16, WEISS)
 		t.q(1.7, 0.3, 0.2, 1.7 * s, 1, -0.2, SCHWARZ, nil, grad(0, 0, 24 * s))
 		for i = 0, 2 do t.q(0.62, 1.5 - 0.3 * i, 0.12, (1.2 + 0.55 * i) * s, 0.25 + 0.3 * i, -0.2, C(74, 24, 48), nil, grad(0, 0, 10 * s)) end
@@ -270,10 +271,10 @@ function M.shield(t) -- Energieschild: Roboter in der Kugel
 	ring(t, 2.15, 0, 336, 0.12, CYAN, 0)
 end
 function M.crit(t) -- Schwachstelle: Zielscheibe mit Treffer
-	for i, e: any in { { 3.9, ROT }, { 2.9, WEISS }, { 1.9, ROT }, { 0.95, GELB } } do t.z(e[1], 0.25, 0, 0, i * 0.12, e[2], "z", if i == 4 then NEON else nil) end
+	for i, e: any in { { 3.9, ROT }, { 2.9, WEISS }, { 1.9, ROT }, { 0.95, AKZENT } } do t.z(e[1], 0.25, 0, 0, i * 0.12, e[2], "z", if i == 4 then NEON else nil) end
 	t.patrone(1.1, 0.95, 1.3, 0.72, ORANGE, grad(0, 0, 130) * grad(0, 40, 0))
-	t.q(0.8, 0.16, 0.2, -0.75, 0.5, 0.7, GELB, NEON, grad(0, 0, -35))
-	t.q(0.8, 0.16, 0.2, 0.4, -0.85, 0.7, GELB, NEON, grad(0, 0, -65))
+	t.q(0.8, 0.16, 0.2, -0.75, 0.5, 0.7, AKZENT, NEON, grad(0, 0, -35))
+	t.q(0.8, 0.16, 0.2, 0.4, -0.85, 0.7, AKZENT, NEON, grad(0, 0, -65))
 end
 function M.slow(t) -- Frostmunition: Schneeflocke
 	for i = 0, 5 do
@@ -306,7 +307,7 @@ function M.dbomb(t) -- Letzter Knall: Bombe mit Gesicht und Lunte
 	for i = 0, 2 do t.q(0.2, 0.5, 0.2, 0.75 + 0.25 * i, 1.4 + 0.22 * i, 0, HOLZ, nil, grad(0, 0, -30 - 18 * i)) end
 	sternspitzen(t, 4, 0.36, 0.42, ORANGE, 0)
 	for _, c in t.m:GetChildren() do if (c :: any).Color == ORANGE then (c :: any).CFrame += Vector3.new(1.65, 2, 0) end end
-	t.k(0.6, 1.65, 2, 0.1, GELB, NEON)
+	t.k(0.6, 1.65, 2, 0.1, AKZENT, NEON)
 	for _, s in { -1, 1 } do t.q(0.75, 0.3, 0.2, 0.55 * s, -0.2, 1.48, ROT, NEON, grad(0, 0, 20 * s)) end
 	for i = -2, 2 do t.q(0.26, 0.3, 0.2, i * 0.34, -1.05 + 0.06 * math.abs(i), 1.36, WEISS) end
 end
@@ -323,7 +324,7 @@ function M.glass(t) -- Glaskanone mit Rissen
 	end
 end
 function M.giant(t) -- Koloss: dicker Riese, daneben ein kleiner
-	t.robo(0.2, -2.2, -0.4, 0.96, ROT, { dick = true, augen = GELB })
+	t.robo(0.2, -2.2, -0.4, 0.96, ROT, { dick = true, augen = AKZENT })
 	t.robo(-2, -2.2, 1.1, 0.34, BLAU)
 end
 function M.tiny(t) -- Winzling: kleiner Roboter neben einer riesigen Schraube
@@ -338,7 +339,7 @@ end
 function M.boom(t) -- Sprenggeschosse
 	sternspitzen(t, 9, 1.55, 1.05, ROT, -0.3)
 	sternspitzen(t, 8, 1.05, 0.95, ORANGE, 0)
-	t.k(2, 0, 0, 0.1, GELB, NEON)
+	t.k(2, 0, 0, 0.1, AKZENT, NEON)
 	t.k(1.1, 0, 0, 0.8, WEISS, NEON)
 	t.patrone(-1.5, 1.45, 1.1, 0.7, DUNKEL, grad(0, 0, -135))
 end
@@ -365,7 +366,7 @@ function M.split(t) -- Splitter
 	t.k(1.5, 0, 0, 0, ORANGE, NEON)
 	for i = 0, 6 do
 		local w = i / 7 * math.pi * 2
-		t.w(0.35, 0.6, 1.2, math.cos(w) * 1.6, math.sin(w) * 1.6, 0.1, if i % 2 == 0 then HELL else GELB, METALL, CFrame.Angles(0, 0, w - math.pi / 2) * grad(-90, 0, 0))
+		t.w(0.35, 0.6, 1.2, math.cos(w) * 1.6, math.sin(w) * 1.6, 0.1, if i % 2 == 0 then HELL else AKZENT, METALL, CFrame.Angles(0, 0, w - math.pi / 2) * grad(-90, 0, 0))
 	end
 end
 function M.gren(t) -- Granatwerfer: Handgranate
@@ -375,8 +376,8 @@ function M.gren(t) -- Granatwerfer: Handgranate
 	t.z(1.1, 0.6, 0, 0.85, 0, STAHL, "y", METALL)
 	t.q(1.7, 0.26, 0.5, 0.45, 1.25, 0, HELL, METALL, grad(0, 0, -8))
 	t.q(0.26, 1.7, 0.5, 1.4, 0.45, 0, HELL, METALL, grad(0, 0, 14))
-	ring(t, 0.5, 0, 336, 0.14, GELB, 0)
-	for _, c in t.m:GetChildren() do if (c :: any).Color == GELB then (c :: any).CFrame += Vector3.new(-1.05, 1.3, 0) end end
+	ring(t, 0.5, 0, 336, 0.14, AKZENT, 0)
+	for _, c in t.m:GetChildren() do if (c :: any).Color == AKZENT then (c :: any).CFrame += Vector3.new(-1.05, 1.3, 0) end end
 end
 function M.orbit(t) -- Kreiselklingen
 	t.robo(0, -1.4, 0, 0.62, LILA)
@@ -394,7 +395,7 @@ function M.shotgun(t) -- Schrotflinte: rote Hülse, fünf Kugeln im Fächer
 	for i = -2, 2 do
 		local w = math.rad(i * 22)
 		t.k(0.62, 0.35 + math.cos(w) * 1.5, math.sin(w) * 2.3, 0.2, HELL, METALL)
-		t.q(0.7, 0.12, 0.12, 0.2 + math.cos(w) * 0.75, math.sin(w) * 1.3, 0.2, GELB, NEON, CFrame.Angles(0, 0, w))
+		t.q(0.7, 0.12, 0.12, 0.2 + math.cos(w) * 0.75, math.sin(w) * 1.3, 0.2, AKZENT, NEON, CFrame.Angles(0, 0, w))
 	end
 	local _ = r
 end
@@ -413,7 +414,7 @@ end
 function M.adren(t) -- Adrenalin: Herz unter Strom
 	herz(t, 0, 0, 0, 1.75, ROT)
 	t.k(0.5, -1.05, 1, 0.5, C(255, 170, 160))
-	t.blitz(0.1, -0.1, 0.65, 2.9, GELB)
+	t.blitz(0.1, -0.1, 0.65, 2.9, AKZENT)
 	t.strich(0.8, -2.2, 1.4, 0, CYAN)
 	t.strich(0.6, -2.3, 0.9, 0, CYAN)
 end
@@ -438,7 +439,7 @@ function M.lastst(t) -- Letztes Aufbäumen: angeschlagen, Faust hoch, Lebensbalk
 	t.q(0.12, 0.6, 0.1, -0.3, -0.7, 1.05, SCHWARZ, nil, grad(0, 0, -35))
 	t.q(1.7, 0.36, 0.2, -1.2, 1.95, 0.3, SCHWARZ)
 	t.q(0.42, 0.24, 0.26, -1.78, 1.95, 0.32, ROT, NEON)
-	for _, s in { -1, 0, 1 } do t.q(0.14, 0.6, 0.14, 1.35 + 0.55 * s, 2.25 - 0.12 * math.abs(s), 0, GELB, NEON, grad(0, 0, -30 * s)) end
+	for _, s in { -1, 0, 1 } do t.q(0.14, 0.6, 0.14, 1.35 + 0.55 * s, 2.25 - 0.12 * math.abs(s), 0, AKZENT, NEON, grad(0, 0, -30 * s)) end
 end
 function M.pierce(t) -- Durchschlag: Kugel durch die Platte
 	t.q(0.4, 3.9, 2.4, 0, 0, 0, STAHL, METALL)
@@ -447,14 +448,14 @@ function M.pierce(t) -- Durchschlag: Kugel durch die Platte
 		t.q(0.5, 0.45, 0.45, 0.35, math.sin(w) * 0.75, math.cos(w) * 0.75, HELL, METALL, grad(20, 0, 25))
 	end
 	t.patrone(1.3, 0, 0, 1.05, ORANGE, grad(0, 0, -90))
-	for i = -1, 1 do t.strich(1.4, -1.3, 0.4 * i, 0.2, GELB) end
+	for i = -1, 1 do t.strich(1.4, -1.3, 0.4 * i, 0.2, AKZENT) end
 end
 function M.stun(t) -- Schockkugeln
 	t.k(2.1, 0, 0, 0, C(48, 96, 220))
 	t.k(2.5, 0, 0, 0, CYAN, GLATT, 0.75)
 	for i = 0, 3 do
 		local w = math.rad(45 + i * 90)
-		t.blitz(math.cos(w) * 1.7, math.sin(w) * 1.7, 0.3, 1.5, GELB, i * 90 - 45)
+		t.blitz(math.cos(w) * 1.7, math.sin(w) * 1.7, 0.3, 1.5, AKZENT, i * 90 - 45)
 	end
 	t.blitz(0, 0, 1.15, 1.5, WEISS)
 end
@@ -485,7 +486,7 @@ function M.triple(t) -- Dreifachsprung
 	for i = 0, 2 do t.pfeil(0.2 - 0.0 * i, -0.45 - i * 0.68, 0, 1.25 - 0.2 * i, ({ CYAN, BLAU, LILA })[i + 1]) end
 end
 function M.tank(t) -- Stahlhaut: Roboter ganz aus Stahl mit Schild
-	t.robo(-0.4, -2.1, -0.4, 0.95, HELL, { mat = METALL, augen = GELB })
+	t.robo(-0.4, -2.1, -0.4, 0.95, HELL, { mat = METALL, augen = AKZENT })
 	t.q(1.9, 1.9, 0.35, 1, -0.45, 1.1, STAHL, METALL)
 	t.q(1.34, 1.34, 0.34, 1, -1.35, 1.1, STAHL, METALL, grad(0, 0, 45))
 	t.q(0.3, 2.4, 0.2, 1, -0.75, 1.32, GOLD, METALL)
@@ -498,7 +499,7 @@ function M.chain(t) -- Kettenblitz zwischen zwei Robotern
 	for i, p in { Vector3.new(-0.7, 1.6, 0.4), Vector3.new(-0.25, 0.6, 0.4), Vector3.new(0.35, 1.7, 0.4), Vector3.new(0.75, 0.7, 0.4), Vector3.new(1.4, 1.1, 0.4) } do
 		local d = p - alt
 		local mitte = (p + alt) / 2
-		t.q(d.Magnitude + 0.12, 0.24, 0.24, mitte.X, mitte.Y, mitte.Z, if i % 2 == 0 then WEISS else GELB, NEON, CFrame.Angles(0, 0, math.atan2(d.Y, d.X)))
+		t.q(d.Magnitude + 0.12, 0.24, 0.24, mitte.X, mitte.Y, mitte.Z, if i % 2 == 0 then WEISS else AKZENT, NEON, CFrame.Angles(0, 0, math.atan2(d.Y, d.X)))
 		alt = p
 	end
 end
@@ -509,7 +510,7 @@ function M.mines(t) -- Minenleger
 	t.k(0.95, 0, 0.25, 0, ROT, NEON)
 	for i = 0, 7 do
 		local w = i / 8 * math.pi * 2
-		t.q(0.4, 0.3, 0.5, math.cos(w) * 1.72, -0.75, math.sin(w) * 1.72, GELB, nil, CFrame.Angles(0, -w, 0))
+		t.q(0.4, 0.3, 0.5, math.cos(w) * 1.72, -0.75, math.sin(w) * 1.72, AKZENT, nil, CFrame.Angles(0, -w, 0))
 	end
 	for i = 1, 2 do ring(t, 0.7 + 0.5 * i, 50, 130, 0.16, ROT, 0) end
 	for _, c in t.m:GetChildren() do if (c :: any).Color == ROT and (c :: any).Shape == Enum.PartType.Block then (c :: any).CFrame += Vector3.new(0, 0.3, 0) end end
@@ -529,23 +530,23 @@ end
 function M.bigshot(t) -- Kanonenkugel mit Schweif
 	t.k(2.7, 0.75, 0.45, 0, SCHWARZ, METALL)
 	t.k(0.6, 1.2, 1.15, 0.95, HELL)
-	for i, e: any in { { 2, ROT }, { 1.6, ORANGE }, { 1.15, GELB }, { 0.75, WEISS } } do
+	for i, e: any in { { 2, ROT }, { 1.6, ORANGE }, { 1.15, AKZENT }, { 0.75, WEISS } } do
 		local weg = ({ 1.35, 1.05, 0.95, 0.75 })[i]
 		t.k(e[1] :: number, 0.75 - weg, 0.45 - weg * 0.75, -0.35 + 0.25 * i, e[2] :: Color3, NEON)
 	end
-	for i, e: any in { { -1.7, -0.6 }, { -0.9, -1.6 }, { -1.75, -1.55 } } do t.q(1, 0.24, 0.24, e[1], e[2], 0, if i == 3 then GELB else ORANGE, NEON, grad(0, 0, 38)) end
+	for i, e: any in { { -1.7, -0.6 }, { -0.9, -1.6 }, { -1.75, -1.55 } } do t.q(1, 0.24, 0.24, e[1], e[2], 0, if i == 3 then AKZENT else ORANGE, NEON, grad(0, 0, 38)) end
 end
 function M.phoenix(t) -- Phönix: Feuervogel
 	t.k(1.5, 0, 0, 0, ORANGE)
 	t.k(1, 0, 1.05, 0.15, ORANGE)
-	t.w(0.4, 0.4, 0.6, 0, 1, 0.8, GELB, nil, grad(0, 180, 0))
+	t.w(0.4, 0.4, 0.6, 0, 1, 0.8, AKZENT, nil, grad(0, 180, 0))
 	for _, s in { -1, 1 } do
 		t.k(0.24, 0.25 * s, 1.2, 0.56, SCHWARZ)
-		for i = 0, 3 do t.q(0.46, 1.9 - 0.3 * i, 0.2, (0.85 + 0.45 * i) * s, 0.55 + 0.22 * i, -0.1, ({ ROT, ORANGE, GELB, GELB })[i + 1], NEON, grad(0, 0, -24 * s - 9 * i * s)) end
+		for i = 0, 3 do t.q(0.46, 1.9 - 0.3 * i, 0.2, (0.85 + 0.45 * i) * s, 0.55 + 0.22 * i, -0.1, ({ ROT, ORANGE, AKZENT, AKZENT })[i + 1], NEON, grad(0, 0, -24 * s - 9 * i * s)) end
 		t.q(0.4, 1.5, 0.2, 0.4 * s, -1.35, -0.1, ROT, NEON, grad(0, 0, 18 * s))
 	end
-	t.q(0.4, 1.9, 0.2, 0, -1.4, 0, GELB, NEON)
-	for i = -1, 1 do t.q(0.16, 0.6, 0.16, 0.2 * i, 1.75 - 0.08 * math.abs(i), 0, GELB, NEON, grad(0, 0, -22 * i)) end
+	t.q(0.4, 1.9, 0.2, 0, -1.4, 0, AKZENT, NEON)
+	for i = -1, 1 do t.q(0.16, 0.6, 0.16, 0.2 * i, 1.75 - 0.08 * math.abs(i), 0, AKZENT, NEON, grad(0, 0, -22 * i)) end
 end
 
 -- ---------- Aufsätze, Rüstung, Münzen und Geschenk: Bilder für Level-Straße, Belohnung und Arsenal ----------
@@ -583,7 +584,7 @@ local function kerl(t: Bau, o: any)
 	local neig = grad(0, 0, o.neig or 0) -- Oberkörper kippt zur Seite
 	local rumpf = ort(0, -0.25, 0) * neig
 	quader(1, 1.05, 0.7, rumpf * ort(0, 0.35, 0), o.farbe or CYAN)
-	kugel(0.3, rumpf * ort(0, 0.42, 0.36), GELB, NEON)
+	kugel(0.3, rumpf * ort(0, 0.42, 0.36), AKZENT, NEON)
 	local kopf = rumpf * ort(0, 1.3, 0) * grad(0, 0, o.kopf or 0)
 	quader(0.95, 0.72, 0.75, kopf, WEISS)
 	quader(0.76, 0.34, 0.1, kopf * ort(0, 0, 0.38), DUNKEL)
@@ -607,18 +608,18 @@ local function kerl(t: Bau, o: any)
 end
 T[81] = function(t: Bau) -- Winken
 	kerl(t, { arm = { 15, 150 }, unterarm = { 0, 25 }, neig = 4, kopf = 8, y = 0.05 })
-	for i = 0, 1 do t.q(0.12, 0.55, 0.12, 1.95 + 0.3 * i, 1.55 - 0.1 * i, 0, GELB, NEON, grad(0, 0, -24)) end
+	for i = 0, 1 do t.q(0.12, 0.55, 0.12, 1.95 + 0.3 * i, 1.55 - 0.1 * i, 0, AKZENT, NEON, grad(0, 0, -24)) end
 end
 T[82] = function(t: Bau) -- Tanzen
 	kerl(t, { arm = { 125, 60 }, unterarm = { 40, -70 }, neig = -12, kopf = 14, bein = { 24, 4 }, knie = { 30, 4 }, farbe = LILA })
-	for _, n: any in { { -1.9, -0.4, GELB }, { 1.85, 1.2, CYAN } } do
+	for _, n: any in { { -1.9, -0.4, AKZENT }, { 1.85, 1.2, CYAN } } do
 		t.k(0.34, n[1], n[2], 0, n[3], NEON)
 		t.q(0.1, 0.8, 0.1, n[1] + 0.14, n[2] + 0.4, 0, n[3], NEON)
 	end
 end
 T[83] = function(t: Bau) -- Jubeln
 	kerl(t, { arm = { 155, 155 }, bein = { 20, 20 }, knie = { 10, 10 }, farbe = GRUEN, y = 0.1 })
-	for i, p: any in { { -1.7, 1.7 }, { 1.7, 1.75 }, { -1.9, 0.6 }, { 1.95, 0.55 }, { 0, 2.35 } } do t.q(0.22, 0.22, 0.1, p[1], p[2], 0, ({ GELB, ROT, CYAN, ORANGE, LILA })[i], NEON, grad(0, 0, i * 25)) end
+	for i, p: any in { { -1.7, 1.7 }, { 1.7, 1.75 }, { -1.9, 0.6 }, { 1.95, 0.55 }, { 0, 2.35 } } do t.q(0.22, 0.22, 0.1, p[1], p[2], 0, ({ AKZENT, ROT, CYAN, ORANGE, LILA })[i], NEON, grad(0, 0, i * 25)) end
 end
 T[84] = function(t: Bau) -- Verbeugen
 	kerl(t, { neig = -52, kopf = -14, arm = { 60, -20 }, unterarm = { 0, -60 }, x = -0.35, y = 0.1, farbe = GOLD })
@@ -635,13 +636,13 @@ T[86] = function(t: Bau) -- Wirbelwind: Arme zur Seite, Ringe ringsum
 end
 T[87] = function(t: Bau) -- Luftgitarre
 	kerl(t, { arm = { 78, 28 }, unterarm = { 40, -75 }, neig = 10, kopf = -16, bein = { 22, 16 }, knie = { 14, 6 }, farbe = ROT })
-	t.q(2.5, 0.2, 0.14, -0.55, 0.2, 0.6, GELB, NEON, grad(0, 0, -24), 0.35)
+	t.q(2.5, 0.2, 0.14, -0.55, 0.2, 0.6, AKZENT, NEON, grad(0, 0, -24), 0.35)
 	t.k(0.95, 0.5, -0.3, 0.55, ORANGE, NEON, 0.45)
 end
 T[88] = function(t: Bau) -- Rückwärts-Salto: kopfüber in der Luft
 	kerl(t, { kipp = 155, arm = { 60, 60 }, unterarm = { 40, 40 }, bein = { 40, 40 }, knie = { 80, 80 }, farbe = ORANGE, r = 0.85, y = 0.5 })
-	ring(t, 2, 250, 420, 0.16, GELB, -0.5)
-	t.pfeil(1.05, 1.75, -0.4, 0.7, GELB)
+	ring(t, 2, 250, 420, 0.16, AKZENT, -0.5)
+	t.pfeil(1.05, 1.75, -0.4, 0.7, AKZENT)
 	t.q(2.6, 0.12, 0.3, 0, -2.1, 0, STAHL)
 end
 T[10] = function(t: Bau) -- Kimme und Korn
@@ -670,7 +671,7 @@ T[12] = function(t: Bau) -- Holo-Visier: Ring mit Punkt im großen Fenster
 	t.q(2.5, 2.3, 0.08, 0, 0.1, 0, CYAN, GLATT, nil, 0.7)
 	ring(t, 0.75, 0, 360, 0.14, ROT, 0.2)
 	t.k(0.3, 0, 0.1, 0.2, ROT, NEON)
-	for i, f in { GRUEN, GELB } do t.q(0.36, 0.24, 0.12, -1.1 + i * 0.55, -1.4, 0.84, f, NEON) end
+	for i, f in { GRUEN, AKZENT } do t.q(0.36, 0.24, 0.12, -1.1 + i * 0.55, -1.4, 0.84, f, NEON) end
 end
 T[13] = function(t: Bau) -- Zielfernrohr
 	schiene(t, -1.35, -0.24)
@@ -707,7 +708,7 @@ end
 T[32] = function(t: Bau) -- Schnellmagazin: zwei Magazine zusammengeklebt
 	magazin(t, -0.85, 0.35, 0.85)
 	magazin(t, 0.75, -0.25, 0.85)
-	t.q(3, 0.5, 1.2, -0.05, -0.35, 0, GELB, nil, grad(0, 0, 6))
+	t.q(3, 0.5, 1.2, -0.05, -0.35, 0, AKZENT, nil, grad(0, 0, 6))
 end
 T[33] = function(t: Bau) -- Trommelmagazin
 	t.q(1.1, 1.4, 1, 0, 1.45, 0, DUNKEL, METALL)
@@ -742,7 +743,7 @@ T[43] = function(t: Bau) -- Leichtgriff: Gerippe mit Blitz
 	for _, x in { -0.95, 0.15 } do t.q(0.36, 2.6, 0.7, x, -0.05, 0, HELL, METALL, grad(0, 0, -14)) end
 	t.q(1.5, 0.36, 0.7, -0.7, -1.35, 0, HELL, METALL)
 	t.q(1.2, 0.26, 0.6, -0.4, 0.1, 0, CYAN, NEON)
-	t.blitz(1.6, -0.3, 0.3, 1.9, GELB)
+	t.blitz(1.6, -0.3, 0.3, 1.9, AKZENT)
 end
 -- Westen: gleicher Schnitt, je Stufe mehr Panzer
 local function weste(t: Bau, stoff: Color3, platte: Color3, mat: Enum.Material?)
@@ -783,27 +784,36 @@ T[61] = function(t: Bau) -- Gefechtshelm mit Visier
 	t.q(0.5, 0.3, 2.6, 0, 1.68, 0, DUNKEL, METALL)
 	for _, s in { -1, 1 } do t.z(1, 0.4, 1.6 * s, -0.4, 0, DUNKEL, "x", METALL) end
 	t.z(0.5, 0.6, 1.25, 0.95, 0.9, HELL, "z", METALL)
-	t.z(0.4, 0.1, 1.25, 0.95, 1.22, GELB, "z", NEON)
+	t.z(0.4, 0.1, 1.25, 0.95, 1.22, AKZENT, "z", NEON)
 end
 T[70] = function(t: Bau) -- Münzen
-	for i = 0, 3 do t.z(2, 0.34, -0.75 + (i % 2) * 0.12, -1.7 + i * 0.4, 0, if i % 2 == 0 then GOLD else GELB, "y", METALL) end
-	t.z(1.7, 0.34, 1, -1.7, 0.7, GELB, "y", METALL)
+	for i = 0, 3 do t.z(2, 0.34, -0.75 + (i % 2) * 0.12, -1.7 + i * 0.4, 0, if i % 2 == 0 then GOLD else AKZENT, "y", METALL) end
+	t.z(1.7, 0.34, 1, -1.7, 0.7, AKZENT, "y", METALL)
 	t.z(2.5, 0.36, 0.55, 0.65, 0.3, GOLD, "z", METALL)
-	t.z(2, 0.42, 0.55, 0.65, 0.3, GELB, "z", METALL)
+	t.z(2, 0.42, 0.55, 0.65, 0.3, AKZENT, "z", METALL)
 	for _, w in { 0, 45 } do t.q(0.85, 0.85, 0.2, 0.55, 0.65, 0.48, WEISS, NEON, grad(0, 0, w)) end
 end
 T[71] = function(t: Bau) -- Geschenk: Skin in der Schachtel
 	t.q(2.8, 2, 2.4, 0, -1, 0, LILA)
 	t.q(3.1, 0.6, 2.7, 0, 0.25, 0, C(196, 130, 255))
-	t.q(0.6, 2.04, 2.5, 0, -1, 0, GELB)
-	t.q(0.64, 0.66, 2.8, 0, 0.25, 0, GELB)
-	for _, s in { -1, 1 } do t.q(1.1, 0.7, 0.5, 0.62 * s, 0.95, 0, GELB, nil, grad(0, 0, 28 * s)) end
+	t.q(0.6, 2.04, 2.5, 0, -1, 0, AKZENT)
+	t.q(0.64, 0.66, 2.8, 0, 0.25, 0, AKZENT)
+	for _, s in { -1, 1 } do t.q(1.1, 0.7, 0.5, 0.62 * s, 0.95, 0, AKZENT, nil, grad(0, 0, 28 * s)) end
 	t.k(0.6, 0, 0.75, 0, GOLD)
 	t.k(0.5, 1.7, 1.7, 0, CYAN, NEON)
 	t.k(0.34, -1.7, 1.4, 0.3, ROT, NEON)
 	t.k(0.3, 0.1, 2, 0, GRUEN, NEON)
 end
+T[72] = function(t: Bau) -- Abzeichen: neuer Rang (Orden am Band)
+	for _, s in { -1, 1 } do t.q(0.95, 2.2, 0.3, 0.55 * s, 1.15, -0.2, if s < 0 then ROT else CYAN, nil, grad(0, 0, 24 * s)) end
+	t.z(3, 0.4, 0, -0.75, 0, GOLD, "z", METALL)
+	t.z(2.4, 0.5, 0, -0.75, 0, AKZENT, "z", METALL)
+	for _, w in { 0, 45 } do t.q(1.05, 1.05, 0.2, 0, -0.75, 0.24, WEISS, NEON, grad(0, 0, w)) end
+end
+PB.RAKETE = 100 -- Bild 101, 102 …: die Raketen des Raketenkriegs (Nummern wie in RaketenDaten)
+function PB.gibt(nr: number): boolean return T[nr] ~= nil or nr > PB.RAKETE end
 Buehne.teil = function(vp: any, nr: number): any
+	if nr > PB.RAKETE then return Raketenbild.zeichnen(vp, nr - PB.RAKETE) end
 	local bauen = T[nr]
 	if not bauen then return nil end
 	local m = Instance.new("Model")

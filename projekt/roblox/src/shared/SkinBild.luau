@@ -813,7 +813,9 @@ S.BAU, S.GRUND = BAU, GRUND
 -- ---------- Anziehen ----------
 export type Kleid = { ordner: Folder, bild: (number, number) -> (), funken: { any }, licht: { any }, anzahl: number, sichtbar: (boolean) -> () }
 -- stufe 1–3 wie die Grafikstufe; still = steht im Menü (Viewport): keine Funken, kein Licht, Teile werden gesetzt statt über Gelenke bewegt
-function S.anziehen(figur: Model, nr: number, stufe: number, still: boolean?): Kleid?
+-- (gelenke = auch dort Gelenke: für Roboter in einem WorldModel, die sich bewegen)
+function S.anziehen(figur: Model, nr: number, stufe: number, still: boolean?, gelenke: boolean?): Kleid?
+	local starr = still and not gelenke
 	local alt = figur:FindFirstChild("SkinBild")
 	if alt then alt:Destroy() end
 	local n = name(nr)
@@ -856,7 +858,7 @@ function S.anziehen(figur: Model, nr: number, stufe: number, still: boolean?): K
 		local p, an = rohteil(anName, form, g, farbe, mat, durch)
 		if not p or not an then return nil end
 		cf = mal(cf)
-		if still then
+		if starr then
 			p.Anchored = true
 		else
 			local we = Instance.new("Weld")
@@ -871,7 +873,7 @@ function S.anziehen(figur: Model, nr: number, stufe: number, still: boolean?): K
 		local p, an = rohteil(anName, form, g, farbe, mat, durch)
 		if not p or not an then return nil end
 		local z: Zug = { teil = p, an = an, motor = nil, ruhe = mal(cf) }
-		if still then
+		if starr then
 			p.Anchored = true
 		else
 			local mo = Instance.new("Motor6D")

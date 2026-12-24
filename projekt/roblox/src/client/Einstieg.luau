@@ -5,14 +5,15 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local F = require(RS.Shared.Fortschritt)
+local Ziele = require(RS.Shared.Ziele)
 local Netz = require(RS.Shared.Netz)
 local Text = require(script.Parent.Text)
+local Glas = require(script.Parent.Glas)
 
 local E = {}
 
 local BG = Color3.fromRGB(18, 23, 34)
-local BG2 = Color3.fromRGB(32, 40, 58)
-local GELB = Color3.fromRGB(255, 194, 58)
+local AKZENT = Glas.AKZENT
 local WEISS = Color3.fromRGB(240, 244, 252)
 local GRAU = Color3.fromRGB(154, 166, 191)
 local GRUEN = Color3.fromRGB(110, 226, 110)
@@ -36,12 +37,13 @@ local function rand(i: Instance, farbe: Color3, durch: number)
 end
 local function zeile(eltern: Instance, t: string, pos: UDim2, groesse: UDim2, schrift: number, farbe: Color3, z: number): TextLabel
 	local l: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Text = t, Position = pos, Size = groesse, TextScaled = true, Font = FETT, TextColor3 = farbe,
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z }, eltern)
+		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z, TextStrokeColor3 = BG, TextStrokeTransparency = if farbe == AKZENT then 0.3 else 1 }, eltern) -- Rot nur mit dunklem Umriss
 	neu("UITextSizeConstraint", { MaxTextSize = schrift, MinTextSize = 8 }, l)
 	return l
 end
 
--- Das nächste Ziel: erst die ersten Schritte, danach die laufende Kurz-Aufgabe. Ergebnis: Ziel, Erklärung, Lohn, erledigt, gesamt
+-- Das nächste Ziel: erst die ersten Schritte, dann die Kurz-Aufgaben mit vollem Lohn, dann die offene Tages- oder Wochenaufgabe, die am
+-- weitesten ist, zuletzt die Zusatz-Aufgabe (Kurz-Aufgabe mit einem Drittel der Coins). Ergebnis: Ziel, Erklärung, Lohn, erledigt, gesamt
 function E.ziel(p: any): (string?, string, string, number, number)
 	local e = p and p.einsteiger
 	if type(e) == "table" and e.naechster and e.schritte[e.naechster] then
@@ -49,9 +51,12 @@ function E.ziel(p: any): (string?, string, string, number, number)
 		return s.n, s.t, s.lohn, e.erledigt, #e.schritte
 	end
 	local k = p and p.kurz
-	if type(k) == "table" then
+	if type(k) == "table" and k.geschafft < k.max then
 		return k.n, "Kurz-Aufgabe " .. (k.geschafft + 1) .. " von " .. k.max .. " für heute", k.lohn, k.ist, k.v
 	end
+	local a = if type(p) == "table" then Ziele.offeneAufgabe(p) else nil
+	if a then return a.n, if a.woche then "Wochenaufgabe" else "Tagesaufgabe", a.lohn, a.ist, a.v end
+	if type(k) == "table" then return k.n, "Zusatz-Aufgabe", k.lohn, k.ist, k.v end
 	return nil, "", "", 0, 0
 end
 
@@ -60,11 +65,11 @@ function E.karte(eltern: Instance, nr: number)
 	local p = if Gui then Gui.profil else profil
 	if not p or type(p.serie) ~= "table" then return end
 	local se = p.serie
-	local k: Frame = neu("Frame", { Name = "EinstiegKarte", BackgroundColor3 = BG2, BackgroundTransparency = 0.15, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 138), LayoutOrder = nr, ZIndex = 12 }, eltern)
+	local k: Frame = neu("Frame", { Name = "EinstiegKarte", BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KARTE, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 138), LayoutOrder = nr, ZIndex = 12 }, eltern)
 	rund(k, 8)
-	rand(k, GELB, 0.6)
+	rand(k, AKZENT, 0.6)
 	-- Serie
-	zeile(k, "Tages-Serie – Tag " .. se.tag .. " von " .. #F.SERIE_COINS, UDim2.fromOffset(12, 6), UDim2.new(0.6, -12, 0, 20), 16, GELB, 13)
+	zeile(k, "Tages-Serie – Tag " .. se.tag .. " von " .. #F.SERIE_COINS, UDim2.fromOffset(12, 6), UDim2.new(0.6, -12, 0, 20), 16, AKZENT, 13)
 	local sieg = type(p.ersterSieg) == "table" and p.ersterSieg.offen
 	local rechts = zeile(k, if sieg then "Erster Sieg heute: +50 % XP" else "Erster Sieg heute: geschafft ✓", UDim2.new(0.6, 0, 0, 7), UDim2.new(0.4, -12, 0, 18), 13, if sieg then WEISS else GRUEN, 13)
 	rechts.TextXAlignment = Enum.TextXAlignment.Right
@@ -73,15 +78,15 @@ function E.karte(eltern: Instance, nr: number)
 	for i, coins in F.SERIE_COINS do
 		local fertig = i < se.tag or (i == se.tag and se.geholt)
 		local heute = i == se.tag and not se.geholt
-		local f: Frame = neu("Frame", { BackgroundColor3 = if heute then GELB elseif fertig then Color3.fromRGB(44, 84, 60) else BG, BackgroundTransparency = if heute then 0 else 0.2,
+		local f: Frame = neu("Frame", { BackgroundColor3 = if heute then AKZENT elseif fertig then GRUEN else WEISS, BackgroundTransparency = if heute then 0.05 elseif fertig then 0.72 else 0.9,
 			BorderSizePixel = 0, Size = UDim2.new(1 / #F.SERIE_COINS, -5, 1, 0), LayoutOrder = i, ZIndex = 12 }, reihe)
 		rund(f, 6)
-		local l = zeile(f, if fertig then "✓" else "+" .. coins, UDim2.fromOffset(2, 4), UDim2.new(1, -4, 1, -8), 15, if heute then BG elseif fertig then GRUEN else GRAU, 13)
+		local l = zeile(f, if fertig then "✓" else "+" .. coins, UDim2.fromOffset(2, 4), UDim2.new(1, -4, 1, -8), 15, if heute then WEISS elseif fertig then GRUEN else GRAU, 13)
 		l.TextXAlignment = Enum.TextXAlignment.Center
 		l:SetAttribute("Fest", true)
 	end
-	local b: TextButton = neu("TextButton", { Name = "SerieHolen", Text = if se.geholt then "Morgen wieder" else "Abholen", TextScaled = true, Font = FETT, TextColor3 = if se.geholt then GRAU else BG,
-		BackgroundColor3 = if se.geholt then BG else GELB, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 30), Size = UDim2.fromOffset(120, 36), ZIndex = 13,
+	local b: TextButton = neu("TextButton", { Name = "SerieHolen", Text = if se.geholt then "Morgen wieder" else "Abholen", TextScaled = true, Font = FETT, TextColor3 = if se.geholt then GRAU else WEISS,
+		BackgroundColor3 = if se.geholt then BG else AKZENT, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 30), Size = UDim2.fromOffset(120, 36), ZIndex = 13,
 		AutoButtonColor = not se.geholt, Active = not se.geholt }, k)
 	rund(b, 8)
 	neu("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 8 }, b)
@@ -98,16 +103,16 @@ function E.karte(eltern: Instance, nr: number)
 	local ziel, wie, lohn, ist, von = E.ziel(p)
 	if ziel then
 		zeile(k, "Nächstes Ziel: " .. ziel, UDim2.fromOffset(12, 74), UDim2.new(0.68, -12, 0, 20), 16, WEISS, 13)
-		zeile(k, "+" .. lohn, UDim2.new(0.68, 0, 0, 74), UDim2.new(0.32, -12, 0, 20), 15, GELB, 13).TextXAlignment = Enum.TextXAlignment.Right
+		zeile(k, "+" .. lohn, UDim2.new(0.68, 0, 0, 74), UDim2.new(0.32, -12, 0, 20), 15, WEISS, 13).TextXAlignment = Enum.TextXAlignment.Right
 		zeile(k, wie, UDim2.fromOffset(12, 95), UDim2.new(1, -24, 0, 16), 13, GRAU, 13)
-		local bahn: Frame = neu("Frame", { BackgroundColor3 = BG, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 118), Size = UDim2.new(1, -84, 0, 8), ZIndex = 12 }, k)
+		local bahn: Frame = neu("Frame", { BackgroundColor3 = WEISS, BackgroundTransparency = 0.84, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 118), Size = UDim2.new(1, -84, 0, 8), ZIndex = 12 }, k)
 		rund(bahn, 4)
 		local voll: Frame = neu("Frame", { BackgroundColor3 = GRUEN, BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp(ist / math.max(1, von), 0, 1), 1), ZIndex = 13 }, bahn)
 		rund(voll, 4)
 		local z = zeile(k, ist .. " / " .. von, UDim2.new(1, -66, 0, 113), UDim2.fromOffset(54, 16), 13, WEISS, 13)
 		z.TextXAlignment = Enum.TextXAlignment.Right
 	else
-		zeile(k, "Für heute ist alles geschafft – morgen gibt es neue Ziele.", UDim2.fromOffset(12, 84), UDim2.new(1, -24, 0, 22), 15, GRUEN, 13)
+		zeile(k, "Spiel ein Match – danach gibt es neue Ziele.", UDim2.fromOffset(12, 84), UDim2.new(1, -24, 0, 22), 15, GRUEN, 13)
 	end
 end
 
@@ -213,8 +218,8 @@ function E.portalSchilder(s: any)
 			-- Die Portal-Scheibe ist eine gekippte Walze, und jeder Versatz eines Schilds dreht sich mit ihr. Darum hängt es an einem eigenen Punkt darüber.
 			local scheibe = feld :: BasePart
 			local punkt = neu("Attachment", { Name = "AufgabePunkt", Position = scheibe.CFrame:PointToObjectSpace(scheibe.Position + Vector3.new(0, 20, 0)) }, scheibe)
-			b = neu("BillboardGui", { Name = "PasstZurAufgabe", Adornee = punkt, Size = UDim2.fromScale(17, 2.6), MaxDistance = 160, LightInfluence = 0 }, scheibe)
-			local t = neu("TextLabel", { BackgroundColor3 = GELB, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "★ Passt zu deiner Aufgabe", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = BG }, b)
+			b = neu("BillboardGui", { AutoLocalize = false, Name = "PasstZurAufgabe", Adornee = punkt, Size = UDim2.fromScale(17, 2.6), MaxDistance = 160, LightInfluence = 0 }, scheibe)
+			local t = neu("TextLabel", { BackgroundColor3 = AKZENT, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "★ Passt zu deiner Aufgabe", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = WEISS }, b)
 			neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, t)
 			neu("UIPadding", { PaddingTop = UDim.new(0.16, 0), PaddingBottom = UDim.new(0.16, 0), PaddingLeft = UDim.new(0.05, 0), PaddingRight = UDim.new(0.05, 0) }, t)
 			Text.beobachten(b)
@@ -227,7 +232,7 @@ end
 
 function E.start(gui: any)
 	Gui = gui
-	local sg: ScreenGui = neu("ScreenGui", { Name = "Einstieg", ResetOnSpawn = false, DisplayOrder = 20 }, (Players.LocalPlayer :: any):WaitForChild("PlayerGui"))
+	local sg: ScreenGui = neu("ScreenGui", { AutoLocalize = false, Name = "Einstieg", ResetOnSpawn = false, DisplayOrder = 20 }, (Players.LocalPlayer :: any):WaitForChild("PlayerGui"))
 	-- Kisten-Film, Rangliste und Belohnung am Matchende haben den ganzen Bildschirm für sich
 	task.spawn(function()
 		while sg.Parent do
@@ -237,16 +242,14 @@ function E.start(gui: any)
 	end)
 	local r: Frame = neu("Frame", { Name = "SchrittGeschafft", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.08, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = AUF, Size = UDim2.new(0.62, 0, 0, 48) }, sg)
 	neu("UISizeConstraint", { MaxSize = Vector2.new(560, 48), MinSize = Vector2.new(240, 48) }, r)
-	rund(r, 10)
-	rand(r, GRUEN, 0.2)
-	local a = zeile(r, "", UDim2.fromOffset(12, 5), UDim2.new(1, -24, 0, 22), 18, GELB, 2)
+	Glas.tafel(r, 18, GRUEN, 0.16)
+	local a = zeile(r, "", UDim2.fromOffset(12, 5), UDim2.new(1, -24, 0, 22), 18, AKZENT, 2)
 	local b = zeile(r, "", UDim2.fromOffset(12, 27), UDim2.new(1, -24, 0, 16), 13, WEISS, 2)
 	a.TextXAlignment, b.TextXAlignment = Enum.TextXAlignment.Center, Enum.TextXAlignment.Center
 	ruf = { rahmen = r, titel = a, unter = b }
 	local q: Frame = neu("Frame", { Name = "NaechstesZiel", Visible = false, BackgroundColor3 = BG, BackgroundTransparency = 0.25, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(0.5, 0, 0, 32) }, sg)
 	neu("UISizeConstraint", { MaxSize = Vector2.new(620, 32), MinSize = Vector2.new(280, 32) }, q)
-	rund(q, 16)
-	rand(q, GELB, 0.5)
+	Glas.tafel(q, 16, AKZENT, 0.28)
 	local t = zeile(q, "", UDim2.fromOffset(14, 6), UDim2.new(1, -28, 1, -12), 15, WEISS, 2)
 	t.TextXAlignment = Enum.TextXAlignment.Center
 	pille = { rahmen = q, text = t }

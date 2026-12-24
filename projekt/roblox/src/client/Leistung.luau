@@ -3,7 +3,8 @@
 --   3 „Hoch“    – alles an
 --   2 „Mittel“  – keine Schatten, keine Sonnenstrahlen, keine Lichthöfe (durchsichtige Leuchtschalen), Partikel in der Luft aus
 --   1 „Niedrig“ – zusätzlich kein Leuchten (Bloom), kleine Zierteile an Karte, Lobby und Robotern entfernt
--- „Auto“ (Standard) fängt am Handy bei Mittel, sonst bei Hoch an und schaltet herunter, wenn zu wenige Bilder pro Sekunde kommen.
+-- „Auto“ (Standard) fängt am Handy bei Mittel, sonst bei Hoch an und schaltet herunter, wenn dauerhaft zu wenige Bilder pro Sekunde kommen.
+-- Läuft es danach eine Weile ganz flüssig, versucht Auto es mit der nächsten Karte eine Stufe höher (nie höher als am Anfang).
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
@@ -15,6 +16,7 @@ L.bilder = 60 -- zuletzt gemessene Bilder pro Sekunde
 L.geaendert = nil :: ((number) -> ())? -- Rückruf, wenn Auto die Stufe senkt
 
 local KLEIN = 3.2 -- feste Zierteile (Karte, Lobby), deren längste Seite kürzer ist, fallen auf „Niedrig“ weg
+local RAUM = 0.9 -- Möbel in den eingerichteten Räumen hinter den Fenstern (Raum.luau): Mit KLEIN schwebten dort Tischplatten ohne Beine
 local WINZIG = 0.5 -- an Robotern nur Nieten und Schrauben (die Figur soll ihr Gesicht behalten)
 
 -- Reine Zierde erkennt man daran, dass niemand dagegen stößt und kein Schuss sie trifft
@@ -42,17 +44,33 @@ end
 
 local function ueberfluessig(t: BasePart): boolean
 	if L.stufe >= 3 then return false end
+	if t.Name == "Fassade" and t:GetAttribute("Graffiti") then return false end -- unsichtbarer Träger eines gesprühten Wandbilds (Graffiti.luau): kostet nichts und wird gebraucht, wenn die Grafik wieder höher gestellt wird
 	if t.Name == "Lichthof" or t.Name == "PortalStrahl" then return true end -- große, fast durchsichtige Flächen kosten am Handy am meisten
 	local g = t.Size
 	local eltern = t.Parent
 	if L.stufe <= 1 and eltern and (eltern.Name == "Zuschauer" or eltern.Name == "Flieger") then return true end -- sonst schwebten nur ihre Augen herum
+	if L.stufe <= 1 and t.Name == "Feder" then return true end -- Kopf, Schwanz und Flügelspitzen der Vögel (Leben.luau)
 	if L.stufe <= 1 and t.Name == "Fassade" then return true end -- Bilder an den Wänden: ganz oder gar nicht (ohne kleine und mit leuchtenden Teilen blieben halbe übrig)
-	if L.stufe >= 2 then return (t.Name == "Detail" or t.Name == "Fassade") and math.max(g.X, g.Y, g.Z) < 0.75 end -- winzige Einzelheiten der Karten-Details (Schrauben, Lämpchen, Griffe) sieht am Handy niemand
-	if t.Name == "SkinTeil" then return false end -- davon gibt es auf „Niedrig“ nur sechs je Roboter, die sollen auch zu sehen sein
+	if (t.Name == "Detail" or t.Name == "Fassade") and math.max(g.X, g.Y, g.Z) < 0.75 then return true end -- winzige Einzelheiten der Karten-Details (Schrauben, Lämpchen, Griffe) sieht am Handy niemand; auf „Niedrig“ blieben die leuchtenden bisher stehen
+	if L.stufe >= 2 then return false end
+	if t.Name == "SkinTeil" or t.Name == "AuraTeil" then return false end -- davon gibt es auf „Niedrig“ nur wenige je Roboter, die sollen auch zu sehen sein (eine Seifenblase fängt winzig an und wächst)
 	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)
 	local hutTeil = t.Parent and t.Parent.Name == "Hut" and tonumber(string.match(t.Name, "^Teil(%d+)$"))
 	if hutTeil and hutTeil <= 10 then return false end -- ein Hut behält seine Form; nur die letzten kleinen Verzierungen fallen weg
-	return math.max(g.X, g.Y, g.Z) < (if t.Anchored and not statue(t) then KLEIN else WINZIG)
+	if t.Name == "RaumHuelle" then return false end -- Wände, Rahmen und Fensterbänke: Löcher im Haus wären schlimmer als ein paar Teile mehr
+	return math.max(g.X, g.Y, g.Z) < (if t.Name == "Raum" then RAUM elseif t.Anchored and not statue(t) then KLEIN else WINZIG)
+end
+
+-- Nächste Mauer auf einer Linie. Seit auch Laternen, Baumkronen und Vordächer fest sind (server/Huelle.luau), träfe ein einfacher Strahl ständig etwas
+-- Schmales: Die Kamera beim Zuschauen spränge hin und her, und unter jedem Baum klänge es wie in einer Halle. Hier zählen nur richtige Wände und Dächer.
+function L.mauer(von: Vector3, weg: Vector3, params: RaycastParams): RaycastResult?
+	local ende = von + weg
+	for _ = 1, 6 do
+		local t = workspace:Raycast(von, ende - von, params)
+		if not t or t.Instance.Name ~= "Huelle" then return t end
+		von = t.Position + weg.Unit * 0.02 -- weiter im Inneren der Hülle: Ein Strahl trifft das Teil nicht, in dem er beginnt
+	end
+	return nil
 end
 
 -- Gehört das Teil zu Karte, Lobby oder einem Roboter? (Die eigene Waffe in der Kamera und Effekte bleiben unangetastet.)
@@ -66,6 +84,13 @@ local function imRevier(t: Instance): boolean
 	return m ~= nil and m:FindFirstChildOfClass("Humanoid") ~= nil
 end
 
+-- Was nie wegfällt, auch wenn es klein ist und niemand dagegen stößt:
+-- „Huelle“: Dieses Teil ist auf der Karte fest (server/Huelle.luau stellt einen unsichtbaren Körper hinein). Es muss zu sehen bleiben, sonst liefe man gegen Luft.
+-- „Basis“: Klotz des Raketenkriegs. Basenbild.luau und Feldbild.luau stellen ihr Modell dorthin – ohne ihn wären auf „Niedrig“ alle Schrotthaufen verschwunden
+local function bleibt(t: Instance): boolean
+	return t:GetAttribute("Huelle") ~= nil or t:GetAttribute("Basis") ~= nil
+end
+
 local wartend: { Instance } = {}
 -- nur unsichtbar gestellt; „Hoch“ zeigt sie wieder. Keine schwache Tabelle: Roblox vergisst darin auch Teile, die es noch gibt –
 -- sie blieben dann bis zur nächsten Karte unsichtbar. Verschwundene räumt der 4-Sekunden-Takt aus.
@@ -76,7 +101,7 @@ local function pruefen(t: Instance)
 		if t.Name == "Treiben" or t.Name == "Dampf" then t.Enabled = false end
 		return
 	end
-	if istZier(t) and ueberfluessig(t :: BasePart) then
+	if istZier(t) and ueberfluessig(t :: BasePart) and not bleibt(t) then
 		local teil = t :: BasePart
 		-- „Niedrig“: feste Teile ganz weg (spart auch Speicher). „Mittel“ stellt sie nur unsichtbar, „Hoch“ holt sie so zurück.
 		-- Bewegliche immer nur unsichtbar, sonst fiele ab, was an ihnen hängt
@@ -112,9 +137,11 @@ local function licht()
 	end
 end
 
+local happenNeu: () -> () -- weiter unten
 local function setzen(stufe: number)
 	local runter = stufe < L.stufe
 	L.stufe = stufe
+	happenNeu()
 	licht()
 	if runter then
 		allesPruefen()
@@ -143,6 +170,127 @@ function L.name(): string
 	return if L.wahl == "auto" then "Auto (" .. n .. ")" else n
 end
 
+-- ---------- Bauen in Häppchen ----------
+-- Landschaft, Zierwerk und Mauerwerk baut jeder Rechner selbst (Ferne, Zierwerk, Mauerwerk). Zusammen rechnen sie je Bild nur so lange, wie neben dem
+-- Spiel Platz ist: L.HAPPEN, geteilt durch alle, die gerade bauen. Am Handy wartet jedes Bild auf den Bildschirm: Passt der Bau nicht mehr hinein, fällt
+-- es gleich von 60 auf 30. Dann werden die Häppchen kleiner. Hilft das 150 Bilder lang nicht, braucht das Spiel selbst so lange, und im doppelt langen
+-- Bild ist Platz für größere.
+L.HAPPEN = { 0.001, 0.004, 0.004 } -- Rechenzeit je Bild (Niedrig, Mittel, Hoch)
+L.bau = 0 -- so viele Sekunden wurde in diesem Bild schon gebaut: Das spricht nicht gegen das Gerät (siehe Wächter)
+local voll, happen, zuLang, knapp = L.HAPPEN[3], L.HAPPEN[3], 1 / 40, 0
+local bauer: { [any]: number } = {} -- wer gerade baut, und in welchem Bild er zuletzt Pause gemacht hat
+local bildNr, bauende = 0, 0
+function happenNeu()
+	voll = L.HAPPEN[math.clamp(L.stufe, 1, 3)]
+	happen, zuLang, knapp = voll, 1 / 40, 0
+end
+local function happenPassen(dt: number)
+	bildNr += 1
+	bauende = 0
+	for b, n in bauer do
+		if bildNr - n > 2 then bauer[b] = nil else bauende += 1 end
+	end
+	if L.bau <= 0 then return end
+	if dt < zuLang then
+		happen, knapp = math.min(voll, happen * 1.01), 0
+	else
+		happen, knapp = math.max(0.0012, happen * 0.7), knapp + 1
+		if knapp > 150 then voll, happen, zuLang, knapp = 0.009, 0.009, 0.045, 0 end
+	end
+end
+export type Bauzeit = { weiter: () -> boolean, warten: (f: () -> ()) -> (), sekunden: () -> number }
+-- gilt(): Wird dieser Bau noch gebraucht? weiter() nach jedem Stück fragen – es wartet, wenn das Bild voll ist, und gibt false zurück, wenn Schluss ist.
+-- warten(f): auf etwas anderes warten (f darf dauern), ohne dass es als Rechenzeit zählt.
+function L.bauzeit(gilt: () -> boolean): Bauzeit
+	local ich: any = {}
+	local t0, gerechnet = os.clock(), 0
+	return {
+		weiter = function(): boolean
+			local dt = os.clock() - t0
+			if dt > happen / math.max(1, bauende) then
+				gerechnet += dt
+				L.bau += dt
+				bauer[ich] = bildNr
+				task.wait()
+				t0 = os.clock()
+			end
+			return gilt()
+		end,
+		warten = function(f: () -> ())
+			gerechnet += os.clock() - t0
+			f()
+			t0 = os.clock()
+		end,
+		sekunden = function(): number return gerechnet + os.clock() - t0 end,
+	}
+end
+
+-- ---------- Wächter für „Auto“ ----------
+-- Er misst in Fenstern von 4 Sekunden und fragt: Waren mehr als die Hälfte der Bilder langsamer als 1/40 Sekunde? Früher zählte der Durchschnitt – da machte ein
+-- einziger langer Hänger (neue Karte, Fenster im Hintergrund) aus einem schnellen Rechner einen langsamen, und hinauf ging es nie wieder.
+local LANGSAM = 1 / 40
+L.RUHE_KARTE = 8 -- so viele Sekunden nach einer neuen Karte zählen nicht
+L.GUT = 45 -- so lange muss es am Stück ganz flüssig laufen, bevor Auto es eine Stufe höher versucht
+L.PROBE = 75 -- fällt es binnen dieser Zeit wieder, bleibt diese Stufe aus, bis das Spiel neu startet
+L.MERKEN = 1200 -- dasselbe, wenn es binnen 20 Minuten zweimal von derselben Stufe hinunterging (zu viel erst spät im Match)
+local zeit, bilder, langsam = 0, 0, 0
+-- 30-Hz-Bildschirm (oder ein Handy, das fest auf 30 Bilder gedrosselt ist): Jedes Bild dauert genau 1/30 Sekunde, auf jeder Stufe. Dann hilft Senken nichts.
+local im30er = 0 -- so viele Bilder dieses Fensters im 30er-Takt
+local gesenktIm30er = false -- lief es schon beim Senken so gleichmäßig?
+local fest30 = false -- auch auf „Niedrig“ blieb es dabei: An der Grafik liegt es nicht
+local schlecht, gut, ruhe = 0, 0, 10
+local decke = 3 -- höher geht Auto nicht
+local probe = 0 -- Restzeit des Versuchs
+local takt = 0 -- gezählte Fenster von 4 Sekunden
+local gesenkt: { [number]: number } = {} -- in welchem Fenster es zuletzt von dieser Stufe hinunterging
+local imHintergrund = false
+local function anfang(): number
+	return if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3
+end
+local function waechterNeu()
+	schlecht, gut, ruhe, probe, decke = 0, 0, math.max(ruhe, 8), 0, anfang()
+	gesenktIm30er, fest30 = false, false
+end
+local function neueKarte()
+	ruhe = math.max(ruhe, L.RUHE_KARTE)
+	happenNeu()
+	if L.wahl == "auto" and L.stufe < decke and gut >= L.GUT then
+		gut, schlecht, probe = 0, 0, L.PROBE
+		setzen(L.stufe + 1)
+	end
+end
+local function fenster()
+	takt += 1
+	local gleich = im30er / math.max(1, bilder) > 0.9
+	if L.bilder > 36 then -- es geht doch schneller (Lobby, leichte Karte): Ein schwaches Gerät, das auf den Bildschirm wartet, zeigt bei Last auch genau 30
+		if fest30 then gut = 0 end
+		gesenktIm30er, fest30 = false, false
+	end
+	local traege = if fest30 and gleich then 0 else langsam / math.max(1, bilder)
+	local fluessig = (L.bilder >= 56 or fest30 and gleich) and traege < 0.05
+	if ruhe > 0 then
+		ruhe -= 4 -- Laden, neue Karte: zählt nicht
+		return
+	end
+	if imHintergrund or L.wahl ~= "auto" then return end
+	if probe > 0 then probe -= 4 end
+	gut = if fluessig then gut + 4 elseif traege > 0.2 then 0 else gut
+	if L.stufe <= 1 then
+		if gleich and gesenktIm30er then fest30 = true end
+		return
+	end
+	-- Zwei Fenster hintereinander: eine Stufe runter
+	schlecht = if traege > 0.5 then schlecht + 1 else 0
+	if schlecht < 2 then return end
+	local vorher = gesenkt[L.stufe]
+	gesenkt[L.stufe] = takt
+	if probe > 0 or vorher and (takt - vorher) * 4 < L.MERKEN then decke = L.stufe - 1 end -- der Versuch ist gescheitert
+	schlecht, gut, ruhe, probe = 0, 0, 8, 0
+	gesenktIm30er = gleich
+	setzen(L.stufe - 1)
+	if L.geaendert then L.geaendert(L.stufe) end
+end
+
 -- Nächste Einstellung in der Reihe Auto → Hoch → Mittel → Niedrig → Auto
 local REIHE = { "auto", "hoch", "mittel", "niedrig" }
 function L.weiter()
@@ -154,15 +302,26 @@ function L.nummer(): number
 end
 function L.setze(nr: number)
 	L.wahl = REIHE[nr + 1] or "auto"
+	table.clear(gesenkt)
+	waechterNeu()
 	if L.wahl == "auto" then
-		setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3) -- der Wächter stellt auf schwachen Geräten von selbst wieder herunter
+		setzen(anfang()) -- der Wächter stellt auf schwachen Geräten von selbst wieder herunter
 	else
 		setzen(if L.wahl == "hoch" then 3 elseif L.wahl == "mittel" then 2 else 1)
 	end
 end
 
 function L.start()
-	setzen(if UIS.TouchEnabled and not UIS.MouseEnabled then 2 else 3)
+	decke = anfang()
+	setzen(decke)
+	workspace.ChildAdded:Connect(function(k: Instance)
+		if k.Name == "Karte" then neueKarte() end
+	end)
+	UIS.WindowFocusReleased:Connect(function() imHintergrund = true end)
+	UIS.WindowFocused:Connect(function()
+		imHintergrund = false
+		ruhe = math.max(ruhe, 4)
+	end)
 	workspace.DescendantAdded:Connect(function(t: Instance)
 		if L.stufe >= 3 then return end
 		-- Auf „Mittel“ (Standard am Handy) geht es nur um Lichthöfe und Luft-Partikel: alles andere gar nicht erst nachschlagen
@@ -170,35 +329,26 @@ function L.start()
 		if (t:IsA("BasePart") or t:IsA("ParticleEmitter")) and imRevier(t) then pruefen(t) end
 	end)
 	-- Aufräumen in kleinen Happen (höchstens 150 Teile je Bild), damit das Entfernen selbst nicht ruckelt
-	local zeit, bilder, schlecht, ruhe = 0, 0, 0, 10
 	RunService.Heartbeat:Connect(function(dt: number)
 		local n = #wartend
 		for i = n, math.max(1, n - 149), -1 do
 			local t = wartend[i]
 			wartend[i] = nil
-			if t.Parent and not traegtSchrift(t) then t:Destroy() end
+			if t.Parent and not bleibt(t) and not traegtSchrift(t) then t:Destroy() end
 		end
 		zeit += dt
 		bilder += 1
+		if math.abs(dt - 1 / 30) < 0.003 then im30er += 1 end
+		if dt - L.bau > LANGSAM then langsam += 1 end
+		happenPassen(dt)
+		L.bau = 0
 		if zeit < 4 then return end
 		L.bilder = bilder / zeit
-		zeit, bilder = 0, 0
+		fenster()
+		zeit, bilder, langsam, im30er = 0, 0, 0, 0
 		licht() -- der Server setzt das Licht bei jeder neuen Karte neu: eigene Stufe wieder drüberlegen
 		for t in verdeckt do
 			if not t:IsDescendantOf(workspace) then verdeckt[t] = nil end
-		end
-		if ruhe > 0 then
-			ruhe -= 4 -- die ersten Sekunden (Laden) zählen nicht
-			return
-		end
-		if L.wahl ~= "auto" or L.stufe <= 1 then return end
-		-- Zwei Messfenster hintereinander unter 40 Bildern: eine Stufe runter
-		schlecht = if L.bilder < 40 then schlecht + 1 else 0
-		if schlecht >= 2 then
-			schlecht = 0
-			ruhe = 8
-			setzen(L.stufe - 1)
-			if L.geaendert then L.geaendert(L.stufe) end
 		end
 	end)
 end

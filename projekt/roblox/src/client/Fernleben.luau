@@ -4,6 +4,7 @@
 -- Auf „Niedrig“ steht alles still (die Vögel nimmt Leistung.luau dort ganz weg), ohne Karte ruht das Modul.
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)
+local Leben = require(script.Parent.Leben)
 
 local F = {}
 type Vogel = { leib: BasePart, fluegel: { { teil: BasePart, seite: number } }, r: number, hoch: number, w: number, takt: number }
@@ -47,6 +48,7 @@ local function suchen(t: number)
 			if best then table.insert(best.fluegel, { teil = k, seite = if best.leib.CFrame:PointToObjectSpace(k.Position).X < 0 then -1 else 1 }) end
 		end
 	end
+	for _, v in voegel do Leben.gefieder(v.leib, v.fluegel) end
 end
 
 local naechste = 0
@@ -67,7 +69,7 @@ function F.bild(dt: number)
 		v.leib.CFrame = b
 		F.bewegt += 1
 		for _, f in v.fluegel do
-			f.teil.CFrame = b * CFrame.new(f.seite * 0.12, 0.1, 0) * CFrame.Angles(0, 0, f.seite * schlag) * CFrame.new(f.seite * 0.85, 0, 0)
+			f.teil.CFrame = b * CFrame.new(f.seite * 0.12, 0.1, 0) * CFrame.Angles(0, 0, f.seite * schlag) * CFrame.new(f.seite * f.teil.Size.X / 2, 0, 0)
 			F.bewegt += 1
 		end
 	end

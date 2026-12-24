@@ -1,0 +1,552 @@
+-- ===== Zierwerk-Prüfungen =====
+-- Was hier geprüft wird, baut allein der Rechner des Spielers (src/client): Der Server weiß nichts davon. Darum gilt überall: niemand stößt daran, kein Schuss
+-- trifft es, auf „Niedrig“ ist es weg, und nach jeder Karte bleibt nichts liegen.
+-- Uhr, die auf Wunsch auch beim Rechnen läuft (UHR_SCHRITT > 0): Nur dann macht weiter() in der Nachbildung Pausen wie im Spiel. Steht vor den holen-Zeilen, denn jedes Modul merkt sich os.clock.
+local echteUhr, uhrPlus, UHR_SCHRITT = M.os.clock, 0, 0
+M.os.clock = function() uhrPlus += UHR_SCHRITT return echteUhr() + uhrPlus end
+local Karten, D = holen("server/Karten"), holen("shared/Daten")
+local Lei, Zier, Boden, MB, Tafel, Ferne, Leben, Fern = holen("client/Leistung"), holen("client/Zierwerk"), holen("client/Bodenlicht"), holen("client/Mittelbild"), holen("client/Leuchttafel"), holen("client/Ferne"), holen("client/Leben"), holen("client/Fernleben")
+local RunService, UIS = game:GetService("RunService"), game:GetService("UserInputService")
+local gut, schlecht = 0, 0
+local function pruefe(was: string, ok: boolean, mehr: string?)
+	if ok then gut += 1 else schlecht += 1 end
+	print((if ok then "  ✓ " else "  ✗ ") .. was .. (if mehr and mehr ~= "" then "  (" .. mehr .. ")" else ""))
+end
+local function kurz(l: { string }): string
+	return #l .. ": " .. table.concat(l, "; ", 1, math.min(6, #l))
+end
+local function fertig(): boolean -- warten, bis alles steht (höchstens 20 s der Nachbildung)
+	for _ = 1, 700 do
+		if Zier.fertig and Ferne.fertig then return true end
+		M.lauf(0.03)
+	end
+	return false
+end
+
+-- TEIL 1 = alle Karten, TEIL 2 = alles andere, 0 = beides (zierwerk.sh lässt beide Teile nebeneinander laufen)
+if TEIL ~= 1 then -- muss vor dem ersten Kartenbau stehen (gleich nach fertig())
+	local Gel = holen("client/Gelaende")
+	for _ = 1, 3 do collectgarbage("collect") end
+	local vor = collectgarbage("count")
+	Gel.bauen(Gel.land("temple", 228, 146), 228, 146, function() return true end)
+	Gel.weg()
+	for _ = 1, 3 do collectgarbage("collect") end
+	local bleibt = (collectgarbage("count") - vor) / 1024
+	pruefe("Landschaft: Nach dem Bau bleibt kein Zwischenspeicher liegen", bleibt < 8, string.format("%.1f MB", bleibt))
+end
+-- ---------- 1. Der Wächter der Grafik-Stufe „Auto“ ----------
+if TEIL ~= 1 then
+	local function bilder(sek: number, dt: number)
+		for _ = 1, math.ceil(sek / dt) do RunService.Heartbeat:Fire(dt) end
+	end
+	local function neueKarte()
+		local alt = workspace:FindFirstChild("Karte")
+		if alt then alt:Destroy() end
+		local k = M.inst("Model", "Karte")
+		k.Parent = workspace
+	end
+	local gemeldet = 0
+	Lei.geaendert = function() gemeldet += 1 end
+	Lei.start()
+	bilder(30, 1 / 60)
+	local a = Lei.stufe
+	-- Hänger: in jedem Fenster ein Bild, das drei Sekunden dauert, sonst flüssig (Durchschnitt unter 40)
+	for _ = 1, 6 do
+		bilder(1.4, 1 / 60)
+		RunService.Heartbeat:Fire(3)
+	end
+	pruefe("Auto: Einzelne lange Hänger (neue Karte, Fenster verschoben) senken die Grafik nicht, obwohl der Durchschnitt unter 40 fällt", a == 3 and Lei.stufe == 3 and Lei.bilder < 40, string.format("Stufe %d, Durchschnitt %.0f", Lei.stufe, Lei.bilder))
+	UIS.WindowFocusReleased:Fire()
+	bilder(60, 1 / 8)
+	local h = Lei.stufe
+	UIS.WindowFocused:Fire()
+	bilder(20, 1 / 60)
+	pruefe("Auto: Steht das Spiel im Hintergrund, zählt die Messung nicht", h == 3 and Lei.stufe == 3)
+	local t = 0
+	while Lei.stufe == 3 and t < 60 do bilder(1, 1 / 30) t += 1 end
+	pruefe("Auto: Bei dauerhaft 30 Bildern geht es nach wenigen Sekunden eine Stufe hinunter", Lei.stufe == 2 and t >= 8 and t <= 14 and gemeldet == 1, "nach " .. t .. " s, Meldungen " .. gemeldet)
+	bilder(70, 1 / 60)
+	local vor = Lei.stufe
+	neueKarte()
+	local hoch = Lei.stufe
+	pruefe("Auto: Läuft es wieder flüssig, geht es mit der nächsten Karte eine Stufe hinauf (nicht mitten im Match)", vor == 2 and hoch == 3 and gemeldet == 1)
+	bilder(8, 1 / 60) -- die ersten Sekunden einer Karte zählen nicht
+	bilder(16, 1 / 30)
+	local wieder = Lei.stufe
+	bilder(120, 1 / 60)
+	neueKarte()
+	local bleibt = Lei.stufe
+	bilder(120, 1 / 60)
+	neueKarte()
+	pruefe("Auto: War der Versuch zu viel, bleibt es unten – kein Hin und Her", wieder == 2 and bleibt == 2 and Lei.stufe == 2)
+	Lei.setze(1)
+	bilder(60, 1 / 15)
+	neueKarte()
+	local fest = Lei.stufe
+	Lei.setze(3)
+	bilder(120, 1 / 60)
+	neueKarte()
+	pruefe("Auto: Wer eine Stufe selbst wählt, behält sie", fest == 3 and Lei.stufe == 1)
+	UIS.TouchEnabled, UIS.MouseEnabled = true, false
+	Lei.setze(0)
+	local handy = Lei.stufe
+	bilder(120, 1 / 60)
+	neueKarte()
+	pruefe("Auto: Am Handy beginnt es bei Mittel und geht nie darüber", handy == 2 and Lei.stufe == 2)
+	UIS.TouchEnabled, UIS.MouseEnabled = false, true
+	Lei.setze(1)
+	local k = workspace:FindFirstChild("Karte")
+	if k then k:Destroy() end
+end
+
+-- ---------- 2. Alle Karten ----------
+local LEIN = { Zierwerk = true, Ferne = true }
+local fehler: { [string]: { string } } = { bau = {}, fest = {}, lage = {}, zahl = {}, mitte = {}, tafel = {}, land = {}, rest = {}, mittel = {}, niedrig = {}, vogel = {} }
+local function f(art: string, s: string) table.insert(fehler[art], s) end
+local meist = { zier = 0, schatten = 0, bild = 0, tafel = 0, ferne = 0, mittel = 0, ferneM = 0 }
+local summe = { schatten = 0, schein = 0, kacheln = 0, voegel = 0 }
+local welten: { [string]: boolean } = {}
+Zier.start()
+local cam = workspace.CurrentCamera
+
+local function eigene(): { any }
+	local l = {}
+	for _, o in workspace:GetChildren() do
+		if LEIN[o.Name] then
+			for _, t in o:GetDescendants() do table.insert(l, t) end
+		end
+	end
+	return l
+end
+local function versteckte(): number
+	local n = 0
+	for _, t in Karten.ordner:GetDescendants() do
+		if t:IsA("BasePart") and (t.LocalTransparencyModifier or 0) > 0 then n += 1 end
+	end
+	return n
+end
+-- Wie weit reicht ein Feld (mit Drehung) von der Mitte aus? Alles in Studs: der größte Abstand (für den Kreis) und der größte Abstand entlang der Seiten (für die Fläche)
+local function reicht(e: any): (number, number)
+	local p, g = e.Position, e.Size
+	local x, y = p.X.Offset / MB.PUNKTE - MB.FLAECHE / 2, p.Y.Offset / MB.PUNKTE - MB.FLAECHE / 2
+	local hx, hy = g.X.Offset / MB.PUNKTE / 2, g.Y.Offset / MB.PUNKTE / 2
+	if e:FindFirstChildOfClass("UICorner") then
+		local strich = e:FindFirstChildOfClass("UIStroke")
+		local r = hx + (if strich then strich.Thickness / MB.PUNKTE else 0)
+		return math.sqrt(x * x + y * y) + r, math.max(math.abs(x), math.abs(y)) + r
+	end
+	local w, rund, eckig = math.rad(e.Rotation or 0), 0, 0
+	for _, sx in { -1, 1 } do
+		for _, sy in { -1, 1 } do
+			local dx, dy = sx * hx, sy * hy
+			local ex, ey = x + dx * math.cos(w) - dy * math.sin(w), y + dx * math.sin(w) + dy * math.cos(w)
+			rund = math.max(rund, math.sqrt(ex * ex + ey * ey))
+			eckig = math.max(eckig, math.abs(ex), math.abs(ey))
+		end
+	end
+	return rund, eckig
+end
+
+if TEIL ~= 2 then
+for nr = 1, 21 do
+	if NUR_KARTEN ~= "" and not string.find("," .. NUR_KARTEN .. ",", "," .. nr .. ",", 1, true) then continue end
+	local m
+	if nr <= 20 then m = Karten.bauen(nr) else m = Karten.bauen(1, D.RAKETENKARTE) end
+	local name = m.n .. (if nr == 21 then " (Raketenfeld)" else "")
+	local o = Karten.ordner
+	local welt, W, H = o:GetAttribute("Welt"), o:GetAttribute("Breite"), o:GetAttribute("Tiefe")
+	welten[welt] = true
+	cam.CFrame = M.CFrame.lookAt(M.Vector3.new(-6, 7, 22), M.Vector3.new(-60, 8, -120))
+	cam.Focus = M.CFrame.new(-6, 7, 22)
+	Lei.stufe = 3
+	M.gelaendeTabu = { W / 2 + 4, H / 2 + 4, -1, 30 } -- Mauern 14 hoch, darüber die Rundflüge der Vögel
+	local vorFehler = #M.fehler
+	Zier.pruefen()
+	Ferne.pruefen()
+	if not fertig() then f("bau", name .. " wird nicht fertig (Zierwerk " .. tostring(Zier.fertig) .. ", Ferne " .. tostring(Ferne.fertig) .. ")") end
+	for i = vorFehler + 1, #M.fehler do f("bau", name .. ": " .. string.sub(M.fehler[i], 1, 200)) end
+	local ordner = workspace:FindFirstChild("Zierwerk")
+	local schatten, bild, teile = nil :: any, nil :: any, 0
+	for _, t in eigene() do
+		if t:IsA("BasePart") then
+			if t.CanCollide ~= false or t.CanQuery ~= false or t.CanTouch ~= false or t.Anchored ~= true then f("fest", name .. " " .. t.Name) end
+			if t.Name == "Bodenlicht" then schatten = t elseif t.Name == "Mittelbild" then bild = t elseif t.Name == "Zierwerk" then
+				teile += 1
+				local p, g = t.Position, t.Size
+				if math.abs(p.X) > W / 2 + 1.5 or math.abs(p.Z) > H / 2 + 1.5 or p.Y < 0 or p.Y > 26 or math.max(g.X, g.Y, g.Z) > 12 or math.min(g.X, g.Y, g.Z) < 0.01 then
+					f("lage", string.format("%s %.1f/%.1f/%.1f Größe %.2f×%.2f×%.2f", name, p.X, p.Y, p.Z, g.X, g.Y, g.Z))
+				end
+			end
+		end
+	end
+	if teile ~= Zier.teile or teile > Zier.FENSTERTEILE[3] + Zier.NETZTEILE[3] + Zier.PAPIERTEILE[3] + 60 then f("zahl", name .. " " .. teile .. " Teile") end
+	meist.zier = math.max(meist.zier, teile)
+	-- Schatten: ein Teil über dem ganzen Boden, die Flecken liegen innerhalb und tragen einen weichen Schatten
+	if not schatten then f("lage", name .. " ohne Bodenlicht") else
+		local g = schatten:FindFirstChildOfClass("SurfaceGui")
+		local n = 0
+		for _, e in g:GetChildren() do
+			n += 1
+			local x, y = e.Position.X.Scale, e.Position.Y.Scale
+			if x < 0 or x > 1 or y < 0 or y > 1 or not e:FindFirstChildOfClass("UIShadow") or e.BackgroundTransparency ~= 1 then f("lage", name .. string.format(" Fleck bei %.2f/%.2f", x, y)) end
+		end
+		if n ~= Boden.zahl or n < 8 or n > 700 then f("zahl", name .. " " .. n .. " Schatten") end
+		summe.schatten += n
+		summe.schein += Boden.schein
+		meist.schatten = math.max(meist.schatten, n)
+	end
+	-- Mittelbild: genau dann, wenn die Karte einen Ring in der Mitte hat. Eine Bestie, zweimal der Name, und nichts wird am Rand der Fläche abgeschnitten
+	local feld = nil
+	for _, t in o:GetDescendants() do if t.Name == "Mittelfeld" then feld = t end end
+	if (bild ~= nil) ~= (feld ~= nil) then f("mitte", name .. ": Bild " .. tostring(bild ~= nil) .. ", Feld " .. tostring(feld ~= nil)) end
+	if bild then
+		local g = bild:FindFirstChildOfClass("SurfaceGui")
+		if math.abs(bild.Size.X - MB.FLAECHE) > 0.01 or math.abs(bild.Size.Z - MB.FLAECHE) > 0.01 or g.PixelsPerStud ~= MB.PUNKTE then f("mitte", name .. ": Fläche und Bild passen nicht zusammen") end
+		local buchstaben, bestien = {}, 0
+		for _, e in g:GetChildren() do
+			if e:IsA("GuiObject") then
+				local r, seite = reicht(e)
+				if e.Name == "Bestie" then
+					bestien += 1
+					if #e:GetDescendants() < 100 then f("mitte", name .. ": Bestie aus nur " .. #e:GetDescendants() .. " Teilen") end
+				end
+				if e.ClassName == "TextLabel" then
+					table.insert(buchstaben, e.Text)
+					if e:GetAttribute("Fest") ~= true then f("mitte", name .. ": Buchstabe ohne „Fest“") end
+					if r > 13.1 then f("mitte", string.format("%s: Buchstabe reicht bis %.1f, der Ring endet bei 12,6", name, r)) end
+				elseif seite > MB.FLAECHE / 2 + 0.01 then
+					f("mitte", string.format("%s: %s reicht bis %.1f, die Fläche endet bei %.1f", name, e.Name, seite, MB.FLAECHE / 2))
+				end
+			end
+		end
+		if bestien ~= 1 then f("mitte", name .. ": " .. bestien .. " Bestien") end
+		local text = table.concat(buchstaben)
+		if text ~= "BLECHDUELLBLECHDUELL" then f("mitte", name .. ": Schrift „" .. text .. "“") end
+		meist.bild = math.max(meist.bild, MB.zahl)
+	end
+	-- Leuchttafeln: nie mehr als erlaubt gleichzeitig an
+	for _ = 1, 60 do RunService.Heartbeat:Fire(0.4) end
+	local an = 0
+	for _, t in o:GetDescendants() do
+		if t.ClassName == "SurfaceGui" and t.Name == "Leuchttafel" and t.Enabled ~= false then an += 1 end
+	end
+	if an > (if welt == "neon" then Zier.TAFELN[3] else 0) then f("tafel", name .. " " .. an .. " an") end
+	meist.tafel = math.max(meist.tafel, an)
+	-- Landschaft: nichts wächst in die Arena hinein
+	summe.kacheln += M.gelaende.kacheln
+	for _, wo in M.gelaende.tabu do f("land", name .. " " .. wo) end
+	meist.ferne = math.max(meist.ferne, Ferne.teile)
+	-- Vögel: aus drei Klötzen werden richtige Vögel; ein zweiter Durchgang hängt nichts doppelt an
+	Leben.suchen()
+	Fern.bild(0.03)
+	local vorher = 0
+	for _, t in o:GetDescendants() do if t.Name == "Feder" then vorher += 1 end end
+	Leben.suchen()
+	M.lauf(1.2)
+	Fern.bild(0.03)
+	local nachher, leiber = 0, 0
+	for _, t in o:GetDescendants() do
+		if t.Name == "Feder" then
+			nachher += 1
+			local w = t:FindFirstChildOfClass("Weld")
+			if t.Anchored or t.CanQuery or t.CanCollide or not w or not w.Part0 or w.Part1 ~= t then f("vogel", name .. ": Feder hängt nicht") end
+		elseif t.Name == "Vogel" or t.Name == "Leib" and t.Parent:GetAttribute("Leben") == "vogel" then
+			leiber += 1
+			local k = 0
+			for _, e in t:GetDescendants() do if e.Name == "Feder" then k += 1 end end
+			if k ~= 6 then f("vogel", name .. ": Leib mit " .. k .. " Teilen") end
+		end
+	end
+	if vorher ~= nachher or nachher ~= leiber * 6 then f("vogel", name .. ": " .. vorher .. " → " .. nachher .. " Teile an " .. leiber .. " Vögeln") end
+	summe.voegel += leiber
+	-- „Mittel“: weniger, „Niedrig“: nichts – und alles, was versteckt war, ist wieder zu sehen
+	Lei.stufe = 2
+	Zier.pruefen()
+	Ferne.pruefen()
+	fertig()
+	meist.mittel, meist.ferneM = math.max(meist.mittel, Zier.teile), math.max(meist.ferneM, Ferne.teile)
+	if Zier.teile > teile or Zier.teile > Zier.FENSTERTEILE[2] + Zier.NETZTEILE[2] + Zier.PAPIERTEILE[2] + 60 then f("mittel", name .. " " .. Zier.teile .. " statt " .. teile) end
+	local z = 0
+	for _, k in workspace:GetChildren() do if k.Name == "Zierwerk" then z += 1 end end
+	if z ~= 1 then f("rest", name .. ": " .. z .. " Zierwerk-Ordner") end
+	Lei.stufe = 1
+	Zier.pruefen()
+	Ferne.pruefen()
+	M.lauf(1)
+	local rest = 0
+	for _, t in eigene() do if t:IsA("BasePart") then rest += 1 end end
+	local v = versteckte()
+	if rest > 0 or v > 0 or M.gelaende.kacheln > 0 then f("niedrig", string.format("%s: %d eigene Teile, %d versteckt, %d Kacheln", name, rest, v, M.gelaende.kacheln)) end
+	-- Karte weg: nichts bleibt liegen
+	Lei.stufe = 3
+	Zier.pruefen()
+	Ferne.pruefen()
+	M.lauf(0.3) -- mitten im Bau
+	Karten.abbauen()
+	Zier.pruefen()
+	Ferne.pruefen()
+	M.lauf(1.5)
+	rest = #eigene()
+	for _, k in workspace:GetChildren() do if k.Name == "Fussschatten" then rest += 1 end end
+	if rest > 0 or M.gelaende.kacheln > 0 then f("rest", name .. ": " .. rest .. " Teile, " .. M.gelaende.kacheln .. " Kacheln nach dem Abbau") end
+end
+local nW = 0
+for _ in welten do nW += 1 end
+pruefe("Alle 20 Karten und das Raketenfeld bekommen ihr Zierwerk und ihre Landschaft ohne Fehler", #fehler.bau == 0 and nW >= 11, if #fehler.bau > 0 then kurz(fehler.bau) else nW .. " Welten, " .. summe.kacheln .. " Kacheln Gelände")
+pruefe("Niemand stößt daran, kein Schuss trifft es: jedes eigene Teil steht fest und ist durchlässig", #fehler.fest == 0, if #fehler.fest > 0 then kurz(fehler.fest) else "")
+pruefe("Schatten und Fenster-Schmuck liegen auf dem Spielfeld und an seinen Wänden", #fehler.lage == 0, if #fehler.lage > 0 then kurz(fehler.lage) else summe.schatten .. " Schatten, davon " .. summe.schein .. " farbig")
+pruefe("Zahl der Teile bleibt im Rahmen", #fehler.zahl == 0 and meist.ferne <= 900, if #fehler.zahl > 0 then kurz(fehler.zahl) else string.format("höchstens %d am Zierwerk, %d Schatten, %d in der Ferne", meist.zier, meist.schatten, meist.ferne))
+pruefe("Mittelbild: jede Welt mit Bestie und Schriftzug, nichts ist am Rand abgeschnitten", #fehler.mitte == 0, if #fehler.mitte > 0 then kurz(fehler.mitte) else "höchstens " .. meist.bild .. " Flächen")
+pruefe("Leuchttafeln: nie mehr als erlaubt gleichzeitig an", #fehler.tafel == 0 and meist.tafel > 4, if #fehler.tafel > 0 then kurz(fehler.tafel) else "höchstens " .. meist.tafel)
+pruefe("Landschaft: Fels, Schnee und Wasser wachsen nirgends in die Arena", #fehler.land == 0 and summe.kacheln > 1000, if #fehler.land > 0 then kurz(fehler.land) else "")
+pruefe("Vögel bekommen Kopf, Schnabel, Schwanz und Flügelspitzen – einmal, nicht bei jedem Nachsehen", #fehler.vogel == 0 and summe.voegel > 60, if #fehler.vogel > 0 then kurz(fehler.vogel) else summe.voegel .. " Vögel")
+pruefe("„Mittel“ baut weniger als „Hoch“", #fehler.mittel == 0 and meist.mittel < meist.zier and meist.ferneM < meist.ferne, if #fehler.mittel > 0 then kurz(fehler.mittel) else string.format("höchstens %d statt %d, Ferne %d statt %d", meist.mittel, meist.zier, meist.ferneM, meist.ferne))
+pruefe("„Niedrig“: nichts davon steht, und die einfachen Teile der Karte sind wieder zu sehen", #fehler.niedrig == 0, if #fehler.niedrig > 0 then kurz(fehler.niedrig) else "")
+pruefe("Nach jeder Karte ist alles weg, auch wenn sie mitten im Bau verschwindet", #fehler.rest == 0, if #fehler.rest > 0 then kurz(fehler.rest) else "")
+end
+-- ---------- 3. Schatten unter den Robotern ----------
+if TEIL ~= 1 then
+	Karten.bauen(3)
+	Lei.stufe = 3
+	Zier.pruefen()
+	fertig()
+	local V = M.Vector3
+	local function roboter(x: number, y: number, z: number): any
+		local m = M.inst("Model", "Roboter")
+		local w = M.inst("Part", "HumanoidRootPart")
+		w.Size, w.CFrame = V.new(2, 2, 1), M.CFrame.new(x, y, z)
+		w.Parent = m
+		local h = M.inst("Humanoid", "Humanoid")
+		h.HipHeight = 1
+		h.Parent = m
+		m.Parent = workspace
+		return m
+	end
+	cam.Focus = M.CFrame.new(0, 5, 0)
+	local liste = { roboter(3, 2, 4), roboter(-20, 9, 10), roboter(200, 2, 0) } -- einer steht, einer springt, einer ist zu weit weg
+	for _ = 1, 30 do RunService.RenderStepped:Fire(1 / 60) end
+	local p = workspace:FindFirstChild("Fussschatten")
+	local function sichtbar(): { any }
+		local l = {}
+		local g = p and p:FindFirstChildOfClass("SurfaceGui")
+		for _, e in if g then g:GetChildren() else {} do if e.Visible then table.insert(l, e) end end
+		return l
+	end
+	local l = sichtbar()
+	local nah, hoch = l[1], l[2]
+	local breiter = nah ~= nil and hoch ~= nil and hoch.Size.X.Offset > nah.Size.X.Offset
+	local durch = {}
+	for i, e in l do durch[i] = e:FindFirstChildOfClass("UIShadow").Transparency end
+	-- Ort zurückrechnen: Bildpunkte → Studs
+	local ort = if nah then V.new(p.Position.X + (nah.Position.X.Offset / Boden.PUNKTE - 100), 0, p.Position.Z + (nah.Position.Y.Offset / Boden.PUNKTE - 100)) else V.new()
+	liste[1]:Destroy()
+	for _ = 1, 30 do RunService.RenderStepped:Fire(1 / 60) end
+	local danach = #sichtbar()
+	Lei.stufe = 1
+	RunService.RenderStepped:Fire(1 / 60)
+	local weg = workspace:FindFirstChild("Fussschatten") == nil
+	pruefe("Jeder Roboter in der Nähe hat seinen Schatten am Boden; springt er, wird der blasser; auf „Niedrig“ gibt es keinen", #l == 2 and math.abs(ort.X - 3) < 0.1 and math.abs(ort.Z - 4) < 0.1 and durch[2] > durch[1] + 0.2 and breiter and danach == 1 and weg,
+		string.format("%d Schatten, erster bei %.1f/%.1f, Durchsicht %.2f und %.2f, danach %d", #l, ort.X, ort.Z, durch[1] or -1, durch[2] or -1, danach))
+end
+if TEIL ~= 1 then -- Bauen in Häppchen (Leistung.bauzeit): Wer zugleich baut, teilt sich die Zeit; ist das Bild zu lang, werden die Häppchen kleiner
+	Lei.setze(1)
+	local arbeit = 0
+	local an = true
+	local function baustelle()
+		M.task.spawn(function()
+			local zeit = Lei.bauzeit(function() return an end)
+			repeat
+				uhrPlus += 0.0002 -- so lange dauert ein Stück
+				arbeit += 0.0002
+			until not zeit.weiter()
+		end)
+	end
+	local function jeBild(n: number, dt: number): number -- Rechenzeit je Bild, am Ende dieser Bilder
+		local letzte = 0
+		for i = 1, n do
+			arbeit = 0
+			RunService.Heartbeat:Fire(dt)
+			M.lauf(0.03)
+			if i > n - 10 then letzte = math.max(letzte, arbeit) end
+		end
+		return letzte
+	end
+	baustelle()
+	local eine = jeBild(60, 1 / 60)
+	baustelle()
+	baustelle()
+	local drei = jeBild(60, 1 / 60)
+	local eng = jeBild(20, 1 / 30) -- das Bild passt nicht mehr: kleiner
+	local breit = jeBild(200, 1 / 30) -- es hilft nichts, das Spiel selbst braucht so lange: Im langen Bild ist Platz
+	an = false
+	jeBild(3, 1 / 60)
+	local aus = jeBild(5, 1 / 60)
+	pruefe("Bauen in Häppchen: Drei Baustellen zusammen rechnen je Bild nicht länger als eine", eine > 0.0035 and eine < 0.0046 and drei > 0.003 and drei < 0.0052, string.format("eine %.1f ms, drei %.1f ms", eine * 1000, drei * 1000))
+	pruefe("Bauen in Häppchen: Reicht das Bild nicht, wird weniger gebaut – und mehr, wenn das Spiel ohnehin bei 30 Bildern läuft", eng < 0.0022 and breit > 0.006 and breit < 0.0105 and aus == 0,
+		string.format("eng %.1f ms, breit %.1f ms, danach %.1f ms", eng * 1000, breit * 1000, aus * 1000))
+end
+if TEIL ~= 1 then -- Der Bau der Landschaft macht auch mitten in einer Kachel Pause, und der Wächter rechnet ihn nicht dem Gerät an
+	local Gel, n = holen("client/Gelaende"), 0
+	Gel.bauen(Gel.land("temple", 228, 146), 228, 146, function() n += 1 return true end)
+	local kacheln = Gel.kacheln
+	Gel.weg()
+	pruefe("Landschaft: Auch mitten in einer Kachel wird gefragt, ob das Bild voll ist", n >= kacheln * 20, n .. " Fragen bei " .. kacheln .. " Kacheln")
+	Lei.setze(0)
+	for _ = 1, 1200 do RunService.Heartbeat:Fire(1 / 60) end
+	for _ = 1, 600 do -- das Spiel braucht 1/60 s je Bild, dazu kommen 20 ms eigener Bau
+		Lei.bau = 0.02
+		RunService.Heartbeat:Fire(1 / 60 + 0.02)
+	end
+	pruefe("Auto: Der eigene Bau der Landschaft senkt die Stufe nicht", Lei.stufe == 3, "Stufe " .. Lei.stufe)
+	Lei.bau = 0
+	Lei.setze(1)
+end
+if TEIL ~= 1 then -- Dieselbe Stufe zweimal zu viel, jedes Mal erst spät im Match (nach Ablauf von L.PROBE)
+	local function bilder(sek: number, dt: number) for _ = 1, math.ceil(sek / dt) do RunService.Heartbeat:Fire(dt) end end
+	Lei.setze(0)
+	bilder(20, 1 / 60)
+	for _ = 1, 2 do
+		bilder(120, 1 / 60)
+		bilder(16, 1 / 32)
+		bilder(80, 1 / 60)
+		local k = M.inst("Model", "Karte")
+		k.Parent = workspace
+		k:Destroy()
+	end
+	pruefe("Auto: War dieselbe Stufe zweimal zu viel, bleibt es unten – auch wenn es erst spät im Match zu viel wurde", Lei.stufe == 2, "Stufe " .. Lei.stufe)
+	Lei.setze(1)
+end
+if TEIL ~= 1 then -- 30-Hz-Bildschirm: jedes Bild dauert 1/30 s, auf jeder Stufe
+	local function bilder(sek: number) for _ = 1, sek * 30 do RunService.Heartbeat:Fire(1 / 30) end end
+	Lei.setze(0)
+	bilder(60)
+	local unten = Lei.stufe
+	for _ = 1, 2 do
+		bilder(120)
+		local k = M.inst("Model", "Karte")
+		k.Parent = workspace
+		k:Destroy()
+	end
+	pruefe("Auto: Am 30-Hz-Bildschirm hilft Senken nichts – mit den nächsten Karten geht es wieder hinauf", unten == 1 and Lei.stufe == 3, "erst Stufe " .. unten .. ", dann " .. Lei.stufe)
+	Lei.setze(1)
+end
+if TEIL ~= 1 then -- Die Lobby kommt in Häppchen an: erst 3 von 12 Hochhäusern, der Rest ein paar Bilder später
+	Karten.abbauen()
+	Lei.stufe = 3
+	local lob, tuerme = M.inst("Model", "Lobby"), {}
+	local function turm(i: number)
+		local t = M.inst("Part", "Hochhaus")
+		t.Size, t.CFrame, t.Anchored, t.Parent = M.Vector3.new(24, 70, 24), M.CFrame.new(4000 + (i - 6) * 40, 35, -300), true, lob
+		table.insert(tuerme, t)
+	end
+	for i = 1, 3 do turm(i) end
+	lob.Parent = workspace
+	Ferne.pruefen()
+	M.lauf(0.25)
+	for i = 4, 12 do turm(i) end
+	for _ = 1, 8 do
+		Ferne.pruefen()
+		M.lauf(0.25)
+	end
+	local mit, o = 0, workspace:FindFirstChild("LobbyFerne")
+	for _, t in tuerme do
+		for _, p in if o then o:GetDescendants() else {} do
+			if p.Name == "Turmfenster" and math.abs(p.Position.X - t.Position.X) < 13 then mit += 1 break end
+		end
+	end
+	lob:Destroy()
+	Ferne.pruefen()
+	pruefe("Lobby: Auch Hochhäuser, die ein paar Bilder später ankommen, bekommen ihre Fenster", mit == 12, mit .. " von 12")
+end
+if TEIL ~= 1 then -- Hoch → Mittel mitten im Match
+	Lei.stufe = 3
+	Karten.bauen(13)
+	Zier.pruefen()
+	Ferne.pruefen()
+	fertig()
+	local geraeumt, kacheln = M.gelaende.geraeumt, M.gelaende.kacheln
+	Lei.stufe = 2
+	Zier.pruefen()
+	Ferne.pruefen()
+	fertig()
+	pruefe("Landschaft: Beim Umschalten von „Hoch“ auf „Mittel“ bleibt das Gelände stehen", kacheln > 0 and M.gelaende.geraeumt == geraeumt and M.gelaende.kacheln == kacheln, (M.gelaende.geraeumt - geraeumt) .. "-mal geräumt")
+end
+if TEIL ~= 1 then -- 40 % der Zierde sind da, dann stockt die Übertragung anderthalb Sekunden
+	local function fenster(): number
+		local n = 0
+		for _, t in workspace:FindFirstChild("Ferne"):GetDescendants() do if t.Name == "Turmfenster" then n += 1 end end
+		return n
+	end
+	Lei.stufe = 3
+	Karten.bauen(2)
+	Zier.pruefen()
+	Ferne.pruefen()
+	fertig()
+	local soll = fenster()
+	Karten.bauen(2)
+	local zier = Karten.ordner:FindFirstChild("Zierde")
+	local l, lager = zier:GetChildren(), M.inst("Model", "Lager")
+	for i, t in l do if i > #l * 0.4 then t.Parent = lager end end
+	Zier.pruefen()
+	Ferne.pruefen()
+	M.lauf(1.5)
+	for _, t in lager:GetChildren() do t.Parent = zier end
+	fertig()
+	pruefe("Stockt die Übertragung der Karte 1,5 Sekunden, bekommen die Türme trotzdem ihre Fenster", soll > 0 and fenster() == soll, fenster() .. " von " .. soll)
+end
+if TEIL ~= 1 then -- Raketenkrieg: Ein Bauwerk (Attribut „Team“) steht schon, wenn der Rechner die Schatten baut
+	local function schatten(mitBau: boolean): number
+		Karten.bauen(1, D.RAKETENKARTE)
+		if mitBau then
+			local t = M.inst("Part", "Bau")
+			t.Size, t.CFrame, t.Anchored, t.CanCollide = M.Vector3.new(9, 10, 9), M.CFrame.new(30, 5, 30), true, true
+			t:SetAttribute("Team", 0)
+			t.Parent = Karten.ordner
+		end
+		Lei.stufe = 3
+		Zier.pruefen()
+		Ferne.pruefen()
+		fertig()
+		return Boden.zahl
+	end
+	local ohne, mit = schatten(false), schatten(true)
+	pruefe("Raketenkrieg: Bauwerke, die fallen können, bekommen keinen festen Schatten", mit == ohne, ohne .. " Schatten ohne, " .. mit .. " mit Bauwerk")
+end
+if TEIL ~= 1 then -- wie Zuschauen.luau: CameraType Scriptable, nur CFrame wird gesetzt; Focus bleibt am Ort des Todes stehen
+	Lei.stufe = 2
+	local m, w, h = M.inst("Model", "Roboter"), M.inst("Part", "HumanoidRootPart"), M.inst("Humanoid", "Humanoid")
+	w.Size, w.CFrame, h.HipHeight = M.Vector3.new(2, 2, 1), M.CFrame.new(80, 2, 40), 1
+	w.Parent, h.Parent, m.Parent = m, m, workspace
+	cam.CameraType, cam.Focus, cam.CFrame = M.Enum.CameraType.Scriptable, M.CFrame.new(-90, 5, -45), M.CFrame.new(71, 8, 40)
+	for _ = 1, 40 do RunService.RenderStepped:Fire(1 / 60) end
+	local n, p = 0, workspace:FindFirstChild("Fussschatten")
+	for _, e in if p then p:FindFirstChildOfClass("SurfaceGui"):GetChildren() else {} do
+		if e.Visible and math.abs(p.Position.X + e.Position.X.Offset / Boden.PUNKTE - 100 - 80) < 0.2 then n += 1 end
+	end
+	m:Destroy()
+	pruefe("Beim Zuschauen haben die Roboter vor der Kamera ihren Schatten", n == 1, n .. " Schatten")
+end
+if TEIL ~= 1 then -- UHR_SCHRITT: siehe Kopf der Datei
+	local neuAlt, zahl, meist, wo = M.Instance.new, 0, 0, ""
+	M.Instance.new = function(k, e) zahl += 1 return neuAlt(k, e) end
+	UHR_SCHRITT = 0.0015
+	for _, nr in { 13, 10 } do
+		Lei.stufe = 3
+		local m = Karten.bauen(nr)
+		zahl = 0
+		Zier.pruefen()
+		Ferne.pruefen()
+		for _ = 1, 3000 do
+			if zahl > meist then meist, wo = zahl, m.th end
+			zahl = 0
+			if Zier.fertig and Ferne.fertig then break end
+			M.lauf(0.03)
+		end
+	end
+	UHR_SCHRITT = 0
+	M.Instance.new = neuAlt
+	pruefe("In keinem Bild entstehen mehr als 350 Instanzen auf einmal (Bäume, Mittelbild)", meist <= 350, meist .. " (" .. wo .. ")")
+end
+pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
+print(gut .. " Zierwerk-Prüfungen bestanden, " .. schlecht .. " fehlgeschlagen")
+if schlecht > 0 then error("FEHLER in der Zierwerk-Prüfung") end

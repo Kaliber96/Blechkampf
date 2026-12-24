@@ -11,6 +11,8 @@ local MD = require(RS.Shared.ModellDaten)
 local FD: any = F.D
 local Netz = require(RS.Shared.Netz)
 local Gesten = require(RS.Shared.Gesten)
+local Zier = require(RS.Shared.Zier)
+local Sprache = require(RS.Shared.Sprache)
 
 local S = {}
 local NAME = "Blechduell_v1"
@@ -49,6 +51,11 @@ local function neu()
 		es = -1, ew = {}, ka = { d = -1, nr = 1, n = 0, b = 0 }, wk = { w = -1, k = 0 },
 		-- Waffen-Meisterschaft (Abschüsse je Waffe, gewählter Lack je Waffe – fehlt er, gilt der beste), Kisten in Folge ohne Skin oder Hut
 		mw = {}, ml = {}, pk = 0,
+		fl = 0, -- Vorschuss (F.levelFluss): so viele Coins aus dem Paket des nächsten Levels sind schon geflossen
+		zsa = "", -- zuletzt gespielte Spielart (dazu passt die getauschte Tagesaufgabe)
+		ev = 1, -- Fassung der Erfolgs-Stufen (1 = mit den feinen Stufen aus F.ERFOLGE)
+		sa = {}, -- Meisterschaft je Spielart: Punkte (dm, tdm, gg, bz, kl, rk, zm)
+		auren = {}, aura = 0, schuesse = {}, schuss = 0, -- Zierde aus Zier.luau: gekaufte Auren und Schussfarben ({["3"]=true}), dazu die getragene Nummer (0 = keine)
 	}
 end
 
@@ -57,6 +64,7 @@ local function flicken(p: any)
 	local n: any = neu()
 	if type(p) ~= "table" then return n end
 	local ohneSchritte = type(p.ew) ~= "table" -- Stand aus der Zeit vor den ersten Schritten
+	local ohneStufen = type(p.ev) ~= "number" -- Stand aus der Zeit vor den feinen Erfolgs-Stufen
 	for k, v in n do
 		if p[k] == nil or type(p[k]) ~= type(v) then p[k] = v end
 	end
@@ -98,6 +106,8 @@ local function flicken(p: any)
 	for id, v in p.ml do
 		if type(v) ~= "number" or v ~= math.floor(v) or v < 0 or v > #F.MEISTER then p.ml[id] = nil end
 	end
+	p.fl = if p.fl == p.fl then math.clamp(math.floor(p.fl), 0, F.levelVorschuss((R.level(tonumber(p.xp) or 0)) + 1, 1)) else 0
+	if not F.ART_ZAEHLER[p.zsa] then p.zsa = "" end
 	p.pk = if p.pk == p.pk then math.clamp(math.floor(p.pk), 0, F.PECH) else 0
 	p.es = if p.es == p.es and math.abs(p.es) ~= math.huge then math.floor(p.es) else -1
 	p.ka.nr = math.clamp(math.floor(p.ka.nr), 1, #F.KURZ)
@@ -114,8 +124,17 @@ local function flicken(p: any)
 	p.wf.blaster = true
 	p.skins["0"] = true
 	if p.skin ~= 0 and not p.skins[tostring(p.skin)] then p.skin = 0 end
-	if p.sprache ~= "de" and p.sprache ~= "en" then p.sprache = "" end
+	if p.sprache ~= "auto" and not Sprache.gibt(p.sprache) then p.sprache = "" end -- leer = nie gewählt; zählt wie „auto“
 	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
+	-- Auren und Schussfarben: Als Besitz zählt nur, was es gibt; getragen wird nur, was einem gehört (die Nummer geht an alle Mitspieler)
+	for sorte, s in Zier.SORTEN do
+		local hat = p[s.besitz]
+		for k, v in hat do
+			local nr = if type(k) == "string" then tonumber(k) else nil
+			if v ~= true or not nr or tostring(nr) ~= k or not Zier.stueck(sorte, nr) then hat[k] = nil end
+		end
+		p[s.wahl] = Zier.traegt(p, sorte)
+	end
 	p.coins = math.max(0, math.floor(p.coins))
 	p.xp = math.max(0, math.floor(p.xp))
 	if type(p.wp[1]) ~= "number" or not D.WAFFEN[p.wp[1]] or D.WAFFEN[p.wp[1]].gg then p.wp = n.wp end
@@ -128,6 +147,14 @@ local function flicken(p: any)
 			if F.schrittGeschafft(s.id, p, p.pr * 100 + (R.level(p.xp))) then p.ew[s.id] = true end
 		end
 	end
+	-- Ebenso die neuen Erfolgs-Stufen: längst Übertroffenes gilt als geschafft, ohne Auszahlung. Die Erfolge von früher bleiben, wie sie sind.
+	if ohneStufen then
+		for _, a in F.ERFOLGE do
+			if F.erfolgWert(a.k, p.st, p.pr * 100 + (R.level(p.xp))) >= a.v then p.ach[a.id] = true end
+		end
+	end
+	zahlen(p.sa)
+	for id, v in p.sa do p.sa[id] = math.max(0, math.floor(v)) end
 	return p
 end
 
@@ -198,6 +225,7 @@ end
 -- Laden misslungen: Der Spieler spielt mit einem leeren Stand, der nie gespeichert wird. Seine Matches werden mitgeschrieben, das Laden wird
 -- später wiederholt – klappt es, gilt wieder der echte Stand und die Matches dieser Zeit werden darauf nachgetragen.
 S.NACHLADEN = { 20, 40, 60, 120 } -- Sekunden bis zum nächsten Versuch (danach immer der letzte Wert)
+S.nachgeholt = nil :: ((Player) -> ())? -- der echte Stand kam verspätet: Main zieht die Figur um
 local spaeter: { [Player]: { matches: { any }, laeuft: boolean } } = {}
 local function einholen(sp: Player): boolean
 	local e = spaeter[sp]
@@ -211,7 +239,9 @@ local function einholen(sp: Player): boolean
 		return false
 	end
 	spaeter[sp] = nil
+	local sprache = if staende[sp] then staende[sp].sprache else ""
 	staende[sp] = flicken(erg)
+	if sprache ~= "" then staende[sp].sprache = sprache end -- in der Zwischenzeit gewählt
 	for _, m in e.matches do S.abrechnen(sp, m) end
 	return true
 end
@@ -226,6 +256,8 @@ local function nachladen(sp: Player)
 		if einholen(sp) then
 			Netz.holen("Meldung"):FireClient(sp, if zahl > 0 then "Dein Spielstand ist wieder da – deine Matches von eben sind eingetragen." else "Dein Spielstand ist wieder da – ab jetzt wird gespeichert.", true)
 			S.senden(sp)
+			local nachgeholt = S.nachgeholt
+			if nachgeholt then task.spawn(nachgeholt, sp) end
 			S.speichern(sp)
 			return
 		end
@@ -468,15 +500,15 @@ local function aufgaben(p: any)
 		p.bpw = { w = w, ids = spielbar(F.wochenAufgaben(w), FD.WOCHEN), b = b, done = {} }
 	end
 	if p.wk.w ~= w then p.wk = { w = w, k = 0 } end
-	-- Kurz-Aufgabe: jeden Tag wieder sechs, eine nach der anderen
+	-- Kurz-Aufgabe: jeden Tag von vorn, eine nach der anderen
 	if p.st.matches >= F.KURZ_AB and p.ka.d ~= tag then
 		local nr = tag % #F.KURZ + 1
 		p.ka = { d = tag, nr = nr, n = 0, b = p.st[F.KURZ[nr].k] or 0 }
 	end
 end
--- Die laufende Kurz-Aufgabe (nil: noch keine oder für heute alle geschafft) und wie weit sie ist
+-- Die laufende Kurz-Aufgabe (nil: noch keine) und wie weit sie ist; ihren Lohn sagt F.kurzLohn
 local function kurz(p: any): (any, number)
-	if p.st.matches < F.KURZ_AB or p.ka.d < 0 or p.ka.n >= F.KURZ_MAX then return nil, 0 end
+	if p.st.matches < F.KURZ_AB or p.ka.d < 0 then return nil, 0 end
 	local q = F.KURZ[p.ka.nr]
 	return q, math.clamp((p.st[q.k] or 0) - p.ka.b, 0, q.v)
 end
@@ -529,14 +561,31 @@ local function aufgabenPruefen(p: any): { string }
 	end
 	local q, ist = kurz(p)
 	if q and ist >= q.v then
-		p.coins += q.c
-		passPunkte(p, F.KURZ_PUNKTE)
+		local c, punkte = F.kurzLohn(q, p.ka.n)
+		p.coins += c
+		passPunkte(p, punkte)
 		p.ka.n += 1
 		p.ka.nr = p.ka.nr % #F.KURZ + 1
 		p.ka.b = p.st[F.KURZ[p.ka.nr].k] or 0
-		table.insert(fertig, q.n .. "  (+" .. aufgabenLohn(q) .. ")")
+		table.insert(fertig, q.n .. "  (+" .. aufgabenLohn({ c = c }) .. ")")
 	end
 	return fertig
+end
+
+-- Tagesaufgabe tauschen (einmal am Tag gratis, p.bpq.t): Welche käme für Aufgabe i? Die nächste derselben Stufe, die in der zuletzt gespielten
+-- Spielart vorankommt, heute noch nicht gezogen und noch nicht erfüllt ist. nil = kein Tausch möglich.
+local function tauschZiel(p: any, i: any): number?
+	local Q = p.bpq
+	local platz = table.find(Q.ids, i)
+	local q = if platz then FD.TAGES[i + 1] else nil
+	if Q.t or not q or Q.done[tostring(i)] then return nil end
+	local n: number = i
+	for _ = 1, #FD.TAGES - 1 do
+		n = (n + 1) % #FD.TAGES
+		local x = FD.TAGES[n + 1]
+		if x.t == q.t and not GEHT_NICHT[x.k] and not table.find(Q.ids, n) and F.aufgabePasst(x.k, p.zsa) and aufgabeStand(p, Q, x) < x.v then return n end
+	end
+	return nil
 end
 
 -- Erste Schritte: Geschafftes genau einmal belohnen. Die Einblendung beim Spieler entsteht aus dem Profil (S.senden), nicht aus einer Meldung.
@@ -566,7 +615,7 @@ end
 
 -- Merkmale am Spieler (Anzeige am Namen und in der Punktetafel) und „leaderstats“ für die Spielerliste von Roblox
 local function merkmale(sp: Player, p: any, level: number, rang: any)
-	for k, v in { Level = level, Prestige = p.pr, Rang = rang.n, RangFarbe = rang.c } :: { [string]: any } do
+	for k, v in { Level = level, Prestige = p.pr, Rang = rang.n, RangFarbe = rang.c, Meister = F.spielartBeste(p.sa) } :: { [string]: any } do
 		if sp:GetAttribute(k) ~= v then sp:SetAttribute(k, v) end
 	end
 	local da = sp:FindFirstChild("leaderstats")
@@ -597,7 +646,7 @@ function S.senden(sp: Player)
 	for _, x in { { p.bpq, FD.TAGES, false }, { p.bpw, FD.WOCHEN, true } } do
 		for _, i in x[1].ids do
 			local q = x[2][i + 1]
-			if q then table.insert(liste, { n = q.n, v = q.v, ist = aufgabeStand(p, x[1], q), fertig = x[1].done[tostring(i)] == true, lohn = aufgabenLohn(q), punkte = q.tk, woche = x[3], stufe = q.t, modus = F.AUFGABE_ART[q.k] }) end
+			if q then table.insert(liste, { n = q.n, v = q.v, ist = aufgabeStand(p, x[1], q), fertig = x[1].done[tostring(i)] == true, lohn = aufgabenLohn(q), punkte = q.tk, woche = x[3], stufe = q.t, modus = F.AUFGABE_ART[q.k], id = i, tausch = not x[3] and tauschZiel(p, i) ~= nil }) end
 		end
 	end
 	local tag = R.tagNr(os.time())
@@ -617,18 +666,24 @@ function S.senden(sp: Player)
 		schritte[i] = { id = s.id, n = s.n, t = s.t, lohn = aufgabenLohn(s), fertig = fertig }
 	end
 	local q, ist = kurz(p)
+	local kurzC, kurzP = 0, 0
+	if q then kurzC, kurzP = F.kurzLohn(q, p.ka.n) end
 	Netz.holen("Profil"):FireClient(sp, {
 		serie = { tag = gs.tag, stufe = p.gt.s, geholt = not gs.da, coins = F.SERIE_COINS[gs.tag] },
 		ersterSieg = { offen = p.es ~= tag, bonus = F.ERSTER_SIEG },
 		einsteiger = { schritte = schritte, erledigt = erledigt, naechster = naechster },
-		kurz = if q then { n = q.n, v = q.v, ist = ist, lohn = aufgabenLohn(q), geschafft = p.ka.n, max = F.KURZ_MAX } else nil,
+		kurz = if q then { n = q.n, v = q.v, ist = ist, lohn = aufgabenLohn({ c = kurzC }), punkte = kurzP, geschafft = p.ka.n, max = F.KURZ_MAX } else nil,
+		fl = p.fl,
 		nachladen = spaeter[sp] ~= nil,
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, ein = p.ein, st = p.st, ach = p.ach,
+		auren = p.auren, aura = p.aura, schuesse = p.schuesse, schuss = p.schuss,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
+		sa = p.sa,
 		mw = p.mw, ml = p.ml, pech = p.pk, boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		neuSaison = saisonText[p],
 		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()) }, aufgaben = liste, angebote = angebote,
+		shop = { tag = tag, rest = 86400 - jetzt % 86400, teile = F.tagesShop(tag) },
 	})
 end
 
@@ -658,26 +713,66 @@ function S.erfolge(sp: Player): { string }
 	local neue: { string } = {}
 	if not p then return neue end
 	local l = (p.pr or 0) * 100 + (R.level(p.xp))
-	for _, a in D.ERFOLGE do
-		if not p.ach[a.id] then
-			local wert = if a.k == "lvl" then l else (p.st[a.k] or 0)
-			if wert >= a.v then
+	local namen: { string }, anzahl, summeC, summeG = {}, 0, 0, 0
+	for _, fam in F.ERFOLG_FAMILIE do
+		-- Mehrere Stufen einer Familie in einem Match: jede zahlt, auf der Tafel steht nur die höchste
+		local beste: any, c, g = nil, 0, 0
+		local wert = F.erfolgWert(fam.k, p.st, l)
+		for _, a in F.ERFOLG_STUFEN[fam.k] do
+			if not p.ach[a.id] and wert >= a.v then
 				p.ach[a.id] = true
 				p.coins += a.c
 				p.gems += a.g
-				-- Die Meldung sieht man, wenn Matches nach einer Störung nachgetragen werden; sonst steht der Erfolg auf der Belohnungstafel
-				sagen(sp, "Erfolg: " .. a.n)
-				table.insert(neue, "Erfolg: " .. a.n .. "  (+" .. F.punkte(a.c) .. " Coins" .. (if a.g > 0 then " + " .. a.g .. " Juwelen" else "") .. ")")
+				beste, c, g = a, c + a.c, g + a.g
+				anzahl += 1
 			end
 		end
+		if beste then
+			-- Die Meldung sieht man, wenn Matches nach einer Störung nachgetragen werden; sonst steht der Erfolg auf der Belohnungstafel
+			sagen(sp, "Erfolg: " .. beste.n)
+			table.insert(namen, beste.n)
+			summeC, summeG = summeC + c, summeG + g
+		end
 	end
+	-- Eine Zeile für alle: In den ersten Matches kommen oft drei bis fünf zusammen, einzeln würde die Schrift auf der Tafel zu klein.
+	-- Namen stehen dort nur bei einem oder zwei, sonst die Zahl (jede Stufe zählt, wie im Profil)
+	if #namen > 0 then table.insert(neue, (if #namen > 2 then anzahl .. " Erfolge geschafft" elseif #namen > 1 then "Erfolge: " .. table.concat(namen, ", ") else "Erfolg: " .. namen[1]) .. "  (+" .. F.erfolgLohn(summeC, summeG) .. ")") end
 	return neue
+end
+
+-- Meisterschaft je Spielart: Punkte dieses gewerteten Matches dazuzählen, jede neue Stufe einmal belohnen. Die Coins (c) zahlt S.abrechnen aus.
+-- hoechst = war schon vor dem Match auf dem Höchstlevel (so gilt genau das, was vorher auf der Karte im Profil stand)
+local function spielartZaehlen(p: any, e: any, medaille: number, hoechst: boolean): any
+	local x = F.SPIELARTEN[1]
+	for _, y in F.SPIELARTEN do
+		if y.id == e.modus then x = y end
+	end
+	local plus = F.spielartPunkte(medaille, e.sieg == true, tonumber(e.t) or 0)
+	local vor = p.sa[x.id] or 0
+	local nach = vor + plus
+	p.sa[x.id] = nach
+	local c, zeilen = 0, {} :: { string }
+	for s = F.spielartStufe(vor) + 1, F.spielartStufe(nach) do
+		local m = F.SPIELART[s]
+		c += F.spielartCoins(s, hoechst)
+		if m.b then p.boxes[m.b] += 1 end
+		table.insert(zeilen, x.n .. ": Stufe " .. s .. " erreicht  (+" .. F.spielartLohn(s, hoechst) .. ")")
+	end
+	return { id = x.id, n = x.n, plus = plus, vor = vor, nach = nach, c = c, zeilen = zeilen }
 end
 
 -- Matchende: XP, Coins, Medaille, Level-Aufstiege mit Meilensteinen, Rang, Pass-Punkte, Aufgaben, Kiste – alles wie awardMatch im Browser-Spiel.
 -- e = { modus (dm, tdm, gg, bz, kl, rk, zm), k, d, hs, bs, t Sekunden, tode, sieg, r Zombie-Runden bzw. Rundensiege, online, rk = {…},
 --       jeWaffe = Abschüsse je Waffen-id (Meisterschaft) }
-local SPIELART = { dm = "dm", tdm = "tdm", gg = "gg", bz = "bz", kl = "rounds", rk = "rak", zm = "zm" }
+local SPIELART = F.ART_ZAEHLER
+-- Vorschuss auf das nächste Level (F.levelFluss): der Teil für den Weg von `xpVor` bis jetzt. p.fl merkt sich die Summe bis zum Aufstieg.
+local function vorschuss(p: any, xpVor: number): number
+	local l, cur, need = R.level(p.xp)
+	if need <= 0 then return 0 end
+	local c = F.levelFluss(l + 1, math.max(0, cur - (p.xp - xpVor)) / need, cur / need)
+	p.fl += c
+	return c
+end
 function S.abrechnen(sp: Player, e: any): any
 	local p = staende[sp]
 	if not p then return nil end
@@ -705,16 +800,19 @@ function S.abrechnen(sp: Player, e: any): any
 	end
 	local rangVor, levelVor = F.rangNr(gesamtLevel(p)), (R.level(p.xp))
 	local ueber = math.max(0, b.xp - math.max(0, R.xpMax() - p.xp))
-	p.xp = math.min(R.xpMax(), p.xp + b.xp)
+	local xpDazu = math.min(R.xpMax(), p.xp + b.xp) - p.xp
+	p.xp += xpDazu
 	local coins = b.coins + F.ueberlauf(ueber, b.cf)
 	local levelNach = (R.level(p.xp))
 	local extras: { string } = {}
 	-- Was die neuen Level gebracht haben, für die Kacheln beim Aufstieg
-	local lohn = { c = 0, g = 0, kisten = {} :: { string }, skins = {} :: { number } }
+	local lohn = { c = 0, g = 0, kisten = {} :: { string }, skins = {} :: { number }, huete = {} :: { number } }
 	for l = levelVor + 1, levelNach do
 		local m = F.levelLohn(l, b.cf)
-		coins += m.c
-		lohn.c += m.c
+		local rest = math.max(0, m.c - p.fl) -- ein Teil ist schon als Vorschuss geflossen
+		p.fl = 0
+		coins += rest
+		lohn.c += rest
 		if m.b then
 			p.boxes[m.b] += 1
 			table.insert(lohn.kisten, m.b)
@@ -736,8 +834,22 @@ function S.abrechnen(sp: Player, e: any): any
 				table.insert(extras, "Level " .. l .. ": " .. F.SKIN_ERSATZ .. " Juwelen (du hast schon alle Skins)")
 			end
 		end
+		if m.hut then
+			local h = F.geschenkHut(function(i: number): boolean return p.huete[tostring(i)] == true end, math.random())
+			if h then
+				p.huete[tostring(h)] = true
+				table.insert(lohn.huete, h)
+				table.insert(extras, "Level " .. l .. ": Hut „" .. MD.HUETE[h].n .. "“ geschenkt")
+			else
+				p.gems += F.SKIN_ERSATZ
+				lohn.g += F.SKIN_ERSATZ
+				table.insert(extras, "Level " .. l .. ": " .. F.SKIN_ERSATZ .. " Juwelen (du hast schon alle Hüte)")
+			end
+		end
 		if l == R.DAILY_LEVEL and p.pr == 0 then table.insert(extras, "Level " .. l .. ": Daily-Code – jeden Tag " .. F.punkte(R.DAILY_COINS) .. " Coins") end
 	end
+	local fluss = if b.zaehlt then vorschuss(p, p.xp - xpDazu) else 0
+	coins += fluss
 	-- Waffen-Meisterschaft: Abschüsse je Waffe dazuzählen, jede neue Stufe einmal belohnen
 	local waffen: { any } = {}
 	for i, w0 in D.WAFFEN do
@@ -763,6 +875,7 @@ function S.abrechnen(sp: Player, e: any): any
 		table.insert(extras, "Neuer Rang: " .. D.RAENGE[r].n .. "  (+" .. c .. " Coins, +" .. FD.RANG_JUWELEN .. " Juwelen)")
 	end
 	if b.zaehlt then zaehl(p, "matches", 1) end
+	if b.zaehlt and F.ART_ZAEHLER[e.modus] then p.zsa = e.modus end
 	zaehl(p, "tode", e.tode or 0)
 	zaehl(p, "kills", e.k or 0)
 	p.wk.k += e.k or 0
@@ -782,10 +895,14 @@ function S.abrechnen(sp: Player, e: any): any
 		if e.online then zaehl(p, "onl", 1) end
 		zaehl(p, "md_" .. b.medaille, 1)
 	end
+	local spielart = if b.zaehlt then spielartZaehlen(p, e, b.medaille, levelVor >= R.MAXLEVEL) else nil
+	if spielart then coins += spielart.c end
 	p.coins += coins
 	local bonusVor = F.passBonus(pass(p).tok)
-	local stufen = passPunkte(p, b.punkte)
+	local stufeVor = F.passStufe(p.bp.tok)
+	passPunkte(p, b.punkte)
 	local erledigt = aufgabenPruefen(p)
+	local stufen = F.passStufe(p.bp.tok) - stufeVor -- auch die Pass-Punkte der Aufgaben bringen Stufen
 	local bonus = F.passBonus(p.bp.tok) - bonusVor
 	if bonus > 0 then table.insert(extras, "Blech-Pass voll: Bonus-Kiste" .. (if bonus > 1 then " × " .. bonus else "")) end
 	local kiste: string? = nil
@@ -793,11 +910,11 @@ function S.abrechnen(sp: Player, e: any): any
 		kiste = F.matchKiste(e.online == true, e.sieg == true, p.st.matches, math.random())
 		if kiste then p.boxes[kiste] += 1 end
 	end
-	for _, x in S.erfolge(sp) do table.insert(extras, x) end
+	for _, x in S.erfolge(sp) do table.insert(extras, 1, x) end -- vorn: Die Tafel zeigt nur die ersten vier Dinge
 	schrittePruefen(p)
 	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
 	return { teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
-		kiste = kiste, aufgaben = erledigt, extras = extras, levelVor = levelVor, levelNach = levelNach, lohn = lohn, waffen = waffen }
+		kiste = kiste, aufgaben = erledigt, extras = extras, fluss = fluss, levelVor = levelVor, levelNach = levelNach, lohn = lohn, waffen = waffen, spielart = spielart }
 end
 
 -- Waffen-Meisterschaft: gespeicherte Abschüsse mit dieser Waffe
@@ -924,9 +1041,29 @@ function AKTION.hut(sp: any, p: any, i: any)
 	p.hut = i
 end
 
--- Sprache (R-0.8): nur gemerkt, damit sie beim nächsten Besuch wieder gilt. Übersetzt wird beim Spieler.
+-- Auren und Schussfarben: sorte „a“ oder „s“ (Zier.SORTEN), nr = Nummer in der Liste, 0 = ablegen. Den Preis nennt nur Zier.luau, nie der Spieler.
+-- Der Besitz verhindert den zweiten Kauf: Was einem gehört, wird nur noch angelegt.
+function AKTION.zier(sp: any, p: any, sorte: any, nr: any)
+	local s = if type(sorte) == "string" then Zier.SORTEN[sorte] else nil
+	if not s then return end
+	if nr == 0 then
+		p[s.wahl] = 0
+		return
+	end
+	local x = Zier.stueck(sorte, nr)
+	if not x then return end
+	if not Zier.hat(p, sorte, nr) then
+		if p.coins < x.p then return sagen(sp, "Zu wenig Coins (" .. x.p .. " nötig).", false) end
+		p.coins -= x.p
+		p[s.besitz][tostring(nr)] = true
+		sagen(sp, s.wort .. " „" .. x.n .. "“ gekauft.")
+	end
+	p[s.wahl] = nr
+end
+
+-- Sprache (R-0.8): nur gemerkt, damit sie beim nächsten Besuch wieder gilt. Übersetzt wird beim Spieler. „auto“ = wie in Roblox eingestellt
 function AKTION.sprache(_sp: any, p: any, s: any)
-	if s == "de" or s == "en" then p.sprache = s end
+	if s == "auto" or Sprache.gibt(s) then p.sprache = s end
 end
 
 -- Lautstärke und Grafik: ebenfalls nur gemerkt, eingestellt wird beim Spieler
@@ -1071,6 +1208,39 @@ function AKTION.angebot(sp: any, p: any, id: any)
 	sagen(sp, o.n .. " gekauft: " .. o.d)
 end
 
+-- Tagesaufgabe tauschen: einmal am Tag gratis. id = Stelle der Aufgabe in FD.TAGES; alles Weitere entscheidet der Server (tauschZiel).
+function AKTION.tausch(sp: any, p: any, id: any)
+	aufgaben(p) -- zuerst der Tageswechsel: Eine Aufgabe von gestern lässt sich nicht mehr tauschen
+	local platz = table.find(p.bpq.ids, id)
+	if not platz then return end
+	if p.bpq.t then return sagen(sp, "Heute hast du schon getauscht. Morgen geht es wieder.", false) end
+	local n = tauschZiel(p, id)
+	if not n then return sagen(sp, "Diese Aufgabe lässt sich nicht tauschen.", false) end
+	local x = FD.TAGES[n + 1]
+	if type(p.bpq.b[x.k]) ~= "number" then p.bpq.b[x.k] = p.st[x.k] or 0 end -- fehlt der Stand vom Tagesbeginn, zählt sie ab jetzt
+	p.bpq.ids[platz] = n
+	p.bpq.t = true
+	sagen(sp, "Getauscht! Neue Aufgabe: " .. x.n)
+end
+
+-- ---------- Tagesshop: ein Skin oder Hut zum Tagespreis. Der Besitz verhindert den zweiten Kauf. ----------
+-- tag = der Tag, den der Spieler gerade sieht: Wechselt der Shop bei offenem Menü, kauft niemand aus Versehen das neue Teil.
+-- Platz 0 kauft nichts: Das Menü holt sich so nach 0 Uhr die neuen Teile (S.aktion schickt danach immer das Profil).
+function AKTION.shop(sp: any, p: any, platz: any, tag: any)
+	if platz == 0 then return end
+	local heute = R.tagNr(os.time())
+	if tag ~= heute then return sagen(sp, "Der Tagesshop hat gerade gewechselt – schau dir die neuen Teile an.", false) end
+	local x = if type(platz) == "number" then F.tagesShop(heute)[platz] else nil
+	if not x then return end
+	local meine, nr = if x.t == "h" then p.huete else p.skins, tostring(x.i)
+	if meine[nr] then return sagen(sp, "Das gehört dir schon.", false) end
+	if p.coins < x.neu then return sagen(sp, "Zu wenig Coins (" .. x.neu .. " nötig).", false) end
+	p.coins -= x.neu
+	meine[nr] = true
+	if x.t == "h" then p.hut = x.i else p.skin = x.i end -- gleich angelegt, wie bei jedem Kauf auf der Seite „Skins“
+	sagen(sp, F.lohnText({ k = "i", t = x.t, i = x.i }) .. " gekauft.")
+end
+
 -- ---------- Blech-Pass ----------
 local function passNehmen(p: any, spur: string, n: number): any
 	local B = pass(p)
@@ -1140,6 +1310,7 @@ function AKTION.prestige(sp: any, p: any)
 	local k = p.pr + 1
 	p.pr = k
 	p.xp = 0
+	p.fl = 0
 	local text = "Prestige " .. k .. "!"
 	if not p.prw[tostring(k)] then
 		p.prw[tostring(k)] = true
@@ -1174,7 +1345,7 @@ function S.aktion(sp: Player, was: string, a: any, b: any): boolean
 	local f = AKTION[was]
 	if not p or not f then return false end
 	if type(a) == "number" then a = math.floor(a) end
-	if type(b) == "number" then b = math.floor(b) end
+	if type(b) == "number" and was ~= "zier" then b = math.floor(b) end -- „zier“ lehnt krumme Nummern ab: Abgerundet kaufte 2,9 ein anderes Stück
 	-- Ein Fehler in einer Aktion darf die Antwort an den Spieler nicht verhindern
 	local ok, fehler = pcall(f, sp, p, a, b)
 	if not ok then warn("[Blechduell] Fehler in Aktion " .. was .. ":", fehler) end
