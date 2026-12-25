@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.6)
+# Blechduell für Roblox (Fassung R-3.6.1)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-3.6, 25.12.): 27 Prüfreihen. 26 waren sofort grün, in `spielstand` waren drei Prüfungen falsch gestellt; korrigiert ist auch sie grün. Acht lange Testspiele (Startwerte 1120 bis 1127): sechs sofort grün, in 1121 und 1124 nahm eine Prüfung fälschlich an, dass noch keine Schussfarbe angelegt ist; mit der korrigierten Prüfung sind beide grün.
+Letzte volle Prüfung in der Nachbildung (R-3.6.1, 25.12.): 27 von 28 Prüfreihen sofort grün. `spiel` zeigte, dass eine Spielart lange an keinem Portal stand; das ist behoben, danach waren `spiel` und zehn weitere betroffene Reihen grün. Lange Testspiele: acht davor (Startwerte 1128 bis 1135) und sechs danach (1144 bis 1149), alle grün.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -72,7 +72,7 @@ Was die Namen bedeuten:
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
 
-## Neu in R-3.6 (24.12.)
+## Neu in R-3.6.1 (25.12.)
 
 - **Alle Auren sind neu animiert:** Jeder Kreis am Boden hat einen Ablauf in Runden von 5 bis 11 Sekunden: Ruhe, Ankündigung, Höhepunkt, Ausklang. Am Höhepunkt leuchtet der Boden deutlich heller, Funken brechen los,
   und der Körper macht mit. Beispiele: Beim Schattenrauch öffnet sich ein Auge und sieht sich um, die Schallplatte des Notenwirbels hat einen Tonarm, bei den Frostkristallen bricht das Eis.
@@ -80,6 +80,7 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
   Wer Stufe 50 schon geholt hatte, bekommt ihn nachträglich genau einmal.
 - Für Entwickler: Die Bauanleitungen der Auren waren zu groß für eine Datei. Muster stehen jetzt in `AuraWerk.luau`, die Auren in `AuraTeil1.luau` bis `AuraTeil4.luau`; `AuraBau.luau` setzt sie zusammen.
 - **Raketenkrieg immer dabei:** Das rechte Portal in der Lobby führt jetzt in jeder Runde dorthin, die anderen zwei zu zwei der sechs übrigen Spielarten. Vorher fehlte er in 4 von 7 Runden.
+- **Portale reihum:** Von den übrigen sechs Spielarten ist immer die dabei, die am längsten nicht zur Wahl stand. Spätestens im 5. Match kommt jede wieder vor, auch wenn eine Aufgabe ein Portal belegt.
 - **Fähigkeiten-Wahl besser lesbar:** Die Schrift auf den Karten ist fett, etwas größer und hat einen kräftigen dunklen Umriss. Das Glas ist so klar wie vorher.
 - **Bots an der Deckung:** Sie bremsen ab, bevor sie dahinter stehen. Vorher lief ein Bot beim Nachladen manchmal über die Stelle hinaus und pendelte sichtbar hin und her.
 
@@ -94,6 +95,12 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
 - **Bots:** Sie suchen Deckung, hocken und ziehen sich zurück; Neulinge treffen auf weniger und schwächere Gegner; am Start steht seltener jemand in Sicht.
 - **Kisten-Texte** versprechen kein legendäres Teil mehr, wenn du schon alle hast.
 - Drei neue Prüf-Reihen: `wechsel`, `gefecht`, `tafeln`.
+
+## Neu in R-3.6 (25.12.)
+
+- **Film drehen** (Besitzer-Menü): Bots kämpfen allein in Teams, Klassik oder Jeder gegen jeden. Die Kamera folgt ihnen, alle Anzeigen sind weg.
+  Klick wechselt den Roboter, M öffnet das Menü. Nach dem Match ist es von selbst aus. Geprüft in der Nachbildung (`tests/film.sh`), noch nicht im echten Roblox.
+- **Roblox-Seite:** neuer Name SCRAP DUEL, Beschreibungen, Werbebilder, Pass-Bild und Regeln zur Freigabe in `ROBLOX-SEITE.md`.
 
 ## Neu in R-3.5 (24.12.)
 
@@ -739,7 +746,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.6.** `tools/pruefen.sh` lässt 27 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-3.6.1.** `tools/pruefen.sh` lässt 28 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -750,6 +757,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
 | `rkende` | Ende des Raketenkriegs: wer während der Explosion geht oder kommt |
 | `modi` | Regeln der Spielarten mit mehreren Menschen: Klassik-Wahl während der Runde, Team-Deathmatch bis 50, Blitz, kurze Matches, Raketenkrieg, Zombies |
+| `film` | Film drehen: nur der Besitzer, Bots kämpfen allein, Kamera und Anzeigen, Ende des Films, zweiter Spieler ungestört |
 | `aufstellung` | wer mit wem in ein Team kommt, Bots für Neulinge, Startpunkte ohne Gegner in Sicht |
 | `wechsel` | Kommen, Gehen und Kartenwechsel: Lobby ohne Stimme, untätige Spieler, Lohn mit Mitspielern, Wegsuche nach einem Kartenwechsel |
 | `gefecht` | Nachladen nach Waffenwechsel, Bots gegen zwei Gegner und mit wenig Leben, Zähler der Großen Kiste |

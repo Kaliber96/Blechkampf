@@ -259,4 +259,24 @@ function R.rkHeilPreis(fehlt: number): number
 	return math.max(RK.HEILEN.min, math.ceil(fehlt * RK.HEILEN.p))
 end
 
+-- Welche Spielarten stehen an den drei Portalen? modi: alle übrigen Spielarten (gemischt), zuletzt: wann jede zuletzt zur Wahl stand,
+-- gesucht: Spielart einer offenen Aufgabe, fest: hat ihr eigenes Portal (Nummer platz). Die Spielart, die am längsten fehlte, ist immer dabei:
+-- Sonst nimmt eine offene Aufgabe Runde für Runde ein Portal ein, und eine andere Spielart kann 20 Runden lang nicht vorkommen.
+function R.portale(modi: { string }, zuletzt: { [string]: number }, gesucht: string?, fest: string, platz: number): { string }
+	local l = {}
+	for _, m in modi do
+		if m ~= fest then table.insert(l, m) end
+	end
+	local lang = 1
+	for i, m in l do
+		if (zuletzt[m] or 0) < (zuletzt[l[lang]] or 0) then lang = i end
+	end
+	l[1], l[lang] = l[lang], l[1]
+	local stelle = if gesucht then table.find(l, gesucht) else nil
+	if stelle and stelle > 2 then l[2], l[stelle] = l[stelle], l[2] end
+	local zwei = if math.random() < 0.5 then { l[1], l[2] } else { l[2], l[1] }
+	table.insert(zwei, platz, fest)
+	return zwei
+end
+
 return R

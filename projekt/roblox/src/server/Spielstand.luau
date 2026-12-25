@@ -1384,7 +1384,8 @@ end
 function AKTION.besitzer(sp: any, p: any, was: any, wert: any)
 	if not Besitzer.ist(sp) then return end
 	if spaeter[sp] then return sagen(sp, "Dein Spielstand lädt noch – versuch es gleich noch einmal.", false) end -- sonst läge ein leerer Stand als „echter“ beiseite
-	local satz, gut = Besitzer.befehl(p, was, wert, neu, flicken)
+	local satz, gut
+	if was == "film" then satz, gut = Besitzer.film(sp, wert) else satz, gut = Besitzer.befehl(p, was, wert, neu, flicken) end
 	if satz then sagen(sp, satz, gut) end
 end
 

@@ -761,5 +761,25 @@ probe("Platz 2 und 3 bringen 75 und 40 XP – nur mit echten Mitspielern, nur in
 	end
 	return xp(2, true, 300) == 75 and xp(3, true, 300) == 40 and xp(4, true, 300) == 0 and xp(1, true, 300) == 0 and xp(2, false, 300) == 0 and xp(2, true, 30) == 0 and xp(2, true, 300, true) == 0 and xp(nil, true, 300) == 0, xp(2, true, 300) .. " / " .. xp(3, true, 300)
 end)
+probe("Portale: Auch wenn eine Aufgabe dauernd ein Portal belegt, steht jede Spielart spätestens im 5. Match wieder zur Wahl; Raketenkrieg immer rechts", function()
+	local alle = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
+	local schlimm, gut, seite = 0, true, 0
+	for _, aufgabe in { "kl", "", "rk" } do
+		local zuletzt: { [string]: number } = {}
+		for runde = 1, 3000 do
+			local l = table.clone(alle)
+			for i = #l, 2, -1 do
+				local j = math.random(1, i)
+				l[i], l[j] = l[j], l[i]
+			end
+			local w = R.portale(l, zuletzt, if aufgabe == "" then nil else aufgabe, "rk", 3)
+			gut = gut and #w == 3 and w[3] == "rk" and w[1] ~= w[2] and w[1] ~= "rk" and w[2] ~= "rk" and (aufgabe ~= "kl" or w[1] == "kl" or w[2] == "kl")
+			if w[1] == "kl" then seite += 1 end
+			for _, m in w do zuletzt[m] = runde end
+			for _, m in alle do schlimm = math.max(schlimm, runde - (zuletzt[m] or 0)) end
+		end
+	end
+	return gut and schlimm <= 4 and seite > 1500, "längste Pause " .. schlimm .. " Matches"
+end)
 print(""); print(if f == 0 then "Alle " .. n .. " Prüfungen bestanden" else f .. " von " .. n .. " fehlgeschlagen")
 return f

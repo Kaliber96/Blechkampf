@@ -21,6 +21,7 @@ B.WERTE = {
 	juwelen = { 100, 1000, 10000 },
 	level = { 1, 25, 50, 100 },
 	kisten = { "b", "g", "m", "t" },
+	film = { "tdm", "kl", "dm", "aus" },
 } :: { [string]: { any } }
 B.KISTEN = 10 -- so viele Kisten je Tipp
 
@@ -95,6 +96,14 @@ end
 
 local function erlaubt(was: string, wert: any): boolean
 	return table.find(B.WERTE[was], wert) ~= nil
+end
+
+-- Film drehen: Der Besitzer hat keinen eigenen Roboter, die Bots kämpfen allein, seine Kamera folgt ihnen ohne Anzeigen (Zuschauen.luau).
+-- Am Spielstand ändert das nichts. Das Merkmal „Film“ setzt nur der Server; Main.server.luau hängt sich in B.filmen ein.
+B.filmen = nil :: ((sp: any, modus: string?) -> string)?
+function B.film(sp: any, wert: any): (string?, boolean)
+	if not erlaubt("film", wert) or not B.filmen then return nil, false end
+	return (B.filmen :: any)(sp, if wert == "aus" then nil else wert), true
 end
 
 -- Einen Befehl ausführen. neu() = leerer Stand, flicken(p) = Stand prüfen und ergänzen (beides aus Spielstand.luau).

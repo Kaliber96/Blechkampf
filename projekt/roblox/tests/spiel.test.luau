@@ -5898,7 +5898,7 @@ do
 		Lohn.vorschauXp() == 0 and string.find(balkenVor, "+" .. soll .. " XP", 1, true) ~= nil and string.find(Lohn.xpText:GetAttribute("TextDe") or Lohn.xpText.Text, FF.punkte(p2.cur) .. " / " .. FF.punkte(p2.need), 1, true) ~= nil and Lohn.lvLinks.Text == tostring(p2.level),
 		balkenVor .. " → " .. Lohn.xpText.Text)
 	-- 3) Belohnung am Matchende
-	local ende = { phase = "ende", modus = "dm", modusName = "Deathmatch", rest = 12, tafel = {}, ergebnis = erg }
+	local ende = { phase = "ende", modus = "dm", modusName = "Deathmatch", rest = 12, tafel = {}, mitte = { 100, 60 }, ergebnis = erg }
 	Gui.stand = ende
 	Lohn.tempo = 0.25
 	Lohn.stand(spiel, ende)

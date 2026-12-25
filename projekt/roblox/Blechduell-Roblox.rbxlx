@@ -13196,6 +13196,26 @@ function R.rkHeilPreis(fehlt: number): number
 	return math.max(RK.HEILEN.min, math.ceil(fehlt * RK.HEILEN.p))
 end
 
+-- Welche Spielarten stehen an den drei Portalen? modi: alle übrigen Spielarten (gemischt), zuletzt: wann jede zuletzt zur Wahl stand,
+-- gesucht: Spielart einer offenen Aufgabe, fest: hat ihr eigenes Portal (Nummer platz). Die Spielart, die am längsten fehlte, ist immer dabei:
+-- Sonst nimmt eine offene Aufgabe Runde für Runde ein Portal ein, und eine andere Spielart kann 20 Runden lang nicht vorkommen.
+function R.portale(modi: { string }, zuletzt: { [string]: number }, gesucht: string?, fest: string, platz: number): { string }
+	local l = {}
+	for _, m in modi do
+		if m ~= fest then table.insert(l, m) end
+	end
+	local lang = 1
+	for i, m in l do
+		if (zuletzt[m] or 0) < (zuletzt[l[lang]] or 0) then lang = i end
+	end
+	l[1], l[lang] = l[lang], l[1]
+	local stelle = if gesucht then table.find(l, gesucht) else nil
+	if stelle and stelle > 2 then l[2], l[stelle] = l[stelle], l[2] end
+	local zwei = if math.random() < 0.5 then { l[1], l[2] } else { l[2], l[1] }
+	table.insert(zwei, platz, fest)
+	return zwei
+end
+
 return R
 ]]></string>
         </Properties>
@@ -44936,6 +44956,7 @@ B.WERTE = {
 	juwelen = { 100, 1000, 10000 },
 	level = { 1, 25, 50, 100 },
 	kisten = { "b", "g", "m", "t" },
+	film = { "tdm", "kl", "dm", "aus" },
 } :: { [string]: { any } }
 B.KISTEN = 10 -- so viele Kisten je Tipp
 
@@ -45010,6 +45031,14 @@ end
 
 local function erlaubt(was: string, wert: any): boolean
 	return table.find(B.WERTE[was], wert) ~= nil
+end
+
+-- Film drehen: Der Besitzer hat keinen eigenen Roboter, die Bots kämpfen allein, seine Kamera folgt ihnen ohne Anzeigen (Zuschauen.luau).
+-- Am Spielstand ändert das nichts. Das Merkmal „Film“ setzt nur der Server; Main.server.luau hängt sich in B.filmen ein.
+B.filmen = nil :: ((sp: any, modus: string?) -> string)?
+function B.film(sp: any, wert: any): (string?, boolean)
+	if not erlaubt("film", wert) or not B.filmen then return nil, false end
+	return (B.filmen :: any)(sp, if wert == "aus" then nil else wert), true
 end
 
 -- Einen Befehl ausführen. neu() = leerer Stand, flicken(p) = Stand prüfen und ergänzen (beides aus Spielstand.luau).
@@ -54016,6 +54045,7 @@ local Netz = require(RS.Shared.Netz)
 Netz.anlegen()
 local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
+local Besitzer = require(script.Parent.Besitzer)
 local Kampf = require(script.Parent.Kampf)
 local Raketen = require(script.Parent.Raketen)
 local Lobby = require(script.Parent.Lobby)
@@ -54023,7 +54053,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.6 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.6.1 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -54079,6 +54109,23 @@ local function menschen(): { any }
 		if k.spieler then table.insert(l, k) end
 	end
 	return l
+end
+
+-- Der Besitzer filmt (Besitzer-Menü): kein eigener Roboter, aber das Match läuft für ihn weiter
+local function filmt(sp: Player): boolean
+	return sp:GetAttribute("Film") == true
+end
+local function filmAus()
+	for _, sp in Players:GetPlayers() do
+		if filmt(sp) then sp:SetAttribute("Film", nil) end
+	end
+end
+local function niemandDa(): boolean
+	if #menschen() > 0 then return false end
+	for _, sp in Players:GetPlayers() do
+		if filmt(sp) then return false end
+	end
+	return true
 end
 
 -- Punkte eines Teams: Abschüsse aller, die da sind, und derer, die gegangen sind. teamAbzug: Abschüsse, die ein Rückkehrer aus der
@@ -54350,7 +54397,7 @@ local function hinstellen(k: any)
 end
 
 local function spielerDazu(sp: Player, werte: any?)
-	if Kampf.von(sp) or Z.phase ~= "spiel" then return end
+	if Kampf.von(sp) or Z.phase ~= "spiel" or filmt(sp) then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
 	local aura, schuss = zierde(sp)
 	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = (Spielstand.von(sp) or {} :: any).skin, hut = (Spielstand.von(sp) or {} :: any).hut, aura = aura, schuss = schuss, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else teamFuerMensch()) else nil })
@@ -54655,7 +54702,7 @@ end
 local function klSchritt(): string?
 	local jetzt = os.clock()
 	local kl = Z.kl
-	if #menschen() == 0 then return "ende" end
+	if niemandDa() then return "ende" end
 	if kl.phase == "kampf" then
 		local lebend = {}
 		for _, k in Kampf.liste do
@@ -54801,26 +54848,21 @@ end
 -- Diese Spielart hat ihr festes Portal (Wunsch des Besitzers): Bei sieben Spielarten und drei Portalen fehlte sie sonst in gut der Hälfte der Runden.
 local IMMER_DABEI, IMMER_PLATZ = "rk", 3
 
+local zurWahl: { [string]: number } = {} -- in welchem Match stand die Spielart zuletzt an einem Portal?
+local wahlNr = 0
+
 local function wahlBauen()
 	Z.wahl = {}
 	Z.stimmen = {}
-	local modi: any = table.clone(MODUS_LISTE)
-	table.remove(modi, table.find(modi, IMMER_DABEI))
-	mischen(modi)
 	-- Eine Spielart, für die jemand hier noch eine Aufgabe offen hat, ist immer dabei (Aufgaben von heute zuerst). Sonst stünde da
-	-- „Spiele ein Match Gun Game“, und kein Portal führte hin. Die übrigen bleiben Zufall.
+	-- „Spiele ein Match Gun Game“, und kein Portal führte hin. Dazu kommt die Spielart, die am längsten nicht zur Wahl stand.
 	local gesucht: { [number]: { string } } = { {}, {} }
 	for _, sp in Players:GetPlayers() do
 		if Z.untaetig[sp] then continue end
 		for art, wichtig in Spielstand.aufgabenArten(sp) do table.insert(gesucht[wichtig], art) end
 	end
 	local topf = if #gesucht[2] > 0 then gesucht[2] else gesucht[1]
-	local stelle = if #topf > 0 then table.find(modi, topf[math.random(1, #topf)]) else nil
-	if stelle and stelle > 2 then
-		local platz = math.random(1, 2)
-		modi[platz], modi[stelle] = modi[stelle], modi[platz]
-	end
-	table.insert(modi, IMMER_PLATZ, IMMER_DABEI)
+	local modi: any = R.portale(mischen(table.clone(MODUS_LISTE)), zurWahl, if #topf > 0 then topf[math.random(1, #topf)] else nil, IMMER_DABEI, IMMER_PLATZ)
 	for i = 1, 3 do
 		local m = modi[i]
 		local karte
@@ -54863,7 +54905,10 @@ local function matchStart(wahl: any)
 		end
 	end
 	Z.wartet = false
+	wahlNr += 1
+	for _, w in Z.wahl do zurWahl[w.modus] = wahlNr end
 	Z.modus = wahl.modus
+	if Z.modus == "zm" or Z.modus == "rk" then filmAus() end -- dort ist ohne Mitspieler sofort Schluss
 	Z.karte = wahl.karte
 	Z.sieger, Z.siegerId, Z.siegerTeam, Z.ergebnis = nil, nil, nil, {}
 	Z.runde, Z.zmOffen, Z.zmPause = 0, 0, 0
@@ -55152,6 +55197,34 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 	end
 end)
 
+-- Film drehen (Besitzer-Menü). Allein auf dem Server startet das gewünschte Match sofort; sind andere da, sieht der Besitzer nur ihrem zu.
+local filmStart: string? = nil
+Besitzer.filmen = function(sp: any, modus: string?): string
+	if not modus then
+		filmStart = nil
+		if not filmt(sp) then return "Es läuft gerade kein Film." end
+		sp:SetAttribute("Film", nil)
+		spielerDazu(sp)
+		botsAnpassen()
+		senden(sp)
+		return "Film aus. Du spielst wieder mit."
+	end
+	if Z.phase == "spiel" and (Z.modus == "zm" or Z.modus == "rk") then return "In dieser Spielart geht das nicht. Warte auf das Ende oder starte es in der Lobby." end
+	sp:SetAttribute("Film", true)
+	local k = Kampf.von(sp)
+	if k then
+		if Spielstand.vorGehen then pcall(Spielstand.vorGehen :: any, sp) end -- was er bis hierher geleistet hat, behält er
+		kaempferWeg(k)
+		botsAnpassen()
+	end
+	if Z.phase == "pause" and #Players:GetPlayers() == 1 then
+		filmStart = modus
+		return "Film ab! Schließ das Menü, gleich geht es los."
+	end
+	senden()
+	return "Film ab! Schließ das Menü, du siehst den anderen zu."
+end
+
 -- Der Erste auf dem Server: Die Portale wurden gewürfelt, bevor seine Aufgaben bekannt waren – noch einmal, solange niemand gestimmt hat
 local function portaleNeu(sp: Player)
 	if Z.phase ~= "pause" or next(Z.stimmen) ~= nil then return end
@@ -55222,7 +55295,13 @@ task.spawn(function()
 		local jetzt = os.clock()
 		local ok, f = pcall(function()
 			untaetigePruefen()
-			if Z.phase == "pause" then
+			if Z.phase == "pause" and filmStart then
+				local m = filmStart
+				filmStart = nil
+				local nr
+				repeat nr = math.random(1, #D.KARTEN) until not D.KARTEN[nr].big
+				matchStart({ modus = m, karte = nr })
+			elseif Z.phase == "pause" then
 				if Lobby.pruefen(Z.stimmen, #Z.wahl) or stimmeNeu then
 					stimmeNeu = false
 					senden()
@@ -55275,7 +55354,7 @@ task.spawn(function()
 				elseif Z.modus == "rk" then
 					aus = (Raketen.vorbei and jetzt - Raketen.vorbeiAb >= Raketen.NACHSPIEL) or #menschen() == 0 or (not Raketen.vorbei and jetzt >= Z.bis) -- fällt ein Kern kurz vor Schluss, sehen ihn trotzdem alle ganz explodieren
 				else
-					if #menschen() == 0 then aus = true end
+					if niemandDa() then aus = true end
 					if Z.modus == "dm" then
 						for _, k in Kampf.liste do
 							if k.k >= MODI.dm.ziel then
@@ -55298,6 +55377,7 @@ task.spawn(function()
 				if aus and Z.phase == "spiel" then matchEnde() end
 			elseif Z.phase == "ende" then
 				if jetzt >= Z.bis then
+					filmAus() -- ein Film dauert ein Match
 					Kampf.alleWeg()
 					Raketen.abbauen()
 					Karten.abbauen()
@@ -60764,7 +60844,8 @@ end
 function AKTION.besitzer(sp: any, p: any, was: any, wert: any)
 	if not Besitzer.ist(sp) then return end
 	if spaeter[sp] then return sagen(sp, "Dein Spielstand lädt noch – versuch es gleich noch einmal.", false) end -- sonst läge ein leerer Stand als „echter“ beiseite
-	local satz, gut = Besitzer.befehl(p, was, wert, neu, flicken)
+	local satz, gut
+	if was == "film" then satz, gut = Besitzer.film(sp, wert) else satz, gut = Besitzer.befehl(p, was, wert, neu, flicken) end
 	if satz then sagen(sp, satz, gut) end
 end
 
@@ -66327,6 +66408,7 @@ return BB
 local M = {}
 
 local ZEILEN: { { was: string, kopf: string, unter: string, werte: { { t: string, w: any } } } } = {
+	{ was = "film", kopf = "Film drehen", unter = "Bots kämpfen allein, du filmst: Klick = nächster Roboter, M = Menü", werte = { { t = "Teams", w = "tdm" }, { t = "Klassik", w = "kl" }, { t = "Jeder gegen jeden", w = "dm" }, { t = "Aus", w = "aus" } } },
 	{ was = "coins", kopf = "Coins", unter = "Coins dazugeben", werte = { { t = "+10.000", w = 10000 }, { t = "+100.000", w = 100000 }, { t = "+1.000.000", w = 1000000 } } },
 	{ was = "juwelen", kopf = "Juwelen", unter = "Juwelen dazugeben", werte = { { t = "+100", w = 100 }, { t = "+1.000", w = 1000 }, { t = "+10.000", w = 10000 } } },
 	{ was = "level", kopf = "Level", unter = "auf dieses Level setzen, auch nach unten", werte = { { t = "1", w = 1 }, { t = "25", w = 25 }, { t = "50", w = 50 }, { t = "100", w = 100 } } },
@@ -84318,7 +84400,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		Gui.zielfernrohr(false)
 		Zielbild.fernrohr(false, dt, cam.CFrame)
 		Zielbild.bild(0)
-		UIS.MouseIconEnabled = true
+		UIS.MouseIconEnabled = not Zuschauen.filmt
 		drehung += dt * 0.12
 		local s = Gui.stand
 		local tb = totBlick
@@ -84335,6 +84417,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			cam.CFrame = CFrame.lookAt(Vector3.new(math.cos(drehung) * radius, breite * 0.42 + 12, math.sin(drehung) * radius), Vector3.new(0, 4, 0))
 		end
 	end
+	Zuschauen.film(Gui.stand)
 	-- Siegerehrung am Matchende: Solange sie läuft, gilt ihre Kamera. Danach stellt der Ablauf oben sie im nächsten Bild wieder auf die eigene Figur (falls es eine gibt).
 	local jetztEhrung = Sieger.bild(cam, dt)
 	if jetztEhrung then Basenbild.fallAus() elseif Basenbild.kamera(cam) then jetztEhrung = true end
@@ -97803,6 +97886,7 @@ local Gui: any = require(script.Parent.Gui)
 local Hud: any = require(script.Parent.Hud)
 local Glas = require(script.Parent.Glas)
 local Leistung = require(script.Parent.Leistung)
+local Werk: any = require(script.Parent.Werk)
 
 local Z = {}
 Z.aktiv = false
@@ -97897,9 +97981,37 @@ function Z.aus()
 	xpLeiste(true)
 end
 
+-- Film drehen (Besitzer-Menü): Solange das Match läuft und kein Menü offen ist, sind alle Anzeigen und der Mauszeiger weg.
+Z.filmt = false
+local versteckt: { [ScreenGui]: boolean } = {}
+function Z.film(stand: any): boolean
+	local ich = Players.LocalPlayer
+	local an = ich:GetAttribute("Film") == true and stand ~= nil and stand.phase == "spiel" and not Gui.menuOffen
+	if an then
+		local pg = ich:FindFirstChild("PlayerGui")
+		for _, g in if pg then pg:GetChildren() else {} do
+			if g:IsA("ScreenGui") and g.Enabled then
+				versteckt[g] = true
+				g.Enabled = false
+			end
+		end
+	end
+	if an ~= Z.filmt then
+		Z.filmt = an
+		Werk.chat("film", an)
+		if not an then
+			for g in versteckt do
+				if g.Parent ~= nil and (g ~= gui or Z.aktiv) then g.Enabled = true end
+			end
+			table.clear(versteckt)
+		end
+	end
+	return an
+end
+
 -- Jedes Bild, solange man keinen eigenen Roboter hat. Gibt zurück, ob die Kamera jemandem folgt.
 function Z.bild(cam: Camera, dt: number, stand: any): boolean
-	if not stand or stand.phase ~= "spiel" or stand.untaetig or not (stand.modus == "zm" or (stand.modus == "kl" and stand.klPhase == "kampf")) then
+	if not stand or stand.phase ~= "spiel" or stand.untaetig or not (stand.modus == "zm" or (stand.modus == "kl" and stand.klPhase == "kampf") or Players.LocalPlayer:GetAttribute("Film") == true) then
 		Z.aus()
 		return false
 	end
