@@ -1098,6 +1098,67 @@ do
 	pruefe("Skins: Im Team trägt niemand große Flächen in der Farbe des Gegners", gegner == "", gegner)
 	pruefe("Skins: Kein Skin verschluckt im Team die Teamfarbe (glatter Lack, wenig Spiegelglanz)", teamFalsch == "", teamFalsch)
 
+	-- Drachenfürst (mythisch, Pass+): das aufwendigste Aussehen im Spiel, auf jeder Grafikstufe bis an die Grenze, links wie rechts
+	do
+		local FP = holen("shared/Fortschritt")
+		local nr = FP.PASS_SKIN or -1
+		local gut, sagt = nr > 0, ""
+		local function zieh(stufe: number, team: Color3?, hut: number?): (any, any)
+			local f = Bau.roboter({ name = "x", farbe = team or (SB.farben(nr)), akzent = team or C(61, 252, 255), skin = nr, hut = hut or 0, team = team ~= nil })
+			return f, SB.anziehen(f, nr, stufe)
+		end
+		if gut then
+			local zahlen = {}
+			for stufe, soll in { 6, 14, 30 } do
+				local _, k = zieh(stufe)
+				table.insert(zahlen, k.anzahl)
+				local neon = 0
+				for _, t in k.ordner:GetChildren() do if t:IsA("BasePart") and t.Material == M.Enum.Material.Neon then neon += 1 end end
+				if k.anzahl ~= soll or neon < 2 or neon % 2 ~= 0 then gut = false end -- auch auf „Niedrig“ glüht etwas, immer paarweise
+			end
+			sagt = table.concat(zahlen, "/")
+			-- kein anderer Skin trägt auf „Hoch“ mehr
+			for i = 1, #D.SKINS - 1 do
+				local s = D.SKINS[i + 1]
+				local k = SB.anziehen(Bau.roboter({ name = "x", farbe = Bau.farbe(s.c1), arm = Bau.farbe(s.arm), skin = i, hut = 0 }), i, 3)
+				if k.anzahl > zahlen[3] then gut = false sagt ..= " " .. s.n end
+			end
+			-- Ausbruch: Die Glut ist dann viel heller als in der Ruhe, danach wieder wie vorher; das Brustlicht macht mit
+			local f, k = zieh(3)
+			local function hell(): number
+				local s, n = 0, 0
+				for _, t in k.ordner:GetChildren() do if t:IsA("BasePart") and t.Material == M.Enum.Material.Neon then s += t.Color.G n += 1 end end
+				return s / n
+			end
+			k.bild(3.5, 0)
+			local ruhig, brust = hell(), f.Brustlicht.Color.G
+			k.bild(7.35, 0)
+			local laut = hell()
+			gut = gut and laut > ruhig + 0.25 and f.Brustlicht.Color.G > brust
+			k.bild(10.5, 0)
+			gut = gut and hell() < laut - 0.25
+			sagt ..= string.format(", Glut %.2f ruhig, %.2f im Ausbruch", ruhig, laut)
+			-- Mit Hut keine Hörner im Hut; im Team glüht nichts in der Farbe des Gegners (auch nicht im Ausbruch)
+			local _, mitHut = zieh(3, nil, 7)
+			for _, t in mitHut.ordner:GetChildren() do
+				local w = t:FindFirstChildOfClass("Weld")
+				if w and w.Part0.Name == "Kuppel" and t.Size.Z > 1 then gut = false sagt ..= " Horn im Hut" end
+			end
+			local ft, kt = zieh(3, C(70, 140, 255))
+			for _, t in { 3.5, 7.35, 9 } do
+				kt.bild(t, 0)
+				for _, x in kt.ordner:GetChildren() do
+					if x:IsA("BasePart") then
+						local h, s, v = x.Color:ToHSV()
+						if (h < 0.1 or h > 0.92) and s > 0.45 and v > 0.3 then gut = false sagt ..= " rot im blauen Team" break end
+					end
+				end
+			end
+			gut = gut and ft.PanzerL.Color:ToHex() == C(70, 140, 255):ToHex()
+		end
+		pruefe("Drachenfürst: 6/14/30 Teile, keiner trägt mehr; die Glut bricht regelmäßig aus; ohne Hörner unterm Hut; im Team ganz in der Teamfarbe", gut, sagt)
+	end
+
 	-- SkinLeben: nur nah, begrenzte Anzahl, folgt der Grafikstufe, nie vor der eigenen Ich-Sicht
 	local stufe0 = Leistung.stufe
 	Leistung.stufe = 3

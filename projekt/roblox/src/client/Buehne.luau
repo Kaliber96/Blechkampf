@@ -313,6 +313,7 @@ local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, 
 		end
 		m.Parent = welt
 		local b: Blick = if o.nah then hutBlick(o.hut or 0, 1.35, 0.4) else { mitte = Vector3.new(0, 2.6, 0), weit = if o.schau then 11.6 else 13.6, winkel = 0.45, hoch = 1.6 }
+		if o.skin == F.PASS_SKIN and not o.nah then b.mitte, b.weit = Vector3.new(0, if o.ziel then 3.3 else 2.85, 0), if o.ziel then 11 else b.weit * 1.12 end -- Schwingen und Hörner des Drachenfürsten ganz im Bild; ziel = Karte auf der Pass-Seite, von den Knien aufwärts
 		if o.karte then b = kartenBlick(o.krone == true, o.hut or 0, o.skin or 0, (tonumber(o.aura) or 0) > 0) end
 		menueLack(m)
 		b.kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true, puppe ~= nil)

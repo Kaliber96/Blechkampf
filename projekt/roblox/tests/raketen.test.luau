@@ -1278,6 +1278,27 @@ do
 		local es = RKs.seiten[2]
 		local function alarme(): number return SZ.mauer + SZ.tempo + SZ.flug + SZ.ort end
 
+		-- Wiederkommen: von den drei Plätzen der, der am weitesten vom nächsten Gegner weg ist; ist keiner in der Nähe, entscheidet der Zufall
+		do
+			local eigene, nie, plaetze = RKs.seiten[1], 0, {}
+			for _, q in eigene.sp do
+				Kampf.aufstellen(g, V3.new(q.X, 3.2, q.Z))
+				for _ = 1, 20 do
+					local o = RKs.startpunkt(k)
+					if V3.new(o.X - q.X, 0, o.Z - q.Z).Magnitude > 5 then nie += 1 end
+				end
+			end
+			Kampf.figurWeg(g)
+			g.lebt = false
+			for _ = 1, 60 do
+				local o = RKs.startpunkt(k)
+				for i, q in eigene.sp do
+					if V3.new(o.X - q.X, 0, o.Z - q.Z).Magnitude < 3 then plaetze[i] = true end
+				end
+			end
+			pruefe("Startplatz im Raketenkrieg: nie der, an dem ein Gegner steht; ohne Gegner in der Nähe jeder der drei", #eigene.sp == 3 and nie == 60 and plaetze[1] and plaetze[2] and plaetze[3], nie .. " von 60 Starts woanders")
+		end
+
 		-- a) Hineinlaufen (Anstoßen abgeschaltet), mit normalem Tempo bis in die Mitte: Der Server stellt ihn wieder hinaus, und von innen zählt kein Schuss
 		local feste: { any } = {}
 		for _, t in workspace.Karte.Basen:GetChildren() do
@@ -1347,12 +1368,19 @@ do
 			end
 			return false
 		end
+		-- Strahlen rechnet die Nachbildung gegen den eckigen Umriss runder Teile (Startschacht): In dessen Ecken ist im Spiel Luft, hier steckte das Auge im Schacht
+		local function rundeEcke(x: number, z: number): boolean
+			for _, w in M.waende() do
+				if w.rund and x > w.x0 and x < w.x1 and z > w.z0 and z < w.z1 then return true end
+			end
+			return false
+		end
 		local verdeckt, trotzdem, ehrlich, zaehlt = 0, 0, 0, 0
 		for _, z in ziele do
 			for _ = 1, 170 do
 				local w, r = math.random() * math.pi * 2, 8 + math.random() * 40
 				local p = V3.new(z.teil.Position.X + math.cos(w) * r, 2, z.teil.Position.Z + math.sin(w) * r)
-				if math.abs(p.X) > mk.w / 2 - 3 or math.abs(p.Z) > mk.h / 2 - 3 or M.blockiert(p.X, p.Z) then continue end
+				if math.abs(p.X) > mk.w / 2 - 3 or math.abs(p.Z) > mk.h / 2 - 3 or M.blockiert(p.X, p.Z) or rundeEcke(p.X, p.Z) then continue end
 				local auge = p + V3.new(0, 1.5, 0)
 				if sichtbar(auge, z.teil) then
 					-- ehrlich: irgendwohin auf das Teil zielen, auch auf Kanten; gemeldet wird, was der eigene Strahl trifft

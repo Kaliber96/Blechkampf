@@ -173,13 +173,22 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	L.zielNeu = zielNeu
 
 	-- ---------- Vorschau der XP im laufenden Match ----------
-	local function stand(l: any): any
-		-- Bonus für echte Mitspieler: gezählt wie auf dem Server (nur wer wirklich mitspielt)
+	local function echteSpieler(): number -- gezählt wie auf dem Server (nur wer wirklich mitspielt)
 		local echte = 0
 		for _, t in (G.stand and G.stand.tafel) or {} do
 			if t.uid then echte += 1 end
 		end
-		return { modus = l.modus, k = l.k, hs = l.hs, d = l.d, bs = l.bs, r = l.r, t = os.clock() - l.seit, online = echte >= 2,
+		return echte
+	end
+	-- Bonus für echte Mitspieler: Der Server zählt über das ganze Match und schreibt das Ergebnis an den Spieler; bis dahin gilt die Tafel
+	local function menschenZahl(): number
+		local n: any = ich:GetAttribute("Menschen")
+		return if type(n) == "number" then n else echteSpieler()
+	end
+	local function stand(l: any): any
+		local echte = menschenZahl()
+		local mit: any = ich:GetAttribute("Mitspieler")
+		return { modus = l.modus, k = l.k, hs = l.hs, d = l.d, bs = l.bs, r = l.r, t = os.clock() - l.seit, online = if mit == nil then echte >= 2 else mit == true, menschen = echte,
 			rk = if l.modus == "rk" and l.dabei then { rs = 0.01 } else nil } -- „dabei“ im Raketenkrieg: Die Zeit zählt, ohne einen eigenen Posten dazuzugeben
 	end
 	function L.vorschauXp(): number
@@ -260,7 +269,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		if not l or not ich then return end
 		if e.opferId == ich.UserId then l.serie = 0 end
 		if e.taeterId ~= ich.UserId or e.opferId == ich.UserId then return end
-		local w = Z.sofort(l.modus, l.r)
+		local w = Z.sofort(l.modus, l.r, menschenZahl())
 		l.k += 1
 		punkte(w.k, if e.zombie then "Zombie" else "Abschuss", W.WEISS)
 		if e.kopf then
@@ -286,7 +295,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		local bis = l.minute or 0
 		if minute <= bis or not (l.dabei or F.belohnung(stand(l)).zaehlt) then return end -- ohne Beteiligung zählt die Zeit nicht; sie kommt mit dem ersten Treffer nach
 		local xp = 0
-		for m = bis + 1, minute do xp += Z.einsatzXp(m) end
+		for m = bis + 1, minute do xp += Z.einsatzXp(m, l.modus, menschenZahl()) end
 		l.minute = minute
 		punkte(xp, "Einsatz", W.BLAU)
 	end
@@ -740,7 +749,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				end
 				if r > l.r then
 					local xp = 0
-					for x = l.r, r - 1 do xp += Z.sofort(l.modus, x).r end
+					for x = l.r, r - 1 do xp += Z.sofort(l.modus, x, menschenZahl()).r end
 					punkte(xp, if s.modus == "zm" then "Welle überstanden" else "Rundensieg", W.GRUEN)
 					l.r = r
 				end

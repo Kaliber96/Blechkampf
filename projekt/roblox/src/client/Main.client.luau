@@ -718,6 +718,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			if art then
 				if art.m == "sniper" then zoom = 22 elseif art.m == "jagd" then zoom = 30 elseif art.m == "lmg" or art.m == "ak" or art.m == "m4" then zoom = 52 elseif art.m == "pistol" or art.m == "deagle" or art.m == "shotgun" then zoom = 60 end
 			end
+			if w.zoom and not (art and (art.m == "sniper" or art.m == "jagd")) then zoom = w.zoom end -- Aufsatz Zielfernrohr
 			local ziel = SICHT + Waffe.sichtPlus + (zoom - SICHT - Waffe.sichtPlus) * Waffe.adsT -- Sprint und Rutschen: etwas weiter
 			local offen = ziel - cam.FieldOfView
 			if math.abs(offen) > 0.02 then cam.FieldOfView += offen * (1 - math.exp(-16 * dt)) elseif offen ~= 0 then cam.FieldOfView = ziel end -- sonst schliche es sich ewig heran und änderte sich in jedem Bild

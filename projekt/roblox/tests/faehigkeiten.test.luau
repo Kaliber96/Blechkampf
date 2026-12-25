@@ -373,7 +373,11 @@ do (function()
 		if k.Buehne.BackgroundTransparency < 0.55 then table.insert(dicht, "Bild " .. k.Buehne.BackgroundTransparency) end
 		for _, n in { "Selten", "Titel", "Text", "Stufe" } do
 			local s: any = k:FindFirstChild(n)
-			if not s or s.TextStrokeTransparency > 0.55 then table.insert(dicht, n .. " ohne Umriss") end
+			local u: any = s and s:FindFirstChildOfClass("UIStroke")
+			if not u or u.Thickness < 1.5 or u.Transparency > 0.2 or math.max(u.Color.R, u.Color.G, u.Color.B) > 0.1 or u.ApplyStrokeMode ~= M.Enum.ApplyStrokeMode.Contextual then
+				table.insert(dicht, n .. " ohne kräftigen dunklen Umriss")
+			end
+			if s and s.Font ~= M.Enum.Font.GothamBold then table.insert(dicht, n .. " nicht fett") end
 		end
 	end
 	w.AnchorPoint = M.Vector2.new(0.5, 1)
@@ -383,7 +387,7 @@ do (function()
 	local danach, t2 = GlasK.unscharfAn, tasten()
 	GuiK.menuOffen, GlasK.schau = menuVor, schauVor
 	pruefe("Wahl-Karten: Am Handy scheinen Feuer, Zielen, Laden, Ducken, Sprint und Tafel nicht durch das Glas, danach sind alle sechs wieder da", t0 == 6 and t1 == 0 and t2 == 6, t0 .. ", " .. t1 .. ", " .. t2)
-	pruefe("Wahl-Karten: klares, helles Glas – Fenster mindestens 80 %, Karten 88 %, Bildgrund 55 % durchsichtig, jede Schrift mit dunklem Umriss", #dicht == 0, table.concat(dicht, ", ", 1, math.min(5, #dicht)))
+	pruefe("Wahl-Karten: klares, helles Glas – Fenster mindestens 80 %, Karten 88 %, Bildgrund 55 % durchsichtig, jede Schrift fett und mit kräftigem dunklem Umriss", #dicht == 0, table.concat(dicht, ", ", 1, math.min(5, #dicht)))
 	pruefe("Wahl-Karten: Das Spiel dahinter ist nur weich, wenn das Fenster in der Mitte steht; kämpfen die anderen noch, bleibt es scharf", not vor and mitte and not unten and not danach,
 		string.format("vorher %s, Mitte %s, unten %s, danach %s", tostring(vor), tostring(mitte), tostring(unten), tostring(danach)))
 end)() end

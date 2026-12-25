@@ -400,7 +400,8 @@ function S.bauen(K: Kasten): any
 			local schild = W.seltenSchild(f, ra, UDim2.new(0.5, -62, 0, 24), UDim2.fromOffset(124, 18), 13, 13)
 			neu("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) }, schild)
 			if not istHut and s.bp then schild.Text = "Prestige " .. prestigeNr(si) end
-			tafelRand.Color, tafelRand.Thickness, tafelRand.Transparency = farbe, 2.4, 0
+			tafelRand.Color, tafelRand.Thickness, tafelRand.Transparency = farbe, if ra == "m" then 3.4 else 2.4, 0
+			W.laufrand(tafelRand, ra == "m")
 			tafel.BackgroundColor3, tafel.BackgroundTransparency = farbe, 0.72
 		end
 		if istHut then
@@ -419,6 +420,11 @@ function S.bauen(K: Kasten): any
 			local hat = p.skins[tostring(si)] == true
 			if p.skin == si then
 				infoKnopf("Ausgewählt", W.GRUEN, nil)
+			elseif s.ps and not hat then
+				infoKnopf("Nur auf Stufe " .. F.D.PASS.stufen .. " im Pass+", W.BG, function()
+					W.klang("klick")
+					G.menu(true, "pass")
+				end)
 			elseif s.bp and not hat then
 				infoKnopf("Nur als Belohnung für Prestige " .. prestigeNr(si), W.BG, nil)
 			else
@@ -433,11 +439,15 @@ function S.bauen(K: Kasten): any
 	end
 	-- Farb-Erklärung: von häufig nach selten, nur die Seltenheiten, die es auf der Seite gibt
 	local function seltenReihe(nr: number, welche: { string })
-		local anzahl = #welche
-		local reihe = neu("Frame", { Name = "Seltenheiten", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = nr, ZIndex = 12 }, inhalt)
-		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+		local je = if #welche > 6 and G.schmal() then math.ceil(#welche / 2) else #welche -- am Handy sind sieben nebeneinander zu klein zum Lesen: zwei Reihen
+		local reihe = neu("Frame", { Name = "Seltenheiten", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.ceil(#welche / je) * 24 - 4), LayoutOrder = nr, ZIndex = 12 }, inhalt)
+		if je < #welche then
+			neu("UIGridLayout", { CellSize = UDim2.new(1 / je, -5, 0, 20), CellPadding = UDim2.fromOffset(5, 4), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+		else
+			neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+		end
 		for n, art in welche do
-			local schild = W.seltenSchild(reihe, art, UDim2.new(), UDim2.new(1 / anzahl, -5, 1, 0), 12, 13)
+			local schild = W.seltenSchild(reihe, art, UDim2.new(), UDim2.new(1 / je, -5, 0, 20), 12, 13)
 			schild.LayoutOrder = n
 			neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3) }, schild)
 		end
@@ -448,16 +458,16 @@ function S.bauen(K: Kasten): any
 		if not p then return end
 		skinInfo(p)
 		K.ueberschrift(1, "Roboter-Skins – antippen zum Anprobieren")
-		seltenReihe(2, { "c", "u", "r", "e", "l", "p" })
+		seltenReihe(2, { "c", "u", "r", "e", "l", "m", "p" })
 		local g = gitter(3, 120)
 		for i0, s in D.SKINS do
 			local i = i0 - 1
 			local ra = F.skinSelten(i)
 			local hat = p.skins[tostring(i)] == true
-			-- Reihenfolge: nach Preis (häufig → legendär), Prestige-Skins am Ende
-			kachel(g, if s.bp then 900000 + i else F.skinPreis(i) * 10 + i0, { name = s.n, art = "s", i = i, farbe = W.seltenFarbe(if s.bp then "p" else ra), selten = if s.bp then "p" else ra, gewaehlt = i == (S.skin or p.skin), zu = s.bp and not hat, ausgeruestet = p.skin == i,
-				unten = if p.skin == i then "Ausgewählt" elseif hat then "gehört dir" elseif s.bp then "Prestige " .. prestigeNr(i) else K.zahl(F.skinPreis(i)) .. " Coins",
-				untenFarbe = if hat then W.GRUEN elseif s.bp then W.GRAU else W.COIN, klick = function()
+			-- Reihenfolge: nach Preis (häufig → legendär), dann der mythische aus dem Pass+, Prestige-Skins am Ende
+			kachel(g, if s.bp or s.ps then (if s.ps then 890000 else 900000) + i else F.skinPreis(i) * 10 + i0, { name = s.n, art = "s", i = i, farbe = W.seltenFarbe(if s.bp then "p" else ra), selten = if s.bp then "p" else ra, gewaehlt = i == (S.skin or p.skin), zu = (s.bp or s.ps) and not hat, ausgeruestet = p.skin == i,
+				unten = if p.skin == i then "Ausgewählt" elseif hat then "gehört dir" elseif s.ps then "Pass+ Stufe " .. F.D.PASS.stufen elseif s.bp then "Prestige " .. prestigeNr(i) else K.zahl(F.skinPreis(i)) .. " Coins",
+				untenFarbe = if hat then W.GRUEN elseif s.bp or s.ps then W.GRAU else W.COIN, klick = function()
 					S.skin, S.zuletzt = i, "s"
 					if G.profil then skinInfo(G.profil) end
 				end })
@@ -593,7 +603,7 @@ function S.bauen(K: Kasten): any
 					end
 				end })
 		end
-		K.absatz(4, "Auren und Schussfarben sind nur Zierde: Schaden und Feuerrate bleiben gleich. Bezahlt wird mit Coins.")
+		K.absatz(4, "Auren und Schussfarben sind nur Zierde: Schaden und Feuerrate bleiben gleich. Es gibt sie für Coins und in den Kisten (mythische Auren nur für Coins).")
 	end
 	function seiten.auren() zierSeite("a") end
 	function seiten.schuesse() zierSeite("s") end
@@ -947,6 +957,66 @@ function S.bauen(K: Kasten): any
 		K.absatz(nr + 2, "Geschafft: " .. fertig .. " von " .. #F.ALLE_ERFOLGE .. " Erfolgen", if fertig == #F.ALLE_ERFOLGE then W.GRUEN else nil).Name = "ErfolgeZahl"
 	end
 
+	-- ---------- Blech-Pass: das große Ziel (der mythische Skin am Ende des Pass+) ----------
+	-- Eine einzige lebende Bühne, die beim Neuzeichnen der Seite erhalten bleibt: Sonst würde der Roboter nach jedem Abholen neu gebaut
+	local zielBuehne: any = nil
+	local zielKasten: any = nil
+	function seiten.passZiel(nr: number)
+		local p = G.profil
+		local P0 = F.D.PASS
+		local l = F.passLohn("p", P0.stufen)
+		if not p or not p.pass or not l or l.k ~= "i" then return end
+		local B = p.pass
+		local eng = G.schmal()
+		local hat = p.skins[tostring(l.i)] == true
+		local bereit = B.own and B.stufe >= P0.stufen and not B.cp[tostring(P0.stufen)]
+		local karte = neu("Frame", { Name = "PassZiel", BorderSizePixel = 0, LayoutOrder = nr, Size = UDim2.new(1, 0, 0, if eng then 132 else 156), ClipsDescendants = true, ZIndex = 11 }, inhalt)
+		rund(karte, 10)
+		W.seltenGrund(karte, "m", true)
+		W.laufrand(W.strich(karte, W.WEISS, 3.4, 0), true)
+		W.strahlen(karte, UDim2.fromScale(0.21, 0.52), W.seltenFarbe("m"), if eng then 320 else 460, 11, 0.74)
+		W.glanz(karte, 12)
+		-- links der Skin in 3D (dreht sich, man kann ihn auch selbst drehen)
+		if not zielKasten then
+			zielKasten = neu("Frame", { Name = "PassZielBild", BackgroundTransparency = 1, ZIndex = 12 })
+			zielBuehne = Buehne.buehne(zielKasten, 12)
+		end
+		zielKasten.Size = UDim2.fromScale(0.42, 1)
+		zielKasten.Parent = karte
+		zielBuehne.setze("r", l.i, { skin = l.i, hut = 0, ziel = true })
+		zielBuehne.weiter()
+		-- rechts Name, Weg dorthin und Knopf
+		local r = neu("Frame", { Name = "Text", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.43, 0.5), Size = UDim2.new(0.57, -14, 0, if eng then 116 else 138), ZIndex = 13 }, karte)
+		local schild = W.seltenSchild(r, "m", UDim2.fromOffset(0, 0), UDim2.fromOffset(if eng then 84 else 118, if eng then 16 else 20), if eng then 11 else 14, 13)
+		neu("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 2) }, schild)
+		local name = W.text(r, F.teilName(l), UDim2.fromOffset(0, if eng then 18 else 22), UDim2.new(1, 0, 0, if eng then 32 else 40), if eng then 28 else 38, W.WEISS, 13, true)
+		name.Font = W.TITEL
+		name.TextStrokeTransparency = 0.4
+		local satz = if not hat then "Nur auf Stufe " .. P0.stufen .. " im Pass+" elseif bereit then "gehört dir · " .. F.lohnText(F.passGewinn(l, function() return true end)) else "gehört dir"
+		W.text(r, satz, UDim2.fromOffset(0, if eng then 50 else 62), UDim2.new(1, 0, 0, if eng then 16 else 20), if eng then 13 else 17, if hat then W.GRUEN else W.WEISS, 13, true)
+		local bahn = neu("Frame", { Name = "Weg", BackgroundColor3 = W.BG, BackgroundTransparency = 0.35, BorderSizePixel = 0, Position = UDim2.fromOffset(0, if eng then 69 else 84), Size = UDim2.new(1, 0, 0, if eng then 14 else 18), ZIndex = 13 }, r)
+		W.kreis(bahn)
+		local fuell = neu("Frame", { BackgroundColor3 = W.seltenFarbe("m"), BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp(B.stufe / P0.stufen, 0.03, 1), 1), ZIndex = 13 }, bahn)
+		W.kreis(fuell)
+		W.text(bahn, "Stufe " .. B.stufe .. " von " .. P0.stufen, UDim2.fromOffset(6, 1), UDim2.new(1, -12, 1, -2), if eng then 11 else 14, W.WEISS, 14).TextStrokeTransparency = 0.4
+		local knopf: any = K.knopf(r, if bereit then "Abholen" elseif hat then "Anlegen" else "Anprobieren", if bereit then W.GRUEN else W.AKZENT, function()
+			if bereit then
+				W.klang("kauf")
+				K.senden("pass", "p", P0.stufen)
+				return
+			end
+			W.klang("klick")
+			if hat then K.senden("skin", l.i) end
+			S.skin, S.zuletzt = l.i, "s"
+			G.menu(true, "skins")
+		end)
+		knopf.Name = "ZielKnopf"
+		knopf.AnchorPoint = Vector2.new(0, 1)
+		knopf.Position = UDim2.fromScale(0, 1)
+		knopf.Size = UDim2.fromOffset(if eng then 150 else 190, if eng then 28 else 30)
+		knopf.ZIndex = 14
+	end
+
 	-- ---------- Blech-Pass: Schiene mit Bildern ----------
 	-- Oben die freie Reihe, unten Pass+, dazwischen die Linie mit den Stufen. Gezeigt wird ab dem, was noch offen ist; ganz rechts steht immer die letzte Stufe.
 	local BREIT, SCHAU = 92, 16
@@ -977,22 +1047,30 @@ function S.bauen(K: Kasten): any
 		local strecke = neu("Frame", { Name = "Strecke", BackgroundColor3 = W.WEISS, BackgroundTransparency = 0.82, BorderSizePixel = 0, Position = UDim2.fromOffset(4, 95), Size = UDim2.fromOffset(#stufen * BREIT, 6), ZIndex = 12 }, rolle)
 		neu("Frame", { Name = "Fuellung", BackgroundColor3 = W.AKZENT, BorderSizePixel = 0, Size = UDim2.new(0, math.clamp((B.stufe - von + 0.5 + rest) * BREIT, 0, #stufen * BREIT), 1, 0), ZIndex = 13 }, strecke)
 		local function belohnung(spur: string, n: number, x: number, y: number)
-			local l = F.passLohn(spur, n)
+			local l = F.passLohn(spur, n, B.alt)
 			if not l then return end
 			local bereit = offen(spur, n)
 			local geholt = (if spur == "f" then B.cf else B.cp)[tostring(n)] ~= nil
 			local zu = spur == "p" and not B.own
-			local farbe = if l.k == "gem" then W.BLAU elseif l.k == "box" then W.seltenFarbe("e") else W.AKZENT
+			if not geholt then l = F.passGewinn(l, function(i: number) return p.skins[tostring(i)] == true end) end
+			local ra: string? = if l.k == "i" then F.teilSelten(l) else nil -- der mythische Skin am Ende
+			local farbe = if ra then W.seltenFarbe(ra) elseif l.k == "gem" then W.BLAU elseif l.k == "box" then W.seltenFarbe("e") else W.AKZENT
 			local b = neu("TextButton", { Name = "Lohn_" .. spur .. n, Text = "", AutoButtonColor = bereit, BackgroundColor3 = if bereit then W.GRUEN else farbe, BackgroundTransparency = if bereit then 0.6 else 0.82, BorderSizePixel = 0, Position = UDim2.fromOffset(x + 4, y), Size = UDim2.fromOffset(BREIT - 8, 80), ZIndex = 12 }, rolle)
 			rund(b, 8)
 			W.strich(b, if bereit then W.GRUEN else farbe, if bereit then 2.6 else 1.2, if bereit then 0 elseif geholt then 0.75 else 0.45)
 			local bild = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0, 46), ZIndex = 12 }, b)
-			if l.k == "box" then
+			if ra then
+				if not bereit then b.BackgroundTransparency = 0.5 end
+				local rand = b:FindFirstChildOfClass("UIStroke") :: any
+				rand.Thickness, rand.Transparency = 2.8, 0
+				W.laufrand(rand, true)
+				Buehne.bild(bild, "s", l.i, rolle)
+			elseif l.k == "box" then
 				Buehne.bild(bild, "k", Buehne.kistenNr(l.b), rolle)
 			else
 				W.wert(bild, l.k, 13, 0.8)
 			end
-			text(b, if l.k == "c" then K.zahl(l.v) .. " Coins" else F.lohnText(l), UDim2.fromOffset(3, 48), UDim2.new(1, -6, 0, 15), 13, if l.k == "c" then W.COIN else W.WEISS, 14)
+			text(b, if l.k == "c" then K.zahl(l.v) .. " Coins" elseif ra then F.teilName(l) else F.lohnText(l), UDim2.fromOffset(3, 48), UDim2.new(1, -6, 0, 15), 13, if l.k == "c" then W.COIN else W.WEISS, 14)
 			text(b, if bereit then "Abholen" elseif geholt then "Geholt" elseif zu then "mit Pass+" else "ab Stufe " .. n, UDim2.fromOffset(3, 63), UDim2.new(1, -6, 0, 13), 11, if bereit then W.GRUEN elseif geholt then W.GRUEN:Lerp(W.GRAU, 0.5) else W.GRAU, 14)
 			if geholt then neu("UICorner", { CornerRadius = UDim.new(0, 8) }, neu("Frame", { BackgroundColor3 = W.BG, BackgroundTransparency = 0.5, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 13 }, b)) end
 			if bereit then
@@ -1023,13 +1101,15 @@ function S.bauen(K: Kasten): any
 	function seiten.chancen(nr: number, art: string)
 		local p = G.profil
 		if not p then return end
-		local c = Z.chancen(art, function(i: number) return p.skins[tostring(i)] == true end, function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
+		local erste = type(p.st) == "table" and (p.st.kisten or 0) == 0 -- in der allerersten Kiste steckt sicher ein Skin oder Hut
+		local c = Z.chancen(art, function(i: number) return p.skins[tostring(i)] == true end, function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end, if erste then nil else F.zierBesitz(p))
 		local z = K.zeile(nr, 50)
 		z.Name = "Chancen_" .. art
 		local pech = (tonumber(p.pech) or 0) >= F.PECH and c.mindestens > 0
 		text(z, if c.sicher then "Ein legendäres Teil ist sicher. Jedes weitere Teil ist zu:"
-			elseif pech then "Pech-Schutz: In der nächsten Kiste steckt sicher ein Skin oder Hut, und zwar zu:"
-			else "Mindestens ein Skin oder Hut: " .. Z.prozent(c.mindestens) .. "   ·   Ist einer drin, dann zu:", UDim2.fromOffset(12, 3), UDim2.new(1, -24, 0, 15), 12, W.GRAU, 13, true)
+			elseif erste then "In deiner ersten Kiste steckt sicher ein Skin oder Hut."
+			elseif pech then "Pech-Schutz: In der nächsten Kiste steckt sicher ein Teil, und zwar zu:"
+			else "Mindestens ein Teil: " .. Z.prozent(c.mindestens) .. "   ·   Ist eines drin, dann zu:", UDim2.fromOffset(12, 3), UDim2.new(1, -24, 0, 15), 12, W.GRAU, 13, true)
 		for n, ra in Z.FOLGE do
 			local v = c.teil[ra]
 			local farbe = W.seltenFarbe(ra)
@@ -1045,6 +1125,7 @@ function S.bauen(K: Kasten): any
 	function seiten.vorher(reiter: string)
 		if reiter ~= "pass" then S.passVon = nil end -- beim nächsten Öffnen beginnt die Pass-Leiste wieder beim ersten Offenen
 		Buehne.retten()
+		if zielKasten then zielKasten.Parent = nil end -- die Bühne des Pass-Ziels überlebt das Neuzeichnen
 		-- Auf schmalen Bildern bekommt die Abstimmung die ganze Breite: Sonst bleibt vom Namen der Karte nur „Deathmatch ·…“ übrig
 		local mit = MIT[reiter] == true and G.profil ~= nil and not (reiter == "spielen" and G.schmal())
 		tafel.Visible = mit
@@ -1065,6 +1146,10 @@ function S.bauen(K: Kasten): any
 		schauWeg()
 		S.passVon = nil
 		buehne.setze("", 0)
+		if zielKasten then
+			zielKasten:Destroy()
+			zielKasten, zielBuehne = nil, nil
+		end
 		Buehne.abraeumen()
 	end
 	seiten.buehne = buehne

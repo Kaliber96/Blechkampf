@@ -75,6 +75,7 @@ gr("Rubinfürst", M.Glass, 0.2, C(255, 70, 100), 0.05)
 gr("Zwielicht", M.SmoothPlastic, 0.14, C(180, 150, 255))
 gr("Frostkaiser", M.Ice, 0.12, C(170, 235, 255))
 gr("Ewige Legende", M.SmoothPlastic, 0.2, C(255, 180, 50))
+gr("Drachenfürst", M.Metal, 0.1, C(255, 74, 24)) -- mythisch, nur aus dem Pass+ (Fortschritt.luau)
 
 local function name(nr: number?): string?
 	local s = nr and D.SKINS[nr + 1]
@@ -88,7 +89,7 @@ end
 -- (Ohren, Blätter, Flammen, Strahlenkranz): Darüber schwebt die Krone dann, statt darin zu stecken
 local KOPFSCHMUCK: { [string]: number } = {
 	Schachbrett = 0, Bronzeveteran = 0, ["Rubinfürst"] = 0, Frostkaiser = 0,
-	Goldritter = 2.47, ["Ewige Legende"] = 2.47, Erdbeere = 2.22, Panda = 2.17, Feuer = 2.51, Gewitter = 2.26, Honigwabe = 2, Tiger = 2.15, Holzkiste = 2.73,
+	Goldritter = 2.47, ["Ewige Legende"] = 2.47, Erdbeere = 2.22, Panda = 2.17, Feuer = 2.51, Gewitter = 2.26, Honigwabe = 2, Tiger = 2.15, Holzkiste = 2.73, ["Drachenfürst"] = 2.75,
 }
 -- So hoch über der Mitte schwebt sie bei diesem Hut und Skin; nil = keine zweite Krone
 function S.kroneHoch(hut: number, nr: number?): number?
@@ -825,6 +826,125 @@ BAU["Ewige Legende"] = function(w: Bauer)
 	w.teilchen("feuer", C(255, 200, 80), C(255, 90, 10), 9)
 	w.leuchten(C(255, 190, 70), 1.3)
 	w.schweif(C(255, 230, 140), C(255, 90, 10))
+end
+-- ---------- Drachenfürst (mythisch, nur aus dem Pass+) ----------
+-- Schwarzer und blutroter Panzer mit Glut darunter, Schwingen aus glühenden Klingen, Hörner, brennende Augen, Stachelschwanz. Alles atmet in derselben
+-- Glut, und alle paar Sekunden bricht sie aus: Die Schwingen reißen auf, die Adern laufen hell an.
+-- Gebaut wird paarweise vom Wichtigsten zum Feinsten: Auf „Niedrig“ bleiben Hörner und zwei Klingen je Seite, ab „Mittel“ kommen Glut, Augenfeuer und Dornen dazu.
+local GLUTTEILE: { [string]: number } = { Brustlicht = 0, Ader = 0.12, AugeL = 0.05, AugeR = 0.05, Rueckenlicht = 0.1, Guertelstreifen = 0.3, Schulterlicht = 0.25, Ohrlicht = 0.1, Handgelenk = 0.5, Beinlicht = 0.6, Sohle = 0.75, Duesenglut = 0.15, Antennenkugel = 0 }
+-- Lackteile in Schwarz statt Rot: So liegen die Platten wie Schuppen abwechselnd übereinander
+local NACHT: { [string]: boolean } = { Helmkamm = true, Kragen = true, Kinn = true, Ohrfinne = true, Schurz = true, SchenkelL = true, SchenkelR = true, ArmschieneL = true, ArmschieneR = true, Stiefelkappe = true, Tornisterdeckel = true, Bauch = true }
+BAU["Drachenfürst"] = function(w: Bauer)
+	local OBSIDIAN, BLUT, GLUT, HELL = C(26, 17, 21), C(150, 8, 22), C(255, 58, 14), C(255, 196, 92)
+	local lackteil = if w.team then w.figur:FindFirstChild("PanzerL") else nil
+	if lackteil and lackteil:IsA("BasePart") then BLUT, GLUT = lackteil.Color:Lerp(SCHWARZ, 0.25), lackteil.Color:Lerp(WEISS, 0.3) end -- im Team: alles in der Teamfarbe
+	-- Ausbruch: 0 = ruhige Glut, 1 = alles steht in Flammen (alle 7 Sekunden, schnell auf, langsam aus)
+	local function ausbruch(t: number): number
+		local x = t % 7
+		return if x < 0.35 then x / 0.35 elseif x < 1.9 then 1 - (x - 0.35) / 1.55 else 0
+	end
+	local glut: { { any } } = {} -- Teil, Versatz der Welle, Grundhitze, Farbe beim Bau
+	local function glueht(p: any, versatz: number, heiss: number?)
+		if p then table.insert(glut, { p, versatz, heiss or 0, p.Color }) end
+	end
+	-- Ohne Team trägt der Panzer sein eigenes Muster und glüht selbst (kostet kein einziges Teil); im Team bleiben Lack und Lichter in der Teamfarbe
+	if not w.team then
+		for _, p in w.lack do p.Color = if NACHT[p.Name] then OBSIDIAN else BLUT end
+		for _, p in w.figur:GetChildren() do
+			local v = GLUTTEILE[p.Name]
+			if v and p:IsA("BasePart") then glueht(p, v, if v <= 0.05 then 0.5 else 0) end -- Augen und Brustlicht brennen am hellsten
+			if (p.Name == "Antenne" or p.Name == "Antennenkugel") and p:IsA("BasePart") then p.Transparency = 1 end -- statt der Antenne trägt er Hörner
+		end
+	end
+	-- Schwingen: jede Klinge ist ein dunkler Keil, darin steckt dieselbe Form etwas größer und dünner aus Glut – zu sehen ist nur ihre glühende Kante
+	local KLINGEN = { { 2.6, 0.72, 1.1 }, { 2.4, 0.78, 0.6 }, { 1.95, 0.72, 0.12 } } -- Länge, Breite am Ansatz, Winkel nach oben
+	local schwinge: { { any } } = {}
+	local function klinge(i: number, kante: boolean)
+		for _, s in { -1, 1 } do
+			local k = KLINGEN[i]
+			local g = if kante then V(0.05, k[2] + 0.14, k[1] + 0.3) else V(0.11, k[2], k[1])
+			local z = w.z("Bauch", "w", g, CF(), if kante then GLUT else (if i == 2 then BLUT else OBSIDIAN), if kante then M.Neon else M.Metal)
+			if z then
+				table.insert(schwinge, { z, s, i, k })
+				if kante then glueht(z.teil, 0.2 + i * 0.12) else z.teil.Reflectance = 0.1 end
+			end
+		end
+	end
+	local function paar(f: (number, string) -> ())
+		f(-1, "L")
+		f(1, "R")
+	end
+	-- Hörner: nach außen geschwungen, mit derselben glühenden Kante
+	local function horn(kante: boolean)
+		if w.hut then return end
+		paar(function(s)
+			local lage = CF(0.4 * s, 0.42, 0.02) * W(0.3, 0, 0) * W(0, 0, -0.42 * s) * W(PI / 2, 0, 0) * W(0, 0, -PI / 2 * s)
+			if kante then
+				glueht(w.b("Kuppel", "w", V(0.06, 0.46, 1.5), lage * CF(0, 0, -0.7), GLUT, M.Neon), 0.05)
+			else
+				w.b("Kuppel", "w", V(0.2, 0.36, 1.3), lage * CF(0, 0, -0.62), OBSIDIAN, M.Metal)
+			end
+		end)
+	end
+	-- Dorn auf der Schulter: zeigt nach außen oben
+	local function dorn(g: Vector3, y: number, z: number, schraeg: number, farbe: Color3, mat: Enum.Material)
+		paar(function(s, seite)
+			local p = w.b("Panzer" .. seite, "w", g, CF(0.06 * s, y, z) * W(0, 0, -schraeg * s) * W(PI / 2, 0, 0) * W(0, 0, -PI / 2 * s) * CF(0, 0, -g.Z / 2), farbe, mat)
+			if mat == M.Neon then glueht(p, 0.25) end
+		end)
+	end
+	horn(false)
+	klinge(1, w.stufe == 1) -- auf „Niedrig“ ist sonst kein Platz für Glut: Dort glüht die oberste Klinge ganz
+	klinge(2, false)
+	-- ab „Mittel“
+	klinge(1, true)
+	klinge(2, true)
+	horn(true)
+	dorn(V(0.22, 0.34, 0.95), 0.12, -0.1, 0.62, OBSIDIAN, M.Metal)
+	-- ab „Hoch“
+	klinge(3, false)
+	klinge(3, true)
+	-- Augenfeuer: lodert von jedem Auge schräg nach oben außen
+	paar(function(s) glueht(w.b("Kuppel", "w", V(0.06, 0.2, 0.52), CF(0.26 * s, 0.05, -0.7) * W(0, 0.5 * s, 0) * W(0, 0, 0.75 * s) * W(0, -PI / 2 * s, 0) * CF(0, 0, -0.22), GLUT, M.Neon), 0, 0.5) end)
+	dorn(V(0.14, 0.24, 0.8), 0.06, 0.22, 1.0, GLUT, M.Neon)
+	paar(function(_, seite) w.b("Schiene" .. seite, "w", V(0.16, 0.2, 0.5), CF(0, 0.2, -0.1) * W(PI / 2 - 0.5, 0, 0) * CF(0, 0, -0.16), OBSIDIAN, M.Metal) end)
+	-- Schwanz: vier Glieder und eine glühende Speerspitze
+	local schwanzteile = {}
+	for i = 1, 4 do table.insert(schwanzteile, w.z("Bauch", "w", V(0.4 - i * 0.06, 0.34 - i * 0.05, 0.62), CF(), if i % 2 == 0 then BLUT else OBSIDIAN, M.Metal)) end
+	paar(function(s)
+		local z = w.z("Bauch", "w", V(0.06, 0.26, 0.6), CF(), GLUT, M.Neon)
+		if z then glueht(z.teil, 0.8) end
+		table.insert(schwanzteile, z)
+	end)
+	w.immer(function(t, v)
+		local auf = ausbruch(t)
+		local schlag = sin(t * (1.7 + v * 0.1)) * 0.1 + auf * 0.2
+		for _, e in schwinge do
+			local s, i, k = e[2] :: number, e[3] :: number, e[4] :: any
+			local hoch = k[3] + schlag * (1.2 - i * 0.2) - math.min(0.35, v * 0.015) * i * 0.5
+			w.stell(e[1], CF(0.24 * s, 0.66 - i * 0.14, 1.0 + i * 0.07) * W(0, -(PI / 2 + 0.36 - auf * 0.2) * s, 0) * W(hoch, 0, 0) * W(0, 0, PI) * CF(0, k[2] / 2 - 0.12, -k[1] / 2 + 0.1))
+		end
+		local cf = CF(0, -0.72, 0.42) * W(0.35, 0, 0)
+		for i, x in schwanzteile do
+			if i <= 4 then
+				cf = cf * W(0.2, sin(t * 2.6 - i * 0.7) * 0.26, 0) * CF(0, 0, 0.42)
+				w.stell(x, cf * W(0, PI, 0) * CF(0, 0, 0))
+			else
+				w.stell(x, cf * CF(0, 0, 0.5) * W(0, PI, 0) * W(0, 0, if i == 5 then PI / 2 else -PI / 2) * CF(0, 0.13, 0))
+			end
+		end
+	end)
+	w.immer(function(t)
+		local auf = ausbruch(t)
+		for _, e in glut do
+			local welle = 0.5 + 0.5 * sin((t * 0.55 - e[2]) * 2 * PI)
+			-- Im Team glühen die Kanten in der Farbe, die sie beim Bau bekommen haben (große Flächen: Teamfarbe)
+			e[1].Color = if w.team then (e[4] :: Color3):Lerp(SCHWARZ, 0.4 * (1 - welle)):Lerp(WEISS, auf * 0.45) else BLUT:Lerp(GLUT, 0.35 + 0.65 * welle):Lerp(HELL, max(auf, e[3] + welle * welle * 0.35))
+		end
+	end)
+	w.teilchen("feuer", GLUT, C(120, 0, 12), 12)
+	w.leuchten(C(255, 50, 20), 1.3)
+	w.schweif(C(255, 120, 40), C(120, 0, 16))
 end
 S.BAU, S.GRUND = BAU, GRUND
 

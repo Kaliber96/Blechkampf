@@ -1340,7 +1340,7 @@ do
 	M.lauf(1.2)
 	local dSpaet, kSpaet = feuern(b, 5) -- lange nach dem Wechsel hilft eine falsche Nummer niemandem: es zählt immer die Waffe, die der Server kennt
 	pruefe("Gun Game: Ein Schuss, der noch mit der vorigen Waffe unterwegs war, zählt nicht mit der neuen und kostet sie keine Kugel; die eigenen Schüsse der neuen Waffe zählen alle",
-		neu == 6 and voll == 25 and dAlt == 0 and kAlt == 0 and dNeu > 5 and kNeu == 1 and dOhne == dNeu and kOhne == 1 and dSpaet == dNeu and kSpaet == 1,
+		neu == 6 and voll == 30 and dAlt == 0 and kAlt == 0 and dNeu > 5 and kNeu == 1 and dOhne == dNeu and kOhne == 1 and dSpaet == dNeu and kSpaet == 1,
 		string.format("neue Waffe %d; alter Schuss: %.0f Schaden, %d Kugeln; neue: %.0f, %d; ohne Nummer: %.0f, %d; später: %.0f, %d", neu, dAlt, kAlt, dNeu, kNeu, dOhne, kOhne, dSpaet, kSpaet))
 	aufraeumen()
 	Kampf.modus, Kampf.ggFolge = "dm", {}
@@ -1479,10 +1479,187 @@ do
 	local oben = Kampf.botWerte(bot, k)
 	runde(0, 100)
 	local unten = Kampf.botWerte(bot, k)
-	pruefe("Bot-Stärke: wer 1,5-mal so oft trifft wie er fällt, behält seine Bots; Siege machen sie stärker, Tode leichter, nie über „schwer“ oder unter „leicht“",
-		math.abs(gleich - 1) < 0.01 and math.abs(oben.react - D.BOTSTUFE.schwer.react) < 1e-6 and math.abs(unten.react - leicht.react) < 1e-6,
+	pruefe("Bot-Stärke: wer 1,5-mal so oft trifft wie er fällt, behält seine Bots; Siege machen sie stärker, Tode leichter, nie über „meister“ oder unter „leicht“",
+		math.abs(gleich - 1) < 0.01 and Kampf.MEISTER ~= nil and math.abs(oben.react - Kampf.MEISTER.react) < 1e-6 and math.abs(oben.err - D.BOTSTUFE.schwer.err / 2) < 1e-6 and oben.dm == D.BOTSTUFE.schwer.dm and math.abs(unten.react - leicht.react) < 1e-6,
 		string.format("Können nach 6:4 %.2f, Reaktion oben %.2f s, unten %.2f s", gleich, oben.react, unten.react))
 	Spielstand.level = echt
+	aufraeumen()
+end
+
+-- 7a) Abschuss heilt: +30 Leben in Deathmatch, Team-Deathmatch und Gun Game, nie über das volle Leben und nie nach dem eigenen Tod; in den anderen Spielarten nicht
+do
+	leereKarte({})
+	local k = spielerDa("Sieger", 5010, V3.new(-60, 3.2, 0))
+	local bot = Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 2 })
+	local opfer = Kampf.neu({ name = "Opfer", bot = true, stufe = "normal", botWaffe = 2 })
+	k.team, bot.team, opfer.team = 0, 0, 1
+	bot.ups, opfer.ups = {}, {}
+	Kampf.aufstellen(bot, V3.new(-60, 3.2, 20))
+	local folge = Kampf.ggFolge
+	Kampf.ggFolge = { 2, 2, 2, 2, 2, 2, 2, 2, 2 }
+	local falsch, zeilen = 0, {}
+	for _, fall in { { "dm", 40, 70 }, { "tdm", 40, 70 }, { "gg", 40, 70 }, { "dm", 85, 100 }, { "bz", 40, 40 }, { "kl", 40, 40 }, { "rk", 40, 40 } } do
+		Kampf.modus = fall[1]
+		for _, t in { k, bot } do
+			if fall[1] == "kl" then t.ups = {} t.werte.p = nil end
+			Kampf.aufstellen(opfer, V3.new(60, 3.2, 0))
+			t.ggStufe, t.hp = 1, fall[2]
+			t.hum.Health = t.hp
+			Kampf.tot(opfer, t)
+			if t.hp ~= fall[3] or t.hum.Health ~= fall[3] then
+				falsch += 1
+				table.insert(zeilen, string.format("%s %s: %d → %d", fall[1], t.name, fall[2], t.hp))
+			end
+		end
+	end
+	-- Seine Rakete trifft noch, als er selbst schon gefallen ist
+	Kampf.modus = "dm"
+	Kampf.aufstellen(opfer, V3.new(60, 3.2, 0))
+	Kampf.tot(k, nil)
+	local hp = k.hp
+	Kampf.tot(opfer, k)
+	pruefe("Abschuss bringt 30 Leben in dm, tdm und gg, Spielern wie Bots; höchstens bis zum vollen Leben, nicht in Blitz, Klassik und Raketenkrieg, nicht nach dem eigenen Tod", falsch == 0 and k.hp == hp and not k.lebt,
+		if falsch == 0 then "40 → 70, 85 → 100" else table.concat(zeilen, ", "))
+	Kampf.ggFolge = folge
+	aufraeumen()
+end
+
+-- 7b) Was ein Bot merkt: Er sieht 80° nach jeder Seite. Von hinten merkt er nur, wer näher als 12 Studs ist oder eben geschossen hat (90 Studs, mit Schalldämpfer 25)
+do
+	leereKarte({})
+	local function merkt(ort: any, wie: string?): boolean
+		local b = Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 2 })
+		local z = Kampf.neu({ name = "Ziel", bot = false })
+		b.ups, z.ups = {}, {}
+		Kampf.aufstellen(z, ort)
+		Kampf.aufstellen(b, V3.new(0, 3.2, 0))
+		b.ausricht.CFrame = M.CFrame.lookAt(V3.zero, V3.new(0, 0, -1)) -- schaut nach −Z
+		b.wurzel.CFrame = M.CFrame.lookAt(b.wurzel.Position, b.wurzel.Position + V3.new(0, 0, -1))
+		if wie then
+			z.werte.sil = wie == "leise"
+			z.knallOrt, z.knallZeit = ort, M.jetzt()
+		end
+		M.lauf(0.13) -- genau ein Denkschritt
+		local da = b.ki.ziel == z
+		aufraeumen()
+		return da
+	end
+	local vorn, seite, hinten, nah = merkt(V3.new(5, 3.2, -40)), merkt(V3.new(30, 3.2, -10)), merkt(V3.new(5, 3.2, 40)), merkt(V3.new(0, 3.2, 9))
+	local laut, leise, leiseNah = merkt(V3.new(5, 3.2, 40), "laut"), merkt(V3.new(5, 3.2, 40), "leise"), merkt(V3.new(5, 3.2, 20), "leise")
+	pruefe("Bot sieht nach vorn und zur Seite, nicht hinter sich; von hinten merkt er, wer ganz nah ist oder schießt (Schalldämpfer: nur aus der Nähe)", vorn and seite and not hinten and nah and laut and not leise and leiseNah,
+		string.format("vorn %s, seitlich %s, hinten %s, hinten nah %s, Schuss hinten %s, leiser Schuss 40 Studs %s, 20 Studs %s", tostring(vorn), tostring(seite), tostring(hinten), tostring(nah), tostring(laut), tostring(leise), tostring(leiseNah)))
+end
+
+-- 7c) Deckung: Beim Nachladen und mit wenig Leben geht er hinter die Mauer in der Nähe, hockt dort und kommt danach wieder hoch
+do
+	local lage: { [string]: any } = {}
+	for _, fall in { "laden", "knapp" } do
+		-- eine kurze Mauer 8 Studs neben ihm
+		leereKarte({ { 96, 66, 4, 16, 0, 10 } })
+		local z = Kampf.neu({ name = "Ziel", bot = false })
+		z.ups = {}
+		Kampf.aufstellen(z, V3.new(-45, 3.2, 6))
+		local b = Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 6 })
+		b.ups = {}
+		Kampf.aufstellen(b, V3.new(4, 3.2, -2))
+		b.ausricht.CFrame = M.CFrame.lookAt(b.wurzel.Position, z.wurzel.Position).Rotation
+		b.wurzel.CFrame = M.CFrame.lookAt(b.wurzel.Position, z.wurzel.Position)
+		z.schutzBis, b.schutzBis = 1e9, 1e9
+		M.lauf(0.3)
+		if fall == "laden" then
+			b.ammo = 0
+			Kampf.nachladen(b)
+		else
+			b.hp = 25
+		end
+		local verdeckt, tief, zahl = 0, 0, 0
+		M.lauf(0.7)
+		for _ = 1, 10 do
+			M.lauf(0.1)
+			if fall == "laden" and b.ladenBis <= M.jetzt() then break end -- fertig geladen: Jetzt darf er wieder heraus
+			zahl += 1
+			if not Kampf.sicht(z.wurzel.Position + V3.new(0, 1.45, 0), b.wurzel.Position + V3.new(0, 1.45, 0)) then verdeckt += 1 end
+			if b.hum.HipHeight < 0.6 then tief += 1 end
+		end
+		b.hp = 100
+		M.lauf(6)
+		lage[fall] = { verdeckt = verdeckt, tief = tief, zahl = zahl, voll = b.ammo > 0, wieder = b.ki.duckt ~= true or b.ki.ziel == z }
+		aufraeumen()
+	end
+	local a, c = lage.laden, lage.knapp
+	pruefe("Bot lädt in Deckung nach und zieht sich mit wenig Leben dorthin zurück, geduckt; danach kämpft er weiter", a.zahl >= 4 and a.verdeckt >= a.zahl - 2 and c.verdeckt >= 7 and a.tief >= a.zahl - 3 and a.tief >= 2 and c.tief >= 4 and a.voll and a.wieder and c.wieder,
+		string.format("verdeckt %d von %d (beim Laden) und %d von 10, geduckt %d und %d", a.verdeckt, a.zahl, c.verdeckt, a.tief, c.tief))
+end
+
+-- 7d) Bots untereinander: in Deathmatch so stark wie die Menschen im Mittel, in Teams immer „normal“. Ohne Gegner in Sicht läuft er nie genau zu einem hin
+do
+	leereKarte({ { 95, 0, 10, 100, 0, 12 } }) -- hinten ist ein Durchgang frei
+	local Spielstand = holen("server/Spielstand")
+	local echt = Spielstand.level
+	Spielstand.level = function() return 20 end
+	local _, sp = spielerDa("Lehrling", 5011, V3.new(60, 3.2, 0))
+	Kampf.koennenSetzen(sp, 0)
+	M.lauf(1.1)
+	local a, b = Kampf.neu({ name = "A", bot = true, stufe = "normal", botWaffe = 2 }), Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 2 })
+	a.neigung, b.neigung = 0, 0
+	local dm = Kampf.botWerte(a, b).react
+	Kampf.modus = "tdm"
+	local tdm = Kampf.botWerte(a, b).react
+	pruefe("Bots untereinander: in Deathmatch passend zu den Menschen, in Teams „normal“", math.abs(dm - D.BOTSTUFE.leicht.react) < 1e-6 and math.abs(tdm - D.BOTSTUFE.normal.react) < 1e-6, string.format("Reaktion %.2f s und %.2f s", dm, tdm))
+	Spielstand.level = echt
+	aufraeumen()
+	Kampf.modus = "dm"
+	local genau, zahl = 0, 0
+	local z = Kampf.neu({ name = "Ziel", bot = false })
+	z.ups = {}
+	Kampf.aufstellen(z, V3.new(60, 3.2, 10))
+	for _ = 1, 40 do
+		local k = Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 2 })
+		k.ups = {}
+		Kampf.aufstellen(k, V3.new(-60, 3.2, 0))
+		M.lauf(0.13)
+		if k.ki.wp then
+			zahl += 1
+			if (k.ki.wp - z.wurzel.Position).Magnitude < 0.5 then genau += 1 end
+		end
+		Kampf.entfernen(k)
+	end
+	pruefe("Bot ohne Gegner in Sicht läuft nie genau zu einem hin, den er nicht kennen kann", zahl >= 35 and genau == 0, genau .. " von " .. zahl)
+	aufraeumen()
+end
+
+-- 7e) Zielen: Am Anfang eines Kampfes ungenauer als nach einer Sekunde; auf einen Rennenden hält er nicht vor (die Kugel ist sofort da)
+do
+	leereKarte({})
+	local z = Kampf.neu({ name = "Ziel", bot = false })
+	z.ups = {}
+	Kampf.aufstellen(z, V3.new(0, 3.2, -30))
+	local METH = M.meta.METH
+	local strahl = METH.Raycast
+	local summe, zahl, vorn = { 0, 0 }, { 0, 0 }, 0
+	for i = 1, 60 do
+		local b = Kampf.neu({ name = "B", bot = true, stufe = "normal", botWaffe = 2 })
+		b.ups = {}
+		Kampf.aufstellen(b, V3.new(0, 3.2, 0))
+		b.stunBis = M.jetzt() + 1e9
+		b.ki.ziel, b.ki.gesehen, b.ki.schreck, b.ki.seiteBis = z, M.jetzt() - (if i % 2 == 0 then 0.35 else 3), 0, 1e9
+		z.schutzBis = 1e9
+		local j = i % 2 + 1
+		METH.Raycast = function(s: any, von: any, r: any, p: any)
+			if p and p.FilterType == M.Enum.RaycastFilterType.Exclude then
+				local soll = z.wurzel.Position + V3.new(0, 0.3, 0) - von
+				summe[j] += math.abs(math.atan2(r.X, -r.Z) - math.atan2(soll.X, -soll.Z))
+				zahl[j] += 1
+			end
+			return strahl(s, von, r, p)
+		end
+		b.stunBis = 0
+		M.lauf(0.13)
+		METH.Raycast = strahl
+		Kampf.entfernen(b)
+	end
+	local frueh, spaet = summe[1] / math.max(1, zahl[1]), summe[2] / math.max(1, zahl[2])
+	pruefe("Bot zielt am Anfang eines Kampfes deutlich ungenauer als später", zahl[1] >= 20 and zahl[2] >= 20 and frueh > spaet * 1.3, string.format("Abweichung im Mittel %.1f° und %.1f° (%d und %d Schüsse)", math.deg(frueh), math.deg(spaet), zahl[1], zahl[2]))
 	aufraeumen()
 end
 
@@ -1499,6 +1676,7 @@ do
 		local b = Kampf.neu({ name = "B", bot = true, stufe = "schwer", botWaffe = 2 })
 		b.ups = {}
 		Kampf.aufstellen(b, V3.new(-2, 3.2, 0))
+		b.ki.ziel = z -- er hat ihn schon im Blick (sonst sähe er ihn erst, wenn er sich zu ihm umdreht)
 		local kipp, vor = 0, nil
 		for _ = 1, 100 do
 			M.lauf(0.12)

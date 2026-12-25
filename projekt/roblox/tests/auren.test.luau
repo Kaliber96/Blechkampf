@@ -552,6 +552,397 @@ do
 	kamera(20)
 	M.lauf(0.3)
 end
+-- Paket aura1: Staubwirbel bis Kirschblüten laufen in Runden: Am Höhepunkt wird der Boden deutlich heller als in der Ruhe und ein Teilchenstoß bricht los,
+-- genau einmal je Runde, im ersten Bild nie, nach einem Sprung der Uhr nie; und nichts springt
+do
+	-- Name, Runde, Höhepunkt (Sekunden in der Runde)
+	local FALL = { { "Staubwirbel", 6, 3.9 }, { "Seifenblasen", 7, 4.9 }, { "Glühwürmchen", 8, 5.6 }, { "Herbstlaub", 8, 4.4 }, { "Zahnräder", 6, 4 }, { "Konfetti", 6, 3.6 }, { "Schneegestöber", 8, 4.2 }, { "Herzklopfen", 7, 5.4 }, { "Kirschblüten", 9, 5.6 } }
+	local matt, falsch, weit = {}, {}, {}
+	local jetzt = 0
+	local stoss: { any } = {}
+	local frisch: { [any]: boolean } = {}
+	local METH = M.meta.METH
+	local emit, leer = METH.Emit, METH.Clear
+	METH.Emit = function(q: any, n: number)
+		table.insert(stoss, { q = q, n = n, t = jetzt })
+		return emit(q, n)
+	end
+	METH.Clear = function(q: any)
+		frisch[q] = true
+		return leer(q)
+	end
+	kamera(20)
+	for _, x in FALL do
+		local name, runde, spitze = x[1], x[2], x[3]
+		local nr = 0
+		for i, y in Zi.AUREN do if y.n == name then nr = i end end
+		local f = roboter(nr)
+		f.Parent = workspace
+		local a = AB.anziehen(f, nr, 3)
+		-- Das erste Bild liegt kurz nach dem Höhepunkt: Der wird nicht nachgeholt
+		jetzt = 700 * runde + spitze + 0.05
+		table.clear(stoss)
+		a.bild(jetzt, 1 / 60)
+		local zuviel = #stoss
+		local n = 0
+		repeat
+			a.bild(n * 0.03, 0.03)
+			n += 1
+		until a.offen() == 0 or n > 4000
+		for i = 0, 180 do a.bild(800 * runde + i / 60, 1 / 60) end -- der Auftritt ist vorbei
+		local teile = a.ordner:GetDescendants()
+		local alt: { [any]: any } = {}
+		local sprung, was = 0, ""
+		local function folgt(k: any, ort: any, da: boolean)
+			local vor = alt[k]
+			if da and vor and (ort - vor).Magnitude > sprung then sprung, was = (ort - vor).Magnitude, k.ClassName end
+			alt[k] = if da then ort else nil
+		end
+		table.clear(stoss)
+		local ab = 801 * runde
+		local dunkel, hell, wann = math.huge, 0, 0
+		for i = 0, runde * 120 - 1 do
+			jetzt = ab + (i + 0.5) / 60
+			table.clear(frisch)
+			a.bild(jetzt, 1 / 60)
+			local summe = 0
+			for _, k in teile do
+				local art = k.ClassName
+				if art == "SurfaceGui" then
+					local we = k.Parent:FindFirstChildOfClass("Weld")
+					if not we then continue end
+					folgt(k, we.C0.Position, k.Enabled)
+					if k.Enabled and we.C0.Position.Y < -1.9 and math.abs(we.C0.UpVector.Y) > 0.97 then summe += k.Brightness * k.Parent.Size.X ^ 2 end
+				elseif art == "Trail" then
+					if frisch[k] then alt[k] = nil end
+					folgt(k, k.Attachment0.Position, k.Brightness > 0.1)
+				end
+			end
+			dunkel = math.min(dunkel, summe)
+			if summe > hell then hell, wann = summe, (jetzt - ab) % runde end
+		end
+		if hell < 1.5 * dunkel or wann < spitze or wann > spitze + 0.6 then table.insert(matt, string.format("%s %.1f-mal so hell bei %.1f s", name, hell / dunkel, wann)) end
+		if sprung > 0.6 then table.insert(weit, string.format("%s: %s %.1f", name, was, sprung)) end
+		-- Stöße: am Höhepunkt der stärkste, in beiden Runden dieselben
+		local je: { { [string]: number } } = { {}, {} }
+		local mitte, gesamt = { 0, 0 }, 0
+		for _, y in stoss do
+			local r = if y.t < ab + runde then 1 else 2
+			local s = y.t - ab - (r - 1) * runde
+			local wort = string.format("%d Teilchen bei %.1f s", y.n, s)
+			je[r][wort] = (je[r][wort] or 0) + 1
+			gesamt += y.n
+			if s >= spitze and s < spitze + 0.6 then mitte[r] += y.n end
+		end
+		local gleich = mitte[1] == mitte[2] and mitte[1] >= 12 and mitte[1] * 2 >= gesamt / 4
+		for wort, m in je[1] do if je[2][wort] ~= m then gleich = false end end
+		for wort, m in je[2] do if je[1][wort] ~= m then gleich = false end end
+		-- lange weggeschaut: Die Uhr springt über viele Höhepunkte
+		table.clear(stoss)
+		a.bild(jetzt + 5 * runde + spitze + 0.1, 1 / 60)
+		zuviel += #stoss
+		if not gleich or zuviel > 0 then table.insert(falsch, string.format("%s (%d und %d am Höhepunkt, %d zu viel)", name, mitte[1], mitte[2], zuviel)) end
+		f:Destroy()
+	end
+	METH.Emit, METH.Clear = emit, leer
+	pruefe("Neun Auren von Staubwirbel bis Kirschblüten: Am Höhepunkt ist der Boden mindestens anderthalbmal so hell wie in der Ruhe", #matt == 0, liste(matt))
+	pruefe("Neun Auren von Staubwirbel bis Kirschblüten: Der Teilchenstoß kommt genau einmal je Runde und wird nie nachgeholt", #falsch == 0, liste(falsch))
+	pruefe("Neun Auren von Staubwirbel bis Kirschblüten: Zeichnungen und Lichtspuren bewegen sich ohne Sprung", #weit == 0, liste(weit))
+end
+-- Paket aura2: Schweißfunken bis Schattenrauch laufen nicht im Kreis, sondern haben einen Ablauf: Einmal je Runde kommt der Höhepunkt (der Boden blitzt deutlich auf, Teilchen spritzen),
+-- jede Runde genau gleich oft und zur selben Zeit; nichts springt, und ein Sprung der Uhr holt nichts nach
+do
+	local RUNDE = { ["Schweißfunken"] = 6, Giftnebel = 7, Notenwirbel = 8, Feuerkreis = 6, Frostkristalle = 8, Funkenblitz = 5, Magnetringe = 7, Wasserspirale = 7, Schattenrauch = 8 }
+	local BILDER = 30 -- je Sekunde
+	local matt, ungleich, sprung, nachgeholt = {}, {}, {}, {}
+	local geprueft, jetzt = 0, 0
+	local stoesse: { any } = {}
+	local METH = M.meta.METH
+	local emit = METH.Emit
+	METH.Emit = function(s: any, n: number)
+		table.insert(stoesse, { q = s, n = n, t = jetzt })
+		return emit(s, n)
+	end
+	kamera(20)
+	for nr, x in Zi.AUREN do
+		local takt = RUNDE[x.n]
+		if not takt then continue end
+		geprueft += 1
+		local f = roboter(nr)
+		f.Parent = workspace
+		local a = AB.anziehen(f, nr, 3)
+		local n = 0
+		repeat
+			a.bild(n * 0.03, 0.03)
+			n += 1
+		until a.offen() == 0 or n > 4000
+		for i = 0, 90 do a.bild(5000 + i / BILDER, 1 / BILDER) end -- der Auftritt ist vorbei
+		local tafeln, strahlen = {}, {}
+		for _, k in a.ordner:GetDescendants() do
+			if k.ClassName == "SurfaceGui" then
+				local we = k.Parent:FindFirstChildOfClass("Weld")
+				if we then table.insert(tafeln, { g = k, we = we, gr = k.Parent.Size.X ^ 2 }) end
+			elseif k.ClassName == "Beam" and x.n ~= "Funkenblitz" then -- seine Bögen zacken absichtlich
+				table.insert(strahlen, k)
+			end
+		end
+		local alt = {}
+		local weit, wo = 0, ""
+		local function folgt(key: any, p: any, an: boolean, was: string)
+			local q = alt[key]
+			if an and q then
+				local d = (p - q).Magnitude
+				if d > weit then weit, wo = d, was end
+			end
+			alt[key] = if an then p else nil
+		end
+		-- zwei ganze Runden
+		local anfang = math.ceil(5010 / takt) * takt
+		a.bild(anfang - 0.5 / BILDER, 1 / BILDER)
+		table.clear(alt)
+		table.clear(stoesse)
+		local dunkel, hell = math.huge, 0
+		for i = 0, takt * 2 * BILDER - 1 do
+			jetzt = anfang + (i + 0.5) / BILDER
+			a.bild(jetzt, 1 / BILDER)
+			local summe = 0
+			for _, k in tafeln do
+				local c = k.we.C0
+				folgt(k.g, c.Position, k.g.Enabled, "Zeichnung")
+				if k.g.Enabled and c.Position.Y < -1.9 and math.abs(c.UpVector.Y) > 0.97 then summe += k.g.Brightness * k.gr end
+			end
+			for _, k in strahlen do
+				local an = k.Enabled and k.Brightness > 0.05
+				folgt(k.Attachment0, k.Attachment0.Position, an, "Strahl")
+				folgt(k.Attachment1, k.Attachment1.Position, an, "Strahl")
+			end
+			dunkel, hell = math.min(dunkel, summe), math.max(hell, summe)
+		end
+		if hell < dunkel * 1.6 then table.insert(matt, string.format("%s: Boden nur %.2f-mal so hell wie in Ruhe", x.n, hell / dunkel)) end
+		if weit > 1.25 then table.insert(sprung, string.format("%s: %s %.1f weit in einem Bild", x.n, wo, weit)) end
+		-- jede Quelle: dieselben Stöße in beiden Runden
+		local quellen: { [any]: any } = {}
+		local meist = 0
+		for _, y in stoesse do
+			local r = if y.t < anfang + takt then 1 else 2
+			quellen[y.q] = quellen[y.q] or { {}, {} }
+			table.insert(quellen[y.q][r], { n = y.n, s = y.t - anfang - (r - 1) * takt })
+			meist = math.max(meist, y.n)
+		end
+		local gleich = meist >= 12
+		for _, y in quellen do
+			if #y[1] ~= #y[2] then
+				gleich = false
+				continue
+			end
+			for i, z in y[1] do
+				if z.n ~= y[2][i].n or math.abs(z.s - y[2][i].s) > 1.5 / BILDER then gleich = false end
+			end
+		end
+		if not gleich then table.insert(ungleich, x.n) end
+		-- die Uhr springt (Aura war lange nicht zu sehen): kein Stoß wird nachgeholt
+		table.clear(stoesse)
+		a.bild(jetzt + 4 * takt + 0.6 * takt, 1 / BILDER)
+		if #stoesse > 0 then table.insert(nachgeholt, x.n) end
+		f:Destroy()
+	end
+	METH.Emit = emit
+	pruefe("Aura-Ablauf 2: Bei neun Auren leuchtet der Boden im Höhepunkt mindestens 1,6-mal so hell wie im dunkelsten Augenblick", geprueft == 9 and #matt == 0, liste(matt))
+	pruefe("Aura-Ablauf 2: Teilchenstöße kommen in jeder Runde genau einmal zur selben Zeit, ein Sprung der Uhr holt nichts nach", #ungleich == 0 and #nachgeholt == 0, liste(ungleich) .. liste(nachgeholt))
+	pruefe("Aura-Ablauf 2: Keine Zeichnung und kein Strahl springt", #sprung == 0, liste(sprung))
+end
+-- Paket aura3: Plasmakugel bis Drachenfeuer haben einen Ablauf mit Höhepunkt: Der Boden blitzt einmal je Runde deutlich auf, Teilchenstöße kommen in jeder Runde genau einmal zur selben Zeit,
+-- nichts springt, und ein Sprung der Uhr holt nichts nach
+do
+	local RUNDE = { Plasmakugel = 6, ["Phönixglut"] = 8, Sternenstaub = 9, Matrixregen = 7, Runenkreis = 8, Geisterschar = 9, Supernova = 7, Drachenfeuer = 10 }
+	local BILDER = 30 -- je Sekunde
+	local matt, ungleich, sprung, nachgeholt = {}, {}, {}, {}
+	local geprueft, jetzt = 0, 0
+	local stoesse: { any } = {}
+	local METH = M.meta.METH
+	local emit = METH.Emit
+	METH.Emit = function(s: any, n: number)
+		table.insert(stoesse, { q = s, n = n, t = jetzt })
+		return emit(s, n)
+	end
+	kamera(20)
+	for nr, x in Zi.AUREN do
+		local takt = RUNDE[x.n]
+		if not takt then continue end
+		geprueft += 1
+		local f = roboter(nr)
+		f.Parent = workspace
+		local a = AB.anziehen(f, nr, 3)
+		local n = 0
+		repeat
+			a.bild(n * 0.03, 0.03)
+			n += 1
+		until a.offen() == 0 or n > 4000
+		for i = 0, 90 do a.bild(5000 + i / BILDER, 1 / BILDER) end -- der Auftritt ist vorbei
+		local tafeln, strahlen = {}, {}
+		for _, k in a.ordner:GetDescendants() do
+			if k.ClassName == "SurfaceGui" then
+				local we = k.Parent:FindFirstChildOfClass("Weld")
+				if we then table.insert(tafeln, { g = k, we = we, gr = k.Parent.Size.X ^ 2 }) end
+			elseif k.ClassName == "Beam" then
+				table.insert(strahlen, k)
+			end
+		end
+		local alt = {}
+		local weit, wo = 0, ""
+		local function folgt(key: any, p: any, an: boolean, was: string)
+			local q = alt[key]
+			if an and q then
+				local d = (p - q).Magnitude
+				if d > weit then weit, wo = d, was end
+			end
+			alt[key] = if an then p else nil
+		end
+		-- zwei ganze Runden
+		table.clear(stoesse)
+		local anfang = math.ceil(5010 / takt) * takt
+		local dunkel, hell = math.huge, 0
+		for i = 0, takt * 2 * BILDER - 1 do
+			jetzt = anfang + (i + 0.5) / BILDER
+			a.bild(jetzt, 1 / BILDER)
+			local summe = 0
+			for _, k in tafeln do
+				local c = k.we.C0
+				folgt(k.g, c.Position, k.g.Enabled, "Zeichnung")
+				if k.g.Enabled and c.Position.Y < -1.9 and math.abs(c.UpVector.Y) > 0.97 then summe += k.g.Brightness * k.gr end
+			end
+			for _, k in strahlen do
+				local an = k.Enabled and k.Brightness > 0.05
+				folgt(k.Attachment0, k.Attachment0.Position, an, "Strahl")
+				folgt(k.Attachment1, k.Attachment1.Position, an, "Strahl")
+			end
+			dunkel, hell = math.min(dunkel, summe), math.max(hell, summe)
+		end
+		if hell < dunkel * 1.6 then table.insert(matt, string.format("%s: Boden nur %.2f-mal so hell wie in Ruhe", x.n, hell / dunkel)) end
+		if weit > 1.25 then table.insert(sprung, string.format("%s: %s %.1f weit in einem Bild", x.n, wo, weit)) end
+		-- jede Quelle: dieselben Stöße in beiden Runden
+		local quellen: { [any]: any } = {}
+		local meist = 0
+		for _, y in stoesse do
+			local r = if y.t < anfang + takt then 1 else 2
+			quellen[y.q] = quellen[y.q] or { {}, {} }
+			table.insert(quellen[y.q][r], { n = y.n, s = y.t - anfang - (r - 1) * takt })
+			meist = math.max(meist, y.n)
+		end
+		local gleich = meist >= 12
+		for _, y in quellen do
+			if #y[1] ~= #y[2] then
+				gleich = false
+				continue
+			end
+			for i, z in y[1] do
+				if z.n ~= y[2][i].n or math.abs(z.s - y[2][i].s) > 1.5 / BILDER then gleich = false end
+			end
+		end
+		if not gleich then table.insert(ungleich, x.n) end
+		-- die Uhr springt (Aura war lange nicht zu sehen): kein Stoß wird nachgeholt
+		table.clear(stoesse)
+		a.bild(jetzt + 4 * takt + 0.6 * takt, 1 / BILDER)
+		if #stoesse > 0 then table.insert(nachgeholt, x.n) end
+		f:Destroy()
+	end
+	METH.Emit = emit
+	pruefe("Aura-Ablauf 1: Bei acht Auren leuchtet der Boden im Höhepunkt mindestens 1,6-mal so hell wie im dunkelsten Augenblick", geprueft == 8 and #matt == 0, liste(matt))
+	pruefe("Aura-Ablauf 1: Teilchenstöße kommen in jeder Runde genau einmal zur selben Zeit, ein Sprung der Uhr holt nichts nach", #ungleich == 0 and #nachgeholt == 0, liste(ungleich) .. liste(nachgeholt))
+	pruefe("Aura-Ablauf 1: Keine Zeichnung und kein Strahl springt", #sprung == 0, liste(sprung))
+end
+do -- Paket aura4: acht Auren mit einer Runde aus Ruhe, Ankündigung, Höhepunkt und Ausklang
+	-- { Name, Länge der Runde, Höhepunkt, Zahl der Teilchenstöße je Runde (mindestens) }
+	local RUNDEN: { { any } } = {
+		{ "Schwarzes Loch", 8, 6.4, 1 }, { "Regenbogen-Prisma", 7, 4.2, 3 }, { "Donnergott", 9, 7, 5 }, { "Kaiserglanz", 8, 5.4, 2 },
+		{ "Rosenregen", 9, 5.6, 2 }, { "Rubinsplitter", 7, 3.6, 10 }, { "Roter Blitz", 7, 4.7, 6 }, { "Dämonenschwingen", 8, 4.66, 4 },
+	}
+	local METH = M.meta.METH
+	local emit, clear = METH.Emit, METH.Clear
+	local stoesse, neu = {}, {}
+	METH.Emit = function(s, n)
+		table.insert(stoesse, n)
+		return emit(s, n)
+	end
+	METH.Clear = function(s)
+		neu[s] = true
+		return clear(s)
+	end
+	local matt, ungleich, nachgeholt, ruckelt, gipfel = {}, {}, {}, {}, 1e9
+	for _, r in RUNDEN do
+		local name, lang, hoehe = r[1], r[2], r[3]
+		local nr = 0
+		for i, x in Zi.AUREN do if x.n == name then nr = i end end
+		local f = roboter(nr)
+		f.Parent = workspace
+		local a = AB.anziehen(f, nr, 3)
+		local t = lang * 200 - 2.5
+		repeat
+			t += 0.0005
+			a.bild(t, 0.0005)
+		until a.offen() == 0 or t > lang * 200 - 0.5
+		t = lang * 200
+		a.bild(t, 0)
+		a.bild(t, 0)
+		table.clear(stoesse)
+		-- was sich nicht sprunghaft bewegen darf: Zeichnungen und alles, was eine Spur zieht (gezackte Blitze springen mit Absicht)
+		local dinge = {}
+		for _, d in a.ordner:GetDescendants() do
+			if d.ClassName == "SurfaceGui" then
+				table.insert(dinge, { d = d, naht = d.Parent:FindFirstChildOfClass("Weld") })
+			elseif d.ClassName == "Trail" then
+				table.insert(dinge, { d = d })
+			end
+		end
+		local lampe = a.ordner:FindFirstChildWhichIsA("PointLight", true)
+		local licht, folge, weit = {}, { {}, {} }, 0
+		for bild = 1, 2 * lang * 60 do
+			local zeit = t + bild / 60
+			a.bild(zeit, 1 / 60)
+			local s = (zeit - t) % lang
+			local runde = if bild <= lang * 60 then 1 else 2
+			for _, n in stoesse do table.insert(folge[runde], string.format("%.2f:%d", s, n)) end
+			table.clear(stoesse)
+			if runde == 1 then table.insert(licht, { s, if lampe then lampe.Brightness else 0 }) end
+			for _, x in dinge do
+				local an = x.d.Enabled ~= false and not neu[x.d]
+				local p = if x.naht then x.naht.C0.Position else x.d.Attachment0.Position
+				if x.p and x.an and an then weit = math.max(weit, (p - x.p).Magnitude) end
+				x.p, x.an = p, an
+			end
+			table.clear(neu)
+		end
+		-- Höhepunkt: deutlich heller als der Rest der Runde, und dort fliegen Teilchen
+		local spitze, werte = 0, {}
+		for _, l in licht do
+			table.insert(werte, l[2])
+			if l[1] >= hoehe - 0.05 and l[1] <= hoehe + 0.35 then spitze = math.max(spitze, l[2]) end
+		end
+		table.sort(werte)
+		local mitte = math.max(0.01, werte[#werte // 2])
+		local dabei = false
+		for _, x in folge[1] do
+			local z = tonumber(string.match(x, "^[%d%.]+")) :: number
+			if math.abs(z - hoehe) < 0.1 then dabei = true end
+		end
+		gipfel = math.min(gipfel, spitze / mitte)
+		if spitze < 1.6 * mitte or not dabei then table.insert(matt, string.format("%s: %.1f-mal so hell%s", name, spitze / mitte, if dabei then "" else ", keine Teilchen")) end
+		if #folge[1] < r[4] or table.concat(folge[1], " ") ~= table.concat(folge[2], " ") then table.insert(ungleich, name .. ": " .. #folge[1] .. " / " .. #folge[2]) end
+		if weit > 0.6 then table.insert(ruckelt, string.format("%s: %.2f Studs", name, weit)) end
+		-- die Uhr springt über den Höhepunkt hinweg (Pause, Ruckler): Es wird nichts nachgeholt
+		a.bild(t + 3 * lang + hoehe - 1.5, 1 / 60)
+		table.clear(stoesse)
+		a.bild(t + 3 * lang + hoehe + 0.75, 1 / 60)
+		if #stoesse > 0 then table.insert(nachgeholt, name .. ": " .. #stoesse) end
+		table.clear(stoesse)
+		f:Destroy()
+	end
+	METH.Emit, METH.Clear = emit, clear
+	pruefe("Runden (acht Auren): Der Höhepunkt ist deutlich heller als der Rest der Runde und wirft Teilchen", #matt == 0, if #matt > 0 then liste(matt) else string.format("mindestens %.1f-mal so hell", gipfel))
+	pruefe("Runden (acht Auren): Jedes Ereignis kommt genau einmal je Runde, jede Runde läuft gleich ab", #ungleich == 0, liste(ungleich))
+	pruefe("Runden (acht Auren): Springt die Uhr, wird kein Ereignis nachgeholt", #nachgeholt == 0, liste(nachgeholt))
+	pruefe("Runden (acht Auren): Nichts springt – höchstens 0,6 Studs je Bild", #ruckelt == 0, liste(ruckelt))
+end
 pruefe("Kein Laufzeitfehler", #M.fehler == 0, if #M.fehler > 0 then string.sub(M.fehler[1], 1, 300) else "")
 pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
 print(gut .. " Auren-Prüfungen bestanden, " .. schlecht .. " rot")

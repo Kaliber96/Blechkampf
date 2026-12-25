@@ -34,7 +34,7 @@ do -- Seltenheit wie bei den Skins: Stufen c, u, r, e, l; jede Waffe, die man ka
 	ok(fehlt == "" and R.seltenStufe("weste", 3) == "e" and R.seltenStufe("helm", 1) == "r" and R.seltenStufe("sight", 1) == "c" and R.seltenStufe("grip", 3) == "r" and R.seltenStufe("weste", 0) == nil, "Seltenheit für Waffen, Aufsätze, Westen und Helm", fehlt)
 end
 ok(a.mag == 43 and math.abs(a.inacc - 0.05 * 0.4) < 1e-9 and math.abs(a.ruestung - 0.74) < 1e-9 and a.kopf == 1.1, "AK-47 mit Aufsätzen, Kampfpanzer, Helm", a.mag .. " Schuss")
-ok(R.aufsatzPreis(1, "sight", 1) == 4000 and R.aufsatzPreis(5, "sight", 1) == 7200, "Aufsatz-Preise wie im Spiel", R.aufsatzPreis(5, "sight", 1))
+ok(R.aufsatzPreis(1, "sight", 1) == 400 and R.aufsatzPreis(5, "sight", 1) == 2000 and R.aufsatzPreis(9, "sight", 1) == 7000, "Aufsatz-Preise richten sich nach dem Preis der Waffe", R.aufsatzPreis(5, "sight", 1))
 local p = R.waffe(4)
 ok(R.schaden(p, 0, false, 1.35, 1) == 10 and R.schaden(p, 1000, false, 1.35, 1) == 3.5, "Schrot: nah 10, weit 3,5")
 ok(math.abs(R.schaden(b, 5, true, 1.35, 0.9) - 18 * 1.35 * 0.9) < 1e-9, "Kopftreffer und Weste")
@@ -84,9 +84,9 @@ ok(#rest == 1 and rest[1] == "crit", "Angebot: Ist fast alles ausgereizt, kommt 
 do
 	local gefunden = false
 	for _, x in F.belohnung({ modus = "kl", k = 2, d = 200, t = 200, r = 3, online = true }).teile do
-		if x[2] == 105 then gefunden = true end
+		if x[2] == 147 then gefunden = true end
 	end
-	ok(gefunden, "Klassik: 35 XP je Rundensieg")
+	ok(gefunden, "Klassik: 49 XP je Rundensieg (35 × 1,4)")
 end
 -- Raketenkrieg
 local RK = R.RAK
@@ -117,17 +117,18 @@ ok(R.rkHeilPreis(60) == 60 and R.rkHeilPreis(5) == 20 and R.rkHeilPreis(0.4) == 
 -- Fortschritt (R-0.6): Aufgaben, Belohnung, Kisten, Pass, Prestige
 local FD = F.D
 local gleich = true
+local alteTage, alteWochen = table.move(FD.TAGES, 1, 20, 1, {}), table.move(FD.WOCHEN, 1, 18, 1, {}) -- ohne die angehängten Raketenkrieg-Aufgaben
 for _, pr in FD.PROBE_TAGE do
-	local ids = F.tagesAufgaben(pr[1])
+	local ids = F.ziehen(pr[1], alteTage, "quest")
 	for i = 1, 3 do if ids[i] ~= pr[2][i] then gleich = false end end
 end
-ok(gleich, "Tagesaufgaben: dieselbe Auswahl wie im Browser-Spiel (6 Probe-Tage)", table.concat(F.tagesAufgaben(20801), ","))
+ok(gleich, "Tagesaufgaben: ohne Raketenkrieg dieselbe Auswahl wie im Browser-Spiel (6 Probe-Tage)", table.concat(F.tagesAufgaben(20801), ","))
 gleich = true
 for _, pr in FD.PROBE_WOCHEN do
-	local ids = F.wochenAufgaben(pr[1])
+	local ids = F.ziehen(pr[1], alteWochen, "woche")
 	for i = 1, 3 do if ids[i] ~= pr[2][i] then gleich = false end end
 end
-ok(gleich, "Wochenaufgaben: dieselbe Auswahl wie im Browser-Spiel (5 Probe-Wochen)", table.concat(F.wochenAufgaben(2970), ","))
+ok(gleich, "Wochenaufgaben: ohne Raketenkrieg dieselbe Auswahl wie im Browser-Spiel (5 Probe-Wochen)", table.concat(F.wochenAufgaben(2970), ","))
 local wdh = 0
 for tag = 20800, 21200 do
 	local a, b2 = F.tagesAufgaben(tag), F.tagesAufgaben(tag + 1)
@@ -148,19 +149,19 @@ local function xpVon(b, name)
 	return nil
 end
 local bl = F.belohnung({ modus = "dm", k = 10, d = 1200, hs = 2, bs = 4, t = 300, sieg = true, online = true })
--- 60 Zeit + 250 Abschüsse + 30 Kopf + 0 Runden + 100 Schaden + 40 Serie + 150 Sieg = 630 → ×1,3 = 819 XP; Leistung (630-60)/5 = 114 → Silber (+15 % Coins)
-ok(bl.xp == 819 and bl.medaille == 2 and bl.leistung == 114 and bl.coins == 75 and bl.coins == math.floor((819 * 0.35 + 40) * 0.2 * 1.15 + 0.5) and bl.punkte == 491, "Belohnung online: 819 XP, 75 Coins, Silber, 491 Pass-Punkte", bl.xp .. " XP, " .. bl.coins .. " Coins")
+-- 60 Zeit + 250 Abschüsse + 30 Kopf + 0 Runden + 100 Schaden + 40 Serie + 150 Sieg = 630 → ×1,5 = 945 XP; Leistung (630-60)/5 = 114 → Silber (+15 % Coins)
+ok(bl.xp == 945 and bl.medaille == 2 and bl.leistung == 114 and bl.coins == 85 and bl.coins == math.floor((945 * 0.35 + 40) * 0.2 * 1.15 + 0.5) and bl.punkte == 567, "Belohnung online: 945 XP, 85 Coins, Silber, 567 Pass-Punkte", bl.xp .. " XP, " .. bl.coins .. " Coins")
 local ba = F.belohnung({ modus = "dm", k = 10, d = 1200, hs = 2, bs = 4, t = 300, sieg = true, online = false })
 ok(ba.xp == 630 and ba.coins == 30 and ba.coins == math.floor((630 * 0.35 + 40) * 0.2 * 0.5 * 1.15 + 0.5), "Belohnung allein mit Bots: 630 XP, halbe Coins", ba.xp .. " XP, " .. ba.coins .. " Coins")
 local bk = F.belohnung({ modus = "dm", k = 3, d = 400, t = 40, sieg = true, online = true })
 ok(bk.zaehlt == false and bk.coins == 0 and bk.medaille == 0 and bk.xp > 0, "Unter 60 s: XP ja, Coins, Medaille und Wertung nein")
 local bg = F.belohnung({ modus = "dm", k = 14, d = 1500, hs = 3, bs = 5, t = 300, sieg = true, online = true })
 local bb = F.belohnung({ modus = "dm", k = 4, d = 500, t = 300, online = true })
-ok(bb.medaille == 1 and F.medaille("dm", 200) == 4 and F.medaille("zm", 200) == 3 and F.medaille("rk", 60) == 2 and bg.medaille == 3 and bg.coins == math.floor((bg.xp * 0.35 + 40) * 0.2 * 1.3 + 0.5), "Medaillen: Bronze bis Platin nach Leistung je Minute; Gold gibt 30 % mehr Coins", bg.leistung)
+ok(bb.medaille == 1 and F.medaille("dm", 200) == 4 and F.medaille("zm", 200) == 3 and F.medaille("rk", 109) == 1 and F.medaille("rk", 110) == 2 and F.medaille("rk", 260) == 4 and bg.medaille == 3 and bg.coins == math.floor((bg.xp * 0.35 + 40) * 0.2 * 1.3 + 0.5), "Medaillen: Bronze bis Platin nach Leistung je Minute; Gold gibt 30 % mehr Coins", bg.leistung)
 local bz = F.belohnung({ modus = "zm", k = 50, d = 30000, hs = 10, t = 600, r = 8, online = true })
-ok(xpVon(bz, "Abschüsse") == 400 and xpVon(bz, "Kopfschüsse") == 40 and xpVon(bz, "Überlebte") == 352 and xpVon(bz, "Schaden") == 300, "Zombies: 8 XP je Abschuss, 4 je Kopfschuss, Runden steigend, Schaden gedeckelt", bz.xp)
+ok(xpVon(bz, "Abschüsse") == 600 and xpVon(bz, "Kopfschüsse") == 60 and xpVon(bz, "Überlebte") == 528 and xpVon(bz, "Schaden") == 450, "Zombies: 12 XP je Abschuss, 6 je Kopfschuss, Runden steigend, Schaden gedeckelt", bz.xp)
 local br = F.belohnung({ modus = "rk", k = 0, d = 0, t = 400, sieg = true, online = true, rk = { rl = 30, rs = 2, cd = 9000, bk = 1, tw = 20 } })
-ok(br.zaehlt and xpVon(br, "Raketen gestartet") == 240 and xpVon(br, "Raketen abgefangen") == 30 and xpVon(br, "Basis-Schaden") == 750 and xpVon(br, "Bauwerke") == 30 and xpVon(br, "Funkturm") == 30, "Raketenkrieg: Ziele bringen XP, alles gedeckelt (Raketen 20, Basis-Schaden 6.000)", br.xp)
+ok(br.zaehlt and xpVon(br, "Raketen gestartet") == 288 and xpVon(br, "Raketen abgefangen") == 36 and xpVon(br, "Basis-Schaden") == 900 and xpVon(br, "Bauwerke") == 36 and xpVon(br, "Funkturm") == 36, "Raketenkrieg: Ziele bringen XP, alles gedeckelt (Raketen 20, Basis-Schaden 6.000)", br.xp)
 ok(F.matchKiste(true, true, 7, 0.99) == "b" and F.matchKiste(true, false, 7, 0.36) == nil and F.matchKiste(false, true, 7, 0.41) == nil and F.matchKiste(false, false, 7, 0.09) == "b" and F.matchKiste(false, false, 20, 0.9) == "g", "Kiste am Matchende: online nach Sieg sicher, sonst 35 %; allein 40 % / 10 %; jedes 10. Match eine Große")
 ok(F.levelCoins(10, 1) == 30 and F.levelCoins(10, 0.5) == 15 and F.ueberlauf(1000, 1) == 20 and F.ueberlauf(0, 1) == 0, "Level-Aufstieg und XP über Level 100 geben Coins wie im Spiel")
 -- Kisten
@@ -303,7 +304,7 @@ do
 		summe += n
 		if jeHat[ra] ~= n then voll = false end
 	end
-	ok(hutZahl == 27 and h0 == 0 and a0 == skinsZahl + hutZahl and h1 == 1 and a1 == a0 and je1[MD.HUT_SELTEN[7]] == 1 and hAlle == aAlle and aAlle == a0 and summe == a0 and voll,
+	ok(hutZahl == 27 and h0 == 0 and a0 == skinsZahl + hutZahl and h1 == 1 and a1 == a0 and je1[MD.HUT_SELTEN[7]] == 1 and hAlle == aAlle and aAlle == a0 + (jeAlle.m or 0) and summe == aAlle and voll,
 		"Sammlung: alle 27 Hüte zählen mit, ein Hut zählt genau 1 in seiner Seltenheit", h1 .. " von " .. a1 .. " (" .. skinsZahl .. " Skins + " .. hutZahl .. " Hüte)")
 end
 -- Ziele und Kisten-Chancen (Ziele.luau)
@@ -404,7 +405,7 @@ do
 	ok(math.abs(Z.chancen("b").mindestens - (1 - 0.88 ^ 2) * 100) < 1e-9 and Z.prozent(12) == "12 %" and Z.prozent(22.56) == "22,6 %", "Mindestens ein Teil in der Blechkiste", Z.prozent(Z.chancen("b").mindestens))
 	-- Sofort-Punkte = Abrechnung
 	local d, z = Z.sofort("dm"), Z.sofort("zm", 4)
-	ok(d.k == 25 and d.hs == 15 and d.r == 35 and z.k == 8 and z.hs == 4 and z.r == F.zmRunden(5) - F.zmRunden(4), "Sofort-Punkte wie in der Abrechnung", d.k .. " / " .. d.hs .. " / " .. d.r .. ", Zombies " .. z.k .. " / " .. z.hs .. " / " .. z.r)
+	ok(d.k == 25 and d.hs == 15 and d.r == 35 and z.k == 12 and z.hs == 6 and z.r == math.floor(F.zmRunden(5) * 1.5 + 0.5) - math.floor(F.zmRunden(4) * 1.5 + 0.5), "Sofort-Punkte wie in der Abrechnung", d.k .. " / " .. d.hs .. " / " .. d.r .. ", Zombies " .. z.k .. " / " .. z.hs .. " / " .. z.r)
 	ok(Z.serie("dm", 1, 2) == 0 and Z.serie("dm", 2, 3) == 20 and Z.serie("dm", 11, 12) == 20 and Z.serie("dm", 12, 13) == 0 and Z.serie("zm", 2, 3) == 0, "Serien-Punkte: ab 3 je 20, Deckel 200, nicht bei Zombies")
 	ok(Z.aufgabeZaehler(FD.TAGES[8].n, false) == "kills" and Z.aufgabeZaehler("gibt es nicht", false) == nil, "Aufgabe findet ihren Zähler")
 	-- Ziele
@@ -483,6 +484,59 @@ do
 	local t = F.sicherTeil("b", keiner, keiner)
 	ok(t ~= nil and t.k == "i" and F.sicherTeil("b", alleS, alleS) == nil, "Pech-Schutz: ein sicheres Teil, solange noch eins fehlt")
 end
+-- Der mythische Skin am Ende des Pass+ (fehlt er ganz, sind die Proben rot statt abzubrechen)
+do
+	local nr = (F :: any).PASS_SKIN or -1
+	local function nie(_: number): boolean return false end
+	local function alles(_: number): boolean return true end
+	local function ausser(i: number): boolean return i ~= nr end -- hat alles, nur ihn nicht
+	local s = D.SKINS[nr + 1]
+	local mythen = 0
+	for i0 in D.SKINS do if F.skinSelten(i0 - 1) == "m" then mythen += 1 end end
+	local l = F.passLohn("p", 50)
+	ok(s ~= nil and nr == 54 and #D.SKINS == 55 and #FD.SKIN_PREIS == 55 and #FD.SKIN_SELTEN == 55 and D.SKINS[54].n == "Ewige Legende" and mythen == 1 and F.skinSelten(nr) == "m" and not s.bp and l.k == "i" and l.t == "s" and l.i == nr and F.teilSelten(l) == "m",
+		"Pass+ Stufe 50: der mythische Skin, hinten angehängt (alte Nummern bleiben)", if s then s.n else "fehlt")
+	ok(nr > 0 and F.lohnText(l) == "Skin „" .. (if s then s.n else "?") .. "“" and F.passLohn("f", 50).b == "m", "Pass+ Stufe 50: beim Namen genannt, die freie Reihe bleibt")
+	-- Er kommt nur aus dem Pass+: Kisten, Glücksleiste, Pech-Schutz, Tagesshop und Level-Geschenk ziehen ihn nie – auch nicht, wenn sonst nichts mehr fehlt
+	local daneben: { string } = {}
+	local function pruef(woher: string, x: any) if x and x.k ~= "c" and x.t ~= "h" and (x.i or x) == nr then table.insert(daneben, woher) end end
+	for _ = 1, 800 do
+		for _, hat in { nie, ausser } do
+			for _, art in { "b", "g", "m", "t" } do
+				for _, x in F.kiste(art, hat, nil, alles) do if x.k == "i" then pruef("Kiste " .. art, x) end end
+				local t = F.sicherTeil(art, hat, alles)
+				if t then pruef("sicheres Teil", t) end
+			end
+			local g = F.glueckGewinn(hat, alles)
+			if g then pruef("Glücksleiste", g) end
+			local n = F.geschenk(hat, math.random())
+			if n == nr then table.insert(daneben, "Level-Geschenk") end
+		end
+	end
+	for t = 20000, 20800 do for _, x in F.tagesShop(t) do if x.t == "s" and x.i == nr then table.insert(daneben, "Tagesshop") end end end
+	ok(nr > 0 and #daneben == 0 and F.geschenk(ausser, 0.5) == nil and F.prestigeSkin(11) == nil, "Der mythische Skin steckt in keiner Kiste, keinem Shop und keinem Geschenk", table.concat(daneben, ", "))
+	-- Sammlung: Wer ihn hat, hat ihn (1 von 1 mythisch); wer ihn nicht hat, dem fehlt nichts zu 100 %
+	local h1, a1, _, je1 = F.sammlung(ausser, alles)
+	local h2, a2, jeH2, je2 = F.sammlung(alles, alles)
+	ok(nr > 0 and h1 == a1 and je1.m == nil and h2 == a2 and a2 == a1 + 1 and je2.m == 1 and jeH2.m == 1, "Sammlung: Der mythische Skin zählt, sobald man ihn hat; ohne ihn sind 100 % trotzdem möglich", h1 .. "/" .. a1 .. " und " .. h2 .. "/" .. a2)
+	-- Ersatz und Tauschgewinn: Juwelen der Reihe samt Ersatz bleiben unter dem Juwelen-Preis; alles zu kaufen bringt weniger zurück, als es kostet
+	local ersatz = if nr > 0 then (F :: any).passGewinn(l, alles) else {}
+	local juwelen, wert = 0, 0
+	for _, spur in { "f", "p" } do
+		for n = 1, 50 do
+			local r = F.passLohn(spur, n)
+			if nr > 0 then r = (F :: any).passGewinn(r, alles) end
+			if r.k == "gem" then
+				wert += r.v * F.JUWEL_WERT
+				if spur == "p" then juwelen += r.v end
+			elseif r.k == "c" then wert += r.v
+			elseif r.k == "box" then wert += F.KISTEN_PREIS[r.b] end
+		end
+	end
+	local kosten = math.min(FD.PASS.preis, FD.PASS.juwelen * F.JUWEL_WERT) + 50 * FD.PASS.stufePreis
+	ok(nr > 0 and (F :: any).passGewinn(l, nie) == l and ersatz.k == "gem" and ersatz.v == 100 and juwelen < FD.PASS.juwelen and wert < kosten, "Pass+ Stufe 50: Wer den Skin schon hat, bekommt 100 Juwelen; der Pass+ bezahlt sich nie von selbst",
+		juwelen .. " von " .. FD.PASS.juwelen .. " Juwelen, Wert " .. wert .. " von " .. kosten .. " Coins")
+end
 -- Angebote des Tages: nie teurer als der Inhalt einzeln, und die Ersparnis auf dem Schild stimmt
 do
 	local teurer, falsch = {}, {}
@@ -514,13 +568,198 @@ do
 end
 -- Pass
 ok(F.passStufe(0) == 0 and F.passStufe(999) == 0 and F.passStufe(1000) == 1 and F.passStufe(1e9) == 50, "Blech-Pass: 1.000 Punkte je Stufe, 50 Stufen")
-ok(F.passLohn("f", 1).v == 120 and F.passLohn("f", 5).b == "b" and F.passLohn("f", 10).b == "g" and F.passLohn("f", 50).b == "m" and F.passLohn("f", 7).k == "gem" and F.passLohn("p", 6).v == 15 and F.passLohn("p", 15).b == "m" and F.passLohn("p", 2).v == 1700, "Blech-Pass: Belohnungen der Stufen wie im Spiel")
-ok(F.passLohn("p", 1).v == 2000 and F.passLohn("p", 1).statt == "Pass-Chrom" and F.passLohn("f", 25).statt == "Glutspur", "Blech-Pass: Teile, die es hier nicht gibt, werden zu 2.000 Coins")
+ok(F.passLohn("f", 1).v == 120 and F.passLohn("f", 5).b == "b" and F.passLohn("f", 10).b == "g" and F.passLohn("f", 50).b == "m" and F.passLohn("f", 7).k == "gem" and F.passLohn("p", 6).v == 15 and F.passLohn("p", 15).b == "m" and F.passLohn("p", 2).v == 600 and F.passLohn("p", 2, true).v == 1700, "Blech-Pass: Belohnungen der Stufen wie im Spiel")
+ok(F.passLohn("p", 1).v == 700 and F.passLohn("p", 1).statt == "Pass-Chrom" and F.passLohn("f", 25).statt == "Glutspur" and F.passLohn("f", 25).v == 2000, "Blech-Pass: Teile, die es hier nicht gibt, werden zu 2.000 Coins (Pass+: 700)")
 ok(F.saison(1796601600) == "2026-12", "Saison = Kalendermonat", F.saison(1796601600))
 ok(F.saisonTage(1797897600) == 10 and F.saisonTage(1798675200) == 1 and F.saisonTage(1798761600) == 31, "Saison: Resttage (22.12. = 10, 31.12. = 1, 1.1. = 31)", F.saisonTage(1797897600) .. "/" .. F.saisonTage(1798675200) .. "/" .. F.saisonTage(1798761600))
 -- Prestige und Skins
 ok(F.prestigeLohn(1).g == 50 and F.prestigeLohn(10).g == 200 and F.prestigeLohn(1).b == "m" and F.prestigeSkin(1) == 44 and F.prestigeSkin(10) == 53 and F.prestigeSkin(11) == nil, "Prestige: 50 Juwelen (Stufe 10: 200), Mega-Kiste, eigener Skin je Stufe", F.prestigeSkin(1))
 ok(F.skinPreis(1) == 150 and F.skinPreis(9) == 9000 and F.skinSelten(9) == "l" and F.skinSelten(1) == "c" and #FD.SKIN_PREIS == #D.SKINS, "Skins: Preise und Seltenheit wie im Spiel", F.skinPreis(9))
 ok(R.xpMax() == math.floor(R.xpMax()) and (R.level(R.xpMax())) == 100 and (R.level(R.xpMax() - 1)) == 99, "Level 100 ist mit ganzen XP erreichbar", R.xpMax())
+-- ---------- Wirtschaft (24.12.): je Punkt eine Probe. Fehlt eine Regel ganz, ist die Probe rot statt abzubrechen ----------
+local function probe(name: string, f0: () -> (any, any))
+	local lief, gut, info = pcall(f0)
+	ok(lief and gut == true, name, if lief then info else "Abbruch: " .. tostring(gut))
+end
+local function dieWaffe(id: string): (any, number)
+	for i, w in D.WAFFEN do if w.id == id then return w, i end end
+	return nil, 0
+end
+probe("Pass+: Coins und Juwelen sind gleich viel wert, die Reihe gibt gut ein Drittel der Coins; wer ihn alt gekauft hat, behält die alten Belohnungen", function()
+	local s, a = 0, 0
+	for i = 1, 50 do
+		local r, r0 = F.passLohn("p", i), F.passLohn("p", i, true)
+		if r.k == "c" then s += r.v end
+		if r0.k == "c" then a += r0.v end
+	end
+	local P0 = FD.PASS
+	return math.abs(P0.preis / (P0.juwelen * F.JUWEL_WERT) - 1) < 0.01 and s == 43680 and a == 124700 and F.passAlt({ own = true }) and not F.passAlt({ own = true, v = F.PASS_FASSUNG }) and not F.passAlt({ own = false }),
+		"Preis " .. P0.preis .. ", Reihe " .. s .. " Coins, alt " .. a
+end)
+probe("Tauschkreis: Kiste kaufen, öffnen und die Juwelen zu Coins machen bringt mit voller Sammlung nie Gewinn (je 20.000 Kisten)", function()
+	local function alles(): boolean return true end
+	local gut, t = true, {}
+	local E = F.GLUECK_ERSATZ or { k = "gem", v = 40 } -- so viel zahlte die volle Leiste vorher
+	for _, art in { "b", "g", "m" } do
+		local w = 0
+		for _ = 1, 20000 do
+			for _, r in F.kiste(art, alles, nil, alles, alles) do
+				if r.k == "c" then w += r.v elseif r.k == "gem" then w += r.v * F.JUWEL_WERT end
+			end
+		end
+		w = w / 20000 + F.GLUECK.punkte[art] / F.GLUECK.voll * E.v * (if E.k == "gem" then F.JUWEL_WERT else 1)
+		local preis = (F.kistenPreis(art, 5) :: number) / 5
+		if w >= preis then gut = false end
+		table.insert(t, string.format("%s %.0f für %.0f", art, w, preis))
+	end
+	return gut, table.concat(t, ", ")
+end)
+probe("Angebote: Mega-Deal 12.000, Juwelen-Truhe 15.200, keines teurer als sein Inhalt einzeln", function()
+	local c = {}
+	local zuTeuer = 0
+	for _, o in FD.ANGEBOTE do
+		c[o.id] = o.cost[2]
+		if o.cost[2] * (if o.cost[1] == "gem" then F.JUWEL_WERT else 1) > F.angebotWert(o) then zuTeuer += 1 end
+	end
+	return c.md == 12000 and c.jb == 15200 and c.ms == 60 and zuTeuer == 0, "Mega-Deal " .. c.md .. ", Truhe " .. c.jb .. ", zu teuer: " .. zuTeuer
+end)
+probe("Aufsätze: Keiner kostet mehr als zwei Drittel seiner Waffe, und für teurere Waffen wird keiner billiger", function()
+	local schlimm, wo, faellt = 0, "", 0
+	for wi, w in D.WAFFEN do
+		if w.p > 0 and not w.gg then
+			for platz, l in D.AUFSATZ do
+				for st = 1, #l - 1 do
+					local an = R.aufsatzPreis(wi, platz, st) / w.p
+					if an > schlimm then schlimm, wo = an, w.n .. ": " .. l[st + 1].n end
+					for wj, v in D.WAFFEN do
+						if v.p > w.p and not v.gg and R.aufsatzPreis(wj, platz, st) < R.aufsatzPreis(wi, platz, st) then faellt += 1 end
+					end
+				end
+			end
+		end
+	end
+	return schlimm <= 2 / 3 and faellt == 0, string.format("teuerster %.0f %% (%s), fallend %d", schlimm * 100, wo, faellt)
+end)
+probe("Zielfernrohr vergrößert auf jeder Waffe (45 Grad), Schalldämpfer streut 40 % weniger; Schaden und Feuerrate der Aufsätze wie im Browser-Spiel (0,92)", function()
+	local sf, sd = 0, 0
+	for i, a in D.AUFSATZ.sight do if a.n == "Zielfernrohr" then sf = i - 1 end end
+	for i, a in D.AUFSATZ.barrel do if a.n == "Schalldämpfer" then sd = i - 1 end end
+	local _, ak = dieWaffe("ak47")
+	local ohne, mitF, mitS = R.waffe(ak), R.waffe(ak, { sf, 0, 0, 0 }), R.waffe(ak, { 0, sd, 0, 0 })
+	local tF, tS = D.AUFSATZ.sight[sf + 1].d, D.AUFSATZ.barrel[sd + 1].d
+	return ohne.zoom == nil and mitF.zoom == 45 and mitF.dmg == ohne.dmg and math.abs(mitF.rate / ohne.rate - 0.92) < 1e-9 and math.abs(mitS.inacc / ohne.inacc - 0.6) < 1e-9 and math.abs(mitS.dmg / ohne.dmg - 0.92) < 1e-9 and mitS.rate == ohne.rate and mitS.sil == true
+		and string.find(tF, "Vergrößert beim Zielen", 1, true) ~= nil and string.find(tS, "−40 % Streuung", 1, true) ~= nil,
+		"Zoom " .. tostring(mitF.zoom) .. ", Streuung mit Dämpfer × " .. string.format("%.2f", mitS.inacc / ohne.inacc)
+end)
+probe("Glock: 18 Schuss, 0,9 s nachladen, 12 % schneller – 2.500 Coins, Schaden und Feuerrate wie im Browser-Spiel", function()
+	local w, i = dieWaffe("glock")
+	local s, b = R.waffe(i), R.waffe(1)
+	return s.mag == 18 and math.abs(s.reload - 0.9) < 1e-9 and math.abs(s.spd - 1.12) < 1e-9 and w.p == 2500 and w.d.dmg == 13 and w.d.rate == 4.5 and s.mag > b.mag and s.reload < b.reload, "Magazin " .. s.mag .. ", " .. s.reload .. " s, Tempo " .. s.spd .. ", Schaden " .. w.d.dmg .. ", Rate " .. w.d.rate
+end)
+probe("Waffen nach der AK-47: M4A1, Desert Eagle, Scharfschützengewehr und LMG haben neue Preise, Magazine und Nachladezeiten; Schaden und Feuerrate bleiben", function()
+	local SOLL = { m4 = { 24000, 30, 1.7 }, deagle = { 28000, 9, 1.5 }, sniper = { 35000 }, lmg = { 70000, 60, 3.8 } }
+	local KRAFT = { m4 = { 14, 7 }, deagle = { 38, 1.9 }, sniper = { 80, 0.7 }, lmg = { 12, 9.5 } } -- aus Daten.luau, unverändert
+	local gut, t = true, {}
+	for id, x in SOLL do
+		local w = dieWaffe(id)
+		if w.p ~= x[1] or (x[2] and w.d.mag ~= x[2]) or (x[3] and w.d.reload ~= x[3]) or w.d.dmg ~= KRAFT[id][1] or w.d.rate ~= KRAFT[id][2] then gut = false end
+		table.insert(t, id .. " " .. w.p .. "/" .. w.d.mag .. "/" .. w.d.reload .. "/" .. w.d.dmg .. "/" .. w.d.rate)
+	end
+	return gut and dieWaffe("lmg").d.spd == 0.92, table.concat(t, ", ")
+end)
+probe("Preise: Gefechtshelm 5.000, Pump-Schrotflinte 6.000, Titan-Kiste in Coins so viel wert wie in Juwelen", function()
+	local h, p = D.HELM[2].p, dieWaffe("pump").p
+	return h == 5000 and p == 6000 and FD.TITAN.coin == FD.TITAN.gem * F.JUWEL_WERT, h .. " / " .. p .. " / " .. FD.TITAN.coin
+end)
+probe("Kisten: 30 Auren und 21 Schussfarben stecken mit drin (121 statt 70 Teile), nie eine mythische, nie etwas doppelt", function()
+	local da: { [string]: boolean } = {}
+	local function hat(t: string): (number) -> boolean return function(i: number): boolean return da[t .. i] == true end end
+	local function hatZ(t: string, i: number): boolean return da[t .. i] == true end
+	local doppelt, mythisch, n0, kisten = 0, 0, { s = 0, h = 0, a = 0, f = 0 }, 0
+	local h0, a0 = F.sammlung(hat("s"), hat("h"), hatZ)
+	while (F.sammlung(hat("s"), hat("h"), hatZ)) < a0 and kisten < 5000 do
+		kisten += 1
+		for _, x in F.kiste(({ "b", "g", "m", "t" })[kisten % 4 + 1], hat("s"), nil, hat("h"), hatZ) do
+			if x.k == "i" then
+				if da[x.t .. x.i] then doppelt += 1 end
+				da[x.t .. x.i] = true
+				n0[x.t] += 1
+				if F.teilSelten(x) == "m" then mythisch += 1 end
+			end
+		end
+	end
+	return h0 == 0 and a0 == 121 and doppelt == 0 and mythisch == 0 and n0.s == 43 and n0.h == 27 and n0.a == 30 and n0.f == 21, string.format("%d Teile: %d Skins, %d Hüte, %d Auren, %d Schussfarben; doppelt %d, mythisch %d", a0, n0.s, n0.h, n0.a, n0.f, doppelt, mythisch)
+end)
+probe("Kisten: Titan-Kiste, Glücksleiste, Pech-Schutz, Anzeige der Chancen und Text kennen Auren und Schussfarben", function()
+	local function alles(): boolean return true end
+	local function nurEine(t: string, i: number): boolean return not (t == "a" and i == 1) end
+	local function nichts(): boolean return false end
+	local g, f0 = 0, 0
+	for _ = 1, 300 do
+		local x = F.glueckGewinn(alles, alles, nil, nichts)
+		if x and (F.teilSelten(x) == "e" or F.teilSelten(x) == "l") then g += 1 end
+		local inhalt = F.kiste("t", alles, nil, alles, nichts)
+		for _, r in inhalt do
+			if r.k == "i" and F.teilSelten(r) == "l" then f0 += 1 break end
+		end
+	end
+	local x = F.sicherTeil("b", alles, alles, nil, nurEine)
+	local c = Z.chancen("b", alles, alles, nurEine)
+	local text = F.lohnText({ k = "i", t = "a", i = 1 })
+	local zurueck, schuss = Z.teilAusText(text), Z.teilAusText(F.lohnText({ k = "i", t = "f", i = 3 }))
+	return g == 300 and f0 == 300 and x ~= nil and x.t == "a" and x.i == 1 and math.abs(c.teil[F.teilSelten(x)] - 100) < 1e-9 and Z.chancen("b", alles, alles, alles).mindestens == 0 and string.sub(text, 1, 8) == "Aura „" and zurueck.t == "a" and zurueck.i == 1 and schuss.t == "f" and schuss.i == 3,
+		text .. ", " .. F.lohnText({ k = "i", t = "f", i = 3 })
+end)
+probe("Faktor je Spielart: Abschuss Blitz 20, Gun Game 30, Klassik 35, Raketenkrieg 30, Zombies 12 und je Mitspieler mehr; Vorschau und Abrechnung gleich", function()
+	local t = {}
+	for _, m in { "dm", "tdm", "bz", "gg", "kl", "rk", "zm" } do table.insert(t, Z.sofort(m).k) end
+	local z8 = F.belohnung({ modus = "zm", k = 100, d = 0, t = 600, r = 5, online = true, menschen = 8 })
+	local z1 = F.belohnung({ modus = "zm", k = 100, d = 0, t = 600, r = 5, online = true, menschen = 1 })
+	return table.concat(t, " ") == "25 25 20 30 35 30 12" and Z.sofort("zm", 0, 8).k == 18 and math.abs(z8.xp / z1.xp - 2.2 / 1.5) < 0.01 and Z.einsatzXp(1, "bz") == 10 and Z.einsatzXp(1) == 12,
+		table.concat(t, " ") .. ", Zombies zu acht " .. Z.sofort("zm", 0, 8).k .. ", XP zu acht " .. z8.xp .. " statt " .. z1.xp
+end)
+probe("Kiste am Matchende: Die Chance wächst ab 3 Minuten mit der Spielzeit, höchstens auf das Dreifache, und sinkt nie", function()
+	local function chance(online: boolean, sieg: boolean, sek: number?): number
+		local c = 0
+		for i = 0, 999 do if F.matchKiste(online, sieg, 7, (i + 0.5) / 1000, sek) then c += 1 end end
+		return c / 10
+	end
+	local a, b, c, d, e = chance(true, false, 60), chance(true, false, 360), chance(false, true, 360), chance(false, false, 3600), chance(false, false, nil)
+	return a == 35 and b == 70 and c == 80 and d == 30 and e == 10 and chance(true, true, 5) == 100, string.format("1 min %g %%, 6 min %g %%, allein gewonnen %g %%, 1 h allein %g %%", a, b, c, d)
+end)
+probe("Aufgaben: Zombies verlangen 5 Wellen, der Raketenkrieg hat eine Tages- und zwei Wochenaufgaben ganz hinten, und sie werden auch gezogen", function()
+	local T, W = FD.TAGES, FD.WOCHEN
+	local zm, alt = 0, 0
+	for _, l in { T, W } do
+		for _, q in l do
+			if string.find(q.n, "5 Zombie-Runden", 1, true) and q.k == "zm8" then zm += 1 end
+			if string.find(q.n, "8 Zombie-Runden", 1, true) then alt += 1 end
+		end
+	end
+	local gezogen = 0
+	for tag = 20800, 20900 do if table.find(F.tagesAufgaben(tag), #T - 1) then gezogen += 1 end end
+	for w = 2970, 3020 do if table.find(F.wochenAufgaben(w), #W - 1) or table.find(F.wochenAufgaben(w), #W - 2) then gezogen += 1 end end
+	return zm == 2 and alt == 0 and F.ZM_AUFGABE == 5 and #T == 21 and #W == 20 and T[21].k == "m_rak" and W[19].k == "m_rak" and W[20].k == "w_rak" and F.aufgabePasst("m_rak", "rk") and gezogen > 10, zm .. " mit 5 Wellen, " .. #T .. " Tages- und " .. #W .. " Wochenaufgaben, gezogen " .. gezogen
+end)
+probe("Coins eines Matches wachsen mit dem Level: 22 werden auf Level 50 zu 33 und auf Level 100 zu 44", function()
+	return F.matchCoins(22, 1) == 22 and F.matchCoins(22, 50) == 33 and F.matchCoins(22, 100) == 44 and F.matchCoins(0, 100) == 0, F.matchCoins(22, 1) .. " / " .. F.matchCoins(22, 50) .. " / " .. F.matchCoins(22, 100)
+end)
+probe("Mit echten Mitspielern gibt es die Hälfte mehr XP", function()
+	local e = { modus = "dm", k = 10, d = 1200, t = 300 }
+	local on = table.clone(e) :: any
+	on.online = true
+	local a, b = F.belohnung(e).xp, F.belohnung(on).xp
+	return math.abs(b / a - 1.5) < 0.002, a .. " → " .. b
+end)
+probe("Platz 2 und 3 bringen 75 und 40 XP – nur mit echten Mitspielern, nur in gewerteten Matches, nicht für Platz 4 und nicht zum Sieg dazu", function()
+	local function xp(platz: number?, online: boolean, sek: number, sieg: boolean?): number
+		local s = 0
+		for _, t in F.belohnung({ modus = "dm", k = 5, d = 500, t = sek, online = online, platz = platz, sieg = sieg }).teile do
+			if string.sub(t[1], 1, 6) == "Platz " then s += t[2] end
+		end
+		return s
+	end
+	return xp(2, true, 300) == 75 and xp(3, true, 300) == 40 and xp(4, true, 300) == 0 and xp(1, true, 300) == 0 and xp(2, false, 300) == 0 and xp(2, true, 30) == 0 and xp(2, true, 300, true) == 0 and xp(nil, true, 300) == 0, xp(2, true, 300) .. " / " .. xp(3, true, 300)
+end)
 print(""); print(if f == 0 then "Alle " .. n .. " Prüfungen bestanden" else f .. " von " .. n .. " fehlgeschlagen")
 return f

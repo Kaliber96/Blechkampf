@@ -919,6 +919,7 @@ function K.startpunkt(seite: number?, meiden: { Vector3 }?): Vector3
 			if d > wert then
 				best, wert = Vector3.new(x, 3.2, z), d
 			end
+			if d >= 90 then break end -- besser geht es nicht
 		end
 	end
 	return best or Vector3.new(0, 3.2, 0)

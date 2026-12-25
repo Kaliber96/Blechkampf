@@ -877,6 +877,31 @@ do
 		local lobby = Gui.zustandText.Text
 		pruefe("Anzeige: Nach dem Tod und in der Lobby steht unter dem Fadenkreuz nicht mehr „geduckt“, „Schild bereit“ oder „STARTSCHUTZ“", vor ~= "" and tot == "" and lobby == "", "„" .. vor .. "“ → „" .. tot .. "“ / „" .. lobby .. "“")
 	end
+	do -- volles Match mit Bots für Neulinge: elf Zeilen passen am Handy in die Tafel (375 hoch, oben 58 weg, davon 0,8)
+		local stand0, klein0 = Gui.stand, Hud.klein
+		local s = matchB("dm")
+		for i = 1, 11 do
+			s.tafel[i] = table.clone(s.tafel[1])
+			s.tafel[i].uid, s.tafel[i].id, s.tafel[i].name = 700 + i, i, "Bot" .. i
+		end
+		Gui.standNeu(s)
+		Gui.tafelZeigen(true)
+		local hoch = {}
+		for _, klein in { true, false } do
+			Hud.klein = klein
+			Gui.tafelNeu()
+			local summe = 12
+			for _, o in Gui.tafel:GetChildren() do
+				if o:IsA("TextLabel") then summe += math.max(o.Size.Y.Offset, o.TextSize * 1.2) + 3 end
+			end
+			table.insert(hoch, summe)
+		end
+		Hud.klein = klein0
+		pruefe("Punktetafel: Elf Zeilen (acht Spieler, drei Bots) passen am Handy und am PC hinein", hoch[1] <= (375 - 58) * 0.8 and hoch[2] <= 360, string.format("Handy %.0f von 254, PC %.0f von 360", hoch[1], hoch[2]))
+		Gui.tafelZeigen(false)
+		Gui.standNeu(stand0)
+		Gui.menu(false)
+	end
 	do -- bedienung-6
 		local stand0 = Gui.stand
 		local s = matchB("zm")

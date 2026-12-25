@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.5)
+# Blechduell für Roblox (Fassung R-3.6)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (24.12.): alle 24 Prüfreihen grün. Acht lange Testspiele (Startwerte 1105 und 1113 bis 1119): sieben gleich grün. In 1113 schlugen zwei Prüfungen falsch an, weil sie mitten in einer Fähigkeiten-Wahl begannen; sie sind korrigiert, die Wiederholung ist grün. 0 hängende Bots. In echtem Studio ist diese Fassung noch nicht gelaufen.
+Letzte volle Prüfung in der Nachbildung (R-3.6, 25.12.): 27 Prüfreihen. 26 waren sofort grün, in `spielstand` waren drei Prüfungen falsch gestellt; korrigiert ist auch sie grün. Acht lange Testspiele (Startwerte 1120 bis 1127): sechs sofort grün, in 1121 und 1124 nahm eine Prüfung fälschlich an, dass noch keine Schussfarbe angelegt ist; mit der korrigierten Prüfung sind beide grün.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,29 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-3.6 (24.12.)
+
+- **Alle Auren sind neu animiert:** Jeder Kreis am Boden hat einen Ablauf in Runden von 5 bis 11 Sekunden: Ruhe, Ankündigung, Höhepunkt, Ausklang. Am Höhepunkt leuchtet der Boden deutlich heller, Funken brechen los,
+  und der Körper macht mit. Beispiele: Beim Schattenrauch öffnet sich ein Auge und sieht sich um, die Schallplatte des Notenwirbels hat einen Tonarm, bei den Frostkristallen bricht das Eis.
+- **Mythischer Skin „Drachenfürst“** auf der letzten Stufe (50) im Pass+: schwarzer Panzer, glühende Schwingen, Dornen und Schwanz, dazu alle 7 Sekunden ein Ausbruch. Die Pass-Seite zeigt ihn groß mit dem Weg dorthin, beim Abholen läuft ein eigener Film.
+  Wer Stufe 50 schon geholt hatte, bekommt ihn nachträglich genau einmal.
+- Für Entwickler: Die Bauanleitungen der Auren waren zu groß für eine Datei. Muster stehen jetzt in `AuraWerk.luau`, die Auren in `AuraTeil1.luau` bis `AuraTeil4.luau`; `AuraBau.luau` setzt sie zusammen.
+- **Raketenkrieg immer dabei:** Das rechte Portal in der Lobby führt jetzt in jeder Runde dorthin, die anderen zwei zu zwei der sechs übrigen Spielarten. Vorher fehlte er in 4 von 7 Runden.
+- **Fähigkeiten-Wahl besser lesbar:** Die Schrift auf den Karten ist fett, etwas größer und hat einen kräftigen dunklen Umriss. Das Glas ist so klar wie vorher.
+- **Bots an der Deckung:** Sie bremsen ab, bevor sie dahinter stehen. Vorher lief ein Bot beim Nachladen manchmal über die Stelle hinaus und pendelte sichtbar hin und her.
+
+**Aus dem Prüfbericht**
+
+- **Lohn:** Coins je Match wachsen mit dem Level (1 % je Level), XP richten sich nach der Spielart, mit echten Mitspielern bringen auch Platz 2 und 3 etwas. Lange Matches geben eher eine Kiste.
+  Gerechnet nach 50 Stunden: allein 23 % mehr Coins als vorher, mit Mitspielern 37 %.
+- **Waffen:** Preise von Pumpgun, M4, Deagle und Sniper angepasst; Glock, M4, Deagle und LMG laden anders nach. Das Zielfernrohr vergrößert wirklich, der Schalldämpfer streut weniger. Schaden und Feuerrate sind gleich geblieben.
+- **Kisten** enthalten auch Auren und Schussfarben, für den Raketenkrieg gibt es eigene Aufgaben.
+- **Lohn mit Mitspielern** zählt über das ganze Match: Ein zweiter Mensch muss die Hälfte deiner Spielzeit dabei gewesen sein (`MIT_ANTEIL` in `Main.server.luau`). Geht er kurz vor Schluss, bleibt der volle Lohn.
+- **Große Kiste:** Matches unter 60 Sekunden zählen dafür nicht mit.
+- **Bots:** Sie suchen Deckung, hocken und ziehen sich zurück; Neulinge treffen auf weniger und schwächere Gegner; am Start steht seltener jemand in Sicht.
+- **Kisten-Texte** versprechen kein legendäres Teil mehr, wenn du schon alle hast.
+- Drei neue Prüf-Reihen: `wechsel`, `gefecht`, `tafeln`.
 
 ## Neu in R-3.5 (24.12.)
 
@@ -348,7 +371,7 @@ Alles aus einer unabhängigen Durchsicht des Fortschritts:
 ## Neu in R-1.7 (22.12.)
 
 - **Neue Roboter:** schlank, mit Taille, langen Beinen, Schulterpanzern, Schienen, Kolben, Düsen und Helm (rund 110 statt 70 Teile mit Waffe). Die Trefferzonen `Head` und `Rumpf` sind unverändert, sie sind jetzt etwas breiter als das Bild.
-- **Alle 53 Skins haben ein eigenes Aussehen:** Muster, Anbauten (Ohren, Flügel, Umhang, Kronen, Kristalle …), Material, Leuchtfarbe und Bewegung. Aussehen je Skin: `src/shared/SkinBild.luau` (`GRUND` und `BAU`, ein Eintrag je Skin-Name).
+- **Alle Skins haben ein eigenes Aussehen:** Muster, Anbauten (Ohren, Flügel, Umhang, Kronen, Kristalle …), Material, Leuchtfarbe und Bewegung. Aussehen je Skin: `src/shared/SkinBild.luau` (`GRUND` und `BAU`, ein Eintrag je Skin-Name).
   Im Match zieht sie nur der eigene Rechner an (`src/client/SkinLeben.luau`): Hoch bis 12 Roboter und 3 Lichter, Mittel 6 ohne Licht, Niedrig 3. In Team-Spielen bleibt der Lack in der Teamfarbe. Bots tragen zufällige Skins.
 - **Gesten:** Im Stand winken Roboter, strecken sich, kratzen sich am Kopf oder prüfen ihre Waffe; nach einem Abschuss jubeln sie, in der Lobby wird getanzt (`Regung.luau`, `GESTEN`).
 - **Blech-Pass:** Die Leiste rutscht beim Abholen nicht mehr weg, solange im gezeigten Stück etwas offen ist.
@@ -457,7 +480,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 ## Was drin ist
 
 - **20 Karten** mit den echten Maßen und Hindernissen aus Blechduell (aus einfachen Blöcken gebaut)
-- **11 Waffen** mit den echten Werten (Schaden, Feuerrate, Magazin, Reichweite, Streuung), dazu Aufsätze, Weste und Helm
+- **11 Waffen** mit den echten Werten (Schaden, Feuerrate, Reichweite, Streuung; Preise, Magazin und Nachladen teils anders, siehe Anfang von `Regeln.luau`), dazu Aufsätze, Weste und Helm
 - **7 Spielarten:** Deathmatch, Team-Deathmatch, Gun Game (zufällige Reihenfolge, Blaster zuletzt), Zombies (Wellen, Punkte-Laden),
   seit R-0.5 **Raketenkrieg** (siehe unten), seit R-0.4 **Klassik** (siehe unten) und seit R-0.3 **Blitz** (ein Treffer reicht, jedes Leben eine Zufallswaffe mit Zufalls-Aufsätzen, Kopfgeld +2 auf den Anführer,
   Rückkehr nach 1,1 s, 25 Punkte oder 3 Minuten, nur auf den 5 großen Karten)
@@ -490,15 +513,16 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 - **Fortschritt:** Level 1–100 mit derselben XP-Tabelle, Ränge, Coins, 71 Erfolge in 10 Reihen, Daily-Code (1.500 Coins ab Level 25)
 - **Fortschritt wie im Browser-Spiel (seit R-0.6)** – Menü-Reiter „Aufgaben“, „Pass“, „Kisten“, „Profil“:
   - **Belohnung am Matchende** nach denselben Regeln: Ein Match zählt ab 60 Sekunden mit Beteiligung (bis zum Ende gespielt ab 20); XP für Zeit, Abschüsse, Kopfschüsse, Schaden,
-    Rundensiege, Zombie-Runden, Raketenkrieg-Ziele, Serie und Sieg; mit mindestens zwei Menschen auf dem Server ×1,3 XP und volle Coins, allein halbe Coins;
+    Rundensiege, Zombie-Runden, Raketenkrieg-Ziele, Serie und Sieg; mit mindestens zwei Menschen auf dem Server ×1,5 XP und volle Coins, allein halbe Coins; je Spielart ein Faktor auf die XP (`F.MODUS_XP`), Platz 2 und 3 mit Mitspielern 75 und 40 XP;
+    die Coins wachsen um 1 % je Level (`F.matchCoins`);
     Medaille Bronze bis Platin nach Leistung je Minute (mehr Coins).
-  - **Tagesaufgaben** (3 am Tag aus 20, Wechsel um 0 Uhr Weltzeit) und **Wochenaufgaben** (3 pro Woche aus 18, Wechsel am Montag) – dieselbe Auswahl wie im Browser-Spiel am selben Tag.
-  - **Blech-Pass:** 50 Stufen je Kalendermonat, 1.000 Pass-Punkte je Stufe, freie Reihe und Pass+ (129.000 Coins oder 169 Juwelen), Stufe kaufen (6.000 Coins oder 30 Juwelen), danach Bonus-Kisten. Was am Monatsende offen ist, wird gutgeschrieben.
-  - **Kisten:** Blechkiste, Große Kiste, Mega-Kiste, Titan-Kiste mit den Chancen aus dem Spiel; am Matchende, im Pass, für Aufgaben und bei Level 10, 20, 25 … 100. Titan-Kiste für 250 Juwelen oder 60.000 Coins.
+  - **Tagesaufgaben** (3 am Tag aus 21, Wechsel um 0 Uhr Weltzeit) und **Wochenaufgaben** (3 pro Woche aus 20, Wechsel am Montag) – dieselbe Rechnung wie im Browser-Spiel, dazu drei Aufgaben für den Raketenkrieg.
+  - **Blech-Pass:** 50 Stufen je Kalendermonat, 1.000 Pass-Punkte je Stufe, freie Reihe und Pass+ (34.000 Coins oder 169 Juwelen), Stufe kaufen (6.000 Coins oder 30 Juwelen), danach Bonus-Kisten. Was am Monatsende offen ist, wird gutgeschrieben.
+  - **Kisten:** Blechkiste, Große Kiste, Mega-Kiste, Titan-Kiste mit den Chancen aus dem Spiel; am Matchende, im Pass, für Aufgaben und bei Level 10, 20, 25 … 100. Titan-Kiste für 250 Juwelen oder 50.000 Coins. In der allerersten Kiste steckt sicher ein Skin oder Hut.
   - **Angebote des Tages:** 3 von 6, jedes einmal am Tag. Preise für Roblox stehen in `Fortschritt.luau` (`ANGEBOT_PREIS`), die Ersparnis wird ausgerechnet.
   - **Prestige:** auf Level 100 freiwillig zurück auf Level 1, bis Stufe 10; je Stufe 50 Juwelen (Stufe 10: 200), eine Mega-Kiste und ein eigener Skin – jede Belohnung genau einmal. Rang, Waffen-Sperren und Daily-Code hängen am Gesamtlevel.
   - **Bezahlt wird nur mit Coins und Juwelen aus dem Spiel. Es gibt keinen Kauf mit echtem Geld (Robux).**
-- **54 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige)
+- **55 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige, der „Drachenfürst“ nur am Ende von Pass+)
 - Lobby-Halle zwischen den Matches (eigene Halle fern der Karten, aus Klötzen gebaut): Abstimmen durch Betreten eines Portals, sechs Geräte für die Menü-Reiter, Anzeigetafel; Bots drehen sich weich (AlignOrientation) und rechnen versetzt in vier Scheiben statt alle im selben Bild,
 - Roboter auf Beinen (seit R-1.3): Knie, Stiefel, Schulterplatten, Hände mit Fingern, dunkles Gesicht mit zwei Leuchtaugen, Brustlampe und Tornister – 63 bis 93 Teile je Roboter, 28 bis 32 je Zombie; bei mehr als 10 Figuren lässt `schlicht` die feinsten Teile weg
 - Karten größer (Faktor 1,8, große Karten 1,28 – mit den 1,25 aus dem Browser-Spiel zusammen 1,6) mit festen Bauten: große Häuser (Satteldach, Giebel, Schornstein, Fenster mit Rahmen und Brett, Tür mit Stufe und Lampe; in Technikwelten Flachdach mit Lüftern, Mast und Leuchtstreifen), kleine Häuser, Rundtürme und Winkelmauern – alle stehen in `m.parts`, Bots und Wegenetz kennen sie
@@ -508,7 +532,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 - Server (aus dem Prüfer-Bericht): Denk-Schleife der Bots/Zombies fängt Fehler je Figur ab (ein Fehler stoppt sie nicht mehr dauerhaft); Treffer zählen nur, wenn zwischen Trefferpunkt und Gegner keine Wand liegt; in der Pause steht nur die Lobby-Halle (keine Karte mehr dazu); Abstimmen nur in der Pause und nur bei echter Änderung; Zähler der Wegfelder korrigiert. Nicht behoben: Blickrichtung und Bewegung des Schützen werden nicht geprüft, Klassik baut die Karte je Runde in einem Rutsch
 - Oberfläche (aus dem Prüfer-Bericht): Basis-Menü im Raketenkrieg wird nicht mehr jede Sekunde neu gebaut (Klicks gingen verloren); Fähigkeiten-Fenster liegt nicht mehr über dem offenen Menü; Banner und Trefferzahl blenden nicht mehr zu früh aus. Offen: Kauf-Knöpfe ohne Entprellung, Übersetzung pro Bild bei Englisch (Leistung)
 - Leistung (R-1.1): Karten mit deutlich weniger Zierteilen und Lampen (normale Karten 1.200–2.157 statt bis 2.865 Teile, große 2.924–3.772 statt bis 5.663; 5–27 statt 15–55 Lampen je Karte; Raketenkarte 2.103 statt 3.633 Teile) – gezählt in der Nachbildung. Grafik-Stufen im Menü unter „Profil“ (`src/client/Leistung.luau`): Auto, Hoch, Mittel (ohne Schatten, Sonnenstrahlen, Lichthöfe, Schwebeteilchen), Niedrig (zusätzlich ohne Bloom und ohne kleine Zierteile); „Auto“ beginnt am Handy bei Mittel und schaltet eine Stufe herunter, wenn zweimal hintereinander unter 40 Bilder pro Sekunde gemessen werden (seit R-3.3 auch wieder hinauf, sobald es lange genug flüssig läuft). Wirkt nur auf dem eigenen Gerät. Ob es in Roblox wirklich flüssiger läuft, ist nicht gemessen.
-- Kisten (R-1.1): Kisten gibt es jetzt auch für Coins aus den Matches – Blechkiste 400, Große Kiste 1.200, Mega-Kiste 3.500; der Knopf „kaufen und öffnen“ öffnet sofort, das Fünferpack ist 10 % billiger. Jede geöffnete Kiste füllt die **Glücksleiste** (Blechkiste +1, Große +3, Mega +8, Titan +12); bei 40 Punkten liegt ein episches oder legendäres Teil zusätzlich in der Kiste (hat man schon alle: 40 Juwelen). Neue Kisten-Öffnung: 3D-Kiste, die hereinfällt, wackelt und aufspringt, Strahlenkranz und Lichtsäule in der Farbe des besten Gewinns, bei einem Skin eine Gewinnleiste, die wie ein Glücksrad ausläuft, danach alle Gewinne als Karten, die Glücksleiste und „Nochmal öffnen“ bzw. „Noch eine“. Die Titan-Kiste bleibt wie sie war (60.000 Coins oder 250 Juwelen). Kein echtes Geld, keine Robux.
+- Kisten (R-1.1): Kisten gibt es jetzt auch für Coins aus den Matches – Blechkiste 400, Große Kiste 1.200, Mega-Kiste 4.000; der Knopf „kaufen und öffnen“ öffnet sofort, das Fünferpack ist 10 % billiger. Jede geöffnete Kiste füllt die **Glücksleiste** (Blechkiste +1, Große +3, Mega +8, Titan +12); bei 40 Punkten liegt ein episches oder legendäres Teil zusätzlich in der Kiste (hat man schon alle: 2.000 Coins). Neue Kisten-Öffnung: 3D-Kiste, die hereinfällt, wackelt und aufspringt, Strahlenkranz und Lichtsäule in der Farbe des besten Gewinns, bei einem Skin eine Gewinnleiste, die wie ein Glücksrad ausläuft, danach alle Gewinne als Karten, die Glücksleiste und „Nochmal öffnen“ bzw. „Noch eine“. Die Titan-Kiste kostet 50.000 Coins oder 250 Juwelen. Kein echtes Geld, keine Robux.
 - Ergebnis-Bildschirm (R-1.1): Nach dem Match steht unter der Belohnung, wofür die Coins gerade reichen („Deine Coins reichen für: Große Kiste“), wie viele Coins zur Blechkiste fehlen oder wie viele Kisten noch ungeöffnet sind – mit Stand der Glücksleiste und einem Knopf direkt zu den Kisten.
 - Klassik (R-1.1): Zwischen zwei Runden stehen Boden, Mauern und Wände der neuen Karte sofort, die Zierde (der größte Teil der Karte) kommt danach in Häppchen von 60 Teilen je Bild ins Spiel – die Geräte der Spieler müssen nicht mehr die ganze Karte in einem Augenblick laden.
 - Schummel-Schutz (R-1.1): Hat die Prüfung länger als 1 s geruht (Klassik: Pause zwischen zwei Runden, der Sieger läuft mit derselben Figur weiter), rechnet sie von vorn – sonst wurde der Sieger beim Rundenstart zurückgestellt. Der Server rechnet mit, wie weit eine Spielerfigur höchstens gekommen sein kann (Sprint, Rutschen, Stiefel, Adrenalin, dazu ein Viertel Luft; bei stockender Verbindung dürfen 2,5 s nachgeholt werden). Wer weiter kommt, schießt 1 s lang nicht; beim dritten Mal in 10 s oder bei einem Sprung quer über die Karte stellt der Server die Figur zurück. Schüsse, die mehr als 100° an der Blickrichtung der Figur vorbeigehen, zählen nicht (erst nachdem bei diesem Spieler fünf Schüsse zur Blickrichtung gepasst haben – als Sicherung, falls ein Gerät die Figur anders dreht; ein einzelner Ausreißer geht durch, weil der Server nach einer blitzschnellen Drehung die neue Blickrichtung manchmal noch nicht kennt – erst der nächste binnen 2 s zählt nicht); Kugeln außerhalb des Streukegels der Waffe zählen nicht. Schalter und Zähler: `K.SCHUTZ` in `src/server/Kampf.luau` (`an = false` schaltet alles ab).
@@ -517,7 +541,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 - Sanfter Aufbau (R-1.1): Auch beim Matchstart steht die Karte sofort (Boden, Mauern, Wände), die Zierde kommt in Häppchen von 60 Teilen je Bild nach (`Karten.bauen(…, true)`). Die Lobby macht es nach dem Match genauso: Boden, Wand, Portale, Geräte und Anzeige sofort, Stadt, Einrichtung und Statuen in Häppchen (`L.bauen` in `src/server/Lobby.luau`; `L.sofort = true` baut alles in einem Rutsch). Lebens- und Munitionsanzeige werden nur noch neu gesetzt, wenn sich die Zahl ändert.
 - Tagesgeschenk (R-1.1): Jeden Tag gibt es im Reiter „Kisten“ eine Kiste gratis. Sieben Felder zeigen die Serie: Tag 1, 2, 4 und 5 Blechkiste, Tag 3 und 6 Große Kiste, Tag 7 Mega-Kiste, danach beginnt sie von vorn; ein ausgelassener Tag kostet eine Stufe (seit R-1.2) (`F.TAGESKISTE` und `F.tagesKiste` in `src/shared/Fortschritt.luau`, Aktion `geschenk` und Speicherfeld `gt` in `src/server/Spielstand.luau`). Der Tag wechselt um 0 Uhr Weltzeit (1 Uhr deutscher Winterzeit). Wartet das Geschenk, zählt es in der Marke am Reiter mit, und der Ergebnis-Bildschirm bietet es zuerst an.
 - Sammlung (R-1.1): Über der Glücksleiste zeigt der Reiter „Kisten“, wie viele Skins aus den Kisten man schon hat – insgesamt und je Seltenheit (fünf Felder, die sich von links füllen).
-- Hüte in Kisten (20.12.): Jede Kiste kann statt eines Skins auch einen Hut enthalten, den man noch nicht hat (gleiche Seltenheits-Regeln; die Titan-Kiste nie gewöhnliche). Der Hut gehört einem sofort und lässt sich im Reiter „Skins“ aufsetzen. Auch das sichere legendäre Teil der Titan-Kiste und der Bonus der Glücksleiste können Hüte sein; die Sammlung zählt seit 20.12. Skins und Hüte zusammen (43 + 27 = 70 Teile, `F.sammlung` in `src/shared/Fortschritt.luau`; die Sammler-Stufen rechnen mit allen 70 – wer schon Stufen abgeholt hat, behält sie).
+- Hüte in Kisten (20.12.): Jede Kiste kann statt eines Skins auch einen Hut enthalten, den man noch nicht hat (gleiche Seltenheits-Regeln; die Titan-Kiste nie gewöhnliche). Der Hut gehört einem sofort und lässt sich im Reiter „Skins“ aufsetzen. Auch das sichere legendäre Teil der Titan-Kiste und der Bonus der Glücksleiste können Hüte sein; die Sammlung zählt seit 20.12. Skins und Hüte zusammen (43 + 27 = 70 Teile, `F.sammlung` in `src/shared/Fortschritt.luau`; die Sammler-Stufen rechnen mit allen – wer schon Stufen abgeholt hat, behält sie). Seit 24.12. stecken auch 30 Auren (ohne die mythischen) und die 21 Schussfarben in den Kisten: 121 Teile.
   Anders als im Browser-Spiel: Ist eine Seltenheit vollständig gesammelt, kommt die nächsthäufigere, dann die nächstseltenere (dort springt „gewöhnlich“ direkt zu „legendär“ – mit Kisten für Coins wäre das ein billiger Weg zu legendären Teilen).
   Acht Regel-Prüfungen und eine im Ablauf-Test – nur in der Nachbildung.
 - Sammler-Stufen (R-1.1): Unter der Sammlung steht die nächste Belohnung fürs Sammeln. Fünf Stufen, jede genau einmal und der Reihe nach: 10 % der Skins aus Kisten → Blechkiste, 25 % → Große Kiste, 50 % und 75 % → je eine Mega-Kiste, 100 % → Titan-Kiste (`F.SAMMLER`, `F.sammlung`, `F.sammlerStufe` in `src/shared/Fortschritt.luau`; Abholen über `AKTION.sammler` in `src/server/Spielstand.luau`, gemerkt im Spielstand-Feld `sm`). Eine abholbare Stufe zählt in der Marke am Reiter „Kisten“ mit.
@@ -552,7 +576,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 ## Was (noch) fehlt
 
 - Im Raketenkrieg: Robo-Kapsel, Versorgungsabwurf, weitere Team-Größen; in Klassik die sechs Fähigkeiten mit fliegenden Kugeln und die Zufalls-Ereignisse
-- Vom Fortschritt: die Liga. In Kisten gibt es nur Roboter-Skins und Hüte; 8 der 100 Pass-Belohnungen, die im Browser-Spiel ein Waffenskin oder eine Spur sind, geben hier 2.000 Coins.
+- Vom Fortschritt: die Liga. In Kisten gibt es nur Roboter-Skins, Hüte, Auren und Schussfarben; 8 der 100 Pass-Belohnungen, die im Browser-Spiel ein Waffenskin oder eine Spur sind, geben hier 2.000 Coins (im Pass+ 700).
   Aufgaben mit „Bots auf Schwer“ gibt es nicht (die Bots haben hier keine wählbare Stärke); dafür rückt die nächste Aufgabe derselben Stufe nach.
 - Die Blender-Modelle sind nicht in der Spieldatei: Sie müssen in Roblox Studio von Hand eingefügt werden (Anleitung oben).
   Karten, Kisten und Raketen gibt es nicht als Modell. Nur die eingebauten Hüte bewegen sich,
@@ -715,7 +739,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.5.** `tools/pruefen.sh` lässt 23 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-3.6.** `tools/pruefen.sh` lässt 27 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -726,6 +750,10 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
 | `rkende` | Ende des Raketenkriegs: wer während der Explosion geht oder kommt |
 | `modi` | Regeln der Spielarten mit mehreren Menschen: Klassik-Wahl während der Runde, Team-Deathmatch bis 50, Blitz, kurze Matches, Raketenkrieg, Zombies |
+| `aufstellung` | wer mit wem in ein Team kommt, Bots für Neulinge, Startpunkte ohne Gegner in Sicht |
+| `wechsel` | Kommen, Gehen und Kartenwechsel: Lobby ohne Stimme, untätige Spieler, Lohn mit Mitspielern, Wegsuche nach einem Kartenwechsel |
+| `gefecht` | Nachladen nach Waffenwechsel, Bots gegen zwei Gegner und mit wenig Leben, Zähler der Großen Kiste |
+| `tafeln` | Menü und Tafeln: Controller-Auswahl, Handy-Knöpfe, was Kisten versprechen |
 | `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |
 | `raum` | Zimmer hinter den Fenstern: nichts schwebt, nichts steckt ineinander |
 | `zierwerk`, `mauerwerk`, `graffiti` | Wandschmuck, Portale, Mauern, gesprühte Motive: Lage, Zahl der Teile, Bauzeit in Häppchen |
@@ -789,7 +817,7 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 - Quelltext in `src/` (`shared` für beide Seiten, `server`, `client`), Aufbau in `default.project.json` (Rojo).
 - **Neue Dateien seit R-3.3.** Karten (Server): `Huelle.luau` (unsichtbare feste Hüllen), `Raum.luau` (Zimmer), `Spruehwand.luau` (Plätze für Wandbilder).
   Karten (nur auf dem Gerät des Spielers, abhängig von der Grafikstufe): `Gelaende.luau` und `Ferne.luau` (Landschaft), `Zierwerk.luau` mit `Bodenlicht.luau`, `Leuchttafel.luau` und `Mittelbild.luau`, `Mauerwerk.luau`,
-  `Wappen.luau` (Bestien der Teams), `Graffiti*.luau` (17 Motive, Schrift, Pinsel). Raketenkrieg: `Basenbild.luau`, `Feldbild.luau`, `Raketenbild.luau`. Zierde der Figur: `Zier.luau`, `AuraBau.luau`, `AuraBild.luau`, `AuraLeben.luau`.
+  `Wappen.luau` (Bestien der Teams), `Graffiti*.luau` (17 Motive, Schrift, Pinsel). Raketenkrieg: `Basenbild.luau`, `Feldbild.luau`, `Raketenbild.luau`. Zierde der Figur: `Zier.luau`, `AuraBau.luau` (mit `AuraWerk.luau` und `AuraTeil1` bis `4`), `AuraBild.luau`, `AuraLeben.luau`.
   Oberfläche: `Glas.luau`, `Vollbild.luau` (Handys mit Aussparung), `Sprachwahl.luau`. Grundformen aus Roblox-Netzen: `Form.luau`. Lobby: `Portalbild.luau`.
 - **Zeit je Bild:** Was der Rechner des Spielers selbst baut, läuft über `Leistung.bauzeit(gilt)` – ein gemeinsames Zeitkonto je Bild. Nach jedem Stück `weiter()` fragen, sonst ruckelt der Kartenstart.
 - **Gesprühte Motive** bestehen aus einfachen Flächen und Linien. Durchsichtige Linien (`Path2D`) brauchen einen `UIGradient` als Kind: `Path2D.Transparency` darf ein Skript in Roblox nicht setzen.

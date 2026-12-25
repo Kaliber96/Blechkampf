@@ -1630,6 +1630,15 @@ function M.lauf(sek: number, jeBild: (() -> ())?)
 			local m = rawget(h, "_par")
 			local w = m and not rawget(h, "_weg") and m._p.PrimaryPart
 			local l = h._p._lauf
+			if w then
+				-- Bots dreht eine AlignOrientation (Kampf.luau, „Ausrichtung“): Hier folgt die Figur ihr sofort. Ohne das schaute ein Bot sein ganzes Leben in dieselbe Richtung
+				local al = rawget(w, "_ausr")
+				if al == nil then
+					al = METH.FindFirstChild(w, "Ausrichtung") or false
+					rawset(w, "_ausr", al)
+				end
+				if al and al._p.CFrame then w._p.CFrame = cf(w._p.CFrame.p, al._p.CFrame.r, al._p.CFrame.u, al._p.CFrame.b) end
+			end
 			if h._p.Jump then
 				h._p.Jump = false
 				h._p._luftBis = jetzt + 0.9

@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinBild", "HutBau", "Zier", "AuraBau", "AuraBild", "Form", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -131,6 +131,10 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s)
 	standLetzt = s
 	if portalePassen and s.phase == "pause" and phaseVorher == "ende" then
 		portalZahl += 1
+		local fest, drei = M.portalFest(s)
+		-- „TestModus“ (nur in Studio) legt gewollt alle drei Portale auf eine Spielart
+		local gezwungen = M.portalZwang and drei == M.portalZwang .. ", " .. M.portalZwang .. ", " .. M.portalZwang
+		if not fest and not gezwungen then pruefe("Portale: Das dritte führt auch nach dem Match zum Raketenkrieg", false, drei) end
 		local gut, text = portalePassen(s)
 		if not gut then table.insert(portalFehler, text) end
 	end
@@ -228,6 +232,15 @@ do
 	end
 	local braucht = next(Spielstand.aufgabenArten(ich)) ~= nil
 	pruefe("Portale: Das Schild „Passt zu deiner Aufgabe“ schwebt über der Mitte des passenden Portals", schief == "" and (da > 0 or not braucht), da .. " Schilder " .. schief)
+end
+M.portalFest = function(s: any): (boolean, string)
+	local w = s.wahl
+	return #w == 3 and w[3].modus == "rk" and w[1].modus ~= "rk" and w[2].modus ~= "rk" and w[1].modus ~= w[2].modus and w[3].karteName == geladen["shared/Daten"].RAKETENKARTE.n,
+		w[1].modus .. ", " .. w[2].modus .. ", " .. w[3].modus
+end
+do
+	local ok, text = M.portalFest(standLetzt)
+	pruefe("Portale: Das dritte führt immer zum Raketenkrieg, die anderen zwei zu zwei verschiedenen anderen Spielarten (nach dem Beitritt)", ok, text)
 end
 pruefe("Phase am Anfang: Pause mit 3 Vorschlägen", standLetzt and standLetzt.phase == "pause" and #standLetzt.wahl == 3, standLetzt and standLetzt.phase)
 
@@ -412,7 +425,7 @@ do
 	pruefe("Pass: dieselbe Stufe nicht zweimal", p.coins == P0.preis + 500 + r1.v)
 	local cVor = p.coins
 	tu("passPlus", "coin")
-	pruefe("Pass+: kostet 129.000 Coins", p.bp.own == true and p.coins == cVor - P0.preis, p.coins)
+	pruefe("Pass+: kostet 34.000 Coins", P0.preis == 34000 and p.bp.own == true and p.coins == cVor - P0.preis, p.coins)
 	p.gems = P0.juwelen
 	tu("passPlus", "gem")
 	pruefe("Pass+: kein zweiter Kauf in derselben Saison", p.gems == P0.juwelen)
@@ -436,11 +449,11 @@ do
 	for n = 1, P0.stufen do
 		for _, spur in { "f", "p" } do
 			local r = F.passLohn(spur, n)
-			if not r or type(F.lohnText(r)) ~= "string" or #F.lohnText(r) < 3 or (r.k ~= "c" and r.k ~= "gem" and r.k ~= "box" and r.k ~= "tok") then gutA = false end
+			if not r or type(F.lohnText(r)) ~= "string" or #F.lohnText(r) < 3 or (r.k ~= "c" and r.k ~= "gem" and r.k ~= "box" and r.k ~= "tok" and not (spur == "p" and n == P0.stufen and r.k == "i" and r.t == "s" and r.i == F.PASS_SKIN)) then gutA = false end
 			if r and r.statt then gutB += 1 end
 		end
 	end
-	pruefe("Pass: alle 100 Belohnungen sind Coins, Juwelen, Kisten oder Punkte", gutA, gutB .. " davon Ersatz (2.000 Coins) für Teile, die es hier nicht gibt")
+	pruefe("Pass: alle 100 Belohnungen sind Coins, Juwelen, Kisten oder Punkte, nur die letzte im Pass+ ist der mythische Skin", gutA, gutB .. " davon Ersatz (2.000 Coins, im Pass+ 700) für Teile, die es hier nicht gibt")
 	p.bp.tok = P0.stufen * P0.punkte
 	p.coins = P0.stufePreis
 	tu("passStufe", "coin")
@@ -496,7 +509,7 @@ do
 	end
 	Gui.menu(true, "kisten")
 	fehlerZeigen("Reiter Kisten mit geöffneter Kiste")
-	-- Hüte aus Kisten: Wer alle Skins hat, bekommt als Teil nur noch Hüte – der Hut gehört einem dann und lässt sich ohne Coins aufsetzen
+	-- Hüte aus Kisten: Wer alle Skins hat, bekommt keinen Skin mehr, aber Hüte (dazu Auren und Schussfarben) – der Hut gehört einem dann und lässt sich ohne Coins aufsetzen
 	do
 		local skinsVor, hueteVor, hutVor, coinsVor, kgVor = p.skins, p.huete, p.hut, p.coins, p.kg
 		local MD = geladen["shared/ModellDaten"]
@@ -513,7 +526,7 @@ do
 			-- direkt beim Server (nicht über die Leitung): bis zu 40 Kisten auf einmal würden sonst den Schutz vor Anfrage-Fluten auslösen
 			Spielstand.aktion(ich, "kiste", "m")
 			for _, x in (kisteDa and kisteDa.inhalt or {}) do
-				if x.art == "i" and string.sub(x.text, 1, 4) ~= "Hut " then skinDabei = true end
+				if x.art == "i" and string.sub(x.text, 1, 5) == "Skin " then skinDabei = true end
 				if x.art == "i" and string.sub(x.text, 1, 4) == "Hut " then
 					zeile = x.text
 					namen[x.text] = true
@@ -561,7 +574,7 @@ do
 	p.coins, p.gems, p.boxes.t = FD.TITAN.coin + 7, FD.TITAN.gem + 3, 0
 	tu("titan", "coin")
 	tu("titan", "gem")
-	pruefe("Titan-Kiste kaufen: 60.000 Coins oder 250 Juwelen", p.boxes.t == 2 and p.coins == 7 and p.gems == 3)
+	pruefe("Titan-Kiste kaufen: 50.000 Coins oder 250 Juwelen", FD.TITAN.coin == 50000 and p.boxes.t == 2 and p.coins == 7 and p.gems == 3)
 	tu("titan", "coin")
 	tu("titan", "gem")
 	pruefe("Titan-Kiste: ohne Geld kein Kauf", p.boxes.t == 2 and p.coins == 7 and p.gems == 3)
@@ -682,7 +695,7 @@ do
 	local cV2 = p.coins
 	local b5 = F.belohnung({ modus = "dm", k = 4, d = 400, t = 200, sieg = true, online = false })
 	local e5 = Spielstand.abrechnen(ich, { modus = "dm", k = 4, d = 400, t = 200, sieg = true, online = false })
-	pruefe("Auf Level 100: XP werden zu Coins statt verloren zu gehen", p.xp == R.xpMax() and e5.coins == b5.coins + F.ueberlauf(b5.xp, b5.cf) + (if e5.spielart then e5.spielart.c else 0) and F.ueberlauf(b5.xp, b5.cf) > 0 and p.coins - cV2 >= e5.coins, e5.coins .. " Coins, davon " .. F.ueberlauf(b5.xp, b5.cf) .. " aus XP")
+	pruefe("Auf Level 100: XP werden zu Coins statt verloren zu gehen", p.xp == R.xpMax() and e5.coins == F.matchCoins(b5.coins, 100) + F.ueberlauf(b5.xp, b5.cf) + (if e5.spielart then e5.spielart.c else 0) and F.ueberlauf(b5.xp, b5.cf) > 0 and p.coins - cV2 >= e5.coins, e5.coins .. " Coins, davon " .. F.ueberlauf(b5.xp, b5.cf) .. " aus XP")
 	-- jeden Knopf der neuen Reiter einmal drücken, mit vollem Stand
 	p.coins, p.gems = 500000, 2000
 	p.boxes = { b = 2, g = 2, m = 2, t = 2 }
@@ -1291,9 +1304,13 @@ do
 		if c ~= b or lc ~= lb then schlimm ..= tostring(x) .. " " end
 	end
 	pruefe("Leitung: sf im Ereignis „spur“ färbt fremden Schuss und Licht, Unsinn und fehlendes sf nicht", a == Zi.SCHUESSE[2].f[1]:ToHex() and la ~= lb and lb == "ffd68c" and b == "ff966e" and schlimm == "" and #M.fehler == 0, a .. " " .. la .. " / " .. b .. " " .. lb .. " / " .. schlimm .. " / " .. tostring(M.fehler[1]))
-	local vor = W2.schussFarbe
+	local getragen = W2.schussFarbe -- der Knopf-Test kann vorher eine Farbe aus einer Kiste angelegt haben
 	local alt = table.clone(profilLetzt)
 	local neu = table.clone(profilLetzt)
+	neu.schuesse, neu.schuss = {}, 0
+	Netz2.holen("Profil").OnClientEvent:Fire(neu)
+	local vor = W2.schussFarbe
+	neu = table.clone(profilLetzt)
 	neu.schuesse, neu.schuss = { ["5"] = true }, 5
 	Netz2.holen("Profil").OnClientEvent:Fire(neu)
 	local fuenf = W2.schussFarbe
@@ -1302,7 +1319,7 @@ do
 	Netz2.holen("Profil").OnClientEvent:Fire(neu)
 	local nichts = W2.schussFarbe
 	Netz2.holen("Profil").OnClientEvent:Fire(alt)
-	pruefe("Leitung: Der eigene Spielstand stellt die Schussfarbe ein, nicht Gekauftes zählt nicht", vor == 0 and fuenf == 5 and nichts == 0 and W2.schussFarbe == 0 and #M.fehler == 0, tostring(vor) .. " " .. tostring(fuenf) .. " " .. tostring(nichts) .. " " .. tostring(M.fehler[1]))
+	pruefe("Leitung: Der eigene Spielstand stellt die Schussfarbe ein, nicht Gekauftes zählt nicht", vor == 0 and fuenf == 5 and nichts == 0 and W2.schussFarbe == getragen and #M.fehler == 0, tostring(vor) .. " " .. tostring(fuenf) .. " " .. tostring(nichts) .. " " .. tostring(M.fehler[1]))
 end
 -- Auren und Schussfarben: kaufen in der Lobby, sofort am eigenen Roboter zu sehen, farbig für die anderen (Zier.luau; ausführlich in spielstand.test.luau)
 do
@@ -3951,7 +3968,18 @@ local function gefuehl(k: any)
 		M.lauf(0.9)
 		pruefe("Zielen: loslassen bringt die Waffe zurück an die Hüfte", Waffe.adsT == 0 and cam.FieldOfView > 65, Waffe.adsT .. " / " .. cam.FieldOfView)
 		pruefe("Fadenkreuz: im Match wieder da", Gui.kreuz.Visible == true)
+		-- Aufsatz Zielfernrohr: vergrößert auch auf dem Sturmgewehr (45 Grad statt 52), danach wieder wie vorher
+		Kampf.waffeSetzen(k, ak, { 3, 0, 0, 0 })
+		M.lauf(0.3)
+		Waffe.zielt = true
+		M.lauf(1.2)
+		local mitFernrohr = cam.FieldOfView
+		Waffe.zielt = false
+		Kampf.waffeSetzen(k, ak)
+		M.lauf(0.9)
+		pruefe("Zielen: Das Zielfernrohr aus dem Arsenal vergrößert auf 45 Grad, ohne Aufsatz ist alles wie vorher", math.abs(mitFernrohr - 45) < 1 and Waffe.w.zoom == nil and cam.FieldOfView > 65, string.format("%.1f, danach %.1f", mitFernrohr, cam.FieldOfView))
 		-- Verstecken (Menü, Zielfernrohr): Die Waffe bleibt in der Kamera hängen und wird nur weit weg geparkt; beim Zeigen steht sie wieder vor der Kamera
+		griff = Waffe.modell and Waffe.modell.PrimaryPart -- der Wechsel des Aufsatzes hat die Waffe neu gebaut
 		if griff then
 			Waffe.bild(0.016, true, false)
 			local weg = (griff.Position - cam.CFrame.Position).Magnitude
@@ -4549,7 +4577,7 @@ local function teamUndUntaetige()
 			return m0, m1, a0, a1
 		end
 		local m0, m1, a0, a1 = zaehlen()
-		local voll = m0 == 4 and m1 == 4 and a0 == 4 and a1 == 4
+		local voll = m0 == 4 and m1 == 4 and a0 == 5 and a1 == 5 -- dazu in jedem Team ein Bot: Alle acht sind unter Level 5
 		local weg = 0
 		for _, g in gaeste do
 			local f = Kampf.von(g)
@@ -5672,7 +5700,7 @@ do
 	p.coins = 399
 	tu("kisteKauf", "b", 1)
 	pruefe("Kisten kaufen: Blechkiste 400 Coins, Fünferpack Große Kiste 5.400 statt 6.000, Titan und Unsinn abgelehnt, ohne Coins kein Kauf",
-		c1 == 9600 and b1 == 1 and c2 == 9600 - 5400 and g2 == 5 and FF.kistenPreis("m", 5) == 15750 and p.boxes.t == 0 and c3 == c2 and p.boxes.m == 0 and p.coins == 399 and p.boxes.b == 1,
+		c1 == 9600 and b1 == 1 and c2 == 9600 - 5400 and g2 == 5 and FF.kistenPreis("m", 5) == 18000 and p.boxes.t == 0 and c3 == c2 and p.boxes.m == 0 and p.coins == 399 and p.boxes.b == 1,
 		c1 .. " / " .. c2 .. " / " .. c3 .. " / " .. p.coins .. ", Kisten b" .. p.boxes.b .. " g" .. p.boxes.g .. " m" .. p.boxes.m .. " t" .. p.boxes.t)
 	-- Glücksleiste: füllt sich je Kiste, bei voller Leiste kommt ein episches oder legendäres Teil dazu
 	M.lauf(0.4)
@@ -5695,8 +5723,8 @@ do
 	for _, x in K2.inhalt do
 		if x.bonus then bonusZeile = x end
 	end
-	pruefe("Glücksleiste: „kaufen und öffnen“ zählt +1, Große Kiste +3; volle Leiste gibt ein episches oder legendäres Teil dazu (oder Juwelen) und beginnt neu",
-		ok1 and K2.bonus == true and p.kg == 0 and K2.glueck == 0 and K2.glueckVor == 37 and K2.rest == 1 and bonusZeile ~= nil and (bonusZeile.selten == "e" or bonusZeile.selten == "l" or bonusZeile.art == "gem"),
+	pruefe("Glücksleiste: „kaufen und öffnen“ zählt +1, Große Kiste +3; volle Leiste gibt ein episches oder legendäres Teil dazu (oder 2.000 Coins) und beginnt neu",
+		ok1 and K2.bonus == true and p.kg == 0 and K2.glueck == 0 and K2.glueckVor == 37 and K2.rest == 1 and bonusZeile ~= nil and (bonusZeile.selten == "e" or bonusZeile.selten == "l" or bonusZeile.text == "2000 Coins"),
 		"erste: " .. tostring(ok1) .. ", Leiste " .. tostring(p.kg) .. ", Bonus " .. tostring(bonusZeile and bonusZeile.text))
 	Gui.kistenTempo = 0.05
 	M.lauf(2)
@@ -5724,7 +5752,7 @@ do
 	end
 	-- Beschädigter Stand: die Leiste bleibt eine Zahl im gültigen Bereich
 	local ok3 = FF.glueckTeil(function() return true end) == nil and type(FF.glueckTeil(function() return false end)) == "number"
-	pruefe("Glücksleiste: ohne freie epische/legendäre Teile gibt es keins (dann Juwelen), sonst immer eines", ok3)
+	pruefe("Glücksleiste: ohne freie epische/legendäre Teile gibt es keins (dann Coins), sonst immer eines", ok3)
 	Gui.kistenTempo = 1
 end
 
@@ -5830,6 +5858,8 @@ do
 	p1.gesamt = p1.level
 	p1.aufgaben = { { n = FF.D.TAGES[8].n, v = 10, ist = 7, lohn = "35 Coins", fertig = false, woche = false } }
 	Gui.profil = p1
+	ich:SetAttribute("Mitspieler", nil) -- vom Match davor mit mehreren Menschen; hier zählt die Tafel
+	ich:SetAttribute("Menschen", nil)
 	Lohn.stand(pause, spiel)
 	table.clear(Lohn.letzte)
 	local ab = { taeterId = ich.UserId, taeter = "Tester", opferId = 5, opfer = "Bot", kopf = true, serie = 1 }
@@ -5855,7 +5885,7 @@ do
 	Lohn.stand(spiel, kl)
 	local runde = Lohn.letzte[#Lohn.letzte]
 	Lohn.live.modus, Lohn.live.r = "dm", 0
-	pruefe("Lohn: Rundensieg in Klassik gibt sofort +35 XP", runde == "+35 XP Rundensieg", runde)
+	pruefe("Lohn: Rundensieg in Klassik gibt sofort +49 XP", runde == "+49 XP Rundensieg", runde)
 	-- 2) Abrechnung kommt: Vorschau weg, nichts zählt doppelt
 	local erg = { teile = { { "Abschüsse ×3", 75 }, { "Kopfschüsse ×1", 15 }, { "Beste Serie: 3", 20 }, { "Schaden 120", 10 } }, xp = 120, coins = 64, zaehlt = true, medaille = 3, punkte = 60, levelVor = p1.level, levelNach = p1.level + 1, sieg = true, k = 3, t = 0, aufgaben = {}, extras = {} }
 	local p2 = table.clone(p1)
@@ -6244,13 +6274,14 @@ do
 		end
 		return rot, grau, falsch, texte
 	end
-	local r1, g1, f1, t1 = lauf(5200, 100)
+	local r1, g1, f1, t1 = lauf(900, 100) -- 900 statt 5.200: Seit die Aufsätze sich nach der Waffe richten, reichen 5.200 fast überall
 	local r2, g2, f2 = lauf(9000000, 9000)
-	pruefe("Kaufknöpfe in Arsenal und Kisten: rot, wenn das Geld reicht, sonst grau (mit 5.200 Coins und mit 9 Millionen)",
+	pruefe("Kaufknöpfe in Arsenal und Kisten: rot, wenn das Geld reicht, sonst grau (mit 900 Coins und mit 9 Millionen)",
 		f1 == "" and f2 == "" and r1 > 0 and g1 >= 14 and r2 >= 20 and g2 == 0, r1 .. " rot, " .. g1 .. " grau / " .. r2 .. " rot, " .. g2 .. " grau " .. string.sub(f1 .. f2, 1, 200))
 	-- Sammlung voll: Die Titan-Kiste gibt dann kein legendäres Teil mehr
 	pz.skins, pz.huete = {}, {}
 	for i = 0, 120 do pz.skins[tostring(i)], pz.huete[tostring(i)] = true, true end
+	pz.auren, pz.schuesse = table.clone(pz.skins), table.clone(pz.skins) -- seit 24.12. gehören auch Auren und Schussfarben zur Sammlung
 	local _, _, _, tVoll = lauf(5200, 100)
 	pruefe("Texte versprechen nur, was es gibt: keine Minikarte, kein Laserpunkt; bei voller Sammlung kein „legendäres Teil“ in der Titan-Kiste",
 		string.find(t1, "Schalldämpfer") ~= nil and string.find(t1, "inikarte") == nil and string.find(t1, "aserpunkt") == nil and string.find(t1, "ein legendäres Teil und Juwelen sicher") ~= nil
@@ -6693,7 +6724,8 @@ do
 	end
 	-- Sammlung: fünf Felder (je Seltenheit), die Zahlen stimmen mit dem Besitz überein
 	local sammlFelder, sammlHat, sammlAlle = 0, 0, 0
-	for _, ra in { "c", "u", "r", "e", "l" } do
+	local passSkin = p.skins[tostring(FF.PASS_SKIN)] == true -- wer ihn hat, sieht ein sechstes Feld „Mythisch“
+	for _, ra in { "c", "u", "r", "e", "l", "m" } do
 		local z = teil("Selten_" .. ra)
 		if z then
 			sammlFelder += 1
@@ -6709,7 +6741,7 @@ do
 	end
 	local echtHat, echtAlle = 0, 0
 	for i0, sk in geladen["shared/Daten"].SKINS do
-		if i0 > 1 and not sk.bp and FF.skinSelten(i0 - 1) ~= "" then
+		if i0 > 1 and not sk.bp and FF.skinSelten(i0 - 1) ~= "" and not (sk.ps and not p.skins[tostring(i0 - 1)]) then -- der Skin aus dem Pass+ zählt erst, wenn man ihn hat
 			echtAlle += 1
 			if p.skins[tostring(i0 - 1)] then echtHat += 1 end
 		end
@@ -6717,6 +6749,14 @@ do
 	for i in geladen["shared/ModellDaten"].HUETE do -- seit 20.12. zählen die Hüte mit
 		echtAlle += 1
 		if p.huete[tostring(i)] then echtHat += 1 end
+	end
+	for sorte, x in geladen["shared/Zier"].SORTEN do -- seit 24.12. auch Auren (ohne mythische) und Schussfarben
+		for i, st in x.liste do
+			if st.r ~= "m" then
+				echtAlle += 1
+				if p[x.besitz][tostring(i)] then echtHat += 1 end
+			end
+		end
 	end
 	local felder = 0
 	for i = 1, #FF.TAGESKISTE do
@@ -6765,16 +6805,19 @@ do
 	table.sort(sammelbar, function(a, b) return a.i < b.i end)
 	local hutTeile = #sammelbar
 	for i0, sk in geladen["shared/Daten"].SKINS do
-		if i0 > 1 and not sk.bp and FF.skinSelten(i0 - 1) ~= "" then table.insert(sammelbar, { t = "s", i = i0 - 1 }) end
+		if i0 > 1 and not sk.bp and not sk.ps and FF.skinSelten(i0 - 1) ~= "" then table.insert(sammelbar, { t = "s", i = i0 - 1 }) end
 	end
+	for _, x in FF.ZIER_TEILE do table.insert(sammelbar, { t = x.t, i = x.i }) end -- seit 24.12. auch Auren und Schussfarben
+	local aurenAlt, schuesseAlt = p.auren, p.schuesse
 	local function besitz(n: number)
+		p.auren, p.schuesse = {}, {}
 		table.clear(p.skins)
 		table.clear(p.huete)
 		p.hut = 0
 		p.skins["0"] = true
 		for k = 1, n do
 			local x = sammelbar[k]
-			if x.t == "h" then p.huete[tostring(x.i)] = true else p.skins[tostring(x.i)] = true end
+			if x.t == "h" then p.huete[tostring(x.i)] = true elseif x.t == "a" then p.auren[tostring(x.i)] = true elseif x.t == "f" then p.schuesse[tostring(x.i)] = true else p.skins[tostring(x.i)] = true end
 		end
 	end
 	local ab1 = (FF.sammlerStufe(0, #sammelbar, 0) :: any).ab
@@ -6813,21 +6856,21 @@ do
 	for k, v in skinsAlt do p.skins[k] = v end
 	table.clear(p.huete)
 	for k, v in hueteAlt do p.huete[k] = v end
-	p.hut = hutAlt
+	p.hut, p.auren, p.schuesse = hutAlt, aurenAlt, schuesseAlt
 	p.boxes.b, p.boxes.g, p.boxes.m, p.boxes.t = 0, 0, 0, 0
 	p.sm = 0
 	tu("sprache", "de")
 	M.lauf(0.02)
 	Gui.menu(true, "spielen")
 	fehlerZeigen("Tagesgeschenk")
-	pruefe("Sammler-Stufen: Regeln (10 %, 25 %, 50 %, 75 %, 100 % der Skins und Hüte), zu früh gibt es nichts, „Abholen“ gibt jede Stufe genau einmal und der Reihe nach",
+	pruefe("Sammler-Stufen: Regeln (10 %, 25 %, 50 %, 75 %, 100 % der Skins, Hüte, Auren und Schussfarben), zu früh gibt es nichts, „Abholen“ gibt jede Stufe genau einmal und der Reihe nach",
 		sRegel and zuFrueh and sVor and sNach and sEinmal and sAlle and sFertig and hutTeile == 27 and ab1 <= hutTeile,
 		"Regel " .. tostring(sRegel) .. ", zu früh " .. tostring(zuFrueh) .. ", vorher " .. tostring(sVor) .. ", nachher " .. tostring(sNach) .. ", einmal " .. tostring(sEinmal) .. ", alle " .. tostring(sAlle) .. ", fertig " .. tostring(sFertig)
 			.. " (Stufe 1 ab " .. ab1 .. " von " .. #sammelbar .. " Teilen, davon " .. hutTeile .. " Hüte)")
 	pruefe("Tagesgeschenk im Menü: sieben Felder, „Abholen“ gibt die Kiste genau einmal am Tag, der Reiter „Kisten“ zeigt es mit einer Marke an",
 		felder == #FF.TAGESKISTE and vorher and nachher and einmal, felder .. " Felder, vorher " .. tostring(vorher) .. ", nachher " .. tostring(nachher) .. ", einmal " .. tostring(einmal))
-	pruefe("Kisten-Seite: Die Sammlung zeigt je Seltenheit, wie viele Skins und Hüte man hat – die Summe stimmt mit dem Besitz überein",
-		sammlFelder == 5 and sammlHat == echtHat and sammlAlle == echtAlle and echtAlle > 0, sammlFelder .. " Felder, " .. sammlHat .. " von " .. sammlAlle .. " (Besitz " .. echtHat .. " von " .. echtAlle .. ")")
+	pruefe("Kisten-Seite: Die Sammlung zeigt je Seltenheit, wie viele Teile (Skins, Hüte, Auren, Schussfarben) man hat – die Summe stimmt mit dem Besitz überein",
+		sammlFelder == (if passSkin then 6 else 5) and sammlHat == echtHat and sammlAlle == echtAlle and echtAlle > 0, sammlFelder .. " Felder, " .. sammlHat .. " von " .. sammlAlle .. " (Besitz " .. echtHat .. " von " .. echtAlle .. ")")
 	pruefe("Tagesgeschenk-Serie auf dem Server: Tag 2 zählt weiter, Tag 7 gibt die Mega-Kiste, danach Tag 1, zwei verpasste Tage kosten zwei Stufen",
 		zweiterTag and siebter and neuRunde and pause, tostring(zweiterTag) .. " " .. tostring(siebter) .. " " .. tostring(neuRunde) .. " " .. tostring(pause))
 end

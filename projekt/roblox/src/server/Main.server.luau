@@ -20,7 +20,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.5 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.6 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -30,8 +30,8 @@ local MODI = {
 	gg = { n = "Gun Game", d = "Jeder Abschuss gibt die nächste Waffe. Wer alle Stufen schafft, gewinnt.", ziel = 0, sek = 480 },
 	bz = { n = "Blitz", d = "Ein Treffer reicht – für alle. Jedes Leben mit einer zufälligen Waffe. Wer den Anführer erwischt, kassiert das Kopfgeld (+2). Wer zuerst 25 hat, gewinnt.", ziel = 25, sek = 180 },
 	kl = { n = "Klassik", d = "Alle mit dem Blaster. Wer als Letzter steht, gewinnt die Runde. Nach jeder Runde wählt jeder eine Fähigkeit. 5 Rundensiege gewinnen.", ziel = 5, sek = 0 },
-	rk = { n = "Raketenkrieg", d = "Rot gegen Blau, alle mit dem Blaster. Jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen (Taste B) und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss.", ziel = 0, sek = RD.ZEIT },
-	zm = { n = "Zombies", d = "Gemeinsam gegen Wellen von Schrott-Zombies. Punkte geben neue Waffen (Taste B).", ziel = 0, sek = 0 },
+	rk = { n = "Raketenkrieg", d = "Rot gegen Blau, alle mit dem Blaster. Jedes Team hat eine Basis. Schrott verdienen, Verteidigung bauen und Raketen auf den Kern des Gegners schießen. Fällt ein Kern, ist Schluss.", ziel = 0, sek = RD.ZEIT },
+	zm = { n = "Zombies", d = "Gemeinsam gegen Wellen von Schrott-Zombies. Punkte geben neue Waffen.", ziel = 0, sek = 0 },
 }
 local MODUS_LISTE = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
 local KL_RUNDE_SEK = 150 -- Klassik: längste Dauer einer Runde
@@ -319,8 +319,31 @@ local function positionen(): { Vector3 }
 	return l
 end
 
+-- Startpunkt, den möglichst kein Gegner sieht: bis zu sechs Vorschläge (jeder schon weit weg von allen). Es zählt der Abstand zum nächsten Gegner
+-- (höchstens 90), jeder, der die Stelle sieht, kostet 25. Sieht sie niemand und sind es 60 Studs, ist sie gut genug.
+local START = { versuche = 6, weit = 60, blick = 25 }
+local function ruhigerStart(k: any): Vector3
+	local seite, alle = if Z.modus == "tdm" then k.team else nil, positionen()
+	local gegner: { Vector3 } = {}
+	for _, v in Kampf.liste do
+		if v.lebt and v.wurzel and Kampf.feind(k, v) then table.insert(gegner, v.wurzel.Position) end
+	end
+	local best, wert = Vector3.zero, -math.huge
+	for _ = 1, START.versuche do
+		local ort = Karten.startpunkt(seite, alle)
+		local nah, seher = 90, 0
+		for _, v in gegner do
+			nah = math.min(nah, Vector3.new(ort.X - v.X, 0, ort.Z - v.Z).Magnitude)
+			if Kampf.sicht(ort + Vector3.new(0, 1.5, 0), v + Vector3.new(0, 1.5, 0)) then seher += 1 end
+		end
+		if nah - START.blick * seher > wert then best, wert = ort, nah - START.blick * seher end
+		if seher == 0 and nah >= START.weit then break end
+	end
+	return best
+end
+
 local function hinstellen(k: any)
-	Kampf.aufstellen(k, if Z.modus == "rk" then Raketen.startpunkt(k) else Karten.startpunkt(if Z.modus == "tdm" then k.team else nil, positionen()))
+	Kampf.aufstellen(k, if Z.modus == "rk" then Raketen.startpunkt(k) else ruhigerStart(k))
 end
 
 local function spielerDazu(sp: Player, werte: any?)
@@ -397,6 +420,20 @@ local function botDazu(team: number?)
 	hinstellen(k)
 end
 
+-- Für jeden Menschen unter Level 5 bleibt ein Bot im Match, höchstens drei: Sonst stünden Neulinge auf vollen Servern nur gegen voll ausgerüstete Spieler.
+-- In Team-Deathmatch so viele, dass beide Teams gleich groß bleiben (m = Menschen im Match).
+local BOTS_NEULING = { level = 5, max = 3, arten = { dm = true, gg = true, tdm = true } :: { [string]: boolean } }
+local function neulingBots(m: number): number
+	if not BOTS_NEULING.arten[Z.modus] then return 0 end
+	local n = 0
+	for _, k in menschen() do
+		if Spielstand.level(k.spieler) < BOTS_NEULING.level then n += 1 end
+	end
+	n = math.min(n, BOTS_NEULING.max)
+	if teamModus() and n > 0 and (m + n) % 2 == 1 then n += if n < BOTS_NEULING.max then 1 else -1 end
+	return n
+end
+
 -- Bots auffüllen oder wegnehmen, damit immer genug Gegner da sind
 local function botsAnpassen()
 	if Z.phase ~= "spiel" or Z.modus == "zm" then return end
@@ -405,7 +442,7 @@ local function botsAnpassen()
 	for _, k in Kampf.liste do
 		if k.spieler then m += 1 elseif k.bot then table.insert(bots, k) end
 	end
-	local soll = math.max(0, (if Z.modus == "bz" then 8 else FUELLEN) - m) -- Blitz: große Karten, darum acht Kämpfer
+	local soll = math.max(0, (if Z.modus == "bz" then 8 else FUELLEN) - m, neulingBots(m)) -- Blitz: große Karten, darum acht Kämpfer
 	if m > 0 and soll == 0 and not teamModus() and m < 2 then soll = 1 end
 	if teamModus() then
 		-- Gehen Menschen aus einem Team, springen Bots ein, bis beide gleich stark sind (auch bei vollem Server)
@@ -429,6 +466,19 @@ local function botsAnpassen()
 	while #bots < soll do
 		botDazu(if teamModus() then kleineresTeam() else nil)
 		table.insert(bots, Kampf.liste[#Kampf.liste])
+	end
+	-- Gehen Menschen aus einem Team, steht ein Bot für Neulinge manchmal im größeren: Er wechselt hinüber, bis beide gleich groß sind
+	if teamModus() and BOTS_NEULING.arten[Z.modus] then
+		for i = #bots, 1, -1 do
+			local zahl = { [0] = 0, [1] = 0 }
+			for _, k in Kampf.liste do zahl[k.team] += 1 end
+			local gross = if zahl[0] > zahl[1] then 0 else 1
+			if zahl[gross] - zahl[1 - gross] < 2 then break end
+			if bots[i].team == gross then
+				kaempferWeg(bots[i])
+				botDazu(1 - gross)
+			end
+		end
 	end
 end
 
@@ -669,7 +719,7 @@ end
 -- ---------- Untätige ----------
 -- Wer im Match 2 Minuten lang nichts tut (nicht laufen, umsehen, schießen, drücken), wartet in der Lobby; ein Bot übernimmt seinen Platz.
 -- Sobald er sich dort bewegt, spielt er mit seinem alten Stand weiter. Er wird nie vom Server geworfen.
-local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ausgegeben", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm" }
+local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ausgegeben", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm", "zaehlSek", "mitSek", "menschSek" }
 local function wartendHinstellen(sp: Player)
 	Lobby.bauen()
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
@@ -745,12 +795,17 @@ local function mischen(l: any)
 	return l
 end
 
+-- Diese Spielart hat ihr festes Portal (Wunsch des Besitzers): Bei sieben Spielarten und drei Portalen fehlte sie sonst in gut der Hälfte der Runden.
+local IMMER_DABEI, IMMER_PLATZ = "rk", 3
+
 local function wahlBauen()
 	Z.wahl = {}
 	Z.stimmen = {}
-	local modi = mischen(table.clone(MODUS_LISTE))
+	local modi: any = table.clone(MODUS_LISTE)
+	table.remove(modi, table.find(modi, IMMER_DABEI))
+	mischen(modi)
 	-- Eine Spielart, für die jemand hier noch eine Aufgabe offen hat, ist immer dabei (Aufgaben von heute zuerst). Sonst stünde da
-	-- „Spiele ein Match Gun Game“, und kein Portal führte hin. Die anderen zwei bleiben Zufall.
+	-- „Spiele ein Match Gun Game“, und kein Portal führte hin. Die übrigen bleiben Zufall.
 	local gesucht: { [number]: { string } } = { {}, {} }
 	for _, sp in Players:GetPlayers() do
 		if Z.untaetig[sp] then continue end
@@ -758,10 +813,11 @@ local function wahlBauen()
 	end
 	local topf = if #gesucht[2] > 0 then gesucht[2] else gesucht[1]
 	local stelle = if #topf > 0 then table.find(modi, topf[math.random(1, #topf)]) else nil
-	if stelle and stelle > 3 then
-		local platz = math.random(1, 3)
+	if stelle and stelle > 2 then
+		local platz = math.random(1, 2)
 		modi[platz], modi[stelle] = modi[stelle], modi[platz]
 	end
+	table.insert(modi, IMMER_PLATZ, IMMER_DABEI)
 	for i = 1, 3 do
 		local m = modi[i]
 		local karte
@@ -783,6 +839,15 @@ local function wahlBauen()
 			w.karteName = if w.modus == "rk" then D.RAKETENKARTE.n else D.KARTEN[w.karte].n
 		end
 	end
+end
+
+-- Teams vor jedem Match nach Können mischen: Der Reihe nach kommen sie abwechselnd zu Rot und Blau (teamFuerMensch), also muss die Reihe 2, 1, 3, 4, 6, 5, 7, 8
+-- heißen – dann spielen 1, 4, 5, 8 gegen 2, 3, 6, 7. Der kleine Zufall (Können geht von 0 bis 3) sorgt dafür, dass dieselbe Gruppe nicht immer dieselben Teams bekommt.
+local function nachKoennen(da: { Player })
+	local wert: { [Player]: number } = {}
+	for _, sp in da do wert[sp] = Kampf.koennen(sp) + math.random() * 0.4 end
+	table.sort(da, function(a: Player, b: Player) return wert[a] > wert[b] end)
+	for i = 1, #da - 1, 4 do da[i], da[i + 1] = da[i + 1], da[i] end
 end
 
 local function matchStart(wahl: any)
@@ -820,9 +885,12 @@ local function matchStart(wahl: any)
 	Z.bis = if MODI[Z.modus].sek > 0 then os.clock() + MODI[Z.modus].sek else os.clock() + 1e6
 	if Z.modus == "rk" then Raketen.aufbauen(3, Z.bis, MODI.rk.sek) end
 	Kampf.laeuft = true
+	local da: { Player } = {}
 	for _, sp in Players:GetPlayers() do
-		if Spielstand.von(sp) and not Z.untaetig[sp] then spielerDazu(sp) end
+		if Spielstand.von(sp) and not Z.untaetig[sp] then table.insert(da, sp) end
 	end
+	if teamModus() then nachKoennen(da) end
+	for _, sp in da do spielerDazu(sp) end
 	botsAnpassen()
 	if Z.modus == "kl" then
 		Kampf.minenWeg()
@@ -834,10 +902,32 @@ end
 
 -- Was ein Spieler in diesem Match geleistet hat, gutschreiben
 -- ende: Das Match ist von selbst zu Ende (nicht: der Spieler geht)
-local function abrechnen(k: any, sieg: boolean, ende: boolean?): any
+-- Mit wie vielen Menschen jemand gespielt hat, zählt über das ganze Match (mitspielerZaehlen), nicht im Augenblick der Abrechnung: Geht der andere
+-- kurz vor Schluss, bleibt der volle Lohn; kommt in der letzten Sekunde jemand dazu, macht das ein allein gespieltes Match nicht zum Online-Match
+local MIT_ANTEIL = 0.5 -- so viel der eigenen Spielzeit muss ein zweiter Mensch dabei gewesen sein
+local function mitWemGespielt(k: any): (boolean, number)
+	local sek = k.zaehlSek or 0
+	if sek <= 0 then return #menschen() >= 2, #menschen() end
+	return (k.mitSek or 0) >= MIT_ANTEIL * sek, math.max(1, math.floor(k.menschSek / sek + 0.5))
+end
+local function mitspielerZaehlen(sek: number)
+	local m = menschen()
+	for _, k in m do
+		k.zaehlSek = (k.zaehlSek or 0) + sek
+		k.menschSek = (k.menschSek or 0) + sek * #m
+		if #m >= 2 then k.mitSek = (k.mitSek or 0) + sek end
+		-- für die XP-Vorschau (Lohn.luau)
+		local mit, zahl = mitWemGespielt(k)
+		local sp: Player = k.spieler
+		if sp:GetAttribute("Mitspieler") ~= mit then sp:SetAttribute("Mitspieler", mit) end
+		if sp:GetAttribute("Menschen") ~= zahl then sp:SetAttribute("Menschen", zahl) end
+	end
+end
+local function abrechnen(k: any, sieg: boolean, ende: boolean?, platz: number?): any
+	local mit, zahl = mitWemGespielt(k)
 	return Spielstand.abrechnen(k.spieler, {
 		ende = ende == true,
-		modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = #menschen() >= 2,
+		modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = mit, menschen = zahl, platz = platz,
 		r = if Z.modus == "zm" then k.wellen or 0 elseif Z.modus == "kl" then k.punkte else 0, jeWaffe = k.jeWaffe,
 		rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
 	})
@@ -899,7 +989,14 @@ local function matchEnde()
 		local p = Spielstand.von(sp)
 		if p then
 			local sieg = if k.wartet then false elseif teamModus() then (Z.siegerTeam ~= nil and k.team == Z.siegerTeam) elseif Z.modus == "zm" then false else (Z.siegerId ~= nil and Z.siegerId == k.id)
-			local abrOk, erg = pcall(abrechnen, k, sieg, true)
+			-- Platz in der Tafel: nur, wo jeder für sich spielt
+			local platz: number? = nil
+			if not teamModus() and Z.modus ~= "zm" and not k.wartet then
+				for i, x in t do
+					if x.id == k.id then platz = i end
+				end
+			end
+			local abrOk, erg = pcall(abrechnen, k, sieg, true, platz)
 			if not abrOk then
 				warn("[Blechduell] Abrechnung fehlgeschlagen:", erg)
 				erg = nil
@@ -1213,6 +1310,7 @@ task.spawn(function()
 		end)
 		if not ok then warn("[Blechduell] Ablauf:", f) end
 		if jetzt - letzte >= 1 then
+			if Z.phase == "spiel" then mitspielerZaehlen(math.min(2, jetzt - letzte)) end
 			letzte = jetzt
 			if Z.phase == "pause" then lobbyAnzeigen() end
 			senden()

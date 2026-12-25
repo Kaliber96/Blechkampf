@@ -641,7 +641,8 @@ do
 	wahl:GetPropertyChangedSignal("AnchorPoint"):Connect(weich)
 end
 neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20, AutoButtonColor = false }, wahl)
-local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, ZIndex = 21 }, wahl)
+local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeColor3 = BG, TextStrokeTransparency = 1, ZIndex = 21 }, wahl)
+neu("UIStroke", { Name = "Umriss", Color = Color3.fromRGB(4, 5, 12), Thickness = 2, Transparency = 0.08, LineJoinMode = Enum.LineJoinMode.Round, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, wahlTitel)
 local wahlReihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 1, -54), ZIndex = 21 }, wahl)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, wahlReihe)
 -- Das Bild ist die Hauptsache der Karte (am PC 150, am Handy 92 Bildpunkte); wie viel davon bleibt, hängt an Höhe und Breite des Fensters.
@@ -740,6 +741,8 @@ local function tafelFuellen(ziel: Frame, s: any)
 		r.TextTransparency = if e.lebt or s.phase ~= "spiel" then 0 else 0.5
 		-- Langer Name und langer Wert (Zombies, Klassik) in einer Zeile: kleinere Schrift, sonst laufen sie ineinander
 		if Sprache.breite(e.name .. Sprache.t(rechts)) + (if e.uid == spieler.UserId then 9 else 0) > 48 then z.TextSize, r.TextSize = 13, 13 end
+		-- Volles Match mit Bots für Neulinge (bis zu 11 Zeilen): am Handy niedrigere Zeilen, sonst ragte die Tafel unten hinaus
+		if Hud.klein and #s.tafel > 8 then z.TextSize, r.TextSize, z.Size = 12, 12, UDim2.new(1, 0, 0, 15) end
 	end
 end
 
@@ -1115,6 +1118,8 @@ function seiten.pass()
 		eintrag(nr, "Belohnungen liegen bereit: " .. #bereit, "Mit einem Klick alles abholen", "Alles abholen", AKZENT, function() Aktion:FireServer("pass", "f", 0) end)
 	end
 	nr += 1
+	bilderSeiten.passZiel(nr) -- groß obenan: der mythische Skin am Ende des Pass+, von Stufe 1 an
+	nr += 1
 	bilderSeiten.passSchiene(nr) -- alle nächsten Stufen als Bilder; Bereites holt man dort mit einem Klick ab
 	nr += 1
 	absatz(nr, "Oben die freie Reihe, unten Pass+. Zur Seite schieben zeigt mehr, ganz rechts steht die letzte Stufe.")
@@ -1196,22 +1201,22 @@ function seiten.kisten()
 		end
 		zeileG.Name = "GeschenkZeile"
 	end
-	-- Sammlung: wie viele Skins und Hüte aus den Kisten man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
+	-- Sammlung: wie viele Teile aus den Kisten (Skins, Hüte, Auren, Schussfarben) man schon hat, je Seltenheit (das Ziel hinter dem Kisten-Öffnen)
 	local voll = false -- hat schon alles
 	if type(p.skins) == "table" then
 		local folge = { "c", "u", "r", "e", "l" }
-		local hatAlle, alleAlle, hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
-			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
+		local hatAlle, alleAlle, hat, alle = F.sammlungVon(p)
 		voll = hatAlle >= alleAlle
-		ueberschrift(-2, if voll then "Sammlung vollständig – alle " .. alleAlle .. " Skins und Hüte" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Skins und Hüten")
+		ueberschrift(-2, if voll then "Sammlung vollständig – alle " .. alleAlle .. " Teile" else "Sammlung – " .. hatAlle .. " von " .. alleAlle .. " Teilen")
 		local zs = zeile(-1, 40)
 		zs.Name = "Sammlung"
 		local reihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -20, 1, -12), ZIndex = 12 }, zs)
 		neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, reihe)
+		if (alle.m or 0) > 0 then table.insert(folge, "m") end -- nur wer den Skin aus dem Pass+ hat, sieht dieses Feld
 		for nr, ra in folge do
-			local S0 = P.SELTEN[ra]
+			local S0 = { n = Werk.seltenName(ra) }
 			local n, von = hat[ra] or 0, alle[ra] or 0
-			local farbe = Bau.farbe(S0.farbe)
+			local farbe = Werk.seltenFarbe(ra)
 			local feld: Frame = neu("Frame", { Name = "Selten_" .. ra, BackgroundColor3 = BG, BackgroundTransparency = 0.68, BorderSizePixel = 0, Size = UDim2.new(1 / #folge, -6, 1, 0), LayoutOrder = nr, ClipsDescendants = true, ZIndex = 12 }, reihe)
 			rund(feld, 6)
 			-- Füllung von links: Anteil der gesammelten Skins dieser Seltenheit
@@ -1233,13 +1238,15 @@ function seiten.kisten()
 		end
 		zeileS.Name = "SammlerZeile"
 	end
+	local _, _, hatS, alleS = F.sammlungVon(p)
+	local allesL, allesE = (hatS.l or 0) >= (alleS.l or 0), (hatS.e or 0) >= (alleS.e or 0)
 	local GL = F.GLUECK
 	local gl = math.clamp(tonumber(p.glueck) or 0, 0, GL.voll)
 	ueberschrift(1, "Glücksleiste  " .. gl .. " / " .. GL.voll)
 	local z = zeile(2, 22)
 	local balken: Frame = neu("Frame", { Name = "Glueck", BackgroundColor3 = Bau.farbe(P.SELTEN.e.farbe), BorderSizePixel = 0, Size = UDim2.fromScale(gl / GL.voll, 1), ZIndex = 12 }, z)
 	rund(balken, 6)
-	absatz(3, if voll then "Du hast schon alle Skins und Hüte: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen." else "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach " .. F.PECH .. " Kisten ohne Skin oder Hut steckt in der nächsten sicher einer. Dein Stand: "
+	absatz(3, if voll then "Du hast schon alle Teile: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen." else "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. (if allesL and allesE then "). Ist sie voll, gibt es " .. zahl(F.GLUECK_ERSATZ.v) .. " Coins dazu.\nPech-Schutz: Nach " else "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach ") .. F.PECH .. " Kisten ohne Teil steckt in der nächsten sicher eines. Dein Stand: "
 		.. math.clamp(tonumber(p.pech) or 0, 0, F.PECH) .. " / " .. F.PECH, WEISS)
 	if next(da) then ueberschrift(-40, "Liegt für dich bereit") end
 	if not (da.b and da.g and da.m and da.t) then ueberschrift(4, "Deine Kisten") end
@@ -1266,7 +1273,7 @@ function seiten.kisten()
 			function() Aktion:FireServer("kisteKauf", art, F.PACK.n) end, Bau.farbe(T.c1))
 	end
 	-- Wer schon alles hat, bekommt kein legendäres Teil mehr: Dann verspricht der Text auch keines
-	eintrag(nr + 1, FD.KISTEN.t.n, if voll then "10 Plätze: Coins, Pass-Punkte und viele Juwelen" else "10 Plätze, ein legendäres Teil und Juwelen sicher", teuer("titanJuwelen", zahl(FD.TITAN.gem) .. " Juwelen", p.gems >= FD.TITAN.gem, if p.gems >= FD.TITAN.gem then AKZENT else BG, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1)))
+	eintrag(nr + 1, FD.KISTEN.t.n, if voll or (allesL and allesE and (hatS.r or 0) >= (alleS.r or 0)) then "10 Plätze: Coins, Pass-Punkte und viele Juwelen" elseif allesL then "10 Plätze, seltene oder epische Teile und Juwelen" else "10 Plätze, ein legendäres Teil und Juwelen sicher", teuer("titanJuwelen", zahl(FD.TITAN.gem) .. " Juwelen", p.gems >= FD.TITAN.gem, if p.gems >= FD.TITAN.gem then AKZENT else BG, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1)))
 	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", teuer("titanCoins", zahl(FD.TITAN.coin) .. " Coins", p.coins >= FD.TITAN.coin, if p.coins >= FD.TITAN.coin then AKZENT else BG, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1)))
 	nr += 3
 	local K = G.kisteLetzte
@@ -1286,7 +1293,7 @@ function seiten.kisten()
 		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft" else preis, if o.gekauft then GRUEN elseif (if o.cost[1] == "gem" then p.gems else p.coins) >= o.cost[2] then AKZENT else BG,
 			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
 	end
-	absatz(nr + 1, "In den Kisten stecken Skins und Hüte, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
+	absatz(nr + 1, "In den Kisten stecken Skins, Hüte, Auren (außer mythische) und Schussfarben, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
 end
 -- Kisten-Film: steht in Kiste.luau
 G.ton = nil :: ((string, number?, number?) -> any)? -- Main.client hängt hier die Töne ein
@@ -1298,6 +1305,10 @@ G.filmOffen = G.filmOffen == true
 G.kistenFilm = film
 G.kistenTempo = 1 -- nur für Tests: kleiner = schneller
 function G.kisteNeu(k: any)
+	if k.art == "pass" then -- der mythische Skin aus dem Pass+ nutzt denselben Film; eine Kiste ist er nicht (Liste „Aus der …“)
+		if G.menuOffen or not G.stand or G.stand.phase ~= "spiel" then kisteFilm(k) end
+		return
+	end
 	G.kisteLetzte = k
 	if not G.menuOffen and G.stand and G.stand.phase == "spiel" then
 		-- das Match läuft schon: kein Film mitten im Kampf
@@ -1483,8 +1494,7 @@ local function reiterMarke()
 	if p and type(p.geschenk) == "table" and p.geschenk.da then n += 1 end -- das Tagesgeschenk zählt wie eine wartende Kiste
 	if p and type(p.skins) == "table" and type(p.sammler) == "number" then
 		-- eine abholbare Sammler-Stufe ebenso
-		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
-			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
+		local hat, alle = F.sammlungVon(p)
 		local st = F.sammlerStufe(hat, alle, p.sammler)
 		if st and st.da then n += 1 end
 	end
@@ -1850,6 +1860,11 @@ end)
 function G.wahlFalten()
 	if wahl.Visible and wahlKampf and not wahlZu and Hud.klein then wahlOrt(true, true) end
 end
+-- Schrift auf klarem Glas: Dahinter kann alles stehen, hell oder bunt. Ein kräftiger dunkler Umriss trennt die Buchstaben davon, das Glas bleibt klar
+local function lesbar(l: TextLabel, dick: number)
+	l.TextStrokeTransparency = 1 -- der feine eingebaute Umriss (1 Bildpunkt) reichte nicht
+	neu("UIStroke", { Name = "Umriss", Color = Color3.fromRGB(4, 5, 12), Thickness = if Hud.klein then dick * 0.8 else dick, Transparency = 0.08, LineJoinMode = Enum.LineJoinMode.Round, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, l)
+end
 function G.klWahl(liste: any, rest: number?)
 	if not liste then
 		if wahl.Visible then G.padWahl(nil) end
@@ -1888,6 +1903,7 @@ function G.klWahl(liste: any, rest: number?)
 		neu("UIGradient", { Rotation = 70, Transparency = Glas.kurve(0, 0.05, 0.4, 0.6, 0.75, 0.75, 1, 0.25) }, neu("UIStroke", { Color = farbe:Lerp(WEISS, 0.45), Thickness = 1.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b))
 		local selten: TextLabel = neu("TextLabel", { Name = "Selten", BackgroundTransparency = 1, Text = SELTEN_GROSS[u.selten] or string.upper(u.selten), TextSize = 14, Font = FETT, TextColor3 = farbe:Lerp(WEISS, 0.15), TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, ZIndex = 22 }, b)
 		passend(selten, 14)
+		lesbar(selten, 2)
 		buehne(neu("Frame", { Name = "Buehne", ZIndex = 21 }, b), farbe, 21, true)
 		local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(bildB, bildB), ZIndex = 23 }, b)
 		-- je Bild (45 bis 78 Teile) ein eigener Augenblick: vier auf einmal wären ein Ruckler
@@ -1895,11 +1911,14 @@ function G.klWahl(liste: any, rest: number?)
 		if i == 1 then malen() else task.delay(0.03 * (i - 1), malen) end
 		Werk.plopp(bild, 0.25 + 0.07 * i, 0.4)
 		local titel: TextLabel = neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, TextStrokeColor3 = BG, TextStrokeTransparency = 0.5, Text = u.n, TextSize = 18, Font = FETT, TextColor3 = WEISS, TextWrapped = true, ZIndex = 22 }, b)
-		passend(titel, if Hud.klein then 16 else 19)
-		local text: TextLabel = neu("TextLabel", { Name = "Text", BackgroundTransparency = 1, TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, Text = u.d, TextSize = 14, Font = NORMAL, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
-		passend(text, 14)
+		passend(titel, if Hud.klein then 16 else 20)
+		lesbar(titel, 2.4)
+		local text: TextLabel = neu("TextLabel", { Name = "Text", BackgroundTransparency = 1, TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, Text = u.d, TextSize = 14, Font = FETT, TextColor3 = WEISS, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = 22 }, b)
+		passend(text, if Hud.klein then 14 else 16)
+		lesbar(text, 2.2)
 		local stufe: TextLabel = neu("TextLabel", { Name = "Stufe", BackgroundTransparency = 1, TextStrokeColor3 = BG, TextStrokeTransparency = 0.35, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -4), Text = "Stufe " .. u.stufe .. " von " .. u.max, TextSize = 13, Font = FETT, TextColor3 = WEISS, ZIndex = 22 }, b)
-		passend(stufe, 13)
+		passend(stufe, 14)
+		lesbar(stufe, 2)
 		b.Activated:Connect(function()
 			if os.clock() - wahlSeit < wahlSperre then return end -- wer gerade noch springt (A), lädt oder schießt, wählt nicht aus Versehen
 			Netz.holen("Aktion"):FireServer("perk", i)

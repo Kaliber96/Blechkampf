@@ -4,10 +4,22 @@
 local D: any = require(script.Parent.Daten)
 local FD: any = require(script.Parent.FortschrittDaten)
 local MD: any = require(script.Parent.ModellDaten)
+local Zier = require(script.Parent.Zier)
 
 local F = {}
 F.D = FD
 F.MD = MD
+
+-- ---------- Der mythische Skin am Ende des Pass+ (seit 24.12.) ----------
+-- Hinten angehängt, denn Skins werden mit ihrer Nummer gespeichert (Daten und FortschrittDaten werden erzeugt, darum hier).
+-- ps = nur aus dem Pass+: kein Kauf, keine Kiste, kein Tagesangebot, kein Geschenk, kein Bot und kein Besucher trägt ihn.
+F.PASS_SKIN = 54
+D.SKINS[F.PASS_SKIN + 1] = { n = "Drachenfürst", bp = false, ps = true, c1 = "#8a0716", c2 = "#ff4a1c", arm = "#120b0e" }
+FD.SKIN_PREIS[F.PASS_SKIN + 1] = 0
+FD.SKIN_SELTEN[F.PASS_SKIN + 1] = "m"
+-- ersatz: Der Pass beginnt jeden Monat neu. Wer den Skin schon hat, bekommt auf der letzten Stufe das. Mit den übrigen Juwelen der Reihe
+-- bleibt es unter dem Juwelen-Preis des Pass+: Er bezahlt sich nie von selbst.
+FD.PASS_PLUS[FD.PASS.stufen] = { k = "i", t = "s", i = F.PASS_SKIN, ersatz = { k = "gem", v = 100 } }
 
 local function runden(x: number): number
 	return math.floor(x + 0.5)
@@ -64,6 +76,17 @@ function F.ziehen(nr: number, liste: { any }, marke: string): { number }
 	end
 	return ids
 end
+-- Zombies: So viele überstandene Wellen verlangen die beiden Aufgaben „zm8“ (im Browser-Spiel 8 – hier schaffte das in 22 gemessenen Matches niemand)
+F.ZM_AUFGABE = 5
+for _, l in { FD.TAGES, FD.WOCHEN } do
+	for _, q in l do
+		if q.k == "zm8" then q.n = string.gsub(q.n, "8 Zombie", F.ZM_AUFGABE .. " Zombie") end
+	end
+end
+-- Aufgaben für den Raketenkrieg (im Browser-Spiel gibt es keine). Immer hinten anhängen: Der Spielstand merkt sich die Stelle in der Liste.
+table.insert(FD.TAGES, { t = 1, k = "m_rak", v = 2, n = "Spiele 2 Matches Raketenkrieg", tk = 350, c = 70 })
+table.insert(FD.WOCHEN, { t = 1, k = "m_rak", v = 3, n = "Spiele 3 Matches Raketenkrieg", tk = 2000, c = 1200 })
+table.insert(FD.WOCHEN, { t = 2, k = "w_rak", v = 3, n = "Gewinne 3 Matches Raketenkrieg", tk = 3500, c = 2400 })
 function F.tagesAufgaben(tag: number): { number }
 	return F.ziehen(tag, FD.TAGES, "quest")
 end
@@ -83,12 +106,17 @@ end
 -- Medaille 1 Bronze … 4 Platin aus der Leistung je Minute
 function F.medaille(modus: string, leistung: number): number
 	local M = FD.MEDAILLE
-	local T = if modus == "zm" then M.grenzeZm elseif modus == "rk" then M.grenzeRk else M.grenze
+	local T = if modus == "zm" or modus == "rk" then M.grenzeZm else M.grenze
 	return if leistung >= T[3] then 4 elseif leistung >= T[2] then 3 elseif leistung >= T[1] then 2 else 1
 end
 F.MIN_SEK_ENDE = 20 -- endet das Match von selbst (st.ende), zählt es schon ab hier; wer selbst geht, braucht FD.MIN_SEK
+-- Faktor je Spielart auf alle XP: Vorher brachte Blitz je Minute viermal so viel wie Zombies zu acht. In Zombies zählt jeder weitere Mitspieler dazu,
+-- weil sich alle dieselben Gegner teilen.
+F.MODUS_XP = { gg = 1.2, bz = 0.8, kl = 1.4, rk = 1.2, zm = 1.5 } :: { [string]: number }
+F.ZM_JE_MENSCH = 0.1
+F.PLATZ_XP = { [2] = 75, [3] = 40 } :: { [number]: number } -- Platz 2 und 3 in Spielarten ohne Teams, nur mit echten Mitspielern
 -- st = { modus, k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, r Zombie-Runden bzw. Rundensiege (Klassik),
---        online (ein zweiter echter Spieler war dabei), rk = { rl gestartet, rs abgefangen, cd Basis-Schaden, bk Bauwerke, tw Sekunden am Funkturm } }
+--        online (ein zweiter echter Spieler war dabei), menschen (so viele echte Spieler), platz (Platz in der Tafel, nur ohne Teams), rk = { rl gestartet, rs abgefangen, cd Basis-Schaden, bk Bauwerke, tw Sekunden am Funkturm } }
 function F.belohnung(st: any): any
 	local zm, rk = st.modus == "zm", st.rk
 	local k, d, hs, bs, r = st.k or 0, st.d or 0, st.hs or 0, st.bs or 0, st.r or 0
@@ -96,7 +124,7 @@ function F.belohnung(st: any): any
 	local min = sek / 60
 	local ziel = if rk then (rk.rl or 0) + (rk.rs or 0) + (rk.bk or 0) + (if (rk.cd or 0) >= 50 then 1 else 0) else 0
 	local zaehlt = sek >= (if st.ende then F.MIN_SEK_ENDE else FD.MIN_SEK) and (k > 0 or d >= 100 or ziel > 0 or (zm and r > 0))
-	local mult, cf = if st.online then 1.3 else 1, if st.online then 1 else FD.ALLEIN
+	local mult, cf = if st.online then 1.5 else 1, if st.online then 1 else FD.ALLEIN
 	local teile: { { any } } = {}
 	local zeitXp = if zaehlt then runden(math.min(20, min) * 12) else 0
 	if zeitXp > 0 then table.insert(teile, { string.format("Einsatzzeit %d:%02d", math.floor(sek / 60), math.floor(sek % 60)), zeitXp }) end
@@ -117,6 +145,12 @@ function F.belohnung(st: any): any
 	end
 	if not zm and bs >= 3 then table.insert(teile, { "Beste Serie: " .. bs, math.min(200, (bs - 2) * 20) }) end
 	if st.sieg and zaehlt then table.insert(teile, { "Matchsieg", runden(150 * math.clamp(min / 3, 0.4, 1)) }) end
+	if not st.sieg and st.online and zaehlt and F.PLATZ_XP[st.platz or 0] then table.insert(teile, { "Platz " .. st.platz, F.PLATZ_XP[st.platz] }) end
+	local f = (F.MODUS_XP[st.modus or "dm"] or 1) + (if zm then F.ZM_JE_MENSCH * math.max(0, (st.menschen or 1) - 1) else 0)
+	if f ~= 1 then
+		for _, t in teile do t[2] = runden(t[2] * f) end
+		zeitXp = runden(zeitXp * f)
+	end
 	local roh = 0
 	for i = #teile, 1, -1 do
 		if teile[i][2] == 0 and i > 1 then table.remove(teile, i) else roh += teile[i][2] end
@@ -138,6 +172,11 @@ end
 -- Level für eine Waffe war nach Minuten da, ihre Coins erst nach Stunden (siehe tools/fortschritt-rechnen.luau). Darum bringt jedes
 -- Level ein Paket Coins dazu, und auch auf den Fünfer-Stufen ohne eigene Kiste liegt eine.
 F.LEVEL_PAKET = { fest = 100, je = 20 }
+-- Die Coins eines Matches wachsen mit dem Level (+1 % je Level, höchstens bis Level 100): Sonst stünden auf Level 100 dieselben 22 Coins wie am Anfang
+F.LEVEL_LOHN = 0.01
+function F.matchCoins(coins: number, level: number): number
+	return runden(coins * (1 + F.LEVEL_LOHN * level))
+end
 F.LEVEL_MEHR = { [5] = "b", [15] = "b", [35] = "g", [45] = "g", [55] = "g", [65] = "g", [85] = "m", [95] = "m" } :: { [number]: string }
 -- Auf diesen Leveln liegt ein geschenkter Hut: Sie brachten sonst nur Coins oder etwas, das man sich noch lange nicht leisten kann
 F.HUT_LEVEL = { [7] = true, [12] = true, [16] = true, [19] = true, [24] = true, [27] = true, [33] = true, [37] = true } :: { [number]: boolean }
@@ -202,11 +241,16 @@ function F.meisterSumme(mw: { [string]: number }): number
 	return s
 end
 F.GROSSE_KISTE = 10
--- Kiste am Matchende: Chance auf eine Blechkiste; jedes 10. gewertete Match eine Große Kiste
-function F.matchKiste(online: boolean, sieg: boolean, matches: number, zufall: number): string?
+-- Kiste am Matchende: Chance auf eine Blechkiste; jedes 10. gewertete Match eine Große Kiste. Lange Matches (sek): ab 3 Minuten wächst die
+-- Chance mit der Spielzeit, höchstens auf das Dreifache.
+-- Matches unter FD.MIN_SEK (sie zählen seit R-3.5, wenn sie bis zum Ende gespielt sind) rücken hier nicht vor: Sonst brächten absichtlich
+-- verlorene Zombie-Matches von 20 Sekunden eine Große Kiste nach der anderen
+function F.kistenMatches(st: any): number return math.max(0, (tonumber(st.matches) or 0) - (tonumber(st.kurz) or 0)) end
+function F.matchKiste(online: boolean, sieg: boolean, matches: number, zufall: number, sek: number?): string?
 	local kiste: string? = nil
-	if zufall < (if online then (if sieg then 1 else 0.35) else (if sieg then 0.4 else 0.1)) then kiste = "b" end
-	if matches % F.GROSSE_KISTE == 0 then kiste = "g" end
+	local grund = if online then (if sieg then 1 else 0.35) else (if sieg then 0.4 else 0.1)
+	if zufall < grund * math.clamp((sek or 0) / 180, 1, 3) then kiste = "b" end
+	if matches % F.GROSSE_KISTE == 0 and (sek or FD.MIN_SEK) >= FD.MIN_SEK then kiste = "g" end
 	return kiste
 end
 
@@ -231,17 +275,42 @@ end
 
 -- ---------- Kisten (boxItem, boxTop, boxRoll) ----------
 local RANG = { c = 0, u = 1, r = 2, e = 3, l = 4 }
+-- Auren (t = "a") und Schussfarben (t = "f") aus Zier.luau stecken auch in den Kisten, die mythischen Auren nicht
+F.ZIER_SORTE = { a = "a", f = "s" } :: { [string]: string }
+local ZIER_TEILE: { { t: string, i: number, r: string } } = {}
+for _, t in { "a", "f" } do
+	for i, x in Zier.SORTEN[F.ZIER_SORTE[t]].liste do
+		if RANG[x.r] then table.insert(ZIER_TEILE, { t = t, i = i, r = x.r }) end
+	end
+end
+F.ZIER_TEILE = ZIER_TEILE
+export type HatZier = (t: string, i: number) -> boolean
+-- Welche Auren und Schussfarben gehören diesem Spieler? p = Spielstand oder Profil
+function F.zierBesitz(p: any): HatZier
+	return function(t: string, i: number): boolean return Zier.hat(p, F.ZIER_SORTE[t] or "", i) end
+end
+-- alle dieser Seltenheit, die noch fehlen, in den Topf legen
+local function zierDazu(topf: { any }, selten: string, hatZier: HatZier?)
+	if not hatZier then return end
+	for _, x in ZIER_TEILE do
+		if x.r == selten and not hatZier(x.t, x.i) then table.insert(topf, { k = "i", t = x.t, i = x.i }) end
+	end
+end
 -- Seltenheit eines Teils aus einer Kiste: Skin (t = "s") oder Hut (t = "h", seit 20.12. – nur in der Roblox-Fassung)
 function F.teilSelten(x: any): string
+	local z = Zier.stueck(F.ZIER_SORTE[x.t], x.i)
+	if z then return z.r end
 	if x.t == "h" then return MD.HUT_SELTEN[x.i] or "c" end
 	return F.skinSelten(x.i)
 end
 function F.teilName(x: any): string
+	local z = Zier.stueck(F.ZIER_SORTE[x.t], x.i)
+	if z then return z.n end
 	if x.t == "h" then return (MD.HUETE[x.i] or {} :: any).n or "?" end
 	return (D.SKINS[x.i + 1] or {} :: any).n or "?"
 end
--- hatHut(i) sagt, ob der Spieler Hut i schon besitzt. Fehlt es, kommen nur Skins (genau wie im Browser-Spiel).
-local function teil(art: string, hat: (number) -> boolean, zufall: () -> number, hatHut: ((number) -> boolean)?): any
+-- hatHut(i) sagt, ob der Spieler Hut i schon besitzt. Fehlt es, kommen nur Skins (genau wie im Browser-Spiel). Ebenso hatZier(t, i) für Auren und Schussfarben.
+local function teil(art: string, hat: (number) -> boolean, zufall: () -> number, hatHut: ((number) -> boolean)?, hatZier: HatZier?): any
 	local W = FD.KISTEN_TEIL[art]
 	local x, ra = zufall() * 100, "c"
 	for _, r in { "l", "e", "r", "u", "c" } do
@@ -276,19 +345,20 @@ local function teil(art: string, hat: (number) -> boolean, zufall: () -> number,
 				if ra0 == rr and MD.HUETE[i] and not hatHut(i) then table.insert(topf, { k = "i", t = "h", i = i }) end
 			end
 		end
+		zierDazu(topf, rr, hatZier)
 		if #topf > 0 then return topf[math.floor(zufall() * #topf) + 1] end
 	end
 	return nil
 end
--- Pech-Schutz: Lagen in so vielen Kisten hintereinander nur Coins oder Punkte, steckt in der nächsten sicher ein Skin oder Hut –
+-- Pech-Schutz: Lagen in so vielen Kisten hintereinander nur Coins oder Punkte, steckt in der nächsten sicher ein Teil –
 -- mit denselben Chancen je Seltenheit wie sonst in dieser Kiste. nil: Der Spieler hat schon alle.
 F.PECH = 3
-function F.sicherTeil(art: string, hat: (number) -> boolean, hatHut: (number) -> boolean, zufall: (() -> number)?): any
-	return teil(art, hat, zufall or function(): number return math.random() end, hatHut)
+function F.sicherTeil(art: string, hat: (number) -> boolean, hatHut: (number) -> boolean, zufall: (() -> number)?, hatZier: HatZier?): any
+	return teil(art, hat, zufall or function(): number return math.random() end, hatHut, hatZier)
 end
 -- Inhalt einer Kiste. hat(i) sagt, ob der Spieler Skin i schon besitzt. Ergebnis: Liste aus {k="c",v}, {k="tok",v}, {k="gem",v}, {k="i",t="s",i}
--- und – wenn hatHut angegeben ist – Hüten {k="i",t="h",i}.
-function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?, hatHut: ((number) -> boolean)?): { any }
+-- und – wenn hatHut angegeben ist – Hüten {k="i",t="h",i}, ebenso mit hatZier Auren {k="i",t="a",i} und Schussfarben {k="i",t="f",i}.
+function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?, hatHut: ((number) -> boolean)?, hatZier: HatZier?): { any }
 	local T = FD.KISTEN[art]
 	local z: () -> number = zufall or function(): number return math.random() end
 	local function von(a: number, b: number): number
@@ -308,6 +378,7 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?,
 				if ra0 == "l" and MD.HUETE[i] and not hatHut(i) then table.insert(topf, { k = "i", t = "h", i = i }) end
 			end
 		end
+		zierDazu(topf, "l", hatZier)
 		if #topf > 0 then table.insert(teile, topf[math.floor(z() * #topf) + 1]) end
 	end
 	-- Das sichere Teil gilt für die übrigen Plätze schon als eingesammelt
@@ -318,11 +389,14 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?,
 	local hatH: ((number) -> boolean)? = if hatHut then function(i: number): boolean
 		return (hatHut :: any)(i) or (fest ~= nil and fest.t == "h" and fest.i == i)
 	end else nil
+	local hatZ: HatZier? = if hatZier then function(t: string, i: number): boolean
+		return (hatZier :: any)(t, i) or (fest ~= nil and fest.t == t and fest.i == i)
+	end else nil
 	for _ = 1, T.drops do
 		local r = z()
 		local fertig = false
 		if r < T.item then
-			local x = teil(art, hatS, z, hatH)
+			local x = teil(art, hatS, z, hatH, hatZ)
 			local doppelt = false
 			if x then
 				for _, o in teile do
@@ -359,7 +433,7 @@ end
 -- ---------- Kisten kaufen und Glücksleiste (nur in der Roblox-Fassung) ----------
 -- Preise in Coins. Sie liegen etwa beim Durchschnittswert des Inhalts: Kaufen lohnt sich für Skins, vermehrt aber keine Coins.
 -- Die Titan-Kiste behält ihren Preis aus FD.TITAN.
-F.KISTEN_PREIS = { b = 400, g = 1200, m = 3500 } :: { [string]: number }
+F.KISTEN_PREIS = { b = 400, g = 1200, m = 4000 } :: { [string]: number }
 F.PACK = { n = 5, rabatt = 0.1 } -- Fünferpack: 10 % billiger
 -- Jede geöffnete Kiste füllt die Glücksleiste (egal ob gekauft oder verdient). Ist sie voll, steckt in dieser Kiste zusätzlich
 -- ein episches oder legendäres Teil – so führt auch Pech irgendwann sicher zu einem starken Skin.
@@ -391,18 +465,18 @@ function F.tagesKiste(letzter: number, serie: number, heute: number): { da: bool
 end
 
 -- Sammler-Stufen (seit R-1.1): Wer seine Sammlung füllt, bekommt Kisten dazu – jede Stufe genau einmal.
--- anteil = so viel von allen Teilen aus Kisten (Skins und Hüte) muss man haben, art = Kiste der Belohnung
+-- anteil = so viel von allen Teilen aus Kisten (Skins, Hüte, Auren, Schussfarben) muss man haben, art = Kiste der Belohnung
 F.SAMMLER = { { anteil = 0.1, art = "b" }, { anteil = 0.25, art = "g" }, { anteil = 0.5, art = "m" }, { anteil = 0.75, art = "m" }, { anteil = 1, art = "t" } }
 local SAMMEL_SELTEN: { [string]: boolean } = { c = true, u = true, r = true, e = true, l = true }
--- Zählt die Teile aus Kisten – Skins (ohne Start-Skin, ohne reine Belohnungs-Skins) und seit 20.12. auch die Hüte:
--- gesamt und je Seltenheit, jeweils „hat“ und „gibt es“
-function F.sammlung(hatSkin: (number) -> boolean, hatHut: (number) -> boolean): (number, number, { [string]: number }, { [string]: number })
+-- Zählt die Teile aus Kisten – Skins (ohne Start-Skin, ohne reine Belohnungs-Skins), seit 20.12. auch die Hüte und mit hatZier
+-- die Auren und Schussfarben: gesamt und je Seltenheit, jeweils „hat“ und „gibt es“
+function F.sammlung(hatSkin: (number) -> boolean, hatHut: (number) -> boolean, hatZier: HatZier?): (number, number, { [string]: number }, { [string]: number })
 	local hat: { [string]: number }, alle: { [string]: number } = {}, {}
 	local hatAlle, alleAlle = 0, 0
 	for i0, sk in D.SKINS do
 		local i = i0 - 1
 		local ra = F.skinSelten(i)
-		if i > 0 and not sk.bp and SAMMEL_SELTEN[ra] then
+		if i > 0 and not sk.bp and (SAMMEL_SELTEN[ra] or (sk.ps and hatSkin(i))) then -- der Skin aus dem Pass+ zählt, sobald man ihn hat: Ohne ihn fehlt niemandem ein Teil
 			alle[ra] = (alle[ra] or 0) + 1
 			alleAlle += 1
 			if hatSkin(i) then
@@ -422,7 +496,20 @@ function F.sammlung(hatSkin: (number) -> boolean, hatHut: (number) -> boolean): 
 			end
 		end
 	end
+	for _, x in if hatZier then ZIER_TEILE else {} do
+		alle[x.r] = (alle[x.r] or 0) + 1
+		alleAlle += 1
+		if (hatZier :: any)(x.t, x.i) then
+			hat[x.r] = (hat[x.r] or 0) + 1
+			hatAlle += 1
+		end
+	end
 	return hatAlle, alleAlle, hat, alle
+end
+-- Dasselbe für einen Spielstand oder ein Profil: Skins, Hüte, Auren und Schussfarben
+function F.sammlungVon(p: any): (number, number, { [string]: number }, { [string]: number })
+	return F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
+		function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end, F.zierBesitz(p))
 end
 -- Nächste Sammler-Stufe: geholt = Zahl der schon abgeholten Stufen. nil, wenn alle abgeholt sind.
 -- nr = Stufe, ab = so viele Teile braucht sie, art = Kiste, da = jetzt abholbar
@@ -446,8 +533,10 @@ function F.glueckTeil(hat: (number) -> boolean, zufall: (() -> number)?): number
 	if #wahl == 0 then return nil end
 	return wahl[math.floor(z() * #wahl) + 1]
 end
--- Bonus der vollen Glücksleiste als Teil: ein epischer oder legendärer Skin oder Hut, den man noch nicht hat (nil: es gibt keinen mehr)
-function F.glueckGewinn(hat: (number) -> boolean, hatHut: (number) -> boolean, zufall: (() -> number)?): any
+-- Bonus der vollen Glücksleiste als Teil: ein episches oder legendäres, das man noch nicht hat (nil: es gibt keins mehr, dann F.GLUECK_ERSATZ).
+-- Der Ersatz sind Coins, keine Juwelen: Mit Juwelen ließen sich gekaufte Kisten über den Münz-Sack mit Gewinn zurücktauschen.
+F.GLUECK_ERSATZ = { k = "c", v = 2000 }
+function F.glueckGewinn(hat: (number) -> boolean, hatHut: (number) -> boolean, zufall: (() -> number)?, hatZier: HatZier?): any
 	local z: () -> number = zufall or function(): number return math.random() end
 	local topf: { [string]: { any } } = { e = {}, l = {} }
 	for i0, s in D.SKINS do
@@ -458,6 +547,7 @@ function F.glueckGewinn(hat: (number) -> boolean, hatHut: (number) -> boolean, z
 	for i, ra in MD.HUT_SELTEN do
 		if topf[ra] and MD.HUETE[i] and not hatHut(i) then table.insert(topf[ra], { k = "i", t = "h", i = i }) end
 	end
+	for ra, t in topf do zierDazu(t, ra, hatZier) end
 	local wahl = if #topf.l > 0 and (#topf.e == 0 or z() < 0.3) then topf.l else topf.e
 	if #wahl == 0 then return nil end
 	return wahl[math.floor(z() * #wahl) + 1]
@@ -474,19 +564,33 @@ function F.passBonus(punkte: number): number
 end
 -- Belohnung einer Stufe. spur "f" = frei, "p" = Pass+. Teile, die es in der Roblox-Fassung nicht gibt (Waffenskins, Spuren, Tänze),
 -- werden wie im Spiel bei einem fehlenden Teil zu 2.000 Coins.
-function F.passLohn(spur: string, n: number): any
+-- Pass+ kostet seit 24.12. in Coins so viel wie in Juwelen, dafür gibt die Reihe nur noch gut ein Drittel der Coins (F.PASS_COINS).
+-- alt = true: Pass+ noch zum alten Preis gekauft – bis zum Ende dieser Saison gelten die alten Belohnungen.
+F.PASS_COINS = 0.35
+function F.passLohn(spur: string, n: number, alt: boolean?): any
 	local r = (if spur == "f" then FD.PASS_FREI else FD.PASS_PLUS)[n]
+	if r and r.ersatz then return r end -- der mythische Skin (F.PASS_SKIN)
 	if not r then return nil end
-	if r.k == "i" then return { k = "c", v = FD.PASS.ersatz, statt = r.i.n } end
+	if r.k == "i" then r = { k = "c", v = FD.PASS.ersatz, statt = r.i.n } end
+	if spur == "p" and r.k == "c" and not alt then return { k = "c", v = runden(r.v * F.PASS_COINS / 10) * 10, statt = r.statt } end
 	return r
+end
+-- Gehört der Pass+ dieses Spielstands noch zum alten Preis? (Feld v setzt der Server beim Kauf)
+F.PASS_FASSUNG = 2
+function F.passAlt(bp: any): boolean
+	return bp.own == true and bp.v ~= F.PASS_FASSUNG
 end
 function F.lohnText(r: any): string
 	if r.k == "c" then return r.v .. " Coins" .. (if r.statt then " (statt „" .. r.statt .. "“)" else "") end
 	if r.k == "gem" then return r.v .. " Juwelen" end
 	if r.k == "tok" then return r.v .. " Pass-Punkte" end
 	if r.k == "box" then return FD.KISTEN[r.b].n end
-	if r.k == "i" then return (if r.t == "h" then "Hut „" else "Skin „") .. F.teilName(r) .. "“" end
+	if r.k == "i" then return (if r.t == "h" then "Hut „" elseif r.t == "a" then "Aura „" elseif r.t == "f" then "Schussfarbe „" else "Skin „") .. F.teilName(r) .. "“" end
 	return "?"
+end
+-- Was es wirklich gibt: Wer das Teil einer Stufe schon hat, bekommt den Ersatz
+function F.passGewinn(r: any, hatSkin: (number) -> boolean): any
+	return if r.ersatz and hatSkin(r.i) then r.ersatz else r
 end
 -- Saison = Kalendermonat
 function F.saison(unix: number): string
@@ -504,7 +608,10 @@ end
 -- so teuer wie sein Inhalt einzeln, und die Ersparnis auf dem Schild ist ausgerechnet, nicht behauptet.
 F.JUWEL_WERT = 200 -- so viele Coins ist ein Juwel wert (Münz-Sack: 60 Juwelen für 12.000 Coins; eine Pass-Stufe: 30 Juwelen oder 6.000 Coins)
 FD.PASS.stufePreis = 6000
-local ANGEBOT_PREIS: { [string]: number } = { kp = 14, md = 10000, ms = 60, pb = 14400, jb = 13500, sb = 20 }
+FD.PASS.preis = 34000 -- so viel wie die 169 Juwelen auf dem anderen Knopf
+FD.TITAN.coin = 50000 -- ebenso: 250 Juwelen
+-- Mega-Deal und Juwelen-Truhe sind gerade so teuer, dass man den Inhalt nicht mit Gewinn in Coins zurücktauschen kann (Münz-Sack)
+local ANGEBOT_PREIS: { [string]: number } = { kp = 14, md = 12000, ms = 60, pb = 14400, jb = 15200, sb = 20 }
 -- Was der Inhalt eines Angebots einzeln kostet, in Coins
 function F.angebotWert(o: any): number
 	local w = 0
@@ -577,7 +684,7 @@ end
 
 -- Zu welcher Spielart eine Aufgabe gehört (nil: geht in jeder)
 F.AUFGABE_ART = { m_dm = "dm", w_dm = "dm", m_tdm = "tdm", w_tdm = "tdm", m_gg = "gg", w_gg = "gg", m_bz = "bz", w_bz = "bz", m_rounds = "kl", w_rounds = "kl", rw = "kl",
-	m_zm = "zm", zmK = "zm", zm8 = "zm" } :: { [string]: string }
+	m_zm = "zm", zmK = "zm", zm8 = "zm", m_rak = "rk", w_rak = "rk" } :: { [string]: string }
 -- Die Spielarten und wie sie in den Zählern des Spielstands heißen (m_dm, w_rounds …)
 F.ART_ZAEHLER = { dm = "dm", tdm = "tdm", gg = "gg", bz = "bz", kl = "rounds", rk = "rak", zm = "zm" } :: { [string]: string }
 -- Aufgaben, die in jeder Spielart vorankommen
@@ -593,7 +700,7 @@ function F.geschenk(hat: (number) -> boolean, zufall: number): number?
 	local c: { number } = {}
 	for i0, s in D.SKINS do
 		local i: number = i0 - 1
-		if i > 0 and not s.bp and not hat(i) then table.insert(c, i) end
+		if i > 0 and not s.bp and not s.ps and not hat(i) then table.insert(c, i) end
 	end
 	if #c == 0 then return nil end
 	table.sort(c, function(x: number, y: number)
@@ -641,7 +748,7 @@ F.SCHRITTE = {
 	{ id = "abschuss", n = "Zerstöre deinen ersten Gegner", t = "Zielen und schießen – Kopftreffer zählen mehr.", c = 100 },
 	{ id = "match", n = "Spiele ein Match zu Ende", t = "Am Ende gibt es XP und Coins.", c = 200 },
 	{ id = "geschenk", n = "Hol dein Tagesgeschenk ab", t = "Es wartet jeden Tag im Menü unter „Kisten“.", c = 100 },
-	{ id = "kiste", n = "Öffne eine Kiste", t = "Menü „Kisten“ – mit Glück steckt ein Skin darin.", c = 150 },
+	{ id = "kiste", n = "Öffne eine Kiste", t = "In deiner ersten Kiste steckt sicher ein Skin oder Hut.", c = 150 },
 	{ id = "aussehen", n = "Lege einen Skin oder Hut an", t = "Menü „Skins“ – den ersten gibt es schon für 150 Coins.", c = 200 },
 	{ id = "level", n = "Erreiche Level 3", t = "Abschüsse, Treffer und Spielzeit bringen XP.", c = 500 },
 	{ id = "matches", n = "Spiele 3 Matches", t = "Jede Spielart zählt.", c = 800 },

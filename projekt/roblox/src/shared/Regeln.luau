@@ -4,11 +4,38 @@ local D: any = require(script.Parent.Daten)
 local P: any = require(script.Parent.PerkDaten)
 local RK: any = require(script.Parent.RaketenDaten)
 
--- Zwei Aufsatz-Texte aus Blechduell versprechen Dinge, die es hier nicht gibt (Minikarte, Laserpunkt). Hier steht, was sie wirklich tun; die Werte bleiben.
-for platz, neu in { barrel = { "Schalldämpfer", "Gegner hören deine Schüsse nicht, kein Mündungsfeuer, −8 % Schaden" }, grip = { "Laser", "−30 % Streuung" } } :: { [string]: { string } } do
+-- Aufsätze, die hier anders sind als in Blechduell: Zwei Texte versprachen Dinge, die es nicht gibt (Minikarte, Laserpunkt), und das Zielfernrohr
+-- und der Schalldämpfer machten jede Waffe schlechter. Darum vergrößert das eine wirklich (zoom = Bildwinkel beim Zielen in Grad), der andere
+-- streut weniger. Schaden und Feuerrate bleiben.
+for platz, neu in {
+	sight = { "Zielfernrohr", "Vergrößert beim Zielen, −60 % Streuung, +25 % Reichweite, etwas langsamer", { zoom = 45 } },
+	barrel = { "Schalldämpfer", "Gegner hören deine Schüsse nicht, kein Mündungsfeuer, −40 % Streuung, −8 % Schaden", { inacc = 0.6 } },
+	grip = { "Laser", "−30 % Streuung", {} },
+} :: { [string]: any } do
 	for _, a in D.AUFSATZ[platz] do
-		if a.n == neu[1] then a.d = neu[2] end
+		if a.n == neu[1] then
+			a.d = neu[2]
+			for k, v in neu[3] do a.e[k] = v end
+		end
 	end
+end
+-- Preise, Magazine, Nachladezeit und Tempo, die hier anders sind (Daten.luau wird erzeugt). Schaden und Feuerrate bleiben auch hier.
+do
+	local function setze(id: string, neu: { [string]: number }, preis: number?)
+		for _, W in D.WAFFEN do
+			if W.id == id then
+				for k, v in neu do W.d[k] = v end
+				if preis then W.p = preis end
+			end
+		end
+	end
+	setze("glock", { mag = 18, reload = 0.9, spd = 1.12 })
+	setze("pump", {}, 6000)
+	setze("m4", { mag = 30, reload = 1.7 }, 24000)
+	setze("deagle", { mag = 9, reload = 1.5 }, 28000)
+	setze("sniper", {}, 35000)
+	setze("lmg", { reload = 3.8, spd = 0.92 })
+	D.HELM[2].p = 5000
 end
 
 P.VON.sniper.aus = true -- „Scharfschütze“ machte schwächer: nicht mehr im Angebot
@@ -20,6 +47,8 @@ R.DAILY_LEVEL = 25
 R.DAILY_COINS = 1500
 R.MIN_SEK = 60 -- ein Match zählt erst ab 60 Sekunden (wie in Blechduell seit 0.52)
 R.KOPF = 1.35 -- Kopftreffer: +35 % Schaden (mit Helm nur +10 %)
+R.HEIL_ABSCHUSS = 30 -- Deathmatch, Team-Deathmatch, Gun Game: So viel Leben bringt ein Abschuss, Spielern wie Bots (nie über das volle Leben)
+R.HEIL_ARTEN = { dm = true, tdm = true, gg = true } :: { [string]: boolean }
 
 -- XP, die man in Level l für das nächste Level braucht (l ab 1)
 function R.xpBedarf(l: number): number
@@ -87,7 +116,7 @@ export type Werte = {
 	wi: number, dmg: number, rate: number, mag: number, reload: number, bspd: number, range: number, count: number,
 	spread: number, inacc: number, acc: number, adsI: number, sg: boolean, ex: number, spd: number, sil: boolean,
 	rec: number, reichweite: number, ruestung: number, kopf: number,
-	maxHp: number, mass: number, sprung: number, spruenge: number, faecher: number, p: any?,
+	maxHp: number, mass: number, sprung: number, spruenge: number, faecher: number, p: any?, zoom: number?,
 }
 
 function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): Werte
@@ -115,6 +144,7 @@ function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): W
 			if e.reload then s.reload *= e.reload end
 			if e.spd then s.spd *= e.spd end
 			if e.sil then s.sil = true end
+			if e.zoom then s.zoom = e.zoom end
 		end
 	end
 	local v = D.WESTE[(weste or 0) + 1]
@@ -176,11 +206,11 @@ function R.perkWerte(ups: { [string]: number }): Werte
 	return s
 end
 
--- Preis eines Aufsatzes: teurere Waffen, teurere Aufsätze (attPrice im Spiel)
+-- Preis eines Aufsatzes: richtet sich nach dem Preis der Waffe (bis zur LMG ist das mehr, bei billigen Waffen viel weniger als im Browser-Spiel)
 function R.aufsatzPreis(wi: number, platz: string, stufe: number): number
 	local a = D.AUFSATZ[platz][stufe + 1]
 	if not a or not a.p then return 0 end
-	return math.floor(a.p * (1 + (wi - 1) * 0.2) / 100 + 0.5) * 100
+	return math.floor(a.p * math.max(0.1, D.WAFFEN[wi].p / 40000) / 100 + 0.5) * 100
 end
 
 -- Schaden eines Treffers. Schrot wird mit der Entfernung schwächer (auf voller Reichweite noch 35 %).

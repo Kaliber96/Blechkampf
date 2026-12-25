@@ -738,7 +738,15 @@ end
 function RK.startpunkt(k: any): Vector3
 	local s = seiteVon(k)
 	if not s then return Vector3.new(0, 3.2, 0) end
-	local p = s.sp[math.random(1, #s.sp)]
+	-- Der Platz, der am weitesten vom nächsten Gegner weg ist; ab 90 Studs sind alle gleich gut, dann entscheidet der Zufall
+	local p, weit = s.sp[1], -1
+	for _, q in s.sp do
+		local d = 90 + math.random()
+		for _, g in Kampf.liste do
+			if g.lebt and g.wurzel and Kampf.feind(k, g) then d = math.min(d, Vector3.new(g.wurzel.Position.X - q.X, 0, g.wurzel.Position.Z - q.Z).Magnitude) end
+		end
+		if d > weit then p, weit = q, d end
+	end
 	return Vector3.new(p.X + (math.random() - 0.5) * 3, 3.2, p.Z + (math.random() - 0.5) * 3)
 end
 

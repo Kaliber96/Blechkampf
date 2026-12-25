@@ -35,9 +35,9 @@ local function neu()
 		auf = {}, -- gekaufte Aufsätze: auf[Waffen-id][Platz] = {Stufe=true}
 		wp = { 1, 0, 0, 0, 0, 0, 0 }, -- gewählt: Waffe, Visier, Lauf, Magazin, Griff, Weste, Helm
 		weste = {}, helm = {}, skins = { ["0"] = true }, skin = 0, huete = {}, hut = 0, sprache = "",
-		st = { kills = 0, wins = 0, matches = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
+		st = { kills = 0, wins = 0, matches = 0, kurz = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
-		kn = -1, -- Können gegen Bots, 0 bis 2 (siehe Kampf.koennen); −1 = noch unbekannt
+		kn = -1, -- Können gegen Bots, 0 bis 3 (siehe Kampf.koennen); −1 = noch unbekannt
 		ein = { mu = 2, ef = 4, gr = 0, geste = 2 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig), Geste fürs Siegertreppchen
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0 },
@@ -48,6 +48,7 @@ local function neu()
 		kg = 0, -- Glücksleiste der Kisten (seit R-1.1)
 		gt = { d = -1, s = 0 }, -- Tagesgeschenk (seit R-1.1): Tag der letzten Abholung, Serientag
 		sm = 0, -- Sammler-Stufen (seit R-1.1): so viele sind schon abgeholt
+		sf = 1, -- Fassung der Sammlung (1 = Auren und Schussfarben zählen mit)
 		-- seit R-1.2: Tag des letzten „ersten Siegs“, geschaffte erste Schritte, Kurz-Aufgabe (Tag, Nummer, heute geschafft, Zählerstand am Anfang), Abschüsse der Woche
 		es = -1, ew = {}, ka = { d = -1, nr = 1, n = 0, b = 0 }, wk = { w = -1, k = 0 },
 		-- Waffen-Meisterschaft (Abschüsse je Waffe, gewählter Lack je Waffe – fehlt er, gilt der beste), Kisten in Folge ohne Skin oder Hut
@@ -67,6 +68,7 @@ local function flicken(p: any)
 	if type(p) ~= "table" then return n end
 	local ohneSchritte = type(p.ew) ~= "table" -- Stand aus der Zeit vor den ersten Schritten
 	local ohneStufen = type(p.ev) ~= "number" -- Stand aus der Zeit vor den feinen Erfolgs-Stufen
+	local alteSammlung = type(p.sf) ~= "number" -- Stand aus der Zeit, als nur Skins und Hüte zur Sammlung zählten
 	for k, v in n do
 		if p[k] == nil or type(p[k]) ~= type(v) then p[k] = v end
 	end
@@ -88,7 +90,7 @@ local function flicken(p: any)
 	p.gt.d = if p.gt.d == p.gt.d and math.abs(p.gt.d) ~= math.huge then math.floor(p.gt.d) else -1
 	if p.gt.d > R.tagNr(os.time()) then p.gt.d = -1 end
 	p.gt.s = if p.gt.s == p.gt.s then math.clamp(math.floor(p.gt.s), 0, #F.TAGESKISTE) else 0
-	p.kn = if p.kn == p.kn then math.clamp(p.kn, -1, 2) else -1
+	p.kn = if p.kn == p.kn then math.clamp(p.kn, -1, 3) else -1
 	p.sm = if p.sm == p.sm then math.clamp(math.floor(p.sm), 0, #F.SAMMLER) else 0
 	-- Inhalte der Tabellen: nur endliche Zahlen (beschädigte oder manipulierte Stände dürfen später keine Rechenfehler auslösen)
 	local function zahlen(t: any)
@@ -155,6 +157,16 @@ local function flicken(p: any)
 	if ohneStufen then
 		for _, a in F.ERFOLGE do
 			if F.erfolgWert(a.k, p.st, p.pr * 100 + (R.level(p.xp))) >= a.v then p.ach[a.id] = true end
+		end
+	end
+	-- Mit den Auren und Schussfarben braucht jede Sammler-Stufe mehr Teile. Was nach der alten Zählung schon erreicht, aber nicht abgeholt war, geht nicht verloren.
+	if alteSammlung then
+		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end, function(i: number) return p.huete[tostring(i)] == true end)
+		local s = F.sammlerStufe(hat, alle, p.sm)
+		while s and s.da do
+			p.sm = s.nr
+			p.boxes[s.art] += 1
+			s = F.sammlerStufe(hat, alle, p.sm)
 		end
 	end
 	zahlen(p.sa)
@@ -440,25 +452,37 @@ end
 -- niemand verliert Erspieltes, nur weil er am Monatsletzten nicht mehr auf „Alles abholen“ gedrückt hat.
 local geben: (p: any, r: any) -> ()
 local saisonText: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any -- was gutgeschrieben wurde: steht bis zum Verlassen im Profil (Meldung und Pass-Seite)
+-- Der mythische Skin kam mitten in der Saison dazu: Wer die letzte Stufe des Pass+ da schon abgeholt hatte, bekommt ihn nachträglich.
+-- Genau einmal: Danach gehört er ihm, und seither gibt es diese Stufe nie ohne ihn.
+local function passSkinNach(p: any)
+	local B, nr = p.bp, tostring(F.PASS_SKIN)
+	if not B.own or not B.cp[tostring(FD.PASS.stufen)] or p.skins[nr] then return end
+	p.skins[nr] = true
+	saisonText[p] = "Neu im Pass+, Stufe " .. FD.PASS.stufen .. ": " .. F.lohnText({ k = "i", t = "s", i = F.PASS_SKIN }) .. " gehört jetzt dir."
+end
 local function pass(p: any): any
 	local s = F.saison(os.time())
+	passSkinNach(p)
 	if p.bp.s ~= s then
 		local alt = p.bp
 		p.bp = { s = s, own = false, tok = 0, cf = {}, cp = {} }
 		local vorC, vorG, vorK, n = p.coins, p.gems, p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t, 0
+		local function hatte(i: number): boolean return p.skins[tostring(i)] == true end
+		local vorSkin = hatte(F.PASS_SKIN)
 		for stufe = 1, F.passStufe(tonumber(alt.tok) or 0) do
 			for _, spur in { "f", "p" } do
 				if spur == "p" and not alt.own then continue end
 				local weg = if spur == "f" then alt.cf else alt.cp
-				local r = F.passLohn(spur, stufe)
+				local r = F.passLohn(spur, stufe, F.passAlt(alt))
 				if r and not (weg and weg[tostring(stufe)]) then
-					geben(p, r)
+					geben(p, F.passGewinn(r, hatte))
 					n += 1
 				end
 			end
 		end
 		if n > 0 then
 			local was: { string } = {}
+			if hatte(F.PASS_SKIN) and not vorSkin then table.insert(was, F.lohnText({ k = "i", t = "s", i = F.PASS_SKIN })) end
 			if p.coins > vorC then table.insert(was, "+" .. F.punkte(p.coins - vorC) .. " Coins") end
 			if p.gems > vorG then table.insert(was, "+" .. F.punkte(p.gems - vorG) .. " Juwelen") end
 			local k = p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t - vorK
@@ -527,7 +551,7 @@ local function hatSkin(p: any): (number) -> boolean
 		return p.skins[tostring(i)] == true
 	end
 end
--- Eine Belohnung gutschreiben (Coins, Juwelen, Pass-Punkte, Kiste, Skin)
+-- Eine Belohnung gutschreiben (Coins, Juwelen, Pass-Punkte, Kiste, Skin, Hut, Aura, Schussfarbe)
 function geben(p: any, r: any)
 	if r.k == "c" then
 		p.coins += r.v
@@ -538,7 +562,8 @@ function geben(p: any, r: any)
 	elseif r.k == "box" then
 		p.boxes[r.b] += (r.n or 1)
 	elseif r.k == "i" then
-		if r.t == "h" then p.huete[tostring(r.i)] = true else p.skins[tostring(r.i)] = true end
+		local z = Zier.SORTEN[F.ZIER_SORTE[r.t]] -- Aura oder Schussfarbe
+		if z then p[z.besitz][tostring(r.i)] = true elseif r.t == "h" then p.huete[tostring(r.i)] = true else p.skins[tostring(r.i)] = true end
 	end
 end
 local function aufgabenLohn(q: any): string
@@ -690,7 +715,7 @@ function S.senden(sp: Player)
 		sa = p.sa,
 		mw = p.mw, ml = p.ml, pech = p.pk, boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		neuSaison = saisonText[p],
-		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()) }, aufgaben = liste, angebote = angebote,
+		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, alt = F.passAlt(B), cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()) }, aufgaben = liste, angebote = angebote,
 		shop = { tag = tag, rest = 86400 - jetzt % 86400, teile = F.tagesShop(tag) },
 	})
 end
@@ -790,6 +815,7 @@ function S.abrechnen(sp: Player, e: any): any
 	local zm = e.modus == "zm"
 	local gk = SPIELART[e.modus] or "dm"
 	local b = F.belohnung(e)
+	b.coins = F.matchCoins(b.coins, math.min(R.MAXLEVEL, gesamtLevel(p))) -- wächst mit dem Level
 	-- Erster Sieg des Tages: 50 % mehr XP (die Pass-Punkte wachsen mit, die Coins nicht)
 	local heute = R.tagNr(os.time())
 	if e.sieg and b.zaehlt and p.es ~= heute then
@@ -882,7 +908,10 @@ function S.abrechnen(sp: Player, e: any): any
 		p.gems += FD.RANG_JUWELEN
 		table.insert(extras, "Neuer Rang: " .. D.RAENGE[r].n .. "  (+" .. c .. " Coins, +" .. FD.RANG_JUWELEN .. " Juwelen)")
 	end
-	if b.zaehlt then zaehl(p, "matches", 1) end
+	if b.zaehlt then
+		zaehl(p, "matches", 1)
+		if (tonumber(e.t) or 0) < FD.MIN_SEK then zaehl(p, "kurz", 1) end
+	end
 	if b.zaehlt and F.ART_ZAEHLER[e.modus] then p.zsa = e.modus end
 	zaehl(p, "tode", e.tode or 0)
 	zaehl(p, "kills", e.k or 0)
@@ -899,7 +928,7 @@ function S.abrechnen(sp: Player, e: any): any
 		if e.sieg then zaehl(p, "wins", 1) end
 		zaehl(p, "m_" .. tostring(gk), 1)
 		if e.sieg and not zm then zaehl(p, "w_" .. tostring(gk), 1) end
-		if zm and (e.r or 0) >= 8 then zaehl(p, "zm8", 1) end
+		if zm and (e.r or 0) >= F.ZM_AUFGABE then zaehl(p, "zm8", 1) end
 		if e.online then zaehl(p, "onl", 1) end
 		zaehl(p, "md_" .. b.medaille, 1)
 	end
@@ -915,7 +944,8 @@ function S.abrechnen(sp: Player, e: any): any
 	if bonus > 0 then table.insert(extras, "Blech-Pass voll: Bonus-Kiste" .. (if bonus > 1 then " × " .. bonus else "")) end
 	local kiste: string? = nil
 	if b.zaehlt then
-		kiste = F.matchKiste(e.online == true, e.sieg == true, p.st.matches, math.random())
+		-- Gegen Zombies gibt es keinen Sieg: Wer den ersten Boss übersteht, zählt hier wie ein Sieger
+		kiste = F.matchKiste(e.online == true, e.sieg == true or (zm and (e.r or 0) >= F.ZM_AUFGABE), F.kistenMatches(p.st), math.random(), e.t)
 		if kiste then p.boxes[kiste] += 1 end
 	end
 	for _, x in S.erfolge(sp) do table.insert(extras, 1, x) end -- vorn: Die Tafel zeigt nur die ersten vier Dinge
@@ -1021,6 +1051,7 @@ function AKTION.skin(sp: any, p: any, i: any)
 	local s = type(i) == "number" and D.SKINS[i + 1]
 	if not s then return end
 	if s.bp and not p.skins[tostring(i)] then return sagen(sp, "Diesen Skin gibt es nur über das Prestige.", false) end
+	if s.ps and not p.skins[tostring(i)] then return sagen(sp, "Diesen Skin gibt es nur auf Stufe " .. FD.PASS.stufen .. " im Pass+.", false) end
 	if not p.skins[tostring(i)] then
 		local preis = S.skinPreis(i)
 		if p.coins < preis then return sagen(sp, "Zu wenig Coins (" .. preis .. " nötig).", false) end
@@ -1087,17 +1118,20 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	if (p.boxes[art] or 0) < 1 then return sagen(sp, "Du hast keine " .. T.n .. ".", false) end
 	p.boxes[art] -= 1
 	zaehl(p, "kisten", 1)
-	-- seit 20.12. stecken auch Hüte in den Kisten (nur solche, die man noch nicht hat)
+	-- seit 20.12. stecken auch Hüte in den Kisten, seit 24.12. Auren und Schussfarben (nur solche, die man noch nicht hat)
 	local function hatHut(i: number): boolean return p.huete[tostring(i)] == true end
-	local inhalt = F.kiste(art, hatSkin(p), nil, hatHut)
-	-- Pech-Schutz: nach F.PECH Kisten ohne Skin oder Hut steckt in dieser sicher einer
+	-- In der allerersten Kiste steckt sicher ein Skin oder Hut: Der nächste Schritt heißt „Lege einen Skin oder Hut an“
+	local erste = p.st.kisten == 1
+	local hatZier = if erste then nil else F.zierBesitz(p)
+	local inhalt = F.kiste(art, hatSkin(p), nil, hatHut, hatZier)
+	-- Pech-Schutz: nach F.PECH Kisten ohne Teil steckt in dieser sicher eines
 	local sicher = false
 	local teilDrin = false
 	for _, r in inhalt do
 		if r.k == "i" then teilDrin = true end
 	end
-	if not teilDrin and p.pk >= F.PECH then
-		local t = F.sicherTeil(art, hatSkin(p), hatHut)
+	if not teilDrin and (p.pk >= F.PECH or erste) then
+		local t = F.sicherTeil(art, hatSkin(p), hatHut, nil, hatZier)
 		if t then
 			table.insert(inhalt, t)
 			sicher, teilDrin = true, true
@@ -1109,7 +1143,7 @@ function AKTION.kiste(sp: any, p: any, art: any)
 		geben(p, r)
 		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) elseif r.k == "gem" then "r" else "c" })
 	end
-	-- Glücksleiste: jede Kiste füllt sie; ist sie voll, kommt ein episches oder legendäres Teil dazu (gibt es keins mehr: Juwelen)
+	-- Glücksleiste: jede Kiste füllt sie; ist sie voll, kommt ein episches oder legendäres Teil dazu (gibt es keins mehr: Coins)
 	local G = F.GLUECK
 	local vorher = p.kg
 	p.kg += G.punkte[art] or 0
@@ -1117,7 +1151,7 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	if p.kg >= G.voll then
 		p.kg -= G.voll
 		bonus = true
-		local r: any = F.glueckGewinn(hatSkin(p), hatHut) or { k = "gem", v = 40 }
+		local r: any = F.glueckGewinn(hatSkin(p), hatHut, nil, F.zierBesitz(p)) or F.GLUECK_ERSATZ
 		geben(p, r)
 		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) else "r", bonus = true })
 	end
@@ -1138,7 +1172,7 @@ end
 
 -- Sammler-Stufe: Kiste als Belohnung für eine gefüllte Sammlung (jede Stufe genau einmal, der Reihe nach)
 function AKTION.sammler(sp: any, p: any)
-	local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end, function(i: number) return p.huete[tostring(i)] == true end)
+	local hat, alle = F.sammlungVon(p)
 	local s = F.sammlerStufe(hat, alle, p.sm)
 	if not s then return sagen(sp, "Alle Sammler-Belohnungen sind schon abgeholt.", false) end
 	if not s.da then return sagen(sp, "Dafür fehlen noch " .. (s.ab - hat) .. " Teile in deiner Sammlung.", false) end
@@ -1254,11 +1288,18 @@ local function passNehmen(p: any, spur: string, n: number): any
 	local B = pass(p)
 	local weg = if spur == "f" then B.cf else B.cp
 	if n < 1 or n > F.passStufe(B.tok) or weg[tostring(n)] or (spur == "p" and not B.own) then return nil end
-	local r = F.passLohn(spur, n)
+	local r = F.passLohn(spur, n, F.passAlt(B))
 	if not r then return nil end
+	r = F.passGewinn(r, hatSkin(p))
 	weg[tostring(n)] = true
 	geben(p, r)
 	return r
+end
+-- Der mythische Skin bekommt denselben großen Auftritt wie ein Fund aus einer Kiste (der Film in Kiste.luau; er zeigt nur, was schon gutgeschrieben ist)
+local function passFilm(sp: any, r: any)
+	if not r or r.k ~= "i" then return end
+	Netz.holen("Kiste"):FireClient(sp, { art = "pass", name = "Blech-Pass Stufe " .. FD.PASS.stufen,
+		inhalt = { { text = F.lohnText(r), art = "i", selten = F.teilSelten(r), t = r.t, i = r.i } } })
 end
 -- Eine Stufe abholen (n ≥ 1) oder alles, was bereitliegt (n = 0)
 function AKTION.pass(sp: any, p: any, spur: any, n: any)
@@ -1267,7 +1308,9 @@ function AKTION.pass(sp: any, p: any, spur: any, n: any)
 		local zahl = 0
 		for k = 1, F.passStufe(pass(p).tok) do
 			if passNehmen(p, "f", k) then zahl += 1 end
-			if passNehmen(p, "p", k) then zahl += 1 end
+			local r = passNehmen(p, "p", k)
+			if r then zahl += 1 end
+			passFilm(sp, r)
 		end
 		return sagen(sp, if zahl > 0 then zahl .. " Belohnungen aus dem Blech-Pass abgeholt." else "Im Blech-Pass liegt gerade nichts bereit.", zahl > 0)
 	end
@@ -1275,6 +1318,7 @@ function AKTION.pass(sp: any, p: any, spur: any, n: any)
 	if spur == "p" and not pass(p).own then return sagen(sp, "Diese Reihe gehört zum Pass+.", false) end
 	local r = passNehmen(p, spur, n)
 	if r then sagen(sp, "Blech-Pass Stufe " .. n .. ": " .. F.lohnText(r)) end
+	passFilm(sp, r)
 end
 
 -- Pass+ kaufen – mit Coins oder Juwelen aus dem Spiel, nie mit echtem Geld
@@ -1290,7 +1334,7 @@ function AKTION.passPlus(sp: any, p: any, wie: any)
 	else
 		return
 	end
-	B.own = true
+	B.own, B.v = true, F.PASS_FASSUNG
 	sagen(sp, "Pass+ freigeschaltet – die zweite Reihe gehört jetzt dir.")
 end
 

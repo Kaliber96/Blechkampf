@@ -17,7 +17,7 @@ Z.RANG = { c = 1, u = 2, r = 3, e = 4, l = 5 } :: { [string]: number }
 -- teil[Seltenheit] = Chance, dass ein Teil aus dieser Kiste diese Seltenheit hat (Summe 100, oder 0, wenn man schon alles hat).
 -- Mit hat/hatHut gilt sie genau für diesen Spieler: Ist eine Seltenheit komplett gesammelt, rückt dieselbe Ersatz-Reihe nach wie in F.kiste.
 export type Chancen = { teil: { [string]: number }, platz: number, plaetze: number, mindestens: number, sicher: string? }
-function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -> boolean)?): Chancen
+function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -> boolean)?, hatZier: F.HatZier?): Chancen
 	local W, T = FD.KISTEN_TEIL[art], FD.KISTEN[art]
 	local frei: { [string]: number } = {}
 	for i0, s in D.SKINS do
@@ -29,6 +29,9 @@ function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -
 	end
 	for i, ra in MD.HUT_SELTEN do
 		if MD.HUETE[i] and not (hatHut and hatHut(i)) then frei[ra] = (frei[ra] or 0) + 1 end
+	end
+	for _, x in if hatZier then F.ZIER_TEILE else {} do
+		if not (hatZier :: any)(x.t, x.i) then frei[x.r] = (frei[x.r] or 0) + 1 end
 	end
 	-- Titan-Kiste: Das sichere legendäre Teil ist schon vergeben, wenn die übrigen Plätze gewürfelt werden
 	local sicher: string? = if art == "t" and (frei.l or 0) > 0 then "l" else nil
@@ -62,7 +65,7 @@ function Z.prozent(x: number): string
 	return (string.gsub(s, "%.", ",")) .. " %"
 end
 
--- Aus der Zeile einer geöffneten Kiste („Skin „Panda““, „Hut „Krone““) wieder das Teil machen – für Bild und „Anlegen“
+-- Aus der Zeile einer geöffneten Kiste („Skin „Panda““, „Hut „Krone““, „Aura „…““) wieder das Teil machen – für Bild und „Anlegen“
 local nachText: { [string]: { t: string, i: number } }? = nil
 function Z.teilAusText(text: any): { t: string, i: number }?
 	if type(text) ~= "string" then return nil end
@@ -71,6 +74,7 @@ function Z.teilAusText(text: any): { t: string, i: number }?
 		n = {}
 		for i0 in D.SKINS do (n :: any)[F.lohnText({ k = "i", t = "s", i = i0 - 1 })] = { t = "s", i = i0 - 1 } end
 		for i in MD.HUETE do (n :: any)[F.lohnText({ k = "i", t = "h", i = i })] = { t = "h", i = i } end
+		for _, x in F.ZIER_TEILE do (n :: any)[F.lohnText({ k = "i", t = x.t, i = x.i })] = { t = x.t, i = x.i } end
 		nachText = n
 	end
 	return (n :: any)[text]
@@ -83,12 +87,12 @@ local function roh(st: any): number
 	return s
 end
 -- XP für den nächsten Abschuss, Kopfschuss, Rundensieg (bzw. überstandene Welle) – abgelesen an F.belohnung, damit nie zwei Zahlen gelten
-function Z.sofort(modus: string, runde: number?): { k: number, hs: number, r: number }
-	local r = runde or 0
+function Z.sofort(modus: string, runde: number?, menschen: number?): { k: number, hs: number, r: number }
+	local r, m = runde or 0, menschen
 	return {
-		k = roh({ modus = modus, k = 1 }) - roh({ modus = modus }),
-		hs = roh({ modus = modus, k = 1, hs = 1 }) - roh({ modus = modus, k = 1 }),
-		r = roh({ modus = modus, r = r + 1 }) - roh({ modus = modus, r = r }),
+		k = roh({ modus = modus, menschen = m, k = 1 }) - roh({ modus = modus, menschen = m }),
+		hs = roh({ modus = modus, menschen = m, k = 1, hs = 1 }) - roh({ modus = modus, menschen = m, k = 1 }),
+		r = roh({ modus = modus, menschen = m, r = r + 1 }) - roh({ modus = modus, menschen = m, r = r }),
 	}
 end
 -- XP für die Serie: Zuwachs, wenn die beste Serie von `vorher` auf `nachher` steigt
@@ -100,8 +104,9 @@ function Z.schadenXp(modus: string): number
 	if modus == "rk" or modus == "zm" then return 0 end -- dort hängt der Schaden an anderem (Mauern, Kern, Zahl der Zombies)
 	return roh({ modus = modus, d = 100 }) - roh({ modus = modus })
 end
-function Z.einsatzXp(minute: number): number
-	return roh({ modus = "dm", k = 1, t = minute * 60 }) - roh({ modus = "dm", k = 1, t = (minute - 1) * 60 })
+function Z.einsatzXp(minute: number, modus: string?, menschen: number?): number
+	local m = modus or "dm"
+	return roh({ modus = m, menschen = menschen, k = 1, t = minute * 60 }) - roh({ modus = m, menschen = menschen, k = 1, t = (minute - 1) * 60 })
 end
 -- Zähler (kills, dmg …) hinter einer Aufgabe, gefunden über ihren Namen
 function Z.aufgabeZaehler(name: any, woche: any): string?
@@ -317,8 +322,7 @@ function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sa
 	for _, art in { "b", "g", "m", "t" } do b.kisten += (p.boxes or {})[art] or 0 end
 	b.geschenk = type(p.geschenk) == "table" and p.geschenk.da == true
 	if type(p.skins) == "table" and type(p.sammler) == "number" then
-		local hat, alle = F.sammlung(function(i: number) return p.skins[tostring(i)] == true end,
-			function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end)
+		local hat, alle = F.sammlungVon(p)
 		local st = F.sammlerStufe(hat, alle, p.sammler)
 		b.sammler = st ~= nil and st.da
 	end
@@ -395,7 +399,7 @@ function Z.nahe(p: any, e: any): { Nah }
 	end
 	-- Große Kiste bei jedem 10. gewerteten Match
 	if type(p.st) == "table" and type(p.st.matches) == "number" and e.zaehlt then
-		local m = p.st.matches % F.GROSSE_KISTE
+		local m = F.kistenMatches(p.st) % F.GROSSE_KISTE
 		local fehlt = F.GROSSE_KISTE - m
 		dazu({ art = "kiste", titel = FD.KISTEN.g.n, text = if fehlt == 1 then "Im nächsten Match" else "Noch " .. fehlt .. " Matches", anteil = m / F.GROSSE_KISTE, matches = fehlt, bild = { "k", 2 }, wohin = "kisten" })
 	end

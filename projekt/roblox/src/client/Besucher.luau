@@ -24,7 +24,7 @@ local SCHAU = { "winken", "tanz", "robo", "gitarre", "verbeugen" }
 -- nur Skins mit kräftigen Farben: fast weißes Blech überstrahlt im Licht der Halle
 G.SKINS = {} :: { any }
 for _, s: any in D.SKINS do
-	if s.c1 then
+	if s.c1 and not s.ps then -- den Skin aus dem Pass+ trägt nur, wer ihn geholt hat
 		local c = Bau.farbe(s.c1)
 		if 0.3 * c.R + 0.59 * c.G + 0.11 * c.B < 0.68 then table.insert(G.SKINS, s) end
 	end
@@ -111,7 +111,7 @@ G.SCHAUZEIT = 11 -- so lange zeigt ein Podest denselben Skin
 G.SCHAUSKINS = {} :: { number } -- nur seltene mit Muster und Anbauten
 for i, s: any in D.SKINS do
 	local r = F.skinSelten(i - 1)
-	if s.c1 and (r == "e" or r == "l" or s.bp) then table.insert(G.SCHAUSKINS, i - 1) end
+	if s.c1 and (r == "e" or r == "l" or r == "m" or s.bp) then table.insert(G.SCHAUSKINS, i - 1) end
 end
 local schauNr = math.random(100)
 local function schauWeg()

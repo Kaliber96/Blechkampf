@@ -8,6 +8,7 @@ local Bau = require(RS.Shared.Bau)
 local PD: any = require(RS.Shared.PerkDaten)
 local F = require(RS.Shared.Fortschritt)
 local Z = require(RS.Shared.Ziele)
+local Zier = require(RS.Shared.Zier)
 local W = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
 local Vollbild = require(script.Parent.Vollbild)
@@ -20,6 +21,35 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 	local film = neu("Frame", { Name = "KistenFilm", BackgroundColor3 = Color3.fromRGB(6, 9, 18), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 40 }, gui)
 	Vollbild.saum(film)
 	local filmNr = 0
+	-- „Mythisch“ steckt in keiner Kiste (Ziele.luau kennt es darum nicht), kommt aber vom Ende des Pass+ hierher: ein Rang über Legendär
+	local function rangVon(selten: string?): number
+		return if selten == "m" then 6 else Z.RANG[selten or ""] or 0
+	end
+	-- Auftritt eines mythischen Teils: Das Bild taucht in Blutrot, Strahlen stehen hinter dem Fund, zwei Ringe laufen nach außen und alles bebt kurz
+	local function mythisch(schau: any, vs: Vector2)
+		local rot = W.seltenFarbe("m")
+		W.tween(film, 0.25, { BackgroundColor3 = Color3.fromRGB(34, 2, 9), BackgroundTransparency = 0.16 })
+		W.strahlen(schau, UDim2.fromScale(0.5, 0.42), rot, math.max(vs.X, vs.Y) * 1.3, 42, 0.62).Name = "MythischStrahlen"
+		for i = 0, 1 do
+			task.delay(0.22 * i * G.kistenTempo, function()
+				if not schau.Parent then return end
+				local r = neu("Frame", { Name = "Druckwelle", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(60, 60), ZIndex = 42 }, schau)
+				W.kreis(r)
+				local rand = W.strich(r, if i == 0 then Color3.fromRGB(255, 206, 160) else rot, 9)
+				W.tween(r, 0.75, { Size = UDim2.fromOffset(vs.X * 1.1, vs.X * 1.1) })
+				W.tween(rand, 0.75, { Transparency = 1, Thickness = 2 })
+				task.delay(0.8, function() r:Destroy() end)
+			end)
+		end
+		task.spawn(function()
+			for i = 1, 9 do
+				if not schau.Parent then return end
+				local g = 11 * (1 - i / 9)
+				schau.Position = UDim2.fromOffset(math.sin(i * 2.6) * g, math.cos(i * 3.9) * g)
+				task.wait(0.03)
+			end
+		end)
+	end
 	G.filmOffen = false
 	local skip = false
 	local function zu()
@@ -43,6 +73,24 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		return nr == filmNr
 	end
 
+	-- Eine gefundene Aura oder Schussfarbe groß zeigen: die Aura am eigenen Roboter, die Schussfarbe als fliegende Kugel wie auf der Seite „Schüsse“
+	local function zierZeigen(kasten: any, teil: any)
+		if teil.t == "a" then
+			local p = G.profil or {}
+			Buehne.buehne(kasten, 43).setze("r", 0, { skin = p.skin or 0, hut = p.hut or 0, aura = teil.i })
+			return
+		end
+		local st: any = Zier.stueck("s", teil.i)
+		local s = W.schuss(kasten, st.f, st.art, 43, true)
+		task.spawn(function()
+			local ab, nr = os.clock(), filmNr
+			while nr == filmNr and s.rahmen.Parent and kasten.Parent do
+				s.takt(os.clock() - ab)
+				task.wait()
+			end
+		end)
+	end
+
 	local function zeigen(k: any)
 		zu()
 		local nr = filmNr
@@ -50,7 +98,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		film.Visible = true
 		G.filmOffen = true -- andere Einblendungen warten so lange
 		G.deckt("kiste", true) -- das Menü dahinter verschwindet ganz, die Lobby bleibt weich zu sehen
-		film.BackgroundTransparency = 1
+		film.BackgroundColor3, film.BackgroundTransparency = Color3.fromRGB(6, 9, 18), 1
 		W.tween(film, 0.2, { BackgroundTransparency = 0.35 })
 		W.chat("kiste", true)
 		local tipp: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false, Modal = true }, film)
@@ -59,14 +107,14 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		local T = FD.KISTEN[k.art]
 		local cam = workspace.CurrentCamera
 		local vs: Vector2 = (cam and cam.ViewportSize) or Vector2.new(1280, 720)
-		local farbe = Bau.farbe(if T then T.c1 else "#ffc23a")
+		local farbe = if k.art == "pass" then W.seltenFarbe("m") else Bau.farbe(if T then T.c1 else "#ffc23a")
 		-- Das wertvollste Teil: dafür die große Feier. Was es ist, steht in der Zeile (neuere Server schicken t und i gleich mit).
 		local bester: any, bestTeil: any = nil, nil
 		for _, x in k.inhalt do
-			if x.art == "i" and (not bester or (Z.RANG[x.selten] or 0) > (Z.RANG[bester.selten] or 0)) then bester = x end
+			if x.art == "i" and (not bester or rangVon(x.selten) > rangVon(bester.selten)) then bester = x end
 		end
 		if bester then bestTeil = if bester.t and bester.i then { t = bester.t, i = bester.i } else Z.teilAusText(bester.text) end
-		local rang = if bester then Z.RANG[bester.selten] or 1 else 0
+		local rang = if bester then math.max(1, rangVon(bester.selten)) else 0
 		local bestFarbe = if bester then W.seltenFarbe(bester.selten) else W.GRAU
 
 		-- 1) Kiste groß in der Mitte (Bild rund 78 % der Höhe, Rand durchsichtig), Name mit Abstand darunter
@@ -115,7 +163,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			if not warte(0.6, nr) then return end
 			-- 2) Je Seltenheit ein Ruck: Der Spalt leuchtet erst grau, dann grün, blau, lila, golden – und bleibt bei der echten Farbe stehen
 			for stufe = 1, math.max(1, rang) do
-				local c = W.seltenFarbe(Z.FOLGE[stufe])
+				local c = W.seltenFarbe(Z.FOLGE[stufe] or "m")
 				s.stark = 0.55 + stufe * 0.14
 				s.spalt = 0.03 + stufe * 0.028
 				phase("wackeln")
@@ -133,7 +181,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			local saeule = neu("Frame", { Name = "Lichtsaeule", BackgroundColor3 = if bester then bestFarbe else farbe, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = mitte, Size = UDim2.fromOffset(kante * 0.4, 0), ZIndex = 42 }, film)
 			neu("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) }), Rotation = 90 }, saeule)
 			W.tween(saeule, 0.35, { Size = UDim2.fromOffset(kante * 0.4, vs.Y * 0.6) })
-			W.konfetti(film, 0.5, 0.45, ({ [0] = 8, 14, 22, 34, 56, 90 })[rang] or 8, if bester then { bestFarbe, bestFarbe:Lerp(Color3.new(1, 1, 1), 0.5), farbe, W.AKZENT } else { farbe, W.WEISS }, 45)
+			W.konfetti(film, 0.5, 0.45, ({ [0] = 8, 14, 22, 34, 56, 90, 120 })[rang] or 8, if bester then { bestFarbe, bestFarbe:Lerp(Color3.new(1, 1, 1), 0.5), farbe, W.AKZENT } else { farbe, W.WEISS }, 45)
 			if not warte(0.55, nr) then return end
 			W.tween(saeule, 0.3, { BackgroundTransparency = 1 })
 
@@ -147,11 +195,16 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				if bestTeil then
 					local istHut = bestTeil.t == "h"
 					local kasten = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if istHut then 0.45 else 0.41), Size = UDim2.fromOffset(math.floor(kante * 1.2), math.floor(vs.Y * (if istHut then 0.56 else 0.66))), ZIndex = 43 }, schau)
-					-- Ein Skin wirbelt einmal herum und bleibt dann von vorn stehen
-					local b = Buehne.buehne(kasten, 43, if istHut then 1.3 else nil)
-					if istHut then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0, schau = true }) end
+					if F.ZIER_SORTE[bestTeil.t] then
+						zierZeigen(kasten, bestTeil)
+					else
+						-- Ein Skin wirbelt einmal herum und bleibt dann von vorn stehen
+						local b = Buehne.buehne(kasten, 43, if istHut then 1.3 else nil)
+						if istHut then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0, schau = true }) end
+					end
 					W.plopp(kasten, 0.35)
 				end
+				if rang >= 6 then mythisch(schau, vs) end
 				local n1 = W.text(schau, W.seltenName(bester.selten), UDim2.fromScale(0.1, 0.735), UDim2.fromScale(0.8, 0.1), 42, bestFarbe, 48)
 				n1.Font = W.TITEL
 				n1.TextStrokeTransparency = 0.4
@@ -165,15 +218,16 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				marke.Rotation = 8
 				rund(marke, 10)
 				W.plopp(marke, 0.4, 2.6)
-				W.klang("selten" .. rang)
+				W.klang("selten" .. math.min(5, rang)) -- mythisch klingt wie legendär (einen sechsten Ton gibt es nicht)
 				-- sehr seltene Funde: zweite Welle Konfetti, längeres Staunen
 				if rang >= 4 then
 					task.delay(0.6 * G.kistenTempo, function()
 						if nr == filmNr and schau and schau.Parent then W.konfetti(film, 0.3, 0.4, if rang >= 5 then 60 else 30, { bestFarbe, W.AKZENT, W.WEISS }, 45) end
 					end)
 				end
-				if not warte(({ 1.3, 1.4, 1.7, 2.4, 3.2 })[rang] or 1.3, nr) then return end
+				if not warte(({ 1.3, 1.4, 1.7, 2.4, 3.2, 4.2 })[rang] or 1.3, nr) then return end
 				schau:Destroy()
+				if rang >= 6 then W.tween(film, 0.4, { BackgroundTransparency = 0.3 }) end
 			end
 			if nr ~= filmNr then return end
 
@@ -201,8 +255,12 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 						vp:Destroy()
 					end
 					local kasten = neu("Frame", { Name = "BesterFund", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, math.floor(vs.Y * 0.09)), Size = UDim2.fromOffset(math.floor(hoehe * 1.5), hoehe), ZIndex = 43 }, film)
-					local b = Buehne.buehne(kasten, 43, if bestTeil.t == "h" then 0.8 else nil)
-					if bestTeil.t == "h" then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0 }) end
+					if F.ZIER_SORTE[bestTeil.t] then
+						zierZeigen(kasten, bestTeil)
+					else
+						local b = Buehne.buehne(kasten, 43, if bestTeil.t == "h" then 0.8 else nil)
+						if bestTeil.t == "h" then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0 }) end
+					end
 				else
 					vp.Position, vp.Size = UDim2.new(0.5, 0, 0, math.floor(vs.Y * 0.09 + hoehe / 2)), UDim2.fromOffset(math.floor(hoehe * 1.3), hoehe)
 				end
@@ -218,26 +276,30 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			for i, x in k.inhalt do
 				local selten = PD.SELTEN[x.selten]
 				local c = if x.art == "i" then W.seltenFarbe(x.selten) else FARBE[x.art] or W.GRAU
-				local edel = x.art == "i" and (Z.RANG[x.selten] or 0) >= 4
+				local edel = x.art == "i" and rangVon(x.selten) >= 4
 				-- Das Gitter bestimmt die Größe seiner Kinder – darum wächst die Karte in einer eigenen Zelle
 				local zelle = neu("Frame", { Name = "Zelle", BackgroundTransparency = 1, Size = UDim2.fromOffset(zellB, zellH), LayoutOrder = i, ZIndex = 43 }, raster)
 				local karte = neu("Frame", { Name = "Gewinn", BackgroundColor3 = if x.art == "i" then c:Lerp(W.BG2, if edel then 0.45 else 0.6) else W.BG2, BackgroundTransparency = if x.art == "i" then 0.12 else 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ClipsDescendants = true, ZIndex = 43 }, zelle)
 				rund(karte, 8)
-				W.strich(karte, c, if x.selten == "l" then 3.5 elseif x.selten == "e" then 3 else 2)
+				local kartenRand = W.strich(karte, c, if x.selten == "l" or x.selten == "m" then 3.5 elseif x.selten == "e" then 3 else 2)
+				if x.selten == "m" then W.laufrand(kartenRand, true) end
 				local bild = neu("Frame", { BackgroundColor3 = c, BackgroundTransparency = 0.82, BorderSizePixel = 0, Size = UDim2.new(0, zellH, 1, 0), ZIndex = 44 }, karte)
 				local teil: any = if x.art == "i" then (if x.t and x.i then { t = x.t, i = x.i } else Z.teilAusText(x.text)) else nil
-				if teil then
+				if teil and teil.t == "f" then
+					local st: any = Zier.stueck("s", teil.i)
+					W.schuss(bild, st.f, st.art, 44)
+				elseif teil then
 					Buehne.bild(bild, teil.t, teil.i)
 				else
 					W.wert(bild, if FARBE[x.art] then x.art else "paket", 45)
 				end
-				local zusatz = if x.bonus then "Glücksbonus" elseif tonumber(x.doppelt) then "Doppelt: +" .. G.zahl(x.doppelt) .. " Coins" elseif x.art == "i" and selten then selten.n else nil
+				local zusatz = if x.bonus then "Glücksbonus" elseif tonumber(x.doppelt) then "Doppelt: +" .. G.zahl(x.doppelt) .. " Coins" elseif x.art == "i" and (selten or x.selten == "m") then W.seltenName(x.selten) else nil
 				local zweiZeilen = zusatz ~= nil and zellH >= 40
 				W.text(karte, tostring(x.text), UDim2.new(0, zellH + 8, 0, 3), UDim2.new(1, -zellH - 14, if zweiZeilen then 0.6 else 1, -6), if gross then 24 else 16, W.WEISS, 45, true)
-				if zweiZeilen then W.text(karte, zusatz :: string, UDim2.new(0, zellH + 8, 0.6, 0), UDim2.new(1, -zellH - 14, 0.34, 0), if gross then 18 else 13, c, 45, true) end
+				if zweiZeilen then W.text(karte, zusatz :: string, UDim2.new(0, zellH + 8, 0.6, 0), UDim2.new(1, -zellH - 14, 0.34, 0), if gross then 18 else 13, if x.selten == "m" then W.WEISS else c, 45, true) end
 				karte.Size = UDim2.fromScale(0, 0)
 				W.tween(karte, 0.22, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
-				if not skip then W.klang(if x.art == "i" then "selten" .. (Z.RANG[x.selten] or 1) else "selten1") end
+				if not skip then W.klang(if x.art == "i" then "selten" .. math.clamp(rangVon(x.selten), 1, 5) else "selten1") end
 				if not warte(if edel then 0.35 else 0.16, nr) then return end
 			end
 			if nr ~= filmNr then return end
@@ -259,7 +321,8 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			if bestTeil then
 				table.insert(knoepfe, { "Anlegen", "Anlegen", W.GRUEN, 130, function()
 					W.klang("klick")
-					senden(if bestTeil.t == "h" then "hut" else "skin", bestTeil.i)
+					local sorte = F.ZIER_SORTE[bestTeil.t]
+					if sorte then senden("zier", sorte, bestTeil.i) else senden(if bestTeil.t == "h" then "hut" else "skin", bestTeil.i) end
 					zu()
 				end })
 			end

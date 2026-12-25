@@ -54,7 +54,7 @@ K.zombieArt = zombieArt
 K.beiRuf = function(_k: any, _anzahl: number) end :: any
 
 -- ---------- Stärke der Bots ----------
--- Jeder Spieler hat ein „Können“ von 0 (Bots „leicht“) über 1 („normal“) bis 2 („schwer“). Zerstört er einen Bot, steigt es, zerstört ihn
+-- Jeder Spieler hat ein „Können“ von 0 (Bots „leicht“) über 1 („normal“) und 2 („schwer“) bis 3 („meister“). Zerstört er einen Bot, steigt es, zerstört ihn
 -- einer, sinkt es – über alle Matches hinweg, es steht im Spielstand (kn). Wer 1,5-mal so oft zerstört, wie er zerstört wird, bleibt, wo er ist.
 -- Ein Bot kämpft gegen jeden Spieler mit der Stärke, die zu diesem passt (dazu eine kleine eigene Neigung): So haben in einem Match
 -- Anfänger und Könner zugleich passende Gegner. Bis Level 3 sind Bots höchstens etwas stärker als „leicht“.
@@ -69,25 +69,47 @@ function K.koennen(sp: Player): number
 	return if level <= K.KOENNEN.anfaengerLevel then math.min(v, K.KOENNEN.anfaengerMax) else v
 end
 function K.koennenSetzen(sp: Player, wert: number)
-	koennen[sp] = math.clamp(wert, 0, 2)
+	koennen[sp] = math.clamp(wert, 0, K.KOENNEN_MAX)
 	local p = Spielstand.von(sp)
 	if p then p.kn = koennen[sp] end -- gilt so auch beim nächsten Besuch
 end
--- 21 Stufen vorab gerechnet (0, 0,1 … 2,0): Bots fragen bei jedem Denkschritt
+-- 31 Stufen vorab gerechnet (0, 0,1 … 3,0): Bots fragen bei jedem Denkschritt
 local STUFEN: { any } = {}
-for i = 0, 20 do
+-- Über „schwer“ gibt es noch „meister“ (Können 2 bis 3): halber Zielfehler, kürzere Pausen zwischen den Schüssen; Schaden je Kugel wie „schwer“ (voll)
+K.MEISTER = { react = 0.12, err = 0.03, dodge = 1, cool = 0.4, lead = 1, jump = 0.5, dm = 1, see = 0.18 }
+K.KOENNEN_MAX = 3
+for i = 0, 10 * K.KOENNEN_MAX do
 	local s = i / 10
 	local a, b, t = D.BOTSTUFE.leicht, D.BOTSTUFE.normal, s
-	if s > 1 then a, b, t = D.BOTSTUFE.normal, D.BOTSTUFE.schwer, s - 1 end
+	if s > 2 then a, b, t = D.BOTSTUFE.schwer, K.MEISTER, s - 2 elseif s > 1 then a, b, t = D.BOTSTUFE.normal, D.BOTSTUFE.schwer, s - 1 end
 	local w = {}
 	for name, v in a do w[name] = v + (b[name] - v) * t end
 	STUFEN[i + 1] = w
 end
+-- Bots untereinander: Wo jeder für sich um die Wette zählt (Deathmatch, Gun Game, Blitz), kämpfen sie so stark wie die Menschen im Match im Mittel.
+-- Mit fester Stärke 1 hatte bei einem Anfänger immer ein Bot zuerst 20 Abschüsse. In Teams und in Klassik bleibt es bei 1.
+K.UNTEREINANDER = { dm = true, gg = true, bz = true } :: { [string]: boolean }
+local schnittWert, schnittAb = 1, 0
+function K.schnitt(): number
+	local jetzt = os.clock()
+	if jetzt >= schnittAb then
+		schnittAb = jetzt + 1
+		local summe, zahl = 0, 0
+		for _, k in K.liste do
+			if k.spieler then
+				summe += K.koennen(k.spieler)
+				zahl += 1
+			end
+		end
+		schnittWert = if zahl > 0 then summe / zahl else 1
+	end
+	return schnittWert
+end
 -- Werte eines Bots gegen dieses Ziel. Ohne „neigung“ (feste Stufe) gelten die Werte seiner Stufe.
 function K.botWerte(k: any, ziel: any?): any
 	if not k.neigung then return D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal end
-	local s = k.neigung + (if ziel and ziel.spieler then K.koennen(ziel.spieler) else 1)
-	return STUFEN[math.clamp(math.floor(s * 10 + 0.5), 0, 20) + 1]
+	local s = k.neigung + (if ziel and ziel.spieler then K.koennen(ziel.spieler) elseif K.UNTEREINANDER[K.modus] then K.schnitt() else 1)
+	return STUFEN[math.clamp(math.floor(s * 10 + 0.5), 0, 10 * K.KOENNEN_MAX) + 1]
 end
 local function koennenRechnen(opfer: any, taeter: any)
 	if not taeter or K.modus == "zm" then return end
@@ -403,6 +425,8 @@ function K.aufstellen(k: any, pos: Vector3)
 	-- neues Leben: nichts vom alten Gefecht mitnehmen (sonst liefe ein Bot nach dem Wiederkommen erst zu der Stelle, an der er fiel)
 	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.blickWer, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil, nil
 	k.ki.fleck, k.ki.druckBis = nil, nil
+	k.ki.deck, k.ki.deckAb, k.ki.rueckBis, k.ki.rueckAb, k.ki.rutschBis, k.ki.rutschAb, k.ki.duckt, k.ki.duckAb, k.ki.deckNr = nil, nil, nil, nil, nil, nil, nil, nil, nil
+	k.knallOrt, k.knallZeit = nil, nil
 	k.ki.wp, k.ki.wpBis = nil, 0 -- auch der alte Wegpunkt (z. B. die Stelle des letzten Gefechts) gilt nach dem Wiederkommen nicht mehr
 	k.schutzWort = nil
 	k.imSchuss, k.waffeNeu = false, nil
@@ -497,6 +521,11 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 				taeter.adrenBis = os.clock() + 3 * tp.adren
 				K.tempo(taeter)
 			end
+		end
+		-- Wer einen Kampf gewinnt, bekommt etwas Leben zurück – sonst zerstört ihn gleich der Nächste
+		if taeter.lebt and R.HEIL_ARTEN[K.modus] then
+			taeter.hp = math.min(taeter.maxHp, taeter.hp + R.HEIL_ABSCHUSS)
+			if taeter.hum then taeter.hum.Health = taeter.hp end
 		end
 	end
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name,
@@ -818,6 +847,7 @@ end
 -- anderen und für jeden Abschuss die Waffe, mit der er abgegeben wurde.
 local function schussAus(k: any)
 	k.imSchuss = false
+	if k.wurzel then k.knallOrt, k.knallZeit = k.wurzel.Position, os.clock() end -- Bots hören Schüsse (siehe suchen)
 	if k.waffeNeu then
 		k.waffeNeu = nil
 		if K.laeuft then K.ausruestung(k) end -- war es der Schuss zum Sieg, bleibt die Waffe, mit der man auf dem Treppchen steht
@@ -1365,6 +1395,20 @@ local function wegZu(k: any, ziel: Vector3): Vector3
 end
 K.wegZu = wegZu
 
+-- Was ein Bot merkt: Er sieht 80° nach jeder Seite. Hinter sich merkt er nur, wer näher als 12 Studs ist, wer eben geschossen hat oder wer ihn gerade trifft.
+-- Einen Schuss hört er 90 Studs weit (mit Schalldämpfer 25) und weiß dann 4 s lang ungefähr, wo er fiel.
+K.SINNE = { blick = math.cos(math.rad(80)), nah = 12, hoeren = 90, leise = 25, merken = 4 }
+local function hoerweite(z: any): number
+	return if z.werte.sil then K.SINNE.leise else K.SINNE.hoeren
+end
+local function bemerkt(k: any, z: any, d: number): boolean
+	local jetzt = os.clock()
+	if d < K.SINNE.nah or k.ki.ziel == z or (k.helfer and jetzt - (k.helfer[z] or -9) < 2) then return true end
+	if jetzt - (z.knallZeit or -9) < 0.8 and d < hoerweite(z) then return true end
+	local b, v = k.wurzel.CFrame.LookVector, z.wurzel.Position - k.wurzel.Position
+	return v.X * b.X + v.Z * b.Z >= K.SINNE.blick * math.sqrt((v.X * v.X + v.Z * v.Z) * (b.X * b.X + b.Z * b.Z))
+end
+
 -- Der nächste Gegner. Mit Sicht gilt das bisherige Ziel als ein Viertel näher: Stehen zwei etwa gleich weit weg, spränge das Ziel sonst
 -- hin und her, und jeder Wechsel kostet den Bot seine Reaktionszeit – er schoss dann kaum. Nur in Schussweite: Sonst liefe er einem
 -- Fliehenden hinterher und ließe den in Ruhe, der vor ihm steht
@@ -1375,12 +1419,79 @@ local function naechsterFeind(k: any, mitSicht: boolean)
 		if z.lebt and z.wurzel and K.feind(k, z) then
 			local d = (z.wurzel.Position - k.wurzel.Position).Magnitude
 			local wert = if z == bisher and d <= k.werte.reichweite then d * 0.75 else d
-			if wert < bw and (not mitSicht or (d < 160 and sicht(auge(k), auge(z)))) then
+			if wert < bw and (not mitSicht or (d < 160 and bemerkt(k, z, d) and sicht(auge(k), auge(z)))) then
 				best, bd, bw = z, d, wert
 			end
 		end
 	end
 	return best, bd
+end
+
+-- Ein erreichbarer Punkt höchstens „streu“ Studs neben dieser Stelle
+local function daneben(ort: Vector3, streu: number): Vector3?
+	for _ = 1, 4 do
+		local w, r = math.random() * 2 * math.pi, streu * math.sqrt(math.random())
+		local e = Karten.endpunkt(Vector3.new(ort.X + math.cos(w) * r, 0, ort.Z + math.sin(w) * r))
+		if e and Karten.erreichbar(e.X, e.Z) then return Vector3.new(e.X, ort.Y, e.Z) end
+	end
+	return nil
+end
+-- Wohin geht ein Bot, der niemanden sieht? Dem nächsten Knall nach (ungefähr), sonst grob in die Richtung des nächsten Gegners oder irgendwohin.
+-- Den genauen Ort eines Gegners, den er nicht sieht, kennt er nie.
+local function suchen(k: any): Vector3
+	local jetzt = os.clock()
+	local best, bd = nil, 1e9
+	for _, z in K.liste do
+		if z.lebt and z.knallOrt and jetzt - z.knallZeit < K.SINNE.merken and K.feind(k, z) then
+			local d = (z.knallOrt - k.wurzel.Position).Magnitude
+			if d < bd and d < hoerweite(z) then best, bd = z.knallOrt, d end
+		end
+	end
+	local ort = if best then daneben(best, 6 + bd * 0.15) else nil
+	if not ort and math.random() < 0.4 then
+		local f, d = naechsterFeind(k, false)
+		if f then ort = daneben(f.wurzel.Position, math.max(20, d * 0.4)) end
+	end
+	return ort or Karten.startpunkt()
+end
+
+-- Nächste Stelle, an der ihn dieser Gegner nicht sieht: zwölf Richtungen, 5, 9, 14 und 20 Studs weit, geradeaus erreichbar. Er sucht zuerst vom Gegner
+-- weg und dann immer weiter zur Seite: Von gleich weiten ist die erste gute auch die beste. Alle 0,4 s und nur beim Nachladen oder mit wenig Leben.
+local DECKUNG_WEIT = { 5, 9, 14, 20 }
+local DECKUNG_WINKEL = { 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6 } -- mal 30°
+local DECKUNG_JE = 12 -- so viele Sichtlinien je Denkschritt, beim nächsten sucht er dort weiter (ki.deckNr): sonst rechnete der Server in einem Bild bis zu 48
+local function deckung(k: any, ziel: any): Vector3?
+	local hier, a = k.wurzel.Position, auge(ziel)
+	local weg = Vector3.new(hier.X - a.X, 0, hier.Z - a.Z)
+	weg = if weg.Magnitude > 0.1 then weg.Unit else Vector3.xAxis
+	local ab, zahl = k.ki.deckNr or 1, 0
+	k.ki.deckNr = nil
+	for nr = ab, #DECKUNG_WEIT * #DECKUNG_WINKEL do
+		local ort = hier + schwenk(weg, DECKUNG_WINKEL[(nr - 1) % #DECKUNG_WINKEL + 1] * math.pi / 6) * DECKUNG_WEIT[(nr - 1) // #DECKUNG_WINKEL + 1]
+		if Karten.geradeFrei(hier, ort) then
+			if zahl >= DECKUNG_JE then
+				k.ki.deckNr = nr
+				return nil
+			end
+			zahl += 1
+			if not sicht(a, ort + Vector3.new(0, 1.45, 0)) then return ort end
+		end
+	end
+	return nil
+end
+-- Gangart wie beim Spieler: 1 = laufen, 1,3 = rennen, 1,6 = rutschen. weit = so nah ist die Stelle, an der er stehen bleiben will: Dann bremst er vorher ab.
+-- Ohne das lief er in einem Denkschritt (0,12 s) bis zu 3 Studs weit, also über eine nahe Deckung hinaus, zurück und wieder darüber
+local function gang(k: any, mal: number, weit: number?)
+	local v = 16.9 * k.werte.spd * (k.tempoF or 1) * mal
+	if weit then v = math.min(v, math.max(3, weit / 0.12)) end
+	if math.abs(k.hum.WalkSpeed - v) > 0.05 then k.hum.WalkSpeed = v end
+end
+
+-- Hocken wie beim Spieler (Main.client.luau: Hüfthöhe 0,5 statt 1): Die Figur sinkt ab und ist ein kleineres Ziel. Regung.luau zeigt es von selbst
+local function ducken(k: any, an: boolean)
+	if (k.ki.duckt == true) == an then return end
+	k.ki.duckt = an
+	k.hum.HipHeight = (if an then 0.5 else 1) * (k.groesse or 1)
 end
 
 local function botSchuss(k: any, ziel: any, abstand: number)
@@ -1410,8 +1521,16 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 	for i = 1, k.werte.count do
 		-- Stirbt das Ziel (oder der Schütze durch die eigene Explosion) mitten in der Salve, ist Schluss
 		if not ziel.lebt or not ziel.wurzel or not k.lebt then break end
-		local zielpunkt = ziel.wurzel.Position + Vector3.new(0, 0.3, 0) + ziel.wurzel.AssemblyLinearVelocity * (abstand / 400) * st.lead
-		local fehler = st.err * 0.55 + (if k.werte.sg then k.werte.spread else k.werte.inacc)
+		local mitte = ziel.wurzel.Position + Vector3.new(0, 0.3, 0)
+		-- Schaut hinter einer Kiste nur der Kopf heraus, geht jeder zweite Schuss dorthin (sonst zielte er immer auf den verdeckten Rumpf und traf nur die Kiste)
+		if ziel.hum and math.random() < 0.5 and not sicht(von, mitte) then mitte = auge(ziel) end
+		-- Die Kugel ist sofort da, Vorhalten ginge vorbei. Wie ein Mensch hinkt er dem Ziel ein wenig hinterher, je langsamer er reagiert, desto mehr.
+		local zielpunkt = mitte - ziel.wurzel.AssemblyLinearVelocity * (0.2 * st.react)
+		-- Die ersten 0,8 s eines Kampfes zielt er ungenauer: am Anfang 1,9-facher Fehler, dann immer weniger
+		local anfang = 1 + 0.9 * math.clamp(1 - (jetzt - k.ki.gesehen - st.react) / 0.8, 0, 1)
+		local fehler = st.err * 0.55 * anfang + (if k.werte.sg then k.werte.spread else k.werte.inacc)
+		-- Blitz: Dort reicht ein Treffer, der kleinere Schaden schwacher Bots zählt also nicht. Dafür zielen sie im selben Maß ungenauer.
+		if K.modus == "bz" then fehler /= st.dm end
 		local r = (zielpunkt - von).Unit
 		r = (r + Vector3.new((math.random() - 0.5) * 2 * fehler, (math.random() - 0.5) * fehler, (math.random() - 0.5) * 2 * fehler)).Unit
 		if faecher > 0 then
@@ -1467,6 +1586,10 @@ local function botDenken(k: any)
 		if ki.ziel ~= ziel then
 			ki.ziel = ziel
 			ki.gesehen = jetzt
+			-- Reaktion: jedes Mal etwas anders, und bis 0,3 s länger, wenn der Gegner neben oder hinter ihm auftaucht
+			local b, v = k.wurzel.CFrame.LookVector, ziel.wurzel.Position - k.wurzel.Position
+			local seitlich = 1 - (v.X * b.X + v.Z * b.Z) / math.max(0.1, math.sqrt((v.X * v.X + v.Z * v.Z) * (b.X * b.X + b.Z * b.Z))) -- 0 = genau vor ihm, 2 = genau hinter ihm
+			ki.schreck = st.react * (math.random() * 0.7 - 0.15) + seitlich * 0.15
 			-- Wiedersehen desselben Gegners kurz nach dem Abreißen der Sicht (bis 4 s): 2,5 s lang weiter auf ihn zu (Regel 1 unten).
 			-- Bei einem anderen Gegner gilt das nicht – auf den liefe der Bot sonst geradewegs zu.
 			ki.nachBis = if ki.blickWer == ziel and jetzt - (ki.blickWeg or -99) < 4 then jetzt + 2.5 else nil
@@ -1475,10 +1598,33 @@ local function botDenken(k: any)
 		local hin = ziel.wurzel.Position - k.wurzel.Position
 		local flach = Vector3.new(hin.X, 0, hin.Z)
 		if flach.Magnitude > 0.1 then drehen(k, flach) else flach = Vector3.new(0, 0, -1) end
-		local wunschAbstand = math.clamp(k.werte.reichweite * 0.45, 10, 32)
+		-- Deckung: beim Nachladen und mit weniger als 35 % Leben (höchstens alle 9 s für 2,2 s). Ein weiter Weg dorthin beginnt mit einem Rutscher.
+		if k.hp < k.maxHp * 0.35 and jetzt > (ki.rueckAb or 0) then ki.rueckBis, ki.rueckAb = jetzt + 2.2, jetzt + 9 end
+		if k.ladenBis <= jetzt + 0.35 and jetzt >= (ki.rueckBis or 0) then
+			ki.deck, ki.deckNr = nil, nil
+		elseif jetzt >= (ki.deckAb or 0) then
+			ki.deckAb = jetzt + 0.4
+			-- Die gewählte Stelle behält er, solange der Gegner sie nicht einsieht
+			if not ki.deck or sicht(auge(ziel), ki.deck + Vector3.new(0, 1.45, 0)) then ki.deck = deckung(k, ziel) end
+			if ki.deckNr then ki.deckAb = jetzt end -- noch nicht alle Stellen angesehen
+		end
+		if ki.deck then
+			local weg: Vector3 = ki.deck - k.wurzel.Position
+			local weit = Vector3.new(weg.X, 0, weg.Z).Magnitude
+			if weit > 6 and jetzt > (ki.rutschAb or 0) then ki.rutschBis, ki.rutschAb = jetzt + 0.6, jetzt + 1.75 end
+			gang(k, if jetzt < (ki.rutschBis or 0) then 1.6 elseif k.ladenBis > jetzt then 1.3 else 1, weit) -- wer schießt, rennt nicht (gilt auch für Spieler)
+			ducken(k, jetzt < (ki.rutschBis or 0))
+			steuern(k, weg, weit)
+			if k.ladenBis <= jetzt and jetzt - ki.gesehen >= st.react + (ki.schreck or 0) then botSchuss(k, ziel, abstand) end
+			return
+		end
+		gang(k, 1)
+		-- Keine Deckung in der Nähe: beim Nachladen wenigstens zurückweichen statt weiter auf den Gegner zuzugehen
+		local wunschAbstand = math.clamp(k.werte.reichweite * 0.45, 10, 32) + (if k.ladenBis > jetzt then 14 else 0)
 		if jetzt > ki.seiteBis then
 			ki.seite = if math.random() < 0.5 then -1 else 1
 			ki.seiteBis = jetzt + 0.8 + math.random() * 1.6
+			if math.random() < st.jump * 0.5 then k.hum.Jump = true end
 		end
 		local quer = Vector3.new(-flach.Z, 0, flach.X).Unit * ki.seite
 		local lauf = quer * (0.4 + st.dodge * 0.6)
@@ -1530,8 +1676,13 @@ local function botDenken(k: any)
 			ki.fleck = nil
 			ki.nachBis, ki.druckBis = jetzt + 1.5, jetzt + 1.5
 		end
+		-- Wer länger als 0,3 s steht und schießt, hockt sich hin – aber nur, wenn er den Gegner auch von dort unten sieht
+		if lauf.Magnitude >= 0.05 then ki.duckAb = jetzt + 0.3 end
+		local tief = jetzt >= (ki.duckAb or 0)
+		if tief and ki.duckt ~= true and not sicht(auge(k) - Vector3.new(0, 0.5, 0), augeZiel) then tief, ki.duckAb = false, jetzt + 0.4 end
+		ducken(k, tief)
 		steuern(k, lauf, 3.5)
-		if jetzt - ki.gesehen >= st.react then botSchuss(k, ziel, abstand) end
+		if jetzt - ki.gesehen >= st.react + (ki.schreck or 0) then botSchuss(k, ziel, abstand) end
 	else
 		-- eben noch gesehen: merken, wann die Sicht abriss (nicht, wenn der Gegner gefallen ist – dann gibt es nichts nachzulaufen)
 		if ki.ziel and ki.ziel.lebt then
@@ -1554,6 +1705,8 @@ local function botDenken(k: any)
 			local hin = zp - k.wurzel.Position
 			local flach = Vector3.new(hin.X, 0, hin.Z)
 			if flach.Magnitude > 0.1 then drehen(k, flach) end
+			gang(k, 1)
+			ducken(k, false)
 			if jetzt > ki.seiteBis then
 				ki.seite = if math.random() < 0.5 then -1 else 1
 				ki.seiteBis = jetzt + 0.8 + math.random() * 1.6
@@ -1563,6 +1716,20 @@ local function botDenken(k: any)
 			botSchuss(k, plan.ziel, plan.abstand)
 			return
 		end
+		if ki.deck and not (plan and plan.eilig) and (k.ladenBis > jetzt or jetzt < (ki.rueckBis or 0)) then
+			-- In Deckung: fertig laden, erst dann wieder heraus
+			if k.ladenBis == 0 then K.nachladen(k) end
+			local weg: Vector3 = ki.deck - k.wurzel.Position
+			local w = Vector3.new(weg.X, 0, weg.Z)
+			-- die letzten Schritte gehend und 1,2 Studs genau: Ein Denkschritt sind 2 Studs, sonst liefe er über die Stelle hinaus und zurück
+			local da = w.Magnitude < 1.2
+			gang(k, if w.Magnitude < 4 then 1 elseif jetzt < (ki.rutschBis or 0) then 1.6 else 1.3, w.Magnitude)
+			ducken(k, da or (w.Magnitude >= 4 and jetzt < (ki.rutschBis or 0)))
+			steuern(k, if da then Vector3.zero else w, w.Magnitude)
+			return
+		end
+		ki.deck = nil
+		ducken(k, false)
 		if k.ammo < k.werte.mag * 0.4 and k.ladenBis == 0 then K.nachladen(k) end
 		-- Riss die Sicht eben erst ab (2 s), läuft der Bot dem Gegner nach, statt sofort zu seinem alten Vorhaben umzukehren –
 		-- sonst pendelt er an der Sichtkante: Gegner gesehen, hin, Sicht weg, zurück, wieder gesehen …
@@ -1590,10 +1757,8 @@ local function botDenken(k: any)
 		elseif not hatPlan and (not ki.wp or jetzt > ki.wpBis or (ki.wp - k.wurzel.Position).Magnitude < 5) then
 			-- (Mit einem Vorhaben – Schrott holen, Basis verteidigen – läuft der Bot bis ans Ziel. Früher suchte er sich 5 Studs davor
 			-- ein neues Streifziel, das Vorhaben holte ihn im nächsten Denkschritt zurück: Er zappelte kurz vor dem Schrotthaufen.)
-			local f = naechsterFeind(k, false)
-			-- Meist Richtung nächster Gegner laufen (sonst stehen Bots auf großen Karten lange herum), manchmal frei streifen.
-			-- Steht der Gegner dort, wo kein Weg hinführt (abgeschlossene Ecke), dann lieber streifen als an der Mauer davor hin und her laufen.
-			ki.wp = if f and math.random() < 0.7 and Karten.erreichbar(f.wurzel.Position.X, f.wurzel.Position.Z) then f.wurzel.Position else Karten.startpunkt()
+			-- Einem Knall nach, grob zum nächsten Gegner oder frei streifen – immer an eine Stelle, zu der ein Weg führt
+			ki.wp = suchen(k)
 			ki.wpBis = jetzt + 7
 			ki.zuletzt = nil
 		end
@@ -1613,6 +1778,8 @@ local function botDenken(k: any)
 			end
 		end
 		if hatPlan and zumZiel < 1.2 then flach = Vector3.zero end
+		-- Weiter Weg, niemand zu sehen: rennen – aber nur, solange der nächste Wegpunkt weit genug weg ist (sonst schießt er in engen Gängen über ihn hinaus)
+		gang(k, if zumZiel > 20 and flach.Magnitude > 8 and k.ladenBis <= jetzt then 1.3 else 1)
 		steuern(k, flach, flach.Magnitude)
 	end
 end

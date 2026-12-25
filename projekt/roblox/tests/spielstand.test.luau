@@ -2,6 +2,7 @@
 local F, R, D = geladen["shared/Fortschritt"], geladen["shared/Regeln"], geladen["shared/Daten"]
 local Gui, Einstieg, Bestenliste = geladen["client/Gui"], geladen["client/Einstieg"], geladen["server/Bestenliste"]
 local Sprache = geladen["shared/Sprache"]
+local Zier = geladen["shared/Zier"]
 local Sp = game:GetService("Players")
 local TAG = 86400
 local ERFOLGE = F.ALLE_ERFOLGE or D.ERFOLGE -- mit den feinen Stufen (R-3.3)
@@ -232,6 +233,19 @@ do
 	d = kommt("Koenner", 1113)
 	pruefe("Können gegen Bots: bleibt gespeichert, ein kaputter Wert gilt als unbekannt", wieder == 0.23 and Kampf.koennen(d) == anfang and anfang ~= 0.23, anfang .. " → " .. wieder .. " → " .. Kampf.koennen(d))
 	geht(d)
+	-- Stärke „meister“: Können bis 3 bleibt gespeichert, mehr gibt es nicht
+	do
+		local L = altStand()
+		L.kn = 2.7
+		M.lager["u1115"] = L
+		local e = kommt("Meister", 1115)
+		local eins = Kampf.koennen(e)
+		geht(e)
+		M.lager["u1115"].kn = 9
+		e = kommt("Meister", 1115)
+		pruefe("Können gegen Bots: bis 3 („meister“) bleibt gespeichert, ein größerer Wert zählt als 3", eins == 2.7 and Kampf.koennen(e) == 3, eins .. ", 9 → " .. Kampf.koennen(e))
+		geht(e)
+	end
 	-- Können: Der Stand gilt immer zuerst – auch wenn er erst nachgeladen wird, nachdem hier schon ein anderer Wert entstanden ist
 	do
 		local nachAlt = Spielstand.NACHLADEN
@@ -526,13 +540,15 @@ do
 	local b = kommt("Kaputt2", 1151)
 	local q = Spielstand.von(b)
 	pruefe("Meisterschaft: kaputte Felder werden repariert, gute bleiben", q.mw.glock == 0 and q.mw.ak47 == 0 and q.mw.mp5 == 0 and q.mw.blaster == 30 and q.ml.glock == nil and q.ml.ak47 == nil and q.ml.mp5 == nil and q.ml.blaster == 1 and q.pk == F.PECH and q.coins == 5000)
-	-- Pech-Schutz: nie mehr als drei Kisten hintereinander ohne Skin oder Hut
+	-- Pech-Schutz: nie mehr als drei Kisten hintereinander ohne Teil (Skin, Hut, Aura oder Schussfarbe)
 	q.pk = 0
 	local reihe, laengste, sicher, offen = 0, 0, 0, 0
 	local function zahlT(): number
 		local n0 = 0
 		for _ in q.skins do n0 += 1 end
 		for _ in q.huete do n0 += 1 end
+		for _ in q.auren do n0 += 1 end
+		for _ in q.schuesse do n0 += 1 end
 		return n0
 	end
 	for _ = 1, 60 do
@@ -549,9 +565,11 @@ do
 			reihe = 0
 		end
 	end
-	pruefe("Pech-Schutz: In 60 Blechkisten nie mehr als drei ohne Skin oder Hut hintereinander", laengste == F.PECH and sicher >= 3, "längste Reihe " .. laengste .. ", " .. sicher .. "-mal gegriffen")
+	pruefe("Pech-Schutz: In 60 Blechkisten nie mehr als drei ohne ein Teil hintereinander", laengste == F.PECH and sicher >= 3, "längste Reihe " .. laengste .. ", " .. sicher .. "-mal gegriffen")
 	for i = 1, #D.SKINS do q.skins[tostring(i - 1)] = true end
 	for i in F.MD.HUETE do q.huete[tostring(i)] = true end
+	for i in Zier.AUREN do q.auren[tostring(i)] = true end
+	for i in Zier.SCHUESSE do q.schuesse[tostring(i)] = true end
 	q.pk, q.boxes.b = F.PECH, 1
 	tu(b, "kiste", "b")
 	pruefe("Pech-Schutz: Wer alles hat, öffnet weiter ohne Fehler", q.boxes.b == 0 and q.pk == F.PECH)
@@ -570,6 +588,153 @@ do
 	pruefe("Prestige: Level von vorn, die Meisterschaft bleibt", q.pr == 1 and q.xp == 0 and q.mw.blaster == 30 and Spielstand.lack(b, "blaster") == 1)
 	geht(b)
 	fehlerZeigen("Meisterschaft")
+end
+
+-- Der mythische Skin am Ende des Pass+: nur dort, genau einmal, auch rückwirkend (fehlt er ganz, sind die Prüfungen rot statt abzubrechen)
+do
+	local NR = tostring((F :: any).PASS_SKIN or 54)
+	local name = if D.SKINS[55] then D.SKINS[55].n else "(fehlt)"
+	local letzte, voll = tostring(F.D.PASS.stufen), F.D.PASS.stufen * F.D.PASS.punkte
+	local filme: { any } = {}
+	local echt = M.meta.METH.FireClient
+	local Kiste = game:GetService("ReplicatedStorage"):FindFirstChild("Kiste", true)
+	M.meta.METH.FireClient = function(e: any, an: any, a: any, ...)
+		if e == Kiste then table.insert(filme, a) end
+		return echt(e, an, a, ...)
+	end
+	local function frisch(p: any, own: boolean, stufen: number)
+		p.bp = { s = F.saison(os.time()), own = own, tok = stufen * F.D.PASS.punkte, cf = {}, cp = {} }
+		p.skins, p.skin, p.coins, p.gems = { ["0"] = true }, 0, 5000, 10
+		table.clear(filme)
+	end
+	local s = kommt("Drache", 1501)
+	local p = Spielstand.von(s)
+	-- kein anderer Weg
+	frisch(p, false, 50)
+	p.coins = 1e6
+	tu(s, "skin", 54)
+	local kauf = p.skins[NR] == nil and p.skin == 0 and p.coins == 1e6
+	tu(s, "pass", "p", 50)
+	tu(s, "pass", "f", 0)
+	local ohnePlus = p.skins[NR] == nil and #filme == 0
+	frisch(p, true, 49)
+	tu(s, "pass", "p", 50)
+	tu(s, "pass", "f", 0)
+	pruefe("Mythischer Skin: nicht zu kaufen, nicht ohne Pass+ und nicht vor Stufe 50", D.SKINS[55] ~= nil and kauf and ohnePlus and p.skins[NR] == nil and #filme == 0)
+	-- einzeln und mit „Alles abholen“, jeweils genau einmal und mit großem Auftritt
+	local function abgeholt(n: number): boolean
+		frisch(p, true, 50)
+		tu(s, "pass", if n == 0 then "f" else "p", n)
+		local da = p.skins[NR] == true and p.bp.cp[letzte] ~= nil and #filme == 1 and filme[1].inhalt[1].i == 54 and filme[1].inhalt[1].selten == "m" and filme[1].preis == nil and filme[1].rest == nil
+		local g, c = p.gems, p.coins
+		tu(s, "pass", "p", 50)
+		tu(s, "pass", "f", 0)
+		return da and #filme == 1 and (n == 0 and p.gems == g and p.coins == c or n > 0)
+	end
+	pruefe("Mythischer Skin: Stufe 50 im Pass+ gibt ihn genau einmal, einzeln und mit „Alles abholen“, mit Film", abgeholt(50) and abgeholt(0), #filme .. " Filme")
+	tu(s, "skin", 54)
+	pruefe("Mythischer Skin: anlegen geht, sobald er einem gehört", p.skins[NR] == true and p.skin == 54)
+	-- wer ihn schon hat
+	frisch(p, true, 50)
+	p.skins[NR] = true
+	tu(s, "pass", "p", 50)
+	local g1 = p.gems
+	tu(s, "pass", "p", 50)
+	pruefe("Mythischer Skin: In der nächsten Saison gibt es dafür 100 Juwelen, einmal und ohne Film", g1 == 110 and p.gems == 110 and p.coins == 5000 and #filme == 0, g1)
+	-- Stufe 50 war schon abgeholt, bevor es den Skin gab
+	local function nachtrag(own: boolean, geholt: boolean, vorigerMonat: boolean): (boolean, number, string)
+		local id = 1510 + (if own then 1 else 0) + (if geholt then 2 else 0) + (if vorigerMonat then 4 else 0)
+		local L = altStand()
+		L.bp = { s = if vorigerMonat then "2020-01" else F.saison(os.time()), own = own, tok = if geholt then voll else 3000, cf = {}, cp = if geholt then {} else {} }
+		if geholt then for n = 1, 50 do L.bp.cf[tostring(n)] = true if own then L.bp.cp[tostring(n)] = true end end else L.bp.cf = { ["1"] = true, ["2"] = true, ["3"] = true } L.bp.cp = { ["1"] = true, ["2"] = true, ["3"] = true } end
+		M.lager["u" .. id] = L
+		local a = kommt("Nachtrag" .. id, id, 1)
+		Spielstand.senden(a)
+		local q = Spielstand.von(a)
+		local hat, coins, gems = q.skins[NR] == true, q.coins, q.gems
+		Spielstand.senden(a)
+		Spielstand.senden(a)
+		if q.coins ~= coins or q.gems ~= gems or q.gems ~= 4 or q.coins ~= 5000 then coins = -1 end
+		geht(a)
+		local b = kommt("Nachtrag" .. id, id, 1) -- noch einmal laden: nichts kommt doppelt
+		Spielstand.senden(b)
+		local r = Spielstand.von(b)
+		if r.coins ~= 5000 or r.gems ~= 4 or (r.skins[NR] == true) ~= hat or r.skins["3"] ~= true or r.skin ~= 3 then coins = -1 end
+		geht(b)
+		return hat, coins, ""
+	end
+	local h1, c1 = nachtrag(true, true, false)
+	local h2, c2 = nachtrag(false, true, false)
+	local h3, c3 = nachtrag(true, false, false)
+	local h4, c4 = nachtrag(true, true, true)
+	pruefe("Mythischer Skin: Wer Stufe 50 im Pass+ schon abgeholt hatte, bekommt ihn nachträglich genau einmal (auch über den Monatswechsel), sonst niemand",
+		h1 and h4 and not h2 and not h3 and c1 == 5000 and c2 == 5000 and c3 == 5000 and c4 == 5000, string.format("%s %s %s %s / %d %d %d %d", tostring(h1), tostring(h2), tostring(h3), tostring(h4), c1, c2, c3, c4))
+	-- am Monatsende noch offen: Er kommt von selbst, steht beim Namen in der Meldung; wer ihn hat, bekommt die Juwelen
+	local function wechsel(hat: boolean): any
+		frisch(p, true, 50)
+		for n = 1, 49 do p.bp.cp[tostring(n)] = true end
+		for n = 1, 50 do p.bp.cf[tostring(n)] = true end
+		p.bp.s = "2020-01"
+		if hat then p.skins[NR] = true end
+		Spielstand.senden(s)
+		return p
+	end
+	local e1 = wechsel(false).skins[NR] == true and p.gems == 10 and p.coins == 5000
+	local e2 = wechsel(true).gems == 110 and p.coins == 5000
+	pruefe("Mythischer Skin: Am Monatsende kommt er von selbst (oder die 100 Juwelen)", e1 and e2, p.gems)
+	geht(s)
+	-- beim Spieler: das Ziel steht von Anfang an groß auf der Pass-Seite, die Skins-Seite zeigt ihn gesperrt mit dem Weg dorthin, das Abholen spielt den Film
+	local ichP = Spielstand.von(ich)
+	local vor = { bp = ichP.bp, skins = ichP.skins, skin = ichP.skin, gems = ichP.gems, coins = ichP.coins }
+	local pg: any = ich:FindFirstChild("PlayerGui") or Gui.gui
+	local function such(n: string): any
+		for _, d in pg:GetDescendants() do if d.Name == n and not rawget(d, "_weg") then return d end end
+		return nil
+	end
+	local function steht(wurzel: any, t: string): boolean
+		if not wurzel then return false end
+		for _, d in wurzel:GetDescendants() do
+			if (d.ClassName == "TextLabel" or d.ClassName == "TextButton") and string.find(d:GetAttribute("TextDe") or d.Text, t, 1, true) then return true end
+		end
+		return false
+	end
+	frisch(ichP, false, 1)
+	Spielstand.senden(ich)
+	Gui.menu(true, "pass")
+	M.lauf(0.3)
+	local ziel, schiene = such("PassZiel"), such("Lohn_p50")
+	pruefe("Pass-Seite: Der mythische Skin steht schon auf Stufe 1 groß obenan und am Ende der Pass+-Reihe", steht(ziel, name) and steht(ziel, "Mythisch") and steht(ziel, "Stufe 1 von 50") and steht(schiene, name))
+	Gui.menu(true, "skins")
+	M.lauf(0.3)
+	local kachelDa = false
+	for _, d in pg:GetDescendants() do if d.Name == "Kachel" and steht(d, name) and steht(d, "Pass+ Stufe 50") and steht(d, "Mythisch") then kachelDa = true end end
+	pruefe("Skins-Seite: gesperrt mit „Pass+ Stufe 50“, „Mythisch“ steht in der Reihe der Seltenheiten", kachelDa and steht(such("Seltenheiten"), "Mythisch"))
+	frisch(ichP, true, 50)
+	Spielstand.senden(ich)
+	Gui.menu(true, "pass")
+	M.lauf(0.3)
+	local knopf = such("ZielKnopf")
+	Gui.kistenTempo = 0.05
+	Gui.klickZeit = -1
+	if knopf then knopf.Activated:Fire() end
+	M.lauf(0.4)
+	local lief = Gui.filmOffen
+	M.lauf(3)
+	local anlegen = such("Anlegen")
+	pruefe("Abholen auf der Pass-Seite: großer Film, danach „Anlegen“; „Aus der Kiste“ bleibt unberührt", ichP.skins[NR] == true and lief == true and anlegen ~= nil and steht(such("KistenFilm"), name) and (Gui.kisteLetzte == nil or Gui.kisteLetzte.art ~= "pass"))
+	if anlegen then
+		Gui.klickZeit = -1
+		anlegen.Activated:Fire()
+		M.lauf(0.2)
+	end
+	pruefe("Film: „Anlegen“ zieht den mythischen Skin an", ichP.skin == 54 and Gui.filmOffen == false, ichP.skin)
+	Gui.kistenTempo = 1
+	Gui.menu(false)
+	for k, v in vor do ichP[k] = v end
+	Spielstand.senden(ich)
+	M.lauf(0.1)
+	M.meta.METH.FireClient = echt
+	fehlerZeigen("Mythischer Skin")
 end
 
 -- Anzeige: Lacke im Arsenal, Level-Straße im Profil, nächste Ziele und Kacheln am Matchende
@@ -1267,9 +1432,15 @@ do
 			echt(st, { phase = "pause", modus = modus, rest = 1, tafel = {} })
 			return s
 		end
+		-- Der Server schreibt die Zahl der Menschen an den Spieler; jeder weitere bringt bei Zombies 10 % mehr XP
+		local menschen = ich:GetAttribute("Menschen")
+		ich:SetAttribute("Menschen", 1)
 		local dm, rk, zm = lauf("dm"), lauf("rk"), lauf("zm")
+		ich:SetAttribute("Menschen", 2)
+		local zm2 = lauf("zm")
+		ich:SetAttribute("Menschen", menschen)
 		for _, t in { "+8 XP Schaden", "+12 XP Einsatz" } do alleTexte[t] = true end
-		return dm == "0: +8 XP Schaden, +16 XP Schaden, +12 XP Einsatz" and rk == "0: +12 XP Einsatz" and zm == "0: +12 XP Einsatz", dm .. " | " .. rk .. " | " .. zm
+		return dm == "0: +8 XP Schaden, +16 XP Schaden, +12 XP Einsatz" and rk == "0: +14 XP Einsatz" and zm == "0: +18 XP Einsatz" and zm2 == "0: +19 XP Einsatz", dm .. " | " .. rk .. " | " .. zm .. " | zu zweit " .. zm2
 	end)
 	probe("Im Match: Wer untätig in der Lobby wartet, sammelt keine Einsatzzeit; ist er zurück, läuft die Uhr dort weiter, wo sie stand", function()
 		local st = { phase = "spiel", modus = "dm", modusName = "dm", runde = 0, rest = 100, tafel = {} }
@@ -1318,7 +1489,7 @@ do
 		echt(st, st)
 		local mit, xp, balken = table.concat(Lohn.letzte, ", "), Lohn.live.d, Lohn.vorschauXp()
 		echt(st, { phase = "pause", modus = "rk", rest = 1, tafel = {} })
-		return ohne == 0 and wenig == 0 and balken0 == 0 and mit == "+12 XP Einsatz" and balken >= 12 and xp == 0, ohne .. "/" .. wenig .. ": " .. mit .. ", Balken " .. balken0 .. " → " .. balken
+		return ohne == 0 and wenig == 0 and balken0 == 0 and mit == "+14 XP Einsatz" and balken >= 14 and xp == 0, ohne .. "/" .. wenig .. ": " .. mit .. ", Balken " .. balken0 .. " → " .. balken
 	end)
 	probe("Im Match: Ab der siebten heißt die kurze Aufgabe auch in der Einblendung „Zusatz-Aufgabe“", function()
 		local function kopf(geschafft: number): string
@@ -1984,11 +2155,17 @@ do
 	M.lauf(0.1)
 	local sicher = ichP.coins == c0 and x2 ~= nil and t0(finde(finde(pg, "Shop2"), "Name")) == F.teilName(morgen[2])
 	-- und ohne Klick: eine halbe Minute vor Mitternacht gezeichnet, dann nur gewartet
-	M.zeitPlus = (M.zeitPlus or 0) + TAG - M.os.time() % TAG - 5
-	Spielstand.senden(ich)
-	M.lauf(0.1)
-	local kurz = t0(finde(pg, "ShopKopf"))
-	M.lauf(8)
+	-- (beginnt in diesen Sekunden ein Match, schließt sich das Menü – dann noch einmal, mit wieder offenem Menü)
+	local kurz = ""
+	for _ = 1, 3 do
+		Gui.menu(true, "kisten")
+		M.zeitPlus = (M.zeitPlus or 0) + TAG - M.os.time() % TAG - 5
+		Spielstand.senden(ich)
+		M.lauf(0.1)
+		kurz = t0(finde(pg, "ShopKopf"))
+		M.lauf(8)
+		if Gui.menuOffen then break end
+	end
 	local dann = shop(heute())
 	pruefe("Tageswechsel bei offenem Menü: Der alte Knopf kauft nicht das neue Teil, und die Seite wechselt um 0 Uhr von selbst",
 		sicher and kurz == "Tagesshop – neue Teile in 1 min" and #dann == 4 and t0(finde(finde(pg, "Shop1"), "Name")) == F.teilName(dann[1]) and string.find(t0(finde(pg, "ShopKopf")), " 24 h 0 min", 1, true) ~= nil, tostring(sicher) .. ", " .. kurz .. " → " .. t0(finde(pg, "ShopKopf")))
@@ -2392,7 +2569,7 @@ end)() end
 do (function()
 	local studio0, modus0 = M.studio, workspace:GetAttribute("TestModus")
 	M.studio = true
-	workspace:SetAttribute("TestModus", "zm")
+	workspace:SetAttribute("TestModus", "zm") M.portalZwang = "zm"
 	local gast = kommt("Zweiter", 990001, 3)
 	local function bis(f: () -> boolean, sek: number): boolean
 		local s = 0
@@ -2653,6 +2830,300 @@ do (function()
 	geht(zappler)
 	geht(dritter)
 	fehlerZeigen("Umstimmen")
+end)() end
+
+-- ---------- Wirtschaft (24.12.): Was der Server wirklich gutschreibt ----------
+do (function()
+	local FD = F.D
+	local MD: any = F.MD
+	local function probe(name: string, f0: () -> (any, any))
+		local lief, gut, info = pcall(f0)
+		pruefe(name, lief and gut == true, if lief then info else "Abbruch: " .. tostring(gut))
+	end
+	local function zahl(t: any): number
+		local c = 0
+		for _ in t do c += 1 end
+		return c
+	end
+	-- Letzte Meldung über eine geöffnete Kiste an diesen Spieler
+	local kisteLetzt: any = nil
+	local KisteEv = Netz.holen("Kiste")
+	local echtFire = M.meta.METH.FireClient
+	M.meta.METH.FireClient = function(s: any, an: any, a: any, ...)
+		if s == KisteEv then kisteLetzt = a end
+		return echtFire(s, an, a, ...)
+	end
+	local function alleTeile(p: any, ohneZier: boolean?)
+		for i, s in D.SKINS do if not s.bp then p.skins[tostring(i - 1)] = true end end
+		for i in MD.HUETE do p.huete[tostring(i)] = true end
+		if ohneZier then return end
+		for i in Zier.AUREN do p.auren[tostring(i)] = true end
+		for i in Zier.SCHUESSE do p.schuesse[tostring(i)] = true end
+	end
+	local function erledigt(p: any) -- keine Belohnung nebenher
+		for _, x in F.SCHRITTE do p.ew[x.id] = true end
+		for _, x in ERFOLGE do p.ach[x.id] = true end
+	end
+
+	probe("Pass+: 34.000 Coins werden abgebucht, Stufe 2 bringt 600 Coins; ein alter Spielstand mit Pass+ bekommt weiter 1.700, auch beim Saisonwechsel", function()
+		local a = kommt("PassNeu", 995001)
+		local p = Spielstand.von(a)
+		erledigt(p)
+		p.coins, p.bp.tok = 40000, 2 * FD.PASS.punkte
+		tu(a, "passPlus", "coin")
+		local kauf = 40000 - p.coins
+		tu(a, "pass", "p", 2)
+		local neu2 = p.coins - (40000 - kauf)
+		geht(a)
+		local wieder = Spielstand.von(kommt("PassNeu", 995001)) -- nach dem Wiederkommen immer noch ein neuer Pass+
+		local L = altStand()
+		L.bp = { s = F.saison(M.os.time()), own = true, tok = 3 * FD.PASS.punkte, cf = { ["1"] = true, ["2"] = true, ["3"] = true }, cp = { ["1"] = true } }
+		M.lager["u995002"] = L
+		local b = kommt("PassAlt", 995002)
+		local q = Spielstand.von(b)
+		erledigt(q)
+		local c0 = q.coins
+		tu(b, "pass", "p", 2)
+		local alt2 = q.coins - c0
+		local offen = F.passLohn("p", 3, true)
+		c0 = q.coins
+		M.zeitPlus = 31 * TAG
+		Spielstand.senden(b)
+		local wechsel = q.coins - c0
+		M.zeitPlus = 0
+		return kauf == 34000 and neu2 == 600 and wieder.bp.own == true and not F.passAlt(wieder.bp) and alt2 == 1700 and wechsel == (if offen.k == "c" then offen.v else 0) and q.bp.own == false, kauf .. " / " .. neu2 .. " / alt " .. alt2 .. " / Wechsel " .. wechsel
+	end)
+
+	probe("Glücksleiste: Wer schon alles hat, bekommt 2.000 Coins statt 40 Juwelen", function()
+		local a = kommt("Voll", 995003)
+		local p = Spielstand.von(a)
+		erledigt(p)
+		alleTeile(p)
+		p.st.kisten, p.kg, p.boxes.b = 5, F.GLUECK.voll - 1, 1
+		tu(a, "kiste", "b")
+		local z: any = nil
+		for _, x in kisteLetzt.inhalt do if x.bonus then z = x end end
+		return z ~= nil and z.text == "2000 Coins" and p.coins >= 2500 and p.kg == 0, z and z.text
+	end)
+
+	probe("Kisten: Fehlen nur noch Auren und Schussfarben, kommen genau die – gespeichert, nach dem Wiederkommen da, keine mythische", function()
+		local a = kommt("Zierkiste", 995004)
+		local p = Spielstand.von(a)
+		erledigt(p)
+		alleTeile(p, true)
+		p.st.kisten = 5
+		local s0, h0, kisten = zahl(p.skins), zahl(p.huete), 0
+		while zahl(p.auren) + zahl(p.schuesse) < 51 and kisten < 400 do
+			kisten += 1
+			local art = if kisten % 2 == 0 then "t" else "m" -- in der Titan-Kiste stecken nur seltene, epische und legendäre
+			p.boxes[art] = 1
+			tu(a, "kiste", art)
+		end
+		local mythisch = 0
+		for nr in p.auren do if Zier.AUREN[tonumber(nr) :: number].r == "m" then mythisch += 1 end end
+		local n1, n2 = zahl(p.auren), zahl(p.schuesse)
+		local voll = F.sammlungVon(p)
+		geht(a)
+		local q = Spielstand.von(kommt("Zierkiste", 995004))
+		return n1 == 30 and n2 == 21 and mythisch == 0 and zahl(p.skins) == s0 and zahl(p.huete) == h0 and voll == 122 and zahl(q.auren) == 30 and zahl(q.schuesse) == 21, n1 .. " Auren, " .. n2 .. " Schussfarben nach " .. kisten .. " Mega- und Titan-Kisten, mythisch " .. mythisch .. ", Sammlung " .. tostring(voll)
+	end)
+
+	probe("Sammlung: Ein alter Stand bekommt schon erreichte, nicht abgeholte Sammler-Kisten genau einmal; ein neuer Spieler nichts", function()
+		local L: any = altStand()
+		L.boxes = { b = 0, g = 0, m = 0, t = 0 }
+		L.huete = {}
+		for i in MD.HUETE do L.huete[tostring(i)] = true end -- 27 Hüte und 9 Skins: 36 von 70, Stufe 3 ist erreicht
+		local da = 0
+		for i0, s in D.SKINS do
+			if i0 > 1 and not s.bp and da < 9 then
+				L.skins[tostring(i0 - 1)] = true
+				da = 0
+				for nr in L.skins do if nr ~= "0" then da += 1 end end
+			end
+		end
+		L.sm = 1 -- Stufe 1 hatte er schon
+		M.lager["u995005"] = L
+		local a = kommt("Sammler", 995005)
+		local p = Spielstand.von(a)
+		local g, m, sm = p.boxes.g, p.boxes.m, p.sm
+		geht(a)
+		local q = Spielstand.von(kommt("Sammler", 995005))
+		local n = Spielstand.von(kommt("SammlerNeu", 995006))
+		return g == 1 and m == 1 and p.boxes.t == 0 and p.boxes.b == 0 and sm == 3 and q.boxes.g == 1 and q.boxes.m == 1 and q.sm == 3 and n.sm == 0 and zahl(n.auren) == 0 and n.boxes.b + n.boxes.g + n.boxes.m + n.boxes.t == 0, "Große " .. g .. ", Mega " .. m .. ", Stufe " .. sm
+	end)
+
+	probe("Erste Kiste: Bei 300 neuen Spielern steckt immer ein Skin oder Hut darin (nie nur Aura oder Schussfarbe); die zweite ist wieder Glück", function()
+		local a = kommt("Erstekiste", 995007)
+		local p = Spielstand.von(a)
+		erledigt(p)
+		local function versuch(vorher: number): number
+			local mit = 0
+			for _ = 1, 300 do
+				table.clear(p.skins)
+				table.clear(p.huete)
+				p.kg, p.pk, p.st.kisten, p.boxes.b = 0, 0, vorher, 1
+				tu(a, "kiste", "b")
+				if zahl(p.skins) + zahl(p.huete) > 0 then mit += 1 end
+			end
+			return mit
+		end
+		local eins, zwei = versuch(0), versuch(1)
+		return eins == 300 and zwei > 10 and zwei < 150, eins .. " von 300, bei der zweiten Kiste " .. zwei
+	end)
+
+	probe("Match-Coins wachsen mit dem Level: dasselbe Match auf Level 1 und auf Level 60", function()
+		local function match(id: number, level: number): (number, number)
+			local a = kommt("Lohn" .. id, id)
+			local p = Spielstand.von(a)
+			erledigt(p)
+			p.st.matches, p.xp = 7, 0
+			for l = 1, level - 1 do p.xp += R.xpBedarf(l) end
+			local e = { modus = "dm", k = 0, d = 1200, hs = 0, bs = 0, t = 200, tode = 3, sieg = false, online = false, r = 0 }
+			local x = Spielstand.abrechnen(a, e)
+			return x.coins - x.fluss - x.lohn.c - (if x.spielart then x.spielart.c else 0), F.matchCoins(F.belohnung(e).coins, level)
+		end
+		local a, sa = match(995008, 1)
+		local b, sb = match(995009, 60)
+		return a == sa and b == sb and b > a * 1.4, a .. " → " .. b
+	end)
+
+	probe("Zombies: Ab 5 überstandenen Wellen zählt die Aufgabe, und zu zweit ist die Kiste sicher wie nach einem Sieg; mit 4 Wellen nicht", function()
+		local a = kommt("Wellen", 995010)
+		local p = Spielstand.von(a)
+		erledigt(p)
+		local function spiele(r: number): (number, number)
+			local z0, kisten = p.st.zm8 or 0, 0
+			for _ = 1, 40 do
+				p.st.matches = 1 -- nie das 10. Match (Große Kiste)
+				local x = Spielstand.abrechnen(a, { modus = "zm", k = 30, d = 3000, hs = 0, bs = 0, t = 200, tode = 1, sieg = false, online = true, menschen = 2, r = r })
+				if x.kiste == "b" then kisten += 1 end
+			end
+			return (p.st.zm8 or 0) - z0, kisten
+		end
+		local z5, k5 = spiele(5)
+		local z4, k4 = spiele(4)
+		return z5 == 40 and k5 == 40 and z4 == 0 and k4 < 35, "5 Wellen: " .. z5 .. " gezählt, " .. k5 .. " Kisten; 4 Wellen: " .. z4 .. " und " .. k4
+	end)
+
+	probe("Raketenkrieg-Aufgabe: Zwei gespielte Matches erfüllen „Spiele 2 Matches Raketenkrieg“ und zahlen einmal", function()
+		local a = kommt("Rakete", 995011)
+		local p = Spielstand.von(a)
+		erledigt(p)
+		Spielstand.senden(a)
+		local nr = 0
+		for i, q in FD.TAGES do if q.k == "m_rak" then nr = i - 1 end end
+		p.bpq.ids, p.bpq.done = { nr }, {}
+		p.bpw.ids = {}
+		local e = { modus = "rk", k = 3, d = 300, hs = 0, bs = 0, t = 300, tode = 3, sieg = false, online = false, r = 0, rk = { rl = 1, rs = 0, cd = 100, bk = 0, tw = 0 } }
+		local x1, x2 = Spielstand.abrechnen(a, table.clone(e)), Spielstand.abrechnen(a, table.clone(e))
+		local x3 = Spielstand.abrechnen(a, table.clone(e))
+		return nr > 0 and #x1.aufgaben == 0 and #x2.aufgaben == 1 and #x3.aufgaben == 0 and string.find(x2.aufgaben[1], "Spiele 2 Matches Raketenkrieg", 1, true) ~= nil, tostring(x2.aufgaben[1])
+	end)
+
+	probe("Kisten-Film: Eine gefundene Aura und eine Schussfarbe bekommen ihr Bild, „Anlegen“ zieht sie an", function()
+		local pi = Spielstand.von(ich)
+		local alt = { au = pi.auren, sc = pi.schuesse, a = pi.aura, s = pi.schuss, tempo = Gui.kistenTempo }
+		pi.auren, pi.schuesse, pi.aura, pi.schuss = { ["4"] = true }, { ["6"] = true }, 0, 0
+		Gui.kistenTempo = 0.3
+		local function film(teil: any): (boolean, boolean)
+			Gui.kisteNeu({ art = "b", name = "Blechkiste", inhalt = { { text = F.lohnText(teil), art = "i", selten = F.teilSelten(teil) } }, rest = 0, coins = 0, preis = 400, glueckVor = 1, glueck = 2, glueckVoll = 40, bonus = false })
+			local schuss = false
+			local knopf: any = nil
+			for _ = 1, 200 do
+				M.lauf(0.02)
+				for _, o in Gui.kistenFilm:GetDescendants() do
+					if rawget(o, "_weg") then continue end
+					if o.Name == "Schuss" then schuss = true end
+					if o.ClassName == "TextButton" and o.Name == "Anlegen" then knopf = o end
+				end
+				if knopf then break end
+			end
+			if knopf then
+				Gui.klickZeit = -1
+				knopf.Activated:Fire()
+				M.lauf(0.1)
+			end
+			return knopf ~= nil, schuss
+		end
+		local a1, s1 = film({ k = "i", t = "a", i = 4 })
+		local a2, s2 = film({ k = "i", t = "f", i = 6 })
+		local aura, schuss = pi.aura, pi.schuss
+		pi.auren, pi.schuesse, pi.aura, pi.schuss, Gui.kistenTempo = alt.au, alt.sc, alt.a, alt.s, alt.tempo
+		Spielstand.senden(ich)
+		return a1 and a2 and not s1 and s2 and aura == 4 and schuss == 6, "trägt Aura " .. aura .. " und Schussfarbe " .. schuss
+	end)
+
+	probe("Kisten-Seite: Vor der allerersten Kiste steht dort, dass sicher ein Skin oder Hut darin ist; danach die Chance", function()
+		local pi = Spielstand.von(ich)
+		local k0 = pi.st.kisten
+		local function satz(kisten: number): boolean
+			pi.st.kisten = kisten
+			Spielstand.senden(ich)
+			M.lauf(0.1)
+			Gui.menu(true, "kisten")
+			M.lauf(0.1)
+			local da = false
+			for _, o in ich.PlayerGui:GetDescendants() do
+				if o.ClassName == "TextLabel" and not rawget(o, "_weg") and (o:GetAttribute("TextDe") or o.Text) == "In deiner ersten Kiste steckt sicher ein Skin oder Hut." and o.Parent and string.sub(o.Parent.Name, 1, 8) == "Chancen_" then da = true end
+			end
+			Gui.menu(false)
+			return da
+		end
+		local a, b = satz(0), satz(3)
+		pi.st.kisten = k0
+		Spielstand.senden(ich)
+		return a and not b, tostring(a) .. " / " .. tostring(b)
+	end)
+	M.meta.METH.FireClient = echtFire
+
+	-- Echtes Matchende mit zwei Menschen: Die Abrechnung bekommt Platz und Zahl der Menschen
+	probe("Matchende: Der Zweite von zwei echten Spielern bekommt „Platz 2“ mit 75 XP, der Sieger „Matchsieg“ ohne Platz; die Zahl der Menschen kommt mit", function()
+		local studio0, modus0 = M.studio, workspace:GetAttribute("TestModus")
+		M.studio = true
+		workspace:SetAttribute("TestModus", "dm") M.portalZwang = "dm"
+		-- Gäste früherer Prüfungen gehen, sonst ist kein Platz im Match. Dann zwei frische: „ich“ steht hier schon lange still und wartet vielleicht untätig in der Lobby
+		for _, s in Sp:GetPlayers() do if s ~= ich then geht(s) end end
+		local erster, gast = kommt("Platzeins", 995021, 1), kommt("Platzzwei", 995020, 3)
+		local menschen = 0
+		local gesehen: { [any]: any } = {}
+		local echtA = Spielstand.abrechnen
+		Spielstand.abrechnen = function(sp: any, e: any): any
+			local x = echtA(sp, e)
+			gesehen[sp] = { e = e, x = x }
+			return x
+		end
+		local lief, fehler = pcall(function()
+			for _ = 1, 8 do -- das nächste Match kann noch eine andere Spielart sein
+				M.zurPause()
+				M.bis(function() return standLetzt.phase == "spiel" end, 130)
+				M.lauf(3)
+				if standLetzt.modus == "dm" and Kampf.von(erster) and Kampf.von(gast) then break end
+			end
+			local a, b = Kampf.von(erster), Kampf.von(gast)
+			assert(a and b and standLetzt.modus == "dm", "kein Deathmatch: " .. tostring(standLetzt.modus) .. " " .. tostring(a ~= nil) .. " " .. tostring(b ~= nil))
+			for _, k in Kampf.liste do if k.spieler then menschen += 1 end end
+			a.start, b.start = a.start - 120, b.start - 120
+			for _, k in Kampf.liste do k.k, k.punkte = 0, 0 end
+			b.k, b.punkte, b.d = 10, 10, 900
+			a.k, a.punkte, a.d = 60, 60, 5000
+			M.bis(function() return standLetzt.phase ~= "spiel" end, 60)
+			M.lauf(0.5)
+		end)
+		Spielstand.abrechnen = echtA
+		M.studio = studio0
+		workspace:SetAttribute("TestModus", modus0)
+		geht(erster)
+		geht(gast)
+		if not lief then error(fehler) end
+		local function platz(x: any): number
+			for _, t in x.x.teile do if t[1] == "Platz 2" then return t[2] end end
+			return 0
+		end
+		local A, B2 = gesehen[erster], gesehen[gast]
+		return A ~= nil and B2 ~= nil and A.e.platz == 1 and B2.e.platz == 2 and menschen >= 2 and A.e.menschen == menschen and platz(A) == 0 and platz(B2) == 75 and A.e.sieg == true,
+			if A and B2 then "Platz " .. tostring(A.e.platz) .. " und " .. tostring(B2.e.platz) .. ", Menschen " .. tostring(A.e.menschen) .. ", XP für Platz " .. platz(A) .. " / " .. platz(B2) else "nicht beide abgerechnet"
+	end)
+	fehlerZeigen("Wirtschaft")
 end)() end
 
 print(if ok then "Alle " .. n .. " Spielstand-Prüfungen bestanden" else "FEHLER in den Spielstand-Prüfungen")
