@@ -16,13 +16,15 @@ local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Besitzer = require(script.Parent.Besitzer)
 local Kampf = require(script.Parent.Kampf)
+local Lernen = require(script.Parent.Lernen)
+local Weise = require(script.Parent.Spielweise)
 local Raketen = require(script.Parent.Raketen)
 local Lobby = require(script.Parent.Lobby)
 local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.9 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.0 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -433,6 +435,7 @@ local function botDazu(team: number?)
 	local k = Kampf.neu({ name = name, bot = true, team = team, farbe = skinFarbe or Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]), arm = skinArm, skin = skinNr,
 		hut = if math.random() < 0.4 then math.random(1, 27) else 0, aura = Kampf.botZier("a"), schuss = Kampf.botZier("s"), stufe = if mittel < 0.5 then "leicht" elseif mittel < 1.5 then "normal" else "schwer", botWaffe = wahl[math.random(1, math.min(#wahl, 6))] })
 	k.neigung = neigung
+	Weise.geben(k, mittel - neigung) -- sein Spielstil: von Menschen abgeschaut oder, solange wenig gelernt ist, geschätzt
 	k.ups = {}
 	if Z.modus == "kl" then klAufholen(k) end -- vor dem Hinstellen: Leben und Größe hängen daran
 	if Z.modus == "rk" then Raketen.dazu(k) end
@@ -968,6 +971,7 @@ end
 
 local function matchEnde()
 	Kampf.laeuft = false
+	Lernen.matchEnde() -- vor dem Speichern der Spielstände: Dort steht, wie oft jemand schon beigetragen hat
 	Kampf.minenWeg()
 	Z.zmBoss, Z.bossOffen = nil, false
 	bossAngaben()

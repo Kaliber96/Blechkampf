@@ -42,7 +42,7 @@ local function abdruck(p: any): string
 	end
 	return js(q)
 end
-local BEFEHLE: { { any } } = { { "coins", 1000000 }, { "juwelen", 10000 }, { "level", 100 }, { "kisten", "t" }, { "alles" }, { "neuling" }, { "zurueck" } }
+local BEFEHLE: { { any } } = { { "coins", 1000000 }, { "juwelen", 10000 }, { "level", 100 }, { "kisten", "t" }, { "alles" }, { "neuling" }, { "zurueck" }, { "lernen", false }, { "lernenWeg" } }
 
 -- 1) Fremde bekommen nichts, egal wem das Spiel gehört
 do
@@ -54,10 +54,10 @@ do
 		gehoert(f[1], f[2])
 		for _, b in BEFEHLE do
 			schickt(s, "besitzer", b[1], b[2])
-			if abdruck(p) ~= vor or p.bs or p.bsv then table.insert(durch, tostring(f[1]) .. "/" .. b[1]) end
+			if abdruck(p) ~= vor or p.bs or p.bsv or not Besitzer.lernen().an then table.insert(durch, tostring(f[1]) .. "/" .. b[1]) end
 		end
 	end
-	pruefe("Fremde: Keiner der sieben Befehle ändert etwas, auch nicht bei Besitzer 0 oder wenn die Nummer einer Gruppe gehört", #durch == 0, table.concat(durch, ", "))
+	pruefe("Fremde: Keiner der neun Befehle ändert etwas, auch nicht bei Besitzer 0 oder wenn die Nummer einer Gruppe gehört", #durch == 0, table.concat(durch, ", "))
 	local profil: any = nil
 	local echt = M.meta.METH.FireClient
 	M.meta.METH.FireClient = function(r: any, an: any, ...)
@@ -260,8 +260,43 @@ do
 	Gui.menu(true, "besitzer")
 	M.lauf(0.1)
 	pruefe("Menü: Die Rückfrage gilt nur, solange die Seite offen ist", string.find(knoepfe(finde("Besitzer_neuling"))[1].Text, "Wirklich", 1, true) == nil)
+	-- Lernende Bots (src/server/Lernen.luau)
+	local function lernen(): any return finde("Besitzer_lernen") end
+	local function steht(w: string): boolean
+		for _, t in lernen():GetDescendants() do
+			if (t.ClassName == "TextLabel" or t.ClassName == "TextButton") and string.find(t.Text, w, 1, true) then return true end
+		end
+		return false
+	end
+	local vorLernen = abdruck(p)
+	local anfangs = steht("Gelernt aus 0 Matches, 0 Spielstile gelten") and steht("Lernen ausschalten")
+	local spiel: any = M.game
+	spiel._p.PrivateServerId = "privat"
+	Spielstand.senden(ich)
+	local privat = steht("Privater Server: Hier wird nicht gelernt")
+	spiel._p.PrivateServerId = ""
+	Spielstand.senden(ich)
+	anfangs = anfangs and privat and not steht("Privater Server")
+	druecke(knoepfe(lernen())[1])
+	local aus = steht("Lernen ist aus") and steht("Lernen einschalten") and not Besitzer.lernen().an
+	druecke(knoepfe(lernen())[1])
+	local an = steht("Lernen ausschalten") and Besitzer.lernen().an
+	local geloescht = 0
+	local Lernen = geladen["server/Lernen"]
+	local altWeg = Lernen.loeschen
+	Lernen.loeschen = function()
+		geloescht += 1
+		altWeg()
+	end
+	druecke(knoepfe(lernen())[2])
+	local fragtNach = geloescht == 0 and steht("Wirklich? Nochmal tippen")
+	druecke(knoepfe(lernen())[2])
+	Lernen.loeschen = altWeg
+	pruefe("Menü: „Lernende Bots“ zeigt den Stand, schaltet aus und an und löscht erst nach Rückfrage; der eigene Spielstand bleibt, wie er ist", anfangs and aus and an and fragtNach and geloescht == 1 and abdruck(p) == vorLernen,
+		string.format("%s %s %s %s %d", tostring(anfangs), tostring(aus), tostring(an), tostring(fragtNach), geloescht))
 	Gui.menu(false)
 	gehoert(0)
+	Spielstand.senden(ich)
 	fehlerZeigen("Besitzer-Seite")
 end
 

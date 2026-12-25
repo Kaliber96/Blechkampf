@@ -1322,7 +1322,23 @@ function METH.Create(_, ziel, _info, props)
 end
 M.renderSchritte = {}
 function METH.BindToRenderStep(_, name, _prio, f) M.renderSchritte[name] = f end
-function METH.BindToClose(_, f) M.schliessen = f end
+-- Roblox ruft alle angemeldeten Funktionen gleichzeitig und wartet, bis die letzte fertig ist
+local schliesser: { () -> () } = {}
+function METH.BindToClose(_, f)
+	table.insert(schliesser, f)
+	M.schliessen = function()
+		local laeuft = #schliesser
+		for i = 2, #schliesser do
+			M.task.spawn(function()
+				schliesser[i]()
+				laeuft -= 1
+			end)
+		end
+		schliesser[1]()
+		laeuft -= 1
+		while laeuft > 0 do M.task.wait(0.1) end
+	end
+end
 function METH.GetPlayers(s)
 	local l = {}
 	for _, k in s._k do
@@ -1343,14 +1359,38 @@ end
 M.gesendet = {}
 -- Speicher
 M.lager = {}
-function METH.GetDataStore() return inst("DataStore") end
-function METH.GetAsync(_, key)
-	if M.ladenFehler then error(M.ladenText or "503 Dienst nicht erreichbar") end
-	return M.lager[key]
+-- Der Spielstand liegt in M.lager, jeder andere Speicher für sich in M.lagerNach[Name]. M.nachFehler = Name: Nur dieser ist gestört
+M.lagerNach = {} :: { [string]: { [string]: any } }
+M.anfragen = {} :: { [string]: number } -- „Name/Art“ → wie oft, nur für die übrigen Speicher
+function METH.GetDataStore(_, name)
+	local d = inst("DataStore")
+	if name ~= "Blechduell_v1" then
+		M.lagerNach[name] = M.lagerNach[name] or {}
+		rawset(d, "_lager", name)
+	end
+	return d
+end
+local function lagerVon(d: any, art: string): { [string]: any }
+	local name = rawget(d, "_lager")
+	if name then M.anfragen[name .. "/" .. art] = (M.anfragen[name .. "/" .. art] or 0) + 1 end
+	if M.ladenFehler or (name and M.nachFehler == name) then error(M.ladenText or "503 Dienst nicht erreichbar") end
+	return if name then M.lagerNach[name] else M.lager
+end
+-- M.leseWarten = { [Schlüssel] = Sekunden }: So lange ist die Antwort unterwegs; gelesen ist am Anfang
+function METH.GetAsync(d, key)
+	local wert = lagerVon(d, "lesen")[key]
+	if M.leseWarten and M.leseWarten[key] then M.task.wait(M.leseWarten[key]) end
+	return wert
 end
 function METH.SetAsync(_, key, v)
 	M.lagerSchreiben = (M.lagerSchreiben or 0) + 1
 	M.lager[key] = v
+end
+function METH.RemoveAsync(d, key)
+	local l = lagerVon(d, "loeschen")
+	local alt = l[key]
+	l[key] = nil
+	return alt
 end
 -- UpdateAsync wie in Roblox: bekommt den gespeicherten Wert, schreibt die Rückgabe (nil = nichts schreiben).
 -- Gespeichert und zurückgegeben werden Kopien – der echte Dienst teilt keine Tabellen mit dem Spiel.
@@ -1360,14 +1400,14 @@ local function kopie(v: any): any
 	for k, w in v do n[k] = kopie(w) end
 	return n
 end
-function METH.UpdateAsync(_, key, f)
-	if M.ladenFehler then error(M.ladenText or "503 Dienst nicht erreichbar") end
+function METH.UpdateAsync(d, key, f)
+	local lager = lagerVon(d, "schreiben")
 	-- M.lagerWarten = { [Schlüssel] = Sekunden }: so lange braucht der Dienst für diesen Schlüssel (langsames Speichern nachstellen)
 	if M.lagerWarten and M.lagerWarten[key] then M.task.wait(M.lagerWarten[key]) end
-	local neu = f(kopie(M.lager[key]))
+	local neu = f(kopie(lager[key]))
 	if neu == nil then return nil end
-	M.lagerSchreiben = (M.lagerSchreiben or 0) + 1
-	M.lager[key] = kopie(neu)
+	if lager == M.lager then M.lagerSchreiben = (M.lagerSchreiben or 0) + 1 end
+	lager[key] = kopie(neu)
 	return kopie(neu)
 end
 -- Sortierter Speicher (OrderedDataStore): je Name eine Liste Schlüssel → ganze Zahl; Fehler über M.ladenFehler, Anfragen werden gezählt
@@ -1394,7 +1434,8 @@ function METH.GetOrderedDataStore(_, name)
 		end,
 	}
 end
-function METH.GetRequestBudgetForRequestType() return 60 end
+function METH.GetRequestBudgetForRequestType() return M.budget or 60 end -- M.budget: Grenze der Anfragen nachstellen
+function METH.GetNetworkPing() return M.ping or 0 end -- Sekunden, wie in Roblox
 M.namenAnfragen = 0
 function METH.GetNameFromUserIdAsync(_, id)
 	M.namenAnfragen += 1
@@ -1587,6 +1628,7 @@ end }
 M.meta = { I = I, C = C, V = V, METH = METH }
 M.dienste = {}
 M.game = inst("DataModel", "game")
+M.game._p.PrivateServerId = "" -- öffentlicher Server
 M.workspace = inst("Workspace", "Workspace")
 inst("Terrain", "Terrain").Parent = M.workspace
 M.workspace.Parent = M.game
@@ -1613,6 +1655,7 @@ function M.spieler(name: string, id: number, lokal: boolean?)
 	local P = M.game:GetService("Players")
 	local sp = inst("Player", name)
 	sp.UserId, sp.DisplayName = id, name
+	sp._p.AccountAge = 400 -- Tage (nur lesbar)
 	sp.Parent = P
 	if lokal then P.LocalPlayer = sp end
 	return sp
@@ -1645,7 +1688,21 @@ function M.lauf(sek: number, jeBild: (() -> ())?)
 					al = METH.FindFirstChild(w, "Ausrichtung") or false
 					rawset(w, "_ausr", al)
 				end
-				if al and al._p.CFrame then w._p.CFrame = cf(w._p.CFrame.p, al._p.CFrame.r, al._p.CFrame.u, al._p.CFrame.b) end
+				if al and al._p.CFrame then
+					local soll = al._p.CFrame
+					local schnell = al._p.MaxAngularVelocity or math.huge
+					if schnell < 40 then
+						-- Bots mit Spielstil drehen sich höchstens so schnell (nur um die Hochachse)
+						local ist, hin = w._p.CFrame.LookVector, soll.LookVector
+						local dreh = math.atan2(ist.X * hin.Z - ist.Z * hin.X, ist.X * hin.X + ist.Z * hin.Z)
+						local mehr = schnell * 0.03
+						if math.abs(dreh) > mehr then
+							local a = math.atan2(ist.Z, ist.X) + (if dreh > 0 then mehr else -mehr)
+							soll = M.CFrame.lookAt(vec(), vec(math.cos(a), 0, math.sin(a)))
+						end
+					end
+					w._p.CFrame = cf(w._p.CFrame.p, soll.r, soll.u, soll.b)
+				end
 			end
 			if h._p.Jump then
 				h._p.Jump = false

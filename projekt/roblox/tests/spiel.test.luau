@@ -41,7 +41,7 @@ for pfad in MOD do
 end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Besitzer", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
+for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Lernen", "Spielweise", "Besitzer", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
 for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end

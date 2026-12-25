@@ -60,6 +60,34 @@ function M.seite(W: any)
 			end
 		end
 	end
+	-- Lernende Bots (src/server/Lernen.luau): lernen von selbst, hier steht nur, wie weit sie sind
+	local l = p.lernen
+	if not l then return end
+	local z = W.zeile(#ZEILEN + 1, 92)
+	z.Name = "Besitzer_lernen"
+	schrift(z, if l.an then "Lernende Bots" else "Lernende Bots (Lernen ist aus)", 5, 20, 16, W.WEISS, W.FETT)
+	schrift(z, "Gelernt aus " .. l.matches .. (if l.matches == 1 then " Match, " else " Matches, ") .. l.stile .. (if l.stile == 1 then " Spielstil gilt" else " Spielstile gelten")
+		.. (if not l.speicher then ". Kein Speicher: gilt nur, bis der Server endet" elseif l.privat then ". Privater Server: Hier wird nicht gelernt" else ""), 25, 17, 12, W.GRAU, W.NORMAL)
+	for i, x in { { t = if l.an then "Lernen ausschalten" else "Lernen einschalten" }, { t = "Gelerntes löschen" } } do
+		local b: any
+		b = W.knopf(z, "", if i == 1 then W.AKZENT else W.BG2, function()
+			if i == 1 then
+				G.besitzerFrage = nil
+				W.senden("besitzer", "lernen", not l.an)
+			elseif G.besitzerFrage ~= "lernenWeg" then
+				G.besitzerFrage = "lernenWeg"
+				b.Text = "Wirklich? Nochmal tippen"
+			else
+				G.besitzerFrage = nil
+				W.senden("besitzer", "lernenWeg")
+			end
+		end)
+		b:SetAttribute("Fest", true)
+		b.Text = if i == 2 and G.besitzerFrage == "lernenWeg" then "Wirklich? Nochmal tippen" else x.t
+		b.Position = UDim2.new((i - 1) / 2, if i == 1 then 10 else 4, 0, 48)
+		b.Size = UDim2.new(0.5, -14, 0, 36)
+		b.ZIndex = 13
+	end
 end
 
 return M

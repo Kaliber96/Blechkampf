@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.9)
+# Blechduell für Roblox (Fassung R-4.0)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-3.9, 25.12.): alle 32 Prüfreihen grün, dazu acht lange Testspiele (Startwerte 1166 bis 1173), alle grün; in einem davon hing ein Bot einmal kurz fest. In echtem Studio ist diese Fassung noch nicht gelaufen.
+Letzte volle Prüfung in der Nachbildung (R-4.0, 25.12.): alle 33 Prüfreihen grün, dazu acht lange Testspiele (Startwerte 1174 bis 1181), alle grün und ohne hängenden Bot. In echtem Studio ist diese Fassung noch nicht gelaufen.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,19 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.0: Lernende Bots
+
+- Die Bots schauen sich ab, wie echte Menschen spielen: laufen, springen, zielen, schießen, nachladen, Deckung suchen, beliebte Wege. Das läuft von selbst, es ist nichts zu tun.
+- Gespeichert werden nur Mittelwerte in Roblox, ohne Namen und ohne Konto-Nummer. Die Bots benutzen sie erst, wenn mindestens 20 Beiträge von mindestens vier Menschen darin stecken.
+- Bis dahin spielen sie nach sechs geschätzten Grundstilen: Stürmer, Lauerer, Springer, Vorsichtiger, Wanderer, Scharfschütze.
+- Jeder zählt je Runde und Können-Gruppe höchstens fünfmal. Eine Runde dauert mindestens bis zum nächsten Tag, meist bis zu einer Woche; danach zählen alle wieder. So lernen die Bots auch von einer festen Gruppe immer weiter.
+- Es zählen nur Matches ab einer Minute, keine Untätigen, keine Schummler, keine Konten unter sieben Tagen und keine privaten Server. Gegen Zombies wird nicht gelernt.
+- Wie stark ein Bot ist, richtet sich weiter nach den Spielern. Schaden und Feuerrate der Waffen sind gleich geblieben. Gegen Bots ohne Stil holt jeder Grundstil 40 bis 56 von 100 Abschüssen.
+- Wer gern rennt, rennt jetzt auch im Gefecht: der Stürmer 24 % der Zeit, der Scharfschütze 13 % (vorher 11 % und 9 %).
+- Im Besitzer-Menü steht, aus wie vielen Matches gelernt wurde. Dort lässt sich das Lernen ausschalten und Gelerntes löschen.
+- Alle Zahlen stammen aus der Nachbildung am Rechner. Nicht geprüft: echtes Roblox mit echten Menschen (Messung, Speicher, Aussehen, Rechenzeit) und wie lange es dauert, bis man das Gelernte merkt.
+- Für Entwickler: `src/server/Lernen.luau` (messen, mitteln, speichern) und `src/server/Spielweise.luau` (so spielt ein Bot danach); neue Prüf-Reihe `lernen`.
 
 ## Neu in R-3.9
 
@@ -782,7 +795,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.9.** `tools/pruefen.sh` lässt 32 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.0.** `tools/pruefen.sh` lässt 33 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -867,6 +880,13 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
   Karten (nur auf dem Gerät des Spielers, abhängig von der Grafikstufe): `Gelaende.luau` und `Ferne.luau` (Landschaft), `Zierwerk.luau` mit `Bodenlicht.luau`, `Leuchttafel.luau` und `Mittelbild.luau`, `Mauerwerk.luau`,
   `Wappen.luau` (Bestien der Teams), `Graffiti*.luau` (17 Motive, Schrift, Pinsel). Raketenkrieg: `Basenbild.luau`, `Feldbild.luau`, `Raketenbild.luau`. Zierde der Figur: `Zier.luau`, `AuraBau.luau` (mit `AuraWerk.luau` und `AuraTeil1` bis `4`), `AuraBild.luau`, `AuraLeben.luau`.
   Oberfläche: `Glas.luau`, `Vollbild.luau` (Handys mit Aussparung), `Sprachwahl.luau`. Grundformen aus Roblox-Netzen: `Form.luau`. Lobby: `Portalbild.luau`.
+- **Lernende Bots:** `src/server/Lernen.luau` misst im Gefecht, wie Menschen spielen, und macht daraus am Matchende Spielstile und beliebte Wege je Karte. Gespeichert werden Mittelwerte (Speicher
+  `Blechduell_Lernen_v1`, in Studio ein eigener) ohne Namen und Konto-Nummer. Gelernt wird in Runden: Eine Runde endet frühestens am nächsten Tag mit 120 Beiträgen, spätestens nach einer Woche, sobald es
+  20 sind. Je Runde zählt jeder Mensch je Können-Gruppe höchstens fünfmal, und erst ab 20 Beiträgen (mindestens vier Menschen) benutzen die Bots etwas davon; bei den Wegen sind es 12 und dreimal.
+  Konten unter 7 Tagen und private Server zählen nicht. Alle Zahlen und die Schnittstelle stehen am Anfang der Datei. Prüfung: `sh tests/lernen.sh` (rund eine Minute). Ob das Speichern und die Messung im
+  echten Roblox gelingen, zeigt erst ein echtes Match.
+  Wie die Bots es nachmachen, steht in `src/server/Spielweise.luau` (alle Zahlen im Kopf): Beim Entstehen bekommt jeder Bot einen Stil, der bestimmt, wie er zielt, schießt, läuft, springt, lädt und sich umsieht.
+  Wie stark er ist, bestimmt weiter `Kampf.botWerte`. Zombies und Bosse haben keinen Stil; im Raketenkrieg gelten Wege, Rückzug, Nachladen und Stehenbleiben wie bisher.
 - **Zeit je Bild:** Was der Rechner des Spielers selbst baut, läuft über `Leistung.bauzeit(gilt)` – ein gemeinsames Zeitkonto je Bild. Nach jedem Stück `weiter()` fragen, sonst ruckelt der Kartenstart.
 - **Gesprühte Motive** bestehen aus einfachen Flächen und Linien. Durchsichtige Linien (`Path2D`) brauchen einen `UIGradient` als Kind: `Path2D.Transparency` darf ein Skript in Roblox nicht setzen.
 - **Liste der Roblox-Klassen auffrischen** (nach einem Roblox-Update oder wenn die Prüfung „unbekannte Klasse“ meldet): `tools/roblox-klassen.luau` in Studio in die Befehlszeile einfügen, Datei speichern, dann

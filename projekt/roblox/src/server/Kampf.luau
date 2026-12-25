@@ -11,6 +11,8 @@ local Netz = require(RS.Shared.Netz)
 local Zier = require(RS.Shared.Zier)
 local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
+local Lernen = require(script.Parent.Lernen) -- schreibt mit, wie Menschen spielen
+local Weise = require(script.Parent.Spielweise) -- und so spielen es die Bots nach (k.weise = nil: Bot ohne Stil, nur in Prüfungen)
 
 local K = {}
 K.liste = {} :: { any }
@@ -426,6 +428,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	k.ki.ziel, k.ki.zuletzt, k.ki.blickWeg, k.ki.blickWer, k.ki.nachBis, k.ki.planWp, k.ki.planBis = nil, nil, nil, nil, nil, nil, nil
 	k.ki.fleck, k.ki.druckBis = nil, nil
 	k.ki.deck, k.ki.deckAb, k.ki.rueckBis, k.ki.rueckAb, k.ki.rutschBis, k.ki.rutschAb, k.ki.duckt, k.ki.duckAb, k.ki.deckNr = nil, nil, nil, nil, nil, nil, nil, nil, nil
+	Weise.neu(k)
 	k.knallOrt, k.knallZeit = nil, nil
 	k.ki.wp, k.ki.wpBis = nil, 0 -- auch der alte Wegpunkt (z. B. die Stelle des letzten Gefechts) gilt nach dem Wiederkommen nicht mehr
 	k.schutzWort = nil
@@ -448,7 +451,7 @@ function K.aufstellen(k: any, pos: Vector3)
 			al.Attachment0 = at
 			al.RigidityEnabled = false
 			al.MaxTorque = 1e8
-			al.MaxAngularVelocity = 40
+			al.MaxAngularVelocity = if k.weise then Weise.drehtempo(k) else 40
 			al.Responsiveness = 45
 			al.CFrame = k.wurzel.CFrame.Rotation
 			al.Parent = k.wurzel
@@ -874,6 +877,7 @@ function K.nachladen(k: any)
 	else
 		k.ladenBis = os.clock() + k.werte.reload * 0.92
 	end
+	Lernen.geladen(k)
 end
 
 -- Schuss eines Spielers: Der Spieler meldet, was er getroffen hat – der Server prüft Takt, Magazin, Reichweite und freie Schussbahn.
@@ -1110,7 +1114,9 @@ local function aufBoden(k: any): boolean
 	local effekte = workspace:FindFirstChild("Effekte")
 	bodenStrahl.FilterDescendantsInstances = if effekte then { k.figur, effekte } else { k.figur }
 	local runter = Vector3.new(0, -(w.Size.Y / 2 + k.hum.HipHeight + 1.8), 0)
-	if workspace:Raycast(w.Position, runter, bodenStrahl) then return true end
+	local unten = workspace:Raycast(w.Position, runter, bodenStrahl)
+	k.bodenAbstand = if unten then w.Position.Y - unten.Position.Y else nil -- wer duckt, liegt tiefer (Lernen.luau)
+	if unten then return true end
 	local blick = w.CFrame.LookVector
 	local platte = CFrame.new(w.Position) * CFrame.Angles(0, math.atan2(-blick.X, -blick.Z), 0) -- nur waagerecht gedreht: Wer sich kippt, reicht damit nicht tiefer
 	return workspace:Blockcast(platte, Vector3.new(w.Size.X + 0.6, 0.2, w.Size.Z + 0.6), runter, bodenStrahl) ~= nil
@@ -1220,6 +1226,7 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0) -- vorher merken: Die eigene Explosion kann den Schützen umwerfen
 	local enden = {}
 	local n = 0
+	local wen: any = nil -- getroffener Gegner (Lernen.luau)
 	-- Schummel-Schutz: Blickrichtung der Figur (waagerecht) und Kegel der Garbe
 	local blick: Vector3 = k.wurzel.CFrame.LookVector
 	blick = Vector3.new(blick.X, 0, blick.Z)
@@ -1248,12 +1255,14 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 						if not blickFrei then
 							gilt = false
 							SCHUTZ.zaehler.blick += 1
+							k.verdacht = (k.verdacht or 0) + 1 -- wer auffällt, von dem lernen die Bots nicht (Lernen.luau)
 						end
 					end
 				end
 				if gilt and erste and winkel(erste, weg) > kegel + nah + math.atan2(SCHUTZ.versatz, erste.Magnitude) then
 					gilt = false
 					SCHUTZ.zaehler.garbe += 1
+					k.verdacht = (k.verdacht or 0) + 1
 				end
 				if gilt and not erste then erste = weg end
 			end
@@ -1298,9 +1307,11 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 					if da and SCHUTZ.an and not amZiel(ziel, pos, 0, SCHUTZ.ort * sc) then
 						da = false
 						SCHUTZ.zaehler.ort += 1
+						k.verdacht = (k.verdacht or 0) + 1
 					end
 					if da then
 						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich am Kopf liegt
+						wen = ziel
 						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and (if SCHUTZ.an then amZiel(ziel, pos, 1.5 * sc, SCHUTZ.kopf * sc, 0.7 * sc) else pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc)
 						if k.werte.ex <= 0 then
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
@@ -1328,6 +1339,7 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 	for _, anderer in Players:GetPlayers() do
 		if anderer ~= sp then Effekt:FireClient(anderer, "spur", { von = start, nach = enden, wi = k.wi, sil = k.werte.sil, sf = k.sf }) end
 	end
+	Lernen.schuss(k, von, enden, wen)
 	schussAus(k)
 end
 
@@ -1346,6 +1358,7 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 	wunsch = Vector3.new(wunsch.X, 0, wunsch.Z)
 	if wunsch.Magnitude < 0.05 then
 		hum:Move(Vector3.zero)
+		if k.weise then k.weise.lauf = nil end
 		return
 	end
 	local tast = math.clamp(weit or 5, 2, 5)
@@ -1366,6 +1379,7 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 		end
 	end
 	hum:Move(dir)
+	if k.weise then k.weise.lauf = dir end
 	-- Hängt die Figur fest? Dann springen und die Ausweichseite wechseln.
 	local jetzt = os.clock()
 	if not k.ki.letztePos or (wurzel.Position - k.ki.letztePos).Magnitude > 1.5 then
@@ -1409,17 +1423,25 @@ local function bemerkt(k: any, z: any, d: number): boolean
 	return v.X * b.X + v.Z * b.Z >= K.SINNE.blick * math.sqrt((v.X * v.X + v.Z * v.Z) * (b.X * b.X + b.Z * b.Z))
 end
 
+-- Sieht der Bot diesen Gegner? Ist es ein Mensch, sieht der auch ihn: Lernen.luau spart sich damit eigene Strahlen
+local function siehtIhn(k: any, z: any): boolean
+	local frei = sicht(auge(k), auge(z))
+	if z.spieler then Lernen.gesehen(k, z, frei) end
+	return frei
+end
+
 -- Der nächste Gegner. Mit Sicht gilt das bisherige Ziel als ein Viertel näher: Stehen zwei etwa gleich weit weg, spränge das Ziel sonst
 -- hin und her, und jeder Wechsel kostet den Bot seine Reaktionszeit – er schoss dann kaum. Nur in Schussweite: Sonst liefe er einem
 -- Fliehenden hinterher und ließe den in Ruhe, der vor ihm steht
 local function naechsterFeind(k: any, mitSicht: boolean)
 	local best, bd, bw = nil, 1e9, 1e9
 	local bisher = if mitSicht and k.ki then k.ki.ziel else nil
+	local treu = if k.weise then math.clamp(0.62 + k.weise.s.zielwechsel * 0.022, 0.6, 0.95) else 0.75 -- mancher wechselt gern das Ziel
 	for _, z in K.liste do
 		if z.lebt and z.wurzel and K.feind(k, z) then
 			local d = (z.wurzel.Position - k.wurzel.Position).Magnitude
-			local wert = if z == bisher and d <= k.werte.reichweite then d * 0.75 else d
-			if wert < bw and (not mitSicht or (d < 160 and bemerkt(k, z, d) and sicht(auge(k), auge(z)))) then
+			local wert = if z == bisher and d <= k.werte.reichweite then d * treu else d
+			if wert < bw and (not mitSicht or (d < 160 and bemerkt(k, z, d) and siehtIhn(k, z))) then
 				best, bd, bw = z, d, wert
 			end
 		end
@@ -1436,22 +1458,36 @@ local function daneben(ort: Vector3, streu: number): Vector3?
 	end
 	return nil
 end
--- Wohin geht ein Bot, der niemanden sieht? Dem nächsten Knall nach (ungefähr), sonst grob in die Richtung des nächsten Gegners oder irgendwohin.
+-- Wohin geht ein Bot, der niemanden sieht? Dem nächsten Knall nach (ungefähr), sonst grob in die Richtung des nächsten Gegners oder irgendwohin,
+-- am liebsten dorthin, wo Menschen laufen.
 -- Den genauen Ort eines Gegners, den er nicht sieht, kennt er nie.
-local function suchen(k: any): Vector3
+local function gehoert(k: any): (any, number) -- wer hat eben hörbar geschossen, und wie weit weg war das?
 	local jetzt = os.clock()
 	local best, bd = nil, 1e9
 	for _, z in K.liste do
 		if z.lebt and z.knallOrt and jetzt - z.knallZeit < K.SINNE.merken and K.feind(k, z) then
 			local d = (z.knallOrt - k.wurzel.Position).Magnitude
-			if d < bd and d < hoerweite(z) then best, bd = z.knallOrt, d end
+			if d < bd and d < hoerweite(z) then best, bd = z, d end
 		end
 	end
-	local ort = if best then daneben(best, 6 + bd * 0.15) else nil
+	return best, bd
+end
+-- Am Laufziel, von oben gesehen (steht er höher als sein Ziel, träte er sonst auf der Stelle, bis die Zeit um ist)
+local function angekommen(k: any, ort: Vector3): boolean
+	local p: Vector3 = k.wurzel.Position
+	return (ort.X - p.X) ^ 2 + (ort.Z - p.Z) ^ 2 < 25
+end
+local function suchen(k: any): Vector3
+	local w = if K.modus ~= "rk" then k.weise else nil -- (Raketenkrieg: Wege wie ohne Stil)
+	if w and w.danach then return Weise.aufbruch(k, w.danach) end -- nach einem Bogen weiter zum eigentlichen Ziel
+	local wer, bd = gehoert(k)
+	if wer and w and math.random() > 0.75 + w.s.drang * 0.5 then wer = nil end -- nicht jeder läuft jedem Knall nach
+	local ort = if wer then daneben(wer.knallOrt, 6 + bd * 0.15) else nil
 	if not ort and math.random() < 0.4 then
 		local f, d = naechsterFeind(k, false)
 		if f then ort = daneben(f.wurzel.Position, math.max(20, d * 0.4)) end
 	end
+	if w then return Weise.aufbruch(k, ort or Weise.wegpunkt(k) or Karten.startpunkt()) end
 	return ort or Karten.startpunkt()
 end
 
@@ -1496,15 +1532,20 @@ end
 
 local function botSchuss(k: any, ziel: any, abstand: number)
 	local st = K.botWerte(k, ziel)
+	local weise = if ziel.hum then k.weise else nil -- auf Bauwerke schießen alle gleich
+	if weise then st = Weise.werte(k, st) end
 	local jetzt = os.clock()
 	if not magazin(k) then
 		if k.ladenBis == 0 then K.nachladen(k) end
 		return
 	end
-	local takt = (1 / (k.werte.rate * feuerF(k))) * (1 + st.cool * 0.5)
+	local kurz = 1 / (k.werte.rate * feuerF(k)) -- schneller schießt die Waffe nie
+	local lang = kurz * (1 + st.cool * 0.5)
+	local takt = if weise and weise.taktWaffe == k.wi then math.max(kurz, weise.takt) else lang -- (eben die Waffe gewechselt: Der alte Feuerstoß gilt nicht mehr)
 	if jetzt - k.letzterSchuss < takt then return end
 	if abstand > k.werte.reichweite then return end
 	k.ammo -= 1
+	if weise then weise.takt, weise.taktWaffe = Weise.takt(k, kurz, lang, jetzt - k.letzterSchuss > math.max(1.5, weise.takt + 0.5) or weise.taktWaffe ~= k.wi), k.wi end
 	-- Takt mit Aufholen: Bots denken nur alle ~0,13 s, der Abstand darf nicht jedes Mal aufgerundet werden
 	k.letzterSchuss = if jetzt - k.letzterSchuss < takt * 2 then k.letzterSchuss + takt else jetzt
 	k.imSchuss = true
@@ -1518,6 +1559,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 	p.FilterType = Enum.RaycastFilterType.Exclude
 	p.FilterDescendantsInstances = { k.figur, workspace:FindFirstChild("Effekte") :: Instance }
 	local start = k.wurzel.Position + Vector3.new(0, 0.6, 0)
+	local wen: any = nil
 	for i = 1, k.werte.count do
 		-- Stirbt das Ziel (oder der Schütze durch die eigene Explosion) mitten in der Salve, ist Schluss
 		if not ziel.lebt or not ziel.wurzel or not k.lebt then break end
@@ -1527,11 +1569,18 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 		-- Die Kugel ist sofort da, Vorhalten ginge vorbei. Wie ein Mensch hinkt er dem Ziel ein wenig hinterher, je langsamer er reagiert, desto mehr.
 		local zielpunkt = mitte - ziel.wurzel.AssemblyLinearVelocity * (0.2 * st.react)
 		-- Die ersten 0,8 s eines Kampfes zielt er ungenauer: am Anfang 1,9-facher Fehler, dann immer weniger
-		local anfang = 1 + 0.9 * math.clamp(1 - (jetzt - k.ki.gesehen - st.react) / 0.8, 0, 1)
-		local fehler = st.err * 0.55 * anfang + (if k.werte.sg then k.werte.spread else k.werte.inacc)
+		local hand = st.err * 0.55 * (1 + (st.anfang or 0.9) * math.clamp(1 - (jetzt - k.ki.gesehen - st.react) / 0.8, 0, 1))
+		local waffe = if k.werte.sg then k.werte.spread else k.werte.inacc
+		local fehler = if weise then waffe else hand + waffe
+		if weise then hand = math.sqrt(hand * hand + 2 * hand * waffe) end -- Hand und Waffe streuen unabhängig: So sind beide zusammen so weit daneben wie hand + waffe
 		-- Blitz: Dort reicht ein Treffer, der kleinere Schaden schwacher Bots zählt also nicht. Dafür zielen sie im selben Maß ungenauer.
-		if K.modus == "bz" then fehler /= st.dm end
+		if K.modus == "bz" then fehler, hand = fehler / st.dm, hand / st.dm end
 		local r = (zielpunkt - von).Unit
+		if weise then
+			-- Seine Hand wandert um das Ziel (Spielweise.luau): im Schnitt so weit daneben wie ein Bot ohne Stil, aber nicht bei jeder Kugel woandershin
+			local quer, hoch = Weise.hand(k)
+			r += Vector3.new(-r.Z, 0, r.X) * (quer * hand) + Vector3.new(0, hoch * hand * 0.5, 0)
+		end
 		r = (r + Vector3.new((math.random() - 0.5) * 2 * fehler, (math.random() - 0.5) * fehler, (math.random() - 0.5) * 2 * fehler)).Unit
 		if faecher > 0 then
 			-- Klassik: mehrere Kugeln fliegen als Fächer nebeneinander
@@ -1545,6 +1594,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 		if hit then
 			local z = K.vonTeil(hit.Instance)
 			if z and not K.feind(k, z) then z = nil end
+			wen = z or wen
 			if z and k.werte.ex <= 0 then
 				local kopf = hit.Instance.Name == "Head" or hit.Instance.Name == "Visier"
 				K.schaden(z, R.schaden(k.werte, (ende - von).Magnitude, kopf, z.werte.kopf, z.werte.ruestung) * st.dm * mal, k, kopf, ende, { fx = true, salve = nr })
@@ -1557,6 +1607,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 		end
 	end
 	Effekt:FireAllClients("spur", { von = start, nach = enden, wi = k.wi, sf = k.sf })
+	Lernen.schuss(k, von, enden, wen) -- misst Bots nur in den Prüfungen (Lernen.messen)
 	schussAus(k)
 end
 
@@ -1579,6 +1630,11 @@ local function botDenken(k: any)
 	local ki = k.ki
 	local ziel, abstand = naechsterFeind(k, true)
 	local st = K.botWerte(k, ziel)
+	local weise = k.weise
+	if weise then
+		Weise.schritt(k, jetzt)
+		st = Weise.werte(k, st)
+	end
 	-- Der Gegner, dem der Bot zuletzt nachlief, ist gefallen, während der Bot einen anderen im Blick hatte: vergessen. Sonst liefe der Bot
 	-- geradewegs auf sein nächstes Leben zu, wenn der gleich wieder auftaucht (Blitz: nach 1,1 s).
 	if ziel and ki.blickWer and not ki.blickWer.lebt then ki.blickWer, ki.blickWeg, ki.nachBis, ki.wp = nil, nil, nil, nil end
@@ -1593,13 +1649,31 @@ local function botDenken(k: any)
 			-- Wiedersehen desselben Gegners kurz nach dem Abreißen der Sicht (bis 4 s): 2,5 s lang weiter auf ihn zu (Regel 1 unten).
 			-- Bei einem anderen Gegner gilt das nicht – auf den liefe der Bot sonst geradewegs zu.
 			ki.nachBis = if ki.blickWer == ziel and jetzt - (ki.blickWeg or -99) < 4 then jetzt + 2.5 else nil
+			if weise then ki.schreck += Weise.entdeckt(k, v, st, ki.blickWer == ziel and jetzt - (ki.blickWeg or -99) < 1.5, jetzt) end
 		end
 		ki.zuletzt = ziel.wurzel.Position
 		local hin = ziel.wurzel.Position - k.wurzel.Position
 		local flach = Vector3.new(hin.X, 0, hin.Z)
-		if flach.Magnitude > 0.1 then drehen(k, flach) else flach = Vector3.new(0, 0, -1) end
-		-- Deckung: beim Nachladen und mit weniger als 35 % Leben (höchstens alle 9 s für 2,2 s). Ein weiter Weg dorthin beginnt mit einem Rutscher.
-		if k.hp < k.maxHp * 0.35 and jetzt > (ki.rueckAb or 0) then ki.rueckBis, ki.rueckAb = jetzt + 2.2, jetzt + 9 end
+		if weise and jetzt < weise.merktBis then
+			-- noch nicht bemerkt: Er läuft einen Augenblick weiter wie eben
+			local lauf = weise.lauf
+			steuern(k, if lauf and Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position + lauf * 3.5) then lauf else Vector3.zero, 3.5)
+			return
+		end
+		if flach.Magnitude > 0.1 then
+			drehen(k, if weise then Weise.blick(k, flach, st.err * 0.55) else flach)
+		else
+			flach = Vector3.new(0, 0, -1)
+		end
+		local bereit = jetzt - ki.gesehen >= st.react + (ki.schreck or 0) and (not weise or Weise.schautHin(k, flach)) -- er hat reagiert und schaut hin
+		-- Kann er gerade nicht schießen (zu weit weg, er lädt, noch nicht bereit, Pause zwischen zwei Feuerstößen), rennt er – so oft, wie es sein Stil vorgibt
+		local eilt = weise ~= nil and K.modus ~= "rk" and (abstand > k.werte.reichweite or k.ladenBis > jetzt or not bereit or (weise.taktWaffe == k.wi and k.letzterSchuss + weise.takt - jetzt > 0.2)) and Weise.eilt(k, jetzt)
+		-- Deckung: beim Nachladen und mit wenig Leben (ohne Stil: weniger als 35 %, höchstens alle 9 s für 2,2 s). Ein weiter Weg dorthin beginnt mit einem Rutscher.
+		local knapp, dauer, danach = 0.35, 2.2, 9
+		if weise and K.modus ~= "rk" then knapp, dauer, danach = Weise.rueckzug(k) end -- (Raketenkrieg: Basis und Angriff gehen vor)
+		if k.hp < k.maxHp * knapp and jetzt > (ki.rueckAb or 0) then ki.rueckBis, ki.rueckAb = jetzt + dauer, jetzt + danach end
+		local spart = weise ~= nil and K.modus ~= "rk" and Weise.spart(k)
+		if spart then ki.rueckBis = math.max(ki.rueckBis or 0, jetzt + 0.5) end
 		if k.ladenBis <= jetzt + 0.35 and jetzt >= (ki.rueckBis or 0) then
 			ki.deck, ki.deckNr = nil, nil
 		elseif jetzt >= (ki.deckAb or 0) then
@@ -1611,17 +1685,25 @@ local function botDenken(k: any)
 		if ki.deck then
 			local weg: Vector3 = ki.deck - k.wurzel.Position
 			local weit = Vector3.new(weg.X, 0, weg.Z).Magnitude
-			if weit > 6 and jetzt > (ki.rutschAb or 0) then ki.rutschBis, ki.rutschAb = jetzt + 0.6, jetzt + 1.75 end
-			gang(k, if jetzt < (ki.rutschBis or 0) then 1.6 elseif k.ladenBis > jetzt then 1.3 else 1, weit) -- wer schießt, rennt nicht (gilt auch für Spieler)
+			if weit > 6 and jetzt > (ki.rutschAb or 0) then ki.rutschBis, ki.rutschAb = if weise and not Weise.rutscht(k) then 0 else jetzt + 0.6, jetzt + 1.75 end
+			if weise and Weise.springt(k, jetzt) then k.hum.Jump = true end
+			gang(k, if jetzt < (ki.rutschBis or 0) then 1.6 elseif k.ladenBis > jetzt or spart or eilt then 1.3 else 1, weit) -- wer schießt, rennt nicht (gilt auch für Spieler)
 			ducken(k, jetzt < (ki.rutschBis or 0))
 			steuern(k, weg, weit)
-			if k.ladenBis <= jetzt and jetzt - ki.gesehen >= st.react + (ki.schreck or 0) then botSchuss(k, ziel, abstand) end
+			if k.ladenBis <= jetzt and bereit and not spart then botSchuss(k, ziel, abstand) end
 			return
 		end
-		gang(k, 1)
+		if spart and not ki.deckNr then K.nachladen(k) end -- keine Deckung zu finden: gleich hier laden
+		gang(k, if eilt or (weise and K.modus == "rk" and weise.rennt and abstand > k.werte.reichweite) then 1.3 else 1)
 		-- Keine Deckung in der Nähe: beim Nachladen wenigstens zurückweichen statt weiter auf den Gegner zuzugehen
-		local wunschAbstand = math.clamp(k.werte.reichweite * 0.45, 10, 32) + (if k.ladenBis > jetzt then 14 else 0)
-		if jetzt > ki.seiteBis then
+		local wunschAbstand = (if weise then Weise.abstand(k) else math.clamp(k.werte.reichweite * 0.45, 10, 32)) + (if k.ladenBis > jetzt then 14 else 0)
+		if weise then
+			if jetzt > ki.seiteBis then
+				ki.seite = -ki.seite
+				ki.seiteBis = jetzt + Weise.seite(k, jetzt)
+			end
+			if Weise.springt(k, jetzt) then k.hum.Jump = true end
+		elseif jetzt > ki.seiteBis then
 			ki.seite = if math.random() < 0.5 then -1 else 1
 			ki.seiteBis = jetzt + 0.8 + math.random() * 1.6
 			if math.random() < st.jump * 0.5 then k.hum.Jump = true end
@@ -1629,8 +1711,16 @@ local function botDenken(k: any)
 		local quer = Vector3.new(-flach.Z, 0, flach.X).Unit * ki.seite
 		local lauf = quer * (0.4 + st.dodge * 0.6)
 		if abstand > wunschAbstand + 3 then lauf += flach.Unit elseif abstand < wunschAbstand - 4 then lauf -= flach.Unit * 0.7 end
+		-- Sein Stil: mancher drängt nach vorn, mancher weicht, und mancher bleibt zum Schießen stehen
+		local steht = false
+		if weise then
+			local drang = weise.s.drang
+			if (drang > 0 and abstand > math.max(6, wunschAbstand - 4)) or (drang < 0 and abstand < wunschAbstand + 6) then lauf += flach.Unit * drang * 0.6 end
+			steht = jetzt < weise.stehBis and k.ladenBis <= jetzt and K.modus ~= "rk" and abstand <= k.werte.reichweite * Weise.ZAHLEN.STEHEN_WEIT
+			if steht then lauf = Vector3.zero end
+		end
 		-- Seitwärts nur ausweichen, wo Platz ist – sonst bleibt der Bot an der Wand hängen
-		if not Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position + lauf.Unit * 3.5) then
+		if lauf.Magnitude > 0.05 and not Karten.geradeFrei(k.wurzel.Position, k.wurzel.Position + lauf.Unit * 3.5) then
 			local w = wegZu(k, ziel.wurzel.Position)
 			w = Vector3.new(w.X, 0, w.Z)
 			local hier: Vector3 = k.wurzel.Position
@@ -1672,17 +1762,23 @@ local function botDenken(k: any)
 		-- auf dem Weg zum Gegner weiter, auch wenn die Sicht dabei kurz abreißt. Sonst standen sich zwei Bots bis zu 13 s lang so gegenüber.
 		if not ki.fleck or (k.wurzel.Position - ki.fleck).Magnitude > 3 then
 			ki.fleck, ki.fleckAb = k.wurzel.Position, jetzt
+		elseif steht then
+			ki.fleckAb += (weise :: any).dt -- er will hier stehen: Das zählt nicht mit
 		elseif jetzt - ki.fleckAb > 1.2 then
 			ki.fleck = nil
 			ki.nachBis, ki.druckBis = jetzt + 1.5, jetzt + 1.5
 		end
 		-- Wer länger als 0,3 s steht und schießt, hockt sich hin – aber nur, wenn er den Gegner auch von dort unten sieht
 		if lauf.Magnitude >= 0.05 then ki.duckAb = jetzt + 0.3 end
-		local tief = jetzt >= (ki.duckAb or 0)
+		local tief = not weise and jetzt >= (ki.duckAb or 0)
 		if tief and ki.duckt ~= true and not sicht(auge(k) - Vector3.new(0, 0.5, 0), augeZiel) then tief, ki.duckAb = false, jetzt + 0.4 end
+		if weise then
+			tief = Weise.duckt(k, jetzt, function(): boolean return sicht(auge(k) - Vector3.new(0, 0.5, 0), augeZiel) end)
+			if tief then gang(k, 0.55) end
+		end
 		ducken(k, tief)
 		steuern(k, lauf, 3.5)
-		if jetzt - ki.gesehen >= st.react + (ki.schreck or 0) then botSchuss(k, ziel, abstand) end
+		if bereit then botSchuss(k, ziel, abstand) end
 	else
 		-- eben noch gesehen: merken, wann die Sicht abriss (nicht, wenn der Gegner gefallen ist – dann gibt es nichts nachzulaufen)
 		if ki.ziel and ki.ziel.lebt then
@@ -1718,19 +1814,19 @@ local function botDenken(k: any)
 		end
 		if ki.deck and not (plan and plan.eilig) and (k.ladenBis > jetzt or jetzt < (ki.rueckBis or 0)) then
 			-- In Deckung: fertig laden, erst dann wieder heraus
-			if k.ladenBis == 0 then K.nachladen(k) end
+			if k.ladenBis == 0 and (not weise or jetzt - (ki.blickWeg or 0) > 0.55) then K.nachladen(k) end -- (mit Stil: erst um die Ecke, dann laden)
 			local weg: Vector3 = ki.deck - k.wurzel.Position
 			local w = Vector3.new(weg.X, 0, weg.Z)
 			-- die letzten Schritte gehend und 1,2 Studs genau: Ein Denkschritt sind 2 Studs, sonst liefe er über die Stelle hinaus und zurück
 			local da = w.Magnitude < 1.2
 			gang(k, if w.Magnitude < 4 then 1 elseif jetzt < (ki.rutschBis or 0) then 1.6 else 1.3, w.Magnitude)
-			ducken(k, da or (w.Magnitude >= 4 and jetzt < (ki.rutschBis or 0)))
+			ducken(k, (da and (not weise or weise.s.ducken > 3)) or (w.Magnitude >= 4 and jetzt < (ki.rutschBis or 0)))
 			steuern(k, if da then Vector3.zero else w, w.Magnitude)
 			return
 		end
 		ki.deck = nil
 		ducken(k, false)
-		if k.ammo < k.werte.mag * 0.4 and k.ladenBis == 0 then K.nachladen(k) end
+		if k.ladenBis == 0 and (if weise and K.modus ~= "rk" then Weise.laedt(k, jetzt) else k.ammo < k.werte.mag * 0.4) then K.nachladen(k) end
 		-- Riss die Sicht eben erst ab (2 s), läuft der Bot dem Gegner nach, statt sofort zu seinem alten Vorhaben umzukehren –
 		-- sonst pendelt er an der Sichtkante: Gegner gesehen, hin, Sicht weg, zurück, wieder gesehen …
 		local nach = ki.zuletzt ~= nil and jetzt - (ki.blickWeg or -99) < 2 and (ki.zuletzt - k.wurzel.Position).Magnitude > 5
@@ -1754,17 +1850,37 @@ local function botDenken(k: any)
 		end
 		if nach or (ki.zuletzt and (ki.zuletzt - k.wurzel.Position).Magnitude > 5 and jetzt - ki.gesehen < 6 and Karten.erreichbar(ki.zuletzt.X, ki.zuletzt.Z)) then
 			ki.wp = ki.zuletzt
-		elseif not hatPlan and (not ki.wp or jetzt > ki.wpBis or (ki.wp - k.wurzel.Position).Magnitude < 5) then
+		elseif not hatPlan and (not ki.wp or jetzt > ki.wpBis or (ki.wp - k.wurzel.Position).Magnitude < 5 or (weise and angekommen(k, ki.wp))) then
 			-- (Mit einem Vorhaben – Schrott holen, Basis verteidigen – läuft der Bot bis ans Ziel. Früher suchte er sich 5 Studs davor
 			-- ein neues Streifziel, das Vorhaben holte ihn im nächsten Denkschritt zurück: Er zappelte kurz vor dem Schrotthaufen.)
 			-- Einem Knall nach, grob zum nächsten Gegner oder frei streifen – immer an eine Stelle, zu der ein Weg führt
+			if weise and K.modus ~= "rk" and (not ki.wp or angekommen(k, ki.wp)) then -- (nur wer angekommen ist: Dauerte der Weg zu lange, geht es gleich anderswohin weiter)
+				local wer = gehoert(k)
+				if Weise.rastet(k, jetzt, if wer then wer.knallZeit else -99) then
+					-- angekommen: stehen bleiben und sich umsehen
+					ki.wp = nil
+					steuern(k, Vector3.zero)
+					weise.vorn = weise.vorn or k.wurzel.CFrame.LookVector
+					drehen(k, Weise.umsehen(k, weise.vorn, jetzt))
+					return
+				end
+			end
 			ki.wp = suchen(k)
 			ki.wpBis = jetzt + 7
 			ki.zuletzt = nil
 		end
 		local hin = wegZu(k, ki.wp)
 		local flach = Vector3.new(hin.X, 0, hin.Z)
-		if flach.Magnitude > 0.1 then drehen(k, flach) end
+		if weise then
+			weise.rastBis = nil
+			if not hatPlan and K.modus ~= "rk" then flach = Weise.schlenker(k, flach, jetzt) end
+			if flach.Magnitude > 0.1 then
+				weise.vorn = flach.Unit
+				drehen(k, Weise.umsehen(k, flach, jetzt))
+			end
+		elseif flach.Magnitude > 0.1 then
+			drehen(k, flach)
+		end
 		-- Am Ziel des Vorhabens stehen bleiben statt darüber hinauszulaufen. Gemessen wird der Abstand zum Ziel selbst –
 		-- „flach“ zeigt um Hindernisse herum nur zum nächsten Abzweig, der kann gleich nebenan liegen (dann blieb der Bot mitten auf dem Weg stehen).
 		local zumZiel = Vector3.new(ki.wp.X - k.wurzel.Position.X, 0, ki.wp.Z - k.wurzel.Position.Z).Magnitude
@@ -1779,7 +1895,7 @@ local function botDenken(k: any)
 		end
 		if hatPlan and zumZiel < 1.2 then flach = Vector3.zero end
 		-- Weiter Weg, niemand zu sehen: rennen – aber nur, solange der nächste Wegpunkt weit genug weg ist (sonst schießt er in engen Gängen über ihn hinaus)
-		gang(k, if zumZiel > 20 and flach.Magnitude > 8 and k.ladenBis <= jetzt then 1.3 else 1)
+		gang(k, if zumZiel > (if weise then 10 else 20) and flach.Magnitude > 8 and k.ladenBis <= jetzt and (not weise or weise.rennt or K.modus == "rk" or hatPlan or nach) then 1.3 else 1)
 		steuern(k, flach, flach.Magnitude)
 	end
 end
@@ -2096,7 +2212,8 @@ end
 
 function K.start()
 	Netz.holen("Schuss").OnServerEvent:Connect(schussVomSpieler)
-	local scheibe, lief = 0, false
+	Lernen.start(K, Spielstand)
+	local scheibe, lief, lernWarnung = 0, false, 0
 	local function figurSchritt(k: any)
 		if k.lebt and k.wurzel and k.figur and k.figur.Parent then
 			spurMerken(k)
@@ -2150,6 +2267,12 @@ function K.start()
 					if nr % 4 ~= scheibe then continue end
 					local ok, f = pcall(figurSchritt, k)
 					if not ok then warn("[Blechduell] Figur:", f) end
+				end
+				-- Mitschreiben, wie die Menschen spielen: höchstens zwei je Takt, ein Fehler darin hält nichts auf
+				local lernOk, lernFehler = pcall(Lernen.takt)
+				if not lernOk and os.clock() >= lernWarnung then
+					lernWarnung = os.clock() + 60 -- höchstens eine Warnung je Minute
+					warn("[Blechduell] Lernen:", lernFehler)
 				end
 				if K.modus == "kl" and scheibe == 0 then
 					local ok, f = pcall(minenPruefen)

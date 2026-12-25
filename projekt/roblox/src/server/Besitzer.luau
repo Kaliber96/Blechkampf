@@ -11,6 +11,7 @@ local F: any = require(RS.Shared.Fortschritt)
 local MD: any = require(RS.Shared.ModellDaten)
 local Zier: any = require(RS.Shared.Zier)
 local FD: any = F.D
+local Lernen = require(script.Parent.Lernen)
 
 local B = {}
 B.HOECHSTENS = 100000000 -- mehr Coins oder Juwelen gibt es nicht
@@ -31,6 +32,11 @@ function B.ist(sp: any): boolean
 	return game.CreatorType == Enum.CreatorType.User and game.CreatorId > 0 and sp.UserId == game.CreatorId
 end
 
+-- Anzeige „Lernende Bots“: aus wie vielen Matches gelernt, wie viele Stile gelten
+function B.lernen(): any
+	return Lernen.uebersicht()
+end
+
 local function kopie(t: any): any
 	if type(t) ~= "table" then return t end
 	local n: any = {}
@@ -39,7 +45,7 @@ local function kopie(t: any): any
 end
 
 -- Diese Felder gehören zur laufenden Sitzung bzw. zum Menü selbst, nie zum beiseitegelegten Stand
-local NICHT = { sitz = true, sn = true, bs = true, bsv = true }
+local NICHT = { sitz = true, sn = true, bs = true, bsv = true, lz = true }
 local function sichern(p: any)
 	if type(p.bsv) == "table" then return end
 	local alt: any = {}
@@ -121,6 +127,13 @@ function B.befehl(p: any, was: any, wert: any, neu: () -> any, flicken: (any) ->
 		ersetzen(p, neu())
 		p.ein, p.sprache = ein, sprache -- Lautstärke, Grafik und Sprache bleiben
 		return "Du bist jetzt ein Neuling. Dein echter Stand ist gesichert.", true
+	elseif was == "lernen" and type(wert) == "boolean" then
+		-- Lernende Bots: gilt für alle Server und hat mit dem eigenen Spielstand nichts zu tun, darum kein sichern()
+		Lernen.schalten(wert)
+		return if wert then "Lernen ist an: Die Bots schauen sich wieder ab, wie Menschen spielen." else "Lernen ist aus: Es wird nichts mehr mitgeschrieben. Gelerntes gilt weiter.", true
+	elseif was == "lernenWeg" then
+		Lernen.loeschen()
+		return "Gelerntes gelöscht. Die Bots spielen wieder mit den Grundstilen.", true
 	elseif was == "alles" then
 		sichern(p)
 		allesFrei(p)

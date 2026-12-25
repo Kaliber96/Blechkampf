@@ -57,6 +57,7 @@ local function neu()
 		zsa = "", -- zuletzt gespielte Spielart (dazu passt die getauschte Tagesaufgabe)
 		ev = 1, -- Fassung der Erfolgs-Stufen (1 = mit den feinen Stufen aus F.ERFOLGE)
 		sa = {}, -- Meisterschaft je Spielart: Punkte (dm, tdm, gg, bz, kl, rk, zm)
+		lz = { g = -1, z = {} }, -- wie viele Matches dieses Menschen in der laufenden Runde bei den lernenden Bots schon zählten (Lernen.luau); so prägt niemand allein einen Stil
 		bs = false, -- Besitzer-Menü benutzt (Besitzer.luau): Der echte Stand liegt in bsv, dieser hier zählt für keine Bestenliste
 		auren = {}, aura = 0, schuesse = {}, schuss = 0, -- Zierde aus Zier.luau: gekaufte Auren und Schussfarben ({["3"]=true}), dazu die getragene Nummer (0 = keine)
 	}
@@ -716,7 +717,7 @@ function S.senden(sp: Player)
 		kurz = if q then { n = q.n, v = q.v, ist = ist, lohn = aufgabenLohn({ c = kurzC }), punkte = kurzP, geschafft = p.ka.n, max = F.KURZ_MAX } else nil,
 		fl = p.fl,
 		nachladen = spaeter[sp] ~= nil,
-		besitzer = if Besitzer.ist(sp) then true else nil, besitzerAktiv = if Besitzer.ist(sp) then p.bs else nil,
+		besitzer = if Besitzer.ist(sp) then true else nil, besitzerAktiv = if Besitzer.ist(sp) then p.bs else nil, lernen = if Besitzer.ist(sp) then Besitzer.lernen() else nil,
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, ein = p.ein, st = p.st, ach = p.ach,
 		auren = p.auren, aura = p.aura, schuesse = p.schuesse, schuss = p.schuss,
