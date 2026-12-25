@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 local ContentProvider = game:GetService("ContentProvider")
 local D: any = require(RS.Shared.Daten)
 local Netz = require(RS.Shared.Netz)
+local Kartenbild = require(RS.Shared.Kartenbild)
 
 local T = {}
 
@@ -576,6 +577,12 @@ T.BODEN = {
 	[Enum.Material.Metal] = BLECH, [Enum.Material.DiamondPlate] = BLECH, [Enum.Material.CorrodedMetal] = BLECH, [Enum.Material.Foil] = BLECH,
 	[Enum.Material.Wood] = HOLZ, [Enum.Material.WoodPlanks] = HOLZ,
 } :: { [Enum.Material]: { number } }
+-- Karten mit neuem Aussehen (shared/Kartenbild.luau) dürfen den Klang ihrer Stoffe selbst angeben
+function T.klang(stoff: Enum.Material): { number }
+	local karte = workspace:FindFirstChild("Karte")
+	local bild = Kartenbild.fuer(if karte then karte:GetAttribute("Bild") :: string? else nil)
+	return bild and bild.schritt and bild.schritt[stoff] or T.BODEN[stoff] or { 1, 1 }
+end
 local boden = { 1, 1 } -- worauf der Spieler gerade steht; die anderen laufen fast immer auf demselben Boden
 local SCHRITT = 5.6 -- Studs je Schritt: 3 je Sekunde beim Gehen, 4 im Sprint
 local function eigenerSchritt(tempo: number)
@@ -644,7 +651,7 @@ local function schritte()
 		if not eigen and (p - ohr).Magnitude > T.SCHRITT_WEIT then continue end
 		local flach = Vector3.new(d.X, 0, d.Z).Magnitude
 		local tempo = flach / dt
-		if eigen and f.hum.FloorMaterial ~= Enum.Material.Air then boden = T.BODEN[f.hum.FloorMaterial] or { 1, 1 } end
+		if eigen and f.hum.FloorMaterial ~= Enum.Material.Air then boden = T.klang(f.hum.FloorMaterial) end
 		local amBoden = if eigen then f.hum.FloorMaterial ~= Enum.Material.Air else math.abs(d.Y) / dt < 8
 		-- flach > 8: versetzt (Neustart), kein Schritt
 		if tempo > 3 and flach < 8 and amBoden and f.hum.Health > 0 then

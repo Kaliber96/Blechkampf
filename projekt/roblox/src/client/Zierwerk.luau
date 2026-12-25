@@ -7,6 +7,7 @@
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)
+local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 local Bodenlicht = require(script.Parent.Bodenlicht)
 local Graffiti = require(script.Parent.Graffiti)
 local Leuchttafel = require(script.Parent.Leuchttafel)
@@ -125,7 +126,12 @@ local function fenster(w: CFrame, b: number, h: number, rund: boolean, an: boole
 end
 
 local function alleFenster(liste: { Part }, welt: string, weiter: () -> boolean)
+	local bild = Kartenbild.fuer(if karte then karte:GetAttribute("Bild") :: string? else nil)
 	local s = STIL[welt] or STIL.hall
+	if bild and bild.fenster then -- gedämpfte Farben für Karten mit neuem Aussehen
+		s = table.clone(s)
+		s.rahmen, s.bank, s.stoff = bild.fenster.rahmen, bild.fenster.bank, bild.fenster.stoff
+	end
 	local grenze = Z.FENSTERTEILE[math.clamp(stufe, 1, 3)]
 	-- unten zuerst: Diese sieht man von Nahem
 	table.sort(liste, function(a: Part, b: Part) return a.Position.Y < b.Position.Y end)
@@ -454,7 +460,7 @@ local function bauen(k: Instance, welt: string)
 		if i % 250 == 0 and not weiter() then return end
 	end
 	if boden then
-		Bodenlicht.farbe(boden.Color)
+		Bodenlicht.farbe((Kartenbild.roh(boden)))
 		Bodenlicht.bauen(boden, grund, Lighting.ClockTime < 6 or Lighting.ClockTime > 18, stufe, f, weiter)
 		if lauf ~= meiner then return end
 	end

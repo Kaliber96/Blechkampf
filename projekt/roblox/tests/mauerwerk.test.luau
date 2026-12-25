@@ -124,6 +124,26 @@ local function kahl(punkte: { { any } }, netz: { [number]: { Kasten } }): (numbe
 	return n, l
 end
 
+-- Der Sockel ist ein flacher Anstrich am Mauerfuß (samt Leiste und Handlauf höchstens 0,2 Studs dick) und läuft hinter allem durch, was auf dem Boden davor steht (Schneehaufen,
+-- Kisten, Pfeiler): Sonst zerfiele er in Stücke. Verdeckt ist davon nichts – vorausgesetzt, das Ding steht unten und ragt deutlich weiter vor als der Anstrich.
+-- Türen, Fenster und Wandbilder sind flach und bleiben verboten
+local function laeuftDahinter(t: any, a: any): boolean
+	if t.Size.Z > 0.201 or t.Size.X < 1.9 or t:GetAttribute("Graffiti") or a:GetAttribute("Graffiti") ~= nil then return false end
+	local o = t.CFrame:ToObjectSpace(a.CFrame)
+	local _, hy, hz = halb(o, a.Size)
+	return o.Position.Z + hz > t.Size.Z / 2 + 0.2 and a.Position.Y - hy < t.Position.Y - t.Size.Y / 2 + 1
+end
+do
+	local function teil(gr: any, ort: any): any
+		local p = M.Instance.new("Part")
+		p.Size, p.CFrame = gr, M.CFrame.new(ort)
+		return p
+	end
+	local V3 = M.Vector3.new
+	local s = teil(V3(12, 3, 0.05), V3(0, 1.5, 0))
+	pruefe("Der Sockel darf hinter einem Schneehaufen durchlaufen, aber keine Tür, kein Fenster und kein Wandbild verdecken", laeuftDahinter(s, teil(V3(2, 1, 2), V3(0, 0.4, 0.5))) and not laeuftDahinter(s, teil(V3(3, 6, 0.2), V3(0, 3, 0))) and not laeuftDahinter(s, teil(V3(2, 2, 0.6), V3(0, 3.2, 0))) and not laeuftDahinter(teil(V3(12, 3, 0.4), V3(0, 1.5, 0)), teil(V3(2, 1, 2), V3(0, 0.4, 0.5))))
+end
+
 -- ---------- 1. Jede Karte ----------
 local LISTE: { number } = {}
 if NUR_KARTEN ~= "" then
@@ -209,7 +229,7 @@ for _, nr in LISTE do
 				local o = a.t.CFrame:ToObjectSpace(t.CFrame)
 				local hx, hy, hz = halb(o, t.Size)
 				local g = a.t.Size
-				if math.abs(o.Position.X) < hx + g.X / 2 - e and math.abs(o.Position.Y) < hy + g.Y / 2 - e and math.abs(o.Position.Z) < hz + g.Z / 2 - 0.001 then
+				if math.abs(o.Position.X) < hx + g.X / 2 - e and math.abs(o.Position.Y) < hy + g.Y / 2 - e and math.abs(o.Position.Z) < hz + g.Z / 2 - 0.001 and not laeuftDahinter(t, a.t) then
 					table.insert(verdeckt, name .. " " .. a.t.Name .. string.format(" %.1f/%.1f/%.1f (%.1f×%.1f×%.2f in %.1f×%.1f×%.2f bei %.1f/%.1f/%.1f)", t.Position.X, t.Position.Y, t.Position.Z, t.Size.X, t.Size.Y, t.Size.Z, g.X, g.Y, g.Z, a.t.Position.X, a.t.Position.Y, a.t.Position.Z))
 				end
 			end
@@ -244,6 +264,10 @@ do
 	local welten = {}
 	for w, e in MW.WELT do table.insert(welten, { w, e }) end
 	for w, e in MW.HAUS do table.insert(welten, { w .. "-Haus", e }) end
+	for w, e in MW.BILD do -- Karten mit neuem Aussehen (Kartenbild.luau)
+		table.insert(welten, { w .. "-Bild", e.welt })
+		table.insert(welten, { w .. "-Bild-Haus", e.haus })
+	end
 	table.sort(welten, function(a, b) return a[1] < b[1] end)
 	for _, w in welten do
 		for _, d in w[2].dinge do

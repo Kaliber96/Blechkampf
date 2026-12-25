@@ -15,6 +15,7 @@ L.wahl = "auto" -- "auto" | "hoch" | "mittel" | "niedrig"
 L.stufe = 3
 L.bilder = 60 -- zuletzt gemessene Bilder pro Sekunde
 L.geaendert = nil :: ((number) -> ())? -- Rückruf, wenn Auto die Stufe senkt
+L.nachLicht = nil :: (() -> ())? -- Rückruf nach jedem Einstellen des Lichts (Kartenlicht.luau legt dort das Licht der Karte darüber)
 L.sparen = 0 -- weiche Entlastung zwischen „Hoch“ und „Mittel“, nur bei „Auto“: 0 keine … 3 am meisten (siehe Wächter)
 -- Wert je nach Entlastung: ohne, wenig, mehr, am meisten
 function L.je(ohne: number, wenig: number, mehr: number, viel: number): number
@@ -144,6 +145,7 @@ local function licht()
 			e.Enabled = L.stufe >= 2
 		end
 	end
+	if L.nachLicht then L.nachLicht() end
 end
 
 local happenNeu: () -> () -- weiter unten

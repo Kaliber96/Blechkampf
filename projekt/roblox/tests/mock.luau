@@ -1168,8 +1168,9 @@ M.tonKaputt = {} :: { [string]: boolean }
 function METH.PreloadAsync(_, liste, rueckruf)
 	M.task.wait(0.05)
 	for _, s in liste do
-		local a = s._p.SoundId
-		if rueckruf then rueckruf(a, if M.tonKaputt[a] then M.Enum.AssetFetchStatus.Failure else M.Enum.AssetFetchStatus.Success) end
+		-- eine bloße Nummer meldet echtes Roblox immer als Failure (in Studio gemessen, 25.12.): nur Ton- und Bild-Objekte laden
+		local a = if type(s) == "string" then s else s._p.SoundId or s._p.Image or s._p.Texture
+		if rueckruf then rueckruf(a, if type(s) == "string" or M.tonKaputt[a] then M.Enum.AssetFetchStatus.Failure else M.Enum.AssetFetchStatus.Success) end
 	end
 end
 -- Gespielte Töne merken (Name, Ton-Nummer, Tempo, Lautstärke)

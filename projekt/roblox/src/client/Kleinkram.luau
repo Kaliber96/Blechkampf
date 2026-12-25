@@ -15,7 +15,7 @@ K.PUFFER = 12 -- erst so weit hinter der Grenze verschwindet es
 K.JE_BILD = 60 -- so viele Teile ändern sich höchstens in einem Bild
 K.zahl, K.aus = 0, 0 -- bekannte und gerade ausgeblendete Teile (für die Prüfung)
 
-local NAMEN: { [string]: boolean } = { Mauerwerk = true, Zierwerk = true, Detail = true, Dose = true, Sackzipfel = true, Raum = true, Fassade = true }
+local NAMEN: { [string]: boolean } = { Mauerwerk = true, Zierwerk = true, Detail = true, Dose = true, Sackzipfel = true, Raum = true, Fassade = true, Anbau = true }
 type Gruppe = { x: number, z: number, weit: number, teile: { BasePart }, weg: boolean, bei: number } -- weit: Größe der Klasse; bei: so weit ist der Wechsel gekommen
 local gruppen: { Gruppe } = {}
 local dran = 1
@@ -33,7 +33,7 @@ end
 
 local function ordner(): { Instance }
 	local l = {}
-	for _, n in { "Mauerwerk", "Zierwerk" } do
+	for _, n in { "Mauerwerk", "Zierwerk", "Anbau" } do
 		local o = workspace:FindFirstChild(n)
 		if o then table.insert(l, o) end
 	end

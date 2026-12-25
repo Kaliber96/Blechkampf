@@ -7,21 +7,162 @@
       <token name="Technology">4</token>
     </Properties>
   </Item>
-  <Item class="Players" referent="1">
+  <Item class="MaterialService" referent="1">
+    <Properties>
+      <string name="Name">MaterialService</string>
+    </Properties>
+    <Item class="MaterialVariant" referent="2">
+      <Properties>
+        <string name="Name">BD_Balken</string>
+        <token name="BaseMaterial">512</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://13062742897</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://13062749942</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://13062737028</uri>
+        </Content>
+        <float name="StudsPerTile">8</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="3">
+      <Properties>
+        <string name="Name">BD_BetonFleck</string>
+        <token name="BaseMaterial">816</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://10443938843</uri>
+        </Content>
+        <token name="MaterialPattern">1</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://10443939759</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://10443936610</uri>
+        </Content>
+        <float name="StudsPerTile">14</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="4">
+      <Properties>
+        <string name="Name">BD_Blech</string>
+        <token name="BaseMaterial">1088</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://10444111917</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://10444111846</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://10444111090</uri>
+        </Content>
+        <float name="StudsPerTile">14</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="5">
+      <Properties>
+        <string name="Name">BD_Bretter</string>
+        <token name="BaseMaterial">528</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://10411292759</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://10411293766</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://10411293139</uri>
+        </Content>
+        <float name="StudsPerTile">10</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="6">
+      <Properties>
+        <string name="Name">BD_Diele</string>
+        <token name="BaseMaterial">528</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://10411236587</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://10411235421</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://10411235514</uri>
+        </Content>
+        <float name="StudsPerTile">10</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="7">
+      <Properties>
+        <string name="Name">BD_Kistenholz</string>
+        <token name="BaseMaterial">528</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://11256616157</uri>
+        </Content>
+        <token name="MaterialPattern">0</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://11256618279</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://11256618836</uri>
+        </Content>
+        <float name="StudsPerTile">5</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="8">
+      <Properties>
+        <string name="Name">BD_Rostblech</string>
+        <token name="BaseMaterial">1040</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://10434573604</uri>
+        </Content>
+        <token name="MaterialPattern">1</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://10434572369</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://10434572374</uri>
+        </Content>
+        <float name="StudsPerTile">12</float>
+      </Properties>
+    </Item>
+    <Item class="MaterialVariant" referent="9">
+      <Properties>
+        <string name="Name">BD_Schneekorn</string>
+        <token name="BaseMaterial">1328</token>
+        <Content name="ColorMapContent">
+          <uri>rbxassetid://14193598756</uri>
+        </Content>
+        <token name="MaterialPattern">1</token>
+        <Content name="NormalMapContent">
+          <uri>rbxassetid://14193599757</uri>
+        </Content>
+        <Content name="RoughnessMapContent">
+          <uri>rbxassetid://14193600412</uri>
+        </Content>
+        <float name="StudsPerTile">10</float>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="Players" referent="10">
     <Properties>
       <string name="Name">Players</string>
       <bool name="CharacterAutoLoads">false</bool>
     </Properties>
   </Item>
-  <Item class="ReplicatedFirst" referent="2">
+  <Item class="ReplicatedFirst" referent="11">
     <Properties>
       <string name="Name">ReplicatedFirst</string>
     </Properties>
-    <Item class="Folder" referent="3">
+    <Item class="Folder" referent="12">
       <Properties>
         <string name="Name">First</string>
       </Properties>
-      <Item class="LocalScript" referent="4">
+      <Item class="LocalScript" referent="13">
         <Properties>
           <string name="Name">Ladebild</string>
           <string name="Source"><![CDATA[--!strict
@@ -108,7 +249,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="5">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Ladetexte</string>
           <string name="Source"><![CDATA[--!strict
@@ -324,80 +465,80 @@ return M
       </Item>
     </Item>
   </Item>
-  <Item class="ReplicatedStorage" referent="6">
+  <Item class="ReplicatedStorage" referent="15">
     <Properties>
       <string name="Name">ReplicatedStorage</string>
     </Properties>
-    <Item class="Folder" referent="7">
+    <Item class="Folder" referent="16">
       <Properties>
         <string name="Name">Modelle</string>
       </Properties>
-      <Item class="Folder" referent="8">
+      <Item class="Folder" referent="17">
         <Properties>
           <string name="Name">Huete</string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="9">
+      <Item class="Folder" referent="18">
         <Properties>
           <string name="Name">Roboter</string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="10">
+      <Item class="Folder" referent="19">
         <Properties>
           <string name="Name">Waffen</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="11">
+    <Item class="Folder" referent="20">
       <Properties>
         <string name="Name">Netz</string>
       </Properties>
-      <Item class="RemoteEvent" referent="12">
+      <Item class="RemoteEvent" referent="21">
         <Properties>
           <string name="Name">Aktion</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="13">
+      <Item class="RemoteEvent" referent="22">
         <Properties>
           <string name="Name">Effekt</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="14">
+      <Item class="RemoteEvent" referent="23">
         <Properties>
           <string name="Name">Kiste</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="15">
+      <Item class="RemoteEvent" referent="24">
         <Properties>
           <string name="Name">Meldung</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="16">
+      <Item class="RemoteEvent" referent="25">
         <Properties>
           <string name="Name">Profil</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="17">
+      <Item class="RemoteEvent" referent="26">
         <Properties>
           <string name="Name">Schuss</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="18">
+      <Item class="RemoteEvent" referent="27">
         <Properties>
           <string name="Name">Stand</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="19">
+      <Item class="RemoteEvent" referent="28">
         <Properties>
           <string name="Name">Waffe</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="20">
+    <Item class="Folder" referent="29">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">AuraBau</string>
           <string name="Source"><![CDATA[--!strict
@@ -454,7 +595,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">AuraBild</string>
           <string name="Source"><![CDATA[--!strict
@@ -2078,7 +2219,7 @@ return A
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">AuraTeil1</string>
           <string name="Source"><![CDATA[--!strict
@@ -3261,7 +3402,7 @@ return { BAU = BAU, BODEN = BODEN }
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">AuraTeil2</string>
           <string name="Source"><![CDATA[--!strict
@@ -4615,7 +4756,7 @@ return { BAU = BAU, BODEN = BODEN }
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">AuraTeil3</string>
           <string name="Source"><![CDATA[--!strict
@@ -6180,7 +6321,7 @@ return { BAU = BAU, BODEN = BODEN }
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">AuraTeil4</string>
           <string name="Source"><![CDATA[--!strict
@@ -8334,7 +8475,7 @@ return { BAU = BAU, BODEN = BODEN }
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="36">
         <Properties>
           <string name="Name">AuraWerk</string>
           <string name="Source"><![CDATA[--!strict
@@ -8769,7 +8910,7 @@ return {
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="37">
         <Properties>
           <string name="Name">Bau</string>
           <string name="Source"><![CDATA[-- Baut Roboter und Waffen aus einfachen Roblox-Teilen (Server und Spieler benutzen dieselben Formen).
@@ -9517,7 +9658,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="38">
         <Properties>
           <string name="Name">Daten</string>
           <string name="Source"><![CDATA[-- Automatisch erzeugt von tools/daten.py aus Blechduell 0.53.0-beta – nicht von Hand ändern.
@@ -10667,7 +10808,7 @@ return D
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="39">
         <Properties>
           <string name="Name">Form</string>
           <string name="Source"><![CDATA[--!strict
@@ -10706,7 +10847,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="40">
         <Properties>
           <string name="Name">Fortschritt</string>
           <string name="Source"><![CDATA[--!strict
@@ -11681,7 +11822,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="41">
         <Properties>
           <string name="Name">FortschrittDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/fortschritt.py aus Blechduell.html – nicht von Hand ändern.
@@ -11865,7 +12006,7 @@ return F
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="42">
         <Properties>
           <string name="Name">Gesten</string>
           <string name="Source"><![CDATA[--!strict
@@ -11905,7 +12046,7 @@ return G
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="34">
+      <Item class="ModuleScript" referent="43">
         <Properties>
           <string name="Name">HutBau</string>
           <string name="Source"><![CDATA[--!strict
@@ -12875,7 +13016,468 @@ return HB
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="35">
+      <Item class="ModuleScript" referent="44">
+        <Properties>
+          <string name="Name">Kartenbild</string>
+          <string name="Source"><![CDATA[--!strict
+-- Kartenbild (25.12.): das neue Aussehen einzelner Karten – Stoffe, Farben, Licht, Lampen, Anbauten. Hier stehen nur Daten und kleine Helfer; eine Karte
+-- ohne Eintrag bleibt genau, wie sie ist. So lässt sich eine Karte nach der anderen einschalten.
+-- Wer was benutzt: server/Karten.luau streicht die fertige Karte an und merkt sich das Grundlicht; client/Kartenlicht.luau legt das Licht der Karte
+-- darüber und stellt es danach zurück; client/Anbau.luau und client/Mauerwerk.luau bauen Rohre, Wehen und Wandplatten; client/Gelaende.luau schneidet
+-- das Tal für die tiefe Sonne in die Berge.
+-- Größe und Ort der Teile ändert hier niemand: Wege, Trefferflächen und Sichtlinien bleiben. Auch die Reibung bleibt die des alten Stoffs, und die
+-- Schritte sind so laut wie vorher (Schnee statt Eis unter den Füßen darf das Spiel nicht verändern).
+local Lighting = game:GetService("Lighting")
+local MaterialService = game:GetService("MaterialService")
+local StoffDaten = require(script.Parent.StoffDaten)
+
+local KB = {}
+
+local c = Color3.fromRGB
+local M = Enum.Material
+local V = Vector3.new
+
+-- Anstrich: Wen er trifft, sagen Name und/oder bisheriger Stoff. farbe ist der neue Ton; rest (0 bis 1) = so viel vom Unterschied hell/dunkel bleibt.
+-- streuung: jedes Teil nach seinem Ort ein wenig heller oder dunkler (0,1 = höchstens 5 % nach oben und unten), damit Kisten nicht gestempelt aussehen.
+-- walze: nur Walzen (true) oder nur Kästen (false). ab / bis: nur Teile, deren längste Seite mindestens / höchstens so lang ist. ueber: nur Teile, deren Mitte höher liegt. weg: unsichtbar stellen.
+-- variante: Stoff mit echten Bildern (tools/stoffe.json). farbe und zu gelten ohne Bild; die Farbe mit Bild rechnet KB.ton() aus, damit es gleich hell bleibt. fort: ganz wegnehmen (nur flacher Zierrat, an den niemand stößt). matt: so viel (0 bis 1) von der Farbigkeit geht verloren
+export type Anstrich = {
+	namen: { string }?, stoff: Enum.Material?, von: Color3?, walze: boolean?, ab: number?, bis: number?, ueber: number?,
+	zu: Enum.Material?, farbe: Color3?, farben: { Color3 }?, rest: number?, streuung: number?, spiegel: number?, weg: boolean?,
+	variante: string?, fort: boolean?, matt: number?,
+	zapfen: boolean?, -- Eiszapfen: laufen unten spitz zu, statt Klötze zu sein – gleicher Ort, gleicher Kasten, nie fest
+}
+export type Werte = { [string]: any } -- "Lighting.Brightness" → Wert
+export type Strahler = { ort: Vector3, ziel: Vector3, weit: number, hell: number, winkel: number, farbe: Color3, halle: boolean? }
+export type Band = { von: Vector3, nach: Vector3, breit0: number, breit1: number, durch: number, farbe: Color3, art: string }
+export type Staub = { ort: Vector3, groesse: Vector3, rate: number }
+export type Anbauten = {
+	schneefarbe: Color3, -- Wehen, Brocken und Trittspuren am Boden
+	teile: { number }, -- höchstens so viele (Niedrig, Mittel, Hoch)
+	schatten: number, -- davon werfen auf „Hoch“ höchstens so viele einen Schatten
+	platten: { { x0: number, x1: number, z0: number, z1: number, lang: number, breit: number, farbe: Color3, stoff: string } }?, -- Felder mit alten Betonplatten (nur „Hoch“)
+	netze: number, -- höchstens so viele fertige Formen (Form.luau): Sie kosten mehr als ein einfacher Kasten. „Mittel“ bekommt keine
+}
+export type Bild = {
+	anstrich: { Anstrich },
+	nurHoch: { string }?, -- diese Stoffe zeigt „Mittel“ nicht (Handys starten auf „Mittel“: Jeder Stoff sind drei Bilder im Grafikspeicher)
+	schatten: { [string]: boolean }?, -- große Teile dieses Namens werfen auf „Hoch“ einen Schatten (Anbau.luau schaltet ihn ein und bei Ruckeln wieder aus)
+	schritt: { [Enum.Material]: { number } }?, -- Klang der Schritte: { Tonhöhe, Lautstärke } statt der Werte in Ton.luau
+	lampenAus: { [string]: boolean }?, -- Lampen an Teilen dieses Namens bleiben aus
+	treiben: { [string]: any }?, -- Eigenschaften der Teilchen in der Luft
+	sonne: { richtung: Vector3, uhr: number, breiten: { number } }?,
+	licht: { hoch: Werte, flach: Werte }, -- flach = „Mittel“ und „Niedrig“: ohne Schatten, darum Sonnenstand und Grundlicht wie bisher
+	rand: { number }?, -- dunkle Ränder je Stufe (Niedrig, Mittel, Hoch): so schwarz sind die Ecken
+	strahler: { Strahler }?,
+	baender: { Band }?,
+	staub: { Staub }?,
+	tal: { number }?, -- Richtung und halbe Breite in Grad, höchster Berg darin als Winkel in Grad
+	anbau: Anbauten?,
+	fenster: { rahmen: Color3, bank: Color3, stoff: { Color3 } }?, -- Sprossen, Fensterbank und Vorhänge (client/Zierwerk.luau)
+	mauerwerk: { stil: string, teile: { number }, stoffe: { [string]: string }? }?, -- andere Dinge an den Wänden (client/Mauerwerk.luau: MW.BILD) und ihre Teile je Stufe; stoffe: wofür → Stoff (sockel, schiene, tuer, rohr, holz)
+}
+
+-- ---------- Licht merken und setzen ----------
+-- Alles, was der Server am Licht einstellt. Reihenfolge = Reihenfolge im Text des Attributs „Grundlicht“
+KB.WERTE = {
+	"Lighting.ClockTime", "Lighting.GeographicLatitude", "Lighting.Brightness", "Lighting.ShadowSoftness", "Lighting.Ambient", "Lighting.OutdoorAmbient",
+	"Lighting.EnvironmentDiffuseScale", "Lighting.EnvironmentSpecularScale", "Lighting.ColorShift_Top", "Lighting.ExposureCompensation",
+	"Atmosphere.Density", "Atmosphere.Offset", "Atmosphere.Color", "Atmosphere.Decay", "Atmosphere.Glare", "Atmosphere.Haze", "Atmosphere.StartDistance",
+	"ColorCorrectionEffect.TintColor", "ColorCorrectionEffect.Saturation", "ColorCorrectionEffect.Contrast", "ColorCorrectionEffect.Brightness",
+	"BloomEffect.Intensity", "BloomEffect.Size", "BloomEffect.Threshold", "SunRaysEffect.Intensity", "SunRaysEffect.Spread",
+}
+local function wo(schluessel: string): (any, string)
+	local teile = string.split(schluessel, ".")
+	return if teile[1] == "Lighting" then Lighting else Lighting:FindFirstChildOfClass(teile[1]), teile[2]
+end
+-- der jetzige Stand als Text (der Server ruft das gleich nach dem Einstellen)
+function KB.lesen(): string
+	local l = {}
+	for i, s in KB.WERTE do
+		local o, e = wo(s)
+		local w: any = if o then o[e] else nil
+		l[i] = if typeof(w) == "Color3" then string.format("%.5f/%.5f/%.5f", w.R, w.G, w.B) elseif type(w) == "number" then string.format("%.5f", w) else "0"
+	end
+	return table.concat(l, ";")
+end
+-- Text → Werte
+function KB.werte(text: string): Werte
+	local w: Werte = {}
+	for i, t in string.split(text, ";") do
+		local s = KB.WERTE[i]
+		if not s then break end
+		local f = string.split(t, "/")
+		if #f == 3 then
+			w[s] = Color3.new(tonumber(f[1]) or 0, tonumber(f[2]) or 0, tonumber(f[3]) or 0)
+		else
+			w[s] = tonumber(t) or 0
+		end
+	end
+	return w
+end
+-- nur schreiben, was sich ändert (jede Zuweisung am Licht kostet Roblox etwas)
+local function gleich(a: any, b: any): boolean
+	if typeof(a) == "Color3" and typeof(b) == "Color3" then return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 1e-4 end
+	return type(a) == "number" and type(b) == "number" and math.abs(a - b) < 1e-4
+end
+function KB.setzen(werte: Werte)
+	for s, w in werte do
+		local o, e = wo(s)
+		if o and not gleich(o[e], w) then o[e] = w end
+	end
+end
+
+-- ---------- Stoffe mit echten Bildern ----------
+-- Ihre Bilder stehen in default.project.json unter MaterialService (tools/stoffe.py trägt sie ein), denn ein Skript darf sie im Spiel nicht setzen.
+-- Ein Teil bekommt hier nur einen Zettel: das Attribut „Stoff“ mit dem Namen. Zu sehen ist zuerst immer das eingebaute Material in der eigenen Farbe. Erst wenn
+-- das Farbbild auf dem Gerät wirklich da ist, zeigt client/Kartenstoff.luau den Stoff (KB.zeigen). Warum so herum: Damit das Bild nicht dunkler macht, wird die
+-- Farbe des Teils dabei bis zum Doppelten heller. Ohne Bild stünde diese grelle Farbe allein da. Wie das Teil ohne Stoff aussieht, merkt es sich dann im
+-- Attribut „Roh“: Darauf stellt KB.verbergen zurück, und Mauerwerk.luau mischt daraus seine Farben.
+KB.STOFF, KB.ROH = "Stoff", "Roh"
+local bereit: { [string]: boolean } = {} -- diese Stoffe darf das Gerät gerade zeigen (auf dem Server immer leer)
+-- Steht der Stoff in der Spieldatei? Beim Spieler kann er auch nur noch nicht angekommen sein: später noch einmal fragen
+function KB.stoffDa(name: string): boolean return StoffDaten.VARIANTEN[name] ~= nil and MaterialService:FindFirstChild(name) ~= nil end
+function KB.erlauben(name: string, ja: boolean) bereit[name] = if ja then true else nil end
+function KB.erlaubt(name: string): boolean return bereit[name] == true end
+-- Farbe mal Bild macht immer dunkler: So hell muss das Teil sein, damit es mit Bild aussieht wie das eingebaute Material „alt“ in dieser Farbe
+function KB.ton(name: string, alt: Enum.Material, farbe: Color3): Color3
+	local v = StoffDaten.VARIANTEN[name]
+	if not v then return farbe end
+	local e, m = StoffDaten.EINGEBAUT[alt] or Color3.new(1, 1, 1), v[2] :: Color3
+	local r, g, b = farbe.R * e.R / m.R, farbe.G * e.G / m.G, farbe.B * e.B / m.B
+	local k = 1.12 / math.max(1.12, r, g, b) -- lieber den Farbton halten als hell abschneiden
+	return Color3.new(math.min(1, r * k), math.min(1, g * k), math.min(1, b * k))
+end
+-- Den Stoff zeigen, der auf dem Zettel steht. Tut nichts, wenn er schon zu sehen ist
+function KB.zeigen(t: BasePart)
+	local name = t:GetAttribute(KB.STOFF) :: string?
+	local v = if name then StoffDaten.VARIANTEN[name] else nil
+	if not name or not v or t:GetAttribute(KB.ROH) then return end
+	local f, m = t.Color, t.Material
+	t:SetAttribute(KB.ROH, string.format("%s %d %d %d", m.Name, f.R * 255 + 0.5, f.G * 255 + 0.5, f.B * 255 + 0.5))
+	t.Color = KB.ton(name, m, f)
+	local neu = v[1] :: Enum.Material
+	if neu ~= m then
+		if t.CanCollide and not t.CustomPhysicalProperties then t.CustomPhysicalProperties = PhysicalProperties.new(m) end -- so griffig wie bisher
+		t.Material = neu
+	end
+	t.MaterialVariant = name
+end
+function KB.verbergen(t: BasePart)
+	if not t:GetAttribute(KB.ROH) then return end
+	local f, m = KB.roh(t)
+	t.MaterialVariant = ""
+	t.Material, t.Color = m, f
+	t:SetAttribute(KB.ROH, nil)
+end
+-- Zettel anheften (Farbe und eingebautes Material sind schon gesetzt). Was der Rechner selbst baut, während der Stoff schon geladen ist, zeigt ihn sofort
+function KB.auftragen(t: BasePart, name: string)
+	t:SetAttribute(KB.STOFF, name)
+	if bereit[name] then KB.zeigen(t) end
+end
+-- Wie sieht das Teil ohne Bild aus?
+function KB.roh(t: BasePart): (Color3, Enum.Material)
+	local r = t:GetAttribute(KB.ROH) :: string?
+	if not r then return t.Color, t.Material end
+	local w = string.split(r, " ")
+	return c(tonumber(w[2]) or 0, tonumber(w[3]) or 0, tonumber(w[4]) or 0), (M :: any)[w[1]]
+end
+
+-- alle Stoffe, die eine Karte auf dieser Grafikstufe zeigt (ohne Angabe: „Hoch“). „Niedrig“ keinen, „Mittel“ (Handys) nur die großen Flächen
+function KB.stoffe(bild: Bild, stufe: number?): { string }
+	local l: { string } = {}
+	local st = stufe or 3
+	local ohne = if st == 2 then bild.nurHoch or {} else {}
+	if st <= 1 then return l end
+	local function dazu(n: string?)
+		if n and not table.find(l, n) and not table.find(ohne, n) then table.insert(l, n) end
+	end
+	for _, a in bild.anstrich do dazu(a.variante) end
+	local w = bild.mauerwerk
+	for _, n in w and w.stoffe or {} do dazu(n) end
+	for _, f in bild.anbau and bild.anbau.platten or {} do dazu(f.stoff) end
+	return l
+end
+
+-- ---------- Anstreichen ----------
+-- Ein Eiszapfen ist als Kasten gebaut. Als Keil mit der Spitze nach unten füllt er denselben Kasten: schmale (durch einen Block gesteckt, vorn und hinten zu
+-- sehen) laufen als Dreieck zu, runde als Pyramide. Kein Netz, kein Teil mehr.
+local function spitz(t: Part)
+	local g, cf = t.Size, t.CFrame
+	if g.Z > g.X * 1.6 then
+		t.Shape = Enum.PartType.Wedge -- die Länge des Keils ist seine X-Achse: eine Vierteldrehung, dann auf den Kopf
+		t.Size = V(g.Z, g.Y, g.X)
+		t.CFrame = cf * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi, 0, 0)
+	else
+		t.Shape = Enum.PartType.CornerWedge
+		t.CFrame = cf * CFrame.Angles(math.pi, 0, 0)
+	end
+end
+-- Zierrat wegnehmen. Eigene Funktion, damit die Prüfung (tests/kartenbild.test.luau) ihn stattdessen nur verstecken und Teil für Teil vergleichen kann
+function KB.wegnehmen(t: BasePart) t:Destroy() end
+-- Geht einmal über die fertige Karte. Nur Farbe, Stoff, Spiegelung und Durchsicht, dazu fällt flacher Zierrat weg – nie Größe, Ort oder Trefferfläche, und kein Aufruf des Zufalls der Karte
+function KB.anstreichen(ord: Instance, bild: Bild)
+	local nachName: { [string]: { Anstrich } }, nachStoff: { Anstrich } = {}, {}
+	for _, a in bild.anstrich do
+		if a.namen then
+			for _, n in a.namen do
+				local l = nachName[n] or {}
+				table.insert(l, a)
+				nachName[n] = l
+			end
+		else
+			table.insert(nachStoff, a)
+		end
+	end
+	local function passt(a: Anstrich, t: BasePart): boolean
+		if a.stoff and t.Material ~= a.stoff then return false end
+		if a.walze ~= nil and (t:IsA("Part") and t.Shape == Enum.PartType.Cylinder) ~= a.walze then return false end
+		if a.ab and math.max(t.Size.X, t.Size.Y, t.Size.Z) < a.ab then return false end
+		if a.ueber and t.Position.Y < a.ueber then return false end
+		if a.bis and math.max(t.Size.X, t.Size.Y, t.Size.Z) > a.bis then return false end
+		local v = a.von
+		if v then
+			local f = t.Color
+			if math.abs(f.R - v.R) + math.abs(f.G - v.G) + math.abs(f.B - v.B) > 0.12 then return false end
+		end
+		return true
+	end
+	local function finden(l: { Anstrich }?, t: BasePart): Anstrich?
+		for _, a in l or {} do
+			if passt(a, t) then return a end
+		end
+		return nil
+	end
+	local aus = bild.lampenAus
+	local alle = ord:GetDescendants()
+	-- Unsichtbare Träger für Wandbilder (server/Spruehwand.luau): Graffiti.luau malt aus ihrer Farbe die abgeplatzten Stellen. Sie bekommen die neue Farbe der Wand,
+	-- an der sie hängen
+	local traeger: { BasePart } = {}
+	for _, t in alle do
+		if t.Name == "Fassade" and t:IsA("BasePart") and t:GetAttribute("Graffiti") then table.insert(traeger, t) end
+	end
+	for _, t in alle do
+		if t:IsA("BasePart") then
+			if table.find(traeger, t) then continue end
+			local a = finden(nachName[t.Name], t) or finden(nachStoff, t)
+			if not a then continue end
+			if a.fort then
+				-- nie etwas, worauf eine unsichtbare Hülle sitzt: Dort stieße man an Luft
+				if not t.CanCollide and not t.CanQuery and not t:GetAttribute("Huelle") then KB.wegnehmen(t) end
+				continue
+			end
+			if a.weg then
+				t.Transparency = 1
+				continue
+			end
+			local f = a.farbe
+			local reihe = a.farben
+			if reihe then -- links und rechts gleich: Der Abstand von der Mitte entscheidet
+				local p = t.Position
+				f = reihe[1 + math.floor(math.abs(p.X) * 0.37 + math.abs(p.Z) * 0.53) % #reihe]
+			end
+			if f then
+				local _, _, hell = t.Color:ToHSV()
+				local k = math.clamp(1 + (hell - 0.86) * (a.rest or 0), 0.4, 1.3)
+				local streu = a.streuung
+				if streu then
+					local p = t.Position
+					k *= 1 + ((p.X * 0.71 + p.Z * 1.13) % 1 - 0.5) * streu
+				end
+				t.Color = Color3.new(math.min(1, f.R * k), math.min(1, f.G * k), math.min(1, f.B * k))
+			end
+			local matt = a.matt
+			if matt then
+				local h = t.Color
+				local grau = 0.3 * h.R + 0.59 * h.G + 0.11 * h.B
+				t.Color = h:Lerp(Color3.new(grau, grau, grau), matt)
+			end
+			local alt, neu = t.Material, a.zu
+			if neu and neu ~= alt then
+				t.Material = neu
+				if t.CanCollide then t.CustomPhysicalProperties = PhysicalProperties.new(alt) end -- so griffig oder glatt wie bisher
+			end
+			if a.zapfen and t:IsA("Part") and t.Shape == Enum.PartType.Block and not t.CanCollide and not t.CanQuery then spitz(t) end
+			if a.spiegel then t.Reflectance = a.spiegel end
+			if a.variante then KB.auftragen(t, a.variante) end
+		elseif aus and t:IsA("PointLight") then
+			local p = t.Parent
+			if p and aus[p.Name] then t.Enabled = false end
+		elseif bild.treiben and t:IsA("ParticleEmitter") and t.Name == "Treiben" then
+			for e, w in bild.treiben do (t :: any)[e] = w end
+		end
+	end
+	for _, w in if #traeger > 0 then alle else {} do
+		if not w:IsA("BasePart") or not w.CanCollide or (w.Name ~= "Wand" and w.Name ~= "Mauer") then continue end
+		for _, t in traeger do
+			local o = w.CFrame:PointToObjectSpace(t.Position)
+			if math.abs(o.X) < w.Size.X / 2 + 0.3 and math.abs(o.Y) < w.Size.Y / 2 and math.abs(o.Z) < w.Size.Z / 2 + 0.3 then t.Color = KB.roh(w) end
+		end
+	end
+end
+
+-- ---------- Die Karten ----------
+KB.BILD = {} :: { [string]: Bild }
+
+-- Polarstation: tiefe Wintersonne quer zum Feld, kalter Schatten hinter der langen Mauer, wenige warme Lampen. Matter Stahl statt blauem Eis,
+-- Pulverschnee statt Gletscher, geräumte Wege; Farbe tragen nur Holz, Rost und die roten Fahnen.
+KB.BILD.Polarstation = {
+	anstrich = {
+		-- weg damit: gemalte Fugen, Wappenkram, Risse und Wimpel. Die Stoffe zeigen Fugen und Schmutz jetzt selbst
+		{ namen = { "Eisriss", "Streifen", "Pfuetze", "Schneefleck", "Eingefrorenes" }, fort = true },
+		{ namen = { "Lichthof" }, von = c(63, 149, 224), fort = true },
+		{ namen = { "Fassade" }, von = c(92, 156, 206), fort = true }, -- Fugen
+		{ namen = { "Fassade" }, stoff = M.SmoothPlastic, von = c(12, 12, 18), fort = true }, -- Krallenhiebe
+		{ namen = { "Fassade" }, von = c(196, 52, 44), bis = 1, fort = true }, -- gekreuzte Äxte
+		{ namen = { "Fassade" }, von = c(196, 210, 226), bis = 1.4, fort = true },
+		{ namen = { "Fassade" }, von = c(86, 58, 40), ab = 4, fort = true },
+		{ namen = { "Fassade" }, stoff = M.Ice, bis = 1.2, fort = true }, -- winzige Zapfen
+		{ namen = { "Detail" }, stoff = M.Leather, von = c(214, 64, 52), bis = 1.16, fort = true }, -- Wimpel
+		{ namen = { "Detail" }, stoff = M.Leather, von = c(58, 116, 206), bis = 1.16, fort = true },
+		{ namen = { "Detail" }, stoff = M.Leather, von = c(255, 255, 255), bis = 1.16, fort = true },
+		{ namen = { "Detail" }, stoff = M.Ice, von = c(182, 226, 249), bis = 2.2, ueber = 4, fort = true }, -- Zapfen am Seil; die Eiszacken am Fuß der Mauer bleiben, auf sie sind die Trefferhüllen gerechnet
+		-- Boden
+		{ namen = { "Boden" }, zu = M.Snow, farbe = c(212, 220, 230), variante = "BD_Schneekorn" },
+		{ namen = { "Gelaende" }, zu = M.Snow, farbe = c(178, 192, 210) },
+		{ namen = { "Weg" }, zu = M.Concrete, farbe = c(150, 155, 161), variante = "BD_BetonFleck" }, -- geräumt und festgetreten
+		{ namen = { "Mittelfeld" }, zu = M.Concrete, farbe = c(154, 158, 164), variante = "BD_BetonFleck" },
+		{ namen = { "Haussockel" }, zu = M.Concrete, farbe = c(112, 114, 116), variante = "BD_BetonFleck" },
+		{ namen = { "Hallenboden" }, farbe = c(112, 96, 80), variante = "BD_Diele" },
+		-- Leuchtlinien werden zu Blechleisten; nur die Teamfarben leuchten weiter
+		{ namen = { "Mauerlicht" }, von = c(63, 149, 224), zu = M.Metal, farbe = c(98, 62, 48) },
+		{ namen = { "Fenster" }, stoff = M.Neon, farbe = c(255, 190, 112) }, -- warmes Lampenlicht statt Zitronengelb
+		{ namen = { "Turmlicht" }, farbe = c(214, 64, 52) },
+		{ namen = { "Laternenlicht" }, farbe = c(255, 206, 140) },
+		-- Mauern, Türme, Bögen: verwittertes lackiertes Blech
+		{ namen = { "Mauer", "RaumHuelle" }, stoff = M.Ice, zu = M.Metal, farbe = c(150, 146, 134), variante = "BD_Blech" }, -- cremefarbener, vergilbter Lack; dunkel genug, dass auch in der Sonne ein weißer Roboter davor auffällt
+		{ namen = { "Mauerkrone", "Pfeiler" }, stoff = M.Ice, zu = M.Metal, farbe = c(104, 110, 118), rest = 0.2, variante = "BD_Blech" },
+		{ namen = { "Kante" }, stoff = M.Ice, zu = M.Metal, farbe = c(104, 110, 118), rest = 0.2 },
+		{ namen = { "Eiszapfen", "Riesenzapfen" }, farbe = c(196, 214, 230), zapfen = true },
+		{ namen = { "Wand" }, stoff = M.Ice, walze = true, zu = M.Metal, farbe = c(150, 154, 156), rest = 0.3, variante = "BD_Rostblech" },
+		{ namen = { "Wand" }, stoff = M.Ice, zu = M.Metal, farbe = c(150, 147, 136), rest = 0.25, variante = "BD_Blech" },
+		{ namen = { "Kiste" }, stoff = M.Snow, farbe = c(206, 215, 228), rest = 0.5, streuung = 0.08, variante = "BD_Schneekorn" },
+		{ namen = { "Wand" }, stoff = M.Snow, farbe = c(206, 215, 228), variante = "BD_Schneekorn" },
+		{ namen = { "Eisband" }, zu = M.Metal, farbe = c(116, 62, 46) },
+		{ namen = { "Eisbogen" }, zu = M.Metal, farbe = c(118, 124, 130), variante = "BD_Blech" },
+		{ namen = { "Eispfeiler" }, zu = M.Metal, farbe = c(112, 120, 130), variante = "BD_Blech" },
+		{ namen = { "Eisplatte" }, zu = M.Metal, farbe = c(128, 134, 140), variante = "BD_Blech" },
+		-- Fässer, Container; kleine Eisblöcke bleiben Eis
+		{ namen = { "Kiste" }, stoff = M.Ice, walze = true, zu = M.Metal, farben = { c(134, 78, 60), c(118, 130, 140) }, streuung = 0.18, variante = "BD_Rostblech" },
+		{ namen = { "Kiste" }, stoff = M.Ice, ab = 7, zu = M.Metal, farben = { c(128, 76, 60), c(108, 124, 134) }, streuung = 0.18, variante = "BD_Rostblech" },
+		{ namen = { "Kiste" }, stoff = M.Ice, ab = 6, zu = M.Metal, farbe = c(108, 122, 126), variante = "BD_Rostblech" },
+		{ namen = { "Kiste" }, stoff = M.Ice, ab = 3, zu = M.WoodPlanks, farbe = c(150, 124, 98), streuung = 0.12, variante = "BD_Kistenholz" }, -- Holzkisten mit Schneehaube
+		{ namen = { "Kiste", "Eisscholle", "Eissplitter" }, stoff = M.Ice, farbe = c(196, 206, 218), rest = 0.4, streuung = 0.14 },
+		-- Tribünen: gedämpft, die Farben der Mannschaften bleiben zu erkennen; Leuchtrahmen werden Blech
+		{ namen = { "Detail" }, stoff = M.Neon, von = c(63, 149, 224), zu = M.Metal, farbe = c(92, 104, 120) },
+		{ namen = { "Detail" }, stoff = M.Neon, von = c(255, 90, 78), ab = 3, zu = M.Metal, farbe = c(116, 58, 50) },
+		{ namen = { "Detail" }, stoff = M.Neon, von = c(77, 141, 255), ab = 3, zu = M.Metal, farbe = c(56, 78, 118) },
+		{ namen = { "Detail" }, stoff = M.Leather, von = c(255, 90, 78), farbe = c(112, 58, 50) },
+		{ namen = { "Detail" }, stoff = M.Leather, von = c(77, 141, 255), farbe = c(58, 76, 112) },
+		{ namen = { "Detail" }, stoff = M.Ice, ab = 8, zu = M.Metal, farbe = c(112, 120, 126), variante = "BD_Blech" }, -- Körper der Tribünen
+		{ namen = { "Leib", "Kopf", "ArmL", "ArmR", "Tuch" }, matt = 0.65 }, -- Zuschauer
+		{ namen = { "Detail" }, stoff = M.SmoothPlastic, von = c(60, 140, 220), farbe = c(86, 94, 104) }, -- Ski und Schlitten an der Mauer
+		{ namen = { "Detail" }, stoff = M.Wood, von = c(214, 64, 52), farbe = c(134, 66, 54) },
+		{ namen = { "Detail" }, stoff = M.Carpet, farbe = c(56, 54, 52) }, -- ohne Wimpel: Kabel
+		{ namen = { "Detail" }, stoff = M.WoodPlanks, farbe = c(108, 90, 72) },
+		{ namen = { "Teamfahne" }, von = c(255, 90, 78), farbe = c(122, 48, 42), rest = 0.3 }, -- ausgeblichenes Tuch; die Mannschaft bleibt zu erkennen
+		{ namen = { "Teamfahne" }, farbe = c(46, 70, 116), rest = 0.3 },
+		{ namen = { "Berg" }, matt = 0.5 },
+		{ namen = { "Detail" }, stoff = M.Wood, ab = 1, farbe = c(116, 88, 64), rest = 0.5, variante = "BD_Balken" }, -- kleine Holzkisten und Schlitten
+		{ namen = { "Laeufer" }, farbe = c(92, 80, 66) },
+		{ namen = { "Fassade" }, stoff = M.Fabric, matt = 0.4 },
+		{ namen = { "Fassade" }, von = c(176, 220, 246), zu = M.SmoothPlastic, farbe = c(54, 66, 82), spiegel = 0.12 }, -- blinde Fenster: dunkles kaltes Glas
+		-- Holz: graubraun verwitterte Bretter, Rahmen und Pfosten aus rohem Balken
+		{ namen = { "Wand", "RaumHuelle" }, stoff = M.WoodPlanks, ab = 4, farbe = c(126, 103, 85), rest = 0.25, variante = "BD_Bretter" },
+		{ namen = { "Eckleiste", "Fensterrahmen", "Fensterpfosten", "Fensterbank", "Fenstersturz", "Tuerrahmen", "Deckenbalken" }, zu = M.Wood, farbe = c(150, 148, 144), variante = "BD_Balken" },
+		{ namen = { "RaumHuelle" }, stoff = M.Wood, farbe = c(150, 148, 144), variante = "BD_Balken" },
+		{ namen = { "Dachkante" }, farbe = c(98, 80, 66), variante = "BD_Balken" },
+		-- Schnee
+		{ namen = { "Schneeverwehung", "Schneehaufen" }, farbe = c(204, 214, 228), rest = 0.5 }, -- fertige Formen (Form.luau): Ein Stoff wäre darauf nicht zu sehen
+		{ namen = { "Mittelring", "Wegrand", "Schneefuss", "Schneewehe", "Schwelle" }, zu = M.Snow, farbe = c(214, 221, 231), variante = "BD_Schneekorn" },
+		{ namen = { "Dach", "First", "Schneekante", "Schneehaube", "Schneekrone", "Bogenschnee" }, farbe = c(206, 215, 228), rest = 0.5, variante = "BD_Schneekorn" },
+		{ stoff = M.Snow, farbe = c(206, 215, 228), rest = 0.5 },
+		{ stoff = M.Ice, farbe = c(158, 184, 206), rest = 0.5 },
+	},
+	nurHoch = { "BD_Balken", "BD_Diele", "BD_Kistenholz" }, -- „Mittel“: 5 Stoffe = 15 Bilder statt 24
+	schatten = { Dach = true, Eisbogen = true },
+	-- Vorher lief man auf Gletschereis (kein eigener Klang) und Eiskisten: dumpfer oder heller darf es klingen, aber nicht leiser – daran hört man Gegner
+	schritt = { [M.Snow] = { 0.76, 1 }, [M.Metal] = { 1.2, 1 }, [M.CorrodedMetal] = { 1.2, 1 } },
+	lampenAus = { Pfeilerlicht = true, Turmlicht = true }, -- am Tag wirkungslos; dafür kommen vier gezielte Strahler
+	treiben = { Rate = 36, LightInfluence = 1, LightEmission = 0 },
+	-- von der langen Mauer bei −Z her, 24 Grad hoch: So liegt vor beiden Lagern gleich viel Sonne, und sie scheint durch die Hallentüren.
+	-- Welche Breite nach −Z zeigt, sieht Kartenlicht.luau selbst nach; die vier hier sind die möglichen
+	sonne = { richtung = Vector3.new(0.127, 0.407, -0.905), uhr = 10.84, breiten = { -41.3, 88.3, 41.3, -88.3 } },
+	licht = {
+		-- Gemessen an der Kante der Gegner: Draußen muss der Schatten hell sein (heller Grund hinter dunklen Robotern). Das Raumlicht (Ambient) ändert an der
+		-- Kante fast nichts (84 bis 140 gemessen); bei 84 waren 30 % des Hallenbilds schwarz, jetzt 15 %
+		hoch = {
+			["Lighting.Brightness"] = 3.3,
+			["Lighting.ShadowSoftness"] = 0.05,
+			["Lighting.Ambient"] = c(125, 128, 134),
+			["Lighting.OutdoorAmbient"] = c(218, 226, 243),
+			["Lighting.EnvironmentDiffuseScale"] = 0.55,
+			["Lighting.ColorShift_Top"] = c(31, 26, 20),
+			["Lighting.ExposureCompensation"] = 0,
+			["Atmosphere.Density"] = 0.3,
+			["Atmosphere.Haze"] = 1.4,
+			["Atmosphere.StartDistance"] = 60,
+			["Atmosphere.Color"] = c(156, 170, 190),
+			["Atmosphere.Glare"] = 0.3,
+			["ColorCorrectionEffect.Contrast"] = 0.28, -- hebt jede Kante, auch die der Gegner
+			["ColorCorrectionEffect.Saturation"] = -0.06, -- die Stoffe sind selbst schon grau; mehr Farbe wegzunehmen, ließ rote und blaue Roboter verblassen
+			["BloomEffect.Intensity"] = 0.55,
+			["SunRaysEffect.Intensity"] = 0.1,
+		},
+		flach = {
+			["Lighting.Ambient"] = c(120, 124, 132), -- ohne Schatten zählt nur dieser Wert: heller als bisher, weil Blech dunkler ist als Eis
+			["Atmosphere.StartDistance"] = 60,
+			["Atmosphere.Color"] = c(176, 192, 212),
+			["ColorCorrectionEffect.Contrast"] = 0.2,
+			["ColorCorrectionEffect.Saturation"] = 0,
+			["BloomEffect.Intensity"] = 0.55,
+		},
+	},
+	strahler = {
+		-- Wandstrahler an der langen Mauer, die im eigenen Schatten steht: leuchten in die Gasse hinter den Häusern
+		{ ort = V(-22, 10.35, -63.04), ziel = V(-26, 0, -53), weit = 40, hell = 20, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(22, 10.35, -63.04), ziel = V(26, 0, -53), weit = 40, hell = 20, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(-74.1, 9.2, 44.5), ziel = V(-81.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },
+		{ ort = V(-74.1, 9.2, 44.5), ziel = V(-67.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },
+		{ ort = V(74.1, 9.2, 44.5), ziel = V(67.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },
+		{ ort = V(74.1, 9.2, 44.5), ziel = V(81.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },
+	},
+	baender = {
+		-- Sonne durch die Hallentüren, schräg bis auf den Boden
+		{ von = V(-74.8, 6.2, 40), nach = V(-73.0, 0.6, 52), breit0 = 4.6, breit1 = 6, durch = 0.86, farbe = c(255, 226, 186), art = "sonne" },
+		{ von = V(73.4, 6.2, 40), nach = V(75.2, 0.6, 52), breit0 = 4.6, breit1 = 6, durch = 0.86, farbe = c(255, 226, 186), art = "sonne" },
+		-- Kegel der Wandstrahler
+		{ von = V(-22, 10.3, -62.7), nach = V(-25, 1, -54.5), breit0 = 1, breit1 = 9, durch = 0.88, farbe = c(255, 196, 128), art = "lampe" },
+		{ von = V(22, 10.3, -62.7), nach = V(25, 1, -54.5), breit0 = 1, breit1 = 9, durch = 0.88, farbe = c(255, 196, 128), art = "lampe" },
+	},
+	staub = {
+		{ ort = V(-74.1, 3.4, 44.5), groesse = V(5, 5, 8), rate = 6 },
+		{ ort = V(74.1, 3.4, 44.5), groesse = V(5, 5, 8), rate = 6 },
+	},
+	rand = { 0, 0, 0.25 }, -- nur in den Ecken; am Handy keine: Eine durchsichtige Fläche über dem ganzen Bild kostet dort am meisten
+	tal = { 278, 16, 15 },
+	anbau = { schneefarbe = c(196, 204, 216), teile = { 0, 45, 340 }, schatten = 16, netze = 230,
+		platten = {
+			{ x0 = -104, x1 = 104, z0 = -60.6, z1 = -53.4, lang = 7, breit = 3.6, farbe = c(236, 238, 240), stoff = "BD_BetonFleck" },
+		} },
+	fenster = { rahmen = c(120, 116, 108), bank = c(196, 204, 214), stoff = { c(96, 56, 46), c(58, 68, 62), c(112, 86, 60) } },
+	mauerwerk = { stil = "polar", teile = { 0, 560, 1900 }, stoffe = { sockel = "BD_Blech", schiene = "BD_Blech", tuer = "BD_Blech", holz = "BD_Balken" } },
+}
+
+-- Name der Karte → ihr neues Bild (nil = wie bisher)
+function KB.fuer(name: string?): Bild?
+	return if name then KB.BILD[name] else nil
+end
+
+return KB
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="45">
         <Properties>
           <string name="Name">Lack</string>
           <string name="Source"><![CDATA[--!strict
@@ -12969,7 +13571,7 @@ return L
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="36">
+      <Item class="ModuleScript" referent="46">
         <Properties>
           <string name="Name">ModellDaten</string>
           <string name="Source"><![CDATA[--!strict
@@ -13070,7 +13672,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="37">
+      <Item class="ModuleScript" referent="47">
         <Properties>
           <string name="Name">Netz</string>
           <string name="Source"><![CDATA[-- Leitungen zwischen Server und Spielern. Der Server legt sie an, die Spieler warten darauf.
@@ -13109,7 +13711,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="38">
+      <Item class="ModuleScript" referent="48">
         <Properties>
           <string name="Name">PerkDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/perks.py aus Blechduell.html – nicht von Hand ändern.
@@ -13170,7 +13772,7 @@ return P
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="39">
+      <Item class="ModuleScript" referent="49">
         <Properties>
           <string name="Name">RaketenDaten</string>
           <string name="Source"><![CDATA[-- Erzeugt von tools/raketen.py aus Blechduell.html – nicht von Hand ändern. Längen in Spiel-Einheiten (16 = 1 Stud).
@@ -13228,7 +13830,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="40">
+      <Item class="ModuleScript" referent="50">
         <Properties>
           <string name="Name">Regeln</string>
           <string name="Source"><![CDATA[-- Spielregeln ohne Roblox-Befehle: Level, Rang, Daily-Code, Waffenwerte, Belohnung.
@@ -13565,7 +14167,7 @@ return R
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="41">
+      <Item class="ModuleScript" referent="51">
         <Properties>
           <string name="Name">SkinBild</string>
           <string name="Source"><![CDATA[--!strict
@@ -13694,7 +14296,7 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="42">
+      <Item class="ModuleScript" referent="52">
         <Properties>
           <string name="Name">SkinForm</string>
           <string name="Source"><![CDATA[--!strict
@@ -13880,7 +14482,7 @@ return Fo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="43">
+      <Item class="ModuleScript" referent="53">
         <Properties>
           <string name="Name">SkinTeil1</string>
           <string name="Source"><![CDATA[--!strict
@@ -15217,7 +15819,7 @@ return T
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="44">
+      <Item class="ModuleScript" referent="54">
         <Properties>
           <string name="Name">SkinTeil2</string>
           <string name="Source"><![CDATA[--!strict
@@ -16495,7 +17097,7 @@ return T
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="45">
+      <Item class="ModuleScript" referent="55">
         <Properties>
           <string name="Name">SkinTeil3</string>
           <string name="Source"><![CDATA[--!strict
@@ -18014,7 +18616,7 @@ return T
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="46">
+      <Item class="ModuleScript" referent="56">
         <Properties>
           <string name="Name">SkinWerk</string>
           <string name="Source"><![CDATA[--!strict
@@ -18337,7 +18939,10 @@ local function neuesWerkzeug(figur: Model, w: Bauer, starr: boolean?, mal: (CFra
 			for feld, wert in a do p[feld] = wert end
 		end
 		for _, n in netzNeu do n:Destroy() end
-		for p, n in netzWeg do n.Parent = p end
+		for p, n in netzWeg do
+			-- Räumt der Server die Figur weg, zerstört er auch das hier ausgehängte Netz: Dann gibt es nichts zurückzuhängen (sonst eine rote Zeile je Figur)
+			if p.Parent then pcall(function() n.Parent = p end) end
+		end
 		table.clear(alt)
 		table.clear(netzNeu)
 		table.clear(netzWeg)
@@ -18579,7 +19184,7 @@ return Werk
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="47">
+      <Item class="ModuleScript" referent="57">
         <Properties>
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
@@ -20039,7 +20644,7 @@ return M
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="48">
+      <Item class="ModuleScript" referent="58">
         <Properties>
           <string name="Name">Sprache</string>
           <string name="Source"><![CDATA[--!strict
@@ -20638,11 +21243,11 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="49">
+      <Item class="Folder" referent="59">
         <Properties>
           <string name="Name">Sprachen</string>
         </Properties>
-        <Item class="ModuleScript" referent="50">
+        <Item class="ModuleScript" referent="60">
           <Properties>
             <string name="Name">Schluessel</string>
             <string name="Source"><![CDATA[--!strict
@@ -21974,7 +22579,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="51">
+        <Item class="ModuleScript" referent="61">
           <Properties>
             <string name="Name">ar</string>
             <string name="Source"><![CDATA[--!strict
@@ -23297,7 +23902,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="52">
+        <Item class="ModuleScript" referent="62">
           <Properties>
             <string name="Name">es</string>
             <string name="Source"><![CDATA[--!strict
@@ -24620,7 +25225,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="53">
+        <Item class="ModuleScript" referent="63">
           <Properties>
             <string name="Name">fil</string>
             <string name="Source"><![CDATA[--!strict
@@ -25943,7 +26548,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="54">
+        <Item class="ModuleScript" referent="64">
           <Properties>
             <string name="Name">fr</string>
             <string name="Source"><![CDATA[--!strict
@@ -27266,7 +27871,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="55">
+        <Item class="ModuleScript" referent="65">
           <Properties>
             <string name="Name">hi</string>
             <string name="Source"><![CDATA[--!strict
@@ -28589,7 +29194,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="56">
+        <Item class="ModuleScript" referent="66">
           <Properties>
             <string name="Name">id</string>
             <string name="Source"><![CDATA[--!strict
@@ -29912,7 +30517,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="57">
+        <Item class="ModuleScript" referent="67">
           <Properties>
             <string name="Name">it</string>
             <string name="Source"><![CDATA[--!strict
@@ -31235,7 +31840,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="58">
+        <Item class="ModuleScript" referent="68">
           <Properties>
             <string name="Name">ja</string>
             <string name="Source"><![CDATA[--!strict
@@ -32558,7 +33163,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="59">
+        <Item class="ModuleScript" referent="69">
           <Properties>
             <string name="Name">ko</string>
             <string name="Source"><![CDATA[--!strict
@@ -33881,7 +34486,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="60">
+        <Item class="ModuleScript" referent="70">
           <Properties>
             <string name="Name">ms</string>
             <string name="Source"><![CDATA[--!strict
@@ -35204,7 +35809,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="61">
+        <Item class="ModuleScript" referent="71">
           <Properties>
             <string name="Name">nl</string>
             <string name="Source"><![CDATA[--!strict
@@ -36527,7 +37132,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="62">
+        <Item class="ModuleScript" referent="72">
           <Properties>
             <string name="Name">pl</string>
             <string name="Source"><![CDATA[--!strict
@@ -37850,7 +38455,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="63">
+        <Item class="ModuleScript" referent="73">
           <Properties>
             <string name="Name">pt</string>
             <string name="Source"><![CDATA[--!strict
@@ -39173,7 +39778,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="64">
+        <Item class="ModuleScript" referent="74">
           <Properties>
             <string name="Name">ru</string>
             <string name="Source"><![CDATA[--!strict
@@ -40496,7 +41101,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="65">
+        <Item class="ModuleScript" referent="75">
           <Properties>
             <string name="Name">th</string>
             <string name="Source"><![CDATA[--!strict
@@ -41819,7 +42424,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="66">
+        <Item class="ModuleScript" referent="76">
           <Properties>
             <string name="Name">tr</string>
             <string name="Source"><![CDATA[--!strict
@@ -43142,7 +43747,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="67">
+        <Item class="ModuleScript" referent="77">
           <Properties>
             <string name="Name">uk</string>
             <string name="Source"><![CDATA[--!strict
@@ -44465,7 +45070,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="68">
+        <Item class="ModuleScript" referent="78">
           <Properties>
             <string name="Name">vi</string>
             <string name="Source"><![CDATA[--!strict
@@ -45788,7 +46393,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="69">
+        <Item class="ModuleScript" referent="79">
           <Properties>
             <string name="Name">zh-hans</string>
             <string name="Source"><![CDATA[--!strict
@@ -47111,7 +47716,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="70">
+        <Item class="ModuleScript" referent="80">
           <Properties>
             <string name="Name">zh-hant</string>
             <string name="Source"><![CDATA[--!strict
@@ -48435,7 +49040,59 @@ return T
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="71">
+      <Item class="ModuleScript" referent="81">
+        <Properties>
+          <string name="Name">StoffDaten</string>
+          <string name="Source"><![CDATA[--!strict
+-- Erzeugt von tools/stoffe.py aus tools/stoffe.json – nicht von Hand ändern.
+-- VARIANTEN: Name → Material, zu dem der Stoff gehört, die mittlere Farbe seines Farbbilds, dann die Nummern von Farbbild, Relief und Rauheit. EINGEBAUT: dasselbe für die Materialien von Roblox.
+-- Kartenbild.luau rechnet damit die Farbe eines Teils so um, dass es mit Bild ungefähr so hell bleibt wie ohne.
+local c = Color3.fromRGB
+local M = Enum.Material
+return {
+	VARIANTEN = {
+		BD_Balken = { M.Wood :: Enum.Material, c(150, 124, 110), 13062742897, 13062749942, 13062737028 },
+		BD_BetonFleck = { M.Concrete :: Enum.Material, c(195, 194, 194), 10443938843, 10443939759, 10443936610 },
+		BD_Blech = { M.Metal :: Enum.Material, c(180, 190, 203), 10444111917, 10444111846, 10444111090 },
+		BD_Bretter = { M.WoodPlanks :: Enum.Material, c(170, 180, 170), 10411292759, 10411293766, 10411293139 },
+		BD_Diele = { M.WoodPlanks :: Enum.Material, c(104, 104, 96), 10411236587, 10411235421, 10411235514 },
+		BD_Kistenholz = { M.WoodPlanks :: Enum.Material, c(137, 131, 134), 11256616157, 11256618279, 11256618836 },
+		BD_Rostblech = { M.CorrodedMetal :: Enum.Material, c(155, 144, 139), 10434573604, 10434572369, 10434572374 },
+		BD_Schneekorn = { M.Snow :: Enum.Material, c(203, 205, 218), 14193598756, 14193599757, 14193600412 },
+	} :: { [string]: { any } },
+	EINGEBAUT = {
+		[M.Asphalt] = c(226, 227, 228),
+		[M.Basalt] = c(158, 159, 157),
+		[M.Brick] = c(220, 204, 196),
+		[M.ClayRoofTiles] = c(171, 171, 171),
+		[M.Cobblestone] = c(214, 214, 215),
+		[M.Concrete] = c(224, 224, 224),
+		[M.CorrodedMetal] = c(202, 168, 149),
+		[M.DiamondPlate] = c(208, 209, 208),
+		[M.Glacier] = c(224, 228, 229),
+		[M.Granite] = c(205, 201, 194),
+		[M.Grass] = c(191, 187, 182),
+		[M.Ice] = c(234, 238, 241),
+		[M.LeafyGrass] = c(179, 169, 170),
+		[M.Limestone] = c(249, 247, 243),
+		[M.Marble] = c(180, 183, 192),
+		[M.Metal] = c(227, 227, 227),
+		[M.Pebble] = c(200, 200, 197),
+		[M.Plaster] = c(220, 220, 220),
+		[M.Rock] = c(204, 203, 202),
+		[M.RoofShingles] = c(199, 199, 192),
+		[M.Sand] = c(218, 215, 208),
+		[M.Sandstone] = c(240, 232, 228),
+		[M.Slate] = c(234, 233, 234),
+		[M.Snow] = c(239, 240, 240),
+		[M.Wood] = c(212, 202, 201),
+		[M.WoodPlanks] = c(206, 206, 205),
+	} :: { [Enum.Material]: Color3 },
+}
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="82">
         <Properties>
           <string name="Name">Truhen</string>
           <string name="Source"><![CDATA[--!strict
@@ -49050,7 +49707,7 @@ return T
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="72">
+      <Item class="ModuleScript" referent="83">
         <Properties>
           <string name="Name">Truhenbau</string>
           <string name="Source"><![CDATA[--!strict
@@ -49171,7 +49828,7 @@ return TB
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="73">
+      <Item class="ModuleScript" referent="84">
         <Properties>
           <string name="Name">Truhenform1</string>
           <string name="Source"><![CDATA[--!strict
@@ -49466,7 +50123,7 @@ return FORM
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="74">
+      <Item class="ModuleScript" referent="85">
         <Properties>
           <string name="Name">Truhenform2</string>
           <string name="Source"><![CDATA[--!strict
@@ -49743,7 +50400,7 @@ return FORM
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="75">
+      <Item class="ModuleScript" referent="86">
         <Properties>
           <string name="Name">Truhenform3</string>
           <string name="Source"><![CDATA[--!strict
@@ -50021,7 +50678,7 @@ return FORM
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="76">
+      <Item class="ModuleScript" referent="87">
         <Properties>
           <string name="Name">Truhenform4</string>
           <string name="Source"><![CDATA[--!strict
@@ -50342,7 +50999,7 @@ return FORM
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="77">
+      <Item class="ModuleScript" referent="88">
         <Properties>
           <string name="Name">Truhenform5</string>
           <string name="Source"><![CDATA[--!strict
@@ -50700,7 +51357,7 @@ return FORM
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="78">
+      <Item class="ModuleScript" referent="89">
         <Properties>
           <string name="Name">Truhenkasten</string>
           <string name="Source"><![CDATA[--!strict
@@ -50898,7 +51555,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="79">
+      <Item class="ModuleScript" referent="90">
         <Properties>
           <string name="Name">WaffenBau</string>
           <string name="Source"><![CDATA[--!strict
@@ -51778,7 +52435,7 @@ return WB
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="80">
+      <Item class="ModuleScript" referent="91">
         <Properties>
           <string name="Name">Ziele</string>
           <string name="Source"><![CDATA[--!strict
@@ -52218,7 +52875,7 @@ return Z
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="81">
+      <Item class="ModuleScript" referent="92">
         <Properties>
           <string name="Name">Zier</string>
           <string name="Source"><![CDATA[--!strict
@@ -52331,21 +52988,21 @@ return Z
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="82">
+    <Item class="Folder" referent="93">
       <Properties>
         <string name="Name">Toene</string>
       </Properties>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="83">
+  <Item class="ServerScriptService" referent="94">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="84">
+    <Item class="Folder" referent="95">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="85">
+      <Item class="ModuleScript" referent="96">
         <Properties>
           <string name="Name">Besitzer</string>
           <string name="Source"><![CDATA[--!strict
@@ -52513,7 +53170,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="86">
+      <Item class="ModuleScript" referent="97">
         <Properties>
           <string name="Name">Bestenliste</string>
           <string name="Source"><![CDATA[--!strict
@@ -52807,7 +53464,7 @@ return B
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="87">
+      <Item class="ModuleScript" referent="98">
         <Properties>
           <string name="Name">Detail</string>
           <string name="Source"><![CDATA[--!strict
@@ -53903,7 +54560,7 @@ return DT
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="88">
+      <Item class="ModuleScript" referent="99">
         <Properties>
           <string name="Name">Fassade</string>
           <string name="Source"><![CDATA[--!strict
@@ -54653,7 +55310,7 @@ return FA
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="89">
+      <Item class="ModuleScript" referent="100">
         <Properties>
           <string name="Name">Halle</string>
           <string name="Source"><![CDATA[--!strict
@@ -55353,7 +56010,7 @@ return H
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="90">
+      <Item class="ModuleScript" referent="101">
         <Properties>
           <string name="Name">Horizont</string>
           <string name="Source"><![CDATA[--!strict
@@ -56139,7 +56796,7 @@ return Ho
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="91">
+      <Item class="ModuleScript" referent="102">
         <Properties>
           <string name="Name">Huelle</string>
           <string name="Source"><![CDATA[--!strict
@@ -57179,7 +57836,7 @@ return HU
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="92">
+      <Item class="ModuleScript" referent="103">
         <Properties>
           <string name="Name">Kampf</string>
           <string name="Source"><![CDATA[--!strict
@@ -59479,7 +60136,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="93">
+      <Item class="ModuleScript" referent="104">
         <Properties>
           <string name="Name">Karten</string>
           <string name="Source"><![CDATA[-- Baut eine Karte aus den Maßen von Blechduell (Rechtecke mit Unter- und Oberkante) und stellt das Licht der Welt ein.
@@ -59494,6 +60151,7 @@ local Ra = require(script.Parent.Raum)
 local DT = require(script.Parent.Detail)
 local HU = require(script.Parent.Huelle)
 local SW = require(script.Parent.Spruehwand)
+local KB = require(RS.Shared.Kartenbild)
 
 local K = {}
 K.aktuell = nil :: any
@@ -59652,6 +60310,9 @@ local function licht(th: any, welt: string?)
 	sr.Intensity = if th.night then 0 else sm.strahlen
 	sr.Spread = 0.6
 	sr.Enabled = sr.Intensity > 0
+	-- Manche Karten legen auf dem Gerät des Spielers ihr eigenes Licht darüber (client/Kartenlicht.luau). Setzt der Server danach denselben Wert wie zuvor,
+	-- überträgt Roblox nichts, und das örtliche Licht bliebe stehen: Darum steht hier der ganze Stand zum Zurückstellen
+	Lighting:SetAttribute("Grundlicht", KB.lesen())
 end
 
 -- Lichtschein am Horizont: ein Kranz aus 24 breiten Lichtbändern weit draußen (kein Teil, kein Licht, kein Schatten – kostet fast nichts)
@@ -60318,6 +60979,12 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	pe.Parent = luft
 	if th.night and sm.glut then horizont(deko, sm.glut) end
 	licht(th, m.th)
+	-- Karten mit neuem Aussehen (shared/Kartenbild.luau): erst ganz am Ende anstreichen, damit Zufall, Körper und Plätze für Wandbilder dieselben bleiben
+	local bild = if m.rk then nil else KB.fuer(m.n)
+	if bild then
+		KB.anstreichen(ord, bild)
+		ord:SetAttribute("Bild", m.n)
+	end
 	deko:SetAttribute("Zahl", #deko:GetChildren()) -- so viele kommen: Daran merken die Rechner der Spieler, ob bei der Übertragung noch etwas fehlt
 	local lager: Model? = nil
 	if sanft then
@@ -60427,7 +61094,7 @@ return K
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="94">
+      <Item class="ModuleScript" referent="105">
         <Properties>
           <string name="Name">Kulisse</string>
           <string name="Source"><![CDATA[-- Kulisse (seit R-1.0): größere Karten, mehr Deckung, Bodenzeichen, Rohre und Lampen an den Mauern und eine Landschaft hinter der Mauer.
@@ -60886,7 +61553,7 @@ return Ku
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="95">
+      <Item class="ModuleScript" referent="106">
         <Properties>
           <string name="Name">Lernen</string>
           <string name="Source"><![CDATA[--!strict
@@ -62333,7 +63000,7 @@ return L
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="96">
+      <Item class="ModuleScript" referent="107">
         <Properties>
           <string name="Name">Lobby</string>
           <string name="Source"><![CDATA[-- Lobby (seit R-1.1): Eine Halle, in der man zwischen den Matches steht, herumläuft, Abstimmungs-Portale betritt und an Geräten
@@ -63023,7 +63690,7 @@ return L
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="97">
+      <Item class="Script" referent="108">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -63053,7 +63720,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.0.1 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.1 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -64441,7 +65108,7 @@ print("[Blechduell] Server gestartet – " .. VERSION)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="98">
+      <Item class="ModuleScript" referent="109">
         <Properties>
           <string name="Name">Natur</string>
           <string name="Source"><![CDATA[--!strict
@@ -64865,7 +65532,7 @@ return N
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="99">
+      <Item class="ModuleScript" referent="110">
         <Properties>
           <string name="Name">Raketen</string>
           <string name="Source"><![CDATA[--!strict
@@ -66511,7 +67178,7 @@ return RK
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="100">
+      <Item class="ModuleScript" referent="111">
         <Properties>
           <string name="Name">Raum</string>
           <string name="Source"><![CDATA[--!strict
@@ -68634,7 +69301,7 @@ return Ra
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="101">
+      <Item class="ModuleScript" referent="112">
         <Properties>
           <string name="Name">Spielstand</string>
           <string name="Source"><![CDATA[--!nolint ImplicitReturn
@@ -70113,7 +70780,7 @@ return S
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="102">
+      <Item class="ModuleScript" referent="113">
         <Properties>
           <string name="Name">Spielweise</string>
           <string name="Source"><![CDATA[--!strict
@@ -70434,7 +71101,7 @@ return W
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="103">
+      <Item class="ModuleScript" referent="114">
         <Properties>
           <string name="Name">Spruehwand</string>
           <string name="Source"><![CDATA[--!strict
@@ -70785,7 +71452,7 @@ return SW
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="104">
+      <Item class="ModuleScript" referent="115">
         <Properties>
           <string name="Name">Weltding</string>
           <string name="Source"><![CDATA[--!strict
@@ -73025,22 +73692,386 @@ return WD
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="105">
+  <Item class="StarterPlayer" referent="116">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
       <token name="CameraMode">1</token>
       <bool name="LoadCharacterAppearance">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="106">
+    <Item class="StarterPlayerScripts" referent="117">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="107">
+      <Item class="Folder" referent="118">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="108">
+        <Item class="ModuleScript" referent="119">
+          <Properties>
+            <string name="Name">Anbau</string>
+            <string name="Source"><![CDATA[--!strict
+-- Anbau (25.12.): Karten mit neuem Aussehen (shared/Kartenbild.luau) bekommen am Boden, was draußen im Winter dort liegt – angewehter Schnee am Fuß der
+-- Wände und Kisten, Brocken in kleinen Gruppen, Trittspuren vor den Türen. Rohre und Kabel an den Wänden macht Mauerwerk.luau gleich mit.
+-- Jeder Rechner baut es selbst, mit eigenem festem Zufall: Zweimal gebaut sieht es gleich aus. Alles bleibt niedriger als 0,55 Studs, niemand stößt daran,
+-- kein Schuss trifft es. „Mittel“ bekommt nur ein paar Trittspuren aus einfachen Teilen, „Niedrig“ nichts.
+-- Dazu schaltet dieses Modul auf „Hoch“ die Schatten einiger großer Teile ein (Dächer, Bögen) und nimmt sie bei Ruckeln als Erstes wieder weg.
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local KB = require(RS.Shared.Kartenbild)
+local Form = require(RS.Shared.Form)
+local Leistung = require(script.Parent.Leistung)
+local Zierwerk = require(script.Parent.Zierwerk)
+
+local A = {}
+A.HOCH = 0.55 -- höher wird hier nichts: Darüber bräuchte es auf dem Server einen festen Körper (Huelle.luau)
+A.fertig = false
+A.teile, A.schatten, A.netze = 0, 0, 0
+A.spuren, A.platten = 0, 0 -- Abdrücke, Betonplatten
+A.wirft = false -- sind die zusätzlichen Schatten gerade an?
+A.sekunden = 0
+A.GEDULD = 45
+A.WEG = 110 -- so viele Schneebrocken ungefähr an allen Wegrändern zusammen
+
+type Kasten = { x: number, z: number, hx: number, hz: number, oben: number, rand: boolean } -- fester Block von oben gesehen
+
+local ordner: Folder? = nil
+local karte: Instance? = nil
+local werfer: { BasePart } = {} -- alles, was hier einen Schatten dazubekommt
+local stufe, lauf = 0, 0
+local saat = 1
+local function z(): number
+	saat = (saat * 16807) % 2147483647
+	return saat / 2147483647
+end
+
+local function teil(groesse: Vector3, cf: CFrame, farbe: Color3, stoff: Enum.Material, form: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = "Anbau"
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	if form then p.Shape = form end
+	p.Size, p.CFrame, p.Color, p.Material = groesse, cf, farbe, stoff
+	p.Parent = ordner
+	A.teile += 1
+	return p
+end
+
+-- fertige Form (gezählt: davon gibt es nur einen kleinen Vorrat)
+local function netz(p: Part, art: Form.Art)
+	Form.netz(p, art)
+	A.netze += 1
+end
+local function schatten(an: boolean)
+	A.wirft = an
+	for _, t in werfer do t.CastShadow = an end
+end
+
+local function abbauen()
+	lauf += 1
+	schatten(false)
+	table.clear(werfer)
+	if ordner then ordner:Destroy() end
+	ordner = nil
+	A.teile, A.schatten, A.netze, A.fertig = 0, 0, 0, false
+end
+
+local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
+	local meiner = lauf
+	-- wie das Mauerwerk: erst wenn die Karte ganz da ist
+	local ende = os.clock() + A.GEDULD
+	while not Zierwerk.fertig and os.clock() < ende and lauf == meiner do task.wait(0.1) end
+	if lauf ~= meiner or not kt.Parent then return end
+	local zeit = Leistung.bauzeit(function(): boolean return lauf == meiner and kt.Parent ~= nil end)
+	local weiter = zeit.weiter
+	local o = Instance.new("Folder")
+	o.Name = "Anbau"
+	o.Parent = workspace
+	ordner = o
+	local grenze = plan.teile[math.clamp(stufe, 1, 3)]
+	local bx, bz = ((kt:GetAttribute("Breite") or 0) :: number) / 2, ((kt:GetAttribute("Tiefe") or 0) :: number) / 2
+
+	-- Was steht am Boden? Alles steht rechtwinklig, manche Hütte aber um eine Vierteldrehung gedreht: Breite und Tiefe entlang der Karte ausrechnen
+	local fest: { Kasten } = {}
+	local tueren: { BasePart }, haeuser: { BasePart } = {}, {}
+	type Platte = { t: Part, x: number, z: number, r: number, oben: number }
+	local flach: { Platte } = {} -- was als Platte auf dem Boden liegt: Wege, Flecken, Pfützen; r = so weit reicht sie höchstens
+	local gross = bild.schatten or {}
+	for i, t in kt:GetDescendants() do
+		if t:IsA("Part") then
+			local p, g = t.Position, t.Size
+			if t.CanCollide and (t.Name == "Wand" or t.Name == "Kiste" or t.Name == "Mauer") and p.Y - g.Y / 2 < 0.3 and p.Y < 40 then
+				local walze = t.Shape == Enum.PartType.Cylinder
+				local r, l = t.CFrame.RightVector, t.CFrame.LookVector
+				local hx = if walze then g.Y / 2 else (math.abs(r.X) * g.X + math.abs(l.X) * g.Z) / 2
+				local hz = if walze then g.Z / 2 else (math.abs(r.Z) * g.X + math.abs(l.Z) * g.Z) / 2
+				table.insert(fest, { x = p.X, z = p.Z, hx = hx, hz = hz, oben = if walze then g.X else g.Y, rand = t.Name == "Mauer" })
+				if t.Name == "Wand" and t.Material == Enum.Material.WoodPlanks then table.insert(haeuser, t) end
+			elseif t.Name == "Tuer" and p.Y - g.Y / 2 < 0.5 then
+				table.insert(tueren, t)
+			elseif not t.CanCollide and t.Transparency < 0.95 and p.Y < 0.4 and p.Y > -1 and g.X * g.Z + g.Y * g.Z > 1 and t.CFrame.LookVector.Y < 0.01 then
+				local cf = t.CFrame
+				table.insert(flach, { t = t, x = p.X, z = p.Z, r = g.Magnitude / 2, oben = p.Y + (math.abs(cf.RightVector.Y) * g.X + math.abs(cf.UpVector.Y) * g.Y + math.abs(cf.LookVector.Y) * g.Z) / 2 })
+			end
+			if stufe >= 3 and gross[t.Name] then table.insert(werfer, t) end
+		end
+		if i % 200 == 0 and not weiter() then return end
+	end
+	local function frei(x: number, zz: number, r: number): boolean
+		if math.abs(x) > bx - r or math.abs(zz) > bz - r then return false end
+		for _, k in fest do
+			if math.abs(x - k.x) < k.hx + r and math.abs(zz - k.z) < k.hz + r then return false end
+		end
+		return true
+	end
+
+	-- Alle Seiten sammeln, an denen Schnee liegen bleibt; die von der Sonne beschienenen zuerst: Dort sieht man im Streiflicht sein Relief
+	type Seite = { x: number, z: number, nx: number, nz: number, lang: number, wert: number, saat: number }
+	local seiten: { Seite } = {}
+	local s = if bild.sonne then bild.sonne.richtung else Vector3.new(0, 1, 0)
+	for _, k in fest do
+		for _, n in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+			local nx, nz = n[1], n[2]
+			local lang = if nx ~= 0 then k.hz * 2 else k.hx * 2
+			if lang < 1.6 then continue end
+			local x, zz = k.x + nx * k.hx, k.z + nz * k.hz
+			if k.rand and nx * x + nz * zz > 0 then continue end -- Außenseite der Mauer
+			-- lange Mauern in Stücke
+			local st = math.max(1, math.floor(lang / 12 + 0.5))
+			for j = 1, st do
+				local v = (j - 0.5) / st * lang - lang / 2
+				local sx, sz = x + math.abs(nz) * v, zz + math.abs(nx) * v
+				if not frei(sx + nx * 0.9, sz + nz * 0.9, 0.7) then continue end
+				local nr = math.floor(math.abs(sx * 31 + sz * 57 + nx * 7 + nz * 13)) % 99991 + 11
+				saat = nr
+				z()
+				table.insert(seiten, { x = sx, z = sz, nx = nx, nz = nz, lang = lang / st, wert = (if nx * s.X + nz * s.Z > 0.2 then 1 else 0.35) * (0.6 + z() * 0.8) * (if k.rand then 0.8 else 1), saat = nr })
+			end
+		end
+		if not weiter() then return end
+	end
+	table.sort(seiten, function(a: Seite, b: Seite): boolean
+		if a.wert ~= b.wert then return a.wert > b.wert end
+		if a.x ~= b.x then return a.x < b.x end
+		return a.z < b.z
+	end)
+
+	-- Höhe des Bodens an einer Stelle und das Teil, das dort oben liegt (nil = der Boden selbst)
+	local hier: { Platte } = {} -- nur was in der Nähe der Tür liegt: Alle Platten bei jedem Schritt zu prüfen, dauerte 30-mal so lange
+	local function boden(x: number, zz: number): (number, BasePart?)
+		local oben, was: BasePart? = 0, nil
+		for _, k in hier do
+			local t = k.t
+			if k.oben <= oben or math.abs(x - k.x) > k.r or math.abs(zz - k.z) > k.r then continue end
+			local g = t.Size
+			local o = t.CFrame:PointToObjectSpace(Vector3.new(x, t.Position.Y, zz))
+			local drin
+			if t.Shape == Enum.PartType.Cylinder then
+				drin = (o * Vector3.new(0, 1, 1)).Magnitude < math.min(g.Y, g.Z) / 2
+			else
+				drin = math.abs(o.X) < g.X / 2 and math.abs(o.Z) < g.Z / 2
+			end
+			if drin then oben, was = k.oben, t end
+		end
+		return oben, was
+	end
+	-- Alte Betonplatten in der Gasse: abgelaufen, leicht verrutscht, hier und da fehlt eine. Flach wie die Wege, niemand bleibt daran hängen
+	A.platten = 0
+	for _, f in if stufe >= 3 then plan.platten or {} else {} do
+		hier = flach
+		local nx, nz = math.max(1, math.floor((f.x1 - f.x0) / f.lang + 0.5)), math.max(1, math.floor((f.z1 - f.z0) / f.breit + 0.5))
+		local lx, lz = (f.x1 - f.x0) / nx, (f.z1 - f.z0) / nz
+		for i = 1, nx do
+			for j = 1, nz do
+				saat = 9000 + i * 311 + j * 7919
+				z()
+				local fehlt = z() < 0.1
+				local x, zz = f.x0 + (i - 0.5) * lx + (z() - 0.5) * 0.12, f.z0 + (j - 0.5) * lz + (z() - 0.5) * 0.12
+				local ton, dreh = 0.88 + z() * 0.2, (z() - 0.5) * 0.02
+				if fehlt or A.teile > grenze * 0.4 then continue end
+				local gut = true
+				for _, eck in { { 0, 0 }, { -0.45, -0.45 }, { 0.45, -0.45 }, { -0.45, 0.45 }, { 0.45, 0.45 } } do
+					local px, pz = x + eck[1] * lx, zz + eck[2] * lz
+					if not frei(px, pz, 0.35) or boden(px, pz) > 0 then gut = false end
+				end
+				if not gut then continue end
+				local c0 = f.farbe
+				local p = teil(Vector3.new(lx - 0.16, 0.08, lz - 0.16), CFrame.new(x, 0.02 + z() * 0.012, zz) * CFrame.Angles(0, dreh, 0), Color3.new(c0.R * ton, c0.G * ton, c0.B * ton), Enum.Material.Concrete)
+				KB.auftragen(p, f.stoff)
+				table.insert(flach, { t = p, x = x, z = zz, r = p.Size.Magnitude / 2, oben = p.Position.Y + 0.04 })
+				A.platten += 1
+			end
+		end
+		if not weiter() then return end
+	end
+
+	-- Trittspuren: von jeder Tür ein paar Schritte hinaus in den Schnee. Geräumte Wege behalten keine: Dort lägen sie unter der Platte.
+	-- Ein Abdruck sind zwei flache runde Mulden (Ballen und Ferse), auf „Hoch“ mit hellem aufgeworfenem Rand
+	local spur, rand = plan.schneefarbe:Lerp(Color3.fromRGB(96, 112, 138), 0.42), plan.schneefarbe:Lerp(Color3.new(1, 1, 1), 0.35)
+	local SCHNEE = Enum.Material.Snow
+	local function mulde(x: number, zz: number, d: number, hoch: number, farbe: Color3)
+		teil(Vector3.new(0.02, d, d), CFrame.new(x, hoch - 0.01, zz) * CFrame.Angles(0, 0, math.pi / 2), farbe, SCHNEE, Enum.PartType.Cylinder)
+	end
+	A.spuren = 0
+	for nr, t in tueren do
+		if A.teile > grenze * (if stufe >= 3 then 0.35 else 0.9) then break end
+		local p = t.Position
+		local quer = (t.Size.X < t.Size.Z) == (math.abs(t.CFrame.RightVector.X) > 0.5) -- die Tür schaut nach ±X
+		local haus: BasePart?, nah = nil, 1e9
+		for _, h in haeuser do
+			local d = (Vector3.new(h.Position.X, 0, h.Position.Z) - Vector3.new(p.X, 0, p.Z)).Magnitude
+			if d < nah then haus, nah = h, d end
+		end
+		if not haus or nah > 16 then continue end
+		local rx, rz = if quer then math.sign(p.X - haus.Position.X) else 0, if quer then 0 else math.sign(p.Z - haus.Position.Z)
+		if rx == 0 and rz == 0 then continue end
+		hier = {}
+		for _, k in flach do
+			if math.abs(p.X - k.x) < k.r + 13 and math.abs(p.Z - k.z) < k.r + 13 then table.insert(hier, k) end
+		end
+		-- fünf Richtungen probieren und die nehmen, die am weitesten durch Schnee führt
+		local beste: { { number } } = {}
+		for versuch = 1, 5 do
+			saat = 77 + nr * 131 + versuch * 977
+			z()
+			local w = math.atan2(rz, rx) + (versuch - 3) * 0.42 + (z() - 0.5) * 0.3
+			local x, zz = p.X + rx * 1.1, p.Z + rz * 1.1
+			local weg: { { number } } = {}
+			for i = 1, if stufe >= 3 then 11 else 6 do
+				w += (z() - 0.5) * 0.22
+				x += math.cos(w) * 0.95
+				zz += math.sin(w) * 0.95
+				local seite = if i % 2 == 0 then 0.26 else -0.26
+				local fx, fz = x - math.sin(w) * seite, zz + math.cos(w) * seite
+				if not frei(fx, fz, 0.5) then break end
+				local h, was = boden(fx, fz)
+				if was and select(2, KB.roh(was)) ~= SCHNEE then continue end
+				local h2 = boden(fx - math.cos(w) * 0.34, fz - math.sin(w) * 0.34)
+				if math.abs(h - h2) < 0.004 then table.insert(weg, { fx, fz, w, h }) end
+			end
+			if #weg > #beste then beste = weg end
+		end
+		for _, b in beste do
+			local fx, fz, w, h = b[1], b[2], b[3], b[4]
+			if stufe >= 3 then mulde(fx + 0.02, fz + 0.03, 0.66, h + 0.012, rand) end
+			mulde(fx, fz, 0.52, h + 0.022, spur)
+			mulde(fx - math.cos(w) * 0.34, fz - math.sin(w) * 0.34, 0.38, h + 0.022, spur)
+			A.spuren += 1
+		end
+		if not weiter() then return end
+	end
+
+	local schnee = plan.schneefarbe
+	-- An den Rändern der geräumten Wege liegen Brocken vom Räumen, in Haufen und ungleich weit weg: Sonst wäre der Übergang eine Linie wie mit dem Lineal
+	if stufe >= 3 then
+		local wege: { Platte } = {}
+		for _, k in flach do
+			if k.t.Name == "Weg" and k.t.Shape == Enum.PartType.Block then table.insert(wege, k) end
+		end
+		local jeder = math.floor(A.WEG / math.max(1, #wege * 2) / 4 + 0.5)
+		for nr, k in wege do
+			local g, cf = k.t.Size, k.t.CFrame
+			local laengs = g.X >= g.Z
+			local lang, breit = if laengs then g.X else g.Z, if laengs then g.Z else g.X
+			for _, s2 in { -1, 1 } do
+				saat = 5000 + nr * 211 + s2 * 37
+				z()
+				for i = 1, jeder do
+					local v = ((i - 0.15 - z() * 0.7) / jeder - 0.5) * lang
+					for _ = 1, 3 + math.floor(z() * 3) do
+						local v2, q = v + (z() + z() - 1) * 2.6, s2 * (breit / 2 + (z() - 0.35) * 0.9)
+						local p = cf * (if laengs then Vector3.new(v2, 0, q) else Vector3.new(q, 0, v2))
+						local d = 0.2 + z() * z() * 0.34
+						if A.netze >= plan.netze * 0.5 or not frei(p.X, p.Z, 0.6) then continue end
+						local b = teil(Vector3.new(d * (1 + z() * 0.6), d * 0.8, d), CFrame.new(p.X, k.oben + d * 0.2, p.Z) * CFrame.Angles(z() * 0.5, z() * 6, z() * 0.5), schnee, Enum.Material.SmoothPlastic)
+						netz(b, "fels")
+					end
+				end
+			end
+			if not weiter() then return end
+		end
+	end
+
+	-- Wehen und Brocken
+	for _, e in if stufe >= 3 then seiten else {} do -- fertige Formen nur auf „Hoch“
+		if A.teile > grenze - 9 or A.netze > plan.netze - 9 then break end
+		saat = e.saat * 7 + 3
+		z()
+		local qx, qz = math.abs(e.nz), math.abs(e.nx) -- die Wand entlang
+		local cf = CFrame.lookAt(Vector3.new(), Vector3.new(e.nx, 0, e.nz)) -- −Z zeigt von der Wand weg: Dorthin läuft der Keil flach aus
+		local n = if e.lang > 8 then 2 else 1
+		for i = 1, n do
+			local b = math.min(e.lang - 0.8, 2.2 + z() * 3.4)
+			local v = (z() - 0.5) * math.max(0, e.lang - b - 0.8)
+			local tief, hoch = 1.5 + z() * 1.1, 0.3 + z() * 0.22
+			local x, zz = e.x + qx * v, e.z + qz * v
+			if not frei(x + e.nx * (tief + 0.2), zz + e.nz * (tief + 0.2), 0.2) then continue end
+			-- eine flache Wehe an der Wand, daneben eine kleinere: zusammen eine unruhige Kante statt einer glatten Beule
+			local ton = schnee:Lerp(Color3.new(1, 1, 1), z() * 0.1)
+			for j = 0, if e.lang > 4 then 1 else 0 do
+				local m = if j == 0 then 1 else 0.5 + z() * 0.25
+				local seite = if j == 0 then 0 else (if z() < 0.5 then -1 else 1) * b * 0.46
+				local h = hoch * m
+				local w = teil(Vector3.new(b * m, h * 1.9, tief * 2 * m), CFrame.new(x + qx * seite + e.nx * 0.3, h * 0.05, zz + qz * seite + e.nz * 0.3) * cf.Rotation * CFrame.Angles(0, (z() - 0.5) * 0.3, 0), ton, Enum.Material.SmoothPlastic)
+				netz(w, "wolke")
+			end
+		end
+		-- Brocken in einer Gruppe, nie einzeln verstreut; kleinere als 0,3 Studs sieht niemand, sie kosten aber gleich viel
+		if z() < 0.62 then
+			local v = (z() - 0.5) * math.max(0, e.lang - 2)
+			for i = 1, 2 + math.floor(z() * 3) do
+				local g = 0.3 + z() * z() * 0.24
+				local x, zz = e.x + qx * (v + (z() - 0.5) * 2.4) + e.nx * (1.2 + z() * 1.5), e.z + qz * (v + (z() - 0.5) * 2.4) + e.nz * (1.2 + z() * 1.5)
+				if not frei(x, zz, 0.5) then continue end
+				local p = teil(Vector3.new(g * (1 + z() * 0.5), g * 0.8, g), CFrame.new(x, g * 0.26, zz) * CFrame.Angles(z() * 0.5, z() * 6, z() * 0.5), schnee:Lerp(Color3.fromRGB(150, 172, 200), z() * 0.35), Enum.Material.SmoothPlastic)
+				netz(p, "fels")
+				if g > 0.38 and A.schatten < plan.schatten then
+					table.insert(werfer, p)
+					A.schatten += 1
+				end
+			end
+		end
+		if not weiter() then return end
+	end
+	if stufe >= 3 then schatten(Leistung.sparen < 1) end
+	A.sekunden = zeit.sekunden()
+	A.fertig = true
+end
+
+-- Nachsehen, ob sich Karte oder Grafikstufe geändert haben
+function A.pruefen()
+	local kt, s = workspace:FindFirstChild("Karte"), Leistung.stufe
+	if kt == karte and s == stufe then
+		-- Wird es eng, fallen die zusätzlichen Schatten als Erstes weg (und kommen mit der Entlastung zurück)
+		if A.fertig and #werfer > 0 and A.wirft ~= (Leistung.sparen < 1) then schatten(Leistung.sparen < 1) end
+		return
+	end
+	karte, stufe = kt, s
+	abbauen()
+	local bild = KB.fuer(if kt then kt:GetAttribute("Bild") :: string? else nil)
+	local plan = bild and bild.anbau
+	if kt and bild and plan and s >= 2 then
+		Zierwerk.pruefen() -- sonst gälte sein „fertig“ gleich noch für die alte Karte
+		task.spawn(bauen, kt, bild, plan)
+	else
+		A.fertig = true
+	end
+end
+
+function A.start()
+	local zeit = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		zeit += dt
+		if zeit < 0.5 then return end
+		zeit = 0
+		A.pruefen()
+	end)
+end
+
+return A
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="120">
           <Properties>
             <string name="Name">Ansage</string>
             <string name="Source"><![CDATA[--!strict
@@ -73881,7 +74912,7 @@ return A
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="109">
+        <Item class="ModuleScript" referent="121">
           <Properties>
             <string name="Name">Aufsatz</string>
             <string name="Source"><![CDATA[--!strict
@@ -74216,7 +75247,7 @@ return A
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="110">
+        <Item class="ModuleScript" referent="122">
           <Properties>
             <string name="Name">AuraLeben</string>
             <string name="Source"><![CDATA[--!strict
@@ -74400,7 +75431,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="111">
+        <Item class="ModuleScript" referent="123">
           <Properties>
             <string name="Name">Basenbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -75995,7 +77026,7 @@ return BB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="112">
+        <Item class="ModuleScript" referent="124">
           <Properties>
             <string name="Name">Basismenue</string>
             <string name="Source"><![CDATA[--!strict
@@ -76707,7 +77738,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="113">
+        <Item class="ModuleScript" referent="125">
           <Properties>
             <string name="Name">Besitzermenue</string>
             <string name="Source"><![CDATA[--!strict
@@ -76806,7 +77837,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="114">
+        <Item class="ModuleScript" referent="126">
           <Properties>
             <string name="Name">Besucher</string>
             <string name="Source"><![CDATA[--!strict
@@ -77013,7 +78044,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="115">
+        <Item class="ModuleScript" referent="127">
           <Properties>
             <string name="Name">Bodenlicht</string>
             <string name="Source"><![CDATA[--!strict
@@ -77319,7 +78350,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="116">
+        <Item class="ModuleScript" referent="128">
           <Properties>
             <string name="Name">Boss</string>
             <string name="Source"><![CDATA[--!strict
@@ -77450,7 +78481,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="117">
+        <Item class="ModuleScript" referent="129">
           <Properties>
             <string name="Name">Buehne</string>
             <string name="Source"><![CDATA[--!strict
@@ -78198,7 +79229,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="118">
+        <Item class="ModuleScript" referent="130">
           <Properties>
             <string name="Name">Effekte</string>
             <string name="Source"><![CDATA[--!strict
@@ -79448,7 +80479,7 @@ return E
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="119">
+        <Item class="ModuleScript" referent="131">
           <Properties>
             <string name="Name">Einstieg</string>
             <string name="Source"><![CDATA[--!strict
@@ -79733,7 +80764,7 @@ return E
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="120">
+        <Item class="ModuleScript" referent="132">
           <Properties>
             <string name="Name">Feldbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -80212,7 +81243,7 @@ return FB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="121">
+        <Item class="ModuleScript" referent="133">
           <Properties>
             <string name="Name">Ferne</string>
             <string name="Source"><![CDATA[--!strict
@@ -80225,6 +81256,7 @@ return FB
 -- Gebaut wird in kleinen Zeitscheiben, damit kein Bild hängen bleibt.
 local RunService = game:GetService("RunService")
 local Form = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Form"))
+local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 local Gelaende = require(script.Parent.Gelaende)
 local Leistung = require(script.Parent.Leistung)
 
@@ -80836,11 +81868,17 @@ local function bauen(k: Instance, welt: string, W: number, H: number)
 	saat = 7
 	local menge = if stufe >= 3 then 1 else 0.5
 	local L = Gelaende.land(welt, W, H)
+	local bild = Kartenbild.fuer(k:GetAttribute("Bild") :: string?)
+	local tal = bild and bild.tal
+	if L and tal then
+		Gelaende.tal(L, W, H, tal)
+		L.schattenlos = true -- ein Berg vor der tiefen Sonne legte sonst das halbe Feld in Schatten
+	end
 	local zier: Instance? = nil
 	zeit.warten(function() zier = k:WaitForChild("Zierde", 10) end)
 	if lauf ~= meiner then return end
 	if L and zier then
-		local kennung = `{welt}/{W}/{H}`
+		local kennung = `{welt}/{W}/{H}` .. (if tal then "/" .. table.concat(tal, "/") else "") -- gleiche Welt und Größe, aber mit Tal: anderes Gelände
 		if steht ~= kennung then
 			leeren()
 			steht = "im Bau" -- ein abgebrochener Bau darf nie als fertig gelten
@@ -80966,7 +82004,7 @@ return F
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="122">
+        <Item class="ModuleScript" referent="134">
           <Properties>
             <string name="Name">Fernleben</string>
             <string name="Source"><![CDATA[--!strict
@@ -81058,7 +82096,7 @@ return F
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="123">
+        <Item class="ModuleScript" referent="135">
           <Properties>
             <string name="Name">Gelaende</string>
             <string name="Source"><![CDATA[--!strict
@@ -81447,6 +82485,24 @@ function G.land(welt: string, W: number, H: number): Land?
 	return if bau then bau(W, H) else nil
 end
 
+-- Ein Tal in den Bergen, durch das eine tiefe Sonne auf das Feld scheint. tal = { Richtung in Grad (0 = +X, 90 = +Z), halbe Breite in Grad,
+-- so hoch darf der Berg darin stehen (Winkel über der Mauer) } – an den Rändern steigt es sanft wieder an
+function G.tal(L: Land, W: number, H: number, tal: { number })
+	local alt = L.hoehe
+	local mitte, breit, steil = math.rad(tal[1]), math.rad(tal[2]), math.tan(math.rad(tal[3]))
+	local cx, cz = math.cos(mitte), math.sin(mitte)
+	local innen, aussen = math.cos(breit), math.cos(breit + math.rad(12))
+	L.hoehe = function(x: number, z: number, d: number): number
+		local v = alt(x, z, d)
+		local c = (x * cx + z * cz) / max(1, sqrt(x * x + z * z))
+		if c <= aussen then return v end
+		local grenze = 4 + d * steil
+		if v <= grenze then return v end
+		-- darüber bleibt ein Zehntel der Form stehen, sonst wäre der Talboden glatt wie gewalzt
+		return v + (grenze + (v - grenze) * 0.1 - v) * weich(aussen, innen, c)
+	end
+end
+
 -- Höhe des Geländes an einem Punkt (auch für Bäume und Kristalle, die Ferne.luau darauf stellt)
 function G.hoehe(L: Land, W: number, H: number, x: number, z: number): number
 	local dx, dz = max(abs(x) - W / 2, 0), max(abs(z) - H / 2, 0)
@@ -81636,7 +82692,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="124">
+        <Item class="ModuleScript" referent="136">
           <Properties>
             <string name="Name">GestenLeiste</string>
             <string name="Source"><![CDATA[--!strict
@@ -81821,7 +82877,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="125">
+        <Item class="ModuleScript" referent="137">
           <Properties>
             <string name="Name">Glas</string>
             <string name="Source"><![CDATA[--!strict
@@ -82159,7 +83215,7 @@ return Glas
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="126">
+        <Item class="ModuleScript" referent="138">
           <Properties>
             <string name="Name">Graffiti</string>
             <string name="Source"><![CDATA[--!strict
@@ -82552,7 +83608,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="127">
+        <Item class="ModuleScript" referent="139">
           <Properties>
             <string name="Name">GraffitiBau</string>
             <string name="Source"><![CDATA[--!strict
@@ -83736,7 +84792,7 @@ return P
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="128">
+        <Item class="ModuleScript" referent="140">
           <Properties>
             <string name="Name">GraffitiBilder1</string>
             <string name="Source"><![CDATA[--!strict
@@ -84800,7 +85856,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="129">
+        <Item class="ModuleScript" referent="141">
           <Properties>
             <string name="Name">GraffitiBilder2</string>
             <string name="Source"><![CDATA[--!strict
@@ -85777,7 +86833,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="130">
+        <Item class="ModuleScript" referent="142">
           <Properties>
             <string name="Name">GraffitiBilder3</string>
             <string name="Source"><![CDATA[--!strict
@@ -86308,7 +87364,7 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="131">
+        <Item class="ModuleScript" referent="143">
           <Properties>
             <string name="Name">GraffitiForm</string>
             <string name="Source"><![CDATA[--!strict
@@ -86869,7 +87925,7 @@ return F
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="132">
+        <Item class="ModuleScript" referent="144">
           <Properties>
             <string name="Name">GraffitiPinsel</string>
             <string name="Source"><![CDATA[--!strict
@@ -87182,7 +88238,7 @@ return P
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="133">
+        <Item class="ModuleScript" referent="145">
           <Properties>
             <string name="Name">GraffitiSchrift</string>
             <string name="Source"><![CDATA[--!strict
@@ -87294,7 +88350,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="134">
+        <Item class="ModuleScript" referent="146">
           <Properties>
             <string name="Name">Gui</string>
             <string name="Source"><![CDATA[--!strict
@@ -89360,7 +90416,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="135">
+        <Item class="ModuleScript" referent="147">
           <Properties>
             <string name="Name">Haltung</string>
             <string name="Source"><![CDATA[--!strict
@@ -89988,7 +91044,7 @@ return H
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="136">
+        <Item class="ModuleScript" referent="148">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--!strict
@@ -90964,7 +92020,7 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="137">
+        <Item class="ModuleScript" referent="149">
           <Properties>
             <string name="Name">HudBild</string>
             <string name="Source"><![CDATA[--!strict
@@ -91206,7 +92262,425 @@ return B
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="138">
+        <Item class="ModuleScript" referent="150">
+          <Properties>
+            <string name="Name">Kartenlicht</string>
+            <string name="Source"><![CDATA[--!strict
+-- Kartenlicht (25.12.): legt auf Karten mit neuem Aussehen (shared/Kartenbild.luau) deren Licht über das des Servers – tiefere Sonne, kühle Schatten,
+-- Dunst erst ab einem Abstand, dunkle Bildecken – und stellt dazu Strahler, Lichtbahnen und Staub auf. Alles nur auf dem eigenen Gerät und je Grafikstufe.
+-- Wichtig ist das Zurückstellen: Setzt der Server auf der nächsten Karte denselben Wert wie vorher, überträgt Roblox nichts, und ein örtlich geänderter
+-- Wert bliebe stehen. Darum merkt sich der Server sein ganzes Licht im Attribut „Grundlicht“, und hier wird immer der volle Satz geschrieben.
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local KB = require(RS.Shared.Kartenbild)
+local Leistung = require(script.Parent.Leistung)
+local Vollbild = require(script.Parent.Vollbild)
+
+local KL = {}
+KL.an = nil :: string? -- Karte, deren Licht gerade gilt
+KL.stufe = 0
+KL.zahl = { strahler = 0, baender = 0, staub = 0 } -- gerade aufgestellt (für die Prüfung)
+KL.ECKE = 1.4142
+KL.GEHAEUSE = Vector3.new(1.5, 0.6, 0.44)
+KL.WEICH = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- eingebauter weicher weißer Fleck
+
+local werte: KB.Werte? = nil -- Grundlicht mit den Werten der Karte darüber
+local schluessel = ""
+
+-- ---------- Sonne ----------
+-- Aus Uhrzeit und Breite macht Roblox die Richtung; wie genau, steht nirgends. Darum nachsehen statt rechnen: alle Breiten einmal durchgehen und die
+-- nehmen, bei der die Sonne dort steht, wo die Karte sie braucht. Meldet Roblox die neue Richtung erst im nächsten Bild, sehen alle Breiten gleich aus –
+-- dann gilt die erste aus der Liste, und jeder spätere Durchlauf (alle 4 Sekunden) misst nach und versucht notfalls die nächste.
+type Stand = { breite: number, offen: { number }, beste: number, mass: number, seit: number }
+local stand: { [string]: Stand } = {}
+KL.stand = stand
+local function messen(ziel: Vector3): number return Lighting:GetSunDirection().Unit:Dot(ziel) end
+local function sonne(name: string, bild: KB.Bild, w: KB.Werte)
+	local s = bild.sonne
+	if not s then return end
+	w["Lighting.ClockTime"] = s.uhr
+	local st = stand[name]
+	if not st then
+		local alteUhr, alteBreite = Lighting.ClockTime, Lighting.GeographicLatitude
+		local ziel = s.richtung.Unit
+		Lighting.ClockTime = s.uhr
+		Lighting.GeographicLatitude = s.breiten[1]
+		local wahl, beste = s.breiten[1], messen(ziel)
+		local erste, bewegt = beste, false
+		for b = -90, 90, 2 do
+			Lighting.GeographicLatitude = b
+			local wert = messen(ziel)
+			if math.abs(wert - erste) > 0.02 then bewegt = true end
+			if wert > beste + 0.002 then wahl, beste = b, wert end
+		end
+		Lighting.ClockTime, Lighting.GeographicLatitude = alteUhr, alteBreite
+		if not bewegt then wahl, beste = s.breiten[1], -2 end
+		st = { breite = wahl, offen = if bewegt then {} else table.clone(s.breiten), beste = wahl, mass = -2, seit = os.clock() }
+		stand[name] = st
+	end
+	w["Lighting.GeographicLatitude"] = st.breite
+end
+-- nachmessen, sobald die Sonne steht. true = andere Breite nehmen
+local function nachmessen(name: string, bild: KB.Bild): boolean
+	local s, st = bild.sonne, stand[name]
+	if not s or not st or #st.offen == 0 or math.abs(Lighting.GeographicLatitude - st.breite) > 0.01 or os.clock() - st.seit < 1 then return false end
+	local wert = messen(s.richtung.Unit)
+	if wert > st.mass then st.beste, st.mass = st.breite, wert end
+	table.remove(st.offen, 1)
+	if wert > 0.97 then
+		table.clear(st.offen)
+		return false
+	end
+	local neu = st.offen[1] or st.beste
+	if neu == st.breite then return false end
+	st.breite, st.seit = neu, os.clock()
+	return true
+end
+
+-- ---------- Dunkle Bildecken ----------
+local rand: Frame? = nil
+local function raender(dunkel: number)
+	local r = rand
+	if dunkel <= 0 then
+		if r then r.Visible = false end
+		return
+	end
+	if not r then
+		local g = Instance.new("ScreenGui")
+		g.AutoLocalize = false
+		g.Name, g.ResetOnSpawn, g.IgnoreGuiInset, g.DisplayOrder = "Kartenrand", false, true, 1 -- unter Fernrohr (4) und Anzeige (5)
+		local f = Instance.new("Frame")
+		f.Name, f.BackgroundColor3, f.BorderSizePixel, f.Active = "Rand", Color3.fromRGB(6, 9, 16), 0, false
+		local v = Instance.new("UIGradient")
+		-- von der Mitte nach außen; ohne diese Art gäbe es einen schrägen Balken quer durchs Bild, dann lieber gar nichts
+		local ok = pcall(function() v.Type = Enum.GradientType.Elliptical end)
+		if not ok then
+			g:Destroy()
+			return
+		end
+		-- Ohne Streckung reicht die Ellipse nur bis zur Mitte der Bildkanten, und alles dahinter wäre voll dunkel: ein Rahmen statt dunkler Ecken.
+		-- Mal Wurzel 2 liegt ihr Ende genau in den Ecken
+		v.Scale = KL.ECKE
+		v.Parent = f
+		f.Parent = g
+		g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		Vollbild.flaeche(f)
+		rand, r = f, f
+	end
+	local f = r :: Frame
+	local v = f:FindFirstChildOfClass("UIGradient")
+	if v then
+		v.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(0.82, 1 - dunkel * 0.4), NumberSequenceKeypoint.new(1, 1 - dunkel),
+		})
+	end
+	f.Visible = true
+end
+
+-- ---------- Strahler, Lichtbahnen, Staub ----------
+local ordner: Folder? = nil
+local baender: { Beam } = {}
+local function teil(name: string, groesse: Vector3, cf: CFrame, f: Folder): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Size, p.CFrame = groesse, cf
+	p.Parent = f
+	return p
+end
+local function abbauen()
+	local o = ordner
+	ordner = nil
+	table.clear(baender)
+	KL.zahl = { strahler = 0, baender = 0, staub = 0 }
+	if o then o:Destroy() end
+end
+local function aufbauen(bild: KB.Bild, stufe: number)
+	abbauen()
+	if stufe <= 1 then return end -- „Niedrig“ bekommt nichts dazu
+	local f = Instance.new("Folder")
+	f.Name = "Kartenlicht"
+	for _, s in bild.strahler or {} do
+		local cf = CFrame.lookAt(s.ort, s.ziel)
+		local p
+		if s.halle then -- hängt an der Lampe, die in der Halle schon leuchtet
+			p = teil("Strahler", Vector3.new(0.2, 0.2, 0.2), cf, f)
+			p.Transparency = 1
+		else
+			-- Das Gehäuse sitzt gerade und flach an der Wand (sonst ragte eine Ecke fast 1 Stud ins Feld), nur das Licht darin ist geneigt
+			local weg = s.ziel - s.ort
+			local gerade = if math.abs(weg.X) > math.abs(weg.Z) then Vector3.new(math.sign(weg.X), 0, 0) else Vector3.new(0, 0, math.sign(weg.Z))
+			local flach = CFrame.lookAt(s.ort, s.ort + gerade)
+			local kasten = teil("Strahler", KL.GEHAEUSE, flach, f)
+			kasten.Color, kasten.Material = Color3.fromRGB(52, 57, 64), Enum.Material.Metal
+			local glas = teil("Strahlerglas", Vector3.new(1.24, 0.34, 0.06), flach * CFrame.new(0, -0.04, -KL.GEHAEUSE.Z / 2), f)
+			glas.Color, glas.Material = s.farbe:Lerp(Color3.new(1, 1, 1), 0.35), Enum.Material.Neon
+			p = teil("Strahlerlicht", Vector3.new(0.2, 0.2, 0.2), cf, f)
+			p.Transparency = 1
+		end
+		local l = Instance.new("SpotLight")
+		l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Front, s.winkel, s.weit, s.hell, s.farbe, false
+		l.Parent = p
+		KL.zahl.strahler += 1
+	end
+	if stufe >= 3 then
+		local anker: Part? = nil
+		for _, b in (bild.baender or {}) :: { KB.Band } do
+			local a = anker or teil("Anker", Vector3.new(0.2, 0.2, 0.2), CFrame.new(), f)
+			a.Transparency = 1
+			anker = a
+			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+			a0.Position, a1.Position = b.von, b.nach
+			a0.Parent, a1.Parent = a, a
+			local z = Instance.new("Beam")
+			z.Name = "Lichtbahn"
+			z.Attachment0, z.Attachment1 = a0, a1
+			z.Width0, z.Width1 = b.breit0, b.breit1
+			z.Texture, z.TextureMode, z.TextureLength, z.TextureSpeed = KL.WEICH, Enum.TextureMode.Stretch, 1, 0
+			z.Color = ColorSequence.new(b.farbe)
+			z.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, b.durch), NumberSequenceKeypoint.new(1, math.min(1, b.durch + 0.08)) })
+			z.LightEmission, z.LightInfluence, z.FaceCamera, z.Segments = 1, 0, true, 1
+			z.Parent = a
+			table.insert(baender, z)
+			KL.zahl.baender += 1
+		end
+		for _, s in bild.staub or {} do
+			local p = teil("Staub", s.groesse, CFrame.new(s.ort), f)
+			p.Transparency = 1
+			local e = Instance.new("ParticleEmitter")
+			e.Name = "Treiben" -- so schaltet Leistung.luau alles ab, was durch die Luft treibt
+			e.Texture = KL.WEICH
+			e.Rate, e.Lifetime, e.Speed = s.rate, NumberRange.new(4, 7), NumberRange.new(0.1, 0.4)
+			e.SpreadAngle = Vector2.new(180, 180)
+			e.Size = NumberSequence.new(0.07)
+			e.Color = ColorSequence.new(Color3.fromRGB(255, 240, 214))
+			e.LightInfluence, e.LightEmission = 1, 0.2
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.45), NumberSequenceKeypoint.new(0.7, 0.45), NumberSequenceKeypoint.new(1, 1) })
+			e.Parent = p
+			KL.zahl.staub += 1
+		end
+	end
+	f.Parent = workspace
+	ordner = f
+end
+
+-- ---------- Anwenden und Zurückstellen ----------
+-- Läuft bei jeder neuen Karte, jedem Stufenwechsel und alle vier Sekunden (Leistung.nachLicht); geschrieben wird nur, was abweicht
+function KL.pruefen()
+	local karte = workspace:FindFirstChild("Karte")
+	local name = karte and karte:GetAttribute("Bild") :: string?
+	local bild = KB.fuer(name)
+	local grund = Lighting:GetAttribute("Grundlicht") :: string?
+	if not bild or not grund or not name then
+		if KL.an then
+			KL.an, werte, schluessel = nil, nil, ""
+			abbauen()
+			raender(0)
+		end
+		-- Jedes Mal, nicht nur beim ersten: Kommt „Karte weg“ ein Bild früher an als das neue Grundlicht, hätte das alte sonst das letzte Wort
+		if grund then KB.setzen(KB.werte(grund)) end
+		return
+	end
+	local stufe = Leistung.stufe
+	local s = name .. " " .. stufe .. " " .. grund
+	if stufe >= 3 and s == schluessel and werte and nachmessen(name, bild) then werte["Lighting.GeographicLatitude"] = stand[name].breite end
+	if s ~= schluessel then
+		schluessel = s
+		local w = KB.werte(grund)
+		for k, v in if stufe >= 3 then bild.licht.hoch else bild.licht.flach do w[k] = v end
+		if stufe >= 3 then sonne(name, bild, w) end
+		werte = w
+		aufbauen(bild, stufe)
+		raender(if bild.rand then bild.rand[math.clamp(stufe, 1, 3)] else 0)
+		KL.an, KL.stufe = name, stufe
+	end
+	KB.setzen(werte :: KB.Werte)
+	local zeigen = Leistung.sparen < 2 -- Entlastung für „Auto“: zuerst ohne Lichtbahnen
+	for _, b in baender do
+		if b.Enabled ~= zeigen then b.Enabled = zeigen end
+	end
+end
+
+function KL.start()
+	Leistung.nachLicht = KL.pruefen
+	local function karte(k: Instance)
+		if k.Name == "Karte" then task.defer(KL.pruefen) end
+	end
+	workspace.ChildAdded:Connect(karte)
+	workspace.ChildRemoved:Connect(karte)
+	Lighting:GetAttributeChangedSignal("Grundlicht"):Connect(KL.pruefen)
+	KL.pruefen()
+end
+
+return KL
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="151">
+          <Properties>
+            <string name="Name">Kartenstoff</string>
+            <string name="Source"><![CDATA[--!strict
+-- Kartenstoff (25.12.): zeigt auf dem eigenen Gerät die Stoffe mit echten Bildern (shared/Kartenbild.luau, Attribut „Stoff“). Jedes Teil kommt in eingebautem
+-- Material an und bekommt seinen Stoff erst, wenn dessen Farbbild geladen ist. Lädt es nicht, bleibt das Teil, wie es ist – nie steht die aufgehellte Farbe
+-- ohne Bild da. „Niedrig“ zeigt keinen Stoff und lädt kein einziges Bild, „Mittel“ nur die der großen Flächen. Umgestellt wird in Häppchen wie beim Bauen
+-- (Leistung.bauzeit): Setzen kostet, und auf „Niedrig“ wechselt „Auto“ gerade dann, wenn es ohnehin ruckelt. Größe, Reibung und Treffer sind nicht berührt.
+local ContentProvider = game:GetService("ContentProvider")
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local KB = require(RS.Shared.Kartenbild)
+local StoffDaten = require(RS.Shared.StoffDaten)
+local Leistung = require(script.Parent.Leistung)
+
+local KS = {}
+KS.kaputt = {} :: { [string]: boolean } -- dieses Farbbild gibt es nicht (gelöscht oder gesperrt): nicht noch einmal versuchen
+KS.geladen = {} :: { [string]: boolean }
+KS.WARTE = 20 -- kam ein Bild nur nicht rechtzeitig, wird es nach so vielen Sekunden noch einmal versucht …
+KS.VERSUCHE = 3 -- … aber höchstens so oft je Karte
+
+local karte: Instance? = nil
+local bild: KB.Bild? = nil
+local stufe = 0
+local neues = false -- Es kamen Teile oder Bilder dazu: noch einmal durchgehen
+local laeuft = false
+local verbindung: RBXScriptConnection? = nil
+local laedt: { [string]: boolean } = {}
+local runde = 0 -- vergessen() zählt hoch: Was dann noch unterwegs ist, zählt nicht mehr
+local versucht: { [string]: { zahl: number, wann: number } } = {}
+local gilt: { [string]: boolean } = {} -- was diese Karte auf dieser Stufe zeigen soll
+
+-- Alle Teile durchgehen und zeigen oder verbergen, was nicht stimmt. Kommt unterwegs etwas dazu, gleich noch einmal
+local function umstellen()
+	if laeuft then return end
+	laeuft = true
+	task.spawn(function()
+		local zeit = Leistung.bauzeit(function(): boolean return true end)
+		while neues do
+			neues = false
+			local kt = karte
+			local orte = { kt }
+			for _, n in { "Mauerwerk", "Anbau" } do table.insert(orte, workspace:FindFirstChild(n)) end
+			for _, o in orte do
+				for i, t in o:GetDescendants() do
+					local n = if t:IsA("BasePart") then t:GetAttribute(KB.STOFF) :: string? else nil
+					if n then
+						local da = t:GetAttribute(KB.ROH) ~= nil
+						if KB.erlaubt(n) ~= da then
+							if da then KB.verbergen(t :: BasePart) else KB.zeigen(t :: BasePart) end
+							zeit.weiter()
+						end
+					end
+					if i % 150 == 0 then zeit.weiter() end
+					if karte ~= kt then break end
+				end
+				if karte ~= kt then break end
+			end
+			if karte ~= kt then neues = karte ~= nil end
+		end
+		laeuft = false
+	end)
+end
+
+local function laden(name: string)
+	local v, st = StoffDaten.VARIANTEN[name], versucht[name] or { zahl = 0, wann = -math.huge }
+	if not v or laedt[name] or KS.geladen[name] or KS.kaputt[name] or not KB.stoffDa(name) then return end
+	if st.zahl >= KS.VERSUCHE or os.clock() - st.wann < KS.WARTE then return end
+	versucht[name] = { zahl = st.zahl + 1, wann = os.clock() }
+	laedt[name] = true
+	local meine = runde
+	task.spawn(function()
+		local farbe = "rbxassetid://" .. (v[3] :: number)
+		local stand: Enum.AssetFetchStatus? = nil
+		-- alle drei Bilder zusammen: sonst sprängen Relief und Glanz nach. Es zählt nur das Farbbild. Als bloße Nummer meldet Roblox für jedes Bild „Failure“,
+		-- auch wenn es da ist (in Studio gemessen, 25.12.) – darum steckt jedes in einem ImageLabel
+		local liste: { Instance } = {}
+		for i = 3, 5 do
+			local b = Instance.new("ImageLabel")
+			b.Image = "rbxassetid://" .. (v[i] :: number)
+			table.insert(liste, b)
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(liste, function(id: string, s: Enum.AssetFetchStatus)
+				if id == farbe then stand = s end
+			end)
+		end)
+		for _, b in liste do b:Destroy() end
+		if meine ~= runde then return end
+		laedt[name] = nil
+		if stand == Enum.AssetFetchStatus.Success then
+			KS.geladen[name] = true
+			if gilt[name] then
+				KB.erlauben(name, true)
+				neues = true
+				umstellen()
+			end
+		elseif stand == Enum.AssetFetchStatus.Failure then
+			KS.kaputt[name] = true
+		end
+	end)
+end
+
+function KS.pruefen()
+	local kt, s = workspace:FindFirstChild("Karte"), Leistung.stufe
+	if kt ~= karte or s ~= stufe then
+		if kt ~= karte then
+			table.clear(versucht)
+			local v = verbindung
+			if v then v:Disconnect() end
+			-- die Karte kommt in Stücken an
+			verbindung = if kt then kt.DescendantAdded:Connect(function() neues = true end) else nil
+		end
+		karte, stufe = kt, s
+		bild = KB.fuer(if kt then kt:GetAttribute("Bild") :: string? else nil)
+		for n in gilt do KB.erlauben(n, false) end
+		table.clear(gilt)
+		for _, n in if bild then KB.stoffe(bild, s) else {} do
+			gilt[n] = true
+			if KS.geladen[n] then KB.erlauben(n, true) end
+		end
+		neues = true
+	end
+	if not bild then
+		neues = false
+		return
+	end
+	for n in gilt do laden(n) end
+	if neues then umstellen() end
+end
+
+-- Lädt gerade nichts und ist nichts mehr umzustellen?
+function KS.ruht(): boolean return not laeuft and not neues and next(laedt) == nil end
+-- für die Prüfung: alles Gemerkte verwerfen und die Bilder noch einmal laden
+function KS.vergessen()
+	table.clear(KS.kaputt)
+	table.clear(KS.geladen)
+	table.clear(versucht)
+	table.clear(laedt)
+	runde += 1
+	for n in gilt do KB.erlauben(n, false) end
+	table.clear(gilt)
+	karte, stufe = nil, 0
+end
+
+function KS.start()
+	local zeit = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		zeit += dt
+		if zeit < 0.5 then return end
+		zeit = 0
+		KS.pruefen()
+	end)
+	workspace.ChildAdded:Connect(function(k: Instance)
+		if k.Name == "Karte" then task.defer(KS.pruefen) end
+	end)
+	KS.pruefen()
+end
+
+return KS
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="152">
           <Properties>
             <string name="Name">Kiste</string>
             <string name="Source"><![CDATA[--!strict
@@ -91627,7 +93101,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="139">
+        <Item class="ModuleScript" referent="153">
           <Properties>
             <string name="Name">Klang</string>
             <string name="Source"><![CDATA[--!strict
@@ -91858,7 +93332,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="140">
+        <Item class="ModuleScript" referent="154">
           <Properties>
             <string name="Name">Kleinkram</string>
             <string name="Source"><![CDATA[--!strict
@@ -91878,7 +93352,7 @@ K.PUFFER = 12 -- erst so weit hinter der Grenze verschwindet es
 K.JE_BILD = 60 -- so viele Teile ändern sich höchstens in einem Bild
 K.zahl, K.aus = 0, 0 -- bekannte und gerade ausgeblendete Teile (für die Prüfung)
 
-local NAMEN: { [string]: boolean } = { Mauerwerk = true, Zierwerk = true, Detail = true, Dose = true, Sackzipfel = true, Raum = true, Fassade = true }
+local NAMEN: { [string]: boolean } = { Mauerwerk = true, Zierwerk = true, Detail = true, Dose = true, Sackzipfel = true, Raum = true, Fassade = true, Anbau = true }
 type Gruppe = { x: number, z: number, weit: number, teile: { BasePart }, weg: boolean, bei: number } -- weit: Größe der Klasse; bei: so weit ist der Wechsel gekommen
 local gruppen: { Gruppe } = {}
 local dran = 1
@@ -91896,7 +93370,7 @@ end
 
 local function ordner(): { Instance }
 	local l = {}
-	for _, n in { "Mauerwerk", "Zierwerk" } do
+	for _, n in { "Mauerwerk", "Zierwerk", "Anbau" } do
 		local o = workspace:FindFirstChild(n)
 		if o then table.insert(l, o) end
 	end
@@ -92050,7 +93524,7 @@ return K
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="141">
+        <Item class="ModuleScript" referent="155">
           <Properties>
             <string name="Name">Leben</string>
             <string name="Source"><![CDATA[--!strict
@@ -92489,7 +93963,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="142">
+        <Item class="ModuleScript" referent="156">
           <Properties>
             <string name="Name">Leistung</string>
             <string name="Source"><![CDATA[--!strict
@@ -92509,6 +93983,7 @@ L.wahl = "auto" -- "auto" | "hoch" | "mittel" | "niedrig"
 L.stufe = 3
 L.bilder = 60 -- zuletzt gemessene Bilder pro Sekunde
 L.geaendert = nil :: ((number) -> ())? -- Rückruf, wenn Auto die Stufe senkt
+L.nachLicht = nil :: (() -> ())? -- Rückruf nach jedem Einstellen des Lichts (Kartenlicht.luau legt dort das Licht der Karte darüber)
 L.sparen = 0 -- weiche Entlastung zwischen „Hoch“ und „Mittel“, nur bei „Auto“: 0 keine … 3 am meisten (siehe Wächter)
 -- Wert je nach Entlastung: ohne, wenig, mehr, am meisten
 function L.je(ohne: number, wenig: number, mehr: number, viel: number): number
@@ -92638,6 +94113,7 @@ local function licht()
 			e.Enabled = L.stufe >= 2
 		end
 	end
+	if L.nachLicht then L.nachLicht() end
 end
 
 local happenNeu: () -> () -- weiter unten
@@ -92921,7 +94397,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="143">
+        <Item class="ModuleScript" referent="157">
           <Properties>
             <string name="Name">Lenkbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -93484,7 +94960,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="144">
+        <Item class="ModuleScript" referent="158">
           <Properties>
             <string name="Name">Leuchttafel</string>
             <string name="Source"><![CDATA[--!strict
@@ -93832,7 +95308,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="145">
+        <Item class="ModuleScript" referent="159">
           <Properties>
             <string name="Name">Lohn</string>
             <string name="Source"><![CDATA[--!strict
@@ -94613,7 +96089,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="146">
+        <Item class="LocalScript" referent="160">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -94657,6 +96133,9 @@ local Zierwerk = require(script.Parent.Zierwerk)
 local Portalbild = require(script.Parent.Portalbild)
 local Wappen = require(script.Parent.Wappen)
 local Mauerwerk = require(script.Parent.Mauerwerk)
+local Anbau = require(script.Parent.Anbau)
+local Kartenlicht = require(script.Parent.Kartenlicht)
+local Kartenstoff = require(script.Parent.Kartenstoff)
 local Kleinkram = require(script.Parent.Kleinkram)
 local Basenbild = require(script.Parent.Basenbild)
 local Feldbild = require(script.Parent.Feldbild)
@@ -94710,6 +96189,8 @@ Leistung.geaendert = function()
 	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü / Profil.", true)
 end
 Leistung.start()
+Kartenlicht.start() -- Karten mit neuem Aussehen: ihr Licht über das des Servers legen und danach zurückstellen
+Kartenstoff.start() -- Stoffe mit echten Bildern zeigen, sobald sie geladen sind (auf „Niedrig“ nie)
 Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft() end
 Einstieg.start(Gui)
 Ton.start()
@@ -94728,6 +96209,7 @@ Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, ges
 Portalbild.start() -- Energie-Strudel in den Portalen der Lobby
 Wappen.start() -- Banner der Lobby
 Mauerwerk.start() -- Fugen, Rohre, Risse, Ventilatoren an großen leeren Wänden
+Anbau.start() -- Karten mit neuem Aussehen: Rohre, Kabel, Handläufe, Schneewehen
 Kleinkram.start() -- „Auto“ entlastet: winzige Zierde in der Ferne ausblenden
 Basenbild.start() -- Raketenkrieg: Festung, Türme, Startschacht und Lager
 Feldbild.start() -- Raketenkrieg: Waffenständer, Funkturm, Schrott
@@ -95474,7 +96956,7 @@ Netz.holen("Aktion"):FireServer("stand")
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="147">
+        <Item class="ModuleScript" referent="161">
           <Properties>
             <string name="Name">Mauerwerk</string>
             <string name="Source"><![CDATA[--!strict
@@ -95486,11 +96968,14 @@ Netz.holen("Aktion"):FireServer("stand")
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)
 local Zierwerk = require(script.Parent.Zierwerk)
+local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 
 local MW = {}
 MW.TEILE = { 0, 900, 3400 } -- Teile je Stufe (Niedrig, Mittel, Hoch)
 MW.GROSS = 1.3 -- auf den großen Karten (ab 300 Studs breit) entsprechend mehr
 MW.INNEN = 0.68 -- so viel davon bekommen zuerst die Wände mitten im Spielfeld, an denen man vorbeiläuft; der Rest ist für die Mauer rundherum
+MW.TAFELN, MW.LEITUNG = { 0, 0.93, 0.72 }, { 0, 0.97, 0.86 } -- nur bei neuem Aussehen: Bis zu diesen Anteilen des Vorrats dürfen je Stufe Tafeln und danach die Leitung bauen
+MW.leer = 0 -- so viele große Wände (über 60 Quadrat-Studs) haben keine Fugen und keine Tafeln
 MW.WEIT = 0.6 -- weiter ragt nichts von der Mauer ab (ab da bräuchte es auf dem Server einen festen Körper, siehe Huelle.luau)
 MW.DREHT = { 0, 2, 6 } -- so viele Ventilatoren drehen sich zugleich: die nächsten
 MW.teile, MW.flaechen, MW.dinge, MW.gefunden = 0, 0, 0, 0
@@ -95508,7 +96993,7 @@ local ROT, KUPFER, ROST = c(196, 52, 44), c(206, 118, 52), c(132, 74, 42)
 local BRAUN, BRAUN2, SEIL = c(112, 76, 48), c(74, 50, 34), c(196, 168, 118)
 local CYAN, PINK, VIOLETT, GLUT = c(60, 214, 255), c(255, 70, 214), c(150, 96, 255), c(255, 112, 28)
 
-type Rechteck = { number } -- x0, y0, x1, y1
+type Rechteck = { number } -- x0, y0, x1, y1; bei dem, was davor steht, noch: um so viel ist es größer eingetragen, so weit ragt es heraus, wo es in der Höhe der Leitung anfängt und aufhört, und wie weit seine Rückseite von der Wand weg ist
 type Flaeche = {
 	cf: CFrame, -- Ursprung auf der Wand in Höhe 0, +X nach rechts (von vorn gesehen), +Y nach oben, +Z nach draußen
 	x0: number, x1: number, y0: number, y1: number,
@@ -95518,6 +97003,9 @@ type Flaeche = {
 	felder: { Rechteck }, -- freie Stellen, große zuerst
 	hat: { [string]: boolean }, -- was hier schon hängt, kommt nicht noch einmal
 	wert: number, saat: number,
+	ecke0: boolean?, ecke1: boolean?, -- hier hört die Wand ganz auf (nicht nur dieses Stück davon)
+	linien: boolean?, -- hat schon Fugen oder Tafeln
+	sockel: { { number } }?, -- von, bis: so weit reicht ihr hoher Sockel (nur bei neuem Aussehen)
 }
 
 local ordner: Folder? = nil
@@ -95580,6 +97068,8 @@ end
 
 -- ---------- Stift: malt auf die Fläche F ----------
 local F: Flaeche
+local STOFFE: { [string]: string } = {} -- Stoffe mit echten Bildern für diese Karte (Kartenbild.luau: mauerwerk.stoffe)
+local auf: string? = nil -- gesetzt = alles, was gerade entsteht, bekommt diesen Stoff
 -- Platte: Mitte x/y, Breite, Höhe, Dicke; vor = Abstand ihrer Rückseite von der Wand
 local function k(x: number, y: number, b: number, h: number, t: number, f: Color3, mat: Enum.Material?, rz: number?, vor: number?): Part
 	local p = Instance.new("Part")
@@ -95589,6 +97079,7 @@ local function k(x: number, y: number, b: number, h: number, t: number, f: Color
 	p.Color = f
 	p.Size = Vector3.new(b, h, t)
 	p.CFrame = F.cf * CFrame.new(x, y, (vor or 0) + t / 2) * CFrame.Angles(0, 0, rz or 0)
+	if auf then Kartenbild.auftragen(p, auf) end
 	p.Parent = ordner
 	MW.teile += 1
 	return p
@@ -95692,15 +97183,18 @@ local function zug(p: { number }, dick: number, t: number, f: Color3, mat: Enum.
 end
 -- Schlieren: Regen hat Schmutz oder Rost heruntergewaschen, höchstens bis zum unteren Ende des Platzes
 local grund = -math.huge
+local LUFT = 0 -- um so viel sind auf Karten mit neuem Aussehen die Riegel der Luken breiter als die Platte: Gleich breit flackerten ihre Seiten
+local RINN = 0.02 -- so dick sind sie; auf Karten mit neuem Aussehen 0,032: Dort kreuzen sie Fugen (0,024), und fast gleich dick flackert es
 local function schlieren(x: number, y: number, b: number, n: number, tief: number, f: Color3)
 	for i = 1, n do
 		local l = math.min(tief * (0.35 + z() * 0.65), y - grund)
 		local px, breit = x - b / 2 + (i - 0.5 + (z() - 0.5) * 0.6) * b / n, 0.08 + z() * 0.16
-		if l > 0.25 then k(px, y - l / 2, breit, l, 0.02, f) end
+		if l > 0.25 then k(px, y - l / 2, breit, l, RINN, f) end
 	end
 end
 
 -- Linien über die ganze Fläche, mit Lücken an allem, was davor hängt. quer: waagerecht in der Höhe wo, sonst senkrecht an der Stelle wo
+local KURZ = 0.5 -- kürzere Stücke lohnen nicht
 local function linie(quer: boolean, wo: number, dick: number, t: number, f: Color3, mat: Enum.Material?, von: number?, bis: number?)
 	local a0: number = von or (if quer then F.x0 else F.y0)
 	local a1: number = bis or (if quer then F.x1 else F.y1)
@@ -95713,7 +97207,7 @@ local function linie(quer: boolean, wo: number, dick: number, t: number, f: Colo
 	end
 	table.sort(zu, function(p: { number }, q: { number }) return p[1] < q[1] end)
 	local function stueck(p: number, q: number)
-		if q - p < 0.5 then return end
+		if q - p < KURZ then return end
 		if quer then k((p + q) / 2, wo, q - p, dick, t, f, mat) else k(wo, (p + q) / 2, dick, q - p, t, f, mat) end
 	end
 	local hier = a0
@@ -95777,7 +97271,7 @@ local function geblaese(x: number, y: number, b: number, h: number)
 	if stufe >= 3 then nieten(x, y, r * 2 - 0.1, r * 2 - 0.1, 0.16, HELL, 0.07) end
 end
 -- Rohre über die ganze Höhe; farben je Welt
-local function rohre(farben: { Color3 }, leuchtet: Color3?): (number, number, number, number) -> ()
+local function rohre(farben: { Color3 }, leuchtet: Color3?, rad: Color3?): (number, number, number, number) -> ()
 	return function(x: number, y: number, b: number, h: number)
 		local n = math.clamp(math.floor(b / 0.75), 2, 4)
 		local u, o = y - h / 2, y + h / 2
@@ -95786,7 +97280,7 @@ local function rohre(farben: { Color3 }, leuchtet: Color3?): (number, number, nu
 			local d = if i % 2 == 0 then 0.3 else 0.22
 			local px = x + (i - (n + 1) / 2) * 0.62
 			rohr(px, u, o, d, farben[1 + (erst + i) % #farben])
-			for _, e in { u + 0.14, o - 0.14 } do k(px, e, d + 0.16, 0.2, math.min(0.36, d + 0.06), DUNKEL, METALL) end
+			for _, e in { u + 0.14, o - 0.2 } do k(px, e, d + 0.16, 0.2, math.min(0.36, d + 0.06), DUNKEL, METALL) end
 			if leuchtet and i % 2 == 1 then
 				for j = 1, math.min(3, math.floor(h / 2.6)) do k(px, u + h * j / (math.min(3, math.floor(h / 2.6)) + 1), d + 0.05, 0.12, d + 0.03, leuchtet :: Color3, NEON) end
 			end
@@ -95795,8 +97289,8 @@ local function rohre(farben: { Color3 }, leuchtet: Color3?): (number, number, nu
 			k(x, u + (j - 0.5) * h / math.max(1, math.floor(h / 3.6)), n * 0.62 + 0.1, 0.16, 0.34, dunkler(STAHL, 0.2), METALL)
 		end
 		local griff = math.clamp(4.2, u + 1, o - 1)
-		ring(x, griff, 0.42, 0.1, 0.07, ROT, 8, METALL, 0.3)
-		k(x, griff, 0.8, 0.08, 0.05, ROT, METALL, 0.5, 0.3)
+		ring(x, griff, 0.42, 0.1, 0.07, rad or ROT, 8, METALL, 0.3)
+		k(x, griff, 0.8, 0.08, 0.05, rad or ROT, METALL, 0.5, 0.3)
 		k(x, griff, 0.8, 0.08, 0.05, ROT, METALL, 0.5 + PI / 2, 0.3)
 	end
 end
@@ -95827,7 +97321,7 @@ local function luke(x: number, y: number, _b: number, _h: number)
 	k(x, y, 2.8, 3.2, 0.12, dunkler(STAHL, 0.45), METALL)
 	k(x, y, 2.36, 2.76, 0.22, STAHL, METALL)
 	for i = -1, 1, 2 do
-		k(x, y + i * 1.5, 2.8, 0.26, 0.16, ROT, GLATT)
+		k(x, y + i * 1.5, 2.8 + LUFT, 0.26, 0.16, ROT, GLATT)
 		for j = -2, 2 do k(x + j * 0.55, y + i * 1.5, 0.2, 0.2, 0.18, HELL, METALL, PI / 4) end
 		k(x - 1.24, y + i * 0.85, 0.26, 0.5, 0.3, DUNKEL, METALL)
 	end
@@ -95942,7 +97436,7 @@ local function brennholz(x: number, y: number, b: number, h: number)
 	end
 	for _, s in { -1, 1 } do k(x + s * (b / 2 - 0.05), u + 0.95, 0.16, 1.9, 0.34, BRAUN2, HOLZ) end
 	k(x, oben + 0.46, b + 0.3, 0.14, 0.42, BRAUN2, HOLZ)
-	k(x, oben + 0.6, b + 0.2, 0.16, 0.4, c(244, 249, 253), Enum.Material.Snow)
+	k(x, oben + 0.6, b + 0.2, 0.16 + LUFT, 0.4, c(244, 249, 253), Enum.Material.Snow)
 end
 local function schlitten(x: number, y: number, _b: number, _h: number)
 	for _, s in { -1, 1 } do
@@ -96595,9 +98089,248 @@ WELT.ice = { linien = quader(2.8, 4.2), dinge = { KRALLEN,
 	{ n = "eisriss", f = riss(function(f: Color3): Color3 return f:Lerp(WEISS, 0.7) end), b = 2.2, h = 3, B = 3, H = 6.4, oft = 1.4 },
 	{ n = "eingefroren", f = eingefroren, b = 3.4, h = 5, B = 3.4, H = 5, oft = 1.2 } } }
 WELT.zmb = WELT.hall
+
+-- ---------- Karten mit neuem Aussehen (shared/Kartenbild.luau) ----------
+-- Ihre Wände bekommen zuerst alle ihre Tafeln (keine große Wand bleibt eine leere Platte), dann eine Leitung in einer Linie rundherum, dann eigene Dinge und
+-- zuletzt einen Handlauf, wo noch Platz ist: So wirkt die Mauer gebaut statt beklebt
+local ISOLIERT, SCHNEE = c(150, 152, 150), c(206, 215, 228)
+local SOCKEL = c(80, 95, 88) -- alter graugrüner Anstrich
+local ROHR, PRITSCHE = 8.3, 9.35 -- so hoch laufen Heizrohr und Kabelpritsche
+local TRASSE_U, TRASSE_O = 7.55, 9.75 -- diesen Streifen braucht die Leitung
+-- „Mittel“ bekommt nur Rohr und Halter
+local enden: { { f: Flaeche, x: number, o: Vector3 } } = {} -- hier geht ein Rohr am Rand seines Mauerstücks weiter, wenn das Nachbarstück auch eins hat
+local function trasse()
+	if F.stoff ~= METALL or F.y1 < 9.9 or F.x1 - F.x0 < 5 then return end
+	-- Was im Weg steht: von, bis und wie weit das Rohr noch hinein muss, damit es daran anliegt (−1: Dort steht nichts in seiner Höhe, es biegt in die Wand ab)
+	local zu: { { number } } = { { F.x1, F.x1, if F.ecke1 then -1 else 0, 0 } }
+	for _, r in F.davor do
+		if r[2] < TRASSE_O and r[4] > 7.7 then
+			local rand = r[5] or 0
+			local von, bis = r[7], r[8]
+			local dran = von and bis and r[2] + rand < ROHR - 0.45 and r[4] - rand > ROHR + 0.2
+			table.insert(zu, { r[1], r[3], if dran and von then von - r[1] + 0.03 else -1, if dran and bis then r[3] - bis + 0.03 else -1 })
+		end
+	end
+	table.sort(zu, function(p: { number }, q: { number }) return p[1] < q[1] end)
+	local rost = F.farbe:Lerp(ROST, 0.55)
+	local neu: { Rechteck } = {}
+	local viel = stufe >= 3
+	local function stueck(a: number, b: number, links: number, rechts: number)
+		if b - a < 3.2 then return end
+		local m, l = (a + b) / 2, b - a
+		auf = STOFFE.rohr
+		liegt(ROHR, if links < 0 then a + 0.2 else a - links, if rechts < 0 then b - 0.2 else b + rechts, 0.4, ISOLIERT, METALL, 0.1)
+		auf = nil
+		if links < 0 then rund(a + 0.23, ROHR, 0.46, 0.54, ISOLIERT, METALL) end
+		if rechts < 0 then rund(b - 0.23, ROHR, 0.46, 0.54, ISOLIERT, METALL) end
+		if links == 0 and a == F.x0 then table.insert(enden, { f = F, x = a + 0.2, o = (F.cf * CFrame.new(a, ROHR, 0)).Position }) end
+		if rechts == 0 and b == F.x1 then table.insert(enden, { f = F, x = b - 0.2, o = (F.cf * CFrame.new(b, ROHR, 0)).Position }) end
+		if viel then
+			k(m, PRITSCHE, l, 0.26, 0.05, dunkler(STAHL, 0.3), METALL, nil, 0.34)
+			k(m, PRITSCHE - 0.1, l, 0.05, 0.3, dunkler(STAHL, 0.3), METALL, nil, 0.04)
+			liegt(ROHR - 0.42, a - math.max(0, links), b + math.max(0, rechts), 0.2, rost, METALL, 0.1)
+			liegt(PRITSCHE + 0.03, a, b, 0.2, DUNKEL, GLATT, 0.12)
+			k(m, ROHR + 0.235, l - 0.5, 0.09, 0.3, SCHNEE, Enum.Material.Snow, nil, 0.15) -- Schnee liegt auf dem Rohr, deutlich höher als die Schellen: sonst flackerte es
+		end
+		-- Halter in festem Abstand, unter manchem läuft Rost herunter
+		local n = math.max(1, math.floor(l / (if viel then 5.5 else 10) + 0.5))
+		for i = 1, n do
+			local x = a + (i - 0.5) * l / n
+			k(x, (ROHR + PRITSCHE) / 2 - 0.2, 0.22, PRITSCHE - ROHR + 0.7, 0.09, dunkler(STAHL, 0.45), METALL)
+			if viel then
+				k(x, ROHR, 0.18, 0.5, 0.5, dunkler(STAHL, 0.2), METALL, nil, 0.05)
+				if z() < 0.35 then k(x + 0.02, ROHR - 1.25, 0.16 + z() * 0.14, 1.1 + z() * 0.5, RINN, rost) end
+			end
+		end
+		-- an einem Ende geht das Rohr zum Boden hinunter
+		if viel and l > 7 then
+			local x = if z() < 0.5 then a + 0.7 else b - 0.7
+			if frei(x - 0.4, F.y0, x + 0.4, 7.4) then
+				auf = STOFFE.rohr
+				rohr(x, F.y0, ROHR, 0.34, ISOLIERT, METALL, 0.12)
+				auf = nil
+				k(x, F.y0 + 0.5, 0.6, 0.16, 0.52, dunkler(STAHL, 0.2), METALL)
+				table.insert(neu, { x - 0.5, F.y0, x + 0.5, TRASSE_U + 0.05 })
+			end
+		end
+		table.insert(neu, { a, TRASSE_U, b, TRASSE_O })
+	end
+	local hier, links = F.x0, if F.ecke0 then -1 else 0
+	for _, r in zu do
+		if r[1] > hier then stueck(hier, math.min(r[1], F.x1), links, r[3]) end
+		if r[2] > hier then hier, links = r[2], r[4] end
+	end
+	if #neu == 0 then return end
+	for _, r in neu do table.insert(F.davor, r) end
+	F.felder = freieFelder({ F.x0 + 0.12, F.y0 + 0.1, F.x1 - 0.12, F.y1 - 0.1 }, F.davor)
+	MW.trassen += 1
+end
+MW.trassen = 0
+-- Fehlt nebenan die Fortsetzung, biegt das Rohr dort in die Wand ab
+local function abschliessen()
+	for i, e in enden do
+		local weiterhin = false
+		for j, g in enden do
+			if i ~= j and (g.o - e.o).Magnitude < 0.9 then weiterhin = true end
+		end
+		if not weiterhin then
+			F = e.f
+			rund(e.x, ROHR, 0.46, 0.54, ISOLIERT, METALL)
+		end
+	end
+	table.clear(enden)
+end
+-- Fugen und Flecken zeigt der Stoff der Wand selbst. Dazu kommt nur, was eine Kante bricht: unten ein dunklerer, abgestoßener Sockel bis Hüfthöhe mit
+-- Scheuerleiste und Abschlussprofil, darüber alle paar Studs eine Deckschiene, oben eine Traufleiste. „Mittel“ bekommt nur Sockel und Leiste
+-- Was am Boden vor der Wand steht (Schneemann, Schlitten, Schneehaufen, Pfeiler), verdeckt den Sockel nur: Er läuft dahinter durch. Unter Fenstern und Tafeln
+-- geht er niedriger weiter. So bleiben keine einzelnen grünen Rechtecke stehen
+local SOCKEL_H, HANDLAUF = 3, 3.36
+local function steht(r: Rechteck, u: number): boolean return (r[6] or 0) >= 0.3 and (r[2] < u + 0.9 or (r[9] or 0) > 0.21) end
+local function sockel(u: number, kante: Color3, leiste: Color3)
+	local davor: { Rechteck } = {}
+	local xs = { F.x0, F.x1 }
+	for _, r in F.davor do
+		if r[2] < u + SOCKEL_H and r[4] > u + 0.1 and not steht(r, u) then
+			table.insert(davor, r)
+			if r[1] > F.x0 and r[1] < F.x1 then table.insert(xs, r[1]) end
+			if r[3] > F.x0 and r[3] < F.x1 then table.insert(xs, r[3]) end
+		end
+	end
+	table.sort(xs)
+	-- Stücke mit gleicher Höhe zusammenfassen
+	local l: { { number } } = {}
+	for i = 1, #xs - 1 do
+		local a, b, h = xs[i], xs[i + 1], SOCKEL_H
+		if b - a < 0.01 then continue end
+		for _, r in davor do
+			if r[1] < b - 0.005 and r[3] > a + 0.005 then h = math.min(h, r[2] - u - 0.14) end
+		end
+		local v = l[#l]
+		if v and math.abs(v[3] - h) < 0.05 then v[2] = b else table.insert(l, { a, b, h }) end
+	end
+	-- kein Stück unter 2 Studs: Es nimmt die Höhe des niedrigeren Nachbarn an, und wo keiner ist, fällt es weg
+	local i = 1
+	while i <= #l do
+		local s = l[i]
+		if s[2] - s[1] >= 2 or s[3] < 1 then
+			i += 1
+			continue
+		end
+		local v, n = l[i - 1], l[i + 1]
+		local w = if v and v[3] >= 1 and v[3] <= s[3] then v elseif n and n[3] >= 1 and n[3] <= s[3] then n else nil
+		if w then
+			w[1], w[2] = math.min(w[1], s[1]), math.max(w[2], s[2])
+			table.remove(l, i)
+		else
+			s[3] = 0
+			i += 1
+		end
+	end
+	local hoch: { { number } } = {}
+	F.sockel = hoch
+	for _, s in l do
+		local a, b, h = s[1], s[2], s[3]
+		if h < 1 then continue end
+		if h >= SOCKEL_H - 0.05 then table.insert(hoch, { a, b }) end
+		auf = STOFFE.sockel
+		k((a + b) / 2, u + h / 2 + 0.02, b - a - 0.04, h - 0.04, 0.05, F.farbe:Lerp(SOCKEL, 0.8), METALL) -- ein Haar kleiner als Leiste und Profil: Sonst lägen die Enden in einer Ebene
+		auf = nil
+		k((a + b) / 2, u + 0.26, b - a - 0.06, 0.52, 0.11, leiste, METALL)
+		if stufe >= 3 then k((a + b) / 2, u + h + 0.05, b - a - 0.02, 0.13, 0.145, kante, METALL) end -- keine Dicke, die auch ein Ding hat: Gleich dick flackerte es
+	end
+end
+local function tafeln()
+	local u = unten()
+	local kante = dunkler(F.farbe, 0.5)
+	if F.x1 - F.x0 < 3 or F.y1 < 5 then
+		linie(true, u + 0.26, 0.52, 0.12, kante, METALL)
+		return
+	end
+	sockel(u, kante, kante)
+	if stufe < 3 then return end
+	auf = STOFFE.schiene
+	spalten(7.8, function(x: number) linie(false, x, 0.34, 0.07, dunkler(F.farbe, 0.18), METALL, u + SOCKEL_H + 0.14, F.y1 - 0.42) end)
+	linie(true, F.y1 - 0.21, 0.4, 0.13, dunkler(F.farbe, 0.3), METALL)
+	auf = nil
+end
+-- Holzhäuser: Bretter und Fugen zeigt der Stoff, unten sitzt schon ein Betonsockel
+local function haus() end
+-- hölzerner Handlauf an den langen Mauern: genau über dem Sockel, er hört mit ihm auf. Lücken nur dort, wo eine Tür oder ein Rohr davor sitzt
+local function handlauf()
+	if F.stoff ~= METALL or F.x1 - F.x0 < 8 or F.y1 < 9 or stufe < 3 then return end
+	local alle = F.davor
+	local davor: { Rechteck } = {}
+	for _, r in alle do
+		if not steht(r, F.y0) then table.insert(davor, r) end
+	end
+	F.davor = davor
+	KURZ = 2
+	auf = STOFFE.holz
+	for _, s in F.sockel or {} do linie(true, HANDLAUF, 0.36, 0.2, c(112, 84, 64), HOLZ, s[1] + 0.05, s[2] - 0.05) end
+	auf = nil
+	KURZ = 0.5
+	F.davor = alle
+end
+-- Senkrechte Rohre enden nie mitten auf der Wand: unten im Boden, oben an der Leitung
+local BUENDEL = rohre({ STAHL, c(112, 70, 54), ISOLIERT }, nil, c(112, 54, 46))
+local function steigrohre(x: number, y: number, b: number, h: number)
+	local u, o = y - h / 2, y + h / 2
+	if u < 2.6 then -- bis zum Boden, oder bis auf den Schnee, der am Fuß der Wand liegt
+		local alt = u
+		u = F.y0
+		for _, r in F.davor do
+			if r[1] < x + b / 2 and r[3] > x - b / 2 and r[4] <= alt + 0.05 then u = math.max(u, r[4] - (r[5] or 0)) end
+		end
+	elseif math.abs(u - TRASSE_O) < 0.35 then
+		u = ROHR
+	end
+	-- nur hohe Wände haben die Leitung: An einer niedrigen steckte das Rohr sonst in der Schneekante des Dachs
+	if math.abs(o - TRASSE_U) < 0.35 and F.y1 > TRASSE_O then o = ROHR elseif F.y1 - o < 0.6 then o = F.y1 end
+	BUENDEL(x, (u + o) / 2, b, o - u)
+end
+-- Stahltür mit Trittblech, kleinem Fenster und Lampe darüber (nur aufgesetzt, dahinter ist nichts)
+local function stahltuer(x: number, y: number, _b: number, h: number)
+	local u = y - h / 2 + 0.02
+	local f: Color3 = wahl({ c(104, 116, 112), c(116, 78, 64), c(100, 104, 102) })
+	k(x, u + 2.95, 3.1, 5.9, 0.17, dunkler(STAHL, 0.45), METALL)
+	auf = STOFFE.tuer
+	k(x, u + 2.83, 2.66, 5.54, 0.23, f, METALL)
+	auf = nil
+	k(x, u + 0.5, 2.3, 0.8, 0.26, dunkler(f, 0.35), METALL)
+	k(x - 0.3, u + 4.2, 0.8, 1, 0.255, c(24, 32, 42), GLATT)
+	k(x + 1.02, u + 2.7, 0.12, 0.56, 0.36, STAHL, METALL)
+	if stufe >= 3 then
+		for _, s in { 1.2, 4.6 } do k(x - 1.3, u + s, 0.18, 0.46, 0.28, dunkler(STAHL, 0.3), METALL) end
+		k(x, u + 6.24, 1, 0.12, 0.46, dunkler(STAHL, 0.4), METALL)
+		k(x, u + 6.12, 0.76, 0.12, 0.34, c(255, 206, 140), NEON)
+	end
+end
+-- Käfigleuchte: warmes kleines Licht mit Schirm
+local function leuchte(x: number, y: number, _b: number, h: number)
+	local ly = math.max(y, y - h / 2 + 0.8)
+	k(x, ly + 0.34, 0.8, 0.1, 0.5, dunkler(STAHL, 0.4), METALL)
+	k(x, ly, 0.34, 0.5, 0.3, c(255, 206, 140), NEON, nil, 0.06)
+	k(x, ly, 0.5, 0.06, 0.42, DUNKEL, METALL)
+	k(x, ly - 0.3, 0.5, 0.06, 0.42, DUNKEL, METALL)
+end
+local LEUCHTE: Ding = { n = "leuchte", f = leuchte, b = 1.1, h = 1.6, B = 1.4, H = 2, oft = 0.7 }
+type Aussehen = { leitung: (() -> ())?, zuletzt: (() -> ())?, welt: Welt, haus: Welt }
+MW.BILD = {
+	polar = {
+		leitung = trasse, zuletzt = handlauf,
+		welt = { linien = tafeln, dinge = { LUEFTER, KASTEN, LEUCHTE,
+			{ n = "stahltuer", f = stahltuer, b = 3.5, h = 6.5, B = 3.5, H = 6.5, boden = true, oft = 1.8 },
+			{ n = "rohre", f = steigrohre, b = 1.9, h = 4.6, B = 3, H = GANZ, oft = 0.9 } } },
+		haus = { linien = haus, dinge = { LEUCHTE,
+			{ n = "brennholz", f = brennholz, b = 2.8, h = 2.6, B = 4.4, H = 2.6, boden = true, oft = 0.8 } } },
+	},
+} :: { [string]: Aussehen }
+local aussehen: Aussehen? = nil -- gilt gerade
 MW.WELT = WELT
 MW.HAUS = HAUS
 local function stil(welt: string, stoff: Enum.Material): Welt
+	local a = aussehen
+	if a then return if stoff == Enum.Material.WoodPlanks or stoff == HOLZ then a.haus else a.welt end
 	local h = HAUS[welt]
 	if h and (stoff == Enum.Material.WoodPlanks or stoff == HOLZ or stoff == Enum.Material.Plaster) then return h end
 	if welt == "lava" and stoff == METALL then return { linien = blech(3.6, 3.9), dinge = WELT.lava.dinge } end
@@ -96640,6 +98373,7 @@ local function merken(t: BasePart)
 	end)
 end
 
+local strahler: { Vector3 } = {} -- Orte der Wandstrahler dieser Karte (Kartenbild.luau)
 -- Eine Wandfläche ansehen: Was hängt davor, was ist frei? nil = hier ist nichts zu tun
 local function ansehen(p: BasePart, cf: CFrame, x0: number, x1: number, y0: number, y1: number, platte: boolean): Flaeche?
 	local a, b = (cf * CFrame.new(x0, 0, 0)).Position, (cf * CFrame.new(x1, 0, 1.4)).Position
@@ -96658,7 +98392,23 @@ local function ansehen(p: BasePart, cf: CFrame, x0: number, x1: number, y0: numb
 			if m.X + hx <= x0 or m.X - hx >= x1 or m.Y + hy <= y0 or m.Y - hy >= y1 then continue end
 			local vorn, hinten = m.Z + hz, m.Z - hz
 			if vorn > 0.006 and hinten < 1.3 then
-				table.insert(davor, { m.X - hx - n.rand, m.Y - hy - n.rand, m.X + hx + n.rand, m.Y + hy + n.rand })
+				local r = { m.X - hx - n.rand, m.Y - hy - n.rand, m.X + hx + n.rand, m.Y + hy + n.rand, n.rand, vorn }
+				r[9] = hinten
+				if aussehen and vorn >= 0.3 then -- Eispfeiler stehen schief: genau nachsehen, wo die Leitung auf sie trifft
+					local q, d, g = o:PointToObjectSpace(Vector3.new(0, ROHR, 0.3)), o:VectorToObjectSpace(Vector3.new(1, 0, 0)), n.t.Size / 2
+					local von: number = -math.huge
+					local bis: number = math.huge
+					for _, a: { number } in { { q.X, d.X, g.X }, { q.Y, d.Y, g.Y }, { q.Z, d.Z, g.Z } } do
+						if math.abs(a[2]) < 1e-4 then
+							if math.abs(a[1]) > a[3] then bis = -math.huge end
+						else
+							local s, t = (-a[3] - a[1]) / a[2], (a[3] - a[1]) / a[2]
+							von, bis = math.max(von, math.min(s, t)), math.min(bis, math.max(s, t))
+						end
+					end
+					if (bis :: number) > (von :: number) then r[7], r[8] = von, bis end
+				end
+				table.insert(davor, r)
 			elseif n.fest and platte and vorn > -0.5 and m.X - hx < (x0 + x1) / 2 and m.X + hx > (x0 + x1) / 2 then
 				tiefe = math.min(tiefe or 9, -vorn)
 			elseif hohl and n.da and math.abs(vorn) < 0.03 then
@@ -96667,6 +98417,10 @@ local function ansehen(p: BasePart, cf: CFrame, x0: number, x1: number, y0: numb
 		end
 	end)
 	if not tiefe or tiefe > 0.26 then return nil end
+	for _, s in strahler do -- Kartenlicht.luau hängt hier einen Strahler auf
+		local m = cf:PointToObjectSpace(s)
+		if m.Z > -0.2 and m.Z < 1 and m.X > x0 - 1 and m.X < x1 + 1 then table.insert(davor, { m.X - 1, m.Y - 0.5, m.X + 1, m.Y + 0.5, 0.2, 0.5 }) end
+	end
 	local ganz: Rechteck = { x0 + 0.12, y0 + 0.1, x1 - 0.12, y1 - 0.1 }
 	if hohl then -- Zimmerfenster: wo keine Platte bündig in der Wand liegt, ist ein Loch
 		for _, l in freieFelder(ganz, buendig) do table.insert(davor, { l[1] - 0.25, l[2] - 0.25, l[3] + 0.25, l[4] + 0.25 }) end
@@ -96682,7 +98436,8 @@ local function ansehen(p: BasePart, cf: CFrame, x0: number, x1: number, y0: numb
 	end
 	if wert < 9 then return nil end
 	local o = p.Position
-	return { cf = cf, x0 = x0, x1 = x1, y0 = y0, y1 = y1, farbe = p.Color, stoff = p.Material, luft = MW.WEIT - tiefe, davor = davor, felder = felder, hat = {}, wert = wert,
+	local farbe, stoff = Kartenbild.roh(p) -- mit Bild ist die Farbe des Teils heller, als es aussieht
+	return { cf = cf, x0 = x0, x1 = x1, y0 = y0, y1 = y1, farbe = farbe, stoff = stoff, luft = MW.WEIT - tiefe, davor = davor, felder = felder, hat = {}, wert = wert,
 		saat = 7 + math.floor(math.abs(o.X * 37 + o.Z * 91 + cf.LookVector.X * 17 + cf.LookVector.Z * 29 + x0 * 3)) % 1000003 }
 end
 
@@ -96703,7 +98458,10 @@ local function flaechen(waende: { BasePart }, platten: { BasePart }, weiter: () 
 			local n = math.max(1, math.floor(L / (if rand then LANG_AUSSEN else LANG) + 0.5))
 			for i = 1, n do
 				local f = ansehen(p, cf, -L / 2 + (i - 1) * L / n, -L / 2 + i * L / n, y0, y1, platte)
-				if f then table.insert(if rand then aussen else innen, f) end
+				if f then
+					if not rand then f.ecke0, f.ecke1 = i == 1, i == n end -- die Außenmauer geht an der Ecke in die nächste über
+					table.insert(if rand then aussen else innen, f)
+				end
 			end
 		end
 	end
@@ -96767,6 +98525,7 @@ local function bemalen(f: Flaeche, welt: string, runde: number)
 	elseif st.linien then
 		local vor = MW.teile
 		st.linien()
+		f.linien = true
 		MW.kosten.linien = math.max(MW.kosten.linien or 0, MW.teile - vor)
 		MW.flaechen += 1
 	end
@@ -96781,6 +98540,10 @@ local function abbauen()
 	table.clear(netz)
 	table.clear(benutzt)
 	table.clear(MW.kosten)
+	aussehen, MW.trassen, MW.leer = nil, 0, 0
+	RINN, LUFT = 0.02, 0
+	table.clear(enden)
+	table.clear(strahler)
 	MW.teile, MW.flaechen, MW.dinge, MW.fertig = 0, 0, 0, false
 end
 
@@ -96818,21 +98581,65 @@ local function bauen(kt: Instance, welt: string)
 		if t:IsA("BasePart") then merken(t) end
 		if i % 150 == 0 and not weiter() then return end
 	end
+	local bild = Kartenbild.fuer(kt:GetAttribute("Bild") :: string?)
+	local eigen = bild and bild.mauerwerk
+	aussehen = if eigen then MW.BILD[eigen.stil] else nil
+	if aussehen then RINN, LUFT = 0.032, 0.04 end
+	STOFFE, auf = eigen and eigen.stoffe or {}, nil
+	for _, s in bild and bild.strahler or {} do
+		if not s.halle then table.insert(strahler, s.ort) end
+	end
 	local innen, aussen = flaechen(waende, platten, weiter)
 	table.clear(netz)
 	if not innen or not aussen then return end
 	MW.gefunden = #innen + #aussen
-	local grenze = MW.TEILE[math.clamp(stufe, 1, 3)] * (if bx > 150 then MW.GROSS else 1)
+	local grenze = (if eigen then eigen.teile else MW.TEILE)[math.clamp(stufe, 1, 3)] * (if bx > 150 then MW.GROSS else 1)
+	local a = aussehen
+	if a then
+		-- Erst bekommt jede Wand ihre Tafeln, die Mauer rundherum zuerst. Früher kam die Leitung vorher und ließ dafür nichts übrig
+		for _, l in { aussen, innen } do
+			for _, f in l do
+				if MW.teile >= grenze * MW.TAFELN[stufe] then break end
+				if stufe == 2 and (f.x1 - f.x0) * (f.y1 - f.y0) < 50 then continue end -- „Mittel“: kleine Stücke bleiben glatt, dafür reicht der Vorrat für Türen, Kästen und Rohre
+				bemalen(f, welt, 0)
+				if not weiter() then return end
+			end
+		end
+		local leitung = a.leitung
+		for _, l in if leitung then { aussen, innen } else {} do
+			for _, f in l do
+				if MW.teile >= grenze * MW.LEITUNG[stufe] then break end
+				F, saat = f, f.saat
+				z();
+				(leitung :: () -> ())()
+				if not weiter() then return end
+			end
+		end
+		abschliessen()
+	end
 	for i, l in { innen, aussen } do
 		local bis = if i == 1 then grenze * MW.INNEN else grenze
+		if a then bis = MW.teile + (grenze * (if a.zuletzt and stufe >= 3 then 0.97 else 1) - MW.teile) * (if i == 1 then 0.5 else 1) end
 		local fugenBis = MW.teile + (bis - MW.teile) * 0.55
-		for runde = 0, if stufe >= 3 then 3 else 1 do
+		for runde = if a then 1 else 0, if stufe >= 3 then 3 else 1 do
 			for _, f in l do
 				if MW.teile >= (if runde == 0 then fugenBis else bis) then break end
 				if f.wert < ({ 0, 0, 44, 90 })[runde + 1] then break end
 				bemalen(f, welt, runde)
 				if not weiter() then return end
 			end
+		end
+	end
+	local zuletzt = a and a.zuletzt
+	for _, f in if zuletzt then aussen else {} do
+		if MW.teile >= grenze - 4 then break end
+		F = f;
+		(zuletzt :: () -> ())()
+		if not weiter() then return end
+	end
+	for _, l in { innen, aussen } do
+		for _, f in l do
+			if not f.linien and (f.x1 - f.x0) * (f.y1 - f.y0) > 60 then MW.leer += 1 end
 		end
 	end
 	MW.sekunden = zeit.sekunden()
@@ -96919,7 +98726,7 @@ return MW
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="148">
+        <Item class="ModuleScript" referent="162">
           <Properties>
             <string name="Name">Mittelbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -97144,7 +98951,7 @@ return MB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="149">
+        <Item class="ModuleScript" referent="163">
           <Properties>
             <string name="Name">PerkBild</string>
             <string name="Source"><![CDATA[--!strict
@@ -99385,7 +101192,7 @@ return PB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="150">
+        <Item class="ModuleScript" referent="164">
           <Properties>
             <string name="Name">Portalbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -100373,7 +102180,7 @@ return P
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="151">
+        <Item class="ModuleScript" referent="165">
           <Properties>
             <string name="Name">Raketenbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -101643,7 +103450,7 @@ return RB
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="152">
+        <Item class="ModuleScript" referent="166">
           <Properties>
             <string name="Name">Rang</string>
             <string name="Source"><![CDATA[--!strict
@@ -101746,7 +103553,7 @@ return M
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="153">
+        <Item class="ModuleScript" referent="167">
           <Properties>
             <string name="Name">Regung</string>
             <string name="Source"><![CDATA[--!strict
@@ -103363,7 +105170,7 @@ return G
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="154">
+        <Item class="ModuleScript" referent="168">
           <Properties>
             <string name="Name">Seiten</string>
             <string name="Source"><![CDATA[--!strict
@@ -104535,7 +106342,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="155">
+        <Item class="ModuleScript" referent="169">
           <Properties>
             <string name="Name">Sieger</string>
             <string name="Source"><![CDATA[--!strict
@@ -105456,7 +107263,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="156">
+        <Item class="ModuleScript" referent="170">
           <Properties>
             <string name="Name">SkinLeben</string>
             <string name="Source"><![CDATA[--!strict
@@ -105698,7 +107505,7 @@ return L
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="157">
+        <Item class="ModuleScript" referent="171">
           <Properties>
             <string name="Name">Sprachwahl</string>
             <string name="Source"><![CDATA[--!strict
@@ -105897,7 +107704,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="158">
+        <Item class="ModuleScript" referent="172">
           <Properties>
             <string name="Name">Text</string>
             <string name="Source"><![CDATA[--!strict
@@ -106023,7 +107830,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="159">
+        <Item class="ModuleScript" referent="173">
           <Properties>
             <string name="Name">Ton</string>
             <string name="Source"><![CDATA[--!strict
@@ -106041,6 +107848,7 @@ local TweenService = game:GetService("TweenService")
 local ContentProvider = game:GetService("ContentProvider")
 local D: any = require(RS.Shared.Daten)
 local Netz = require(RS.Shared.Netz)
+local Kartenbild = require(RS.Shared.Kartenbild)
 
 local T = {}
 
@@ -106604,6 +108412,12 @@ T.BODEN = {
 	[Enum.Material.Metal] = BLECH, [Enum.Material.DiamondPlate] = BLECH, [Enum.Material.CorrodedMetal] = BLECH, [Enum.Material.Foil] = BLECH,
 	[Enum.Material.Wood] = HOLZ, [Enum.Material.WoodPlanks] = HOLZ,
 } :: { [Enum.Material]: { number } }
+-- Karten mit neuem Aussehen (shared/Kartenbild.luau) dürfen den Klang ihrer Stoffe selbst angeben
+function T.klang(stoff: Enum.Material): { number }
+	local karte = workspace:FindFirstChild("Karte")
+	local bild = Kartenbild.fuer(if karte then karte:GetAttribute("Bild") :: string? else nil)
+	return bild and bild.schritt and bild.schritt[stoff] or T.BODEN[stoff] or { 1, 1 }
+end
 local boden = { 1, 1 } -- worauf der Spieler gerade steht; die anderen laufen fast immer auf demselben Boden
 local SCHRITT = 5.6 -- Studs je Schritt: 3 je Sekunde beim Gehen, 4 im Sprint
 local function eigenerSchritt(tempo: number)
@@ -106672,7 +108486,7 @@ local function schritte()
 		if not eigen and (p - ohr).Magnitude > T.SCHRITT_WEIT then continue end
 		local flach = Vector3.new(d.X, 0, d.Z).Magnitude
 		local tempo = flach / dt
-		if eigen and f.hum.FloorMaterial ~= Enum.Material.Air then boden = T.BODEN[f.hum.FloorMaterial] or { 1, 1 } end
+		if eigen and f.hum.FloorMaterial ~= Enum.Material.Air then boden = T.klang(f.hum.FloorMaterial) end
 		local amBoden = if eigen then f.hum.FloorMaterial ~= Enum.Material.Air else math.abs(d.Y) / dt < 8
 		-- flach > 8: versetzt (Neustart), kein Schritt
 		if tempo > 3 and flach < 8 and amBoden and f.hum.Health > 0 then
@@ -106759,7 +108573,7 @@ return T
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="160">
+        <Item class="ModuleScript" referent="174">
           <Properties>
             <string name="Name">Truhenfilm</string>
             <string name="Source"><![CDATA[--!strict
@@ -107949,7 +109763,7 @@ return TF
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="161">
+        <Item class="ModuleScript" referent="175">
           <Properties>
             <string name="Name">Truhenhilfe</string>
             <string name="Source"><![CDATA[--!strict
@@ -108075,7 +109889,7 @@ return H
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="162">
+        <Item class="ModuleScript" referent="176">
           <Properties>
             <string name="Name">Truhenszene1</string>
             <string name="Source"><![CDATA[--!strict
@@ -108429,7 +110243,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="163">
+        <Item class="ModuleScript" referent="177">
           <Properties>
             <string name="Name">Truhenszene2</string>
             <string name="Source"><![CDATA[--!strict
@@ -108723,7 +110537,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="164">
+        <Item class="ModuleScript" referent="178">
           <Properties>
             <string name="Name">Truhenszene3</string>
             <string name="Source"><![CDATA[--!strict
@@ -108747,7 +110561,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="165">
+        <Item class="ModuleScript" referent="179">
           <Properties>
             <string name="Name">Truhenszene4</string>
             <string name="Source"><![CDATA[--!strict
@@ -109074,7 +110888,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="166">
+        <Item class="ModuleScript" referent="180">
           <Properties>
             <string name="Name">Truhenszene5</string>
             <string name="Source"><![CDATA[--!strict
@@ -109484,7 +111298,7 @@ return S
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="167">
+        <Item class="ModuleScript" referent="181">
           <Properties>
             <string name="Name">Vollbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -109574,7 +111388,7 @@ return V
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="168">
+        <Item class="ModuleScript" referent="182">
           <Properties>
             <string name="Name">Waffe</string>
             <string name="Source"><![CDATA[--!strict
@@ -110375,7 +112189,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="169">
+        <Item class="ModuleScript" referent="183">
           <Properties>
             <string name="Name">Wappen</string>
             <string name="Source"><![CDATA[--!strict
@@ -110661,7 +112475,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="170">
+        <Item class="ModuleScript" referent="184">
           <Properties>
             <string name="Name">Werk</string>
             <string name="Source"><![CDATA[--!strict
@@ -111283,7 +113097,7 @@ return W
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="171">
+        <Item class="ModuleScript" referent="185">
           <Properties>
             <string name="Name">Zielbild</string>
             <string name="Source"><![CDATA[--!strict
@@ -111550,7 +113364,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="172">
+        <Item class="ModuleScript" referent="186">
           <Properties>
             <string name="Name">Zierwerk</string>
             <string name="Source"><![CDATA[--!strict
@@ -111562,6 +113376,7 @@ return Z
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)
+local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 local Bodenlicht = require(script.Parent.Bodenlicht)
 local Graffiti = require(script.Parent.Graffiti)
 local Leuchttafel = require(script.Parent.Leuchttafel)
@@ -111680,7 +113495,12 @@ local function fenster(w: CFrame, b: number, h: number, rund: boolean, an: boole
 end
 
 local function alleFenster(liste: { Part }, welt: string, weiter: () -> boolean)
+	local bild = Kartenbild.fuer(if karte then karte:GetAttribute("Bild") :: string? else nil)
 	local s = STIL[welt] or STIL.hall
+	if bild and bild.fenster then -- gedämpfte Farben für Karten mit neuem Aussehen
+		s = table.clone(s)
+		s.rahmen, s.bank, s.stoff = bild.fenster.rahmen, bild.fenster.bank, bild.fenster.stoff
+	end
 	local grenze = Z.FENSTERTEILE[math.clamp(stufe, 1, 3)]
 	-- unten zuerst: Diese sieht man von Nahem
 	table.sort(liste, function(a: Part, b: Part) return a.Position.Y < b.Position.Y end)
@@ -112009,7 +113829,7 @@ local function bauen(k: Instance, welt: string)
 		if i % 250 == 0 and not weiter() then return end
 	end
 	if boden then
-		Bodenlicht.farbe(boden.Color)
+		Bodenlicht.farbe((Kartenbild.roh(boden)))
 		Bodenlicht.bauen(boden, grund, Lighting.ClockTime < 6 or Lighting.ClockTime > 18, stufe, f, weiter)
 		if lauf ~= meiner then return end
 	end
@@ -112080,7 +113900,7 @@ return Z
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="173">
+        <Item class="ModuleScript" referent="187">
           <Properties>
             <string name="Name">Zuschauen</string>
             <string name="Source"><![CDATA[--!strict

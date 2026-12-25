@@ -318,7 +318,10 @@ local function neuesWerkzeug(figur: Model, w: Bauer, starr: boolean?, mal: (CFra
 			for feld, wert in a do p[feld] = wert end
 		end
 		for _, n in netzNeu do n:Destroy() end
-		for p, n in netzWeg do n.Parent = p end
+		for p, n in netzWeg do
+			-- Räumt der Server die Figur weg, zerstört er auch das hier ausgehängte Netz: Dann gibt es nichts zurückzuhängen (sonst eine rote Zeile je Figur)
+			if p.Parent then pcall(function() n.Parent = p end) end
+		end
 		table.clear(alt)
 		table.clear(netzNeu)
 		table.clear(netzWeg)

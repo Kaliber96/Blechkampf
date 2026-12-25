@@ -384,6 +384,24 @@ function G.land(welt: string, W: number, H: number): Land?
 	return if bau then bau(W, H) else nil
 end
 
+-- Ein Tal in den Bergen, durch das eine tiefe Sonne auf das Feld scheint. tal = { Richtung in Grad (0 = +X, 90 = +Z), halbe Breite in Grad,
+-- so hoch darf der Berg darin stehen (Winkel über der Mauer) } – an den Rändern steigt es sanft wieder an
+function G.tal(L: Land, W: number, H: number, tal: { number })
+	local alt = L.hoehe
+	local mitte, breit, steil = math.rad(tal[1]), math.rad(tal[2]), math.tan(math.rad(tal[3]))
+	local cx, cz = math.cos(mitte), math.sin(mitte)
+	local innen, aussen = math.cos(breit), math.cos(breit + math.rad(12))
+	L.hoehe = function(x: number, z: number, d: number): number
+		local v = alt(x, z, d)
+		local c = (x * cx + z * cz) / max(1, sqrt(x * x + z * z))
+		if c <= aussen then return v end
+		local grenze = 4 + d * steil
+		if v <= grenze then return v end
+		-- darüber bleibt ein Zehntel der Form stehen, sonst wäre der Talboden glatt wie gewalzt
+		return v + (grenze + (v - grenze) * 0.1 - v) * weich(aussen, innen, c)
+	end
+end
+
 -- Höhe des Geländes an einem Punkt (auch für Bäume und Kristalle, die Ferne.luau darauf stellt)
 function G.hoehe(L: Land, W: number, H: number, x: number, z: number): number
 	local dx, dz = max(abs(x) - W / 2, 0), max(abs(z) - H / 2, 0)

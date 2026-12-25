@@ -1870,6 +1870,23 @@ do
 		local da = SB.getragen[ordner] ~= nil
 		f:Destroy()
 		pruefe("Neue Skins: Verschwindet die Figur, bleibt nichts im Speicher", da and SB.getragen[ordner] == nil)
+		-- Räumt der Server eine Figur weg, zerstört er auch die Netze, die der Skin gerade ausgehängt hat (in Studio gesehen, 25.12.): das Ausziehen darf daran nicht scheitern
+		local rot, ausgehaengt, gut = 0, 0, 0
+		for _, i in neue do
+			local g = figur(i)
+			local netze = {}
+			for _, x in g:GetDescendants() do if x:IsA("SpecialMesh") then table.insert(netze, x) end end
+			local kleid = SB.anziehen(g, i, 3)
+			local weg = {}
+			for _, x in netze do if x.Parent == nil then table.insert(weg, x) end end
+			ausgehaengt += #weg
+			for _, x in weg do x:Destroy() end
+			if #weg > 0 and not pcall(function() weg[1].Parent = g end) then gut += 1 end
+			if not pcall(kleid.aus) then rot += 1 end
+			g:Destroy()
+		end
+		pruefe("Neue Skins: Hat der Server die Figur schon weggeräumt, geht das Ausziehen trotzdem ohne Fehler", rot == 0 and ausgehaengt > 20, rot .. " Fehler, " .. ausgehaengt .. " Netze ausgehängt")
+		pruefe("Gegenprobe: Ein zerstörtes Netz lässt sich nicht mehr einhängen", gut > 0, tostring(gut))
 	end
 
 	-- Denkmäler der Lobby: Alle Teile sind verankert, bevor der Skin kommt. Kein Gelenk zieht dann ein Grundteil nach, es muss selbst an seinen Platz

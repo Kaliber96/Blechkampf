@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.0.1)
+# Blechduell für Roblox (Fassung R-4.1)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.0.1, 25.12.): alle 33 Prüfreihen grün, dazu neun lange Testspiele (Startwerte 1183 bis 1191). Acht waren sofort grün; bei 1186 war eine Prüfung falsch gestellt (ein Bot hatte die Testfigur vorher ausgeschaltet), nach der Berichtigung ist auch dieses Spiel grün. In echtem Studio ist diese Fassung noch nicht gelaufen.
+Letzte volle Prüfung in der Nachbildung (R-4.1, 25.12.): 33 von 34 Prüfreihen sofort grün, dazu acht lange Testspiele (Startwerte 1192 bis 1199), alle grün und ohne hängenden Bot. Eine Prüfung war falsch gestellt (ein Bot traf die Testfigur genau beim Messen des Visiers, da zuckt die Waffe absichtlich); nach der Berichtigung sind drei weitere Läufe grün. In echtem Studio lief R-4.1 auf der Polarstation: alle Foto-Oberflächen laden, 60 Takte pro Sekunde, längster Hänger beim Wechsel der Grafikstufe 44 Millisekunden, keine rote Zeile (Bildschirm gesperrt: angesehen ist dort noch nichts).
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,15 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.1: Echte Oberflächen auf der Polarstation
+
+- Die erste Karte mit echten Foto-Oberflächen: körniger Schnee, fleckiger Beton, rostige Fässer, Bretter mit Maserung, verwittertes Blech statt blauem Eis. Dazu eine tiefe Sonne mit langen Schatten und warme Lampen in Gasse und Hallen.
+- Die Bilder stammen aus einem kostenlosen Paket im Roblox-Shop, ohne Skripte. „Hoch“ lädt 24 Bilder, „Mittel“ 15, „Niedrig“ keines.
+- Weniger Teile als vorher: auf „Hoch“ 8.291 → 6.251 sichtbare, auf „Mittel“ 5.343 → 4.170, auf „Niedrig“ 4.155 → 3.284.
+- Wege, feste Blöcke, Startpunkte und Trefferflächen sind gleich geblieben.
+- Behoben: Seit R-3.8 kam eine rote Zeile, sobald ein Roboter mit Skin verschwand. Im selben Augenblick wurden andere Skins einen Takt später angezogen.
+- Nur die Polarstation ist umgestellt. Die anderen Karten folgen nach und nach.
 
 ## Neu in R-4.0.1
 
@@ -230,6 +239,8 @@ Die größte Fassung bisher: Karten, Raketenkrieg, Siegerehrung, Auren, Menüs u
 - **Gesprühte Motive statt einfacher Symbole** (`src/client/Graffiti*.luau`, `Wappen.luau`, `Mittelbild.luau`): 17 Motive, zum Beispiel Drache, Haimaul, Sensenmann, Oni, Kobra und Krake. In der Mitte jeder Karte liegt eine Bestie,
   Team Rot kämpft unter dem Drachen, Team Blau unter dem Haimaul. Pfeile, Herzen, Blitze, „24H“ und alle Emojis sind von Wänden, Böden und aus den Menüs verschwunden.
 - **Landschaft bis zum Horizont** (`Ferne.luau`, `Gelaende.luau`): Berge, Wasserfall, Vulkan, Straßen, Türme mit Licht in den Fenstern, Vögel.
+- **Neues Aussehen je Karte** (`Kartenbild.luau`): Stoffe, Farben, Licht, Lampen und Anbauten einer Karte stehen in einem Eintrag. Ohne Eintrag bleibt eine Karte, wie sie ist. Zuerst: Polarstation. `Kartenlicht.luau` legt das Licht auf dem Gerät darüber und stellt es danach zurück, `Anbau.luau` legt Schnee und Spuren.
+- **Stoffe mit echten Bildern**: Liste in `tools/stoffe.json`. `tools/stoffe.py` trägt die Stoffe, die eine Karte in `Kartenbild.luau` nennt, unter MaterialService in `default.project.json` ein und schreibt `StoffDaten.luau` (`alle` = auch ungenutzte, `pruefen` = Abgleich). Eine Karte nennt den Stoff im Anstrich mit `variante`. Der Server heftet nur den Namen an das Teil. `Kartenstoff.luau` zeigt den Stoff auf dem Gerät, sobald sein Farbbild geladen ist; sonst bleibt das eingebaute Material. „Niedrig“ lädt keine Bilder, „Mittel“ lässt die Stoffe in `nurHoch` weg.
 - **Mauern aus der Nähe** (`Mauerwerk.luau`): Ziegel, Fugen, Platten, Einschusslöcher und Ruß. Dazu weiche Schatten am Boden, Pfützen, Efeu, Seile und bewegte Leuchttafeln (`Zierwerk.luau`, `Bodenlicht.luau`, `Leuchttafel.luau`).
 - **Kein Stocken beim Kartenstart:** Alles Neue baut der Rechner in kleinen Häppchen. Die Grafikstufe „Auto“ fängt sich wieder, pendelt nicht mehr und kommt mit Bildschirmen zurecht, die nur 30 Bilder zeigen.
 
@@ -829,6 +840,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |
 | `raum` | Zimmer hinter den Fenstern: nichts schwebt, nichts steckt ineinander |
 | `zierwerk`, `mauerwerk`, `graffiti` | Wandschmuck, Portale, Mauern, gesprühte Motive: Lage, Zahl der Teile, Bauzeit in Häppchen |
+| `kartenbild` | Karten mit neuem Aussehen (zuerst Polarstation): dieselben Körper, Wege und Startpunkte, alle anderen Karten unverändert, Licht wird zurückgestellt, nicht mehr Teile und Lampen als vorher, nichts flimmert, jeder Stoff steht mit passendem Material in der Projektdatei (höchstens 9 je Karte) und kein ungenutzter, Farbe erst mit geladenem Bild (zu langsam, Fehler, gelöscht), auf „Niedrig“ kein Bild, Umstellen in Häppchen, Sockel läuft durch, Reibung und Lautstärke der Schritte bleiben, keine leere große Wand, kein loses Rohrende |
 | `zeichen` | keine Pfeile, Herzen, Blitze oder Emojis auf Karten, in der Lobby und im Quelltext |
 | `roboter`, `auren`, `waffen`, `details`, `ehrung` | Figuren, Auren, Waffen, Zierde, Siegerehrung |
 | `sprachen` | 22 Sprachen vollständig, gleiche Lücken, Wechsel im laufenden Spiel |

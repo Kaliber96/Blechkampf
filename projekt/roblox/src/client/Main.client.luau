@@ -39,6 +39,9 @@ local Zierwerk = require(script.Parent.Zierwerk)
 local Portalbild = require(script.Parent.Portalbild)
 local Wappen = require(script.Parent.Wappen)
 local Mauerwerk = require(script.Parent.Mauerwerk)
+local Anbau = require(script.Parent.Anbau)
+local Kartenlicht = require(script.Parent.Kartenlicht)
+local Kartenstoff = require(script.Parent.Kartenstoff)
 local Kleinkram = require(script.Parent.Kleinkram)
 local Basenbild = require(script.Parent.Basenbild)
 local Feldbild = require(script.Parent.Feldbild)
@@ -92,6 +95,8 @@ Leistung.geaendert = function()
 	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü / Profil.", true)
 end
 Leistung.start()
+Kartenlicht.start() -- Karten mit neuem Aussehen: ihr Licht über das des Servers legen und danach zurückstellen
+Kartenstoff.start() -- Stoffe mit echten Bildern zeigen, sobald sie geladen sind (auf „Niedrig“ nie)
 Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft() end
 Einstieg.start(Gui)
 Ton.start()
@@ -110,6 +115,7 @@ Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, ges
 Portalbild.start() -- Energie-Strudel in den Portalen der Lobby
 Wappen.start() -- Banner der Lobby
 Mauerwerk.start() -- Fugen, Rohre, Risse, Ventilatoren an großen leeren Wänden
+Anbau.start() -- Karten mit neuem Aussehen: Rohre, Kabel, Handläufe, Schneewehen
 Kleinkram.start() -- „Auto“ entlastet: winzige Zierde in der Ferne ausblenden
 Basenbild.start() -- Raketenkrieg: Festung, Türme, Startschacht und Lager
 Feldbild.start() -- Raketenkrieg: Waffenständer, Funkturm, Schrott

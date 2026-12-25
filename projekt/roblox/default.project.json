@@ -82,6 +82,97 @@
         "LightingStyle": "Realistic",
         "GlobalShadows": true
       }
+    },
+    "MaterialService": {
+      "$className": "MaterialService",
+      "BD_Balken": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Wood",
+          "StudsPerTile": 8,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://13062742897",
+          "NormalMap": "rbxassetid://13062749942",
+          "RoughnessMap": "rbxassetid://13062737028"
+        }
+      },
+      "BD_BetonFleck": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 14,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://10443938843",
+          "NormalMap": "rbxassetid://10443939759",
+          "RoughnessMap": "rbxassetid://10443936610"
+        }
+      },
+      "BD_Blech": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "StudsPerTile": 14,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://10444111917",
+          "NormalMap": "rbxassetid://10444111846",
+          "RoughnessMap": "rbxassetid://10444111090"
+        }
+      },
+      "BD_Bretter": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 10,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://10411292759",
+          "NormalMap": "rbxassetid://10411293766",
+          "RoughnessMap": "rbxassetid://10411293139"
+        }
+      },
+      "BD_Diele": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 10,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://10411236587",
+          "NormalMap": "rbxassetid://10411235421",
+          "RoughnessMap": "rbxassetid://10411235514"
+        }
+      },
+      "BD_Kistenholz": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "WoodPlanks",
+          "StudsPerTile": 5,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://11256616157",
+          "NormalMap": "rbxassetid://11256618279",
+          "RoughnessMap": "rbxassetid://11256618836"
+        }
+      },
+      "BD_Rostblech": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CorrodedMetal",
+          "StudsPerTile": 12,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://10434573604",
+          "NormalMap": "rbxassetid://10434572369",
+          "RoughnessMap": "rbxassetid://10434572374"
+        }
+      },
+      "BD_Schneekorn": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Snow",
+          "StudsPerTile": 10,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://14193598756",
+          "NormalMap": "rbxassetid://14193599757",
+          "RoughnessMap": "rbxassetid://14193600412"
+        }
+      }
     }
   }
 }

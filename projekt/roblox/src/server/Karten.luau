@@ -10,6 +10,7 @@ local Ra = require(script.Parent.Raum)
 local DT = require(script.Parent.Detail)
 local HU = require(script.Parent.Huelle)
 local SW = require(script.Parent.Spruehwand)
+local KB = require(RS.Shared.Kartenbild)
 
 local K = {}
 K.aktuell = nil :: any
@@ -168,6 +169,9 @@ local function licht(th: any, welt: string?)
 	sr.Intensity = if th.night then 0 else sm.strahlen
 	sr.Spread = 0.6
 	sr.Enabled = sr.Intensity > 0
+	-- Manche Karten legen auf dem Gerät des Spielers ihr eigenes Licht darüber (client/Kartenlicht.luau). Setzt der Server danach denselben Wert wie zuvor,
+	-- überträgt Roblox nichts, und das örtliche Licht bliebe stehen: Darum steht hier der ganze Stand zum Zurückstellen
+	Lighting:SetAttribute("Grundlicht", KB.lesen())
 end
 
 -- Lichtschein am Horizont: ein Kranz aus 24 breiten Lichtbändern weit draußen (kein Teil, kein Licht, kein Schatten – kostet fast nichts)
@@ -834,6 +838,12 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	pe.Parent = luft
 	if th.night and sm.glut then horizont(deko, sm.glut) end
 	licht(th, m.th)
+	-- Karten mit neuem Aussehen (shared/Kartenbild.luau): erst ganz am Ende anstreichen, damit Zufall, Körper und Plätze für Wandbilder dieselben bleiben
+	local bild = if m.rk then nil else KB.fuer(m.n)
+	if bild then
+		KB.anstreichen(ord, bild)
+		ord:SetAttribute("Bild", m.n)
+	end
 	deko:SetAttribute("Zahl", #deko:GetChildren()) -- so viele kommen: Daran merken die Rechner der Spieler, ob bei der Übertragung noch etwas fehlt
 	local lager: Model? = nil
 	if sanft then

@@ -8,6 +8,7 @@
 -- Gebaut wird in kleinen Zeitscheiben, damit kein Bild hängen bleibt.
 local RunService = game:GetService("RunService")
 local Form = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Form"))
+local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 local Gelaende = require(script.Parent.Gelaende)
 local Leistung = require(script.Parent.Leistung)
 
@@ -619,11 +620,17 @@ local function bauen(k: Instance, welt: string, W: number, H: number)
 	saat = 7
 	local menge = if stufe >= 3 then 1 else 0.5
 	local L = Gelaende.land(welt, W, H)
+	local bild = Kartenbild.fuer(k:GetAttribute("Bild") :: string?)
+	local tal = bild and bild.tal
+	if L and tal then
+		Gelaende.tal(L, W, H, tal)
+		L.schattenlos = true -- ein Berg vor der tiefen Sonne legte sonst das halbe Feld in Schatten
+	end
 	local zier: Instance? = nil
 	zeit.warten(function() zier = k:WaitForChild("Zierde", 10) end)
 	if lauf ~= meiner then return end
 	if L and zier then
-		local kennung = `{welt}/{W}/{H}`
+		local kennung = `{welt}/{W}/{H}` .. (if tal then "/" .. table.concat(tal, "/") else "") -- gleiche Welt und Größe, aber mit Tal: anderes Gelände
 		if steht ~= kennung then
 			leeren()
 			steht = "im Bau" -- ein abgebrochener Bau darf nie als fertig gelten
