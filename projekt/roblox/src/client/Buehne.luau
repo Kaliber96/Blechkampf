@@ -13,6 +13,8 @@ local HutBau = require(RS.Shared.HutBau)
 local AuraBau = require(RS.Shared.AuraBau)
 local AuraBild = require(RS.Shared.AuraBild)
 local Zier = require(RS.Shared.Zier)
+local Truhen = require(RS.Shared.Truhen)
+local Truhenbau = require(RS.Shared.Truhenbau)
 local Leistung = require(script.Parent.Leistung)
 local W = require(script.Parent.Werk)
 local neu = W.neu
@@ -137,7 +139,15 @@ end
 
 -- 3D-Kiste: Körper mit Eckbeschlägen und Bändern, Deckel am Scharnier hinten, Schloss, Glut im Inneren.
 -- Ergebnis: lage(wurzel, auf) stellt sie hin (auf 0 = zu, 1 = offen), glut = die leuchtenden Teile innen
-function B.kiste3D(eltern: Instance, farbe: Color3, innen: Color3): ((CFrame, number) -> (), { Part })
+-- art = Kiste mit eigener Truhe (Truhen.luau): Dann steht hier dieselbe Truhe wie im Film, nur einfacher; gesperrt = grau mit Kette
+B.TRUHE_TIEF = 1.35 -- ihr Boden liegt so weit unter der Mitte wie der Boden der alten Kiste
+function B.kiste3D(eltern: Instance, farbe: Color3, innen: Color3, art: string?, gesperrt: boolean?, offen: boolean?): ((CFrame, number) -> (), { Part })
+	local stufe = Truhen.name(art)
+	if stufe then
+		local t = Truhenbau.bauen(stufe, { fein = if offen then math.clamp(Leistung.stufe, 1, 2) else 0, innen = offen, gesperrt = gesperrt, vorn = true })
+		t.modell.Parent = eltern
+		return function(wurzel: CFrame, auf: number) t.stell(wurzel * CFrame.new(0, -B.TRUHE_TIEF, 0), { auf = auf }) end, {}
+	end
 	local modell = Instance.new("Model")
 	modell.Name = "Kiste"
 	local teile: { { teil: Part, ort: CFrame, deckel: boolean } } = {}
@@ -277,7 +287,8 @@ end
 B.teil = nil :: ((any, number) -> any)? -- trägt PerkBild.luau ein
 B.puppe = nil :: ((Model, boolean?) -> any)? -- trägt Main.client.luau ein: Regung.puppe. Damit atmet, winkt und jubelt der Roboter auch im Bild.
 local KISTEN = { "b", "g", "m", "t" }
-function B.kistenNr(art: string): number return table.find(KISTEN, art) or 1 end
+-- gesperrt: dieselbe Kiste grau und mit Kette (nur Truhen mit eigenem Modell, sonst das gewöhnliche Bild)
+function B.kistenNr(art: string, gesperrt: boolean?): number return (table.find(KISTEN, art) or 1) + (if gesperrt and Truhen.name(art) then 10 else 0) end
 local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, vorn: any?): Blick
 	if art == "w" or art == "l" then
 		local m = Bau.waffe(if art == "l" then i // 10 else i, W.AKZENT, art == "l")
@@ -292,9 +303,10 @@ local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, 
 		hutKopf(i).Parent = vp
 		return hutBlick(i, 0.95, 0.5)
 	elseif art == "k" then
-		local c = Bau.farbe(F.D.KISTEN[KISTEN[i] or "b"].c1)
-		local lage = B.kiste3D(vp, c, c)
+		local c = Bau.farbe(F.D.KISTEN[KISTEN[i % 10] or "b"].c1)
+		local lage = B.kiste3D(vp, c, c, KISTEN[i % 10], i > 10)
 		lage(CFrame.new(), 0)
+		if Truhen.name(KISTEN[i % 10]) then return { mitte = Vector3.new(0, 1.02, 0), weit = 14.2, winkel = math.pi + 0.42, hoch = 3.2 } end
 		return { mitte = Vector3.new(0, 0.4, 0), weit = 11.5, winkel = math.pi + 0.5, hoch = 3.4 }
 	elseif art == "r" then
 		local o = wahl or {}

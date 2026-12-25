@@ -225,6 +225,15 @@ function T.vorladen(ids: { number }): number
 	return fehlt
 end
 function T.istBereit(id: number): boolean return bereit[id] ~= nil end
+-- Einzelne Töne schon vor ihrem Auftritt laden (die des Raketenkriegs kommen sonst erst mit dessen erstem Match, der Truhenfilm braucht ein paar davon)
+function T.nameVorladen(namen: { string })
+	local ids: { number } = {}
+	for _, n in namen do
+		local e = NEU[n]
+		for _, id in if e then e.id else {} do table.insert(ids, id) end
+	end
+	T.vorladen(ids)
+end
 
 -- Sucht den hochgeladenen Ton (in jedem Ordner „Toene“ in ReplicatedStorage; ohne Ton-Nummer zählt er nicht)
 local gefunden: { [string]: Sound } = {} -- einmal gefunden, gemerkt (sonst liefe jeder Ton über alle Ordner)
@@ -556,7 +565,7 @@ function T.stand(s: any)
 end
 
 -- ---------- Schritte ----------
-type Laeufer = { figur: Model, wurzel: BasePart, hum: Humanoid, zombie: boolean, ort: Vector3, weg: number, laut: number }
+type Laeufer = { figur: Model, wurzel: BasePart, hum: Humanoid, zombie: boolean, ort: Vector3, weg: number, laut: number, regung: number }
 local laeufer: { [Model]: Laeufer } = {}
 local suchAb, taktAb, letzterTakt = 0, 0, 0
 -- Auf Blech klingt derselbe Tritt heller, auf Schnee, Sand und Gras dumpfer und leiser: { Tonhöhe, Lautstärke }
@@ -579,6 +588,20 @@ local taktBis = 0
 function T.takt() taktBis = os.clock() + 0.25 end
 function T.tritt(tempo: number) eigenerSchritt(tempo) end
 
+-- Ein Roboter, den Regung.luau bewegt, setzt genau jetzt einen Fuß auf: Schritt und Bild gehören zusammen (sonst zählt „schritte“ den Weg)
+function T.fuss(figur: Model, tempo: number, ort: Vector3)
+	local f = laeufer[figur]
+	if not f or f.hum.Health <= 0 then return end
+	local jetzt = os.clock()
+	f.regung = jetzt + 0.6
+	if tempo < 3 then return end
+	if figur == Players.LocalPlayer.Character then
+		if jetzt >= taktBis then eigenerSchritt(tempo) end
+	else
+		T.ton("schritt", boden[1] * (0.94 + math.random() * 0.12), 0.4 * boden[2] * (if tempo < 11 then 0.4 else 1), ort, T.SCHRITT_WEIT)
+	end
+end
+
 local function figurenSuchen()
 	local da: { [Model]: boolean } = {}
 	for _, m in workspace:GetChildren() do
@@ -588,7 +611,7 @@ local function figurenSuchen()
 			if hum and w then
 				da[m] = true
 				if not laeufer[m] then
-					laeufer[m] = { figur = m, wurzel = w, hum = hum, zombie = m:GetAttribute("Zombie") == true, ort = w.Position, weg = 0, laut = os.clock() + 1 + math.random() * 5 }
+					laeufer[m] = { figur = m, wurzel = w, hum = hum, zombie = m:GetAttribute("Zombie") == true, ort = w.Position, weg = 0, laut = os.clock() + 1 + math.random() * 5, regung = 0 }
 				end
 			end
 		end
@@ -625,7 +648,7 @@ local function schritte()
 		local amBoden = if eigen then f.hum.FloorMaterial ~= Enum.Material.Air else math.abs(d.Y) / dt < 8
 		-- flach > 8: versetzt (Neustart), kein Schritt
 		if tempo > 3 and flach < 8 and amBoden and f.hum.Health > 0 then
-			f.weg += flach
+			f.weg = if jetzt < f.regung then 0 else f.weg + flach -- seine Tritte meldet gerade Regung.luau
 			if f.weg >= SCHRITT then
 				f.weg = 0
 				if eigen then

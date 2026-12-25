@@ -218,6 +218,7 @@ do
 	h:Move(V(0, 0, -1))
 	local tiefst, hoechst, gegen, bilder = 9, -9, 0, 0
 	local zoneWeg, armWeg, rumpfWeg, waffeWeg = 0, 0, 0, 0
+	local bahn, mitte = {}, 0 -- Füße vor und hinter der Mitte ihrer Bahn
 	local rumpfRuhe = f.Bauch
 	M.lauf(3, function()
 		kamera(w)
@@ -227,7 +228,8 @@ do
 		local l, r = sohle(lage, f, "L"), sohle(lage, f, "R")
 		tiefst, hoechst = math.min(tiefst, l.Y, r.Y), math.max(hoechst, l.Y, r.Y)
 		bilder += 1
-		if (l.Z - w.Position.Z + 0.1) * (r.Z - w.Position.Z + 0.1) < 0.02 then gegen += 1 end
+		table.insert(bahn, { l.Z - w.Position.Z, r.Z - w.Position.Z })
+		mitte += (l.Z + r.Z) / 2 - w.Position.Z
 		for n, y in { Rumpf = V(0, 0, 0), Head = V(0, 1.5, 0), Visier = V(0, 1.45, -0.62), Sockel = V(0, -1.7, 0), Schweber = V(0, -2, 0) } do
 			zoneWeg = math.max(zoneWeg, ((basis * lage[f[n]]).p - y).Magnitude)
 		end
@@ -235,6 +237,7 @@ do
 		rumpfWeg = math.max(rumpfWeg, (basis * lage[rumpfRuhe]).p.Magnitude)
 		waffeWeg = math.max(waffeWeg, ((basis * lage[f.Waffe.PrimaryPart]).p - V(1.04, -0.35, -0.75)).Magnitude)
 	end)
+	for _, z in bahn do if (z[1] - mitte / bilder) * (z[2] - mitte / bilder) < 0.02 then gegen += 1 end end
 	pruefe("Gehen: Füße heben ab und bleiben über dem Boden, die Beine laufen gegengleich", tiefst > -0.12 and hoechst > 0.2 and gegen > bilder * 0.8, string.format("Sohle %.2f bis %.2f Studs, gegengleich %d von %d Bildern", tiefst, hoechst, gegen, bilder))
 	pruefe("Gehen: Arm, Rumpf und Waffe schwingen mit, die Trefferzonen stehen fest", zoneWeg < 1e-6 and armWeg > 0.3 and rumpfWeg > 0.04 and waffeWeg > 0.03 and waffeWeg < 0.6, string.format("Zonen %.4f, Arm %.2f, Rumpf %.2f, Waffe %.2f Studs", zoneWeg, armWeg, rumpfWeg, waffeWeg))
 	-- Natürlich gehen: Der Fuß, der am Boden steht, rutscht nicht; das Knie knickt nie nach hinten; nichts springt von Bild zu Bild
@@ -720,21 +723,22 @@ do
 	end
 	teil("steht", 0.5, 0.05)
 	h:Move(V(0, 0, -1))
-	teil("läuft an", 0.5, 0.9)
+	-- je Bild von 0,03 s; lange Schritte mit hohem Knie drehen die Beine schneller, die Landung ist ein gewollter Stoß in die Knie
+	teil("läuft an", 0.5, 1.1)
 	h:Move(V(0, 0, 0))
-	teil("hält an", 0.7, 0.8)
+	teil("hält an", 0.7, 1)
 	h:Move(V(1, 0, 0))
-	teil("nach rechts", 0.5, 1.0)
+	teil("nach rechts", 0.5, 1.1)
 	h:Move(V(0, 0, 0))
-	teil("hält an", 0.7, 0.8)
+	teil("hält an", 0.7, 1)
 	local vy, y = 50, 2.3
 	local function flug()
 		vy -= 196 * 0.03
 		y = math.max(2.3, y + vy * 0.03)
 		w.Position = V(w.Position.X, y, w.Position.Z)
 	end
-	teil("springt", 0.4, 0.55, flug)
-	teil("landet", 0.7, 0.4, flug)
+	teil("springt", 0.4, 0.65, flug)
+	teil("landet", 0.7, 1.2, flug)
 	Regung.geste(f, "winken")
 	teil("winkt", 0.8, 0.3)
 	Regung.geste(f, "jubel")
@@ -742,12 +746,284 @@ do
 	Regung.geste(f, "tanz")
 	teil("tanzt", 0.9, 0.3)
 	h:Move(V(0, 0, -1))
-	teil("läuft aus dem Tanz los", 0.5, 0.9)
+	teil("läuft aus dem Tanz los", 0.5, 1.1)
 	h:Move(V(0, 0, 0))
 	M.lauf(0.8, function() kamera(w) end)
 	CF.Lerp = lerp0
 	pruefe("Übergänge des Kampfroboters: Anlaufen, Anhalten, Springen, Landen und Gesten gehen fließend ineinander über (größte Drehung eines Gelenks je Bild)", ok, text)
 	f:Destroy()
+end
+-- Paket „laufen“: Lauf und Sprung des Kampfroboters. Eigener Takt statt M.lauf, damit dieselbe Bewegung bei 30, 60 und 120 Bildern je Sekunde geprüft wird
+do
+	local Ton, Waffe = holen("client/Ton"), holen("client/Waffe")
+	local tritte: { any } = {}
+	local fuss0 = Ton.fuss
+	if fuss0 then Ton.fuss = function(figur: any, tempo: number, ort: any) table.insert(tritte, { figur, tempo, ort }) end end
+	local function laeufer(waffe: any): any
+		local f, _, w = stelle({ name = "A", farbe = C(214, 60, 52), akzent = C(61, 252, 255), waffe = waffe }, V(0, 2.3, 0))
+		local x = { f = f, w = w, v = V(0, 0, 0), soll = V(0, 0, 0), y = 0, vy = 0, gier = 0, r = nil :: any }
+		kamera(w)
+		Regung.bild(1 / 60)
+		x.r = Regung.von(f)
+		return x
+	end
+	-- ein Bild: Das Tempo zieht mit 200 Studs/s² nach, Sprung und Fall wie im Spiel (Schwerkraft 93,75)
+	local function bild(x: any, dt: number)
+		local d = x.soll - x.v
+		if d.Magnitude > 200 * dt then d = d.Unit * (200 * dt) end
+		x.v = x.v + d
+		if x.vy ~= 0 or x.y > 0 then
+			x.y += x.vy * dt - 93.75 * dt * dt / 2
+			x.vy -= 93.75 * dt
+			if x.y <= 0 then x.y, x.vy = 0, 0 end
+		end
+		local p = x.w.Position
+		x.w.CFrame = M.CFrame.new(V(p.X + x.v.X * dt, 2.3 + x.y + (x.hoch or 0), p.Z + x.v.Z * dt)) * M.CFrame.Angles(0, x.gier, 0)
+		x.w.AssemblyLinearVelocity = V(x.v.X, x.vy, x.v.Z)
+		kamera(x.w)
+		if x.uhr then M.lauf(0.02) else Regung.bild(dt) end -- mit Uhr: genau ein Bild von 0,03 s
+	end
+	-- Sohle: tiefster Punkt (Ferse, Mitte, Spitze) und alle drei Punkte
+	local function sohlen(lage: any, f: any, s: string): (number, number, { any })
+		local st, l, tief, wer = lage[f["Stiefel" .. s]], {}, 9, 0
+		for i, z in { 0.42, -0.13, -0.38 } do
+			l[i] = st * V(0, -0.245, z)
+			if l[i].Y < tief then tief, wer = l[i].Y, i end
+		end
+		return tief, wer, l
+	end
+	-- läuft `sek` Sekunden und misst: Rutschen je Schritt, tiefste Sohle, Schrittlänge, Flug, Hub der Hüfte, Knie, Wege der Hände
+	local function messen(x: any, sek: number, hz: number, vorher: number?): any
+		for _ = 1, math.floor((vorher or 0) * hz) do bild(x, 1 / hz) end
+		local e = { rutsch = 0, tief = 9, sohle = -9, schritte = 0, flug = 0, knie = 9, hoch = -9, unten = 9, handL = 0, handR = 0, rumpf = 0, bilder = 0, weg = 0, ruck = 0, dreh = 0 }
+		local alt: any, summe: any, hand: any, kopf: any, bauch: any = {}, { L = 0, R = 0 }, {}, nil, nil
+		local von = x.w.Position
+		for _ = 1, math.floor(sek * hz) do
+			bild(x, 1 / hz)
+			local lage = lagen(x.f)
+			local basis = x.w.CFrame:Inverse()
+			local frei = true
+			for _, s in { "L", "R" } do
+				local tief, wer, l = sohlen(lage, x.f, s)
+				e.tief, e.sohle = math.min(e.tief, tief), math.max(e.sohle, tief)
+				local steht = tief < 0.025
+				if steht then
+					frei = false
+					if alt[s] then
+						summe[s] += V(l[wer].X - alt[s][wer].X, 0, l[wer].Z - alt[s][wer].Z).Magnitude
+						e.rutsch = math.max(e.rutsch, summe[s])
+					else
+						summe[s] = 0
+						e.schritte += 1
+					end
+				end
+				alt[s] = if steht then l else nil
+				local kt = x.f:FindFirstChild("G_Knie" .. s, true).Transform
+				e.knie = math.min(e.knie, -math.atan2(kt.u.Z, kt.u.Y))
+				local hz2 = (basis * lage[x.f["Hand" .. s]]).p.Z
+				hand[s] = hand[s] or { hz2, hz2 }
+				hand[s][1], hand[s][2] = math.min(hand[s][1], hz2), math.max(hand[s][2], hz2)
+			end
+			if frei then e.flug += 1 end
+			local b = (basis * lage[x.f.Becken]).p.Y
+			e.hoch, e.unten = math.max(e.hoch, b), math.min(e.unten, b)
+			local r = basis * lage[x.f.Bauch]
+			e.rumpf += math.deg(math.asin(math.clamp(-r.u.Z, -1, 1)))
+			local k = (basis * lage[x.f.Kuppel]).p
+			if kopf then
+				e.ruck = math.max(e.ruck, (k - kopf).Magnitude)
+				e.dreh = math.max(e.dreh, math.deg(math.acos(math.clamp((r.r:Dot(bauch.r) + r.u:Dot(bauch.u) + r.b:Dot(bauch.b) - 1) / 2, -1, 1))))
+			end
+			kopf, bauch = k, r
+			e.bilder += 1
+		end
+		e.weg = (x.w.Position - von).Magnitude
+		e.lang, e.flug, e.rumpf, e.hub = e.weg / math.max(1, e.schritte), e.flug / e.bilder, e.rumpf / e.bilder, e.hoch - e.unten
+		e.handL, e.handR = hand.L[2] - hand.L[1], hand.R[2] - hand.R[1]
+		return e
+	end
+
+	local x = laeufer(6)
+	local text, ok, knieOk = "", true, 9
+	for _, hz in { 30, 60, 120 } do
+		local groesst, wo, tief = 0, "", 9
+		for _, fall in { { "5", V(0, 0, -5) }, { "9,3", V(0, 0, -9.3) }, { "16,9", V(0, 0, -16.9) }, { "22", V(0, 0, -22) }, { "rechts", V(16.9, 0, 0) }, { "links", V(-16.9, 0, 0) }, { "zurück", V(0, 0, 16.9) }, { "schräg", V(12, 0, -12) } } do
+			x.soll = fall[2]
+			local e = messen(x, 0.9, hz, 0.8)
+			if e.rutsch > groesst then groesst, wo = e.rutsch, fall[1] end
+			tief, knieOk = math.min(tief, e.tief), math.min(knieOk, e.knie)
+			if e.schritte < 3 then ok = false end
+		end
+		if groesst > 0.08 or tief < -0.02 then ok = false end
+		text ..= string.format("%d Bilder/s: %.3f (%s), Sohle %.2f · ", hz, groesst, wo, tief)
+	end
+	pruefe("Laufen: Der stehende Fuß rutscht je Schritt höchstens 0,08 Studs, keine Sohle im Boden, kein Knie nach hinten – vorwärts, seitwärts, rückwärts, bei 30, 60 und 120 Bildern", ok and knieOk > -0.001, text .. string.format("Knie mindestens %.2f", knieOk))
+
+	x.f:Destroy()
+	x = laeufer(nil)
+	x.soll = V(0, 0, -5)
+	local geht = messen(x, 1.5, 60, 0.8)
+	x.soll = V(0, 0, -16.9)
+	local laeuft = messen(x, 1.5, 60, 0.8)
+	x.soll = V(0, 0, -22)
+	local rennt = messen(x, 1.5, 60, 0.8)
+	pruefe("Laufen: Gehen ohne Flug, Laufen und Sprint mit Flugphase, der Sprint mit längerem Schritt und tieferer Neigung; die Hüfte arbeitet", geht.flug < 0.02 and laeuft.flug > 0.3 and rennt.flug > 0.4 and rennt.lang > laeuft.lang + 0.6 and rennt.lang > 4.4 and rennt.rumpf > laeuft.rumpf + 2 and rennt.rumpf > 13 and rennt.hub > 0.25,
+		string.format("Flug %.0f / %.0f / %.0f %%, Schritt %.2f / %.2f / %.2f, Neigung %.1f / %.1f / %.1f°, Hub der Hüfte %.2f", geht.flug * 100, laeuft.flug * 100, rennt.flug * 100, geht.lang, laeuft.lang, rennt.lang, geht.rumpf, laeuft.rumpf, rennt.rumpf, rennt.hub))
+	pruefe("Laufen: Ohne Waffe schwingen beide Arme kräftig, nichts springt von Bild zu Bild (Kopf 0,12 Studs, Rumpf 6°)", rennt.handL > 1 and rennt.handR > 1 and rennt.ruck < 0.12 and rennt.dreh < 6,
+		string.format("Hände %.2f / %.2f Studs vor und zurück, Kopf %.3f Studs, Rumpf %.1f° je Bild", rennt.handL, rennt.handR, rennt.ruck, rennt.dreh))
+
+	-- Schritt und Bild gehören zusammen: Jeder Tritt wird gemeldet, wenn der Fuß unten ist
+	table.clear(tritte)
+	local hoch, zahl = 0, 0
+	local von = x.w.Position
+	for _ = 1, 120 do
+		local vor = #tritte
+		bild(x, 1 / 60)
+		if #tritte > vor then
+			zahl += 1
+			local lage = lagen(x.f)
+			hoch = math.max(hoch, math.min((sohlen(lage, x.f, "L")), (sohlen(lage, x.f, "R"))))
+		end
+	end
+	local jeTritt = (x.w.Position - von).Magnitude / math.max(1, zahl)
+	pruefe("Laufen: Jeder Tritt klingt in dem Bild, in dem der Fuß aufsetzt", zahl >= 7 and hoch < 0.03 and math.abs(jeTritt - rennt.lang) < 0.7, string.format("%d Tritte in 2 s, Sohle dabei höchstens %.3f Studs hoch, alle %.1f Studs", zahl, hoch, jeTritt))
+
+	-- Bremsen: lehnt sich gegen das Tempo zurück und steht danach still
+	x.soll = V(0, 0, 0)
+	local brems = -90
+	for _ = 1, 24 do
+		bild(x, 1 / 60)
+		local r = x.w.CFrame:Inverse() * lagen(x.f)[x.f.Bauch]
+		brems = math.max(brems, math.deg(math.asin(math.clamp(r.u.Z, -1, 1))))
+	end
+	for _ = 1, 40 do bild(x, 1 / 60) end
+	local still = messen(x, 1, 60)
+	pruefe("Bremsen: Der Rumpf stemmt sich aus dem Sprint weit zurück, danach stehen beide Füße", brems > 10 and still.rutsch < 0.02 and still.sohle < 0.05, string.format("%.1f° zurück, danach %.3f Studs gerutscht, höchste Sohle %.3f", brems, still.rutsch, still.sohle)) -- im Stand hebt das Atmen die Sohle um bis zu 0,03
+
+	-- Sprung: sofort in der Luft, gestreckt hoch, am höchsten Punkt angezogen; Landung nach Fallhöhe
+	local function springen(hoehe: number): any
+		local b = 1 / 0.03
+		x.uhr = true
+		local e = { spaet = 0, lang = 0, kurz = 9, tief = 9, sinkt = 9, luft = 0, rechts = 0, laenge = {} :: { number }, kopf = 0 }
+		x.y, x.vy = 1e-6, math.sqrt(2 * 93.75 * hoehe)
+		local fort, gelandet = 0, 0
+		while fort < 400 do
+			fort += 1
+			bild(x, 1 / b)
+			local oben = x.y > 0
+			if oben and not x.r.inLuft and e.luft == 0 then e.spaet += 1 end
+			local lage = lagen(x.f)
+			local basis = x.w.CFrame:Inverse()
+			local hl, hr = sohlen(lage, x.f, "L"), sohlen(lage, x.f, "R")
+			e.tief = math.min(e.tief, hl, hr)
+			if oben and x.r.inLuft then
+				e.luft += 1
+				local l = 2.3 + x.y - math.min(hl, hr)
+				if x.vy > 8 then e.lang = math.max(e.lang, l) end
+				if math.abs(x.vy) < 6 then
+					e.kurz = math.min(e.kurz, l)
+					e.rechts = (basis * lage[x.f.StiefelL]).p.Z - (basis * lage[x.f.StiefelR]).p.Z
+				end
+			end
+			if not oben then
+				gelandet += 1
+				e.sinkt = math.min(e.sinkt, (basis * lage[x.f.Becken]).p.Y)
+				if gelandet == 1 then e.vorn = math.min(hl, hr) end
+				if gelandet > 20 then break end
+			end
+		end
+		x.uhr = false
+		return e
+	end
+	for _ = 1, 30 do bild(x, 1 / 60) end
+	local ruhe = (x.w.CFrame:Inverse() * lagen(x.f)[x.f.Becken]).p.Y
+	local normal = springen(3.85)
+	local tiefFall = springen(30)
+	pruefe("Sprung im Stand: in der Luft ab dem ersten Bild, erst gestreckt, am höchsten Punkt angezogen", normal.spaet <= 1 and normal.lang > 2.35 and normal.kurz < 2, string.format("%d Bilder zu spät, Beinlänge %.2f → %.2f", normal.spaet, normal.lang, normal.kurz))
+	pruefe("Landung: nach einem hohen Fall tief in die Knie, nach einem Hüpfer nur ein Federn, keine Sohle im Boden", ruhe - normal.sinkt > 0.1 and ruhe - tiefFall.sinkt > (ruhe - normal.sinkt) + 0.15 and normal.tief > -0.03 and tiefFall.tief > -0.03,
+		string.format("sinkt %.2f nach 3,9 Studs, %.2f nach 30 Studs, Sohle %.2f / %.2f", ruhe - normal.sinkt, ruhe - tiefFall.sinkt, normal.tief, tiefFall.tief))
+	x.soll = V(0, 0, -22)
+	for _ = 1, 60 do bild(x, 1 / 60) end
+	local a, b = springen(3.85), springen(3.85)
+	x.gier, x.soll = 0, V(16.9, 0, 0)
+	for _ = 1, 60 do bild(x, 1 / 60) end
+	local s1, s2 = springen(3.85), springen(3.85)
+	pruefe("Sprung im Lauf: großer Schritt in der Luft, das Führungsbein wechselt von Sprung zu Sprung; nach der Landung geht es ohne Halt weiter", math.abs(a.rechts) > 0.8 and math.abs(b.rechts) > 0.8 and a.rechts * b.rechts < 0 and a.vorn < 0.06 and x.r.geht and s1.spaet <= 1,
+		string.format("Fuß gegen Fuß %.2f, dann %.2f Studs; beim Aufsetzen %.2f Studs über dem Boden", a.rechts, b.rechts, a.vorn))
+	pruefe("Sprung seitwärts: beide Male führt das Bein, in dessen Richtung es geht", s1.spaet <= 1 and s2.spaet <= 1 and x.r.fuehrt == 1, tostring(x.r.fuehrt))
+	x.f:Destroy()
+
+	-- Geduckt (Hüfthöhe 0,5 tiefer) und beim Übergang dorthin: Füße auf dem Boden, nicht darin, und sie rutschen nicht
+	-- (ab hier mit laufender Uhr, der Boden wird nach der Uhr getastet: Bilder zu 0,03 s)
+	local TAKT = 1 / 0.03
+	x = laeufer(6)
+	x.uhr = true
+	local dRutsch, dTief, dWo = 0, 9, ""
+	x.soll = V(0, 0, -9.3)
+	for _ = 1, 30 do bild(x, 0.03) end
+	for i = 1, 20 do
+		x.hoch = -0.5 * (1 - math.exp(-i * 0.36))
+		dTief = math.min(dTief, messen(x, 0.0301, TAKT).tief)
+	end
+	for _, fall in { { "vor", V(0, 0, -9.3) }, { "rechts", V(9.3, 0, 0) }, { "zurück", V(0, 0, 9.3) } } do
+		x.soll = fall[2]
+		local e = messen(x, 1, TAKT, 0.6)
+		dTief = math.min(dTief, e.tief)
+		if e.rutsch > dRutsch then dRutsch, dWo = e.rutsch, fall[1] end
+	end
+	pruefe("Geduckt gehen: Der stehende Fuß rutscht höchstens 0,08 Studs, keine Sohle im Boden, auch nicht beim Hinunterducken", dRutsch <= 0.08 and dTief > -0.05, string.format("%.3f Studs (%s), Sohle %.2f", dRutsch, dWo, dTief))
+	x.hoch = 0
+
+	-- Stufen und Kisten von 0,5 bis 1 Stud: Die Figur steigt hinauf, das ist kein Sprung und keine Landung (kein Staub, kein Stoß der Kamera)
+	local wechsel, stufen = 0, {}
+	local mitte = x.w.Position
+	x.soll = V(0, 0, -16.9)
+	for _ = 1, 40 do bild(x, 0.03) end
+	local vorn, oben = x.w.Position.Z - 4, 0
+	for i = 1, 9 do
+		oben += if i % 3 == 0 then 1 elseif i % 3 == 1 then 0.5 else 0.8
+		local p = M.inst("Part", "Stufe")
+		p.Size, p.CFrame, p.CanCollide = V(20, 10, 1.6), M.CFrame.new(V(mitte.X, oben - 5, vorn - i * 1.6 + 0.8)), true
+		p.Parent = M.karte()
+		stufen[i] = { p, vorn - (i - 1) * 1.6, oben }
+	end
+	local war = x.r.inLuft
+	while x.w.Position.Z > vorn - 13 do
+		local soll = 0
+		for _, s in stufen do if x.w.Position.Z - 0.8 < s[2] then soll = s[3] end end
+		x.hoch += (soll - x.hoch) * (1 - math.exp(-22 * 0.03))
+		bild(x, 0.03)
+		if x.r.inLuft ~= war then wechsel += 1 war = x.r.inLuft end
+	end
+	pruefe("Stufen hinauf im Lauf: kein falscher Sprung, keine falsche Landung", wechsel == 0 and x.hoch > 6, string.format("%d Wechsel auf neun Stufen, %.1f Studs hinauf", wechsel, x.hoch))
+	for _, s in stufen do s[1]:Destroy() end
+	x.f:Destroy()
+
+	-- Hoher Sprung (Doppelsprung): Am Scheitel ist kein Boden mehr zu tasten und das Tempo kurz null – trotzdem nur eine Landung, unten
+	x = laeufer(nil)
+	x.uhr = true
+	x.y, x.vy = 1e-6, math.sqrt(2 * 93.75 * 9)
+	local lande, hoechst = 0, 0
+	war = false
+	for _ = 1, 80 do
+		bild(x, 0.03)
+		if war and not x.r.inLuft then lande += 1 hoechst = math.max(hoechst, x.y) end
+		war = x.r.inLuft
+	end
+	pruefe("Hoher Sprung: keine Landung mitten in der Luft", lande == 1 and hoechst < 0.6, string.format("%d Landung(en), die höchste %.1f Studs über dem Boden", lande, hoechst))
+	x.f:Destroy()
+
+	-- Landung in der Lobby: Das Bild sackt mit und kommt genau zurück
+	local weit, ende = 0, nil :: any
+	if Waffe.landeStoss then
+		Waffe.landeStoss(1)
+		for _ = 1, 90 do
+			ende = Waffe.kameraZusatz(1 / 60)
+			weit = math.max(weit, -ende.p.Y)
+		end
+	end
+	pruefe("Landung in der Lobby: Das Bild sackt kurz mit in die Knie und steht danach wieder genau", weit > 0.1 and weit < 0.6 and ende.p.Magnitude < 1e-6, string.format("%.2f Studs", weit))
+	if fuss0 then Ton.fuss = fuss0 end
 end
 -- Besucher der Lobby (Besucher.luau): laufen auf freien Bahnen, stoßen nirgends an, verschwinden mit der Halle
 do

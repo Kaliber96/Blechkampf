@@ -61,7 +61,7 @@ local weich: any, ton: any = nil, nil
 Glas.unscharfAn = false
 Glas.schau = false -- Siegertreppchen: Das Ergebnis-Menü ist dahinter schon offen (aber ausgeblendet), die Sieger soll man scharf sehen
 local function unscharfNeu()
-	local soll = next(gruende) ~= nil and not Glas.schau
+	local soll = next(gruende) ~= nil and not Glas.schau and not Glas.inKammer
 	if soll == Glas.unscharfAn then return end
 	Glas.unscharfAn = soll
 	if not weich then
@@ -80,6 +80,11 @@ local function unscharfNeu()
 end
 function Glas.unscharf(grund: string, an: boolean)
 	gruende[grund] = if an then true else nil
+	unscharfNeu()
+end
+Glas.inKammer = false -- Öffnungsfilm der Truhen: Die Kammer soll man scharf sehen, das ausgeblendete Menü zählt so lange nicht
+function Glas.kammer(an: boolean)
+	Glas.inKammer = an
 	unscharfNeu()
 end
 function Glas.schauen(an: boolean)

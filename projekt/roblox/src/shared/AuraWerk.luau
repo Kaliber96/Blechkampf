@@ -30,6 +30,7 @@ export type Stift = {
 	laufring: (number, Color3) -> ((number, number) -> ()), -- bewegt: Ring, der wächst (Dicke, Farbe); zurück kommt setz(Radius, Durchsichtigkeit)
 	lichtwelle: (number, Color3, number?) -> ((number, number) -> ()), -- bewegt: weiche Lichtwelle (Radius der Fläche, Farbe, Weichheit 0 … 1); zurück kommt setz(Anteil, Durchsichtigkeit)
 	grob: boolean, -- true = Bild im Menü oder schwaches Gerät: weniger Einzelheiten genügen
+	klein: boolean?, -- true = Kachel im Menü: nur das Wichtigste
 }
 -- beide = von unten auch zu sehen; schaut = dreht sich zum Betrachter und steht so viele Studs hinter dem Roboter; fein = Bildpunkte je Stud;
 -- spiegel = es gibt die Zeichnung auch gespiegelt, leg() bekommt dann die Richtung, in die sie schauen soll;

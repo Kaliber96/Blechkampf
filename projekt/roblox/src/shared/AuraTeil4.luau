@@ -389,16 +389,16 @@ BODEN["Vulkan"] = function(w: Bauer): (number) -> ()
 	local kruste = {}
 	for g = 1, gruppen do
 		kruste[g] = w.siegel({ breit = BREIT, f = rot, h = 1, fein = 60, rang = 1, malen = function(st: Stift)
-			for i, z in if st.grob then schollen(9, 3, 0.05) else felder do
+			for i, z in if w.still then schollen(if st.klein then 5 else 7, 3, 0.05) elseif st.grob then schollen(9, 3, 0.05) else felder do -- im Laden wenige große Schollen: Dort sind die Bilder knapp
 				if i % gruppen ~= g - 1 then continue end
 				local v = 13 + 15 * zuf(i, 6)
 				local f, kante = C(v + 14, v * 0.62, v * 0.56), C(v + 34, v * 0.9, v * 0.78)
 				for e = 2, #z.ecken - 1 do
 					local a, b, c = z.ecken[1], z.ecken[e], z.ecken[e + 1]
-					if e > 2 then st.linie(a[1], a[2], b[1], b[2], 0.014, f) end -- deckt den Haarriss zwischen den Dreiecken
+					if e > 2 and not st.klein then st.linie(a[1], a[2], b[1], b[2], 0.014, f) end -- deckt den Haarriss zwischen den Dreiecken
 					st.dreieck(a[1], a[2], b[1], b[2], c[1], c[2], f)
 				end
-				st.weg(z.ecken, 0.014, misch(C(255, 132, 34), C(168, 18, 4), clamp(z.r, 0, 1)), true)
+				if not st.klein then st.weg(z.ecken, 0.014, misch(C(255, 132, 34), C(168, 18, 4), clamp(z.r, 0, 1)), true) end
 				if not st.grob then
 					-- etwas kleinere, hellere Oberkante: Die Scholle bekommt Dicke
 					local innen: { { number } } = {}
@@ -435,7 +435,7 @@ BODEN["Vulkan"] = function(w: Bauer): (number) -> ()
 	w.immer(function(t)
 		local s, grollt, aus = vulkanzeit(t)
 		w.leg(see, CF(0, HOEHE, 0))
-		w.hell(see, 0.86 + 0.1 * sin(t * 2.1) + 0.3 * grollt + 0.7 * aus)
+		w.hell(see, 0.86 + 0.1 * sin(t * 2.1) + grollt * (0.5 + 0.2 * sin(t * 31)) + 0.8 * aus)
 		for z, k in strom do
 			w.leg(k, CF(0, HOEHE + 0.01 * z, 0) * W(0, t * (if z == 1 then 0.26 else -0.4) + 0.12 * sin(t * 0.9 + z), 0))
 			w.hell(k, 0.85 + 0.15 * sin(t * 2.6 + z * 2) + 0.3 * grollt + 0.5 * aus)
@@ -443,7 +443,7 @@ BODEN["Vulkan"] = function(w: Bauer): (number) -> ()
 		for g, k in kruste do
 			local a = g / gruppen * ZWEI
 			local weit = if gruppen == 1 then 0 else 0.045 + 0.03 * sin(t * 0.9 + g * 2.1) + 0.1 * aus
-			local bebt = 0.035 * grollt
+			local bebt = 0.07 * grollt
 			w.leg(k, CF(cos(a) * weit + bebt * sin(t * 47 + g * 2), HOEHE + 0.035, sin(a) * weit + bebt * sin(t * 53 + g * 3)) * W(0, 0.012 * sin(t * 0.7 + g * 2), 0))
 			w.hell(k, 1 + 0.25 * grollt + 0.6 * aus)
 		end
@@ -486,7 +486,7 @@ BODEN["Blutmond"] = function(w: Bauer): (number) -> ()
 	-- Feuerkranz: zwei Lagen Zungen drehen gegeneinander, darüber feine Strahlen
 	local kranz = {}
 	for z = 1, 2 do
-		kranz[z] = w.siegel({ breit = BREIT, f = rot, h = 1.6, fein = 50, rang = 1 + z, malen = function(st: Stift)
+		kranz[z] = w.siegel({ breit = BREIT, f = rot, h = 1.6, fein = 50, rang = if z == 1 then 1 else 3, malen = function(st: Stift)
 			-- weiche Glut direkt am Mondrand, darauf schlanke Zungen, die sich im Kreis neigen
 			if z == 1 then st.scheibe(0.93, { C(255, 90, 40), C(255, 90, 40), C(255, 116, 60), C(214, 20, 18), C(120, 0, 20) }, { 0, 0, 0, 0, 0, 0, 0, 0, 0.12, 0.45, 0.8, 1 }) end
 			local n = if z == 1 then 26 else 20
@@ -540,6 +540,21 @@ BODEN["Blutmond"] = function(w: Bauer): (number) -> ()
 		end
 		schieb = st.schatten(0.985, C(20, 0, 6))
 	end })
+	-- Im Laden ist der Boden nur ein flacher Streifen aus weichen Bildern, und der Schatten zieht dort nicht: Da liegt der Mond als feste, leuchtende Scheibe, die sich in der Finsternis verdunkelt
+	if w.still then
+		local h = w.hub()
+		local LIEGT, voll = W(0, 0, PI / 2), BREIT * MOND
+		local flecken = { { t = w.dran(h, "z", V(0.03, voll + 0.2, voll + 0.2), CF(0, -0.02, 0) * LIEGT, C(255, 190, 150), NEON), f = C(255, 190, 150), n = C(255, 120, 70) } }
+		table.insert(flecken, { t = w.dran(h, "z", V(0.04, voll, voll), LIEGT, C(214, 34, 26), NEON), f = C(214, 34, 26), n = C(30, 0, 8) })
+		for _, m in { { 0.95, 1.05, 1.5 }, { 0.1, -0.5, 1.75 }, { -1.35, -1, 1.25 }, { 1.5, -1, 1.1 }, { -0.9, 1.6, 0.8 } } do
+			table.insert(flecken, { t = w.dran(h, "z", V(0.04, m[3], m[3]), CF(m[1], 0.02, m[2]) * LIEGT, C(140, 10, 16), NEON), f = C(140, 10, 16), n = C(20, 0, 6) })
+		end
+		w.immer(function(t)
+			local _, dunkel, auf = finsternis(t)
+			w.stell(h, CF(0, HOEHE + 0.06, 0) * W(0, t * 0.05, 0))
+			for _, x in flecken do if x.t then x.t.Color = x.f:Lerp(x.n, dunkel * (1 - 0.6 * auf)) end end
+		end)
+	end
 	-- Wolkenschleier ziehen über den Mond
 	local wolken = {}
 	for k = 1, 2 do
@@ -764,15 +779,24 @@ BODEN["Regenbogen-Prisma"] = function(w: Bauer): (number) -> ()
 	local rad = w.siegel({ breit = 7.8, f = WEISS, h = 1.25, fein = 60, rang = 1, malen = function(st: Stift)
 		grund(st, C(12, 10, 34), C(120, 140, 255), 0.76)
 		-- Farbkreis aus geschliffenen Splittern
-		local m = if st.grob then 15 else 30
+		local laden = st.klein ~= nil -- im Laden sind die Bilder knapp: ein Splitter ist dort ein Dreieck statt zwei, und die feinen Farbringe entfallen; so bleibt der Kranz rundum ganz
+		local m = if laden then 12 elseif st.grob then 15 else 30
 		for i = 0, m - 1 do
 			local u = i / m * n
 			local f = misch(F[floor(u) % n + 1], F[(floor(u) + 1) % n + 1], u % 1)
+			if laden then
+				local a = i / m * ZWEI
+				local x0, y0 = ort(a - 0.22, 0.66)
+				local x1, y1 = ort(a + 0.22, 0.66)
+				local x2, y2 = ort(a, 0.93)
+				st.dreieck(x0, y0, x1, y1, x2, y2, misch(f, WEISS, 0.2))
+				continue
+			end
 			zacke(st, i / m * ZWEI, 0.66, 0.92, 0.07 * 30 / m, misch(f, WEISS, 0.42), f)
 		end
 		lichtreif(st, 0.955, 0.009, C(190, 210, 255), WEISS)
 		st.reif(0.65, 0.01, WEISS)
-		for i, f in F do st.reif(0.62 - i * 0.022, 0.02, f, 0.05) end
+		if not laden then for i, f in F do st.reif(0.62 - i * 0.022, 0.02, f, 0.05) end end
 	end })
 	local dreieck = w.siegel({ breit = 4, f = WEISS, h = 1.4, fein = 80, rang = 2, malen = function(st: Stift)
 		-- drei ineinander gedrehte Dreiecke, jedes in einer anderen Farbe
@@ -1752,11 +1776,19 @@ BAU["Vulkan"] = function(w: Bauer)
 	schein(w, { rot, tief }, 6.6, 0.24)
 	fleck(w, { rot, tief }, 7.6, 0.55)
 	local puls = BODEN["Vulkan"](w)
-	-- Lavabrocken: In Ruhe hüpfen wenige heraus, beim Ausbruch fliegen alle zugleich hoch und regnen herab
+	-- Zuerst die Fontäne: Auf „Niedrig“ (sechs Schichten) und im Laden (270 Bilder) bleibt sonst nichts für sie übrig
+	-- Lavafontäne hinter dem Rücken: Sie sprudelt immer (auf „Niedrig“ nur beim Ausbruch), beim Ausbruch bricht sie in zwei Stößen ganz heraus
+	local schlund = w.punkt()
+	w.setz(schlund, V(0, 0.3, 1.5))
+	local saeule = w.strahl({ b = "schein", f = { C(255, 190, 90), C(255, 90, 24), rot }, breit = { 1.7, 3 }, h = 1.6, d = { 0.1 }, z = -1.6, rang = 2 })
+	local fontaene = w.quelle({ b = "schein", f = { C(255, 206, 110), C(255, 110, 30), rot, tief }, r = if w.stufe >= 2 then 26 else 0, l = { 0.9, 1.35 }, v = { 10.5, 15.5 }, g = { 0.42, 0.4, 0.26, 0 }, gs = 0.4, d = { 0, 0, 0.1, 1 }, h = 1.7, glut = 0.6, lang = { 1.5, 0.5, 0.9 }, streu = 15, auf = -21, an = schlund, rang = 1 })
+	w.quelle({ b = "schein", f = { C(255, 120, 40), rot, tief }, r = 18, l = { 0.4, 0.7 }, v = { 4, 7 }, g = { 1.1, 0.9, 0.2 }, gs = 0.3, d = { 0.45, 0.5, 1 }, h = 1.2, glut = 0.7, streu = 10, an = schlund, rang = 2 })
+	-- Lavabrocken: Beim Ausbruch fliegen alle zugleich hoch und regnen herab. Nur so viele, wie es auch Schweife gibt, sonst spritzt es aus dem Nichts
+	local BROCKEN = if w.still then 3 else ({ 1, 6, 9 })[w.stufe]
 	local platsch = w.punkt()
 	local spritzer = w.quelle({ b = "schein", f = { hell, gelb, rot }, r = 0, l = { 0.25, 0.5 }, v = { 2.5, 5.5 }, g = { 0.24, 0.16, 0 }, d = { 0, 0, 1 }, h = 2.6, streu = 65, auf = -16, an = platsch, rang = 2 })
 	local pfuetze = w.quelle({ b = "schein", f = { gelb, rot, tief }, r = 0, l = { 0.7, 0.9 }, g = { 0.5, 1.5, 1.2 }, d = { 0.1, 0.3, 1 }, h = 1.6, flach = true, an = platsch, rang = 2 })
-	for i = 1, 9 do
+	for i = 1, BROCKEN do
 		local dauer = 1.05 + 0.85 * zuf(i, 1) -- so lange fliegt er
 		local ab = 0.05 + 0.4 * zuf(i, 2)
 		local function flug(t: number): (number, number) -- Runde und Anteil der Flugbahn (über 1 = liegt schon)
@@ -1766,7 +1798,7 @@ BAU["Vulkan"] = function(w: Bauer)
 		local function bahn(t: number): (Vector3, number, number)
 			local r, u = flug(t)
 			local q = clamp(u, 0, 1)
-			local a = i / 9 * ZWEI + zuf(r, i) * 0.6
+			local a = i / BROCKEN * ZWEI + zuf(r, i) * 0.6
 			return kreis(a, 0.7 + (1.7 + 1.5 * zuf(r, i + 30)) * q, 0.2 + (15 + 11 * zuf(r, i + 60)) * q * (1 - q)), r, if u <= 0 or u >= 1 then 0 else min(1, u * 12, (1 - u) * 14)
 		end
 		w.band({ f = { C(255, 170, 60), C(255, 78, 20), rot, tief }, breit = 0.36, leben = 0.5, h = 1.3, glut = 0.45, w = { 1, 0.7, 0.35, 0 }, d = { 0, 0.05, 0.3, 1 }, kopf = 0.66, kern = C(255, 128, 44), rang = if i <= 2 then 1 elseif i <= 6 then 2 else 3 }, bahn)
@@ -1774,7 +1806,7 @@ BAU["Vulkan"] = function(w: Bauer)
 		w.immer(function(t)
 			local r, u = flug(t)
 			if u >= 1 and gelandet ~= r then
-				if gelandet >= 0 then
+				if gelandet >= 0 and (u - 1) * dauer < 0.3 then -- nach einer Pause nichts nachholen
 					local p = (bahn(t))
 					w.setz(platsch, V(p.X, 0.12, p.Z))
 					w.stoss(spritzer, 8)
@@ -1784,6 +1816,7 @@ BAU["Vulkan"] = function(w: Bauer)
 			end
 		end)
 	end
+	flammen(w, { hell, gelb, rot }, 5.8, 1.1, 0.34)
 	-- Basaltbrocken schweben über der Glut, der Ausbruch wirft sie hoch
 	local brocken = {}
 	for i = 1, 6 do
@@ -1804,12 +1837,6 @@ BAU["Vulkan"] = function(w: Bauer)
 		w.dran(h, "q", V(g * 0.86, 0.06, g * 0.8), CF(0, -0.12, g * 0.42), C(255, 96, 24), NEON)
 		table.insert(platten, { h = h, i = i, a = (i + 0.3 * zuf(i, 81)) / 9 * ZWEI, r = 2.95 + 0.45 * zuf(i, 82), steil = 0.75 + 0.45 * zuf(i, 83) })
 	end
-	-- Lavafontäne hinter dem Rücken: Sie sprudelt immer, beim Ausbruch bricht sie in zwei Stößen ganz heraus
-	local schlund = w.punkt()
-	w.setz(schlund, V(0, 0.3, 1.5))
-	local saeule = w.strahl({ b = "schein", f = { C(255, 190, 90), C(255, 90, 24), rot }, breit = { 1.7, 3 }, h = 1.6, d = { 0.1 }, z = -1.6, rang = 2 })
-	local fontaene = w.quelle({ b = "schein", f = { C(255, 206, 110), C(255, 110, 30), rot, tief }, r = 26, l = { 0.9, 1.35 }, v = { 10.5, 15.5 }, g = { 0.42, 0.4, 0.26, 0 }, gs = 0.4, d = { 0, 0, 0.1, 1 }, h = 1.7, glut = 0.6, lang = { 1.5, 0.5, 0.9 }, streu = 15, auf = -21, an = schlund, rang = 1 })
-	w.quelle({ b = "schein", f = { C(255, 120, 40), rot, tief }, r = 18, l = { 0.4, 0.7 }, v = { 4, 7 }, g = { 1.1, 0.9, 0.2 }, gs = 0.3, d = { 0.45, 0.5, 1 }, h = 1.2, glut = 0.7, streu = 10, an = schlund, rang = 2 })
 	-- Geysire brechen der Reihe nach rings um dich auf, immer schneller, bis alles hochgeht
 	local spalt = w.punkt()
 	local geysir = w.quelle({ b = "schein", f = { hell, C(255, 132, 36), rot, tief }, r = 0, l = { 0.45, 0.8 }, v = { 6, 10.5 }, g = { 0.4, 0.34, 0 }, gs = 0.4, d = { 0, 0, 0.2, 1 }, h = 2, glut = 0.7, lang = { 1.2, 0.5 }, streu = 9, auf = -20, an = spalt, rang = 2 })
@@ -1818,7 +1845,6 @@ BAU["Vulkan"] = function(w: Bauer)
 	-- Aschewolke steigt nach dem Ausbruch auf
 	local asche = w.quelle({ b = "rauch", f = { C(120, 40, 24), C(44, 30, 32), C(24, 20, 24) }, r = 0, l = { 1.3, 2 }, v = { 3, 5.5 }, g = { 1, 2.4, 3.2 }, gs = 0.3, d = { 0.6, 0.62, 0.82, 1 }, h = 1, glut = 0.12, dreh = 40, streu = 26, bremse = 1.4, z = -1.4, an = schlund, rang = 3 })
 	local welleL = welle(w, { gelb, rot }, 1, 9.5, 0, 0.8, 1.7)
-	flammen(w, { hell, gelb, rot }, 5.8, 1.1, 0.34)
 	local funken = glimmen(w, { hell, gelb, rot }, 22, 6, 5.5, 0.12, 4)
 	auftritt(w, gelb, rot)
 	w.umriss(rot, 0.3)
@@ -1827,7 +1853,7 @@ BAU["Vulkan"] = function(w: Bauer)
 	w.immer(function(t)
 		local s, grollt, aus, r = vulkanzeit(t)
 		if r ~= runde then
-			stoesse, geysire = if runde < 0 then 2 else 0, 0
+			stoesse, geysire = if runde < 0 or s > 0.3 then 2 else 0, 0 -- wer erst jetzt wieder hinsieht, hat den Ausbruch verpasst
 			runde = r
 		end
 		if stoesse < 1 then
@@ -1849,6 +1875,7 @@ BAU["Vulkan"] = function(w: Bauer)
 				w.stoss(loch, 1)
 			end
 		end
+		w.menge(fontaene, 1 - 0.9 * grollt) -- Stille vor dem Knall
 		puls(0.4 * grollt + aus)
 		w.zieh(saeule, V(0, -2.4, 1.2), V(0, 3 + 6 * aus, 1.2))
 		w.stark(saeule, aus * 1.2)
@@ -1864,7 +1891,7 @@ BAU["Vulkan"] = function(w: Bauer)
 		end
 		for _, x in brocken do
 			local hoch = 3.4 * max(0, s * (1.5 - s)) * (0.6 + 0.4 * zuf(x.i, 41))
-			local bebt = 0.06 * grollt * sin(t * 44 + x.i * 2)
+			local bebt = 0.13 * grollt * sin(t * 44 + x.i * 2) - 0.6 * max(grollt, 1 - weich(s / 0.3)) -- der Vulkan holt Luft: Vor dem Knall zieht es alles zur Mitte
 			w.stell(x.h, CF(kreis(x.a + t * 0.35, 2.75 + 0.2 * sin(t + x.i) + bebt, 0.9 + 0.8 * zuf(x.i, 42) + 0.18 * sin(t * 1.4 + x.i * 2) + hoch)) * W(t * 0.5 + x.i + hoch * 1.4, t * 0.7, x.i))
 		end
 		w.leuchte(l, 0.75 + 0.12 * sin(t * 9) * sin(t * 5.7) + 0.4 * grollt * (0.6 + 0.4 * sin(t * 31)) + 1.2 * aus)
@@ -1900,7 +1927,7 @@ BAU["Blutmond"] = function(w: Bauer)
 	-- Fledermäuse steigen vom Mond auf, kreisen und tauchen wieder hinab
 	for i = 1, 6 do
 		local g = 1.4 + 0.6 * zuf(i, 60)
-		local rang = if i <= 2 then 1 elseif i <= 4 then 2 else 3
+		local rang = if i <= 1 then 1 elseif i <= 4 then 2 else 3 -- „Niedrig“ hat sechs Schichten: Jede Fledermaus braucht zwei, eine halbe blinkt
 		local bilder = {}
 		for z = 1, 2 do bilder[z] = w.siegel({ breit = g, f = rot, h = 1.3, schaut = 0, fein = 64, rang = rang, malen = function(st: Stift) fledermaus(st, z == 1, C(34, 4, 12), rot) end }) end
 		local tempo, r, y, ab = 0.9 + 0.5 * zuf(i, 61), 2.3 + 0.9 * zuf(i, 62), 3 + 1.4 * zuf(i, 63), zuf(i, 64) * ZWEI
@@ -1972,6 +1999,11 @@ local function schwinge(st: Stift, teil: number, seite: number, haut: { Color3 }
 		local dx, dy = b[1] - a[1], b[2] - a[2]
 		local l = math.sqrt(dx * dx + dy * dy)
 		local nx, ny = -dy / l, dx / l
+		if st.klein then
+			eck({ a[1] + nx * dick / 2, a[2] + ny * dick / 2 }, { a[1] - nx * dick / 2, a[2] - ny * dick / 2 }, b, knochen, 0)
+			strich(a, b, dick * 0.3, saum)
+			return
+		end
 		for k, art in { { 1, knochen }, { 0.4, saum } } :: { { any } } do
 			local d0, d1 = dick * art[1] / 2, (rest or 0.02) * art[1] / 2
 			local a1, a2, b1, b2 = { a[1] + nx * d0, a[2] + ny * d0 }, { a[1] - nx * d0, a[2] - ny * d0 }, { b[1] + nx * d1, b[2] + ny * d1 }, { b[1] - nx * d1, b[2] - ny * d1 }
@@ -1982,6 +2014,7 @@ local function schwinge(st: Stift, teil: number, seite: number, haut: { Color3 }
 	-- Hautfeld zwischen zwei Knochen: zur Hand hin liegt ein dunkler Schatten in der Falte
 	local function feld(h0: { number }, a: { number }, b: { number }, f: Color3)
 		eck(h0, a, b, f)
+		if st.klein ~= nil then return end -- im Laden fehlt der Platz: Die drei Farben der Haut reichen dort
 		for _, k in if st.grob then { 0.5 } else { 0.62, 0.4 } do
 			eck(h0, { h0[1] + (a[1] - h0[1]) * k, h0[2] + (a[2] - h0[2]) * k }, { h0[1] + (b[1] - h0[1]) * k, h0[2] + (b[2] - h0[2]) * k }, C(50, 0, 8), 0.72)
 		end
@@ -1992,12 +2025,14 @@ local function schwinge(st: Stift, teil: number, seite: number, haut: { Color3 }
 		feld(hand, s, q4, haut[2])
 		feld(hand, q4, f4, haut[1])
 		eck(s, su, q4, haut[3])
-		strich(su, q4, 0.045, saum)
-		strich(q4, f4, 0.045, saum)
-		strich(s, q4, 0.03, saum, 0.5)
+		if not st.klein then
+			strich(su, q4, 0.045, saum)
+			strich(q4, f4, 0.045, saum)
+			strich(s, q4, 0.03, saum, 0.5)
+		end
 		bein(s, e, 0.28, 0.2)
 		bein(e, hand, 0.2, 0.18)
-		gelenk(e, 0.15, knochen)
+		if not st.klein then gelenk(e, 0.15, knochen) end
 		gelenk(e, 0.06, saum)
 	else
 		local hand, f1, f2, f3, f4 = { 0, 2.1 }, { 3.05, 2.9 }, { 3, 0.85 }, { 1.8, -0.95 }, { 0, -1.7 }
@@ -2008,18 +2043,18 @@ local function schwinge(st: Stift, teil: number, seite: number, haut: { Color3 }
 		feld(hand, q2, f3, haut[3])
 		feld(hand, f3, q3, haut[1])
 		feld(hand, q3, f4, haut[3])
-		for _, l in { { f1, q1 }, { q1, f2 }, { f2, q2 }, { q2, f3 }, { f3, q3 }, { q3, f4 } } do strich(l[1], l[2], 0.045, saum) end
+		if not st.klein then for _, l in { { f1, q1 }, { q1, f2 }, { f2, q2 }, { q2, f3 }, { f3, q3 }, { q3, f4 } } do strich(l[1], l[2], 0.045, saum) end end
 		-- Adern in der Haut
-		for _, q in { q1, q2, q3 } do strich({ q[1] * 0.35, 2.1 + (q[2] - 2.1) * 0.35 }, { q[1] * 0.94, 2.1 + (q[2] - 2.1) * 0.94 }, 0.028, saum, 0.55) end
+		for _, q in if st.klein then {} else { q1, q2, q3 } do strich({ q[1] * 0.35, 2.1 + (q[2] - 2.1) * 0.35 }, { q[1] * 0.94, 2.1 + (q[2] - 2.1) * 0.94 }, 0.028, saum, 0.55) end
 		bein(hand, f1, 0.24, 0.05)
 		bein(hand, f2, 0.2)
 		bein(hand, f3, 0.18)
 		bein(hand, f4, 0.16)
 		-- Kralle am Handgelenk und Spitzen an den Fingern
 		eck({ -0.12, 2.05 }, { 0.16, 2.12 }, { -0.16, 2.78 }, C(255, 214, 180), 0)
-		for _, f in { f1, f2, f3 } do eck({ f[1] - 0.09, f[2] - 0.05 }, { f[1] - 0.03, f[2] + 0.1 }, { f[1] + 0.2, f[2] + 0.06 }, C(255, 214, 180), 0) end
+		for _, f in if st.klein then {} else { f1, f2, f3 } do eck({ f[1] - 0.09, f[2] - 0.05 }, { f[1] - 0.03, f[2] + 0.1 }, { f[1] + 0.2, f[2] + 0.06 }, C(255, 214, 180), 0) end
 		gelenk(hand, 0.17, knochen)
-		gelenk(hand, 0.08, saum)
+		if not st.klein then gelenk(hand, 0.08, saum) end
 	end
 end
 BAU["Dämonenschwingen"] = function(w: Bauer)
@@ -2043,7 +2078,7 @@ BAU["Dämonenschwingen"] = function(w: Bauer)
 	-- Hörner
 	local hoerner = {}
 	for seite = -1, 1, 2 do
-		table.insert(hoerner, { seite = seite, s = w.strahl({ b = "", f = { C(96, 4, 14), C(206, 14, 26), C(255, 150, 100) }, breit = { 0.72, 0.03 }, h = 1.1, glut = 0.1, teile = 14, rang = 2 }), kante = w.strahl({ b = "", f = { saum, C(255, 220, 180) }, breit = { 0.12, 0.01 }, h = 1.7, teile = 14, z = 0.1, rang = 2 }) })
+		table.insert(hoerner, { seite = seite, s = w.strahl({ b = "", f = { C(96, 4, 14), C(206, 14, 26), C(255, 150, 100) }, breit = { 0.72, 0.03 }, h = 1.1, glut = 0.1, teile = 14, rang = 2 }), kante = w.strahl({ b = "", f = { saum, C(255, 220, 180) }, breit = { 0.12, 0.01 }, h = 1.7, teile = 14, z = 0.1, rang = if w.still then 3 else 2 }) })
 	end
 	-- Schwanz mit Pfeilspitze
 	local schwanz = w.strahl({ b = "", f = { knochen, C(150, 8, 18), rot }, breit = { 0.26, 0.1 }, h = 1.1, glut = 0.2, teile = 16, rang = 2 })

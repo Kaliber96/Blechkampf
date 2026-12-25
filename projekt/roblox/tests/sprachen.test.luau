@@ -842,9 +842,12 @@ do
 		local shopGut = shop ~= nil and shop:IsDescendantOf(seiteB)
 		Gui.menu(false)
 		Gui.standNeu(matchB("rk", { rk = basisB(0) }))
-		Gui.menu(true, "rkshop")
-		local basis: any = GuiService.SelectedObject
-		local basisGut = basis ~= nil and basis:IsDescendantOf(seiteB)
+		local BM = geladen["client/Basismenue"]
+		BM.stand(Gui.stand)
+		Gui.menu(true, "rkshop") -- liegt seit dem Umbau am Bildrand: Das Steuerkreuz wählt die Zeile, die erste ist gewählt
+		local basis: any = pg:FindFirstChild("Basismenue", true)
+		basis = basis and basis:FindFirstChild("Zeile1", true)
+		local basisGut = BM.offen and not Gui.menuOffen and BM.wahl == 1 and basis ~= nil and basis:FindFirstChildOfClass("UIStroke").Transparency == 0
 		Gui.menu(false)
 		Gui.standNeu(stand0)
 		Gui.menu(false)
@@ -1019,10 +1022,11 @@ do
 		local stand0 = Gui.stand
 		Gui.menu(false)
 		Gui.standNeu(matchB("rk", { rk = basisB(30) }))
-		Gui.menu(true, "rkshop")
-		Gui.standNeu(matchB("rk", { rk = basisB(30) }))
+		local BM = geladen["client/Basismenue"]
+		BM.stand(Gui.stand)
+		BM.zeigen(true, 2)
 		local function uhr(): string
-			for _, o in beschriftungen(seiteB) do
+			for _, o in beschriftungen(pg:FindFirstChild("Basismenue", true)) do
 				local t = string.match(o.Text, "wieder in (%d+) s")
 				if t then return t end
 			end
@@ -1030,6 +1034,7 @@ do
 		end
 		local a = uhr()
 		Gui.standNeu(matchB("rk", { rk = basisB(12) }))
+		BM.stand(Gui.stand)
 		local b = uhr()
 		Gui.menu(false)
 		Gui.standNeu(stand0)

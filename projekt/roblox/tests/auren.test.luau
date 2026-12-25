@@ -231,6 +231,149 @@ do
 	pruefe("Menü: Nach dem Schließen bleibt nichts übrig", #rest == 0, liste(rest))
 end
 
+-- 4b) Im Laden wird geteilt: Keine Teilchenquelle geht leer aus, weil die ersten Schichten alle Bilder verbrauchen, und die Hauptfigur (rang 1, etwa die Flügel) bleibt ganz
+do
+	local gui = M.inst("ScreenGui", "Probe")
+	local GROSS, KLEIN = AB.BILDER.gross, AB.BILDER.klein
+	-- Baut das Bild einer Aura und schreibt auf, wie viele Bilder jede Schicht bekommen hat (frei = ohne Grenze: so viele möchte sie)
+	local function bekommt(nr: number, name: string, menge: number, frei: boolean): { any }
+		if frei then AB.BILDER.gross, AB.BILDER.klein = 9999, 9999 end
+		local hinten, vorn, f = M.inst("Frame", "Hinten"), M.inst("Frame", "Vorn"), roboter(nr)
+		hinten.Parent, vorn.Parent, f.Parent = gui, gui, gui
+		local l: { any } = {}
+		local alt = AuraBau.BAU[name]
+		AuraBau.BAU[name] = function(w: any)
+			l = {} -- der Bauplan wird zweimal gelesen (erst zählen, dann malen): Es gilt der letzte Durchgang
+			local echt, unten = {}, false
+			for _, art in { "quelle", "band", "strahl", "siegel", "zeichen", "boden" } do
+				local g = w[art]
+				echt[art] = g
+				w[art] = function(o: any, ...)
+					if art == "boden" then
+						unten = o
+						return g(o)
+					end
+					local vor = #hinten:GetChildren()
+					local q = g(o, ...)
+					table.insert(l, { art = art, rang = o.rang or 2, unten = unten, kern = not unten and o.rang == 1, q = q, n = #hinten:GetChildren() - vor })
+					return q
+				end
+			end
+			alt(w)
+			for art, g in echt do w[art] = g end
+		end
+		local ok, g = pcall(AB.malen, f, hinten, vorn, nr, menge)
+		AuraBau.BAU[name] = alt
+		AB.BILDER.gross, AB.BILDER.klein = GROSS, KLEIN
+		assert(ok and g, name .. ": " .. tostring(g))
+		for _, x in l do if x.art == "quelle" then x.n = if x.q then #x.q.flocken else 0 end end
+		g.weg()
+		hinten:Destroy()
+		vorn:Destroy()
+		f:Destroy()
+		return l
+	end
+	local leer, halb, zahl, stueck, fehlen, federn, kranz = {}, {}, {}, {}, {}, {}, {}
+	for _, menge in { 1, 0.6, 0.5 } do
+		local viele, ohne = 0, 0
+		for nr, x in Zi.AUREN do
+			local da, soll = bekommt(nr, x.n, menge, false), bekommt(nr, x.n, menge, true)
+			local n, fehlt, kaputt = 0, 0, 0
+			for i, s in soll do
+				if s.n == 0 then continue end
+				local hat = da[i].n
+				if s.art == "quelle" then
+					n += 1
+					if hat < math.min(2, s.n) then fehlt += 1 end
+				elseif s.kern and hat < s.n then kaputt += 1 end
+				if s.unten or s.art == "quelle" then continue end
+				-- Bänder und Strahlen gibt es ganz oder gar nicht, Zeichnungen dürfen etwas dünner sein; Wichtiges fehlt nie, in der großen Vorschau auch das Zarte nicht
+				local ding = string.format("%s (%s), %s %d: %d von %d", x.n, tostring(menge), s.art, i, hat, s.n)
+				if s.art == "siegel" and s.n > 1 then
+					if hat < s.n * 0.7 then table.insert(stueck, ding) end
+				elseif hat > 0 and hat < s.n then table.insert(stueck, ding) end
+				if hat == 0 and (s.rang <= 2 or menge == 1) then table.insert(fehlen, ding) end
+			end
+			-- Der Farbkranz ist die erste Zeichnung am Boden: rundum ganz, sonst sieht er zerbrochen aus
+			if x.n == "Regenbogen-Prisma" and menge ~= 0.6 then
+				for i, s in soll do
+					if s.art ~= "siegel" or not s.unten then continue end
+					if da[i].n < s.n then table.insert(kranz, string.format("%s: %d von %d", tostring(menge), da[i].n, s.n)) end
+					break
+				end
+			end
+			-- Flügel: Hinter jeder Feder liegt derselbe Glanz, links wie rechts, oben wie unten (die zweite Schicht nach dem breiten Schein)
+			if x.n == "Phönixglut" and menge ~= 0.5 then
+				local glanz, matt = 0, 0
+				for i, s in soll do
+					if s.art ~= "strahl" or s.rang ~= 3 or not (soll[i - 1] and soll[i - 1].art == "strahl" and soll[i - 1].rang <= 2) then continue end
+					if da[i].n == s.n then glanz += 1 else matt += 1 end
+				end
+				if glanz < 22 or matt > 3 then table.insert(federn, string.format("%s: %d Federn mit Glanz, %d ohne", tostring(menge), glanz, matt)) end
+			end
+			viele += n
+			ohne += fehlt
+			if fehlt > 0 then table.insert(leer, string.format("%s (%s): %d von %d", x.n, tostring(menge), fehlt, n)) end
+			if kaputt > 0 then table.insert(halb, string.format("%s (%s)", x.n, tostring(menge))) end
+		end
+		table.insert(zahl, string.format("%d von %d", ohne, viele))
+	end
+	pruefe("Menü: Keine Teilchenquelle geht leer aus, groß, auf „Mittel“ und als Kachel", #leer == 0, "leer: " .. table.concat(zahl, " / ") .. (if #leer > 0 then "; " .. liste(leer) else ""))
+	pruefe("Menü: Die Hauptfigur einer Aura (Flügel, Drachenleib) ist nie nur halb gemalt", #halb == 0, liste(halb))
+	pruefe("Menü: Kein Band und kein Strahl ist ein Stückwerk, keine Zeichnung über dem Boden verliert mehr als 30 Prozent", #stueck == 0, liste(stueck))
+	pruefe("Menü: Über dem Boden fehlt keine wichtige Schicht, in der großen Vorschau gar keine", #fehlen == 0, liste(fehlen))
+	pruefe("Menü: Alle Federn des Phönix glänzen gleich, nicht nur die oberen", #federn == 0, liste(federn))
+	pruefe("Menü: Der Farbkranz unter dem Regenbogen-Prisma ist rundum ganz", #kranz == 0, liste(kranz))
+	-- Gebogene, spitze Strahlen (Hörner): Die Stücke hängen aneinander, knicken nirgends scharf ab und werden zur Spitze hin schmaler
+	local krumm = {}
+	for _, menge in { 1, 0.6, 0.5 } do
+		local nr
+		for i, x in Zi.AUREN do if x.n == "Dämonenschwingen" then nr = i end end
+		local hinten, vorn, f = M.inst("Frame", "Hinten"), M.inst("Frame", "Vorn"), roboter(nr)
+		hinten.Parent, vorn.Parent, f.Parent = gui, gui, gui
+		local alt, hoerner = AuraBau.BAU["Dämonenschwingen"], {}
+		AuraBau.BAU["Dämonenschwingen"] = function(w: any)
+			hoerner = {}
+			local g = w.strahl
+			w.strahl = function(o: any)
+				local vor = #hinten:GetChildren()
+				local s = g(o)
+				if s and o.teile and o.teile > 4 and o.breit[1] > 0.5 then
+					local l = {}
+					for i, k in hinten:GetChildren() do if i > vor then table.insert(l, k) end end
+					table.insert(hoerner, l)
+				end
+				return s
+			end
+			alt(w)
+			w.strahl = g
+		end
+		local ok, g = pcall(AB.malen, f, hinten, vorn, nr, menge)
+		AuraBau.BAU["Dämonenschwingen"] = alt
+		assert(ok and g, tostring(g))
+		for b = 0, 3 do g.bild(50 + b * 0.05, 0.05, CFr.lookAt(V3(3, 4.4, -13), V3(0, 2.8, 0)), M.Vector2.new(460, 460)) end
+		if #hoerner ~= 2 then table.insert(krumm, menge .. ": " .. #hoerner .. " Hörner") end
+		for _, l in hoerner do
+			if #l < 3 then table.insert(krumm, menge .. ": nur " .. #l .. " Stücke") end
+			for i = 2, #l do
+				local a, b = l[i - 1], l[i]
+				local wa, wb = math.rad(a.Rotation), math.rad(b.Rotation)
+				-- runde Stücke ragen an jedem Ende um ihre halbe Dicke über den Knick hinaus
+				local la, lb = (a.Size.X.Offset - a.Size.Y.Offset) / 2, (b.Size.X.Offset - (if b:FindFirstChildOfClass("UICorner") then b.Size.Y.Offset else 0)) / 2
+				local dx = a.Position.X.Offset + math.cos(wa) * la - (b.Position.X.Offset - math.cos(wb) * lb)
+				local dy = a.Position.Y.Offset + math.sin(wa) * la - (b.Position.Y.Offset - math.sin(wb) * lb)
+				local rund = a:FindFirstChildOfClass("UICorner") ~= nil
+				if math.sqrt(dx * dx + dy * dy) > 1.5 or not rund or b.Size.Y.Offset >= a.Size.Y.Offset then table.insert(krumm, string.format("%s: Stück %d liegt %.1f Bildpunkte daneben%s", tostring(menge), i, math.sqrt(dx * dx + dy * dy), if rund then "" else ", harte Kante")) end
+			end
+		end
+		g.weg()
+		hinten:Destroy()
+		vorn:Destroy()
+		f:Destroy()
+	end
+	pruefe("Menü: Die Hörner sind glatt gebogen und laufen spitz zu", #krumm == 0, liste(krumm))
+end
+
 -- 5) Im Spiel (AuraLeben): wer wann eine Aura zeigt
 local ich = M.spieler("Ich", 1, true)
 AL.start()

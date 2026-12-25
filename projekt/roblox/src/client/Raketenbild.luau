@@ -501,6 +501,39 @@ local function bahn(r: any, t: number): (Vector3, number)
 	return pos + Vector3.new(0, y, 0), q
 end
 
+-- Gelenkte Raketen: Der Server schickt bis zu zehnmal je Sekunde, wohin der Zielpunkt gerade wandert. Hier zieht er weich nach.
+local function nachfuehren(r: any, t: number, jetzt: number)
+	local z = r.soll
+	local dt = math.clamp(jetzt - (r.zogen or jetzt), 0, 0.1)
+	r.zogen = jetzt
+	local soll: Vector3 = z.p + z.v * math.min(0.25, jetzt - z.ab)
+	local p: Vector3 = r.p1:Lerp(soll, 1 - math.exp(-11 * dt))
+	r.p1 = p
+	if t < r.knick.t + WEICH then r.knick.c = R.rkOrt(r.p0, p, r.T, r.knick.t + WEICH, r.flach) end
+	-- Wie hoch liegt der Boden dort? Zählt erst kurz vor dem Ziel, und nur ab und zu (ein Strahl je Rakete und Zehntelsekunde)
+	if t > r.T * 0.75 and jetzt > (r.hubAb or 0) then
+		r.hubAb = jetzt + 0.1
+		r.hubSoll = math.clamp(oberkante(p).Y - r.p0.Y, 0, 20)
+	end
+	if r.hubSoll then r.hub += (r.hubSoll - r.hub) * (1 - math.exp(-14 * dt)) end
+end
+-- e: Nachricht „rkZiel“ { salve, p = Zielpunkt der ersten, v = Tempo }
+function RB.ziel(e: any)
+	if e.salve == nil or typeof(e.p) ~= "Vector3" or typeof(e.v) ~= "Vector3" then return end
+	local jetzt = os.clock()
+	for _, r in RB.raketen do
+		if r.salve == e.salve then
+			local p = e.p + r.neben
+			if r.feld then p = R.rkFeld(p, r.feld[1], r.feld[2]) end -- wie auf dem Server: Auch die Begleiter bleiben auf der Karte
+			r.soll = { p = p, v = e.v, ab = jetzt }
+		end
+	end
+end
+-- Wo ist diese Rakete gerade zu sehen, und welcher Anteil ihres Bogens ist geflogen?
+function RB.ort(r: any, t: number): (Vector3, number)
+	return bahn(r, t)
+end
+
 -- ---------- Zielkreise ----------
 -- Roter Kreis dort, wo gleich etwas einschlägt; der innere Ring zieht sich zusammen und ist im Augenblick des Einschlags in der Mitte.
 -- Den gibt es auf jeder Grafik-Stufe: Er ist eine Warnung, keine Zierde.
@@ -573,7 +606,8 @@ end
 local function zielBild(r: any, t: number)
 	local a: Art = r.art
 	local rest = r.T - t
-	if rest > a.warnung or rest < 0 then return end
+	local warnung = if r.immer then r.T else a.warnung -- wer sie lenkt, sieht seinen Zielkreis den ganzen Flug
+	if rest > warnung or rest < 0 then return end
 	local z = r.zielkreis
 	if not z then
 		if r.ohneZiel then return end
@@ -591,9 +625,10 @@ local function zielBild(r: any, t: number)
 		for _, f in z.striche do f.BackgroundColor3 = a.ziel end
 		z.gui.Enabled = true
 	end
-	local x = 1 - rest / a.warnung -- 0 beim Erscheinen, 1 beim Einschlag
-	local auf = math.min(1, (a.warnung - rest) / 0.3)
-	local puls = 0.5 + 0.5 * math.sin(a.warnung * (9 * x + 13 * x * x)) -- blinkt immer schneller
+	if r.soll then z.teil.CFrame = CFrame.new(r.p1.X, 0.34, r.p1.Z) end
+	local x = 1 - rest / warnung -- 0 beim Erscheinen, 1 beim Einschlag
+	local auf = math.min(1, (warnung - rest) / 0.3)
+	local puls = 0.5 + 0.5 * math.sin(warnung * (9 * x + 13 * x * x)) -- blinkt immer schneller
 	local d = r.weit * 2 * (1 + 0.35 * (1 - auf)) / 0.94
 	z.teil.Size = Vector3.new(d, 0.05, d)
 	local s = 0.94 * (1 - x) + 0.02
@@ -690,7 +725,7 @@ function RB.start(e: any)
 	local a = artVon(e.art)
 	local T = math.max(0.5, tonumber(e.T) or 6)
 	local r: any = {
-		id = e.id, nr = e.art, art = a, p0 = e.p0, p1 = e.p1, T = T, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach,
+		id = e.id, nr = e.art, art = a, p0 = e.p0, p1 = e.p1, T = T, start = os.clock() - (tonumber(e.t) or 0), flach = tonumber(e.flach), tarn = e.tarn == true, nach = e.nach, von = e.von, salve = e.salve, feld = if type(e.feld) == "table" and typeof(e.feld[1]) == "Vector3" and typeof(e.feld[2]) == "Vector3" then e.feld else nil, neben = if typeof(e.neben) == "Vector3" then e.neben else Vector3.zero,
 		i = tonumber(e.i) or 0, halb = a.lang / 2 - 0.6, kreisen = a.kreisen or 0, roll = math.random() * 6.28, bildAb = 0,
 		vor = math.clamp(tonumber(e.vor) or 0, 0, 3), platz = RB.platz(e.art, tonumber(e.i) or 0),
 		-- so weit reicht der Schaden an Robotern (der Server rechnet höchstens mit 300 Einheiten); beim Inferno das Feuer danach
@@ -858,6 +893,7 @@ function RB.bild(meinTeam: number?, radar: boolean?)
 			RB.weg(id)
 		elseif t >= 0 then
 			local a: Art = r.art
+			if r.soll then nachfuehren(r, t, jetzt) end
 			local pos, q = bahn(r, t)
 			local versteckt = r.tarn and r.nach == meinTeam and q < RD.TARN_AB[if radar then 2 else 1] -- mit Radar früher, genau wie die Abwehr auf dem Server
 			if not r.los then

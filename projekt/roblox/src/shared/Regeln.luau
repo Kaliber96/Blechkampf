@@ -259,6 +259,55 @@ function R.rkHeilPreis(fehlt: number): number
 	return math.max(RK.HEILEN.min, math.ceil(fehlt * RK.HEILEN.p))
 end
 
+-- Rakete selbst lenken: Der Käufer schiebt den Zielpunkt am Boden der Gegner-Basis, die Flugzeit bleibt. Der Rechner des Spielers schickt nur
+-- eine Richtung (x und z, zusammen höchstens 1 lang); wohin das führt, rechnet allein der Server (Server/Raketen). Längen in Studs.
+R.RK_LENK = {
+	feld = 45, -- so weit weg vom Kern lässt sich höchstens zielen
+	tempo = 26, -- so schnell wandert der Zielpunkt (Studs je Sekunde)
+	kraft = 70, -- so schnell ändert er seine Richtung (Studs je Sekunde²)
+	start = { 20, 32 }, -- so weit daneben liegt er beim Abheben
+	allein = 0.6, -- so viel Wirkung hat eine Rakete, die niemand lenkt (Schaden am Kern, Dauer des EMP, Beute des Magneten)
+	genau = 0.6, -- Anteil des Schadens für ein Bauwerk, das man genau trifft (sonst RaketenDaten.BAUTEN_ANTEIL)
+	takt = 1 / 15, -- so oft meldet der Rechner des Spielers seine Richtung
+	stumm = 1.5, -- so lange darf keine Meldung kommen, dann fliegt sie allein
+	still = 2.5, -- hat er bis dahin nach dem Abheben nie gelenkt, ebenso
+	fest = 0.6, -- so kurz vor dem Einschlag ändert Loslassen nichts mehr
+	stoer = { 2.5, 6 }, -- Störung: So schnell zieht es den Zielpunkt weg, ohne und mit Raketenabwehr am Ziel (Studs je Sekunde)
+	haken = { 4, 0.55 }, -- weicht die Rakete dem Geschoss der Abwehr so weit aus, trifft es nur noch mit diesem Anteil
+}
+-- Verbesserungen für die Raketen des Teams, nur für dieses Match (Kauf-Nummern 24, 25 und 26)
+R.RK_VERB = {
+	{ id = "lenk", n = "Bessere Lenkung", p = 200, d = "Lenkt 30 % schneller, halbe Störung", mal = 1.3, stoer = 0.5 },
+	{ id = "panzer", n = "Dicke Hülle", p = 300, d = "Hält jeden 3. Treffer der Abwehr aus", ab = 1 / 3 },
+	{ id = "kopf", n = "Größerer Sprengkopf", p = 400, d = "+15 % Schaden", mal = 1.15 },
+}
+-- Ein Schritt des Zielpunkts: richtung = Wunsch, stoer = Störung (Studs je Sekunde), mitte = Kern am Ziel, halb = halbe Karte (innen).
+-- Antwort: neuer Zielpunkt, neue Geschwindigkeit
+function R.rkLenken(ziel: Vector3, v: Vector3, richtung: Vector3, stoer: Vector3, mal: number, mitte: Vector3, halb: Vector3, dt: number): (Vector3, Vector3)
+	local L = R.RK_LENK
+	local w = Vector3.new(richtung.X, 0, richtung.Z)
+	if w.Magnitude > 1 then w = w.Unit end
+	local fehlt = w * L.tempo * mal - v
+	local schritt = L.kraft * mal * dt
+	v = if fehlt.Magnitude <= schritt then v + fehlt else v + fehlt.Unit * schritt
+	local neu = R.rkFeld(ziel + (v + stoer) * dt, mitte, halb)
+	-- Am Rand (Kreis um den Kern, Kartengrenze) geht das Tempo nach außen verloren. Sonst klebte der Zielpunkt dort noch, wenn man schon zurücklenkt.
+	local ab = Vector3.new(neu.X - mitte.X, 0, neu.Z - mitte.Z)
+	if ab.Magnitude > L.feld - 0.01 then
+		local raus = v:Dot(ab.Unit)
+		if raus > 0 then v -= ab.Unit * raus end
+	end
+	if math.abs(neu.X) > halb.X - 0.01 and v.X * neu.X > 0 then v = Vector3.new(0, 0, v.Z) end
+	if math.abs(neu.Z) > halb.Z - 0.01 and v.Z * neu.Z > 0 then v = Vector3.new(v.X, 0, 0) end
+	return neu, v
+end
+-- Der Zielpunkt bleibt in der Gegner-Basis und auf der Karte
+function R.rkFeld(p: Vector3, mitte: Vector3, halb: Vector3): Vector3
+	local ab = Vector3.new(p.X - mitte.X, 0, p.Z - mitte.Z)
+	if ab.Magnitude > R.RK_LENK.feld then ab = ab.Unit * R.RK_LENK.feld end
+	return Vector3.new(math.clamp(mitte.X + ab.X, -halb.X, halb.X), p.Y, math.clamp(mitte.Z + ab.Z, -halb.Z, halb.Z))
+end
+
 -- Welche Spielarten stehen an den drei Portalen? modi: alle übrigen Spielarten (gemischt), zuletzt: wann jede zuletzt zur Wahl stand,
 -- gesucht: Spielart einer offenen Aufgabe, fest: hat ihr eigenes Portal (Nummer platz). Die Spielart, die am längsten fehlte, ist immer dabei:
 -- Sonst nimmt eine offene Aufgabe Runde für Runde ein Portal ein, und eine andere Spielart kann 20 Runden lang nicht vorkommen.

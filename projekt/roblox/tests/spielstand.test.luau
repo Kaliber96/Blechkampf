@@ -1339,9 +1339,14 @@ do
 		texte(str, alleTexte)
 		pi.xp = bisLevel(20)
 		Spielstand.senden(ich)
-		Gui.menu(true, "fortschritt")
-		M.lauf(0.2)
-		texte(name(ich.PlayerGui, "Stufe22"), s22)
+		local stufe22: any = nil
+		for _ = 1, 3 do -- geht genau jetzt ein Match zu Ende, springt das Menü auf „Spielen“ zurück: dann noch einmal
+			Gui.menu(true, "fortschritt")
+			M.lauf(0.2)
+			stufe22 = name(ich.PlayerGui, "Stufe22")
+			if stufe22 then break end
+		end
+		texte(stufe22, s22)
 		local raenge, da = 0, 0
 		for i, x in D.RAENGE do
 			if i > 1 and x.l > 6 and x.l <= R.MAXLEVEL then
@@ -2655,7 +2660,8 @@ do (function()
 	Netz.holen("Aktion"):FireServer("kisteJetzt", "m")
 	M.lauf(0.6)
 	local vor = pi.st.kisten
-	local da = druecke("Ueberspringen")
+	local da = druecke("Ueberspringen") -- Mega-Kiste (Truhenfilm): der erste Tipp beschleunigt, erst der zweite überspringt
+	da = druecke("Ueberspringen") and da
 	M.lauf(0.1)
 	da = druecke("Nochmal") and da
 	local doppelt = pi.st.kisten - vor
@@ -2663,6 +2669,7 @@ do (function()
 	da = druecke("Nochmal") and da
 	pruefe("Kisten-Film: Ein Doppeltipp zum Überspringen kauft keine zweite Kiste, ein Tipp nach 0,6 s Ruhe schon", da and doppelt == 0 and pi.st.kisten - vor == 1, doppelt .. " durch den Doppeltipp, danach " .. (pi.st.kisten - vor))
 	M.lauf(1)
+	druecke("Ueberspringen")
 	druecke("Ueberspringen")
 	M.lauf(0.3)
 	druecke("Weiter")

@@ -215,8 +215,8 @@ function H.laden(dauer: number, stueck: number, leer: boolean)
 end
 function H.ladenEnde() ladeAb = -1 end
 function H.landen(stark: number)
-	last.v += Vector3.new(0, -4.4 * stark, 0)
-	kipp.v += Vector3.new(-1.3 * stark, 0, 0.45 * stark)
+	last.v += Vector3.new(0, -5.6 * stark, 0)
+	kipp.v += Vector3.new(-1.7 * stark, 0, 0.6 * stark)
 	nickF.v += Vector3.new(0.3 * stark, 0, 0)
 	still, schauZeit = 0, -1
 end
@@ -296,8 +296,8 @@ function H.bild(dt: number, blick: CFrame, l: Lage): CFrame
 	schritt(nickF, Vector3.zero, dt)
 	-- Sprung: Beim Absprung bleibt die Waffe kurz zurück, in der Luft schwebt sie höher, je schneller es hinuntergeht
 	if l.luft and not luftVor and l.fall > 8 then
-		last.v += Vector3.new(0, -1.5, 0)
-		kipp.v += Vector3.new(-0.5, 0, 0)
+		last.v += Vector3.new(0, -1.5 - 1.3 * frei, 0)
+		kipp.v += Vector3.new(-0.5 - 0.5 * frei, 0, -0.4 * frei * math.clamp(l.seit, -1, 1))
 	end
 	luftVor = l.luft
 	schritt(last, Vector3.new(0, if l.luft then 0.035 + sanft(-l.fall * 0.0022, 0.09) else 0, 0), dt)
@@ -320,7 +320,7 @@ function H.bild(dt: number, blick: CFrame, l: Lage): CFrame
 	local at = 1 + 1.7 * puste
 	local a1, a2 = math.sin(atemP + 0.4 * math.sin(atemP)), math.sin(zeit * 0.83) + 0.6 * math.sin(zeit * 1.37 + 1)
 	local g = gangF.p.X
-	local ga = g * (1 + 0.75 * sprint)
+	local ga = g * (1 + 0.75 * sprint) * (1 + 0.4 * frei) -- aus der Hüfte schwingt sie kräftig mit, beim Zielen bleibt sie ruhig
 	local s1, s2 = math.sin(phase), math.sin(phase - 0.6)
 	local c2 = math.cos(2 * phase - 0.75) + 0.22 * math.cos(4 * phase - 1.2) -- am tiefsten kurz nach dem Aufsetzen, danach langsamer hinauf als hinunter
 	local ort = Vector3.new(s1 * 0.034 * ga + a2 * 0.0028, -c2 * 0.0165 * ga + a1 * 0.0062 * at, math.sin(2 * phase) * 0.008 * ga)

@@ -11,6 +11,8 @@ local Z = require(RS.Shared.Ziele)
 local Zier = require(RS.Shared.Zier)
 local W = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
+local Truhen = require(RS.Shared.Truhen)
+local Truhenfilm = require(script.Parent.Truhenfilm)
 local Vollbild = require(script.Parent.Vollbild)
 local FD: any = F.D
 local neu, rund = W.neu, W.rund
@@ -57,6 +59,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		filmNr += 1
 		film.Visible = false
 		G.filmOffen = false
+		Truhenfilm.zu() -- Kammer weg, Kamera zurück (wenn es einen Film mit echter Truhe gab)
 		G.deckt("kiste", false)
 		W.chat("kiste", false)
 		for _, c in film:GetChildren() do
@@ -99,10 +102,13 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		G.filmOffen = true -- andere Einblendungen warten so lange
 		G.deckt("kiste", true) -- das Menü dahinter verschwindet ganz, die Lobby bleibt weich zu sehen
 		film.BackgroundColor3, film.BackgroundTransparency = Color3.fromRGB(6, 9, 18), 1
-		W.tween(film, 0.2, { BackgroundTransparency = 0.35 })
+		local echt = Truhen.name(k.art) ~= nil -- Truhe mit eigenem Film (Truhenfilm.luau): Man sieht durch die Fläche in die Kammer
+		if not echt then W.tween(film, 0.2, { BackgroundTransparency = 0.35 }) end
 		W.chat("kiste", true)
 		local tipp: TextButton = neu("TextButton", { Name = "Ueberspringen", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 41, AutoButtonColor = false, Modal = true }, film)
-		tipp.Activated:Connect(function() skip = true end)
+		tipp.Activated:Connect(function()
+			if not Truhenfilm.tipp() then skip = true end -- echte Truhe: der erste Tipp beschleunigt nur
+		end)
 		G.padWahl(film, tipp)
 		local T = FD.KISTEN[k.art]
 		local cam = workspace.CurrentCamera
@@ -120,23 +126,30 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		-- 1) Kiste groß in der Mitte (Bild rund 78 % der Höhe, Rand durchsichtig), Name mit Abstand darunter
 		local mitte = UDim2.fromScale(0.5, 0.48)
 		local kante = math.floor(vs.Y * 0.78)
-		local _, strahlen = W.strahlen(film, mitte, farbe, math.max(vs.X, vs.Y) * 1.2, 41, 0.93)
+		local kranz, strahlen = W.strahlen(film, mitte, farbe, math.max(vs.X, vs.Y) * 1.2, 41, 0.93)
 		local schein = neu("Frame", { Name = "Schein", BackgroundColor3 = farbe, BackgroundTransparency = 0.9, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = mitte, Size = UDim2.fromOffset(kante * 0.7, kante * 0.7), ZIndex = 41 }, film)
 		W.kreis(schein)
 		local titel = W.text(film, tostring(k.name), UDim2.fromScale(0.1, 0.84), UDim2.fromScale(0.8, 0.09), 38, farbe, 46)
 		titel.Font = W.TITEL
-		local vp, kam = Buehne.viewport(film, 43)
-		vp.Name = "Kiste3D"
-		vp.AnchorPoint, vp.Position, vp.Size = Vector2.new(0.5, 0.5), mitte, UDim2.fromOffset(math.floor(kante * 1.3), kante)
-		vp.Ambient = Color3.fromRGB(205, 208, 220)
-		kam.FieldOfView = 20
-		kam.CFrame = CFrame.lookAt(Vector3.new(0, 6.2, 18.5), Vector3.new(0, 0.7, 0))
-		local lage, glut = Buehne.kiste3D(vp, farbe, W.seltenFarbe("c"))
+		-- Bei echten Truhen wird diese Kiste nur gebaut, wenn der neue Film nicht läuft (kisteStellen unten)
+		local vp: any, lage: any, glut: any = nil, nil, nil
+		local function kisteStellen()
+			local kam
+			vp, kam = Buehne.viewport(film, 43)
+			vp.Name = "Kiste3D"
+			vp.AnchorPoint, vp.Position, vp.Size = Vector2.new(0.5, 0.5), mitte, UDim2.fromOffset(math.floor(kante * 1.3), kante)
+			vp.Ambient = Color3.fromRGB(205, 208, 220)
+			kam.FieldOfView = 20
+			kam.CFrame = CFrame.lookAt(Vector3.new(0, 6.2, 18.5), Vector3.new(0, 0.7, 0))
+			local l: (CFrame, number) -> (), g = Buehne.kiste3D(vp, farbe, W.seltenFarbe("c"), k.art, false, true)
+			l(CFrame.new(0, 9, 0), 0)
+			lage, glut = l, g
+		end
+		if echt then schein.Visible, kranz.Visible = false, false else kisteStellen() end
 		local s = { phase = "rein", seit = os.clock(), auf = 0, spalt = 0, stark = 0, laeuft = true }
 		local function phase(name: string)
 			s.phase, s.seit = name, os.clock()
 		end
-		lage(CFrame.new(0, 9, 0), 0)
 		task.spawn(function()
 			while nr == filmNr and s.laeuft do
 				local t = (os.clock() - s.seit) / math.max(0.01, G.kistenTempo)
@@ -154,12 +167,42 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 					s.auf = math.min(1, s.auf + (1 - s.auf) * 0.3 + 0.02)
 					hoch = math.sin(math.clamp(t / 0.3, 0, 1) * math.pi) * 0.6
 				end
-				lage(CFrame.new(0, hoch, 0) * CFrame.Angles(0, drehen, kippen), s.auf)
+				if vp then lage(CFrame.new(0, hoch, 0) * CFrame.Angles(0, drehen, kippen), s.auf) end
 				task.wait()
 			end
 		end)
 
 		task.spawn(function()
+			local saeule: any = nil
+			-- Echte Truhe: Kammer, Kamerafahrt, Funken. Klappt das nicht, läuft wie bei den anderen Kisten der Film auf der Fläche (Schritte 1 bis 4).
+			local gesehen = false
+			local wert: string? = nil
+			if echt then
+				local WERT: { [string]: number } = { c = 1, tok = 2, gem = 3 }
+				local wertvoll: any = nil -- ohne Teil steigt das Wertvollste auf: Juwelen vor Punkten vor Coins
+				for _, x in k.inhalt do
+					if not wertvoll or (WERT[x.art] or 1) > (WERT[wertvoll.art] or 1) then wertvoll = x end
+				end
+				local w: string = if wertvoll and WERT[wertvoll.art] then wertvoll.art else "c"
+				local doppelt = bester and tonumber(bester.doppelt)
+				gesehen = Truhenfilm.spielen({
+					kiste = k.art, rang = if bester and bester.selten == "m" then 6 else rang, teil = bestTeil, wert = w, wertFarbe = if w == "gem" then W.BLAU elseif w == "tok" then W.GRUEN else W.GOLD, film = film, titel = titel, profil = G.profil, tempo = G.kistenTempo,
+					farbeVon = function(r: number): Color3 return W.seltenFarbe(Z.FOLGE[r] or "m") end,
+					oben = if bester then W.seltenName(bester.selten) else nil, unten = if bester then tostring(bester.text) elseif wertvoll then tostring(wertvoll.text) else "",
+					marke = if not bester then nil elseif doppelt then "Doppelt: +" .. G.zahl(doppelt) .. " Coins" else "NEU!", markeFarbe = if doppelt then W.GRAU else W.AKZENT, markeSchrift = if doppelt then W.BG else W.WEISS,
+				})
+				if nr ~= filmNr then return end
+				W.tween(film, 0.25, { BackgroundTransparency = 0.35 })
+				if gesehen then
+					s.laeuft = false
+					wert = w -- ohne Teil steht über den Karten, was gerade aufgestiegen ist
+				else
+					kisteStellen()
+					phase("rein")
+				end
+			end
+			if not gesehen then
+			schein.Visible, kranz.Visible = true, true
 			if not warte(0.6, nr) then return end
 			-- 2) Je Seltenheit ein Ruck: Der Spalt leuchtet erst grau, dann grün, blau, lila, golden – und bleibt bei der echten Farbe stehen
 			for stufe = 1, math.max(1, rang) do
@@ -178,7 +221,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			W.klang("kisteAuf")
 			local blitz = neu("Frame", { BackgroundColor3 = if bester then bestFarbe:Lerp(Color3.new(1, 1, 1), 0.6) else Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), BackgroundTransparency = if rang >= 4 then 0.05 else 0.35, ZIndex = 47 }, film)
 			W.tween(blitz, 0.5, { BackgroundTransparency = 1 })
-			local saeule = neu("Frame", { Name = "Lichtsaeule", BackgroundColor3 = if bester then bestFarbe else farbe, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = mitte, Size = UDim2.fromOffset(kante * 0.4, 0), ZIndex = 42 }, film)
+			saeule = neu("Frame", { Name = "Lichtsaeule", BackgroundColor3 = if bester then bestFarbe else farbe, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = mitte, Size = UDim2.fromOffset(kante * 0.4, 0), ZIndex = 42 }, film)
 			neu("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) }), Rotation = 90 }, saeule)
 			W.tween(saeule, 0.35, { Size = UDim2.fromOffset(kante * 0.4, vs.Y * 0.6) })
 			W.konfetti(film, 0.5, 0.45, ({ [0] = 8, 14, 22, 34, 56, 90, 120 })[rang] or 8, if bester then { bestFarbe, bestFarbe:Lerp(Color3.new(1, 1, 1), 0.5), farbe, W.AKZENT } else { farbe, W.WEISS }, 45)
@@ -229,6 +272,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 				schau:Destroy()
 				if rang >= 6 then W.tween(film, 0.4, { BackgroundTransparency = 0.3 }) end
 			end
+			end
 			if nr ~= filmNr then return end
 
 			-- 5) Alle Gewinne als Karten. Passen sie in zwei Reihen, bleibt oben Platz für den besten Fund (oder die offene Kiste).
@@ -244,13 +288,13 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 			if not obenPlatz then rasterY += math.max(0, platz - zeilen * (zellH + 8) + 8) / 2 / vs.Y end
 			local gross = zellH >= 80
 			W.tween(schein, 0.4, { BackgroundTransparency = 0.95 })
-			if saeule.Parent then saeule:Destroy() end
+			if saeule and saeule.Parent then saeule:Destroy() end
 			titel.Visible = true
 			if obenPlatz then
 				local hoehe = math.floor(vs.Y * 0.4)
 				titel.Position, titel.Size = UDim2.new(0.1, 0, 0.56, -34), UDim2.new(0.8, 0, 0, 28)
 				if bestTeil then
-					if vp.Parent then
+					if vp and vp.Parent then
 						s.laeuft = false
 						vp:Destroy()
 					end
@@ -261,12 +305,15 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 						local b = Buehne.buehne(kasten, 43, if bestTeil.t == "h" then 0.8 else nil)
 						if bestTeil.t == "h" then b.setze("h", bestTeil.i) else b.setze("r", bestTeil.i, { skin = bestTeil.i, hut = 0 }) end
 					end
-				else
+				elseif wert then
+					local kasten = neu("Frame", { Name = "BesterFund", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, math.floor(vs.Y * 0.09)), Size = UDim2.fromOffset(math.floor(hoehe * 1.5), hoehe), ZIndex = 43 }, film)
+					W.plopp(W.wert(kasten, wert, 43, 0.72), 0.3)
+				elseif vp then
 					vp.Position, vp.Size = UDim2.new(0.5, 0, 0, math.floor(vs.Y * 0.09 + hoehe / 2)), UDim2.fromOffset(math.floor(hoehe * 1.3), hoehe)
 				end
 			else
 				s.laeuft = false
-				if vp.Parent then vp:Destroy() end
+				if vp and vp.Parent then vp:Destroy() end
 				titel.Position, titel.Size = UDim2.new(0.1, 0, rasterY, -30), UDim2.new(0.8, 0, 0, 24)
 			end
 			local raster = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, rasterY, 0), Size = UDim2.new(0.94, 0, 0, zeilen * (zellH + 8)), ZIndex = 43 }, film)

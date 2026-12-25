@@ -830,7 +830,114 @@ end
 -- hinten und vorn = Flächen hinter und vor dem Bild des Roboters; menge 1 = große Vorschau, 0.5 = Kachel (weniger, dafür viele auf einmal)
 export type Gemaelde = { bild: (number, number, CFrame, Vector2) -> (), weg: () -> (), bilder: number }
 A.BILDER = { gross = 270, klein = 120 } -- höchstens so viele kleine Bilder je Aura
+-- Mehr als die Grenze gibt es nie. Will eine Aura mehr, wird vorher geteilt, sonst nähmen die ersten Schichten alles und die letzten gingen leer aus:
+--   kern = Hauptfigur (rang 1: Flügel, Drachenleib), quellen = Teilchen, rest = übrige Bänder und Strahlen (davon zart = rang 3, bekommt zuletzt), boden = Kreis am Boden (im Bild nur ein flacher Streifen)
+type Lage = { n: number, striche: { number }? } -- eine Schicht: so viele Bilder will sie; striche = Zeichnung, die man ausdünnen kann (Bilder je Strich)
+type Wunsch = { bau: any, lagen: { [string]: { Lage } }, boden: number, kern: number, rest: number, zart: number, quellen: { { soll: number, wert: number, mindest: number } }, kreise: { { number } } }
+type Anteil = { knapp: boolean, boden: number, kern: number, rest: number, zart: number, quellen: { number }, lagen: { [string]: { number } } }
+local BODEN = 0.45 -- mehr bekommt der Kreis am Boden nie
+local TEILT = { { "rest", 6 }, { "quellen", 2.5 }, { "boden", 1 } } :: { any } -- so teilen sie, was die Hauptfigur übrig lässt; wer weniger braucht, gibt ab
+local wuensche: { [string]: Wunsch } = {} -- gezählt wird je Aura und Größe nur einmal
+-- Wie sehr fällt eine Teilchenquelle auf? Viele, große, deckende Teilchen und das Wichtige (rang 1) zuerst
+local function auffaellig(o: Quelle, platz: number): number
+	local s = 0
+	for i = 1, 3 do s += min(2.5, bei(o.g, i / 4)) * (1 - bei(o.d or { 0, 1 }, i / 4)) / 3 end
+	return platz * (0.1 + s) * (if o.rang == 1 then 1.5 elseif o.rang == 3 then 0.5 else 1) * (if o.flach then 0.5 else 1)
+end
+-- Was die Schichten eines Topfes bekommen, wenn es nicht für alle reicht: Bänder und Strahlen der Reihe nach, jedes ganz oder gar nicht (was zusammengehört, muss im Bauplan also beieinander stehen);
+-- Zeichnungen (Ringe, Räder) geben zuerst ab, sie lassen sich ausdünnen
+local function verteilen(lagen: { Lage }, platz: number): { number }
+	local ganz, duenn, l = 0, 0, {}
+	for i, x in lagen do
+		l[i] = x.n
+		if x.striche then duenn += x.n else ganz += x.n end
+	end
+	if ganz + duenn <= platz then return l end
+	local fuerGanz = min(ganz, max(platz - duenn, floor(platz * 0.6)))
+	local hat = 0
+	for i, x in lagen do
+		if x.striche then continue end
+		if hat + x.n > fuerGanz then l[i] = 0 else hat += x.n end
+	end
+	local uebrig = platz - hat
+	for i, x in lagen do
+		if x.striche then l[i] = min(x.n, floor(x.n * uebrig / duenn)) end
+	end
+	return l
+end
+local function aufteilen(wu: Wunsch, grenze: number): Anteil
+	local will: { [string]: number } = { rest = wu.rest + wu.zart, quellen = 0, boden = min(wu.boden, floor(grenze * BODEN)) }
+	for _, q in wu.quellen do will.quellen += q.soll end
+	local a: Anteil = { knapp = false, boden = floor(grenze * BODEN), kern = grenze, rest = grenze, zart = grenze, quellen = {}, lagen = {} }
+	for i, q in wu.quellen do a.quellen[i] = q.soll end
+	if will.rest + will.quellen + will.boden + wu.kern <= grenze then
+		for topf, l in wu.lagen do a.lagen[topf] = verteilen(l, grenze) end
+		return a
+	end
+	a.knapp = true
+	-- Jede Teilchenquelle bekommt wenigstens zwei Bilder, eine wichtige vier (sonst flackert der Schein); den Rest teilen sich alle nach Gewicht, wer satt ist, scheidet aus
+	local mindest = 0
+	for _, q in wu.quellen do mindest += q.mindest end
+	local frei = max(grenze - wu.kern, floor(grenze * 0.15), mindest)
+	local hat: { [string]: number } = { quellen = mindest }
+	local uebrig = frei
+	local offen = table.clone(TEILT)
+	while #offen > 0 do
+		local summe = 0
+		for _, x in offen do summe += x[2] end
+		local satt = nil
+		for i, x in offen do
+			if will[x[1]] <= uebrig * x[2] / summe then satt = i end
+		end
+		if not satt then
+			local platz = uebrig
+			for _, x in offen do hat[x[1]] = max(hat[x[1]] or 0, floor(platz * x[2] / summe)) end
+			break
+		end
+		local art = table.remove(offen, satt)[1]
+		hat[art] = will[art]
+		uebrig -= will[art]
+	end
+	a.quellen, a.boden = table.create(#wu.quellen, 0), hat.boden
+	a.rest = min(hat.rest, frei - hat.quellen)
+	a.boden = max(0, min(hat.boden, frei - hat.quellen - a.rest))
+	a.kern = min(wu.kern, grenze - hat.quellen - a.rest - a.boden)
+	a.boden += grenze - hat.quellen - a.rest - a.boden - a.kern -- was beim Runden übrig bleibt
+	a.rest, a.zart = min(a.rest, wu.rest), max(0, a.rest - wu.rest)
+	a.lagen = { rest = verteilen(wu.lagen.rest, a.rest), zart = verteilen(wu.lagen.zart, a.zart) }
+	-- Teilchenquellen untereinander: erst das Mindeste für jede, dann eins nach dem anderen an die, der gemessen an ihrer Wirkung am meisten fehlt (wie Sitze im Parlament)
+	for _ = 1, hat.quellen do
+		local wer, meist = 0, -1
+		for i, q in wu.quellen do
+			local da = a.quellen[i]
+			if da >= q.soll then continue end
+			local fehlt = q.wert / (da + 1) + (if da < q.mindest then 1e6 / (da + 1) else 0)
+			if fehlt > meist then wer, meist = i, fehlt end
+		end
+		if wer == 0 then break end
+		a.quellen[wer] += 1
+	end
+	return a
+end
 local HALB = math.tan(math.rad(13)) -- die Kamera im Menü hat 26 Grad
+-- Legt sich um jeden Strich eines Stifts; ein Strich, der aus anderen besteht, zählt als einer
+local function umhuellen(st: Stift, um: (() -> ()) -> ())
+	local innen = false
+	for name, x in table.clone(st :: any) :: { [string]: any } do
+		if type(x) ~= "function" or name == "schatten" or name == "laufring" or name == "lichtwelle" then continue end
+		local zeichne = x :: (...any) -> ();
+		(st :: any)[name] = function(...: any)
+			if innen then
+				zeichne(...)
+				return
+			end
+			local was = table.pack(...)
+			innen = true
+			um(function() zeichne(table.unpack(was, 1, was.n)) end)
+			innen = false
+		end
+	end
+end
 function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number): Gemaelde?
 	local x = Zier.stueck("a", nr)
 	local bau = x and BAU[x.n]
@@ -852,9 +959,32 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 		return breite / 2 + o.X * k, hoehe / 2 - o.Y * k, k, fern - z
 	end
 	local function fein(rang: number?): boolean return menge < 0.6 and (rang or 2) >= 3 end -- Kacheln lassen Feinheiten weg, so reicht der Platz für das Wichtige
-	local deckel = grenze
+	-- Erst zählen, dann malen: Beim Zählen schreibt neu() nur auf, wer wie viele Bilder möchte, und gibt allen dieselbe Attrappe
+	local zaehlt: Wunsch? = nil
+	local attrappe: any = nil
+	local anteil: Anteil = nil :: any
+	local topf, amBoden, quelleNr = "rest", false, 0
+	local kreisNr = 0 -- die wievielte Zeichnung am Boden
+	local wunsch: Wunsch = nil :: any
+	local lage: Lage? = nil -- die Schicht, die gerade dran ist, wenn sie weder Hauptfigur noch Boden ist
+	local lagenNr, frei = { rest = 0, zart = 0 } :: { [string]: number }, 0
+	local function schicht(rang: number?)
+		topf, lage = if amBoden then "boden" elseif rang == 1 then "kern" elseif (rang or 2) >= 3 then "zart" else "rest", nil
+		if not lagenNr[topf] then return end
+		lagenNr[topf] += 1
+		if zaehlt then table.insert(zaehlt.lagen[topf], { n = 0 }) end
+		lage = (zaehlt or wunsch).lagen[topf][lagenNr[topf]]
+		frei = if zaehlt then 0 else anteil.lagen[topf][lagenNr[topf]] or 0
+	end
 	local function neu(klasse: string, eig: { [string]: any }): any
-		if #alle >= deckel then return nil end
+		if zaehlt then
+			(zaehlt :: any)[topf] += 1
+			if lage then lage.n += 1 end
+			return attrappe
+		end
+		local da = if lage then frei else (anteil :: any)[topf]
+		if #alle >= grenze or da < 1 then return nil end
+		if lage then frei -= 1 elseif topf ~= "teilchen" then (anteil :: any)[topf] = da - 1 end
 		local i: any = Instance.new(klasse)
 		i.BackgroundTransparency, i.BorderSizePixel, i.AnchorPoint, i.Visible = 1, 0, Vector2.new(0.5, 0.5), false
 		for k, v in eig do i[k] = v end
@@ -872,8 +1002,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 		i.Position, i.Size, i.Rotation, i.Visible = UDim2.fromOffset(px, py), UDim2.fromOffset(b, h), dreh, true
 	end
 	feste(w, wurzel, ordner, true, 1, function() return 1 end, function(): CFrame return CF(0, -A.FUSS, 0) end)
-	-- Der Kreis am Boden ist im Bild nur ein flacher Streifen: Er lässt genug Bilder übrig für alles, was darüber schwebt
-	w.boden = function(an: boolean) deckel = if an then min(grenze, #alle + floor(grenze * 0.45)) else grenze end
+	w.boden = function(an: boolean) amBoden = an end
 	local flachheit = 0.2 -- so stark sieht man auf liegende Kreise herab
 	local jetzt = 0
 
@@ -886,6 +1015,13 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 		local dauer = (l[1] + (l[2] or l[1])) / 2
 		local rate = (o.r or 0) * (if (o.r or 0) > 6 then menge * 0.55 else 1)
 		local platz = clamp(math.ceil(rate * dauer), if (o.r or 0) > 0 then 1 else 4, if menge >= 1 then 24 else 9)
+		quelleNr += 1
+		if zaehlt then
+			table.insert(zaehlt.quellen, { soll = platz, wert = auffaellig(o, platz), mindest = min(platz, if o.rang == 1 then 4 else 2) })
+			return nil
+		end
+		platz = min(platz, anteil.quellen[quelleNr] or platz)
+		topf, lage = "teilchen", nil
 		local flocken: { any } = {}
 		local bild = BILD[if o.b == "welle" then "reif" else o.b or "schein"] -- der weiche Ring hätte als Bild einen grauen, eckigen Grund
 		for _ = 1, platz do
@@ -975,6 +1111,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 	-- Leuchtband: kurze gerade Stücke Kante an Kante, dahinter ein weicher Schein, obenauf der helle Kern
 	w.band = function(o: AuraBau.Band, bahn: (number) -> (Vector3, ...any))
 		if fein(o.rang) then return end
+		schicht(o.rang)
 		local n = if menge >= 1 then 14 else 9
 		local kopf = if o.kopf then neu("ImageLabel", { Image = BILD.schein, ImageColor3 = o.kern or o.f[1], ZIndex = 4 }) else nil
 		local stuecke = {}
@@ -1037,11 +1174,29 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 	end
 	w.strahl = function(o: AuraBau.Strahl): any
 		if fein(o.rang) then return nil end
+		schicht(o.rang)
 		local teile = {}
 		local b0, b1 = o.breit[1], o.breit[2] or o.breit[1]
 		local spitz = if o.b == "" and (o.teile or 1) <= 4 and max(b0, b1) > 0.06 and min(b0, b1) < max(b0, b1) * 0.3 then spitze(farbeBei(o.f, 0.6)) else nil
 		local glatt = o.b == "" and not spitz
-		for i = 1, if spitz then 0 elseif (o.teile or 1) > 4 then 2 else 1 do
+		local dorn: any = nil -- gebogen und spitz (Hörner): mehrere Stücke, die dem Bogen folgen und schmaler werden, vorn eine Spitze
+		if glatt and (o.teile or 1) > 4 and b0 > 0.06 and b1 < b0 * 0.3 then
+			local n = if menge >= 1 and b0 > 0.3 then 5 else 3
+			for i = 1, n - 1 do
+				local p = neu("Frame", { BackgroundTransparency = 0, BackgroundColor3 = C(255, 255, 255) })
+				if not p then break end
+				table.insert(teile, p)
+				if zaehlt then continue end
+				-- runde Enden: An der Biegung gehen die Stücke glatt ineinander über, die Farbe läuft durch
+				Instance.new("UICorner", p).CornerRadius = UDim.new(1, 0)
+				local g = Instance.new("UIGradient")
+				g.Color = ColorSequence.new(farbeBei(o.f, (i - 1) / n), farbeBei(o.f, i / n))
+				g.Parent = p
+			end
+			dorn = if #teile == n - 1 then spitze(farbeBei(o.f, (n - 1) / n)) else nil
+			if dorn then dorn.l[1].h.BackgroundColor3, dorn.l[2].h.BackgroundColor3 = farbeBei(o.f, (n - 0.4) / n), farbeBei(o.f, (n - 1) / n) end
+		end
+		for i = 1, if spitz or #teile > 0 then 0 elseif (o.teile or 1) > 4 then 2 else 1 do
 			local p = neu(if glatt then "Frame" else "ImageLabel", if glatt then { BackgroundTransparency = 0, BackgroundColor3 = farbeBei(o.f, 0.5) } else { Image = BILD[if o.lang or o.b == "" then "schein" else o.b or "schein"], ImageColor3 = farbeBei(o.f, if (o.teile or 1) > 4 then i / 2 - 0.2 else 0.5) })
 			if p then table.insert(teile, p) end
 		end
@@ -1065,7 +1220,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 				setze(spitz.p, (ax + bx) / 2, (ay + by) / 2, lang, dick, math.deg(math.atan2(dy, dx)), durch, if (o.z or 0) < 0 then false else t0 + t1 > 0)
 				return
 			end
-			local n = #teile
+			local n = if dorn then #teile + 1 else #teile
 			local function ort(u: number): Vector3
 				local a, b = s0.von, s0.nach
 				local r0, r1 = s0.r0, s0.r1
@@ -1073,14 +1228,29 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 				local v = 1 - u
 				return a * (v * v * v) + (a + r0) * (3 * v * v * u) + (b - r1) * (3 * v * u * u) + b * (u * u * u)
 			end
-			for i, p in teile do
-				local ax, ay, k, tief = wo(ort(if n == 1 then 0 else (i - 1) * 0.42))
-				local bx, by = wo(ort(if n == 1 then 1 else 0.58 + (i - 1) * 0.42))
+			for i = 1, n do
+				local p = teile[i]
+				local ax, ay, k, tief = wo(ort(if dorn then (i - 1) / n elseif n == 1 then 0 else (i - 1) * 0.42))
+				local bx, by = wo(ort(if dorn then i / n elseif n == 1 then 1 else 0.58 + (i - 1) * 0.42))
 				local dx, dy = bx - ax, by - ay
-				local lang = math.sqrt(dx * dx + dy * dy)
-				local durch = 1 - (1 - d0) * min(1, s0.k)
-				if glatt then p.BackgroundTransparency = durch else p.ImageTransparency = durch end
-				setze(p, (ax + bx) / 2, (ay + by) / 2, lang * (if glatt then 1 else 1.15), max(1, breit * k), math.deg(math.atan2(dy, dx)), durch, if (o.z or 0) < 0 then false else tief > 0)
+				local lang, grad = math.sqrt(dx * dx + dy * dy), math.deg(math.atan2(dy, dx))
+				local durch, davor = 1 - (1 - d0) * min(1, s0.k), if (o.z or 0) < 0 then false else tief > 0
+				if dorn and i == n then
+					local dick = (b0 + (b1 - b0) * (i - 1) / n) * k
+					local schnitt = math.deg(math.atan2(lang, dick / 2))
+					for m, x in dorn.l do
+						x.h.BackgroundTransparency, x.g.Rotation = durch, if m == 1 then -schnitt else schnitt
+					end
+					setze(dorn.p, (ax + bx) / 2, (ay + by) / 2, lang, dick, grad, durch, davor)
+				elseif dorn then
+					local dick = (b0 + (b1 - b0) * (i - 0.5) / n) * k
+					p.BackgroundTransparency = durch
+					setze(p, (ax + bx) / 2, (ay + by) / 2, lang + dick, dick, grad, durch, davor) -- so liegt die Mitte der Rundung genau auf dem Knick
+				elseif p then
+					if glatt then p.BackgroundTransparency = durch else p.ImageTransparency = durch end
+					local dick = if glatt and n > 1 then b0 + (b1 - b0) * (if i == 1 then 0.29 else 0.71) else breit -- gebogene Strahlen werden zum Ende hin schmaler
+					setze(p, (ax + bx) / 2, (ay + by) / 2, lang * (if glatt then 1 else 1.15), max(1, dick * k), grad, durch, davor)
+				end
 			end
 		end)
 		return s0
@@ -1093,8 +1263,9 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 	end
 	w.zeichen = function(o: AuraBau.Zeichen): any
 		if fein(o.rang) then return nil end
+		schicht(o.rang)
 		local t = neu("TextLabel", { Text = o.z, Font = o.schrift or Enum.Font.GothamBold, TextColor3 = o.f:Lerp(C(255, 255, 255), 0.25) })
-		if not t then return nil end
+		if not t or zaehlt then return nil end
 		local u = Instance.new("UIStroke", t)
 		u.Color, u.Transparency, u.Thickness = o.f, 0.65, 2
 		if o.verlauf then spalte(t) end
@@ -1118,6 +1289,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 	-- Leuchtkreise: Ringe als flache Ellipsen, Linien und Zeichen an ihrer Stelle im Raum
 	w.siegel = function(o: AuraBau.Siegel): any
 		if fein(o.rang) then return nil end
+		schicht(o.rang)
 		local kr = { lage = CF(), k = 1, vor = nil :: Vector3?, seiten = nil :: { any }? }
 		if o.schaut then
 			-- schaut zum Betrachter: echte, scharfe Kreise auf einer eigenen Fläche; ändert sich die Größe des Bildes, wird neu gezeichnet
@@ -1157,6 +1329,8 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 			setze(i, px, py, g, max(2, g * abs(n.Z)), math.deg(math.atan2(n.X, n.Y)), durch, if davor ~= nil then davor else tief > 0.2)
 		end
 		local st: Stift = {} :: any
+		-- Kacheln sparen beim Letzten; ist schon genau zugeteilt, muss niemand sparen
+		local function voll(): boolean return menge < 1 and not zaehlt and not anteil.knapp and #alle > grenze * 0.75 end
 		local radien: { number } = {}
 		st.reif = function(r: number, dick: number, f: Color3?, durch: number?, mx: number?, my: number?)
 			if not mx then table.insert(radien, r) end
@@ -1176,7 +1350,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 			st.reif(r, 0.01, f1, 0.2)
 		end
 		st.linie = function(x0: number, y0: number, x1: number, y1: number, dick: number, f: Color3?, durch: number?)
-			if menge < 1 and #alle > grenze * 0.75 then return end
+			if voll() then return end
 			local i = neu("Frame", { BackgroundColor3 = f or o.f })
 			if not i then return end
 			table.insert(maler, function()
@@ -1189,7 +1363,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 			end)
 		end
 		st.kapsel = function(mx: number, my: number, b: number, h: number, dreh: number, f: Color3?, oben: number, unten: number)
-			if menge < 1 and #alle > grenze * 0.75 then return end
+			if voll() then return end
 			local i = neu("ImageLabel", { Image = BILD.schein, ImageColor3 = f or o.f })
 			if not i then return end
 			local a = math.rad(dreh)
@@ -1203,6 +1377,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 				setze(i, (ax + bx) / 2, (ay + by) / 2, math.sqrt(dx * dx + dy * dy) * 1.2, max(2, b * halb * k * 1.4), math.deg(math.atan2(dy, dx)), d, t0 + t1 > 0.4)
 			end)
 		end
+		local unten = amBoden -- volle Flächen am Boden liegen unter den Füßen, nie davor
 		st.dreieck = function(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, f: Color3?, durch: number?)
 			local l = {}
 			for n = 1, 2 do
@@ -1222,14 +1397,15 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 						z.halb = halbe
 						z.g.Transparency = schnittfolge(mitte, halbe)
 					end
-					setze(z.i, x, y, b, max(0.6, h), grad, d, t0 + t1 + t2 > 0.6)
+					setze(z.i, x, y, b, max(0.6, h), grad, d, not unten and t0 + t1 + t2 > 0.6)
 				end)
 			end)
 		end
+		st.klein = menge < 1
 		st.grob = true -- im Bild ist der Boden nur ein flacher Streifen: das Gröbste reicht
 		-- Blütenblatt: ein weicher Fleck in seiner Form, darauf eine scharfe Rippe
 		st.blatt = function(x0: number, y0: number, x1: number, y1: number, f1: Color3, f2: Color3?, durch: number?, saum: Color3?)
-			if menge < 1 and #alle > grenze * 0.75 then return end
+			if voll() then return end
 			local i = neu("ImageLabel", { Image = BILD.schein, ImageColor3 = if f2 then f1:Lerp(f2, 0.6) else f1 })
 			local rippe = if i and saum and menge >= 1 then neu("Frame", { BackgroundColor3 = saum }) else nil
 			if not i then return end
@@ -1253,7 +1429,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 		end
 		-- geschwungene Linien: jeder Stützpunkt wird an seine Stelle im Bild gerechnet, die Linie selbst bleibt scharf
 		local function linienzug(l: { { number } }, dick: number, f: Color3?, zu: boolean)
-			if menge < 1 and #alle > grenze * 0.75 then return end
+			if voll() then return end
 			local halter = neu("Frame", {})
 			local q = halter and pfad(halter, 1, f or o.f, zu)
 			if not q then return end
@@ -1334,6 +1510,33 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 		-- im Menü liegt der Boden als schmaler Streifen da: Schatten und Laufringe sähe man nicht, sie kosteten nur Bilder
 		st.schatten = function(): (number, number) -> () return function() end end
 		st.laufring, st.lichtwelle = st.schatten :: any, st.schatten :: any
+		if zaehlt and (amBoden or lage) then
+			-- jeder Strich schreibt auf, wie viele Bilder er kostet
+			local wu, l, hier = zaehlt :: any, {}, topf
+			umhuellen(st, function(zeichne: () -> ())
+				local vor = wu[hier]
+				zeichne()
+				table.insert(l, wu[hier] - vor)
+			end)
+			if lage then lage.striche = l else table.insert(wu.kreise, l) end
+		elseif not zaehlt and anteil.knapp and (amBoden or lage) then
+			-- Die unteren Zeichnungen zuerst und ganz; die letzte, die nicht mehr passt, wird rundum gleichmäßig ausgedünnt: Ein halber Kranz sähe kaputt aus
+			if amBoden then kreisNr += 1 end
+			local l = (if lage then lage.striche else wunsch.kreise[kreisNr]) or {}
+			local will, platz = 0, if lage then frei else anteil.boden
+			for _, n in l do will += n end
+			if will > platz then
+				local k, summe, hat = 0, 0, 0
+				umhuellen(st, function(zeichne: () -> ())
+					k += 1
+					local n = l[k] or 1
+					summe += n
+					if hat + n / 2 > summe * platz / will + 1 or hat + n > platz then return end
+					hat += n
+					zeichne()
+				end)
+			end
+		end
 		o.malen(st)
 		return kr
 	end
@@ -1345,6 +1548,7 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 	end
 	w.stapel = function() end
 	w.licht = function(f: Color3, _weite: number, hell: number, ort: Vector3?): any
+		schicht(1)
 		local i = neu("ImageLabel", { Image = BILD.schein, ImageColor3 = f })
 		if not i then return nil end
 		local m = { k = 1, ort = ort or V(0, 3, 0) }
@@ -1362,6 +1566,24 @@ function A.malen(figur: Model, hinten: any, vorn: any, nr: number, menge: number
 	w.umriss = function(): any return nil end
 	w.faerbe = function() end
 	w.immer = function(f: (number, number) -> ()) table.insert(takte, f) end
+	local schluessel = nr .. "|" .. menge
+	wunsch = wuensche[schluessel] :: any
+	if not wunsch or wunsch.bau ~= bau then
+		local wu: Wunsch = { bau = bau, lagen = { rest = {}, zart = {} }, boden = 0, kern = 0, rest = 0, zart = 0, quellen = {}, kreise = {} }
+		local dran = w.dran
+		zaehlt, attrappe, w.dran = wu, Instance.new("Frame"), function(): any return nil end
+		bau(w)
+		attrappe:Destroy()
+		zaehlt, attrappe, w.dran = nil, nil, dran
+		table.clear(takte)
+		table.clear(geburten)
+		table.clear(maler)
+		w.anzahl, amBoden, quelleNr, lage = 0, false, 0, nil
+		lagenNr.rest, lagenNr.zart = 0, 0
+		wunsch, wuensche[schluessel] = wu, wu
+	end
+	anteil = aufteilen(wunsch, grenze);
+	(anteil :: any).teilchen = grenze
 	bau(w)
 	ordner.Parent = figur
 	local warm = false

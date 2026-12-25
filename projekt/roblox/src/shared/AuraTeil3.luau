@@ -896,10 +896,13 @@ local function fluegel(w: Bauer, n: number, kern: { Color3 }, saum: { Color3 }, 
 				seite = seite,
 				breit = w.strahl({ b = "schein", f = saum, breit = if karg then { 1.3, 2 } else { 0.62, 1.05 }, h = h, d = { 0.05 }, teile = 10, z = -0.4, rang = if karg or i % 2 == 1 then 1 else 2 }),
 				mitte = w.strahl({ b = "schein", f = kern, breit = { 0.24, 0.4 }, h = h * 0.9, teile = 10, z = -0.35, rang = 3 }),
-				kiel = w.strahl({ b = "", f = kern, breit = { 0.03, 0.01 }, h = h * 1.5, d = { 0.3, 0.2, 1 }, teile = 10, z = -0.3, rang = 3 }),
 			})
 		end
 		table.insert(federn, x)
+	end
+	-- die Kiele zuletzt: Sind im Laden die Bilder knapp, fehlen sie überall, statt dass den unteren Federn alles fehlt
+	for _, x in federn do
+		for _, f in x.s do f.kiel = w.strahl({ b = "", f = kern, breit = { 0.03, 0.01 }, h = h * 1.5, d = { 0.3, 0.2, 1 }, teile = 10, z = -0.3, rang = 3 }) end
 	end
 	-- phase = Lauf des Schlags, kraft = wie weit er ausholt, zu = zusammengefaltet (1) bis aufgerissen (unter 0)
 	return function(phase: number, kraft: number, zu: number)
@@ -1022,11 +1025,12 @@ BAU["Sternenstaub"] = function(w: Bauer)
 	-- eine kleine Galaxie dreht sich um die Hüfte
 	local galaxie = w.siegel({ breit = 7.6, f = gold, h = 2, beide = true, rang = 2, malen = function(st: Stift)
 		st.schein(0.75, vio, 0.72)
-		for i = 1, 100 do
-			local k = (i / 100) ^ 0.75
+		local viele, dick = if w.still then 34 else 100, if w.still then 1.7 else 1 -- im Laden wenige größere Sterne: Dort sind die Bilder knapp
+		for i = 1, viele do
+			local k = (i / viele) ^ 0.75
 			local a = (i % 3) / 3 * ZWEI + k * 4.4 + (zuf(i, 1) - 0.5) * 0.6
 			local r = 0.26 + 0.72 * k
-			st.punkt(cos(a) * r, sin(a) * r, 0.01 + 0.02 * zuf(i, 2) ^ 2, if zuf(i, 3) < 0.45 then WEISS elseif zuf(i, 3) < 0.75 then gold else vio, 0.5 * k * zuf(i, 4))
+			st.punkt(cos(a) * r, sin(a) * r, (0.01 + 0.02 * zuf(i, 2) ^ 2) * dick, if zuf(i, 3) < 0.45 then WEISS elseif zuf(i, 3) < 0.75 then gold else vio, 0.5 * k * zuf(i, 4))
 		end
 		for i = 0, 2 do st.bogen(0.62 + 0.13 * i, 0.012, WEISS, vio, 0.5, i * 120) end
 	end })

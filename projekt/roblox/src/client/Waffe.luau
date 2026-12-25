@@ -626,6 +626,15 @@ end
 
 local luftSeit = 0 -- seit wann in der Luft (0 = am Boden)
 local luftFall = 0 -- schnellster Fall in diesem Sprung
+-- Landung in der Lobby, wo man sich von außen sieht: Das Bild sackt kurz mit in die Knie (stark = 0 … 1); wer „weniger Bewegung“ einstellt, bekommt das nicht
+local sack, sackt = Haltung.feder(15, 0.8), false
+function W.landeStoss(stark: number)
+	local ruhig = false
+	pcall(function() ruhig = game:GetService("GuiService").ReducedMotionEnabled == true end)
+	if ruhig then return end
+	sack.v += Vector3.new(0, -3 - 9 * stark, 0)
+	sackt = true
+end
 -- Zusätzliche Bewegung der Kamera, bewusst klein: Ruck beim Schuss, Rütteln schwerer Waffen, Wackeln nach Explosionen und dem eigenen
 -- Abschuss, Nicken bei der Landung. Nichts davon springt von Bild zu Bild, und alles klingt bei jeder Bildrate gleich schnell ab.
 function W.kameraZusatz(dt: number): CFrame
@@ -637,9 +646,15 @@ function W.kameraZusatz(dt: number): CFrame
 	local b = Effekte.beben
 	local s = b * b * 0.045 + b * 0.006
 	local n = Haltung.nicken() + kickBild
-	if s < 0.00002 and r <= 0 and math.abs(n) < 0.0002 then return CFrame.new() end
+	local tiefer = CFrame.new()
+	if sackt then
+		Haltung.schritt(sack, Vector3.zero, dt)
+		if math.abs(sack.p.Y) < 0.002 and math.abs(sack.v.Y) < 0.05 then sackt, sack.p, sack.v = false, Vector3.zero, Vector3.zero end
+		tiefer = CFrame.new(sack.p)
+	end
+	if s < 0.00002 and r <= 0 and math.abs(n) < 0.0002 then return tiefer end
 	local z = os.clock()
-	return CFrame.Angles(n + math.sin(z * 47) * s + math.noise(z * 17, 0.5) * r, math.sin(z * 39 + 1.3) * s + math.noise(z * 17, 9.5) * r, math.sin(z * 31 + 2.1) * s * 0.8 + math.noise(z * 17, 21.5) * r * 0.6)
+	return tiefer * CFrame.Angles(n + math.sin(z * 47) * s + math.noise(z * 17, 0.5) * r, math.sin(z * 39 + 1.3) * s + math.noise(z * 17, 9.5) * r, math.sin(z * 31 + 2.1) * s * 0.8 + math.noise(z * 17, 21.5) * r * 0.6)
 end
 -- Rückmeldung beim eigenen Abschuss: kurzes, kleines Rütteln
 function W.abschussRuck(kopf: boolean) Effekte.beben = math.min(1, Effekte.beben + (if kopf then 0.34 else 0.26)) end

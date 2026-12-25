@@ -316,6 +316,7 @@ GuiBase2d|GuiBase||AbsolutePosition<Vector2 AbsoluteRotation<number AbsoluteSize
 GuiButton|GuiObject||AutoButtonColor=boolean HoverHapticEffect=I:HapticEffect Modal=boolean PressHapticEffect=I:HapticEffect Selected=boolean Style=E:ButtonStyle||Activated MouseButton1Click MouseButton1Down MouseButton1Up MouseButton2Click MouseButton2Down MouseButton2Up SecondaryActivated
 GuiLabel|GuiObject||||
 GuiObject|GuiBase2d||Active=boolean AnchorPoint=Vector2 AutomaticSize=E:AutomaticSize BackgroundColor=BrickColor BackgroundColor3=Color3 BackgroundTransparency=number BorderColor=BrickColor BorderColor3=Color3 BorderMode=E:BorderMode BorderSizePixel=number ClipsDescendants=boolean Draggable=boolean GuiState<E:GuiState InputSink=E:InputSink Interactable=boolean LayoutOrder=number NextSelectionDown=I:GuiObject NextSelectionLeft=I:GuiObject NextSelectionRight=I:GuiObject NextSelectionUp=I:GuiObject Position=UDim2 Rotation=number Selectable=boolean SelectionImageObject=I:GuiObject SelectionOrder=number Size=UDim2 SizeConstraint=E:SizeConstraint Transparency=number Visible=boolean ZIndex=number|TweenPosition TweenSize TweenSizeAndPosition|DragBegin DragStopped InputBegan InputChanged InputEnded MouseEnter MouseLeave MouseMoved MouseWheelBackward MouseWheelForward SelectionGained SelectionLost TouchLongPress TouchPan TouchPinch TouchRotate TouchSwipe TouchTap
+ContextActionService|Instance|d||BindAction BindActionAtPriority UnbindAction|
 GuiService|Instance|d|AutoSelectGuiEnabled=boolean GuiNavigationEnabled=boolean IsModalDialog<boolean IsWindows<boolean MenuIsOpen<boolean PreferredTextSize<E:PreferredTextSize PreferredTransparency<number ReducedMotionEnabled<boolean SelectedObject=I:GuiObject TopbarInset<Rect TouchControlsEnabled=boolean ViewportDisplaySize<E:DisplaySize|AddSelectionParent AddSelectionTuple CloseInspectMenu DismissNotification GetEmotesMenuOpen GetGameplayPausedNotificationEnabled GetGuiInset GetInsetArea GetInspectMenuEnabled InspectPlayerFromHumanoidDescription InspectPlayerFromUserId IsTenFootInterface RemoveSelectionGroup Select SendNotification SetEmotesMenuOpen SetGameplayPausedNotificationEnabled SetInspectMenuEnabled|MenuClosed MenuOpened
 Highlight|Instance|n|Adornee=I:Instance DepthMode=E:HighlightDepthMode Enabled=boolean FillColor=Color3 FillTransparency=number OutlineColor=Color3 OutlineTransparency=number||
 Humanoid|Instance|n|AutoJumpEnabled=boolean AutoRotate=boolean AutomaticScalingEnabled=boolean BreakJointsOnDeath=boolean CameraOffset=Vector3 CollisionType<E:HumanoidCollisionType DisplayDistanceType=E:HumanoidDisplayDistanceType DisplayName=string EvaluateStateMachine=boolean FloorMaterial<E:Material Health=number HealthDisplayDistance=number HealthDisplayType=E:HumanoidHealthDisplayType HipHeight=number Jump=boolean JumpHeight=number JumpPower=number LeftLeg=I:BasePart MaxHealth=number MaxSlopeAngle=number MoveDirection<Vector3 NameDisplayDistance=number NameOcclusion=E:NameOcclusion PlatformStand=boolean RequiresNeck=boolean RigType=E:HumanoidRigType RightLeg=I:BasePart RootPart<I:BasePart SeatPart<I:BasePart Sit=boolean TargetPoint=Vector3 Torso=I:BasePart UseJumpPower=boolean UsesAvatarCollider<boolean WalkSpeed=number WalkToPart=I:BasePart WalkToPoint=Vector3 maxHealth=number|AddAccessory AddCustomStatus AddStatus BuildRigFromAttachments ChangeState EquipTool GetAccessories GetAppliedDescription GetBodyPartR15 GetCanCollideOnDeath GetLimb GetMoveVelocity GetPlayingAnimationTracks GetRelativeVelocityAtFloor GetState GetStateEnabled GetStatuses HasCustomStatus HasStatus LoadAnimation Move MoveTo RemoveAccessories RemoveCustomStatus RemoveStatus ReplaceBodyPartR15 SetStateEnabled TakeDamage UnequipTools loadAnimation takeDamage ApplyAvatarRulesAsync ApplyDescription ApplyDescriptionAsync ApplyDescriptionReset ApplyDescriptionResetAsync PlayEmote PlayEmoteAsync|AnimationPlayed ApplyDescriptionFinished Climbing CustomStatusAdded CustomStatusRemoved Died FallingDown FreeFalling GettingUp HealthChanged Jumping MoveToFinished PlatformStanding Ragdoll Running Seated StateChanged StateEnabledChanged StatusAdded StatusRemoved Strafing Swimming Touched
@@ -426,6 +427,7 @@ CharacterControlMode=Default Legacy NoCharacterController LuaCharacterController
 ChatVersion=LegacyChatService TextChatService
 ClientAnimatorThrottlingMode=Default Disabled Enabled
 CollisionFidelity=Default Hull Box PreciseConvexDecomposition Tunable
+ContextActionResult=Pass Sink
 CoreGuiType=PlayerList Health Backpack Chat All EmotesMenu SelfView Captures AvatarSwitcher ExperienceShop
 CreatorType=User Group
 DataStoreRequestType=GetAsync SetIncrementAsync UpdateAsync GetSortedAsync SetIncrementSortedAsync OnUpdate ListAsync GetVersionAsync RemoveVersionAsync StandardRead StandardWrite StandardList StandardRemove OrderedRead OrderedWrite OrderedList OrderedRemove
@@ -520,6 +522,7 @@ TextXAlignment=Left Right Center
 TextYAlignment=Top Center Bottom
 TextureMode=Stretch Wrap Static
 UIFlexAlignment=None Fill SpaceAround SpaceBetween SpaceEvenly
+UserInputState=Begin Change End Cancel None
 UserInputType=MouseButton1 MouseButton2 MouseButton3 MouseWheel MouseMovement Touch Keyboard Focus Accelerometer Gyro Gamepad1 Gamepad2 Gamepad3 Gamepad4 Gamepad5 Gamepad6 Gamepad7 Gamepad8 TextInput InputMethod None
 VerticalAlignment=Center Top Bottom
 VerticalScrollBarPosition=Right Left
@@ -1275,6 +1278,10 @@ function METH.FillBall(_, p, r, m)
 end
 function METH.GetSunDirection() return vec(0.5, 0.75, 0.43) end
 function METH.GetMoonDirection() return vec(-0.4, 0.8, 0.45) end
+-- Tasten, die ein Menü für sich nimmt: M.aktionen[Name] = { Funktion, Tasten }
+M.aktionen = {} :: { [string]: any }
+function METH.BindActionAtPriority(_, name, tun, _, _, ...) M.aktionen[name] = { tun = tun, tasten = { ... } } end
+function METH.UnbindAction(_, name) M.aktionen[name] = nil end
 function METH.WorldToViewportPoint(s, p) -- grob: vor der Kamera = sichtbar
 	local o = s._p.CFrame:PointToObjectSpace(p)
 	return vec(640 + o.X * 10, 360 - o.Y * 10, -o.Z), o.Z < 0

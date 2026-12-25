@@ -59,6 +59,7 @@ local function ueberfluessig(t: BasePart): boolean
 	if L.stufe <= 1 and t.Name == "Feder" then return true end -- Kopf, Schwanz und Flügelspitzen der Vögel (Leben.luau)
 	if L.stufe <= 1 and t.Name == "Fassade" then return true end -- Bilder an den Wänden: ganz oder gar nicht (ohne kleine und mit leuchtenden Teilen blieben halbe übrig)
 	if (t.Name == "Detail" or t.Name == "Fassade") and math.max(g.X, g.Y, g.Z) < 0.75 then return true end -- winzige Einzelheiten der Karten-Details (Schrauben, Lämpchen, Griffe) sieht am Handy niemand; auf „Niedrig“ blieben die leuchtenden bisher stehen
+	if L.stufe <= 1 and t.Name == "TruheKlein" then return true end -- kleine Truhe auf der Pass-Treppe: ganz weg, sonst schwebten nur ihre Kristalle
 	if L.stufe >= 2 then return false end
 	if t.Name == "SkinTeil" or t.Name == "AuraTeil" then return false end -- davon gibt es auf „Niedrig“ nur wenige je Roboter, die sollen auch zu sehen sein (eine Seifenblase fängt winzig an und wächst)
 	if t.Material == Enum.Material.Neon then return false end -- Lichter und Leuchtstreifen bleiben (sie geben der Karte ihr Gesicht)

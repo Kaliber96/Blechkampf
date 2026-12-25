@@ -329,6 +329,44 @@ do
 	pruefe("Waffenwechsel: alte Waffe sinkt weg und wird entfernt, neue kommt von unten hoch", nochDa and alteWaffe.Parent == nil and unten < W.modell.PrimaryPart.CFrame.Position.Y - 0.1, string.format("%.2f → %.2f", unten, W.modell.PrimaryPart.CFrame.Position.Y))
 end
 
+-- 7b) Eigene Sicht im Match: Beim Laufen schwingt die Waffe kräftig, beim Zielen bleibt sie ruhig, Absprung und Landung sind zu spüren
+do
+	geben(nr("m4"))
+	bilder(1)
+	local g = W.modell.PrimaryPart
+	local function lauf(v: any, sek: number): (number, number)
+		local ende, tief = M.jetzt() + sek, { 9, -9, 9 }
+		while M.jetzt() < ende do
+			M.lauf(0.03)
+			wurzel.AssemblyLinearVelocity = v
+			W.bild(0.03, true, true, cam.CFrame)
+			local p = cam.CFrame:PointToObjectSpace(g.CFrame.Position)
+			tief[1], tief[2], tief[3] = math.min(tief[1], p.X), math.max(tief[2], p.X), math.min(tief[3], p.Y)
+		end
+		return tief[2] - tief[1], tief[3]
+	end
+	lauf(V3(0, 0, -17), 1)
+	local huefte = lauf(V3(0, 0, -17), 1.5)
+	W.zielt = true
+	lauf(V3(0, 0, -17), 1)
+	local ziel = lauf(V3(0, 0, -17), 1.5)
+	W.zielt = false
+	lauf(V3(0, 0, 0), 1.5)
+	local still = cam.CFrame:PointToObjectSpace(g.CFrame.Position).Y
+	hum.FloorMaterial = M.Enum.Material.Air
+	hum._p._luftBis = M.jetzt() + 0.6
+	local _, ab = lauf(V3(0, 26, 0), 0.15)
+	lauf(V3(0, -27, 0), 0.42)
+	hum.FloorMaterial = M.Enum.Material.Concrete
+	local _, auf = lauf(V3(0, 0, 0), 0.4)
+	lauf(V3(0, 0, 0), 1)
+	local danach = cam.CFrame:PointToObjectSpace(g.CFrame.Position).Y
+	pruefe("Lauf und Sprung aus eigener Sicht: Waffe schwingt aus der Hüfte weit, beim Zielen kaum; Absprung und Landung ziehen sie hinunter, danach ist sie wieder da", huefte > 0.08 and ziel < huefte * 0.75 and still - ab > 0.07 and still - auf > 0.1 and math.abs(danach - still) < 0.03,
+		string.format("Schwung %.3f / %.3f Studs, Absprung %.3f, Landung %.3f tiefer, danach %.3f", huefte, ziel, still - ab, still - auf, danach - still))
+	geben(nr("sniper"))
+	bilder(0.8)
+end
+
 -- 8) Repetierer: Kammerstengel nach dem Schuss, Hülse erst beim Durchziehen, fertig vor dem nächsten Schuss
 do
 	local v = H.gelenk("Verschluss")

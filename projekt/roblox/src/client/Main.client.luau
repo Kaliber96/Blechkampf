@@ -30,6 +30,7 @@ local AuraLeben = require(script.Parent.AuraLeben)
 local Leben = require(script.Parent.Leben)
 local Zuschauen = require(script.Parent.Zuschauen)
 local Sieger = require(script.Parent.Sieger)
+local Truhenfilm = require(script.Parent.Truhenfilm)
 local Buehne = require(script.Parent.Buehne)
 local Boss = require(script.Parent.Boss)
 local Fernleben = require(script.Parent.Fernleben)
@@ -41,6 +42,8 @@ local Mauerwerk = require(script.Parent.Mauerwerk)
 local Kleinkram = require(script.Parent.Kleinkram)
 local Basenbild = require(script.Parent.Basenbild)
 local Feldbild = require(script.Parent.Feldbild)
+local Lenkbild = require(script.Parent.Lenkbild)
+local Basismenue = require(script.Parent.Basismenue)
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -396,7 +399,6 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 	elseif art == "rkKern" then
 		Gui.banner("KERN VON TEAM " .. (if e.team == 0 then "ROT" else "BLAU") .. " ZERSTÖRT")
 		if typeof(e.pos) == "Vector3" then
-			if Gui.menuOffen and Gui.reiter == "rkshop" then Gui.menu(false) end -- im Basis-Menü gibt es nichts mehr zu kaufen, und es läge vor der Explosion
 			Waffe.kernFaellt(e.pos)
 			Basenbild.kernfall(e.pos)
 		else
@@ -454,6 +456,19 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		Gui.sprachwahl.zu()
 		return
 	end
+	if Lenkbild.taste(ein) then -- Er lenkt gerade seine Rakete: Alle Tasten gehören ihr
+		-- Nur was er hält, wird gemerkt: Ist die Kamera zurück und die Taste noch unten, zielt, rennt oder duckt er sofort
+		if not verarbeitet then
+			if t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
+				zielTaste = true
+			elseif k == Enum.KeyCode.LeftShift then
+				sprint = true
+			elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl then
+				duckTaste = true
+			end
+		end
+		return
+	end
 	-- „verarbeitet“ ist auch jede Taste, die im Chat landet: Ein „m“ im Satz soll kein Menü öffnen
 	local menueTaste = k == Enum.KeyCode.M or k == Enum.KeyCode.DPadUp
 	if not menueTaste and not verarbeitet and t == Enum.UserInputType.Keyboard then
@@ -482,7 +497,7 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 			Waffe.feuert = false
 		elseif Gui.stand and Gui.stand.modus == "rk" and Gui.stand.phase == "spiel" then
 			-- Raketenkrieg: Basis-Menü auf und zu
-			Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+			Basismenue.zeigen(not Basismenue.offen)
 			Waffe.feuert = false
 		end
 		return
@@ -597,7 +612,7 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 			if Gui.stand and Gui.stand.modus == "zm" then
 				Gui.menu(not (Gui.menuOffen and Gui.reiter == "zmshop"), "zmshop") -- Zombies: Waffen kaufen
 			else
-				Gui.menu(not (Gui.menuOffen and Gui.reiter == "rkshop"), "rkshop")
+				Basismenue.zeigen(not Basismenue.offen)
 			end
 			Waffe.feuert = false
 		end,
@@ -687,7 +702,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	if not cam then return end
 	blickBasis = nil
 	local c, hum, wurzel0 = Waffe.figur()
-	local aktiv = imSpiel() and not Basenbild.faehrt() -- Ein Kern fällt: Die Kamera zeigt ihn, geschossen wird nicht mehr
+	local aktiv = imSpiel() and not Basenbild.faehrt() and not Lenkbild.an -- Ein Kern fällt: Die Kamera zeigt ihn, geschossen wird nicht mehr
 	local rk = Gui.stand and Gui.stand.rk
 	local meine = if rk and rk.team ~= nil then rk.seiten[rk.team + 1] else nil
 	Waffe.raketenBild(if rk then rk.team else nil, meine ~= nil and meine.bau[2].n > 0 and meine.bau[2].lv >= 3) -- Radar: Raketenabwehr auf Stufe 3
@@ -779,7 +794,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		-- Fadenkreuz nur, wenn man auch schießen kann (nicht in der Lobby, nicht im Menü)
 		Gui.zielen(Waffe.adsT, fernrohr and aktiv, aktiv and w ~= nil)
 		Gui.leben(hum.Health, hum.MaxHealth)
-		local zeiger = Gui.menuOffen or vonAussen == true
+		local zeiger = Gui.menuOffen or vonAussen == true or Basismenue.maus == true
 		if UIS.MouseIconEnabled ~= zeiger then UIS.MouseIconEnabled = zeiger end
 		blickBasis = cam.CFrame
 		-- Durchs Fernrohr: sanftes Schwanken, damit das Bild nicht wie festgeschraubt wirkt (Ducken beruhigt)
@@ -828,8 +843,13 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 	-- Siegerehrung am Matchende: Solange sie läuft, gilt ihre Kamera. Danach stellt der Ablauf oben sie im nächsten Bild wieder auf die eigene Figur (falls es eine gibt).
 	local jetztEhrung = Sieger.bild(cam, dt)
 	if jetztEhrung then Basenbild.fallAus() elseif Basenbild.kamera(cam) then jetztEhrung = true end
+	if jetztEhrung then Lenkbild.schluss(nil) elseif Lenkbild.kamera(cam, dt) then Waffe.feuert = false end
 	if ehrung and not jetztEhrung then letzteFigur = nil end
 	ehrung = jetztEhrung
+	-- Öffnungsfilm einer Truhe: Ehrung und Kernfall gehen vor. Er merkt sich die Kamera selbst und gibt sie genau so zurück (Truhenfilm.zu).
+	if jetztEhrung then Truhenfilm.abgeben() else Truhenfilm.bild(cam, dt) end
 end)
 
+Lenkbild.start(Gui)
+Basismenue.start(Gui)
 Netz.holen("Aktion"):FireServer("stand")

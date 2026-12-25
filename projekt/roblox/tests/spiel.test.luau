@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -44,7 +44,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Besitzer", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenfilm", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -1442,7 +1442,7 @@ do
 		for _, g in M.gespielt do table.insert(l, g.name) end
 		return table.concat(l, ",")
 	end
-	local v0 = M.Vector3.new(0, 5, 0)
+	local v0 = workspace.CurrentCamera.CFrame.Position + M.Vector3.new(0, -5, 60) -- in Hörweite: Nach dem Truhenfilm steht die Kamera beim eigenen Roboter in der Lobby
 	local faelle = {
 		{ "treffer", tonBei(function() Effekt.OnClientEvent:Fire("treffer", { dmg = 10 }) end) },
 		{ "kopftreffer", tonBei(function() Effekt.OnClientEvent:Fire("treffer", { dmg = 10, kopf = true }) end) },
@@ -1806,6 +1806,19 @@ do
 			for _, id in e.id do schonDa[id] = true end
 		end
 	end
+	-- (Der Truhenfilm borgt sich ein paar Raketentöne: Die lädt das Menü mit den Kisten vor, sie klingen dann gleich echt.)
+	local geborgt = 0
+	for _, st in geladen["shared/Truhen"].STUFEN do
+		for _, l in st.toene do
+			for _, k in l do
+				local e = if string.sub(k.ton, 1, 3) == "rk_" then Ton.NEU[k.ton] else nil
+				if e then
+					geborgt += 1
+					for _, id in e.id do schonDa[id] = true end
+				end
+			end
+		end
+	end
 	for _, leise in { true, false } do
 		for name, e in Ton.NEU do
 			if string.sub(name, 1, 3) == "rk_" and (Ton.NEBEN[name] == true) == leise then
@@ -1817,7 +1830,7 @@ do
 			end
 		end
 	end
-	pruefe("Ton.luau: Raketentöne sind vor dem ersten Raketenkrieg nicht geladen, aber jeder hat einen Ersatzton", rkZahl >= 16 and rkErsatz == rkZahl and #rkStumm == 0, rkErsatz .. " von " .. rkZahl .. " mit Ersatzton oder schon geladener Aufnahme, stumm: " .. #rkStumm .. " " .. table.concat(rkStumm, ", "))
+	pruefe("Ton.luau: Raketentöne sind vor dem ersten Raketenkrieg nicht geladen, aber jeder hat einen Ersatzton", geborgt > 0 and rkZahl >= 16 and rkErsatz == rkZahl and #rkStumm == 0, rkErsatz .. " von " .. rkZahl .. " mit Ersatzton oder schon geladener Aufnahme, stumm: " .. #rkStumm .. " " .. table.concat(rkStumm, ", "))
 	Ton.stand({ phase = "pause", modus = "rk", rest = 60 })
 	M.lauf(4.1) -- laden und die Probe ausklingen lassen
 	local anzahl, falsch = 0, {}
@@ -2885,8 +2898,19 @@ local function raketen(k: any): boolean
 		end
 		return n
 	end
+	-- Die Regeln hier gelten für den vollen Schaden: Der Tester hält seinen Zielpunkt genau auf den Kern (gelenkt wird in tests/lenken.test.luau)
+	local function genauDrauf()
+		local salve = RKs.lenkt[k]
+		if not salve then return end
+		RKs.lenkt[k] = nil
+		salve.lenk.k, salve.lenk.ziel = nil, es.pos
+		for _, r in RKs.raketen do
+			if r.salve == salve then r.p1 = es.pos + r.neben end
+		end
+	end
 	local function kauf(was: number)
 		Aktion:FireServer("rkKauf", was)
+		genauDrauf()
 	end
 	-- warten, bis keine Rakete mehr fliegt und kein Brandfeld mehr brennt (sonst fällt ein Nachzügler in die nächste Messung)
 	local function landen()
@@ -3071,6 +3095,7 @@ local function raketen(k: any): boolean
 			local vor = {}
 			for _, r in RKs.raketen do vor[r] = true end
 			RKs.kaufen(k, 14)
+			genauDrauf()
 			local nah, zahl8 = 0, 0
 			for _, r in RKs.raketen do
 				if not vor[r] then
@@ -3704,12 +3729,13 @@ local function raketen(k: any): boolean
 	M.lauf(1.2)
 	taste(true, nil, M.Enum.KeyCode.B)
 	M.lauf(0.3)
-	local offen = Gui.menuOffen and Gui.reiter == "rkshop"
+	local offen = geladen["client/Basismenue"].offen and not Gui.menuOffen
 	local knopf, anz = nil, 0
-	for _, x in pg:GetDescendants() do
-		if x.ClassName == "TextButton" and not rawget(x, "_weg") and type(x.Text) == "string" and string.find(x.Text, " Schrott", 1, true) then
+	geladen["client/Basismenue"].zeigen(true, 1) -- Raketen (es merkt sich das zuletzt gewählte Abteil)
+	for _, x in pg:FindFirstChild("Abteil1", true):GetDescendants() do
+		if x.ClassName == "TextButton" and not rawget(x, "_weg") and x:FindFirstChild("Schrott") then
 			anz += 1
-			if x.Text == RD.RAKETEN[2].p .. " Schrott" then knopf = x end
+			if x.Schrott.Zahl.Text == tostring(RD.RAKETEN[2].p) then knopf = x end
 		end
 	end
 	local vorStart = #RKs.raketen
@@ -3717,9 +3743,15 @@ local function raketen(k: any): boolean
 	if knopf then knopf.Activated:Fire() end
 	M.lauf(0.3)
 	pruefe("Basis-Menü (Taste B): Liste mit Preisen, ein Klick startet die Rakete", offen and anz >= 8 and knopf ~= nil and #RKs.raketen == vorStart + 1 and vorKlick - k.schrott >= 450 - 15 and vorKlick - k.schrott <= 450, anz .. " Knöpfe mit Preis")
+	pruefe("Basis-Menü: Nach dem Start einer Rakete geht es zu, denn jetzt wird gelenkt", not geladen["client/Basismenue"].offen and geladen["client/Lenkbild"].an)
+	taste(true, nil, M.Enum.KeyCode.F)
+	M.lauf(0.5)
 	taste(true, nil, M.Enum.KeyCode.B)
 	M.lauf(0.2)
-	pruefe("Basis-Menü: Taste B schließt es wieder", Gui.menuOffen == false)
+	local auf = geladen["client/Basismenue"].offen
+	taste(true, nil, M.Enum.KeyCode.B)
+	M.lauf(0.2)
+	pruefe("Basis-Menü: Taste B schließt es wieder", auf and not geladen["client/Basismenue"].offen and not Gui.menuOffen)
 	M.lauf(9.5)
 	-- Zeit um: die Basis mit mehr Leben (in Prozent) gewinnt, bei Gleichstand unentschieden
 	local a, b = RKs.seiten[1], RKs.seiten[2]
@@ -3779,7 +3811,7 @@ local function raketen(k: any): boolean
 		pruefe("Meldungen im Raketenkrieg: eigener Start und eigener Treffer golden, Raketen-Alarm rot", gesehen >= 5 and #falsch == 0, gesehen .. " Meldungen; falsch: " .. table.concat(falsch, ", "))
 		-- Sperrzeit der Reparatur: Die Uhr im Basis-Menü läuft mit
 		my.hp, my.rep = 7500, 30
-		Gui.menu(true, "rkshop")
+		geladen["client/Basismenue"].zeigen(true, 2)
 		M.lauf(1.2)
 		local function uhr(): number?
 			for _, x in pg:GetDescendants() do
@@ -5353,7 +5385,8 @@ do
 	for de, en in {
 		["KOPFSCHUSS"] = "HEADSHOT", ["KOPFSCHUSS!"] = "HEADSHOT!", ["Tagesgeschenk"] = "Daily gift", ["erst bauen"] = "build first",
 		["Noch 1.234 XP – bringt 1.008 Coins"] = "Need 1,234 XP – gives you 1,008 Coins", ["Platz 1  ·  ENDSPURT"] = "Place 1  ·  FINAL SPRINT",
-		["Deine Basis – 90 Schrott (+5 pro Sekunde) · ENDSPURT: doppelter Schrott"] = "Your base – 90 scrap (+5 per second) · FINAL SPRINT: double scrap",
+		["Es fehlen 121 Schrott"] = "Missing: 121 scrap", ["Kern: 12 m daneben"] = "Core: 12 m off",
+		["Hammer fliegt allein weiter, 60 % Wirkung"] = "Hammer flies on by itself, 60% effect", ["Reparatur  (wieder in 5 s)"] = "Repair  (again in 5 s)",
 	} do
 		local r = Sprache.t(de)
 		if string.lower(r) ~= string.lower(en) then falsch ..= "[" .. r .. "] " end

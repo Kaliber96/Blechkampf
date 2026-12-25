@@ -8,6 +8,8 @@
 local RS = game:GetService("ReplicatedStorage")
 local Bau = require(RS.Shared.Bau)
 local D = require(RS.Shared.Daten)
+local Truhen = require(RS.Shared.Truhen)
+local Truhenbau = require(RS.Shared.Truhenbau)
 
 local H = {}
 
@@ -263,7 +265,23 @@ local function skins(b: CFrame)
 	for i = 0, 6 do kugel(b, 0.6, -8.4 + i * 2.8, 15.5, 0.5, WARM, M.Neon) end
 end
 
+local MEGA = c(255, 194, 58)
+-- Kiste mit eigener Truhe (Truhen.luau): dieselbe wie im Öffnungsfilm, nur einfacher
+local function truhe(b: CFrame, g: number, art: string): boolean
+	local stufe = Truhen.name(art)
+	if not stufe then return false end
+	local t = Truhenbau.bauen(stufe, { fein = 0, vorn = true, mass = g * 0.84 })
+	t.stell(b)
+	for _, s in t.stuecke do
+		s.teil.CastShadow = false
+		if g < 0.9 then s.teil.Name = "TruheKlein" end -- Leistung.luau: auf „Niedrig“ ganz weg; die größere („Truhe“) behält dort Holz, Rahmen, Ranken und Kristalle
+		s.teil.Parent = ziel
+	end
+	t.modell:Destroy()
+	return true
+end
 local function kiste(b: CFrame, g: number, f: Color3, offen: boolean)
+	if f == MEGA and truhe(b, g, "m") then return end
 	local dunkel = dunkler(f, 0.35)
 	kasten(b, 4 * g, 2.4 * g, 3 * g, 0, 1.2 * g, 0, dunkel, M.Metal)
 	kasten(b, 1.6 * g, 1.4 * g, 0.1 * g, 0, 1.1 * g, 1.52 * g, f, M.Metal)
@@ -295,7 +313,7 @@ local function kiste(b: CFrame, g: number, f: Color3, offen: boolean)
 		e.Parent = s
 	end
 end
-local BLECH, GROSS, MEGA, TITAN = c(74, 168, 255), c(199, 125, 255), c(255, 194, 58), c(255, 96, 84)
+local BLECH, GROSS, TITAN = c(74, 168, 255), c(199, 125, 255), c(255, 96, 84) -- MEGA steht oben bei truhe()
 local function kistenlager(b: CFrame)
 	-- Regal mit zwei Böden, davor die offene Titan-Kiste
 	for _, y in { 6.2, 11 } do

@@ -9,6 +9,7 @@ local P: any = require(RS.Shared.PerkDaten)
 local Bau = require(RS.Shared.Bau)
 local SkinBild = require(RS.Shared.SkinBild)
 local Zier = require(RS.Shared.Zier)
+local Truhen = require(RS.Shared.Truhen)
 local Netz = require(RS.Shared.Netz)
 Netz.anlegen()
 local Karten = require(script.Parent.Karten)
@@ -21,7 +22,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.6.1 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.7 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -1100,9 +1101,28 @@ local function aktionErlaubt(sp: Player): boolean
 	v.n -= 1
 	return true
 end
+-- Doppeltippen öffnet oder kauft nur EINE Kiste: Kommt dieselbe Bitte gleich noch einmal, hat das der Finger nicht gewollt. (Truhen.SPERRE; „Nochmal“ kommt nie so schnell.)
+-- Öffnen und „kaufen und öffnen“ zählen als dieselbe Bitte, Vorratskäufe (Fünferpack, Titan-Kiste) je für sich
+local KISTENBITTE: { [string]: string } = { kiste = "auf", kisteJetzt = "auf", kisteKauf = "kauf", titan = "titan" }
+local kisteLetzt: { [Player]: { bitte: string, art: any, zeit: number } } = setmetatable({}, { __mode = "k" }) :: any
+local function kisteErlaubt(sp: Player, bitte: string, art: any): boolean
+	local jetzt, l = os.clock(), kisteLetzt[sp]
+	if l and l.bitte == bitte and l.art == art and jetzt - l.zeit < Truhen.SPERRE then return false end
+	kisteLetzt[sp] = { bitte = bitte, art = art, zeit = jetzt }
+	return true
+end
 Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any, b: any)
 	if type(was) ~= "string" then return end
+	if was == "rkLenk" then -- kommt bis zu 15-mal je Sekunde, hat darum eine eigene Grenze (Raketen.lenken) und keine Antwort
+		local k = Kampf.von(sp)
+		if k and Raketen.lenkt[k] and Z.phase == "spiel" and Z.modus == "rk" then
+			if a ~= 0 or b ~= 0 then Kampf.aktiv(sp) end
+			Raketen.lenken(k, a, b)
+		end
+		return
+	end
 	if not aktionErlaubt(sp) then return end
+	if KISTENBITTE[was] and not kisteErlaubt(sp, KISTENBITTE[was], a) then return end
 	if was ~= "stand" then -- „stand“ schickt das Spiel von selbst
 		Kampf.aktiv(sp)
 		if Z.untaetig[sp] then task.defer(wiederDa, sp) end

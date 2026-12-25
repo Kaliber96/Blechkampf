@@ -2103,6 +2103,7 @@ T[72] = function(t: Bau) -- Abzeichen: neuer Rang (Schädel aus Stahl auf golden
 	t.z(2.25, 0.5, 0, -0.6, 0, C(70, 40, 14), "z", METALL)
 	t.schaedel(0, -0.5, 0.05, 0.82, HELL, GLUT)
 end
+PB.werkzeug = werkzeug -- damit bauen auch andere ihre kleinen Modelle (Basismenue.luau)
 PB.RAKETE = 100 -- Bild 101, 102 …: die Raketen des Raketenkriegs (Nummern wie in RaketenDaten)
 function PB.gibt(nr: number): boolean return T[nr] ~= nil or nr > PB.RAKETE end
 Buehne.teil = function(vp: any, nr: number): any

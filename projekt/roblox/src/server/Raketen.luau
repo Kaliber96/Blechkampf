@@ -361,9 +361,123 @@ end
 -- Vom Kauf bis zum Abheben: Die Luke klappt auf, der Dampf geht ab, das Triebwerk zündet. Die Flugzeit bleibt, wie sie ist.
 RK.VORLAUF = 0.8
 
+-- ---------- Selbst lenken ----------
+-- Kauft ein Spieler eine Rakete, lenkt er sie selbst (Regeln: R.RK_LENK). Alles steht an der Salve, denn bei mehreren führt er die erste und die
+-- anderen folgen ihr. l.k = wer gerade lenkt (nil: Sie fliegt allein und verliert Wirkung). Bots zielen wie immer auf den Kern.
+local L = R.RK_LENK
+RK.lenkt = {} :: { [any]: any } -- Kämpfer → seine Salve; jeder lenkt höchstens eine
+
+local function verb(s: any, i: number): any
+	return if s and s.rkv[i] then R.RK_VERB[i] else nil
+end
+
+local function lenkBeginn(k: any, salve: any, ziel: any, art: number)
+	if not k.spieler then return end
+	salve.wirkung = L.allein
+	if RK.lenkt[k] or not k.lebt then -- er führt schon eine oder hat gerade keine Figur: Sagen, dass diese allein fliegt
+		Effekt:FireClient(k.spieler, "rkFrei", { salve = salve.nr, grund = "zweite", allein = true, nr = art })
+		return
+	end
+	local karte = Karten.aktuell
+	local halb = if karte then Vector3.new(karte.w / 2 - 1, 0, karte.h / 2 - 1) else Vector3.new(1e4, 0, 1e4)
+	local a, d = math.random() * math.pi * 2, L.start[1] + math.random() * (L.start[2] - L.start[1])
+	-- der Anfang liegt auf der offenen Seite des Kerns, sonst klebte er an der Außenmauer
+	local punkt = ziel.pos + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+	if punkt.X * ziel.pos.X + punkt.Z * ziel.pos.Z > ziel.pos.X ^ 2 + ziel.pos.Z ^ 2 then punkt = ziel.pos * 2 - punkt end
+	salve.wirkung = 1
+	salve.lenk = { k = k, ziel = R.rkFeld(punkt, ziel.pos, halb), v = Vector3.zero, wunsch = Vector3.zero, mitte = ziel.pos, halb = halb, seite = ziel, gelenkt = false,
+		meldung = os.clock(), zahl = 0, sek = 0, dreh = math.random() * 6.28, stoer = 0, raus = 0 }
+	RK.lenkt[k] = salve
+end
+
+-- Loslassen: Ab jetzt fliegt sie allein. grund nur für die Anzeige des Spielers (selbst, tot, still, weg)
+local function freigeben(salve: any, grund: string)
+	local l = salve.lenk
+	if not l or not l.k then return end
+	local k = l.k
+	l.k, l.wunsch = nil, Vector3.zero
+	RK.lenkt[k] = nil
+	if (l.rest or 99) > L.fest then salve.wirkung = L.allein end
+	if k.spieler and k.spieler.Parent then Effekt:FireClient(k.spieler, "rkFrei", { salve = salve.nr, grund = grund, allein = salve.wirkung < 1 }) end
+end
+
+-- Unten oder ganz abgeschossen: Es gibt nichts mehr zu lenken, der Spieler darf die nächste führen
+local function lenkEnde(salve: any)
+	local l = salve.lenk
+	if l and l.k then
+		if RK.lenkt[l.k] == salve then RK.lenkt[l.k] = nil end
+		l.k = nil
+	end
+end
+
+-- Meldung vom Rechner eines Spielers: gewünschte Richtung (zwei Zahlen) oder false = loslassen. Sie gilt immer nur für die eigene Rakete.
+function RK.lenken(k: any, x: any, z: any)
+	local salve = k and RK.lenkt[k]
+	if not salve or not RK.an or RK.vorbei then return end
+	if x == false then return freigeben(salve, "selbst") end
+	if type(x) ~= "number" or type(z) ~= "number" or x ~= x or z ~= z or math.abs(x) > 1.01 or math.abs(z) > 1.01 then return end
+	local l, jetzt = salve.lenk, os.clock()
+	-- höchstens 20 je Sekunde; was darüber ist, geht verloren
+	if jetzt - l.sek >= 1 then l.sek, l.zahl = jetzt, 0 end
+	l.zahl += 1
+	if l.zahl > 20 then return end
+	l.meldung = jetzt
+	l.wunsch = Vector3.new(x, 0, z)
+	if l.wunsch.Magnitude > 0.15 then l.gelenkt = true end
+end
+
+-- Alle gelenkten Salven einen Schritt weiter. Die Störung ist ein langsames Ziehen in wechselnder Richtung, stärker, wenn eine Abwehr am Ziel steht.
+local function lenkSchritt(dt: number)
+	for _, r in RK.raketen do
+		local salve = r.salve
+		local l = salve.lenk
+		if r.tot or not l or l.schritt == RK.t or salve.unten then continue end
+		l.schritt = RK.t -- nur die erste, die noch fliegt: Sie führt
+		l.rest = r.T - r.t
+		local k = l.k
+		if k then
+			if not table.find(Kampf.liste, k) then
+				freigeben(salve, "weg")
+			elseif not k.lebt then
+				freigeben(salve, "tot")
+			elseif r.t > 0 and (os.clock() - l.meldung > L.stumm or (r.t > L.still and not l.gelenkt)) then
+				freigeben(salve, "still")
+			end
+		end
+		local zug = Vector3.zero
+		local vorher = l.ziel
+		if r.t > 0 then
+			local s = l.seite
+			local wunsch, mal = l.wunsch, 1
+			local besser = verb(RK.seiten[r.von + 1], 1)
+			if l.k then
+				if besser then mal = besser.mal end
+				l.stoer = if not s.raus and s.emp <= 0 and zahl(s, 2) > 0 then 1 else 0
+				local w = l.dreh + r.t * 1.1
+				zug = Vector3.new(math.cos(w), 0, math.sin(w * 0.7 + 1)) * (L.stoer[l.stoer + 1] * (if besser then besser.stoer else 1))
+			elseif salve.wirkung < 1 then
+				local heim = l.mitte - l.ziel -- allein sucht sie den Kern
+				wunsch, l.stoer = Vector3.new(heim.X, 0, heim.Z) / 6, 0
+			end
+			l.ziel, l.v = R.rkLenken(l.ziel, l.v, wunsch, zug, mal, l.mitte, l.halb, dt)
+		end
+		for _, q in RK.raketen do
+			if q.salve == salve and not q.tot then q.p1 = R.rkFeld(l.ziel + q.neben, l.mitte, l.halb) end
+		end
+		-- höchstens zehnmal je Sekunde an alle, und nur wenn sich der Zielpunkt bewegt hat
+		-- (oder gerade am Rand stehen geblieben ist: Sonst rechneten die Bilder der Spieler mit dem alten Tempo weiter)
+		local tempo = (l.ziel - vorher) / math.max(dt, 1e-3) -- was er wirklich zurücklegt, nicht was er am Rand gern würde
+		if not l.sah or flach(l.sah, l.ziel) > 0.1 or (l.sahV.Magnitude > 2 and tempo.Magnitude < 1) then
+			l.sah, l.sahV = l.ziel, tempo
+			Effekt:FireAllClients("rkZiel", { salve = salve.nr, p = l.ziel, v = tempo, zug = zug, st = l.stoer })
+		end
+	end
+end
+
 local function startBrief(r: any): any
 	local Rk = RD.RAKETEN[r.art]
-	return { id = r.id, art = r.art, p0 = r.p0, p1 = r.p1, T = r.T, t = r.t, von = r.von, nach = r.nach, tarn = Rk.st ~= nil, flach = Rk.lo, i = r.i, vor = RK.VORLAUF }
+	return { id = r.id, art = r.art, p0 = r.p0, p1 = r.p1, T = r.T, t = r.t, von = r.von, nach = r.nach, tarn = Rk.st ~= nil, flach = Rk.lo, i = r.i, vor = RK.VORLAUF,
+		salve = r.salve.nr, neben = r.neben, feld = if r.salve.lenk then { r.salve.lenk.mitte, r.salve.lenk.halb } else nil, lenk = if r.salve.lenk and r.salve.lenk.k then r.salve.lenk.k.spieler.UserId else nil }
 end
 -- Wer mitten im Match dazukommt, hat diese Nachrichten verpasst: Er bekommt alles, was gerade fliegt und brennt, mit dem Stand von jetzt
 function RK.nachreichen(sp: Player)
@@ -379,7 +493,9 @@ local function starten(k: any, s: any, ziel: any, art: number)
 	k.rkGestartet = (k.rkGestartet or 0) + 1
 	local streu = (Rk.streu or RD.STREUUNG[if art == 3 then 3 elseif art == 1 then 1 else 2]) * E
 	local abstand = Rk.abst or RD.ABSTAND
-	local salve = { zahl = Rk.k or 1, offen = Rk.k or 1, schaden = 0, abgefangen = 0 } -- alle Raketen eines Kaufs
+	local salve = { zahl = Rk.k or 1, offen = Rk.k or 1, schaden = 0, abgefangen = 0, nr = nr + 1, wirkung = 1 } :: any -- alle Raketen eines Kaufs
+	lenkBeginn(k, salve, ziel, art)
+	local mitte: Vector3 = if salve.lenk then salve.lenk.ziel else ziel.pos
 	for i = 0, salve.zahl - 1 do
 		local a, w = math.random() * math.pi * 2, math.random()
 		-- Eine Salve kleiner Raketen geht nie ganz daneben: Die erste und die fünfte fallen dicht am Kern, die anderen rundherum.
@@ -387,7 +503,8 @@ local function starten(k: any, s: any, ziel: any, art: number)
 		if Rk.kl then w = if i % 4 == 0 then w * 0.16 else 0.27 + 0.73 * w end
 		local d = math.sqrt(w) * streu
 		nr += 1
-		local r = { id = nr, art = art, von = s.i, nach = ziel.i, eigner = k, p0 = s.silo, p1 = ziel.pos + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d),
+		local neben = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		local r = { id = nr, art = art, von = s.i, nach = ziel.i, eigner = k, p0 = s.silo, p1 = mitte + neben, neben = neben,
 			T = Rk.T + (if Rk.abst then 0 else i * abstand), t = -RK.VORLAUF - i * abstand, hp = Rk.hp, tot = false, salve = salve, i = i }
 		table.insert(RK.raketen, r)
 		Effekt:FireAllClients("rkStart", startBrief(r))
@@ -408,6 +525,7 @@ end
 local function melden(r: any, schaden: number?)
 	local a, Rk = r.salve, RD.RAKETEN[r.art]
 	a.offen -= 1
+	if a.offen <= 0 then lenkEnde(a) end
 	if schaden then a.schaden += schaden else a.abgefangen += 1 end
 	if a.offen > 0 or not r.eigner or not r.eigner.spieler then return end
 	local text = if a.abgefangen >= a.zahl then Rk.n .. " abgefangen!" else Rk.n .. " trifft: " .. a.schaden .. " Schaden"
@@ -442,12 +560,18 @@ local function einschlag(r: any)
 	local quelle = jemandVon(RK.seiten[r.von + 1], r.eigner)
 	local pos = r.p1
 	local radius = Rk.r * E
+	local wirkung: number = r.salve.wirkung
+	local kopf = verb(RK.seiten[r.von + 1], 3)
+	local dmg = Rk.dmg * (if kopf then kopf.mal else 1)
+	r.salve.unten = true
+	local gelenkt = r.salve.lenk ~= nil and wirkung >= 1
+	lenkEnde(r.salve) -- ab dem ersten Einschlag steht das Ziel der Salve fest
 	Effekt:FireAllClients("rkEinschlag", { id = r.id, pos = pos, r = radius, art = r.art })
 	if Rk.id == "emp" then
 		local n = 0
 		for _, s in RK.seiten do
 			if not s.raus and s.i ~= r.von and flach(s.pos, pos) < radius + RD.KERNBREITE * E / 2 then
-				s.emp = RD.EMP
+				s.emp = math.max(s.emp, RD.EMP * wirkung)
 				s.sh = 0
 				n += 1
 			end
@@ -459,12 +583,12 @@ local function einschlag(r: any)
 	for _, s in RK.seiten do
 		if not s.raus and s.i ~= r.von then
 			local dc = math.max(0, flach(s.pos, pos) - RD.KERNBREITE * E / 2)
-			if dc < radius then RK.kernSchaden(s, Rk.dmg * (1 - 0.5 * dc / radius), quelle) end
+			if dc < radius then RK.kernSchaden(s, dmg * wirkung * (1 - 0.5 * dc / radius), quelle) end
 			for _, q in s.slots do
 				local b = q.b
 				if b then
 					local d = math.max(0, flach(b.pos, pos) - RD.BAUWERKE[b.art].w * E / 2)
-					if d < radius then RK.bauSchaden(b, Rk.dmg * RD.BAUTEN_ANTEIL * (1 - 0.5 * d / radius), quelle, true) end
+					if d < radius then RK.bauSchaden(b, dmg * (if d <= 0 and gelenkt then L.genau else RD.BAUTEN_ANTEIL) * (1 - 0.5 * d / radius), quelle, true) end
 				end
 			end
 		end
@@ -477,7 +601,7 @@ local function einschlag(r: any)
 		RK.ohneKnall = false
 	end
 	if Rk.fire and not RK.vorbei then
-		table.insert(RK.feuer, { pos = pos, r = radius, t = 0, T = Rk.fire, takt = RD.FEUER.tick, von = r.von, eigner = r.eigner })
+		table.insert(RK.feuer, { pos = pos, r = radius, t = 0, T = Rk.fire, takt = RD.FEUER.tick, von = r.von, eigner = r.eigner, wirkung = wirkung })
 		Effekt:FireAllClients("rkFeuer", { pos = pos, r = radius, sek = Rk.fire })
 	end
 	if Rk.mg and not RK.vorbei then
@@ -485,7 +609,7 @@ local function einschlag(r: any)
 		local ts = RK.seiten[r.nach + 1]
 		local sum = 0
 		for _, q in leute(ts) do
-			local n = math.min(RD.MAGNET_MAX, math.floor((q.schrott or 0) * Rk.mg))
+			local n = math.min(RD.MAGNET_MAX, math.floor((q.schrott or 0) * Rk.mg * wirkung))
 			if n > 0 then
 				q.schrott -= n
 				sum += n
@@ -547,16 +671,21 @@ local function abwehr(s: any, b: any)
 	b.warte = RD.ABWEHR_TAKT[stufe(s, 2)]
 	local hoch = (bp :: Vector3).Y - 170 * E
 	local d3 = math.sqrt(bd * bd + hoch * hoch) / E
-	table.insert(RK.schuesse, { rid = best.id, t = 0, T = math.clamp(d3 / 2600, 0.2, 0.8), p = RD.ABWEHR_TREFFER[stufe(s, 2)], eigner = b.eigner })
+	table.insert(RK.schuesse, { rid = best.id, t = 0, T = math.clamp(d3 / 2600, 0.2, 0.8), p = RD.ABWEHR_TREFFER[stufe(s, 2)], eigner = b.eigner, ziel = best.p1 })
 	Effekt:FireAllClients("rkFlak", { von = b.pos + Vector3.new(0, b.hoch, 0), nach = bp, id = best.id, sek = math.clamp(d3 / 2600, 0.2, 0.8), bau = b.modell })
 end
 
 -- ---------- Kaufen ----------
--- nr wie im Browser-Spiel: 0–3 Bauwerke (Turm, Abwehr, Schild, Presse), 4 Reparatur, 5–13 Raketen (14 Heuler, nur in Roblox), 20–23 Ausbau.
+-- nr wie im Browser-Spiel: 0–3 Bauwerke (Turm, Abwehr, Schild, Presse), 4 Reparatur, 5–13 Raketen (14 Heuler, nur in Roblox), 20–23 Ausbau, 24–26 Verbesserungen der Raketen.
 -- Antwort: "" = geht, sonst der Grund (aus, geld, voll, platz, warte, keins).
 function RK.warum(k: any, was: number): string
 	local s = seiteVon(k)
 	if not RK.an or RK.vorbei or not s or s.raus then return "aus" end
+	if was > 23 then
+		local V = R.RK_VERB[was - 23]
+		if not V then return "aus" end
+		return if s.rkv[was - 23] then "voll" elseif (k.schrott or 0) < V.p then "geld" else ""
+	end
 	if was >= 20 then
 		local art = was - 19
 		local L = RD.STUFEN[art]
@@ -585,6 +714,11 @@ function RK.kaufen(k: any, was: number): string
 	local grund = RK.warum(k, was)
 	if grund ~= "" then return grund end
 	local s = seiteVon(k)
+	if was > 23 then
+		zahlen(k, R.RK_VERB[was - 23].p)
+		s.rkv[was - 23] = true
+		return ""
+	end
 	if was >= 20 then
 		local art = was - 19
 		local lv = stufe(s, art)
@@ -820,6 +954,16 @@ local function botKauf(k: any)
 			return zahl(s, art) > 0 and stufe(s, art) < 3 and c >= RD.STUFEN[art].p[stufe(s, art)] + 250 and kauf(19 + art)
 		end
 		if aus(4) or ((anflug or T > 150) and aus(2)) or aus(1) or (T > 200 and aus(3)) then return end
+	end
+	-- Verbesserungen der Raketen: der Sprengkopf, sonst die Hülle, wenn drüben eine Abwehr steht; die Lenkung nur, wenn ein Mensch im Team lenkt
+	if not ende and T > 100 and math.random() < (BOT_AUSBAU[k.stufe] or 0.16) then
+		local gs, mensch = RK.seiten[2 - s.i], false
+		for _, q in leute(s) do
+			if q.spieler then mensch = true end
+		end
+		for _, i in { 3, 2, 1 } do
+			if (i == 3 or (i == 2 and gs and zahl(gs, 2) > 0) or (i == 1 and mensch)) and c >= R.RK_VERB[i].p + 150 and kauf(23 + i) then return end
+		end
 	end
 	local es = RK.seiten[2 - s.i]
 	if not es or es.raus or T < 40 then return end
@@ -1133,6 +1277,7 @@ function RK.abbauen()
 	end
 	if RK.funk then RK.funk.modell:Destroy() end
 	RK.seiten, RK.raketen, RK.schuesse, RK.feuer, RK.haufen, RK.staender, RK.funk = {}, {}, {}, {}, {}, {}, nil
+	RK.lenkt = {}
 	teile, feste = {}, {}
 end
 
@@ -1155,7 +1300,7 @@ function RK.aufbauen(teamGroesse: number, bis: number, zeit: number)
 	local kw = RD.KERNBREITE * E
 	for i = 0, 1 do
 		local B = RD.BASEN[i + 1]
-		local s: any = { i = i, pos = ort(B.x, B.y), f = B.f, hp = mhp, mhp = mhp, sh = 0, shPause = 0, emp = 0, rep = 0, lv = { 1, 1, 1, 1 }, slots = {}, sp = {}, raus = false }
+		local s: any = { i = i, pos = ort(B.x, B.y), f = B.f, hp = mhp, mhp = mhp, sh = 0, shPause = 0, emp = 0, rep = 0, lv = { 1, 1, 1, 1 }, rkv = {}, slots = {}, sp = {}, raus = false }
 		for j, q in B.slots do s.slots[j] = { pos = ort(q[1], q[2]), b = nil } end
 		for j, q in B.sp do s.sp[j] = ort(q[1], q[2]) end
 		s.silo = ort(B.silo[1], B.silo[2], 1)
@@ -1331,6 +1476,7 @@ function RK.schritt(dt: number)
 		end
 	end
 	-- Raketen
+	lenkSchritt(dt)
 	for _, r in table.clone(RK.raketen) do
 		if not r.tot then
 			r.t += dt
@@ -1348,7 +1494,10 @@ function RK.schritt(dt: number)
 			f.tot = true
 			for _, r in RK.raketen do
 				if r.id == f.rid and not r.tot then
-					if math.random() < f.p then
+					-- Wer lenkt, kann ausweichen; und die dicke Hülle hält manchen Treffer aus
+					local l, huelle = r.salve.lenk, verb(RK.seiten[r.von + 1], 2)
+					local treff = f.p * (if l and l.k and flach(r.p1, f.ziel) * select(2, raketeOrt(r)) > L.haken[1] then L.haken[2] else 1)
+					if math.random() < treff * (1 - (if huelle then huelle.ab else 0)) then
 						r.hp -= 1
 						if r.hp <= 0 then abgefangen(r, if f.eigner and table.find(Kampf.liste, f.eigner) then f.eigner else nil) end
 					end
@@ -1373,7 +1522,7 @@ function RK.schritt(dt: number)
 			local quelle = jemandVon(RK.seiten[z.von + 1], z.eigner)
 			for _, s in RK.seiten do
 				if not s.raus and s.i ~= z.von then
-					if math.max(0, flach(s.pos, z.pos) - RD.KERNBREITE * E / 2) < z.r then RK.kernSchaden(s, RD.FEUER.core * k, quelle) end
+					if math.max(0, flach(s.pos, z.pos) - RD.KERNBREITE * E / 2) < z.r then RK.kernSchaden(s, RD.FEUER.core * k * z.wirkung, quelle) end
 					if RK.vorbei then return end
 					for _, q in s.slots do
 						local b = q.b
@@ -1447,13 +1596,13 @@ function RK.stand(k: any): any
 	for i, s in RK.seiten do
 		local bau = {}
 		for art = 1, 4 do bau[art] = { n = zahl(s, art), lv = stufe(s, art) } end
-		l[i] = { hp = math.max(0, math.ceil(s.hp)), mhp = s.mhp, sh = math.floor(s.sh), emp = math.max(0, math.ceil(s.emp)), rep = math.max(0, math.ceil(s.rep)), bau = bau, raus = s.raus }
+		l[i] = { hp = math.max(0, math.ceil(s.hp)), mhp = s.mhp, sh = math.floor(s.sh), emp = math.max(0, math.ceil(s.emp)), rep = math.max(0, math.ceil(s.rep)), bau = bau, raus = s.raus, rkv = { s.rkv[1] == true, s.rkv[2] == true, s.rkv[3] == true } }
 	end
 	local f = RK.funk
 	local gruende = {}
 	if k then
 		for was = 0, 4 + #RD.RAKETEN do gruende[tostring(was)] = RK.warum(k, was) end
-		for was = 20, 23 do gruende[tostring(was)] = RK.warum(k, was) end
+		for was = 20, 23 + #R.RK_VERB do gruende[tostring(was)] = RK.warum(k, was) end
 	end
 	return { seiten = l, team = k and k.team, schrott = k and k.schrott or 0, plus = if k and k.schrott then RK.einkommen(k) * (if RK.endspurt() then 2 else 1) else 0, endspurt = RK.endspurt(),
 		funk = if f then { o = f.o, c = f.c, p = f.p } else nil, raketen = #RK.raketen, warum = gruende, heilen = if k then RK.heilGrund(k) else "aus",

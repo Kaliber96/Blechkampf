@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.6.1)
+# Blechduell für Roblox (Fassung R-3.7)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-3.6.1, 25.12.): 27 von 28 Prüfreihen sofort grün. `spiel` zeigte, dass eine Spielart lange an keinem Portal stand; das ist behoben, danach waren `spiel` und zehn weitere betroffene Reihen grün. Lange Testspiele: acht davor (Startwerte 1128 bis 1135) und sechs danach (1144 bis 1149), alle grün.
+Letzte volle Prüfung in der Nachbildung (R-3.7, 25.12.): alle 31 Prüfreihen grün, dazu acht lange Testspiele (Startwerte 1150 bis 1157), alle grün. In echtem Studio ist diese Fassung noch nicht gelaufen.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,23 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-3.7
+
+- **Laufen und Springen neu animiert** (`src/client/Regung.luau`): Die Figur setzt auf, sinkt ein und stößt sich ab, die Hüfte dreht gegen die Schultern, beide Arme schwingen mit. Gehen, Laufen und Sprint sehen verschieden aus,
+  beim Bremsen stemmt sich ein Fuß voraus. Der stehende Fuß rutscht kaum noch (vorher bis 0,3 Studs je Schritt, jetzt unter 0,1).
+- **Sprung mit Absprung, Flug und Landung:** Bei der Landung federt die Figur ein, in der eigenen Sicht federn Waffe und Kamera leicht mit.
+- **Epische Truhe (Mega-Kiste) neu:** eigene Truhe aus Pflaumenholz, violettem Stahl und Kristallen, hinten Scharniere, innen Samt und Gold. Der Film spielt in einer Truhenkammer mit eigener Kamera: drei Rucke, das Schloss springt ab,
+  der Deckel federt, Licht und Münzen, der beste Fund steigt auf und fliegt ins Inventar, die Truhe zerfällt (rund 6,9 Sekunden). Ein Tipp: dreimal so schnell, zwei Tipps: gleich zu den Karten. Was drin ist, entscheidet wie bisher der Server vorher.
+- Alle Werte der Truhe (Dauer, Farben, Mengen, Töne) stehen in `src/shared/Truhen.luau`. Die anderen Kisten sehen noch aus wie vorher.
+- Doppeltes Tippen öffnet oder kauft keine zweite Kiste mehr (Sperre 0,35 Sekunden auf dem Server).
+- **Raketenkrieg: Menü am Bildrand** (`src/client/Basismenue.luau`): schmale Leiste mit Schrott, Einnahmen und bereiter Rakete. Taste B oder BASIS klappt Raketen (9), Verteidigung (5) und Verbesserungen (7) auf, mit Bild, Preis und Wirkung.
+- **Eigene Raketen lenken** (`src/client/Lenkbild.luau`): Die Kamera fliegt hinter der Rakete mit, du ziehst das Ziel auf den gegnerischen Kern. Genau getroffen gibt vollen Schaden, daneben weniger, ungelenkt oder losgelassen 60 %.
+  Bahn, Treffer und Schaden rechnet der Server. Drei Verbesserungen fürs Team: Bessere Lenkung (200 Schrott), Dicke Hülle (300), Größerer Sprengkopf (400).
+- Raketenkrieg-Matches dauern dadurch länger (nachgestellt mit 8 Menschen: 215 → 269 Sekunden).
+- **Auren im Laden vollständig:** Der Mond des Blutmonds liegt auch dort am Boden, der Vulkan hat Fontäne und Flammen, keine Teilchenquelle bleibt mehr leer (vorher 55 von 261). Dafür ist der Boden bei Dämonenschwingen und Drachenfeuer im Laden dünner gemalt.
+- **Nach einer unabhängigen Durchsicht behoben:** Am Rand des Zielfelds klebt der Zielpunkt der Rakete nicht mehr. Mit dem Controller zeigt die Leiste ein Steuerkreuz als Taste. Wer beim Einschlagbild schon Zielen, Sprint oder Ducken hält, tut es sofort danach. Das große Menü bekommt dabei gleich Platz.
+- Neue Prüf-Reihen: `truhe` (63 Prüfungen), `lenken` (53), `mondvulkan` (21). Töne und Aussehen in echtem Roblox sind noch nicht geprüft.
 
 ## Neu in R-3.6.1 (25.12.)
 
@@ -481,7 +498,8 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | Menü | M | Steuerkreuz hoch | Knopf „MENÜ“ |
 | Punktetafel | Tab | – | – |
 | Zombie-Laden / Waffen-Shop | B | Steuerkreuz runter | Knopf „SHOP“ |
-| Raketenkrieg: Basis-Menü | B | Steuerkreuz runter | Knopf „BASIS“ |
+| Raketenkrieg: Basis-Menü am Rand | B, darin 1 bis 9 und Q | Steuerkreuz runter, darin Steuerkreuz und A | Leiste links oder Knopf „BASIS“ |
+| Raketenkrieg: eigene Rakete lenken | Maus oder WASD, F lässt los | Stick, B lässt los | Finger ziehen, Knopf „Loslassen“ |
 | Raketenkrieg: Waffe kaufen / heilen | E | Y | Knopf „NUTZEN“ |
 
 ## Was drin ist
@@ -502,10 +520,12 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
   die Zufalls-Ereignisse zwischen den Runden gibt es nicht; ein Schild sieht nur der Träger selbst (Text „Schild bereit“).
 - **Raketenkrieg (seit R-0.5):** 3 gegen 3 auf der Karte „Raketenfeld“ (237 Bauteile, 1,75-mal so groß wie im Kartenplan), 6 Minuten.
   Jedes Team hat eine Basis mit einem Kern (7.500 Leben). Alle starten mit dem Blaster und 300 Schrott, dazu kommen 5 Schrott pro Sekunde
-  (in den letzten 2 Minuten das Doppelte). Mit **B** öffnet man das Basis-Menü: 4 Bauwerke (Geschützturm 250, Raketenabwehr 300,
+  (in den letzten 2 Minuten das Doppelte). Am Bildrand steht immer eine Leiste mit dem eigenen Schrott; mit **B** klappt sie zum Basis-Menü auf: 4 Bauwerke (Geschützturm 250, Raketenabwehr 300,
   Schildgenerator 450, Schrottpresse 250; 6 Bauplätze, je 2 Ausbaustufen), Reparatur des Kerns (350, +500 Leben, alle 30 s) und
   9 Raketen (Spatz 150 bis Titan 1.500; Heuler, Schwarm, EMP, Tarnkappe, Inferno mit Brandfeld, Schrott-Magnet). Raketen steigen am eigenen Silo
-  auf und fliegen im Bogen zum Kern des Gegners; tief fliegende kann man abschießen (+40 Schrott). Mit **E** kauft man an den 16 Waffenständern
+  auf und fliegen im Bogen zum Kern des Gegners; tief fliegende kann man abschießen (+40 Schrott).
+  Wer eine Rakete kauft, **lenkt sie selbst** ins Ziel (Kamera hinter der Rakete, `Lenkbild.luau`): genau auf den Kern voller Schaden, daneben weniger, losgelassen fliegt sie allein weiter und wirkt nur zu 60 %.
+  Drei Verbesserungen für die Raketen des Teams (`RK_VERB` in `Regeln.luau`): Bessere Lenkung 200, Dicke Hülle 300, Größerer Sprengkopf 400. Mit **E** kauft man an den 16 Waffenständern
   eine Waffe (bis zum nächsten Tod) oder heilt sich am eigenen Kern (1 Schrott je Lebenspunkt, mindestens 20, alle 10 s).
   In der Kartenmitte steht der Funkturm (7 s allein im Kreis: 100 Schrott sofort, +3 pro Sekunde fürs Team), auf der Karte liegen Schrotthaufen.
   Wer den Kern des Gegners zerstört, gewinnt; ist die Zeit um, gewinnt die Basis mit mehr Leben. Alle Zahlen kommen aus `Blechduell.html`
@@ -746,7 +766,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.6.1.** `tools/pruefen.sh` lässt 28 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-3.7.** `tools/pruefen.sh` lässt 31 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -760,6 +780,9 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `film` | Film drehen: nur der Besitzer, Bots kämpfen allein, Kamera und Anzeigen, Ende des Films, zweiter Spieler ungestört |
 | `aufstellung` | wer mit wem in ein Team kommt, Bots für Neulinge, Startpunkte ohne Gegner in Sicht |
 | `wechsel` | Kommen, Gehen und Kartenwechsel: Lobby ohne Stimme, untätige Spieler, Lohn mit Mitspielern, Wegsuche nach einem Kartenwechsel |
+| `truhe` | Epische Truhe: Ablauf des Films, Kamera, Aufräumen, Ruhezustand, Grenzen je Grafikstufe, Schutz vor Doppeltippen |
+| `lenken` | Raketenkrieg: Menü am Rand auf acht Bildschirmgrößen, Raketen lenken, Schaden je nach Treffer, Verbesserungen, Schutz vor Unsinn |
+| `mondvulkan` | Auren Blutmond und Vulkan: Mond am Boden und frei zu sehen, Ausbruch, Ladenansicht, Grafikstufe Niedrig |
 | `gefecht` | Nachladen nach Waffenwechsel, Bots gegen zwei Gegner und mit wenig Leben, Zähler der Großen Kiste |
 | `tafeln` | Menü und Tafeln: Controller-Auswahl, Handy-Knöpfe, was Kisten versprechen |
 | `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |
