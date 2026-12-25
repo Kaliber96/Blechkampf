@@ -9,7 +9,7 @@ local ZEILEN: { { was: string, kopf: string, unter: string, werte: { { t: string
 	{ was = "coins", kopf = "Coins", unter = "Coins dazugeben", werte = { { t = "+10.000", w = 10000 }, { t = "+100.000", w = 100000 }, { t = "+1.000.000", w = 1000000 } } },
 	{ was = "juwelen", kopf = "Juwelen", unter = "Juwelen dazugeben", werte = { { t = "+100", w = 100 }, { t = "+1.000", w = 1000 }, { t = "+10.000", w = 10000 } } },
 	{ was = "level", kopf = "Level", unter = "auf dieses Level setzen, auch nach unten", werte = { { t = "1", w = 1 }, { t = "25", w = 25 }, { t = "50", w = 50 }, { t = "100", w = 100 } } },
-	{ was = "kisten", kopf = "Kisten", unter = "je Tipp 10 Stück", werte = { { t = "Blech", w = "b" }, { t = "Groß", w = "g" }, { t = "Mega", w = "m" }, { t = "Titan", w = "t" } } },
+	{ was = "kisten", kopf = "Kisten", unter = "je Tipp 10 Stück", werte = { { t = "Blech", w = "b" }, { t = "Groß", w = "g" }, { t = "Mega", w = "m" }, { t = "Titan", w = "t" }, { t = "Drache", w = "d" } } },
 	{ was = "alles", kopf = "Alles freischalten", unter = "Waffen, Aufsätze, Skins, Hüte, Auren, Schussfarben, Pass+", werte = { { t = "Alles freischalten", w = nil } } },
 	{ was = "neuling", kopf = "Wie ein Neuling spielen", unter = "leerer Stand zum Testen; dein echter bleibt gesichert", werte = { { t = "Neuling werden", w = nil } } },
 	{ was = "zurueck", kopf = "Echten Stand zurückholen", unter = "alles seit dem ersten Benutzen wird verworfen", werte = { { t = "Zurückholen", w = nil } } },

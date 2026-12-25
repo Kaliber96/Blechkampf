@@ -20,7 +20,7 @@ B.WERTE = {
 	coins = { 10000, 100000, 1000000 },
 	juwelen = { 100, 1000, 10000 },
 	level = { 1, 25, 50, 100 },
-	kisten = { "b", "g", "m", "t" },
+	kisten = F.KISTEN_ARTEN,
 	film = { "tdm", "kl", "dm", "aus" },
 } :: { [string]: { any } }
 B.KISTEN = 10 -- so viele Kisten je Tipp

@@ -37,7 +37,8 @@ end
 local function bestand(): { [string]: any }
 	local z = { teile = 0, gui = 0, figuren = 0, namen = {} :: { [string]: number } }
 	-- Karte und Lobby wechseln von selbst; gezählt wird, was sonst in der Welt liegt
-	for _, o in workspace:GetChildren() do if o.Name ~= "Karte" and o.Name ~= "Lobby" and not o:FindFirstChildOfClass("Humanoid") then
+	-- (auch die Vorführ-Roboter „Besucher“: Sie tauschen alle elf Sekunden den Skin, dann haben sie mehr oder weniger Teile)
+	for _, o in workspace:GetChildren() do if o.Name ~= "Karte" and o.Name ~= "Lobby" and o.Name ~= "Besucher" and not o:FindFirstChildOfClass("Humanoid") then
 		local n = 1 + #o:GetDescendants()
 		-- Einschläge der Roboter im Hintergrund: ein Vorrat, den das Spiel immer wieder benutzt (Effekte.luau), kein Rest der Truhe
 		if o.Name == "Effekte" then for _, x in o:GetChildren() do if x.Name == "Einschlag" then n -= 1 + #x:GetDescendants() end end end
@@ -795,7 +796,7 @@ if TF then
 			local zurueck = x ~= nil and x.teil.Color == x.farbe and #TF.ruhende == 0
 			Leistung.stufe = 3
 			cam.CFrame, cam.CameraType = k0, typ
-			pruefe("Ruhezustand: Die Truhen der Lobby atmen langsam, auf „Niedrig“ stehen sie still", n >= 20 and n <= 80 and hi > lo * 1.4 and wechsel <= 30 and zurueck, string.format("%d Teile, Helligkeit %.2f bis %.2f, %d Wechsel in 3,3 s", n, lo, hi, wechsel))
+			pruefe("Ruhezustand: Die Truhen der Lobby atmen langsam, auf „Niedrig“ stehen sie still", n >= 20 and n <= 180 and hi > lo * 1.4 and wechsel <= 30 and zurueck, string.format("%d Teile, Helligkeit %.2f bis %.2f, %d Wechsel in 3,3 s", n, lo, hi, wechsel))
 			hin = n
 		end
 		pruefe("Ruhezustand: In der Lobby steht eine Truhe", hin > 0)
@@ -847,7 +848,7 @@ if TF then
 		local neon = 0
 		for _, x in b.modell:GetDescendants() do if x:IsA("BasePart") and x.Material.Name == "Neon" then neon += 1 end end
 		pruefe("Gesperrt: grau, ohne Leuchten, mit Kette", bunt(b.modell) < bunt(a.modell) * 0.4 and neon == 0 and b.anzahl > a.anzahl, string.format("Farbkraft %.2f → %.2f, %d → %d Teile", bunt(a.modell), bunt(b.modell), a.anzahl, b.anzahl))
-		pruefe("Kleinbild: nur Truhen mit eigenem Modell haben ein gesperrtes Bild", Buehne.kistenNr("m", true) ~= Buehne.kistenNr("m") and Buehne.kistenNr("b", true) == Buehne.kistenNr("b"))
+		pruefe("Kleinbild: jede Truhe hat ein eigenes gesperrtes Bild", Buehne.kistenNr("m", true) ~= Buehne.kistenNr("m") and Buehne.kistenNr("b", true) ~= Buehne.kistenNr("b") and Buehne.kistenNr("m", true) ~= Buehne.kistenNr("b", true))
 		local pi = Spielstand.von(ich)
 		local altC, altB = pi.coins, pi.boxes
 		local function reihen(): (number, number)
@@ -873,19 +874,22 @@ if TF then
 		pruefe("Menü: Die Zeilen der Mega-Kiste zeigen die Truhe; ohne Kiste und Coins gesperrt, sonst bereit", d1 >= 3 and z1 >= 3 and z2 <= z1 - 3, d1 .. " Bilder, gesperrt " .. z1 .. " → " .. z2)
 		local n = 0
 		local lobby = workspace:FindFirstChild("Lobby")
-		for _, x in if lobby then lobby:GetDescendants() else {} do if (x.Name == "Truhe" or x.Name == "TruheKlein") and x:IsA("BasePart") then n += 1 end end
-		pruefe("Lobby: Die Mega-Kisten im Lager und auf der Pass-Treppe sind dieselbe Truhe", n >= 2 * 40 and n <= 2 * 80, n .. " Teile für zwei Truhen")
+		-- episch ist, was violett leuchtet (die anderen Stufen tragen ihren Namen an den leuchtenden Teilen, siehe tests/truhen.test.luau)
+		local leuchtet = 0
+		for _, x in TB.bauen("episch", { fein = 0, vorn = true }).stuecke do if x.teil.Material.Name == "Neon" then leuchtet += 1 end end
+		for _, x in if lobby then lobby:GetDescendants() else {} do if (x.Name == "Truhe" or x.Name == "TruheKlein") and x:IsA("BasePart") and x.Material.Name == "Neon" and not x:GetAttribute("Stufe") then n += 1 end end
+		pruefe("Lobby: Die Mega-Kisten im Lager und auf der Pass-Treppe sind dieselbe Truhe", n == 2 * leuchtet and leuchtet > 5, n .. " leuchtende Teile für zwei Truhen")
 		fehlerZeigen("Kleinbilder")
 	end)() end
 end
 
--- 10) Die alten drei Kisten: kein neuer Film, dieselbe Zahl Teile, dieselben Schritte
+-- 10) Der alte Film (Ende des Blech-Passes, und wenn der neue einmal ausfällt): dieselbe Zahl Teile, dieselben Schritte
 do (function()
 	Gui.menu(true, "kisten")
 	M.lauf(0.3)
 	Gui.kistenTempo = 1
 	local schlecht = {}
-	for _, art in { "b", "g", "t" } do
+	for _, art in { "pass" } do
 		local k0 = kamera()
 		Gui.kisteNeu(kiste(art, { t = "s", i = 12, selten = "e" }))
 		M.lauf(0.3)
@@ -909,8 +913,8 @@ do (function()
 		knopf("Weiter")
 		M.lauf(0.2)
 	end
-	pruefe("Alte Kisten (Blech, Groß, Titan): Aussehen und Film unverändert, ein Tipp überspringt", #schlecht == 0, table.concat(schlecht, "; "))
-	fehlerZeigen("Alte Kisten")
+	pruefe("Kiste am Ende des Blech-Passes: Aussehen und Film unverändert, ein Tipp überspringt", #schlecht == 0, table.concat(schlecht, "; "))
+	fehlerZeigen("Alter Film")
 end)() end
 
 -- 11) Doppeltippen: auf der Leitung (auch ein verändertes Spiel) und am Knopf
@@ -952,6 +956,15 @@ do (function()
 	M.lauf(0.5)
 	Aktion:FireServer("kisteKauf", "b", 5)
 	M.lauf(0.1)
+	-- Drachentruhe: genauso, mit Juwelen und mit Coins
+	local vorD = pi.boxes.d or 0
+	Aktion:FireServer("drache", "gem")
+	M.lauf(0.12)
+	Aktion:FireServer("drache", "gem")
+	M.lauf(0.12)
+	local neuD = (pi.boxes.d or 0) - vorD
+	pruefe("Doppeltippen: Die Drachentruhe wird nur einmal gekauft", neuD == 1, "+" .. neuD)
+	pi.boxes.d = vorD
 	pruefe("Doppeltippen: Titan-Kiste und Fünferpack werden nur einmal gekauft, nach der Sperre wieder", neuT == 1 and neuB == 5 and pi.boxes.b - vorB == 10, "Titan +" .. neuT .. ", Blech +" .. neuB .. ", danach +" .. (pi.boxes.b - vorB))
 	pi.gems, pi.boxes.t, pi.boxes.b = vorG, vorT, vorB
 	M.lauf(1.5)

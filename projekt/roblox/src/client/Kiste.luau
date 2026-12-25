@@ -23,7 +23,7 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 	local film = neu("Frame", { Name = "KistenFilm", BackgroundColor3 = Color3.fromRGB(6, 9, 18), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 40 }, gui)
 	Vollbild.saum(film)
 	local filmNr = 0
-	-- „Mythisch“ steckt in keiner Kiste (Ziele.luau kennt es darum nicht), kommt aber vom Ende des Pass+ hierher: ein Rang über Legendär
+	-- „Mythisch“ steckt nur in der Drachentruhe (die Aura) und am Ende des Pass+ (der Skin): ein Rang über Legendär, den Ziele.luau nicht kennt
 	local function rangVon(selten: string?): number
 		return if selten == "m" then 6 else Z.RANG[selten or ""] or 0
 	end
@@ -131,6 +131,11 @@ function K.bauen(G: any, gui: Instance, knopf: (Instance, string, Color3?, () ->
 		W.kreis(schein)
 		local titel = W.text(film, tostring(k.name), UDim2.fromScale(0.1, 0.84), UDim2.fromScale(0.8, 0.09), 38, farbe, 46)
 		titel.Font = W.TITEL
+		if echt then
+			-- Er steht ohne Band auf dem hellen Podest: Ein voller dunkler Umriss macht ihn auf jedem Grund lesbar
+			titel.TextStrokeTransparency = 0
+			neu("UIStroke", { Name = "Umriss", Color = W.BG, Thickness = 3, LineJoinMode = Enum.LineJoinMode.Round, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, titel)
+		end
 		-- Bei echten Truhen wird diese Kiste nur gebaut, wenn der neue Film nicht läuft (kisteStellen unten)
 		local vp: any, lage: any, glut: any = nil, nil, nil
 		local function kisteStellen()

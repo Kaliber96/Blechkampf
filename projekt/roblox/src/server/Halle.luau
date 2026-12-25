@@ -265,70 +265,51 @@ local function skins(b: CFrame)
 	for i = 0, 6 do kugel(b, 0.6, -8.4 + i * 2.8, 15.5, 0.5, WARM, M.Neon) end
 end
 
-local MEGA = c(255, 194, 58)
--- Kiste mit eigener Truhe (Truhen.luau): dieselbe wie im Öffnungsfilm, nur einfacher
-local function truhe(b: CFrame, g: number, art: string): boolean
-	local stufe = Truhen.name(art)
-	if not stufe then return false end
-	local t = Truhenbau.bauen(stufe, { fein = 0, vorn = true, mass = g * 0.84 })
-	t.stell(b)
+-- Kiste der Lobby: dieselbe Truhe wie im Öffnungsfilm und im Menü (Truhenform1 bis Truhenform5), nur einfacher. art = b, g, m, t oder d; g = Größe.
+-- offen: der Deckel steht auf, darüber eine Lichtsäule mit Funken
+local function kiste(b: CFrame, g: number, art: string, offen: boolean?)
+	local stufe = Truhen.name(art) :: string
+	local t = Truhenbau.bauen(stufe, { fein = 0, vorn = true, innen = offen == true, mass = g * 0.84 * Truhenbau.form(stufe).lobby })
+	t.stell(b, if offen then { auf = 1 } else nil)
 	for _, s in t.stuecke do
-		s.teil.CastShadow = false
-		if g < 0.9 then s.teil.Name = "TruheKlein" end -- Leistung.luau: auf „Niedrig“ ganz weg; die größere („Truhe“) behält dort Holz, Rahmen, Ranken und Kristalle
-		s.teil.Parent = ziel
+		local p = s.teil
+		p.CastShadow = false
+		if g < 0.9 then p.Name = "TruheKlein" end -- Leistung.luau: auf „Niedrig“ ganz weg; die größere („Truhe“) behält dort Holz, Rahmen, Ranken und Kristalle
+		if p.Material == M.Neon and stufe ~= "episch" then p:SetAttribute("Stufe", stufe) end -- Truhenfilm.luau: So atmet sie in ihrer Ruhe (Truhen.luau, „ruhe“)
+		p.Parent = ziel
 	end
 	t.modell:Destroy()
-	return true
+	if not offen then return end
+	local s = walze(b, 7 * g, 2.6 * g, 0, 6 * g, 0, heller(GOLD, 0.3), M.Neon)
+	s.Name = "Lichthof"
+	s.Transparency = 0.86
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Treiben"
+	e.Color = ColorSequence.new(heller(GOLD, 0.3))
+	e.LightEmission = 0.9
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) })
+	e.Rate, e.Lifetime, e.Speed = 9, NumberRange.new(1.4, 2.4), NumberRange.new(2, 5)
+	e.SpreadAngle = Vector2.new(14, 14)
+	e.EmissionDirection = Enum.NormalId.Right -- die Walze liegt: ihr „rechts“ zeigt nach oben
+	e.Parent = s
 end
-local function kiste(b: CFrame, g: number, f: Color3, offen: boolean)
-	if f == MEGA and truhe(b, g, "m") then return end
-	local dunkel = dunkler(f, 0.35)
-	kasten(b, 4 * g, 2.4 * g, 3 * g, 0, 1.2 * g, 0, dunkel, M.Metal)
-	kasten(b, 1.6 * g, 1.4 * g, 0.1 * g, 0, 1.1 * g, 1.52 * g, f, M.Metal)
-	kasten(b, 4.06 * g, 0.16 * g, 3.06 * g, 0, 2.05 * g, 0, f, M.Neon)
-	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do kasten(b, 0.36 * g, 2.5 * g, 0.36 * g, x * 1.9 * g, 1.22 * g, z * 1.4 * g, HELL, M.Metal) end
-		kasten(b, 0.36 * g, 2.44 * g, 3.1 * g, x * 1.05 * g, 1.2 * g, 0, GOLD, M.Metal)
-	end
-	local d = b * CFrame.new(0, 2.45 * g, -1.5 * g) * CFrame.Angles(if offen then -1.75 else 0, 0, 0) * CFrame.new(0, 0, 1.5 * g)
-	kasten(d, 4.2 * g, 0.8 * g, 3.2 * g, 0, 0.4 * g, 0, f, M.Metal)
-	kasten(d, 3.6 * g, 0.3 * g, 2.6 * g, 0, 0.92 * g, 0, heller(f, 0.2), M.Metal)
-	for _, x in { -1, 1 } do kasten(d, 0.36 * g, 1 * g, 3.28 * g, x * 1.05 * g, 0.44 * g, 0, GOLD, M.Metal) end
-	kasten(d, 0.7 * g, 0.8 * g, 0.3 * g, 0, 0.1 * g, 1.66 * g, GOLD, M.Neon)
-	if offen then
-		kasten(b, 3.5 * g, 0.2 * g, 2.5 * g, 0, 2.36 * g, 0, heller(GOLD, 0.4), M.Neon)
-		for i = 0, 9 do walze(b, 0.16 * g, 0.62 * g, math.sin(i * 2.4) * 1.3 * g, (2.5 + (i % 3) * 0.14) * g, math.cos(i * 2.4) * 0.8 * g, GOLD, M.Metal) end
-		-- Lichtsäule und Funken
-		local s = walze(b, 7 * g, 2.6 * g, 0, 6 * g, 0, heller(GOLD, 0.3), M.Neon)
-		s.Name = "Lichthof"
-		s.Transparency = 0.86
-		local e = Instance.new("ParticleEmitter")
-		e.Name = "Treiben"
-		e.Color = ColorSequence.new(heller(GOLD, 0.3))
-		e.LightEmission = 0.9
-		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) })
-		e.Rate, e.Lifetime, e.Speed = 9, NumberRange.new(1.4, 2.4), NumberRange.new(2, 5)
-		e.SpreadAngle = Vector2.new(14, 14)
-		e.EmissionDirection = Enum.NormalId.Right -- die Walze liegt: ihr „rechts“ zeigt nach oben
-		e.Parent = s
-	end
-end
-local BLECH, GROSS, TITAN = c(74, 168, 255), c(199, 125, 255), c(255, 96, 84) -- MEGA steht oben bei truhe()
 local function kistenlager(b: CFrame)
-	-- Regal mit zwei Böden, davor die offene Titan-Kiste
-	for _, y in { 6.2, 11 } do
-		kasten(b, 21, 0.4, 3.4, 0, y, 1.8, STAHL, M.Metal)
-		kasten(b, 21, 0.12, 0.12, 0, y, 3.6, GRUEN, M.Neon)
+	-- Regal mit zwei Böden, davor die offene Titan-Kiste. Der untere Boden hat in der Mitte eine Lücke: Dort steht ihr Deckel. Links ist er schmaler (vierte Zahl = Tiefe):
+	-- Davor ragen die Hörner der Drachentruhe hoch
+	for _, r in { { 21, 0, 11, 3.4 }, { 6.9, -7.05, 6.2, 2.5 }, { 6.9, 7.05, 6.2, 3.4 } } do
+		kasten(b, r[1], 0.4, r[4], r[2], r[3], 0.1 + r[4] / 2, STAHL, M.Metal)
+		kasten(b, r[1], 0.12, 0.12, r[2], r[3], 0.2 + r[4], GRUEN, M.Neon)
 	end
 	for _, x in { -10.4, -3.6, 3.6, 10.4 } do kasten(b, 0.4, 15, 0.4, x, 7.8, 3.2, STAHL2, M.Metal) end
-	local reihe = { BLECH, GROSS, BLECH, MEGA, BLECH, GROSS }
+	local reihe = { "b", "g", "b", "m", "b", "g" }
 	for i, x in { -7, 0, 7 } do
-		kiste(b * CFrame.new(x, 11.2, 1.8) * CFrame.Angles(0, (i - 2) * 0.12, 0), 0.92, reihe[i], false)
-		if i ~= 2 then kiste(b * CFrame.new(x, 6.4, 1.8) * CFrame.Angles(0, (2 - i) * 0.15, 0), 0.98, reihe[i + 3], false) end
+		kiste(b * CFrame.new(x, 11.2, 1.8) * CFrame.Angles(0, (i - 2) * 0.12, 0), 0.92, reihe[i])
+		if i ~= 2 then kiste(b * CFrame.new(x, 6.4, if i == 1 then 1.35 else 1.8) * CFrame.Angles(0, (2 - i) * 0.15, 0), 0.98, reihe[i + 3]) end
 	end
-	kiste(b * CFrame.new(-7.4, 0.5, 2.8) * CFrame.Angles(0, 0.2, 0), 1.15, GROSS, false)
-	kiste(b * CFrame.new(7.4, 0.5, 2.8) * CFrame.Angles(0, -0.2, 0), 1.15, BLECH, false)
-	kiste(b * CFrame.new(0, 0.5, 3.4), 1.55, TITAN, true)
+	-- Die höchste Stufe: so breit wie die Titan-Kiste und am weitesten vorn, genau zwischen den Pfosten. Sie steht links, denn rechts verdeckt ein Pflanzenkübel (Lobby.luau) die Ecke
+	kiste(b * CFrame.new(-7, 0.5, 4.35), 1.5, "d")
+	kiste(b * CFrame.new(5.75, 0.5, 2.2) * CFrame.Angles(0, -0.1, 0), 1.05, "g")
+	kiste(b * CFrame.new(0, 0.5, 3.4), 1.55, "t", true)
 end
 
 -- Aufgabenbrett: Kork, Zettel, Fäden, erledigte zerkratzt; davor ein Schreibtisch
@@ -396,7 +377,7 @@ local function treppe(b: CFrame)
 		if i == 0 then
 			for k = 0, 8 do walze(s, 0.2, 1.1, math.sin(k * 2.2) * 0.45, 0.12 + k * 0.17, math.cos(k * 2.2) * 0.35, GOLD, M.Metal) end
 		elseif i == 1 then
-			kiste(s, 0.58, BLECH, false)
+			kiste(s, 0.58, "b")
 		elseif i == 2 then -- Zylinderhut
 			walze(s, 0.2, 2.5, 0, 0.5, 0, c(40, 34, 60), M.Leather)
 			walze(s, 1.7, 1.6, 0, 1.4, 0, c(40, 34, 60), M.Leather)
@@ -406,7 +387,7 @@ local function treppe(b: CFrame)
 				kasten(s, 0.75, 1.7, 0.75, (k - 2) * 0.85, 1 + (k % 2) * 0.35, 0, f, M.Neon, 0.1, k * 0.8, (k - 2) * -0.25)
 			end
 		elseif i == 4 then
-			kiste(s, 0.66, MEGA, false)
+			kiste(s, 0.66, "m")
 		else
 			-- Krone
 			walze(s, 0.7, 2.5, 0, 1.1, 0, GOLD, M.Metal)

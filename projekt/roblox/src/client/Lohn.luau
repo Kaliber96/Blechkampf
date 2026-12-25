@@ -435,7 +435,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		local lohn = e.lohn
 		if type(lohn) == "table" then
 			for _, i in lohn.skins or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Skin „" .. F.teilName({ t = "s", i = i }) .. "“", bild = { "s", i }, farbe = W.seltenFarbe(F.skinSelten(i)) }) end
-			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe("e") }) end
+			for _, art in lohn.kisten or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = FD.KISTEN[art].n, bild = { "k", Buehne.kistenNr(art) }, farbe = W.seltenFarbe(F.KISTEN_SELTEN[art]) }) end
 			for _, i in lohn.huete or {} do table.insert(kacheln, 1 + math.min(1, #neues), { n = "Hut „" .. F.teilName({ t = "h", i = i }) .. "“", bild = { "h", i }, farbe = W.seltenFarbe(F.teilSelten({ t = "h", i = i })) }) end
 			if (tonumber(lohn.g) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 3), { n = lohn.g .. " Juwelen", wert = "gem", farbe = W.BLAU }) end
 			if (tonumber(lohn.c) or 0) > 0 then table.insert(kacheln, math.min(#kacheln + 1, 4), { n = F.punkte(lohn.c) .. " Coins", wert = "c", farbe = W.COIN }) end

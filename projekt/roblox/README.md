@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.8)
+# Blechduell für Roblox (Fassung R-3.9)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-3.8, 25.12.): alle 31 Prüfreihen grün. Von acht langen Testspielen (Startwerte 1158 bis 1165) waren sieben ganz grün, eines hatte einen roten Punkt: Die Prüfung der Titan-Kiste zählte Auren und Schussfarben nicht als legendäres Teil. Sie ist berichtigt und mit demselben Startwert bis zu dieser Stelle grün. In echtem Studio ist diese Fassung noch nicht gelaufen.
+Letzte volle Prüfung in der Nachbildung (R-3.9, 25.12.): alle 32 Prüfreihen grün, dazu acht lange Testspiele (Startwerte 1166 bis 1173), alle grün; in einem davon hing ein Bot einmal kurz fest. In echtem Studio ist diese Fassung noch nicht gelaufen.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -72,6 +72,15 @@ Was die Namen bedeuten:
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
 
+## Neu in R-3.9
+
+- **Alle fünf Truhen haben eine eigene Form, eine eigene Kammer und einen eigenen Öffnungsfilm:** Blechkiste (gewöhnlich) aus Brettern im Schuppen, Große Kiste (selten) aus Stahl im Tresorraum, Mega-Kiste (episch) wie bisher, Titan-Kiste (legendär) ganz in Gold mit Strahlenkranz, Drachentruhe (mythisch) als schlafender Drache, der aufwacht und das Maul aufreißt.
+- **Neue Kiste „Drachentruhe“** für 90.000 Coins oder 400 Juwelen (kein echtes Geld): eine sichere mythische Aura, die noch fehlt, dazu der ganze Inhalt der Titan-Kiste. Wer alle sechs hat, bekommt 150 Juwelen statt der Aura.
+  Der Shop sagt vorher, was für einen selbst gilt. Der Preis ist die Summe aus Titan-Kiste (50.000) und einer mythischen Aura im Schnitt (rund 40.000); im Schnitt kommt weniger zurück, als sie kostet (geprüft).
+- **Kistennamen in der Farbe ihrer Seltenheit:** Blechkiste grau, Große Kiste blau, Mega-Kiste violett, Titan-Kiste gelb, Drachentruhe rot, im Film mit dunklem Umriss.
+- Schnelles Abwechseln beim Kaufen oder Öffnen umgeht den Schutz vor Doppeltippen nicht mehr.
+- Für Entwickler: Alle Werte stehen je Stufe in `src/shared/Truhen.luau`, die Formen in `src/shared/Truhenform1` bis `5`, die Filmteile in `src/client/Truhenszene1` bis `5`, Gemeinsames in `Truhenkasten`, `Truhenbau`, `Truhenhilfe` und `Truhenfilm`. Neue Prüf-Reihe `truhen`.
+
 ## Neu in R-3.8
 
 - **Alle 54 Skins neu gebaut:** Jeder hat eine eigene Figur statt nur einer anderen Farbe, zum Beispiel Panda mit rundem Kopf, Kaktus im Topf, Turm aus dem Schachspiel, Geburtstagstorte mit Kerzen. Namen, Preise, Seltenheit und Trefferzonen sind gleich geblieben.
@@ -86,7 +95,7 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
 - **Sprung mit Absprung, Flug und Landung:** Bei der Landung federt die Figur ein, in der eigenen Sicht federn Waffe und Kamera leicht mit.
 - **Epische Truhe (Mega-Kiste) neu:** eigene Truhe aus Pflaumenholz, violettem Stahl und Kristallen, hinten Scharniere, innen Samt und Gold. Der Film spielt in einer Truhenkammer mit eigener Kamera: drei Rucke, das Schloss springt ab,
   der Deckel federt, Licht und Münzen, der beste Fund steigt auf und fliegt ins Inventar, die Truhe zerfällt (rund 6,9 Sekunden). Ein Tipp: dreimal so schnell, zwei Tipps: gleich zu den Karten. Was drin ist, entscheidet wie bisher der Server vorher.
-- Alle Werte der Truhe (Dauer, Farben, Mengen, Töne) stehen in `src/shared/Truhen.luau`. Die anderen Kisten sehen noch aus wie vorher.
+- Alle Werte der Truhe (Dauer, Farben, Mengen, Töne) stehen in `src/shared/Truhen.luau`.
 - Doppeltes Tippen öffnet oder kauft keine zweite Kiste mehr (Sperre 0,35 Sekunden auf dem Server).
 - **Raketenkrieg: Menü am Bildrand** (`src/client/Basismenue.luau`): schmale Leiste mit Schrott, Einnahmen und bereiter Rakete. Taste B oder BASIS klappt Raketen (9), Verteidigung (5) und Verbesserungen (7) auf, mit Bild, Preis und Wirkung.
 - **Eigene Raketen lenken** (`src/client/Lenkbild.luau`): Die Kamera fliegt hinter der Rakete mit, du ziehst das Ziel auf den gegnerischen Kern. Genau getroffen gibt vollen Schaden, daneben weniger, ungelenkt oder losgelassen 60 %.
@@ -773,7 +782,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.8.** `tools/pruefen.sh` lässt 31 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-3.9.** `tools/pruefen.sh` lässt 32 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -790,6 +799,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `truhe` | Epische Truhe: Ablauf des Films, Kamera, Aufräumen, Ruhezustand, Grenzen je Grafikstufe, Schutz vor Doppeltippen |
 | `lenken` | Raketenkrieg: Menü am Rand auf acht Bildschirmgrößen, Raketen lenken, Schaden je nach Treffer, Verbesserungen, Schutz vor Unsinn |
 | `mondvulkan` | Auren Blutmond und Vulkan: Mond am Boden und frei zu sehen, Ausbruch, Ladenansicht, Grafikstufe Niedrig |
+| `truhen` | alle fünf Truhen: dieselben Prüfungen je Stufe (Dauer, Bildschirme, Grenzen, Aufräumen, Form, Kleinbild, Menü, Lobby), dazu eigene je Stufe |
 | `gefecht` | Nachladen nach Waffenwechsel, Bots gegen zwei Gegner und mit wenig Leben, Zähler der Großen Kiste |
 | `tafeln` | Menü und Tafeln: Controller-Auswahl, Handy-Knöpfe, was Kisten versprechen |
 | `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |

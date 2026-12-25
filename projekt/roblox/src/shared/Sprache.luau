@@ -364,11 +364,11 @@ local stueck: (t: Tafel, s: string, streng: boolean, tiefe: number) -> string?
 local function mitMuster(t: Tafel, s: string, tiefe: number): string?
 	for _, m in anfang(t, string.byte(s)) do
 		if not string.find(s, m.such, 1, true) then continue end
-		local a, b, c, d, f = string.match(s, m.vor)
+		local a, b, c, d, f, g = string.match(s, m.vor) -- höchstens sechs Lücken je Satz (Glücksleiste: fünf Kisten und die Coins)
 		if not a then continue end
 		local werte: { [string]: string }, roh: { [string]: string } = {}, {}
 		local gut = true
-		for i, x in { a, b, c, d, f } :: { string } do
+		for i, x in { a, b, c, d, f, g } :: { string } do
 			local art = m.arten[i]
 			local r: string? = x
 			if art == "Z" or art == "P" then

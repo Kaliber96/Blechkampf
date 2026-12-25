@@ -248,7 +248,7 @@ abschnitt("Kisten-Seite", function()
 		Spielstand.senden(ich)
 		M.lauf(0.05)
 		local l = seite("kisten")
-		local e = { titan = finde(l, "10 Plätze") or "", glueck = finde(l, "Jede geöffnete Kiste füllt") or finde(l, "Du hast schon alle Teile") or "", leg = 0, teil = 0, coins = nil :: string?, n = 0 }
+		local e = { titan = finde(l, "10 Plätze") or "", glueck = finde(l, "Jede geöffnete Kiste füllt") or finde(l, "Du hast alle Teile der Sammlung") or finde(l, "Du hast schon alle Teile") or "", leg = 0, teil = 0, coins = nil :: string?, n = 0 }
 		for _ = 1, KISTEN do
 			besitz(menge)
 			p.gems, p.kg, p.pk = 1e6, F.GLUECK.voll - 1, 0
@@ -289,7 +289,7 @@ abschnitt("Kisten-Seite", function()
 	local nichts, alles = lage("-"), lage("cuerl")
 	pruefe("Noch nichts gesammelt: Das legendäre Teil und das Teil der vollen Leiste stehen da und kommen auch jedes Mal (war schon immer so)", nichts.vLeg and nichts.ehrlichTitan and nichts.vTeil and nichts.ehrlichGlueck, sagt(nichts) .. "; " .. sagtGlueck(nichts))
 	pruefe("Nur legendäre da: Die volle Leiste verspricht weiter ein Teil, und es kommt auch (war schon immer so)", l.vTeil and l.ehrlichGlueck, sagtGlueck(l))
-	pruefe("Alles gesammelt: kein Teil mehr versprochen, weder in der Titan-Kiste noch in der Leiste (war schon immer so)", not alles.vLeg and not alles.vTeil and alles.leg == 0 and alles.teil == 0 and alles.n == KISTEN and hat(alles.glueck, "schon alle Teile"), sagt(alles))
+	pruefe("Alles gesammelt: kein Teil mehr versprochen, weder in der Titan-Kiste noch in der Leiste (war schon immer so)", not alles.vLeg and not alles.vTeil and alles.leg == 0 and alles.teil == 0 and alles.n == KISTEN and hat(alles.glueck, "alle Teile der Sammlung"), sagt(alles))
 	besitz("-")
 	p.gems = 0
 	Spielstand.senden(ich)

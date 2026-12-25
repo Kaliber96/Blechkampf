@@ -303,12 +303,12 @@ local function bewegt(a: any, nr: number, t: number, dt: number, blick: CFrame, 
 	return gut
 end
 -- art: "w" Waffe (wahl = {lack}), "l" Waffe mit Lack für Kacheln (i = Waffe × 10 + Stufe, ohne Kleinteile), "s" Skin, "h" Hut,
---      "k" Kiste (i = 1–4 für b, g, m, t), "r" ganzer Roboter (wahl = {skin, hut, waffe, lack, nah, aura}; nah = Kamera am Kopf; für die Karten der Rangliste auch
+--      "k" Kiste (i = Stelle in F.KISTEN_ARTEN: 1–5 für b, g, m, t, d), "r" ganzer Roboter (wahl = {skin, hut, waffe, lack, nah, aura}; nah = Kamera am Kopf; für die Karten der Rangliste auch
 --      karte = Bild von den Knien aufwärts, krone = mit Siegerkrone, farbe, arm, akzent, team = Farben aus dem Match), "p" Aufsatz, Weste, Helm, Münzen (Nummern in PerkBild.TEILE),
 --      "a" kleiner grauer Roboter mit Aura (für Kacheln)
 B.teil = nil :: ((any, number) -> any)? -- trägt PerkBild.luau ein
 B.puppe = nil :: ((Model, boolean?) -> any)? -- trägt Main.client.luau ein: Regung.puppe. Damit atmet, winkt und jubelt der Roboter auch im Bild.
-local KISTEN = { "b", "g", "m", "t" }
+local KISTEN = F.KISTEN_ARTEN
 -- gesperrt: dieselbe Kiste grau und mit Kette (nur Truhen mit eigenem Modell, sonst das gewöhnliche Bild)
 function B.kistenNr(art: string, gesperrt: boolean?): number return (table.find(KISTEN, art) or 1) + (if gesperrt and Truhen.name(art) then 10 else 0) end
 local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, vorn: any?): Blick
@@ -328,7 +328,11 @@ local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, 
 		local c = Bau.farbe(F.D.KISTEN[KISTEN[i % 10] or "b"].c1)
 		local lage = B.kiste3D(vp, c, c, KISTEN[i % 10], i > 10)
 		lage(CFrame.new(), 0)
-		if Truhen.name(KISTEN[i % 10]) then return { mitte = Vector3.new(0, 1.02, 0), weit = 14.2, winkel = math.pi + 0.42, hoch = 3.2 } end
+		local stufe = Truhen.name(KISTEN[i % 10])
+		if stufe then -- jede Truhe hat ihren eigenen Blick (Truhenform1 bis Truhenform5)
+			local x = Truhenbau.form(stufe).bild
+			return { mitte = x.mitte, weit = x.weit, winkel = x.winkel, hoch = x.hoch }
+		end
 		return { mitte = Vector3.new(0, 0.4, 0), weit = 11.5, winkel = math.pi + 0.5, hoch = 3.4 }
 	elseif art == "r" then
 		local o = wahl or {}

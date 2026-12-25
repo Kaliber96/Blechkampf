@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -44,7 +44,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Besitzer", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenfilm", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
 local function skript(pfad: string, eltern: any)
 	local s = M.inst("Script", "Main")
 	s.Parent = eltern
@@ -95,7 +95,7 @@ local function fehlerZeigen(wo: string)
 end
 
 -- 1) Server starten, Spieler kommt dazu
-M.workspace:SetAttribute("PauseStart", 130) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 108 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
+M.workspace:SetAttribute("PauseStart", 140) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 110 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
 -- Der Raketenkrieg dauert 6 Minuten (tests/modi.test.luau prüft das am laufenden Match). Hier bekommt er 12: Die Einzelprüfungen brauchen allein
 -- fast 6 Minuten Spielzeit, danach sollen noch die Bots bauen und schießen.
 local rkEcht
@@ -481,7 +481,7 @@ do
 	M.zeitPlus = 0
 	Spielstand.senden(ich)
 	-- Kisten
-	for _, art in { "b", "g", "m", "t" } do
+	for _, art in F.KISTEN_ARTEN do
 		p.boxes[art] = 1
 		kisteDa = nil
 		local cV, gV, tV, sV, hV = p.coins, p.gems, p.bp.tok, 0, 0
@@ -498,19 +498,22 @@ do
 		pruefe("Kiste „" .. FD.KISTEN[art].n .. "“: geöffnet, Inhalt gutgeschrieben und beim Spieler gezeigt",
 			p.boxes[art] == 0 and kisteDa ~= nil and kisteDa.art == art and #kisteDa.inhalt >= 1 and etwas > 0 and Gui.kisteLetzte == kisteDa,
 			kisteDa and (#kisteDa.inhalt .. " Zeilen: " .. kisteDa.inhalt[1].text))
-		if art == "t" then
-			local leg, juw = false, false
+		if art == "t" or art == "d" then
+			local leg, juw, myth = false, false, 0
 			for _, x in kisteDa.inhalt do
 				if x.art == "i" and x.selten == "l" then leg = true end
+				if x.selten == "m" then myth += 1 end
 			end
 			juw = p.gems > gV
 			local teile = (sN - sV) + (hN - hV) + (zN - zV)
-			pruefe("Titan-Kiste: ein legendäres Teil (Skin, Hut, Aura oder Schussfarbe) und Juwelen sind dabei und gehören ihm", leg and juw and teile >= 1, (p.gems - gV) .. " Juwelen, " .. teile .. " neue Teile, davon " .. (sN - sV) .. " Skins")
+			pruefe(FD.KISTEN[art].n .. ": ein legendäres Teil (Skin, Hut, Aura oder Schussfarbe) und Juwelen sind dabei und gehören ihm" .. (if art == "d" then ", dazu genau eine mythische Aura" else ""),
+				leg and juw and teile >= (if art == "d" then 2 else 1) and myth == (if art == "d" then 1 else 0), (p.gems - gV) .. " Juwelen, " .. teile .. " neue Teile, davon " .. (sN - sV) .. " Skins")
 		end
 		kisteDa = nil
 		tu("kiste", art)
 		pruefe("Kiste „" .. FD.KISTEN[art].n .. "“: ohne Kiste lässt sich nichts öffnen", kisteDa == nil and p.boxes[art] == 0)
 	end
+	M.lauf(0.6) -- der Server nimmt höchstens 20 Bitten je Sekunde an (Vorrat 40)
 	Gui.menu(true, "kisten")
 	fehlerZeigen("Reiter Kisten mit geöffneter Kiste")
 	-- Hüte aus Kisten: Wer alle Skins hat, bekommt keinen Skin mehr, aber Hüte (dazu Auren und Schussfarben) – der Hut gehört einem dann und lässt sich ohne Coins aufsetzen
@@ -556,7 +559,7 @@ do
 		kisteDa = nil
 	end
 	-- 400 Kisten je Art: Anteile bleiben im Rahmen des Spiels (Plätze, Coins je Platz)
-	for _, art in { "b", "g", "m", "t" } do
+	for _, art in F.KISTEN_ARTEN do
 		local T = FD.KISTEN[art]
 		local gut, teile = true, 0
 		for _ = 1, 400 do
@@ -571,15 +574,19 @@ do
 			end
 			if coins > T.drops * T.coin[2] or #inhalt < 1 then gut = false end
 		end
-		local erwartet = T.drops * T.item + (if art == "t" then 1 else 0)
+		local erwartet = T.drops * T.item + (if art == "t" then 1 elseif art == "d" then 2 else 0)
 		pruefe("400 × " .. T.n .. ": Coins im Rahmen, keine Prestige-Skins, Teile je Kiste passen", gut and teile / 400 > erwartet * 0.6 and teile / 400 < erwartet * 1.3,
 			string.format("%.2f Teile je Kiste (erwartet etwa %.2f)", teile / 400, erwartet))
 	end
 	p.coins, p.gems, p.boxes.t = FD.TITAN.coin + 7, FD.TITAN.gem + 3, 0
+	local PAUSE = geladen["shared/Truhen"].SPERRE + 0.1 -- so lange nimmt der Server keinen zweiten Kauf derselben Kiste an, auch nicht mit dem anderen Geld
 	tu("titan", "coin")
+	M.lauf(PAUSE)
 	tu("titan", "gem")
 	pruefe("Titan-Kiste kaufen: 50.000 Coins oder 250 Juwelen", FD.TITAN.coin == 50000 and p.boxes.t == 2 and p.coins == 7 and p.gems == 3)
+	M.lauf(PAUSE)
 	tu("titan", "coin")
+	M.lauf(PAUSE)
 	tu("titan", "gem")
 	pruefe("Titan-Kiste: ohne Geld kein Kauf", p.boxes.t == 2 and p.coins == 7 and p.gems == 3)
 	-- Angebote
@@ -963,7 +970,7 @@ do
 	Spielstand.senden(ich)
 	Gui.menu(true, "code")
 	fehlerZeigen("Fortschritt-Prüfungen Ende")
-	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 30 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 32 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
 	-- Teure Käufe fragen nach wie das Prestige: Titan-Kiste, Pass+, Pass-Stufe – zwei Tipps, eine Kiste
 	do
 		local vor = { pr = p.pr, xp = p.xp, coins = p.coins, gems = p.gems, t = p.boxes.t, tok = p.bp.tok, own = p.bp.own }
@@ -983,13 +990,15 @@ do
 		for _, k in {
 			{ "Titan-Kiste, Juwelen", "kisten", FD.TITAN.gem .. " Juwelen", function() return p.boxes.t end, "gems", FD.TITAN.gem },
 			{ "Titan-Kiste, Coins", "kisten", Gui.zahl(FD.TITAN.coin) .. " Coins", function() return p.boxes.t end, "coins", FD.TITAN.coin },
+			{ "Drachentruhe, Juwelen", "kisten", F.DRACHE.gem .. " Juwelen", function() return p.boxes.d end, "gems", F.DRACHE.gem },
+			{ "Drachentruhe, Coins", "kisten", Gui.zahl(F.DRACHE.coin) .. " Coins", function() return p.boxes.d end, "coins", F.DRACHE.coin },
 			{ "Pass-Stufe, Coins", "pass", Gui.zahl(PP.stufePreis) .. " Coins", function() return F.passStufe(p.bp.tok) end, "coins", PP.stufePreis },
 			{ "Pass-Stufe, Juwelen", "pass", PP.stufeJuwelen .. " Juwelen", function() return F.passStufe(p.bp.tok) end, "gems", PP.stufeJuwelen },
 			{ "Pass+, Coins", "pass", Gui.zahl(PP.preis) .. " Coins", function() return if p.bp.own then 1 else 0 end, "coins", PP.preis },
 			{ "Pass+, Juwelen", "pass", PP.juwelen .. " Juwelen", function() return if p.bp.own then 1 else 0 end, "gems", PP.juwelen },
 		} :: { any } do
 			local name, seite, preis, ist, geld, was = table.unpack(k)
-			p.coins, p.gems, p.boxes.t, p.bp.tok, p.bp.own = 500000, 5000, 0, 0, false
+			p.coins, p.gems, p.boxes.t, p.boxes.d, p.bp.tok, p.bp.own = 500000, 5000, 0, 0, 0, false
 			Spielstand.senden(ich)
 			Gui.menu(true, seite)
 			M.lauf(0.06)
@@ -1010,7 +1019,7 @@ do
 				schlecht ..= string.format("%s: nach 1 Tipp %d, gefragt %s, verfallen %s, am Ende %d, %d bezahlt; ", name, nachEins, tostring(gefragt), tostring(verfallen), nachZwei, weg)
 			end
 		end
-		pruefe("Teure Käufe: Titan-Kiste, Pass+ und Pass-Stufe fragen erst nach, der zweite Tipp kauft genau einmal, beim Seitenwechsel verfällt die Frage", schlecht == "", schlecht)
+		pruefe("Teure Käufe: Titan-Kiste, Drachentruhe, Pass+ und Pass-Stufe fragen erst nach, der zweite Tipp kauft genau einmal, beim Seitenwechsel verfällt die Frage", schlecht == "", schlecht)
 		-- Fadenkreuz: Gegner außer Reichweite färbt alle vier Striche grau, danach wieder weiß
 		local function striche(): string
 			local l = {}
@@ -1460,6 +1469,7 @@ do
 		{ "kiste", tonBei(function() Netz.holen("Kiste").OnClientEvent:Fire({ art = "b", name = "Blechkiste", inhalt = {} }) end) },
 	}
 	Gui.kisteLetzte = nil
+	Gui.menu(false) -- schließt den Truhenfilm der Blechkiste: Sonst stünde die Kamera für die nächsten Prüfungen in der Truhenkammer
 	local falsch = {}
 	for _, f in faelle do
 		if f[2] ~= f[1] then table.insert(falsch, f[1] .. "→" .. (if f[2] == "" then "nichts" else f[2])) end
@@ -5660,6 +5670,7 @@ do
 	end
 	local vorher = Gui.kisteLetzte
 	p.boxes.t = 1
+	Gui.kistenTempo = 0.05 -- Test-Tempo (gilt für den ganzen Film, darum schon vor dem Öffnen)
 	tu("kiste", "t")
 	M.lauf(0.02)
 	local K = Gui.kisteLetzte
@@ -5678,7 +5689,6 @@ do
 		return nil
 	end
 	local sicht = film ~= nil and film.Visible
-	Gui.kistenTempo = 0.05 -- Test-Tempo
 	local frueh = zaehle()
 	M.lauf(2)
 	fehlerZeigen("Kisten-Animation läuft")
@@ -6170,7 +6180,7 @@ do
 	Gui.stand = sAlt
 	Gui.menu(true, "kisten")
 	local summen, zeilen = {}, 0
-	for _, art in { "b", "g", "m", "t" } do
+	for _, art in { "b", "g", "m", "t", "d" } do
 		local z = alle(pg, "Chancen_" .. art)[1]
 		local s = 0
 		if z then
@@ -6183,7 +6193,7 @@ do
 		end
 		table.insert(summen, s)
 	end
-	pruefe("Kisten: Vor dem Öffnen steht je Kiste für alle fünf Seltenheiten die Chance in Prozent, zusammen 100 %", zeilen == 20 and math.abs(summen[1] - 100) < 1e-6 and math.abs(summen[2] - 100) < 1e-6 and math.abs(summen[3] - 100) < 1e-6 and math.abs(summen[4] - 100) < 1e-6,
+	pruefe("Kisten: Vor dem Öffnen steht je Kiste für alle fünf Seltenheiten die Chance in Prozent, zusammen 100 %", zeilen == 25 and math.abs(summen[5] - 100) < 1e-6 and math.abs(summen[1] - 100) < 1e-6 and math.abs(summen[2] - 100) < 1e-6 and math.abs(summen[3] - 100) < 1e-6 and math.abs(summen[4] - 100) < 1e-6,
 		table.concat(summen, " / "))
 	Gui.menu(true, "spielen")
 	pruefe("Start: „Als Nächstes“ mit Balken und der eigene Roboter in 3D", #alle(pg, "Ziel1") == 1 and hat(alle(pg, "Ziel1")[1], "ab Level") ~= nil and string.sub(Gui.seiten.buehne.schluessel(), 1, 1) == "r", Gui.seiten.buehne.schluessel())
@@ -6209,14 +6219,17 @@ do
 	end
 	ps.skins["5"] = true
 	local name5 = FF.lohnText({ k = "i", t = "s", i = 5 })
+	local konf: any = {} -- so viel wurde gefeiert: Konfetti im alten Film, Druckwellen bei den Truhen (eine Tabelle, weil hier fast 200 locals stehen)
+	function konf.jetzt(): number return Werk.konfettiZahl + (M.teilchen.Truhe_welle or 0) end
+	konf.vor = konf.jetzt()
 	local a = filmLauf({ { text = "50 Coins", art = "c" }, { text = name5, art = "i", selten = FF.skinSelten(5) } })
-	local konf = Werk.konfettiZahl
+	konf.nach = konf.jetzt()
 	local kn = alle(film, "Anlegen")[1]
 	if kn then druecke(kn) end
 	M.lauf(0.05)
 	pruefe("Kisten-Film: Der beste Fund dreht sich groß mit „NEU!“, „Anlegen“ zieht ihn gleich an", a.neu and a.schau and a.dreht and a.muenze and a.anlegen and ps.skin == 5 and not film.Visible, name5)
 	local b = filmLauf({ { text = name5, art = "i", selten = "l", doppelt = 150 } })
-	pruefe("Kisten-Film: Ein Doppeltes sagt „Doppelt: +150 Coins“; ein legendärer Fund feiert mit mehr Konfetti", b.doppelt and not b.neu and Werk.konfettiZahl > konf, konf .. " → " .. Werk.konfettiZahl)
+	pruefe("Kisten-Film: Ein Doppeltes sagt „Doppelt: +150 Coins“; ein legendärer Fund wird größer gefeiert als ein gewöhnlicher", b.doppelt and not b.neu and konf.jetzt() - konf.nach > konf.nach - konf.vor, (konf.nach - konf.vor) .. " → " .. (konf.jetzt() - konf.nach))
 	Gui.kistenTempo = 0.05
 	filmLauf({ { text = "50 Coins", art = "c" } })
 	pruefe("Kisten-Film: Ohne Skin oder Hut gibt es keine große Schau und kein „Anlegen“", #alle(film, "Anlegen") == 0 and #alle(film, "Gewinn") == 1 and #alle(film, "Weiter") == 1)

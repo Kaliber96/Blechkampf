@@ -3133,5 +3133,282 @@ do (function()
 	fehlerZeigen("Wirtschaft")
 end)() end
 
+-- Drachentruhe (Kistenart „d“): Kauf, sichere mythische Aura, Ersatz, alte Stände, Zähler, Rückgabe, ehrliche Texte, Farben
+do (function()
+	local function probe(name: string, f0: () -> (any, any))
+		local lief, gut, info = pcall(f0)
+		pruefe("Drachentruhe: " .. name, lief and gut == true, if lief then info else "Abbruch: " .. tostring(gut))
+	end
+	local function zahl(t: any): number
+		local c = 0
+		for _ in t do c += 1 end
+		return c
+	end
+	local letzt: any = nil
+	local KisteEv = Netz.holen("Kiste")
+	local echtFire = M.meta.METH.FireClient
+	M.meta.METH.FireClient = function(s: any, an: any, a: any, ...)
+		if s == KisteEv then letzt = a end
+		return echtFire(s, an, a, ...)
+	end
+	local MYTH = {}
+	for i, x in Zier.AUREN do if x.r == "m" then table.insert(MYTH, i) end end
+	local function myth(p: any): number
+		local c = 0
+		for _, i in MYTH do if p.auren[tostring(i)] then c += 1 end end
+		return c
+	end
+	local function erledigt(p: any) -- keine Belohnung nebenher
+		for _, x in F.SCHRITTE do p.ew[x.id] = true end
+		for _, x in ERFOLGE do p.ach[x.id] = true end
+	end
+	local function frisch(name: string, id: number): (any, any)
+		local a = kommt(name, id)
+		local p = Spielstand.von(a)
+		erledigt(p)
+		p.st.kisten = 5
+		return a, p
+	end
+	local function alles(p: any, ohneMyth: boolean?)
+		for i, s in D.SKINS do if not s.bp then p.skins[tostring(i - 1)] = true end end
+		for i in geladen["shared/ModellDaten"].HUETE do p.huete[tostring(i)] = true end
+		for i, x in Zier.AUREN do if not (ohneMyth and x.r == "m") then p.auren[tostring(i)] = true end end
+		for i in Zier.SCHUESSE do p.schuesse[tostring(i)] = true end
+	end
+	local PREIS = F.DRACHE or { coin = 0, gem = 0, ersatz = 0 }
+
+	probe("Kauf mit Coins und mit Juwelen bucht genau den Preis ab, zu wenig Geld oder Unsinn kauft nichts", function()
+		local a, p = frisch("Drachekauf", 995101)
+		p.coins, p.gems = PREIS.coin + 7, PREIS.gem + 3
+		tu(a, "drache", "coin")
+		local eins = p.coins == 7 and p.gems == PREIS.gem + 3 and p.boxes.d == 1
+		tu(a, "drache", "coin")
+		tu(a, "drache")
+		tu(a, "drache", "echtgeld")
+		tu(a, "drache", 5)
+		local arm = p.coins == 7 and p.boxes.d == 1
+		tu(a, "drache", "gem")
+		tu(a, "drache", "gem")
+		return eins and arm and p.gems == 3 and p.boxes.d == 2 and PREIS.coin == 90000 and PREIS.gem == 400, "Coins " .. p.coins .. ", Juwelen " .. p.gems .. ", Truhen " .. tostring(p.boxes.d)
+	end)
+
+	probe("Jede bringt genau eine mythische Aura, die noch fehlt; nach sechs hat man alle, dann kommen " .. PREIS.ersatz .. " Juwelen", function()
+		local a, p = frisch("Drachensammler", 995102)
+		alles(p, true)
+		local text, gut = {}, #MYTH == 6
+		for i = 1, 6 do
+			p.boxes.d = 1
+			tu(a, "kiste", "d")
+			local n = 0
+			for _, x in letzt.inhalt do if x.art == "i" and x.selten == "m" then n += 1 if x.t ~= "a" or not table.find(MYTH, x.i) then gut = false end end end
+			table.insert(text, myth(p))
+			if n ~= 1 or myth(p) ~= i or p.boxes.d ~= 0 then gut = false end
+		end
+		p.boxes.d, p.kg = 1, 0
+		local g0, summe, ersatz = p.gems, 0, 0
+		tu(a, "kiste", "d")
+		for _, x in letzt.inhalt do
+			if x.art == "gem" then summe += tonumber(string.match(x.text, "^%d+")) or 0 end
+			if x.text == PREIS.ersatz .. " Juwelen statt einer mythischen Aura" then ersatz += 1 end
+			if x.selten == "m" then gut = false end
+		end
+		return gut and ersatz == 1 and p.gems - g0 == summe and summe >= PREIS.ersatz, table.concat(text, " ") .. ", dann +" .. (p.gems - g0) .. " Juwelen"
+	end)
+
+	probe("Welche mythische Aura kommt, ist gleich verteilt; sie steckt auch in der allerersten Kiste und zusätzlich zum Inhalt der Titan-Kiste", function()
+		local a, p = frisch("Drachenglueck", 995103)
+		local wie, legendaer, zeilen = {}, 0, 0
+		for i = 1, 300 do
+			table.clear(p.auren)
+			table.clear(p.skins)
+			table.clear(p.huete)
+			table.clear(p.schuesse)
+			p.kg, p.pk, p.st.kisten, p.boxes.d = 0, 0, if i <= 40 then 0 else 9, 1
+			tu(a, "kiste", "d")
+			local m = 0
+			for _, x in letzt.inhalt do
+				if x.selten == "m" then m += 1 wie[x.i] = (wie[x.i] or 0) + 1 end
+			end
+			for _, x in letzt.inhalt do if x.art == "i" and x.selten == "l" then legendaer += 1 break end end
+			if m ~= 1 then return false, m .. " mythische in Truhe " .. i end
+			zeilen += #letzt.inhalt
+		end
+		local wenig, viel = 999, 0
+		for _, i in MYTH do wenig, viel = math.min(wenig, wie[i] or 0), math.max(viel, wie[i] or 0) end
+		return wenig >= 28 and viel <= 76 and legendaer == 300 and zeilen >= 300 * 9, wenig .. " bis " .. viel .. " von 300, legendäres Teil in " .. legendaer .. ", im Schnitt " .. string.format("%.1f", zeilen / 300) .. " Gewinne"
+	end)
+
+	probe("Alte Stände ohne „d“ und kaputte Zahlen werden geflickt, nichts geht verloren", function()
+		local function laden(id: number, boxes: any): any
+			local L: any = altStand()
+			L.boxes, L.gems, L.auren = boxes, 77, { ["5"] = true }
+			M.lager["u" .. id] = L
+			return Spielstand.von(kommt("Alt" .. id, id))
+		end
+		local p = laden(995104, { b = 3, g = 2, m = 1, t = 4 })
+		local gut = p.boxes.b == 3 and p.boxes.g == 2 and p.boxes.m == 1 and p.boxes.t == 4 and p.boxes.d == 0 and p.coins >= 5000 and p.gems >= 77 and p.skins["3"] and p.auren["5"] == true
+		local text = {}
+		for i, x in { 0 / 0, 1 / 0, -4, 2.7, "viele" } :: { any } do
+			local q = laden(995110 + i, { b = 1, g = 0, m = 0, t = 0, d = x })
+			table.insert(text, tostring(x) .. " → " .. tostring(q.boxes.d))
+			if q.boxes.d ~= (if x == 2.7 then 2 else 0) or q.boxes.b ~= 1 then gut = false end
+		end
+		return gut, table.concat(text, ", ")
+	end)
+
+	probe("Wer mitten im Kauf oder im Film geht, hat danach alles genau einmal", function()
+		local a, p = frisch("Drachegeht", 995120)
+		p.coins, p.gems = PREIS.coin, 5
+		tu(a, "drache", "coin")
+		geht(a)
+		local b = kommt("Drachegeht", 995120)
+		local q = Spielstand.von(b)
+		local gekauft = q.coins == 0 and q.boxes.d == 1
+		tu(b, "kiste", "d") -- der Server schreibt gut, bevor der Film läuft
+		local soll = { q.coins, q.gems, q.bp.tok, zahl(q.auren), zahl(q.skins), zahl(q.huete) }
+		geht(b)
+		local r = Spielstand.von(kommt("Drachegeht", 995120))
+		local ist = { r.coins, r.gems, r.bp.tok, zahl(r.auren), zahl(r.skins), zahl(r.huete) }
+		return gekauft and r.boxes.d == 0 and myth(r) == 1 and table.concat(soll, " ") == table.concat(ist, " "), table.concat(soll, " ") .. " / " .. table.concat(ist, " ")
+	end)
+
+	probe("zählt für Glücksleiste, „Geöffnete Kisten“ und Tagesaufgaben; ohne Truhe geht keine auf", function()
+		local a, p = frisch("Drachezaehlt", 995121)
+		p.kg, p.boxes.d = 0, 2
+		local k0 = p.st.kisten
+		tu(a, "kiste", "d")
+		local eins = p.kg
+		tu(a, "kiste", "d")
+		local bonus = letzt.bonus
+		tu(a, "kiste", "d")
+		return eins == 20 and F.GLUECK.punkte.d == 20 and p.st.kisten == k0 + 2 and p.boxes.d == 0 and bonus == (2 * eins >= F.GLUECK.voll) and p.kg == (2 * eins) % F.GLUECK.voll, "Leiste +" .. eins .. ", Zähler +" .. (p.st.kisten - k0)
+	end)
+
+	probe("keine Geldmaschine: Im Schnitt kommt weniger zurück, als sie kostet – auch wenn man schon alles hat", function()
+		local text, gut = {}, true
+		for nr, fall in { "nichts", "alles außer mythisch", "alles" } do
+			local a, p = frisch("Tausch" .. nr, 995130 + nr)
+			local c, g, n = 0, 0, 250
+			for _ = 1, n do
+				table.clear(p.auren)
+				table.clear(p.skins)
+				table.clear(p.huete)
+				table.clear(p.schuesse)
+				if nr > 1 then alles(p, nr == 2) end
+				p.coins, p.gems, p.boxes.d = 0, 0, 1
+				tu(a, "kiste", "d")
+				c += p.coins
+				g += p.gems
+			end
+			local juwelen = (g + c / F.JUWEL_WERT) / n
+			table.insert(text, fall .. " " .. math.floor(juwelen + 0.5))
+			if juwelen > PREIS.gem * 0.9 or juwelen * F.JUWEL_WERT > PREIS.coin * 0.9 then gut = false end
+		end
+		return gut, "zurück in Juwelen (von " .. PREIS.gem .. "): " .. table.concat(text, ", ")
+	end)
+
+	probe("Der Shop sagt vorher ehrlich, was drin ist, wer schon alle Auren hat, liest den Ersatz; gesperrt ohne Geld", function()
+		local pi = Spielstand.von(ich)
+		local alt = { pi.auren, pi.coins, pi.gems, pi.boxes }
+		local pg = ich:WaitForChild("PlayerGui")
+		local function lesen(): string
+			Gui.menu(true, "kisten")
+			Spielstand.senden(ich)
+			M.lauf(0.6)
+			local l = {}
+			for _, o in pg:GetDescendants() do if (o.ClassName == "TextLabel" or o.ClassName == "TextButton") and not rawget(o, "_weg") then table.insert(l, o.Text) end end
+			return table.concat(l, "\n")
+		end
+		pi.auren, pi.coins, pi.gems, pi.boxes = {}, 100000, 0, { b = 0, g = 0, m = 0, t = 0, d = 0 }
+		pi.auren[tostring(MYTH[1])] = true
+		local eins = lesen()
+		pi.auren = {}
+		for _, i in MYTH do pi.auren[tostring(i)] = true end
+		local zwei = lesen()
+		pi.auren, pi.coins, pi.gems, pi.boxes = alt[1], alt[2], alt[3], alt[4]
+		Gui.menu(false)
+		local fehlt = {}
+		for _, x in { { eins, "Drachentruhe" }, { eins, "Sicher eine mythische Aura, dazu der Inhalt der Titan-Kiste" }, { eins, "(5 von 6)" }, { eins, "Eine mythische Aura ist sicher dabei." }, { eins, "400 Juwelen" },
+			{ zwei, "150 Juwelen statt der Aura, dazu der Inhalt der Titan-Kiste" }, { zwei, "Du hast alle 6 mythischen Auren" }, { zwei, "150 Juwelen statt einer mythischen Aura" } } do
+			if not string.find(x[1], x[2], 1, true) then table.insert(fehlt, x[2]) end
+		end
+		if string.find(zwei, "Sicher eine mythische", 1, true) or string.find(zwei, "ist sicher dabei", 1, true) then table.insert(fehlt, "verspricht eine Aura, die es nicht mehr gibt") end
+		return #fehlt == 0, table.concat(fehlt, "; ")
+	end)
+
+	probe("Der Shop bleibt ehrlich, wenn nur noch mythische Auren fehlen", function()
+		local pi = Spielstand.von(ich)
+		local alt = { pi.auren, pi.coins, pi.gems, pi.boxes, pi.skins, pi.huete, pi.schuesse, pi.pech }
+		local pg = ich:WaitForChild("PlayerGui")
+		pi.auren, pi.skins, pi.huete, pi.schuesse, pi.boxes, pi.pech = {}, {}, {}, {}, { b = 0, g = 0, m = 0, t = 0, d = 0 }, 99
+		alles(pi, true)
+		local function lesen(): (string, string)
+			Gui.menu(true, "kisten")
+			Spielstand.senden(ich)
+			M.lauf(0.6)
+			local l, zeile = {}, {}
+			for _, o in pg:GetDescendants() do if (o.ClassName == "TextLabel" or o.ClassName == "TextButton") and not rawget(o, "_weg") then
+				table.insert(l, o.Text)
+				if o:FindFirstAncestor("Chancen_d") then table.insert(zeile, o.Text) end
+			end end
+			return table.concat(l, "\n"), table.concat(zeile, " | ")
+		end
+		local eins, zeile = lesen()
+		for _, i in MYTH do pi.auren[tostring(i)] = true end
+		local zwei = lesen()
+		pi.auren, pi.coins, pi.gems, pi.boxes, pi.skins, pi.huete, pi.schuesse, pi.pech = alt[1], alt[2], alt[3], alt[4], alt[5], alt[6], alt[7], alt[8]
+		Gui.menu(false)
+		local schlecht = {}
+		local neu = "Von den Kisten bringt nur noch die Drachentruhe Neues: mythische Auren."
+		if not string.find(eins, neu, 1, true) or string.find(eins, "Du hast schon alle Teile", 1, true) then table.insert(schlecht, "Hinweis bei fehlenden Auren") end
+		if not string.find(zwei, "Du hast schon alle Teile", 1, true) or string.find(zwei, neu, 1, true) then table.insert(schlecht, "Hinweis, wenn wirklich alles da ist") end
+		if not string.find(zeile, "Eine mythische Aura ist sicher dabei.", 1, true) or not string.find(zeile, "Sonst nur Coins, Pass-Punkte und Juwelen.", 1, true) or string.find(zeile, "Mindestens", 1, true) or string.find(zeile, "Pech-Schutz", 1, true) then table.insert(schlecht, "Zeile der Drachentruhe: " .. zeile) end
+		return #schlecht == 0, table.concat(schlecht, "; ")
+	end)
+
+	probe("Schutz vor Doppeltippen: Eine andere Bitte dazwischen hebt ihn nicht auf, auch nicht das andere Geld", function()
+		local s = M.spieler("Wechsler", 995171)
+		game:GetService("Players").PlayerAdded:Fire(s)
+		M.lauf(0.1)
+		local p = Spielstand.von(s)
+		local A = Netz.holen("Aktion").OnServerEvent
+		p.boxes, p.coins, p.gems = { b = 9, g = 9, m = 0, t = 0, d = 0 }, 1e6, 1e4
+		for _ = 1, 3 do
+			A:Fire(s, "kiste", "b")
+			A:Fire(s, "kiste", "g")
+		end
+		local b1, g1 = 9 - p.boxes.b, 9 - p.boxes.g
+		p.boxes.d, p.boxes.t = 0, 0
+		for _ = 1, 3 do
+			A:Fire(s, "drache", "coin")
+			A:Fire(s, "titan", "gem")
+			A:Fire(s, "drache", "gem")
+			A:Fire(s, "titan", "coin")
+		end
+		local d1, t1 = p.boxes.d, p.boxes.t
+		M.lauf(geladen["shared/Truhen"].SPERRE + 0.1)
+		A:Fire(s, "kiste", "b")
+		A:Fire(s, "drache", "gem")
+		local b2, d2 = 9 - p.boxes.b, p.boxes.d
+		A:Fire(s, "kiste", {})
+		A:Fire(s, "kiste", nil)
+		game:GetService("Players").PlayerRemoving:Fire(s)
+		return b1 == 1 and g1 == 1 and d1 == 1 and t1 == 1 and b2 == 2 and d2 == 2, string.format("geöffnet %d und %d, gekauft %d Drachentruhen und %d Titan-Kisten; nach der Sperre %d und %d", b1, g1, d1, t1, b2, d2)
+	end)
+
+	probe("Farben: Jeder Kistenname hat die Farbe seiner Seltenheit", function()
+		local W, Bau = geladen["client/Werk"], geladen["shared/Bau"]
+		local schlecht = {}
+		for i, art in F.KISTEN_ARTEN do
+			local s = F.KISTEN_SELTEN[art]
+			local a, b = Bau.farbe(F.D.KISTEN[art].c1), W.seltenFarbe(s)
+			if s ~= ({ "c", "r", "e", "l", "m" })[i] or math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) > 0.03 then table.insert(schlecht, art) end
+		end
+		return #schlecht == 0 and #F.KISTEN_ARTEN == 5, table.concat(schlecht, " ")
+	end)
+	M.meta.METH.FireClient = echtFire
+	fehlerZeigen("Drachentruhe")
+end)() end
+
 print(if ok then "Alle " .. n .. " Spielstand-Prüfungen bestanden" else "FEHLER in den Spielstand-Prüfungen")
 if not ok then error("Spielstand-Prüfungen fehlgeschlagen") end

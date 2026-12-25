@@ -40,7 +40,7 @@ local function neu()
 		kn = -1, -- Können gegen Bots, 0 bis 3 (siehe Kampf.koennen); −1 = noch unbekannt
 		ein = { mu = 2, ef = 4, gr = 0, geste = 2 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig), Geste fürs Siegertreppchen
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
-		boxes = { b = 0, g = 0, m = 0, t = 0 },
+		boxes = { b = 0, g = 0, m = 0, t = 0, d = 0 }, -- ungeöffnete Kisten (Reihe: F.KISTEN_ARTEN); „d“ = Drachentruhe, fehlt in älteren Ständen und wird ergänzt
 		bp = { s = "", own = false, tok = 0, cf = {}, cp = {} },
 		bpq = { d = -1, ids = {}, b = {}, done = {} },
 		bpw = { w = -1, ids = {}, b = {}, done = {} },
@@ -81,7 +81,10 @@ local function flicken(p: any)
 			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
 		end
 	end
-	for _, k in { "b", "g", "m", "t" } do p.boxes[k] = math.max(0, math.floor(p.boxes[k])) end
+	for _, k in F.KISTEN_ARTEN do
+		local n0 = math.floor(p.boxes[k])
+		p.boxes[k] = if n0 > 0 and n0 < math.huge then n0 else 0
+	end
 	p.bp.tok = math.max(0, math.floor(p.bp.tok))
 	p.pr = math.clamp(math.floor(p.pr), 0, FD.PRESTIGE.max)
 	p.gems = math.max(0, math.floor(p.gems))
@@ -460,13 +463,19 @@ local function passSkinNach(p: any)
 	p.skins[nr] = true
 	saisonText[p] = "Neu im Pass+, Stufe " .. FD.PASS.stufen .. ": " .. F.lohnText({ k = "i", t = "s", i = F.PASS_SKIN }) .. " gehört jetzt dir."
 end
+-- So viele ungeöffnete Kisten hat er, alle Arten zusammen
+local function kistenZahl(p: any): number
+	local n = 0
+	for _, art in F.KISTEN_ARTEN do n += p.boxes[art] or 0 end
+	return n
+end
 local function pass(p: any): any
 	local s = F.saison(os.time())
 	passSkinNach(p)
 	if p.bp.s ~= s then
 		local alt = p.bp
 		p.bp = { s = s, own = false, tok = 0, cf = {}, cp = {} }
-		local vorC, vorG, vorK, n = p.coins, p.gems, p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t, 0
+		local vorC, vorG, vorK, n = p.coins, p.gems, kistenZahl(p), 0
 		local function hatte(i: number): boolean return p.skins[tostring(i)] == true end
 		local vorSkin = hatte(F.PASS_SKIN)
 		for stufe = 1, F.passStufe(tonumber(alt.tok) or 0) do
@@ -485,7 +494,7 @@ local function pass(p: any): any
 			if hatte(F.PASS_SKIN) and not vorSkin then table.insert(was, F.lohnText({ k = "i", t = "s", i = F.PASS_SKIN })) end
 			if p.coins > vorC then table.insert(was, "+" .. F.punkte(p.coins - vorC) .. " Coins") end
 			if p.gems > vorG then table.insert(was, "+" .. F.punkte(p.gems - vorG) .. " Juwelen") end
-			local k = p.boxes.b + p.boxes.g + p.boxes.m + p.boxes.t - vorK
+			local k = kistenZahl(p) - vorK
 			if k > 0 then table.insert(was, "Kisten: " .. k) end
 			saisonText[p] = "Neue Saison! Offene Pass-Belohnungen gutgeschrieben: " .. table.concat(was, " · ")
 		end
@@ -1123,7 +1132,7 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	-- In der allerersten Kiste steckt sicher ein Skin oder Hut: Der nächste Schritt heißt „Lege einen Skin oder Hut an“
 	local erste = p.st.kisten == 1
 	local hatZier = if erste then nil else F.zierBesitz(p)
-	local inhalt = F.kiste(art, hatSkin(p), nil, hatHut, hatZier)
+	local inhalt = F.kiste(art, hatSkin(p), nil, hatHut, hatZier, F.zierBesitz(p)) -- die sichere mythische Aura der Drachentruhe gibt es auch in der allerersten
 	-- Pech-Schutz: nach F.PECH Kisten ohne Teil steckt in dieser sicher eines
 	local sicher = false
 	local teilDrin = false
@@ -1141,7 +1150,7 @@ function AKTION.kiste(sp: any, p: any, art: any)
 	local zeilen = {}
 	for _, r in inhalt do
 		geben(p, r)
-		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) elseif r.k == "gem" then "r" else "c" })
+		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) elseif r.k == "gem" then "r" else "c", t = r.t, i = r.i })
 	end
 	-- Glücksleiste: jede Kiste füllt sie; ist sie voll, kommt ein episches oder legendäres Teil dazu (gibt es keins mehr: Coins)
 	local G = F.GLUECK
@@ -1153,7 +1162,7 @@ function AKTION.kiste(sp: any, p: any, art: any)
 		bonus = true
 		local r: any = F.glueckGewinn(hatSkin(p), hatHut, nil, F.zierBesitz(p)) or F.GLUECK_ERSATZ
 		geben(p, r)
-		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) else "r", bonus = true })
+		table.insert(zeilen, { text = F.lohnText(r), art = r.k, selten = if r.k == "i" then F.teilSelten(r) else "r", bonus = true, t = r.t, i = r.i })
 	end
 	Netz.holen("Kiste"):FireClient(sp, { art = art, name = T.n, inhalt = zeilen, rest = p.boxes[art], coins = p.coins, preis = F.KISTEN_PREIS[art],
 		glueckVor = vorher, glueck = p.kg, glueckVoll = G.voll, bonus = bonus, sicher = sicher })
@@ -1202,9 +1211,9 @@ function AKTION.kisteJetzt(sp: any, p: any, art: any)
 	if kisteKaufen(sp, p, art, 1) then AKTION.kiste(sp, p, art) end
 end
 
--- Titan-Kiste: mit Coins oder Juwelen
-function AKTION.titan(sp: any, p: any, wie: any)
-	local T = FD.TITAN
+-- Titan-Kiste und Drachentruhe: mit Coins oder Juwelen, je Bitte genau eine. Bezahlen und Gutschreiben geschehen in einem Zug:
+-- Geht der Spieler mitten im Kauf, ist entweder beides gespeichert oder keines von beiden.
+local function grosseKaufen(sp: any, p: any, art: string, T: any, wie: any)
 	if wie == "gem" then
 		if p.gems < T.gem then return sagen(sp, "Zu wenig Juwelen (" .. T.gem .. " nötig).", false) end
 		p.gems -= T.gem
@@ -1214,9 +1223,11 @@ function AKTION.titan(sp: any, p: any, wie: any)
 	else
 		return
 	end
-	p.boxes.t += 1
-	sagen(sp, "Titan-Kiste gekauft.")
+	p.boxes[art] = (p.boxes[art] or 0) + 1
+	sagen(sp, FD.KISTEN[art].n .. " gekauft.")
 end
+function AKTION.titan(sp: any, p: any, wie: any) grosseKaufen(sp, p, "t", FD.TITAN, wie) end
+function AKTION.drache(sp: any, p: any, wie: any) grosseKaufen(sp, p, "d", F.DRACHE, wie) end
 
 -- ---------- Angebote des Tages (jedes einmal pro Tag) ----------
 function AKTION.angebot(sp: any, p: any, id: any)

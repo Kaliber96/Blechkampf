@@ -16,9 +16,10 @@ Z.RANG = { c = 1, u = 2, r = 3, e = 4, l = 5 } :: { [string]: number }
 -- ---------- Kisten: Chancen in Prozent ----------
 -- teil[Seltenheit] = Chance, dass ein Teil aus dieser Kiste diese Seltenheit hat (Summe 100, oder 0, wenn man schon alles hat).
 -- Mit hat/hatHut gilt sie genau für diesen Spieler: Ist eine Seltenheit komplett gesammelt, rückt dieselbe Ersatz-Reihe nach wie in F.kiste.
-export type Chancen = { teil: { [string]: number }, platz: number, plaetze: number, mindestens: number, sicher: string? }
+export type Chancen = { teil: { [string]: number }, platz: number, plaetze: number, mindestens: number, sicher: string?, mythisch: boolean? }
 function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -> boolean)?, hatZier: F.HatZier?): Chancen
 	local W, T = FD.KISTEN_TEIL[art], FD.KISTEN[art]
+	local grosse = art == "t" or art == "d" -- Titan-Kiste und Drachentruhe würfeln gleich
 	local frei: { [string]: number } = {}
 	for i0, s in D.SKINS do
 		local i = i0 - 1
@@ -33,15 +34,15 @@ function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -
 	for _, x in if hatZier then F.ZIER_TEILE else {} do
 		if not (hatZier :: any)(x.t, x.i) then frei[x.r] = (frei[x.r] or 0) + 1 end
 	end
-	-- Titan-Kiste: Das sichere legendäre Teil ist schon vergeben, wenn die übrigen Plätze gewürfelt werden
-	local sicher: string? = if art == "t" and (frei.l or 0) > 0 then "l" else nil
+	-- Titan-Kiste und Drachentruhe: Das sichere legendäre Teil ist schon vergeben, wenn die übrigen Plätze gewürfelt werden
+	local sicher: string? = if grosse and (frei.l or 0) > 0 then "l" else nil
 	if sicher then frei.l -= 1 end
 	local teil: { [string]: number } = { c = 0, u = 0, r = 0, e = 0, l = 0 }
 	local alle = { "l", "e", "r", "u", "c" }
 	local irgendeins = false
 	for k0, ra in alle do
 		local folge: { string } = {}
-		if art == "t" then
+		if grosse then
 			folge = { ra, "l", "e", "r" }
 		else
 			for i = k0, #alle do table.insert(folge, alle[i]) end
@@ -55,8 +56,11 @@ function Z.chancen(art: string, hat: ((number) -> boolean)?, hatHut: ((number) -
 			end
 		end
 	end
+	-- Drachentruhe: eine mythische Aura ist sicher, solange noch eine fehlt (sonst gibt es den Ersatz aus F.DRACHE)
+	local mythisch: boolean? = if art == "d" then #F.mythischFehlt(hatZier) > 0 else nil
+	-- (sie steht in ihrer eigenen Zeile und zählt darum nicht zu „mindestens ein Teil“: Dort geht es um die fünf Seltenheiten darunter)
 	local mindestens = if sicher then 100 elseif irgendeins then (1 - (1 - T.item) ^ T.drops) * 100 else 0
-	return { teil = teil, platz = T.item * 100, plaetze = T.drops, mindestens = mindestens, sicher = sicher }
+	return { teil = teil, platz = T.item * 100, plaetze = T.drops, mindestens = mindestens, sicher = sicher, mythisch = mythisch }
 end
 -- 12 → „12 %“, 0,5 → „0,5 %“
 function Z.prozent(x: number): string
@@ -74,7 +78,9 @@ function Z.teilAusText(text: any): { t: string, i: number }?
 		n = {}
 		for i0 in D.SKINS do (n :: any)[F.lohnText({ k = "i", t = "s", i = i0 - 1 })] = { t = "s", i = i0 - 1 } end
 		for i in MD.HUETE do (n :: any)[F.lohnText({ k = "i", t = "h", i = i })] = { t = "h", i = i } end
-		for _, x in F.ZIER_TEILE do (n :: any)[F.lohnText({ k = "i", t = x.t, i = x.i })] = { t = x.t, i = x.i } end
+		for _, l in { F.ZIER_TEILE, F.MYTHISCH } do
+			for _, x in l do (n :: any)[F.lohnText({ k = "i", t = x.t, i = x.i })] = { t = x.t, i = x.i } end
+		end
 		nachText = n
 	end
 	return (n :: any)[text]
@@ -209,7 +215,7 @@ function Z.levelPreise(p: any, lv: number): { Preis }
 		if geste then table.insert(l, { art = "geste", n = "Geste: " .. Gesten.LISTE[geste].n, bild = { "p", Gesten.BILD + geste } }) end
 	end
 	local lohn = F.levelLohn(lv, FD.ALLEIN)
-	if lohn.b then table.insert(l, { art = "kiste", n = FD.KISTEN[lohn.b].n, bild = { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } }) end
+	if lohn.b then table.insert(l, { art = "kiste", n = FD.KISTEN[lohn.b].n, bild = { "k", table.find(F.KISTEN_ARTEN, lohn.b) } }) end
 	if lohn.skin then table.insert(l, { art = "skin", n = if Z.alleSkins(p) then F.SKIN_ERSATZ .. " Juwelen" else "Skin geschenkt", bild = { "p", Z.GESCHENK } }) end
 	if lohn.hut then table.insert(l, { art = "hut", n = if Z.alleHuete(p) then F.SKIN_ERSATZ .. " Juwelen" else "Hut geschenkt", bild = { "p", Z.GESCHENK } }) end
 	local rang = Z.rangBeiLevel(p, lv)
@@ -319,7 +325,7 @@ function Z.bereit(p: any): { pass: number, kisten: number, geschenk: boolean, sa
 			if B.own and not (B.cp or {})[tostring(n)] then b.pass += 1 end
 		end
 	end
-	for _, art in { "b", "g", "m", "t" } do b.kisten += (p.boxes or {})[art] or 0 end
+	for _, art in F.KISTEN_ARTEN do b.kisten += (p.boxes or {})[art] or 0 end
 	b.geschenk = type(p.geschenk) == "table" and p.geschenk.da == true
 	if type(p.skins) == "table" and type(p.sammler) == "number" then
 		local hat, alle = F.sammlungVon(p)
@@ -391,7 +397,7 @@ function Z.nahe(p: any, e: any): { Nah }
 		local rest = B.tok % FD.PASS.punkte
 		local lohn = F.passLohn("f", B.stufe + 1)
 		dazu({ art = "pass", titel = "Blech-Pass Stufe " .. (B.stufe + 1), text = "Noch " .. F.punkte(FD.PASS.punkte - rest) .. " Pass-Punkte · " .. F.lohnText(lohn), anteil = rest / FD.PASS.punkte, matches = (FD.PASS.punkte - rest) / e.punkte,
-			bild = if lohn.k == "box" then { "k", table.find({ "b", "g", "m", "t" }, lohn.b) } else nil, wohin = "pass" })
+			bild = if lohn.k == "box" then { "k", table.find(F.KISTEN_ARTEN, lohn.b) } else nil, wohin = "pass" })
 	end
 	if type(B) == "table" and B.stufe >= FD.PASS.stufen and (tonumber(e.punkte) or 0) > 0 then
 		local rest = B.tok % FD.PASS.punkte

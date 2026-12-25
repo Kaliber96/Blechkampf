@@ -22,7 +22,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-3.8 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-3.9 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -1102,13 +1102,17 @@ local function aktionErlaubt(sp: Player): boolean
 	return true
 end
 -- Doppeltippen öffnet oder kauft nur EINE Kiste: Kommt dieselbe Bitte gleich noch einmal, hat das der Finger nicht gewollt. (Truhen.SPERRE; „Nochmal“ kommt nie so schnell.)
--- Öffnen und „kaufen und öffnen“ zählen als dieselbe Bitte, Vorratskäufe (Fünferpack, Titan-Kiste) je für sich
-local KISTENBITTE: { [string]: string } = { kiste = "auf", kisteJetzt = "auf", kisteKauf = "kauf", titan = "titan" }
-local kisteLetzt: { [Player]: { bitte: string, art: any, zeit: number } } = setmetatable({}, { __mode = "k" }) :: any
+-- Öffnen und „kaufen und öffnen“ zählen als dieselbe Bitte, Vorratskäufe (Fünferpack, Titan-Kiste, Drachentruhe) je für sich. Jede Bitte merkt sich ihre eigene
+-- Zeit, je Kiste: Eine andere dazwischen hebt die Sperre nicht auf. Bei Titan-Kiste und Drachentruhe ist es gleich, womit bezahlt wird
+local KISTENBITTE: { [string]: string } = { kiste = "auf", kisteJetzt = "auf", kisteKauf = "kauf", titan = "titan", drache = "drache" }
+local kisteLetzt: { [Player]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
 local function kisteErlaubt(sp: Player, bitte: string, art: any): boolean
-	local jetzt, l = os.clock(), kisteLetzt[sp]
-	if l and l.bitte == bitte and l.art == art and jetzt - l.zeit < Truhen.SPERRE then return false end
-	kisteLetzt[sp] = { bitte = bitte, art = art, zeit = jetzt }
+	local jetzt, l = os.clock(), kisteLetzt[sp] or {}
+	kisteLetzt[sp] = l
+	-- (nur bekannte Kisten bekommen einen eigenen Eintrag: Unsinn vom Client soll die Liste nicht füllen)
+	local was = if bitte == "auf" or bitte == "kauf" then bitte .. (if Truhen.name(art) then art else "?") else bitte
+	if jetzt - (l[was] or -9) < Truhen.SPERRE then return false end
+	l[was] = jetzt
 	return true
 end
 Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any, b: any)

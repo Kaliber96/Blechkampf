@@ -273,21 +273,47 @@ function F.prestigeSkin(k: number): number?
 	return nil
 end
 
+-- ---------- Drachentruhe (seit 24.12., nur in der Roblox-Fassung) und Farben der Kisten ----------
+-- Alle Kisten vom Gewöhnlichen zum Mythischen. Diese Reihe benutzen Menü, Spielstand und Besitzer-Menü; auch die Nummern der Kleinbilder folgen ihr.
+F.KISTEN_ARTEN = { "b", "g", "m", "t", "d" }
+-- Drachentruhe = alles aus der Titan-Kiste (ein legendäres Teil sicher, 10 Plätze, Juwelen) und dazu eine sichere mythische Aura, die noch fehlt.
+-- Darum der Preis: Titan-Kiste 50.000 Coins + eine mythische Aura im Schnitt 40.000 Coins (einzeln 30.000 bis 50.000) = 90.000 Coins.
+-- ersatz: Wer schon alle mythischen Auren hat, bekommt statt der Aura so viele Juwelen – den Wert der günstigsten (30.000 Coins). Mehr darf es nicht sein:
+-- Mit den Juwelen für fehlende Teile käme sonst fast der ganze Kaufpreis zurück (Rechnung in tests/regeln.test.luau).
+F.DRACHE = { coin = 90000, gem = 400, ersatz = 150 }
+FD.KISTEN.d = table.clone(FD.KISTEN.t)
+FD.KISTEN.d.n = "Drachentruhe"
+FD.KISTEN_TEIL.d, FD.KISTEN_PUNKTE.d, FD.KISTEN_JUWEL.d = FD.KISTEN_TEIL.t, FD.KISTEN_PUNKTE.t, FD.KISTEN_JUWEL.t
+-- Farbe und Seltenheit jeder Kiste: dieselben Farben wie bei Skins und Hüten (FortschrittDaten wird erzeugt, darum hier). „m“ ist das Rot aus Werk.seltenFarbe.
+F.KISTEN_SELTEN = { b = "c", g = "r", m = "e", t = "l", d = "m" } :: { [string]: string }
+for art, farbe in { b = "#a7b4c9", g = "#3ab0ff", m = "#b46bff", t = "#ffb02e", d = "#ff2036" } :: { [string]: string } do FD.KISTEN[art].c1 = farbe end
+-- in diesen Kisten steckt ein legendäres Teil sicher, nie etwas Gewöhnliches, und für fehlende Teile gibt es Juwelen
+local GROSSE_ART: { [string]: boolean } = { t = true, d = true }
+
 -- ---------- Kisten (boxItem, boxTop, boxRoll) ----------
-local RANG = { c = 0, u = 1, r = 2, e = 3, l = 4 }
--- Auren (t = "a") und Schussfarben (t = "f") aus Zier.luau stecken auch in den Kisten, die mythischen Auren nicht
+local RANG = { c = 0, u = 1, r = 2, e = 3, l = 4, m = 5 }
+-- Auren (t = "a") und Schussfarben (t = "f") aus Zier.luau stecken auch in den Kisten, die mythischen Auren nur in der Drachentruhe (F.MYTHISCH)
 F.ZIER_SORTE = { a = "a", f = "s" } :: { [string]: string }
 local ZIER_TEILE: { { t: string, i: number, r: string } } = {}
+local MYTHISCH: { { t: string, i: number, r: string } } = {}
 for _, t in { "a", "f" } do
 	for i, x in Zier.SORTEN[F.ZIER_SORTE[t]].liste do
-		if RANG[x.r] then table.insert(ZIER_TEILE, { t = t, i = i, r = x.r }) end
+		if RANG[x.r] then table.insert(if x.r == "m" then MYTHISCH else ZIER_TEILE, { t = t, i = i, r = x.r }) end
 	end
 end
-F.ZIER_TEILE = ZIER_TEILE
+F.ZIER_TEILE, F.MYTHISCH = ZIER_TEILE, MYTHISCH
 export type HatZier = (t: string, i: number) -> boolean
 -- Welche Auren und Schussfarben gehören diesem Spieler? p = Spielstand oder Profil
 function F.zierBesitz(p: any): HatZier
 	return function(t: string, i: number): boolean return Zier.hat(p, F.ZIER_SORTE[t] or "", i) end
+end
+-- Mythische Auren, die diesem Spieler noch fehlen (für die Drachentruhe und ihren Text im Shop)
+function F.mythischFehlt(hatZier: HatZier?): { any }
+	local topf = {}
+	for _, x in MYTHISCH do
+		if not (hatZier and hatZier(x.t, x.i)) then table.insert(topf, { k = "i", t = x.t, i = x.i }) end
+	end
+	return topf
 end
 -- alle dieser Seltenheit, die noch fehlen, in den Topf legen
 local function zierDazu(topf: { any }, selten: string, hatZier: HatZier?)
@@ -328,7 +354,7 @@ local function teil(art: string, hat: (number) -> boolean, zufall: () -> number,
 	local folge: { string } = {}
 	for i = k0, #alle do table.insert(folge, alle[i]) end
 	for i = k0 - 1, 1, -1 do table.insert(folge, alle[i]) end
-	if art == "t" then
+	if GROSSE_ART[art] then
 		folge = { ra }
 		for _, r in { "l", "e", "r" } do
 			if r ~= ra then table.insert(folge, r) end
@@ -358,7 +384,8 @@ function F.sicherTeil(art: string, hat: (number) -> boolean, hatHut: (number) ->
 end
 -- Inhalt einer Kiste. hat(i) sagt, ob der Spieler Skin i schon besitzt. Ergebnis: Liste aus {k="c",v}, {k="tok",v}, {k="gem",v}, {k="i",t="s",i}
 -- und – wenn hatHut angegeben ist – Hüten {k="i",t="h",i}, ebenso mit hatZier Auren {k="i",t="a",i} und Schussfarben {k="i",t="f",i}.
-function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?, hatHut: ((number) -> boolean)?, hatZier: HatZier?): { any }
+-- hatMyth sagt der Drachentruhe, welche mythischen Auren es schon gibt (fehlt es, gilt hatZier). Ihr Ersatz steht als eigene Zeile {k="gem",v,myth=true} da.
+function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?, hatHut: ((number) -> boolean)?, hatZier: HatZier?, hatMyth: HatZier?): { any }
 	local T = FD.KISTEN[art]
 	local z: () -> number = zufall or function(): number return math.random() end
 	local function von(a: number, b: number): number
@@ -366,7 +393,7 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?,
 	end
 	local teile: { any } = {}
 	local coins, punkte, juwelen = 0, 0, 0
-	if art == "t" then
+	if GROSSE_ART[art] then
 		-- ein legendäres Teil ist sicher (solange es noch eines gibt)
 		local topf = {}
 		for i0, s in D.SKINS do
@@ -406,7 +433,7 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?,
 			if x and not doppelt then
 				table.insert(teile, x)
 				fertig = true
-			elseif not x and art == "t" then
+			elseif not x and GROSSE_ART[art] then
 				juwelen += runden(von(15, 30))
 				fertig = true
 			end
@@ -421,23 +448,30 @@ function F.kiste(art: string, hat: (number) -> boolean, zufall: (() -> number)?,
 	end
 	local J = FD.KISTEN_JUWEL[art]
 	local hatJuwel = z() < J[1] * T.drops
+	-- Drachentruhe: eine mythische Aura, die noch fehlt; wer alle hat, bekommt den Ersatz
+	local ersatz = false
+	if art == "d" then
+		local topf = F.mythischFehlt(hatMyth or hatZier)
+		if #topf > 0 then table.insert(teile, topf[math.floor(z() * #topf) + 1]) else ersatz = true end
+	end
 	table.sort(teile, function(a: any, b: any) return (RANG[F.teilSelten(a)] :: number) < (RANG[F.teilSelten(b)] :: number) end)
 	local aus: { any } = {}
 	if coins > 0 then table.insert(aus, { k = "c", v = coins }) end
 	if punkte > 0 then table.insert(aus, { k = "tok", v = punkte }) end
 	if hatJuwel then table.insert(aus, { k = "gem", v = runden(von(J[2], J[3])) + juwelen }) end
 	for _, x in teile do table.insert(aus, x) end
+	if ersatz then table.insert(aus, { k = "gem", v = F.DRACHE.ersatz, myth = true }) end
 	return aus
 end
 
 -- ---------- Kisten kaufen und Glücksleiste (nur in der Roblox-Fassung) ----------
 -- Preise in Coins. Sie liegen etwa beim Durchschnittswert des Inhalts: Kaufen lohnt sich für Skins, vermehrt aber keine Coins.
--- Die Titan-Kiste behält ihren Preis aus FD.TITAN.
+-- Die Titan-Kiste behält ihren Preis aus FD.TITAN, die Drachentruhe steht in F.DRACHE.
 F.KISTEN_PREIS = { b = 400, g = 1200, m = 4000 } :: { [string]: number }
 F.PACK = { n = 5, rabatt = 0.1 } -- Fünferpack: 10 % billiger
 -- Jede geöffnete Kiste füllt die Glücksleiste (egal ob gekauft oder verdient). Ist sie voll, steckt in dieser Kiste zusätzlich
 -- ein episches oder legendäres Teil – so führt auch Pech irgendwann sicher zu einem starken Skin.
-F.GLUECK = { voll = 40, punkte = { b = 1, g = 3, m = 8, t = 12 } :: { [string]: number } }
+F.GLUECK = { voll = 40, punkte = { b = 1, g = 3, m = 8, t = 12, d = 20 } :: { [string]: number } }
 function F.kistenPreis(art: any, anzahl: number): number?
 	local einzel = type(art) == "string" and F.KISTEN_PREIS[art]
 	if not einzel then return nil end
@@ -582,7 +616,7 @@ function F.passAlt(bp: any): boolean
 end
 function F.lohnText(r: any): string
 	if r.k == "c" then return r.v .. " Coins" .. (if r.statt then " (statt „" .. r.statt .. "“)" else "") end
-	if r.k == "gem" then return r.v .. " Juwelen" end
+	if r.k == "gem" then return r.v .. (if r.myth then " Juwelen statt einer mythischen Aura" else " Juwelen") end
 	if r.k == "tok" then return r.v .. " Pass-Punkte" end
 	if r.k == "box" then return FD.KISTEN[r.b].n end
 	if r.k == "i" then return (if r.t == "h" then "Hut „" elseif r.t == "a" then "Aura „" elseif r.t == "f" then "Schussfarbe „" else "Skin „") .. F.teilName(r) .. "“" end

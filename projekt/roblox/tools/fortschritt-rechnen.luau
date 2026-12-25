@@ -45,7 +45,7 @@ local function mensch(nr: number, art: any, stunden: number): any
 		vor = jetzt
 	end
 	local function kisten()
-		for _, a in { "b", "g", "m", "t" } do
+		for _, a in F.KISTEN_ARTEN do
 			while p.boxes[a] > 0 do
 				local n0 = anzahl(p.skins) + anzahl(p.huete)
 				Spielstand.aktion(s, "kiste", a)

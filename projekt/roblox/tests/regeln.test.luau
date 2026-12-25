@@ -346,13 +346,13 @@ do
 	local alleSumme, alleGleich, alleTabelle, was = true, true, true, {}
 	local ohneC = function(i: number): boolean return F.skinSelten(i) == "c" end
 	local ohneCHut = function(i: number): boolean return F.MD.HUT_SELTEN[i] == "c" end
-	for _, art in { "b", "g", "m", "t" } do
+	for _, art in F.KISTEN_ARTEN do
 		for _, x in { { nie, nie }, { ohneC, ohneCHut }, { alles, alles } } do
 			local c = Z.chancen(art, x[1], x[2])
 			local s = 0
 			for _, ra in Z.FOLGE do s += c.teil[ra] end
 			if math.abs(s - (if x[1] == alles then 0 else 100)) > 1e-9 then alleSumme = false end
-			if art ~= "t" and not gleich(c.teil, wuerfel(art, x[1], x[2])) then alleGleich = false end
+			if art ~= "t" and art ~= "d" and not gleich(c.teil, wuerfel(art, x[1], x[2])) then alleGleich = false end
 		end
 		local c = Z.chancen(art)
 		if not gleich(c.teil, FD.KISTEN_TEIL[art]) then alleTabelle = false end
@@ -360,7 +360,7 @@ do
 	end
 	ok(alleSumme, "Kisten-Chancen: je Kiste genau 100 % (oder 0 %, wenn man alles hat)")
 	ok(alleGleich, "Kisten-Chancen: Anzeige = Würfel des Servers (Blech-, Große, Mega-Kiste; neu, ohne freie gewöhnliche Teile, alles gesammelt)", lesbar(wuerfel("b", ohneC, ohneCHut)))
-	ok(alleTabelle, "Kisten-Chancen: Anzeige = Tabelle KISTEN_TEIL für alle vier Kisten", table.concat(was, " | "))
+	ok(alleTabelle, "Kisten-Chancen: Anzeige = Tabelle KISTEN_TEIL für alle fünf Kisten", table.concat(was, " | "))
 	-- Titan mit echtem Zufall: 20.000 Teile, das sichere legendäre nicht mitgezählt
 	do
 		local n, alle = { c = 0, u = 0, r = 0, e = 0, l = 0 }, 0
@@ -403,6 +403,22 @@ do
 		local _ = coins
 	end
 	ok(math.abs(Z.chancen("b").mindestens - (1 - 0.88 ^ 2) * 100) < 1e-9 and Z.prozent(12) == "12 %" and Z.prozent(22.56) == "22,6 %", "Mindestens ein Teil in der Blechkiste", Z.prozent(Z.chancen("b").mindestens))
+	-- Anzeige der Chancen ehrlich: „Mindestens ein Teil“ gibt es nur, wenn auch eine der fünf Seltenheiten möglich ist (die mythische Aura hat ihre eigene Zeile)
+	do
+		local function ja(): boolean return true end
+		local fehlt = {}
+		for _, x in F.MYTHISCH do fehlt[x.t .. x.i] = true end
+		local function ohneAura(t: string, i: number): boolean return not fehlt[t .. i] end -- hat alles außer den mythischen Auren
+		local falsch = {}
+		for _, art in F.KISTEN_ARTEN do for nr, c in { Z.chancen(art), Z.chancen(art, ja, ja, ohneAura) } do
+			local summe = 0
+			for _, v in c.teil do summe += v end
+			if (summe == 0) ~= (c.mindestens == 0) and not c.sicher then table.insert(falsch, string.format("%s%d: Summe %.0f, mindestens %.0f", art, nr, summe, c.mindestens)) end
+			if nr == 2 and (summe > 0 or c.sicher) then table.insert(falsch, art .. ": hat alles und soll noch etwas bekommen") end
+		end end
+		local d = Z.chancen("d", ja, ja, ohneAura)
+		ok(#falsch == 0 and d.mythisch == true and d.mindestens == 0, "Chancen: Wer nur noch mythische Auren braucht, liest nirgends „Mindestens ein Teil“ mit mehr als 0 %", table.concat(falsch, "; "))
+	end
 	-- Sofort-Punkte = Abrechnung
 	local d, z = Z.sofort("dm"), Z.sofort("zm", 4)
 	ok(d.k == 25 and d.hs == 15 and d.r == 35 and z.k == 12 and z.hs == 6 and z.r == math.floor(F.zmRunden(5) * 1.5 + 0.5) - math.floor(F.zmRunden(4) * 1.5 + 0.5), "Sofort-Punkte wie in der Abrechnung", d.k .. " / " .. d.hs .. " / " .. d.r .. ", Zombies " .. z.k .. " / " .. z.hs .. " / " .. z.r)
@@ -502,7 +518,7 @@ do
 	local function pruef(woher: string, x: any) if x and x.k ~= "c" and x.t ~= "h" and (x.i or x) == nr then table.insert(daneben, woher) end end
 	for _ = 1, 800 do
 		for _, hat in { nie, ausser } do
-			for _, art in { "b", "g", "m", "t" } do
+			for _, art in F.KISTEN_ARTEN do
 				for _, x in F.kiste(art, hat, nil, alles) do if x.k == "i" then pruef("Kiste " .. art, x) end end
 				local t = F.sicherTeil(art, hat, alles)
 				if t then pruef("sicheres Teil", t) end
@@ -611,6 +627,19 @@ probe("Tauschkreis: Kiste kaufen, öffnen und die Juwelen zu Coins machen bringt
 		local preis = (F.kistenPreis(art, 5) :: number) / 5
 		if w >= preis then gut = false end
 		table.insert(t, string.format("%s %.0f für %.0f", art, w, preis))
+	end
+	-- Titan-Kiste und Drachentruhe: gerechnet in Juwelen (Juwelen lassen sich zu Coins machen, Coins nicht zu Juwelen)
+	for art, T in { t = FD.TITAN, d = F.DRACHE } :: any do
+		local c, g = 0, 0
+		for _ = 1, 5000 do
+			for _, r in F.kiste(art, alles, nil, alles, alles, alles) do
+				if r.k == "c" then c += r.v elseif r.k == "gem" then g += r.v end
+			end
+		end
+		c = c / 5000 + F.GLUECK.punkte[art] / F.GLUECK.voll * E.v
+		g /= 5000
+		if g >= T.gem * 0.9 or c + g * F.JUWEL_WERT >= T.coin * 0.9 then gut = false end
+		table.insert(t, string.format("%s %.0f Juwelen und %.0f Coins für %d oder %d", art, g, c, T.gem, T.coin))
 	end
 	return gut, table.concat(t, ", ")
 end)

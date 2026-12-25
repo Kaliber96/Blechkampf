@@ -3,7 +3,8 @@
 -- heraus, der beste Fund steigt sich drehend auf und fliegt ins Inventar, die Truhe zerfällt in Splitter. Danach zeigt Kiste.luau die Karten aller Gewinne.
 -- Alles steht nur auf dem eigenen Rechner in einer geschlossenen Kammer weit weg von Karte und Lobby und wird ganz abgeräumt. Am Licht des Spiels
 -- (Lighting) dreht niemand. Der Server hat längst entschieden, was drin ist: Hier wird nur gezeigt, nie gewürfelt.
--- Zeiten, Farben, Mengen, Kamera und Töne stehen in shared/Truhen.luau, die Form der Truhe in shared/Truhenbau.luau.
+-- Zeiten, Farben, Mengen, Kamera und Töne stehen in shared/Truhen.luau, die Form jeder Truhe in shared/Truhenform1 bis Truhenform5.
+-- Dieser Film gilt für alle fünf Stufen. Was nur eine Stufe kann, steht in ihrer Datei Truhenszene1 bis Truhenszene5 (Beschreibung: Truhenhilfe.luau, „Szene“).
 -- Ablauf: Kiste.luau ruft TF.spielen (wartet bis zum Ende), Main.client.luau ruft jedes Bild TF.bild. Alle Bewegungen folgen allein aus der Filmzeit b.t –
 -- darum sehen sie bei 20 wie bei 120 Bildern je Sekunde gleich aus, und Beschleunigen ist nur ein größerer Schritt.
 local Players = game:GetService("Players")
@@ -22,6 +23,7 @@ local Leistung = require(script.Parent.Leistung)
 local Regung = require(script.Parent.Regung)
 local SkinLeben = require(script.Parent.SkinLeben)
 local Ton = require(script.Parent.Ton)
+local Truhenhilfe = require(script.Parent.Truhenhilfe)
 
 local TF = {}
 local PI = math.pi
@@ -34,102 +36,27 @@ local LIEGT = WINKEL(0, 0, PI / 2) -- Walze mit senkrechter Achse
 local ACHSE_Z = WINKEL(0, PI / 2, 0) -- Walze mit Achse nach vorn
 local GLITZER, RAUCH = "rbxasset://textures/particles/sparkles_main.dds", "rbxasset://textures/particles/smoke_main.dds"
 local WELLE, BLATT = "rbxasset://textures/particles/explosion01_shockwave_main.dds", "rbxasset://textures/particles/SquareParticle.png"
-local MUND = V(0, 2.25, 0) -- Öffnung der Truhe
 
--- kiste: Art der Kiste; rang: 0 = kein Teil dabei, 1 gewöhnlich … 5 legendär, 6 mythisch; farbeVon: Farbe eines Ranges; teil: { t, i } des besten Fundes;
--- wert: "gem", "c" oder "tok", wenn kein Teil dabei ist; oben, unten, marke: Schrift zum Fund; film: Fläche für Schrift und Blitz; titel: Name der Kiste
-export type Wahl = {
-	kiste: string, rang: number, farbeVon: (number) -> Color3, teil: { t: string, i: number }?, wert: string, wertFarbe: Color3, film: Frame, titel: any, profil: any, tempo: number,
-	oben: string?, unten: string, marke: string?, markeFarbe: Color3, markeSchrift: Color3,
-}
-type Phase = { name: string, ab: number, sek: number }
-type Muenze = { teil: Part, ort: Vector3, v: Vector3, w: Vector3, dreh: number, still: boolean, prall: number, legt: number, lage: CFrame, achse: Vector3, winkel: number }
-type Splitter = { teil: Part, ab: number, ort: Vector3, v: Vector3, g: Vector3, cf: CFrame, w: Vector3 }
-type Lauf = {
-	o: Wahl, st: Truhen.Stufe, stufe: number, t: number, ende: number, tempo: number, halt: number, fertig: boolean, ruhig: boolean, phasen: { Phase }, ab: { [string]: number }, sek: { [string]: number },
-	plan: { { zeit: number, tu: () -> () } }, planNr: number, ordner: Folder?, anker: { [string]: Part }, truhe: Truhenbau.Truhe?, spruehen: { [string]: ParticleEmitter }, strahlen: { any }, saeulen: { any },
-	lampe: PointLight?, muenzen: { Muenze }, muenzLos: boolean, klirr: number, klirrAb: number, farbe: Color3, stufenNr: number, glut: number, glutAlt: number, farbeAlt: Color3?, halo: BasePart?,
-	fund: any, fundOrt: Vector3?, ring: { Part }, blitz: Frame?, schau: Frame?, beutel: any, beben: number, zerfall: { { s: Truhenbau.Stueck, ab: number, g: Vector3, cf: CFrame, w: Vector3, gross: boolean, sagt: boolean } }?, splitter: { Splitter }, splitterZahl: number, anfang: number, farbAb: number, merk: any, kameraAn: boolean, letzte: CFrame?, letzteLage: string, gebaut: boolean,
+type Wahl = Truhenhilfe.Wahl
+type Phase = Truhenhilfe.Phase
+type Lauf = Truhenhilfe.Lauf
+type Szene = Truhenhilfe.Szene
+-- Besondere Filmteile je Stufe (Schlüssel wie in Truhen.STUFEN); was dort fehlt, macht der gemeinsame Film hier
+local SZENE: { [string]: Szene } = {
+	gewoehnlich = require(script.Parent.Truhenszene1), selten = require(script.Parent.Truhenszene2), episch = require(script.Parent.Truhenszene3),
+	legendaer = require(script.Parent.Truhenszene4), mythisch = require(script.Parent.Truhenszene5),
 }
 local lauf: Lauf? = nil
 TF.messung = { teile = 0, strahlen = 0, lichter = 0, muenzen = 0, sekunden = 0, bilder = 0 } -- für die Prüfung
 
--- ---------- Bausteine ----------
-local function teil(eltern: Instance, name: string, g: Vector3, cf: CFrame, farbe: Color3, mat: Enum.Material, form: Enum.PartType?): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Anchored = true
-	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
-	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	if form then p.Shape = form end
-	p.Size, p.Color, p.Material = g, farbe, mat
-	p.CFrame = CF(Truhen.ORT) * cf
-	p.Parent = eltern
-	return p
-end
-local function anker(b: Lauf, name: string, g: Vector3, cf: CFrame): Part
-	local p = teil(b.ordner :: Folder, name, g, cf, SCHWARZ, GLATT)
-	p.Transparency = 1
-	b.anker[name] = p
-	return p
-end
-local function punkt(p: BasePart, ort: Vector3): Attachment
-	local a = Instance.new("Attachment")
-	a.Position = ort
-	a.Parent = p
-	return a
-end
-local function kurve(...: number): NumberSequence
-	local a, k = { ... }, {}
-	for i = 1, #a, 2 do table.insert(k, NumberSequenceKeypoint.new(a[i], a[i + 1])) end
-	return NumberSequence.new(k)
-end
-local function weich(k: number): number
-	k = clamp(k, 0, 1)
-	return k * k * k * (k * (k * 6 - 15) + 10)
-end
-local function aus(k: number): number -- schnell los, weich aus
-	k = 1 - clamp(k, 0, 1)
-	return 1 - k * k * k
-end
--- Der Deckel hängt an einer Feder: fährt weich an, schießt über und schwingt nach. k = Sekunden seit dem Loslassen
-local function feder(k: number, tempo: number, federn: number): number
-	if k <= 0 then return 0 end
-	local d = math.sqrt(math.max(0.0001, 1 - federn * federn))
-	return 1 - exp(-federn * tempo * k) * (cos(d * tempo * k) + federn / d * sin(d * tempo * k))
-end
+local teil, anker, punkt, kurve, emitter = Truhenhilfe.teil, Truhenhilfe.anker, Truhenhilfe.punkt, Truhenhilfe.kurve, Truhenhilfe.emitter
+local weich, aus, feder, klang, spruehen = Truhenhilfe.weich, Truhenhilfe.aus, Truhenhilfe.feder, Truhenhilfe.klang, Truhenhilfe.spruehen
 TF.feder = feder -- für die Prüfung
-
-local function klang(b: Lauf, name: string, hoeher: number?, leiser: number?)
-	local l = b.st.toene[name]
-	if not l then return end
-	W.gespielt["truhe_" .. name] = (W.gespielt["truhe_" .. name] or 0) + 1
-	for _, k in l do
-		local function los()
-			if lauf == b and W.ton then W.ton(k.ton, k.tempo * (hoeher or 1), k.laut * (leiser or 1)) end
-		end
-		if k.nach and k.nach > 0 then task.delay(k.nach / b.tempo, los) else los() end
-	end
-end
-local function spruehen(b: Lauf, name: string, mal: number?)
-	local e = b.spruehen[name]
-	local n = b.st.teilchen[name]
-	if e and n and n[b.stufe] > 0 then e:Emit(math.max(1, math.floor(n[b.stufe] * (mal or 1) + 0.5))) end
-end
-local function emitter(b: Lauf, name: string, eltern: Instance, bild: string, farbe: Color3, eig: { [string]: any }): ParticleEmitter
-	local e: any = Instance.new("ParticleEmitter")
-	e.Name, e.Enabled, e.Texture, e.Color, e.Rate = "Truhe_" .. name, false, bild, ColorSequence.new(farbe), 0
-	e.LightEmission, e.LightInfluence = 1, 0
-	for k, v in eig do e[k] = v end
-	e.Parent = eltern
-	b.spruehen[name] = e
-	return e
-end
 
 -- ---------- Die Kammer ----------
 -- Rundum geschlossen: So sieht sie bei Tag- und Nachtkarten gleich aus, ohne dass jemand das Licht des Spiels anfasst
 local WAND_R, WAND_H, BODEN = 17, 17, -0.6
-local function kammer(b: Lauf)
+local function raum(b: Lauf)
 	local f, st, stufe = b.ordner :: Folder, b.st, b.stufe
 	local L, T = st.farben.licht, st.farben.tief
 	local wand, boden = st.farben.wand, st.farben.boden
@@ -154,12 +81,13 @@ local function kammer(b: Lauf)
 		teil(f, "Saeule", V(WAND_H, 2.1, 2.1), c * CF(0, WAND_H / 2 + BODEN, 0) * LIEGT, wand:Lerp(WEISS, 0.1), METALL, WALZE)
 		teil(f, "Streifen", V(0.22, WAND_H, 0.2), c * CF(0, WAND_H / 2 + BODEN, -1.02), if i <= 2 then L else T, NEON)
 	end
-	if stufe >= 3 then
-		Truhenbau.kristalle(b.st.modell, f, {
-			{ ort = CF(Truhen.ORT + V(-7.6, BODEN - 0.1, -8.6)) * WINKEL(0, 0.3, 0.22), hoch = 3.4, dick = 0.62 },
-			{ ort = CF(Truhen.ORT + V(7.9, BODEN - 0.1, -8.2)) * WINKEL(0, 0.7, -0.26), hoch = 2.9, dick = 0.55 },
-		}, 1)
-	end
+end
+local function kammer(b: Lauf)
+	local f, st, stufe, form = b.ordner :: Folder, b.st, b.stufe, b.form
+	local L, boden, mitte = st.farben.licht, st.farben.boden, form.mund
+	local eigen = b.szene;
+	(eigen.raum or raum)(b)
+	if eigen.kammer then eigen.kammer(b) end
 
 	-- Licht: Nachtkarten hellt die Belichtung des Servers auf, dann leuchten die Lampen entsprechend schwächer
 	local mal = 1 / 2 ^ (tonumber(Lighting.ExposureCompensation) or 0)
@@ -181,7 +109,7 @@ local function kammer(b: Lauf)
 	end
 
 	-- Lichtstrahlen aus der Truhe: ein Fächer und zwei Säulen; bis zum Lichtstoß unsichtbar
-	local mund = anker(b, "Mund", V(3.2, 0.2, 2), CF(MUND))
+	local mund = anker(b, "Mund", V(3.2, 0.2, 2), CF(mitte))
 	local function strahl(name: string, ende: Vector3, w0: number, w1: number, durch: number, farbe: Color3): (any, Attachment)
 		local a0, a1 = punkt(mund, V(ende.X * 0.12, -0.5, ende.Z * 0.12)), punkt(mund, ende)
 		local s = W.neu("Beam", { Name = name, Attachment0 = a0, Attachment1 = a1, Width0 = w0, Width1 = w1, FaceCamera = true, Segments = 2, Color = ColorSequence.new(farbe:Lerp(WEISS, 0.35), farbe),
@@ -201,9 +129,9 @@ local function kammer(b: Lauf)
 	-- Teilchen
 	emitter(b, "staub", anker(b, "Fuss", V(4.6, 0.1, 3.4), CF(0, 0.1, 0)), RAUCH, boden:Lerp(rgb(190, 170, 230), 0.6), { Size = kurve(0, 0.7, 1, 2.6), Transparency = kurve(0, 0.55, 0.5, 0.8, 1, 1), Lifetime = NumberRange.new(0.5, 0.9),
 		Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(85, 85), Drag = 3, LightEmission = 0.2, LightInfluence = 0.6, Rotation = NumberRange.new(0, 360) })
-	emitter(b, "ruckfunken", anker(b, "Fuge", V(3.9, 0.1, 0.2), CF(0, 2.2, 1.5) * WINKEL(PI / 2, 0, 0)), GLITZER, st.farben.hell, { Size = kurve(0, 0.34, 1, 0), Transparency = kurve(0, 0, 0.7, 0.2, 1, 1), Lifetime = NumberRange.new(0.3, 0.6),
+	emitter(b, "ruckfunken", anker(b, "Fuge", V(3.9, 0.1, 0.2), CF(form.fuge) * WINKEL(PI / 2, 0, 0)), GLITZER, st.farben.hell, { Size = kurve(0, 0.34, 1, 0), Transparency = kurve(0, 0, 0.7, 0.2, 1, 1), Lifetime = NumberRange.new(0.3, 0.6),
 		Speed = NumberRange.new(3, 7), SpreadAngle = Vector2.new(50, 50), Acceleration = V(0, -9, 0) })
-	emitter(b, "schlossfunken", anker(b, "Schloss", V(0.6, 0.1, 0.6), CF(0, 1.7, 1.7) * WINKEL(PI / 2, 0, 0)), GLITZER, st.farben.schlossfunken, { Size = kurve(0, 0.42, 1, 0), Transparency = kurve(0, 0, 0.7, 0.1, 1, 1), Lifetime = NumberRange.new(0.35, 0.7),
+	emitter(b, "schlossfunken", anker(b, "Schloss", V(0.6, 0.1, 0.6), CF(form.schloss.Position + V(0, 0.02, 0.26)) * WINKEL(PI / 2, 0, 0)), GLITZER, st.farben.schlossfunken, { Size = kurve(0, 0.42, 1, 0), Transparency = kurve(0, 0, 0.7, 0.1, 1, 1), Lifetime = NumberRange.new(0.35, 0.7),
 		Speed = NumberRange.new(5, 12), SpreadAngle = Vector2.new(70, 70), Acceleration = V(0, -24, 0) })
 	emitter(b, "stoss", mund, GLITZER, L, { Size = kurve(0, 0.75, 0.5, 0.5, 1, 0), Transparency = kurve(0, 0, 0.7, 0.15, 1, 1), Lifetime = NumberRange.new(0.7, 1.3), Speed = NumberRange.new(9, 20), SpreadAngle = Vector2.new(42, 42),
 		Acceleration = V(0, -13, 0), Drag = 1.1, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-160, 160) })
@@ -226,7 +154,7 @@ local function kammer(b: Lauf)
 	for i = 1, mz.zahl[stufe] do
 		local w, u = i * 2.4, (i * 0.618) % 1
 		local weit = mz.weit[1] + (mz.weit[2] - mz.weit[1]) * ((i * 0.377) % 1)
-		local p = teil(f, "Muenze", V(0.1, 0.58, 0.58), CF(MUND - V(0, 1, 0)), st.gold[i % #st.gold + 1], METALL, WALZE)
+		local p = teil(f, "Muenze", V(0.1, 0.58, 0.58), CF(mitte - V(0, 1, 0)), st.gold[i % #st.gold + 1], METALL, WALZE)
 		p.Transparency = 1
 		table.insert(b.muenzen, { teil = p, ort = V(cos(w) * 0.9, 2, sin(w) * 0.5), v = V(cos(w) * weit, mz.hoch[1] + (mz.hoch[2] - mz.hoch[1]) * u, math.abs(sin(w)) * weit * 0.75 - 0.6), w = V(sin(w), 0.4, cos(w)).Unit, dreh = 7 + u * 9, still = false, prall = 0, legt = 0, lage = CF(), achse = V(1, 0, 0), winkel = 0 })
 	end
@@ -421,11 +349,18 @@ local function anschreiben(b: Lauf)
 	local n = W.text(schau, o.unten, UDim2.fromScale(0.1, 0.9), UDim2.fromScale(0.8, 0.07), 26, W.WEISS, 48)
 	n.Name = "Name"
 	n.TextTransparency, n.TextStrokeTransparency = 1, 1
-	W.tween(n, 0.4, { TextTransparency = 0, TextStrokeTransparency = 0, Position = UDim2.fromScale(0.1, 0.84) })
+	W.tween(n, b.st.gewinn.schrift or 0.4, { TextTransparency = 0, TextStrokeTransparency = 0, Position = UDim2.fromScale(0.1, 0.84) })
 	if o.marke then
-		local breit = if #o.marke > 8 then 0.3 else 0.16
-		local m = W.text(schau, o.marke, UDim2.fromScale(if #o.marke > 8 then 0.6 else 0.64, 0.2), UDim2.fromScale(breit, 0.1), 34, o.markeSchrift, 48)
+		local lang = #o.marke > 8
+		local cam = workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize
+		-- Handy hochkant: breiter und flacher, sonst stünde die Schrift winzig in einem fast quadratischen Kasten
+		local hochkant = vp ~= nil and vp.X < vp.Y
+		local x = if hochkant then (if lang then 0.4 else 0.7) else (if lang then 0.6 else 0.64)
+		local breit = if hochkant then (if lang then 0.55 else 0.2) else (if lang then 0.3 else 0.16)
+		local m = W.text(schau, o.marke, UDim2.fromScale(x, 0.2), UDim2.fromScale(breit, if hochkant then 0.05 else 0.1), 34, o.markeSchrift, 48)
 		m.Name = "Neu"
+		if hochkant then W.neu("UIPadding", { PaddingLeft = UDim.new(0.05, 0), PaddingRight = UDim.new(0.05, 0) }, m) end
 		m.BackgroundTransparency = 0
 		m.BackgroundColor3 = o.markeFarbe
 		m.Rotation = 8
@@ -579,12 +514,26 @@ local function planen(b: Lauf)
 		end
 		fachFuellen(b)
 	end)
-	table.sort(b.plan, function(x: any, y: any) return x.zeit < y.zeit end)
+	if b.szene.planen then b.szene.planen(b, am) end
+	-- gleichzeitige Ereignisse bleiben in der Reihe, in der sie hier stehen
+	for i, x in b.plan do (x :: any).nr = i end
+	table.sort(b.plan, function(x: any, y: any) return if x.zeit == y.zeit then x.nr < y.nr else x.zeit < y.zeit end)
 end
 
 -- Truhe: Ort, Deckel, Schloss zu jeder Filmzeit
+-- Ruft einen besonderen Filmteil der Stufe (Truhenszene1 bis Truhenszene5) auf. Hat er einen Fehler, läuft der gemeinsame Film ohne die besonderen
+-- Teile weiter; nur aufgeräumt wird noch mit dem eigenen Aufräumer. Zurück kommt nil, wenn es ihn nicht gibt oder er abbricht.
+local function haken(b: Lauf, name: string, ...: any): (any, any, any)
+	local f = (b.szene :: any)[name]
+	if not f then return nil, nil, nil end
+	local ok, x, y, z = pcall(f, b, ...)
+	if ok then return x, y, z end
+	warn("[Blechduell] Truhenszene, " .. name .. ": " .. tostring(x))
+	b.szene = { raeumen = b.szene.raeumen }
+	return nil, nil, nil
+end
 local function truheLage(b: Lauf, t: number): (CFrame, Truhenbau.Lage)
-	local ab, sek, st = b.ab, b.sek, b.st
+	local ab, sek, st, form = b.ab, b.sek, b.st, b.form
 	local hoch, kipp, dreh, nick, spalt = 0, 0, 0, 0, 0
 	local k = t / (sek.ankunft * 0.62)
 	if k < 1 then
@@ -614,16 +563,16 @@ local function truheLage(b: Lauf, t: number): (CFrame, Truhenbau.Lage)
 	local riegel = aus((s - 0.4) / 0.4)
 	if s > 0 then
 		local q = WINKEL(0, 0, -PI / 2 * weich(s / 0.36))
-		local mitte = CF(0, 1.68, 1.44)
+		local mitte, tief = form.schloss, form.schlossTief
 		local r = (t - ab.schloss - sek.schloss * 0.45)
 		if r > 0 then
 			-- Wurf nach vorn, ein Aufprall, dann liegt es flach
 			local y, z, flach = 1.9 * r - 17 * r * r, 5 * r, r / 0.42
 			if flach >= 1 then
 				local e = math.min(1, (r - 0.42) / 0.26)
-				y, z, flach = -1.52 + 0.24 * 4 * e * (1 - e), 2.1 + 0.4 * e, 1
+				y, z, flach = tief + 0.24 * 4 * e * (1 - e), 2.1 + 0.4 * e, 1
 			end
-			schloss = CF(0.35 * math.min(1, r), math.max(-1.52, y), z) * mitte * WINKEL(-PI / 2 * flach, 0, 0) * q * mitte:Inverse()
+			schloss = CF(0.35 * math.min(1, r), math.max(tief, y), z) * mitte * WINKEL(-PI / 2 * flach, 0, 0) * q * mitte:Inverse()
 		else
 			schloss = mitte * q * mitte:Inverse()
 		end
@@ -633,15 +582,20 @@ local function truheLage(b: Lauf, t: number): (CFrame, Truhenbau.Lage)
 	local r = t - ab.enthuellung
 	if r > 0 then nick -= 0.07 * exp(-r * 5) * sin(r * 13) end
 	-- Kippen um die Kante, die am Boden bleibt
-	local seite = if kipp > 0 then -2.2 else 2.2
-	local hinten = if nick > 0 then 1.6 else -1.6
+	local seite = if kipp > 0 then -form.kante.X else form.kante.X
+	local hinten = if nick > 0 then form.kante.Y else -form.kante.Y
 	local c = CF(Truhen.ORT + V(0, hoch, 0)) * CF(seite, 0, hinten) * WINKEL(nick, dreh, kipp) * CF(-seite, 0, -hinten)
-	return c, { auf = auf, riegel = riegel, schloss = schloss }
+	local lage: Truhenbau.Lage = { auf = auf, riegel = riegel, schloss = schloss }
+	if b.szene.lage then
+		local c2, lage2 = haken(b, "lage", t, c, table.clone(lage))
+		if c2 and lage2 then return c2, lage2 end
+	end
+	return c, lage
 end
 TF.truheLage = truheLage -- für die Prüfung
 
 -- Wie stark leuchtet die Truhe gerade? 0 = kaum, 1 = normal, 2 = weißglühend
-local function glutBei(b: Lauf, t: number): number
+local function glutGemeinsam(b: Lauf, t: number): number
 	local ab, sek = b.ab, b.sek
 	if t < ab.spannung then return 0.55 end
 	if t < ab.schloss then
@@ -656,6 +610,10 @@ local function glutBei(b: Lauf, t: number): number
 	end
 	if t < ab.enthuellung then return 1 + 0.5 * (t - ab.schloss) / (ab.enthuellung - ab.schloss) end
 	return 0.85 + 0.8 * exp(-(t - ab.enthuellung) * 2.6)
+end
+local function glutBei(b: Lauf, t: number): number
+	local g = glutGemeinsam(b, t)
+	return if b.szene.glut then haken(b, "glut", t, g) or g else g
 end
 
 local function grundBei(ort: Vector3): number return if ort.X * ort.X + ort.Z * ort.Z < 4.8 * 4.8 then 0 else BODEN + 0.3 end
@@ -812,6 +770,10 @@ local function kameraBei(b: Lauf, t: number): (Vector3, Vector3, number)
 	zu(K.stoss, if t < ab.enthuellung then 0.32 * weich((t - ab.oeffnen + 0.06) / (sek.oeffnen + 0.06)) else 0.32 + 0.68 * aus((t - ab.enthuellung) / 0.5))
 	zu(K.fund, weich((t - ab.belohnung + 0.2) / 1.5))
 	zu(K.ende, weich((t - ab.abschluss) / (sek.abschluss * 0.8)))
+	if b.szene.kamera then
+		local p2, n2, w2 = haken(b, "kamera", t, p, n, w)
+		if p2 and n2 and w2 then return p2, n2, w2 end
+	end
 	return p, n, w
 end
 TF.kameraBei = kameraBei -- für die Prüfung
@@ -823,6 +785,8 @@ local function sichtweite(weite: number, cam: Camera): number
 end
 
 local function raeumen(b: Lauf)
+	haken(b, "raeumen")
+	table.clear(b.eigen)
 	if b.fund then
 		b.fund.weg()
 		b.fund = nil
@@ -894,7 +858,7 @@ function TF.zu()
 	local b = lauf
 	if not b then return end
 	lauf = nil
-	b.fertig = true
+	b.fertig, b.weg = true, true
 	raeumen(b)
 	kameraZurueck(b)
 	Glas.kammer(false)
@@ -962,7 +926,8 @@ function TF.spielen(o: Wahl): boolean
 	local b: Lauf = {
 		o = o, st = st, stufe = clamp(Leistung.stufe, 1, 3), t = 0, ende = t, tempo = 1, halt = 0, fertig = false, ruhig = ruhig, phasen = phasen, ab = ab, sek = sek, plan = {}, planNr = 1, ordner = nil, anker = {}, truhe = nil, spruehen = {},
 		strahlen = {}, saeulen = {}, lampe = nil, muenzen = {}, muenzLos = false, klirr = 0, klirrAb = 0, farbe = WEISS, stufenNr = 0, glut = 0.55, glutAlt = -1, farbeAlt = nil, halo = nil, fund = nil, fundOrt = nil, ring = {}, blitz = nil, schau = nil, beutel = nil,
-		beben = 0, zerfall = nil, splitter = {}, splitterZahl = 0, anfang = os.clock(), farbAb = 0, merk = nil, kameraAn = false, letzte = nil, letzteLage = "", gebaut = false,
+		beben = 0, zerfall = nil, splitter = {}, splitterZahl = 0, anfang = os.clock(), farbAb = 0, merk = nil, kameraAn = false, letzte = nil, letzteLage = "", gebaut = false, weg = false,
+		form = Truhenbau.FORM[st.modell], szene = SZENE[st.modell] or {}, eigen = {},
 	}
 	lauf = b
 	local ok, f = pcall(aufbauen, b)
@@ -970,6 +935,11 @@ function TF.spielen(o: Wahl): boolean
 		warn("[Blechduell] Truhenfilm: " .. tostring(f))
 		TF.zu()
 		return false
+	end
+	-- Was schon vor dem ersten Bild sprüht oder leuchtet, gehört zur Kammer und bleibt am Ende an
+	local bleibt: { [Instance]: boolean } = {}
+	for _, x in (b.ordner :: Folder):GetDescendants() do
+		if x:IsA("ParticleEmitter") then bleibt[x] = x.Enabled elseif x:IsA("Beam") then bleibt[x] = x.Enabled ~= false and x.Brightness > 0 end
 	end
 	b.merk = { typ = cam.CameraType, folgt = cam.CameraSubject, ort = cam.CFrame, weite = cam.FieldOfView, figur = Players.LocalPlayer.Character }
 	b.gebaut = true
@@ -996,9 +966,10 @@ function TF.spielen(o: Wahl): boolean
 	end
 	for _, p in b.ring do p:Destroy() end
 	table.clear(b.ring)
-	for _, s in b.strahlen do s.beam.Enabled = false end
-	for _, s in b.saeulen do s.Enabled = false end
-	if b.spruehen.glanz then b.spruehen.glanz.Enabled = false end
+	-- Alles andere geht aus, auch Feuer, Sturm und Lichtbögen der Stufen: Endet der Film mitten in einer Phase (zwei Tipps), kommt das Ereignis, das sie abschaltet, nicht mehr
+	for _, x in (b.ordner :: Folder):GetDescendants() do
+		if (x:IsA("ParticleEmitter") or x:IsA("Beam")) and not bleibt[x] then x.Enabled = false end
+	end
 	faerben(b, 5)
 	Glas.kammer(false) -- hinter den Karten wird es wieder weich
 	return true
@@ -1006,14 +977,13 @@ end
 
 -- Ruhezustand der Schaustücke in der Lobby: Ihre Kristalle und Fugen atmen langsam (nur auf dem eigenen Rechner, nicht auf „Niedrig“, nur in der Nähe).
 -- Achtmal je Sekunde eine neue Farbe für rund zwei Dutzend Teile je Truhe; mehr kostet es nicht
-local ruhende: { { teil: BasePart, farbe: Color3, saat: number } } = {}
+local ruhende: { { teil: BasePart, farbe: Color3, saat: number, ruhe: any } } = {}
 local ruheAb, suchAb = 0, 0
 TF.ruhende = ruhende -- für die Prüfung
 local function ruhen()
 	local jetzt = os.clock()
 	if jetzt < ruheAb then return end
 	ruheAb = jetzt + 0.125
-	local st = Truhen.STUFEN.episch
 	local lobby = workspace:FindFirstChild("Lobby")
 	local cam = workspace.CurrentCamera
 	if Leistung.stufe < 2 or not lobby or not cam then
@@ -1030,14 +1000,16 @@ local function ruhen()
 		for i, name in { "Truhe", "TruheKlein" } do
 			local eins = lobby:FindFirstChild(name, true)
 			for _, t in if eins and eins.Parent then eins.Parent:GetChildren() else {} do
-				if t.Name == name and t:IsA("BasePart") and t.Material == NEON then table.insert(ruhende, { teil = t, farbe = kennt[t] or t.Color, saat = i * 1.3 }) end
+				if t.Name ~= name or not t:IsA("BasePart") or t.Material ~= NEON then continue end
+				local ruhe = (Truhen.STUFEN[tostring(t:GetAttribute("Stufe"))] or Truhen.STUFEN.episch).ruhe
+				if ruhe.stark > 0 then table.insert(ruhende, { teil = t, farbe = kennt[t] or t.Color, saat = i * 1.3, ruhe = ruhe }) end
 			end
 		end
 	end
-	local r = st.ruhe
 	local eins = ruhende[1]
-	if not eins or (eins.teil.Position - cam.CFrame.Position).Magnitude > r.weit then return end
+	if not eins or (eins.teil.Position - cam.CFrame.Position).Magnitude > eins.ruhe.weit then return end
 	for _, x in ruhende do
+		local r = x.ruhe
 		local h = sin(jetzt * 2 * PI / r.sek + x.saat)
 		x.teil.Color = if h > 0 then x.farbe:Lerp(WEISS, h * r.stark) else x.farbe:Lerp(SCHWARZ, -h * r.stark)
 	end
@@ -1088,7 +1060,7 @@ function TF.bild(cam: Camera, dt: number): boolean
 			-- steht sie still, wird auch nichts bewegt
 			local merk = string.format("%.3f %.3f %s", a, lage.riegel or 0, tostring(t < ab.oeffnen and lage.schloss ~= nil and t > ab.schloss))
 			local p0 = b.letzte
-			if merk ~= b.letzteLage or not p0 or p0.Position ~= c.Position or p0.UpVector ~= c.UpVector or t < ab.belohnung then
+			if lage.eigen or merk ~= b.letzteLage or not p0 or p0.Position ~= c.Position or p0.UpVector ~= c.UpVector or t < ab.belohnung then
 				b.letzte, b.letzteLage = c, merk
 				truhe.stell(c, lage)
 			end
@@ -1098,9 +1070,11 @@ function TF.bild(cam: Camera, dt: number): boolean
 				truhe.leuchten(g, b.farbe, 0.85)
 			end
 		else
-			zerfallen(b, (t - ab.abschluss) / sek.abschluss)
+			local k = (t - ab.abschluss) / sek.abschluss
+			if haken(b, "zerfall", k) ~= true then zerfallen(b, k) end
 		end
 	end
+	if not b.fertig then haken(b, "bild", t, echt) end
 	if b.muenzLos and not b.fertig then
 		for _, m in b.muenzen do
 			if m.still and m.prall < 0 then continue end

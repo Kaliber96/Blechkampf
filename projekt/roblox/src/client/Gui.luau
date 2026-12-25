@@ -844,7 +844,7 @@ local function eintrag(nr: number, kopf: string, unter: string, knopfText: strin
 		x = 50
 	end
 	-- In anderen Sprachen sind manche Texte länger: Passt einer nicht, wird die Schrift kleiner, erst zuletzt wird er abgeschnitten
-	local oben: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 5), Size = UDim2.new(1, -30 - breit - x, 0, 22), Text = kopf, TextSize = 17, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
+	local oben: TextLabel = neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, 5), Size = UDim2.new(1, -30 - breit - x, 0, 22), Text = kopf, TextSize = 17, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
 	schrumpft(oben, 17, 11)
 	local drunter: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if bild or eng then 25 else 27), Size = UDim2.new(1, -30 - breit - x, 0, if eng then 38 elseif bild then 25 else 20), Text = unter, TextSize = if bild then 12 else 13, Font = NORMAL, TextColor3 = GRAU, TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = if bild or eng then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, TextWrapped = bild ~= nil or eng, ZIndex = 12, TextTruncate = Enum.TextTruncate.AtEnd }, z)
@@ -865,7 +865,13 @@ local function eintrag(nr: number, kopf: string, unter: string, knopfText: strin
 	return z
 end
 
--- Teure Käufe (Titan-Kiste, Pass+, Pass-Stufe) brauchen zwei Tipps, wie das Prestige: Der erste fragt nach, erst der zweite kauft. Gibt die letzten
+-- Ungeöffnete Kisten, alle Arten zusammen
+local function kistenDa(p: any): number
+	local n = 0
+	for _, art in F.KISTEN_ARTEN do n += p.boxes[art] or 0 end
+	return n
+end
+-- Teure Käufe (Titan-Kiste, Drachentruhe, Pass+, Pass-Stufe) brauchen zwei Tipps, wie das Prestige: Der erste fragt nach, erst der zweite kauft. Gibt die letzten
 -- Angaben für eintrag() zurück. Reicht das Geld nicht, fragt niemand nach: Der Server sagt gleich, was fehlt.
 local function teuer(wofuer: string, preis: string, reicht: boolean, farbe: Color3, kauf: () -> (), punkt: Color3?): (string, Color3, () -> (), Color3?)
 	local gefragt = reicht and G.kaufFrage == wofuer
@@ -942,7 +948,7 @@ function seiten.spielen()
 		-- Von der Belohnung zur Kiste: was die Coins gerade wert sind und was noch ungeöffnet herumliegt
 		local p = G.profil
 		if p and p.boxes and type(p.coins) == "number" then
-			local offen = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0)
+			local offen = kistenDa(p)
 			local beste: string? = nil
 			for _, art in { "b", "g", "m" } do
 				if p.coins >= (F.kistenPreis(art, 1) or math.huge) then beste = art end
@@ -1160,8 +1166,15 @@ function G.kisteSenden(was: any, ...: any)
 end
 -- Endlose Bewegungen der Kleinbilder: Sie enden mit ihrem Bild, sonst liefen sie nach jedem Neuzeichnen der Seite auf zerstörten Rändern weiter
 G.truhenTweens = 0 -- so viele laufen gerade (für die Prüfung)
--- Kiste mit eigener Truhe: statt des farbigen Punkts ihr Kleinbild; gesperrt = grau mit Kette (keine da oder zu wenig Coins), sonst ein leuchtender Rand
+-- Zeile einer Kiste: Ihr Name bekommt die Farbe ihrer Seltenheit. Statt des farbigen Punkts steht dort ihr Kleinbild; gesperrt = grau mit Kette
+-- (keine da oder zu wenig Coins), sonst ein leuchtender Rand
 local function mitTruhe(z: Frame, art: string, gesperrt: boolean)
+	local farbe = Werk.seltenFarbe(F.KISTEN_SELTEN[art])
+	local name = z:FindFirstChild("Titel") :: TextLabel?
+	if name then
+		name.TextColor3 = farbe
+		name.TextStrokeColor3, name.TextStrokeTransparency = BG, Werk.umriss(farbe)
+	end
 	if not Truhen.name(art) then return end
 	local p = z:FindFirstChild("Punkt")
 	if p then p:Destroy() end
@@ -1169,7 +1182,7 @@ local function mitTruhe(z: Frame, art: string, gesperrt: boolean)
 	rund(k, 8)
 	local bild: Frame = neu("Frame", { Name = "Bild", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 12 }, k)
 	if not gesperrt then -- bereit: Der Rand atmet leise, die Truhe schwebt ein wenig
-		local rand = Werk.strich(k, Werk.seltenFarbe("e"), 2.5)
+		local rand = Werk.strich(k, farbe, 2.5)
 		bild.Position = UDim2.fromOffset(0, 2)
 		for i, x in { rand, bild } :: { any } do
 			local t = TweenService:Create(x, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), if i == 1 then { Transparency = 0.7 } else { Position = UDim2.fromOffset(0, -2) })
@@ -1214,7 +1227,7 @@ function seiten.kisten()
 			local T = FD.KISTEN[art]
 			local fertig = i < tag or (i == tag and not gs.da)
 			local heute = i == tag and gs.da
-			local feld: Frame = neu("Frame", { Name = "Tag" .. i, BackgroundColor3 = Bau.farbe(T.c1), BackgroundTransparency = if heute then 0.1 elseif fertig then 0.8 else 0.55, BorderSizePixel = 0,
+			local feld: Frame = neu("Frame", { Name = "Tag" .. i, BackgroundColor3 = Bau.farbe(T.c1):Lerp(BG, 0.4), BackgroundTransparency = if heute then 0.1 elseif fertig then 0.8 else 0.55, BorderSizePixel = 0,
 				Size = UDim2.new(1 / tage, -6, 1, 0), LayoutOrder = i, ZIndex = 12 }, reihe)
 			rund(feld, 6)
 			if heute then neu("UIStroke", { Color = AKZENT, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, feld) end
@@ -1285,12 +1298,14 @@ function seiten.kisten()
 	local z = zeile(2, 22)
 	local balken: Frame = neu("Frame", { Name = "Glueck", BackgroundColor3 = Bau.farbe(P.SELTEN.e.farbe), BorderSizePixel = 0, Size = UDim2.fromScale(gl / GL.voll, 1), ZIndex = 12 }, z)
 	rund(balken, 6)
-	absatz(3, if voll then "Du hast schon alle Teile: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen." else "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. (if allesL and allesE then "). Ist sie voll, gibt es " .. zahl(F.GLUECK_ERSATZ.v) .. " Coins dazu.\nPech-Schutz: Nach " else "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach ") .. F.PECH .. " Kisten ohne Teil steckt in der nächsten sicher eines. Dein Stand: "
+	absatz(3, if voll and #F.mythischFehlt(F.zierBesitz(p)) > 0 then "Du hast alle Teile der Sammlung. Von den Kisten bringt nur noch die Drachentruhe Neues: mythische Auren." elseif voll then "Du hast schon alle Teile: In Kisten stecken jetzt Coins, Pass-Punkte und Juwelen." else "Jede geöffnete Kiste füllt die Leiste (Blechkiste +" .. GL.punkte.b .. ", Große +" .. GL.punkte.g .. ", Mega +" .. GL.punkte.m .. ", Titan +" .. GL.punkte.t .. ", Drache +" .. GL.punkte.d .. (if allesL and allesE then "). Ist sie voll, gibt es " .. zahl(F.GLUECK_ERSATZ.v) .. " Coins dazu.\nPech-Schutz: Nach " else "). Ist sie voll, steckt in der Kiste zusätzlich ein episches oder legendäres Teil.\nPech-Schutz: Nach ") .. F.PECH .. " Kisten ohne Teil steckt in der nächsten sicher eines. Dein Stand: "
 		.. math.clamp(tonumber(p.pech) or 0, 0, F.PECH) .. " / " .. F.PECH, WEISS)
 	if next(da) then ueberschrift(-40, "Liegt für dich bereit") end
-	if not (da.b and da.g and da.m and da.t) then ueberschrift(4, "Deine Kisten") end
+	local alleVorn = true
+	for _, art in F.KISTEN_ARTEN do alleVorn = alleVorn and da[art] == true end
+	if not alleVorn then ueberschrift(4, "Deine Kisten") end
 	local nr, oben = 4, -40
-	for _, art in { "b", "g", "m", "t" } do
+	for _, art in F.KISTEN_ARTEN do
 		local T = FD.KISTEN[art]
 		local n = p.boxes[art] or 0
 		local platz = if da[art] then oben + 1 else nr + 1
@@ -1314,17 +1329,34 @@ function seiten.kisten()
 			function() Aktion:FireServer("kisteKauf", art, F.PACK.n) end, Bau.farbe(T.c1))
 		mitTruhe(zeileP, art, p.coins < pack)
 	end
-	-- Wer schon alles hat, bekommt kein legendäres Teil mehr: Dann verspricht der Text auch keines
-	eintrag(nr + 1, FD.KISTEN.t.n, if voll or (allesL and allesE and (hatS.r or 0) >= (alleS.r or 0)) then "10 Plätze: Coins, Pass-Punkte und viele Juwelen" elseif allesL then "10 Plätze, seltene oder epische Teile und Juwelen" else "10 Plätze, ein legendäres Teil und Juwelen sicher", teuer("titanJuwelen", zahl(FD.TITAN.gem) .. " Juwelen", p.gems >= FD.TITAN.gem, if p.gems >= FD.TITAN.gem then AKZENT else BG, function() Aktion:FireServer("titan", "gem") end, Bau.farbe(FD.KISTEN.t.c1)))
-	eintrag(nr + 2, FD.KISTEN.t.n, "Dasselbe mit Coins bezahlen", teuer("titanCoins", zahl(FD.TITAN.coin) .. " Coins", p.coins >= FD.TITAN.coin, if p.coins >= FD.TITAN.coin then AKZENT else BG, function() Aktion:FireServer("titan", "coin") end, Bau.farbe(FD.KISTEN.t.c1)))
-	nr += 3
+	-- Titan-Kiste und Drachentruhe, je einmal mit Juwelen und einmal mit Coins. Der Text verspricht nur, was dieser Spieler wirklich bekommt:
+	-- Wer schon alles hat, bekommt kein legendäres Teil mehr; wer alle mythischen Auren hat, bekommt den Ersatz
+	local nichtsMehr = voll or (allesL and allesE and (hatS.r or 0) >= (alleS.r or 0))
+	local function grosse(art: string, T: any, was: string, text: string)
+		for i, coins in { false, true } do
+			local preis, hat = if coins then T.coin else T.gem, if coins then p.coins else p.gems
+			nr += 1
+			local z0 = eintrag(nr, FD.KISTEN[art].n, if coins then "Dasselbe mit Coins bezahlen" else text, teuer(was .. (if coins then "Coins" else "Juwelen"), zahl(preis) .. (if coins then " Coins" else " Juwelen"), hat >= preis, if hat >= preis then AKZENT else BG,
+				function() Aktion:FireServer(was, if coins then "coin" else "gem") end, Bau.farbe(FD.KISTEN[art].c1)))
+			mitTruhe(z0, art, hat < preis)
+		end
+	end
+	grosse("t", FD.TITAN, "titan", if nichtsMehr then "10 Plätze: Coins, Pass-Punkte und viele Juwelen" elseif allesL then "10 Plätze, seltene oder epische Teile und Juwelen" else "10 Plätze, ein legendäres Teil und Juwelen sicher")
+	local fehlt, ersatz = #F.mythischFehlt(F.zierBesitz(p)), F.DRACHE.ersatz
+	grosse("d", F.DRACHE, "drache", if fehlt > 0 then "Sicher eine mythische Aura, dazu der Inhalt der Titan-Kiste" else ersatz .. " Juwelen statt der Aura, dazu der Inhalt der Titan-Kiste")
+	nr += 1
+	absatz(nr, if fehlt > 0
+		then "Drachentruhe: Die mythische Aura ist immer eine, die dir noch fehlt (" .. fehlt .. " von " .. #F.MYTHISCH .. "). Jede davon kommt gleich oft. Hast du alle, gibt es stattdessen " .. ersatz .. " Juwelen."
+		else "Drachentruhe: Du hast alle " .. #F.MYTHISCH .. " mythischen Auren. Statt einer Aura gibt es darum " .. ersatz .. " Juwelen.")
+	nr += 1
 	local K = G.kisteLetzte
 	if K then
 		ueberschrift(nr, "Aus der " .. K.name .. ":")
 		for _, x in K.inhalt do
 			nr += 1
-			local selten = P.SELTEN[x.selten]
-			absatz(nr, x.text .. (if selten and x.selten ~= "c" then "   (" .. selten.n .. ")" else ""), if selten and x.selten ~= "c" then Bau.farbe(selten.farbe) else WEISS)
+			local selten = (P.SELTEN[x.selten] or x.selten == "m") and x.selten ~= "c"
+			local z0 = absatz(nr, x.text .. (if selten then "   (" .. Werk.seltenName(x.selten) .. ")" else ""), if selten then Werk.seltenFarbe(x.selten) else WEISS)
+			z0.TextStrokeColor3, z0.TextStrokeTransparency = BG, Werk.umriss(z0.TextColor3)
 		end
 		nr += 1
 	end
@@ -1335,7 +1367,7 @@ function seiten.kisten()
 		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft" else preis, if o.gekauft then GRUEN elseif (if o.cost[1] == "gem" then p.gems else p.coins) >= o.cost[2] then AKZENT else BG,
 			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
 	end
-	absatz(nr + 1, "In den Kisten stecken Skins, Hüte, Auren (außer mythische) und Schussfarben, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
+	absatz(nr + 1, "In den Kisten stecken Skins, Hüte, Auren (mythische nur in der Drachentruhe) und Schussfarben, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
 end
 -- Kisten-Film: steht in Kiste.luau
 G.ton = nil :: ((string, number?, number?) -> any)? -- Main.client hängt hier die Töne ein
@@ -1491,7 +1523,7 @@ local function reiterMarke()
 	if not b then return end
 	local p = G.profil
 	local n = 0
-	if p and p.boxes then n = (p.boxes.b or 0) + (p.boxes.g or 0) + (p.boxes.m or 0) + (p.boxes.t or 0) end
+	if p and p.boxes then n = kistenDa(p) end
 	if p and type(p.geschenk) == "table" and p.geschenk.da then n += 1 end -- das Tagesgeschenk zählt wie eine wartende Kiste
 	if p and type(p.skins) == "table" and type(p.sammler) == "number" then
 		-- eine abholbare Sammler-Stufe ebenso

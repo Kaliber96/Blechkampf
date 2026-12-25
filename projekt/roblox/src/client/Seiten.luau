@@ -603,7 +603,7 @@ function S.bauen(K: Kasten): any
 					end
 				end })
 		end
-		K.absatz(4, "Auren und Schussfarben sind nur Zierde: Schaden und Feuerrate bleiben gleich. Es gibt sie für Coins und in den Kisten (mythische Auren nur für Coins).")
+		K.absatz(4, "Auren und Schussfarben sind nur Zierde: Schaden und Feuerrate bleiben gleich. Es gibt sie für Coins und in den Kisten (mythische Auren nur für Coins oder in der Drachentruhe).")
 	end
 	function seiten.auren() zierSeite("a") end
 	function seiten.schuesse() zierSeite("s") end
@@ -1054,7 +1054,7 @@ function S.bauen(K: Kasten): any
 			local zu = spur == "p" and not B.own
 			if not geholt then l = F.passGewinn(l, function(i: number) return p.skins[tostring(i)] == true end) end
 			local ra: string? = if l.k == "i" then F.teilSelten(l) else nil -- der mythische Skin am Ende
-			local farbe = if ra then W.seltenFarbe(ra) elseif l.k == "gem" then W.BLAU elseif l.k == "box" then W.seltenFarbe("e") else W.AKZENT
+			local farbe = if ra then W.seltenFarbe(ra) elseif l.k == "gem" then W.BLAU elseif l.k == "box" then W.seltenFarbe(F.KISTEN_SELTEN[l.b]) else W.AKZENT
 			local b = neu("TextButton", { Name = "Lohn_" .. spur .. n, Text = "", AutoButtonColor = bereit, BackgroundColor3 = if bereit then W.GRUEN else farbe, BackgroundTransparency = if bereit then 0.6 else 0.82, BorderSizePixel = 0, Position = UDim2.fromOffset(x + 4, y), Size = UDim2.fromOffset(BREIT - 8, 80), ZIndex = 12 }, rolle)
 			rund(b, 8)
 			W.strich(b, if bereit then W.GRUEN else farbe, if bereit then 2.6 else 1.2, if bereit then 0 elseif geholt then 0.75 else 0.45)
@@ -1103,17 +1103,23 @@ function S.bauen(K: Kasten): any
 		if not p then return end
 		local erste = type(p.st) == "table" and (p.st.kisten or 0) == 0 -- in der allerersten Kiste steckt sicher ein Skin oder Hut
 		local c = Z.chancen(art, function(i: number) return p.skins[tostring(i)] == true end, function(i: number) return type(p.huete) == "table" and p.huete[tostring(i)] == true end, if erste then nil else F.zierBesitz(p))
-		local z = K.zeile(nr, 50)
+		local tief = if art == "d" then 16 else 0
+		local z = K.zeile(nr, 50 + tief)
 		z.Name = "Chancen_" .. art
 		local pech = (tonumber(p.pech) or 0) >= F.PECH and c.mindestens > 0
+		-- Drachentruhe: eine Zeile mehr. Fehlt noch eine mythische Aura, ist sie sicher, sonst gibt es den Ersatz
+		if art == "d" then
+			text(z, if #F.mythischFehlt(F.zierBesitz(p)) > 0 then "Eine mythische Aura ist sicher dabei." else F.DRACHE.ersatz .. " Juwelen statt einer mythischen Aura", UDim2.fromOffset(12, 3), UDim2.new(1, -24, 0, 15), 12, W.seltenFarbe("m"):Lerp(W.WEISS, 0.45), 13, true) -- heller als das reine Rot: so kleine Schrift wäre auf dem dunklen Grund kaum zu lesen
+		end
 		text(z, if c.sicher then "Ein legendäres Teil ist sicher. Jedes weitere Teil ist zu:"
 			elseif erste then "In deiner ersten Kiste steckt sicher ein Skin oder Hut."
 			elseif pech then "Pech-Schutz: In der nächsten Kiste steckt sicher ein Teil, und zwar zu:"
-			else "Mindestens ein Teil: " .. Z.prozent(c.mindestens) .. "   ·   Ist eines drin, dann zu:", UDim2.fromOffset(12, 3), UDim2.new(1, -24, 0, 15), 12, W.GRAU, 13, true)
+			elseif art == "d" and c.mindestens <= 0 then "Sonst nur Coins, Pass-Punkte und Juwelen."
+			else "Mindestens ein Teil: " .. Z.prozent(c.mindestens) .. "   ·   Ist eines drin, dann zu:", UDim2.fromOffset(12, 3 + tief), UDim2.new(1, -24, 0, 15), 12, W.GRAU, 13, true)
 		for n, ra in Z.FOLGE do
 			local v = c.teil[ra]
 			local farbe = W.seltenFarbe(ra)
-			local f = neu("Frame", { Name = "Chance_" .. ra, BackgroundColor3 = farbe, BackgroundTransparency = if v > 0 then 0.72 else 0.92, BorderSizePixel = 0, Position = UDim2.new((n - 1) / 5, if n == 1 then 12 else 6, 0, 20), Size = UDim2.new(0.2, -10, 0, 25), ZIndex = 12 }, z)
+			local f = neu("Frame", { Name = "Chance_" .. ra, BackgroundColor3 = farbe, BackgroundTransparency = if v > 0 then 0.72 else 0.92, BorderSizePixel = 0, Position = UDim2.new((n - 1) / 5, if n == 1 then 12 else 6, 0, 20 + tief), Size = UDim2.new(0.2, -10, 0, 25), ZIndex = 12 }, z)
 			f:SetAttribute("Prozent", v)
 			rund(f, 5)
 			W.strich(f, farbe, 1.2, if v > 0 then 0.2 else 0.7)
