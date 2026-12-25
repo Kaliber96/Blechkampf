@@ -1702,6 +1702,86 @@ abschnitt("Stil und Stärke", function()
 	pruefe("Stärke: Kein Stil zielt mehr als ein Viertel genauer oder ungenauer als das Mittel, und die schwächsten Bots zielen höchstens 15 % ungenauer als ohne Stil", weit <= 0.25 and strafe <= 1.15, string.format("höchstens %.0f %% neben dem Mittel, %.2f-mal so ungenau", weit * 100, strafe))
 end)
 
+abschnitt("Sparen", function()
+	-- Fast leeres Magazin, Gegner in Sicht: Wer den Rest für die Deckung aufhebt, tut das nur kurz. Früher lief so ein Bot mehr als 10 s vor einem Menschen her, ohne zu schießen
+	-- und ohne zu laden. Gemessen wird je Pause (bis zum nächsten Schuss oder Laden), wie lange er sparte, während er einen Gegner in Reichweite sah
+	local laengste, wer, sparte, schuesse = 0, "", 0, 0
+	local altModus = Kampf.modus
+	local function runde(karte: number, saat: number, sek: number)
+		math.randomseed(saat)
+		Karten.bauen(karte)
+		Kampf.alleWeg()
+		Kampf.modus, Kampf.laeuft = "dm", true
+		local bots: { any }, z: { any } = {}, {}
+		for i, waffe in { "ak47", "mp5", "pump", "m4", "lmg", "m4", "glock", "deagle" } do
+			local k = Kampf.neu({ name = "B" .. i, bot = true, stufe = "normal", botWaffe = waffeNr(waffe) })
+			k.ups = {}
+			Weise.geben(k, math.random() * 3)
+			Kampf.aufstellen(k, Karten.startpunkt())
+			bots[i], z[i] = k, { schuss = k.letzterSchuss, sek = 0, tot = 0 }
+		end
+		M.lauf(sek, function()
+			local jetzt = M.jetzt()
+			for i, k in bots do
+				local e = z[i]
+				if not k.lebt then
+					e.sek = 0
+					if e.tot == 0 then e.tot = jetzt + 1.5 elseif jetzt > e.tot then Kampf.aufstellen(k, Karten.startpunkt()) end
+					continue
+				end
+				e.tot = 0
+				if k.letzterSchuss ~= e.schuss then e.schuss, e.sek = k.letzterSchuss, 0 schuesse += 1 end
+				if k.ladenBis > jetzt then e.sek = 0 end
+				local ziel = k.ki.ziel
+				if k.weise.spart == true and ziel and ziel.lebt and (ziel.wurzel.Position - k.wurzel.Position).Magnitude < k.werte.reichweite then
+					e.sek += 0.03
+					sparte += 0.03
+					if e.sek > laengste then laengste, wer = e.sek, string.format("Karte %d, %s, %d von %d Kugeln", karte, D.WAFFEN[k.wi].n, k.ammo, k.werte.mag) end
+				end
+			end
+		end)
+		Kampf.laeuft = false
+		Kampf.alleWeg()
+	end
+	for _, karte in { 8, 10, 12, 13 } do runde(karte, 8994 + karte, 40) end
+	pruefe("Sparen: Ein Bot mit fast leerem Magazin läuft höchstens gut 2 s vor seinem Gegner her, ohne sich zu wehren", laengste < 2.6 and sparte > 5,
+		string.format("längstens %.1f s (%s), zusammen %.0f s, %d Schüsse", laengste, wer, sparte, schuesse))
+	-- Der ungünstigste Stil: Er spart immer und lädt von sich aus erst bei fast leerem Magazin nach. Allein gegen einen, der nur dasteht
+	local pause, geschossen = 0, 0
+	for saat = 1, 6 do
+		math.randomseed(1000 + saat)
+		Karten.bauen(3)
+		Kampf.alleWeg()
+		Kampf.modus, Kampf.laeuft = "dm", true
+		local a, b
+		repeat
+			a, b = Karten.startpunkt(), Karten.startpunkt()
+			local d = (a - b).Magnitude
+		until d > 16 and d < 30 and Karten.geradeFrei(a, b) and Kampf.sicht(a + V3.new(0, 1.5, 0), b + V3.new(0, 1.5, 0))
+		local st = Lernen.stil(2)
+		st.werte = table.clone(st.werte)
+		st.werte.laden, st.werte.ladenDeckung = 0.03, 1
+		local k, z = Kampf.neu({ name = "Sparer", bot = true, stufe = "normal", botWaffe = waffeNr("ak47") }), Kampf.neu({ name = "Steht" })
+		k.ups, z.ups = {}, {}
+		Weise.geben(k, 0.5, st)
+		Kampf.aufstellen(k, a)
+		k.wurzel.CFrame = CF.lookAt(a, b)
+		Kampf.aufstellen(z, b)
+		z.maxHp, z.hp, z.schutzBis = 1e6, 1e6, 0
+		k.ammo = math.floor(k.werte.mag * 0.15)
+		local letzter, seit = k.letzterSchuss, M.jetzt()
+		M.lauf(20, function()
+			k.hp = k.maxHp
+			if k.letzterSchuss ~= letzter then letzter, seit, geschossen = k.letzterSchuss, M.jetzt(), geschossen + 1 end
+			pause = math.max(pause, M.jetzt() - seit)
+		end)
+		Kampf.laeuft = false
+		Kampf.alleWeg()
+	end
+	pruefe("Sparen: Auch wer immer spart und spät nachlädt, hängt nicht zwischen Deckung und Gegner fest", pause < 6 and geschossen > 180, string.format("längste Pause mit Laden %.1f s, %d Schüsse in 120 s", pause, geschossen))
+	Kampf.modus = altModus
+end)
+
 -- <<< Funde B
 end
 

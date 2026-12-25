@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.0)
+# Blechduell für Roblox (Fassung R-4.0.1)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.0, 25.12.): alle 33 Prüfreihen grün, dazu acht lange Testspiele (Startwerte 1174 bis 1181), alle grün und ohne hängenden Bot. In echtem Studio ist diese Fassung noch nicht gelaufen.
+Letzte volle Prüfung in der Nachbildung (R-4.0.1, 25.12.): alle 33 Prüfreihen grün, dazu neun lange Testspiele (Startwerte 1183 bis 1191). Acht waren sofort grün; bei 1186 war eine Prüfung falsch gestellt (ein Bot hatte die Testfigur vorher ausgeschaltet), nach der Berichtigung ist auch dieses Spiel grün. In echtem Studio ist diese Fassung noch nicht gelaufen.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,17 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.0.1
+
+Eine unabhängige Durchsicht von R-3.7 bis R-4.0 (drei Prüfer, ein Gegenprüfer) fand acht Punkte, sieben davon bestätigt und behoben:
+
+- Bots mit fast leerem Magazin laufen nicht mehr 10 Sekunden und länger vor dir her, ohne zu schießen. Nach höchstens gut 2 Sekunden schießen sie den Rest leer und laden nach.
+- Raketenkrieg: Die am Ständer gekaufte Waffe ist noch da, wenn du kurz weg warst, in der Lobby gewartet hast und zurückkommst.
+- Bist du der letzte Mensch im Match und tust 2 Minuten nichts, verspricht das Spiel nicht mehr, dass du wieder mitspielen kannst. Das Match endet dann wie bisher.
+- Wer schon beim Laden wieder geht, wartet beim nächsten Beitritt nicht mehr bis zu 18 Sekunden auf seinen Spielstand.
+- Englisch: Die EMP-Meldungen im Raketenkrieg sind jetzt ganz übersetzt.
+- Roboter behalten keine dunklen Augen mehr, wenn sie beim Blinzeln in die Ferne laufen.
 
 ## Neu in R-4.0: Lernende Bots
 
@@ -795,7 +806,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.0.** `tools/pruefen.sh` lässt 33 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.0.1.** `tools/pruefen.sh` lässt 33 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|

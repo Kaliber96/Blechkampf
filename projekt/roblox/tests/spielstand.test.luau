@@ -2739,6 +2739,44 @@ do (function()
 	fehlerZeigen("Sperre nach dem Gehen")
 end)() end
 
+-- Sperre: Wer noch beim Laden wieder geht (oder wessen Server dabei zugeht), lässt sie nicht stehen – sonst wartet der nächste Server 18 s auf niemanden
+do (function()
+	for nr, fall in { "geht beim Laden, der Server schließt", "ist noch da, der Server schließt", "geht, während der Server schon schließt" } do
+		local id = 990020 + nr
+		local key = "u" .. id
+		M.lager[key] = { v = 1, coins = 777, sn = 3 }
+		M.lagerWarten = { [key] = 2 } -- jede Anfrage braucht 2 s
+		local s = M.spieler("Kurz" .. nr, id)
+		Sp.PlayerAdded:Fire(s)
+		M.lauf(1.5)
+		if nr == 1 then geht(s, 0.1) end
+		local zu, ab = nil :: number?, M.jetzt()
+		M.task.spawn(function()
+			M.schliessen()
+			zu = M.jetzt() - ab
+		end)
+		if nr == 3 then
+			M.lauf(0.2)
+			geht(s, 0.1)
+		end
+		local beimSchliessen: any = nil
+		M.lauf(12, function()
+			if zu and not beimSchliessen then beimSchliessen = { sitz = M.lager[key].sitz, sn = M.lager[key].sn } end
+		end)
+		M.lagerWarten = nil
+		local frei = beimSchliessen ~= nil and beimSchliessen.sn == 4 and beimSchliessen.sitz == nil
+		pruefe("Sperre: Der Spieler " .. fall .. " – die Sperre ist weg, bevor der Server zu ist, und der Stand bleibt", frei and (zu :: number) < 6 and M.lager[key].coins == 777,
+			string.format("zu nach %.1f s, Sperre %s", zu or -1, if frei then "frei" else "steht noch oder kommt erst danach"))
+		if s.Parent then geht(s, 1) end
+	end
+	-- Danach geht alles weiter wie immer: laden, Sperre halten, gehen, Sperre frei
+	local s = kommt("Danach", 990024, 1)
+	local haelt = Spielstand.von(s) ~= nil and M.lager["u990024"].sitz ~= nil
+	geht(s, 1)
+	pruefe("Sperre: Danach hält und löst der Server sie wie immer, nichts bleibt als „unterwegs“ gezählt", haelt and M.lager["u990024"].sitz == nil and Spielstand.unterwegs() == 0, Spielstand.unterwegs())
+	fehlerZeigen("Sperre beim Laden")
+end)() end
+
 -- Abstimmen zählt erst, wenn der eigene Spielstand da ist: Sonst begänne allein ein Match ohne Kämpfer, das sofort vorbei ist
 do (function()
 	M.zurPause()

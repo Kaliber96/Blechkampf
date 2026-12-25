@@ -37,6 +37,7 @@ W.ZAHLEN = {
 	RAST_MAX = 5, LAUFZEIT = 5, -- Rast an einem Wegpunkt höchstens so lange; so lange läuft er im Mittel zwischen zweien
 	LADEN = 2.6, -- „laden“ ist der mittlere Rest im Magazin: Er lädt nach, sobald weniger als das 2,6-fache davon drin ist
 	SPART = 0.2, -- unter diesem Rest geht er zum Nachladen in Deckung (so oft, wie es sein Stil vorgibt), statt bis zur letzten Kugel zu schießen
+	SPART_SEK = 2, -- so lange höchstens: Findet er bis dahin keine Ruhe zum Laden, schießt er den Rest leer (sonst lief er mehr als 10 s vor dem Gegner her, ohne sich zu wehren)
 	VERGISST = 0.2, VERGISST_SEK = 2.5, -- so oft lädt er nach einem Gefecht erst so viel später nach
 	WEGE = 0.75, WEG_WEIT = 65, -- so oft nimmt er beim Streifen einen Ort, an dem Menschen laufen (wenn genug gelernt ist, siehe Lernen.wegAnteil), und so weit weg höchstens
 	UMWEG = 0.15, UMWEG_AB = 45, -- so oft macht er auf langen Strecken einen Bogen
@@ -216,6 +217,9 @@ function W.spart(k: any): boolean
 		w.spart = nil
 	elseif w.spart == nil then
 		w.spart = math.random() < w.s.ladenDeckung
+		w.spartBis = os.clock() + Z.SPART_SEK
+	elseif w.spart and os.clock() > w.spartBis then
+		w.spart = false
 	end
 	return w.spart == true
 end

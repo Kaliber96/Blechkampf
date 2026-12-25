@@ -24,7 +24,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.0 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.0.1 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -741,7 +741,7 @@ end
 -- ---------- Untätige ----------
 -- Wer im Match 2 Minuten lang nichts tut (nicht laufen, umsehen, schießen, drücken), wartet in der Lobby; ein Bot übernimmt seinen Platz.
 -- Sobald er sich dort bewegt, spielt er mit seinem alten Stand weiter. Er wird nie vom Server geworfen.
-local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ausgegeben", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm", "zaehlSek", "mitSek", "menschSek" }
+local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ausgegeben", "ggStufe", "ups", "zmWaffe", "rkWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm", "zaehlSek", "mitSek", "menschSek" }
 local function wartendHinstellen(sp: Player)
 	Lobby.bauen()
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
@@ -758,7 +758,6 @@ local function insWarten(k: any)
 	Z.untaetig[sp] = { werte = { felder = felder, dauer = os.clock() - k.start, id = k.id, team = k.team, alt = k } }
 	kaempferWeg(k)
 	wartendHinstellen(sp)
-	Meldung:FireClient(sp, "Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit.", false)
 	botsAnpassen()
 	senden(sp)
 end
@@ -779,16 +778,22 @@ end
 
 local function untaetigePruefen()
 	if Z.phase == "spiel" then
+		local gegangen: { Player } = {}
 		for _, k in menschen() do
 			local still = k.stillSek or 0
 			if still >= STILL_SEK then
 				insWarten(k)
+				table.insert(gegangen, k.spieler)
 			elseif still >= STILL_SEK - 20 and not k.stillGewarnt then
 				k.stillGewarnt = true
 				Meldung:FireClient(k.spieler, "Bist du noch da? In 20 Sekunden wartest du in der Lobby.", false)
 			elseif still < 1 then
 				k.stillGewarnt = nil
 			end
+		end
+		-- Spielt kein Mensch mehr mit, endet das Match gleich danach: Dann verspricht die Meldung nichts, was nicht geht
+		if #menschen() > 0 then
+			for _, sp in gegangen do Meldung:FireClient(sp, "Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit.", false) end
 		end
 	end
 	if Z.phase == "spiel" and next(Z.untaetig) == nil and Lobby.da() then Lobby.abbauen() end -- der Letzte, der dort wartete, ist gegangen

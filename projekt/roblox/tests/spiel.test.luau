@@ -4088,7 +4088,8 @@ local function gefuehl(k: any)
 		Kampf.waffeSetzen(k, wi)
 		k.ammo = k.werte.mag
 		k.ladenBis, k.letzterSchuss = 0, 0
-		M.lauf(2.5) -- länger als die Pause zwischen zwei Schüssen der langsamsten Waffe
+		k.hp = 1e6
+		M.lauf(2.5, function() k.hp = 1e6 end) -- länger als die Pause zwischen zwei Schüssen der langsamsten Waffe; Bots dürfen ihn dabei nicht erledigen (Saat 1186)
 		k.hp = 1e6
 		Waffe.ruetteln, Waffe.kick = 0, 0
 		zielen()

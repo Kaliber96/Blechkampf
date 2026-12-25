@@ -192,7 +192,8 @@ S.SITZ = SITZ
 -- Server und ist dort gegangen) oder wenn jemand sofort auf denselben Server zurückkommt, während das letzte Speichern noch läuft.
 local sitzNr: { [Player]: number } = {}
 local gehend: { [Player]: boolean } = {} -- das Speichern zum Abschied hat begonnen: danach schreibt für diese Sitzung nichts anderes mehr
-local unterwegs = 0 -- so viele Speichervorgänge laufen gerade (der Server wartet beim Schließen darauf)
+local unterwegs = 0 -- so viele Anfragen an den Speicher laufen gerade, auch beim Laden (der Server wartet beim Schließen darauf)
+local schliesst = false -- der Server geht gerade zu
 S.unterwegs = function(): number return unterwegs end
 
 local function fremd(alt: any): boolean
@@ -204,6 +205,7 @@ end
 -- übernehmen = auch dann nehmen, wenn ein anderer Server eingetragen ist
 local function versuchLaden(sp: Player, uebernehmen: boolean): (string, any)
 	local besetzt, nr = false, 0
+	unterwegs += 1 -- das Laden trägt eine Sperre ein: Ginge der Server mittendrin zu, bliebe sie stehen und der nächste wartete 18 s auf niemanden
 	local ok, erg = pcall(function()
 		return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
 			-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab)
@@ -220,6 +222,7 @@ local function versuchLaden(sp: Player, uebernehmen: boolean): (string, any)
 			return n
 		end)
 	end)
+	unterwegs -= 1
 	if not ok then return "fehler", erg end
 	if besetzt then return "besetzt", nil end
 	geladen[sp] = true
@@ -230,6 +233,7 @@ end
 local function freigeben(sp: Player)
 	local nr = sitzNr[sp]
 	if geladen[sp] and lager then
+		unterwegs += 1
 		pcall(function()
 			(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
 				if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ or (tonumber(alt.sn) or 0) ~= nr then return nil end
@@ -237,6 +241,7 @@ local function freigeben(sp: Player)
 				return alt
 			end)
 		end)
+		unterwegs -= 1
 	end
 	geladen[sp] = nil
 	sitzNr[sp] = nil
@@ -319,8 +324,8 @@ function S.laden(sp: Player)
 			if not sp.Parent then break end
 		end
 	end
-	if not sp.Parent then
-		freigeben(sp) -- schon wieder gegangen, bevor der Stand da war
+	if not sp.Parent or schliesst then
+		freigeben(sp) -- schon wieder gegangen, bevor der Stand da war, oder der Server geht zu
 		return
 	end
 	staende[sp] = flicken(daten)
@@ -1437,6 +1442,7 @@ function S.start()
 		gehend[sp] = nil
 	end)
 	game:BindToClose(function()
+		schliesst = true
 		-- Alle gleichzeitig speichern (nacheinander reicht die Abschaltzeit von rund 30 s bei vollem Server nicht)
 		local offen = 0
 		for _, sp in Players:GetPlayers() do
@@ -1452,6 +1458,7 @@ function S.start()
 		while (offen > 0 or unterwegs > 0) and os.clock() < bis do
 			task.wait(0.1)
 		end
+		schliesst = false -- (nur in den Prüfungen läuft der Server danach weiter)
 	end)
 	task.spawn(function()
 		while true do

@@ -6,10 +6,12 @@ local D, F = holen("shared/Daten"), holen("shared/Fortschritt")
 workspace.CurrentCamera.ViewportSize = M.Vector2.new(1280, 720)
 -- Was der Server jedem Einzelnen schickt
 local stand: { [any]: any } = {}
+local gemeldet: { [any]: { string } } = {} -- wer hier eine Liste hat, dessen Meldungen werden mitgeschrieben
 do
 	local alt = M.meta.METH.FireClient
 	M.meta.METH.FireClient = function(self: any, sp: any, a: any, ...)
 		if self.Name == "Stand" then stand[sp] = a end
+		if self.Name == "Meldung" and gemeldet[sp] then table.insert(gemeldet[sp], tostring(a)) end
 		return alt(self, sp, a, ...)
 	end
 end
@@ -243,6 +245,73 @@ abschnitt("Untätige am Matchende", function()
 	faul[ich] = nil
 	tun(ich, "laden")
 	lauf(0.3)
+end)
+
+-- ---------- Untätig: Was der Spieler gekauft hat, bleibt ihm, und die Meldung verspricht nur, was auch geht ----------
+abschnitt("Untätig: Kauf und Meldung", function()
+	local Raketen = geladen["server/Raketen"]
+	local WIEDER = "Beweg dich, dann spielst du wieder mit."
+	local function versprochen(sp: any): number
+		local zahl = 0
+		for _, t in gemeldet[sp] do
+			if string.find(t, WIEDER, 1, true) then zahl += 1 end
+		end
+		return zahl
+	end
+	local function pause() bis(function() return phase() == "pause" end, 40) end
+	-- 1) Zwei legen im selben Augenblick das Gerät weg
+	local b = dazu("Ida")
+	lauf(0.3)
+	beginn("dm")
+	lauf(1)
+	naechstes("rk")
+	gemeldet[ich], gemeldet[b] = {}, {}
+	faul[ich], faul[b] = true, true
+	Kampf.von(ich).stillSek, Kampf.von(b).stillSek = 1000, 1000
+	lauf(0.6)
+	pruefe("Untätig: Gehen die letzten beiden im selben Augenblick, endet das Match, und keiner bekommt das falsche Versprechen", phase() == "ende" and versprochen(ich) == 0 and versprochen(b) == 0, phase() .. ", " .. versprochen(ich) .. " und " .. versprochen(b))
+	pause()
+	zurueck(ich)
+	zurueck(b)
+	-- 2) Raketenkrieg: Waffe am Ständer gekauft, untätig in der Lobby, wieder da
+	beginn("rk")
+	lauf(1)
+	local k = Kampf.von(ich)
+	local q = Raketen.staender[1]
+	k.schrott = 1000
+	Kampf.versetzen(k, q.pos + M.Vector3.new(3, 3, 0))
+	Raketen.benutzen(k)
+	local gekauft, bezahlt = k.wi, k.schrott <= 1000 - q.p + 20
+	lauf(0.5) -- (der Sprung zum Ständer zählt als Regung)
+	gemeldet[ich] = {}
+	local war = untaetig(ich)
+	local meldungen = versprochen(ich)
+	zurueck(ich)
+	local neu = Kampf.von(ich)
+	pruefe("Raketenkrieg: Die am Ständer gekaufte Waffe ist nach dem Warten in der Lobby noch da", war and bezahlt and gekauft == q.wi and neu ~= nil and neu ~= k and neu.wi == q.wi and neu.rkWaffe == q.wi,
+		string.format("gekauft Waffe %d für %d Schrott, danach %s", gekauft, q.p, tostring(neu and neu.wi)))
+	pruefe("Untätig: Spielt noch jemand mit, sagt die Meldung einmal, wie man zurückkommt – und es geht", war and meldungen == 1 and neu ~= nil, meldungen)
+	-- Wer fällt, verliert sie wie bisher – auch wenn er danach in der Lobby wartet
+	Kampf.tot(neu, nil, false)
+	lauf(0.2)
+	war = untaetig(ich)
+	zurueck(ich)
+	neu = Kampf.von(ich)
+	pruefe("Raketenkrieg: Wer mit der gekauften Waffe fällt, hat sie auch nach dem Warten nicht mehr", war and neu ~= nil and neu.rkWaffe == nil and neu.wi ~= q.wi, tostring(neu and neu.wi))
+	-- 3) Allein: Das Match ist mit ihm zu Ende, also steht auch nichts anderes da
+	weg(b)
+	naechstes("dm")
+	for _, modus in { "rk", "dm" } do
+		if modus == "dm" then beginn("dm") end
+		lauf(1)
+		gemeldet[ich] = {}
+		untaetig(ich)
+		local zahl, danach = versprochen(ich), phase()
+		pruefe("Untätig und allein (" .. modus .. "): Das Match endet, und keine Meldung verspricht, dass man wieder mitspielt", danach == "ende" and zahl == 0, danach .. ", " .. zahl .. " Meldungen")
+		pause()
+		zurueck(ich)
+	end
+	table.clear(gemeldet)
 end)
 
 -- ---------- Wegsuche: Ein Match endet, während Bots noch auf ihren Weg warten, und das nächste läuft auf einer großen Karte ----------

@@ -1281,7 +1281,7 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean, fern: number
 	if zombie then zombieStellen(r, t, ly, tempo, hub, nah) else roboterStellen(r, t, dt, lx, ly, lz, tempo, quer) end
 
 	-- Blinzeln: Die Augen gehen kurz aus (bei Zombies flackern sie öfter)
-	if nah and t >= r.blinkAb then
+	if (nah or r.blinkt) and t >= r.blinkAb then -- (zu bleiben sie auch in der Ferne nicht)
 		r.blinkt = not r.blinkt
 		for _, a in r.augen do a.Transparency = if r.blinkt then 1 else 0 end
 		r.blinkAb = t + (if r.blinkt then 0.1 elseif math.random() < 0.2 then 0.12 elseif zombie then 1 + math.random() * 3 else 2.2 + math.random() * 4)

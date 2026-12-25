@@ -384,6 +384,26 @@ do
 		kamera(w)
 		if f.AugeL.Transparency == 1 and f.AugeR.Transparency == 1 then zu += 1 else auf += 1 end
 	end)
+	-- Läuft er mitten im Blinzeln aus dem Nahbereich, gehen die Augen trotzdem wieder auf
+	local grenze0, wechsel, laengste = Leistung.stufe, 0, 0
+	Leistung.stufe = 1 -- auf „Niedrig“ endet der Nahbereich schon bei 30 Studs
+	for _ = 1, 3 do
+		local geschlossen = false
+		for _ = 1, 700 do
+			M.lauf(0.03, function() kamera(w) end)
+			if f.AugeL.Transparency == 1 then geschlossen = true break end
+		end
+		if not geschlossen then break end
+		wechsel += 1
+		local zuSek = 0
+		M.lauf(3, function()
+			kamera(w, V(0, 3, -60))
+			if f.AugeL.Transparency == 1 or f.AugeR.Transparency == 1 then zuSek += 0.03 end
+		end)
+		laengste = math.max(laengste, zuSek)
+	end
+	Leistung.stufe = grenze0
+	pruefe("Blinzeln: Wer dabei in die Ferne läuft, behält keine dunklen Augen", wechsel == 3 and laengste < 0.5, string.format("%d-mal probiert, längstens %.2f s zu", wechsel, laengste))
 	pruefe("Treffer: Der Roboter zuckt", zuck > 0.08, string.format("%.2f", zuck))
 	pruefe("Blinzeln: Die Augen gehen ab und zu kurz aus", zu >= 2 and zu < auf * 0.12, zu .. " von " .. (zu + auf) .. " Bildern")
 

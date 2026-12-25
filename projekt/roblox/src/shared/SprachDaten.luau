@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 597 Einträge aus Blechduell.html (I18N_EN), 848 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 597 Einträge aus Blechduell.html (I18N_EN), 850 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -430,6 +430,8 @@ M.EN = {
 	["Dämonenschwingen"] = "Demon Wings",
 	["E: Heilen – "] = "E: Heal – ",
 	["EMP trifft: Abwehr lahmgelegt"] = "EMP hit: defences disabled",
+	["EMP verfehlt"] = "EMP missed",
+	["EMP! Abwehr liegt "] = "EMP! Defence is down for ",
 	["ENDSPURT"] = "FINAL SPRINT",
 	["ENDSPURT: doppelter Schrott"] = "FINAL SPRINT: double scrap",
 	["ENTSCHEIDENDE RUNDE"] = "DECIDING ROUND",

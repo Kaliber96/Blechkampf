@@ -18584,7 +18584,7 @@ return Werk
           <string name="Name">SprachDaten</string>
           <string name="Source"><![CDATA[--!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 597 Einträge aus Blechduell.html (I18N_EN), 848 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 597 Einträge aus Blechduell.html (I18N_EN), 850 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -19014,6 +19014,8 @@ M.EN = {
 	["Dämonenschwingen"] = "Demon Wings",
 	["E: Heilen – "] = "E: Heal – ",
 	["EMP trifft: Abwehr lahmgelegt"] = "EMP hit: defences disabled",
+	["EMP verfehlt"] = "EMP missed",
+	["EMP! Abwehr liegt "] = "EMP! Defence is down for ",
 	["ENDSPURT"] = "FINAL SPRINT",
 	["ENDSPURT: doppelter Schrott"] = "FINAL SPRINT: double scrap",
 	["ENTSCHEIDENDE RUNDE"] = "DECIDING ROUND",
@@ -63051,7 +63053,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.0 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.0.1 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -63768,7 +63770,7 @@ end
 -- ---------- Untätige ----------
 -- Wer im Match 2 Minuten lang nichts tut (nicht laufen, umsehen, schießen, drücken), wartet in der Lobby; ein Bot übernimmt seinen Platz.
 -- Sobald er sich dort bewegt, spielt er mit seinem alten Stand weiter. Er wird nie vom Server geworfen.
-local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ausgegeben", "ggStufe", "ups", "zmWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm", "zaehlSek", "mitSek", "menschSek" }
+local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ausgegeben", "ggStufe", "ups", "zmWaffe", "rkWaffe", "schrott", "rkGestartet", "rkAbgefangen", "rkSchaden", "rkPunkte", "rkBauten", "rkTurm", "zaehlSek", "mitSek", "menschSek" }
 local function wartendHinstellen(sp: Player)
 	Lobby.bauen()
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
@@ -63785,7 +63787,6 @@ local function insWarten(k: any)
 	Z.untaetig[sp] = { werte = { felder = felder, dauer = os.clock() - k.start, id = k.id, team = k.team, alt = k } }
 	kaempferWeg(k)
 	wartendHinstellen(sp)
-	Meldung:FireClient(sp, "Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit.", false)
 	botsAnpassen()
 	senden(sp)
 end
@@ -63806,16 +63807,22 @@ end
 
 local function untaetigePruefen()
 	if Z.phase == "spiel" then
+		local gegangen: { Player } = {}
 		for _, k in menschen() do
 			local still = k.stillSek or 0
 			if still >= STILL_SEK then
 				insWarten(k)
+				table.insert(gegangen, k.spieler)
 			elseif still >= STILL_SEK - 20 and not k.stillGewarnt then
 				k.stillGewarnt = true
 				Meldung:FireClient(k.spieler, "Bist du noch da? In 20 Sekunden wartest du in der Lobby.", false)
 			elseif still < 1 then
 				k.stillGewarnt = nil
 			end
+		end
+		-- Spielt kein Mensch mehr mit, endet das Match gleich danach: Dann verspricht die Meldung nichts, was nicht geht
+		if #menschen() > 0 then
+			for _, sp in gegangen do Meldung:FireClient(sp, "Du hast 2 Minuten nichts getan und wartest in der Lobby. Beweg dich, dann spielst du wieder mit.", false) end
 		end
 	end
 	if Z.phase == "spiel" and next(Z.untaetig) == nil and Lobby.da() then Lobby.abbauen() end -- der Letzte, der dort wartete, ist gegangen
@@ -68824,7 +68831,8 @@ S.SITZ = SITZ
 -- Server und ist dort gegangen) oder wenn jemand sofort auf denselben Server zurückkommt, während das letzte Speichern noch läuft.
 local sitzNr: { [Player]: number } = {}
 local gehend: { [Player]: boolean } = {} -- das Speichern zum Abschied hat begonnen: danach schreibt für diese Sitzung nichts anderes mehr
-local unterwegs = 0 -- so viele Speichervorgänge laufen gerade (der Server wartet beim Schließen darauf)
+local unterwegs = 0 -- so viele Anfragen an den Speicher laufen gerade, auch beim Laden (der Server wartet beim Schließen darauf)
+local schliesst = false -- der Server geht gerade zu
 S.unterwegs = function(): number return unterwegs end
 
 local function fremd(alt: any): boolean
@@ -68836,6 +68844,7 @@ end
 -- übernehmen = auch dann nehmen, wenn ein anderer Server eingetragen ist
 local function versuchLaden(sp: Player, uebernehmen: boolean): (string, any)
 	local besetzt, nr = false, 0
+	unterwegs += 1 -- das Laden trägt eine Sperre ein: Ginge der Server mittendrin zu, bliebe sie stehen und der nächste wartete 18 s auf niemanden
 	local ok, erg = pcall(function()
 		return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
 			-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab)
@@ -68852,6 +68861,7 @@ local function versuchLaden(sp: Player, uebernehmen: boolean): (string, any)
 			return n
 		end)
 	end)
+	unterwegs -= 1
 	if not ok then return "fehler", erg end
 	if besetzt then return "besetzt", nil end
 	geladen[sp] = true
@@ -68862,6 +68872,7 @@ end
 local function freigeben(sp: Player)
 	local nr = sitzNr[sp]
 	if geladen[sp] and lager then
+		unterwegs += 1
 		pcall(function()
 			(lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
 				if type(alt) ~= "table" or type(alt.sitz) ~= "table" or alt.sitz.id ~= SITZ or (tonumber(alt.sn) or 0) ~= nr then return nil end
@@ -68869,6 +68880,7 @@ local function freigeben(sp: Player)
 				return alt
 			end)
 		end)
+		unterwegs -= 1
 	end
 	geladen[sp] = nil
 	sitzNr[sp] = nil
@@ -68951,8 +68963,8 @@ function S.laden(sp: Player)
 			if not sp.Parent then break end
 		end
 	end
-	if not sp.Parent then
-		freigeben(sp) -- schon wieder gegangen, bevor der Stand da war
+	if not sp.Parent or schliesst then
+		freigeben(sp) -- schon wieder gegangen, bevor der Stand da war, oder der Server geht zu
 		return
 	end
 	staende[sp] = flicken(daten)
@@ -70069,6 +70081,7 @@ function S.start()
 		gehend[sp] = nil
 	end)
 	game:BindToClose(function()
+		schliesst = true
 		-- Alle gleichzeitig speichern (nacheinander reicht die Abschaltzeit von rund 30 s bei vollem Server nicht)
 		local offen = 0
 		for _, sp in Players:GetPlayers() do
@@ -70084,6 +70097,7 @@ function S.start()
 		while (offen > 0 or unterwegs > 0) and os.clock() < bis do
 			task.wait(0.1)
 		end
+		schliesst = false -- (nur in den Prüfungen läuft der Server danach weiter)
 	end)
 	task.spawn(function()
 		while true do
@@ -70141,6 +70155,7 @@ W.ZAHLEN = {
 	RAST_MAX = 5, LAUFZEIT = 5, -- Rast an einem Wegpunkt höchstens so lange; so lange läuft er im Mittel zwischen zweien
 	LADEN = 2.6, -- „laden“ ist der mittlere Rest im Magazin: Er lädt nach, sobald weniger als das 2,6-fache davon drin ist
 	SPART = 0.2, -- unter diesem Rest geht er zum Nachladen in Deckung (so oft, wie es sein Stil vorgibt), statt bis zur letzten Kugel zu schießen
+	SPART_SEK = 2, -- so lange höchstens: Findet er bis dahin keine Ruhe zum Laden, schießt er den Rest leer (sonst lief er mehr als 10 s vor dem Gegner her, ohne sich zu wehren)
 	VERGISST = 0.2, VERGISST_SEK = 2.5, -- so oft lädt er nach einem Gefecht erst so viel später nach
 	WEGE = 0.75, WEG_WEIT = 65, -- so oft nimmt er beim Streifen einen Ort, an dem Menschen laufen (wenn genug gelernt ist, siehe Lernen.wegAnteil), und so weit weg höchstens
 	UMWEG = 0.15, UMWEG_AB = 45, -- so oft macht er auf langen Strecken einen Bogen
@@ -70320,6 +70335,9 @@ function W.spart(k: any): boolean
 		w.spart = nil
 	elseif w.spart == nil then
 		w.spart = math.random() < w.s.ladenDeckung
+		w.spartBis = os.clock() + Z.SPART_SEK
+	elseif w.spart and os.clock() > w.spartBis then
+		w.spart = false
 	end
 	return w.spart == true
 end
@@ -103014,7 +103032,7 @@ local function bewegen(r: Rec, dt: number, t: number, nah: boolean, fern: number
 	if zombie then zombieStellen(r, t, ly, tempo, hub, nah) else roboterStellen(r, t, dt, lx, ly, lz, tempo, quer) end
 
 	-- Blinzeln: Die Augen gehen kurz aus (bei Zombies flackern sie öfter)
-	if nah and t >= r.blinkAb then
+	if (nah or r.blinkt) and t >= r.blinkAb then -- (zu bleiben sie auch in der Ferne nicht)
 		r.blinkt = not r.blinkt
 		for _, a in r.augen do a.Transparency = if r.blinkt then 1 else 0 end
 		r.blinkAb = t + (if r.blinkt then 0.1 elseif math.random() < 0.2 then 0.12 elseif zombie then 1 + math.random() * 3 else 2.2 + math.random() * 4)
