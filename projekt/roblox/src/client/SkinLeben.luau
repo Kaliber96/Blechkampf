@@ -34,6 +34,7 @@ end
 
 local function ausziehen(r: Rec)
 	if r.kleid then
+		r.kleid.aus() -- umgeformte Grundteile des Roboters zurückstellen
 		r.kleid.ordner:Destroy()
 		r.kleid = nil
 	end
@@ -47,6 +48,7 @@ local function ordnen(t: number, cam: Camera)
 	for i = #liste, 1, -1 do
 		local r = liste[i]
 		if not r.figur.Parent then
+			ausziehen(r) -- wer nur ausgehängt statt zerstört wurde, bliebe sonst für immer in SkinBild.getragen stehen
 			table.remove(liste, i)
 			continue
 		end

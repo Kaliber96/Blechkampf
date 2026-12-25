@@ -1428,6 +1428,7 @@ function G.zerfall(e: any): boolean
 	end
 	for i, q in best.brocken do
 		if anzahl >= hoechstens then break end
+		if q.Transparency >= 1 then continue end -- hat der Skin ausgeblendet
 		local w = wrackTeil(t)
 		if not w then break end
 		anzahl += 1

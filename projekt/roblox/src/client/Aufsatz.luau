@@ -151,6 +151,67 @@ end)
 A.LISTE = LISTE
 
 local FORM: { [string]: Enum.PartType } = { q = Enum.PartType.Block, k = Enum.PartType.Ball, z = Enum.PartType.Cylinder }
+-- Manche Skins machen Bauch, Kopf oder Stiefel dicker: Der Aufsatz steckte dann darin. Er rückt darum nach außen, bis das meiste von ihm zu sehen ist.
+-- stuecke = seine Teile an einem Körperteil, s = Maß der Figur
+type Stueck = { teil: any, naht: Weld }
+local function lage(p: BasePart): CFrame -- aus der Verbindung gerechnet: Gleich nach dem Anziehen stehen die Teile noch nicht an ihrem Platz
+	local j: any = p:FindFirstChildOfClass("Weld") or p:FindFirstChildOfClass("Motor6D")
+	if j and j.Part0 and (j:IsA("Weld") or j.Name == "SkinZug") then return j.Part0.CFrame * j.C0 * (if j:IsA("Weld") then CFrame.new() else j.Transform) end
+	return p.CFrame
+end
+type Umriss = { { any } } -- je sichtbares Teil der Figur: Lage, Kehrwert, halbe Größe, rund?, Walze?
+local function umriss(figur: Model): Umriss
+	local l: Umriss = {}
+	for _, p in figur:GetDescendants() do
+		if not p:IsA("BasePart") or p.Transparency > 0.7 or p.Parent and p.Parent.Name == "Aufsatz" then continue end
+		local cf = lage(p)
+		local form = if p:IsA("Part") then p.Shape else nil -- Keile haben keine
+		table.insert(l, { cf.Position, cf:Inverse(), p.Size / 2, p:FindFirstChildOfClass("SpecialMesh") ~= nil or form == Enum.PartType.Ball, form == Enum.PartType.Cylinder })
+	end
+	return l
+end
+local function hinausruecken(alles: Umriss, an: BasePart, stuecke: { Stueck }, s: number)
+	local mitte = V(0, 0, 0)
+	for _, e in stuecke do mitte += e.naht.C0.Position / #stuecke end
+	-- nach vorn, hinten, links oder rechts: dorthin, wo der Aufsatz ohnehin sitzt; sonst nach oben
+	local weg = if math.max(math.abs(mitte.X), math.abs(mitte.Z)) < 0.12 * s then V(0, 1, 0) elseif math.abs(mitte.X) > math.abs(mitte.Z) then V(math.sign(mitte.X), 0, 0) else V(0, 0, math.sign(mitte.Z))
+	local hier = an.CFrame * mitte
+	local koerper: Umriss = {}
+	for _, k in alles do
+		if (k[1] - hier).Magnitude < k[3].Magnitude + 1.6 * s then table.insert(koerper, k) end
+	end
+	local function frei(d: number): number
+		local n = 0
+		for _, e in stuecke do
+			local g = e.teil.Size
+			local punkt = an.CFrame * (e.naht.C0.Position + weg * (d + math.min(g.X, g.Y, g.Z) * 0.5))
+			local zu = false
+			for _, k in koerper do
+				local q, h = k[2] * punkt, k[3]
+				local x, y, z = q.X / h.X, q.Y / h.Y, q.Z / h.Z
+				if math.abs(x) < 1 and math.abs(y) < 1 and math.abs(z) < 1 and (not k[4] or x * x + y * y + z * z < 1) and (not k[5] or y * y + z * z < 1) then
+					zu = true
+					break
+				end
+			end
+			if not zu then n += 1 end
+		end
+		return n / #stuecke
+	end
+	local best, wie = 0, frei(0)
+	for i = 1, 10 do
+		if wie >= 0.75 then break end
+		local f = frei(i * 0.12 * s)
+		if f > wie then best, wie = i * 0.12 * s, f end
+	end
+	if best == 0 then return end
+	for _, e in stuecke do
+		local c = e.naht.C0
+		if an.Name == "Kuppel" and math.abs(c.X) + math.abs(c.Z) < 0.1 * s then continue end -- ein Reif um den Kopf bleibt in der Mitte
+		e.naht.C0 = c + weg * best
+		e.teil.CFrame = an.CFrame * e.naht.C0
+	end
+end
 local lauscht: { [Model]: RBXScriptConnection } = setmetatable({}, { __mode = "k" }) :: any -- je Figur eine Verbindung für das Energieschild
 -- Hängt die Aufsätze an die Figur; gibt zurück, wie viele Fähigkeiten man jetzt sieht (für die Prüfungen)
 function A.anbauen(figur: Model, ups: string): number
@@ -170,11 +231,13 @@ function A.anbauen(figur: Model, ups: string): number
 	local s: number = if type(mass) == "number" then mass else 1
 	local belegt: { [string]: boolean } = {}
 	local n = 0
+	local koerper = if figur:FindFirstChild("SkinBild") then umriss(figur) else nil
 	for _, e in LISTE do
 		if n >= hoechstens then break end
 		if not hat[e.id] or belegt[e.a.platz] then continue end
 		belegt[e.a.platz] = true
 		n += 1
+		local je: { [string]: { an: BasePart, stuecke: { Stueck } } } = {} -- was links und rechts am selben Teil sitzt, rückt jedes für sich nach außen
 		e.a.f(function(anName: string, form: string, groesse: Vector3, ort: Vector3, farbe: Color3, mat: Enum.Material?, dreh: Dreh, durch: number?)
 			local an = figur:FindFirstChild(anName)
 			if not an or not an:IsA("BasePart") then return end
@@ -201,7 +264,14 @@ function A.anbauen(figur: Model, ups: string): number
 			w.Parent = p
 			p.CFrame = an.CFrame * w.C0
 			p.Parent = ordner
+			local seite = anName .. (if e.a.platz ~= "ruecken" and math.abs(ort.X) > 0.4 then tostring(math.sign(ort.X)) else "")
+			local g = je[seite] or { an = an, stuecke = {} }
+			je[seite] = g
+			table.insert(g.stuecke, { teil = p, naht = w })
 		end)
+		if koerper and e.a.platz ~= "huelle" then
+			for _, g in je do hinausruecken(koerper, g.an, g.stuecke, s) end
+		end
 	end
 	ordner.Parent = figur
 	-- Energieschild: nur zu sehen, solange es geladen ist
@@ -225,7 +295,15 @@ local function gekommen(figur: Instance)
 		end
 		local ups = figur:GetAttribute("Ups")
 		local ich = Players.LocalPlayer
-		if type(ups) == "string" and not (ich and ich.Character == figur) then A.anbauen(figur, ups) end
+		if type(ups) ~= "string" or ich and ich.Character == figur then return end
+		A.anbauen(figur, ups)
+		-- Der Skin kommt oft später (SkinLeben.luau zieht einen nach dem anderen an): dann neu, passend zu seiner Gestalt
+		figur.ChildAdded:Connect(function(k: Instance)
+			if k.Name ~= "SkinBild" then return end
+			task.delay(0.1, function() -- nicht im selben Bild wie das Anziehen
+				if figur.Parent and k.Parent then A.anbauen(figur, ups) end
+			end)
+		end)
 	end)
 end
 function A.start()

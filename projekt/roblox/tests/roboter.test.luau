@@ -29,7 +29,7 @@ local function lagen(f: any): ({ [any]: any }, number)
 		if lage[p] then doppelt += 1 return end
 		lage[p] = c
 		for _, j in kinder[p] or {} do
-			local q = c * (ruhe[j] or j.C0 or M.CFrame.new()) -- die Züge der Skins (SkinZug) haben keinen Versatz
+			local q = c * (ruhe[j] or j.C0 or M.CFrame.new()) -- die Züge der alten Skins (SkinZug) haben keinen Versatz
 			if j.Transform then q = q * j.Transform end
 			if j.C1 then q = q * j.C1:Inverse() end
 			rein(j.Part1, q)
@@ -1270,7 +1270,7 @@ do
 				local f = Bau.roboter({ name = "x", farbe = a, arm = b, skin = i0, hut = hut })
 				local kleid = SB.anziehen(f, i0, stufe)
 				if not kleid or f:GetAttribute("Skin") ~= i0 then falsch ..= n .. " leer " continue end
-				meiste[stufe] = math.max(meiste[stufe], kleid.anzahl)
+				if not SB.NEU[n] then meiste[stufe] = math.max(meiste[stufe], kleid.anzahl) end -- neue Skins: Abschnitt 8b
 				if stufe == 3 and hut == 0 then
 					if kleid.anzahl < 5 then falsch ..= n .. " kaum Teile " end
 					local abdruck = ""
@@ -1313,30 +1313,57 @@ do
 		end
 	end
 	pruefe("Skins: Alle " .. (#D.SKINS - 1) .. " haben eigene Muster und Anbauten, keine zwei gleich, nichts davon ist treffbar oder lose", falsch == "", string.sub(falsch, 1, 300))
-	pruefe("Skins: höchstens 6 Teile auf Niedrig, 14 auf Mittel, 30 auf Hoch", meiste[1] <= 6 and meiste[2] <= 14 and meiste[3] <= 30, table.concat(meiste, "/"))
-	do -- Flügel: auf jeder Grafikstufe links so viele Federn wie rechts
-		local SBx, einseitig, mit = holen("shared/SkinBild"), "", 0
-		for _, stufe in { 1, 2, 3 } do
-			for i = 2, #D.SKINS do
-				local f = Bau.roboter({ name = "Flügel", farbe = M.Color3.new(1, 0, 0), akzent = M.Color3.new(0, 1, 0), skin = i - 1 })
-				f.Parent = workspace
-				local a = SBx.anziehen(f, i - 1, stufe)
-				local l, r = 0, 0
-				if a then
-					a.bild(5, 0)
-					for _, t in a.ordner:GetChildren() do
-						local g = t:FindFirstChildOfClass("Motor6D")
-						if g and g.Part0.Name == "Bauch" and math.abs(t.Size.Y - 0.34) < 1e-3 and math.abs(t.Size.Z - 0.07) < 1e-3 then
-							if g.Transform.Position.X < 0 then l += 1 else r += 1 end
+	pruefe("Skins in alter Bauart: höchstens 6 Teile auf Niedrig, 14 auf Mittel, 30 auf Hoch", meiste[1] <= 6 and meiste[2] <= 14 and meiste[3] <= 30, table.concat(meiste, "/"))
+	do -- Flügel, Klingen, Sicheln: auf jeder Grafikstufe und mit Hut hinten links so viele große Teile neben dem Körper wie rechts (über den Knien, darunter schwingt mancher Schwanz)
+		-- (nicht dabei sind die absichtlich ungleichen: Zwielicht, Silberwache, Magmariss, Kätzchen, Rubinfürst, Tarnfleck, Pixel …)
+		local PAARIG = { "Marienkäfer", "Regenbogen", "Chrom", "Holo-Glitzer", "Graffiti", "Galaxie", "Saphirkern", "Ewige Legende", "Drachenfürst" }
+		local function zaehlt(i: number): (string, number)
+			local n, mit = "", 0
+			for stufe = 1, 3 do
+				for _, hut in { 0, 7 } do
+					local f = Bau.roboter({ name = "Flügel", farbe = M.Color3.new(1, 0, 0), akzent = M.Color3.new(0, 1, 0), skin = i, hut = hut })
+					local a = SB.anziehen(f, i, stufe, true)
+					local l, r = 0, 0
+					if a then
+						a.bild(5, 0)
+						local mitte = f.PrimaryPart.CFrame:Inverse()
+						for _, t in a.ordner:GetChildren() do
+							if not t:IsA("BasePart") or t.Name ~= "SkinTeil" then continue end
+							local o, g = (mitte * t.CFrame).Position, t.Size
+							if o.Z > 0.35 and o.Y > -0.9 and math.abs(o.X) > 0.8 and math.max(g.X, g.Y, g.Z) > 0.45 then if o.X < 0 then l += 1 else r += 1 end end
 						end
 					end
+					if l + r > 0 then mit += 1 end
+					if l ~= r then n ..= string.format("%s Stufe %d%s: %d/%d; ", D.SKINS[i + 1].n, stufe, if hut > 0 then " mit Hut" else "", l, r) end
 				end
-				if l + r > 0 then mit += 1 end
-				if l ~= r then einseitig ..= string.format("%s Stufe %d: %d/%d; ", D.SKINS[i].n, stufe, l, r) end
-				f:Destroy()
+			end
+			return n, mit
+		end
+		local einseitig, mit, letzter = "", 0, 1
+		for _, n in PAARIG do
+			for i = 1, #D.SKINS - 1 do
+				if D.SKINS[i + 1].n ~= n then continue end
+				local text, zahl = zaehlt(i)
+				einseitig, mit, letzter = einseitig .. text, mit + zahl, i
 			end
 		end
-		pruefe("Skins: Flügel haben auf jeder Grafikstufe links so viele Federn wie rechts", einseitig == "" and mit >= 9, einseitig .. mit .. " Fälle")
+		pruefe("Skins: Flügel haben auf jeder Grafikstufe links so viele Federn wie rechts", einseitig == "" and mit >= 6 * #PAARIG - 6, einseitig .. mit .. " Fälle")
+		local n0 = D.SKINS[letzter + 1].n
+		local rezept = SB.BAU[n0]
+		SB.BAU[n0] = function(w: any)
+			rezept(w)
+			local weg = false
+			w.immer(function() -- erst jetzt liegen die Federn an ihrem Platz
+				local mitte = w.figur.PrimaryPart.CFrame:Inverse()
+				for _, z in w.zuege do
+					local o = (mitte * z.teil.CFrame).Position
+					if not weg and z.teil.Size.Magnitude > 1 and o.X > 0.9 and o.Y > 0 and o.Z > 0.35 then z.teil.Size, weg = V(0.1, 0.1, 0.1), true end
+				end
+			end)
+		end
+		local gegen = zaehlt(letzter)
+		SB.BAU[n0] = rezept
+		pruefe("Gegenprobe: Ein Flügel, dem rechts eine Feder fehlt, fällt auf", gegen ~= "" and einseitig == "", gegen)
 	end
 	pruefe("Skins: Jeder bewegt sich oder leuchtet im Wechsel", bewegt == #D.SKINS - 1, bewegt .. " von " .. (#D.SKINS - 1) .. (if starr ~= "" then ", starr: " .. starr else ""))
 	-- Mannschaft: Der Lack behält die Teamfarbe, auch bei Skins, die sonst die Farbe wechseln
@@ -1385,7 +1412,7 @@ do
 		end
 		if gut then
 			local zahlen = {}
-			for stufe, soll in { 6, 14, 30 } do
+			for stufe, soll in { 10, 24, 50 } do
 				local _, k = zieh(stufe)
 				table.insert(zahlen, k.anzahl)
 				local neon = 0
@@ -1432,7 +1459,7 @@ do
 			end
 			gut = gut and ft.PanzerL.Color:ToHex() == C(70, 140, 255):ToHex()
 		end
-		pruefe("Drachenfürst: 6/14/30 Teile, keiner trägt mehr; die Glut bricht regelmäßig aus; ohne Hörner unterm Hut; im Team ganz in der Teamfarbe", gut, sagt)
+		pruefe("Drachenfürst: 10/24/50 Teile, keiner trägt mehr; die Glut bricht regelmäßig aus; ohne Hörner unterm Hut; im Team ganz in der Teamfarbe", gut, sagt)
 	end
 
 	-- SkinLeben: nur nah, begrenzte Anzahl, folgt der Grafikstufe, nie vor der eigenen Ich-Sicht
@@ -1493,7 +1520,624 @@ do
 	fern:Destroy()
 	M.lauf(0.5)
 	pruefe("Skins im Match: Verschwundene Figuren werden vergessen", #SL.liste == 0, #SL.liste .. " übrig")
+	-- Nur ausgehängt (Parent = nil, wie Roblox es mit Figuren außer Reichweite macht) statt zerstört: Auch dann bleibt nichts im Speicher
+	do
+		local function merkt(): number
+			local z = 0
+			for _ in SB.getragen do z += 1 end
+			return z
+		end
+		Leistung.stufe = 3
+		local vorher, an = merkt(), 0
+		for runde = 1, 3 do
+			local weg = {}
+			for i = 1, 4 do table.insert(weg, (stelle({ name = "W" .. i, farbe = C(90, 90, 200), skin = 40 + i }, V(i * 3 - 8, 2.3, -10)))) end
+			M.lauf(2)
+			an = math.max(an, merkt() - vorher)
+			for _, f in weg do f.Parent = nil end
+			M.lauf(0.5)
+		end
+		local rest = merkt() - vorher
+		pruefe("Skins im Match: Wer nur ausgehängt wird, bleibt nicht im Speicher", an == 4 and rest == 0, an .. " trugen einen Skin, " .. rest .. " blieben")
+		-- Gegenprobe: ohne das Ausziehen bliebe der Eintrag stehen
+		local f = Bau.roboter({ name = "x", farbe = C(90, 90, 200), skin = 41 })
+		local k = SB.anziehen(f, 41, 3)
+		f.Parent = nil
+		local bleibt = merkt() - vorher
+		k.aus()
+		pruefe("Gegenprobe: Ohne das Ausziehen bliebe er im Speicher", bleibt == 1 and merkt() == vorher, bleibt .. " Eintrag")
+	end
 	Leistung.stufe = stufe0
+end
+
+-- 8b) Neue Skins (T.NEU in SkinTeil1 bis 3, gebaut mit SkinForm.luau): am Umriss zu erkennen, begrenzte Teile, Teamfarbe, Hut, Überstand, sauberes Aufräumen.
+-- Jede Prüfung hat eine Gegenprobe: ein absichtlich falscher Skin, der auffallen muss.
+do
+	local NOCH_ALT = 0 -- so viele Skins dürfen noch das alte Aussehen haben: Alle 54 sind umgebaut
+	local UMRISS_MIN = 0.12 -- Anteil der Schattenfläche, den zwei Skins nicht gemeinsam haben (vorn und schräg im Mittel; früher lagen 1102 von 1485 Paaren darunter)
+	local SB, Werk = holen("shared/SkinBild"), holen("shared/SkinWerk")
+	holen("shared/Fortschritt") -- hängt den Drachenfürst an die Liste
+	local ROT, BLAU = Bau.farbe(D.TEAMFARBEN[1][1]), Bau.farbe(D.TEAMFARBEN[2][1])
+	local BREIT, HOCH = 48, 60
+	local neue, alt = {}, 0
+	for i = 1, #D.SKINS - 1 do if SB.NEU[D.SKINS[i + 1].n] then table.insert(neue, i) else alt += 1 end end
+	local function figur(nr: number, team: Color3?, hut: number?): any
+		local a, b = SB.farben(nr)
+		return Bau.roboter({ name = "x", farbe = if team and a then team:Lerp(a, 0.25) else team or a or C(200, 90, 80), arm = b, akzent = team or C(61, 252, 255), skin = nr, hut = hut or 0, team = team ~= nil }) -- im Team wie Kampf.luau: drei Viertel Teamfarbe, ein Viertel Skin, Arme des Skins
+	end
+	local function bilder(f: any): { any }
+		local l, v = Umriss.lesen(f), {}
+		for _, w in { 0, 0.7 } do table.insert(v, { Umriss.malen(l, w, 0, BREIT, HOCH, 3.0, 2.75, true) }) end
+		return v
+	end
+	-- Ein falscher Skin für die Gegenproben: tauscht für einen Aufruf das Baurezept
+	local function mitRezept(nr: number, rezept: (any) -> (), f: () -> ()): ()
+		local n = D.SKINS[nr + 1].n
+		local vorher = SB.BAU[n]
+		SB.BAU[n] = rezept
+		local gut, sagt = pcall(f)
+		SB.BAU[n] = vorher
+		if not gut then error(sagt) end
+	end
+	local NR = neue[1]
+	pruefe("Neue Skins: höchstens " .. NOCH_ALT .. " tragen noch das alte Aussehen", alt <= NOCH_ALT, alt .. " alt, " .. #neue .. " neu")
+
+	-- Die Lagen, mit denen das Werkzeug rechnet, stimmen mit dem Roboter überein
+	do
+		local f, schief = figur(0), ""
+		local w0 = f.PrimaryPart.CFrame
+		for n, cf in Werk.RUHE do
+			local p = f:FindFirstChild(n)
+			local d = if p then w0:Inverse() * p.CFrame else nil
+			if not d or (d.Position - cf.Position).Magnitude > 0.01 or (d.LookVector - cf.LookVector).Magnitude > 0.01 or (d.UpVector - cf.UpVector).Magnitude > 0.01 then schief ..= n .. " " end
+		end
+		pruefe("Neue Skins: Das Werkzeug kennt die Grundstellung des Roboters", schief == "", schief)
+	end
+
+	-- Umriss: keine zwei neuen Skins und keiner und der Standard-Roboter werfen denselben Schatten
+	do
+		local v = { [0] = bilder(figur(0)) }
+		local gesicht = ""
+		local MARKE = C(255, 0, 255)
+		local function sichtbar(f: any): number -- wie viele der drei Lichter (Augen, Brust) man von vorn sieht
+			local n = 0
+			for _, name in { "AugeL", "AugeR", "Brustlicht" } do
+				local p = f[name]
+				local c = p.Color
+				p.Color = MARKE
+				local _, bild = Umriss.malen(Umriss.lesen(f), 0, 0, 60, 60, 1.4, 3.3, true)
+				p.Color = c
+				local punkte = 0
+				for i = 0, 60 * 60 - 1 do if buffer.readf32(bild, i * 12) > 0.99 and buffer.readf32(bild, i * 12 + 4) < 0.13 and buffer.readf32(bild, i * 12 + 8) > 0.99 then punkte += 1 end end
+				if punkte >= 8 then n += 1 end
+			end
+			return n
+		end
+		for _, i in neue do
+			local f = figur(i)
+			SB.anziehen(f, i, 3, true).bild(3.3, 0)
+			v[i] = bilder(f)
+			if sichtbar(f) < 3 then gesicht ..= D.SKINS[i + 1].n .. " " end
+		end
+		local gleich, kleinster, wer = "", 9, ""
+		local function paar(a: number, b: number): number
+			return (Umriss.abstand(v[a][1], v[b][1], BREIT * HOCH) + Umriss.abstand(v[a][2], v[b][2], BREIT * HOCH)) / 2
+		end
+		for k, a in neue do
+			for j = 0, k - 1 do
+				local b = if j == 0 then 0 else neue[j]
+				local d = paar(a, b)
+				if d < kleinster then kleinster, wer = d, D.SKINS[a + 1].n .. " / " .. D.SKINS[b + 1].n end
+				if d < UMRISS_MIN then gleich ..= string.format("%s / %s %.3f; ", D.SKINS[a + 1].n, D.SKINS[b + 1].n, d) end
+			end
+		end
+		pruefe("Neue Skins: Jeder ist am schwarzen Umriss zu erkennen", gleich == "" and #neue > 1, gleich .. string.format("kleinster Abstand %.3f (%s)", kleinster, wer))
+		pruefe("Neue Skins: Augen und Brustlicht sind von vorn zu sehen", gesicht == "", gesicht)
+		-- Gegenprobe: nur Farbe und ein paar Flecken (so waren die alten Skins) fällt durch; ein Brett vor dem Gesicht auch
+		mitRezept(NR, function(w: any) Werk.flecken(w, 14, "k", V(0.2, 0.2, 0.1), C(20, 20, 20)) end, function()
+			local f = figur(NR)
+			SB.anziehen(f, NR, 3, true)
+			v[-1] = bilder(f)
+		end)
+		local brett
+		mitRezept(NR, function(w: any) w.n("kopf", "q", V(1.2, 0.5, 0.1), M.CFrame.new(0, 1.44, -1), C(20, 20, 20)) end, function()
+			brett = figur(NR)
+			SB.anziehen(brett, NR, 3, true)
+		end)
+		pruefe("Gegenprobe: Ein nur bemalter Roboter und ein verdecktes Gesicht fallen auf", paar(-1, 0) < UMRISS_MIN and sichtbar(brett) == 1, string.format("%.3f, %d Lichter", paar(-1, 0), sichtbar(brett)))
+	end
+
+	-- Teile: nie an die Grenze gestoßen (sonst fehlt einseitig etwas), auf „Hoch“ mehr als auf „Mittel“, auf „Niedrig“ schon das Wichtigste
+	do
+		local function zaehlt(i: number): (string, { number })
+			local n, zahl = "", { 0, 0, 0 }
+			for stufe = 1, 3 do
+				for _, hut in { 0, 7 } do
+					for _, team in { false, ROT } do
+						local k = SB.anziehen(figur(i, team or nil, hut), i, stufe)
+						if k.zuviel > 0 or k.anzahl > Werk.GRENZEN[stufe] then n ..= string.format("%s Stufe %d: %d+%d; ", D.SKINS[i + 1].n, stufe, k.anzahl, k.zuviel) end
+						if hut == 0 then zahl[stufe] = math.max(zahl[stufe], k.anzahl) end
+					end
+				end
+			end
+			if zahl[1] < 4 or zahl[2] <= zahl[1] or zahl[3] <= zahl[2] then n ..= D.SKINS[i + 1].n .. " " .. table.concat(zahl, "/") .. "; " end
+			return n, zahl
+		end
+		local falsch, meiste = "", { 0, 0, 0 }
+		for _, i in neue do
+			local n, zahl = zaehlt(i)
+			falsch ..= n
+			for s = 1, 3 do meiste[s] = math.max(meiste[s], zahl[s]) end
+		end
+		pruefe("Neue Skins: höchstens " .. table.concat(Werk.GRENZEN, "/") .. " Teile je Grafikstufe, und keines wird abgewiesen", falsch == "" and #neue > 0, falsch .. "höchstens " .. table.concat(meiste, "/"))
+		local gegen = ""
+		mitRezept(NR, function(w: any) for _ = 1, 30 do w.l("brust", "q", V(0.1, 0.1, 0.1), M.CFrame.new()) end end, function() gegen = zaehlt(NR) end)
+		pruefe("Gegenprobe: Ein Skin mit zu vielen Teilen fällt auf", gegen ~= "")
+	end
+
+	-- Teamfarbe: Von vorn und von hinten trägt ein großer Teil der sichtbaren Fläche die Farbe des Teams
+	do
+		local function anteil(i: number, team: Color3, stufe: number): number
+			local f = figur(i, team)
+			SB.anziehen(f, i, stufe, true).bild(4, 0)
+			local ziel, klein = (team:ToHSV()), 1
+			local l = Umriss.lesen(f)
+			for _, w in { 0.4, math.pi + 0.4 } do
+				local tief, bild = Umriss.malen(l, w, 0.1, 36, 45, 3.0, 2.75, true)
+				local da, drin = 0, 0
+				for p = 0, 36 * 45 - 1 do
+					if buffer.readf32(tief, p * 4) < 1e8 then
+						da += 1
+						local r, g, b = buffer.readf32(bild, p * 12), buffer.readf32(bild, p * 12 + 4), buffer.readf32(bild, p * 12 + 8)
+						local h, s, hell = M.Color3.new(math.min(1, r), math.min(1, g), math.min(1, b)):ToHSV()
+						local weg = math.abs(h - ziel)
+						if math.min(weg, 1 - weg) < 0.06 and s > 0.35 and hell > 0.2 then drin += 1 end
+					end
+				end
+				klein = math.min(klein, drin / math.max(1, da))
+			end
+			return klein
+		end
+		local falsch, wenig, wer = "", 1, ""
+		for _, i in neue do
+			for _, team in { ROT, BLAU } do
+				for _, stufe in { 1, 3 } do
+					local a = anteil(i, team, stufe)
+					if a < wenig then wenig, wer = a, D.SKINS[i + 1].n end
+					if a < 0.3 then falsch ..= string.format("%s %d %%; ", D.SKINS[i + 1].n, a * 100) end
+				end
+			end
+		end
+		pruefe("Neue Skins: Im Team tragen von vorn und von hinten mindestens 30 % der Fläche die Teamfarbe", falsch == "", falsch .. string.format("am wenigsten %d %% (%s)", wenig * 100, wer))
+		local gegen = 1
+		mitRezept(NR, function(w: any) w.n("brust", "e", V(3, 4.6, 2.6), M.CFrame.new(0, 0, 0), C(200, 200, 200)) end, function() gegen = anteil(NR, ROT, 3) end)
+		pruefe("Gegenprobe: Ein grauer Überzug über der Teamfarbe fällt auf", gegen < 0.3, string.format("%d %%", gegen * 100))
+	end
+
+	-- Hut, Überstand und Lagen: gemessen an den Gelenken, wie im Match
+	local function kasten(cf: any, g: any): (any, any) -- halbe Maße in Richtung der Achsen
+		local r, u, b = cf.RightVector, cf.UpVector, cf.LookVector
+		return cf.Position, V(math.abs(r.X) * g.X + math.abs(u.X) * g.Y + math.abs(b.X) * g.Z, math.abs(r.Y) * g.X + math.abs(u.Y) * g.Y + math.abs(b.Y) * g.Z, math.abs(r.Z) * g.X + math.abs(u.Z) * g.Y + math.abs(b.Z) * g.Z) / 2
+	end
+	local function fehler(i: number): string
+		local n = ""
+		for _, hut in { 0, 7 } do
+			local f = figur(i, nil, hut)
+			local mitte = f.PrimaryPart.Position
+			local kuppel = f.Kuppel.Size
+			local k = SB.anziehen(f, i, 3)
+			if hut > 0 and (f.Kuppel.Size - kuppel).Magnitude > 1e-3 then n ..= "Kopf unterm Hut verformt " end
+			for _, t in { 0.4, 1.7, 3.3, 5.2, 7.35, 8.8 } do
+				k.bild(t, if t > 5 then 14 else 0)
+				local lage = lagen(f)
+				for _, p in k.ordner:GetChildren() do
+					if not p:IsA("BasePart") or p.Transparency >= 0.97 then continue end
+					local o, h = kasten(lage[p], p.Size)
+					o -= mitte
+					-- Körper: x bis 1,45, y −2,35 bis 2,1, z −0,95 bis 1. Vorn und seitlich höchstens ein Stud darüber hinaus; Flügel, Schweife und Umhänge hinten dürfen weiter
+					local hinten = o.Z > 0.35
+					local x, y, z = math.abs(o.X) + h.X, o.Y + h.Y, o.Z
+					if x > (if hinten then 3.4 else 2.45) or y > (if hinten then 4.4 else 3.2) or o.Y - h.Y < -2.45 or z - h.Z < -1.75 or z + h.Z > 2.7 then n ..= string.format("steht über (%.1f %.1f %.1f) ", x, y, z) return n end
+					if hut > 0 and y > 1.95 and math.max(math.abs(o.X) - h.X, math.abs(o.Z) - h.Z) < 0.45 then n ..= string.format("im Hut (%.1f %.1f %.1f) ", o.X, y, z) return n end
+				end
+			end
+		end
+		return n
+	end
+	do
+		local falsch = ""
+		for _, i in neue do
+			local n = fehler(i)
+			if n ~= "" then falsch ..= D.SKINS[i + 1].n .. ": " .. n end
+		end
+		pruefe("Neue Skins: Nichts steht zu weit über, unter jedem Hut ist der Kopf frei", falsch == "", falsch)
+		local a, b = "", ""
+		mitRezept(NR, function(w: any) w.n("brust", "q", V(0.2, 0.2, 2), M.CFrame.new(0, 0, -1.5), C(1, 1, 1)) end, function() a = fehler(NR) end)
+		mitRezept(NR, function(w: any) w.n("kopf", "c", V(0.3, 0.8, 0.3), M.CFrame.new(0, 2.2, 0), C(1, 1, 1)) end, function() b = fehler(NR) end)
+		pruefe("Gegenprobe: Ein Spieß nach vorn und ein Horn im Hut fallen auf", string.find(a, "steht", 1, true) ~= nil and string.find(b, "Hut", 1, true) ~= nil, a .. b)
+	end
+
+	-- Siegerkrone: Sie schwebt über allem, was der Skin mitten auf dem Kopf trägt (T.KOPFSCHMUCK)
+	do
+		local function scheitel(i: number): number -- höchster Punkt nahe der Achse, an einem Gitter in jedem Teil gemessen
+			local f = figur(i)
+			local k, oben = SB.anziehen(f, i, 3, true), 0
+			k.bild(3.3, 0)
+			local mitte = f.PrimaryPart.Position
+			for _, p in f:GetDescendants() do
+				if not p:IsA("BasePart") or p.Transparency >= 0.97 or p.Position.Y < mitte.Y + 0.8 or p.Name == "Antenne" or p.Name == "Antennenkugel" then continue end
+				local rund = p:FindFirstChildOfClass("SpecialMesh") ~= nil or p.Shape == M.Enum.PartType.Ball
+				for x = -2, 2 do for y = -2, 2 do for z = -2, 2 do
+					if rund and x * x + y * y + z * z > 4 then continue end
+					local o = p.CFrame * V(p.Size.X * x / 4, p.Size.Y * y / 4, p.Size.Z * z / 4) - mitte
+					if o.X * o.X + o.Z * o.Z < 0.2 then oben = math.max(oben, o.Y) end
+				end end end
+			end
+			return oben
+		end
+		local function steckt(i: number): string
+			local hoch, oben = SB.kroneHoch(0, i), scheitel(i)
+			return if hoch and oben > 2.15 and hoch < oben + 0.15 then string.format("%s: Kopf bis %.2f, Krone bei %.2f; ", D.SKINS[i + 1].n, oben, hoch) else ""
+		end
+		local falsch, gegen = "", ""
+		for _, i in neue do falsch ..= steckt(i) end
+		pruefe("Neue Skins: Die Siegerkrone steckt in keinem Kopfschmuck", falsch == "", falsch)
+		mitRezept(NR, function(w: any) w.n("kopf", "q", V(0.4, 2, 0.4), M.CFrame.new(0, 2.4, 0), C(1, 1, 1)) end, function() gegen = steckt(NR) end)
+		pruefe("Gegenprobe: Ein Turm auf dem Kopf ohne Angabe in KOPFSCHMUCK fällt auf", gegen ~= "", gegen)
+	end
+
+	-- Menü (Teile werden gesetzt) und Match (Gelenke) zeigen dasselbe
+	do
+		local falsch = ""
+		for _, i in neue do
+			local f, g = figur(i), figur(i)
+			local a, b = SB.anziehen(f, i, 3, true), SB.anziehen(g, i, 3, true, true)
+			a.bild(2.1, 0)
+			b.bild(2.1, 0)
+			local x, y, lage = {}, {}, lagen(g)
+			for _, e in { { f, x, false }, { g, y, true } } do
+				for _, p in e[1]:GetDescendants() do if p:IsA("BasePart") then table.insert(e[2], if e[3] then lage[p] else p.CFrame) end end
+			end
+			local weit = if #x == #y then 0 else 99
+			for k, cf in x do if y[k] then weit = math.max(weit, (cf.Position - y[k].Position).Magnitude, (cf.LookVector - y[k].LookVector).Magnitude) end end
+			if weit > 0.02 then falsch ..= string.format("%s %.2f; ", D.SKINS[i + 1].n, weit) end
+		end
+		pruefe("Neue Skins: Im Menü und im Match liegt jedes Teil gleich", falsch == "", falsch)
+	end
+
+	-- Aufräumen: Nach dem Ausziehen ist der Roboter Teil für Teil der alte
+	do
+		local function abdruck(f: any): string
+			local s = {}
+			for _, p in f:GetDescendants() do
+				if p:IsA("BasePart") then
+					local we, netz = p:FindFirstChildOfClass("Weld"), p:FindFirstChildOfClass("SpecialMesh")
+					local cf, c0 = p.CFrame, if we then we.C0 else M.CFrame.new()
+					table.insert(s, string.format("%s %.3f %.3f %.3f %s %s %s %.2f %.2f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %s", p.Name, p.Size.X, p.Size.Y, p.Size.Z, tostring(p.Shape), tostring(p.Material), p.Color:ToHex(), p.Transparency, p.Reflectance,
+						cf.X, cf.Y, cf.Z, c0.X, c0.Y, c0.Z, c0.LookVector.X + c0.UpVector.Y * 2, if netz then tostring(netz.MeshType) .. tostring(netz.Scale) else "-"))
+				end
+			end
+			return table.concat(s, "\n")
+		end
+		local falsch, ohneAus = "", 0
+		for _, i in neue do
+			for _, still in { true, false } do
+				for _, hut in { 0, 7 } do
+					local f = figur(i, nil, hut)
+					local vorher = abdruck(f)
+					local k = SB.anziehen(f, i, 3, still)
+					k.bild(4, 0)
+					local n = 0
+					SB.anziehen(f, i, 1, still).bild(7.35, 9) -- gleich noch einmal, wie beim Wechsel der Grafikstufe
+					local letztes = f:FindFirstChild("SkinBild")
+					local aus = SB.getragen[letztes]
+					letztes.Parent = nil
+					if abdruck(f) ~= vorher then ohneAus += 1 end
+					letztes.Parent = f
+					aus()
+					aus() -- zweimal schadet nicht
+					letztes:Destroy()
+					for _ in SB.getragen do n += 1 end
+					if abdruck(f) ~= vorher then falsch ..= D.SKINS[i + 1].n .. " " end
+				end
+			end
+		end
+		pruefe("Neue Skins: Ausziehen stellt jedes Teil des Roboters zurück", falsch == "", falsch)
+		pruefe("Gegenprobe: Ohne das Zurückstellen wäre der Roboter verändert", ohneAus == #neue * 4, ohneAus .. " von " .. #neue * 4)
+		local f = figur(NR)
+		SB.anziehen(f, NR, 3)
+		local ordner = f:FindFirstChild("SkinBild")
+		local da = SB.getragen[ordner] ~= nil
+		f:Destroy()
+		pruefe("Neue Skins: Verschwindet die Figur, bleibt nichts im Speicher", da and SB.getragen[ordner] == nil)
+	end
+
+	-- Denkmäler der Lobby: Alle Teile sind verankert, bevor der Skin kommt. Kein Gelenk zieht dann ein Grundteil nach, es muss selbst an seinen Platz
+	do
+		local function schief(i: number, fest: boolean): number -- so viele Grundteile stehen nicht dort, wo ihr Gelenk sie hält
+			local f, n = figur(i), 0
+			if fest then for _, p in f:GetDescendants() do if p:IsA("BasePart") then p.Anchored = true end end end
+			SB.anziehen(f, i, 3)
+			local lage = lagen(f)
+			for _, p in f:GetChildren() do
+				if p:IsA("BasePart") and lage[p] and (lage[p].Position - p.CFrame.Position).Magnitude > 0.02 then n += 1 end
+			end
+			return n
+		end
+		local falsch, ohne = "", 0
+		for _, i in neue do
+			local n = schief(i, true)
+			if n > 0 then falsch ..= D.SKINS[i + 1].n .. " " .. n .. "; " end
+			ohne += schief(i, false)
+		end
+		pruefe("Neue Skins: An einem verankerten Denkmal sitzt jedes umgeformte Teil an seinem Platz", falsch == "", falsch)
+		pruefe("Gegenprobe: Ohne die eigene Lage stünden Teile am alten Platz", ohne > 200, ohne .. " Teile an 54 Figuren")
+	end
+
+	-- Augen: von vorn groß genug, auch unter Hüten (der Helm bleibt dort rund und darf sie nicht verschlucken)
+	do
+		local MARKE = C(255, 0, 255)
+		local function augen(i: number, hut: number): number
+			local f = figur(i, nil, hut)
+			if i > 0 then SB.anziehen(f, i, 3, true).bild(3.3, 0) end
+			f.AugeL.Color, f.AugeR.Color = MARKE, MARKE
+			f.AugeL.Transparency, f.AugeR.Transparency = 0, 0
+			local _, bild = Umriss.malen(Umriss.lesen(f), 0, 0, 64, 64, 0.9, 3.75, true)
+			local n = 0
+			for p = 0, 64 * 64 - 1 do if buffer.readf32(bild, p * 12) > 0.99 and buffer.readf32(bild, p * 12 + 4) < 0.13 and buffer.readf32(bild, p * 12 + 8) > 0.99 then n += 1 end end
+			return n
+		end
+		local ganz = augen(0, 0)
+		local falsch, wenig, wer = "", 9, ""
+		for _, i in neue do
+			for _, hut in { 0, 7, 16, 23 } do
+				local a = augen(i, hut) / ganz
+				if a < wenig then wenig, wer = a, D.SKINS[i + 1].n .. " Hut " .. hut end
+				if a < 0.38 then falsch ..= string.format("%s Hut %d %d %%; ", D.SKINS[i + 1].n, hut, a * 100) end
+			end
+		end
+		pruefe("Neue Skins: Mit und ohne Hut sieht man von den Augen mindestens 38 % so viel wie beim Standard-Roboter", falsch == "", falsch .. string.format("am wenigsten %d %% (%s)", wenig * 100, wer))
+		local gegen = 9
+		mitRezept(NR, function(w: any) for _, s in { "L", "R" } do w.setze("Auge" .. s, { cf = M.CFrame.new(if s == "L" then -0.24 else 0.24, 1.44, -0.54) }) end end, function() gegen = augen(NR, 7) / ganz end)
+		pruefe("Gegenprobe: Augen, die im runden Helm stecken, fallen auf", gegen < 0.38, string.format("%d %%", gegen * 100))
+	end
+
+	-- Umriss neben der Trefferzone: Wer auf den Schatten zielt, soll meistens auch treffen
+	do
+		local ZONE = { Rumpf = true, Head = true, Visier = true, Guertel = true, Sockel = true, Schweber = true, SchulterL = true, SchulterR = true, HandL = true, HandR = true }
+		local z = figur(0)
+		for _, p in z:GetDescendants() do if p:IsA("BasePart") then p.Transparency = if ZONE[p.Name] then 0 else 1 end end
+		local BLICKE = { 0, 0.8, math.pi }
+		local zonen = {}
+		for k, w in BLICKE do zonen[k] = Umriss.malen(Umriss.lesen(z), w, 0.05, BREIT, HOCH, 3.6, 2.9, false) end
+		local function daneben(i: number): number
+			local f = figur(i)
+			SB.anziehen(f, i, 3, true).bild(3.3, 0)
+			local l, meist = Umriss.lesen(f), 0
+			for k, w in BLICKE do
+				local t, n, da = Umriss.malen(l, w, 0.05, BREIT, HOCH, 3.6, 2.9, false), 0, 0
+				for p = 0, BREIT * HOCH - 1 do
+					if buffer.readf32(t, p * 4) < 1e8 then
+						da += 1
+						if buffer.readf32(zonen[k], p * 4) > 1e8 then n += 1 end
+					end
+				end
+				meist = math.max(meist, n / da)
+			end
+			return meist
+		end
+		local falsch, viel, wer = "", 0, ""
+		for _, i in neue do
+			local d = daneben(i)
+			if d > viel then viel, wer = d, D.SKINS[i + 1].n end
+			if d > 0.38 then falsch ..= string.format("%s %d %%; ", D.SKINS[i + 1].n, d * 100) end
+		end
+		pruefe("Neue Skins: Höchstens 38 % des Umrisses liegen neben der Trefferzone", falsch == "", falsch .. string.format("am meisten %d %% (%s)", viel * 100, wer))
+		local gegen = 0
+		mitRezept(NR, function(w: any) w.n("brust", "q", V(4.6, 1.8, 0.2), M.CFrame.new(0, 2, 0.9), C(200, 200, 200)) end, function() gegen = daneben(NR) end)
+		pruefe("Gegenprobe: Eine große Tafel über dem Kopf fällt auf", gegen > 0.38, string.format("%d %%", gegen * 100))
+	end
+
+	-- Breite Hüte: Kopfhörer (18) und Stirnband (21) reichen bis auf die Schultern, die Krempe (16, 23) über den Rücken
+	do
+		local function punkte(p: any): { any }
+			local l = {}
+			for x = -1, 1 do for y = -1, 1 do for z = -1, 1 do table.insert(l, p.CFrame * V(p.Size.X * x * 0.42, p.Size.Y * y * 0.42, p.Size.Z * z * 0.42)) end end end
+			return l
+		end
+		local function drin(i: number, hut: number): number
+			local f = figur(i, nil, hut)
+			local k = SB.anziehen(f, i, 3, true)
+			k.bild(3.3, 0)
+			local n, alle = 0, 0
+			for _, h in f.Hut:GetDescendants() do
+				if not h:IsA("BasePart") or h.Transparency >= 0.9 then continue end
+				for _, q in punkte(h) do
+					alle += 1
+					for _, p in k.ordner:GetChildren() do
+						if not p:IsA("BasePart") or p.Transparency >= 0.9 or (q - p.Position).Magnitude > p.Size.Magnitude / 2 then continue end
+						local o = p.CFrame:Inverse() * q
+						local x, y, z = o.X / p.Size.X * 2, o.Y / p.Size.Y * 2, o.Z / p.Size.Z * 2
+						if (if p:FindFirstChildOfClass("SpecialMesh") then x * x + y * y + z * z < 1 else math.abs(x) < 1 and math.abs(y) < 1 and math.abs(z) < 1) then n += 1 break end
+					end
+				end
+			end
+			return n / alle
+		end
+		local falsch, viel, wer = "", 0, ""
+		for _, i in neue do
+			for _, hut in { 16, 18, 21, 23 } do
+				local a = drin(i, hut)
+				if a > viel then viel, wer = a, D.SKINS[i + 1].n .. " Hut " .. hut end
+				if a > 0.3 then falsch ..= string.format("%s Hut %d %d %%; ", D.SKINS[i + 1].n, hut, a * 100) end
+			end
+		end
+		pruefe("Neue Skins: Auch breite Hüte stecken höchstens zu 30 % in Anbauten", falsch == "", falsch .. string.format("am meisten %d %% (%s)", viel * 100, wer))
+		local gegen = 0
+		mitRezept(NR, function(w: any) w.paar(function(s: number, q: string) w.n("arm" .. q, "q", V(0.9, 1.4, 1.2), M.CFrame.new(1.1 * s, 1.2, 0), C(1, 1, 1)) end) end, function() gegen = drin(NR, 18) end)
+		pruefe("Gegenprobe: Schultern bis an die Ohren fallen auf", gegen > 0.3, string.format("%d %%", gegen * 100))
+	end
+
+	-- Menü: Die Kamera der Kacheln und der großen Ansicht geht so weit zurück, dass kein Skin oben abgeschnitten ist
+	do
+		local BU = holen("client/Buehne")
+		local function rand(f: any, b: any): number -- 1 = oberer Bildrand
+			local kam = M.CFrame.lookAt(b.mitte + V(math.sin(b.winkel) * b.weit, b.hoch, -math.cos(b.winkel) * b.weit), b.mitte):Inverse()
+			local oben = -9
+			for _, p in f:GetDescendants() do
+				if not p:IsA("BasePart") or p.Transparency >= 0.95 then continue end
+				local k = if p:FindFirstChildOfClass("SpecialMesh") then 0.36 else 0.5
+				for x = -1, 1, 2 do for y = -1, 1, 2 do for z = -1, 1, 2 do
+					local q = kam * (p.CFrame * V(p.Size.X * k * x, p.Size.Y * k * y, p.Size.Z * k * z))
+					oben = math.max(oben, q.Y / (-q.Z * math.tan(math.rad(13))))
+				end end end
+			end
+			return oben
+		end
+		local falsch, ohne, viel = "", 0, 0
+		for _, i in neue do
+			for _, e in { { 3.05, 8.6, 1.1, 2 }, { 2.6, 11.6, 1.6, 3 }, { 2.35, 11, 1.2, 1 } } do
+				local f = figur(i)
+				SB.anziehen(f, i, e[4], true).bild(3.3, 0)
+				local b = { mitte = V(0, e[1], 0), weit = e[2], winkel = 0.45, hoch = e[3] }
+				if rand(f, b) > 1 then ohne += 1 end
+				local r = rand(f, BU.passend(b, f))
+				viel = math.max(viel, b.weit / e[2])
+				if r > 1 then falsch ..= string.format("%s %.2f; ", D.SKINS[i + 1].n, r) end
+			end
+		end
+		pruefe("Menü: Auch hohe Skins sind oben ganz im Bild", falsch == "", falsch .. string.format("die Kamera geht höchstens %.2f-mal so weit weg", viel))
+		pruefe("Gegenprobe: Ohne das Zurückgehen wären hohe Skins abgeschnitten", ohne > 10, ohne .. " Bilder")
+	end
+
+	-- Klassik: Die Aufsätze (Risse auf der Brust, Kiste am Rücken, Scheibe am Ohr, Düsen) bleiben an jedem Skin zu sehen
+	do
+		local AU, Lei = holen("client/Aufsatz"), holen("client/Leistung")
+		local stufe0 = Lei.stufe
+		Lei.stufe = 3
+		local MARKEN = { glass = C(255, 0, 255), medkit = C(0, 255, 255), dodge = C(255, 255, 0), boots = C(0, 255, 0) }
+		local function sicht(f: any): { [string]: number }
+			local z = { glass = 0, medkit = 0, dodge = 0, boots = 0 }
+			for _, p in f:GetDescendants() do
+				if not p:IsA("BasePart") then continue end
+				local id = string.match(p.Name, "^Aufsatz_(%a+)")
+				p.Material, p.Color = M.Enum.Material.Neon, if id then MARKEN[id] else C(20, 20, 20)
+			end
+			for _, w in { 0.3, math.pi - 0.3 } do
+				local _, bild = Umriss.malen(Umriss.lesen(f), w, 0.05, 80, 90, 3.2, 2.8, true)
+				for i = 0, 80 * 90 - 1 do
+					local a, b, c = buffer.readf32(bild, i * 12) > 0.6, buffer.readf32(bild, i * 12 + 4) > 0.6, buffer.readf32(bild, i * 12 + 8) > 0.6
+					local id = if a and c and not b then "glass" elseif b and c and not a then "medkit" elseif a and b and not c then "dodge" elseif b and not a and not c then "boots" else nil
+					if id then z[id] += 1 end
+				end
+			end
+			return z
+		end
+		local UPS = "glass1,medkit1,dodge1,boots1"
+		local f0 = figur(0)
+		AU.anbauen(f0, UPS)
+		local soll = sicht(f0)
+		local falsch, wenig, wer, ohne = "", 9, "", 0
+		for _, i in neue do
+			for _, erst in { true, false } do -- erst der Skin, dann die Aufsätze; andersherum bleiben sie stecken
+				local f = figur(i)
+				if not erst then AU.anbauen(f, UPS) end
+				SB.anziehen(f, i, 3, true).bild(3.3, 0)
+				if erst then AU.anbauen(f, UPS) end
+				for id, n in sicht(f) do
+					local a = n / soll[id]
+					if not erst then
+						if a < 0.25 then ohne += 1 end
+						continue
+					end
+					if a < wenig then wenig, wer = a, D.SKINS[i + 1].n .. " " .. id end
+					if a < 0.25 then falsch ..= string.format("%s %s %d %%; ", D.SKINS[i + 1].n, id, a * 100) end
+				end
+			end
+		end
+		pruefe("Klassik: Aufsätze verschwinden in keinem Skin", falsch == "", falsch .. string.format("am wenigsten %d %% (%s)", wenig * 100, wer))
+		pruefe("Gegenprobe: Ohne das Hinausrücken steckten manche im Körper", ohne >= 5, ohne .. " verdeckt")
+		-- Zieht SkinLeben den Skin erst später an, kommen die Aufsätze von selbst neu
+		local f = figur(2)
+		f.Name = "Spät"
+		f:SetAttribute("Ups", "glass1")
+		AU.start()
+		f.Parent = workspace
+		M.lauf(1)
+		local alt0 = f:FindFirstChild("Aufsatz")
+		SB.anziehen(f, 2, 3)
+		M.lauf(0.5)
+		pruefe("Klassik: Kommt der Skin nach den Aufsätzen, werden sie neu angepasst", alt0 ~= nil and f:FindFirstChild("Aufsatz") ~= nil and f:FindFirstChild("Aufsatz") ~= alt0)
+		f:Destroy()
+		Lei.stufe = stufe0
+	end
+
+	-- Seltene Skins sind reicher gebaut als häufige, auf „Mittel“ und auf „Hoch“
+	do
+		local F = holen("shared/Fortschritt")
+		local function reich(stufe: number): { [string]: number }
+			local s, z = {}, {}
+			for _, i in neue do
+				local r = F.skinSelten(i)
+				s[r] = (s[r] or 0) + SB.anziehen(figur(i), i, stufe).anzahl
+				z[r] = (z[r] or 0) + 1
+			end
+			for r, n in s do s[r] = n / z[r] end
+			return s
+		end
+		local function stimmt(s: any): boolean return s.m >= s.l and s.l > s.r and s.l > s.u and s.l > s.c and s.e > s.c and s.e > s.u end
+		local mittel, hoch = reich(2), reich(3)
+		pruefe("Neue Skins: Legendäre und epische tragen auf Mittel und Hoch im Schnitt mehr Teile als häufige", stimmt(mittel) and stimmt(hoch),
+			string.format("Mittel c %.1f u %.1f r %.1f e %.1f l %.1f m %.1f", mittel.c, mittel.u, mittel.r, mittel.e, mittel.l, mittel.m))
+		local gegen = true
+		mitRezept(F.PASS_SKIN, function(w: any) w.l("brust", "q", V(1, 1, 1), M.CFrame.new()) end, function() gegen = stimmt(reich(2)) end)
+		pruefe("Gegenprobe: Ein karger Drachenfürst fällt auf", not gegen)
+	end
+
+	-- Blitze: drei Stücke, die genau aneinanderstoßen (zu lange kreuzten sich zu einem X)
+	do
+		local function ueberhang(lang: number?): number -- wie weit die Enden aufeinanderfolgender Stücke auseinanderliegen
+			local meist = 0
+			mitRezept(NR, function(w: any) Werk.blitze(w, { { "Bauch", V(-0.6, 0, -0.8), V(0.6, 0.3, -0.8) } }, C(255, 255, 255), nil) end, function()
+				local f = figur(NR)
+				local k = SB.anziehen(f, NR, 3, true)
+				for t = 1, 6 do
+					k.bild(20 + t * 1.7, 0)
+					local l = {}
+					for _, p in k.ordner:GetChildren() do if p:IsA("BasePart") then table.insert(l, p) end end
+					for i = 1, 2 do
+						local a, b = l[i], l[i + 1]
+						meist = math.max(meist, (a.CFrame * V(0, 0, -(lang or a.Size.Z) / 2) - b.CFrame * V(0, 0, (lang or b.Size.Z) / 2)).Magnitude)
+					end
+				end
+			end)
+			return meist
+		end
+		pruefe("Blitze: Die drei Stücke stoßen aneinander", ueberhang(nil) < 0.05, string.format("%.3f", ueberhang(nil)))
+		pruefe("Gegenprobe: Mit fester Länge überkreuzten sie sich", ueberhang(1) > 0.2, string.format("%.3f", ueberhang(1)))
+	end
+
+	-- Rechenlast: gezählt statt gestoppt, damit ein volles Gerät nichts verfälscht
+	do
+		local MT = getmetatable(M.CFrame.new())
+		local mal0, mals = MT.__mul, 0
+		local function last(i: number): number
+			local k = SB.anziehen(figur(i), i, 3)
+			mals = 0
+			MT.__mul = function(a: any, b: any) mals += 1 return mal0(a, b) end
+			for x = 1, 10 do k.bild(5 + x * 0.1, 8) end
+			MT.__mul = mal0
+			return mals / 10
+		end
+		local summe, viel, wer = 0, 0, ""
+		for _, i in neue do
+			local n = last(i)
+			summe += n
+			if n > viel then viel, wer = n, D.SKINS[i + 1].n end
+		end
+		local schnitt = summe / math.max(1, #neue)
+		pruefe("Neue Skins: Bewegung kostet je Figur und Bild höchstens 90 Lage-Rechnungen, im Schnitt höchstens 45", viel <= 90 and schnitt <= 45, string.format("Schnitt %.0f, höchstens %.0f (%s)", schnitt, viel, wer))
+	end
 end
 
 -- 9) Gesten: Jubel nach einem Abschuss, Tanz und Winken in der Lobby, Laufen bricht ab, Trefferzonen bleiben stehen

@@ -204,6 +204,28 @@ local function kartenBlick(krone: boolean, hut: number, skin: number, aura: bool
 	if aura then oben, unten = oben + 0.7, unten - 0.5 end -- etwas weiter weg, damit man sie auch sieht
 	return { mitte = Vector3.new(0, (oben + unten) / 2, 0), weit = (oben - unten) / 2 / math.tan(math.rad(13)) * 1.05 + 0.6, winkel = 0.25, hoch = 0.5, schwenk = 0.3 }
 end
+-- Hohe Skins (Hellebarde, Zuckerturm, Regenbogen) passten oben nicht ins Bild: Die Kamera geht so weit zurück, bis auch ihre höchste Stelle zu sehen ist.
+-- Der untere Rand bleibt, wo er war; was schon passt, bleibt unverändert.
+function B.passend(b: Blick, m: Instance): Blick
+	local oben = 0
+	for _, p in m:GetDescendants() do
+		if not p:IsA("BasePart") or p.Transparency > 0.95 then continue end
+		local zug = p:FindFirstChildOfClass("Motor6D")
+		local dreh: CFrame? = if zug and zug.Name == "SkinZug" then zug.Transform else nil
+		local cf = if zug and zug.Part0 and dreh then zug.Part0.CFrame * (zug.C0 or CFrame.new()) * dreh else p.CFrame -- bewegte Teile stehen erst im nächsten Bild an ihrem Platz
+		local h = p.Size / 2
+		local x, y, z = cf.RightVector.Y * h.X, cf.UpVector.Y * h.Y, cf.LookVector.Y * h.Z
+		oben = math.max(oben, cf.Position.Y + (if p:FindFirstChildOfClass("SpecialMesh") then math.sqrt(x * x + y * y + z * z) else math.abs(x) + math.abs(y) + math.abs(z)))
+	end
+	local tan = math.tan(math.rad(13))
+	local halb = b.weit * tan
+	local unten = b.mitte.Y - halb
+	if oben + 0.22 > unten + 2 * halb then
+		halb = (oben + 0.22 - unten) / 2
+		b.mitte, b.weit = Vector3.new(b.mitte.X, unten + halb, b.mitte.Z), halb / tan
+	end
+	return b
+end
 local function umkreisen(kam: Camera, b: Blick, dreh: number, weit: number?)
 	local w, d = b.winkel + dreh, weit or b.weit
 	-- „von vorn“ heißt: die Kamera steht vor dem Visier (−Z)
@@ -329,6 +351,7 @@ local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, 
 		if o.karte then b = kartenBlick(o.krone == true, o.hut or 0, o.skin or 0, (tonumber(o.aura) or 0) > 0) end
 		menueLack(m)
 		b.kleid = SkinBild.anziehen(m, o.skin or 0, Leistung.stufe, true, puppe ~= nil)
+		if not o.nah then B.passend(b, m) end
 		b.puppe = if puppe then puppe(m, not o.karte) else nil
 		local kroneHoch = if o.krone then SkinBild.kroneHoch(o.hut or 0, o.skin) else nil
 		if kroneHoch then
@@ -364,8 +387,9 @@ local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, 
 		return b
 	end
 	if Leistung.stufe <= 1 then
-		kleinerRoboter(i).Parent = vp
-		return { mitte = Vector3.new(0, 2.35, 0), weit = 11, winkel = 0.45, hoch = 1.2 }
+		local m = kleinerRoboter(i)
+		m.Parent = vp
+		return B.passend({ mitte = Vector3.new(0, 2.35, 0), weit = 11, winkel = 0.45, hoch = 1.2 }, m)
 	end
 	-- der echte Roboter, ohne die feinsten Teile (in Studio 2,5 ms je Bild, höchstens zwei Bilder auf einmal), von den Knien aufwärts: So erkennt man Muster und Gesicht
 	local farbe, arm = skinFarben(i)
@@ -375,7 +399,7 @@ local function bauen(vp: any, art: string, i: number, wahl: any?, hinten: any?, 
 	menueLack(m)
 	SkinBild.anziehen(m, i, 2, true)
 	m.Parent = vp
-	return { mitte = Vector3.new(0, 3.05, 0), weit = 8.6, winkel = 0.45, hoch = 1.1 }
+	return B.passend({ mitte = Vector3.new(0, 3.05, 0), weit = 8.6, winkel = 0.45, hoch = 1.1 }, m)
 end
 
 -- ---------- Drehbare Bühne ----------

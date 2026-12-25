@@ -555,7 +555,7 @@ MeshPart|MeshId=";Anchored=?0;AssemblyAngularVelocity=V0/0/0;AssemblyLinearVeloc
 Model|
 ModuleScript|
 Motor|Active=?0;Enabled=?1
-Motor6D|Active=?0;Enabled=?1
+Motor6D|Active=?0;Enabled=?1;C0=K;C1=K;Transform=K
 Part|Shape=EPartType.Block;Anchored=?0;AssemblyAngularVelocity=V0/0/0;AssemblyLinearVelocity=V0/0/0;BottomSurface=ESurfaceType.Inlet;CanCollide=?1;CanQuery=?1;CanTouch=?1;CastShadow=?1;Color=C0.6392/0.6353/0.6471;LocalTransparencyModifier=#0;Mass=#6.72;Massless=?0;Material=EMaterial.Plastic;Orientation=V0/0/0;Reflectance=#0;Rotation=V0/0/0;Size=V4/1.2/2;TopSurface=ESurfaceType.Studs;Transparency=#0
 ParticleEmitter|Acceleration=V0/0/0;Brightness=#1;Color=S1/1/1/1/1/1;Drag=#0;EmissionDirection=ENormalId.Top;Enabled=?1;Lifetime=R5/10;LightEmission=#0;LightInfluence=#0;LocalTransparencyModifier=#0;LockedToPart=?0;Orientation=EParticleOrientation.FacingCamera;Rate=#20;RotSpeed=R0/0;Rotation=R0/0;Shape=EParticleEmitterShape.Box;ShapeInOut=EParticleEmitterShapeInOut.Outward;ShapePartial=#1;ShapeStyle=EParticleEmitterShapeStyle.Volume;Size=N1/1;Speed=R5/5;SpreadAngle=v0/0;Squash=N0/0;Texture="rbxasset://textures/particles/sparkles_main.dds;Transparency=N0/0;ZOffset=#0
 Path2D|Closed=?0;Thickness=#1;Visible=?1;ZIndex=#1
@@ -593,7 +593,7 @@ UIStroke|ApplyStrokeMode=EApplyStrokeMode.Contextual;Color=C0/0/0;Enabled=?1;Lin
 UITextSizeConstraint|MaxTextSize=#100;MinTextSize=#1
 ViewportFrame|Ambient=C0.7843/0.7843/0.7843;ImageTransparency=#0;LightColor=C0.549/0.549/0.549;LightDirection=V-1/-1/-1;Active=?0;AnchorPoint=v0/0;AutomaticSize=EAutomaticSize.None;BackgroundTransparency=#0;BorderSizePixel=#1;ClipsDescendants=?0;LayoutOrder=#0;Rotation=#0;Selectable=?0;Size=U0/0/0/0;Transparency=#0;Visible=?1;ZIndex=#1;AutoLocalize=?1
 WedgePart|Anchored=?0;AssemblyAngularVelocity=V0/0/0;AssemblyLinearVelocity=V0/0/0;BottomSurface=ESurfaceType.Inlet;CanCollide=?1;CanQuery=?1;CanTouch=?1;CastShadow=?1;Color=C0.6392/0.6353/0.6471;LocalTransparencyModifier=#0;Mass=#3.36;Massless=?0;Material=EMaterial.Plastic;Orientation=V0/0/0;Reflectance=#0;Rotation=V0/0/0;Size=V4/1.2/2;TopSurface=ESurfaceType.Smooth;Transparency=#0
-Weld|Active=?0;Enabled=?1
+Weld|Active=?0;Enabled=?1;C0=K;C1=K
 WeldConstraint|Active=?0;Enabled=?1
 WorldModel|
 ]]
@@ -654,6 +654,7 @@ do
 		local art, rest = string.sub(s, 1, 1), string.sub(s, 2)
 		if art == "#" then return if rest == "inf" then math.huge else tonumber(rest) end
 		if art == "?" then return rest == "1" end
+		if art == "K" then return M.CFrame.new() end -- Gelenke: Grundstellung
 		if art == '"' then return rest end
 		if art == "E" then
 			local a, b = string.match(rest, "^(%w+)%.(%w+)$")

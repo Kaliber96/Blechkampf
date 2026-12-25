@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -487,21 +487,25 @@ do
 		local cV, gV, tV, sV, hV = p.coins, p.gems, p.bp.tok, 0, 0
 		for _ in p.skins do sV += 1 end
 		for _ in p.huete do hV += 1 end
+		local zV, zN = 0, 0 -- Auren und Schussfarben
+		for _, l in { p.auren, p.schuesse } do for _ in l do zV += 1 end end
 		tu("kiste", art)
 		local sN, hN = 0, 0
 		for _ in p.skins do sN += 1 end
 		for _ in p.huete do hN += 1 end
-		local etwas = (p.coins - cV) + (p.gems - gV) + (p.bp.tok - tV) + (sN - sV) + (hN - hV)
+		for _, l in { p.auren, p.schuesse } do for _ in l do zN += 1 end end
+		local etwas = (p.coins - cV) + (p.gems - gV) + (p.bp.tok - tV) + (sN - sV) + (hN - hV) + (zN - zV)
 		pruefe("Kiste „" .. FD.KISTEN[art].n .. "“: geöffnet, Inhalt gutgeschrieben und beim Spieler gezeigt",
 			p.boxes[art] == 0 and kisteDa ~= nil and kisteDa.art == art and #kisteDa.inhalt >= 1 and etwas > 0 and Gui.kisteLetzte == kisteDa,
 			kisteDa and (#kisteDa.inhalt .. " Zeilen: " .. kisteDa.inhalt[1].text))
 		if art == "t" then
 			local leg, juw = false, false
 			for _, x in kisteDa.inhalt do
-				if x.selten == "l" then leg = true end
+				if x.art == "i" and x.selten == "l" then leg = true end
 			end
 			juw = p.gems > gV
-			pruefe("Titan-Kiste: ein legendärer Skin und Juwelen sind dabei", leg and juw and sN > sV, (p.gems - gV) .. " Juwelen")
+			local teile = (sN - sV) + (hN - hV) + (zN - zV)
+			pruefe("Titan-Kiste: ein legendäres Teil (Skin, Hut, Aura oder Schussfarbe) und Juwelen sind dabei und gehören ihm", leg and juw and teile >= 1, (p.gems - gV) .. " Juwelen, " .. teile .. " neue Teile, davon " .. (sN - sV) .. " Skins")
 		end
 		kisteDa = nil
 		tu("kiste", art)

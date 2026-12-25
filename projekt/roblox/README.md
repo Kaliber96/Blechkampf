@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-3.7)
+# Blechduell für Roblox (Fassung R-3.8)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-3.7, 25.12.): alle 31 Prüfreihen grün, dazu acht lange Testspiele (Startwerte 1150 bis 1157), alle grün. In echtem Studio ist diese Fassung noch nicht gelaufen.
+Letzte volle Prüfung in der Nachbildung (R-3.8, 25.12.): alle 31 Prüfreihen grün. Von acht langen Testspielen (Startwerte 1158 bis 1165) waren sieben ganz grün, eines hatte einen roten Punkt: Die Prüfung der Titan-Kiste zählte Auren und Schussfarben nicht als legendäres Teil. Sie ist berichtigt und mit demselben Startwert bis zu dieser Stelle grün. In echtem Studio ist diese Fassung noch nicht gelaufen.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,13 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-3.8
+
+- **Alle 54 Skins neu gebaut:** Jeder hat eine eigene Figur statt nur einer anderen Farbe, zum Beispiel Panda mit rundem Kopf, Kaktus im Topf, Turm aus dem Schachspiel, Geburtstagstorte mit Kerzen. Namen, Preise, Seltenheit und Trefferzonen sind gleich geblieben.
+  Vorher warfen 1.102 von 1.485 Paaren fast denselben Schatten, jetzt keines mehr.
+- Im Team tragen mindestens 32 % der sichtbaren Fläche die Teamfarbe, die Augen bleiben auch unter jedem Hut zu sehen. Hohe Skins sind im Menü nicht mehr abgeschnitten.
+- Für Entwickler: Die Skins stehen in `SkinTeil1.luau` (Tiere, Essen, Natur), `SkinTeil2.luau` (Metall, Edelstein, Prestige) und `SkinTeil3.luau` (Feuer, Strom, Weltall, Drachenfürst); `SkinBild.luau` setzt sie zusammen. `SkinWerk.luau` ist das Werkzeug: Es kann auch Teile des Grundroboters ausblenden, umformen und versetzen (`w.weg`, `w.setze`) und stellt sie beim Ausziehen zurück. `SkinForm.luau` enthält fertige Köpfe, Schultern, Platten, Stulpen, Ketten, Schwingen und Zahnräder. Neue Skins (`T.NEU`) dürfen 10/24/50 Teile je Grafikstufe tragen und werden in `tests/roboter.test.luau`, Abschnitt 8b, am Umriss verglichen.
 
 ## Neu in R-3.7
 
@@ -766,7 +773,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-3.7.** `tools/pruefen.sh` lässt 31 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-3.8.** `tools/pruefen.sh` lässt 31 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
