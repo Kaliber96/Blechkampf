@@ -1385,7 +1385,8 @@ local function wrackTeil(t: number): Wrack?
 end
 
 -- e = Meldung „kill“ vom Server. Gibt true zurück, wenn der Roboter in seine eigenen Teile zerfallen ist (sonst nimmt Waffe.luau einfache Brocken).
-function G.zerfall(e: any): boolean
+-- faerben (Abgang.luau): bekommt jedes Wrackteil, sobald es fliegt, und darf Farbe, Material und Ende („bis“, nur früher) ändern.
+function G.zerfall(e: any, faerben: ((any) -> ())?): boolean
 	if type(e) ~= "table" or typeof(e.pos) ~= "Vector3" then return false end
 	local cam = workspace.CurrentCamera
 	if not cam then return false end
@@ -1459,6 +1460,7 @@ function G.zerfall(e: any): boolean
 			p.AssemblyLinearVelocity = best.v * 0.35 + weg.Unit * (5 + math.random() * 11) + Vector3.new(0, auf + 5, 0)
 			p.AssemblyAngularVelocity = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 26
 		end
+		if faerben then faerben(w) end
 	end
 	return anzahl > 0
 end

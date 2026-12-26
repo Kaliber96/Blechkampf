@@ -1,13 +1,15 @@
 --!strict
--- Zierde zum Kaufen mit Coins: Auren (bewegte Effekte um den ganzen Roboter) und Schussfarben. Von Hand gepflegt: Name, Seltenheit, Preis, Farben, Satz.
--- Wie eine Aura aussieht und sich bewegt, steht in AuraBau.luau (Werkzeug dazu: AuraBild.luau); wie ein farbiger Schuss aussieht, in client/Effekte.luau.
+-- Zierde zum Kaufen mit Coins: Auren (bewegte Effekte um den ganzen Roboter), Schussfarben und Abschuss-Effekte. Von Hand gepflegt: Name, Seltenheit, Preis, Farben, Satz.
+-- Wie eine Aura aussieht und sich bewegt, steht in AuraBau.luau (Werkzeug dazu: AuraBild.luau); wie ein farbiger Schuss aussieht, in client/Effekte.luau;
+-- wie ein Abschuss-Effekt fliegt, in AbgangBahn.luau.
 -- Der Besitz hängt an der Nummer im Spielstand: Neues NUR HINTEN anhängen, nichts umsortieren, nichts löschen.
 -- Alles ist reine Zierde: Schaden, Feuerrate und Trefferzonen bleiben gleich.
 local Z = {}
 local C = Color3.fromRGB
 
--- n Name, r Seltenheit (c u r e l wie bei den Skins, m = Mythisch: über Legendär, bisher nur Auren), p Preis in Coins, f Farben, d ein Satz dazu, art = besondere Bewegung (nur Schüsse)
-export type Stueck = { n: string, r: string, p: number, f: { Color3 }, d: string, art: string? }
+-- n Name, r Seltenheit (c u r e l wie bei den Skins, m = Mythisch: über Legendär, bisher nur Auren), p Preis in Coins, f Farben, d ein Satz dazu, art = besondere Bewegung (Schüsse und Abschuss-Effekte)
+-- ab = nicht zu kaufen: gehört einem von selbst, sobald der Zähler k aus dem Spielstand (st) v erreicht
+export type Stueck = { n: string, r: string, p: number, f: { Color3 }, d: string, art: string?, ab: { k: string, v: number }? }
 
 Z.AUREN = {
 	{ n = "Staubwirbel", r = "c", p = 300, f = { C(222, 198, 158), C(166, 138, 104) }, d = "Ein kleiner Sandwirbel tanzt um deine Füße." },
@@ -50,7 +52,9 @@ Z.AUREN = {
 } :: { Stueck }
 
 -- art: "wechsel" jede Kugel die nächste Farbe, "verlauf" vorn erste, hinten zweite Farbe, "funken" sprüht Funken, "schein" weicher Schein,
--- "nach" Spur bleibt kurz stehen, "regenbogen" läuft durch alle Farben, "komet" langer Schweif mit Funken, "dunkel" dunkler Kern mit hellem Rand, "zacken" Blitz
+-- "nach" Spur bleibt kurz stehen, "regenbogen" läuft durch alle Farben, "komet" langer Schweif mit Funken, "dunkel" dunkler Kern mit hellem Rand, "zacken" Blitz,
+-- "warnlicht" schwillt etwa einmal je Sekunde an, ein heller Abschnitt läuft hindurch,
+-- "helix" zwei Bänder umeinander, "perlen" Kette aus hellen Stücken
 Z.SCHUESSE = {
 	{ n = "Kirschrot", r = "c", p = 200, f = { C(255, 66, 72) }, d = "Leuchtend rote Kugeln." },
 	{ n = "Himmelblau", r = "c", p = 200, f = { C(90, 180, 255) }, d = "Leuchtend blaue Kugeln." },
@@ -75,11 +79,20 @@ Z.SCHUESSE = {
 	{ n = "Blitzschlag", r = "l", p = 12000, f = { C(224, 242, 255), C(90, 160, 255) }, d = "Kein Strich, sondern ein gezackter Blitz.", art = "zacken" },
 } :: { Stueck }
 
--- Die beiden Sorten: liste, Feld im Spielstand für den Besitz und für das Getragene, Attribut an der Figur, Wort für Meldungen
+-- Abschuss-Effekte: So zerfällt ein Roboter, den man besiegt hat. Alle sehen es. Reine Zierde, höchstens 2,6 s, verdeckt niemanden (AbgangBahn.luau).
+-- Diese hier erspielt man; ab Nummer 1001 kommen die aus dem Laden dazu (Kaufteile.luau). In Kisten, Sammlung und bei Bots gibt es sie nicht.
+Z.EFFEKTE = {
+	{ n = "Frostbruch", r = "u", p = math.huge, f = { C(190, 236, 255), C(120, 196, 255), C(238, 250, 255) }, d = "Besiegte Roboter gefrieren und zerspringen zu Eis.", art = "frost", ab = { k = "kills", v = 100 } },
+	{ n = "Schaumparty", r = "r", p = 1800, f = { C(170, 226, 255), C(255, 190, 236), C(206, 255, 226) }, d = "Aus besiegten Robotern steigen schillernde Blasen auf.", art = "blasen" },
+	{ n = "Goldschrauben", r = "e", p = 4500, f = { C(255, 196, 66), C(255, 222, 120), C(214, 146, 40) }, d = "Besiegte Roboter zerspringen in goldene Schrauben.", art = "gold" },
+} :: { Stueck }
+
+-- Die drei Sorten: liste, Feld im Spielstand für den Besitz und für das Getragene, Attribut an der Figur, Wort für Meldungen
 export type Sorte = { liste: { Stueck }, besitz: string, wahl: string, wort: string }
 Z.SORTEN = {
 	a = { liste = Z.AUREN, besitz = "auren", wahl = "aura", wort = "Aura" },
 	s = { liste = Z.SCHUESSE, besitz = "schuesse", wahl = "schuss", wort = "Schussfarbe" },
+	e = { liste = Z.EFFEKTE, besitz = "effekte", wahl = "effekt", wort = "Abschuss-Effekt" },
 } :: { [string]: Sorte }
 
 -- Ein Stück heraussuchen; nil bei allem, was es nicht gibt (Nummern kommen auch vom Rechner des Spielers – nie ungeprüft benutzen)
@@ -93,6 +106,8 @@ function Z.hat(p: any, sorte: string, nr: number): boolean
 	local s = Z.SORTEN[sorte]
 	if not s then return false end
 	if nr == 0 then return true end
+	local x = Z.stueck(sorte, nr)
+	if x and x.ab and p and type(p.st) == "table" and (tonumber(p.st[x.ab.k]) or 0) >= x.ab.v then return true end
 	local b = p and p[s.besitz]
 	return type(b) == "table" and b[tostring(nr)] == true
 end

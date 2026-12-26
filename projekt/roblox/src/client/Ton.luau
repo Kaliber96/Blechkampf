@@ -23,7 +23,8 @@ local STANDARD: { [string]: string } = {
 }
 -- id: eine Nummer oder mehrere (dann reihum) · hoehe/laut: Tonhöhe und Lautstärke-Faktor des echten Tons
 -- ersatz: { Standardton, Tonhöhe, Lautstärke-Faktor }
-export type Eintrag = { id: { number }, hoehe: number?, laut: number?, ersatz: { any } }
+-- spaeter = nicht beim Start laden, sondern erst, wenn jemand ihn braucht (T.nameVorladen)
+export type Eintrag = { id: { number }, hoehe: number?, laut: number?, ersatz: { any }, spaeter: boolean? }
 -- Diese 35 Namen gehören zur Zip in toene/ (tools/pruefen.sh vergleicht sie)
 local TOENE: { [string]: Eintrag } = {
 	schuss_blaster = { id = { 9118792325 }, ersatz = { "schuss", 1.5 } },
@@ -115,6 +116,18 @@ local NEU: { [string]: Eintrag } = {
 	rk_presse = { id = { 9125788339, 9125788063 }, laut = 1.2, ersatz = { "schwer", 0.6, 0.4 } },
 	rk_turm = { id = { 9116335315, 9116335036 }, hoehe = 0.72, laut = 1.2, ersatz = { "schwer", 1.2, 0.6 } },
 	rk_schrott = { id = { 9114221264, 9114221862 }, hoehe = 1.6, laut = 1.3, ersatz = { "laden", 1.5, 0.5 } }, -- eingesammelt: helles Scheppern
+	-- Abschuss-Effekte (Abgang.luau): leise und kurz. In echtem Studio noch nicht geladen: frei/lobby/toene.md, darum überall mit Ersatz
+	ab_glut = { id = { 9114237705, 9116279560 }, hoehe = 0.8, laut = 0.8, ersatz = { "laden", 0.6, 0.4 }, spaeter = true }, -- Knistern
+	ab_konfetti = { id = { 9119623391, 9119623491 }, hoehe = 1.5, laut = 0.8, ersatz = { "leer", 1.3, 0.8 }, spaeter = true }, -- kurzer Luftstoß
+	ab_blasen = { id = { 9120708843 }, hoehe = 1.7, laut = 0.7, ersatz = { "treffer", 1.5, 0.4 }, spaeter = true }, -- Plopp
+	ab_gold = { id = { 9114221264, 9114221862 }, hoehe = 1.9, laut = 0.8, ersatz = { "laden", 1.7, 0.5 }, spaeter = true }, -- helles Klimpern
+	ab_frost = { id = { 9114365483 }, hoehe = 1.4, laut = 0.8, ersatz = { "treffer", 1.9, 0.4 }, spaeter = true }, -- gläsernes Schimmern
+	-- Lobby-Feuerwerk (Feuerwerk.luau): Aufstieg, dann Knall mit Bass, Hall aus der Ferne und Prasseln übereinander
+	fw_steigen = { id = { 9125698534 }, hoehe = 1.05, laut = 0.8, ersatz = { "knall", 1.5, 0.4 }, spaeter = true },
+	fw_knall = { id = { 9116973348, 9116973607, 9116973852 }, hoehe = 0.72, laut = 1.2, ersatz = { "knall", 1.1, 0.8 }, spaeter = true },
+	fw_bass = { id = { 9119661511 }, laut = 0.9, ersatz = { "schwer", 0.4, 0.6 }, spaeter = true },
+	fw_fern = { id = { 9125404340 }, laut = 0.8, ersatz = { "knall", 0.45, 0.4 }, spaeter = true },
+	fw_prasseln = { id = { 9116279561, 9116277954 }, hoehe = 1.15, laut = 0.9, ersatz = { "leer", 1.6, 0.4 }, spaeter = true },
 }
 T.NEU = NEU
 -- Zweitnamen für dieselben Töne
@@ -262,10 +275,11 @@ local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = 
 local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true }
 -- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
 local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true, patrone = true, rk_truemmer = true, rk_flak = true, rk_fern = true,
+	ab_glut = true, ab_konfetti = true, ab_blasen = true, ab_gold = true, ab_frost = true, fw_steigen = true, fw_fern = true, fw_prasseln = true,
 	rk_presse = true, rk_dampf = true, rk_lift = true, rk_schrott = true }
 T.NEBEN = NEBEN -- für die Prüfungen
 -- So viele Stimmen statt der üblichen vier: Acht Heuler schlagen in zwei Sekunden ein, keiner soll den vorigen abschneiden
-local STIMMEN: { [string]: number } = { rk_klein = 8, rk_zisch = 8 }
+local STIMMEN: { [string]: number } = { rk_klein = 8, rk_zisch = 8, fw_knall = 6 }
 local IN_DER_ARENA: { [string]: boolean } = {
 	knall = true, zerstoert = true, einschlag = true, rk_einschlag = true, schild = true, laden = true, geladen = true, leer = true, sprung = true, landung = true,
 	schritt = true, rutschen = true, magRein = true, durchladen = true, patrone = true, pumpe = true, zombie_tot = true, zombie_laut = true, vorbei = true,
@@ -708,7 +722,7 @@ function T.start()
 			for _, id in e.id do table.insert(if string.sub(name, 1, 7) == "schuss_" or KURZ[name] then dran else danach, id) end
 		end
 		for name, e in NEU do
-			if string.sub(name, 1, 3) == "rk_" then continue end -- erst im Raketenkrieg (T.stand)
+			if string.sub(name, 1, 3) == "rk_" or e.spaeter then continue end -- erst im Raketenkrieg (T.stand) oder auf Zuruf
 			for _, id in e.id do table.insert(danach, id) end
 		end
 		local fehlt = T.vorladen(dran) + T.vorladen(danach)

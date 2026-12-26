@@ -9,6 +9,7 @@ local Bau = require(RS.Shared.Bau)
 local Sprache = require(RS.Shared.Sprache)
 local W = require(script.Parent.Werk)
 local Text = require(script.Parent.Text)
+local Goldschild = require(script.Parent.Goldschild)
 
 local M = {}
 M.eigen = nil :: any -- liefert das eigene Profil
@@ -35,6 +36,13 @@ function M.zusatz(uid: any): string
 	end
 	return ""
 end
+-- Name in der Punktetafel (RichText) in der Farbe des Spielers; mit goldenem Schild aus dem Laden in Gold. e = Zeile der Tafel
+-- Im Team-Match bleibt der Name in der Teamfarbe (sonst wüsste man nicht, wer wohin gehört): Dann sind nur „VIP“ und die Kante golden
+function M.name(e: any, farbe: string, team: boolean): string
+	local gold, dazu = Goldschild.zeile(e.uid)
+	return string.format('<font color="%s">%s</font>%s', if team then farbe else gold or farbe, e.name, dazu)
+end
+M.gold = Goldschild
 local HOCH = 24
 -- Höchste Stufe der Spielart-Meisterschaft (1 bis 10): ein Blechschädel, je zwei Stufen Bronze, Silber, Gold, Platin und zuletzt Rot, daneben die Stufe
 local function meisterZeigen(b: any, stufe: number)
@@ -74,12 +82,14 @@ local function schild(sp: Player)
 	end
 	local t = "Lv " .. lv .. "  " .. Sprache.t(rang.n)
 	meisterZeigen(b, math.floor(tonumber(sp:GetAttribute("Meister")) or 0))
+	Goldschild.amNamen(b, sp, HOCH)
 	if b.Rang.Text ~= t then
 		b.Rang.Text = t
 		b.Rang.TextColor3 = Bau.farbe(rang.c)
 	end
 end
 function M.start()
+	Goldschild.start()
 	local function alle()
 		for _, sp in Players:GetPlayers() do
 			if sp ~= Players.LocalPlayer then pcall(schild, sp) end

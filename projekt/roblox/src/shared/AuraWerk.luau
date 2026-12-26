@@ -1,5 +1,5 @@
 --!strict
--- Auren: gemeinsames Werkzeug der Bauanleitungen (AuraTeil1 bis AuraTeil4): Datenarten, Lichtschichten für den Körper und Muster für die Kreise am Boden.
+-- Auren: gemeinsames Werkzeug der Bauanleitungen (AuraTeil1 bis AuraTeil6): Datenarten, Lichtschichten für den Körper und Muster für die Kreise am Boden.
 -- Zusammengesetzt wird alles in AuraBau.luau, den Baukasten (w) gibt AuraBild.luau.
 local C, V, CF, W = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, floor, max, min, clamp, abs, PI, ZWEI = math.sin, math.cos, math.floor, math.max, math.min, math.clamp, math.abs, math.pi, math.pi * 2

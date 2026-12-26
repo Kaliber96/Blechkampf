@@ -4,7 +4,7 @@
 -- Bewegte Teile hängen an Gelenken „HutZug“. Verstellt werden sie nur auf dem Rechner, der sie zeigt: SkinLeben.luau im Match und in der
 -- Lobby, Buehne.luau im Menü. Alles ist Zierde: Kugeln gehen hindurch.
 -- Maße in Studs bei Größe 1, vom Scheitel des Helms aus: oben +y, vorn −z, rechts +x. Die Augen beginnen bei y = −0,41, die Ohren reichen bis x = 0,72.
--- Neuer Hut: eine Funktion in HUT, danach seine Bewegung.
+-- Neuer Hut: eine Funktion in HUT, danach seine Bewegung. Nummern ab 1001 sind Hüte aus dem Laden (Kaufteile.luau).
 local HB = {}
 
 local C, V, CF, W = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
@@ -734,6 +734,111 @@ HUT[27] = function(h: Zeichner)
 	h.licht(function(l: Leben)
 		l.farbe(6, C(255, 80, 10):Lerp(C(255, 160, 40), 0.5 + 0.5 * sin(l.t * 15)))
 		l.farbe(13, C(180, 60, 10):Lerp(C(255, 176, 60), 0.5 + 0.5 * sin(l.t * 13)))
+	end)
+end
+
+-- ---------- 1001 Farbeimer (Laden): umgestülpt und etwas schief, unter dem Rand quillt Mint hervor und tropft ----------
+HUT[1001] = function(h: Zeichner)
+	local EMAIL, MINT, HELL, BLECH, HOLZ = C(246, 250, 248), C(112, 226, 184), C(150, 244, 208), C(172, 184, 190), C(236, 170, 80)
+	h.zug(CF(0, -0.08, 0.02) * W(-0.1, 0, -0.15))
+	-- Wand in drei Stufen, nach oben enger; die mittlere ist das Etikett
+	h.t("z", V(0.34, 1.38, 1.38), CF(0, 0.02, 0) * STEHT, EMAIL, M.SmoothPlastic, 0.12)
+	h.t("z", V(0.32, 1.29, 1.29), CF(0, 0.33, 0) * STEHT, MINT, M.SmoothPlastic, 0.1)
+	h.t("z", V(0.3, 1.2, 1.2), CF(0, 0.62, 0) * STEHT, EMAIL, M.SmoothPlastic, 0.12)
+	h.t("z", V(0.09, 1.26, 1.26), CF(0, 0.78, 0) * STEHT, BLECH, M.Metal, 0.15) -- Boden des Eimers, liegt jetzt oben
+	h.t("z", V(0.1, 1.5, 1.5), CF(0, -0.15, 0) * STEHT, BLECH, M.Metal, 0.15) -- Rand
+	-- Farbe: Wulst unter dem Rand, lange Nasen an den Seiten und hinten, vorn nur eine kurze (die Augen bleiben frei)
+	h.t("z", V(0.1, 1.42, 1.42), CF(0, -0.24, 0) * STEHT, MINT, M.SmoothPlastic, 0.16)
+	h.t("e", V(0.26, 0.86, 0.2), rund(-1.25, 0.69, -0.42), MINT, M.SmoothPlastic, 0.16)
+	h.t("e", V(0.3, 0.42, 0.2), rund(0.86, 0.7, -0.24), HELL, M.SmoothPlastic, 0.16)
+	h.t("e", V(0.24, 0.68, 0.2), rund(1.75, 0.69, -0.36), HELL, M.SmoothPlastic, 0.16)
+	h.t("e", V(0.32, 1.02, 0.22), rund(2.75, 0.68, -0.5), MINT, M.SmoothPlastic, 0.16)
+	-- Henkel: hängt am Rand und pendelt hinter dem Kopf
+	h.zug(CF(0, -0.15, 0) * W(0.62, 0, 0), 1)
+	for _, x in { -1, 1 } do h.t("q", V(0.05, 0.05, 1.06), CF(0.75 * x, 0, 0.5), BLECH, M.Metal) end
+	h.t("z", V(1.46, 0.13, 0.13), CF(0, 0, 1.02), HOLZ, M.Wood)
+	-- der Tropfen, der sich von der langen Nase löst
+	h.zug(CF(0, 0, 0), 1)
+	h.t("e", V(0.15, 0.2, 0.15), CF(0, 0, 0), HELL, M.SmoothPlastic, 0.16)
+	h.fest()
+	h.bewegt(function(l: Leben)
+		lose(l, 1, 0.6)
+		l.stell(2, W(clamp(l.b.Z * 1.6 + 0.05 * sin(l.t * 2.2), -0.7, 0.5), 0, 0))
+		-- sammelt sich, fällt immer schneller, wartet dann unsichtbar im Eimer
+		local k = l.t % 2.6
+		local wo = rund(-1.25, 0.72, -0.8).Position
+		l.stell(3, if k < 0.7 then CF(wo + V(0, 0.12 * (1 - k / 0.7), 0)) elseif k < 1.2 then CF(wo - V(0, 5.6 * (k - 0.7) ^ 2, 0)) else CF(0, 0.3, 0))
+	end)
+end
+
+-- ---------- 1002 Grubenlampe (nur aus dem Laden, Kaufteile.luau): Grubenhelm mit Stirnlampe ----------
+-- Die Lampe glimmt nur als Bild: kein Licht in der Welt, sie hilft niemandem beim Sehen (geprüft in tests/abgang.test.luau)
+HUT[1002] = function(h: Zeichner)
+	local HELM, SAUM, LEDER, MESSING = C(236, 160, 34), C(178, 108, 22), C(74, 50, 34), C(206, 164, 84)
+	h.zug(CF(0, -0.1, 0))
+	h.t("e", V(1.5, 1.02, 1.6), CF(0, 0, 0.02), HELM, M.SmoothPlastic, 0.1) -- Schale
+	h.t("z", V(0.09, 1.86, 1.86), CF(0, -0.05, -0.02) * STEHT, SAUM, M.SmoothPlastic, 0.05) -- Krempe
+	-- Lampe: Leder dahinter, Messinggehäuse, Glas
+	h.t("z", V(0.3, 0.6, 0.6), CF(0, 0.26, -0.84) * VORN, MESSING, M.Metal, 0.16)
+	local glas = h.t("z", V(0.08, 0.46, 0.46), CF(0, 0.26, -0.99) * VORN, C(255, 226, 150), M.Neon)
+	h.t("e", V(0.18, 1.12, 1.68), CF(0, 0.01, 0.02), SAUM, M.SmoothPlastic, 0.06) -- drei Wulste auf der Schale
+	for _, x in { -1, 1 } do h.t("e", V(0.12, 0.98, 1.44), CF(0.36 * x, 0, 0.02) * W(0, 0, -0.22 * x), SAUM, M.SmoothPlastic, 0.06) end
+	h.t("q", V(0.44, 0.4, 0.14), CF(0, 0.2, -0.68), LEDER, M.Leather)
+	h.t("z", V(0.1, 0.24, 0.24), CF(0, 0.26, -1.02) * VORN, C(255, 250, 226), M.Neon) -- heller Kern des Glases
+	h.t("z", V(0.96, 0.07, 0.07), CF(0, 0.12, 0.66), LEDER, M.Leather) -- Riemen hinten
+	h.t("q", V(0.3, 0.24, 0.12), CF(0, 0.1, 0.8), LEDER, M.Leather) -- Batterie am Hinterkopf
+	h.t("z", V(0.07, 0.12, 0.12), CF(0.25, 0.5, -0.82), MESSING, M.Metal, 0.16) -- Stellschraube
+	h.bewegt(function(l: Leben) lose(l, 1, 0.35) end)
+	h.licht(function(l: Leben)
+		-- brennt ruhig, atmet nur ganz leicht
+		l.farbe(glas, C(255, 206, 110):Lerp(C(255, 232, 166), 0.5 + 0.5 * sin(l.t * 1.7)))
+	end)
+end
+
+-- ---------- 28 Satellitenschüssel: Sie sucht den Himmel ab und rastet ein, wenn sie ein Signal hat (kommt mit Neuheiten.luau) ----------
+HUT[28] = function(h: Zeichner)
+	local WEISSBLECH, INNEN, GRUEN = C(236, 240, 246), C(120, 176, 226), C(90, 255, 140)
+	-- Fuß auf dem Scheitel, darauf der Drehkranz
+	h.t("e", V(1.1, 0.4, 1.1), CF(0, -0.05, 0.05), STAHL, M.Metal, 0.12)
+	h.zug(CF(0, 0.2, 0.05)) -- Gelenk 1: dreht die ganze Anlage
+	h.t("z", V(0.14, 0.62, 0.62), CF(0, 0, 0) * STEHT, C(84, 94, 116), M.Metal, 0.1)
+	h.t("z", V(0.5, 0.2, 0.2), CF(0, 0.26, 0) * STEHT, STAHL, M.Metal, 0.2)
+	h.zug(CF(0, 0.56, 0), 1) -- Gelenk 2: hebt und senkt die Schüssel
+	h.t("e", V(1.56, 1.56, 0.5), CF(0, 0.12, 0.08), WEISSBLECH, M.Metal, 0.08)
+	h.t("z", V(0.1, 1.62, 1.62), CF(0, 0.12, -0.13) * VORN, WEISSBLECH, M.Metal, 0.12)
+	h.t("z", V(0.1, 1.4, 1.4), CF(0, 0.12, -0.16) * VORN, INNEN, nil, 0.06)
+	h.t("z", V(0.1, 0.86, 0.86), CF(0, 0.12, -0.175) * VORN, C(86, 138, 196), nil, 0.06)
+	h.t("k", V(0.24, 0.24, 0.24), CF(0, 0.12, -0.8), nil, M.Neon)
+	-- drei Streben tragen den Empfänger mit seiner Leuchte
+	for i = 0, 2 do
+		local w = i / 3 * 2 * PI + PI / 2
+		local fuss, kopf = V(cos(w) * 0.62, 0.12 + sin(w) * 0.62, -0.2), V(0, 0.12, -0.78)
+		h.t("z", V((kopf - fuss).Magnitude, 0.05, 0.05), CFrame.lookAt((fuss + kopf) / 2, kopf) * VORN, STAHL, M.Metal, 0.2)
+	end
+	h.fest(1)
+	-- Kasten mit zwei Lämpchen
+	h.t("q", V(0.34, 0.3, 0.26), CF(0, 0.2, 0.26), C(70, 80, 102), M.Metal, 0.1)
+	for i = 0, 1 do h.t("k", V(0.09, 0.09, 0.09), CF(-0.08 + 0.16 * i, 0.26, 0.39), if i == 0 then GRUEN else C(255, 90, 70), M.Neon) end
+	-- Suche (6,4 s): vier Richtungen, dazwischen schwenkt sie rasch und federt nach; in der letzten hat sie ein Signal
+	local RUNDE = 6.4
+	local ZIEL, HOCH = { 0.7, -0.55, 0.25, 0 }, { 0.2, 0.55, 0.35, 0.5 }
+	h.bewegt(function(l: Leben)
+		local s = l.t % RUNDE / RUNDE * 4
+		local i = math.floor(s)
+		local k = clamp((s - i) / 0.42, 0, 1)
+		local auf = 1 - (1 - k) ^ 3 + (if k > 0.5 then 0.09 * sin((s - i - 0.21) * 16) * exp(-5 * (s - i - 0.21)) else 0)
+		local vor = (i + 3) % 4 + 1
+		local function zwischen(z: { number }): number return z[vor] + (z[i + 1] - z[vor]) * auf end
+		l.stell(1, W(0, zwischen(ZIEL) - l.b.X * 0.7, 0))
+		l.stell(2, W(zwischen(HOCH) + l.b.Z * 0.9 - l.b.Y * 0.5, 0, 0))
+	end)
+	h.licht(function(l: Leben)
+		local s = l.t % RUNDE / RUNDE * 4
+		local da = s > 3.4 -- Signal: Die Leuchte blinkt schnell und hell, das grüne Lämpchen steht
+		local puls = if da then 0.5 + 0.5 * sin(l.t * 22) else 0.25 + 0.25 * sin(l.t * 3)
+		l.farbe(8, l.grund[8]:Lerp(WEISS, puls))
+		l.farbe(13, if da then GRUEN else GRUEN:Lerp(SCHWARZ, 0.7))
+		l.farbe(14, if da or s % 0.5 > 0.25 then C(90, 30, 26) else C(255, 90, 70))
 	end)
 end
 

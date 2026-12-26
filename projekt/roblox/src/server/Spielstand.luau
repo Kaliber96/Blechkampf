@@ -14,6 +14,14 @@ local Gesten = require(RS.Shared.Gesten)
 local Zier = require(RS.Shared.Zier)
 local Sprache = require(RS.Shared.Sprache)
 local Besitzer = require(script.Parent.Besitzer)
+local Verkauf = require(RS.Shared.Verkauf)
+local Kauf = require(script.Parent.Kauf)
+local Kaufbeleg = require(script.Parent.Kaufbeleg)
+local Ladenstand = require(script.Parent.Ladenstand) -- alles zum Laden gegen Robux; hier stehen nur die Haken
+local Codelager = require(script.Parent.Codelager) -- verteilbare Codes
+local Freunde = require(script.Parent.Freunde)
+local Ladenpruefung = require(script.Parent.Ladenpruefung)
+local Neuheiten = require(RS.Shared.Neuheiten) -- Teile mit Datum
 
 local S = {}
 local NAME = "Blechduell_v1"
@@ -38,7 +46,7 @@ local function neu()
 		st = { kills = 0, wins = 0, matches = 0, kurz = 0, hs = 0, dmg = 0, zmK = 0, zmBest = 0, bestS = 0, tode = 0, kisten = 0 },
 		ach = {}, dly = -1,
 		kn = -1, -- Können gegen Bots, 0 bis 3 (siehe Kampf.koennen); −1 = noch unbekannt
-		ein = { mu = 2, ef = 4, gr = 0, geste = 2 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig), Geste fürs Siegertreppchen
+		ein = { mu = 2, ef = 4, gr = 0, geste = 2, ae = 1 }, -- Einstellungen: Musik und Effekte in Vierteln (0 bis 4), Grafik (0 Auto, 1 Hoch, 2 Mittel, 3 Niedrig), Abschuss-Effekte sehen (1 ja, 0 nein), Geste fürs Siegertreppchen
 		-- seit R-0.6: Kisten, Blech-Pass (Saison s, Pass+ own, Punkte tok, abgeholt frei cf / Pass+ cp), Tages- und Wochenaufgaben, Prestige, gekaufte Angebote
 		boxes = { b = 0, g = 0, m = 0, t = 0, d = 0 }, -- ungeöffnete Kisten (Reihe: F.KISTEN_ARTEN); „d“ = Drachentruhe, fehlt in älteren Ständen und wird ergänzt
 		bp = { s = "", own = false, tok = 0, cf = {}, cp = {} },
@@ -59,13 +67,14 @@ local function neu()
 		sa = {}, -- Meisterschaft je Spielart: Punkte (dm, tdm, gg, bz, kl, rk, zm)
 		lz = { g = -1, z = {} }, -- wie viele Matches dieses Menschen in der laufenden Runde bei den lernenden Bots schon zählten (Lernen.luau); so prägt niemand allein einen Stil
 		bs = false, -- Besitzer-Menü benutzt (Besitzer.luau): Der echte Stand liegt in bsv, dieser hier zählt für keine Bestenliste
-		auren = {}, aura = 0, schuesse = {}, schuss = 0, -- Zierde aus Zier.luau: gekaufte Auren und Schussfarben ({["3"]=true}), dazu die getragene Nummer (0 = keine)
+		auren = {}, aura = 0, schuesse = {}, schuss = 0, effekte = {}, effekt = 0, -- Zierde aus Zier.luau: gekaufte Auren, Schussfarben und Abschuss-Effekte ({["3"]=true}), dazu die getragene Nummer (0 = keine)
 	}
 end
 
-local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3, geste = #Gesten.LISTE } -- größter erlaubter Wert
+local EINSTELLUNG: { [string]: number } = { mu = 4, ef = 4, gr = 3, geste = #Gesten.LISTE, ae = 1 } -- größter erlaubter Wert
 local function flicken(p: any)
 	local n: any = neu()
+	Neuheiten.einraeumen(os.time())
 	if type(p) ~= "table" then return n end
 	local ohneSchritte = type(p.ew) ~= "table" -- Stand aus der Zeit vor den ersten Schritten
 	local ohneStufen = type(p.ev) ~= "number" -- Stand aus der Zeit vor den feinen Erfolgs-Stufen
@@ -87,6 +96,17 @@ local function flicken(p: any)
 		p.boxes[k] = if n0 > 0 and n0 < math.huge then n0 else 0
 	end
 	p.bp.tok = math.max(0, math.floor(p.bp.tok))
+	p.bp.z = if p.bp.z == true then true else nil
+	if p.bpo ~= nil then -- offene Pass+-Stufen alter Saisons (robuxPass)
+		local gut, zahl = {}, 0
+		for s, x in if type(p.bpo) == "table" then p.bpo else {} do
+			if type(s) == "string" and type(x) == "table" and type(x.cp) == "table" and type(x.tok) == "number" and x.tok == x.tok and x.tok > 0 then
+				gut[s] = { tok = math.min(math.floor(x.tok), FD.PASS.stufen * FD.PASS.punkte), cp = x.cp }
+				zahl += 1
+			end
+		end
+		p.bpo = if zahl > 0 then gut else nil
+	end
 	p.pr = math.clamp(math.floor(p.pr), 0, FD.PRESTIGE.max)
 	p.gems = math.max(0, math.floor(p.gems))
 	p.kg = if p.kg == p.kg then math.clamp(math.floor(p.kg), 0, F.GLUECK.voll - 1) else 0
@@ -139,11 +159,12 @@ local function flicken(p: any)
 	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
 	-- Auren und Schussfarben: Unsinn fliegt hinaus. Eine saubere Nummer, die diese Fassung nicht kennt, bleibt stehen: Nach einem Update laufen alte
 	-- Server weiter, und wer dort hineingeht, behält so, was er auf einem neuen gekauft hat. Getragen wird nur, was es hier gibt und einem gehört.
+	-- (Über 1000: Teile aus dem Laden gegen Robux. Die stehen nie im Spielstand, ihr Besitz kommt immer frisch von Roblox – Kauf.luau.)
 	for sorte, s in Zier.SORTEN do
 		local hat = p[s.besitz]
 		for k, v in hat do
 			local nr = if type(k) == "string" then tonumber(k) else nil
-			if v ~= true or not nr or tostring(nr) ~= k or nr ~= math.floor(nr) or nr < 1 or nr > 9999 then hat[k] = nil end
+			if v ~= true or not nr or tostring(nr) ~= k or nr ~= math.floor(nr) or nr < 1 or nr > 1000 then hat[k] = nil end
 		end
 		p[s.wahl] = Zier.traegt(p, sorte)
 	end
@@ -177,6 +198,9 @@ local function flicken(p: any)
 	end
 	zahlen(p.sa)
 	for id, v in p.sa do p.sa[id] = math.max(0, math.floor(v)) end
+	Ladenstand.flicken(p)
+	Codelager.flicken(p)
+	Freunde.flicken(p)
 	return p
 end
 
@@ -292,6 +316,7 @@ local function wiederDa(sp: Player, zahl: number)
 	local nachgeholt = S.nachgeholt
 	if nachgeholt then task.spawn(nachgeholt, sp) end
 	S.speichern(sp)
+	Kaufbeleg.da(sp)
 end
 local function nachladen(sp: Player)
 	local e = spaeter[sp]
@@ -400,20 +425,24 @@ function S.laden(sp: Player)
 		if not offen then task.spawn(nachladen, sp) end -- sonst geht es weiter, wenn die Antwort da ist (versuchMitGrenze)
 	end
 	S.senden(sp)
+	Kauf.da(sp)
+	if S.gespeichert(sp) then Kaufbeleg.da(sp) end
 end
 
 -- frei = true: Der Spieler geht, der Eintrag dieses Servers wird gelöscht (der nächste Server muss nicht warten)
-function S.speichern(sp: Player, frei: boolean?)
+-- true: Der Stand steht jetzt im Speicher (Kaufbeleg.luau bestätigt einen Kauf erst dann)
+function S.speichern(sp: Player, frei: boolean?): boolean
 	local p = staende[sp]
 	-- Nur speichern, wenn das Laden geklappt hat – sonst würde ein leerer Stand den echten überschreiben
-	if not p or not lager or not geladen[sp] then return end
+	if not p or not lager or not geladen[sp] then return false end
 	-- Das Speichern zum Abschied läuft genau einmal; danach (und währenddessen) schreibt für diese Sitzung nichts anderes mehr –
 	-- sonst trüge ein verspäteter Versuch den Server wieder ein und der nächste Server müsste darauf warten
-	if gehend[sp] then return end
+	if gehend[sp] then return false end
 	if frei then gehend[sp] = true end
 	local nr = sitzNr[sp] or 0
 	unterwegs += 1
 	local fertig, verloren = false, false
+	local kaeufe: { string }? = nil -- Kaufnummern, die mit diesem Schreiben in den Speicher gehen (nil = nichts geschrieben)
 	-- bis zu dreimal versuchen (kurze Ausfälle des Dienstes gehen vorbei), beim Abschied fünfmal: danach gibt es keine zweite Gelegenheit
 	local versuche = if frei then 5 else 3
 	for versuch = 1, versuche do
@@ -426,12 +455,13 @@ function S.speichern(sp: Player, frei: boolean?)
 					verloren = true
 					return nil
 				end
-				verloren = false
+				verloren, kaeufe = false, nil
 				-- Der Spieler ist inzwischen gegangen: Dieses Zwischenspeichern kam zu spät (Roblox liest und schreibt nacheinander, der Abschied
 				-- kann es überholen). Schriebe es noch, stünde die Sperre wieder da und der nächste Server wartete 18 s auf niemanden.
 				if not frei and (gehend[sp] or staende[sp] ~= p) then return nil end
 				p.sitz = if frei then nil else { id = SITZ, t = os.time() }
 				p.sn = nr
+				kaeufe = Kaufbeleg.mitgeschrieben(p)
 				return p
 			end)
 		end)
@@ -443,6 +473,8 @@ function S.speichern(sp: Player, frei: boolean?)
 		if versuch < versuche then task.wait(1 + versuch) end
 	end
 	unterwegs -= 1
+	local da = fertig and not verloren and kaeufe ~= nil
+	if da then Kaufbeleg.geschrieben(p, kaeufe :: { string }) end
 	if fertig and verloren then
 		geladen[sp] = nil
 		warn("[Blechduell] Spielstand von " .. sp.Name .. " gehört inzwischen einer anderen Sitzung – hier wird nicht mehr gespeichert")
@@ -452,6 +484,7 @@ function S.speichern(sp: Player, frei: boolean?)
 	elseif not fertig and not frei and not gehend[sp] and sp.Parent then
 		Netz.holen("Meldung"):FireClient(sp, "Speichern hat gerade nicht geklappt – das Spiel versucht es gleich noch einmal.", false)
 	end
+	return da
 end
 
 function S.von(sp: Player)
@@ -461,6 +494,10 @@ end
 -- Gehört der Stand diesem Server und wird gespeichert? (nur dann zählt er für die Bestenliste)
 function S.gespeichert(sp: Player): boolean
 	return lager ~= nil and geladen[sp] == true
+end
+-- Was er gerade trägt, gekaufte Teile eingerechnet (Ladenstand.luau): dafür nie p.skin oder p.hut nehmen
+function S.kleid(sp: Player): Ladenstand.Kleid
+	return Ladenstand.kleid(sp, staende[sp] or {})
 end
 
 -- Wird vor dem letzten Speichern gerufen (Main: das Erspielte eines laufenden Matches gutschreiben)
@@ -518,6 +555,10 @@ function S.geste(sp: Player): string
 	return Gesten.LISTE[if p and nr >= 1 and Gesten.offen(nr, gesamtLevel(p)) then nr else 2].id
 end
 
+local function sagen(sp: Player, text: string, gut: boolean?)
+	Netz.holen("Meldung"):FireClient(sp, text, gut ~= false)
+end
+
 local function zaehl(p: any, k: string, v: number)
 	p.st[k] = (p.st[k] or 0) + v
 end
@@ -540,38 +581,86 @@ local function kistenZahl(p: any): number
 	for _, art in F.KISTEN_ARTEN do n += p.boxes[art] or 0 end
 	return n
 end
+-- Was seit `vor` (Coins, Juwelen, Kisten, mythischer Skin) dazugekommen ist, als Text
+local function zuwachs(p: any, vor: { any }): string
+	local was: { string } = {}
+	if p.skins[tostring(F.PASS_SKIN)] and not vor[4] then table.insert(was, F.lohnText({ k = "i", t = "s", i = F.PASS_SKIN })) end
+	if p.coins > vor[1] then table.insert(was, "+" .. F.punkte(p.coins - vor[1]) .. " Coins") end
+	if p.gems > vor[2] then table.insert(was, "+" .. F.punkte(p.gems - vor[2]) .. " Juwelen") end
+	local k = kistenZahl(p) - vor[3]
+	if k > 0 then table.insert(was, "Kisten: " .. k) end
+	return table.concat(was, " · ")
+end
+-- Alle offenen Stufen einer Reihe gutschreiben. tok = Pass-Punkte, weg = schon abgeholt. Gibt die Anzahl zurück
+local function reiheZahlen(p: any, spur: string, tok: any, weg: any, alt: boolean, ohneZufall: boolean): number
+	local n = 0
+	for stufe = 1, F.passStufe(tonumber(tok) or 0) do
+		local r = F.passLohn(spur, stufe, alt)
+		if r and not (weg and weg[tostring(stufe)]) then
+			if ohneZufall then r = Verkauf.ohneZufall(r) end
+			geben(p, F.passGewinn(r, function(i: number): boolean return p.skins[tostring(i)] == true end))
+			n += 1
+		end
+	end
+	return n
+end
 local function pass(p: any): any
 	local s = F.saison(os.time())
 	passSkinNach(p)
 	if p.bp.s ~= s then
 		local alt = p.bp
 		p.bp = { s = s, own = false, tok = 0, cf = {}, cp = {} }
-		local vorC, vorG, vorK, n = p.coins, p.gems, kistenZahl(p), 0
-		local function hatte(i: number): boolean return p.skins[tostring(i)] == true end
-		local vorSkin = hatte(F.PASS_SKIN)
-		for stufe = 1, F.passStufe(tonumber(alt.tok) or 0) do
-			for _, spur in { "f", "p" } do
-				if spur == "p" and not alt.own then continue end
-				local weg = if spur == "f" then alt.cf else alt.cp
-				local r = F.passLohn(spur, stufe, F.passAlt(alt))
-				if r and not (weg and weg[tostring(stufe)]) then
-					geben(p, F.passGewinn(r, hatte))
-					n += 1
-				end
+		local vor = { p.coins, p.gems, kistenZahl(p), p.skins[tostring(F.PASS_SKIN)] == true }
+		local n = reiheZahlen(p, "f", alt.tok, alt.cf, F.passAlt(alt), false)
+		if alt.own then
+			n += reiheZahlen(p, "p", alt.tok, alt.cp, F.passAlt(alt), alt.z == true and Verkauf.an())
+		elseif Verkauf.an() then
+			-- Vielleicht gehört ihm der Pass für Robux: Das weiß nur Roblox. Bis zur Antwort bleiben die offenen Stufen liegen (robuxPass)
+			local offen = false
+			for stufe = 1, F.passStufe(tonumber(alt.tok) or 0) do
+				if not (alt.cp and alt.cp[tostring(stufe)]) then offen = true end
+			end
+			if offen then
+				p.bpo = p.bpo or {}
+				p.bpo[alt.s] = { tok = math.min(alt.tok, FD.PASS.stufen * FD.PASS.punkte), cp = alt.cp }
 			end
 		end
-		if n > 0 then
-			local was: { string } = {}
-			if hatte(F.PASS_SKIN) and not vorSkin then table.insert(was, F.lohnText({ k = "i", t = "s", i = F.PASS_SKIN })) end
-			if p.coins > vorC then table.insert(was, "+" .. F.punkte(p.coins - vorC) .. " Coins") end
-			if p.gems > vorG then table.insert(was, "+" .. F.punkte(p.gems - vorG) .. " Juwelen") end
-			local k = kistenZahl(p) - vorK
-			if k > 0 then table.insert(was, "Kisten: " .. k) end
-			saisonText[p] = "Neue Saison! Offene Pass-Belohnungen gutgeschrieben: " .. table.concat(was, " · ")
-		end
+		if n > 0 then saisonText[p] = "Neue Saison! Offene Pass-Belohnungen gutgeschrieben: " .. zuwachs(p, vor) end
+		p.bp.z = alt.z
 	end
 	return p.bp
 end
+
+-- ---------- Pass+ für Robux (Kauf.luau): Im Spielstand steht nie, wem er gehört ----------
+-- Gehört ihm der Pass, und muss Roblox bei ihm ohne Zufall auskommen? Dann stehen in seiner Pass+-Reihe feste Coins statt Kisten (bp.z).
+-- Offene Stufen alter Saisons (bpo) werden ausgezahlt, sobald eine frische Antwort da ist – oder verworfen, wenn er ihn nicht hat.
+local function robuxPass(sp: Player, p: any)
+	if not Verkauf.an() then return end
+	local B, hat, sperre = pass(p), Kauf.gehoert(sp), Kauf.gesperrt(sp)
+	if hat == false then B.z = nil elseif hat and sperre ~= nil then B.z = if sperre then true else nil end
+	if not p.bpo or hat == nil then return end
+	local alter = if hat then Kauf.FRISCH else 60
+	if not Kauf.frisch(sp, alter) then return Kauf.auffrischen(sp, alter) end
+	if not hat then
+		-- Bis zehn Minuten nach dem Monatswechsel warten: Ein Kauf auf der Webseite kommt beim laufenden Server verspätet an
+		if not Kauf.wartet(sp) and not p.bpo[F.saison(os.time() - 600)] then p.bpo = nil end
+	elseif sperre ~= nil then
+		local vor = { p.coins, p.gems, kistenZahl(p), p.skins[tostring(F.PASS_SKIN)] == true }
+		local alles = p.bpo
+		p.bpo = nil
+		for _, x in alles do reiheZahlen(p, "p", x.tok, x.cp, false, sperre) end
+		sagen(sp, "Offene Pass+-Belohnungen gutgeschrieben: " .. zuwachs(p, vor))
+	end
+end
+-- Darf er gerade keine Kisten für Coins oder Juwelen bekommen? Nur Käufer des Robux-Passes, bei denen Roblox bezahlten Zufall sperrt
+-- (oder noch nichts dazu gesagt hat). Erspielte Kisten bleiben.
+local function ohneKisten(sp: Player, p: any): boolean
+	if not Verkauf.an() or not (pass(p).z or (Kauf.gehoert(sp) and Kauf.gesperrt(sp) ~= false)) then return false end
+	-- Noch keine Antwort von Roblox: nicht behaupten, es ginge mit diesem Konto nie
+	sagen(sp, if not pass(p).z and Kauf.gesperrt(sp) == nil then Kauf.AUSFALL else "Kisten kannst du mit deinem Konto nicht kaufen. Erspielte Kisten gehören dir weiter.", false)
+	return true
+end
+
 -- Über Stufe 50 bringt jede volle Stufe eine Blechkiste (F.passBonus)
 local function passPunkte(p: any, v: number): number
 	local B = pass(p)
@@ -750,8 +839,12 @@ end
 function S.senden(sp: Player)
 	local p = staende[sp]
 	if not p then return end
+	Neuheiten.einraeumen(os.time())
+	Neuheiten.sammler(p)
 	aufgaben(p)
+	robuxPass(sp, p)
 	local B = pass(p)
+	local an = Verkauf.an()
 	local l, cur, need = R.level(p.xp)
 	local gl = gesamtLevel(p)
 	local liste = {}
@@ -780,7 +873,7 @@ function S.senden(sp: Player)
 	local q, ist = kurz(p)
 	local kurzC, kurzP = 0, 0
 	if q then kurzC, kurzP = F.kurzLohn(q, p.ka.n) end
-	Netz.holen("Profil"):FireClient(sp, {
+	local paket: any = {
 		serie = { tag = gs.tag, stufe = p.gt.s, geholt = not gs.da, coins = F.SERIE_COINS[gs.tag] },
 		ersterSieg = { offen = p.es ~= tag, bonus = F.ERSTER_SIEG },
 		einsteiger = { schritte = schritte, erledigt = erledigt, naechster = naechster },
@@ -788,20 +881,21 @@ function S.senden(sp: Player)
 		fl = p.fl,
 		nachladen = spaeter[sp] ~= nil,
 		besitzer = if Besitzer.ist(sp) then true else nil, besitzerAktiv = if Besitzer.ist(sp) then p.bs else nil, lernen = if Besitzer.ist(sp) then Besitzer.lernen() else nil,
+		codes = if Besitzer.ist(sp) then Codelager.uebersicht() else nil, ladenListe = if Besitzer.ist(sp) then Ladenpruefung.uebersicht() else nil,
+		jetzt = jetzt, freunde = Freunde.profil(sp, p),
 		ohneSpeicher = not (lager ~= nil and geladen[sp] == true), coins = p.coins, gems = p.gems, xp = p.xp, level = l, cur = cur, need = need, rang = R.rang(gl).n, rangFarbe = R.rang(gl).c,
 		wf = p.wf, auf = p.auf, wp = p.wp, weste = p.weste, helm = p.helm, skins = p.skins, skin = p.skin, huete = p.huete, hut = p.hut, sprache = p.sprache, ein = p.ein, st = p.st, ach = p.ach,
-		auren = p.auren, aura = p.aura, schuesse = p.schuesse, schuss = p.schuss,
+		auren = p.auren, aura = p.aura, schuesse = p.schuesse, schuss = p.schuss, effekte = p.effekte, effekt = p.effekt,
 		daily = if gl >= R.DAILY_LEVEL then R.dailyCode(os.time()) else nil, dailyDa = p.dly == R.tagNr(os.time()),
 		sa = p.sa,
 		mw = p.mw, ml = p.ml, pech = p.pk, boxes = p.boxes, glueck = p.kg, geschenk = geschenk, sammler = p.sm, pr = p.pr, gesamt = gl, prestigeGeht = p.xp >= R.xpMax() and p.pr < FD.PRESTIGE.max,
 		neuSaison = saisonText[p],
-		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own, alt = F.passAlt(B), cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()) }, aufgaben = liste, angebote = angebote,
+		pass = { tok = B.tok, stufe = F.passStufe(B.tok), own = B.own or Kauf.gehoert(sp) == true, alt = F.passAlt(B), cf = B.cf, cp = B.cp, s = B.s, tage = F.saisonTage(os.time()),
+			saison = if an then B.own else nil, robux = Kauf.stand(sp), ersatz = if an then B.z else nil }, aufgaben = liste, angebote = angebote,
 		shop = { tag = tag, rest = 86400 - jetzt % 86400, teile = F.tagesShop(tag) },
-	})
-end
-
-local function sagen(sp: Player, text: string, gut: boolean?)
-	Netz.holen("Meldung"):FireClient(sp, text, gut ~= false)
+	}
+	Ladenstand.profil(sp, p, paket)
+	Netz.holen("Profil"):FireClient(sp, paket)
 end
 
 -- Für welche Spielarten dieser Spieler noch offene Aufgaben hat: 2 = von heute, 1 = von dieser Woche (die Portale richten sich danach)
@@ -1017,7 +1111,8 @@ function S.abrechnen(sp: Player, e: any): any
 	p.coins += coins
 	local bonusVor = F.passBonus(pass(p).tok)
 	local stufeVor = F.passStufe(p.bp.tok)
-	passPunkte(p, b.punkte)
+	local mitFreunden, freundeZeile = Freunde.lohn(p, e.freunde, b.zaehlt)
+	passPunkte(p, b.punkte + mitFreunden)
 	local erledigt = aufgabenPruefen(p)
 	local stufen = F.passStufe(p.bp.tok) - stufeVor -- auch die Pass-Punkte der Aufgaben bringen Stufen
 	local bonus = F.passBonus(p.bp.tok) - bonusVor
@@ -1029,6 +1124,7 @@ function S.abrechnen(sp: Player, e: any): any
 		if kiste then p.boxes[kiste] += 1 end
 	end
 	for _, x in S.erfolge(sp) do table.insert(extras, 1, x) end -- vorn: Die Tafel zeigt nur die ersten vier Dinge
+	if freundeZeile then table.insert(extras, 1, freundeZeile) end
 	schrittePruefen(p)
 	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
 	return { teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
@@ -1149,7 +1245,7 @@ function AKTION.hut(sp: any, p: any, i: any)
 		return
 	end
 	local h = type(i) == "number" and MD.HUETE[i]
-	if not h then return end
+	if not h or (not Neuheiten.offen("h", i) and not p.huete[tostring(i)]) then return end
 	if not p.huete[tostring(i)] then
 		local preis = MD.HUT_PREIS[i]
 		if p.coins < preis then return sagen(sp, "Zu wenig Coins (" .. preis .. " nötig).", false) end
@@ -1160,7 +1256,7 @@ function AKTION.hut(sp: any, p: any, i: any)
 	p.hut = i
 end
 
--- Auren und Schussfarben: sorte „a“ oder „s“ (Zier.SORTEN), nr = Nummer in der Liste, 0 = ablegen. Den Preis nennt nur Zier.luau, nie der Spieler.
+-- Auren, Schussfarben und Abschuss-Effekte: sorte „a“, „s“ oder „e“ (Zier.SORTEN), nr = Nummer in der Liste, 0 = ablegen. Den Preis nennt nur Zier.luau, nie der Spieler.
 -- Der Besitz verhindert den zweiten Kauf: Was einem gehört, wird nur noch angelegt.
 function AKTION.zier(sp: any, p: any, sorte: any, nr: any)
 	local s = if type(sorte) == "string" then Zier.SORTEN[sorte] else nil
@@ -1170,8 +1266,9 @@ function AKTION.zier(sp: any, p: any, sorte: any, nr: any)
 		return
 	end
 	local x = Zier.stueck(sorte, nr)
-	if not x then return end
+	if not x or (not Neuheiten.offen(sorte, nr) and not Zier.hat(p, sorte, nr)) then return end
 	if not Zier.hat(p, sorte, nr) then
+		if x.ab then return end -- nur erspielt: Wie viel noch fehlt, steht im Menü
 		if p.coins < x.p then return sagen(sp, "Zu wenig Coins (" .. x.p .. " nötig).", false) end
 		p.coins -= x.p
 		p[s.besitz][tostring(nr)] = true
@@ -1274,17 +1371,18 @@ local function kisteKaufen(sp: any, p: any, art: any, n: number): boolean
 	return true
 end
 function AKTION.kisteKauf(sp: any, p: any, art: any, anzahl: any)
-	if anzahl ~= 1 and anzahl ~= F.PACK.n then return end
+	if anzahl ~= 1 and anzahl ~= F.PACK.n or ohneKisten(sp, p) then return end
 	if kisteKaufen(sp, p, art, anzahl) then sagen(sp, (if anzahl > 1 then anzahl .. " × " else "") .. FD.KISTEN[art].n .. " gekauft.") end
 end
 -- Eine kaufen und sofort öffnen (Knopf „kaufen und öffnen“ und „Noch eine“ im Kisten-Film)
 function AKTION.kisteJetzt(sp: any, p: any, art: any)
-	if kisteKaufen(sp, p, art, 1) then AKTION.kiste(sp, p, art) end
+	if not ohneKisten(sp, p) and kisteKaufen(sp, p, art, 1) then AKTION.kiste(sp, p, art) end
 end
 
 -- Titan-Kiste und Drachentruhe: mit Coins oder Juwelen, je Bitte genau eine. Bezahlen und Gutschreiben geschehen in einem Zug:
 -- Geht der Spieler mitten im Kauf, ist entweder beides gespeichert oder keines von beiden.
 local function grosseKaufen(sp: any, p: any, art: string, T: any, wie: any)
+	if ohneKisten(sp, p) then return end
 	if wie == "gem" then
 		if p.gems < T.gem then return sagen(sp, "Zu wenig Juwelen (" .. T.gem .. " nötig).", false) end
 		p.gems -= T.gem
@@ -1311,6 +1409,7 @@ function AKTION.angebot(sp: any, p: any, id: any)
 	if p.offB.d ~= tag then p.offB = { d = tag, l = {} } end
 	if p.offB.l[o.id] then return sagen(sp, "Dieses Angebot hast du heute schon gekauft.", false) end
 	for _, g in o.give do
+		if (g[1] == "box" or g[1] == "tier") and ohneKisten(sp, p) then return end -- auch hinter Pass-Stufen liegen Kisten
 		if g[1] == "tier" and F.passStufe(pass(p).tok) >= FD.PASS.stufen then return sagen(sp, "Du hast schon die höchste Pass-Stufe.", false) end
 		if g[1] == "tier" and F.passStufe(pass(p).tok) + g[2] > FD.PASS.stufen then return sagen(sp, "So viele Pass-Stufen fehlen dir nicht mehr. Kauf die letzten einzeln im Blech-Pass.", false) end
 	end
@@ -1366,12 +1465,17 @@ function AKTION.shop(sp: any, p: any, platz: any, tag: any)
 end
 
 -- ---------- Blech-Pass ----------
-local function passNehmen(p: any, spur: string, n: number): any
+-- robux = Roblox hat eben bestätigt, dass ihm der Pass gehört; sperre = bezahlter Zufall verboten (nil = noch unbekannt: Kisten bleiben liegen)
+local function passNehmen(p: any, spur: string, n: number, robux: boolean?, sperre: boolean?): any
 	local B = pass(p)
 	local weg = if spur == "f" then B.cf else B.cp
-	if n < 1 or n > F.passStufe(B.tok) or weg[tostring(n)] or (spur == "p" and not B.own) then return nil end
+	if n < 1 or n > F.passStufe(B.tok) or weg[tostring(n)] or (spur == "p" and not B.own and not robux) then return nil end
 	local r = F.passLohn(spur, n, F.passAlt(B))
 	if not r then return nil end
+	if spur == "p" and r.k == "box" and Verkauf.an() then
+		if robux and sperre == nil then return nil end
+		if B.z then r = Verkauf.ohneZufall(r) end
+	end
 	r = F.passGewinn(r, hatSkin(p))
 	weg[tostring(n)] = true
 	geben(p, r)
@@ -1384,29 +1488,56 @@ local function passFilm(sp: any, r: any)
 		inhalt = { { text = F.lohnText(r), art = "i", selten = F.teilSelten(r), t = r.t, i = r.i } } })
 end
 -- Eine Stufe abholen (n ≥ 1) oder alles, was bereitliegt (n = 0)
-function AKTION.pass(sp: any, p: any, spur: any, n: any)
-	if type(n) ~= "number" then return end
+local function passHolen(sp: any, p: any, spur: any, n: number, robux: boolean?)
+	local sperre = Kauf.gesperrt(sp)
 	if n == 0 then
 		local zahl = 0
 		for k = 1, F.passStufe(pass(p).tok) do
 			if passNehmen(p, "f", k) then zahl += 1 end
-			local r = passNehmen(p, "p", k)
+			local r = passNehmen(p, "p", k, robux, sperre)
 			if r then zahl += 1 end
 			passFilm(sp, r)
 		end
 		return sagen(sp, if zahl > 0 then zahl .. " Belohnungen aus dem Blech-Pass abgeholt." else "Im Blech-Pass liegt gerade nichts bereit.", zahl > 0)
 	end
 	if spur ~= "f" and spur ~= "p" then return end
-	if spur == "p" and not pass(p).own then return sagen(sp, "Diese Reihe gehört zum Pass+.", false) end
-	local r = passNehmen(p, spur, n)
-	if r then sagen(sp, "Blech-Pass Stufe " .. n .. ": " .. F.lohnText(r)) end
+	if spur == "p" and not pass(p).own and not robux then return sagen(sp, "Diese Reihe gehört zum Pass+.", false) end
+	local r = passNehmen(p, spur, n, robux, sperre)
+	if r then sagen(sp, "Blech-Pass Stufe " .. n .. ": " .. F.lohnText(r)) elseif robux and sperre == nil then sagen(sp, Kauf.AUSFALL, false) end
 	passFilm(sp, r)
 end
+function AKTION.pass(sp: any, p: any, spur: any, n: any)
+	if type(n) ~= "number" then return end
+	if not Verkauf.an() or (n ~= 0 and spur ~= "p") then return passHolen(sp, p, spur, n) end
+	local hat = Kauf.gehoert(sp)
+	if hat == nil and n ~= 0 and not pass(p).own then return sagen(sp, Kauf.AUSFALL, false) end
+	if not hat then return passHolen(sp, p, spur, n) end
+	-- Gehört ihm der Pass für Robux, entscheidet eine frische Antwort von Roblox. Bis dahin kann sich alles geändert haben: Stand, Saison, Anwesenheit
+	Kauf.fuer(sp, function(ok: boolean)
+		local q = staende[sp]
+		if not q then return end
+		if ok then
+			passHolen(sp, q, spur, n, Kauf.gehoert(sp) == true)
+		elseif pass(q).own then
+			passHolen(sp, q, spur, n)
+		else
+			if n == 0 then passHolen(sp, q, "f", 0) end
+			sagen(sp, Kauf.AUSFALL, false)
+		end
+		schrittePruefen(q)
+		S.senden(sp)
+	end)
+end
 
--- Pass+ kaufen – mit Coins oder Juwelen aus dem Spiel, nie mit echtem Geld
+-- Pass+ für eine Saison kaufen – mit Coins oder Juwelen aus dem Spiel
 function AKTION.passPlus(sp: any, p: any, wie: any)
 	local B = pass(p)
 	if B.own then return sagen(sp, "Den Pass+ hast du in dieser Saison schon.", false) end
+	if Verkauf.an() then
+		-- Wem er schon gehört, der soll nicht noch einmal bezahlen. Weiß Roblox es gerade nicht, wird lieber nichts abgebucht
+		if Kauf.gehoert(sp) then return sagen(sp, "Pass+ gehört dir schon für immer.", true) end
+		if Kauf.gehoert(sp) == nil or Kauf.wartet(sp) then return sagen(sp, Kauf.AUSFALL, false) end
+	end
 	if wie == "gem" then
 		if p.gems < FD.PASS.juwelen then return sagen(sp, "Zu wenig Juwelen (" .. FD.PASS.juwelen .. " nötig).", false) end
 		p.gems -= FD.PASS.juwelen
@@ -1419,10 +1550,19 @@ function AKTION.passPlus(sp: any, p: any, wie: any)
 	B.own, B.v = true, F.PASS_FASSUNG
 	sagen(sp, "Pass+ freigeschaltet – die zweite Reihe gehört jetzt dir.")
 end
+-- Pass+ für Robux: Knopf auf der Pass-Seite. Bezahlt wird im Fenster von Roblox, freigeschaltet wird hier nichts (Kauf.luau fragt danach nach)
+function AKTION.robuxPass(sp: any, p: any)
+	if Verkauf.an() then Kauf.wunsch(sp, function(text: string, gut: boolean) sagen(sp, text, gut) end) end
+end
+-- Pass-Seite geöffnet: neu fragen, wenn die letzte Antwort älter als eine halbe Minute ist (Kauf auf der Webseite)
+function AKTION.passSchau(sp: any)
+	if Verkauf.an() then Kauf.auffrischen(sp, 30) end
+end
 
 function AKTION.passStufe(sp: any, p: any, wie: any)
 	local B = pass(p)
 	if F.passStufe(B.tok) >= FD.PASS.stufen then return sagen(sp, "Du hast schon die höchste Stufe.", false) end
+	if ohneKisten(sp, p) then return end -- in der freien Reihe liegen Kisten
 	if wie == "gem" then
 		if p.gems < FD.PASS.stufeJuwelen then return sagen(sp, "Zu wenig Juwelen (" .. FD.PASS.stufeJuwelen .. " nötig).", false) end
 		p.gems -= FD.PASS.stufeJuwelen
@@ -1466,6 +1606,17 @@ end
 function AKTION.besitzer(sp: any, p: any, was: any, wert: any)
 	if not Besitzer.ist(sp) then return end
 	if spaeter[sp] then return sagen(sp, "Dein Spielstand lädt noch – versuch es gleich noch einmal.", false) end -- sonst läge ein leerer Stand als „echter“ beiseite
+	if was == "codes" then -- Unterseite geöffnet: Liste holen
+		return Codelager.schau(function() S.senden(sp) end)
+	elseif was == "codeNeu" or was == "codeAus" then
+		return Codelager.befehl(was, wert, function(satz: string, gut: boolean)
+			sagen(sp, satz, gut)
+			S.senden(sp)
+		end)
+	elseif was == "laden" then
+		Ladenpruefung.nachsehen(function() S.senden(sp) end)
+		return
+	end
 	local satz, gut
 	if was == "film" then satz, gut = Besitzer.film(sp, wert) else satz, gut = Besitzer.befehl(p, was, wert, neu, flicken) end
 	if satz then sagen(sp, satz, gut) end
@@ -1474,7 +1625,8 @@ end
 function AKTION.code(sp: any, p: any, text: any)
 	if type(text) ~= "string" or #text > 40 then return end
 	local heute = R.tagNr(os.time())
-	if R.codeNorm(text) ~= R.dailyCode(os.time()) then return sagen(sp, "Falscher Code", false) end
+	-- Ein Feld für beide: erst der Daily-Code von heute, alles andere ist vielleicht ein verteilter Code (Codelager.luau, antwortet etwas später)
+	if R.codeNorm(text) ~= R.dailyCode(os.time()) then return Codelager.einloesen(sp, p, text) end
 	if S.level(sp) < R.DAILY_LEVEL then return sagen(sp, "Den Daily-Code gibt es ab Level " .. R.DAILY_LEVEL .. ".", false) end
 	if p.dly == heute then return sagen(sp, "Den Daily-Code hast du heute schon eingelöst.", false) end
 	p.dly = heute
@@ -1482,23 +1634,55 @@ function AKTION.code(sp: any, p: any, text: any)
 	sagen(sp, "Daily-Code eingelöst: +" .. R.DAILY_COINS .. " Coins")
 end
 
+for was, f in Ladenstand.AKTION do AKTION[was] = f end
+Ladenstand.sagen, Ladenstand.gespeichert = sagen, S.gespeichert
+Codelager.sagen, Codelager.von, Codelager.gespeichert, Codelager.senden, Codelager.geben = sagen, S.von, S.gespeichert, S.senden, geben
+Codelager.speichern = function(sp: Player): boolean return S.speichern(sp) end
 -- Anfrage eines Spielers. Alles wird hier geprüft – der Spieler kann sich nichts selbst gutschreiben.
 function S.aktion(sp: Player, was: string, a: any, b: any): boolean
 	local p = staende[sp]
 	local f = AKTION[was]
 	if not p or not f then return false end
+	Neuheiten.einraeumen(os.time())
 	if type(a) == "number" then a = math.floor(a) end
 	if type(b) == "number" and was ~= "zier" then b = math.floor(b) end -- „zier“ lehnt krumme Nummern ab: Abgerundet kaufte 2,9 ein anderes Stück
 	-- Ein Fehler in einer Aktion darf die Antwort an den Spieler nicht verhindern
-	local ok, fehler = pcall(f, sp, p, a, b)
+	local vor = Ladenstand.merken(p)
+	local ok, fehler = pcall(function() -- (ein gekauftes Teil gegen Robux geht nie den Weg über die Coins)
+		if not Ladenstand.abfangen(sp, p, was, a, b) then f(sp, p, a, b) end
+	end)
 	if not ok then warn("[Blechduell] Fehler in Aktion " .. was .. ":", fehler) end
+	Ladenstand.nachher(p, vor, was, a, b)
+	Ladenstand.merkmale(sp, p)
 	schrittePruefen(p)
 	S.senden(sp)
 	return true
 end
 
+-- Neue Antwort von Roblox: Profil schicken (dabei zahlt robuxPass aus, was wartete) und dem Käufer Bescheid geben
+Kauf.geklaert = function(sp: Player, neues: string?, id: string?)
+	local p = staende[sp]
+	if not p then return end
+	local anders = Ladenstand.geklaert(sp, p, neues, id)
+	S.senden(sp)
+	local umziehen = S.nachgeholt
+	if anders and umziehen then task.spawn(umziehen, sp) end
+	if id ~= "passplus" then return end
+	if neues == "gekauft" then
+		sagen(sp, "Danke! Pass+ gehört jetzt dir, für immer. Deine Belohnungen liegen im Blech-Pass.")
+	elseif neues == "probe" then
+		sagen(sp, "Eine Gratis-Probe schaltet den Pass+ nicht frei. Er geht auf, sobald er dir gehört.", false)
+	end
+end
+
 function S.start()
+	Kauf.start()
+	Kaufbeleg.start({ von = S.von, gespeichert = S.gespeichert, speichern = function(sp: Player): boolean return S.speichern(sp) end, geliefert = function(sp: Player, id: string)
+		sagen(sp, "Danke! Gekauft: " .. (Verkauf.artikel(id) :: any).n .. ".")
+		S.senden(sp)
+	end })
 	Players.PlayerRemoving:Connect(function(sp: any)
+		Kauf.weg(sp)
 		S.verabschieden(sp)
 		staende[sp] = nil
 		spaeter[sp] = nil

@@ -8,13 +8,15 @@ local R = require(RS.Shared.Regeln)
 local P: any = require(RS.Shared.PerkDaten)
 local Bau = require(RS.Shared.Bau)
 local SkinBild = require(RS.Shared.SkinBild)
-local Zier = require(RS.Shared.Zier)
 local Truhen = require(RS.Shared.Truhen)
 local Netz = require(RS.Shared.Netz)
 Netz.anlegen()
 local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Besitzer = require(script.Parent.Besitzer)
+local Kauf = require(script.Parent.Kauf)
+local Ladenstand = require(script.Parent.Ladenstand)
+local Freunde = require(script.Parent.Freunde) -- kleiner Dank für Matches mit Freunden
 local Kampf = require(script.Parent.Kampf)
 local Lernen = require(script.Parent.Lernen)
 local Weise = require(script.Parent.Spielweise)
@@ -24,7 +26,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.1.1 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.2 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -222,16 +224,16 @@ local function senden(nur: Player?)
 end
 
 local function skinFarben(sp: Player, nr: number): (Color3, Color3?)
-	local p = Spielstand.von(sp)
-	local s = p and D.SKINS[(p.skin or 0) + 1]
-	if s and p.skin > 0 and s.c1 then return Bau.farbe(s.c1), Bau.farbe(s.arm or s.c2) end
+	local skin = Spielstand.kleid(sp).skin
+	local s = D.SKINS[skin + 1]
+	if s and skin > 0 and s.c1 then return Bau.farbe(s.c1), Bau.farbe(s.arm or s.c2) end
 	return Bau.farbe(D.FARBEN[(nr - 1) % #D.FARBEN + 1]), nil
 end
 
 -- Aura und Schussfarbe, die dieser Spieler gerade trägt (0 = keine)
 local function zierde(sp: Player): (number, number)
-	local p = Spielstand.von(sp)
-	return Zier.traegt(p, "a"), Zier.traegt(p, "s")
+	local k = Spielstand.kleid(sp)
+	return k.aura, k.schuss
 end
 
 -- Lobby: In der Pause stehen alle Spieler in der Halle (statt ohne Figur vor einem Menü)
@@ -239,7 +241,8 @@ local LOBBY_SEK = 20 -- so lange läuft der Start herunter, nachdem die erste St
 local function lobbyDazu(sp: Player)
 	if Z.phase ~= "pause" or not Spielstand.von(sp) or Kampf.von(sp) then return end
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin, (zierde(sp)))
+	local kleid = Spielstand.kleid(sp)
+	Lobby.dazu(sp, farbe, arm, kleid.hut, kleid.skin, kleid.aura)
 end
 -- Neuer Skin oder Hut in der Lobby: Die eigene Figur zieht sich gleich um. Höchstens alle 0,4 s, denn jede Figur hat rund 110 Teile.
 local umzug: { [Player]: boolean } = {}
@@ -251,7 +254,8 @@ local function umziehen(sp: Player)
 		local p = Spielstand.von(sp)
 		if not sp.Parent or not p or Z.phase ~= "pause" or not Lobby.hat(sp) then return end
 		local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-		Lobby.umziehen(sp, farbe, arm, p.hut, p.skin, (zierde(sp)))
+		local kleid = Spielstand.kleid(sp)
+		Lobby.umziehen(sp, farbe, arm, kleid.hut, kleid.skin, kleid.aura)
 	end)
 end
 -- Der echte Stand kam verspätet: Bis hierher trug die Figur, was im leeren Ersatz-Stand stand. Aura und Schussfarbe gelten sofort,
@@ -259,10 +263,11 @@ end
 Spielstand.nachgeholt = function(sp: Player)
 	umziehen(sp)
 	Kampf.zier(sp, zierde(sp))
-	local k, p = Kampf.von(sp), Spielstand.von(sp)
-	if k and p then
-		if p.skin ~= (k.skin or 0) then k.farbe, k.arm = skinFarben(sp, k.id) end
-		k.skin, k.hut = p.skin, p.hut
+	local k = Kampf.von(sp)
+	if k and Spielstand.von(sp) then
+		local kleid = Spielstand.kleid(sp)
+		if kleid.skin ~= (k.skin or 0) then k.farbe, k.arm = skinFarben(sp, k.id) end
+		k.skin, k.hut = kleid.skin, kleid.hut
 	end
 end
 local function lobbyAnzeigen()
@@ -373,8 +378,8 @@ end
 local function spielerDazu(sp: Player, werte: any?)
 	if Kampf.von(sp) or Z.phase ~= "spiel" or filmt(sp) then return end
 	local farbe, arm = skinFarben(sp, #Kampf.liste + 1)
-	local aura, schuss = zierde(sp)
-	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = (Spielstand.von(sp) or {} :: any).skin, hut = (Spielstand.von(sp) or {} :: any).hut, aura = aura, schuss = schuss, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else teamFuerMensch()) else nil })
+	local kleid = Spielstand.kleid(sp)
+	local k = Kampf.neu({ name = sp.DisplayName, spieler = sp, farbe = farbe, arm = arm, skin = kleid.skin, hut = kleid.hut, aura = kleid.aura, schuss = kleid.schuss, team = if teamModus() then (if werte and werte.team ~= nil then werte.team else teamFuerMensch()) else nil })
 	k.ups = {}
 	if Z.modus == "rk" then Raketen.dazu(k) end
 	if Z.modus == "rk" and werte and werte.alt then Raketen.uebergeben(werte.alt, k) end
@@ -748,7 +753,8 @@ local MERKEN = { "wellen", "k", "jeWaffe", "t", "d", "hs", "bs", "punkte", "ausg
 local function wartendHinstellen(sp: Player)
 	Lobby.bauen()
 	local farbe, arm = skinFarben(sp, #Players:GetPlayers())
-	Lobby.dazu(sp, farbe, arm, (Spielstand.von(sp) or {} :: any).hut, (Spielstand.von(sp) or {} :: any).skin, (zierde(sp)))
+	local kleid = Spielstand.kleid(sp)
+	Lobby.dazu(sp, farbe, arm, kleid.hut, kleid.skin, kleid.aura)
 	local u = Z.untaetig[sp]
 	u.figur = nil
 end
@@ -875,7 +881,16 @@ local function nachKoennen(da: { Player })
 	for i = 1, #da - 1, 4 do da[i], da[i + 1] = da[i + 1], da[i] end
 end
 
+-- Wer mit wem befreundet ist, vorab bei Roblox erfragen (am Matchende muss es bekannt sein, dort wird nicht gewartet)
+local function freundeNachsehen()
+	Freunde.nachsehen(function()
+		for _, x in Players:GetPlayers() do
+			if Spielstand.von(x) and Freunde.zahl(x, Players:GetPlayers()) > 0 then Spielstand.senden(x) end
+		end
+	end)
+end
 local function matchStart(wahl: any)
+	freundeNachsehen()
 	if next(Z.untaetig) == nil then
 		Lobby.abbauen()
 	else
@@ -951,10 +966,10 @@ local function mitspielerZaehlen(sek: number)
 		if sp:GetAttribute("Menschen") ~= zahl then sp:SetAttribute("Menschen", zahl) end
 	end
 end
-local function abrechnen(k: any, sieg: boolean, ende: boolean?, platz: number?): any
+local function abrechnen(k: any, sieg: boolean, ende: boolean?, platz: number?, freunde: number?): any
 	local mit, zahl = mitWemGespielt(k)
 	return Spielstand.abrechnen(k.spieler, {
-		ende = ende == true,
+		ende = ende == true, freunde = freunde,
 		modus = Z.modus, k = k.k, d = k.d, hs = k.hs, bs = k.bs, t = os.clock() - k.start, tode = k.t, sieg = sieg, online = mit, menschen = zahl, platz = platz,
 		r = if Z.modus == "zm" then k.wellen or 0 elseif Z.modus == "kl" then k.punkte else 0, jeWaffe = k.jeWaffe,
 		rk = if Z.modus == "rk" then { rl = k.rkGestartet or 0, rs = k.rkAbgefangen or 0, cd = k.rkSchaden or 0, bk = k.rkBauten or 0, tw = k.rkTurm or 0 } else nil,
@@ -1011,6 +1026,10 @@ local function matchEnde()
 			u.werte = nil
 		end
 	end
+	local dabei: { Player } = {} -- wer lange genug mitgespielt hat, zählt für seine Freunde (Freunde.luau)
+	for _, k in wertung do
+		if os.clock() - k.start >= Freunde.MIN_SEK then table.insert(dabei, k.spieler) end
+	end
 	for _, k in wertung do
 		if k.abgerechnet then continue end -- schon beim Gehen gutgeschrieben
 		k.abgerechnet = true
@@ -1025,7 +1044,7 @@ local function matchEnde()
 					if x.id == k.id then platz = i end
 				end
 			end
-			local abrOk, erg = pcall(abrechnen, k, sieg, true, platz)
+			local abrOk, erg = pcall(abrechnen, k, sieg, true, platz, Freunde.zahl(sp, dabei))
 			if not abrOk then
 				warn("[Blechduell] Abrechnung fehlgeschlagen:", erg)
 				erg = nil
@@ -1191,16 +1210,21 @@ Netz.holen("Aktion").OnServerEvent:Connect(function(sp: Player, was: any, a: any
 		if Z.phase == "spiel" and Z.modus == "rk" then Raketen.nachreichen(sp) end -- was gerade fliegt und brennt
 	else
 		local p = Spielstand.von(sp)
-		local skin, hut = p and p.skin, p and p.hut
-		local aura, schuss = zierde(sp)
+		local vor = Spielstand.kleid(sp)
 		Spielstand.aktion(sp, was, a, b)
-		if p and (p.skin ~= skin or p.hut ~= hut) then umziehen(sp) end
+		local nach = Spielstand.kleid(sp)
+		if p and (nach.skin ~= vor.skin or nach.hut ~= vor.hut) then umziehen(sp) end
 		-- Aura und Schussfarbe brauchen keine neue Figur: Sie gelten sofort, in der Lobby und mitten im Match
-		local auraNeu, schussNeu = zierde(sp)
-		if auraNeu ~= aura then Lobby.aura(sp, auraNeu) end
-		if auraNeu ~= aura or schussNeu ~= schuss then Kampf.zier(sp, auraNeu, schussNeu) end
+		if nach.aura ~= vor.aura then Lobby.aura(sp, nach.aura) end
+		if nach.aura ~= vor.aura or nach.schuss ~= vor.schuss then Kampf.zier(sp, nach.aura, nach.schuss) end
 	end
 end)
+
+-- Laden gegen Robux: kein Kauffenster im laufenden Kampf und keines, solange man ausgeschieden ist; Feuerwerk nur in der Lobby
+Kauf.darf = function(sp: Player): boolean return not (Z.phase == "spiel" and Kampf.von(sp) ~= nil) end
+-- (wer untätig in der Lobby steht, während die anderen spielen, geht mit jedem Knopfdruck zurück ins Match: Sein Feuerwerk sähe niemand)
+Ladenstand.inLobby = function(sp: Player): boolean return Z.phase == "pause" and Lobby.hat(sp) end
+Ladenstand.rest = function(): number return if Z.wartet then math.huge else Z.bis - os.clock() end
 
 -- Film drehen (Besitzer-Menü). Allein auf dem Server startet das gewünschte Match sofort; sind andere da, sieht der Besitzer nur ihrem zu.
 local filmStart: string? = nil
@@ -1247,6 +1271,7 @@ Players.PlayerAdded:Connect(function(sp: any)
 	spielerDazu(sp)
 	lobbyDazu(sp)
 	botsAnpassen()
+	freundeNachsehen()
 end)
 
 Players.PlayerRemoving:Connect(function(sp: any)
@@ -1259,6 +1284,7 @@ Players.PlayerRemoving:Connect(function(sp: any)
 	if k then kaempferWeg(k) end
 	Z.stimmen[sp] = nil
 	Z.ergebnis[sp] = nil
+	Freunde.weg(sp)
 	task.defer(botsAnpassen)
 end)
 
@@ -1331,7 +1357,7 @@ task.spawn(function()
 						if Z.stimmen[sp] == nil then alle = false end
 					end
 					if alle and n > 0 then
-						Z.bis = jetzt + 6
+						Z.bis = math.min(Z.bis, math.max(jetzt + 6, Ladenstand.feuerwerkBis)) -- (ein brennendes Feuerwerk darf ausbrennen)
 						senden()
 					end
 				end

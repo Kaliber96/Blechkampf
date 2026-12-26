@@ -1,6 +1,7 @@
 -- Roboter-Prüfungen (siehe roboter.sh): Bauplan der Figuren (Bau.luau), ihre Bewegung beim Spieler (Regung.luau), Skins und Hüte.
 -- Die Nachbildung hat keine Physik: Die Lage der Teile rechnet `lagen` aus den Gelenken nach (Part1 = Part0 · C0 · Transform · C1⁻¹, wie Roblox).
 local Bau, D, MD = holen("shared/Bau"), holen("shared/Daten"), holen("shared/ModellDaten")
+holen("shared/Neuheiten").einraeumen(4e9) -- auch die Hüte, die erst später kommen (Neuheiten.luau), werden hier geprüft
 local V, C = M.Vector3.new, M.Color3.fromRGB
 local gut, schlecht = 0, 0
 local function pruefe(name: string, ok: boolean, info: string?)
@@ -1276,12 +1277,17 @@ do
 	for _, f in l do f:Destroy() end
 end
 
+-- Alle Skins und Hüte zum Durchgehen: die erspielten und die aus dem Laden (Kaufteile.luau), sobald sie eine Bauanleitung haben
+local SKINNR: { number } = {}
+for i = 1, #D.SKINS - 1 do table.insert(SKINNR, i) end
+for _, x in holen("shared/Kaufteile").TEILE do if x.art == "skin" and holen("shared/SkinBild").BAU[x.n] then table.insert(SKINNR, x.nr) end end
+table.sort(SKINNR)
 -- 8) Skins: jeder hat ein eigenes Aussehen (SkinBild.luau), alles nur Zierde, Kosten je Grafikstufe begrenzt
 do
 	local SB, SL = holen("shared/SkinBild"), holen("client/SkinLeben")
 	local falsch, meiste, anDenGrenzen, bilder = "", { 0, 0, 0 }, 0, {} :: { [string]: string }
 	local bewegt, starr = 0, ""
-	for i0 = 1, #D.SKINS - 1 do
+	for _, i0 in SKINNR do
 		local n = D.SKINS[i0 + 1].n
 		if not SB.GRUND[n] or not SB.BAU[n] then falsch ..= n .. " fehlt " end
 		for stufe = 1, 3 do
@@ -1332,7 +1338,7 @@ do
 			end
 		end
 	end
-	pruefe("Skins: Alle " .. (#D.SKINS - 1) .. " haben eigene Muster und Anbauten, keine zwei gleich, nichts davon ist treffbar oder lose", falsch == "", string.sub(falsch, 1, 300))
+	pruefe("Skins: Alle " .. #SKINNR .. " haben eigene Muster und Anbauten, keine zwei gleich, nichts davon ist treffbar oder lose", falsch == "", string.sub(falsch, 1, 300))
 	pruefe("Skins in alter Bauart: höchstens 6 Teile auf Niedrig, 14 auf Mittel, 30 auf Hoch", meiste[1] <= 6 and meiste[2] <= 14 and meiste[3] <= 30, table.concat(meiste, "/"))
 	do -- Flügel, Klingen, Sicheln: auf jeder Grafikstufe und mit Hut hinten links so viele große Teile neben dem Körper wie rechts (über den Knien, darunter schwingt mancher Schwanz)
 		-- (nicht dabei sind die absichtlich ungleichen: Zwielicht, Silberwache, Magmariss, Kätzchen, Rubinfürst, Tarnfleck, Pixel …)
@@ -1361,7 +1367,7 @@ do
 		end
 		local einseitig, mit, letzter = "", 0, 1
 		for _, n in PAARIG do
-			for i = 1, #D.SKINS - 1 do
+			for _, i in SKINNR do
 				if D.SKINS[i + 1].n ~= n then continue end
 				local text, zahl = zaehlt(i)
 				einseitig, mit, letzter = einseitig .. text, mit + zahl, i
@@ -1385,7 +1391,7 @@ do
 		SB.BAU[n0] = rezept
 		pruefe("Gegenprobe: Ein Flügel, dem rechts eine Feder fehlt, fällt auf", gegen ~= "" and einseitig == "", gegen)
 	end
-	pruefe("Skins: Jeder bewegt sich oder leuchtet im Wechsel", bewegt == #D.SKINS - 1, bewegt .. " von " .. (#D.SKINS - 1) .. (if starr ~= "" then ", starr: " .. starr else ""))
+	pruefe("Skins: Jeder bewegt sich oder leuchtet im Wechsel", bewegt == #SKINNR, bewegt .. " von " .. #SKINNR .. (if starr ~= "" then ", starr: " .. starr else ""))
 	-- Mannschaft: Der Lack behält die Teamfarbe, auch bei Skins, die sonst die Farbe wechseln
 	local team = Bau.roboter({ name = "x", farbe = C(230, 40, 40), akzent = C(230, 40, 40), skin = 7, team = true })
 	local kleid = SB.anziehen(team, 7, 3)
@@ -1396,7 +1402,7 @@ do
 	pruefe("Skins: Im Team-Modus bleiben Lack und Leuchten in der Teamfarbe", team.PanzerL.Color:ToHex() == C(230, 40, 40):ToHex() and team.Brustlicht.Color:ToHex() == C(230, 40, 40):ToHex() and ohneTeam.PanzerL.Color:ToHex() ~= C(230, 40, 40):ToHex())
 
 	local teamFalsch = ""
-	for i = 1, #D.SKINS - 1 do
+	for _, i in SKINNR do
 		local f = Bau.roboter({ name = "x", farbe = C(230, 40, 40), akzent = C(230, 40, 40), skin = i, team = true })
 		SB.anziehen(f, i, 3).bild(4, 6)
 		for _, t in { f.BrustL, f.PanzerL, f.SchieneR } do
@@ -1406,7 +1412,7 @@ do
 	end
 	-- Blaues Team: keine großen roten Flächen (Deckflügel, Umhang, Brustplatten; Flammen und Lichtschleier dürfen leuchten), rotes Team: keine großen blauen
 	local gegner = ""
-	for i = 1, #D.SKINS - 1 do
+	for _, i in SKINNR do
 		for _, fall in { { C(70, 140, 255), 0 }, { C(230, 40, 40), 0.61 } } do
 			local f = Bau.roboter({ name = "x", farbe = fall[1], akzent = fall[1], skin = i, team = true })
 			for _, t in SB.anziehen(f, i, 3).ordner:GetChildren() do
@@ -1441,7 +1447,7 @@ do
 			end
 			sagt = table.concat(zahlen, "/")
 			-- kein anderer Skin trägt auf „Hoch“ mehr
-			for i = 1, #D.SKINS - 1 do
+			for _, i in SKINNR do
 				local s = D.SKINS[i + 1]
 				local k = SB.anziehen(Bau.roboter({ name = "x", farbe = Bau.farbe(s.c1), arm = Bau.farbe(s.arm), skin = i, hut = 0 }), i, 3)
 				if k.anzahl > zahlen[3] then gut = false sagt ..= " " .. s.n end
@@ -1581,6 +1587,7 @@ do
 	local BREIT, HOCH = 48, 60
 	local neue, alt = {}, 0
 	for i = 1, #D.SKINS - 1 do if SB.NEU[D.SKINS[i + 1].n] then table.insert(neue, i) else alt += 1 end end
+	for _, x in holen("shared/Kaufteile").TEILE do if x.art == "skin" then if SB.NEU[x.n] then table.insert(neue, x.nr) else alt += 1 end end end -- auch die Skins aus dem Laden
 	local function figur(nr: number, team: Color3?, hut: number?): any
 		local a, b = SB.farben(nr)
 		return Bau.roboter({ name = "x", farbe = if team and a then team:Lerp(a, 0.25) else team or a or C(200, 90, 80), arm = b, akzent = team or C(61, 252, 255), skin = nr, hut = hut or 0, team = team ~= nil }) -- im Team wie Kampf.luau: drei Viertel Teamfarbe, ein Viertel Skin, Arme des Skins
@@ -2746,6 +2753,10 @@ end)() end
 
 -- 11) Hüte (HutBau.luau): Bauplan, Sitz am Helm, freie Augen, Bewegung im Match und im Menü, Kosten, Davonfliegen
 do
+	local HUTNR: { number } = {}
+	for i in holen("shared/ModellDaten").HUETE do table.insert(HUTNR, i) end
+	for _, x in holen("shared/Kaufteile").TEILE do if x.art == "hut" and holen("shared/HutBau").plan(x.nr) then table.insert(HUTNR, x.nr) end end
+	table.sort(HUTNR)
 	local HB, SL, Buehne = holen("shared/HutBau"), holen("client/SkinLeben"), holen("client/Buehne")
 	local MIT = { name = "H", farbe = C(214, 60, 52), akzent = C(61, 252, 255) }
 	local function mitHut(i: number, mass: number?): any
@@ -2766,7 +2777,7 @@ do
 		end
 	end
 	local plan, eckig, lose, augen = "", "", "", ""
-	for i in MD.HUETE do
+	for _, i in HUTNR do
 		local p = HB.plan(i)
 		if not p or #p.formen < 1 or #p.formen > HB.HOECHSTENS then plan ..= i .. ":" .. (if p then #p.formen else 0) .. " " continue end
 		local stoffe, nStoff, kanten = {}, 0, 0
@@ -2804,7 +2815,7 @@ do
 		if not sitzt and i ~= 9 and i ~= 25 or unten > 0.6 then lose ..= i .. " " end
 		f:Destroy()
 	end
-	pruefe("Hüte: alle 27 haben einen eigenen Bauplan mit höchstens 14 Teilen", plan == "" and #MD.HUETE == 27, plan)
+	pruefe("Hüte: alle " .. #MD.HUETE .. " haben einen eigenen Bauplan mit höchstens 14 Teilen", plan == "" and #MD.HUETE >= 27, plan)
 	pruefe("Hüte: rund (höchstens 4 kantige Teile) und aus mindestens zwei Stoffen", eckig == "", eckig)
 	pruefe("Hüte: jeder sitzt auf dem Helm (nur Heiligenschein und Leuchtring schweben)", lose == "", lose)
 	pruefe("Hüte: keiner ragt vor die Augen – im Stehen, Laufen, Fallen und Drehen", augen == "", string.sub(augen, 1, 200))
@@ -2821,7 +2832,7 @@ do
 		end
 		return s
 	end
-	for i in MD.HUETE do
+	for _, i in HUTNR do
 		local a, b, c = mitHut(i), mitHut(i, 2), mitHut(i)
 		for _, g in a.Hut:GetDescendants() do
 			if g.ClassName == "Motor6D" and g.Transform and anders(g.Transform, M.CFrame.new()) > 0 then servers ..= i .. " " end
@@ -3002,7 +3013,7 @@ do
 	-- Menü: Jeder Hut ist ganz im Bild und füllt es; angetippt fährt die Kamera zum Kopf
 	Leistung.stufe = 3
 	local raus, winzig = "", ""
-	for i in MD.HUETE do
+	for _, i in HUTNR do
 		local eltern = M.inst("Frame", "Kasten")
 		local b = Buehne.buehne(eltern, 1)
 		b.setze("h", i)

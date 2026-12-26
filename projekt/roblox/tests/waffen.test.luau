@@ -522,6 +522,7 @@ end
 -- 9c) Schussfarben (Zier.SCHUESSE): jede Art in ihren Farben, danach alles wieder weg, Vorräte begrenzt, ohne Nummer wie immer
 do
 	local Zi = holen("shared/Zier")
+	holen("shared/Neuheiten").einraeumen(4e9) -- auch die Farben, die erst später kommen
 	local AKZENT, ORANGE = "ffe28c", "ff966e" -- eigener und fremder Schuss ohne Schussfarbe
 	local VON, NACH = V3(0, 2, -4), V3(0, 2, -64)
 	local function ruhe(sek: number) for _ = 1, math.ceil(sek * 60) do E.bild(1 / 60) end end
@@ -553,7 +554,7 @@ do
 	L.stufe = 3
 	ruhe(1)
 
-	-- Jede der 21 Farben: alle ihre Farben sind zu sehen, nach einer Sekunde ist alles weg, nichts ist zu dick, etwas leuchtet immer hell
+	-- Jede der Farben: alle ihre Farben sind zu sehen, nach einer Sekunde ist alles weg, nichts ist zu dick, etwas leuchtet immer hell
 	local fehlt, bleibt, dick, finster = "", "", "", ""
 	local heute: { [number]: number } = {} -- so dick ist der Strich ohne Schussfarbe in diesem Augenblick
 	flug(nil, function(l, t) if l[1] then heute[t] = l[1].Size.X end end)
@@ -646,6 +647,45 @@ do
 		ruhe(1)
 		local ganz = M.teilchen.Goldfunken or 0
 		pruefe("Schussfarbe „funken“: Es sprüht unterwegs und noch einmal beim Einschlag", weg >= 2 and ganz >= weg + 6 and ganz < 40, weg .. " / " .. ganz)
+		-- „helix“: zwei Bänder, je eine Farbe, die sich umeinander drehen und nah an der Bahn bleiben
+		for stufe, soll in { [3] = 8, [2] = 2 } do
+			L.stufe = stufe
+			local voll, mitte, weit, winkel, farben = 0, true, 0, {} :: { [string]: boolean }, {} :: { [string]: number }
+			flug(mit("helix"), function(l)
+				voll = math.max(voll, #l)
+				if #l ~= soll then return end
+				local x, y = 0, 0
+				table.clear(farben)
+				for _, t in l do
+					x += t.Position.X
+					y += t.Position.Y - 2
+					weit = math.max(weit, math.sqrt(t.Position.X ^ 2 + (t.Position.Y - 2) ^ 2) / normal(t.Position))
+					farben[t.Color:ToHex()] = (farben[t.Color:ToHex()] or 0) + 1
+				end
+				if math.abs(x) + math.abs(y) > 0.4 then mitte = false end
+				winkel[string.format("%.0f", math.atan2(l[1].Position.Y - 2, l[1].Position.X) * 2)] = true
+			end)
+			local arten = 0
+			for _ in winkel do arten += 1 end
+			local f1, f2 = Zi.SCHUESSE[mit("helix")].f[1]:ToHex(), Zi.SCHUESSE[mit("helix")].f[2]:ToHex()
+			pruefe("Schussfarbe „helix“, Stufe " .. stufe .. ": zwei gleich lange Bänder in zwei Farben drehen sich um die Bahn", voll == soll and mitte and weit < 3 and arten >= 4 and farben[f1] == soll / 2 and farben[f2] == soll / 2,
+				string.format("%d Teile, %.1f Dicken weit, %d Winkel, %s/%s", voll, weit, arten, tostring(farben[f1]), tostring(farben[f2])))
+		end
+		L.stufe = 3
+		ruhe(1)
+		do
+			local voll, kleiner, luecken = 0, true, true
+			flug(mit("perlen"), function(l, zeit)
+				voll = math.max(voll, #l)
+				if #l ~= 5 or l[1].Transparency > 0.3 then return end
+				table.sort(l, function(a: any, b: any) return a.Position.Z < b.Position.Z end) -- vorn zuerst (die Kugel fliegt nach −Z)
+				for i = 2, #l do
+					if l[i].Size.X / normal(l[i].Position) > l[i - 1].Size.X / normal(l[i - 1].Position) + 0.6 then kleiner = false end
+					if l[i].Position.Z - l[i].Size.Z / 2 < l[i - 1].Position.Z + l[i - 1].Size.Z / 2 + 0.01 and l[i].Size.Z > 0.06 then luecken = false end
+				end
+			end)
+			pruefe("Schussfarbe „perlen“: fünf Perlen mit Lücken, vorn die größte", voll == 5 and kleiner and luecken, voll .. " " .. tostring(kleiner) .. " " .. tostring(luecken))
+		end
 		-- Nachglühen: Wenn die Kugel eingeschlagen ist, steht der dünne Strich noch auf der ganzen Bahn und verblasst
 		E.spur(VON, NACH, nil, mit("nach"))
 		while E.spurZahl() > 0 do E.bild(1 / 60) end

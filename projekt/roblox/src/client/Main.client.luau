@@ -11,6 +11,7 @@ local D: any = require(RS.Shared.Daten)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Bau = require(RS.Shared.Bau)
 local Zier = require(RS.Shared.Zier)
+local Neuheiten = require(RS.Shared.Neuheiten)
 local Gui = require(script.Parent.Gui)
 local Sprache = require(RS.Shared.Sprache)
 local Waffe = require(script.Parent.Waffe)
@@ -23,6 +24,7 @@ local Klang = require(script.Parent.Klang)
 local Hud = require(script.Parent.Hud)
 local Ansage = require(script.Parent.Ansage)
 local Regung = require(script.Parent.Regung)
+local Abgang = require(script.Parent.Abgang)
 local Aufsatz = require(script.Parent.Aufsatz)
 local Besucher = require(script.Parent.Besucher)
 local SkinLeben = require(script.Parent.SkinLeben)
@@ -108,6 +110,8 @@ Leben.start() -- Zuschauer, Fahnen, Vögel
 SkinLeben.start() -- Skins: Muster, Flügel, Umlaufbahnen, Funken und Licht (SkinBild.luau)
 AuraLeben.start() -- Auren um die Roboter (AuraBild.luau)
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
+Abgang.start() -- Abschuss-Effekte: so zerfallen besiegte Roboter
+require(script.Parent.Feuerwerk).start(Gui.meldung) -- Lobby-Feuerwerk
 Boss.start()
 Fernleben.start() -- Vögel und Windräder in der Ferne
 Ferne.start() -- Berge, Wälder und Lichter hinter den Mauern
@@ -172,7 +176,7 @@ local function sichtSetzen(aussen: boolean, wurzel: BasePart?)
 end
 
 local function imSpiel(): boolean
-	return not Gui.menuOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel" and not Gui.stand.untaetig
+	return not Gui.menuOffen and not Gui.kaufOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel" and not Gui.stand.untaetig
 end
 
 Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
@@ -206,6 +210,7 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 end)
 Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	local vor = Gui.profil
+	if type(p) == "table" then Neuheiten.einraeumen(p.jetzt) end -- neue Teile nach der Uhr des Servers, vor allem anderen
 	if type(p) == "table" then Waffe.schussFarbe = Zier.traegt(p, "s") end -- eigene Schüsse sofort in der gewählten Farbe
 	-- Sprache: die gespeicherte Wahl; ohne Wahl bleibt die Sprache aus der Roblox-Einstellung
 	-- Zum ersten Mal da – oder der echte Stand kam erst nach dem Ersatz-Stand an
@@ -221,6 +226,7 @@ Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 	if type(p) == "table" and not vor and p.ohneSpeicher == true and not p.nachladen then
 		task.delay(2, function() Gui.meldung("Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert.", false) end)
 	end
+	Abgang.profil(p)
 	Gui.profilNeu(p)
 end)
 Netz.holen("Kiste").OnClientEvent:Connect(function(k: any)
@@ -278,7 +284,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			end
 		end
 	elseif art == "kill" then
-		Waffe.truemmer(e.pos, e.of, Regung.zerfall(e))
+		Waffe.truemmer(e.pos, e.of, Abgang.abschuss(e))
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
 		if e.kopf and not e.zombie and type(e.taeter) == "string" then Leben.tafelMeldung(e.taeter .. "\n" .. Sprache.t("KOPFSCHUSS!"), 2.5) end
@@ -423,6 +429,7 @@ end)
 
 -- ---------- Eingaben ----------
 local function menueUmschalten()
+	if Gui.kaufOffen then Gui.kaufkarte.fensterZu() end
 	Gui.menu(not Gui.menuOffen)
 	Waffe.feuert = false
 	Waffe.zielt = false
@@ -492,6 +499,7 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		return
 	end
 	-- Controller: B schließt das Menü, wie in jedem anderen Spiel (nicht über einem Kisten-Film oder der Belohnung – die haben ihren eigenen Knopf)
+	if k == Enum.KeyCode.ButtonB and Gui.kaufOffen then return end -- dieses B schließt das Kauffenster von Roblox
 	if k == Enum.KeyCode.ButtonB and Gui.menuOffen then
 		if not Gui.filmOffen and not (Gui.lohn and Gui.lohn.schau and Gui.lohn.schau.Visible) then Gui.menu(false) end
 		return
@@ -811,7 +819,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		-- Fadenkreuz nur, wenn man auch schießen kann (nicht in der Lobby, nicht im Menü)
 		Gui.zielen(Waffe.adsT, fernrohr and aktiv, aktiv and w ~= nil)
 		Gui.leben(hum.Health, hum.MaxHealth)
-		local zeiger = Gui.menuOffen or vonAussen == true or Basismenue.maus == true
+		local zeiger = Gui.menuOffen or Gui.kaufOffen or vonAussen == true or Basismenue.maus == true
 		if UIS.MouseIconEnabled ~= zeiger then UIS.MouseIconEnabled = zeiger end
 		blickBasis = cam.CFrame
 		-- Durchs Fernrohr: sanftes Schwanken, damit das Bild nicht wie festgeschraubt wirkt (Ducken beruhigt)
@@ -839,7 +847,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 		Gui.zielfernrohr(false)
 		Zielbild.fernrohr(false, dt, cam.CFrame)
 		Zielbild.bild(0)
-		UIS.MouseIconEnabled = not Zuschauen.filmt
+		UIS.MouseIconEnabled = Gui.kaufOffen or not Zuschauen.filmt
 		drehung += dt * 0.12
 		local s = Gui.stand
 		local tb = totBlick

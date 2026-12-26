@@ -2,6 +2,7 @@
 -- Seite „Besitzer-Menü“ (Reiter „Profil“, ganz oben): Nur wer vom Server das Merkmal „besitzer“ bekommt, sieht sie. Prüfen und Gutschreiben
 -- macht allein der Server (src/server/Besitzer.luau) – wer sich diese Seite erschleicht, bekommt trotzdem nichts.
 -- Alle Texte sind fest deutsch (Merkmal „Fest“): Außer dem Besitzer liest sie niemand.
+local Seiten = require(script.Parent.Besitzerseiten) -- Unterseiten „Codes“ und „Laden“
 local M = {}
 
 local ZEILEN: { { was: string, kopf: string, unter: string, werte: { { t: string, w: any } } } } = {
@@ -30,10 +31,11 @@ function M.seite(W: any)
 		l.Parent = eltern
 		return l
 	end
-	local kopf = W.zeile(0, 58)
+	local kopf = W.zeile(-1, 58)
 	kopf.Name = "BesitzerKopf"
 	schrift(kopf, "Besitzer-Menü", 6, 22, 18, W.AKZENT, W.FETT)
 	schrift(kopf, if p.besitzerAktiv then "Dein echter Stand ist gesichert. Bis du ihn zurückholst, stehst du in keiner Bestenliste." else "Nur du siehst das. Beim ersten Benutzen wird dein echter Stand gesichert.", 30, 20, 13, W.GRAU, W.NORMAL).TextScaled = false
+	if Seiten.seite(W, schrift) then return end
 	for nr, Z in ZEILEN do
 		if Z.was ~= "zurueck" or p.besitzerAktiv then
 			local z = W.zeile(nr, 92)

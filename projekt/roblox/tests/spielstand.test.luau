@@ -2238,7 +2238,7 @@ end
 do
 	local Zi = req(sh:FindFirstChild("Zier"))
 	local pi = Spielstand.von(ich)
-	local alt = { coins = pi.coins, auren = pi.auren, aura = pi.aura, schuesse = pi.schuesse, schuss = pi.schuss }
+	local alt = { coins = pi.coins, auren = pi.auren, aura = pi.aura, schuesse = pi.schuesse, schuss = pi.schuss, effekte = pi.effekte, effekt = pi.effekt }
 	local function leer(t: any): boolean return type(t) == "table" and next(t) == nil end
 	local function anzahl(t: any): number
 		local z = 0
@@ -2298,19 +2298,22 @@ do
 	-- jedes Stück einmal: zusammen genau die Summe der Preise, beim zweiten Durchgang nichts mehr
 	local summe, falsch = 0, ""
 	for _, s in Zi.SORTEN do
-		for _, x in s.liste do summe += x.p end
+		for _, x in s.liste do
+			if not x.ab then summe += x.p end -- „ab“: nur erspielt, nicht zu kaufen
+		end
 	end
-	pi.auren, pi.aura, pi.schuesse, pi.schuss, pi.coins = {}, 0, {}, 0, summe
+	pi.auren, pi.aura, pi.schuesse, pi.schuss, pi.effekte, pi.effekt, pi.coins = {}, 0, {}, 0, {}, 0, summe
 	for lauf = 1, 2 do
 		for sorte, s in Zi.SORTEN do
 			for nr, x in s.liste do
+				if x.ab then continue end
 				local c0 = pi.coins
 				tu(ich, "zier", sorte, nr)
 				if c0 - pi.coins ~= (if lauf == 1 then x.p else 0) or pi[s.wahl] ~= nr or Zi.traegt(pi, sorte) ~= nr then falsch ..= x.n .. " " end
 			end
 		end
 	end
-	pruefe("Zierde: Alle Auren und Schussfarben lassen sich kaufen, jede genau einmal zu ihrem Preis", falsch == "" and pi.coins == 0 and anzahl(pi.auren) == #A and anzahl(pi.schuesse) == #SF,
+	pruefe("Zierde: Alle Auren, Schussfarben und Abschuss-Effekte lassen sich kaufen, jede genau einmal zu ihrem Preis", falsch == "" and pi.coins == 0 and anzahl(pi.auren) == #A and anzahl(pi.schuesse) == #SF and anzahl(pi.effekte) == 2,
 		anzahl(pi.auren) .. " Auren, " .. anzahl(pi.schuesse) .. " Schussfarben, " .. summe .. " Coins " .. falsch)
 	hoer:Disconnect()
 	for k, v in alt do pi[k] = v end
@@ -2339,10 +2342,10 @@ do
 	local s2, q2 = stand(1302, { auren = "x", aura = {}, schuesse = 5, schuss = "2" })
 	local typen = leer(q2.auren) and q2.aura == 0 and leer(q2.schuesse) and q2.schuss == 0
 	geht(s2)
-	local s3, q3 = stand(1303, { auren = { ["3"] = true, ["37"] = true, ["0"] = true, ["-1"] = true, ["2.5"] = true, ["04"] = true, ["x"] = true, ["nan"] = true, ["inf"] = true, ["1e300"] = true, ["5"] = "ja", ["6"] = 1, ["7"] = false, [8] = true }, aura = 5,
-		schuesse = { ["21"] = true, ["22"] = true }, schuss = 21 })
-	-- 37 und 22 gibt es (noch) nicht, sind aber saubere Nummern: Sie stammen von einem neueren Server und bleiben Besitz, getragen werden sie nicht
-	local inhalt = anzahl(q3.auren) == 2 and q3.auren["3"] == true and q3.auren["37"] == true and q3.aura == 0 and anzahl(q3.schuesse) == 2 and q3.schuesse["21"] == true and q3.schuesse["22"] == true and q3.schuss == 21
+	local s3, q3 = stand(1303, { auren = { ["3"] = true, ["99"] = true, ["0"] = true, ["-1"] = true, ["2.5"] = true, ["04"] = true, ["x"] = true, ["nan"] = true, ["inf"] = true, ["1e300"] = true, ["5"] = "ja", ["6"] = 1, ["7"] = false, [8] = true }, aura = 5,
+		schuesse = { ["21"] = true, ["99"] = true }, schuss = 21 })
+	-- 99 gibt es (noch) nicht, ist aber eine saubere Nummer: Sie stammt von einem neueren Server und bleibt Besitz, getragen wird sie nicht
+	local inhalt = anzahl(q3.auren) == 2 and q3.auren["3"] == true and q3.auren["99"] == true and q3.aura == 0 and anzahl(q3.schuesse) == 2 and q3.schuesse["21"] == true and q3.schuesse["99"] == true and q3.schuss == 21
 	geht(s3)
 	local nummern = ""
 	for i, x in { 0 / 0, 2.5, -2, 1e300, math.huge, 37, 4 } :: { any } do
@@ -2970,7 +2973,12 @@ do (function()
 		alleTeile(p, true)
 		p.st.kisten = 5
 		local s0, h0, kisten = zahl(p.skins), zahl(p.huete), 0
-		while zahl(p.auren) + zahl(p.schuesse) < 51 and kisten < 400 do
+		-- so viele stecken gerade in den Kisten: Neue Teile (Neuheiten.luau) kommen an ihrem Datum dazu, und eine Prüfung weiter oben stellt die Uhr einen Monat vor
+		local alleA, alleS = 0, 0
+		for _, x in F.ZIER_TEILE do
+			if x.t == "a" then alleA += 1 else alleS += 1 end
+		end
+		while zahl(p.auren) + zahl(p.schuesse) < alleA + alleS and kisten < 400 do
 			kisten += 1
 			local art = if kisten % 2 == 0 then "t" else "m" -- in der Titan-Kiste stecken nur seltene, epische und legendäre
 			p.boxes[art] = 1
@@ -2982,7 +2990,7 @@ do (function()
 		local voll = F.sammlungVon(p)
 		geht(a)
 		local q = Spielstand.von(kommt("Zierkiste", 995004))
-		return n1 == 30 and n2 == 21 and mythisch == 0 and zahl(p.skins) == s0 and zahl(p.huete) == h0 and voll == 122 and zahl(q.auren) == 30 and zahl(q.schuesse) == 21, n1 .. " Auren, " .. n2 .. " Schussfarben nach " .. kisten .. " Mega- und Titan-Kisten, mythisch " .. mythisch .. ", Sammlung " .. tostring(voll)
+		return alleA >= 30 and alleS >= 21 and n1 == alleA and n2 == alleS and mythisch == 0 and zahl(p.skins) == s0 and zahl(p.huete) == h0 and voll == 71 + alleA + alleS and zahl(q.auren) == alleA and zahl(q.schuesse) == alleS, n1 .. " Auren, " .. n2 .. " Schussfarben nach " .. kisten .. " Mega- und Titan-Kisten, mythisch " .. mythisch .. ", Sammlung " .. tostring(voll)
 	end)
 
 	probe("Sammlung: Ein alter Stand bekommt schon erreichte, nicht abgeholte Sammler-Kisten genau einmal; ein neuer Spieler nichts", function()

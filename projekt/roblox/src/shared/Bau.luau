@@ -174,7 +174,7 @@ B.ZOMBIE_BEIN = { 0.34, 0.5, 0.6, 0.42, boss = 0.62 } :: { [number | string]: nu
 
 export type RoboterWahl = { name: string, farbe: Color3, akzent: Color3?, zombie: boolean?, mass: number?, waffe: number?, arm: Color3?, hut: number?, schlicht: boolean?, skin: number?, team: boolean?, art: (number | string)?, aura: number? }
 
--- Hut (1–27) auf eine Figur setzen; 0 oder nil nimmt ihn ab. Ursprung des Huts = Scheitel des Kopfes.
+-- Hut (Nummer aus ModellDaten.HUETE) auf eine Figur setzen; 0 oder nil nimmt ihn ab. Ursprung des Huts = Scheitel des Kopfes.
 function B.hut(figur: Model, nr: number?, akzent: Color3?, mass: number?)
 	local alt = figur:FindFirstChild("Hut")
 	if alt then alt:Destroy() end

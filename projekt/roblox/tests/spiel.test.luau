@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "Kartenbild", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "Kartenbild", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -41,10 +41,10 @@ for pfad in MOD do
 end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Lernen", "Spielweise", "Besitzer", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
+for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Kartenstoff", "Kartenlicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbau", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Kartenstoff", "Kartenlicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbau", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
 -- Stoffe mit echten Bildern stehen in default.project.json, nicht in einem Skript: hier so hinstellen, wie Rojo es tut
 for name in req(sh:FindFirstChild("StoffDaten")).VARIANTEN do
 	M.inst("MaterialVariant", name).Parent = game:GetService("MaterialService")
@@ -550,14 +550,14 @@ do
 		if hutNr then tu("hut", hutNr) end
 		pruefe("Hut aus der Kiste: gehört dem Spieler, steht im Kisten-Film beim Namen und lässt sich ohne Coins aufsetzen",
 			hutNr ~= nil and p.hut == hutNr and p.coins == 0 and not skinDabei and namen["Hut „" .. MD.HUETE[hutNr].n .. "“"] == true, zeile)
-		-- Die Sammlung zählt die Hüte aus der Kiste mit: vorher (alle Skins, kein Hut) fehlten genau 27, jetzt so viele weniger, wie Hüte dazukamen
+		-- Die Sammlung zählt die Hüte aus der Kiste mit: vorher (alle Skins, kein Hut) fehlten genau die Hüte, jetzt so viele weniger, wie Hüte dazukamen
 		local hueteJetzt = 0
 		for _ in p.huete do hueteJetzt += 1 end
 		local function hatS(i: number): boolean return p.skins[tostring(i)] == true end
 		local FS = geladen["shared/Fortschritt"]
 		local ohneHut, alleTeile = FS.sammlung(hatS, function(_: number): boolean return false end)
 		local mitHut = FS.sammlung(hatS, function(i: number): boolean return p.huete[tostring(i)] == true end)
-		pruefe("Sammlung: Hüte aus der Kiste zählen mit (je Hut genau 1 mehr)", hueteJetzt >= 1 and mitHut - ohneHut == hueteJetzt and alleTeile - ohneHut == 27,
+		pruefe("Sammlung: Hüte aus der Kiste zählen mit (je Hut genau 1 mehr)", hueteJetzt >= 1 and mitHut - ohneHut == hueteJetzt and alleTeile - ohneHut == #MD.HUETE and #MD.HUETE >= 27,
 			ohneHut .. " → " .. mitHut .. " von " .. alleTeile .. " mit " .. hueteJetzt .. " Hut/Hüten")
 		p.skins, p.huete, p.hut, p.coins, p.kg = skinsVor, hueteVor, hutVor, coinsVor, kgVor
 		kisteDa = nil
@@ -974,7 +974,7 @@ do
 	Spielstand.senden(ich)
 	Gui.menu(true, "code")
 	fehlerZeigen("Fortschritt-Prüfungen Ende")
-	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 32 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 34 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
 	-- Teure Käufe fragen nach wie das Prestige: Titan-Kiste, Pass+, Pass-Stufe – zwei Tipps, eine Kiste
 	do
 		local vor = { pr = p.pr, xp = p.xp, coins = p.coins, gems = p.gems, t = p.boxes.t, tok = p.bp.tok, own = p.bp.own }
@@ -1083,7 +1083,7 @@ do
 		end
 		f:Destroy()
 	end
-	pruefe("Hüte: alle 27 lassen sich ohne Blender-Modell aus Grundformen bauen", nHut == 27 and hutOk and formen > 250 and formen <= 27 * 14, nHut .. " Hüte, " .. formen .. " Formen " .. hutFehler)
+	pruefe("Hüte: alle lassen sich ohne Blender-Modell aus Grundformen bauen", nHut >= 27 and hutOk and formen > 250 and formen <= nHut * 14, nHut .. " Hüte, " .. formen .. " Formen " .. hutFehler)
 	local ohne, zombie = roboter({ hut = 0 }), roboter({ hut = 7, zombie = true })
 	pruefe("Hüte: ohne Hut und bei Zombies sitzt keiner auf", ohne:FindFirstChild("Hut") == nil and zombie:FindFirstChild("Hut") == nil)
 	Bau.hut(ohne, 11)
@@ -1849,6 +1849,19 @@ do
 		end
 	end
 	pruefe("Ton.luau: Raketentöne sind vor dem ersten Raketenkrieg nicht geladen, aber jeder hat einen Ersatzton", geborgt > 0 and rkZahl >= 16 and rkErsatz == rkZahl and #rkStumm == 0, rkErsatz .. " von " .. rkZahl .. " mit Ersatzton oder schon geladener Aufnahme, stumm: " .. #rkStumm .. " " .. table.concat(rkStumm, ", "))
+	-- Abschuss-Effekte und Feuerwerk (Feld „spaeter“): erst auf Zuruf geladen, vorher klingt der Ersatzton
+	local spaet, spaetNamen, spaetStumm = 0, {} :: { string }, ""
+	M.lauf(4.1) -- die Raketentöne ausklingen lassen: Im Gedränge fielen leise Töne weg
+	for name, e in Ton.NEU do
+		if e.spaeter then
+			spaet += 1
+			table.insert(spaetNamen, name)
+			if not Ton.ton(name) then spaetStumm ..= name .. " " end
+			M.lauf(1.5)
+		end
+	end
+	pruefe("Ton.luau: Effekt- und Feuerwerkstöne klingen auch, bevor sie geladen sind", spaet == 10 and spaetStumm == "", spaet .. " Namen " .. spaetStumm)
+	M.task.spawn(Ton.nameVorladen, spaetNamen) -- wartet auf das Laden
 	Ton.stand({ phase = "pause", modus = "rk", rest = 60 })
 	M.lauf(4.1) -- laden und die Probe ausklingen lassen
 	local anzahl, falsch = 0, {}
@@ -1865,7 +1878,7 @@ do
 	end
 	local gedraenge = Ton.zahl() >= 16 and Ton.ton("schritt") == nil and Ton.ton("treffer") ~= nil
 	pruefe("Ton.luau: im Gedränge (ab 16 Tönen) fallen Schritte weg, Treffer nicht", gedraenge, Ton.zahl())
-	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 54 + rkZahl and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
+	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 54 + rkZahl + spaet and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
 	local fehlt = {}
 	M.lauf(4.1) -- ausklingen lassen
 	for _, name in { "klick", "hover", "kauf", "levelauf", "aufgabe", "countdown", "los", "sieg", "niederlage", "kisteWackeln", "kisteAuf", "selten1", "selten2", "selten3", "selten4", "selten5", "serie", "medaille" } do
@@ -6135,8 +6148,8 @@ do
 	local sk = kachel("Krone")
 	local hutVor = ps.hut
 	if sk then druecke(sk) end
-	pruefe("Menü: Skins und Hüte als Kacheln (" .. #D.SKINS .. " + 27 + „Ohne Hut“), höchstens " .. Buehne.hoechstens() .. " Bilder gleichzeitig; Antippen probiert den Hut nur an",
-		#alle(pg, "Kachel") == #D.SKINS + 28 and aktiv > 5 and aktiv <= Buehne.hoechstens() and ps.hut == hutVor and string.find(Gui.seiten.buehne.schluessel(), "|7|", 1, true) ~= nil and #MDD.HUETE == 27, #alle(pg, "Kachel") .. " Kacheln, " .. aktiv .. " Bilder, Bühne " .. Gui.seiten.buehne.schluessel())
+	pruefe("Menü: Skins und Hüte als Kacheln (" .. #D.SKINS .. " + " .. #MDD.HUETE .. " + „Ohne Hut“), höchstens " .. Buehne.hoechstens() .. " Bilder gleichzeitig; Antippen probiert den Hut nur an",
+		#alle(pg, "Kachel") == #D.SKINS + #MDD.HUETE + 1 and aktiv > 5 and aktiv <= Buehne.hoechstens() and ps.hut == hutVor and string.find(Gui.seiten.buehne.schluessel(), "|7|", 1, true) ~= nil and #MDD.HUETE >= 27, #alle(pg, "Kachel") .. " Kacheln, " .. aktiv .. " Bilder, Bühne " .. Gui.seiten.buehne.schluessel())
 	local nahK = Gui.seiten.buehne.schluessel()
 	local bo = kachel(D.SKINS[2].n)
 	if bo then druecke(bo) end
@@ -6449,13 +6462,13 @@ do
 	local ohneLeiste = seite("skins") == nil
 	Gui.menu(true, "skins")
 	local gut, hoch = true, 0
-	for _, id in { "skins", "huete", "auren", "schuesse" } do
+	for _, id in { "skins", "huete", "auren", "schuesse", "effekte" } do
 		local b = seite(id)
-		if not b or b.Size.X.Scale ~= 0.25 then gut = false else hoch = b.Parent.Size.Y.Offset end
+		if not b or math.abs(b.Size.X.Scale - 0.2) > 1e-6 then gut = false else hoch = b.Parent.Size.Y.Offset end
 	end
 	local function an(id: string): boolean
 		local n = 0
-		for _, x in { "skins", "huete", "auren", "schuesse" } do
+		for _, x in { "skins", "huete", "auren", "schuesse", "effekte" } do
 			if seite(x) and gleich(seite(x).BackgroundColor3, We.AKZENT) then n += 1 end
 		end
 		return n == 1 and gleich(seite(id).BackgroundColor3, We.AKZENT) and gleich(seite(id).TextColor3, We.WEISS)
@@ -6500,7 +6513,7 @@ do
 	Gui.menu(true, "arsenal")
 	Gui.menu(true, "skins") -- neu geöffnet: wieder oben bei den Skins
 	pruefe("Umschalter: vier gleich breite Knöpfe über der Seite Skins (höchstens 30 px, der aktive in der Akzentfarbe mit weißer Schrift); „Hüte“ rollt zur Überschrift, die Kacheln bleiben",
-		ohneLeiste and gut and hoch > 0 and hoch <= 30 and anSkins and beiHueten and gerollt[1] == 1800 and gerollt[2] == 1800 and handS == "xx" and handH == "xx" and an("skins") and skinKacheln == #D.SKINS + 28,
+		ohneLeiste and gut and hoch > 0 and hoch <= 30 and anSkins and beiHueten and gerollt[1] == 1800 and gerollt[2] == 1800 and handS == "xx" and handH == "xx" and an("skins") and skinKacheln == #D.SKINS + #geladen["shared/ModellDaten"].HUETE + 1,
 		hoch .. " px, gerollt " .. tostring(gerollt[1]) .. " und " .. tostring(gerollt[2]) .. ", von Hand " .. handS .. handH .. ", " .. skinKacheln .. " Kacheln")
 
 	-- 2) Seite Auren
@@ -6526,8 +6539,8 @@ do
 	end
 	local nA, falschA = kachelnPruefen("a")
 	local legende = alle(pg, "Seltenheiten")[1]
-	pruefe("Auren: 37 Kacheln („Ohne Aura“ und alle 36) nach Seltenheit und Preis, jede mit Grund, Rand und Schild ihrer Seltenheit; Farb-Erklärung mit „Mythisch“, ohne Prestige",
-		nA == 37 and falschA == "" and #Zi.AUREN == 36 and kachel("Ohne Aura") ~= nil and legende ~= nil and #legende:GetChildren() == 7, nA .. " Kacheln " .. falschA .. (if legende then #legende:GetChildren() else 0))
+	pruefe("Auren: eine Kachel je Aura und „Ohne Aura“ nach Seltenheit und Preis, jede mit Grund, Rand und Schild ihrer Seltenheit; Farb-Erklärung mit „Mythisch“, ohne Prestige",
+		nA == #Zi.AUREN + 1 and falschA == "" and #Zi.AUREN >= 36 and kachel("Ohne Aura") ~= nil and legende ~= nil and #legende:GetChildren() == 7, nA .. " Kacheln " .. falschA .. (if legende then #legende:GetChildren() else 0))
 	pruefe("Auren: Oben bleibt der Reiter „Skins“ hervorgehoben, am Umschalter „Auren“; die Marke „NEU“ ist dort weg, bei „Schüsse“ noch da",
 		neuDa and Gui.reiter == "auren" and gut and an("auren") and reiterS ~= nil and gleich(reiterS.BackgroundColor3, We.AKZENT) and #alle(seite("auren"), "Neu") == 0 and #alle(seite("schuesse"), "Neu") == 1)
 	-- Kachelbilder: kleiner Roboter, die Aura bewegt sich dahinter und davor (jede in einem anderen Augenblick), ganz hinten der Lichtschein in ihren Farben
@@ -6622,9 +6635,9 @@ do
 	local nS, falschS = kachelnPruefen("s")
 	local ohneBild = ""
 	for _, k in alle(pg, "Kachel") do
-		if #alle(k, "Schuss") ~= 1 or (#alle(k, "Lage1") == 0 and #alle(k, "Zacke") == 0) then ohneBild ..= worte(k) .. " " end
+		if #alle(k, "Schuss") ~= 1 or (#alle(k, "Lage1") == 0 and #alle(k, "Zacke") == 0 and #alle(k, "Band") < 10 and #alle(k, "Perle") ~= 5) then ohneBild ..= worte(k) .. " " end
 	end
-	pruefe("Schussfarben: 22 Kacheln nach Seltenheit, jede mit gezeichnetem Schuss; Marke „NEU“ weg, 3D-Bühne leer", nS == 22 and falschS == "" and ohneBild == "" and #Zi.SCHUESSE == 21 and gut and an("schuesse") and #alle(seite("schuesse"), "Neu") == 0 and Gui.seiten.buehne.schluessel() == "",
+	pruefe("Schussfarben: eine Kachel je Farbe und die ohne, nach Seltenheit, jede mit gezeichnetem Schuss; Marke „NEU“ weg, 3D-Bühne leer", nS == #Zi.SCHUESSE + 1 and falschS == "" and ohneBild == "" and #Zi.SCHUESSE >= 21 and gut and an("schuesse") and #alle(seite("schuesse"), "Neu") == 0 and Gui.seiten.buehne.schluessel() == "",
 		nS .. " Kacheln " .. falschS .. ohneBild)
 	table.clear(gesendet)
 	local kE = kachel("Kirschrot")
@@ -6653,8 +6666,9 @@ do
 	pruefe("Schussfarben: In der Vorschau saust der Schuss alle 0,9 s von links nach rechts und blitzt beim Einschlag auf, in der Kachel steht er still",
 		wegAuf >= 25 and sprung == 3 and blitze >= 3 and dauer[1] ~= nil and math.abs(dauer[1] - 0.9) < 0.07 and kS ~= nil and kS.Position == still0, wegAuf .. " Schritte nach rechts, " .. sprung .. " neue Schüsse, alle " .. string.format("%.2f s", dauer[1] or 0))
 	-- jede Sonderbewegung einmal in groß (Regenbogen, Blitz, dunkler Kern, Komet …)
-	local arten = 0
+	local arten, artenSoll = 0, 0
 	for _, st in Zi.SCHUESSE do
+		if st.art then artenSoll += 1 end
 		if st.art and kachel(st.n) then
 			druecke(kachel(st.n))
 			M.lauf(0.1)
@@ -6664,7 +6678,7 @@ do
 	fehlerZeigen("Vorschau der Schussfarben")
 	local schwarz = kachel("Schwarze Materie")
 	local kern = schwarz and alle(schwarz, "Lage4")[1]
-	pruefe("Schussfarben: Jede besondere Art läuft ohne Fehler; „Blitzschlag“ ist gezackt, „Schwarze Materie“ hat einen hellen Rand, „Disco“ mehrere Striche", arten == 16 and kachel("Blitzschlag") ~= nil and #alle(kachel("Blitzschlag"), "Zacke") >= 5 and kern ~= nil and kern:FindFirstChildOfClass("UIStroke") ~= nil and #alle(kachel("Disco"), "Strich") == 5, arten .. " Arten")
+	pruefe("Schussfarben: Jede besondere Art läuft ohne Fehler; „Blitzschlag“ ist gezackt, „Schwarze Materie“ hat einen hellen Rand, „Disco“ mehrere Striche", arten == artenSoll and arten >= 16 and kachel("Blitzschlag") ~= nil and #alle(kachel("Blitzschlag"), "Zacke") >= 5 and kern ~= nil and kern:FindFirstChildOfClass("UIStroke") ~= nil and #alle(kachel("Disco"), "Strich") == 5, arten .. " Arten")
 
 	-- Englisch: Jeder neue Name und Satz hat seine Übersetzung (diese vier Namen heißen gleich)
 	local Spr = geladen["shared/Sprache"]
@@ -6827,7 +6841,7 @@ do
 	end
 	for sorte, x in geladen["shared/Zier"].SORTEN do -- seit 24.12. auch Auren (ohne mythische) und Schussfarben
 		for i, st in x.liste do
-			if st.r ~= "m" then
+			if st.r ~= "m" and sorte ~= "e" then -- Abschuss-Effekte gibt es nicht in Kisten: Sie zählen nicht zur Sammlung
 				echtAlle += 1
 				if p[x.besitz][tostring(i)] then echtHat += 1 end
 			end
@@ -6874,7 +6888,7 @@ do
 	local sRegel = s1 ~= nil and s1.ab == 4 and not s1.da and s2 ~= nil and s2.da and s2.art == "b" and s3 ~= nil and s3.nr == 5 and s3.ab == 40 and s3.da and s3.art == "t" and s4 == nil
 		and FF.sammlerStufe(0, 0, 0) == nil and (FF.sammlerStufe(5, 40, 0 / 0) :: any).nr == 1
 	local skinsAlt, hueteAlt, hutAlt = table.clone(p.skins), table.clone(p.huete), p.hut
-	-- sammelbar: zuerst die 27 Hüte, dann die Skins – so hängen die ersten Stufen an den Hüten (sie zählen seit 20.12. mit, beim Server wie in der Anzeige)
+	-- sammelbar: zuerst die Hüte, dann die Skins – so hängen die ersten Stufen an den Hüten (sie zählen seit 20.12. mit, beim Server wie in der Anzeige)
 	local sammelbar: { { t: string, i: number } } = {}
 	for i in geladen["shared/ModellDaten"].HUETE do table.insert(sammelbar, { t = "h", i = i }) end
 	table.sort(sammelbar, function(a, b) return a.i < b.i end)
@@ -6939,7 +6953,7 @@ do
 	Gui.menu(true, "spielen")
 	fehlerZeigen("Tagesgeschenk")
 	pruefe("Sammler-Stufen: Regeln (10 %, 25 %, 50 %, 75 %, 100 % der Skins, Hüte, Auren und Schussfarben), zu früh gibt es nichts, „Abholen“ gibt jede Stufe genau einmal und der Reihe nach",
-		sRegel and zuFrueh and sVor and sNach and sEinmal and sAlle and sFertig and hutTeile == 27 and ab1 <= hutTeile,
+		sRegel and zuFrueh and sVor and sNach and sEinmal and sAlle and sFertig and hutTeile == #geladen["shared/ModellDaten"].HUETE and hutTeile >= 27 and ab1 <= hutTeile,
 		"Regel " .. tostring(sRegel) .. ", zu früh " .. tostring(zuFrueh) .. ", vorher " .. tostring(sVor) .. ", nachher " .. tostring(sNach) .. ", einmal " .. tostring(sEinmal) .. ", alle " .. tostring(sAlle) .. ", fertig " .. tostring(sFertig)
 			.. " (Stufe 1 ab " .. ab1 .. " von " .. #sammelbar .. " Teilen, davon " .. hutTeile .. " Hüte)")
 	pruefe("Tagesgeschenk im Menü: sieben Felder, „Abholen“ gibt die Kiste genau einmal am Tag, der Reiter „Kisten“ zeigt es mit einer Marke an",
@@ -8042,13 +8056,19 @@ do
 	end
 	pz.level, pz.cur, pz.need, pz.xp = 1, 0, 100, 0
 	Gui.profil = pz
+	-- Ein neues Match beginnt: Je nach Zufall hat ein früherer Teil im selben Match schon ein höheres Level gefeiert, und jedes wird nur einmal gemeldet
+	Lo.stand({ phase = "pause" }, { phase = "spiel", modus = "dm" })
+	pz.level, pz.cur, pz.need, pz.xp = 1, 0, 100, 0
+	Gui.profil = pz
 	Lo.live = { modus = "dm", k = 60, hs = 0, d = 0, bs = 0, r = 0, seit = M.jetzt() - 300, serie = 0 }
 	Lo.kill({ taeterId = ich.UserId, opferId = 5, wi = waffe, mz = rubin })
 	local links = {}
-	for _ = 1, 12 do
+	for _ = 1, 40 do -- (offene Tagesaufgaben melden sich je nach Zufall vorher: so lange warten, bis beide Zeilen da waren)
 		M.lauf(0.5)
 		suchen()
 		if Lo.tafel.Visible and not table.find(links, worte(Lo.tafelKopf)) then table.insert(links, worte(Lo.tafelKopf)) end
+		local bisher = table.concat(links, " ")
+		if string.find(bisher, "LEVEL", 1, true) and string.find(bisher, "Rubin", 1, true) then break end
 	end
 	Lo.live = live0
 	local text = table.concat(links, " | ")

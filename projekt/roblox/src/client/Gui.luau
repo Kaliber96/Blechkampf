@@ -46,6 +46,10 @@ local FETT = Enum.Font.GothamBold
 local NORMAL = Enum.Font.GothamMedium
 
 G.sprachwahl = require(script.Parent.Sprachwahl)
+G.kaufkarte = require(script.Parent.Kaufkarte) -- Karte „Pass+ für immer“ auf der Pass-Seite
+G.laden = require(script.Parent.Laden) -- Seite „Laden“: alles andere gegen Robux
+G.verkauf = require(RS.Shared.Verkauf)
+G.kaufOffen = false :: boolean -- das Kauffenster von Roblox ist gerade offen
 G.profil = nil :: any
 G.lohn = nil :: any -- Belohnungs-Anzeigen (Lohn.luau), am Ende dieser Datei eingehängt
 G.klickZeit = -1 -- wann zuletzt ein Menü-Knopf gedrückt wurde (Schutz gegen Doppeltipps)
@@ -729,7 +733,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 	kopf.LayoutOrder = 0
 	for i, e in s.tafel do
 		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "kl" then e.punkte .. " Runden  (" .. e.k .. " Abschüsse)" elseif s.modus == "rk" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
-		local z = text(ziel, string.format('%d.  <font color="%s">%s</font>%s', i, hex(e.farbe), e.name, Rang.zusatz(e.uid) .. (if e.uid == spieler.UserId then "  (du)" elseif e.bot then '  <font color="' .. hex(GRAU) .. '">Bot</font>' else "")), 16, WEISS)
+		local z = text(ziel, string.format('%d.  %s%s', i, Rang.name(e, hex(e.farbe), s.modus == "tdm" or s.modus == "rk"), Rang.zusatz(e.uid) .. (if e.uid == spieler.UserId then "  (du)" elseif e.bot then '  <font color="' .. hex(GRAU) .. '">Bot</font>' else "")), 16, WEISS)
 		z.RichText = true
 		z.LayoutOrder = i
 		z.ZIndex = 9
@@ -738,10 +742,11 @@ local function tafelFuellen(ziel: Frame, s: any)
 			z.BackgroundColor3, z.BackgroundTransparency = AKZENT, 0.84
 			rund(z, 5)
 		end
+		Rang.gold.unterlegen(z, e.uid)
 		local r: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = rechts, TextSize = 16, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 9 }, z)
 		r.TextTransparency = if e.lebt or s.phase ~= "spiel" then 0 else 0.5
 		-- Langer Name und langer Wert (Zombies, Klassik) in einer Zeile: kleinere Schrift, sonst laufen sie ineinander
-		if Sprache.breite(e.name .. Sprache.t(rechts)) + (if e.uid == spieler.UserId then 9 elseif e.bot then 5 else 0) > 48 then z.TextSize, r.TextSize = 13, 13 end
+		if Sprache.breite(e.name .. Sprache.t(rechts)) + (if e.uid == spieler.UserId then 9 elseif e.bot then 5 else 0) + (if Rang.gold.nrVon(e.uid) then 5 else 0) > 48 then z.TextSize, r.TextSize = 13, 13 end
 		-- Volles Match mit Bots für Neulinge (bis zu 11 Zeilen): am Handy niedrigere Zeilen, sonst ragte die Tafel unten hinaus
 		if Hud.klein and #s.tafel > 8 then z.TextSize, r.TextSize, z.Size = 12, 12, UDim2.new(1, 0, 0, 15) end
 	end
@@ -795,6 +800,7 @@ neu("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new
 neu("UIPadding", { PaddingRight = UDim.new(0, 10) }, inhalt)
 
 local REITER = { { "spielen", "Spielen" }, { "arsenal", "Arsenal" }, { "skins", "Skins" }, { "aufgaben", "Aufgaben" }, { "pass", "Pass" }, { "kisten", "Kisten" }, { "fortschritt", "Profil" }, { "code", "Code" } }
+if G.verkauf.laden() then table.insert(REITER, 4, { "laden", "Laden" }) end
 local reiterKnopf: { [string]: TextButton } = {}
 local zeichnen: () -> ()
 local letzterSchluessel = ""
@@ -1051,8 +1057,12 @@ function seiten.fortschritt()
 		Aktion:FireServer("einstellung", "ef", math.floor(Ton.effektLaut() * 4 + 0.5))
 		zeichnen()
 	end)
-	bilderSeiten.spielarten(8) -- Meisterschaft je Spielart (belegt 8 bis 10)
-	bilderSeiten.erfolge(11) -- je Familie die nächste Stufe (belegt 11 bis 13)
+	local mitEffekt = p.ein.ae ~= 0
+	eintrag(8, if mitEffekt then "Abschuss-Effekte: An" else "Abschuss-Effekte: Aus", "Eis, Blasen, Konfetti und mehr, wenn ein Roboter besiegt wird. Aus: immer nur die Blechteile.", "Ändern", BG2, function()
+		Aktion:FireServer("einstellung", "ae", if mitEffekt then 0 else 1) -- das neue Profil zeichnet die Seite neu
+	end)
+	bilderSeiten.spielarten(9) -- Meisterschaft je Spielart (belegt 9 bis 11)
+	bilderSeiten.erfolge(12) -- je Familie die nächste Stufe (belegt 12 bis 14)
 end
 
 -- Die laufende Kurz-Aufgabe, ganz oben im Reiter „Aufgaben“
@@ -1094,7 +1104,11 @@ function seiten.aufgaben()
 		end
 		nr += 1
 	end
-	absatz(nr + 1, "Gezählt wird am Ende eines Matches. Ein Match zählt ab " .. F.MIN_SEK_ENDE .. " Sekunden Spielzeit mit Beteiligung.")
+	local f = p.freunde -- kleiner Dank für Matches mit Roblox-Freunden (src/server/Freunde.luau)
+	if f then
+		eintrag(nr + 1, "Mit Freunden spielen", (if f.da > 0 then "Ein Freund ist hier! Spielt ein Match zusammen" else "Ein Match mit einem Roblox-Freund auf diesem Server") .. ": +" .. f.punkte .. " Pass-Punkte", if f.heute >= f.max then "Morgen wieder" else f.heute .. " / " .. f.max, if f.heute >= f.max then GRUEN else BG, nil).Name = "FreundeZeile"
+	end
+	absatz(nr + 2, "Gezählt wird am Ende eines Matches. Ein Match zählt ab " .. F.MIN_SEK_ENDE .. " Sekunden Spielzeit mit Beteiligung.")
 end
 
 -- Blech-Pass: 50 Stufen je Saison (Kalendermonat), 1.000 Pass-Punkte je Stufe. Pass-Punkte gibt es für XP, Aufgaben und aus Kisten.
@@ -1140,18 +1154,22 @@ function seiten.pass()
 	end
 	nr += 1
 	ueberschrift(nr, "Schneller voran")
+	if B.robux then
+		nr += 1
+		G.kaufkarte.karte(nr, B)
+	end
 	if not B.own then
 		local kurz = if B.tage and B.tage <= 1 then "Achtung: gilt nur noch heute!" elseif B.tage and B.tage <= 7 then "Achtung: gilt nur noch " .. B.tage .. " Tage!" else nil
 		eintrag(nr + 1, "Pass+ freischalten", kurz or "Zweite Reihe mit größeren Belohnungen, gilt für diese Saison", teuer("plusCoins", zahl(P0.preis) .. " Coins", p.coins >= P0.preis, if p.coins >= P0.preis then AKZENT else BG, function() Aktion:FireServer("passPlus", "coin") end))
 		eintrag(nr + 2, "Pass+ freischalten", "Dasselbe mit Juwelen bezahlen", teuer("plusJuwelen", zahl(P0.juwelen) .. " Juwelen", p.gems >= P0.juwelen, if p.gems >= P0.juwelen then AKZENT else BG, function() Aktion:FireServer("passPlus", "gem") end))
-	else
+	elseif not (B.robux and B.robux.s == "gehoert") then
 		eintrag(nr + 1, "Pass+", "Für diese Saison freigeschaltet", "Aktiv", GRUEN, nil)
 	end
 	if B.stufe < P0.stufen then
 		eintrag(nr + 3, "Eine Stufe kaufen", "Springt sofort auf Stufe " .. (B.stufe + 1), teuer("stufeCoins", zahl(P0.stufePreis) .. " Coins", p.coins >= P0.stufePreis, BG, function() Aktion:FireServer("passStufe", "coin") end))
 		eintrag(nr + 4, "Eine Stufe kaufen", "Dasselbe mit Juwelen bezahlen", teuer("stufeJuwelen", zahl(P0.stufeJuwelen) .. " Juwelen", p.gems >= P0.stufeJuwelen, BG, function() Aktion:FireServer("passStufe", "gem") end))
 	end
-	absatz(nr + 5, "Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld.")
+	absatz(nr + 5, if G.verkauf.verkauft() then (if B.robux and not G.verkauf.laden() then "Für Robux gibt es nur Pass+ für immer. Alles andere bezahlst du mit Coins und Juwelen aus dem Spiel." else "Bezahlt wird mit Coins und Juwelen aus dem Spiel.") else "Bezahlt wird nur mit Coins und Juwelen, die man im Spiel verdient – nie mit echtem Geld.")
 end
 
 -- Doppeltippen öffnet nur EINE Kiste: Solange die Antwort des Servers unterwegs ist (höchstens 1,5 s), geht keine zweite Bitte hinaus
@@ -1367,7 +1385,7 @@ function seiten.kisten()
 		eintrag(nr, o.n .. "  ·  " .. o.tag, o.d .. (if o.old then "   (statt " .. zahl(o.old) .. ")" else ""), if o.gekauft then "Gekauft" else preis, if o.gekauft then GRUEN elseif (if o.cost[1] == "gem" then p.gems else p.coins) >= o.cost[2] then AKZENT else BG,
 			if o.gekauft then nil else function() Aktion:FireServer("angebot", o.id) end)
 	end
-	absatz(nr + 1, "In den Kisten stecken Skins, Hüte, Auren (mythische nur in der Drachentruhe) und Schussfarben, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld.")
+	absatz(nr + 1, "In den Kisten stecken Skins, Hüte, Auren (mythische nur in der Drachentruhe) und Schussfarben, die du noch nicht hast. Kisten gibt es auch am Matchende, im Blech-Pass, für Aufgaben und beim Aufstieg. " .. (if G.verkauf.verkauft() then "Bezahlt wird mit Coins und Juwelen aus dem Spiel." else "Bezahlt wird nur mit Coins und Juwelen aus dem Spiel – nie mit echtem Geld."))
 end
 -- Kisten-Film: steht in Kiste.luau
 G.ton = nil :: ((string, number?, number?) -> any)? -- Main.client hängt hier die Töne ein
@@ -1400,32 +1418,45 @@ function seiten.besitzer()
 		WEISS = WEISS, GRAU = GRAU, AKZENT = AKZENT, BG2 = BG2, FETT = FETT, NORMAL = NORMAL })
 end
 
-function seiten.code()
-	local p = G.profil
-	if not p then return end
-	ueberschrift(1, "Daily-Code")
-	if (tonumber(p.gesamt) or p.level) < R.DAILY_LEVEL then
-		absatz(2, "Den Daily-Code gibt es ab Level " .. R.DAILY_LEVEL .. ". Er bringt jeden Tag " .. zahl(R.DAILY_COINS) .. " Coins.")
-		return
-	end
-	if p.dailyDa then
-		absatz(2, "Daily-Code eingelöst  ·  Morgen gibt es einen neuen.", GRUEN)
-		return
-	end
+local function dailyZeile(p: any)
 	-- Das Code-Wort selbst darf nie übersetzt werden (man tippt es ab): fester Text, nur der Rest in der gewählten Sprache
 	local zeileCode = absatz(2, "", WEISS)
 	zeileCode:SetAttribute("Fest", true)
 	zeileCode.Text = Sprache.t("Daily-Code heute: ") .. tostring(p.daily) .. Sprache.t("   (einmal pro Tag, " .. zahl(R.DAILY_COINS) .. " Coins)")
-	local z = zeile(3, 48)
-	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BackgroundTransparency = 0.5, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = tostring(p.daily), PlaceholderText = Sprache.t("Code eingeben"), TextSize = 17, Font = FETT,
-		TextColor3 = WEISS, ClearTextOnFocus = false, ZIndex = 13 }, z)
-	feld:SetAttribute("Fest", true) -- das Wort steht schon da: ein Tipp auf „Einlösen“ reicht
+end
+function seiten.code()
+	local p = G.profil
+	if not p then return end
+	ueberschrift(1, "Daily-Code")
+	local offen = false
+	if (tonumber(p.gesamt) or p.level) < R.DAILY_LEVEL then
+		absatz(2, "Den Daily-Code gibt es ab Level " .. R.DAILY_LEVEL .. ". Er bringt jeden Tag " .. zahl(R.DAILY_COINS) .. " Coins.")
+	elseif p.dailyDa then
+		absatz(2, "Daily-Code eingelöst  ·  Morgen gibt es einen neuen.", GRUEN)
+	else
+		offen = true
+		dailyZeile(p)
+	end
+	-- Dasselbe Feld nimmt auch Codes, die der Besitzer verteilt (src/server/Codelager.luau): auf jedem Level und auch nach dem Daily-Code
+	if not offen then ueberschrift(3, "Code eingeben") end
+	local vorgabe = if offen then tostring(p.daily) else ""
+	local getippt = G.codeText -- die Seite wird bei jedem neuen Profil frisch gebaut: Angefangenes bleibt stehen
+	local z = zeile(4, 48)
+	local feld: TextBox = neu("TextBox", { BackgroundColor3 = BG, BackgroundTransparency = 0.5, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 7), Size = UDim2.new(1, -190, 0, 34), Text = if getippt and getippt ~= "" then getippt else vorgabe, PlaceholderText = Sprache.t("Code eingeben"), TextSize = 17, Font = FETT,
+		TextColor3 = WEISS, ClearTextOnFocus = offen, ZIndex = 13 }, z)
+	feld:SetAttribute("Fest", true) -- das Tageswort steht schon da: ein Tipp auf „Einlösen“ reicht
 	rund(feld, 6)
-	local b = knopf(z, "Einlösen", AKZENT, function() Aktion:FireServer("code", feld.Text) end)
+	feld:GetPropertyChangedSignal("Text"):Connect(function() G.codeText = if feld.Text ~= vorgabe then string.sub(feld.Text, 1, 40) else nil end)
+	local b = knopf(z, "Einlösen", AKZENT, function()
+		if feld.Text == "" then return end
+		G.codeText = nil
+		Aktion:FireServer("code", string.sub(feld.Text, 1, 40))
+	end)
 	b.AnchorPoint = Vector2.new(1, 0)
 	b.Position = UDim2.new(1, -8, 0, 7)
 	b.Size = UDim2.fromOffset(160, 34)
 	b.ZIndex = 13
+	absatz(5, "Hier gehen auch besondere Codes. Jeden kannst du einmal einlösen.")
 end
 
 -- Raketenkrieg: Das Basis-Menü (Taste B) klappt seit dem Umbau am Bildrand auf (Basismenue.luau hängt sich hier ein)
@@ -1548,10 +1579,16 @@ local function reiterMarke()
 end
 
 bilderSeiten = Seiten.bauen({ G = G, menu = menu, inhalt = inhalt, senden = function(...: any) Aktion:FireServer(...) end, knopf = knopf, eintrag = eintrag, ueberschrift = ueberschrift, absatz = absatz, zeile = zeile, zahl = zahl })
-seiten.arsenal, seiten.skins, seiten.auren, seiten.schuesse = bilderSeiten.arsenal, bilderSeiten.skins, bilderSeiten.auren, bilderSeiten.schuesse
+seiten.arsenal, seiten.skins, seiten.auren, seiten.schuesse, seiten.effekte = bilderSeiten.arsenal, bilderSeiten.skins, bilderSeiten.auren, bilderSeiten.schuesse, bilderSeiten.effekte
 G.seiten = bilderSeiten
+function seiten.laden() G.laden.seite() end
+require(script.Parent.Kauffenster).start(G)
+G.kaufkarte.start(G, { inhalt = inhalt, senden = function(...: any) Aktion:FireServer(...) end, knopf = knopf, zahl = zahl })
 G.lohn = Lohn.bauen(G, gui, hud, knopf)
 Rang.eigen = function(): any return G.profil end
+Rang.gold.lage = function(): (string?, boolean) return if G.stand then G.stand.phase else nil, G.menuOffen or G.filmOffen == true end
+Rang.gold.platz = function(): Instance? return meldungen end
+Rang.gold.danach = function() if G.lohn then G.lohn.zielNeu() end end
 local function knoepfeIn(o: Instance): { any }
 	local l = {}
 	for _, k in o:GetDescendants() do
@@ -1559,9 +1596,9 @@ local function knoepfeIn(o: Instance): { any }
 	end
 	return l
 end
--- „Auren“ und „Schüsse“ haben keinen eigenen Reiter: Sie gehören zu „Skins“ (dort sitzt der Umschalter)
+-- „Auren“, „Schüsse“ und „Effekte“ haben keinen eigenen Reiter: Sie gehören zu „Skins“ (dort sitzt der Umschalter)
 function G.oben(seite: string): string
-	return if seite == "auren" or seite == "schuesse" then "skins" elseif seite == "besitzer" then "fortschritt" else seite
+	return if seite == "auren" or seite == "schuesse" or seite == "effekte" then "skins" elseif seite == "besitzer" then "fortschritt" else seite
 end
 zeichnen = function()
 	local p = G.profil
@@ -1589,6 +1626,7 @@ zeichnen = function()
 	local gewaehlt = GuiService.SelectedObject
 	local warGewaehlt = gewaehlt ~= nil and gewaehlt:IsDescendantOf(menu)
 	local stelle = if warGewaehlt and gleich then table.find(knoepfeIn(inhalt), gewaehlt) else nil
+	G.laden.weg()
 	bilderSeiten.vorher(G.reiter)
 	for _, k in inhalt:GetChildren() do
 		if k:IsA("GuiObject") then k:Destroy() end
@@ -1621,11 +1659,12 @@ for i, r in REITER do
 	b.Size = UDim2.new(1 / (#REITER + 2), -6, 0, 34)
 	b.TextScaled = true
 	neu("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 7 }, b)
-	neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, b)
+	neu("UIPadding", { PaddingLeft = UDim.new(0, if #REITER > 8 then 1 else 4), PaddingRight = UDim.new(0, if #REITER > 8 then 1 else 4), PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8) }, b)
 	b.LayoutOrder = i
 	b.ZIndex = 12
 	reiterKnopf[r[1]] = b
 end
+G.laden.start(G, { inhalt = inhalt, senden = function(...: any) Aktion:FireServer(...) end, knopf = knopf, zahl = zahl, ueberschrift = ueberschrift, absatz = absatz, seiten = bilderSeiten, reiter = reiterKnopf.laden })
 -- Sprache: Der Knopf zeigt die gerade eingestellte und öffnet das Fenster mit allen (Sprachwahl.luau). s = Kürzel oder „auto“ (wie in Roblox)
 G.sprachwahl.start(G, gui, leiste, knopf, UDim2.new(1 / (#REITER + 2), -6, 0, 34))
 function G.sprache(s: string, merken: boolean?)
@@ -1702,6 +1741,7 @@ function G.menu(an: boolean, reiter: string?)
 	if not an then filmZu() end -- die Kisten-Animation gehört zum Menü (ihr Knopf gibt die Maus frei)
 	G.sprachwahl.zu() -- ebenso das Fenster mit den Sprachen
 	if reiter then G.reiter = reiter elseif G.reiter == "zmshop" then G.reiter = "spielen" end
+	if G.reiter == "laden" and not G.laden.offen() then G.reiter = "spielen" end -- mitten im Kampf gibt es keinen Laden
 	local neuAuf = an and not menuAuf
 	menuAuf = an
 	if neuAuf then G.geschenkVorn, G.kistenVorn, G.prestigeFrage, G.kaufFrage, G.besitzerFrage = nil, nil, false, nil, nil end -- auch die Rückfragen gelten nur, solange die Seite offen ist
@@ -1716,7 +1756,10 @@ function G.menu(an: boolean, reiter: string?)
 	Hud.menuAuf = an
 	Hud.toasts()
 	Hud.chat("menue", an == true)
-	if an then zeichnen() else bilderSeiten.zu() end
+	if an then zeichnen() else
+		G.laden.zu()
+		bilderSeiten.zu()
+	end
 	if neuAuf then G.menuGleiten() end
 	if neuAuf then
 		G.padWahl(menu, G.ersterKnopf())
@@ -1782,6 +1825,7 @@ function G.standNeu(s: any)
 	local vorher = G.stand
 	G.stand = s
 	G.lohn.stand(vorher, s)
+	G.laden.stand()
 	-- Anzeige oben
 	obenUhr.Text = if s.phase == "spiel" then (if s.ohneUhr then "Welle " .. s.runde elseif s.modus == "kl" and s.klPhase ~= "kampf" then "Pause" else zeit(s.rest)) else ""
 	-- die letzten 10 Sekunden: Uhr in Rot

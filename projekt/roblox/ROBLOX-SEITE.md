@@ -17,7 +17,7 @@ Im Spiel selbst steht noch „Blechduell“ (Lobby, Schilder, echte Bildschirmfo
 
 Genre **Shooter**, Untergenre **Deathmatch Shooter**.
 
-## Beschreibung (Englisch, 830 Zeichen)
+## Beschreibung (Englisch, 835 Zeichen)
 
 ```text
 ⚔️ Fast robot arena shooter: grab a gun, pick a side and blast rival bots to scrap!
@@ -29,7 +29,7 @@ Vote at the portals, jump in and battle with up to 8 players. Empty slots are fi
 🔫 11 WEAPONS with scopes and attachments
 🧟 Survive zombie waves and take down the giant boss
 🚀 Launch rockets at the enemy core in Rocket War
-🎩 54 skins, 27 hats, 36 auras and 21 shot colors to collect
+🎩 Over 50 skins, 25 hats, 35 auras and 20 shot colors to collect
 🎁 Tin Pass, daily quests and crates (odds shown in game)
 🌍 Playable in 22 languages
 
@@ -40,7 +40,7 @@ Works on PC, phone, tablet and controller.
 👍 Like and favorite to support new maps and modes!
 ```
 
-## Beschreibung (Deutsch, 862 Zeichen)
+## Beschreibung (Deutsch, 867 Zeichen)
 
 ```text
 ⚔️ Schneller Roboter-Shooter: Schnapp dir eine Waffe, wähl deine Seite und mach aus Gegnern Schrott!
@@ -52,7 +52,7 @@ Stimm am Portal ab und kämpfe mit bis zu 8 Spielern. Freie Plätze füllen Bots
 🔫 11 WAFFEN mit Visieren und Aufsätzen
 🧟 Überlebe Zombie-Wellen und besiege den Riesen-Boss
 🚀 Feuere im Raketenkrieg Raketen auf den gegnerischen Kern
-🎩 54 Skins, 27 Hüte, 36 Auren und 21 Schussfarben zum Sammeln
+🎩 Über 50 Skins, 25 Hüte, 35 Auren und 20 Schussfarben zum Sammeln
 🎁 Blech-Pass, tägliche Aufgaben und Kisten (Chancen stehen im Spiel)
 🌍 In 22 Sprachen
 
@@ -95,28 +95,190 @@ Im Spiel gibt es dafür seit R-3.6 **Film drehen** (Menü → Profil → Besitze
 3. Bildschirm aufnehmen (Windows: Windows-Taste + Alt + R), 1 bis 2 Minuten reichen.
 4. „Aus“ antippen oder das Match zu Ende laufen lassen.
 
-## Pass gegen Robux (Blech-Pass+)
+## Laden gegen Robux
 
-**Noch nicht verkaufen.** Im Spiel fehlt die Verbindung: Wer jetzt kauft, bekäme nichts.
+**Das Spiel ist bereit, der Verkauf ist noch aus.** Alle Nummern stehen in einer Datei: `src/shared/Verkauf.luau`. Solange dort 0 steht, gibt es im Spiel keinen Laden, keinen Knopf und keinen Hinweis.
 
-- Bild (512 × 512): `pass-plus.png`
-- Name: `Tin Pass+ Forever`
-- Preis: 399 Robux (Vorschlag)
-- Beschreibung (315 Zeichen):
+**Erst ansehen, dann verkaufen.** Alle Teile sind gebaut, geprüft sind sie aber nur in der Nachbildung. Schau dir jedes Teil vorher im echten Spiel an.
 
-```text
-Unlocks the Pass+ reward row of the Tin Pass every season, forever. Seasons last one calendar month.
+| Kennung | Name bei Roblox | Bild in `bilder-roblox-seite/laden/` | Art | Preis-Vorschlag in Robux |
+|---|---|---|---|---|
+| `fresh` | Fresh Paint Starter Set | `fresh.png` | Pass | 59 |
+| `vip` | VIP | `vip.png` | Pass | 199 |
+| `night` | Night Shift Skin | `night.png` | Pass | 149 |
+| `gear` | Night Shift Gear Set | `gear.png` | Pass | 239 |
+| `amber` | Signal Amber Shot Colour | `amber.png` | Pass | 49 |
+| `lamp` | Pit Lamp Hat | `lamp.png` | Pass | 79 |
+| `warn` | Warning Lights Aura | `warn.png` | Pass | 99 |
+| `lightsout` | Lights Out Finish Effect | `lightsout.png` | Pass | 99 |
+| `confetti` | Confetti Pop Finish Effect | `confetti.png` | Pass | 99 |
+| `feuerwerk` | Lobby Fireworks (5) | `feuerwerk.png` | Developer Product | 5 |
 
-- 50 extra tiers per season with coins, gems, crates and skins
-- One purchase, no subscription
-- Rewards are earned by playing and leveling up the pass
+- Zum Start reichen die ersten drei. Jeder Artikel geht für sich an, sobald seine Nummer eingetragen ist.
+- Warum diese Preise: `PREISE.md`.
+- Die Bilder sind 512 × 512 Punkte groß. Roblox zeigt sie rund, darum ist in den Ecken nichts Wichtiges. Sie sind aus den Teilen im Spiel gemalt, Licht und Hintergrund sind gestellt. Der graue Roboter ist nur eine Puppe und gehört nicht zur Ware. Beim VIP-Bild fehlt das Schild, weil auf den Bildern keine Schrift steht. Es ist im Text genannt.
 
-Crates contain random items; all odds are shown in the game.
+### Artikel anlegen: neun Schritte
+
+Nach den Anleitungen von Roblox (Passes, Developer Products, Shop, Regional pricing, Update games; Stand 18.12.2026). Ausprobiert ist es noch nicht. Wo genau der Preis eines Passes steht, sagen die Anleitungen nur knapp: Sie nennen die Seite **Sales**.
+
+1. **Spiel veröffentlichen.** Vorher lässt sich nichts anlegen.
+2. **Pass anlegen** (alles außer dem Feuerwerk): `create.roblox.com/dashboard/creations` → dein Spiel → **Monetization** → **Passes** → **Create pass**. Bild hochladen, Name und Beschreibung von unten einfügen, Kategorie wählen, noch einmal **Create pass**.
+   **Produkt anlegen** (nur das Feuerwerk): **Monetization** → **Developer Products** → **Create developer product**. Gleiches Formular, der Preis steht mit drin. Am Ende **Save Changes**.
+3. **Noch nicht verkaufen.** Pässe sind bei Roblox immer gelistet. Steht der Verkauf auf der Seite **Sales** des Passes schon an, ausschalten. Das Produkt bleibt auf **Unlisted** (**Monetization** → **Shop** → **Item catalog**).
+4. **Nummer holen:** in der Liste mit der Maus auf das Bild → **⋯** → **Copy Asset ID**.
+5. **Nummer eintragen**, siehe unten.
+6. **Neu hochladen**, dann alte Server neu starten: im Creator-Dashboard **Configurations** → **Server management** → Place wählen → **Restart Servers** → **Restart only servers with outdated versions**.
+7. **Nachsehen:** im Spiel Menü → Profil → Besitzer-Menü → **Laden** → „Bei Roblox nachsehen“. Name und Nummer müssen zusammenpassen. „Prüfen“ heißt hier: noch nicht im Verkauf.
+8. **Alters-Fragebogen** neu ausfüllen: Digitale Käufe **ja**.
+9. **Verkauf einschalten:** Pass öffnen → **Sales** → Verkauf an, Preis eintragen, speichern. Beim Feuerwerk: **Shop** → **Item catalog** → Produkt wählen → **List items** → **Save**. Danach der Testkauf.
+
+### Nummer eintragen
+
+In der Zeile mit der Kennung die 0 hinter `nummer =` ersetzen, nur Ziffern, das Komma stehen lassen:
+
+```lua
+{ id = "fresh", art = "pass", nummer = 0, ...
 ```
 
-Anlegen: Spiel veröffentlichen → create.roblox.com → dein Spiel → **Monetization** → **Passes** → **Create a pass** → Bild, Name, Beschreibung eintragen. Verkauf aus lassen. Danach **⋯** → **Copy Asset ID**: Diese Nummer braucht das Spiel.
+**Weg A, direkt in Studio (ohne Programmier-Werkzeuge):**
 
-Was vor dem Verkauf ins Spiel muss: Kaufknopf, Prüfung durch den Server, Freischaltung in jeder Saison. In der Pass+-Reihe liegen Kisten mit Zufall. Damit gelten sie bei Roblox als bezahlter Zufall: Die Chancen müssen sichtbar sein, und in manchen Ländern darf der Pass so nicht angeboten werden. Der Satz „nie mit echtem Geld“ im Spiel muss dann weg.
+1. Das veröffentlichte Spiel in Studio öffnen, nicht eine alte Datei.
+2. Im **Explorer**: **ReplicatedStorage** → **Shared** → **Verkauf** doppelt anklicken.
+3. Mit Strg + F (Mac: Cmd + F) nach der Kennung suchen, zum Beispiel `"fresh"`. Nummer eintragen.
+4. **File** → **Publish**.
+5. **Dieselbe Nummer auch in `src/shared/Verkauf.luau` im Projektordner eintragen.** Sonst steht nach dem nächsten Hochladen aus dem Projekt wieder 0 da, und alle Käufer verlieren ihre Teile.
+
+**Weg B, im Projektordner:** `src/shared/Verkauf.luau` ändern, neu bauen (`rojo build -o Blechduell-Roblox.rbxlx`), hochladen wie immer.
+
+### Warum die Reihenfolge beim Feuerwerk wichtig ist
+
+Erst das neue Spiel hochladen, dann alle alten Server neu starten, erst danach **List items**. Ein Server mit einem alten Stand hat keinen Empfänger für Käufe. Roblox hakt einen Kauf dort von selbst ab, und die Ware käme nie an.
+
+### Testkauf
+
+- **In Studio** sind Käufe nur nachgestellt. Roblox warnt, dass dort auch eine falsche Nummer zu klappen scheint. Das Spiel fragt außerdem nach dem echten Besitz: Ein nachgestellter Pass-Kauf schaltet darum vermutlich nichts frei.
+- **Richtig prüfen** geht nur im veröffentlichten Spiel mit einem zweiten Konto. Das kostet echte Robux, am billigsten ist das Feuerwerk.
+- Nachsehen: Stimmt der Preis auf dem Knopf mit dem Fenster von Roblox überein? Sind die Teile gleich da? Sind sie nach Verlassen und Wiederkommen noch da? Beim Feuerwerk: Steht der Vorrat auf 5?
+
+### Was nie wieder auf 0 darf
+
+**Jede Nummer, unter der einmal etwas verkauft wurde.** Nicht auf 0 setzen, nicht ändern, nicht vertauschen: Sonst verlieren alle Käufer ihre Teile, und bezahlte Feuerwerke kämen nicht mehr an. Auch die Kennung (`id`) bleibt, wie sie ist.
+
+**Etwas nicht mehr verkaufen:** `angebot = false` in die Zeile schreiben und bei Roblox den Verkauf ausschalten. Wer es hat, behält es.
+
+### Wenn etwas fehlt
+
+- **Kein Artikel zu sehen:** Nummer doppelt eingetragen, Tippfehler oder noch 0. Der Grund steht im Besitzer-Menü unter **Laden** und im Protokoll des Servers.
+- **„Nicht gefunden“ im Besitzer-Menü, „Gerade nicht verfügbar“ im Laden:** Roblox kennt die Nummer nicht oder antwortet gerade nicht. Eine Stelle in den Anleitungen warnt, die Pass-Nummer sei nicht die „Asset ID“, eine andere sagt „Copy Asset ID“. Klappt es nicht, die Zahl aus der Adresse der Pass-Seite nehmen.
+- **„Gerade nicht im Verkauf“:** Bei Roblox ist der Verkauf noch aus.
+- **„Preis ansehen“ statt einer Zahl:** Roblox hat den Preis noch nicht geliefert. Das Fenster von Roblox zeigt ihn trotzdem.
+
+### Preise ändern, Preise je Land
+
+- **Ändern:** Pass öffnen → **Sales** → neue Zahl → speichern. Das Spiel fragt den Preis bei Roblox ab, neu hochladen ist nicht nötig. Wer gerade spielt, sieht den neuen Preis nach einigen Minuten.
+- **Je Land:** Neue Pässe nehmen von selbst an **Managed Pricing** teil. Spieler zahlen dann je nach Land 30 bis 100 % deines Preises, nie mehr. Das Spiel kann das, jeder sieht seinen eigenen Preis. Beim Feuerwerk nachsehen, ob es an ist: Die Anleitungen widersprechen sich dort.
+- **Überall gleich:** in der Pass-Liste auswählen → **Disable Managed Pricing**.
+
+### Aus lassen
+
+- **Free Trials** (Gratis-Probe; **Monetization** → **Shop** → **Free Trials**): Bei neuen Pässen ist sie aus. Eine Probe schaltet im Spiel nichts frei, das wäre für Spieler verwirrend.
+- **Include this item in the bonus pool** (beim Pass unter **Promotions**): Damit würde Roblox den Pass verschenken.
+
+### Was das Spiel von selbst macht
+
+- Der Server fragt bei Roblox nach, wem ein Pass gehört: beim Betreten, nach dem Kauf und danach immer wieder. Käufe auf der Webseite zählen auch, manchmal erst nach einigen Minuten.
+- Antwortet Roblox nicht, geht nichts verloren. Es wird von selbst neu gefragt.
+- Bei einer Rückgabe sind die Teile wieder weg, und das erspielte Teil sitzt wieder. Beim Feuerwerk bleibt der Vorrat.
+- Niemand zahlt doppelt: Wer den Satz hat, bekommt für dessen vier Teile kein Kauffenster, und umgekehrt.
+- Kein Kauffenster im Kampf. Auch der eingebaute Laden von Roblox ist in der Runde ausgeblendet.
+
+### Texte zum Kopieren
+
+Kein Preis im Text: Roblox zeigt ihn selbst, je nach Land verschieden.
+
+**Fresh Paint Starter Set**
+
+```text
+Three fixed items for your robot in SCRAP DUEL:
+- Fresh Paint skin
+- Paint Bucket hat
+- Mint Splash shot colour
+
+Looks only. Damage, health and speed stay the same. One purchase, yours to keep. No random items.
+```
+
+**VIP**
+
+```text
+Show up in gold in SCRAP DUEL:
+- VIP tag and gold name in the lobby between matches, on the scoreboard and on the winner stage
+- Gold Rivets aura
+- Gold Rivet shot colour
+- A greeting when you enter the lobby
+
+Looks only. No extra coins, XP or combat stats. One purchase, yours to keep.
+```
+
+**Night Shift Skin**
+
+```text
+One skin for SCRAP DUEL: dark metal with yellow paint, warning stripes and small glowing lamps. Same size and same hit area as every other robot. Looks only, combat stats stay the same. One purchase, yours to keep. No random items.
+```
+
+**Night Shift Gear Set**
+
+```text
+Four fixed items for SCRAP DUEL:
+- Pit Lamp hat
+- Warning Lights aura
+- Signal Amber shot colour
+- Lights Out finish effect
+
+The Night Shift skin is not included. All four items are also sold one by one. Check which ones you already own before you buy the set. Looks only, combat stats stay the same. No random items.
+```
+
+**Signal Amber Shot Colour**
+
+```text
+One shot colour for SCRAP DUEL: amber light that pulses like a warning lamp. Looks only. Damage and fire rate stay the same. Also part of the Night Shift Gear Set.
+```
+
+**Pit Lamp Hat**
+
+```text
+One hat for SCRAP DUEL: a miner's helmet with a glowing lamp. The lamp does not light up the arena. Looks only, combat stats stay the same. Also part of the Night Shift Gear Set.
+```
+
+**Warning Lights Aura**
+
+```text
+One aura for SCRAP DUEL: two warning lights circle around your robot. Looks only, combat stats stay the same. Also part of the Night Shift Gear Set.
+```
+
+**Lights Out Finish Effect**
+
+```text
+One finish effect for SCRAP DUEL: robots you defeat fall apart in fading amber light. Not on zombies. Looks only, combat stats stay the same. Also part of the Night Shift Gear Set.
+```
+
+**Confetti Pop Finish Effect**
+
+```text
+One finish effect for SCRAP DUEL: robots you defeat burst into colourful confetti. Not on zombies. Looks only, combat stats stay the same.
+```
+
+**Lobby Fireworks (5)**
+
+```text
+Five fireworks to launch in the SCRAP DUEL lobby. Everyone in the lobby can see them. Each one lasts about 11 seconds and is used up. No effect on matches.
+```
+
+### „Pass+ für immer“: bleibt gesperrt
+
+Dieser Kauf ist gebaut, aber doppelt aus: Die Nummer ist 0, und `V.PASS_PLUS_SPERRE = true` hält ihn auch mit Nummer zu. **Bitte keinen Pass dafür anlegen.** Grund: In der Pass+-Reihe stecken noch Coins und Kisten. Damit gäbe es Zufall und Kampfkraft auf dem Umweg über Robux. Erst wenn dort nur noch feste Teile zum Anschauen liegen, darf die Sperre auf `false`.
+
+Pass+ für Coins oder Juwelen aus dem Spiel ist davon nicht betroffen.
 
 ## Einstellungen beim Veröffentlichen
 
@@ -158,8 +320,8 @@ Ehrliche Antworten im Fragebogen:
 | Gruseliges | ja: Zombie-Roboter, ein Boss, düstere Geräusche. Nichts Entsetzliches, keine Schreckmomente |
 | Alkohol | „nein“ erst dann, wenn die Theke „ÖLBAR“ in der Lobby umgebaut ist (jetzt stehen dort Flaschen, Gläser und ein Zapfhahn). Alkohol macht das Spiel zu „Restricted“, also erst ab 18 |
 | Glücksspiel | nein |
-| Zufallskisten | ja, gegen Spielgeld. Sobald der Pass verkauft wird: auch über Robux |
-| Käufe mit Robux | nein, solange nichts verkauft wird |
+| Zufallskisten | ja, nur gegen Spielgeld (der Laden gegen Robux enthält keine) |
+| Käufe mit Robux | ja, sobald du den ersten Artikel verkaufst (Abschnitt „Laden gegen Robux“). Vorher nein |
 | Können Spieler miteinander reden | ja: Chat von Roblox und Gesten |
 | Melden und Blockieren | ja, das bringt Roblox mit |
 

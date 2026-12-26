@@ -154,7 +154,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		if not Hud.klein then return false end
 		if G.gestenOffen then return true end
 		local m = Hud.teile.meldungen
-		return m ~= nil and m:FindFirstChildOfClass("TextLabel") ~= nil
+		return m ~= nil and (m:FindFirstChildOfClass("TextLabel") ~= nil or m:FindFirstChild("Gruss") ~= nil) -- „Gruss“ = Begrüßung mit goldenem Schild (Goldschild)
 	end
 	local function zielNeu()
 		local p, s = G.profil, G.stand

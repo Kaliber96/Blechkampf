@@ -101,6 +101,13 @@ end
 function R.codeNorm(s: string): string
 	return (string.gsub(string.upper(s), "[^%w]", ""))
 end
+-- Ist das irgendein Daily-Code, egal von welchem Tag? (So darf kein verteilbarer Code heißen, siehe Codes.luau)
+function R.istDaily(wort: string): boolean
+	for _, w in D.DAILY do
+		if w .. tostring(R.DAILY_COINS) == wort then return true end
+	end
+	return false
+end
 
 -- Seltenheit der Ausrüstung: nur Farbe und Wort im Arsenal, wie bei den Skins (Kennungen aus PerkDaten.SELTEN). Kein Wert hängt daran.
 R.SELTEN = { blaster = "c", glock = "c", mp5 = "u", pump = "u", ak47 = "r", m4 = "r", deagle = "e", sniper = "e", lmg = "l" } :: { [string]: string }

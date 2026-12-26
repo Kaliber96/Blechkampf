@@ -10,6 +10,10 @@ local Z = require(RS.Shared.Ziele)
 local Bau = require(RS.Shared.Bau)
 local Lack = require(RS.Shared.Lack)
 local Zier = require(RS.Shared.Zier)
+local Verkauf = require(RS.Shared.Verkauf)
+local Kaufteile = require(RS.Shared.Kaufteile)
+local Kaufbild = require(script.Parent.Kaufbild)
+local Neuheiten = require(RS.Shared.Neuheiten)
 local W = require(script.Parent.Werk)
 local Glas = require(script.Parent.Glas)
 local Buehne = require(script.Parent.Buehne)
@@ -24,7 +28,7 @@ S.zuletzt = "s"
 S.passVon = nil :: number?
 S.passX = 0
 S.lack = nil :: number? -- gerade angesehener Lack der Waffe im Arsenal (nil = der getragene)
-S.zier = {} :: { [string]: number } -- gerade angesehene Aura („a“) und Schussfarbe („s“); 0 = ohne, nichts eingetragen = das Getragene
+S.zier = {} :: { [string]: number } -- gerade angesehene Aura („a“) und Schussfarbe („s“), Abschuss-Effekt („e“); 0 = ohne, nichts eingetragen = das Getragene
 S.bereich = "skins" -- was auf der Seite „Skins“ gerade oben steht: „skins“ oder „huete“ (für den Umschalter)
 S.gesehen = {} :: { [string]: boolean } -- diese neuen Seiten hat der Spieler in dieser Sitzung schon geöffnet (dann ist die Marke „NEU“ weg)
 
@@ -68,7 +72,7 @@ function S.bauen(K: Kasten): any
 	local kasten = neu("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -90), ZIndex = 12 }, tafel)
 	local buehne = Buehne.buehne(kasten, 12)
 	local info: any = nil
-	local MIT: { [string]: boolean } = { spielen = true, arsenal = true, skins = true, auren = true, schuesse = true }
+	local MIT: { [string]: boolean } = { spielen = true, arsenal = true, skins = true, auren = true, schuesse = true, effekte = true, laden = true }
 
 	local function infoNeu(hoch: number): any
 		if info then info:Destroy() end
@@ -96,7 +100,7 @@ function S.bauen(K: Kasten): any
 	end
 
 	-- Kachel: Bild, Name, Zustand. Seltenheit bzw. Zustand als Randfarbe.
-	type Kachel = { name: string, art: string, i: number, farbe: Color3, unten: string, untenFarbe: Color3, gewaehlt: boolean, zu: boolean?, ausgeruestet: boolean?, selten: string?, tief: number?, klick: () -> (), malen: ((any) -> ())? }
+	type Kachel = { name: string, art: string, i: number, farbe: Color3, unten: string, untenFarbe: Color3, gewaehlt: boolean, zu: boolean?, ausgeruestet: boolean?, selten: string?, tief: number?, klick: () -> (), malen: ((any) -> ())?, neu: boolean? }
 	local function kachel(eltern: Instance, nr: number, o: Kachel): any
 		local b = neu("TextButton", { Name = "Kachel", Text = "", BackgroundColor3 = o.farbe, BackgroundTransparency = Glas.TON, BorderSizePixel = 0, LayoutOrder = nr, AutoButtonColor = true, ZIndex = 12 }, eltern)
 		rund(b, 8)
@@ -132,6 +136,12 @@ function S.bauen(K: Kasten): any
 		end
 		if o.ausgeruestet then
 			W.lampe(b, UDim2.new(1, -14, 0, 14), 18, W.GRUEN, 16)
+		end
+		if o.neu then -- frisch dazugekommen (Neuheiten.luau), still: kein Blinken, kein Countdown
+			local marke = text(b, "NEU", UDim2.fromOffset(5, 5), UDim2.fromOffset(38, 16), 11, W.BG, 16)
+			marke.Name = "Neu"
+			marke.BackgroundTransparency, marke.BackgroundColor3 = 0, W.GRUEN
+			W.rund(marke, 7)
 		end
 		text(b, o.name, UDim2.new(0, 4, 1, -36 - tief), UDim2.new(1, -8, 0, 17), 14, W.WEISS, 13)
 		text(b, o.unten, UDim2.new(0, 4, 1, -19 - tief), UDim2.new(1, -8, 0, 15 + tief), 12, o.untenFarbe, 13)
@@ -452,6 +462,14 @@ function S.bauen(K: Kasten): any
 			neu("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4), PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3) }, schild)
 		end
 	end
+	-- Teile aus dem Laden gegen Robux, die ihm gehören (Nummer → Aussehen). Was er nicht hat, steht nur auf der Laden-Seite
+	local function kaufteile(art: string, p: any): { [number]: any }
+		local l = {}
+		for id, x in Kaufteile.TEILE do
+			if x.art == art and p.laden and p.laden.hat[id] then l[x.nr] = Kaufteile.wie(art, x.nr) end
+		end
+		return l
+	end
 	local huete: any = nil -- Überschrift der Hüte: dorthin rollt der Umschalter
 	function seiten.skins()
 		local p = G.profil
@@ -472,6 +490,12 @@ function S.bauen(K: Kasten): any
 					if G.profil then skinInfo(G.profil) end
 				end })
 		end
+		for i in kaufteile("skin", p) do
+			kachel(g, -i, { name = D.SKINS[i + 1].n, art = "s", i = i, farbe = W.seltenFarbe("k"), selten = "k", gewaehlt = i == (S.skin or p.skin), ausgeruestet = p.skin == i, unten = if p.skin == i then "Ausgewählt" else "gehört dir", untenFarbe = W.GRUEN, klick = function()
+				S.skin, S.zuletzt = i, "s"
+				if G.profil then skinInfo(G.profil) end
+			end })
+		end
 		huete = K.ueberschrift(4, "Hüte – die anderen sehen sie im Match")
 		local g2 = gitter(5, 136)
 		local hut = p.hut or 0
@@ -481,34 +505,41 @@ function S.bauen(K: Kasten): any
 		end })
 		for i, h in MD.HUETE do
 			local hat = type(p.huete) == "table" and p.huete[tostring(i)] == true
-			kachel(g2, MD.HUT_PREIS[i] * 10 + i, { name = h.n, art = "h", i = i, farbe = W.seltenFarbe(MD.HUT_SELTEN[i]), selten = MD.HUT_SELTEN[i], gewaehlt = i == (S.hut or hut), ausgeruestet = hut == i,
+			kachel(g2, MD.HUT_PREIS[i] * 10 + i, { name = h.n, art = "h", i = i, farbe = W.seltenFarbe(MD.HUT_SELTEN[i]), selten = MD.HUT_SELTEN[i], neu = not hat and Neuheiten.neu("h", i, p.jetzt), gewaehlt = i == (S.hut or hut), ausgeruestet = hut == i,
 				unten = if hut == i then "Ausgewählt" elseif hat then "gehört dir" else K.zahl(MD.HUT_PREIS[i]) .. " Coins", untenFarbe = if hat then W.GRUEN else W.COIN, klick = function()
 					S.hut, S.zuletzt = i, "h"
 					if G.profil then skinInfo(G.profil) end
 				end })
 		end
+		for i in kaufteile("hut", p) do
+			kachel(g2, i, { name = MD.HUETE[i].n, art = "h", i = i, farbe = W.seltenFarbe("k"), selten = "k", gewaehlt = i == (S.hut or hut), ausgeruestet = hut == i, unten = if hut == i then "Ausgewählt" else "gehört dir", untenFarbe = W.GRUEN, klick = function()
+				S.hut, S.zuletzt = i, "h"
+				if G.profil then skinInfo(G.profil) end
+			end })
+		end
 		K.absatz(6, "Skins und Hüte stecken auch in den Kisten. Im Team-Deathmatch trägt jeder zusätzlich seine Teamfarbe.")
 	end
 
-	-- ---------- Auren und Schussfarben ----------
+	-- ---------- Auren, Schussfarben und Abschuss-Effekte ----------
 	-- Antippen probiert nur an; gekauft, angelegt und abgelegt wird mit dem Knopf unter der Vorschau (Aktion „zier“, Nummer 0 = ablegen)
 	local ZIER: { [string]: { [string]: string } } = {
 		a = { kopf = "Auren – antippen zum Anprobieren", ohne = "Ohne Aura", ohneSatz = "Nur du und dein blankes Blech." },
 		s = { kopf = "Schussfarben – antippen zum Ansehen", ohne = "Normaler Schuss", ohneSatz = "So schießt jeder Roboter von Anfang an." },
+		e = { kopf = "Abschuss-Effekte – antippen zum Ansehen", ohne = "Ohne Effekt", ohneSatz = "Besiegte Roboter zerfallen in ihre Blechteile." },
 	}
 	local NORMAL = { Color3.fromRGB(255, 226, 150) } -- Leuchtspur ohne gekaufte Farbe
-	-- Vorschau der Schussfarbe: gezeichnet statt 3D, liegt über der (dann leeren) Bühne
-	type Schau = { nr: number, laeuft: boolean, bild: W.SchussBild }
+	-- Vorschau von Schussfarbe und Abschuss-Effekt: gezeichnet statt 3D, liegt über der (dann leeren) Bühne
+	type Schau = { sorte: string, nr: number, laeuft: boolean, bild: W.SchussBild }
 	local schau: Schau? = nil
 	local function schauWeg()
 		if schau then schau.bild.rahmen:Destroy() end
 		schau = nil
 	end
-	local function schussZeigen(nr: number)
-		if not schau or schau.nr ~= nr then
+	local function schauZeigen(sorte: string, nr: number)
+		if not schau or schau.nr ~= nr or schau.sorte ~= sorte then
 			schauWeg()
-			local st = Zier.stueck("s", nr)
-			schau = { nr = nr, laeuft = false, bild = W.schuss(kasten, if st then st.f else NORMAL, if st then st.art else nil, 12, true) }
+			local st = Zier.stueck(sorte, nr)
+			schau = { sorte = sorte, nr = nr, laeuft = false, bild = if sorte == "e" then Kaufbild.buehne(kasten, "effekt", nr, 12) else W.schuss(kasten, if st then st.f else NORMAL, if st then st.art else nil, 12, true) }
 		end
 		local s = schau :: Schau
 		if s.laeuft then return end
@@ -532,7 +563,7 @@ function S.bauen(K: Kasten): any
 			buehne.setze("r", 0, { skin = p.skin or 0, hut = p.hut or 0, waffe = p.wp[1], lack = lackVon(p, p.wp[1]), aura = nr })
 		else
 			buehne.setze("", 0)
-			schussZeigen(nr)
+			schauZeigen(sorte, nr)
 		end
 		-- Niedriger Bildschirm (Handy quer): alles etwas enger, damit für das Bild genug übrig bleibt
 		local kam = workspace.CurrentCamera
@@ -562,6 +593,9 @@ function S.bauen(K: Kasten): any
 				W.klang("klick")
 				K.senden("zier", sorte, nr)
 			end)
+		elseif st and st.ab then
+			local fehlt = math.max(1, st.ab.v - (tonumber(p.st[st.ab.k]) or 0)) -- (heute nur Abschüsse)
+			infoKnopf(if fehlt == 1 then "Noch 1 Abschuss" else "Noch " .. K.zahl(fehlt) .. " Abschüsse", W.BG, nil)
 		elseif st and p.coins >= st.p then
 			infoKnopf("Kaufen · " .. K.zahl(st.p) .. " Coins", W.AKZENT, function()
 				W.klang("klick")
@@ -576,7 +610,7 @@ function S.bauen(K: Kasten): any
 		if not p then return end
 		zierInfo(p, sorte)
 		K.ueberschrift(1, ZIER[sorte].kopf)
-		seltenReihe(2, if sorte == "a" then { "c", "u", "r", "e", "l", "m" } else { "c", "u", "r", "e", "l" })
+		seltenReihe(2, if sorte == "a" then { "c", "u", "r", "e", "l", "m" } elseif sorte == "e" then { "u", "r", "e" } else { "c", "u", "r", "e", "l" })
 		local g = gitter(3, 120)
 		local an = Zier.traegt(p, sorte)
 		local zeigt = S.zier[sorte] or an
@@ -587,15 +621,20 @@ function S.bauen(K: Kasten): any
 			end
 		end
 		kachel(g, 0, { name = ZIER[sorte].ohne, art = "a", i = -1, farbe = W.GRAU, gewaehlt = zeigt == 0, ausgeruestet = an == 0, unten = if an == 0 then "Ausgewählt" else "Ablegen", untenFarbe = W.GRAU, klick = klick(0),
-			malen = if sorte == "s" then function(bild: any) W.schuss(bild, NORMAL, nil, 12) end else nil })
-		for nr, st in Zier.SORTEN[sorte].liste do
+			malen = if sorte == "s" then function(bild: any) W.schuss(bild, NORMAL, nil, 12) end elseif sorte == "e" then function(bild: any) Kaufbild.kachel(bild, "effekt", 0, 12) end else nil })
+		local alle: { [number]: any } = {} -- die ganze Liste, dazu was er im Laden gegen Robux gekauft hat
+		for nr, st in Zier.SORTEN[sorte].liste do alle[nr] = st end
+		for nr, st in kaufteile(if sorte == "a" then "aura" elseif sorte == "e" then "effekt" else "schuss", p) do alle[nr] = st end
+		for nr, st in alle do
 			local hat = Zier.hat(p, sorte, nr)
 			-- Reihenfolge: nach Seltenheit, darin nach Preis
-			kachel(g, (table.find(W.SELTEN, st.r) or 1) * 1000000 + st.p * 10 + nr, { name = st.n, art = "a", i = nr, farbe = W.seltenFarbe(st.r), selten = st.r, gewaehlt = zeigt == nr, ausgeruestet = an == nr,
-				unten = if an == nr then "Ausgewählt" elseif hat then "gehört dir" else K.zahl(st.p) .. " Coins", untenFarbe = if hat then W.GRUEN else W.COIN, klick = klick(nr),
+			kachel(g, if st.r == "k" then nr else (table.find(W.SELTEN, st.r) or 1) * 1000000 + (if st.ab then 0 else st.p * 10) + nr, { name = st.n, art = "a", i = nr, farbe = W.seltenFarbe(st.r), selten = st.r, neu = not hat and Neuheiten.neu(sorte, nr, p.jetzt), gewaehlt = zeigt == nr, ausgeruestet = an == nr,
+				unten = if an == nr then "Ausgewählt" elseif hat then "gehört dir" elseif st.ab then K.zahl(st.ab.v) .. " Abschüsse" else K.zahl(st.p) .. " Coins", untenFarbe = if hat then W.GRUEN elseif st.ab then W.GRAU else W.COIN, klick = klick(nr),
 				malen = function(bild: any)
 					if sorte == "s" then
 						W.schuss(bild, st.f, st.art, 12)
+					elseif sorte == "e" then
+						Kaufbild.kachel(bild, "effekt", nr, 12)
 					else
 						-- Lichtschein hinter dem Roboter (die Teilchen der Aura sieht man auf Bildern nicht)
 						W.licht(bild, st.f, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.96, 1.16), 11, 0.18)
@@ -603,14 +642,16 @@ function S.bauen(K: Kasten): any
 					end
 				end })
 		end
-		K.absatz(4, "Auren und Schussfarben sind nur Zierde: Schaden und Feuerrate bleiben gleich. Es gibt sie für Coins und in den Kisten (mythische Auren nur für Coins oder in der Drachentruhe).")
+		K.absatz(4, if sorte == "e" then "Abschuss-Effekte sind nur Zierde: Alle sehen sie, wenn du jemanden besiegst. Ausschalten kannst du sie im Menü unter „Profil“." else "Auren und Schussfarben sind nur Zierde: Schaden und Feuerrate bleiben gleich. Es gibt sie für Coins und in den Kisten (mythische Auren nur für Coins oder in der Drachentruhe).")
+		if sorte == "e" then K.absatz(5, "Gilt nicht bei Zombies: Sie zerfallen wie immer.") end
 	end
 	function seiten.auren() zierSeite("a") end
 	function seiten.schuesse() zierSeite("s") end
+	function seiten.effekte() zierSeite("e") end
 
-	-- ---------- Umschalter über den Seiten „Skins“, „Auren“ und „Schüsse“ ----------
-	-- Vier Knöpfe, die beim Rollen stehen bleiben. „Skins“ und „Hüte“ sind dieselbe Seite: „Hüte“ rollt nur weiter nach unten.
-	local UMSCHALTER: { { string } } = { { "skins", "Skins" }, { "huete", "Hüte" }, { "auren", "Auren" }, { "schuesse", "Schüsse" } }
+	-- ---------- Umschalter über den Seiten „Skins“, „Auren“, „Schüsse“ und „Effekte“ ----------
+	-- Fünf Knöpfe, die beim Rollen stehen bleiben. „Skins“ und „Hüte“ sind dieselbe Seite: „Hüte“ rollt nur weiter nach unten.
+	local UMSCHALTER: { { string } } = { { "skins", "Skins" }, { "huete", "Hüte" }, { "auren", "Auren" }, { "schuesse", "Schüsse" }, { "effekte", "Effekte" } }
 	local umschalter: any = nil
 	local function umschalterNeu(reiter: string)
 		local an = if reiter == "skins" then S.bereich else reiter
@@ -1049,6 +1090,7 @@ function S.bauen(K: Kasten): any
 		local function belohnung(spur: string, n: number, x: number, y: number)
 			local l = F.passLohn(spur, n, B.alt)
 			if not l then return end
+			if spur == "p" and B.ersatz then l = Verkauf.ohneZufall(l) end -- Käufer, denen Roblox keinen bezahlten Zufall erlaubt: feste Coins statt Kisten
 			local bereit = offen(spur, n)
 			local geholt = (if spur == "f" then B.cf else B.cp)[tostring(n)] ~= nil
 			local zu = spur == "p" and not B.own
@@ -1135,11 +1177,11 @@ function S.bauen(K: Kasten): any
 		-- Auf schmalen Bildern bekommt die Abstimmung die ganze Breite: Sonst bleibt vom Namen der Karte nur „Deathmatch ·…“ übrig
 		local mit = MIT[reiter] == true and G.profil ~= nil and not (reiter == "spielen" and G.schmal())
 		tafel.Visible = mit
-		-- Umschalter über Skins, Hüten, Auren und Schüssen: Die Liste beginnt dann ein Stück tiefer
-		local um = mit and (reiter == "skins" or reiter == "auren" or reiter == "schuesse")
+		-- Umschalter über Skins, Hüten, Auren, Schüssen und Effekten: Die Liste beginnt dann ein Stück tiefer
+		local um = mit and (reiter == "skins" or reiter == "auren" or reiter == "schuesse" or reiter == "effekte")
 		local tief = if not um then 0 elseif G.schmal() then 33 else 37
 		umschalterZeigen(reiter, um)
-		if not um or reiter ~= "schuesse" then schauWeg() end
+		if not um or (reiter ~= "schuesse" and reiter ~= "effekte") then schauWeg() end
 		if reiter ~= "skins" then S.bereich = "skins" end -- beim nächsten Mal beginnt die Seite wieder oben bei den Skins
 		inhalt.Position = if mit then UDim2.new(0.36, 4, 0, 96 + tief) else UDim2.fromOffset(16, 96)
 		inhalt.Size = if mit then UDim2.new(0.64, -20, 1, -112 - tief) else UDim2.new(1, -32, 1, -112)
@@ -1160,6 +1202,12 @@ function S.bauen(K: Kasten): any
 	end
 	seiten.buehne = buehne
 	seiten.tafel = tafel
+	-- für die Laden-Seite (Laden.luau)
+	seiten.kasten, seiten.infoNeu = kasten, infoNeu
+	function seiten.randfarbe(farbe: Color3)
+		tafelRand.Color, tafelRand.Thickness, tafelRand.Transparency = farbe, 2.4, 0
+		tafel.BackgroundColor3, tafel.BackgroundTransparency = farbe, 0.8
+	end
 	return seiten
 end
 

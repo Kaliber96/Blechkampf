@@ -376,10 +376,15 @@ local MANTEL: { [string]: { kern: number, dick: number, durch: number, puls: num
 	wechsel = { kern = 1.3, dick = 3.2, durch = 0.72, puls = 0 },
 	funken = { kern = 1.3, dick = 3.2, durch = 0.72, puls = 0 },
 	plasma = { kern = 1.4, dick = 3.2, durch = 0.66, puls = 1 },
+	warnlicht = { kern = 1.3, dick = 3.2, durch = 0.68, puls = 0 }, -- schwillt mit der Uhr an, siehe warnlicht()
 	dunkel = { kern = 1.7, dick = 4, durch = 0.58, puls = 0 }, -- der helle Rand macht den schwarzen Kern auch vor dunklen Wänden sichtbar
 }
 -- Komet: Kopf und drei Stücke Schweif. Ende des Stücks (Anteil der Länge ab der Spitze), Dicke, Durchsichtigkeit
 local KOMET = { { 0.2, 1.9, 0.02 }, { 0.45, 1.4, 0.2 }, { 0.72, 1, 0.38 }, { 1, 0.6, 0.55 } }
+-- Laden (Kaufteile.luau): Minzspritzer = Kern, um den weiße Tropfen taumeln; Goldniete = dicker Kopf, dünner Schaft und Perlen im Schlepp.
+-- Je Zusatz: Anfang und Ende (Anteil der Länge ab der Spitze), Dicke, Abstand vom Kern (in Strichdicken), Durchsichtigkeit
+local SPRITZER = { { 0, 0.16, 1.7, 0, 0 }, { 0.2, 0.3, 0.9, 1.5, 0.05 }, { 0.38, 0.46, 0.8, 1.9, 0.15 }, { 0.56, 0.62, 0.7, 2.2, 0.25 }, { 0.76, 0.8, 0.6, 2.4, 0.4 } }
+local NIETE = { { 0, 0.14, 2, 0, 0 }, { 0.3, 0.36, 1.7, 0, 0.05 }, { 0.52, 0.57, 1.5, 0, 0.15 }, { 0.72, 0.76, 1.3, 0, 0.25 } }
 local ZACK_DAUER, ZACK_SPRUNG = 0.12, 0.03
 -- Blitz: springt alle 0,03 s in eine neue Form; dazwischen bewegt sich nichts
 local function zackenStellen(s: Spur)
@@ -408,6 +413,37 @@ local function zackenStellen(s: Spur)
 	s.teil.Transparency = durch
 	for _, p in s.zus do p.Transparency = durch end
 end
+-- „helix“: zwei Lichtbänder winden sich umeinander und drehen sich im Flug; dick aufgetragen wird nie, der Blick auf den Gegner bleibt frei.
+-- „Mittel“ hat nur ein Stück je Band: zwei Striche, die sich umkreisen
+local HELIX_KURVE, HELIX_DREHT = 1.9, 26 -- Bogenmaß je Stück, Bogenmaß je Sekunde
+local function helixStellen(s: Spur, hinten: number, lang: number, dick: number, blass: number)
+	local n = (#s.zus + 1) // 2
+	local r = dick * 1.7
+	for band = 0, 1 do
+		local vor: Vector3? = nil
+		for i = 0, n do
+			local w = band * math.pi - i * HELIX_KURVE + s.alter * HELIX_DREHT
+			local eng = if n > 1 and (i == 0 or i == n) then 0.35 else 1 -- vorn und hinten laufen beide zusammen
+			local p = (s.bahn * CFrame.new(math.cos(w) * r * eng, math.sin(w) * r * eng, -(hinten + lang * (1 - i / n)))).Position
+			local nr = (i - 1) * 2 + band
+			if vor then
+				local teil = if nr == 0 then s.teil else s.zus[nr]
+				teil.Size = Vector3.new(dick, dick, (p - vor).Magnitude)
+				teil.CFrame = CFrame.lookAt(vor, p) * CFrame.new(0, 0, -(p - vor).Magnitude / 2)
+				teil.Transparency = math.min(0.95, 0.03 + 0.4 * (i - 1) / n + blass)
+			end
+			vor = p
+		end
+	end
+end
+-- „perlen“: eine Kette kurzer, heller Stücke, vorn groß, nach hinten kleiner
+local function perlenStellen(s: Spur, vorn: number, lang: number, dick: number, blass: number)
+	local n = #s.zus + 1
+	for i = 1, n do
+		local ab = vorn - lang * (i - 1) / n
+		stueckStellen(if i == 1 then s.teil else s.zus[i - 1], s.bahn, math.max(0, ab - lang / n * 0.5), math.max(0.05, ab), dick * (2 - 1.1 * (i - 1) / n), 0.02 + 0.3 * (i - 1) / n + blass)
+	end
+end
 local function farbigStellen(s: Spur)
 	local vorn, hinten = math.min(s.l, s.weg), math.max(0, s.weg - s.lang)
 	local lang = math.max(0.1, vorn - hinten)
@@ -417,10 +453,20 @@ local function farbigStellen(s: Spur)
 	local mantel = MANTEL[art]
 	if art == "zacken" then
 		zackenStellen(s)
+	elseif art == "helix" then
+		helixStellen(s, hinten, lang, dick, blass)
+	elseif art == "perlen" then
+		perlenStellen(s, vorn, lang, dick, blass)
 	elseif mantel then
 		stueckStellen(s.teil, s.bahn, hinten, vorn, dick * mantel.kern, if s.matt then 0 else 0.03 + blass)
 		local puls = if mantel.puls > 0 then math.sin(s.alter * 100) * mantel.puls else 0 -- rund 16-mal je Sekunde: Der Schuss fliegt nur ein, zwei Zehntel lang
-		stueckStellen(zus[1], s.bahn, hinten, vorn, dick * (mantel.dick + 0.8 * puls), math.min(0.95, mantel.durch - 0.12 * puls + blass * 0.4))
+		local mehr = if art == "warnlicht" then s.takt else 0
+		stueckStellen(zus[1], s.bahn, hinten, vorn, dick * (mantel.dick + 0.8 * puls + 0.7 * mehr), math.min(0.95, mantel.durch - 0.12 * puls - 0.16 * mehr + blass * 0.4))
+		-- Warnlicht: ein heller Abschnitt läuft einmal von hinten nach vorn durch den Strich, wie das Licht in einer Rundumleuchte
+		if art == "warnlicht" and zus[2] then
+			local k = s.alter * 7 % 1
+			stueckStellen(zus[2], s.bahn, hinten + lang * 0.72 * k, hinten + lang * (0.72 * k + 0.28), dick * (mantel.kern + 0.5), 0.02 + blass * 0.5)
+		end
 	elseif art == "komet" then
 		local ab = 0
 		for i = 1, 4 do
@@ -433,6 +479,19 @@ local function farbigStellen(s: Spur)
 			ab = bis
 		end
 		if zus[4] then stueckStellen(zus[4], s.bahn, vorn - lang * 0.16, vorn, dick * 4, 0.7) end -- Glut um den Kopf
+	elseif art == "spritzer" or art == "niete" then
+		stueckStellen(s.teil, s.bahn, hinten, vorn, dick * (if art == "niete" then 1.1 else 1.35), 0.03 + blass)
+		local plan = if art == "niete" then NIETE else SPRITZER
+		for i, p in zus do
+			local k = plan[i]
+			if not k then -- der letzte Zusatz der Goldniete: weicher Schein um den Kopf
+				stueckStellen(p, s.bahn, vorn - lang * 0.2, vorn, dick * 3.8, 0.7)
+				break
+			end
+			local ab = k[4] * dick
+			local dreh = i * 2.4 + s.alter * 34 -- die Tropfen kreisen im Flug um den Kern
+			stueckStellen(p, if ab > 0 then s.bahn * CFrame.new(math.cos(dreh) * ab, math.sin(dreh) * ab, 0) else s.bahn, vorn - lang * k[2], vorn - lang * k[1], dick * k[3], math.min(0.95, k[5] + blass * 0.5))
+		end
 	else
 		-- Verlauf und Regenbogen: gleich lange Stücke hintereinander; beim Regenbogen laufen die Farben durch
 		local n = #zus + 1
@@ -531,6 +590,9 @@ local function ablegen(s: Spur)
 	end
 	s.art = nil
 end
+-- Warnlicht: 0 = Ruhe (genau so hell wie ein Schuss mit weichem Schein), 1 = ganz angeschwollen. Rund einmal je Sekunde, weich, nie dunkler als Ruhe
+E.WARNTAKT = 1.1
+function E.warnlicht(t: number): number return (0.5 - 0.5 * math.cos(t * 2 * math.pi / E.WARNTAKT)) end
 local reihe: { [number]: number } = {} -- bunte Arten: welche Farbe zuletzt dran war
 -- Einer Spur ihre Schussfarbe geben. Grafik „Niedrig“ und einfach (Schrot ab der vierten Kugel): nur der Kern; „Mittel“: höchstens ein Zusatz
 local function einkleiden(s: Spur, st: Zier.Stueck, nr: number, eigen: boolean, einfach: boolean?)
@@ -567,6 +629,17 @@ local function einkleiden(s: Spur, st: Zier.Stueck, nr: number, eigen: boolean, 
 		end
 		s.teil.Color = f[1]
 		s.lang = math.min(s.lang * 2, math.max(SPUR_KURZ, s.l)) -- doppelt so lang, aber nie länger als der Weg
+	elseif art == "spritzer" or art == "niete" then
+		if not dazu(s, f[2]) then return end -- „Mittel“: nur die helle Spitze
+		if viel then
+			for _ = 2, if art == "niete" then #NIETE else #SPRITZER do
+				if not dazu(s, f[2]) then break end
+			end
+			if art == "niete" and #s.zus == #NIETE then
+				local _ = dazu(s, f[1])
+			end
+			sprueher(s, f[2], f[1])
+		end
 	elseif art == "regenbogen" or art == "zacken" then
 		local stuecke = if not viel then 2 elseif art == "zacken" then math.clamp(math.ceil(s.l / 8), 5, 8) else #f
 		for _ = 2, stuecke do
@@ -574,12 +647,24 @@ local function einkleiden(s: Spur, st: Zier.Stueck, nr: number, eigen: boolean, 
 		end
 		if #s.zus == 0 then return end
 		if art == "zacken" then s.takt = -1 end -- noch keine Form
+	elseif art == "helix" or art == "perlen" then
+		-- abwechselnd in beiden Farben; die Helix braucht je Band gleich viele Stücke
+		for i = 2, if not viel then 2 elseif art == "helix" then 8 else 5 do
+			if not dazu(s, f[(i - 1) % #f + 1]) then break end
+		end
+		if art == "helix" and #s.zus % 2 == 0 and #s.zus > 0 then zusatzZurueck(table.remove(s.zus) :: Part) end
+		if #s.zus == 0 then return end
+		s.teil.Color = f[1]
 	elseif art == "funken" and not viel then
 		sprueher(s, f[2], f[1]) -- „Mittel“: lieber die Funken als der Schein
 		return
 	elseif MANTEL[art] then
 		if not dazu(s, if art == "plasma" or art == "dunkel" then f[2] else haupt) then return end
-		if art == "schein" then
+		if art == "warnlicht" then
+			s.takt = E.warnlicht(os.clock())
+			s.teil.Color = haupt:Lerp(f[2], 0.25 + 0.5 * s.takt)
+			if viel then dazu(s, f[2]) end
+		elseif art == "schein" then
 			s.teil.Color = haupt:Lerp(WEISS, 0.35) -- heller als der Schein, aber vor hellen Wänden noch farbig
 		elseif art == "funken" then
 			sprueher(s, f[2], f[1])

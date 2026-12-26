@@ -295,13 +295,14 @@ end
 -- "p" = Prestige: nur als Belohnung, deshalb eine eigene Farbe.
 W.SELTEN = { "c", "u", "r", "e", "l", "m", "p" }
 local MYTHISCH, PRESTIGE = Color3.fromRGB(255, 32, 54), Color3.fromRGB(255, 112, 200)
+local LADEN = Color3.fromRGB(64, 214, 190) -- "k" = gibt es nur im Laden gegen Robux: keine Seltenheit, darum eine eigene Farbe
 function W.seltenFarbe(s: string?): Color3
-	if s == "m" then return MYTHISCH elseif s == "p" then return PRESTIGE end
+	if s == "m" then return MYTHISCH elseif s == "p" then return PRESTIGE elseif s == "k" then return LADEN end
 	local e = s and PD.SELTEN[s]
 	return if e then Bau.farbe(e.farbe) else W.GRAU
 end
 function W.seltenName(s: string?): string
-	if s == "m" then return "Mythisch" elseif s == "p" then return "Prestige" end
+	if s == "m" then return "Mythisch" elseif s == "p" then return "Prestige" elseif s == "k" then return "Laden" end
 	local e = s and PD.SELTEN[s]
 	return if e then e.n else "Start"
 end
@@ -394,7 +395,7 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 	local eng = kam ~= nil and kam.ViewportSize ~= nil and kam.ViewportSize.X < 900
 	local dick, lang = if gross then 11 else 6, if gross then 118 elseif eng then 54 else 76
 	if art == "komet" then lang *= 1.12 end
-	local stark = if art == "schein" or art == "plasma" or art == "dunkel" then 1.5 else 1.1
+	local stark = if art == "schein" or art == "plasma" or art == "dunkel" or art == "niete" or art == "warnlicht" then 1.5 else 1.1
 	local schweif = if art == "regenbogen" then SCHWEIF_VOLL else SCHWEIF
 	local feld = neu("Frame", { Name = "Schuss", BackgroundColor3 = Color3.fromRGB(9, 12, 21), BackgroundTransparency = 0.08, BorderSizePixel = 0, ClipsDescendants = true, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -10, 1, -10), ZIndex = z }, eltern)
 	W.rund(feld, if gross then 10 else 6)
@@ -423,6 +424,25 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 			end
 			return s
 		end
+		if art == "helix" or art == "perlen" then
+			-- zwei Bänder, die sich umeinander winden, oder eine Kette aus Perlen; vorn hell, hinten blasser
+			local n = if art == "perlen" then 5 elseif gross then 26 else 18
+			for i = n, 1, -1 do
+				for band = 0, if art == "perlen" then 0 else 1 do
+					local k = (i - 0.5) / n
+					local g = if art == "perlen" then dick * (2.3 - 1.3 * k) else dick * (0.95 - 0.45 * k)
+					local f = if art == "perlen" then farben[(i - 1) % #farben + 1] elseif band == 0 then c1 else c2
+					local w = k * math.pi * 3.4 + band * math.pi
+					local hoch = if art == "perlen" then 0 else math.sin(w) * dick * 1.35 * math.min(1, k * 5, (1 - k) * 5)
+					local vorne = art == "perlen" or math.cos(w) > 0 -- das hintere Band liegt im Schatten des vorderen
+					local ort = UDim2.new(1 - k, 0, 0.5, hoch)
+					if art == "perlen" or i % 3 == 0 then W.licht(s, { f }, ort, UDim2.fromOffset(g * 2.6, g * 2.6), z + 1, if art == "perlen" then 0.35 + 0.35 * k else 0.62 + 0.3 * k) end
+					W.kreis(neu("Frame", { Name = if art == "perlen" then "Perle" else "Band", BackgroundColor3 = if art == "perlen" then f:Lerp(HELL, 0.5) elseif vorne then f:Lerp(HELL, 0.3) else f:Lerp(Color3.new(0, 0, 0), 0.35), BackgroundTransparency = 0.55 * k * k, BorderSizePixel = 0,
+						AnchorPoint = Vector2.new(0.5, 0.5), Position = ort, Size = if art == "perlen" then UDim2.fromOffset(g, g) else UDim2.new(1 / n, dick * 0.7, 0, g), Rotation = if art == "perlen" then 0 else math.deg(math.atan2(-math.cos(w) * dick * 1.35 * 3.4 * math.pi, laenge)), ZIndex = z + (if vorne then 3 else 2) }, s))
+				end
+			end
+			return s
+		end
 		for i, l in LAGEN do
 			local f = neu("Frame", { Name = "Lage" .. i, BackgroundColor3 = HELL, BackgroundTransparency = math.max(0, 1 - (1 - l[2]) * stark), BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, dick * l[1] * 0.35, 0.5, 0),
 				Size = UDim2.new(1, 0, 0, dick * l[1]), ZIndex = z + 1 }, s)
@@ -436,6 +456,7 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 	end
 	local function hell(c: Color3): Color3 return c:Lerp(HELL, 0.72) end
 	local kopf: any = nil
+	local lauf: any = nil -- „warnlicht“: der helle Abschnitt
 	if art == "wechsel" and not gross then
 		-- mehrere kurze Kugeln hintereinander, jede in ihrer Farbe
 		local ORT = { { 0.3, 0.24 }, { 0.68, 0.36 }, { 0.36, 0.52 }, { 0.72, 0.66 }, { 0.34, 0.8 } }
@@ -445,10 +466,10 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 			strich(ORT[i][1], ORT[i][2], 34, ColorSequence.new(c), c, hell(c))
 		end
 	else
-		local reihe = if art == "wechsel" or #farben < 2 or art == "zacken" then ColorSequence.new(c1)
+		local reihe = if art == "wechsel" or #farben < 2 or art == "zacken" or art == "helix" or art == "perlen" then ColorSequence.new(c1)
 			elseif art == "dunkel" then ColorSequence.new(c2)
 			elseif art == "regenbogen" then W.farbreihe(farben)
-			elseif art == "funken" or art == "nach" then ColorSequence.new(c1)
+			elseif art == "funken" or art == "nach" or art == "spritzer" or art == "niete" then ColorSequence.new(c1)
 			else ColorSequence.new(c2, c1) -- hinten die zweite, vorn die erste Farbe
 		-- „nach“: Die Spur bleibt stehen – zwei blasse Striche dahinter
 		if art == "nach" and not gross then
@@ -458,6 +479,14 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 			end
 		end
 		kopf = strich(0.5, 0.5, lang, reihe, if art == "dunkel" then c2 else c1, if art == "dunkel" then c1 elseif art == "regenbogen" then nil else hell(c1))
+		if art == "warnlicht" then
+			-- der helle Abschnitt, der durch den Strich läuft; in der Kachel steht er in der Mitte
+			for i, x in if gross then { 0.6 } else { 0.42, 0.72 } do
+				local p = neu("Frame", { Name = "Lauflicht", BackgroundColor3 = if gross then hell(c2) else c2, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5), Size = UDim2.fromOffset(lang * 0.2, dick * 1.7), BackgroundTransparency = 0.1, ZIndex = z + 2 }, kopf)
+				W.kreis(p)
+				if i == 1 then lauf = p end
+			end
+		end
 		if art == "funken" or art == "komet" or art == "plasma" then
 			for i = 1, if gross then 9 else 7 do
 				local g = (if gross then 5 else 3) + i % 3
@@ -467,6 +496,33 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 				table.insert(funken, p)
 			end
 		end
+	end
+	-- Laden: runde Dinge am Schuss, jedes mit hellem Rand links oben, damit es rund aussieht
+	local kleckse: { any } = {}
+	local function kugel(eltern2: Instance, x: number, y: number, g: number, dunkel: Color3, licht: Color3, name: string): any
+		local p = neu("Frame", { Name = name, BackgroundColor3 = HELL, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromOffset(g, g), ZIndex = z + 2 }, eltern2)
+		W.kreis(p)
+		neu("UIGradient", { Color = ColorSequence.new(licht, dunkel), Rotation = 60 }, p)
+		return p
+	end
+	if art == "spritzer" and kopf then
+		-- dicker Farbtropfen vorn, weiße Tropfen taumeln hinterher
+		kugel(kopf, 0.95, 0.5, dick * 2.1, c1, hell(c1), "Farbtropfen")
+		for i = 1, if gross then 7 else 5 do
+			local g = dick * (1.05 - 0.09 * i)
+			local p = kugel(kopf, 0.86 - 0.14 * i, 0.5 + 0.36 * math.sin(i * 2.3), g, c2:Lerp(c1, 0.35), HELL, "Funke")
+			p.Size = UDim2.fromOffset(g * 1.5, g)
+			table.insert(funken, p)
+		end
+	elseif art == "niete" and kopf then
+		-- gewölbter Nietenkopf quer zur Flugrichtung, Schaft, drei Perlen im Schlepp
+		local DUNKEL = c1:Lerp(Color3.fromRGB(120, 64, 0), 0.55)
+		for i = 1, 3 do kugel(kopf, 0.74 - 0.2 * i, 0.5, dick * (1.5 - 0.22 * i), DUNKEL, c2, "Perle") end
+		local schaft = kugel(kopf, 0.86, 0.5, dick, DUNKEL, c2, "Schaft")
+		schaft.Size = UDim2.fromOffset(dick * 2.6, dick * 1.05)
+		local pilz = kugel(kopf, 1, 0.5, dick, DUNKEL, c2, "Nietenkopf")
+		pilz.Size = UDim2.fromOffset(dick * 1.5, dick * 2.5)
+		pilz.AnchorPoint = Vector2.new(0.7, 0.5)
 	end
 	if not gross then return { rahmen = feld, takt = function() end } end
 
@@ -487,6 +543,14 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 	local ringRand = W.strich(ring, if art == "dunkel" then c2 else hell(c1), 3, 1)
 	local spur = neu("Frame", { Name = "Spur", BackgroundColor3 = c1, BackgroundTransparency = 1, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 38, 0.5, 0), Size = UDim2.new(1, -72, 0, 5), ZIndex = z }, feld)
 	W.kreis(spur)
+	if art == "spritzer" or art == "niete" then -- beim Einschlag fliegen Kleckse oder Späne vom Ziel weg
+		for i = 1, 8 do
+			local k = kugel(feld, 0.5, 0.5, 7 + (i * 5) % 9, if art == "niete" then c1 else (if i % 2 == 0 then c2:Lerp(c1, 0.35) else c1), if i % 2 == 0 then HELL else hell(c1), "Klecks")
+			k.BackgroundTransparency = 1
+			k.ZIndex = z + 5
+			table.insert(kleckse, k)
+		end
+	end
 	local letzte, farbNr = -1, -1
 	local FLUG = 0.55 -- Anteil des Takts, in dem die Kugel fliegt
 	return { rahmen = feld, takt = function(t: number)
@@ -515,7 +579,8 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 		kopf.Visible = k < 1
 		if k < 1 then
 			kopf.Position = UDim2.new(k, 38 - 72 * k, 0.5, 0)
-			if art ~= "zacken" then kopf.Size = UDim2.fromOffset(lang * math.clamp(k * 3, 0.12, 1), dick * 5) end -- wächst aus der Mündung heraus (der Blitz kommt hinter ihr hervor)
+			if art ~= "zacken" and art ~= "helix" and art ~= "perlen" then kopf.Size = UDim2.fromOffset(lang * math.clamp(k * 3, 0.12, 1), dick * 5) end -- wächst aus der Mündung heraus (der Blitz kommt hinter ihr hervor)
+			if lauf then lauf.Position = UDim2.fromScale(0.2 + 0.72 * (t * 3.2 % 1), 0.5) end
 			for i, p in funken do p.Position = UDim2.new(0.06 + 0.1 * i, 0, 0.5 + 0.44 * math.sin(t * 17 + i * 2.3), 0) end
 		end
 		auf.BackgroundTransparency = math.clamp(0.1 + k * 4, 0, 1)
@@ -526,6 +591,12 @@ function W.schuss(eltern: Instance, farben: { Color3 }, art: string?, z: number,
 		ringRand.Transparency = if k < 1 then 1 else 0.1 + 0.9 * e
 		ring.Size = UDim2.fromOffset(24 + 110 * math.sqrt(e), 24 + 110 * math.sqrt(e))
 		rand.Transparency = if k < 1 then 0.45 else 0.45 * e
+		for i, p in kleckse do
+			local w = math.pi * (0.62 + 0.76 * (i - 0.5) / #kleckse) -- nach links weg, dann zieht die Schwere sie herunter
+			local weit = 70 + (i * 37) % 60
+			p.Position = UDim2.new(1, -34 + math.cos(w) * weit * math.sqrt(e), 0.5, -math.sin(w * 2) * weit * 0.55 * math.sqrt(e) + 70 * e * e)
+			p.BackgroundTransparency = if k < 1 then 1 else math.clamp(e * 1.6 - 0.6, 0, 1)
+		end
 		-- „Geisterlicht“: Die Spur bleibt nach dem Schuss kurz stehen
 		spur.BackgroundTransparency = if art ~= "nach" then 1 elseif k < 1 then 1 - 0.55 * k else 0.45 + 0.55 * e
 	end }

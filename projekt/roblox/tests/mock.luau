@@ -267,7 +267,7 @@ local function signal()
 	end
 	return s
 end
-local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
+local SIGNALE = { PromptGamePassPurchaseFinished = true, PromptProductPurchaseFinished = true, OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
 	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, WindowFocused = true, WindowFocusReleased = true, MenuOpened = true, MenuClosed = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", WedgePart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject", ViewportFrame = "GuiObject" }
 
@@ -461,6 +461,7 @@ HumanoidDisplayDistanceType=Viewer Subject None
 HumanoidHealthDisplayType=DisplayWhenDamaged AlwaysOn AlwaysOff
 HumanoidRigType=R6 R15
 HumanoidStateType=FallingDown Ragdoll GettingUp Jumping Swimming Freefall Flying Landed Running RunningNoPhysics StrafingNoPhysics Climbing Seated PlatformStanding Dead Physics None
+InfoType=Asset Product GamePass Subscription Bundle
 InputSink=None Activate All
 InputType=NoInput Constant Sin
 InterpolationThrottlingMode=Default Disabled Enabled
@@ -491,10 +492,13 @@ PlayerDeviceTrustLevel=Pending Unknown None Standard Full
 PlayerPresence=Loading Connected
 PreferredInput=KeyboardAndMouse Gamepad Touch MicroGamepad
 PreferredTextSize=Medium Large Larger Largest
+ProductPurchaseDecision=NotProcessedYet PurchaseGranted
 ProjectionType=Perspective Orthographic
 ProximityPromptExclusivity=OnePerButton OneGlobally AlwaysShow
 ProximityPromptStyle=Default Custom
 RaycastFilterType=Exclude Include
+ReceiptDecision=NotProcessedYet Processed
+ReceiptType=DeveloperProduct RobuxTransferSender RobuxTransferReceiver
 RenderFidelity=Automatic Precise Performance
 RenderPriority=First Input Camera Character Last
 ResamplerMode=Default Pixelated
@@ -598,6 +602,18 @@ WeldConstraint|Active=?0;Enabled=?1
 WorldModel|
 ]]
 -- </KLASSEN>
+-- Kauf gegen Robux: aus den Typdefinitionen von Roblox (Datei DEFS), noch nicht in Studio ausgelesen. Schreibt tools/roblox-klassen.py die Liste
+-- oben neu und stehen die beiden Dienste dann dort, können diese Zeilen weg. Veraltetes (GetProductInfo, UserOwnsGamePassAsync) fehlt mit Absicht.
+KLASSEN ..= [[
+
+MarketplaceService|Instance|d||GetPassOwnershipAsync GetProductInfoAsync PromptGamePassPurchase PromptProductPurchase BindReceiptHandler|PromptGamePassPurchaseFinished PromptProductPurchaseFinished
+PolicyService|Instance|d||GetPolicyInfoForPlayerAsync|]]
+ENUMS ..= [[
+
+InfoType=Asset Product GamePass Subscription Bundle
+ReceiptType=DeveloperProduct
+ReceiptDecision=Processed NotProcessedYet
+ProductPurchaseDecision=NotProcessedYet PurchaseGranted]]
 local KL: { [string]: any } = {} -- Klasse → { Name → Regel }, mit allem Geerbten
 local ED: { [string]: { [string]: boolean } } = {}
 M.verboten = {} :: { string } -- alles Abgelehnte, auch wenn das Spiel es mit pcall abfängt
@@ -1340,6 +1356,12 @@ function METH.BindToClose(_, f)
 		while laeuft > 0 do M.task.wait(0.1) end
 	end
 end
+function METH.GetPlayerByUserId(s, id)
+	for _, k in s._k do
+		if k._c == "Player" and k.UserId == id then return k end
+	end
+	return nil
+end
 function METH.GetPlayers(s)
 	local l = {}
 	for _, k in s._k do
@@ -1409,6 +1431,11 @@ function METH.UpdateAsync(d, key, f)
 	if neu == nil then return nil end
 	if lager == M.lager then M.lagerSchreiben = (M.lagerSchreiben or 0) + 1 end
 	lager[key] = kopie(neu)
+	-- M.antwortWeg = Schlüssel: geschrieben ist es, aber die Antwort kommt nicht mehr an (einmal)
+	if M.antwortWeg == key then
+		M.antwortWeg = nil
+		error("502 Antwort verloren")
+	end
 	return kopie(neu)
 end
 -- Sortierter Speicher (OrderedDataStore): je Name eine Liste Schlüssel → ganze Zahl; Fehler über M.ladenFehler, Anfragen werden gezählt
@@ -1437,6 +1464,15 @@ function METH.GetOrderedDataStore(_, name)
 end
 function METH.GetRequestBudgetForRequestType() return M.budget or 60 end -- M.budget: Grenze der Anfragen nachstellen
 function METH.GetNetworkPing() return M.ping or 0 end -- Sekunden, wie in Roblox
+-- Freunde: M.freunde = { ["kleinere/größere UserId"] = true }; M.freundeFehler: Der Dienst antwortet nicht
+M.freunde, M.freundeFragen, M.freundeFehler = {} :: { [string]: boolean }, 0, false
+function METH.IsFriendsWithAsync(sp, id)
+	assert(sp.ClassName == "Player" and type(id) == "number", "IsFriendsWithAsync: Spieler und UserId nötig")
+	M.freundeFragen += 1
+	M.task.wait(0.1)
+	if M.freundeFehler then error("HTTP 429 (Too many requests)") end
+	return M.freunde[math.min(sp.UserId, id) .. "/" .. math.max(sp.UserId, id)] == true
+end
 M.namenAnfragen = 0
 function METH.GetNameFromUserIdAsync(_, id)
 	M.namenAnfragen += 1
@@ -1635,6 +1671,130 @@ inst("Terrain", "Terrain").Parent = M.workspace
 M.workspace.Parent = M.game
 M.workspace.CurrentCamera = inst("Camera", "Camera")
 M.workspace.CurrentCamera.Parent = M.workspace
+-- ---------- Kauf gegen Robux (MarketplaceService, PolicyService) ----------
+-- So streng wie echtes Roblox: Jede Frage braucht Zeit, kann scheitern, und das Signal „gekauft“ kommt auch bei einer Gratis-Probe.
+-- M.kauf.konto[UserId] = "ja" (gekauft), "probe" oder nichts; sichtbar = ab wann (Spieluhr) Roblox einen neuen Kauf zeigt
+-- Beides gilt für den Pass 777. Alle anderen Pässe: M.kauf.paesse[UserId][Nummer] und M.kauf.paesseAb[UserId][Nummer]; welche es gibt, steht in M.kauf.pass
+M.kauf = { dauer = 0.2, konto = {}, sichtbar = {}, ausfall = false, kaputt = nil :: any, haengt = false, sperre = {}, richtAusfall = false, richtFragen = 0, fragen = 0, fenster = {}, fensterFehler = false,
+	pass = { [777] = { PriceInRobux = 123, IsForSale = true, Name = "Pruef-Pass" } }, preisAusfall = false, preisFragen = 0,
+	paesse = {}, paesseAb = {}, fragenJe = {}, fragenVon = {}, ausfallNr = {}, zugleich = {}, zugleichMax = 0, ware = {}, warenFenster = {}, ohneBinder = false, handler = nil :: any, handlerZahl = 0, belege = {}, antworten = {} } :: any
+local function kaufSpieler(sp: any, name: string)
+	if type(sp) ~= "table" or rawget(sp, "_c") ~= "Player" then error(name .. ": Argument 1 missing or nil (Player)") end
+	if not sp.Parent then error(name .. ": Player is not in the game") end
+end
+local function kaufNummer(id: any, name: string)
+	if type(id) ~= "number" or id <= 0 or id ~= math.floor(id) then error(name .. ": Unable to cast value to int64 / invalid id") end
+end
+function METH.GetPassOwnershipAsync(_, sp, id)
+	local K = M.kauf
+	kaufSpieler(sp, "GetPassOwnershipAsync")
+	kaufNummer(id, "GetPassOwnershipAsync")
+	K.fragen += 1
+	K.fragenJe[id] = (K.fragenJe[id] or 0) + 1
+	K.fragenVon[sp.UserId] = (K.fragenVon[sp.UserId] or 0) + 1
+	local da
+	if id == 777 then
+		da = if (K.sichtbar[sp.UserId] or 0) <= jetzt then K.konto[sp.UserId] else nil -- der Stand beim Fragen, nicht der bei der Antwort
+	else
+		da = if ((K.paesseAb[sp.UserId] or {})[id] or 0) <= jetzt then (K.paesse[sp.UserId] or {})[id] else nil
+	end
+	local aus, kaputt = K.ausfall or K.ausfallNr[id] == true, K.kaputt
+	K.zugleich[sp] = (K.zugleich[sp] or 0) + 1
+	K.zugleichMax = math.max(K.zugleichMax, K.zugleich[sp])
+	M.task.wait(K.dauer)
+	while K.haengt do M.task.wait(0.5) end
+	K.zugleich[sp] -= 1
+	if aus or K.ausfall then error("HTTP 503 (Service Unavailable)") end
+	if kaputt then return kaputt.wert end
+	if not K.pass[id] then error("HTTP 400: pass not found") end
+	return { Owned = da == "ja", Active = da ~= nil }
+end
+function METH.GetProductInfoAsync(_, id, art)
+	local K = M.kauf
+	kaufNummer(id, "GetProductInfoAsync")
+	local liste = if art == M.Enum.InfoType.GamePass then K.pass elseif art == M.Enum.InfoType.Product then K.ware else nil
+	if not liste then error("GetProductInfoAsync: Eine Pass-Nummer braucht Enum.InfoType.GamePass, eine Produkt-Nummer Enum.InfoType.Product") end
+	K.preisFragen += 1
+	M.task.wait(K.dauer)
+	if K.preisAusfall or not liste[id] then error("HTTP 429 (Too many requests)") end
+	return table.clone(liste[id])
+end
+function METH.PromptGamePassPurchase(_, sp, id)
+	kaufSpieler(sp, "PromptGamePassPurchase")
+	kaufNummer(id, "PromptGamePassPurchase")
+	if M.kauf.fensterFehler then error("PromptGamePassPurchase failed") end
+	table.insert(M.kauf.fenster, { sp = sp, id = id, um = jetzt })
+end
+function METH.PromptProductPurchase(_, sp, id)
+	kaufSpieler(sp, "PromptProductPurchase")
+	kaufNummer(id, "PromptProductPurchase")
+	if M.kauf.fensterFehler then error("PromptProductPurchase failed") end
+	if not M.kauf.ware[id] then error("PromptProductPurchase: keine Produkt-Nummer") end
+	table.insert(M.kauf.warenFenster, { sp = sp, id = id, um = jetzt })
+end
+-- Kaufbestätigung: Eine Funktion ohne Filter fängt alle Produkte; eine zweite Anmeldung lehnt Roblox ab
+function METH.BindReceiptHandler(_, art, f, filter)
+	local K = M.kauf
+	if K.ohneBinder then error("BindReceiptHandler is not a valid member of MarketplaceService") end
+	if art ~= M.Enum.ReceiptType.DeveloperProduct or type(f) ~= "function" or filter ~= nil then error("BindReceiptHandler: falsche Angaben") end
+	if K.handler then error("BindReceiptHandler: A handler is already bound") end
+	K.handler, K.handlerZahl = f, K.handlerZahl + 1
+	return { Disconnect = function() K.handler = nil end }
+end
+-- Roblox meldet einen bezahlten Kauf (auch wiederholt mit derselben Kaufnummer). Die Antwort steht danach in M.kauf.antworten[Kaufnummer]:
+-- "ja" (abgehakt), "nein" (Roblox meldet später noch einmal), "fehler", "von selbst" (niemand angemeldet: Roblox hakt den Kauf trotzdem ab, die
+-- Ware ist für immer weg) oder "" (noch keine Antwort). f: statt der angemeldeten Funktion (zweiter Server)
+function M.kauf.melden(beleg: any, f: any?)
+	local K = M.kauf
+	local nr = beleg.PurchaseId
+	K.antworten[nr] = ""
+	local alt = METH.GetService(nil, "MarketplaceService")._p.ProcessReceipt
+	if not (f or K.handler or alt) then
+		K.antworten[nr], K.belege[nr] = "von selbst", nil
+		return
+	end
+	M.task.spawn(function()
+		local ok, wie = pcall(function(): any
+			local h = f or K.handler
+			if h then return h(table.clone(beleg)) == M.Enum.ReceiptDecision.Processed end
+			if alt then return alt(table.clone(beleg)) == M.Enum.ProductPurchaseDecision.PurchaseGranted end
+			return false
+		end)
+		K.antworten[nr] = if not ok then "fehler" elseif wie then "ja" else "nein"
+		if ok and wie then K.belege[nr] = nil end
+	end)
+end
+local belegNr = 0
+-- Der Spieler hat ein Produkt bezahlt: Fenster-Signal und erste Meldung. Gibt den Beleg zurück; offen bleibt er in M.kauf.belege, bis er abgehakt ist
+function M.kauf.bezahlt(sp: any, id: number, robux: number?, still: boolean?): any
+	belegNr += 1
+	local b = { PurchaseId = "kauf-" .. belegNr, PlayerId = sp.UserId, PlaceIdWherePurchased = 1, ReceiptType = M.Enum.ReceiptType.DeveloperProduct, ProductId = id, CurrencyType = "Robux", CurrencySpent = robux or 5 }
+	M.kauf.belege[b.PurchaseId] = b
+	METH.GetService(nil, "MarketplaceService").PromptProductPurchaseFinished:Fire(sp.UserId, id, true)
+	if not still then M.kauf.melden(b) end
+	return b
+end
+function METH.GetPolicyInfoForPlayerAsync(_, sp)
+	local K = M.kauf
+	kaufSpieler(sp, "GetPolicyInfoForPlayerAsync")
+	K.richtFragen += 1
+	M.task.wait(K.dauer)
+	if K.richtAusfall then error("HTTP 500 (Internal Server Error)") end
+	return { ArePaidRandomItemsRestricted = K.sperre[sp.UserId] == true, AllowedExternalLinkReferences = {}, IsPaidItemTradingAllowed = true, IsSubjectToChinaPolicies = false }
+end
+-- Der Spieler ist mit dem Fenster fertig: wie = "ja" (gekauft), "probe" (Gratis-Probe begonnen), "nein" (abgebrochen).
+-- spaet = so viele Sekunden zeigt Roblox den Kauf noch nicht. Wie im Original gehen nur Spieler, Nummer und ein Ja/Nein hinaus
+function M.kauf.fertig(sp: any, wie: string, spaet: number?, id: number?)
+	local nr, K = id or 777, M.kauf
+	if wie ~= "nein" and nr == 777 then
+		K.konto[sp.UserId], K.sichtbar[sp.UserId] = wie, jetzt + (spaet or 0)
+	elseif wie ~= "nein" then
+		K.paesse[sp.UserId] = K.paesse[sp.UserId] or {}
+		K.paesseAb[sp.UserId] = K.paesseAb[sp.UserId] or {}
+		K.paesse[sp.UserId][nr], K.paesseAb[sp.UserId][nr] = wie, jetzt + (spaet or 0)
+	end
+	METH.GetService(nil, "MarketplaceService").PromptGamePassPurchaseFinished:Fire(sp, nr, wie ~= "nein")
+end
 function METH.IsStudio() return M.studio == true end -- M.studio = true: so tun, als liefe das Spiel in Studio
 function METH.GetService(_, n)
 	if not M.dienste[n] then

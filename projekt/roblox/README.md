@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.1.1)
+# Blechduell für Roblox (Fassung R-4.2)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.1.1, 26.12.): alle 34 Prüfreihen grün. Dazu elf lange Testspiele (Startwerte 1202 bis 1212): acht sofort grün, drei rot, weil zwei Prüfungen falsch gestellt waren (der Kisten-Film endet absichtlich, wenn man eine neue Figur bekommt; eine EMP-Rakete ohne Lenker wirkt absichtlich nur zu 60 %). Nach der Berichtigung sind auch diese drei grün. In einem Spiel hing einmal ein Bot fest. In echtem Studio lief zuletzt R-4.1 auf der Polarstation: alle Foto-Oberflächen laden, 60 Takte pro Sekunde, keine rote Zeile (Bildschirm gesperrt: angesehen ist dort noch nichts). R-4.1.1 lief in Studio noch nicht.
+Letzte volle Prüfung in der Nachbildung (R-4.2, 26.12.): 37 von 39 Prüfreihen sofort grün, dazu acht lange Testspiele (Startwerte 1213 bis 1220), sieben sofort grün, zusammen 1 hängender Bot. Die drei roten Prüfungen waren falsch gestellt (Uhr im Test einen Monat vorgestellt, dadurch lag schon eine neue Schussfarbe in den Kisten; zu kurz auf eine Einblendung gewartet; Zeitgrenze des Tests um 0,04 Sekunden überschritten). Berichtigt und noch einmal gelaufen: grün. Der Laden für Robux ist nur in der Nachbildung geprüft, ein echter Kauf noch nie. In echtem Studio lief zuletzt R-4.1.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,62 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.2: Laden für Robux (Verkauf noch aus)
+
+- Neue Menü-Seite „Laden“ mit zehn Artikeln: Einsteiger-Satz, VIP, Skin „Nachtschicht“, dazu fünf einzelne Teile, ein Satz mit vier Teilen und das Lobby-Feuerwerk (5 Stück). Alles ist nur Aussehen, nichts macht stärker, nichts ist Zufall.
+- **Der Verkauf ist aus.** In `src/shared/Verkauf.luau` stehen alle Nummern auf 0. So gibt es im Spiel keinen Laden und keinen Hinweis, alles ist wie bisher. Die Schritte zum Einschalten stehen in `ROBLOX-SEITE.md`, Abschnitt „Laden gegen Robux“.
+- **Die drei Start-Artikel sind fertig gebaut:** Skin „Frische Farbe“ (weißer Roboter mit Mint-Guss, Farbkanister und Farbrolle), Hut „Farbeimer“, Schussfarbe „Minzspritzer“; VIP mit goldenem Namensschild, Aura „Goldnieten“ und Schussfarbe „Goldniete“; Skin „Nachtschicht“ (Werk bei Nacht: Fenster gehen an und aus, das Rolltor fährt, die Rundumleuchte dreht). Auf der dunkelsten Karte ist „Nachtschicht“ nachgerechnet so gut zu sehen wie der gewöhnliche Roboter, auf hellen Karten etwas schlechter. Auf jeder der 20 Karten sind mindestens fünf Gratis-Skins noch schlechter zu sehen: Es ist also keine Tarnung für Geld.
+- Das goldene Schild steht über dem Kopf nur in der Lobby zwischen den Matches, dazu in der Punktetafel und bei der Siegerehrung. Im Kampf sieht der Name aus wie bei allen, im Team-Match bleibt er in der Teamfarbe. Neue VIP-Gäste werden in der Lobby kurz begrüßt.
+- Preise stehen nirgends im Spiel. Es fragt sie bei Roblox ab, je Land können sie verschieden sein.
+- Den Besitz prüft nur der Server, jedes Mal frisch bei Roblox. Eine Gratis-Probe zählt nicht. Wird ein Kauf zurückgegeben, sind die Teile wieder weg, und das erspielte Teil sitzt wieder. Beim Feuerwerk bleibt der Vorrat nach einer Rückgabe.
+- **Niemand zahlt doppelt:** Wer den Satz „Nachtschicht“ hat, bekommt für seine vier Teile kein Kauffenster, und wer alle vier Teile hat, keines für den Satz. Hat jemand schon einige Teile und wäre der Rest einzeln billiger, steht beim Satz ein Rat statt des Knopfs.
+- Das Feuerwerk ist das einzige, was man mehrmals kaufen kann. Ware und Kaufnummer werden zusammen gespeichert, erst danach bekommt Roblox die Bestätigung. So kommt jeder Kauf genau einmal an. Beginnt das Match in weniger als 11,5 Sekunden, wird nicht gezündet und kein Stück verbraucht. Brennt schon eines, wartet das Match, bis es aus ist.
+- Kein Kauffenster im Kampf und nicht nach dem Ausscheiden. Auch der eingebaute Laden von Roblox ist in der Runde ausgeblendet.
+- „Pass+ für immer“ ist fertig, bleibt aber gesperrt: In der Reihe liegen noch Coins und Kisten.
+- Nicht geprüft: echter Kauf in Studio und im veröffentlichten Spiel. Alles lief bisher nur in der Nachbildung.
+- Für Entwickler: `Verkauf.luau` (Artikel), `Kaufteile.luau` (Teile), `Kauf.luau` (Besitz), `Kaufbeleg.luau` (Kaufbestätigung), `Ladenstand.luau` (Tragen, Vorrat), im Client `Laden.luau`, `Kauffenster.luau`, `Kaufbild.luau`, `Kaufkarte.luau`, `Goldschild.luau`; Aussehen in `SkinKauf.luau`, `AuraKauf.luau` und `HutBau.luau` (Hüte ab 1001); Prüf-Reihen `sh tests/kauf.sh` (vier Teile: aus, an, laden, start), `sh tests/ware.sh` und `sh tests/zusammen.sh` (jede Schalterstellung einzeln).
+
+## Neu in R-4.2: Abschuss-Effekte und Feuerwerk
+
+- **Abschuss-Effekte:** So zerfällt ein Roboter, den du besiegst. Alle sehen es, höchstens 2,6 Sekunden, nichts blitzt. Bei Zombies gelten sie nicht. Auswahl im Menü unter „Skins“, fünfter Knopf „Effekte“. Abschalten: Menü „Profil“.
+- **Drei gibt es ohne Robux:** „Frostbruch“ gehört dir ab 100 Abschüssen, „Schaumparty“ (1.800 Coins) und „Goldschrauben“ (4.500 Coins) kaufst du mit Coins. In Kisten stecken sie nicht, Bots tragen keine.
+- Im Laden (Verkauf noch aus) liegen dazu „Licht aus“ und „Konfettiknall“. Der Satz „Nachtschicht“ hat jetzt seine eigenen Formen: Grubenlampe (Hut, leuchtet nur zum Schein), Warnlichter (Aura) und Signalbernstein (Schussfarbe, nie schwächer als ein normaler Schuss).
+- **Lobby-Feuerwerk:** rund elf Sekunden, drei Salven und ein Finale, Ton in fünf Schichten. Zwei von drei Sternen platzen dort, wo du hinschaust, und die Dachträger werden solange fast durchsichtig. Nur in der Lobby, nie zwei zugleich, beim Matchbeginn sofort vorbei.
+- Nicht geprüft: Aussehen und Töne in echtem Roblox. Bilder und Prüfungen kommen aus der Nachbildung.
+- Für Entwickler: `AbgangBahn.luau` (Flugbahnen), `AuraTeil5.luau`, im Client `Abgang.luau` und `Feuerwerk.luau`; Prüf-Reihe `sh tests/abgang.sh`.
+
+## Neu in R-4.2: Codes, Freunde-Dank und neue Teile alle zwei Wochen
+
+Alles gratis, nichts davon macht stärker, nichts hat mit Robux zu tun.
+
+**Codes verteilen** (Menü → Profil → Besitzer-Menü → Reiter „Codes“)
+- Wort eintippen (4 bis 20 Zeichen, A bis Z und Ziffern), Belohnung, Dauer und höchste Zahl antippen, „Code anlegen“. Er gilt sofort auf allen Servern, bis zum genannten Tag um 24 Uhr Weltzeit.
+- Belohnungen: 500, 1.000 oder 2.000 Coins, zwei Schussfarben, ein Hut, zwei Auren. Feste Dinge, für alle gleich, keine Kisten. Wer das Teil schon hat, bekommt seinen Preis in Coins.
+- Darunter stehen alle Codes mit der Zahl der Einlösungen. „Beenden“ (zweimal tippen) stoppt einen Code sofort überall. Dasselbe Wort neu angelegt zählt als neuer Code: Auch wer es schon eingelöst hat, bekommt noch einmal etwas. Höchstens 20 laufen zugleich.
+- Die Wörter stehen nur im Speicher bei Roblox, nie im Quelltext. Bitte auch nie in dieses Verzeichnis schreiben, es ist öffentlich.
+- Spieler geben sie auf der Seite „Code“ ein, ab Level 1. Jeder einmal. Nach fünf falschen kommt eine Pause: 1, dann 5, dann 15 Minuten.
+- Der Daily-Code bleibt, wie er war (ab seinem Level, jeden Tag ein neuer). Beide benutzen dasselbe Feld. Ein eigener Code darf nicht so heißen wie ein Tageswort.
+
+**Mit Freunden spielen**: Wer ein gewertetes Match mit einem Roblox-Freund auf demselben Server zu Ende spielt, bekommt 60 Pass-Punkte (eine Stufe hat 1.000), höchstens dreimal am Tag. Der Freund muss mindestens 60 Sekunden mitgespielt haben, mehr Freunde bringen nicht mehr. Es steht auf der Seite „Aufgaben“ und auf der Tafel am Match-Ende.
+
+**Vier neue Teile auf Vorrat**: Sie kommen von selbst um 0 Uhr Weltzeit, ohne neues Hochladen, und bleiben dann für immer im normalen Laden für Coins.
+
+| Ab | Teil | Preis |
+|---|---|---|
+| 9.1.2027 | Schussfarbe „Lichtspirale“ | 5.200 Coins |
+| 23.1.2027 | Hut „Satellitenschüssel“ | 1.600 Coins |
+| 6.2.2027 | Aura „Himmelslaternen“ | 17.000 Coins |
+| 20.2.2027 | Schussfarbe „Lichtperlen“ | 1.900 Coins |
+
+- Die Daten stehen nur in `src/shared/Neuheiten.luau`. Dort steht auch, wie man ein Teil einträgt. Vorher sieht sie kein Spieler. Du kannst sie mit „Alles freischalten“ im Besitzer-Menü schon anprobieren.
+- Zwei Wochen lang tragen sie das Schild „NEU“. Es gibt keinen Countdown.
+
+**Übersicht „Laden“** (Besitzer-Menü → Reiter „Laden“): welche Artikel eine Nummer haben, welche an sind, welche Nummer Roblox nicht findet. „Bei Roblox nachsehen“ fragt nach, höchstens alle 30 Sekunden.
+
+- Daten der Spieler: Im Speicher `Blechduell_Codes_v1` merkt sich jeder laufende Code die letzten bis zu 100 UserIds, damit nach einem Absturz niemand etwas verliert. Einträge, die älter als zwei Tage sind, fallen bei der nächsten Einlösung heraus. Beendest du einen Code oder öffnest nach seinem Ende den Reiter „Codes“, werden sie gelöscht. Bei einer Lösch-Anfrage von Roblox also auch dort nachsehen (Schlüssel, die mit `z` anfangen, Feld `o`).
+- Nicht geprüft: echte Freunde-Abfrage, echter Speicher und echte Preis-Abfrage bei Roblox. Alles lief nur in der Nachbildung.
+- Für Entwickler: `Codes.luau`, `Codelager.luau`, `Freunde.luau`, `Neuheiten.luau`, `AuraTeil6.luau`, `Ladenpruefung.luau`, im Client `Besitzerseiten.luau`; Prüf-Reihe `sh tests/codes.sh`.
 
 ## Neu in R-4.1.1: Fehlerdurchsicht vor dem Veröffentlichen (26.12.)
 
@@ -615,7 +671,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
   - **Kisten:** Blechkiste, Große Kiste, Mega-Kiste, Titan-Kiste mit den Chancen aus dem Spiel; am Matchende, im Pass, für Aufgaben und bei Level 10, 20, 25 … 100. Titan-Kiste für 250 Juwelen oder 50.000 Coins. In der allerersten Kiste steckt sicher ein Skin oder Hut.
   - **Angebote des Tages:** 3 von 6, jedes einmal am Tag. Preise für Roblox stehen in `Fortschritt.luau` (`ANGEBOT_PREIS`), die Ersparnis wird ausgerechnet.
   - **Prestige:** auf Level 100 freiwillig zurück auf Level 1, bis Stufe 10; je Stufe 50 Juwelen (Stufe 10: 200), eine Mega-Kiste und ein eigener Skin – jede Belohnung genau einmal. Rang, Waffen-Sperren und Daily-Code hängen am Gesamtlevel.
-  - **Bezahlt wird nur mit Coins und Juwelen aus dem Spiel. Es gibt keinen Kauf mit echtem Geld (Robux).**
+  - **Bezahlt wird mit Coins und Juwelen aus dem Spiel.** Für Robux gibt es nur feste Teile zum Anschauen auf der Seite „Laden“, und nur, wenn der Verkauf eingeschaltet ist (`src/shared/Verkauf.luau`).
 - **55 Skins** als Farben des Roboters, mit den Preisen und Seltenheiten aus dem Spiel (10 davon nur über Prestige, der „Drachenfürst“ nur am Ende von Pass+)
 - Lobby-Halle zwischen den Matches (eigene Halle fern der Karten, aus Klötzen gebaut): Abstimmen durch Betreten eines Portals, sechs Geräte für die Menü-Reiter, Anzeigetafel; Bots drehen sich weich (AlignOrientation) und rechnen versetzt in vier Scheiben statt alle im selben Bild,
 - Roboter auf Beinen (seit R-1.3): Knie, Stiefel, Schulterplatten, Hände mit Fingern, dunkles Gesicht mit zwei Leuchtaugen, Brustlampe und Tornister – 63 bis 93 Teile je Roboter, 28 bis 32 je Zombie; bei mehr als 10 Figuren lässt `schlicht` die feinsten Teile weg
@@ -833,7 +889,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.0.1.** `tools/pruefen.sh` lässt 33 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.2.** `tools/pruefen.sh` lässt 39 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -849,6 +905,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `wechsel` | Kommen, Gehen und Kartenwechsel: Lobby ohne Stimme, untätige Spieler, Lohn mit Mitspielern, Wegsuche nach einem Kartenwechsel |
 | `truhe` | Epische Truhe: Ablauf des Films, Kamera, Aufräumen, Ruhezustand, Grenzen je Grafikstufe, Schutz vor Doppeltippen |
 | `lenken` | Raketenkrieg: Menü am Rand auf acht Bildschirmgrößen, Raketen lenken, Schaden je nach Treffer, Verbesserungen, Schutz vor Unsinn |
+| `ware` | Laden-Artikel Frische Farbe, VIP und Nachtschicht: kaufen und tragen, gleiche Trefferfläche, Teile je Stufe, goldenes Schild, Begrüßung, Sichtbarkeit auf der dunkelsten Karte |
 | `mondvulkan` | Auren Blutmond und Vulkan: Mond am Boden und frei zu sehen, Ausbruch, Ladenansicht, Grafikstufe Niedrig |
 | `truhen` | alle fünf Truhen: dieselben Prüfungen je Stufe (Dauer, Bildschirme, Grenzen, Aufräumen, Form, Kleinbild, Menü, Lobby), dazu eigene je Stufe |
 | `gefecht` | Nachladen nach Waffenwechsel, Bots gegen zwei Gegner und mit wenig Leben, Zähler der Großen Kiste |

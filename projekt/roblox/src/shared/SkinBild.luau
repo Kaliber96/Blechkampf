@@ -2,12 +2,12 @@
 -- Aussehen der Skins: Material, Leuchtfarbe, Muster, Anbauten, Funken und Bewegung – von Hand gepflegt (Namen, Farben, Preise: Daten.luau und FortschrittDaten.luau).
 -- grund(nr): was Bau.luau gleich in den Roboter baut (Material des Lacks, Leuchtfarbe). anziehen(figur, nr, stufe): alles Übrige, gebaut nur auf dem
 -- Rechner, der es zeigt (SkinLeben.luau im Match und in der Lobby, Buehne.luau im Menü). Alles ist Zierde: Kugeln gehen hindurch, Trefferzonen bleiben gleich.
--- Hier wird nur zusammengesetzt: Die Skins stehen in SkinTeil1 bis SkinTeil3, das Werkzeug in SkinWerk.luau.
+-- Hier wird nur zusammengesetzt: Die Skins stehen in SkinTeil1 bis SkinTeil3 (erspielt) und SkinKauf (aus dem Laden), das Werkzeug in SkinWerk.luau.
 -- Neuer Skin: in einem der Teile eine Zeile Werk.grund und eine Funktion in BAU, beide mit dem Namen aus D.SKINS.
 local D: any = require(script.Parent.Daten)
 local HutBau = require(script.Parent.HutBau)
 local Werk = require(script.Parent.SkinWerk)
-local Teil1, Teil2, Teil3 = require(script.Parent.SkinTeil1), require(script.Parent.SkinTeil2), require(script.Parent.SkinTeil3)
+local Teil1, Teil2, Teil3, Kauf = require(script.Parent.SkinTeil1), require(script.Parent.SkinTeil2), require(script.Parent.SkinTeil3), require(script.Parent.SkinKauf)
 
 local S = {}
 local V, CF = Vector3.new, CFrame.new
@@ -21,7 +21,7 @@ local GRUND: { [string]: Grund } = {}
 local BAU: { [string]: (Bauer) -> () } = {}
 local KOPFSCHMUCK: { [string]: number } = {}
 local NEU: { [string]: boolean } = {}
-for _, t: Werk.Teil in { Teil1, Teil2, Teil3 } do
+for _, t: Werk.Teil in { Teil1, Teil2, Teil3, Kauf } do
 	for n, g in t.GRUND do GRUND[n] = g end
 	for n, f in t.BAU do BAU[n] = f end
 	for n, h in t.KOPFSCHMUCK do KOPFSCHMUCK[n] = h end

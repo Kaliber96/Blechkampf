@@ -6,8 +6,16 @@ M.os.clock = function(): number
 	return uhr() + extra
 end
 local Bau, AB, AuraBau, Zi = holen("shared/Bau"), holen("shared/AuraBild"), holen("shared/AuraBau"), holen("shared/Zier")
+holen("shared/Neuheiten").einraeumen(4e9) -- auch die Teile, die erst später kommen (Neuheiten.luau), werden hier geprüft
 local AL, Lei, Regung = holen("client/AuraLeben"), holen("client/Leistung"), holen("client/Regung")
 local V3, CFr = M.Vector3.new, M.CFrame
+-- Alle Auren zum Durchgehen: die erspielten und die aus dem Laden (Kaufteile.luau), die schon eine Bauanleitung haben
+local ALLE: { [number]: any } = {}
+for nr, x in Zi.AUREN do ALLE[nr] = x end
+local KAUF = {}
+for _, x in holen("shared/Kaufteile").TEILE do
+	if x.art == "aura" and AuraBau.BAU[x.n] then ALLE[x.nr] = Zi.AUREN[x.nr] table.insert(KAUF, x.nr) end
+end
 local gut, schlecht = 0, 0
 local function pruefe(was: string, ok: boolean, mehr: any?)
 	if ok then gut += 1 else schlecht += 1 end
@@ -39,6 +47,8 @@ do
 		if namen[x.n] then table.insert(fehlt, x.n .. " doppelt") end
 		namen[x.n] = true
 	end
+	for _, nr in KAUF do if not AuraBau.kreis(ALLE[nr].n) then table.insert(fehlt, ALLE[nr].n .. " ohne Zeichen am Boden") end end
+	if #KAUF < 1 then table.insert(fehlt, "keine Aura aus dem Laden dabei") end
 	pruefe("Jede Aura hat eine Bauanleitung und ein eigenes Zeichen am Boden", #fehlt == 0 and #Zi.AUREN >= 36, if #fehlt > 0 then liste(fehlt) else #Zi.AUREN .. " Auren")
 	local RANG = { c = 1, u = 2, r = 3, e = 4, l = 5, m = 6 }
 	local tief, hoch, rote, falsch = {}, {}, 0, {}
@@ -68,7 +78,7 @@ do
 	local bildzeichen, gemeldet = {}, {}
 	local meist, weit, weitName = { 0, 0, 0 }, 0, ""
 	for stufe = 1, 3 do
-		for nr, x in Zi.AUREN do
+		for nr, x in ALLE do
 			local wo = x.n .. " (" .. STUFE[stufe] .. ")"
 			local f = roboter(nr)
 			f.Parent = workspace
@@ -159,7 +169,7 @@ end
 -- 3) Malen kostet Zeit: Es verteilt sich auf mehrere Bilder, und halb fertige Zeichnungen sind nie zu sehen
 do
 	local zuLang, halb, nieFertig, bilderMeist = {}, {}, {}, 0
-	for nr, x in Zi.AUREN do
+	for nr, x in ALLE do
 		local f = roboter(nr)
 		f.Parent = workspace
 		local a = AB.anziehen(f, nr, 3)
@@ -200,7 +210,7 @@ do
 	local falsch, zuViel, leer, rest = {}, {}, {}, {}
 	local meist = { 0, 0 }
 	for i, menge in { 1, 0.5 } do
-		for nr, x in Zi.AUREN do
+		for nr, x in ALLE do
 			local wo = x.n .. (if i == 1 then " (groß)" else " (klein)")
 			local hinten, vorn, f = M.inst("Frame", "Hinten"), M.inst("Frame", "Vorn"), roboter(nr)
 			hinten.Parent, vorn.Parent, f.Parent = gui, gui, gui
@@ -276,7 +286,7 @@ do
 	local leer, halb, zahl, stueck, fehlen, federn, kranz = {}, {}, {}, {}, {}, {}, {}
 	for _, menge in { 1, 0.6, 0.5 } do
 		local viele, ohne = 0, 0
-		for nr, x in Zi.AUREN do
+		for nr, x in ALLE do
 			local da, soll = bekommt(nr, x.n, menge, false), bekommt(nr, x.n, menge, true)
 			local n, fehlt, kaputt = 0, 0, 0
 			for i, s in soll do
@@ -607,7 +617,7 @@ do -- Aufräumen: Roboter kommen und gehen, die Lobby wird auf- und abgebaut –
 end
 do -- Regung zählt die Gelenke des Roboters, bevor sie ihn bewegt: Die Gelenke seiner Aura gehören nicht dazu, sonst finge sie an, bevor alles angekommen ist
 	local f, zuege = nil :: any, 0
-	for nr in Zi.AUREN do
+	for nr in ALLE do
 		f = roboter(nr)
 		f.Parent = workspace
 		M.lauf(0.6)
@@ -636,7 +646,7 @@ do -- „Niedrig“ blendet winzige Zierteile an Robotern aus. Aura-Teile bleibe
 	Lei.stufe = 1
 	kamera(20)
 	local weg, teile, mit = {}, 0, 0
-	for nr, x in Zi.AUREN do
+	for nr, x in ALLE do
 		local f = roboter(nr)
 		f.Parent = workspace
 		M.lauf(0.7)
@@ -662,7 +672,7 @@ do
 	Lei.stufe = 3
 	M.lauf(0.3)
 	local anfang, wieder = 0, 0
-	for nr, x in Zi.AUREN do
+	for nr, x in ALLE do
 		if x.r ~= "m" then continue end
 		local f = roboter(nr, V3(0, 2.3, -20))
 		f.Parent = workspace
@@ -807,7 +817,7 @@ do
 		return emit(s, n)
 	end
 	kamera(20)
-	for nr, x in Zi.AUREN do
+	for nr, x in ALLE do
 		local takt = RUNDE[x.n]
 		if not takt then continue end
 		geprueft += 1
@@ -909,7 +919,7 @@ do
 		return emit(s, n)
 	end
 	kamera(20)
-	for nr, x in Zi.AUREN do
+	for nr, x in ALLE do
 		local takt = RUNDE[x.n]
 		if not takt then continue end
 		geprueft += 1

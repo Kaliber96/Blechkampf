@@ -11,6 +11,7 @@ local F: any = require(RS.Shared.Fortschritt)
 local MD: any = require(RS.Shared.ModellDaten)
 local Zier: any = require(RS.Shared.Zier)
 local FD: any = F.D
+local Neuheiten = require(RS.Shared.Neuheiten)
 local Lernen = require(script.Parent.Lernen)
 
 local B = {}
@@ -45,7 +46,8 @@ local function kopie(t: any): any
 end
 
 -- Diese Felder gehören zur laufenden Sitzung bzw. zum Menü selbst, nie zum beiseitegelegten Stand
-local NICHT = { sitz = true, sn = true, bs = true, bsv = true, lz = true }
+-- (kv und kb = gegen Robux gekaufter Vorrat und die Kaufnummern: Lägen sie beiseite, käme ein Kauf doppelt an oder ginge verloren)
+local NICHT = { sitz = true, sn = true, bs = true, bsv = true, lz = true, kv = true, kb = true }
 local function sichern(p: any)
 	if type(p.bsv) == "table" then return end
 	local alt: any = {}
@@ -74,6 +76,9 @@ end
 local function allesFrei(p: any)
 	for i = 1, #D.SKINS do p.skins[tostring(i - 1)] = true end
 	for i in MD.HUETE do p.huete[tostring(i)] = true end
+	for _, x in Neuheiten.LISTE do -- auch, was erst noch kommt: So kann er es vorher anprobieren
+		if x.art == "hut" then p.huete[tostring(x.nr)] = true end
+	end
 	for sorte, s in Zier.SORTEN do
 		local nr = 1
 		while Zier.stueck(sorte, nr) do
