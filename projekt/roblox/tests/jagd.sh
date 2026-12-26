@@ -5,6 +5,7 @@
 #          FEST_SPUR=1 davor schreibt zu jedem hängenden Bot eine Spur mit.
 # Am Ende steht je Lauf eine Zeile (grün/rot, Zahl der Prüfungen, hängende Bots, Warnungen) und jede Meldung „fest:“.
 # Alle Zeilen lesen, nicht nur die roten: Derselbe Ort in zwei Läufen ist ein echter Fehler.
+# (Kein „xargs -I“: Auf dem Mac darf der eingesetzte Befehl höchstens 255 Zeichen lang sein, mit langen Ordnernamen startete kein einziger Lauf.)
 # Ein Startwert spielt nur denselben Lauf ab, solange Spiel und Prüfungen gleich sind – nach jeder Änderung neue Startwerte nehmen.
 cd "$(dirname "$0")/.." || exit 1
 a=$1; n=${2:-8}; p=${3:-4}; L=${LUAU:-luau}
@@ -13,7 +14,7 @@ P=${4:-${TMPDIR:-/tmp}/blechduell-jagd}
 mkdir -p "$P" || exit 1
 S=$(mktemp -d)
 cp -r src tests "$S/"
-seq "$a" $((a + n - 1)) | xargs -P "$p" -I{} sh -c "SAAT={} LUAU='$L' FEST_SPUR='$FEST_SPUR' timeout 2400 sh '$S/tests/spiel.sh' > '$P/{}.log' 2>&1; e=\$?; [ \$e = 124 ] && echo 'Zeit abgelaufen (40 Minuten): Rechner überlastet? Weniger gleichzeitig starten' >> '$P/{}.log'; echo \"ende \$e\" >> '$P/{}.log'"
+seq "$a" $((a + n - 1)) | L="$L" S="$S" P="$P" FEST_SPUR="$FEST_SPUR" xargs -P "$p" -n 1 sh -c 'SAAT=$1 LUAU="$L" timeout 2400 sh "$S/tests/spiel.sh" > "$P/$1.log" 2>&1; e=$?; [ $e = 124 ] && echo "Zeit abgelaufen (40 Minuten): Rechner überlastet? Weniger gleichzeitig starten" >> "$P/$1.log"; echo "ende $e" >> "$P/$1.log"' _
 rot=0
 for s in $(seq "$a" $((a + n - 1))); do
   f="$P/$s.log"

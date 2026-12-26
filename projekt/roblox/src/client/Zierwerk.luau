@@ -130,7 +130,7 @@ local function alleFenster(liste: { Part }, welt: string, weiter: () -> boolean)
 	local s = STIL[welt] or STIL.hall
 	if bild and bild.fenster then -- gedämpfte Farben für Karten mit neuem Aussehen
 		s = table.clone(s)
-		s.rahmen, s.bank, s.stoff = bild.fenster.rahmen, bild.fenster.bank, bild.fenster.stoff
+		s.rahmen, s.bank, s.stoff, s.strich = bild.fenster.rahmen, bild.fenster.bank, if s.lamellen then nil else bild.fenster.stoff, nil
 	end
 	local grenze = Z.FENSTERTEILE[math.clamp(stufe, 1, 3)]
 	-- unten zuerst: Diese sieht man von Nahem

@@ -28,6 +28,7 @@ naechstes("kl")
 skript("server/Main", sv)
 local Kampf, Karten, Lobby, Spielstand, Netz = geladen["server/Kampf"], geladen["server/Karten"], geladen["server/Lobby"], geladen["server/Spielstand"], geladen["shared/Netz"]
 M.karte = function() return Karten.ordner end
+geladen["server/Klmehr"].WERTE.gold = 0 -- eine Goldkarte gibt zwei Stufen auf einmal; hier wird gezählt, ob alle gleich viele haben
 -- Jede Abrechnung am Matchende mitschreiben: was der Server meldet (e) und was gutgeschrieben wird (x)
 local lohn: { [string]: any } = {}
 do
@@ -185,6 +186,8 @@ abschnitt("Klassik", function()
 	pruefe("Klassik: Wer zwei Runden untätig in der Lobby war, bekommt die verpassten Fähigkeiten nach – so viele wie die anderen, nicht mehr und nicht weniger als jemand, der ganz neu kommt", inLobby and stufen(ich) == 3 and stufen(c) == 3 and stufen(neu) == 3,
 		string.format("Eins %d, Dora %d, Emil (war untätig) %d, Frieda (neu) %d", stufen(ich), stufen(b), stufen(c), stufen(neu)))
 	-- 3) Emil ist wieder untätig und meldet sich, während die anderen gerade überlegen: Eigene Karten bekommt er in dieser Wahl nicht mehr
+	-- Dora hat bis hier jede Runde gewonnen: Mit vier Siegen käme die Entscheidungsrunde, und dort bekommen Zurückliegende eine Karte mehr
+	Kampf.von(b).punkte = 1
 	inLobby = untaetig(c)
 	fallen()
 	bis(function() return stand[b].klPhase == "wahl" and stand[b].klWahl ~= nil end, 10)

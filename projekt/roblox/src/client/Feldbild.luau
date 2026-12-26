@@ -7,10 +7,12 @@ local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local D: any = require(RS.Shared.Daten)
 local RD: any = require(RS.Shared.RaketenDaten)
+local X = require(RS.Shared.RkZusatz)
 local Bau = require(RS.Shared.Bau)
 local Sprache = require(RS.Shared.Sprache)
 local Effekte = require(script.Parent.Effekte)
 local Basenbild = require(script.Parent.Basenbild)
+local Raketenbild = require(script.Parent.Raketenbild)
 local Ton = require(script.Parent.Ton)
 local Wappen = require(script.Parent.Wappen)
 local W = Effekte.bausteine
@@ -442,6 +444,109 @@ local function haufen(b: any)
 	end
 end
 
+-- ---------- Versorgungskiste ----------
+-- Klotz 5 × 3,6 × 5: gepanzerter Abwurfbehälter mit Dornen auf dem Deckel. Farbe, Zeichen darüber und Schrift sagen, was drin ist.
+local INHALT: { [string]: Color3 } = { schrott = rgb(255, 196, 52), schild = rgb(80, 196, 255), halb = rgb(255, 58, 44) }
+FB.INHALT = INHALT
+-- Der Behälter selbst; z = Werkzeug eines Bauwerks oder ein bewegliches Stück (Rkmehrbild.luau lässt ihn damit vom Himmel fallen)
+function FB.kiste(z: any, inhalt: string)
+	local F = INHALT[inhalt] or GELB
+	z.k(4.72, 3.2, 4.72, 0, 1.8, 0, DUNKEL, METALL)
+	z.k(5.1, 0.42, 5.1, 0, 0.23, 0, SCHWARZ, RIFFEL)
+	z.k(5.1, 0.34, 5.1, 0, 3.44, 0, SCHWARZ, RIFFEL)
+	for _, x in BEIDE do
+		for _, q in BEIDE do
+			z.k(0.8, 3.5, 0.8, x * 2.16, 1.8, q * 2.16, STAHL, METALL)
+			z.kegel(0.62, 1.4, x * 2.05, 4.25, q * 2.05, HELL, METALL, { r = dreh(q * 14, 0, -x * 14) })
+			for _, y in { 0.95, 2.75 } do z.ball(0.26, x * 2.5, y, q * 2.5, HELL, METALL, { ab = 3 }) end
+		end
+	end
+	local platte: any = nil
+	for i = 0, 3 do
+		z.vor = CFrame.Angles(0, i * PI / 2, 0)
+		local p = z.k(3.4, 2.1, 0.2, 0, 1.72, -2.4, if i % 2 == 0 then STAHL else rgb(112, 118, 132), METALL)
+		if i == 0 then platte = p end
+		z.k(3.4, 0.2, 0.12, 0, 2.94, -2.44, F, NEON)
+		z.k(3.4, 0.14, 0.12, 0, 0.62, -2.44, F, NEON, { ab = 2 })
+		if i ~= 0 then
+			for _, s in BEIDE do z.k(0.3, 2.2, 0.18, s * 0.95, 1.72, -2.5, SCHWARZ, METALL, { ab = 2, r = dreh(0, 0, s * 24) }) end
+			z.l(0.9, 0.22, 0, 1.72, -2.5, F, NEON, { ab = 2 })
+			z.l(0.5, 0.28, 0, 1.72, -2.52, SCHWARZ, METALL, { ab = 2 })
+		end
+		-- Bremsdüsen unter dem Deckel
+		z.k(0.9, 0.5, 0.36, 0, 3.4, -2.6, STAHL, METALL, { ab = 2 })
+	end
+	z.vor = NULL
+	z.w(2.4, 0.16, 0, 3.66, 0, F, NEON)
+	z.w(1.9, 0.22, 0, 3.7, 0, SCHWARZ, METALL)
+	return platte
+end
+local function kiste(b: any)
+	local z, k = b.z, b.klotz
+	local inhalt = tostring(k:GetAttribute("Inhalt"))
+	local F = INHALT[inhalt] or GELB
+	local platte = FB.kiste(z, inhalt)
+	if platte and b.guete >= 2 then Wappen.spaeter(platte, Enum.NormalId.Front, "Blechschaedel", "weiss", b.guete - 1, { gross = 0.9, weit = 90 }) end
+	-- Zeichen des Inhalts schwebt darüber: Zahnrad, Panzerschild oder kleine Rakete
+	local g = WZ.gruppe(b, CFrame.new(0, 5.6, 0))
+	local rakete: BasePart? = nil
+	if inhalt == "halb" then
+		local w = Raketenbild.modell(1, math.max(1, b.guete), 0.55)
+		w.Parent = b.modell
+		rakete = w
+	elseif inhalt == "schild" then
+		g.k(1.5, 1.2, 0.34, 0, 0.35, 0, F, METALL)
+		g.keil(0.34, 0.75, 0.9, -0.375, -0.7, 0, F, METALL, { r = ECKE_L })
+		g.keil(0.34, 0.75, 0.9, 0.375, -0.7, 0, F, METALL, { r = ECKE_R })
+		g.k(1.1, 0.16, 0.42, 0, 0.6, 0, WEISS, NEON)
+		g.k(0.16, 1.4, 0.42, 0, 0.1, 0, SCHWARZ, METALL)
+		for _, s in BEIDE do g.kegel(0.3, 0.7, s * 0.75, 1.1, 0, HELL, METALL, { r = dreh(0, 0, -s * 24) }) end
+	else
+		g.l(1.3, 0.3, 0, 0, 0, F, METALL)
+		g.l(0.95, 0.36, 0, 0, 0, rgb(255, 226, 130), NEON, { ab = 2 })
+		g.l(0.5, 0.42, 0, 0, 0, SCHWARZ, GLATT)
+		for i = 0, 7 do
+			g.vor = CFrame.Angles(0, 0, i * PI / 4)
+			g.k(0.32, 0.34, 0.3, 0, 0.76, 0, F, METALL)
+		end
+		g.vor = NULL
+	end
+	local tafel = schild(WZ.ort(b, 0, 8.1, 0), 8.4, 2, if b.guete == 1 then 70 else 130)
+	zeile(tafel, Sprache.t("Versorgungskiste"), 0, 0.46, WEISS)
+	local unten = zeile(tafel, Sprache.t(X.KISTE_NAMEN[inhalt] or ""), 0.48, 0.52, F:Lerp(WEISS, 0.3))
+	-- Kreis am Boden: So nah muss man stehen; er füllt sich in der Farbe des Teams
+	local r = X.KISTE.r
+	local stueck = {}
+	local n = if b.guete >= 3 then 28 elseif b.guete == 2 then 24 else 16
+	local lang = 2 * r * math.tan(PI / n)
+	for i = 0, n - 1 do
+		z.vor = CFrame.Angles(0, -i * 2 * PI / n, 0)
+		stueck[i + 1] = z.k(lang * 0.8, 0.1, 0.4, 0, 0.06, -r + 0.2, NEUTRAL, NEON, { t = 0.4, n = "Kreis" })
+	end
+	z.vor = NULL
+	local voll, nimmt, streit = -1, -2, false
+	b.takt = function(_dt: number, jetzt: number)
+		local c, p = k:GetAttribute("Nimmt") or -1, k:GetAttribute("Stand") or 0
+		local an = math.floor(p * n + 0.5)
+		if an ~= voll or c ~= nimmt then
+			if an > voll and voll >= 0 then Ton.ton("rk_klack", 1.1 + p * 0.5, 0.35, b.ort.Position, 60) end
+			voll, nimmt = an, c
+			local farbe = teamFarbe(c)
+			for i, t in stueck do
+				t.Color = if i <= an then farbe else NEUTRAL
+				t.Transparency = if i <= an then 0 else 0.5
+			end
+		end
+		local st = k:GetAttribute("Streit") == true
+		if st ~= streit then
+			streit = st
+			unten.Text = Sprache.t(if st then "Umkämpft" else X.KISTE_NAMEN[inhalt] or "")
+		end
+		local lage = CFrame.new(0, 5.7 + math.sin(jetzt * 2) * 0.15, 0) * CFrame.Angles(0, jetzt * 1.6, 0)
+		if rakete then rakete.CFrame = b.ort * lage * dreh(70, 0, 0) else g.setzen(lage) end
+	end
+end
+
 function FB.fliegend(): number return #fliegt end -- für die Prüfungen
 function FB.bild(_dt: number)
 	local jetzt = os.clock()
@@ -468,6 +573,7 @@ end
 -- nah: Weiter weg genügt die nächste einfachere Stufe
 Basenbild.PLAN.stand = { bauen = stand, feld = true, nah = 85 }
 Basenbild.PLAN.funk = { bauen = funk, feld = true }
+Basenbild.PLAN.kiste = { bauen = kiste, feld = true }
 Basenbild.PLAN.haufen = { bauen = haufen, feld = true, nah = 85 }
 
 return FB

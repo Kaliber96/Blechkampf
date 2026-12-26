@@ -664,6 +664,7 @@ local function bauen(k: Instance, welt: string, W: number, H: number)
 		F.fenster(tuerme, Vector3.zero, welt, math.floor(460 * menge), weiter)
 		if lauf ~= meiner then return end
 	end
+	if bild and bild.ferne and ordner then Kartenbild.anstreichen(ordner, bild) end
 	F.sekunden = zeit.sekunden()
 	F.fertig = true
 end

@@ -491,7 +491,8 @@ do
 	pruefe("Karten: Mauerkronen flackern nicht (die Kopfleiste liegt über der Wand, Nachbarwände in anderer Höhe)", #kante == 0 and kronen > 300 and gleichhoch < ecken * 0.2, kronen .. " Leisten, " .. gleichhoch .. " von " .. ecken .. " Ecken gleich hoch; " .. text(kante))
 	pruefe("Karten: Horizont – in jeder der 12 Richtungen steht etwas über der Mauer, gestaffelt in nah, mittel und fern", #leer == 0 and #staffel == 0, "Lücken: " .. text(leer) .. "; Staffelung fehlt: " .. text(staffel))
 	pruefe("Karten: Bewuchs aus runden oder schräg gedrehten Laubstücken statt gerader Matten, liegt an Wand und Kiste an (höchstens 0,42 Studs davor)", #matten == 0 and efeuZahl > 600, efeuZahl .. " Polster; " .. text(matten))
-	pruefe("Karten: Bodenleben auf jeder Karte, an langen Wänden vor allem an den Enden statt gleichmäßig verteilt", #kahl == 0 and langAlle > 100 and langEnde > langAlle * 0.6, langEnde .. " von " .. langAlle .. " an den Enden; zu kahl: " .. text(kahl))
+	-- 60 statt 100: Bis R-4.1 zählten 36 Blechrippen der Container mit, weil sie auch „Rippe“ heißen. Sie sind durch Sicken ersetzt (BildRost.luau); der Bewuchs selbst ist gleich
+	pruefe("Karten: Bodenleben auf jeder Karte, an langen Wänden vor allem an den Enden statt gleichmäßig verteilt", #kahl == 0 and langAlle > 60 and langEnde > langAlle * 0.6, langEnde .. " von " .. langAlle .. " an den Enden; zu kahl: " .. text(kahl))
 	pruefe("Karten: jede Kiste hat ihren eigenen Farbton (mindestens die Hälfte verschieden)", #einerlei == 0, text(einerlei))
 	pruefe("Karten: keine zwei gleich hohen Körper liegen ineinander (sonst flackern ihre Oberseiten)", #ineinander == 0, text(ineinander))
 	pruefe("Große Karten: rechts und unten kleben nicht mehr Teile am Rand als links und oben", #rand == 0 and #randText >= 5, table.concat(randText, ", "))

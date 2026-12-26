@@ -9,7 +9,9 @@ RS:WaitForChild("Shared") -- die Ordner kommen beim Start nicht alle gleichzeiti
 local Netz = require(RS.Shared.Netz)
 local D: any = require(RS.Shared.Daten)
 local RD: any = require(RS.Shared.RaketenDaten)
+require(RS.Shared.Regelfelder) -- vor allen anderen: ergänzt die Listen der Raketen und Fähigkeiten
 local Bau = require(RS.Shared.Bau)
+local Hallenmass = require(RS.Shared.Hallenmass)
 local Zier = require(RS.Shared.Zier)
 local Neuheiten = require(RS.Shared.Neuheiten)
 local Gui = require(script.Parent.Gui)
@@ -39,6 +41,9 @@ local Fernleben = require(script.Parent.Fernleben)
 local Ferne = require(script.Parent.Ferne)
 local Zierwerk = require(script.Parent.Zierwerk)
 local Portalbild = require(script.Parent.Portalbild)
+local Portalgang = require(script.Parent.Portalgang)
+local Effekthalle = require(script.Parent.Effekthalle)
+local Effektkampf = require(script.Parent.Effektkampf)
 local Wappen = require(script.Parent.Wappen)
 local Mauerwerk = require(script.Parent.Mauerwerk)
 local Anbau = require(script.Parent.Anbau)
@@ -49,6 +54,7 @@ local Basenbild = require(script.Parent.Basenbild)
 local Feldbild = require(script.Parent.Feldbild)
 local Lenkbild = require(script.Parent.Lenkbild)
 local Basismenue = require(script.Parent.Basismenue)
+local Mehr = require(script.Parent.Mehr) -- Zusätze der Spielarten und private Runden
 
 local spieler = Players.LocalPlayer
 local SICHT = 80 -- Sichtfeld in Grad
@@ -111,12 +117,19 @@ SkinLeben.start() -- Skins: Muster, Flügel, Umlaufbahnen, Funken und Licht (Ski
 AuraLeben.start() -- Auren um die Roboter (AuraBild.luau)
 Regung.start() -- Roboter bewegen (nur Bild, siehe Regung.luau)
 Abgang.start() -- Abschuss-Effekte: so zerfallen besiegte Roboter
-require(script.Parent.Feuerwerk).start(Gui.meldung) -- Lobby-Feuerwerk
+-- Lobby-Feuerwerk. Wer es selbst zündet, tut das im Menü: Es geht zu, sonst sähe er sein eigenes nicht (und die Kamera schaut hin, F.blick)
+require(script.Parent.Feuerwerk).start(Gui.meldung, function()
+	if Gui.menuOffen then Gui.menu(false) end
+end)
 Boss.start()
 Fernleben.start() -- Vögel und Windräder in der Ferne
 Ferne.start() -- Berge, Wälder und Lichter hinter den Mauern
 Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, gesprühte Bestien
-Portalbild.start() -- Energie-Strudel in den Portalen der Lobby
+Portalbild.start() -- Risse in den Portalen der Lobby
+Portalgang.start() -- was beim Hindurchlaufen geschieht
+Effekthalle.still = function(): boolean return Gui.menuOffen end
+Effekthalle.start() -- Lobby: Geräte, Automaten, Schweißen, Statuen, Drohnen antworten mit Ton und Funken
+Effektkampf.start() -- Match: Einschläge je Stoff, Waffe ziehen, Wiedereinstieg, Schild, Wracks
 Wappen.start() -- Banner der Lobby
 Mauerwerk.start() -- Fugen, Rohre, Risse, Ventilatoren an großen leeren Wänden
 Anbau.start() -- Karten mit neuem Aussehen: Rohre, Kabel, Handläufe, Schneewehen
@@ -149,7 +162,7 @@ pcall(function()
 end)
 
 -- Sicht: In der Lobby sieht man den eigenen Roboter von hinten (Mausrad: näher und weiter weg), im Match schaut man durch seine Augen.
-local HALLE = Vector3.new(4000, 0, 0) -- Mitte der Lobby (wie L.MITTE in Lobby.luau)
+local HALLE = Hallenmass.MITTE
 local SICHT_HALLE = 68
 local vonAussen: boolean? = nil
 local function sichtSetzen(aussen: boolean, wurzel: BasePart?)
@@ -157,7 +170,7 @@ local function sichtSetzen(aussen: boolean, wurzel: BasePart?)
 	vonAussen = aussen
 	if aussen then
 		spieler.CameraMaxZoomDistance = 20
-		spieler.CameraMinZoomDistance = 12 -- einmal hinausziehen …
+		spieler.CameraMinZoomDistance = Hallenmass.BLICK_WEIT -- einmal hinausziehen …
 		spieler.CameraMode = Enum.CameraMode.Classic
 		task.delay(0.4, function()
 			if vonAussen then spieler.CameraMinZoomDistance = 6 end -- … danach darf man näher heran
@@ -166,7 +179,7 @@ local function sichtSetzen(aussen: boolean, wurzel: BasePart?)
 		if cam and wurzel then
 			local blick = wurzel.CFrame.LookVector
 			local kopf = wurzel.Position + Vector3.new(0, 2, 0)
-			cam.CFrame = CFrame.lookAt(kopf - blick * 12 + Vector3.new(0, 3.5, 0), kopf)
+			cam.CFrame = CFrame.lookAt(kopf - blick * Hallenmass.BLICK_WEIT + Vector3.new(0, Hallenmass.BLICK, 0), kopf) -- knapp über den eigenen Kopf hinweg: So verdeckt man kein Portal, und oben passen noch alle sieben Schilder ins Bild
 		end
 	else
 		spieler.CameraMinZoomDistance = 0.5
@@ -205,6 +218,7 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	Leben.tafelNeu(s)
 	Portalbild.stand(s)
 	Klang.stand(vor, s)
+	Mehr.stand(vor, s)
 	if type(s) == "table" and s.phase == "ende" and vor and vor.phase == "spiel" then Leben.jubel(8, 1.2) end
 	if not spieler:GetAttribute("Bereit") then spieler:SetAttribute("Bereit", true) end -- das Ladebild (src/first) darf gehen
 end)
@@ -251,6 +265,7 @@ local einschlagAb = 0 -- frühestens dann klingt der nächste Einschlag in der N
 -- Nach dem eigenen Abschuss schaut die Kamera kurz vom Wrack aus auf den Gegner, der einen erwischt hat (statt gleich über der Karte zu kreisen)
 local totBlick: { ort: Vector3, taeter: Vector3, bis: number }? = nil
 Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
+	Mehr.effekt(art, e)
 	if art == "spur" then
 		-- Ein Geschützturm (Raketenkrieg): Er dreht sich hin und schießt aus einem seiner Rohre; der Server kennt nur seinen Klotz
 		local turm = e.bau ~= nil
@@ -505,6 +520,7 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		return
 	end
 	if verarbeitet or UIS:GetFocusedTextBox() then return end
+	if not Gui.menuOffen and Mehr.taste(k) then return end
 	if k == Enum.KeyCode.B or k == Enum.KeyCode.DPadDown then
 		if Gui.stand and Gui.stand.modus == "zm" and Gui.stand.phase == "spiel" then
 			Gui.menu(not (Gui.menuOffen and Gui.reiter == "zmshop"), "zmshop") -- dieselbe Taste schließt den Shop auch wieder
@@ -864,6 +880,7 @@ RunService:BindToRenderStep("Blechduell", Enum.RenderPriority.Camera.Value + 1, 
 			cam.CFrame = CFrame.lookAt(Vector3.new(math.cos(drehung) * radius, breite * 0.42 + 12, math.sin(drehung) * radius), Vector3.new(0, 4, 0))
 		end
 	end
+	Mehr.bild(dt, cam, wurzel0)
 	Zuschauen.film(Gui.stand)
 	-- Siegerehrung am Matchende: Solange sie läuft, gilt ihre Kamera. Danach stellt der Ablauf oben sie im nächsten Bild wieder auf die eigene Figur (falls es eine gibt).
 	local jetztEhrung = Sieger.bild(cam, dt)
@@ -877,4 +894,5 @@ end)
 
 Lenkbild.start(Gui)
 Basismenue.start(Gui)
+Mehr.start(Gui)
 Netz.holen("Aktion"):FireServer("stand")

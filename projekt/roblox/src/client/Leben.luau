@@ -10,7 +10,7 @@ local Text = require(script.Parent.Text)
 
 local G = {}
 local PI = math.pi
-G.WEIT = { fan = 130, fahne = 170, dreh = 90, flamme = 130, vogel = 1e9, drohne = 1e9, ring = 140, holo = 140 } :: { [string]: number } -- weiter weg steht es still
+G.WEIT = { fan = 130, fahne = 170, dreh = 90, flamme = 130, vogel = 1e9, drohne = 1e9, ring = 140, holo = 140, rad = 170, pendel = 170, kolben = 110 } :: { [string]: number } -- weiter weg steht es still
 G.HOECHSTENS = 240 -- so viele Teile bewegt ein Bild höchstens (nahe Dinge zuerst dran, reihum)
 
 type Ding = { tempo: number, art: string, basis: CFrame, teile: { BasePart }, lage: { CFrame }, ph: number, bahn: { number }?, modell: Model }
@@ -155,6 +155,21 @@ function BEWEGEN.ring(d: Ding, t: number, cf: { CFrame })
 end
 function BEWEGEN.holo(d: Ding, t: number, cf: { CFrame })
 	cf[#cf + 1] = d.basis * CFrame.new(0, math.sin(t * 1.3) * 0.3, 0) * CFrame.Angles(0, t * d.tempo, 0)
+end
+
+-- Große Halle: Lüfterräder drehen sich um die Achse ihres ersten Teils, der Arm am Kran pendelt um seinen Haken, Kolben pumpen
+function BEWEGEN.rad(d: Ding, t: number, cf: { CFrame })
+	local k = d.basis * CFrame.Angles(t * d.tempo + d.ph, 0, 0) -- die Nabe ist eine liegende Walze: X ist ihre Achse
+	for i = 1, #d.teile do cf[#cf + 1] = k * d.lage[i] end
+end
+function BEWEGEN.pendel(d: Ding, t: number, cf: { CFrame })
+	local k = d.basis * CFrame.Angles(math.sin(t * d.tempo) * 0.035, math.sin(t * d.tempo * 0.37) * 0.12, math.cos(t * d.tempo * 0.8) * 0.025)
+	for i = 1, #d.teile do cf[#cf + 1] = k * d.lage[i] end
+end
+function BEWEGEN.kolben(d: Ding, t: number, cf: { CFrame })
+	local h = math.sin(t * d.tempo * 2 + d.ph)
+	local k = CFrame.new(0, h * math.abs(h) * 0.7, 0)
+	for i = 1, #d.teile do cf[#cf + 1] = k * (d.basis * d.lage[i]) end
 end
 
 function BEWEGEN.flamme(d: Ding, t: number, cf: { CFrame })

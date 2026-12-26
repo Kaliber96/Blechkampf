@@ -85,6 +85,28 @@
     },
     "MaterialService": {
       "$className": "MaterialService",
+      "BD_Asphalt": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Asphalt",
+          "StudsPerTile": 6,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://11264908056",
+          "NormalMap": "rbxassetid://11264908506",
+          "RoughnessMap": "rbxassetid://11264908394"
+        }
+      },
+      "BD_Backstein": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Brick",
+          "StudsPerTile": 3,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://11286320790",
+          "NormalMap": "rbxassetid://11286322355",
+          "RoughnessMap": "rbxassetid://11286321538"
+        }
+      },
       "BD_Balken": {
         "$className": "MaterialVariant",
         "$properties": {
@@ -94,6 +116,17 @@
           "ColorMap": "rbxassetid://13062742897",
           "NormalMap": "rbxassetid://13062749942",
           "RoughnessMap": "rbxassetid://13062737028"
+        }
+      },
+      "BD_Beton": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 12,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://100279855158442",
+          "NormalMap": "rbxassetid://17625608783",
+          "RoughnessMap": "rbxassetid://17625606986"
         }
       },
       "BD_BetonFleck": {
@@ -116,6 +149,17 @@
           "ColorMap": "rbxassetid://10444111917",
           "NormalMap": "rbxassetid://10444111846",
           "RoughnessMap": "rbxassetid://10444111090"
+        }
+      },
+      "BD_BlechAlt": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CorrodedMetal",
+          "StudsPerTile": 14,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://10434469001",
+          "NormalMap": "rbxassetid://10434468663",
+          "RoughnessMap": "rbxassetid://10434468203"
         }
       },
       "BD_Bretter": {
@@ -151,6 +195,61 @@
           "RoughnessMap": "rbxassetid://11256618836"
         }
       },
+      "BD_Maschine": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "StudsPerTile": 14,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://10438682598",
+          "NormalMap": "rbxassetid://10438682708",
+          "RoughnessMap": "rbxassetid://10438682013"
+        }
+      },
+      "BD_Platten": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Metal",
+          "StudsPerTile": 16,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://10434461116",
+          "NormalMap": "rbxassetid://10434461167",
+          "RoughnessMap": "rbxassetid://10434461315"
+        }
+      },
+      "BD_PutzBlatt": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Concrete",
+          "StudsPerTile": 8,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://12913282939",
+          "NormalMap": "rbxassetid://12913284954",
+          "RoughnessMap": "rbxassetid://12913281132"
+        }
+      },
+      "BD_Riffel": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "DiamondPlate",
+          "StudsPerTile": 8,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://8227532448",
+          "NormalMap": "rbxassetid://8443752140",
+          "RoughnessMap": "rbxassetid://8443749641"
+        }
+      },
+      "BD_Rippenblech": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CorrodedMetal",
+          "StudsPerTile": 12,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://12913307937",
+          "NormalMap": "rbxassetid://10434578494",
+          "RoughnessMap": "rbxassetid://12913307760"
+        }
+      },
       "BD_Rostblech": {
         "$className": "MaterialVariant",
         "$properties": {
@@ -162,6 +261,28 @@
           "RoughnessMap": "rbxassetid://10434572374"
         }
       },
+      "BD_Rostlauf": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CorrodedMetal",
+          "StudsPerTile": 10,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://8440512403",
+          "NormalMap": "rbxassetid://10434572369",
+          "RoughnessMap": "rbxassetid://8440511774"
+        }
+      },
+      "BD_Schlacke": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Slate",
+          "StudsPerTile": 16,
+          "MaterialPattern": "Organic",
+          "ColorMap": "rbxassetid://6223022164",
+          "NormalMap": "rbxassetid://6223021930",
+          "RoughnessMap": "rbxassetid://6223021581"
+        }
+      },
       "BD_Schneekorn": {
         "$className": "MaterialVariant",
         "$properties": {
@@ -171,6 +292,17 @@
           "ColorMap": "rbxassetid://14193598756",
           "NormalMap": "rbxassetid://14193599757",
           "RoughnessMap": "rbxassetid://14193600412"
+        }
+      },
+      "BD_Traeger": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "CorrodedMetal",
+          "StudsPerTile": 8,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://10411485114",
+          "NormalMap": "rbxassetid://10411483428",
+          "RoughnessMap": "rbxassetid://10411484363"
         }
       }
     }

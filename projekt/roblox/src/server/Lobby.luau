@@ -7,14 +7,21 @@ local Bau = require(RS.Shared.Bau)
 local D = require(RS.Shared.Daten)
 local F = require(RS.Shared.Fortschritt)
 local P = require(RS.Shared.PerkDaten)
+local HM = require(RS.Shared.Hallenmass)
+local KB = require(RS.Shared.Kartenbild)
 local Bestenliste = require(script.Parent.Bestenliste)
 local Halle = require(script.Parent.Halle)
+local Hallenbau = require(script.Parent.Hallenbau)
+local Hallenkoloss = require(script.Parent.Hallenkoloss)
+local Hallenzier = require(script.Parent.Hallenzier)
+local Hallenzeug = require(script.Parent.Hallenzeug)
 local Huelle = require(script.Parent.Huelle)
+local Portalbau = require(script.Parent.Portalbau)
 
 local L = {}
 
-L.MITTE = Vector3.new(4000, 0, 0)
-L.RADIUS = 78 -- Innenseite der Wand
+L.MITTE = HM.MITTE
+L.RADIUS = HM.RADIUS -- Innenseite der Wand (alle Maße: shared/Hallenmass.luau)
 local PI = math.pi
 
 local CYAN = Color3.fromRGB(61, 252, 255)
@@ -22,14 +29,12 @@ local ROT = Color3.fromRGB(255, 48, 54) -- wie in Halle.luau
 local GRUEN = Color3.fromRGB(110, 255, 140)
 local MAGENTA = Color3.fromRGB(255, 90, 220)
 local STAHL = Color3.fromRGB(44, 50, 66)
-local STAHL2 = Color3.fromRGB(30, 35, 48)
 local HELL = Color3.fromRGB(120, 130, 150)
-local PORTALFARBEN = { GRUEN, CYAN, ROT }
 
 local ordner: Model? = nil
 local figuren: { [Player]: Model } = {}
 local portale: { any } = {}
-local anzeige: { zeit: TextLabel?, hinweis: TextLabel? } = {}
+local anzeige: { zeit: { TextLabel }, hinweis: { TextLabel } } = { zeit = {}, hinweis = {} }
 
 local function p3(x: number, y: number, z: number): Vector3
 	return L.MITTE + Vector3.new(x, y, z)
@@ -139,161 +144,34 @@ local function schild(eltern: Instance, text: string, groesse: Vector2, pos: Vec
 	return b
 end
 
-local function winkelPos(grad: number, r: number): Vector3
-	local w = math.rad(grad)
-	return Vector3.new(math.sin(w) * r, 0, -math.cos(w) * r) -- 0° = Norden (−Z), im Uhrzeigersinn
-end
+local winkelPos = HM.ort -- 0° = Norden (−Z), im Uhrzeigersinn
 
 -- ---------------------------------------------------------------------------------------------------------
 
-local function boden(o: Model)
-	zyl(o, "Boden", 2 * (L.RADIUS + 14), 4, p3(0, -2, 0), STAHL2, Enum.Material.Slate, true)
-	Halle.boden(o, L.MITTE) -- Platten und runde Lichtringe
-end
-
-local function wand(o: Model)
-	local n = 24
-	local seg = 2 * PI * (L.RADIUS + 1.5) / n + 0.8
-	for i = 0, n - 1 do
-		local w = i * 360 / n
-		local m = winkelPos(w, L.RADIUS + 1.5)
-		local cf = CFrame.lookAt(p3(m.X, 17, m.Z), p3(0, 17, 0))
-		teil(o, "Wand", Vector3.new(seg, 34, 3), cf, STAHL, Enum.Material.Metal, true)
-		-- Unterteil, Platte, Leuchtband, Gesims
-		local i2 = winkelPos(w, L.RADIUS - 0.1)
-		teil(o, "Sockel", Vector3.new(seg, 5, 0.8), CFrame.lookAt(p3(i2.X, 2.5, i2.Z), p3(0, 2.5, 0)), STAHL2, Enum.Material.DiamondPlate)
-		teil(o, "Platte", Vector3.new(seg - 4, 9, 0.5), CFrame.lookAt(p3(i2.X, 12, i2.Z), p3(0, 12, 0)), Color3.fromRGB(52, 60, 80), Enum.Material.Metal)
-		local band = teil(o, "Leuchtband", Vector3.new(seg - 1.5, 0.6, 0.4), CFrame.lookAt(p3(i2.X, 19, i2.Z), p3(0, 19, 0)), if i % 2 == 0 then CYAN else ROT, Enum.Material.Neon)
-		hof(o, band, 0.5, 0.85)
-		teil(o, "Fenster", Vector3.new(seg - 6, 5, 0.4), CFrame.lookAt(p3(i2.X, 25, i2.Z), p3(0, 25, 0)), Color3.fromRGB(20, 40, 70), Enum.Material.Glass)
-		teil(o, "Gesims", Vector3.new(seg + 0.4, 1.2, 1.6), CFrame.lookAt(p3(i2.X, 33.6, i2.Z), p3(0, 33.6, 0)), STAHL2, Enum.Material.Metal)
-		-- Wandpfeiler zwischen den Teilen
-		local pf = winkelPos(w + 180 / n, L.RADIUS - 0.6)
-		local pfeiler = teil(o, "Pfeiler", Vector3.new(2.6, 34, 2.6), CFrame.lookAt(p3(pf.X, 17, pf.Z), p3(0, 17, 0)), STAHL2, Enum.Material.Metal)
-		local kopf = teil(o, "Pfeilerlicht", Vector3.new(1.4, 1.4, 1.4), CFrame.lookAt(p3(pf.X * 0.985, 31, pf.Z * 0.985), p3(0, 31, 0)), if i % 2 == 0 then ROT else CYAN, Enum.Material.Neon)
-		hof(o, kopf, 1.2, 0.85)
-		if i % 4 == 0 then licht(kopf, kopf.Color, 40, 1.1) end -- jedes vierte leuchtet wirklich (die übrigen glühen nur): weniger Lichter für die Grafik
-		pfeiler.Name = "Pfeiler"
-	end
-	-- unsichtbare Sperre hoch über der Wand (niemand springt hinaus)
-	for i = 0, 11 do
-		local m = winkelPos(i * 30, L.RADIUS + 3)
-		local s = teil(o, "Sperre", Vector3.new(44, 70, 2), CFrame.lookAt(p3(m.X, 70, m.Z), p3(0, 70, 0)), STAHL, Enum.Material.SmoothPlastic, true)
-		s.Transparency = 1
-		s.CanQuery = false
-	end
-	-- Banner an der Wand: dunkler Stoff mit Leuchtkante. Die Bestie darauf malt jeder Rechner selbst (client/Wappen.luau): Motiv, Farbsatz, Drehung.
-	-- Drache und Hai hängen senkrecht und springen nach oben
-	local BESTIEN = { "Haimaul eis 90", "Kobra gift 0", "Drache rot -90", "Wolf eis 0", "Skorpion gift 0", "Oni rot 0" }
-	for i, w in { 30, 60, 180, 300, 330, 0 } do -- in der Mitte der Wandstücke, nicht vor den Pfeilern und nicht vor den Kojen
-		local m = winkelPos(w, L.RADIUS - 1.0)
-		local c = if i % 3 == 0 then Color3.fromRGB(70, 16, 26) elseif i % 3 == 1 then Color3.fromRGB(14, 34, 70) else Color3.fromRGB(14, 48, 36)
-		local cf = CFrame.lookAt(p3(m.X, 14.5, m.Z), p3(0, 14.5, 0))
-		teil(o, "Banner", Vector3.new(6, 15, 0.35), cf, c, Enum.Material.Leather):SetAttribute("Wappen", BESTIEN[i])
-		local kante = teil(o, "Bannerkante", Vector3.new(6.4, 0.5, 0.5), cf * CFrame.new(0, -7.6, 0), if i % 2 == 0 then CYAN else ROT, Enum.Material.Neon)
-		hof(o, kante, 0.4, 0.88)
-		teil(o, "Bannerstange", Vector3.new(7, 0.6, 0.6), cf * CFrame.new(0, 7.8, 0), HELL, Enum.Material.Metal)
-	end
-end
-
--- Hochhäuser hinter der Wand: bilden eine Stadt am Horizont (nur Zierde)
-local function stadt(o: Model)
-	local s = 91
-	local function zuf(): number
-		s = (s * 48271) % 2147483647
-		return s / 2147483647
-	end
-	for i = 0, 47 do
-		local w = i * 7.5 + zuf() * 4
-		local r = 118 + zuf() * 90
-		local h = 50 + zuf() * 150
-		local b = 14 + zuf() * 16
-		local m = winkelPos(w, r)
-		local cf = CFrame.lookAt(p3(m.X, h / 2, m.Z), p3(0, h / 2, 0))
-		local farbe = Color3.fromRGB(24 + zuf() * 20, 30 + zuf() * 24, 46 + zuf() * 30)
-		teil(o, "Hochhaus", Vector3.new(b, h, b), cf, farbe, Enum.Material.Concrete)
-		local akz = if zuf() < 0.5 then CYAN else (if zuf() < 0.5 then ROT else MAGENTA)
-		for k = 1, 3 do
-			local fy = h * (0.25 + 0.22 * k) + zuf() * 4
-			teil(o, "Fensterband", Vector3.new(b * 0.7, 1.6, 0.4), cf * CFrame.new(0, fy - h / 2, -b / 2 - 0.2), akz, Enum.Material.Neon) -- „−Z“ schaut zur Lobby (bis R-3.2 klebten sie hinten)
-			zuf() -- (früher: Durchsicht des Bandes; die Zufallsfolge bleibt gleich, damit die Stadt dieselbe ist)
-			-- nicht mehr durchsichtig: 144 halb durchsichtige Leuchtbänder musste die Grafik einzeln sortieren und übereinander malen
-		end
-		if zuf() < 0.5 then
-			local spitze = teil(o, "Antenne", Vector3.new(0.8, 14, 0.8), cf * CFrame.new(0, h / 2 + 7, 0), HELL, Enum.Material.Metal)
-			local blink = kugel(o, "Warnlicht", 1.6, spitze.Position + Vector3.new(0, 7.5, 0), Color3.fromRGB(255, 70, 60), Enum.Material.Neon)
-			blink.Name = "Warnlicht"
-		end
-	end
-end
-
-local function mitte(o: Model)
-	zyl(o, "Podest", 26, 1.6, p3(0, 0.8, 0), STAHL2, Enum.Material.Metal, true)
-	local r1 = zyl(o, "PodestRing", 24.5, 0.3, p3(0, 1.7, 0), CYAN, Enum.Material.Neon)
-	hof(o, r1, 0.8, 0.85)
-	zyl(o, "PodestFeld", 22.5, 0.3, p3(0, 1.75, 0), STAHL, Enum.Material.DiamondPlate)
-	-- (früher stand hier eine Säule mit Leuchtscheiben; jetzt schwebt hier das Hologramm aus Halle.luau)
-	local kern = kugel(o, "Kern", 1, p3(0, 21, 0), CYAN, Enum.Material.Neon)
-	kern.Transparency = 1
-	licht(kern, CYAN, 70, 1.6)
-	-- Schriftzug über dem Platz, unter den Deckenträgern (Unterkante 36,2) – sonst verdecken sie ihn
-	schild(o, "BLECHDUELL", Vector2.new(42, 9), p3(0, 31.5, 0), Color3.fromRGB(255, 58, 64), 100)
-	-- Treibende Funken über der Halle
-	local luft = teil(o, "Funken", Vector3.new(120, 1, 120), CFrame.new(p3(0, 4, 0)), STAHL, Enum.Material.SmoothPlastic)
-	luft.Transparency = 1
+-- Staub in der Luft der Halle, im Licht warm
+local function luft(o: Model)
+	local l = teil(o, "Funken", Vector3.new(160, 1, 160), CFrame.new(p3(0, 4, -10)), STAHL, Enum.Material.SmoothPlastic)
+	l.Transparency = 1
 	local pe = Instance.new("ParticleEmitter")
 	pe.Name = "Treiben" -- unter diesem Namen schaltet Leistung.luau Luft-Partikel auf „Mittel“ und „Niedrig“ ab
-	pe.Color = ColorSequence.new(CYAN)
-	pe.LightEmission = 0.9
-	pe.Size = NumberSequence.new(0.22)
-	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.2), NumberSequenceKeypoint.new(1, 1) })
-	pe.Rate = 18
+	pe.Color = ColorSequence.new(Color3.fromRGB(255, 220, 170))
+	pe.LightEmission = 0.5
+	pe.Size = NumberSequence.new(0.16)
+	pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.35), NumberSequenceKeypoint.new(1, 1) })
+	pe.Rate = 24
 	pe.Lifetime = NumberRange.new(8, 12)
 	pe.Speed = NumberRange.new(1, 3)
 	pe.EmissionDirection = Enum.NormalId.Top
 	pe.SpreadAngle = Vector2.new(30, 30)
-	pe.Parent = luft
+	pe.Parent = l
 end
 
--- Portale zum Abstimmen: Betritt man die Fläche, zählt das als Stimme für diese Karte
-local function portal(o: Model, nr: number, grad: number)
-	local m = winkelPos(grad, 50)
-	local pos = p3(m.X, 0, m.Z)
-	local cf = CFrame.lookAt(pos, p3(0, 0, 0)) -- −Z zeigt zur Mitte
-	local farbe = PORTALFARBEN[nr]
-	-- höchstens 0,6 hoch: Darüber geht man hinweg, sonst bekäme die Scheibe einen festen Rand (Huelle.luau)
-	local rand = zyl(o, "PortalRand", 17.5, 0.5, pos + Vector3.new(0, 0.16, 0), farbe, Enum.Material.Neon)
-	hof(o, rand, 0.7, 0.88)
-	zyl(o, "PortalScheibe", 16, 0.6, pos + Vector3.new(0, 0.2, 0), STAHL2, Enum.Material.Metal)
-	local feld = zyl(o, "PortalFeld", 13, 0.12, pos + Vector3.new(0, 0.54, 0), farbe, Enum.Material.Neon)
-	feld.Transparency = 0.85 -- fast klar: Darüber laufen die Lichtwellen (client/Portalbild.luau)
-	feld:SetAttribute("Nr", nr) -- der Spieler-Teil hängt hier „Passt zu deiner Aufgabe“ an (Einstieg)
-	local strahl = zyl(o, "PortalStrahl", 11, 30, pos + Vector3.new(0, 15, 0), farbe, Enum.Material.Neon)
-	strahl.Transparency = 0.93
-	licht(feld, farbe, 34, 1.3)
-	-- Rahmen: zwei Pfeiler, Bogen, Leuchtkanten
-	for _, x in { -10, 10 } do
-		teil(o, "PortalPfeiler", Vector3.new(2.6, 24, 2.6), cf * CFrame.new(x, 12, 6), STAHL, Enum.Material.Metal, true)
-		teil(o, "PortalFuss", Vector3.new(4, 1.4, 4), cf * CFrame.new(x, 0.7, 6), STAHL2, Enum.Material.DiamondPlate, true)
-		local k = teil(o, "PortalKante", Vector3.new(0.4, 22, 0.4), cf * CFrame.new(x * 0.9, 12, 4.55), farbe, Enum.Material.Neon)
-		hof(o, k, 0.4, 0.88)
-		teil(o, "PortalKopf", Vector3.new(3.4, 1.2, 3.4), cf * CFrame.new(x, 24.6, 6), STAHL2, Enum.Material.Metal)
-	end
-	teil(o, "PortalBogen", Vector3.new(24, 2.6, 3), cf * CFrame.new(0, 25, 6), STAHL, Enum.Material.Metal, true)
-	local bk = teil(o, "PortalBogenlicht", Vector3.new(21, 0.4, 0.4), cf * CFrame.new(0, 23.5, 4.4), farbe, Enum.Material.Neon)
-	hof(o, bk, 0.5, 0.88)
-	-- Bildschirm über dem Bogen
-	local gehaeuse = teil(o, "Gehaeuse", Vector3.new(22.6, 10.6, 1.2), cf * CFrame.new(0, 32, 6.2), STAHL2, Enum.Material.Metal)
-	gehaeuse.Name = "Gehaeuse"
-	local bild = teil(o, "Bildschirm", Vector3.new(21.4, 9.4, 0.3), cf * CFrame.new(0, 32, 5.5), Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
-	local rahmen = teil(o, "Bildrahmen", Vector3.new(22, 10, 0.2), cf * CFrame.new(0, 32, 5.6), farbe, Enum.Material.Neon)
-	rahmen.Transparency = 0.2
-	bild.CFrame = cf * CFrame.new(0, 32, 5.35)
-	local titel = schrift(bild, "Modus", 100, farbe, 0.34, 0.04)
-	local karte = schrift(bild, "Karte", 100, Color3.fromRGB(230, 236, 250), 0.3, 0.38)
-	local stimmen = schrift(bild, "0 Stimmen", 100, Color3.fromRGB(255, 220, 120), 0.24, 0.72)
-	schild(o, tostring(nr), Vector2.new(5, 5), cf.Position + Vector3.new(0, 40, 0), farbe, 100)
-	table.insert(portale, { x = m.X, z = m.Z, titel = titel, karte = karte, stimmen = stimmen, feld = feld, rand = rand })
+-- Portale zum Abstimmen: Betritt man die Fläche, zählt das als Stimme für diese Karte. Gebaut wird es in Portalbau.luau
+local function portal(o: Model, nr: number)
+	local q = HM.PORTALE[nr]
+	local p = Portalbau.bauen({ teil = teil, zyl = zyl, hof = hof, schrift = schrift, schild = schild, licht = licht }, o, nr, HM.portal(L.MITTE, nr), q.farbe)
+	p.x, p.z = q.x, q.z
+	table.insert(portale, p)
 end
 
 -- Geräte: öffnen das Menü an der richtigen Stelle (der Spieler-Teil lauscht auf die Eingabeaufforderung, Attribut „Reiter“)
@@ -308,32 +186,35 @@ local GERAETE: { { name: string, reiter: string, text: string, farbe: Color3 } }
 
 local function geraet(o: Model, nr: number, grad: number)
 	local g = GERAETE[nr]
-	local m = winkelPos(grad, 56)
-	local pos = p3(m.X, 0, m.Z)
-	local cf = CFrame.lookAt(pos, p3(0, 0, 0))
+	local m = winkelPos(grad, HM.GERAET_R)
+	local cf = CFrame.lookAt(p3(m.X, 0, m.Z), p3(0, 0, 0)) -- −Z zeigt zur Mitte
 	local farbe: Color3 = g.farbe
-	zyl(o, "GeraetSockel", 11, 0.8, pos + Vector3.new(0, 0.4, 0), STAHL2, Enum.Material.Metal, true)
-	local ring = zyl(o, "GeraetRing", 11.6, 0.2, pos + Vector3.new(0, 0.85, 0), farbe, Enum.Material.Neon)
-	hof(o, ring, 0.5, 0.88)
-	teil(o, "GeraetKorpus", Vector3.new(7, 3.4, 3.2), cf * CFrame.new(0, 2.5, 0), STAHL, Enum.Material.Metal, true)
-	teil(o, "GeraetBlende", Vector3.new(7.4, 0.5, 3.6), cf * CFrame.new(0, 4.4, 0), STAHL2, Enum.Material.Metal)
-	-- schräger Bildschirm
+	local W, FA, S = Hallenzeug, Hallenzeug.F, Hallenzeug.S
+	W.beginn(o, L.MITTE)
+	-- Schaltpult aus der Werkstatt: Riffelblech-Tritt, Gehäuse mit Streben, Rohrbügel, dicke Kabel nach hinten
+	W.kasten(cf, 10, 0.8, 6.4, 0, 0.4, 0.4, FA.riffel, Enum.Material.DiamondPlate, S.riffel, true, nil, nil, nil, "GeraetSockel")
+	W.kasten(cf, 7, 3.4, 3.2, 0, 2.5, 0, FA.blech2, Enum.Material.Metal, S.maschine, true, nil, nil, nil, "GeraetKorpus")
+	W.kasten(cf, 7.5, 0.5, 3.8, 0, 4.4, 0, FA.rost, Enum.Material.CorrodedMetal, S.rost, false, nil, nil, nil, "GeraetBlende")
+	for _, x in { -1, 1 } do
+		W.kasten(cf, 0.8, 4.2, 3.8, x * 3.7, 2.4, 0, FA.traeger, Enum.Material.Metal, S.traeger, false, nil, nil, nil, "GeraetWange")
+		W.kasten(cf, 0.6, 5, 0.9, x * 3.9, 6.6, 0.7, FA.traeger, Enum.Material.Metal, nil, false, math.rad(-22), nil, nil, "GeraetWange")
+	end
+	W.kasten(cf, 5.6, 2.4, 0.3, 0, 2.5, -1.65, FA.rost, Enum.Material.CorrodedMetal, S.rost, false, nil, nil, nil, "GeraetKlappe")
+	W.kasten(cf, 9.4, 0.14, 0.14, 0, 0.72, -2.84, farbe, Enum.Material.Neon, nil, false, nil, nil, nil, "GeraetLeiste")
+	for i = 0, 3 do W.kasten(cf, 3.2, 0.2, 0.3, 0, 1.75 + i * 0.5, -1.78, FA.dunkel, Enum.Material.Metal, nil, false, nil, nil, nil, "Feinheit") end
+	-- schräger Bildschirm; die Farbe des Geräts steckt in Schrift, Leiste und Tasten
 	local bg = cf * CFrame.new(0, 6.0, -0.5) * CFrame.Angles(math.rad(-22), 0, 0)
-	teil(o, "GeraetRueck", Vector3.new(7.2, 4.4, 0.8), bg * CFrame.new(0, 0, 0.6), STAHL2, Enum.Material.Metal)
-	local rahmen = teil(o, "GeraetRahmen", Vector3.new(6.9, 4.1, 0.2), bg * CFrame.new(0, 0, 0.12), farbe, Enum.Material.Neon)
-	rahmen.Transparency = 0.25
-	local bild = teil(o, "GeraetBild", Vector3.new(6.4, 3.6, 0.2), bg * CFrame.new(0, 0, 0), Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
-	bild.Name = "GeraetBild"
+	W.kasten(bg, 7.3, 4.5, 0.8, 0, 0, 0.6, FA.blech2, Enum.Material.Metal, S.maschine, false, nil, nil, nil, "GeraetRueck")
+	W.kasten(bg, 6.9, 4.1, 0.2, 0, 0, 0.12, FA.dunkel, Enum.Material.Metal, nil, false, nil, nil, nil, "GeraetRahmen")
+	W.kasten(bg, 6.4, 0.16, 0.2, 0, -1.92, 0, farbe, Enum.Material.Neon, nil, false, nil, nil, nil, "GeraetLeiste")
+	local bild = teil(o, "GeraetBild", Vector3.new(6.4, 3.6, 0.2), bg, Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
 	schrift(bild, g.name, 70, farbe, 0.55, 0.08)
 	schrift(bild, g.text, 40, Color3.fromRGB(215, 224, 240), 0.28, 0.62)
-	-- Tasten und Kabel
-	for i = -2, 2 do
-		local t = teil(o, "Taste", Vector3.new(0.7, 0.2, 0.7), cf * CFrame.new(i * 1.1, 4.75, 1.1), if i % 2 == 0 then farbe else HELL, if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Metal)
-		t.Name = "Taste"
-	end
-	zyl(o, "GeraetKabel", 0.5, 4, pos + Vector3.new(0, 2, 1.6), Color3.fromRGB(20, 22, 30), Enum.Material.Rubber)
-	local wand = winkelPos(grad, 71)
-	schild(o, g.name, Vector2.new(15, 3.2), p3(wand.X, 19.4, wand.Z), farbe, 130) -- über der Koje, nicht davor
+	for i = -2, 2 do teil(o, "Taste", Vector3.new(0.7, 0.2, 0.7), cf * CFrame.new(i * 1.1, 4.75, 1.1), if i % 2 == 0 then farbe else HELL, if i % 2 == 0 then Enum.Material.Neon else Enum.Material.Metal) end
+	W.liegend(cf, "x", 6.4, 0.4, 0, 8.6, 1.6, FA.stahl, Enum.Material.Metal, nil, false, "GeraetBuegel")
+	for _, x in { -1.6, 1.2 } do W.kabel((cf * CFrame.new(x, 2, 1.5)).Position, (cf * CFrame.new(x * 2, 0.3, 6)).Position, 0.3, 3, 0.5, FA.gummi, "Fassade") end
+	local wand = winkelPos(grad, HM.GANG_INNEN - 1.2)
+	schild(o, g.name, Vector2.new(15, 3.2), p3(wand.X, 21.4, wand.Z), farbe, 130) -- am Geländer über der Koje
 	-- Eingabeaufforderung (E / Antippen)
 	local pr = Instance.new("ProximityPrompt")
 	pr.AutoLocalize = false
@@ -348,80 +229,14 @@ local function geraet(o: Model, nr: number, grad: number)
 	pr.Parent = bild
 end
 
-local function einrichtung(o: Model)
-	-- Ringbänke
-	for i = 0, 9 do
-		local w = i * 36 + 18
-		if not (w > 330 or w < 30) then -- vor den Portalen bleibt Platz
-			local m = winkelPos(w, 36)
-			local cf = CFrame.lookAt(p3(m.X, 0, m.Z), p3(0, 0, 0))
-			teil(o, "Sitz", Vector3.new(9, 0.6, 2.6), cf * CFrame.new(0, 1.6, 0), Color3.fromRGB(122, 78, 44), Enum.Material.WoodPlanks)
-			teil(o, "Lehne", Vector3.new(9, 2.2, 0.5), cf * CFrame.new(0, 2.8, 1.2) * CFrame.Angles(math.rad(-8), 0, 0), Color3.fromRGB(122, 78, 44), Enum.Material.WoodPlanks)
-			for _, x in { -4, 4 } do
-				teil(o, "Bank-Fuss", Vector3.new(0.7, 1.6, 2.6), cf * CFrame.new(x, 0.8, 0), STAHL2, Enum.Material.Metal)
-			end
-			local leiste = teil(o, "Bank-Licht", Vector3.new(8.6, 0.18, 0.18), cf * CFrame.new(0, 0.45, -1.2), CYAN, Enum.Material.Neon)
-			leiste.Name = "Bank-Licht"
-		end
-	end
-	-- Pflanzentöpfe am Rand: zwischen den Kojen und im Norden
-	for i, w in { 99, 125, 151, 172.5, 187.5, 209, 235, 261, 40, 52, 66, 294, 308, 320, 12, 348 } do
-		local m = winkelPos(w, 71)
-		zyl(o, "Topf", 4.2, 3, p3(m.X, 1.5, m.Z), Color3.fromRGB(70, 74, 88), Enum.Material.Concrete)
-		zyl(o, "Erde", 3.6, 0.3, p3(m.X, 3.05, m.Z), Color3.fromRGB(60, 44, 34), Enum.Material.Ground)
-		for k = 0, 3 do
-			local a = k * PI / 2 + i
-			kugel(o, "Laub", 3.2 - k * 0.35, p3(m.X + math.cos(a) * 0.9, 4.2 + k * 0.9, m.Z + math.sin(a) * 0.9), Color3.fromRGB(46 + k * 10, 130 + k * 14, 70), Enum.Material.Grass)
-		end
-	end
-	-- Stehlampen
-	for i, w in { 99, 125, 151, 180, 209, 235, 261, 36, 58, 74, 286, 302, 324, 15, 345 } do
-		local m = winkelPos(w, 66)
-		zyl(o, "Lampenmast", 0.7, 10, p3(m.X, 5, m.Z), STAHL2, Enum.Material.Metal)
-		zyl(o, "Lampenfuss", 2.2, 0.8, p3(m.X, 0.4, m.Z), STAHL, Enum.Material.Metal)
-		local k = kugel(o, "Lampenkopf", 1.9, p3(m.X, 10.6, m.Z), if i % 2 == 0 then ROT else CYAN, Enum.Material.Neon)
-		hof(o, k, 1.3, 0.85)
-		if i % 2 == 0 then licht(k, k.Color, 34, 1.15) end -- jede zweite Lampe leuchtet wirklich, etwas heller und weiter
-	end
-	-- Kisten- und Fassstapel nahe der Wand (zwischen den Pflanzen)
-	for _, w in { 46, 60, 300, 314 } do
-		local m = winkelPos(w, 70)
-		local cf = CFrame.lookAt(p3(m.X, 0, m.Z), p3(0, 0, 0))
-		for k = 0, 2 do
-			local c = teil(o, "Kiste", Vector3.new(3.6, 3.6, 3.6), cf * CFrame.new(k * 3.9 - 3.9, 1.8, 0) * CFrame.Angles(0, k * 0.05, 0), Color3.fromRGB(110, 84, 54), Enum.Material.WoodPlanks, true)
-			teil(o, "Kistenband", Vector3.new(3.7, 0.4, 3.7), c.CFrame * CFrame.new(0, 0.9, 0), Color3.fromRGB(60, 64, 76), Enum.Material.Metal)
-			teil(o, "Kistenband", Vector3.new(3.7, 0.4, 3.7), c.CFrame * CFrame.new(0, -0.9, 0), Color3.fromRGB(60, 64, 76), Enum.Material.Metal)
-		end
-		teil(o, "Kiste", Vector3.new(3.4, 3.4, 3.4), cf * CFrame.new(0, 5.3, 0) * CFrame.Angles(0, 0.3, 0), Color3.fromRGB(122, 94, 60), Enum.Material.WoodPlanks, true)
-		zyl(o, "Fass", 3, 3.6, p3(m.X + 5, 1.8, m.Z), Color3.fromRGB(150, 56, 40), Enum.Material.Metal, true)
-		zyl(o, "Fassband", 3.15, 0.3, p3(m.X + 5, 1.2, m.Z), HELL, Enum.Material.Metal)
-		zyl(o, "Fassband", 3.15, 0.3, p3(m.X + 5, 2.5, m.Z), HELL, Enum.Material.Metal)
-	end
-	-- Hängelampen und Träger über der Halle
-	for i = 0, 11 do
-		local m = winkelPos(i * 30 + 15, 44)
-		teil(o, "Hangeseil", Vector3.new(0.2, 12, 0.2), CFrame.new(p3(m.X, 34, m.Z)), HELL, Enum.Material.Metal)
-		local s = zyl(o, "Hangeschirm", 4.6, 0.7, p3(m.X, 27.6, m.Z), STAHL2, Enum.Material.Metal)
-		s.Name = "Hangeschirm"
-		local l = zyl(o, "Hangelicht", 3.8, 0.25, p3(m.X, 27.1, m.Z), Color3.fromRGB(255, 236, 190), Enum.Material.Neon)
-		if i % 2 == 0 then licht(l, Color3.fromRGB(255, 226, 170), 52, 1.4) end -- jede zweite, dafür heller
-	end
-	for i = 0, 7 do
-		local w = i * 45
-		local m = winkelPos(w, 40)
-		teil(o, "Traeger", Vector3.new(1.6, 1.6, 80), CFrame.lookAt(p3(m.X, 37, m.Z), p3(0, 37, 0)), STAHL2, Enum.Material.Metal)
-	end
-	zyl(o, "Traegerring", 82, 1.4, p3(0, 37, 0), STAHL2, Enum.Material.Metal).Transparency = 1
-end
-
 local function statuen(o: Model)
 	-- Vier legendäre Skins als Denkmäler: Muster, Flügel und Funken legt der eigene Rechner an (client/SkinLeben.luau)
 	local SKINS = { 40, 41, 46, 52 }
 	for i = 1, 4 do
-		local m = winkelPos(({ 72, 108, 252, 288 })[i], 26)
-		zyl(o, "StatuePodest", 9, 2.4, p3(m.X, 1.2, m.Z), STAHL2, Enum.Material.Metal, true)
-		local r = zyl(o, "StatuePodestRing", 9.6, 0.25, p3(m.X, 2.2, m.Z), if i % 2 == 0 then ROT else CYAN, Enum.Material.Neon)
-		hof(o, r, 0.6, 0.88)
+		local m = Vector3.new(HM.STATUEN[i][1], 0, HM.STATUEN[i][2])
+		local fuss = zyl(o, "StatuePodest", 9, 2.4, p3(m.X, 1.2, m.Z), Hallenzeug.F.beton, Enum.Material.Concrete, true)
+		KB.auftragen(fuss, Hallenzeug.S.beton)
+		KB.auftragen(zyl(o, "StatuePodestRing", 9.5, 0.5, p3(m.X, 2.1, m.Z), Hallenzeug.F.rost, Enum.Material.CorrodedMetal), Hallenzeug.S.rost)
 		local ok, f = pcall(function()
 			local s: any = D.SKINS[SKINS[i] + 1]
 			return Bau.roboter({ name = "Statue", farbe = Bau.farbe(s.c1), arm = Bau.farbe(s.arm or s.c2), skin = SKINS[i], akzent = if i % 2 == 0 then ROT else CYAN, waffe = ({ 2, 5, 6, 9 })[i], mass = 1.6 })
@@ -429,7 +244,7 @@ local function statuen(o: Model)
 		if ok and f then
 			local hum = f:FindFirstChildOfClass("Humanoid")
 			if hum then hum:Destroy() end
-			f:PivotTo(CFrame.lookAt(p3(m.X, 2.4 + 2.3 * 1.6, m.Z), p3(0, 2.4 + 2.3 * 1.6, 0))) -- steht mit den Stiefeln auf dem Podest
+			f:PivotTo(CFrame.lookAt(p3(m.X, 2.4 + 2.3 * 1.6, m.Z), p3(HM.START.X, 2.4 + 2.3 * 1.6, HM.START.Z))) -- steht mit den Stiefeln auf dem Podest
 			for _, d in f:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.Anchored = true
@@ -449,55 +264,80 @@ local function statuen(o: Model)
 	end
 end
 
+-- Uhr und Hinweis auf drei Tafeln: über dem Portal auf der Achse (Blick beim Ankommen), zwischen den Beinen des Kolosses (Blick von den Portalen)
+-- und groß über dem Laufgang im Süden (Blick von weit hinten)
 local function anzeigeBauen(o: Model)
-	-- großer Bildschirm über dem mittleren Portal: Uhr und Hinweis
-	local m = winkelPos(0, 70.5)
-	local cf = CFrame.lookAt(p3(m.X, 0, m.Z), p3(0, 0, 0))
-	teil(o, "TafelRahmen", Vector3.new(40, 11, 1.4), cf * CFrame.new(0, 29, 0), STAHL2, Enum.Material.Metal)
-	local bild = teil(o, "TafelBild", Vector3.new(38, 9.2, 0.4), cf * CFrame.new(0, 29, -0.9), Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
-	local k = teil(o, "TafelKante", Vector3.new(38.6, 9.8, 0.2), cf * CFrame.new(0, 29, -0.75), CYAN, Enum.Material.Neon)
-	k.Transparency = 0.25
-	anzeige.zeit = schrift(bild, "Stimm ab", 100, Color3.fromRGB(255, 220, 120), 0.5, 0.05)
-	anzeige.hinweis = schrift(bild, "Tritt auf ein Portal oder öffne ein Gerät", 46, Color3.fromRGB(215, 224, 240), 0.3, 0.62)
+	for i, q in { { V0 = Vector3.new(0, 45.6, -74.4), b = 17, h = 6.4, seil = 18, sued = true }, { V0 = HM.KOLOSS + Vector3.new(0, 21.4, -3.6), b = 11, h = 4.4, seil = 5, sued = false },
+		{ V0 = Vector3.new(0, 43.6, HM.RADIUS - 3), b = 40, h = 10, seil = 5, sued = false } } do
+		local ort = p3(q.V0.X, q.V0.Y, q.V0.Z)
+		local cf = CFrame.lookAt(ort, ort + Vector3.new(0, 0, if q.sued then 1 else -1)) -- −Z zeigt zum Betrachter
+		KB.auftragen(teil(o, "TafelRahmen", Vector3.new(q.b + 0.9, q.h + 0.9, 0.9), cf * CFrame.new(0, 0, 0.6), Hallenzeug.F.blech2, Enum.Material.Metal), Hallenzeug.S.maschine)
+		local bild = teil(o, "TafelBild", Vector3.new(q.b, q.h, 0.3), cf, Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
+		for _, x in { -1, 1 } do teil(o, "TafelKette", Vector3.new(0.3, q.seil, 0.3), cf * CFrame.new(x * q.b * 0.36, q.h / 2 + q.seil / 2 + 0.1, 0.6), HELL, Enum.Material.Metal) end
+		table.insert(anzeige.zeit, schrift(bild, "Stimm ab", 100, Color3.fromRGB(255, 220, 120), 0.5, 0.05))
+		table.insert(anzeige.hinweis, schrift(bild, "Tritt auf ein Portal oder öffne ein Gerät", 46, Color3.fromRGB(215, 224, 240), 0.3, 0.62))
+	end
 end
 
 -- Was man sieht, ist auch hier fest (Huelle.luau): Bänke, Töpfe, Lampen, Statuen, Automaten, Theke, Werkstatt …
--- Hinter die Scheiben der Kojen und höher als 16,9 kommt niemand (höchster Stand 8,1 auf einem Gerät + Sprung 3,85 + Körper 4,6).
-local function erreichbar(x: number, y: number, z: number): boolean
+-- Unten kommt niemand hinter die Scheiben der Kojen und höher als 16,9 (höchster Stand 8,1 auf einem Gerät + Sprung 3,85 + Körper 4,6). Auf dem Laufgang und
+-- den Treppen gilt dasselbe noch einmal, vom Gang aus gemessen.
+function L.erreichbar(x: number, y: number, z: number): boolean
 	local dx, dz = x - L.MITTE.X, z - L.MITTE.Z
-	return y < 16.9 and dx * dx + dz * dz < L.RADIUS * L.RADIUS and not Halle.hinterGlas(dx, dz)
+	local grad, r = HM.richtung(dx, dz)
+	if r >= L.RADIUS then return false end
+	if y < 16.9 then return not Halle.hinterGlas(dx, dz) end
+	return y > HM.GANG_HOCH - 0.6 and y < HM.GANG_HOCH + 15 and r > HM.GANG_INNEN - 1.5 and grad > HM.TREPPE_UNTEN and grad < 360 - HM.TREPPE_UNTEN
 end
 local function festmachen(o: Instance, schritt: number)
-	Huelle.bauen(o, o, { x = L.MITTE.X, z = L.MITTE.Z, w = 2 * L.RADIUS, h = 2 * L.RADIUS, name = "Lobby " .. schritt, erreichbar = erreichbar })
+	Huelle.bauen(o, o, { x = L.MITTE.X, z = L.MITTE.Z, w = 2 * L.RADIUS, h = 2 * L.RADIUS, name = "Lobby " .. schritt, erreichbar = L.erreichbar })
 end
 
 local kleid: { [Player]: { any } } = {} -- Farben, Hut, Skin und Aura der Lobby-Figur
 local steht: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any -- in diesem Portal steht er gerade (0 = in keinem)
-local HAPPEN = 60 -- Zierteile je Bild
+local HAPPEN, DINGE = 60, 200 -- Zierteile je Bild; Modelle (Waffen, Denkmäler) zählen mit allem, was darin steckt
 L.sofort = false -- nur für Tests: alles in einem Rutsch
 function L.bauen()
 	if ordner then return end
 	local o = Instance.new("Model")
 	o.Name = "Lobby"
 	portale = {}
-	boden(o)
-	wand(o)
-	mitte(o)
-	for i, g in { -48, 0, 48 } do portal(o, i, g) end
-	for i, g in { 112, 138, 164, 196, 222, 248 } do geraet(o, i, g) end
+	local leben = Instance.new("Folder")
+	leben.Name = "Leben"
+	Hallenbau.boden(o, L.MITTE)
+	Hallenbau.wand(o, L.MITTE)
+	luft(o)
+	for i in HM.PORTALE do portal(o, i) end
+	for i, g in HM.KOJEN do geraet(o, i, g) end
 	anzeigeBauen(o)
 	Bestenliste.bauen(o, L.MITTE)
+	Halle.beleben(leben, L.MITTE)
+	leben.Parent = o
 	festmachen(o, 0)
-	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Stadt, Einrichtung und Statuen (der größte Teil der Lobby)
-	-- kommen in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
+	-- Boden, Wand, Portale, Geräte und Anzeige stehen sofort. Alles andere (der größte Teil der Lobby)
+	-- kommt in Häppchen nach – sonst entsteht nach jedem Match alles in einem einzigen Bild (Ruckler).
 	local lager = Instance.new("Model")
-	local schritte = { stadt, einrichtung, statuen, function(l: Model) Halle.bauen(l, L.MITTE) end }
+	local mi = L.MITTE
+	local schritte: { (l: Model) -> () } = {
+		function(l) Hallenkoloss.bauen(l, leben, mi) end,
+		function(l) Hallenbau.galerie(l, mi) end,
+		statuen,
+		function(l) Halle.bauen(l, mi) end,
+		function(l) Hallenzier.winkel(l, mi, leben) end,
+		function(l) Hallenzier.promenade(l, mi) end,
+		function(l) Hallenzier.oben(l, mi) end,
+		function(l) Hallenzier.rand(l, mi) end,
+		function(l) Hallenzier.wand(l, mi, leben) end,
+		function(l) Hallenbau.dach(l, mi) end,
+		function(l) Hallenbau.draussen(l, mi) end,
+	}
+	local FEST = 9 -- bis zu diesem Schritt kommt man an die Dinge heran (die Banner hängen in Sprunghöhe über dem Laufgang); Dach und Stadt brauchen keine Hüllen
 	o.Parent = workspace
 	ordner = o
 	if L.sofort then
 		for i, s in schritte do
 			s(lager)
-			if i > 1 then festmachen(lager, i) end -- (die Stadt steht draußen)
+			if i <= FEST then festmachen(lager, i) end
 			for _, t in lager:GetChildren() do t.Parent = o end
 		end
 		lager:Destroy()
@@ -509,7 +349,7 @@ function L.bauen()
 			task.wait()
 			if ordner ~= o then break end -- Lobby inzwischen wieder abgebaut: Rest wegwerfen
 			s(lager)
-			if nr > 1 then
+			if nr <= FEST then
 				task.wait() -- Die Hüllen werden nur beim ersten Mal gerechnet (Serverstart), danach sind sie gemerkt
 				if ordner ~= o then break end
 				festmachen(lager, nr) -- noch im Lager: Die Kennzeichen für „Niedrig“ müssen dran sein, bevor ein Spieler die Teile bekommt
@@ -519,8 +359,12 @@ function L.bauen()
 			while i <= #rest and ordner == o do
 				task.wait()
 				if ordner ~= o then break end
-				for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = o end
-				i += HAPPEN
+				local bis, dinge = math.min(i + HAPPEN - 1, #rest), 0
+				while i <= bis and dinge < DINGE do
+					dinge += 1 + #rest[i]:GetDescendants()
+					rest[i].Parent = o
+					i += 1
+				end
 			end
 		end
 		lager:Destroy()
@@ -533,7 +377,7 @@ function L.abbauen()
 		ordner = nil
 	end
 	portale = {}
-	anzeige = { zeit = nil, hinweis = nil }
+	anzeige = { zeit = {}, hinweis = {} }
 	for sp, f in figuren do
 		f:Destroy()
 		figuren[sp] = nil
@@ -546,10 +390,18 @@ function L.da(): boolean
 end
 
 function L.startpunkt(): Vector3
-	local w = 122 + math.random() * 116 -- zwischen den Denkmälern bei 108° und 252° (vorher stand jeder Neunte mitten in einem)
-	local r = 18 + math.random() * 8
-	local m = winkelPos(w, r)
-	return p3(m.X, 3.7, m.Z)
+	-- ein paar Mal würfeln: nicht dort, wo gerade schon jemand steht
+	local wo = p3(0, 3.7, 0)
+	for _ = 1, 12 do
+		wo = p3(HM.START.X + (math.random() * 2 - 1) * HM.STARTFELD.X, 3.7, HM.START.Z + (math.random() * 2 - 1) * HM.STARTFELD.Z)
+		local frei = true
+		for _, f in figuren do
+			local w = f.PrimaryPart
+			if w and (w.Position - wo).Magnitude < 4.5 then frei = false end
+		end
+		if frei then break end
+	end
+	return wo
 end
 
 -- Spieler stellt sich in die Lobby (als Roboter ohne Waffe)
@@ -557,7 +409,7 @@ function L.dazu(sp: Player, farbe: Color3, arm: Color3?, hut: number?, skin: num
 	if not ordner or figuren[sp] then return end
 	local f = Bau.roboter({ name = sp.DisplayName, farbe = farbe, akzent = CYAN, arm = arm, hut = hut, skin = skin, aura = aura })
 	local pos = L.startpunkt()
-	f:PivotTo(wo or CFrame.lookAt(pos, p3(0, pos.Y - L.MITTE.Y, 0)))
+	f:PivotTo(wo or CFrame.lookAt(pos, p3(HM.START.X, pos.Y - L.MITTE.Y, HM.START.Z - 140))) -- Blick zu den Portalen; so sind auch vom Rand alle sieben im Bild
 	figuren[sp] = f
 	if not wo then steht[sp] = nil end -- frisch hingestellt (nicht nur umgezogen)
 	kleid[sp] = { farbe, arm, hut, skin, aura }
@@ -641,7 +493,7 @@ function L.pruefen(stimmen: { [Player]: number }, anzahl: number): boolean
 			figuren[sp] = nil
 		else
 			local lokal = w.Position - L.MITTE
-			if lokal.Y < -20 or math.abs(lokal.X) > 120 or math.abs(lokal.Z) > 120 then
+			if lokal.Y < -20 or math.abs(lokal.X) > L.RADIUS + 8 or math.abs(lokal.Z) > L.RADIUS + 8 then
 				local pos = L.startpunkt()
 				f:PivotTo(CFrame.new(pos))
 			else
@@ -663,21 +515,35 @@ function L.pruefen(stimmen: { [Player]: number }, anzahl: number): boolean
 	return geaendert
 end
 
+-- Mitten im Match wartet hier, wer nichts tut: Dann gibt es nichts zu wählen. Über jedem Portal steht nur seine Spielart
+function L.ruhend(namen: { string })
+	for i, p in portale do
+		if p.titel then p.titel.Text = namen[i] or "" end
+		if p.karte then p.karte.Text = "" end
+		if p.stimmen then p.stimmen.Text = "" end
+		if p.feld then p.feld.Transparency = 0.62 end
+	end
+	for _, t in anzeige.zeit do t.Text = "LOBBY" end
+	for _, t in anzeige.hinweis do t.Text = "" end
+end
+
 -- Bildschirme: Auswahl, Stimmen und Zeit. wahl = Liste { modusName, karteName }, zaehl = Stimmen je Eintrag.
 function L.anzeigen(wahl: { any }, zaehl: { number }, rest: number?, wartet: boolean, meine: { [Player]: number }?)
+	local best = 0
+	for _, n in zaehl do best = math.max(best, n) end
 	for i, p in portale do
 		local w = wahl[i]
 		if w then
 			if p.titel then p.titel.Text = tostring(w.modusName) end
 			if p.karte then p.karte.Text = tostring(w.karteName) end
 			local n = zaehl[i] or 0
-			if p.stimmen then p.stimmen.Text = if n == 0 then "noch keine Stimme" elseif n == 1 then "1 Stimme" else n .. " Stimmen" end
-			if p.feld then p.feld.Transparency = if n > 0 then 0.6 else 0.85 end
+			if p.stimmen then p.stimmen.Text = if n == 0 then "" elseif n == 1 then "1 Stimme" else n .. " Stimmen" end
+			if p.feld then p.feld.Transparency = if n == 0 then 0.62 elseif n == best then 0.25 else 0.45 end -- Glut in den Fugen des Bodens: wer vorn liegt, leuchtet am hellsten
 		end
 	end
-	if anzeige.zeit then anzeige.zeit.Text = if wartet then "Stimm ab" else "Start in " .. tostring(rest or 0) .. " s" end
-	if anzeige.hinweis then
-		anzeige.hinweis.Text = if wartet then "Tritt auf ein Portal – das Match startet kurz nach der ersten Stimme" else "Noch umentscheiden? Tritt auf ein anderes Portal"
+	for _, t in anzeige.zeit do t.Text = if wartet then "Stimm ab" else "Start in " .. tostring(rest or 0) .. " s" end
+	for _, t in anzeige.hinweis do
+		t.Text = if wartet then "Tritt auf ein Portal – das Match startet kurz nach der ersten Stimme" else "Noch umentscheiden? Tritt auf ein anderes Portal"
 	end
 end
 

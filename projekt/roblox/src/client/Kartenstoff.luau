@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local KB = require(RS.Shared.Kartenbild)
 local StoffDaten = require(RS.Shared.StoffDaten)
+local BildLobby = require(RS.Shared.BildLobby)
 local Leistung = require(script.Parent.Leistung)
 
 local KS = {}
@@ -98,8 +99,16 @@ local function laden(name: string)
 	end)
 end
 
+-- Karte oder Lobby? Es zählt, wo die Kamera steht: nie beide zugleich, das wären doppelt so viele Bilder im Grafikspeicher
+KS.LOBBY_WEIT = 420
+local function gezeigt(): Instance?
+	local kt, lobby, cam = workspace:FindFirstChild("Karte"), workspace:FindFirstChild("Lobby"), workspace.CurrentCamera
+	local boden = lobby and lobby:FindFirstChild("Boden")
+	if boden and boden:IsA("BasePart") and cam and (cam.CFrame.Position - boden.Position).Magnitude < KS.LOBBY_WEIT then return lobby end
+	return kt
+end
 function KS.pruefen()
-	local kt, s = workspace:FindFirstChild("Karte"), Leistung.stufe
+	local kt, s = gezeigt(), Leistung.stufe
 	if kt ~= karte or s ~= stufe then
 		if kt ~= karte then
 			table.clear(versucht)
@@ -109,7 +118,7 @@ function KS.pruefen()
 			verbindung = if kt then kt.DescendantAdded:Connect(function() neues = true end) else nil
 		end
 		karte, stufe = kt, s
-		bild = KB.fuer(if kt then kt:GetAttribute("Bild") :: string? else nil)
+		bild = if kt and kt.Name == "Lobby" then BildLobby.Lobby else KB.fuer(if kt then kt:GetAttribute("Bild") :: string? else nil)
 		for n in gilt do KB.erlauben(n, false) end
 		table.clear(gilt)
 		for _, n in if bild then KB.stoffe(bild, s) else {} do

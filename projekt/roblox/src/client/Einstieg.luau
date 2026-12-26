@@ -10,6 +10,7 @@ local Netz = require(RS.Shared.Netz)
 local Text = require(script.Parent.Text)
 local Glas = require(script.Parent.Glas)
 local W = require(script.Parent.Werk)
+local Wahlfeld = require(script.Parent.Wahlfeld)
 
 local E = {}
 
@@ -222,9 +223,9 @@ function E.portalSchilder(s: any)
 		local passt = w ~= nil and Gui.passtZurAufgabe(w.modus)
 		local b = schilder[feld]
 		if passt and not b then
-			-- Die Portal-Scheibe ist eine gekippte Walze, und jeder Versatz eines Schilds dreht sich mit ihr. Darum hängt es an einem eigenen Punkt darüber.
+			-- Die Portal-Scheibe ist eine gekippte Walze, und jeder Versatz eines Schilds dreht sich mit ihr. Darum hängt es an einem eigenen Punkt darüber, oberhalb des Bildschirms.
 			local scheibe = feld :: BasePart
-			local punkt = neu("Attachment", { Name = "AufgabePunkt", Position = scheibe.CFrame:PointToObjectSpace(scheibe.Position + Vector3.new(0, 20, 0)) }, scheibe)
+			local punkt = neu("Attachment", { Name = "AufgabePunkt", Position = scheibe.CFrame:PointToObjectSpace(scheibe.Position + Vector3.new(0, 34.6, 0)) }, scheibe)
 			b = neu("BillboardGui", { AutoLocalize = false, Name = "PasstZurAufgabe", Adornee = punkt, Size = UDim2.fromScale(17, 2.6), MaxDistance = 160, LightInfluence = 0 }, scheibe)
 			local t = neu("TextLabel", { BackgroundColor3 = AKZENT, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Text = "Passt zu deiner Aufgabe", TextScaled = true, Font = Enum.Font.GothamBold, TextColor3 = WEISS }, b)
 			neu("UICorner", { CornerRadius = UDim.new(0.5, 0) }, t)
@@ -264,6 +265,7 @@ function E.start(gui: any)
 	Gui.startKarte = E.karte
 	Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 		E.portalSchilder(s)
+		Wahlfeld.schilder(s)
 	end)
 	Netz.holen("Profil").OnClientEvent:Connect(function(p: any)
 		E.neuesProfil(p)

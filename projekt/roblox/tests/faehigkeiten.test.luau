@@ -137,7 +137,7 @@ for _, g in GROESSEN do
 end
 pruefe("Wahl-Karten: Das Bild ist die Hauptsache – mindestens 145 px am PC, 90 px am Handy (während die anderen kämpfen 100 und 60)", #zuKlein == 0, if #zuKlein > 0 then #zuKlein .. " zu klein, z. B. " .. zuKlein[1] else table.concat(groessen, ", "))
 pruefe("Wahl-Karten: 3 und 4 nebeneinander bleiben auf allen Größen im Bild, und auf der Karte liegt nichts übereinander", #klemmt == 0, if #klemmt > 0 then #klemmt .. " Fehler, z. B. " .. klemmt[1] else nil)
-pruefe("Wahl-Karten: Name und Text aller 44 Fähigkeiten bleiben lesbar, auch lang und in allen Sprachen", #eng == 0, if #eng > 0 then #eng .. " zu eng, z. B. " .. table.concat(eng, ", ", 1, math.min(6, #eng))
+pruefe("Wahl-Karten: Name und Text aller 50 Fähigkeiten bleiben lesbar, auch lang und in allen Sprachen", #eng == 0, if #eng > 0 then #eng .. " zu eng, z. B. " .. table.concat(eng, ", ", 1, math.min(6, #eng))
 	else "kleinste Schrift " .. tostring(lesbar.Titel) .. " / " .. tostring(lesbar.Text) .. ", im Kampf " .. tostring(lesbar[" im KampfTitel"]) .. " / " .. tostring(lesbar[" im KampfText"]))
 -- Zusammengefaltet (nur die Überschrift) darf nichts das Fenster wieder aufziehen
 do

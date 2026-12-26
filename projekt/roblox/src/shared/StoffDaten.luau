@@ -6,14 +6,26 @@ local c = Color3.fromRGB
 local M = Enum.Material
 return {
 	VARIANTEN = {
+		BD_Asphalt = { M.Asphalt :: Enum.Material, c(125, 125, 125), 11264908056, 11264908506, 11264908394 },
+		BD_Backstein = { M.Brick :: Enum.Material, c(157, 136, 111), 11286320790, 11286322355, 11286321538 },
 		BD_Balken = { M.Wood :: Enum.Material, c(150, 124, 110), 13062742897, 13062749942, 13062737028 },
+		BD_Beton = { M.Concrete :: Enum.Material, c(216, 216, 216), 100279855158442, 17625608783, 17625606986 },
 		BD_BetonFleck = { M.Concrete :: Enum.Material, c(195, 194, 194), 10443938843, 10443939759, 10443936610 },
 		BD_Blech = { M.Metal :: Enum.Material, c(180, 190, 203), 10444111917, 10444111846, 10444111090 },
+		BD_BlechAlt = { M.CorrodedMetal :: Enum.Material, c(158, 155, 151), 10434469001, 10434468663, 10434468203 },
 		BD_Bretter = { M.WoodPlanks :: Enum.Material, c(170, 180, 170), 10411292759, 10411293766, 10411293139 },
 		BD_Diele = { M.WoodPlanks :: Enum.Material, c(104, 104, 96), 10411236587, 10411235421, 10411235514 },
 		BD_Kistenholz = { M.WoodPlanks :: Enum.Material, c(137, 131, 134), 11256616157, 11256618279, 11256618836 },
+		BD_Maschine = { M.Metal :: Enum.Material, c(173, 169, 166), 10438682598, 10438682708, 10438682013 },
+		BD_Platten = { M.Metal :: Enum.Material, c(132, 132, 132), 10434461116, 10434461167, 10434461315 },
+		BD_PutzBlatt = { M.Concrete :: Enum.Material, c(149, 138, 123), 12913282939, 12913284954, 12913281132 },
+		BD_Riffel = { M.DiamondPlate :: Enum.Material, c(195, 198, 198), 8227532448, 8443752140, 8443749641 },
+		BD_Rippenblech = { M.CorrodedMetal :: Enum.Material, c(115, 113, 112), 12913307937, 10434578494, 12913307760 },
 		BD_Rostblech = { M.CorrodedMetal :: Enum.Material, c(155, 144, 139), 10434573604, 10434572369, 10434572374 },
+		BD_Rostlauf = { M.CorrodedMetal :: Enum.Material, c(91, 83, 80), 8440512403, 10434572369, 8440511774 },
+		BD_Schlacke = { M.Slate :: Enum.Material, c(138, 128, 120), 6223022164, 6223021930, 6223021581 },
 		BD_Schneekorn = { M.Snow :: Enum.Material, c(203, 205, 218), 14193598756, 14193599757, 14193600412 },
+		BD_Traeger = { M.CorrodedMetal :: Enum.Material, c(107, 99, 93), 10411485114, 10411483428, 10411484363 },
 	} :: { [string]: { any } },
 	EINGEBAUT = {
 		[M.Asphalt] = c(226, 227, 228),

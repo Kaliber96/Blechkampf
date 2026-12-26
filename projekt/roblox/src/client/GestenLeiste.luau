@@ -48,13 +48,15 @@ local function level(): number
 	return if Gui and Gui.profil then Ziele.gesamt(Gui.profil) else 1
 end
 -- Steht die eigene Figur in der Lobby? (Dort wartet auch, wer mitten in einem Match dazukommt.)
-function L.inLobby(): boolean
+-- Zweiter Wert: Die Halle steht, nur die Figur fehlt gerade (der Server stellt sie beim Umziehen neu auf)
+function L.inLobby(): (boolean, boolean)
 	local lobby = workspace:FindFirstChild("Lobby")
 	local boden = lobby and lobby:FindFirstChild("Boden")
 	local figur = spieler.Character
 	local w = figur and figur.PrimaryPart
-	if not boden or not boden:IsA("BasePart") or not w then return false end
-	return (w.Position - boden.Position).Magnitude < 180
+	if not boden or not boden:IsA("BasePart") then return false, false end
+	if not w then return false, true end
+	return (w.Position - boden.Position).Magnitude < 180, false
 end
 local function frei(): boolean
 	return L.inLobby() and not Gui.menuOffen and not Gui.filmOffen and not (Gui.lohn and Gui.lohn.schau and Gui.lohn.schau.Visible)

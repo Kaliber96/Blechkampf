@@ -69,6 +69,7 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 
 	-- ---------- Sofort-Punkte neben dem Fadenkreuz: fünf feste Zeilen, die neueste unten ----------
 	local ZEILEN = 5
+	L.wenig = false -- Klmehrbild: Über dem Fadenkreuz stehen gerade Zeichen
 	local naechste = 0
 	for i = 1, ZEILEN do
 		local l = neu("TextLabel", { Name = "Punkte", BackgroundTransparency = 1, Text = "", TextSize = 17, Font = W.FETT, TextColor3 = W.AKZENT, TextTransparency = 1, TextStrokeTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left,
@@ -84,18 +85,25 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 		z.l.Text = "+" .. xp .. " XP " .. was
 		z.l.TextColor3 = farbe
 		z.l.TextTransparency, z.l.TextStrokeTransparency = 0, 0.4
-		z.l.TextSize = 23
+		-- Handy: rechts vom Fadenkreuz liegen Knöpfe und Meldungen, darum eine Zeile links darunter
+		local schmal = Hud.handy == true
+		local ax, x, y = if schmal then 1 else 0, if schmal then 14 else 46, if schmal then 44 else -34
+		for _, e in L.punkte do
+			e.l.AnchorPoint = Vector2.new(ax, 1)
+			e.l.TextXAlignment = if schmal then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+		end
+		z.l.TextSize = if schmal then 19 else 23
 		W.tween(z.l, 0.16, { TextSize = 17 })
 		table.insert(L.letzte, z.l.Text)
 		if #L.letzte > 12 then table.remove(L.letzte, 1) end
-		-- alle sichtbaren Zeilen neu stapeln: die jüngste unten, ältere rücken hoch. Am Handy sind es höchstens drei, sonst liefen sie über das Punkteband
+		-- alle sichtbaren Zeilen neu stapeln: die jüngste unten, ältere rücken hoch. Im kleinen Fenster sind es höchstens drei, sonst liefen sie über das Punkteband
 		for n = 0, ZEILEN - 1 do
 			local e = L.punkte[(naechste - 1 - n) % ZEILEN + 1]
-			if n >= 3 and Hud.klein then
+			if n >= (if schmal then 1 elseif Hud.klein or L.wenig then 3 else ZEILEN) then
 				e.l.TextTransparency, e.l.TextStrokeTransparency = 1, 1
 				continue
 			end
-			if n == 0 then e.l.Position = UDim2.new(0.5, 46, 0.5, -34) else W.tween(e.l, 0.14, { Position = UDim2.new(0.5, 46, 0.5, -34 - n * 20) }) end
+			if n == 0 then e.l.Position = UDim2.new(0.5, x, 0.5, y) else W.tween(e.l, 0.14, { Position = UDim2.new(0.5, x, 0.5, y - n * 20) }) end
 		end
 		local meine = z.seit
 		task.delay(1.7, function()
@@ -110,6 +118,11 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	local tText = text(tafel, "", UDim2.fromOffset(12, 19), UDim2.new(1, -24, 0, 15), 13, W.WEISS, 6, true)
 	local _, tFuell = W.balken(tafel, UDim2.new(0, 12, 1, -11), UDim2.new(1, -24, 0, 5), 0, W.BLAU, 6)
 	L.tafel, L.tafelKopf = tafel, tKopf
+	Hud.imWeg.aufgaben = { rang = 3, o = function(): (number?, number, number, number) -- der Platz, auf den sie zufährt
+		local o: UDim2? = L.tafelOrt
+		if not tafel.Visible or not o then return nil, 0, 0, 0 end
+		return o.X.Offset, o.Y.Offset, o.X.Offset + tafel.Size.X.Offset, o.Y.Offset + 48
+	end }
 	local wartend: { { any } } = {}
 	local laeuft = false
 	local function einblenden(kopf: string, was: string, anteil: number, farbe: Color3, klang: string?)
@@ -127,15 +140,31 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 				tKopf.TextColor3, tafelRand.Color, tFuell.BackgroundColor3 = x[4], x[4], x[4]
 				tKopf.TextStrokeTransparency = W.umriss(x[4])
 				tFuell.Size = UDim2.fromScale(math.clamp(x[3], 0, 1), 1)
+				-- Am Handy: neben der Leiste der Spielart und nicht auf den Tafeln unter dem Punktestand
+				local ort = UDim2.new(0, 16, 0, 112)
+				if Hud.handy then
+					for _, y in { 112, 84, 104, 58 } do
+						local l, r = Hud.frei(y, y + 48, 4)
+						if r - l >= 200 then
+							ort = UDim2.new(0, math.max(16, l), 0, y)
+							tafel.Size = UDim2.fromOffset(math.min(236, r - math.max(16, l)), 48)
+							break
+						end
+					end
+				end
+				tafel.Position = UDim2.new(0, -260, 0, ort.Y.Offset)
 				tafel.Visible = true
-				W.tween(tafel, 0.25, { Position = UDim2.new(0, 16, 0, 112) })
+				L.tafelOrt = ort
+				Hud.platzNeu()
+				W.tween(tafel, 0.25, { Position = ort })
 				if x[5] then W.klang(x[5]) end
 				task.wait(2.6)
-				W.tween(tafel, 0.25, { Position = UDim2.new(0, -260, 0, 112) })
+				W.tween(tafel, 0.25, { Position = UDim2.new(0, -260, 0, ort.Y.Offset) })
 				task.wait(0.3)
 			end
 			tafel.Visible = false
-			if eigene then eigene.Visible = true end
+			Hud.platzNeu()
+			if eigene and Hud.wahlUnten == nil then eigene.Visible = true end -- während der Kartenwahl lägen sie auf der ersten Karte
 			laeuft = false
 		end)
 	end

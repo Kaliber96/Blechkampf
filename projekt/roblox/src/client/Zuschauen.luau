@@ -86,7 +86,7 @@ end
 
 -- Beim Zuschauen steht unten die Karte „Du schaust zu“ – dort sind sonst der XP-Balken und (am Handy) Leben und Munition
 local function xpLeiste(da: boolean)
-	if Hud.teile.leben then Hud.teile.leben.Visible = da and not (Gui.stand and Gui.stand.phase == "pause") end
+	if Hud.teile.leben then Hud.teile.leben.Visible = da and not Hud.wahlDeckt and not (Gui.stand and Gui.stand.phase == "pause") end
 	if not da and Hud.teile.muni then Hud.teile.muni.Visible = false end -- mit der nächsten Waffe zeigt Hud.munition sie wieder
 	local l = Gui.lohn
 	if not l or not l.leiste then return end

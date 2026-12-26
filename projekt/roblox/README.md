@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.2)
+# Blechduell für Roblox (Fassung R-4.3)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.2, 26.12.): 37 von 39 Prüfreihen sofort grün, dazu acht lange Testspiele (Startwerte 1213 bis 1220), sieben sofort grün, zusammen 1 hängender Bot. Die drei roten Prüfungen waren falsch gestellt (Uhr im Test einen Monat vorgestellt, dadurch lag schon eine neue Schussfarbe in den Kisten; zu kurz auf eine Einblendung gewartet; Zeitgrenze des Tests um 0,04 Sekunden überschritten). Berichtigt und noch einmal gelaufen: grün. Der Laden für Robux ist nur in der Nachbildung geprüft, ein echter Kauf noch nie. In echtem Studio lief zuletzt R-4.1.
+Letzte volle Prüfung in der Nachbildung (R-4.3, 26.12.): Im ersten Durchgang waren fünf Reihen rot. Zwei zeigten echte Kleinigkeiten (falsche Rundenzeit im Text „Wie immer“, eine Zeile für die Übersetzung), drei waren falsch gestellte Prüfungen; nach den Korrekturen sind alle 54 Reihen grün. Dazu zwölf lange Testspiele (Startwerte 1221 bis 1228, dann 1221, 1225, 1233 und 1234 am Endstand): Zwei der ersten acht waren rot, weil die Prüfung Punkte aus der Sendezone mitzählte, die vier am Endstand sind grün und ohne hängenden Bot. In echtem Studio ist R-4.3 noch nicht gelaufen (zuletzt R-4.1 auf der Polarstation: 60 Takte pro Sekunde, keine rote Zeile).
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -16,7 +16,7 @@ Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 1. **Roblox Studio** installieren (kostenlos, create.roblox.com) und mit deinem Roblox-Konto anmelden.
 2. Die Datei **`Blechduell-Roblox.rbxlx`** aus diesem Ordner herunterladen und in Roblox Studio öffnen
    (Datei → Aus Datei öffnen).
-3. Oben auf **Spielen** (Play) drücken. Du landest in der **Lobby** (einer großen Halle) und siehst deinen Roboter von hinten: Lauf auf eines der drei Portale, um für Spielart und Karte zu stimmen – kurz nach der ersten Stimme startet das Match. An den sechs Geräten (Taste E) öffnest du Arsenal, Skins, Kisten, Aufgaben, Blech-Pass und Profil.
+3. Oben auf **Spielen** (Play) drücken. Du landest in der **Lobby** (einer großen Halle) und siehst deinen Roboter von hinten: Lauf auf eines der sieben Portale (jede Spielart hat ihr eigenes), um für Spielart und Karte zu stimmen – kurz nach der ersten Stimme startet das Match. An den sechs Geräten (Taste E) öffnest du Arsenal, Skins, Kisten, Aufgaben, Blech-Pass und Profil.
 4. Unten das Fenster **Ausgabe** (Ansicht → Ausgabe) offen lassen. Dort steht „[Blechduell] Server gestartet“.
    Rote Zeilen sind Fehler – bitte kopieren und schicken.
 
@@ -72,6 +72,72 @@ Was die Namen bedeuten:
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
 
+## Neu in R-4.3: Große Lobby, sieben feste Portale, mehr Ton und Effekte
+
+- **Alle sieben Spielarten haben ihr eigenes Portal, immer am selben Platz und immer offen.** Nur die Karte dahinter wechselt von Pause zu Pause. Jedes Portal geht seine Karten der Reihe nach durch, darum steht dieselbe Karte frühestens in der 4. Pause danach wieder dort; keine Karte steht an zwei Portalen zugleich.
+- **So einigen sich acht Leute:** Über jedem Portal mit Stimmen steht ihre Zahl, lesbar durch die ganze Halle. Oben in der Mitte stehen die beliebtesten Spielarten. Im Menü sind alle sieben als Kacheln auf einen Blick da, auch auf dem kleinsten Handy ohne Rollen.
+- **Wer gewinnt:** die meisten Stimmen, bei Gleichstand der Zufall unter den besten. Stimmt niemand, kommt dran, was am längsten nicht gespielt wurde.
+- „Passt zu deiner Aufgabe“ hängt an den Portalen für die Aufgaben von heute; gibt es keine, an denen für die Aufgaben der Woche.
+- Von den sieben Portalen summen nur die zwei nächsten.
+- **Neue Halle:** 260 statt 156 Studs weit, mit Obergeschoss, Fensterfront zum Landedeck, einem riesigen Roboter hinter dem Startplatz und sieben Wegen, die vom Startplatz zu den Portalen führen.
+- **Neue Portale:** Risse, durch die man in die Welt der Karte sieht, von vorn und von hinten gleich. Jede Spielart hat eigene Farbe, eigenen Stoff und ein eigenes Wahrzeichen. Wer hindurchläuft, sieht und hört es, und alle anderen auch.
+- **Drei Bauarten halten die Risse offen:** Stahlträger, Baggerarme mit Kolben und Winden mit Ketten. Nebeneinander stehen nie zwei gleiche.
+- **Durchgang:** Der Sog schwillt an, bis man im Riss steht. Das volle Programm kommt je Portal höchstens alle 2,5 Sekunden, dazwischen knistert es nur. Für den eigenen Durchgang sind immer Teilchen zurückgelegt.
+- **Ankunft:** Die Kamera schaut knapp über den eigenen Kopf, so sind alle sieben Portale sofort zu sehen. Dicht vor einem Portal stehen Spielart und Karte auf Augenhöhe.
+- **Theke „ERSATZTEILE“** an der Westwand, mit Schraubstock, Zahnrädern, Federn und Akkus. Früher stand dort eine „Ölbar“; Flaschen und Gläser gibt es in der Halle nicht mehr.
+- **Mehr Ton und Effekte** in Halle, Menü und Match (`Effekthalle.luau`, `Effektkampf.luau`): Geräte, Automaten und Denkmäler antworten, Kugeln klingen je nach Stoff, wo sie einschlagen. Nichts davon übertönt Schüsse oder Schritte, alles hängt am Regler „Effekte“ und an der Grafikstufe.
+- Bisher nur in der Nachbildung und im eigenen Malprogramm geprüft, noch nicht in echtem Roblox angesehen oder angehört.
+- Für Entwickler (Halle und Portale): alle Maße und Plätze der Halle in `src/shared/Hallenmass.luau`, gebaut in `src/server/Hallen*.luau`; Gestell der Portale in `src/server/Portalbau.luau`, der Riss darin in `src/client/Portal*.luau`. Bauarten und Maße in `src/shared/Portalmass.luau`. Prüf-Reihen `halle`, `portale`, `effekte`, `zierwerk`.
+- Für Entwickler (Abstimmung): Reihenfolge, Farben, Kartenwahl und Sieger stehen in `src/shared/Regeln.luau` (`R.PORTALE`, `R.PORTALFARBE`, `R.portalKarten`, `R.wahlSieger`), Kacheln und Schilder in `src/client/Wahlfeld.luau`; neue Prüf-Reihe `wahl`.
+
+## Neu in R-4.3: Echte Oberflächen auf sechs weiteren Karten
+
+- **Neon-Distrikt:** altes Ziegelviertel bei Nacht, abgeblätterter Putz, rostige Rollläden, wenige rote Reklamen. **Neonkreuzung:** Technikfronten aus Blech, Lochplatten und Beton, kaltes weißes Licht. Leuchtkanten sind Blechleisten oder weg; Fratzen, Graffiti und Bestien bleiben.
+- **Containerhafen:** dunstiger Morgen, Mauer aus gestapelten Containern in geripptem Blech, Reifen, Planen, Taue, rostige Kräne. **Schrottplatz:** Nacht mit warmem Lampenlicht, Boden aus Schlacke, Mauer aus geflickten Blechtafeln, gepresste Ballen.
+- **Großstadt:** jetzt Tag statt Nacht, abblätternder Putz, Ziegel, Schalbeton, Pfützen, Risse und Stellplätze auf dem Asphalt, Licht in jeder offenen Halle. **Werkhalle:** jetzt Tag, rußige Ziegelfabrik, Stahlstützen, Riffelblech-Wege, Holzboden in den Hallen.
+- **Nachgebessert:** Ziegel und Putz kleiner und passend zur Größe der Roboter; neues Rostbild mit Läufern statt rosa Klecksen (`BD_Rostlauf`, die Polarstation behält `BD_Rostblech`); Container mit echten Rippen (`BD_Rippenblech`); Graffiti behalten ihre alten Farbsätze.
+- **Technik nachgebessert:** Wolken gehören jetzt zur Karte (vorher blieben die der Vorkarte stehen); Schritte sind auf jedem Block genau so laut wie vorher (`Tritt`-Zettel, 34 Blöcke wären sonst lauter); flache Bodenteile liegen mindestens 0,03 Studs auseinander, keine neuen Flimmerpaare; neun Wandteile standen 0,61 bis 0,64 Studs vor, jetzt höchstens 0,6. Zu jedem Punkt gibt es eine Prüfung mit Gegenprobe.
+- **Sichtbare Teile vorher → jetzt (Hoch / Mittel / Niedrig):** Distrikt 11871 → 10836 / 7529 → 6897 / 3485 → 2740; Kreuzung 8186 → 7705 / 5009 → 4697 / 1932 → 1644; Hafen 8466 → 8132 / 5116 → 4313 / 1601 → 1358; Schrottplatz 8195 → 8015 / 5252 → 4816 / 1731 → 1676; Großstadt 11956 → 11719 / 8115 → 7503 / 3333 → 3225; Werkhalle 8280 → 7769 / 5272 → 4739 / 1704 → 1672.
+- **Lampen (vorher auf jeder Stufe gleich):** Distrikt 41 → 41/41/26, Kreuzung 25 → 25/25/17, Hafen 11 → 10/10/6, Schrottplatz 27 → 27/27/23, Großstadt 43 → 38/38/22, Werkhalle 26 → 25/25/17.
+- **Mehr Schatten auf „Hoch“:** Hafen 149 → 169, Schrottplatz 160 → 170, Großstadt 425 → 452, Werkhalle 160 → 225; Distrikt (414) und Kreuzung (158) gleich.
+- **Stoffe (Hoch / Mittel, „Niedrig“ keine):** Distrikt 7/5, Kreuzung 8/6, Hafen 9/6, Schrottplatz 7/5, Großstadt 7/5, Werkhalle 9/5. In der Spieldatei zusammen 20 Stoffe mit 59 verschiedenen Bildern (R-4.1: 8 mit 24). Jede Karte holt nur ihre eigenen.
+- **Gegner an der Kante (Mittelwert, Hoch / Mittel / Niedrig):** Distrikt 64,1 → 82,5 / 64,3 → 80,5 / 55,8 → 73,3; Kreuzung 67,3 → 84,2 / 66,5 → 83,5 / 57,4 → 77,5; Hafen 54,5 → 78,2 / 56,7 → 75,5 / 52,5 → 72,6; Schrottplatz 63,0 → 73,8 / 65,6 → 74,0 / 61,8 → 73,2; Großstadt 63,0 → 79,7 / 65,2 → 76,5 / 63,5 → 76,0; Werkhalle 64,3 → 82,3 / 65,0 → 80,9 / 63,1 → 84,0. 1704 Vergleiche an festen Stellen und 840 an den Stellen der Prüfer: keiner unter 95 % des alten Werts.
+- **Dateien:** je Gruppe `Bild…`, `Wand…`, `Anbau…` (Neon, Rost, Stadt). Haken in `Kartenbild` (Horizontfarbe, Wolken, Zettel `Tritt` und `AlteWand`; erloschenes Neon bleibt auf „Niedrig“ stehen), `Bildart`, `Ferne`, `Zierwerk`, `Wandbau`, `Ton`, `Graffiti`, `Leistung`.
+- **`tests/spiel` angepasst:** Großstadt und Werkhalle haben als Tag-Karten keinen Nachtschein am Horizont mehr; der Boden der Neon-Karten zählt als Helligkeit im eigenen Licht statt als reine Farbe. Gelesen wird jetzt die eigene Farbe des Bodens, nicht die für das Bild aufgehellte (das machte die Prüfung vom Startwert abhängig).
+- **Prüfungen:** alle 18 Reihen und die strenge Typprüfung grün: kartenbild 582, mauerwerk 18, werkbank 65 + 27, lauf 138, details 11, huellen 13 + 22, zierwerk 12 + 40, raum 23, ruckeln 24, zeichen 21, wechsel 23, graffiti 15, gefecht 24, mondvulkan 21, spiel 663 (zwei Startwerte), roboter 156.
+- **Offen:** nichts davon in echtem Studio oder auf einem Handy gesehen. Zuerst ansehen: Bilder je Sekunde auf Großstadt und Werkhalle (mehr Schatten), Wolken, Pfützen, Dampf, Kachelung der Ziegel.
+
+## Neu in R-4.3: Mehr für Raketenkrieg, Klassik und Team-Deathmatch
+
+**Raketenkrieg**
+- Drei Raketen: Bohrer, Nebelwerfer, Zwilling. Zwei Bauten: Störsender, Fangnetz. Zu finden im Basis-Menü (Taste B, am Handy BASIS).
+- Ein Kommando: Sprungdüse, Reparaturfeld oder Aufklärer. Einsetzen mit Taste F, Steuerkreuz rechts oder dem runden Knopf am Handy. Wechseln im Basis-Menü unter „Ausbau“.
+- Wetter (Sandsturm, Gewitter, Schrottregen) und Versorgungskisten. Tafeln oben sagen „in 12 s“ (kommt) oder „noch 12 s“ (läuft).
+- Dazu Basis-Stufen, Vorteile am Funkturm, Notstrom und Überstunde (die Überstunde kam in Probespielen nie vor).
+
+**Klassik**
+- Neun Sonderrunden, zum Beispiel Finsternis und Nebelbank. Die Kartenwahl sagt sie vorher an.
+- Acht Kombos: Auf der Karte steht jetzt „Kombo: Eissturm“ und darunter, welche Fähigkeit dazugehört.
+- Sechs neue Fähigkeiten, Goldkarten, „Neu mischen“, Rache, Zweikampf und ein Schrottring, der die Arena enger macht.
+
+**Team-Deathmatch**
+- Belohnung für 3, 5, 7 und 10 Abschüsse ohne Tod: Drohne, Schildfeld, Orbitalschlag, Wächter. Einsetzen mit E, Y oder dem Knopf EINSETZEN.
+- Marken sammeln, Sendezone halten, vier Verstärker, Kopfgeld, Hilfe für das hintere Team, Schlussphase mit Verlängerung.
+
+**Private Runden: noch nicht spielbar**
+- Fertig ist die Einstellseite: Spielart, Plätze, Bots und Länge stehen oben, darunter fertige Pakete, alles andere zum Aufklappen.
+- Es fehlt der Warteraum mit Gastgeber. Deshalb führt im Spiel noch kein Knopf dorthin.
+
+**Vor dem Hochladen gefunden und behoben**
+- Fiel nach einer torlosen Verlängerung noch jemand, brach die Siegerehrung nach 0,8 statt 12 Sekunden ab.
+- Wer untätig in der Lobby wartete, sah trotzdem Wetter, Ansagen und die roten Ränder des Schrottrings.
+- Der Köder trug keine Aura und keine Anbauten und war dadurch sofort als falsch zu erkennen.
+- Mit einer Sprungdüse waren mehrere Sprünge hin und her möglich, ohne dass der Schummel-Schutz es merkte. Jetzt zählt sie nur für einen.
+- Fiel ein Roboter durch sein eigenes Nachbeben am Stachelpanzer des Gegners, setzte die Berechnung der Extras für einen Augenblick aus.
+- Reparieren in der Überstunde geht nicht; jetzt steht da auch, warum. „Wie immer“ nennt für den Raketenkrieg jetzt 6 statt 12 Minuten.
+- **Handy:** Meldungen, Ansagen und Tafeln suchen sich jetzt den freien Platz zwischen Leisten und Knöpfen. Vorher lagen sie auf kleinen Handys übereinander und über den Knöpfen (`Hud.frei`, Prüfung `tests/anzeige`).
+- Prüf-Reihen dazu: `sh tests/nachlese.sh` und `sh tests/anzeige.sh` (mit `MODUS=rk`, `kl` oder `tdm` für die drei Spielarten), dazu neue Zeilen in `klassikneu`.
+
 ## Neu in R-4.2: Laden für Robux (Verkauf noch aus)
 
 - Neue Menü-Seite „Laden“ mit zehn Artikeln: Einsteiger-Satz, VIP, Skin „Nachtschicht“, dazu fünf einzelne Teile, ein Satz mit vier Teilen und das Lobby-Feuerwerk (5 Stück). Alles ist nur Aussehen, nichts macht stärker, nichts ist Zufall.
@@ -92,9 +158,9 @@ an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von 
 - **Abschuss-Effekte:** So zerfällt ein Roboter, den du besiegst. Alle sehen es, höchstens 2,6 Sekunden, nichts blitzt. Bei Zombies gelten sie nicht. Auswahl im Menü unter „Skins“, fünfter Knopf „Effekte“. Abschalten: Menü „Profil“.
 - **Drei gibt es ohne Robux:** „Frostbruch“ gehört dir ab 100 Abschüssen, „Schaumparty“ (1.800 Coins) und „Goldschrauben“ (4.500 Coins) kaufst du mit Coins. In Kisten stecken sie nicht, Bots tragen keine.
 - Im Laden (Verkauf noch aus) liegen dazu „Licht aus“ und „Konfettiknall“. Der Satz „Nachtschicht“ hat jetzt seine eigenen Formen: Grubenlampe (Hut, leuchtet nur zum Schein), Warnlichter (Aura) und Signalbernstein (Schussfarbe, nie schwächer als ein normaler Schuss).
-- **Lobby-Feuerwerk:** rund elf Sekunden, drei Salven und ein Finale, Ton in fünf Schichten. Zwei von drei Sternen platzen dort, wo du hinschaust, und die Dachträger werden solange fast durchsichtig. Nur in der Lobby, nie zwei zugleich, beim Matchbeginn sofort vorbei.
+- **Lobby-Feuerwerk:** rund elf Sekunden, drei Salven und ein Finale, Ton in fünf Schichten. Es platzt hoch in der großen Halle, unter dem offenen Auge im Dach, vor den Fenstern und hinter dem Koloss, kleinere Sterne auch zwischen den Portalen. Jede Rakete sucht sich einen Platz, den du gerade siehst: zwei von drei dort, wo du hinschaust, der Rest rundherum. Zündest du selbst, geht das Menü zu. Schaust du dabei auf eine Wand, dreht sich die Kamera einmal zum Feuerwerk, danach schaust du, wohin du willst. Ziehst du mittendrin einen neuen Skin an, läuft es weiter. Nur in der Lobby, nie zwei zugleich, beim Matchbeginn sofort vorbei.
 - Nicht geprüft: Aussehen und Töne in echtem Roblox. Bilder und Prüfungen kommen aus der Nachbildung.
-- Für Entwickler: `AbgangBahn.luau` (Flugbahnen), `AuraTeil5.luau`, im Client `Abgang.luau` und `Feuerwerk.luau`; Prüf-Reihe `sh tests/abgang.sh`.
+- Für Entwickler: `AbgangBahn.luau` (Flugbahnen), `AuraTeil5.luau`, im Client `Abgang.luau` und `Feuerwerk.luau`; Prüf-Reihen `sh tests/abgang.sh` und `sh tests/feuerwerk.sh` (Sicht auf das Feuerwerk von 22 Standorten in der echten Halle, vom Gerät aus und mit geneigter Kamera).
 
 ## Neu in R-4.2: Codes, Freunde-Dank und neue Teile alle zwei Wochen
 
@@ -311,8 +377,9 @@ Die größte Fassung bisher: Karten, Raketenkrieg, Siegerehrung, Auren, Menüs u
 - **Gesprühte Motive statt einfacher Symbole** (`src/client/Graffiti*.luau`, `Wappen.luau`, `Mittelbild.luau`): 17 Motive, zum Beispiel Drache, Haimaul, Sensenmann, Oni, Kobra und Krake. In der Mitte jeder Karte liegt eine Bestie,
   Team Rot kämpft unter dem Drachen, Team Blau unter dem Haimaul. Pfeile, Herzen, Blitze, „24H“ und alle Emojis sind von Wänden, Böden und aus den Menüs verschwunden.
 - **Landschaft bis zum Horizont** (`Ferne.luau`, `Gelaende.luau`): Berge, Wasserfall, Vulkan, Straßen, Türme mit Licht in den Fenstern, Vögel.
-- **Neues Aussehen je Karte** (`Kartenbild.luau`): Stoffe, Farben, Licht, Lampen und Anbauten einer Karte stehen in einem Eintrag, je Kartengruppe in einer eigenen Datei: `BildPolar`, `BildNeon`, `BildRost`, `BildStadt` (Felder erklärt in `Bildart.luau`). Ohne Eintrag bleibt eine Karte, wie sie ist. Zuerst: Polarstation. Wandstile: `Wandpolar`, `Wandneon`, `Wandrost`, `Wandstadt` aus den Bausteinen in `Wandbau.luau`; eigene Anbauten: `Anbauneon`, `Anbaurost`, `Anbaustadt`. `Kartenlicht.luau` legt das Licht auf dem Gerät darüber und stellt es danach zurück, `Anbau.luau` legt Schnee und Spuren.
+- **Neues Aussehen je Karte** (`Kartenbild.luau`): Stoffe, Farben, Licht, Lampen und Anbauten einer Karte stehen in einem Eintrag, je Kartengruppe in einer eigenen Datei: `BildPolar`, `BildNeon`, `BildRost`, `BildStadt` (Felder erklärt in `Bildart.luau`). Ohne Eintrag bleibt eine Karte, wie sie ist. Umgestellt sind sieben Karten: Polarstation (R-4.1), Neon-Distrikt, Neonkreuzung, Containerhafen, Schrottplatz, Großstadt, Werkhalle. Wandstile: `Wandpolar`, `Wandneon`, `Wandrost`, `Wandstadt` aus den Bausteinen in `Wandbau.luau`; eigene Anbauten: `Anbauneon`, `Anbaurost`, `Anbaustadt`. `Kartenlicht.luau` legt das Licht auf dem Gerät darüber und stellt es danach zurück, `Anbau.luau` legt Schnee und Spuren.
 - **Stoffe mit echten Bildern**: Liste in `tools/stoffe.json`. `tools/stoffe.py` trägt die Stoffe, die eine Karte in einer der `Bild*.luau` nennt, unter MaterialService in `default.project.json` ein und schreibt `StoffDaten.luau` (`alle` = auch ungenutzte, `pruefen` = Abgleich). Eine Karte nennt den Stoff im Anstrich mit `variante`. Der Server heftet nur den Namen an das Teil. `Kartenstoff.luau` zeigt den Stoff auf dem Gerät, sobald sein Farbbild geladen ist; sonst bleibt das eingebaute Material. „Niedrig“ lädt keine Bilder, „Mittel“ lässt die Stoffe in `nurHoch` weg.
+  In der Spieldatei stehen jetzt 20 Stoffe mit 59 verschiedenen Bildern (R-4.1: 8 mit 24). Eine Karte lädt nur ihre eigenen: 7 bis 9 Stoffe auf „Hoch“, 5 oder 6 auf „Mittel“. Schon geladene Bilder werden beim Kartenwechsel nicht noch einmal geholt.
 - **Mauern aus der Nähe** (`Mauerwerk.luau`): Ziegel, Fugen, Platten, Einschusslöcher und Ruß. Dazu weiche Schatten am Boden, Pfützen, Efeu, Seile und bewegte Leuchttafeln (`Zierwerk.luau`, `Bodenlicht.luau`, `Leuchttafel.luau`).
 - **Kein Stocken beim Kartenstart:** Alles Neue baut der Rechner in kleinen Häppchen. Die Grafikstufe „Auto“ fängt sich wieder, pendelt nicht mehr und kommt mit Bildschirmen zurecht, die nur 30 Bilder zeigen.
 
@@ -637,10 +704,16 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
   Wer gefallen ist, wählt schon, während die anderen noch kämpfen; hat die Hälfte gewählt, bleiben dem Rest höchstens 8 Sekunden.
   Jede Runde eine andere der 15 normal großen Karten. Wer zuerst 5 Runden gewinnt, gewinnt das Match.
   37 der 44 Fähigkeiten des Browser-Spiels sind dabei („Scharfschütze“ ist abgeschaltet, sie machte schwächer), mit denselben Zahlen, Seltenheiten und Höchststufen
-  (`src/shared/PerkDaten.luau`, erzeugt aus `Blechduell.html`). **Nicht dabei** sind sechs, die fliegende Kugeln brauchen –
+  (`src/shared/PerkDaten.luau`, erzeugt aus `Blechduell.html`), dazu sechs eigene. **Nicht dabei** sind sechs, die fliegende Kugeln brauchen –
   in Roblox trifft ein Schuss sofort: Abpraller, Zielsuchkopf, Geisterkugeln, Splitter, Durchschlag, Kreiselklingen.
   **Abweichungen vom Browser-Spiel:** Eine Runde dauert höchstens 150 Sekunden (dann gewinnt, wer anteilig am meisten Leben hat);
-  die Zufalls-Ereignisse zwischen den Runden gibt es nicht; ein Schild sieht nur der Träger selbst (Text „Schild bereit“).
+  ein Schild sieht nur der Träger selbst (Text „Schild bereit“).
+  **Extras** (`server/Klmehr.luau`, Listen in `shared/KlPerks.luau`): sechs eigene Fähigkeiten, acht Kombos (zwei passende Fähigkeiten geben zusammen einen dritten Vorteil), neun Sonderrunden (die Karte sagt sie vorher an),
+  Schrottring am Ende der Runde, „Neu mischen“, Goldkarten, Rache, Zweikampf und Entscheidungsrunde.
+- **Team-Deathmatch, Extras** (`server/Tdmmehr.luau`, Zahlen in `shared/TdmDaten.luau`): Serienlohn nach 3, 5, 7 und 10 Abschüssen ohne eigenen Tod (Drohne, Schildfeld, Orbitalschlag, Wächter), Marken und Akku,
+  Sendezone, vier Verstärker, Kopfgeld, Hilfe bei Rückstand, Schlussphase mit Verlängerung.
+- **Private Runden – noch nicht spielbar:** Die Regeln dahinter stehen (`shared/Regelfelder.luau`, `server/Rundenregeln.luau`: Zeit, Ziel, Bots, Leben, Schaden, Tempo, Schwerkraft, Karten und jedes Extra einzeln), auch die Seite dafür
+  (`client/Regelwahl.luau`: oben Spielart, Plätze, Bots und Länge, darunter fertige Pakete, der Rest in zugeklappten Gruppen; „Wie immer (7:00)“ nennt die echte Zahl, die in `Regelfelder.IMMER` steht und mit Main verglichen wird). Es fehlt der Warteraum mit Gastgeber (`server/Privat.luau` ist nur ein Platzhalter), deshalb führt im Spiel kein Knopf dorthin. In normalen Runden gelten immer die festen Werte.
 - **Raketenkrieg (seit R-0.5):** 3 gegen 3 auf der Karte „Raketenfeld“ (237 Bauteile, 1,75-mal so groß wie im Kartenplan), 6 Minuten.
   Jedes Team hat eine Basis mit einem Kern (7.500 Leben). Alle starten mit dem Blaster und 300 Schrott, dazu kommen 5 Schrott pro Sekunde
   (in den letzten 2 Minuten das Doppelte). Am Bildrand steht immer eine Leiste mit dem eigenen Schrott; mit **B** klappt sie zum Basis-Menü auf: 4 Bauwerke (Geschützturm 250, Raketenabwehr 300,
@@ -653,8 +726,10 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
   In der Kartenmitte steht der Funkturm (7 s allein im Kreis: 100 Schrott sofort, +3 pro Sekunde fürs Team), auf der Karte liegen Schrotthaufen.
   Wer den Kern des Gegners zerstört, gewinnt; ist die Zeit um, gewinnt die Basis mit mehr Leben. Alle Zahlen kommen aus `Blechduell.html`
   (`src/shared/RaketenDaten.luau`, erzeugt mit `tools/raketen.py`). Bots bauen Turm, Abwehr und Presse, sparen auf Raketen, verteidigen,
-  greifen an oder besetzen den Funkturm. **Nicht dabei:** die Robo-Kapsel mit Kampfrobotern, der Versorgungsabwurf, Bots an Waffenständern,
+  greifen an oder besetzen den Funkturm. **Nicht dabei:** die Robo-Kapsel mit Kampfrobotern, Bots an Waffenständern,
   die Varianten 1 gegen 1, „jeder gegen jeden“ und 6 Basen. **Abweichung:** Der Geschützturm dreht sich sofort zum Ziel.
+  **Extras** (`server/Rkmehr.luau`, Zahlen in `shared/RkZusatz.luau`): drei weitere Raketen (Bohrer 700, Nebelwerfer 250, Zwilling 800), Störsender 400 und Fangnetz 200, drei Kommandos auf Taste F, drei Wetter, Versorgungskiste,
+  Basis-Stufen, Vorteile am Funkturm, Notstrom und Überstunde.
 - **Bots** füllen das Feld auf 6 Kämpfer auf und suchen sich seit R-0.2 einen Weg um Hindernisse (Wegenetz je Karte)
 - **Spielgefühl wie im Browser-Spiel (seit R-0.2):** Ducken (langsamer, genauer, kleineres Ziel), Rutschen aus dem Sprint,
   Sprunghöhe und Schwerkraft nach den Zahlen aus Blechduell, Rückstoß mit Bildrütteln bei schweren Waffen,
@@ -725,7 +800,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was (noch) fehlt
 
-- Im Raketenkrieg: Robo-Kapsel, Versorgungsabwurf, weitere Team-Größen; in Klassik die sechs Fähigkeiten mit fliegenden Kugeln und die Zufalls-Ereignisse
+- Im Raketenkrieg: Robo-Kapsel, weitere Team-Größen; in Klassik die sechs Fähigkeiten mit fliegenden Kugeln
 - Vom Fortschritt: die Liga. In Kisten gibt es nur Roboter-Skins, Hüte, Auren und Schussfarben; 8 der 100 Pass-Belohnungen, die im Browser-Spiel ein Waffenskin oder eine Spur sind, geben hier 2.000 Coins (im Pass+ 700).
   Aufgaben mit „Bots auf Schwer“ gibt es nicht (die Bots haben hier keine wählbare Stärke); dafür rückt die nächste Aufgabe derselben Stufe nach.
 - Die Blender-Modelle sind nicht in der Spieldatei: Sie müssen in Roblox Studio von Hand eingefügt werden (Anleitung oben).
@@ -889,7 +964,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.2.** `tools/pruefen.sh` lässt 39 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.3.** `tools/pruefen.sh` lässt 54 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -900,20 +975,38 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
 | `rkende` | Ende des Raketenkriegs: wer während der Explosion geht oder kommt |
 | `modi` | Regeln der Spielarten mit mehreren Menschen: Klassik-Wahl während der Runde, Team-Deathmatch bis 50, Blitz, kurze Matches, Raketenkrieg, Zombies |
+| `nachlese` | sieben Fehler, die eine unabhängige Durchsicht vor R-4.3 fand: Siegerehrung nach Verlängerung, Wetter und Ring für Untätige, Köder, Überstunde, Sprungdüse |
+| `anzeige` | kleine Handys (568×320, 667×375, 844×390): Meldungen, Ansagen, Tafeln und Knöpfe liegen nie übereinander |
+| `raketenneu`, `klassikneu`, `teamsneu` | alle Extras der drei Spielarten am echten Server: Wirkung, Grenzen, Unsinn vom Rechner des Spielers, Bots, Anzeige, Aufräumen |
+| `extras` | private Runden: jedes der 22 Extras einzeln abgestellt, alles andere läuft weiter; danach sind normale Runden wieder wie vorher |
+| `rundenregeln`, `privatfelder`, `privatneu`, `regelwahl` | private Runden: Grenzen aller Felder, Wirkung je Spielart, Tor und Wechsel, Seite „Eigene Regeln“ |
 | `film` | Film drehen: nur der Besitzer, Bots kämpfen allein, Kamera und Anzeigen, Ende des Films, zweiter Spieler ungestört |
 | `aufstellung` | wer mit wem in ein Team kommt, Bots für Neulinge, Startpunkte ohne Gegner in Sicht |
+| `halle` | Lobby: Wege, Zeiten, Treppen, nirgends fest, Platz um die Portale, alle sieben beim Ankommen im Bild, Teile und Lichter je Stufe |
+| `effekte` | Töne und Funken in Halle und Match: Obergrenzen, Wiederholsperren, je Stoff ein Klang, nichts verdrängt einen Schuss |
+| `portale` | die sieben Portale: Teilchen im Durchgang, Töne, Ankunft in Stücken, Bauarten, Kabel, Theke, untätige Spieler |
+| `feuerwerk` | Lobby-Feuerwerk in der echten Halle: von überall genug Sterne im Bild, die Kamera dreht sich beim eigenen, kein Stern platzt in etwas, jede Rakete steigt frei auf, Funkenzahl |
+| `wahl` | Abstimmung: 30 Pausen mit allen sieben Portalen am selben Ort, Karten, Gleichstand, niemand stimmt, umstimmen, später Beitritt, Kacheln im Menü, Schilder am Portal |
 | `wechsel` | Kommen, Gehen und Kartenwechsel: Lobby ohne Stimme, untätige Spieler, Lohn mit Mitspielern, Wegsuche nach einem Kartenwechsel |
 | `truhe` | Epische Truhe: Ablauf des Films, Kamera, Aufräumen, Ruhezustand, Grenzen je Grafikstufe, Schutz vor Doppeltippen |
 | `lenken` | Raketenkrieg: Menü am Rand auf acht Bildschirmgrößen, Raketen lenken, Schaden je nach Treffer, Verbesserungen, Schutz vor Unsinn |
+| `kauf` | Kauf gegen Robux in vier Teilen: alles aus, nur Pass+, alle Artikel mit erfundenen Nummern, Matchstart mit Feuerwerk |
+| `zusammen` | Laden, Effekte, Codes und Neuheiten im selben Spiel, mit jeder Schalterstellung |
+| `abgang` | Abschuss-Effekte, Teile des Satzes Nachtschicht, Ablauf und Töne des Feuerwerks |
+| `codes` | verteilbare Codes, Matches mit Freunden, neue Teile mit Datum |
+| `besitzer` | Besitzer-Menü: nur das Konto, dem das Spiel gehört, darf sich etwas geben |
 | `ware` | Laden-Artikel Frische Farbe, VIP und Nachtschicht: kaufen und tragen, gleiche Trefferfläche, Teile je Stufe, goldenes Schild, Begrüßung, Sichtbarkeit auf der dunkelsten Karte |
 | `mondvulkan` | Auren Blutmond und Vulkan: Mond am Boden und frei zu sehen, Ausbruch, Ladenansicht, Grafikstufe Niedrig |
 | `truhen` | alle fünf Truhen: dieselben Prüfungen je Stufe (Dauer, Bildschirme, Grenzen, Aufräumen, Form, Kleinbild, Menü, Lobby), dazu eigene je Stufe |
 | `gefecht` | Nachladen nach Waffenwechsel, Bots gegen zwei Gegner und mit wenig Leben, Zähler der Großen Kiste |
 | `tafeln` | Menü und Tafeln: Controller-Auswahl, Handy-Knöpfe, was Kisten versprechen |
+| `faehigkeiten`, `perkbilder` | Fähigkeiten in Klassik: Größe und Lage der Bilder, nichts überlappt oder wird abgeschnitten |
+| `lernen` | lernende Bots: Messwerk, Spielstile, Wege, Speichern, Schalter des Besitzers, Rechenzeit |
+| `ruckeln` | Obergrenzen für das, was je Bild geschrieben, gebaut und bewegt wird |
 | `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |
 | `raum` | Zimmer hinter den Fenstern: nichts schwebt, nichts steckt ineinander |
 | `zierwerk`, `mauerwerk`, `graffiti` | Wandschmuck, Portale, Mauern, gesprühte Motive: Lage, Zahl der Teile, Bauzeit in Häppchen |
-| `kartenbild` | Karten mit neuem Aussehen (zuerst Polarstation; `KARTEN=Großstadt,Werkhalle` prüft nur die Bilder dieser Karten): dieselben Körper, Wege und Startpunkte, alle anderen Karten unverändert, Licht wird zurückgestellt, nicht mehr Teile und Lampen als vorher, nichts flimmert, jeder Stoff steht mit passendem Material in der Projektdatei (höchstens 9 je Karte) und kein ungenutzter, Farbe erst mit geladenem Bild (zu langsam, Fehler, gelöscht), auf „Niedrig“ kein Bild, Umstellen in Häppchen, Sockel läuft durch, Reibung und Lautstärke der Schritte bleiben, keine leere große Wand, kein loses Rohrende |
+| `kartenbild` | Karten mit neuem Aussehen (sieben; `KARTEN=Großstadt,Werkhalle` prüft nur die Bilder dieser Karten): dieselben Körper, Wege und Startpunkte, alle anderen Karten unverändert, Licht wird zurückgestellt, nicht mehr Teile und Lampen als vorher, nichts flimmert, jeder Stoff steht mit passendem Material in der Projektdatei (höchstens 9 je Karte) und kein ungenutzter, Farbe erst mit geladenem Bild (zu langsam, Fehler, gelöscht), auf „Niedrig“ kein Bild, Umstellen in Häppchen, beim Wechsel von einer Stoff-Karte zur nächsten bleibt kein Stoff und keine Farbe hängen und jede Karte holt nur ihre eigenen Bilder, Sockel läuft durch, Reibung und Lautstärke der Schritte bleiben auf jedem festen Block gleich, gesprühte Bilder behalten Motiv und Farben, Wolken stimmen auf den neuen Tagkarten, nichts Flaches liegt näher als 0,03 Studs über dem Boden, keine leere große Wand, kein loses Rohrende Wandschmuck steht mit keiner Ecke mehr als 0,6 Studs vor etwas Festem (Gegenprobe: alles um 0,7 verschoben). |
 | `zeichen` | keine Pfeile, Herzen, Blitze oder Emojis auf Karten, in der Lobby und im Quelltext |
 | `roboter`, `auren`, `waffen`, `details`, `ehrung` | Figuren, Auren, Waffen, Zierde, Siegerehrung |
 | `sprachen` | 22 Sprachen vollständig, gleiche Lücken, Wechsel im laufenden Spiel |
@@ -975,7 +1068,15 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 - **Neue Dateien seit R-3.3.** Karten (Server): `Huelle.luau` (unsichtbare feste Hüllen), `Raum.luau` (Zimmer), `Spruehwand.luau` (Plätze für Wandbilder).
   Karten (nur auf dem Gerät des Spielers, abhängig von der Grafikstufe): `Gelaende.luau` und `Ferne.luau` (Landschaft), `Zierwerk.luau` mit `Bodenlicht.luau`, `Leuchttafel.luau` und `Mittelbild.luau`, `Mauerwerk.luau` mit `Wandbau.luau` und `Wand*.luau`, `Anbau.luau` mit `Anbau*.luau`,
   `Wappen.luau` (Bestien der Teams), `Graffiti*.luau` (17 Motive, Schrift, Pinsel). Raketenkrieg: `Basenbild.luau`, `Feldbild.luau`, `Raketenbild.luau`. Zierde der Figur: `Zier.luau`, `AuraBau.luau` (mit `AuraWerk.luau` und `AuraTeil1` bis `4`), `AuraBild.luau`, `AuraLeben.luau`.
-  Oberfläche: `Glas.luau`, `Vollbild.luau` (Handys mit Aussparung), `Sprachwahl.luau`. Grundformen aus Roblox-Netzen: `Form.luau`. Lobby: `Portalbild.luau`.
+  Oberfläche: `Glas.luau`, `Vollbild.luau` (Handys mit Aussparung), `Sprachwahl.luau`. Grundformen aus Roblox-Netzen: `Form.luau`. Lobby: `Portalbild.luau` mit `Portalriss.luau`, `Portalwelt.luau`, `Portalkrone.luau`, `Portalstoff.luau`, `Portalgang.luau` (Durchgang), `Wahlfeld.luau` (Abstimmung).
+  Effekte überall: `Effektkasten.luau` (Vorräte, Obergrenzen, Wiederholsperren), `Effekthalle.luau` (Lobby, findet ihre Stellen an Namen und am Attribut `Klang`), `Effektkampf.luau` (Match). Töne: Block `fx_` in `Ton.luau`. Prüfung: `tests/effekte.sh` (Gegenprobe mit `STUMM=1`).
+- **Karten mit eigenem Aussehen (seit R-4.1, jetzt sieben):** je Kartengruppe drei Dateien – `Bild*.luau` (Stoffe, Farben, Licht), `Wand*.luau` (Wandstil), `Anbau*.luau` (Kantenschutz, Planen, Reifen, Vordächer). Gruppen: Polar (Anbauten in `Anbau.luau` selbst), Neon, Rost, Stadt. Felder: `Bildart.luau`, Bausteine der Wände: `Wandbau.luau`.
+  Zwei Gruppen zusammenführen: `default.project.json` und `StoffDaten.luau` nie mischen, sondern `tools/stoffe.json` vereinigen und `tools/stoffe.py` laufen lassen, dann die Spieldatei neu bauen.
+  Bekommt ein leuchtendes Teil (`Neon`) ein anderes Material, verschwände es auf „Niedrig“ und seine unsichtbare Hülle bliebe; `Kartenbild.anstreichen` hält es darum mit dem Attribut „Basis“ fest. `glut` und `ferne` färben Horizontschein und Ferne um.
+  Zwei Zettel an den Teilen halten fest, wie es vorher war: „Tritt“ (altes Material eines festen Blocks: danach richtet `Ton.luau` die Lautstärke der Schritte) und „AlteWand“ (alte Wandfarbe: danach wählt `Graffiti.luau` die Farben des Motivs).
+  Wolken gehören zum Licht der Karte (`Clouds.Cover`, `.Density`, `.Color`). Ob sie an sind, entscheidet `Leistung.wolken` nach der Uhrzeit des Bildes.
+  `BD_Rostlauf` ist ein dunkles Bild: Hellere Farben, als es zeigen kann, dunkelt `Kartenbild.auftragen` gleich ab. `BD_Rostblech` (rosa Kleckse) benutzt nur noch die Polarstation.
+  `BD_Backstein` und `BD_Ziegel` benutzen dieselben Bilder in zwei Größen. Grenzen je Karte: 9 Stoffe auf „Hoch“, 6 auf „Mittel“, keiner auf „Niedrig“; nicht mehr sichtbare Teile und Lampen als vor dem Umbau.
 - **Lernende Bots:** `src/server/Lernen.luau` misst im Gefecht, wie Menschen spielen, und macht daraus am Matchende Spielstile und beliebte Wege je Karte. Gespeichert werden Mittelwerte (Speicher
   `Blechduell_Lernen_v1`, in Studio ein eigener) ohne Namen und Konto-Nummer. Gelernt wird in Runden: Eine Runde endet frühestens am nächsten Tag mit 120 Beiträgen, spätestens nach einer Woche, sobald es
   20 sind. Je Runde zählt jeder Mensch je Können-Gruppe höchstens fünfmal, und erst ab 20 Beiträgen (mindestens vier Menschen) benutzen die Bots etwas davon; bei den Wegen sind es 12 und dreimal.

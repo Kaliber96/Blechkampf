@@ -272,6 +272,199 @@ local function strom(b: any, an: boolean)
 	for _, s in b.strahlen or {} do s.Enabled = an end
 end
 
+-- ---------- Ausbau, Fangnetz und Notstrom am Kern ----------
+-- Seil zwischen zwei Punkten (Bezug: Bauwerk). Zählt nicht zu den festen Teilen: Netz und Notlicht kommen und gehen, ohne dass der Kern neu gebaut wird
+local function seil(b: any, eltern: Instance, a: Vector3, e: Vector3, dick: number, farbe: Color3, mat: Enum.Material?): Part
+	local p = W.teil("Seil", nil, mat or METALL)
+	p.Color = farbe
+	p.Size = Vector3.new(dick, dick, (e - a).Magnitude + dick * 0.6)
+	local v = (e - a).Unit
+	p.CFrame = b.ort * CFrame.lookAt((a + e) / 2, e, if math.abs(v.Y) > 0.98 then Vector3.xAxis else Vector3.yAxis)
+	p.Parent = eltern
+	return p
+end
+-- Fangnetz: Stahlseile von den Ecktürmen zu einer Spitze über dem Reaktor, dazwischen zwei Ringe mit glühenden Knoten
+local function netzBauen(b: any): Model
+	local m = Instance.new("Model")
+	m.Name = "Fangnetz"
+	local n = if b.guete >= 2 then 8 else 4
+	local reihen: { { Vector3 } } = {}
+	for i = 0, n - 1 do
+		local w = PI / 4 + i * 2 * PI / n
+		local ecke = math.abs(math.cos(w)) > 0.3 and math.abs(math.sin(w)) > 0.3
+		local fuss = if ecke then Vector3.new(math.sign(math.cos(w)) * 5.4, 12, math.sign(math.sin(w)) * 5.4) else Vector3.new(math.cos(w) * 6.4, 12.1, math.sin(w) * 6.4)
+		local l = {}
+		for k = 0, 3 do
+			local x = k / 3
+			l[k + 1] = fuss:Lerp(Vector3.new(0, 18.6, 0), x) + Vector3.new(0, math.sin(x * PI) * 1.7, 0)
+			if k > 0 then seil(b, m, l[k], l[k + 1], 0.16, HELL) end
+		end
+		reihen[i + 1] = l
+	end
+	for i = 1, n do
+		local da, dort = reihen[i], reihen[i % n + 1]
+		for k = 2, 3 do
+			seil(b, m, da[k], dort[k], 0.12, HELL)
+			if b.guete >= 2 then
+				local p = W.teil("Knoten", Enum.PartType.Ball, NEON)
+				p.Color, p.Size, p.CFrame = b.team, Vector3.new(0.42, 0.42, 0.42), b.ort * CFrame.new(da[k])
+				p.Parent = m
+			end
+		end
+	end
+	m.Parent = b.modell
+	return m
+end
+-- Notstrom: zwei orange Drehlichter auf dem Dach und ein glühendes Aggregat dazwischen
+local ORANGE = rgb(255, 150, 40)
+local function notstromBauen(b: any): (Model, { any })
+	local m = Instance.new("Model")
+	m.Name = "Notstrom"
+	local lichter = {}
+	for _, s in BEIDE do
+		local fuss = W.teil("Notlampe", nil, METALL)
+		fuss.Color, fuss.Size, fuss.CFrame = SCHWARZ, Vector3.new(0.9, 0.5, 0.9), b.ort * CFrame.new(s * 2.4, 11.35, -5.7)
+		fuss.Parent = m
+		local kugel = W.teil("Notlampe", Enum.PartType.Ball, NEON)
+		kugel.Color, kugel.Size, kugel.CFrame = ORANGE, Vector3.new(0.9, 0.9, 0.9), b.ort * CFrame.new(s * 2.4, 12, -5.7)
+		kugel.Parent = m
+		local arm = W.teil("Notstrahl", nil, NEON)
+		arm.Color, arm.Size, arm.Transparency = ORANGE, Vector3.new(5, 0.34, 0.34), 0.45
+		arm.Parent = m
+		table.insert(lichter, { teil = arm, lage = CFrame.new(s * 2.4, 12, -5.7), s = s })
+	end
+	local kasten = W.teil("Aggregat", nil, METALL)
+	kasten.Color, kasten.Size, kasten.CFrame = DUNKEL, Vector3.new(2.6, 0.9, 1), b.ort * CFrame.new(0, 11.5, -5.7)
+	kasten.Parent = m
+	local glut = W.teil("Aggregat", nil, NEON)
+	glut.Color, glut.Size, glut.CFrame = ORANGE, Vector3.new(2, 0.3, 0.1), b.ort * CFrame.new(0, 11.6, -6.23)
+	glut.Parent = m
+	if b.guete >= 3 then lampe(kasten, ORANGE, 18, 1.4) end
+	m.Parent = b.modell
+	return m, lichter
+end
+-- Stufe 2: Panzerschultern mit Dornen und Suchscheinwerfer. Stufe 3: Dornenkrone und eine glühende Naht rund um die Festung
+local function kernPlus(b: any)
+	local z, T = b.z, b.team
+	if b.stufe >= 2 then
+		for _, x in BEIDE do
+			for _, q in BEIDE do
+				z.k(3.9, 1.5, 0.34, x * 5.2, 9.45, q * 6.95, STAHL, METALL, { r = dreh(q * 9, 0, 0) })
+				z.k(0.34, 1.5, 3.9, x * 6.95, 9.45, q * 5.2, STAHL, METALL, { r = dreh(0, 0, -x * 9) })
+				z.k(3.2, 0.18, 0.1, x * 5.2, 9.3, q * 7.15, ROT, NEON, { ab = 2, r = dreh(q * 9, 0, 0) })
+				z.k(0.1, 0.18, 3.2, x * 7.15, 9.3, q * 5.2, ROT, NEON, { ab = 2, r = dreh(0, 0, -x * 9) })
+				for _, o in { -1.1, 0, 1.1 } do
+					z.kegel(0.46, 1.5, x * 5.2 + o, 10.7, q * 6.95, HELL, METALL, { ab = if o == 0 then 2 else 3, r = dreh(q * 24, 0, 0) })
+					z.kegel(0.46, 1.5, x * 6.95, 10.7, q * 5.2 + o, HELL, METALL, { ab = if o == 0 then 2 else 3, r = dreh(0, 0, -x * 24) })
+				end
+			end
+			-- Suchscheinwerfer nach vorn
+			z.w(0.22, 1.7, x * 5.2, 12.5, -5.2, SCHWARZ, METALL)
+			z.k(1.3, 0.9, 1, x * 5.2, 13.5, -5.2, SCHWARZ, METALL, { r = dreh(-14, x * 10, 0) })
+			z.k(1.05, 0.66, 0.1, x * 5.2 - x * 0.09, 13.36, -5.72, WEISS, NEON, { r = dreh(-14, x * 10, 0) })
+		end
+	end
+	if b.stufe >= 3 then
+		z.k(14.05, 0.26, 14.05, 0, 10.12, 0, GLUT, NEON)
+		for i = 0, 11 do
+			z.vor = CFrame.Angles(0, i * PI / 6, 0)
+			local ab = if i % 2 == 1 then 2 else 1
+			z.kegel(1.1, 3.8, 0, 13, -6.2, SCHWARZ, METALL, { ab = ab, r = dreh(-16, 0, 0) })
+			z.k(0.26, 1.7, 0.16, 0, 12.1, -6.42, T, NEON, { ab = ab, r = dreh(-16, 0, 0) })
+		end
+		z.vor = NULL
+		-- zweiter Kranz aus Klauen um den Reaktor
+		for i = 0, 3 do
+			z.vor = CFrame.Angles(0, i * PI / 2, 0)
+			z.k(0.8, 4.6, 0.9, 0, 13.4, -4.5, STAHL, METALL, { r = dreh(-10, 0, 0) })
+			z.kegel(0.8, 2, 0, 16.4, -4, ROT, METALL, { r = dreh(24, 0, 0) })
+		end
+		z.vor = NULL
+	end
+	local netz: Model?, not_: Model?, lichter: { any } = nil, nil, {}
+	local alt = b.takt
+	b.takt = function(dt: number, jetzt: number)
+		alt(dt, jetzt)
+		local k = b.klotz
+		local will = k:GetAttribute("Netz") == true
+		if will and not netz then
+			netz = netzBauen(b)
+		elseif not will and netz then
+			netz:Destroy()
+			netz = nil
+		end
+		will = k:GetAttribute("Notstrom") == true
+		if will and not not_ then
+			not_, lichter = notstromBauen(b)
+		elseif not will and not_ then
+			not_:Destroy()
+			not_, lichter = nil, {}
+		end
+		for _, l in lichter do l.teil.CFrame = b.ort * l.lage * CFrame.Angles(0, jetzt * 3.2 * l.s, 0) end
+	end
+end
+
+-- ---------- Störsender ----------
+-- Klotz 4 × 13 × 4: Stahlgerüst um einen Stapel Kupferspulen, vier Antennenfelder unter dem Dach, oben dreht sich ein Hörnerpaar mit zwei Schüsseln
+local function stoer(b: any)
+	local z, T = b.z, b.team
+	z.k(4.5, 0.5, 4.5, 0, 0.25, 0, BETON2, STEIN)
+	z.k(2.9, 9.8, 2.9, 0, 5.3, 0, SCHWARZ, METALL)
+	for _, x in BEIDE do
+		for _, q in BEIDE do
+			z.k(0.62, 10.2, 0.62, x * 1.68, 5.5, q * 1.68, STAHL, METALL)
+			z.k(1, 0.9, 1, x * 1.68, 0.9, q * 1.68, DUNKEL, METALL, { ab = 2 })
+			z.kegel(0.62, 1.8, x * 1.68, 11.4, q * 1.68, HELL, METALL, { ab = 2, r = dreh(q * 12, 0, -x * 12) })
+		end
+	end
+	for i = 0, 2 do
+		local y = 2.5 + i * 1.55
+		z.w(3.5, 0.62, 0, y, 0, KUPFER, METALL)
+		z.w(3.62, 0.18, 0, y + 0.62, 0, T, NEON, { ab = if i == 1 then 1 else 2 })
+		z.w(3.3, 0.3, 0, y + 0.88, 0, DUNKEL, METALL, { ab = 3 })
+	end
+	for i = 0, 3 do
+		z.vor = CFrame.Angles(0, i * PI / 2, 0)
+		-- Antennenfeld: helle Platte mit glühenden Punkten
+		z.k(2.7, 2.5, 0.22, 0, 8.55, -1.84, rgb(222, 228, 238), nil, { r = dreh(7, 0, 0) })
+		z.k(2.95, 0.2, 0.34, 0, 9.9, -1.75, ROT, METALL, { ab = 2 })
+		for x = -1, 1 do
+			for y = -1, 1 do z.k(0.4, 0.4, 0.08, x * 0.8, 8.55 + y * 0.74, -1.96 - y * 0.09, SCHWARZ, nil, { ab = 3, r = dreh(7, 0, 0) }) end
+		end
+		z.k(2.2, 0.14, 0.1, 0, 7.12, -1.86, T, NEON)
+		z.k(2.8, 0.34, 0.34, 0, 10.5, -1.7, DUNKEL, METALL)
+		if i == 0 then warnstreifen(z, 2.4, 0.5, 0, 1.35, -1.8, 4) else z.k(2.3, 0.3, 0.3, 0, 1.4, -1.75, STAHL, METALL, { ab = 2 }) end
+	end
+	z.vor = NULL
+	z.w(1.3, 0.5, 0, 10.9, 0, STAHL, METALL)
+	-- Kopf
+	local kopf = gruppe(b, CFrame.new(0, 11.9, 0))
+	kopf.w(0.8, 1.2, 0, 0, 0, DUNKEL, METALL)
+	kopf.k(3.6, 0.32, 0.4, 0, 0.2, 0, STAHL, METALL)
+	kopf.ball(0.9, 0, 0.85, 0, ROT, NEON)
+	for _, s in BEIDE do
+		kopf.schale(1.5, 1.5, 0.5, s * 1.55, 0.3, -0.3, HELL, METALL, { r = dreh(10, 0, 0) })
+		kopf.k(0.16, 0.16, 0.7, s * 1.55, 0.3, -0.75, SCHWARZ, METALL, { ab = 2 })
+		kopf.kegel(0.42, 1.7, s * 1.75, 1.1, 0.1, HELL, METALL, { ab = 2, r = dreh(0, 0, s * 18) })
+	end
+	local welle: ParticleEmitter? = nil
+	if b.guete >= 2 then
+		local e = W.strahler(ort(b, 0, 12.4, 0), "Stoerwelle", W.WELLE, 1.7, 0.1, 0, W.zahl(1, 11), W.zahl(0.35, 0.65, 1), T, 0.8)
+		e.Rate = if b.guete >= 3 then 1.2 else 0.7
+		e.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Enabled = true
+		welle = e
+	end
+	if b.guete >= 3 then b.leuchte = lampe(ort(b, 0, 8.4, -2.6), T, 12, 1) end
+	local wink = 0
+	b.takt = function(dt: number, _jetzt: number)
+		wink += dt * (if b.strom then 2.2 else 0.15)
+		kopf.setzen(CFrame.new(0, 11.9, 0) * CFrame.Angles(0, wink, 0))
+		if welle and welle.Enabled ~= b.strom then welle.Enabled = b.strom end
+	end
+end
+
 -- ---------- 1. Kern: Festung mit Reaktor ----------
 -- Der Klotz des Servers: 13,75 breit, 11 hoch, darauf die Lampe 6,9 × 3 × 6,9
 local function kern(b: any)
@@ -392,6 +585,7 @@ local function kern(b: any)
 		local puls = 3.4 + math.sin(jetzt * 3) * 0.16
 		b.herz.Size = Vector3.new(puls, puls, puls)
 	end
+	kernPlus(b)
 end
 
 -- Boden rund um den Kern: Betonplatten, die alle sechs Bauplätze und den Schacht verbinden, Fahrspuren, das Tier des Teams vor dem Tor, Bauplätze mit
@@ -1186,6 +1380,7 @@ local PLAN: { [string]: Plan } = {
 	mine = { bauen = presse },
 	silo = { bauen = schacht },
 	mast = { bauen = mast },
+	stoer = { bauen = stoer },
 	lager = { bauen = lager },
 }
 BB.PLAN = PLAN
@@ -1251,6 +1446,10 @@ local function guete(k: BasePart, art: string, jetzt: number?): number
 	if jetzt == stufe - 1 and weit > nah * 0.9 or weit > nah * 1.1 then return stufe - 1 end
 	return stufe
 end
+-- Stufe eines Bauwerks oder Ausbau der ganzen Basis (am Kern): Ändert sie sich, wird neu gebaut
+local function stufeVon(k: Instance): number
+	return ((k:GetAttribute("Stufe") or k:GetAttribute("Ausbau")) :: any) or 1
+end
 local function aufstellen(k: BasePart, art: string, o: Instance)
 	local g = k.Size
 	local liegt = art == "silo" -- die Walze steht hochkant: ihre Höhe ist die Länge
@@ -1261,7 +1460,7 @@ local function aufstellen(k: BasePart, art: string, o: Instance)
 	local m = Instance.new("Model")
 	m.Name = "Basis_" .. art
 	local b: any = {
-		art = art, klotz = k, modell = m, ort = CFrame.lookAt(fuss, fuss + vorn(k, art, o)), hoch = hoch, breit = breit, seite = team, stufe = k:GetAttribute("Stufe") or 1,
+		art = art, klotz = k, modell = m, ort = CFrame.lookAt(fuss, fuss + vorn(k, art, o)), hoch = hoch, breit = breit, seite = team, stufe = stufeVon(k),
 		guete = guete(k, art), team = T, teamDunkel = T:Lerp(SCHWARZ, 0.32), fest = {}, lagen = {}, gruppen = {}, licht = {}, blinker = {}, ringe = {}, turbinen = {},
 		zahl = 0, hub = 0, strom = true, schaden = 0, saat = (math.abs(k.Position.X * 7.3 + k.Position.Z * 3.1) % 10) / 10, gier = 0, nick = 0, zielBis = 0, brandWeit = PLAN[art].brand,
 	}
@@ -1479,7 +1678,7 @@ function BB.pruefen(): boolean
 			continue
 		end
 		local soll = guete(k :: BasePart, b.art, b.guete)
-		if b.guete ~= soll or b.stufe ~= (k:GetAttribute("Stufe") or 1) then
+		if b.guete ~= soll or b.stufe ~= stufeVon(k) then
 			local besser = b.guete == soll
 			abraeumen(k, false)
 			if besser then -- ausgebaut: Lichtring und Funken, dann steht er mit neuen Rohren da
@@ -1565,7 +1764,7 @@ function BB.bild(dt: number)
 		if type(leben) == "number" then schaden(b, leben) end
 		-- Strom: beim EMP aus, nur ab und zu zuckt etwas auf; schwer beschädigt flackert es
 		local an = true
-		if tot[b.seite] then an = math.sin(jetzt * 31 + b.saat * 9) > 0.93 elseif b.schaden == 2 then an = math.sin(jetzt * 9 + b.saat * 9) + math.sin(jetzt * 23) > -1.2 end
+		if tot[b.seite] or k:GetAttribute("Still") == true then an = math.sin(jetzt * 31 + b.saat * 9) > 0.93 elseif b.schaden == 2 then an = math.sin(jetzt * 9 + b.saat * 9) + math.sin(jetzt * 23) > -1.2 end
 		strom(b, an)
 		if (auge - b.ort.Position).Magnitude < BB.WEIT then
 			if b.takt then b.takt(dt, jetzt) end

@@ -273,7 +273,7 @@ end
 local function luefter(x: number, y: number, b: number, h: number)
 	b, h = math.min(b, 3.6) - 0.4, math.min(h, 2.7) - 0.4
 	k(x, y, b, h, 0.1, dunkler(STAHL, 0.15), METALL)
-	k(x, y, b - 0.34, h - 0.34, 0.12, DUNKEL, GLATT)
+	k(x, y, b - 0.34, h - 0.34, 0.135, DUNKEL, GLATT) -- 0,035 vor dem Rahmen: Weniger flimmert aus der Ferne
 	local n = if stufe >= 3 then 5 else 3
 	for i = 1, n do
 		local p = k(x, y + (i - (n + 1) / 2) * (h - 0.4) / n, b - 0.3, 0.05, 0.24, heller(STAHL, 0.18), METALL, nil, 0.06)

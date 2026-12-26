@@ -124,6 +124,7 @@ export type Werte = {
 	spread: number, inacc: number, acc: number, adsI: number, sg: boolean, ex: number, spd: number, sil: boolean,
 	rec: number, reichweite: number, ruestung: number, kopf: number,
 	maxHp: number, mass: number, sprung: number, spruenge: number, faecher: number, p: any?, zoom: number?,
+	endlos: boolean?, -- private Runde: Das Magazin wird nie leer
 }
 
 function R.waffe(wi: number, att: { number }?, weste: number?, helm: number?): Werte
@@ -315,24 +316,56 @@ function R.rkFeld(p: Vector3, mitte: Vector3, halb: Vector3): Vector3
 	return Vector3.new(math.clamp(mitte.X + ab.X, -halb.X, halb.X), p.Y, math.clamp(mitte.Z + ab.Z, -halb.Z, halb.Z))
 end
 
--- Welche Spielarten stehen an den drei Portalen? modi: alle übrigen Spielarten (gemischt), zuletzt: wann jede zuletzt zur Wahl stand,
--- gesucht: Spielart einer offenen Aufgabe, fest: hat ihr eigenes Portal (Nummer platz). Die Spielart, die am längsten fehlte, ist immer dabei:
--- Sonst nimmt eine offene Aufgabe Runde für Runde ein Portal ein, und eine andere Spielart kann 20 Runden lang nicht vorkommen.
-function R.portale(modi: { string }, zuletzt: { [string]: number }, gesucht: string?, fest: string, platz: number): { string }
-	local l = {}
-	for _, m in modi do
-		if m ~= fest then table.insert(l, m) end
+-- ---------- Abstimmung: sieben feste Portale ----------
+-- Jede Spielart hat ihr eigenes Portal, in jeder Pause am selben Ort (Wunsch des Besitzers). Der Platz in dieser Liste ist die Nummer des Portals und die
+-- der Stimme; wo Nummer 1 bis 7 in der Halle stehen, legt allein die Halle fest.
+R.PORTALE = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
+-- Farbe je Spielart: Rand und Schild des Portals (client/Portalstoff.luau hat dieselben Werte), Boden davor und Kachel im Menü
+R.PORTALFARBE = { dm = "#ff2c30", tdm = "#407cff", gg = "#ffc838", bz = "#6ec4ff", kl = "#b056ff", rk = "#ff7a18", zm = "#9cf032" } :: { [string]: string }
+R.PORTALFARBE2 = { tdm = "#ff3a34" } :: { [string]: string } -- zwei Heere: die andere Hälfte des Portals und seines Wegs
+
+-- Zombies und Klassik nur auf normal großen Karten (auf den riesigen wären die Wege zu lang), Blitz nur auf den großen (wie im Browser-Spiel)
+function R.karteErlaubt(modus: string, gross: boolean): boolean
+	if modus == "bz" then return gross end
+	return not (gross and (modus == "zm" or modus == "kl"))
+end
+
+-- Welche Karte steht in dieser Pause hinter welchem Portal? gross[i]: ist Karte i eine große; gezeigt[Spielart][Karte]: in welcher Pause dort zuletzt;
+-- gespielt: Karte des letzten Matches (kommt nicht gleich wieder); nr: Nummer dieser Pause (wird in gezeigt eingetragen).
+-- Jedes Portal geht seine Karten reihum durch – die am längsten nicht gezeigte zuerst, Zufall unter gleichen –, und nie steht eine Karte an zwei Portalen.
+-- Die Spielarten mit der kleinsten Auswahl suchen zuerst aus. Raketenkrieg hat seine eigene Karte: Dort steht 0.
+function R.portalKarten(gross: { boolean }, gezeigt: { [string]: { [number]: number } }, gespielt: number?, nr: number): { [string]: number }
+	local aus: { [string]: number } = { rk = 0 }
+	local belegt: { [number]: boolean } = {}
+	if gespielt then belegt[gespielt] = true end
+	for _, m in { "bz", "kl", "zm", "dm", "tdm", "gg" } do
+		local z = gezeigt[m] or {}
+		gezeigt[m] = z
+		local best: number, l: { number } = math.huge, {}
+		for i, g in gross do
+			if belegt[i] or not R.karteErlaubt(m, g) then continue end
+			local wann = z[i] or 0
+			if wann < best then best, l = wann, { i } elseif wann == best then table.insert(l, i) end
+		end
+		local k = l[math.random(1, #l)]
+		aus[m], belegt[k], z[k] = k, true, nr
 	end
-	local lang = 1
-	for i, m in l do
-		if (zuletzt[m] or 0) < (zuletzt[l[lang]] or 0) then lang = i end
+	return aus
+end
+
+-- Welches Portal gewinnt? zaehl: Stimmen je Portal, gespielt: in welchem Match jede Spielart zuletzt dran war. Die meisten Stimmen; bei Gleichstand der Zufall
+-- unter den besten. Hat niemand gestimmt, kommt dran, was am längsten nicht gespielt wurde.
+function R.wahlSieger(zaehl: { number }, gespielt: { [string]: number }): number
+	local stimmt = false
+	for i in R.PORTALE do
+		if (zaehl[i] or 0) > 0 then stimmt = true end
 	end
-	l[1], l[lang] = l[lang], l[1]
-	local stelle = if gesucht then table.find(l, gesucht) else nil
-	if stelle and stelle > 2 then l[2], l[stelle] = l[stelle], l[2] end
-	local zwei = if math.random() < 0.5 then { l[1], l[2] } else { l[2], l[1] }
-	table.insert(zwei, platz, fest)
-	return zwei
+	local best: number, l: { number } = -math.huge, {}
+	for i, m in R.PORTALE do
+		local wert = if stimmt then zaehl[i] or 0 else -(gespielt[m] or 0)
+		if wert > best then best, l = wert, { i } elseif wert == best then table.insert(l, i) end
+	end
+	return l[math.random(1, #l)]
 end
 
 return R

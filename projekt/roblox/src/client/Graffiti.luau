@@ -307,11 +307,12 @@ function G.zuordnen(traeger: { BasePart }, welt: string, motive: { Motiv }?): { 
 		oft[bestes] = (oft[bestes] or 0) + 1
 		-- Farben: passend zur Welt, gut zu sehen auf dieser Mauer, anders als bei den Nachbarn
 		local farben, best = (bestes :: Motiv).farben or "pink", -1e9
+		local alt = t:GetAttribute("AlteWand") :: Color3? or t.Color -- Karten mit neuem Aussehen: Es zählt die Wand von vorher (shared/Kartenbild.luau)
 		for _, n in G.saetze(bestes) do
 			local satz = G.FARBEN[n]
 			if not satz then continue end
-			local v = z() * 0.6 + (if table.find(w.farben, n) then 4 else 0) + min(0.6, abstand(satz.haupt, t.Color)) * 3
-			if abstand(satz.haupt, t.Color) < 0.3 then v -= 6 end
+			local v = z() * 0.6 + (if table.find(w.farben, n) then 4 else 0) + min(0.6, abstand(satz.haupt, alt)) * 3
+			if math.min(abstand(satz.haupt, alt), abstand(satz.haupt, t.Color)) < 0.3 then v -= 6 end
 			for _, q in da do
 				if q.farben == n then v -= 0.5 + 2.5 * max(0, 1 - (q.t.Position - t.Position).Magnitude / 60) end
 			end

@@ -13,8 +13,9 @@ local Regung = require(script.Parent.Regung)
 
 local G = {}
 local PI = math.pi
--- Zwei freie Bahnen um die Mitte: zwischen Podest und Statuen und zwischen Statuen und Bänken (Maße aus Lobby.luau)
-G.BAHNEN = { 17.5, 32.7 }
+-- Zwei freie Bahnen um den Platz zwischen Koloss und Portalen, innerhalb der Statuen (Maße der Halle)
+local HM = require(Shared:WaitForChild("Hallenmass"))
+G.BAHNEN = HM.BAHNEN
 G.HOCH = 2.4 -- so hoch steht die Mitte der Figur über dem Boden
 local TEMPO = 7 -- Studs je Sekunde
 -- Was Besucher und die Figuren auf dem Laufsteg vorführen: So sieht man, welche Gesten es noch zu holen gibt
@@ -179,7 +180,7 @@ function G.bild(dt: number)
 		end
 		local boden = jetzt and jetzt:FindFirstChild("Boden")
 		local soll = if not boden then 0 elseif Leistung.stufe >= 3 then 5 elseif Leistung.stufe == 2 then 3 else 0
-		if boden and boden:IsA("BasePart") then mitte = Vector3.new(boden.Position.X, boden.Position.Y + boden.Size.X / 2, boden.Position.Z) end
+		if boden and boden:IsA("BasePart") then mitte = Vector3.new(boden.Position.X, boden.Position.Y + boden.Size.X / 2, boden.Position.Z) + HM.PLATZ end
 		-- Die Halle steht auch, wenn im Match ein Untätiger dort wartet: Wer weit weg kämpft, baut und bewegt keine Besucher
 		local cam = workspace.CurrentCamera
 		if not cam or (cam.CFrame.Position - mitte).Magnitude > 300 then soll = 0 end

@@ -21,6 +21,7 @@ local Z = require(RS.Shared.Ziele)
 local Werk = require(script.Parent.Werk)
 local Buehne = require(script.Parent.Buehne)
 local Seiten = require(script.Parent.Seiten)
+local Wahlfeld = require(script.Parent.Wahlfeld)
 local Lohn = require(script.Parent.Lohn)
 local Kiste = require(script.Parent.Kiste)
 local Truhen = require(RS.Shared.Truhen)
@@ -62,12 +63,21 @@ G.menuOffen = true
 G.gestenOffen = false -- Gesten-Leiste (GestenLeiste.luau)
 G.ladezeit = 2 :: number? -- Dauer des Nachladens der gehaltenen Waffe (für den Balken)
 G.rkKnoepfe = {} :: { TextButton }
--- Gibt es eine offene Aufgabe für genau diese Spielart? (Abstimmung im Menü und Schild am Portal)
+G.wahlNeu = nil :: ((s: any) -> ())? -- bringt die Kacheln der Abstimmung auf den neuen Stand (Wahlfeld.luau)
+-- Bringt diese Spielart eine offene Aufgabe voran? (Abstimmung im Menü und Schild am Portal) Die von heute gehen vor: Seit alle sieben Portale immer da
+-- sind, hinge das Schild sonst an der halben Halle. Erst wenn heute keine mehr zu einer Spielart gehört, zählen die der Woche.
 function G.passtZurAufgabe(modus: any): boolean
+	local heute, woche = false, false
 	for _, a in (G.profil and G.profil.aufgaben) or {} do
-		if a.modus ~= nil and a.modus == modus and not a.fertig then return true end
+		if a.modus == nil or a.fertig then continue end
+		if not a.woche then
+			if a.modus == modus then return true end
+			heute = true
+		elseif a.modus == modus then
+			woche = true
+		end
 	end
-	return false
+	return woche and not heute
 end
 G.startKarte = nil :: ((Instance, number) -> ())? -- Karte „Serie & erste Schritte“ (Einstieg.luau hängt sie ein)
 G.reiter = "spielen"
@@ -243,6 +253,7 @@ neu("UICorner", { CornerRadius = UDim.new(1, 0) }, todRest)
 -- t = "" nimmt die Tafel weg; rest = Anteil der Wartezeit, der noch übrig ist (nil = ohne Uhr: nächste Welle oder Runde)
 local function todZeigen(t: string, rest: number?)
 	if t == "" and not todTafel.Visible then return end
+	Hud.zeile("tod", t ~= "" and Hud.texteEng)
 	setze(todText, t)
 	todTafel.Visible = t ~= ""
 	todRest.Visible = rest ~= nil
@@ -250,7 +261,7 @@ local function todZeigen(t: string, rest: number?)
 end
 
 -- Ohne Figur (zerstört): Lebensanzeige leer und ein Hinweis, damit es nicht wie ein Hänger wirkt
-G.bildHoch = 720 -- Höhe des Bildschirms (G.anordnen)
+G.bildHoch, G.bildBreit = 720, 1280 -- Größe des Bildschirms (G.anordnen)
 G.waffeWi = nil :: number? -- Nummer der Waffe in der Hand (setzt Main.client)
 G.touch = false -- Handy/Tablet ohne Maus: Hinweise nennen Knöpfe statt Tasten
 local UIS = game:GetService("UserInputService")
@@ -348,30 +359,179 @@ function G.abschuss(e: any, ich: number?)
 end
 
 -- Meldungen (Mitte oben)
+local meldungLegen: () -> () = function() end
 local meldungen: Frame = neu("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 76), Size = UDim2.fromOffset(600, 200), ZIndex = 20 }, gui)
 neu("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 5), HorizontalAlignment = Enum.HorizontalAlignment.Center }, meldungen)
 local meldNr = 0
+-- Handy, im Match: Meldungen stehen dort, wo gerade frei ist – nie auf einem Knopf, einer Leiste, der Ansage oder den Tafeln darunter (Hud.frei)
+function G.meldungenFrei(): boolean
+	return Hud.handy and not Hud.menuAuf and Hud.wahlUnten == nil and G.stand ~= nil and G.stand.phase == "spiel"
+end
+local MELD_LUFT = 4
+-- Schriftgröße, Breite und Höhe einer Meldung in einer Lücke der Breite b (nil = passt nicht lesbar)
+local function meldMass(t: string, b: number, gross: number, klein: number, zeilen: number): (number?, number, number)
+	for z = 1, zeilen do -- lieber eine Zeile in etwas kleinerer Schrift als zwei
+		for g = gross, klein, -1 do
+			local lang = Sprache.breite(t) * 0.6 * g
+			local n = math.ceil(lang / (b - 24) * 1.12 - 0.12) -- beim Umbrechen bleibt am Zeilenende Platz übrig
+			if n <= z then return g, if n <= 1 then lang + 26 else b, math.ceil(n * g * 1.15) + 9 end
+		end
+	end
+	return nil, 0, 0
+end
+local meldOben, meldUhr = 112, false -- wo sie zuletzt lagen
+G.punkteZu = false
+local function punkteWeg(weg: boolean)
+	weg = weg or G.punkteZu
+	if G.summeText.Visible == not weg then return end
+	G.summeText.Visible = not weg
+	if G.lohn then
+		for _, p in G.lohn.punkte do p.l.Visible = not weg end
+	end
+end
+local meldListe: UIListLayout = meldungen:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+meldungLegen = function()
+	if not G.meldungenFrei() then
+		Hud.zeile("meldung", false)
+		punkteWeg(false)
+		return
+	end
+	local l: { TextLabel } = {}
+	for _, x in meldungen:GetChildren() do
+		if x:IsA("TextLabel") then table.insert(l, x) end
+	end
+	if #l == 0 then
+		Hud.zeile("meldung", false)
+		punkteWeg(false)
+		meldOben = 112
+		return
+	end
+	if not meldUhr then -- solange eine da ist, öfter nachsehen: Texte und Tafeln kommen und gehen
+		meldUhr = true
+		task.delay(0.25, function()
+			meldUhr = false
+			if G.meldungenFrei() then meldungLegen() end
+		end)
+	end
+	table.sort(l, function(a: TextLabel, b: TextLabel) return a.LayoutOrder < b.LayoutOrder end)
+	local texte: { [TextLabel]: string } = {}
+	for _, x in l do texte[x] = Sprache.t(tostring(x:GetAttribute("Satz") or "")) end
+	local function legen(oben: number, links: number, rechts: number, masse: { { number } })
+		meldungen.Position, meldungen.Size = UDim2.fromOffset(math.floor((links + rechts) / 2), oben), UDim2.fromOffset(rechts - links, 70)
+		for i, x in l do
+			local m = masse[i]
+			x.AutomaticSize, x.TextWrapped, x.TextScaled = Enum.AutomaticSize.None, true, true
+			x.Size = UDim2.fromOffset(m[2], m[3])
+			local c, k = x:FindFirstChildOfClass("UITextSizeConstraint"), x:FindFirstChildOfClass("UISizeConstraint")
+			if not c then c = neu("UITextSizeConstraint", { MinTextSize = 9 }, x) end
+			(c :: UITextSizeConstraint).MinTextSize, (c :: UITextSizeConstraint).MaxTextSize = 9, m[1]
+			if k then k:Destroy() end
+			if not x:FindFirstChildOfClass("UIPadding") then
+				neu("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3) }, x)
+				x.Text = x:GetAttribute("Satz") :: string
+			end
+		end
+	end
+	local function versuch(oben: number, gross: number, klein: number, zeilen: number, tiefe: number): boolean
+		local links, rechts = Hud.frei(oben, oben + 26, 5)
+		for _ = 1, 3 do -- höher heißt vielleicht schmaler: noch einmal messen
+			local b = math.min(420, rechts - links)
+			if b < 150 then return false end
+			local hoch, breit, masse = 0, 0, {}
+			for i, x in l do
+				local g, w, h = meldMass(texte[x], b, gross, klein, zeilen)
+				if not g then return false end
+				masse[i] = { g, w, h }
+				hoch += h + (if i > 1 then MELD_LUFT else 0)
+				breit = math.max(breit, w)
+			end
+			if oben + hoch > tiefe then return false end
+			local l2, r2 = Hud.frei(oben, oben + hoch, 5)
+			if r2 - l2 >= breit then
+				local m = Hud.mitteIn(l2, r2, breit)
+				legen(oben, m - breit / 2, m + breit / 2, masse)
+				meldOben = oben
+				return true
+			end
+			links, rechts = l2, r2
+		end
+		return false
+	end
+	meldListe.Padding = UDim.new(0, MELD_LUFT)
+	local halb = G.bildHoch / 2
+	local orte = { meldOben, 112, 106, 84, 58 }
+	for y = 88, halb + 44, 6 do table.insert(orte, y) end
+	-- Am Handy stehen Schaden und XP links unter dem Fadenkreuz; tiefer rücken Meldungen nur, wenn es anders nicht geht
+	local bis = halb + 10
+	while true do
+		for nr, art in { { 14, 12, 2, bis }, { 12, 10, 3, bis }, { 13, 10, 3, halb + 90 } } do
+			for _, y in orte do
+				if versuch(y, art[1], art[2], art[3], art[4]) then
+					punkteWeg(nr == 3)
+					Hud.zeile("meldung", false)
+					return
+				end
+			end
+		end
+		if #l == 1 then break end
+		-- Alle zusammen passen nicht: Die älteste geht, Warnungen (rot) aber zuletzt
+		local weg = 1
+		for i = 1, #l - 1 do
+			if not l[i]:GetAttribute("Warnung") then
+				weg = i
+				break
+			end
+		end
+		l[weg]:Destroy()
+		table.remove(l, weg)
+	end
+	-- nirgends Platz: die Zeile unter dem Punktestand
+	local ort, mass = Hud.zeileMass()
+	local g, w = meldMass(texte[l[1]], mass.X.Offset, 13, 9, if Hud.ZEILE_HOCH >= 22 then 2 else 1)
+	legen(ort.Y.Offset, (G.bildBreit - mass.X.Offset) / 2, (G.bildBreit + mass.X.Offset) / 2, { { math.min(g or 9, 13), if g then w else mass.X.Offset, mass.Y.Offset } })
+	Hud.zeile("meldung", true)
+end
+table.insert(Hud.beiPlatz, function() meldungLegen() end)
 function G.meldung(t: string, gut: boolean?)
 	meldNr += 1
 	local z: TextLabel = neu("TextLabel", { Size = UDim2.fromOffset(0, 32),
 		AutomaticSize = Enum.AutomaticSize.X, Text = "    " .. t .. "    ", TextSize = 16, Font = FETT, TextColor3 = if gut == false then Color3.fromRGB(255, 190, 180) else WEISS, LayoutOrder = meldNr, ZIndex = 20, TextTruncate = Enum.TextTruncate.AtEnd }, meldungen)
+	z:SetAttribute("Satz", t)
+	if gut == false then z:SetAttribute("Warnung", true) end
 	Glas.tafel(z, 16, if gut == false then Color3.fromRGB(255, 120, 110) else AKZENT, 0.18)
 	if gut == false then z.BackgroundColor3 = Color3.fromRGB(96, 28, 32) end
 	-- nie breiter als der Bildschirm (lange Texte auf kleinen Handys)
 	local cam = workspace.CurrentCamera
 	-- Auf kleinen Bildern dürfen lange Texte zwei Zeilen haben, statt winzig zu werden
 	local platz = if cam and cam.ViewportSize then math.max(280, cam.ViewportSize.X - 40) else 600
+	local eineZeile = Hud.wahlUnten ~= nil -- unter den Fähigkeiten-Karten: nur eine Zeile, die neueste zählt
+	if eineZeile then
+		z.Size = UDim2.fromOffset(0, 26)
+		for _, x in meldungen:GetChildren() do
+			if x:IsA("TextLabel") and x ~= z then x:Destroy() end
+		end
+	end
+	if Hud.wahlTief then -- unter dem Kartenfenster am PC: höchstens drei, darunter liegt der XP-Balken
+		local da: { TextLabel } = {}
+		for _, x in meldungen:GetChildren() do
+			if x:IsA("TextLabel") then table.insert(da, x) end
+		end
+		table.sort(da, function(a: TextLabel, b: TextLabel) return a.LayoutOrder < b.LayoutOrder end)
+		for i = 1, #da - 3 do da[i]:Destroy() end
+	end
 	if Hud.klein and Sprache.breite(Sprache.t(t)) * 9.4 + 40 > platz then
 		z.AutomaticSize = Enum.AutomaticSize.None
-		z.Size = UDim2.fromOffset(platz, 48)
+		z.Size = UDim2.fromOffset(platz, if eineZeile then 26 else 48)
 		z.TextWrapped = true
 		z.TextScaled = true
-		neu("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 12 }, z)
+		neu("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = if eineZeile then 9 else 12 }, z)
 	end
 	neu("UISizeConstraint", { MaxSize = Vector2.new(platz, if z.TextWrapped then 48 else 32) }, z)
+	if G.meldungenFrei() then meldungLegen() end
 	if G.lohn then G.lohn.zielNeu() end -- am Handy macht die Karte „Als Nächstes“ so lange Platz
 	task.delay(math.clamp(#t * 0.065, 3.5, 8), function() -- lange Texte brauchen länger zum Lesen
 		z:Destroy()
+		if G.meldungenFrei() then meldungLegen() end
 		if G.lohn then G.lohn.zielNeu() end
 	end)
 end
@@ -430,8 +590,8 @@ function G.treffer(e: any, dicht: boolean?)
 	end
 	summe.TextTransparency = 0
 	if not dicht then
-		summe.TextSize = 28
-		TweenService:Create(summe, TweenInfo.new(0.15), { TextSize = 22 }):Play()
+		summe.TextSize = if Hud.handy then 22 else 28
+		TweenService:Create(summe, TweenInfo.new(0.15), { TextSize = if Hud.handy then 18 else 22 }):Play()
 	end
 	task.delay(1.4, function()
 		if bis == summeBis then
@@ -522,6 +682,16 @@ local function eigenAuftritt(kern: Frame, farbe: Color3)
 		ring:Destroy()
 	end)
 end
+Hud.imWeg.eigene = { rang = 1, o = function(): (number?, number, number, number) -- Bilder und darüber die Namen (Handy: links auf halber Höhe)
+	local n = 0
+	for _ in eigeneKacheln do n += 1 end
+	if not eigene.Visible or (n == 0 and eigene.Text == "") then return nil, 0, 0, 0 end
+	local unten = G.bildHoch / 2 + eigene.Position.Y.Offset
+	local b = eigene.Size.X.Scale * G.bildBreit
+	local zeilen = if eigene.Text == "" then 0 else math.ceil(Sprache.breite(eigene.Text) * 0.6 * 13 / math.max(60, b) * 1.15)
+	local hoch = eigenePolster.PaddingBottom.Offset + zeilen * 15
+	return eigene.Position.X.Offset, unten - math.min(hoch, eigene.Size.Y.Offset), eigene.Position.X.Offset + b, unten
+end }
 function G.eigeneBilder(ups: any)
 	local liste: { any }, schluessel = {}, ""
 	if ups then
@@ -600,14 +770,14 @@ passend(eHinweis, 18)
 passend(schrott, 18)
 passend(zustand, 15)
 -- Hud.anordnen verschiebt auch diese Teile (Handy, kleines Fenster, Tablet, PC)
-for name, o in { meldungen = meldungen, hinweis = hinweis, zerstoert = todTafel, banner = banner, zustand = zustand, eigene = eigene, schrott = schrott, eHinweis = eHinweis } :: { [string]: any } do
+for name, o in { meldungen = meldungen, hinweis = hinweis, zerstoert = todTafel, banner = banner, summe = summe, zustand = zustand, eigene = eigene, schrott = schrott, eHinweis = eHinweis } :: { [string]: any } do
 	Hud.teile[name] = o
 end
 function G.anordnen()
 	local c = workspace.CurrentCamera
 	local v = c and c.ViewportSize
 	if v and v.X > 1 then Hud.anordnen(v.X, v.Y, G.touch) else Hud.anordnen(1280, 720, G.touch) end
-	G.bildHoch = if v and v.X > 1 then v.Y else 720
+	G.bildHoch, G.bildBreit = if v and v.X > 1 then v.Y else 720, if v and v.X > 1 then v.X else 1280
 	G.menuPlatz()
 end
 function G.rkHinweis(t: string)
@@ -620,6 +790,7 @@ Glas.tafel(wahl, 20, WEISS, 0.86)
 -- Klares Glas wie auf dem iPhone: ein heller Schleier statt der dunklen Tafel, oben ein Glanz. Lesbar bleibt es durch das weiche Bild dahinter
 -- (nur wenn das Fenster in der Mitte steht – kämpfen die anderen noch, soll man ihnen scharf zusehen) und dunkle Umrisse an der Schrift.
 wahl.BackgroundColor3 = WEISS
+local wahlPlatz: () -> ()
 do
 	local v = wahl:FindFirstChild("Verlauf") :: UIGradient?
 	if v then
@@ -627,6 +798,7 @@ do
 		v.Transparency = Glas.kurve(0, 0, 0.18, 0.35, 0.7, 0.5, 1, 0.2)
 	end
 	local sprungWeg: GuiObject? = nil
+	wahlPlatz = function() end
 	local function weich()
 		Glas.unscharf("wahl", wahl.Visible and wahl.AnchorPoint.Y < 0.9)
 		-- Handy: Durch klares Glas schienen Feuer, Zielen und Co. mitten in die Karten. Solange man wählt, braucht sie niemand
@@ -634,6 +806,7 @@ do
 			local k = Hud.teile[n]
 			if k then k.Visible = not wahl.Visible end
 		end
+		wahlPlatz()
 		local j: GuiObject? = G.sprungKnopf
 		if wahl.Visible and j and j.Visible then
 			sprungWeg, j.Visible = j, false
@@ -646,8 +819,54 @@ do
 	wahl:GetPropertyChangedSignal("AnchorPoint"):Connect(weich)
 end
 neu("TextButton", { Name = "MausFrei", Modal = true, Selectable = false, Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 20, AutoButtonColor = false }, wahl)
+-- Handy: Was unter dem Fenster läge (Punktestand, Abschuss-Liste, Leben, Munition), ist so lange weg. MENÜ rückt oben rechts in die Titelzeile
+-- und nach vorn: Auf der vierten Karte verdeckte es die Schrift, und der Tipp darauf traf die Karte.
+local wahlWeg: { [string]: boolean } = {}
+wahlPlatz = function()
+	local da = wahl.Visible and Hud.handy and wahl.Size.Y.Offset >= 100
+	local hoch = math.max(wahlMass.MinSize.Y, wahl.Size.Y.Offset)
+	local oben = wahl.Position.Y.Scale * G.bildHoch + wahl.Position.Y.Offset - hoch * wahl.AnchorPoint.Y
+	Hud.wahlDeckt = da and oben + hoch + 28 > G.bildHoch - 54
+	for n, weg in { band = da and oben < 56, feed = da, leben = Hud.wahlDeckt, muni = Hud.wahlDeckt, xp = Hud.wahlDeckt } :: { [string]: boolean } do
+		local o = Hud.teile[n]
+		if not o then continue end
+		if weg and wahlWeg[n] == nil then
+			wahlWeg[n] = o.Visible
+			o.Visible = false
+		elseif weg then
+			o.Visible = false
+		elseif wahlWeg[n] ~= nil then
+			o.Visible = wahlWeg[n]
+			wahlWeg[n] = nil
+		end
+	end
+	Hud.wahlOben = if da then oben else math.huge
+	-- In der Mitte des Bilds liegen auch Schaden und XP-Zeilen unter den Karten, und am PC die Meldungen
+	local mitte = wahl.Visible and wahl.AnchorPoint.Y < 0.9 and wahl.Size.Y.Offset >= 100
+	G.punkteZu = mitte
+	punkteWeg(false)
+	local tief = if mitte and not Hud.klein then math.floor(oben + hoch) + 8 else nil
+	if Hud.wahlTief ~= tief then
+		Hud.wahlTief = tief
+		Hud.toasts()
+	end
+	local m: any = Hud.teile.menue
+	if not m or not Hud.handy then return end
+	if da then
+		local rechts = G.bildBreit / 2 + math.min(920, wahl.Size.X.Scale * G.bildBreit + wahl.Size.X.Offset) / 2
+		m.Parent, m.ZIndex = gui, 30
+		m.Position, m.Size = UDim2.fromOffset(math.floor(rechts - 8), math.floor(oben + 4 + Hud.MENU_KLEIN)), UDim2.fromOffset(Hud.MENU_KLEIN, Hud.MENU_KLEIN)
+		Glas.groesse(m, Hud.MENU_KLEIN)
+	elseif m.Parent ~= hud then
+		m.Parent, m.ZIndex = hud, 1
+		m.Position, m.Size = UDim2.new(1, -16, 0, 108), UDim2.fromOffset(46, 46) -- wie in Hud.anordnen
+		Glas.groesse(m, 46)
+	end
+end
 local wahlTitel: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 8), Size = UDim2.new(1, 0, 0, 26), Text = "", TextSize = 18, Font = FETT, TextColor3 = WEISS, TextStrokeColor3 = BG, TextStrokeTransparency = 1, ZIndex = 21 }, wahl)
 neu("UIStroke", { Name = "Umriss", Color = Color3.fromRGB(4, 5, 12), Thickness = 2, Transparency = 0.08, LineJoinMode = Enum.LineJoinMode.Round, ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual }, wahlTitel)
+passend(wahlTitel, 18)
+G.wahlTitel = wahlTitel
 local wahlReihe: Frame = neu("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 42), Size = UDim2.new(1, -24, 1, -54), ZIndex = 21 }, wahl)
 neu("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, wahlReihe)
 -- Das Bild ist die Hauptsache der Karte (am PC 150, am Handy 92 Bildpunkte); wie viel davon bleibt, hängt an Höhe und Breite des Fensters.
@@ -660,9 +879,17 @@ local function kartenLegen()
 	-- Steht das Fenster unten am Rand (die anderen kämpfen noch), bleibt oben Platz zum Zuschauen; zusammengefaltet (42 hoch) bleibt es, wie es ist
 	local soll = if wahl.Size.Y.Offset < 100 then 0
 		elseif wahl.AnchorPoint.Y > 0.9 then (if kl then math.min(236, vh - 101) else math.clamp(vh / 2 - 60, 250, 356))
-		else (if kl then math.min(300, vh - 16) else 356)
+		else (if kl then math.min(300, vh - 30) else 356) -- (am Handy bleibt darunter eine Zeile für Meldungen)
 	if wahlMass.MinSize.Y ~= soll then wahlMass.MinSize = Vector2.new(0, soll) end
 	local hoch = math.max(soll, wahl.Size.Y.Offset) - 54
+	local unten = if not kl or not wahl.Visible or soll == 0 then nil elseif wahl.AnchorPoint.Y > 0.9 then vh - 97 + 4 else math.floor(vh / 2 - 14 + (hoch + 54) / 2) + 1
+	wahlPlatz()
+	if Hud.wahlUnten ~= unten then
+		Hud.wahlUnten = unten
+		Hud.zeile("meldung", false)
+		eigene.Visible = unten == nil -- die schon gewählten Fähigkeiten lägen am Handy auf der ersten Karte (zusammengefaltet sind sie wieder da)
+		Hud.toasts()
+	end
 	local karten: { any } = {}
 	for _, b in wahlReihe:GetChildren() do
 		if b:IsA("TextButton") then table.insert(karten, b) end
@@ -690,7 +917,7 @@ local function kartenLegen()
 		b.Stufe.Size = UDim2.new(1, -16, 0, stufe - 2)
 	end
 end
-for _, e in { "Size", "AnchorPoint" } do wahl:GetPropertyChangedSignal(e):Connect(kartenLegen) end
+for _, e in { "Size", "AnchorPoint", "Visible" } do wahl:GetPropertyChangedSignal(e):Connect(kartenLegen) end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function() task.defer(kartenLegen) end) -- Handy gedreht (nach Hud.anordnen)
 
 local rotBild: Frame = neu("Frame", { BackgroundColor3 = Color3.fromRGB(200, 20, 20), BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 0, Active = false }, gui) -- hinter den Anzeigen
@@ -979,23 +1206,29 @@ function seiten.spielen()
 		end
 	end
 	if s.phase == "pause" then
-		live.pause = ueberschrift(6, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
-		for i, w in s.wahl do
-			local meine = s.meineStimme == i
-			local z = eintrag(6 + i, w.modusName .. " · " .. w.karteName, (if G.passtZurAufgabe(w.modus) then "Passt zu deiner Aufgabe · " else "") .. w.text, (s.stimmen[i] or 0) .. " Stimme" .. (if (s.stimmen[i] or 0) == 1 then "" else "n"), if meine then GRUEN else BG, function()
-				Aktion:FireServer("stimme", i)
-			end, nil, nil, true)
-			local b = if meine then z:FindFirstChildWhichIsA("TextButton") else nil
-			if b then Werk.lampe(b, UDim2.fromOffset(4, 4), 14, WEISS, 15) end -- hier leuchtet die eigene Stimme
-		end
+		-- ganz oben: Hier läuft die Zeit, und so sind alle sieben ohne Rollen zu sehen
+		live.pause = ueberschrift(-12, if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:")
+		if Hud.klein then live.pause.TextSize, live.pause.Size = 14, UDim2.new(1, 0, 0, 18) end -- eine Zeile: Am kleinsten Handy zählt jeder Punkt
+		G.wahlNeu = Wahlfeld.kacheln({ eltern = inhalt, nr = -11, klein = Hud.klein, knopf = knopf, passt = G.passtZurAufgabe, waehlen = function(i: number)
+			Werk.klang("klick")
+			Aktion:FireServer("stimme", i)
+		end }, s)
 	else
 		absatz(6, "Gleich geht es weiter mit der Abstimmung …")
 	end
 	if G.startKarte then G.startKarte(inhalt, 10) end
+	if G.privatZeile then G.privatZeile(inhalt, 15) end
 	absatz(19, if G.eingabe() == "touch" then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten"
 		elseif G.eingabe() == "pad" then PAD_TASTEN .. " · Steuerkreuz hoch: Menü"
 		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · C ducken · Tab Punktetafel · M Menü", WEISS)
 	absatz(20, s.version, GRAU)
+end
+
+-- Private Runden (Privatmenue.luau hängt sich hier ein): eigene Seite im Menü und eine Zeile auf „Spielen“
+G.privatSeite = nil :: ((ScrollingFrame) -> ())?
+G.privatZeile = nil :: ((ScrollingFrame, number) -> ())?
+function seiten.privat()
+	if G.privatSeite then G.privatSeite(inhalt) end
 end
 
 function seiten.fortschritt()
@@ -1785,9 +2018,9 @@ end
 
 -- Alles, was das Menü außer den "live"-Beschriftungen aus dem Stand zeigt. Ändert sich der Schlüssel nicht, bleibt das Menü unberührt.
 local function menuSchluessel(s: any, reiter: string): string
-	local t: { string } = { reiter, s.phase, tostring(s.meineStimme), tostring(s.sieger), tostring(s.ergebnis ~= nil), s.version or "" }
+	local t: { string } = { reiter, s.phase, tostring(s.sieger), tostring(s.ergebnis ~= nil), s.version or "" }
 	if reiter == "spielen" then
-		for i, w in s.wahl or {} do table.insert(t, w.modusName .. w.karteName .. (s.stimmen[i] or 0)) end
+		for _, w in s.wahl or {} do table.insert(t, w.modusName .. w.karteName) end -- (Stimmen ändern nur die Kacheln: liveAktualisieren)
 	elseif reiter == "zmshop" then
 		for _, e in s.tafel do
 			if e.uid ~= spieler.UserId then continue end
@@ -1801,6 +2034,7 @@ end
 
 local function liveAktualisieren(s: any)
 	if live.pause then live.pause.Text = if s.wartet then "Stimm ab – kurz nach der ersten Stimme startet das Match:" else "Nächstes Match in " .. s.rest .. " s – stimm ab:" end
+	if live.pause and G.wahlNeu then G.wahlNeu(s) end
 	if live.zm1 then
 		for _, e in s.tafel do
 			if e.uid == spieler.UserId then live.zm1.Text = "Waffen kaufen – du hast " .. zahl(e.punkte) .. " Punkte" end
@@ -1879,7 +2113,7 @@ function G.standNeu(s: any)
 	shopMelden()
 	if s.phase ~= letztePhase then
 		letztePhase = s.phase
-		if Hud.teile.leben then Hud.teile.leben.Visible = s.phase ~= "pause" end -- in der Lobby gibt es nichts zu verlieren (beim Zuschauen blendet Zuschauen.luau es aus)
+		if Hud.teile.leben then Hud.teile.leben.Visible = s.phase ~= "pause" and not Hud.wahlDeckt end -- in der Lobby gibt es nichts zu verlieren (beim Zuschauen blendet Zuschauen.luau es aus)
 		tafel.Visible = false -- am Handy ist TAFEL ein Umschalter: nie ins nächste Match mitnehmen
 		if s.phase == "ende" then filmZu() end -- die Belohnung kommt gleich
 		if s.phase == "spiel" then
@@ -1918,7 +2152,7 @@ local wahlAuf: TextButton = neu("TextButton", { Name = "Auf", Text = "", Backgro
 local function wahlOrt(imKampf: boolean, zu: boolean)
 	wahlKampf, wahlZu = imKampf, zu
 	wahl.AnchorPoint = Vector2.new(0.5, if imKampf then 1 else 0.5)
-	wahl.Position = if imKampf then UDim2.new(0.5, 0, 1, -97) else UDim2.fromScale(0.5, 0.5)
+	wahl.Position = if imKampf then UDim2.new(0.5, 0, 1, -97) else UDim2.new(0.5, 0, 0.5, if Hud.klein then -14 else 0)
 	wahl.Size = if zu then UDim2.fromOffset(330, 42) else UDim2.new(0.92, 0, 0, if imKampf and Hud.klein then 224 else 250)
 	wahlReihe.Visible = not zu
 	wahlAuf.Visible = zu

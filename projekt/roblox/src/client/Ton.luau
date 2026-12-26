@@ -14,6 +14,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local D: any = require(RS.Shared.Daten)
 local Netz = require(RS.Shared.Netz)
 local Kartenbild = require(RS.Shared.Kartenbild)
+local Regeln = require(RS.Shared.Regeln)
 
 local T = {}
 
@@ -66,6 +67,15 @@ local TOENE: { [string]: Eintrag } = {
 T.TON_NAMEN = TOENE
 -- Töne, die es nur hier gibt (seit R-1.2). Auch für sie gilt: ein Sound gleichen Namens in ReplicatedStorage/Toene geht vor.
 local NEU: { [string]: Eintrag } = {
+	-- ===== Anfang Block „Portale“ (Portalbild.luau, Portalgang.luau) – alle Namen beginnen mit portal_ =====
+	portal_sog = { id = { 9114365483 }, hoehe = 0.9, ersatz = { "treffer", 0.45, 0.3 } }, -- gläsern, rückwärts: zieht einen hinein (Portalbild.sog legt den Höhepunkt auf den Durchgang)
+	portal_knistern = { id = { 9116279561, 9114237705, 9116277954 }, ersatz = { "leer", 2, 0.25 } },
+	portal_schlag = { id = { 9119661511 }, laut = 1.3, ersatz = { "schwer", 0.35, 0.6 } }, -- tiefer Schlag im Augenblick des Durchgangs
+	portal_hall = { id = { 9125404340 }, hoehe = 0.85, ersatz = { "knall", 0.35, 0.25 } },
+	portal_raste = { id = { 9116603883, 9117911726 }, hoehe = 0.8, ersatz = { "schwer", 0.7, 0.6 } }, -- eigene Stimme: Metall greift
+	portal_aus = { id = { 9114156616, 9114159112 }, hoehe = 1.1, ersatz = { "treffer", 0.7, 0.25 } },
+	portal_tunnel = { id = { 9114365483 }, hoehe = 0.65, laut = 1.1, ersatz = { "treffer", 0.35, 0.3 } },
+	-- ===== Ende Block „Portale“ =====
 	hover = { id = { 9119717523 }, hoehe = 1.7, laut = 0.6, ersatz = { "leer", 1.6, 0.4 } },
 	kauf = { id = { 9113728625 }, ersatz = { "knopf", 1.5 } },
 	aufgabe = { id = { 9125446692 }, ersatz = { "knopf", 1.6 } },
@@ -128,6 +138,48 @@ local NEU: { [string]: Eintrag } = {
 	fw_bass = { id = { 9119661511 }, laut = 0.9, ersatz = { "schwer", 0.4, 0.6 }, spaeter = true },
 	fw_fern = { id = { 9125404340 }, laut = 0.8, ersatz = { "knall", 0.45, 0.4 }, spaeter = true },
 	fw_prasseln = { id = { 9116279561, 9116277954 }, hoehe = 1.15, laut = 0.9, ersatz = { "leer", 1.6, 0.4 }, spaeter = true },
+	-- ===== Anfang Block „Effekte überall“ (Effekthalle.luau, Effektkampf.luau) – alle Namen beginnen mit fx_ =====
+	-- Neue Nummern (Konto ProSoundEffects, Länge laut Shop) sind in echtem Studio noch nicht geladen worden: Wo es ging, steht darum eine schon geprüfte
+	-- Aufnahme mit in der Liste – sie springt ein, wenn die neue fehlt. Gespielt werden sie nur über Effektkasten.luau (Obergrenze, Wiederholsperren).
+	fx_geraetNah = { id = { 9125540237, 9125539780 }, laut = 0.8, ersatz = { "leer", 1.5, 0.4 } }, -- kurzes Piepen, Relais
+	fx_relais = { id = { 9120162271, 9119717529 }, ersatz = { "leer", 1.1, 0.5 } },
+	fx_menuAuf = { id = { 9120162271, 9119717529 }, hoehe = 1.12, laut = 0.8, ersatz = { "leer", 1.3, 0.4 } },
+	fx_menuZu = { id = { 9120162271, 9119717529 }, hoehe = 0.8, laut = 0.7, ersatz = { "leer", 0.9, 0.4 } },
+	fx_dampf = { id = { 9119623101, 9119623338, 9119623391, 9119623491, 9119623306 }, ersatz = { "laden", 1.8, 0.3 } }, -- der letzte ist geprüft
+	fx_kleid = { id = { 9119623491, 9119623391, 9119623306 }, hoehe = 1.2, ersatz = { "laden", 1.5, 0.4 } },
+	fx_servo = { id = { 9118377325, 9118377474, 9118981164 }, ersatz = { "laden", 0.5, 0.3 } },
+	fx_knistern = { id = { 9116279561, 9114237705, 9116277954 }, ersatz = { "leer", 2, 0.2 } },
+	fx_funke = { id = { 9116279560 }, ersatz = { "leer", 2.2, 0.25 } },
+	fx_blech = { id = { 9117911726, 9116603883, 9116642648 }, hoehe = 1.45, ersatz = { "schwer", 1.5, 0.35 } }, -- gegen Fass oder Kiste gelaufen
+	fx_metallFern = { id = { 9116603883, 9117911726 }, hoehe = 0.72, ersatz = { "schwer", 0.5, 0.25 } },
+	fx_grollen = { id = { 9125404340 }, ersatz = { "knall", 0.4, 0.25 } },
+	fx_tief = { id = { 9119661511 }, ersatz = { "schwer", 0.4, 0.3 } },
+	fx_sog = { id = { 9114365483 }, ersatz = { "treffer", 0.6, 0.25 } }, -- gläsern, rückwärts, schimmernd
+	fx_rausch = { id = { 9125517981 }, ersatz = { "treffer", 0.45, 0.25 } },
+	fx_stoss = { id = { 9114156616, 9114159112, 9114158270 }, ersatz = { "treffer", 0.5, 0.25 } },
+	fx_summen = { id = { 9116389843, 9125674129 }, ersatz = { "leer", 1, 0 } }, -- Schleifen: ohne die Aufnahme bleibt es still (T.anTeil)
+	fx_surren = { id = { 9112754557 }, hoehe = 2.1, ersatz = { "leer", 1, 0 } },
+	fx_glas = { id = { 9113849492 }, hoehe = 1.3, laut = 0.5, ersatz = { "treffer", 2, 0.2 } },
+	fx_blatt = { id = { 9118243695 }, hoehe = 1.6, laut = 0.8, ersatz = { "laden", 1.9, 0.2 } },
+	-- Eigene Kugel trifft: je Stoff ein anderer Klang (alles geprüfte Aufnahmen in anderer Tonhöhe)
+	fx_aufMetall = { id = { 9116642648 }, hoehe = 1.9, laut = 0.8, ersatz = { "treffer", 1.9, 0.4 } },
+	fx_aufHolz = { id = { 9118240078 }, hoehe = 1.55, ersatz = { "schwer", 1.7, 0.4 } },
+	fx_aufStein = { id = { 9118168612, 9118168610 }, hoehe = 0.9, laut = 0.8, ersatz = { "leer", 0.6, 0.6 } },
+	fx_aufSchnee = { id = { 9118243695 }, hoehe = 0.7, ersatz = { "laden", 0.7, 0.3 } },
+	fx_aufErde = { id = { 9118243695 }, hoehe = 0.88, ersatz = { "laden", 0.8, 0.3 } },
+	fx_aufGlas = { id = { 9119651814 }, hoehe = 1.5, laut = 0.6, ersatz = { "treffer", 2.2, 0.3 } },
+	fx_abpraller = { id = { 9118168320, 9118168291 }, hoehe = 0.75, laut = 0.9, ersatz = { "treffer", 1.7, 0.2 } },
+	-- Eigene Waffe und eigener Roboter
+	fx_ziehen = { id = { 9117396156 }, hoehe = 0.94, ersatz = { "laden", 1, 0.8 } },
+	fx_anlegen = { id = { 9117396156 }, hoehe = 1.8, ersatz = { "laden", 1.8, 0.6 } },
+	fx_knapp = { id = { 9119717523 }, hoehe = 1.25, ersatz = { "leer", 1.3, 0.8 } },
+	fx_kehrt = { id = { 9125517981 }, hoehe = 1.25, ersatz = { "treffer", 0.5, 0.3 } },
+	fx_kraft = { id = { 9114365483 }, hoehe = 1.2, ersatz = { "treffer", 0.9, 0.4 } },
+	fx_schwer = { id = { 9117911726, 9116642648 }, hoehe = 0.8, ersatz = { "schwer", 0.8, 0.5 } },
+	fx_zerfall = { id = { 9114221264, 9114221862 }, hoehe = 1.3, laut = 1.5, ersatz = { "schwer", 1.3, 0.4 } },
+	fx_prasseln = { id = { 9114221862, 9114221264 }, hoehe = 0.95, laut = 1.6, ersatz = { "schwer", 1, 0.3 } },
+	fx_graben = { id = { 9114221862 }, hoehe = 0.62, laut = 1.5, ersatz = { "schwer", 0.6, 0.3 } },
+	-- ===== Ende Block „Effekte überall“ =====
 }
 T.NEU = NEU
 -- Zweitnamen für dieselben Töne
@@ -151,7 +203,7 @@ T.UMGEBUNG = {
 	moon = { id = { 9119392620 }, laut = 0.25 }, ice = { id = { 9113286969 }, laut = 0.3 }, desert = { id = { 9114057128 }, laut = 0.28 },
 	lava = { id = { 9119413402 }, laut = 0.28 }, port = { id = { 9112829678 }, laut = 0.28 }, sakura = { id = { 9116971178 }, laut = 0.22 },
 	cave = { id = { 9112795463 }, laut = 0.28 }, roof = { id = { 9112784190 }, laut = 0.2 }, zmb = { id = { 9125440168 }, laut = 0.25 },
-	lobby = { id = { 9112797280 }, laut = 0.12 },
+	lobby = { id = { 9112796599, 9112797280 }, laut = 0.14 }, -- Gießerei von innen; lädt sie nicht, kommt die bisherige Halle
 } :: { [string]: { id: { number }, laut: number } }
 local PORTAL_SUMMEN = 9112754557
 
@@ -272,11 +324,16 @@ function T.zahl(): number return laufend end -- für die Prüfungen
 -- Stimmen reihum statt bei jedem Ton eine neue Kopie: Ein Schrotschuss mit acht Treffern ließ sonst neun Töne auf einmal entstehen,
 -- im Gefecht lagen 60–90 davon herum. Je Name bis zu 8 Stimmen für Schüsse, 4 für alles andere; die älteste fängt von vorn an.
 local stimmen: { [string]: { quelle: string, liste: { Sound }, nr: number } } = {}
-local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true }
+local KURZ: { [string]: boolean } = { treffer = true, kopftreffer = true, einschlag = true, schaden = true, schild = true, leer = true, magRein = true, durchladen = true, patrone = true, pumpe = true,
+	fw_knall = true, fw_bass = true } -- im Finale platzen acht Sterne in anderthalb Sekunden: Je vier Sekunden gezählt, verdrängten sie ihr eigenes Prasseln und alle fx_-Töne der Halle
 -- Leise Nebengeräusche zählen beim Gedränge nicht mit (sonst verdrängten Schritte die Schüsse) und fallen dort selbst weg
 local NEBEN: { [string]: boolean } = { schritt = true, hover = true, zombie_laut = true, patrone = true, rk_truemmer = true, rk_flak = true, rk_fern = true,
 	ab_glut = true, ab_konfetti = true, ab_blasen = true, ab_gold = true, ab_frost = true, fw_steigen = true, fw_fern = true, fw_prasseln = true,
 	rk_presse = true, rk_dampf = true, rk_lift = true, rk_schrott = true }
+for name in NEU do
+	if string.sub(name, 1, 7) == "portal_" then KURZ[name] = true end -- laufen beim Matchstart viele zugleich hindurch, darf das keine Schüsse verdrängen
+	if string.sub(name, 1, 3) == "fx_" then NEBEN[name] = true end -- Effekte überall: verdrängen im Gefecht nie einen Schuss
+end
 T.NEBEN = NEBEN -- für die Prüfungen
 -- So viele Stimmen statt der üblichen vier: Acht Heuler schlagen in zwei Sekunden ein, keiner soll den vorigen abschneiden
 local STIMMEN: { [string]: number } = { rk_klein = 8, rk_zisch = 8, fw_knall = 6 }
@@ -512,7 +569,7 @@ function T.lageAus(s: any): (string, string)
 	if s.phase == "spiel" then
 		if s.modus == "zm" then return if (s.zombies or 0) > 0 then "zombie" else "zombieruhe", "zmb" end
 		-- Klassik hat nur eine Uhr je Runde, kein Match-Ende nach Uhr
-		local schluss = not s.ohneUhr and s.modus ~= "kl" and (s.rest or 999) <= 30
+		local schluss = (not s.ohneUhr and s.modus ~= "kl" and (s.rest or 999) <= 30) or (type(s.mehr) == "table" and s.mehr.schluss == true)
 		return if schluss then "endspurt" else "match", weltVon[s.karte] or "hall"
 	elseif s.phase == "ende" then
 		local welt = if s.modus == "zm" then "zmb" else weltVon[s.karte] or "hall"
@@ -522,35 +579,68 @@ function T.lageAus(s: any): (string, string)
 	return "lobby", "lobby"
 end
 
--- Portale in der Lobby summen leise (Töne hängen an ihren Scheiben und verschwinden mit der Lobby)
+-- Portale in der Lobby summen leise (Töne hängen an ihren Scheiben und verschwinden mit der Lobby). Sieben zugleich wären ein Brei: Zu hören sind nur
+-- die zwei nächsten. Ein- und ausgeblendet wird über die Reichweite – Lautstärke und Tonhöhe gehören dem Portal selbst (Portalbild.luau).
 local portale: { Sound } = {}
+local laut: { [Sound]: boolean } = {}
+T.SUMMEN = 2 -- so viele Portale summen höchstens zugleich
+T.SUMMWEIT = 40 -- so weit hört man eines
+-- Ist dieses Portal gerade dran? nil: kennt dieses Modul nicht. So entscheidet nur eine Stelle, welche zwei summen (Portalbild.luau fragt hier nach)
+function T.summt(s: Sound): boolean? return if table.find(portale, s) then laut[s] == true else nil end
 local function portaleSummen(an: boolean)
 	for i = #portale, 1, -1 do
 		local s = portale[i]
 		if not an or not s.Parent or not s:IsDescendantOf(workspace) then
+			laut[s] = nil
 			s:Destroy()
 			table.remove(portale, i)
 		end
 	end
-	if not an or #portale > 0 then return end
+	if not an then return end
 	local lobby = workspace:FindFirstChild("Lobby")
 	if not lobby then return end
-	for _, t in lobby:GetDescendants() do
-		if t.Name == "PortalScheibe" and t:IsA("BasePart") then
+	-- Die Halle kommt stückweise an: Bei jedem Stand wird nachgerüstet, was noch nicht summt. (Nur die Kinder der Lobby, dort stehen die Scheiben; sind alle da, ist Ruhe)
+	if #portale >= #Regeln.PORTALE then return end
+	for _, t in lobby:GetChildren() do
+		if t.Name == "PortalScheibe" and t:IsA("BasePart") and not t:FindFirstChild("PortalSummen") then
 			local s = Instance.new("Sound")
 			s.Name = "PortalSummen"
 			s.SoundId = "rbxassetid://" .. PORTAL_SUMMEN
 			s.Looped = true
 			s.Volume = 0.25
-			s.PlaybackSpeed = 0.8 + #portale * 0.1
+			s.PlaybackSpeed = 0.8 + #portale % 4 * 0.09 -- Nachbarn klingen verschieden, keines pfeift
 			s.RollOffMode = Enum.RollOffMode.Linear
 			s.RollOffMinDistance = 8
-			s.RollOffMaxDistance = 40
+			s.RollOffMaxDistance = 8.1 -- noch stumm: T.summenNah holt die nächsten dazu
 			s.SoundGroup = effektGruppe
 			s.Parent = t
-			s:Play()
 			table.insert(portale, s)
 		end
+	end
+end
+
+-- Die nächsten zwei Portale summen, die anderen schweigen. Ein Wechsel erst, wenn ein anderes deutlich näher ist (sonst pendelt es genau dazwischen)
+function T.summenNah(ohr: Vector3)
+	if #portale == 0 then return end
+	type Nah = { s: Sound, weit: number }
+	local l: { Nah } = {}
+	for _, s in portale do
+		local t = s.Parent
+		if t and t:IsA("BasePart") then table.insert(l, { s = s, weit = (t.Position - ohr).Magnitude - (if laut[s] then 4 else 0) }) end
+	end
+	table.sort(l, function(a: Nah, b: Nah) return a.weit < b.weit end)
+	for i, x in l do
+		local an = i <= T.SUMMEN and x.weit < T.SUMMWEIT + 10
+		if an == (laut[x.s] == true) then continue end
+		laut[x.s] = if an then true else nil
+		if an then x.s:Play() end
+		local w = TweenService:Create(x.s, TweenInfo.new(0.6), { RollOffMaxDistance = if an then T.SUMMWEIT else 8.1 })
+		if not an then
+			w.Completed:Connect(function()
+				if not laut[x.s] then x.s:Stop() end
+			end)
+		end
+		w:Play()
 	end
 end
 
@@ -596,6 +686,24 @@ function T.klang(stoff: Enum.Material): { number }
 	local karte = workspace:FindFirstChild("Karte")
 	local bild = Kartenbild.fuer(if karte then karte:GetAttribute("Bild") :: string? else nil)
 	return bild and bild.schritt and bild.schritt[stoff] or T.BODEN[stoff] or { 1, 1 }
+end
+-- Der Klang kommt vom neuen Stoff, die Lautstärke vom alten: Wie weit man Gegner hört, gehört zum Spiel. Derselbe Stoff kann auf einer Karte vorher zweierlei gewesen
+-- sein (eine Holzkiste, die Blech war, neben echtem Holz), darum steht der alte Name am Block selbst
+function T.klangAuf(block: BasePart?, stoff: Enum.Material): { number }
+	local k = T.klang(stoff)
+	if not block then return k end -- Karte wie bisher, oder nichts gefunden
+	local alt = block:GetAttribute(Kartenbild.TRITT) :: string?
+	return { k[1], (T.BODEN[if alt then (Enum.Material :: any)[alt] else stoff] or { 1, 1 })[2] }
+end
+local unten = RaycastParams.new()
+unten.FilterType = Enum.RaycastFilterType.Exclude
+-- Auf welchem Block steht die Figur? Nur auf Karten mit neuem Aussehen gefragt
+function T.unterMir(figur: Model, p: Vector3): BasePart?
+	local karte = workspace:FindFirstChild("Karte")
+	if not karte or not karte:GetAttribute("Bild") then return nil end
+	unten.FilterDescendantsInstances = { figur }
+	local r = workspace:Raycast(p, Vector3.new(0, -9, 0), unten)
+	return if r then r.Instance :: BasePart else nil
 end
 local boden = { 1, 1 } -- worauf der Spieler gerade steht; die anderen laufen fast immer auf demselben Boden
 local SCHRITT = 5.6 -- Studs je Schritt: 3 je Sekunde beim Gehen, 4 im Sprint
@@ -652,6 +760,8 @@ local function schritte()
 	if jetzt >= suchAb then
 		suchAb = jetzt + 0.5
 		figurenSuchen()
+		local kamera = workspace.CurrentCamera
+		if kamera then T.summenNah(kamera.CFrame.Position) end
 	end
 	local cam = workspace.CurrentCamera
 	if not cam then return end
@@ -665,7 +775,7 @@ local function schritte()
 		if not eigen and (p - ohr).Magnitude > T.SCHRITT_WEIT then continue end
 		local flach = Vector3.new(d.X, 0, d.Z).Magnitude
 		local tempo = flach / dt
-		if eigen and f.hum.FloorMaterial ~= Enum.Material.Air then boden = T.klang(f.hum.FloorMaterial) end
+		if eigen and f.hum.FloorMaterial ~= Enum.Material.Air then boden = T.klangAuf(T.unterMir(m, p), f.hum.FloorMaterial) end
 		local amBoden = if eigen then f.hum.FloorMaterial ~= Enum.Material.Air else math.abs(d.Y) / dt < 8
 		-- flach > 8: versetzt (Neustart), kein Schritt
 		if tempo > 3 and flach < 8 and amBoden and f.hum.Health > 0 then
@@ -714,6 +824,21 @@ local function knopfTon(o: Instance)
 end
 
 -- ---------- Start ----------
+-- Töne für die Effekte überall: zuletzt, wenn alles Wichtige da ist (fehlt einer, springt sein Ersatz ein)
+function T.fxLaden()
+	local ids: { number }, schon: { [number]: boolean } = {}, {}
+	for name, e in NEU do
+		if string.sub(name, 1, 3) == "fx_" then
+			for _, id in e.id do
+				if not schon[id] then
+					schon[id] = true
+					table.insert(ids, id)
+				end
+			end
+		end
+	end
+	T.vorladen(ids)
+end
 function T.start()
 	task.spawn(function()
 		-- in Häppchen, das Wichtigste zuerst: Schüsse und Treffer, dann der Rest
@@ -723,9 +848,11 @@ function T.start()
 		end
 		for name, e in NEU do
 			if string.sub(name, 1, 3) == "rk_" or e.spaeter then continue end -- erst im Raketenkrieg (T.stand) oder auf Zuruf
+			if string.sub(name, 1, 3) == "fx_" then continue end -- zuletzt (unten)
 			for _, id in e.id do table.insert(danach, id) end
 		end
 		local fehlt = T.vorladen(dran) + T.vorladen(danach)
+		T.fxLaden()
 		if fehlt > 0 then
 			-- schlechtes Netz beim Start: später noch einmal versuchen, bis dahin gelten die Ersatztöne
 			task.wait(30)

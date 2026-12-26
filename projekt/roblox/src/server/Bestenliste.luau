@@ -9,6 +9,7 @@ local R = require(RS.Shared.Regeln)
 local F = require(RS.Shared.Fortschritt)
 local Spielstand: any = require(script.Parent.Spielstand)
 
+local HM = require(game:GetService("ReplicatedStorage").Shared.Hallenmass)
 local B = {}
 B.TAKT = 150 -- Sekunden zwischen zwei Runden
 B.ANZAHL = 10
@@ -251,21 +252,20 @@ end
 function B.bauen(eltern: Instance, mitte: Vector3)
 	felder = {}
 	for nr = 1, 2 do
-		local vx = if nr == 1 then 1 else -1
-		local ort = mitte + Vector3.new(vx * 74, 20.5, 0)
-		local cf = CFrame.lookAt(ort, Vector3.new(mitte.X, ort.Y, mitte.Z)) -- −Z zeigt zur Mitte
+		-- über Werkstatt (Osten) und Ersatzteil-Theke (Westen), 1,2-mal so groß wie bis zum 25.12.: Die Halle ist weiter geworden
+		local cf = HM.platz(mitte, if nr == 1 then HM.WERKSTATT else 360 - HM.WERKSTATT, HM.RADIUS - 3.4) * CFrame.new(0, 24, 0) * CFrame.Angles(0, math.pi, 0) -- −Z zeigt zur Mitte
 		local farbe = if nr == 1 then Color3.fromRGB(255, 58, 64) else Color3.fromRGB(61, 252, 255)
-		teil(eltern, "BestenRahmen", Vector3.new(35.4, 18.4, 1.2), cf, STAHL2, Enum.Material.Metal)
-		teil(eltern, "BestenKante", Vector3.new(34.6, 17.6, 0.2), cf * CFrame.new(0, 0, -0.65), farbe, Enum.Material.Neon)
-		local bild = teil(eltern, "BestenTafel", Vector3.new(34, 17, 0.3), cf * CFrame.new(0, 0, -0.8), Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
-		for _, x in { -15, 15 } do
-			teil(eltern, "BestenPfosten", Vector3.new(1.4, 12, 1.4), cf * CFrame.new(x, -14.6, 0), STAHL2, Enum.Material.Metal)
+		teil(eltern, "BestenRahmen", Vector3.new(42.5, 22, 1.2), cf, STAHL2, Enum.Material.Metal)
+		teil(eltern, "BestenKante", Vector3.new(41.5, 21.1, 0.2), cf * CFrame.new(0, 0, -0.65), farbe, Enum.Material.Neon)
+		local bild = teil(eltern, "BestenTafel", Vector3.new(40.8, 20.4, 0.3), cf * CFrame.new(0, 0, -0.8), Color3.fromRGB(8, 12, 22), Enum.Material.SmoothPlastic)
+		for _, x in { -18, 18 } do
+			teil(eltern, "BestenPfosten", Vector3.new(1.4, 14, 1.4), cf * CFrame.new(x, -17, 0), STAHL2, Enum.Material.Metal)
 		end
 		local sg = Instance.new("SurfaceGui")
 		sg.AutoLocalize = false
 		sg.Face = Enum.NormalId.Front
 		sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		sg.PixelsPerStud = 40
+		sg.PixelsPerStud = 40 / 1.2
 		sg.LightInfluence = 0
 		sg.Brightness = 1.4
 		sg.Parent = bild

@@ -36,9 +36,11 @@ KB.WERTE = {
 	"Atmosphere.Density", "Atmosphere.Offset", "Atmosphere.Color", "Atmosphere.Decay", "Atmosphere.Glare", "Atmosphere.Haze", "Atmosphere.StartDistance",
 	"ColorCorrectionEffect.TintColor", "ColorCorrectionEffect.Saturation", "ColorCorrectionEffect.Contrast", "ColorCorrectionEffect.Brightness",
 	"BloomEffect.Intensity", "BloomEffect.Size", "BloomEffect.Threshold", "SunRaysEffect.Intensity", "SunRaysEffect.Spread",
+	"Clouds.Cover", "Clouds.Density", "Clouds.Color", -- ohne sie blieb auf den Tagkarten aus der Nacht die Wolkendecke der Karte davor stehen
 }
 local function wo(schluessel: string): (any, string)
 	local teile = string.split(schluessel, ".")
+	if teile[1] == "Clouds" then return workspace.Terrain:FindFirstChildOfClass("Clouds"), teile[2] end
 	return if teile[1] == "Lighting" then Lighting else Lighting:FindFirstChildOfClass(teile[1]), teile[2]
 end
 -- der jetzige Stand als Text (der Server ruft das gleich nach dem Einstellen)
@@ -85,6 +87,7 @@ end
 -- Farbe des Teils dabei bis zum Doppelten heller. Ohne Bild stünde diese grelle Farbe allein da. Wie das Teil ohne Stoff aussieht, merkt es sich dann im
 -- Attribut „Roh“: Darauf stellt KB.verbergen zurück, und Mauerwerk.luau mischt daraus seine Farben.
 KB.STOFF, KB.ROH = "Stoff", "Roh"
+KB.TRITT = "Tritt" -- fester Block mit neuem Material: So hieß das alte. Danach richtet sich, wie laut man darauf geht
 local bereit: { [string]: boolean } = {} -- diese Stoffe darf das Gerät gerade zeigen (auf dem Server immer leer)
 -- Steht der Stoff in der Spieldatei? Beim Spieler kann er auch nur noch nicht angekommen sein: später noch einmal fragen
 function KB.stoffDa(name: string): boolean return StoffDaten.VARIANTEN[name] ~= nil and MaterialService:FindFirstChild(name) ~= nil end
@@ -109,7 +112,10 @@ function KB.zeigen(t: BasePart)
 	t.Color = KB.ton(name, m, f)
 	local neu = v[1] :: Enum.Material
 	if neu ~= m then
-		if t.CanCollide and not t.CustomPhysicalProperties then t.CustomPhysicalProperties = PhysicalProperties.new(m) end -- so griffig wie bisher
+		if t.CanCollide then
+			if not t.CustomPhysicalProperties then t.CustomPhysicalProperties = PhysicalProperties.new(m) end -- so griffig wie bisher
+			if not t:GetAttribute(KB.TRITT) then t:SetAttribute(KB.TRITT, m.Name) end
+		end
 		t.Material = neu
 	end
 	t.MaterialVariant = name
@@ -122,7 +128,18 @@ function KB.verbergen(t: BasePart)
 	t:SetAttribute(KB.ROH, nil)
 end
 -- Zettel anheften (Farbe und eingebautes Material sind schon gesetzt). Was der Rechner selbst baut, während der Stoff schon geladen ist, zeigt ihn sofort
+-- Ein dunkles Bild (BD_Rostlauf) lässt sich nicht beliebig aufhellen. Wäre die gewünschte Farbe heller, als das Bild sie zeigen kann, wird sie hier so weit abgedunkelt,
+-- dass das Teil mit und ohne Bild gleich hell ist: Beim Laden der Bilder springt dann nichts, und „Niedrig“ sieht aus wie „Hoch“
+local HELLER = 1.2 -- so viel mehr als Weiß darf nötig sein; den kleinen Rest gleicht KB.ton aus
 function KB.auftragen(t: BasePart, name: string)
+	local v = StoffDaten.VARIANTEN[name]
+	if v and (v[2] :: Color3).G < 0.4 and not t:GetAttribute(KB.ROH) then -- (nur die dunklen Bilder; bei hellen reicht KB.ton)
+		local e, m, f = StoffDaten.EINGEBAUT[t.Material] or Color3.new(1, 1, 1), v[2] :: Color3, t.Color
+		local h = math.max(f.R * e.R / m.R, f.G * e.G / m.G, f.B * e.B / m.B)
+		-- Darüber wächst die Helligkeit nur noch wenig, höchstens um 0,16: Kisten derselben Farbe bleiben verschieden hell
+		local k = if h > HELLER then (HELLER + 0.16 * (1 - HELLER / h)) / h else 1
+		t.Color = c(math.round(f.R * k * 255), math.round(f.G * k * 255), math.round(f.B * k * 255)) -- ganze Stufen wie in KB.ROH: KB.ton vervielfacht sonst den Rundungsrest
+	end
 	t:SetAttribute(KB.STOFF, name)
 	if bereit[name] then KB.zeigen(t) end
 end
@@ -205,7 +222,10 @@ function KB.anstreichen(ord: Instance, bild: Bild)
 	-- an der sie hängen
 	local traeger: { BasePart } = {}
 	for _, t in alle do
-		if t.Name == "Fassade" and t:IsA("BasePart") and t:GetAttribute("Graffiti") then table.insert(traeger, t) end
+		if t.Name == "Fassade" and t:IsA("BasePart") and t:GetAttribute("Graffiti") then
+			t:SetAttribute("AlteWand", t.Color) -- danach wählt Graffiti.luau die Farben des Motivs: Der Besitzer kennt sie so, sie sollen mit der neuen Wand nicht wechseln
+			table.insert(traeger, t)
+		end
 	end
 	for _, t in alle do
 		if t:IsA("BasePart") then
@@ -246,7 +266,13 @@ function KB.anstreichen(ord: Instance, bild: Bild)
 			local alt, neu = t.Material, a.zu
 			if neu and neu ~= alt then
 				t.Material = neu
-				if t.CanCollide then t.CustomPhysicalProperties = PhysicalProperties.new(alt) end -- so griffig oder glatt wie bisher
+				if t.CanCollide then
+					t.CustomPhysicalProperties = PhysicalProperties.new(alt) -- so griffig oder glatt wie bisher
+					t:SetAttribute(KB.TRITT, alt.Name) -- und Schritte darauf sind genauso laut wie bisher (client/Ton.luau)
+				end
+				-- Leuchtendes bleibt auf „Niedrig“ immer stehen (client/Leistung.luau), und damit rechnen die unsichtbaren Hüllen. Leuchtet es nicht mehr, bleibt es
+				-- trotzdem, sonst stieße man dort an Luft
+				if alt == Enum.Material.Neon and not t.CanCollide and t.Name ~= "Fassade" and math.max(t.Size.X, t.Size.Y, t.Size.Z) >= 0.75 then t:SetAttribute("Basis", "leuchte") end
 			end
 			if a.zapfen and t:IsA("Part") and t.Shape == Enum.PartType.Block and not t.CanCollide and not t.CanQuery then spitz(t) end
 			if a.spiegel then t.Reflectance = a.spiegel end
@@ -254,6 +280,8 @@ function KB.anstreichen(ord: Instance, bild: Bild)
 		elseif aus and t:IsA("PointLight") then
 			local p = t.Parent
 			if p and aus[p.Name] then t.Enabled = false end
+		elseif bild.glut and t:IsA("Beam") and t.Parent and t.Parent.Name == "Horizontglut" then
+			t.Color = ColorSequence.new(bild.glut[1], bild.glut[2])
 		elseif bild.treiben and t:IsA("ParticleEmitter") and t.Name == "Treiben" then
 			for e, w in bild.treiben do (t :: any)[e] = w end
 		end

@@ -24,14 +24,14 @@ env = function(skript: any)
 	return setmetatable({
 		game = game, workspace = workspace, script = skript, require = req, Instance = M.Instance, Vector3 = M.Vector3, CFrame = M.CFrame,
 		Color3 = M.Color3, UDim2 = M.UDim2, UDim = M.UDim, Vector2 = M.Vector2, TweenInfo = M.TweenInfo, ColorSequence = M.ColorSequence, NumberSequence = M.NumberSequence, NumberSequenceKeypoint = M.NumberSequenceKeypoint, ColorSequenceKeypoint = M.ColorSequenceKeypoint, Path2DControlPoint = M.Path2DControlPoint, NumberRange = M.NumberRange, PhysicalProperties = M.PhysicalProperties,
-		RaycastParams = M.RaycastParams, Region3 = M.Region3, Enum = M.Enum, task = M.task, warn = M.warn, typeof = M.typeof,
+		Random = M.Random, RaycastParams = M.RaycastParams, Region3 = M.Region3, Enum = M.Enum, task = M.task, warn = M.warn, typeof = M.typeof,
 		os = setmetatable({ clock = M.os.clock, time = M.os.time }, { __index = os }),
 	}, { __index = _G })
 end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "Kartenbild", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildLobby", "Kartenbild", "RkZusatz", "KlPerks", "Regelfelder", "TdmDaten", "Regeln", "Hallenmass", "Portalmass", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -41,10 +41,10 @@ for pfad in MOD do
 end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
+for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Hallenzeug", "Hallenbau", "Hallenkoloss", "Hallenzier", "Halle", "Portalbau", "Huelle", "Karten", "Rundenregeln", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Kampf", "Raketen", "Zusatz", "Rkmehr", "Klmehr", "Tdmmehr", "Privatwechsel", "Privattor", "Privat", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Kartenstoff", "Kartenlicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbau", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
+for _, n in { "Mehr", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Regelwahl", "Privatmenue", "Text", "Leistung", "Kartenstoff", "Kartenlicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Effekthalle", "Effektkampf" } do modul("client/" .. n, cl) end
 -- Stoffe mit echten Bildern stehen in default.project.json, nicht in einem Skript: hier so hinstellen, wie Rojo es tut
 for name in req(sh:FindFirstChild("StoffDaten")).VARIANTEN do
 	M.inst("MaterialVariant", name).Parent = game:GetService("MaterialService")
@@ -99,7 +99,7 @@ local function fehlerZeigen(wo: string)
 end
 
 -- 1) Server starten, Spieler kommt dazu
-M.workspace:SetAttribute("PauseStart", 140) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 110 s (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
+M.workspace:SetAttribute("PauseStart", 180) -- die Pause vor dem ersten Match ist im Spiel 8 s; die Prüfungen davor brauchen rund 145 s, seit Laden und neue Lobby zusammen drin sind (mit Abstand wählen: 30 s waren einmal auf 0,1 s knapp)
 -- Der Raketenkrieg dauert 6 Minuten (tests/modi.test.luau prüft das am laufenden Match). Hier bekommt er 12: Die Einzelprüfungen brauchen allein
 -- fast 6 Minuten Spielzeit, danach sollen noch die Bots bauen und schießen.
 local rkEcht
@@ -132,13 +132,14 @@ local portalePassen: any = nil -- prüft, ob die Portale zu den Aufgaben passen
 local portalFehler, portalZahl, phaseVorher = {} :: { string }, 0, ""
 local endeStand: any, endeZahl, endeAb = nil, 0, 0 -- Endmeldung mit dem Treppchen (Siegerehrung), wie oft und wann sie kam
 Netz.holen("Stand").OnClientEvent:Connect(function(s)
+	if standLetzt == nil or standLetzt.phase ~= s.phase then M.phaseSeit = M.jetzt() end
 	standLetzt = s
 	if portalePassen and s.phase == "pause" and phaseVorher == "ende" then
 		portalZahl += 1
-		local fest, drei = M.portalFest(s)
-		-- „TestModus“ (nur in Studio) legt gewollt alle drei Portale auf eine Spielart
-		local gezwungen = M.portalZwang and drei == M.portalZwang .. ", " .. M.portalZwang .. ", " .. M.portalZwang
-		if not fest and not gezwungen then pruefe("Portale: Das dritte führt auch nach dem Match zum Raketenkrieg", false, drei) end
+		local fest, sieben = M.portalFest(s)
+		-- „TestModus“ (nur in Studio) legt gewollt alle sieben Portale auf eine Spielart
+		local gezwungen = M.portalZwang and sieben == string.rep(M.portalZwang .. ", ", 6) .. M.portalZwang
+		if not fest and not gezwungen then pruefe("Portale: Auch nach dem Match stehen alle sieben in fester Reihenfolge da", false, sieben) end
 		local gut, text = portalePassen(s)
 		if not gut then table.insert(portalFehler, text) end
 	end
@@ -202,51 +203,66 @@ M.lauf(1.5)
 pruefe("Ladebild: geht, sobald der Spieler-Teil bereit ist", ich:GetAttribute("Bereit") == true and ich:WaitForChild("PlayerGui"):FindFirstChild("Ladebild") == nil)
 pruefe("Spieler-Teil bekommt Spielstand und Profil", standLetzt ~= nil and profilLetzt ~= nil)
 do
-	-- Eine Spielart mit offener Aufgabe (heute vor Woche) steht auf einem der drei Portale; geprüft gleich nach dem Beitritt und nach jedem Match
+	-- JEDE Spielart mit offener Aufgabe hat ihr Portal; geprüft gleich nach dem Beitritt und nach jedem Match
 	local function passt(s: any, wer: { any }?): (boolean, string)
-		-- Es zählen die Aufgaben aller, die da sind: Das Portal passt zu einem von ihnen, nicht unbedingt zum ersten
-		local arten: { [string]: number } = {}
-		local best = 0
-		for _, sp in wer or game:GetService("Players"):GetPlayers() do
-			for a, w in Spielstand.aufgabenArten(sp) do
-				arten[a] = math.max(arten[a] or 0, w)
-				best = math.max(best, w)
-			end
-		end
-		local da = best == 0
+		-- Es zählen die Aufgaben aller, die da sind
+		local da: { [string]: boolean } = {}
 		local t = {}
 		for _, w in s.wahl do
 			table.insert(t, w.modus)
-			if best > 0 and arten[w.modus] == best then da = true end
+			da[w.modus] = true
 		end
-		return da, table.concat(t, ", ")
+		local gut = true
+		for _, sp in wer or game:GetService("Players"):GetPlayers() do
+			for a in Spielstand.aufgabenArten(sp) do gut = gut and da[a] == true end
+		end
+		return gut, table.concat(t, ", ")
 	end
-	local gut, text = passt(standLetzt, { ich }) -- gewürfelt wurde, als er allein da war; der zweite zählt ab dem nächsten Match
-	pruefe("Portale: Eine Spielart mit offener Aufgabe ist dabei (nach dem Beitritt)", gut, text)
+	local gut, text = passt(standLetzt)
+	pruefe("Portale: Jede Spielart mit offener Aufgabe ist dabei (nach dem Beitritt)", gut, text)
 	portalePassen = passt
-	-- Das Schild dazu schwebt über der Mitte des Portals (die Scheibe ist gekippt: ein einfacher Versatz landete daneben am Boden)
+	-- Das Schild dazu schwebt über der Mitte des Portals und oberhalb seines Bildschirms (die Scheibe ist gekippt: ein einfacher Versatz landete daneben am Boden)
 	local da, schief = 0, ""
+	local arten, best, falsch = Spielstand.aufgabenArten(ich), 0, "" -- 2 = von heute, 1 = von dieser Woche
+	for _, w in arten do best = math.max(best, w) end
 	for _, feld in M.workspace:FindFirstChild("Lobby"):GetChildren() do
 		local b = if feld.Name == "PortalFeld" then feld:FindFirstChild("PasstZurAufgabe") else nil
+		if feld.Name == "PortalFeld" then
+			local m = standLetzt.wahl[feld:GetAttribute("Nr")].modus
+			if (b ~= nil and b.Enabled ~= false) ~= (best > 0 and arten[m] == best) then falsch ..= m .. " " end
+		end
 		if b and b.Enabled ~= false then
 			da += 1
 			local o = (feld.CFrame * M.CFrame.new(b.Adornee.Position)).Position - feld.Position
-			if math.abs(o.X) > 0.5 or math.abs(o.Z) > 0.5 or o.Y < 15 or o.Y > 24 then schief = string.format("%.1f/%.1f/%.1f", o.X, o.Y, o.Z) end
+			if math.abs(o.X) > 0.5 or math.abs(o.Z) > 0.5 or o.Y < 34 or o.Y > 40 then schief = string.format("%.1f/%.1f/%.1f", o.X, o.Y, o.Z) end
 		end
 	end
-	local braucht = next(Spielstand.aufgabenArten(ich)) ~= nil
+	pruefe("Portale: Das Schild hängt an genau den Portalen, deren Spielart eine Aufgabe von heute voranbringt (gibt es keine: eine der Woche)", falsch == "", if falsch == "" then da .. " Schilder" else "falsch: " .. falsch)
+	local braucht = next(arten) ~= nil
 	pruefe("Portale: Das Schild „Passt zu deiner Aufgabe“ schwebt über der Mitte des passenden Portals", schief == "" and (da > 0 or not braucht), da .. " Schilder " .. schief)
 end
 M.portalFest = function(s: any): (boolean, string)
-	local w = s.wahl
-	return #w == 3 and w[3].modus == "rk" and w[1].modus ~= "rk" and w[2].modus ~= "rk" and w[1].modus ~= w[2].modus and w[3].karteName == geladen["shared/Daten"].RAKETENKARTE.n,
-		w[1].modus .. ", " .. w[2].modus .. ", " .. w[3].modus
+	-- immer dieselben sieben an denselben Plätzen, dahinter eine erlaubte Karte, keine Karte an zwei Portalen
+	local Da = geladen["shared/Daten"]
+	local t, da, gut = {}, {}, true
+	for i, w in s.wahl do
+		t[i] = w.modus
+		if w.modus == "rk" then
+			gut = gut and w.karteName == Da.RAKETENKARTE.n
+		else
+			local k = Da.KARTEN[w.karte]
+			gut = gut and k ~= nil and w.karteName == k.n and not da[w.karte] and not (k.big and (w.modus == "zm" or w.modus == "kl")) and (w.modus ~= "bz" or k.big == true)
+			da[w.karte] = true
+		end
+	end
+	local text = table.concat(t, ", ")
+	return gut and text == "dm, tdm, gg, bz, kl, rk, zm", text
 end
 do
 	local ok, text = M.portalFest(standLetzt)
-	pruefe("Portale: Das dritte führt immer zum Raketenkrieg, die anderen zwei zu zwei verschiedenen anderen Spielarten (nach dem Beitritt)", ok, text)
+	pruefe("Portale: Alle sieben Spielarten in fester Reihenfolge, jede mit einer erlaubten Karte, keine Karte doppelt (nach dem Beitritt)", ok, text)
 end
-pruefe("Phase am Anfang: Pause mit 3 Vorschlägen", standLetzt and standLetzt.phase == "pause" and #standLetzt.wahl == 3, standLetzt and standLetzt.phase)
+pruefe("Phase am Anfang: Pause mit 7 Vorschlägen", standLetzt and standLetzt.phase == "pause" and #standLetzt.wahl == 7, standLetzt and standLetzt.phase)
 
 -- 2b) Lobby: Spieler steht in der Halle, Abstimmen per Portal, Zeit läuft erst nach der ersten Stimme (im echten Spiel; hier gilt PauseStart)
 local LobbyM = geladen["server/Lobby"]
@@ -254,7 +270,16 @@ pruefe("Lobby: Halle steht und der Spieler hat dort einen Roboter", LobbyM.da() 
 local lp = ich.Character and ich.Character.PrimaryPart
 pruefe("Lobby: Roboter steht in der Halle (weit weg von den Karten)", lp ~= nil and (lp.Position - LobbyM.MITTE).Magnitude < LobbyM.RADIUS, lp and (lp.Position - LobbyM.MITTE).Magnitude)
 local p2 = LobbyM.portal(2)
-pruefe("Lobby: drei Portale", LobbyM.portal(1) ~= nil and p2 ~= nil and LobbyM.portal(3) ~= nil and LobbyM.portal(4) == nil)
+do
+	local da, eng = 0, math.huge
+	for i = 1, 7 do
+		if LobbyM.portal(i) then da += 1 end
+		for k = 1, i - 1 do
+			if LobbyM.portal(i) and LobbyM.portal(k) then eng = math.min(eng, (LobbyM.portal(i) - LobbyM.portal(k)).Magnitude) end
+		end
+	end
+	pruefe("Lobby: sieben Portale, und keine zwei Trittflächen berühren sich (Umkreis je 8,2)", da == 7 and LobbyM.portal(8) == nil and eng > 16.4, da .. string.format(", engster Abstand %.1f", eng))
+end
 if ich.Character and p2 then ich.Character:PivotTo(M.CFrame.new(p2)) end
 M.lauf(1.2)
 pruefe("Lobby: Portal betreten = Stimme für Vorschlag 2", standLetzt ~= nil and standLetzt.meineStimme == 2, standLetzt and standLetzt.meineStimme)
@@ -286,14 +311,14 @@ do -- Sicht: in der Halle von außen (man sieht den eigenen Roboter), Mauszeiger
 		if t.Name == "Statue" and t:GetAttribute("Skin") then statuen += 1 end
 		if t:IsA("BasePart") and t.CanCollide ~= false and t.Name ~= "Boden" then -- (die Nachbildung kennt den Vorgabewert nicht: nil heißt fest)
 			fest += 1
-			-- zwischen Geräten (56) und Bänken (38) sowie zwischen Podest und Statuen muss man rundum laufen können
-			local d = M.Vector3.new(t.Position.X - LobbyM.MITTE.X, 0, t.Position.Z - LobbyM.MITTE.Z).Magnitude
+			-- um den Platz zwischen Koloss und Portalen (Mitte bei 0/−4) muss man rundum laufen können
+			local d = M.Vector3.new(t.Position.X - LobbyM.MITTE.X, 0, t.Position.Z - LobbyM.MITTE.Z + 4).Magnitude
 			local oben = t.Position.Y - LobbyM.MITTE.Y + t.Size.Y / 2
-			if d > 41 and d < 49 and oben > 1.5 and math.max(t.Size.X, t.Size.Z) < 30 then frei = false end
+			if d < 36 and oben > 1.5 and math.max(t.Size.X, t.Size.Z) < 30 then frei = false end
 		end
 	end
-	pruefe("Lobby: eingerichtet (Kojen, 3 Schau-Podeste, 4 Denkmäler mit Skin, bewegte Teile), höchstens 5.600 Dinge, Rundweg frei",
-		n > 3500 and n <= 5600 and podeste == 3 and statuen == 4 and leben ~= nil and #leben:GetChildren() >= 9 and frei,
+	pruefe("Lobby: eingerichtet (Kojen, 3 Schau-Podeste, 4 Denkmäler mit Skin, bewegte Teile), höchstens 7.600 Dinge, Rundweg frei",
+		n > 3500 and n <= 7600 and podeste == 3 and statuen == 4 and leben ~= nil and #leben:GetChildren() >= 9 and frei,
 		string.format("%d Dinge, %d fest, %d Podeste, %d Denkmäler, %d bewegt, frei %s", n, fest, podeste, statuen, leben and #leben:GetChildren() or 0, tostring(frei)))
 end
 pruefe("Lobby: kein Fadenkreuz, solange man dort nicht schießen kann", geladen["client/Gui"].kreuz.Visible == false)
@@ -974,7 +999,7 @@ do
 	Spielstand.senden(ich)
 	Gui.menu(true, "code")
 	fehlerZeigen("Fortschritt-Prüfungen Ende")
-	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 34 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
+	pruefe("Fortschritt-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 40 and standLetzt.phase == "pause", string.format("%.2f s", M.jetzt() - zeit0))
 	-- Teure Käufe fragen nach wie das Prestige: Titan-Kiste, Pass+, Pass-Stufe – zwei Tipps, eine Kiste
 	do
 		local vor = { pr = p.pr, xp = p.xp, coins = p.coins, gems = p.gems, t = p.boxes.t, tok = p.bp.tok, own = p.bp.own }
@@ -1796,7 +1821,7 @@ do
 	Gui.sprache("de")
 	Gui.menu(true, "code")
 	fehlerZeigen("Ton und Sprache")
-	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 130 s Pause", M.jetzt() - zeit0, M.jetzt()))
+	pruefe("Ton- und Sprach-Prüfungen laufen in der Pause vor dem ersten Match", M.jetzt() - zeit0 < 20 and standLetzt.phase == "pause", string.format("%.2f s, seit Beginn %.2f s von 180 s Pause", M.jetzt() - zeit0, M.jetzt()))
 end
 -- 3e) Ton.luau: echte Töne aus dem Creator Store, Musik je Lage, Schritte, Knöpfe, Regler
 do
@@ -1864,7 +1889,14 @@ do
 	M.task.spawn(Ton.nameVorladen, spaetNamen) -- wartet auf das Laden
 	Ton.stand({ phase = "pause", modus = "rk", rest = 60 })
 	M.lauf(4.1) -- laden und die Probe ausklingen lassen
+	-- Töne der Zusätze (Team-Deathmatch „tdm_“, Klassik „kl_“) lädt erst das erste Match der Spielart: hier von Hand, danach müssen auch sie echt klingen
+	local zusatzNamen: { string } = {}
+	for name in Ton.NEU do if string.sub(name, 1, 4) == "tdm_" or string.sub(name, 1, 3) == "kl_" then table.insert(zusatzNamen, name) end end
+	M.task.spawn(Ton.nameVorladen, zusatzNamen) -- (wartet auf das Netz)
+	M.lauf(4.1)
 	local anzahl, falsch = 0, {}
+	local fxZahl = 0 -- Effekte überall (Effekthalle.luau, Effektkampf.luau)
+	for name in Ton.NEU do if string.sub(name, 1, 3) == "fx_" then fxZahl += 1 end end
 	local neben = {}
 	for name in Ton.NEBEN do neben[name] = Ton.NEU[name] end
 	for _, liste in { neben, Ton.TON_NAMEN, Ton.NEU } do
@@ -1878,7 +1910,7 @@ do
 	end
 	local gedraenge = Ton.zahl() >= 16 and Ton.ton("schritt") == nil and Ton.ton("treffer") ~= nil
 	pruefe("Ton.luau: im Gedränge (ab 16 Tönen) fallen Schritte weg, Treffer nicht", gedraenge, Ton.zahl())
-	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 54 + rkZahl + spaet and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
+	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 61 + rkZahl + fxZahl + spaet + #zusatzNamen and fxZahl == 36 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
 	local fehlt = {}
 	M.lauf(4.1) -- ausklingen lassen
 	for _, name in { "klick", "hover", "kauf", "levelauf", "aufgabe", "countdown", "los", "sieg", "niederlage", "kisteWackeln", "kisteAuf", "selten1", "selten2", "selten3", "selten4", "selten5", "serie", "medaille" } do
@@ -1943,12 +1975,29 @@ do
 	M.lauf(3.2)
 	pruefe("Ton.luau: Musik wechselt mit weichem Übergang, danach spielt genau ein Stück (und ein Umgebungsklang)", m1 == "lobby" and m2 == "match" and u2 == "lava" and sm.Looped and beide == 2 and m3 == "lobby" and stuecke("Musik") == 1 and stuecke("Effekte") == 1,
 		string.format("%s → %s (%s) → %s, beim Wechsel %d, danach %d + %d", tostring(m1), tostring(m2), tostring(u2), tostring(m3), beide, stuecke("Musik"), stuecke("Effekte")))
-	local summen = 0
 	local halle = workspace:FindFirstChild("Lobby")
+	-- Sieben Portale könnten summen, zu hören sind höchstens zwei: von jeder Stelle der Halle aus die nächsten
+	local summer: { any } = {}
 	for _, s in halle:GetDescendants() do
-		if s:IsA("Sound") and s.Name == "PortalSummen" then summen += 1 end
+		if s:IsA("Sound") and s.Name == "PortalSummen" then table.insert(summer, s) end
 	end
-	pruefe("Ton.luau: die drei Portale der Lobby summen", summen == 3, summen)
+	local camVor = cam.CFrame
+	local meiste, richtig = 0, 0
+	for i = 1, 7 do
+		local wo = LobbyM.portal(i) + M.Vector3.new(0, 5, 0)
+		cam.CFrame = M.CFrame.lookAt(wo, LobbyM.MITTE + M.Vector3.new(0, 5.1, 0))
+		M.lauf(1.8)
+		local an, nah, weit = 0, nil, math.huge
+		for _, s in summer do
+			local d = (s.Parent.Position - wo).Magnitude
+			if d < weit then nah, weit = s, d end
+			if s.IsPlaying and s.RollOffMaxDistance > 9 then an += 1 end
+		end
+		meiste = math.max(meiste, an)
+		if nah and nah.IsPlaying and nah.RollOffMaxDistance > 30 then richtig += 1 end
+	end
+	cam.CFrame = camVor
+	pruefe("Ton.luau: Alle sieben Portale können summen, zu hören sind höchstens zwei zugleich, und immer das, vor dem man steht", #summer == 7 and meiste >= 1 and meiste <= 2 and richtig == 7, #summer .. " Töne, höchstens " .. meiste .. " zugleich, richtig " .. richtig .. " von 7")
 	-- Schritte: im Stehen keine, beim Gehen etwa drei je Sekunde, im Sprint mehr; andere hört man von ihrer Stelle
 	local figur, camAlt = ich.Character, cam.CFrame
 	local hum = figur:FindFirstChildOfClass("Humanoid")
@@ -1959,7 +2008,7 @@ do
 	local stehend = gezaehlt("schritt", ab)
 	local wurzel = figur.PrimaryPart
 	local function gehen(tempo: number): number
-		wurzel.CFrame = M.CFrame.new(LobbyM.MITTE + M.Vector3.new(-12, 3, 0))
+		wurzel.CFrame = M.CFrame.new(LobbyM.MITTE + M.Vector3.new(-12, 3, 26))
 		M.lauf(0.1)
 		hum.WalkSpeed = tempo
 		hum:Move(M.Vector3.new(1, 0, 0))
@@ -2230,10 +2279,10 @@ do
 	Gui.menu(true, "code")
 	table.clear(M.gespielt) -- die Probe-Töne sollen in den Match-Zählungen unten nicht mitzählen
 	fehlerZeigen("Ton.luau")
-	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 130 s Pause", M.jetzt()))
+	pruefe("Ton.luau: Prüfungen laufen in der Pause vor dem ersten Match", standLetzt.phase == "pause", string.format("seit Beginn %.2f s von 180 s Pause", M.jetzt()))
 end
 -- Unsinn vom Spieler darf den Server nicht stören
-for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 7 }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "xx" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
+for _, x in { { "waffeKaufen", 99 }, { "waffeKaufen", "x" }, { "aufsatz", "nix", 3 }, { "aufsatz", nil, nil }, { "skin", -1 }, { "skin", 1e9 }, { "weste", 2.5 }, { "helm", {} }, { "code", {} }, { "stimme", 8 }, { "stimme", 0 }, { "stimme", 1.5 }, { "stimme", "x" }, { "kiste", "x" }, { "kiste", 5 }, { "titan", {} }, { "angebot", 3 }, { "pass", "f", "x" }, { "pass", "q", 1 }, { "pass", "f", -3 }, { "pass", "f", 1e9 }, { "passPlus", 1 }, { "passStufe" }, { "prestige", {} }, { "sprache", "xx" }, { "sprache", {} }, { "sprache", 1 }, { "zmKauf", 0 / 0 }, { 5 }, { "gibtsnicht" } } do
 	Aktion:FireServer(x[1], x[2], x[3])
 end
 local Schuss = Netz.holen("Schuss")
@@ -2834,8 +2883,9 @@ local function klassik(k: any)
 		end
 		local pause = {}
 		for kk, vv in st do pause[kk] = vv end
-		pause.phase, pause.rest, pause.meineStimme, pause.stimmen = "pause", 12, nil, { 1, 0 }
-		pause.wahl = { { modusName = "Deathmatch", karteName = "Halle", text = "Test" }, { modusName = "Zombies", karteName = "Bunker", text = "Test" } }
+		pause.phase, pause.rest, pause.meineStimme, pause.stimmen = "pause", 12, nil, { 1, 0, 0, 0, 0, 0, 0 }
+		pause.wahl = {}
+		for ii, mm in geladen["shared/Regeln"].PORTALE do pause.wahl[ii] = { modus = mm, modusName = "Art " .. ii, karteName = "Halle", text = "Test" } end
 		Gui.standNeu(pause)
 		Gui.menu(true, "spielen")
 		Gui.standNeu(pause)
@@ -2849,7 +2899,7 @@ local function klassik(k: any)
 		for ii, t in vor do
 			if nach[ii] ~= t then gleich = false; break end
 		end
-		pruefe("Menü: Nur die Restzeit ändert sich → Knöpfe bleiben dieselben (kein Neuzeichnen, keine verlorenen Klicks)", gleich and #vor >= 2, #vor .. " / " .. #nach)
+		pruefe("Menü: Nur die Restzeit ändert sich → Knöpfe bleiben dieselben (kein Neuzeichnen, keine verlorenen Klicks)", gleich and #vor >= 7, #vor .. " / " .. #nach)
 		Gui.standNeu(st)
 		Gui.menu(false)
 	end
@@ -2896,6 +2946,11 @@ local function raketen(k: any): boolean
 	local Waffe = geladen["client/Waffe"]
 	local E = 1 / D.MASS
 	local V3 = M.Vector3
+	-- Stufe der Basis (Rkmehr.luau): wächst mit den Ausgaben des Teams, +1 Schrott pro Sekunde je Stufe
+	local function stufeMehr(f: any): number
+		local zu = geladen["server/Rkmehr"].zustand()
+		return if zu then zu.seiten[f.team + 1].stufe - 1 else 0
+	end
 	local function ruhe()
 		for _, f in Kampf.liste do
 			if f ~= k then f.stunBis = M.jetzt() + 9999 end
@@ -3001,7 +3056,7 @@ local function raketen(k: any): boolean
 	pruefe("Presse Stufe 2: 350 Schrott, +5 je Presse, 420 Leben", k.schrott == 2900 and RKs.einkommen(k) == 15 and presse.mhp == 420 and presse.hp == 420, RKs.einkommen(k))
 	kauf(23)
 	kauf(23)
-	pruefe("Presse Stufe 3: 550 Schrott, +7 je Presse, dann ist Schluss", k.schrott == 2350 and RKs.einkommen(k) == 19 and RKs.warum(k, 23) == "voll", k.schrott)
+	pruefe("Presse Stufe 3: 550 Schrott, +7 je Presse, dann ist Schluss", k.schrott == 2350 and RKs.einkommen(k) == 19 + stufeMehr(k) and RKs.warum(k, 23) == "voll", k.schrott .. ", Einkommen " .. RKs.einkommen(k))
 	-- Schild
 	my.shPause = 0
 	my.sh = 0
@@ -3617,7 +3672,7 @@ local function raketen(k: any): boolean
 	M.lauf(1.6)
 	local fm = RKs.funk.modell
 	pruefe("Funkturm: Alle Spieler erfahren, wer ihn hält und wie weit er eingenommen ist (sonst bliebe der Mast grau)", fm:GetAttribute("Haelt") == k.team and fm:GetAttribute("Nimmt") == k.team and fm:GetAttribute("Stand") == 1, string.format("hält %s, nimmt %s, Stand %s", tostring(fm:GetAttribute("Haelt")), tostring(fm:GetAttribute("Nimmt")), tostring(fm:GetAttribute("Stand"))))
-	pruefe("Funkturm: allein im Kreis nach 7 s eingenommen, 100 Schrott sofort, +3 pro Sekunde fürs ganze Team", frueh == -1 and RKs.funk.o == k.team and k.schrott - sVor3 >= 100 + 7 * 19 and RKs.einkommen(freund) == 8 and RKs.einkommen(feind) == 5, "Schrott +" .. (k.schrott - sVor3))
+	pruefe("Funkturm: allein im Kreis nach 7 s eingenommen, 100 Schrott sofort, +3 pro Sekunde fürs ganze Team", frueh == -1 and RKs.funk.o == k.team and k.schrott - sVor3 >= 100 + 7 * 19 and RKs.einkommen(freund) == 8 + stufeMehr(freund) and RKs.einkommen(feind) == 5 + stufeMehr(feind), "Schrott +" .. (k.schrott - sVor3))
 	-- Rache: Wer einen zuletzt zerstört hat und dann selbst erwischt wird, steht als „RACHE“ im Banner – beim zweiten Mal ist es ein gewöhnlicher Abschuss
 	do
 		local function bisDa()
@@ -3749,7 +3804,7 @@ local function raketen(k: any): boolean
 	RKs.bis = M.jetzt() + 100
 	local s4 = freund.schrott
 	M.lauf(5)
-	pruefe("Endspurt (letztes Drittel): doppelter Schrott", RKs.endspurt() and math.abs((freund.schrott - s4) - 80) <= 6, freund.schrott - s4)
+	pruefe("Endspurt (letztes Drittel): doppelter Schrott", RKs.endspurt() and math.abs((freund.schrott - s4) - 80 - 10 * stufeMehr(freund)) <= 6, freund.schrott - s4)
 	RKs.bis = bisAlt
 	pruefe("Vor dem Endspurt: einfacher Schrott", RKs.endspurt() == false)
 	-- Schrotthaufen
@@ -4309,7 +4364,11 @@ local function gefuehl(k: any)
 			Kampf.schaden(k, 5, feind, false)
 			return (Gui.woher.Rotation % 360 + 360) % 360 -- sofort ablesen, bevor ein anderer Gegner trifft
 		end
+		-- Verstärker „Panzer“ und Schildfeld (Team-Deathmatch) fangen Treffer ganz ab, dann zeigt sich zu Recht kein Bogen: hier ohne sie messen
+		local zusatz = Kampf.zusatz
+		Kampf.zusatz = function() return nil end
 		local vorn, hinten, rechts = von(0, -10), von(0, 10), von(10, 0)
+		Kampf.zusatz = zusatz
 		feind.wurzel.Position = alt
 		pruefe("Richtungsanzeige: vorn 0°, rechts 90°, hinten 180°", (vorn < 2 or vorn > 358) and math.abs(rechts - 90) < 2 and math.abs(hinten - 180) < 2, vorn .. " / " .. rechts .. " / " .. hinten)
 	end
@@ -4682,11 +4741,16 @@ local function teamUndUntaetige()
 	end
 	-- Untätig: Der Gast tut 2 Minuten nichts (die Zeit davor wird vorgestellt)
 	GAST_STILL = true
+	-- Punkte aus der Sendezone zählen hier nicht mit: Sie öffnet auch in diesen zehn Sekunden, und ein stehender Bot kann darin stehen
+	local function punkte(): number
+		local lage = req(sv:FindFirstChild("Tdmmehr")).lage()
+		return standLetzt.teams[1] + standLetzt.teams[2] - (if lage then lage.zonenpunkte[1] + lage.zonenpunkte[2] else 0)
+	end
 	local g = Kampf.von(zweiter)
 	g.k, g.d = 3, 250
 	ruhe(1.1)
 	local gt, anzahl = g.team, #Kampf.liste
-	local summe = standLetzt.teams[1] + standLetzt.teams[2]
+	local summe = punkte()
 	g.stillSek = 118.5
 	ruhe(0.6)
 	local nochDa = Kampf.von(zweiter) == g
@@ -4696,8 +4760,8 @@ local function teamUndUntaetige()
 		if f.bot then bots += 1 end
 	end
 	pruefe("Untätig: Nach 2 Minuten ohne Regung wartet der Spieler in der Lobby, ein Bot übernimmt, die Punkte bleiben, kein Kick",
-		nochDa and Kampf.von(zweiter) == nil and LobbyM.da() and LobbyM.hat(zweiter) and zweiter.Parent ~= nil and #Kampf.liste == anzahl and bots == 5 and standLetzt.teams[1] + standLetzt.teams[2] == summe,
-		#Kampf.liste .. " Kämpfer (vorher " .. anzahl .. "), " .. bots .. " Bots, Punkte " .. summe .. " → " .. (standLetzt.teams[1] + standLetzt.teams[2]))
+		nochDa and Kampf.von(zweiter) == nil and LobbyM.da() and LobbyM.hat(zweiter) and zweiter.Parent ~= nil and #Kampf.liste == anzahl and bots == 5 and punkte() == summe,
+		#Kampf.liste .. " Kämpfer (vorher " .. anzahl .. "), " .. bots .. " Bots, Punkte " .. summe .. " → " .. (punkte()))
 	ruhe(5)
 	local bleibt = Kampf.von(zweiter) == nil
 	local w = zweiter.Character.PrimaryPart
@@ -4705,8 +4769,8 @@ local function teamUndUntaetige()
 	ruhe(1.5)
 	local neu = Kampf.von(zweiter)
 	pruefe("Untätig: Sobald er sich in der Lobby bewegt, spielt er mit seinem alten Stand weiter; die Halle verschwindet, Punkte zählen nicht doppelt",
-		bleibt and neu ~= nil and neu.lebt and neu.team == gt and neu.k == 3 and neu.d == 250 and not LobbyM.hat(zweiter) and not LobbyM.da() and #Kampf.liste == anzahl and standLetzt.teams[1] + standLetzt.teams[2] == summe,
-		(if neu then neu.k .. " Abschüsse, Team " .. tostring(neu.team) .. " (vorher " .. tostring(gt) .. ")" else "nicht im Match") .. ", Punkte " .. (standLetzt.teams[1] + standLetzt.teams[2]))
+		bleibt and neu ~= nil and neu.lebt and neu.team == gt and neu.k == 3 and neu.d == 250 and not LobbyM.hat(zweiter) and not LobbyM.da() and #Kampf.liste == anzahl and punkte() == summe,
+		(if neu then neu.k .. " Abschüsse, Team " .. tostring(neu.team) .. " (vorher " .. tostring(gt) .. ")" else "nicht im Match") .. ", Punkte " .. (punkte()))
 	-- Untätig in der Lobby und dann gehen: Das Erspielte wird genau einmal gutgeschrieben (hier nur mitgezählt, nicht gebucht)
 	if neu then
 		neu.k, neu.stillSek = 3, 121
@@ -4925,7 +4989,7 @@ for _ = 1, 20 do
 		M.lauf(1)
 		sicher += 1
 	end
-	-- für eine Spielart stimmen, die noch nicht dran war (falls eine zur Wahl steht)
+	-- für eine Spielart stimmen, die noch nicht dran war (alle sieben stehen immer zur Wahl)
 	local nr = nil
 	for i, w in standLetzt.wahl do
 		if not gespielt[w.modus] then nr = i end
@@ -5039,7 +5103,8 @@ for _ = 1, 20 do
 				if BB.faehrt() and (c.Position - ort).Magnitude < 50 and (ort - c.Position).Unit:Dot(c.LookVector) > 0.8 then f.sieht += 1 end
 				f.stuecke, f.ruinen = math.max(f.stuecke, BB.brockenZahl()), math.max(f.ruinen, BB.ruinenZahl())
 			elseif not f.ende then
-				f.ende, f.danach = M.jetzt(), RKs.siegerTeam
+				-- (die Zeit, zu der die Phase wechselte: Zielt der Testspieler gerade, schaut 0,5 s lang niemand hierher, und das Zusehen schien bis 3,4 s zu dauern)
+				f.ende, f.danach = M.phaseSeit, RKs.siegerTeam
 			end
 		end
 		if standLetzt.modus ~= "rk" or standLetzt.phase ~= "spiel" or not RKs.an then return end
@@ -5282,13 +5347,14 @@ for _ = 1, 20 do
 				-- Gefallenen: Bots immer, der Test-Spieler, wenn seine Zeit reichte, der Gast nie, der Sieger auch nicht
 				local vorher = kl.letzteRunde - 1
 				local soll = if f == kk then kl.wahlen elseif f.bot and not (kl.stehen or {})[f] then vorher + 1 else vorher
+				soll += f.klPlus or 0 -- Goldkarte (2 Stufen) und zweite Karte vor der Entscheidungsrunde
 				if f.wahlFort then soll -= 1 end -- in Runde 1 schon gewählt, beim Aufräumen nach den Proben geleert
 				if n ~= soll or kl.wahlen < vorher then
 					passt = false
 					wer = wer .. " · " .. f.name .. " hat " .. n .. " statt " .. soll
 				end
 			end
-			pruefe("Klassik: jeder bekommt je Runde eine Fähigkeit (Bots wählen selbst, ohne Tippen gilt nach 30 s die erste Karte)", passt and summe == kl.wahlen, summe .. " Fähigkeiten nach " .. kl.wahlen .. " Wahlen" .. wer)
+			pruefe("Klassik: jeder bekommt je Runde eine Fähigkeit (Bots wählen selbst, ohne Tippen gilt nach 30 s die erste Karte)", passt and (kk == nil or summe == kl.wahlen + (kk.klPlus or 0)), summe .. " Fähigkeiten nach " .. kl.wahlen .. " Wahlen" .. wer)
 			pruefe("Klassik: eigene Fähigkeiten stehen in der Anzeige", e1 ~= nil and string.find(kl.anzeige or "", e1.name, 1, true) ~= nil, kl.anzeige)
 		end
 		if echt == "rk" then
@@ -5579,7 +5645,13 @@ for i = 1, #D.KARTEN do
 		assert(wolken == 1, "Wolken " .. wolken .. "-mal auf " .. m.n)
 		-- Nachtwelten: Lichtschein rund um den Horizont, weit außerhalb des Spielfelds; am Tag keiner
 		local glut, baender = Karten.nurKarte()[1]:FindFirstChild("Horizontglut", true), 0
-		assert((glut ~= nil) == (D.WELTEN[m.th].night == true), "Horizontglut falsch auf " .. m.n)
+		-- Karten mit eigenem Aussehen (shared/Kartenbild.luau) können aus der Nacht einen Tag machen (Großstadt, Werkhalle): dann auf jeder Stufe, und ohne den Nachtschein
+		local bild = req(sh:FindFirstChild("Kartenbild")).fuer(m.n)
+		local uhrFlach: number? = bild and bild.licht.flach["Lighting.ClockTime"]
+		local uhrHoch: number? = bild and (if bild.sonne then bild.sonne.uhr else bild.licht.hoch["Lighting.ClockTime"])
+		local tagsueber = uhrFlach ~= nil and uhrFlach > 6.3 and uhrFlach < 17.9
+		assert(not D.WELTEN[m.th].night or tagsueber == (uhrHoch ~= nil and uhrHoch > 6.3 and uhrHoch < 17.9), "Tag auf der einen, Nacht auf der anderen Stufe: " .. m.n)
+		assert((glut ~= nil) == (D.WELTEN[m.th].night == true and not tagsueber), "Horizontglut falsch auf " .. m.n)
 		for _, e in if glut then glut:GetChildren() else {} do
 			if e.ClassName == "Beam" then
 				baender += 1
@@ -5596,8 +5668,21 @@ for i = 1, #D.KARTEN do
 			assert(satt < 0.2 and stich < 0.12, string.format("Schatten oder Bild gefärbt auf %s (%.2f / %.2f)", m.n, satt, stich))
 			assert(L.OutdoorAmbient.G > L.Ambient.G, "draußen dunkler als drinnen auf " .. m.n)
 		end
-		local boden = Karten.nurKarte()[1]:FindFirstChild("Boden").Color
-		assert(not D.WELTEN[m.th].night or math.max(boden.R, boden.G, boden.B) >= 0.45, "Boden nachts zu dunkel auf " .. m.n)
+		-- (die eigene Farbe: Zeigt der Rechner des Spielers gerade ein Stoffbild, steht in Color die dafür aufgehellte)
+		local boden = req(sh:FindFirstChild("Kartenbild")).roh(Karten.nurKarte()[1]:FindFirstChild("Boden"))
+		if not bild then
+			assert(not D.WELTEN[m.th].night or math.max(boden.R, boden.G, boden.B) >= 0.45, "Boden nachts zu dunkel auf " .. m.n)
+		elseif D.WELTEN[m.th].night and not tagsueber then
+			-- Eine Karte mit eigenem Aussehen bringt ihr eigenes Licht mit: Es zählt, wie hell der Boden darin aussieht (Farbe mal Grundlicht mal Belichtung, als Helligkeit
+			-- für das Auge). Maß ist der dunkelste Nachtboden bis R-4.1, das satte Blau der Neonkarten, im Licht des Servers. Gegen den alten Boden derselben Karte misst tests/kartenbild
+			local function hell(f: any, a: any, e: number): number return (0.21 * f.R * a.R + 0.72 * f.G * a.G + 0.07 * f.B * a.B) * 2 ^ e end
+			local mindestens = hell(M.Color3.new(0.26, 0.23, 0.45), L.Ambient, L.ExposureCompensation)
+			for stufe, w in { hoch = bild.licht.hoch, flach = bild.licht.flach } do
+				local a, e = w["Lighting.Ambient"] or L.Ambient, w["Lighting.ExposureCompensation"] or L.ExposureCompensation
+				assert(hell(boden, a, e) >= mindestens, string.format("Boden nachts zu dunkel auf %s (%s, %.2f statt %.2f)", m.n, stufe, hell(boden, a, e), mindestens))
+				assert(hell(M.Color3.new(boden.R * 0.4, boden.G * 0.4, boden.B * 0.4), a, e) < mindestens, "Gegenprobe: ein viel dunklerer Boden fiele nicht auf, " .. m.n)
+			end
+		end
 		local z = Karten.nurKarte()[1]:FindFirstChild("Zierde")
 		assert(z and z:FindFirstChild("Luft") and z.Luft:FindFirstChild("Treiben"), "Zierde fehlt: " .. m.n)
 		for _, t in z:GetDescendants() do
@@ -7233,7 +7318,7 @@ do
 			gesehen[form] = u.id
 			kleinste, groesste = math.min(kleinste, n), math.max(groesste, n)
 		end
-		pruefe("Fähigkeiten: Alle 44 haben ein eigenes Bild aus mindestens 6 Teilen, das in den Rahmen passt", #PD0.LISTE == 44 and fehlen == "" and gross == "" and gleich == "" and groesste <= 90,
+		pruefe("Fähigkeiten: Alle 50 haben ein eigenes Bild aus mindestens 6 Teilen, das in den Rahmen passt", #PD0.LISTE == 50 and fehlen == "" and gross == "" and gleich == "" and groesste <= 90,
 			kleinste .. "–" .. groesste .. " Teile" .. (if fehlen ~= "" then ", fehlt: " .. fehlen else "") .. (if gross ~= "" then ", zu groß: " .. gross else "") .. (if gleich ~= "" then ", gleich: " .. gleich else ""))
 	end
 	-- Bilder für Aufsätze, Westen, Helm, Münzen und Geschenk: Alles, was ein Level bringt, und jede Zeile im Arsenal hat eins
@@ -8054,8 +8139,6 @@ do
 		if not Lo.tafel.Visible then break end
 		M.lauf(0.5)
 	end
-	pz.level, pz.cur, pz.need, pz.xp = 1, 0, 100, 0
-	Gui.profil = pz
 	-- Ein neues Match beginnt: Je nach Zufall hat ein früherer Teil im selben Match schon ein höheres Level gefeiert, und jedes wird nur einmal gemeldet
 	Lo.stand({ phase = "pause" }, { phase = "spiel", modus = "dm" })
 	pz.level, pz.cur, pz.need, pz.xp = 1, 0, 100, 0
@@ -8141,7 +8224,7 @@ do
 	pruefe("Bots und Zombies denken im ganzen Ablauf ohne Laufzeitfehler", denkFehler == 0, if denkFehler > 0 then denkFehler .. " Fehler, der erste: " .. erster else "0 Fehler")
 end
 
-pruefe("Portale: Nach jedem Match ist eine Spielart mit offener Aufgabe dabei", portalZahl > 0 and #portalFehler == 0, portalZahl .. " Abstimmungen" .. (if #portalFehler > 0 then ", falsch: " .. table.concat(portalFehler, " | ") else ""))
+pruefe("Portale: Nach jedem Match ist jede Spielart mit offener Aufgabe dabei", portalZahl > 0 and #portalFehler == 0, portalZahl .. " Abstimmungen" .. (if #portalFehler > 0 then ", falsch: " .. table.concat(portalFehler, " | ") else ""))
 
 if #M.warnungen > 0 then
 	print("  Warnungen des Spiels: " .. #M.warnungen)

@@ -717,21 +717,28 @@ if TEIL ~= 1 then
 		Lob.bauen()
 		local halle = workspace:FindFirstChild("Lobby")
 		local MX, MZ = Lob.MITTE.X, Lob.MITTE.Z
-		-- Wohin kommt man in der Halle? In den Kreis (78), höchstens 16,9 hoch, und nicht hinter das Glas der sechs Kojen
+		-- Wohin kommt man in der Halle? In den Kreis (130), unten höchstens 16,9 hoch und nicht hinter das Glas der sechs Kojen; oben auf den Laufgang (ab 110,5 Studs
+		-- von der Mitte, Boden auf 20) und die Treppen, dort höchstens 15 darüber (höchster Stand 24,3 nach tests/halle.sh, Sprung 4,9, Kopf 5)
 		local KOJEN = { 112, 138, 164, 196, 222, 248 }
 		local function drin(x: number, y: number, z: number): boolean
 			local dx, dz = x - MX, z - MZ
-			if dx * dx + dz * dz > 78 * 78 or y > 16.9 then return false end
+			local r = math.sqrt(dx * dx + dz * dz)
+			if r > 130 then return false end
+			if y > 16.9 then
+				local grad = math.deg(math.atan2(dx, -dz)) % 360
+				return y > 19.4 and y < 35 and r > 110.5 and grad > 84.5 and grad < 275.5
+			end
 			for _, g in KOJEN do
 				local w = math.rad(g)
 				local nx, nz = math.sin(w), -math.cos(w)
-				if dx * nx + dz * nz > 66.8 and math.abs(-dx * nz + dz * nx) < 12 then return false end
+				if dx * nx + dz * nz > 112.4 and math.abs(-dx * nz + dz * nx) < 12.2 then return false end
 			end
 			return true
 		end
 		local b = einlesen(halle)
 		local alle = #halle:GetDescendants()
 		local n, erstes, aus = 0, {}, {}
+		local wie: { [string]: number } = {} -- je Name eine Fundstelle
 		for _, f in b.zier do
 			if ragt(f, b.fest, drin) > GRENZE then
 				local grund = ausnahme(f, halle)
@@ -739,10 +746,12 @@ if TEIL ~= 1 then
 					aus[grund] = (aus[grund] or 0) + 1
 				else
 					n += 1
-					if #erstes < 4 then table.insert(erstes, string.format("%s %.0f/%.0f/%.0f", f.t.Name, f.x - MX, f.y, f.z - MZ)) end
+					wie[f.t.Name] = (wie[f.t.Name] or 0) + 1
+					if wie[f.t.Name] == 1 then table.insert(erstes, string.format("%s %.0f/%.0f/%.0f", f.t.Name, f.x - MX, f.y, f.z - MZ)) end
 				end
 			end
 		end
+		for i, s in erstes do erstes[i] = wie[string.split(s, " ")[1]] .. " " .. s end
 		local gruende = {}
 		for a, z in aus do table.insert(gruende, a .. " " .. z) end
 		table.sort(gruende)
@@ -761,11 +770,11 @@ if TEIL ~= 1 then
 			end)
 		end
 		pruefe("Lobby: keine Hülle steht mehr als 0,25 Studs über das Sichtbare hinaus", ueber <= 0.25 and #b.huellen > 0, string.format("höchstens %.3f bei %s", ueber, wo))
-		-- Rundweg (Kreis mit Halbmesser 45): überall 3,4 Studs breit frei. Und mitten in der Halle, wo man ankommt, steht nichts Neues
+		-- Rundweg (Kreis mit Halbmesser 30 um den freien Platz bei 0/−4, zwischen Koloss und Portalen): überall 3,4 Studs breit frei. Und mitten in der Halle, wo man ankommt, steht nichts Neues
 		local function ring(liste: { any }): (number, number)
 			local eng, engGrad = 1e9, 0
 			for g = 0, 359 do
-				local x, z = MX + math.sin(math.rad(g)) * 45, MZ - math.cos(math.rad(g)) * 45
+				local x, z = MX + math.sin(math.rad(g)) * 30, MZ - 4 - math.cos(math.rad(g)) * 30
 				for _, h in liste do
 					if math.abs(h.x - x) < h.ex + 6 and math.abs(h.z - z) < h.ez + 6 and h.y - h.ey < 5.2 and h.y + h.ey > 0.6 then
 						local d = math.min(GEO.weit(h, x, 1, z), GEO.weit(h, x, 2.5, z), GEO.weit(h, x, 4, z))
@@ -777,8 +786,8 @@ if TEIL ~= 1 then
 		end
 		local eng, grad = ring(b.huellen)
 		local bank = table.clone(b.huellen[1] or b.fest[1])
-		bank.x, bank.y, bank.z = MX + 45, 1, MZ
-		pruefe("Lobby: Der Rundweg bleibt frei (Kreis mit Halbmesser 45, nach jeder Seite mindestens 1,7 Studs)", eng >= 1.7 and #b.huellen > 0 and ring({ bank }) < 1.7, string.format("engste Stelle %.2f Studs bei %d Grad; höchstens 5.600 Dinge: %d", eng, grad, alle))
+		bank.x, bank.y, bank.z = MX + 30, 1, MZ - 4
+		pruefe("Lobby: Der Rundweg bleibt frei (Kreis mit Halbmesser 30, nach jeder Seite mindestens 1,7 Studs)", eng >= 1.7 and #b.huellen > 0 and ring({ bank }) < 1.7, string.format("engste Stelle %.2f Studs bei %d Grad; höchstens 7.600 Dinge: %d", eng, grad, alle))
 		-- „Niedrig“: Was fest ist, bleibt zu sehen
 		Leistung.setze(3)
 		for _ = 1, 60 do game:GetService("RunService").Heartbeat:Fire(1 / 60) end
@@ -804,15 +813,15 @@ if TEIL ~= 1 then
 		end
 		Leistung.setze(1)
 		pruefe("Lobby: Auf „Niedrig“ ist an jeder Hülle etwas zu sehen", blind <= 0.9 and zeichen > 0, string.format("weiteste Stelle ohne Bild %.2f Studs, %d gekennzeichnete Teile", blind, zeichen))
-		pruefe("Lobby: höchstens 5.600 Dinge mit den Hüllen", alle <= 5600 and #b.huellen > 0, tostring(alle))
+		pruefe("Lobby: höchstens 7.600 Dinge mit den Hüllen", alle <= 7600 and #b.huellen > 0, tostring(alle))
 		-- Über die unsichtbare Scheibe der sechs Kojen springt niemand: höchster Stand + Sprung 3,85 + Hüfthöhe 1,0 bleibt darunter
 		local scheibe, stand, worauf = 1e9, 0, "?"
 		for _, t in halle:GetDescendants() do
 			if t:IsA("BasePart") and t.CanCollide then
 				local f = GEO.form(t)
 				if t.Name == "Sperre" then
-					if t.Size.Y < 60 then scheibe = math.min(scheibe, f.y + f.ey) end -- die 70 hohen stehen über der Hallenwand
-				elseif t.Name ~= "Wand" and f.y + f.ey < 12 and f.y + f.ey > stand then
+					scheibe = math.min(scheibe, f.y + f.ey) -- reicht bis unter den Laufgang
+				elseif t.Name ~= "Wand" and t.Name ~= "Treppe" and f.y + f.ey < 12 and f.y + f.ey > stand then
 					stand, worauf = f.y + f.ey, string.format("%s %.0f/%.0f", t.Name, f.x - MX, f.z - MZ)
 				end
 			end

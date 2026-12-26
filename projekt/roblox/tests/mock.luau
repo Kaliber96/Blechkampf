@@ -267,8 +267,8 @@ local function signal()
 	end
 	return s
 end
-local SIGNALE = { PromptGamePassPurchaseFinished = true, PromptProductPurchaseFinished = true, OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, WindowFocused = true, WindowFocusReleased = true, MenuOpened = true, MenuClosed = true }
+local SIGNALE = { TeleportInitFailed = true, LocalPlayerArrivedFromTeleport = true, GameInvitePromptClosed = true, PromptGamePassPurchaseFinished = true, PromptProductPurchaseFinished = true, OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
+	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, SelectionGained = true, SelectionLost = true, MouseLeave = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, WindowFocused = true, WindowFocusReleased = true, MenuOpened = true, MenuClosed = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", WedgePart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject", ViewportFrame = "GuiObject" }
 
 -- ---------- Was echtes Roblox erlaubt ----------
@@ -297,6 +297,7 @@ Clouds|Instance|n|Color=Color3 Cover=number Density=number Enabled=boolean||
 ColorCorrectionEffect|PostEffect|n|Brightness=number ColorLutContent=Content ColorLutIntensity=number Contrast=number Saturation=number TintColor=Color3||
 Constraint|Instance||Active<boolean Attachment0=I:Attachment Attachment1=I:Attachment Color=BrickColor Enabled=boolean Visible=boolean|GetDebugAppliedForce GetDebugAppliedTorque|
 ContentProvider|Instance|d|BaseUrl<string RequestQueueSize<number|GetAssetFetchStatus GetAssetFetchStatusChangedSignal ListEncryptedAssets Preload RegisterDefaultEncryptionKey RegisterDefaultSessionKey RegisterEncryptedAsset RegisterSessionEncryptedAsset UnregisterDefaultEncryptionKey UnregisterEncryptedAsset PreloadAsync|AssetFetchFailed
+ContextActionService|Instance|d||BindAction BindActionAtPriority UnbindAction|
 DataModel|ServiceProvider||CreatorId<number CreatorType<E:CreatorType GameId<number GearGenreSetting<E:GearGenreSetting Genre<E:Genre JobId<string MatchmakingType<E:MatchmakingType PlaceId<number PlaceVersion<number PrivateServerId<string PrivateServerOwnerId<number ServerRegion<string VIPServerId<string VIPServerOwnerId<number lighting<I:Instance RunService<I:RunService Workspace<I:Workspace workspace<I:Workspace|BindToClose GetMessage GetRemoteBuildMode IsGearTypeAllowed IsLoaded SavePlace|AllowedGearTypeChanged ClientMemoryPressureChanged GraphicsQualityChangeRequest ItemChanged Loaded ServerLifecycleChanged ServerLowMemoryWarning ServerRestartScheduled
 DataModelMesh|Instance||Offset=Vector3 Scale=Vector3 VertexColor=Vector3||
 DataStore|GlobalDataStore|||GetVersionAsync GetVersionAtTimeAsync ListKeysAsync ListVersionsAsync RemoveVersionAsync|
@@ -304,6 +305,7 @@ DataStoreService|Instance|d||GetDataStore GetGlobalDataStore GetOrderedDataStore
 Debris|Instance|d|MaxItems=number|AddItem addItem|
 Decal|FaceInstance|n|AutoLocalize=boolean Color3=Color3 ColorMap=string ColorMapContent=Content EmissiveMaskContent<Content EmissiveStrength=number EmissiveTint=Color3 LocalTransparencyModifier=number MetalnessMapContent<Content NormalMapContent<Content ResampleMode=E:ResamplerMode Rotation=number RoughnessMapContent<Content Shiny=number Specular=number Texture=string TextureContent=Content Transparency=number UVOffset=Vector2 UVScale=Vector2 ZIndex=number||
 EqualizerSoundEffect|SoundEffect|n|HighGain=number LowGain=number MidGain=number||
+ExperienceInviteOptions|Instance|n|InviteMessageId=string InviteUser=number LaunchData=string PromptMessage=string||
 FaceInstance|Instance||Face=E:NormalId||
 FileMesh|DataModelMesh|n|MeshContent=Content MeshId=string TextureContent=Content TextureId=string||
 Folder|Instance|n|ExplorerIconContent=Content IconTint=Color3||
@@ -316,9 +318,9 @@ GuiBase2d|GuiBase||AbsolutePosition<Vector2 AbsoluteRotation<number AbsoluteSize
 GuiButton|GuiObject||AutoButtonColor=boolean HoverHapticEffect=I:HapticEffect Modal=boolean PressHapticEffect=I:HapticEffect Selected=boolean Style=E:ButtonStyle||Activated MouseButton1Click MouseButton1Down MouseButton1Up MouseButton2Click MouseButton2Down MouseButton2Up SecondaryActivated
 GuiLabel|GuiObject||||
 GuiObject|GuiBase2d||Active=boolean AnchorPoint=Vector2 AutomaticSize=E:AutomaticSize BackgroundColor=BrickColor BackgroundColor3=Color3 BackgroundTransparency=number BorderColor=BrickColor BorderColor3=Color3 BorderMode=E:BorderMode BorderSizePixel=number ClipsDescendants=boolean Draggable=boolean GuiState<E:GuiState InputSink=E:InputSink Interactable=boolean LayoutOrder=number NextSelectionDown=I:GuiObject NextSelectionLeft=I:GuiObject NextSelectionRight=I:GuiObject NextSelectionUp=I:GuiObject Position=UDim2 Rotation=number Selectable=boolean SelectionImageObject=I:GuiObject SelectionOrder=number Size=UDim2 SizeConstraint=E:SizeConstraint Transparency=number Visible=boolean ZIndex=number|TweenPosition TweenSize TweenSizeAndPosition|DragBegin DragStopped InputBegan InputChanged InputEnded MouseEnter MouseLeave MouseMoved MouseWheelBackward MouseWheelForward SelectionGained SelectionLost TouchLongPress TouchPan TouchPinch TouchRotate TouchSwipe TouchTap
-ContextActionService|Instance|d||BindAction BindActionAtPriority UnbindAction|
 GuiService|Instance|d|AutoSelectGuiEnabled=boolean GuiNavigationEnabled=boolean IsModalDialog<boolean IsWindows<boolean MenuIsOpen<boolean PreferredTextSize<E:PreferredTextSize PreferredTransparency<number ReducedMotionEnabled<boolean SelectedObject=I:GuiObject TopbarInset<Rect TouchControlsEnabled=boolean ViewportDisplaySize<E:DisplaySize|AddSelectionParent AddSelectionTuple CloseInspectMenu DismissNotification GetEmotesMenuOpen GetGameplayPausedNotificationEnabled GetGuiInset GetInsetArea GetInspectMenuEnabled InspectPlayerFromHumanoidDescription InspectPlayerFromUserId IsTenFootInterface RemoveSelectionGroup Select SendNotification SetEmotesMenuOpen SetGameplayPausedNotificationEnabled SetInspectMenuEnabled|MenuClosed MenuOpened
 Highlight|Instance|n|Adornee=I:Instance DepthMode=E:HighlightDepthMode Enabled=boolean FillColor=Color3 FillTransparency=number OutlineColor=Color3 OutlineTransparency=number||
+HttpService|Instance|d||GenerateGUID GetAsync GetSecret JSONDecode JSONEncode PostAsync RequestAsync UrlEncode|
 Humanoid|Instance|n|AutoJumpEnabled=boolean AutoRotate=boolean AutomaticScalingEnabled=boolean BreakJointsOnDeath=boolean CameraOffset=Vector3 CollisionType<E:HumanoidCollisionType DisplayDistanceType=E:HumanoidDisplayDistanceType DisplayName=string EvaluateStateMachine=boolean FloorMaterial<E:Material Health=number HealthDisplayDistance=number HealthDisplayType=E:HumanoidHealthDisplayType HipHeight=number Jump=boolean JumpHeight=number JumpPower=number LeftLeg=I:BasePart MaxHealth=number MaxSlopeAngle=number MoveDirection<Vector3 NameDisplayDistance=number NameOcclusion=E:NameOcclusion PlatformStand=boolean RequiresNeck=boolean RigType=E:HumanoidRigType RightLeg=I:BasePart RootPart<I:BasePart SeatPart<I:BasePart Sit=boolean TargetPoint=Vector3 Torso=I:BasePart UseJumpPower=boolean UsesAvatarCollider<boolean WalkSpeed=number WalkToPart=I:BasePart WalkToPoint=Vector3 maxHealth=number|AddAccessory AddCustomStatus AddStatus BuildRigFromAttachments ChangeState EquipTool GetAccessories GetAppliedDescription GetBodyPartR15 GetCanCollideOnDeath GetLimb GetMoveVelocity GetPlayingAnimationTracks GetRelativeVelocityAtFloor GetState GetStateEnabled GetStatuses HasCustomStatus HasStatus LoadAnimation Move MoveTo RemoveAccessories RemoveCustomStatus RemoveStatus ReplaceBodyPartR15 SetStateEnabled TakeDamage UnequipTools loadAnimation takeDamage ApplyAvatarRulesAsync ApplyDescription ApplyDescriptionAsync ApplyDescriptionReset ApplyDescriptionResetAsync PlayEmote PlayEmoteAsync|AnimationPlayed ApplyDescriptionFinished Climbing CustomStatusAdded CustomStatusRemoved Died FallingDown FreeFalling GettingUp HealthChanged Jumping MoveToFinished PlatformStanding Ragdoll Running Seated StateChanged StateEnabledChanged StatusAdded StatusRemoved Strafing Swimming Touched
 ImageButton|GuiButton|n|HoverImage=string HoverImageContent=Content Image=string ImageColor3=Color3 ImageContent=Content ImageRectOffset=Vector2 ImageRectSize=Vector2 ImageTransparency=number IsLoaded<boolean PressedImage=string PressedImageContent=Content ResampleMode=E:ResamplerMode ScaleType=E:ScaleType SliceCenter=Rect SliceScale=number TileSize=UDim2||
 ImageLabel|GuiLabel|n|Image=string ImageColor3=Color3 ImageContent=Content ImageRectOffset=Vector2 ImageRectSize=Vector2 ImageTransparency=number IsLoaded<boolean ResampleMode=E:ResamplerMode ScaleType=E:ScaleType SliceCenter=Rect SliceScale=number TileSize=UDim2||
@@ -330,6 +332,8 @@ Light|Instance||Brightness=number Color=Color3 Enabled=boolean Shadows=boolean||
 Lighting|Instance|d|Ambient=Color3 AmbientOcclusionIntensity=number Brightness=number ClockTime=number ColorShift_Bottom=Color3 ColorShift_Top=Color3 EnvironmentDiffuseScale=number EnvironmentSpecularScale=number ExposureCompensation=number FogColor=Color3 FogEnd=number FogStart=number GeographicLatitude=number GlobalShadows=boolean LightAttenuationMode<E:LightAttenuationMode LightingStyle<E:LightingStyle OutdoorAmbient=Color3 Outlines=boolean PrioritizeLightingQuality<boolean ShadowColor=Color3 ShadowSoftness=number TimeOfDay=string|GetMinutesAfterMidnight GetMoonDirection GetMoonPhase GetSunDirection SetMinutesAfterMidnight getMinutesAfterMidnight setMinutesAfterMidnight|LightingChanged
 LocalizationService|Instance|d|RobloxLocaleId<string SystemLocaleId<string|GetCorescriptLocalizations GetTableEntries GetTranslatorForPlayer GetCountryRegionForPlayerAsync GetTranslatorForLocaleAsync GetTranslatorForPlayerAsync|
 LuaSourceContainer|Instance||||
+MemoryStoreHashMap|Instance|||GetAsync ListItemsAsync RemoveAsync SetAsync UpdateAsync|
+MemoryStoreService|Instance|d||GetHashMap GetQueue GetSortedMap|
 MeshPart|TriangleMeshPart|n|DoubleSided=boolean HasJointOffset<boolean HasSkinnedMesh<boolean JointOffset<Vector3 MeshContent<Content MeshId<string RenderFidelity<E:RenderFidelity TextureContent=Content TextureID=string|ApplyMesh GetSurfaceSlotsAsync|
 Model|PVInstance|n|ExplorerIconContent=Content ModelStreamingMode=E:ModelStreamingMode PrimaryPart=I:BasePart WorldPivot=CFrame|AddPersistentPlayer BreakJoints GetBoundingBox GetExtentsSize GetModelCFrame GetModelSize GetPersistentPlayers GetPrimaryPartCFrame GetScale MakeJoints MoveTo RemovePersistentPlayer ResetOrientationToIdentity ScaleTo SetIdentityOrientation SetPrimaryPartCFrame TranslateBy breakJoints makeJoints move moveTo|
 ModuleScript|LuaSourceContainer|n|LinkedSource=string||
@@ -359,6 +363,7 @@ ServerScriptService|Instance|d|||
 ServiceProvider|Instance|||FindService GetService getService service|Close ServiceAdded ServiceRemoving
 Skin|CharacterAppearance|n|SkinColor=BrickColor||
 Sky|Instance|n|CelestialBodiesShown=boolean MoonAngularSize=number MoonTextureContent=Content MoonTextureId=string SkyboxBackContent=Content SkyboxBk=string SkyboxDn=string SkyboxDownContent=Content SkyboxFrontContent=Content SkyboxFt=string SkyboxLeftContent=Content SkyboxLf=string SkyboxOrientation=Vector3 SkyboxRightContent=Content SkyboxRt=string SkyboxUp=string SkyboxUpContent=Content StarCount=number SunAngularSize=number SunTextureContent=Content SunTextureId=string||
+SocialService|Instance|d||CanSendGameInviteAsync PromptGameInvite PromptLinkSharingAsync|GameInvitePromptClosed
 Sound|Instance|n|AcousticSimulationEnabled=boolean AudioContent=Content EmitterSize=number IsLoaded<boolean IsPaused<boolean IsPlaying<boolean LoopRegion=NumberRange Looped=boolean MaxDistance=number MinDistance=number Pitch=number PlayOnRemove=boolean PlaybackLoudness<number PlaybackRegion=NumberRange PlaybackRegionsEnabled=boolean PlaybackSpeed=number Playing=boolean RollOffMaxDistance=number RollOffMinDistance=number RollOffMode=E:RollOffMode SoundGroup=I:SoundGroup SoundId=string TimeLength<number TimePosition=number Volume=number isPlaying<boolean|Pause Play Resume Stop pause play stop|DidLoop Ended Loaded Paused Played Resumed Stopped
 SoundEffect|Instance||Enabled=boolean Priority=number||
 SoundGroup|Instance|n|Volume=number||
@@ -371,6 +376,9 @@ SunRaysEffect|PostEffect|n|Intensity=number Spread=number||
 SurfaceGui|SurfaceGuiBase|n|AlwaysOnTop=boolean Brightness=number CanvasSize=Vector2 ClipsDescendants=boolean LightInfluence=number MaxDistance=number PixelsPerStud=number SizingMode=E:SurfaceGuiSizingMode ToolPunchThroughDistance=number ZOffset=number||
 SurfaceGuiBase|LayerCollector||Active=boolean Adornee=I:Instance Face=E:NormalId||
 Team|Instance|n|AutoAssignable=boolean AutoColorCharacters=boolean Score=number TeamColor=BrickColor|GetPlayers|PlayerAdded PlayerRemoved
+TeleportAsyncResult|Instance||PrivateServerId<string ReservedServerAccessCode<string||
+TeleportOptions|Instance|n|ForcePublicServer=boolean ReservedServerId=string ServerInstanceId=string VipServerId=string|GetTeleportData SetTeleportData|
+TeleportService|Instance|d||GetArrivingTeleportGui GetLocalPlayerTeleportData ReserveServer SetTeleportGui Teleport TeleportAsync TeleportToPlaceInstance TeleportToPrivateServer|LocalPlayerArrivedFromTeleport TeleportInitFailed
 Terrain|BasePart||Decoration<boolean GrassLength<number IsSmooth<boolean MaxExtents<Region3int16 WaterColor=Color3 WaterReflectance=number WaterTransparency=number WaterWaveSize=number WaterWaveSpeed=number|AutowedgeCell AutowedgeCells CellCenterToWorld CellCornerToWorld Clear ClearVoxelsAsync_beta CopyRegion CountCells FillBall FillBlock FillCylinder FillRegion FillWedge GetCell GetMaterialColor GetMaterialSlot GetWaterCell IterateVoxelsAsync_beta ModifyVoxelsAsync_beta PasteRegion ReadVoxelChannels ReadVoxels ReadVoxelsAsync_beta ReplaceMaterial ResetMaterialSlot SetCell SetCells SetMaterialColor SetMaterialSlot SetWaterCell WorldToCell WorldToCellPreferEmpty WorldToCellPreferSolid WriteVoxelChannels WriteVoxels WriteVoxelsAsync_beta|
 TextBox|GuiObject|n|ClearTextOnFocus=boolean ContentText<string CursorPosition=number Font=E:Font FontFace=Font FontSize=E:FontSize LineHeight=number MaxVisibleGraphemes=number MultiLine=boolean OpenTypeFeatures=string OpenTypeFeaturesError<string PlaceholderColor3=Color3 PlaceholderText=string RichText=boolean SelectionStart=number ShowNativeInput=boolean Text=string TextBounds<Vector2 TextColor=BrickColor TextColor3=Color3 TextDirection=E:TextDirection TextEditable=boolean TextFits<boolean TextScaled=boolean TextSize=number TextStrokeColor3=Color3 TextStrokeTransparency=number TextTransparency=number TextTruncate=E:TextTruncate TextWrap=boolean TextWrapped=boolean TextXAlignment=E:TextXAlignment TextYAlignment=E:TextYAlignment|CaptureFocus IsFocused ReleaseFocus|FocusLost Focused ReturnPressedFromOnScreenKeyboard
 TextButton|GuiButton|n|ContentText<string Font=E:Font FontFace=Font FontSize=E:FontSize LineHeight=number LocalizedText<string MaxVisibleGraphemes=number OpenTypeFeatures=string OpenTypeFeaturesError<string RichText=boolean Text=string TextBounds<Vector2 TextColor=BrickColor TextColor3=Color3 TextDirection=E:TextDirection TextFits<boolean TextScaled=boolean TextSize=number TextStrokeColor3=Color3 TextStrokeTransparency=number TextTransparency=number TextTruncate=E:TextTruncate TextWrap=boolean TextWrapped=boolean TextXAlignment=E:TextXAlignment TextYAlignment=E:TextYAlignment||
@@ -488,6 +496,7 @@ ParticleEmitterShapeStyle=Volume Surface
 ParticleFlipbookLayout=None Grid2x2 Grid4x4 Grid8x8 Custom
 ParticleFlipbookMode=Loop OneShot PingPong Random
 ParticleOrientation=FacingCamera FacingCameraWorldUp VelocityParallel VelocityPerpendicular
+PlaybackState=Begin Delayed Playing Paused Completed Cancelled
 PlayerDeviceTrustLevel=Pending Unknown None Standard Full
 PlayerPresence=Loading Connected
 PreferredInput=KeyboardAndMouse Gamepad Touch MicroGamepad
@@ -519,6 +528,7 @@ StartCorner=TopLeft TopRight BottomLeft BottomRight
 StrokeSizingMode=FixedSize ScaledSize
 SurfaceGuiSizingMode=FixedSize PixelsPerStud
 SurfaceType=Smooth Glue Weld Studs Inlet Universal Hinge Motor SteppingMotor SmoothNoOutlines
+TeleportResult=Success Failure GameNotFound GameEnded GameFull Unauthorized Flooded IsTeleporting
 TextChannelDisplayMode=AllTextChannels DefaultTextChannels
 TextDirection=Auto LeftToRight RightToLeft
 TextTruncate=None AtEnd SplitWord
@@ -804,6 +814,31 @@ local function raster(e: any, g: any, ib: number, ih: number, m: number): (numbe
 	if (g._p.FillDirectionMaxCells or 0) > 0 then sp = math.min(sp, g._p.FillDirectionMaxCells) end
 	return zb, zh, ab, ah, sp
 end
+-- Nur mit M.genau = true (tests/anzeige.luau): die Breite, die ein Text selbst wählt (geschätzt: 0,6 der Schriftgröße je Zeichen), und die Grenzen von UISizeConstraint
+M.genau = false
+local function genauer(s: any, b: number, h: number, m: number): (number, number)
+	local auto = tostring(s._p.AutomaticSize)
+	if auto == "Enum.AutomaticSize.X" or auto == "Enum.AutomaticSize.XY" then
+		local w = 0
+		if s._c == "TextLabel" or s._c == "TextButton" then
+			w = (utf8.len((string.gsub(tostring(s._p.Text or ""), "<[^>]+>", ""))) or 0) * 0.6 * (s._p.TextSize or 14) * m
+		else
+			for _, k in s._k do
+				if OBER[k._c] == "GuiObject" and k._p.Visible ~= false then w = math.max(w, (genauer(k, (if k._p.Size then k._p.Size.X.Offset else 0) * m, 0, m))) end
+			end
+		end
+		local r = kindVon(s, "UIPadding")
+		if r then w += ((if r._p.PaddingLeft then r._p.PaddingLeft.Offset else 0) + (if r._p.PaddingRight then r._p.PaddingRight.Offset else 0)) * m end
+		b = math.max(b, w)
+	end
+	local g = kindVon(s, "UISizeConstraint")
+	if g then
+		local lo, hi = g._p.MinSize, g._p.MaxSize
+		if hi then b, h = math.min(b, hi.X * m), math.min(h, hi.Y * m) end
+		if lo then b, h = math.max(b, lo.X * m), math.max(h, lo.Y * m) end
+	end
+	return b, h
+end
 -- Größe eines Felds, wenn sein Platz (b × h, Vergrößerung m) bekannt ist
 local function groesse(s: any, b: number, h: number, m: number): (number, number)
 	local fb, fh = mass(s._p.Size, b, h, m)
@@ -831,6 +866,7 @@ local function groesse(s: any, b: number, h: number, m: number): (number, number
 			fh = math.max(fh, summe + rand)
 		end
 	end
+	if M.genau then fb, fh = genauer(s, fb, fh, m) end
 	return fb, fh
 end
 local function anteil(a: any, mitte: string, ende: string): number
@@ -1192,7 +1228,7 @@ end
 -- Gespielte Töne merken (Name, Ton-Nummer, Tempo, Lautstärke)
 M.gespielt = {} :: { any }
 function METH.Play(s)
-	if s._c == "Sound" then table.insert(M.gespielt, { name = s._p.Name, id = s._p.SoundId, tempo = s._p.PlaybackSpeed, laut = s._p.Volume }) end
+	if s._c == "Sound" then table.insert(M.gespielt, { name = s._p.Name, id = s._p.SoundId, tempo = s._p.PlaybackSpeed, laut = s._p.Volume }) s._p.IsPlaying = true end
 end
 function METH.GetAttributeChangedSignal(s, k)
 	local as = rawget(s, "_as")
@@ -1212,7 +1248,7 @@ function METH.GetPropertyChangedSignal(s, k)
 	ps[k] = ps[k] or signal()
 	return ps[k]
 end
-function METH.Stop() end
+function METH.Stop(s) if s._c == "Sound" then s._p.IsPlaying = false end end
 function METH.SetControlPoints(s, l)
 	if #l > 100 then error("SetControlPoints: " .. #l .. " Punkte (höchstens 100)", 2) end
 	s._p.punkte = l
@@ -1333,8 +1369,10 @@ function METH.Create(_, ziel, _info, props)
 			end
 		end
 	end
-	return { Play = function()
+	local fertig = signal()
+	return { Completed = fertig, Play = function()
 		for k, v in props do ziel[k] = v end
+		M.task.delay(0, function() fertig:Fire(M.Enum.PlaybackState.Completed) end)
 	end, Cancel = function() end }
 end
 M.renderSchritte = {}
@@ -1437,6 +1475,161 @@ function METH.UpdateAsync(d, key, f)
 		error("502 Antwort verloren")
 	end
 	return kopie(neu)
+end
+-- ---------- Kurzspeicher, Serverwechsel, Einladungen (private Runden) ----------
+-- Nachgebaut nach create.roblox.com/docs (MemoryStoreService, MemoryStoreHashMap, TeleportService, TeleportOptions, SocialService): Grenzen, Fehler, Ablauf.
+-- M.kurz[Name][Schlüssel] = { wert, bis }. M.kurzFehler = true: Dienst gestört; M.kurzAnfragen zählt; M.kurzWarten = Sekunden je Anfrage (Vorgabe 0,05)
+M.kurz = {} :: { [string]: { [string]: any } }
+M.kurzAnfragen, M.kurzMinute = 0, { ab = 0, n = 0 }
+local function reinJson(v: any, tief: number?): number -- ungefähre Größe in Byte; Fehler bei Werten, die der Dienst nicht nimmt
+	local t = type(v)
+	if t == "string" then return #v + 2 elseif t == "number" then
+		if v ~= v or math.abs(v) == math.huge then error("InvalidRequest: number cannot be serialized", 0) end
+		return #tostring(v)
+	elseif t == "boolean" then return 5
+	elseif t == "table" and rawget(v, "_t") == nil then
+		if (tief or 0) > 20 then error("InvalidRequest: value too deep", 0) end
+		local n, liste = 2, #v > 0
+		for k, w in v do
+			if type(k) ~= "string" and not (liste and type(k) == "number") then error("InvalidRequest: dictionary keys must be strings", 0) end
+			if liste and type(k) == "string" then error("InvalidRequest: mixed tables are not allowed", 0) end
+			n += reinJson(w, (tief or 0) + 1) + (if liste then 1 else #(k :: string) + 4)
+		end
+		return n
+	end
+	error("InvalidRequest: cannot store " .. t, 0)
+end
+local function kurzAnfrage(d: any, key: any, einheiten: number)
+	if type(key) ~= "string" or key == "" or #key > 128 then error("InvalidRequest: key must be 1 to 128 characters", 0) end
+	M.kurzAnfragen += einheiten
+	if jetzt - M.kurzMinute.ab >= 60 then M.kurzMinute = { ab = jetzt, n = 0 } end
+	M.kurzMinute.n += einheiten
+	M.task.wait(M.kurzWarten or 0.05) -- jede Anfrage gibt den Faden ab
+	if M.kurzFehler then error("InternalError: MemoryStoreService request failed", 0) end
+	if M.kurzMinute.n > 1000 + 120 * #METH.GetPlayers(M.dienste.Players) then error("DataUpdateConflict or RequestThrottled: total request limit exceeded", 0) end
+	return M.kurz[rawget(d, "_karte")]
+end
+local function kurzLesen(l: any, key: string): any
+	local e = l[key]
+	if e and jetzt >= e.bis then l[key], e = nil, nil end
+	return if e then kopie(e.wert) else nil
+end
+local function kurzSchreiben(l: any, key: string, wert: any, sek: any)
+	if type(sek) ~= "number" or sek ~= sek or sek <= 0 or sek > 3888000 then error("InvalidRequest: expiration must be between 1 and 3888000 seconds", 0) end
+	if reinJson(wert) > 32768 then error("DataItemTooLarge: value exceeds 32 KB", 0) end
+	l[key] = { wert = kopie(wert), bis = jetzt + sek }
+end
+local KURZ = {
+	GetAsync = function(d: any, key: any) return kurzLesen(kurzAnfrage(d, key, 1), key) end,
+	SetAsync = function(d: any, key: any, wert: any, sek: any)
+		if wert == nil then error("InvalidRequest: value must not be nil", 0) end
+		kurzSchreiben(kurzAnfrage(d, key, 1), key, wert, sek)
+		return true
+	end,
+	UpdateAsync = function(d: any, key: any, f: any, sek: any)
+		local l = kurzAnfrage(d, key, 2)
+		local neu = f(kurzLesen(l, key))
+		if neu == nil then return nil end
+		kurzSchreiben(l, key, neu, sek)
+		return kopie(neu)
+	end,
+	RemoveAsync = function(d: any, key: any) kurzAnfrage(d, key, 1)[key] = nil end,
+}
+for name, f in KURZ do
+	local alt = METH[name]
+	METH[name] = function(d: any, ...: any): any
+		if d._c == "MemoryStoreHashMap" then return f(d, ...) end
+		return alt(d, ...)
+	end
+end
+function METH.GetHashMap(_, name: any)
+	if type(name) ~= "string" or name == "" or #name > 50 then error("InvalidRequest: name must be 1 to 50 characters", 0) end
+	local d = inst("MemoryStoreHashMap", name)
+	M.kurz[name] = M.kurz[name] or {}
+	rawset(d, "_karte", name)
+	return d
+end
+M.guid = 0
+function METH.GenerateGUID(_, klammern: any): string
+	M.guid += 1
+	local s = string.format("%08X-%04X-4%03X-A%03X-%012X", math.random(0, 2 ^ 31 - 1), math.random(0, 65535), math.random(0, 4095), math.random(0, 4095), M.guid)
+	return if klammern == false then s else "{" .. s .. "}"
+end
+-- Ein Spieler verlässt den Server (Wechsel, Rauswurf, selbst gegangen)
+function M.gehen(sp: any)
+	if sp.Parent == nil then return end
+	M.dienste.Players.PlayerRemoving:Fire(sp)
+	sp.Parent = nil
+end
+M.gekickt = {} :: { [any]: string }
+function METH.Kick(sp: any, text: any)
+	M.gekickt[sp] = tostring(text or "")
+	M.gehen(sp)
+end
+M.startdaten = {} :: { [any]: any } -- Spieler → Einladungsdaten; M.startdatenAb[Spieler] = so lange sind sie noch leer (wie in Roblox)
+M.startdatenAb = {} :: { [any]: number }
+function METH.GetJoinData(sp: any): any
+	local da = jetzt >= (M.startdatenAb[sp] or 0)
+	return { LaunchData = if da then M.startdaten[sp] or "" else "" }
+end
+-- M.wechsel: jeder angenommene Wechsel { platz, spieler, optionen }. M.wechselFehler = Text: TeleportAsync wirft ihn.
+-- M.wechselScheitert = { "Flooded", "Failure" … }: Der Reihe nach scheitern die nächsten Wechsel erst hinterher (TeleportInitFailed); danach klappt es
+M.wechsel, M.wechselScheitert, M.wechselVersuche = {} :: { any }, {} :: { string }, 0
+M.wechselSek = 2
+function METH.TeleportAsync(d: any, platz: any, leute: any, opt: any): any
+	M.wechselVersuche += 1
+	if M.dienste.Players.LocalPlayer and M.clientLaeuft then error("TeleportAsync can only be called from the server", 0) end
+	if type(platz) ~= "number" or platz < 0 then error("Place ID must be a positive number", 0) end
+	if type(leute) ~= "table" or #leute == 0 then error("Player list must not be empty", 0) end
+	if #leute > 50 then error("Cannot teleport more than 50 players", 0) end
+	for _, sp in leute do
+		if type(sp) ~= "table" or sp._c ~= "Player" then error("Player list must only contain Players", 0) end
+	end
+	local o: any = {}
+	if opt ~= nil then
+		if type(opt) ~= "table" or opt._c ~= "TeleportOptions" then error("TeleportOptions expected", 0) end
+		local n = 0
+		for _, k in { "ReservedServerId", "ServerInstanceId", "VipServerId" } do
+			o[k] = opt._p[k] or ""
+			if o[k] ~= "" then n += 1 end
+		end
+		o.ForcePublicServer = opt._p.ForcePublicServer == true
+		if n + (if o.ForcePublicServer then 1 else 0) > 1 then error("TeleportOptions: incompatible parameters", 0) end
+	end
+	if M.studio then error("Teleporting is not supported in Studio", 0) end
+	M.task.wait(0.1)
+	if M.wechselFehler then error(M.wechselFehler, 0) end
+	table.insert(M.wechsel, { platz = platz, spieler = table.clone(leute), optionen = o })
+	local scheitert = table.remove(M.wechselScheitert, 1)
+	for _, sp in table.clone(leute) do
+		M.task.delay(if scheitert then 0.5 else M.wechselSek, function()
+			if sp.Parent == nil then return end
+			if scheitert then
+				d.TeleportInitFailed:Fire(sp, M.Enum.TeleportResult[scheitert], "Fehler " .. scheitert, platz, opt)
+			else
+				M.gehen(sp)
+			end
+		end)
+	end
+	local r = inst("TeleportAsyncResult")
+	r._p.PrivateServerId = o.ReservedServerId or ""
+	r._p.ReservedServerAccessCode = ""
+	return r
+end
+-- Einladung (nur beim Spieler): M.einladungen sammelt { spieler, text, daten }; M.einladenGeht = false: Konto darf nicht einladen
+M.einladungen, M.einladenGeht = {} :: { any }, true
+function METH.CanSendGameInviteAsync(_, sp: any)
+	assert(sp == M.dienste.Players.LocalPlayer, "CanSendGameInviteAsync: only for the local player")
+	M.task.wait(0.05)
+	if M.einladenGeht == nil then error("HTTP 500", 0) end
+	return M.einladenGeht
+end
+function METH.PromptGameInvite(_, sp: any, opt: any)
+	assert(sp == M.dienste.Players.LocalPlayer, "PromptGameInvite: only for the local player")
+	assert(opt == nil or opt._c == "ExperienceInviteOptions", "ExperienceInviteOptions expected")
+	local l = opt and opt._p.LaunchData or ""
+	assert(#l <= 200, "LaunchData is limited to 200 characters")
+	table.insert(M.einladungen, { spieler = sp, text = opt and opt._p.PromptMessage or "", daten = l })
 end
 -- Sortierter Speicher (OrderedDataStore): je Name eine Liste Schlüssel → ganze Zahl; Fehler über M.ladenFehler, Anfragen werden gezählt
 M.sortiert = {} :: { [string]: { [string]: number } }
@@ -1666,6 +1859,8 @@ M.meta = { I = I, C = C, V = V, METH = METH }
 M.dienste = {}
 M.game = inst("DataModel", "game")
 M.game._p.PrivateServerId = "" -- öffentlicher Server
+-- Öffentlich: Kennung leer, Besitzer 0. Reservierter Server: Kennung gesetzt, Besitzer 0. Gemieteter Server: Besitzer = UserId. Test in Studio: Kennung und JobId leer
+M.game._p.PrivateServerOwnerId, M.game._p.PlaceId, M.game._p.JobId = 0, 4711, "job-1"
 M.workspace = inst("Workspace", "Workspace")
 inst("Terrain", "Terrain").Parent = M.workspace
 M.workspace.Parent = M.game
@@ -1807,6 +2002,12 @@ function METH.GetService(_, n)
 	end
 	return M.dienste[n]
 end
+-- Random.new(): eigener Zufall; hier aus math.random, damit ein Lauf mit gleicher Saat gleich bleibt
+M.Random = { new = function(_saat: number?)
+	return { _t = "Random", NextInteger = function(_, a: number, b: number) return math.random(a, b) end, NextNumber = function(_, a: number?, b: number?)
+		return (a or 0) + math.random() * ((b or 1) - (a or 0))
+	end }
+end }
 M.typeof = function(x)
 	if type(x) == "table" and rawget(x, "_t") then return x._t end
 	return type(x)

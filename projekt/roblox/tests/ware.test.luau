@@ -508,27 +508,6 @@ do
 	local standard = 0
 	for _, hex in D.FARBEN do standard += sichtbar(figur(0, { farbe = hex })) / #D.FARBEN end
 	local text = ""
-	beides("Dunkelste Karte: Nachtschicht ist auf jeder Stufe und ganz weit weg mindestens so gut zu sehen wie der gewöhnliche Roboter (Mittel aller Farben, 2 Punkte Spielraum)", function(): string
-		local falsch = ""
-		if text ~= "" then print("      gemessen – " .. text) end
-		text = string.format("%s: gewöhnlich %.1f %%", m.name, standard)
-		for stufe = 0, 3 do
-			local f = figur(1002)
-			if stufe > 0 then SB.anziehen(f, 1002, stufe, true).bild(3.3, 0) end
-			local v = sichtbar(f)
-			text ..= string.format(", Stufe %d %.1f %%", stufe, v)
-			if v < standard - 2 then falsch ..= string.format("Stufe %d nur %.1f statt %.1f; ", stufe, v, standard) end
-		end
-		return falsch
-	end, function()
-		local st = D.SKINS[1003]
-		local alt = st.c1
-		st.c1 = "#1c2230" -- so dunkel wie im ersten Entwurf
-		return function() st.c1 = alt end
-	end)
-	print("      Gegenprobe (dunkler Lack) – " .. text)
-	-- Alle Karten, auch die hellen: Auf hellem Boden ist er schlechter zu sehen als der gewöhnliche Roboter. Das ist erlaubt, solange einige
-	-- Gratis-Skins dort noch schlechter zu sehen sind und er nie unter die Hälfte fällt: So ist er nie eine Tarnung für Geld
 	local gratis: { { { number } } } = {}
 	for i = 1, #D.SKINS - 1 do
 		if not D.SKINS[i + 1] then continue end
@@ -537,6 +516,33 @@ do
 		if k then k.bild(3.3, 0) end
 		table.insert(gratis, punkte(f))
 	end
+	-- Bis R-4.2 war der Containerhafen die dunkelste Karte (dort: höchstens 2 Punkte unter dem gewöhnlichen Roboter). Seit er am Morgen spielt, ist es der
+	-- Dachgarten: viel heller, warme Farben, fast jeder Skin ist dort gut zu sehen. Maßstab sind darum auch die Gratis-Skins
+	local gratisDunkel = {}
+	for _, q in gratis do table.insert(gratisDunkel, wert(q)) end
+	beides("Dunkelste Karte: Nachtschicht ist auf jeder Stufe und ganz weit weg keine Tarnung (höchstens 8 Punkte unter dem gewöhnlichen Roboter, mindestens zehn Gratis-Skins sind schlechter zu sehen)", function(): string
+		local falsch = ""
+		if text ~= "" then print("      gemessen – " .. text) end
+		text = string.format("%s: gewöhnlich %.1f %%", m.name, standard)
+		for stufe = 0, 3 do
+			local f = figur(1002)
+			if stufe > 0 then SB.anziehen(f, 1002, stufe, true).bild(3.3, 0) end
+			local v = sichtbar(f)
+			text ..= string.format(", Stufe %d %.1f %%", stufe, v)
+			local schlechter = 0
+			for _, q in gratisDunkel do if q < v then schlechter += 1 end end
+			if v < standard - 8 or schlechter < 10 then falsch ..= string.format("Stufe %d nur %.1f statt %.1f, schlechter sind %d; ", stufe, v, standard, schlechter) end
+		end
+		return falsch
+	end, function()
+		local st = D.SKINS[1003]
+		local a, b, c = st.c1, st.c2, st.arm
+		st.c1, st.c2, st.arm = "#5b5040", "#4a4438", "#50483a" -- erdbraun wie Boden und Kübel des Dachgartens
+		return function() st.c1, st.c2, st.arm = a, b, c end
+	end)
+	print("      Gegenprobe (dunkler Lack) – " .. text)
+	-- Alle Karten, auch die hellen: Auf hellem Boden ist er schlechter zu sehen als der gewöhnliche Roboter. Das ist erlaubt, solange einige
+	-- Gratis-Skins dort noch schlechter zu sehen sind und er nie unter die Hälfte fällt: So ist er nie eine Tarnung für Geld
 	local text2 = ""
 	beides("Alle Karten, auch die hellen: Nachtschicht ist auf jeder Stufe zu mindestens 50 % zu sehen, und mindestens drei Gratis-Skins sind noch schlechter zu sehen", function(): string
 		local falsch, tief, eng = "", { 999, "" } :: { any }, { 999, "" } :: { any }

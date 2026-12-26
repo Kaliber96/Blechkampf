@@ -234,8 +234,9 @@ local function banner(o: Instance)
 	local weiter = Leistung.bauzeit(function(): boolean return lauf == meiner and o.Parent ~= nil end).weiter
 	for _, t in liste do
 		if t:FindFirstChild("Wappen") then continue end -- hängt schon
+		if stufe <= 1 and t.Name ~= "Startbild" then continue end -- „Niedrig“: nur das Tier auf der Startplatte, klein gemalt und ohne Nebel – sonst wäre sie leer
 		local w = string.split(t:GetAttribute("Wappen") :: string, " ")
-		local g = W.auf(t, if w[4] == "hinten" then Enum.NormalId.Back else Enum.NormalId.Front, w[1], w[2] or "rot", stufe, { dreh = tonumber(w[3]) or 0, gross = 0.94, licht = 0.25, hell = 1.15, weit = 170 }, weiter)
+		local g = W.auf(t, if w[4] == "hinten" then Enum.NormalId.Back elseif w[4] == "oben" then Enum.NormalId.Top else Enum.NormalId.Front, w[1], w[2] or "rot", stufe, { dreh = tonumber(w[3]) or 0, gross = 0.94, px = if stufe <= 1 then 256 else nil, licht = 0.25, hell = 1.15, weit = 170 }, weiter)
 		if lauf ~= meiner then
 			if g then g:Destroy() end
 			return
@@ -264,7 +265,7 @@ function W.pruefen()
 	W.fertig = false
 	for _, g in gemalt do g:Destroy() end
 	table.clear(gemalt)
-	if o and s >= 2 then task.spawn(banner, o) end
+	if o then task.spawn(banner, o) end
 end
 function W.start()
 	local zeit = 0

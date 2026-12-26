@@ -63,6 +63,7 @@ export type Werkzeug = {
 export type Leitung = {
 	nur: { [Enum.Material]: boolean }?, -- nur an Wänden aus diesem Stoff (sonst nur Metal)
 	farbe: Color3?, rost: Color3?, -- Rohr und das dünne Rohr darunter
+	stahl: Color3?, -- Pritsche, Halter und Schellen (sonst bläulicher Stahl)
 	auflage: Color3?, auflageStoff: Enum.Material?, -- was oben auf dem Rohr liegt (Schnee, Staub); ohne Angabe nichts
 }
 export type Tafeln = {
@@ -92,6 +93,7 @@ function WB.neu(w: Werkzeug)
 	function B.leitung(o: Leitung?): () -> ()
 		local p: Leitung = o or {}
 		local nur, farbe, rost0, auflage = p.nur or NUR_BLECH, p.farbe or GRAU, p.rost or ROST, p.auflage
+		local STAHL = p.stahl or STAHL
 		return function()
 			local F, stufe = w.flaeche(), w.stufe()
 			if not nur[F.stoff] or F.y1 < 9.9 or F.x1 - F.x0 < 5 then return end
@@ -180,7 +182,7 @@ function WB.neu(w: Werkzeug)
 	-- Scheuerleiste und Abschlussprofil, darüber alle paar Studs eine Deckschiene, oben eine Traufleiste. „Mittel“ bekommt nur Sockel und Leiste
 	-- Was am Boden vor der Wand steht (Schneemann, Schlitten, Schneehaufen, Pfeiler), verdeckt den Sockel nur: Er läuft dahinter durch. Unter Fenstern und Tafeln
 	-- geht er niedriger weiter. So bleiben keine einzelnen grünen Rechtecke stehen
-	local function steht(r: Rechteck, u: number): boolean return (r[6] or 0) >= 0.3 and (r[2] < u + 0.9 or (r[9] or 0) > 0.21) end
+	local function steht(r: Rechteck, u: number): boolean return (r[6] or 0) >= 0.36 and (r[2] < u + 0.9 or (r[9] or 0) > 0.21) end
 	local function sockel(p: Tafeln, u: number, kante: Color3)
 		local F, stufe = w.flaeche(), w.stufe()
 		local SOCKEL_H, mat, leiste = p.hoch or B.SOCKEL_H, p.stoff or METALL, p.leiste or kante
@@ -323,7 +325,7 @@ function WB.neu(w: Werkzeug)
 	function B.leuchte(licht: Color3?): Malt
 		return function(x: number, y: number, _b: number, h: number)
 			local ly = math.max(y, y - h / 2 + 0.8)
-			k(x, ly + 0.34, 0.8, 0.1, 0.5, dunkler(STAHL, 0.4), METALL)
+			k(x, ly + 0.34, 0.8, 0.1, 0.45, dunkler(STAHL, 0.4), METALL)
 			k(x, ly, 0.34, 0.5, 0.3, licht or WARM, NEON, nil, 0.06)
 			k(x, ly, 0.5, 0.06, 0.42, DUNKEL, METALL)
 			k(x, ly - 0.3, 0.5, 0.06, 0.42, DUNKEL, METALL)

@@ -18,6 +18,8 @@ cp tests/mock.luau "$T/mock.luau"
   done
   sed -n "1,$((ZEILE-1))p" tests/spiel.test.luau
   echo 'local function holen(pfad) for i, p in knoten do if p == pfad then return req(i) end end error("fehlt " .. pfad) end'
+  echo "${VORAN:-}"
+  cat tests/anzeige.luau
   cat "${DATEI:-tests/modi.test.luau}"
 } > "$T/t.luau"
 cd "$T" && "$L" -O2 t.luau; rc=$?

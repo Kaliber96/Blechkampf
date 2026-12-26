@@ -3158,8 +3158,11 @@ do (function()
 			return x
 		end
 		local lief, fehler = pcall(function()
-			for _ = 1, 8 do -- das nächste Match kann noch eine andere Spielart sein
+			for _ = 1, 8 do
 				M.zurPause()
+				-- Die Portale dieser Pause standen vielleicht schon fest (sieben Spielarten): alle auf Deathmatch. Sonst kommen erst lange Klassik-Matches, in denen
+				-- einer der beiden nach zwei Minuten Stillstehen als untätig in der Lobby landet
+				for _, w in standLetzt.wahl do w.modus = "dm" end
 				M.bis(function() return standLetzt.phase == "spiel" end, 130)
 				M.lauf(3)
 				if standLetzt.modus == "dm" and Kampf.von(erster) and Kampf.von(gast) then break end
@@ -3576,6 +3579,8 @@ do (function()
 	local B = Bestenliste
 	local w = F.wocheNr(R.tagNr(M.os.time()))
 	local vorher = table.clone(M.sortiert)
+	-- Gäste früherer Prüfungen gehen: Lief zuletzt noch ein Match, haben sie von M.zurPause 40 Abschüsse und stünden mit Recht in der Wochenliste
+	for _, s in Sp:GetPlayers() do if s ~= ich then geht(s) end end
 	for name in M.sortiert do M.sortiert[name] = {} end
 	local kills = M.sortiert["Blechduell_Best_kills_v1"]
 	for i = 1, 11 do kills[tostring(6000 + i)] = i * 100 end
@@ -3691,7 +3696,8 @@ do (function()
 	M.lauf(2)
 	Spielstand.senden = senden
 	M.bis(function() return standLetzt.phase == "spiel" end, 150)
-	pruefe("Ablauf: Nach all dem beginnt das nächste Match wie immer", standLetzt.phase == "spiel" and #Kampf.liste > 1, "Phase " .. standLetzt.phase .. ", " .. #Kampf.liste .. " Kämpfer")
+	-- Zombies spielt man auch allein, in allen anderen Spielarten füllen Bots auf
+	pruefe("Ablauf: Nach all dem beginnt das nächste Match wie immer", standLetzt.phase == "spiel" and #Kampf.liste >= (if standLetzt.modus == "zm" then 1 else 2), "Phase " .. standLetzt.phase .. ", " .. standLetzt.modus .. ", " .. #Kampf.liste .. " Kämpfer")
 	M.meta.METH.FireClient = echtFire
 	while #M.fehler > 0 do table.remove(M.fehler) end
 	geht(s)

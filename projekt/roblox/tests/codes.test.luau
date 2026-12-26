@@ -91,7 +91,7 @@ if teil(6) then
 	M.freunde["7055/7056"] = true
 	local a, b, c = kommt("Rosa", 7055), kommt("Sam", 7056), kommt("Toni", 7057)
 	local modus, fertig, letzterModus = nil, false, ""
-	for _ = 1, 500 do
+	for _ = 1, 900 do -- die erste Pause (PauseStart in tests/spiel.test.luau) und ein ganzes Match; sobald der Dank da ist, geht es weiter
 		local st = Gui.stand
 		if st and st.phase == "pause" and not modus then
 			for i, w in st.wahl do

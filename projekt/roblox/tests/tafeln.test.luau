@@ -126,6 +126,8 @@ do
 		return alt(self, sp, a, ...)
 	end
 end
+workspace:SetAttribute("TestModus", "kl") -- vor dem Server: Die Portale der ersten Pause stehen fest, sobald er läuft
+workspace:SetAttribute("TestKarte", 2)
 skript("server/Main", sv)
 local Kampf, Spielstand, Netz, Karten = geladen["server/Kampf"], geladen["server/Spielstand"], geladen["shared/Netz"], geladen["server/Karten"]
 M.karte = function() return Karten.ordner end
@@ -136,8 +138,6 @@ local function dazu(name: string, id: number, lokal: boolean?): any
 	return sp
 end
 local function tun(sp: any, ...: any) Aktion.OnServerEvent:Fire(sp, ...) end
-workspace:SetAttribute("TestModus", "kl")
-workspace:SetAttribute("TestKarte", 2)
 local ich = dazu("Eins", 2001, true)
 skript("client/Main", cl)
 M.lauf(0.5)

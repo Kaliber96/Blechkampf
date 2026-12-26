@@ -169,11 +169,16 @@ do
 	for _, e in AU.LISTE do
 		local f = neuer()
 		f:SetAttribute("Schild", true)
-		local n = AU.anbauen(f, e.id .. "1")
+		local kombo: any = nil -- „k_…“ gehört keiner Fähigkeit: Es erscheint, wenn beide Hälften der Kombo da sind
+		for _, c in holen("shared/KlPerks").KOMBOS or {} do if "k_" .. c.id == e.id then kombo = c end end
+		local n = AU.anbauen(f, if kombo then kombo.a .. "1," .. kombo.b .. "1" else e.id .. "1")
 		local ordner = f:FindFirstChild("Aufsatz")
-		local l = if ordner then ordner:GetChildren() else {}
+		local l = {}
+		for _, t in if ordner then ordner:GetChildren() else {} do
+			if not kombo or t.Name == "Aufsatz_" .. e.id then table.insert(l, t) end
+		end
 		meiste = math.max(meiste, #l)
-		local ok = n == 1 and #l >= 1 and PD.VON[e.id] ~= nil
+		local ok = (n == 1 or kombo ~= nil) and #l >= 1 and (PD.VON[e.id] or kombo) ~= nil
 		for _, t in l do
 			local w = t:FindFirstChildOfClass("Weld")
 			if t.CanQuery ~= false or t.CanCollide ~= false or not w or not w.Part0 or t.Transparency >= 1 then ok = false end
@@ -1076,10 +1081,10 @@ do
 	end
 	local function schauen()
 		for _, g in Be.liste do
-			local v = g.wurzel.Position - Lob.MITTE
+			local v = g.wurzel.Position - Lob.MITTE + V(0, 0, 4)
 			local r = math.sqrt(v.X * v.X + v.Z * v.Z)
-			-- Podest 13, Statuen 26 ± 4,8, Bänke ab 34,7 – ein Roboter ist rund 1,5 Studs breit nach jeder Seite
-			if not ((r > 14.6 and r < 19.7) or (r > 32.3 and r < 33.2)) then frei = false end
+			-- um den Platz bei 0/−4: Startfeld bis 25, Koloss ab 34,5, Denkmäler ab 39 – ein Roboter ist rund 1,5 Studs breit nach jeder Seite
+			if not ((r > 27.4 and r < 28.6) or (r > 32.4 and r < 33.6)) then frei = false end
 			if v.Y > 3 then huepft += 1 end
 			if alt[g] then weg = math.max(weg, (g.wurzel.Position - alt[g]).Magnitude) end
 		end
@@ -1222,11 +1227,20 @@ do
 		M.lauf(3.5)
 		return mittel / math.max(1, n), oben / math.max(1, no), unten2 / math.max(1, nu), kopf
 	end
-	local m1, o1, u1, k1 = fall({ taeter = "Schuetze", zombie = true }, V(-20, 2.3, 0), 1)
-	local m2 = fall({ taeter = "Schuetze", kopf = true }, V(20, 2.3, 0), nil)
-	local m3 = fall({ kugel = V(-20, 3, 0) }, nil, 1) -- Schütze nicht zu sehen: Die letzte Kugel zählt
-	local m4 = fall({}, nil, 1)
-	local _, _, _, k5 = fall({ taeter = "Schuetze", zombie = true, kopf = true }, V(-20, 2.3, 0), 1)
+	-- Jedes Teil bekommt etwas Zufall mit: Das Mittel aus vier Malen zählt, ein einzelner Wurf sagt wenig
+	local function oft(e: any, schuetze: any?, art: any?): (any, number, number, number)
+		local m, o, u, k = V(0, 0, 0), 0, 0, 0
+		for _ = 1, 4 do
+			local a, b, c, d = fall(table.clone(e), schuetze, art)
+			m, o, u, k = m + a / 4, o + b / 4, u + c / 4, k + d / 4
+		end
+		return m, o, u, k
+	end
+	local m1, o1, u1, k1 = oft({ taeter = "Schuetze", zombie = true }, V(-20, 2.3, 0), 1)
+	local m2 = oft({ taeter = "Schuetze", kopf = true }, V(20, 2.3, 0), nil)
+	local m3 = oft({ kugel = V(-20, 3, 0) }, nil, 1) -- Schütze nicht zu sehen: Die letzte Kugel zählt
+	local m4 = oft({}, nil, 1)
+	local _, _, _, k5 = oft({ taeter = "Schuetze", zombie = true, kopf = true }, V(-20, 2.3, 0), 1)
 	pruefe("Zerfallen: Die Teile fliegen vom Schützen weg, oben schneller als unten; nach einem Kopftreffer fliegt der Kopf höher; ohne Schützen rundum", m1.X > 5 and m2.X < -5 and m3.X > 5 and math.abs(m4.X) < 5 and o1 > u1 + 3 and k5 > k1 + 4,
 		string.format("%.1f / %.1f / %.1f / ohne %.1f Studs/s, oben %.1f, unten %.1f, Kopf %.0f → %.0f", m1.X, m2.X, m3.X, m4.X, o1, u1, k1, k5))
 	local Effekte = holen("client/Effekte")

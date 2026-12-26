@@ -3,6 +3,8 @@
 -- Der Server schreibt sie als Merkmal „Ups“ an die Figur („boots2,thorns1“); gebaut wird nur auf dem eigenen Rechner. Alles ist Zierde: Kugeln gehen
 -- hindurch (CanQuery aus), die Trefferzonen bleiben, wie sie sind. Eigene Figur: nichts (man sieht sie nicht).
 local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local KP = require(RS.Shared.KlPerks)
 local Leistung = require(script.Parent.Leistung)
 
 local A = {}
@@ -26,6 +28,16 @@ local function neu(id: string, platz: string, f: (Werkzeug) -> ()) table.insert(
 neu("shield", "huelle", function(b) -- Kugel um die Figur, solange das Schild geladen ist
 	b("Bauch", "k", V(5.6, 5.6, 5.6), V(0, 0, 0), CYAN, Enum.Material.ForceField, nil, 0.35)
 end)
+-- Kombos (KlPerks.KOMBOS): glühende Klammern um den Rumpf und je ein Streifen auf den Schultern, in der Farbe der Kombo. Zwei Kombos: die erste zählt
+for _, c in KP.KOMBOS do
+	neu("k_" .. c.id, "kombo", function(b)
+		for _, s in { -1, 1 } do
+			b("Bauch", "q", V(0.13, 1.05, 0.13), V(0.92 * s, 0.35, -1.42), c.farbe, NEON, { 0, 0, 24 * s })
+			b("Bauch", "q", V(0.55, 0.13, 0.13), V(0.86 * s, -0.12, -1.42), c.farbe, NEON, { 0, 0, -14 * s })
+			b(if s < 0 then "SchulterL" else "SchulterR", "q", V(0.12, 0.14, 1.05), V(0.34 * s, 0.5, 0), c.farbe, NEON, { 0, 0, -20 * s })
+		end
+	end)
+end
 neu("boots", "fuss", function(b)
 	for _, st in { "StiefelL", "StiefelR" } do
 		b(st, "z", V(0.8, 0.42, 0.42), V(0, 0.22, 0.62), HELL, METALL, HOCH)
@@ -84,10 +96,10 @@ neu("poison", "ruecken", function(b)
 		b("Bauch", "z", V(0.18, 0.68, 0.68), V(0.42 * s, -0.18, 1.75), STAHL, METALL, HOCH)
 	end
 end)
-neu("chain", "kopf", function(b)
-	b("Kuppel", "q", V(0.14, 0.6, 0.14), V(-0.42, 0.9, 0), AKZENT, NEON, { 0, 0, -24 })
-	b("Kuppel", "q", V(0.44, 0.14, 0.14), V(-0.42, 1.12, 0), AKZENT, NEON)
-	b("Kuppel", "q", V(0.14, 0.6, 0.14), V(-0.36, 1.36, 0), AKZENT, NEON, { 0, 0, -24 })
+neu("chain", "kopf", function(b) -- Spannungsspule: Mast mit drei Windungen, oben die geladene Kugel
+	b("Kuppel", "q", V(0.16, 0.85, 0.16), V(-0.42, 0.98, 0), DUNKEL, METALL, { 0, 0, 14 })
+	for i = 0, 2 do b("Kuppel", "z", V(0.09, 0.5 - 0.09 * i, 0.5 - 0.09 * i), V(-0.38 - 0.06 * i, 0.82 + 0.22 * i, 0), if i == 1 then CYAN else C(196, 112, 60), if i == 1 then NEON else METALL, { 0, 0, 104 }) end
+	b("Kuppel", "k", V(0.36, 0.36, 0.36), V(-0.55, 1.5, 0), CYAN, NEON)
 end)
 neu("slow", "schulter", function(b)
 	for _, s in { -1, 1 } do
@@ -147,6 +159,48 @@ end)
 neu("regen", "antenne", function(b)
 	b("Kuppel", "q", V(0.5, 0.16, 0.12), V(0.35, 1.62, 0), GRUEN, NEON)
 	b("Kuppel", "q", V(0.16, 0.5, 0.12), V(0.35, 1.62, 0), GRUEN, NEON)
+end)
+neu("beben", "fuss", function(b) -- Stampfer: eiserne Sohlen mit Dornen
+	for _, st in { "StiefelL", "StiefelR" } do
+		b(st, "q", V(1.0, 0.26, 1.35), V(0, -0.3, -0.06), DUNKEL, METALL)
+		b(st, "q", V(1.04, 0.08, 1.39), V(0, -0.18, -0.06), ORANGE, NEON)
+		for i = -1, 1 do b(st, "w", V(0.24, 0.42, 0.34), V(0.3 * i, -0.12, -0.84), HELL, METALL, { -90, 0, 0 }) end
+	end
+end)
+neu("start", "fuss", function(b) -- Startdüsen seitlich am Stiefel
+	for _, st in { "StiefelL", "StiefelR" } do
+		for _, s in { -1, 1 } do
+			b(st, "z", V(0.7, 0.26, 0.26), V(0.5 * s, 0.16, 0.24), STAHL, METALL, { 0, 90, 20 })
+			b(st, "z", V(0.12, 0.2, 0.2), V(0.5 * s, 0.04, 0.6), ORANGE, NEON, { 0, 90, 20 })
+		end
+	end
+end)
+neu("koeder", "ruecken", function(b) -- der falsche Roboter, flach zusammengelegt auf dem Rücken
+	b("Bauch", "q", V(1.3, 1.1, 0.14), V(0, 0.15, 1.6), C(206, 74, 62), METALL)
+	b("Bauch", "q", V(0.95, 0.75, 0.14), V(0, 1.1, 1.62), C(206, 74, 62), METALL)
+	for _, s in { -1, 1 } do
+		b("Bauch", "q", V(0.22, 0.14, 0.08), V(0.22 * s, 1.14, 1.72), AKZENT, NEON)
+		b("Bauch", "q", V(0.16, 2.1, 0.2), V(0.42 * s, 0.5, 1.5), DUNKEL, METALL)
+	end
+	b("Bauch", "z", V(0.08, 0.66, 0.66), V(0, 0.15, 1.7), WEISS, GLATT, VORN)
+	b("Bauch", "z", V(0.1, 0.36, 0.36), V(0, 0.15, 1.72), ROT, GLATT, VORN)
+end)
+neu("wall", "brust", function(b) -- eingeklappte Sturmplatten
+	for i = 0, 2 do
+		b("Bauch", "q", V(1.5 - 0.2 * i, 0.34, 0.16), V(0, 0.32 - 0.38 * i, -1.38 - 0.05 * i), if i == 1 then HELL else STAHL, METALL, { 14, 0, 0 })
+		b("Bauch", "q", V(1.3 - 0.2 * i, 0.06, 0.18), V(0, 0.14 - 0.38 * i, -1.4 - 0.05 * i), ORANGE, NEON, { 14, 0, 0 })
+	end
+end)
+neu("reserve", "gurt", function(b) -- volles Magazin an der Hüfte
+	b("Bauch", "q", V(0.34, 0.95, 0.5), V(1.24, -0.5, -0.3), DUNKEL, METALL, { 10, 0, -8 })
+	b("Bauch", "q", V(0.4, 0.16, 0.56), V(1.2, -0.02, -0.38), ROT, METALL, { 10, 0, -8 })
+	for i = 0, 2 do b("Bauch", "q", V(0.38, 0.1, 0.24), V(1.26, -0.3 - 0.22 * i, -0.28), AKZENT, NEON, { 10, 0, -8 }) end
+end)
+neu("sammler", "hand", function(b) -- Magnet an der linken Hand
+	b("HandL", "z", V(0.3, 1.0, 1.0), V(0, 0, -0.35), ROT, METALL, VORN)
+	b("HandL", "z", V(0.12, 0.82, 0.82), V(0, 0, -0.54), CYAN, NEON, VORN)
+	b("HandL", "z", V(0.36, 0.4, 0.4), V(0, 0, -0.1), DUNKEL, METALL, VORN)
+	b("HandL", "q", V(0.5, 0.12, 0.34), V(0.2, 0.2, -0.66), C(180, 96, 52), METALL, { 0, 20, 30 })
 end)
 A.LISTE = LISTE
 
@@ -225,6 +279,9 @@ function A.anbauen(figur: Model, ups: string): number
 	if hoechstens == 0 or ups == "" then return 0 end
 	local hat: { [string]: boolean } = {}
 	for id in string.gmatch(ups, "(%a+)%d") do hat[id] = true end
+	for _, c in KP.KOMBOS do
+		if hat[c.a] and hat[c.b] then hat["k_" .. c.id] = true end
+	end
 	local ordner = Instance.new("Folder")
 	ordner.Name = "Aufsatz"
 	local mass = figur:GetAttribute("Mass")

@@ -54,6 +54,7 @@ local function ueberfluessig(t: BasePart): boolean
 	if L.stufe >= 3 then return false end
 	if t.Name == "Fassade" and t:GetAttribute("Graffiti") then return false end -- unsichtbarer Träger eines gesprühten Wandbilds (Graffiti.luau): kostet nichts und wird gebraucht, wenn die Grafik wieder höher gestellt wird
 	if t.Name == "Lichthof" or t.Name == "PortalStrahl" then return true end -- große, fast durchsichtige Flächen kosten am Handy am meisten
+	if t.Name == "Feinheit" then return true end -- Nieten, Gitterstäbe, Farbreste der Lobby-Halle: nur auf „Hoch“ (server/Hallenzeug.luau)
 	local g = t.Size
 	local eltern = t.Parent
 	if L.stufe <= 1 and eltern and (eltern.Name == "Zuschauer" or eltern.Name == "Flieger") then return true end -- sonst schwebten nur ihre Augen herum
@@ -133,11 +134,17 @@ local function allesPruefen()
 	end
 end
 
+-- Wolken nur am Tag (nachts hat der Server sie aus) und nicht auf „Niedrig“. Kartenlicht.luau ruft das auf, sobald es die Uhr gestellt hat
+function L.wolken()
+	local wolken = workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if not wolken then return end
+	local an = L.stufe >= 2 and Lighting.ClockTime > 6 and Lighting.ClockTime < 18
+	if wolken.Enabled ~= an then wolken.Enabled = an end
+end
+
 local function licht()
 	Lighting.GlobalShadows = L.stufe >= 3
 	-- Die Lichtart („Realistic“) steht in default.project.json: Skripte dürfen sie nur lesen. Auf schwachen Geräten senkt Roblox ihre Güte von selbst.
-	local wolken = workspace.Terrain:FindFirstChildOfClass("Clouds")
-	if wolken then wolken.Enabled = L.stufe >= 2 and Lighting.ClockTime > 6 and Lighting.ClockTime < 18 end -- nachts hat der Server sie aus
 	for _, e in Lighting:GetChildren() do
 		if e:IsA("SunRaysEffect") then
 			e.Enabled = L.stufe >= 3 and e.Intensity > 0
@@ -146,6 +153,7 @@ local function licht()
 		end
 	end
 	if L.nachLicht then L.nachLicht() end
+	L.wolken() -- danach: Das Bild der Karte kann aus der Nacht einen Tag machen
 end
 
 local happenNeu: () -> () -- weiter unten
@@ -393,7 +401,7 @@ function L.start()
 	workspace.DescendantAdded:Connect(function(t: Instance)
 		if L.stufe >= 3 then return end
 		-- Auf „Mittel“ (Standard am Handy) geht es nur um Lichthöfe und Luft-Partikel: alles andere gar nicht erst nachschlagen
-		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "PortalStrahl" and t.Name ~= "Treiben" and t.Name ~= "Dampf" and t.Name ~= "Detail" and t.Name ~= "Fassade" then return end
+		if L.stufe == 2 and t.Name ~= "Lichthof" and t.Name ~= "PortalStrahl" and t.Name ~= "Treiben" and t.Name ~= "Dampf" and t.Name ~= "Detail" and t.Name ~= "Fassade" and t.Name ~= "Feinheit" then return end
 		if (t:IsA("BasePart") or t:IsA("ParticleEmitter")) and imRevier(t) then pruefen(t) end
 	end)
 	-- Aufräumen in kleinen Happen (höchstens 150 Teile je Bild), damit das Entfernen selbst nicht ruckelt

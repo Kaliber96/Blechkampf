@@ -39,6 +39,7 @@ W.rutscht = false
 W.sichtPlus = 0 -- so viel Grad geht das Sichtfeld beim Sprinten und Rutschen auf
 W.zusatz = nil :: string?
 W.schussFarbe = 0 -- Nummer aus Zier.SCHUESSE, 0 = ohne (setzt Main aus dem eigenen Spielstand)
+W.nachEinschlag = nil :: ((pos: Vector3, normale: Vector3, stoff: any, flug: Vector3?, eigen: boolean) -> ())? -- Rückruf: Effektkampf.luau spielt den Klang des Stoffs
 W.getroffen = nil :: Instance? -- Figur, die der letzte eigene Schuss auf diesem Rechner traf; sie leuchtet auf, sobald der Server den Treffer meldet
 local ladenBis = 0
 local letzterSchuss = 0
@@ -300,6 +301,8 @@ function W.fremderSchuss(von: Vector3, nach: { Vector3 }, wi: number?, leise: bo
 		if hit then
 			local ort, stoff = Effekte.scheibe(hit)
 			Effekte.einschlag(ort, hit.Normal, stoff, hit.Instance.Color, ohneLoch(hit.Instance), richtung, nr)
+			local antwort = W.nachEinschlag
+			if antwort then antwort(ort, hit.Normal, stoff, richtung, false) end
 		end
 	end
 end
@@ -530,7 +533,7 @@ local function schiessen(blick: CFrame)
 	-- Nur bis 0,05 s: Nach einer Pause sammelt sich nichts an, und der Server nimmt jeden Schuss an
 	letzterSchuss = if jetzt - letzterSchuss < takt + 0.05 then letzterSchuss + takt else jetzt
 	geklickt = false
-	W.ammo -= 1
+	if not W.w.endlos then W.ammo -= 1 end -- private Runde mit endloser Munition
 	local fx = effekte()
 	local ohne = schussOhne
 	if ohne[1] ~= c or ohne[2] ~= fx or ohne[3] ~= cam then -- nur neu, wenn sich etwas geändert hat (neues Leben), nicht bei jedem Schuss
@@ -578,6 +581,8 @@ local function schiessen(blick: CFrame)
 			elseif w.ex <= 0 then
 				local ort, stoff = Effekte.scheibe(hit)
 				Effekte.einschlag(ort, hit.Normal, stoff, ziel.Color, rak ~= nil or ohneLoch(ziel), richtung, farbe)
+				local nach = W.nachEinschlag
+				if nach then nach(ort, hit.Normal, stoff, richtung, true) end
 			end
 		end
 	end

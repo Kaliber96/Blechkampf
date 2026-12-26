@@ -61,6 +61,8 @@ local function neu()
 		es = -1, ew = {}, ka = { d = -1, nr = 1, n = 0, b = 0 }, wk = { w = -1, k = 0 },
 		-- Waffen-Meisterschaft (Abschüsse je Waffe, gewählter Lack je Waffe – fehlt er, gilt der beste), Kisten in Folge ohne Skin oder Hut
 		mw = {}, ml = {}, pk = 0,
+		pe = {}, -- private Runden: die zuletzt benutzten Einstellungen (Regelfelder.kurz; beim Lesen immer durch Regelfelder.sauber)
+		pv = { t = -1, c = 0, x = 0 }, -- private Runden: Coins und XP, die es heute (Tag t) schon gab
 		fl = 0, -- Vorschuss (F.levelFluss): so viele Coins aus dem Paket des nächsten Levels sind schon geflossen
 		zsa = "", -- zuletzt gespielte Spielart (dazu passt die getauschte Tagesaufgabe)
 		ev = 1, -- Fassung der Erfolgs-Stufen (1 = mit den feinen Stufen aus F.ERFOLGE)
@@ -86,7 +88,7 @@ local function flicken(p: any)
 		if type(p.st[k]) ~= "number" then p.st[k] = v end
 	end
 	-- verschachtelte Felder: fehlt etwas oder hat es die falsche Art, gilt der Startwert
-	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk", "ein" } do
+	for _, feld in { "boxes", "bp", "bpq", "bpw", "offB", "gt", "ka", "wk", "ein", "pv" } do
 		for k, v in n[feld] do
 			if type(p[feld][k]) ~= type(v) then p[feld][k] = v end
 		end
@@ -124,6 +126,7 @@ local function flicken(p: any)
 	end
 	zahlen(p.st)
 	zahlen(p.ka)
+	zahlen(p.pv)
 	for k, max in EINSTELLUNG do
 		local v = p.ein[k]
 		if v ~= v or v ~= math.floor(v) or v < 0 or v > max then p.ein[k] = n.ein[k] end
@@ -430,7 +433,7 @@ function S.laden(sp: Player)
 end
 
 -- frei = true: Der Spieler geht, der Eintrag dieses Servers wird gelöscht (der nächste Server muss nicht warten)
--- true: Der Stand steht jetzt im Speicher (Kaufbeleg.luau bestätigt einen Kauf erst dann)
+-- Ergebnis: true = steht jetzt sicher im Speicher (Kaufbeleg.luau bestätigt einen Kauf erst dann; vor einem Serverwechsel fragen!)
 function S.speichern(sp: Player, frei: boolean?): boolean
 	local p = staende[sp]
 	-- Nur speichern, wenn das Laden geklappt hat – sonst würde ein leerer Stand den echten überschreiben
@@ -898,7 +901,7 @@ function S.senden(sp: Player)
 	Netz.holen("Profil"):FireClient(sp, paket)
 end
 
--- Für welche Spielarten dieser Spieler noch offene Aufgaben hat: 2 = von heute, 1 = von dieser Woche (die Portale richten sich danach)
+-- Für welche Spielarten dieser Spieler noch offene Aufgaben hat: 2 = von heute, 1 = von dieser Woche (das Schild am Portal richtet sich nach dem Profil; die Prüfungen vergleichen es hiermit)
 function S.aufgabenArten(sp: Player): { [string]: number }
 	local p = staende[sp]
 	local l: { [string]: number } = {}
@@ -980,9 +983,19 @@ local function vorschuss(p: any, xpVor: number): number
 	p.fl += c
 	return c
 end
+-- e.anteil: nur in privaten Runden (Rundenregeln.lohn). 0 = nichts; sonst dieser Teil der Coins und XP, höchstens PRIVAT_TAG am Tag. Dort zählt nichts
+-- für Erfolge, Aufgaben, Meisterschaft, Statistik, Kisten und Pass – sonst ließe sich das unter Freunden beliebig aufdrehen.
+S.PRIVAT_TAG = { c = 400, x = 2000 }
 function S.abrechnen(sp: Player, e: any): any
 	local p = staende[sp]
 	if not p then return nil end
+	local anteil: number? = e.anteil
+	local privat = anteil ~= nil
+	if anteil and anteil <= 0 then
+		local l = (R.level(p.xp))
+		return { privat = 0, teile = {}, xp = 0, coins = 0, zaehlt = false, medaille = 0, punkte = 0, passStufen = 0, passStufe = F.passStufe(p.bp.tok), aufgaben = {}, extras = {}, fluss = 0,
+			levelVor = l, levelNach = l, lohn = { c = 0, g = 0, kisten = {}, skins = {}, huete = {} }, waffen = {} }
+	end
 	local w = spaeter[sp]
 	if w then table.insert(w.matches, e) end -- Stand noch nicht geladen: später auf den echten Stand nachtragen
 	aufgaben(p)
@@ -990,6 +1003,15 @@ function S.abrechnen(sp: Player, e: any): any
 	local gk = SPIELART[e.modus] or "dm"
 	local b = F.belohnung(e)
 	b.coins = F.matchCoins(b.coins, math.min(R.MAXLEVEL, gesamtLevel(p))) -- wächst mit dem Level
+	if privat then
+		local tag = R.tagNr(os.time())
+		if p.pv.t ~= tag then p.pv = { t = tag, c = 0, x = 0 } end
+		b.xp = if b.zaehlt then math.clamp(math.floor(b.xp * e.anteil), 0, math.max(0, S.PRIVAT_TAG.x - p.pv.x)) else 0
+		b.coins = if b.zaehlt then math.clamp(math.floor(b.coins * e.anteil), 0, math.max(0, S.PRIVAT_TAG.c - p.pv.c)) else 0
+		p.pv.x += b.xp
+		p.pv.c += b.coins
+		b.punkte, b.zaehlt, b.medaille, b.teile = 0, false, 0, {}
+	end
 	-- Erster Sieg des Tages: 50 % mehr XP (die Pass-Punkte wachsen mit, die Coins nicht)
 	local heute = R.tagNr(os.time())
 	if e.sieg and b.zaehlt and p.es ~= heute then
@@ -1010,7 +1032,12 @@ function S.abrechnen(sp: Player, e: any): any
 	local ueber = math.max(0, b.xp - math.max(0, R.xpMax() - p.xp))
 	local xpDazu = math.min(R.xpMax(), p.xp + b.xp) - p.xp
 	p.xp += xpDazu
-	local coins = b.coins + F.ueberlauf(ueber, b.cf)
+	local dafuer = F.ueberlauf(ueber, b.cf)
+	if privat then -- auch auf Höchstlevel, wo XP zu Coins werden, gilt die Tagesgrenze
+		dafuer = math.clamp(dafuer, 0, math.max(0, S.PRIVAT_TAG.c - p.pv.c))
+		p.pv.c += dafuer
+	end
+	local coins = b.coins + dafuer
 	local levelNach = (R.level(p.xp))
 	local extras: { string } = {}
 	-- Was die neuen Level gebracht haben, für die Kacheln beim Aufstieg
@@ -1062,7 +1089,7 @@ function S.abrechnen(sp: Player, e: any): any
 	local waffen: { any } = {}
 	for i, w0 in D.WAFFEN do
 		local n = if type(e.jeWaffe) == "table" then e.jeWaffe[w0.id] else nil
-		if type(n) ~= "number" or not (n > 0 and n < 1e6) then continue end
+		if privat or type(n) ~= "number" or not (n > 0 and n < 1e6) then continue end
 		local vor = p.mw[w0.id] or 0
 		local nach = vor + n
 		p.mw[w0.id] = nach
@@ -1087,6 +1114,7 @@ function S.abrechnen(sp: Player, e: any): any
 		if (tonumber(e.t) or 0) < FD.MIN_SEK then zaehl(p, "kurz", 1) end
 	end
 	if b.zaehlt and F.ART_ZAEHLER[e.modus] then p.zsa = e.modus end
+	if privat then e = { modus = e.modus } end -- private Runde: nichts davon zählt für Statistik und Erfolge
 	zaehl(p, "tode", e.tode or 0)
 	zaehl(p, "kills", e.k or 0)
 	p.wk.k += e.k or 0
@@ -1127,7 +1155,7 @@ function S.abrechnen(sp: Player, e: any): any
 	if freundeZeile then table.insert(extras, 1, freundeZeile) end
 	schrittePruefen(p)
 	if levelNach > levelVor then Netz.holen("Meldung"):FireClient(sp, "Level " .. levelNach .. " erreicht!", true) end
-	return { teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
+	return { privat = anteil, teile = b.teile, xp = b.xp, coins = coins, zaehlt = b.zaehlt, medaille = b.medaille, punkte = b.punkte, passStufen = stufen, passStufe = F.passStufe(p.bp.tok),
 		kiste = kiste, aufgaben = erledigt, extras = extras, fluss = fluss, levelVor = levelVor, levelNach = levelNach, lohn = lohn, waffen = waffen, spielart = spielart }
 end
 

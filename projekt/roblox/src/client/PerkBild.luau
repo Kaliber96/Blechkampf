@@ -1757,6 +1757,322 @@ local function schiene(t: Bau, y: number, zahn: number)
 	t.q(4.04, 0.1, 1.14, 0, y - zahn * 0.5, 0, GLUT, NEON) -- glühende Fuge
 	for i = -2, 2 do t.q(0.42, 0.26, 1.2, i * 0.82, y + zahn, 0, HELL, METALL) end
 end
+-- ---------- Klassik: neue Fähigkeiten (KlPerks.luau) ----------
+-- Ragt ein Motiv über den Rahmen, rückt es im Ganzen zusammen
+local function kleiner(t: any, f: number, dy: number)
+	for _, p: any in t.m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Size *= f
+			p.CFrame = p.CFrame.Rotation + (p.Position * f + Vector3.new(0, dy, 0))
+		end
+	end
+end
+function M.start(t) -- Blitzstart: Zündschlüssel mit Schädelgriff im Schloss, beim Umdrehen schlagen Feuer und Funken heraus
+	for i = 0, 11 do
+		local r = grad(0, 0, i * 30 + 8)
+		local p = r * Vector3.new(0, 1.45, 0)
+		t.zacke(0.85, if i % 2 == 0 then 1.15 else 0.75, 0.2, p.X, p.Y - 0.35, -0.5, if i % 2 == 0 then GLUT else BLUT, NEON, r)
+		t.zacke(0.5, if i % 2 == 0 then 0.8 else 0.5, 0.2, p.X, p.Y - 0.35, -0.34, if i % 2 == 0 then AKZENT else ORANGE, NEON, r)
+	end
+	t.z(3.5, 0.5, 0, -0.35, -0.3, TIEF, "z", METALL)
+	t.z(3.1, 0.56, 0, -0.35, -0.26, C(132, 146, 178), "z", METALL)
+	t.z(2.3, 0.62, 0, -0.35, -0.22, NACHT, "z", METALL)
+	for i = 0, 5 do t.k(0.34, math.cos(i * 1.047 + 0.3) * 1.36, -0.35 + math.sin(i * 1.047 + 0.3) * 1.36, 0.06, MESSING, METALL) end
+	for i = 0, 2 do t.q(0.14, 0.42, 0.1, math.cos(2.2 - i * 0.45) * 1.34, -0.35 + math.sin(2.2 - i * 0.45) * 1.34, 0.08, if i == 2 then ROT else AKZENT, NEON, grad(0, 0, 36 - i * 26)) end
+	unter(t, CFrame.new(0, -0.35, 0.2) * grad(-16, 24, -32), function()
+		t.z(1.2, 0.5, 0, 0, 0.1, MESSING, "z", METALL)
+		t.q(0.6, 0.34, 1.5, 0, 0, 0.9, BLANK, METALL)
+		t.q(0.24, 0.5, 1.1, 0, 0, 0.95, C(120, 134, 168), METALL)
+		t.schaedel(0, 0.1, 1.85, 0.78, C(214, 224, 242), GLUT)
+	end)
+	funken(t, 0, -0.35, 0.5, 1.5, 1.1, 9, 20, 250, 0.14)
+end
+function M.reserve(t) -- Reservemagazin: Stahlkralle reißt ein volles Magazin aus dem Halfter, die Patronen glühen
+	unter(t, CFrame.new(0.1, -0.35, 0) * grad(0, -14, 9), function()
+		t.q(1.9, 2.9, 1.2, 0, -0.55, 0, TIEF, METALL)
+		for i = 0, 3 do t.q(1.96, 0.12, 1.26, 0, 0.35 - 0.6 * i, 0, C(98, 112, 146), METALL) end
+		t.q(0.5, 2.1, 0.1, 0, -0.5, 0.63, NACHT)
+		for i = 0, 3 do t.z(0.38, 0.62, 0, 0.2 - 0.46 * i, 0.62, if i == 0 then WEISS else AKZENT, "x", NEON) end
+		t.q(2.2, 0.42, 1.46, 0, -2.05, 0, ROT, METALL)
+		t.q(1.7, 0.14, 1.5, 0, -2.05, 0.02, C(120, 22, 28), METALL)
+		t.patrone(-0.42, 1.25, 0, 0.72, GLUT, grad(0, 0, 90))
+		t.patrone(0.4, 1.75, 0.05, 0.72, GLUT, grad(0, 0, 76))
+	end)
+	-- Kralle von links und rechts: drei Finger mit scharfen Spitzen
+	for _, s in { -1, 1 } do
+		for i = 0, 1 do
+			local y = 0.3 - 1.25 * i
+			t.stab(Vector3.new(2.25 * s, y + 0.75, -0.3), Vector3.new(1.75 * s, y + 0.1, 0.55), 0.46, C(158, 172, 202), METALL)
+			t.k(0.56, 1.75 * s, y + 0.1, 0.55, MESSING, METALL)
+			grat(t, 0.5, 1.05, 0.34, 1.75 * s, y, 0.72, BLANK, C(98, 112, 146), grad(0, 0, 106 * s))
+		end
+		t.q(0.5, 2.4, 0.5, 2.25 * s, 0.25, -0.35, DUNKEL, METALL, grad(0, 0, 4 * s))
+		t.q(0.12, 1.6, 0.1, 2.25 * s, 0.25, -0.08, CYAN, NEON, grad(0, 0, 4 * s))
+	end
+end
+function M.sammler(t) -- Schrottsammler: schwerer Hubmagnet an der Kette, Zahnräder, Muttern und Bleche fliegen ihm zu
+	for i = 0, 2 do t.reif(CFrame.new(0, 1.96 + 0.36 * i, 0) * grad(0, if i % 2 == 0 then 0 else 90, 0), 0.24, 0.16, STAHL, 0, 6) end
+	t.z(1.2, 0.5, 0, 1.75, 0, MESSING, "y", METALL)
+	t.z(3.5, 0.9, 0, 1.1, 0, C(196, 44, 44), "y", METALL)
+	t.z(3.7, 0.24, 0, 1.45, 0, TIEF, "y", METALL)
+	t.z(3.7, 0.24, 0, 0.72, 0, TIEF, "y", METALL)
+	for i = 0, 4 do t.q(0.34, 0.5, 0.1, -1.24 + 0.62 * i, 1.1, 1.78 - 0.18 * (i - 2) ^ 2, AKZENT, NEON, grad(0, 0, -24)) end
+	t.z(2.9, 0.2, 0, 0.55, 0, CYAN, "y", NEON)
+	for i = 0, 3 do t.bogen(Vector3.new(-1.2 + 0.8 * i, 0.5, 0.5), Vector3.new(-1.5 + 1.0 * i, -0.8 - 0.3 * (i % 2), 0.5), 31 + i, 0.07, CYAN, 3, 0) end
+	-- Beute
+	local function rad(x: number, y: number, z: number, d: number, f: Color3, r: CFrame)
+		unter(t, CFrame.new(x, y, z) * r, function()
+			t.z(d, 0.34, 0, 0, 0, f, "z", METALL)
+			for i = 0, 7 do t.q(d * 0.2, d * 0.24, 0.34, math.cos(i * math.pi / 4) * d * 0.54, math.sin(i * math.pi / 4) * d * 0.54, 0, f, METALL, grad(0, 0, i * 45 - 90)) end
+			t.z(d * 0.42, 0.4, 0, 0, 0, NACHT, "z")
+		end)
+	end
+	rad(-1.1, -1.35, 0.5, 1.5, MESSING, grad(14, 20, 10))
+	rad(1.25, -0.8, 0.2, 1.1, HELL, grad(-10, -24, 0))
+	t.q(1.5, 0.16, 0.9, 0.7, -2.0, 0.4, C(180, 96, 52), Enum.Material.CorrodedMetal, grad(24, 10, -20))
+	t.stab(Vector3.new(-0.1, -0.5, 1), Vector3.new(0.5, -1.4, 1), 0.3, BLANK, METALL, 0, true)
+	t.z(0.62, 0.26, -0.13, -0.45, 1, STAHL, "y", METALL, grad(0, 0, 34))
+	grat(t, 0.7, 1.0, 0.2, -2.0, -0.4, 0.2, BLANK, STAHL, grad(0, 0, 150))
+end
+function M.wall(t) -- Notpanzer: Sturmplatten schlagen vor dem gesprungenen Kern zusammen, die Kanten glühen rot
+	t.k(1.7, 0, 0.1, -0.2, GLUT, NEON)
+	schein(t, 0, 0.1, 0.1, 3, GLUT)
+	for _, s in { -1, 1 } do
+		unter(t, CFrame.new(0.42 * s, 0.1, 0.1) * grad(0, 18 * s, -5 * s), function()
+			platte(t, { { 0.05 * s, 1.6 }, { 1.0 * s, 2.35 }, { 1.95 * s, 1.75 }, { 1.95 * s, -0.7 }, { 1.05 * s, -2.1 }, { 0.05 * s, -1.75 } }, 0, 0.5, if s < 0 then C(196, 208, 232) else C(136, 150, 184), METALL)
+			platte(t, { { 0.35 * s, 1.2 }, { 1.05 * s, 1.75 }, { 1.62 * s, 1.35 }, { 1.62 * s, 0.35 }, { 0.35 * s, 0.35 } }, 0.32, 0.16, if s < 0 then BLANK else C(166, 180, 210), METALL)
+			for i = 0, 2 do t.q(0.95, 0.26, 0.12, 0.98 * s, -0.1 - 0.52 * i, 0.32, if i % 2 == 0 then ROT else NACHT, METALL, grad(0, 0, 24 * s)) end
+			t.q(0.16, 3.2, 0.62, 0.02 * s, -0.05, 0, ORANGE, NEON)
+			for _, e in { { 1.7, 1.55 }, { 1.72, -0.55 }, { 0.98, -1.75 } } do t.k(0.36, e[1] * s, e[2], 0.26, MESSING, METALL) end
+			for i = 0, 2 do grat(t, 0.55, 0.75, 0.4, 1.95 * s, 1.25 - 0.8 * i, 0, BLANK, C(98, 112, 146), grad(0, 0, -90 * s)) end
+		end)
+	end
+	t.riss({ { -1.25, 1.35 }, { -0.8, 0.85 }, { -1.05, 0.45 }, { -0.55, -0.05 } }, 0.62, 0.1, NACHT, GLATT)
+	funken(t, 0, 0.1, 0.8, 0.5, 1.3, 7, 60, 120, 0.13)
+	funken(t, 0, 0.1, 0.8, 0.5, 1.2, 6, 240, 300, 0.13)
+end
+function M.beben(t) -- Nachbeben: ein stählerner Rammbock schlägt ein, der Boden bricht in Schollen auf, darunter glüht es
+	t.z(4.3, 0.24, 0, -1.75, 0, GLUT, "y", NEON)
+	t.z(2.2, 0.3, 0, -1.7, 0, AKZENT, "y", NEON)
+	for i = 0, 7 do
+		local w = i * math.pi / 4 + 0.2
+		local r = CFrame.new(math.cos(w) * 1.72, -1.5, math.sin(w) * 1.5) * CFrame.Angles(0, -w, 0) * grad(0, 0, 34 + 9 * (i % 3))
+		t.q(1.25, 0.5, 1.15, 0, 0, 0, if i % 2 == 0 then C(112, 104, 100) else C(84, 78, 80), Enum.Material.Slate).CFrame = r
+		t.q(1.1, 0.12, 1.0, 0, 0, 0, C(150, 140, 132), Enum.Material.Slate).CFrame = r * CFrame.new(0, 0.3, 0)
+		t.zacke(0.5, 0.9 + 0.3 * (i % 2), 0.3, math.cos(w) * 2.15, -1.35, math.sin(w) * 1.7, C(132, 122, 116), Enum.Material.Slate, grad(0, 0, -math.deg(math.cos(w)) * 0.55))
+	end
+	-- Rammbock
+	t.z(1.0, 1.7, 0, 1.75, 0, C(98, 112, 146), "y", METALL)
+	for i = 0, 3 do t.z(1.24, 0.14, 0, 1.2 + 0.36 * i, 0, NACHT, "y", METALL) end
+	t.z(2.1, 0.5, 0, 0.8, 0, MESSING, "y", METALL)
+	t.z(1.9, 1.3, 0, 0.0, 0, BLANK, "y", METALL)
+	t.z(2.2, 0.36, 0, -0.68, 0, TIEF, "y", METALL)
+	for i = 0, 5 do t.k(0.3, math.cos(i * 1.047) * 0.92, 0.82, math.sin(i * 1.047) * 0.92, C(255, 224, 150), METALL) end
+	t.q(0.5, 0.9, 0.1, 0, 0.05, 0.95, GLUT, NEON)
+	for _, s in { -1, 1 } do
+		grat(t, 0.6, 1.0, 0.4, 0.6 * s, -0.85, 0.5, BLANK, STAHL, grad(0, 0, 180))
+		t.stab(Vector3.new(1.0 * s, 0.9, 0), Vector3.new(1.55 * s, 2.3, 0), 0.24, ORANGE, METALL, 0, true)
+	end
+end
+function M.koeder(t) -- Köder: falscher Roboter aus dünnem Blech am Pfahl, durchlöchert, dahinter flimmert die Täuschung
+	for i = 1, 2 do t.robo(0.34 * i, -2.2, -0.55 * i, 1.0, CYAN, { mat = NEON, augen = WEISS }) end
+	for i, c: any in t.m:GetChildren() do c.Transparency = if i % 2 == 0 then 0.8 else 0.72 end
+	local BLECH, KANTE = C(206, 74, 62), C(120, 30, 30)
+	unter(t, CFrame.new(-0.35, 0.1, 0.7) * grad(0, -12, 7), function()
+		t.q(0.4, 4.4, 0.3, 0.05, -0.2, -0.3, HOLZ, Enum.Material.Wood)
+		platte(t, { { -0.85, 1.05 }, { -0.85, 2.0 }, { -0.4, 2.3 }, { 0.4, 2.3 }, { 0.85, 2.0 }, { 0.85, 1.05 } }, 0, 0.18, BLECH, METALL)
+		platte(t, { { 0, 0.95 }, { -1.3, 0.75 }, { -1.55, -0.2 }, { -0.95, -1.3 }, { 0.95, -1.3 }, { 1.55, -0.2 }, { 1.3, 0.75 } }, 0, 0.18, BLECH, METALL)
+		for _, s in { -1, 1 } do
+			t.q(0.62, 1.05, 0.18, 0.55 * s, -1.75, 0, KANTE, METALL)
+			t.q(0.4, 0.3, 0.1, 0.36 * s, 1.68, 0.14, NACHT)
+			t.q(0.26, 0.13, 0.1, 0.36 * s, 1.68, 0.2, AKZENT, NEON)
+			t.q(0.44, 1.3, 0.18, 1.72 * s, -0.25, 0, KANTE, METALL, grad(0, 0, 16 * s))
+		end
+		t.q(0.9, 0.14, 0.1, 0, 1.25, 0.14, NACHT)
+		-- Zielscheibe auf der Brust, mitten hindurch die Einschüsse
+		t.z(1.5, 0.1, 0, -0.2, 0.12, WEISS, "z")
+		t.z(1.08, 0.14, 0, -0.2, 0.13, ROT, "z")
+		t.z(0.62, 0.18, 0, -0.2, 0.14, WEISS, "z")
+		for _, e in { { 0.1, -0.1, 0.3 }, { -0.5, 0.35, 0.26 }, { 0.75, -0.75, 0.28 }, { 0.62, 0.5, 0.24 }, { -0.62, 2.0, 0.22 } } do
+			t.z(e[3] * 1.5, 0.12, e[1], e[2], 0.17, BLANK, "z", METALL)
+			t.z(e[3], 0.2, e[1], e[2], 0.17, NACHT, "z")
+		end
+	end)
+	schein(t, 1.75, 1.5, -0.6, 1.1, CYAN)
+end
+-- ---------- Klassik: Sonderrunden (r_…), Schrottring und Rache ----------
+function M.r_mond(t) -- Mondsprung: Kraterkugel, darüber schwebt ein Roboter auf blauen Flammen
+	t.k(3.5, 0, -0.95, -0.4, C(186, 192, 214), Enum.Material.Slate)
+	for _, e in { { -0.8, -0.3, 0.9, 0.9 }, { 0.75, -1.3, 1.05, 0.75 }, { -0.35, -1.7, 1.0, 0.6 }, { 0.55, -0.1, 1.02, 0.5 }, { -1.2, -1.2, 0.72, 0.5 } } do
+		t.z(e[4] * 1.3, 0.16, e[1], e[2], e[3], C(222, 228, 244), "z", Enum.Material.Slate)
+		t.z(e[4], 0.2, e[1], e[2], e[3] + 0.02, C(98, 104, 132), "z", Enum.Material.Slate)
+	end
+	t.reif(CFrame.new(0, -0.95, -0.4) * grad(72, 0, 16), 2.3, 0.13, C(150, 180, 255), 0.1, 22)
+	unter(t, CFrame.new(0.25, 0.75, 1.1) * grad(0, 0, -14), function()
+		t.robo(0, 0, 0, 0.62, C(235, 238, 250), { arm = 150, augen = CYAN })
+		for _, s in { -1, 1 } do feuer(t, 0.36 * s, 0.05, 0.05, 0.42, 0.95, grad(0, 0, 180), true) end
+	end)
+	for _, e in { { -1.8, 1.7 }, { 1.95, 1.1 }, { -1.3, 0.95 } } do t.k(0.2, e[1], e[2], 0, WEISS, NEON) end
+	kleiner(t, 0.88, 0.02)
+end
+function M.r_dunkel(t) -- Finsternis: Helm mit gleißendem Stirnscheinwerfer, zwei Augen in der Schwärze
+	t.k(3.6, 0, -0.55, -0.4, C(30, 34, 50), METALL)
+	t.q(2.7, 1.2, 0.8, 0, -0.75, 1.05, NACHT)
+	for _, s in { -1, 1 } do
+		t.q(0.74, 0.22, 0.2, 0.62 * s, -0.7, 1.5, GLUT, NEON, grad(0, 0, 15 * s))
+		t.q(1.25, 0.26, 0.5, 0.68 * s, -0.24, 1.3, C(66, 76, 106), METALL, grad(0, 0, 15 * s))
+		t.z(1.3, 0.5, 1.8 * s, -0.6, -0.2, C(66, 76, 106), "x", METALL)
+		t.q(0.3, 1.5, 0.34, 0.95 * s, 0.75, 0.85, TIEF, METALL, grad(-30, 0, 24 * s))
+		for i = 0, 1 do t.q(0.2, 0.62, 0.3, (0.3 + 0.44 * i) * s, -1.65, 1.02, C(66, 76, 106), METALL) end
+	end
+	-- Lampe
+	t.z(2.1, 0.7, 0, 1.15, 1.0, C(98, 112, 146), "z", METALL)
+	t.z(2.3, 0.3, 0, 1.15, 1.4, MESSING, "z", METALL)
+	for i = 0, 7 do t.k(0.24, math.cos(i * 0.785) * 1.02, 1.15 + math.sin(i * 0.785) * 1.02, 1.56, TIEF, METALL) end
+	t.z(1.76, 0.4, 0, 1.15, 1.42, C(255, 226, 150), "z", NEON)
+	t.z(1.1, 0.46, 0, 1.15, 1.42, WEISS, "z", NEON)
+	schein(t, 0, 1.15, 1.9, 3.4, C(255, 226, 150))
+	for i = 0, 6 do t.zacke(0.36, 1.1, 0.12, math.cos(math.rad(i * 30)) * 1.3, 1.15 + math.sin(math.rad(i * 30)) * 1.3, 1.2, C(255, 214, 120), NEON, grad(0, 0, i * 30 - 90), 0.25) end
+end
+function M.r_nebel(t) -- Nebelbank: Blechschädel taucht aus dichten Schwaden auf, nur die Augen brennen
+	t.schaedel(0, 0.35, -0.3, 1.42, C(122, 134, 156), CYAN)
+	for _, s in { -1, 1 } do schein(t, 0.6 * s, 0.42, 1.2, 1.1, CYAN) end
+	for i, e in { { -1.3, -1.35, 0.9, 1.9 }, { 0.1, -1.6, 1.2, 2.1 }, { 1.45, -1.3, 0.8, 1.8 }, { -1.9, -0.5, 0.2, 1.2 }, { 1.95, -0.35, 0.3, 1.25 } } do
+		t.k(e[4], e[1], e[2], e[3], if i % 2 == 0 then C(206, 218, 232) else C(178, 192, 212), GLATT, 0.12)
+	end
+	for i, e in { { -0.8, -0.75, 1.5, 1.2 }, { 0.95, -0.7, 1.5, 1.1 }, { 0, 1.75, 0.6, 1.0 }, { -1.55, 1.25, -0.2, 1.1 }, { 1.6, 1.3, -0.2, 1.0 } } do
+		t.k(e[4], e[1], e[2], e[3], C(222, 232, 244), GLATT, if i < 3 then 0.35 else 0.45)
+	end
+	for i = 0, 2 do t.q(3.9 - 0.7 * i, 0.16, 0.2, 0.3 * (i - 1), -2.05 + 0.46 * i, 1.9, WEISS, GLATT, nil, 0.3) end
+end
+function M.r_dick(t) -- Dickschädel: riesiger Blechkopf auf einem winzigen Roboter, der unter der Last wankt
+	t.robo(0, -2.35, 0, 0.56, C(232, 92, 62), { augen = AKZENT })
+	unter(t, CFrame.new(0.1, 0.65, 0.2) * grad(0, 0, -9), function()
+		t.schaedel(0, 0, 0, 1.5, C(255, 178, 96), GLUT)
+		for _, s in { -1, 1 } do
+			t.z(1.15, 0.44, 1.62 * s, 0.3, 0, TIEF, "x", METALL)
+			t.z(0.7, 0.5, 1.68 * s, 0.3, 0, CYAN, "x", NEON)
+		end
+		t.riss({ { 0.2, 1.9 }, { 0.5, 1.45 }, { 0.25, 1.2 }, { 0.62, 0.95 } }, 1.35, 0.12, C(120, 50, 24), GLATT)
+	end)
+	for _, s in { -1, 1 } do funken(t, 1.5 * s, -1.35, 0.4, 0.2, 0.75, 4, if s < 0 then 140 else -20, if s < 0 then 220 else 60, 0.12) end
+end
+function M.r_kopf(t) -- Nur Kopf: ein Geschoss schlägt mitten in die Stirn, das Blech reißt auf
+	t.schaedel(-0.35, -0.35, -0.2, 1.55, C(196, 208, 232), ROT)
+	for i = 0, 8 do
+		local r = grad(0, 0, i * 40 + 12)
+		local p = r * Vector3.new(0, 0.35, 0)
+		t.zacke(0.42, 0.8 + 0.3 * (i % 3), 0.16, p.X + 0.1, p.Y + 1.0, 1.35, if i % 2 == 0 then AKZENT else GLUT, NEON, r)
+	end
+	t.z(0.8, 0.3, 0.1, 1.0, 1.3, NACHT, "z")
+	t.riss({ { 0.1, 1.0 }, { -0.5, 0.75 }, { -0.75, 0.35 }, { -1.2, 0.25 } }, 1.32, 0.13, NACHT, GLATT)
+	t.riss({ { 0.1, 1.0 }, { 0.35, 0.45 }, { 0.2, 0.1 } }, 1.4, 0.12, NACHT, GLATT)
+	unter(t, CFrame.new(0.95, 1.5, 1.95) * grad(0, 28, 212), function()
+		t.geschoss(0, 0, 0, 0.95, ROT)
+		t.schweif(-0.9, 0, 0, 1.5, 0.5, ORANGE)
+	end)
+end
+function M.r_duenn(t) -- Hauchdünn: gläserner Roboter, von Rissen durchzogen, Scherben springen ab
+	local vorher = #t.m:GetChildren()
+	t.robo(0, -2.35, -0.2, 1.12, C(150, 218, 255), { augen = WEISS })
+	for i, c: any in t.m:GetChildren() do
+		if i > vorher and c.Material ~= NEON then c.Transparency, c.Reflectance = 0.32, 0.2 end
+	end
+	t.k(0.85, 0, -0.4, 0.4, C(120, 230, 255), NEON, 0.1)
+	t.riss({ { -0.9, 0.35 }, { -0.35, -0.05 }, { -0.55, -0.5 }, { 0.05, -0.8 }, { -0.1, -1.3 } }, 1.2, 0.1, WEISS)
+	t.riss({ { -0.35, -0.05 }, { 0.3, 0.1 }, { 0.95, -0.25 } }, 1.2, 0.09, WEISS)
+	t.riss({ { -0.3, 1.5 }, { 0.1, 1.05 }, { -0.1, 0.75 } }, 0.95, 0.09, WEISS)
+	for i, e in { { 1.7, 0.9, 40 }, { 2.0, -0.4, 100 }, { 1.45, 1.8, 10 }, { -1.75, 1.2, -50 }, { -2.0, -0.2, -110 }, { -1.5, -1.6, -150 }, { 1.7, -1.6, 150 } } do
+		grat(t, 0.5, 0.9 - 0.06 * i, 0.12, e[1], e[2], 0.5, C(214, 242, 255), C(110, 190, 240), grad(0, 0, -e[3]), GLATT)
+	end
+end
+function M.r_koloss(t) -- Panzerkolosse: gepanzerter Riese, zu seinen Füßen ein kleiner Roboter
+	t.robo(0.25, -2.3, -0.4, 1.1, C(104, 118, 152), { dick = true, augen = ROT, mat = METALL })
+	for _, s in { -1, 1 } do
+		platte(t, { { 0.25 + 0.05 * s, 0.75 }, { 0.25 + 1.3 * s, 0.95 }, { 0.25 + 1.45 * s, -0.1 }, { 0.25 + 0.15 * s, -0.75 } }, 1.25, 0.3, if s < 0 then BLANK else C(158, 172, 202), METALL)
+		t.k(1.35, 0.25 + 1.95 * s, 1.0, 0, C(196, 44, 44), METALL)
+		grat(t, 0.6, 1.1, 0.45, 0.25 + 1.95 * s, 1.5, 0, BLANK, STAHL, grad(0, 0, -20 * s))
+		t.q(0.9, 0.2, 0.34, 0.25 + 0.4 * s, 1.72, 0.85, BLANK, METALL, grad(0, 0, 16 * s))
+	end
+	t.z(0.7, 0.3, 0.25, 0.1, 1.35, GLUT, "z", NEON)
+	t.robo(-1.75, -2.35, 1.5, 0.36, AKZENT, { arm = 160 })
+	kleiner(t, 0.86, -0.1)
+end
+function M.r_vollgas(t) -- Vollgas: aufgebohrter Motor, aus vier Rohren je Seite schießt Feuer
+	t.q(2.3, 1.6, 1.9, 0, -0.75, 0, C(196, 44, 44), METALL)
+	t.q(2.5, 0.3, 2.1, 0, -1.65, 0, TIEF, METALL)
+	t.q(1.1, 0.7, 1.7, 0, 0.35, 0, C(158, 172, 202), METALL)
+	t.z(1.6, 0.8, 0, 1.0, 0, BLANK, "y", METALL)
+	t.z(1.8, 0.16, 0, 1.42, 0, MESSING, "y", METALL)
+	t.z(1.1, 0.9, 0, 1.05, 0, NACHT, "y")
+	for i = 0, 5 do t.q(0.12, 0.2, 0.8, math.cos(i * 1.047) * 0.36, 1.52, math.sin(i * 1.047) * 0.36, STAHL, METALL, grad(0, -i * 60, 0)) end
+	for _, s in { -1, 1 } do
+		for i = 0, 1 do
+			local z = 0.5 - 1.0 * i
+			t.stab(Vector3.new(0.8 * s, -0.2, z), Vector3.new(1.75 * s, 0.35 + 0.1 * i, z), 0.46, HELL, METALL, 0, true)
+			t.z(0.6, 0.24, 1.75 * s, 0.35 + 0.1 * i, z, MESSING, "x", METALL, grad(0, 0, 30 * s))
+			feuer(t, 1.85 * s, 0.4 + 0.1 * i, z, 0.8, 1.6 - 0.3 * i, grad(0, 0, -40 * s))
+		end
+		t.z(0.9, 0.3, 0.62 * s, -0.95, 1.0, TIEF, "z", METALL)
+		t.z(0.5, 0.36, 0.62 * s, -0.95, 1.02, MESSING, "z", METALL)
+	end
+	t.stab(Vector3.new(-0.62, -0.55, 1.12), Vector3.new(0.62, -0.55, 1.12), 0.14, NACHT)
+	t.stab(Vector3.new(-0.62, -1.35, 1.12), Vector3.new(0.62, -1.35, 1.12), 0.14, NACHT)
+end
+function M.r_dauer(t) -- Dauerfeuer: glühender Lauf, um ihn windet sich ein Patronengurt ohne Ende
+	for i = 0, 13 do
+		local w = i / 14 * math.pi * 2
+		t.patrone(math.cos(w) * 1.72, math.sin(w) * 1.72, -0.1, 0.52, GLUT, grad(0, 0, math.deg(w) - 90))
+	end
+	t.reif(CFrame.new(0, 0, -0.35), 1.72, 0.2, C(120, 134, 168), 0, 16)
+	for _, c: any in t.m:GetChildren() do
+		if c.Color == C(120, 134, 168) then c.Material = METALL end
+	end
+	t.z(1.7, 1.4, 0, 0, 0.35, C(98, 112, 146), "z", METALL)
+	t.z(1.86, 0.34, 0, 0, 0.95, C(255, 122, 40), "z", NEON)
+	t.z(1.15, 0.4, 0, 0, 0.97, NACHT, "z")
+	feuer(t, 0, -0.45, 1.3, 1.0, 1.3)
+end
+function M.r_ring(t) -- Schrottring: kreisende Klingen und Bleche schließen sich um den Leuchtturm in der Mitte
+	for i = 0, 13 do
+		local w = i / 14 * math.pi * 2
+		local x, y = math.cos(w), math.sin(w)
+		if i % 2 == 0 then
+			grat(t, 0.8, 1.15, 0.24, x * 2.25, y * 2.25, 0.1 * (i % 3), BLANK, C(98, 112, 146), grad(0, 0, math.deg(w) + 90))
+		else
+			t.q(0.85, 0.7, 0.2, x * 2.0, y * 2.0, -0.1, if i % 4 == 1 then C(180, 96, 52) else C(132, 146, 178), if i % 4 == 1 then Enum.Material.CorrodedMetal else METALL, grad(20, 14, math.deg(w) + 25))
+		end
+	end
+	t.reif(CFrame.new(0, 0, -0.2), 1.62, 0.12, GLUT, 0, 20)
+	t.q(1.3, 0.3, 1.1, 0, -0.95, 0.3, TIEF, METALL)
+	t.z(0.7, 1.2, 0, -0.25, 0.3, C(158, 172, 202), "y", METALL)
+	t.z(0.95, 0.2, 0, 0.35, 0.3, MESSING, "y", METALL)
+	t.k(0.85, 0, 0.72, 0.3, C(120, 230, 255), NEON)
+	schein(t, 0, 0.72, 0.5, 1.9, CYAN)
+end
+function M.r_rache(t) -- Rache: Schädel mit Narbe, eine Klinge steckt im Scheitel
+	t.schaedel(0, -0.6, 0, 1.5, C(196, 60, 54), AKZENT)
+	unter(t, CFrame.new(0.55, 0.35, 0.75) * grad(0, 0, -18), function()
+		grat(t, 0.7, 1.6, 0.3, 0, 0.5, 0, BLANK, C(110, 124, 158), grad(0, 0, 180))
+		t.q(1.4, 0.26, 0.4, 0, 0.6, 0, MESSING, METALL)
+		t.z(0.34, 1.0, 0, 1.2, 0, C(70, 40, 30), "y")
+		t.k(0.46, 0, 1.75, 0, GLUT, NEON)
+	end)
+	t.riss({ { -1.15, 0.65 }, { -0.75, 0.1 }, { -0.95, -0.35 }, { -0.6, -0.8 } }, 1.35, 0.13, C(255, 214, 180), GLATT)
+	for i = 0, 4 do t.zacke(0.5, 0.9 + 0.2 * (i % 2), 0.2, -1.7 + 0.45 * i, 0.75 + 0.18 * i, -0.8, if i % 2 == 0 then GLUT else BLUT, NEON, grad(0, 0, 26 - 9 * i)) end
+end
+function M.r_zwei(t) -- Zweikampf: zwei Roboter Stirn an Stirn, zwischen ihnen kreuzen sich die Klingen
+	for _, s in { -1, 1 } do
+		unter(t, CFrame.new(1.3 * s, -0.75, 0) * grad(0, -48 * s, 0), function() t.robo(0, -1.2, 0, 0.86, if s < 0 then C(226, 66, 58) else C(74, 140, 236), { arm = 60, dick = true, augen = if s < 0 then AKZENT else CYAN }) end)
+		unter(t, CFrame.new(0, 1.25, 0.7) * grad(0, 0, 42 * s), function()
+			grat(t, 0.62, 2.7, 0.24, 0, 0.35, 0.16 * s, BLANK, C(110, 124, 158))
+			t.q(1.05, 0.24, 0.4, 0, -1.0, 0.16 * s, MESSING, METALL)
+			t.z(0.3, 0.8, 0, -1.4, 0.16 * s, C(70, 40, 30), "y")
+		end)
+	end
+	funken(t, 0, 1.35, 1.0, 0.25, 1.0, 9, 0, 320, 0.13)
+	kleiner(t, 0.9, 0)
+end
 local T: { [number]: (Bau) -> () } = {}
 PB.TEILE = T
 -- Gesten (81 bis 88, Reihenfolge wie shared/Gesten.luau): kleiner Roboter von vorn. Winkel in Grad: Arme 0 = hängt, 90 = zur Seite, 180 = hoch;

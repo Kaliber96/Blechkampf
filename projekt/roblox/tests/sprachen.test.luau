@@ -733,29 +733,42 @@ end
 do
 	local K1 = M.Enum.KeyCode
 	local bild0 = cam.ViewportSize
-	-- Die Beschreibung einer Spielart passt mit „Passt zu deiner Aufgabe“ am Handy nicht in zwei Zeilen, auch auf Deutsch nicht: Dort sind es drei
-	local function masse(b: number, h: number): (string, boolean)
+	-- Unter den sieben Kacheln steht die Beschreibung der Kachel unter dem Zeiger. Sie schrumpft, bis sie passt: Gerechnet wird, wie klein die Schrift in der
+	-- längsten Sprache wird (0,56 der Schriftgröße je lateinischem Buchstaben, dazu 5 % für den Umbruch), und ob das Feld ohne Rollen ganz zu sehen ist.
+	local function masse(b: number, h: number): (number, number, string, boolean)
 		cam.ViewportSize = M.Vector2.new(b, h)
 		Gui.menu(false)
+		M.lauf(0.1)
 		Gui.menu(true, "spielen")
 		M.lauf(0.05)
-		local l, passt = {}, true
-		for _, w in Gui.stand.wahl or {} do
-			for _, o in beschriftungen(pg) do
-				local z = o.Parent
-				if o.Text == w.text or o.Text == "Passt zu deiner Aufgabe · " .. w.text then
-					if z.Size.Y.Offset ~= 52 and z.Size.Y.Offset ~= 66 then continue end -- dieselben Worte stehen auch auf den Tafeln der Lobby
-					table.insert(l, o.Size.Y.Offset .. " in " .. z.Size.Y.Offset)
-					if o.Position.Y.Offset + o.Size.Y.Offset > z.Size.Y.Offset then passt = false end
-				end
+		local feld, l = pg:FindFirstChild("Abstimmung", true), pg:FindFirstChild("Beschreibung", true)
+		if not feld or not l then return 0, 0, "fehlt", false end
+		local kacheln, kleinste, wo = 0, 99, ""
+		local gross = l:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize
+		for i, w in Gui.stand.wahl or {} do
+			local k = feld:FindFirstChild("Wahl" .. i)
+			if not k then continue end
+			kacheln += 1
+			k.MouseEnter:Fire()
+			if string.find(l.Text, w.text, 1, true) == nil then return kacheln, 0, "falsche Beschreibung bei " .. w.modus, false end
+			for _, code in Sprache.LISTE do
+				Sprache.setzen(code.code)
+				local lang = Sprache.breite(Sprache.t("Passt zu deiner Aufgabe · " .. w.text)) * 0.56 * 1.05
+				local s = gross
+				while s > 5 and math.ceil(lang * s / l.AbsoluteSize.X) * s * 1.15 > l.AbsoluteSize.Y do s -= 0.5 end
+				if s < kleinste then kleinste, wo = s, w.modus .. " " .. code.code end
 			end
+			Sprache.setzen("de")
+			k.MouseLeave:Fire()
 		end
-		return table.concat(l, ", "), passt
+		local f = l:FindFirstAncestorOfClass("ScrollingFrame")
+		return kacheln, kleinste, wo, l.AbsolutePosition.Y + l.AbsoluteSize.Y <= f.AbsolutePosition.Y + f.AbsoluteSize.Y + 0.5
 	end
-	local handy, p1 = masse(667, 375)
-	local pc, p2 = masse(1280, 720)
+	local k1, s1, wo1, ganz1 = masse(568, 320)
+	local k2, s2, wo2, ganz2 = masse(1280, 720)
 	cam.ViewportSize = bild0
-	pruefe("Abstimmung: Am Handy und am PC hat die Beschreibung jeder Spielart Platz für drei Zeilen", handy == "38 in 66, 38 in 66, 38 in 66" and pc == "38 in 66, 38 in 66, 38 in 66" and p1 and p2, "Handy " .. handy .. " | PC " .. pc)
+	pruefe("Abstimmung: Die Beschreibung jeder der sieben Spielarten passt in allen 22 Sprachen – am kleinsten Handy mit mindestens 9 Punkten Schrift und ohne Rollen, am PC mit mindestens 12", k1 == 7 and k2 == 7 and s1 >= 9 and s2 >= 12 and ganz1 and ganz2,
+		string.format("Handy %.1f (%s), ganz zu sehen %s | PC %.1f (%s), ganz zu sehen %s", s1, wo1, tostring(ganz1), s2, wo2, tostring(ganz2)))
 	-- Französische Tastatur: Roblox nennt Tasten nach ihrem Platz auf der englischen. Die Taste mit dem Aufdruck M heißt dort „Semikolon“
 	local function tippe(k: any): boolean
 		UIS.InputBegan:Fire({ UserInputType = M.Enum.UserInputType.Keyboard, KeyCode = k }, false)

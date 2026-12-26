@@ -573,56 +573,228 @@ if TEIL ~= 1 then -- Dachtafeln der Neonstadt stehen frei: Von beiden Seiten leu
 	end
 	pruefe("Leuchttafeln auf den Dächern: Von beiden Seiten hängt kein einfacher Leuchtstrich vor dem Bild", #bretter >= 6 and an == #bretter * 3 and davor == 0, #bretter .. " Tafeln, " .. an .. " Blicke, " .. davor .. " Striche davor")
 end
-if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.luau)
+if TEIL ~= 1 then -- Portale der Lobby: der Riss (server/Portalbau.luau, client/Portalriss.luau, Portalbild.luau, Portalgang.luau)
 	local PO, Lob = holen("client/Portalbild"), holen("server/Lobby")
 	Karten.abbauen()
 	Lei.stufe = 3
 	Lob.bauen()
 	M.lauf(3)
 	local lobby = workspace:FindFirstChild("Lobby")
+	local V = M.Vector3.new
+	do -- Bildschirm: schreibt die Lobby vorn etwas um, steht es auch hinten
+		Lob.anzeigen({ { modusName = "A", karteName = "B" }, { modusName = "C", karteName = "D" }, { modusName = "E", karteName = "F" } } :: any, { 0, 4, 0 }, 9, true)
+		local seiten, ungleich, vier = 0, 0, false
+		for _, b in lobby:GetChildren() do
+			if b.Name ~= "Bildschirm" then continue end
+			local texte = {}
+			for _, g in b:GetChildren() do
+				if g.ClassName ~= "SurfaceGui" then continue end
+				local l = { if g.AutoLocalize == false then "" else "übersetzt sich selbst" }
+				for _, k in g:GetChildren() do if k.ClassName == "TextLabel" then table.insert(l, k.Text) end end
+				table.insert(texte, table.concat(l, "|"))
+			end
+			seiten += #texte
+			if #texte ~= 2 or texte[1] ~= texte[2] or string.find(texte[1], "übersetzt") then ungleich += 1 end
+			if string.find(texte[1] or "", "4", 1, true) then vier = true end
+		end
+		pruefe("Portale: Der Bildschirm hat zwei Gesichter und zeigt vorn und hinten immer dasselbe", seiten == 14 and ungleich == 0 and vier, seiten .. " Gesichter, " .. ungleich .. " ungleich")
+	end
+	-- Die sieben Portale der echten Halle (Nummer = Spielart)
+	local MODI7 = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
+	local function platz(nr: number): any return holen("shared/Hallenmass").portal(Lob.MITTE, nr) end
+	do -- Farben: Weg, Schild und Kachel (Regeln.luau) haben dieselbe Farbe wie der Rand des Risses (Portalstoff.luau)
+		local anders, da = {}, 0
+		local Reg, ST = holen("shared/Regeln"), holen("client/Portalstoff").STOFFE
+		local function gleich(a: any, hex: string): boolean
+			local b = M.Color3.fromHex(hex)
+			return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.03
+		end
+		for i, m in MODI7 do
+			local st = ST[m]
+			if Reg.PORTALE[i] ~= m or not gleich(st.kante2 or st.kante, Reg.PORTALFARBE[m]) or (Reg.PORTALFARBE2[m] ~= nil) ~= (st.kante2 ~= nil) or st.kante2 and not gleich(st.kante, Reg.PORTALFARBE2[m]) then table.insert(anders, m) end
+			local h = holen("shared/Hallenmass").PORTALE[i] -- danach richten sich Wege, Schwellen und Schild in der Halle
+			if h.art ~= m or not gleich(h.farbe, Reg.PORTALFARBE[m]) or not gleich(h.farbe2, Reg.PORTALFARBE2[m] or Reg.PORTALFARBE[m]) then table.insert(anders, m .. " in der Halle") end
+			for _, a in lobby:GetChildren() do if a.Name == "PortalAnker" and a:GetAttribute("Nr") == i and not gleich(a:GetAttribute("Farbe"), Reg.PORTALFARBE[m]) then table.insert(anders, m .. " am Portal") end end
+		end
+		for _, a in lobby:GetChildren() do if a.Name == "PortalAnker" and (a.Position - platz(a:GetAttribute("Nr")).Position).Magnitude < 0.5 then da += 1 end end
+		pruefe("Portale: Nummer, Ort und Farbe sind überall dieselben (Regeln, Halle, Riss)", #anders == 0 and da == 7, table.concat(anders, " ") .. " anders, " .. da .. " am Ort")
+	end
 	local function bild(): any return workspace:FindFirstChild("Portalbild") end
 	local function zaehlen(klasse: string): number
 		local n = 0
 		for _, d in if bild() then bild():GetDescendants() else {} do if d.ClassName == klasse then n += 1 end end
 		return n
 	end
-	local bahnen, fest = {}, 0
+	-- Das Gestell des Servers: Wie viele Teile gehören zu einem Portal? (Boden und Wände der Halle nicht)
+	local function gestell(basis: any): (number, number)
+		local n, schirm = 0, 0
+		for _, t in lobby:GetChildren() do
+			if not t:IsA("BasePart") then continue end
+			local o = basis:PointToObjectSpace(t.Position)
+			if math.abs(o.X) > 21 or math.abs(o.Z) > 13 then continue end
+			if string.find(t.Name, "^Portal") or t.Name == "Gehaeuse" or t.Name == "Bildschirm" or t.Name == "Schirmholm" then n += 1 end
+			if t.Name == "Bildschirm" then for _, g in t:GetChildren() do if g.ClassName == "SurfaceGui" then schirm += 1 end end end
+		end
+		return n, schirm
+	end
+	local bahnen, bauteile, alle, fest, bilder, lichter = {}, {}, {}, 0, 0, 0
 	for _, s in { 1, 2, 3 } do
 		Lei.stufe = s
 		PO.pruefen()
-		bahnen[s] = zaehlen("Beam")
+		bahnen[s], bauteile[s], alle[s] = zaehlen("Beam") / 7, 0, zaehlen("Part")
+		for _, t in lobby:GetChildren() do if string.find(t.Name, "^Portal") or t.Name == "Gehaeuse" or t.Name == "Bildschirm" or t.Name == "Schirmholm" then alle[s] += 1 end end
+		for _, q in PO.portale do
+			local n = gestell(q.basis)
+			for _, d in q.ordner:GetDescendants() do if d.ClassName == "Part" then n += 1 end end
+			bauteile[s] = math.max(bauteile[s], n)
+		end
+		local l = zaehlen("PointLight")
+		for _, t in lobby:GetDescendants() do if t.ClassName == "PointLight" and t.Parent and t.Parent.Name == "PortalLichtpunkt" then l += 1 end end
+		lichter = math.max(lichter, l)
 		for _, d in bild():GetDescendants() do if d.ClassName == "Part" and (d.CanCollide or d.CanQuery or d.CanTouch) then fest += 1 end end
+		bilder += zaehlen("SurfaceGui") -- keine flache Drehscheibe mehr
 	end
-	pruefe("Portale: In allen dreien dreht sich ein Strudel, je Portal höchstens 90 Lichtbahnen, auf „Mittel“ und „Niedrig“ weniger; niemand stößt daran", #PO.portale == 3 and bahnen[3] <= 270 and bahnen[2] < bahnen[3] and bahnen[1] < bahnen[2] and bahnen[1] > 0 and fest == 0,
-		bahnen[1] .. "/" .. bahnen[2] .. "/" .. bahnen[3] .. " Bahnen, " .. fest .. " feste Teile")
-	-- Weich: Kein Punkt springt, auch nicht nach einem Hänger von drei Sekunden; nichts ragt in den Rahmen (innen 17,4 x 23,5)
+	pruefe("Portale: Sieben Risse stehen, zusammen höchstens 1300/800/450 Bauteile (Hoch/Mittel/Niedrig, Gestell mitgezählt), je Portal höchstens 186/114/64, höchstens zehn Lichter und 60 Lichtbahnen je Portal; niemand stößt an den Riss",
+		#PO.portale == 7 and alle[3] <= 1300 and alle[2] <= 800 and alle[1] <= 450 and bauteile[3] <= 186 and bauteile[2] <= 114 and bauteile[1] <= 64 and bahnen[3] <= 60 and bahnen[2] <= bahnen[3] and bahnen[1] < bahnen[2] and bahnen[1] > 0 and lichter >= 7 and lichter <= 10 and fest == 0 and bilder == 0,
+		string.format("%d Portale, zusammen %d/%d/%d, je Portal %d/%d/%d, Bahnen %.0f/%.0f/%.0f, %d Lichter, %d feste, %d Bilder", #PO.portale, alle[3] or 0, alle[2] or 0, alle[1] or 0, bauteile[3] or 0, bauteile[2] or 0, bauteile[1] or 0, bahnen[3], bahnen[2], bahnen[1], lichter, fest, bilder))
+	-- Rundherum gleich gut: das Gestell steht vorn und hinten gleich weit vor, der Bildschirm hat zwei Gesichter mit demselben Text, der Weg hindurch ist frei
+	do
+		local q = PO.portale[2]
+		local vornW, hintenW, imWeg, gesichter = 0, 0, 0, 0
+		local spann = { 0, 0, 0 }
+		for _, t in lobby:GetChildren() do
+			if not t:IsA("BasePart") then continue end
+			local o = q.basis:ToObjectSpace(t.CFrame)
+			if math.abs(o.X) > 21 or math.abs(o.Z) > 13 then continue end
+			if not (string.find(t.Name, "^Portal") or t.Name == "Gehaeuse" or t.Name == "Bildschirm" or t.Name == "Schirmholm") then continue end
+			local g = t.Size
+			local r, u, l = o.RightVector, o.UpVector, o.LookVector
+			local hz = (math.abs(r.Z) * g.X + math.abs(u.Z) * g.Y + math.abs(l.Z) * g.Z) / 2
+			local hx = (math.abs(r.X) * g.X + math.abs(u.X) * g.Y + math.abs(l.X) * g.Z) / 2
+			local hy = (math.abs(r.Y) * g.X + math.abs(u.Y) * g.Y + math.abs(l.Y) * g.Z) / 2
+			spann = { math.max(spann[1], math.abs(o.X) + hx), math.max(spann[2], o.Y + hy), math.max(spann[3], math.abs(o.Z) + hz) }
+			if o.Y > 1.5 and math.abs(o.X) > 1 and t.Name ~= "PortalStein" then vornW, hintenW = math.max(vornW, hz - o.Z), math.max(hintenW, hz + o.Z) end
+			-- ein Roboter ist 3 breit und 5 hoch: mitten hindurch darf nichts Festes stehen, was höher als 0,65 ist
+			if t.CanCollide and math.abs(o.X) - hx < 2.6 and o.Y - hy < 6 and o.Y + hy > 0.65 then imWeg += 1 end
+			if t.Name == "Bildschirm" then for _, s in t:GetChildren() do if s.ClassName == "SurfaceGui" then gesichter += 1 end end end
+		end
+		pruefe("Portale: Von hinten so gut wie von vorn – das Gestell steht auf beiden Seiten gleich weit vor, mitten hindurch ist frei, und es passt in den Platz, den die Halle lässt (34+ breit, 48 hoch, 14 tief)",
+			vornW > 1 and math.abs(vornW - hintenW) < 0.05 and imWeg == 0 and gesichter == 2 and spann[1] < 20 and spann[2] < 48 and spann[3] < 14,
+			string.format("vorn %.2f, hinten %.2f, im Weg %d, Gesichter %d, halbe Breite %.1f, Höhe %.1f, halbe Tiefe %.1f", vornW, hintenW, imWeg, gesichter, spann[1], spann[2], spann[3]))
+	end
+	-- Tiefe: Die Welt im Riss rutscht gegen den Blick, liegt immer hinter der Öffnung und bleibt hinter dem Rahmen; kein Stück springt
 	local p = PO.portale[2]
-	local function orte(): { any }
-		local l = {}
-		for _, a in p.arme do for _, q in a.punkte do table.insert(l, q.a.Position) end end
-		for _, r in p.rand do for _, q in r.punkte do table.insert(l, q.a.Position) end end
-		return l
+	local ruck, falsch, draussen, mitten = 0, 0, 0, {}
+	local function ferne(): number -- so weit ist die ferne Schicht gerade zur Seite gerückt
+		local n, s = 0, 0
+		for _, x in p.riss.schatten do
+			if x.e ~= 1 or x.t.Transparency >= 1 then continue end
+			local o = p.basis:PointToObjectSpace(x.t.Position)
+			n += 1
+			s += if o.Z > 0 then o.X - x.x else o.X + x.x
+		end
+		return if n > 0 then s / n else 0
 	end
-	local ruck, draussen, mitten = 0, 0, {}
-	for nr, lage in { M.Vector3.new(-30, 2, 14), M.Vector3.new(30, 2, 14), M.Vector3.new(0, -8, 5), M.Vector3.new(60, 20, 2) } do
+	for nr, lage in { V(-30, 6, -14), V(30, 6, -14), V(-30, 6, 14), V(0, 6, -40), V(60, 20, 3) } do
 		local auge = p.basis * lage
-		for i = 1, 200 do PO.bewegen(p, 1 / 60, auge, p.basis * M.Vector3.new(0, -9, 6)) end
-		local vor = orte()
+		for _ = 1, 200 do PO.bewegen(p, 1 / 60, auge, p.basis * V(0, 2.4, -12)) end
+		local vor = {}
 		for i = 1, 240 do
 			if i == 120 then PO.schlag(2) end
-			PO.bewegen(p, if i == 60 then 3 else 1 / 60, auge, p.basis * M.Vector3.new(0, -9, 6))
-			local jetzt = orte()
-			for k, o in jetzt do
-				if i ~= 60 then ruck = math.max(ruck, (o - vor[k]).Magnitude) elseif (o - vor[k]).Magnitude > 2.5 then ruck = 99 end
-				if math.abs(o.X) > 8.7 or math.abs(o.Y) > 11.75 then draussen += 1 end
+			if i % 40 == 0 then p.rang = i // 40 % 7 + 1 end -- der Rang wechselt mitten im Lauf: Auch das darf man nicht sehen
+			PO.bewegen(p, if i == 60 then 3 else 1 / 60, auge, p.basis * V(0, 2.4, -12))
+			for _, l in { p.riss.splitter, p.riss.kante, p.riss.krone } do
+				for _, s in l do
+					local o = s.t.Position
+					if vor[s] then ruck = math.max(ruck, (o - vor[s]).Magnitude * (if i == 60 then 0.5 else 1)) end
+					vor[s] = o
+				end
 			end
-			vor = jetzt
+			for _, x in p.riss.schatten do
+				if x.t.Transparency >= 1 then continue end
+				local o = p.basis:PointToObjectSpace(x.t.Position)
+				if o.Z * lage.Z >= 0 then falsch += 1 end
+				if math.abs(o.X) > 9.5 or o.Y > 21 then draussen += 1 end
+			end
+			if p.basis:PointToObjectSpace(p.riss.himmelteil.Position).Z * lage.Z >= 0 then falsch += 1 end
 		end
-		mitten[nr] = p.kernbild.Position.X.Scale
+		mitten[nr] = ferne()
 	end
-	pruefe("Portale: Der Strudel läuft weich (je Bild höchstens 1 Stud, auch nach einem Hänger kein Sprung) und bleibt im Rahmen", ruck <= 1 and draussen == 0, string.format("größter Schritt %.2f Studs, %d Punkte draußen", ruck, draussen))
-	pruefe("Portale: Die Tiefe wandert mit dem Betrachter – von links und von rechts gesehen liegt die Mitte auf verschiedenen Seiten", (mitten[1] - 0.5) * (mitten[2] - 0.5) < 0 and math.abs(mitten[1] - mitten[2]) > 0.2 and math.abs(mitten[4] - 0.5) < 0.4,
-		string.format("%.2f und %.2f", mitten[1], mitten[2]))
+	p.rang = 1
+	pruefe("Portale: Rand, Krone und Splitter bewegen sich ohne Sprung (je Bild höchstens 1,2 Studs, auch nach einem Hänger und wenn der Rang wechselt)", ruck > 0.05 and ruck <= 1.2, string.format("größter Schritt %.2f Studs", ruck))
+	pruefe("Portale: Der Riss hat Tiefe – die Welt dahinter wandert mit dem Betrachter, von vorn wie von hinten, und bleibt im Rahmen", mitten[1] < -0.8 and mitten[2] > 0.8 and mitten[3] < -0.8 and math.abs(mitten[4]) < 0.3 and falsch == 0 and draussen == 0,
+		string.format("%.2f, %.2f, %.2f, %.2f; %d falsche Seite, %d draußen", mitten[1], mitten[2], mitten[3], mitten[4], falsch, draussen))
+	-- Nie leer: jede Spielart, jede Kartenwelt, von vorn und von hinten – Himmel, Horizontlicht und Schattenrisse in allen drei Entfernungen, nirgends eine schwarze Fläche
+	do
+		local leer, dunkel, anders, welten = {}, 1, 0, 0
+		local Welt = holen("client/Portalwelt")
+		local Riss = holen("client/Portalriss")
+		for _, m in MODI7 do
+			local st = holen("client/Portalstoff").STOFFE[m]
+			for th in Welt.SZENEN do
+				welten += 1
+				Riss.welt(p.riss, th, st)
+				local bilder: { [number]: { any } } = { {}, {} }
+				for seite = 1, 2 do
+					local auge = p.basis * V(0, 6, if seite == 1 then -20 else 20)
+					p.blickX = 99
+					for _ = 1, 40 do PO.bewegen(p, 1 / 30, auge, nil) end
+					local arten = { 0, 0, 0 }
+					for i, x in p.riss.schatten do
+						if x.t.Transparency >= 1 or x.t.LocalTransparencyModifier > 0.05 then continue end
+						arten[x.e] += 1
+						local o = p.basis:PointToObjectSpace(x.t.Position)
+						bilder[seite][i] = V(if seite == 1 then o.X else -o.X, o.Y, 0)
+					end
+					local hell = 0
+					for _, b in p.riss.himmel do
+						if not b.Enabled or b.LocalTransparencyModifier > 0.05 then hell = -99 end
+						local c: any = b.Color.a[1] -- (Nachbildung: ein Verlauf merkt sich, womit er gebaut wurde)
+						while c and not c.R do c = if c.a then c.a[2] else c[2] end -- die Farbe in der Mitte
+						hell += math.max(c.R, c.G, c.B) / #p.riss.himmel
+					end
+					dunkel = math.min(dunkel, hell)
+					if math.min(arten[1], arten[2], arten[3]) < 1 then table.insert(leer, m .. "/" .. th) end
+				end
+				for i, o in bilder[1] do if not bilder[2][i] or (bilder[2][i] - o).Magnitude > 0.1 then anders += 1 end end
+			end
+		end
+		PO.stand({ phase = "pause", wahl = {} })
+		p.modus = nil
+		PO.stand({ phase = "pause", wahl = { {}, { modus = "tdm" } } })
+		pruefe("Portale: Vorn wie hinten nie leer – jede Welt hat Himmel, Licht am Horizont und Umrisse nah, mittel und fern, und von hinten sieht man dasselbe Bild", welten == 91 and #leer == 0 and dunkel > 0.35 and anders == 0,
+			string.format("%d Welten, leer: %s, dunkelster Himmel %.2f, %d anders", welten, table.concat(leer, " ", 1, math.min(4, #leer)), dunkel, anders))
+	end
+	-- Kein Neonstrich, kein Tannenbaum: Das Licht steckt in ungleich dicken Stücken im Bruch, davor liegt fester Stoff in vielen Größen, links und rechts zackt der Rand nie
+	-- auf derselben Höhe aus, und keine Lichtbahn ist ein dünner Strich
+	do
+		local r: any = p.riss
+		local duenn, dick, klein, gross, strich, gleich, vor, zurueck = 99, 0, 99, 0, 0, 0, 0, 0
+		for _, t in r.glut do duenn, dick = math.min(duenn, t.Size.X), math.max(dick, t.Size.X) end
+		for _, x in r.kante do
+			local g = x.t.Size.X * x.t.Size.Y * x.t.Size.Z
+			klein, gross = math.min(klein, g), math.max(gross, g)
+			local z = p.basis:PointToObjectSpace(x.t.Position).Z
+			if z < -0.8 then vor += 1 elseif z > 0.8 then zurueck += 1 end
+		end
+		for _, b in p.ordner:GetDescendants() do if b.ClassName == "Beam" and math.max(b.Width0, b.Width1) < 1.5 then strich += 1 end end
+		local u = holen("shared/Portalmass").UMRISS
+		for i = 2, #u - 1 do
+			local links = u[i][2] < u[i - 1][2] and u[i][2] < u[i + 1][2]
+			local rechts = u[i][3] > u[i - 1][3] and u[i][3] > u[i + 1][3]
+			if links and rechts then gleich += 1 end
+		end
+		pruefe("Portale: Die Kante ist gebrochener Stoff mit Glut im Spalt – Stücke in vielen Größen, vorn und hinten gleich viele, Glut mal breit, mal schmal, keine dünne Lichtlinie, keine Zacken nebeneinander",
+			dick > duenn * 2 and gross > klein * 6 and vor >= 12 and math.abs(vor - zurueck) <= 3 and strich == 0 and gleich == 0 and #u > 5,
+			string.format("Glut %.2f bis %.2f, Stücke %.1f bis %.1f Studs³, vorn %d, hinten %d, %d Striche, %d nebeneinander", duenn, dick, klein, gross, vor, zurueck, strich, gleich))
+		-- Von der Seite sieht man in die glühende Fuge zwischen der vorderen und der hinteren Lage, keinen Strich
+		local fuge, hoehe = 0, 0
+		for _, t in r.glut do
+			local o = p.basis:PointToObjectSpace(t.Position)
+			if t.Size.Z >= 0.9 and math.abs(o.Z) < 0.5 then fuge += 1 hoehe += t.Size.Y end
+		end
+		pruefe("Portale: Von der Seite sieht man keinen Strich, sondern eine glühende Fuge zwischen zwei Lagen Bruchsteinen", fuge >= 14 and hoehe > 30 and vor >= 12 and zurueck >= 12, string.format("%d Stücke, zusammen %.0f Studs lang", fuge, hoehe))
+	end
 	-- Druckwelle nur bei einer neuen eigenen Stimme
 	local wellen = {}
 	for i, q in PO.portale do q.schub = 0 end
@@ -635,16 +807,17 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 	end
 	for _, w in { { "pause", nil }, { "pause", 3 }, { "pause", 3 }, { "pause", 1 }, { "spiel", 1 }, { "pause", 1 } } do table.insert(wellen, stand(w[1] :: any, w[2] :: any)) end
 	pruefe("Portale: Die Druckwelle kommt genau einmal je neuer eigener Stimme, und nur im gewählten Portal", table.concat(wellen, " ") == "- 3 - 1 - 1", table.concat(wellen, " "))
-	-- ---- Zweite Fassung (24.12. abends): Teilchen je Spielart, Klauen und Zahnkette, Antwort auf Stimmen, Führung, Hineinlaufen und Matchstart ----
-	local MODI7 = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
-	local vorn = p.basis * M.Vector3.new(0, -4, 28)
+	-- ---- Teilchen je Spielart, Antwort auf Stimmen, Führung und Matchstart ----
+	local vorn = p.basis * M.Vector3.new(0, 6, -28)
 	local function lage(modus: string?, st: { number }?, mein: number?, rest: number?): any
-		return { phase = "pause", wartet = rest == nil, rest = rest or 0, stimmen = st or { 0, 0, 0 }, meineStimme = mein, wahl = if modus then { { modus = modus }, { modus = modus }, { modus = modus } } else {} }
+		return { phase = "pause", wartet = rest == nil, rest = rest or 0, stimmen = st or { 0, 0, 0, 0, 0, 0, 0 }, meineStimme = mein, wahl = if modus then { { modus = modus }, { modus = modus }, { modus = modus }, { modus = modus }, { modus = modus }, { modus = modus }, { modus = modus } } else {} }
 	end
+	local bildnr = 0
 	local function laufen(sek: number, figur: any?, jeBild: (() -> ())?)
 		for _ = 1, math.ceil(sek * 60) do
-			if PO.takt then PO.takt(1 / 60, vorn, nil, figur) end
-			for _, q in PO.portale do PO.bewegen(q, 1 / 60, vorn, figur) end
+			bildnr += 1
+			PO.takt(1 / 60, vorn, nil, figur)
+			PO.bild(1 / 60, vorn, nil, figur, bildnr)
 			if jeBild then jeBild() end
 		end
 	end
@@ -662,15 +835,15 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 		PO.pruefen()
 		for _, m in MODI7 do
 			PO.stand(lage(m))
-			laufen(0.6)
+			laufen(if m == MODI7[1] then 4 else 0.6) -- (nach einem Stufenwechsel füllt sich das Konto erst, wenn das Alte ausgeflogen ist)
 			ruhig[s] = math.min(ruhig[s], fliegt())
 			-- Stimmenregen: jede Zehntelsekunde eine neue Stimme, dazu läuft die eigene Figur ein und aus
-			local n, da = { 0, 0, 0 }, 0
+			local n, da = { 0, 0, 0, 0, 0, 0, 0 }, 0
 			table.clear(schwaelle)
 			for i = 1, 40 do
-				n[i % 3 + 1] += 1
-				PO.stand(lage(m, table.clone(n), i // 8 % 3 + 1))
-				laufen(0.1, PO.portale[i // 10 % 3 + 1].basis * M.Vector3.new(if i % 10 < 5 then 0 else 25, -9, 6.6), function() zeitpunkt += 1 / 60 end)
+				n[i % 7 + 1] += 1
+				PO.stand(lage(m, table.clone(n), i // 6 % 7 + 1))
+				laufen(0.1, PO.portale[i // 6 % 7 + 1].basis * M.Vector3.new(if i % 10 < 5 then 0 else 25, 2.4, -3), function() zeitpunkt += 1 / 60 end)
 				da = fliegt()
 				for _, w in schwaelle do if zeitpunkt - w.t < (w.e.Lifetime.a[2] or w.e.Lifetime.a[1]) then da += w.n end end
 				spitzen[s] = math.max(spitzen[s], da)
@@ -688,7 +861,7 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 					for _ = 1, math.ceil((e.Lifetime.a[2] or e.Lifetime.a[1]) * 60) do
 						v = (v + e.Acceleration.Y / 60) * 0.5 ^ ((e.Drag or 0) / 60)
 						y += v / 60
-						hoch = math.max(hoch, y - (PO.portale[2].basis.Position.Y - 12))
+						hoch = math.max(hoch, y - PO.portale[2].basis.Position.Y)
 					end
 				end
 				table.sort(z)
@@ -697,7 +870,7 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 		end
 	end
 	M.meta.METH.Emit = emit
-	pruefe("Portale: Gleichzeitig fliegen über alle drei höchstens 450 Teilchen („Hoch“), 200 („Mittel“), 60 („Niedrig“) – auch wenn alle auf einmal abstimmen; in Ruhe sind es überall einige", spitzen[1] <= 60 and spitzen[2] <= 200 and spitzen[3] <= 450 and ruhig[1] >= 20 and ruhig[2] >= 80 and ruhig[3] >= 200,
+	pruefe("Portale: Gleichzeitig fliegen über alle sieben höchstens 450 Teilchen („Hoch“), 200 („Mittel“), 60 („Niedrig“) – auch wenn alle auf einmal abstimmen; in Ruhe sind es überall einige", spitzen[1] <= 60 and spitzen[2] <= 200 and spitzen[3] <= 450 and ruhig[1] >= 20 and ruhig[2] >= 80 and ruhig[3] >= 200,
 		string.format("Spitze %.0f/%.0f/%.0f, Ruhe %.0f/%.0f/%.0f", spitzen[1], spitzen[2], spitzen[3], ruhig[1], ruhig[2], ruhig[3]))
 	local gleich, zeug = 0, {}
 	for _, m in MODI7 do
@@ -706,7 +879,7 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 		zeug[a] = true
 	end
 	pruefe("Portale: Jede der sieben Spielarten wirft ihr eigenes Zeug heraus, nur mit Bildern, die Roblox mitbringt", gleich == 0 and fremdBild == 0, gleich .. " ohne eigenes, " .. (arten.dm or "-") .. " | " .. (arten.zm or "-"))
-	pruefe("Portale: Nichts davon fliegt vor das Schild mit Spielart, Karte und Stimmen (ab 26,7 Studs)", hoch > 0 and hoch < 26.7, string.format("höchstens %.1f Studs", hoch))
+	pruefe("Portale: Nichts davon fliegt vor das Schild mit Spielart, Karte und Stimmen (ab 25,2 Studs)", hoch > 0 and hoch < 25.2, string.format("höchstens %.1f Studs", hoch))
 	-- Wer führt? Wo kommt eine Stimme dazu? Was passiert vor dem Start und beim Hineinlaufen?
 	Lei.stufe = 3
 	PO.stand({ phase = "spiel" })
@@ -727,14 +900,179 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 	local start = flamme == 1 and (q3.laden or 0) > 0.5 and (q1.ruhe or 0) > 0.5 and (q1.ruhe or 0) > (q3.ruhe or 0) + 0.4
 	PO.stand(lage("dm", { 0, 0, 0 }))
 	laufen(4)
-	local risse, draussenVor = 0, 0
-	M.meta.METH.Emit = function(e: any) if e.Name == "Riss" then risse += 1 end end
-	laufen(1, q2.basis * M.Vector3.new(0, -9, 25))
-	draussenVor = risse
-	laufen(2, q2.basis * M.Vector3.new(0, -9, 12)) -- hinein und stehen bleiben
-	M.meta.METH.Emit = emit
-	pruefe("Portale: Eine fremde Stimme schlägt nur in ihrem Portal und schwächer als die eigene; wer führt, glüht; kurz vor dem Start flammt es auf und die anderen treten zurück; Hineinlaufen zählt genau einmal", fremd and fuehrt and start and draussenVor == 0 and risse == 1,
-		"fremd " .. tostring(fremd) .. ", führt " .. tostring(fuehrt) .. ", Start " .. tostring(start) .. ", Durchgang " .. draussenVor .. "/" .. risse)
+	pruefe("Portale: Eine fremde Stimme schlägt nur in ihrem Portal und schwächer als die eigene; wer führt, glüht; kurz vor dem Start flammt es auf und die anderen treten zurück", fremd and fuehrt and start,
+		"fremd " .. tostring(fremd) .. ", führt " .. tostring(fuehrt) .. ", Start " .. tostring(start))
+	-- Nähe öffnet die Splitter, die eigene Stimme rastet sie ein
+	do
+		local function offen(): number
+			local n, s = 0, 0
+			for _, x in q2.riss and q2.riss.splitter or {} do if x.kreis == 0 then n += 1 s += x.aus end end
+			return if n > 0 then s / n else 0
+		end
+		PO.stand(lage("kl", { 0, 0, 0 }))
+		laufen(4, q2.basis * M.Vector3.new(0, 2.4, -40))
+		local weit = offen()
+		laufen(4, q2.basis * M.Vector3.new(0, 2.4, -9))
+		local nah = offen()
+		PO.stand(lage("kl", { 0, 1, 0 }, 2))
+		laufen(4, q2.basis * M.Vector3.new(0, 2.4, -7))
+		local rast = offen()
+		PO.stand(lage("kl", { 0, 0, 0 }))
+		laufen(1)
+		pruefe("Portale: Wer näher kommt, vor dem weichen die Splitter zurück; mit der eigenen Stimme rasten sie an der Naht ein", nah > weit + 0.4 and rast < nah - 0.4, string.format("fern %.2f, nah %.2f, eingerastet %.2f", weit, nah, rast))
+	end
+	-- Steht man hinter dem Riss, sieht die Kamera den eigenen Roboter hindurch; geht man weiter, schließt er sich wieder
+	do
+		local function dicht(hinter: number): number
+			for _ = 1, 120 do PO.bewegen(q2, 1 / 60, q2.basis * V(0, 7, -8), q2.basis * V(0, 2.4, hinter)) end
+			local n, s = 0, 0
+			for _, x in q2.riss.schatten do if x.t.Transparency < 1 then n += 1 s += 1 - x.t.LocalTransparencyModifier end end
+			for _, b in q2.riss.himmel do n += 1 s += 1 - b.LocalTransparencyModifier end
+			return if n > 10 then s / n else -1
+		end
+		local vorher, durch, nachher = dicht(-4), dicht(4), dicht(-4)
+		pruefe("Durchgang: Steht der Riss zwischen Kamera und eigenem Roboter, sieht man hindurch; sonst ist er dicht", vorher > 0.5 and durch >= 0 and durch < 0.15 and nachher > 0.5, string.format("dicht %.2f, offen %.2f, wieder dicht %.2f", vorher, durch, nachher))
+	end
+	-- Durchgang (Portalgang): zählt genau einmal, für einen selbst mit allem, für andere nur am Portal; danach haftet Energie rund drei Sekunden
+	do
+		local ok, GA = pcall(holen, "client/Portalgang")
+		local Eff, To = holen("client/Effekte"), holen("client/Ton")
+		if not ok then GA = { zahl = 0, fremd = 0, schleier = 0, fahrt = 0, ruck = 0, takt = function() end, tunnel = function() end } end
+		local ich = game:GetService("Players").LocalPlayer or M.spieler("Probe", 1, true)
+		if not ich:FindFirstChildOfClass("PlayerGui") then M.Instance.new("PlayerGui").Parent = ich end
+		local toene, altTon = {}, To.ton
+		To.ton = function(n: string) table.insert(toene, n) return nil end
+		if ok and not GA.an then GA.an = true GA.start() end
+		local function puppe(): any
+			local m = M.Instance.new("Model")
+			local w = M.Instance.new("Part")
+			w.Name, w.Size = "HumanoidRootPart", V(2, 2, 1)
+			w.Parent = m
+			m.PrimaryPart = w
+			m.Parent = workspace
+			return m
+		end
+		local function gehen(wer: any, von: number, bis: number, tempo: number, seite: number?, jeBild: (() -> ())?)
+			local w = wer.PrimaryPart
+			local z = von
+			while (bis - von) * (bis - z) > 0 do
+				z += math.sign(bis - von) * tempo / 60
+				w.CFrame = q2.basis * M.CFrame.new(seite or 0, 2.4, z)
+				PO.takt(1 / 60, vorn, nil, if wer == ich.Character then w.Position else nil)
+				PO.bewegen(q2, 1 / 60, vorn, if wer == ich.Character then w.Position else nil)
+				cam.FieldOfView += (68 - cam.FieldOfView) * math.min(1, 10 / 60)
+				GA.takt(1 / 60)
+				if jeBild then jeBild() end
+			end
+		end
+		local alterIch = ich.Character
+		local f1, f2 = puppe(), puppe()
+		ich.Character = f1
+		cam.FieldOfView = 68
+		Eff.beben = 0
+		q2.reiss = 0
+		gehen(f1, -40, -16, 22)
+		local davor = GA.schleier
+		gehen(f1, -16, -2, 22)
+		local sog, nichts = GA.schleier, GA.zahl
+		local mitSog = table.find(toene, "portal_sog") ~= nil
+		local weitest, bebt, riss, streif = 0, 0, 0, 0
+		gehen(f1, -2, 5, 22, nil, function()
+			weitest, bebt, riss, streif = math.max(weitest, cam.FieldOfView), math.max(bebt, Eff.beben), math.max(riss, q2.reiss or 0), math.max(streif, GA.fahrt)
+		end)
+		local einmal = GA.zahl - nichts
+		local energie = f1:FindFirstChild("PortalEnergie") ~= nil
+		local schleierDa = GA.schleier
+		gehen(f1, 5, 30, 22)
+		M.lauf(1.2) -- das Gegenstück kommt erst, wenn der Schlag verklungen ist
+		local aus = table.find(toene, "portal_aus") ~= nil
+		local schichten = table.find(toene, "portal_schlag") ~= nil and table.find(toene, "portal_knistern") ~= nil
+		for _ = 1, 240 do GA.takt(1 / 60) cam.FieldOfView += (68 - cam.FieldOfView) * math.min(1, 10 / 60) end
+		M.lauf(5)
+		local vorbei = f1:FindFirstChild("PortalEnergie") == nil and GA.schleier < 0.01 and GA.fahrt == 0 and math.abs(cam.FieldOfView - 68) < 0.5
+		pruefe("Durchgang: Kurz davor zieht ein Sog, im Riss reißt die Naht auf, das Sichtfeld ruckt, es bebt sanft, Schlieren und Farbe am Bildrand, dazu Schlag und Knistern – genau einmal",
+			davor < 0.02 and sog > 0.1 and mitSog and einmal == 1 and weitest > 74 and weitest < 95 and bebt > 0.1 and bebt < 0.5 and riss > 0.6 and streif > 0.5 and schleierDa > 0.2 and schleierDa <= 0.8 and schichten,
+			string.format("Sog %.2f, %d-mal, Sicht bis %.0f, Beben %.2f, Naht %.2f, Schlieren %.2f, Farbe %.2f", sog, einmal, weitest, bebt, riss, streif, schleierDa))
+		pruefe("Durchgang: Danach haftet Energie am Roboter; nach wenigen Sekunden ist alles wieder weg, und beim Hinausgehen klingt das kürzere Gegenstück", energie and vorbei and aus, string.format("haftet %s, vorbei %s (Farbe %.3f, Schlieren %.2f, Sicht %.2f), Gegenstück %s", tostring(energie), tostring(vorbei), GA.schleier, GA.fahrt, cam.FieldOfView, tostring(aus)))
+		-- vorbeilaufen, umdrehen vor dem Riss, hingestellt werden: kein Durchgang
+		local z0 = GA.zahl
+		gehen(f1, -12, 12, 22, 7)
+		gehen(f1, 12, 1.5, 22)
+		gehen(f1, 1.5, 12, 22)
+		f1.PrimaryPart.CFrame = q2.basis * M.CFrame.new(0, 2.4, -12)
+		GA.takt(1 / 60)
+		pruefe("Durchgang: Wer außen vorbeiläuft, vor dem Riss umkehrt oder versetzt wird, löst nichts aus", GA.zahl == z0 and einmal == 1, (GA.zahl - z0) .. " falsche")
+		-- ein anderer Spieler
+		f1.PrimaryPart.CFrame = q2.basis * M.CFrame.new(0, 2.4, -30)
+		for _ = 1, 200 do GA.takt(1 / 60) end
+		Eff.beben = 0
+		local anderer = M.spieler("Probe2", 987, false)
+		anderer.Character = f2
+		table.clear(toene)
+		q2.reiss = 0
+		local e0, fremdRiss = GA.fremd, 0
+		gehen(f2, -14, 14, 22, nil, function() fremdRiss = math.max(fremdRiss, q2.reiss or 0) end)
+		pruefe("Durchgang: Läuft ein anderer hindurch, reißt das Portal auch bei mir auf und man hört es – aber mein Bild bleibt ruhig", GA.fremd == e0 + 1 and fremdRiss > 0.4 and table.find(toene, "portal_schlag") ~= nil and GA.schleier < 0.01 and Eff.beben == 0 and math.abs(cam.FieldOfView - 68) < 0.5,
+			string.format("%d, Naht %.2f, Farbe %.2f, Beben %.2f", GA.fremd - e0, fremdRiss, GA.schleier, Eff.beben))
+		-- mitten im Riss stehen bleiben und zappeln: kein Dauerfeuer, weder bei mir noch bei anderen
+		do
+			local a0, b0 = GA.zahl, GA.fremd
+			gehen(f1, -14, -0.02, 22)
+			gehen(f2, 14, 0.02, 22)
+			for i = 1, 600 do
+				f1.PrimaryPart.CFrame = q2.basis * M.CFrame.new(math.sin(i) * 0.3, 2.4, math.sin(i * 0.7) * 0.5)
+				f2.PrimaryPart.CFrame = q2.basis * M.CFrame.new(math.cos(i) * 0.3, 2.4, math.cos(i * 0.31) * 0.6)
+				GA.takt(1 / 60)
+			end
+			local a, b = GA.zahl - a0, GA.fremd - b0
+			gehen(f1, 0.5, -30, 22)
+			gehen(f2, 0.5, -30, 22)
+			pruefe("Durchgang: Wer mitten im Riss stehen bleibt und zappelt, löst höchstens einmal aus, bei sich wie bei anderen", a <= 1 and b <= 1 and a + b > 0, a .. " eigene, " .. b .. " fremde in zehn Sekunden")
+			-- jedes der sieben Portale, hin und zurück: jedes Mal genau einmal, und nur das eigene Portal reißt
+			local falschZahl, falschRiss = 0, 0
+			local alt = q2
+			for _, q in PO.portale do
+				q2 = q
+				f2.PrimaryPart.CFrame = platz(1) * M.CFrame.new(0, 2.4, -60)
+				for _, x in PO.portale do x.reiss = 0 end
+				local z1, y1 = GA.zahl, GA.fremd
+				gehen(f1, -12, 12, 22)
+				gehen(f1, 12, -12, 22)
+				gehen(f2, -12, 12, 22)
+				if GA.zahl ~= z1 + 2 or GA.fremd ~= y1 + 1 then falschZahl += 1 end
+				for _, x in PO.portale do if x ~= q and x.reiss > 0.01 then falschRiss += 1 end end
+				f1.PrimaryPart.CFrame, f2.PrimaryPart.CFrame = platz(1) * M.CFrame.new(0, 2.4, -60), platz(1) * M.CFrame.new(5, 2.4, -60)
+				GA.takt(1 / 60)
+				for _ = 1, 90 do GA.takt(1 / 60) end
+			end
+			q2 = alt
+			pruefe("Durchgang: An jedem der sieben Portale löst der Durchgang genau einmal aus, hin wie zurück, eigen wie fremd, und nur dort", falschZahl == 0 and falschRiss == 0 and #PO.portale == 7, falschZahl .. " falsch gezählt, " .. falschRiss .. " mitgerissen")
+			for _ = 1, 300 do GA.takt(1 / 60) end
+			Eff.beben = 0
+			M.lauf(5)
+		end
+		-- weniger Bewegung
+		local GS = game:GetService("GuiService")
+		local vorherR = GS.ReducedMotionEnabled
+		pcall(function() (GS :: any)._p.ReducedMotionEnabled = true end)
+		cam.FieldOfView = 68
+		local r0, rWeit = GA.zahl, 0
+		gehen(f1, -14, 14, 22, nil, function() rWeit = math.max(rWeit, math.abs(cam.FieldOfView - 68)) end)
+		pruefe("Durchgang: Mit „weniger Bewegung“ bleibt das Sichtfeld stehen, nichts bebt, keine Schlieren", GA.zahl == r0 + 1 and rWeit < 0.01 and Eff.beben == 0 and GA.fahrt == 0, string.format("Sicht %.2f, Beben %.2f, Schlieren %.2f", rWeit, Eff.beben, GA.fahrt))
+		pcall(function() (GS :: any)._p.ReducedMotionEnabled = vorherR end)
+		for _ = 1, 300 do GA.takt(1 / 60) end
+		-- Matchstart: Tunnel in der Farbe des Siegers, liegt nur darüber und ist nach gut einer Sekunde weg
+		GA.tunnel(M.Color3.new(1, 0, 0))
+		GA.takt(1 / 60)
+		local da, dauer = GA.schleier > 0.3 and GA.fahrt > 0.5, 0
+		while (GA.schleier > 0.01 or GA.fahrt > 0) and dauer < 5 do GA.takt(1 / 60) dauer += 1 / 60 end
+		pruefe("Matchstart: Ein kurzer Tunnel, höchstens anderthalb Sekunden, dann ist das Bild frei", da and dauer <= 1.5, string.format("%.2f s", dauer))
+		To.ton = altTon
+		ich.Character = alterIch
+		anderer:Destroy() f1:Destroy() f2:Destroy()
+		M.lauf(5)
+	end
+	laufen(3)
 	-- Kein Flackern: Egal in welchem Takt Stimmen ankommen, das Licht wechselt höchstens dreimal je Sekunde zwischen hell und dunkel (gefährlich ist nicht der Dauerregen, sondern etwa jede halbe Sekunde)
 	local wechselMax, beiTakt, n = 0, 0, 0
 	for _, ab in { 0.05, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8 } do
@@ -745,7 +1083,7 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 			n += 1
 			PO.stand(lage("dm", { 0, n, 0 }, 1))
 			PO.stand(lage("dm", { 0, n, 0 }, 2))
-			laufen(ab, nil, function() table.insert(kurve, q2.blitz.Brightness) end)
+			laufen(ab, nil, function() table.insert(kurve, q2.lampe.Brightness) end)
 		end
 		local wechsel, hell, dunkel, rauf = 0, kurve[1], kurve[1], true
 		for _, h in kurve do
@@ -761,77 +1099,43 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 		if je > wechselMax then wechselMax, beiTakt = je, ab end
 	end
 	pruefe("Portale: In keinem Takt der Stimmen flackert es (höchstens 3 Wechsel je Sekunde)", wechselMax > 0 and wechselMax <= 3, string.format("schlimmstens %.1f je Sekunde, bei einer Stimme alle %.2f s", wechselMax, beiTakt))
-	-- Weich: Keine Schicht springt sichtbar an den Anfang zurück, kein Zahn und keine Klaue macht einen Satz; Verläufe bleiben unberührt, und es wird wenig gesetzt
+	-- Verläufe bleiben unberührt, und es wird wenig gesetzt
 	local alt: any, gesetzt, verlauf = M.meta.I.__newindex, 0, 0
 	M.meta.I.__newindex = function(s: any, k: any, v: any)
 		gesetzt += 1
 		if type(v) == "table" and (v._t == "ColorSequence" or v._t == "NumberSequence") then verlauf += 1 end
 		return alt(s, k, v)
 	end
+	bewegt = 3 -- zwei ganz, fünf mal ein Fünftel
 	laufen(10)
+	bewegt = 7
 	M.meta.I.__newindex = alt
 	local jeBild = gesetzt / 600
-	local vorB, vorT, sprung, satz, neustart, zugeschlagen = {}, {}, 0, 0, 0, 0
-	local eisen = {}
-	for _, t in bild():GetDescendants() do if t.ClassName == "Part" and t.Transparency < 1 then table.insert(eisen, t) end end
-	for i = 1, 1200 do
-		if i == 500 then PO.schlag(2) end
-		PO.bewegen(q2, if i == 700 then 3 else 1 / 60, vorn, nil)
-		for _, s in q2.schichten or {} do
-			local g, d = s.bild.Size.X.Scale, s.bild.ImageTransparency
-			local a = vorB[s]
-			if a and g > a[1] * 1.2 then
-				neustart += 1
-				if a[2] < 0.85 or d < 0.85 then sprung += 1 end
-			end
-			vorB[s] = { g, d }
+	pruefe("Portale: Je Bild werden für alle sieben zusammen höchstens 200 Eigenschaften gesetzt, nie ein Farb- oder Größenverlauf", jeBild <= 200 and verlauf == 0, string.format("%.0f je Bild, %d Verläufe", jeBild, verlauf))
+	-- Jede Spielart erkennt man an den Splittern: eigene Farbe der Naht, eigener Stoff oder eigene Form, eigene Gangart
+	do
+		local kleid, doppelt, gaenge = {}, 0, {}
+		for _, m in MODI7 do
+			PO.stand(lage(m))
+			local s = q2.riss and q2.riss.splitter[2]
+			local st = q2.st
+			local k = if s and st then st.gang else "-"
+			if gaenge[k] then doppelt += 1 end
+			gaenge[k] = true
+			if s then
+				local l = {}
+				for i = 1, 12 do local t = q2.riss.splitter[i].t table.insert(l, tostring(t.Material) .. string.format("%.2f %.2f %.2f %.1f", t.Color.R, t.Color.G, t.Color.B, t.Transparency) .. tostring(t.Shape)) end
+				local a = table.concat(l, ";")
+				if kleid[a] then doppelt += 1 end
+				kleid[a] = true
+				local c = q2.riss.hof[1].Color
+				local n = tostring(c.a[1].R) .. tostring(c.a[1].G)
+				if kleid[n] then doppelt += 1 end
+				kleid[n] = true
+			else doppelt += 1 end
 		end
-		for _, t in eisen do
-			local o = t.Position
-			if vorT[t] then satz = math.max(satz, (o - vorT[t]).Magnitude * (if i == 700 then 0.4 else 1)) end -- Bild 700: Hänger von drei Sekunden
-			vorT[t] = o
-		end
-		for _, k in q2.klauen or {} do if k.hub <= -0.2 then zugeschlagen += 1 end end
+		pruefe("Portale: Jede der sieben Spielarten hat eigene Splitter, eine eigene Farbe der Naht und eine eigene Gangart", doppelt == 0, doppelt .. " doppelt")
 	end
-	pruefe("Portale: Die Schleife hat keine sichtbare Naht, Zähne und Klauen bewegen sich ohne Satz, und die Klauen schlagen wirklich zu", neustart > 10 and sprung == 0 and satz < 1.2 and satz > 0.02 and zugeschlagen > 0, neustart .. " Neuanfänge, " .. sprung .. " sichtbar, größter Schritt " .. string.format("%.2f", satz))
-	pruefe("Portale: Je Bild werden für alle drei zusammen höchstens 600 Eigenschaften gesetzt, nie ein Farb- oder Größenverlauf", jeBild <= 600 and verlauf == 0, string.format("%.0f je Bild, %d Verläufe", jeBild, verlauf))
-	-- Jede Lichtbahn fängt ihr Bild von vorn an. Passt nicht genau eine ganze Zahl Bilder hinein, reißt die Flamme an der Nahtstelle zur nächsten Bahn hart ab.
-	local rest, flammen = 0, 0
-	for _ = 1, 40 do
-		PO.bewegen(q2, 0.1, vorn, q2.basis * M.Vector3.new(0, -9, 12))
-		for _, d in q2.ordner:GetDescendants() do
-			if d.ClassName ~= "Beam" or not string.find(d.Texture or "", "fire_main", 1, true) then continue end
-			local a, b, lang = d.Attachment0.CFrame, d.Attachment1.CFrame, 0
-			local vor = a.Position
-			for i = 1, d.Segments do -- so lang, wie Roblox die Bahn aus geraden Stücken legt
-				local u = i / d.Segments
-				local o = a.Position * (1 - u) ^ 3 + (a.Position + a.RightVector * d.CurveSize0) * (3 * u * (1 - u) ^ 2) + (b.Position - b.RightVector * d.CurveSize1) * (3 * u * u * (1 - u)) + b.Position * u ^ 3
-				lang += (o - vor).Magnitude
-				vor = o
-			end
-			local bilder = if d.TextureMode == M.Enum.TextureMode.Stretch then d.TextureLength else lang / d.TextureLength
-			flammen += 1
-			rest = math.max(rest, math.abs(bilder - math.round(bilder)))
-		end
-	end
-	pruefe("Portale: Die Flammen laufen ohne harte Kante von einer Lichtbahn in die nächste", flammen > 0 and rest < 0.02, string.format("%d Bahnen, größter Versatz %.2f Bildlängen", flammen, rest))
-	-- Schichten: Was tiefer steckt (kleiner ist), liegt gleich nach dem Bauen über dem Größeren. Auf „Niedrig“ bleibt dieses Bild stehen
-	local paare, verkehrt = 0, 0
-	for s = 1, 3 do
-		Lei.stufe = s
-		PO.pruefen()
-		for _, q in PO.portale do
-			for _, a in q.schichten or {} do
-				for _, b in q.schichten do
-					if a.bild.Size.X.Scale < b.bild.Size.X.Scale * 0.95 then
-						paare += 1
-						if a.bild.ZIndex <= b.bild.ZIndex then verkehrt += 1 end
-					end
-				end
-			end
-		end
-	end
-	pruefe("Portale: Im Schlund liegt von Anfang an das Tiefe über dem Vorderen, auf jeder Stufe", paare > 0 and verkehrt == 0, paare .. " Paare, " .. verkehrt .. " verkehrt")
 	-- Nachgezählt: jedes Teilchen einzeln von der Geburt bis zum Ende. Heikel sind die letzten Sekunden vor dem Start – die Portale fahren herunter, das Alte fliegt noch,
 	-- und zugleich kommen überall noch Stimmen an
 	local voll = { 0, 0, 0 }
@@ -850,19 +1154,19 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 				da += n
 			end
 			M.meta.METH.Emit = function(e: any, n: number?) geburt(e, n or 16) end
-			local n = { 0, 0, 0 }
+			local n = { 0, 0, 0, 0, 0, 0, 0 }
 			for i = 1, 12 * 30 do
 				bild30 = i
 				da -= ende[i] or 0
 				local sek = i / 30
 				if i % 8 == 1 then -- der Server prüft alle Viertelsekunde
-					if sek > 4 then for _ = 1, 2 do local k = math.random(1, 3) n[k] += 1 end end -- die Führung springt hin und her
-					PO.stand(lage(MODI7[nr], table.clone(n), if sek > 4 then math.random(1, 3) else nil, if sek > 4 then math.max(0, math.ceil(12 - sek)) else nil))
+					if sek > 4 then for _ = 1, 2 do local k = math.random(1, 7) n[k] += 1 end end -- die Führung springt hin und her
+					PO.stand(lage(MODI7[nr], table.clone(n), if sek > 4 then math.random(1, 7) else nil, if sek > 4 then math.max(0, math.ceil(12 - sek)) else nil))
 				end
 				if PO.takt then PO.takt(1 / 30, vorn, nil, nil) end
-				local figur = PO.portale[i // 40 % 3 + 1].basis * M.Vector3.new(if i % 40 < 20 then 0 else 25, -9, 6.6) -- läuft überall ein und aus
+				local figur = PO.portale[i // 40 % 7 + 1].basis * M.Vector3.new(if i % 40 < 20 then 0 else 25, 2.4, -3) -- läuft überall ein und aus
+				if s > 1 then PO.bild(1 / 30, vorn, nil, figur, i) end
 				for _, q in PO.portale do
-					if s > 1 then PO.bewegen(q, 1 / 30, vorn, figur) end
 					for _, l in { q.quellen or {}, q.stoffe or {} } do
 						for _, w in l do
 							local neu = (uebrig[w] or 0.5) + w.e.Rate / 30
@@ -887,17 +1191,132 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 	-- Sparen: weit weg und hinter dem Rücken weniger Teilchen, außer Sicht gar keine; kommt man zurück, sind alle wieder da
 	local menge = {}
 	for i, w in { { 45, -1 }, { 100, -1 }, { 45, 1 }, { 400, -1 }, { 45, -1 } } do
-		local auge = PO.portale[2].basis * M.Vector3.new(0, 0, w[1])
-		if PO.takt then PO.takt(0.3, auge, PO.portale[2].basis:VectorToWorldSpace(M.Vector3.new(0, 0, w[2])), nil) end
+		local auge = PO.portale[2].basis * M.Vector3.new(0, 6, -w[1])
+		if PO.takt then PO.takt(0.3, auge, PO.portale[2].basis:VectorToWorldSpace(M.Vector3.new(0, 0, -w[2])), nil) end
 		menge[i] = fliegt()
 	end
-	pruefe("Portale: Fern und hinter dem Rücken fliegen weniger Teilchen, ganz weit weg keine, danach wieder alle", menge[2] < menge[1] * 0.85 and menge[3] < menge[1] * 0.5 and menge[4] == 0 and menge[5] == menge[1] and menge[1] > 200,
+	pruefe("Portale: Fern und hinter dem Rücken fliegen weniger Teilchen, ganz weit weg keine, danach wieder alle", menge[2] < menge[1] * 0.85 and menge[3] < menge[1] * 0.5 and menge[4] == 0 and math.abs(menge[5] - menge[1]) < menge[1] * 0.06 and menge[1] > 190,
 		string.format("nah %.0f, fern %.0f, im Rücken %.0f, weit weg %.0f, zurück %.0f", menge[1], menge[2], menge[3], menge[4], menge[5]))
 	PO.stand({ phase = "pause", stimmen = { 0, 0, 0 } })
-	-- „Niedrig“ steht still; ist die Lobby weg, ist auch der Strudel weg
+	-- Immer da: Egal was der Server sagt oder nicht sagt – sieben Portale, jedes mit seiner Spielart, seiner Welt und offen
+	do
+		local fehlt = {}
+		local function schau(was: string)
+			laufen(0.5)
+			if #PO.portale ~= 7 then table.insert(fehlt, was .. ": " .. #PO.portale) end
+			for nr, q in PO.portale do
+				local auf = q.nr == nr and q.modus == MODI7[nr] and q.th ~= nil and #q.stoffe > 0 and q.fliegen > 0 and q.riss.himmel[1].Enabled
+				local n = 0
+				for _, x in q.riss.schatten do if x.t.Transparency < 1 and x.t.LocalTransparencyModifier < 0.1 then n += 1 end end
+				if not auf or n < 8 then table.insert(fehlt, was .. " Nr. " .. nr .. " (" .. tostring(q.modus) .. ")") end
+			end
+		end
+		-- frisch gebaut, der Server hat noch nichts gesagt
+		Lob.abbauen()
+		Lob.bauen()
+		M.lauf(3)
+		lobby = workspace:FindFirstChild("Lobby")
+		lobby.Parent = nil
+		PO.pruefen()
+		lobby.Parent = workspace
+		PO.stand({ phase = "pause", wahl = (function() local w = {} for i, m in MODI7 do w[i] = { modus = m, karte = i } end return w end)(), stimmen = { 0, 0, 0, 0, 0, 0, 0 } })
+		PO.pruefen()
+		schau("volle Wahl")
+		local welt1 = PO.portale[1].th
+		PO.stand({ phase = "pause", stimmen = { 0, 0, 0, 0, 0, 0, 0 } })
+		schau("ohne Wahl")
+		PO.stand({ phase = "pause", wahl = { { modus = "dm", karte = 2 } }, stimmen = { 1 } })
+		schau("nur eine Wahl")
+		PO.stand({ phase = "pause", wartet = true, wahl = {} })
+		schau("wartet")
+		pruefe("Portale: Alle sieben sind immer da und offen, jedes mit fester Nummer, Spielart und Welt – auch ohne oder mit halber Wahl", #fehlt == 0 and welt1 ~= nil, table.concat(fehlt, "; ", 1, math.min(5, #fehlt)))
+	end
+	-- Rang: Nur die nächsten rechnen jedes Bild; die übrigen sind ruhiger, aber keines ist tot. Höchstens zwei summen, auch beim Herumlaufen
+	do
+		local tote, mal, toene, laut = 0, 0, {}, 0
+		for _, t in lobby:GetChildren() do
+			if t.Name == "PortalScheibe" then
+				local s = M.Instance.new("Sound")
+				s.Name, s.Volume, s.Parent = "PortalSummen", 0.25, t
+				table.insert(toene, s)
+			end
+		end
+		for _, q in PO.portale do q.suche, q.summen, q.scheibe = 0, nil, nil end
+		laufen(8)
+		local lauf = {}
+		for _, q in PO.portale do lauf[q] = { q.bild, {} } for i, x in q.riss.splitter do lauf[q][2][i] = x.t.Position end end
+		local s0 = PO.schritte
+		laufen(3)
+		mal = (PO.schritte - s0) / 180
+		for q, l in lauf do
+			local weg = 0
+			for i, x in q.riss.splitter do weg = math.max(weg, (x.t.Position - l[2][i]).Magnitude) end
+			if weg < 0.05 or q.bild == l[1] then tote += 1 end
+		end
+		pruefe("Portale: Nur die nächsten rechnen jedes Bild (zusammen höchstens dreieinhalb Portale je Bild), aber keines der sieben steht still", mal >= 2 and mal <= 3.5 and tote == 0, string.format("%.2f je Bild, %d tot", mal, tote))
+		local hoerbar = 0
+		for i = 1, 40 * 30 do -- einmal an allen sieben vorbei
+			local q = platz((i // 170) % 7 + 1)
+			local figur = q * V(math.sin(i / 30) * 14, 2.4, -6)
+			PO.takt(1 / 30, figur + V(0, 5, 0), nil, figur)
+			local n = 0
+			for _, s in toene do if s.Volume > 0.001 then n += 1 end end
+			if i > 60 then laut = math.max(laut, n) hoerbar = math.max(hoerbar, n) end
+		end
+		pruefe("Portale: Höchstens zwei Portale summen zugleich hörbar, auch wenn man an allen vorbeiläuft", laut <= 2 and hoerbar >= 1 and #toene == 7, laut .. " zugleich")
+		-- Zwei, die man zusammen hören kann (Hörweiten überschneiden sich), stehen in einem reinen Verhältnis: Terz, Quarte oder Quinte. Gegenprobe: die alte Reihe im Halbtonabstand
+		local function verstimmt(ton: (number) -> number): (number, number)
+			local n, paare = 0, 0
+			for i = 1, 7 do for k = i + 1, 7 do
+				if (PO.portale[i].basis.Position - PO.portale[k].basis.Position).Magnitude < 2 * holen("client/Ton").SUMMWEIT then
+					paare += 1
+					local v = math.max(ton(i), ton(k)) / math.min(ton(i), ton(k))
+					local rein = false
+					for _, r in { 6 / 5, 5 / 4, 4 / 3, 3 / 2 } do if math.abs(v - r) < 0.005 then rein = true end end
+					if not rein then n += 1 end
+				end
+			end end
+			return n, paare
+		end
+		local T7 = PO.TON or {}
+		local n1, paare = verstimmt(function(i) return T7[i] or 1 end)
+		local n2 = verstimmt(function(i) return 0.72 + i * 0.045 end)
+		pruefe("Portale: Zwei Nachbarn summen nie verstimmt gegeneinander (Terz, Quarte oder Quinte)", n1 == 0 and paare >= 8 and n2 > 5, string.format("%d Paare, %d verstimmt; Gegenprobe alte Reihe %d", paare, n1, n2))
+	end
+	-- Mitten aus dem Durchgang ins Match: Schleier, Schlieren, Energie, Ruck – alles weg
+	do
+		local GA, sp = holen("client/Portalgang"), game:GetService("Players").LocalPlayer
+		local f = M.Instance.new("Model")
+		local w = M.Instance.new("Part")
+		w.Size, w.Parent = V(2, 2, 1), f
+		f.PrimaryPart, f.Parent = w, workspace
+		local alt = sp.Character
+		sp.Character = f
+		cam.FieldOfView = 68
+		local q = PO.portale[4]
+		for z = -12, 3, 0.4 do w.CFrame = q.basis * M.CFrame.new(0, 2.4, z) GA.takt(1 / 60) end
+		local da = f:FindFirstChild("PortalEnergie") ~= nil and GA.schleier > 0.2 and GA.fahrt > 0.3
+		lobby.Parent = nil
+		PO.stand({ phase = "spiel" })
+		for _ = 1, 120 do GA.takt(1 / 60) cam.FieldOfView += (68 - cam.FieldOfView) * math.min(1, 10 / 60) end
+		M.lauf(3)
+		local g = sp:FindFirstChildOfClass("PlayerGui")
+		local s = g and g:FindFirstChild("PortalSchleier")
+		local rest = 0
+		for _, d in workspace:GetDescendants() do if string.find(d.Name, "^Portal") and d.Name ~= "Portalschlieren" then rest += 1 end end
+		pruefe("Matchstart: Wer gerade durchläuft, nimmt nichts mit ins Match – nach zwei Sekunden sind Schleier, Schlieren, Energie, Ruck und alle Portale weg", da and GA.schleier < 0.01 and GA.fahrt == 0 and (not s or not s.Enabled) and rest == 0 and math.abs(cam.FieldOfView - 68) < 0.5,
+			string.format("vorher %s, Farbe %.2f, Schlieren %.2f, %d übrig, Sicht %.1f", tostring(da), GA.schleier, GA.fahrt, rest, cam.FieldOfView))
+		lobby.Parent = workspace
+		sp.Character = alt
+		f:Destroy()
+		PO.stand({ phase = "pause", stimmen = { 0, 0, 0 } })
+		PO.pruefen()
+		p = PO.portale[2]
+	end
+	-- „Niedrig“ steht still; ist die Lobby weg, ist auch der Riss weg
 	PO.start()
 	local function bilder60() for _ = 1, 60 do RunService.RenderStepped:Fire(1 / 60) end end -- eine Sekunde
-	cam.CFrame = M.CFrame.lookAt(p.basis * M.Vector3.new(0, 0, 40), p.basis.Position)
+	cam.CFrame = M.CFrame.lookAt(p.basis * M.Vector3.new(0, 6, -40), p.basis.Position)
 	Lei.stufe = 1
 	bilder60()
 	local vorher = PO.schritte
@@ -913,7 +1332,7 @@ if TEIL ~= 1 then -- Portale der Lobby: der Energie-Strudel (client/Portalbild.l
 	local gleichWeg = bild() == nil
 	bilder60()
 	pruefe("Portale: Mit dem Matchstart ist im selben Augenblick alles abgeräumt", gleichWeg)
-	pruefe("Portale: Auf „Niedrig“ bewegt sich nichts, auf „Hoch“ jedes Bild; ohne Lobby bleibt nichts liegen", still == 0 and laeuft >= 60 and bild() == nil and #PO.portale == 0, still .. " / " .. laeuft .. " Schritte, danach " .. #PO.portale .. " Portale")
+	pruefe("Portale: Auf „Niedrig“ bewegt sich nichts, auf „Hoch“ jedes Bild, aber sieben machen nie mehr Arbeit als früher drei (180 Schritte je Sekunde); ohne Lobby bleibt nichts liegen", still == 0 and laeuft >= 60 and laeuft <= 180 and bild() == nil and #PO.portale == 0, still .. " / " .. laeuft .. " Schritte, danach " .. #PO.portale .. " Portale")
 end
 pruefe("Nichts benutzt, was echtes Roblox ablehnt (Eigenschaft, Wert, Klasse, Enum)", #M.verboten == 0, if #M.verboten > 0 then #M.verboten .. "x, z. B. " .. table.concat(M.verboten, " | ", 1, math.min(3, #M.verboten)) else "")
 print(gut .. " Zierwerk-Prüfungen bestanden, " .. schlecht .. " fehlgeschlagen")

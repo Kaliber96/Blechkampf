@@ -279,6 +279,74 @@ local ART: { [string]: Art } = {
 			t.rohr("Streifen", 0.61, 0.32, -0.36, rot)
 			if t.guete >= 3 then t.kasten("Schaufelrad", Vector3.new(1.15, 0.2, 0.07), CFrame.new(0, 0, -1.55), rgb(214, 220, 230), METALL) end
 		end },
+	-- Bohrer: Stahlbohrkopf mit Schneiden, die sich um den Kegel winden, dahinter ein glühender Ring. Die ganze Rakete dreht sich in den Schild hinein
+	bohrer = { mass = 1.2, lang = 9.6, dick = 2.7, heck = 4, rollen = 7, farbe = rgb(206, 92, 34), glut = { rgb(255, 150, 60), rgb(255, 240, 200) }, spur = { 1.3, 2.6, rgb(214, 204, 194), 0.4 }, rauch = rgb(150, 142, 136),
+		flug = { 0.65, 270, 1.05 }, warnung = 3.6, ziel = WARNROT, bauen = function(t: any)
+			local stahl, orange = rgb(150, 158, 172), rgb(206, 92, 34)
+			t.rohr("Rumpf", 1.3, 4.2, 0.7, rgb(52, 56, 66))
+			t.nase("Bohrkopf", 1.9, 2.7, -2.65, stahl, METALL)
+			t.rohr("Glutring", 1.96, 0.3, -1.25, rgb(255, 120, 34), NEON)
+			t.flossen(3, "Flosse", 1.1, 1.7, 0.17, 2, 0.55, orange)
+			t.flamme(1.15, 3.4, 3.25, rgb(255, 150, 60), rgb(255, 240, 200))
+			-- Schneiden: eine Wendel aus kantigen Zähnen von der Spitze bis zum Ring
+			local n = if t.guete >= 3 then 14 elseif t.guete == 2 then 9 else 4
+			for i = 1, n do
+				local x = (i - 0.5) / n -- 0 an der Spitze, 1 am Ring
+				local r = 0.95 * x
+				t.kasten("Schneide", Vector3.new(0.2, 0.34, 0.5), CFrame.Angles(0, 0, x * 13) * CFrame.new(0, r + 0.05, -4 + 2.7 * x) * CFrame.Angles(0.34, 0.75, 0), rgb(222, 228, 238), METALL)
+			end
+			if t.guete < 2 then return end
+			t.nase("Duese", 1.3, 0.9, 3, SCHWARZ, METALL)
+			t.rohr("Kragen", 1.62, 0.5, -0.86, rgb(70, 76, 88), METALL)
+			t.rohr("Warnring", 1.36, 0.34, 0.5, GELB)
+			if t.guete < 3 then return end
+			t.rohr("Warnring", 1.36, 0.34, 1.2, GELB)
+			for i = 0, 3 do t.kasten("Strebe", Vector3.new(0.22, 0.2, 1.5), CFrame.Angles(0, 0, math.pi / 4 + i * math.pi / 2) * CFrame.new(0, 0.7, 0.1), orange) end
+		end },
+	-- Nebelwerfer: bauchiger Kessel mit Totenkopf-Maske aus zwei Filtern, rundum Düsen, aus denen es schon im Flug qualmt
+	nebel = { mass = 1.2, lang = 7.6, dick = 2.9, heck = 3.3, rollen = 0.9, farbe = rgb(96, 122, 118), glut = { rgb(196, 226, 214), rgb(246, 255, 250) }, spur = { 2.2, 3.4, rgb(206, 214, 210), 0.3 }, rauch = rgb(192, 200, 196),
+		flug = { 0.45, 230, 0.95 }, warnung = 3.4, ziel = rgb(206, 220, 214), bauen = function(t: any)
+			local kessel, dunkel = rgb(96, 122, 118), rgb(44, 54, 56)
+			t.ei("Kessel", Vector3.new(2.1, 2.1, 3.5), CFrame.new(0, 0, -0.75), kessel)
+			t.rohr("Rumpf", 1.35, 2, 1.5, dunkel)
+			t.rohr("Band", 2.16, 0.34, -0.9, rgb(226, 232, 228))
+			t.flossen(if t.guete >= 2 then 4 else 2, "Flosse", 1, 1.4, 0.15, 1.8, 0.55, rgb(196, 52, 40), math.pi / 4)
+			t.flamme(1, 2.95, 2.65, rgb(196, 226, 214), rgb(246, 255, 250), 0.45)
+			if t.guete < 2 then return end
+			t.nase("Duese", 1.25, 0.8, 2.55, SCHWARZ, METALL)
+			-- Gasmaske: zwei dunkle Augen und zwei Filterdosen
+			for _, s in { -1, 1 } do
+				t.ei("Auge", Vector3.new(0.55, 0.62, 0.5), CFrame.new(0.42 * s, 0.42, -2.12), SCHWARZ)
+				t.rohr("Filter", 0.62, 0.7, -2.55, rgb(70, 80, 82), METALL, 0.36 * s, -0.42)
+				if t.guete >= 3 then t.rohr("Filterrand", 0.68, 0.14, -2.86, rgb(196, 52, 40), nil, 0.36 * s, -0.42) end
+			end
+			for i = 1, if t.guete >= 3 then 6 else 4 do -- Rauchdüsen
+				local w = i * 2 * math.pi / (if t.guete >= 3 then 6 else 4)
+				t.kegel("Rauchduese", 0.44, 0.5, CFrame.Angles(0, 0, w) * CFrame.new(0, 1, 0.15) * CFrame.Angles(0.5, 0, 0), dunkel, METALL)
+			end
+		end },
+	-- Zwilling: zwei Sprengköpfe hintereinander, jeder mit einem Kranz aus Stahldornen
+	doppel = { mass = 1.2, lang = 9.2, dick = 2.6, heck = 4, rollen = 1.6, farbe = rgb(152, 26, 32), glut = { rgb(255, 92, 40), rgb(255, 226, 170) }, spur = { 1.5, 2.8, rgb(120, 110, 108), 0.35 }, rauch = rgb(96, 88, 86),
+		flug = { 0.6, 270, 0.9 }, warnung = 3.6, ziel = WARNROT, bauen = function(t: any)
+			local rot, stahl = rgb(152, 26, 32), rgb(60, 64, 76)
+			t.rohr("Rumpf", 1.1, 3.6, 1, stahl)
+			t.nase("Vorderkopf", 1.3, 1.9, -3.05, rot)
+			t.nase("Hinterkopf", 1.8, 1.9, -0.95, rot)
+			t.rohr("Hals", 0.8, 1.2, -1.75, rgb(255, 92, 40), NEON)
+			t.flossen(if t.guete >= 2 then 4 else 2, "Flosse", 0.98, 2, 0.17, 2, 0.45, rot)
+			t.flamme(1.05, 3.4, 3.2, rgb(255, 92, 40), rgb(255, 226, 170))
+			if t.guete < 2 then return end
+			t.rohr("Kragen", 1.34, 0.24, -2, rgb(196, 202, 214), METALL)
+			t.rohr("Kragen", 1.84, 0.28, 0.12, rgb(196, 202, 214), METALL)
+			t.nase("Duese", 1.15, 0.9, 2.95, SCHWARZ, METALL)
+			for ring = 1, 2 do
+				local n = if t.guete >= 3 then 6 else 4
+				for i = 1, n do
+					t.kegel("Dorn", 0.3, 0.8, CFrame.Angles(0, 0, i * 2 * math.pi / n) * CFrame.new(0, if ring == 1 then 0.66 else 0.9, if ring == 1 then -2.25 else -0.15) * CFrame.Angles(-0.95, 0, 0), rgb(206, 212, 224), METALL)
+				end
+			end
+			if t.guete >= 3 then t.rohr("Leuchtring", 1.16, 0.16, 1.5, rgb(255, 70, 50), NEON) end
+		end },
 }
 RB.ART = ART
 local function artVon(nr: number): Art
@@ -729,7 +797,7 @@ function RB.start(e: any)
 		i = tonumber(e.i) or 0, halb = a.lang / 2 - 0.6, kreisen = a.kreisen or 0, roll = math.random() * 6.28, bildAb = 0,
 		vor = math.clamp(tonumber(e.vor) or 0, 0, 3), platz = RB.platz(e.art, tonumber(e.i) or 0),
 		-- so weit reicht der Schaden an Robotern (der Server rechnet höchstens mit 300 Einheiten); beim Inferno das Feuer danach
-		weit = (if a == ART.emp or Rk.fire then Rk.r else math.min(Rk.r, 300)) * E,
+		weit = (if a == ART.emp or Rk.fire or Rk.nebel then Rk.r else math.min(Rk.r, 300)) * E,
 	}
 	local oben = oberkante(e.p1)
 	r.hub = math.clamp(oben.Y - e.p0.Y, 0, 20)
@@ -1071,6 +1139,33 @@ local function grosserEinschlag(pos: Vector3, radius: number, boden: Color3?, f:
 	donner(pos, 0.55, 640, 1)
 	task.delay(0.35, function() Ton.ton("rk_truemmer", wuerfeln(), 0.45, pos, 130) end) -- was hochflog, prasselt herunter
 end
+-- Bohrer: Er frisst sich in den Kern, eine Garbe glühender Späne schießt senkrecht heraus
+local bohrOrt = W.reihum(2, function(): Part
+	local p = W.teil("Bohrloch")
+	p.Transparency = 1
+	p.Size = Vector3.new(1.5, 0.4, 1.5)
+	local s = W.strahler(p, "Bohrspaene", W.SCHEIN, 1.1, 62, 16, W.zahl(0.6, 0.3, 0.05), W.zahl(0, 0.1, 1), rgb(255, 190, 90), 1)
+	W.striche(s, 3)
+	s.Color = ColorSequence.new(rgb(255, 238, 180), rgb(240, 84, 20))
+	s.Acceleration = Vector3.new(0, -80, 0)
+	local e = W.strahler(p, "Stahlspaene", W.SPAN, 1.3, 44, 30, W.zahl(0.5, 0.35), W.zahl(0, 0, 1), rgb(150, 158, 172), 0)
+	e.Acceleration = Vector3.new(0, -90, 0)
+	e.RotSpeed = NumberRange.new(-600, 600)
+	p.Parent = W.ordner()
+	return p
+end, W.da)
+-- Nebelwerfer: Der Kessel platzt, der Qualm quillt flach auseinander (die Wolke selbst kommt mit RB.rauch)
+local qualmOrt = W.reihum(2, function(): Part
+	local p = W.teil("Nebelplatzer")
+	p.Transparency = 1
+	p.Size = Vector3.new(4, 0.6, 4)
+	local q = W.strahler(p, "Nebelschwall", W.RAUCH, 2.4, 40, 4, W.zahl(4, 9, 12), W.zahl(0.2, 0.45, 1), rgb(206, 214, 210), 0)
+	ringsum(q)
+	q.Drag = 2
+	q.RotSpeed = NumberRange.new(-30, 30)
+	p.Parent = W.ordner()
+	return p
+end, W.da)
 type Knall = (pos: Vector3, radius: number, boden: Color3?) -> ()
 local EINSCHLAG: { [string]: Knall } = {
 	heuler = kleinerEinschlag,
@@ -1109,6 +1204,34 @@ local EINSCHLAG: { [string]: Knall } = {
 			task.delay(i * 0.13, function() Effekte.ring(pos + Vector3.new(0, 0.5, 0), if i % 2 == 0 then rgb(190, 110, 255) else GELB, radius * 1.8, 0.5) end)
 		end
 		Ton.ton("rk_blitz", 0.7, 0.6, pos, 240)
+	end,
+	bohrer = function(pos, radius, boden)
+		grosserEinschlag(pos, radius, boden, 1.1)
+		local p = bohrOrt()
+		p.CFrame = CFrame.new(pos + Vector3.new(0, 0.4, 0))
+		for i = 0, 3 do
+			task.delay(i * 0.12, function()
+				W.ausstossen(p, "Bohrspaene", 16)
+				W.ausstossen(p, "Stahlspaene", 6)
+			end)
+		end
+		Effekte.ring(pos + Vector3.new(0, 0.4, 0), rgb(255, 150, 60), radius * 2.2, 0.45)
+		Ton.ton("rk_presse", 1.5, 0.8, pos, 260) -- Stahl reißt
+	end,
+	nebel = function(pos, radius, _boden)
+		local p = qualmOrt()
+		p.CFrame = CFrame.new(pos + Vector3.new(0, 0.6, 0))
+		W.ausstossen(p, "Nebelschwall", 30)
+		Effekte.ring(pos + Vector3.new(0, 0.5, 0), rgb(214, 224, 220), radius * 2, 0.7)
+		Ton.ton("rk_dampf", 0.7, 1, pos, 300)
+		Ton.ton("rk_klein", 0.75, 0.6, pos, 260)
+	end,
+	doppel = function(pos, radius, boden)
+		grosserEinschlag(pos, radius, boden, 1.35)
+		for i = 0, 1 do
+			task.delay(i * 0.1, function() Effekte.ring(pos + Vector3.new(0, 0.4 + i * 0.4, 0), if i == 0 then rgb(255, 236, 206) else rgb(226, 60, 40), radius * (2 + i), 0.5) end)
+		end
+		Ton.ton("rk_druck", 1.1, 0.7, pos, 320)
 	end,
 }
 
@@ -1248,7 +1371,75 @@ function RB.brand(pos: Vector3, radius: number, sek: number)
 	end)
 end
 
--- Match vorbei: Raketen, Feuer, Zielkreise und Abfangraketen weg
+-- ---------- Rauchwolke (Nebelwerfer) ----------
+-- Ein heller Ring zeigt genau, bis wohin sie reicht. Darin liegen Ballen (auf jeder Grafik-Stufe), ab „Mittel“ quillt echter Rauch dazu.
+function RB.rauch(pos: Vector3, radius: number, sek: number)
+	local p = W.teil("Nebelfeld", Enum.PartType.Cylinder, GLATT)
+	p.Color = rgb(196, 206, 202)
+	p.Transparency = 0.72
+	p.Size = Vector3.new(0.3, radius * 2, radius * 2)
+	p.CFrame = CFrame.new(pos + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	local teile: { BasePart } = { p }
+	-- Rand aus kurzen Stücken: der sieht auch von schräg oben noch aus wie eine Grenze
+	local n = 20
+	for i = 1, n do
+		if i % 2 == 0 then
+			local w = i * 2 * math.pi / n
+			local s = W.teil("Nebelrand")
+			s.Color = rgb(226, 234, 230)
+			s.Transparency = 0.25
+			s.Size = Vector3.new(2 * math.pi * radius / n, 0.35, 0.6)
+			s.CFrame = CFrame.new(pos + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, w, 0) * CFrame.new(0, 0, radius - 0.4)
+			s.Parent = p
+			table.insert(teile, s)
+		end
+	end
+	local ballen = if Leistung.stufe >= 2 then 5 else 8
+	for i = 1, ballen do
+		local w, weit = i * 2.4, if i == 1 then 0 else radius * (0.35 + 0.3 * ((i * 0.618) % 1))
+		local d = math.min(radius * 0.9, 2 * (radius - weit))
+		local b = W.teil("Nebelballen", Enum.PartType.Ball, GLATT)
+		b.Color = rgb(196 + i * 3, 204 + i * 3, 202 + i * 3)
+		b.Transparency = 1
+		b.Size = Vector3.new(d * 0.4, d * 0.4, d * 0.4)
+		local ort = pos + Vector3.new(math.cos(w) * weit, d * 0.12, math.sin(w) * weit)
+		b.CFrame = CFrame.new(ort)
+		b.Parent = p
+		table.insert(teile, b)
+		TweenService:Create(b, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(d, d, d), Transparency = if Leistung.stufe >= 2 then 0.62 else 0.42 }):Play()
+	end
+	if Leistung.stufe >= 2 then
+		local flaeche = W.teil("Nebelflaeche")
+		flaeche.Transparency = 1
+		flaeche.Size = Vector3.new(radius * 1.7, 0.4, radius * 1.7)
+		flaeche.CFrame = CFrame.new(pos + Vector3.new(0, 0.6, 0))
+		flaeche.Parent = p
+		local r = W.strahler(flaeche, "Nebel", W.RAUCH, 4.2, 4, 14, W.zahl(7, 12, 15), W.zahl(1, 0.45, 0.55, 1), rgb(206, 214, 210), 0)
+		r.Shape = Enum.ParticleEmitterShape.Disc
+		r.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		r.EmissionDirection = Enum.NormalId.Top
+		r.RotSpeed = NumberRange.new(-18, 18)
+		r.Rate = W.menge(if Leistung.stufe >= 3 then 13 else 7)
+		r.Enabled = true
+	end
+	p.Parent = W.ordner()
+	braende[p] = true
+	Ton.anTeil("rk_dampf", p, 0.35, radius * 2 + 50, true, 0.55)
+	task.delay(math.max(0.1, sek - 0.8), function()
+		if not p.Parent then return end
+		for _, e in p:GetDescendants() do
+			if e:IsA("ParticleEmitter") then e.Enabled = false end
+			if e:IsA("Sound") then TweenService:Create(e, TweenInfo.new(0.8), { Volume = 0 }):Play() end
+		end
+		for _, t in teile do TweenService:Create(t, TweenInfo.new(1), { Transparency = 1 }):Play() end
+	end)
+	task.delay(sek + 2.2, function()
+		braende[p] = nil
+		p:Destroy()
+	end)
+end
+
+-- Match vorbei: Raketen, Feuer, Rauchwolken, Zielkreise und Abfangraketen weg
 function RB.alleWeg()
 	RB.entschieden = false
 	for id in RB.raketen do RB.weg(id) end

@@ -97,11 +97,36 @@ end
 function A.anordnen()
 	local b = bild()
 	local klein = Hud.klein
+	slotTitel.Size, slotUnter.Visible = UDim2.new(1, 0, 0.62, 0), true
+	if Hud.handy then
+		-- zwischen den Leisten links und den Knöpfen rechts; ist dort kein Platz (Basis-Menü offen), als eine Zeile unter dem Punktestand
+		local oben = 57 + (if Hud.bossDa then 44 else 0)
+		local l, r = Hud.frei(oben, oben + 47, 2)
+		local eng = r - l < 200
+		if eng then
+			slot.Position, slot.Size = Hud.zeileMass()
+			slotTitel.Size, slotUnter.Visible = UDim2.fromScale(1, 1), false
+		else
+			local w = math.min(420, r - l)
+			slot.Position, slot.Size = UDim2.fromOffset(Hud.mitteIn(l, r, w), oben), UDim2.fromOffset(w, 47)
+		end
+		Hud.zeile("ansage", eng and slot.Visible)
+		-- Der Knopf für das Kommando (Rkmehrbild) und die Lohn-Kacheln (Tdmmehrbild) sind weg, solange die Startkarte da ist
+		local l2, r2 = Hud.frei(58, 162, 2, true)
+		local w2 = math.min(400, r2 - l2)
+		karte.Position, karte.Size = UDim2.fromOffset(Hud.mitteIn(l2, r2, w2), 58), UDim2.fromOffset(w2, 104)
+		return
+	end
+	Hud.zeile("ansage", false)
 	slot.Position = UDim2.new(0.5, 0, 0, (if klein then 58 else 84) + (if Hud.bossDa then 44 else 0))
 	slot.Size = UDim2.fromOffset(math.min(if klein then 420 else 620, b - 40), if klein then 48 else 66)
 	karte.Position = UDim2.new(0.5, 0, 0, if klein then 58 else 84)
 	karte.Size = UDim2.fromOffset(math.min(if klein then 400 else 520, b - 40), if klein then 104 else 150)
 end
+
+table.insert(Hud.beiPlatz, A.anordnen)
+Hud.imWeg.ansage = { rang = 2, o = slot }
+Hud.imWeg.startkarte = { rang = 2, o = karte }
 
 -- ---------- Blende ----------
 local blendeNr = 0
@@ -123,6 +148,12 @@ end
 
 -- ---------- Große Zahl ----------
 local grossNr = 0
+local zahlBis = 0 -- so lange weichen Meldungen der Zahl aus
+Hud.imWeg.zahl = { rang = 4, o = function(): (number?, number, number, number)
+	if os.clock() > zahlBis then return nil, 0, 0, 0 end
+	local b, h = bild()
+	return b / 2 - 36, h * 0.42 - 26, b / 2 + 36, h * 0.42 + 26
+end }
 function A.zahl(t: string, farbe: Color3, leicht: boolean?)
 	grossNr += 1
 	local nr = grossNr
@@ -130,8 +161,20 @@ function A.zahl(t: string, farbe: Color3, leicht: boolean?)
 	gross.TextColor3 = farbe
 	gross.TextTransparency = if leicht then 0.35 else 0
 	gross.TextStrokeTransparency = if leicht then 0.5 else 0.35 -- Rot braucht einen dunklen Umriss, auch die blasse Zahl der letzten Sekunden
-	grossMass.Scale = if leicht then 0.75 else 1.9
-	tween(grossMass, 0.28, { Scale = if leicht then 0.55 else 1 }, Enum.EasingStyle.Back)
+	local mal = 1
+	gross.Position = UDim2.fromScale(0.5, 0.42)
+	if Hud.handy then
+		if leicht then
+			zahlBis = os.clock() + 1.3
+		elseif karte.Visible then -- „LOS!“ am Handy: im Streifen unter der Startkarte, nicht quer über ihren Sätzen
+			local _, h = bild()
+			local platz = h / 2 + 40 - 162
+			mal = math.clamp(platz / 120, 0.28, 0.8)
+			gross.Position = UDim2.fromOffset(karte.Position.X.Offset, 162 + platz / 2)
+		end
+	end
+	grossMass.Scale = if leicht then 0.75 elseif mal < 1 then mal * 1.3 else 1.9
+	tween(grossMass, 0.28, { Scale = if leicht then 0.55 else mal }, Enum.EasingStyle.Back)
 	task.delay(0.6, function()
 		if nr == grossNr then tween(gross, 0.25, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
 	end)
@@ -157,11 +200,15 @@ local function abspielen()
 					slotTitel.TextColor3 = m.farbe
 					for _, k in kanten do k.BackgroundColor3 = m.farbe end
 					slot.Visible = true
-					slotMass.Scale = 1.35
+					A.anordnen()
+					Hud.platzNeu()
+					slotMass.Scale = if Hud.handy then 1 else 1.35 -- am Handy ist ringsum kein Platz zum Aufspringen
 					tween(slotMass, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 					if m.ton then ton(m.ton, m.tempo, 0.45) end
 					task.wait(if #schlange > 0 then 1.1 else 1.9)
 					slot.Visible = false
+					Hud.zeile("ansage", false)
+					Hud.platzNeu()
 				end
 			end
 		end

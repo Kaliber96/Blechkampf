@@ -244,14 +244,15 @@ end
 local function einpassen(t: Taste)
 	local s = t.b:FindFirstChild("Symbol")
 	if not s then return end
-	local kante = math.floor(t.seite * (if woerterAn then 0.5 else 0.6))
+	local wort = woerterAn and t.seite >= 40 -- auf einer kleinen Taste (MENÜ während der Kartenwahl am Handy) wäre es nicht zu lesen
+	local kante = math.floor(t.seite * (if wort then 0.5 else 0.6))
 	s.Size = UDim2.fromOffset(kante, kante)
-	s.Position = UDim2.new(0.5, 0, 0.5, if woerterAn then -math.floor(t.seite * 0.09) else 0)
+	s.Position = UDim2.new(0.5, 0, 0.5, if wort then -math.floor(t.seite * 0.09) else 0)
 	for _, f in s:GetChildren() do
 		local r = f:FindFirstChildOfClass("UIStroke")
 		if r then r.Thickness = math.max(0.8, kante * (tonumber(f:GetAttribute("Dicke")) or 0.09)) end
 	end
-	t.wort.Visible = woerterAn
+	t.wort.Visible = wort
 end
 
 -- Losgelassen wird überall: Wer beim Feuern mit dem Finger zielt, rutscht vom Knopf – er leuchtet trotzdem, bis der Finger weg ist

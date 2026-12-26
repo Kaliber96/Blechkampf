@@ -1,6 +1,9 @@
 -- ===== Spielarten: Regeln der einzelnen Modi, am echten Server mit mehreren Menschen und dem Spieler-Teil des Ersten =====
 M.studio = true
 workspace:SetAttribute("PauseStart", 3)
+-- Feste Portale: Die Spielart hängt am Portal, nicht mehr am Zufall. Für diese Reihe zeigt jedes die Klassik auf Karte 2
+workspace:SetAttribute("TestModus", "kl")
+workspace:SetAttribute("TestKarte", 2)
 local Sp = game:GetService("Players")
 local V3 = M.Vector3
 local R, D, RD, F = holen("shared/Regeln"), holen("shared/Daten"), holen("shared/RaketenDaten"), holen("shared/Fortschritt")
@@ -321,7 +324,7 @@ end)
 
 -- ---------- Raketenkrieg ----------
 abschnitt("Raketenkrieg", function()
-	pruefe("Raketenkrieg beginnt mit 6 Minuten", match("rk") and stand[ich].rest <= 360 and stand[ich].rest > 350, stand[ich].rest)
+	pruefe("Raketenkrieg beginnt mit 6 Minuten", match("rk") and RKs.zeit == 360 and stand[ich].rest > 350, stand[ich].rest)
 	local k1 = Kampf.von(ich)
 	pruefe("Raketenkrieg: Der Endspurt beginnt nach 4 Minuten", R.rkEndspurt(119, RKs.zeit) and not R.rkEndspurt(121, RKs.zeit) and not RKs.endspurt(), RKs.zeit)
 	-- Startschrott

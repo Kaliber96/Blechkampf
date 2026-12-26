@@ -124,6 +124,7 @@ local ring: Frame
 local ringStrich: UIStroke, ringLauf: UIGradient?
 local RING = 16
 local insel: Frame, kapsel: Frame, uhr: TextLabel, unten: TextLabel
+local untenNeu: (() -> ())? = nil -- Grund hinter der Zeile „Platz 3 von 6“ neu messen
 type Seite = { f: Frame, name: TextLabel, wert: TextLabel, balken: Frame, platte: Frame, sprung: UIScale, stand: string, zahl: number?, knapp: boolean }
 local kapselRand: UIStroke, kapselSprung: UIScale, uhrRest: Frame
 local seiten: { Seite } = {}
@@ -210,10 +211,11 @@ function Hud.bauen(hud: Frame)
 	rund(grund, 9)
 	local function breite()
 		local b = unten.TextBounds.X / math.max(0.1, unten.AbsoluteSize.Y / 15) -- Bildpunkte zurück in Maße dieser Anzeige (sie wird je Bildschirm vergrößert)
-		grund.Visible = unten.Text ~= "" and b > 0
+		grund.Visible = unten.Text ~= "" and b > 0 and unten.Visible
 		grund.Size = UDim2.fromOffset(b + 22, 18)
 	end
 	pcall(function() unten:GetPropertyChangedSignal("TextBounds"):Connect(breite) end)
+	untenNeu = breite
 	for i = 1, 2 do
 		local links = i == 1
 		local innen, aussen = if links then 1 else 0, if links then 0 else 1
@@ -424,7 +426,7 @@ function Hud.magazin(): (number, number) return magVoll, magN end
 local laedtGerade, muniFarbe = false, WEISS
 local muniArt = -1 -- 0 leer, 1 wenig, 2 genug
 function Hud.munition(ammo: number, mag: number, name: string, art: string?)
-	if not T.muni.Visible then T.muni.Visible = true end
+	if not T.muni.Visible and not Hud.wahlDeckt then T.muni.Visible = true end
 	if ammo ~= muniA or mag ~= muniM then -- läuft jedes Bild: nur neu setzen, wenn sich die Zahl ändert
 		local schuss = mag == muniM and ammo < muniA
 		muniA, muniM = ammo, mag
@@ -519,9 +521,26 @@ local function spannung(l: BandSeite?, r: BandSeite?, ziel: number?)
 	end
 	return l, r
 end
+-- Lobby: Wo stimmen die anderen? Die beliebtesten Spielarten, damit sich acht Leute auf sieben Portale einigen; leer, solange niemand gestimmt hat
+function Hud.wahlZeile(s: any, hoechstens: number): string
+	type Eintrag = { n: number, i: number, name: string }
+	local l: { Eintrag } = {}
+	for i, w in s.wahl or {} do
+		local n = tonumber((s.stimmen or {})[i]) or 0
+		if n > 0 then table.insert(l, { n = n, i = i, name = tostring(w.modusName) }) end
+	end
+	table.sort(l, function(a: Eintrag, b: Eintrag) return if a.n ~= b.n then a.n > b.n else a.i < b.i end)
+	local t: { string } = {}
+	if s.meineStimme == nil and #l > 0 then t[1] = "Stimm ab" end -- er selbst fehlt noch
+	for i = 1, math.min(hoechstens - #t, #l) do table.insert(t, l[i].name .. ": " .. l[i].n) end
+	return table.concat(t, "  ·  ")
+end
 -- Was steht im Band? (reine Rechnung, damit die Prüfungen sie ansehen können)
 function Hud.bandBild(s: any, uid: number): (BandSeite?, BandSeite?, string)
-	if s.phase == "pause" then return nil, nil, "Tritt auf ein Portal und stimm ab" end
+	if s.phase == "pause" then
+		local stand = Hud.wahlZeile(s, if Hud.klein then 2 else 3)
+		return nil, nil, if stand == "" then "Tritt auf ein Portal und stimm ab" else stand
+	end
 	local tafel = s.tafel or {}
 	local platz, ich = Hud.platz(s, uid)
 	local platzText = if platz and #tafel > 1 then "Platz " .. platz .. " von " .. #tafel else ""
@@ -771,16 +790,137 @@ Hud.perkB = 48 -- Kantenlänge der eigenen Fähigkeiten im Kampf
 local karteDa = false
 Hud.bossDa = false -- Zombies: Der Lebensbalken des Bosses steht direkt unter dem Punkteband, Ansagen und Meldungen rücken darunter
 Hud.menuAuf = false -- Gui.menu
-local bildHoch = 720 -- Höhe des Bildschirms (Hud.anordnen)
+local bildHoch, bildBreit = 720, 1280 -- Größe des Bildschirms (Hud.anordnen)
+Hud.wahlUnten = nil :: number? -- Handy, Klassik: Unterkante des Kartenfensters (Gui.kartenLegen); Meldungen stehen darunter, nicht auf den Karten
+Hud.wahlDeckt = false -- Handy: Die Karten (oder die Meldung darunter) liegen auf Leben und Munition; so lange sind die weg
+Hud.MENU_KLEIN = 34 -- Handy: so groß steht MENÜ während der Kartenwahl in der Titelzeile
+Hud.wahlOben = math.huge -- Handy: Oberkante des Kartenfensters
+Hud.wahlTief = nil :: number? -- PC, Tablet: Fenster in der Mitte, Meldungen darunter
+Hud.tafelUnten = 0 -- PC, Tablet, Klassik: Unterkante der Tafel „Zweikampf“ und Co. (Klmehrbild), Meldungen darunter
 local function toastOben(): number
+	if Hud.wahlUnten and not Hud.menuAuf then return Hud.wahlUnten end
 	if Hud.klein and Hud.menuAuf then return 6 end -- über der Titelzeile des Menüs, nicht über der Abstimmung
+	if Hud.wahlTief and not Hud.menuAuf then return Hud.wahlTief end
 	if Hud.menuAuf then return math.max(6, math.floor(bildHoch / 2 + 18 - math.min(560, bildHoch * 0.86 - 12) / 2) - 40) end -- PC, Tablet: über dem Menü (Gui.menuPlatz), nicht auf seinen Reitern
-	return (if Hud.klein then (if karteDa then 168 else 112) else (if karteDa then 242 else 158)) + (if Hud.bossDa then 44 else 0)
+	return math.max((if Hud.klein then (if karteDa then 168 else 112) else (if karteDa then 242 else 158)) + (if Hud.bossDa then 44 else 0), if Hud.klein then 0 else Hud.tafelUnten)
 end
+Hud.menueLinks = nil :: (() -> number)? -- Basismenue.luau: linke Kante des offenen Menüs (PC), sonst sehr groß
 function Hud.toasts(tief: boolean?)
 	if tief ~= nil then karteDa = tief end
-	if T.meldungen then T.meldungen.Position = UDim2.new(0.5, 0, 0, toastOben()) end
+	if T.meldungen then
+		local b = math.min(600, bildBreit - 40)
+		-- mit der Maus: links neben dem offenen Basis-Menü, nicht auf seinen Zeilen
+		local weg = if Hud.menueLinks and not Hud.menuAuf then math.min(0, Hud.menueLinks() - 8 - b / 2 - bildBreit / 2) else 0
+		T.meldungen.Position, T.meldungen.Size = UDim2.new(0.5, math.floor(weg), 0, toastOben()), UDim2.fromOffset(b, 70)
+	end
+	Hud.platzNeu()
 end
+
+-- ---------- Handy: Wo ist gerade Platz? ----------
+-- Auf kleinen Bildschirmen mit Fingern liegen rechts die Knöpfe und links die Leiste der Spielart. Wer dazwischen etwas zeigen will, fragt nach der breitesten Lücke.
+-- Rang: 1 Knöpfe und feste Leisten, 2 Ansage und Startkarte, 3 Tafeln darunter, 4 kleine Zeichen und Fadenkreuz, 5 Meldungen. Jeder weicht nur dem kleineren Rang aus.
+Hud.handy = false
+-- o: ein Rahmen direkt im Vollbild oder eine Funktion, die links, oben, rechts, unten nennt (nil = gerade nicht da)
+Hud.imWeg = {} :: { [string]: { rang: number, o: any, rund: boolean?, start: boolean? } }
+local KNOEPFE = { "feuer", "zielen", "laden", "ducken", "sprint", "nutzen", "menue", "tafel", "basis", "kommando" }
+local function kasten(o: any): (number?, number, number, number)
+	if type(o) == "function" then return (o :: () -> (number?, number, number, number))() end
+	if not o.Visible or not o.Parent then return nil, 0, 0, 0 end
+	local b, h = o.Size.X.Scale * bildBreit + o.Size.X.Offset, o.Size.Y.Scale * bildHoch + o.Size.Y.Offset
+	local x, y = o.Position.X.Scale * bildBreit + o.Position.X.Offset - o.AnchorPoint.X * b, o.Position.Y.Scale * bildHoch + o.Position.Y.Offset - o.AnchorPoint.Y * h
+	return x, y, x + b, y + h
+end
+-- start: für die Startkarte. Das Kommando und alles mit start = true macht ihr so lange Platz
+function Hud.frei(oben: number, unten_: number, rang: number, start: boolean?): (number, number)
+	local zu: { { number } } = {}
+	local function dazu(o: any, rund_: boolean?)
+		if not o then return end
+		local x1, y1, x2, y2 = kasten(o)
+		if not x1 or y1 >= unten_ or y2 <= oben then return end
+		if rund_ then -- ein runder Knopf ist oben und unten schmaler
+			local r, my = (x2 - x1) / 2, (y1 + y2) / 2
+			local d = my - math.clamp(my, oben, unten_)
+			local halb = math.sqrt(math.max(0, r * r - d * d))
+			x1, x2 = x1 + r - halb, x2 - r + halb
+		end
+		table.insert(zu, { x1 - 4, x2 + 4 })
+	end
+	for _, n in KNOEPFE do
+		if not (start and n == "kommando") then dazu(T[n], true) end
+	end
+	dazu(T.leben)
+	dazu(T.muni)
+	for _, e in Hud.imWeg do
+		if e.rang < rang and not (start and e.start) then dazu(e.o, e.rund) end
+	end
+	table.sort(zu, function(a: { number }, b: { number }) return a[1] < b[1] end)
+	local ab, l, r = 8, 8, 8
+	for i = 1, #zu + 1 do
+		local bis = if zu[i] then zu[i][1] else bildBreit - 8
+		if bis - ab > r - l then l, r = ab, bis end
+		if zu[i] then ab = math.max(ab, zu[i][2]) end
+	end
+	return l, r
+end
+-- Mitte für etwas, das b breit ist: die Bildmitte, wenn es dort hineinpasst, sonst so nah wie möglich daran
+function Hud.mitteIn(l: number, r: number, b: number): number
+	return if r - l <= b then (l + r) / 2 else math.clamp(bildBreit / 2, l + b / 2, r - b / 2)
+end
+-- Gar keine Lücke (offenes Basis-Menü am kleinsten Handy): eine Zeile gleich unter dem Punktestand, dort, wo sonst „Platz 3 von 6“ steht
+Hud.ZEILE_OBEN, Hud.ZEILE_HOCH = 34, 23
+local zeile: { [string]: boolean } = {}
+function Hud.zeile(wer: string, an: boolean)
+	if (zeile[wer] == true) == an then return end
+	zeile[wer] = if an then true else nil
+	local frei_ = next(zeile) == nil
+	if unten.Visible ~= frei_ then
+		unten.Visible = frei_
+		if untenNeu then untenNeu() end
+	end
+	-- Es ist nur eine Zeile: Die Ansage geht vor der Meldung, die Meldung vor „ZERSTÖRT – weiter in 3“
+	if T.meldungen then T.meldungen.Visible = not (zeile.meldung and zeile.ansage) end
+	Hud.texteLegen()
+end
+function Hud.zeileMass(): (UDim2, UDim2) return UDim2.new(0.5, 0, 0, Hud.ZEILE_OBEN), UDim2.fromOffset(bandBreit, Hud.ZEILE_HOCH) end
+-- Texte unter dem Fadenkreuz (Startschutz, Nachladen, ZERSTÖRT, KOPFSCHUSS, NUTZEN): am Handy zwischen Leiste und Knöpfen
+Hud.texteEng = false -- kein Platz unter dem Fadenkreuz
+function Hud.texteLegen()
+	if not Hud.handy or not T.zerstoert then return end
+	local l, r = Hud.frei(bildHoch / 2 + 40, bildHoch / 2 + 98, 2)
+	local eng = r - l < 200
+	Hud.texteEng = eng
+	local b = math.min(268, r - l)
+	local mitte = if eng then bildBreit / 2 else math.clamp(bildBreit / 2 + math.min(0, bildBreit / 2 - 272 - 134), l + b / 2, r - b / 2)
+	for _, n in { "zustand", "hinweis", "banner", "eHinweis", "zerstoert" } do
+		local o = T[n]
+		if not o then continue end
+		if n == "zerstoert" and eng then
+			local ort, mass = Hud.zeileMass()
+			o.Position = if zeile.ansage or zeile.meldung then UDim2.new(0.5, 0, 0, -80) else ort + UDim2.fromOffset(0, Hud.ZEILE_HOCH / 2)
+			o.Size = mass
+			continue
+		end
+		if n ~= "zerstoert" then o.Visible = not eng else o.Size = UDim2.fromOffset(b, 34) end
+		local p = o.Position
+		o.Position = UDim2.new(0, mitte, if n == "eHinweis" then 1 else 0.5, if n == "zerstoert" then 67 else p.Y.Offset)
+		if n ~= "zerstoert" then o.Size = UDim2.fromOffset(b, o.Size.Y.Offset) end
+	end
+end
+-- Etwas ist gekommen oder gegangen (Knopf, Menü, Steckbrief …): Alle, die sich danach richten, legen sich neu
+Hud.beiPlatz = {} :: { () -> () }
+function Hud.platzNeu()
+	if not Hud.handy then return end
+	Hud.texteLegen()
+	for _, f in Hud.beiPlatz do f() end
+end
+for _, n in { "zustand", "hinweis", "banner", "eHinweis" } do -- stehen immer da, zu sehen sind sie nur mit Text
+	Hud.imWeg[n] = { rang = 4, o = function(): (number?, number, number, number)
+		local o = T[n]
+		if not o or o.Text == "" or o.TextTransparency > 0.9 then return nil, 0, 0, 0 end
+		return kasten(o)
+	end }
+end
+Hud.imWeg.kreuz = { rang = 4, o = function(): (number?, number, number, number) return bildBreit / 2 - 12, bildHoch / 2 - 12, bildBreit / 2 + 12, bildHoch / 2 + 12 end }
 -- Innenleben der beiden Tafeln unten: lh = Höhe der Lebenstafel, mb × mh = Munitionstafel
 function Hud.masse(lh: number, mb: number, mh: number)
 	local kopf = lh - 6
@@ -807,8 +947,9 @@ end
 function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 	local klein = hoehe < 560 or breite < 900
 	Hud.klein = klein
-	bildHoch = hoehe
+	bildHoch, bildBreit = hoehe, breite
 	local tablet = touch and math.min(breite, hoehe) > 500
+	Hud.handy = klein and touch and not tablet
 	local function setzen(name: string, pos: UDim2, groesse: UDim2?, schriftGr: number?)
 		local o = T[name]
 		if not o then return end
@@ -907,6 +1048,18 @@ function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 		local b = T[name]
 		if b then Glas.groesse(b, b.Size.X.Offset) end
 	end
+	-- Schaden neben dem Fadenkreuz: Am Handy läge er auf den Knöpfen oder den Meldungen und steht darum links darunter
+	local summe: any = T.summe
+	if summe then
+		summe.AnchorPoint = Vector2.new(if Hud.handy then 1 else 0, 0.5)
+		summe.Position = if Hud.handy then UDim2.new(0.5, -8, 0.5, 19) else UDim2.new(0.5, 34, 0.5, -18)
+		summe.TextXAlignment = if Hud.handy then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+	end
+	for _, n in { "zustand", "hinweis", "banner", "eHinweis" } do
+		if T[n] then T[n].Visible = true end
+	end
+	Hud.texteEng = false
+	Hud.platzNeu()
 end
 
 -- ---------- Roblox-Chat ----------

@@ -411,7 +411,7 @@ if TEIL ~= 1 then
 	pruefe("Je Grafikstufe die richtige Zahl, auf „Niedrig“ keins, beim Umschalten nichts doppelt", #stufen == 0, if #stufen > 0 then kurz(stufen) else "")
 	pruefe("Nach der Karte bleibt kein Bild liegen", #weg == 0, if #weg > 0 then kurz(weg) else "")
 
-	-- Lobby: sechs Banner und das Bild hinter dem Pokal. Der Server baut in Schritten, der Rechner des Spielers fängt schon an zu malen: Was später dazukommt, wird nachgeholt
+	-- Lobby: sechs Banner, das Bild hinter dem Pokal und das Bild auf der Startplatte („oben“). Der Server baut in Schritten, der Rechner des Spielers fängt schon an zu malen: Was später dazukommt, wird nachgeholt
 	Lei.stufe = 3
 	holen("server/Lobby").bauen()
 	local lobby = workspace.Lobby
@@ -439,21 +439,22 @@ if TEIL ~= 1 then
 	for _, g in gemalt do
 		local q = string.split(g.Parent:GetAttribute("Wappen"), " ")
 		if g:GetAttribute("Motiv") ~= q[1] .. " " .. q[2] then table.insert(tiere, "falsches Tier „" .. tostring(g:GetAttribute("Motiv")) .. "“") end
-		if g.Face ~= (if q[4] == "hinten" then M.Enum.NormalId.Back else M.Enum.NormalId.Front) then table.insert(tiere, "falsche Seite bei „" .. q[1] .. "“") end
+		if g.Face ~= (if q[4] == "hinten" then M.Enum.NormalId.Back elseif q[4] == "oben" then M.Enum.NormalId.Top else M.Enum.NormalId.Front) then table.insert(tiere, "falsche Seite bei „" .. q[1] .. "“") end
 	end
 	pruefe("Lobby: Auf jedem Banner ist ein Tier", fertig and soll >= 7 and #gemalt == soll and #tiere == 0, if #tiere > 0 then kurz(tiere) else string.format("%d von %d, davon %d erst später dazugekommen", #gemalt, soll, soll - zuerst))
 	Wappen.pruefen()
 	Lei.stufe = 1
 	Wappen.pruefen()
 	M.lauf(1)
-	local niedrig = #motive(lobby)
+	local niedrig, platte = #motive(lobby), 0
+	for _, g in motive(lobby) do if g.Parent.Name == "Startbild" then platte += 1 end end
 	Lei.stufe = 2
 	Wappen.pruefen()
 	M.lauf(0.2) -- mitten im Malen umgeschaltet
 	Lei.stufe = 3
 	Wappen.pruefen()
 	warte(function() return Wappen.fertig end, 30)
-	pruefe("Lobby: auf „Niedrig“ kein Bild, beim Umschalten keins doppelt", niedrig == 0 and #motive(lobby) == soll, string.format("Niedrig %d, danach %d von %d", niedrig, #motive(lobby), soll))
+	pruefe("Lobby: auf „Niedrig“ nur das Tier auf der Startplatte, beim Umschalten keins doppelt", niedrig == 1 and platte == 1 and #motive(lobby) == soll, string.format("Niedrig %d, danach %d von %d", niedrig, #motive(lobby), soll))
 	Lei.stufe = 1
 	Wappen.pruefen()
 	Lei.stufe = 3

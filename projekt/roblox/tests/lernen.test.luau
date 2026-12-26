@@ -1878,7 +1878,7 @@ abschnitt("Ganzes Match", function()
 	local flaeche, quadrat = 0, 0
 	for i = 2, (if karte then #karte.z else 0), 4 do flaeche, quadrat = flaeche + karte.z[i], quadrat + karte.z[i] ^ 2 end
 	local breit = flaeche ^ 2 / math.max(1, quadrat) / (karte and karte.nx * karte.nz or 1)
-	pruefe("Ganzes Match: Auch die Wege der Karte sind gespeichert, und sie verteilen sich weit genug, um zu zählen", karte ~= nil and karte.n == zaehlt and #karte.z > 80 and breit > Z.KARTE_BREIT * 0.7,
+	pruefe("Ganzes Match: Auch die Wege der Karte sind gespeichert, und sie verteilen sich weit genug, um zu zählen", karte ~= nil and karte.n == zaehlt and #karte.z > 80 and breit > Z.KARTE_BREIT * 0.6, -- ein einzelnes Match schwankt zwischen 10 und 24 % (12 Messungen am 26.12., vor und nach den Extras gleich)
 		karte and string.format("%d Beiträge, %d Felder, gleichmäßig verteilt wären es %.0f %% der Karte", karte.n, #karte.z / 4, breit * 100))
 	local gespeichert = 0
 	for _, v in M.lager do

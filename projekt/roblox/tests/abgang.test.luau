@@ -406,46 +406,59 @@ do
 		pruefe(STUFE[stufe] .. ": Feuerwerk rund zehn Sekunden, nur eines zugleich, höchstens " .. grenze .. " Funken auf einmal, kein Dauerblitzen", FW.gezeigt == vor + 1 and dauer > 9 and dauer < 11.5 and meist > 30 and meist <= grenze and eng >= 0.44 and #scheine >= 6 and rest == 0,
 			rund(dauer) .. " s, " .. math.floor(meist) .. " Funken, Scheine " .. #scheine .. " mit mindestens " .. rund(eng) .. " s Abstand, Rest " .. rest)
 	end
-	-- Wo platzt es? Der Zuschauer steht am Rand der Halle und schaut hinüber (so hoch wie die Kamera im Spiel, 70 Grad Bildhöhe, Breitbild)
+	-- Wo platzt es? Seit der großen Halle (25.12.) sucht jede Rakete beim Aufsteigen einen Platz, den ihr Zuschauer sieht. Ob dort wirklich nichts davorsteht und nichts in
+	-- Dach, Koloss oder Portalen platzt, misst tests/feuerwerk.sh an der echten Halle. Hier: Der Ablauf ist bei allen gleich, jeder Platz liegt in den Maßen der Halle.
+	-- (Früher stand hier auch das Ausblenden der acht Dachträger: Die neue Halle hat keine, platzt es, dann unter dem offenen Auge.)
 	do
-		local MITTE, schlimm, werte = V3(4000, 0, 0), 1, {}
-		local nah = 1e9
-		for _, w in { 0, 1.1, 2.6, 4.4 } do
-			local auge = MITTE + V3(math.cos(w) * 52, 7, math.sin(w) * 52)
-			cam.CFrame = CFr.lookAt(auge, MITTE + V3(-math.cos(w) * 20, 25, -math.sin(w) * 20))
-			for _, saat in { 1, 501, 77 } do
-				local drin, zahl = 0, 0
-				for _, s in FW.plan(saat, FW.blickwinkel()) do
-					local o = cam.CFrame:PointToObjectSpace(MITTE + s.ort)
-					zahl += 1
-					if o.Z < 0 and math.abs(o.Y / o.Z) < math.tan(math.rad(35)) and math.abs(o.X / o.Z) < math.tan(math.rad(35)) * 16 / 9 then drin += 1 end
-					nah = math.min(nah, s.ort.Y)
-				end
-				schlimm = math.min(schlimm, drin / zahl)
-			end
-			table.insert(werte, rund(schlimm))
+		local HM = holen("shared/Hallenmass")
+		local a, b, gleich = FW.plan(501), FW.plan(501), true
+		for i, s in a do if s.t ~= b[i].t or s.form ~= b[i].form or s.los ~= b[i].los then gleich = false end end
+		local fest, tiefste = true, 1e9
+		for _, p in FW.PLAETZE do
+			local r = math.sqrt(p.ort.X ^ 2 + p.ort.Z ^ 2)
+			tiefste = math.min(tiefste, p.ort.Y - p.weit)
+			if p.zone == "fenster" then
+				if r - p.weit < HM.RADIUS then fest = false end
+			elseif p.zone == "oben" then
+				if r + p.weit * 0.9 > HM.AUGE or p.ort.Y < HM.AUGE_HOCH + 10 then fest = false end
+			elseif r + p.weit > HM.RADIUS or p.ort.Y + p.weit > HM.AUGE_HOCH then fest = false end
 		end
-		pruefe("Feuerwerk: Wer quer durch die Halle schaut, sieht mindestens vier von fünf Sternen in seinem Bild platzen, keiner platzt unter dem Dach", schlimm >= 0.8 and nah > 40, table.concat(werte, " ") .. ", tiefster " .. rund(nah))
-		local dach = M.Instance.new("Part")
-		dach.Name = "Traeger"
-		dach.Position = V3(4000, 37, 0)
-		dach.Parent = lobby
-		Lei.stufe = 1
+		pruefe("Feuerwerk: bei allen derselbe Ablauf mit 18 Sternen, jeder Platz in den Maßen der Halle, alle Funken über den Köpfen", gleich and #a == 18 and fest and tiefste >= 10, #a .. " Sterne, " .. #FW.PLAETZE .. " Plätze, tiefster Funke " .. rund(tiefste))
+		-- Wer es zündet, tut das im Menü: Es geht zu, sobald sein Feuerwerk wirklich beginnt; bei fremden bleibt es offen
+		local zu = 0
+		FW.eigenes = function() zu += 1 end
 		figur.PrimaryPart.CFrame = CFr.new(4000, 3, 0)
 		FW.los(501)
-		lauf(1.5)
-		local mitten = dach.LocalTransparencyModifier
-		lauf(10.5)
-		local danach = dach.LocalTransparencyModifier
-		FW.los(501)
-		lauf(1.5)
-		figur.PrimaryPart.CFrame = CFr.new(0, 3, 0)
-		lauf(0.5)
-		pruefe("Feuerwerk: Die Dachträger sind solange fast durchsichtig und danach wieder da, auch wenn das Match dazwischenkommt", mitten > 0.7 and danach == 0 and dach.LocalTransparencyModifier == 0, rund(mitten) .. " / " .. rund(danach) .. " / " .. rund(dach.LocalTransparencyModifier))
+		local fremd = zu
+		FW.aus()
+		FW.los(ich.UserId)
+		FW.eigenes = nil
+		FW.aus()
+		pruefe("Feuerwerk: Dem, der es zündet, macht das Menü Platz, allen anderen nicht", fremd == 0 and zu == 1, fremd .. " / " .. zu)
 		table.clear(gesagt)
 		for _ = 1, 3 do table.insert(gesagt, taeter.DisplayName .. " zündet ein Feuerwerk!") end
-		dach:Destroy()
-		figur.PrimaryPart.CFrame = CFr.new(4000, 3, 0)
+	end
+	-- Im Finale prasselt es noch: Knall und Bass zählen im Tonzähler nur kurz (sonst fielen ab 16 Tönen alle Nebentöne weg, auch die der Halle)
+	do
+		lauf(5)
+		local fiel, kam, vorher = 0, 0, Ton.ton
+		Ton.ton = function(n: string, ...)
+			local k = vorher(n, ...)
+			if n == "fw_prasseln" or n == "fw_fern" or n == "fw_steigen" then
+				if k then kam += 1 else fiel += 1 end
+			end
+			return k
+		end
+		local hoch = 0
+		FW.los(501)
+		while FW.laeuft() do
+			lauf(0.1)
+			hoch = math.max(hoch, Ton.zahl())
+		end
+		Ton.ton = vorher
+		pruefe("Feuerwerk: Aufstieg, Ferne und Prasseln sind bis zum Schluss zu hören, der Tonzähler bleibt unter seiner Grenze von 16", fiel == 0 and kam > 20 and hoch < 16, kam .. " gespielt, " .. fiel .. " weggefallen, höchstens " .. hoch .. " gezählt")
+		table.clear(gesagt)
+		for _ = 1, 3 do table.insert(gesagt, taeter.DisplayName .. " zündet ein Feuerwerk!") end
 	end
 	local lagen = 0
 	for _, n in FW.TOENE do if (toene[n] or 0) > 0 then lagen += 1 end end

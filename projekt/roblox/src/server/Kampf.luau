@@ -12,6 +12,7 @@ local Zier = require(RS.Shared.Zier)
 local Karten = require(script.Parent.Karten)
 local Spielstand = require(script.Parent.Spielstand)
 local Lernen = require(script.Parent.Lernen) -- schreibt mit, wie Menschen spielen
+local Regelwerk = require(script.Parent.Rundenregeln) -- Leben, Tempo, Schaden … dieser Runde (normal: unverändert)
 local Weise = require(script.Parent.Spielweise) -- und so spielen es die Bots nach (k.weise = nil: Bot ohne Stil, nur in Prüfungen)
 
 local K = {}
@@ -21,13 +22,16 @@ K.laeuft = false
 K.ggFolge = {} :: { number }
 K.beiTod = function(_opfer: any, _taeter: any) end :: any
 -- Sekunden bis zum Wiederkommen in der laufenden Spielart (nil = erst mit der nächsten Welle oder Runde); Main.server trägt die Regel ein
-K.wiederSek = function(): number? return nil end :: any
+K.wiederSek = function(_opfer: any): number? return nil end :: any
 K.beiGGSieg = function(_k: any) end :: any
 -- Raketenkrieg: Treffer auf etwas anderes als einen Kämpfer (Kern, Bauwerk, Rakete), Explosionen, Plan der Bots
 -- _meldung und _auge gibt es nur bei Spielern: was sie gemeldet haben und von wo aus die Bahn zu diesem Punkt frei ist
 K.beiTeil = function(_k: any, _teil: Instance?, _pos: Vector3, _betrag: number, _meldung: any, _auge: Vector3?) end :: any
 K.beiExplosion = function(_pos: Vector3, _radius: number, _schaden: number, _von: any) end :: any
 K.botPlan = function(_k: any): any return nil end :: any
+-- Ereignisse und Belohnungen der laufenden Spielart (Zusatz.luau trägt sich ein und erklärt die Namen); nil = niemand kümmert sich darum
+K.sichtWeit = 160 -- so weit sehen Bots Gegner (Studs); bei Sturm, Nacht und Nebel stellt der Zusatz es herunter und danach wieder auf 160
+K.zusatz = function(_name: string, ...: any): any return nil end :: any
 -- Raketenkrieg: Liegt der Punkt mitten in einem Kern oder Bauwerk? Zweiter Wert nur, wenn es eben erst dort entstand: die freie Stelle daneben
 K.inBauwerk = function(_pos: Vector3): (boolean, Vector3?) return false, nil end :: any
 
@@ -110,11 +114,11 @@ end
 -- Werte eines Bots gegen dieses Ziel. Ohne „neigung“ (feste Stufe) gelten die Werte seiner Stufe.
 function K.botWerte(k: any, ziel: any?): any
 	if not k.neigung then return D.BOTSTUFE[k.stufe] or D.BOTSTUFE.normal end
-	local s = k.neigung + (if ziel and ziel.spieler then K.koennen(ziel.spieler) elseif K.UNTEREINANDER[K.modus] then K.schnitt() else 1)
+	local s = k.neigung + (if Regelwerk.botKoennen() then Regelwerk.botKoennen() :: number elseif ziel and ziel.spieler then K.koennen(ziel.spieler) elseif K.UNTEREINANDER[K.modus] then K.schnitt() else 1)
 	return STUFEN[math.clamp(math.floor(s * 10 + 0.5), 0, 10 * K.KOENNEN_MAX) + 1]
 end
 local function koennenRechnen(opfer: any, taeter: any)
-	if not taeter or K.modus == "zm" then return end
+	if not taeter or K.modus == "zm" or Regelwerk.privat then return end
 	if taeter.spieler and opfer.bot then
 		K.koennenSetzen(taeter.spieler, K.koennen(taeter.spieler) + K.KOENNEN.hoch)
 	elseif opfer.spieler and taeter.bot then
@@ -146,6 +150,12 @@ function K.feind(a: any, b: any): boolean
 	if K.modus == "zm" then return a.zombie ~= b.zombie end
 	if teams() then return a.team ~= b.team end
 	return true
+end
+
+-- Darf a diesem b schaden? Wie K.feind, dazu in privaten Runden auf Wunsch das eigene Team (nur Schüsse von Menschen: Bots zielen nie darauf)
+function K.treffbar(a: any, b: any): boolean
+	if K.feind(a, b) then return true end
+	return a ~= b and a.spieler ~= nil and teams() and not b.zombie and Regelwerk.wert("teamTreffbar") == true
 end
 
 function K.akzent(k: any): Color3
@@ -184,10 +194,14 @@ end
 function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, helm: number?)
 	k.wi, k.waffeSeit = wi, os.clock()
 	k.att = att -- die Aufsätze zeigt der Spieler an seiner Waffe (WaffenBau.aufsaetze)
-	k.werte = R.waffe(wi, att, weste, helm)
+	k.werte = Regelwerk.werte(R.waffe(wi, att, weste, helm))
+	K.zusatz("werte", k, k.werte)
 	k.ammo = k.werte.mag
 	k.ladenBis = 0
-	if k.hum then k.hum.WalkSpeed = 16.9 * k.werte.spd end
+	if k.hum then
+		k.hum.WalkSpeed = 16.9 * k.werte.spd
+		if k.werte.sprung ~= 1 then k.hum.JumpHeight = 3.85 * k.werte.sprung end
+	end
 	waffeZeigen(k)
 	K.waffeSenden(k)
 end
@@ -206,6 +220,7 @@ function K.tempo(k: any)
 	local f = 1
 	if jetzt < (k.langsamBis or 0) then f *= 0.6 end
 	if adren then f *= 1.3 end
+	if k.tempoMehr then f *= k.tempoMehr end -- vom Zusatz der Spielart (Verstärker, Sturm); danach K.tempo(k) rufen
 	if jetzt < (k.stunBis or 0) then f = 0 end
 	if k.tempoF ~= f then
 		k.tempoF = f
@@ -227,7 +242,8 @@ end
 -- Klassik: alle tragen den Blaster, die Werte kommen aus den gewählten Fähigkeiten
 function K.klWaffe(k: any)
 	k.wi, k.att = 1, nil
-	k.werte = R.perkWerte(k.ups or {})
+	k.werte = Regelwerk.werte(R.perkWerte(k.ups or {}))
+	K.zusatz("werte", k, k.werte)
 	k.ammo = k.werte.mag
 	k.ladenBis = 0
 	k.tempoF = nil
@@ -244,9 +260,9 @@ end
 -- zufällig (je Platz 40 %)
 K.BZ_WAFFEN = { 2, 3, 5, 6, 7, 9 }
 function K.bzWaffe(k: any)
-	local l = K.BZ_WAFFEN
+	local l = Regelwerk.waffenliste(K.BZ_WAFFEN)
 	local i = math.random(1, #l)
-	if l[i] == k.bzLetzte then i = (i - 1 + math.random(1, #l - 1)) % #l + 1 end
+	if l[i] == k.bzLetzte and #l > 1 then i = (i - 1 + math.random(1, #l - 1)) % #l + 1 end
 	k.bzLetzte = l[i]
 	local att = {}
 	for n = 1, 4 do att[n] = if math.random() < 0.4 then math.random(1, 3) else 0 end
@@ -268,9 +284,9 @@ function K.ausruestung(k: any)
 	elseif k.spieler then
 		local p = Spielstand.von(k.spieler)
 		local wp = (p and p.wp) or { 1, 0, 0, 0, 0, 0, 0 }
-		K.waffeSetzen(k, k.zmWaffe or wp[1], if k.zmWaffe then nil else { wp[2], wp[3], wp[4], wp[5] }, wp[6], wp[7])
+		K.waffeSetzen(k, k.zmWaffe or Regelwerk.waffe(wp[1]), if k.zmWaffe then nil else { wp[2], wp[3], wp[4], wp[5] }, wp[6], wp[7])
 	else
-		K.waffeSetzen(k, k.botWaffe or 1)
+		K.waffeSetzen(k, Regelwerk.waffe(k.botWaffe or 1))
 	end
 end
 
@@ -376,13 +392,14 @@ function K.aufstellen(k: any, pos: Vector3)
 	if K.modus == "kl" and not k.zombie then
 		-- Klassik: Leben und Größe kommen aus den Fähigkeiten (Koloss, Winzling, Panzerplatten …)
 		local w = R.perkWerte(k.ups or {})
-		k.maxHp = w.maxHp
+		k.maxHp = Regelwerk.leben(w.maxHp)
 		mass = w.mass
 		local jetzt = os.clock()
 		k.schildDa, k.schildAb, k.schildSalve = w.p.shield > 0, 0, nil
 		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
+	if K.modus ~= "kl" and not k.zombie and Regelwerk.wert("leben") ~= 100 then k.maxHp = Regelwerk.leben(100) end
 	-- art = "boss": Bau.luau darf dafür eine eigene Gestalt bauen; kennt es die Art nicht, wird es ein vergrößerter Zombie
 	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, skin = k.skin, team = teams(), art = k.art, aura = if k.zombie then nil else k.aura }
 	local figur = Bau.roboter(gestalt)
@@ -465,6 +482,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	else
 		hum.WalkSpeed = k.tempo or 12
 	end
+	if not k.zombie then K.zusatz("aufgestellt", k) end
 	hum.Died:Connect(function()
 		if k.figur == figur and k.lebt then K.tot(k, letzterFeind(k), false) end
 	end)
@@ -533,14 +551,14 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	end
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name,
 		taeterId = taeter and taeter.spieler and taeter.spieler.UserId, opferId = opfer.spieler and opfer.spieler.UserId, kopf = kopf == true, wi = taeter and taeter.wi, mz = mz, pos = pos, zombie = opfer.zombie,
-		serie = taeter and taeter.serie, ende = if serieVorher >= 3 then serieVorher else nil, kopfgeld = kopfgeld, modus = K.modus, sek = if opfer.zombie then nil else K.wiederSek(),
+		serie = taeter and taeter.serie, ende = if serieVorher >= 3 then serieVorher else nil, kopfgeld = kopfgeld, modus = K.modus, sek = if opfer.zombie then nil else K.wiederSek(opfer),
 		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
 	-- Blick auf den Gegner: Die Kamera des Zerstörten schaut kurz dorthin, von wo der Treffer kam. Das geht nur an das Opfer selbst
 	-- und nur bei einem gezielten Treffer (Kugel, Volltreffer, Hieb). Bei Turm, Mine, Brandfeld, Gift oder Granate steht der Gegner,
 	-- dem der Abschuss angerechnet wird, irgendwo – dort gäbe es nichts zu sehen, und sein Ort geht niemanden etwas an
 	-- (auch der Richtungsstrich beim Treffer zeigt dann auf Turm, Mine oder Feuer, siehe „quelle“ in K.schaden).
 	if direkt and opfer.spieler and taeter and taeter ~= opfer and taeter.wurzel then
-		Effekt:FireClient(opfer.spieler, "blick", { ort = pos, von = taeter.wurzel.Position, sek = K.wiederSek() })
+		Effekt:FireClient(opfer.spieler, "blick", { ort = pos, von = taeter.wurzel.Position, sek = K.wiederSek(opfer) })
 	end
 	if opfer.wurzel then
 		while gefallen[1] and opfer.totSeit - gefallen[1].t > 1 do table.remove(gefallen, 1) end
@@ -552,6 +570,7 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 		-- Letzter Knall: Explosion an der Stelle, an der man fällt
 		K.explosion(pos, (150 + 40 * (op.deathBomb - 1)) / D.MASS, 55 * op.deathBomb, opfer)
 	end
+	K.zusatz("tot", opfer, taeter, kopf == true, direkt == true)
 	K.beiTod(opfer, taeter)
 	-- Gun Game: nächste Stufe – hier und nicht in K.schaden, damit niemand sie dem Gegner durch Zurücksetzen oder einen Absturz wegnimmt
 	if K.modus == "gg" and K.laeuft and taeter and taeter ~= opfer and taeter.lebt and not opfer.zombie then
@@ -588,8 +607,17 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 		end
 		return
 	end
-	if von and not K.feind(von, ziel) then return end
+	if von and not K.treffbar(von, ziel) then return end
 	local opt: any = o or {}
+	if von and von ~= ziel and not von.zombie and not opt.neben then
+		betrag = Regelwerk.treffer(betrag, kopf == true, von.werte.ex > 0)
+		if betrag <= 0 then return end
+	end
+	local anders = K.zusatz("treffer", ziel, betrag, von, kopf == true, opt)
+	if type(anders) == "number" then
+		betrag = anders
+		if betrag <= 0 then return end
+	end
 	local jetzt = os.clock()
 	local zp: any = ziel.werte.p
 	local vp: any = von and von.werte.p
@@ -691,7 +719,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	end
 	if ziel.hp <= 0 then
 		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (zombieArt(ziel.art).pts or 0) end
-		K.tot(ziel, von, kopf, o ~= nil and (o.fx == true or o.nah == true or o.gezielt == true))
+		K.tot(ziel, if von and von ~= ziel and not K.feind(von, ziel) then nil else von, kopf, o ~= nil and (o.fx == true or o.nah == true or o.gezielt == true))
 	end
 end
 
@@ -763,12 +791,13 @@ end
 function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, direkt: any?, gezielt: any?, fremd: boolean?, ohneBild: boolean?)
 	if not ohneBild then Effekt:FireAllClients("explosion", { pos = pos, r = radius }) end
 	K.beiExplosion(pos, radius, schaden, von)
+	K.zusatz("knall", pos, radius, schaden, von)
 	local nurKarte = Karten.strahlKarte()
 	-- Die Sicht beginnt etwas über dem Einschlag (sonst schützte schon der Boden) – außer dicht unter einer Decke, dort steckte sie in ihr
 	local hoch = Vector3.new(0, 0.5, 0)
 	local mitte = if workspace:Raycast(pos, hoch, nurKarte) then pos else pos + hoch
 	for _, z in table.clone(K.liste) do
-		if z.lebt and z.wurzel and (z == von or K.feind(von, z)) then
+		if z.lebt and z.wurzel and (z == von or K.treffbar(von, z)) then
 			local v = z.wurzel.Position - pos
 			if v.Magnitude <= radius and not gedeckt(mitte, v) then
 				local f = 1 - 0.75 * (v.Magnitude / radius)
@@ -1050,7 +1079,18 @@ local function bewegungPruefen(k: any)
 	local alt: Vector3 = k.pruefPos
 	k.pruefPos, k.pruefZeit = pos, jetzt
 	local weg = Vector3.new(pos.X - alt.X, 0, pos.Z - alt.Z).Magnitude
-	if jetzt < (k.stossBis or 0) then weg = 0 end -- gerade weggestoßen (Rückstoß-Fähigkeit eines Gegners)
+	-- gerade weggestoßen (Rückstoß-Fähigkeit eines Gegners). Eigener Schub (Sprungdüse, k.schub): Nur so weit, wie sie wirklich trägt – sonst sprang man mit ihr quer über das Feld
+	local sb = k.schub
+	if jetzt < (k.stossBis or 0) and not (sb and jetzt < sb.bis and Vector3.new(pos.X - sb.von.X, 0, pos.Z - sb.von.Z).Magnitude > sb.weit) then
+		-- der eigene Schub zählt nur einmal: Mehrmals hin und her springen geht damit nicht
+		if sb and jetzt < sb.bis then
+			local frei = math.min(weg, sb.rest)
+			sb.rest -= frei
+			weg -= frei
+		else
+			weg = 0
+		end
+	end
 	k.wegGut = math.min(max * SCHUTZ.nachholen, k.wegGut + tempoSchnitt(k) * dt) - weg
 	local inWand = Karten.imMauerwerk(pos)
 	if inWand and k.gutKarte ~= Karten.ordner then
@@ -1216,7 +1256,7 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 	-- Erst nach Takt und Magazin, so kostet ein Hagel von Meldungen nichts. Der Weg-Vorrat rechnet nach der Uhr, öfter nachsehen verbraucht ihn nicht.
 	bewegungPruefen(k)
 	if jetzt < (k.schussSperre or 0) then return end
-	k.ammo -= 1
+	if not k.werte.endlos then k.ammo -= 1 end
 	k.letzterSchuss = faellig
 	k.imSchuss = true
 	schutzWeg(k)
@@ -1285,7 +1325,7 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 					local ziel = if typeof(t.teil) == "Instance" then K.vonTeil(t.teil) else nil
 					local figurDa = ziel ~= nil and ziel.wurzel ~= nil
 					local sc = if ziel then (ziel.groesse or 1) else 1
-					local da = figurDa and ziel.lebt and K.feind(k, ziel)
+					local da = figurDa and ziel.lebt and K.treffbar(k, ziel)
 					local knall = vorn -- hier geht eine Rakete hoch
 					if da then
 						local stelle = stelleVon(ziel, pos)
@@ -1315,7 +1355,7 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 					if da then
 						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich am Kopf liegt
 						wen = ziel
-						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and (if SCHUTZ.an then amZiel(ziel, pos, 1.5 * sc, SCHUTZ.kopf * sc, 0.7 * sc) else pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc)
+						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and (if SCHUTZ.an then amZiel(ziel, pos, 1.5 * sc, SCHUTZ.kopf * sc * (ziel.kopfMal or 1), 0.7 * sc) else pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc)
 						if k.werte.ex <= 0 then
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
 						end
@@ -1330,7 +1370,10 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 							knall = vorn
 						end
 						ziel = nil
-						if k.werte.ex <= 0 then K.beiTeil(k, if typeof(t.teil) == "Instance" then t.teil else nil, vorn, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal, t, ab) end
+						if k.werte.ex <= 0 then
+							local teil, wucht = if typeof(t.teil) == "Instance" then t.teil else nil, R.schaden(k.werte, weg.Magnitude, false, 1, 1) * mal
+							if not K.zusatz("teil", k, teil, vorn, wucht) then K.beiTeil(k, teil, vorn, wucht, t, ab) end
+						end
 					end
 					nachTreffer(k, ziel, knall, mal)
 					if w0.ex > 0 then K.explosion(knall, w0.ex, w0.dmg, k, ziel) end
@@ -1444,7 +1487,7 @@ local function naechsterFeind(k: any, mitSicht: boolean)
 		if z.lebt and z.wurzel and K.feind(k, z) then
 			local d = (z.wurzel.Position - k.wurzel.Position).Magnitude
 			local wert = if z == bisher and d <= k.werte.reichweite then d * treu else d
-			if wert < bw and (not mitSicht or (d < 160 and bemerkt(k, z, d) and siehtIhn(k, z))) then
+			if wert < bw and (not mitSicht or (d < K.sichtWeit and bemerkt(k, z, d) and siehtIhn(k, z))) then
 				best, bd, bw = z, d, wert
 			end
 		end
@@ -1547,7 +1590,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 	local takt = if weise and weise.taktWaffe == k.wi then math.max(kurz, weise.takt) else lang -- (eben die Waffe gewechselt: Der alte Feuerstoß gilt nicht mehr)
 	if jetzt - k.letzterSchuss < takt then return end
 	if abstand > k.werte.reichweite then return end
-	k.ammo -= 1
+	if not k.werte.endlos then k.ammo -= 1 end
 	if weise then weise.takt, weise.taktWaffe = Weise.takt(k, kurz, lang, jetzt - k.letzterSchuss > math.max(1.5, weise.takt + 0.5) or weise.taktWaffe ~= k.wi), k.wi end
 	-- Takt mit Aufholen: Bots denken nur alle ~0,13 s, der Abstand darf nicht jedes Mal aufgerundet werden
 	k.letzterSchuss = if jetzt - k.letzterSchuss < takt * 2 then k.letzterSchuss + takt else jetzt
@@ -1569,6 +1612,7 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 		local mitte = ziel.wurzel.Position + Vector3.new(0, 0.3, 0)
 		-- Schaut hinter einer Kiste nur der Kopf heraus, geht jeder zweite Schuss dorthin (sonst zielte er immer auf den verdeckten Rumpf und traf nur die Kiste)
 		if ziel.hum and math.random() < 0.5 and not sicht(von, mitte) then mitte = auge(ziel) end
+		if ziel.hum and Regelwerk.wert("nurKopf") then mitte = auge(ziel) end -- nur Kopftreffer zählen: Auch Bots zielen dann dorthin
 		-- Die Kugel ist sofort da, Vorhalten ginge vorbei. Wie ein Mensch hinkt er dem Ziel ein wenig hinterher, je langsamer er reagiert, desto mehr.
 		local zielpunkt = mitte - ziel.wurzel.AssemblyLinearVelocity * (0.2 * st.react)
 		-- Die ersten 0,8 s eines Kampfes zielt er ungenauer: am Anfang 1,9-facher Fehler, dann immer weniger
@@ -1602,7 +1646,10 @@ local function botSchuss(k: any, ziel: any, abstand: number)
 				local kopf = hit.Instance.Name == "Head" or hit.Instance.Name == "Visier"
 				K.schaden(z, R.schaden(k.werte, (ende - von).Magnitude, kopf, z.werte.kopf, z.werte.ruestung) * st.dm * mal, k, kopf, ende, { fx = true, salve = nr })
 			end
-			if not z and k.werte.ex <= 0 then K.beiTeil(k, hit.Instance, ende, R.schaden(k.werte, (ende - von).Magnitude, false, 1, 1) * st.dm * mal, nil) end
+			if not z and k.werte.ex <= 0 then
+				local wucht = R.schaden(k.werte, (ende - von).Magnitude, false, 1, 1) * st.dm * mal
+				if not K.zusatz("teil", k, hit.Instance, ende, wucht) then K.beiTeil(k, hit.Instance, ende, wucht, nil) end
+			end
 			-- Es knallt dicht vor der Wand, nicht genau auf ihr: Sonst traf jede zweite Bot-Rakete auch, wer sicher dahinter stand (siehe bahnPruefen)
 			local knall = ende - r * VOR_WAND
 			nachTreffer(k, z, knall, mal * st.dm)
@@ -1797,7 +1844,7 @@ local function botDenken(k: any)
 			ki.wp = nil
 			ki.zuletzt, ki.blickWer, ki.blickWeg, ki.nachBis = nil, nil, nil, nil
 		end
-		local plan: any = K.botPlan(k)
+		local plan: any = K.zusatz("botPlan", k) or K.botPlan(k)
 		if plan and plan.ziel then
 			-- Raketenkrieg: Bauwerk oder Kern des Gegners in Schussweite – hinsehen und feuern, ein wenig seitwärts laufen
 			local zp: Vector3 = plan.ziel.wurzel.Position

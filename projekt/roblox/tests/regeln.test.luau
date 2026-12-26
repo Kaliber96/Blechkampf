@@ -790,25 +790,60 @@ probe("Platz 2 und 3 bringen 75 und 40 XP – nur mit echten Mitspielern, nur in
 	end
 	return xp(2, true, 300) == 75 and xp(3, true, 300) == 40 and xp(4, true, 300) == 0 and xp(1, true, 300) == 0 and xp(2, false, 300) == 0 and xp(2, true, 30) == 0 and xp(2, true, 300, true) == 0 and xp(nil, true, 300) == 0, xp(2, true, 300) .. " / " .. xp(3, true, 300)
 end)
-probe("Portale: Auch wenn eine Aufgabe dauernd ein Portal belegt, steht jede Spielart spätestens im 5. Match wieder zur Wahl; Raketenkrieg immer rechts", function()
-	local alle = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
-	local schlimm, gut, seite = 0, true, 0
-	for _, aufgabe in { "kl", "", "rk" } do
-		local zuletzt: { [string]: number } = {}
-		for runde = 1, 3000 do
-			local l = table.clone(alle)
-			for i = #l, 2, -1 do
-				local j = math.random(1, i)
-				l[i], l[j] = l[j], l[i]
+-- Abstimmung mit sieben festen Portalen
+local GROSS: { boolean } = {} -- 20 Karten, davon 5 große (so viele hat das Spiel mindestens; die echte Liste prüft tests/wahl.test.luau)
+for i = 1, 20 do GROSS[i] = i > 15 end
+probe("Portale: In 3.000 Pausen hat jede Spielart ihre Karte – erlaubt, nie doppelt, nie die eben gespielte; an keinem Portal kommt eine Karte vor der 4. Pause wieder", function()
+	local gezeigt: { [string]: { [number]: number } } = {}
+	local zuletzt: { [string]: number } = {}
+	local gespielt: number? = nil
+	local gut, eng, engWo = #R.PORTALE == 7, math.huge, ""
+	for nr = 1, 3000 do
+		local k = R.portalKarten(GROSS, gezeigt, gespielt, nr)
+		local da: { [number]: boolean } = {}
+		for _, m in R.PORTALE do
+			local i = k[m]
+			if m == "rk" then
+				gut = gut and i == 0
+				continue
 			end
-			local w = R.portale(l, zuletzt, if aufgabe == "" then nil else aufgabe, "rk", 3)
-			gut = gut and #w == 3 and w[3] == "rk" and w[1] ~= w[2] and w[1] ~= "rk" and w[2] ~= "rk" and (aufgabe ~= "kl" or w[1] == "kl" or w[2] == "kl")
-			if w[1] == "kl" then seite += 1 end
-			for _, m in w do zuletzt[m] = runde end
-			for _, m in alle do schlimm = math.max(schlimm, runde - (zuletzt[m] or 0)) end
+			gut = gut and GROSS[i] ~= nil and not da[i] and i ~= gespielt and (m ~= "bz" or GROSS[i]) and not (GROSS[i] and (m == "zm" or m == "kl"))
+			da[i] = true
+			local her = nr - (zuletzt[m .. i] or -99)
+			if her < eng then eng, engWo = her, m end
+			zuletzt[m .. i] = nr
+		end
+		local m = R.PORTALE[math.random(1, 7)]
+		gespielt = if m == "rk" then nil else k[m]
+	end
+	return gut and eng >= 4, "frühestens nach " .. eng .. " Pausen wieder (" .. engWo .. ")"
+end)
+probe("Abstimmung: Die meisten Stimmen gewinnen; bei Gleichstand der Zufall, nur unter den besten und gleich oft", function()
+	local klar = true
+	for i = 1, 7 do
+		local z = { 1, 1, 1, 1, 1, 1, 1 }
+		z[i] = 2
+		for _ = 1, 50 do klar = klar and R.wahlSieger(z, { dm = 9 }) == i end
+	end
+	local n = { 0, 0, 0, 0, 0, 0, 0 }
+	for _ = 1, 3000 do n[R.wahlSieger({ 1, 0, 3, 0, 3, 0, 3 }, {})] += 1 end
+	return klar and n[1] + n[2] + n[4] + n[6] == 0 and n[3] > 850 and n[5] > 850 and n[7] > 850, table.concat(n, " / ")
+end)
+probe("Abstimmung: Stimmt niemand, kommt dran, was am längsten nicht gespielt wurde – so ist in sieben Matches jede Spielart einmal dran", function()
+	local gespielt: { [string]: number } = {}
+	local gut, erste = true, {}
+	for lauf = 1, 200 do
+		table.clear(gespielt)
+		for nr = 1, 21 do
+			local m = R.PORTALE[R.wahlSieger({ 0, 0, 0, 0, 0, 0, 0 }, gespielt)]
+			if nr == 1 then erste[m] = true end
+			for _, x in R.PORTALE do gut = gut and (gespielt[m] or 0) <= (gespielt[x] or 0) end
+			gespielt[m] = nr
 		end
 	end
-	return gut and schlimm <= 4 and seite > 1500, "längste Pause " .. schlimm .. " Matches"
+	local n = 0
+	for _ in erste do n += 1 end
+	return gut and n == 7, "beim ersten Mal " .. n .. " verschiedene"
 end)
 print(""); print(if f == 0 then "Alle " .. n .. " Prüfungen bestanden" else f .. " von " .. n .. " fehlgeschlagen")
 return f

@@ -100,6 +100,8 @@ local STIMMUNG: { [string]: any } = {
 	sakura = { zeit = 15.5, wolken = { 0.5, 0.5 }, dunst = 1.2, ton = "#ffe4ee", satt = 0.15, kontrast = 0.04, bloom = 0.76, strahlen = 0.1, luft = { "#ffb7d2", 40, 2.2, 0.26 } },
 	cave = { glut = { "#3caabe", "#4632b4", 0.9 }, zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 0.85, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
 	roof = { zeit = 17.2, wolken = { 0.58, 0.6 }, dunst = 1.8, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 0.76, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
+	-- Lobby-Halle (nicht über eine Karte wählbar): Licht der Dachgärten, aber klare Luft – mit ihrem Dunst lag in der großen Halle ab 60 Studs ein grauer Schleier
+	halle = { zeit = 16.7, wolken = { 0.5, 0.55 }, dunst = 0.5, dichte = 0.1, grund = 0.56, belichtung = 0.38, ton = "#ffdcc0", satt = 0.26, kontrast = 0.16, bloom = 0.8, strahlen = 0.12 },
 	zmb = { glut = { "#6fae5a", "#1e4a50", 0.6 }, zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 0.71, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
 }
 K.STIMMUNG = STIMMUNG
@@ -129,7 +131,7 @@ local function licht(th: any, welt: string?)
 	Lighting.GeographicLatitude = 35
 	Lighting.Brightness = if th.night then sm.mond or 7 else 3
 	Lighting.ShadowSoftness = if th.night then 0.3 else 0.18
-	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, sm.umgebung or 0.8) else matt(hemi, 0.6, 0.34)
+	Lighting.Ambient = if th.night then matt(hemi:Lerp(Color3.fromRGB(170, 170, 185), 0.6), 0, sm.umgebung or 0.8) else matt(hemi, 0.6, sm.grund or 0.34)
 	-- Nacht 0,8: Mit der Lichtart „Realistic“ (default.project.json) wären große Karten mit wenigen Lampen sonst zu dunkel zum Spielen (Großstadt, Vulkankrater)
 	Lighting.OutdoorAmbient = if th.night then Lighting.Ambient else matt(hemi, 0.6, 0.56)
 	Lighting.EnvironmentDiffuseScale = if th.night then 0.6 else 1
@@ -138,10 +140,10 @@ local function licht(th: any, welt: string?)
 	Lighting.FogColor = Bau.farbe(th.fog)
 	Lighting.FogStart = th.fn[1] * 8
 	Lighting.FogEnd = th.fn[2] * 10
-	Lighting.ExposureCompensation = if th.night then sm.hell or 0.7 else 0.1
+	Lighting.ExposureCompensation = if th.night then sm.hell or 0.7 else sm.belichtung or 0.1
 	local at: Atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
 	at.Parent = Lighting
-	at.Density = if th.night then 0.2 else 0.28 -- nachts dünner, sonst verschluckt die Luft den Schein am Horizont
+	at.Density = if th.night then 0.2 else sm.dichte or 0.28 -- nachts dünner, sonst verschluckt die Luft den Schein am Horizont
 	at.Offset = 0.1
 	at.Color = if th.night then Bau.farbe(th.sky[2]) else Bau.farbe(th.sky[2]):Lerp(Color3.fromRGB(199, 209, 220), 0.6)
 	at.Decay = if th.night then Bau.farbe(th.fog) else Bau.farbe(th.fog):Lerp(Color3.fromRGB(120, 140, 170), 0.6)
@@ -151,7 +153,8 @@ local function licht(th: any, welt: string?)
 	himmel.StarCount = 5000
 	local wolken = workspace.Terrain:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	wolken.Enabled = not th.night
-	if sm.wolken then wolken.Cover, wolken.Density = sm.wolken[1], sm.wolken[2] end
+	local decke = sm.wolken or { 0.5, 0.7 } -- auch ohne Angabe setzen: Sonst bliebe die Decke der Karte davor (Nachtkarten, die ihr Bild am Tag zeigt)
+	wolken.Cover, wolken.Density = decke[1], decke[2]
 	wolken.Color = Bau.farbe(sm.ton):Lerp(WEISS, 0.7)
 	wolken.Parent = workspace.Terrain
 	local cc: ColorCorrectionEffect = effekt("ColorCorrectionEffect")
@@ -666,9 +669,10 @@ end
 
 -- Karte Nr. nr (1 … #D.KARTEN) aufbauen
 -- Licht und Luft einer Kartenwelt einstellen, ohne eine Karte zu bauen (die Lobby borgt sich „roof“)
-function K.stimmungSetzen(welt: string)
+-- art: anderer Eintrag aus STIMMUNG als der Welt eigene (die Lobby nimmt Himmel und Farben der Dachgärten mit eigener Luft)
+function K.stimmungSetzen(welt: string, art: string?)
 	local th = D.WELTEN[welt]
-	if th then licht(th, welt) end
+	if th then licht(th, art or welt) end
 end
 
 -- sanft (Klassik, zwischen zwei Runden): Boden, Mauern und Wände stehen sofort, die Zierde (der größte Teil der Karte)

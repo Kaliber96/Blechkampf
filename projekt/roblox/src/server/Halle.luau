@@ -1,8 +1,7 @@
 --!strict
--- Ausstattung der Lobby-Halle (R-2.0): alles, was die Halle bewohnt aussehen lässt. Lobby.luau baut Boden, Wand, Portale und Geräte;
--- hier kommen dazu: der Boden aus Platten und runden Lichtringen, hinter jedem Gerät eine eingerichtete Koje (Waffenwand, Laufsteg,
--- Kistenlager, Aufgabenbrett, Pokaltreppe, Trophäen), Werkstatt, Ölbar und Spielautomaten an den übrigen Wänden,
--- Lichterketten unter dem Dach, das große Hologramm über der Mitte, die Scheiben der Portale und kreisende Drohnen.
+-- Ausstattung der Lobby-Halle (R-2.0, umgebaut am 25.12.): hinter jedem Gerät eine eingerichtete Koje (Waffenwand, Laufsteg, Kistenlager, Aufgabenbrett,
+-- Pokaltreppe, Trophäen), dazu Werkstatt und Ersatzteil-Theke, die Scheiben der Portale und kreisende Drohnen. Der Rohbau steht in Hallenbau.luau, der Koloss in
+-- Hallenkoloss.luau, die übrige Einrichtung in Hallenzier.luau, alle Maße in shared/Hallenmass.luau.
 -- Die Teile selbst sind Zierde (kein Stoß, keine Kugel); was man erreicht und mehr als 0,6 Studs vorsteht, macht Lobby.luau mit Huelle.luau fest.
 -- Was sich bewegt, liegt im Ordner „Leben“ und wird nur auf dem eigenen Rechner bewegt (client/Leben.luau) – das bleibt durchlässig.
 local RS = game:GetService("ReplicatedStorage")
@@ -10,6 +9,8 @@ local Bau = require(RS.Shared.Bau)
 local D = require(RS.Shared.Daten)
 local Truhen = require(RS.Shared.Truhen)
 local Truhenbau = require(RS.Shared.Truhenbau)
+local HM = require(RS.Shared.Hallenmass)
+local W = require(script.Parent.Hallenzeug)
 
 local H = {}
 
@@ -132,86 +133,50 @@ local function waffe(nr: number, akz: Color3, lang: number, ort: CFrame)
 end
 
 -- ---------------------------------------------------------------------------------------------------------
--- Boden: Platten in fünf Kränzen, dazwischen runde Lichtringe aus kurzen Stücken (eine große Walze sähe eckig aus)
--- ---------------------------------------------------------------------------------------------------------
-function H.boden(o: Instance, m: Vector3)
-	ziel, mitte = o, m
-	local RINGE = { { 22, 40, ROT }, { 36, 56, CYAN }, { 50, 72, ROT }, { 64, 88, CYAN } }
-	for _, r in RINGE do
-		local n = r[2] :: number
-		local lang = 2 * PI * (r[1] :: number) / n
-		for i = 1, n do
-			local b = platz(i * 360 / n, r[1] :: number)
-			neu("BodenRing", nil, Vector3.new(lang * 1.02, 0.1, 0.34), b * CFrame.new(0, 0.1, 0), r[3] :: Color3, M.Neon)
-			if i % 2 == 0 then neu("Fuge", nil, Vector3.new(lang * 2.02, 0.08, 1.1), platz((i - 0.5) * 360 / n, r[1] :: number) * CFrame.new(0, 0.05, 0), DUNKEL, M.Metal) end
-		end
-	end
-	-- Platten: Kranz von … bis, Anzahl, Stoffe im Wechsel
-	local KRAENZE = { { 14, 21.2, 18 }, { 22.8, 35.2, 24 }, { 36.8, 49.2, 32 }, { 50.8, 63.2, 40 }, { 64.8, 76.5, 48 } }
-	for k, r in KRAENZE do
-		local von, bis, n = r[1], r[2], r[3]
-		for i = 1, n do
-			local rm = (von + bis) / 2
-			local breit = 2 * PI * rm / n - 0.1 -- innen überdecken sich die Platten etwas (jede zweite liegt höher), außen bleibt eine schmale Fuge
-			local f = if (i + k) % 2 == 0 then c(52, 60, 78) else c(43, 50, 66)
-			if (i * 7 + k * 3) % 11 == 0 then f = c(62, 70, 90) end
-			neu("Platte", nil, Vector3.new(breit, 0.1, bis - von), platz(i * 360 / n, rm) * CFrame.new(0, 0.02 + (i % 2) * 0.03, 0), f, if (i + k) % 5 == 0 then M.DiamondPlate else M.Metal)
-		end
-	end
-	-- Lichtbahnen zu den drei Portalen: zwei Schienen, dazwischen Schwellen. Auf jedem Rechner läuft ein Lichtschein über die Schwellen zum Portal (Leben.luau)
-	for nr, g in { -48, 0, 48 } do
-		local f = ({ GRUEN, CYAN, ROT })[nr]
-		for _, s in { -1, 1 } do neu("Lichtschiene", nil, Vector3.new(0.16, 0.08, 13.2), platz(g, 29.8) * CFrame.new(s * 1.75, 0.14, 0), f:Lerp(SCHWARZ, 0.3), M.Neon) end
-		for i = 0, 5 do
-			local q = neu("Lichtschwelle", nil, Vector3.new(2.7, 0.08, 0.34), platz(g, 24 + i * 2.32) * CFrame.new(0, 0.14, 0), f:Lerp(SCHWARZ, 0.55), M.Neon)
-			q:SetAttribute("Nr", i)
-			q:SetAttribute("Farbe", f)
-		end
-	end
-end
-
--- ---------------------------------------------------------------------------------------------------------
 -- Kojen: 24 Studs breite Nischen an der Wand. b: Mitte der Rückwand am Boden, +Z zeigt zur Halle
 -- ---------------------------------------------------------------------------------------------------------
-local KOJEN = { 112, 138, 164, 196, 222, 248 } -- Richtung jeder Koje in Grad
+local KOJEN = HM.KOJEN -- Richtung jeder Koje in Grad
 local NACH: { { number } } = {}
 for i, g in KOJEN do NACH[i] = { math.sin(math.rad(g)), -math.cos(math.rad(g)) } end
--- Liegt dieser Ort (von der Mitte der Halle aus gemessen) hinter der Scheibe einer Koje? Dort kommt niemand hin.
+H.GLAS = HM.KOJE_R - 7.6 -- so weit von der Mitte steht die Scheibe
+-- Liegt dieser Ort (von der Mitte der Halle aus gemessen) hinter der Scheibe einer Koje? Dort kommt niemand hin. Gilt nur unten: Oben läuft man darüber weg
 function H.hinterGlas(x: number, z: number): boolean
 	for _, n in NACH do
-		if x * n[1] + z * n[2] > 66.8 and math.abs(z * n[1] - x * n[2]) < 12 then return true end
+		if x * n[1] + z * n[2] > H.GLAS and math.abs(z * n[1] - x * n[2]) < 12.2 then return true end
 	end
 	return false
 end
+local KOJE_HOCH = HM.GANG_HOCH - 0.6 -- bis unter den Laufgang: Über Geräte und Kübel kam man früher über 12 Studs hinein und nie wieder heraus
+local function sperre(b: CFrame, sx: number, sz: number, x: number, z: number)
+	local p = neu("Sperre", nil, Vector3.new(sx, KOJE_HOCH, sz), b * CFrame.new(x, KOJE_HOCH / 2, z), STAHL, M.SmoothPlastic)
+	p.Transparency = 1
+	p.CanCollide = true
+end
 local function koje(nr: number, f: Color3, wand: Color3, stoff: Enum.Material, fertig: (b: CFrame) -> ())
-	local b = platz(KOJEN[nr], 74.4)
+	local b = platz(KOJEN[nr], HM.KOJE_R)
+	W.beginn(ziel, mitte)
 	kasten(b, 23, 16.4, 0.6, 0, 8.2, -0.4, wand, stoff)
-	kasten(b, 24.4, 0.5, 8.4, 0, 0.25, 3.8, STAHL2, M.DiamondPlate)
-	kasten(b, 24.6, 0.16, 0.16, 0, 0.5, 8, f, M.Neon)
+	W.kasten(b, 24.4, 0.5, 8.4, 0, 0.25, 3.8, W.F.riffel, M.DiamondPlate, W.S.riffel)
+	-- Rahmen aus Stahlträgern mit Rostkante; die Farbe des Geräts kommt nur aus einer schmalen Leiste unter dem Sturz
 	for _, s in { -1, 1 } do
-		kasten(b, 1.3, 17, 4.4, s * 11.9, 8.5, 1.6, STAHL, M.Metal)
-		kasten(b, 0.2, 13, 0.2, s * 11.2, 8.4, 3.7, f, M.Neon)
-		kasten(b, 1.7, 1, 4.8, s * 11.9, 0.8, 1.6, STAHL2, M.DiamondPlate)
-		kasten(b, 1.7, 0.8, 4.8, s * 11.9, 16.6, 1.6, STAHL2, M.Metal)
+		W.kasten(b, 1.3, 17, 4.4, s * 11.9, 8.5, 1.6, W.F.traeger, M.Metal, W.S.traeger)
+		W.kasten(b, 1.8, 1.4, 4.9, s * 11.9, 0.9, 1.6, W.F.rost, M.CorrodedMetal, W.S.rost)
+		W.kasten(b, 1.8, 0.9, 4.9, s * 11.9, 15.4, 1.6, W.F.rost, M.CorrodedMetal, W.S.rost)
+		for k = 0, 1 do W.kasten(b, 1.5, 0.5, 0.4, s * 11.9, 5 + k * 6.8, 3.85, W.F.dunkel, M.Metal, nil, false, nil, nil, nil, "Feinheit") end
+		-- Seitenwand bis zur Hallenwand: Der Raum hinter der Koje ist zu
+		W.kasten(b, 0.8, KOJE_HOCH - 0.4, 9.6, s * 12, (KOJE_HOCH - 0.4) / 2, -4.9, W.F.blech, M.Metal, W.S.blech, true, nil, nil, nil, "Seitenwand")
 	end
-	kasten(b, 25.4, 1.5, 5, 0, 17.7, 1.6, STAHL2, M.Metal)
-	kasten(b, 21.6, 0.2, 0.3, 0, 16.8, 3.6, heller(f, 0.35), M.Neon)
+	W.kasten(b, 25.4, 2.6, 5, 0, 17.4, 1.6, W.F.blech2, M.Metal, W.S.platten)
+	W.kasten(b, 25.6, 0.5, 0.5, 0, 16.2, 4.1, W.F.rost, M.CorrodedMetal, W.S.rost)
+	kasten(b, 20, 0.2, 0.3, 0, 15.95, 3.4, heller(f, 0.35), M.Neon)
 	-- zwei Strahler unter dem Sturz; nur einer leuchtet wirklich
-	for _, s in { -1, 1 } do walze(b, 0.4, 1.2, s * 6, 16.8, 2.2, WARM, M.Neon) end
+	for _, s in { -1, 1 } do walze(b, 0.4, 1.2, s * 6, 15.9, 2.2, WARM, M.Neon) end
 	local l = neu("Kojenlicht", nil, Vector3.new(0.4, 0.4, 0.4), b * CFrame.new(0, 13.5, 5), WARM, M.SmoothPlastic)
 	l.Transparency = 1
-	licht(l, heller(f, 0.4), 24, 0.6)
-	-- Schaufenster: Man sieht hinein, läuft aber nicht hinein
-	-- So hoch wie die Hallenwand: Über Geräte, Statuen und Kübel (fest seit Huelle.luau) kam man über 12 Studs hinein und nie wieder heraus
-	local sperre = neu("Sperre", nil, Vector3.new(24.6, 34, 0.6), b * CFrame.new(0, 17, 7.6), STAHL, M.SmoothPlastic)
-	sperre.Transparency = 1
-	sperre.CanCollide = true
-	-- auch seitlich zu: Zwischen zwei Kojen kam man sonst durch den Pfeiler hinein
-	for _, s in { -1, 1 } do
-		local seite = neu("Sperre", nil, Vector3.new(0.6, 34, 8), b * CFrame.new(s * 12, 17, 3.6), STAHL, M.SmoothPlastic)
-		seite.Transparency = 1
-		seite.CanCollide = true
-	end
+	licht(l, heller(f, 0.4), 26, 0.75)
+	-- Schaufenster: Man sieht hinein, läuft aber nicht hinein – auch nicht seitlich durch den Pfeiler
+	sperre(b, 24.6, 0.6, 0, 7.6)
+	for _, s in { -1, 1 } do sperre(b, 0.6, 8, s * 12, 3.6) end
 	fertig(b)
 end
 
@@ -441,11 +406,11 @@ local function trophaeen(b: CFrame)
 end
 
 -- ---------------------------------------------------------------------------------------------------------
--- Werkstatt (Osten), Ölbar (Westen) und Spielautomaten
+-- Werkstatt (Osten), Ersatzteil-Theke (Westen) und Spielautomaten
 -- ---------------------------------------------------------------------------------------------------------
 local function werkstatt(b: CFrame)
 	-- Hebebühne mit halb fertigem Roboter, zwei Greifarme, Werkzeugwand
-	walze(b, 0.5, 8, 0, 0.25, 3, STAHL, M.DiamondPlate)
+	walze(b, 0.5, 8, 0, 0.25, 3, STAHL, M.DiamondPlate):SetAttribute("Klang", "maschine") -- hört client/Effekthalle.luau
 	walze(b, 0.12, 8.2, 0, 0.54, 3, ROT, M.Neon) -- oben bei 0,6: so hoch darf man noch darübergehen (Huelle.luau)
 	pcall(function()
 		local f = Bau.roboter({ name = "Statue", farbe = c(150, 156, 168), akzent = ROT, mass = 1.25, schlicht = true })
@@ -501,161 +466,95 @@ local function werkstatt(b: CFrame)
 	for i = 0, 9 do kasten(b, 1.1, 0.06, 0.7, -9.9 + i * 2.2, 0.16, 8, if i % 2 == 0 then GOLD else DUNKEL, M.SmoothPlastic, nil, 0.5) end
 end
 
-local function oelbar(b: CFrame)
-	-- Theke mit Hockern, dahinter das Flaschenregal
-	kasten(b, 18, 3.4, 1.8, 0, 1.9, 4.6, c(84, 52, 40), M.WoodPlanks)
-	kasten(b, 18.8, 0.4, 2.8, 0, 3.8, 4.7, c(52, 58, 76), M.Marble)
-	kasten(b, 18, 0.14, 0.14, 0, 0.5, 5.6, MAGENTA, M.Neon)
-	kasten(b, 18, 0.14, 0.14, 0, 3.4, 5.6, MAGENTA, M.Neon)
+-- Theke für Ersatzteile (bis zum 26.12. stand hier eine Bar mit Flaschen und Gläsern – so etwas gehört nicht in ein Spiel für Kinder):
+-- Werkbank mit Schraubstock, Zahnrädern und Lötlampe, dahinter das Regal, bedient von einem Roboter. Maße und Zahl der Teile wie vorher
+local ROST, EISEN, LACK = c(126, 78, 54), c(92, 98, 110), c(176, 52, 44)
+-- stehendes Zahnrad, die Achse zeigt nach vorn: Scheibe, zwei gedrehte Vierecke als Zähne, dunkle Nabe
+local function zahnrad(b: CFrame, d: number, x: number, y: number, z: number, f: Color3, dreh: number)
+	for i = 0, 1 do kasten(b, d * 0.8, d * 0.8, 0.26, x, y, z, f, M.Metal, nil, nil, dreh + i * PI / 4) end
+	rad(b, 0.34, d * 0.62, x, y, z, dunkler(f, 0.3), M.Metal)
+	rad(b, 0.44, d * 0.24, x, y, z, DUNKEL, M.Metal).Name = "Feinheit"
+end
+local REGAL: { (b: CFrame, x: number, y: number, k: number) -> () } = {
+	function(b, x, y, k) zahnrad(b, 1.5, x, y + 0.72, -1.1, if k % 2 == 0 then EISEN else ROST, k * 0.4) end,
+	function(b, x, y, k) -- Druckfeder: Windungen auf einem dunklen Dorn
+		walze(b, 1.5, 0.5, x, y + 0.75, -1.2, DUNKEL, M.Metal)
+		for i = 0, 2 do walze(b, 0.2, 0.95, x, y + 0.24 + i * 0.5, -1.2, if k % 2 == 0 then HELL else ROST, M.Metal) end
+	end,
+	function(b, x, y, k) -- Akku: Block mit zwei Polen und Ladestreifen
+		kasten(b, 1.3, 1.15, 1, x, y + 0.58, -1.2, STAHL2, M.Metal)
+		kasten(b, 0.9, 0.16, 0.06, x, y + 0.75, -0.68, if k % 2 == 0 then GRUEN else c(255, 200, 74), M.Neon)
+		kasten(b, 0.9, 0.2, 0.3, x, y + 1.24, -1.2, c(196, 122, 66), M.Metal).Name = "Feinheit"
+	end,
+	function(b, x, y, k) -- Kanister mit Griff und Einfüllstutzen
+		kasten(b, 1.35, 1.2, 0.8, x, y + 0.6, -1.2, if k % 2 == 0 then LACK else c(92, 98, 66), M.Metal)
+		kasten(b, 0.8, 0.16, 0.26, x - 0.15, y + 1.5, -1.2, DUNKEL, M.Metal)
+		walze(b, 0.36, 0.34, x + 0.45, y + 1.34, -1.2, DUNKEL, M.Metal).Name = "Feinheit"
+	end,
+	function(b, x, y, k) -- offene Blechdose voll Schrauben
+		walze(b, 0.9, 1.15, x, y + 0.45, -1.2, EISEN, M.Metal)
+		walze(b, 0.34, 1.2, x, y + 0.42, -1.2, if k % 2 == 0 then LACK else c(206, 158, 50), M.Metal)
+		kasten(b, 0.7, 0.26, 0.6, x, y + 0.98, -1.2, HELL, M.Metal, 0.3, 0.6, 0.2).Name = "Feinheit"
+	end,
+}
+local function ersatzteile(b: CFrame)
+	-- Werkbank mit Stahlplatte; davor zwei Reifenstapel und zwei Stapel schräger Kisten (nichts, worauf man sitzt)
+	kasten(b, 18, 3.4, 1.8, 0, 1.9, 4.6, c(66, 72, 84), M.DiamondPlate)
+	kasten(b, 18.8, 0.4, 2.8, 0, 3.8, 4.7, c(108, 114, 126), M.Metal)
+	kasten(b, 18.4, 0.3, 0.2, 0, 0.5, 5.55, ROST, M.CorrodedMetal).Name = "Feinheit"
+	kasten(b, 18, 0.14, 0.14, 0, 3.4, 5.6, c(255, 150, 60), M.Neon)
 	for i, x in { -7.4, -4.6, 4.6, 7.4 } do -- die Mitte bleibt frei für den Namen
-		walze(b, 2.2, 0.3, x, 1.2, 7.4, HELL, M.Metal)
-		walze(b, 0.4, 1.7, x, 2.5, 7.4, if i % 2 == 0 then c(214, 60, 70) else CYAN:Lerp(SCHWARZ, 0.35), M.Leather)
-		walze(b, 0.16, 1.3, x, 0.12, 7.4, STAHL2, M.Metal)
-	end
-	kasten(b, 18.4, 10.6, 0.4, 0, 5.3, -2, c(46, 34, 40), M.WoodPlanks) -- Rückwand unter der Bestenliste
-	for k, y in { 4.4, 6.6, 8.8 } do
-		kasten(b, 17, 0.3, 1.6, 0, y, -1.2, HOLZ2, M.Wood)
-		kasten(b, 17, 0.1, 0.1, 0, y - 0.1, -0.35, if k == 2 then CYAN else MAGENTA, M.Neon)
-		for i = 0, 10 do
-			local x = -7.6 + i * 1.52
-			local f = ({ c(255, 190, 60), c(70, 220, 150), c(236, 84, 84), c(94, 160, 255), c(220, 130, 255) })[1 + (i * 2 + k) % 5]
-			local h = 0.8 + ((i * 5 + k) % 4) * 0.16
-			walze(b, h, 0.66, x, y + 0.15 + h / 2, -1.2, dunkler(f, 0.18), if (i + k) % 3 == 0 then M.Metal else M.Glass)
-			walze(b, 0.36, 0.28, x, y + 0.33 + h, -1.2, DUNKEL, M.Metal)
+		if i == 1 or i == 4 then
+			for k = 0, 2 do walze(b, 0.72, 2, x + k % 2 * 0.14, 0.41 + k * 0.76, 7.4, if k == 1 then c(44, 46, 52) else c(26, 27, 31), M.Rubber) end
+		else
+			kasten(b, 1.9, 1.1, 1.6, x, 0.6, 7.4, c(82, 92, 58), M.Metal, nil, 0.12)
+			kasten(b, 1.5, 0.9, 1.3, x + 0.1, 1.6, 7.4, ROST, M.CorrodedMetal, nil, -0.3)
+			kasten(b, 1.56, 0.16, 0.5, x + 0.1, 1.7, 7.4, c(255, 176, 60), M.Metal, nil, -0.3).Name = "Feinheit"
 		end
 	end
-	-- Zapfhahn, Gläser, Barkeeper
-	walze(b, 1.7, 0.5, -4, 4.8, 4.4, GOLD, M.Metal)
-	rohr(b, 1.5, 0.4, -4, 5.6, 4.4, GOLD, M.Metal)
-	for _, s in { -0.6, 0.6 } do kasten(b, 0.2, 0.9, 0.2, -4 + s, 5.2, 4.9, c(214, 60, 70), M.SmoothPlastic) end
-	for i = 0, 3 do
-		walze(b, 0.9, 0.6, 1.4 + i * 1.9, 4.45, 5 - (i % 2) * 0.5, c(190, 216, 232), M.Glass).Transparency = 0.45
-		walze(b, 0.55, 0.5, 1.4 + i * 1.9, 4.3, 5 - (i % 2) * 0.5, if i % 2 == 0 then GOLD else c(70, 220, 150), M.Neon)
+	kasten(b, 18.4, 10.6, 0.4, 0, 5.3, -2, c(58, 64, 74), M.Metal) -- Rückwand unter der Bestenliste
+	for k, y in { 4.4, 6.6, 8.8 } do
+		kasten(b, 17, 0.3, 1.6, 0, y, -1.2, c(82, 88, 98), M.Metal)
+		kasten(b, 17, 0.1, 0.1, 0, y - 0.1, -0.35, c(255, 170, 84), M.Neon)
+		for i = 0, 6 do
+			local x = -7.5 + i * 2.5
+			if k == 1 and i > 2 and i < 5 then continue end -- hier steht der Roboter davor
+			REGAL[1 + (i * 2 + k * 3) % 5](b, x, y + 0.15, i + k)
+		end
 	end
+	-- Schraubstock: fester Backen, loser Backen, Spindel mit Knebel
+	kasten(b, 1.5, 0.5, 1.7, -4, 4.25, 4.7, c(52, 82, 112), M.Metal):SetAttribute("Klang", "theke") -- hört client/Effekthalle.luau
+	for i = 0, 1 do kasten(b, 1.7, 1, 0.5, -4, 4.95, 4.35 + i * 0.95, c(52, 82, 112), M.Metal) end
+	rad(b, 1.2, 0.34, -4, 4.75, 6, HELL, M.Metal)
+	kasten(b, 1.6, 0.16, 0.16, -4, 4.75, 6.5, HELL, M.Metal, nil, nil, 0.4).Name = "Feinheit"
+	-- drei Zahnräder, aufeinandergelegt
+	for i = 0, 2 do
+		local d = 1.9 - i * 0.45
+		for q = 0, 1 do kasten(b, d * 0.8, 0.3, d * 0.8, 0.9, 4.15 + i * 0.32, 4.8, ({ EISEN, ROST, HELL })[1 + i], M.Metal, nil, i * 0.3 + q * PI / 4) end
+	end
+	-- Lötlampe: Messingtank, gebogenes Rohr, kleine blaue Flamme
+	walze(b, 0.9, 0.9, 7, 4.45, 4.7, c(190, 140, 62), M.Metal)
+	rohr(b, 1.1, 0.26, 6.6, 5.1, 4.7, HELL, M.Metal).Name = "Feinheit"
+	kasten(b, 0.6, 0.14, 0.14, 5.8, 5.1, 4.7, c(120, 190, 255), M.Neon).Name = "Feinheit"
 	pcall(function()
-		local f = Bau.roboter({ name = "Statue", farbe = c(196, 84, 60), akzent = MAGENTA, hut = 3, mass = 1.1, schlicht = true })
+		local f = Bau.roboter({ name = "Statue", farbe = c(196, 84, 60), akzent = c(255, 150, 60), hut = 3, mass = 1.1, schlicht = true })
 		local hum = f:FindFirstChildOfClass("Humanoid")
 		if hum then hum:Destroy() end
 		f:PivotTo(b * CFrame.new(3.4, 1.3 + 2.3 * 1.1, 2.2) * CFrame.Angles(0, PI, 0))
 		festmachen(f)
 	end)
-	kasten(b, 4, 1.2, 2.2, 3.4, 0.6, 2.2, STAHL2, M.DiamondPlate) -- Tritt für den Barkeeper
-	local tafel = kasten(b, 6, 1.8, 0.12, 0, 2, 5.56, DUNKEL, M.SmoothPlastic)
-	text(tafel, "ÖLBAR", MAGENTA, 0.08, 0.84)
-end
-
-local function spielautomat(b: CFrame, f: Color3, nr: number)
-	kasten(b, 3.4, 3.8, 3, 0, 1.9, 0, dunkler(f, 0.55), M.Metal)
-	kasten(b, 3.4, 4.6, 1.9, 0, 6.1, -0.55, dunkler(f, 0.55), M.Metal)
-	kasten(b, 3.5, 1.1, 2.5, 0, 8.6, -0.25, f, M.Neon)
-	kasten(b, 3.3, 0.3, 1.7, 0, 3.95, 0.8, STAHL2, M.Metal, 0.2)
-	local bild = kasten(b, 2.8, 2.5, 0.1, 0, 6.2, 0.45, c(10, 14, 34), M.SmoothPlastic, -0.12)
-	-- auf dem Bildschirm: der Endgegner – Augen, Fangzähne, und unten der eigene Jäger, der auf ihn feuert
-	local boss = ({ GRUEN, MAGENTA, CYAN, ROT })[1 + nr % 4]
-	for _, s in { -1, 1 } do
-		eck(bild.CFrame, 0.06, s * 1.12, 0.5, 0.06, if s > 0 then PI + 0.36 else -0.36, 0.96, -s * 0.46, boss, M.Neon)
-		eck(bild.CFrame, 0.06, s * 0.62, 0.08, 0.06, -PI / 2 - s * 0.1, 0.62, -s * 0.3, WEISS, M.Neon)
-	end
-	eck(bild.CFrame, 0.06, 0.2, -1.1, 0.06, PI / 2, 0.52, 0.4, WEISS, M.Neon)
-	kasten(bild.CFrame, 0.08, 0.36, 0.06, 0.1, -0.36, 0.06, ROT, M.Neon)
-	kasten(b, 0.16, 0.7, 0.16, -0.8, 4.4, 0.9, HELL, M.Metal)
-	kugel(b, 0.42, -0.8, 4.85, 0.9, c(226, 58, 52), M.SmoothPlastic)
-	for i = 0, 2 do walze(b, 0.16, 0.36, 0.3 + i * 0.5, 4.2, 0.9, ({ GOLD, CYAN, MAGENTA })[1 + i], M.Neon) end
-	for _, s in { -1, 1 } do kasten(b, 0.12, 8.4, 0.12, s * 1.74, 4.4, 0.4, f, M.Neon) end
-	kasten(b, 0.7, 0.9, 0.06, 0, 1.6, 1.52, DUNKEL, M.Metal)
-	kasten(b, 0.1, 0.4, 0.08, 0, 1.7, 1.55, GOLD, M.Neon)
+	kasten(b, 4, 1.2, 2.2, 3.4, 0.6, 2.2, STAHL2, M.DiamondPlate) -- Tritt für den Roboter hinter der Theke
+	local tafel = kasten(b, 8, 1.8, 0.12, 0, 2, 5.56, DUNKEL, M.SmoothPlastic)
+	text(tafel, "ERSATZTEILE", c(255, 170, 84), 0.08, 0.84)
 end
 
 -- ---------------------------------------------------------------------------------------------------------
--- Oben: Lichterketten, Träger; Mitte: Hologramm; Portale: Scheiben; Luft: Drohnen
+-- Portale: Scheiben; Luft: Drohnen
 -- ---------------------------------------------------------------------------------------------------------
-local BUNT = { c(255, 210, 120), c(255, 120, 110), c(120, 220, 255), c(170, 255, 150), c(230, 150, 255) }
-local function kette(a: Vector3, b: Vector3, hang: number, nr: number)
-	local n = 7
-	local vor = a
-	for i = 1, n do
-		local t = i / n
-		local p = a:Lerp(b, t) - Vector3.new(0, 4 * hang * t * (1 - t), 0)
-		stab(vor, p, 0.12, DUNKEL, M.Leather)
-		if i < n then
-			neu("Detail", KUGEL, Vector3.new(0.8, 0.8, 0.8), CFrame.new(p - Vector3.new(0, 0.55, 0)), BUNT[1 + (i + nr) % #BUNT], M.Neon)
-			neu("Detail", nil, Vector3.new(0.3, 0.36, 0.3), CFrame.new(p - Vector3.new(0, 0.1, 0)), DUNKEL, M.Metal)
-		end
-		vor = p
-	end
-end
-
-local function lebend(art: string, tempo: number, eltern: Instance): Model
-	local m = Instance.new("Model")
-	m.Name = "Beweglich"
-	m:SetAttribute("Leben", art)
-	m:SetAttribute("Tempo", tempo)
-	m.Parent = eltern
-	return m
-end
-
-local function hologramm(leben: Instance)
-	-- Ringe aus einzelnen Bögen drehen sich gegeneinander
-	for i, r in { { 6.6, 14, CYAN, 0.5 }, { 8.2, 18, ROT, -0.32 }, { 5, 10, CYAN, -0.75 } } do
-		local radius, n = r[1] :: number, r[2] :: number
-		local y = ({ 4.6, 15.5, 20.5 })[i]
-		local m = lebend("ring", r[4] :: number, leben)
-		neu("Nabe", nil, Vector3.new(0.2, 0.2, 0.2), CFrame.new(mitte + Vector3.new(0, y, 0)), STAHL, M.SmoothPlastic, m).Transparency = 1
-		for k = 1, n do
-			local w = k * 2 * PI / n
-			if k % (n / 2) ~= 0 then -- zwei Lücken: so sieht man die Drehung
-				neu("Bogen", nil, Vector3.new(2 * PI * radius / n * 1.03, 0.26, 0.5), CFrame.new(mitte + Vector3.new(math.sin(w) * radius, y, math.cos(w) * radius)) * CFrame.Angles(0, w, 0), r[3] :: Color3, M.Neon, m)
-			end
-		end
-	end
-	-- der große Roboter aus Licht
-	pcall(function()
-		local f = Bau.roboter({ name = "Hologramm", farbe = c(90, 220, 255), akzent = WEISS, arm = c(60, 170, 255), waffe = 1, mass = 2.6, schlicht = true })
-		local hum = f:FindFirstChildOfClass("Humanoid")
-		if hum then hum:Destroy() end
-		for _, t in f:GetDescendants() do
-			if t:IsA("BasePart") then
-				t.CanCollide, t.CanQuery, t.CanTouch, t.CastShadow, t.Massless = false, false, false, false, true
-				if t.Transparency < 1 then
-					local auge = t.Material == M.Neon
-					t.Material = if auge then M.Neon else M.ForceField
-					t.Transparency = if auge then 0.35 else 0.1
-					t.Color = if auge then c(210, 250, 255) else c(70, 200, 255)
-				end
-			end
-		end
-		local wurzel = f.PrimaryPart :: BasePart
-		f:PivotTo(CFrame.new(mitte + Vector3.new(0, 2 + 2.3 * 2.6, 0)))
-		wurzel.Anchored = true
-		f:SetAttribute("Leben", "holo")
-		f:SetAttribute("Tempo", 0.45)
-		f.Parent = leben
-	end)
-	-- Lichtkegel vom Podest
-	local k = neu("Lichthof", WALZE, Vector3.new(17, 11, 11), CFrame.new(mitte + Vector3.new(0, 10.4, 0)) * CFrame.Angles(0, 0, PI / 2), CYAN, M.Neon)
-	k.Transparency = 0.95
-	for i = 0, 5 do -- Projektoren am Rand
-		local b = platz(i * 60 + 30, 9.4) * CFrame.new(0, 1.9, 0)
-		kasten(b, 1.3, 0.9, 1.6, 0, 0.45, 0, STAHL2, M.Metal, 0.35)
-		kasten(b, 0.9, 0.5, 0.2, 0, 0.8, -0.8, CYAN, M.Neon, 0.35)
-	end
-end
-
--- Portale: Der Server stellt nur die dunkle, ovale Scheibe in den Rahmen. Den Strudel darin zeichnet jeder Rechner selbst (client/Portalbild.luau)
-local function portaltiefe(leben: Instance, nr: number, grad: number, f: Color3)
-	-- platz schaut nach außen, die Scheibe schaut mit +Z zur Mitte der Halle
-	local tief = neu("Portaltiefe", nil, Vector3.new(16.4, 21.8, 0.3), platz(grad, 50) * CFrame.new(0, 12, -6.6), f:Lerp(SCHWARZ, 0.9), M.SmoothPlastic, leben)
-	local oval = Instance.new("SpecialMesh")
-	oval.MeshType = Enum.MeshType.Sphere
-	oval.Parent = tief
-	tief:SetAttribute("Nr", nr)
-	tief:SetAttribute("Farbe", f)
-end
-
 local function drohne(leben: Instance, i: number)
-	local m = lebend("drohne", 1, leben)
+	local m = W.lebend(leben, "drohne", 1)
 	m.Name = "Flieger"
-	local bahn: { [string]: number } = { BahnX = mitte.X, BahnZ = mitte.Z, BahnR = 24 + i * 9, BahnS = 0.9, BahnY = 19 + i * 2.4, BahnT = (if i % 2 == 0 then -0.2 else 0.24), BahnW = i * 2.1 }
+	local bahn: { [string]: number } = { BahnX = mitte.X, BahnZ = mitte.Z - 8, BahnR = 20 + i * 5, BahnS = 0.9, BahnY = 27 + i * 3.4, BahnT = (if i % 2 == 0 then -0.2 else 0.24), BahnW = i * 2.1 }
 	for n, v in bahn do m:SetAttribute(n, v) end
 	local b = CFrame.new(mitte + Vector3.new(20, 20, i * 6))
 	local f = ({ ROT, CYAN, MAGENTA })[i]
@@ -665,7 +564,7 @@ local function drohne(leben: Instance, i: number)
 	neu("Licht", nil, Vector3.new(0.8, 0.26, 0.8), b, f, M.Neon, m)
 end
 
--- Alles aufbauen; o: das Lager, aus dem Lobby.luau die Teile in Häppchen in die Halle holt
+-- Kojen, Werkstatt und Ersatzteil-Theke; o: das Lager, aus dem Lobby.luau die Teile in Häppchen in die Halle holt
 function H.bauen(o: Instance, m: Vector3)
 	ziel, mitte = o, m
 	koje(1, ROT, c(38, 42, 56), M.Metal, arsenal)
@@ -674,21 +573,13 @@ function H.bauen(o: Instance, m: Vector3)
 	koje(4, CYAN, c(52, 44, 42), M.WoodPlanks, brett)
 	koje(5, ROT, c(50, 42, 34), M.Metal, treppe)
 	koje(6, CYAN, c(40, 48, 66), M.WoodPlanks, trophaeen)
-	werkstatt(platz(90, 70))
-	oelbar(platz(270, 70.5))
-	for i, g in { 23, 26.5, 30, -23, -26.5, -30 } do spielautomat(platz(g, 73.4), ({ MAGENTA, CYAN, GOLD })[1 + i % 3], i) end
-	-- Lichterketten von der Mitte der Decke zu den Pfeilern
-	for i = 0, 11 do
-		local g = i * 30 + 7.5
-		local a, b = platz(g, 14).Position + Vector3.new(0, 35.5, 0), platz(g, 75).Position + Vector3.new(0, 29, 0)
-		kette(a, b, 4.5, i)
-	end
-	local leben = Instance.new("Folder")
-	leben.Name = "Leben"
-	hologramm(leben)
-	for i, g in { -48, 0, 48 } do portaltiefe(leben, i, g, ({ GRUEN, CYAN, ROT })[i]) end
+	werkstatt(platz(HM.WERKSTATT, HM.RADIUS - 6))
+	ersatzteile(platz(360 - HM.WERKSTATT, HM.RADIUS - 3.6))
+end
+-- Was sich in der Luft und in den Portalen bewegt, kommt in den Ordner „Leben“
+function H.beleben(leben: Instance, m: Vector3)
+	mitte = m
 	for i = 1, 3 do drohne(leben, i) end
-	leben.Parent = o
 end
 
 return H

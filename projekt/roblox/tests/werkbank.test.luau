@@ -1917,6 +1917,8 @@ do
 	for _, t in halle:GetDescendants() do
 		if t:IsA("BasePart") then
 			local g = math.max(t.Size.X, t.Size.Y, t.Size.Z)
+			-- die neue Halle hat fast keine Lichthöfe mehr, dafür „Feinheit“ (Gitterstäbe, Fugen, Schläuche): auch die gibt es nur auf „Hoch“
+			if t.Name == "Feinheit" and t.Transparency < 1 and t:GetAttribute("Huelle") == nil and not schrift(t) then table.insert(hoefe, t) end
 			if t.Name == "Lichthof" or t.Name == "PortalStrahl" then
 				table.insert(hoefe, t)
 			elseif schrift(t) then
@@ -1944,8 +1946,8 @@ do
 	Lei.setze(1)
 	lauf(3)
 	local hoch = zaehlen(hoefe, zuSehen)
-	pruefe("Grafik: „Mittel“ blendet die Lichthöfe der Lobby nur aus, „Hoch“ zeigt sie alle wieder", #hoefe > 10 and mittel == 0 and da == #hoefe and hoch == #hoefe,
-		#hoefe .. " Lichthöfe: auf Mittel zu sehen " .. mittel .. ", noch da " .. da .. ", danach auf Hoch " .. hoch)
+	pruefe("Grafik: „Mittel“ blendet Lichthöfe und Feinheiten der Lobby nur aus, „Hoch“ zeigt sie alle wieder", #hoefe > 10 and mittel == 0 and da == #hoefe and hoch == #hoefe,
+		#hoefe .. " Teile: auf Mittel zu sehen " .. mittel .. ", noch da " .. da .. ", danach auf Hoch " .. hoch)
 	-- b) Niedrig: kleine Zierde fällt weg, Schilder und Statuen bleiben (winzige Teile der Statuen dürfen fehlen)
 	Lei.setze(3)
 	lauf(5)

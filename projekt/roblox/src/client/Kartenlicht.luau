@@ -213,6 +213,7 @@ function KL.pruefen()
 		end
 		-- Jedes Mal, nicht nur beim ersten: Kommt „Karte weg“ ein Bild früher an als das neue Grundlicht, hätte das alte sonst das letzte Wort
 		if grund then KB.setzen(KB.werte(grund)) end
+		Leistung.wolken()
 		return
 	end
 	local stufe = Leistung.stufe
@@ -229,6 +230,7 @@ function KL.pruefen()
 		KL.an, KL.stufe = name, stufe
 	end
 	KB.setzen(werte :: KB.Werte)
+	Leistung.wolken()
 	local zeigen = Leistung.sparen < 2 -- Entlastung für „Auto“: zuerst ohne Lichtbahnen
 	for _, b in baender do
 		if b.Enabled ~= zeigen then b.Enabled = zeigen end

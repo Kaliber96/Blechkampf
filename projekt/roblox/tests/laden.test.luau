@@ -870,6 +870,33 @@ if teil(11) then
 	M.lauf(0.6)
 	k = pg:FindFirstChild("LadenKaufen_vip", true)
 	pruefe("Handy: Knopf über die volle Breite, 44 hoch", k.Size.X.Scale == 1 and k.Size.Y.Offset >= 44)
+	-- Mit dem Reiter „Laden“ stehen elf Knöpfe in der Leiste. Die Abstimmung mit ihren sieben Kacheln (25.12.) muss daneben auch auf dem kleinsten Handy ganz zu sehen sein
+	do
+		local s0 = table.clone(Gui.stand)
+		s0.phase, s0.wartet, s0.rest = "pause", false, 15
+		Gui.standNeu(s0)
+		Gui.menu(true, "spielen")
+		M.lauf(0.6)
+		local feld = pg:FindFirstChild("Abstimmung", true)
+		local fenster = feld and feld:FindFirstAncestorOfClass("ScrollingFrame")
+		local n, raus = 0, 0
+		for i = 1, 7 do
+			local b = feld and feld:FindFirstChild("Wahl" .. i)
+			if not b then continue end
+			n += 1
+			local p, g, q, w = b.AbsolutePosition, b.AbsoluteSize, fenster.AbsolutePosition, fenster.AbsoluteSize
+			if p.X < q.X - 0.5 or p.Y < q.Y - 0.5 or p.X + g.X > q.X + w.X + 0.5 or p.Y + g.Y > q.Y + w.Y + 0.5 or math.min(g.X, g.Y) < 44 then raus += 1 end
+		end
+		local leiste, knoepfe, eng, bis = reiter.Parent, 0, 999, 0
+		for _, b in leiste:GetChildren() do
+			if not b:IsA("GuiObject") or not b.Visible then continue end
+			knoepfe += 1
+			eng = math.min(eng, b.AbsoluteSize.X)
+			bis = math.max(bis, b.AbsolutePosition.X + b.AbsoluteSize.X)
+		end
+		pruefe("Handy 568 × 320 mit Laden: elf Knöpfe passen in die Leiste, die sieben Kacheln der Abstimmung sind ganz zu sehen", n == 7 and raus == 0 and knoepfe == 11 and eng >= 36 and bis <= leiste.AbsolutePosition.X + leiste.AbsoluteSize.X + 0.5,
+			n .. " Kacheln, " .. raus .. " draußen; " .. knoepfe .. " Knöpfe, schmalster " .. math.floor(eng) .. " px, Leiste bis " .. math.floor(bis) .. " von " .. math.floor(leiste.AbsolutePosition.X + leiste.AbsoluteSize.X))
+	end
 	kam.ViewportSize = altB
 	-- Fenster-Anfrage unterwegs, Menü zu
 	Gui.menu(true, "laden")

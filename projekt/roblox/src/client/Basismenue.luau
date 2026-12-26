@@ -1,13 +1,14 @@
 --!strict
 -- Raketenkrieg: das Basis-Menü am Bildrand. Die schmale Leiste ist im Match immer da: eigener Schrott, die drei Abteile (die Zahl daran sagt, wie viel
 -- man sich gerade leisten kann) und die beste Rakete, die bereit ist. Ein Druck auf ein Abteil (Taste B, Steuerkreuz runter, Knopf BASIS) klappt es am
--- Rand auf; das Spiel läuft daneben weiter, laufen geht auch. Gekauft wird mit den Tasten 1 bis 9, einem Klick, einem Tipp oder dem Steuerkreuz und A.
+-- Rand auf; das Spiel läuft daneben weiter, laufen geht auch. Gekauft wird mit den Tasten 1 bis 9 und 0, einem Klick, einem Tipp oder dem Steuerkreuz und A.
 -- Ob ein Kauf geht, sagt immer der Server (s.rk.warum). Geändert wird nur, was sich mit einem neuen Stand wirklich ändert; je Bild rechnet hier nichts.
 local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local CAS = game:GetService("ContextActionService")
 local RD: any = require(RS.Shared.RaketenDaten)
 local R = require(RS.Shared.Regeln)
+local X = require(RS.Shared.RkZusatz)
 local Netz = require(RS.Shared.Netz)
 local Glas = require(script.Parent.Glas)
 local Werk = require(script.Parent.Werk)
@@ -181,6 +182,92 @@ local MODELL: { [string]: (any) -> () } = {
 		t.z(3, 0.35, 0, -2, 0, DUNKEL, "y", METALL)
 		t.schaedel(0, -0.2, 1.25, 0.62, HELL, GLUT)
 	end,
+	-- Seit den Zusätzen (RkZusatz.luau)
+	stoer = function(t) -- Störsender: Spulenturm im Stahlgerüst, oben zwei Schüsseln und Dornen
+		sockel(t, 3)
+		t.z(0.9, 3, 0, -0.1, 0, DUNKEL, "y", METALL)
+		for i = 0, 2 do
+			t.z(1.7, 0.42, 0, -1.1 + i * 0.85, 0, rgb(198, 120, 64), "y", METALL)
+			t.z(1.78, 0.14, 0, -0.75 + i * 0.85, 0, GLUT, "y", NEON)
+		end
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				t.stab(Vector3.new(x * 1.1, -1.7, z * 1.1), Vector3.new(x * 0.95, 1.4, z * 0.95), 0.26, STAHL, METALL)
+				t.zacke(0.34, 0.8, 0.26, x * 0.95, 1.4, z * 0.95, HELL, METALL, grad(0, 0, -x * 16))
+			end
+		end
+		t.q(3.6, 0.22, 0.3, 0, 1.75, 0, DUNKEL, METALL)
+		t.k(0.7, 0, 2.1, 0, ROT, NEON)
+		for _, s in { -1, 1 } do
+			t.z(1.3, 0.2, s * 1.6, 1.85, 0.3, HELL, "z", METALL, grad(-14, s * 16, 0))
+			t.z(0.7, 0.24, s * 1.6, 1.85, 0.36, DUNKEL, "z", METALL, grad(-14, s * 16, 0))
+			t.stab(Vector3.new(s * 1.6, 1.85, 0.4), Vector3.new(s * 1.75, 1.95, 1.1), 0.1, ROT, METALL)
+		end
+	end,
+	netz = function(t) -- Fangnetz: eine Rakete hängt mit der Nase voran in Stahlseilen
+		for _, s in { -1, 1 } do
+			t.stab(Vector3.new(s * 2, -2, 0), Vector3.new(s * 2, 1.9, 0), 0.34, DUNKEL, METALL)
+			t.zacke(0.44, 0.7, 0.3, s * 2, 1.9, 0, ROT, METALL)
+		end
+		for i = 0, 4 do
+			local y = 1.7 - i * 0.62
+			local tief = 0.5 + i * 0.28
+			t.stab(Vector3.new(-2, y, 0), Vector3.new(0, y - tief, 0.4), 0.09, HELL, METALL)
+			t.stab(Vector3.new(2, y, 0), Vector3.new(0, y - tief, 0.4), 0.09, HELL, METALL)
+		end
+		for i = -2, 2 do t.stab(Vector3.new(i * 0.72, 1.55 - (2 - math.abs(i)) * 0.42, 0.2), Vector3.new(i * 0.42, -1.7, 0.5), 0.09, HELL, METALL) end
+		local r = grad(0, 0, 14)
+		t.z(0.95, 2, 0.25, 0.5, 0.75, STAHL, "y", METALL, r)
+		t.k(0.95, 0.5, -0.52, 0.75, ROT, METALL)
+		t.z(1, 0.24, 0.3, 0.2, 0.75, GOLD, "y", METALL, r)
+		for _, s in { -1, 1 } do t.w(0.16, 0.9, 0.8, 0.02 + s * 0.6, 1.25, 0.75, ROT, METALL, grad(0, 90 * s, 0)) end
+		t.zacke(0.6, 1.1, 0.3, -0.05, 1.55, 0.75, GLUT, NEON, r)
+	end,
+	duese = function(t) -- Sprungdüse: zwei Triebwerke auf dem Rücken, Flammen nach unten
+		t.q(2.2, 1.9, 0.9, 0, 0.5, -0.3, DUNKEL, METALL)
+		t.schaedel(0, 0.75, 0.35, 0.5, HELL, GLUT)
+		for _, s in { -1, 1 } do
+			t.z(1.15, 2.5, s * 1.5, 0.5, 0, STAHL, "y", METALL)
+			t.k(1.15, s * 1.5, 1.75, 0, ROT, METALL)
+			t.z(1.22, 0.24, s * 1.5, 0.9, 0, GOLD, "y", METALL)
+			t.z(0.9, 0.5, s * 1.5, -0.9, 0, DUNKEL, "y", METALL)
+			t.w(0.16, 1.1, 1, s * 2.25, 0.2, 0, ROT, METALL, grad(0, 90 * s, 0))
+			t.zacke(0.95, 1.5, 0.5, s * 1.5, -1.05, 0, GLUT, NEON, grad(0, 0, 180))
+			t.zacke(0.5, 0.95, 0.56, s * 1.5, -1.05, 0.05, rgb(255, 226, 130), NEON, grad(0, 0, 180))
+		end
+	end,
+	feld = function(t) -- Reparaturfeld: Kasten mit vier Schweißarmen, darum ein Lichtkreis
+		t.reif(CFrame.new(0, -1.5, 0) * grad(90), 2.1, 0.16, rgb(120, 236, 130), 0, 18)
+		t.z(3.6, 0.16, 0, -1.7, 0, DUNKEL, "y", METALL)
+		t.q(1.5, 1.1, 1.5, 0, -1, 0, STAHL, METALL)
+		t.q(1.6, 0.2, 1.6, 0, -0.4, 0, ROT, METALL)
+		t.q(1, 0.5, 0.1, 0, -1, 0.78, rgb(120, 236, 130), NEON)
+		for i = 0, 3 do
+			local w = i * math.pi / 2 + 0.6
+			local a = Vector3.new(math.cos(w) * 0.5, -0.3, math.sin(w) * 0.5)
+			local b = Vector3.new(math.cos(w) * 1.35, 1.1, math.sin(w) * 1.35)
+			local c = Vector3.new(math.cos(w) * 1.75, -0.1, math.sin(w) * 1.75)
+			t.stab(a, b, 0.28, HELL, METALL)
+			t.stab(b, c, 0.2, ROT, METALL)
+			t.k(0.4, b.X, b.Y, b.Z, DUNKEL, METALL)
+			t.k(0.34, c.X, c.Y, c.Z, rgb(255, 244, 200), NEON)
+		end
+	end,
+	blick = function(t) -- Aufklärer: Drohne mit einem großen Auge und vier Rotoren
+		t.k(2, 0, 0, 0, STAHL, METALL)
+		t.z(1.3, 0.5, 0, 0, 0.85, DUNKEL, "z", METALL)
+		t.k(1, 0, 0, 0.95, rgb(255, 60, 50), NEON)
+		t.k(0.4, 0, 0, 1.4, DUNKEL, METALL)
+		for _, x in { -1, 1 } do
+			for _, z in { -1, 1 } do
+				t.stab(Vector3.new(x * 0.6, 0.3, z * 0.6), Vector3.new(x * 1.7, 0.85, z * 1.2), 0.22, DUNKEL, METALL)
+				t.z(1.5, 0.08, x * 1.7, 1.05, z * 1.2, HELL, "y", METALL)
+				t.z(0.34, 0.4, x * 1.7, 0.95, z * 1.2, ROT, "y", METALL)
+			end
+		end
+		t.q(0.5, 0.24, 0.1, 0, 0.72, 0.8, HELL, METALL, grad(0, 0, 0))
+		for _, s in { -1, 1 } do t.zacke(0.4, 1.1, 0.2, s * 0.6, -0.8, 0.2, ROT, METALL, grad(0, 0, 180 + s * 14)) end
+	end,
 }
 B.MODELL = MODELL
 local function bauBild(kasten: any, id: string, nr: number?): any
@@ -202,25 +289,45 @@ local function bauBild(kasten: any, id: string, nr: number?): any
 end
 
 -- ---------- Was es gibt ----------
-type Zeile = { was: number, id: string, nr: number?, name: string, text: string, werte: string?, preis: number, bau: number?, stufe: boolean?, verb: number? }
+type Zeile = { was: number, id: string, nr: number?, name: string, text: string, werte: string?, preis: number, bau: number?, stufe: boolean?, verb: number?, zusatz: boolean?, kom: number? }
 local AUSBAU = { "Mehr Leben, schießt schneller", "Mehr Leben, trifft öfter", "Stärkerer Schild, lädt schneller", "Mehr Leben, mehr Schrott" }
 local ABTEILE: { { name: string, kurz: string, zeichen: string, zeilen: { Zeile } } } = { { name = "Raketen", kurz = "Raketen", zeichen = "basis", zeilen = {} }, { name = "Verteidigung", kurz = "Verteidigung", zeichen = "wehr", zeilen = {} }, { name = "Verbesserungen", kurz = "Ausbau", zeichen = "ausbau", zeilen = {} } }
 do
 	for i, Rk in RD.RAKETEN do
-		if not Rk.rb then table.insert(ABTEILE[1].zeilen, { was = 4 + i, id = Rk.id, nr = i, name = Rk.n, text = Rk.d, preis = Rk.p,
-			werte = "Schaden " .. zahl(Rk.dmg) .. (if Rk.k then " × " .. Rk.k else "") .. ", Flugzeit " .. Rk.T .. " s" }) end
+		if not Rk.rb then table.insert(ABTEILE[1].zeilen, { was = 4 + i, id = Rk.id, nr = i, name = Rk.n, text = Rk.d, preis = Rk.p, zusatz = X.NEU[Rk.id] ~= nil,
+			werte = if Rk.nebel then "Rauch " .. Rk.nebel .. " s, Flugzeit " .. Rk.T .. " s" else "Schaden " .. zahl(Rk.dmg) .. (if Rk.k then " × " .. Rk.k else "") .. ", Flugzeit " .. Rk.T .. " s" }) end
 	end
 	table.sort(ABTEILE[1].zeilen, function(a: Zeile, b: Zeile): boolean
 		return if a.preis ~= b.preis then a.preis < b.preis else a.was < b.was
 	end)
 	for i, W in RD.BAUWERKE do
-		table.insert(ABTEILE[2].zeilen, { was = i - 1, id = W.id, name = W.n, text = W.d, preis = W.p, bau = if i <= 4 then i else nil })
+		local neu_ = i == X.STOER
+		table.insert(ABTEILE[2].zeilen, { was = if neu_ then X.KAUF.stoer else i - 1, id = W.id, name = W.n, text = W.d, preis = W.p, bau = if i <= 4 then i else nil, zusatz = neu_ })
 	end
+	table.insert(ABTEILE[2].zeilen, { was = X.KAUF.netz, id = "netz", name = "Fangnetz", text = "Fängt die nächste Rakete am Kern. Nicht Titan, nicht Bohrer", preis = X.NETZ.p, zusatz = true })
 	for i, V in R.RK_VERB do table.insert(ABTEILE[3].zeilen, { was = 23 + i, id = V.id, name = V.n, text = V.d, preis = V.p, verb = i }) end
 	for i = 1, 4 do table.insert(ABTEILE[3].zeilen, { was = 19 + i, id = RD.BAUWERKE[i].id, name = RD.BAUWERKE[i].n, text = AUSBAU[i], preis = 0, bau = i, stufe = true }) end
+	-- Kommando (Taste F): kostet nichts, eines ist gewählt. was: nur eine Nummer für die Anzeige, gekauft wird hier nichts
+	for i = 1, 3 do table.insert(ABTEILE[3].zeilen, { was = 60 + i, id = X.KOM[i].id, name = X.KOM[i].n, text = X.KOM[i].d, preis = 0, kom = i, zusatz = true }) end
 end
 B.ABTEILE = ABTEILE
-local GRUND: { [string]: string } = { voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", aus = "–" }
+-- Ohne „Extras“ (private Runde) gibt es die neuen Zeilen nicht
+local ALLE: { { Zeile } } = {}
+for a, A in ABTEILE do ALLE[a] = A.zeilen end
+local mitZusatz = true
+local function zusatzZeilen(an: boolean): boolean
+	if an == mitZusatz then return false end
+	mitZusatz = an
+	for a, l in ALLE do
+		local neue: { Zeile } = {}
+		for _, z in l do
+			if an or not z.zusatz then table.insert(neue, z) end
+		end
+		ABTEILE[a].zeilen = neue
+	end
+	return true
+end
+local GRUND: { [string]: string } = { voll = "Mehr geht nicht", platz = "Kein Bauplatz frei", warte = "Noch nicht wieder bereit", keins = "Erst bauen, dann ausbauen", aus = "–", ueber = "Nicht in der Überstunde", gewaehlt = "Gewählt – einsetzen mit der Taste F", nah = "Wechseln nur an deiner Basis" }
 
 -- ---------- Aufbau ----------
 local leiste: any, feld: any, fang: any = nil, nil, nil
@@ -228,6 +335,19 @@ local L: any = {} -- Teile der Leiste
 local seiten: { any } = {} -- je Abteil: Rollbereich und Zeilen
 local stand: any = nil
 local masse = { klein = false, touch = false }
+-- Kann man das gerade kaufen? „“ = ja, sonst der Grund. Das Kommando wechselt man umsonst, aber nur an der eigenen Basis oder zerstört
+local function grundVon(z: Zeile): string
+	if z.kom then
+		local kom = stand.mehr and stand.mehr.kom
+		return if not kom then "aus" elseif kom.nr == z.kom then "gewaehlt" elseif kom.wahl then "" else "nah"
+	end
+	return stand.rk.warum[tostring(z.was)] or "aus"
+end
+-- Preis jetzt: Funkturm und Kiste machen Raketen billiger
+local function preisVon(z: Zeile): number
+	local p = stand.mehr and stand.mehr.preise
+	return (p and p[tostring(z.was)]) or z.preis
+end
 local function setze(o: any, was: string, wert: any)
 	if o[was] ~= wert then o[was] = wert end
 end
@@ -253,8 +373,8 @@ function B.kaufen(i: number)
 	local jetzt = os.clock()
 	if jetzt - (e.druck or -9) < 0.25 then return end -- Doppelklick
 	e.druck = jetzt
-	local grund = stand.rk.warum[tostring(z.was)] or "aus"
-	Aktion:FireServer("rkKauf", z.was) -- der Server hat das letzte Wort; er meldet auch den Grund, wenn es nicht geht
+	local grund = grundVon(z)
+	if z.kom then Aktion:FireServer("mehr", "komWahl", z.kom) else Aktion:FireServer("rkKauf", z.was) end -- der Server hat das letzte Wort; er meldet auch den Grund, wenn es nicht geht
 	-- Rückmeldung sofort: geht es, leuchtet die Zeile auf, sonst zuckt sie nur
 	e.blitz.BackgroundColor3 = if grund == "" then GRUEN else ROT
 	e.blitz.BackgroundTransparency = if grund == "" then 0.35 else 0.6
@@ -315,8 +435,8 @@ local function abteilBauen(a: number): any
 		local kasten = neu("Frame", { Name = "Bild", BackgroundColor3 = Werk.BG, BackgroundTransparency = 0.62, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 4 + kb / 2, 0.5, 0), Size = UDim2.fromOffset(kb, kh), ZIndex = 5 }, f)
 		rund(kasten, 6)
 		local e: any = { f = f, rand = rand, blitz = blitz, kasten = kasten, kb = kb, kh = kh }
-		if i <= 9 then
-			e.taste = schrift(f, "Taste", tostring(i), UDim2.fromOffset(3, 3), UDim2.fromOffset(16, 16), 12, WEISS, nil, 8)
+		if i <= 10 then
+			e.taste = schrift(f, "Taste", tostring(i % 10), UDim2.fromOffset(3, 3), UDim2.fromOffset(16, 16), 12, WEISS, nil, 8)
 			e.taste.BackgroundTransparency, e.taste.BackgroundColor3 = 0.1, ROT
 			e.taste:SetAttribute("Fest", true)
 			rund(e.taste, 4)
@@ -364,8 +484,9 @@ local function zeilenNeu()
 	local tasten = Gui.eingabe() == "tastatur"
 	for i, z in ABTEILE[B.abteil].zeilen do
 		local e = s.zeilen[i]
-		local grund = rk.warum[tostring(z.was)] or "aus"
-		local preis, name, text = z.preis, z.name, z.text
+		local grund = grundVon(z)
+		local preis, name, text = preisVon(z), z.name, z.text
+		local billig = preis < z.preis
 		local lv = if z.bau then my.bau[z.bau].lv else 1
 		if z.stufe and z.bau then
 			preis = RD.STUFEN[z.bau].p[math.min(lv, 2)]
@@ -373,10 +494,14 @@ local function zeilenNeu()
 			if lv >= 3 then name = z.name .. " (Stufe 3)" end
 		elseif z.id == "rep" and my.rep > 0 then
 			name = z.name .. "  (wieder in " .. my.rep .. " s)"
+		elseif z.id == "netz" and stand.mehr and stand.mehr.netz and stand.mehr.netz.warte > 0 then
+			name = z.name .. "  (wieder in " .. stand.mehr.netz.warte .. " s)"
 		end
 		local hat = z.verb ~= nil and my.rkv ~= nil and my.rkv[z.verb] == true
 		if hat or (z.stufe and lv >= 3) then
 			text = if hat then "Eingebaut, gilt fürs ganze Team" else z.text
+		elseif grund == "voll" and (z.id == "stoer" or z.id == "netz") then
+			text = if z.id == "netz" then "Hängt über deinem Kern" else "Steht schon in deiner Basis"
 		elseif grund == "geld" then
 			text = "Es fehlen " .. zahl(math.max(1, preis - rk.schrott)) .. " Schrott"
 		elseif grund ~= "" then
@@ -385,13 +510,15 @@ local function zeilenNeu()
 		if my.emp > 0 and B.abteil == 2 and z.bau and z.bau <= 3 and my.bau[z.bau].n > 0 then text = "EMP! Abwehr liegt " .. my.emp .. " s lahm" end
 		local geht = grund == ""
 		setze(e.name, "Text", name)
+		local gewaehlt = grund == "gewaehlt"
+		if gewaehlt and not tasten then text = "Gewählt" end
 		setze(e.text, "Text", text)
-		setze(e.text, "TextColor3", if hat then GRUEN elseif geht then GRAU else rgb(255, 168, 150))
-		setze(e.name, "TextColor3", if geht or hat then WEISS else GRAU)
+		setze(e.text, "TextColor3", if hat or gewaehlt then GRUEN elseif geht then GRAU else rgb(255, 168, 150))
+		setze(e.name, "TextColor3", if geht or hat or gewaehlt then WEISS else GRAU)
 		setze(e.f, "BackgroundTransparency", if geht then 0.82 else 0.94)
-		setze(e.preisK, "Visible", not hat and not (z.stufe and lv >= 3))
+		setze(e.preisK, "Visible", not hat and not z.kom and not (z.stufe and lv >= 3))
 		setze(e.preis, "Text", zahl(preis))
-		setze(e.preis, "TextColor3", if geht then GOLD else rgb(206, 178, 110))
+		setze(e.preis, "TextColor3", if geht and billig then GRUEN elseif geht then GOLD else rgb(206, 178, 110))
 		if e.taste then setze(e.taste, "Visible", tasten) end
 		if e.punkte then
 			local n = if z.stufe then lv else my.bau[z.bau :: number].n
@@ -412,7 +539,7 @@ local function leisteNeu()
 	for a, A in ABTEILE do
 		local n = 0
 		for _, z in A.zeilen do
-			if rk.warum[tostring(z.was)] == "" then n += 1 end
+			if not z.kom and rk.warum[tostring(z.was)] == "" then n += 1 end
 		end
 		local k = L.knoepfe[a]
 		setze(k.marke, "Visible", n > 0)
@@ -438,11 +565,19 @@ local function leisteNeu()
 		end)
 		bilderBauen()
 	end
-	setze(L.bereit, "Text", if best then z.name else zahl(math.floor(rk.schrott)) .. " / " .. zahl(z.preis))
+	setze(L.bereit, "Text", if best then z.name else zahl(math.floor(rk.schrott)) .. " / " .. zahl(preisVon(z)))
 	setze(L.bereit, "TextColor3", if best then WEISS else GOLD)
 	setze(L.licht, "BackgroundColor3", if best then GRUEN else rgb(120, 40, 36))
-	L.fuell.Size = UDim2.fromScale(if best then 1 else math.clamp(rk.schrott / z.preis, 0, 1), 1)
+	L.fuell.Size = UDim2.fromScale(if best then 1 else math.clamp(rk.schrott / preisVon(z), 0, 1), 1)
 	setze(L.fuell, "BackgroundColor3", if best then GRUEN else GOLD)
+	-- Stufe der ganzen Basis: wächst mit allem, was das Team ausgibt
+	local st = stand.mehr and stand.mehr.stufe
+	setze(L.basis, "Visible", st ~= nil)
+	setze(L.titel, "Size", UDim2.new(1, if st then -170 else -60, 0, 26)) -- lange Namen werden kleiner statt unter die Basis-Stufe zu laufen
+	if st then
+		setze(L.basisText, "Text", if st.ab then "Basis Stufe " .. st.n else "Basis Stufe " .. st.n .. " (voll)")
+		L.basisFuell.Size = UDim2.fromScale(if st.ab then math.clamp((st.aus - st.von) / math.max(1, st.ab - st.von), 0, 1) else 1, 1)
+	end
 end
 
 -- ---------- Platz ----------
@@ -478,7 +613,7 @@ local function anordnen()
 	local fh = if touch then hoch + (if klein then 22 else 0) else math.max(hoch, math.min(g.Y - oben - 90, 520)) -- PC: darf bis zur Munition reichen, so passt mehr hinein
 	if touch then
 		-- Kleines Handy: nicht über die Lebensanzeige und nicht unter die Knöpfe rechts
-		for _, name in { "leben", "muni", "sprint", "ducken", "zielen", "laden", "feuer", "nutzen" } do
+		for _, name in { "leben", "muni", "sprint", "ducken", "zielen", "laden", "feuer", "nutzen", "kommando" } do
 			local o = T[name]
 			if not o then continue end
 			local p, q = o.AbsolutePosition - hud.AbsolutePosition, o.AbsoluteSize
@@ -514,6 +649,7 @@ local function anordnen()
 		end
 	end
 	L.titel.TextSize = if klein then 15 else 19
+	L.titelMass.MaxTextSize = L.titel.TextSize
 end
 
 local function abteilZeigen()
@@ -571,6 +707,7 @@ function B.zeigen(an: boolean, abteil: number?)
 	B.maus = maus
 	if war == an then return end
 	feld.Visible = an
+	if Gui.touch then Hud.platzNeu() else Hud.toasts() end
 	leisteNeu()
 	if an then
 		Ton.spiele("klick")
@@ -598,6 +735,13 @@ function B.stand(s: any)
 	if not da then B.kernWeg = false end
 	if da and not leiste then B.bauen() end
 	if leiste then B.sicht() end
+	if da and zusatzZeilen(s.mehr ~= nil and s.mehr.art == "rk") then
+		for a, q in seiten do
+			q.roll:Destroy()
+			seiten[a] = nil
+		end
+		L.bereitId = nil
+	end
 	if not da or not leiste then return end
 	anordnen()
 	leisteNeu()
@@ -610,7 +754,10 @@ end
 -- Leiste nur, wo man etwas mit ihr anfangen kann: im laufenden Match, nicht beim Lenken einer Rakete, nicht wenn ein Kern fällt
 function B.sicht()
 	local an = stand ~= nil and not Lenkbild.an and not B.kernWeg
-	if leiste then setze(leiste, "Visible", an) end
+	if leiste and leiste.Visible ~= an then
+		leiste.Visible = an
+		Hud.platzNeu()
+	end
 	if Gui.schrottText then setze(Gui.schrottText, "Visible", not an) end -- dieselbe Zahl steht schon in der Leiste
 	if not an and B.offen then B.zeigen(false) end
 end
@@ -619,7 +766,18 @@ function B.bauen()
 	local hud = Gui.schrottText.Parent
 	fang = neu("TextButton", { Name = "BasisDaneben", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Modal = true, Visible = false, ZIndex = 1, Selectable = false }, hud)
 	fang.Activated:Connect(function() B.zeigen(false) end)
-	leiste = neu("Frame", { Name = "Basisleiste", Active = true, ZIndex = 3 }, hud)
+	leiste = neu("Frame", { Name = "Basisleiste", Active = true, ZIndex = 3, Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(0, 0) }, hud) -- Ort und Größe setzt anordnen()
+	Hud.menueLinks = function(): number
+		if Gui.touch or not feld or not feld.Visible then return math.huge end
+		return feld.Parent.AbsoluteSize.X + leiste.Position.X.Offset - leiste.Size.X.Offset - 6 - feld.Size.X.Offset
+	end
+	-- am Handy richten sich Ansagen und Meldungen danach (Hud.frei); das Menü gleitet herein, es zählt sein Platz danach
+	Hud.imWeg.basisleiste = { rang = 1, o = leiste }
+	Hud.imWeg.basismenue = { rang = 1, o = function(): (number?, number, number, number)
+		if not Gui.touch or not feld or not feld.Visible or not leiste.Visible then return nil, 0, 0, 0 end
+		local x, y = leiste.Position.X.Offset + leiste.Size.X.Offset + 6, leiste.Position.Y.Offset
+		return x, y, x + feld.Size.X.Offset, y + feld.Size.Y.Offset
+	end }
 	Glas.tafel(leiste, 14, ROT, Glas.FENSTER)
 	local kopf = neu("Frame", { Name = "Kopf", BackgroundTransparency = 1, ZIndex = 4 }, leiste)
 	L.kopf = kopf
@@ -666,7 +824,13 @@ function B.bauen()
 	L.fuell = f
 	feld = neu("Frame", { Name = "Basismenue", Active = true, Visible = false, ZIndex = 3 }, hud)
 	Glas.tafel(feld, 14, ROT, Glas.FENSTER)
-	L.titel = neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -60, 0, 26), Text = "", TextSize = 19, Font = Werk.FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4 }, feld)
+	L.titel = neu("TextLabel", { Name = "Titel", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -60, 0, 26), Text = "", TextSize = 19, TextScaled = true, Font = Werk.FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4 }, feld)
+	L.titelMass = neu("UITextSizeConstraint", { MinTextSize = 9, MaxTextSize = 19 }, L.titel)
+	-- rechts neben dem Titel: Stufe der Basis mit einem schmalen Balken bis zur nächsten
+	L.basis = neu("Frame", { Name = "Basisstufe", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -48, 0, 6), Size = UDim2.fromOffset(104, 22), Visible = false, ZIndex = 4 }, feld)
+	L.basisText = schrift(L.basis, "Stufe", "", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 14), 12, rgb(255, 190, 150))
+	local _, bf = Werk.balken(L.basis, UDim2.new(0, 4, 0, 17), UDim2.new(1, -8, 0, 4), 0, GOLD, 5)
+	L.basisFuell = bf
 	local zu = neu("TextButton", { Name = "Zu", Text = "×", TextSize = 22, Font = Werk.FETT, TextColor3 = WEISS, BackgroundColor3 = WEISS, BackgroundTransparency = Glas.KNOPF, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 4), Size = UDim2.fromOffset(34, 24), ZIndex = 6, Selectable = false }, feld)
 	zu:SetAttribute("Fest", true)
 	rund(zu, 8)
@@ -678,7 +842,7 @@ end
 
 local ZIFFERN: { [Enum.KeyCode]: number } = {
 	[Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4, [Enum.KeyCode.Five] = 5,
-	[Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8, [Enum.KeyCode.Nine] = 9,
+	[Enum.KeyCode.Six] = 6, [Enum.KeyCode.Seven] = 7, [Enum.KeyCode.Eight] = 8, [Enum.KeyCode.Nine] = 9, [Enum.KeyCode.Zero] = 10,
 }
 function B.start(gui: any)
 	Gui = gui
