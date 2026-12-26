@@ -566,7 +566,7 @@ function Hud.bandBild(s: any, uid: number): (BandSeite?, BandSeite?, string)
 		local rot, blau = spannung(team(1, "Rot"), team(2, "Blau"), ziel)
 		return rot, blau, mit(platzText, "Ziel: " .. s.ziel)
 	elseif s.modus == "zm" then
-		return nil, nil, "Zombies übrig: " .. tostring(s.zombies)
+		return nil, nil, mit(if s.zm and s.zm.pause then "" else "Zombies übrig: " .. tostring(s.zombies), if s.zm then "Ersatz-Akkus: " .. tostring(s.zm.akkus) else "")
 	end
 	-- Jeder gegen jeden: links man selbst, rechts der Beste der anderen
 	local gegner: any = nil
@@ -789,6 +789,7 @@ Hud.perkB = 48 -- Kantenlänge der eigenen Fähigkeiten im Kampf
 -- Meldungen stehen unter dem Platz der Ansagen; solange die (höhere) Startkarte da ist, rutschen sie darunter
 local karteDa = false
 Hud.bossDa = false -- Zombies: Der Lebensbalken des Bosses steht direkt unter dem Punkteband, Ansagen und Meldungen rücken darunter
+Hud.bossZahl = 1 -- so viele Lebensbalken stehen dort untereinander
 Hud.menuAuf = false -- Gui.menu
 local bildHoch, bildBreit = 720, 1280 -- Größe des Bildschirms (Hud.anordnen)
 Hud.wahlUnten = nil :: number? -- Handy, Klassik: Unterkante des Kartenfensters (Gui.kartenLegen); Meldungen stehen darunter, nicht auf den Karten
@@ -797,12 +798,16 @@ Hud.MENU_KLEIN = 34 -- Handy: so groß steht MENÜ während der Kartenwahl in de
 Hud.wahlOben = math.huge -- Handy: Oberkante des Kartenfensters
 Hud.wahlTief = nil :: number? -- PC, Tablet: Fenster in der Mitte, Meldungen darunter
 Hud.tafelUnten = 0 -- PC, Tablet, Klassik: Unterkante der Tafel „Zweikampf“ und Co. (Klmehrbild), Meldungen darunter
+Hud.pauseKarte = false -- Zombies: Die Karte „Nächste Welle in …“ steht dort, wo sonst der Balken des Bosses ist (Zmbild)
+-- So viel tiefer beginnen Ansagen und Meldungen, solange oben ein Balken oder diese Karte steht
+Hud.punkteZu = false -- Handy, Zombies: Der Kaufhinweis steht dort, wo sonst Schaden und XP stehen (ZmOrte)
+function Hud.obenBelegt(): number return if Hud.bossDa then (if Hud.handy then 44 else 44 * Hud.bossZahl) elseif Hud.pauseKarte then 54 else 0 end
 local function toastOben(): number
 	if Hud.wahlUnten and not Hud.menuAuf then return Hud.wahlUnten end
 	if Hud.klein and Hud.menuAuf then return 6 end -- über der Titelzeile des Menüs, nicht über der Abstimmung
 	if Hud.wahlTief and not Hud.menuAuf then return Hud.wahlTief end
 	if Hud.menuAuf then return math.max(6, math.floor(bildHoch / 2 + 18 - math.min(560, bildHoch * 0.86 - 12) / 2) - 40) end -- PC, Tablet: über dem Menü (Gui.menuPlatz), nicht auf seinen Reitern
-	return math.max((if Hud.klein then (if karteDa then 168 else 112) else (if karteDa then 242 else 158)) + (if Hud.bossDa then 44 else 0), if Hud.klein then 0 else Hud.tafelUnten)
+	return math.max((if Hud.klein then (if karteDa then 168 else 112) else (if karteDa then 242 else 158)) + Hud.obenBelegt(), if Hud.klein then 0 else Hud.tafelUnten)
 end
 Hud.menueLinks = nil :: (() -> number)? -- Basismenue.luau: linke Kante des offenen Menüs (PC), sonst sehr groß
 function Hud.toasts(tief: boolean?)
@@ -822,7 +827,7 @@ end
 Hud.handy = false
 -- o: ein Rahmen direkt im Vollbild oder eine Funktion, die links, oben, rechts, unten nennt (nil = gerade nicht da)
 Hud.imWeg = {} :: { [string]: { rang: number, o: any, rund: boolean?, start: boolean? } }
-local KNOEPFE = { "feuer", "zielen", "laden", "ducken", "sprint", "nutzen", "menue", "tafel", "basis", "kommando" }
+local KNOEPFE = { "feuer", "zielen", "laden", "ducken", "sprint", "nutzen", "menue", "tafel", "basis", "kommando", "granate" }
 local function kasten(o: any): (number?, number, number, number)
 	if type(o) == "function" then return (o :: () -> (number?, number, number, number))() end
 	if not o.Visible or not o.Parent then return nil, 0, 0, 0 end
@@ -884,6 +889,7 @@ end
 function Hud.zeileMass(): (UDim2, UDim2) return UDim2.new(0.5, 0, 0, Hud.ZEILE_OBEN), UDim2.fromOffset(bandBreit, Hud.ZEILE_HOCH) end
 -- Texte unter dem Fadenkreuz (Startschutz, Nachladen, ZERSTÖRT, KOPFSCHUSS, NUTZEN): am Handy zwischen Leiste und Knöpfen
 Hud.texteEng = false -- kein Platz unter dem Fadenkreuz
+Hud.textZu = {} :: { [string]: boolean } -- dort steht gerade etwas Wichtigeres (Zombies: der Kaufhinweis)
 function Hud.texteLegen()
 	if not Hud.handy or not T.zerstoert then return end
 	local l, r = Hud.frei(bildHoch / 2 + 40, bildHoch / 2 + 98, 2)
@@ -900,7 +906,7 @@ function Hud.texteLegen()
 			o.Size = mass
 			continue
 		end
-		if n ~= "zerstoert" then o.Visible = not eng else o.Size = UDim2.fromOffset(b, 34) end
+		if n ~= "zerstoert" then o.Visible = not eng and not Hud.textZu[n] else o.Size = UDim2.fromOffset(b, 34) end
 		local p = o.Position
 		o.Position = UDim2.new(0, mitte, if n == "eHinweis" then 1 else 0.5, if n == "zerstoert" then 67 else p.Y.Offset)
 		if n ~= "zerstoert" then o.Size = UDim2.fromOffset(b, o.Size.Y.Offset) end
@@ -1030,6 +1036,7 @@ function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 		setzen("ducken", UDim2.new(1, -304, 1, -80), UDim2.fromOffset(64, 64))
 		setzen("sprint", UDim2.new(1, -304, 1, -154), UDim2.fromOffset(64, 64))
 		setzen("nutzen", UDim2.new(1, -208, 1, -270), UDim2.fromOffset(64, 64))
+		setzen("granate", UDim2.new(1, -304, 1, -228), UDim2.fromOffset(64, 64)) -- [B]
 		setzen("menue", UDim2.new(1, -16, 0, 200), UDim2.fromOffset(56, 56))
 		setzen("tafel", UDim2.new(1, -80, 0, 200), UDim2.fromOffset(56, 56))
 		setzen("basis", UDim2.new(1, -16, 0, 264), UDim2.fromOffset(56, 56))
@@ -1040,11 +1047,13 @@ function Hud.anordnen(breite: number, hoehe: number, touch: boolean)
 		setzen("ducken", UDim2.new(1, -206, 1, -30), UDim2.fromOffset(56, 56))
 		setzen("sprint", UDim2.new(1, -206, 1, -96), UDim2.fromOffset(56, 56))
 		setzen("nutzen", UDim2.new(1, -116, 1, -190), UDim2.fromOffset(56, 56))
+		local gk = if hoehe < 340 then 48 else 56 -- [B] auf den flachsten Handys bleibt er unter der Karte „Nächste Welle“
+		setzen("granate", UDim2.new(1, -206, 1, if hoehe < 340 then -153 else -162), UDim2.fromOffset(gk, gk)) -- [B]
 		setzen("menue", UDim2.new(1, -16, 0, 108), UDim2.fromOffset(46, 46))
 		setzen("tafel", UDim2.new(1, -68, 0, 108), UDim2.fromOffset(46, 46))
 		setzen("basis", UDim2.new(1, -16, 0, 160), UDim2.fromOffset(46, 46))
 	end
-	for _, name in { "feuer", "zielen", "laden", "ducken", "sprint", "nutzen", "menue", "tafel", "basis" } do
+	for _, name in { "feuer", "zielen", "laden", "ducken", "sprint", "nutzen", "menue", "tafel", "basis", "granate" } do
 		local b = T[name]
 		if b then Glas.groesse(b, b.Size.X.Offset) end
 	end

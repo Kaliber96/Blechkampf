@@ -506,7 +506,11 @@ function Z.pruefen()
 	if k and type(welt) ~= "string" then return end -- die Angabe kommt gleich
 	karte, stufe = k, s
 	abbauen()
-	if k and s >= 2 then task.spawn(bauen, k, welt :: string) end
+	if k and k:GetAttribute("Ebenen") then
+		Z.fertig = true -- die Karte mit mehreren Stockwerken bringt alles selbst mit
+	elseif k and s >= 2 then
+		task.spawn(bauen, k, welt :: string)
+	end
 end
 
 function Z.start()

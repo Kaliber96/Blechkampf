@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildLobby", "Kartenbild", "RkZusatz", "KlPerks", "Regelfelder", "TdmDaten", "Regeln", "Hallenmass", "Portalmass", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "BildSperr", "BildLobby", "Kartenbild", "RkZusatz", "KlPerks", "Regelfelder", "TdmDaten", "Regeln", "ZmLaden", "ZmMoebel", "ZmWaren", "ZmKarte", "ZombieBau", "Hallenmass", "Portalmass", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinKauf", "SkinBild", "HutBau", "Zier", "AbgangBahn", "Kaufteile", "Verkauf", "Neuheiten", "Codes", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraTeil6", "AuraTeil5", "AuraKauf", "AuraBau", "AuraBild", "Form", "Bau", "BossWerk", "Bossform1", "Bossform2", "Bossform3", "BossBau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -41,10 +41,10 @@ for pfad in MOD do
 end
 local sv = M.inst("Folder", "Server")
 sv.Parent = game:GetService("ServerScriptService")
-for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Hallenzeug", "Hallenbau", "Hallenkoloss", "Hallenzier", "Halle", "Portalbau", "Huelle", "Karten", "Rundenregeln", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Kampf", "Raketen", "Zusatz", "Rkmehr", "Klmehr", "Tdmmehr", "Privatwechsel", "Privattor", "Privat", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
+for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Hallenzeug", "Hallenbau", "Hallenkoloss", "Hallenzier", "Halle", "Portalbau", "Huelle", "ZmWege", "ZmRaeume", "ZmBau", "Karten", "Rundenregeln", "Lernen", "Spielweise", "Besitzer", "Kauf", "Kaufbeleg", "Ladenstand", "Codelager", "Freunde", "Ladenpruefung", "Spielstand", "Bossweg", "Bosstaten", "Bosse", "Kampf", "Wellen", "Zombies", "ZmKauf", "Granaten", "Raketen", "Zusatz", "Rkmehr", "Klmehr", "Tdmmehr", "Privatwechsel", "Privattor", "Privat", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Mehr", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Regelwahl", "Privatmenue", "Text", "Leistung", "Kartenstoff", "Kartenlicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Effekthalle", "Effektkampf" } do modul("client/" .. n, cl) end
+for _, n in { "Mehr", "Rkmehrbild", "Klmehrbild", "Tdmgestalt", "Tdmmehrbild", "Regelwahl", "Privatmenue", "Text", "Leistung", "Kartenstoff", "Kartenlicht", "ZmLicht", "ZmSicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbau", "Leben", "Portalstoff", "Portalwelt", "Portalkrone", "Portalriss", "Portalbild", "Portalgang", "Wahlfeld", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Goldschild", "Rang", "PerkBild", "ZmOrte", "Wurf", "Sprachwahl", "Besitzerseiten", "Besitzermenue", "Kauffenster", "Kaufkarte", "Kaufbild", "Laden", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Abgang", "Feuerwerk", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Bosston", "Bossflaeche", "Bosseffekt", "Bosshilfe", "Bossregung1", "Bossregung2", "Bossregung3", "Bossbild", "Boss", "Zmbild", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram", "Effektkasten", "Effekthalle", "Effektkampf" } do modul("client/" .. n, cl) end
 -- Stoffe mit echten Bildern stehen in default.project.json, nicht in einem Skript: hier so hinstellen, wie Rojo es tut
 for name in req(sh:FindFirstChild("StoffDaten")).VARIANTEN do
 	M.inst("MaterialVariant", name).Parent = game:GetService("MaterialService")
@@ -249,9 +249,11 @@ M.portalFest = function(s: any): (boolean, string)
 		t[i] = w.modus
 		if w.modus == "rk" then
 			gut = gut and w.karteName == Da.RAKETENKARTE.n
+		elseif w.modus == "zm" then
+			gut = gut and w.karteName == geladen["shared/ZmKarte"].NAME and Da.KARTEN[w.karte] ~= nil
 		else
 			local k = Da.KARTEN[w.karte]
-			gut = gut and k ~= nil and w.karteName == k.n and not da[w.karte] and not (k.big and (w.modus == "zm" or w.modus == "kl")) and (w.modus ~= "bz" or k.big == true)
+			gut = gut and k ~= nil and w.karteName == k.n and not da[w.karte] and not (k.big and w.modus == "kl") and (w.modus ~= "bz" or k.big == true)
 			da[w.karte] = true
 		end
 	end
@@ -1908,9 +1910,11 @@ do
 			if not nr or not table.find(e.id, nr) or not e.ersatz[1] then table.insert(falsch, name) end
 		end
 	end
+	local bossZahl = 0 -- Töne der Bosse stehen in Bosston.luau
+	for _ in geladen["client/Bosston"].TOENE do bossZahl += 1 end
 	local gedraenge = Ton.zahl() >= 16 and Ton.ton("schritt") == nil and Ton.ton("treffer") ~= nil
 	pruefe("Ton.luau: im Gedränge (ab 16 Tönen) fallen Schritte weg, Treffer nicht", gedraenge, Ton.zahl())
-	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 61 + rkZahl + fxZahl + spaet + #zusatzNamen and fxZahl == 36 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
+	pruefe("Ton.luau: jeder Name spielt seinen echten Ton aus dem Creator Store", anzahl == 61 + rkZahl + fxZahl + spaet + #zusatzNamen + bossZahl and fxZahl == 36 and #falsch == 0, anzahl .. " Namen" .. (if #falsch > 0 then ", falsch: " .. table.concat(falsch, ", ") else ""))
 	local fehlt = {}
 	M.lauf(4.1) -- ausklingen lassen
 	for _, name in { "klick", "hover", "kauf", "levelauf", "aufgabe", "countdown", "los", "sieg", "niederlage", "kisteWackeln", "kisteAuf", "selten1", "selten2", "selten3", "selten4", "selten5", "serie", "medaille" } do
@@ -2346,6 +2350,10 @@ local function zielen()
 		local weg = Kampf.wegZu(k, best.wurzel.Position)
 		local sieht = Kampf.sicht(auge, best.wurzel.Position)
 		k.hum:Move(if bd > 22 or not sieht then M.Vector3.new(weg.X, 0, weg.Z) else M.Vector3.zero)
+	else
+		-- Niemand da (Pause zwischen zwei Wellen): Die Kamera sitzt trotzdem im Kopf und läuft mit. Bliebe sie stehen, kämen die Schüsse von dort,
+		-- wo er vorhin war, und der Schummel-Schutz hielte sie für Schüsse nach hinten
+		cam.CFrame = M.CFrame.lookAt(auge, auge + cam.CFrame.LookVector)
 	end
 end
 local abschuesse, matches, schadenSumme = 0, 0, 0
@@ -4927,7 +4935,7 @@ local function festPruefen()
 	end
 end
 
--- Boss: die ersten vier Wellen im Schnelldurchlauf, dann Welle 5 mit dem Boss
+-- Boss: die ersten neun Wellen im Schnelldurchlauf, dann Welle 10 mit dem Schrottkönig
 local function bossWelle()
 	local function zaeh()
 		for _, f in Kampf.liste do
@@ -4935,22 +4943,23 @@ local function bossWelle()
 		end
 	end
 	local boss, hoechstens = nil, 0
-	while not boss and hoechstens < 160 and standLetzt.phase == "spiel" do
+	while not boss and hoechstens < 320 and standLetzt.phase == "spiel" do
 		M.lauf(0.5, zaeh)
+		for _, f in Kampf.liste do if f.spieler then Netz.holen("Aktion").OnServerEvent:Fire(f.spieler, "zmKauf", "bereit") end end
 		hoechstens += 0.5
 		for _, f in table.clone(Kampf.liste) do
-			if f.art == "boss" then boss = f elseif f.zombie and f.lebt then Kampf.tot(f, nil, false) end
+			if f.art == "koenig" then boss = f elseif f.zombie and f.lebt then Kampf.tot(f, nil, false) end
 		end
 	end
 	if not boss then
-		pruefe("Boss: kommt mit Welle 5", false, "Welle " .. tostring(standLetzt.runde))
+		pruefe("Boss: kommt mit Welle 10", false, "Welle " .. tostring(standLetzt.runde))
 		return
 	end
 	M.lauf(1.1, zaeh) -- bis der Stand der neuen Welle da ist
 	local welle = standLetzt.runde
 	boss.hp, boss.maxHp = 1e5, 1e5
 	local warnungen, balken = 0, false
-	local zu = Netz.holen("Effekt").OnClientEvent:Connect(function(art) if art == "warnkreis" then warnungen += 1 end end)
+	local zu = Netz.holen("Effekt").OnClientEvent:Connect(function(art) if art == "bossflaeche" then warnungen += 1 end end)
 	M.lauf(25, function()
 		zaeh()
 		zielen()
@@ -4962,8 +4971,8 @@ local function bossWelle()
 	zu.Disconnect()
 	local st, attr = standLetzt.boss, workspace:GetAttribute("BossLeben")
 	englischSehen("Boss-Welle")
-	pruefe("Boss: kommt mit Welle 5, Balken oben und Angaben für die Anzeige stimmen, er stampft oder springt", welle == 5 and balken and st ~= nil and st.name == "Schrottkönig" and st.max == 1e5 and st.leben <= st.max and attr ~= nil and warnungen >= 1,
-		"Welle " .. welle .. ", " .. warnungen .. " Warnkreise, Leben " .. tostring(st and st.leben) .. " / " .. tostring(st and st.max))
+	pruefe("Boss: kommt mit Welle 10, Balken oben und Angaben für die Anzeige stimmen, er stampft oder springt", welle == 10 and balken and st ~= nil and st.name == "Schrottkönig" and st.max == 1e5 and st.leben <= st.max and attr ~= nil and warnungen >= 1,
+		"Welle " .. welle .. ", " .. warnungen .. " Warnflächen, Leben " .. tostring(st and st.leben) .. " / " .. tostring(st and st.max))
 	local a, b = Kampf.von(ich), Kampf.von(zweiter)
 	local pa, pb = a.punkte, b.punkte
 	Kampf.tot(boss, nil, false)
@@ -5316,6 +5325,7 @@ for _ = 1, 20 do
 		-- Zombies enden erst, wenn alle Menschen am Boden sind: weiterlaufen ohne zu schießen
 		sicher = 0
 		while standLetzt.phase == "spiel" and sicher < 900 do
+			Kampf.aktiv(ich) -- auch hier sieht er sich um: Hält der Gast lange durch, käme er sonst als untätig in die Lobby, und dort folgt in der Nachbildung keine Kamera der Figur (rot mit 450 s Matchdauer)
 			M.lauf(1)
 			sicher += 1
 		end

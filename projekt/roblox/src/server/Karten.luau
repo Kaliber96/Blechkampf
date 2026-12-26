@@ -11,6 +11,8 @@ local DT = require(script.Parent.Detail)
 local HU = require(script.Parent.Huelle)
 local SW = require(script.Parent.Spruehwand)
 local KB = require(RS.Shared.Kartenbild)
+local ZmWege = require(script.Parent.ZmWege) -- die Zombie-Karte „Sperrwerk“ hat mehrere Ebenen: Steht sie, beantwortet ZmWege alle Fragen nach Wegen
+local ZmBau = require(script.Parent.ZmBau)
 
 local K = {}
 K.aktuell = nil :: any
@@ -77,6 +79,7 @@ local sperren: { BasePart } = {}
 function K.abbauen()
 	for _, sp in sperren do sp:Destroy() end
 	table.clear(sperren)
+	if ZmWege.an then ZmBau.aus() end
 	if K.ordner then
 		K.ordner:Destroy()
 		K.ordner = nil
@@ -377,7 +380,7 @@ function K.takt()
 	taktZeit = os.clock()
 	uebrig = K.JE_TAKT
 	local n = K.netz
-	if not n then return end
+	if not n or ZmWege.an then return end
 	while uebrig > 0 and #offen > 0 do -- zuerst die Wege: Darauf wartet jemand
 		local f = table.remove(offen, 1) :: any -- erst herausnehmen: Ginge beim Rechnen etwas schief, hielte der Eintrag sonst alle anderen auf
 		feldBis(n, f, f.bis, uebrig)
@@ -436,6 +439,7 @@ end
 -- die Linie ist frei, solange sie ihm nicht noch näher kommt. Sonst galt sein eigener Standort als blockiert: Er bekam nur das Nachbarfeld als Ziel
 -- (1 Stud), lief darüber hinaus und pendelte (Raketenfeld bei 31/-106, 0,01 Studs vor einer Mauer).
 function K.geradeFrei(a: Vector3, b: Vector3, schrumpf: number?): boolean
+	if ZmWege.an then return ZmWege.geradeFrei(a, b, schrumpf) end
 	local n = K.netz
 	if not n then return true end
 	local s = schrumpf or 0
@@ -511,7 +515,9 @@ end
 
 -- Liegt der Punkt (Kartenmitte = 0/0) im Hauptgebiet der Karte – kommt ein Läufer von dort also überallhin?
 -- Ein Punkt in einem Hindernis zählt wie das nächste freie Feld daneben.
-function K.erreichbar(x: number, z: number): boolean
+-- y: nur auf der Karte mit mehreren Ebenen wichtig (Höhe am Boden oder darüber)
+function K.erreichbar(x: number, z: number, y: number?): boolean
+	if ZmWege.an then return ZmWege.erreichbar(Vector3.new(x, y or 0, z)) end
 	local n = K.netz
 	if not n then return true end
 	local c = feldNr(n, Vector3.new(x, 0, z))
@@ -521,6 +527,7 @@ end
 
 -- Wo endet der Weg zu diesem Ziel? Die Mitte des Zielfelds; steckt das Ziel in einem Hindernis, die Mitte des nächsten freien Felds daneben.
 function K.endpunkt(ziel: Vector3): Vector3?
+	if ZmWege.an then return ZmWege.freierPlatz(ziel) end
 	local n = K.netz
 	if not n then return nil end
 	local c = feldNr(n, ziel)
@@ -570,6 +577,7 @@ K.gerechnet = 0 -- so viele Felder insgesamt (für die Prüfung)
 -- Abstandsfeld zu einem Ziel (in Feldern, von jedem erreichbaren Feld aus). Wird kurz aufgehoben. von: Nur so weit rechnen, wie es für einen Läufer dort
 -- nötig ist (K.wegpunkt rechnet bei Bedarf weiter); ohne von die ganze Karte.
 function K.feld(ziel: Vector3, von: Vector3?): any
+	if ZmWege.an then return { ziel = ziel } end
 	local n = K.netz
 	if not n then return nil end
 	local start = feldNr(n, ziel)
@@ -624,6 +632,10 @@ end
 -- Gibt nil zurück, wenn es keinen Weg gibt; gibt am Ziel den Zielpunkt zurück. Zweiter Wert: Weglänge in Studs.
 -- geduldig (Bots im Match): Ist für diesen Takt genug gerechnet, kommt nil und −1 zurück – der Weg ist ein paar Takte später fertig.
 function K.wegpunkt(f: any, von: Vector3, halb: number?, geduldig: boolean?): (Vector3?, number)
+	if ZmWege.an then
+		if not f or not f.ziel then return nil, 0 end
+		return ZmWege.weg(von, f.ziel, halb)
+	end
 	local n = K.netz
 	if not n or not f then return nil, 0 end
 	local c = feldNr(n, von)
@@ -678,9 +690,47 @@ end
 -- sanft (Klassik, zwischen zwei Runden): Boden, Mauern und Wände stehen sofort, die Zierde (der größte Teil der Karte)
 -- kommt danach in Häppchen ins Spiel – so müssen die Geräte der Spieler nicht alles in einem Augenblick laden.
 local HAPPEN = 60 -- Zierteile je Bild
+-- Die Zombie-Karte „Sperrwerk“ (mehrere Ebenen) baut ZmBau.luau; hier kommen nur Licht und die Übergabe an die Spieler dazu
+local function bauenEbenen(m: any, sanft: boolean?)
+	local th = D.WELTEN[m.th] or D.WELTEN.hall
+	local ord = Instance.new("Model")
+	ord.Name = "Karte"
+	ord:SetAttribute("Welt", m.th)
+	ord:SetAttribute("Breite", m.w)
+	ord:SetAttribute("Tiefe", m.h)
+	ord:SetAttribute("Ebenen", true) -- mehrere Stockwerke: Was die Rechner der Spieler sonst an Wände und Böden hängen, bleibt hier weg
+	local deko = Instance.new("Model")
+	deko.Name = "Zierde"
+	deko.Parent = ord
+	ZmBau.bauen(ord)
+	licht(th, m.th)
+	if KB.fuer(m.n) then ord:SetAttribute("Bild", m.n) end
+	local rest = deko:GetChildren()
+	deko:SetAttribute("Zahl", #rest)
+	if sanft then
+		local l = Instance.new("Model")
+		for _, t in rest do t.Parent = l end
+		task.spawn(function()
+			local i = 1
+			while i <= #rest do
+				task.wait()
+				if K.ordner ~= ord then break end -- Karte inzwischen schon wieder abgebaut
+				for j = i, math.min(i + HAPPEN - 1, #rest) do rest[j].Parent = deko end
+				i += HAPPEN
+			end
+			l:Destroy()
+		end)
+	end
+	ord.Parent = workspace
+	K.ordner, K.aktuell, K.netz = ord, m, nil
+	table.clear(offen)
+	return m
+end
+
 function K.bauen(nr: number, karte: any?, sanft: boolean?)
 	K.abbauen()
 	local m = karte or D.KARTEN[nr] or D.KARTEN[1]
+	if m.zm then return bauenEbenen(m, sanft) end
 	-- Karten aus der Liste werden größer (Raketenfeld nicht – es hat sein eigenes Maß)
 	if not karte then m = Ku.vergroessern(m, if m.big then Ku.FAKTOR_GROSS else Ku.FAKTOR_NORMAL) end
 	local th = D.WELTEN[m.th] or D.WELTEN.hall
@@ -879,9 +929,10 @@ function K.bauen(nr: number, karte: any?, sanft: boolean?)
 end
 
 -- Liegt der Punkt (Kartenmitte = 0/0) frei? rand = Abstand zu Wänden in Studs
-function K.frei(x: number, z: number, rand: number): boolean
+function K.frei(x: number, z: number, rand: number, y: number?): boolean
 	local m = K.aktuell
 	if not m then return false end
+	if ZmWege.an then return ZmWege.freiHier(Vector3.new(x, y or 0, z)) end
 	local px, pz = x + m.w / 2, z + m.h / 2
 	if px < rand or pz < rand or px > m.w - rand or pz > m.h - rand then return false end
 	for _, p in m.parts do
@@ -900,6 +951,7 @@ end
 function K.imMauerwerk(pos: Vector3): boolean
 	local m = K.aktuell
 	if not m then return false end
+	if ZmWege.an then return ZmWege.imFesten(pos) end
 	local px, pz = pos.X + m.w / 2, pos.Z + m.h / 2
 	-- (pos.Y < 0.5: Die Mitte steckt im oder unter dem Boden – ehrlich liegt sie nie unter 1,1. Dort stehen keine Mauern im Weg, so ging es unter jeder hindurch bis zum Gegner)
 	if pos.Y < 0.5 or px < -0.5 or pz < -0.5 or px > m.w + 0.5 or pz > m.h + 0.5 then return true end
@@ -920,6 +972,7 @@ end
 function K.startpunkt(seite: number?, meiden: { Vector3 }?): Vector3
 	local m = K.aktuell
 	if not m then return Vector3.new(0, 4, 0) end
+	if ZmWege.an then return ZmWege.start(meiden) end
 	local best, wert = nil, -1
 	for _ = 1, 40 do
 		local fx = if seite == 0 then math.random() * 0.26 + 0.03 elseif seite == 1 then 0.71 + math.random() * 0.26 else 0.04 + math.random() * 0.92
@@ -939,18 +992,34 @@ function K.startpunkt(seite: number?, meiden: { Vector3 }?): Vector3
 	return best or Vector3.new(0, 3.2, 0)
 end
 
--- Punkt am Kartenrand (Zombies kommen von außen)
-function K.randpunkt(): Vector3
+-- Punkt am Kartenrand (Zombies kommen von außen). meiden: Stellen, von denen er mindestens `min` Studs weg sein soll – bis zu acht freie Punkte werden gewürfelt,
+-- der erste passende gilt, sonst der am besten passende. max: lieber auch nicht weiter weg als das (am Anfang, damit man nicht lange auf sie wartet)
+function K.randpunkt(meiden: { Vector3 }?, min: number?, max: number?): Vector3
 	local m = K.aktuell
 	if not m then return Vector3.new(0, 4, 0) end
-	for _ = 1, 30 do
+	if ZmWege.an then
+		local p = ZmWege.einstieg(meiden or {}, min or 0, max or 90)
+		return if p then p + Vector3.new(0, 3.4, 0) else ZmWege.start(meiden)
+	end
+	local best: Vector3?, wert, frei = nil, math.huge, 0
+	for _ = 1, 40 do
 		local t = math.random()
 		local s = math.random(1, 4)
 		local x = if s == 1 then 3 elseif s == 2 then m.w - 3 else t * (m.w - 6) + 3
 		local z = if s == 3 then 3 elseif s == 4 then m.h - 3 else t * (m.h - 6) + 3
-		if K.frei(x - m.w / 2, z - m.h / 2, 2.5) then return Vector3.new(x - m.w / 2, 3.4, z - m.h / 2) end
+		if not K.frei(x - m.w / 2, z - m.h / 2, 2.5) then continue end
+		local p = Vector3.new(x - m.w / 2, 3.4, z - m.h / 2)
+		if not meiden or #meiden == 0 then return p end
+		local d = math.huge
+		for _, v in meiden do d = math.min(d, Vector3.new(p.X - v.X, 0, p.Z - v.Z).Magnitude) end
+		-- zu nah wiegt schwerer als zu weit
+		local w = math.max(0, (min or 0) - d) * 1000 + math.max(0, d - (max or math.huge))
+		if w <= 0 then return p end
+		if w < wert then best, wert = p, w end
+		frei += 1
+		if frei >= 8 then break end
 	end
-	return K.startpunkt()
+	return best or K.startpunkt(nil, meiden)
 end
 
 return K

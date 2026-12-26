@@ -882,7 +882,7 @@ local BLITZ_DAUER = 0.13
 local blitz: Highlight? = nil
 local blitzBis = 0
 function E.aufblitzen(figur: Instance?, kopf: boolean?)
-	if not figur or not figur.Parent or Leistung.stufe <= 1 then return end
+	if not figur or not figur.Parent or Leistung.stufe <= 1 or figur:GetAttribute("Boss") ~= nil then return end -- ein Boss zuckt selbst (Bossbild.luau): So groß hell aufzublitzen, flackerte
 	if not blitz or not (blitz :: Highlight).Parent then
 		local h = Instance.new("Highlight")
 		h.Name = "Trefferblitz"

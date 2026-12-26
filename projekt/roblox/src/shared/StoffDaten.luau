@@ -26,6 +26,7 @@ return {
 		BD_Schlacke = { M.Slate :: Enum.Material, c(138, 128, 120), 6223022164, 6223021930, 6223021581 },
 		BD_Schneekorn = { M.Snow :: Enum.Material, c(203, 205, 218), 14193598756, 14193599757, 14193600412 },
 		BD_Traeger = { M.CorrodedMetal :: Enum.Material, c(107, 99, 93), 10411485114, 10411483428, 10411484363 },
+		BD_Ziegel = { M.Brick :: Enum.Material, c(157, 136, 111), 11286320790, 11286322355, 11286321538 },
 	} :: { [string]: { any } },
 	EINGEBAUT = {
 		[M.Asphalt] = c(226, 227, 228),

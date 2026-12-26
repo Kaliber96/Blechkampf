@@ -7,9 +7,10 @@ local TAG = 86400
 -- Annahmen: ein Match dauert 5 Minuten, dazu 12 s Ende und 22 s Pause. Gespielt wird allein gegen Bots (halbe Coins), wie am Anfang üblich.
 local MATCH_SEK, UM_SEK = 300, 334
 local SPIELER = {
-	{ n = "Neuling", k = 5, hs = 1, d = 650, bs = 2, tode = 7, sieg = 8 }, -- gewinnt jedes 8. Match
-	{ n = "Normal", k = 9, hs = 2, d = 1150, bs = 3, tode = 5, sieg = 4 },
+	{ n = "Neuling", k = 5, hs = 1, d = 650, bs = 2, tode = 7, sieg = 8, zmk = 75, zmr = 8 }, -- gewinnt jedes 8. Match
+	{ n = "Normal", k = 9, hs = 2, d = 1150, bs = 3, tode = 5, sieg = 4, zmk = 110, zmr = 11 },
 }
+-- zmk, zmr: Zombies und Wellen in fünf Minuten, gemessen mit einem künstlichen Spieler am echten Server
 local LAEUFE = 20
 local AM_TAG = 60 * 60 -- so lange wird am Tag gespielt
 local MODI = { "dm", "tdm", "gg", "bz", "dm", "kl", "zm" }
@@ -95,7 +96,7 @@ local function mensch(nr: number, art: any, stunden: number): any
 		local modus = MODI[(m - 1) % #MODI + 1]
 		local streuung = 0.6 + math.random() * 0.8
 		local zm = modus == "zm"
-		local k = math.max(1, math.floor(art.k * streuung * (if zm then 5 else 1) + 0.5))
+		local k = math.max(1, math.floor((if zm then art.zmk else art.k) * streuung + 0.5))
 		local sieg = not zm and m % art.sieg == 0
 		-- eigene Waffe in Deathmatch, Team-Deathmatch und Zombies, sonst gemischt (Gun Game, Blitz) bzw. Blaster (Klassik)
 		local wk: any = {}
@@ -109,7 +110,7 @@ local function mensch(nr: number, art: any, stunden: number): any
 		end
 		local vorCoins = p.coins
 		Spielstand.abrechnen(s, { modus = modus, k = k, d = math.floor(art.d * streuung), hs = math.floor(art.hs * streuung + 0.5), bs = art.bs, t = MATCH_SEK, tode = art.tode, sieg = sieg, online = false,
-			r = if zm then 3 elseif modus == "kl" then 1 else 0, jeWaffe = wk })
+			r = if zm then math.floor(art.zmr * streuung + 0.5) elseif modus == "kl" then 1 else 0, jeWaffe = wk })
 		erg.verdient += p.coins - vorCoins
 		menue()
 	end

@@ -739,6 +739,10 @@ function F.pruefen()
 	if k and not (type(welt) == "string" and W and H) then return end -- die Angaben kommen gleich
 	karte, stufe = k, s
 	abbauen()
+	if k and k:GetAttribute("Ebenen") then -- mit Keller: Das Gelände füllte ihn auf. Rundherum steht eigene Kulisse (server/ZmBau.luau)
+		leeren()
+		return
+	end
 	if not k or s <= 1 then leeren() end -- „Hoch“ und „Mittel“ haben dasselbe Gelände: Beim Umschalten bleibt es stehen
 	if k and s >= 2 and type(welt) == "string" and W and H then task.spawn(bauen, k, welt, W, H) end
 end

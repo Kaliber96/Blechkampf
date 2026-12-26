@@ -19,7 +19,7 @@ ZEILE=$(grep -n '^-- 1) Server starten' tests/spiel.test.luau | cut -d: -f1)
 [ -n "$ZEILE" ] || { echo "✗ Werkbank: Marke „-- 1) Server starten“ fehlt in tests/spiel.test.luau"; exit 1; }
 cp tests/mock.luau "$T/mock.luau"
 # Die Hänger-Zählung des Ablauf-Tests wird hier mitgeprüft (Prüfung 10)
-sed -n '/^-- Festhängen: /,/^-- Boss: die ersten vier Wellen/p' tests/spiel.test.luau > "$T/haenger.luau"
+sed -n '/^-- Festhängen: /,/^-- Boss: die ersten /p' tests/spiel.test.luau > "$T/haenger.luau"
 [ -s "$T/haenger.luau" ] || { echo "✗ Werkbank: Abschnitt „-- Festhängen: “ fehlt in tests/spiel.test.luau"; exit 1; }
 {
   echo "math.randomseed(${SAAT:-1})"

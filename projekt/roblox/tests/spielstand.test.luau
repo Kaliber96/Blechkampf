@@ -1013,7 +1013,7 @@ do
 			Kampf.aufstellen(i0, ort)
 			M.lauf(0.01)
 			pruefe("Lack bleibt im nächsten Leben; wer „Original“ gewählt hat, behält es auch nach der nächsten Stufe", neuesLeben and waffenFarbe() == roh and WK.lack == 0, tostring(neuesLeben) .. " / " .. WK.lack)
-			-- Zombies zählen ein Viertel, Bots tragen keinen Lack
+			-- Zombies zählen ein Sechzehntel, Bots tragen keinen Lack
 			i0.jeWaffe = {}
 			if not gegner.lebt then Kampf.aufstellen(gegner, ort) end
 			local botRoh = LackM.TOENE ~= nil and gegner.figur:FindFirstChild("Waffe") ~= nil
@@ -1021,7 +1021,7 @@ do
 			gegner.zombie = true
 			Kampf.modus = "zm"
 			Kampf.schaden(gegner, 1e4, i0, false, nil, { fx = true })
-			pruefe("Meisterschaft: Vier Zombies zählen wie ein Gegner", i0.jeWaffe.blaster == 0.25 and botRoh, i0.jeWaffe.blaster)
+			pruefe("Meisterschaft: Sechzehn Zombies zählen wie ein Gegner", i0.jeWaffe.blaster == 0.0625 and botRoh, i0.jeWaffe.blaster)
 			Kampf.modus = modus
 			pi.mw, pi.ml, pi.wp = mw0, ml0, wp0
 			Kampf.entfernen(gegner)
@@ -1445,7 +1445,7 @@ do
 		local zm2 = lauf("zm")
 		ich:SetAttribute("Menschen", menschen)
 		for _, t in { "+8 XP Schaden", "+12 XP Einsatz" } do alleTexte[t] = true end
-		return dm == "0: +8 XP Schaden, +16 XP Schaden, +12 XP Einsatz" and rk == "0: +14 XP Einsatz" and zm == "0: +18 XP Einsatz" and zm2 == "0: +19 XP Einsatz", dm .. " | " .. rk .. " | " .. zm .. " | zu zweit " .. zm2
+		return dm == "0: +8 XP Schaden, +16 XP Schaden, +12 XP Einsatz" and rk == "0: +14 XP Einsatz" and zm == "0: +12 XP Einsatz" and zm2 == "0: +13 XP Einsatz", dm .. " | " .. rk .. " | " .. zm .. " | zu zweit " .. zm2
 	end)
 	probe("Im Match: Wer untätig in der Lobby wartet, sammelt keine Einsatzzeit; ist er zurück, läuft die Uhr dort weiter, wo sie stand", function()
 		local st = { phase = "spiel", modus = "dm", modusName = "dm", runde = 0, rest = 100, tafel = {} }
@@ -1613,8 +1613,8 @@ do
 		return e
 	end
 
-	probe("Feine Erfolgs-Stufen: alle 40 alten mit Kennung und Lohn (nur drei Zombie-Ziele niedriger: 12, 15, 20), 31 neue dazwischen, je Familie steigen Ziel und Lohn, kein Name doppelt", function()
-		local da, namen, gut = {}, {}, #F.ALLE_ERFOLGE == #D.ERFOLGE + 31
+	probe("Feine Erfolgs-Stufen: alle 40 alten mit Kennung und Lohn (nur drei Zombie-Ziele anders: 20, 30, 50), 33 neue dazwischen, je Familie steigen Ziel und Lohn, kein Name doppelt", function()
+		local da, namen, gut = {}, {}, #F.ALLE_ERFOLGE == #D.ERFOLGE + 33
 		for _, fam in F.ERFOLG_FAMILIE do
 			local vor: any = nil
 			for _, a in F.ERFOLG_STUFEN[fam.k] do
@@ -1624,7 +1624,7 @@ do
 		end
 		for _, a in D.ERFOLGE do
 			local b = da[a.id]
-			local ziel = ({ zmBest_15 = 12, zmBest_20 = 15, zmBest_30 = 20 } :: any)[a.id] or a.v
+			local ziel = ({ zmBest_15 = 20, zmBest_20 = 30, zmBest_30 = 50 } :: any)[a.id] or a.v
 			if not b or b.v ~= ziel or b.c ~= a.c or b.g ~= a.g or b.k ~= a.k then gut = false end
 		end
 		return gut and anz(da) == #F.ALLE_ERFOLGE, #F.ALLE_ERFOLGE
@@ -2622,6 +2622,7 @@ do (function()
 		M.lauf(1.5)
 		for _, z in standLetzt.tafel do if z.id == a.id then imSpiel = z.punkte end end
 		local alt = endeZahl
+		geladen["server/Zombies"].zustand.akkus = 0 -- ohne Ersatz-Akku ist mit dem Letzten Schluss
 		for _, k in table.clone(Kampf.liste) do if k.spieler and k.lebt then Kampf.tot(k, nil) end end
 		bis(function() return endeZahl > alt end, 12)
 		local l = if endeZahl > alt then endeStand.tafel else {}
@@ -3052,7 +3053,7 @@ do (function()
 		return a == sa and b == sb and b > a * 1.4, a .. " → " .. b
 	end)
 
-	probe("Zombies: Ab 5 überstandenen Wellen zählt die Aufgabe, und zu zweit ist die Kiste sicher wie nach einem Sieg; mit 4 Wellen nicht", function()
+	probe("Zombies: Ab 10 überstandenen Wellen zählt die Aufgabe, und zu zweit ist die Kiste sicher wie nach einem Sieg; mit 9 Wellen nicht", function()
 		local a = kommt("Wellen", 995010)
 		local p = Spielstand.von(a)
 		erledigt(p)
@@ -3065,9 +3066,9 @@ do (function()
 			end
 			return (p.st.zm8 or 0) - z0, kisten
 		end
-		local z5, k5 = spiele(5)
-		local z4, k4 = spiele(4)
-		return z5 == 40 and k5 == 40 and z4 == 0 and k4 < 35, "5 Wellen: " .. z5 .. " gezählt, " .. k5 .. " Kisten; 4 Wellen: " .. z4 .. " und " .. k4
+		local z5, k5 = spiele(10)
+		local z4, k4 = spiele(9)
+		return z5 == 40 and k5 == 40 and z4 == 0 and k4 < 35, "10 Wellen: " .. z5 .. " gezählt, " .. k5 .. " Kisten; 9 Wellen: " .. z4 .. " und " .. k4
 	end)
 
 	probe("Raketenkrieg-Aufgabe: Zwei gespielte Matches erfüllen „Spiele 2 Matches Raketenkrieg“ und zahlen einmal", function()

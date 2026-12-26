@@ -12,6 +12,7 @@ local StoffDaten = require(script.Parent.StoffDaten)
 local Bildart = require(script.Parent.Bildart)
 local BildPolar, BildNeon = require(script.Parent.BildPolar), require(script.Parent.BildNeon)
 local BildRost, BildStadt = require(script.Parent.BildRost), require(script.Parent.BildStadt)
+local BildSperr = require(script.Parent.BildSperr)
 
 local KB = {}
 
@@ -298,7 +299,7 @@ end
 -- ---------- Die Karten ----------
 -- Jede Gruppe hat ihre eigene Datei, damit mehrere Leute zugleich daran arbeiten können
 KB.BILD = {} :: { [string]: Bild }
-for _, gruppe in { BildPolar, BildNeon, BildRost, BildStadt } do
+for _, gruppe in { BildPolar, BildNeon, BildRost, BildStadt, BildSperr } do
 	for name, bild in gruppe do KB.BILD[name] = bild end
 end
 

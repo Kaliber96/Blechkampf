@@ -324,21 +324,21 @@ R.PORTALE = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" }
 R.PORTALFARBE = { dm = "#ff2c30", tdm = "#407cff", gg = "#ffc838", bz = "#6ec4ff", kl = "#b056ff", rk = "#ff7a18", zm = "#9cf032" } :: { [string]: string }
 R.PORTALFARBE2 = { tdm = "#ff3a34" } :: { [string]: string } -- zwei Heere: die andere Hälfte des Portals und seines Wegs
 
--- Zombies und Klassik nur auf normal großen Karten (auf den riesigen wären die Wege zu lang), Blitz nur auf den großen (wie im Browser-Spiel)
+-- Klassik nur auf normal großen Karten (auf den riesigen wären die Wege zu lang), Blitz nur auf den großen (wie im Browser-Spiel). Zombies spielen immer im Sperrwerk
 function R.karteErlaubt(modus: string, gross: boolean): boolean
 	if modus == "bz" then return gross end
-	return not (gross and (modus == "zm" or modus == "kl"))
+	return not (gross and modus == "kl")
 end
 
 -- Welche Karte steht in dieser Pause hinter welchem Portal? gross[i]: ist Karte i eine große; gezeigt[Spielart][Karte]: in welcher Pause dort zuletzt;
 -- gespielt: Karte des letzten Matches (kommt nicht gleich wieder); nr: Nummer dieser Pause (wird in gezeigt eingetragen).
 -- Jedes Portal geht seine Karten reihum durch – die am längsten nicht gezeigte zuerst, Zufall unter gleichen –, und nie steht eine Karte an zwei Portalen.
--- Die Spielarten mit der kleinsten Auswahl suchen zuerst aus. Raketenkrieg hat seine eigene Karte: Dort steht 0.
+-- Die Spielarten mit der kleinsten Auswahl suchen zuerst aus. Raketenkrieg und Zombies haben ihre eigene Karte: Dort steht 0.
 function R.portalKarten(gross: { boolean }, gezeigt: { [string]: { [number]: number } }, gespielt: number?, nr: number): { [string]: number }
-	local aus: { [string]: number } = { rk = 0 }
+	local aus: { [string]: number } = { rk = 0, zm = 0 }
 	local belegt: { [number]: boolean } = {}
 	if gespielt then belegt[gespielt] = true end
-	for _, m in { "bz", "kl", "zm", "dm", "tdm", "gg" } do
+	for _, m in { "bz", "kl", "dm", "tdm", "gg" } do
 		local z = gezeigt[m] or {}
 		gezeigt[m] = z
 		local best: number, l: { number } = math.huge, {}

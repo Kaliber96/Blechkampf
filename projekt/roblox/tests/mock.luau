@@ -1035,7 +1035,7 @@ I.__newindex = function(s, k, v)
 			end
 			e = rawget(e, "_par")
 		end
-		if s._c == "Part" then M.waendeAlt(alt, v) end
+		if s._c == "Part" or s._c == "WedgePart" then M.waendeAlt(alt, v) end
 	elseif k == "Position" and s._p.CFrame then
 		local c = s._p.CFrame
 		s._p.CFrame = cf(v, c.r, c.u, c.b)
@@ -1043,7 +1043,7 @@ I.__newindex = function(s, k, v)
 		-- Dreht das Teil wie in Roblox: Winkel in Grad, erst Y, dann X, dann Z. (Bis zum 24.12. geschah hier nichts, und der Startschacht lag in den Prüfungen quer)
 		local ort = if s._p.CFrame then s._p.CFrame.p else s.Position
 		s._p.CFrame = cf(ort) * M.CFrame.Angles(0, math.rad(v.Y), 0) * M.CFrame.Angles(math.rad(v.X), 0, 0) * M.CFrame.Angles(0, 0, math.rad(v.Z))
-		if s._c == "Part" and rawget(s, "_par") then M.waendeAlt(rawget(s, "_par"), nil) end
+		if (s._c == "Part" or s._c == "WedgePart") and rawget(s, "_par") then M.waendeAlt(rawget(s, "_par"), nil) end
 	elseif k == "Health" and s._c == "Humanoid" then
 		local vorher = s._p.Health
 		s._p.Health = math.clamp(v, 0, s._p.MaxHealth)
@@ -1698,7 +1698,7 @@ function M.waende()
 		wandOrdner, wandListe = o, {}
 		if o then
 			for _, t in METH.GetDescendants(o) do
-				if t._p.CFrame and t._p.Size and t._c == "Part" then
+				if t._p.CFrame and t._p.Size and (t._c == "Part" or t._c == "WedgePart") then
 					-- Ausdehnung in Weltachsen (berücksichtigt gedrehte Teile, z. B. stehende Walzen)
 					local cf = t._p.CFrame
 					local c, g = cf.p, t._p.Size
@@ -1709,6 +1709,8 @@ function M.waende()
 						sicht = t._p.CanQuery ~= false or t._p.CanCollide ~= false, -- was anstößt, trifft auch jeder Strahl: CanQuery = false wirkt nur bei Teilen, die nicht anstoßen (in Studio nachgemessen)
 						x0 = c.X - hx, x1 = c.X + hx, y0 = c.Y - hy, y1 = c.Y + hy, z0 = c.Z - hz, z1 = c.Z + hz,
 						-- stehende Walze und schräg stehender Klotz (Hüllen): Der Kasten in Weltachsen ragt an den Ecken über sie hinaus
+						-- Keil (WedgePart, nur um die Hochachse gedreht): unten eben, steigt zu seiner Rückseite (+Z) an. { Mitte x, Mitte z, Richtung nach oben, halbe Länge }
+						keil = if t._c == "WedgePart" then { c.X, c.Z, cf.b.X, cf.b.Z, g.Z / 2 } else nil,
 						rund = if t._p.Shape == M.Enum.PartType.Cylinder and math.abs(cf.r.Y) > 0.999 then { c.X, c.Z, math.min(g.Y, g.Z) / 2 } else nil,
 						dreh = if math.abs(cf.u.Y) > 0.999 and math.abs(cf.r.X) > 0.02 and math.abs(cf.r.X) < 0.9998 then { c.X, c.Z, cf.r.X, cf.r.Z, cf.b.X, cf.b.Z, g.X / 2, g.Z / 2 } else nil })
 				end
@@ -1716,6 +1718,96 @@ function M.waende()
 		end
 	end
 	return wandListe
+end
+-- ---------- Karten mit mehreren Ebenen (Attribut „Ebenen“ am Modell der Karte): Figuren stehen auf dem Boden unter ihnen, steigen Schrägen hinauf und fallen über Kanten ----------
+-- Die Wände liegen dann in Kacheln von 8 Studs, sonst dauerte jeder Schritt und jeder Strahl auf so einer großen Karte zu lange.
+local KACHEL = 8
+local kachelVon, kacheln = nil, {}
+function M.mitEbenen(): boolean
+	local o = M.karte()
+	return o ~= nil and METH.GetAttribute(o, "Ebenen") == true
+end
+local function gekachelt(): { [number]: { any } }
+	local l = M.waende()
+	if kachelVon ~= l then
+		kachelVon, kacheln = l, {}
+		for _, w in l do
+			for iz = math.floor(w.z0 / KACHEL), math.floor(w.z1 / KACHEL) do
+				for ix = math.floor(w.x0 / KACHEL), math.floor(w.x1 / KACHEL) do
+					local k = iz * 1000 + ix
+					local t = kacheln[k]
+					if not t then
+						t = {}
+						kacheln[k] = t
+					end
+					table.insert(t, w)
+				end
+			end
+		end
+	end
+	return kacheln
+end
+-- Höhe der Oberseite dieses Teils an der Stelle x/z
+local function oberseite(w: any, x: number, z: number): number
+	local k = w.keil
+	if not k then return w.y1 end
+	local a = math.clamp(((x - k[1]) * k[3] + (z - k[2]) * k[4]) / k[5], -1, 1)
+	return w.y0 + (w.y1 - w.y0) * (a + 1) / 2
+end
+-- Boden unter dieser Stelle: das Höchste, das nicht höher als eine Stufe (1,2) über den Füßen liegt
+function M.bodenUnter(x: number, z: number, fuss: number): number
+	local best = -1000
+	for _, w in gekachelt()[math.floor(z / KACHEL) * 1000 + math.floor(x / KACHEL)] or {} do
+		if w.fest and x >= w.x0 and x <= w.x1 and z >= w.z0 and z <= w.z1 then
+			if w.rund and (x - w.rund[1]) ^ 2 + (z - w.rund[2]) ^ 2 > w.rund[3] ^ 2 then continue end
+			local y = oberseite(w, x, z)
+			if y > best and y <= fuss + 1.2 then best = y end
+		end
+	end
+	return best
+end
+function M.blockiertEbene(x: number, z: number, imSprung: boolean?, fuss: number, sc: number?): boolean
+	local y0, y1 = fuss + (if imSprung then 3.6 else 1), fuss + (if imSprung then 8 else 4.5) * (sc or 1)
+	local kl = gekachelt()
+	for iz = math.floor((z - 1.3) / KACHEL), math.floor((z + 1.3) / KACHEL) do
+		for ix = math.floor((x - 1.3) / KACHEL), math.floor((x + 1.3) / KACHEL) do
+			for _, w in kl[iz * 1000 + ix] or {} do
+				if w.fest and not w.keil and x > w.x0 - 1.3 and x < w.x1 + 1.3 and z > w.z0 - 1.3 and z < w.z1 + 1.3 and w.y1 > y0 and w.y0 < y1 then
+					local d, r = w.dreh, w.rund
+					if r then
+						if (x - r[1]) ^ 2 + (z - r[2]) ^ 2 < (r[3] + 1.3) ^ 2 then return true end
+						continue
+					end
+					if not d then return true end
+					local vx, vz = x - d[1], z - d[2]
+					local lx, lz = math.max(0, math.abs(vx * d[3] + vz * d[4]) - d[7]), math.max(0, math.abs(vx * d[5] + vz * d[6]) - d[8])
+					if lx * lx + lz * lz < 1.69 then return true end
+				end
+			end
+		end
+	end
+	return false
+end
+-- nur wer auf der Karte ist, fällt: Lobby und Bühne liegen woanders
+function M.imRevier(p: any): boolean
+	local o = M.karte()
+	return o ~= nil and math.abs(p.X) < ((METH.GetAttribute(o, "Breite") or 0) :: number) / 2 + 30 and math.abs(p.Z) < ((METH.GetAttribute(o, "Tiefe") or 0) :: number) / 2 + 30 and p.Y < 90
+end
+M.HUEFTE = 2.3 -- so hoch über dem Boden ist die Wurzel einer Figur der Größe 1
+function M.schrittEbene(pos: any, dx: number, dz: number, imSprung: boolean?, sc: number?): any
+	local fuss = pos.Y - M.HUEFTE * (sc or 1)
+	local function zu(x: number, z: number): boolean return M.blockiertEbene(x, z, imSprung, fuss, sc) end
+	if zu(pos.X, pos.Z) or not zu(pos.X + dx, pos.Z + dz) then return vec(pos.X + dx, pos.Y, pos.Z + dz) end
+	if dx ~= 0 and not zu(pos.X + dx, pos.Z) then return vec(pos.X + dx, pos.Y, pos.Z) end
+	if dz ~= 0 and not zu(pos.X, pos.Z + dz) then return vec(pos.X, pos.Y, pos.Z + dz) end
+	return pos
+end
+-- auf den Boden stellen: hinauf sofort (Schräge, Stufe), hinab fallend
+function M.stehen(pos: any, sc: number?): any
+	local h = M.HUEFTE * (sc or 1)
+	local soll = M.bodenUnter(pos.X, pos.Z, pos.Y - h) + h
+	if pos.Y <= soll then return vec(pos.X, soll, pos.Z) end
+	return vec(pos.X, math.max(soll, pos.Y - 1.6), pos.Z)
 end
 -- Steht eine Figur (Radius 1,3, Körper von 0,3 bis 4,5 über dem Boden; im Sprung 3,6 bis 8) an dieser Stelle in einem Block?
 function M.blockiert(x: number, z: number, imSprung: boolean?): boolean
@@ -1737,6 +1829,7 @@ function M.blockiert(x: number, z: number, imSprung: boolean?): boolean
 end
 -- Ein Schritt mit Wänden: erst ganz, sonst nur in x, sonst nur in z (an der Wand entlangrutschen)
 function M.schritt(pos: any, dx: number, dz: number, imSprung: boolean?): any
+	if M.mitEbenen() then return M.stehen(M.schrittEbene(pos, dx, dz, imSprung)) end
 	if M.blockiert(pos.X, pos.Z, imSprung) then return vec(pos.X + dx, pos.Y, pos.Z + dz) end -- steckt schon drin: frei herauslaufen
 	if not M.blockiert(pos.X + dx, pos.Z + dz, imSprung) then return vec(pos.X + dx, pos.Y, pos.Z + dz) end
 	if dx ~= 0 and not M.blockiert(pos.X + dx, pos.Z, imSprung) then return vec(pos.X + dx, pos.Y, pos.Z) end
@@ -1749,6 +1842,62 @@ local AUF = 1e-6
 local function wandTreffer(von: any, r: any, l: number): (number?, any)
 	local best, wer = nil, nil
 	local ox, oy, oz, rx, ry, rz = von.X, von.Y, von.Z, r.X, r.Y, r.Z
+	if M.mitEbenen() then
+		-- Kachel für Kachel am Strahl entlang; sobald ein Treffer vor dem Ende der Kachel liegt, ist es der nächste
+		local kl = gekachelt()
+		local ix, iz = math.floor(ox / KACHEL), math.floor(oz / KACHEL)
+		local sx, sz = if rx > 0 then 1 else -1, if rz > 0 then 1 else -1
+		local dx, dz = if math.abs(rx) < 1e-9 then math.huge else KACHEL / math.abs(rx), if math.abs(rz) < 1e-9 then math.huge else KACHEL / math.abs(rz)
+		local tx = if dx == math.huge then math.huge else ((ix + (if rx > 0 then 1 else 0)) * KACHEL - ox) / rx
+		local tz = if dz == math.huge then math.huge else ((iz + (if rz > 0 then 1 else 0)) * KACHEL - oz) / rz
+		local weit = 0
+		while weit <= l do
+			for _, w in kl[iz * 1000 + ix] or {} do
+				if not w.sicht then continue end
+				local t0, t1 = 0, best or l
+				for a = 1, 3 do
+					local o, d, k0, k1 = if a == 1 then ox elseif a == 2 then oy else oz, if a == 1 then rx elseif a == 2 then ry else rz, if a == 1 then w.x0 elseif a == 2 then w.y0 else w.z0, if a == 1 then w.x1 elseif a == 2 then w.y1 else w.z1
+					if d > -1e-9 and d < 1e-9 then
+						if o < k0 or o > k1 then t1 = -1; break end
+					else
+						local ta, tb = (k0 - o) / d, (k1 - o) / d
+						if ta > tb then ta, tb = tb, ta end
+						if ta > t0 then t0 = ta end
+						if tb < t1 then t1 = tb end
+						if t0 > t1 then break end
+					end
+				end
+				if t0 > t1 then continue end
+				local drin = t0 <= AUF and ox >= w.x0 - AUF and ox <= w.x1 + AUF and oy >= w.y0 - AUF and oy <= w.y1 + AUF and oz >= w.z0 - AUF and oz <= w.z1 + AUF
+				if w.keil then
+					-- nur der Teil unter der Schräge zählt: über = Höhe über der Schräge am Anfang und am Ende des Stücks im Kasten
+					local function ueber(t: number): number return oy + ry * t - oberseite(w, ox + rx * t, oz + rz * t) end
+					local a, b = ueber(t0), ueber(t1)
+					if a <= AUF then
+						if drin then continue end
+					elseif b >= 0 then
+						continue
+					else
+						t0 += (t1 - t0) * a / (a - b)
+					end
+				elseif drin then
+					continue
+				end
+				if best == nil or t0 < best then best, wer = t0, w.i end
+			end
+			local ende = math.min(tx, tz)
+			if best and best <= ende then break end
+			weit = ende
+			if tx < tz then
+				ix += sx
+				tx += dx
+			else
+				iz += sz
+				tz += dz
+			end
+		end
+		return best, wer
+	end
 	for _, w in M.waende() do
 		if not w.sicht then continue end
 		local t0, t1 = 0, best or l
@@ -2038,6 +2187,7 @@ function M.lauf(sek: number, jeBild: (() -> ())?)
 	local LUFT, BODEN = M.Enum.Material.Air, M.Enum.Material.Plastic
 	while jetzt < ende do
 		jetzt += 0.03
+		local ebenen = M.mitEbenen()
 		if M.ichSicht then M.ichSicht() end -- Roblox dreht die Figur in der Ich-Sicht mit der Kamera
 		for _, h in M.alleHumanoide do
 			local m = rawget(h, "_par")
@@ -2075,11 +2225,13 @@ function M.lauf(sek: number, jeBild: (() -> ())?)
 			if w and l and (l.X ~= 0 or l.Z ~= 0) and h._p.Health > 0 then
 				local d = vec(l.X, 0, l.Z).Unit * (h._p.WalkSpeed * 0.03)
 				local alt = w._p.CFrame.p
-				local neu = M.schritt(alt, d.X, d.Z, luft)
+				local neu = if ebenen then M.schrittEbene(alt, d.X, d.Z, luft, m._p._mass) else M.schritt(alt, d.X, d.Z, luft)
+				if ebenen and not w._p.Anchored and M.imRevier(neu) then neu = M.stehen(neu, m._p._mass) end
 				w._p.CFrame = w._p.CFrame + (neu - alt)
 				w._p.AssemblyLinearVelocity = (neu - alt) / 0.03
 			elseif w then
 				w._p.AssemblyLinearVelocity = vec()
+				if ebenen and not w._p.Anchored and M.imRevier(w._p.CFrame.p) then w._p.CFrame = w._p.CFrame + (M.stehen(w._p.CFrame.p, m._p._mass) - w._p.CFrame.p) end
 			end
 		end
 		local faellig = {}

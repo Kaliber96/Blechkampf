@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.3)
+# Blechduell für Roblox (Fassung R-4.4)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.3, 26.12.): Im ersten Durchgang waren fünf Reihen rot. Zwei zeigten echte Kleinigkeiten (falsche Rundenzeit im Text „Wie immer“, eine Zeile für die Übersetzung), drei waren falsch gestellte Prüfungen; nach den Korrekturen sind alle 54 Reihen grün. Dazu zwölf lange Testspiele (Startwerte 1221 bis 1228, dann 1221, 1225, 1233 und 1234 am Endstand): Zwei der ersten acht waren rot, weil die Prüfung Punkte aus der Sendezone mitzählte, die vier am Endstand sind grün und ohne hängenden Bot. In echtem Studio ist R-4.3 noch nicht gelaufen (zuletzt R-4.1 auf der Polarstation: 60 Takte pro Sekunde, keine rote Zeile).
+Letzte volle Prüfung in der Nachbildung (R-4.4, 26.12.): alle 61 Reihen am Ende grün, dazu vier lange Testspiele (Startwerte 1229 bis 1232), alle grün. Rot waren unterwegs vier: In `sprachen` fehlte der Name der neuen Karte in allen Sprachen, in `spiel` landeten Kaufplätze auf einer fremden Karte (kam nur in der Prüfung vor); beides ist behoben. `bosse` und `werkbank` warteten zu kurz auf einen Zufall, dort sind die Prüfungen berichtigt. Beim zweiten Durchgang war `spiel` noch einmal rot: In einem langen Zombie-Match galt der Testspieler als untätig und stand in der Lobby. Auch das war die Prüfung. In echtem Studio sind R-4.3 und R-4.4 noch nicht gelaufen (zuletzt R-4.1 auf der Polarstation: 60 Takte pro Sekunde, keine rote Zeile).
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,33 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.4: Große Zombie-Karte, mehr Wellen, mehr zu kaufen
+
+- **Eigene Karte „Sperrwerk“:** 34 Räume auf vier Höhen, vom Keller bis zum Dach, mit breiten Treppen. Rund viermal so viel Platz wie auf der größten anderen Karte. Zombies spielt immer dort.
+- **Türen kaufen:** Am Anfang sind drei Räume offen. 39 Rolltore, Gitter und Schutthaufen öffnet man mit Punkten (750 bis 2.000). Name und Preis stehen dran. Offen heißt offen für alle, bis zum Ende des Matches. 22 davon reichen, um in jeden Raum zu kommen. Jeder Raum hat mindestens zwei Ausgänge.
+- **Kaufen geht jetzt auf der Karte:** hingehen, lesen, E drücken (Handy: NUTZEN, Controller: Y). Der Laden im Menü ist nur noch in der Pause offen.
+  - Waffen an den Wänden, eine Zufallskiste mit offen gezeigten Chancen (sie wandert), Schmiede für stärkere Waffen, Rüstkammer für Panzerung.
+  - Zehn Automaten mit Verstärkungen, zum Beispiel mehr Leben, schneller laufen, schneller nachladen. Vier trägt man zugleich, zwei weitere Plätze gibt es zu kaufen.
+  - Vier Sorten Granaten: Splitter, Kälte, Brand, Magnet. Taste halten zeigt den Bogen, loslassen wirft.
+  - Stromschalter, drei Fallen, ein Geschütz und eine Schnellbahn zwischen den Stockwerken.
+- **Extras:** Zerlegte Zombies lassen manchmal etwas liegen: doppelte Punkte, volle Magazine, halbe Preise, kurze Unverwundbarkeit oder „Alle kaputt“.
+- **Mitspielern aufhelfen:** vier Sekunden neben dem Gefallenen stehen.
+- **Alles nur mit Punkten aus dem Match, nichts davon für Robux.** Nach dem Match ist es weg. Schaden und Feuerrate der Waffen sind gleich geblieben.
+- **100 Wellen und mehr:** Welle 1 bis 10 schafft auch ein Anfänger mit dem Blaster. Bis 25 geht es entspannt, 25 bis 30 wird es spannend. Ab 31 bringt jeder Zehnerblock etwas Neues: Schildträger, Flitzer, Kettenzünder, Flicker. Es kommen viele Zombies, dafür hält jeder wenig aus.
+- **Bosse:** Welle 10 und 20 der Schrottkönig, ab 30 alle fünf Wellen ein anderer: Sägewalze, Magnetkoloss, Schrotthornisse, Glutofen, Schrottdrache. Welle 75 bringt zwei zugleich, Welle 100 den Haldentitan mit sechs Armen zum Abschießen und drei Phasen. Vor jedem Schlag leuchtet die gefährliche Fläche am Boden. Die Welle nach einem Boss ist ruhig.
+- **Ersatz-Akkus:** Fällt der Letzte, springt ein Akku ein, und er steht an derselben Stelle wieder auf. Drei gibt es zum Start, jeder besiegte Boss bringt einen dazu.
+- **Pausen:** Zwischen den Wellen wird man heil. Sind alle bereit (E, Y oder der Knopf BEREIT), geht es gleich weiter.
+- **Fair:** Zombies steigen nie direkt vor dir ein und schlagen erst zu, wenn sie aus dem Boden sind. Stehen viele um einen herum, treffen sie trotzdem nur in Abständen: am Anfang höchstens alle 0,9 Sekunden, in Welle 25 alle 0,4; ab Welle 60 schützt das nicht mehr.
+- **Team-Hilfe:** Wer mitgekämpft und wenig Punkte hat, bekommt zu mehreren nach der Welle so viel dazu, wie ein neuer Spieler als Startgeld bekäme.
+- **Gehen und Wiederkommen:** Wer das Spiel verlässt und ins selbe Match zurückkommt, hat seine Punkte, Käufe und Stufen noch.
+- **Meilensteine:** Bestwert und kleine Feier bei Welle 10, 20, 30, 50, 75 und 100.
+- **Private Runden (noch nicht freigeschaltet):** Die Regeln für Härte, Bosse, Startwelle und Leben sind für die neue Karte schon eingebaut.
+- **Wie weit kommt man?** Mit künstlichen Spielern gerechnet, das sind keine echten Menschen, im Mittel: Anfänger bis etwa Welle 20, ein Kind bis 26, am Handy bis 40, ein guter PC-Spieler bis 46, zu viert bis 47. Bis Welle 25 verdient man allein genug für eine Waffe, vier Verstärkungen am Automaten, zehn Stufen in der Schmiede und Rüstkammer und mindestens 14 der 22 nötigen Türen.
+- **Niemand ist oben sicher:** Wer auf einem Tisch, einem Fließband oder dem Boxring steht, zu dem springen die Zombies nach vier Sekunden hinauf.
+- **Vor dem Hochladen gefunden und behoben:** Wer von der Galerie in die Gießerei sprang, wurde zurückgesetzt und konnte rund eine Sekunde nicht schießen. „Hilf auf“ erschien auch durch Wände und verdeckte an fünf Stellen den Kauf.
+- **Ehrlich:** Alles ist bisher nur in der Nachbildung am Rechner geprüft. In echtem Roblox hat es noch niemand gesehen oder gespielt. Ob es sich leicht genug anfühlt, zeigt erst ein echtes Match.
+- Für Entwickler: Räume, Türen und Plätze in `src/shared/ZmKarte.luau`, Waren und Preise in `ZmWaren.luau`, gebaut von `src/server/ZmBau.luau`, Wege in `ZmWege.luau`, Käufe in `ZmKauf.luau`, Granaten in `Granaten.luau`. Wellen in `Wellen.luau` (Härte: `W.HIEB`), Ablauf in `Zombies.luau`, Bosse in `Bosse.luau` und `Bosstaten.luau`. Wie weit jemand kommt, rechnet `RECHNEN=1 sh tests/zombies.sh`. Neue Prüf-Reihen: `zmkarte`, `zmkauf`, `granaten`, `zmorte`.
 
 ## Neu in R-4.3: Große Lobby, sieben feste Portale, mehr Ton und Effekte
 
@@ -687,16 +714,19 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | Rutschen | im Sprint ducken | im Sprint B | – |
 | Menü | M | Steuerkreuz hoch | Knopf „MENÜ“ |
 | Punktetafel | Tab | – | – |
-| Zombie-Laden / Waffen-Shop | B | Steuerkreuz runter | Knopf „SHOP“ |
+| Waffen-Shop; Zombie-Laden (nur in der Pause) | B | Steuerkreuz runter | Knopf „SHOP“ |
+| Zombies: Tür, Waffe oder Gerät vor dir kaufen | E | Y | Knopf „NUTZEN“ |
+| Zombies: Granate (halten zielt, loslassen wirft) | G | R1 | Knopf „GRANATE“ |
+| Zombies: bereit für die nächste Welle | E (Pause) | Y (Pause) | Knopf „BEREIT“ |
 | Raketenkrieg: Basis-Menü am Rand | B, darin 1 bis 9 und Q | Steuerkreuz runter, darin Steuerkreuz und A | Leiste links oder Knopf „BASIS“ |
 | Raketenkrieg: eigene Rakete lenken | Maus oder WASD, F lässt los | Stick, B lässt los | Finger ziehen, Knopf „Loslassen“ |
 | Raketenkrieg: Waffe kaufen / heilen | E | Y | Knopf „NUTZEN“ |
 
 ## Was drin ist
 
-- **20 Karten** mit den echten Maßen und Hindernissen aus Blechduell (aus einfachen Blöcken gebaut)
+- **20 Karten** mit den echten Maßen und Hindernissen aus Blechduell (aus einfachen Blöcken gebaut), dazu seit R-4.4 die große Zombie-Karte „Sperrwerk“
 - **11 Waffen** mit den echten Werten (Schaden, Feuerrate, Reichweite, Streuung; Preise, Magazin und Nachladen teils anders, siehe Anfang von `Regeln.luau`), dazu Aufsätze, Weste und Helm
-- **7 Spielarten:** Deathmatch, Team-Deathmatch, Gun Game (zufällige Reihenfolge, Blaster zuletzt), Zombies (Wellen, Punkte-Laden),
+- **7 Spielarten:** Deathmatch, Team-Deathmatch, Gun Game (zufällige Reihenfolge, Blaster zuletzt), Zombies (Wellen, Bosse, Türen und Ausrüstung für Punkte),
   seit R-0.5 **Raketenkrieg** (siehe unten), seit R-0.4 **Klassik** (siehe unten) und seit R-0.3 **Blitz** (ein Treffer reicht, jedes Leben eine Zufallswaffe mit Zufalls-Aufsätzen, Kopfgeld +2 auf den Anführer,
   Rückkehr nach 1,1 s, 25 Punkte oder 3 Minuten, nur auf den 5 großen Karten)
 - **Klassik (seit R-0.4):** Alle tragen den Blaster. Wer als Letzter steht, gewinnt die Runde (niemand kommt in der Runde zurück).
@@ -964,7 +994,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.3.** `tools/pruefen.sh` lässt 54 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.4.** `tools/pruefen.sh` lässt 61 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -974,12 +1004,19 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `werkbank` | einzelne Bots, Zombies und Treffer auf einer leeren Karte, Schüsse durch Wände, Umweg unter dem Boden |
 | `raketen` | Raketenkrieg: Flug, Einschlag, Basen, Treffer hinter Wänden, Teile je Grafikstufe |
 | `rkende` | Ende des Raketenkriegs: wer während der Explosion geht oder kommt |
+| `bosse` | Bosse der Zombies: Plan der Wellen, ehrliche Trefferflächen, jede Fähigkeit trifft nur in ihrer Warnfläche, Ausweichen, nie festhängen (alle Karten), Tod und Match-Ende mitten in einer Fähigkeit, zwei zugleich, Arme und Phasen des Haldentitans, Glut am Boden (`TEIL=1` bis `11`, schnell mit `LUAUOPT="-O2 --codegen"`) |
 | `modi` | Regeln der Spielarten mit mehreren Menschen: Klassik-Wahl während der Runde, Team-Deathmatch bis 50, Blitz, kurze Matches, Raketenkrieg, Zombies |
 | `nachlese` | sieben Fehler, die eine unabhängige Durchsicht vor R-4.3 fand: Siegerehrung nach Verlängerung, Wetter und Ring für Untätige, Köder, Überstunde, Sprungdüse |
-| `anzeige` | kleine Handys (568×320, 667×375, 844×390): Meldungen, Ansagen, Tafeln und Knöpfe liegen nie übereinander |
 | `raketenneu`, `klassikneu`, `teamsneu` | alle Extras der drei Spielarten am echten Server: Wirkung, Grenzen, Unsinn vom Rechner des Spielers, Bots, Anzeige, Aufräumen |
+| `anzeige` | kleine Handys (568×320, 667×375, 844×390): Meldungen, Ansagen, Tafeln und Knöpfe liegen nie übereinander |
 | `extras` | private Runden: jedes der 22 Extras einzeln abgestellt, alles andere läuft weiter; danach sind normale Runden wieder wie vorher |
 | `rundenregeln`, `privatfelder`, `privatneu`, `regelwahl` | private Runden: Grenzen aller Felder, Wirkung je Spielart, Tor und Wechsel, Seite „Eigene Regeln“ |
+| `zombies` | Zombies: Kurven, wie weit Anfänger, normale und gute Spieler kommen, Laden, Ersatz-Akkus, neue Arten, Boss, Beitreten und Gehen, lange Matches, Lohn |
+| `zmkarte` | Karte „Sperrwerk“: jeder Raum erreichbar, keine Sackgasse, geschlossene Türen halten Spieler, Schüsse, Blicke und Zombies auf, Einstiege, Wege über alle Stockwerke, Bosse, Lampen und Teile je Stufe |
+| `zmkauf` | Kaufen auf der Karte: Nähe, Sicht, Preis, Doppelklick, Unsinn vom Rechner des Spielers, Türen, Zufallskiste, Verstärkungen, Fallen, Geschütz, Schnellbahn, Extras, Aufhelfen |
+| `granaten` | die vier Granaten: Flug, Abprallen, Wirkung, Decken und Wände, Vorrat |
+| `zmorte` | Zombies am Bildschirm: Kaufhinweis, Granatentaste auf PC, Handy und Controller; danach dieselbe Überdeckungs-Prüfung wie `anzeige` auf drei Handygrößen und am PC |
+| `zmnachlese` | zwei Funde einer unabhängigen Durchsicht: Sprung von der Galerie zählt nicht als Fliegen, „Aufhelfen“ erscheint nie durch die Wand |
 | `film` | Film drehen: nur der Besitzer, Bots kämpfen allein, Kamera und Anzeigen, Ende des Films, zweiter Spieler ungestört |
 | `aufstellung` | wer mit wem in ein Team kommt, Bots für Neulinge, Startpunkte ohne Gegner in Sicht |
 | `halle` | Lobby: Wege, Zeiten, Treppen, nirgends fest, Platz um die Portale, alle sieben beim Ankommen im Bild, Teile und Lichter je Stufe |

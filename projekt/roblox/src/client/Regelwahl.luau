@@ -113,7 +113,7 @@ function M.setzen(regeln: Felder.Regeln, id: string, v: any): Felder.Regeln
 	end
 	return Felder.sauber(w)
 end
--- Nur was in dieser Spielart geht (Karten: keine riesigen in Zombies und Klassik)
+-- Nur was in dieser Spielart geht (Karten: keine riesigen in Klassik, nur die riesigen in Blitz)
 function M.werteVon(regeln: Felder.Regeln, f: Felder.Feld): { any }
 	if f.art == "schalter" then return { true, false } end
 	if f.id ~= "karte" then return f.liste :: { any } end

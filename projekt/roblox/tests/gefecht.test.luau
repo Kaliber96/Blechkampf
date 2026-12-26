@@ -401,6 +401,7 @@ abschnitt("Zähler der Großen Kiste", function()
 		assert(k and Kampf.modus == "zm", "Das Zombie-Match beginnt nicht")
 		local start, einer = M.jetzt(), false
 		k.start -= vorgestellt
+		geladen["server/Zombies"].zustand.akkus = 0 -- ohne Ersatz-Akku ist mit dem Letzten Schluss
 		while phase == "spiel" and M.jetzt() - start < 40 do
 			M.lauf(0.25)
 			k.stillSek = 0

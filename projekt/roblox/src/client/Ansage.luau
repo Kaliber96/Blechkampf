@@ -100,7 +100,7 @@ function A.anordnen()
 	slotTitel.Size, slotUnter.Visible = UDim2.new(1, 0, 0.62, 0), true
 	if Hud.handy then
 		-- zwischen den Leisten links und den Knöpfen rechts; ist dort kein Platz (Basis-Menü offen), als eine Zeile unter dem Punktestand
-		local oben = 57 + (if Hud.bossDa then 44 else 0)
+		local oben = 57 + (if Hud.obenBelegt() > 0 then Hud.obenBelegt() + 6 else 0)
 		local l, r = Hud.frei(oben, oben + 47, 2)
 		local eng = r - l < 200
 		if eng then
@@ -118,7 +118,7 @@ function A.anordnen()
 		return
 	end
 	Hud.zeile("ansage", false)
-	slot.Position = UDim2.new(0.5, 0, 0, (if klein then 58 else 84) + (if Hud.bossDa then 44 else 0))
+	slot.Position = UDim2.new(0.5, 0, 0, (if klein then 58 else 84) + Hud.obenBelegt())
 	slot.Size = UDim2.fromOffset(math.min(if klein then 420 else 620, b - 40), if klein then 48 else 66)
 	karte.Position = UDim2.new(0.5, 0, 0, if klein then 58 else 84)
 	karte.Size = UDim2.fromOffset(math.min(if klein then 400 else 520, b - 40), if klein then 104 else 150)
@@ -352,7 +352,7 @@ export type Ende = { titel: string, unter: string, farbe: Color3, platz: number?
 function A.endeBild(s: any, uid: number): Ende
 	local platz, ich = Hud.platz(s, uid)
 	local platzText = if platz then Sprache.t("Platz " .. platz .. " von " .. #s.tafel) else ""
-	if s.modus == "zm" then return { titel = "WELLE " .. s.runde .. " ERREICHT", unter = Sprache.t("Gemeinsam gekämpft"), farbe = AKZENT, platz = platz } end
+	if s.modus == "zm" then return { titel = "WELLE " .. s.runde .. " ERREICHT", unter = Sprache.t(if s.zm and s.zm.neu then "Neuer Bestwert: Welle " .. s.zm.best elseif s.zm and s.zm.best > 0 then "Dein Bestwert: Welle " .. s.zm.best else "Gemeinsam gekämpft"), farbe = AKZENT, platz = platz } end
 	if s.sieger == "Unentschieden" then return { titel = "UNENTSCHIEDEN", unter = platzText, farbe = SILBER, platz = platz } end
 	local sieg: boolean? = nil
 	if s.ergebnis and s.ergebnis.sieg ~= nil then
@@ -819,8 +819,9 @@ function A.stand(vor: any, s: any)
 	if type(s) ~= "table" or type(s.tafel) ~= "table" then return end
 	local uid = Players.LocalPlayer.UserId
 	local phaseVor: string? = if vor then vor.phase else nil
-	if (s.boss ~= nil) ~= Hud.bossDa then
-		Hud.bossDa = s.boss ~= nil
+	local bosse = if s.boss then tonumber(s.boss.zahl) or 1 else 1
+	if (s.boss ~= nil) ~= Hud.bossDa or bosse ~= Hud.bossZahl then
+		Hud.bossDa, Hud.bossZahl = s.boss ~= nil, bosse
 		Hud.toasts()
 		A.anordnen()
 	end

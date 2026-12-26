@@ -260,6 +260,9 @@ function W.genauer(hit: RaycastResult?, von: Vector3, weg: Vector3, ohne: { Inst
 	table.insert(liste, hit.Instance)
 	kopfStrahl.FilterDescendantsInstances = liste
 	local z = workspace:Raycast(von, weg, kopfStrahl)
+	-- Bosse: Ihr Kern liegt unsichtbar unten am Boden, bei den Fliegern weit unter dem Leib. Er zählt nie – der Schuss geht hindurch
+	local figur = hit.Instance.Parent
+	if figur and figur:GetAttribute("Boss") ~= nil then return z end
 	return if z and (z.Instance.Name == "Head" or z.Instance.Name == "Visier") and z.Instance.Parent == hit.Instance.Parent then z else hit
 end
 -- Kein Einschussloch an Bewegtem und an unsichtbaren Körpern (Hüllen der Karte, Klötze der Raketenbasen): Es schwebte sonst vor dem, was man sieht
@@ -576,7 +579,7 @@ local function schiessen(blick: CFrame)
 			local ziel = hit.Instance
 			local figurZ = ziel:FindFirstAncestorOfClass("Model")
 			if figurZ and figurZ:FindFirstChildOfClass("Humanoid") then
-				Effekte.treffer(ende, hit.Normal, ziel.Name == "Head", farbe)
+				Effekte.treffer(ende, hit.Normal, ziel.Name == "Head" or ziel.Name == "Kern", farbe) -- Kern: die Schwachstelle eines Bosses
 				W.getroffen = figurZ
 			elseif w.ex <= 0 then
 				local ort, stoff = Effekte.scheibe(hit)

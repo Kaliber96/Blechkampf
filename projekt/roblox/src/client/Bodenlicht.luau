@@ -202,6 +202,7 @@ end
 -- ---------- Schatten unter den Robotern ----------
 -- Ein eigenes Teil, das dem Spieler in Schritten von 20 Studs folgt; je Roboter ein runder Fleck. Springt der Roboter, wird der Fleck blasser und größer.
 B.NAH = 70 -- weiter weg sieht man ihn nicht
+B.STOCK = 18 -- Stockwerkshöhe (ZmKarte.ETAGE)
 local SEITE = 200
 local fuss: Part? = nil
 local flecken: { { f: Frame, s: any, x: number, z: number, b: number, d: number } } = {} -- x, z, b, d: zuletzt gesetzt (Ort und Breite in Punkten, Durchsicht)
@@ -247,7 +248,12 @@ local function fuesse()
 	end
 	local platte = p :: Part
 	local ox, oz = math.round(mitte.X / 20) * 20, math.round(mitte.Z / 20) * 20
-	if platte.Position.X ~= ox or platte.Position.Z ~= oz then platte.CFrame = CFrame.new(ox, platte.Position.Y, oz) * CFrame.Angles(0, -PI / 2, 0) end
+	-- Karte mit mehreren Stockwerken („Sperrwerk“): Die Fläche liegt auf dem Boden, auf dem man gerade steht
+	local karte = workspace:FindFirstChild("Karte")
+	local ebenen = karte ~= nil and karte:GetAttribute("Ebenen") == true
+	local stock = if ebenen then math.floor((mitte.Y - 1) / B.STOCK) * B.STOCK else 0
+	local oy = B.HOEHE + 0.015 + stock
+	if platte.Position.X ~= ox or platte.Position.Z ~= oz or math.abs(platte.Position.Y - oy) > 0.01 then platte.CFrame = CFrame.new(ox, oy, oz) * CFrame.Angles(0, -PI / 2, 0) end
 	-- „Hoch“ hat am Tag echte Schatten: Dort reicht ein Hauch, damit die Füße den Boden berühren
 	local grund = if Leistung.stufe >= 3 then 0.5 else 0.3
 	local n = 0
@@ -257,10 +263,10 @@ local function fuesse()
 		if not w.Parent then continue end
 		local o = w.Position
 		local dx, dz = o.X - mitte.X, o.Z - mitte.Z
-		if dx * dx + dz * dz > B.NAH * B.NAH or o.Y < 0 or o.Y > 26 then continue end
+		if dx * dx + dz * dz > B.NAH * B.NAH or o.Y < stock or o.Y > stock + (if ebenen then B.STOCK - 2 else 26) then continue end
 		n += 1
 		local e = flecken[n]
-		local hoch = math.max(0, o.Y - w.Size.Y / 2 - k.h.HipHeight)
+		local hoch = math.max(0, o.Y - stock - w.Size.Y / 2 - k.h.HipHeight)
 		local breit = (1.3 + math.min(1.6, hoch * 0.12)) * math.max(1, w.Size.X / 2) * B.PUNKTE
 		-- Nur setzen, was sich ändert: Jede Änderung lässt Roblox die ganze Fläche neu rechnen
 		local x, z = math.round((o.X - ox + SEITE / 2) * B.PUNKTE), math.round((o.Z - oz + SEITE / 2) * B.PUNKTE)

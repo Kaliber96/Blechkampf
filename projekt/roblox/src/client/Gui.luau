@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local GuiService = game:GetService("GuiService")
 local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
+local Laden = require(RS.Shared.ZmLaden)
 local Bau = require(RS.Shared.Bau)
 local Netz = require(RS.Shared.Netz)
 local P: any = require(RS.Shared.PerkDaten)
@@ -382,7 +383,7 @@ end
 local meldOben, meldUhr = 112, false -- wo sie zuletzt lagen
 G.punkteZu = false
 local function punkteWeg(weg: boolean)
-	weg = weg or G.punkteZu
+	weg = weg or G.punkteZu or Hud.punkteZu
 	if G.summeText.Visible == not weg then return end
 	G.summeText.Visible = not weg
 	if G.lohn then
@@ -779,6 +780,13 @@ function G.anordnen()
 	if v and v.X > 1 then Hud.anordnen(v.X, v.Y, G.touch) else Hud.anordnen(1280, 720, G.touch) end
 	G.bildHoch, G.bildBreit = if v and v.X > 1 then v.Y else 720, if v and v.X > 1 then v.X else 1280
 	G.menuPlatz()
+end
+G.zmNah = false
+function G.zmNutzen(an: boolean) -- [B] ZmOrte: Steht man vor etwas zum Kaufen?
+	if G.zmNah == an then return end
+	G.zmNah = an
+	local b = Hud.teile.nutzen
+	if b then b.Visible = an end
 end
 function G.rkHinweis(t: string)
 	if eHinweis.Text ~= t then eHinweis.Text = t end
@@ -1695,7 +1703,14 @@ end
 -- Raketenkrieg: Das Basis-Menü (Taste B) klappt seit dem Umbau am Bildrand auf (Basismenue.luau hängt sich hier ein)
 G.basismenue = nil :: ((boolean, number?) -> ())?
 
--- Zombie-Shop (Taste B): eigenes kleines Menü über denselben Kasten
+-- Weniger als die halbe Kraft: Dann steht die Reparatur im Zombie-Shop ganz oben
+local function zmKaputt(): boolean
+	local f = spieler.Character
+	local h = f and f:FindFirstChildOfClass("Humanoid")
+	return h ~= nil and h.Health > 0 and h.Health < h.MaxHealth * 0.5
+end
+local zmVor: { [string]: number } = {} -- Stufen beim letzten Zeichnen: Ist eine höher, leuchtet ihre Zeile kurz grün auf
+-- Zombie-Shop (Taste B): eigenes kleines Menü über denselben Kasten. Oben die Verstärkungen (das Menü bleibt offen: davon kauft man mehrere), unten die Waffen
 function seiten.zmshop()
 	local s = G.stand
 	local punkte = 0
@@ -1704,9 +1719,33 @@ function seiten.zmshop()
 			if e.uid == spieler.UserId then punkte = e.punkte end
 		end
 	end
-	live.zm1 = ueberschrift(1, "Waffen kaufen – du hast " .. zahl(punkte) .. " Punkte")
-	absatz(2, "Treffer geben 10 Punkte, Abschüsse 60 (Kopfschuss 100).")
-	local nr = 2
+	local zm = s and s.zm
+	local stufen: { [string]: number } = if zm then zm.stufen else {}
+	live.zm1 = ueberschrift(1, "Du hast " .. zahl(punkte) .. " Punkte")
+	absatz(2, "Treffer geben 10 Punkte, Abschüsse 30 (Kopfschuss 50). Alles hier gilt nur in diesem Match.")
+	absatz(3, "Perks, Granaten, Fallen und die Zufallskiste stehen auf der Karte. Während der Welle kaufst du nur dort.") -- [B]
+	local nr = 3
+	local function ware(kopf: string, info: string, preis: number?, was: string): Frame
+		nr += 1
+		if not preis then return eintrag(nr, kopf, info, "Voll ausgebaut", GRUEN) end
+		return eintrag(nr, kopf, info, zahl(preis) .. " Punkte", if punkte >= preis then AKZENT else BG, function() Aktion:FireServer("zmKauf", was) end)
+	end
+	local kaputt = zmKaputt()
+	local function reparatur() ware("Reparatur", "Sofort wieder volles Leben", Laden.reparatur(s and s.runde or 1), "repar") end
+	if kaputt then reparatur() end
+	for _, w in Laden.WAREN do
+		local n = stufen[w.id] or 0
+		local z = ware(w.n .. (if n > 0 then " (Stufe " .. n .. ")" else ""), w.d, Laden.preis(w.id, n + 1), w.id)
+		if n > 0 and n == (zmVor[w.id] or 0) + 1 then
+			local licht: Frame = neu("Frame", { Name = "Gekauft", BackgroundColor3 = GRUEN, BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 11 }, z)
+			rund(licht, 8)
+			TweenService:Create(licht, TweenInfo.new(0.8), { BackgroundTransparency = 1 }):Play()
+		end
+		zmVor[w.id] = n
+	end
+	if not kaputt then reparatur() end
+	nr += 1
+	ueberschrift(nr, "Waffen")
 	for i, x in D.WAFFEN do
 		local preis = R.ZM_PREIS[x.id]
 		if preis and i == G.waffeWi then
@@ -2025,6 +2064,12 @@ local function menuSchluessel(s: any, reiter: string): string
 		for _, e in s.tafel do
 			if e.uid ~= spieler.UserId then continue end
 			for id, preis in R.ZM_PREIS do table.insert(t, id .. tostring(e.punkte >= preis)) end
+			for _, w in Laden.WAREN do
+				local n = s.zm and s.zm.stufen[w.id] or 0
+				table.insert(t, w.id .. n .. tostring(e.punkte >= (Laden.preis(w.id, n + 1) or 0)))
+			end
+			local rep = Laden.reparatur(s.runde or 1)
+			table.insert(t, "repar" .. rep .. tostring(e.punkte >= rep) .. tostring(zmKaputt()))
 		end
 		table.insert(t, "waffe" .. tostring(G.waffeWi))
 	end
@@ -2037,7 +2082,7 @@ local function liveAktualisieren(s: any)
 	if live.pause and G.wahlNeu then G.wahlNeu(s) end
 	if live.zm1 then
 		for _, e in s.tafel do
-			if e.uid == spieler.UserId then live.zm1.Text = "Waffen kaufen – du hast " .. zahl(e.punkte) .. " Punkte" end
+			if e.uid == spieler.UserId then live.zm1.Text = "Du hast " .. zahl(e.punkte) .. " Punkte" end
 		end
 	end
 end
@@ -2083,7 +2128,7 @@ function G.standNeu(s: any)
 		-- Zombies: eigene Punkte und die Taste zum Shop – beides stand nur auf der Punktetafel und im Menü
 		local _, ich = Hud.platz(s, spieler.UserId)
 		if ich then
-			schrott.Text = string.format('%s Punkte <font color="#f0f4fc"> ·  %s</font>', zahl(ich.punkte or 0), ({ tastatur = "B = Shop", pad = "Steuerkreuz runter = Shop", touch = "Knopf SHOP" })[G.eingabe()])
+			schrott.Text = if Hud.handy then zahl(ich.punkte or 0) .. " Punkte" else string.format('%s Punkte <font color="#f0f4fc"> ·  %s</font>', zahl(ich.punkte or 0), ({ tastatur = "B = Shop", pad = "Steuerkreuz runter = Shop", touch = "Knopf SHOP" })[G.eingabe()])
 		end
 	end
 	Hud.band(s, spieler.UserId)
@@ -2103,11 +2148,12 @@ function G.standNeu(s: any)
 	end
 	for i, b in G.rkKnoepfe do
 		-- 1 = BASIS (im Raketenkrieg) bzw. SHOP (Zombies), 2 = NUTZEN (nur Raketenkrieg)
-		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (i == 1 and s.modus == "zm"))
+		b.Visible = s.phase == "spiel" and (s.modus == "rk" or (s.modus == "zm" and (i == 1 or G.zmNah == true))) -- [B] NUTZEN steht bei Zombies nur, wenn man vor etwas steht
 		if i == 1 then
 			if s.modus == "zm" then Glas.wechseln(b, "shop", "SHOP") else Glas.wechseln(b, "basis", "BASIS") end
 		end
 	end
+	if Hud.teile.granate then Hud.teile.granate.Visible = s.phase == "spiel" and s.modus == "zm" and not s.untaetig end -- [B]
 	if tafel.Visible then tafelFuellen(tafel, s) end
 	saisonMelden()
 	shopMelden()
@@ -2245,7 +2291,7 @@ function G.tafelNeu()
 end
 
 -- Knöpfe für Handy und Tablet (Orte und Größen: Hud.anordnen)
-export type TouchTaten = { feuer: (boolean) -> (), ziehen: (number, number) -> (), zielen: () -> (), laden: () -> (), ducken: () -> (), sprint: () -> boolean, tafel: () -> (), menue: () -> (), basis: () -> (), nutzen: () -> () }
+export type TouchTaten = { feuer: (boolean) -> (), ziehen: (number, number) -> (), zielen: () -> (), laden: () -> (), ducken: () -> (), sprint: () -> boolean, tafel: () -> (), menue: () -> (), basis: () -> (), nutzen: () -> (), granate: ((boolean, boolean?) -> ())? }
 function G.touchKnoepfe(tu: TouchTaten)
 	G.touch = true
 	-- Durchsichtiges Glas mit Symbol; das Wort darunter sehen nur Neulinge (Glas.woerter in standNeu)
@@ -2288,6 +2334,36 @@ function G.touchKnoepfe(tu: TouchTaten)
 	end
 	GuiService.MenuOpened:Connect(loslassen)
 	UIS.WindowFocusReleased:Connect(loslassen)
+	-- [B] Granate (nur Zombies): halten zeigt den Bogen, dabei ziehen zielt weiter, loslassen wirft. Derselbe Weg wie beim Feuerknopf, mit einem eigenen Finger
+	local gk = rundKnopf("granate", "granate", "GRANATE")
+	gk.Visible = false
+	local gf: InputObject? = nil
+	local gx, gy = 0, 0
+	gk.InputBegan:Connect(function(i: InputObject)
+		if i.UserInputType ~= Enum.UserInputType.Touch then return end
+		if gf and tu.granate then tu.granate(false, true) end -- das Loslassen des alten Fingers ging verloren: Der neue übernimmt
+		gf, gx, gy = i, i.Position.X, i.Position.Y
+		if tu.granate then tu.granate(true) end
+	end)
+	UIS.InputChanged:Connect(function(i: InputObject)
+		if i ~= gf then return end
+		local dx, dy = i.Position.X - gx, i.Position.Y - gy
+		gx, gy = i.Position.X, i.Position.Y
+		tu.ziehen(dx, dy)
+	end)
+	UIS.InputEnded:Connect(function(i: InputObject)
+		if i ~= gf then return end
+		gf = nil
+		if tu.granate then tu.granate(false) end
+	end)
+	-- Anruf, App gewechselt, Roblox-Menü (wie bei FEUER): Dann wird nicht geworfen, und der Knopf geht danach weiter
+	local function wurfWeg()
+		if not gf then return end
+		gf = nil
+		if tu.granate then tu.granate(false, true) end
+	end
+	GuiService.MenuOpened:Connect(wurfWeg)
+	UIS.WindowFocusReleased:Connect(wurfWeg)
 	rundKnopf("zielen", "zielen", "ZIELEN", tu.zielen)
 	rundKnopf("laden", "laden", "LADEN", tu.laden)
 	rundKnopf("ducken", "ducken", "DUCKEN", tu.ducken)

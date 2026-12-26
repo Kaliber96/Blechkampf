@@ -229,20 +229,41 @@ do
 	-- Zombies: gleiche Welle einmal normal, einmal mit Einstellungen
 	local function welle(regeln: any): any
 		privat(regeln)
-		bis(function() return zahl(function(q) return q.zombie == true end) > 0 end, 15)
+		M.lauf(1.2, ruhe)
+		local kaufen = { pause = stand[ich].zm.pause, punkte = Kampf.von(ich).punkte } -- vor der ersten Welle: Zeit und Geld zum Einkaufen
+		bis(function() return zahl(function(q) return q.zombie == true end) > 0 end, 30)
 		local z
-		for _, x in Kampf.liste do if x.zombie and not z then z = x end end
-		local Z = Privat.welt.Z
-		local e = { r = Z.runde, leben = Z.zmLeben, hieb = Z.zmHieb, punkte = Kampf.von(ich).punkte, boss = zahl(function(q) return q.zombie == true and q.art == "boss" end) + (if Z.bossOffen then 1 else 0), da = z ~= nil }
+		for _, x in Kampf.liste do if x.zombie and not x.istBoss and not z then z = x end end
+		local Z, zu = Privat.welt.Z, holen("server/Zombies").zustand
+		local b = zu.bosse[1]
+		local e = { kaufen = kaufen, r = Z.runde, leben = zu.werte.leben, hieb = zu.werte.hieb, echt = if z then z.hieb else nil, punkte = Kampf.von(ich).punkte, boss = #zu.bosse + #zu.bossOffen, bossHp = b and b.maxHp, bossH = b and b.b and b.b.h, da = z ~= nil }
 		schluss()
 		return e
 	end
 	local a, b = welle({ modus = "zm" }), welle({ modus = "zm", haerte = 200 })
 	pruefe("zm: normal beginnt es mit Welle 1 und 500 Punkten", a.r == 1 and a.punkte == 500 and a.da, a.r .. " / " .. a.punkte)
-	pruefe("zm: Härte 200 % verdoppelt Leben und Hieb der Zombies", math.abs(b.leben - a.leben * 2) < 1e-6 and math.abs(b.hieb - a.hieb * 2) < 1e-6, string.format("%g statt %g, %g statt %g", b.leben, a.leben, b.hieb, a.hieb))
+	pruefe("zm: Härte 200 % verdoppelt Leben und Hieb der Zombies", math.abs(b.leben - a.leben * 2) < 1e-6 and math.abs(b.hieb - a.hieb * 2) < 1e-6 and b.echt == b.hieb, string.format("%g statt %g, %g statt %g", b.leben, a.leben, b.hieb, a.hieb))
 	local c, d = welle({ modus = "zm", startWelle = 10 }), welle({ modus = "zm", startWelle = 10, bosse = "keine" })
-	pruefe("zm: Start mit Welle 10, dafür Punkte zum Einkaufen", c.r == 10 and c.punkte == 500 + 2700, c.r .. " / " .. c.punkte)
+	local Wel = holen("server/Wellen")
+	pruefe("zm: Start mit Welle 10, dafür das Startgeld, das ein Neuer dort bekäme", c.r == 10 and c.punkte == Wel.startgeld(10) and c.punkte > 2000, c.r .. " / " .. c.punkte)
+	pruefe("zm: Vor der späteren ersten Welle ist das Geld schon da und Zeit zum Einkaufen", (c.kaufen.pause or 0) >= 15 and c.kaufen.punkte == c.punkte and a.kaufen.pause == nil, tostring(c.kaufen.pause) .. " s, " .. c.kaufen.punkte)
 	pruefe("zm: Welle 10 hat einen Boss, mit „keine“ nicht", c.boss == 1 and d.r == 10 and d.boss == 0, c.boss .. " / " .. d.boss)
+	local g = welle({ modus = "zm", startWelle = 10, haerte = 50 })
+	pruefe("zm: Härte gilt auch für den Boss (halbes Leben, halbe Wucht)", c.bossHp and g.bossHp and math.abs(g.bossHp * 2 - c.bossHp) < 1e-6 and math.abs(g.bossH * 2 - c.bossH) < 1e-6, tostring(g.bossHp) .. " statt " .. tostring(c.bossHp))
+	-- „Viele Bosse“: jede dritte Welle; die Höhepunkte bleiben. Danach (normale Regeln) ist der Plan wieder der alte
+	local function plan(): string
+		local t = {}
+		for r = 1, 100 do if Wel.bosse(r)[1] then table.insert(t, r) end end
+		return table.concat(t, " ")
+	end
+	local normal = plan()
+	G.beginn("zm", { bosse = "oft" }, true)
+	local oft, drei, titan = plan(), true, Wel.bosse(100)[1] == "titan" and #Wel.bosse(75) == 2
+	for r = 1, 100 do drei = drei and (Wel.bosse(r)[1] ~= nil) == (r % 3 == 0 or r == 50 or r == 75 or r == 100) end
+	G.beginn("zm", { bosse = "keine" }, true)
+	local keine = plan()
+	G.ende()
+	pruefe("zm: „Viele Bosse“ bringt jede dritte Welle einen, 50, 75 und 100 bleiben; „Ohne Bosse“ gar keinen; danach gilt wieder der gewohnte Plan", drei and titan and keine == "" and plan() == normal and string.sub(normal, 1, 14) == "10 20 30 35 40", string.sub(oft, 1, 30) .. " …")
 end
 
 -- ---------- Danach ist öffentlich alles Zahl für Zahl wie vorher ----------

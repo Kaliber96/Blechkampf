@@ -41,7 +41,7 @@ for i = 1, #D.KARTEN do table.insert(karten, i) end
 R.FELDER = {
 	-- Runde
 	{ id = "modus", gruppe = "runde", art = "wahl", vorgabe = "dm", liste = R.MODI, frei = true },
-	{ id = "karte", gruppe = "runde", art = "wahl", vorgabe = 0, liste = karten, modi = nur("dm", "tdm", "gg", "bz", "kl", "zm"), frei = true },
+	{ id = "karte", gruppe = "runde", art = "wahl", vorgabe = 0, liste = karten, modi = nur("dm", "tdm", "gg", "bz", "kl"), frei = true }, -- (Raketenkrieg und Zombies haben ihre eigene Karte)
 	{ id = "spieler", gruppe = "runde", art = "wahl", vorgabe = 8, liste = { 1, 2, 3, 4, 5, 6, 7, 8 }, frei = true },
 	{ id = "bots", gruppe = "runde", art = "wahl", vorgabe = -1, liste = { -1, 0, 1, 2, 3, 4, 5, 6, 7 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk"), frei = true }, -- -1 = auffüllen wie immer
 	{ id = "botStaerke", gruppe = "runde", art = "wahl", vorgabe = 0, liste = { 0, 1, 2, 3 }, modi = nur("dm", "tdm", "gg", "bz", "kl", "rk") }, -- 0 = passend zu den Spielern, 1 leicht, 2 normal, 3 schwer
@@ -133,12 +133,12 @@ local function gilt(f: Feld, modus: string): boolean
 end
 R.gilt = gilt
 
--- Darf man diese Karte in dieser Spielart fest einstellen? (dieselbe Regel wie bei der Abstimmung: Zombies und Klassik nie auf den riesigen, Blitz nur dort)
+-- Darf man diese Karte in dieser Spielart fest einstellen? (dieselbe Regel wie bei der Abstimmung: Klassik nie auf den riesigen, Blitz nur dort)
 function R.karteErlaubt(modus: string, nr: number): boolean
-	if modus == "rk" then return false end -- hat ihre eigene Karte
+	if modus == "rk" or modus == "zm" then return false end -- haben ihre eigene Karte
 	local k = D.KARTEN[nr]
 	if not k then return false end
-	if modus == "zm" or modus == "kl" then return not k.big end
+	if modus == "kl" then return not k.big end
 	if modus == "bz" then return k.big == true end
 	return true
 end

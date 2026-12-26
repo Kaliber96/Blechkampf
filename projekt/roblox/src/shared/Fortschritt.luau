@@ -76,8 +76,9 @@ function F.ziehen(nr: number, liste: { any }, marke: string): { number }
 	end
 	return ids
 end
--- Zombies: So viele überstandene Wellen verlangen die beiden Aufgaben „zm8“ (im Browser-Spiel 8 – hier schaffte das in 22 gemessenen Matches niemand)
-F.ZM_AUFGABE = 5
+-- Zombies: So viele überstandene Wellen verlangen die beiden Aufgaben „zm8“ (im Browser-Spiel 8). Welle 10 ist der erste Boss: Wer ihn übersteht, zählt für die Kiste
+-- nach dem Match wie ein Sieger. Das dauert rund so lange wie ein Deathmatch.
+F.ZM_AUFGABE = 10
 for _, l in { FD.TAGES, FD.WOCHEN } do
 	for _, q in l do
 		if q.k == "zm8" then q.n = string.gsub(q.n, "8 Zombie", F.ZM_AUFGABE .. " Zombie") end
@@ -101,19 +102,36 @@ end
 -- ---------- Belohnung am Matchende (awardMatch) ----------
 function F.zmRunden(r: number): number
 	r = math.max(0, math.floor(r))
-	return 35 * r + r * (r + 1)
+	return 10 * r + r * (r + 1) // 4 -- Welle n bringt rund 10 + n / 2 (im Browser-Spiel 35 + 2 n: Dort dauerte eine Welle viel länger)
 end
 -- Medaille 1 Bronze … 4 Platin aus der Leistung je Minute
-function F.medaille(modus: string, leistung: number): number
+F.ZM_MEDAILLE = { 10, 20, 30 } -- Silber, Gold, Platin ab so vielen Wellen
+function F.medaille(modus: string, leistung: number, wellen: number?): number
 	local M = FD.MEDAILLE
+	if modus == "zm" and wellen then -- Zombies: Es zählt, wie weit man kommt (Wellen, die man selbst überstanden hat)
+		local n = 1
+		for i, w in F.ZM_MEDAILLE do if wellen >= w then n = i + 1 end end
+		return n
+	end
 	local T = if modus == "zm" or modus == "rk" then M.grenzeZm else M.grenze
 	return if leistung >= T[3] then 4 elseif leistung >= T[2] then 3 elseif leistung >= T[1] then 2 else 1
 end
 F.MIN_SEK_ENDE = 20 -- endet das Match von selbst (st.ende), zählt es schon ab hier; wer selbst geht, braucht FD.MIN_SEK
 -- Faktor je Spielart auf alle XP: Vorher brachte Blitz je Minute viermal so viel wie Zombies zu acht. In Zombies zählt jeder weitere Mitspieler dazu,
 -- weil sich alle dieselben Gegner teilen.
-F.MODUS_XP = { gg = 1.2, bz = 0.8, kl = 1.4, rk = 1.2, zm = 1.5 } :: { [string]: number }
+F.MODUS_XP = { gg = 1.2, bz = 0.8, kl = 1.4, rk = 1.2, zm = 1 } :: { [string]: number }
 F.ZM_JE_MENSCH = 0.1
+-- Zombies fallen in Massen, und ein Match dauert, solange man steht: kleine Beträge je Zombie und Welle, damit eine Minute hier nicht mehr bringt als im Deathmatch.
+-- hoechstens: Deckel für Abschüsse, Köpfe, Schaden und Wellen zusammen, je Minute Spielzeit (ein starker Spieler mit voll verstärkter Waffe räumt sonst alles ab)
+-- (Seit dem 26.12. kommen doppelt so viele Zombies mit halb so viel Leben: Darum zählt jeder halb so viel wie vorher, je Minute bleibt es gleich.)
+F.ZM_XP = { k = 1, hs = 0.5, schaden = 0.5, hoechstens = 90 }
+-- Was davon für die gemeinsamen Zähler gilt (Abschüsse, Kopfschüsse, Schaden: Erfolge, Aufgaben, Wochenrangliste): höchstens so viel je Minute Spielzeit.
+-- So viel schaffte man hier auch, als die Zombies noch zäh waren. Der Zombie-Zähler (zmK) nimmt alle.
+F.ZM_JE_MIN = { k = 8, hs = 2, d = 1000 }
+function F.zmZaehlt(k: number, hs: number, d: number, sek: number): (number, number, number)
+	local min = math.max(1, sek / 60)
+	return math.min(k, math.floor(F.ZM_JE_MIN.k * min)), math.min(hs, math.floor(F.ZM_JE_MIN.hs * min)), math.min(d, math.floor(F.ZM_JE_MIN.d * min))
+end
 F.PLATZ_XP = { [2] = 75, [3] = 40 } :: { [number]: number } -- Platz 2 und 3 in Spielarten ohne Teams, nur mit echten Mitspielern
 -- st = { modus, k Abschüsse, d Schaden, hs Kopfschüsse, bs beste Serie, t Sekunden, sieg, r Zombie-Runden bzw. Rundensiege (Klassik),
 --        online (ein zweiter echter Spieler war dabei), menschen (so viele echte Spieler), platz (Platz in der Tafel, nur ohne Teams), rk = { rl gestartet, rs abgefangen, cd Basis-Schaden, bk Bauwerke, tw Sekunden am Funkturm } }
@@ -128,14 +146,14 @@ function F.belohnung(st: any): any
 	local teile: { { any } } = {}
 	local zeitXp = if zaehlt then runden(math.min(20, min) * 12) else 0
 	if zeitXp > 0 then table.insert(teile, { string.format("Einsatzzeit %d:%02d", math.floor(sek / 60), math.floor(sek % 60)), zeitXp }) end
-	table.insert(teile, { "Abschüsse ×" .. k, k * (if zm then 8 else 25) })
-	if hs > 0 then table.insert(teile, { "Kopfschüsse ×" .. hs, hs * (if zm then 4 else 15) }) end
+	table.insert(teile, { "Abschüsse ×" .. k, k * (if zm then F.ZM_XP.k else 25) })
+	if hs > 0 then table.insert(teile, { "Kopfschüsse ×" .. hs, runden(hs * (if zm then F.ZM_XP.hs else 15)) }) end
 	if zm then
 		table.insert(teile, { "Überlebte Runden ×" .. r, F.zmRunden(r) })
 	else
 		table.insert(teile, { "Rundensiege ×" .. r, r * 35 })
 	end
-	table.insert(teile, { "Schaden " .. runden(d), runden(if zm then math.min(d / 80, k * 6) else d / 12) })
+	table.insert(teile, { "Schaden " .. runden(d), runden(if zm then math.min(d / 80, k * F.ZM_XP.schaden) else d / 12) })
 	if rk then
 		if (rk.rl or 0) >= 1 then table.insert(teile, { "Raketen gestartet ×" .. rk.rl, math.min(rk.rl, 20) * 12 }) end
 		if (rk.rs or 0) >= 1 then table.insert(teile, { "Raketen abgefangen ×" .. rk.rs, math.min(rk.rs, 30) * 15 }) end
@@ -147,6 +165,12 @@ function F.belohnung(st: any): any
 	if st.sieg and zaehlt then table.insert(teile, { "Matchsieg", runden(150 * math.clamp(min / 3, 0.4, 1)) }) end
 	if not st.sieg and st.online and zaehlt and F.PLATZ_XP[st.platz or 0] then table.insert(teile, { "Platz " .. st.platz, F.PLATZ_XP[st.platz] }) end
 	local f = (F.MODUS_XP[st.modus or "dm"] or 1) + (if zm then F.ZM_JE_MENSCH * math.max(0, (st.menschen or 1) - 1) else 0)
+	if zm and sek > 0 then
+		local summe = 0
+		for _, t in teile do summe += t[2] end
+		local darf = F.ZM_XP.hoechstens * min + zeitXp
+		if summe * f > darf * math.max(1, f) then f = darf * math.max(1, f) / summe end
+	end
 	if f ~= 1 then
 		for _, t in teile do t[2] = runden(t[2] * f) end
 		zeitXp = runden(zeitXp * f)
@@ -156,7 +180,7 @@ function F.belohnung(st: any): any
 		if teile[i][2] == 0 and i > 1 then table.remove(teile, i) else roh += teile[i][2] end
 	end
 	local leistung = runden((roh - zeitXp) / math.max(2, min))
-	local med = if zaehlt then F.medaille(st.modus or "dm", leistung) else 0
+	local med = if zaehlt then F.medaille(st.modus or "dm", leistung, r) else 0
 	local xp = runden(roh * mult)
 	local coins = if zaehlt then runden((xp * 0.35 + (if st.sieg then 40 else 10)) * FD.COINF * cf * (1 + (FD.MEDAILLE.bonus[med] or 0))) else 0
 	return { xp = xp, coins = coins, zaehlt = zaehlt, teile = teile, medaille = med, leistung = leistung, punkte = runden(xp * FD.PASS.anteil), cf = cf }
@@ -210,7 +234,7 @@ F.MEISTER = {
 	{ n = "Obsidian", ab = 450, c = 4000, b = "m" },
 	{ n = "Plasma", ab = 1000, c = 8000, b = "m" },
 } :: { { n: string, ab: number, c: number, b: string? } }
-F.MEISTER_ZOMBIE = 0.25 -- Zombies kommen in Massen: vier zählen wie ein Gegner
+F.MEISTER_ZOMBIE = 0.0625 -- Zombies kommen in Massen (rund 25 je Minute): sechzehn zählen wie ein Gegner
 -- Erreichte Stufe (0 = noch keine)
 function F.meisterStufe(zahl: number): number
 	local s = 0
@@ -870,6 +894,8 @@ F.ERFOLGE = {
 	{ id = "zmBest_3", d = "Überstehe 3 Zombie-Runden in einer Partie", k = "zmBest", v = 3, c = 40, g = 0 },
 	{ id = "zmBest_5", d = "Überstehe 5 Zombie-Runden in einer Partie", k = "zmBest", v = 5, c = 80, g = 0 },
 	{ id = "zmBest_7", d = "Überstehe 7 Zombie-Runden in einer Partie", k = "zmBest", v = 7, c = 150, g = 0 },
+	{ id = "zmBest_75", d = "Überstehe 75 Zombie-Runden in einer Partie", k = "zmBest", v = 75, c = 12000, g = 70 },
+	{ id = "zmBest_100", d = "Überstehe 100 Zombie-Runden in einer Partie", k = "zmBest", v = 100, c = 15000, g = 80 },
 	{ id = "zmK_50", d = "Erledige 50 Zombies", k = "zmK", v = 50, c = 40, g = 0 },
 	{ id = "zmK_150", d = "Erledige 150 Zombies", k = "zmK", v = 150, c = 80, g = 0 },
 	{ id = "zmK_1500", d = "Erledige 1.500 Zombies", k = "zmK", v = 1500, c = 500, g = 0 },
@@ -877,8 +903,8 @@ F.ERFOLGE = {
 	{ id = "kisten_25", d = "Öffne 25 Kisten", k = "kisten", v = 25, c = 100, g = 0 },
 	{ id = "kisten_75", d = "Öffne 75 Kisten", k = "kisten", v = 75, c = 300, g = 0 },
 } :: { any }
--- Andere Ziele als im Browser-Spiel: Mehr als 20 Wellen schafft in einer Partie kaum jemand (Kennung und Lohn bleiben, wer den Erfolg hat, behält ihn)
-F.ERFOLG_ZIEL = { zmBest_15 = 12, zmBest_20 = 15, zmBest_30 = 20 } :: { [string]: number }
+-- Andere Ziele als im Browser-Spiel: die Meilensteine der Zombies (Wellen.MEILEN: 10, 20, 30, 50, 75, 100). Kennung und Lohn bleiben, wer einen Erfolg schon hat, behält ihn
+F.ERFOLG_ZIEL = { zmBest_15 = 20, zmBest_20 = 30, zmBest_30 = 50 } :: { [string]: number }
 F.ALLE_ERFOLGE = {} :: { any }
 F.ERFOLG_STUFEN = {} :: { [string]: { any } }
 for _, fam in F.ERFOLG_FAMILIE do

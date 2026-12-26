@@ -6,15 +6,19 @@ local D: any = require(RS.Shared.Daten)
 local R = require(RS.Shared.Regeln)
 local F = require(RS.Shared.Fortschritt)
 local Bau = require(RS.Shared.Bau)
+local BossBau = require(RS.Shared.BossBau)
 local Lack = require(RS.Shared.Lack)
 local Netz = require(RS.Shared.Netz)
 local Zier = require(RS.Shared.Zier)
 local Karten = require(script.Parent.Karten)
+local ZmWege = require(script.Parent.ZmWege) -- Karte mit mehreren Ebenen (nur Zombies): Höhe des Bodens, Räume, Treppen
 local Spielstand = require(script.Parent.Spielstand)
 local Lernen = require(script.Parent.Lernen) -- schreibt mit, wie Menschen spielen
 local Regelwerk = require(script.Parent.Rundenregeln) -- Leben, Tempo, Schaden … dieser Runde (normal: unverändert)
+local Bosse = require(script.Parent.Bosse) -- Bosse der Zombies: wer sie sind und was sie können
 local Weise = require(script.Parent.Spielweise) -- und so spielen es die Bots nach (k.weise = nil: Bot ohne Stil, nur in Prüfungen)
 
+local ZmWaren = require(RS.Shared.ZmWaren) -- [B]
 local K = {}
 K.liste = {} :: { any }
 K.modus = "dm" -- dm, tdm, gg, bz, kl, zm
@@ -49,15 +53,23 @@ local gefallen: { any } = {} -- wer in der letzten Sekunde gefallen ist: wo er s
 local Effekt = Netz.holen("Effekt")
 local WaffeEv = Netz.holen("Waffe")
 
--- Werte einer Zombie-Art. „boss“ gibt es nur in Roblox (nicht im Browser-Spiel), darum steht er hier und nicht in den erzeugten Daten.
-K.BOSS = { hp = 12, dmg = 1.7, sc = 2.4, pts = 400, n = "Schrottkönig", breite = 3.2, tempo = 0.62, reich = 1.7,
-	stampfRadius = 15, stampfSchaden = 45, stampfWarn = 1.4, stampfPause = 6, sprungPause = 14, rufPause = 12, rufAnzahl = 3, belohnung = 1000 }
+-- Werte einer Zombie-Art. Bosse (Name statt Nummer) gibt es nur in Roblox, sie stehen in Bosse.luau und nicht in den erzeugten Daten.
 local function zombieArt(art: any): any
-	return if art == "boss" then K.BOSS else (D.ZOMBIE[art or 1] or D.ZOMBIE[1])
+	return Bosse.ARTEN[art] or K.ARTEN[art] or D.ZOMBIE[art or 1] or D.ZOMBIE[1]
 end
 K.zombieArt = zombieArt
--- Der Boss ruft kleine Zombies (Main.server stellt sie auf)
-K.beiRuf = function(_k: any, _anzahl: number) end :: any
+-- Haken für Zombies.luau (Laden, neue Arten, Akkus): Es trägt sich dort selbst ein, hier steht nur, was ohne es gilt
+K.ARTEN = {} :: { [any]: any }
+K.zmPunkteMal = 1 -- Bonus-Welle: doppelte Punkte
+K.zmPunkte = function(k: any, n: number) k.punkte += n * K.zmPunkteMal end :: any -- [B] Punkte für Treffer und Abschüsse (ZmKauf: Extra „Doppelte Punkte“, Schrottmagnet)
+K.zmGnade = 0 -- Sekunden zwischen zwei Hieben auf denselben Spieler (Wellen.GNADE)
+K.zmSchaden = nil :: any -- (ziel, betrag, von, kopf, o) → betrag
+K.zmWerte = nil :: any -- (k): Magazin nach dem Einkauf
+K.zmFigur = nil :: any -- (k): Teile der neuen Arten anbauen
+K.zmBasis = nil :: any -- (art) → Skelett, das Bau.luau kennt
+K.zmDenken = nil :: ((any, any, number) -> boolean)? -- (k, ziel, abstand) → wahr: bleibt stehen
+-- Der Boss ruft kleine Zombies (Zombies.luau stellt sie auf); _ort: nur dort, sonst rund um ihn
+K.beiRuf = function(_k: any, _anzahl: number, _ort: Vector3?) end :: any
 
 -- ---------- Stärke der Bots ----------
 -- Jeder Spieler hat ein „Können“ von 0 (Bots „leicht“) über 1 („normal“) und 2 („schwer“) bis 3 („meister“). Zerstört er einen Bot, steigt es, zerstört ihn
@@ -196,6 +208,7 @@ function K.waffeSetzen(k: any, wi: number, att: { number }?, weste: number?, hel
 	k.att = att -- die Aufsätze zeigt der Spieler an seiner Waffe (WaffenBau.aufsaetze)
 	k.werte = Regelwerk.werte(R.waffe(wi, att, weste, helm))
 	K.zusatz("werte", k, k.werte)
+	if K.modus == "zm" and K.zmWerte then K.zmWerte(k) end
 	k.ammo = k.werte.mag
 	k.ladenBis = 0
 	if k.hum then
@@ -345,6 +358,7 @@ K.SCHUTZ_BLITZ = 1.3
 
 -- Wer schießt, verliert den Startschutz (und das sichtbare Schild)
 local function schutzWeg(k: any)
+	if k.schutzFest and os.clock() < k.schutzFest then return end -- Zombies: Nach einem Ersatz-Akku hält er auch, wenn man gleich schießt
 	if k.schutzBis > 0 then
 		k.schutzBis = 0
 		local s = k.figur and k.figur:FindFirstChild("Startschutz")
@@ -353,6 +367,7 @@ local function schutzWeg(k: any)
 end
 
 function K.figurWeg(k: any)
+	Bosse.weg(k)
 	if k.figur then
 		vonFigur[k.figur] = nil
 		local f = k.figur
@@ -399,16 +414,15 @@ function K.aufstellen(k: any, pos: Vector3)
 		k.phoenixWeg, k.gift, k.langsamBis, k.stunBis, k.adrenBis, k.schussNr = false, nil, 0, 0, 0, 0
 		k.granateAb, k.mineAb, k.pflege = jetzt + 2.5, jetzt + 3, jetzt
 	end
-	if K.modus ~= "kl" and not k.zombie and Regelwerk.wert("leben") ~= 100 then k.maxHp = Regelwerk.leben(100) end
-	-- art = "boss": Bau.luau darf dafür eine eigene Gestalt bauen; kennt es die Art nicht, wird es ein vergrößerter Zombie
-	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, skin = k.skin, team = teams(), art = k.art, aura = if k.zombie then nil else k.aura }
-	local figur = Bau.roboter(gestalt)
-	if k.art == "boss" and figur.PrimaryPart then
-		-- Nur der unsichtbare Kern stößt an Wände. Schmal gemacht passt der Boss durch dieselben Lücken wie ein Koloss (Höhe bleibt, sonst sänke er ein).
-		local kern = figur.PrimaryPart
-		kern.Size = Vector3.new(K.BOSS.breite, kern.Size.Y, K.BOSS.breite)
-	end
+	if K.modus ~= "kl" and K.modus ~= "zm" and not k.zombie and Regelwerk.wert("leben") ~= 100 then k.maxHp = Regelwerk.leben(100) end
+	local gestalt: any = { name = k.name, farbe = if teams() and not k.zombie then K.akzent(k):Lerp(k.farbe, 0.25) else k.farbe, akzent = K.akzent(k), zombie = k.zombie, mass = mass, arm = k.arm, hut = k.hut, schlicht = #K.liste > 8, skin = k.skin, team = teams(), art = if K.zmBasis then K.zmBasis(k.art) else k.art, aura = if k.zombie then nil else k.aura }
+	local boss = k.zombie and Bosse.ist(k.art)
+	local figur = if boss then BossBau.figur(k.art, k.name) else Bau.roboter(gestalt)
 	figur:PivotTo(CFrame.new(pos + Vector3.new(0, (mass - 1) * 2.3, 0)) * CFrame.Angles(0, math.random() * math.pi * 2, 0))
+	if k.zombie and K.zmFigur then
+		k.figur = figur
+		K.zmFigur(k)
+	end
 	if teams() then figur:SetAttribute("Seite", k.team) elseif K.modus == "zm" then figur:SetAttribute("Seite", if k.zombie then 1 else 0) end -- wer zusammengehört: Das Fadenkreuz wird nur bei Gegnern grau (Waffe.luau)
 	if k.zombie then figur:SetAttribute("Zombie", true) end -- Ton.luau: Zombies stöhnen und schlurfen
 	local hum = figur:FindFirstChildOfClass("Humanoid") :: Humanoid
@@ -420,6 +434,7 @@ function K.aufstellen(k: any, pos: Vector3)
 	hum.MaxHealth = k.maxHp
 	hum.Health = k.maxHp
 	k.lebt = true
+	if boss then Bosse.aufgestellt(k) end
 	local schutzSek = if K.modus == "bz" then K.SCHUTZ_BLITZ else K.SCHUTZ_SEK
 	k.schutzBis = os.clock() + (if k.zombie then 0 else schutzSek)
 	if K.modus == "kl" and k.ups and next(k.ups) then
@@ -456,9 +471,9 @@ function K.aufstellen(k: any, pos: Vector3)
 		figur.Parent = workspace
 		pcall(function() k.wurzel:SetNetworkOwner(k.spieler) end)
 	else
-		hum.AutoRotate = k.zombie
+		hum.AutoRotate = k.zombie and not boss
 		k.ausricht = nil
-		if not k.zombie then
+		if not k.zombie or boss then
 			local at = Instance.new("Attachment")
 			at.Name = "AusrichtungAnker"
 			at.Parent = k.wurzel
@@ -468,7 +483,7 @@ function K.aufstellen(k: any, pos: Vector3)
 			al.Attachment0 = at
 			al.RigidityEnabled = false
 			al.MaxTorque = 1e8
-			al.MaxAngularVelocity = if k.weise then Weise.drehtempo(k) else 40
+			al.MaxAngularVelocity = if boss then zombieArt(k.art).dreh elseif k.weise then Weise.drehtempo(k) else 40
 			al.Responsiveness = 45
 			al.CFrame = k.wurzel.CFrame.Rotation
 			al.Parent = k.wurzel
@@ -552,7 +567,8 @@ function K.tot(opfer: any, taeter: any, kopf: boolean?, direkt: boolean?)
 	Effekt:FireAllClients("kill", { taeter = taeter and taeter.name, opfer = opfer.name,
 		taeterId = taeter and taeter.spieler and taeter.spieler.UserId, opferId = opfer.spieler and opfer.spieler.UserId, kopf = kopf == true, wi = taeter and taeter.wi, mz = mz, pos = pos, zombie = opfer.zombie,
 		serie = taeter and taeter.serie, ende = if serieVorher >= 3 then serieVorher else nil, kopfgeld = kopfgeld, modus = K.modus, sek = if opfer.zombie then nil else K.wiederSek(opfer),
-		tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
+		boss = opfer.trefferWeit ~= nil, tf = taeter and K.akzent(taeter), of = K.akzent(opfer) })
+	if opfer.trefferWeit then Bosse.tot(opfer, taeter) end
 	-- Blick auf den Gegner: Die Kamera des Zerstörten schaut kurz dorthin, von wo der Treffer kam. Das geht nur an das Opfer selbst
 	-- und nur bei einem gezielten Treffer (Kugel, Volltreffer, Hieb). Bei Turm, Mine, Brandfeld, Gift oder Granate steht der Gegner,
 	-- dem der Abschuss angerechnet wird, irgendwo – dort gäbe es nichts zu sehen, und sein Ort geht niemanden etwas an
@@ -623,6 +639,18 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	local vp: any = von and von.werte.p
 	local ort = pos or (ziel.wurzel and ziel.wurzel.Position)
 	local krit = false
+	if ziel.trefferWeit then
+		if K.modus == "zm" and K.zmSchaden then betrag = K.zmSchaden(ziel, betrag, von, kopf, o) end -- hier schon: Auch die Arme des Haldentitans spüren die Verstärkung
+		betrag = Bosse.vorSchaden(ziel, betrag, von, kopf)
+		if betrag <= 0 then
+			-- Der Schirm des Magnetkolosses hält die Kugel ab: Wer schießt, sieht es (höchstens zweimal je Sekunde)
+			if von and von.spieler and jetzt >= (ziel.abprallAb or 0) then
+				ziel.abprallAb = jetzt + 0.5
+				Effekt:FireClient(von.spieler, "wort", { pos = ort, t = "Geschützt", farbe = Color3.fromRGB(127, 231, 255), ton = "schild" })
+			end
+			return
+		end
+	end
 	if K.modus == "bz" and von and von ~= ziel then betrag = ziel.hp end -- Blitz: ein Treffer reicht
 	if zp and not opt.neben then
 		if not opt.fest and zp.dodge > 0 and math.random() < zp.dodge then
@@ -664,6 +692,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 		K.schaden(von, betrag * zp.thorns, ziel, false, nil, { neben = true })
 		if not ziel.lebt then return end
 	end
+	if K.modus == "zm" and K.zmSchaden and not ziel.trefferWeit then betrag = K.zmSchaden(ziel, betrag, von, kopf, o) end
 	betrag = math.min(betrag, ziel.hp)
 	ziel.hp -= betrag
 	ziel.letzterSchaden = jetzt
@@ -677,7 +706,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 	if ziel.hum then ziel.hum.Health = math.max(0.01, ziel.hp) end
 	if von then
 		von.d += betrag
-		if K.modus == "zm" and von.spieler then von.punkte += 10 end
+		if K.modus == "zm" and von.spieler then K.zmPunkte(von, 10) end
 		if von.spieler then Effekt:FireClient(von.spieler, "treffer", { dmg = betrag, kopf = kopf == true, krit = krit, tot = ziel.hp <= 0, pos = ort }) end
 		if vp and von ~= ziel and von.lebt and not opt.neben and vp.leech > 0 then
 			-- Vampirkern: heilt um einen Teil des Schadens
@@ -718,7 +747,7 @@ function K.schaden(ziel: any, betrag: number, von: any, kopf: boolean?, pos: Vec
 		end
 	end
 	if ziel.hp <= 0 then
-		if von and K.modus == "zm" and von.spieler then von.punkte += (if kopf then 100 else 60) + (zombieArt(ziel.art).pts or 0) end
+		if von and K.modus == "zm" and von.spieler then K.zmPunkte(von, ((if kopf then 100 else 60) + (zombieArt(ziel.art).pts or 0)) * (if ziel.istBoss then 1 else ZmWaren.ABSCHUSS)) end
 		K.tot(ziel, if von and von ~= ziel and not K.feind(von, ziel) then nil else von, kopf, o ~= nil and (o.fx == true or o.nah == true or o.gezielt == true))
 	end
 end
@@ -783,6 +812,7 @@ local function gedeckt(mitte: Vector3, v: Vector3): boolean
 	end
 	return true
 end
+K.gedeckt = gedeckt
 
 -- Explosion: voller Schaden in der Mitte, am Rand 25 %; Wände schützen
 -- direkt: wen der Schuss selbst getroffen hat (Volltreffer) – für ihn gilt die Explosion als gezielter Treffer
@@ -798,9 +828,12 @@ function K.explosion(pos: Vector3, radius: number, schaden: number, von: any, di
 	local mitte = if workspace:Raycast(pos, hoch, nurKarte) then pos else pos + hoch
 	for _, z in table.clone(K.liste) do
 		if z.lebt and z.wurzel and (z == von or K.treffbar(von, z)) then
-			local v = z.wurzel.Position - pos
-			if v.Magnitude <= radius and not gedeckt(mitte, v) then
-				local f = 1 - 0.75 * (v.Magnitude / radius)
+			local koerper, rand = z.wurzel.Position, 0
+			if z.trefferWeit then koerper, rand = Bosse.koerper(z, pos) end
+			local v = koerper - pos
+			local weit = math.max(0, v.Magnitude - rand) -- ein Boss ist breit: gerechnet ab seinem Rand
+			if weit <= radius and not gedeckt(mitte, v) then
+				local f = 1 - 0.75 * (weit / radius)
 				if z == von then
 					-- Eigene Rakete: halber Schaden (Schutz gegen Selbstabschuss aus Versehen bleibt spürbar)
 					z.hp = math.max(1, z.hp - schaden * f * 0.5)
@@ -1036,6 +1069,7 @@ function K.versetzen(k: any, ort: Vector3)
 	k.wurzel.CFrame = CFrame.new(ort) * k.wurzel.CFrame.Rotation
 	k.wurzel.AssemblyLinearVelocity = Vector3.zero
 	k.pruefPos, k.gutPos, k.gutKarte, k.wegSeit = ort, ort, Karten.ordner, os.clock()
+	if k.flugBoden then k.flugBoden, k.flugSeit, k.flugFehl, k.flugLetzte = ort, nil, 0, ort end -- auch der Flug-Schutz rechnet ab hier (in ein anderes Stockwerk)
 end
 
 -- Sprung durch eine Wand? Der Weg-Vorrat reicht für 2,5 s stockende Leitung, also für rund 100 Studs am Stück: So sprang man bis 80 Studs weit zum Gegner
@@ -1093,6 +1127,8 @@ local function bewegungPruefen(k: any)
 	end
 	k.wegGut = math.min(max * SCHUTZ.nachholen, k.wegGut + tempoSchnitt(k) * dt) - weg
 	local inWand = Karten.imMauerwerk(pos)
+	-- Mehrere Ebenen: In ein anderes Stockwerk führt nur eine Treppe (oder der Sprung von der Galerie). Sonst ging es durch die Decke
+	if not inWand and ZmWege.an and jetzt >= (k.stossBis or 0) and not ZmWege.wechselGeht(alt, pos, max * (dt + 0.35) + 4) then inWand = true end
 	if inWand and k.gutKarte ~= Karten.ordner then
 		-- Die Karte ist gerade eine andere geworden, die letzte gute Stelle gehört zur alten. Dafür kann niemand etwas: 3 s Zeit, dann geht es an einen freien Startpunkt.
 		if k.wandKarte ~= Karten.ordner then k.wandKarte, k.wandBis = Karten.ordner, jetzt + 3 end
@@ -1180,10 +1216,15 @@ local function flugPruefen(k: any)
 	k.flugZeit = jetzt
 	-- Steht er wieder, aber viel höher als zuletzt (doppelte Sprunghöhe plus 3 Studs), war das kein Sprung: So kam man senkrecht auf jeden Turm,
 	-- wo in Zombies niemand herankommt. Bis dahin bleibt Luft für eine Kistentreppe, die bei stockender Leitung in einem Stück ankommt.
+	-- (Mehrere Ebenen: gemessen über dem Boden des Raums, sonst wäre eine Treppe bei stockender Leitung ein Flug. In das falsche Stockwerk kommt dabei
+	-- niemand: siehe ZmWege.wechselGeht in bewegungPruefen)
+	local hoehe = pos.Y - (if k.flugBoden then k.flugBoden.Y else pos.Y)
+	-- (nur nach oben: Wer von der Galerie in die Gießerei springt, hat plötzlich 18 Studs mehr unter sich und ist trotzdem nicht höher gestiegen)
+	if ZmWege.an and k.flugBoden then hoehe -= math.max(0, ZmWege.bodenBei(pos) - ZmWege.bodenBei(k.flugBoden)) end
 	local gestossen = jetzt < (k.stossBis or 0)
 	local steht = neu or gestossen or aufBoden(k)
 	local zuHoch = steht and not neu and not gestossen
-		and pos.Y - k.flugBoden.Y > k.hum.JumpHeight * 2 * math.max(1, if k.werte then k.werte.spruenge or 1 else 1) + SCHUTZ.flugHoch
+		and hoehe > k.hum.JumpHeight * 2 * math.max(1, if k.werte then k.werte.spruenge or 1 else 1) + SCHUTZ.flugHoch
 	if steht and not zuHoch then
 		k.flugFigur, k.flugBoden, k.flugSeit, k.flugStill, k.flugFehl, k.flugLetzte = k.figur, pos, nil, 0, 0, pos
 		return
@@ -1201,7 +1242,7 @@ local function flugPruefen(k: any)
 	local tief = workspace:Raycast(pos, Vector3.new(0, -(stand + k.hum.JumpHeight * spruenge + 1.5), 0), bodenStrahl) ~= nil
 	local fall = math.max(0, jetzt - k.flugSeit - spruenge * 2 * ab / g - (if tief then 3 * spruenge else SCHUTZ.flugLuft))
 	local erlaubt = k.hum.JumpHeight * spruenge + SCHUTZ.flugHoch - g / 2 * fall * fall
-	if not zuHoch and pos.Y - k.flugBoden.Y <= erlaubt then
+	if not zuHoch and hoehe <= erlaubt then
 		k.flugFehl = 0
 		return
 	end
@@ -1328,7 +1369,7 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 					local da = figurDa and ziel.lebt and K.treffbar(k, ziel)
 					local knall = vorn -- hier geht eine Rakete hoch
 					if da then
-						local stelle = stelleVon(ziel, pos)
+						local stelle = if ziel.trefferWeit then Bosse.mitte(ziel, pos) else stelleVon(ziel, pos)
 						-- Liegt der gemeldete Punkt frei, vom Ziel aus gesehen? (nicht in einer Wand, nicht auf ihrer anderen Seite)
 						-- Nur vom Ziel aus geprüft: Steckt seine Mitte in einer Kiste oder Hülle, trifft der Strahl von dort dieses Teil nicht, der Rückweg aber immer –
 						-- wer sich hineinstellt (Anstoßen abgeschaltet), wäre sonst zu sehen und unverwundbar. Ehrliche Mitten liegen vor jeder Wand.
@@ -1347,7 +1388,7 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 						end
 						if da and offen then knall = pos end
 					end
-					if da and SCHUTZ.an and not amZiel(ziel, pos, 0, SCHUTZ.ort * sc) then
+					if da and SCHUTZ.an and not (if ziel.trefferWeit then amZiel(ziel, pos, ziel.trefferHoch, ziel.trefferWeit) or Bosse.imFlug(ziel, pos) else amZiel(ziel, pos, 0, SCHUTZ.ort * sc)) then
 						da = false
 						SCHUTZ.zaehler.ort += 1
 						k.verdacht = (k.verdacht or 0) + 1
@@ -1355,7 +1396,8 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 					if da then
 						-- Der Spieler sagt nur, welches Teil er getroffen hat; der Server glaubt „Kopf“ nur, wenn der Treffpunkt auch wirklich am Kopf liegt
 						wen = ziel
-						local kopf = (t.teil.Name == "Head" or t.teil.Name == "Visier") and (if SCHUTZ.an then amZiel(ziel, pos, 1.5 * sc, SCHUTZ.kopf * sc * (ziel.kopfMal or 1), 0.7 * sc) else pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc)
+						if ziel.trefferWeit then ziel.trefferTeil = t.teil.Name end -- hat er Arme, die man abschießen kann? (Bosse.vorSchaden)
+						local kopf = if ziel.trefferWeit then Bosse.kern(ziel, t.teil, pos) else (t.teil.Name == "Head" or t.teil.Name == "Visier") and (if SCHUTZ.an then amZiel(ziel, pos, 1.5 * sc, SCHUTZ.kopf * sc * (ziel.kopfMal or 1), 0.7 * sc) else pos.Y >= ziel.wurzel.Position.Y + 0.7 * sc)
 						if k.werte.ex <= 0 then
 							K.schaden(ziel, R.schaden(k.werte, weg.Magnitude, kopf, ziel.werte.kopf, ziel.werte.ruestung) * mal, k, kopf, pos, { fx = true, salve = nr })
 						end
@@ -1377,6 +1419,7 @@ local function schussVomSpieler(sp: Player, treffer: any, wi: any)
 					end
 					nachTreffer(k, ziel, knall, mal)
 					if w0.ex > 0 then K.explosion(knall, w0.ex, w0.dmg, k, ziel) end
+					if ziel then ziel.trefferTeil = nil end
 				end
 			end
 		end
@@ -1410,12 +1453,13 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 	local tast = math.clamp(weit or 5, 2, 5)
 	wunsch = wunsch.Unit
 	local p = Karten.strahlKarte()
-	local unten = wurzel.Position + Vector3.new(0, if k.art == "boss" then -1.2 * K.BOSS.sc else -1.2, 0)
+	local unten = wurzel.Position + Vector3.new(0, -1.2, 0)
 	local oben = wurzel.Position + Vector3.new(0, 3.6, 0)
 	local dir = wunsch
+	local ebenen = ZmWege.an
 	for _, w in { 0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6 } do
 		local r = schwenk(wunsch, w * k.ki.seite)
-		if not workspace:Raycast(unten, r * tast, p) then
+		if not workspace:Raycast(unten, if ebenen then ZmWege.entlang(wurzel.Position, r, tast) else r * tast, p) then
 			dir = r
 			break
 		elseif w == 0 and not workspace:Raycast(oben, r * tast, p) and not k.zombie then
@@ -1426,6 +1470,7 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 	end
 	hum:Move(dir)
 	if k.weise then k.weise.lauf = dir end
+	if k.trefferWeit then return end -- ein Boss hüpft nicht auf der Stelle, er springt zum Ziel (Bosse.luau)
 	-- Hängt die Figur fest? Dann springen und die Ausweichseite wechseln.
 	local jetzt = os.clock()
 	if not k.ki.letztePos or (wurzel.Position - k.ki.letztePos).Magnitude > 1.5 then
@@ -1440,6 +1485,7 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 end
 
 -- Richtung zum Ziel: geradeaus, wenn nichts im Weg steht, sonst entlang des Wegenetzes um die Hindernisse herum
+K.steuern = steuern
 local function wegZu(k: any, ziel: Vector3): Vector3
 	local von = k.wurzel.Position
 	if Karten.geradeFrei(von, ziel) then return ziel - von end
@@ -1958,11 +2004,21 @@ local function hinspringen(k: any, ziel: any, sc: number)
 	local jetzt, ki = os.clock(), k.ki
 	local mitte: Vector3 = ziel.wurzel.Position
 	local v = mitte - k.wurzel.Position
+	if ZmWege.an then
+		-- nur im selben Raum (nie durch eine Decke), und gemessen über dem Boden, auf dem jeder steht: Auf einer Treppe liegt der verschieden hoch
+		if ZmWege.flaecheVon(mitte) ~= ZmWege.flaecheVon(k.wurzel.Position) then
+			ki.fernSeit = nil
+			return
+		end
+		v = Vector3.new(v.X, (mitte.Y - ZmWege.bodenBei(mitte)) - (k.wurzel.Position.Y - ZmWege.bodenBei(k.wurzel.Position)), v.Z)
+	end
 	local hoch = v.Y + 2.3 * (sc - 1) -- so weit stehen die Füße des Ziels über seinen
 	local amEnde = false
-	if hoch > 2 and hoch < 9 then
+	if hoch > (if ZmWege.an then 0.9 else 2) and hoch < 9 then -- (Sperrwerk: Auf den Boxring und andere flache, breite Podeste kommen sie zu Fuß nicht)
 		local e = Karten.endpunkt(mitte)
 		amEnde = e ~= nil and Vector3.new(e.X - k.wurzel.Position.X, 0, e.Z - k.wurzel.Position.Z).Magnitude < 3
+		-- Sperrwerk: breite Tische, Bänder und Maschinen. Am Rand davor sucht er alle paar Sekunden einen anderen Weg; die 4 s laufen dabei weiter, sonst stünde man oben für immer sicher
+		if ZmWege.an and Vector3.new(v.X, 0, v.Z).Magnitude < 12 then amEnde = true end
 	end
 	if (hoch < 9 and hoch > -6 and not amEnde) or Vector3.new(v.X, 0, v.Z).Magnitude > 20 then
 		if k.hum.FloorMaterial ~= Enum.Material.Air then ki.fernSeit = nil end -- mitten im Sprung stimmt die Höhe nicht: Die 4 s laufen weiter
@@ -1987,7 +2043,9 @@ local function hinspringen(k: any, ziel: any, sc: number)
 			end
 		end
 	end
-	if not ort and k.art ~= "boss" then ort = mitte + Vector3.new(0, 1.4, 0) end -- daneben geht es überall tief hinunter: auf seinen Kopf
+	-- Daneben geht es überall tief hinunter: auf seinen Kopf. Von einem Boden, der mehr als 2,5 Studs unter seinen Füßen liegt, reicht kein Hieb hinauf
+	if ort and ZmWege.an and mitte.Y - 2.3 * (ziel.groesse or 1) - (ort :: Vector3).Y > 2.5 then ort = nil end
+	if not ort then ort = mitte + Vector3.new(0, 1.4, 0) end
 	if not ort then return end
 	k.figur:PivotTo(CFrame.new((ort :: Vector3) + Vector3.new(0, 2.3 * sc + 0.2, 0)) * k.wurzel.CFrame.Rotation)
 	k.wurzel.AssemblyLinearVelocity = Vector3.zero
@@ -2000,22 +2058,47 @@ local function hinterWand(von: Vector3, groesse: number, z: any): boolean
 	local hin: Vector3 = z.wurzel.Position
 	return not sicht(von, hin) and not sicht(von + Vector3.new(0, 1.5 * groesse, 0), hin + Vector3.new(0, 1.5 * (z.groesse or 1), 0))
 end
+K.hinterWand = hinterWand
+
+-- Auf der Karte mit mehreren Ebenen zählt der Weg, nicht die Luftlinie: Wer ein Stockwerk höher genau über ihm steht, ist weit weg. Das Ziel gilt eine halbe Sekunde
+local function naechsterZuFuss(k: any): (any, number)
+	local jetzt, ki = os.clock(), k.ki
+	local z = ki.fussZiel
+	if z and z.lebt and z.wurzel and jetzt < ki.fussAb then return z, (z.wurzel.Position - k.wurzel.Position).Magnitude end
+	local best, bw = nil, math.huge
+	for _, m in K.liste do
+		if m.lebt and m.wurzel and K.feind(k, m) then
+			local d = math.min(1e6, ZmWege.entfernung(k.wurzel.Position, m.wurzel.Position)) * (if m == z then 0.8 else 1)
+			if d < bw then best, bw = m, d end
+		end
+	end
+	ki.fussZiel, ki.fussAb, ki.fussWeit = best, jetzt + 0.4 + math.random() * 0.2, bw
+	return best, if best then (best.wurzel.Position - k.wurzel.Position).Magnitude else 1e9
+end
 
 local function zombieDenken(k: any)
-	local ziel, abstand = naechsterFeind(k, false)
+	local ziel, abstand
+	if ZmWege.an then ziel, abstand = naechsterZuFuss(k) else ziel, abstand = naechsterFeind(k, false) end
 	if not ziel then
 		k.hum:Move(Vector3.zero)
 		return
 	end
 	local art = zombieArt(k.art)
 	local jetzt = os.clock()
+	local eigen = K.zmDenken
+	local halt: any = eigen and eigen(k, ziel, abstand)
+	if halt then
+		if k.hum and halt ~= "selbst" then k.hum:Move(Vector3.zero) end -- [B] „selbst“: Er läuft zu einer Magnetgranate
+		return
+	end
 	hinspringen(k, ziel, art.sc)
 	local hin: Vector3 = ziel.wurzel.Position - k.wurzel.Position
 	-- Oben neben dem Ziel geht es geradeaus: Das Wegenetz kennt nur den Boden und führte ihn gleich wieder vom Dach
-	if k.wurzel.Position.Y - 2.3 * art.sc < 4 or math.abs(hin.Y) > 9 or Vector3.new(hin.X, 0, hin.Z).Magnitude > 8 then hin = wegZu(k, ziel.wurzel.Position) end
+	if k.wurzel.Position.Y - 2.3 * art.sc - (if ZmWege.an then ZmWege.bodenBei(k.wurzel.Position) else 0) < (if ZmWege.an then 1 else 4) or math.abs(hin.Y) > 9 or Vector3.new(hin.X, 0, hin.Z).Magnitude > 8 then hin = wegZu(k, ziel.wurzel.Position) end
 	steuern(k, hin, Vector3.new(hin.X, 0, hin.Z).Magnitude)
-	if abstand < 3.6 * (art.reich or art.sc) + 1.6 and jetzt - k.ki.hieb > 1 and not hinterWand(k.wurzel.Position, k.groesse or 1, ziel) then
+	if abstand < 3.6 * (art.reich or art.sc) + 1.6 and jetzt - k.ki.hieb > 1 and jetzt >= (ziel.hiebAb or 0) and not hinterWand(k.wurzel.Position, k.groesse or 1, ziel) then
 		k.ki.hieb = jetzt
+		ziel.hiebAb = jetzt + K.zmGnade -- so lange schlägt kein anderer Zombie auf ihn ein (Wellen.GNADE)
 		if k.art == 4 then
 			-- Zünder: sprengt sich neben dem Spieler
 			local pos: Vector3, groesse: number = k.wurzel.Position, k.groesse or 1
@@ -2029,79 +2112,6 @@ local function zombieDenken(k: any)
 			K.schaden(ziel, (k.hieb or 16) * art.dmg * ziel.werte.ruestung, k, false, ziel.wurzel.Position, { nah = true })
 		end
 	end
-end
-
--- ---------- Boss (Zombies, jede 5. Welle) ----------
--- Er läuft langsam auf den nächsten Spieler zu. Steht einer nah genug, stampft er: 1,4 s vorher erscheint ein Warnkreis, dann bekommt
--- jeder darin Schaden (hinter einer Wand nicht). Ist der Spieler weit weg oder kommt der Boss nicht weiter, springt er: Der Warnkreis
--- liegt dann dort, wo er landet. Ab und zu ruft er kleine Zombies.
-local function bossEinschlag(k: any, pos: Vector3)
-	local B = K.BOSS
-	Effekt:FireAllClients("explosion", { pos = pos + Vector3.new(0, 0.5, 0), r = B.stampfRadius })
-	local von = pos + Vector3.new(0, 2.5, 0)
-	for _, z in table.clone(K.liste) do
-		if z.lebt and not z.zombie and z.wurzel then
-			local v = z.wurzel.Position - pos
-			if Vector3.new(v.X, 0, v.Z).Magnitude <= B.stampfRadius and v.Y > -4 and v.Y < 9 and not gedeckt(von, z.wurzel.Position - von) then
-				K.schaden(z, B.stampfSchaden * z.werte.ruestung, k, false, z.wurzel.Position, { quelle = pos })
-			end
-		end
-	end
-end
-
-local function bossDenken(k: any)
-	local B = K.BOSS
-	local jetzt = os.clock()
-	local b = k.boss
-	local fuss = k.wurzel.Position.Y - 2.3 * B.sc -- Höhe des Bodens unter ihm
-	if not b then
-		b = { stampfAb = jetzt + 3, sprungAb = jetzt + 8, rufAb = jetzt + 6, wegPos = k.wurzel.Position, wegZeit = jetzt }
-		k.boss = b
-	end
-	local s = b.schlag
-	if s then
-		-- holt aus: steht still, bis der Warnkreis voll ist
-		k.hum:Move(Vector3.zero)
-		if jetzt < s.bis then return end
-		b.schlag = nil
-		k.figur:SetAttribute("Holt", nil)
-		k.figur:SetAttribute("Schlag", jetzt)
-		if s.sprung then k.figur:PivotTo(CFrame.new(s.pos + Vector3.new(0, 2.3 * B.sc + 0.2, 0)) * k.wurzel.CFrame.Rotation) end
-		b.wegPos, b.wegZeit = k.wurzel.Position, jetzt
-		bossEinschlag(k, s.pos)
-		return
-	end
-	local ziel, abstand = naechsterFeind(k, false)
-	if ziel then
-		local ort: Vector3? = nil
-		local sprung = false
-		if abstand < B.stampfRadius and jetzt >= b.stampfAb then
-			ort = Vector3.new(k.wurzel.Position.X, fuss, k.wurzel.Position.Z)
-		else
-			if (k.wurzel.Position - b.wegPos).Magnitude > 2 then b.wegPos, b.wegZeit = k.wurzel.Position, jetzt end
-			local haengt = jetzt - b.wegZeit > 4 and abstand > 8
-			if haengt or (abstand > 35 and jetzt >= b.sprungAb) then
-				local p = Karten.endpunkt(ziel.wurzel.Position)
-				if p and Karten.erreichbar(p.X, p.Z) then
-					ort, sprung = Vector3.new(p.X, 0, p.Z), true
-				end
-			end
-		end
-		if ort then
-			b.schlag = { bis = jetzt + B.stampfWarn, pos = ort, sprung = sprung }
-			k.figur:SetAttribute("Holt", true) -- Regung.luau: Er hebt die Arme, solange der Warnkreis läuft
-			b.stampfAb = jetzt + B.stampfPause
-			if sprung then b.sprungAb = jetzt + B.sprungPause end
-			Effekt:FireAllClients("warnkreis", { pos = ort, r = B.stampfRadius, sek = B.stampfWarn })
-			k.hum:Move(Vector3.zero)
-			return
-		end
-		if jetzt >= b.rufAb then
-			b.rufAb = jetzt + B.rufPause
-			K.beiRuf(k, B.rufAnzahl)
-		end
-	end
-	zombieDenken(k)
 end
 
 -- Zombie-Shop: Waffen gegen Punkte
@@ -2260,6 +2270,7 @@ local function selbstBewegen(k: any)
 	end)
 end
 
+Bosse.anbinden(K)
 function K.start()
 	Netz.holen("Schuss").OnServerEvent:Connect(schussVomSpieler)
 	Lernen.start(K, Spielstand)
@@ -2270,8 +2281,10 @@ function K.start()
 			if not k.spieler then selbstBewegen(k) end
 			if k.wurzel.Position.Y < -30 then
 				K.tot(k, letzterFeind(k), false)
+			elseif k.trefferWeit then
+				return -- Bosse denken in jedem Takt, siehe unten
 			elseif k.zombie then
-				local ok, f = pcall(if k.art == "boss" then bossDenken else zombieDenken, k)
+				local ok, f = pcall(zombieDenken, k)
 				if not ok then warn("[Blechduell] Zombie:", f) end
 			elseif k.bot then
 				local ok, f = pcall(botDenken, k)
@@ -2313,6 +2326,9 @@ function K.start()
 						-- jedes Mal, nicht nur im Viertel-Takt: Eine Landung dauert oft nur ein, zwei Bilder (höchstens 8 Spieler, je 1 bis 6 Strahlen)
 						local gut, was = pcall(flugPruefen, k)
 						if not gut then warn("[Blechduell] Figur:", was) end
+					elseif k.trefferWeit and k.lebt and k.wurzel and k.figur and k.figur.Parent then
+						local gut, was = pcall(Bosse.denken, k)
+						if not gut then warn("[Blechduell] Boss:", was) end
 					end
 					if nr % 4 ~= scheibe then continue end
 					local ok, f = pcall(figurSchritt, k)
@@ -2334,6 +2350,7 @@ function K.start()
 				-- geradeaus gegen die nächste Wand, während alle zusehen
 				lief = false
 				for _, k in K.liste do
+					if k.trefferWeit then Bosse.anhalten(k) end -- mitten in einer Fähigkeit: Flächen weg, nichts trifft mehr
 					if not k.spieler and k.hum then k.hum:Move(Vector3.zero) end
 				end
 			end

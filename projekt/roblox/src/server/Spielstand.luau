@@ -1116,10 +1116,12 @@ function S.abrechnen(sp: Player, e: any): any
 	if b.zaehlt and F.ART_ZAEHLER[e.modus] then p.zsa = e.modus end
 	if privat then e = { modus = e.modus } end -- private Runde: nichts davon zählt für Statistik und Erfolge
 	zaehl(p, "tode", e.tode or 0)
-	zaehl(p, "kills", e.k or 0)
-	p.wk.k += e.k or 0
-	zaehl(p, "dmg", math.floor((e.d or 0) + 0.5))
-	zaehl(p, "hs", e.hs or 0)
+	local k, hs, d = e.k or 0, e.hs or 0, e.d or 0
+	if zm then k, hs, d = F.zmZaehlt(k, hs, d, tonumber(e.t) or 0) end
+	zaehl(p, "kills", k)
+	p.wk.k += k
+	zaehl(p, "dmg", math.floor(d + 0.5))
+	zaehl(p, "hs", hs)
 	p.st.bestS = math.max(p.st.bestS or 0, e.bs or 0)
 	if zm then
 		zaehl(p, "zmK", e.k or 0)

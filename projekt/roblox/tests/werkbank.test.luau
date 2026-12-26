@@ -869,7 +869,7 @@ do
 	local kAlt = Kampf.modus
 	Kampf.modus = "zm"
 	local z = Kampf.neu({ name = "Zombie", zombie = true, art = 1 })
-	local g = Kampf.neu({ name = "Boss", zombie = true, art = "boss" })
+	local g = Kampf.neu({ name = "Boss", zombie = true, art = "koenig" })
 	Kampf.aufstellen(z, V3.new(40, 3.2, 20))
 	Kampf.aufstellen(g, V3.new(40, 3.2, -20))
 	local k, sp = spielerDa("Mensch", 5071, V3.new(-20, 3.2, 0))
@@ -1718,43 +1718,48 @@ do
 	pruefe("Bot mit Gegner hinter einer schmalen Lücke steht oder zappelt dort nicht länger als 4 s auf der Stelle", schlimm <= 4, string.format("längstens %.1f s, %s", schlimm, welche))
 end
 
--- 9) Boss: Warnkreis, Stampfer mit Flächenschaden, Wand schützt, Sprung zu weit entfernten Spielern, ruft Hilfe
+-- 9) Schrottkönig: Warnfläche, Stampfer mit Flächenschaden, Wand schützt, Sprung zu weit entfernten Spielern, ruft Hilfe (alles Weitere: tests/bosse.sh)
 do
 	leereKarte({ { 88, 56, 2, 8, 0, 12 } })
 	Kampf.modus = "zm"
 	local Netz = holen("shared/Netz")
 	local kreise = {}
 	M.spieler("Ich", 5099, true)
-	Netz.holen("Effekt").OnClientEvent:Connect(function(art, e) if art == "warnkreis" then table.insert(kreise, { pos = e.pos, r = e.r, sek = e.sek, zeit = M.jetzt() }) end end)
-	local boss = Kampf.neu({ name = "Boss", zombie = true, art = "boss" })
-	boss.maxHp, boss.tempo, boss.hieb = 3000, 0.01, 20 -- erst steht er (sonst käme auch sein Hieb dazu)
+	Netz.holen("Effekt").OnClientEvent:Connect(function(art, e) if art == "bossflaeche" and e.form == "kreis" then table.insert(kreise, { pos = e.pos, r = e.r, sek = e.sek, zeit = M.jetzt() }) end end)
+	local boss = Kampf.neu({ name = "Boss", zombie = true, art = "koenig" })
+	boss.maxHp, boss.tempo, boss.hieb, boss.welle = 3000, 0.01, 20, 30
 	Kampf.aufstellen(boss, V3.new(0, 3.4, 0))
-	local nah, _ = spielerDa("Nah", 5003, V3.new(12, 3.2, 0))
-	local hinter, _ = spielerDa("Hinter", 5004, V3.new(-13, 3.2, 0)) -- hinter der Wand
+	local nah, _ = spielerDa("Nah", 5003, V3.new(10, 3.2, 0))
+	local hinter, _ = spielerDa("Hinter", 5004, V3.new(-11, 3.2, 0)) -- hinter der Wand
 	local weit, _ = spielerDa("Weit", 5005, V3.new(40, 3.2, 40))
 	for _, f in { nah, hinter, weit } do f.schutzBis = 0 end
 	local gerufen = 0
 	Kampf.beiRuf = function(_, n) gerufen += n end
+	M.lauf(0.1)
+	for n in boss.b.ab do boss.b.ab[n] = if n == "stampf" then 0 else math.huge end -- erst nur stampfen
 	local vorher, trefferZeit = nah.hp, nil
-	M.lauf(4.8, function()
+	M.lauf(5.2, function()
 		if nah.hp < vorher and not trefferZeit then trefferZeit = M.jetzt() end
 	end)
 	local e = kreise[1]
-	pruefe("Boss: 2,4-mal so groß, stampft mit Warnkreis 1,4 s vorher; wer drinsteht, bekommt 45 Schaden, hinter der Wand und weit weg nicht",
-		e ~= nil and trefferZeit ~= nil and math.abs(trefferZeit - e.zeit - 1.4) < 0.25 and math.abs(nah.hp - 55) < 0.5 and hinter.hp == 100 and weit.hp == 100 and boss.wurzel.Size.Y > 6,
+	pruefe("Schrottkönig: stampft mit Warnfläche 1,5 s vorher; wer drinsteht, bekommt 38 Schaden, hinter der Wand und weit weg nicht",
+		e ~= nil and trefferZeit ~= nil and math.abs(trefferZeit - e.zeit - 1.5) < 0.25 and math.abs(nah.hp - 62) < 0.5 and hinter.hp == 100 and weit.hp == 100,
 		string.format("Warnung %s s vorher, Leben nah %d, hinter Wand %d, weit %d", if e and trefferZeit then string.format("%.2f", trefferZeit - e.zeit) else "–", nah.hp, hinter.hp, weit.hp))
 	Kampf.entfernen(nah)
 	Kampf.entfernen(hinter)
-	boss.hum.WalkSpeed = 3 -- zu Fuß wären es in 12 s nur 36 Studs
+	boss.b.lauf = 3 -- zu Fuß wären es in 18 s nur 54 Studs
+	for n in boss.b.ab do boss.b.ab[n] = 0 end
 	local abstandVor = (boss.wurzel.Position - weit.wurzel.Position).Magnitude
 	weit.hp = 1e5
-	M.lauf(12)
+	M.lauf(18)
+	-- Welche Fähigkeit drankommt, ist Zufall: Hat er bis hierher nur gesprungen und geschlagen, bekommt er noch einmal so lange (Startwert 1: erst danach gerufen)
+	if gerufen == 0 then M.lauf(18) end
 	local d = (boss.wurzel.Position - weit.wurzel.Position).Magnitude
 	local dort = false
 	for _, q in kreise do
-		if (q.pos - V3.new(40, 0, 40)).Magnitude < 4 then dort = true end
+		if (q.pos - V3.new(40, 0, 40)).Magnitude < 15 then dort = true end
 	end
-	pruefe("Boss: springt zu weit entfernten Spielern (Warnkreis dort, wo er landet) und ruft kleine Zombies", dort and d < 15 and gerufen >= 3,
+	pruefe("Schrottkönig: springt zu weit entfernten Spielern (Warnfläche dort, wo er landet) und ruft kleine Zombies", dort and d < 20 and gerufen >= 3,
 		string.format("Abstand %.0f → %.0f, gerufen %d", abstandVor, d, gerufen))
 	aufraeumen()
 	Kampf.modus = "dm"

@@ -37,6 +37,8 @@ local Sieger = require(script.Parent.Sieger)
 local Truhenfilm = require(script.Parent.Truhenfilm)
 local Buehne = require(script.Parent.Buehne)
 local Boss = require(script.Parent.Boss)
+local Zmbild = require(script.Parent.Zmbild)
+local ZmOrte, Wurf = require(script.Parent.ZmOrte), require(script.Parent.Wurf) -- [B]
 local Fernleben = require(script.Parent.Fernleben)
 local Ferne = require(script.Parent.Ferne)
 local Zierwerk = require(script.Parent.Zierwerk)
@@ -48,6 +50,7 @@ local Wappen = require(script.Parent.Wappen)
 local Mauerwerk = require(script.Parent.Mauerwerk)
 local Anbau = require(script.Parent.Anbau)
 local Kartenlicht = require(script.Parent.Kartenlicht)
+local ZmLicht = require(script.Parent.ZmLicht)
 local Kartenstoff = require(script.Parent.Kartenstoff)
 local Kleinkram = require(script.Parent.Kleinkram)
 local Basenbild = require(script.Parent.Basenbild)
@@ -103,6 +106,8 @@ Leistung.geaendert = function()
 	Gui.meldung("Grafik auf „" .. Leistung.name() .. "“ gestellt, damit es flüssiger läuft. Ändern: Menü / Profil.", true)
 end
 Leistung.start()
+ZmLicht.start() -- Lampen der Zombie-Karte: nur die nächsten leuchten
+require(script.Parent.ZmSicht).start() -- und nur die Einrichtung zeichnen, die man sehen kann
 Kartenlicht.start() -- Karten mit neuem Aussehen: ihr Licht über das des Servers legen und danach zurückstellen
 Kartenstoff.start() -- Stoffe mit echten Bildern zeigen, sobald sie geladen sind (auf „Niedrig“ nie)
 Einstieg.belegt = function(): boolean return Ansage.rang ~= nil or Sieger.laeuft() end
@@ -122,6 +127,19 @@ require(script.Parent.Feuerwerk).start(Gui.meldung, function()
 	if Gui.menuOffen then Gui.menu(false) end
 end)
 Boss.start()
+Zmbild.start() -- Zombies: Zündkreise, Karte zwischen den Wellen, Meilensteine
+Zmbild.eingabe = Gui.eingabe
+Zmbild.bereitDruck = function() Netz.holen("Aktion"):FireServer("zmKauf", "bereit") end
+Zmbild.ladenDruck = function()
+	Gui.menu(true, "zmshop")
+	Waffe.feuert = false
+end
+Zmbild.verdeckt = function(): boolean return Gui.menuOffen == true end
+ZmOrte.start() -- [B] Kaufhinweise, Stationen, Granaten
+ZmOrte.eingabe, ZmOrte.verdeckt, ZmOrte.nutzen, ZmOrte.ansage = Gui.eingabe, Zmbild.verdeckt, Gui.zmNutzen, Gui.banner
+Wurf.start()
+Wurf.explosion = Waffe.explosion
+Wurf.feuer = Waffe.brandfeld
 Fernleben.start() -- Vögel und Windräder in der Ferne
 Ferne.start() -- Berge, Wälder und Lichter hinter den Mauern
 Zierwerk.start() -- Schatten am Boden, Vorhänge und Sprossen, Leuchttafeln, gesprühte Bestien
@@ -192,6 +210,7 @@ local function imSpiel(): boolean
 	return not Gui.menuOffen and not Gui.kaufOffen and Waffe.figur() ~= nil and Gui.stand ~= nil and Gui.stand.phase == "spiel" and not Gui.stand.untaetig
 end
 
+Wurf.darf = imSpiel -- [B]
 Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 	-- Töne zum Ablauf: Start des Matches, Sieg oder Niederlage (sobald das eigene Ergebnis da ist)
 	local vor = Gui.stand
@@ -214,6 +233,8 @@ Netz.holen("Stand").OnClientEvent:Connect(function(s: any)
 		end
 	end
 	Gui.standNeu(s)
+	Zmbild.stand(s)
+	ZmOrte.stand(s) -- [B]
 	Ansage.stand(vor, s)
 	Leben.tafelNeu(s)
 	Portalbild.stand(s)
@@ -249,13 +270,15 @@ Netz.holen("Kiste").OnClientEvent:Connect(function(k: any)
 		Waffe.ton("kiste", 1.3, 0.35) -- die Kiste landet
 	end
 end)
-Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any)
+Netz.holen("Meldung").OnClientEvent:Connect(function(t: any, gut: any, wo: any)
 	if string.match(tostring(t), "^Welle %d+") then return end -- steht schon groß als Ansage da
-	Gui.meldung(tostring(t), gut ~= false)
+	-- Gelungener Kauf bei offenem Zombie-Shop: Die Zeile dort leuchtet auf (Gui.luau), eine Meldung läge nur auf den Reitern
+	if not (wo == "laden" and Gui.menuOffen and Gui.reiter == "zmshop") then Gui.meldung(tostring(t), gut ~= false) end
 	Waffe.ton(if gut ~= false then "knopf" else "leer", 1, 0.4)
 end)
 Netz.holen("Waffe").OnClientEvent:Connect(function(d: any)
 	Waffe.setzen(d)
+	ZmOrte.waffe(d.wi) -- [B]
 	-- Blitz: jedes Leben eine neue Zufallswaffe – kurz anzeigen, welche
 	if d.modus == "bz" then Gui.banner(Waffe.name(), Color3.fromRGB(127, 231, 255)) end
 end)
@@ -299,7 +322,7 @@ Netz.holen("Effekt").OnClientEvent:Connect(function(art: any, e: any)
 			end
 		end
 	elseif art == "kill" then
-		Waffe.truemmer(e.pos, e.of, Abgang.abschuss(e))
+		if e.boss ~= true then Waffe.truemmer(e.pos, e.of, Abgang.abschuss(e)) end -- ein Boss zerfällt auf seine Weise (Bossbild.luau)
 		local ichOpfer = if e.opferId ~= nil then e.opferId == spieler.UserId else e.opfer == spieler.DisplayName
 		local ichTaeter = if e.taeterId ~= nil then e.taeterId == spieler.UserId else e.taeter == spieler.DisplayName
 		if e.kopf and not e.zombie and type(e.taeter) == "string" then Leben.tafelMeldung(e.taeter .. "\n" .. Sprache.t("KOPFSCHUSS!"), 2.5) end
@@ -534,6 +557,8 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 	end
 	if k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonY then
 		if imSpiel() and Gui.stand.modus == "rk" then Netz.holen("Aktion"):FireServer("rkBenutzen") end
+		if imSpiel() and Gui.stand.modus == "zm" and ZmOrte.druck() then return end -- [B] steht man vor etwas, gilt die Taste dem Kauf
+		if Zmbild.kannBereit() and Zmbild.bereitDruck then Zmbild.bereitDruck() end -- Zombies: gleich weiter mit der nächsten Welle
 		return
 	end
 	-- Gehaltene Tasten gelten auch, wenn man sie vor dem Wiederkommen, beim Nachladen oder im Menü gedrückt hat (jedes Bild geprüft).
@@ -554,6 +579,8 @@ UIS.InputBegan:Connect(function(ein: InputObject, verarbeitet: boolean)
 		Waffe.feuert = true
 	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
 		Waffe.zielt = not Waffe.laedt
+	elseif (k == Enum.KeyCode.G or k == Enum.KeyCode.ButtonR1) and Gui.stand.modus == "zm" then -- [B] halten zielt, loslassen wirft
+		Wurf.halten()
 	elseif k == Enum.KeyCode.R or k == Enum.KeyCode.ButtonX then
 		Waffe.nachladen()
 	elseif k == Enum.KeyCode.C or k == Enum.KeyCode.LeftControl or k == Enum.KeyCode.ButtonB then
@@ -565,6 +592,8 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 	local t, k = ein.UserInputType, ein.KeyCode
 	if t == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then
 		Waffe.feuert = false
+	elseif k == Enum.KeyCode.G or k == Enum.KeyCode.ButtonR1 then
+		Wurf.lassen() -- [B]
 	elseif t == Enum.UserInputType.MouseButton2 or k == Enum.KeyCode.ButtonL2 then
 		zielTaste = false
 		Waffe.zielt = false
@@ -587,6 +616,7 @@ UIS.WindowFocusReleased:Connect(function()
 	sprint = padSprint
 	duckenAn(false)
 	Gui.tafelZeigen(false)
+	Wurf.abbrechen() -- die Granate bleibt in der Hand
 end)
 
 -- Handy: Zielen durch Ziehen auf dem Feuerknopf – gesammelte Wege des Fingers seit dem letzten Bild, in Pixeln
@@ -658,9 +688,14 @@ if UIS.TouchEnabled and not UIS.MouseEnabled then
 			Waffe.feuert = false
 		end,
 		nutzen = function()
-			if imSpiel() then Netz.holen("Aktion"):FireServer("rkBenutzen") end
+			if not imSpiel() then return end
+			if Gui.stand.modus == "zm" then ZmOrte.druck() else Netz.holen("Aktion"):FireServer("rkBenutzen") end -- [B]
+		end,
+		granate = function(an: boolean, abbruch: boolean?) -- [B]
+			if an then Wurf.halten() elseif abbruch then Wurf.abbrechen() else Wurf.lassen() end
 		end,
 	})
+	ZmOrte.granatenKnopf = Hud.teile.granate
 end
 
 -- ---------- Jedes Bild ----------

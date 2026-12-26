@@ -304,6 +304,17 @@
           "NormalMap": "rbxassetid://10411483428",
           "RoughnessMap": "rbxassetid://10411484363"
         }
+      },
+      "BD_Ziegel": {
+        "$className": "MaterialVariant",
+        "$properties": {
+          "BaseMaterial": "Brick",
+          "StudsPerTile": 10,
+          "MaterialPattern": "Regular",
+          "ColorMap": "rbxassetid://11286320790",
+          "NormalMap": "rbxassetid://11286322355",
+          "RoughnessMap": "rbxassetid://11286321538"
+        }
       }
     }
   }

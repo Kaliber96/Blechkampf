@@ -1,7 +1,7 @@
--- ===== Handy und PC: Liegt in Raketenkrieg, Klassik und Team-Deathmatch etwas übereinander? =====
+-- ===== Handy und PC: Liegt in Raketenkrieg, Klassik, Team-Deathmatch und Zombies etwas übereinander? =====
 -- Ganzer Server und ganzer Spieler-Teil; dann werden die engen Augenblicke gestellt (Meldung + Ansage + Tafeln + Knöpfe zugleich) und an jeder Bildgröße
 -- alle sichtbaren Texte, Knöpfe und Meldungen gegeneinander gehalten (tests/anzeige.luau).
--- MODUS = "rk" | "kl" | "tdm", FINGER = true | false stellt das .sh voran. MALEN(name) gibt es nur beim Zeichnen von Bildern.
+-- MODUS = "rk" | "kl" | "tdm" | "zm", FINGER = true | false stellt das .sh voran. MALEN(name) gibt es nur beim Zeichnen von Bildern.
 M.studio = true
 do local u = game:GetService("UserInputService") u._p.TouchEnabled, u._p.MouseEnabled, u._p.KeyboardEnabled = FINGER, not FINGER, not FINGER end
 local GROESSEN = if FINGER then { { 568, 320 }, { 667, 375 }, { 844, 390 } } else { { 1280, 720 } }
@@ -11,10 +11,14 @@ workspace:SetAttribute("TestModus", MODUS)
 workspace:SetAttribute("TestKarte", 2)
 workspace:SetAttribute("PauseStart", 4)
 local stand: any = nil
+local aendern: ((any) -> any)? = nil -- Zombies: So sähe der Stand in einer engen Lage aus
 do
 	local alt = M.meta.METH.FireClient
 	M.meta.METH.FireClient = function(self: any, sp: any, a: any, ...)
-		if self.Name == "Stand" and sp.UserId == 1001 then stand = a end
+		if self.Name == "Stand" and sp.UserId == 1001 then
+			if aendern then a = aendern(a) end
+			stand = a
+		end
 		return alt(self, sp, a, ...)
 	end
 end
@@ -42,7 +46,7 @@ local function lauf(sek: number, je: (() -> ())?)
 	local bis = M.jetzt() + sek
 	repeat
 		for _, k in Kampf.liste do
-			if k.bot then k.stunBis = 1e9 end
+			if k.bot or k.zombie then k.stunBis = 1e9 end
 			if k.spieler then
 				k.stillSek = 0
 				if k.lebt then k.hp, k.schutzBis = k.maxHp, os.clock() + 1 end
@@ -120,6 +124,7 @@ local function treffer()
 end
 
 pruefe("Das Match läuft (" .. MODUS .. ")", warten(function() return stand ~= nil and stand.phase == "spiel" and stand.modus == MODUS end, 60))
+if MODUS == "zm" then lauf(9) end -- Die erste Ansage („WELLE 1“) wartet im Spiel auf das Ende der Startkarte; hier wird die Karte ein zweites Mal gezeigt und soll nicht in sie hineinplatzen
 lage("Startkarte", function() Ansage.start(stand, 1001, true) end, nil, 1.6)
 
 if MODUS == "rk" then
@@ -201,6 +206,85 @@ elseif MODUS == "tdm" then
 		Bild.effekt("tdm_schluss", { gold = false })
 		Gui.meldung("Verstärkung für Team Blau unterwegs", false)
 	end, halten)
+elseif MODUS == "zm" then
+	local Zk, Zo, W = geladen["server/ZmKauf"], geladen["client/ZmOrte"], geladen["shared/ZmWaren"]
+	-- alles, was am Rand stehen kann: sechs Perks, drei laufende Extras, viele Punkte
+	local pause: number?, bosse, zuletzt = nil, 0, nil :: any
+	aendern = function(s: any): any
+		if s.phase ~= "spiel" or type(s.zm) ~= "table" then return s end
+		s = table.clone(s)
+		s.zm = table.clone(s.zm)
+		s.zm.pause = pause
+		if pause then s.zm.naechst, s.zm.bereit, s.zm.menschen, s.zm.ich = "regen", 1, 4, false end
+		s.zm.kauf = table.clone(s.zm.kauf)
+		local k = s.zm.kauf
+		k.perks, k.plaetze, k.strom = { haut = true, lader = true, lauf = true, frost = true, geld = true, druck = true }, 6, true
+		k.doppelt, k.halb, k.schutz = 28, 17, 9
+		s.boss = if bosse > 0 then { zahl = bosse } else nil
+		for i, v in { "Boss", "Boss2" } do
+			workspace:SetAttribute(v .. "Name", if i <= bosse then "Schrotthornisse" else nil)
+			workspace:SetAttribute(v .. "Leben", if i <= bosse then 32000 else nil)
+			workspace:SetAttribute(v .. "Max", if i <= bosse then 48000 else nil)
+		end
+		zuletzt = s
+		return s
+	end
+	local k = Kampf.von(ich)
+	local function hin(p: any?) -- vor einen Kaufplatz, sonst weit weg von allem
+		local ort = if p then p.kauf + W.vorn(p.blick) * 0.5 else nil
+		if not ort then
+			for x = -20, 20, 5 do
+				local o = M.Vector3.new(x, 0, 0)
+				local frei_ = true
+				for _, q in Zo.plaetze do if (q.kauf - o).Magnitude < 12 then frei_ = false end end
+				if frei_ then ort = o break end
+			end
+		end
+		Kampf.versetzen(k, ort + M.Vector3.new(0, 2.35, 0))
+	end
+	local function platz(art: string): any
+		for _, p in Zo.plaetze do if p.art == art and p.ware ~= "" and (art ~= "kiste" or p.nr == Zk.zustand.kiste.nr) then return p end end
+		return nil
+	end
+	local function halten() if stand.phase == "spiel" then k.punkte = 123450 end end
+	hin(nil)
+	lauf(6, halten)
+	pause = 8
+	lage("Pause: Karte, Perks, Extras", function()
+		Gui.meldung("Team-Hilfe: +1250 Punkte", true)
+		treffer()
+	end, halten, 2.4)
+	lage("Pause mit Ansage", function()
+		Ansage.sagen("WELLE 10 GESCHAFFT", "Belohnung: 200 Coins + 5 Juwelen", GELB)
+		Gui.meldung("Der Strom ist an! Automaten, Fallen, Schmiede und Schnellbahn laufen.", true)
+	end, halten, 2.4)
+	hin(platz("kiste"))
+	lauf(1, halten)
+	pruefe("Vor der Zufallskiste steht der Kaufhinweis mit den Chancen", ich.PlayerGui.Zmorte.Kaufhinweis.Visible and Zo.jetzt() ~= nil and Zo.jetzt().mehr == true)
+	lage("Pause vor der Zufallskiste", function()
+		Gui.meldung("Kultiviiert_Blech_09 hat den Weg geöffnet: Fuhrpark und Werkstatt", true)
+		Gui.meldung("Zu wenig Punkte (12500 nötig).", false)
+	end, halten, 2.4)
+	pause = nil
+	lage("Vor der Zufallskiste, Ansage und Treffer", function()
+		Ansage.sagen("WELLE 31", "Neu: Schildträger. Ziel auf den Kopf oder triff sie von hinten!", ROT)
+		Gui.meldung("Die Zufallskiste ist umgezogen: Fuhrpark", true)
+		treffer()
+	end, halten, 2.4)
+	hin(platz("waffe"))
+	bosse = 2
+	lauf(6, halten) -- „BOSS KOMMT!“ ist vorbei
+	lage("Zwei Bosse, Kaufhinweis", function()
+		Ansage.sagen("WELLE 75", "zwei Bosse: Schrotthornisse und Glutofen", ROT)
+		Gui.meldung("Während der Welle kaufst du an den Orten auf der Karte.", false)
+	end, halten, 3.2) -- am kleinsten Handy kommt die Meldung erst nach der Ansage dran
+	hin(nil)
+	lage("Boss, Nachladen, Schutz", function() Gui.meldung("Ersatz-Akku eingesetzt. Übrig: 2", true) end, function()
+		halten()
+		Gui.zustandText.Text = "STARTSCHUTZ – endet beim ersten Schuss"
+	end, 2.4)
+	bosse = 0
+	pruefe("Zombies: Die gestellten Lagen kamen wirklich an", zuletzt ~= nil and zuletzt.zm.kauf.plaetze == 6)
 else
 	local Bild = geladen["client/Klmehrbild"]
 	local P = geladen["shared/PerkDaten"]

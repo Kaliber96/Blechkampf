@@ -645,6 +645,9 @@ function T.summenNah(ohr: Vector3)
 end
 
 local rkGeladen = false
+-- [B] Zombies: Diese Töne brauchen die Orte zum Kaufen und die Granaten (ZmOrte.luau, Wurf.luau); geladen erst, wenn ein Zombie-Match beginnt
+T.ZM_TOENE = { "rk_klack", "rk_luke", "rk_dampf", "rk_truemmer", "rk_emp", "rk_blitz", "rk_flak", "rk_zisch", "rk_druck", "rk_feuer" }
+local zmGeladen = false
 function T.stand(s: any)
 	if type(s) ~= "table" then return end
 	if s.modus == "rk" and not rkGeladen then
@@ -661,6 +664,14 @@ function T.stand(s: any)
 				task.wait(15)
 			end
 		end)
+	end
+	if s.modus == "zm" and not zmGeladen and not rkGeladen then -- [B]
+		zmGeladen = true
+		local ids: { number } = {}
+		for _, name in T.ZM_TOENE do
+			for _, id in NEU[name].id do table.insert(ids, id) end
+		end
+		task.spawn(T.vorladen, ids)
 	end
 	local m, u = T.lageAus(s)
 	wechseln(musik, m)
@@ -739,7 +750,7 @@ local function figurenSuchen()
 			local w = m.PrimaryPart
 			if hum and w then
 				da[m] = true
-				if not laeufer[m] then
+				if not laeufer[m] and m:GetAttribute("Boss") == nil then -- Bosse klingen anders (Bosston.luau)
 					laeufer[m] = { figur = m, wurzel = w, hum = hum, zombie = m:GetAttribute("Zombie") == true, ort = w.Position, weg = 0, laut = os.clock() + 1 + math.random() * 5, regung = 0 }
 				end
 			end

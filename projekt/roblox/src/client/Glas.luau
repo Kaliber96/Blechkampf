@@ -157,6 +157,8 @@ local ZEICHEN: { [string]: { Teil } } = {
 		{ "b", 0.29, 0.46, 0.34, 0.07, -6, 0.3, ab = 3 }, { "s", 0.26, 0.3, 0.14, 0.17, 135, ton = "x", ab = 3 } } :: any,
 }
 Glas.ZEICHEN = ZEICHEN
+Glas.ZEICHEN.granate = { { "r", 0.8, 0.2, 0.26, 0.26, d = 0.07 }, { "b", 0.68, 0.42, 0.09, 0.46, -14, 0.4, ton = "n" }, { "b", 0.46, 0.62, 0.56, 0.68, 0, 0.3, k = true }, { "b", 0.46, 0.2, 0.28, 0.18, 0, 0.2, k = true },
+	{ "x", 0.46, 0.5, 0.5, 0.05, 0, 0.5 }, { "x", 0.46, 0.76, 0.5, 0.05, 0, 0.5 }, { "b", 0.46, 0.63, 0.5, 0.12, 0, 0.3, ton = "g" }, { "x", 0.33, 0.62, 0.05, 0.56, 0, 0.5 }, { "x", 0.59, 0.62, 0.05, 0.56, 0, 0.5 } } :: any -- [B]
 -- Aussparungen leuchten in der Gegenfarbe: dunkel auf heller Zeichnung, hell auf dunkler
 local function gegen(farbe: Color3): Color3
 	return if farbe.R + farbe.G + farbe.B > 1.5 then TINTE else WEISS

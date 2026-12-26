@@ -258,9 +258,11 @@ function L.bauen(G: any, gui: Instance, hud: Instance, knopf: (Instance, string,
 	local function aufgabenPruefen()
 		local l, p = L.live, G.profil
 		if not l or not p then return end
+		local k, hs, d = l.k, l.hs, l.d
+		if l.modus == "zm" then k, hs, d = F.zmZaehlt(k, hs, d, os.clock() - l.seit) end
 		for _, a in Z.alleAufgaben(p) do
 			local z = Z.aufgabeZaehler(a.n, a.woche)
-			local plus = if z == "kills" then l.k elseif z == "dmg" then l.d elseif z == "hs" then l.hs elseif z == "zmK" and l.modus == "zm" then l.k elseif z == "rw" and l.modus == "kl" then l.r else 0
+			local plus = if z == "kills" then k elseif z == "dmg" then d elseif z == "hs" then hs elseif z == "zmK" and l.modus == "zm" then l.k elseif z == "rw" and l.modus == "kl" then l.r else 0
 			if not a.fertig and plus > 0 then
 				local ist = math.min(a.v, a.ist + plus)
 				-- kurze Aufgaben melden jeden Schritt, lange nur jedes Viertel

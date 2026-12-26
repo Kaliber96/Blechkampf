@@ -97,7 +97,8 @@ function Z.sofort(modus: string, runde: number?, menschen: number?): { k: number
 	local r, m = runde or 0, menschen
 	return {
 		k = roh({ modus = modus, menschen = m, k = 1 }) - roh({ modus = modus, menschen = m }),
-		hs = roh({ modus = modus, menschen = m, k = 1, hs = 1 }) - roh({ modus = modus, menschen = m, k = 1 }),
+		-- aus zwei Kopfschüssen gerechnet: Bei Zombies bringt erst jeder zweite 1 XP, da soll nicht jeder „+1“ versprechen
+		hs = (roh({ modus = modus, menschen = m, k = 1, hs = 2 }) - roh({ modus = modus, menschen = m, k = 1 })) // 2,
 		r = roh({ modus = modus, menschen = m, r = r + 1 }) - roh({ modus = modus, menschen = m, r = r }),
 	}
 end

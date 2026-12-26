@@ -346,7 +346,7 @@ local function anfang(t: Tafel, b: number): { Muster }
 end
 
 -- Diese Namen vergibt das Spiel selbst; sie werden auch dort übersetzt, wo sonst Spielernamen stehen
-local FIGUREN: { [string]: boolean } = { Schlurfer = true, Krabbler = true, ["Zünder"] = true, Koloss = true, ["Schrottkönig"] = true, Zombie = true, Bot = true }
+local FIGUREN: { [string]: boolean } = { Schlurfer = true, Krabbler = true, ["Zünder"] = true, Koloss = true, ["Schrottkönig"] = true, ["Sägewalze"] = true, Magnetkoloss = true, Schrotthornisse = true, Glutofen = true, Schrottdrache = true, Haldentitan = true, Zombie = true, Bot = true }
 local TEAMS: { [string]: boolean } = { ["Team Rot"] = true, ["Team Blau"] = true, Niemand = true, Unentschieden = true }
 function S.figur(name: string): boolean
 	return FIGUREN[name] == true

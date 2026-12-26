@@ -1492,7 +1492,7 @@ function MW.pruefen()
 	Zierwerk.pruefen() -- sonst gälte sein „fertig“ gleich noch für die alte Karte
 	karte, stufe = kt, s
 	abbauen()
-	if kt and s >= 2 then task.spawn(bauen, kt, welt :: string) end
+	if kt and s >= 2 and not kt:GetAttribute("Ebenen") then task.spawn(bauen, kt, welt :: string) end -- (die Karte mit mehreren Stockwerken bringt alles selbst mit)
 end
 
 -- Jedes Bild: Die nächsten Ventilatoren drehen sich, Lämpchen blinken

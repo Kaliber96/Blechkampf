@@ -395,6 +395,8 @@ end)
 -- ---------- Zombies ----------
 abschnitt("Zombies", function()
 	pruefe("Zombies beginnen", match("zm"))
+	local W, Zm = geladen["server/Wellen"], geladen["server/Zombies"]
+	Zm.zustand.akkus = 0 -- Ersatz-Akkus prüft tests/zombies.test.luau
 	local k1 = Kampf.von(ich)
 	local function lebendig(): (number, any)
 		local z, einer = 0, nil
@@ -417,7 +419,7 @@ abschnitt("Zombies", function()
 	local function ruf(): number
 		raeumen()
 		local vor = lebendig()
-		Kampf.beiRuf({ wurzel = k1.wurzel }, Kampf.BOSS.rufAnzahl)
+		Kampf.beiRuf({ wurzel = k1.wurzel }, 3)
 		local n = lebendig() - vor
 		raeumen()
 		return n
@@ -431,15 +433,17 @@ abschnitt("Zombies", function()
 		stark()
 		meiste = math.max(meiste, (lebendig()))
 	end)
-	pruefe("Zombies allein: höchstens 12 zugleich (Welle 7 bringt 22)", meiste == 12, meiste)
+	local soll7 = W.werte(7, 1)
+	pruefe("Zombies allein: In Welle 7 sind so viele zugleich da wie erlaubt, höchstens 8", meiste == math.min(soll7.zugleich, soll7.zahl) and meiste <= 8, meiste)
 	bis(function() return stand[ich].runde == 8 end, 60, raeumen)
 	bis(function() local _, z = lebendig() return z ~= nil end, 10, stark)
 	local _, z8 = lebendig()
-	pruefe("Zombies, Welle 8 allein: Tempo 12,5 statt 14,1, Leben 371 statt 447", z8 ~= nil and math.abs(z8.tempo - 12.5) < 1e-6 and math.abs(z8.maxHp - 395 * 0.94) < 0.01, z8 and string.format("%.2f Studs/s, %.0f Leben", z8.tempo, z8.maxHp))
+	local soll8 = W.werte(8, 1)
+	pruefe("Zombies, Welle 8 allein: Tempo und Leben wie in Wellen.luau, langsamer als 10 Studs/s und höchstens 60 Leben", z8 ~= nil and math.abs(z8.tempo - soll8.tempo) < 1e-6 and math.abs(z8.maxHp - soll8.leben) < 0.01 and z8.tempo < 10 and z8.maxHp <= 60, z8 and string.format("%.2f Studs/s, %.0f Leben", z8.tempo, z8.maxHp))
 	-- Später Einstieg: Punkte je Welle und eine Figur nach höchstens 30 s
 	local sieben = dazu("Sieben", 2007)
 	local k7, ab = Kampf.von(sieben), M.jetzt()
-	pruefe("Zombies: Wer in Welle 8 dazukommt, hat 500 + 7 × 300 Punkte", k7 ~= nil and k7.punkte == 2600 and not k7.lebt, k7 and k7.punkte)
+	pruefe("Zombies: Wer in Welle 8 dazukommt, hat das Startgeld für Welle 8 (mehr als 2.000 Punkte)", k7 ~= nil and k7.punkte == W.startgeld(8) and k7.punkte > 2000 and not k7.lebt, k7 and k7.punkte)
 	bis(function() return k7.lebt end, 40, stark)
 	local dauer = M.jetzt() - ab
 	pruefe("Zombies: … und steht nach 30 Sekunden auf dem Feld, auch wenn die Welle noch läuft", k7.lebt and stand[ich].runde == 8 and dauer >= 29 and dauer <= 31, string.format("%.1f s", dauer))
@@ -478,6 +482,7 @@ abschnitt("Zombies", function()
 	k1.punkte = 9000
 	local ak
 	for i, x in D.WAFFEN do if x.id == "ak47" then ak = i end end
+	holen("shared/ZmWaren").MENUE_NUR_PAUSE = false -- [B] Hier geht es um die Knöpfe; dass der Laden im Menü während der Welle zu ist, prüft tests/zmkauf.sh
 	tun(ich, "zmKauf", ak)
 	lauf(1.2, stark)
 	Gui.menu(true, "zmshop")
@@ -499,7 +504,7 @@ abschnitt("Zombies", function()
 	bis(function() return stand[ich].phase == "ende" end, 3)
 	local zeile
 	for _, e in stand[ich].tafel do if e.uid == 2007 then zeile = e end end
-	pruefe("Zombies: Fallen alle, ist das Match aus; die Startpunkte des Späten zählen dort nicht als Leistung", stand[ich].phase == "ende" and zeile ~= nil and zeile.punkte == verdient and verdient < 2600, zeile and zeile.punkte)
+	pruefe("Zombies: Fallen alle, ist das Match aus; die Startpunkte des Späten zählen dort nicht als Leistung", stand[ich].phase == "ende" and zeile ~= nil and zeile.punkte == verdient and verdient < W.startgeld(8), zeile and zeile.punkte)
 	fehlerZeigen("Zombies")
 end)
 

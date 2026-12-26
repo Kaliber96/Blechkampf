@@ -112,11 +112,14 @@ do
 	pruefe("Ein Paket ersetzt alles, die Spielart bleibt", s.regeln.leben == 100 and s.regeln.schwerkraft == 35 and s.regeln.modus == "dm" and RW.paketVon(s.regeln) == "mond")
 	druecke(s, "Paket_hoelle")
 	pruefe("Die Zombie-Hölle bringt ihre Spielart mit; Zombies zeigen keine Waffen- und Bot-Zeilen", s.regeln.modus == "zm" and s.regeln.startWelle == 30 and s.rahmen:FindFirstChild("Feld_startWelle") ~= nil and s.rahmen:FindFirstChild("Feld_waffen") == nil and s.rahmen:FindFirstChild("Feld_bots") == nil)
+	pruefe("Zombies haben ihre eigene Karte: keine Kartenwahl", s.rahmen:FindFirstChild("Feld_karte") == nil and s.rahmen:FindFirstChild("Feld_haerte") ~= nil)
+	druecke(s, "Paket_normal")
+	druecke(s, "Feld_modus")
+	druecke(s, "Wert_modus_kl")
 	druecke(s, "Feld_karte")
 	local gross = 0
-	for i in holen("shared/Daten").KARTEN do if s.rahmen:FindFirstChild("Wert_karte_" .. i) and not Fe.karteErlaubt("zm", i) then gross += 1 end end
-	pruefe("Für Zombies werden keine riesigen Karten angeboten", gross == 0 and s.rahmen:FindFirstChild("Wert_karte_1") ~= nil, gross)
-	druecke(s, "Paket_normal")
+	for i in holen("shared/Daten").KARTEN do if s.rahmen:FindFirstChild("Wert_karte_" .. i) and not Fe.karteErlaubt("kl", i) then gross += 1 end end
+	pruefe("Für Klassik werden keine riesigen Karten angeboten", gross == 0 and s.rahmen:FindFirstChild("Wert_karte_1") ~= nil, gross)
 	druecke(s, "Feld_modus")
 	druecke(s, "Wert_modus_dm")
 	druecke(s, "Feld_waffen")

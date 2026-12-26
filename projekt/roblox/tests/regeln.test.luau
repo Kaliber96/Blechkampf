@@ -109,7 +109,7 @@ end
 do
 	local v = {}
 	for _, a in F.ERFOLG_STUFEN.zmBest do table.insert(v, a.id .. "=" .. a.v .. (if string.find(a.d, " " .. a.v .. " ", 1, true) then "" else " Text falsch")) end
-	ok(table.concat(v, " ") == "zmBest_3=3 zmBest_5=5 zmBest_7=7 zmBest_10=10 zmBest_15=12 zmBest_20=15 zmBest_30=20", "Zombie-Erfolge: 3, 5, 7, 10, 12, 15 und 20 Runden, die Kennungen bleiben", table.concat(v, " "))
+	ok(table.concat(v, " ") == "zmBest_3=3 zmBest_5=5 zmBest_7=7 zmBest_10=10 zmBest_15=20 zmBest_20=30 zmBest_30=50 zmBest_75=75 zmBest_100=100", "Zombie-Erfolge: 3, 5, 7, 10, 20, 30, 50, 75 und 100 Runden, die Kennungen bleiben", table.concat(v, " "))
 end
 ok(R.rkKern(3) == 7500 and R.rkKern(2) == 5000, "Raketenkrieg: Kern 2.500 Leben je Teammitglied", R.rkKern(3))
 ok(R.rkEndspurt(240, 720) and not R.rkEndspurt(241, 720) and R.rkEndspurt(100, 300) and not R.rkEndspurt(101, 300), "Endspurt: letzte 4 Minuten, höchstens ein Drittel der Spielzeit")
@@ -140,8 +140,8 @@ end
 ok(wdh == 0, "Tagesaufgaben: je eine leichte, mittlere, schwere – nie dieselbe an zwei Tagen hintereinander (400 Tage)", wdh)
 ok(F.wocheNr(4) == 1 and F.wocheNr(3) == 0 and F.wocheNr(10) == 1 and F.wocheNr(11) == 2, "Woche wechselt am Montag")
 gleich = true
-for _, pr in FD.PROBE_ZM do if F.zmRunden(pr[1]) ~= pr[2] then gleich = false end end
-ok(gleich, "Zombies: XP für überlebte Runden wie im Spiel", F.zmRunden(8))
+for r = 1, 120 do if F.zmRunden(r) <= F.zmRunden(r - 1) or F.zmRunden(r) - F.zmRunden(r - 1) > 10 + r / 2 + 1 then gleich = false end end
+ok(gleich and F.zmRunden(0) == 0 and F.zmRunden(8) == 98 and F.zmRunden(30) == 532, "Zombies: XP für überlebte Runden steigen langsam (Welle n rund 10 + n / 2)", F.zmRunden(8))
 local function xpVon(b, name)
 	for _, x in b.teile do
 		if string.sub(x[1], 1, #name) == name then return x[2] end
@@ -157,9 +157,11 @@ local bk = F.belohnung({ modus = "dm", k = 3, d = 400, t = 40, sieg = true, onli
 ok(bk.zaehlt == false and bk.coins == 0 and bk.medaille == 0 and bk.xp > 0, "Unter 60 s: XP ja, Coins, Medaille und Wertung nein")
 local bg = F.belohnung({ modus = "dm", k = 14, d = 1500, hs = 3, bs = 5, t = 300, sieg = true, online = true })
 local bb = F.belohnung({ modus = "dm", k = 4, d = 500, t = 300, online = true })
-ok(bb.medaille == 1 and F.medaille("dm", 200) == 4 and F.medaille("zm", 200) == 3 and F.medaille("rk", 109) == 1 and F.medaille("rk", 110) == 2 and F.medaille("rk", 260) == 4 and bg.medaille == 3 and bg.coins == math.floor((bg.xp * 0.35 + 40) * 0.2 * 1.3 + 0.5), "Medaillen: Bronze bis Platin nach Leistung je Minute; Gold gibt 30 % mehr Coins", bg.leistung)
+ok(bb.medaille == 1 and F.medaille("dm", 200) == 4 and F.medaille("zm", 200, 19) == 2 and F.medaille("zm", 0, 20) == 3 and F.medaille("rk", 109) == 1 and F.medaille("rk", 110) == 2 and F.medaille("rk", 260) == 4 and bg.medaille == 3 and bg.coins == math.floor((bg.xp * 0.35 + 40) * 0.2 * 1.3 + 0.5), "Medaillen: Bronze bis Platin nach Leistung je Minute; Gold gibt 30 % mehr Coins", bg.leistung)
 local bz = F.belohnung({ modus = "zm", k = 50, d = 30000, hs = 10, t = 600, r = 8, online = true })
-ok(xpVon(bz, "Abschüsse") == 600 and xpVon(bz, "Kopfschüsse") == 60 and xpVon(bz, "Überlebte") == 528 and xpVon(bz, "Schaden") == 450, "Zombies: 12 XP je Abschuss, 6 je Kopfschuss, Runden steigend, Schaden gedeckelt", bz.xp)
+-- Seit dem 26.12. kommen doppelt so viele Zombies mit halbem Leben: je Abschuss halb so viel XP, je Minute gleich viel. Darum gilt: 100 halbe bringen, was vorher 50 ganze brachten (100 + 10 + 98 + 50)
+local bz2 = F.belohnung({ modus = "zm", k = 100, d = 30000, hs = 20, t = 600, r = 8, online = true })
+ok(xpVon(bz, "Abschüsse") == 50 and xpVon(bz, "Kopfschüsse") == 5 and xpVon(bz, "Überlebte") == 98 and xpVon(bz, "Schaden") == 25 and xpVon(bz2, "Abschüsse") == 100 and xpVon(bz2, "Kopfschüsse") == 10 and xpVon(bz2, "Schaden") == 50, "Zombies: 1 XP je Abschuss, 1 je zwei Kopfschüsse, Runden steigend, Schaden gedeckelt; doppelt so viele bringen so viel wie früher", bz.xp .. " / " .. bz2.xp)
 local br = F.belohnung({ modus = "rk", k = 0, d = 0, t = 400, sieg = true, online = true, rk = { rl = 30, rs = 2, cd = 9000, bk = 1, tw = 20 } })
 ok(br.zaehlt and xpVon(br, "Raketen gestartet") == 288 and xpVon(br, "Raketen abgefangen") == 36 and xpVon(br, "Basis-Schaden") == 900 and xpVon(br, "Bauwerke") == 36 and xpVon(br, "Funkturm") == 36, "Raketenkrieg: Ziele bringen XP, alles gedeckelt (Raketen 20, Basis-Schaden 6.000)", br.xp)
 ok(F.matchKiste(true, true, 7, 0.99) == "b" and F.matchKiste(true, false, 7, 0.36) == nil and F.matchKiste(false, true, 7, 0.41) == nil and F.matchKiste(false, false, 7, 0.09) == "b" and F.matchKiste(false, false, 20, 0.9) == "g", "Kiste am Matchende: online nach Sieg sicher, sonst 35 %; allein 40 % / 10 %; jedes 10. Match eine Große")
@@ -421,7 +423,7 @@ do
 	end
 	-- Sofort-Punkte = Abrechnung
 	local d, z = Z.sofort("dm"), Z.sofort("zm", 4)
-	ok(d.k == 25 and d.hs == 15 and d.r == 35 and z.k == 12 and z.hs == 6 and z.r == math.floor(F.zmRunden(5) * 1.5 + 0.5) - math.floor(F.zmRunden(4) * 1.5 + 0.5), "Sofort-Punkte wie in der Abrechnung", d.k .. " / " .. d.hs .. " / " .. d.r .. ", Zombies " .. z.k .. " / " .. z.hs .. " / " .. z.r)
+	ok(d.k == 25 and d.hs == 15 and d.r == 35 and z.k == 1 and z.hs == 0 and z.r == F.zmRunden(5) - F.zmRunden(4), "Sofort-Punkte wie in der Abrechnung", d.k .. " / " .. d.hs .. " / " .. d.r .. ", Zombies " .. z.k .. " / " .. z.hs .. " / " .. z.r)
 	ok(Z.serie("dm", 1, 2) == 0 and Z.serie("dm", 2, 3) == 20 and Z.serie("dm", 11, 12) == 20 and Z.serie("dm", 12, 13) == 0 and Z.serie("zm", 2, 3) == 0, "Serien-Punkte: ab 3 je 20, Deckel 200, nicht bei Zombies")
 	ok(Z.aufgabeZaehler(FD.TAGES[8].n, false) == "kills" and Z.aufgabeZaehler("gibt es nicht", false) == nil, "Aufgabe findet ihren Zähler")
 	-- Ziele
@@ -739,12 +741,12 @@ probe("Kisten: Titan-Kiste, Glücksleiste, Pech-Schutz, Anzeige der Chancen und 
 	return g == 300 and f0 == 300 and x ~= nil and x.t == "a" and x.i == 1 and math.abs(c.teil[F.teilSelten(x)] - 100) < 1e-9 and Z.chancen("b", alles, alles, alles).mindestens == 0 and string.sub(text, 1, 8) == "Aura „" and zurueck.t == "a" and zurueck.i == 1 and schuss.t == "f" and schuss.i == 3,
 		text .. ", " .. F.lohnText({ k = "i", t = "f", i = 3 })
 end)
-probe("Faktor je Spielart: Abschuss Blitz 20, Gun Game 30, Klassik 35, Raketenkrieg 30, Zombies 12 und je Mitspieler mehr; Vorschau und Abrechnung gleich", function()
+probe("Faktor je Spielart: Abschuss Blitz 20, Gun Game 30, Klassik 35, Raketenkrieg 30, Zombies 1 und je Mitspieler mehr; Vorschau und Abrechnung gleich", function()
 	local t = {}
 	for _, m in { "dm", "tdm", "bz", "gg", "kl", "rk", "zm" } do table.insert(t, Z.sofort(m).k) end
 	local z8 = F.belohnung({ modus = "zm", k = 100, d = 0, t = 600, r = 5, online = true, menschen = 8 })
 	local z1 = F.belohnung({ modus = "zm", k = 100, d = 0, t = 600, r = 5, online = true, menschen = 1 })
-	return table.concat(t, " ") == "25 25 20 30 35 30 12" and Z.sofort("zm", 0, 8).k == 18 and math.abs(z8.xp / z1.xp - 2.2 / 1.5) < 0.01 and Z.einsatzXp(1, "bz") == 10 and Z.einsatzXp(1) == 12,
+	return table.concat(t, " ") == "25 25 20 30 35 30 1" and Z.sofort("zm", 0, 8).k == 2 and math.abs(z8.xp / z1.xp - 1.7) < 0.01 and Z.einsatzXp(1, "bz") == 10 and Z.einsatzXp(1) == 12,
 		table.concat(t, " ") .. ", Zombies zu acht " .. Z.sofort("zm", 0, 8).k .. ", XP zu acht " .. z8.xp .. " statt " .. z1.xp
 end)
 probe("Kiste am Matchende: Die Chance wächst ab 3 Minuten mit der Spielzeit, höchstens auf das Dreifache, und sinkt nie", function()
@@ -756,19 +758,19 @@ probe("Kiste am Matchende: Die Chance wächst ab 3 Minuten mit der Spielzeit, h�
 	local a, b, c, d, e = chance(true, false, 60), chance(true, false, 360), chance(false, true, 360), chance(false, false, 3600), chance(false, false, nil)
 	return a == 35 and b == 70 and c == 80 and d == 30 and e == 10 and chance(true, true, 5) == 100, string.format("1 min %g %%, 6 min %g %%, allein gewonnen %g %%, 1 h allein %g %%", a, b, c, d)
 end)
-probe("Aufgaben: Zombies verlangen 5 Wellen, der Raketenkrieg hat eine Tages- und zwei Wochenaufgaben ganz hinten, und sie werden auch gezogen", function()
+probe("Aufgaben: Zombies verlangen 10 Wellen, der Raketenkrieg hat eine Tages- und zwei Wochenaufgaben ganz hinten, und sie werden auch gezogen", function()
 	local T, W = FD.TAGES, FD.WOCHEN
 	local zm, alt = 0, 0
 	for _, l in { T, W } do
 		for _, q in l do
-			if string.find(q.n, "5 Zombie-Runden", 1, true) and q.k == "zm8" then zm += 1 end
-			if string.find(q.n, "8 Zombie-Runden", 1, true) then alt += 1 end
+			if string.find(q.n, "10 Zombie-Runden", 1, true) and q.k == "zm8" then zm += 1 end
+			if string.find(q.n, " 8 Zombie-Runden", 1, true) then alt += 1 end
 		end
 	end
 	local gezogen = 0
 	for tag = 20800, 20900 do if table.find(F.tagesAufgaben(tag), #T - 1) then gezogen += 1 end end
 	for w = 2970, 3020 do if table.find(F.wochenAufgaben(w), #W - 1) or table.find(F.wochenAufgaben(w), #W - 2) then gezogen += 1 end end
-	return zm == 2 and alt == 0 and F.ZM_AUFGABE == 5 and #T == 21 and #W == 20 and T[21].k == "m_rak" and W[19].k == "m_rak" and W[20].k == "w_rak" and F.aufgabePasst("m_rak", "rk") and gezogen > 10, zm .. " mit 5 Wellen, " .. #T .. " Tages- und " .. #W .. " Wochenaufgaben, gezogen " .. gezogen
+	return zm == 2 and alt == 0 and F.ZM_AUFGABE == 10 and #T == 21 and #W == 20 and T[21].k == "m_rak" and W[19].k == "m_rak" and W[20].k == "w_rak" and F.aufgabePasst("m_rak", "rk") and gezogen > 10, zm .. " mit 10 Wellen, " .. #T .. " Tages- und " .. #W .. " Wochenaufgaben, gezogen " .. gezogen
 end)
 probe("Coins eines Matches wachsen mit dem Level: 22 werden auf Level 50 zu 33 und auf Level 100 zu 44", function()
 	return F.matchCoins(22, 1) == 22 and F.matchCoins(22, 50) == 33 and F.matchCoins(22, 100) == 44 and F.matchCoins(0, 100) == 0, F.matchCoins(22, 1) .. " / " .. F.matchCoins(22, 50) .. " / " .. F.matchCoins(22, 100)
@@ -803,18 +805,18 @@ probe("Portale: In 3.000 Pausen hat jede Spielart ihre Karte – erlaubt, nie do
 		local da: { [number]: boolean } = {}
 		for _, m in R.PORTALE do
 			local i = k[m]
-			if m == "rk" then
+			if m == "rk" or m == "zm" then -- haben ihre eigene Karte
 				gut = gut and i == 0
 				continue
 			end
-			gut = gut and GROSS[i] ~= nil and not da[i] and i ~= gespielt and (m ~= "bz" or GROSS[i]) and not (GROSS[i] and (m == "zm" or m == "kl"))
+			gut = gut and GROSS[i] ~= nil and not da[i] and i ~= gespielt and (m ~= "bz" or GROSS[i]) and not (GROSS[i] and m == "kl")
 			da[i] = true
 			local her = nr - (zuletzt[m .. i] or -99)
 			if her < eng then eng, engWo = her, m end
 			zuletzt[m .. i] = nr
 		end
 		local m = R.PORTALE[math.random(1, 7)]
-		gespielt = if m == "rk" then nil else k[m]
+		gespielt = if m == "rk" or m == "zm" then nil else k[m]
 	end
 	return gut and eng >= 4, "frühestens nach " .. eng .. " Pausen wieder (" .. engWo .. ")"
 end)

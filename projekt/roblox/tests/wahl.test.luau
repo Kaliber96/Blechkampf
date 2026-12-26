@@ -4,7 +4,7 @@
 workspace:SetAttribute("PauseStart", 6)
 M.studio = true
 local Sp = game:GetService("Players")
-local D, R = holen("shared/Daten"), holen("shared/Regeln")
+local D, R, ZK = holen("shared/Daten"), holen("shared/Regeln"), holen("shared/ZmKarte")
 local FOLGE = { "dm", "tdm", "gg", "bz", "kl", "rk", "zm" } -- fest hingeschrieben, nicht aus R.PORTALE: Sonst prüfte sich die Liste selbst
 local cam = workspace.CurrentCamera
 cam.ViewportSize = M.Vector2.new(568, 320) -- das kleinste Handy
@@ -134,17 +134,17 @@ abschnitt("30 Pausen", function()
 		local da: { [any]: boolean } = {}
 		for i, w in s.wahl do
 			t[i] = w.modus
-			if w.modus ~= "rk" then
+			if w.modus ~= "rk" and w.modus ~= "zm" then
 				local k = D.KARTEN[w.karte]
 				if da[w.karte] then karten ..= nr .. ": doppelt " .. k.n .. "; " end
 				da[w.karte] = true
-				if w.karteName ~= k.n or (w.modus == "bz" and not k.big) or ((w.modus == "zm" or w.modus == "kl") and k.big) then karten ..= nr .. ": " .. w.modus .. " auf " .. k.n .. "; " end
+				if w.karteName ~= k.n or (w.modus == "bz" and not k.big) or (w.modus == "kl" and k.big) then karten ..= nr .. ": " .. w.modus .. " auf " .. k.n .. "; " end
 				if w.karteName == karteVor then karten ..= nr .. ": gleich wieder " .. k.n .. "; " end
 				local key = w.modus .. w.karte
 				if zuletzt[key] then frueh[w.modus] = math.min(frueh[w.modus] or 99, nr - zuletzt[key]) end
 				zuletzt[key] = nr
-			elseif w.karteName ~= D.RAKETENKARTE.n then
-				karten ..= nr .. ": Raketenkrieg auf " .. w.karteName .. "; "
+			elseif w.karteName ~= (if w.modus == "zm" then ZK.NAME else D.RAKETENKARTE.n) or not D.KARTEN[w.karte] then
+				karten ..= nr .. ": " .. w.modus .. " auf " .. w.karteName .. "; "
 			end
 		end
 		if table.concat(t, " ") ~= table.concat(FOLGE, " ") then falsch ..= nr .. ": " .. table.concat(t, " ") .. "; " end
@@ -163,7 +163,7 @@ abschnitt("30 Pausen", function()
 		if fehlt ~= "" then leer ..= nr .. ": " .. fehlt .. "; " end
 		if summe(s.stimmen) ~= 0 then falsch ..= nr .. ": alte Stimmen; " end
 		gespielt[nr] = insSpiel()
-		karteVor = if stand[ich].modus == "rk" then nil else stand[ich].karte
+		karteVor = if stand[ich].modus == "rk" or stand[ich].modus == "zm" then nil else stand[ich].karte
 		zurLobby()
 	end
 	pruefe("Portale: In 30 Pausen hintereinander stehen immer alle sieben Spielarten da, in derselben Reihenfolge und ohne Stimmen von vorher", falsch == "" and pausen == 30, if falsch == "" then "30 Pausen" else string.sub(falsch, 1, 160))
@@ -172,7 +172,7 @@ abschnitt("30 Pausen", function()
 	pruefe("Portale: Jede Karte passt zur Spielart, keine steht an zwei Portalen, keine kommt gleich nach ihrem Match wieder", karten == "", string.sub(karten, 1, 200))
 	local eng, t = 99, {}
 	for _, m in FOLGE do
-		if m ~= "rk" then
+		if m ~= "rk" and m ~= "zm" then
 			eng = math.min(eng, frueh[m] or 99)
 			table.insert(t, m .. " " .. (frueh[m] or "nie"))
 		end
