@@ -31,7 +31,7 @@ end
 local RS = game:GetService("ReplicatedStorage")
 local sh = M.inst("Folder", "Shared")
 sh.Parent = RS
-for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Kartenbild", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
+for _, n in { "Daten", "PerkDaten", "RaketenDaten", "FortschrittDaten", "ModellDaten", "SprachDaten", "Sprache", "StoffDaten", "Bildart", "BildPolar", "BildNeon", "BildRost", "BildStadt", "Kartenbild", "Regeln", "Fortschritt", "Gesten", "Ziele", "WaffenBau", "Lack", "SkinWerk", "SkinForm", "SkinTeil1", "SkinTeil2", "SkinTeil3", "SkinBild", "HutBau", "Zier", "AuraWerk", "AuraTeil1", "AuraTeil2", "AuraTeil3", "AuraTeil4", "AuraBau", "AuraBild", "Form", "Bau", "Netz", "Truhen", "Truhenkasten", "Truhenform1", "Truhenform2", "Truhenform3", "Truhenform4", "Truhenform5", "Truhenbau" } do modul("shared/" .. n, sh) end
 -- Die Tabellen der übrigen Sprachen (Ordner Shared/Sprachen) sind nur in tests/sprachen.sh dabei; ohne sie zeigt das Spiel Englisch
 for pfad in MOD do
 	if string.find(pfad, "^shared/Sprachen/") then
@@ -44,7 +44,7 @@ sv.Parent = game:GetService("ServerScriptService")
 for _, n in { "Natur", "Raum", "Horizont", "Weltding", "Kulisse", "Fassade", "Spruehwand", "Detail", "Halle", "Huelle", "Karten", "Lernen", "Spielweise", "Besitzer", "Spielstand", "Kampf", "Raketen", "Bestenliste", "Lobby" } do modul("server/" .. n, sv) end
 local cl = M.inst("Folder", "Client")
 cl.Parent = game:GetService("StarterPlayer")
-for _, n in { "Text", "Leistung", "Kartenstoff", "Kartenlicht", "Anbau", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
+for _, n in { "Text", "Leistung", "Kartenstoff", "Kartenlicht", "Anbauneon", "Anbaurost", "Anbaustadt", "Anbau", "Leben", "Portalbild", "Ton", "Klang", "Glas", "Vollbild", "HudBild", "Hud", "Ansage", "Werk", "Buehne", "Seiten", "Lohn", "Kiste", "Truhenhilfe", "Truhenszene1", "Truhenszene2", "Truhenszene3", "Truhenszene4", "Truhenszene5", "Truhenfilm", "Rang", "PerkBild", "Sprachwahl", "Besitzermenue", "Gui", "Effekte", "Haltung", "Zielbild", "Raketenbild", "Basenbild", "Feldbild", "Lenkbild", "Basismenue", "Waffe", "Einstieg", "Regung", "Aufsatz", "Besucher", "SkinLeben", "AuraLeben", "Zuschauen", "Boss", "Fernleben", "Gelaende", "Ferne", "GraffitiForm", "GraffitiSchrift", "GraffitiBau", "GraffitiPinsel", "GraffitiBilder1", "GraffitiBilder2", "GraffitiBilder3", "Graffiti", "Wappen", "Leuchttafel", "Wandbau", "Wandpolar", "Wandneon", "Wandrost", "Wandstadt", "Mauerwerk", "Bodenlicht", "Mittelbild", "Zierwerk", "Sieger", "GestenLeiste", "Kleinkram" } do modul("client/" .. n, cl) end
 -- Stoffe mit echten Bildern stehen in default.project.json, nicht in einem Skript: hier so hinstellen, wie Rojo es tut
 for name in req(sh:FindFirstChild("StoffDaten")).VARIANTEN do
 	M.inst("MaterialVariant", name).Parent = game:GetService("MaterialService")
@@ -2927,8 +2927,17 @@ local function raketen(k: any): boolean
 		end
 	end
 	local function kauf(was: number)
+		local vorher: { [any]: boolean } = {}
+		for _, r in RKs.raketen do vorher[r] = true end
 		Aktion:FireServer("rkKauf", was)
 		genauDrauf()
+		-- Hat ihn gerade ein Bot erwischt, fliegt seine Rakete von allein und wirkt nur zu 60 % (Regeln.luau, RK_LENK.allein). Hier zählt die volle Wirkung
+		for _, r in RKs.raketen do
+			if not vorher[r] and r.eigner == k and r.salve.wirkung < 1 then
+				r.salve.wirkung = 1
+				r.p1 = es.pos + r.neben
+			end
+		end
 	end
 	-- warten, bis keine Rakete mehr fliegt und kein Brandfeld mehr brennt (sonst fällt ein Nachzügler in die nächste Messung)
 	local function landen()
@@ -6212,8 +6221,9 @@ do
 	pruefe("Start: „Als Nächstes“ mit Balken und der eigene Roboter in 3D", #alle(pg, "Ziel1") == 1 and hat(alle(pg, "Ziel1")[1], "ab Level") ~= nil and string.sub(Gui.seiten.buehne.schluessel(), 1, 1) == "r", Gui.seiten.buehne.schluessel())
 	-- 5) Kisten-Film: großer Fund, „NEU!“, Doppelte, Anlegen
 	local film = Gui.kistenFilm
-	local function filmLauf(inhalt: { any }, nochmal: boolean?): { [string]: boolean }
-		local was: { [string]: boolean } = {}
+	local function filmLauf(inhalt: { any }, versuch: number?): any
+		local was: any = {}
+		local figur, vorWellen = game:GetService("Players").LocalPlayer.Character, M.teilchen.Truhe_welle or 0
 		Gui.kistenTempo = 0.3
 		Gui.kisteNeu({ art = "b", name = "Blechkiste", inhalt = inhalt, rest = 0, coins = 0, preis = 400, glueckVor = 1, glueck = 2, glueckVoll = 40, bonus = false })
 		for _ = 1, 200 do
@@ -6225,24 +6235,26 @@ do
 			if #alle(film, "Wert_c") > 0 then was.muenze = true end
 			if #alle(film, "Weiter") > 0 then break end
 		end
-		-- Begann genau jetzt ein Match, hat das Spiel den Film geschlossen: einmal von vorn
-		if not film.Visible and not nochmal then return filmLauf(inhalt, true) end
+		-- Begann genau jetzt ein Match, hat das Spiel den Film geschlossen. Und kam mitten im Film eine neue Figur (gefallen, neu eingestiegen), endet er
+		-- mit Absicht früher und zeigt gleich die Karten (Truhenfilm.bild). Beides sagt nichts über den Film: noch einmal von vorn
+		local neu = game:GetService("Players").LocalPlayer.Character ~= figur
+		if (not film.Visible or neu) and (versuch or 1) < 4 then
+			print("    (Kisten-Film noch einmal: " .. (if neu then "neue Figur" else "Match begann") .. ", bis dahin " .. (M.teilchen.Truhe_welle or 0) - vorWellen .. " Druckwellen)")
+			return filmLauf(inhalt, (versuch or 1) + 1)
+		end
+		was.wellen = (M.teilchen.Truhe_welle or 0) - vorWellen
 		was.anlegen = #alle(film, "Anlegen") > 0
 		return was
 	end
 	ps.skins["5"] = true
 	local name5 = FF.lohnText({ k = "i", t = "s", i = 5 })
-	local konf: any = {} -- so viel wurde gefeiert: Konfetti im alten Film, Druckwellen bei den Truhen (eine Tabelle, weil hier fast 200 locals stehen)
-	function konf.jetzt(): number return Werk.konfettiZahl + (M.teilchen.Truhe_welle or 0) end
-	konf.vor = konf.jetzt()
 	local a = filmLauf({ { text = "50 Coins", art = "c" }, { text = name5, art = "i", selten = FF.skinSelten(5) } })
-	konf.nach = konf.jetzt()
 	local kn = alle(film, "Anlegen")[1]
 	if kn then druecke(kn) end
 	M.lauf(0.05)
 	pruefe("Kisten-Film: Der beste Fund dreht sich groß mit „NEU!“, „Anlegen“ zieht ihn gleich an", a.neu and a.schau and a.dreht and a.muenze and a.anlegen and ps.skin == 5 and not film.Visible, name5)
 	local b = filmLauf({ { text = name5, art = "i", selten = "l", doppelt = 150 } })
-	pruefe("Kisten-Film: Ein Doppeltes sagt „Doppelt: +150 Coins“; ein legendärer Fund wird größer gefeiert als ein gewöhnlicher", b.doppelt and not b.neu and konf.jetzt() - konf.nach > konf.nach - konf.vor, (konf.nach - konf.vor) .. " → " .. (konf.jetzt() - konf.nach))
+	pruefe("Kisten-Film: Ein Doppeltes sagt „Doppelt: +150 Coins“; ein legendärer Fund wird größer gefeiert als ein gewöhnlicher", b.doppelt and not b.neu and a.wellen >= 1 and b.wellen > a.wellen, a.wellen .. " → " .. b.wellen .. " Druckwellen")
 	Gui.kistenTempo = 0.05
 	filmLauf({ { text = "50 Coins", art = "c" } })
 	pruefe("Kisten-Film: Ohne Skin oder Hut gibt es keine große Schau und kein „Anlegen“", #alle(film, "Anlegen") == 0 and #alle(film, "Gewinn") == 1 and #alle(film, "Weiter") == 1)

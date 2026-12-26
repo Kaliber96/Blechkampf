@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.1)
+# Blechduell für Roblox (Fassung R-4.1.1)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.1, 25.12.): 33 von 34 Prüfreihen sofort grün, dazu acht lange Testspiele (Startwerte 1192 bis 1199), alle grün und ohne hängenden Bot. Eine Prüfung war falsch gestellt (ein Bot traf die Testfigur genau beim Messen des Visiers, da zuckt die Waffe absichtlich); nach der Berichtigung sind drei weitere Läufe grün. In echtem Studio lief R-4.1 auf der Polarstation: alle Foto-Oberflächen laden, 60 Takte pro Sekunde, längster Hänger beim Wechsel der Grafikstufe 44 Millisekunden, keine rote Zeile (Bildschirm gesperrt: angesehen ist dort noch nichts).
+Letzte volle Prüfung in der Nachbildung (R-4.1.1, 26.12.): alle 34 Prüfreihen grün. Dazu elf lange Testspiele (Startwerte 1202 bis 1212): acht sofort grün, drei rot, weil zwei Prüfungen falsch gestellt waren (der Kisten-Film endet absichtlich, wenn man eine neue Figur bekommt; eine EMP-Rakete ohne Lenker wirkt absichtlich nur zu 60 %). Nach der Berichtigung sind auch diese drei grün. In einem Spiel hing einmal ein Bot fest. In echtem Studio lief zuletzt R-4.1 auf der Polarstation: alle Foto-Oberflächen laden, 60 Takte pro Sekunde, keine rote Zeile (Bildschirm gesperrt: angesehen ist dort noch nichts). R-4.1.1 lief in Studio noch nicht.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -22,9 +22,9 @@ Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
 ### Damit der Fortschritt gespeichert wird
 
-Erst das Spiel einmal bei Roblox hochladen (Datei → In Roblox veröffentlichen), dann in den
-Spiel-Einstellungen unter **Sicherheit** „Studio-Zugriff auf API-Dienste“ einschalten.
-Ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fenster Ausgabe steht dann ein Hinweis).
+Im veröffentlichten Spiel geht das von selbst. Nur wer das Speichern in Studio testen will, lädt eine **getrennte Testfassung** hoch
+(Datei → In Roblox veröffentlichen) und schaltet dort in den Spiel-Einstellungen unter **Sicherheit** „Studio-Zugriff auf API-Dienste“ ein.
+Beim echten Spiel aus lassen: Studio ändert sonst die Spielstände der echten Spieler. In Studio ohne das läuft alles, aber Level und Coins gelten nur bis zum Verlassen (im Fenster Ausgabe steht dann ein Hinweis).
 
 ### Empfohlene Einstellungen beim Veröffentlichen
 
@@ -71,6 +71,22 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.1.1: Fehlerdurchsicht vor dem Veröffentlichen (26.12.)
+
+Fünf Prüfer haben das ganze Spiel durchgesehen, zwei Gegenprüfer jeden Fund. Behoben:
+
+- **Handy:** Kam während des Schießens ein Anruf oder ging das Roblox-Menü auf, konnte FEUER danach tot bleiben, bis man neu beitrat. Jetzt hört das Schießen auf, und der Knopf geht weiter.
+  Am PC schießt und zielt der Roboter nach einem Fensterwechsel nicht mehr von allein weiter.
+- **Zäher Speicher:** Antwortet Roblox beim Laden nicht, kommt nach 8 Sekunden ein Hinweis, und nach 12 Sekunden geht es mit einem Ersatz-Stand los. Der echte Stand wird übernommen, sobald er da ist.
+  Wer währenddessen geht und gleich auf denselben Server zurückkommt, speichert ganz normal weiter (vorher galt die neue Sitzung danach als fremd).
+- **Ein Fehler hält den Server nicht mehr an:** Auch der Teil des Ablaufs, der jede Sekunde den Stand schickt, ist jetzt geschützt. Am Matchende bekommt jeder seinen Lohn, auch wenn das Senden bei einem misslingt.
+- **Bestenliste:** Testspieler aus Studio kommen nicht mehr hinein. Die Wochenliste liegt jetzt in einem Speicher mit festem Namen, damit Roblox Daten auf Wunsch löschen kann (Vorlagen in `ROBLOX-SEITE.md`).
+- **Updates:** Ein alter Server löscht keine Auren und Schussfarben mehr, die erst eine neuere Fassung kennt.
+  Trägt man einen Skin, den der alte Server nicht kennt, geht die Seite „Skins“ dort jetzt trotzdem auf. Er bleibt im Besitz, muss auf dem neuen Server nur wieder angelegt werden.
+- **Schummel-Schutz:** Wer dreimal kurz hintereinander an einer Hausecke einen Leitungs-Aussetzer hat, wird nicht mehr zurückgestellt. Die Sperre von einer Sekunde fürs Schießen bleibt.
+- **Kleineres:** Controller am Handy (im Menü ist gleich ein Knopf gewählt), „C ducken“ und „SPRINT“ in der Steuerung, „Bot“ hinter jedem Bot in der Punktetafel.
+- `ROBLOX-SEITE.md`: welche Bilder Roblox erlaubt, Antworten für den Alters-Fragebogen, Probezeit, Löschvorlagen, Updates einspielen.
 
 ## Neu in R-4.1: Echte Oberflächen auf der Polarstation
 
@@ -239,8 +255,8 @@ Die größte Fassung bisher: Karten, Raketenkrieg, Siegerehrung, Auren, Menüs u
 - **Gesprühte Motive statt einfacher Symbole** (`src/client/Graffiti*.luau`, `Wappen.luau`, `Mittelbild.luau`): 17 Motive, zum Beispiel Drache, Haimaul, Sensenmann, Oni, Kobra und Krake. In der Mitte jeder Karte liegt eine Bestie,
   Team Rot kämpft unter dem Drachen, Team Blau unter dem Haimaul. Pfeile, Herzen, Blitze, „24H“ und alle Emojis sind von Wänden, Böden und aus den Menüs verschwunden.
 - **Landschaft bis zum Horizont** (`Ferne.luau`, `Gelaende.luau`): Berge, Wasserfall, Vulkan, Straßen, Türme mit Licht in den Fenstern, Vögel.
-- **Neues Aussehen je Karte** (`Kartenbild.luau`): Stoffe, Farben, Licht, Lampen und Anbauten einer Karte stehen in einem Eintrag. Ohne Eintrag bleibt eine Karte, wie sie ist. Zuerst: Polarstation. `Kartenlicht.luau` legt das Licht auf dem Gerät darüber und stellt es danach zurück, `Anbau.luau` legt Schnee und Spuren.
-- **Stoffe mit echten Bildern**: Liste in `tools/stoffe.json`. `tools/stoffe.py` trägt die Stoffe, die eine Karte in `Kartenbild.luau` nennt, unter MaterialService in `default.project.json` ein und schreibt `StoffDaten.luau` (`alle` = auch ungenutzte, `pruefen` = Abgleich). Eine Karte nennt den Stoff im Anstrich mit `variante`. Der Server heftet nur den Namen an das Teil. `Kartenstoff.luau` zeigt den Stoff auf dem Gerät, sobald sein Farbbild geladen ist; sonst bleibt das eingebaute Material. „Niedrig“ lädt keine Bilder, „Mittel“ lässt die Stoffe in `nurHoch` weg.
+- **Neues Aussehen je Karte** (`Kartenbild.luau`): Stoffe, Farben, Licht, Lampen und Anbauten einer Karte stehen in einem Eintrag, je Kartengruppe in einer eigenen Datei: `BildPolar`, `BildNeon`, `BildRost`, `BildStadt` (Felder erklärt in `Bildart.luau`). Ohne Eintrag bleibt eine Karte, wie sie ist. Zuerst: Polarstation. Wandstile: `Wandpolar`, `Wandneon`, `Wandrost`, `Wandstadt` aus den Bausteinen in `Wandbau.luau`; eigene Anbauten: `Anbauneon`, `Anbaurost`, `Anbaustadt`. `Kartenlicht.luau` legt das Licht auf dem Gerät darüber und stellt es danach zurück, `Anbau.luau` legt Schnee und Spuren.
+- **Stoffe mit echten Bildern**: Liste in `tools/stoffe.json`. `tools/stoffe.py` trägt die Stoffe, die eine Karte in einer der `Bild*.luau` nennt, unter MaterialService in `default.project.json` ein und schreibt `StoffDaten.luau` (`alle` = auch ungenutzte, `pruefen` = Abgleich). Eine Karte nennt den Stoff im Anstrich mit `variante`. Der Server heftet nur den Namen an das Teil. `Kartenstoff.luau` zeigt den Stoff auf dem Gerät, sobald sein Farbbild geladen ist; sonst bleibt das eingebaute Material. „Niedrig“ lädt keine Bilder, „Mittel“ lässt die Stoffe in `nurHoch` weg.
 - **Mauern aus der Nähe** (`Mauerwerk.luau`): Ziegel, Fugen, Platten, Einschusslöcher und Ruß. Dazu weiche Schatten am Boden, Pfützen, Efeu, Seile und bewegte Leuchttafeln (`Zierwerk.luau`, `Bodenlicht.luau`, `Leuchttafel.luau`).
 - **Kein Stocken beim Kartenstart:** Alles Neue baut der Rechner in kleinen Häppchen. Die Grafikstufe „Auto“ fängt sich wieder, pendelt nicht mehr und kommt mit Bildschirmen zurecht, die nur 30 Bilder zeigen.
 
@@ -840,7 +856,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `huellen` | alles Sichtbare hält auf, keine Falle, jeder Weg bleibt frei |
 | `raum` | Zimmer hinter den Fenstern: nichts schwebt, nichts steckt ineinander |
 | `zierwerk`, `mauerwerk`, `graffiti` | Wandschmuck, Portale, Mauern, gesprühte Motive: Lage, Zahl der Teile, Bauzeit in Häppchen |
-| `kartenbild` | Karten mit neuem Aussehen (zuerst Polarstation): dieselben Körper, Wege und Startpunkte, alle anderen Karten unverändert, Licht wird zurückgestellt, nicht mehr Teile und Lampen als vorher, nichts flimmert, jeder Stoff steht mit passendem Material in der Projektdatei (höchstens 9 je Karte) und kein ungenutzter, Farbe erst mit geladenem Bild (zu langsam, Fehler, gelöscht), auf „Niedrig“ kein Bild, Umstellen in Häppchen, Sockel läuft durch, Reibung und Lautstärke der Schritte bleiben, keine leere große Wand, kein loses Rohrende |
+| `kartenbild` | Karten mit neuem Aussehen (zuerst Polarstation; `KARTEN=Großstadt,Werkhalle` prüft nur die Bilder dieser Karten): dieselben Körper, Wege und Startpunkte, alle anderen Karten unverändert, Licht wird zurückgestellt, nicht mehr Teile und Lampen als vorher, nichts flimmert, jeder Stoff steht mit passendem Material in der Projektdatei (höchstens 9 je Karte) und kein ungenutzter, Farbe erst mit geladenem Bild (zu langsam, Fehler, gelöscht), auf „Niedrig“ kein Bild, Umstellen in Häppchen, Sockel läuft durch, Reibung und Lautstärke der Schritte bleiben, keine leere große Wand, kein loses Rohrende |
 | `zeichen` | keine Pfeile, Herzen, Blitze oder Emojis auf Karten, in der Lobby und im Quelltext |
 | `roboter`, `auren`, `waffen`, `details`, `ehrung` | Figuren, Auren, Waffen, Zierde, Siegerehrung |
 | `sprachen` | 22 Sprachen vollständig, gleiche Lücken, Wechsel im laufenden Spiel |
@@ -900,7 +916,7 @@ am Handy, Speichern bei echtem Roblox und alles, was nur mit mehreren echten Spi
 
 - Quelltext in `src/` (`shared` für beide Seiten, `server`, `client`), Aufbau in `default.project.json` (Rojo).
 - **Neue Dateien seit R-3.3.** Karten (Server): `Huelle.luau` (unsichtbare feste Hüllen), `Raum.luau` (Zimmer), `Spruehwand.luau` (Plätze für Wandbilder).
-  Karten (nur auf dem Gerät des Spielers, abhängig von der Grafikstufe): `Gelaende.luau` und `Ferne.luau` (Landschaft), `Zierwerk.luau` mit `Bodenlicht.luau`, `Leuchttafel.luau` und `Mittelbild.luau`, `Mauerwerk.luau`,
+  Karten (nur auf dem Gerät des Spielers, abhängig von der Grafikstufe): `Gelaende.luau` und `Ferne.luau` (Landschaft), `Zierwerk.luau` mit `Bodenlicht.luau`, `Leuchttafel.luau` und `Mittelbild.luau`, `Mauerwerk.luau` mit `Wandbau.luau` und `Wand*.luau`, `Anbau.luau` mit `Anbau*.luau`,
   `Wappen.luau` (Bestien der Teams), `Graffiti*.luau` (17 Motive, Schrift, Pinsel). Raketenkrieg: `Basenbild.luau`, `Feldbild.luau`, `Raketenbild.luau`. Zierde der Figur: `Zier.luau`, `AuraBau.luau` (mit `AuraWerk.luau` und `AuraTeil1` bis `4`), `AuraBild.luau`, `AuraLeben.luau`.
   Oberfläche: `Glas.luau`, `Vollbild.luau` (Handys mit Aussparung), `Sprachwahl.luau`. Grundformen aus Roblox-Netzen: `Form.luau`. Lobby: `Portalbild.luau`.
 - **Lernende Bots:** `src/server/Lernen.luau` misst im Gefecht, wie Menschen spielen, und macht daraus am Matchende Spielstile und beliebte Wege je Karte. Gespeichert werden Mittelwerte (Speicher

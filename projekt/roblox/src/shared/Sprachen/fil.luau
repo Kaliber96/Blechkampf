@@ -1313,5 +1313,8 @@ local T: { string } = {
 	"{1} gems kapalit ng Mythic aura",
 	"Bukod doon, coins, pass points at gems na lang.",
 	"Nasa iyo na ang lahat ng items sa koleksyon. Dragon Box na lang ang may bago: Mythic auras.",
+	"FIRE, AIM, RELOAD, YUKO at TAKBO sa kanang ibaba",
+	"Naglo-load pa ang save mo. Sandali lang…",
+	"C yuko",
 }
 return T

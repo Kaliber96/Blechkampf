@@ -1087,11 +1087,14 @@ local function bewegungPruefen(k: any)
 	end
 	-- Weiter gekommen, als die Figur laufen kann
 	local sprung = weg > max * SCHUTZ.nachholen + 20
+	-- Der Weg-Vorrat reicht noch, nur durchWand schlägt an: So sieht es auch aus, wenn jemand um eine Ecke läuft und seine Leitung eine Sekunde steht.
+	-- Schießen darf er danach genauso lange nicht, zum Zurückstellen zählt es aber nur halb.
+	local nurWand = k.wegGut >= 0
 	k.wegGut, k.wegSeit = 0, jetzt -- wegSeit: Derselbe Sprung zählt nur einmal
 	k.schussSperre = jetzt + SCHUTZ.sperre
 	if jetzt - (k.verstossZeit or -100) > 10 then k.verstoesse = 0 end
 	k.verstossZeit = jetzt
-	k.verstoesse = (k.verstoesse or 0) + 1
+	k.verstoesse = (k.verstoesse or 0) + (if nurWand then 0.5 else 1)
 	SCHUTZ.zaehler.tempo += 1
 	if sprung or k.verstoesse >= 3 then
 		k.verstoesse = 0

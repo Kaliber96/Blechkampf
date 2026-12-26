@@ -29,7 +29,7 @@ Vote at the portals, jump in and battle with up to 8 players. Empty slots are fi
 🔫 11 WEAPONS with scopes and attachments
 🧟 Survive zombie waves and take down the giant boss
 🚀 Launch rockets at the enemy core in Rocket War
-🎩 53 skins, 27 hats, 36 auras and 21 shot colors to collect
+🎩 54 skins, 27 hats, 36 auras and 21 shot colors to collect
 🎁 Tin Pass, daily quests and crates (odds shown in game)
 🌍 Playable in 22 languages
 
@@ -52,7 +52,7 @@ Stimm am Portal ab und kämpfe mit bis zu 8 Spielern. Freie Plätze füllen Bots
 🔫 11 WAFFEN mit Visieren und Aufsätzen
 🧟 Überlebe Zombie-Wellen und besiege den Riesen-Boss
 🚀 Feuere im Raketenkrieg Raketen auf den gegnerischen Kern
-🎩 53 Skins, 27 Hüte, 36 Auren und 21 Schussfarben zum Sammeln
+🎩 54 Skins, 27 Hüte, 36 Auren und 21 Schussfarben zum Sammeln
 🎁 Blech-Pass, tägliche Aufgaben und Kisten (Chancen stehen im Spiel)
 🌍 In 22 Sprachen
 
@@ -65,22 +65,24 @@ Läuft auf PC, Handy, Tablet und mit Controller.
 
 ## Bilder
 
-Alles im Ordner `bilder-roblox-seite/`. Erlaubt sind höchstens 10 Bilder und Videos zusammen. Vorschlag für die Reihenfolge:
+Alles im Ordner `bilder-roblox-seite/`. Erlaubt sind höchstens 10 Bilder und Videos zusammen.
 
-1. `w0-titelbild` (Titelbild)
-2. `w1-teams`
-3. `1-kampf` (echt)
-4. `w2-zombies`
-5. `w4-raketen`
-6. `w3-skins`
-7. `2-helden` (echt)
-8. `w5-waffen`
-9. `7-kirschgarten` (echt)
-10. Platz für das Video
+Roblox verbietet auf Bildern und Symbolen: Waffen, die auf den Betrachter oder eine andere Figur zeigen, Treffer und Fadenkreuze. Außerdem müssen die Bilder das Spiel zeigen, wie es heute aussieht.
 
-- `w0` bis `w5` sind Werbebilder: Roboter und Waffen stammen aus dem Spiel, Licht und Stadt sind gestellt. `1` bis `7` sind im Spiel aufgenommen. Beides mischen, damit die Seite ehrlich bleibt.
-- Symbol (512 × 512): `symbol-scrap-duel.png`.
-- Hochladen: create.roblox.com → dein Spiel → **Places** → Place mit dem Stern → **Thumbnails** und **Icon**.
+**Zum Start hochladen, in dieser Reihenfolge:**
+
+1. `w3-skins` (Titelbild)
+2. `5-siegerehrung` (echt)
+3. `7-kirschgarten` (echt)
+
+**Nicht hochladen** (Roboter zielen oder schießen auf Figuren): `w0-titelbild`, `w1-teams`, `w2-zombies`, `w4-raketen`, `1-kampf`, `3-zombies`.
+
+**Erst neu aufnehmen** (zeigen eine alte Lobby, alte Kisten oder alte Skins): `2-helden`, `4-kiste`, `6-lobby`. Ein gutes neues Titelbild: Roboter in Pose, Waffe gesenkt, kein Mündungsfeuer, kein Fadenkreuz.
+
+- `w5-waffen` zeigt die Waffen nur ausgestellt. Das ist ein Grenzfall: lieber erst später dazunehmen.
+- `w3-skins` ist ein Werbebild: Die Roboter stammen aus dem Spiel, das Licht ist gestellt. `1` bis `7` sind im Spiel aufgenommen. Beides mischen, damit die Seite ehrlich bleibt.
+- Symbol (512 × 512): `symbol-scrap-duel.png`. Die Waffe liegt vorn im Bild, zeigt aber nicht auf den Betrachter. Lehnt Roblox es ab, nimm eines ohne Waffe.
+- Hochladen: create.roblox.com → dein Spiel → **Configurations** → **Places** → Place mit dem Stern → **Thumbnails** und **Icon**.
 
 ## Video
 
@@ -119,9 +121,10 @@ Was vor dem Verkauf ins Spiel muss: Kaufknopf, Prüfung durch den Server, Freisc
 ## Einstellungen beim Veröffentlichen
 
 - Spieler je Server: **8**. Geräte: Computer, Handy, Tablet, Konsole.
-- Speichern einschalten: Spiel-Einstellungen → Sicherheit → „Studio-Zugriff auf API-Dienste“ (nur zum Testen in Studio nötig).
+- Speichern geht im veröffentlichten Spiel von selbst, dafür musst du nichts einschalten.
+- „Studio-Zugriff auf API-Dienste“ (Spiel-Einstellungen → Sicherheit) nur bei einer getrennten Testfassung einschalten, beim echten Spiel **aus** lassen. Studio ändert sonst die Spielstände der echten Spieler. Davon rät auch Roblox ab.
 
-## Wer darf spielen? (Regeln von Roblox, Stand 24.12.)
+## Wer darf spielen? (Regeln von Roblox, Stand 25.12.)
 
 Freigeben: **Publish settings** → **Manage Audience** → **Manage access** → Reiter **Public**.
 
@@ -134,23 +137,58 @@ Freigeben: **Publish settings** → **Manage Audience** → **Manage access** �
 **Alle Altersgruppen** – zusätzlich:
 
 - Konto bestätigt (unter 18 mit Gesicht, ab 18 mit Ausweis) und Anmeldung in zwei Schritten eingeschaltet
-- entweder 2 Monate Roblox Plus oder Premium, oder einmalig 1.000 Robux. Die gibt es zurück, wenn das Spiel 60 Tage lang 25 sehr aktive Spieler hält
+- entweder seit 2 Monaten Roblox Plus oder Premium, oder einmalig 1.000 Robux. Roblox zahlt sie zurück, nennt die Bedingung aber auf zwei Seiten verschieden: einmal 25 sehr aktive Spieler über 60 Tage, einmal 90 Tage Wartezeit. Wird das Spiel wegen eines Regelverstoßes entfernt, sind sie weg
 - ganzer Fragebogen ausgefüllt, Einstufung höchstens „Moderate“, dazu die Prüfung durch Roblox
+
+**Danach kommt noch eine Probezeit.** Zuerst dürfen nur Spieler ab 16 mit geprüftem Alter hinein. Für alle Altersgruppen braucht das Spiel 100 Spiele von „sehr aktiven“ Spielern mit geprüftem Alter innerhalb von 60 Tagen. Sehr aktiv heißt bei Roblox: älteres Konto, genug Spielzeit bei dir und in den letzten 60 Tagen irgendwo auf Roblox etwas gekauft. Den Stand siehst du unter **Publish settings** → **Manage Audience**. Eine Eilprüfung kostet 50.000 Robux (rückzahlbar) – die brauchst du nicht.
+
+Für die Jüngsten (Roblox Kids) reicht nur die Einstufung „Minimal“ oder „Mild“. Bei „Moderate“ sehen sie das Spiel nicht.
 
 Ehrliche Antworten im Fragebogen:
 
 | Frage | Antwort |
 |---|---|
 | Art der App | Spiel |
-| Gewalt | ja, häufig |
+| Gewalt | ja, direkt zu sehen (Schüsse, Explosionen) |
+| Wie oft und wie nah | „Often and close up“ – häufig und nah, weil man aus den Augen des Roboters spielt |
 | gegen wen | Roboter (keine Menschen) |
 | Stil | erfunden und bunt, nicht realistisch |
+| Wie reagieren die Figuren | nicht realistisch: Roboter zerfallen in Teile |
 | Blut | nein |
-| Gruseliges | Zombie-Roboter, mild |
+| Gruseliges | ja: Zombie-Roboter, ein Boss, düstere Geräusche. Nichts Entsetzliches, keine Schreckmomente |
+| Alkohol | „nein“ erst dann, wenn die Theke „ÖLBAR“ in der Lobby umgebaut ist (jetzt stehen dort Flaschen, Gläser und ein Zapfhahn). Alkohol macht das Spiel zu „Restricted“, also erst ab 18 |
 | Glücksspiel | nein |
 | Zufallskisten | ja, gegen Spielgeld. Sobald der Pass verkauft wird: auch über Robux |
+| Käufe mit Robux | nein, solange nichts verkauft wird |
+| Können Spieler miteinander reden | ja: Chat von Roblox und Gesten |
+| Melden und Blockieren | ja, das bringt Roblox mit |
 
 Ändert sich etwas davon, muss der Fragebogen neu ausgefüllt werden.
+
+## Löschvorlagen anlegen (einmal, vor dem Veröffentlichen)
+
+Verlangt ein Spieler, dass seine Daten gelöscht werden, erledigt Roblox das selbst – wenn es weiß, wo sie liegen. Dafür legst du vier Vorlagen an:
+
+create.roblox.com → dein Spiel → **Configurations** → **Data stores manager** → **RTBF Deletion** → **Create Template**
+
+| Art | Speicher | Schlüssel | Scope |
+|---|---|---|---|
+| Standard Key | `Blechduell_v1` | `u{UserId}` | `global` |
+| Ordered Key | `Blechduell_Best_kills_v1` | `{UserId}` | `global` |
+| Ordered Key | `Blechduell_Best_level_v1` | `{UserId}` | `global` |
+| Ordered Key | `Blechduell_Best_woche_v2` | `{UserId}` | `global` |
+
+`{UserId}` genau so schreiben, mit großem U und großem I. Der Speicher der lernenden Bots braucht keine Vorlage: Dort stehen nur Durchschnittswerte.
+
+Schau bei der Gelegenheit in die Speicher `Blechduell_Best_…`: Einträge mit den Schlüsseln `-1`, `-2` und so weiter stammen von Tests in Studio, die kannst du löschen. Das Spiel zeigt sie nicht mehr. Speicher mit einer Zahl im Namen (`Blechduell_Best_woche2974_v1`) sind alte Wochenlisten, die werden nicht mehr gebraucht.
+
+## Ein Update einspielen
+
+Nach dem Hochladen laufen alte Server mit der alten Fassung weiter, bis sie leer sind. So wechseln alle:
+
+1. create.roblox.com → dein Spiel → **Configurations** → **Server management** → Place auswählen → **Restart Servers**.
+2. **Restart only servers with outdated versions** ankreuzen, dazu **Delay server restart** mit zum Beispiel 15 Minuten.
+3. Am besten zu einer ruhigen Zeit: Wer nach der Frist noch spielt, verliert das laufende Match. Coins, Level und Kisten sind gespeichert.
 
 ## Sprachen einstellen (einmal, seit R-3.3)
 

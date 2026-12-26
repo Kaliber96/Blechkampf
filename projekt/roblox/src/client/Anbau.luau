@@ -3,6 +3,7 @@
 -- Wände und Kisten, Brocken in kleinen Gruppen, Trittspuren vor den Türen. Rohre und Kabel an den Wänden macht Mauerwerk.luau gleich mit.
 -- Jeder Rechner baut es selbst, mit eigenem festem Zufall: Zweimal gebaut sieht es gleich aus. Alles bleibt niedriger als 0,55 Studs, niemand stößt daran,
 -- kein Schuss trifft es. „Mittel“ bekommt nur ein paar Trittspuren aus einfachen Teilen, „Niedrig“ nichts.
+-- Was nur zu einer Kartengruppe gehört, steht in Anbauneon, Anbaurost und Anbaustadt.
 -- Dazu schaltet dieses Modul auf „Hoch“ die Schatten einiger großer Teile ein (Dächer, Bögen) und nimmt sie bei Ruckeln als Erstes wieder weg.
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
@@ -10,6 +11,12 @@ local KB = require(RS.Shared.Kartenbild)
 local Form = require(RS.Shared.Form)
 local Leistung = require(script.Parent.Leistung)
 local Zierwerk = require(script.Parent.Zierwerk)
+local Bildart = require(RS.Shared.Bildart)
+local EIGEN: Bildart.Eigenbau = {} -- Name der Karte → ihre eigenen Anbauten
+for _, gruppe in { require(script.Parent.Anbauneon), require(script.Parent.Anbaurost), require(script.Parent.Anbaustadt) } do
+	for name, f in gruppe do EIGEN[name] = f end
+end
+local LEER: KB.Anbauten = { teile = { 0, 0, 0 }, schatten = 0, netze = 0 } -- Karten, die nur zusätzliche Schatten bestellen
 
 local A = {}
 A.HOCH = 0.55 -- höher wird hier nichts: Darüber bräuchte es auf dem Server einen festen Körper (Huelle.luau)
@@ -80,6 +87,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 
 	-- Was steht am Boden? Alles steht rechtwinklig, manche Hütte aber um eine Vierteldrehung gedreht: Breite und Tiefe entlang der Karte ausrechnen
 	local fest: { Kasten } = {}
+	local bloecke: { BasePart } = {}
 	local tueren: { BasePart }, haeuser: { BasePart } = {}, {}
 	type Platte = { t: Part, x: number, z: number, r: number, oben: number }
 	local flach: { Platte } = {} -- was als Platte auf dem Boden liegt: Wege, Flecken, Pfützen; r = so weit reicht sie höchstens
@@ -93,6 +101,7 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 				local hx = if walze then g.Y / 2 else (math.abs(r.X) * g.X + math.abs(l.X) * g.Z) / 2
 				local hz = if walze then g.Z / 2 else (math.abs(r.Z) * g.X + math.abs(l.Z) * g.Z) / 2
 				table.insert(fest, { x = p.X, z = p.Z, hx = hx, hz = hz, oben = if walze then g.X else g.Y, rand = t.Name == "Mauer" })
+				table.insert(bloecke, t)
 				if t.Name == "Wand" and t.Material == Enum.Material.WoodPlanks then table.insert(haeuser, t) end
 			elseif t.Name == "Tuer" and p.Y - g.Y / 2 < 0.5 then
 				table.insert(tueren, t)
@@ -192,9 +201,47 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 		if not weiter() then return end
 	end
 
+	local eigen = EIGEN[(kt:GetAttribute("Bild") or "") :: string]
+	if eigen then
+		eigen({ karte = kt, bild = bild, stufe = stufe, breite = bx * 2, tiefe = bz * 2, bloecke = bloecke, weiter = weiter, frei = frei, z = z,
+			seiten = function(b: BasePart): { Bildart.Seite }
+				local l, g = {}, b.Size
+				for i, w in { 0, math.pi / 2, math.pi, -math.pi / 2 } do
+					local quer = i % 2 == 0
+					l[i] = { cf = b.CFrame * CFrame.Angles(0, w, 0) * CFrame.new(0, 0, (if quer then g.X else g.Z) / 2), b = if quer then g.Z else g.X, h = g.Y }
+				end
+				return l
+			end,
+			teil = function(groesse: Vector3, cf: CFrame, farbe: Color3, stoff: Enum.Material, form: Enum.PartType?, variante: string?): Part
+				local p = teil(groesse, cf, farbe, stoff, form)
+				if variante then KB.auftragen(p, variante) end
+				return p
+			end,
+			netz = function(p: Part, art: string) if stufe >= 3 and A.netze < plan.netze then netz(p, art :: any) end end,
+			boden = function(x: number, zz: number): (number, BasePart?)
+				hier = flach
+				return boden(x, zz)
+			end,
+			saat = function(nr: number)
+				saat = math.floor(math.abs(nr)) % 99991 + 11
+				z()
+			end,
+			platz = function(): number return grenze - A.teile end })
+		if not weiter() then return end
+	end
+
+	-- ab hier Schnee: nur für Karten mit einer Schneefarbe
+	local schnee = plan.schneefarbe
+	if not schnee then
+		if stufe >= 3 then schatten(Leistung.sparen < 1) end
+		A.spuren = 0
+		A.sekunden = zeit.sekunden()
+		A.fertig = true
+		return
+	end
 	-- Trittspuren: von jeder Tür ein paar Schritte hinaus in den Schnee. Geräumte Wege behalten keine: Dort lägen sie unter der Platte.
 	-- Ein Abdruck sind zwei flache runde Mulden (Ballen und Ferse), auf „Hoch“ mit hellem aufgeworfenem Rand
-	local spur, rand = plan.schneefarbe:Lerp(Color3.fromRGB(96, 112, 138), 0.42), plan.schneefarbe:Lerp(Color3.new(1, 1, 1), 0.35)
+	local spur, rand = schnee:Lerp(Color3.fromRGB(96, 112, 138), 0.42), schnee:Lerp(Color3.new(1, 1, 1), 0.35)
 	local SCHNEE = Enum.Material.Snow
 	local function mulde(x: number, zz: number, d: number, hoch: number, farbe: Color3)
 		teil(Vector3.new(0.02, d, d), CFrame.new(x, hoch - 0.01, zz) * CFrame.Angles(0, 0, math.pi / 2), farbe, SCHNEE, Enum.PartType.Cylinder)
@@ -248,7 +295,6 @@ local function bauen(kt: Instance, bild: KB.Bild, plan: KB.Anbauten)
 		if not weiter() then return end
 	end
 
-	local schnee = plan.schneefarbe
 	-- An den Rändern der geräumten Wege liegen Brocken vom Räumen, in Haufen und ungleich weit weg: Sonst wäre der Übergang eine Linie wie mit dem Lineal
 	if stufe >= 3 then
 		local wege: { Platte } = {}
@@ -336,7 +382,7 @@ function A.pruefen()
 	karte, stufe = kt, s
 	abbauen()
 	local bild = KB.fuer(if kt then kt:GetAttribute("Bild") :: string? else nil)
-	local plan = bild and bild.anbau
+	local plan = bild and (bild.anbau or (if bild.schatten then LEER else nil))
 	if kt and bild and plan and s >= 2 then
 		Zierwerk.pruefen() -- sonst gälte sein „fertig“ gleich noch für die alte Karte
 		task.spawn(bauen, kt, bild, plan)

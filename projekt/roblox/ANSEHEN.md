@@ -8,7 +8,7 @@ Stand: 24.12. Schon selbst im Studio beantwortet: 11 (60 Bilder pro Sekunde im M
 - **5** – **Bots an Mauern:** Stehen oder zappeln Bots noch an Mauern oder Hausecken? (Ja/Nein – wenn ja: welche Karte, wo ungefähr)
 - **10** – **Spielstand nach Serverwechsel:** Sind nach einem schnellen Wechsel (Spiel verlassen, sofort wieder rein) Coins, Kisten und Skins noch da? (Ja/Nein) Wie viele Sekunden dauert das Laden?
 - **1** – **Töne mit Richtung:** Wenn ein Bot links von dir schießt – hörst du den Schuss von links? (Ja/Nein)
-- **20** – **Handy:** Spielst du oder spielen Freunde auch am Handy? (Ja/Nein) Wenn ja: Liegen Knöpfe über Texten? (Ja/Nein)
+- **20** – **Handy:** Spielst du oder spielen Freunde auch am Handy? (Ja/Nein) Wenn ja: Liegen Knöpfe über Texten? (Ja/Nein) Halte FEUER gedrückt und wechsle dabei kurz in eine andere App: Geht FEUER danach noch? (Ja/Nein)
 - **7** – **Häuser ohne Tür (Großstadt, Neon-Distrikt):** Kommst du durch ein Fenster in so ein Haus hinein? (Ja/Nein) Bots kommen nicht hinein – wenn ja, wäre das ein sicheres Versteck.
 - **24** – **Kamera nach dem eigenen Abschuss:** Schaut die Kamera vom eigenen Wrack aus auf den Gegner, der dich erwischt hat? (Ja/Nein) Steckt sie dabei manchmal in einer Wand oder zeigt nur eine Mauer? (Ja/Nein)
 - **27** – **Wenig Leben:** Unter 25 Lebenspunkten pulsieren die Bildränder rot. Wie wirkt das? (gut / zu stark / zu schwach / sehe nichts)

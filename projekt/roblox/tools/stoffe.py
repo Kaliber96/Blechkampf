@@ -1,5 +1,5 @@
 # Stoffe (Oberflächen mit echten Bildern) ins Spiel eintragen: tools/stoffe.json → default.project.json (MaterialService) und src/shared/StoffDaten.luau
-#   python3 tools/stoffe.py            nur die Stoffe eintragen, die in src/shared/Kartenbild.luau vorkommen (Normalfall: Was nicht in der Spieldatei steht, kann auch nicht laden)
+#   python3 tools/stoffe.py            nur die Stoffe eintragen, die in src/shared/Bild*.luau vorkommen (Normalfall: Was nicht in der Spieldatei steht, kann auch nicht laden)
 #   python3 tools/stoffe.py alle       alle eintragen, zum Ansehen in Studio
 #   python3 tools/stoffe.py pruefen    nur nachsehen, ob beide Dateien zum JSON passen (Fehler = Ausgang 1)
 # Warum so: Bilder und BaseMaterial einer MaterialVariant darf im laufenden Spiel kein Skript setzen. Sie müssen in der Spieldatei stehen.
@@ -21,10 +21,11 @@ for n, v in V.items():
     for k in KARTEN:
         if not isinstance(v.get(k), int) or v[k] < 1000000: fehler.append(n + ': Bildnummer ' + k + ' ist falsch')
 if fehler: sys.exit('\n'.join(fehler))
-bild = lies(pfad('src', 'shared', 'Kartenbild.luau'))
+dateien = ['Kartenbild.luau'] + sorted(f for f in os.listdir(pfad('src', 'shared')) if re.fullmatch(r'Bild[A-Z][a-z]+\.luau', f)) # je Kartengruppe eine Datei
+bild = '\n'.join(re.sub(r'--[^\n]*', '', lies(pfad('src', 'shared', f))) for f in dateien) # Namen in Erklärungen zählen nicht
 benutzt = set(re.findall(r'"(BD_[A-Za-z]+)"', bild))
 fehlt = sorted(benutzt - set(V))
-if fehlt: sys.exit('In Kartenbild.luau benutzt, aber nicht in tools/stoffe.json: ' + ', '.join(fehlt))
+if fehlt: sys.exit('In ' + ', '.join(dateien) + ' benutzt, aber nicht in tools/stoffe.json: ' + ', '.join(fehlt))
 dienst = {'$className': 'MaterialService'}
 for n in sorted(V):
     v = V[n]

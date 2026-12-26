@@ -252,9 +252,9 @@ G.touch = false -- Handy/Tablet ohne Maus: Hinweise nennen Knöpfe statt Tasten
 local UIS = game:GetService("UserInputService")
 -- Womit spielt man gerade? „tastatur“, „pad“ (Controller) oder „touch“ – Hinweise nennen die passende Taste
 function G.eingabe(): string
-	if G.touch then return "touch" end
 	local ok, art = pcall(function() return UIS:GetLastInputType().Name end)
-	if ok and type(art) == "string" and string.find(art, "Gamepad", 1, true) then return "pad" end
+	if ok and type(art) == "string" and string.find(art, "Gamepad", 1, true) then return "pad" end -- auch am Handy: Dort lässt sich ein Controller verbinden
+	if G.touch then return "touch" end
 	if UIS.GamepadEnabled and not UIS.KeyboardEnabled then return "pad" end -- Konsole: noch nichts gedrückt
 	return "tastatur"
 end
@@ -729,7 +729,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 	kopf.LayoutOrder = 0
 	for i, e in s.tafel do
 		local rechts = if s.modus == "gg" then "Stufe " .. math.min(e.stufe, s.stufen) .. "/" .. s.stufen elseif s.modus == "zm" then zahl(e.punkte) .. " Punkte · " .. e.k .. " Abschüsse" elseif s.modus == "kl" then e.punkte .. " Runden  (" .. e.k .. " Abschüsse)" elseif s.modus == "rk" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" elseif s.modus == "bz" then e.punkte .. " Punkte  (" .. e.k .. " : " .. e.t .. ")" else e.k .. " : " .. e.t
-		local z = text(ziel, string.format('%d.  <font color="%s">%s</font>%s', i, hex(e.farbe), e.name, Rang.zusatz(e.uid) .. (if e.uid == spieler.UserId then "  (du)" else "")), 16, WEISS)
+		local z = text(ziel, string.format('%d.  <font color="%s">%s</font>%s', i, hex(e.farbe), e.name, Rang.zusatz(e.uid) .. (if e.uid == spieler.UserId then "  (du)" elseif e.bot then '  <font color="' .. hex(GRAU) .. '">Bot</font>' else "")), 16, WEISS)
 		z.RichText = true
 		z.LayoutOrder = i
 		z.ZIndex = 9
@@ -741,7 +741,7 @@ local function tafelFuellen(ziel: Frame, s: any)
 		local r: TextLabel = neu("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = rechts, TextSize = 16, Font = FETT, TextColor3 = WEISS, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 9 }, z)
 		r.TextTransparency = if e.lebt or s.phase ~= "spiel" then 0 else 0.5
 		-- Langer Name und langer Wert (Zombies, Klassik) in einer Zeile: kleinere Schrift, sonst laufen sie ineinander
-		if Sprache.breite(e.name .. Sprache.t(rechts)) + (if e.uid == spieler.UserId then 9 else 0) > 48 then z.TextSize, r.TextSize = 13, 13 end
+		if Sprache.breite(e.name .. Sprache.t(rechts)) + (if e.uid == spieler.UserId then 9 elseif e.bot then 5 else 0) > 48 then z.TextSize, r.TextSize = 13, 13 end
 		-- Volles Match mit Bots für Neulinge (bis zu 11 Zeilen): am Handy niedrigere Zeilen, sonst ragte die Tafel unten hinaus
 		if Hud.klein and #s.tafel > 8 then z.TextSize, r.TextSize, z.Size = 12, 12, UDim2.new(1, 0, 0, 15) end
 	end
@@ -916,9 +916,9 @@ function seiten.spielen()
 	if s.phase == "spiel" then
 		ueberschrift(1, s.modusName .. " auf " .. s.karte)
 		absatz(2, s.modusText)
-		absatz(3, if G.touch then "Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten" .. (if s.modus == "zm" then " · SHOP: Waffen kaufen" else "")
+		absatz(3, if G.eingabe() == "touch" then "Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten" .. (if s.modus == "zm" then " · SHOP: Waffen kaufen" else "")
 			elseif G.eingabe() == "pad" then "Das Match läuft. Schließe das Menü mit B oder dem Knopf unten.\n" .. PAD_TASTEN .. (if s.modus == "zm" then " · Steuerkreuz runter: Waffen kaufen" elseif s.modus == "rk" then " · Steuerkreuz runter = Basis" else "")
-			else "Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel" .. (if s.modus == "zm" then " · B Waffen kaufen" else ""), WEISS)
+			else "Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · C ducken · Tab Punktetafel" .. (if s.modus == "zm" then " · B Waffen kaufen" else ""), WEISS)
 		local z = zeile(4, 46)
 		local b = knopf(z, "Zurück ins Match", AKZENT, function() G.menu(false) end)
 		b.Position = UDim2.fromOffset(8, 6)
@@ -986,9 +986,9 @@ function seiten.spielen()
 		absatz(6, "Gleich geht es weiter mit der Abstimmung …")
 	end
 	if G.startKarte then G.startKarte(inhalt, 10) end
-	absatz(19, if G.touch then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"
+	absatz(19, if G.eingabe() == "touch" then "Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten"
 		elseif G.eingabe() == "pad" then PAD_TASTEN .. " · Steuerkreuz hoch: Menü"
-		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü", WEISS)
+		else "Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · C ducken · Tab Punktetafel · M Menü", WEISS)
 	absatz(20, s.version, GRAU)
 end
 
@@ -1844,7 +1844,7 @@ function G.standNeu(s: any)
 			-- erster Blick in die Lobby: nicht mit einem Fenster zudecken, sondern kurz erklären
 			G.menu(false)
 			task.delay(1.5, function()
-				G.meldung(if G.touch then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins" elseif G.eingabe() == "pad" then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · Steuerkreuz hoch öffnet das Menü" else "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü", true)
+				G.meldung(if G.eingabe() == "touch" then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · MENÜ für Arsenal und Skins" elseif G.eingabe() == "pad" then "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · Steuerkreuz hoch öffnet das Menü" else "Willkommen in der Lobby! Geh auf ein Portal zum Abstimmen · M öffnet das Menü", true)
 			end)
 		else
 			-- Zur Pause nichts wegreißen: den laufenden Kisten-Film nicht und auch keine Seite, die man gerade ansieht
@@ -1987,7 +1987,7 @@ function G.touchKnoepfe(tu: TouchTaten)
 	local finger: InputObject? = nil
 	local fx, fy = 0, 0
 	f.InputBegan:Connect(function(i: InputObject)
-		if i.UserInputType ~= Enum.UserInputType.Touch or finger then return end
+		if i.UserInputType ~= Enum.UserInputType.Touch then return end -- der neueste Finger gilt: Ging das Loslassen des vorigen verloren, bliebe FEUER sonst tot
 		finger, fx, fy = i, i.Position.X, i.Position.Y
 		tu.feuer(true)
 	end)
@@ -2002,6 +2002,14 @@ function G.touchKnoepfe(tu: TouchTaten)
 		finger = nil
 		tu.feuer(false)
 	end)
+	-- Anruf, App gewechselt, Roblox-Menü offen: Das Loslassen kommt dann oft nicht mehr an
+	local function loslassen()
+		if not finger then return end
+		finger = nil
+		tu.feuer(false)
+	end
+	GuiService.MenuOpened:Connect(loslassen)
+	UIS.WindowFocusReleased:Connect(loslassen)
 	rundKnopf("zielen", "zielen", "ZIELEN", tu.zielen)
 	rundKnopf("laden", "laden", "LADEN", tu.laden)
 	rundKnopf("ducken", "ducken", "DUCKEN", tu.ducken)

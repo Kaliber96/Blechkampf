@@ -24,7 +24,7 @@ local Bestenliste = require(script.Parent.Bestenliste)
 local RD: any = require(RS.Shared.RaketenDaten)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.1 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.1.1 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -214,7 +214,10 @@ local function senden(nur: Player?)
 	if nur then
 		eigenes(nur)
 	else
-		for _, sp in Players:GetPlayers() do eigenes(sp) end
+		for _, sp in Players:GetPlayers() do
+			local ok, f = pcall(eigenes, sp) -- ein kaputter Stand nimmt den anderen nicht die Anzeige
+			if not ok then warn("[Blechduell] Stand senden:", f) end
+		end
 	end
 end
 
@@ -1031,7 +1034,8 @@ local function matchEnde()
 				erg.sieg, erg.k, erg.t = sieg, k.k, k.t
 				Z.ergebnis[sp] = erg
 			end
-			Spielstand.senden(sp)
+			local sendOk, sendFehler = pcall(Spielstand.senden, sp) -- ginge das schief, bekämen alle nach ihm in der Liste keinen Lohn
+			if not sendOk then warn("[Blechduell] Spielstand senden:", sendFehler) end
 			task.spawn(Spielstand.speichern, sp)
 		end
 	end
@@ -1394,15 +1398,24 @@ task.spawn(function()
 		end)
 		if not ok then warn("[Blechduell] Ablauf:", f) end
 		if jetzt - letzte >= 1 then
-			if Z.phase == "spiel" then mitspielerZaehlen(math.min(2, jetzt - letzte)) end
+			-- Auch hier geschützt: Ein einziger Fehler hielte sonst diese Schleife an, und auf dem Server begänne und endete nie wieder ein Match
+			local sek = math.min(2, jetzt - letzte)
 			letzte = jetzt
-			if Z.phase == "pause" then lobbyAnzeigen() end
-			senden()
+			local ok2, f2 = pcall(function()
+				if Z.phase == "spiel" then mitspielerZaehlen(sek) end
+				if Z.phase == "pause" then lobbyAnzeigen() end
+			end)
+			if not ok2 then warn("[Blechduell] Ablauf (Zähler und Lobby):", f2) end
+			local ok3, f3 = pcall(function() senden() end)
+			if not ok3 then warn("[Blechduell] Ablauf (Stand senden):", f3) end
 			-- Mitternacht (Weltzeit): Tagesgeschenk, Aufgaben und Angebote gelten neu – allen gleich schicken
 			local tag = R.tagNr(os.time())
 			if tag ~= tagLetzt then
 				tagLetzt = tag
-				for _, sp in Players:GetPlayers() do Spielstand.senden(sp) end
+				for _, sp in Players:GetPlayers() do
+					local ok4, f4 = pcall(Spielstand.senden, sp)
+					if not ok4 then warn("[Blechduell] Spielstand senden:", f4) end
+				end
 			end
 		end
 	end

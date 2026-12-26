@@ -427,7 +427,7 @@ do
 	B.runde()
 	local anf2 = M.sortiertAnfragen - anf1
 	pruefe("Bestenliste: die besten 10 der Reihe nach, der Spieler auf diesem Server frisch einsortiert und gespeichert", #l == 10 and l[1].id == 5012 and l[2].id == 1130 and l[2].wert == 1150 and l[3].id == 5011
-		and kills["1130"] == 1150 and M.sortiert["Blechduell_Best_woche" .. w .. "_v1"]["1130"] == 33 and woche[1].id == 1130, #l .. " Einträge")
+		and kills["1130"] == 1150 and (M.sortiert["Blechduell_Best_woche_v2"] or {})["1130"] == w * 10000000 + 33 and woche[1].id == 1130, #l .. " Einträge")
 	pruefe("Bestenliste sparsam: Unverändertes wird nicht noch einmal geschrieben (2. Runde nur 3 Lese-Anfragen), jeder Name wird einmal geholt", anf2 == 3 and namen1 == 9 and M.namenAnfragen == namen1, anf2 .. " Anfragen, " .. namen1 .. " Namen")
 	local halle = M.inst("Model", "Probe")
 	B.bauen(halle, M.Vector3.new(4000, 0, 0))
@@ -2341,7 +2341,8 @@ do
 	geht(s2)
 	local s3, q3 = stand(1303, { auren = { ["3"] = true, ["37"] = true, ["0"] = true, ["-1"] = true, ["2.5"] = true, ["04"] = true, ["x"] = true, ["nan"] = true, ["inf"] = true, ["1e300"] = true, ["5"] = "ja", ["6"] = 1, ["7"] = false, [8] = true }, aura = 5,
 		schuesse = { ["21"] = true, ["22"] = true }, schuss = 21 })
-	local inhalt = anzahl(q3.auren) == 1 and q3.auren["3"] == true and q3.aura == 0 and anzahl(q3.schuesse) == 1 and q3.schuesse["21"] == true and q3.schuss == 21
+	-- 37 und 22 gibt es (noch) nicht, sind aber saubere Nummern: Sie stammen von einem neueren Server und bleiben Besitz, getragen werden sie nicht
+	local inhalt = anzahl(q3.auren) == 2 and q3.auren["3"] == true and q3.auren["37"] == true and q3.aura == 0 and anzahl(q3.schuesse) == 2 and q3.schuesse["21"] == true and q3.schuesse["22"] == true and q3.schuss == 21
 	geht(s3)
 	local nummern = ""
 	for i, x in { 0 / 0, 2.5, -2, 1e300, math.huge, 37, 4 } :: { any } do
@@ -2349,7 +2350,18 @@ do
 		if q.aura ~= 0 or q.schuss ~= 0 or q.auren["2"] ~= true then nummern ..= i .. " " end
 		geht(s)
 	end
-	pruefe("Zierde: Kaputte Stände werden beim Laden gesäubert – nur bekannte Nummern zählen, und getragen wird nur, was einem gehört", typen and inhalt and nummern == "", tostring(typen) .. " / " .. tostring(inhalt) .. " / " .. nummern)
+	pruefe("Zierde: Kaputte Stände werden beim Laden gesäubert – Unsinn fliegt hinaus, und getragen wird nur, was einem gehört", typen and inhalt and nummern == "", tostring(typen) .. " / " .. tostring(inhalt) .. " / " .. nummern)
+
+	-- Nach einem Update laufen alte Server weiter: Wer auf einem neuen Server eine neue Aura kauft und dann auf einen alten geht, behält sie
+	do
+		local s4, q4 = stand(1306, { auren = { ["2"] = true, ["937"] = true }, aura = 937, schuesse = { ["822"] = true }, schuss = 822, skins = { ["0"] = true, ["3"] = true, ["77"] = true }, skin = 77, huete = { ["77"] = true }, hut = 77 })
+		local traegt4 = q4.aura == 0 and q4.schuss == 0 and q4.skin == 0 and q4.hut == 0
+		geht(s4, 1)
+		local L = M.lager["u1306"]
+		pruefe("Zierde: Aura, Schussfarbe, Skin und Hut, die erst ein neuerer Server kennt, bleiben auf einem alten Server Besitz, getragen werden sie dort nicht", traegt4 and L.sitz == nil and L.sn ~= nil and L.auren["937"] == true and L.auren["2"] == true and L.schuesse["822"] == true
+			and L.skins["77"] == true and L.skins["3"] == true and L.huete["77"] == true,
+			"Aura " .. tostring(L.auren["937"]) .. ", Schussfarbe " .. tostring(L.schuesse["822"]) .. ", Skin " .. tostring(L.skins["77"]) .. " (trägt " .. tostring(q4.skin) .. "), Hut " .. tostring(L.huete["77"]))
+	end
 
 	-- Prestige setzt Level und XP zurück, die Zierde bleibt wie Skins und Hüte
 	local s5, q5 = stand(1305, { coins = 99999 })
@@ -3446,6 +3458,236 @@ do (function()
 	end)
 	M.meta.METH.FireClient = echtFire
 	fehlerZeigen("Drachentruhe")
+end)() end
+
+-- ---------- Vor dem Veröffentlichen (25.12.) ----------
+-- Alle Meldungen an einen Spieler mitlesen
+local function meldungen(an: any): ({ string }, () -> ())
+	local Meldung = Netz.holen("Meldung")
+	local echt, l = M.meta.METH.FireClient, {}
+	M.meta.METH.FireClient = function(s: any, wer: any, a: any, ...)
+		if s == Meldung and wer.UserId == an then table.insert(l, a) end
+		return echt(s, wer, a, ...)
+	end
+	return l, function() M.meta.METH.FireClient = echt end
+end
+
+-- Der Speicher antwortet lange gar nicht (kein Fehler, nur Stille): Bis R-4.1 blieb man so lange ohne Figur, ohne Stimme und ohne Meldung
+do (function()
+	M.zurPause()
+	local nachAlt = Spielstand.NACHLADEN
+	local LANGSAM, WARTE = "Dein Spielstand lädt noch. Einen Moment bitte …", "Dein Spielstand lädt gerade nicht."
+	M.lager["u990101"] = altStand()
+	M.lagerWarten = { u990101 = 60 }
+	local texte, aus = meldungen(990101)
+	local s = kommt("Zaeh", 990101, 9)
+	M.lagerWarten = nil -- nur diese eine Anfrage ist zäh
+	local hinweis = table.find(texte, LANGSAM) ~= nil and Spielstand.von(s) == nil
+	M.lauf(5)
+	local p = Spielstand.von(s)
+	local ersatz = p ~= nil and p.coins == 500 and not Spielstand.gespeichert(s) and (standLetzt.phase ~= "pause" or s.Character ~= nil)
+	local gesagt = false
+	for _, x in texte do if string.sub(x, 1, #WARTE) == WARTE then gesagt = true end end
+	pruefe("Zäher Speicher: Nach 8 s sagt das Spiel, dass der Stand noch lädt; nach 12 s geht es mit Ersatz-Stand und Figur los", hinweis and ersatz and gesagt, "Hinweis " .. tostring(hinweis) .. ", Ersatz " .. tostring(ersatz) .. ", Meldungen " .. #texte)
+	if p then Spielstand.abrechnen(s, table.clone(MATCH)) end
+	Spielstand.speichern(s)
+	local ruhig = M.lager["u990101"].coins == 5000 and M.lager["u990101"].sn == nil -- kein zweiter Versuch, nichts überschrieben
+	M.lauf(50)
+	local q = Spielstand.von(s)
+	local L = M.lager["u990101"]
+	pruefe("Zäher Speicher: Die späte Antwort wird übernommen, das Match nachgetragen und gespeichert, geladen wurde nur einmal", ruhig and q ~= nil and q.coins >= 5000 and q.st.kills == 46 and q.st.matches == 6 and q.skins["3"] == true and Spielstand.gespeichert(s) and L.st.kills == 46 and L.sn == 1,
+		"unberührt " .. tostring(ruhig) .. ", Abschüsse " .. tostring(q and q.st.kills) .. ", im Speicher " .. L.st.kills .. ", Sitzung " .. tostring(L.sn))
+	aus()
+	geht(s, 1)
+	pruefe("Zäher Speicher: Beim Gehen ist die Sperre wieder frei", M.lager["u990101"].sitz == nil and Spielstand.unterwegs() == 0)
+
+	-- Die späte Antwort ist ein Fehler: Dann wird ganz normal nachgeladen
+	Spielstand.NACHLADEN = { 1 }
+	M.lager["u990102"] = altStand()
+	local echtUpdate, erste = M.meta.METH.UpdateAsync, true
+	M.meta.METH.UpdateAsync = function(d: any, key: any, f: any)
+		if key == "u990102" and erste then
+			erste = false
+			M.task.wait(20)
+			error("503 zu spät")
+		end
+		return echtUpdate(d, key, f)
+	end
+	local b = kommt("Zaeh2", 990102, 14)
+	local da = Spielstand.von(b) ~= nil and not Spielstand.gespeichert(b)
+	M.lauf(8)
+	pruefe("Zäher Speicher, dann ein Fehler: Danach lädt das Spiel wie sonst nach", da and Spielstand.gespeichert(b) and Spielstand.von(b).coins >= 5000, tostring(da) .. " / " .. tostring(Spielstand.gespeichert(b)))
+	M.meta.METH.UpdateAsync = echtUpdate
+	geht(b, 1)
+
+	-- Er geht, bevor die Antwort da ist: Die Sperre bleibt nicht stehen, der Stand ist unberührt
+	M.lager["u990103"] = altStand()
+	M.lagerWarten = { u990103 = 30 }
+	local c = kommt("Zaeh3", 990103, 14)
+	M.lagerWarten = nil
+	geht(c, 25)
+	local L3 = M.lager["u990103"]
+	pruefe("Zäher Speicher: Geht der Spieler vor der Antwort, bleibt der Stand, wie er war, und die Sperre ist frei", L3.coins == 5000 and L3.st.kills == 40 and L3.sitz == nil and Spielstand.unterwegs() == 0, "Sperre " .. tostring(L3.sitz ~= nil))
+
+	-- Er geht und kommt auf denselben Server zurück, während die alte Anfrage noch hängt: Sie darf der neuen Sitzung nicht die Nummer wegnehmen (sonst speicherte die nie mehr)
+	M.lager["u990105"] = altStand()
+	M.lagerWarten = { u990105 = 30 }
+	local e1 = kommt("Zaeh4", 990105, 5)
+	geht(e1, 1)
+	M.lagerWarten = nil
+	local e2 = kommt("Zaeh4", 990105, 1)
+	local gleichDa = Spielstand.von(e2) ~= nil and Spielstand.gespeichert(e2)
+	Spielstand.abrechnen(e2, table.clone(MATCH))
+	M.lauf(30)
+	Spielstand.speichern(e2)
+	M.lauf(0.2)
+	local L5 = M.lager["u990105"]
+	local gezaehlt = L5.st.kills == 46 and L5.sn == 1
+	geht(e2, 1)
+	pruefe("Zäher Speicher: Wer geht und gleich auf denselben Server zurückkommt, speichert weiter, auch wenn die alte Anfrage erst danach drankommt", gleichDa and gezaehlt and M.lager["u990105"].sitz == nil and Spielstand.unterwegs() == 0,
+		"Abschüsse im Speicher " .. L5.st.kills .. ", Sitzung " .. tostring(L5.sn))
+
+	-- Ein anderer Server hält den Stand (abgestürzt): kein Ersatz-Stand, aber ein Hinweis statt 18 s Stille
+	M.lager["u990104"] = altStand()
+	M.lager["u990104"].sitz = { id = "anderer", t = M.os.time() }
+	local texte4, aus4 = meldungen(990104)
+	local d = kommt("Besetzt", 990104, 10)
+	local still = Spielstand.von(d) == nil and #texte4 == 1 and texte4[1] == LANGSAM
+	M.lauf(10)
+	local zumStand = 0 -- andere Meldungen dürfen kommen (läuft gerade Klassik: „Du steigst mit der nächsten Runde ein.“)
+	for _, x in texte4 do if string.sub(x, 1, 16) == "Dein Spielstand " then zumStand += 1 end end
+	pruefe("Der alte Server ist abgestürzt: Nach 8 s kommt ein Hinweis, nach 18 s der echte Stand", still and Spielstand.von(d) ~= nil and Spielstand.von(d).coins == 5000 and Spielstand.gespeichert(d) and zumStand == 1, #texte4 .. " Meldungen: " .. table.concat(texte4, " / "))
+	aus4()
+	geht(d, 1)
+	Spielstand.NACHLADEN = nachAlt
+	fehlerZeigen("Zäher Speicher")
+end)() end
+
+-- Bestenliste: Testspieler aus Studio (Konto-Nummern unter 0) kommen weder hinein noch heraus; alle Wochen liegen in einem Speicher mit festem Namen
+do (function()
+	local B = Bestenliste
+	local w = F.wocheNr(R.tagNr(M.os.time()))
+	local vorher = table.clone(M.sortiert)
+	for name in M.sortiert do M.sortiert[name] = {} end
+	local kills = M.sortiert["Blechduell_Best_kills_v1"]
+	for i = 1, 11 do kills[tostring(6000 + i)] = i * 100 end
+	kills["-1"], kills["-2"] = 90000, 80000 -- von einem früheren Test
+	M.sortiert["Blechduell_Best_woche_v2"] = { ["6001"] = w * 10000000 + 7, ["6002"] = (w - 1) * 10000000 + 900, ["6003"] = w * 10000000 + 12 }
+	M.studio = true
+	local t1 = kommt("Player1", -3)
+	Spielstand.von(t1).st.kills = 70000
+	Spielstand.von(t1).wk = { w = w, k = 70 }
+	local echt1, echt2 = kommt("Woche1", 990111), kommt("Woche2", 990112)
+	Spielstand.von(echt1).wk = { w = w, k = 9 }
+	Spielstand.von(echt2).wk = { w = w - 1, k = 500 } -- letzte Woche gespielt, diese noch nicht
+	B.runde()
+	M.studio = false
+	local eingetragen = 0
+	for _, l in M.sortiert do if l["-3"] then eingetragen += 1 end end
+	geht(t1)
+	local l, falsch = B.liste("kills"), 0
+	for _, z in l do if z.id < 0 then falsch += 1 end end
+	pruefe("Bestenliste: Testspieler aus Studio werden nicht eingetragen, und alte Einträge von ihnen zeigt sie nicht – es bleiben zehn echte", eingetragen == 0 and falsch == 0 and #l == 10 and l[1].id == 6011, eingetragen .. " eingetragen, " .. falsch .. " von " .. #l .. " zu sehen")
+	local wo, text = B.liste("woche"), ""
+	for _, z in wo do if z.id ~= 1001 then text ..= z.id .. "=" .. z.wert .. " " end end -- 1001 spielt hier selbst mit
+	pruefe("Wochenliste: nur diese Woche, mit den Abschüssen ohne die Wochennummer; wer diese Woche nichts hat, wird nicht eingetragen", text == "6003=12 990111=9 6001=7 " and M.sortiert["Blechduell_Best_woche_v2"]["990112"] == nil, text)
+	-- Löschvorlagen von Roblox brauchen feste Namen: nächste Woche derselbe Speicher
+	M.zeitPlus = (M.zeitPlus or 0) + 7 * TAG
+	Spielstand.von(echt1).wk = { w = w + 1, k = 4 }
+	B.runde()
+	local namen = {}
+	for name in M.sortiert do table.insert(namen, name) end
+	table.sort(namen)
+	local neu = M.sortiert["Blechduell_Best_woche_v2"]["990111"]
+	M.zeitPlus -= 7 * TAG
+	pruefe("Bestenliste: Auch in der nächsten Woche nur die drei festen Speichernamen (für die Löschvorlagen in ROBLOX-SEITE.md)", table.concat(namen, " ") == "Blechduell_Best_kills_v1 Blechduell_Best_level_v1 Blechduell_Best_woche_v2" and neu == (w + 1) * 10000000 + 4, table.concat(namen, " ") .. ", Wert " .. tostring(neu))
+	geht(echt1)
+	geht(echt2)
+	table.clear(M.sortiert)
+	for name, x in vorher do M.sortiert[name] = x end
+	fehlerZeigen("Bestenliste vor dem Veröffentlichen")
+end)() end
+
+-- Matchende: Geht das Senden bei einem Spieler schief, bekommen die anderen ihren Lohn trotzdem
+do (function()
+	M.zurPause()
+	local a, b = kommt("Kaputter", 990121, 1), kommt("Heiler", 990122, 1)
+	for _, w in standLetzt.wahl do w.modus = "dm" end
+	M.bis(function() return standLetzt.phase == "spiel" end, 130)
+	M.lauf(1)
+	for _, k in Kampf.liste do
+		if k.spieler then
+			k.k, k.start, k.stillSek = 5, M.jetzt() - 200, 0
+			k.dmg = 500
+		end
+	end
+	local echt, geworfen = Spielstand.senden, 0
+	Spielstand.senden = function(sp: any)
+		if standLetzt and sp ~= b then
+			geworfen += 1
+			error("Prüfung: Senden misslingt")
+		end
+		return echt(sp)
+	end
+	local wVor = #M.warnungen
+	local mVor = { [a] = Spielstand.von(a).st.matches, [b] = Spielstand.von(b).st.matches }
+	for _, k in Kampf.liste do if k.spieler == a then k.k = 20 end end -- Ziel erreicht
+	-- Das Treppchen kommt nur in der ersten Endmeldung mit, die nächste kann im selben Augenblick folgen: darum jede Meldung ansehen
+	local ehrung, Stand, echtFire = false, Netz.holen("Stand"), M.meta.METH.FireClient
+	M.meta.METH.FireClient = function(e: any, an: any, a: any, ...)
+		if e == Stand and an == b and a.phase == "ende" and a.podest and #a.podest > 0 then ehrung = true end
+		return echtFire(e, an, a, ...)
+	end
+	M.lauf(1)
+	M.meta.METH.FireClient = echtFire
+	local phase = standLetzt.phase
+	Spielstand.senden = echt
+	local da = Spielstand.von(a).st.matches - mVor[a] + Spielstand.von(b).st.matches - mVor[b]
+	pruefe("Matchende: Misslingt das Senden bei einem Spieler, wird es gemeldet, alle bekommen ihren Lohn, und die Siegerehrung kommt", phase == "ende" and geworfen > 0 and da == 2 and #M.warnungen > wVor and ehrung,
+		"Phase " .. phase .. ", abgerechnet " .. da .. " von 2, misslungen " .. geworfen .. ", Siegerehrung " .. tostring(ehrung))
+	while #M.fehler > 0 do table.remove(M.fehler) end
+	geht(a)
+	geht(b)
+	fehlerZeigen("Matchende mit Panne")
+end)() end
+
+-- Der Ablauf-Faden: Ein Fehler in der Meldung je Sekunde hielt bis R-4.1 den ganzen Server an (kein Match begann oder endete mehr). Zuletzt prüfen: Schlägt es fehl, steht alles
+do (function()
+	M.zurPause()
+	local Lobby, Stand = geladen["server/Lobby"], Netz.holen("Stand")
+	local s = kommt("Ablauf", 990131, 1)
+	local echtFire, empf = M.meta.METH.FireClient, 0
+	local kaputtFuer: any = nil
+	M.meta.METH.FireClient = function(e: any, an: any, a: any, ...)
+		if e == Stand then
+			if an == kaputtFuer then error("Prüfung: Stand senden misslingt") end
+			if an == s then empf += 1 end
+		end
+		return echtFire(e, an, a, ...)
+	end
+	local anzeigen, n1 = Lobby.anzeigen, 0
+	local wVor = #M.warnungen
+	Lobby.anzeigen = function() n1 += 1 error("Prüfung: Anzeige misslingt") end
+	M.lauf(5)
+	local mit = empf
+	Lobby.anzeigen = anzeigen
+	pruefe("Ablauf: Misslingt die Anzeige in der Lobby, bekommen trotzdem alle weiter jede Sekunde ihren Stand, und es steht im Protokoll (höchstens einmal je Sekunde)", mit >= 4 and n1 >= 4 and n1 <= 6 and #M.warnungen - wVor >= n1, mit .. " Stände in 5 s, " .. n1 .. " Fehler, " .. #M.warnungen - wVor .. " Warnungen")
+	kaputtFuer, empf = ich, 0
+	M.lauf(5)
+	kaputtFuer = nil
+	pruefe("Ablauf: Misslingt das Senden an einen Spieler, bekommen die anderen ihren Stand weiter", empf >= 4, empf .. " Stände in 5 s")
+	-- Mitternacht: auch dort hält ein Fehler nichts an
+	local senden = Spielstand.senden
+	Spielstand.senden = function() error("Prüfung: Mitternacht misslingt") end
+	M.zeitPlus = (M.zeitPlus or 0) + TAG
+	M.lauf(2)
+	Spielstand.senden = senden
+	M.bis(function() return standLetzt.phase == "spiel" end, 150)
+	pruefe("Ablauf: Nach all dem beginnt das nächste Match wie immer", standLetzt.phase == "spiel" and #Kampf.liste > 1, "Phase " .. standLetzt.phase .. ", " .. #Kampf.liste .. " Kämpfer")
+	M.meta.METH.FireClient = echtFire
+	while #M.fehler > 0 do table.remove(M.fehler) end
+	geht(s)
+	fehlerZeigen("Ablauf")
 end)() end
 
 print(if ok then "Alle " .. n .. " Spielstand-Prüfungen bestanden" else "FEHLER in den Spielstand-Prüfungen")

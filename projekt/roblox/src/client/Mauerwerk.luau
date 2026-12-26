@@ -7,6 +7,9 @@
 local RunService = game:GetService("RunService")
 local Leistung = require(script.Parent.Leistung)
 local Zierwerk = require(script.Parent.Zierwerk)
+local Wandbau = require(script.Parent.Wandbau)
+local Wandpolar, Wandneon = require(script.Parent.Wandpolar), require(script.Parent.Wandneon)
+local Wandrost, Wandstadt = require(script.Parent.Wandrost), require(script.Parent.Wandstadt)
 local Kartenbild = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Kartenbild"))
 
 local MW = {}
@@ -32,20 +35,8 @@ local ROT, KUPFER, ROST = c(196, 52, 44), c(206, 118, 52), c(132, 74, 42)
 local BRAUN, BRAUN2, SEIL = c(112, 76, 48), c(74, 50, 34), c(196, 168, 118)
 local CYAN, PINK, VIOLETT, GLUT = c(60, 214, 255), c(255, 70, 214), c(150, 96, 255), c(255, 112, 28)
 
-type Rechteck = { number } -- x0, y0, x1, y1; bei dem, was davor steht, noch: um so viel ist es größer eingetragen, so weit ragt es heraus, wo es in der Höhe der Leitung anfängt und aufhört, und wie weit seine Rückseite von der Wand weg ist
-type Flaeche = {
-	cf: CFrame, -- Ursprung auf der Wand in Höhe 0, +X nach rechts (von vorn gesehen), +Y nach oben, +Z nach draußen
-	x0: number, x1: number, y0: number, y1: number,
-	farbe: Color3, stoff: Enum.Material,
-	luft: number, -- so weit darf hier noch etwas abstehen
-	davor: { Rechteck }, -- was schon an der Wand hängt oder davor steht
-	felder: { Rechteck }, -- freie Stellen, große zuerst
-	hat: { [string]: boolean }, -- was hier schon hängt, kommt nicht noch einmal
-	wert: number, saat: number,
-	ecke0: boolean?, ecke1: boolean?, -- hier hört die Wand ganz auf (nicht nur dieses Stück davon)
-	linien: boolean?, -- hat schon Fugen oder Tafeln
-	sockel: { { number } }?, -- von, bis: so weit reicht ihr hoher Sockel (nur bei neuem Aussehen)
-}
+type Rechteck = Wandbau.Rechteck -- x0, y0, x1, y1
+type Flaeche = Wandbau.Flaeche
 
 local ordner: Folder? = nil
 local karte: Instance? = nil
@@ -939,9 +930,9 @@ local function hornschaedel(farbe: Color3, auge: Color3): (number, number, numbe
 end
 
 -- ---------- Welten ----------
--- f malt; b/h so viel Platz braucht es mindestens, B/H mehr nutzt es nicht. boden: beginnt am Sockel.
-type Ding = { n: string, f: (number, number, number, number) -> (), b: number, h: number, B: number, H: number, boden: boolean?, oft: number? }
-type Welt = { linien: (() -> ())?, dinge: { Ding } }
+-- Was ein Ding und eine Welt ausmacht, steht in Wandbau.luau
+type Ding = Wandbau.Ding
+type Welt = Wandbau.Welt
 local GANZ = 99
 
 local LUEFTER: Ding = { n = "luefter", f = luefter, b = 2.6, h = 2.2, B = 4, H = 3 }
@@ -1131,245 +1122,36 @@ WELT.zmb = WELT.hall
 
 -- ---------- Karten mit neuem Aussehen (shared/Kartenbild.luau) ----------
 -- Ihre Wände bekommen zuerst alle ihre Tafeln (keine große Wand bleibt eine leere Platte), dann eine Leitung in einer Linie rundherum, dann eigene Dinge und
--- zuletzt einen Handlauf, wo noch Platz ist: So wirkt die Mauer gebaut statt beklebt
-local ISOLIERT, SCHNEE = c(150, 152, 150), c(206, 215, 228)
-local SOCKEL = c(80, 95, 88) -- alter graugrüner Anstrich
-local ROHR, PRITSCHE = 8.3, 9.35 -- so hoch laufen Heizrohr und Kabelpritsche
-local TRASSE_U, TRASSE_O = 7.55, 9.75 -- diesen Streifen braucht die Leitung
--- „Mittel“ bekommt nur Rohr und Halter
-local enden: { { f: Flaeche, x: number, o: Vector3 } } = {} -- hier geht ein Rohr am Rand seines Mauerstücks weiter, wenn das Nachbarstück auch eins hat
-local function trasse()
-	if F.stoff ~= METALL or F.y1 < 9.9 or F.x1 - F.x0 < 5 then return end
-	-- Was im Weg steht: von, bis und wie weit das Rohr noch hinein muss, damit es daran anliegt (−1: Dort steht nichts in seiner Höhe, es biegt in die Wand ab)
-	local zu: { { number } } = { { F.x1, F.x1, if F.ecke1 then -1 else 0, 0 } }
-	for _, r in F.davor do
-		if r[2] < TRASSE_O and r[4] > 7.7 then
-			local rand = r[5] or 0
-			local von, bis = r[7], r[8]
-			local dran = von and bis and r[2] + rand < ROHR - 0.45 and r[4] - rand > ROHR + 0.2
-			table.insert(zu, { r[1], r[3], if dran and von then von - r[1] + 0.03 else -1, if dran and bis then r[3] - bis + 0.03 else -1 })
-		end
-	end
-	table.sort(zu, function(p: { number }, q: { number }) return p[1] < q[1] end)
-	local rost = F.farbe:Lerp(ROST, 0.55)
-	local neu: { Rechteck } = {}
-	local viel = stufe >= 3
-	local function stueck(a: number, b: number, links: number, rechts: number)
-		if b - a < 3.2 then return end
-		local m, l = (a + b) / 2, b - a
-		auf = STOFFE.rohr
-		liegt(ROHR, if links < 0 then a + 0.2 else a - links, if rechts < 0 then b - 0.2 else b + rechts, 0.4, ISOLIERT, METALL, 0.1)
-		auf = nil
-		if links < 0 then rund(a + 0.23, ROHR, 0.46, 0.54, ISOLIERT, METALL) end
-		if rechts < 0 then rund(b - 0.23, ROHR, 0.46, 0.54, ISOLIERT, METALL) end
-		if links == 0 and a == F.x0 then table.insert(enden, { f = F, x = a + 0.2, o = (F.cf * CFrame.new(a, ROHR, 0)).Position }) end
-		if rechts == 0 and b == F.x1 then table.insert(enden, { f = F, x = b - 0.2, o = (F.cf * CFrame.new(b, ROHR, 0)).Position }) end
-		if viel then
-			k(m, PRITSCHE, l, 0.26, 0.05, dunkler(STAHL, 0.3), METALL, nil, 0.34)
-			k(m, PRITSCHE - 0.1, l, 0.05, 0.3, dunkler(STAHL, 0.3), METALL, nil, 0.04)
-			liegt(ROHR - 0.42, a - math.max(0, links), b + math.max(0, rechts), 0.2, rost, METALL, 0.1)
-			liegt(PRITSCHE + 0.03, a, b, 0.2, DUNKEL, GLATT, 0.12)
-			k(m, ROHR + 0.235, l - 0.5, 0.09, 0.3, SCHNEE, Enum.Material.Snow, nil, 0.15) -- Schnee liegt auf dem Rohr, deutlich höher als die Schellen: sonst flackerte es
-		end
-		-- Halter in festem Abstand, unter manchem läuft Rost herunter
-		local n = math.max(1, math.floor(l / (if viel then 5.5 else 10) + 0.5))
-		for i = 1, n do
-			local x = a + (i - 0.5) * l / n
-			k(x, (ROHR + PRITSCHE) / 2 - 0.2, 0.22, PRITSCHE - ROHR + 0.7, 0.09, dunkler(STAHL, 0.45), METALL)
-			if viel then
-				k(x, ROHR, 0.18, 0.5, 0.5, dunkler(STAHL, 0.2), METALL, nil, 0.05)
-				if z() < 0.35 then k(x + 0.02, ROHR - 1.25, 0.16 + z() * 0.14, 1.1 + z() * 0.5, RINN, rost) end
-			end
-		end
-		-- an einem Ende geht das Rohr zum Boden hinunter
-		if viel and l > 7 then
-			local x = if z() < 0.5 then a + 0.7 else b - 0.7
-			if frei(x - 0.4, F.y0, x + 0.4, 7.4) then
-				auf = STOFFE.rohr
-				rohr(x, F.y0, ROHR, 0.34, ISOLIERT, METALL, 0.12)
-				auf = nil
-				k(x, F.y0 + 0.5, 0.6, 0.16, 0.52, dunkler(STAHL, 0.2), METALL)
-				table.insert(neu, { x - 0.5, F.y0, x + 0.5, TRASSE_U + 0.05 })
-			end
-		end
-		table.insert(neu, { a, TRASSE_U, b, TRASSE_O })
-	end
-	local hier, links = F.x0, if F.ecke0 then -1 else 0
-	for _, r in zu do
-		if r[1] > hier then stueck(hier, math.min(r[1], F.x1), links, r[3]) end
-		if r[2] > hier then hier, links = r[2], r[4] end
-	end
-	if #neu == 0 then return end
-	for _, r in neu do table.insert(F.davor, r) end
-	F.felder = freieFelder({ F.x0 + 0.12, F.y0 + 0.1, F.x1 - 0.12, F.y1 - 0.1 }, F.davor)
-	MW.trassen += 1
-end
+-- zuletzt einen Handlauf, wo noch Platz ist: So wirkt die Mauer gebaut statt beklebt.
+-- Die Stile stehen je Kartengruppe in einer eigenen Datei, die gemeinsamen Bausteine in Wandbau.luau. Von hier bekommen sie das Werkzeug
 MW.trassen = 0
--- Fehlt nebenan die Fortsetzung, biegt das Rohr dort in die Wand ab
-local function abschliessen()
-	for i, e in enden do
-		local weiterhin = false
-		for j, g in enden do
-			if i ~= j and (g.o - e.o).Magnitude < 0.9 then weiterhin = true end
-		end
-		if not weiterhin then
-			F = e.f
-			rund(e.x, ROHR, 0.46, 0.54, ISOLIERT, METALL)
-		end
-	end
-	table.clear(enden)
+local WERKZEUG: Wandbau.Werkzeug = {
+	flaeche = function(): Flaeche return F end, nimm = function(f: Flaeche) F = f end, stufe = function(): number return stufe end,
+	stoff = function(wofuer: string?) auf = if wofuer then STOFFE[wofuer] else nil end,
+	kurz = function(laenge: number) KURZ = laenge end, rinn = function(): number return RINN end, gelegt = function() MW.trassen += 1 end,
+	z = z, wahl = wahl, dunkler = dunkler, heller = heller,
+	k = k, rund = rund, rohr = rohr, liegt = liegt, stab = stab, dreieck = dreieck, ring = ring, nieten = nieten, schlieren = schlieren,
+	linie = linie, spalten = spalten, reihen = reihen, frei = frei, unten = unten, freieFelder = freieFelder,
+	dinge = { luefter = LUEFTER, geblaese = GEBLAESE, schaltkasten = KASTEN, luke = LUKE, flicken = FLICKEN, krallen = KRALLEN, einschuesse = SALVE, saegeblatt = SAEGE, aufgerissen = RISS },
+	malt = { brennholz = brennholz, werkzeug = werkzeug, vernagelt = vernagelt, seilrolle = seilrolle, ketten = ketten, fallrohr = fallrohr, rankgitter = rankgitter, ziegelflecken = ziegelflecken,
+		verriegelung = verriegelung, anker = anker, leiter = leiter, moos = moos, mauerflicken = mauerflicken, kuehlrippen = kuehlrippen, leiterbahn = leiterbahn, riss = riss() },
+	rohre = rohre, aufgerissen = aufgerissen,
+	farben = { STAHL = STAHL, DUNKEL = DUNKEL, HELL = HELL, ROT = ROT, KUPFER = KUPFER, ROST = ROST, BRAUN = BRAUN, CYAN = CYAN, PINK = PINK, VIOLETT = VIOLETT, GLUT = GLUT },
+}
+local BAU = Wandbau.neu(WERKZEUG)
+MW.BILD = {} :: { [string]: Wandbau.Aussehen }
+for _, gruppe in { Wandpolar, Wandneon, Wandrost, Wandstadt } do
+	for name, a in gruppe(WERKZEUG, BAU) do MW.BILD[name] = a end
 end
--- Fugen und Flecken zeigt der Stoff der Wand selbst. Dazu kommt nur, was eine Kante bricht: unten ein dunklerer, abgestoßener Sockel bis Hüfthöhe mit
--- Scheuerleiste und Abschlussprofil, darüber alle paar Studs eine Deckschiene, oben eine Traufleiste. „Mittel“ bekommt nur Sockel und Leiste
--- Was am Boden vor der Wand steht (Schneemann, Schlitten, Schneehaufen, Pfeiler), verdeckt den Sockel nur: Er läuft dahinter durch. Unter Fenstern und Tafeln
--- geht er niedriger weiter. So bleiben keine einzelnen grünen Rechtecke stehen
-local SOCKEL_H, HANDLAUF = 3, 3.36
-local function steht(r: Rechteck, u: number): boolean return (r[6] or 0) >= 0.3 and (r[2] < u + 0.9 or (r[9] or 0) > 0.21) end
-local function sockel(u: number, kante: Color3, leiste: Color3)
-	local davor: { Rechteck } = {}
-	local xs = { F.x0, F.x1 }
-	for _, r in F.davor do
-		if r[2] < u + SOCKEL_H and r[4] > u + 0.1 and not steht(r, u) then
-			table.insert(davor, r)
-			if r[1] > F.x0 and r[1] < F.x1 then table.insert(xs, r[1]) end
-			if r[3] > F.x0 and r[3] < F.x1 then table.insert(xs, r[3]) end
-		end
-	end
-	table.sort(xs)
-	-- Stücke mit gleicher Höhe zusammenfassen
-	local l: { { number } } = {}
-	for i = 1, #xs - 1 do
-		local a, b, h = xs[i], xs[i + 1], SOCKEL_H
-		if b - a < 0.01 then continue end
-		for _, r in davor do
-			if r[1] < b - 0.005 and r[3] > a + 0.005 then h = math.min(h, r[2] - u - 0.14) end
-		end
-		local v = l[#l]
-		if v and math.abs(v[3] - h) < 0.05 then v[2] = b else table.insert(l, { a, b, h }) end
-	end
-	-- kein Stück unter 2 Studs: Es nimmt die Höhe des niedrigeren Nachbarn an, und wo keiner ist, fällt es weg
-	local i = 1
-	while i <= #l do
-		local s = l[i]
-		if s[2] - s[1] >= 2 or s[3] < 1 then
-			i += 1
-			continue
-		end
-		local v, n = l[i - 1], l[i + 1]
-		local w = if v and v[3] >= 1 and v[3] <= s[3] then v elseif n and n[3] >= 1 and n[3] <= s[3] then n else nil
-		if w then
-			w[1], w[2] = math.min(w[1], s[1]), math.max(w[2], s[2])
-			table.remove(l, i)
-		else
-			s[3] = 0
-			i += 1
-		end
-	end
-	local hoch: { { number } } = {}
-	F.sockel = hoch
-	for _, s in l do
-		local a, b, h = s[1], s[2], s[3]
-		if h < 1 then continue end
-		if h >= SOCKEL_H - 0.05 then table.insert(hoch, { a, b }) end
-		auf = STOFFE.sockel
-		k((a + b) / 2, u + h / 2 + 0.02, b - a - 0.04, h - 0.04, 0.05, F.farbe:Lerp(SOCKEL, 0.8), METALL) -- ein Haar kleiner als Leiste und Profil: Sonst lägen die Enden in einer Ebene
-		auf = nil
-		k((a + b) / 2, u + 0.26, b - a - 0.06, 0.52, 0.11, leiste, METALL)
-		if stufe >= 3 then k((a + b) / 2, u + h + 0.05, b - a - 0.02, 0.13, 0.145, kante, METALL) end -- keine Dicke, die auch ein Ding hat: Gleich dick flackerte es
-	end
-end
-local function tafeln()
-	local u = unten()
-	local kante = dunkler(F.farbe, 0.5)
-	if F.x1 - F.x0 < 3 or F.y1 < 5 then
-		linie(true, u + 0.26, 0.52, 0.12, kante, METALL)
-		return
-	end
-	sockel(u, kante, kante)
-	if stufe < 3 then return end
-	auf = STOFFE.schiene
-	spalten(7.8, function(x: number) linie(false, x, 0.34, 0.07, dunkler(F.farbe, 0.18), METALL, u + SOCKEL_H + 0.14, F.y1 - 0.42) end)
-	linie(true, F.y1 - 0.21, 0.4, 0.13, dunkler(F.farbe, 0.3), METALL)
-	auf = nil
-end
--- Holzhäuser: Bretter und Fugen zeigt der Stoff, unten sitzt schon ein Betonsockel
-local function haus() end
--- hölzerner Handlauf an den langen Mauern: genau über dem Sockel, er hört mit ihm auf. Lücken nur dort, wo eine Tür oder ein Rohr davor sitzt
-local function handlauf()
-	if F.stoff ~= METALL or F.x1 - F.x0 < 8 or F.y1 < 9 or stufe < 3 then return end
-	local alle = F.davor
-	local davor: { Rechteck } = {}
-	for _, r in alle do
-		if not steht(r, F.y0) then table.insert(davor, r) end
-	end
-	F.davor = davor
-	KURZ = 2
-	auf = STOFFE.holz
-	for _, s in F.sockel or {} do linie(true, HANDLAUF, 0.36, 0.2, c(112, 84, 64), HOLZ, s[1] + 0.05, s[2] - 0.05) end
-	auf = nil
-	KURZ = 0.5
-	F.davor = alle
-end
--- Senkrechte Rohre enden nie mitten auf der Wand: unten im Boden, oben an der Leitung
-local BUENDEL = rohre({ STAHL, c(112, 70, 54), ISOLIERT }, nil, c(112, 54, 46))
-local function steigrohre(x: number, y: number, b: number, h: number)
-	local u, o = y - h / 2, y + h / 2
-	if u < 2.6 then -- bis zum Boden, oder bis auf den Schnee, der am Fuß der Wand liegt
-		local alt = u
-		u = F.y0
-		for _, r in F.davor do
-			if r[1] < x + b / 2 and r[3] > x - b / 2 and r[4] <= alt + 0.05 then u = math.max(u, r[4] - (r[5] or 0)) end
-		end
-	elseif math.abs(u - TRASSE_O) < 0.35 then
-		u = ROHR
-	end
-	-- nur hohe Wände haben die Leitung: An einer niedrigen steckte das Rohr sonst in der Schneekante des Dachs
-	if math.abs(o - TRASSE_U) < 0.35 and F.y1 > TRASSE_O then o = ROHR elseif F.y1 - o < 0.6 then o = F.y1 end
-	BUENDEL(x, (u + o) / 2, b, o - u)
-end
--- Stahltür mit Trittblech, kleinem Fenster und Lampe darüber (nur aufgesetzt, dahinter ist nichts)
-local function stahltuer(x: number, y: number, _b: number, h: number)
-	local u = y - h / 2 + 0.02
-	local f: Color3 = wahl({ c(104, 116, 112), c(116, 78, 64), c(100, 104, 102) })
-	k(x, u + 2.95, 3.1, 5.9, 0.17, dunkler(STAHL, 0.45), METALL)
-	auf = STOFFE.tuer
-	k(x, u + 2.83, 2.66, 5.54, 0.23, f, METALL)
-	auf = nil
-	k(x, u + 0.5, 2.3, 0.8, 0.26, dunkler(f, 0.35), METALL)
-	k(x - 0.3, u + 4.2, 0.8, 1, 0.255, c(24, 32, 42), GLATT)
-	k(x + 1.02, u + 2.7, 0.12, 0.56, 0.36, STAHL, METALL)
-	if stufe >= 3 then
-		for _, s in { 1.2, 4.6 } do k(x - 1.3, u + s, 0.18, 0.46, 0.28, dunkler(STAHL, 0.3), METALL) end
-		k(x, u + 6.24, 1, 0.12, 0.46, dunkler(STAHL, 0.4), METALL)
-		k(x, u + 6.12, 0.76, 0.12, 0.34, c(255, 206, 140), NEON)
-	end
-end
--- Käfigleuchte: warmes kleines Licht mit Schirm
-local function leuchte(x: number, y: number, _b: number, h: number)
-	local ly = math.max(y, y - h / 2 + 0.8)
-	k(x, ly + 0.34, 0.8, 0.1, 0.5, dunkler(STAHL, 0.4), METALL)
-	k(x, ly, 0.34, 0.5, 0.3, c(255, 206, 140), NEON, nil, 0.06)
-	k(x, ly, 0.5, 0.06, 0.42, DUNKEL, METALL)
-	k(x, ly - 0.3, 0.5, 0.06, 0.42, DUNKEL, METALL)
-end
-local LEUCHTE: Ding = { n = "leuchte", f = leuchte, b = 1.1, h = 1.6, B = 1.4, H = 2, oft = 0.7 }
-type Aussehen = { leitung: (() -> ())?, zuletzt: (() -> ())?, welt: Welt, haus: Welt }
-MW.BILD = {
-	polar = {
-		leitung = trasse, zuletzt = handlauf,
-		welt = { linien = tafeln, dinge = { LUEFTER, KASTEN, LEUCHTE,
-			{ n = "stahltuer", f = stahltuer, b = 3.5, h = 6.5, B = 3.5, H = 6.5, boden = true, oft = 1.8 },
-			{ n = "rohre", f = steigrohre, b = 1.9, h = 4.6, B = 3, H = GANZ, oft = 0.9 } } },
-		haus = { linien = haus, dinge = { LEUCHTE,
-			{ n = "brennholz", f = brennholz, b = 2.8, h = 2.6, B = 4.4, H = 2.6, boden = true, oft = 0.8 } } },
-	},
-} :: { [string]: Aussehen }
-local aussehen: Aussehen? = nil -- gilt gerade
+local aussehen: Wandbau.Aussehen? = nil -- gilt gerade
 MW.WELT = WELT
 MW.HAUS = HAUS
 local function stil(welt: string, stoff: Enum.Material): Welt
 	local a = aussehen
-	if a then return if stoff == Enum.Material.WoodPlanks or stoff == HOLZ then a.haus else a.welt end
+	if a then
+		local eigen = a.nach and a.nach[stoff]
+		return eigen or (if stoff == Enum.Material.WoodPlanks or stoff == HOLZ then a.haus else a.welt)
+	end
 	local h = HAUS[welt]
 	if h and (stoff == Enum.Material.WoodPlanks or stoff == HOLZ or stoff == Enum.Material.Plaster) then return h end
 	if welt == "lava" and stoff == METALL then return { linien = blech(3.6, 3.9), dinge = WELT.lava.dinge } end
@@ -1434,7 +1216,7 @@ local function ansehen(p: BasePart, cf: CFrame, x0: number, x1: number, y0: numb
 				local r = { m.X - hx - n.rand, m.Y - hy - n.rand, m.X + hx + n.rand, m.Y + hy + n.rand, n.rand, vorn }
 				r[9] = hinten
 				if aussehen and vorn >= 0.3 then -- Eispfeiler stehen schief: genau nachsehen, wo die Leitung auf sie trifft
-					local q, d, g = o:PointToObjectSpace(Vector3.new(0, ROHR, 0.3)), o:VectorToObjectSpace(Vector3.new(1, 0, 0)), n.t.Size / 2
+					local q, d, g = o:PointToObjectSpace(Vector3.new(0, Wandbau.ROHR, 0.3)), o:VectorToObjectSpace(Vector3.new(1, 0, 0)), n.t.Size / 2
 					local von: number = -math.huge
 					local bis: number = math.huge
 					for _, a: { number } in { { q.X, d.X, g.X }, { q.Y, d.Y, g.Y }, { q.Z, d.Z, g.Z } } do
@@ -1581,7 +1363,7 @@ local function abbauen()
 	table.clear(MW.kosten)
 	aussehen, MW.trassen, MW.leer = nil, 0, 0
 	RINN, LUFT = 0.02, 0
-	table.clear(enden)
+	BAU.leeren()
 	table.clear(strahler)
 	MW.teile, MW.flaechen, MW.dinge, MW.fertig = 0, 0, 0, false
 end
@@ -1654,7 +1436,7 @@ local function bauen(kt: Instance, welt: string)
 				if not weiter() then return end
 			end
 		end
-		abschliessen()
+		BAU.abschliessen()
 	end
 	for i, l in { innen, aussen } do
 		local bis = if i == 1 then grenze * MW.INNEN else grenze

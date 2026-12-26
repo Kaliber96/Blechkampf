@@ -1313,5 +1313,8 @@ local T: { string } = {
 	"{1} permata sebagai ganti aura mitos",
 	"Selain itu hanya syiling, Mata Pas dan permata.",
 	"Kamu sudah ada semua item koleksi. Hanya Kotak Naga yang masih ada benda baharu: aura mitos.",
+	"TEMBAK, BIDIK, RELOAD, TUNDUK dan PECUT di bawah kanan",
+	"Data permainan kamu masih dimuatkan. Tunggu sebentar…",
+	"C tunduk",
 }
 return T

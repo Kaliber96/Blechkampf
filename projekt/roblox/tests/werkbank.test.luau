@@ -1965,6 +1965,42 @@ do
 	Lob.abbauen()
 end
 
+-- Gehört zu 6d2, steht aber am Schluss (die Prüfung 7b hängt daran, zu welchem Augenblick sie beginnt).
+-- Die Leitung steht genau an der Hausecke 1,2 s still: Für den Server sieht das aus wie ein Sprung durch die Mauer. Schießen geht danach kurz nicht (sonst hülfe es
+--       Schummlern), aber zurückgestellt wird davon keiner, der es dreimal in 10 s erlebt. Wer immer wieder durch die Mauer springt, fliegt weiterhin zurück.
+do
+	leereKarte({ { 80, 59, 40, 2, 0, 14 } })
+	local k = spielerDa("Aussetzer", 5330, V3.new(0, 3.2, 6))
+	M.lauf(2)
+	local Z = Kampf.SCHUTZ.zaehler
+	local hoehe = k.wurzel.Position.Y
+	local hier, dort = V3.new(18, hoehe, 4), V3.new(18, hoehe, -4) -- um das Ende bei x = 20 herum: gut 13 Studs Weg, 8 Studs Luftlinie
+	k.wurzel.CFrame = M.CFrame.new(hier)
+	M.lauf(3)
+	local function sprung(weit: number)
+		-- hin und her zwischen zwei Stellen, die Mauer dazwischen; die Leitung stand vorher still
+		local jetzt = k.wurzel.Position
+		k.wurzel.CFrame = M.CFrame.new(V3.new(18 - weit, hoehe, if jetzt.Z > 0 then dort.Z else hier.Z))
+	end
+	local tempo0, zurueck0 = Z.tempo, Z.zurueck
+	for i = 1, 3 do
+		k.hp = 1e6
+		M.lauf(3)
+		sprung(if i % 2 == 1 then 24 else 0)
+		M.lauf(0.2)
+	end
+	local gesehen, zurueck1 = Z.tempo - tempo0, Z.zurueck - zurueck0
+	for i = 4, 9 do
+		k.hp = 1e6
+		M.lauf(1.2)
+		sprung(if i % 2 == 1 then 24 else 0)
+		M.lauf(0.2)
+	end
+	pruefe("Schummel-Schutz: Drei Aussetzer an der Hausecke in 10 s stellen niemanden zurück; wer weiter durch die Mauer springt, kommt zurück", gesehen == 3 and zurueck1 == 0 and Z.zurueck - zurueck0 >= 1,
+		gesehen .. " bemerkt, davon zurückgestellt " .. zurueck1 .. "; danach insgesamt " .. Z.zurueck - zurueck0)
+	aufraeumen()
+end
+
 for _, w in M.warnungen do
 	if string.find(w, "[Blechduell] Bot:", 1, true) or string.find(w, "[Blechduell] Zombie:", 1, true) or string.find(w, "[Blechduell] Figur:", 1, true) then
 		schlecht += 1

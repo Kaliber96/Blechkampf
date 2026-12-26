@@ -1313,5 +1313,8 @@ local T: { string } = {
 	"Klejnoty zamiast mitycznej aury: {1}",
 	"Poza tym tylko monety, punkty karnetu i klejnoty.",
 	"Masz wszystkie przedmioty z kolekcji. Coś nowego daje już tylko Smocza skrzynia: mityczne aury.",
+	"OGIEŃ, CELUJ, ŁADUJ, KUCNIJ i SPRINT na dole po prawej",
+	"Twój zapis gry jeszcze się wczytuje. Chwileczkę…",
+	"C – kucanie",
 }
 return T

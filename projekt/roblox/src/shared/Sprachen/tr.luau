@@ -1313,5 +1313,8 @@ local T: { string } = {
 	"Mitik aura yerine {1} mücevher",
 	"Bunun dışında yalnızca jeton, bilet puanı ve mücevher.",
 	"Koleksiyondaki tüm parçalar sende. Yeni bir şey artık yalnızca Ejderha Kutusu'nda var: mitik auralar.",
+	"ATEŞ, NİŞAN, DOLDUR, ÇÖMEL ve KOŞ sağ altta",
+	"Oyun kaydın hâlâ yükleniyor. Bir dakika lütfen…",
+	"C – çömelme",
 }
 return T

@@ -1313,5 +1313,8 @@ local T: { string } = {
 	"{1} ngọc thay cho hào quang thần thoại",
 	"Ngoài ra chỉ có xu, điểm Pass và ngọc.",
 	"Bạn đã có mọi món trong bộ sưu tập. Chỉ Hộp Rồng còn thứ mới: hào quang thần thoại.",
+	"BẮN, NGẮM, NẠP ĐẠN, NGỒI và CHẠY ở góc dưới bên phải",
+	"Dữ liệu của bạn vẫn đang tải. Chờ một chút nhé…",
+	"C ngồi",
 }
 return T

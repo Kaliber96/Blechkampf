@@ -450,6 +450,84 @@ for _, fall in { { "zm", "Zombies" }, { "rk", "Raketenkrieg" } } do
 		pruefe(fall[2] .. ": Am Handy und mit Controller nennt das Menü keine „Taste B“, auf Deutsch und auf Englisch", da and gelesen == 4 and #falsch == 0, if #falsch > 0 then "steht da: " .. table.concat(falsch, ", ") else gelesen .. " Seiten gelesen")
 	end)
 end
+
+-- ---------- 7) Vor dem Veröffentlichen (25.12.): Controller am Handy, alle Tasten im Text, Bots als Bots, FEUER ohne Loslassen ----------
+abschnitt("Eingabe und Tafel", function()
+	local da = match("dm")
+	-- a) Controller am Handy: Das Menü wählt einen Knopf und nennt die Tasten des Controllers
+	Gui.menu(false)
+	GS.SelectedObject = nil
+	eingabe("pad")
+	Gui.touch = true
+	local text = table.concat(seite("spielen"), "\n")
+	local knopf = GS.SelectedObject
+	Gui.menu(false)
+	pruefe("Handy mit Controller: Im Menü ist gleich ein Knopf gewählt, und die Steuerung nennt die Tasten des Controllers", da and knopf ~= nil and hat(text, "linker Stick laufen") and not hat(text, "linker Daumen"), "gewählt: " .. (if knopf then knopf.Name else "nichts"))
+	-- b) Steuerung im Menü: Ducken am PC, Sprint am Handy, im Match und auf Englisch
+	eingabe("tastatur")
+	local pc = table.concat(seite("spielen"), "\n")
+	eingabe("touch")
+	local handy = table.concat(seite("spielen"), "\n")
+	Gui.sprache("en")
+	local handyEn = table.concat(seite("spielen", true), "\n")
+	eingabe("tastatur")
+	local pcEn = table.concat(seite("spielen", true), "\n")
+	Gui.sprache("de")
+	Gui.menu(false)
+	pruefe("Steuerung im Menü: Am PC steht das Ducken dabei, am Handy der Sprint, auf Deutsch und Englisch", hat(pc, "C ducken") and hat(handy, "DUCKEN und SPRINT") and hat(pcEn, "C crouch") and hat(handyEn, "CROUCH and SPRINT"))
+	-- c) Punktetafel: hinter jedem Bot steht „Bot“, hinter keinem Menschen
+	Gui.tafelNeu()
+	local bots, menschen, falsch = 0, 0, 0
+	for _, e in stand[ich].tafel do
+		if e.bot then bots += 1 else menschen += 1 end
+		for _, z in Gui.tafel:GetChildren() do
+			if z.ClassName == "TextLabel" and string.find(z:GetAttribute("TextDe") or z.Text, ">" .. e.name .. "</font>", 1, true) then
+				if hat(z:GetAttribute("TextDe") or z.Text, ">Bot</font>") ~= (e.bot == true) then falsch += 1 end
+			end
+		end
+	end
+	pruefe("Punktetafel: Hinter jedem Bot steht „Bot“, hinter keinem Menschen", bots > 0 and menschen > 0 and falsch == 0, bots .. " Bots, " .. menschen .. " Menschen, " .. falsch .. " falsch")
+	-- d) PC: Fenster gewechselt, während die Maustaste unten ist – danach schießt und zielt nichts von allein
+	local W = geladen["client/Waffe"]
+	bis(function() return W.figur() ~= nil and W.w ~= nil end, 10)
+	lauf(0.5)
+	local function maus(nr: number) return { UserInputType = M.Enum.UserInputType["MouseButton" .. nr], KeyCode = M.Enum.KeyCode.Unknown, Position = V3.zero } end
+	UIS.InputBegan:Fire(maus(1), false)
+	UIS.InputBegan:Fire(maus(2), false)
+	lauf(0.1)
+	local vor = W.feuert and W.zielt
+	UIS.WindowFocusReleased:Fire()
+	lauf(0.3)
+	pruefe("PC: Wechselt man beim Schießen das Fenster, schießt und zielt die Figur nicht von allein weiter", vor and not W.feuert and not W.zielt, "vorher " .. tostring(vor) .. ", danach schießt " .. tostring(W.feuert) .. ", zielt " .. tostring(W.zielt))
+	UIS.WindowFocused:Fire()
+	-- e) Handy: Das Loslassen von FEUER geht verloren (Anruf, App gewechselt, Roblox-Menü). Zuletzt, denn die Knöpfe werden neu angelegt
+	eingabe("touch")
+	local an, wechsel = false, 0
+	local function nichts() end
+	Gui.touchKnoepfe({ feuer = function(x: boolean) an = x wechsel += 1 end, ziehen = nichts, zielen = nichts, laden = nichts, ducken = nichts, sprint = function() return false end, tafel = nichts, menue = nichts, basis = nichts, nutzen = nichts })
+	local f = Hud.teile.feuer
+	local function finger() return { UserInputType = M.Enum.UserInputType.Touch, KeyCode = M.Enum.KeyCode.Unknown, Position = V3.new(700, 300, 0) } end
+	local info = {}
+	for i, weg in { GS.MenuOpened, UIS.WindowFocusReleased } do
+		f.InputBegan:Fire(finger())
+		local gedrueckt = an
+		weg:Fire()
+		info[i] = gedrueckt and not an
+	end
+	-- ohne jedes Zeichen verloren: Der nächste Finger übernimmt, sein Loslassen gilt
+	f.InputBegan:Fire(finger())
+	local neu = finger()
+	f.InputBegan:Fire(neu)
+	local beide = an
+	UIS.InputEnded:Fire(neu, false)
+	local aus = not an
+	local letzter = finger()
+	f.InputBegan:Fire(letzter)
+	local wieder = an
+	UIS.InputEnded:Fire(letzter, false)
+	pruefe("Handy: Geht das Loslassen von FEUER verloren, hört das Schießen auf, und der Knopf reagiert auf den nächsten Finger", info[1] and info[2] and beide and aus and wieder and not an,
+		"Roblox-Menü " .. tostring(info[1]) .. ", App gewechselt " .. tostring(info[2]) .. ", neuer Finger " .. tostring(aus) .. " / " .. tostring(wieder))
+end)
 UIS.GetLastInputType = nil
 
 print(if ok then "tafeln: alle " .. n .. " Prüfungen bestanden" else "tafeln: FEHLER")

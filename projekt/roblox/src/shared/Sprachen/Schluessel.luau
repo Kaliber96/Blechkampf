@@ -1322,5 +1322,8 @@ M.TEXTE = {
 	"{1} Juwelen statt einer mythischen Aura",
 	"Sonst nur Coins, Pass-Punkte und Juwelen.",
 	"Du hast alle Teile der Sammlung. Von den Kisten bringt nur noch die Drachentruhe Neues: mythische Auren.",
+	"FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten",
+	"Dein Spielstand lädt noch. Einen Moment bitte …",
+	"C ducken",
 } :: { string }
 return M

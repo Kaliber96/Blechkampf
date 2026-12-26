@@ -232,7 +232,7 @@ local function weiter(co, ...)
 end
 M.task = {
 	spawn = function(f, ...)
-		local co = coroutine.create(f)
+		local co = if type(f) == "thread" then f else coroutine.create(f) -- wie in Roblox: Ein wartender Faden läuft weiter
 		weiter(co, ...)
 		return co
 	end,
@@ -268,7 +268,7 @@ local function signal()
 	return s
 end
 local SIGNALE = { OnServerEvent = true, OnClientEvent = true, Died = true, PlayerAdded = true, PlayerRemoving = true, Activated = true, InputBegan = true, InputEnded = true,
-	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, WindowFocused = true, WindowFocusReleased = true }
+	CharacterAdded = true, JumpRequest = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Destroying = true, FocusLost = true, MouseButton1Click = true, MouseEnter = true, InputChanged = true, RenderStepped = true, Heartbeat = true, MouseButton1Up = true, PreSimulation = true, PromptShown = true, PromptHidden = true, PromptTriggered = true, WindowFocused = true, WindowFocusReleased = true, MenuOpened = true, MenuClosed = true }
 local OBER = { Part = "BasePart", MeshPart = "BasePart", WedgePart = "BasePart", TextLabel = "GuiObject", TextButton = "GuiObject", TextBox = "GuiObject", Frame = "GuiObject", ScrollingFrame = "GuiObject", ImageLabel = "GuiObject", ViewportFrame = "GuiObject" }
 
 -- ---------- Was echtes Roblox erlaubt ----------

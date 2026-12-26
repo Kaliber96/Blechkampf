@@ -1,6 +1,6 @@
 --!strict
 -- ERZEUGT von tools/sprache-export.js + tools/sprache.py – nicht von Hand ändern.
--- Deutsch → Englisch: 597 Einträge aus Blechduell.html (I18N_EN), 850 nur für Roblox (tools/sprache-roblox.json).
+-- Deutsch → Englisch: 601 Einträge aus Blechduell.html (I18N_EN), 851 nur für Roblox (tools/sprache-roblox.json).
 local M = {}
 M.EN = {
 	["   (einmal pro Tag, "] = "   (once a day, ",
@@ -337,8 +337,10 @@ M.EN = {
 	["Daily-Code: +"] = "Daily code: +",
 	["Dampfhammer"] = "Steam Hammer",
 	["Das Match läuft. Schließe das Menü mit B oder dem Knopf unten."] = "The match is running. Close the menu with B or the button below.",
+	["Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · C ducken · Tab Punktetafel"] = "The match is running. Close the menu with M or the button below.\nControls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · C crouch · Tab scoreboard",
 	["Das Match läuft. Schließe das Menü mit M oder dem Knopf unten.\nSteuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel"] = "The match is running. Close the menu with M or the button below.\nControls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard",
 	["Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "The match is running. Close the menu with the button below.\nControls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
+	["Das Match läuft. Schließe das Menü mit dem Knopf unten.\nSteuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten"] = "The match is running. Close the menu with the button below.\nControls: left thumb move · right thumb look · FIRE, AIM, RELOAD, CROUCH and SPRINT bottom right",
 	["Das Tagesgeschenk hast du heute schon abgeholt."] = "You already claimed today's gift.",
 	["Das gehört dir schon."] = "You already own this.",
 	["Das schaffst du als Nächstes:"] = "What you can reach next:",
@@ -348,6 +350,7 @@ M.EN = {
 	["Dein Spielstand ist wieder da – deine Matches von eben sind eingetragen."] = "Your save data is back – your recent matches have been added.",
 	["Dein Spielstand konnte nicht geladen werden – Fortschritt wird in dieser Runde nicht gespeichert."] = "Your save could not be loaded – progress will not be saved this session.",
 	["Dein Spielstand lädt gerade nicht. Spiel ruhig los – deine Matches werden nachgetragen, sobald es klappt."] = "Your save data is not loading right now. Go ahead and play – your matches will be added as soon as it works.",
+	["Dein Spielstand lädt noch. Einen Moment bitte …"] = "Your save data is still loading. One moment please …",
 	["Dein Spielstand läuft inzwischen auf einem anderen Server – hier wird nichts mehr gespeichert."] = "Your save is now active on another server – nothing is saved here any more.",
 	["Dein Tagesgeschenk wartet: "] = "Your daily gift is waiting: ",
 	["Dein Tagesgeschenk wartet: Menü öffnen und abholen"] = "Your daily gift is waiting: open the menu and claim it",
@@ -1163,8 +1166,10 @@ M.EN = {
 	["Steuerkreuz runter = Basis"] = "D-pad down = base",
 	["Steuerkreuz runter = Shop"] = "D-pad down = shop",
 	["Steuerung"] = "Controls",
+	["Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · C ducken · Tab Punktetafel · M Menü"] = "Controls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · C crouch · Tab scoreboard · M menu",
 	["Steuerung: WASD laufen · Maus zielen · Linksklick schießen · Rechtsklick zielen · R nachladen · Leertaste springen · Umschalt sprinten · Tab Punktetafel · M Menü"] = "Controls: WASD move · mouse aim · left click shoot · right click aim down sights · R reload · space jump · shift sprint · Tab scoreboard · M menu",
 	["Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN und DUCKEN rechts unten"] = "Controls: left thumb move · right thumb look · FIRE, AIM, RELOAD and CROUCH bottom right",
+	["Steuerung: linker Daumen laufen · rechter Daumen schauen · FEUER, ZIELEN, LADEN, DUCKEN und SPRINT rechts unten"] = "Controls: left thumb move · right thumb look · FIRE, AIM, RELOAD, CROUCH and SPRINT bottom right",
 	["Steuerung: linker Stick laufen · rechter Stick umsehen · RT schießen · LT zielen · X nachladen · A springen · linken Stick drücken sprinten · B ducken · Steuerkreuz links: Punktetafel"] = "Controls: left stick move · right stick look · RT shoot · LT aim · X reload · A jump · press left stick to sprint · B crouch · D-pad left: scoreboard",
 	["Stimm ab"] = "Vote",
 	["Stimm ab – kurz nach der ersten Stimme startet das Match:"] = "Vote – the match starts shortly after the first vote:",

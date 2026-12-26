@@ -1313,5 +1313,8 @@ local T: { string } = {
 	"{1} gemas en lugar de un aura mítica",
 	"Aparte de eso, solo monedas, puntos de pase y gemas.",
 	"Tienes todos los objetos de la colección. Solo la Caja Dragón trae aún algo nuevo: auras míticas.",
+	"FUEGO, APUNTAR, RECARGAR, AGACHARSE y CORRER abajo a la derecha",
+	"Tus datos aún se están cargando. Un momento, por favor…",
+	"C para agacharte",
 }
 return T

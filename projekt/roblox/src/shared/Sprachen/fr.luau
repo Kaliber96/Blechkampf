@@ -1313,5 +1313,8 @@ local T: { string } = {
 	"{1} gemmes à la place d'une aura mythique",
 	"Sinon, seulement des pièces, des points de pass et des gemmes.",
 	"Tu as tous les objets de la collection. Seule la Boîte Dragon contient encore du nouveau : des auras mythiques.",
+	"TIRER, VISER, RECHARGER, ACCROUPI et SPRINT en bas à droite",
+	"Ta sauvegarde se charge encore. Un instant…",
+	"C pour t'accroupir",
 }
 return T

@@ -554,6 +554,17 @@ UIS.InputEnded:Connect(function(ein: InputObject)
 	end
 end)
 
+-- Fenster gewechselt (Alt+Tab): Das Loslassen gehaltener Tasten kommt nicht mehr an, sonst schösse und liefe die Figur von allein weiter.
+-- Am Handy sind Zielen, Ducken und Sprint Umschalter, die bleiben; FEUER lässt Gui.touchKnoepfe los.
+UIS.WindowFocusReleased:Connect(function()
+	if Gui.touch then return end
+	Waffe.feuert, Waffe.zielt = false, false
+	zielTaste, duckTaste = false, false
+	sprint = padSprint
+	duckenAn(false)
+	Gui.tafelZeigen(false)
+end)
+
 -- Handy: Zielen durch Ziehen auf dem Feuerknopf – gesammelte Wege des Fingers seit dem letzten Bild, in Pixeln
 local ziehX, ziehY = 0, 0
 local ZIEH = math.rad(0.42) -- Drehung je Pixel bei normalem Sichtfeld (beim Zielen mit Vergrößerung entsprechend weniger)

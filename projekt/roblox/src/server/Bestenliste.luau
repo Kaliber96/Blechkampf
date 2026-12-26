@@ -32,8 +32,15 @@ B.anfragen = 0 -- so viele Anfragen gingen an den Speicher (für die Prüfungen)
 local function woche(): number
 	return F.wocheNr(R.tagNr(os.time()))
 end
+-- Feste Namen: Verlangt jemand die Löschung seiner Daten, findet Roblox sie nur über Vorlagen mit festem Speichernamen (ROBLOX-SEITE.md)
 local function lagerName(id: string): string
-	return "Blechduell_Best_" .. id .. (if id == "woche" then woche() else "") .. "_v1"
+	return "Blechduell_Best_" .. id .. (if id == "woche" then "_v2" else "_v1")
+end
+-- Die Wochenliste liegt für alle Wochen in einem Speicher: Wochennummer × 10 Millionen + Abschüsse. So steht die laufende Woche von selbst oben.
+local JE_WOCHE = 10000000
+B.JE_WOCHE = JE_WOCHE
+local function wochenWert(k: number): number
+	return woche() * JE_WOCHE + math.min(k, JE_WOCHE - 1)
 end
 
 -- Level samt XP als eine ganze Zahl (so sortiert der Speicher richtig, auch bei gleichem Level) und zurück
@@ -75,14 +82,17 @@ local function anfrage<T>(id: string, f: (OrderedDataStore) -> T): T?
 	return nil
 end
 
--- Werte eines Spielers eintragen, soweit sie sich geändert haben. Wer seinen Stand nicht laden konnte, wird nicht eingetragen.
+-- Werte eines Spielers eintragen, soweit sie sich geändert haben. Wer seinen Stand nicht laden konnte, wird nicht eingetragen,
+-- ebenso die Testspieler aus Roblox Studio (Konto-Nummern unter 0): Mit API-Zugriff schreibt Studio in dieselben Listen wie das echte Spiel.
 function B.schreiben(sp: Player, p: any)
-	if ohneSpeicher or p.bs or not Spielstand.gespeichert(sp) then return end -- p.bs: Stand aus dem Besitzer-Menü
+	if ohneSpeicher or sp.UserId <= 0 or p.bs or not Spielstand.gespeichert(sp) then return end -- p.bs: Stand aus dem Besitzer-Menü
 	local w = werte(p)
 	for _, id in { "woche", "kills", "level" } do
 		local schluessel = lagerName(id) .. "/" .. sp.UserId
 		local v = math.floor(w[id])
-		if v > 0 and geschrieben[schluessel] ~= v and frei("SetIncrementSortedAsync") then
+		local da = v > 0
+		if id == "woche" then v = wochenWert(v) end
+		if da and geschrieben[schluessel] ~= v and frei("SetIncrementSortedAsync") then
 			if anfrage(id, function(l: OrderedDataStore): boolean
 				l:SetAsync(tostring(sp.UserId), v)
 				return true
@@ -96,13 +106,14 @@ end
 local function lesen(id: string)
 	if ohneSpeicher or not frei("GetSortedAsync") then return end
 	local seite: any = anfrage(id, function(l: OrderedDataStore): any
-		return l:GetSortedAsync(false, B.ANZAHL):GetCurrentPage()
+		return l:GetSortedAsync(false, B.ANZAHL + 10):GetCurrentPage()
 	end)
 	if type(seite) ~= "table" then return end
 	local liste: { Zeile } = {}
-	for _, x in seite do
+	for _, x in seite do -- ein paar mehr als nötig: Testspieler aus Studio und frühere Wochen fallen weg
 		local nr, v = tonumber(x.key), tonumber(x.value)
-		if nr and v then table.insert(liste, { id = nr, wert = v }) end
+		if v and id == "woche" then v = if math.floor(v / JE_WOCHE) == woche() then v % JE_WOCHE else nil end
+		if nr and v and nr > 0 then table.insert(liste, { id = nr, wert = v }) end
 	end
 	gelesen[id] = liste
 end

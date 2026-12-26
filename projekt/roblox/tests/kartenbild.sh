@@ -1,7 +1,7 @@
 #!/bin/sh
-# Kartenbild-Prüfungen: das neue Aussehen einzelner Karten (src/shared/Kartenbild.luau, src/client/Kartenlicht.luau, src/client/Anbau.luau).
+# Kartenbild-Prüfungen: das neue Aussehen einzelner Karten (src/shared/Kartenbild.luau, BildPolar, BildNeon, BildRost, BildStadt; src/client/Kartenlicht.luau, src/client/Anbau.luau).
 # Benutzt den Anfang von tests/spiel.test.luau (bis „-- 1) Server starten“) zum Laden der Module. Braucht „luau“.
-# Aufruf:  LUAU=/pfad/zu/luau sh tests/kartenbild.sh      (SAAT=<Zahl> für einen anderen Zufall)
+# Aufruf:  LUAU=/pfad/zu/luau sh tests/kartenbild.sh      (SAAT=<Zahl> für einen anderen Zufall, KARTEN=Großstadt,Werkhalle prüft nur die Bilder dieser Karten)
 cd "$(dirname "$0")/.." || exit 1
 T=$(mktemp -d); L=${LUAU:-luau}
 # Passen default.project.json und StoffDaten.luau zu tools/stoffe.json (Bilder, Kachel, mittlere Farbe)? Braucht Python; das von macOS wird nicht gestartet (es fragt nach Entwicklerwerkzeugen)
@@ -14,6 +14,7 @@ cp tests/mock.luau "$T/mock.luau"
 {
   echo "math.randomseed(${SAAT:-1})"
   echo "local FEST_SPUR = false"
+  echo "local NUR_KARTEN = \"${KARTEN:-}\""
   echo 'local M = require("./mock")'
   echo 'local MOD = {}'
   for f in src/shared/*.luau src/server/*.luau src/client/*.luau; do

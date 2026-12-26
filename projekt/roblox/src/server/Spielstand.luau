@@ -133,15 +133,17 @@ local function flicken(p: any)
 	p.skins["0"] = true
 	if type(p.bsv) ~= "table" then p.bsv = nil end
 	p.bs = p.bsv ~= nil
-	if p.skin ~= 0 and not p.skins[tostring(p.skin)] then p.skin = 0 end
+	-- (D.SKINS: Einen Skin, den erst eine neuere Fassung kennt, behält man, getragen wird er hier nicht – die Seite „Skins“ ginge sonst nicht auf)
+	if p.skin ~= 0 and not (D.SKINS[p.skin + 1] and p.skins[tostring(p.skin)]) then p.skin = 0 end
 	if p.sprache ~= "auto" and not Sprache.gibt(p.sprache) then p.sprache = "" end -- leer = nie gewählt; zählt wie „auto“
 	if p.hut ~= 0 and not (MD.HUETE[p.hut] and p.huete[tostring(p.hut)]) then p.hut = 0 end
-	-- Auren und Schussfarben: Als Besitz zählt nur, was es gibt; getragen wird nur, was einem gehört (die Nummer geht an alle Mitspieler)
+	-- Auren und Schussfarben: Unsinn fliegt hinaus. Eine saubere Nummer, die diese Fassung nicht kennt, bleibt stehen: Nach einem Update laufen alte
+	-- Server weiter, und wer dort hineingeht, behält so, was er auf einem neuen gekauft hat. Getragen wird nur, was es hier gibt und einem gehört.
 	for sorte, s in Zier.SORTEN do
 		local hat = p[s.besitz]
 		for k, v in hat do
 			local nr = if type(k) == "string" then tonumber(k) else nil
-			if v ~= true or not nr or tostring(nr) ~= k or not Zier.stueck(sorte, nr) then hat[k] = nil end
+			if v ~= true or not nr or tostring(nr) ~= k or nr ~= math.floor(nr) or nr < 1 or nr > 9999 then hat[k] = nil end
 		end
 		p[s.wahl] = Zier.traegt(p, sorte)
 	end
@@ -201,13 +203,21 @@ local function fremd(alt: any): boolean
 	return alt.sitz.id ~= SITZ and os.time() - (tonumber(alt.sitz.t) or 0) < S.SPERRE.alt
 end
 
--- Ein Ladeversuch: trägt diesen Server ein und holt den Stand. Ergebnis: "ok" mit dem Stand, "besetzt" (ein anderer Server hält ihn) oder "fehler".
+-- Für wen gilt das Laden gerade? Wer während eines zähen Ladens geht und auf denselben Server zurückkommt, ist ein neuer Spieler. Käme die alte Anfrage
+-- danach noch dran, zählte sie die Sitzungsnummer hoch, und die neue Sitzung dürfte nichts mehr speichern.
+local aktuell: { [number]: Player } = {}
+
+-- Ein Ladeversuch: trägt diesen Server ein und holt den Stand. Ergebnis: "ok" mit dem Stand, "besetzt" (ein anderer Server hält ihn), "weg" (er ist
+-- gegangen und schon wieder da: nichts wurde geschrieben) oder "fehler".
 -- übernehmen = auch dann nehmen, wenn ein anderer Server eingetragen ist
 local function versuchLaden(sp: Player, uebernehmen: boolean): (string, any)
-	local besetzt, nr = false, 0
+	local besetzt, weg, nr = false, false, 0
 	unterwegs += 1 -- das Laden trägt eine Sperre ein: Ginge der Server mittendrin zu, bliebe sie stehen und der nächste wartete 18 s auf niemanden
 	local ok, erg = pcall(function()
 		return (lager :: DataStore):UpdateAsync("u" .. sp.UserId, function(alt: any)
+			local wer = aktuell[sp.UserId]
+			weg = wer ~= nil and wer ~= sp
+			if weg then return nil end
 			-- Hält ein anderer Server den Stand noch fest, wird nichts geschrieben (nil bricht ab)
 			if fremd(alt) and not uebernehmen then
 				besetzt = true
@@ -224,6 +234,7 @@ local function versuchLaden(sp: Player, uebernehmen: boolean): (string, any)
 	end)
 	unterwegs -= 1
 	if not ok then return "fehler", erg end
+	if weg then return "weg", nil end
 	if besetzt then return "besetzt", nil end
 	geladen[sp] = true
 	sitzNr[sp] = nr
@@ -251,12 +262,11 @@ end
 -- später wiederholt – klappt es, gilt wieder der echte Stand und die Matches dieser Zeit werden darauf nachgetragen.
 S.NACHLADEN = { 20, 40, 60, 120 } -- Sekunden bis zum nächsten Versuch (danach immer der letzte Wert)
 S.nachgeholt = nil :: ((Player) -> ())? -- der echte Stand kam verspätet: Main zieht die Figur um
-local spaeter: { [Player]: { matches: { any }, laeuft: boolean } } = {}
-local function einholen(sp: Player): boolean
-	local e = spaeter[sp]
-	if not e or e.laeuft then return false end
-	e.laeuft = true
-	local wie, erg = versuchLaden(sp, false)
+type Spaeter = { matches: { any }, laeuft: boolean }
+local spaeter: { [Player]: Spaeter } = {}
+-- Die Antwort eines Ladeversuchs übernehmen, während der Ersatz-Stand gilt. Direkt nach versuchLaden rufen, ohne Warten dazwischen:
+-- Ab dort gilt der Stand als geladen, und ein Speichern schriebe sonst den Ersatz-Stand über den echten.
+local function eintreffen(sp: Player, e: Spaeter, wie: string, erg: any): boolean
 	e.laeuft = false
 	if wie ~= "ok" then return false end
 	if spaeter[sp] ~= e then -- inzwischen gegangen
@@ -270,6 +280,19 @@ local function einholen(sp: Player): boolean
 	for _, m in e.matches do S.abrechnen(sp, m) end
 	return true
 end
+local function einholen(sp: Player): boolean
+	local e = spaeter[sp]
+	if not e or e.laeuft then return false end
+	e.laeuft = true
+	return eintreffen(sp, e, versuchLaden(sp, false))
+end
+local function wiederDa(sp: Player, zahl: number)
+	Netz.holen("Meldung"):FireClient(sp, if zahl > 0 then "Dein Spielstand ist wieder da – deine Matches von eben sind eingetragen." else "Dein Spielstand ist wieder da – ab jetzt wird gespeichert.", true)
+	S.senden(sp)
+	local nachgeholt = S.nachgeholt
+	if nachgeholt then task.spawn(nachgeholt, sp) end
+	S.speichern(sp)
+end
 local function nachladen(sp: Player)
 	local e = spaeter[sp]
 	local i = 0
@@ -277,16 +300,45 @@ local function nachladen(sp: Player)
 		i += 1
 		task.wait(S.NACHLADEN[math.min(i, #S.NACHLADEN)])
 		if not sp.Parent or spaeter[sp] ~= e then return end
-		local zahl = #e.matches
 		if einholen(sp) then
-			Netz.holen("Meldung"):FireClient(sp, if zahl > 0 then "Dein Spielstand ist wieder da – deine Matches von eben sind eingetragen." else "Dein Spielstand ist wieder da – ab jetzt wird gespeichert.", true)
-			S.senden(sp)
-			local nachgeholt = S.nachgeholt
-			if nachgeholt then task.spawn(nachgeholt, sp) end
-			S.speichern(sp)
+			wiederDa(sp, #e.matches)
 			return
 		end
 	end
+end
+
+-- Antwortet der Speicher einfach nicht (kein Fehler, nur Stille), wartet niemand ewig ohne Figur: Nach „hinweis“ Sekunden kommt eine Meldung,
+-- nach „grenze“ Sekunden je Versuch der Ersatz-Stand. Der Versuch läuft weiter, seine späte Antwort wird übernommen; ein zweiter beginnt bis dahin nicht.
+S.GEDULD = { hinweis = 8, grenze = 12 }
+local function versuchMitGrenze(sp: Player, uebernehmen: boolean): (string, any)
+	local faden = coroutine.running()
+	local e: Spaeter = { matches = {}, laeuft = true }
+	local fertig, zaeh, wartet = false, false, false
+	local wie, erg = "", nil :: any
+	task.spawn(function()
+		local w, x = versuchLaden(sp, uebernehmen)
+		if zaeh then
+			if eintreffen(sp, e, w, x) then
+				wiederDa(sp, #e.matches)
+			elseif spaeter[sp] == e then
+				nachladen(sp)
+			end
+			return
+		end
+		fertig, wie, erg = true, w, x
+		if wartet then task.spawn(faden) end -- weckt S.laden sofort, ohne ein Bild zu warten
+	end)
+	if not fertig then
+		task.delay(S.GEDULD.grenze, function()
+			if fertig or zaeh then return end
+			zaeh = true
+			task.spawn(faden)
+		end)
+		wartet = true
+		coroutine.yield()
+	end
+	if zaeh then return "zaeh", e end
+	return wie, erg
 end
 
 -- So viele Abschiede (letztes Speichern) laufen je Spieler gerade: Kommt jemand sofort auf denselben Server zurück, wartet das Laden darauf.
@@ -296,15 +348,28 @@ local abschied: { [number]: number } = {}
 function S.laden(sp: Player)
 	local warteBis = os.clock() + 20
 	while (abschied[sp.UserId] or 0) > 0 and os.clock() < warteBis and sp.Parent do task.wait(0.1) end
+	if sp.Parent then aktuell[sp.UserId] = sp end -- erst jetzt: Der Abschied eben durfte seinen Stand noch holen und Matches nachtragen
 	local daten, wiederholen = nil, false
+	local offen: Spaeter? = nil -- ein Versuch, auf den niemand mehr wartet
 	if lager then
+		task.delay(S.GEDULD.hinweis, function()
+			if sp.Parent and not staende[sp] and not schliesst then
+				Netz.holen("Meldung"):FireClient(sp, "Dein Spielstand lädt noch. Einen Moment bitte …", true)
+			end
+		end)
 		local fehler, belegt = 0, 0
 		wiederholen = true
 		while true do
 			-- nach der Wartezeit wird ein Eintrag eines anderen Servers übernommen
-			local wie, erg = versuchLaden(sp, belegt >= S.SPERRE.versuche)
+			local wie, erg = versuchMitGrenze(sp, belegt >= S.SPERRE.versuche)
 			if wie == "ok" then
 				daten = erg
+				break
+			elseif wie == "zaeh" then
+				warn("[Blechduell] Laden dauert zu lange – weiter mit dem Ersatz-Stand")
+				offen = erg
+				break
+			elseif wie == "weg" then
 				break
 			elseif wie == "besetzt" then
 				belegt += 1
@@ -330,9 +395,9 @@ function S.laden(sp: Player)
 	end
 	staende[sp] = flicken(daten)
 	if wiederholen and not geladen[sp] then
-		spaeter[sp] = { matches = {}, laeuft = false }
+		spaeter[sp] = offen or { matches = {}, laeuft = false }
 		Netz.holen("Meldung"):FireClient(sp, "Dein Spielstand lädt gerade nicht. Spiel ruhig los – deine Matches werden nachgetragen, sobald es klappt.", false)
-		task.spawn(nachladen, sp)
+		if not offen then task.spawn(nachladen, sp) end -- sonst geht es weiter, wenn die Antwort da ist (versuchMitGrenze)
 	end
 	S.senden(sp)
 end
@@ -1440,6 +1505,7 @@ function S.start()
 		geladen[sp] = nil
 		sitzNr[sp] = nil
 		gehend[sp] = nil
+		if aktuell[sp.UserId] == sp then aktuell[sp.UserId] = nil end
 	end)
 	game:BindToClose(function()
 		schliesst = true

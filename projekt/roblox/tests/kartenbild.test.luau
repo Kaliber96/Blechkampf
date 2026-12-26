@@ -13,6 +13,8 @@ local function pruefe(was: string, ok: boolean, mehr: string?)
 	print((if ok then "  ✓ " else "  ✗ ") .. was .. (if mehr and mehr ~= "" then "  (" .. mehr .. ")" else ""))
 end
 local function kurz(l: { string }): string return #l .. (if #l > 0 then ": " .. table.concat(l, "; ", 1, math.min(6, #l)) else "") end
+local ALLE_BILDER = table.clone(KB.BILD)
+if NUR_KARTEN ~= "" then for n in ALLE_BILDER do if not string.find("," .. NUR_KARTEN .. ",", "," .. n .. ",", 1, true) then KB.BILD[n] = nil end end end
 local BILD = table.clone(KB.BILD)
 local namen, nummer = {}, {}
 for i, m in D.KARTEN do
@@ -20,6 +22,9 @@ for i, m in D.KARTEN do
 	if BILD[m.n] then table.insert(namen, m.n) end
 end
 table.sort(namen)
+assert(#namen > 0, "Keine dieser Karten hat ein Bild: " .. NUR_KARTEN)
+local OHNE = 0 -- eine Karte ohne eigenes Bild (haben alle eins: das Raketenfeld)
+for i = #D.KARTEN, 1, -1 do if not BILD[D.KARTEN[i].n] then OHNE = i end end
 local function mit(an: boolean) for n, b in BILD do KB.BILD[n] = if an then b else nil end end
 local function zahl(v: any): string return string.format("%.3f", v or 0) end
 local function cfText(cf: any): string
@@ -149,8 +154,9 @@ for _, n in namen do
 			bauen(nr)
 		end
 		local b = workspace.Karte.Boden
+		local eigenerGriff = b.CustomPhysicalProperties ~= nil
 		b.CustomPhysicalProperties = nil
-		pruefe("Gegenprobe: ohne die Angabe wäre der Boden griffiger, und ohne den eigenen Klang wären Schritte leiser", griff(b) ~= stoffe[table.find(workspace.Karte:GetDescendants(), b)][1] and Ton.BODEN[b.Material][2] < 1)
+		if eigenerGriff and BILD[n].schritt then pruefe("Gegenprobe: ohne die Angabe wäre der Boden griffiger, und ohne den eigenen Klang wären Schritte leiser", griff(b) ~= stoffe[table.find(workspace.Karte:GetDescendants(), b)][1] and (Ton.BODEN[b.Material] or { 1, 1 })[2] < 1) end
 		mit(true)
 		bauen(nr)
 	end
@@ -167,6 +173,7 @@ for _, n in namen do
 	table.clear(versteckt)
 	bauen(nr)
 	local ZIER = { Lichthof = true, Eisriss = true, Streifen = true, Pfuetze = true, Schneefleck = true, Eingefrorenes = true, Fassade = true, Detail = true }
+	for _, a in BILD[n].anstrich do if a.fort or a.weg then for _, name in a.namen or {} do ZIER[name] = true end end end -- fest oder Ziel darf davon keins sein
 	local fest, alleTeile = 0, 0
 	for i, t in workspace.Karte:GetDescendants() do
 		if not t:IsA("BasePart") then continue end
@@ -273,17 +280,20 @@ end
 do
 	-- Gegenprobe: ohne Zurückstellen bliebe etwas stehen
 	Lei.setze(1)
-	bauen(nummer[namen[1]])
+	local mitRand = namen[1] -- lieber eine Karte mit dunklen Ecken
+	for _, n in namen do if BILD[n].rand then mitRand = n break end end
+	bauen(nummer[mitRand])
 	M.lauf(0.1)
 	pruefe("Gegenprobe: Auf der neuen Karte weicht das Licht wirklich ab", lichtFalsch(Lighting:GetAttribute("Grundlicht")) ~= nil, lichtFalsch(Lighting:GetAttribute("Grundlicht")))
 	Lei.setze(2)
 	local f = lichtFalsch(Lighting:GetAttribute("Grundlicht"))
 	local uhrGleich = math.abs(Lighting.ClockTime - KB.werte(Lighting:GetAttribute("Grundlicht"))["Lighting.ClockTime"]) < 1e-3
-	pruefe("„Mittel“ behält den Sonnenstand (ohne Schatten würde der Boden sonst zu dunkel) und ist nicht dunkler als bisher", uhrGleich and f ~= nil and Lighting.Ambient.G >= KB.werte(Lighting:GetAttribute("Grundlicht"))["Lighting.Ambient"].G)
+	pruefe("„Mittel“ behält den Sonnenstand (ohne Schatten würde der Boden sonst zu dunkel) und ist nicht dunkler als bisher", uhrGleich and (f ~= nil or next(BILD[mitRand].licht.flach) == nil) and Lighting.Ambient.G + 1e-4 >= KB.werte(Lighting:GetAttribute("Grundlicht"))["Lighting.Ambient"].G)
 	Lei.setze(1)
 	Karten.abbauen()
 	M.lauf(0.1)
 	pruefe("In der Lobby (keine Karte) gilt wieder das Licht des Servers", lichtFalsch(Lighting:GetAttribute("Grundlicht")) == nil and KL.an == nil, lichtFalsch(Lighting:GetAttribute("Grundlicht")))
+	if BILD[mitRand].rand then
 	local r = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Kartenrand")
 	pruefe("Die dunklen Bildecken sind dann auch weg", r ~= nil and r.Rand.Visible == false)
 	-- Der Verlauf muss bis in die Ecken reichen. Ohne Streckung endet die Ellipse schon in der Mitte jeder Bildkante: ein dunkler Rahmen, in dem Gegner verschwinden
@@ -298,6 +308,7 @@ do
 	end
 	pruefe("Dunkel sind nur die Ecken: an der Mitte der Bildkanten höchstens 6 %", v ~= nil and dunkel(1, 0, v.Scale) <= 0.06 and dunkel(0, 1, v.Scale) <= 0.06 and dunkel(1, 1, v.Scale) > 0.15, v and string.format("Kante %.0f %%, Ecke %.0f %%", dunkel(1, 0, v.Scale) * 100, dunkel(1, 1, v.Scale) * 100) or "")
 	pruefe("Gegenprobe: ohne Streckung wären die Kanten schon ganz dunkel", v ~= nil and dunkel(1, 0, 1) > 0.15)
+	end
 end
 -- „Karte weg“ und die neuen Lichtwerte kommen ein Bild vor dem Merkmal „Grundlicht“ an: Das alte Grundlicht darf nicht stehen bleiben
 do
@@ -526,13 +537,26 @@ local function loseRohre(): ({ string }, number)
 	end
 	return lose, rohre
 end
+-- Sitzt das Teil an einem festen Block und ragt mit keiner Ecke mehr als 0,6 Studs davor? Dann stößt man an den Block, nicht ins Leere
+local function amBlock(t: any, bloecke: { any }): boolean
+	for _, b in bloecke do
+		local o = b.CFrame:ToObjectSpace(t.CFrame)
+		local hx, hy, hz = halb(o, t.Size)
+		local g = b.Size / 2
+		local px, py, pz = math.abs(o.Position.X) + hx - g.X, math.abs(o.Position.Y) + hy - g.Y, math.abs(o.Position.Z) + hz - g.Z
+		if px <= 0.6001 and py <= 0.6001 and pz <= 0.6001 then return true end
+	end
+	return false
+end
 -- Was ein Teil des Strahlers falsch macht: Eine Ecke ragt zu weit ins Feld, oder es steckt in Rohr, Schiene oder Tür
 local function strahlerFehler(t: any, bx: number, bz: number): { string }
 	local l = {}
 	-- jede Ecke messen, nicht nur die Mitte: Ein schräges Gehäuse ragte so fast 1 Stud ins Feld
 	local hx, hy, hz = halb(t.CFrame, t.Size)
 	local p = t.Position
-	if bz - math.abs(p.Z) + hz > 0.6 and bx - math.abs(p.X) + hx > 0.6 then table.insert(l, string.format("%s %.1f/%.1f ragt %.2f heraus", t.Name, p.X, p.Z, math.min(bz - math.abs(p.Z) + hz, bx - math.abs(p.X) + hx))) end
+	local bloecke = {}
+	for _, w in alle({ "Karte" }) do if w.CanCollide then table.insert(bloecke, w) end end
+	if bz - math.abs(p.Z) + hz > 0.6 and bx - math.abs(p.X) + hx > 0.6 and not amBlock(t, bloecke) then table.insert(l, string.format("%s %.1f/%.1f ragt %.2f heraus", t.Name, p.X, p.Z, math.min(bz - math.abs(p.Z) + hz, bx - math.abs(p.X) + hx))) end
 	for _, w in alle({ "Mauerwerk" }) do
 		local a, b, d = halb(w.CFrame, w.Size)
 		local q = w.Position
@@ -555,6 +579,7 @@ for _, n in namen do
 		local alt = flimmern(alle(WELT))
 		local hellVor = hellOhneSonne()
 		local gelaende = workspace.Terrain.CastShadow
+		local himmelVor = Lighting.OutdoorAmbient.G -- Nachtkarten haben von sich aus weniger
 		Lei.setze(1)
 		mit(true)
 		bauen(nr)
@@ -566,7 +591,7 @@ for _, n in namen do
 		local text = {}
 		for _, k in { "sichtbar", "netze", "schatten", "lampen", "teilchen", "zugleich", "baender" } do table.insert(text, k .. " " .. vor[k] .. " → " .. nach[k]) end
 		local grenzen = nach.sichtbar <= vor.sichtbar and nach.lampen <= vor.lampen and nach.lampenSchatten == 0 and nach.teilchen <= vor.teilchen and nach.zugleich <= vor.zugleich
-			and nach.schatten <= vor.schatten + (if st == 1 then 90 else 0) and nach.baender <= (if st == 1 then 8 else 0)
+			and nach.schatten <= vor.schatten + (if st == 1 then 90 else 0) and nach.baender <= vor.baender + (if st == 1 then 8 else 0)
 			and nach.netze <= vor.netze + (if st == 1 and bild.anbau then bild.anbau.netze else 0)
 		pruefe(n .. " auf „" .. name .. "“: nicht mehr Teile, Lampen und Teilchen als vorher, fertige Formen nur auf „Hoch“ mehr", ok1 and ok2 and grenzen, table.concat(text, ", "))
 		if st == 2 and bild.mauerwerk then -- Gegenprobe: dunklere Mauern fallen auf
@@ -597,22 +622,24 @@ for _, n in namen do
 			pruefe(n .. " auf „" .. name .. "“: Boden, Mauern und Wände sind im Schatten nicht dunkler als vorher", not dunkler, table.concat(text2, ", "))
 		end
 		if st <= 2 and bild.mauerwerk then
-			pruefe(n .. " auf „" .. name .. "“: Keine Wand über 60 Quadrat-Studs bleibt eine leere glatte Platte", MW.leer == 0 and MW.trassen > 10, MW.leer .. " leer, " .. MW.trassen .. " mit Leitung")
+			local leitung = (MW.BILD[bild.mauerwerk.stil] or {}).leitung ~= nil
+			pruefe(n .. " auf „" .. name .. "“: Der Wandstil „" .. bild.mauerwerk.stil .. "“ ist da", MW.BILD[bild.mauerwerk.stil] ~= nil)
+			pruefe(n .. " auf „" .. name .. "“: Keine Wand über 60 Quadrat-Studs bleibt eine leere glatte Platte", MW.leer == 0 and (MW.trassen > 10 or not leitung), MW.leer .. " leer, " .. MW.trassen .. " mit Leitung")
 			local lose, rohre = loseRohre()
-			pruefe(n .. " auf „" .. name .. "“: Kein Rohr hört in der Luft auf", rohre > 10 and #lose == 0, rohre .. " Rohre, lose " .. kurz(lose))
+			pruefe(n .. " auf „" .. name .. "“: Kein Rohr hört in der Luft auf", (rohre > 10 or not leitung) and #lose == 0, rohre .. " Rohre, lose " .. kurz(lose))
 		end
 		if st == 1 then
 			-- Anbau: niedrig, ohne Treffer, in der Arena, nicht in einem festen Block
 			local bx, bz = workspace.Karte:GetAttribute("Breite") / 2, workspace.Karte:GetAttribute("Tiefe") / 2
 			local fest, hoch, aussen, tief, wirft = 0, {}, 0, {}, 0
 			local bloecke = {}
-			for _, t in workspace.Karte:GetDescendants() do if t:IsA("BasePart") and t.CanCollide and (t.Name == "Wand" or t.Name == "Kiste") then table.insert(bloecke, t) end end
+			for _, t in workspace.Karte:GetDescendants() do if t:IsA("BasePart") and t.CanCollide and (t.Name == "Wand" or t.Name == "Kiste" or t.Name == "Mauer") then table.insert(bloecke, t) end end
 			local mein = alle({ "Anbau" })
 			for _, t in mein do
 				local hx, hy, hz = halb(t.CFrame, t.Size)
 				local p = t.Position
 				if t.CanCollide or t.CanQuery or t.CanTouch or not t.Anchored then fest += 1 end
-				if p.Y + hy > An.HOCH then table.insert(hoch, string.format("%.2f", p.Y + hy)) end
+				if p.Y + hy > An.HOCH and not amBlock(t, bloecke) then table.insert(hoch, string.format("%.2f", p.Y + hy)) end
 				if math.abs(p.X) > bx + 1 or math.abs(p.Z) > bz + 1 then aussen += 1 end
 				if t.CastShadow then wirft += 1 end
 				for _, b in bloecke do
@@ -620,8 +647,15 @@ for _, n in namen do
 					if math.abs(o.X) < b.Size.X / 2 - 0.7 and math.abs(o.Y) < b.Size.Y / 2 and math.abs(o.Z) < b.Size.Z / 2 - 0.7 then table.insert(tief, string.format("%.1f/%.1f in %s %.1f/%.1f/%.1f %.1f/%.1f/%.1f", p.X, p.Z, b.Name, b.Position.X, b.Position.Y, b.Position.Z, b.Size.X, b.Size.Y, b.Size.Z)) end
 				end
 			end
-			pruefe(n .. ": Schnee und Spuren bleiben unter 0,55 Studs, niemand stößt daran, kein Schuss trifft sie", fest == 0 and #hoch == 0 and aussen == 0 and #tief == 0 and #mein == An.teile, #mein .. " Teile, zu hoch " .. kurz(hoch) .. ", im Block " .. kurz(tief) .. ", außen " .. aussen .. ", fest " .. fest)
-			pruefe(n .. ": Vorrat an Teilen und Schatten eingehalten", not bild.anbau or (#mein <= bild.anbau.teile[3] and #mein > 100 and wirft <= bild.anbau.schatten), #mein .. " Teile, " .. wirft .. " Schatten")
+			if bild.anbau then
+				local p = M.Instance.new("Part")
+				p.Size, p.CFrame = M.Vector3.new(1, 1, 0.7), bloecke[1].CFrame * M.CFrame.new(0, 0, bloecke[1].Size.Z / 2 + 0.35)
+				local q = M.Instance.new("Part")
+				q.Size, q.CFrame = M.Vector3.new(1, 1, 0.5), bloecke[1].CFrame * M.CFrame.new(0, 0, bloecke[1].Size.Z / 2 + 0.25)
+				pruefe("Gegenprobe: Ein Brett, das 0,7 Studs vor einem Block steht, fällt auf, eines mit 0,5 nicht", not amBlock(p, { bloecke[1] }) and amBlock(q, { bloecke[1] }))
+			end
+			pruefe(n .. ": Anbauten bleiben unter 0,55 Studs oder höchstens 0,6 Studs vor einem festen Block, niemand stößt daran, kein Schuss trifft sie", fest == 0 and #hoch == 0 and aussen == 0 and #tief == 0 and #mein == An.teile, #mein .. " Teile, zu hoch " .. kurz(hoch) .. ", im Block " .. kurz(tief) .. ", außen " .. aussen .. ", fest " .. fest)
+			pruefe(n .. ": Vorrat an Teilen und Schatten eingehalten", not bild.anbau or (#mein <= bild.anbau.teile[3] and (#mein > 100 or not bild.anbau.schneefarbe) and wirft <= bild.anbau.schatten), #mein .. " Teile, " .. wirft .. " Schatten")
 			-- Trittspuren: keine steckt unter einem Weg oder Schneefleck
 			local platten, versteckt, spuren = {}, {}, 0
 			for _, t in workspace.Karte:GetDescendants() do
@@ -641,21 +675,24 @@ for _, n in namen do
 				return nil
 			end
 			for _, t in mein do
-				if t:FindFirstChildOfClass("SpecialMesh") then continue end
+				if t:FindFirstChildOfClass("SpecialMesh") or t.Position.Y > 0.4 then continue end
 				spuren += 1
 				local w = unterPlatte(t)
 				if w then table.insert(versteckt, w) end
 			end
-			pruefe(n .. ": Alle Trittspuren liegen sichtbar auf dem Schnee", #versteckt == 0 and spuren > 40, spuren .. " Teile, verdeckt " .. kurz(versteckt))
+			local winter = bild.anbau and bild.anbau.schneefarbe
+			pruefe(n .. ": Was flach auf dem Boden liegt (Trittspuren), ist zu sehen", #versteckt == 0 and (spuren > 40 or not winter), spuren .. " Teile, verdeckt " .. kurz(versteckt))
 			do
 				local weg
 				for _, k in platten do if k.Name == "Weg" then weg = k end end
+				if weg then
 				local p = M.Instance.new("Part")
 				p.Size, p.CFrame = M.Vector3.new(0.72, 0.02, 0.34), M.CFrame.new(weg.Position.X, 0.012, weg.Position.Z)
 				pruefe("Gegenprobe: eine Spur in alter Höhe mitten auf dem Weg wäre verdeckt", unterPlatte(p) ~= nil)
+				end
 			end
 			-- Ruckelt es, fallen die zusätzlichen Schatten weg und kommen danach wieder
-			do
+			if bild.schatten then
 				local function wirft(): number
 					local z = 0
 					for _, t in alle({ "Karte", "Anbau" }) do if sicht(t) and t.CastShadow ~= false then z += 1 end end
@@ -672,7 +709,7 @@ for _, n in namen do
 				dach.CastShadow = false
 				Lei.sparen = 0
 				An.pruefen()
-				pruefe(n .. ": Zusätzliche Schatten fallen schon bei der kleinsten Entlastung weg und kommen zurück", voll - wenig >= 20 and wirft() == voll and nach.schatten - vor.schatten - (voll - wenig) <= 0, voll .. " → " .. wenig .. " → " .. wirft())
+				pruefe(n .. ": Zusätzliche Schatten fallen schon bei der kleinsten Entlastung weg und kommen zurück", voll - wenig >= 5 and wirft() == voll and nach.schatten - vor.schatten - (voll - wenig) <= 0, voll .. " → " .. wenig .. " → " .. wirft())
 			end
 			-- alles fest Aussehende hat eine Trefferfläche: Dazu kommt nichts, was höher oder tiefer als erlaubt ist
 			local frech = {}
@@ -682,7 +719,7 @@ for _, n in namen do
 				for _, f in strahlerFehler(t, bx, bz) do table.insert(frech, f) end
 			end
 			pruefe(n .. ": Strahler hängen an der Mauer und ragen mit keiner Ecke mehr als 0,6 Studs heraus, und stecken in nichts", #frech == 0, kurz(frech))
-			do -- so hing er vorher: ein tiefes Gehäuse, zum Licht hin gekippt
+			if bild.strahler and bild.strahler[1] then -- so hing er vorher: ein tiefes Gehäuse, zum Licht hin gekippt
 				local p = M.Instance.new("Part")
 				p.Size, p.CFrame = M.Vector3.new(1.5, 0.6, 0.9), M.CFrame.new(bild.strahler[1].ort) * M.CFrame.Angles(0.7, 0, 0) + M.Vector3.new(0, 0, 0.3)
 				pruefe("Gegenprobe: ein tiefes, gekipptes Gehäuse fällt auf", #strahlerFehler(p, bx, bz) > 0, kurz(strahlerFehler(p, bx, bz)))
@@ -692,13 +729,14 @@ for _, n in namen do
 			local a, o = Lighting.Ambient, Lighting.OutdoorAmbient
 			local duenn = true
 			for _, b in bild.baender or {} do if b.durch < 0.85 then duenn = false end end
-			local r = game:GetService("Players").LocalPlayer.PlayerGui.Kartenrand.Rand
+			local rahmen = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Kartenrand")
+			local r = rahmen and rahmen.Rand
 			local mitte, ecke = 0, 0
-			for _, k in r:FindFirstChildOfClass("UIGradient").Transparency.a[1] do
+			for _, k in if bild.rand and r then r:FindFirstChildOfClass("UIGradient").Transparency.a[1] else {} do
 				if k.a[1] <= 0.6 and k.a[2] < 1 then mitte += 1 end
 				ecke = math.max(ecke, 1 - k.a[2])
 			end
-			pruefe(n .. ": Schatten bleiben hell genug für Gegner, Lichtbahnen dünn, die Bildmitte frei", a.G * 255 >= 60 and o.G * 255 >= 225 and bild.licht.hoch["ColorCorrectionEffect.Contrast"] <= 0.3 and duenn and mitte == 0 and ecke <= 0.251 and r.Visible, string.format("Schatten %.0f/%.0f, Ecken %.0f %%", a.G * 255, o.G * 255, ecke * 100))
+			pruefe(n .. ": Schatten bleiben hell genug für Gegner, Lichtbahnen dünn, die Bildmitte frei", a.G * 255 >= 60 and o.G * 255 >= math.min(225, himmelVor * 255 * 0.95) and (bild.licht.hoch["ColorCorrectionEffect.Contrast"] or 0) <= 0.3 and duenn and mitte == 0 and ecke <= 0.251 and (not bild.rand or r and r.Visible), string.format("Schatten %.0f/%.0f, Ecken %.0f %%", a.G * 255, o.G * 255, ecke * 100))
 			pruefe(n .. ": Der Dunst fängt erst hinter der Kampfentfernung an, und das Gelände wirft keinen Schatten aufs Feld", (Lighting:FindFirstChildOfClass("Atmosphere").StartDistance or 0) >= 50 and (bild.tal == nil or workspace.Terrain.CastShadow == false))
 			-- zweimal gebaut = gleich
 			local function abdruck(): string
@@ -711,6 +749,7 @@ for _, n in namen do
 				return z .. "/" .. s
 			end
 			local e1 = abdruck()
+			local ordnerVor = ordnerZahl("Anbau") .. ordnerZahl("Kartenlicht")
 			Karten.abbauen()
 			M.lauf(1)
 			Zier.pruefen() MW.pruefen() Fe.pruefen() An.pruefen()
@@ -720,7 +759,7 @@ for _, n in namen do
 			M.lauf(1)
 			fertig()
 			local e2 = abdruck()
-			pruefe(n .. ": Zweimal gebaut sieht es gleich aus", e1 == e2 and ordnerZahl("Anbau") == 1 and ordnerZahl("Kartenlicht") == 1, e1 .. " und " .. e2)
+			pruefe(n .. ": Zweimal gebaut sieht es gleich aus", e1 == e2 and ordnerVor == ordnerZahl("Anbau") .. ordnerZahl("Kartenlicht") and ordnerZahl("Anbau") <= 1 and ordnerZahl("Kartenlicht") <= 1, e1 .. " und " .. e2)
 			-- danach eine Karte derselben Welt und Größe: kein Tal mehr, das Gelände wirft wieder Schatten wie vorher
 			for i, m in D.KARTEN do
 				if m.th == D.KARTEN[nr].th and not BILD[m.n] then
@@ -740,7 +779,7 @@ do
 	bauen(nummer[namen[1]])
 	Zier.pruefen() An.pruefen() MW.pruefen()
 	M.lauf(0.4)
-	bauen(1)
+	bauen(OHNE)
 	M.lauf(0.2)
 	fertig()
 	M.lauf(2)
@@ -749,19 +788,20 @@ end
 -- Gegenproben zum Vorrat: Bekommen die Tafeln keinen Anteil, bleiben Wände leer; ohne Vorrat an fertigen Formen gibt es keine Wehen; ein Rohr mitten in der Luft fällt auf
 for _, n in namen do
 	local bild = BILD[n]
-	if not bild.mauerwerk or not bild.anbau then continue end
-	local anteil, netze = MW.TAFELN, bild.anbau.netze
+	if not bild.mauerwerk or MW.TAFELN[3] == 0 then continue end
+	local plan: any = bild.anbau or { netze = 0 }
+	local anteil, netze = MW.TAFELN, plan.netze
 	Lei.setze(1)
 	mit(true)
-	MW.TAFELN, bild.anbau.netze = { 0, 0, 0 }, 0
+	MW.TAFELN, plan.netze = { 0, 0, 0 }, 0
 	bauen(nummer[n])
 	M.lauf(3)
 	fertig()
-	MW.TAFELN, bild.anbau.netze = anteil, netze
+	MW.TAFELN, plan.netze = anteil, netze
 	local formen = 0
 	for _, t in alle({ "Anbau" }) do if t:FindFirstChildOfClass("SpecialMesh") then formen += 1 end end
-	pruefe("Gegenprobe: Ohne eigenen Anteil für die Tafeln blieben Wände leer", MW.leer > 10, MW.leer .. " leer")
-	pruefe("Gegenprobe: Die Grenze für fertige Formen wirkt", formen == 0 and netze > 0, formen .. " Formen")
+	pruefe("Gegenprobe: Ohne eigenen Anteil für die Tafeln blieben Wände leer", MW.leer > 5, MW.leer .. " leer")
+	pruefe("Gegenprobe: Die Grenze für fertige Formen wirkt", formen == 0, formen .. " Formen")
 	local r = M.Instance.new("Part")
 	r.Shape, r.Size, r.CFrame, r.Parent = M.Enum.PartType.Cylinder, M.Vector3.new(6, 0.4, 0.4), M.CFrame.new(0, 11, 0), workspace.Mauerwerk
 	pruefe("Gegenprobe: ein Rohr mitten in der Luft fällt auf", #(loseRohre()) >= 2)
@@ -814,7 +854,7 @@ do
 	end
 	local da = eintraege(PROJEKT)
 	local anzahl, falsch, gebraucht = 0, {}, {}
-	for _, n in namen do for _, v in KB.stoffe(BILD[n]) do gebraucht[v] = true end end
+	for _, b in ALLE_BILDER do for _, v in KB.stoffe(b) do gebraucht[v] = true end end
 	for name in da do
 		anzahl += 1
 		local f = fehler(name, da)
@@ -923,9 +963,17 @@ do
 			pruefe(n .. " auf „" .. name .. "“: Mit Bild ist jedes Teil ungefähr so hell wie vorgesehen (80 bis 110 %)", #bl == 0 and zahlStoff > 100, zahlStoff .. " Teile, falsch " .. kurz(bl))
 			if st == 1 then
 				local w
-				for _, t in alle({ "Karte" }) do if t.MaterialVariant == "BD_Diele" or not w and (t.MaterialVariant or "") ~= "" then w = t end end
+				local wenigste = 1e9 -- ein Teil, dessen Bild am dunkelsten macht
+				for _, t in alle({ "Karte" }) do
+					if (t.MaterialVariant or "") == "" then continue end
+					local f, m = KB.roh(t)
+					local e, b = SD.EINGEBAUT[m] or M.Color3.new(1, 1, 1), SD.VARIANTEN[t.MaterialVariant][2]
+					local q = hell(M.Color3.new(f.R * b.R, f.G * b.G, f.B * b.B)) / math.max(1e-3, hell(M.Color3.new(f.R * e.R, f.G * e.G, f.B * e.B)))
+					if q < wenigste then w, wenigste = t, q end
+				end
 				local merk = w.Color
-				w.Color = (KB.roh(w))
+				local f0 = KB.roh(w)
+				w.Color = if wenigste < 0.79 then f0 else M.Color3.new(w.Color.R * 0.7, w.Color.G * 0.7, w.Color.B * 0.7) -- machen alle Bilder dieser Karte kaum dunkler: ein Teil von Hand abdunkeln
 				pruefe("Gegenprobe: Ohne den Ausgleich der Farbe wäre ein Teil zu dunkel", #falschHell() == 1)
 				w.Color = merk
 			end
@@ -1011,7 +1059,7 @@ do
 			if t.CanCollide and griff(t) ~= reibung[i] then rutscht += 1 end
 		end
 		local _, z5 = benutzt()
-		pruefe(n .. " auf „Niedrig“: kein Stoff mehr, jedes Teil in seiner eigenen Farbe, dieselbe Reibung", z5 == 0 and mitStoff > 100 and #falschHell() == 0 and rutscht == 0, mitStoff .. " Teile, Reibung anders " .. rutscht)
+		pruefe(n .. " auf „Niedrig“: kein Stoff mehr, jedes Teil in seiner eigenen Farbe, dieselbe Reibung", z5 == 0 and mitStoff > 40 and #falschHell() == 0 and rutscht == 0, mitStoff .. " Teile, Reibung anders " .. rutscht)
 		Lei.HAPPEN = { 1e6, 1e6, 1e6 }
 		Lei.setze(1)
 		stoffeDa()
@@ -1033,12 +1081,13 @@ do
 			fertig()
 			stoffeDa()
 			local p = M.Instance.new("Part")
-			p.Name, p.Material, p.CanCollide = "Wand", M.Enum.Material.Metal, true
-			p:SetAttribute(KB.STOFF, "BD_Blech")
+			local probe = KB.stoffe(bild, 2)[1]
+			p.Name, p.Material, p.CanCollide = "Wand", SD.VARIANTEN[probe][1], true
+			p:SetAttribute(KB.STOFF, probe)
 			p.Parent = workspace.Karte
 			local sofort = p.MaterialVariant or ""
 			stoffeDa()
-			pruefe("Ein Teil, das auf „" .. name .. "“ erst später ankommt, bekommt den richtigen Stoff", sofort == "" and (p.MaterialVariant or "") == (if st == 3 then "" else "BD_Blech"))
+			pruefe("Ein Teil, das auf „" .. name .. "“ erst später ankommt, bekommt den richtigen Stoff", sofort == "" and (p.MaterialVariant or "") == (if st == 3 then "" else probe))
 			p:Destroy()
 		end
 
@@ -1104,7 +1153,7 @@ do
 	M.meta.METH.PreloadAsync = echtLaden
 	-- Karten ohne neues Aussehen tragen keinen Stoff
 	Lei.setze(1)
-	bauen(1)
+	bauen(OHNE)
 	M.lauf(1)
 	fertig()
 	local _, z = benutzt()

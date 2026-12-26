@@ -1313,5 +1313,8 @@ local T: { string } = {
 	"{1} edelstenen in plaats van een mythische aura",
 	"Verder alleen munten, paspunten en edelstenen.",
 	"Je hebt alle items van de verzameling. Alleen in de Drakenkist zit nog iets nieuws: mythische aura's.",
+	"VUUR, MIKKEN, HERLADEN, HURKEN en SPRINT rechtsonder",
+	"Je voortgang wordt nog geladen. Een momentje…",
+	"C = hurken",
 }
 return T
