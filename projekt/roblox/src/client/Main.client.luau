@@ -710,12 +710,13 @@ local function blickFrei(cam: Camera, wurzel: BasePart)
 	local kopf = wurzel.Position + Vector3.new(0, 1.5, 0)
 	local mitte = Vector3.new(-kopf.X, 0, -kopf.Z)
 	mitte = if mitte.Magnitude > 1 then mitte.Unit else Vector3.new(0, 0, -1)
+	local zug = if Gui.stand and Gui.stand.modus == "zm" then 0 else 0.45 -- die Zombie-Karte besteht aus Räumen: Dort führt der Zug zur Mitte vor eine Wand
 	local bester, wert = mitte, -1
 	for i = 0, 15 do
 		local w = i / 16 * math.pi * 2
 		local r = Vector3.new(math.cos(w), 0, math.sin(w))
 		local t = workspace:Raycast(kopf, r * 80, freiParams)
-		local v = (if t then (t.Position - kopf).Magnitude else 80) * (1 + 0.45 * r:Dot(mitte))
+		local v = (if t then (t.Position - kopf).Magnitude else 80) * (1 + zug * r:Dot(mitte))
 		if v > wert then bester, wert = r, v end
 	end
 	cam.CFrame = CFrame.lookAt(kopf, kopf + bester)

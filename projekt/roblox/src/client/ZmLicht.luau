@@ -7,7 +7,7 @@ local Leistung = require(script.Parent.Leistung)
 local ZL = {}
 ZL.ZAHL = { 5, 10, 18 } -- leuchtende Lampen auf Niedrig, Mittel, Hoch
 ZL.STATIONEN = { 2, 5, 9 } -- dazu so viele kleine Lichter an den Dingen zum Kaufen (ZmMoebel.luau)
-ZL.STOCK = 2.6 -- eine Lampe in einem anderen Stockwerk zählt so viel weiter weg: Durch die Decke scheint sie nicht
+ZL.STOCK = 6 -- eine Lampe in einem anderen Stockwerk zählt je Stud Höhe so viel weiter weg: erst die im eigenen Raum (in Studio brannten 6 von 18 im Keller unter dem Spieler)
 ZL.WEIT = 130 -- weiter weg leuchtet keine
 
 type Lampe = { l: PointLight, p: BasePart, d: number }
@@ -61,7 +61,7 @@ function ZL.pruefen()
 	local function naechste(liste: { Lampe }, darf: number, weit: number)
 		for _, x in liste do
 			local v = x.p.Position - o
-			x.d = math.sqrt(v.X * v.X + v.Z * v.Z + (math.max(0, math.abs(v.Y) - 9) * ZL.STOCK) ^ 2)
+			x.d = math.sqrt(v.X * v.X + v.Z * v.Z + (math.max(0, -v.Y, v.Y - 13) * ZL.STOCK) ^ 2) -- die eigene Decke hängt 5 bis 13 Studs über den Augen; tiefer als die Augen heißt: Stockwerk darunter
 			if liste == stationen and not strom and x.p:GetAttribute("Lampe") ~= nil then x.d = math.huge end
 		end
 		table.sort(liste, function(a: Lampe, b: Lampe): boolean return a.d < b.d end)

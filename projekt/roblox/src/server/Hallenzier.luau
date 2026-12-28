@@ -156,13 +156,13 @@ function Z.promenade(o: Instance, mitte: Vector3)
 	end
 	-- Name der Halle auf der Stirnwand über den Fenstern
 	local b = W.platz(0, HM.RADIUS - 2.2)
-	kasten(b, 62, 10.5, 0.8, 0, 51.6, 0, F.dunkel, M.Metal, S.platten, false, nil, nil, nil, "Namenstafel")
-	Z.name(kasten(b, 60, 9.5, 0.2, 0, 51.6, 0.5, F.schwarz, M.Metal, nil, false, nil, nil, nil, "Namenstafel"), F.gelb, 12)
+	kasten(b, 43, 8.3, 0.8, 0, 51.6, 0, F.dunkel, M.Metal, S.platten, false, nil, nil, nil, "Namenstafel")
+	Z.name(kasten(b, 41, 7.3, 0.2, 0, 51.6, 0.5, F.schwarz, M.Metal, nil, false, nil, nil, nil, "Namenstafel"), Color3.fromRGB(255, 58, 64), 16) -- so breit, dass der Name vom Startplatz aus zwischen den Schildern der Portale steht
 	for i = -3, 3 do
 		kasten(b, 0.4, 0.4, 2.6, i * 9, 57.6, 1.6, F.traeger, M.Metal)
 		kasten(b, 2, 0.8, 1, i * 9, 57.3, 3, F.warm, M.Neon, nil, false, 0.5)
 	end
-	for _, s in { -1, 1 } do for _, y in { 47, 56.2 } do liegend(b, "z", 0.3, 1.1, s * 29.6, y, 0.7, F.stahl, M.Metal) end end
+	for _, s in { -1, 1 } do for _, y in { 48, 55.2 } do liegend(b, "z", 0.3, 1.1, s * 20.2, y, 0.7, F.stahl, M.Metal) end end
 	-- Schwere Kabelbündel von der Stirnwand zum Druckring
 	for i, g in { -40, -20, 20, 40 } do W.kabel(welt(g, HM.RADIUS + 0.4, 52), Z.ring(g * 0.8), 1 + i % 2 * 0.5, 6, 0.7, F.gummi, "Fassade") end
 end

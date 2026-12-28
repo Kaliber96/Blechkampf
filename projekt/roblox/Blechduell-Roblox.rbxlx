@@ -10632,10 +10632,10 @@ local CYAN = c(61, 252, 255)
 -- ---------- Neon-Distrikt: altes Ziegelviertel im Dunst, Natriumlampen, rote Reklamen ----------
 -- Reklame an der Mauer: Strahler unter der Oberkante, der ihren Schein auf Wand und nassen Boden wirft
 local function schein(x: number, z: number, weg: Vector3): Bildart.Strahler
-	return { ort = V(x, 9.9, z), ziel = V(x, 0, z) + weg * 9, weit = 26, hell = 6.5, winkel = 110, farbe = ROT }
+	return { ort = V(x, 9.9, z), ziel = V(x, 0, z) + weg * 9, weit = 26, hell = 3.2, winkel = 110, farbe = ROT }
 end
 local function lampe(ort: Vector3, weg: Vector3, hoch: number, halle: boolean?): Bildart.Strahler
-	return { ort = ort, ziel = V(ort.X, 0, ort.Z) + weg * hoch * 0.7, weit = 36, hell = 15, winkel = 118, farbe = c(255, 178, 96), halle = halle }
+	return { ort = ort, ziel = V(ort.X, 0, ort.Z) + weg * hoch * 0.7, weit = 36, hell = 7, winkel = 118, farbe = c(255, 178, 96), halle = halle }
 end
 local HINAUS = { nord = V(0, 0, 1), sued = V(0, 0, -1), west = V(1, 0, 0), ost = V(-1, 0, 0) }
 
@@ -10752,7 +10752,7 @@ B["Neon-Distrikt"] = {
 			["Atmosphere.StartDistance"] = 60,
 			["Atmosphere.Color"] = c(70, 66, 74),
 			["Atmosphere.Decay"] = c(60, 48, 48),
-			["Lighting.ExposureCompensation"] = 0.95,
+			["Lighting.ExposureCompensation"] = 0.82,
 			["ColorCorrectionEffect.TintColor"] = c(255, 244, 232),
 			["ColorCorrectionEffect.Contrast"] = 0.3,
 			["ColorCorrectionEffect.Saturation"] = -0.04,
@@ -10789,8 +10789,8 @@ B["Neon-Distrikt"] = {
 		lampe(V(-77, 7, -8.6), HINAUS.west, 9, true), lampe(V(77, 7, 8.6), HINAUS.ost, 9, true),
 		lampe(V(-42.5, 9.9, 97.6), HINAUS.sued, 11),
 		-- Deckenlampen der zwei offenen Hallen
-		{ ort = V(112, 8, -29.5), ziel = V(112, 0, -28), weit = 30, hell = 9, winkel = 126, farbe = c(255, 206, 152), halle = true },
-		{ ort = V(-112, 8, 29.5), ziel = V(-112, 0, 28), weit = 30, hell = 9, winkel = 126, farbe = c(255, 206, 152), halle = true },
+		{ ort = V(112, 8, -29.5), ziel = V(112, 0, -28), weit = 30, hell = 4.5, winkel = 126, farbe = c(255, 206, 152), halle = true },
+		{ ort = V(-112, 8, 29.5), ziel = V(-112, 0, 28), weit = 30, hell = 4.5, winkel = 126, farbe = c(255, 206, 152), halle = true },
 	},
 	anbau = { teile = { 0, 170, 960 }, schatten = 0, netze = 0 },
 	fenster = { rahmen = c(74, 70, 66), bank = c(96, 94, 90), stoff = { c(94, 62, 50), c(66, 70, 72), c(108, 94, 70) } },
@@ -10800,7 +10800,7 @@ B["Neon-Distrikt"] = {
 -- ---------- Neonkreuzung: verkleidete Technikfronten, Beton, kaltes Quecksilberlicht und Bernstein ----------
 local BERNSTEIN, KALT = c(255, 168, 60), c(196, 236, 218)
 local function kalt(x: number, z: number, weg: Vector3): Bildart.Strahler
-	return { ort = V(x, 9.9, z), ziel = V(x, 0, z) + weg * 9, weit = 30, hell = 8, winkel = 112, farbe = KALT }
+	return { ort = V(x, 9.9, z), ziel = V(x, 0, z) + weg * 9, weit = 30, hell = 4, winkel = 112, farbe = KALT }
 end
 
 B.Neonkreuzung = {
@@ -10909,15 +10909,15 @@ B.Neonkreuzung = {
 		hoch = {
 			["Lighting.Brightness"] = 5,
 			["Lighting.ShadowSoftness"] = 0.12,
-			["Lighting.Ambient"] = c(156, 166, 166),
-			["Lighting.OutdoorAmbient"] = c(170, 181, 181),
+			["Lighting.Ambient"] = c(127, 135, 135),
+			["Lighting.OutdoorAmbient"] = c(138, 147, 147),
 			["Lighting.ColorShift_Top"] = c(8, 20, 22),
 			["Atmosphere.Density"] = 0.36,
 			["Atmosphere.Haze"] = 2,
 			["Atmosphere.StartDistance"] = 60,
 			["Atmosphere.Color"] = c(52, 70, 76),
 			["Atmosphere.Decay"] = c(40, 56, 60),
-			["Lighting.ExposureCompensation"] = 1,
+			["Lighting.ExposureCompensation"] = 0.55,
 			["ColorCorrectionEffect.TintColor"] = c(246, 250, 246),
 			["ColorCorrectionEffect.Contrast"] = 0.3,
 			["ColorCorrectionEffect.Saturation"] = -0.02,
@@ -11088,8 +11088,8 @@ B.Polarstation = {
 	},
 	strahler = {
 		-- Wandstrahler an der langen Mauer, die im eigenen Schatten steht: leuchten in die Gasse hinter den Häusern
-		{ ort = V(-22, 10.35, -63.04), ziel = V(-26, 0, -53), weit = 40, hell = 20, winkel = 100, farbe = c(255, 196, 128) },
-		{ ort = V(22, 10.35, -63.04), ziel = V(26, 0, -53), weit = 40, hell = 20, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(-22, 10.35, -63.04), ziel = V(-26, 0, -53), weit = 40, hell = 12, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(22, 10.35, -63.04), ziel = V(26, 0, -53), weit = 40, hell = 12, winkel = 100, farbe = c(255, 196, 128) },
 		{ ort = V(-74.1, 9.2, 44.5), ziel = V(-81.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },
 		{ ort = V(-74.1, 9.2, 44.5), ziel = V(-67.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },
 		{ ort = V(74.1, 9.2, 44.5), ziel = V(67.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },
@@ -11286,11 +11286,11 @@ B.Containerhafen = {
 		},
 	},
 	strahler = {
-		{ ort = V(-22, 10.35, 63.04), ziel = V(-26, 0, 53), weit = 40, hell = 16, winkel = 100, farbe = c(255, 196, 128) },
-		{ ort = V(22, 10.35, 63.04), ziel = V(26, 0, 53), weit = 40, hell = 16, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(-22, 10.35, 63.04), ziel = V(-26, 0, 53), weit = 40, hell = 8.8, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(22, 10.35, 63.04), ziel = V(26, 0, 53), weit = 40, hell = 8.8, winkel = 100, farbe = c(255, 196, 128) },
 		-- unter der Decke der beiden offenen Hallen: Dort stand ein dunkler Gegner sonst im Dunkeln
-		{ ort = V(-85.9, 7.75, 9.9), ziel = V(-85.9, 0, 6), weit = 18, hell = 5, winkel = 130, farbe = c(255, 206, 146), halle = true },
-		{ ort = V(85.9, 7.75, 9.9), ziel = V(85.9, 0, 6), weit = 18, hell = 5, winkel = 130, farbe = c(255, 206, 146), halle = true },
+		{ ort = V(-85.9, 7.75, 9.9), ziel = V(-85.9, 0, 6), weit = 18, hell = 4, winkel = 130, farbe = c(255, 206, 146), halle = true },
+		{ ort = V(85.9, 7.75, 9.9), ziel = V(85.9, 0, 6), weit = 18, hell = 4, winkel = 130, farbe = c(255, 206, 146), halle = true },
 	},
 	baender = {
 		{ von = V(-22, 10.3, 62.7), nach = V(-25, 1, 54.5), breit0 = 1, breit1 = 9, durch = 0.89, farbe = c(255, 200, 136), art = "lampe" },
@@ -11402,8 +11402,9 @@ B.Schrottplatz = {
 	lampenAus = { Pfeilerlicht = true },
 	licht = {
 		hoch = {
-			["Lighting.Ambient"] = c(156, 150, 142),
-			["Lighting.OutdoorAmbient"] = c(168, 160, 151),
+			["Lighting.ExposureCompensation"] = 0.35,
+			["Lighting.Ambient"] = c(126, 120, 115),
+			["Lighting.OutdoorAmbient"] = c(149, 142, 134),
 			["Lighting.EnvironmentDiffuseScale"] = 0.45,
 			["Lighting.ColorShift_Top"] = c(36, 25, 12),
 			["Lighting.ShadowSoftness"] = 0.12,
@@ -11432,10 +11433,10 @@ B.Schrottplatz = {
 		},
 	},
 	strahler = {
-		{ ort = V(-30, 10.35, -63.04), ziel = V(-32, 0, -50), weit = 44, hell = 8, winkel = 100, farbe = c(255, 172, 84) },
-		{ ort = V(30, 10.35, -63.04), ziel = V(32, 0, -50), weit = 44, hell = 8, winkel = 100, farbe = c(255, 172, 84) },
-		{ ort = V(-30, 10.35, 63.04), ziel = V(-32, 0, 50), weit = 44, hell = 8, winkel = 100, farbe = c(255, 172, 84) },
-		{ ort = V(30, 10.35, 63.04), ziel = V(32, 0, 50), weit = 44, hell = 8, winkel = 100, farbe = c(255, 172, 84) },
+		{ ort = V(-30, 10.35, -63.04), ziel = V(-32, 0, -50), weit = 44, hell = 3.6, winkel = 100, farbe = c(255, 172, 84) },
+		{ ort = V(30, 10.35, -63.04), ziel = V(32, 0, -50), weit = 44, hell = 3.6, winkel = 100, farbe = c(255, 172, 84) },
+		{ ort = V(-30, 10.35, 63.04), ziel = V(-32, 0, 50), weit = 44, hell = 3.6, winkel = 100, farbe = c(255, 172, 84) },
+		{ ort = V(30, 10.35, 63.04), ziel = V(32, 0, 50), weit = 44, hell = 3.6, winkel = 100, farbe = c(255, 172, 84) },
 	},
 	baender = {
 		{ von = V(-30, 10.3, -62.7), nach = V(-31.6, 0.6, -52.5), breit0 = 1, breit1 = 11, durch = 0.86, farbe = c(255, 178, 96), art = "lampe" },
@@ -11480,11 +11481,11 @@ B.Sperrwerk = {
 	-- Drinnen zählt nur Grundlicht und die Lampen (client/ZmLicht.luau); draußen auf Hof und Dach steht der Mond
 	licht = {
 		hoch = {
-			["Lighting.Ambient"] = c(146, 147, 152), ["Lighting.OutdoorAmbient"] = c(112, 120, 138), ["Lighting.Brightness"] = 3, ["Lighting.ExposureCompensation"] = 0.35,
+			["Lighting.Ambient"] = c(76, 78, 86), ["Lighting.OutdoorAmbient"] = c(76, 84, 102), ["Lighting.Brightness"] = 3, ["Lighting.ExposureCompensation"] = 0,
 			["Atmosphere.Density"] = 0.22, ["ColorCorrectionEffect.TintColor"] = c(246, 246, 240), ["ColorCorrectionEffect.Saturation"] = 0.02, ["ColorCorrectionEffect.Contrast"] = 0.1,
 		},
 		flach = {
-			["Lighting.Ambient"] = c(168, 169, 174), ["Lighting.OutdoorAmbient"] = c(136, 142, 158), ["Lighting.ExposureCompensation"] = 0.4,
+			["Lighting.Ambient"] = c(112, 114, 122), ["Lighting.OutdoorAmbient"] = c(108, 114, 130), ["Lighting.ExposureCompensation"] = 0.05,
 			["ColorCorrectionEffect.TintColor"] = c(246, 246, 240), ["ColorCorrectionEffect.Saturation"] = 0, ["ColorCorrectionEffect.Contrast"] = 0.08,
 		},
 	},
@@ -11667,11 +11668,11 @@ B["Großstadt"] = {
 			["Clouds.Color"] = c(238, 236, 232),
 			["Lighting.Brightness"] = 2.9,
 			["Lighting.ShadowSoftness"] = 0.12,
-			["Lighting.Ambient"] = c(158, 158, 158),
-			["Lighting.OutdoorAmbient"] = c(236, 239, 244),
-			["Lighting.EnvironmentDiffuseScale"] = 0.55,
+			["Lighting.Ambient"] = c(130, 130, 130),
+			["Lighting.OutdoorAmbient"] = c(162, 164, 168),
+			["Lighting.EnvironmentDiffuseScale"] = 0.42,
 			["Lighting.ColorShift_Top"] = c(74, 46, 8), -- warme Morgensonne gegen kühle Schatten
-			["Lighting.ExposureCompensation"] = 0,
+			["Lighting.ExposureCompensation"] = -0.1,
 			["Atmosphere.Density"] = 0.32,
 			["Atmosphere.Haze"] = 1.9,
 			["Atmosphere.StartDistance"] = 60,
@@ -11705,23 +11706,23 @@ B["Großstadt"] = {
 	},
 	strahler = {
 		-- Wandstrahler: einer an der Sonnenseite, die anderen an der langen Mauer, die im eigenen Schatten steht
-		{ ort = V(2, 10.35, -97.66), ziel = V(2, 0, -88), weit = 36, hell = 6, winkel = 110, farbe = c(255, 192, 122) },
-		{ ort = V(-128, 10.35, 97.66), ziel = V(-124, 0, 86), weit = 40, hell = 14, winkel = 100, farbe = c(255, 192, 122) },
-		{ ort = V(-52, 10.35, 97.66), ziel = V(-48, 0, 86), weit = 40, hell = 14, winkel = 100, farbe = c(255, 192, 122) },
-		{ ort = V(52, 10.35, 97.66), ziel = V(48, 0, 86), weit = 40, hell = 14, winkel = 100, farbe = c(255, 192, 122) },
-		{ ort = V(128, 10.35, 97.66), ziel = V(124, 0, 86), weit = 40, hell = 14, winkel = 100, farbe = c(255, 192, 122) },
-		{ ort = V(-90, 10.35, 97.66), ziel = V(-90, 0, 90), weit = 40, hell = 12, winkel = 120, farbe = c(255, 192, 122) },
-		{ ort = V(2, 10.35, 97.66), ziel = V(2, 0, 88), weit = 40, hell = 7, winkel = 120, farbe = c(255, 192, 122) },
-		{ ort = V(90, 10.35, 97.66), ziel = V(90, 0, 90), weit = 40, hell = 12, winkel = 120, farbe = c(255, 192, 122) },
+		{ ort = V(2, 10.35, -97.66), ziel = V(2, 0, -88), weit = 36, hell = 1.7, winkel = 110, farbe = c(255, 192, 122) },
+		{ ort = V(-128, 10.35, 97.66), ziel = V(-124, 0, 86), weit = 40, hell = 3.9, winkel = 100, farbe = c(255, 192, 122) },
+		{ ort = V(-52, 10.35, 97.66), ziel = V(-48, 0, 86), weit = 40, hell = 3.9, winkel = 100, farbe = c(255, 192, 122) },
+		{ ort = V(52, 10.35, 97.66), ziel = V(48, 0, 86), weit = 40, hell = 3.9, winkel = 100, farbe = c(255, 192, 122) },
+		{ ort = V(128, 10.35, 97.66), ziel = V(124, 0, 86), weit = 40, hell = 3.9, winkel = 100, farbe = c(255, 192, 122) },
+		{ ort = V(-90, 10.35, 97.66), ziel = V(-90, 0, 90), weit = 40, hell = 3.4, winkel = 120, farbe = c(255, 192, 122) },
+		{ ort = V(2, 10.35, 97.66), ziel = V(2, 0, 88), weit = 40, hell = 2, winkel = 120, farbe = c(255, 192, 122) },
+		{ ort = V(90, 10.35, 97.66), ziel = V(90, 0, 90), weit = 40, hell = 3.4, winkel = 120, farbe = c(255, 192, 122) },
 		-- warmes Licht in allen acht Hallen, je eine Lampe unter der Decke: Es fällt auch vor die Tore. Die vier offenen Hallen an den langen Wegen hatten vorher keine
-		{ ort = V(-151.9, 8.8, 33.5), ziel = V(-151.9, 0, 33.6), weit = 26, hell = 9, winkel = 150, farbe = c(255, 188, 116), halle = true },
-		{ ort = V(151.9, 8.8, 33.5), ziel = V(151.9, 0, 33.6), weit = 26, hell = 9, winkel = 150, farbe = c(255, 188, 116), halle = true },
-		{ ort = V(-156.2, 10.1, -48.7), ziel = V(-156.2, 0, -48.6), weit = 26, hell = 9, winkel = 150, farbe = c(255, 188, 116), halle = true },
-		{ ort = V(156.2, 10.1, -48.7), ziel = V(156.2, 0, -48.6), weit = 26, hell = 9, winkel = 150, farbe = c(255, 188, 116), halle = true },
-		{ ort = V(100.3, 7.9, -63.3), ziel = V(100.3, 0, -63.2), weit = 28, hell = 11, winkel = 150, farbe = c(255, 188, 116), halle = true },
-		{ ort = V(-100.3, 7.9, 63.3), ziel = V(-100.3, 0, 63.4), weit = 28, hell = 11, winkel = 150, farbe = c(255, 188, 116), halle = true },
-		{ ort = V(-41.4, 7.9, -19.2), ziel = V(-41.4, 0, -19.1), weit = 28, hell = 11, winkel = 150, farbe = c(255, 188, 116), halle = true },
-		{ ort = V(41.4, 7.9, 19.2), ziel = V(41.4, 0, 19.3), weit = 28, hell = 11, winkel = 150, farbe = c(255, 188, 116), halle = true },
+		{ ort = V(-151.9, 8.8, 33.5), ziel = V(-151.9, 0, 33.6), weit = 26, hell = 2.5, winkel = 150, farbe = c(255, 188, 116), halle = true },
+		{ ort = V(151.9, 8.8, 33.5), ziel = V(151.9, 0, 33.6), weit = 26, hell = 2.5, winkel = 150, farbe = c(255, 188, 116), halle = true },
+		{ ort = V(-156.2, 10.1, -48.7), ziel = V(-156.2, 0, -48.6), weit = 26, hell = 2.5, winkel = 150, farbe = c(255, 188, 116), halle = true },
+		{ ort = V(156.2, 10.1, -48.7), ziel = V(156.2, 0, -48.6), weit = 26, hell = 2.5, winkel = 150, farbe = c(255, 188, 116), halle = true },
+		{ ort = V(100.3, 7.9, -63.3), ziel = V(100.3, 0, -63.2), weit = 28, hell = 3.1, winkel = 150, farbe = c(255, 188, 116), halle = true },
+		{ ort = V(-100.3, 7.9, 63.3), ziel = V(-100.3, 0, 63.4), weit = 28, hell = 3.1, winkel = 150, farbe = c(255, 188, 116), halle = true },
+		{ ort = V(-41.4, 7.9, -19.2), ziel = V(-41.4, 0, -19.1), weit = 28, hell = 3.1, winkel = 150, farbe = c(255, 188, 116), halle = true },
+		{ ort = V(41.4, 7.9, 19.2), ziel = V(41.4, 0, 19.3), weit = 28, hell = 3.1, winkel = 150, farbe = c(255, 188, 116), halle = true },
 	},
 	baender = {
 		-- Schein der Wandstrahler und Tageslicht, das schräg in die Hallen fällt
@@ -11783,11 +11784,11 @@ B.Werkhalle = {
 			["Clouds.Color"] = c(246, 236, 220),
 			["Lighting.Brightness"] = 2.55,
 			["Lighting.ShadowSoftness"] = 0.1,
-			["Lighting.Ambient"] = c(169, 164, 158),
-			["Lighting.OutdoorAmbient"] = c(251, 246, 240),
-			["Lighting.EnvironmentDiffuseScale"] = 0.5,
+			["Lighting.Ambient"] = c(135, 131, 126),
+			["Lighting.OutdoorAmbient"] = c(162, 159, 155),
+			["Lighting.EnvironmentDiffuseScale"] = 0.4,
 			["Lighting.ColorShift_Top"] = c(40, 28, 10),
-			["Lighting.ExposureCompensation"] = 0.07,
+			["Lighting.ExposureCompensation"] = -0.08,
 			["Atmosphere.Density"] = 0.3,
 			["Atmosphere.Haze"] = 1.9,
 			["Atmosphere.StartDistance"] = 55,
@@ -11821,14 +11822,14 @@ B.Werkhalle = {
 	},
 	strahler = {
 		-- die Mauer im Süden steht im eigenen Schatten
-		{ ort = V(-84, 10.35, -63.04), ziel = V(-82, 0, -55), weit = 40, hell = 13, winkel = 115, farbe = c(255, 190, 116) },
-		{ ort = V(-28, 10.35, -63.04), ziel = V(-26, 0, -55), weit = 40, hell = 13, winkel = 115, farbe = c(255, 190, 116) },
-		{ ort = V(28, 10.35, -63.04), ziel = V(26, 0, -55), weit = 40, hell = 13, winkel = 115, farbe = c(255, 190, 116) },
-		{ ort = V(84, 10.35, -63.04), ziel = V(82, 0, -55), weit = 40, hell = 13, winkel = 115, farbe = c(255, 190, 116) },
-		{ ort = V(-90.2, 8.5, 38.9), ziel = V(-90.2, 2, 45), weit = 20, hell = 2, winkel = 130, farbe = c(255, 186, 112), halle = true },
-		{ ort = V(-90.2, 8.5, 38.9), ziel = V(-90.2, 2, 33), weit = 20, hell = 2, winkel = 130, farbe = c(255, 186, 112), halle = true },
-		{ ort = V(90.2, 8.5, 38.9), ziel = V(90.2, 2, 45), weit = 20, hell = 2, winkel = 130, farbe = c(255, 186, 112), halle = true },
-		{ ort = V(90.2, 8.5, 38.9), ziel = V(90.2, 2, 33), weit = 20, hell = 2, winkel = 130, farbe = c(255, 186, 112), halle = true },
+		{ ort = V(-84, 10.35, -63.04), ziel = V(-82, 0, -55), weit = 40, hell = 3.2, winkel = 115, farbe = c(255, 190, 116) },
+		{ ort = V(-28, 10.35, -63.04), ziel = V(-26, 0, -55), weit = 40, hell = 3.2, winkel = 115, farbe = c(255, 190, 116) },
+		{ ort = V(28, 10.35, -63.04), ziel = V(26, 0, -55), weit = 40, hell = 3.2, winkel = 115, farbe = c(255, 190, 116) },
+		{ ort = V(84, 10.35, -63.04), ziel = V(82, 0, -55), weit = 40, hell = 3.2, winkel = 115, farbe = c(255, 190, 116) },
+		{ ort = V(-90.2, 8.5, 38.9), ziel = V(-90.2, 2, 45), weit = 20, hell = 1.2, winkel = 130, farbe = c(255, 186, 112), halle = true },
+		{ ort = V(-90.2, 8.5, 38.9), ziel = V(-90.2, 2, 33), weit = 20, hell = 1.2, winkel = 130, farbe = c(255, 186, 112), halle = true },
+		{ ort = V(90.2, 8.5, 38.9), ziel = V(90.2, 2, 45), weit = 20, hell = 1.2, winkel = 130, farbe = c(255, 186, 112), halle = true },
+		{ ort = V(90.2, 8.5, 38.9), ziel = V(90.2, 2, 33), weit = 20, hell = 1.2, winkel = 130, farbe = c(255, 186, 112), halle = true },
 	},
 	baender = {
 		-- tiefe Sonne durch die Hallentore, Schein der Wandstrahler
@@ -78669,13 +78670,13 @@ function Z.promenade(o: Instance, mitte: Vector3)
 	end
 	-- Name der Halle auf der Stirnwand über den Fenstern
 	local b = W.platz(0, HM.RADIUS - 2.2)
-	kasten(b, 62, 10.5, 0.8, 0, 51.6, 0, F.dunkel, M.Metal, S.platten, false, nil, nil, nil, "Namenstafel")
-	Z.name(kasten(b, 60, 9.5, 0.2, 0, 51.6, 0.5, F.schwarz, M.Metal, nil, false, nil, nil, nil, "Namenstafel"), F.gelb, 12)
+	kasten(b, 43, 8.3, 0.8, 0, 51.6, 0, F.dunkel, M.Metal, S.platten, false, nil, nil, nil, "Namenstafel")
+	Z.name(kasten(b, 41, 7.3, 0.2, 0, 51.6, 0.5, F.schwarz, M.Metal, nil, false, nil, nil, nil, "Namenstafel"), Color3.fromRGB(255, 58, 64), 16) -- so breit, dass der Name vom Startplatz aus zwischen den Schildern der Portale steht
 	for i = -3, 3 do
 		kasten(b, 0.4, 0.4, 2.6, i * 9, 57.6, 1.6, F.traeger, M.Metal)
 		kasten(b, 2, 0.8, 1, i * 9, 57.3, 3, F.warm, M.Neon, nil, false, 0.5)
 	end
-	for _, s in { -1, 1 } do for _, y in { 47, 56.2 } do liegend(b, "z", 0.3, 1.1, s * 29.6, y, 0.7, F.stahl, M.Metal) end end
+	for _, s in { -1, 1 } do for _, y in { 48, 55.2 } do liegend(b, "z", 0.3, 1.1, s * 20.2, y, 0.7, F.stahl, M.Metal) end end
 	-- Schwere Kabelbündel von der Stirnwand zum Druckring
 	for i, g in { -40, -20, 20, 40 } do W.kabel(welt(g, HM.RADIUS + 0.4, 52), Z.ring(g * 0.8), 1 + i % 2 * 0.5, 6, 0.7, F.gummi, "Fassade") end
 end
@@ -82231,6 +82232,13 @@ local function schwenk(v: Vector3, winkel: number): Vector3
 	return Vector3.new(v.X * c - v.Z * s, 0, v.X * s + v.Z * c)
 end
 
+-- Steht hier ein lebender Spieler (oder Mitspieler-Bot) in Schlagweite? (für Zombies: zuschlagen statt springen)
+local function beimSpieler(ort: Vector3): boolean
+	for _, f in K.liste do
+		if f.lebt and not f.zombie and f.wurzel and (f.wurzel.Position - ort).Magnitude < 9 then return true end
+	end
+	return false
+end
 -- Laufrichtung mit Ausweichen: Ist der gerade Weg versperrt, die nächste freie Richtung nehmen; niedrige Hindernisse überspringen
 -- weit: wie weit der Fühler nach vorn tastet (höchstens bis zum nächsten Wegpunkt – sonst trifft er die Wand dahinter)
 local function steuern(k: any, wunsch: Vector3, weit: number?)
@@ -82271,7 +82279,8 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 		k.ki.festSeit = jetzt
 		k.ki.seite = -k.ki.seite
 		k.ki.wp = nil
-		hum.Jump = true
+		-- Ein Zombie, der beim Spieler steht und zuschlägt, steht auch still. Er springt dann nur, wenn wirklich etwas im Weg ist – sonst hüpft er ihm auf den Kopf (in Studio standen drei übereinander).
+		if not k.zombie or not beimSpieler(wurzel.Position) or workspace:Raycast(unten, dir * 3, p) then hum.Jump = true end
 	end
 end
 
@@ -83262,7 +83271,7 @@ local STIMMUNG: { [string]: any } = {
 	cave = { glut = { "#3caabe", "#4632b4", 0.9 }, zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 0.85, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
 	roof = { zeit = 17.2, wolken = { 0.58, 0.6 }, dunst = 1.8, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 0.76, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
 	-- Lobby-Halle (nicht über eine Karte wählbar): Licht der Dachgärten, aber klare Luft – mit ihrem Dunst lag in der großen Halle ab 60 Studs ein grauer Schleier
-	halle = { zeit = 16.7, wolken = { 0.5, 0.55 }, dunst = 0.5, dichte = 0.1, grund = 0.56, belichtung = 0.38, ton = "#ffdcc0", satt = 0.26, kontrast = 0.16, bloom = 0.8, strahlen = 0.12 },
+	halle = { zeit = 16.7, wolken = { 0.5, 0.55 }, dunst = 0.5, dichte = 0.1, grund = 0.56, belichtung = 0.22, ton = "#ffdcc0", satt = 0.26, kontrast = 0.16, bloom = 0.8, strahlen = 0.12 },
 	zmb = { glut = { "#6fae5a", "#1e4a50", 0.6 }, zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 0.71, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
 }
 K.STIMMUNG = STIMMUNG
@@ -88519,7 +88528,7 @@ local RD: any = require(RS.Shared.RaketenDaten)
 local ZmKarte = require(RS.Shared.ZmKarte)
 local Gesten = require(RS.Shared.Gesten)
 
-local VERSION = "R-4.4 (nach Blechduell 0.53.0-beta)"
+local VERSION = "R-4.5 (nach Blechduell 0.53.0-beta)"
 local PAUSE_SEK = 22
 local ENDE_SEK = 12
 local FUELLEN = 6 -- so viele Kämpfer stehen mindestens auf dem Feld (Rest sind Bots)
@@ -103056,11 +103065,12 @@ export type Stil = {
 local BF, BW, BL, ZI, DI, RI = "BD_BetonFleck", "BD_Beton", "BD_Blech", "BD_Ziegel", "BD_Diele", "BD_Riffel"
 local WARM, KALT, NEUTRAL, GRUEN, ROT, BLAU, GELB = c(255, 220, 172), c(208, 230, 255), c(255, 242, 220), c(206, 255, 214), c(255, 190, 150), c(150, 200, 255), c(255, 224, 140)
 local function s(boden: Color3, bs: Enum.Material, bb: string?, wand: Color3, ws: Enum.Material, wb: string?, decke: Color3, sockel: Color3?, licht: Color3, hell: number?): Stil
-	-- Die Stoffe mit Bildern sind dunkler als die eingebauten: Böden, Wände und Decken darum etwas heller, sonst säße man im Finstern
+	-- Die Stoffe mit Bildern sind dunkler als die eingebauten: Böden, Wände und Decken darum etwas heller, sonst säße man im Finstern.
+	-- Die Lampen (hell, weit) sind mit Absicht schwach: In Roblox scheinen sie durch Decken und Wände, bis zu 18 addieren sich. Mit 2,0 und 44 war in Studio alles weiß.
 	local function heller(f: Color3, mal: number): Color3 return Color3.new(math.min(0.93, f.R * mal), math.min(0.93, f.G * mal), math.min(0.93, f.B * mal)) end
 	return {
 		boden = heller(boden, if bs == M.DiamondPlate then 1.5 else 1.35), bodenStoff = bs, bodenBild = bb, wand = heller(wand, 1.15), wandStoff = ws, wandBild = wb, decke = heller(decke, 1.25), deckeStoff = M.Concrete,
-		sockel = sockel, sockelStoff = M.SmoothPlastic, sockelHoch = 3.6, licht = licht, hell = (hell or 1.5) * 1.35, weit = 44, kante = c(214, 178, 70),
+		sockel = sockel, sockelStoff = M.SmoothPlastic, sockelHoch = 3.6, licht = licht, hell = (hell or 1.5) * 0.3, weit = 34, kante = c(214, 178, 70),
 	}
 end
 local STIL: { [string]: Stil } = {
@@ -103484,7 +103494,7 @@ function ZR.einrichten(B: any, Weg: any)
 			local l = zier(o[1], o[2], 14, 2.6, 0.5, 2.6, c(255, 226, 170), M.Neon)
 			l.Name = "Zmlampe"
 			local p = Instance.new("PointLight")
-			p.Range, p.Brightness, p.Color, p.Shadows = 44, 1.8, c(255, 226, 170), false
+			p.Range, p.Brightness, p.Color, p.Shadows = 40, 0.8, c(255, 226, 170), false
 			p.Parent = l
 		end
 	end
@@ -103779,7 +103789,7 @@ function ZR.einrichten(B: any, Weg: any)
 			local l = zier(x, z, 9, 2.4, 0.5, 2.4, c(255, 236, 200), M.Neon)
 			l.Name = "Zmlampe"
 			local p = Instance.new("PointLight")
-			p.Range, p.Brightness, p.Color, p.Shadows = 40, 1.6, c(255, 236, 200), false
+			p.Range, p.Brightness, p.Color, p.Shadows = 38, 0.7, c(255, 236, 200), false
 			p.Parent = l
 		end
 	end
@@ -138642,12 +138652,13 @@ local function blickFrei(cam: Camera, wurzel: BasePart)
 	local kopf = wurzel.Position + Vector3.new(0, 1.5, 0)
 	local mitte = Vector3.new(-kopf.X, 0, -kopf.Z)
 	mitte = if mitte.Magnitude > 1 then mitte.Unit else Vector3.new(0, 0, -1)
+	local zug = if Gui.stand and Gui.stand.modus == "zm" then 0 else 0.45 -- die Zombie-Karte besteht aus Räumen: Dort führt der Zug zur Mitte vor eine Wand
 	local bester, wert = mitte, -1
 	for i = 0, 15 do
 		local w = i / 16 * math.pi * 2
 		local r = Vector3.new(math.cos(w), 0, math.sin(w))
 		local t = workspace:Raycast(kopf, r * 80, freiParams)
-		local v = (if t then (t.Position - kopf).Magnitude else 80) * (1 + 0.45 * r:Dot(mitte))
+		local v = (if t then (t.Position - kopf).Magnitude else 80) * (1 + zug * r:Dot(mitte))
 		if v > wert then bester, wert = r, v end
 	end
 	cam.CFrame = CFrame.lookAt(kopf, kopf + bester)
@@ -162576,7 +162587,7 @@ local Leistung = require(script.Parent.Leistung)
 local ZL = {}
 ZL.ZAHL = { 5, 10, 18 } -- leuchtende Lampen auf Niedrig, Mittel, Hoch
 ZL.STATIONEN = { 2, 5, 9 } -- dazu so viele kleine Lichter an den Dingen zum Kaufen (ZmMoebel.luau)
-ZL.STOCK = 2.6 -- eine Lampe in einem anderen Stockwerk zählt so viel weiter weg: Durch die Decke scheint sie nicht
+ZL.STOCK = 6 -- eine Lampe in einem anderen Stockwerk zählt je Stud Höhe so viel weiter weg: erst die im eigenen Raum (in Studio brannten 6 von 18 im Keller unter dem Spieler)
 ZL.WEIT = 130 -- weiter weg leuchtet keine
 
 type Lampe = { l: PointLight, p: BasePart, d: number }
@@ -162630,7 +162641,7 @@ function ZL.pruefen()
 	local function naechste(liste: { Lampe }, darf: number, weit: number)
 		for _, x in liste do
 			local v = x.p.Position - o
-			x.d = math.sqrt(v.X * v.X + v.Z * v.Z + (math.max(0, math.abs(v.Y) - 9) * ZL.STOCK) ^ 2)
+			x.d = math.sqrt(v.X * v.X + v.Z * v.Z + (math.max(0, -v.Y, v.Y - 13) * ZL.STOCK) ^ 2) -- die eigene Decke hängt 5 bis 13 Studs über den Augen; tiefer als die Augen heißt: Stockwerk darunter
 			if liste == stationen and not strom and x.p:GetAttribute("Lampe") ~= nil then x.d = math.huge end
 		end
 		table.sort(liste, function(a: Lampe, b: Lampe): boolean return a.d < b.d end)

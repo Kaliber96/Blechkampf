@@ -1,4 +1,4 @@
-# Blechduell für Roblox (Fassung R-4.4)
+# Blechduell für Roblox (Fassung R-4.5)
 
 Das ist Blechduell als **eigenes Roblox-Spiel**, neu geschrieben in der Roblox-Sprache Luau.
 Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
@@ -7,7 +7,7 @@ Zahlen, Karten und Regeln stammen aus Blechduell 0.53.0-beta.
 Lobby und Match laufen dort mit 57 bis 60 Bildern pro Sekunde. Zwei Spieler auf einem lokalen Server sind geprüft (R-3.2).
 Für R-3.3 liefen dort alle 20 Karten, alle 7 Spielarten bis zur Siegerehrung, alle Menüseiten in allen 22 Sprachen und alle 36 Auren ohne Fehlermeldung (24.12., Bildschirm gesperrt: geprüft ist der Ablauf).
 Mit Bildern in Studio angesehen: Lobby mit den neuen Portalen, Neonkreuzung, Anzeige im Match. Die übrigen neuen Bilder sind bisher vor allem im eigenen Malprogramm geprüft.
-Letzte volle Prüfung in der Nachbildung (R-4.4, 26.12.): alle 61 Reihen am Ende grün, dazu vier lange Testspiele (Startwerte 1229 bis 1232), alle grün. Rot waren unterwegs vier: In `sprachen` fehlte der Name der neuen Karte in allen Sprachen, in `spiel` landeten Kaufplätze auf einer fremden Karte (kam nur in der Prüfung vor); beides ist behoben. `bosse` und `werkbank` warteten zu kurz auf einen Zufall, dort sind die Prüfungen berichtigt. Beim zweiten Durchgang war `spiel` noch einmal rot: In einem langen Zombie-Match galt der Testspieler als untätig und stand in der Lobby. Auch das war die Prüfung. In echtem Studio sind R-4.3 und R-4.4 noch nicht gelaufen (zuletzt R-4.1 auf der Polarstation: 60 Takte pro Sekunde, keine rote Zeile).
+Letzte volle Prüfung in der Nachbildung (R-4.5, 28.12.): alle 62 Reihen grün, dazu acht lange Testspiele (Startwerte 1351 bis 1358), alle grün. Beim ersten Durchgang (1235 bis 1242) waren vier von acht rot: Beim Start auf der Zombie-Karte schaute man manchmal auf eine nahe Wand (im Spiel behoben), zwei Prüfungen waren falsch gebaut (berichtigt), und einmal dauerte die Kern-Explosion 3,5 statt höchstens 3,4 Sekunden (nicht wieder aufgetreten, Grund unbekannt). In echtem Studio angesehen (28.12.): Zombie-Karte, sieben Karten mit neuen Oberflächen und die Lobby. Lobby und Neon-Distrikt liefen mit 60 Bildern pro Sekunde. Neonkreuzung und Schrottplatz wurden danach noch einmal etwas aufgehellt, das ist nur in der Nachbildung geprüft.
 Noch nicht geprüft: echte Handys und Controller, 8 echte Spieler, Speichern im veröffentlichten Spiel, die 20 neuen Sprachen durch Muttersprachler.
 Meldungen aus dem Fenster „Ausgabe“ (Output) helfen beim Beheben.
 
@@ -71,6 +71,13 @@ Was die Namen bedeuten:
 
 Wenn etwas schief aussieht (zu groß, verdreht, falsche Farbe): Bildschirmfoto und die `[Blechduell]`-Zeilen aus der Ausgabe
 an mich – die Zahlen dafür stehen in `src/shared/ModellDaten.luau` (wird von `tools/modelle.py` erzeugt).
+
+## Neu in R-4.5: Licht im echten Studio eingestellt, Zombies springen nicht mehr auf den Kopf
+
+- **Karten nicht mehr überstrahlt:** Werkhalle, Großstadt, Schrottplatz, Neonkreuzung, Neon-Distrikt und die Zombie-Karte waren in echtem Roblox viel zu hell, Wände und Böden sahen weiß aus. Licht und Lampen sind jetzt dort nach Augenmaß eingestellt; Containerhafen und Polarstation nur leicht.
+- **Zombies bleiben am Boden:** Wer beim Spieler stand und zuschlug, galt als festgefahren und sprang – so standen sie bis zu drei hoch auf seinem Kopf. Jetzt springen sie nur noch, wenn etwas im Weg ist.
+- **Start bei Zombies:** Man schaut jetzt dorthin, wo am meisten freie Sicht ist, nicht mehr manchmal vor eine Wand.
+- **Lobby:** etwas weniger Belichtung, der große Schriftzug an der Stirnwand ist rot statt gelb und zwischen den Portalschildern ganz zu lesen.
 
 ## Neu in R-4.4: Große Zombie-Karte, mehr Wellen, mehr zu kaufen
 
@@ -994,7 +1001,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 
 ## Was geprüft wurde – und was nicht
 
-**Stand R-4.4.** `tools/pruefen.sh` lässt 61 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
+**Stand R-4.5.** `tools/pruefen.sh` lässt 62 Prüf-Reihen laufen. Neue Prüfungen laufen zur Probe auch am alten Stand oder mit eingebauten Fehlern – dort müssen sie rot werden.
 
 | Reihe (`tests/…sh`) | Was sie prüft |
 |---|---|
@@ -1017,6 +1024,7 @@ Namen von Spielern und Bots, Waffennamen, das Code-Wort und die Schrift an den W
 | `granaten` | die vier Granaten: Flug, Abprallen, Wirkung, Decken und Wände, Vorrat |
 | `zmorte` | Zombies am Bildschirm: Kaufhinweis, Granatentaste auf PC, Handy und Controller; danach dieselbe Überdeckungs-Prüfung wie `anzeige` auf drei Handygrößen und am PC |
 | `zmnachlese` | zwei Funde einer unabhängigen Durchsicht: Sprung von der Galerie zählt nicht als Fliegen, „Aufhelfen“ erscheint nie durch die Wand |
+| `zmstudio` | was erst in echtem Studio auffiel: Zombies springen dem Spieler nicht auf den Kopf, Lampen der Zombie-Karte nicht zu hell und in jedem Raum |
 | `film` | Film drehen: nur der Besitzer, Bots kämpfen allein, Kamera und Anzeigen, Ende des Films, zweiter Spieler ungestört |
 | `aufstellung` | wer mit wem in ein Team kommt, Bots für Neulinge, Startpunkte ohne Gegner in Sicht |
 | `halle` | Lobby: Wege, Zeiten, Treppen, nirgends fest, Platz um die Portale, alle sieben beim Ankommen im Bild, Teile und Lichter je Stufe |

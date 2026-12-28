@@ -160,11 +160,11 @@ B.Containerhafen = {
 		},
 	},
 	strahler = {
-		{ ort = V(-22, 10.35, 63.04), ziel = V(-26, 0, 53), weit = 40, hell = 16, winkel = 100, farbe = c(255, 196, 128) },
-		{ ort = V(22, 10.35, 63.04), ziel = V(26, 0, 53), weit = 40, hell = 16, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(-22, 10.35, 63.04), ziel = V(-26, 0, 53), weit = 40, hell = 8.8, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(22, 10.35, 63.04), ziel = V(26, 0, 53), weit = 40, hell = 8.8, winkel = 100, farbe = c(255, 196, 128) },
 		-- unter der Decke der beiden offenen Hallen: Dort stand ein dunkler Gegner sonst im Dunkeln
-		{ ort = V(-85.9, 7.75, 9.9), ziel = V(-85.9, 0, 6), weit = 18, hell = 5, winkel = 130, farbe = c(255, 206, 146), halle = true },
-		{ ort = V(85.9, 7.75, 9.9), ziel = V(85.9, 0, 6), weit = 18, hell = 5, winkel = 130, farbe = c(255, 206, 146), halle = true },
+		{ ort = V(-85.9, 7.75, 9.9), ziel = V(-85.9, 0, 6), weit = 18, hell = 4, winkel = 130, farbe = c(255, 206, 146), halle = true },
+		{ ort = V(85.9, 7.75, 9.9), ziel = V(85.9, 0, 6), weit = 18, hell = 4, winkel = 130, farbe = c(255, 206, 146), halle = true },
 	},
 	baender = {
 		{ von = V(-22, 10.3, 62.7), nach = V(-25, 1, 54.5), breit0 = 1, breit1 = 9, durch = 0.89, farbe = c(255, 200, 136), art = "lampe" },
@@ -276,8 +276,9 @@ B.Schrottplatz = {
 	lampenAus = { Pfeilerlicht = true },
 	licht = {
 		hoch = {
-			["Lighting.Ambient"] = c(156, 150, 142),
-			["Lighting.OutdoorAmbient"] = c(168, 160, 151),
+			["Lighting.ExposureCompensation"] = 0.35,
+			["Lighting.Ambient"] = c(126, 120, 115),
+			["Lighting.OutdoorAmbient"] = c(149, 142, 134),
 			["Lighting.EnvironmentDiffuseScale"] = 0.45,
 			["Lighting.ColorShift_Top"] = c(36, 25, 12),
 			["Lighting.ShadowSoftness"] = 0.12,
@@ -306,10 +307,10 @@ B.Schrottplatz = {
 		},
 	},
 	strahler = {
-		{ ort = V(-30, 10.35, -63.04), ziel = V(-32, 0, -50), weit = 44, hell = 8, winkel = 100, farbe = c(255, 172, 84) },
-		{ ort = V(30, 10.35, -63.04), ziel = V(32, 0, -50), weit = 44, hell = 8, winkel = 100, farbe = c(255, 172, 84) },
-		{ ort = V(-30, 10.35, 63.04), ziel = V(-32, 0, 50), weit = 44, hell = 8, winkel = 100, farbe = c(255, 172, 84) },
-		{ ort = V(30, 10.35, 63.04), ziel = V(32, 0, 50), weit = 44, hell = 8, winkel = 100, farbe = c(255, 172, 84) },
+		{ ort = V(-30, 10.35, -63.04), ziel = V(-32, 0, -50), weit = 44, hell = 3.6, winkel = 100, farbe = c(255, 172, 84) },
+		{ ort = V(30, 10.35, -63.04), ziel = V(32, 0, -50), weit = 44, hell = 3.6, winkel = 100, farbe = c(255, 172, 84) },
+		{ ort = V(-30, 10.35, 63.04), ziel = V(-32, 0, 50), weit = 44, hell = 3.6, winkel = 100, farbe = c(255, 172, 84) },
+		{ ort = V(30, 10.35, 63.04), ziel = V(32, 0, 50), weit = 44, hell = 3.6, winkel = 100, farbe = c(255, 172, 84) },
 	},
 	baender = {
 		{ von = V(-30, 10.3, -62.7), nach = V(-31.6, 0.6, -52.5), breit0 = 1, breit1 = 11, durch = 0.86, farbe = c(255, 178, 96), art = "lampe" },

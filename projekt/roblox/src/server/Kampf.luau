@@ -1440,6 +1440,13 @@ local function schwenk(v: Vector3, winkel: number): Vector3
 	return Vector3.new(v.X * c - v.Z * s, 0, v.X * s + v.Z * c)
 end
 
+-- Steht hier ein lebender Spieler (oder Mitspieler-Bot) in Schlagweite? (für Zombies: zuschlagen statt springen)
+local function beimSpieler(ort: Vector3): boolean
+	for _, f in K.liste do
+		if f.lebt and not f.zombie and f.wurzel and (f.wurzel.Position - ort).Magnitude < 9 then return true end
+	end
+	return false
+end
 -- Laufrichtung mit Ausweichen: Ist der gerade Weg versperrt, die nächste freie Richtung nehmen; niedrige Hindernisse überspringen
 -- weit: wie weit der Fühler nach vorn tastet (höchstens bis zum nächsten Wegpunkt – sonst trifft er die Wand dahinter)
 local function steuern(k: any, wunsch: Vector3, weit: number?)
@@ -1480,7 +1487,8 @@ local function steuern(k: any, wunsch: Vector3, weit: number?)
 		k.ki.festSeit = jetzt
 		k.ki.seite = -k.ki.seite
 		k.ki.wp = nil
-		hum.Jump = true
+		-- Ein Zombie, der beim Spieler steht und zuschlägt, steht auch still. Er springt dann nur, wenn wirklich etwas im Weg ist – sonst hüpft er ihm auf den Kopf (in Studio standen drei übereinander).
+		if not k.zombie or not beimSpieler(wurzel.Position) or workspace:Raycast(unten, dir * 3, p) then hum.Jump = true end
 	end
 end
 

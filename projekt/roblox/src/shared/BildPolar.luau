@@ -128,8 +128,8 @@ B.Polarstation = {
 	},
 	strahler = {
 		-- Wandstrahler an der langen Mauer, die im eigenen Schatten steht: leuchten in die Gasse hinter den Häusern
-		{ ort = V(-22, 10.35, -63.04), ziel = V(-26, 0, -53), weit = 40, hell = 20, winkel = 100, farbe = c(255, 196, 128) },
-		{ ort = V(22, 10.35, -63.04), ziel = V(26, 0, -53), weit = 40, hell = 20, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(-22, 10.35, -63.04), ziel = V(-26, 0, -53), weit = 40, hell = 12, winkel = 100, farbe = c(255, 196, 128) },
+		{ ort = V(22, 10.35, -63.04), ziel = V(26, 0, -53), weit = 40, hell = 12, winkel = 100, farbe = c(255, 196, 128) },
 		{ ort = V(-74.1, 9.2, 44.5), ziel = V(-81.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },
 		{ ort = V(-74.1, 9.2, 44.5), ziel = V(-67.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },
 		{ ort = V(74.1, 9.2, 44.5), ziel = V(67.1, 3, 44.6), weit = 16, hell = 4, winkel = 120, farbe = c(255, 196, 128), halle = true },

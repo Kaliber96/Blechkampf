@@ -15,10 +15,10 @@ local CYAN = c(61, 252, 255)
 -- ---------- Neon-Distrikt: altes Ziegelviertel im Dunst, Natriumlampen, rote Reklamen ----------
 -- Reklame an der Mauer: Strahler unter der Oberkante, der ihren Schein auf Wand und nassen Boden wirft
 local function schein(x: number, z: number, weg: Vector3): Bildart.Strahler
-	return { ort = V(x, 9.9, z), ziel = V(x, 0, z) + weg * 9, weit = 26, hell = 6.5, winkel = 110, farbe = ROT }
+	return { ort = V(x, 9.9, z), ziel = V(x, 0, z) + weg * 9, weit = 26, hell = 3.2, winkel = 110, farbe = ROT }
 end
 local function lampe(ort: Vector3, weg: Vector3, hoch: number, halle: boolean?): Bildart.Strahler
-	return { ort = ort, ziel = V(ort.X, 0, ort.Z) + weg * hoch * 0.7, weit = 36, hell = 15, winkel = 118, farbe = c(255, 178, 96), halle = halle }
+	return { ort = ort, ziel = V(ort.X, 0, ort.Z) + weg * hoch * 0.7, weit = 36, hell = 7, winkel = 118, farbe = c(255, 178, 96), halle = halle }
 end
 local HINAUS = { nord = V(0, 0, 1), sued = V(0, 0, -1), west = V(1, 0, 0), ost = V(-1, 0, 0) }
 
@@ -135,7 +135,7 @@ B["Neon-Distrikt"] = {
 			["Atmosphere.StartDistance"] = 60,
 			["Atmosphere.Color"] = c(70, 66, 74),
 			["Atmosphere.Decay"] = c(60, 48, 48),
-			["Lighting.ExposureCompensation"] = 0.95,
+			["Lighting.ExposureCompensation"] = 0.82,
 			["ColorCorrectionEffect.TintColor"] = c(255, 244, 232),
 			["ColorCorrectionEffect.Contrast"] = 0.3,
 			["ColorCorrectionEffect.Saturation"] = -0.04,
@@ -172,8 +172,8 @@ B["Neon-Distrikt"] = {
 		lampe(V(-77, 7, -8.6), HINAUS.west, 9, true), lampe(V(77, 7, 8.6), HINAUS.ost, 9, true),
 		lampe(V(-42.5, 9.9, 97.6), HINAUS.sued, 11),
 		-- Deckenlampen der zwei offenen Hallen
-		{ ort = V(112, 8, -29.5), ziel = V(112, 0, -28), weit = 30, hell = 9, winkel = 126, farbe = c(255, 206, 152), halle = true },
-		{ ort = V(-112, 8, 29.5), ziel = V(-112, 0, 28), weit = 30, hell = 9, winkel = 126, farbe = c(255, 206, 152), halle = true },
+		{ ort = V(112, 8, -29.5), ziel = V(112, 0, -28), weit = 30, hell = 4.5, winkel = 126, farbe = c(255, 206, 152), halle = true },
+		{ ort = V(-112, 8, 29.5), ziel = V(-112, 0, 28), weit = 30, hell = 4.5, winkel = 126, farbe = c(255, 206, 152), halle = true },
 	},
 	anbau = { teile = { 0, 170, 960 }, schatten = 0, netze = 0 },
 	fenster = { rahmen = c(74, 70, 66), bank = c(96, 94, 90), stoff = { c(94, 62, 50), c(66, 70, 72), c(108, 94, 70) } },
@@ -183,7 +183,7 @@ B["Neon-Distrikt"] = {
 -- ---------- Neonkreuzung: verkleidete Technikfronten, Beton, kaltes Quecksilberlicht und Bernstein ----------
 local BERNSTEIN, KALT = c(255, 168, 60), c(196, 236, 218)
 local function kalt(x: number, z: number, weg: Vector3): Bildart.Strahler
-	return { ort = V(x, 9.9, z), ziel = V(x, 0, z) + weg * 9, weit = 30, hell = 8, winkel = 112, farbe = KALT }
+	return { ort = V(x, 9.9, z), ziel = V(x, 0, z) + weg * 9, weit = 30, hell = 4, winkel = 112, farbe = KALT }
 end
 
 B.Neonkreuzung = {
@@ -292,15 +292,15 @@ B.Neonkreuzung = {
 		hoch = {
 			["Lighting.Brightness"] = 5,
 			["Lighting.ShadowSoftness"] = 0.12,
-			["Lighting.Ambient"] = c(156, 166, 166),
-			["Lighting.OutdoorAmbient"] = c(170, 181, 181),
+			["Lighting.Ambient"] = c(127, 135, 135),
+			["Lighting.OutdoorAmbient"] = c(138, 147, 147),
 			["Lighting.ColorShift_Top"] = c(8, 20, 22),
 			["Atmosphere.Density"] = 0.36,
 			["Atmosphere.Haze"] = 2,
 			["Atmosphere.StartDistance"] = 60,
 			["Atmosphere.Color"] = c(52, 70, 76),
 			["Atmosphere.Decay"] = c(40, 56, 60),
-			["Lighting.ExposureCompensation"] = 1,
+			["Lighting.ExposureCompensation"] = 0.55,
 			["ColorCorrectionEffect.TintColor"] = c(246, 250, 246),
 			["ColorCorrectionEffect.Contrast"] = 0.3,
 			["ColorCorrectionEffect.Saturation"] = -0.02,

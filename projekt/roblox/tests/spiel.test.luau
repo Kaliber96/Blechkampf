@@ -4775,6 +4775,10 @@ local function teamUndUntaetige()
 	local w = zweiter.Character.PrimaryPart
 	w.CFrame = w.CFrame + M.Vector3.new(2.5, 0, 0)
 	ruhe(1.5)
+	for _ = 1, 6 do -- die Punkte in der Anzeige kommen bis zu 1 s nach denen der Sendezone an: So lange stimmt die Differenz nicht
+		if punkte() == summe then break end
+		ruhe(0.25)
+	end
 	local neu = Kampf.von(zweiter)
 	pruefe("Untätig: Sobald er sich in der Lobby bewegt, spielt er mit seinem alten Stand weiter; die Halle verschwindet, Punkte zählen nicht doppelt",
 		bleibt and neu ~= nil and neu.lebt and neu.team == gt and neu.k == 3 and neu.d == 250 and not LobbyM.hat(zweiter) and not LobbyM.da() and #Kampf.liste == anzahl and punkte() == summe,
@@ -5326,6 +5330,13 @@ for _ = 1, 20 do
 		sicher = 0
 		while standLetzt.phase == "spiel" and sicher < 900 do
 			Kampf.aktiv(ich) -- auch hier sieht er sich um: Hält der Gast lange durch, käme er sonst als untätig in die Lobby, und dort folgt in der Nachbildung keine Kamera der Figur (rot mit 450 s Matchdauer)
+			-- Zwei Untätige und ein einziger schwacher Zombie: Bis der eine fällt, ist der andere wieder da, ohne Ende (28.12., Startwert 1241; im echten Spiel
+			-- warten beide nach 2 Minuten in der Lobby). Nach vier Minuten halten sie darum nichts mehr aus – enden muss das Match weiter von selbst.
+			if sicher >= 240 then
+				for _, f in Kampf.liste do
+					if f.spieler and f.lebt then f.hp = math.min(f.hp, 5) end
+				end
+			end
 			M.lauf(1)
 			sicher += 1
 		end
@@ -5378,7 +5389,7 @@ for _ = 1, 20 do
 			if f then
 				local dauerF = (f.ende or M.jetzt()) - f.ab
 				pruefe("Kern zerstört: Alle sehen 2,8 s lang zu, wie er explodiert und als Ruine brennt; erst dann ist das Match zu Ende", dauerF >= 2.6 and dauerF <= 3.4 and f.bilder > 60 and f.sieht >= f.bilder * 0.9 and f.ruinen == 1 and f.stuecke >= 12,
-					string.format("%.1f s, %d von %d Bildern mit Blick auf den Kern, %d Stücke, %d Ruine", dauerF, f.sieht, f.bilder, f.stuecke, f.ruinen))
+					string.format("%.2f s (Fall %.2f, Stand kam %.2f, seit Match-Beginn %.1f), %d von %d Bildern mit Blick auf den Kern, %d Stücke, %d Ruine", dauerF, f.ab, f.ende or -1, f.ab - t0, f.sieht, f.bilder, f.stuecke, f.ruinen))
 			end
 			if rk.erzwungen then
 				local v, nn = rk.vorher, rk.nachher

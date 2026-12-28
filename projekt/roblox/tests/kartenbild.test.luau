@@ -1439,6 +1439,23 @@ do
 	pruefe("Eine Karte ohne eigenes Bild benutzt keinen Stoff", z == 0, z .. " Stoffe")
 end
 
+-- ---------- Nichts überstrahlt (R-4.5) ----------
+-- In echtem Roblox scheinen Lampen durch Wände und addieren sich: Mit Strahlern von 13 bis 20 und voller Belichtung waren Wände und Böden in Studio weiß.
+do
+	local zuviel, n = {}, 0
+	for name, bild in KB.BILD do
+		local h = bild.licht and bild.licht.hoch or {}
+		for _, s in bild.strahler or {} do
+			n += 1
+			if s.hell > 12 then table.insert(zuviel, name .. " Strahler " .. s.hell) end
+		end
+		local a = h["Lighting.OutdoorAmbient"]
+		local summe = (if a then (a.R + a.G + a.B) / 3 else 0.5) * 2 ^ (h["Lighting.ExposureCompensation"] or 0)
+		if not string.find(name, "Polar") and not string.find(name, "Container") and summe > 1.3 then table.insert(zuviel, string.format("%s Grundlicht %.2f", name, summe)) end
+	end
+	pruefe("Kein Strahler und kein Grundlicht brennt die Wände weiß", n > 20 and #zuviel == 0, n .. " Strahler, zu hell: " .. table.concat(zuviel, ", ", 1, math.min(#zuviel, 8)))
+end
+
 pruefe("Keine Fehler im Hintergrund", #M.fehler == 0, tostring(M.fehler[1]))
 print(string.format("Kartenbild: %d gut, %d schlecht", gut, schlecht))
 if schlecht > 0 then error("Kartenbild-Prüfung fehlgeschlagen") end

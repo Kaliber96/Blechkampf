@@ -17,11 +17,12 @@ export type Stil = {
 local BF, BW, BL, ZI, DI, RI = "BD_BetonFleck", "BD_Beton", "BD_Blech", "BD_Ziegel", "BD_Diele", "BD_Riffel"
 local WARM, KALT, NEUTRAL, GRUEN, ROT, BLAU, GELB = c(255, 220, 172), c(208, 230, 255), c(255, 242, 220), c(206, 255, 214), c(255, 190, 150), c(150, 200, 255), c(255, 224, 140)
 local function s(boden: Color3, bs: Enum.Material, bb: string?, wand: Color3, ws: Enum.Material, wb: string?, decke: Color3, sockel: Color3?, licht: Color3, hell: number?): Stil
-	-- Die Stoffe mit Bildern sind dunkler als die eingebauten: Böden, Wände und Decken darum etwas heller, sonst säße man im Finstern
+	-- Die Stoffe mit Bildern sind dunkler als die eingebauten: Böden, Wände und Decken darum etwas heller, sonst säße man im Finstern.
+	-- Die Lampen (hell, weit) sind mit Absicht schwach: In Roblox scheinen sie durch Decken und Wände, bis zu 18 addieren sich. Mit 2,0 und 44 war in Studio alles weiß.
 	local function heller(f: Color3, mal: number): Color3 return Color3.new(math.min(0.93, f.R * mal), math.min(0.93, f.G * mal), math.min(0.93, f.B * mal)) end
 	return {
 		boden = heller(boden, if bs == M.DiamondPlate then 1.5 else 1.35), bodenStoff = bs, bodenBild = bb, wand = heller(wand, 1.15), wandStoff = ws, wandBild = wb, decke = heller(decke, 1.25), deckeStoff = M.Concrete,
-		sockel = sockel, sockelStoff = M.SmoothPlastic, sockelHoch = 3.6, licht = licht, hell = (hell or 1.5) * 1.35, weit = 44, kante = c(214, 178, 70),
+		sockel = sockel, sockelStoff = M.SmoothPlastic, sockelHoch = 3.6, licht = licht, hell = (hell or 1.5) * 0.3, weit = 34, kante = c(214, 178, 70),
 	}
 end
 local STIL: { [string]: Stil } = {
@@ -445,7 +446,7 @@ function ZR.einrichten(B: any, Weg: any)
 			local l = zier(o[1], o[2], 14, 2.6, 0.5, 2.6, c(255, 226, 170), M.Neon)
 			l.Name = "Zmlampe"
 			local p = Instance.new("PointLight")
-			p.Range, p.Brightness, p.Color, p.Shadows = 44, 1.8, c(255, 226, 170), false
+			p.Range, p.Brightness, p.Color, p.Shadows = 40, 0.8, c(255, 226, 170), false
 			p.Parent = l
 		end
 	end
@@ -740,7 +741,7 @@ function ZR.einrichten(B: any, Weg: any)
 			local l = zier(x, z, 9, 2.4, 0.5, 2.4, c(255, 236, 200), M.Neon)
 			l.Name = "Zmlampe"
 			local p = Instance.new("PointLight")
-			p.Range, p.Brightness, p.Color, p.Shadows = 40, 1.6, c(255, 236, 200), false
+			p.Range, p.Brightness, p.Color, p.Shadows = 38, 0.7, c(255, 236, 200), false
 			p.Parent = l
 		end
 	end

@@ -104,7 +104,7 @@ local STIMMUNG: { [string]: any } = {
 	cave = { glut = { "#3caabe", "#4632b4", 0.9 }, zeit = 0, ton = "#d8ffe9", satt = -0.05, kontrast = 0.16, bloom = 0.85, strahlen = 0, luft = { "#7dffc0", 10, -0.5, 0.14 } },
 	roof = { zeit = 17.2, wolken = { 0.58, 0.6 }, dunst = 1.8, ton = "#ffd9c2", satt = 0.12, kontrast = 0.1, bloom = 0.76, strahlen = 0.14, luft = { "#ffd0a0", 6, 0.4, 0.1 } },
 	-- Lobby-Halle (nicht über eine Karte wählbar): Licht der Dachgärten, aber klare Luft – mit ihrem Dunst lag in der großen Halle ab 60 Studs ein grauer Schleier
-	halle = { zeit = 16.7, wolken = { 0.5, 0.55 }, dunst = 0.5, dichte = 0.1, grund = 0.56, belichtung = 0.38, ton = "#ffdcc0", satt = 0.26, kontrast = 0.16, bloom = 0.8, strahlen = 0.12 },
+	halle = { zeit = 16.7, wolken = { 0.5, 0.55 }, dunst = 0.5, dichte = 0.1, grund = 0.56, belichtung = 0.22, ton = "#ffdcc0", satt = 0.26, kontrast = 0.16, bloom = 0.8, strahlen = 0.12 },
 	zmb = { glut = { "#6fae5a", "#1e4a50", 0.6 }, zeit = 0, ton = "#cfe6cf", satt = -0.3, kontrast = 0.22, bloom = 0.71, strahlen = 0, luft = { "#9ad08a", 14, 0.5, 0.16 } },
 }
 K.STIMMUNG = STIMMUNG
